@@ -1,0 +1,178 @@
+{
+  "nav": {
+    "dashboard": "Übersicht",
+    "properties": "Immobilien",
+    "tickets": "Tickets",
+    "documents": "Dokumente",
+    "finances": "Finanzen",
+    "contracts": "Verträge",
+    "users": "Nutzer",
+    "admin": "Administration",
+    "profile": "Profil",
+    "logout": "Abmelden"
+  },
+  "common": {
+    "add": "Hinzufügen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "search": "Suchen…",
+    "confirmDelete": "Wirklich löschen?",
+    "all": "Alle",
+    "allProperties": "Alle Immobilien",
+    "noEntries": "Keine Einträge vorhanden",
+    "loading": "Lädt…",
+    "error": "Fehler",
+    "actions": "Aktionen",
+    "property": "Immobilie",
+    "year": "Jahr",
+    "notes": "Notizen",
+    "name": "Name",
+    "download": "Herunterladen"
+  },
+  "login": {
+    "title": "Immo-Handler",
+    "subtitle": "Immobilien, Abrechnungen & Dokumente verwalten",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "failed": "Anmeldung fehlgeschlagen"
+  },
+  "dashboard": {
+    "title": "Übersicht",
+    "propertyCount": "Immobilien",
+    "openTickets": "Offene Tickets",
+    "expiringContracts": "Auslaufende Verträge (90 Tage)",
+    "balance": "Saldo {{year}}",
+    "income": "Einnahmen",
+    "expense": "Ausgaben",
+    "recentTickets": "Aktuelle Tickets",
+    "noExpiring": "Keine Verträge laufen in den nächsten 90 Tagen aus"
+  },
+  "properties": {
+    "title": "Immobilien",
+    "add": "Immobilie anlegen",
+    "usage": "Nutzung",
+    "address": "Adresse",
+    "livingArea": "Wohnfläche",
+    "purchasePrice": "Kaufpreis",
+    "purchaseDate": "Kaufdatum",
+    "yearBuilt": "Baujahr",
+    "unitNumber": "Einheit/WEG-Nr.",
+    "coOwnershipShare": "Miteigentumsanteil",
+    "manager": "Verwaltung",
+    "street": "Straße",
+    "zip": "PLZ",
+    "city": "Ort",
+    "landArea": "Grundstücksfläche"
+  },
+  "tabs": {
+    "overview": "Stammdaten",
+    "documents": "Dokumente",
+    "tickets": "Tickets",
+    "contracts": "Verträge",
+    "tenancies": "Mietverhältnisse",
+    "loans": "Finanzierung",
+    "taxes": "Grundsteuer",
+    "finances": "Finanzen"
+  },
+  "tickets": {
+    "title": "Tickets",
+    "add": "Ticket anlegen",
+    "status": "Status",
+    "priority": "Priorität",
+    "category": "Kategorie",
+    "dueDate": "Fällig am",
+    "description": "Beschreibung"
+  },
+  "documents": {
+    "title": "Dokumente",
+    "upload": "Dokument hochladen",
+    "category": "Kategorie",
+    "parse": "KI-Analyse",
+    "parsing": "Analysiere…",
+    "parseUnavailable": "KI-Analyse nicht verfügbar (ANTHROPIC_API_KEY setzen)",
+    "summary": "Zusammenfassung",
+    "extracted": "Extrahierte Daten",
+    "sender": "Absender",
+    "totalAmount": "Gesamtbetrag",
+    "resultAmount": "Abrechnungsergebnis",
+    "apportionable": "Umlagefähig",
+    "nonApportionable": "Nicht umlagefähig",
+    "taxNotes": "Steuerhinweise",
+    "keyFigures": "Einzelposten",
+    "file": "Datei",
+    "openFile": "Datei öffnen"
+  },
+  "tenancies": {
+    "add": "Mietverhältnis anlegen",
+    "tenant": "Mieter",
+    "coldRent": "Kaltmiete",
+    "additionalCosts": "NK-Vorauszahlung",
+    "deposit": "Kaution",
+    "start": "Beginn",
+    "end": "Ende"
+  },
+  "contracts": {
+    "title": "Verträge",
+    "add": "Vertrag anlegen",
+    "provider": "Anbieter",
+    "contractNumber": "Vertragsnummer",
+    "annualCost": "Jahreskosten",
+    "cancellationPeriod": "Kündigungsfrist",
+    "start": "Beginn",
+    "end": "Ende"
+  },
+  "loans": {
+    "add": "Darlehen anlegen",
+    "lender": "Bank/Geldgeber",
+    "loanNumber": "Darlehensnummer",
+    "originalAmount": "Darlehenssumme",
+    "interestRate": "Zinssatz",
+    "fixedUntil": "Zinsbindung bis",
+    "monthlyRate": "Monatsrate",
+    "remainingBalance": "Restschuld"
+  },
+  "taxes": {
+    "add": "Grundsteuer-Eintrag anlegen",
+    "annualAmount": "Jahresbetrag",
+    "assessmentNumber": "Aktenzeichen"
+  },
+  "finances": {
+    "title": "Finanzen",
+    "add": "Buchung anlegen",
+    "type": "Art",
+    "income": "Einnahme",
+    "expense": "Ausgabe",
+    "amount": "Betrag",
+    "date": "Datum",
+    "category": "Kategorie",
+    "taxRelevant": "Steuerrelevant",
+    "balance": "Saldo",
+    "taxExport": "Steuer-Export (CSV)",
+    "summaryTitle": "Jahresübersicht {{year}}"
+  },
+  "users": {
+    "title": "Nutzerverwaltung",
+    "add": "Nutzer anlegen",
+    "role": "Rolle",
+    "resetPassword": "Passwort zurücksetzen",
+    "newPassword": "Neues Passwort"
+  },
+  "admin": {
+    "title": "Administration",
+    "export": "Daten exportieren (JSON)",
+    "import": "Daten importieren (JSON)",
+    "importWarning": "Achtung: Der Import überschreibt alle vorhandenen Daten (außer Nutzer).",
+    "registration": "Registrierung erlaubt",
+    "aiAvailable": "KI-Dokumentenanalyse aktiv",
+    "aiUnavailable": "KI-Dokumentenanalyse inaktiv (ANTHROPIC_API_KEY nicht gesetzt)"
+  },
+  "profile": {
+    "title": "Profil",
+    "currentPassword": "Aktuelles Passwort",
+    "newPassword": "Neues Passwort",
+    "saved": "Gespeichert"
+  }
+}

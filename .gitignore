@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+backend/dev.db
+backend/dev.db-journal
+backend/uploads/*
+!backend/uploads/.gitkeep
+coverage/
+.DS_Store

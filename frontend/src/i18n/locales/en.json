@@ -1,0 +1,178 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "properties": "Properties",
+    "tickets": "Tickets",
+    "documents": "Documents",
+    "finances": "Finances",
+    "contracts": "Contracts",
+    "users": "Users",
+    "admin": "Administration",
+    "profile": "Profile",
+    "logout": "Log out"
+  },
+  "common": {
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "search": "Search…",
+    "confirmDelete": "Really delete?",
+    "all": "All",
+    "allProperties": "All properties",
+    "noEntries": "No entries",
+    "loading": "Loading…",
+    "error": "Error",
+    "actions": "Actions",
+    "property": "Property",
+    "year": "Year",
+    "notes": "Notes",
+    "name": "Name",
+    "download": "Download"
+  },
+  "login": {
+    "title": "Immo-Handler",
+    "subtitle": "Manage properties, statements & documents",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "failed": "Sign-in failed"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "propertyCount": "Properties",
+    "openTickets": "Open tickets",
+    "expiringContracts": "Expiring contracts (90 days)",
+    "balance": "Balance {{year}}",
+    "income": "Income",
+    "expense": "Expenses",
+    "recentTickets": "Recent tickets",
+    "noExpiring": "No contracts expiring in the next 90 days"
+  },
+  "properties": {
+    "title": "Properties",
+    "add": "Add property",
+    "usage": "Usage",
+    "address": "Address",
+    "livingArea": "Living area",
+    "purchasePrice": "Purchase price",
+    "purchaseDate": "Purchase date",
+    "yearBuilt": "Year built",
+    "unitNumber": "Unit no.",
+    "coOwnershipShare": "Co-ownership share",
+    "manager": "Manager",
+    "street": "Street",
+    "zip": "ZIP",
+    "city": "City",
+    "landArea": "Land area"
+  },
+  "tabs": {
+    "overview": "Details",
+    "documents": "Documents",
+    "tickets": "Tickets",
+    "contracts": "Contracts",
+    "tenancies": "Tenancies",
+    "loans": "Loans",
+    "taxes": "Property tax",
+    "finances": "Finances"
+  },
+  "tickets": {
+    "title": "Tickets",
+    "add": "Add ticket",
+    "status": "Status",
+    "priority": "Priority",
+    "category": "Category",
+    "dueDate": "Due date",
+    "description": "Description"
+  },
+  "documents": {
+    "title": "Documents",
+    "upload": "Upload document",
+    "category": "Category",
+    "parse": "AI analysis",
+    "parsing": "Analyzing…",
+    "parseUnavailable": "AI analysis unavailable (set ANTHROPIC_API_KEY)",
+    "summary": "Summary",
+    "extracted": "Extracted data",
+    "sender": "Sender",
+    "totalAmount": "Total amount",
+    "resultAmount": "Statement result",
+    "apportionable": "Apportionable",
+    "nonApportionable": "Non-apportionable",
+    "taxNotes": "Tax notes",
+    "keyFigures": "Line items",
+    "file": "File",
+    "openFile": "Open file"
+  },
+  "tenancies": {
+    "add": "Add tenancy",
+    "tenant": "Tenant",
+    "coldRent": "Base rent",
+    "additionalCosts": "Utilities advance",
+    "deposit": "Deposit",
+    "start": "Start",
+    "end": "End"
+  },
+  "contracts": {
+    "title": "Contracts",
+    "add": "Add contract",
+    "provider": "Provider",
+    "contractNumber": "Contract no.",
+    "annualCost": "Annual cost",
+    "cancellationPeriod": "Notice period",
+    "start": "Start",
+    "end": "End"
+  },
+  "loans": {
+    "add": "Add loan",
+    "lender": "Lender",
+    "loanNumber": "Loan no.",
+    "originalAmount": "Principal",
+    "interestRate": "Interest rate",
+    "fixedUntil": "Fixed until",
+    "monthlyRate": "Monthly rate",
+    "remainingBalance": "Remaining balance"
+  },
+  "taxes": {
+    "add": "Add property tax entry",
+    "annualAmount": "Annual amount",
+    "assessmentNumber": "Reference no."
+  },
+  "finances": {
+    "title": "Finances",
+    "add": "Add transaction",
+    "type": "Type",
+    "income": "Income",
+    "expense": "Expense",
+    "amount": "Amount",
+    "date": "Date",
+    "category": "Category",
+    "taxRelevant": "Tax-relevant",
+    "balance": "Balance",
+    "taxExport": "Tax export (CSV)",
+    "summaryTitle": "Yearly summary {{year}}"
+  },
+  "users": {
+    "title": "User management",
+    "add": "Add user",
+    "role": "Role",
+    "resetPassword": "Reset password",
+    "newPassword": "New password"
+  },
+  "admin": {
+    "title": "Administration",
+    "export": "Export data (JSON)",
+    "import": "Import data (JSON)",
+    "importWarning": "Warning: importing overwrites all existing data (except users).",
+    "registration": "Registration enabled",
+    "aiAvailable": "AI document analysis active",
+    "aiUnavailable": "AI document analysis inactive (ANTHROPIC_API_KEY not set)"
+  },
+  "profile": {
+    "title": "Profile",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "saved": "Saved"
+  }
+}

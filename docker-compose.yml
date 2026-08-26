@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: immo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POSTGRES_DB: immo_handler
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U immo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: soschlegel/immo-handler-backend:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://immo:${DB_PASSWORD:-changeme}@postgres:5432/immo_handler
+      JWT_SECRET: ${JWT_SECRET:-changeme_jwt_secret_please}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-changeme_refresh_secret_please}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      NODE_ENV: production
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - ${UPLOADS_DIR:-/opt/immo-handler/uploads}:/app/uploads
+
+  frontend:
+    image: soschlegel/immo-handler-frontend:latest
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  nginx:
+    image: soschlegel/immo-handler-nginx:latest
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+    ports:
+      - "${PORT:-3000}:80"
+    volumes:
+      - ${UPLOADS_DIR:-/opt/immo-handler/uploads}:/app/uploads:ro
+
+volumes:
+  postgres_data:

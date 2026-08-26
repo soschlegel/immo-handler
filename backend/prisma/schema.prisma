@@ -1,0 +1,223 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  EDITOR
+  VIEWER
+}
+
+enum PropertyUsage {
+  SELF_OCCUPIED
+  RENTED
+  MIXED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING
+  DONE
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ContractCategory {
+  INSURANCE
+  MANAGEMENT
+  UTILITY
+  MAINTENANCE
+  TELECOM
+  OTHER
+}
+
+enum DocumentCategory {
+  ANNUAL_STATEMENT
+  UTILITY_BILL
+  CONTRACT
+  INVOICE
+  PROPERTY_TAX
+  LOAN
+  INSURANCE
+  LETTER
+  OTHER
+}
+
+enum ParseStatus {
+  NONE
+  PENDING
+  DONE
+  FAILED
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  role         UserRole @default(EDITOR)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Property {
+  id               String        @id @default(cuid())
+  name             String
+  street           String?
+  zip              String?
+  city             String?
+  usage            PropertyUsage @default(SELF_OCCUPIED)
+  unitNumber       String?
+  coOwnershipShare String?
+  manager          String?
+  purchaseDate     DateTime?
+  purchasePrice    Float?
+  livingArea       Float?
+  landArea         Float?
+  yearBuilt        Int?
+  notes            String?
+  tickets          Ticket[]
+  tenancies        Tenancy[]
+  contracts        Contract[]
+  loans            Loan[]
+  taxes            PropertyTax[]
+  transactions     Transaction[]
+  documents        Document[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+model Tenancy {
+  id              String    @id @default(cuid())
+  propertyId      String
+  property        Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenantName      String
+  startDate       DateTime
+  endDate         DateTime?
+  coldRent        Float
+  additionalCosts Float?
+  deposit         Float?
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Contract {
+  id                 String           @id @default(cuid())
+  propertyId         String?
+  property           Property?        @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  category           ContractCategory @default(OTHER)
+  name               String
+  provider           String?
+  contractNumber     String?
+  startDate          DateTime?
+  endDate            DateTime?
+  cancellationPeriod String?
+  annualCost         Float?
+  notes              String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+}
+
+model Loan {
+  id               String    @id @default(cuid())
+  propertyId       String
+  property         Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  lender           String
+  loanNumber       String?
+  originalAmount   Float
+  interestRate     Float?
+  fixedUntil       DateTime?
+  monthlyRate      Float?
+  startDate        DateTime?
+  endDate          DateTime?
+  remainingBalance Float?
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model PropertyTax {
+  id               String   @id @default(cuid())
+  propertyId       String
+  property         Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  year             Int
+  annualAmount     Float
+  assessmentNumber String?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([propertyId, year])
+}
+
+model Ticket {
+  id          String         @id @default(cuid())
+  propertyId  String
+  property    Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+  category    String?
+  dueDate     DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  propertyId  String
+  property    Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  type        TransactionType
+  category    String
+  amount      Float
+  date        DateTime
+  description String?
+  taxRelevant Boolean         @default(true)
+  documentId  String?
+  document    Document?       @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model Document {
+  id            String           @id @default(cuid())
+  propertyId    String?
+  property      Property?        @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  category      DocumentCategory @default(OTHER)
+  title         String
+  originalName  String
+  url           String
+  mimeType      String?
+  size          Int?
+  year          Int?
+  documentDate  DateTime?
+  note          String?
+  parseStatus   ParseStatus      @default(NONE)
+  extractedText String?
+  extractedData Json?
+  summary       String?
+  transactions  Transaction[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+}
