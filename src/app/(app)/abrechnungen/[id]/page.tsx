@@ -32,7 +32,7 @@ import { oder404 } from "@/server/aktion";
 import { kiVorschlaegeFuerAbrechnung } from "@/server/dienste/abrechnung-ki";
 import { abrechnungsAuswahl, holeAbrechnung } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
-import { kiVerfuegbar } from "@/server/ki/aufruf";
+import { kiVerfuegbar as kiVerfuegbarPruefen } from "@/server/ki/aufruf";
 import { aendereAbrechnungAktion, loescheAbrechnungAktion, setzeStatusAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Abrechnung" };
@@ -42,9 +42,10 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
   const akteur = await akteurFuerSeite();
   const a = await oder404(holeAbrechnung(akteur, id));
   const schreiben = darfSchreiben(akteur);
-  const [dokumente, vorschlaege] = await Promise.all([
+  const [dokumente, vorschlaege, kiVerfuegbar] = await Promise.all([
     listeDokumente(akteur, { art: "abrechnung", id: a.id }),
     kiVorschlaegeFuerAbrechnung(akteur, a.id),
+    kiVerfuegbarPruefen(),
   ]);
   const versteckt = { id: a.id, baseVersion: String(a.version) };
   const summen = summenAusPosten(a.posten);
@@ -224,7 +225,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           versteckt={versteckt}
           vorhandenePosten={a.posten.length}
           schreiben={schreiben}
-          kiVerfuegbar={kiVerfuegbar()}
+          kiVerfuegbar={kiVerfuegbar}
         />
       </div>
     </>

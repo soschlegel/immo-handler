@@ -9,7 +9,8 @@ import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN, legeJobAn } from "@/server/jobs/warteschlange";
-import { kiVerfuegbar } from "@/server/ki/aufruf";
+import { kiAnzeige } from "@/server/ki/aufruf";
+import { OHNE_TEXT_MELDUNG } from "@/server/ki/openai";
 import {
   bereinigeDateiname,
   dateiVorhanden,
@@ -105,8 +106,9 @@ export async function holeDokument(akteur: Akteur, id: string) {
     },
   });
   if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
-  let kiFehler: string | null = null;
-  if (dok.kiStatus === "FEHLER" || dok.kiStatus === "LAEUFT") {
+  // Gescheitert: Meldung am Dokument. Läuft noch: ggf. Hinweis des Jobs (z. B. Endpunkt nicht erreichbar).
+  let kiFehler: string | null = dok.kiStatus === "FEHLER" ? dok.kiFehler : null;
+  if ((dok.kiStatus === "FEHLER" && !kiFehler) || dok.kiStatus === "LAEUFT") {
     const job = await db.job.findFirst({
       where: { typ: JOB_KI_AUSWERTUNG, nutzlast: { path: ["objekt"], equals: id } },
       orderBy: { erstelltAm: "desc" },
@@ -259,15 +261,19 @@ const KI_TYPEN = ["application/pdf", "image/jpeg", "image/png", "image/webp", "t
 /** Stößt die KI-Auswertung an (ab EDITOR): Job anlegen und kiStatus LAEUFT setzen. */
 export async function sendeDokumentAnKi(akteur: Akteur, id: string) {
   verlangeSchreiben(akteur);
-  if (!kiVerfuegbar()) {
-    throw new RegelFehler("Die KI-Auswertung ist nicht eingerichtet (ANTHROPIC_API_KEY fehlt auf dem Server).");
+  const ki = await kiAnzeige();
+  if (!ki.verfuegbar) {
+    throw new RegelFehler("Die KI-Auswertung ist nicht eingerichtet. Ein Administrator kann sie unter Einstellungen → KI einrichten.");
   }
+  const ohneDateien =
+    ki.wirksam.quelle === "datenbank" && ki.wirksam.endpunkt.art === "OPENAI_KOMPATIBEL" && !ki.wirksam.endpunkt.kannDateien;
   return db.$transaction(async (tx) => {
     const dok = await tx.dokument.findUnique({ where: { id }, select: { id: true, mimeTyp: true, titel: true } });
     if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
     if (!KI_TYPEN.includes(dok.mimeTyp)) throw new RegelFehler("Dieser Dateityp kann nicht ausgewertet werden.");
+    if (ohneDateien && dok.mimeTyp.startsWith("image/")) throw new RegelFehler(OHNE_TEXT_MELDUNG);
     const job = await legeJobAn(tx, JOB_KI_AUSWERTUNG, { objekt: id });
-    await tx.dokument.update({ where: { id }, data: { kiStatus: "LAEUFT" } });
+    await tx.dokument.update({ where: { id }, data: { kiStatus: "LAEUFT", kiFehler: null } });
     await auditEintrag(tx, akteur, "ki_senden", "Dokument", id, { titel: dok.titel, jobId: job.id });
     return { jobId: job.id, neu: job.neu };
   });

@@ -38,7 +38,9 @@ export function KiSendenKnopf({
         {sendet ? "Wird gesendet …" : laeuft ? "Auswertung läuft …" : erneut ? "Erneut an die KI senden" : "An die KI senden"}
       </Button>
       {!verfuegbar && (
-        <p className="text-xs text-gedaempft">Die KI-Auswertung ist auf diesem Server nicht eingerichtet.</p>
+        <p className="text-xs text-gedaempft">
+          Keine KI eingerichtet. Ein Administrator kann sie unter Einstellungen → KI einrichten.
+        </p>
       )}
       {zustand.status === "fehler" && (
         <p role="alert" className="text-xs font-medium text-fehler">

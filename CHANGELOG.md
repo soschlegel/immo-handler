@@ -21,6 +21,24 @@ Zugang für Mieter: Mieter sehen ihr eigenes Mietverhältnis in einem getrennten
 - Beim Ändern eines Mietverhältnisses behalten vorhandene Mieter ihre Id (Formular, REST und MCP geben sie mit); nur entfernte Mieter werden gelöscht. Einen Mieter mit aktivem Zugang zu entfernen oder seine E-Mail-Adresse zu ändern, wird mit Hinweis abgelehnt.
 - Einstellungen › Personen zeigt Mieter-Konten als „Mieter-Konto“; sie lassen sich nicht zu Verwaltern machen und haben keine API-Keys. Eine Anmeldung mit GitHub oder Google mit der Adresse eines Mieter-Kontos wird abgelehnt.
 
+## 0.2.6 – 18.12.2026
+
+KI-Endpunkte: Administratoren wählen in den Einstellungen, welche KI Dokumente auswertet – Anthropic oder ein lokales bzw. anderes Modell über eine OpenAI-kompatible Adresse (Ollama, LM Studio).
+
+### Neu
+
+- Einstellungen, Abschnitt „KI“ (nur für Administratoren): KI-Endpunkte anlegen, bearbeiten, löschen, aktivieren und deaktivieren; höchstens einer ist aktiv. Zustand in einem Satz („Keine KI eingerichtet“, „Aktiv: …“, „Aus der Umgebung: …“).
+- Art „OpenAI-kompatibel“: Anfrage an `{Adresse}/chat/completions` mit strukturierter Ausgabe (JSON-Schema); lehnt der Server das ab, zweiter Versuch im JSON-Modus. Ohne „Kann Dateien lesen“ geht nur der ausgelesene Text des Dokuments an das Modell.
+- „Verbindung testen“ schickt eine kleine Anfrage und zeigt Dauer bzw. Fehlermeldung; das Ergebnis steht am Endpunkt.
+- Der API-Key eines Endpunkts wird verschlüsselt gespeichert und nie wieder angezeigt (nur „Key hinterlegt“ bzw. die letzten 4 Zeichen). Beim Bearbeiten bleibt er erhalten, wenn das Feld leer bleibt; bei einer neuen Adresse muss er neu eingegeben werden.
+- Am Dokument stehen die Fehlermeldung einer gescheiterten Auswertung und welcher Endpunkt (Name, Modell) ausgewertet hat.
+- Hilfe: Abschnitt „KI einrichten“.
+
+### Geändert
+
+- Ist der KI-Endpunkt nicht erreichbar (Netzfehler, Zeitlimit, 5xx, 429), wird die Auswertung zurückgestellt, ohne einen Versuch zu verbrauchen – höchstens 24 Stunden lang. Abgelehnte Anfragen (401, 403, 404, 400) enden sofort mit Meldung.
+- `ANTHROPIC_API_KEY` aus der Umgebung gilt nur noch, solange in den Einstellungen kein KI-Endpunkt angelegt ist.
+
 ## 0.2.5 – 18.12.2026
 
 Kontakte am Wohnobjekt und am Mietverhältnis.

@@ -12,6 +12,7 @@ import * as apiKeys from "./api-keys";
 import * as auditAnsicht from "./audit-ansicht";
 import * as dokumente from "./dokumente";
 import * as hausverwaltungen from "./hausverwaltungen";
+import * as kiEndpunkte from "./ki-endpunkte";
 import * as kontakte from "./kontakte";
 import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mieter-test-hilfe";
 import * as mieterZugang from "./mieter-zugang";
@@ -86,6 +87,13 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["widerrufeApiKey", (a) => apiKeys.widerrufeApiKey(a, "x")],
       ["listeAuditLog", (a) => auditAnsicht.listeAuditLog(a, {})],
       ["ladeKennzahlen", (a) => uebersicht.ladeKennzahlen(a)],
+      ["listeKiEndpunkte", (a) => kiEndpunkte.listeKiEndpunkte(a)],
+      ["kiZustand", (a) => kiEndpunkte.kiZustand(a)],
+      ["legeKiEndpunktAn", (a) => kiEndpunkte.legeKiEndpunktAn(a, { name: "X", art: "ANTHROPIC", modell: "m", apiKey: "k" })],
+      ["aendereKiEndpunkt", (a) => kiEndpunkte.aendereKiEndpunkt(a, "unbekannt", 1, { name: "X", art: "ANTHROPIC", modell: "m" })],
+      ["loescheKiEndpunkt", (a) => kiEndpunkte.loescheKiEndpunkt(a, "unbekannt")],
+      ["schalteKiEndpunkt", (a) => kiEndpunkte.schalteKiEndpunkt(a, "unbekannt", true)],
+      ["testeKiEndpunkt", (a) => kiEndpunkte.testeKiEndpunkt(a, "unbekannt")],
       ["listePersonen", (a) => nutzer.listePersonen(a)],
       ["ladeEin", (a) => nutzer.ladeEin(a, { email: "x@example.com", rolle: "ADMIN" })],
       ["aendereRolle", (a) => nutzer.aendereRolle(a, { email: n.viewer.email, rolle: "ADMIN" })],

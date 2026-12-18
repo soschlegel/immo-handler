@@ -5,6 +5,7 @@ export interface AbgeholterJob {
   typ: string;
   nutzlast: unknown;
   versuche: number;
+  erstelltAm: Date;
 }
 
 export interface JobArt {
@@ -19,6 +20,17 @@ export class EndgueltigerFehler extends Error {
   constructor(message: string) {
     super(message);
     this.name = "EndgueltigerFehler";
+  }
+}
+
+/**
+ * Gegenstelle vorübergehend nicht erreichbar (Netz, Zeitlimit, 5xx, 429): Der Job wird zurückgestellt,
+ * ohne einen Versuch zu verbrauchen – höchstens bis 24 h nach dem Anlegen, danach endgültig FEHLER.
+ */
+export class ZurueckstellenFehler extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ZurueckstellenFehler";
   }
 }
 

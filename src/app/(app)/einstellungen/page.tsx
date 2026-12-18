@@ -1,10 +1,13 @@
-import { History, KeyRound } from "lucide-react";
+import { History, KeyRound, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { KeyAnlegen, KeyWiderrufen, KopierKnopf } from "@/components/einstellungen/api-keys";
+import { KiEndpunktListe } from "@/components/einstellungen/ki-abschnitt";
+import { KiEndpunktDialog } from "@/components/einstellungen/ki-endpunkte";
 import { PersonEinladen, PersonenTabelle } from "@/components/einstellungen/personen";
+import { Meldung } from "@/components/ui/meldung";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
@@ -13,6 +16,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeApiKeys, MAX_AKTIVE_KEYS } from "@/server/dienste/api-keys";
+import { kiZustand, listeKiEndpunkte } from "@/server/dienste/ki-endpunkte";
 import { listePersonen } from "@/server/dienste/nutzer";
 import { keyStatus, type KeyStatus } from "@/server/schnittstellen/key-format";
 
@@ -79,10 +83,12 @@ export default async function EinstellungenSeite() {
   const akteur = await akteurFuerSeite();
   // Verwaltung nur in der Web-Sitzung als ADMIN (Dienste prüfen das ebenfalls).
   const istAdmin = akteur.art === "sitzung" && akteur.nutzer.rolle === "ADMIN";
-  const [keys, basis, personen] = await Promise.all([
+  const [keys, basis, personen, kiEndpunkte, ki] = await Promise.all([
     listeApiKeys(akteur),
     basisAdresse(),
     istAdmin ? listePersonen(akteur) : null,
+    istAdmin ? listeKiEndpunkte(akteur) : null,
+    istAdmin ? kiZustand(akteur) : null,
   ]);
   const jetzt = new Date();
   const mcpAdresse = `${basis}/api/mcp`;
@@ -100,7 +106,7 @@ export default async function EinstellungenSeite() {
         titel="Einstellungen"
         beschreibung={
           istAdmin
-            ? "API-Keys für Programme und KI-Assistenten, Personen und AuditLog."
+            ? "API-Keys für Programme und KI-Assistenten, Personen, KI-Auswertung und AuditLog."
             : "API-Keys für Programme und KI-Assistenten."
         }
       />
@@ -211,6 +217,39 @@ export default async function EinstellungenSeite() {
             aktionen={<PersonEinladen />}
           >
             <PersonenTabelle personen={personen} />
+          </Abschnitt>
+        )}
+
+        {kiEndpunkte && ki && (
+          <Abschnitt
+            titel="KI"
+            beschreibung="Welche KI Dokumente auswertet: Anthropic mit API-Key oder ein lokales bzw. anderes Modell über eine OpenAI-kompatible Adresse (Ollama, LM Studio). Höchstens ein Endpunkt ist aktiv."
+            aktionen={<KiEndpunktDialog primaer={kiEndpunkte.length === 0} />}
+          >
+            <Meldung ton="hinweis">
+              {ki.satz}
+              {ki.quelle === "umgebung" && (
+                <span className="mt-0.5 block text-xs font-normal">
+                  Gilt, solange hier kein Endpunkt eingerichtet ist (ANTHROPIC_API_KEY und ANTHROPIC_MODEL auf dem Server).
+                </span>
+              )}
+            </Meldung>
+            {kiEndpunkte.length > 0 ? (
+              <KiEndpunktListe endpunkte={kiEndpunkte} />
+            ) : (
+              <LeererZustand
+                icon={Sparkles}
+                titel="Noch kein KI-Endpunkt"
+                text="Ohne Endpunkt gilt ANTHROPIC_API_KEY aus der Umgebung, falls gesetzt; sonst ist „An die KI senden“ ausgeschaltet."
+              />
+            )}
+            <p className="max-w-3xl text-xs text-gedaempft">
+              An die KI geht nur das Dokument, für das jemand „An die KI senden“ wählt – die Datei (PDF oder Bild) bzw. bei
+              Endpunkten ohne Dateien der ausgelesene Text –, dazu eine feste Anweisung. Keine anderen Daten, keine
+              Werkzeuge; das Ergebnis ist nur ein Vorschlag. Der API-Key wird verschlüsselt gespeichert und nie wieder
+              angezeigt. Adressen im eigenen Netz und localhost sind bewusst erlaubt, weil nur Administratoren sie
+              einstellen.
+            </p>
           </Abschnitt>
         )}
 

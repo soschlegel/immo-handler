@@ -3,7 +3,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { db, type Tx } from "@/server/db";
-import { MAX_VERSUCHE, SPERRDAUER_MS, wartezeitNachVersuch, weitererVersuch } from "./abstand";
+import { MAX_VERSUCHE, SPERRDAUER_MS, wartezeitNachVersuch, wartezeitZurueckgestellt, weitererVersuch } from "./abstand";
 import type { AbgeholterJob } from "./registry";
 
 export const JOB_TEXT_AUSLESEN = "text-auslesen";
@@ -50,7 +50,7 @@ export async function holeNaechstenJob(sperrdauerMs = SPERRDAUER_MS): Promise<Ab
       FOR UPDATE SKIP LOCKED
       LIMIT 1
     )
-    RETURNING id, typ, nutzlast, versuche`;
+    RETURNING id, typ, nutzlast, versuche, "erstelltAm"`;
   return zeilen[0] ?? null;
 }
 
@@ -75,6 +75,37 @@ export async function vermerkeFehlschlag(job: AbgeholterJob, meldung: string, en
       gesperrtBis: null,
       fehler: text,
       naechsterVersuchAm: new Date(Date.now() + wartezeitNachVersuch(job.versuche)),
+    },
+  });
+  return false;
+}
+
+/** Meldung, wenn ein zurückgestellter Job nach 24 h aufgegeben wird. */
+export function aufgegebenMeldung(meldung: string): string {
+  return `Seit über 24 Stunden nicht erreichbar – aufgegeben. Zuletzt: ${meldung}`.slice(0, 2000);
+}
+
+/**
+ * Stellt einen Job zurück, ohne einen Versuch zu verbrauchen (Gegenstelle nicht erreichbar): wieder OFFEN,
+ * Versuchszähler zurückgesetzt, späterer Termin. Nach 24 h ab dem Anlegen → FEHLER (Rückgabe true).
+ */
+export async function stelleJobZurueck(job: AbgeholterJob, meldung: string, jetzt = new Date()): Promise<boolean> {
+  const warte = wartezeitZurueckgestellt(jetzt.getTime() - new Date(job.erstelltAm).getTime());
+  if (warte === null) {
+    const text = aufgegebenMeldung(meldung);
+    await db.job.update({ where: { id: job.id }, data: { status: "FEHLER", gesperrtBis: null, fehler: text } });
+    return true;
+  }
+  const naechster = new Date(jetzt.getTime() + warte);
+  const uhrzeit = naechster.toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+  await db.job.update({
+    where: { id: job.id },
+    data: {
+      status: "OFFEN",
+      gesperrtBis: null,
+      versuche: Math.max(0, job.versuche - 1),
+      fehler: `${meldung} Neuer Versuch gegen ${uhrzeit} Uhr.`.slice(0, 2000),
+      naechsterVersuchAm: naechster,
     },
   });
   return false;

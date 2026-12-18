@@ -506,6 +506,10 @@ model Dokument {
   kiStatus          KiStatus          @default(KEINE)
   kiErgebnis        Json?
   kiZusammenfassung String?
+  /// Meldung, wenn die KI-Auswertung gescheitert ist
+  kiFehler          String?
+  /// Welcher KI-Endpunkt ausgewertet hat: „Name (Modell)“
+  kiAuswerter       String?
   wohnobjektId      String?
   wohnungId         String?
   mietverhaeltnisId String?
@@ -610,4 +614,35 @@ model Email {
   @@index([mietverhaeltnisId])
   @@index([abrechnungId])
   @@index([hausverwaltungId])
+}
+
+// ---------------------------------------------------------------------------
+// KI-Endpunkte (welche KI die Dokumente auswertet; nur ADMIN)
+// ---------------------------------------------------------------------------
+
+enum KiEndpunktArt {
+  ANTHROPIC
+  OPENAI_KOMPATIBEL
+}
+
+/// Höchstens ein Endpunkt ist aktiv (Teil-Eindeutigkeit auf aktiv = true). basisUrl Pflicht bei OPENAI_KOMPATIBEL.
+model KiEndpunkt {
+  id                   String        @id @default(cuid())
+  name                 String
+  art                  KiEndpunktArt
+  basisUrl             String?
+  modell               String
+  /// mit secret-box verschlüsselt (Zweck „ki-endpunkt“), wird nie ausgegeben
+  apiKeyVerschluesselt String?
+  /// bei ANTHROPIC immer true
+  kannDateien          Boolean       @default(false)
+  aktiv                Boolean       @default(false)
+  letzterTestAm        DateTime?
+  letzterTestOk        Boolean?
+  letzterTestMeldung   String?
+  version              Int           @default(1)
+  erstelltAm           DateTime      @default(now())
+  geaendertAm          DateTime      @updatedAt
+
+  @@unique([aktiv], map: "KiEndpunkt_aktiv_key", where: raw("aktiv"))
 }
