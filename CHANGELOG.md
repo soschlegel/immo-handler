@@ -34,6 +34,22 @@ Schnittstellen: Programme und KI-Assistenten greifen mit einem API-Key auf die S
 - Ein Key hat höchstens die Rechte seiner Person; eine Herabstufung wirkt sofort. Höchstens 120 Anfragen je Minute und Key, höchstens 20 aktive Keys je Person. Schreibzugriffe über Keys stehen mit Key-Präfix im Änderungsprotokoll.
 - Hilfe: Abschnitt „API-Keys, REST und MCP“; Beschreibung der API in `docs/api.md`.
 
+## 0.2.2 – 18.12.2026
+
+Dokumente und Abrechnungen.
+
+### Neu
+
+- Dokumente (PDF, JPEG, PNG, WebP, Text bis 25 MB) an Wohnobjekt, Wohnung, Mietverhältnis oder Abrechnung hochladen, ansehen, herunterladen, bearbeiten und umhängen. Der Dateityp wird am Inhalt geprüft; umbenannte Dateien werden abgelehnt. Gleiche Dateien werden nur einmal abgelegt.
+- Der Text von PDF- und Textdateien wird im Hintergrund ausgelesen und ist am Dokument einsehbar.
+- Abrechnungen: Hausgeld (von der Hausverwaltung, je Wohnung und Jahr) und Nebenkosten (an den Mieter, je Mietverhältnis und Jahr) mit Posten. Summen, Vorauszahlungen (aus dem Mietvertrag) und Ergebnis werden vorgeschlagen und lassen sich überschreiben. Status Entwurf, Erhalten, Versendet, Erledigt.
+- Seite „Abrechnungen“ nach Jahr mit Filter nach Art und Status; Detailseite mit Posten, Summen und Dokumenten.
+- KI-Auswertung (optional, Claude API): Ein Dokument „an die KI senden“; Beträge, Zeitraum und Posten erscheinen als Vorschlag an der Abrechnung und werden erst nach Bestätigung übernommen.
+- Reiter „Abrechnungen“ und „Dokumente“ an der Wohnung, Dokumente am Wohnobjekt, Abrechnungen und Dokumente am Mietverhältnis.
+- Übersicht: Karte „Offene Abrechnungen“.
+- Hintergrund-Worker (`npm run worker`) mit Warteschlange in der Datenbank und automatischer Wiederholung.
+- Hilfe: Abschnitt „Dokumente und Abrechnungen“.
+
 ## 0.2.1 – 18.12.2026
 
 Stammdaten: Der Bestand lässt sich vollständig erfassen.

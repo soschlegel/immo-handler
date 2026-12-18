@@ -1,4 +1,8 @@
 import { FileText, Inbox, KeyRound, Receipt } from "lucide-react";
+import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
+import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
+import { abrechnungFelder, mvText } from "@/components/abrechnungen/felder";
+import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -18,7 +22,10 @@ import { aktuelles } from "@/lib/zeitraum";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
+import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
+import { listeDokumente } from "@/server/dienste/dokumente";
 import { holeWohnung } from "@/server/dienste/wohnungen";
+import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
 import { legeMietverhaeltnisAnAktion } from "../../mietverhaeltnisse/aktionen";
 import { aendereWohnungAktion, loescheWohnungAktion } from "../aktionen";
 
@@ -39,6 +46,42 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
   const heute = heuteBerechnen();
   const aktuell = aktuelles(w.mietverhaeltnisse, heute);
   const versteckt = { id: w.id, baseVersion: String(w.version) };
+  const [abrechnungen, dokumente, auswahl] = await Promise.all([
+    listeAbrechnungen(akteur, { wohnungId: w.id }),
+    listeDokumente(akteur, { art: "wohnung", id: w.id }),
+    schreiben ? abrechnungsAuswahl(akteur, w.id) : null,
+  ]);
+
+  const abrechnungAnlegen = auswahl ? (
+    <AbrechnungDialog
+      knopf="Abrechnung anlegen"
+      icon="plus"
+      titel="Abrechnung anlegen"
+      beschreibung={`für ${w.bezeichnung}`}
+      aktion={legeAbrechnungAnAktion}
+      felder={abrechnungFelder({
+        mietverhaeltnisse: auswahl.mvs.map((m) => ({ wert: m.id, text: mvText(m) })),
+        hausgeld: auswahl.hausgeld.map((h) => ({ wert: h.id, text: `Hausgeld ${h.jahr}` })),
+      })}
+      werte={{ jahr: String(heute.getUTCFullYear() - 1) }}
+      versteckt={{ wohnungId: w.id }}
+      posten={[]}
+      absenden="Anlegen"
+    />
+  ) : null;
+
+  const abrechnungenInhalt = (
+    <div className="max-w-4xl">
+      {abrechnungen.length === 0 ? (
+        <LeererZustand icon={Receipt} titel="Noch keine Abrechnung" aktion={abrechnungAnlegen} className="py-10" />
+      ) : (
+        <>
+          {abrechnungAnlegen && <div className="mb-4 flex justify-end">{abrechnungAnlegen}</div>}
+          <AbrechnungsTabelle abrechnungen={abrechnungen} />
+        </>
+      )}
+    </div>
+  );
 
   const mvAnlegen = schreiben ? (
     <MietverhaeltnisDialog
@@ -179,8 +222,16 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
           { id: "ueberblick", titel: "Überblick", inhalt: ueberblick },
           { id: "kauf", titel: "Kauf", inhalt: kauf },
           { id: "mietverhaeltnisse", titel: "Mietverhältnisse", inhalt: mietverhaeltnisse },
-          { id: "abrechnungen", titel: "Abrechnungen", inhalt: <Folgt titel="Abrechnungen" icon={Receipt} /> },
-          { id: "dokumente", titel: "Dokumente", inhalt: <Folgt titel="Dokumente" icon={FileText} /> },
+          { id: "abrechnungen", titel: "Abrechnungen", inhalt: abrechnungenInhalt },
+          {
+            id: "dokumente",
+            titel: "Dokumente",
+            inhalt: (
+              <div className="max-w-4xl">
+                <DokumentenListe dokumente={dokumente} ort={{ art: "wohnung", id: w.id }} schreiben={schreiben} />
+              </div>
+            ),
+          },
           { id: "emails", titel: "E-Mails", inhalt: <Folgt titel="E-Mails" icon={Inbox} /> },
         ]}
       />
