@@ -1,0 +1,119 @@
+import { Download, FileImage, FileText } from "lucide-react";
+import Link from "next/link";
+import { legeDokumentAnAktion } from "@/app/(app)/dokumente/aktionen";
+import { Abzeichen } from "@/components/ui/abzeichen";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { formatiereDatum } from "@/lib/datum";
+import { ortSchluessel, type Ort } from "@/lib/dokument-ort";
+import { dokumentFelder, groesseText, KATEGORIE_BEZEICHNUNG, KI_STATUS } from "./felder";
+import { UploadDialog } from "./upload-dialog";
+
+export interface DokumentZeile {
+  id: string;
+  titel: string;
+  kategorie: string;
+  datum: Date | null;
+  dateiname: string;
+  mimeTyp: string;
+  groesse: number;
+  kiStatus: string;
+  erstelltAm: Date;
+}
+
+/** Dokumente eines Orts mit Upload-Dialog (für alle Orte gleich). */
+export function DokumentenListe({
+  dokumente,
+  ort,
+  schreiben,
+  standardKategorie,
+  ueberschrift,
+}: {
+  dokumente: DokumentZeile[];
+  ort: Ort;
+  schreiben: boolean;
+  standardKategorie?: string;
+  /** Überschrift über der Liste (ohne: nur der Knopf). */
+  ueberschrift?: string;
+}) {
+  const upload = schreiben ? (
+    <UploadDialog aktion={legeDokumentAnAktion} felder={dokumentFelder(standardKategorie)} ort={ortSchluessel(ort)} />
+  ) : null;
+
+  return (
+    <section aria-label={ueberschrift ?? "Dokumente"} className="min-w-0">
+      {(ueberschrift || (upload && dokumente.length > 0)) && (
+        <div className="mb-3 flex items-center justify-between gap-4">
+          {ueberschrift ? <h2 className="text-base font-semibold tracking-tight">{ueberschrift}</h2> : <span />}
+          {dokumente.length > 0 && upload}
+        </div>
+      )}
+      {dokumente.length === 0 ? (
+        <LeererZustand
+          icon={FileText}
+          titel="Noch keine Dokumente"
+          text={schreiben ? "Verträge, Schreiben und Abrechnungen als PDF oder Bild hochladen." : undefined}
+          aktion={upload}
+          className="py-10"
+        />
+      ) : (
+        <Tabelle>
+          <TabellenKopf>
+            <tr>
+              <KopfZelle>Dokument</KopfZelle>
+              <KopfZelle className="hidden sm:table-cell">Kategorie</KopfZelle>
+              <KopfZelle className="hidden md:table-cell">Datum</KopfZelle>
+              <KopfZelle className="hidden lg:table-cell">KI</KopfZelle>
+              <KopfZelle rechts>
+                <span className="sr-only">Herunterladen</span>
+              </KopfZelle>
+            </tr>
+          </TabellenKopf>
+          <TabellenRumpf>
+            {dokumente.map((d) => {
+              const Icon = d.mimeTyp.startsWith("image/") ? FileImage : FileText;
+              const ki = KI_STATUS[d.kiStatus];
+              return (
+                <Zeile key={d.id}>
+                  <Zelle className="max-w-0 min-w-48 sm:max-w-none">
+                    <div className="flex items-start gap-2.5">
+                      <Icon className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
+                      <div className="min-w-0">
+                        <Link
+                          href={`/dokumente/${d.id}`}
+                          className="block truncate font-medium underline-offset-4 hover:text-akzent hover:underline"
+                        >
+                          {d.titel}
+                        </Link>
+                        <span className="block truncate text-xs text-gedaempft">
+                          <span className="sm:hidden">{KATEGORIE_BEZEICHNUNG[d.kategorie]} · </span>
+                          {d.dateiname} · {groesseText(d.groesse)}
+                        </span>
+                      </div>
+                    </div>
+                  </Zelle>
+                  <Zelle className="hidden text-gedaempft sm:table-cell">{KATEGORIE_BEZEICHNUNG[d.kategorie]}</Zelle>
+                  <Zelle className="hidden text-gedaempft tabular-nums md:table-cell">
+                    {formatiereDatum(d.datum) || "–"}
+                  </Zelle>
+                  <Zelle className="hidden lg:table-cell">
+                    {d.kiStatus !== "KEINE" && ki ? <Abzeichen ton={ki.ton}>{ki.text}</Abzeichen> : null}
+                  </Zelle>
+                  <Zelle rechts className="w-12">
+                    <a
+                      href={`/api/dokumente/${d.id}/datei?download=1`}
+                      aria-label={`${d.titel} herunterladen`}
+                      className="inline-flex rounded-md p-1.5 text-gedaempft hover:bg-flaeche-2 hover:text-text"
+                    >
+                      <Download className="size-4" aria-hidden />
+                    </a>
+                  </Zelle>
+                </Zeile>
+              );
+            })}
+          </TabellenRumpf>
+        </Tabelle>
+      )}
+    </section>
+  );
+}

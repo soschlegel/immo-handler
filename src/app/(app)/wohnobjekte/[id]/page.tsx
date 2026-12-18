@@ -1,6 +1,7 @@
 import { DoorOpen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { WOHNUNG_FELDER, wohnobjektFelder } from "@/components/stammdaten/felder";
 import { dezimal, wohnobjektWerte } from "@/components/stammdaten/werte";
@@ -15,6 +16,7 @@ import { formatiereEuro } from "@/lib/geld";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
+import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
 import { legeWohnungAnAktion } from "../../wohnungen/aktionen";
@@ -27,7 +29,10 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
   const akteur = await akteurFuerSeite();
   const objekt = await oder404(holeWohnobjekt(akteur, id));
   const schreiben = darfSchreiben(akteur);
-  const hausverwaltungen = schreiben ? await listeHausverwaltungen(akteur) : [];
+  const [hausverwaltungen, dokumente] = await Promise.all([
+    schreiben ? listeHausverwaltungen(akteur) : [],
+    listeDokumente(akteur, { art: "wohnobjekt", id: objekt.id }),
+  ]);
 
   const wohnungAnlegen = schreiben ? (
     <FormularDialog
@@ -155,6 +160,15 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
             </Tabelle>
           )}
         </section>
+
+        <div className="min-w-0 lg:col-start-2">
+          <DokumentenListe
+            dokumente={dokumente}
+            ort={{ art: "wohnobjekt", id: objekt.id }}
+            schreiben={schreiben}
+            ueberschrift="Dokumente"
+          />
+        </div>
       </div>
     </>
   );

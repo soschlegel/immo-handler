@@ -1,0 +1,181 @@
+import { Download, ExternalLink } from "lucide-react";
+import type { Metadata } from "next";
+import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
+import { KiSendenKnopf } from "@/components/dokumente/ki-senden-knopf";
+import { dokumentBearbeitenFelder, dokumentWerte, groesseText, KATEGORIE_BEZEICHNUNG, KI_STATUS } from "@/components/dokumente/felder";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { Abzeichen } from "@/components/ui/abzeichen";
+import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { buttonKlassen } from "@/components/ui/button";
+import { Datenliste } from "@/components/ui/datenliste";
+import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { formatiereDatum } from "@/lib/datum";
+import { ortSchluessel, ortVon } from "@/lib/dokument-ort";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
+import { oder404 } from "@/server/aktion";
+import { holeDokument, listeOrte } from "@/server/dienste/dokumente";
+import { kiVerfuegbar } from "@/server/ki/aufruf";
+import { aendereDokumentAktion, loescheDokumentAktion, sendeAnKiAktion } from "../aktionen";
+
+export const metadata: Metadata = { title: "Dokument" };
+
+type Pfad = { text: string; href?: string }[];
+
+export default async function DokumentSeite({ params }: PageProps<"/dokumente/[id]">) {
+  const { id } = await params;
+  const akteur = await akteurFuerSeite();
+  const d = await oder404(holeDokument(akteur, id));
+  const schreiben = darfSchreiben(akteur);
+  const ort = ortVon(d);
+
+  let pfad: Pfad = [];
+  if (d.wohnobjekt) pfad = [{ text: d.wohnobjekt.name, href: `/wohnobjekte/${d.wohnobjekt.id}` }];
+  else if (d.wohnung) {
+    pfad = [
+      { text: d.wohnung.wohnobjekt.name, href: `/wohnobjekte/${d.wohnung.wohnobjekt.id}` },
+      { text: d.wohnung.bezeichnung, href: `/wohnungen/${d.wohnung.id}?reiter=dokumente` },
+    ];
+  } else if (d.mietverhaeltnis) {
+    pfad = [
+      { text: d.mietverhaeltnis.wohnung.bezeichnung, href: `/wohnungen/${d.mietverhaeltnis.wohnung.id}?reiter=mietverhaeltnisse` },
+      { text: d.mietverhaeltnis.mieter.map((m) => m.name).join(", ") || "Mietverhältnis", href: `/mietverhaeltnisse/${d.mietverhaeltnis.id}` },
+    ];
+  } else if (d.abrechnung) {
+    pfad = [
+      { text: "Abrechnungen", href: "/abrechnungen" },
+      { text: `${abrechnungTitel(d.abrechnung)} · ${d.abrechnung.wohnung.bezeichnung}`, href: `/abrechnungen/${d.abrechnung.id}` },
+    ];
+  }
+
+  let ortOptionen: { wert: string; text: string }[] = [];
+  if (schreiben) {
+    const o = await listeOrte(akteur);
+    ortOptionen = [
+      ...o.objekte.map((x) => ({ wert: `wohnobjekt:${x.id}`, text: `Wohnobjekt · ${x.name}` })),
+      ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Wohnung · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
+      ...o.mvs.map((x) => ({ wert: `mietverhaeltnis:${x.id}`, text: `Mietverhältnis · ${x.wohnung.bezeichnung} – ${mvText(x)}` })),
+      ...o.abrechnungen.map((x) => ({ wert: `abrechnung:${x.id}`, text: `Abrechnung · ${abrechnungTitel(x)} – ${x.wohnung.bezeichnung}` })),
+    ];
+  }
+
+  const ki = KI_STATUS[d.kiStatus];
+  const inline = d.mimeTyp === "application/pdf" || d.mimeTyp.startsWith("image/");
+  const datei = `/api/dokumente/${d.id}/datei`;
+
+  return (
+    <>
+      <Seitenkopf
+        vorzeile={<Brotkrumen pfad={[...pfad, { text: "Dokument" }]} />}
+        titel={d.titel}
+        beschreibung={`${KATEGORIE_BEZEICHNUNG[d.kategorie]}${d.datum ? ` vom ${formatiereDatum(d.datum)}` : ""}`}
+        aktionen={
+          <>
+            {inline && (
+              <a href={datei} target="_blank" rel="noopener" className={buttonKlassen("sekundaer", "klein")}>
+                <ExternalLink aria-hidden />
+                Ansehen
+              </a>
+            )}
+            <a href={`${datei}?download=1`} className={buttonKlassen("sekundaer", "klein")}>
+              <Download aria-hidden />
+              Herunterladen
+            </a>
+            {schreiben && (
+              <FormularDialog
+                knopf="Bearbeiten"
+                icon="stift"
+                titel="Dokument bearbeiten"
+                beschreibung="Über „Gehört zu“ lässt sich das Dokument umhängen."
+                aktion={aendereDokumentAktion}
+                felder={dokumentBearbeitenFelder(ortOptionen)}
+                werte={dokumentWerte(d, ort ? ortSchluessel(ort) : "")}
+                versteckt={{ id: d.id, baseVersion: String(d.version) }}
+              />
+            )}
+            {darfVerwalten(akteur) && (
+              <LoeschenDialog
+                aktion={loescheDokumentAktion}
+                id={d.id}
+                was="Dokument"
+                text="Das Dokument und – wenn kein anderes Dokument denselben Inhalt hat – die Datei werden gelöscht."
+              />
+            )}
+          </>
+        }
+      />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Karte className="self-start">
+          <KarteKopf titel="Angaben" />
+          <KarteInhalt>
+            <Datenliste
+              eintraege={[
+                { titel: "Datei", wert: d.dateiname, breit: true },
+                { titel: "Größe", wert: groesseText(d.groesse) },
+                { titel: "Hochgeladen", wert: formatiereDatum(d.erstelltAm) },
+                { titel: "Notiz", wert: d.notiz, breit: true },
+              ]}
+            />
+          </KarteInhalt>
+        </Karte>
+        <Karte className="self-start">
+          <KarteKopf
+            titel="KI-Auswertung"
+            aktionen={ki && d.kiStatus !== "KEINE" ? <Abzeichen ton={ki.ton}>{ki.text}</Abzeichen> : undefined}
+          />
+          <KarteInhalt className="space-y-3 text-sm">
+            {d.kiZusammenfassung ? (
+              <p className="leading-relaxed whitespace-pre-line">{d.kiZusammenfassung}</p>
+            ) : (
+              <p className="text-gedaempft">
+                {d.kiStatus === "LAEUFT"
+                  ? "Die Auswertung läuft im Hintergrund. Seite später neu laden."
+                  : "Die KI liest Beträge, Zeitraum und Posten aus und schlägt sie für die Abrechnung vor."}
+              </p>
+            )}
+            {d.kiStatus === "FEHLER" && d.kiFehler && (
+              <p role="alert" className="text-xs font-medium text-fehler">
+                {d.kiFehler}
+              </p>
+            )}
+            {schreiben && (
+              <KiSendenKnopf
+                aktion={sendeAnKiAktion}
+                id={d.id}
+                verfuegbar={kiVerfuegbar()}
+                laeuft={d.kiStatus === "LAEUFT"}
+                erneut={d.kiStatus === "FERTIG" || d.kiStatus === "FEHLER"}
+              />
+            )}
+            <p className="text-xs text-gedaempft">
+              Gesendet wird nur diese Datei an die Claude API von Anthropic; das Ergebnis ist ein Vorschlag.
+            </p>
+          </KarteInhalt>
+        </Karte>
+        <Karte className="lg:col-span-2">
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-semibold tracking-tight">
+              Ausgelesener Text
+              <span className="text-sm font-normal text-gedaempft group-open:hidden">anzeigen</span>
+              <span className="hidden text-sm font-normal text-gedaempft group-open:inline">ausblenden</span>
+            </summary>
+            <div className="border-t border-rand px-5 py-4">
+              {d.text ? (
+                <pre className="max-h-[32rem] overflow-auto font-sans text-sm leading-relaxed break-words whitespace-pre-wrap">
+                  {d.text}
+                </pre>
+              ) : (
+                <p className="text-sm text-gedaempft">
+                  {d.mimeTyp.startsWith("image/")
+                    ? "Bei Bildern wird kein Text ausgelesen."
+                    : "Noch kein Text ausgelesen (der Hintergrund-Worker erledigt das kurz nach dem Hochladen)."}
+                </p>
+              )}
+            </div>
+          </details>
+        </Karte>
+      </div>
+    </>
+  );
+}

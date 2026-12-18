@@ -4,7 +4,7 @@ Verwaltung eigener Wohnungen: Wohnobjekte mit Hausverwaltung, Wohnungen mit Kauf
 
 Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Hinweise für Agenten: [AGENTS.md](AGENTS.md). Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
-**Stand 0.2.1 (Paket 1 „Stammdaten“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb; dazu Hausverwaltungen, Wohnobjekte, Wohnungen mit Kaufdaten und Mietverhältnisse mit Mietern (anlegen, ansehen, ändern, löschen) und eine Übersicht mit Kennzahlen. Abrechnungen, Dokumente, E-Mails, Suche und Einstellungen folgen in den Paketen 2–5.
+**Stand 0.2.1 (Paket 1 „Stammdaten“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb; dazu Hausverwaltungen, Wohnobjekte, Wohnungen mit Kaufdaten und Mietverhältnisse mit Mietern (anlegen, ansehen, ändern, löschen) und eine Übersicht mit Kennzahlen. Seit 0.2.2 (Paket 2 „Dokumente und Abrechnungen“): Dokumente hochladen, ansehen und umhängen, Text aus PDFs auslesen, Hausgeld- und Nebenkostenabrechnungen mit Posten, Hintergrund-Worker mit Warteschlange und optionale KI-Auswertung über die Claude API. E-Mails, Suche und Einstellungen folgen in den Paketen 3–5.
 
 ## Technik und warum
 
@@ -28,10 +28,13 @@ cp .env.example .env          # dann AUTH_SECRET und ADMIN_EMAILS eintragen
 docker compose -f docker-compose.dev.yml up -d   # Postgres 17 auf Port 5433 (immo_dev, immo_test)
 npx prisma migrate dev        # Schema anwenden
 npm run dev                   # http://localhost:3000
+npm run worker                # zweites Terminal: Hintergrund-Jobs (Text auslesen, KI-Auswertung)
 ```
 
 - `AUTH_SECRET` erzeugen: `openssl rand -base64 32` (oder `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`).
 - `ADMIN_EMAILS` ist Pflicht (kommagetrennt). Ohne diese Variable startet die App nicht.
+- Hochgeladene Dateien liegen unter `DATA_DIR/files/` (Standard `./daten`). Ohne laufenden Worker bleiben Text-Auszug und KI-Auswertung liegen und werden nachgeholt, sobald er läuft (Strg+C beendet ihn nach dem laufenden Job).
+- KI-Auswertung (optional): `ANTHROPIC_API_KEY` setzen, Modell über `ANTHROPIC_MODEL` (Standard `claude-opus-5-5`). Der Schlüssel bleibt auf dem Server (App und Worker lesen ihn aus der Umgebung; an die Claude API sendet nur der Worker); ohne ihn ist der Knopf „An die KI senden“ deaktiviert.
 - Ist Port 5433 belegt, `IMMO_PG_PORT` in `.env` setzen und `DATABASE_URL` anpassen.
 - **Entwicklungs-Anmeldung:** Solange `NODE_ENV` nicht `production` ist und der Datenbankname auf `_dev`, `_test` oder `_e2e` endet, zeigt die Anmeldeseite zusätzlich „Als Test-Admin anmelden“. Das meldet ohne OAuth als erste Adresse aus `ADMIN_EMAILS` an. In Produktion ist dieser Weg gesperrt.
 

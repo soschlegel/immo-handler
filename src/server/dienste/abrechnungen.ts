@@ -1,0 +1,257 @@
+// Abrechnungen mit Posten (Entwurf Abschnitt 5): HAUSGELD je Wohnung und Jahr, NEBENKOSTEN je
+// Mietverhältnis und Jahr. Summen und Ergebnis werden vorgeschlagen, wenn sie leer bleiben.
+
+import { ergaenzeVorschlaege, kalenderjahr, vorauszahlungenVorschlag } from "@/lib/abrechnung";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { auditEintrag } from "@/server/audit";
+import { db, type Tx } from "@/server/db";
+import { ABRECHNUNGS_ARTEN, ABRECHNUNGS_STATUS, abrechnungSchema, statusSchema, type AbrechnungDaten } from "./dokument-schemata";
+import { istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
+
+const UNBEKANNT = "Diese Abrechnung gibt es nicht.";
+
+export type AbrechnungsFilter = {
+  art?: string;
+  status?: string;
+  jahr?: number;
+  wohnungId?: string;
+  mietverhaeltnisId?: string;
+};
+
+const LISTEN_INCLUDE = {
+  wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
+  mietverhaeltnis: { select: { id: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" as const } } } },
+  _count: { select: { posten: true, dokumente: true } },
+} as const;
+
+export async function listeAbrechnungen(akteur: Akteur, filter: AbrechnungsFilter = {}) {
+  verlangeLesen(akteur);
+  return db.abrechnung.findMany({
+    where: {
+      art: (ABRECHNUNGS_ARTEN as readonly string[]).includes(filter.art ?? "")
+        ? (filter.art as (typeof ABRECHNUNGS_ARTEN)[number])
+        : undefined,
+      status: (ABRECHNUNGS_STATUS as readonly string[]).includes(filter.status ?? "")
+        ? (filter.status as (typeof ABRECHNUNGS_STATUS)[number])
+        : undefined,
+      jahr: filter.jahr,
+      wohnungId: filter.wohnungId,
+      mietverhaeltnisId: filter.mietverhaeltnisId,
+    },
+    include: LISTEN_INCLUDE,
+    orderBy: [{ jahr: "desc" }, { art: "asc" }, { wohnung: { bezeichnung: "asc" } }],
+  });
+}
+
+/** Offene Abrechnungen für die Übersicht: ENTWURF, ERHALTEN, VERSENDET. */
+export async function listeOffeneAbrechnungen(akteur: Akteur, anzahl = 6) {
+  verlangeLesen(akteur);
+  const where = { status: { in: ["ENTWURF", "ERHALTEN", "VERSENDET"] as ("ENTWURF" | "ERHALTEN" | "VERSENDET")[] } };
+  const [liste, gesamt] = await Promise.all([
+    db.abrechnung.findMany({ where, include: LISTEN_INCLUDE, orderBy: [{ jahr: "desc" }, { geaendertAm: "desc" }], take: anzahl }),
+    db.abrechnung.count({ where }),
+  ]);
+  return { liste, gesamt };
+}
+
+export async function holeAbrechnung(akteur: Akteur, id: string) {
+  verlangeLesen(akteur);
+  const a = await db.abrechnung.findUnique({
+    where: { id },
+    include: {
+      wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
+      mietverhaeltnis: {
+        select: {
+          id: true,
+          beginn: true,
+          ende: true,
+          nebenkostenVorauszahlungCent: true,
+          mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+        },
+      },
+      grundlage: { select: { id: true, jahr: true, gesamtCent: true, umlagefaehigCent: true } },
+      abgeleitete: { select: { id: true, jahr: true, art: true } },
+      posten: { orderBy: { reihenfolge: "asc" } },
+      dokumente: {
+        select: { id: true, titel: true, kiStatus: true, kiErgebnis: true, kiZusammenfassung: true },
+        orderBy: { erstelltAm: "desc" },
+      },
+    },
+  });
+  if (!a) throw new NichtGefundenFehler(UNBEKANNT);
+  return a;
+}
+
+/** Auswahl für das Formular: Mietverhältnisse und Hausgeld-Abrechnungen der Wohnung. */
+export async function abrechnungsAuswahl(akteur: Akteur, wohnungId: string) {
+  verlangeLesen(akteur);
+  const [mvs, hausgeld] = await Promise.all([
+    db.mietverhaeltnis.findMany({
+      where: { wohnungId },
+      select: { id: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
+      orderBy: { beginn: "desc" },
+    }),
+    db.abrechnung.findMany({ where: { wohnungId, art: "HAUSGELD" }, select: { id: true, jahr: true }, orderBy: { jahr: "desc" } }),
+  ]);
+  return { mvs, hausgeld };
+}
+
+/**
+ * Prüft die Fachregeln und berechnet die zu speichernden Werte (Zeitraum, Vorschläge).
+ * `ohneId` ist die eigene Id beim Ändern.
+ */
+async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?: string) {
+  const wohnung = await tx.wohnung.findUnique({ where: { id: wohnungId }, select: { id: true } });
+  if (!wohnung) throw new NichtGefundenFehler("Diese Wohnung gibt es nicht.");
+
+  const standard = kalenderjahr(d.jahr);
+  const zeitraumVon = d.zeitraumVon ?? standard.von;
+  const zeitraumBis = d.zeitraumBis ?? standard.bis;
+  if (zeitraumBis.getTime() < zeitraumVon.getTime()) {
+    throw new EingabeFehler({ zeitraumBis: "Das Ende darf nicht vor dem Beginn liegen." });
+  }
+
+  let vorauszahlungen: number | null = null;
+  if (d.art === "HAUSGELD") {
+    if (d.mietverhaeltnisId) {
+      throw new EingabeFehler({ mietverhaeltnisId: "Eine Hausgeld-Abrechnung gehört zur Wohnung, nicht zu einem Mietverhältnis." });
+    }
+    if (d.grundlageId) throw new EingabeFehler({ grundlageId: "Nur Nebenkostenabrechnungen haben eine Grundlage." });
+  } else {
+    if (!d.mietverhaeltnisId) {
+      throw new EingabeFehler({ mietverhaeltnisId: "Eine Nebenkostenabrechnung braucht ein Mietverhältnis." });
+    }
+    const mv = await tx.mietverhaeltnis.findUnique({ where: { id: d.mietverhaeltnisId } });
+    if (!mv || mv.wohnungId !== wohnungId) {
+      throw new EingabeFehler({ mietverhaeltnisId: "Das Mietverhältnis gehört nicht zu dieser Wohnung." });
+    }
+    vorauszahlungen = vorauszahlungenVorschlag(mv, { von: zeitraumVon, bis: zeitraumBis });
+    if (d.grundlageId) {
+      const g = await tx.abrechnung.findUnique({ where: { id: d.grundlageId }, select: { art: true, wohnungId: true } });
+      if (!g || g.art !== "HAUSGELD" || g.wohnungId !== wohnungId || d.grundlageId === ohneId) {
+        throw new EingabeFehler({ grundlageId: "Grundlage muss eine Hausgeld-Abrechnung derselben Wohnung sein." });
+      }
+    }
+  }
+
+  const posten = d.posten.map((p, i) => ({
+    bezeichnung: p.bezeichnung,
+    betragCent: p.betrag!,
+    umlagefaehig: p.umlagefaehig,
+    schluessel: p.schluessel,
+    reihenfolge: i,
+  }));
+  const betraege = ergaenzeVorschlaege(
+    d.art,
+    {
+      gesamtCent: d.gesamt,
+      umlagefaehigCent: d.umlagefaehig,
+      nichtUmlagefaehigCent: d.nichtUmlagefaehig,
+      vorauszahlungenCent: d.vorauszahlungen,
+      ergebnisCent: d.ergebnis,
+    },
+    posten,
+    vorauszahlungen,
+  );
+  const felder = {
+    art: d.art,
+    jahr: d.jahr,
+    zeitraumVon,
+    zeitraumBis,
+    mietverhaeltnisId: d.art === "NEBENKOSTEN" ? d.mietverhaeltnisId : null,
+    grundlageId: d.art === "NEBENKOSTEN" ? d.grundlageId : null,
+    notiz: d.notiz,
+    ...betraege,
+  };
+  return { felder, posten };
+}
+
+function doppeltFehler(art: string): EingabeFehler {
+  return new EingabeFehler({
+    jahr:
+      art === "HAUSGELD"
+        ? "Für diese Wohnung gibt es in diesem Jahr schon eine Hausgeld-Abrechnung."
+        : "Für dieses Mietverhältnis gibt es in diesem Jahr schon eine Nebenkostenabrechnung.",
+  });
+}
+
+export async function legeAbrechnungAn(akteur: Akteur, wohnungId: string, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const daten = pruefe(abrechnungSchema, eingabe);
+  try {
+    return await db.$transaction(async (tx) => {
+      const { felder, posten } = await bereiteVor(tx, wohnungId, daten);
+      const a = await tx.abrechnung.create({
+        data: { ...felder, wohnungId, status: daten.status ?? "ENTWURF", posten: { create: posten } },
+      });
+      await auditEintrag(tx, akteur, "anlegen", "Abrechnung", a.id, { art: a.art, jahr: a.jahr, wohnungId, posten: posten.length });
+      return a;
+    });
+  } catch (fehler) {
+    if (istDoppelt(fehler)) throw doppeltFehler(daten.art);
+    throw fehler;
+  }
+}
+
+/** Ändert Kopf, Beträge und Posten (die Postenliste wird vollständig ersetzt). Status bleibt. */
+export async function aendereAbrechnung(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const version = pruefeVersion(baseVersion);
+  const daten = pruefe(abrechnungSchema, eingabe);
+  try {
+    return await db.$transaction(async (tx) => {
+      const alt = await tx.abrechnung.findUnique({ where: { id }, select: { wohnungId: true, _count: { select: { abgeleitete: true } } } });
+      if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+      const { felder, posten } = await bereiteVor(tx, alt.wohnungId, daten, id);
+      if (felder.art !== "HAUSGELD" && alt._count.abgeleitete > 0) {
+        throw new RegelFehler("Andere Abrechnungen bauen auf dieser Hausgeld-Abrechnung auf; die Art kann nicht geändert werden.", "art");
+      }
+      const { count } = await tx.abrechnung.updateMany({
+        where: { id, version },
+        data: { ...felder, version: { increment: 1 } },
+      });
+      await pruefeAktualisiert(count, () => tx.abrechnung.findUnique({ where: { id } }), UNBEKANNT);
+      await tx.abrechnungsposten.deleteMany({ where: { abrechnungId: id } });
+      await tx.abrechnungsposten.createMany({ data: posten.map((p) => ({ ...p, abrechnungId: id })) });
+      await auditEintrag(tx, akteur, "aendern", "Abrechnung", id, { art: felder.art, jahr: felder.jahr, posten: posten.length });
+      return tx.abrechnung.findUniqueOrThrow({ where: { id } });
+    });
+  } catch (fehler) {
+    if (istDoppelt(fehler)) throw doppeltFehler(daten.art);
+    throw fehler;
+  }
+}
+
+export async function setzeAbrechnungsStatus(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const version = pruefeVersion(baseVersion);
+  const { status } = pruefe(statusSchema, eingabe);
+  return db.$transaction(async (tx) => {
+    const alt = await tx.abrechnung.findUnique({ where: { id }, select: { status: true } });
+    if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    const { count } = await tx.abrechnung.updateMany({ where: { id, version }, data: { status, version: { increment: 1 } } });
+    await pruefeAktualisiert(count, () => tx.abrechnung.findUnique({ where: { id } }), UNBEKANNT);
+    await auditEintrag(tx, akteur, "status", "Abrechnung", id, { von: alt.status, nach: status });
+    return tx.abrechnung.findUniqueOrThrow({ where: { id } });
+  });
+}
+
+export async function loescheAbrechnung(akteur: Akteur, id: string) {
+  verlangeVerwalten(akteur);
+  return db.$transaction(async (tx) => {
+    const a = await tx.abrechnung.findUnique({
+      where: { id },
+      include: { _count: { select: { dokumente: true, emails: true } } },
+    });
+    if (!a) throw new NichtGefundenFehler(UNBEKANNT);
+    pruefeLoeschbar("Die Abrechnung", [
+      [a._count.dokumente, "Dokument", "Dokumente"],
+      [a._count.emails, "E-Mail", "E-Mails"],
+    ]);
+    await tx.abrechnung.delete({ where: { id } });
+    await auditEintrag(tx, akteur, "loeschen", "Abrechnung", id, { art: a.art, jahr: a.jahr, wohnungId: a.wohnungId });
+    return { wohnungId: a.wohnungId };
+  });
+}

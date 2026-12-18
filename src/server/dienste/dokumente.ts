@@ -1,0 +1,279 @@
+// Dokumente: Upload in die inhaltsadressierte Ablage, Metadaten, Umhängen, Löschen, Auslieferung,
+// KI-Auswertung anstoßen. Genau ein Ort je Dokument (Entwurf Abschnitt 5).
+
+import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { auditEintrag } from "@/server/audit";
+import { db, type Tx } from "@/server/db";
+import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN, legeJobAn } from "@/server/jobs/warteschlange";
+import { kiVerfuegbar } from "@/server/ki/aufruf";
+import {
+  bereinigeDateiname,
+  dateiVorhanden,
+  entferneAbgelegteDatei,
+  legeDateiAb,
+  leseAbgelegteDatei,
+  pruefeDatei,
+  sha256,
+} from "@/server/speicher";
+import { dokumentAendernSchema, dokumentSchema } from "./dokument-schemata";
+import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+
+const UNBEKANNT = "Dieses Dokument gibt es nicht.";
+const MELDUNG_ORT = "Bitte genau einen Ort angeben (Wohnobjekt, Wohnung, Mietverhältnis oder Abrechnung).";
+
+/** Felder für Listen (ohne Text und KI-Ergebnis). */
+const LISTEN_FELDER = {
+  id: true,
+  titel: true,
+  kategorie: true,
+  datum: true,
+  dateiname: true,
+  mimeTyp: true,
+  groesse: true,
+  kiStatus: true,
+  erstelltAm: true,
+} as const;
+
+/** Sperrt einen Hash bis Transaktionsende, damit Ablegen und Aufräumen derselben Datei nicht kollidieren. */
+async function sperreDatei(tx: Tx, hash: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`datei:${hash}`}))`;
+}
+
+/** Prüft, dass der Ort existiert; wirft NichtGefundenFehler. */
+async function pruefeOrt(tx: Tx, ort: Ort): Promise<void> {
+  const where = { where: { id: ort.id }, select: { id: true } } as const;
+  const gefunden =
+    ort.art === "wohnobjekt"
+      ? await tx.wohnobjekt.findUnique(where)
+      : ort.art === "wohnung"
+        ? await tx.wohnung.findUnique(where)
+        : ort.art === "mietverhaeltnis"
+          ? await tx.mietverhaeltnis.findUnique(where)
+          : await tx.abrechnung.findUnique(where);
+  if (!gefunden) throw new NichtGefundenFehler(`Diese(s) ${ORT_BEZEICHNUNG[ort.art]} gibt es nicht.`);
+}
+
+function alsObjekt(eingabe: unknown): Record<string, unknown> {
+  return typeof eingabe === "object" && eingabe !== null ? (eingabe as Record<string, unknown>) : {};
+}
+
+/** Titel aus dem Dateinamen: ohne Endung. */
+function titelAusDateiname(name: string): string {
+  return name.replace(/\.[^.]{1,5}$/, "").slice(0, 200) || name;
+}
+
+export async function listeDokumente(akteur: Akteur, ort: Ort) {
+  verlangeLesen(akteur);
+  return db.dokument.findMany({
+    where: ortFelder(ort),
+    select: LISTEN_FELDER,
+    orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }],
+  });
+}
+
+/** Dokument mit Ort (für Brotkrumen und Links) und der letzten Fehlermeldung der KI-Auswertung. */
+export async function holeDokument(akteur: Akteur, id: string) {
+  verlangeLesen(akteur);
+  const dok = await db.dokument.findUnique({
+    where: { id },
+    include: {
+      wohnobjekt: { select: { id: true, name: true } },
+      wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
+      mietverhaeltnis: {
+        select: {
+          id: true,
+          mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+          wohnung: { select: { id: true, bezeichnung: true } },
+        },
+      },
+      abrechnung: { select: { id: true, art: true, jahr: true, wohnung: { select: { id: true, bezeichnung: true } } } },
+    },
+  });
+  if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
+  let kiFehler: string | null = null;
+  if (dok.kiStatus === "FEHLER" || dok.kiStatus === "LAEUFT") {
+    const job = await db.job.findFirst({
+      where: { typ: JOB_KI_AUSWERTUNG, nutzlast: { path: ["objekt"], equals: id } },
+      orderBy: { erstelltAm: "desc" },
+      select: { fehler: true },
+    });
+    kiFehler = job?.fehler ?? null;
+  }
+  return { ...dok, kiFehler };
+}
+
+export interface HochgeladeneDatei {
+  name: string;
+  inhalt: Uint8Array;
+}
+
+/**
+ * Legt ein Dokument an: Datei prüfen (Inhalt, Größe), ablegen, Datensatz und Job „Text auslesen“
+ * in einer Transaktion.
+ */
+export async function legeDokumentAn(akteur: Akteur, eingabe: unknown, datei: HochgeladeneDatei | null) {
+  verlangeSchreiben(akteur);
+  const roh = alsObjekt(eingabe);
+  const daten = pruefe(dokumentSchema, roh);
+  const ort = leseOrt(roh);
+  if (!ort) throw new EingabeFehler({ ort: MELDUNG_ORT });
+  if (!datei || datei.inhalt.length === 0) throw new EingabeFehler({ datei: "Bitte eine Datei auswählen." });
+  const geprueft = pruefeDatei(datei.inhalt, datei.name);
+  if (!geprueft.ok) throw new EingabeFehler({ datei: geprueft.meldung });
+  const dateiname = bereinigeDateiname(datei.name);
+  const hash = sha256(datei.inhalt);
+
+  try {
+    return await db.$transaction(async (tx) => {
+      await pruefeOrt(tx, ort);
+      await sperreDatei(tx, hash);
+      await legeDateiAb(datei.inhalt);
+      const dok = await tx.dokument.create({
+        data: {
+          ...daten,
+          titel: daten.titel ?? titelAusDateiname(dateiname),
+          ...ortFelder(ort),
+          dateiname,
+          mimeTyp: geprueft.mimeTyp,
+          groesse: datei.inhalt.length,
+          sha256: hash,
+        },
+      });
+      if (geprueft.mimeTyp === "application/pdf" || geprueft.mimeTyp === "text/plain") {
+        await legeJobAn(tx, JOB_TEXT_AUSLESEN, { objekt: dok.id });
+      }
+      await auditEintrag(tx, akteur, "anlegen", "Dokument", dok.id, {
+        titel: dok.titel,
+        dateiname,
+        groesse: dok.groesse,
+        ort: `${ort.art}:${ort.id}`,
+      });
+      return dok;
+    });
+  } catch (fehler) {
+    await raeumeDateiAuf(hash);
+    throw fehler;
+  }
+}
+
+/** Ändert Metadaten; mit Ortsangabe wird das Dokument zugleich umgehängt. */
+export async function aendereDokument(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const version = pruefeVersion(baseVersion);
+  const roh = alsObjekt(eingabe);
+  const daten = pruefe(dokumentAendernSchema, roh);
+  let ort: Ort | null = null;
+  if (hatOrtAngabe(roh)) {
+    ort = leseOrt(roh);
+    if (!ort) throw new EingabeFehler({ ort: MELDUNG_ORT });
+  }
+  return db.$transaction(async (tx) => {
+    const alt = await tx.dokument.findUnique({ where: { id } });
+    if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    if (ort) await pruefeOrt(tx, ort);
+    const { count } = await tx.dokument.updateMany({
+      where: { id, version },
+      data: { ...daten, ...(ort ? ortFelder(ort) : {}), version: { increment: 1 } },
+    });
+    await pruefeAktualisiert(count, () => tx.dokument.findUnique({ where: { id } }), UNBEKANNT);
+    const vorher = ortVon(alt);
+    const umgehaengt = ort && (!vorher || vorher.art !== ort.art || vorher.id !== ort.id);
+    await auditEintrag(tx, akteur, umgehaengt ? "umhaengen" : "aendern", "Dokument", id, {
+      titel: daten.titel,
+      ...(umgehaengt ? { von: vorher ? `${vorher.art}:${vorher.id}` : null, nach: `${ort!.art}:${ort!.id}` } : {}),
+    });
+    return tx.dokument.findUniqueOrThrow({ where: { id } });
+  });
+}
+
+/** Entfernt die abgelegte Datei, wenn kein Dokument mehr auf den Hash verweist. */
+async function raeumeDateiAuf(hash: string): Promise<void> {
+  await db.$transaction(async (tx) => {
+    await sperreDatei(tx, hash);
+    const anzahl = await tx.dokument.count({ where: { sha256: hash } });
+    if (anzahl === 0) await entferneAbgelegteDatei(hash);
+  });
+}
+
+/** Löschen nur ADMIN über die Web-Sitzung. Die Datei bleibt, solange ein anderes Dokument sie nutzt. */
+export async function loescheDokument(akteur: Akteur, id: string) {
+  verlangeVerwalten(akteur);
+  const dok = await db.$transaction(async (tx) => {
+    const dok = await tx.dokument.findUnique({ where: { id } });
+    if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
+    await tx.dokument.delete({ where: { id } });
+    await tx.job.deleteMany({
+      where: {
+        status: "OFFEN",
+        typ: { in: [JOB_TEXT_AUSLESEN, JOB_KI_AUSWERTUNG] },
+        nutzlast: { path: ["objekt"], equals: id },
+      },
+    });
+    await auditEintrag(tx, akteur, "loeschen", "Dokument", id, { titel: dok.titel, dateiname: dok.dateiname });
+    return dok;
+  });
+  // Erst nach dem Löschen aufräumen; die Sperre auf den Hash schützt vor einem gleichzeitigen Upload.
+  await raeumeDateiAuf(dok.sha256);
+  return { ort: ortVon(dok) };
+}
+
+/** Datei eines Dokuments zur Auslieferung (Rechteprüfung wie Lesen). */
+export async function ladeDokumentDatei(akteur: Akteur, id: string) {
+  verlangeLesen(akteur);
+  const dok = await db.dokument.findUnique({
+    where: { id },
+    select: { sha256: true, mimeTyp: true, dateiname: true, groesse: true },
+  });
+  if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
+  if (!(await dateiVorhanden(dok.sha256))) throw new NichtGefundenFehler("Die Datei zu diesem Dokument fehlt in der Ablage.");
+  const inhalt = await leseAbgelegteDatei(dok.sha256);
+  return { inhalt, mimeTyp: dok.mimeTyp, dateiname: dok.dateiname };
+}
+
+const KI_TYPEN = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"];
+
+/** Stößt die KI-Auswertung an (ab EDITOR): Job anlegen und kiStatus LAEUFT setzen. */
+export async function sendeDokumentAnKi(akteur: Akteur, id: string) {
+  verlangeSchreiben(akteur);
+  if (!kiVerfuegbar()) {
+    throw new RegelFehler("Die KI-Auswertung ist nicht eingerichtet (ANTHROPIC_API_KEY fehlt auf dem Server).");
+  }
+  return db.$transaction(async (tx) => {
+    const dok = await tx.dokument.findUnique({ where: { id }, select: { id: true, mimeTyp: true, titel: true } });
+    if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
+    if (!KI_TYPEN.includes(dok.mimeTyp)) throw new RegelFehler("Dieser Dateityp kann nicht ausgewertet werden.");
+    const job = await legeJobAn(tx, JOB_KI_AUSWERTUNG, { objekt: id });
+    await tx.dokument.update({ where: { id }, data: { kiStatus: "LAEUFT" } });
+    await auditEintrag(tx, akteur, "ki_senden", "Dokument", id, { titel: dok.titel, jobId: job.id });
+    return { jobId: job.id, neu: job.neu };
+  });
+}
+
+/** Mögliche Orte zum Umhängen (für die Auswahl im Formular). */
+export async function listeOrte(akteur: Akteur) {
+  verlangeLesen(akteur);
+  const [objekte, wohnungen, mvs, abrechnungen] = await Promise.all([
+    db.wohnobjekt.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.wohnung.findMany({
+      select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } },
+      orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
+    }),
+    db.mietverhaeltnis.findMany({
+      select: {
+        id: true,
+        beginn: true,
+        wohnung: { select: { bezeichnung: true } },
+        mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+      },
+      orderBy: { beginn: "desc" },
+    }),
+    db.abrechnung.findMany({
+      select: { id: true, art: true, jahr: true, wohnung: { select: { bezeichnung: true } } },
+      orderBy: [{ jahr: "desc" }, { art: "asc" }],
+    }),
+  ]);
+  return { objekte, wohnungen, mvs, abrechnungen };
+}

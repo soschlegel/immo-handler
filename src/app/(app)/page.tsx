@@ -1,10 +1,13 @@
 import { Building2, DoorOpen, Inbox, KeyRound, Receipt, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { abrechnungTitel, STATUS } from "@/components/abrechnungen/felder";
+import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { formatiereEuro } from "@/lib/geld";
 import { akteurFuerSeite } from "@/server/access/akteur";
+import { listeOffeneAbrechnungen } from "@/server/dienste/abrechnungen";
 import { ladeKennzahlen } from "@/server/dienste/uebersicht";
 
 export const metadata: Metadata = { title: "Übersicht" };
@@ -17,7 +20,7 @@ function begruessung(stunde: number): string {
 
 export default async function UebersichtSeite() {
   const akteur = await akteurFuerSeite();
-  const zahlen = await ladeKennzahlen(akteur);
+  const [zahlen, offen] = await Promise.all([ladeKennzahlen(akteur), listeOffeneAbrechnungen(akteur)]);
   const stunde = Number(
     new Intl.DateTimeFormat("de-DE", { hour: "numeric", hour12: false, timeZone: "Europe/Berlin" }).format(
       new Date(),
@@ -62,11 +65,43 @@ export default async function UebersichtSeite() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Karte>
-          <KarteKopf titel="Offene Abrechnungen" />
-          <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
-            <Receipt className="size-4 shrink-0" aria-hidden />
-            Folgt in einer späteren Version.
-          </KarteInhalt>
+          <KarteKopf
+            titel="Offene Abrechnungen"
+            beschreibung={offen.gesamt > 0 ? `${offen.gesamt} im Entwurf, erhalten oder versendet` : undefined}
+            aktionen={
+              offen.gesamt > offen.liste.length && (
+                <Link href="/abrechnungen" className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+                  Alle
+                </Link>
+              )
+            }
+          />
+          {offen.liste.length === 0 ? (
+            <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
+              <Receipt className="size-4 shrink-0" aria-hidden />
+              Keine offenen Abrechnungen.
+            </KarteInhalt>
+          ) : (
+            <ul className="divide-y divide-rand">
+              {offen.liste.map((a) => (
+                <li key={a.id}>
+                  <Link
+                    href={`/abrechnungen/${a.id}`}
+                    className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-flaeche-2/50"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-medium">{abrechnungTitel(a)}</span>
+                      <span className="block truncate text-xs text-gedaempft">
+                        {a.wohnung.wohnobjekt.name} · {a.wohnung.bezeichnung}
+                        {a.mietverhaeltnis && ` · an ${a.mietverhaeltnis.mieter.map((m) => m.name).join(", ")}`}
+                      </span>
+                    </span>
+                    <Abzeichen ton={STATUS[a.status].ton}>{STATUS[a.status].text}</Abzeichen>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </Karte>
         <Karte>
           <KarteKopf titel="Neueste E-Mails" />

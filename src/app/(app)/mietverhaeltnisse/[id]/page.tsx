@@ -1,4 +1,8 @@
-import { Mail, Phone, UserRound } from "lucide-react";
+import { Mail, Phone, Receipt, UserRound } from "lucide-react";
+import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
+import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
+import { abrechnungFelder, mvText } from "@/components/abrechnungen/felder";
+import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import type { Metadata } from "next";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
@@ -9,6 +13,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
@@ -16,7 +21,10 @@ import { istAktuell } from "@/lib/zeitraum";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
+import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
+import { listeDokumente } from "@/server/dienste/dokumente";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
+import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
 import { aendereMietverhaeltnisAktion, beendeMietverhaeltnisAktion, loescheMietverhaeltnisAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Mietverhältnis" };
@@ -31,6 +39,29 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
   const versteckt = { id: mv.id, baseVersion: String(mv.version) };
   const warmmiete = mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0);
   const zeitraum = zeitraumText(mv.beginn, mv.ende);
+  const [abrechnungen, dokumente, auswahl] = await Promise.all([
+    listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
+    listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }),
+    schreiben ? abrechnungsAuswahl(akteur, mv.wohnung.id) : null,
+  ]);
+  const abrechnungAnlegen = auswahl ? (
+    <AbrechnungDialog
+      knopf="Nebenkostenabrechnung anlegen"
+      icon="plus"
+      titel="Nebenkostenabrechnung anlegen"
+      beschreibung={`an ${mv.mieter.map((m) => m.name).join(", ")}`}
+      aktion={legeAbrechnungAnAktion}
+      felder={abrechnungFelder({
+        artFest: true,
+        mietverhaeltnisse: [{ wert: mv.id, text: mvText(mv) }],
+        hausgeld: auswahl.hausgeld.map((h) => ({ wert: h.id, text: `Hausgeld ${h.jahr}` })),
+      })}
+      werte={{ jahr: String(heute.getUTCFullYear() - 1), mietverhaeltnisId: mv.id }}
+      versteckt={{ wohnungId: mv.wohnung.id, art: "NEBENKOSTEN" }}
+      posten={[]}
+      absenden="Anlegen"
+    />
+  ) : null;
 
   return (
     <>
@@ -133,6 +164,28 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
             ))}
           </ul>
         </Karte>
+
+        <section aria-labelledby="abrechnungen-titel" className="min-w-0">
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <h2 id="abrechnungen-titel" className="text-base font-semibold tracking-tight">
+              Abrechnungen an den Mieter
+            </h2>
+            {abrechnungen.length > 0 && abrechnungAnlegen}
+          </div>
+          {abrechnungen.length === 0 ? (
+            <LeererZustand icon={Receipt} titel="Noch keine Nebenkostenabrechnung" aktion={abrechnungAnlegen} className="py-10" />
+          ) : (
+            <AbrechnungsTabelle abrechnungen={abrechnungen} />
+          )}
+        </section>
+
+        <DokumentenListe
+          dokumente={dokumente}
+          ort={{ art: "mietverhaeltnis", id: mv.id }}
+          schreiben={schreiben}
+          standardKategorie="MIETVERTRAG"
+          ueberschrift="Vertrag und Korrespondenz"
+        />
       </div>
     </>
   );

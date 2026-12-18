@@ -1,0 +1,61 @@
+import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { summenAusPosten } from "@/lib/abrechnung";
+import { formatiereEuro } from "@/lib/geld";
+
+export interface PostenZeile {
+  id: string;
+  bezeichnung: string;
+  betragCent: number;
+  umlagefaehig: boolean;
+  schluessel: string | null;
+}
+
+/** Posten einer Abrechnung mit Summen im Fuß. */
+export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
+  const summen = summenAusPosten(posten);
+  return (
+    <Tabelle>
+      <TabellenKopf>
+        <tr>
+          <KopfZelle>Bezeichnung</KopfZelle>
+          <KopfZelle className="hidden sm:table-cell">Schlüssel</KopfZelle>
+          <KopfZelle className="hidden sm:table-cell">Umlagefähig</KopfZelle>
+          <KopfZelle rechts>Betrag</KopfZelle>
+        </tr>
+      </TabellenKopf>
+      <TabellenRumpf>
+        {posten.map((p) => (
+          <Zeile key={p.id}>
+            <Zelle>
+              {p.bezeichnung}
+              <span className="block text-xs text-gedaempft sm:hidden">
+                {[p.schluessel, p.umlagefaehig ? "umlagefähig" : "nicht umlagefähig"].filter(Boolean).join(" · ")}
+              </span>
+            </Zelle>
+            <Zelle className="hidden text-gedaempft sm:table-cell">{p.schluessel ?? "–"}</Zelle>
+            <Zelle className="hidden sm:table-cell">{p.umlagefaehig ? "ja" : "nein"}</Zelle>
+            <Zelle rechts>{formatiereEuro(p.betragCent)}</Zelle>
+          </Zeile>
+        ))}
+      </TabellenRumpf>
+      <tfoot className="border-t border-rand-stark bg-flaeche-2/60 text-sm">
+        {(
+          [
+            ["Summe", summen.gesamtCent, true],
+            ["davon umlagefähig", summen.umlagefaehigCent, false],
+            ["davon nicht umlagefähig", summen.nichtUmlagefaehigCent, false],
+          ] as const
+        ).map(([titel, cent, fett]) => (
+          <tr key={titel}>
+            {/* schmal sind nur zwei Spalten sichtbar */}
+            <td className={`px-4 py-2 sm:hidden ${fett ? "font-semibold" : "text-gedaempft"}`}>{titel}</td>
+            <td colSpan={3} className={`hidden px-4 py-2 sm:table-cell ${fett ? "font-semibold" : "text-gedaempft"}`}>
+              {titel}
+            </td>
+            <td className={`px-4 py-2 text-right tabular-nums ${fett ? "font-semibold" : ""}`}>{formatiereEuro(cent)}</td>
+          </tr>
+        ))}
+      </tfoot>
+    </Tabelle>
+  );
+}
