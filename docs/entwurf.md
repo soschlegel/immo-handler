@@ -98,6 +98,15 @@ EmailRegel       muster (Adresse oder @domain), Ziel: hausverwaltungId? | wohnob
 Email            gmailId (eindeutig), threadId, von, vonAdresse, an, cc, betreff, datum, text, messageId?,
                  Ort wie Dokument (optional, alle leer = „nicht zugeordnet“), hausverwaltungId?, kontaktId?,
                  zuordnungVonHand, uebersprungeneAnhaenge Json? ([{ name, grund }]), Anhänge als Dokument
+Darlehen         genau ein Ort: wohnobjektId? | wohnungId? (Dienst und CHECK), bank, darlehensnummer?, betragCent (> 0),
+                 zinssatzProzent? (Decimal 5,3), zinsbindungBis?, rateCent? (monatlich), beginn?, ende?, restschuldCent?,
+                 restschuldStand?, notiz?
+Grundsteuer      wohnungId, jahr, betragCent (> 0), aktenzeichen?, notiz?   (eindeutig je Wohnung und Jahr)
+Buchung          genau ein Ort: wohnobjektId? | wohnungId? (Dienst und CHECK), mietverhaeltnisId? (nur an einer Wohnung, nur
+                 eines dieser Wohnung), art EINNAHME|AUSGABE, kategorie BuchungsKategorie, betragCent (immer > 0), datum,
+                 beschreibung?, steuerrelevant, dokumentId? (Beleg, SET NULL)
+                 Kategorien MIETE, NEBENKOSTEN_VORAUSZAHLUNG (nur Einnahme), NEBENKOSTEN_ABRECHNUNG, HAUSGELD, SONSTIGE
+                 (beide), INSTANDHALTUNG, DARLEHENSZINSEN, TILGUNG, GRUNDSTEUER, VERSICHERUNG, VERWALTUNG, FAHRTKOSTEN (nur Ausgabe)
 EingangsDatei    nutzerId, dateiname, mimeTyp, groesse, sha256, titel?, text?, erstelltAm   (Paket „App-Installation“:
                  persönlicher Eingang für geteilte Dateien, ohne version; Datei in der Ablage wie Dokument)
 ```
@@ -111,6 +120,7 @@ Regeln:
 - Freigabe für Mieter: beim Umhängen an einen nicht erlaubten Ort (Wohnung, HAUSGELD-Abrechnung) fällt `fuerMieter` weg. Mieter sehen Dokumente an NEBENKOSTEN-Abrechnungen erst ab Status `VERSENDET`.
 - CO2-Kosten (ab 0.2.9): `co2AnteilVermieterCent` wird aus `co2KostenCent` × Prozent vorgeschlagen (kaufmännisch gerundet), ein eingegebener Betrag hat Vorrang. `NEBENKOSTEN`: Ergebnis = umlagefähig − CO2-Anteil Vermieter − Vorauszahlungen; der Anteil ist höchstens so groß wie die CO2-Kosten und die umlagefähigen Kosten. `HAUSGELD`: CO2 nur Angabe. Die Werte der Grundlage (`grundlageId`) bietet das Formular als Vorschlag an. Keine Berechnung der Einstufung (Stufenmodell).
 - Rolle in der Abrechnung (ab 0.2.9): nur an Dokumenten mit `abrechnungId`; fällt beim Umhängen an einen anderen Ort weg (zugleich verlieren Posten mit diesem Dokument als Herkunft ihre `dokumentId`). Posten werden beim Ändern der Abrechnung per Id abgeglichen und behalten ihre Herkunft; eine angegebene `dokumentId` muss ein Dokument derselben Abrechnung sein.
+- Finanzen (Paket „Finanzen“, ab 0.2.10, vom Eigentümer am 18.12.2026 aus dem Altbestand übernommen): Ort von Darlehen, Grundsteuer und Buchungen ist nach dem Anlegen fest. Kategorie je Art und Vorgabe „steuerrelevant“ (Tilgung und Nebenkosten-Vorauszahlung nein, sonst ja; überschreibbar) in `src/lib/finanzen.ts`. Beleg einer Buchung (Agent): Dokument desselben Orts, bei einer Wohnung auch eines ihrer Mietverhältnisse oder Abrechnungen. Darlehen, Grundsteuer und Buchungen zählen zur Löschsperre von Wohnobjekt, Wohnung und Mietverhältnis; Löschen wie Kontakte (`darfUnterangabeLoeschen`). Steuer-Report (`src/lib/steuer-report.ts`): nur steuerrelevante Buchungen des Kalenderjahres; Buchungen am Wohnobjekt getrennt, nicht verteilt; erfasste Grundsteuer zählt nur, wenn es für die Wohnung im Jahr keine Ausgabe-Buchung der Kategorie GRUNDSTEUER gibt (gleich ob steuerrelevant). Keine Steuerberechnung (AfA, Anlage V, Zinsanteil), kein Tilgungsplan, keine Bankanbindung.
 - Kontakte: mindestens Name oder Firma; der Ort ist nach dem Anlegen fest. Kontakte zählen zur Löschsperre von Wohnobjekt und Mietverhältnis. Einen Kontakt löschen darf ab `EDITOR` jede Person über die Web-Sitzung (Unterangabe wie ein Mieter), nie ein Key.
 
 ## 6. Oberfläche
@@ -121,10 +131,11 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 |---|---|
 | `/` Übersicht | Kennzahlen (Wohnobjekte, Wohnungen, vermietet/leer, Monatsmiete), offene Abrechnungen, neueste E-Mails, auslaufende Mietverhältnisse |
 | `/wohnobjekte` | Karten je Wohnobjekt mit Hausverwaltung und Wohnungen |
-| `/wohnobjekte/[id]` | Stammdaten, Hausverwaltung, Kontakte, Wohnungen, Dokumente, E-Mails |
-| `/wohnungen/[id]` | Reiter: Überblick, Kauf, Mietverhältnisse (Zeitstrahl), Abrechnungen, Dokumente, E-Mails |
+| `/wohnobjekte/[id]` | Stammdaten, Hausverwaltung, Kontakte, Wohnungen, „Darlehen und Buchungen am Objekt“ (nur wenn vorhanden, sonst Knöpfe zum Anlegen), Dokumente, E-Mails |
+| `/wohnungen/[id]` | Reiter: Überblick, Kauf, Mietverhältnisse (Zeitstrahl), Abrechnungen, Finanzen (Darlehen, Grundsteuer, Buchungen), Dokumente, E-Mails |
 | `/mietverhaeltnisse/[id]` | Mieter, weitere Kontakte, Vertrag, Korrespondenz (Dokumente und E-Mails), Abrechnungen an den Mieter |
 | `/abrechnungen`, `/abrechnungen/[id]` | Liste nach Jahr; Detail mit Posten, Dokumenten, „An die KI senden“ |
+| `/finanzen` | Reiter Buchungen (Filter, Summen, seitenweise), Darlehen (Hinweis bei Zinsbindung in 12 Monaten), Grundsteuer, Steuer-Report (Jahr, je Wohnung und am Objekt, Buchungen mit Beleg, CSV über `/api/finanzen/steuer-report?jahr=` nur mit Sitzung) |
 | `/hausverwaltungen` | Liste und Detail |
 | `/postfach` | E-Mails, Filter „nicht zugeordnet“, Zuordnen, Regeln |
 | `/suche` | Volltext über Dokumente und E-Mails |
@@ -176,8 +187,8 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 ## 9. API-Keys, REST, MCP
 
 - Key-Format `immo_<zufall>`; gespeichert nur Hash und Präfix; einmalig sichtbar. Übergabe als `Authorization: Bearer`.
-- REST `/api/v1`: `GET` Listen und Einzelobjekte für `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte` (Liste nur je Ort), `abrechnungen`, `dokumente` (mit `/datei`), `emails`, `suche`; `POST`/`PATCH` für Stammdaten und Abrechnungen mit Schreib-Key (`PATCH` verlangt `base_version`); `POST dokumente` (Upload), `POST dokumente/{id}/ki-auswertung`. Kein `DELETE`.
-- MCP-Werkzeuge: `uebersicht`, `liste_*`, `get_*`, `suche` (lesen); `create_*`, `update_*` (nur wenn Schreib-Key; mit `base_version`). Kein Löschen, keine Verwaltung, keine KI-Auswertung. Gespeicherte Texte in Daten-Markierungen mit zufälliger Kennung.
+- REST `/api/v1`: `GET` Listen und Einzelobjekte für `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte` (Liste nur je Ort), `abrechnungen`, `dokumente` (mit `/datei`), `emails`, `suche`, `darlehen`, `grundsteuer`, `buchungen` (Liste mit Filtern, Buchungen mit Seite und Summen); `POST`/`PATCH` für Stammdaten, Finanzen und Abrechnungen mit Schreib-Key (`PATCH` verlangt `base_version`); `POST dokumente` (Upload), `POST dokumente/{id}/ki-auswertung`. Kein `DELETE`.
+- MCP-Werkzeuge: `uebersicht`, `liste_*`, `get_*`, `suche` (lesen); `create_*`, `update_*` (nur wenn Schreib-Key; mit `base_version`). Kein Löschen, keine Verwaltung, keine KI-Auswertung. Steuer-Report und CSV nie über Keys (nur Web-Sitzung ab VIEWER). Gespeicherte Texte in Daten-Markierungen mit zufälliger Kennung.
 
 ## 9a. App-Installation und Eingang (Paket „App-Installation“, 0.2.11)
 
@@ -198,5 +209,6 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | 3 | Schnittstellen | API-Keys, REST, MCP |
 | 4 | Gmail | Verbindung, Abruf, Regeln, Postfach |
 | 5 | Abschluss | Übersicht, Suche, Hilfe, Einstellungen (Nutzer, AuditLog), Docker-Bau |
+| – | Finanzen (0.2.10) | Darlehen, Grundsteuer, Buchungen je Wohnung oder Wohnobjekt; Steuer-Report je Jahr mit CSV (Entscheidung des Eigentümers vom 18.12.2026) |
 
-Nicht im ersten Umfang (stand im Altbestand, vom Eigentümer nicht genannt): Darlehen, Grundsteuer, Buchungen, Tickets, Verträge, Steuer-Report, Export/Import, Zweisprachigkeit.
+Nicht im ersten Umfang (stand im Altbestand, vom Eigentümer nicht genannt): Tickets, Verträge, Export/Import, Zweisprachigkeit. Darlehen, Grundsteuer, Buchungen und Steuer-Report kamen mit dem Paket „Finanzen“ dazu.

@@ -4,6 +4,7 @@ import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabell
 import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
+import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -33,7 +34,7 @@ import { aendereWohnungAktion, loescheWohnungAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Wohnung" };
 
-const REITER = ["ueberblick", "kauf", "mietverhaeltnisse", "abrechnungen", "dokumente", "emails"];
+const REITER = ["ueberblick", "kauf", "mietverhaeltnisse", "abrechnungen", "finanzen", "dokumente", "emails"];
 
 export default async function WohnungSeite({ params, searchParams }: PageProps<"/wohnungen/[id]">) {
   const { id } = await params;
@@ -223,6 +224,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
           { id: "kauf", titel: "Kauf", inhalt: kauf },
           { id: "mietverhaeltnisse", titel: "Mietverhältnisse", inhalt: mietverhaeltnisse },
           { id: "abrechnungen", titel: "Abrechnungen", inhalt: abrechnungenInhalt },
+          { id: "finanzen", titel: "Finanzen", inhalt: <FinanzenAmOrt akteur={akteur} ort={{ art: "wohnung", id: w.id }} /> },
           {
             id: "dokumente",
             titel: "Dokumente",

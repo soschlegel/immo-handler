@@ -92,7 +92,16 @@ export async function loescheWohnung(akteur: Akteur, id: string) {
       where: { id },
       include: {
         _count: {
-          select: { mietverhaeltnisse: true, abrechnungen: true, dokumente: true, emails: true, emailRegeln: true },
+          select: {
+            mietverhaeltnisse: true,
+            abrechnungen: true,
+            dokumente: true,
+            emails: true,
+            emailRegeln: true,
+            darlehen: true,
+            grundsteuern: true,
+            buchungen: true,
+          },
         },
       },
     });
@@ -103,6 +112,9 @@ export async function loescheWohnung(akteur: Akteur, id: string) {
       [w._count.dokumente, "Dokument", "Dokumente"],
       [w._count.emails, "E-Mail", "E-Mails"],
       [w._count.emailRegeln, "E-Mail-Regel", "E-Mail-Regeln"],
+      [w._count.darlehen, "Darlehen", "Darlehen"],
+      [w._count.grundsteuern, "Grundsteuer-Eintrag", "Grundsteuer-Einträge"],
+      [w._count.buchungen, "Buchung", "Buchungen"],
     ]);
     await tx.wohnung.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Wohnung", id, { bezeichnung: w.bezeichnung });

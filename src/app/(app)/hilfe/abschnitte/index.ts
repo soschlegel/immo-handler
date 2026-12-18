@@ -7,6 +7,7 @@ import { AppInstallieren } from "./app-installieren";
 import { BestandErfassen } from "./bestand-erfassen";
 import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
 import { EmailsGmail } from "./emails-gmail";
+import { Finanzen } from "./finanzen";
 import { KiEinrichten } from "./ki-einrichten";
 import { Kontakte } from "./kontakte";
 import { Kurzanleitung } from "./kurzanleitung";
@@ -25,5 +26,6 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Personen,
   MieterZugang,
   EmailsGmail,
+  Finanzen,
   AppInstallieren,
 ];

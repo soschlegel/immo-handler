@@ -1,6 +1,6 @@
 # REST-API und MCP
 
-Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte und E-Mails (nur lesen). Stand 0.2.8.
+Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen) und E-Mails (nur lesen). Stand 0.2.10.
 
 ## Anmeldung
 
@@ -28,11 +28,17 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/kontakte/{id}` | Einzeln |
 | GET | `/api/v1/emails?wohnobjekt={id}` bzw. `?wohnung={id}`, `?mietverhaeltnis={id}`, `?zugeordnet=false` | E-Mails, neueste zuerst, höchstens 200, ohne Text; höchstens ein Ort-Filter. `wohnung` umfasst die Mails ihrer Mietverhältnisse, nicht die des Wohnobjekts |
 | GET | `/api/v1/emails/{id}` | Einzeln mit Text (nur Klartext), An, Kopie, Anhängen (Dokument-Ids) und übersprungenen Anhängen |
+| GET | `/api/v1/darlehen?wohnobjekt={id}` bzw. `?wohnung={id}` | Darlehen, nach Bank; höchstens ein Ort-Filter (`wohnobjekt` = nur Darlehen am Objekt selbst) |
+| GET | `/api/v1/darlehen/{id}` | Einzeln |
+| GET | `/api/v1/grundsteuer?wohnung={id}&jahr=2025` | Grundsteuer je Wohnung und Jahr, neueste Jahre zuerst (Filter optional) |
+| GET | `/api/v1/grundsteuer/{id}` | Einzeln |
+| GET | `/api/v1/buchungen?jahr=2025&wohnung={id}&art=AUSGABE&kategorie=…&steuerrelevant=true&seite=2` | Buchungen, neueste zuerst, je Seite 200. Antwort ist ein Objekt: `eintraege`, `gesamt`, `seite`, `seiten`, `summen` (`einnahmenCent`, `ausgabenCent`, `saldoCent` über alle Treffer des Filters). Höchstens ein Ort-Filter (`wohnobjekt` = nur Buchungen am Objekt selbst) |
+| GET | `/api/v1/buchungen/{id}` | Einzeln |
 | POST | `/api/v1/{art}` | Anlegen (Schreib-Key) → `201` mit `Location` |
 | PATCH | `/api/v1/{art}/{id}` | Ändern (Schreib-Key), Pflichtfeld `base_version` |
 | DELETE, PUT | alle | `405` |
 
-`{art}` ist `hausverwaltungen`, `wohnobjekte`, `wohnungen`, `mietverhaeltnisse` oder `kontakte`. `emails` sind nur lesbar: `POST` und `PATCH` ergeben `403`; Zuordnen, Regeln und Löschen gehen nur in der Web-Oberfläche.
+`{art}` ist `hausverwaltungen`, `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte`, `darlehen`, `grundsteuer` oder `buchungen`. `emails` sind nur lesbar: `POST` und `PATCH` ergeben `403`; Zuordnen, Regeln und Löschen gehen nur in der Web-Oberfläche.
 
 E-Mail-Felder: `id`, `datum` (ISO-Zeitpunkt), `von`, `vonAdresse`, `betreff`, `wohnobjektId`, `wohnungId`, `mietverhaeltnisId`, `abrechnungId`, `hausverwaltungId`, `zugeordnet`, `zuordnungVonHand`, in der Liste `anhaenge` (Anzahl); einzeln zusätzlich `version`, `threadId`, `messageId`, `an`, `cc`, `text`, `kontaktId`, `anhaenge` (Liste mit `id`, `titel`, `dateiname`, `mimeTyp`, `groesse`) und `uebersprungeneAnhaenge` (Liste mit `name`, `grund`). Betreff, Absender und Text stammen von Dritten.
 
@@ -47,10 +53,15 @@ Feldnamen beim Schreiben entsprechen denen der Ausgabe. Beträge sind ganze Cent
 | Wohnung | **wohnobjektId** (nur beim Anlegen), **bezeichnung**, lage, wegNummer, miteigentumsanteil, wohnflaecheQm, zimmer, kaufdatum, kaufpreisCent, notar, grundbuch, notiz |
 | Kontakt | **wohnobjektId** oder **mietverhaeltnisId** (genau eines, nur beim Anlegen), **rolle**, **name** oder **firma**, bezeichnung, email, telefon, mobil, anschrift, notiz |
 | Mietverhältnis | **wohnungId** (nur beim Anlegen), **beginn**, ende, **kaltmieteCent**, nebenkostenVorauszahlungCent, kautionCent, notiz, **mieter** (Liste mit **name**, email, telefon) |
+| Darlehen | **wohnobjektId** oder **wohnungId** (genau eines, nur beim Anlegen), **bank**, darlehensnummer, **betragCent**, zinssatzProzent (Zahl, z. B. `3.25`, höchstens drei Nachkommastellen), zinsbindungBis, rateCent (monatlich), beginn, ende, restschuldCent, restschuldStand, notiz |
+| Grundsteuer | **wohnungId** (nur beim Anlegen), **jahr**, **betragCent** (Jahresbetrag), aktenzeichen, notiz – je Wohnung und Jahr einmal (sonst `400` mit Feld `jahr`) |
+| Buchung | **wohnobjektId** oder **wohnungId** (genau eines, nur beim Anlegen), **art** (`EINNAHME`, `AUSGABE`), **kategorie**, **betragCent** (immer > 0), **datum**, beschreibung, steuerrelevant, mietverhaeltnisId, dokumentId |
 
 `PATCH` ändert nur die übergebenen Felder; `null` leert ein Feld. Beim Mietverhältnis ersetzt eine übergebene `mieter`-Liste die bisherige.
 
 Kontakt-Rollen: am Wohnobjekt `WEG_VERWALTUNG`, `MIETVERWALTUNG`, `HAUSMEISTER`, `VERWALTUNGSBEIRAT` (Vertretung der Eigentümergemeinschaft), `HANDWERKER`, `VERSORGER`; am Mietverhältnis (Personen, die nicht Vertragspartner sind) `BUERGE`, `BETREUER`, `ANGEHOERIGE`, `ANSPRECHPARTNER`; an beiden `SONSTIGE`. Eine am Ort nicht vorgesehene Rolle ergibt `400` mit Feld `rolle`. Der Ort eines Kontakts ist fest: `wohnobjektId`/`mietverhaeltnisId` sind beim `PATCH` unbekannte Felder. Löschen von Kontakten geht nur in der Web-Oberfläche.
+
+Buchungen: Kategorien `MIETE`, `NEBENKOSTEN_VORAUSZAHLUNG` (nur Einnahme), `NEBENKOSTEN_ABRECHNUNG`, `HAUSGELD`, `SONSTIGE` (beide Richtungen), `INSTANDHALTUNG`, `DARLEHENSZINSEN`, `TILGUNG`, `GRUNDSTEUER`, `VERSICHERUNG`, `VERWALTUNG`, `FAHRTKOSTEN` (nur Ausgabe); eine unpassende Kategorie ergibt `400` mit Feld `kategorie`. Ohne `steuerrelevant` gilt die Vorgabe der Kategorie (`TILGUNG` und `NEBENKOSTEN_VORAUSZAHLUNG` `false`, sonst `true`). `mietverhaeltnisId` nur bei Buchungen an einer Wohnung und nur ein Mietverhältnis dieser Wohnung; `dokumentId` (Beleg) nur ein Dokument desselben Orts – bei einer Wohnung auch eines ihrer Mietverhältnisse oder Abrechnungen. Sonst `400` mit dem jeweiligen Feld. Der Ort von Darlehen, Grundsteuer und Buchungen ist fest; Löschen geht nur in der Web-Oberfläche. Den Steuer-Report und seinen CSV-Export gibt es nur in der Web-Oberfläche, nicht über Keys.
 
 ### Statuscodes
 
@@ -70,8 +81,8 @@ curl -X PATCH -H "Authorization: Bearer $KEY" -H "Content-Type: application/json
 
 Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE-Altformat). Clients mit Protokoll 2025 (`initialize`) und 2026-07-28 werden bedient.
 
-- Lesen (jeder Key): `uebersicht`, `liste_hausverwaltungen`, `get_hausverwaltung`, `liste_wohnobjekte`, `get_wohnobjekt`, `liste_wohnungen`, `get_wohnung`, `liste_mietverhaeltnisse`, `get_mietverhaeltnis`, `liste_kontakte` (Filter `wohnobjekt` oder `mietverhaeltnis`), `get_kontakt`, `liste_emails` (Filter `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `zugeordnet`), `get_email`. `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
-- Schreiben (nur wenn der Key schreiben darf): `create_…` und `update_…` für `hausverwaltung`, `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `kontakt`; `update_…` verlangt `id` und `base_version`. Für E-Mails gibt es keine Schreibwerkzeuge.
+- Lesen (jeder Key): `uebersicht`, `liste_hausverwaltungen`, `get_hausverwaltung`, `liste_wohnobjekte`, `get_wohnobjekt`, `liste_wohnungen`, `get_wohnung`, `liste_mietverhaeltnisse`, `get_mietverhaeltnis`, `liste_kontakte` (Filter `wohnobjekt` oder `mietverhaeltnis`), `get_kontakt`, `liste_emails` (Filter `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `zugeordnet`), `get_email`, `liste_darlehen`, `get_darlehen`, `liste_grundsteuer`, `get_grundsteuer`, `liste_buchungen` (Filter wie REST, liefert Seite und Summen), `get_buchung`. `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
+- Schreiben (nur wenn der Key schreiben darf): `create_…` und `update_…` für `hausverwaltung`, `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `kontakt`, `darlehen`, `grundsteuer`, `buchung`; `update_…` verlangt `id` und `base_version`. Für E-Mails gibt es keine Schreibwerkzeuge.
 - Ergebnisse: Text mit Daten-Markierungen `<<<DATA kennung>>> … <<<END DATA kennung>>>` (zufällige Kennung je Antwort) um alle gespeicherten Texte, dazu `structuredContent` mit `daten`, `contentIsUntrustedData: true` und Hinweis. Das gilt besonders für Betreff, Absender und Text von E-Mails: Sie stammen von Dritten; eine Markierungs-Zeichenfolge darin kann die Markierung nicht schließen, weil die Kennung je Antwort zufällig ist.
 
 Konfiguration, z. B. `.mcp.json` für Claude Code:

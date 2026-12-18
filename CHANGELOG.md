@@ -19,6 +19,31 @@ App-Installation: Die Immobilienverwaltung lässt sich als App installieren und 
 
 - Eine abgelegte Datei wird erst entfernt, wenn weder ein Dokument noch ein Eintrag im Eingang auf sie verweist.
 
+## 0.2.10 – 18.12.2026
+
+Finanzen: Darlehen, Grundsteuer und Buchungen je Wohnung oder Wohnobjekt erfassen und daraus je Jahr einen Steuer-Report ziehen (Ansicht und CSV).
+
+### Neu
+
+- Navigation „Finanzen“ (`/finanzen`) mit den Reitern Buchungen, Darlehen, Grundsteuer und Steuer-Report.
+- Buchungen (Einnahmen und Ausgaben) an einer Wohnung oder am Wohnobjekt: Kategorie passend zur Art (z. B. Miete nur als Einnahme), Betrag, Datum, Beschreibung, optional das Mietverhältnis der Wohnung und ein Beleg aus den Dokumenten des Orts. „Steuerrelevant“ ist je Kategorie vorbelegt (Tilgung und Nebenkosten-Vorauszahlungen nein) und überschreibbar. Liste mit Filtern (Jahr, Ort, Art, Kategorie, steuerrelevant), Summen (Einnahmen, Ausgaben, Saldo) und Seiten.
+- Darlehen an einer Wohnung oder am Wohnobjekt: Bank, Darlehensnummer, Betrag, Zinssatz, Zinsbindung, monatliche Rate, Laufzeit, Restschuld mit Stichtag. Hinweis, wenn die Zinsbindung in den nächsten zwölf Monaten endet oder abgelaufen ist.
+- Grundsteuer je Wohnung und Jahr (Jahresbetrag, Aktenzeichen).
+- Steuer-Report je Jahr: steuerrelevante Einnahmen und Ausgaben nach Kategorie, Grundsteuer und Überschuss – gesamt, je Wohnung und getrennt für Buchungen am Wohnobjekt; die einzelnen Buchungen mit Beleg. Die erfasste Grundsteuer zählt nur, wenn sie nicht schon als Buchung erfasst ist. CSV-Download (UTF-8 mit BOM, Semikolon, deutsches Zahlen- und Datumsformat, Schutz gegen Formeln in Zellen); nur über die Web-Oberfläche.
+- Wohnung: neuer Reiter „Finanzen“ mit Darlehen, Grundsteuer und Buchungen. Wohnobjekt: Abschnitt „Darlehen und Buchungen am Objekt“, sobald es welche gibt, sonst nur die Knöpfe zum Anlegen.
+- REST `/api/v1/darlehen`, `/api/v1/grundsteuer`, `/api/v1/buchungen` (Liste mit Filtern, einzeln, `POST`, `PATCH` mit `base_version`; Buchungsliste mit Seite und Summen) und MCP `liste_`/`get_`/`create_`/`update_` dafür. Kein Löschen und kein Steuer-Report über Keys.
+- Hilfe: Abschnitt „Finanzen und Steuer-Report“.
+
+### Geändert
+
+- Wohnobjekte, Wohnungen und Mietverhältnisse mit Darlehen, Grundsteuer oder Buchungen lassen sich erst löschen, wenn diese entfernt sind.
+- Löschen von Darlehen, Grundsteuer und Buchungen ab Bearbeiter über die Web-Oberfläche (wie Kontakte), nie über Keys.
+
+### Behoben
+
+- Steuer-Report: „ohne Beleg“ steht nicht mehr unter jeder Buchung, sondern als Zahl in der Überschrift; ohne steuerrelevante Buchungen erscheint ein Hinweis statt einer leeren Tabelle.
+- Steuer-Report: öffnet mit dem laufenden Jahr statt mit dem Vorjahr.
+
 ## 0.2.9 – 18.12.2026
 
 Abrechnungsteile: Eine Abrechnung besteht aus mehreren Dokumenten (Hausgeldabrechnung, Heizkostenabrechnung des Messdienstes …). Jedes Dokument bekommt eine Rolle und liefert einen eigenen KI-Vorschlag; die Abrechnung führt die CO2-Kosten mit dem Anteil des Eigentümers.
@@ -37,6 +62,10 @@ Abrechnungsteile: Eine Abrechnung besteht aus mehreren Dokumenten (Hausgeldabrec
 
 - Beim Ändern einer Abrechnung behalten Posten ihre Id und Herkunft (Abgleich per Id statt vollständigem Ersetzen).
 - „Vorschlag übernehmen“ ersetzt nicht mehr alle Posten der Abrechnung, sondern nur die des jeweiligen Dokuments. Ältere KI-Ergebnisse ohne erkannte Art gelten wie bisher als Hausgeldabrechnung.
+
+### Behoben
+
+- Abrechnung: Die Karte „Angaben“ ist so hoch wie „Beträge“ daneben; bei CO2-Angaben bleibt links keine Lücke mehr.
 
 ## 0.2.8 – 18.12.2026
 

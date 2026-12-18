@@ -29,6 +29,7 @@ Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, 
 - Sprache: Deutsch in Oberfläche, Doku, Commits. Bezeichner im Code deutsch für Fachbegriffe (`Wohnobjekt`, `Mietverhaeltnis`), englisch für Technik.
 - Fachlogik liegt in `src/server/dienste/`. Seiten, Server Actions, REST-Routen und MCP-Werkzeuge rufen nur diese Dienste. Keine Prisma-Aufrufe außerhalb von `src/server/`.
 - Jede Dienstfunktion bekommt als erstes Argument einen `Akteur` und prüft über `src/server/access`. Schreibende Funktionen tragen in derselben Transaktion ins AuditLog ein.
+- Jede neue Dienstfunktion wird in `src/server/dienste/mieter-rechte.db.test.ts` eingetragen (Mieter müssen abgelehnt werden).
 - Migrationen sind rein ergänzend. Eine Migration je Paket.
 - Geldbeträge als ganze Cent (`Int`), nie als Gleitkommazahl. Datumswerte ohne Uhrzeit als `@db.Date`.
 - Test-Anmeldung (ohne OAuth) gibt es nur, wenn `NODE_ENV` nicht `production` ist **und** der Datenbankname auf `_dev`, `_test` oder `_e2e` endet.

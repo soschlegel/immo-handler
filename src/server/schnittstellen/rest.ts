@@ -62,7 +62,7 @@ export function leseFilter(art: Art, parameter: URLSearchParams): Filter {
       if (wert === "true" || wert === "false") filter[name] = wert === "true";
       else fehler[name] = "Bitte true oder false angeben.";
     } else if (wert.trim()) filter[name] = wert.trim();
-    else fehler[name] = "Bitte eine Id angeben.";
+    else fehler[name] = def.typ === "id" ? "Bitte eine Id angeben." : "Bitte einen Wert angeben.";
   }
   if (Object.keys(fehler).length > 0) throw new EingabeFehler(fehler);
   return filter;

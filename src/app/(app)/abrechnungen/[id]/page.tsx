@@ -117,7 +117,8 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Karte className="self-start">
+        {/* Ohne self-start: die Karte wird so hoch wie „Beträge“ daneben, statt eine Lücke zu lassen. */}
+        <Karte>
           <KarteKopf titel="Angaben" />
           <KarteInhalt>
             <Datenliste
