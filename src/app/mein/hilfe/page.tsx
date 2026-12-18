@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { mieterFuerSeite } from "@/server/access/akteur";
+
+export const metadata: Metadata = { title: "Hilfe" };
+
+export default async function MeinHilfeSeite() {
+  await mieterFuerSeite();
+  return (
+    <>
+      <Seitenkopf titel="Hilfe" />
+      <Karte className="max-w-3xl">
+        <KarteKopf titel="Ihr Mieter-Bereich" />
+        <KarteInhalt className="space-y-3 text-sm leading-relaxed">
+          <p>
+            Hier sehen Sie die Angaben zu Ihrem Mietverhältnis: Zeitraum, Miete, Vorauszahlung und Kaution, die
+            Dokumente, die Ihre Vermieterin oder Ihr Vermieter für Sie freigegeben hat, Ihre Nebenkostenabrechnungen und
+            die Ansprechpartner im Haus (zum Beispiel Hausmeister oder Hausverwaltung).
+          </p>
+          <p>
+            Der Bereich ist nur zum Lesen. Fragen, Änderungen und Mitteilungen bitte wie gewohnt direkt an Ihre
+            Vermieterin oder Ihren Vermieter.
+          </p>
+          <p>
+            <strong>Passwort vergessen?</strong> Bitten Sie Ihre Vermieterin oder Ihren Vermieter um einen neuen Link.
+            Ihr Passwort ändern Sie unter <strong>Konto</strong>; dort können Sie auch einen zweiten Faktor (Code aus
+            einer Authenticator-App) einrichten.
+          </p>
+          <p>
+            Nach fünf falschen Passwörtern ist die Anmeldung für 15 Minuten gesperrt. Sie bleiben 7 Tage angemeldet,
+            danach melden Sie sich neu an.
+          </p>
+        </KarteInhalt>
+      </Karte>
+    </>
+  );
+}

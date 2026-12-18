@@ -4,7 +4,8 @@
 import { z } from "zod";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeVerwalten } from "@/server/access/pruefen";
-import { ROLLEN, type Akteur, type Rolle } from "@/server/access/regeln";
+import { VERWALTER_ROLLEN, type Akteur, type Rolle } from "@/server/access/regeln";
+import { istMieterKonto } from "@/server/anmeldung/abgleich";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
@@ -21,13 +22,14 @@ const emailSchema = z
   .max(254, "Die Adresse ist zu lang.")
   .pipe(z.email("Bitte eine gültige E-Mail-Adresse angeben."))
   .transform(normalisiereEmail);
-const rolleSchema = z.enum(ROLLEN, { error: "Bitte eine Rolle wählen." });
+const rolleSchema = z.enum(VERWALTER_ROLLEN, { error: "Bitte eine Rolle wählen." });
 
 const einladenSchema = z.object({ email: emailSchema, rolle: rolleSchema });
 const rolleAendernSchema = z.object({ email: emailSchema, rolle: rolleSchema });
 const aussperrenSchema = z.object({ email: emailSchema });
 
-export type Quelle = "admin-emails" | "einladung" | "keine";
+/** Woher die Rolle kommt; „mieter“: Mieter-Konto (Zugang über ein Mietverhältnis, nie Verwalter). */
+export type Quelle = "admin-emails" | "einladung" | "keine" | "mieter";
 
 export interface Person {
   email: string;
@@ -56,6 +58,7 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
         id: true,
         email: true,
         name: true,
+        rolle: true,
         accounts: { select: { provider: true } },
         sessions: { select: { updatedAt: true }, orderBy: { updatedAt: "desc" }, take: 1 },
         _count: {
@@ -75,11 +78,18 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
 
   const personen = [...alle].map((email): Person => {
     const n = nutzerNach.get(email);
-    const quelle: Quelle = admins.includes(email) ? "admin-emails" : einladungNach.has(email) ? "einladung" : "keine";
+    const quelle: Quelle =
+      n?.rolle === "MIETER"
+        ? "mieter"
+        : admins.includes(email)
+          ? "admin-emails"
+          : einladungNach.has(email)
+            ? "einladung"
+            : "keine";
     return {
       email,
       name: n?.name ?? null,
-      rolle: quelle === "admin-emails" ? "ADMIN" : (einladungNach.get(email) ?? null),
+      rolle: quelle === "mieter" ? "MIETER" : quelle === "admin-emails" ? "ADMIN" : (einladungNach.get(email) ?? null),
       quelle,
       nutzerId: n?.id ?? null,
       anbieter: [...new Set(n?.accounts.map((a) => a.provider) ?? [])].sort(),
@@ -88,7 +98,7 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
       istSelbst: email === selbst,
     };
   });
-  const rang = (p: Person) => (p.rolle === "ADMIN" ? 0 : p.rolle ? 1 : 2);
+  const rang = (p: Person) => (p.rolle === "ADMIN" ? 0 : p.quelle === "mieter" ? 3 : p.rolle ? 1 : 2);
   return personen.sort((a, b) => rang(a) - rang(b) || a.email.localeCompare(b.email));
 }
 
@@ -110,6 +120,11 @@ export async function ladeEin(akteur: Akteur, eingabe: unknown) {
   const daten = pruefe(einladenSchema, eingabe);
   if (adminEmails().includes(daten.email)) {
     throw new EingabeFehler({ email: "Diese Adresse steht in ADMIN_EMAILS und ist schon als Administrator freigeschaltet." });
+  }
+  if (await istMieterKonto(daten.email)) {
+    throw new EingabeFehler({
+      email: "Zu dieser Adresse gibt es ein Mieter-Konto. Mieter-Konten lassen sich nicht zu Verwaltern machen.",
+    });
   }
   try {
     return await db.$transaction(async (tx) => {

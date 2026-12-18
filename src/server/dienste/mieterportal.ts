@@ -1,0 +1,181 @@
+// Mieter-Bereich /mein (Paket „Mieterzugang“): Mieter sehen nur ihr eigenes Mietverhältnis.
+// Jede Funktion verlangt Rolle MIETER über die Web-Sitzung, ermittelt die erlaubten Mietverhältnisse aus den
+// aktiven Zugängen und filtert in der Datenbank-Abfrage darauf. Fremdes ergibt 404. Nur lesen; nie Notizen,
+// Kaufdaten, ausgelesenen Text, KI-Felder, andere Mietverhältnisse oder das AuditLog.
+
+import type { Prisma } from "@/generated/prisma/client";
+import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
+import type { Akteur } from "@/server/access/regeln";
+import { db } from "@/server/db";
+import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
+
+const UNBEKANNT = "Nicht gefunden.";
+/** Abrechnungen, die Mieter sehen: an sie versendet oder erledigt. */
+const SICHTBARE_STATUS = ["VERSENDET", "ERLEDIGT"] as ("VERSENDET" | "ERLEDIGT")[];
+
+function verlangeMieter(akteur: Akteur) {
+  if (akteur.art !== "sitzung" || akteur.nutzer.rolle !== "MIETER") throw new VerbotenFehler();
+  return akteur;
+}
+
+/** Ids der Mietverhältnisse, zu denen der Nutzer einen nicht gesperrten Zugang hat. */
+async function erlaubteMietverhaeltnisse(akteur: Akteur): Promise<string[]> {
+  const a = verlangeMieter(akteur);
+  const zugaenge = await db.mieterZugang.findMany({
+    where: { userId: a.nutzer.id, gesperrtAm: null },
+    select: { mieter: { select: { mietverhaeltnisId: true } } },
+  });
+  return [...new Set(zugaenge.map((z) => z.mieter.mietverhaeltnisId))];
+}
+
+/** Bedingung „Abrechnung für diesen Mieter sichtbar“. */
+function sichtbareAbrechnung(mvIds: string[]): Prisma.AbrechnungWhereInput {
+  return { art: "NEBENKOSTEN", mietverhaeltnisId: { in: mvIds }, status: { in: SICHTBARE_STATUS } };
+}
+
+/** Bedingung „Dokument für diesen Mieter sichtbar“ (über alle oder ein erlaubtes Mietverhältnis). */
+function sichtbaresDokument(mvIds: string[]): Prisma.DokumentWhereInput {
+  return {
+    fuerMieter: true,
+    OR: [
+      { mietverhaeltnisId: { in: mvIds } },
+      { abrechnung: sichtbareAbrechnung(mvIds) },
+      { wohnobjekt: { wohnungen: { some: { mietverhaeltnisse: { some: { id: { in: mvIds } } } } } } },
+    ],
+  };
+}
+
+/** Prüft eine Id aus der Adresse gegen die erlaubten Mietverhältnisse; sonst 404. */
+async function einMietverhaeltnis(akteur: Akteur, mietverhaeltnisId: string): Promise<string[]> {
+  const erlaubt = await erlaubteMietverhaeltnisse(akteur);
+  if (!erlaubt.includes(mietverhaeltnisId)) throw new NichtGefundenFehler(UNBEKANNT);
+  return [mietverhaeltnisId];
+}
+
+const WOHNUNG_AUSWAHL = {
+  bezeichnung: true,
+  lage: true,
+  wohnflaecheQm: true,
+  zimmer: true,
+  wohnobjekt: { select: { name: true, strasse: true, plz: true, ort: true } },
+} as const;
+
+/** Eigene Mietverhältnisse (für die Auswahl, wenn es mehrere gibt). */
+export async function listeMeineMietverhaeltnisse(akteur: Akteur) {
+  const ids = await erlaubteMietverhaeltnisse(akteur);
+  return db.mietverhaeltnis.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, beginn: true, ende: true, wohnung: { select: WOHNUNG_AUSWAHL } },
+    orderBy: { beginn: "desc" },
+  });
+}
+
+/** Eckdaten eines eigenen Mietverhältnisses mit Mitmietern (nur Namen). */
+export async function holeMeinMietverhaeltnis(akteur: Akteur, mietverhaeltnisId: string) {
+  const ids = await einMietverhaeltnis(akteur, mietverhaeltnisId);
+  const mv = await db.mietverhaeltnis.findFirst({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      beginn: true,
+      ende: true,
+      kaltmieteCent: true,
+      nebenkostenVorauszahlungCent: true,
+      kautionCent: true,
+      wohnung: { select: WOHNUNG_AUSWAHL },
+      mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+    },
+  });
+  if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
+  return mv;
+}
+
+const DOKUMENT_AUSWAHL = {
+  id: true,
+  titel: true,
+  kategorie: true,
+  datum: true,
+  dateiname: true,
+  mimeTyp: true,
+  groesse: true,
+  wohnobjektId: true,
+  abrechnung: { select: { id: true, jahr: true } },
+} as const;
+
+/** Freigegebene Dokumente zu einem eigenen Mietverhältnis (am Mietverhältnis, an versendeten Abrechnungen, am Wohnobjekt). */
+export async function listeMeineDokumente(akteur: Akteur, mietverhaeltnisId: string) {
+  const ids = await einMietverhaeltnis(akteur, mietverhaeltnisId);
+  return db.dokument.findMany({
+    where: sichtbaresDokument(ids),
+    select: DOKUMENT_AUSWAHL,
+    orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }],
+  });
+}
+
+/** Versendete oder erledigte Nebenkostenabrechnungen eines eigenen Mietverhältnisses (ohne Posten). */
+export async function listeMeineAbrechnungen(akteur: Akteur, mietverhaeltnisId: string) {
+  const ids = await einMietverhaeltnis(akteur, mietverhaeltnisId);
+  return db.abrechnung.findMany({
+    where: sichtbareAbrechnung(ids),
+    select: { id: true, jahr: true, zeitraumVon: true, zeitraumBis: true, status: true, ergebnisCent: true },
+    orderBy: { jahr: "desc" },
+  });
+}
+
+/** Eine eigene Abrechnung mit Posten, Summen und freigegebenen Dokumenten; keine Notiz, kein KI-Ergebnis. */
+export async function holeMeineAbrechnung(akteur: Akteur, mietverhaeltnisId: string, abrechnungId: string) {
+  const ids = await einMietverhaeltnis(akteur, mietverhaeltnisId);
+  const a = await db.abrechnung.findFirst({
+    where: { id: abrechnungId, ...sichtbareAbrechnung(ids) },
+    select: {
+      id: true,
+      jahr: true,
+      zeitraumVon: true,
+      zeitraumBis: true,
+      status: true,
+      gesamtCent: true,
+      umlagefaehigCent: true,
+      nichtUmlagefaehigCent: true,
+      vorauszahlungenCent: true,
+      ergebnisCent: true,
+      posten: {
+        select: { id: true, bezeichnung: true, betragCent: true, umlagefaehig: true, schluessel: true },
+        orderBy: { reihenfolge: "asc" },
+      },
+      dokumente: { where: { fuerMieter: true }, select: DOKUMENT_AUSWAHL, orderBy: { erstelltAm: "desc" } },
+    },
+  });
+  if (!a) throw new NichtGefundenFehler(UNBEKANNT);
+  return a;
+}
+
+/** Freigegebene Kontakte am Wohnobjekt des eigenen Mietverhältnisses (ohne Notiz). */
+export async function listeMeineKontakte(akteur: Akteur, mietverhaeltnisId: string) {
+  const ids = await einMietverhaeltnis(akteur, mietverhaeltnisId);
+  return db.kontakt.findMany({
+    where: { fuerMieter: true, wohnobjekt: { wohnungen: { some: { mietverhaeltnisse: { some: { id: { in: ids } } } } } } },
+    select: {
+      id: true,
+      rolle: true,
+      bezeichnung: true,
+      name: true,
+      firma: true,
+      email: true,
+      telefon: true,
+      mobil: true,
+      anschrift: true,
+    },
+    orderBy: [{ rolle: "asc" }, { name: "asc" }],
+  });
+}
+
+/** Datei eines für den Mieter sichtbaren Dokuments (Filter wie in der Liste, über alle eigenen Mietverhältnisse). */
+export async function ladeMeineDokumentDatei(akteur: Akteur, dokumentId: string) {
+  const ids = await erlaubteMietverhaeltnisse(akteur);
+  const dok = await db.dokument.findFirst({
+    where: { id: dokumentId, ...sichtbaresDokument(ids) },
+    select: { sha256: true, mimeTyp: true, dateiname: true },
+  });
+  if (!dok || !(await dateiVorhanden(dok.sha256))) throw new NichtGefundenFehler(UNBEKANNT);
+  return { inhalt: await leseAbgelegteDatei(dok.sha256), mimeTyp: dok.mimeTyp, dateiname: dok.dateiname };
+}

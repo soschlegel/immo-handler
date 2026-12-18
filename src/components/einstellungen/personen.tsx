@@ -3,12 +3,12 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
-import { ROLLEN, ROLLEN_BEZEICHNUNG } from "@/server/access/regeln";
+import { ROLLEN_BEZEICHNUNG, VERWALTER_ROLLEN } from "@/server/access/regeln";
 import type { Person } from "@/server/dienste/nutzer";
 
 const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
-const ROLLEN_OPTIONEN = [...ROLLEN].reverse().map((r) => ({ wert: r, text: ROLLEN_BEZEICHNUNG[r] }));
+const ROLLEN_OPTIONEN = [...VERWALTER_ROLLEN].reverse().map((r) => ({ wert: r, text: ROLLEN_BEZEICHNUNG[r] }));
 const ROLLE_FELD: FeldDefinition = {
   name: "rolle",
   beschriftung: "Rolle",
@@ -44,6 +44,8 @@ export function PersonEinladen() {
 function Aktionen({ p }: { p: Person }) {
   // ADMIN_EMAILS-Adressen und die eigene Person: keine Knöpfe (der Dienst lehnt es ohnehin ab).
   if (p.quelle === "admin-emails") return null;
+  // Mieter-Konten werden am Mietverhältnis verwaltet (Zugang sperren), nie hier zu Verwaltern gemacht.
+  if (p.quelle === "mieter") return <span className="text-xs text-gedaempft">am Mietverhältnis</span>;
   if (p.istSelbst) return <span className="text-xs text-gedaempft">Sie</span>;
   if (p.quelle === "keine") {
     return (
@@ -93,12 +95,13 @@ function Aktionen({ p }: { p: Person }) {
 
 function Status({ p }: { p: Person }) {
   if (!p.rolle) return <Abzeichen ton="warnung">Ausgesperrt</Abzeichen>;
+  if (p.quelle === "mieter") return <Abzeichen ton="neutral">Mieter-Konto</Abzeichen>;
   return <Abzeichen ton={p.rolle === "ADMIN" ? "akzent" : "neutral"}>{ROLLEN_BEZEICHNUNG[p.rolle]}</Abzeichen>;
 }
 
 function Anmeldung({ p }: { p: Person }) {
   if (!p.nutzerId) return <>noch nie angemeldet</>;
-  const anbieter = p.anbieter.map((a) => ANBIETER[a] ?? a).join(", ");
+  const anbieter = p.quelle === "mieter" ? "Passwort" : p.anbieter.map((a) => ANBIETER[a] ?? a).join(", ");
   const sitzung = p.letzteSitzung ? ZEIT.format(p.letzteSitzung) : "keine offene Sitzung";
   return <>{anbieter ? `${anbieter} · ${sitzung}` : sitzung}</>;
 }

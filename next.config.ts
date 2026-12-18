@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: "26mb",
   },
   poweredByHeader: false,
+  // Einladungslinks enthalten ein Token: Pfade unter /einladung/ nie ins Anfrage-Log schreiben.
+  // Aufrufe von Server Actions nicht protokollieren (ihre Argumente enthalten z. B. Passwörter).
+  logging: { incomingRequests: { ignore: [/^\/einladung\//] }, serverFunctions: false },
   turbopack: {
     rules: {
       "*.css": {

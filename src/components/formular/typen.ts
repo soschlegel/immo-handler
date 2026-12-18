@@ -14,7 +14,9 @@ export const START: AktionsErgebnis = { status: "start" };
 export interface FeldDefinition {
   name: string;
   beschriftung: string;
-  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl";
+  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "passwort" | "schalter";
+  /** autocomplete-Wert, z. B. „current-password“ oder „one-time-code“. */
+  autoVervollstaendigen?: string;
   pflicht?: boolean;
   hinweis?: string;
   platzhalter?: string;

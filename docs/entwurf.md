@@ -46,13 +46,21 @@ src/worker/index.ts              Job-Schleife
 - Lesen ab `VIEWER`, Anlegen und Ändern ab `EDITOR`, Löschen und Verwaltung nur `ADMIN` über Web-Sitzung.
 - Freischaltung: Tabelle `Einladung` (E-Mail, Rolle). `ADMIN_EMAILS` aus der Umgebung ist immer als `ADMIN` freigeschaltet. Anmeldung nur mit beim Anbieter verifizierter Adresse. Ohne `ADMIN_EMAILS` startet die App nicht.
 - Unangemeldet → Umleitung auf `/anmelden`; zu wenig Recht → 403; Unbekanntes → 404.
+- **Mieter** (Paket „Mieterzugang“): Rolle `MIETER` unterhalb von `VIEWER`; `darfLesen`/`darfSchreiben`/`darfVerwalten` sind falsch, damit lehnen alle Dienste der Verwaltung Mieter ab. Mieter haben keine API-Keys (Anlegen abgelehnt, Key-Prüfung liefert für sie nie einen Akteur). Eigener Bereich `/mein` mit eigenen Diensten (`mieterportal.ts`): erlaubte Mietverhältnisse aus den aktiven `MieterZugang` des Nutzers, Filter in jeder Abfrage, Fremdes → 404. Seiten der Verwaltung leiten Mieter nach `/mein`, `/mein` leitet alle anderen nach `/`.
+- Mieter melden sich mit E-Mail und Passwort an (Abweichung, siehe AGENTS.md); Zugang nur über einen Einladungslink des Administrators (Token 32 Byte, nur SHA-256 gespeichert, 7 Tage, einmal). Passwort: 12–200 Zeichen, Argon2id aus `node:crypto` (m=19456 KiB, t=2, p=1, Parameter im Hash), immer dieselbe Fehlermeldung, Sperre nach 5 Fehlversuchen für 15 Minuten, zusätzlich Begrenzung je Adresse und Absender im Speicher. Mieter-Sitzungen gelten 7 Tage ab Anmeldung. OAuth-Anmeldung eines Mieter-Kontos und Einladung einer Mieter-Adresse als Verwalter sind ausgeschlossen.
+- Zweiter Faktor (TOTP, RFC 6238, optional, für alle Konten): Geheimnis über `secret-box` verschlüsselt, Code nicht zweimal verwendbar, 10 Wiederherstellungscodes als Hash. Durchgesetzt an einer Stelle (`sitzungsStandFuerToken` hinter `ladeAkteur`): Ohne `Session.zweiterFaktorBestaetigtAm` gibt es keinen Akteur, Seiten führen auf `/anmelden/zweiter-faktor` (5 Versuche, dann wird die Sitzung verworfen). API-Keys sind nicht betroffen.
 
 ## 5. Datenmodell
 
 Alle Fachobjekte haben `id` (cuid), `version` (Int, beginnt bei 1, für `base_version`), `erstelltAm`, `geaendertAm`. Beträge in Cent.
 
 ```text
-Nutzer, Konto, Sitzung, VerifizierungsToken   Auth.js (Nutzer mit rolle)
+Nutzer, Konto, Sitzung, VerifizierungsToken   Auth.js (Nutzer mit rolle MIETER|VIEWER|EDITOR|ADMIN)
+                 Nutzer zusätzlich: passwortHash? (nur Mieter), fehlversuche, gesperrtBis?, totpGeheimnisVerschluesselt?,
+                 totpAktivSeit?, totpLetzterSchritt?; Sitzung zusätzlich zweiterFaktorBestaetigtAm?
+WiederherstellungsCode  userId, hash (SHA-256), benutztAm?
+MieterZugang     userId, mieterId (eindeutig), erstelltAm, gesperrtAm?   (ein Nutzer kann mehrere Zugänge haben)
+MieterEinladung  mieterId, tokenHash (eindeutig), erstelltAm, laeuftAbAm, eingeloestAm?, erstelltVonId
 Einladung        email (eindeutig), rolle
 ApiKey           nutzerId, name, praefix, hash (SHA-256), scope READ|WRITE, laeuftAbAm?, zuletztGenutztAm?, widerrufenAm?
 AuditLog         zeitpunkt, nutzerId?, kanal WEB|KEY, keyPraefix?, aktion, objektArt, objektId, details Json?   (ohne Fremdschlüssel aufs Ziel)
@@ -65,7 +73,8 @@ Wohnung          wohnobjektId, bezeichnung, lage?, wegNummer?, miteigentumsantei
 Mietverhaeltnis  wohnungId, beginn, ende?, kaltmieteCent, nebenkostenVorauszahlungCent?, kautionCent?, notiz?
 Mieter           mietverhaeltnisId, name, email?, telefon?
 Kontakt          rolle KontaktRolle, bezeichnung?, name, firma?, email?, telefon?, mobil?, anschrift?, notiz?,
-                 genau ein Ort: wohnobjektId? | mietverhaeltnisId?  (Prüfung im Dienst und CHECK in der Datenbank)
+                 genau ein Ort: wohnobjektId? | mietverhaeltnisId?  (Prüfung im Dienst und CHECK in der Datenbank),
+                 fuerMieter Boolean (nur am Wohnobjekt)
                  Rollen am Wohnobjekt WEG_VERWALTUNG|MIETVERWALTUNG|HAUSMEISTER|VERWALTUNGSBEIRAT|HANDWERKER|VERSORGER,
                  am Mietverhältnis BUERGE|BETREUER|ANGEHOERIGE|ANSPRECHPARTNER, an beiden SONSTIGE
 Abrechnung       art HAUSGELD|NEBENKOSTEN, jahr, zeitraumVon, zeitraumBis,
@@ -77,7 +86,8 @@ Abrechnungsposten abrechnungId, bezeichnung, betragCent, umlagefaehig Boolean, s
 Dokument         titel, kategorie KAUFVERTRAG|MIETVERTRAG|KORRESPONDENZ|ABRECHNUNG|RECHNUNG|PROTOKOLL|SONSTIGES,
                  datum?, dateiname, mimeTyp, groesse, sha256, text? (extrahiert), notiz?,
                  kiStatus KEINE|LAEUFT|FERTIG|FEHLER, kiErgebnis Json?, kiZusammenfassung?,
-                 genau ein Ort: wohnobjektId? | wohnungId? | mietverhaeltnisId? | abrechnungId?  (zusätzlich emailId?, wenn aus Anhang)
+                 genau ein Ort: wohnobjektId? | wohnungId? | mietverhaeltnisId? | abrechnungId?  (zusätzlich emailId?, wenn aus Anhang),
+                 fuerMieter Boolean (nur am Mietverhältnis, an NEBENKOSTEN-Abrechnungen und am Wohnobjekt)
 GmailVerbindung  nutzerId (eindeutig), adresse, refreshTokenVerschluesselt, historyId?, letzterAbrufAm?, letzterFehler?
 EmailRegel       muster (Adresse oder @domain), Ziel: hausverwaltungId? | wohnobjektId? | wohnungId? | mietverhaeltnisId?
 Email            gmailId (eindeutig), threadId, von, an, betreff, datum, text, 
@@ -89,6 +99,8 @@ Regeln:
 - Eine `HAUSGELD`-Abrechnung je Wohnung und Jahr, eine `NEBENKOSTEN`-Abrechnung je Mietverhältnis und Jahr.
 - `ergebnisCent` = Anteil des Mieters bzw. Gesamtbetrag minus Vorauszahlungen; wird aus den Posten vorgeschlagen, bleibt überschreibbar.
 - Löschen eines Wohnobjekts oder einer Wohnung nur, wenn nichts mehr daran hängt.
+- Mieter behalten beim Ändern des Mietverhältnisses ihre Id (Abgleich per Id: aktualisieren, neu anlegen, entfernte löschen). Einen Mieter mit nicht gesperrtem Zugang entfernen oder die E-Mail eines Mieters mit Zugang ändern ist nicht erlaubt; ein Mietverhältnis mit aktivem Zugang lässt sich nicht löschen.
+- Freigabe für Mieter: beim Umhängen an einen nicht erlaubten Ort (Wohnung, HAUSGELD-Abrechnung) fällt `fuerMieter` weg. Mieter sehen Dokumente an NEBENKOSTEN-Abrechnungen erst ab Status `VERSENDET`.
 - Kontakte: mindestens Name oder Firma; der Ort ist nach dem Anlegen fest. Kontakte zählen zur Löschsperre von Wohnobjekt und Mietverhältnis. Einen Kontakt löschen darf ab `EDITOR` jede Person über die Web-Sitzung (Unterangabe wie ein Mieter), nie ein Key.
 
 ## 6. Oberfläche
@@ -108,6 +120,10 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/suche` | Volltext über Dokumente und E-Mails |
 | `/einstellungen` | API-Keys, Gmail-Verbindung, Nutzer und Einladungen, AuditLog |
 | `/hilfe` | Kurzanleitung und Änderungsprotokoll |
+| `/konto` | Eigenes Konto: zweiten Faktor einrichten und abschalten (über das Nutzer-Menü) |
+| `/einladung/[token]` | Einladungslink für Mieter: zeigt die Adresse, nimmt das neue Passwort entgegen (ohne Anmeldung, begrenzt) |
+| `/anmelden/zweiter-faktor` | Code aus der App oder Wiederherstellungscode |
+| `/mein` (Mieter) | Eigenes Layout mit kleiner Navigation (Übersicht, Konto, Hilfe). Auswahl, wenn mehrere Mietverhältnisse; `/mein/[mv]` mit Reitern Übersicht, Dokumente, Abrechnungen, Ansprechpartner; `/mein/[mv]/abrechnungen/[id]`; `/mein/konto` (Passwort, zweiter Faktor); `/mein/hilfe`. Dateien über `/api/mein/dokumente/[id]/datei`. Nie: Notizen, Kaufdaten, ausgelesener Text, KI-Felder, andere Mietverhältnisse, AuditLog |
 
 ## 7. KI-Auswertung („Abrechnung an die KI senden“)
 

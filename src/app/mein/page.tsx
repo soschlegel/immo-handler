@@ -1,0 +1,45 @@
+import { Home } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Karte } from "@/components/ui/karte";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
+import { mieterFuerSeite } from "@/server/access/akteur";
+import { listeMeineMietverhaeltnisse } from "@/server/dienste/mieterportal";
+
+export const metadata: Metadata = { title: "Übersicht" };
+
+/** Ein Mietverhältnis: direkt dorthin. Mehrere (derselbe Mensch in zwei Wohnungen): Auswahl. */
+export default async function MeinSeite() {
+  const akteur = await mieterFuerSeite();
+  const mvs = await listeMeineMietverhaeltnisse(akteur);
+  if (mvs.length === 1) redirect(`/mein/${mvs[0].id}`);
+  return (
+    <>
+      <Seitenkopf titel="Ihre Mietverhältnisse" beschreibung="Bitte wählen Sie die Wohnung." />
+      {mvs.length === 0 ? (
+        <LeererZustand icon={Home} titel="Kein Mietverhältnis freigegeben" />
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {mvs.map((mv) => (
+            <li key={mv.id}>
+              <Link href={`/mein/${mv.id}`} className="block">
+                <Karte className="p-5 transition-colors hover:border-akzent">
+                  <p className="font-semibold">
+                    {mv.wohnung.wohnobjekt.name} · {mv.wohnung.bezeichnung}
+                  </p>
+                  <p className="mt-1 text-sm text-gedaempft">
+                    {mv.wohnung.wohnobjekt.strasse}, {mv.wohnung.wohnobjekt.plz} {mv.wohnung.wohnobjekt.ort}
+                  </p>
+                  <p className="mt-1 text-sm text-gedaempft">{zeitraumText(mv.beginn, mv.ende)}</p>
+                </Karte>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

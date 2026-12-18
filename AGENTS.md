@@ -46,4 +46,5 @@ Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, 
 ## Abweichungen von den übergreifenden Vorgaben
 
 - **KI-Auswertung per API:** Eine Abrechnung oder ein Dokument an die KI zu senden ist eine nach außen wirkende Aktion, ist hier aber über die REST-API mit Schreib-Key erlaubt (Wunsch des Eigentümers vom 18.12.2026). Über MCP bleibt sie gesperrt.
+- **Passwort-Anmeldung für Mieter:** Mieter melden sich mit E-Mail und Passwort an (Wunsch des Eigentümers vom 18.12.2026). Alle anderen Konten bleiben bei GitHub und Google.
 - **Repository:** liegt vorerst auf GitHub, bis es im Brain ein Topic mit Repo gibt.

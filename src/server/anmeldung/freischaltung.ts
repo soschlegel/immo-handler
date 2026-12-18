@@ -1,5 +1,5 @@
 // Reine Funktionen zur Freischaltung (Entwurf Abschnitt 4).
-import type { Rolle } from "@/server/access/regeln";
+import type { VerwalterRolle } from "@/server/access/regeln";
 
 export function normalisiereEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -17,12 +17,12 @@ export interface FreischaltungsEingabe {
   emailVerifiziert: boolean;
   adminEmails: readonly string[];
   /** Rolle aus der Tabelle `Einladung`, falls es eine Einladung für die Adresse gibt. */
-  einladungRolle: Rolle | null;
+  einladungRolle: VerwalterRolle | null;
 }
 
 export type Freischaltung =
-  | { erlaubt: true; email: string; rolle: Rolle }
-  | { erlaubt: false; grund: "keine-email" | "nicht-verifiziert" | "nicht-freigeschaltet" };
+  | { erlaubt: true; email: string; rolle: VerwalterRolle }
+  | { erlaubt: false; grund: "keine-email" | "nicht-verifiziert" | "nicht-freigeschaltet" | "mieter-konto" };
 
 /**
  * Entscheidet, ob eine Anmeldung zugelassen wird und mit welcher Rolle.

@@ -30,6 +30,17 @@ export function kontaktFelder(ort: KontaktOrt): FeldDefinition[] {
     { name: "mobil", beschriftung: "Mobil", typ: "tel" },
     { name: "anschrift", beschriftung: "Anschrift", typ: "textbereich", breit: true },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
+    ...(ort === "wohnobjekt"
+      ? [
+          {
+            name: "fuerMieter",
+            beschriftung: "Für alle Mieter des Objekts sichtbar",
+            typ: "schalter",
+            breit: true,
+            hinweis: "Mieter sehen den Kontakt dann im Mieter-Bereich (ohne Notiz).",
+          } satisfies FeldDefinition,
+        ]
+      : []),
   ];
 }
 
@@ -43,6 +54,7 @@ export function kontaktWerte(k: {
   mobil: Text;
   anschrift: Text;
   notiz: Text;
+  fuerMieter?: boolean;
 }): Record<string, string> {
   return {
     rolle: k.rolle,
@@ -54,5 +66,6 @@ export function kontaktWerte(k: {
     mobil: k.mobil ?? "",
     anschrift: k.anschrift ?? "",
     notiz: k.notiz ?? "",
+    fuerMieter: k.fuerMieter ? "ja" : "nein",
   };
 }

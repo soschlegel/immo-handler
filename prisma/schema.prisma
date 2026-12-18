@@ -17,6 +17,8 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 enum Rolle {
+  /// Mieter-Zugang (Paket „Mieterzugang“): nur der eigene Bereich /mein, unterhalb von VIEWER
+  MIETER
   VIEWER
   EDITOR
   ADMIN
@@ -32,10 +34,23 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  /// Nur für Mieter-Konten (Passwort-Anmeldung); Hash-Format siehe src/server/anmeldung/passwort.ts
+  passwortHash                String?
+  fehlversuche                Int       @default(0)
+  gesperrtBis                 DateTime?
+  /// TOTP-Geheimnis, mit secret-box verschlüsselt (eigener Zweck)
+  totpGeheimnisVerschluesselt String?
+  /// gesetzt, sobald der zweite Faktor bestätigt eingerichtet ist
+  totpAktivSeit               DateTime?
+  /// letzter verwendeter TOTP-Zeitschritt (ein Code ist nicht zweimal verwendbar)
+  totpLetzterSchritt          Int?
+
   accounts        Account[]
   sessions        Session[]
   apiKeys         ApiKey[]
   gmailVerbindung GmailVerbindung?
+  wiederherstellungsCodes WiederherstellungsCode[]
+  mieterZugaenge          MieterZugang[]
 }
 
 model Account {
@@ -65,6 +80,8 @@ model Session {
   expires      DateTime
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  /// gesetzt, wenn bei aktivem TOTP der zweite Faktor in dieser Sitzung bestätigt wurde
+  zweiterFaktorBestaetigtAm DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -87,6 +104,19 @@ model Einladung {
   version     Int      @default(1)
   erstelltAm  DateTime @default(now())
   geaendertAm DateTime @updatedAt
+}
+
+/// Einmal verwendbare Wiederherstellungscodes für den zweiten Faktor (nur SHA-256 gespeichert).
+model WiederherstellungsCode {
+  id         String    @id @default(cuid())
+  userId     String
+  hash       String
+  benutztAm  DateTime?
+  erstelltAm DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 enum KeyScope {
@@ -277,9 +307,45 @@ model Mieter {
   geaendertAm       DateTime @updatedAt
 
   mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+  zugang          MieterZugang?
+  einladungen     MieterEinladung[]
 
   @@index([mietverhaeltnisId])
   @@index([email])
+}
+
+// ---------------------------------------------------------------------------
+// Mieterzugang (Paket „Mieterzugang“): Mieter sehen unter /mein ihr eigenes Mietverhältnis
+// ---------------------------------------------------------------------------
+
+/// Zugang eines Nutzers (Rolle MIETER) zu einem Mieter-Eintrag. Ein Nutzer kann mehrere Zugänge haben.
+model MieterZugang {
+  id         String    @id @default(cuid())
+  userId     String
+  mieterId   String    @unique
+  erstelltAm DateTime  @default(now())
+  gesperrtAm DateTime?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mieter Mieter @relation(fields: [mieterId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Einmaliger Einladungslink (Token nur als SHA-256 gespeichert, 7 Tage gültig).
+model MieterEinladung {
+  id            String    @id @default(cuid())
+  mieterId      String
+  tokenHash     String    @unique
+  erstelltAm    DateTime  @default(now())
+  laeuftAbAm    DateTime
+  eingeloestAm  DateTime?
+  /// Nutzer-Id der anlegenden Person (ohne Fremdschlüssel, wie im AuditLog)
+  erstelltVonId String
+
+  mieter Mieter @relation(fields: [mieterId], references: [id], onDelete: Cascade)
+
+  @@index([mieterId])
 }
 
 // ---------------------------------------------------------------------------
@@ -316,6 +382,8 @@ model Kontakt {
   notiz             String?
   wohnobjektId      String?
   mietverhaeltnisId String?
+  /// für die Mieter des Wohnobjekts sichtbar (nur Kontakte am Wohnobjekt)
+  fuerMieter        Boolean      @default(false)
   version           Int          @default(1)
   erstelltAm        DateTime     @default(now())
   geaendertAm       DateTime     @updatedAt
@@ -444,6 +512,8 @@ model Dokument {
   abrechnungId      String?
   /// gesetzt, wenn das Dokument ein E-Mail-Anhang ist
   emailId           String?
+  /// für Mieter freigegeben (nur am Mietverhältnis, an NEBENKOSTEN-Abrechnungen und am Wohnobjekt)
+  fuerMieter        Boolean           @default(false)
   version           Int               @default(1)
   erstelltAm        DateTime          @default(now())
   geaendertAm       DateTime          @updatedAt

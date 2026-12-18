@@ -163,9 +163,9 @@ const wohnungen: Art = {
   },
 };
 
-/** Mieter aus der Ausgabe ohne Id, wie der Dienst sie beim Ersetzen erwartet. */
-function mieterOhneId(m: unknown) {
-  return Array.isArray(m) ? m.map(({ name, email, telefon }) => ({ name, email, telefon })) : m;
+/** Mieter aus der Ausgabe mit Id: Der Dienst aktualisiert vorhandene Mieter anhand der Id. */
+function mieterMitId(m: unknown) {
+  return Array.isArray(m) ? m.map(({ id, name, email, telefon }) => ({ id, name, email, telefon })) : m;
 }
 
 const mietverhaeltnisse: Art = {
@@ -193,13 +193,13 @@ const mietverhaeltnisse: Art = {
       await mitAussenNamen(() => legeMietverhaeltnisAn(a, wohnungId as string, zuDienstEingabe(daten))),
     );
   },
-  // Der Dienst ersetzt alles samt Mieterliste; fehlende Felder kommen aus dem gespeicherten Stand.
+  // Fehlende Felder kommen aus dem gespeicherten Stand; Mieter mit Id bleiben erhalten, ohne Id kommen neu dazu.
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
     verlangeBaseVersion(baseVersion);
     const daten = pruefeEingabe(MIETVERHAELTNIS_FELDER, eingabe);
     const gespeichert = mietverhaeltnisAus(await holeMietverhaeltnis(a, id));
-    const alles = ergaenze(MIETVERHAELTNIS_FELDER, { ...gespeichert, mieter: mieterOhneId(gespeichert.mieter) }, daten);
+    const alles = ergaenze(MIETVERHAELTNIS_FELDER, { ...gespeichert, mieter: mieterMitId(gespeichert.mieter) }, daten);
     return mietverhaeltnisAus(
       await mitAussenNamen(() => aendereMietverhaeltnis(a, id, baseVersion, zuDienstEingabe(alles))),
     );

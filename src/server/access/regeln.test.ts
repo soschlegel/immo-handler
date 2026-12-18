@@ -5,12 +5,14 @@ import {
   darfUnterangabeLoeschen,
   darfVerwalten,
   hatMindestens,
+  istMieter,
   istRolle,
   minimaleRolle,
   rolleAusScope,
   rollenRang,
   wirksameRolle,
   ROLLEN,
+  VERWALTER_ROLLEN,
   type Akteur,
   type KeyScope,
   type Rolle,
@@ -26,7 +28,8 @@ const key = (rolle: Rolle, scope: KeyScope): Akteur => ({
 });
 
 describe("Rollenordnung", () => {
-  it("ist aufsteigend VIEWER < EDITOR < ADMIN", () => {
+  it("ist aufsteigend MIETER < VIEWER < EDITOR < ADMIN", () => {
+    expect(rollenRang("MIETER")).toBeLessThan(rollenRang("VIEWER"));
     expect(rollenRang("VIEWER")).toBeLessThan(rollenRang("EDITOR"));
     expect(rollenRang("EDITOR")).toBeLessThan(rollenRang("ADMIN"));
   });
@@ -77,12 +80,35 @@ describe("darfLesen / darfSchreiben / darfVerwalten", () => {
     ["Key WRITE, ADMIN", key("ADMIN", "WRITE"), true, true, false],
     ["Key WRITE, VIEWER", key("VIEWER", "WRITE"), true, false, false],
     ["Key WRITE, EDITOR", key("EDITOR", "WRITE"), true, true, false],
+    ["Sitzung MIETER", sitzung("MIETER"), false, false, false],
+    ["Key READ, MIETER", key("MIETER", "READ"), false, false, false],
+    ["Key WRITE, MIETER", key("MIETER", "WRITE"), false, false, false],
   ];
 
   it.each(faelle)("%s", (_name, akteur, lesen, schreiben, verwalten) => {
     expect(darfLesen(akteur)).toBe(lesen);
     expect(darfSchreiben(akteur)).toBe(schreiben);
     expect(darfVerwalten(akteur)).toBe(verwalten);
+  });
+});
+
+describe("MIETER", () => {
+  it("darf in der Verwaltung nichts: weder lesen, schreiben, verwalten noch Unterangaben löschen", () => {
+    for (const a of [sitzung("MIETER"), key("MIETER", "WRITE"), key("MIETER", "READ")]) {
+      expect(darfLesen(a)).toBe(false);
+      expect(darfSchreiben(a)).toBe(false);
+      expect(darfVerwalten(a)).toBe(false);
+      expect(darfUnterangabeLoeschen(a)).toBe(false);
+      expect(wirksameRolle(a)).toBe("MIETER");
+    }
+  });
+
+  it("istMieter erkennt nur die Rolle MIETER; VERWALTER_ROLLEN enthält sie nicht", () => {
+    expect(istMieter(sitzung("MIETER"))).toBe(true);
+    for (const r of VERWALTER_ROLLEN) expect(istMieter(sitzung(r))).toBe(false);
+    expect((VERWALTER_ROLLEN as readonly string[]).includes("MIETER")).toBe(false);
+    expect(istRolle("MIETER")).toBe(true);
+    expect(minimaleRolle("ADMIN", "MIETER")).toBe("MIETER");
   });
 });
 

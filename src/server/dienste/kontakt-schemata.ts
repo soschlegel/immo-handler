@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { KONTAKT_ROLLEN } from "@/lib/kontakt-rolle";
+import { freigabeOpt } from "./dokument-schemata";
 import { optEmail, optText } from "./schemata";
 
 export const MELDUNG_NAME_ODER_FIRMA = "Bitte einen Namen oder eine Firma angeben.";
@@ -18,6 +19,7 @@ export const kontaktSchema = z
     mobil: optText(50),
     anschrift: optText(500),
     notiz: optText(2000),
+    fuerMieter: freigabeOpt(),
   })
   .superRefine((k, ctx) => {
     if (!k.name && !k.firma) ctx.addIssue({ code: "custom", path: ["name"], message: MELDUNG_NAME_ODER_FIRMA });

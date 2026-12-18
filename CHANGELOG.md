@@ -2,6 +2,25 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.7 – 18.12.2026
+
+Zugang für Mieter: Mieter sehen ihr eigenes Mietverhältnis in einem getrennten Bereich. Zweiter Faktor für alle Konten.
+
+### Neu
+
+- Mieter-Bereich unter `/mein`: Eckdaten des eigenen Mietverhältnisses (Wohnung, Anschrift, Zeitraum, Kaltmiete, Vorauszahlung, Kaution, Mitmieter), für Mieter freigegebene Dokumente, Nebenkostenabrechnungen ab Status „Versendet“ mit Posten und Summen, freigegebene Ansprechpartner. Nur lesen. Hat jemand Zugänge zu mehreren Mietverhältnissen, zeigt `/mein` eine Auswahl.
+- Mieter melden sich auf der Anmeldeseite unter „Als Mieter anmelden“ mit E-Mail-Adresse und Passwort an. Nach fünf falschen Passwörtern ist das Konto 15 Minuten gesperrt; Mieter-Sitzungen gelten 7 Tage. Passwort ändern unter `/mein/konto`.
+- Seite des Mietverhältnisses (nur Administratoren): je Mieter Bereich „Zugang“ mit Einladungslink erzeugen (einmal angezeigt, 7 Tage gültig, einmal verwendbar), Passwort zurücksetzen (neuer Link), Sperren (beendet sofort alle Sitzungen), Entsperren und Entfernen. Es wird keine E-Mail verschickt.
+- Dokumente: Schalter „Für Mieter freigeben“ im Dialog „Bearbeiten“ (ab Bearbeiter) für Dokumente am Mietverhältnis, an Nebenkostenabrechnungen und am Wohnobjekt (dort für alle Mieter des Objekts); Abzeichen „für Mieter“ in den Listen. Beim Umhängen an die Wohnung oder eine Hausgeld-Abrechnung fällt die Freigabe weg.
+- Kontakte am Wohnobjekt: Schalter „Für alle Mieter des Objekts sichtbar“.
+- Zweiter Faktor (Code aus einer Authenticator-App, TOTP) für alle Konten, freiwillig: einrichten unter „Konto und zweiter Faktor“ im Nutzer-Menü (`/konto`) bzw. unter `/mein/konto`, mit 10 Wiederherstellungscodes. Gilt für Anmeldungen mit GitHub, Google und Passwort, nicht für API-Keys.
+- Hilfe: Abschnitt „Zugang für Mieter“.
+
+### Geändert
+
+- Beim Ändern eines Mietverhältnisses behalten vorhandene Mieter ihre Id (Formular, REST und MCP geben sie mit); nur entfernte Mieter werden gelöscht. Einen Mieter mit aktivem Zugang zu entfernen oder seine E-Mail-Adresse zu ändern, wird mit Hinweis abgelehnt.
+- Einstellungen › Personen zeigt Mieter-Konten als „Mieter-Konto“; sie lassen sich nicht zu Verwaltern machen und haben keine API-Keys. Eine Anmeldung mit GitHub oder Google mit der Adresse eines Mieter-Kontos wird abgelehnt.
+
 ## 0.2.5 – 18.12.2026
 
 Kontakte am Wohnobjekt und am Mietverhältnis.

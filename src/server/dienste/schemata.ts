@@ -151,6 +151,8 @@ export const wohnungSchema = z.object({
 export const wohnungAendernSchema = wohnungSchema.partial();
 
 export const mieterSchema = z.object({
+  /** Id eines vorhandenen Mieters (beim Ändern); leer = neuer Mieter. */
+  id: optText(50),
   name: pflichtText("Bitte den Namen angeben."),
   email: optEmail(),
   telefon: optText(50),

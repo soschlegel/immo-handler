@@ -78,13 +78,75 @@ function zuPrisma(d: MietverhaeltnisDaten) {
   };
 }
 
+/** Mieter-Felder ohne Id. */
+function mieterFelder(m: MietverhaeltnisDaten["mieter"][number]) {
+  return { name: m.name, email: m.email, telefon: m.telefon };
+}
+
+const gleicheEmail = (a: string | null, b: string | null) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+
+/**
+ * Gleicht die Mieterliste ab: vorhandene (mit Id) werden aktualisiert, neue angelegt, fehlende gelöscht.
+ * So bleiben die Ids stabil (Mieter-Zugang hängt daran). Einen Mieter mit nicht gesperrtem Zugang entfernen
+ * oder die E-Mail eines Mieters mit Zugang ändern wird abgelehnt.
+ */
+async function gleicheMieterAb(tx: Tx, mietverhaeltnisId: string, neu: MietverhaeltnisDaten["mieter"]) {
+  const vorhanden = await tx.mieter.findMany({
+    where: { mietverhaeltnisId },
+    include: { zugang: { select: { gesperrtAm: true } } },
+  });
+  const nachId = new Map(vorhanden.map((m) => [m.id, m]));
+  const behalten = new Set<string>();
+  neu.forEach((m, i) => {
+    if (!m.id) return;
+    const alt = nachId.get(m.id);
+    if (!alt || behalten.has(m.id)) {
+      throw new EingabeFehler(
+        { [`mieter.${i}.name`]: "Dieser Mieter gehört nicht (mehr) zu diesem Mietverhältnis." },
+        "Die Mieterliste ist nicht mehr aktuell. Bitte die Seite neu laden.",
+      );
+    }
+    behalten.add(m.id);
+    if (alt.zugang && !gleicheEmail(alt.email, m.email)) {
+      throw new EingabeFehler({
+        [`mieter.${i}.email`]:
+          "Mit dieser Adresse meldet sich der Mieter an. Ändern geht erst, wenn der Zugang gesperrt und entfernt ist.",
+      });
+    }
+  });
+  const entfernt = vorhanden.filter((m) => !behalten.has(m.id));
+  const mitZugang = entfernt.find((m) => m.zugang && !m.zugang.gesperrtAm);
+  if (mitZugang) {
+    throw new RegelFehler(
+      `${mitZugang.name} hat einen aktiven Zugang zum Mieter-Bereich. Bitte den Zugang zuerst sperren, dann den Mieter entfernen.`,
+      "mieter",
+    );
+  }
+  if (entfernt.length > 0) await tx.mieter.deleteMany({ where: { id: { in: entfernt.map((m) => m.id) } } });
+  for (const m of neu) {
+    if (m.id) {
+      const alt = nachId.get(m.id)!;
+      const felder = mieterFelder(m);
+      if (alt.name !== felder.name || alt.email !== felder.email || alt.telefon !== felder.telefon) {
+        await tx.mieter.update({ where: { id: m.id }, data: { ...felder, version: { increment: 1 } } });
+        // Ein offener Einladungslink galt für die alte Adresse: ungültig machen.
+        if (!gleicheEmail(alt.email, felder.email)) {
+          await tx.mieterEinladung.deleteMany({ where: { mieterId: m.id, eingeloestAm: null } });
+        }
+      }
+    } else {
+      await tx.mieter.create({ data: { ...mieterFelder(m), mietverhaeltnisId } });
+    }
+  }
+}
+
 export async function legeMietverhaeltnisAn(akteur: Akteur, wohnungId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(mietverhaeltnisSchema, eingabe);
   return db.$transaction(async (tx) => {
     await pruefeUeberschneidung(tx, wohnungId, daten);
     const mv = await tx.mietverhaeltnis.create({
-      data: { ...zuPrisma(daten), wohnungId, mieter: { create: daten.mieter } },
+      data: { ...zuPrisma(daten), wohnungId, mieter: { create: daten.mieter.map(mieterFelder) } },
     });
     await auditEintrag(tx, akteur, "anlegen", "Mietverhaeltnis", mv.id, {
       wohnungId,
@@ -94,7 +156,7 @@ export async function legeMietverhaeltnisAn(akteur: Akteur, wohnungId: string, e
   });
 }
 
-/** Ändert Zeitraum, Beträge und Mieter (die Mieterliste wird vollständig ersetzt). */
+/** Ändert Zeitraum, Beträge und Mieter (Mieter mit Id werden aktualisiert, ohne Id neu angelegt, fehlende gelöscht). */
 export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
@@ -108,8 +170,7 @@ export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVer
       data: { ...zuPrisma(daten), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.mietverhaeltnis.findUnique({ where: { id } }), UNBEKANNT);
-    await tx.mieter.deleteMany({ where: { mietverhaeltnisId: id } });
-    await tx.mieter.createMany({ data: daten.mieter.map((m) => ({ ...m, mietverhaeltnisId: id })) });
+    await gleicheMieterAb(tx, id, daten.mieter);
     await auditEintrag(tx, akteur, "aendern", "Mietverhaeltnis", id, { mieter: daten.mieter.map((m) => m.name) });
     return tx.mietverhaeltnis.findUniqueOrThrow({ where: { id } });
   });
@@ -145,7 +206,9 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       include: { _count: { select: { abrechnungen: true, dokumente: true, emails: true, emailRegeln: true, kontakte: true } } },
     });
     if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
+    const zugaenge = await tx.mieterZugang.count({ where: { gesperrtAm: null, mieter: { mietverhaeltnisId: id } } });
     pruefeLoeschbar("Das Mietverhältnis", [
+      [zugaenge, "aktiver Mieter-Zugang", "aktive Mieter-Zugänge"],
       [mv._count.abrechnungen, "Abrechnung", "Abrechnungen"],
       [mv._count.dokumente, "Dokument", "Dokumente"],
       [mv._count.emails, "E-Mail", "E-Mails"],

@@ -12,6 +12,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { formatiereDatum } from "@/lib/datum";
 import { ortSchluessel, ortVon } from "@/lib/dokument-ort";
+import { freigabeBezeichnung } from "@/lib/mieter-freigabe";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
@@ -114,6 +115,7 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
                 { titel: "Datei", wert: d.dateiname, breit: true },
                 { titel: "Größe", wert: groesseText(d.groesse) },
                 { titel: "Hochgeladen", wert: formatiereDatum(d.erstelltAm) },
+                { titel: "Freigabe", wert: d.fuerMieter ? `sichtbar ${freigabeBezeichnung(ort?.art ?? null)}` : "nicht für Mieter" },
                 { titel: "Notiz", wert: d.notiz, breit: true },
               ]}
             />

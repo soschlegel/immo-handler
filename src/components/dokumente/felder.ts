@@ -57,6 +57,14 @@ export function dokumentBearbeitenFelder(orte: AuswahlOption[]): FeldDefinition[
     { name: "datum", beschriftung: "Datum", typ: "datum" },
     { name: "ort", beschriftung: "Gehört zu", typ: "auswahl", optionen: orte, pflicht: true, breit: true },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
+    {
+      name: "fuerMieter",
+      beschriftung: "Für Mieter freigeben",
+      typ: "schalter",
+      breit: true,
+      hinweis:
+        "Nur am Mietverhältnis, an einer Nebenkostenabrechnung (sichtbar ab „Versendet“) und am Wohnobjekt (dort für alle Mieter des Objekts). Mieter sehen Titel und Datei, nie Notiz, Text oder KI-Ergebnis.",
+    },
   ];
 }
 
@@ -65,8 +73,16 @@ export function dokumentWerte(d: {
   kategorie: string;
   datum: Date | null;
   notiz: string | null;
+  fuerMieter: boolean;
 }, ort: string): Record<string, string> {
-  return { titel: d.titel, kategorie: d.kategorie, datum: datumZuEingabe(d.datum), notiz: d.notiz ?? "", ort };
+  return {
+    titel: d.titel,
+    kategorie: d.kategorie,
+    datum: datumZuEingabe(d.datum),
+    notiz: d.notiz ?? "",
+    ort,
+    fuerMieter: d.fuerMieter ? "ja" : "nein",
+  };
 }
 
 /** Dateigröße lesbar, z. B. „1,2 MB“. */

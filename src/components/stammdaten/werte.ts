@@ -101,6 +101,6 @@ export function mietverhaeltnisWerte(mv: {
   };
 }
 
-export function mieterWerte(mieter: { name: string; email: Text; telefon: Text }[]) {
-  return mieter.map((m) => ({ name: m.name, email: m.email ?? "", telefon: m.telefon ?? "" }));
+export function mieterWerte(mieter: { id: string; name: string; email: Text; telefon: Text }[]) {
+  return mieter.map((m) => ({ id: m.id, name: m.name, email: m.email ?? "", telefon: m.telefon ?? "" }));
 }

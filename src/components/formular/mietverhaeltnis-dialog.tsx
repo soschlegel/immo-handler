@@ -8,12 +8,14 @@ import { Formularfeld } from "@/components/ui/formularfeld";
 import { FormularDialog, type FormularDialogProps } from "./formular-dialog";
 
 export interface MieterWerte {
+  /** Id eines vorhandenen Mieters; leer bei neuen. Bleibt beim Speichern erhalten (Mieter-Zugang). */
+  id: string;
   name: string;
   email: string;
   telefon: string;
 }
 
-const LEER: MieterWerte = { name: "", email: "", telefon: "" };
+const LEER: MieterWerte = { id: "", name: "", email: "", telefon: "" };
 
 function MieterListe({ start, fehler }: { start: MieterWerte[]; fehler: Record<string, string> }) {
   const naechster = useRef(start.length || 1);
@@ -34,6 +36,7 @@ function MieterListe({ start, fehler }: { start: MieterWerte[]; fehler: Record<s
       )}
       {zeilen.map(({ schluessel, werte }, i) => (
         <div key={schluessel} className="relative rounded-lg border border-rand bg-flaeche-2/40 p-3">
+          <input type="hidden" name={`mieter.${i}.id`} value={werte.id} />
           <div className="grid gap-3 sm:grid-cols-3">
             <Formularfeld id={`${basis}-${schluessel}-name`} beschriftung="Name" pflicht fehler={fehler[`mieter.${i}.name`]}>
               <Eingabefeld name={`mieter.${i}.name`} defaultValue={werte.name} autoComplete="off" />
