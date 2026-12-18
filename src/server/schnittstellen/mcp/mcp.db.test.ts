@@ -12,16 +12,18 @@ const URL_MCP = "http://localhost/api/mcp";
 
 const LESEN = [
   "get_hausverwaltung",
+  "get_kontakt",
   "get_mietverhaeltnis",
   "get_wohnobjekt",
   "get_wohnung",
   "liste_hausverwaltungen",
+  "liste_kontakte",
   "liste_mietverhaeltnisse",
   "liste_wohnobjekte",
   "liste_wohnungen",
   "uebersicht",
 ];
-const SCHREIBEN = ["hausverwaltung", "wohnobjekt", "wohnung", "mietverhaeltnis"].flatMap((a) => [`create_${a}`, `update_${a}`]);
+const SCHREIBEN = ["hausverwaltung", "wohnobjekt", "wohnung", "mietverhaeltnis", "kontakt"].flatMap((a) => [`create_${a}`, `update_${a}`]);
 
 /** Fetch, das direkt den Route-Handler aufruft. */
 async function anRoute(input: string | URL | Request, init?: RequestInit): Promise<Response> {

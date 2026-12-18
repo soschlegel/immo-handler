@@ -1,4 +1,5 @@
 import { formatiereDatum, heute } from "@/lib/datum";
+import { sortiereKontakte } from "@/lib/kontakt-rolle";
 import { endeVorBeginn, findeUeberschneidung, type Zeitraum } from "@/lib/zeitraum";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
@@ -30,7 +31,7 @@ export async function listeMietverhaeltnisse(akteur: Akteur, filter: { wohnungId
   });
 }
 
-/** Mietverhältnis mit Wohnung, Wohnobjekt und Mietern. */
+/** Mietverhältnis mit Wohnung, Wohnobjekt, Mietern und weiteren Kontakten. */
 export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const mv = await db.mietverhaeltnis.findUnique({
@@ -38,10 +39,11 @@ export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
     include: {
       wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },
+      kontakte: true,
     },
   });
   if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
-  return mv;
+  return { ...mv, kontakte: sortiereKontakte(mv.kontakte) };
 }
 
 /**
@@ -140,7 +142,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
   return db.$transaction(async (tx) => {
     const mv = await tx.mietverhaeltnis.findUnique({
       where: { id },
-      include: { _count: { select: { abrechnungen: true, dokumente: true, emails: true, emailRegeln: true } } },
+      include: { _count: { select: { abrechnungen: true, dokumente: true, emails: true, emailRegeln: true, kontakte: true } } },
     });
     if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
     pruefeLoeschbar("Das Mietverhältnis", [
@@ -148,6 +150,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       [mv._count.dokumente, "Dokument", "Dokumente"],
       [mv._count.emails, "E-Mail", "E-Mails"],
       [mv._count.emailRegeln, "E-Mail-Regel", "E-Mail-Regeln"],
+      [mv._count.kontakte, "Kontakt", "Kontakte"],
     ]);
     await tx.mietverhaeltnis.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Mietverhaeltnis", id, { wohnungId: mv.wohnungId });

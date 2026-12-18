@@ -17,6 +17,45 @@ const kopf = (o: { id: string; version: number; erstelltAm: Date; geaendertAm: D
 });
 
 // ---------------------------------------------------------------------------
+// Kontakt
+// ---------------------------------------------------------------------------
+
+interface KontaktRoh {
+  id: string;
+  version: number;
+  erstelltAm: Date;
+  geaendertAm: Date;
+  rolle: string;
+  bezeichnung: string | null;
+  name: string;
+  firma: string | null;
+  email: string | null;
+  telefon: string | null;
+  mobil: string | null;
+  anschrift: string | null;
+  notiz: string | null;
+  wohnobjektId: string | null;
+  mietverhaeltnisId: string | null;
+}
+
+export function kontaktAus(k: KontaktRoh) {
+  return {
+    ...kopf(k),
+    wohnobjektId: k.wohnobjektId,
+    mietverhaeltnisId: k.mietverhaeltnisId,
+    rolle: k.rolle,
+    bezeichnung: k.bezeichnung,
+    name: k.name,
+    firma: k.firma,
+    email: k.email,
+    telefon: k.telefon,
+    mobil: k.mobil,
+    anschrift: k.anschrift,
+    notiz: k.notiz,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Hausverwaltung
 // ---------------------------------------------------------------------------
 
@@ -99,10 +138,14 @@ export function wohnobjektAus(w: WohnobjektRoh & { anzahlWohnungen?: number; anz
 }
 
 export function wohnobjektDetailAus(
-  w: WohnobjektRoh & { wohnungen: (WohnungRoh & { aktuellesMietverhaeltnis: MietverhaeltnisRoh | null })[] },
+  w: WohnobjektRoh & {
+    kontakte: KontaktRoh[];
+    wohnungen: (WohnungRoh & { aktuellesMietverhaeltnis: MietverhaeltnisRoh | null })[];
+  },
 ) {
   return {
     ...wohnobjektAus(w),
+    kontakte: w.kontakte.map((k) => kontaktAus(k)),
     wohnungen: w.wohnungen.map((x) => ({
       ...wohnungAus(x),
       aktuellesMietverhaeltnis: x.aktuellesMietverhaeltnis ? mietverhaeltnisAus(x.aktuellesMietverhaeltnis) : null,
@@ -176,6 +219,7 @@ interface MietverhaeltnisRoh {
   kautionCent: number | null;
   notiz: string | null;
   mieter?: { id: string; name: string; email: string | null; telefon: string | null }[];
+  kontakte?: KontaktRoh[];
   wohnung?: { id: string; bezeichnung: string; wohnobjekt: { id: string; name: string } };
 }
 
@@ -192,6 +236,7 @@ export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute())
     kautionCent: m.kautionCent,
     notiz: m.notiz,
     ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon })) } : {}),
+    ...(m.kontakte ? { kontakte: m.kontakte.map((k) => kontaktAus(k)) } : {}),
     ...(m.wohnung ? { wohnung: m.wohnung } : {}),
   };
 }

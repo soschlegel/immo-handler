@@ -64,6 +64,10 @@ Wohnung          wohnobjektId, bezeichnung, lage?, wegNummer?, miteigentumsantei
                  zimmer? (Decimal), kaufdatum?, kaufpreisCent?, notar?, grundbuch?, notiz?
 Mietverhaeltnis  wohnungId, beginn, ende?, kaltmieteCent, nebenkostenVorauszahlungCent?, kautionCent?, notiz?
 Mieter           mietverhaeltnisId, name, email?, telefon?
+Kontakt          rolle KontaktRolle, bezeichnung?, name, firma?, email?, telefon?, mobil?, anschrift?, notiz?,
+                 genau ein Ort: wohnobjektId? | mietverhaeltnisId?  (Prüfung im Dienst und CHECK in der Datenbank)
+                 Rollen am Wohnobjekt WEG_VERWALTUNG|MIETVERWALTUNG|HAUSMEISTER|VERWALTUNGSBEIRAT|HANDWERKER|VERSORGER,
+                 am Mietverhältnis BUERGE|BETREUER|ANGEHOERIGE|ANSPRECHPARTNER, an beiden SONSTIGE
 Abrechnung       art HAUSGELD|NEBENKOSTEN, jahr, zeitraumVon, zeitraumBis,
                  wohnungId (immer), mietverhaeltnisId? (Pflicht bei NEBENKOSTEN),
                  grundlageId? (NEBENKOSTEN → zugrunde liegende HAUSGELD-Abrechnung),
@@ -85,6 +89,7 @@ Regeln:
 - Eine `HAUSGELD`-Abrechnung je Wohnung und Jahr, eine `NEBENKOSTEN`-Abrechnung je Mietverhältnis und Jahr.
 - `ergebnisCent` = Anteil des Mieters bzw. Gesamtbetrag minus Vorauszahlungen; wird aus den Posten vorgeschlagen, bleibt überschreibbar.
 - Löschen eines Wohnobjekts oder einer Wohnung nur, wenn nichts mehr daran hängt.
+- Kontakte: mindestens Name oder Firma; der Ort ist nach dem Anlegen fest. Kontakte zählen zur Löschsperre von Wohnobjekt und Mietverhältnis. Einen Kontakt löschen darf ab `EDITOR` jede Person über die Web-Sitzung (Unterangabe wie ein Mieter), nie ein Key.
 
 ## 6. Oberfläche
 
@@ -94,9 +99,9 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 |---|---|
 | `/` Übersicht | Kennzahlen (Wohnobjekte, Wohnungen, vermietet/leer, Monatsmiete), offene Abrechnungen, neueste E-Mails, auslaufende Mietverhältnisse |
 | `/wohnobjekte` | Karten je Wohnobjekt mit Hausverwaltung und Wohnungen |
-| `/wohnobjekte/[id]` | Stammdaten, Hausverwaltung, Wohnungen, Dokumente, E-Mails |
+| `/wohnobjekte/[id]` | Stammdaten, Hausverwaltung, Kontakte, Wohnungen, Dokumente, E-Mails |
 | `/wohnungen/[id]` | Reiter: Überblick, Kauf, Mietverhältnisse (Zeitstrahl), Abrechnungen, Dokumente, E-Mails |
-| `/mietverhaeltnisse/[id]` | Mieter, Vertrag, Korrespondenz (Dokumente und E-Mails), Abrechnungen an den Mieter |
+| `/mietverhaeltnisse/[id]` | Mieter, weitere Kontakte, Vertrag, Korrespondenz (Dokumente und E-Mails), Abrechnungen an den Mieter |
 | `/abrechnungen`, `/abrechnungen/[id]` | Liste nach Jahr; Detail mit Posten, Dokumenten, „An die KI senden“ |
 | `/hausverwaltungen` | Liste und Detail |
 | `/postfach` | E-Mails, Filter „nicht zugeordnet“, Zuordnen, Regeln |
@@ -124,13 +129,14 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 
 - Eigene Zustimmung getrennt von der Anmeldung: Einstellungen → „Gmail verbinden“ (Scope `gmail.readonly`, eigener OAuth-Ablauf, Refresh-Token verschlüsselt über `secret-box`).
 - Abruf als Job (alle 15 Minuten und auf Knopfdruck): nur Mails, deren Absender oder Empfänger auf eine `EmailRegel` oder die E-Mail einer Hausverwaltung oder eines Mieters passt (Gmail-Suche `from:… OR to:…`). Andere Mails werden nie gelesen oder gespeichert.
+- Der Abruf berücksichtigt auch die E-Mail-Adressen der Kontakte (am Wohnobjekt bzw. am Mietverhältnis); Zuordnung dann an deren Ort.
 - Gespeichert: Kopfzeilen, Klartext, Anhänge als Dokumente (Kategorie `KORRESPONDENZ`). Zuordnung nach Regel, sonst „nicht zugeordnet“.
 - Feste Ziele: nur `oauth2.googleapis.com` und `gmail.googleapis.com`. Kein Senden, kein Ändern im Postfach.
 
 ## 9. API-Keys, REST, MCP
 
 - Key-Format `immo_<zufall>`; gespeichert nur Hash und Präfix; einmalig sichtbar. Übergabe als `Authorization: Bearer`.
-- REST `/api/v1`: `GET` Listen und Einzelobjekte für `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `abrechnungen`, `dokumente` (mit `/datei`), `emails`, `suche`; `POST`/`PATCH` für Stammdaten und Abrechnungen mit Schreib-Key (`PATCH` verlangt `base_version`); `POST dokumente` (Upload), `POST dokumente/{id}/ki-auswertung`. Kein `DELETE`.
+- REST `/api/v1`: `GET` Listen und Einzelobjekte für `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte` (Liste nur je Ort), `abrechnungen`, `dokumente` (mit `/datei`), `emails`, `suche`; `POST`/`PATCH` für Stammdaten und Abrechnungen mit Schreib-Key (`PATCH` verlangt `base_version`); `POST dokumente` (Upload), `POST dokumente/{id}/ki-auswertung`. Kein `DELETE`.
 - MCP-Werkzeuge: `uebersicht`, `liste_*`, `get_*`, `suche` (lesen); `create_*`, `update_*` (nur wenn Schreib-Key; mit `base_version`). Kein Löschen, keine Verwaltung, keine KI-Auswertung. Gespeicherte Texte in Daten-Markierungen mit zufälliger Kennung.
 
 ## 10. Pakete

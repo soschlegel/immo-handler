@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { WOHNUNG_FELDER, wohnobjektFelder } from "@/components/stammdaten/felder";
 import { dezimal, wohnobjektWerte } from "@/components/stammdaten/werte";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -14,7 +15,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { formatiereEuro } from "@/lib/geld";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
+import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
@@ -72,102 +73,115 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Karte className="self-start">
-          <KarteKopf titel="Stammdaten" />
-          <KarteInhalt>
-            <Datenliste
-              eintraege={[
-                {
-                  titel: "Hausverwaltung",
-                  wert: objekt.hausverwaltung && (
-                    <Link
-                      href={`/hausverwaltungen/${objekt.hausverwaltung.id}`}
-                      className="text-akzent underline-offset-4 hover:underline"
-                    >
-                      {objekt.hausverwaltung.name}
-                    </Link>
-                  ),
-                  breit: true,
-                },
-                { titel: "Anschrift", wert: `${objekt.strasse}\n${objekt.plz} ${objekt.ort}` },
-                { titel: "Baujahr", wert: objekt.baujahr },
-                { titel: "Notiz", wert: objekt.notiz, breit: true },
-              ]}
-              className="sm:grid-cols-2 lg:grid-cols-1"
-            />
-          </KarteInhalt>
-        </Karte>
+        <div className="flex min-w-0 flex-col gap-6 self-start">
+          <Karte>
+            <KarteKopf titel="Stammdaten" />
+            <KarteInhalt>
+              <Datenliste
+                eintraege={[
+                  {
+                    titel: "Hausverwaltung",
+                    wert: objekt.hausverwaltung && (
+                      <Link
+                        href={`/hausverwaltungen/${objekt.hausverwaltung.id}`}
+                        className="text-akzent underline-offset-4 hover:underline"
+                      >
+                        {objekt.hausverwaltung.name}
+                      </Link>
+                    ),
+                    breit: true,
+                  },
+                  { titel: "Anschrift", wert: `${objekt.strasse}\n${objekt.plz} ${objekt.ort}` },
+                  { titel: "Baujahr", wert: objekt.baujahr },
+                  { titel: "Notiz", wert: objekt.notiz, breit: true },
+                ]}
+                className="sm:grid-cols-2 lg:grid-cols-1"
+              />
+            </KarteInhalt>
+          </Karte>
 
-        <section aria-labelledby="wohnungen-titel" className="min-w-0">
-          <div className="mb-3 flex items-center justify-between gap-4">
-            <h2 id="wohnungen-titel" className="text-base font-semibold tracking-tight">
-              Wohnungen
-            </h2>
-            {objekt.wohnungen.length > 0 && wohnungAnlegen}
-          </div>
-          {objekt.wohnungen.length === 0 ? (
-            <LeererZustand icon={DoorOpen} titel="Noch keine Wohnung" aktion={wohnungAnlegen} className="py-10" />
-          ) : (
-            <Tabelle>
-              <TabellenKopf>
-                <tr>
-                  <KopfZelle>Wohnung</KopfZelle>
-                  <KopfZelle className="hidden md:table-cell">Fläche</KopfZelle>
-                  <KopfZelle>Mieter</KopfZelle>
-                  <KopfZelle rechts className="hidden sm:table-cell">
-                    Kaltmiete
-                  </KopfZelle>
-                </tr>
-              </TabellenKopf>
-              <TabellenRumpf>
-                {objekt.wohnungen.map((w) => {
-                  const mv = w.aktuellesMietverhaeltnis;
-                  return (
-                    <Zeile key={w.id}>
-                      <Zelle>
-                        <Link
-                          href={`/wohnungen/${w.id}`}
-                          className="font-medium underline-offset-4 hover:text-akzent hover:underline"
-                        >
-                          {w.bezeichnung}
-                        </Link>
-                        {w.lage && <span className="block text-xs text-gedaempft">{w.lage}</span>}
-                      </Zelle>
-                      <Zelle className="hidden text-gedaempft md:table-cell">
-                        {w.wohnflaecheQm ? `${dezimal(w.wohnflaecheQm)} m²` : "–"}
-                      </Zelle>
-                      <Zelle>
-                        {mv ? (
-                          <Link href={`/mietverhaeltnisse/${mv.id}`} className="underline-offset-4 hover:underline">
-                            {mv.mieter.map((m) => m.name).join(", ")}
-                          </Link>
-                        ) : (
-                          <Abzeichen ton="warnung">leer</Abzeichen>
-                        )}
-                        {mv && (
-                          <span className="block text-xs text-gedaempft tabular-nums sm:hidden">
-                            {formatiereEuro(mv.kaltmieteCent)}
-                          </span>
-                        )}
-                      </Zelle>
-                      <Zelle rechts className="hidden sm:table-cell">
-                        {mv ? formatiereEuro(mv.kaltmieteCent) : "–"}
-                      </Zelle>
-                    </Zeile>
-                  );
-                })}
-              </TabellenRumpf>
-            </Tabelle>
-          )}
-        </section>
-
-        <div className="min-w-0 lg:col-start-2">
-          <DokumentenListe
-            dokumente={dokumente}
-            ort={{ art: "wohnobjekt", id: objekt.id }}
+          <KontaktListe
+            kontakte={objekt.kontakte}
+            ort="wohnobjekt"
+            ortId={objekt.id}
+            ueberschrift="Kontakte"
             schreiben={schreiben}
-            ueberschrift="Dokumente"
+            loeschen={darfUnterangabeLoeschen(akteur)}
           />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <section aria-labelledby="wohnungen-titel" className="min-w-0">
+            <div className="mb-3 flex items-center justify-between gap-4">
+              <h2 id="wohnungen-titel" className="text-base font-semibold tracking-tight">
+                Wohnungen
+              </h2>
+              {objekt.wohnungen.length > 0 && wohnungAnlegen}
+            </div>
+            {objekt.wohnungen.length === 0 ? (
+              <LeererZustand icon={DoorOpen} titel="Noch keine Wohnung" aktion={wohnungAnlegen} className="py-10" />
+            ) : (
+              <Tabelle>
+                <TabellenKopf>
+                  <tr>
+                    <KopfZelle>Wohnung</KopfZelle>
+                    <KopfZelle className="hidden md:table-cell">Fläche</KopfZelle>
+                    <KopfZelle>Mieter</KopfZelle>
+                    <KopfZelle rechts className="hidden sm:table-cell">
+                      Kaltmiete
+                    </KopfZelle>
+                  </tr>
+                </TabellenKopf>
+                <TabellenRumpf>
+                  {objekt.wohnungen.map((w) => {
+                    const mv = w.aktuellesMietverhaeltnis;
+                    return (
+                      <Zeile key={w.id}>
+                        <Zelle>
+                          <Link
+                            href={`/wohnungen/${w.id}`}
+                            className="font-medium underline-offset-4 hover:text-akzent hover:underline"
+                          >
+                            {w.bezeichnung}
+                          </Link>
+                          {w.lage && <span className="block text-xs text-gedaempft">{w.lage}</span>}
+                        </Zelle>
+                        <Zelle className="hidden text-gedaempft md:table-cell">
+                          {w.wohnflaecheQm ? `${dezimal(w.wohnflaecheQm)} m²` : "–"}
+                        </Zelle>
+                        <Zelle>
+                          {mv ? (
+                            <Link href={`/mietverhaeltnisse/${mv.id}`} className="underline-offset-4 hover:underline">
+                              {mv.mieter.map((m) => m.name).join(", ")}
+                            </Link>
+                          ) : (
+                            <Abzeichen ton="warnung">leer</Abzeichen>
+                          )}
+                          {mv && (
+                            <span className="block text-xs text-gedaempft tabular-nums sm:hidden">
+                              {formatiereEuro(mv.kaltmieteCent)}
+                            </span>
+                          )}
+                        </Zelle>
+                        <Zelle rechts className="hidden sm:table-cell">
+                          {mv ? formatiereEuro(mv.kaltmieteCent) : "–"}
+                        </Zelle>
+                      </Zeile>
+                    );
+                  })}
+                </TabellenRumpf>
+              </Tabelle>
+            )}
+          </section>
+
+          <div className="min-w-0">
+            <DokumentenListe
+              dokumente={dokumente}
+              ort={{ art: "wohnobjekt", id: objekt.id }}
+              schreiben={schreiben}
+              ueberschrift="Dokumente"
+            />
+          </div>
         </div>
       </div>
     </>

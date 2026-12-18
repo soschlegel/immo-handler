@@ -6,6 +6,7 @@ import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import type { Metadata } from "next";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
+import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { BEENDEN_FELDER, MIETVERHAELTNIS_FELDER } from "@/components/stammdaten/felder";
 import { mieterWerte, mietverhaeltnisWerte } from "@/components/stammdaten/werte";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
@@ -19,7 +20,7 @@ import { heute as heuteBerechnen } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { istAktuell } from "@/lib/zeitraum";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
+import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
@@ -130,40 +131,51 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
             />
           </KarteInhalt>
         </Karte>
-        <Karte className="self-start">
-          <KarteKopf titel={mv.mieter.length === 1 ? "Mieter" : `Mieter (${mv.mieter.length})`} />
-          <ul className="divide-y divide-rand">
-            {mv.mieter.map((m) => (
-              <li key={m.id} className="flex items-start gap-3 px-5 py-3.5 text-sm">
-                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-flaeche-2 text-gedaempft">
-                  <UserRound className="size-4" aria-hidden />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-medium">{m.name}</p>
-                  {m.email && (
-                    <a
-                      href={`mailto:${m.email}`}
-                      className="mt-0.5 flex items-center gap-1.5 break-all text-gedaempft hover:text-akzent"
-                    >
-                      <Mail className="size-3.5 shrink-0" aria-hidden />
-                      {m.email}
-                    </a>
-                  )}
-                  {m.telefon && (
-                    <a
-                      href={`tel:${m.telefon.replace(/\s/g, "")}`}
-                      className="mt-0.5 flex items-center gap-1.5 text-gedaempft hover:text-akzent"
-                    >
-                      <Phone className="size-3.5 shrink-0" aria-hidden />
-                      {m.telefon}
-                    </a>
-                  )}
-                  {!m.email && !m.telefon && <p className="text-gedaempft">Keine Kontaktdaten</p>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Karte>
+        <div className="flex min-w-0 flex-col gap-6 self-start">
+          <Karte>
+            <KarteKopf titel={mv.mieter.length === 1 ? "Mieter" : `Mieter (${mv.mieter.length})`} />
+            <ul className="divide-y divide-rand">
+              {mv.mieter.map((m) => (
+                <li key={m.id} className="flex items-start gap-3 px-5 py-3.5 text-sm">
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-flaeche-2 text-gedaempft">
+                    <UserRound className="size-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-medium">{m.name}</p>
+                    {m.email && (
+                      <a
+                        href={`mailto:${m.email}`}
+                        className="mt-0.5 flex items-center gap-1.5 break-all text-gedaempft hover:text-akzent"
+                      >
+                        <Mail className="size-3.5 shrink-0" aria-hidden />
+                        {m.email}
+                      </a>
+                    )}
+                    {m.telefon && (
+                      <a
+                        href={`tel:${m.telefon.replace(/\s/g, "")}`}
+                        className="mt-0.5 flex items-center gap-1.5 text-gedaempft hover:text-akzent"
+                      >
+                        <Phone className="size-3.5 shrink-0" aria-hidden />
+                        {m.telefon}
+                      </a>
+                    )}
+                    {!m.email && !m.telefon && <p className="text-gedaempft">Keine Kontaktdaten</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Karte>
+
+          <KontaktListe
+            kontakte={mv.kontakte}
+            ort="mietverhaeltnis"
+            ortId={mv.id}
+            ueberschrift="Weitere Kontakte"
+            schreiben={schreiben}
+            loeschen={darfUnterangabeLoeschen(akteur)}
+          />
+        </div>
 
         <section aria-labelledby="abrechnungen-titel" className="min-w-0">
           <div className="mb-3 flex items-center justify-between gap-4">

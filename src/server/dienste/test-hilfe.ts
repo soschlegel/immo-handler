@@ -9,6 +9,7 @@ export const hatTestDatenbank = /_test(\?|$)/.test(process.env.DATABASE_URL_TEST
 
 const TABELLEN = [
   "AuditLog",
+  "Kontakt",
   "Mieter",
   "Abrechnungsposten",
   "Dokument",
