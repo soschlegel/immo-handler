@@ -1,0 +1,218 @@
+// Personen freischalten (Entwurf Abschnitt 4): Einladungen anlegen, Rollen ändern, aussperren.
+// Alles nur für ADMIN über die Web-Sitzung (`verlangeVerwalten`), nie über API-Keys.
+
+import { z } from "zod";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { verlangeVerwalten } from "@/server/access/pruefen";
+import { ROLLEN, type Akteur, type Rolle } from "@/server/access/regeln";
+import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
+import { auditEintrag } from "@/server/audit";
+import { db, type Tx } from "@/server/db";
+import { adminEmails } from "@/server/umgebung";
+import { istDoppelt, pruefe } from "./gemeinsam";
+import { MELDUNG_ADMIN_EMAILS, pruefeAenderung, zaehleAdmins } from "./nutzer-regeln";
+
+const UNBEKANNT = "Für diese Adresse gibt es keine Einladung.";
+
+const emailSchema = z
+  .string({ error: "Bitte eine E-Mail-Adresse angeben." })
+  .trim()
+  .min(1, "Bitte eine E-Mail-Adresse angeben.")
+  .max(254, "Die Adresse ist zu lang.")
+  .pipe(z.email("Bitte eine gültige E-Mail-Adresse angeben."))
+  .transform(normalisiereEmail);
+const rolleSchema = z.enum(ROLLEN, { error: "Bitte eine Rolle wählen." });
+
+const einladenSchema = z.object({ email: emailSchema, rolle: rolleSchema });
+const rolleAendernSchema = z.object({ email: emailSchema, rolle: rolleSchema });
+const aussperrenSchema = z.object({ email: emailSchema });
+
+export type Quelle = "admin-emails" | "einladung" | "keine";
+
+export interface Person {
+  email: string;
+  name: string | null;
+  /** Wirksame Rolle laut Freischaltung; null, wenn ausgesperrt. */
+  rolle: Rolle | null;
+  quelle: Quelle;
+  nutzerId: string | null;
+  anbieter: string[];
+  /** Letzte Aktivität einer Sitzung (Anlage oder Verlängerung); null, wenn keine Sitzung besteht. */
+  letzteSitzung: Date | null;
+  aktiveKeys: number;
+  istSelbst: boolean;
+}
+
+/**
+ * Alle Personen: Nutzer zusammengeführt mit Einladungen und ADMIN_EMAILS (auch solche, die sich noch nie
+ * angemeldet haben, und ausgesperrte Nutzer ohne Einladung). Sortiert: Administratoren, dann nach Adresse.
+ */
+export async function listePersonen(akteur: Akteur): Promise<Person[]> {
+  verlangeVerwalten(akteur);
+  const jetzt = new Date();
+  const [nutzer, einladungen] = await Promise.all([
+    db.user.findMany({
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        accounts: { select: { provider: true } },
+        sessions: { select: { updatedAt: true }, orderBy: { updatedAt: "desc" }, take: 1 },
+        _count: {
+          select: {
+            apiKeys: { where: { widerrufenAm: null, OR: [{ laeuftAbAm: null }, { laeuftAbAm: { gt: jetzt } }] } },
+          },
+        },
+      },
+    }),
+    db.einladung.findMany({ select: { email: true, rolle: true } }),
+  ]);
+  const admins = adminEmails();
+  const einladungNach = new Map(einladungen.map((e) => [normalisiereEmail(e.email), e.rolle]));
+  const nutzerNach = new Map(nutzer.map((n) => [normalisiereEmail(n.email), n]));
+  const alle = new Set([...admins, ...einladungNach.keys(), ...nutzerNach.keys()]);
+  const selbst = normalisiereEmail(akteur.nutzer.email);
+
+  const personen = [...alle].map((email): Person => {
+    const n = nutzerNach.get(email);
+    const quelle: Quelle = admins.includes(email) ? "admin-emails" : einladungNach.has(email) ? "einladung" : "keine";
+    return {
+      email,
+      name: n?.name ?? null,
+      rolle: quelle === "admin-emails" ? "ADMIN" : (einladungNach.get(email) ?? null),
+      quelle,
+      nutzerId: n?.id ?? null,
+      anbieter: [...new Set(n?.accounts.map((a) => a.provider) ?? [])].sort(),
+      letzteSitzung: n?.sessions[0]?.updatedAt ?? null,
+      aktiveKeys: n?._count.apiKeys ?? 0,
+      istSelbst: email === selbst,
+    };
+  });
+  const rang = (p: Person) => (p.rolle === "ADMIN" ? 0 : p.rolle ? 1 : 2);
+  return personen.sort((a, b) => rang(a) - rang(b) || a.email.localeCompare(b.email));
+}
+
+/** Sperrt die Einladungen gegen gleichzeitige Änderungen (Regel „mindestens ein Admin“). */
+async function sperreEinladungen(tx: Tx) {
+  await tx.$executeRawUnsafe(`LOCK TABLE "Einladung" IN SHARE ROW EXCLUSIVE MODE`);
+}
+
+async function anzahlAdmins(tx: Tx, admins: string[]) {
+  const einladungen = await tx.einladung.findMany({ where: { rolle: "ADMIN" }, select: { email: true, rolle: true } });
+  return zaehleAdmins(admins, einladungen.map((e) => ({ ...e, email: normalisiereEmail(e.email) })));
+}
+
+const nutzerMitEmail = (email: string) => ({ email: { equals: email, mode: "insensitive" as const } });
+
+/** Schaltet eine Adresse mit Rolle frei. Gibt es schon einen Nutzer dazu, bekommt er die Rolle sofort. */
+export async function ladeEin(akteur: Akteur, eingabe: unknown) {
+  verlangeVerwalten(akteur);
+  const daten = pruefe(einladenSchema, eingabe);
+  if (adminEmails().includes(daten.email)) {
+    throw new EingabeFehler({ email: "Diese Adresse steht in ADMIN_EMAILS und ist schon als Administrator freigeschaltet." });
+  }
+  try {
+    return await db.$transaction(async (tx) => {
+      await sperreEinladungen(tx);
+      const einladung = await tx.einladung.create({ data: { email: daten.email, rolle: daten.rolle } });
+      await tx.user.updateMany({ where: nutzerMitEmail(daten.email), data: { rolle: daten.rolle } });
+      await auditEintrag(tx, akteur, "einladen", "Einladung", einladung.id, { email: daten.email, rolle: daten.rolle });
+      return einladung;
+    });
+  } catch (fehler) {
+    if (istDoppelt(fehler)) throw new EingabeFehler({ email: "Diese Adresse ist bereits freigeschaltet." });
+    throw fehler;
+  }
+}
+
+/** Ändert die Rolle einer freigeschalteten Person: Einladung und Nutzer in einer Transaktion, wirkt sofort. */
+export async function aendereRolle(akteur: Akteur, eingabe: unknown) {
+  verlangeVerwalten(akteur);
+  const daten = pruefe(rolleAendernSchema, eingabe);
+  const admins = adminEmails();
+  if (admins.includes(daten.email)) throw new RegelFehler(MELDUNG_ADMIN_EMAILS);
+  return db.$transaction(async (tx) => {
+    await sperreEinladungen(tx);
+    const einladung = await tx.einladung.findUnique({ where: { email: daten.email } });
+    if (!einladung) throw new NichtGefundenFehler(UNBEKANNT);
+    const meldung = pruefeAenderung({
+      akteurEmail: normalisiereEmail(akteur.nutzer.email),
+      zielEmail: daten.email,
+      zielRolleVorher: einladung.rolle,
+      neueRolle: daten.rolle,
+      adminEmails: admins,
+      anzahlAdmins: await anzahlAdmins(tx, admins),
+    });
+    if (meldung) throw new RegelFehler(meldung);
+    if (einladung.rolle === daten.rolle) return einladung;
+    const neu = await tx.einladung.update({
+      where: { id: einladung.id },
+      data: { rolle: daten.rolle, version: { increment: 1 } },
+    });
+    await tx.user.updateMany({ where: nutzerMitEmail(daten.email), data: { rolle: daten.rolle } });
+    await auditEintrag(tx, akteur, "rolle-aendern", "Einladung", einladung.id, {
+      email: daten.email,
+      vorher: einladung.rolle,
+      nachher: daten.rolle,
+    });
+    return neu;
+  });
+}
+
+/**
+ * Sperrt eine Person aus: entfernt die Einladung, beendet alle Sitzungen und widerruft alle aktiven API-Keys,
+ * alles in einer Transaktion. Der Nutzer-Datensatz bleibt (Bezug im AuditLog), seine Rolle fällt auf VIEWER.
+ */
+export async function sperreAus(akteur: Akteur, eingabe: unknown) {
+  verlangeVerwalten(akteur);
+  const daten = pruefe(aussperrenSchema, eingabe);
+  const admins = adminEmails();
+  if (admins.includes(daten.email)) throw new RegelFehler(MELDUNG_ADMIN_EMAILS);
+  return db.$transaction(async (tx) => {
+    await sperreEinladungen(tx);
+    const einladung = await tx.einladung.findUnique({ where: { email: daten.email } });
+    if (!einladung) throw new NichtGefundenFehler(UNBEKANNT);
+    const meldung = pruefeAenderung({
+      akteurEmail: normalisiereEmail(akteur.nutzer.email),
+      zielEmail: daten.email,
+      zielRolleVorher: einladung.rolle,
+      neueRolle: null,
+      adminEmails: admins,
+      anzahlAdmins: await anzahlAdmins(tx, admins),
+    });
+    if (meldung) throw new RegelFehler(meldung);
+
+    await tx.einladung.delete({ where: { id: einladung.id } });
+    const nutzer = await tx.user.findMany({ where: nutzerMitEmail(daten.email), select: { id: true } });
+    const ids = nutzer.map((n) => n.id);
+    const sitzungen = await tx.session.deleteMany({ where: { userId: { in: ids } } });
+    const jetzt = new Date();
+    const keys = await tx.apiKey.findMany({
+      where: { nutzerId: { in: ids }, widerrufenAm: null },
+      select: { id: true, name: true, praefix: true, nutzerId: true },
+    });
+    if (keys.length > 0) {
+      await tx.apiKey.updateMany({
+        where: { id: { in: keys.map((k) => k.id) } },
+        data: { widerrufenAm: jetzt, version: { increment: 1 } },
+      });
+    }
+    await tx.user.updateMany({ where: { id: { in: ids } }, data: { rolle: "VIEWER" } });
+
+    for (const k of keys) {
+      await auditEintrag(tx, akteur, "widerrufen", "ApiKey", k.id, {
+        name: k.name,
+        praefix: k.praefix,
+        nutzerId: k.nutzerId,
+        grund: "aussperren",
+      });
+    }
+    await auditEintrag(tx, akteur, "aussperren", "Einladung", einladung.id, {
+      email: daten.email,
+      rolleVorher: einladung.rolle,
+      beendeteSitzungen: sitzungen.count,
+      widerrufeneKeys: keys.map((k) => k.praefix),
+    });
+    return { sitzungen: sitzungen.count, keys: keys.length };
+  });
+}

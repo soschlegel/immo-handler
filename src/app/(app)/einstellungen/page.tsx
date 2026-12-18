@@ -1,16 +1,19 @@
-import { KeyRound } from "lucide-react";
+import { History, KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { KeyAnlegen, KeyWiderrufen, KopierKnopf } from "@/components/einstellungen/api-keys";
+import { PersonEinladen, PersonenTabelle } from "@/components/einstellungen/personen";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
+import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeApiKeys, MAX_AKTIVE_KEYS } from "@/server/dienste/api-keys";
+import { listePersonen } from "@/server/dienste/nutzer";
 import { keyStatus, type KeyStatus } from "@/server/schnittstellen/key-format";
 
 export const metadata: Metadata = { title: "Einstellungen" };
@@ -74,9 +77,14 @@ function Codeblock({ titel, code }: { titel: string; code: string }) {
 
 export default async function EinstellungenSeite() {
   const akteur = await akteurFuerSeite();
-  const [keys, basis] = await Promise.all([listeApiKeys(akteur), basisAdresse()]);
+  // Verwaltung nur in der Web-Sitzung als ADMIN (Dienste prüfen das ebenfalls).
+  const istAdmin = akteur.art === "sitzung" && akteur.nutzer.rolle === "ADMIN";
+  const [keys, basis, personen] = await Promise.all([
+    listeApiKeys(akteur),
+    basisAdresse(),
+    istAdmin ? listePersonen(akteur) : null,
+  ]);
   const jetzt = new Date();
-  const istAdmin = akteur.nutzer.rolle === "ADMIN";
   const mcpAdresse = `${basis}/api/mcp`;
 
   const curl = `curl -H "Authorization: Bearer immo_…" \\\n  ${basis}/api/v1/wohnobjekte`;
@@ -88,7 +96,14 @@ export default async function EinstellungenSeite() {
 
   return (
     <>
-      <Seitenkopf titel="Einstellungen" beschreibung="API-Keys für Programme und KI-Assistenten." />
+      <Seitenkopf
+        titel="Einstellungen"
+        beschreibung={
+          istAdmin
+            ? "API-Keys für Programme und KI-Assistenten, Personen und AuditLog."
+            : "API-Keys für Programme und KI-Assistenten."
+        }
+      />
       <div className="flex flex-col gap-10">
         <Abschnitt
           titel="API-Keys"
@@ -97,14 +112,15 @@ export default async function EinstellungenSeite() {
               ? `Als Administrator sehen und widerrufen Sie die Keys aller Personen. Höchstens ${MAX_AKTIVE_KEYS} aktive Keys je Person.`
               : `Ein Key handelt in Ihrem Namen, höchstens mit Ihren Rechten. Höchstens ${MAX_AKTIVE_KEYS} aktive Keys.`
           }
-          aktionen={keys.length > 0 ? <KeyAnlegen /> : null}
+          // Immer an derselben Stelle: sonst verschwindet der Dialog mit dem neuen Key beim Neuladen der Seite,
+          // wenn der erste Key angelegt wird (Leerer Zustand → Tabelle).
+          aktionen={<KeyAnlegen primaer={keys.length === 0} />}
         >
           {keys.length === 0 ? (
             <LeererZustand
               icon={KeyRound}
               titel="Noch kein API-Key"
               text="Mit einem Key lesen Programme und KI-Assistenten den Bestand; mit Schreibrecht legen sie auch an und ändern."
-              aktion={<KeyAnlegen primaer />}
             />
           ) : (
             <Tabelle>
@@ -187,6 +203,31 @@ export default async function EinstellungenSeite() {
             </KarteInhalt>
           </Karte>
         </Abschnitt>
+
+        {personen && (
+          <Abschnitt
+            titel="Personen und Einladungen"
+            beschreibung="Wer sich anmelden darf und mit welcher Rolle. Änderungen gelten sofort; Aussperren beendet alle Sitzungen und widerruft die API-Keys der Person."
+            aktionen={<PersonEinladen />}
+          >
+            <PersonenTabelle personen={personen} />
+          </Abschnitt>
+        )}
+
+        {istAdmin && (
+          <Abschnitt
+            titel="AuditLog"
+            beschreibung="Alle Änderungen mit Zeitpunkt, Person und Kanal (Web oder API-Key). Einträge lassen sich nicht ändern oder löschen."
+            aktionen={
+              <Link href="/einstellungen/audit" className={buttonKlassen("sekundaer", "klein")}>
+                <History aria-hidden />
+                AuditLog öffnen
+              </Link>
+            }
+          >
+            {null}
+          </Abschnitt>
+        )}
       </div>
     </>
   );

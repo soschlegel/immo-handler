@@ -13,6 +13,26 @@ Kontakte am Wohnobjekt und am Mietverhältnis.
 - Kontakte anlegen und ändern ab der Rolle Bearbeiter, löschen ab Bearbeiter in der Web-Oberfläche. Wohnobjekte und Mietverhältnisse mit Kontakten lassen sich erst löschen, wenn die Kontakte entfernt sind.
 - REST `/api/v1/kontakte` und MCP-Werkzeuge `liste_kontakte`, `get_kontakt`, `create_kontakt`, `update_kontakt`; `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit. Kein Löschen über Keys.
 
+## 0.2.4 – 18.12.2026
+
+Verwaltung: Administratoren schalten weitere Personen in der Oberfläche frei und sehen das AuditLog.
+
+### Neu
+
+- Einstellungen, Abschnitt „Personen und Einladungen“ (nur für Administratoren): Personen per E-Mail-Adresse mit Rolle freischalten, Rolle ändern, aussperren und wieder freischalten. Die Liste zeigt alle Nutzer und Einladungen mit Rolle, Anmelde-Anbieter, letzter Sitzung und Zahl aktiver API-Keys; Adressen aus `ADMIN_EMAILS` sind gekennzeichnet und lassen sich weder herabstufen noch aussperren.
+- Eine Rollenänderung gilt sofort, auch in einer bereits geöffneten Sitzung und für die API-Keys der Person. Aussperren beendet alle Sitzungen der Person und widerruft ihre aktiven API-Keys; ihre Einträge im AuditLog bleiben erhalten.
+- Administratoren können sich nicht selbst aussperren oder herabstufen; es bleibt immer mindestens ein Administrator.
+- AuditLog unter Einstellungen › AuditLog: alle Änderungen, neueste zuerst, 50 je Seite, Filter nach Zeitraum, Person, Kanal (Web oder API-Key), Objektart und Aktion. Noch vorhandene Objekte sind verlinkt.
+- Hilfe: Abschnitt „Personen freischalten“.
+
+### Geändert
+
+- Die Rolle einer Web-Sitzung richtet sich bei jeder Anfrage auch nach der aktuellen Freischaltung (`ADMIN_EMAILS`, Einladung).
+
+### Behoben
+
+- Beim Anlegen des ersten API-Keys schloss sich der Dialog sofort, und der Key wurde nicht angezeigt.
+
 ## 0.2.3 – 18.12.2026
 
 Schnittstellen: Programme und KI-Assistenten greifen mit einem API-Key auf die Stammdaten zu.
