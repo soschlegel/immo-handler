@@ -322,6 +322,7 @@ model Kontakt {
 
   wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  emails          Email[]
 
   @@index([wohnobjektId])
   @@index([mietverhaeltnisId])
@@ -473,17 +474,29 @@ model Dokument {
 // ---------------------------------------------------------------------------
 
 model GmailVerbindung {
-  id                         String    @id @default(cuid())
-  nutzerId                   String    @unique
-  adresse                    String
+  id                           String    @id @default(cuid())
+  nutzerId                     String    @unique
+  adresse                      String
   /// mit secret-box verschlüsselt
-  refreshTokenVerschluesselt String
-  historyId                  String?
-  letzterAbrufAm             DateTime?
-  letzterFehler              String?
-  version                    Int       @default(1)
-  erstelltAm                 DateTime  @default(now())
-  geaendertAm                DateTime  @updatedAt
+  refreshTokenVerschluesselt   String
+  historyId                    String?
+  letzterAbrufAm               DateTime?
+  letzterFehler                String?
+  /// Importzeitraum beim ersten Abruf einer Adresse in Monaten; null = alles
+  importMonate                 Int?      @default(12)
+  /// Token widerrufen oder ungültig: kein Abruf, bis neu verbunden wird
+  neuVerbindenNoetig           Boolean   @default(false)
+  /// Adressen, deren Mails für den Importzeitraum vollständig abgerufen sind
+  erledigteAdressen            String[]  @default([])
+  /// Beginn des letzten vollständigen Laufs (Folgeläufe suchen ab hier, mit Überlappung)
+  letzterVollstaendigerAbrufAm DateTime?
+  /// Ergebnis des letzten Laufs: { neu, vorhanden, anhaengeUebersprungen, vollstaendig }
+  letztesErgebnis              Json?
+  /// Sperre gegen zwei gleichzeitige Läufe
+  abrufLaeuftBis               DateTime?
+  version                      Int       @default(1)
+  erstelltAm                   DateTime  @default(now())
+  geaendertAm                  DateTime  @updatedAt
 
   nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
 }
@@ -513,31 +526,44 @@ model EmailRegel {
 
 /// Ort wie Dokument (alle leer = „nicht zugeordnet“), zusätzlich optional hausverwaltungId.
 model Email {
-  id                String   @id @default(cuid())
-  gmailId           String   @unique
-  threadId          String
-  von               String
-  an                String
-  betreff           String
-  datum             DateTime
-  text              String
-  wohnobjektId      String?
-  wohnungId         String?
-  mietverhaeltnisId String?
-  abrechnungId      String?
-  hausverwaltungId  String?
-  version           Int      @default(1)
-  erstelltAm        DateTime @default(now())
-  geaendertAm       DateTime @updatedAt
+  id                     String   @id @default(cuid())
+  gmailId                String   @unique
+  threadId               String
+  von                    String
+  an                     String
+  betreff                String
+  datum                  DateTime
+  text                   String
+  wohnobjektId           String?
+  wohnungId              String?
+  mietverhaeltnisId      String?
+  abrechnungId           String?
+  hausverwaltungId       String?
+  /// Adresse des Absenders, klein geschrieben (für Filter und Zuordnung)
+  vonAdresse             String   @default("")
+  cc                     String   @default("")
+  messageId              String?
+  /// Kontakt, über dessen Adresse die E-Mail zugeordnet wurde
+  kontaktId              String?
+  /// von Hand zugeordnet: ein späterer Lauf oder eine Regel ändert die Zuordnung nicht
+  zuordnungVonHand       Boolean  @default(false)
+  /// übersprungene Anhänge: [{ name, grund }]
+  uebersprungeneAnhaenge Json?
+  version                Int      @default(1)
+  erstelltAm             DateTime @default(now())
+  geaendertAm            DateTime @updatedAt
 
   wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
   wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   abrechnung      Abrechnung?      @relation(fields: [abrechnungId], references: [id], onDelete: Restrict)
   hausverwaltung  Hausverwaltung?  @relation(fields: [hausverwaltungId], references: [id], onDelete: SetNull)
+  kontakt         Kontakt?         @relation(fields: [kontaktId], references: [id], onDelete: SetNull)
   anhaenge        Dokument[]
 
   @@index([datum])
+  @@index([vonAdresse])
+  @@index([kontaktId])
   @@index([threadId])
   @@index([wohnobjektId])
   @@index([wohnungId])

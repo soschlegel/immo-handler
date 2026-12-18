@@ -45,6 +45,7 @@ import {
   zuDienstEingabe,
   type Felder,
 } from "./eingabe";
+import { emails } from "./emails";
 
 export type Filter = Record<string, string | boolean>;
 
@@ -62,15 +63,15 @@ export interface Art {
   einzahl: string;
   bezeichnung: string;
   filter: FilterDef[];
-  /** Felder beim Anlegen bzw. Ändern (außen). */
-  anlegenFelder: Felder;
-  aendernFelder: Felder;
+  /** Felder beim Anlegen bzw. Ändern (außen). Fehlen sie, ist die Art nur lesbar (z. B. E-Mails). */
+  anlegenFelder?: Felder;
+  aendernFelder?: Felder;
   liste(akteur: Akteur, filter: Filter): Promise<unknown[]>;
   hole(akteur: Akteur, id: string): Promise<unknown>;
   /** `eingabe` ist ungeprüftes JSON. */
-  anlegen(akteur: Akteur, eingabe: unknown): Promise<unknown>;
+  anlegen?(akteur: Akteur, eingabe: unknown): Promise<unknown>;
   /** `eingabe` ist ungeprüftes JSON ohne `base_version`. */
-  aendern(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown): Promise<unknown>;
+  aendern?(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown): Promise<unknown>;
 }
 
 /** Ruft einen Dienst und setzt Feldnamen in dessen Eingabefehlern nach außen um. */
@@ -245,7 +246,7 @@ const kontakte: Art = {
   },
 };
 
-export const ARTEN: readonly Art[] = [hausverwaltungen, wohnobjekte, wohnungen, mietverhaeltnisse, kontakte];
+export const ARTEN: readonly Art[] = [hausverwaltungen, wohnobjekte, wohnungen, mietverhaeltnisse, kontakte, emails];
 
 export function findeArt(name: string): Art | undefined {
   return ARTEN.find((a) => a.name === name);

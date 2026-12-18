@@ -2,12 +2,14 @@ import { Building2, DoorOpen, Inbox, KeyRound, Receipt, Wallet } from "lucide-re
 import type { Metadata } from "next";
 import Link from "next/link";
 import { abrechnungTitel, STATUS } from "@/components/abrechnungen/felder";
+import { absenderAnzeige, emailOrt, ZEITPUNKT } from "@/components/emails/anzeige";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { formatiereEuro } from "@/lib/geld";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeOffeneAbrechnungen } from "@/server/dienste/abrechnungen";
+import { neuesteEmails } from "@/server/dienste/emails";
 import { ladeKennzahlen } from "@/server/dienste/uebersicht";
 
 export const metadata: Metadata = { title: "Übersicht" };
@@ -20,7 +22,11 @@ function begruessung(stunde: number): string {
 
 export default async function UebersichtSeite() {
   const akteur = await akteurFuerSeite();
-  const [zahlen, offen] = await Promise.all([ladeKennzahlen(akteur), listeOffeneAbrechnungen(akteur)]);
+  const [zahlen, offen, mails] = await Promise.all([
+    ladeKennzahlen(akteur),
+    listeOffeneAbrechnungen(akteur),
+    neuesteEmails(akteur, 5),
+  ]);
   const stunde = Number(
     new Intl.DateTimeFormat("de-DE", { hour: "numeric", hour12: false, timeZone: "Europe/Berlin" }).format(
       new Date(),
@@ -104,11 +110,43 @@ export default async function UebersichtSeite() {
           )}
         </Karte>
         <Karte>
-          <KarteKopf titel="Neueste E-Mails" />
-          <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
-            <Inbox className="size-4 shrink-0" aria-hidden />
-            Folgt in einer späteren Version.
-          </KarteInhalt>
+          <KarteKopf
+            titel="Neueste E-Mails"
+            beschreibung={mails.nichtZugeordnet > 0 ? `${mails.nichtZugeordnet} nicht zugeordnet` : undefined}
+            aktionen={
+              mails.eintraege.length > 0 && (
+                <Link href="/postfach" className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+                  Postfach
+                </Link>
+              )
+            }
+          />
+          {mails.eintraege.length === 0 ? (
+            <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
+              <Inbox className="size-4 shrink-0" aria-hidden />
+              Noch keine E-Mails. Gmail verbindet ein Administrator unter Einstellungen.
+            </KarteInhalt>
+          ) : (
+            <ul className="divide-y divide-rand">
+              {mails.eintraege.map((e) => {
+                const ort = emailOrt(e);
+                return (
+                  <li key={e.id}>
+                    <Link href={`/postfach/${e.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-flaeche-2/50">
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{e.betreff || "(ohne Betreff)"}</span>
+                        <span className="block truncate text-xs text-gedaempft">
+                          {ZEITPUNKT.format(e.datum)} · {absenderAnzeige(e.von)}
+                          {ort && ` · ${ort.text}`}
+                        </span>
+                      </span>
+                      {!ort && <Abzeichen ton="warnung">nicht zugeordnet</Abzeichen>}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Karte>
       </div>
 

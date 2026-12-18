@@ -22,6 +22,7 @@ const TABELLEN = [
   "Hausverwaltung",
   "Job",
   "KiEndpunkt",
+  "GmailVerbindung",
 ];
 
 /** Leert die Fachtabellen vor jedem Test und trennt am Ende die Verbindung. */

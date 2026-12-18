@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
@@ -11,6 +12,7 @@ import {
   schalteKiEndpunkt,
   testeKiEndpunkt,
 } from "@/server/dienste/ki-endpunkte";
+import { setzeImportzeitraum, stosseGmailAbrufAn, trenneGmailVerbindung } from "@/server/dienste/gmail-verbindung";
 import { aendereRolle, ladeEin, sperreAus } from "@/server/dienste/nutzer";
 
 /** Ergebnis des Anlegens: der Key steht nur in dieser einen Antwort. */
@@ -68,4 +70,24 @@ export async function testeKiEndpunktAktion(_: KiTestErgebnis, daten: FormData):
 
 export async function sperreAusAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => sperreAus(akteur, formularDaten(daten))));
+}
+
+// Gmail (nur ADMIN in der Web-Sitzung; die Rechte prüft der Dienst). Verbinden selbst läuft über
+// /api/gmail/verbinden und /api/gmail/callback; Tokens gehen nie in eine Antwort.
+
+export async function stosseGmailAbrufAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => stosseGmailAbrufAn(akteur, text(daten, "id"))));
+}
+
+export async function setzeImportzeitraumAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(
+    await fuehreAus((akteur) => setzeImportzeitraum(akteur, text(daten, "id"), text(daten, "baseVersion"), text(daten, "importzeitraum"))),
+  );
+}
+
+/** Trennen; danach zurück zu den Einstellungen mit festem Hinweis (auch wenn der Widerruf bei Google scheiterte). */
+export async function trenneGmailAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const a = await fuehreAus((akteur) => trenneGmailVerbindung(akteur, text(daten, "id")));
+  if (!a.ok) return a.ergebnis;
+  redirect(`/einstellungen?gmail=${a.wert.widerrufFehler ? "getrennt-ohne-widerruf" : "getrennt"}#gmail`);
 }

@@ -13,11 +13,14 @@ try {
 
 const BEREIT_DATEI = join(tmpdir(), "immo-worker-bereit");
 const PAUSE_MS = 2000;
+/** Wie oft geprüft wird, ob ein Gmail-Abruf fällig ist (der Abruf selbst alle 15 Minuten je Verbindung). */
+const PLANEN_MS = 60_000;
 
 // Erst nach dem Laden der Umgebung importieren (DATABASE_URL, DATA_DIR).
 const { db } = await import("@/server/db");
 const { bearbeiteNaechstenJob } = await import("@/server/jobs/arbeiter");
 const { registriereAlleJobArten } = await import("@/server/jobs/arten");
+const { planeGmailAbrufe } = await import("@/server/jobs/arten/gmail");
 
 registriereAlleJobArten();
 
@@ -47,7 +50,18 @@ function pause(ms: number): Promise<void> {
 console.log("Worker gestartet.");
 writeFileSync(BEREIT_DATEI, new Date().toISOString());
 
+let geplantAm = 0;
+
 while (laeuft) {
+  if (Date.now() - geplantAm >= PLANEN_MS) {
+    geplantAm = Date.now();
+    try {
+      const n = await planeGmailAbrufe();
+      if (n > 0) console.log(`Gmail-Abruf eingeplant (${n}).`);
+    } catch (fehler) {
+      console.error("Gmail-Abruf einplanen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
+    }
+  }
   try {
     const ergebnis = await bearbeiteNaechstenJob();
     if (ergebnis !== "leer") {

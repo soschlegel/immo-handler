@@ -2,7 +2,7 @@
 // `antwort.ts`, Fachlogik ausschließlich in den Diensten (über ARTEN).
 
 import { fehlerAntwort } from "@/server/access/antwort";
-import { EingabeFehler, NichtAngemeldetFehler, NichtGefundenFehler } from "@/server/access/fehler";
+import { EingabeFehler, NichtAngemeldetFehler, NichtGefundenFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeKeyAkteur } from "@/server/access/key-akteur";
 import type { Akteur } from "@/server/access/regeln";
 import { findeArt, type Art, type Filter } from "./arten";
@@ -78,6 +78,13 @@ async function leseJson(request: Request): Promise<unknown> {
   }
 }
 
+/** 403 für Arten, die nur lesbar sind (z. B. E-Mails). */
+class NurLesenFehler extends ZugriffsFehler {
+  constructor() {
+    super("Diese Daten sind über die API nur lesbar.", 403);
+  }
+}
+
 type ArtParam = { art: string };
 type ArtIdParam = { art: string; id: string };
 
@@ -89,6 +96,7 @@ export const listeOderAnlegen = {
   }),
   POST: mitKey<ArtParam>(async (request, akteur, { art }) => {
     const a = verlangeArt(art);
+    if (!a.anlegen) throw new NurLesenFehler();
     const neu = (await a.anlegen(akteur, await leseJson(request))) as { id: string };
     return antwort(neu, 201, { Location: `/api/v1/${a.name}/${neu.id}` });
   }),
@@ -98,6 +106,7 @@ export const einzelObjekt = {
   GET: mitKey<ArtIdParam>(async (_request, akteur, { art, id }) => antwort(await verlangeArt(art).hole(akteur, id))),
   PATCH: mitKey<ArtIdParam>(async (request, akteur, { art, id }) => {
     const a = verlangeArt(art);
+    if (!a.aendern) throw new NurLesenFehler();
     const koerper = await leseJson(request);
     if (typeof koerper !== "object" || koerper === null || Array.isArray(koerper)) {
       throw new EingabeFehler({ _: "Bitte ein JSON-Objekt senden." }, "Bitte ein JSON-Objekt senden.");

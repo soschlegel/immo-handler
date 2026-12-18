@@ -78,10 +78,13 @@ Dokument         titel, kategorie KAUFVERTRAG|MIETVERTRAG|KORRESPONDENZ|ABRECHNU
                  datum?, dateiname, mimeTyp, groesse, sha256, text? (extrahiert), notiz?,
                  kiStatus KEINE|LAEUFT|FERTIG|FEHLER, kiErgebnis Json?, kiZusammenfassung?, kiFehler?, kiAuswerter?,
                  genau ein Ort: wohnobjektId? | wohnungId? | mietverhaeltnisId? | abrechnungId?  (zusätzlich emailId?, wenn aus Anhang)
-GmailVerbindung  nutzerId (eindeutig), adresse, refreshTokenVerschluesselt, historyId?, letzterAbrufAm?, letzterFehler?
+GmailVerbindung  nutzerId (eindeutig), adresse, refreshTokenVerschluesselt, historyId?, letzterAbrufAm?, letzterFehler?,
+                 importMonate? (Standard 12, leer = alles), neuVerbindenNoetig, erledigteAdressen[], letzterVollstaendigerAbrufAm?,
+                 letztesErgebnis Json?, abrufLaeuftBis? (Sperre)
 EmailRegel       muster (Adresse oder @domain), Ziel: hausverwaltungId? | wohnobjektId? | wohnungId? | mietverhaeltnisId?
-Email            gmailId (eindeutig), threadId, von, an, betreff, datum, text, 
-                 Ort wie Dokument (optional, alle leer = „nicht zugeordnet“), hausverwaltungId?, Anhänge als Dokument
+Email            gmailId (eindeutig), threadId, von, vonAdresse, an, cc, betreff, datum, text, messageId?,
+                 Ort wie Dokument (optional, alle leer = „nicht zugeordnet“), hausverwaltungId?, kontaktId?,
+                 zuordnungVonHand, uebersprungeneAnhaenge Json? ([{ name, grund }]), Anhänge als Dokument
 ```
 
 Regeln:
@@ -132,6 +135,18 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 - Der Abruf berücksichtigt auch die E-Mail-Adressen der Kontakte (am Wohnobjekt bzw. am Mietverhältnis); Zuordnung dann an deren Ort.
 - Gespeichert: Kopfzeilen, Klartext, Anhänge als Dokumente (Kategorie `KORRESPONDENZ`). Zuordnung nach Regel, sonst „nicht zugeordnet“.
 - Feste Ziele: nur `oauth2.googleapis.com` und `gmail.googleapis.com`. Kein Senden, kein Ändern im Postfach.
+
+**Umsetzung (ab 0.2.8, Agent nach Vorgabe des Eigentümers):**
+
+- Verbinden nur ADMIN über die Web-Sitzung: `POST /api/gmail/verbinden` (nur vom eigenen Ursprung) setzt ein kurzlebiges `HttpOnly`-Cookie (10 min, Pfad `/api/gmail/callback`, mit `secret-box` verschlüsselt: `state`, PKCE-Verifier, Nutzer) und leitet zu `accounts.google.com` (Scope `https://www.googleapis.com/auth/gmail.readonly`, `access_type=offline`, `prompt=consent`, PKCE S256). `GET /api/gmail/callback` prüft Sitzung (ADMIN), Cookie, Nutzer und `state`, löscht das Cookie immer, tauscht den Code, liest die Adresse über `users/me/profile` und speichert das Refresh-Token verschlüsselt (Zweck `gmail-refresh-token`). Client-Id/-Secret: `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`; fehlen sie, zeigt der Abschnitt einen Hinweis. Je Person eine Verbindung.
+- Trennen: Token bei Google widerrufen (Fehler nur melden), Verbindung löschen; E-Mails und Dokumente bleiben. Tokens gehen nie an den Browser, ins Log oder ins AuditLog; Fehlertexte von Google werden gekürzt und Tokens darin verdeckt.
+- Feste Ziele zusätzlich `accounts.google.com` (nur Weiterleitung des Browsers). Für Tests lenken `GMAIL_TEST_OAUTH_BASIS` und `GMAIL_TEST_API_BASIS` um – nur wenn `NODE_ENV` nicht `production` ist und der Datenbankname auf `_dev`, `_test` oder `_e2e` endet (`src/server/gmail/ziele.ts`). Keine Weiterleitungen, Zeitlimit 60 s, Größenlimits.
+- Abruf (Job `gmail-abruf`, Worker plant je Verbindung alle 15 Minuten, „Jetzt abrufen“; Job-Dedup und Sperre `abrufLaeuftBis`, nie zwei gleichzeitig): Adressen aus Hausverwaltungen, Kontakten, Mietern und Regel-Mustern (ohne eigene Adresse); ohne Adressen kein Abruf. Suche `(from:"a" OR to:"a" OR cc:"a") …` in Teilen bis 1500 Zeichen; Adressen mit Zeichen, die die Suche verändern könnten, fallen weg. Zeitraum: neue Adressen ab Importbeginn (3, 12, 36 Monate oder alles), bekannte ab dem letzten vollständigen Lauf minus 2 Tage. Höchstens 100 neue Nachrichten und 20 Seiten je Suche und Lauf; der Rest folgt (Dubletten über `gmailId`). Gespeichert wird nur, was tatsächlich eine hinterlegte Adresse enthält.
+- Je Nachricht (`format=full`): Von, An, Cc, Betreff (RFC 2047), Datum, Message-Id, Klartext (sonst HTML zu Text entkernt; HTML wird nie gespeichert), Anhänge über denselben Weg wie Uploads (Prüfung am Inhalt, höchstens 25 MB) als `Dokument` (`KORRESPONDENZ`, `emailId`, Ort wie die E-Mail, sonst nur an der E-Mail). Übersprungene Anhänge mit Name und Grund an der E-Mail; eingebettete Bilder ohne Vermerk.
+- Fehler: nicht erreichbar, 408, 429, 5xx → Job zurückstellen; `invalid_grant` bzw. 401 → `neuVerbindenNoetig`, kein weiterer Abruf bis zum neuen Verbinden; übrige Ablehnungen → Job endgültig gescheitert, Meldung an der Verbindung.
+- Zuordnung (`src/server/gmail/zuordnung.ts`): 1. Regel mit Adresse, 2. Regel mit Domain, 3. Mieter → Mietverhältnis (am Tag der Mail laufend, sonst das mit dem spätesten Beginn), 4. Kontakt → dessen Ort (mit `kontaktId`), 5. Hausverwaltung (bei genau einem Wohnobjekt auch dieses). Maßgeblich bei eigenen Mails die Empfänger. Regel mit Hausverwaltung als Ziel wie Stufe 5. Von Hand gesetzte Zuordnung (`zuordnungVonHand`) ändern weder Läufe noch Regeln.
+- Dienste `emails`, `email-regeln`, `gmail-verbindung`: Lesen ab VIEWER; von Hand zuordnen und Regeln anlegen ab EDITOR (Anhänge am bisherigen Ort der E-Mail gehen mit); Regel löschen `darfUnterangabeLoeschen`; E-Mail löschen nur ADMIN (mit den nur an ihr hängenden Dokumenten); Verbinden, Trennen, Importzeitraum, Abruf anstoßen nur ADMIN über die Web-Sitzung. REST/MCP nur lesend.
+- Oberfläche: `/postfach` (Filter, seitenweise), `/postfach/[id]` (Text als reiner Text, nichts wird nachgeladen), `/postfach/regeln`; „E-Mails“ an Wohnobjekt, Wohnung (direkt und ihre Mietverhältnisse) und Mietverhältnis; Karte auf der Übersicht; Einstellungen › Gmail mit Zustand, letztem Abruf, Fehlern, Importzeitraum und den Adressen, nach denen gesucht wird.
 
 ## 9. API-Keys, REST, MCP
 

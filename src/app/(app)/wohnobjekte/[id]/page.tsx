@@ -2,6 +2,7 @@ import { DoorOpen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
+import { EmailListe } from "@/components/emails/email-liste";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { WOHNUNG_FELDER, wohnobjektFelder } from "@/components/stammdaten/felder";
@@ -18,6 +19,7 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { listeDokumente } from "@/server/dienste/dokumente";
+import { listeEmails } from "@/server/dienste/emails";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
 import { legeWohnungAnAktion } from "../../wohnungen/aktionen";
@@ -30,9 +32,10 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
   const akteur = await akteurFuerSeite();
   const objekt = await oder404(holeWohnobjekt(akteur, id));
   const schreiben = darfSchreiben(akteur);
-  const [hausverwaltungen, dokumente] = await Promise.all([
+  const [hausverwaltungen, dokumente, emails] = await Promise.all([
     schreiben ? listeHausverwaltungen(akteur) : [],
     listeDokumente(akteur, { art: "wohnobjekt", id: objekt.id }),
+    listeEmails(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, proSeite: 20 }),
   ]);
 
   const wohnungAnlegen = schreiben ? (
@@ -182,6 +185,20 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
               ueberschrift="Dokumente"
             />
           </div>
+
+          <EmailListe
+            emails={emails.eintraege}
+            ohneOrt
+            ueberschrift="E-Mails"
+            leerText="E-Mails, die diesem Wohnobjekt zugeordnet sind (z. B. von der Hausverwaltung oder den Kontakten), erscheinen hier."
+            aktionen={
+              emails.gesamt > emails.eintraege.length && (
+                <Link href={`/postfach?ort=wohnobjekt:${objekt.id}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+                  Alle {emails.gesamt} im Postfach
+                </Link>
+              )
+            }
+          />
         </div>
       </div>
     </>

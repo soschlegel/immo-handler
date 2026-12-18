@@ -4,7 +4,7 @@ Verwaltung eigener Wohnungen: Wohnobjekte mit Hausverwaltung, Wohnungen mit Kauf
 
 Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Hinweise für Agenten: [AGENTS.md](AGENTS.md). Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
-**Stand 0.2.1 (Paket 1 „Stammdaten“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb; dazu Hausverwaltungen, Wohnobjekte, Wohnungen mit Kaufdaten und Mietverhältnisse mit Mietern (anlegen, ansehen, ändern, löschen) und eine Übersicht mit Kennzahlen. Seit 0.2.2 (Paket 2 „Dokumente und Abrechnungen“): Dokumente hochladen, ansehen und umhängen, Text aus PDFs auslesen, Hausgeld- und Nebenkostenabrechnungen mit Posten, Hintergrund-Worker mit Warteschlange und optionale KI-Auswertung über die Claude API. E-Mails, Suche und Einstellungen folgen in den Paketen 3–5.
+**Stand 0.2.1 (Paket 1 „Stammdaten“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb; dazu Hausverwaltungen, Wohnobjekte, Wohnungen mit Kaufdaten und Mietverhältnisse mit Mietern (anlegen, ansehen, ändern, löschen) und eine Übersicht mit Kennzahlen. Seit 0.2.2 (Paket 2 „Dokumente und Abrechnungen“): Dokumente hochladen, ansehen und umhängen, Text aus PDFs auslesen, Hausgeld- und Nebenkostenabrechnungen mit Posten, Hintergrund-Worker mit Warteschlange und optionale KI-Auswertung über die Claude API. E-Mails, Suche und Einstellungen folgen in den Paketen 3–5. Seit 0.2.8 (Paket „Gmail“): E-Mails hinterlegter Adressen aus Gmail (nur lesend) im Postfach und an Wohnobjekt, Wohnung und Mietverhältnis, mit Regeln und Anhängen als Dokumente (siehe „Gmail verbinden“).
 
 ## Technik und warum
 
@@ -58,6 +58,21 @@ Ein Anbieter ist nur aktiv, wenn Id **und** Secret gesetzt sind. Als Callback-Ad
 **Google:** Google Cloud Console → APIs & Dienste → *OAuth-Zustimmungsbildschirm* einrichten (Bereiche `openid`, `email`, `profile`), dann *Anmeldedaten* → *OAuth-Client-ID* → Webanwendung. Autorisierte Weiterleitungs-URI wie oben. Werte als `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` eintragen.
 
 Für lokale Entwicklung und Betrieb am besten getrennte OAuth-Apps anlegen.
+
+## Gmail verbinden
+
+Seit 0.2.8 kann ein Administrator unter **Einstellungen › Gmail** sein Gmail-Postfach **nur lesend** verbinden. Der Worker holt dann alle 15 Minuten ausschließlich die Mails der hinterlegten Adressen (Hausverwaltungen, Kontakte, Mieter, Regeln im Postfach), ordnet sie Wohnobjekt, Wohnung oder Mietverhältnis zu und legt Anhänge als Dokumente ab. Gesendet, markiert oder gelöscht wird in Gmail nichts.
+
+Dafür dient dieselbe Google-OAuth-App wie für die Anmeldung (`AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`); fehlen die Werte, zeigt der Abschnitt einen Hinweis. Einmalig in der Google Cloud Console:
+
+1. **APIs & Dienste › Bibliothek:** „Gmail API“ suchen und **aktivieren**.
+2. **OAuth-Zustimmungsbildschirm › Datenzugriff (Bereiche):** `https://www.googleapis.com/auth/gmail.readonly` hinzufügen (ein „eingeschränkter“ Bereich).
+3. **Anmeldedaten › OAuth-Client-ID (Webanwendung):** zusätzlich zur Anmelde-Adresse die Weiterleitungs-URI `<AUTH_URL>/api/gmail/callback` eintragen, lokal z. B. `http://localhost:3000/api/gmail/callback`.
+4. **Nicht verifizierte App:** Solange die App im Status „Testen“ ist, unter **Zielgruppe › Testnutzer** die Gmail-Adresse eintragen, die verbunden werden soll. Google zeigt dann beim Verbinden den Hinweis „Google hat diese App nicht überprüft“ (weiter über „Erweitert“). Im Status „Testen“ laufen Refresh-Tokens nach 7 Tagen ab – der Abschnitt zeigt dann „neu verbinden nötig“. Für Dauerbetrieb die App auf „In Produktion“ stellen; für den eingeschränkten Gmail-Bereich verlangt Google dafür eigentlich eine Überprüfung – bei einer rein privat genutzten App mit wenigen Nutzern bleibt es beim Warnhinweis.
+
+Das Refresh-Token wird mit `AUTH_SECRET` verschlüsselt gespeichert (ändert sich `AUTH_SECRET`, muss neu verbunden werden) und erscheint nie in der Oberfläche, im Log oder im AuditLog. **Trennen** widerruft den Zugriff bei Google; bereits gespeicherte E-Mails und Dokumente bleiben. Der Worker (`npm run worker`) muss laufen.
+
+Zum Ausprobieren ohne Google lassen sich die Adressen von Google mit `GMAIL_TEST_OAUTH_BASIS` und `GMAIL_TEST_API_BASIS` auf einen Schein-Server umlenken – nur außerhalb von `production` und nur mit einer Datenbank auf `_dev`, `_test` oder `_e2e`.
 
 ## Betrieb mit Docker
 

@@ -3,7 +3,9 @@ import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
 import { abrechnungFelder, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
+import { EmailListe } from "@/components/emails/email-liste";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
@@ -24,6 +26,7 @@ import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten } from "@/server/
 import { oder404 } from "@/server/aktion";
 import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
+import { listeEmails } from "@/server/dienste/emails";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
 import { aendereMietverhaeltnisAktion, beendeMietverhaeltnisAktion, loescheMietverhaeltnisAktion } from "../aktionen";
@@ -40,10 +43,11 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
   const versteckt = { id: mv.id, baseVersion: String(mv.version) };
   const warmmiete = mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0);
   const zeitraum = zeitraumText(mv.beginn, mv.ende);
-  const [abrechnungen, dokumente, auswahl] = await Promise.all([
+  const [abrechnungen, dokumente, auswahl, emails] = await Promise.all([
     listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
     listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }),
     schreiben ? abrechnungsAuswahl(akteur, mv.wohnung.id) : null,
+    listeEmails(akteur, { ort: { art: "mietverhaeltnis", id: mv.id }, proSeite: 20 }),
   ]);
   const abrechnungAnlegen = auswahl ? (
     <AbrechnungDialog
@@ -197,6 +201,20 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
           schreiben={schreiben}
           standardKategorie="MIETVERTRAG"
           ueberschrift="Vertrag und Korrespondenz"
+        />
+
+        <EmailListe
+          emails={emails.eintraege}
+          ohneOrt
+          ueberschrift="E-Mails"
+          leerText="E-Mails der Mieter und weiteren Kontakte dieses Mietverhältnisses erscheinen hier."
+          aktionen={
+            emails.gesamt > emails.eintraege.length && (
+              <Link href={`/postfach?ort=mietverhaeltnis:${mv.id}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+                Alle {emails.gesamt} im Postfach
+              </Link>
+            )
+          }
         />
       </div>
     </>
