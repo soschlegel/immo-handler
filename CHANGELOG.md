@@ -22,6 +22,10 @@ Gmail: Ein Administrator verbindet sein Gmail-Postfach nur lesend; die App holt 
 - Hilfe: jeder Abschnitt liegt in einer eigenen Datei (`src/app/(app)/hilfe/abschnitte/`); Inhalte unverändert.
 - Dokumente aus E-Mail-Anhängen zeigen die E-Mail, aus der sie stammen.
 
+### Behoben
+
+- Mietverhältnis: zwei unabhängige Spalten statt einer Lücke unter „Vertrag“; die E-Mails stehen in voller Breite, der Betreff wird nicht mehr abgeschnitten. In schmaler Ansicht ragt der Knopf „Nebenkostenabrechnung anlegen“ nicht mehr über den Rand.
+
 ## 0.2.7 – 18.12.2026
 
 Zugang für Mieter: Mieter sehen ihr eigenes Mietverhältnis in einem getrennten Bereich. Zweiter Faktor für alle Konten.
