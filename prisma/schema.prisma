@@ -51,6 +51,7 @@ model User {
   gmailVerbindung GmailVerbindung?
   wiederherstellungsCodes WiederherstellungsCode[]
   mieterZugaenge          MieterZugang[]
+  eingangsDateien         EingangsDatei[]
 }
 
 model Account {
@@ -696,4 +697,28 @@ model KiEndpunkt {
   geaendertAm          DateTime      @updatedAt
 
   @@unique([aktiv], map: "KiEndpunkt_aktiv_key", where: raw("aktiv"))
+}
+
+// ---------------------------------------------------------------------------
+// Eingang (Paket „App-Installation“): geteilte oder hochgeladene Dateien, noch keinem Ort zugeordnet.
+// Persönlich je Nutzer; Datei inhaltsadressiert in der Ablage wie bei Dokument.
+// ---------------------------------------------------------------------------
+
+model EingangsDatei {
+  id         String   @id @default(cuid())
+  nutzerId   String
+  dateiname  String
+  mimeTyp    String
+  groesse    Int
+  sha256     String
+  /// mitgeschickter Titel bzw. Text beim Teilen (gekürzt)
+  titel      String?
+  text       String?
+  erstelltAm DateTime @default(now())
+
+  nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+
+  @@index([nutzerId, erstelltAm])
+  @@index([sha256])
+  @@index([erstelltAm])
 }

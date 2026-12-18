@@ -98,6 +98,8 @@ EmailRegel       muster (Adresse oder @domain), Ziel: hausverwaltungId? | wohnob
 Email            gmailId (eindeutig), threadId, von, vonAdresse, an, cc, betreff, datum, text, messageId?,
                  Ort wie Dokument (optional, alle leer = „nicht zugeordnet“), hausverwaltungId?, kontaktId?,
                  zuordnungVonHand, uebersprungeneAnhaenge Json? ([{ name, grund }]), Anhänge als Dokument
+EingangsDatei    nutzerId, dateiname, mimeTyp, groesse, sha256, titel?, text?, erstelltAm   (Paket „App-Installation“:
+                 persönlicher Eingang für geteilte Dateien, ohne version; Datei in der Ablage wie Dokument)
 ```
 
 Regeln:
@@ -128,6 +130,7 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/suche` | Volltext über Dokumente und E-Mails |
 | `/einstellungen` | API-Keys, Gmail-Verbindung, Nutzer und Einladungen, KI-Endpunkte, AuditLog |
 | `/hilfe` | Kurzanleitung und Änderungsprotokoll |
+| `/eingang` | Persönlicher Eingang (ab EDITOR): geteilte oder hochgeladene Dateien zuordnen oder verwerfen (Abschnitt 9a) |
 | `/konto` | Eigenes Konto: zweiten Faktor einrichten und abschalten (über das Nutzer-Menü) |
 | `/einladung/[token]` | Einladungslink für Mieter: zeigt die Adresse, nimmt das neue Passwort entgegen (ohne Anmeldung, begrenzt) |
 | `/anmelden/zweiter-faktor` | Code aus der App oder Wiederherstellungscode |
@@ -175,6 +178,15 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 - Key-Format `immo_<zufall>`; gespeichert nur Hash und Präfix; einmalig sichtbar. Übergabe als `Authorization: Bearer`.
 - REST `/api/v1`: `GET` Listen und Einzelobjekte für `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte` (Liste nur je Ort), `abrechnungen`, `dokumente` (mit `/datei`), `emails`, `suche`; `POST`/`PATCH` für Stammdaten und Abrechnungen mit Schreib-Key (`PATCH` verlangt `base_version`); `POST dokumente` (Upload), `POST dokumente/{id}/ki-auswertung`. Kein `DELETE`.
 - MCP-Werkzeuge: `uebersicht`, `liste_*`, `get_*`, `suche` (lesen); `create_*`, `update_*` (nur wenn Schreib-Key; mit `base_version`). Kein Löschen, keine Verwaltung, keine KI-Auswertung. Gespeicherte Texte in Daten-Markierungen mit zufälliger Kennung.
+
+## 9a. App-Installation und Eingang (Paket „App-Installation“, 0.2.11)
+
+- Installierbar: `src/app/manifest.ts` (Name, Kurzname, `standalone`, Start `/`, Icons 192/512 und „maskable“ unter `public/icons/`, Apple-Icon `src/app/apple-icon.png`), `theme-color` hell/dunkel im Root-Layout. Mieter installieren ebenso; Start `/` leitet sie nach `/mein`.
+- Service Worker `/sw.js` (Route, `Cache-Control: no-cache`, `Service-Worker-Allowed: /`), angemeldet nur in `production`. Regel als reine Funktion (`src/lib/pwa/service-worker.ts`, wörtlich im Worker): zwischengespeichert nur `/_next/static/`, `/icons/`, `/offline.html`; Navigation immer ans Netz, ohne Netz `public/offline.html`; `/api/`, Nicht-GET und Range nie angefasst. Cache-Name je Version und Build (`APP_BUILD_ID`), alte Caches beim Aktivieren gelöscht. Keine Offline-Daten, kein Push, keine Hintergrund-Synchronisation.
+- Teilen-Ziel (`share_target`, nur Android/Chromium): `POST /api/teilen` (multipart, Felder `dateien`, `title`, `text`) → Eingang → 303 auf `/eingang?status=…`. Derselbe Weg dient dem Knopf „Dateien in den Eingang legen“. Nur mit vollständiger Web-Sitzung ab EDITOR; ohne Sitzung `/anmelden?fehler=teilen-abgemeldet` (Geteiltes verloren), Mieter/Betrachter Hinweisseite 403. Schutz gegen fremde Seiten (Agent): Sitzungs-Cookie `SameSite=Lax` (fremde POSTs kommen ohne Cookie an, wie in der Vorlage), zusätzlich `Sec-Fetch-Site` nur `none`/`same-origin`, ohne diesen Kopf muss ein vorhandener `Origin` gleich `AUTH_URL` sein (`src/server/teilen/schutz.ts`). Der Handler legt nur Einträge im eigenen Eingang ab. Grenzen: 60 MB je Formular (beim Lesen erzwungen), 10 Dateien, Typ/Größe wie beim Upload, 50 offene Einträge je Nutzer.
+- Dienst `eingang`: nur ab EDITOR über die Web-Sitzung, nie per Key; nur eigene Einträge (fremd → 404). Zuordnen legt über den Dokument-Dienst (`erzeugeDokument`) ein Dokument an und löscht den Eintrag in derselben Transaktion (Job „Text auslesen“ wie beim Upload). Verwerfen und Zuordnen ins AuditLog (`eingang-zuordnen`, `eingang-verwerfen`, beim Ablegen `eingang-ablegen`). Job `eingang-aufraeumen` (Worker plant täglich) entfernt Einträge älter als 30 Tage. Datei in der Ablage erst weg, wenn weder `Dokument` noch `EingangsDatei` auf den Hash verweist (`raeumeDateiAuf`).
+- Oberfläche `/eingang`: Liste mit Vorschau (`/api/eingang/[id]/datei`), Zuordnen-Dialog, Verwerfen, Hochladen. Navigation „Eingang“ mit Zähler hinter „Postfach“, nur ab EDITOR und nur mit Einträgen oder auf der Seite selbst.
+- Mieterzugang (Entscheidung des Eigentümers vom 18.12.2026): Im Dialog „Passwort zurücksetzen“ eines Mieters mit aktivem zweiten Faktor kann ein ADMIN „zweiten Faktor entfernen“ wählen. In einer Transaktion: TOTP-Geheimnis und Wiederherstellungscodes löschen, alle Sitzungen beenden, neuer Link; AuditLog `zweiter-faktor-entfernen` ohne Geheimnisse. Nur Konten mit Rolle `MIETER`.
 
 ## 10. Pakete
 

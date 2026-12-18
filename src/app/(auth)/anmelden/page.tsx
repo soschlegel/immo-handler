@@ -25,6 +25,8 @@ const MELDUNGEN: Record<string, string> = {
   Configuration: "Die Anmeldung ist auf dem Server nicht richtig eingerichtet. Bitte wenden Sie sich an den Betreiber.",
   "mieter-konto": "Mieter melden sich unten mit E-Mail-Adresse und Passwort an, nicht über GitHub oder Google.",
   "zweiter-faktor": "Zu viele falsche Codes. Bitte melden Sie sich erneut an.",
+  "teilen-abgemeldet":
+    "Sie waren nicht angemeldet – das Geteilte ist dabei verloren gegangen. Bitte melden Sie sich an und teilen Sie die Dateien noch einmal.",
 };
 
 function meldung(fehler: string | undefined): string | null {

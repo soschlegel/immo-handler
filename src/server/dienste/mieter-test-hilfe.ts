@@ -4,7 +4,13 @@ import { beforeEach } from "vitest";
 import type { Akteur } from "@/server/access/regeln";
 import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
 import { loeseMieterEinladungEin } from "@/server/anmeldung/mieter-einladung";
+import { erstelleSitzung } from "@/server/anmeldung/sitzung";
+import { MIETER_SITZUNG_MS } from "@/server/anmeldung/sitzungs-stand";
+import { base32Dekodieren, hotp, zeitschritt } from "@/server/anmeldung/totp";
+import { TOTP_ZWECK } from "@/server/anmeldung/zweiter-faktor";
 import { db } from "@/server/db";
+import { entschluesseln } from "@/server/secret-box";
+import { bestaetigeTotpEinrichtung, starteTotpEinrichtung } from "./konto";
 import { Begrenzung } from "@/server/schnittstellen/begrenzung";
 import { erzeugeMieterEinladung } from "./mieter-zugang";
 import { legeMietverhaeltnisAn } from "./mietverhaeltnisse";
@@ -53,6 +59,24 @@ export async function zweiMietverhaeltnisse(admin: Akteur) {
 
 export function tokenAus(pfad: string): string {
   return pfad.split("/").pop() as string;
+}
+
+/** Aktueller TOTP-Code für einen Nutzer mit gespeichertem Geheimnis. */
+export async function totpCodeFuer(userId: string, versatz = 0, jetzt = Date.now()): Promise<string> {
+  const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
+  const geheimnis = entschluesseln(u.totpGeheimnisVerschluesselt as string, TOTP_ZWECK);
+  return hotp(base32Dekodieren(geheimnis), zeitschritt(jetzt) + versatz);
+}
+
+/**
+ * Richtet für ein Konto den zweiten Faktor ein (wie auf /konto) und liefert die Wiederherstellungscodes und eine
+ * bestätigte Sitzung.
+ */
+export async function richteZweitenFaktorEin(akteur: Akteur) {
+  const sitzung = await erstelleSitzung(db, akteur.nutzer.id, MIETER_SITZUNG_MS);
+  await starteTotpEinrichtung(akteur);
+  const codes = await bestaetigeTotpEinrichtung(akteur, await totpCodeFuer(akteur.nutzer.id), sitzung.sessionToken);
+  return { codes, sessionToken: sitzung.sessionToken };
 }
 
 /** Erzeugt einen Link für den Mieter und löst ihn ein; liefert den Nutzer und den Akteur. */

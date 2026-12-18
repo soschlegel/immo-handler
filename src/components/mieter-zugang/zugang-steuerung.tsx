@@ -1,7 +1,7 @@
 "use client";
 
 import { KeyRound } from "lucide-react";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import {
   entferneZugangAktion,
   entsperreZugangAktion,
@@ -24,27 +24,76 @@ export interface ZugangAnzeige {
   art: "kein" | "einladung" | "aktiv" | "gesperrt";
   /** ms seit 1970 */
   linkBis: number | null;
+  /** Der Mieter hat einen zweiten Faktor eingerichtet. */
+  zweiterFaktor?: boolean;
 }
 
-function LinkErzeugen({ mieterId, beschriftung }: { mieterId: string; beschriftung: string }) {
+/**
+ * Knopf „Einladungslink erzeugen“ bzw. „Passwort zurücksetzen“. Hat der Mieter einen zweiten Faktor, fragt beim
+ * Zurücksetzen erst ein Dialog nach, ob er zugleich entfernt werden soll (nur für Mieter-Konten, nur Administratoren).
+ */
+function LinkErzeugen({
+  mieterId,
+  beschriftung,
+  zweiterFaktor = false,
+}: {
+  mieterId: string;
+  beschriftung: string;
+  zweiterFaktor?: boolean;
+}) {
   const [zustand, ausloesen, laeuft] = useActionState<LinkErgebnis, FormData>(erzeugeEinladungAktion, START);
   const [geschlossen, setGeschlossen] = useState<LinkErgebnis | null>(null);
+  const [rueckfrage, setRueckfrage] = useState(false);
   const zeigen = zustand.status === "link" && geschlossen !== zustand;
+  const absenden = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const daten = new FormData(e.currentTarget);
+    setRueckfrage(false);
+    startTransition(() => ausloesen(daten));
+  };
   return (
     <>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const daten = new FormData(e.currentTarget);
-          startTransition(() => ausloesen(daten));
-        }}
-      >
-        <input type="hidden" name="mieterId" value={mieterId} />
-        <Button type="submit" variante="sekundaer" groesse="klein" disabled={laeuft}>
+      {zweiterFaktor ? (
+        <Button variante="sekundaer" groesse="klein" disabled={laeuft} onClick={() => setRueckfrage(true)}>
           <KeyRound aria-hidden />
           {laeuft ? "Bitte warten …" : beschriftung}
         </Button>
-      </form>
+      ) : (
+        <form onSubmit={absenden}>
+          <input type="hidden" name="mieterId" value={mieterId} />
+          <Button type="submit" variante="sekundaer" groesse="klein" disabled={laeuft}>
+            <KeyRound aria-hidden />
+            {laeuft ? "Bitte warten …" : beschriftung}
+          </Button>
+        </form>
+      )}
+      {zweiterFaktor && (
+        <Dialog offen={rueckfrage} onSchliessen={() => setRueckfrage(false)} titel="Passwort zurücksetzen" className="max-w-lg">
+          <form onSubmit={absenden} className="flex flex-col gap-4">
+            <input type="hidden" name="mieterId" value={mieterId} />
+            <p className="text-sm text-gedaempft">
+              Es entsteht ein neuer Link, mit dem der Mieter ein neues Passwort setzt. Ältere Links werden ungültig.
+            </p>
+            <label className="flex items-start gap-2.5 text-sm">
+              <input type="checkbox" name="zweitenFaktorEntfernen" value="ja" className="mt-0.5 size-4 shrink-0 accent-akzent" />
+              <span>
+                <span className="font-medium">Zweiten Faktor entfernen</span>
+                <span className="mt-0.5 block text-xs text-gedaempft">
+                  Für den Fall, dass der Mieter keinen Zugriff mehr auf seine Authenticator-App und die
+                  Wiederherstellungscodes hat. Alle Sitzungen enden sofort; danach meldet er sich nur mit Passwort an
+                  und kann den zweiten Faktor neu einrichten.
+                </span>
+              </span>
+            </label>
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <Button variante="sekundaer" onClick={() => setRueckfrage(false)}>
+                Abbrechen
+              </Button>
+              <Button type="submit">Link erzeugen</Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
       {zustand.status === "fehler" && <Meldung className="mt-2 w-full">{zustand.meldung}</Meldung>}
       <Dialog
         offen={zeigen}
@@ -140,7 +189,7 @@ export function ZugangSteuerung({
           ))}
         {zugang.art === "aktiv" && (
           <>
-            <LinkErzeugen mieterId={mieterId} beschriftung="Passwort zurücksetzen" />
+            <LinkErzeugen mieterId={mieterId} beschriftung="Passwort zurücksetzen" zweiterFaktor={zugang.zweiterFaktor} />
             <Rueckfrage
               mieterId={mieterId}
               knopf="Sperren"

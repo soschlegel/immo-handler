@@ -239,6 +239,7 @@ export default async function MietverhaeltnisSeite({
                           art: zugangVon.get(m.id)!.art,
                           linkBis:
                             zugangVon.get(m.id)!.linkBis?.getTime() ?? null,
+                          zweiterFaktor: zugangVon.get(m.id)!.zweiterFaktor,
                         }}
                       />
                     )}

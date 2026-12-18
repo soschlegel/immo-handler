@@ -11,6 +11,7 @@ import * as abrechnungen from "./abrechnungen";
 import * as apiKeys from "./api-keys";
 import * as auditAnsicht from "./audit-ansicht";
 import * as dokumente from "./dokumente";
+import * as eingang from "./eingang";
 import * as emailRegeln from "./email-regeln";
 import * as emails from "./emails";
 import * as gmailVerbindung from "./gmail-verbindung";
@@ -141,6 +142,15 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["sperreMieterZugang", (a) => mieterZugang.sperreMieterZugang(a, b.mieterA.id)],
       ["entsperreMieterZugang", (a) => mieterZugang.entsperreMieterZugang(a, b.mieterA.id)],
       ["entferneMieterZugang", (a) => mieterZugang.entferneMieterZugang(a, b.mieterA.id)],
+      [
+        "erzeugeMieterEinladung (zweiten Faktor entfernen)",
+        (a) => mieterZugang.erzeugeMieterEinladung(a, b.mieterA.id, { zweitenFaktorEntfernen: true }),
+      ],
+      ["legeInEingangAb", (a) => eingang.legeInEingangAb(a, [datei], { titel: "x" })],
+      ["listeEingang", (a) => eingang.listeEingang(a)],
+      ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, "x")],
+      ["ordneEingangZu", (a) => eingang.ordneEingangZu(a, "x", { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id })],
+      ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, "x")],
     ];
 
     const vorher = await db.auditLog.count();

@@ -31,6 +31,12 @@ export default async function MeinHilfeSeite() {
             Nach fünf falschen Passwörtern ist die Anmeldung für 15 Minuten gesperrt. Sie bleiben 7 Tage angemeldet,
             danach melden Sie sich neu an.
           </p>
+          <p>
+            <strong>Als App:</strong> Sie können den Mieter-Bereich auf den Startbildschirm legen – auf dem iPhone in
+            Safari über Teilen → „Zum Home-Bildschirm“, auf Android in Chrome über das Menü → „App installieren“. Es
+            werden dabei keine Daten auf dem Gerät gespeichert. Haben Sie den Zugang zu Ihrer Authenticator-App
+            verloren, kann Ihre Vermieterin oder Ihr Vermieter den zweiten Faktor mit einem neuen Link entfernen.
+          </p>
         </KarteInhalt>
       </Karte>
     </>

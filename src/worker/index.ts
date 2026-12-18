@@ -21,6 +21,7 @@ const { db } = await import("@/server/db");
 const { bearbeiteNaechstenJob } = await import("@/server/jobs/arbeiter");
 const { registriereAlleJobArten } = await import("@/server/jobs/arten");
 const { planeGmailAbrufe } = await import("@/server/jobs/arten/gmail");
+const { planeEingangAufraeumen } = await import("@/server/jobs/arten/eingang");
 
 registriereAlleJobArten();
 
@@ -60,6 +61,12 @@ while (laeuft) {
       if (n > 0) console.log(`Gmail-Abruf eingeplant (${n}).`);
     } catch (fehler) {
       console.error("Gmail-Abruf einplanen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
+    }
+    try {
+      // Einmal am Tag: Einträge im Eingang, die älter als 30 Tage sind, entfernen.
+      if (await planeEingangAufraeumen()) console.log("Eingang aufräumen eingeplant.");
+    } catch (fehler) {
+      console.error("Eingang aufräumen einplanen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
     }
   }
   try {

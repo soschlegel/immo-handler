@@ -1,7 +1,13 @@
+import { randomBytes } from "node:crypto";
 import type { NextConfig } from "next";
+
+// Kennung des Builds für den Cache-Namen des Service Workers (src/lib/pwa/service-worker.ts). Wird beim Bauen
+// eingesetzt; jeder Build bekommt einen eigenen Cache, alte werden beim Aktivieren gelöscht.
+const APP_BUILD_ID = process.env.APP_BUILD_ID || randomBytes(6).toString("hex");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  env: { APP_BUILD_ID },
   // AGENTS.md wird vom Eigentümer gepflegt; Next soll dort keine eigenen Blöcke einfügen.
   agentRules: false,
   experimental: {

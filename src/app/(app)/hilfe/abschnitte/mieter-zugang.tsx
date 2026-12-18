@@ -20,7 +20,11 @@ export const MieterZugang: HilfeAbschnitt = {
         einmal angezeigt; kopieren und dem Mieter selbst schicken. Er gilt 7 Tage und einmal; ein neuer Link macht
         ältere ungültig. Über den Link legt der Mieter sein Passwort fest und meldet sich danach auf der
         Anmeldeseite unter <strong>Als Mieter anmelden</strong> an. Passwort vergessen: <strong>Passwort
-        zurücksetzen</strong> erzeugt einen neuen Link und meldet den Mieter überall ab.
+        zurücksetzen</strong> erzeugt einen neuen Link und meldet den Mieter überall ab. Hat der Mieter einen
+        zweiten Faktor eingerichtet und keinen Zugriff mehr darauf, setzen Sie im Dialog den Haken{" "}
+        <strong>Zweiten Faktor entfernen</strong>: Geheimnis und Wiederherstellungscodes werden gelöscht, alle
+        Sitzungen enden, und nach dem Einlösen des Links meldet sich der Mieter nur mit dem Passwort an. Das gibt es nur
+        für Mieter-Konten, nicht für Verwalter.
       </p>
       <p>
         <strong>Sperren</strong> beendet sofort alle Sitzungen des Mieters; <strong>Entsperren</strong> gibt den

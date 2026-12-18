@@ -4,7 +4,7 @@ Verwaltung eigener Wohnungen: Wohnobjekte mit Hausverwaltung, Wohnungen mit Kauf
 
 Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Hinweise für Agenten: [AGENTS.md](AGENTS.md). Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
-**Stand 0.2.1 (Paket 1 „Stammdaten“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb; dazu Hausverwaltungen, Wohnobjekte, Wohnungen mit Kaufdaten und Mietverhältnisse mit Mietern (anlegen, ansehen, ändern, löschen) und eine Übersicht mit Kennzahlen. Seit 0.2.2 (Paket 2 „Dokumente und Abrechnungen“): Dokumente hochladen, ansehen und umhängen, Text aus PDFs auslesen, Hausgeld- und Nebenkostenabrechnungen mit Posten, Hintergrund-Worker mit Warteschlange und optionale KI-Auswertung über die Claude API. E-Mails, Suche und Einstellungen folgen in den Paketen 3–5. Seit 0.2.8 (Paket „Gmail“): E-Mails hinterlegter Adressen aus Gmail (nur lesend) im Postfach und an Wohnobjekt, Wohnung und Mietverhältnis, mit Regeln und Anhängen als Dokumente (siehe „Gmail verbinden“).
+**Stand 0.2.1 (Paket 1 „Stammdaten“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb; dazu Hausverwaltungen, Wohnobjekte, Wohnungen mit Kaufdaten und Mietverhältnisse mit Mietern (anlegen, ansehen, ändern, löschen) und eine Übersicht mit Kennzahlen. Seit 0.2.2 (Paket 2 „Dokumente und Abrechnungen“): Dokumente hochladen, ansehen und umhängen, Text aus PDFs auslesen, Hausgeld- und Nebenkostenabrechnungen mit Posten, Hintergrund-Worker mit Warteschlange und optionale KI-Auswertung über die Claude API. E-Mails, Suche und Einstellungen folgen in den Paketen 3–5. Seit 0.2.8 (Paket „Gmail“): E-Mails hinterlegter Adressen aus Gmail (nur lesend) im Postfach und an Wohnobjekt, Wohnung und Mietverhältnis, mit Regeln und Anhängen als Dokumente (siehe „Gmail verbinden“). Seit 0.2.11 (Paket „App-Installation“): als App installierbar, auf Android Teilen von Dateien in einen persönlichen Eingang (siehe „Als App installieren und Dateien teilen“).
 
 ## Technik und warum
 
@@ -73,6 +73,12 @@ Dafür dient dieselbe Google-OAuth-App wie für die Anmeldung (`AUTH_GOOGLE_ID`/
 Das Refresh-Token wird mit `AUTH_SECRET` verschlüsselt gespeichert (ändert sich `AUTH_SECRET`, muss neu verbunden werden) und erscheint nie in der Oberfläche, im Log oder im AuditLog. **Trennen** widerruft den Zugriff bei Google; bereits gespeicherte E-Mails und Dokumente bleiben. Der Worker (`npm run worker`) muss laufen.
 
 Zum Ausprobieren ohne Google lassen sich die Adressen von Google mit `GMAIL_TEST_OAUTH_BASIS` und `GMAIL_TEST_API_BASIS` auf einen Schein-Server umlenken – nur außerhalb von `production` und nur mit einer Datenbank auf `_dev`, `_test` oder `_e2e`.
+
+## Als App installieren und Dateien teilen
+
+Seit 0.2.11 lässt sich die Immobilienverwaltung als App installieren (Web-App-Manifest unter `/manifest.webmanifest`, Service Worker `/sw.js`) – auf Android und am Computer über „App installieren“, auf dem iPhone über „Zum Home-Bildschirm“. **Voraussetzung ist HTTPS** (außer `localhost`): Ohne sichere Verbindung bieten Browser keine Installation an und registrieren keinen Service Worker. Der Worker wird nur im Produktivbetrieb (`next start`, Docker) angemeldet und speichert ausschließlich statische Dateien (`/_next/static/`, Icons, Offline-Seite); Seiten, API-Antworten und Dokumente nie. Ohne Verbindung erscheint eine schlichte Offline-Seite.
+
+Auf Android steht die installierte App im Teilen-Menü: Geteilte Dateien (PDF, JPEG, PNG, WebP, Text) gehen per `POST /api/teilen` in den persönlichen **Eingang** (`/eingang`, ab Rolle Bearbeiter) und werden dort einem Ort zugeordnet. Hinter einem Reverse Proxy muss `AUTH_URL` die öffentliche Adresse sein – das Teilen-Ziel vergleicht die Herkunft von Anfragen damit. Der Proxy muss Anfragen bis 60 MB an `/api/teilen` durchlassen.
 
 ## Betrieb mit Docker
 
