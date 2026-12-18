@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
+import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { WOHNUNG_FELDER, wohnobjektFelder } from "@/components/stammdaten/felder";
@@ -176,6 +177,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
               </Tabelle>
             )}
           </section>
+
+          <FinanzenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} nurWennVorhanden />
 
           <div className="min-w-0">
             <DokumentenListe

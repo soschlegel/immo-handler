@@ -1,0 +1,140 @@
+import Link from "next/link";
+import { legeBuchungAnAktion, legeDarlehenAnAktion, legeGrundsteuerAnAktion } from "@/app/(app)/finanzen/aktionen";
+import { FormularDialog } from "@/components/formular/formular-dialog";
+import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { heute as heuteBerechnen } from "@/lib/datum";
+import { darfSchreiben, darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
+import { listeBuchungen } from "@/server/dienste/buchungen";
+import { listeDarlehen } from "@/server/dienste/darlehen";
+import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
+import type { FinanzOrt } from "@/server/dienste/finanz-ort";
+import { listeGrundsteuer } from "@/server/dienste/grundsteuer";
+import { BuchungDialog } from "./buchung-dialog";
+import { BuchungsListe, SummenLeiste } from "./buchungs-liste";
+import { DarlehenListe } from "./darlehen-liste";
+import { buchungsOptionen, darlehenFelder, grundsteuerFelder } from "./felder";
+import { GrundsteuerListe } from "./grundsteuer-liste";
+
+/** Höchstzahl der Buchungen am Ort; mehr über /finanzen. */
+const PRO_SEITE = 50;
+
+/**
+ * Darlehen, Grundsteuer (nur Wohnung) und Buchungen eines Orts. Am Wohnobjekt (`nurWennVorhanden`) erscheint der
+ * Abschnitt nur, wenn es dort schon etwas gibt; sonst nur die Knöpfe zum Anlegen.
+ */
+export async function FinanzenAmOrt({ akteur, ort, nurWennVorhanden = false }: { akteur: Akteur; ort: FinanzOrt; nurWennVorhanden?: boolean }) {
+  const heute = heuteBerechnen();
+  const schreiben = darfSchreiben(akteur);
+  const loeschen = darfUnterangabeLoeschen(akteur);
+  const istWohnung = ort.art === "wohnung";
+  const [darlehen, grundsteuer, buchungen, auswahl] = await Promise.all([
+    listeDarlehen(akteur, { ort }),
+    istWohnung ? listeGrundsteuer(akteur, { wohnungId: ort.id }) : Promise.resolve([]),
+    listeBuchungen(akteur, { ort, proSeite: PRO_SEITE }),
+    finanzAuswahl(akteur, ort),
+  ]);
+  const optionen = buchungsOptionen(auswahl);
+  const ortWert = `${ort.art}:${ort.id}`;
+  const leer = darlehen.length === 0 && grundsteuer.length === 0 && buchungen.gesamt === 0;
+
+  const darlehenAnlegen = schreiben ? (
+    <FormularDialog
+      knopf={istWohnung ? "Darlehen anlegen" : "Darlehen am Objekt"}
+      icon="plus"
+      titel="Darlehen anlegen"
+      beschreibung={istWohnung ? "für diese Wohnung" : "am Wohnobjekt (nicht einer Wohnung zugeordnet)"}
+      aktion={legeDarlehenAnAktion}
+      felder={darlehenFelder()}
+      versteckt={{ ort: ortWert }}
+      absenden="Anlegen"
+    />
+  ) : null;
+  const buchungAnlegen = schreiben ? (
+    <BuchungDialog
+      knopf={istWohnung ? "Buchung anlegen" : "Buchung am Objekt"}
+      icon="plus"
+      titel="Buchung anlegen"
+      beschreibung={istWohnung ? "für diese Wohnung" : "am Wohnobjekt (nicht einer Wohnung zugeordnet)"}
+      aktion={legeBuchungAnAktion}
+      optionen={optionen}
+      ortFest={ortWert}
+      absenden="Anlegen"
+    />
+  ) : null;
+
+  if (nurWennVorhanden && leer) {
+    if (!schreiben) return null;
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm text-gedaempft">
+        <span className="mr-1">Finanzen am Objekt (z. B. Gebäudeversicherung):</span>
+        {darlehenAnlegen}
+        {buchungAnlegen}
+      </div>
+    );
+  }
+
+  const alleLink =
+    buchungen.gesamt > buchungen.eintraege.length ? (
+      <Link href={`/finanzen?reiter=buchungen&ort=${ortWert}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+        Alle {buchungen.gesamt} unter Finanzen
+      </Link>
+    ) : null;
+
+  const inhalt = (
+    <div className="flex flex-col gap-6">
+      <section aria-labelledby={`darlehen-${ort.id}`} className="min-w-0">
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h3 id={`darlehen-${ort.id}`} className="text-sm font-semibold tracking-tight">
+            Darlehen
+          </h3>
+          {darlehenAnlegen}
+        </div>
+        <DarlehenListe darlehen={darlehen} heute={heute} schreiben={schreiben} loeschen={loeschen} />
+      </section>
+      {istWohnung && (
+        <section aria-labelledby={`grundsteuer-${ort.id}`} className="min-w-0">
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <h3 id={`grundsteuer-${ort.id}`} className="text-sm font-semibold tracking-tight">
+              Grundsteuer
+            </h3>
+            {schreiben && (
+              <FormularDialog
+                knopf="Grundsteuer erfassen"
+                icon="plus"
+                titel="Grundsteuer erfassen"
+                beschreibung="Jahresbetrag laut Bescheid, je Jahr einmal."
+                aktion={legeGrundsteuerAnAktion}
+                felder={grundsteuerFelder()}
+                werte={{ jahr: String(heute.getUTCFullYear()) }}
+                versteckt={{ wohnungId: ort.id }}
+                absenden="Anlegen"
+              />
+            )}
+          </div>
+          <GrundsteuerListe eintraege={grundsteuer} schreiben={schreiben} loeschen={loeschen} />
+        </section>
+      )}
+      <section aria-labelledby={`buchungen-${ort.id}`} className="min-w-0">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h3 id={`buchungen-${ort.id}`} className="text-sm font-semibold tracking-tight">
+            Buchungen{buchungen.gesamt > 0 ? ` (${buchungen.gesamt})` : ""}
+          </h3>
+          <div className="flex items-center gap-3">
+            {alleLink}
+            {buchungAnlegen}
+          </div>
+        </div>
+        {buchungen.gesamt > 0 && <SummenLeiste summen={buchungen.summen} className="mb-3" />}
+        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} />
+      </section>
+    </div>
+  );
+
+  if (istWohnung) return <div className="max-w-5xl">{inhalt}</div>;
+  return (
+    <Karte aria-label="Darlehen und Buchungen am Objekt" role="region">
+      <KarteKopf titel="Darlehen und Buchungen am Objekt" beschreibung="Nicht einer Wohnung zugeordnet; im Steuer-Report getrennt ausgewiesen." />
+      <KarteInhalt>{inhalt}</KarteInhalt>
+    </Karte>
+  );
+}

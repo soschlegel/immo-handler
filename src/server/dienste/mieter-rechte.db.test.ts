@@ -10,10 +10,14 @@ import * as abrechnungKi from "./abrechnung-ki";
 import * as abrechnungen from "./abrechnungen";
 import * as apiKeys from "./api-keys";
 import * as auditAnsicht from "./audit-ansicht";
+import * as buchungen from "./buchungen";
+import * as darlehen from "./darlehen";
 import * as dokumente from "./dokumente";
 import * as emailRegeln from "./email-regeln";
 import * as emails from "./emails";
+import * as finanzAuswahl from "./finanz-auswahl";
 import * as gmailVerbindung from "./gmail-verbindung";
+import * as grundsteuer from "./grundsteuer";
 import * as hausverwaltungen from "./hausverwaltungen";
 import * as kiEndpunkte from "./ki-endpunkte";
 import * as kontakte from "./kontakte";
@@ -21,6 +25,7 @@ import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mi
 import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as nutzer from "./nutzer";
+import * as steuerReport from "./steuer-report";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as uebersicht from "./uebersicht";
 import * as wohnobjekte from "./wohnobjekte";
@@ -35,6 +40,17 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const hv = await hausverwaltungen.legeHausverwaltungAn(n.admin.sitzung, { name: "HV" });
     const nk = await abrechnungen.legeAbrechnungAn(n.admin.sitzung, b.wohnungB.id, { art: "NEBENKOSTEN", jahr: 2024, mietverhaeltnisId: b.mvB.id });
     const kontakt = await kontakte.legeKontaktAn(n.admin.sitzung, { rolle: "HAUSMEISTER", name: "H", wohnobjektId: b.objekt.id });
+    const dl = await darlehen.legeDarlehenAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, bank: "Bank", betrag: "1000" });
+    const gs = await grundsteuer.legeGrundsteuerAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, jahr: "2024", betrag: "100" });
+    const bu = await buchungen.legeBuchungAn(n.admin.sitzung, {
+      wohnungId: b.wohnungA.id,
+      mietverhaeltnisId: b.mvA.id,
+      art: "EINNAHME",
+      kategorie: "MIETE",
+      betrag: "800",
+      datum: "2024-02-01",
+    });
+    const buchungDaten = { art: "EINNAHME", kategorie: "MIETE", betrag: "1", datum: "2024-01-01" };
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
     const datei = { name: "x.txt", inhalt: new TextEncoder().encode("hallo") };
@@ -118,6 +134,24 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["sperreMieterZugang", (a) => mieterZugang.sperreMieterZugang(a, b.mieterA.id)],
       ["entsperreMieterZugang", (a) => mieterZugang.entsperreMieterZugang(a, b.mieterA.id)],
       ["entferneMieterZugang", (a) => mieterZugang.entferneMieterZugang(a, b.mieterA.id)],
+      ["listeDarlehen", (a) => darlehen.listeDarlehen(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
+      ["holeDarlehen", (a) => darlehen.holeDarlehen(a, dl.id)],
+      ["legeDarlehenAn", (a) => darlehen.legeDarlehenAn(a, { wohnungId: b.wohnungA.id, bank: "X", betrag: "1" })],
+      ["aendereDarlehen", (a) => darlehen.aendereDarlehen(a, dl.id, 1, { bank: "X", betrag: "1" })],
+      ["loescheDarlehen", (a) => darlehen.loescheDarlehen(a, dl.id)],
+      ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a, { wohnungId: b.wohnungA.id })],
+      ["holeGrundsteuer", (a) => grundsteuer.holeGrundsteuer(a, gs.id)],
+      ["legeGrundsteuerAn", (a) => grundsteuer.legeGrundsteuerAn(a, { wohnungId: b.wohnungA.id, jahr: "2025", betrag: "1" })],
+      ["aendereGrundsteuer", (a) => grundsteuer.aendereGrundsteuer(a, gs.id, 1, { jahr: "2024", betrag: "1" })],
+      ["loescheGrundsteuer", (a) => grundsteuer.loescheGrundsteuer(a, gs.id)],
+      ["listeBuchungen", (a) => buchungen.listeBuchungen(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
+      ["holeBuchung", (a) => buchungen.holeBuchung(a, bu.id)],
+      ["legeBuchungAn", (a) => buchungen.legeBuchungAn(a, { ...buchungDaten, wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id })],
+      ["aendereBuchung", (a) => buchungen.aendereBuchung(a, bu.id, 1, buchungDaten)],
+      ["loescheBuchung", (a) => buchungen.loescheBuchung(a, bu.id)],
+      ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
+      ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
+      ["finanzJahre", (a) => steuerReport.finanzJahre(a, new Date())],
     ];
 
     const vorher = await db.auditLog.count();

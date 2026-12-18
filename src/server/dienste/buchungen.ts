@@ -1,0 +1,134 @@
+// Buchungen (Einnahmen und Ausgaben) am Wohnobjekt oder an einer Wohnung. Genau ein Ort, nach dem Anlegen fest.
+// Optional ein Mietverhältnis (nur bei Wohnungen, nur eines dieser Wohnung) und ein Beleg: ein Dokument
+// desselben Orts – bei einer Wohnung auch Dokumente ihrer Mietverhältnisse und Abrechnungen.
+// Lesen ab VIEWER, Anlegen und Ändern ab EDITOR, Löschen als Unterangabe (Web-Sitzung ab EDITOR, nie über Keys).
+
+import type { Prisma } from "@/generated/prisma/client";
+import { steuerrelevantVorgabe } from "@/lib/finanzen";
+import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
+import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { auditEintrag } from "@/server/audit";
+import { db, type Tx } from "@/server/db";
+import { type BuchungFilter, buchungBedingung } from "./buchung-filter";
+import { buchungSchema, type BuchungDaten } from "./finanz-schemata";
+import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
+import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+
+export type { BuchungFilter } from "./buchung-filter";
+
+const UNBEKANNT = "Diese Buchung gibt es nicht.";
+export const PRO_SEITE = 50;
+export const MELDUNG_MV_FREMD = "Dieses Mietverhältnis gehört nicht zu dieser Wohnung.";
+export const MELDUNG_MV_OBJEKT = "Ein Mietverhältnis lässt sich nur bei Buchungen an einer Wohnung angeben.";
+export const MELDUNG_BELEG_FREMD = "Dieser Beleg gehört nicht zu diesem Ort.";
+
+const MIT_BEZUG = {
+  wohnobjekt: { select: { id: true, name: true } },
+  wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
+  mietverhaeltnis: { select: { id: true, beginn: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } },
+  dokument: { select: { id: true, titel: true } },
+} satisfies Prisma.BuchungInclude;
+
+/**
+ * Buchungen nach Filter, seitenweise (neueste zuerst), mit Summen über alle Treffer des Filters
+ * (in der Datenbank gerechnet): Einnahmen, Ausgaben, Saldo.
+ */
+export async function listeBuchungen(akteur: Akteur, f: BuchungFilter = {}) {
+  verlangeLesen(akteur);
+  if (f.ort) await pruefeFinanzOrt(db, f.ort);
+  const where = buchungBedingung(f);
+  const proSeite = Math.min(Math.max(f.proSeite ?? PRO_SEITE, 1), 200);
+  const [gesamt, gruppen] = await Promise.all([
+    db.buchung.count({ where }),
+    db.buchung.groupBy({ by: ["art"], where, _sum: { betragCent: true } }),
+  ]);
+  const seiten = Math.max(1, Math.ceil(gesamt / proSeite));
+  const seite = Math.min(Math.max(Math.floor(f.seite ?? 1), 1), seiten);
+  const eintraege = await db.buchung.findMany({
+    where,
+    include: MIT_BEZUG,
+    orderBy: [{ datum: "desc" }, { erstelltAm: "desc" }],
+    skip: (seite - 1) * proSeite,
+    take: proSeite,
+  });
+  const summe = (art: "EINNAHME" | "AUSGABE") => Number(gruppen.find((g) => g.art === art)?._sum.betragCent ?? 0);
+  const einnahmenCent = summe("EINNAHME");
+  const ausgabenCent = summe("AUSGABE");
+  return { eintraege, gesamt, seite, seiten, summen: { einnahmenCent, ausgabenCent, saldoCent: einnahmenCent - ausgabenCent } };
+}
+
+export async function holeBuchung(akteur: Akteur, id: string) {
+  verlangeLesen(akteur);
+  const b = await db.buchung.findUnique({ where: { id }, include: MIT_BEZUG });
+  if (!b) throw new NichtGefundenFehler(UNBEKANNT);
+  return b;
+}
+
+/** Prüft Mietverhältnis und Beleg gegen den Ort; unbekannte Ids gelten als „gehört nicht dazu“. */
+async function pruefeBezuege(tx: Tx, ort: FinanzOrt, daten: BuchungDaten) {
+  if (daten.mietverhaeltnisId) {
+    if (ort.art !== "wohnung") throw new EingabeFehler({ mietverhaeltnisId: MELDUNG_MV_OBJEKT });
+    const mv = await tx.mietverhaeltnis.findUnique({ where: { id: daten.mietverhaeltnisId }, select: { wohnungId: true } });
+    if (mv?.wohnungId !== ort.id) throw new EingabeFehler({ mietverhaeltnisId: MELDUNG_MV_FREMD });
+  }
+  if (daten.dokumentId) {
+    const dok = await tx.dokument.findFirst({ where: { id: daten.dokumentId, ...belegBedingung(ort) }, select: { id: true } });
+    if (!dok) throw new EingabeFehler({ dokumentId: MELDUNG_BELEG_FREMD });
+  }
+}
+
+function zuPrisma(daten: BuchungDaten) {
+  return { ...daten, steuerrelevant: daten.steuerrelevant ?? steuerrelevantVorgabe(daten.kategorie) };
+}
+
+/** `eingabe` enthält die Felder und genau einen Ort (`ort`, `wohnobjektId` oder `wohnungId`). */
+export async function legeBuchungAn(akteur: Akteur, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const ort = leseFinanzOrt(eingabe);
+  const daten = pruefe(buchungSchema, eingabe);
+  return db.$transaction(async (tx) => {
+    await pruefeFinanzOrt(tx, ort);
+    await pruefeBezuege(tx, ort, daten);
+    const b = await tx.buchung.create({ data: { ...zuPrisma(daten), ...finanzOrtFelder(ort) } });
+    await auditEintrag(tx, akteur, "anlegen", "Buchung", b.id, {
+      ...finanzOrtFelder(ort),
+      art: b.art,
+      kategorie: b.kategorie,
+      betragCent: b.betragCent,
+    });
+    return b;
+  });
+}
+
+/** Ersetzt alle Felder außer dem Ort; Mietverhältnis und Beleg werden gegen den gespeicherten Ort geprüft. */
+export async function aendereBuchung(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const version = pruefeVersion(baseVersion);
+  const daten = pruefe(buchungSchema, eingabe);
+  return db.$transaction(async (tx) => {
+    const alt = await tx.buchung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
+    if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    await pruefeBezuege(tx, finanzOrtVon(alt), daten);
+    const { count } = await tx.buchung.updateMany({ where: { id, version }, data: { ...zuPrisma(daten), version: { increment: 1 } } });
+    await pruefeAktualisiert(count, () => tx.buchung.findUnique({ where: { id } }), UNBEKANNT);
+    await auditEintrag(tx, akteur, "aendern", "Buchung", id, { felder: Object.keys(daten), betragCent: daten.betragCent });
+    return tx.buchung.findUniqueOrThrow({ where: { id } });
+  });
+}
+
+export async function loescheBuchung(akteur: Akteur, id: string): Promise<FinanzOrt> {
+  verlangeUnterangabeLoeschen(akteur);
+  return db.$transaction(async (tx) => {
+    const b = await tx.buchung.findUnique({ where: { id } });
+    if (!b) throw new NichtGefundenFehler(UNBEKANNT);
+    await tx.buchung.delete({ where: { id } });
+    const ort = finanzOrtVon(b);
+    await auditEintrag(tx, akteur, "loeschen", "Buchung", id, {
+      ...finanzOrtFelder(ort),
+      kategorie: b.kategorie,
+      betragCent: b.betragCent,
+    });
+    return ort;
+  });
+}

@@ -7,6 +7,7 @@ import {
   Search,
   Settings,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -22,6 +23,7 @@ export const NAVIGATION: NavEintrag[][] = [
     { href: "/", titel: "Übersicht", icon: LayoutDashboard },
     { href: "/wohnobjekte", titel: "Wohnobjekte", icon: Building2 },
     { href: "/abrechnungen", titel: "Abrechnungen", icon: Receipt },
+    { href: "/finanzen", titel: "Finanzen", icon: Wallet },
     { href: "/hausverwaltungen", titel: "Hausverwaltungen", icon: Users },
     { href: "/postfach", titel: "Postfach", icon: Inbox },
     { href: "/suche", titel: "Suche", icon: Search },

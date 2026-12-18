@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.10 – 18.12.2026
+
+Finanzen: Darlehen, Grundsteuer und Buchungen je Wohnung oder Wohnobjekt erfassen und daraus je Jahr einen Steuer-Report ziehen (Ansicht und CSV).
+
+### Neu
+
+- Navigation „Finanzen“ (`/finanzen`) mit den Reitern Buchungen, Darlehen, Grundsteuer und Steuer-Report.
+- Buchungen (Einnahmen und Ausgaben) an einer Wohnung oder am Wohnobjekt: Kategorie passend zur Art (z. B. Miete nur als Einnahme), Betrag, Datum, Beschreibung, optional das Mietverhältnis der Wohnung und ein Beleg aus den Dokumenten des Orts. „Steuerrelevant“ ist je Kategorie vorbelegt (Tilgung und Nebenkosten-Vorauszahlungen nein) und überschreibbar. Liste mit Filtern (Jahr, Ort, Art, Kategorie, steuerrelevant), Summen (Einnahmen, Ausgaben, Saldo) und Seiten.
+- Darlehen an einer Wohnung oder am Wohnobjekt: Bank, Darlehensnummer, Betrag, Zinssatz, Zinsbindung, monatliche Rate, Laufzeit, Restschuld mit Stichtag. Hinweis, wenn die Zinsbindung in den nächsten zwölf Monaten endet oder abgelaufen ist.
+- Grundsteuer je Wohnung und Jahr (Jahresbetrag, Aktenzeichen).
+- Steuer-Report je Jahr: steuerrelevante Einnahmen und Ausgaben nach Kategorie, Grundsteuer und Überschuss – gesamt, je Wohnung und getrennt für Buchungen am Wohnobjekt; die einzelnen Buchungen mit Beleg. Die erfasste Grundsteuer zählt nur, wenn sie nicht schon als Buchung erfasst ist. CSV-Download (UTF-8 mit BOM, Semikolon, deutsches Zahlen- und Datumsformat, Schutz gegen Formeln in Zellen); nur über die Web-Oberfläche.
+- Wohnung: neuer Reiter „Finanzen“ mit Darlehen, Grundsteuer und Buchungen. Wohnobjekt: Abschnitt „Darlehen und Buchungen am Objekt“, sobald es welche gibt, sonst nur die Knöpfe zum Anlegen.
+- REST `/api/v1/darlehen`, `/api/v1/grundsteuer`, `/api/v1/buchungen` (Liste mit Filtern, einzeln, `POST`, `PATCH` mit `base_version`; Buchungsliste mit Seite und Summen) und MCP `liste_`/`get_`/`create_`/`update_` dafür. Kein Löschen und kein Steuer-Report über Keys.
+- Hilfe: Abschnitt „Finanzen und Steuer-Report“.
+
+### Geändert
+
+- Wohnobjekte, Wohnungen und Mietverhältnisse mit Darlehen, Grundsteuer oder Buchungen lassen sich erst löschen, wenn diese entfernt sind.
+- Löschen von Darlehen, Grundsteuer und Buchungen ab Bearbeiter über die Web-Oberfläche (wie Kontakte), nie über Keys.
+
 ## 0.2.8 – 18.12.2026
 
 Gmail: Ein Administrator verbindet sein Gmail-Postfach nur lesend; die App holt regelmäßig ausschließlich die E-Mails hinterlegter Adressen, ordnet sie zu und legt Anhänge als Dokumente ab.

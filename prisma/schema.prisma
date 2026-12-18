@@ -235,6 +235,8 @@ model Wohnobjekt {
   emails         Email[]
   emailRegeln    EmailRegel[]
   kontakte       Kontakt[]
+  darlehen       Darlehen[]
+  buchungen      Buchung[]
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -265,6 +267,9 @@ model Wohnung {
   dokumente         Dokument[]
   emails            Email[]
   emailRegeln       EmailRegel[]
+  darlehen          Darlehen[]
+  grundsteuern      Grundsteuer[]
+  buchungen         Buchung[]
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -291,6 +296,7 @@ model Mietverhaeltnis {
   emails       Email[]
   emailRegeln  EmailRegel[]
   kontakte     Kontakt[]
+  buchungen    Buchung[]
 
   @@index([wohnungId, beginn])
   @@index([ende])
@@ -528,6 +534,7 @@ model Dokument {
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   abrechnung      Abrechnung?      @relation(fields: [abrechnungId], references: [id], onDelete: Restrict)
   email           Email?           @relation(fields: [emailId], references: [id], onDelete: SetNull)
+  buchungen       Buchung[]
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -671,4 +678,109 @@ model KiEndpunkt {
   geaendertAm          DateTime      @updatedAt
 
   @@unique([aktiv], map: "KiEndpunkt_aktiv_key", where: raw("aktiv"))
+}
+
+// ---------------------------------------------------------------------------
+// Finanzen (Paket „Finanzen“): Darlehen, Grundsteuer, Buchungen; daraus der Steuer-Report je Jahr
+// ---------------------------------------------------------------------------
+
+enum BuchungsArt {
+  EINNAHME
+  AUSGABE
+}
+
+/// Welche Kategorie zu welcher Art passt und welche Vorgabe für „steuerrelevant“ gilt: src/lib/finanzen.ts.
+enum BuchungsKategorie {
+  MIETE
+  NEBENKOSTEN_VORAUSZAHLUNG
+  NEBENKOSTEN_ABRECHNUNG
+  HAUSGELD
+  INSTANDHALTUNG
+  DARLEHENSZINSEN
+  TILGUNG
+  GRUNDSTEUER
+  VERSICHERUNG
+  VERWALTUNG
+  FAHRTKOSTEN
+  SONSTIGE
+}
+
+/// Genau ein Ort (wohnobjektId | wohnungId); prüft der Dienst, zusätzlich CHECK in der Migration.
+model Darlehen {
+  id              String    @id @default(cuid())
+  wohnobjektId    String?
+  wohnungId       String?
+  bank            String
+  darlehensnummer String?
+  betragCent      Int
+  zinssatzProzent Decimal?  @db.Decimal(5, 3)
+  zinsbindungBis  DateTime? @db.Date
+  /// monatliche Rate
+  rateCent        Int?
+  beginn          DateTime? @db.Date
+  ende            DateTime? @db.Date
+  restschuldCent  Int?
+  /// Stichtag der Restschuld
+  restschuldStand DateTime? @db.Date
+  notiz           String?
+  version         Int       @default(1)
+  erstelltAm      DateTime  @default(now())
+  geaendertAm     DateTime  @updatedAt
+
+  wohnobjekt Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung    Wohnung?    @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+
+  @@index([wohnobjektId])
+  @@index([wohnungId])
+  @@index([zinsbindungBis])
+}
+
+/// Grundsteuer einer Wohnung je Jahr (eindeutig je Wohnung und Jahr).
+model Grundsteuer {
+  id           String   @id @default(cuid())
+  wohnungId    String
+  jahr         Int
+  betragCent   Int
+  aktenzeichen String?
+  notiz        String?
+  version      Int      @default(1)
+  erstelltAm   DateTime @default(now())
+  geaendertAm  DateTime @updatedAt
+
+  wohnung Wohnung @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+
+  @@unique([wohnungId, jahr])
+  @@index([jahr])
+}
+
+/// Genau ein Ort (wohnobjektId | wohnungId); mietverhaeltnisId nur bei Wohnung und nur ein Mietverhältnis dieser
+/// Wohnung (prüft der Dienst). betragCent immer > 0, die Richtung steht in `art`.
+model Buchung {
+  id                String            @id @default(cuid())
+  wohnobjektId      String?
+  wohnungId         String?
+  mietverhaeltnisId String?
+  art               BuchungsArt
+  kategorie         BuchungsKategorie
+  betragCent        Int
+  datum             DateTime          @db.Date
+  beschreibung      String?
+  steuerrelevant    Boolean
+  /// Beleg (Dokument desselben Orts); wird das Dokument gelöscht, bleibt die Buchung ohne Beleg
+  dokumentId        String?
+  version           Int               @default(1)
+  erstelltAm        DateTime          @default(now())
+  geaendertAm       DateTime          @updatedAt
+
+  wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  dokument        Dokument?        @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+
+  @@index([datum])
+  @@index([wohnobjektId, datum])
+  @@index([wohnungId, datum])
+  @@index([mietverhaeltnisId])
+  @@index([dokumentId])
+  @@index([kategorie])
 }

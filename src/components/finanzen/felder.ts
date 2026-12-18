@@ -1,0 +1,148 @@
+// Formularfelder und Auswahl-Optionen der Finanzen (Namen wie in src/server/dienste/finanz-schemata.ts).
+
+import type { FeldDefinition } from "@/components/formular/typen";
+import type { AuswahlOption } from "@/components/ui/auswahl";
+import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
+import { centZuEingabe } from "@/lib/geld";
+
+type Text = string | null;
+type Datum = Date | null;
+
+/** Belege und Mietverhältnisse für den Buchungsdialog (serialisierbar). */
+export interface BuchungsOptionen {
+  orte: AuswahlOption[];
+  mvs: { id: string; wohnungId: string; text: string }[];
+  belege: { id: string; text: string; orte: string[] }[];
+}
+
+export function ortOptionen(a: {
+  objekte: { id: string; name: string }[];
+  wohnungen: { id: string; bezeichnung: string; wohnobjekt: { name: string } }[];
+}): AuswahlOption[] {
+  return [
+    ...a.wohnungen.map((w) => ({ wert: `wohnung:${w.id}`, text: `Wohnung · ${w.wohnobjekt.name} / ${w.bezeichnung}` })),
+    ...a.objekte.map((o) => ({ wert: `wohnobjekt:${o.id}`, text: `Wohnobjekt · ${o.name} (am Objekt)` })),
+  ];
+}
+
+export function buchungsOptionen(a: {
+  objekte: { id: string; name: string }[];
+  wohnungen: { id: string; bezeichnung: string; wohnobjekt: { name: string } }[];
+  mvs: { id: string; wohnungId: string; beginn: Date; ende: Date | null; mieter: { name: string }[] }[];
+  belege: { id: string; titel: string; datum: Date | null; orte: string[] }[];
+}): BuchungsOptionen {
+  return {
+    orte: ortOptionen(a),
+    mvs: a.mvs.map((m) => ({
+      id: m.id,
+      wohnungId: m.wohnungId,
+      text: `${m.mieter.map((x) => x.name).join(", ") || "ohne Mieter"} (ab ${formatiereDatum(m.beginn)}${m.ende ? ` bis ${formatiereDatum(m.ende)}` : ""})`,
+    })),
+    belege: a.belege.map((b) => ({ id: b.id, text: b.datum ? `${b.titel} (${formatiereDatum(b.datum)})` : b.titel, orte: b.orte })),
+  };
+}
+
+/** Darlehen; `orte` nur beim Anlegen ohne festen Ort (Seite /finanzen). */
+export function darlehenFelder(orte?: AuswahlOption[]): FeldDefinition[] {
+  return [
+    ...(orte
+      ? [{ name: "ort", beschriftung: "Ort", typ: "auswahl", optionen: orte, leer: "Bitte wählen", pflicht: true, breit: true } satisfies FeldDefinition]
+      : []),
+    { name: "bank", beschriftung: "Bank", pflicht: true },
+    { name: "darlehensnummer", beschriftung: "Darlehensnummer" },
+    { name: "betrag", beschriftung: "Darlehensbetrag", typ: "euro", pflicht: true },
+    { name: "zinssatz", beschriftung: "Zinssatz in %", typ: "zahl", platzhalter: "z. B. 3,25" },
+    { name: "rate", beschriftung: "Monatliche Rate", typ: "euro" },
+    { name: "zinsbindungBis", beschriftung: "Zinsbindung bis", typ: "datum" },
+    { name: "beginn", beschriftung: "Beginn", typ: "datum" },
+    { name: "ende", beschriftung: "Ende", typ: "datum" },
+    { name: "restschuld", beschriftung: "Restschuld", typ: "euro" },
+    { name: "restschuldStand", beschriftung: "Restschuld zum", typ: "datum" },
+    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
+  ];
+}
+
+export function darlehenWerte(d: {
+  bank: string;
+  darlehensnummer: Text;
+  betragCent: number;
+  zinssatzProzent: { toString(): string } | null;
+  zinsbindungBis: Datum;
+  rateCent: number | null;
+  beginn: Datum;
+  ende: Datum;
+  restschuldCent: number | null;
+  restschuldStand: Datum;
+  notiz: Text;
+}): Record<string, string> {
+  return {
+    bank: d.bank,
+    darlehensnummer: d.darlehensnummer ?? "",
+    betrag: centZuEingabe(d.betragCent),
+    zinssatz: d.zinssatzProzent === null ? "" : zinssatzText(d.zinssatzProzent),
+    zinsbindungBis: datumZuEingabe(d.zinsbindungBis),
+    rate: centZuEingabe(d.rateCent),
+    beginn: datumZuEingabe(d.beginn),
+    ende: datumZuEingabe(d.ende),
+    restschuld: centZuEingabe(d.restschuldCent),
+    restschuldStand: datumZuEingabe(d.restschuldStand),
+    notiz: d.notiz ?? "",
+  };
+}
+
+/** „3.250“ → „3,25“ */
+export function zinssatzText(z: { toString(): string }): string {
+  return Number(z.toString()).toLocaleString("de-DE", { maximumFractionDigits: 3 });
+}
+
+/** Grundsteuer; `wohnungen` nur beim Anlegen ohne feste Wohnung (Seite /finanzen). */
+export function grundsteuerFelder(wohnungen?: AuswahlOption[]): FeldDefinition[] {
+  return [
+    ...(wohnungen
+      ? [{ name: "wohnungId", beschriftung: "Wohnung", typ: "auswahl", optionen: wohnungen, leer: "Bitte wählen", pflicht: true, breit: true } satisfies FeldDefinition]
+      : []),
+    { name: "jahr", beschriftung: "Jahr", typ: "zahl", pflicht: true },
+    { name: "betrag", beschriftung: "Jahresbetrag", typ: "euro", pflicht: true },
+    { name: "aktenzeichen", beschriftung: "Aktenzeichen", breit: true },
+    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
+  ];
+}
+
+export function grundsteuerWerte(g: { jahr: number; betragCent: number; aktenzeichen: Text; notiz: Text }): Record<string, string> {
+  return { jahr: String(g.jahr), betrag: centZuEingabe(g.betragCent), aktenzeichen: g.aktenzeichen ?? "", notiz: g.notiz ?? "" };
+}
+
+export function buchungWerte(b: {
+  art: string;
+  kategorie: string;
+  betragCent: number;
+  datum: Date;
+  beschreibung: Text;
+  steuerrelevant: boolean;
+  mietverhaeltnisId: Text;
+  dokumentId: Text;
+}): Record<string, string> {
+  return {
+    art: b.art,
+    kategorie: b.kategorie,
+    betrag: centZuEingabe(b.betragCent),
+    datum: datumZuEingabe(b.datum),
+    beschreibung: b.beschreibung ?? "",
+    steuerrelevant: b.steuerrelevant ? "ja" : "nein",
+    mietverhaeltnisId: b.mietverhaeltnisId ?? "",
+    dokumentId: b.dokumentId ?? "",
+  };
+}
+
+/** Anzeige des Orts einer Buchung oder eines Darlehens. */
+export function ortText(x: {
+  wohnobjekt: { name: string } | null;
+  wohnung: { bezeichnung: string; wohnobjekt: { name: string } } | null;
+}): string {
+  if (x.wohnung) return `${x.wohnung.wohnobjekt.name} · ${x.wohnung.bezeichnung}`;
+  return `${x.wohnobjekt?.name ?? ""} (am Objekt)`;
+}
+
+export function ortHref(x: { wohnobjektId: string | null; wohnungId: string | null }): string {
+  return x.wohnungId ? `/wohnungen/${x.wohnungId}?reiter=finanzen` : `/wohnobjekte/${x.wohnobjektId}`;
+}

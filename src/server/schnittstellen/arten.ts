@@ -46,13 +46,14 @@ import {
   type Felder,
 } from "./eingabe";
 import { emails } from "./emails";
+import { FINANZ_ARTEN } from "./finanzen";
 
 export type Filter = Record<string, string | boolean>;
 
 /** Beschreibung eines Listen-Filters: Name außen, Typ. */
 export interface FilterDef {
   name: string;
-  typ: "id" | "boolean";
+  typ: "id" | "boolean" | "text";
   beschreibung: string;
 }
 
@@ -66,7 +67,8 @@ export interface Art {
   /** Felder beim Anlegen bzw. Ändern (außen). Fehlen sie, ist die Art nur lesbar (z. B. E-Mails). */
   anlegenFelder?: Felder;
   aendernFelder?: Felder;
-  liste(akteur: Akteur, filter: Filter): Promise<unknown[]>;
+  /** In der Regel eine Liste; Buchungen liefern ein Objekt mit Seite und Summen. */
+  liste(akteur: Akteur, filter: Filter): Promise<unknown>;
   hole(akteur: Akteur, id: string): Promise<unknown>;
   /** `eingabe` ist ungeprüftes JSON. */
   anlegen?(akteur: Akteur, eingabe: unknown): Promise<unknown>;
@@ -246,7 +248,7 @@ const kontakte: Art = {
   },
 };
 
-export const ARTEN: readonly Art[] = [hausverwaltungen, wohnobjekte, wohnungen, mietverhaeltnisse, kontakte, emails];
+export const ARTEN: readonly Art[] = [hausverwaltungen, wohnobjekte, wohnungen, mietverhaeltnisse, kontakte, emails, ...FINANZ_ARTEN];
 
 export function findeArt(name: string): Art | undefined {
   return ARTEN.find((a) => a.name === name);

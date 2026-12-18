@@ -99,7 +99,11 @@ export async function loescheWohnobjekt(akteur: Akteur, id: string) {
   await db.$transaction(async (tx) => {
     const w = await tx.wohnobjekt.findUnique({
       where: { id },
-      include: { _count: { select: { wohnungen: true, dokumente: true, emails: true, emailRegeln: true, kontakte: true } } },
+      include: {
+        _count: {
+          select: { wohnungen: true, dokumente: true, emails: true, emailRegeln: true, kontakte: true, darlehen: true, buchungen: true },
+        },
+      },
     });
     if (!w) throw new NichtGefundenFehler(UNBEKANNT);
     pruefeLoeschbar("Das Wohnobjekt", [
@@ -108,6 +112,8 @@ export async function loescheWohnobjekt(akteur: Akteur, id: string) {
       [w._count.emails, "E-Mail", "E-Mails"],
       [w._count.emailRegeln, "E-Mail-Regel", "E-Mail-Regeln"],
       [w._count.kontakte, "Kontakt", "Kontakte"],
+      [w._count.darlehen, "Darlehen", "Darlehen"],
+      [w._count.buchungen, "Buchung", "Buchungen"],
     ]);
     await tx.wohnobjekt.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Wohnobjekt", id, { name: w.name });

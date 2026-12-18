@@ -1,0 +1,81 @@
+import { ListFilter } from "lucide-react";
+import Link from "next/link";
+import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
+import { buttonKlassen } from "@/components/ui/button";
+import { Karte } from "@/components/ui/karte";
+import { ART_BEZEICHNUNG, BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
+
+export interface FilterWerte {
+  jahr: string;
+  ort: string;
+  art: string;
+  kategorie: string;
+  steuerrelevant: string;
+}
+
+/** Filter der Buchungsliste als GET-Formular (bleibt im Reiter „Buchungen“). */
+export function BuchungsFilter({
+  werte,
+  jahre,
+  orte,
+  basis,
+}: {
+  werte: FilterWerte;
+  jahre: number[];
+  orte: AuswahlOption[];
+  basis: string;
+}) {
+  const gefiltert = Object.values(werte).some(Boolean);
+  const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
+  return (
+    <Karte className="mb-4 p-4">
+      <form method="get" action={basis} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+        <input type="hidden" name="reiter" value="buchungen" />
+        <label className={feld}>
+          Jahr
+          <Auswahl name="jahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} leer="alle" defaultValue={werte.jahr} />
+        </label>
+        <label className={feld}>
+          Ort
+          <Auswahl name="ort" optionen={orte} leer="alle" defaultValue={werte.ort} />
+        </label>
+        <label className={feld}>
+          Art
+          <Auswahl name="art" optionen={BUCHUNGS_ARTEN.map((a) => ({ wert: a, text: ART_BEZEICHNUNG[a] }))} leer="alle" defaultValue={werte.art} />
+        </label>
+        <label className={feld}>
+          Kategorie
+          <Auswahl
+            name="kategorie"
+            optionen={BUCHUNGS_KATEGORIEN.map((k) => ({ wert: k, text: KATEGORIE_BEZEICHNUNG[k] }))}
+            leer="alle"
+            defaultValue={werte.kategorie}
+          />
+        </label>
+        <label className={feld}>
+          Steuerrelevant
+          <Auswahl
+            name="steuerrelevant"
+            optionen={[
+              { wert: "ja", text: "nur steuerrelevante" },
+              { wert: "nein", text: "nur nicht steuerrelevante" },
+            ]}
+            leer="alle"
+            defaultValue={werte.steuerrelevant}
+          />
+        </label>
+        <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2 lg:col-span-5">
+          {gefiltert && (
+            <Link href={`${basis}?reiter=buchungen`} className={buttonKlassen("geist", "klein")}>
+              Filter zurücksetzen
+            </Link>
+          )}
+          <button type="submit" className={buttonKlassen("primaer", "klein")}>
+            <ListFilter aria-hidden />
+            Anwenden
+          </button>
+        </div>
+      </form>
+    </Karte>
+  );
+}
