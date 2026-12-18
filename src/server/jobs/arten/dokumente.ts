@@ -3,7 +3,9 @@
 
 import { extractText } from "unpdf";
 import { db } from "@/server/db";
-import { kiAufruf } from "@/server/ki/aufruf";
+import { kiAufruf, kiAufrufErsetzt } from "@/server/ki/aufruf";
+import type { AufrufEndpunkt } from "@/server/ki/endpunkt";
+import { aufrufEndpunkt, KeyNichtLesbarFehler, wirksamerEndpunkt } from "@/server/ki/wirksam";
 import { leseKiErgebnis } from "@/server/ki/vorschlag";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { EndgueltigerFehler, type AbgeholterJob, type JobArt } from "../registry";
@@ -18,7 +20,7 @@ function objektId(job: AbgeholterJob): string {
 }
 
 async function ladeDokument(id: string) {
-  const dok = await db.dokument.findUnique({ where: { id }, select: { id: true, sha256: true, mimeTyp: true } });
+  const dok = await db.dokument.findUnique({ where: { id }, select: { id: true, sha256: true, mimeTyp: true, text: true } });
   if (!dok) return null;
   if (!(await dateiVorhanden(dok.sha256))) throw new EndgueltigerFehler("Die Datei fehlt in der Ablage.");
   return { ...dok, inhalt: await leseAbgelegteDatei(dok.sha256) };
@@ -56,19 +58,53 @@ export const textAuslesen: JobArt = {
   },
 };
 
+/** Platzhalter, wenn Tests den Aufruf ersetzen und kein Endpunkt eingerichtet ist. */
+const TEST_ENDPUNKT: AufrufEndpunkt = { name: "Test", art: "ANTHROPIC", basisUrl: null, modell: "test", apiKey: null, kannDateien: true };
+
+async function endpunktFuerAuswertung(): Promise<AufrufEndpunkt> {
+  let endpunkt: AufrufEndpunkt | null;
+  try {
+    endpunkt = aufrufEndpunkt(await wirksamerEndpunkt());
+  } catch (fehler) {
+    if (fehler instanceof KeyNichtLesbarFehler) throw new EndgueltigerFehler(fehler.message);
+    throw fehler;
+  }
+  if (endpunkt) return endpunkt;
+  if (kiAufrufErsetzt()) return TEST_ENDPUNKT;
+  throw new EndgueltigerFehler("Die KI-Auswertung ist nicht eingerichtet (kein aktiver KI-Endpunkt).");
+}
+
+/** Text für Endpunkte ohne Dateien: gespeicherter Text, sonst jetzt auslesen (falls der Job dafür noch aussteht). */
+async function textFuer(dok: { text: string | null; inhalt: Buffer; mimeTyp: string }): Promise<string | null> {
+  if (dok.text?.trim()) return dok.text;
+  try {
+    return (await leseTextAus(dok.inhalt, dok.mimeTyp)) || null;
+  } catch {
+    return null;
+  }
+}
+
 export const kiAuswertung: JobArt = {
   async ausfuehren(job) {
     const dok = await ladeDokument(objektId(job));
     if (!dok) return;
-    const roh = await kiAufruf()({ inhalt: dok.inhalt, mimeTyp: dok.mimeTyp });
+    const endpunkt = await endpunktFuerAuswertung();
+    const text = endpunkt.art === "ANTHROPIC" ? dok.text : await textFuer(dok);
+    const roh = await kiAufruf()({ inhalt: dok.inhalt, mimeTyp: dok.mimeTyp, text }, endpunkt);
     const ergebnis = leseKiErgebnis(roh);
     if (!ergebnis) throw new EndgueltigerFehler("Die Antwort der KI hat nicht das erwartete Format.");
     await db.dokument.update({
       where: { id: dok.id },
-      data: { kiStatus: "FERTIG", kiErgebnis: ergebnis, kiZusammenfassung: ergebnis.zusammenfassung || null },
+      data: {
+        kiStatus: "FERTIG",
+        kiErgebnis: ergebnis,
+        kiZusammenfassung: ergebnis.zusammenfassung || null,
+        kiFehler: null,
+        kiAuswerter: `${endpunkt.name} (${endpunkt.modell})`.slice(0, 300),
+      },
     });
   },
-  async endgueltigGescheitert(job) {
-    await db.dokument.updateMany({ where: { id: objektId(job) }, data: { kiStatus: "FEHLER" } });
+  async endgueltigGescheitert(job, meldung) {
+    await db.dokument.updateMany({ where: { id: objektId(job) }, data: { kiStatus: "FEHLER", kiFehler: meldung.slice(0, 2000) } });
   },
 };

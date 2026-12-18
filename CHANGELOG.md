@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.6 – 18.12.2026
+
+KI-Endpunkte: Administratoren wählen in den Einstellungen, welche KI Dokumente auswertet – Anthropic oder ein lokales bzw. anderes Modell über eine OpenAI-kompatible Adresse (Ollama, LM Studio).
+
+### Neu
+
+- Einstellungen, Abschnitt „KI“ (nur für Administratoren): KI-Endpunkte anlegen, bearbeiten, löschen, aktivieren und deaktivieren; höchstens einer ist aktiv. Zustand in einem Satz („Keine KI eingerichtet“, „Aktiv: …“, „Aus der Umgebung: …“).
+- Art „OpenAI-kompatibel“: Anfrage an `{Adresse}/chat/completions` mit strukturierter Ausgabe (JSON-Schema); lehnt der Server das ab, zweiter Versuch im JSON-Modus. Ohne „Kann Dateien lesen“ geht nur der ausgelesene Text des Dokuments an das Modell.
+- „Verbindung testen“ schickt eine kleine Anfrage und zeigt Dauer bzw. Fehlermeldung; das Ergebnis steht am Endpunkt.
+- Der API-Key eines Endpunkts wird verschlüsselt gespeichert und nie wieder angezeigt (nur „Key hinterlegt“ bzw. die letzten 4 Zeichen). Beim Bearbeiten bleibt er erhalten, wenn das Feld leer bleibt; bei einer neuen Adresse muss er neu eingegeben werden.
+- Am Dokument stehen die Fehlermeldung einer gescheiterten Auswertung und welcher Endpunkt (Name, Modell) ausgewertet hat.
+- Hilfe: Abschnitt „KI einrichten“.
+
+### Geändert
+
+- Ist der KI-Endpunkt nicht erreichbar (Netzfehler, Zeitlimit, 5xx, 429), wird die Auswertung zurückgestellt, ohne einen Versuch zu verbrauchen – höchstens 24 Stunden lang. Abgelehnte Anfragen (401, 403, 404, 400) enden sofort mit Meldung.
+- `ANTHROPIC_API_KEY` aus der Umgebung gilt nur noch, solange in den Einstellungen kein KI-Endpunkt angelegt ist.
+
 ## 0.2.4 – 18.12.2026
 
 Verwaltung: Administratoren schalten weitere Personen in der Oberfläche frei und sehen das AuditLog.

@@ -46,4 +46,5 @@ Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, 
 ## Abweichungen von den übergreifenden Vorgaben
 
 - **KI-Auswertung per API:** Eine Abrechnung oder ein Dokument an die KI zu senden ist eine nach außen wirkende Aktion, ist hier aber über die REST-API mit Schreib-Key erlaubt (Wunsch des Eigentümers vom 18.12.2026). Über MCP bleibt sie gesperrt.
+- **KI-Endpunkte dürfen auf Adressen im eigenen Netz zeigen (nur durch Administratoren einstellbar):** Die Basisadresse eines OpenAI-kompatiblen KI-Endpunkts darf `localhost` und private Adressen enthalten, damit lokale Modelle (Ollama, LM Studio) nutzbar sind. Ausgleich: nur ADMIN über die Web-Sitzung, nur http/https, keine Zugangsdaten in der Adresse, keine Weiterleitungen, Zeit- und Größenlimit (Entwurf Abschnitt 7).
 - **Repository:** liegt vorerst auf GitHub, bis es im Brain ein Topic mit Repo gibt.

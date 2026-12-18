@@ -16,7 +16,7 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { holeDokument, listeOrte } from "@/server/dienste/dokumente";
-import { kiVerfuegbar } from "@/server/ki/aufruf";
+import { kiAnzeige } from "@/server/ki/aufruf";
 import { aendereDokumentAktion, loescheDokumentAktion, sendeAnKiAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Dokument" };
@@ -29,6 +29,7 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
   const d = await oder404(holeDokument(akteur, id));
   const schreiben = darfSchreiben(akteur);
   const ort = ortVon(d);
+  const kiEinrichtung = await kiAnzeige();
 
   let pfad: Pfad = [];
   if (d.wohnobjekt) pfad = [{ text: d.wohnobjekt.name, href: `/wohnobjekte/${d.wohnobjekt.id}` }];
@@ -139,17 +140,23 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
                 {d.kiFehler}
               </p>
             )}
+            {d.kiStatus === "LAEUFT" && d.kiFehler && <p className="text-xs text-gedaempft">{d.kiFehler}</p>}
+            {d.kiStatus === "FERTIG" && d.kiAuswerter && (
+              <p className="text-xs text-gedaempft">Ausgewertet von {d.kiAuswerter}.</p>
+            )}
             {schreiben && (
               <KiSendenKnopf
                 aktion={sendeAnKiAktion}
                 id={d.id}
-                verfuegbar={kiVerfuegbar()}
+                verfuegbar={kiEinrichtung.verfuegbar}
                 laeuft={d.kiStatus === "LAEUFT"}
                 erneut={d.kiStatus === "FERTIG" || d.kiStatus === "FEHLER"}
               />
             )}
             <p className="text-xs text-gedaempft">
-              Gesendet wird nur diese Datei an die Claude API von Anthropic; das Ergebnis ist ein Vorschlag.
+              {kiEinrichtung.auswerter
+                ? `Gesendet wird nur dieses Dokument (Datei oder ausgelesener Text) an ${kiEinrichtung.auswerter}; das Ergebnis ist ein Vorschlag.`
+                : "Gesendet wird nur dieses Dokument; das Ergebnis ist ein Vorschlag."}
             </p>
           </KarteInhalt>
         </Karte>

@@ -20,7 +20,7 @@ Aufbau wie das Digital Brain, damit dessen Muster übernommen werden können.
 | Suche | Postgres-Volltext (`tsvector`, deutsch) über Dokumenttext und E-Mails; keine Embeddings (Agent) |
 | MCP | Streamable HTTP, zustandslos, `/api/mcp`, nur per API-Key |
 | REST | `/api/v1/…`, dieselben API-Keys |
-| KI | optional, Claude API; ohne `ANTHROPIC_API_KEY` ist alles andere voll nutzbar |
+| KI | optional: Claude API oder OpenAI-kompatibel (Ollama, LM Studio), einstellbar unter Einstellungen › KI; ohne KI ist alles andere voll nutzbar |
 | Tests | Vitest (reine Logik und Dienste gegen eine `_test`-Datenbank) |
 | Betrieb | Docker-Stack `db`, `app`, `worker`; Healthcheck `/api/health` |
 
@@ -72,7 +72,7 @@ Abrechnung       art HAUSGELD|NEBENKOSTEN, jahr, zeitraumVon, zeitraumBis,
 Abrechnungsposten abrechnungId, bezeichnung, betragCent, umlagefaehig Boolean, schluessel?, reihenfolge
 Dokument         titel, kategorie KAUFVERTRAG|MIETVERTRAG|KORRESPONDENZ|ABRECHNUNG|RECHNUNG|PROTOKOLL|SONSTIGES,
                  datum?, dateiname, mimeTyp, groesse, sha256, text? (extrahiert), notiz?,
-                 kiStatus KEINE|LAEUFT|FERTIG|FEHLER, kiErgebnis Json?, kiZusammenfassung?,
+                 kiStatus KEINE|LAEUFT|FERTIG|FEHLER, kiErgebnis Json?, kiZusammenfassung?, kiFehler?, kiAuswerter?,
                  genau ein Ort: wohnobjektId? | wohnungId? | mietverhaeltnisId? | abrechnungId?  (zusätzlich emailId?, wenn aus Anhang)
 GmailVerbindung  nutzerId (eindeutig), adresse, refreshTokenVerschluesselt, historyId?, letzterAbrufAm?, letzterFehler?
 EmailRegel       muster (Adresse oder @domain), Ziel: hausverwaltungId? | wohnobjektId? | wohnungId? | mietverhaeltnisId?
@@ -101,15 +101,24 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/hausverwaltungen` | Liste und Detail |
 | `/postfach` | E-Mails, Filter „nicht zugeordnet“, Zuordnen, Regeln |
 | `/suche` | Volltext über Dokumente und E-Mails |
-| `/einstellungen` | API-Keys, Gmail-Verbindung, Nutzer und Einladungen, AuditLog |
+| `/einstellungen` | API-Keys, Gmail-Verbindung, Nutzer und Einladungen, KI-Endpunkte, AuditLog |
 | `/hilfe` | Kurzanleitung und Änderungsprotokoll |
 
 ## 7. KI-Auswertung („Abrechnung an die KI senden“)
 
-- Auslöser: Knopf an Dokument oder Abrechnung, oder `POST /api/v1/dokumente/{id}/ki-auswertung` (Schreib-Key). Legt einen Job an; der Worker schickt die Datei (PDF oder Bild) an die Claude API mit strukturiertem Ergebnis.
-- Ergebnis: Art, Titel, Jahr, Zeitraum, Absender, Gesamtbetrag, umlagefähig / nicht umlagefähig, Vorauszahlungen, Ergebnis, Einzelposten, Hinweise, Zusammenfassung. Wird am Dokument gespeichert und als **Vorschlag** für die Abrechnung angezeigt; übernommen wird erst nach Bestätigung.
-- Vorlage: `backend/src/services/documentParser.ts` im alten Stand (Git-Verlauf, Commit `806c1d1`). Modell über `ANTHROPIC_MODEL`, Standard `claude-opus-5-5`.
-- Das Modell bekommt keine Werkzeuge. Antworten sind Daten.
+- Auslöser: Knopf an Dokument oder Abrechnung, oder `POST /api/v1/dokumente/{id}/ki-auswertung` (Schreib-Key). Legt einen Job an; der Worker schickt das Dokument an den wirksamen KI-Endpunkt mit strukturiertem Ergebnis.
+- Ergebnis: Art, Titel, Jahr, Zeitraum, Absender, Gesamtbetrag, umlagefähig / nicht umlagefähig, Vorauszahlungen, Ergebnis, Einzelposten, Hinweise, Zusammenfassung. Wird am Dokument gespeichert (mit `kiAuswerter` = „Name (Modell)“, bei Fehlschlag `kiFehler`) und als **Vorschlag** für die Abrechnung angezeigt; übernommen wird erst nach Bestätigung.
+- Vorlage: `backend/src/services/documentParser.ts` im alten Stand (Git-Verlauf, Commit `806c1d1`).
+- Das Modell bekommt keine Werkzeuge. Antworten sind Daten und werden immer mit dem Zod-Schema geprüft.
+
+**KI-Endpunkte (ab 0.2.6, Agent nach Vorgabe des Eigentümers):**
+
+- Modell `KiEndpunkt`: `name`, `art` `ANTHROPIC` | `OPENAI_KOMPATIBEL`, `basisUrl?` (Pflicht bei `OPENAI_KOMPATIBEL`), `modell`, `apiKeyVerschluesselt?` (secret-box, eigener Zweck), `kannDateien` (bei `ANTHROPIC` immer wahr), `aktiv` (höchstens einer: Teil-Eindeutigkeit `WHERE aktiv`), `letzterTestAm?`, `letzterTestOk?`, `letzterTestMeldung?`.
+- Verwaltung nur ADMIN über die Web-Sitzung (Einstellungen › KI), nie über API-Keys, REST oder MCP. Der Key wird nie wieder ausgegeben (nur „hinterlegt“ bzw. letzte 4 Zeichen), steht nicht im AuditLog; beim Ändern bleibt er bei leerem Feld erhalten – außer Art oder Ursprung der Adresse ändern sich, dann muss er neu eingegeben werden.
+- `wirksamerEndpunkt()` (`src/server/ki/wirksam.ts`) ist die einzige Stelle, die bestimmt, was gilt: aktiver Endpunkt; ist kein Endpunkt angelegt, Rückfall `ANTHROPIC_API_KEY`/`ANTHROPIC_MODEL` (Standard `claude-opus-5-5`); sonst „keine KI“ (angelegt, aber keiner aktiv → kein Rückfall).
+- `basisUrl`: nur http/https, ohne Zugangsdaten, ohne Abfrage- und Fragmentteil. **Adressen im eigenen Netz und `localhost` sind erlaubt** (bewusste Ausnahme vom SSRF-Schutz, weil nur Administratoren sie setzen). Keine Weiterleitungen, Zeitlimit 5 min (Verbindungstest 15 s), Antwort höchstens 2 MB.
+- `OPENAI_KOMPATIBEL`: `POST {basisUrl}/chat/completions` per `fetch`, `response_format` `json_schema` (strict); bei 400 zweiter Versuch mit `json_object` und dem Schema in der Anweisung. Inhalt: PDF mit Text → Text; Bild bzw. PDF ohne Text → als Bild- bzw. Dateiteil nur mit `kannDateien`, sonst endet der Job sofort mit Meldung. Text höchstens 200 000 Zeichen.
+- Fehler: Netz, Zeitlimit, 408, 429, 5xx → Job zurückstellen, ohne einen Versuch zu verbrauchen (`ZurueckstellenFehler`, Wartezeit wachsend 30 s bis 30 min, höchstens 24 h ab Anlegen des Jobs, dann FEHLER). 3xx, 401, 403, 404, 400 (nach dem zweiten Versuch) → sofort endgültig. Fehlermeldungen der Gegenstelle werden gekürzt und Keys darin verdeckt.
 
 ## 8. Gmail
 

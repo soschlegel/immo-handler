@@ -20,6 +20,7 @@ const TABELLEN = [
   "Wohnobjekt",
   "Hausverwaltung",
   "Job",
+  "KiEndpunkt",
 ];
 
 /** Leert die Fachtabellen vor jedem Test und trennt am Ende die Verbindung. */
