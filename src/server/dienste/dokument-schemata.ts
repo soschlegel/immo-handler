@@ -2,8 +2,9 @@
 
 import { z } from "zod";
 import { leseEuroMitVorzeichen } from "@/lib/abrechnung";
+import { ABRECHNUNGS_ROLLEN } from "@/lib/abrechnungs-rolle";
 import { leseEuro } from "@/lib/geld";
-import { datumOpt, optText } from "./schemata";
+import { datumOpt, dezimalOpt, euroOpt, optText } from "./schemata";
 
 export const KATEGORIEN = [
   "KAUFVERTRAG",
@@ -32,12 +33,22 @@ export const freigabeOpt = () =>
       w === undefined || w === null ? undefined : w === true || ["on", "true", "ja", "1"].includes(String(w).toLowerCase()),
     );
 
+/**
+ * Rolle in der Abrechnung: fehlt sie, bleibt der gespeicherte Wert beim Ändern; leer oder null = keine Rolle.
+ */
+export const rolleOpt = () =>
+  z
+    .union([z.enum(ABRECHNUNGS_ROLLEN), z.literal(""), z.null()], { error: "Bitte eine gültige Rolle wählen." })
+    .optional()
+    .transform((w) => (w === "" ? null : w));
+
 export const dokumentSchema = z.object({
   titel: optText(200),
   kategorie,
   datum: datumOpt(),
   notiz: optText(2000),
   fuerMieter: freigabeOpt(),
+  abrechnungsRolle: rolleOpt(),
 });
 
 /** Ändern: Titel ist Pflicht (beim Anlegen kommt er notfalls aus dem Dateinamen). */
@@ -70,6 +81,13 @@ const wahr = z
   .transform((w) => w === true || (typeof w === "string" && ["on", "true", "ja", "1"].includes(w.toLowerCase())));
 
 export const postenSchema = z.object({
+  /** Id eines vorhandenen Postens (beim Ändern); leer = neuer Posten. */
+  id: optText(50),
+  /**
+   * Herkunft (Dokument derselben Abrechnung). Fehlt sie, bleibt sie bei vorhandenen Posten erhalten;
+   * leer = keine Herkunft.
+   */
+  dokumentId: z.string().trim().max(50).nullish(),
   bezeichnung: z
     .string({ error: "Bitte eine Bezeichnung angeben." })
     .trim()
@@ -104,6 +122,11 @@ export const abrechnungSchema = z.object({
   nichtUmlagefaehig: euroMitVorzeichenOpt(),
   vorauszahlungen: euroMitVorzeichenOpt(),
   ergebnis: euroMitVorzeichenOpt(),
+  messdienst: optText(100),
+  co2Kosten: euroOpt(),
+  /** Prozent 0–100 mit höchstens zwei Nachkommastellen, Ausgabe „40.5“. */
+  co2AnteilProzent: dezimalOpt(2, 100),
+  co2Anteil: euroOpt(),
   notiz: optText(2000),
   posten: z.array(postenSchema).max(200, "Höchstens 200 Posten.").default([]),
 });

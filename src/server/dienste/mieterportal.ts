@@ -122,7 +122,10 @@ export async function listeMeineAbrechnungen(akteur: Akteur, mietverhaeltnisId: 
   });
 }
 
-/** Eine eigene Abrechnung mit Posten, Summen und freigegebenen Dokumenten; keine Notiz, kein KI-Ergebnis. */
+/**
+ * Eine eigene Abrechnung mit Posten, Summen, CO2-Anteil des Vermieters und freigegebenen Dokumenten; keine Notiz,
+ * kein KI-Ergebnis, keine Herkunft der Posten.
+ */
 export async function holeMeineAbrechnung(akteur: Akteur, mietverhaeltnisId: string, abrechnungId: string) {
   const ids = await einMietverhaeltnis(akteur, mietverhaeltnisId);
   const a = await db.abrechnung.findFirst({
@@ -138,6 +141,10 @@ export async function holeMeineAbrechnung(akteur: Akteur, mietverhaeltnisId: str
       nichtUmlagefaehigCent: true,
       vorauszahlungenCent: true,
       ergebnisCent: true,
+      // CO2: nur Kosten und Anteil des Vermieters (kein Messdienst, keine Herkunft der Posten).
+      co2KostenCent: true,
+      co2AnteilVermieterProzent: true,
+      co2AnteilVermieterCent: true,
       posten: {
         select: { id: true, bezeichnung: true, betragCent: true, umlagefaehig: true, schluessel: true },
         orderBy: { reihenfolge: "asc" },

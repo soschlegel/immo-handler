@@ -1,7 +1,7 @@
 import { KeyRound, Receipt } from "lucide-react";
 import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
-import { abrechnungFelder, mvText } from "@/components/abrechnungen/felder";
+import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
@@ -66,6 +66,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
       werte={{ jahr: String(heute.getUTCFullYear() - 1) }}
       versteckt={{ wohnungId: w.id }}
       posten={[]}
+      co2Vorlagen={co2Vorlagen(auswahl.hausgeld)}
       absenden="Anlegen"
     />
   ) : null;

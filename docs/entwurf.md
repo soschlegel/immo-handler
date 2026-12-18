@@ -81,13 +81,16 @@ Abrechnung       art HAUSGELD|NEBENKOSTEN, jahr, zeitraumVon, zeitraumBis,
                  wohnungId (immer), mietverhaeltnisId? (Pflicht bei NEBENKOSTEN),
                  grundlageId? (NEBENKOSTEN → zugrunde liegende HAUSGELD-Abrechnung),
                  status ENTWURF|ERHALTEN|VERSENDET|ERLEDIGT,
-                 gesamtCent?, umlagefaehigCent?, nichtUmlagefaehigCent?, vorauszahlungenCent?, ergebnisCent? (positiv = Nachzahlung), notiz?
-Abrechnungsposten abrechnungId, bezeichnung, betragCent, umlagefaehig Boolean, schluessel?, reihenfolge
+                 gesamtCent?, umlagefaehigCent?, nichtUmlagefaehigCent?, vorauszahlungenCent?, ergebnisCent? (positiv = Nachzahlung), notiz?,
+                 messdienst?, co2KostenCent?, co2AnteilVermieterProzent? (Decimal 5,2; 0–100, CHECK), co2AnteilVermieterCent?
+Abrechnungsposten abrechnungId, bezeichnung, betragCent, umlagefaehig Boolean, schluessel?, reihenfolge,
+                 dokumentId? (Herkunft: Dokument derselben Abrechnung, SET NULL beim Löschen)
 Dokument         titel, kategorie KAUFVERTRAG|MIETVERTRAG|KORRESPONDENZ|ABRECHNUNG|RECHNUNG|PROTOKOLL|SONSTIGES,
                  datum?, dateiname, mimeTyp, groesse, sha256, text? (extrahiert), notiz?,
                  kiStatus KEINE|LAEUFT|FERTIG|FEHLER, kiErgebnis Json?, kiZusammenfassung?, kiFehler?, kiAuswerter?,
                  genau ein Ort: wohnobjektId? | wohnungId? | mietverhaeltnisId? | abrechnungId?  (zusätzlich emailId?, wenn aus Anhang),
-                 fuerMieter Boolean (nur am Mietverhältnis, an NEBENKOSTEN-Abrechnungen und am Wohnobjekt)
+                 fuerMieter Boolean (nur am Mietverhältnis, an NEBENKOSTEN-Abrechnungen und am Wohnobjekt),
+                 abrechnungsRolle? HAUSGELDABRECHNUNG|HEIZKOSTENABRECHNUNG|ANSCHREIBEN|BELEG|SONSTIGES (nur mit abrechnungId, CHECK)
 GmailVerbindung  nutzerId (eindeutig), adresse, refreshTokenVerschluesselt, historyId?, letzterAbrufAm?, letzterFehler?,
                  importMonate? (Standard 12, leer = alles), neuVerbindenNoetig, erledigteAdressen[], letzterVollstaendigerAbrufAm?,
                  letztesErgebnis Json?, abrufLaeuftBis? (Sperre)
@@ -113,6 +116,8 @@ Regeln:
 - Löschen eines Wohnobjekts oder einer Wohnung nur, wenn nichts mehr daran hängt.
 - Mieter behalten beim Ändern des Mietverhältnisses ihre Id (Abgleich per Id: aktualisieren, neu anlegen, entfernte löschen). Einen Mieter mit nicht gesperrtem Zugang entfernen oder die E-Mail eines Mieters mit Zugang ändern ist nicht erlaubt; ein Mietverhältnis mit aktivem Zugang lässt sich nicht löschen.
 - Freigabe für Mieter: beim Umhängen an einen nicht erlaubten Ort (Wohnung, HAUSGELD-Abrechnung) fällt `fuerMieter` weg. Mieter sehen Dokumente an NEBENKOSTEN-Abrechnungen erst ab Status `VERSENDET`.
+- CO2-Kosten (ab 0.2.9): `co2AnteilVermieterCent` wird aus `co2KostenCent` × Prozent vorgeschlagen (kaufmännisch gerundet), ein eingegebener Betrag hat Vorrang. `NEBENKOSTEN`: Ergebnis = umlagefähig − CO2-Anteil Vermieter − Vorauszahlungen; der Anteil ist höchstens so groß wie die CO2-Kosten und die umlagefähigen Kosten. `HAUSGELD`: CO2 nur Angabe. Die Werte der Grundlage (`grundlageId`) bietet das Formular als Vorschlag an. Keine Berechnung der Einstufung (Stufenmodell).
+- Rolle in der Abrechnung (ab 0.2.9): nur an Dokumenten mit `abrechnungId`; fällt beim Umhängen an einen anderen Ort weg (zugleich verlieren Posten mit diesem Dokument als Herkunft ihre `dokumentId`). Posten werden beim Ändern der Abrechnung per Id abgeglichen und behalten ihre Herkunft; eine angegebene `dokumentId` muss ein Dokument derselben Abrechnung sein.
 - Finanzen (Paket „Finanzen“, ab 0.2.10, vom Eigentümer am 18.12.2026 aus dem Altbestand übernommen): Ort von Darlehen, Grundsteuer und Buchungen ist nach dem Anlegen fest. Kategorie je Art und Vorgabe „steuerrelevant“ (Tilgung und Nebenkosten-Vorauszahlung nein, sonst ja; überschreibbar) in `src/lib/finanzen.ts`. Beleg einer Buchung (Agent): Dokument desselben Orts, bei einer Wohnung auch eines ihrer Mietverhältnisse oder Abrechnungen. Darlehen, Grundsteuer und Buchungen zählen zur Löschsperre von Wohnobjekt, Wohnung und Mietverhältnis; Löschen wie Kontakte (`darfUnterangabeLoeschen`). Steuer-Report (`src/lib/steuer-report.ts`): nur steuerrelevante Buchungen des Kalenderjahres; Buchungen am Wohnobjekt getrennt, nicht verteilt; erfasste Grundsteuer zählt nur, wenn es für die Wohnung im Jahr keine Ausgabe-Buchung der Kategorie GRUNDSTEUER gibt (gleich ob steuerrelevant). Keine Steuerberechnung (AfA, Anlage V, Zinsanteil), kein Tilgungsplan, keine Bankanbindung.
 - Kontakte: mindestens Name oder Firma; der Ort ist nach dem Anlegen fest. Kontakte zählen zur Löschsperre von Wohnobjekt und Mietverhältnis. Einen Kontakt löschen darf ab `EDITOR` jede Person über die Web-Sitzung (Unterangabe wie ein Mieter), nie ein Key.
 
@@ -142,7 +147,8 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 ## 7. KI-Auswertung („Abrechnung an die KI senden“)
 
 - Auslöser: Knopf an Dokument oder Abrechnung, oder `POST /api/v1/dokumente/{id}/ki-auswertung` (Schreib-Key). Legt einen Job an; der Worker schickt das Dokument an den wirksamen KI-Endpunkt mit strukturiertem Ergebnis.
-- Ergebnis: Art, Titel, Jahr, Zeitraum, Absender, Gesamtbetrag, umlagefähig / nicht umlagefähig, Vorauszahlungen, Ergebnis, Einzelposten, Hinweise, Zusammenfassung. Wird am Dokument gespeichert (mit `kiAuswerter` = „Name (Modell)“, bei Fehlschlag `kiFehler`) und als **Vorschlag** für die Abrechnung angezeigt; übernommen wird erst nach Bestätigung.
+- Ergebnis: Art, Dokumentart (Rolle), Titel, Jahr, Zeitraum, Absender, Gesamtbetrag, umlagefähig / nicht umlagefähig, Vorauszahlungen, Ergebnis, Messdienst, CO2-Kosten gesamt, CO2-Anteil Vermieter in % und €, Einzelposten, Hinweise, Zusammenfassung. Die Felder ab 0.2.9 sind im Zod-Schema optional (ältere Ergebnisse bleiben lesbar); das JSON-Schema bleibt strikt (alle Felder Pflicht, für Anthropic und OpenAI-kompatibel gleich). Wird am Dokument gespeichert (mit `kiAuswerter` = „Name (Modell)“, bei Fehlschlag `kiFehler`) und als **Vorschlag** für die Abrechnung angezeigt; übernommen wird erst nach Bestätigung.
+- Je Dokument ein Vorschlag (ab 0.2.9): „Übernehmen“ wirkt je Dokument und setzt nur die Kopf-Felder seiner Rolle (gesetzte Rolle, sonst die erkannte; ältere Ergebnisse mit Art wie Hausgeldabrechnung): Hausgeldabrechnung → Zeitraum, Summen (nur ohne Posten), Vorauszahlungen (nur an `HAUSGELD`-Abrechnungen); Heizkostenabrechnung → Messdienst, CO2-Felder; sonst nichts. Seine Posten ersetzen nur die Posten mit derselben Herkunft (Rückfrage, wenn es welche gibt); Posten anderer Dokumente und von Hand bleiben. Danach Summen aus allen Posten und Ergebnis neu. Die Vorschau zeigt die geänderten Felder (vorher → nachher) und Posten; Rechnung und Speichern nutzen dieselbe reine Funktion (`src/server/ki/uebernahme.ts`). Die erkannte Rolle wird nur vorgeschlagen und auf Wunsch (`rolleSetzen`) gesetzt.
 - Vorlage: `backend/src/services/documentParser.ts` im alten Stand (Git-Verlauf, Commit `806c1d1`).
 - Das Modell bekommt keine Werkzeuge. Antworten sind Daten und werden immer mit dem Zod-Schema geprüft.
 

@@ -8,7 +8,8 @@ import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { leseEuroMitVorzeichen, summenAusPosten } from "@/lib/abrechnung";
 import { formatiereEuro, leseEuro } from "@/lib/geld";
-import type { PostenWerte } from "./felder";
+import { Co2Felder } from "./co2-felder";
+import type { Co2Vorlage, Co2Werte, PostenWerte } from "./felder";
 
 const LEER: PostenWerte = { bezeichnung: "", betrag: "", umlagefaehig: false, schluessel: "" };
 
@@ -33,6 +34,8 @@ function PostenListe({ start, fehler }: { start: PostenWerte[]; fehler: Record<s
       {zeilen.length === 0 && <p className="text-sm text-gedaempft">Noch keine Posten. Summen lassen sich auch direkt eingeben.</p>}
       {zeilen.map(({ schluessel, werte }, i) => (
         <div key={schluessel} className="relative rounded-lg border border-rand bg-flaeche-2/40 p-3 pr-9">
+          {werte.id && <input type="hidden" name={`posten.${i}.id`} value={werte.id} />}
+          {werte.herkunft && <p className="mb-2 truncate text-xs text-gedaempft">aus „{werte.herkunft}“</p>}
           <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <Formularfeld id={`${basis}-${schluessel}-b`} beschriftung="Bezeichnung" pflicht fehler={fehler[`posten.${i}.bezeichnung`]}>
               <Eingabefeld
@@ -102,7 +105,24 @@ function PostenListe({ start, fehler }: { start: PostenWerte[]; fehler: Record<s
   );
 }
 
-/** Dialog zum Anlegen oder Bearbeiten einer Abrechnung samt Posten. */
-export function AbrechnungDialog({ posten, ...props }: Omit<FormularDialogProps, "zusatz"> & { posten: PostenWerte[] }) {
-  return <FormularDialog {...props} zusatz={(fehler) => <PostenListe start={posten} fehler={fehler} />} />;
+const CO2_LEER: Co2Werte = { messdienst: "", co2Kosten: "", co2AnteilProzent: "", co2Anteil: "" };
+
+/** Dialog zum Anlegen oder Bearbeiten einer Abrechnung samt CO2-Kosten und Posten. */
+export function AbrechnungDialog({
+  posten,
+  co2 = CO2_LEER,
+  co2Vorlagen = [],
+  ...props
+}: Omit<FormularDialogProps, "zusatz"> & { posten: PostenWerte[]; co2?: Co2Werte; co2Vorlagen?: Co2Vorlage[] }) {
+  return (
+    <FormularDialog
+      {...props}
+      zusatz={(fehler) => (
+        <>
+          <Co2Felder start={co2} vorlagen={co2Vorlagen} fehler={fehler} />
+          <PostenListe start={posten} fehler={fehler} />
+        </>
+      )}
+    />
+  );
 }

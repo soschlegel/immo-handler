@@ -1,17 +1,26 @@
 import { Mail, Phone, Receipt, UserRound } from "lucide-react";
 import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
-import { abrechnungFelder, mvText } from "@/components/abrechnungen/felder";
+import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import {
+  FormularDialog,
+  LoeschenDialog,
+} from "@/components/formular/formular-dialog";
 import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { ZugangSteuerung } from "@/components/mieter-zugang/zugang-steuerung";
-import { BEENDEN_FELDER, MIETVERHAELTNIS_FELDER } from "@/components/stammdaten/felder";
-import { mieterWerte, mietverhaeltnisWerte } from "@/components/stammdaten/werte";
+import {
+  BEENDEN_FELDER,
+  MIETVERHAELTNIS_FELDER,
+} from "@/components/stammdaten/felder";
+import {
+  mieterWerte,
+  mietverhaeltnisWerte,
+} from "@/components/stammdaten/werte";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -23,19 +32,32 @@ import { heute as heuteBerechnen } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { istAktuell } from "@/lib/zeitraum";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten } from "@/server/access/regeln";
+import {
+  darfSchreiben,
+  darfUnterangabeLoeschen,
+  darfVerwalten,
+} from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
-import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
+import {
+  abrechnungsAuswahl,
+  listeAbrechnungen,
+} from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 import { listeZugaenge } from "@/server/dienste/mieter-zugang";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
-import { aendereMietverhaeltnisAktion, beendeMietverhaeltnisAktion, loescheMietverhaeltnisAktion } from "../aktionen";
+import {
+  aendereMietverhaeltnisAktion,
+  beendeMietverhaeltnisAktion,
+  loescheMietverhaeltnisAktion,
+} from "../aktionen";
 
 export const metadata: Metadata = { title: "Mietverhältnis" };
 
-export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietverhaeltnisse/[id]">) {
+export default async function MietverhaeltnisSeite({
+  params,
+}: PageProps<"/mietverhaeltnisse/[id]">) {
   const { id } = await params;
   const akteur = await akteurFuerSeite();
   const mv = await oder404(holeMietverhaeltnis(akteur, id));
@@ -45,13 +67,17 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
   const versteckt = { id: mv.id, baseVersion: String(mv.version) };
   const warmmiete = mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0);
   const zeitraum = zeitraumText(mv.beginn, mv.ende);
-  const [abrechnungen, dokumente, auswahl, emails, zugaenge] = await Promise.all([
-    listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
-    listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }),
-    schreiben ? abrechnungsAuswahl(akteur, mv.wohnung.id) : null,
-    listeEmails(akteur, { ort: { art: "mietverhaeltnis", id: mv.id }, proSeite: 20 }),
-    darfVerwalten(akteur) ? listeZugaenge(akteur, mv.id) : null,
-  ]);
+  const [abrechnungen, dokumente, auswahl, emails, zugaenge] =
+    await Promise.all([
+      listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
+      listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }),
+      schreiben ? abrechnungsAuswahl(akteur, mv.wohnung.id) : null,
+      listeEmails(akteur, {
+        ort: { art: "mietverhaeltnis", id: mv.id },
+        proSeite: 20,
+      }),
+      darfVerwalten(akteur) ? listeZugaenge(akteur, mv.id) : null,
+    ]);
   const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
   const abrechnungAnlegen = auswahl ? (
     <AbrechnungDialog
@@ -63,11 +89,18 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
       felder={abrechnungFelder({
         artFest: true,
         mietverhaeltnisse: [{ wert: mv.id, text: mvText(mv) }],
-        hausgeld: auswahl.hausgeld.map((h) => ({ wert: h.id, text: `Hausgeld ${h.jahr}` })),
+        hausgeld: auswahl.hausgeld.map((h) => ({
+          wert: h.id,
+          text: `Hausgeld ${h.jahr}`,
+        })),
       })}
-      werte={{ jahr: String(heute.getUTCFullYear() - 1), mietverhaeltnisId: mv.id }}
+      werte={{
+        jahr: String(heute.getUTCFullYear() - 1),
+        mietverhaeltnisId: mv.id,
+      }}
       versteckt={{ wohnungId: mv.wohnung.id, art: "NEBENKOSTEN" }}
       posten={[]}
+      co2Vorlagen={co2Vorlagen(auswahl.hausgeld)}
       absenden="Anlegen"
     />
   ) : null;
@@ -78,8 +111,14 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
         vorzeile={
           <Brotkrumen
             pfad={[
-              { text: mv.wohnung.wohnobjekt.name, href: `/wohnobjekte/${mv.wohnung.wohnobjekt.id}` },
-              { text: mv.wohnung.bezeichnung, href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse` },
+              {
+                text: mv.wohnung.wohnobjekt.name,
+                href: `/wohnobjekte/${mv.wohnung.wohnobjekt.id}`,
+              },
+              {
+                text: mv.wohnung.bezeichnung,
+                href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse`,
+              },
               { text: "Mietverhältnis" },
             ]}
           />
@@ -118,33 +157,53 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
               />
             )}
             {darfVerwalten(akteur) && (
-              <LoeschenDialog aktion={loescheMietverhaeltnisAktion} id={mv.id} was="Mietverhältnis" />
+              <LoeschenDialog
+                aktion={loescheMietverhaeltnisAktion}
+                id={mv.id}
+                was="Mietverhältnis"
+              />
             )}
           </>
         }
       />
+      {/* Zwei unabhängige Spalten, damit eine kurze Karte keine Lücke unter sich lässt. */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Karte className="self-start">
-          <KarteKopf titel="Vertrag" />
-          <KarteInhalt>
-            <Datenliste
-              eintraege={[
-                { titel: "Zeitraum", wert: zeitraum, breit: true },
-                { titel: "Kaltmiete", wert: formatiereEuro(mv.kaltmieteCent) },
-                { titel: "Nebenkosten-Vorauszahlung", wert: formatiereEuro(mv.nebenkostenVorauszahlungCent) },
-                { titel: "Warmmiete", wert: formatiereEuro(warmmiete) },
-                { titel: "Kaution", wert: formatiereEuro(mv.kautionCent) },
-                { titel: "Notiz", wert: mv.notiz, breit: true },
-              ]}
-            />
-          </KarteInhalt>
-        </Karte>
         <div className="flex min-w-0 flex-col gap-6 self-start">
           <Karte>
-            <KarteKopf titel={mv.mieter.length === 1 ? "Mieter" : `Mieter (${mv.mieter.length})`} />
+            <KarteKopf titel="Vertrag" />
+            <KarteInhalt>
+              <Datenliste
+                eintraege={[
+                  { titel: "Zeitraum", wert: zeitraum, breit: true },
+                  {
+                    titel: "Kaltmiete",
+                    wert: formatiereEuro(mv.kaltmieteCent),
+                  },
+                  {
+                    titel: "Nebenkosten-Vorauszahlung",
+                    wert: formatiereEuro(mv.nebenkostenVorauszahlungCent),
+                  },
+                  { titel: "Warmmiete", wert: formatiereEuro(warmmiete) },
+                  { titel: "Kaution", wert: formatiereEuro(mv.kautionCent) },
+                  { titel: "Notiz", wert: mv.notiz, breit: true },
+                ]}
+              />
+            </KarteInhalt>
+          </Karte>
+          <Karte>
+            <KarteKopf
+              titel={
+                mv.mieter.length === 1
+                  ? "Mieter"
+                  : `Mieter (${mv.mieter.length})`
+              }
+            />
             <ul className="divide-y divide-rand">
               {mv.mieter.map((m) => (
-                <li key={m.id} className="flex items-start gap-3 px-5 py-3.5 text-sm">
+                <li
+                  key={m.id}
+                  className="flex items-start gap-3 px-5 py-3.5 text-sm"
+                >
                   <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-flaeche-2 text-gedaempft">
                     <UserRound className="size-4" aria-hidden />
                   </span>
@@ -168,7 +227,9 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
                         {m.telefon}
                       </a>
                     )}
-                    {!m.email && !m.telefon && <p className="text-gedaempft">Keine Kontaktdaten</p>}
+                    {!m.email && !m.telefon && (
+                      <p className="text-gedaempft">Keine Kontaktdaten</p>
+                    )}
                     {zugangVon.has(m.id) && (
                       <ZugangSteuerung
                         mieterId={m.id}
@@ -176,7 +237,8 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
                         hatEmail={Boolean(m.email)}
                         zugang={{
                           art: zugangVon.get(m.id)!.art,
-                          linkBis: zugangVon.get(m.id)!.linkBis?.getTime() ?? null,
+                          linkBis:
+                            zugangVon.get(m.id)!.linkBis?.getTime() ?? null,
                         }}
                       />
                     )}
@@ -196,28 +258,40 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
           />
         </div>
 
-        <section aria-labelledby="abrechnungen-titel" className="min-w-0">
-          <div className="mb-3 flex items-center justify-between gap-4">
-            <h2 id="abrechnungen-titel" className="text-base font-semibold tracking-tight">
-              Abrechnungen an den Mieter
-            </h2>
-            {abrechnungen.length > 0 && abrechnungAnlegen}
-          </div>
-          {abrechnungen.length === 0 ? (
-            <LeererZustand icon={Receipt} titel="Noch keine Nebenkostenabrechnung" aktion={abrechnungAnlegen} className="py-10" />
-          ) : (
-            <AbrechnungsTabelle abrechnungen={abrechnungen} />
-          )}
-        </section>
+        <div className="flex min-w-0 flex-col gap-6 self-start">
+          <section aria-labelledby="abrechnungen-titel" className="min-w-0">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h2
+                id="abrechnungen-titel"
+                className="text-base font-semibold tracking-tight"
+              >
+                Abrechnungen an den Mieter
+              </h2>
+              {abrechnungen.length > 0 && abrechnungAnlegen}
+            </div>
+            {abrechnungen.length === 0 ? (
+              <LeererZustand
+                icon={Receipt}
+                titel="Noch keine Nebenkostenabrechnung"
+                aktion={abrechnungAnlegen}
+                className="py-10"
+              />
+            ) : (
+              <AbrechnungsTabelle abrechnungen={abrechnungen} />
+            )}
+          </section>
 
-        <DokumentenListe
-          dokumente={dokumente}
-          ort={{ art: "mietverhaeltnis", id: mv.id }}
-          schreiben={schreiben}
-          standardKategorie="MIETVERTRAG"
-          ueberschrift="Vertrag und Korrespondenz"
-        />
+          <DokumentenListe
+            dokumente={dokumente}
+            ort={{ art: "mietverhaeltnis", id: mv.id }}
+            schreiben={schreiben}
+            standardKategorie="MIETVERTRAG"
+            ueberschrift="Vertrag und Korrespondenz"
+          />
+        </div>
+      </div>
 
+      <div className="mt-6">
         <EmailListe
           emails={emails.eintraege}
           ohneOrt
@@ -225,7 +299,10 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
           leerText="E-Mails der Mieter und weiteren Kontakte dieses Mietverhältnisses erscheinen hier."
           aktionen={
             emails.gesamt > emails.eintraege.length && (
-              <Link href={`/postfach?ort=mietverhaeltnis:${mv.id}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+              <Link
+                href={`/postfach?ort=mietverhaeltnis:${mv.id}`}
+                className="text-sm font-medium text-akzent underline-offset-4 hover:underline"
+              >
                 Alle {emails.gesamt} im Postfach
               </Link>
             )

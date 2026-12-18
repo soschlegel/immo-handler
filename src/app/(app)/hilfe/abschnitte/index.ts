@@ -1,6 +1,7 @@
 // Abschnitte der Hilfe-Seite in Anzeige-Reihenfolge. Je Abschnitt eine Datei in diesem Ordner; ein Paket fügt
 // eine Datei hinzu und eine Zeile in dieser Liste (AGENTS.md, Projektregeln).
 
+import { Abrechnungsteile } from "./abrechnungsteile";
 import { ApiKeys } from "./api-keys";
 import { BestandErfassen } from "./bestand-erfassen";
 import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
@@ -18,6 +19,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   BestandErfassen,
   Kontakte,
   DokumenteAbrechnungen,
+  Abrechnungsteile,
   KiEinrichten,
   ApiKeys,
   Personen,

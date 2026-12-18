@@ -27,15 +27,22 @@ export function summenAusPosten(posten: PostenBetrag[]): Summen {
 
 /**
  * Ergebnis (positiv = Nachzahlung): bei HAUSGELD Gesamtbetrag minus Vorauszahlungen, bei NEBENKOSTEN
- * umlagefähiger Anteil minus Vorauszahlungen des Mieters. Null, wenn einer der Beträge fehlt.
+ * umlagefähiger Anteil minus Anteil des Vermieters an den CO2-Kosten minus Vorauszahlungen des Mieters.
+ * Bei HAUSGELD ist der CO2-Anteil nur Angabe. Null, wenn einer der nötigen Beträge fehlt.
  */
 export function ergebnisVorschlag(
   art: AbrechnungsArt,
-  werte: { gesamtCent: number | null; umlagefaehigCent: number | null; vorauszahlungenCent: number | null },
+  werte: {
+    gesamtCent: number | null;
+    umlagefaehigCent: number | null;
+    vorauszahlungenCent: number | null;
+    co2AnteilVermieterCent?: number | null;
+  },
 ): number | null {
   const basis = art === "HAUSGELD" ? werte.gesamtCent : werte.umlagefaehigCent;
   if (basis === null || werte.vorauszahlungenCent === null) return null;
-  return basis - werte.vorauszahlungenCent;
+  const co2 = art === "NEBENKOSTEN" ? (werte.co2AnteilVermieterCent ?? 0) : 0;
+  return basis - co2 - werte.vorauszahlungenCent;
 }
 
 export interface AbrechnungsBetraege {
@@ -48,13 +55,15 @@ export interface AbrechnungsBetraege {
 
 /**
  * Ergänzt leere Beträge um Vorschläge: Summen aus den Posten (nur wenn es Posten gibt), Vorauszahlungen
- * aus `vorauszahlungenCent` (z. B. aus dem Mietverhältnis), Ergebnis daraus. Eingegebene Werte bleiben.
+ * aus `vorauszahlungenCent` (z. B. aus dem Mietverhältnis), Ergebnis daraus (bei NEBENKOSTEN abzüglich
+ * `co2AnteilVermieterCent`). Eingegebene Werte bleiben.
  */
 export function ergaenzeVorschlaege(
   art: AbrechnungsArt,
   eingabe: AbrechnungsBetraege,
   posten: PostenBetrag[],
   vorauszahlungenCent: number | null,
+  co2AnteilVermieterCent: number | null = null,
 ): AbrechnungsBetraege {
   const summen = posten.length > 0 ? summenAusPosten(posten) : null;
   const gesamtCent = eingabe.gesamtCent ?? summen?.gesamtCent ?? null;
@@ -68,8 +77,62 @@ export function ergaenzeVorschlaege(
     vorauszahlungenCent: vorauszahlungen,
     ergebnisCent:
       eingabe.ergebnisCent ??
-      ergebnisVorschlag(art, { gesamtCent, umlagefaehigCent, vorauszahlungenCent: vorauszahlungen }),
+      ergebnisVorschlag(art, { gesamtCent, umlagefaehigCent, vorauszahlungenCent: vorauszahlungen, co2AnteilVermieterCent }),
   };
+}
+
+// ---------------------------------------------------------------------------
+// CO2-Kosten (Kohlendioxidkostenaufteilungsgesetz): nur Erfassen und Abziehen, keine Einstufung.
+// ---------------------------------------------------------------------------
+
+/** Prozent mit höchstens zwei Nachkommastellen → Hundertstel-Prozent als ganze Zahl („40,5“ → 4050). */
+export function prozentZuHundertstel(prozent: string | number | null | undefined): number | null {
+  if (prozent === null || prozent === undefined || prozent === "") return null;
+  const n = typeof prozent === "number" ? prozent : Number(String(prozent).trim().replace(",", "."));
+  if (!Number.isFinite(n) || n < 0 || n > 100) return null;
+  return Math.round(n * 100);
+}
+
+/**
+ * Vorschlag für den Anteil des Vermieters: CO2-Kosten × Prozent, kaufmännisch auf ganze Cent gerundet
+ * (halbe Cent weg von null). Null, wenn Kosten oder Prozent fehlen.
+ */
+export function co2AnteilVorschlag(co2KostenCent: number | null, prozent: string | number | null): number | null {
+  const hundertstel = prozentZuHundertstel(prozent);
+  if (co2KostenCent === null || hundertstel === null) return null;
+  const produkt = co2KostenCent * hundertstel; // in 1/10 000 Cent, ganzzahlig
+  const betrag = Math.floor((Math.abs(produkt) + 5000) / 10000);
+  return produkt < 0 ? -betrag : betrag;
+}
+
+export interface Co2Angaben {
+  co2KostenCent: number | null;
+  co2AnteilVermieterProzent: string | number | null;
+  co2AnteilVermieterCent: number | null;
+}
+
+/** Wirksamer Anteil des Vermieters: eingegebener Betrag hat Vorrang, sonst der Vorschlag aus Prozent. */
+export function co2AnteilWirksam(c: Co2Angaben): number | null {
+  return c.co2AnteilVermieterCent ?? co2AnteilVorschlag(c.co2KostenCent, c.co2AnteilVermieterProzent);
+}
+
+export const MELDUNG_CO2_UEBER_KOSTEN = "Der Anteil des Vermieters darf nicht größer sein als die CO2-Kosten.";
+export const MELDUNG_CO2_UEBER_UMLAGEFAEHIG = "Der Anteil des Vermieters darf nicht größer sein als die umlagefähigen Kosten.";
+
+/**
+ * Grenzen des CO2-Anteils (Feldfehler unter `co2Anteil`): nicht größer als die CO2-Kosten, bei NEBENKOSTEN
+ * nicht größer als die umlagefähigen Kosten. Fehlt eine Vergleichsgröße, entfällt die Prüfung.
+ */
+export function pruefeCo2Anteil(
+  art: AbrechnungsArt,
+  anteilCent: number | null,
+  co2KostenCent: number | null,
+  umlagefaehigCent: number | null,
+): string | null {
+  if (anteilCent === null) return null;
+  if (co2KostenCent !== null && anteilCent > co2KostenCent) return MELDUNG_CO2_UEBER_KOSTEN;
+  if (art === "NEBENKOSTEN" && umlagefaehigCent !== null && anteilCent > umlagefaehigCent) return MELDUNG_CO2_UEBER_UMLAGEFAEHIG;
+  return null;
 }
 
 const monatsErster = (jahr: number, monat: number) => Date.UTC(jahr, monat, 1);

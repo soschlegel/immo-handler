@@ -201,12 +201,22 @@ describe.skipIf(!hatTestDatenbank)("Abrechnungen (Datenbank)", () => {
       expect(vorschlaege[0].vorschlag).toMatchObject({ gesamtCent: 250000, posten: [{ betragCent: 150000 }, { betragCent: 100000 }] });
 
       await expect(uebernimmKiVorschlag(viewer, a.id, 1, { dokumentId: dok.id })).rejects.toBeInstanceOf(VerbotenFehler);
-      const ohne = await uebernimmKiVorschlag(editor, a.id, 1, { dokumentId: dok.id }).catch((x) => x);
+      // Von Hand angelegte Posten bleiben stehen; die Posten des Dokuments kommen dazu (ohne Rückfrage).
+      const neu = await uebernimmKiVorschlag(editor, a.id, 1, { dokumentId: dok.id });
+      expect(neu).toMatchObject({ version: 2, gesamtCent: 450000, vorauszahlungenCent: 240000, ergebnisCent: 210000 });
+      expect((await holeAbrechnung(viewer, a.id)).posten.map((p) => p.bezeichnung)).toEqual([
+        "Grundsteuer",
+        "Verwaltung",
+        "Wasser",
+        "Heizung",
+        "Instandhaltung",
+      ]);
+      // Zweites Übernehmen ersetzt die eigenen Posten erst nach Bestätigung.
+      const ohne = await uebernimmKiVorschlag(editor, a.id, 2, { dokumentId: dok.id }).catch((x) => x);
       expect(ohne).toBeInstanceOf(RegelFehler);
-      expect(ohne.message).toMatch(/3 Posten/);
-      const neu = await uebernimmKiVorschlag(editor, a.id, 1, { dokumentId: dok.id, postenErsetzen: "on" });
-      expect(neu).toMatchObject({ version: 2, gesamtCent: 250000, vorauszahlungenCent: 240000, ergebnisCent: 10000 });
-      expect((await holeAbrechnung(viewer, a.id)).posten.map((p) => p.bezeichnung)).toEqual(["Heizung", "Instandhaltung"]);
+      expect(ohne.message).toMatch(/2 Posten/);
+      await uebernimmKiVorschlag(editor, a.id, 2, { dokumentId: dok.id, postenErsetzen: "on" });
+      expect((await holeAbrechnung(viewer, a.id)).posten).toHaveLength(5);
     });
   });
 });

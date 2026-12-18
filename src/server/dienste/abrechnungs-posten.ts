@@ -1,0 +1,53 @@
+// Posten einer Abrechnung beim Ändern per Id abgleichen (Paket „Abrechnungsteile“). Nur innerhalb einer
+// Transaktion der Abrechnungs-Dienste aufrufen; Rechte und AuditLog prüft bzw. schreibt der Aufrufer.
+
+import { EingabeFehler, RegelFehler } from "@/server/access/fehler";
+import type { Tx } from "@/server/db";
+import type { AbrechnungDaten } from "./dokument-schemata";
+
+export const MELDUNG_HERKUNFT = "Die Herkunft muss ein Dokument dieser Abrechnung sein.";
+
+/**
+ * Gleicht die Posten per Id ab (Entwurf Abschnitt 5, wie Mieter): vorhandene aktualisieren, neue anlegen,
+ * entfernte löschen. Die Herkunft (`dokumentId`) bleibt, wenn die Eingabe keine nennt; eine genannte Herkunft
+ * muss ein Dokument dieser Abrechnung sein.
+ */
+export async function gleichePostenAb(tx: Tx, abrechnungId: string, eingabe: AbrechnungDaten["posten"]) {
+  const [vorhandene, dokumente] = await Promise.all([
+    tx.abrechnungsposten.findMany({ where: { abrechnungId } }),
+    tx.dokument.findMany({ where: { abrechnungId }, select: { id: true } }),
+  ]);
+  const nachId = new Map(vorhandene.map((p) => [p.id, p]));
+  const eigeneDokumente = new Set(dokumente.map((d) => d.id));
+  const behalten = new Set<string>();
+
+  const plan = eingabe.map((p, i) => {
+    if (p.id && (!nachId.has(p.id) || behalten.has(p.id))) {
+      throw new RegelFehler("Ein Posten gehört nicht zu dieser Abrechnung. Bitte die Seite neu laden.");
+    }
+    if (p.id) behalten.add(p.id);
+    let dokumentId: string | null;
+    if (p.dokumentId === undefined) dokumentId = p.id ? nachId.get(p.id)!.dokumentId : null;
+    else dokumentId = p.dokumentId || null;
+    if (dokumentId && !eigeneDokumente.has(dokumentId)) {
+      throw new EingabeFehler({ [`posten.${i}.dokumentId`]: MELDUNG_HERKUNFT });
+    }
+    return {
+      id: p.id,
+      daten: { bezeichnung: p.bezeichnung, betragCent: p.betrag!, umlagefaehig: p.umlagefaehig, schluessel: p.schluessel, reihenfolge: i, dokumentId },
+    };
+  });
+
+  const entfernt = vorhandene.filter((p) => !behalten.has(p.id)).map((p) => p.id);
+  if (entfernt.length > 0) await tx.abrechnungsposten.deleteMany({ where: { id: { in: entfernt } } });
+  for (const { id, daten } of plan) {
+    if (!id) {
+      await tx.abrechnungsposten.create({ data: { ...daten, abrechnungId } });
+      continue;
+    }
+    const alt = nachId.get(id)!;
+    const geaendert = (Object.keys(daten) as (keyof typeof daten)[]).some((k) => alt[k] !== daten[k]);
+    if (geaendert) await tx.abrechnungsposten.update({ where: { id }, data: { ...daten, version: { increment: 1 } } });
+  }
+  return { anzahl: plan.length, entfernt: entfernt.length };
+}

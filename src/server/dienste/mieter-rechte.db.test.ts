@@ -101,6 +101,29 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["loescheAbrechnung", (a) => abrechnungen.loescheAbrechnung(a, nk.id)],
       ["kiVorschlaegeFuerAbrechnung", (a) => abrechnungKi.kiVorschlaegeFuerAbrechnung(a, nk.id)],
       ["uebernimmKiVorschlag", (a) => abrechnungKi.uebernimmKiVorschlag(a, nk.id, 1, {})],
+      [
+        "uebernimmKiVorschlag (mit Dokument, Ersetzen, Rolle)",
+        (a) => abrechnungKi.uebernimmKiVorschlag(a, nk.id, 1, { dokumentId: "x", postenErsetzen: "ja", rolleSetzen: "ja" }),
+      ],
+      [
+        "aendereDokument (Rolle in der Abrechnung)",
+        (a) => dokumente.aendereDokument(a, "x", 1, { titel: "x", kategorie: "ABRECHNUNG", abrechnungsRolle: "HEIZKOSTENABRECHNUNG" }),
+      ],
+      [
+        "legeDokumentAn (mit Rolle)",
+        (a) => dokumente.legeDokumentAn(a, { kategorie: "ABRECHNUNG", abrechnungId: nk.id, abrechnungsRolle: "BELEG" }, datei),
+      ],
+      [
+        "aendereAbrechnung (CO2 und Posten mit Herkunft)",
+        (a) =>
+          abrechnungen.aendereAbrechnung(a, nk.id, 1, {
+            art: "NEBENKOSTEN",
+            jahr: 2024,
+            mietverhaeltnisId: b.mvB.id,
+            co2Kosten: "10",
+            posten: [{ bezeichnung: "x", betrag: "1", dokumentId: "x" }],
+          }),
+      ],
       ["listeApiKeys", (a) => apiKeys.listeApiKeys(a)],
       ["legeApiKeyAn", (a) => apiKeys.legeApiKeyAn(a, { name: "x", scope: "READ" })],
       ["widerrufeApiKey", (a) => apiKeys.widerrufeApiKey(a, "x")],
