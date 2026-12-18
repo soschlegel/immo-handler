@@ -21,6 +21,10 @@ Abrechnungsteile: Eine Abrechnung besteht aus mehreren Dokumenten (Hausgeldabrec
 - Beim Ändern einer Abrechnung behalten Posten ihre Id und Herkunft (Abgleich per Id statt vollständigem Ersetzen).
 - „Vorschlag übernehmen“ ersetzt nicht mehr alle Posten der Abrechnung, sondern nur die des jeweiligen Dokuments. Ältere KI-Ergebnisse ohne erkannte Art gelten wie bisher als Hausgeldabrechnung.
 
+### Behoben
+
+- Abrechnung: Die Karte „Angaben“ ist so hoch wie „Beträge“ daneben; bei CO2-Angaben bleibt links keine Lücke mehr.
+
 ## 0.2.8 – 18.12.2026
 
 Gmail: Ein Administrator verbindet sein Gmail-Postfach nur lesend; die App holt regelmäßig ausschließlich die E-Mails hinterlegter Adressen, ordnet sie zu und legt Anhänge als Dokumente ab.
