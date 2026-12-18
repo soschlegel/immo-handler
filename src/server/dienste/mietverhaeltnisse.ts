@@ -1,14 +1,34 @@
-import { formatiereDatum } from "@/lib/datum";
+import { formatiereDatum, heute } from "@/lib/datum";
 import { endeVorBeginn, findeUeberschneidung, type Zeitraum } from "@/lib/zeitraum";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
+import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { beendenSchema, mietverhaeltnisSchema, type MietverhaeltnisDaten } from "./schemata";
 
 const UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
+
+/**
+ * Mietverhältnisse (optional einer Wohnung) mit Wohnung und Mietern, neueste zuerst.
+ * `aktuell`: true → nur aktuelle, false → nur nicht aktuelle (frühere und künftige).
+ */
+export async function listeMietverhaeltnisse(akteur: Akteur, filter: { wohnungId?: string; aktuell?: boolean } = {}) {
+  verlangeLesen(akteur);
+  const bedingung = aktuellBedingung(heute());
+  return db.mietverhaeltnis.findMany({
+    where: {
+      ...(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}),
+      ...(filter.aktuell === true ? bedingung : filter.aktuell === false ? { NOT: bedingung } : {}),
+    },
+    orderBy: [{ beginn: "desc" }, { erstelltAm: "desc" }],
+    include: {
+      wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
+      mieter: { orderBy: { erstelltAm: "asc" } },
+    },
+  });
+}
 
 /** Mietverhältnis mit Wohnung, Wohnobjekt und Mietern. */
 export async function holeMietverhaeltnis(akteur: Akteur, id: string) {

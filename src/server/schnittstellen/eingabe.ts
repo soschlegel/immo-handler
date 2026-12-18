@@ -1,0 +1,150 @@
+// Eingaben von REST und MCP → Eingaben der Dienste. Außen gelten Cent als ganze Zahl, Datum als
+// „JJJJ-MM-TT“ und Zahlen als JSON-Zahlen; die Dienste nehmen Formular-Texte (Euro-Text usw.) und prüfen
+// dort alle Fachregeln. Hier wird nur die Form geprüft und umgesetzt. Reine Funktionen.
+
+import { z } from "zod";
+import { EingabeFehler } from "@/server/access/fehler";
+import { feldFehlerAus } from "@/server/dienste/schemata";
+
+const MELDUNG_TEXT = "Bitte einen Text oder null angeben.";
+const MELDUNG_CENT = "Bitte einen Betrag in Cent als ganze Zahl ≥ 0 angeben, z. B. 85000 für 850,00 €.";
+const MELDUNG_DATUM = "Bitte ein Datum als JJJJ-MM-TT angeben.";
+const MELDUNG_GANZ = "Bitte eine ganze Zahl angeben.";
+const MELDUNG_ZAHL = "Bitte eine Zahl ≥ 0 angeben.";
+
+const text = () => z.string({ error: MELDUNG_TEXT }).nullable().optional();
+const cent = () => z.number({ error: MELDUNG_CENT }).int(MELDUNG_CENT).min(0, MELDUNG_CENT).nullable().optional();
+const datum = () =>
+  z
+    .string({ error: MELDUNG_DATUM })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, MELDUNG_DATUM)
+    .nullable()
+    .optional();
+const ganz = () => z.number({ error: MELDUNG_GANZ }).int(MELDUNG_GANZ).nullable().optional();
+const dezimal = () => z.number({ error: MELDUNG_ZAHL }).min(0, MELDUNG_ZAHL).nullable().optional();
+const id = () => z.string({ error: "Bitte eine Id angeben." });
+
+const mieter = z.object({ name: text(), email: text(), telefon: text() });
+
+// Felder je Art, wie sie außen heißen (gleich der Ausgabe). Alle optional: Pflichtfelder prüft der Dienst
+// mit seinen Meldungen; beim Ändern werden fehlende Felder aus dem gespeicherten Stand übernommen.
+
+export const HAUSVERWALTUNG_FELDER = {
+  name: text(),
+  ansprechpartner: text(),
+  email: text(),
+  telefon: text(),
+  anschrift: text(),
+  notiz: text(),
+};
+
+export const WOHNOBJEKT_FELDER = {
+  name: text(),
+  strasse: text(),
+  plz: text(),
+  ort: text(),
+  baujahr: ganz(),
+  hausverwaltungId: text(),
+  notiz: text(),
+};
+
+export const WOHNUNG_FELDER = {
+  bezeichnung: text(),
+  lage: text(),
+  wegNummer: text(),
+  miteigentumsanteil: text(),
+  wohnflaecheQm: dezimal(),
+  zimmer: dezimal(),
+  kaufdatum: datum(),
+  kaufpreisCent: cent(),
+  notar: text(),
+  grundbuch: text(),
+  notiz: text(),
+};
+
+export const MIETVERHAELTNIS_FELDER = {
+  beginn: datum(),
+  ende: datum(),
+  kaltmieteCent: cent(),
+  nebenkostenVorauszahlungCent: cent(),
+  kautionCent: cent(),
+  notiz: text(),
+  mieter: z.array(mieter, { error: "Bitte eine Liste von Mietern angeben." }).optional(),
+};
+
+export const WOHNUNG_ANLEGEN_FELDER = { wohnobjektId: id(), ...WOHNUNG_FELDER };
+export const MIETVERHAELTNIS_ANLEGEN_FELDER = { wohnungId: id(), ...MIETVERHAELTNIS_FELDER };
+
+export type Felder = Record<string, z.ZodType>;
+
+/** Außen „…Cent“, im Dienst Euro-Text unter anderem Namen. */
+const CENT_FELDER: Record<string, string> = {
+  kaufpreisCent: "kaufpreis",
+  kaltmieteCent: "kaltmiete",
+  nebenkostenVorauszahlungCent: "nebenkostenVorauszahlung",
+  kautionCent: "kaution",
+};
+const DIENST_ZU_AUSSEN: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(CENT_FELDER).map(([aussen, innen]) => [innen, aussen])),
+  baseVersion: "base_version",
+};
+
+/** Ganze Cent → Euro-Text, den `leseEuro` exakt zurückliest („123456“ → „1234,56“). */
+export function centZuText(cent: number): string {
+  return `${Math.floor(cent / 100)},${String(cent % 100).padStart(2, "0")}`;
+}
+
+/**
+ * Prüft ein JSON-Objekt gegen die Felder einer Art (unbekannte Felder sind Fehler) und liefert es zurück.
+ * Wirft EingabeFehler mit Meldungen je Feld.
+ */
+export function pruefeEingabe(felder: Felder, eingabe: unknown): Record<string, unknown> {
+  if (typeof eingabe !== "object" || eingabe === null || Array.isArray(eingabe)) {
+    throw new EingabeFehler({ _: "Bitte ein JSON-Objekt senden." }, "Bitte ein JSON-Objekt senden.");
+  }
+  const unbekannt = Object.keys(eingabe).filter((k) => !(k in felder));
+  if (unbekannt.length > 0) {
+    throw new EingabeFehler(Object.fromEntries(unbekannt.map((k) => [k, "Unbekanntes Feld."])));
+  }
+  const ergebnis = z.object(felder).safeParse(eingabe);
+  if (!ergebnis.success) throw new EingabeFehler(feldFehlerAus(ergebnis.error));
+  return Object.fromEntries(Object.entries(ergebnis.data).filter(([, v]) => v !== undefined));
+}
+
+/** Geprüfte Außen-Eingabe → Eingabe für die Dienste (Cent → Euro-Text, Zahlen → Text). */
+export function zuDienstEingabe(daten: Record<string, unknown>): Record<string, unknown> {
+  const aus: Record<string, unknown> = {};
+  for (const [schluessel, wert] of Object.entries(daten)) {
+    if (wert === undefined) continue;
+    if (schluessel in CENT_FELDER) {
+      aus[CENT_FELDER[schluessel]] = typeof wert === "number" ? centZuText(wert) : null;
+    } else if (typeof wert === "number") {
+      aus[schluessel] = String(wert);
+    } else {
+      aus[schluessel] = wert;
+    }
+  }
+  return aus;
+}
+
+/** Meldungen der Dienste tragen deren Feldnamen; nach außen gelten die Außen-Namen („kaltmiete“ → „kaltmieteCent“). */
+export function feldnamenNachAussen(fehler: unknown): unknown {
+  if (!(fehler instanceof EingabeFehler)) return fehler;
+  const felder: Record<string, string> = {};
+  for (const [schluessel, meldung] of Object.entries(fehler.feldFehler)) {
+    const [kopf, ...rest] = schluessel.split(".");
+    felder[[DIENST_ZU_AUSSEN[kopf] ?? kopf, ...rest].join(".")] = meldung;
+  }
+  return new EingabeFehler(felder, fehler.message);
+}
+
+/** Übernimmt für Felder, die nicht übergeben wurden, den gespeicherten Stand (Ausgabe-Form). */
+export function ergaenze(
+  felder: Felder,
+  gespeichert: Record<string, unknown>,
+  aenderung: Record<string, unknown>,
+): Record<string, unknown> {
+  const basis: Record<string, unknown> = {};
+  for (const k of Object.keys(felder)) if (k in gespeichert) basis[k] = gespeichert[k];
+  return { ...basis, ...aenderung };
+}

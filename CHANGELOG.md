@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.3 – 18.12.2026
+
+Schnittstellen: Programme und KI-Assistenten greifen mit einem API-Key auf die Stammdaten zu.
+
+### Neu
+
+- Einstellungen: API-Keys anlegen (Name, Rechte „Lesen“ oder „Schreiben“, optional gültig bis), Liste mit Präfix, Status und letzter Nutzung, Widerrufen mit Rückfrage. Der Key wird nur direkt nach dem Anlegen einmal angezeigt; gespeichert wird nur ein Hash. Administratoren sehen und widerrufen alle Keys.
+- REST-API unter `/api/v1`: Übersicht, Hausverwaltungen, Wohnobjekte, Wohnungen und Mietverhältnisse lesen; mit Schreib-Key anlegen und ändern (`base_version` gegen gleichzeitige Änderungen). Beträge in Cent, Datum `JJJJ-MM-TT`. Kein Löschen.
+- MCP-Server unter `/api/mcp` (Streamable HTTP) für KI-Assistenten mit denselben Lese- und Schreibmöglichkeiten; gespeicherte Texte werden als Daten gekennzeichnet.
+- Ein Key hat höchstens die Rechte seiner Person; eine Herabstufung wirkt sofort. Höchstens 120 Anfragen je Minute und Key, höchstens 20 aktive Keys je Person. Schreibzugriffe über Keys stehen mit Key-Präfix im Änderungsprotokoll.
+- Hilfe: Abschnitt „API-Keys, REST und MCP“; Beschreibung der API in `docs/api.md`.
+
 ## 0.2.1 – 18.12.2026
 
 Stammdaten: Der Bestand lässt sich vollständig erfassen.

@@ -4,9 +4,12 @@ import { auth } from "@/server/auth";
 import { NichtAngemeldetFehler } from "./fehler";
 import type { Akteur } from "./regeln";
 
+/** Key-Akteur für REST- und MCP-Routen (nur Bearer-Key, nie die Sitzung). */
+export { verlangeKeyAkteur } from "./key-akteur";
+
 /**
  * Lädt den Akteur der aktuellen Anfrage aus der Web-Sitzung, oder null.
- * API-Keys (Akteur mit art "key") kommen in Paket 3 dazu.
+ * Seiten und Server Actions nehmen nur die Sitzung; API-Routen nehmen `verlangeKeyAkteur`.
  */
 export const ladeAkteur = cache(async (): Promise<Akteur | null> => {
   const sitzung = await auth();

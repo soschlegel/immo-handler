@@ -1,9 +1,13 @@
-import { EingabeFehler, ZugriffsFehler } from "./fehler";
+import { EingabeFehler, ZugriffsFehler, ZuVieleAnfragenFehler } from "./fehler";
 
 /** Setzt einen Fehler in eine JSON-Antwort um: Zugriffsfehler mit ihrem Status, alles andere als 500. */
 export function fehlerAntwort(fehler: unknown): Response {
   if (fehler instanceof EingabeFehler) {
     return Response.json({ fehler: fehler.message, felder: fehler.feldFehler }, { status: fehler.status });
+  }
+  if (fehler instanceof ZuVieleAnfragenFehler) {
+    const headers = { "Retry-After": String(fehler.wartenSekunden) };
+    return Response.json({ fehler: fehler.message }, { status: 429, headers });
   }
   if (fehler instanceof ZugriffsFehler) {
     return Response.json({ fehler: fehler.message }, { status: fehler.status });
