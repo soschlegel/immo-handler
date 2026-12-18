@@ -59,7 +59,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
     filterFehler = `Filter ungültig: ${fehler.message}`;
   }
   const jahre = await finanzJahre(akteur, heute);
-  const reportJahr = jahre.includes(Number(wert(s, "rjahr"))) ? Number(wert(s, "rjahr")) : heute.getUTCFullYear() - 1;
+  const reportJahr = jahre.includes(Number(wert(s, "rjahr"))) ? Number(wert(s, "rjahr")) : heute.getUTCFullYear();
 
   const [buchungen, darlehen, grundsteuer, auswahl, report] = await Promise.all([
     listeBuchungen(akteur, filter),

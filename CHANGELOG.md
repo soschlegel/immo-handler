@@ -25,6 +25,7 @@ Finanzen: Darlehen, Grundsteuer und Buchungen je Wohnung oder Wohnobjekt erfasse
 ### Behoben
 
 - Steuer-Report: „ohne Beleg“ steht nicht mehr unter jeder Buchung, sondern als Zahl in der Überschrift; ohne steuerrelevante Buchungen erscheint ein Hinweis statt einer leeren Tabelle.
+- Steuer-Report: öffnet mit dem laufenden Jahr statt mit dem Vorjahr.
 
 ## 0.2.9 – 18.12.2026
 
