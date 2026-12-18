@@ -1,0 +1,495 @@
+// Datenmodell der Immobilienverwaltung (Entwurf Abschnitt 5).
+// Alle Fachobjekte: id (cuid), version (beginnt bei 1, für base_version), erstelltAm, geaendertAm.
+// Beträge als ganze Cent (Int), Datumswerte ohne Uhrzeit als @db.Date.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Anmeldung (Auth.js) und Rechte
+// ---------------------------------------------------------------------------
+
+enum Rolle {
+  VIEWER
+  EDITOR
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  rolle         Rolle     @default(VIEWER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts        Account[]
+  sessions        Session[]
+  apiKeys         ApiKey[]
+  gmailVerbindung GmailVerbindung?
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+/// Freischaltung einer E-Mail-Adresse mit Rolle. ADMIN_EMAILS gilt zusätzlich immer als ADMIN.
+model Einladung {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  rolle       Rolle    @default(VIEWER)
+  version     Int      @default(1)
+  erstelltAm  DateTime @default(now())
+  geaendertAm DateTime @updatedAt
+}
+
+enum KeyScope {
+  READ
+  WRITE
+}
+
+model ApiKey {
+  id               String    @id @default(cuid())
+  nutzerId         String
+  name             String
+  praefix          String    @unique
+  /// SHA-256 des vollständigen Keys (hex)
+  hash             String    @unique
+  scope            KeyScope
+  laeuftAbAm       DateTime?
+  zuletztGenutztAm DateTime?
+  widerrufenAm     DateTime?
+  version          Int       @default(1)
+  erstelltAm       DateTime  @default(now())
+  geaendertAm      DateTime  @updatedAt
+
+  nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+
+  @@index([nutzerId])
+}
+
+enum Kanal {
+  WEB
+  KEY
+}
+
+/// Protokoll aller schreibenden Aktionen. Bewusst ohne Fremdschlüssel, damit Einträge Löschungen überdauern.
+model AuditLog {
+  id         String   @id @default(cuid())
+  zeitpunkt  DateTime @default(now())
+  nutzerId   String?
+  kanal      Kanal
+  keyPraefix String?
+  aktion     String
+  objektArt  String
+  objektId   String
+  details    Json?
+
+  @@index([zeitpunkt])
+  @@index([objektArt, objektId])
+  @@index([nutzerId])
+}
+
+// ---------------------------------------------------------------------------
+// Hintergrund-Jobs (Warteschlange in Postgres, FOR UPDATE SKIP LOCKED)
+// ---------------------------------------------------------------------------
+
+enum JobStatus {
+  OFFEN
+  LAEUFT
+  FERTIG
+  FEHLER
+}
+
+model Job {
+  id                 String    @id @default(cuid())
+  typ                String
+  nutzlast           Json
+  status             JobStatus @default(OFFEN)
+  versuche           Int       @default(0)
+  naechsterVersuchAm DateTime  @default(now())
+  gesperrtBis        DateTime?
+  fehler             String?
+  erstelltAm         DateTime  @default(now())
+  geaendertAm        DateTime  @updatedAt
+
+  @@index([status, naechsterVersuchAm])
+}
+
+// ---------------------------------------------------------------------------
+// Stammdaten
+// ---------------------------------------------------------------------------
+
+model Hausverwaltung {
+  id              String   @id @default(cuid())
+  name            String
+  ansprechpartner String?
+  email           String?
+  telefon         String?
+  anschrift       String?
+  notiz           String?
+  version         Int      @default(1)
+  erstelltAm      DateTime @default(now())
+  geaendertAm     DateTime @updatedAt
+
+  wohnobjekte Wohnobjekt[]
+  emails      Email[]
+  emailRegeln EmailRegel[]
+
+  @@index([name])
+  @@index([email])
+}
+
+model Wohnobjekt {
+  id               String   @id @default(cuid())
+  name             String
+  strasse          String
+  plz              String
+  ort              String
+  baujahr          Int?
+  hausverwaltungId String?
+  notiz            String?
+  version          Int      @default(1)
+  erstelltAm       DateTime @default(now())
+  geaendertAm      DateTime @updatedAt
+
+  hausverwaltung Hausverwaltung? @relation(fields: [hausverwaltungId], references: [id], onDelete: SetNull)
+  wohnungen      Wohnung[]
+  dokumente      Dokument[]
+  emails         Email[]
+  emailRegeln    EmailRegel[]
+
+  @@index([hausverwaltungId])
+  @@index([name])
+}
+
+model Wohnung {
+  id                 String    @id @default(cuid())
+  wohnobjektId       String
+  bezeichnung        String
+  lage               String?
+  wegNummer          String?
+  /// z. B. „125/10.000“
+  miteigentumsanteil String?
+  wohnflaecheQm      Decimal?  @db.Decimal(8, 2)
+  zimmer             Decimal?  @db.Decimal(4, 1)
+  kaufdatum          DateTime? @db.Date
+  kaufpreisCent      Int?
+  notar              String?
+  grundbuch          String?
+  notiz              String?
+  version            Int       @default(1)
+  erstelltAm         DateTime  @default(now())
+  geaendertAm        DateTime  @updatedAt
+
+  wohnobjekt        Wohnobjekt        @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  mietverhaeltnisse Mietverhaeltnis[]
+  abrechnungen      Abrechnung[]
+  dokumente         Dokument[]
+  emails            Email[]
+  emailRegeln       EmailRegel[]
+
+  @@unique([wohnobjektId, bezeichnung])
+  @@index([wohnobjektId])
+}
+
+/// Überschneidungsfreiheit je Wohnung prüft der Dienst.
+model Mietverhaeltnis {
+  id                           String    @id @default(cuid())
+  wohnungId                    String
+  beginn                       DateTime  @db.Date
+  ende                         DateTime? @db.Date
+  kaltmieteCent                Int
+  nebenkostenVorauszahlungCent Int?
+  kautionCent                  Int?
+  notiz                        String?
+  version                      Int       @default(1)
+  erstelltAm                   DateTime  @default(now())
+  geaendertAm                  DateTime  @updatedAt
+
+  wohnung      Wohnung      @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mieter       Mieter[]
+  abrechnungen Abrechnung[]
+  dokumente    Dokument[]
+  emails       Email[]
+  emailRegeln  EmailRegel[]
+
+  @@index([wohnungId, beginn])
+  @@index([ende])
+}
+
+model Mieter {
+  id                String   @id @default(cuid())
+  mietverhaeltnisId String
+  name              String
+  email             String?
+  telefon           String?
+  version           Int      @default(1)
+  erstelltAm        DateTime @default(now())
+  geaendertAm       DateTime @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+
+  @@index([mietverhaeltnisId])
+  @@index([email])
+}
+
+// ---------------------------------------------------------------------------
+// Abrechnungen
+// ---------------------------------------------------------------------------
+
+enum AbrechnungsArt {
+  HAUSGELD
+  NEBENKOSTEN
+}
+
+enum AbrechnungsStatus {
+  ENTWURF
+  ERHALTEN
+  VERSENDET
+  ERLEDIGT
+}
+
+/// HAUSGELD: eine je Wohnung und Jahr. NEBENKOSTEN: eine je Mietverhältnis und Jahr (mietverhaeltnisId Pflicht).
+model Abrechnung {
+  id                    String            @id @default(cuid())
+  art                   AbrechnungsArt
+  jahr                  Int
+  zeitraumVon           DateTime          @db.Date
+  zeitraumBis           DateTime          @db.Date
+  wohnungId             String
+  mietverhaeltnisId     String?
+  /// NEBENKOSTEN → zugrunde liegende HAUSGELD-Abrechnung
+  grundlageId           String?
+  status                AbrechnungsStatus @default(ENTWURF)
+  gesamtCent            Int?
+  umlagefaehigCent      Int?
+  nichtUmlagefaehigCent Int?
+  vorauszahlungenCent   Int?
+  /// positiv = Nachzahlung
+  ergebnisCent          Int?
+  notiz                 String?
+  version               Int               @default(1)
+  erstelltAm            DateTime          @default(now())
+  geaendertAm           DateTime          @updatedAt
+
+  wohnung         Wohnung             @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mietverhaeltnis Mietverhaeltnis?    @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  grundlage       Abrechnung?         @relation("AbrechnungGrundlage", fields: [grundlageId], references: [id], onDelete: SetNull)
+  abgeleitete     Abrechnung[]        @relation("AbrechnungGrundlage")
+  posten          Abrechnungsposten[]
+  dokumente       Dokument[]
+  emails          Email[]
+
+  @@unique([wohnungId, jahr], map: "Abrechnung_hausgeld_wohnung_jahr_key", where: raw("art = 'HAUSGELD'"))
+  @@unique([mietverhaeltnisId, jahr], map: "Abrechnung_nebenkosten_mietverhaeltnis_jahr_key", where: raw("art = 'NEBENKOSTEN'"))
+  @@index([wohnungId, jahr])
+  @@index([mietverhaeltnisId])
+  @@index([grundlageId])
+  @@index([status])
+  @@index([jahr])
+}
+
+model Abrechnungsposten {
+  id           String   @id @default(cuid())
+  abrechnungId String
+  bezeichnung  String
+  betragCent   Int
+  umlagefaehig Boolean
+  schluessel   String?
+  reihenfolge  Int
+  version      Int      @default(1)
+  erstelltAm   DateTime @default(now())
+  geaendertAm  DateTime @updatedAt
+
+  abrechnung Abrechnung @relation(fields: [abrechnungId], references: [id], onDelete: Cascade)
+
+  @@index([abrechnungId, reihenfolge])
+}
+
+// ---------------------------------------------------------------------------
+// Dokumente (Dateien inhaltsadressiert unter DATA_DIR/files/)
+// ---------------------------------------------------------------------------
+
+enum DokumentKategorie {
+  KAUFVERTRAG
+  MIETVERTRAG
+  KORRESPONDENZ
+  ABRECHNUNG
+  RECHNUNG
+  PROTOKOLL
+  SONSTIGES
+}
+
+enum KiStatus {
+  KEINE
+  LAEUFT
+  FERTIG
+  FEHLER
+}
+
+/// Genau ein Ort (wohnobjektId | wohnungId | mietverhaeltnisId | abrechnungId); prüft der Dienst.
+model Dokument {
+  id                String            @id @default(cuid())
+  titel             String
+  kategorie         DokumentKategorie
+  datum             DateTime?         @db.Date
+  dateiname         String
+  mimeTyp           String
+  groesse           Int
+  sha256            String
+  /// extrahierter Text
+  text              String?
+  notiz             String?
+  kiStatus          KiStatus          @default(KEINE)
+  kiErgebnis        Json?
+  kiZusammenfassung String?
+  wohnobjektId      String?
+  wohnungId         String?
+  mietverhaeltnisId String?
+  abrechnungId      String?
+  /// gesetzt, wenn das Dokument ein E-Mail-Anhang ist
+  emailId           String?
+  version           Int               @default(1)
+  erstelltAm        DateTime          @default(now())
+  geaendertAm       DateTime          @updatedAt
+
+  wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  abrechnung      Abrechnung?      @relation(fields: [abrechnungId], references: [id], onDelete: Restrict)
+  email           Email?           @relation(fields: [emailId], references: [id], onDelete: SetNull)
+
+  @@index([wohnobjektId])
+  @@index([wohnungId])
+  @@index([mietverhaeltnisId])
+  @@index([abrechnungId])
+  @@index([emailId])
+  @@index([sha256])
+  @@index([kategorie])
+  @@index([kiStatus])
+}
+
+// ---------------------------------------------------------------------------
+// Gmail
+// ---------------------------------------------------------------------------
+
+model GmailVerbindung {
+  id                         String    @id @default(cuid())
+  nutzerId                   String    @unique
+  adresse                    String
+  /// mit secret-box verschlüsselt
+  refreshTokenVerschluesselt String
+  historyId                  String?
+  letzterAbrufAm             DateTime?
+  letzterFehler              String?
+  version                    Int       @default(1)
+  erstelltAm                 DateTime  @default(now())
+  geaendertAm                DateTime  @updatedAt
+
+  nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+}
+
+/// Muster: vollständige Adresse oder „@domain“. Ziel: genau eines der vier Felder; prüft der Dienst.
+model EmailRegel {
+  id                String   @id @default(cuid())
+  muster            String   @unique
+  hausverwaltungId  String?
+  wohnobjektId      String?
+  wohnungId         String?
+  mietverhaeltnisId String?
+  version           Int      @default(1)
+  erstelltAm        DateTime @default(now())
+  geaendertAm       DateTime @updatedAt
+
+  hausverwaltung  Hausverwaltung?  @relation(fields: [hausverwaltungId], references: [id], onDelete: Cascade)
+  wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+  wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
+  mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+
+  @@index([hausverwaltungId])
+  @@index([wohnobjektId])
+  @@index([wohnungId])
+  @@index([mietverhaeltnisId])
+}
+
+/// Ort wie Dokument (alle leer = „nicht zugeordnet“), zusätzlich optional hausverwaltungId.
+model Email {
+  id                String   @id @default(cuid())
+  gmailId           String   @unique
+  threadId          String
+  von               String
+  an                String
+  betreff           String
+  datum             DateTime
+  text              String
+  wohnobjektId      String?
+  wohnungId         String?
+  mietverhaeltnisId String?
+  abrechnungId      String?
+  hausverwaltungId  String?
+  version           Int      @default(1)
+  erstelltAm        DateTime @default(now())
+  geaendertAm       DateTime @updatedAt
+
+  wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  abrechnung      Abrechnung?      @relation(fields: [abrechnungId], references: [id], onDelete: Restrict)
+  hausverwaltung  Hausverwaltung?  @relation(fields: [hausverwaltungId], references: [id], onDelete: SetNull)
+  anhaenge        Dokument[]
+
+  @@index([datum])
+  @@index([threadId])
+  @@index([wohnobjektId])
+  @@index([wohnungId])
+  @@index([mietverhaeltnisId])
+  @@index([abrechnungId])
+  @@index([hausverwaltungId])
+}

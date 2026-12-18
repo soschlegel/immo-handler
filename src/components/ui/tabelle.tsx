@@ -1,0 +1,49 @@
+import type { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from "react";
+import { cn } from "@/lib/cn";
+
+/** Tabelle mit Rahmen und horizontalem Scrollen auf schmalen Bildschirmen. */
+export function Tabelle({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-rand bg-flaeche shadow-karte">
+      <table className={cn("w-full border-collapse text-sm", className)} {...rest} />
+    </div>
+  );
+}
+
+export function TabellenKopf({ className, ...rest }: HTMLAttributes<HTMLTableSectionElement>) {
+  return <thead className={cn("bg-flaeche-2/60", className)} {...rest} />;
+}
+
+export function TabellenRumpf({ className, ...rest }: HTMLAttributes<HTMLTableSectionElement>) {
+  return <tbody className={cn("divide-y divide-rand", className)} {...rest} />;
+}
+
+export function Zeile({ className, ...rest }: HTMLAttributes<HTMLTableRowElement>) {
+  return <tr className={cn("transition-colors hover:bg-flaeche-2/50", className)} {...rest} />;
+}
+
+export function KopfZelle({
+  className,
+  rechts,
+  ...rest
+}: ThHTMLAttributes<HTMLTableCellElement> & { rechts?: boolean }) {
+  return (
+    <th
+      scope="col"
+      className={cn(
+        "border-b border-rand px-4 py-2.5 text-left text-xs font-medium tracking-wide text-gedaempft uppercase",
+        rechts && "text-right",
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+export function Zelle({
+  className,
+  rechts,
+  ...rest
+}: TdHTMLAttributes<HTMLTableCellElement> & { rechts?: boolean }) {
+  return <td className={cn("px-4 py-3 align-middle", rechts && "text-right tabular-nums", className)} {...rest} />;
+}

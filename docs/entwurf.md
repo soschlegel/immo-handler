@@ -1,0 +1,138 @@
+# Entwurf – Immobilienverwaltung
+
+Stand: 18.12.2026. Mit „(Agent)“ markierte Punkte hat der Agent festgelegt, alles andere der Eigentümer.
+
+## 1. Zweck
+
+Verwaltung eigener Wohnungen: Wohnobjekte mit Hausverwaltung, darunter Wohnungen mit Kaufunterlagen, Mietverhältnisse im Zeitverlauf mit Vertrag und Korrespondenz, jährliche Abrechnungen (von der Hausverwaltung und an die Mieter), E-Mails der Hausverwaltung aus Gmail. Zugriff für Menschen über die Web-Oberfläche, für Assistenten über MCP, für Programme über eine REST-API.
+
+## 2. Technik
+
+Aufbau wie das Digital Brain, damit dessen Muster übernommen werden können.
+
+| Schicht | Wahl |
+|---|---|
+| Web | Next.js (App Router, React, TypeScript strict), Tailwind |
+| Anmeldung | Auth.js v5 mit GitHub und Google, Datenbank-Sitzungen, nur freigeschaltete E-Mail-Adressen |
+| Daten | Prisma, PostgreSQL 17 |
+| Hintergrund | Worker-Prozess aus demselben Code (`npm run worker`), Warteschlange in Postgres (`Job`, `FOR UPDATE SKIP LOCKED`) |
+| Dateien | inhaltsadressiert (SHA-256) unter `DATA_DIR/files/` |
+| Suche | Postgres-Volltext (`tsvector`, deutsch) über Dokumenttext und E-Mails; keine Embeddings (Agent) |
+| MCP | Streamable HTTP, zustandslos, `/api/mcp`, nur per API-Key |
+| REST | `/api/v1/…`, dieselben API-Keys |
+| KI | optional, Claude API; ohne `ANTHROPIC_API_KEY` ist alles andere voll nutzbar |
+| Tests | Vitest (reine Logik und Dienste gegen eine `_test`-Datenbank) |
+| Betrieb | Docker-Stack `db`, `app`, `worker`; Healthcheck `/api/health` |
+
+## 3. Verzeichnisse
+
+```text
+prisma/schema.prisma, prisma/migrations/
+src/app/(auth)/anmelden          Anmeldeseite
+src/app/(app)/…                  geschützte Seiten (Layout mit Seitenleiste)
+src/app/api/health, api/auth, api/mcp, api/v1/…
+src/components/ui/               Bausteine (Button, Feld, Tabelle, Dialog, Karte, Reiter, Abzeichen)
+src/server/access/               regeln.ts (reine Funktionen), akteur.ts (Sitzung oder API-Key laden)
+src/server/dienste/              Fachlogik je Bereich
+src/server/audit.ts, db.ts, secret-box.ts, jobs/, speicher.ts (Dateien)
+src/worker/index.ts              Job-Schleife
+```
+
+## 4. Rechte (Agent: bewusst einfach, eine Instanz für wenige Personen)
+
+- Rollen je Nutzer, aufsteigend: `VIEWER` < `EDITOR` < `ADMIN`. Keine Rechte je Objekt.
+- `Akteur` = `{ art: "sitzung", nutzer }` oder `{ art: "key", nutzer, scope: READ | WRITE }`.
+- Wirksame Rolle über Key: Minimum aus Nutzerrolle und Scope (`READ` → höchstens `VIEWER`, `WRITE` → höchstens `EDITOR`). Verwaltung (Nutzer, Keys, Gmail-Verbindung, Löschen) nie über Keys.
+- Lesen ab `VIEWER`, Anlegen und Ändern ab `EDITOR`, Löschen und Verwaltung nur `ADMIN` über Web-Sitzung.
+- Freischaltung: Tabelle `Einladung` (E-Mail, Rolle). `ADMIN_EMAILS` aus der Umgebung ist immer als `ADMIN` freigeschaltet. Anmeldung nur mit beim Anbieter verifizierter Adresse. Ohne `ADMIN_EMAILS` startet die App nicht.
+- Unangemeldet → Umleitung auf `/anmelden`; zu wenig Recht → 403; Unbekanntes → 404.
+
+## 5. Datenmodell
+
+Alle Fachobjekte haben `id` (cuid), `version` (Int, beginnt bei 1, für `base_version`), `erstelltAm`, `geaendertAm`. Beträge in Cent.
+
+```text
+Nutzer, Konto, Sitzung, VerifizierungsToken   Auth.js (Nutzer mit rolle)
+Einladung        email (eindeutig), rolle
+ApiKey           nutzerId, name, praefix, hash (SHA-256), scope READ|WRITE, laeuftAbAm?, zuletztGenutztAm?, widerrufenAm?
+AuditLog         zeitpunkt, nutzerId?, kanal WEB|KEY, keyPraefix?, aktion, objektArt, objektId, details Json?   (ohne Fremdschlüssel aufs Ziel)
+Job              typ, nutzlast Json, status OFFEN|LAEUFT|FERTIG|FEHLER, versuche, naechsterVersuchAm, gesperrtBis?, fehler?
+
+Hausverwaltung   name, ansprechpartner?, email?, telefon?, anschrift?, notiz?
+Wohnobjekt       name, strasse, plz, ort, baujahr?, hausverwaltungId?, notiz?
+Wohnung          wohnobjektId, bezeichnung, lage?, wegNummer?, miteigentumsanteil?, wohnflaecheQm? (Decimal),
+                 zimmer? (Decimal), kaufdatum?, kaufpreisCent?, notar?, grundbuch?, notiz?
+Mietverhaeltnis  wohnungId, beginn, ende?, kaltmieteCent, nebenkostenVorauszahlungCent?, kautionCent?, notiz?
+Mieter           mietverhaeltnisId, name, email?, telefon?
+Abrechnung       art HAUSGELD|NEBENKOSTEN, jahr, zeitraumVon, zeitraumBis,
+                 wohnungId (immer), mietverhaeltnisId? (Pflicht bei NEBENKOSTEN),
+                 grundlageId? (NEBENKOSTEN → zugrunde liegende HAUSGELD-Abrechnung),
+                 status ENTWURF|ERHALTEN|VERSENDET|ERLEDIGT,
+                 gesamtCent?, umlagefaehigCent?, nichtUmlagefaehigCent?, vorauszahlungenCent?, ergebnisCent? (positiv = Nachzahlung), notiz?
+Abrechnungsposten abrechnungId, bezeichnung, betragCent, umlagefaehig Boolean, schluessel?, reihenfolge
+Dokument         titel, kategorie KAUFVERTRAG|MIETVERTRAG|KORRESPONDENZ|ABRECHNUNG|RECHNUNG|PROTOKOLL|SONSTIGES,
+                 datum?, dateiname, mimeTyp, groesse, sha256, text? (extrahiert), notiz?,
+                 kiStatus KEINE|LAEUFT|FERTIG|FEHLER, kiErgebnis Json?, kiZusammenfassung?,
+                 genau ein Ort: wohnobjektId? | wohnungId? | mietverhaeltnisId? | abrechnungId?  (zusätzlich emailId?, wenn aus Anhang)
+GmailVerbindung  nutzerId (eindeutig), adresse, refreshTokenVerschluesselt, historyId?, letzterAbrufAm?, letzterFehler?
+EmailRegel       muster (Adresse oder @domain), Ziel: hausverwaltungId? | wohnobjektId? | wohnungId? | mietverhaeltnisId?
+Email            gmailId (eindeutig), threadId, von, an, betreff, datum, text, 
+                 Ort wie Dokument (optional, alle leer = „nicht zugeordnet“), hausverwaltungId?, Anhänge als Dokument
+```
+
+Regeln:
+- Mietverhältnisse einer Wohnung überschneiden sich nicht (Prüfung im Dienst). „Aktuell“ = Beginn ≤ heute und Ende leer oder ≥ heute.
+- Eine `HAUSGELD`-Abrechnung je Wohnung und Jahr, eine `NEBENKOSTEN`-Abrechnung je Mietverhältnis und Jahr.
+- `ergebnisCent` = Anteil des Mieters bzw. Gesamtbetrag minus Vorauszahlungen; wird aus den Posten vorgeschlagen, bleibt überschreibbar.
+- Löschen eines Wohnobjekts oder einer Wohnung nur, wenn nichts mehr daran hängt.
+
+## 6. Oberfläche
+
+Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seitenleiste links, auf dem Handy als ausklappbares Menü. Schrift Inter, eine Akzentfarbe, Karten mit feinen Rändern, viel Weißraum.
+
+| Seite | Inhalt |
+|---|---|
+| `/` Übersicht | Kennzahlen (Wohnobjekte, Wohnungen, vermietet/leer, Monatsmiete), offene Abrechnungen, neueste E-Mails, auslaufende Mietverhältnisse |
+| `/wohnobjekte` | Karten je Wohnobjekt mit Hausverwaltung und Wohnungen |
+| `/wohnobjekte/[id]` | Stammdaten, Hausverwaltung, Wohnungen, Dokumente, E-Mails |
+| `/wohnungen/[id]` | Reiter: Überblick, Kauf, Mietverhältnisse (Zeitstrahl), Abrechnungen, Dokumente, E-Mails |
+| `/mietverhaeltnisse/[id]` | Mieter, Vertrag, Korrespondenz (Dokumente und E-Mails), Abrechnungen an den Mieter |
+| `/abrechnungen`, `/abrechnungen/[id]` | Liste nach Jahr; Detail mit Posten, Dokumenten, „An die KI senden“ |
+| `/hausverwaltungen` | Liste und Detail |
+| `/postfach` | E-Mails, Filter „nicht zugeordnet“, Zuordnen, Regeln |
+| `/suche` | Volltext über Dokumente und E-Mails |
+| `/einstellungen` | API-Keys, Gmail-Verbindung, Nutzer und Einladungen, AuditLog |
+| `/hilfe` | Kurzanleitung und Änderungsprotokoll |
+
+## 7. KI-Auswertung („Abrechnung an die KI senden“)
+
+- Auslöser: Knopf an Dokument oder Abrechnung, oder `POST /api/v1/dokumente/{id}/ki-auswertung` (Schreib-Key). Legt einen Job an; der Worker schickt die Datei (PDF oder Bild) an die Claude API mit strukturiertem Ergebnis.
+- Ergebnis: Art, Titel, Jahr, Zeitraum, Absender, Gesamtbetrag, umlagefähig / nicht umlagefähig, Vorauszahlungen, Ergebnis, Einzelposten, Hinweise, Zusammenfassung. Wird am Dokument gespeichert und als **Vorschlag** für die Abrechnung angezeigt; übernommen wird erst nach Bestätigung.
+- Vorlage: `backend/src/services/documentParser.ts` im alten Stand (Git-Verlauf, Commit `806c1d1`). Modell über `ANTHROPIC_MODEL`, Standard `claude-opus-5-5`.
+- Das Modell bekommt keine Werkzeuge. Antworten sind Daten.
+
+## 8. Gmail
+
+- Eigene Zustimmung getrennt von der Anmeldung: Einstellungen → „Gmail verbinden“ (Scope `gmail.readonly`, eigener OAuth-Ablauf, Refresh-Token verschlüsselt über `secret-box`).
+- Abruf als Job (alle 15 Minuten und auf Knopfdruck): nur Mails, deren Absender oder Empfänger auf eine `EmailRegel` oder die E-Mail einer Hausverwaltung oder eines Mieters passt (Gmail-Suche `from:… OR to:…`). Andere Mails werden nie gelesen oder gespeichert.
+- Gespeichert: Kopfzeilen, Klartext, Anhänge als Dokumente (Kategorie `KORRESPONDENZ`). Zuordnung nach Regel, sonst „nicht zugeordnet“.
+- Feste Ziele: nur `oauth2.googleapis.com` und `gmail.googleapis.com`. Kein Senden, kein Ändern im Postfach.
+
+## 9. API-Keys, REST, MCP
+
+- Key-Format `immo_<zufall>`; gespeichert nur Hash und Präfix; einmalig sichtbar. Übergabe als `Authorization: Bearer`.
+- REST `/api/v1`: `GET` Listen und Einzelobjekte für `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `abrechnungen`, `dokumente` (mit `/datei`), `emails`, `suche`; `POST`/`PATCH` für Stammdaten und Abrechnungen mit Schreib-Key (`PATCH` verlangt `base_version`); `POST dokumente` (Upload), `POST dokumente/{id}/ki-auswertung`. Kein `DELETE`.
+- MCP-Werkzeuge: `uebersicht`, `liste_*`, `get_*`, `suche` (lesen); `create_*`, `update_*` (nur wenn Schreib-Key; mit `base_version`). Kein Löschen, keine Verwaltung, keine KI-Auswertung. Gespeicherte Texte in Daten-Markierungen mit zufälliger Kennung.
+
+## 10. Pakete
+
+| # | Paket | Inhalt |
+|---|---|---|
+| 0 | Fundament | Altbestand entfernen, Gerüst, vollständiges Prisma-Schema, Anmeldung, Rechte, AuditLog, Oberflächen-Rahmen und Bausteine, Health, Docker |
+| 1 | Stammdaten | Hausverwaltung, Wohnobjekt, Wohnung, Mietverhältnis, Mieter: Dienste und Seiten |
+| 2 | Dokumente und Abrechnungen | Upload, Ablage, Textauszug, Abrechnungen mit Posten, Worker, KI-Auswertung |
+| 3 | Schnittstellen | API-Keys, REST, MCP |
+| 4 | Gmail | Verbindung, Abruf, Regeln, Postfach |
+| 5 | Abschluss | Übersicht, Suche, Hilfe, Einstellungen (Nutzer, AuditLog), Docker-Bau |
+
+Nicht im ersten Umfang (stand im Altbestand, vom Eigentümer nicht genannt): Darlehen, Grundsteuer, Buchungen, Tickets, Verträge, Steuer-Report, Export/Import, Zweisprachigkeit.

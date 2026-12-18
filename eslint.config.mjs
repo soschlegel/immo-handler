@@ -1,0 +1,20 @@
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  // Standard-Ausnahmen von eslint-config-next überschreiben.
+  globalIgnores([
+    // Standard-Ausnahmen von eslint-config-next:
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    // Erzeugter Prisma-Client
+    "src/generated/**",
+  ]),
+]);
+
+export default eslintConfig;

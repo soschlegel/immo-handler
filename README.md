@@ -1,60 +1,90 @@
-# 🏘️ Immo-Handler
+# Immobilienverwaltung
 
-Selbst gehostete Verwaltung für Immobilien — Abrechnungen, Verträge, Tickets, Finanzierung, Grundsteuer, Finanzen und Dokumente mit KI-gestütztem PDF-Parsing.
+Verwaltung eigener Wohnungen: Wohnobjekte mit Hausverwaltung, Wohnungen mit Kaufunterlagen, Mietverhältnisse im Zeitverlauf, jährliche Abrechnungen (von der Hausverwaltung und an die Mieter) und die E-Mails der Hausverwaltung. Zugriff für Menschen über die Web-Oberfläche, später für Assistenten über MCP und für Programme über eine REST-API.
 
-## Features
+Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Hinweise für Agenten: [AGENTS.md](AGENTS.md). Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
-- **Immobilien** — selbstgenutzt, vermietet oder gemischt; Stammdaten inkl. WEG-Einheit, Miteigentumsanteil, Verwaltung
-- **Dokumente** — PDF/Bild-Upload, Kategorisierung (Jahresabrechnung, Grundsteuer, Rechnung, Vertrag, …), Volltextsuche über extrahierten PDF-Text
-- **KI-Analyse (optional)** — mit `ANTHROPIC_API_KEY` werden PDFs (auch Scans) per Claude API analysiert: Kategorie, Beträge, Abrechnungsergebnis, umlagefähige/nicht umlagefähige Kosten, Steuerhinweise, Zusammenfassung
-- **Tickets** — Aufgaben je Immobilie mit Status, Priorität, Fälligkeit
-- **Verträge** — Versicherung, Verwaltung, Versorger etc. inkl. Warnung vor auslaufenden Verträgen
-- **Mietverhältnisse** — Mieter, Kaltmiete, NK-Vorauszahlung, Kaution
-- **Finanzierung** — Darlehen mit Zinsbindung, Rate, Restschuld
-- **Grundsteuer** — Jahresbeträge je Immobilie
-- **Finanzen** — Einnahmen/Ausgaben-Buchungen mit Jahresübersicht und **Steuer-Export (CSV)**
-- **Export/Import** — vollständiger JSON-Daten-Export
-- **User-Handling** — JWT-Auth (Access + Refresh), Rollen EDITOR/VIEWER, i18n (DE/EN)
+**Stand 0.2.0 (Paket 0 „Fundament“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb. Die Fachseiten folgen in den Paketen 1–5.
 
-## Schnellstart (lokal, ohne Docker)
+## Technik und warum
 
-```bash
-cd backend && npm install
-cd ../frontend && npm install
-cd ..
-node scripts/dev-local.js
-```
+| Schicht | Wahl | Begründung |
+|---|---|---|
+| Web | Next.js (App Router, React, TypeScript strict), Tailwind | Oberfläche, Server-Logik und später REST/MCP in einem Prozess und einer Sprache |
+| Anmeldung | Auth.js v5 mit GitHub und Google, Datenbank-Sitzungen | keine eigenen Passwörter; Sitzungen lassen sich serverseitig beenden |
+| Daten | Prisma mit PostgreSQL 17 | typsichere Abfragen, nachvollziehbare Migrationen; Postgres trägt auch Warteschlange und Volltextsuche |
+| Hintergrund | Worker aus demselben Code (`npm run worker`) | keine zusätzliche Infrastruktur |
+| Tests | Vitest | schnell, ohne Konfigurationsaufwand für TypeScript |
 
-Legt automatisch eine SQLite-DB mit Testdaten an und startet Backend (`:4000`) + Frontend (`:5173`).
+Der Aufbau folgt dem Digital Brain, damit dessen Muster übernommen werden können.
 
-Login: `test@immo.local` / `test1234` (EDITOR) · `viewer@immo.local` / `test1234` (VIEWER)
+## Einrichtung lokal
 
-## Produktion (Docker)
+Voraussetzungen: Node.js 24 oder neuer, Docker.
 
 ```bash
-cp .env.example .env   # Secrets setzen!
-docker compose up -d              # zieht Images von Docker Hub (soschlegel/immo-handler-*)
-# oder lokal bauen:
-docker compose -f docker-compose.dev.yml up -d --build
+npm ci
+cp .env.example .env          # dann AUTH_SECRET und ADMIN_EMAILS eintragen
+docker compose -f docker-compose.dev.yml up -d   # Postgres 17 auf Port 5433 (immo_dev, immo_test)
+npx prisma migrate dev        # Schema anwenden
+npm run dev                   # http://localhost:3000
 ```
 
-App unter `http://localhost:3000` (Port via `PORT` in `.env`). PostgreSQL 16, Uploads als Volume.
+- `AUTH_SECRET` erzeugen: `openssl rand -base64 32` (oder `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`).
+- `ADMIN_EMAILS` ist Pflicht (kommagetrennt). Ohne diese Variable startet die App nicht.
+- Ist Port 5433 belegt, `IMMO_PG_PORT` in `.env` setzen und `DATABASE_URL` anpassen.
+- **Entwicklungs-Anmeldung:** Solange `NODE_ENV` nicht `production` ist und der Datenbankname auf `_dev`, `_test` oder `_e2e` endet, zeigt die Anmeldeseite zusätzlich „Als Test-Admin anmelden“. Das meldet ohne OAuth als erste Adresse aus `ADMIN_EMAILS` an. In Produktion ist dieser Weg gesperrt.
 
-### CI/CD
+Prüfungen: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
 
-Push auf `main` → GitHub Actions (`.github/workflows/release.yml`): Tests laufen, dann werden `backend`/`frontend`/`nginx`-Images nach Docker Hub gepusht (`:latest` + `:<sha>`) und optional ein Portainer-Webhook ausgelöst.
+## Anmeldung und Freischaltung
 
-Benötigte GitHub Secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` — optional `PORTAINER_WEBHOOK_URL`.
-Manueller versionierter Release: `scripts/release.sh <version>`.
+Anmelden kann sich nur, wer eine beim Anbieter bestätigte E-Mail-Adresse hat, die in `ADMIN_EMAILS` steht (Rolle Administrator) oder für die es eine Einladung gibt (Tabelle `Einladung` mit Rolle Betrachter, Bearbeiter oder Administrator). Die Rolle wird bei jeder Anmeldung neu abgeglichen. Die Verwaltung von Einladungen in der Oberfläche folgt mit Paket 5.
 
-### KI-Dokumentenanalyse aktivieren
+## OAuth-Apps anlegen
 
-`ANTHROPIC_API_KEY` in `.env` (Docker) bzw. `backend/.env` (lokal) setzen. Ohne Key läuft alles außer der KI-Analyse normal weiter — der Button ist dann deaktiviert.
+Ein Anbieter ist nur aktiv, wenn Id **und** Secret gesetzt sind. Als Callback-Adresse jeweils die öffentliche Adresse der App (`AUTH_URL`) plus Pfad eintragen:
 
-## Tests
+| Anbieter | Callback-Adresse |
+|---|---|
+| GitHub | `<AUTH_URL>/api/auth/callback/github`, lokal `http://localhost:3000/api/auth/callback/github` |
+| Google | `<AUTH_URL>/api/auth/callback/google`, lokal `http://localhost:3000/api/auth/callback/google` |
+
+**GitHub:** Settings → Developer settings → OAuth Apps → *New OAuth App*. Homepage-URL = `AUTH_URL`, Authorization callback URL wie oben. Client-ID und ein neues Client-Secret als `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` eintragen. Verwendet wird die primäre, bei GitHub bestätigte Adresse.
+
+**Google:** Google Cloud Console → APIs & Dienste → *OAuth-Zustimmungsbildschirm* einrichten (Bereiche `openid`, `email`, `profile`), dann *Anmeldedaten* → *OAuth-Client-ID* → Webanwendung. Autorisierte Weiterleitungs-URI wie oben. Werte als `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` eintragen.
+
+Für lokale Entwicklung und Betrieb am besten getrennte OAuth-Apps anlegen.
+
+## Betrieb mit Docker
+
+`docker-compose.yml` startet drei Dienste:
+
+- `db` – PostgreSQL 17, Daten im Volume `db_daten`
+- `worker` – wendet beim Start die Migrationen an (`prisma migrate deploy`) und startet den Hintergrund-Worker
+- `app` – Web-Oberfläche (Next standalone, unprivilegierter Nutzer), startet nach dem Worker; Healthcheck `/api/health`
 
 ```bash
-cd backend && npm test
+cp .env.example .env   # POSTGRES_PASSWORD, AUTH_SECRET, AUTH_URL (öffentliche Adresse), ADMIN_EMAILS, OAuth-Werte
+docker compose up -d --build
 ```
 
-Technische Dokumentation: [TECHNICAL.md](TECHNICAL.md)
+Dateien (ab Paket 2) liegen im Volume `daten` unter `/daten`. Hinter einem Reverse Proxy muss `AUTH_URL` die öffentliche HTTPS-Adresse sein.
+
+## Datensicherung
+
+Zu sichern sind die Datenbank und das Datei-Volume.
+
+```bash
+# Datenbank sichern
+docker compose exec -T db pg_dump -U immo -Fc immo > immo-$(date +%F).dump
+# Dateien sichern
+docker run --rm -v immo_daten:/daten -v "$PWD":/sicherung alpine tar czf /sicherung/daten-$(date +%F).tar.gz -C /daten .
+
+# Datenbank zurückspielen (App und Worker vorher stoppen)
+docker compose stop app worker
+docker compose exec -T db pg_restore -U immo -d immo --clean --if-exists < immo-JJJJ-MM-TT.dump
+docker compose start worker app
+```
+
+Die Sicherungen regelmäßig an einen zweiten Ort kopieren und das Zurückspielen gelegentlich ausprobieren.

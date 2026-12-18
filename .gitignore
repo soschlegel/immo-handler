@@ -1,11 +1,27 @@
-node_modules/
-dist/
-.env
-.env.local
-*.log
-backend/dev.db
-backend/dev.db-journal
-backend/uploads/*
-!backend/uploads/.gitkeep
-coverage/
+# Abhängigkeiten
+/node_modules
+
+# Next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# Prisma-Client (wird per `prisma generate` erzeugt)
+/src/generated/
+
+# Tests
+/coverage
+
+# Umgebung (nur das Beispiel wird versioniert)
+.env*
+!.env.example
+
+# Daten (Dateiablage lokal)
+/daten/
+
+# Sonstiges
 .DS_Store
+*.pem
+*.log

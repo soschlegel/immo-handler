@@ -1,51 +1,64 @@
+# Betrieb: Datenbank, Web-App und Worker. Variablen aus .env (Vorlage: .env.example).
+#   docker compose up -d --build
+name: immo
+
 services:
-  postgres:
-    image: postgres:16-alpine
+  db:
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: immo
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
-      POSTGRES_DB: immo_handler
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}
+      POSTGRES_DB: immo
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - db_daten:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U immo"]
+      test: ["CMD-SHELL", "pg_isready -U immo -d immo"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
 
-  backend:
-    image: soschlegel/immo-handler-backend:latest
+  worker:
+    build:
+      context: .
+      target: worker
+    image: immo-handler-worker:latest
     restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
     environment:
-      DATABASE_URL: postgresql://immo:${DB_PASSWORD:-changeme}@postgres:5432/immo_handler
-      JWT_SECRET: ${JWT_SECRET:-changeme_jwt_secret_please}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-changeme_refresh_secret_please}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      NODE_ENV: production
-      UPLOAD_DIR: /app/uploads
+      DATABASE_URL: postgresql://immo:${POSTGRES_PASSWORD}@db:5432/immo
+      DATA_DIR: /daten
     volumes:
-      - ${UPLOADS_DIR:-/opt/immo-handler/uploads}:/app/uploads
-
-  frontend:
-    image: soschlegel/immo-handler-frontend:latest
-    restart: unless-stopped
+      - daten:/daten
     depends_on:
-      - backend
+      db:
+        condition: service_healthy
 
-  nginx:
-    image: soschlegel/immo-handler-nginx:latest
+  app:
+    build:
+      context: .
+      target: app
+    image: immo-handler-app:latest
     restart: unless-stopped
-    depends_on:
-      - backend
-      - frontend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://immo:${POSTGRES_PASSWORD}@db:5432/immo
+      DATA_DIR: /daten
     ports:
-      - "${PORT:-3000}:80"
+      - "${APP_PORT:-3000}:3000"
     volumes:
-      - ${UPLOADS_DIR:-/opt/immo-handler/uploads}:/app/uploads:ro
+      - daten:/daten
+    depends_on:
+      db:
+        condition: service_healthy
+      # Der Worker wendet beim Start die Migrationen an; die App startet erst danach.
+      worker:
+        condition: service_healthy
 
 volumes:
-  postgres_data:
+  db_daten:
+  daten:

@@ -1,0 +1,13 @@
+.git
+.github
+.claude
+node_modules
+.next
+coverage
+daten
+src/generated
+.env*
+!.env.example
+docker-compose*.yml
+Dockerfile
+*.log

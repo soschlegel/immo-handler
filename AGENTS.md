@@ -1,0 +1,42 @@
+# AGENTS.md – Immobilienverwaltung
+
+Ergänzt die übergreifenden Vorgaben im Brain (Spaßprojekte › Allgemeine Vorgaben › „AGENTS.md“). Dort stehen die Regeln zu Anmeldung, MCP, Sicherheit, Arbeitsweise und Sub-Agenten; hier steht nur, was für dieses Projekt gilt.
+
+Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Vor jeder Arbeit lesen, aber nur die Abschnitte, die das Paket betreffen.
+
+## Befehle
+
+| Zweck | Befehl |
+|---|---|
+| Entwicklungs-Datenbank starten | `docker compose -f docker-compose.dev.yml up -d` (Postgres auf Port 5433) |
+| Abhängigkeiten | `npm ci` (nur wenn sich `package-lock.json` geändert hat) |
+| Schema anwenden | `npx prisma migrate dev` |
+| Entwicklung | `npm run dev` (Web) und `npm run worker` (Hintergrund) |
+| Typprüfung | `npm run typecheck` |
+| Lint | `npm run lint` |
+| Unit-Tests | `npm test` (einzelne Datei: `npx vitest run pfad`) |
+| Build | `npm run build` |
+
+## Projektregeln
+
+- Sprache: Deutsch in Oberfläche, Doku, Commits. Bezeichner im Code deutsch für Fachbegriffe (`Wohnobjekt`, `Mietverhaeltnis`), englisch für Technik.
+- Fachlogik liegt in `src/server/dienste/`. Seiten, Server Actions, REST-Routen und MCP-Werkzeuge rufen nur diese Dienste. Keine Prisma-Aufrufe außerhalb von `src/server/`.
+- Jede Dienstfunktion bekommt als erstes Argument einen `Akteur` und prüft über `src/server/access`. Schreibende Funktionen tragen in derselben Transaktion ins AuditLog ein.
+- Migrationen sind rein ergänzend. Eine Migration je Paket.
+- Geldbeträge als ganze Cent (`Int`), nie als Gleitkommazahl. Datumswerte ohne Uhrzeit als `@db.Date`.
+- Test-Anmeldung (ohne OAuth) gibt es nur, wenn `NODE_ENV` nicht `production` ist **und** der Datenbankname auf `_dev`, `_test` oder `_e2e` endet.
+- Version: `package.json` je Paket in der Patch-Stelle erhöhen; Eintrag in `CHANGELOG.md` und, wenn für Anwender sichtbar, in der Hilfe (`src/app/(app)/hilfe`).
+
+## Sparsam mit Kontext arbeiten
+
+- Erst suchen (Grep/Glob), dann gezielt lesen. Keine ganzen Verzeichnisse und keine generierten Dateien lesen (`node_modules`, `.next`, `src/generated`, Lock-Datei).
+- Vorhandene Bausteine verwenden statt neu schreiben: Formularfelder, Tabellen, Dialoge unter `src/components/ui/`, Dienst-Helfer unter `src/server/`.
+- Befehlsausgaben filtern: nur Fehler und die Zusammenfassung ansehen (`npm test 2>&1 | tail -n 30`).
+- Während der Arbeit nur betroffene Tests und die Typprüfung; die volle Prüfung einmal am Ende.
+- Kleine Dateien mit einer Aufgabe. Wird eine Datei länger als etwa 300 Zeilen, teilen.
+- Berichte kurz: was gebaut, was geprüft (mit Ergebnis), was nicht geprüft, bekannte Schwächen, Commit.
+
+## Abweichungen von den übergreifenden Vorgaben
+
+- **KI-Auswertung per API:** Eine Abrechnung oder ein Dokument an die KI zu senden ist eine nach außen wirkende Aktion, ist hier aber über die REST-API mit Schreib-Key erlaubt (Wunsch des Eigentümers vom 18.12.2026). Über MCP bleibt sie gesperrt.
+- **Repository:** liegt vorerst auf GitHub, bis es im Brain ein Topic mit Repo gibt.

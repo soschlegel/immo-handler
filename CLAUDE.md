@@ -1,34 +1,11 @@
-# Immo-Handler — Claude-Anweisungen
+# Immobilienverwaltung – Claude-Anweisungen
+
+Maßgeblich ist [AGENTS.md](AGENTS.md) (Befehle, Projektregeln, Arbeitsweise) und der Entwurf in [docs/entwurf.md](docs/entwurf.md).
 
 ## Vor jedem Commit
 
-1. **Version hochzählen** — Patch-Version (`x.y.Z`) in beiden Dateien synchron erhöhen:
-   - `backend/package.json`
-   - `frontend/package.json`
+1. Prüfungen, alle ohne Fehler: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+2. Version: `version` in `package.json` je Paket in der Patch-Stelle erhöhen, Eintrag in `CHANGELOG.md` und, wenn für Anwender sichtbar, in der Hilfe (`src/app/(app)/hilfe`).
+3. Schemaänderung nur als neue, rein ergänzende Migration (`npx prisma migrate dev --name …`).
 
-2. **Build prüfen:**
-   ```
-   cd backend && npm run build
-   cd frontend && npm run build
-   ```
-
-3. **Tests ausführen und Fehler beheben:**
-   ```
-   cd backend && npm test
-   ```
-
-4. **Prisma-Client regenerieren** wenn `backend/prisma/schema.prisma` geändert wurde — und `schema.sqlite.prisma` synchron halten (identischer Inhalt, nur `provider = "sqlite"`):
-   ```
-   cd backend && npx prisma generate
-   ```
-
-## Dokumentation aktualisieren
-
-Wenn neue Features hinzukommen oder sich Projektstruktur, Datenmodell oder API ändern:
-- `README.md` — Features-Liste
-- `TECHNICAL.md` — Projektstruktur, Datenmodell, API-Tabelle
-
-## Hinweise
-
-- Windows: `prisma db push` schlägt fehl, wenn der Backend-Server läuft (DLL-Lock). Erst Server stoppen.
-- Die KI-Analyse (`backend/src/services/documentParser.ts`) nutzt die Claude API (`claude-opus-5`) mit strukturiertem Output — nur aktiv, wenn `ANTHROPIC_API_KEY` gesetzt ist.
+Hinweis Windows: `prisma migrate dev` kann scheitern, solange `npm run dev` läuft (gesperrte Engine-Datei). Erst den Server stoppen.

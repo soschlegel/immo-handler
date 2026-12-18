@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/* Dunkelmodus über die Klasse .dark an <html> (gesetzt vom Umschalter bzw. System). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --grund: oklch(0.985 0.002 250);
+  --flaeche: oklch(1 0 0);
+  --flaeche-2: oklch(0.967 0.004 250);
+  --rand: oklch(0.915 0.006 250);
+  --rand-stark: oklch(0.85 0.01 250);
+  --text: oklch(0.22 0.02 255);
+  --gedaempft: oklch(0.52 0.02 255);
+  --akzent: oklch(0.52 0.13 195);
+  --akzent-hover: oklch(0.47 0.12 195);
+  --akzent-text: oklch(0.99 0 0);
+  --akzent-weich: oklch(0.95 0.035 195);
+  --akzent-weich-text: oklch(0.38 0.09 195);
+  --fehler: oklch(0.56 0.19 25);
+  --fehler-weich: oklch(0.95 0.03 25);
+  --erfolg: oklch(0.55 0.13 150);
+  --erfolg-weich: oklch(0.95 0.04 150);
+  --warnung: oklch(0.6 0.13 75);
+  --warnung-weich: oklch(0.96 0.05 85);
+  --schatten: 0 1px 2px oklch(0.2 0.02 255 / 0.05), 0 1px 3px oklch(0.2 0.02 255 / 0.04);
+  color-scheme: light;
+}
+
+.dark {
+  --grund: oklch(0.17 0.01 255);
+  --flaeche: oklch(0.205 0.012 255);
+  --flaeche-2: oklch(0.245 0.014 255);
+  --rand: oklch(0.3 0.015 255);
+  --rand-stark: oklch(0.38 0.018 255);
+  --text: oklch(0.94 0.006 250);
+  --gedaempft: oklch(0.7 0.015 250);
+  --akzent: oklch(0.72 0.12 195);
+  --akzent-hover: oklch(0.78 0.11 195);
+  --akzent-text: oklch(0.18 0.02 220);
+  --akzent-weich: oklch(0.3 0.05 200);
+  --akzent-weich-text: oklch(0.85 0.08 195);
+  --fehler: oklch(0.7 0.16 25);
+  --fehler-weich: oklch(0.3 0.07 25);
+  --erfolg: oklch(0.72 0.14 150);
+  --erfolg-weich: oklch(0.3 0.06 150);
+  --warnung: oklch(0.8 0.13 80);
+  --warnung-weich: oklch(0.32 0.06 75);
+  --schatten: 0 1px 2px oklch(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-grund: var(--grund);
+  --color-flaeche: var(--flaeche);
+  --color-flaeche-2: var(--flaeche-2);
+  --color-rand: var(--rand);
+  --color-rand-stark: var(--rand-stark);
+  --color-text: var(--text);
+  --color-gedaempft: var(--gedaempft);
+  --color-akzent: var(--akzent);
+  --color-akzent-hover: var(--akzent-hover);
+  --color-akzent-text: var(--akzent-text);
+  --color-akzent-weich: var(--akzent-weich);
+  --color-akzent-weich-text: var(--akzent-weich-text);
+  --color-fehler: var(--fehler);
+  --color-fehler-weich: var(--fehler-weich);
+  --color-erfolg: var(--erfolg);
+  --color-erfolg-weich: var(--erfolg-weich);
+  --color-warnung: var(--warnung);
+  --color-warnung-weich: var(--warnung-weich);
+  --shadow-karte: var(--schatten);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--grund);
+    color: var(--text);
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--akzent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--akzent-weich);
+    color: var(--akzent-weich-text);
+  }
+}
