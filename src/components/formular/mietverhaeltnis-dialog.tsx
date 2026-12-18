@@ -1,0 +1,80 @@
+"use client";
+
+import { Plus, X } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Eingabefeld } from "@/components/ui/eingabefeld";
+import { Formularfeld } from "@/components/ui/formularfeld";
+import { FormularDialog, type FormularDialogProps } from "./formular-dialog";
+
+export interface MieterWerte {
+  name: string;
+  email: string;
+  telefon: string;
+}
+
+const LEER: MieterWerte = { name: "", email: "", telefon: "" };
+
+function MieterListe({ start, fehler }: { start: MieterWerte[]; fehler: Record<string, string> }) {
+  const naechster = useRef(start.length || 1);
+  const [zeilen, setZeilen] = useState(() =>
+    (start.length ? start : [LEER]).map((werte, schluessel) => ({ schluessel, werte })),
+  );
+  const basis = useId();
+
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-2 text-sm font-medium">
+        Mieter<span className="ml-0.5 text-fehler" aria-hidden>*</span>
+      </legend>
+      {fehler.mieter && (
+        <p role="alert" className="text-xs font-medium text-fehler">
+          {fehler.mieter}
+        </p>
+      )}
+      {zeilen.map(({ schluessel, werte }, i) => (
+        <div key={schluessel} className="relative rounded-lg border border-rand bg-flaeche-2/40 p-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Formularfeld id={`${basis}-${schluessel}-name`} beschriftung="Name" pflicht fehler={fehler[`mieter.${i}.name`]}>
+              <Eingabefeld name={`mieter.${i}.name`} defaultValue={werte.name} autoComplete="off" />
+            </Formularfeld>
+            <Formularfeld id={`${basis}-${schluessel}-email`} beschriftung="E-Mail" fehler={fehler[`mieter.${i}.email`]}>
+              <Eingabefeld type="email" name={`mieter.${i}.email`} defaultValue={werte.email} autoComplete="off" />
+            </Formularfeld>
+            <Formularfeld id={`${basis}-${schluessel}-telefon`} beschriftung="Telefon" fehler={fehler[`mieter.${i}.telefon`]}>
+              <Eingabefeld type="tel" name={`mieter.${i}.telefon`} defaultValue={werte.telefon} autoComplete="off" />
+            </Formularfeld>
+          </div>
+          {zeilen.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setZeilen((z) => z.filter((x) => x.schluessel !== schluessel))}
+              aria-label={`Mieter ${i + 1} entfernen`}
+              className="absolute top-1.5 right-1.5 rounded-md p-1 text-gedaempft hover:bg-flaeche-2 hover:text-text"
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          )}
+        </div>
+      ))}
+      <div>
+        <Button
+          variante="geist"
+          groesse="klein"
+          onClick={() => setZeilen((z) => [...z, { schluessel: naechster.current++, werte: LEER }])}
+        >
+          <Plus aria-hidden />
+          Weiteren Mieter hinzufügen
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
+
+/** Dialog zum Anlegen oder Bearbeiten eines Mietverhältnisses samt Mietern. */
+export function MietverhaeltnisDialog({
+  mieter,
+  ...props
+}: Omit<FormularDialogProps, "zusatz"> & { mieter: MieterWerte[] }) {
+  return <FormularDialog {...props} zusatz={(fehler) => <MieterListe start={mieter} fehler={fehler} />} />;
+}

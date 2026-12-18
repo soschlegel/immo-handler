@@ -1,0 +1,50 @@
+// Datumswerte ohne Uhrzeit. Intern als Date um 00:00 UTC (so liefert Prisma @db.Date). Reine Funktionen.
+
+const TAG_MS = 24 * 60 * 60 * 1000;
+
+function utc(jahr: number, monat: number, tag: number): Date | null {
+  const d = new Date(Date.UTC(jahr, monat - 1, tag));
+  if (d.getUTCFullYear() !== jahr || d.getUTCMonth() !== monat - 1 || d.getUTCDate() !== tag) return null;
+  if (jahr < 1800 || jahr > 2200) return null;
+  return d;
+}
+
+/** Liest „JJJJ-MM-TT“ (Datumsfeld) oder „TT.MM.JJJJ“. Null, wenn ungültig. */
+export function leseDatum(eingabe: string): Date | null {
+  const text = eingabe.trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (m) return utc(Number(m[1]), Number(m[2]), Number(m[3]));
+  m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text);
+  if (m) return utc(Number(m[3]), Number(m[2]), Number(m[1]));
+  return null;
+}
+
+const zwei = (n: number) => String(n).padStart(2, "0");
+
+/** Anzeige „TT.MM.JJJJ“. Leer bei null. */
+export function formatiereDatum(d: Date | null | undefined): string {
+  if (!d) return "";
+  return `${zwei(d.getUTCDate())}.${zwei(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
+}
+
+/** Vorbelegung für ein Datumsfeld (`<input type="date">`): „JJJJ-MM-TT“. Leer bei null. */
+export function datumZuEingabe(d: Date | null | undefined): string {
+  if (!d) return "";
+  return `${d.getUTCFullYear()}-${zwei(d.getUTCMonth() + 1)}-${zwei(d.getUTCDate())}`;
+}
+
+/** Heutiges Datum (Kalendertag in Deutschland) als Date um 00:00 UTC. */
+export function heute(jetzt: Date = new Date()): Date {
+  const teile = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Berlin",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(jetzt);
+  return leseDatum(teile)!;
+}
+
+/** Datum plus n Tage. */
+export function plusTage(d: Date, n: number): Date {
+  return new Date(d.getTime() + n * TAG_MS);
+}

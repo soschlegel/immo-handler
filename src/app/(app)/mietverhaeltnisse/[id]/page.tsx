@@ -1,0 +1,139 @@
+import { Mail, Phone, UserRound } from "lucide-react";
+import type { Metadata } from "next";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
+import { BEENDEN_FELDER, MIETVERHAELTNIS_FELDER } from "@/components/stammdaten/felder";
+import { mieterWerte, mietverhaeltnisWerte } from "@/components/stammdaten/werte";
+import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
+import { Abzeichen } from "@/components/ui/abzeichen";
+import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { Datenliste } from "@/components/ui/datenliste";
+import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { heute as heuteBerechnen } from "@/lib/datum";
+import { formatiereEuro } from "@/lib/geld";
+import { istAktuell } from "@/lib/zeitraum";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
+import { oder404 } from "@/server/aktion";
+import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
+import { aendereMietverhaeltnisAktion, beendeMietverhaeltnisAktion, loescheMietverhaeltnisAktion } from "../aktionen";
+
+export const metadata: Metadata = { title: "Mietverhältnis" };
+
+export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietverhaeltnisse/[id]">) {
+  const { id } = await params;
+  const akteur = await akteurFuerSeite();
+  const mv = await oder404(holeMietverhaeltnis(akteur, id));
+  const schreiben = darfSchreiben(akteur);
+  const heute = heuteBerechnen();
+  const aktuell = istAktuell(mv, heute);
+  const versteckt = { id: mv.id, baseVersion: String(mv.version) };
+  const warmmiete = mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0);
+  const zeitraum = zeitraumText(mv.beginn, mv.ende);
+
+  return (
+    <>
+      <Seitenkopf
+        vorzeile={
+          <Brotkrumen
+            pfad={[
+              { text: mv.wohnung.wohnobjekt.name, href: `/wohnobjekte/${mv.wohnung.wohnobjekt.id}` },
+              { text: mv.wohnung.bezeichnung, href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse` },
+              { text: "Mietverhältnis" },
+            ]}
+          />
+        }
+        titel={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {mv.mieter.map((m) => m.name).join(", ")}
+            {aktuell && <Abzeichen ton="akzent">aktuell</Abzeichen>}
+          </span>
+        }
+        beschreibung={zeitraum}
+        aktionen={
+          <>
+            {schreiben && (
+              <MietverhaeltnisDialog
+                knopf="Bearbeiten"
+                icon="stift"
+                titel="Mietverhältnis bearbeiten"
+                aktion={aendereMietverhaeltnisAktion}
+                felder={MIETVERHAELTNIS_FELDER}
+                werte={mietverhaeltnisWerte(mv)}
+                versteckt={versteckt}
+                mieter={mieterWerte(mv.mieter)}
+              />
+            )}
+            {schreiben && !mv.ende && (
+              <FormularDialog
+                knopf="Beenden"
+                icon="ende"
+                titel="Mietverhältnis beenden"
+                beschreibung="Das Enddatum ist der letzte Tag, für den Miete anfällt."
+                aktion={beendeMietverhaeltnisAktion}
+                felder={BEENDEN_FELDER}
+                versteckt={versteckt}
+                absenden="Beenden"
+              />
+            )}
+            {darfVerwalten(akteur) && (
+              <LoeschenDialog aktion={loescheMietverhaeltnisAktion} id={mv.id} was="Mietverhältnis" />
+            )}
+          </>
+        }
+      />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Karte className="self-start">
+          <KarteKopf titel="Vertrag" />
+          <KarteInhalt>
+            <Datenliste
+              eintraege={[
+                { titel: "Zeitraum", wert: zeitraum, breit: true },
+                { titel: "Kaltmiete", wert: formatiereEuro(mv.kaltmieteCent) },
+                { titel: "Nebenkosten-Vorauszahlung", wert: formatiereEuro(mv.nebenkostenVorauszahlungCent) },
+                { titel: "Warmmiete", wert: formatiereEuro(warmmiete) },
+                { titel: "Kaution", wert: formatiereEuro(mv.kautionCent) },
+                { titel: "Notiz", wert: mv.notiz, breit: true },
+              ]}
+            />
+          </KarteInhalt>
+        </Karte>
+        <Karte className="self-start">
+          <KarteKopf titel={mv.mieter.length === 1 ? "Mieter" : `Mieter (${mv.mieter.length})`} />
+          <ul className="divide-y divide-rand">
+            {mv.mieter.map((m) => (
+              <li key={m.id} className="flex items-start gap-3 px-5 py-3.5 text-sm">
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-flaeche-2 text-gedaempft">
+                  <UserRound className="size-4" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-medium">{m.name}</p>
+                  {m.email && (
+                    <a
+                      href={`mailto:${m.email}`}
+                      className="mt-0.5 flex items-center gap-1.5 break-all text-gedaempft hover:text-akzent"
+                    >
+                      <Mail className="size-3.5 shrink-0" aria-hidden />
+                      {m.email}
+                    </a>
+                  )}
+                  {m.telefon && (
+                    <a
+                      href={`tel:${m.telefon.replace(/\s/g, "")}`}
+                      className="mt-0.5 flex items-center gap-1.5 text-gedaempft hover:text-akzent"
+                    >
+                      <Phone className="size-3.5 shrink-0" aria-hidden />
+                      {m.telefon}
+                    </a>
+                  )}
+                  {!m.email && !m.telefon && <p className="text-gedaempft">Keine Kontaktdaten</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Karte>
+      </div>
+    </>
+  );
+}

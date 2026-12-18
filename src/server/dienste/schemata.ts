@@ -1,0 +1,194 @@
+// Zod-Schemata der Stammdaten. Eingaben kommen als Texte (Formular), Ausgaben sind fertig für Prisma:
+// leere Texte → null, Euro → Cent, Datum → Date (00:00 UTC), Dezimalzahlen → Text mit Punkt.
+
+import { z } from "zod";
+import { leseDatum } from "@/lib/datum";
+import { leseEuro } from "@/lib/geld";
+import { endeVorBeginn } from "@/lib/zeitraum";
+
+// ---------------------------------------------------------------------------
+// Bausteine
+// ---------------------------------------------------------------------------
+
+const MELDUNG_BETRAG = "Bitte einen Betrag wie 850 oder 1.234,56 angeben.";
+const MELDUNG_DATUM = "Bitte ein gültiges Datum angeben.";
+
+export function pflichtText(meldung: string, max = 200) {
+  return z
+    .string({ error: meldung })
+    .trim()
+    .min(1, meldung)
+    .max(max, `Höchstens ${max} Zeichen.`);
+}
+
+export function optText(max = 200) {
+  return z
+    .string()
+    .trim()
+    .max(max, `Höchstens ${max} Zeichen.`)
+    .nullish()
+    .transform((s) => (s ? s : null));
+}
+
+export function optEmail() {
+  return optText(200).refine(
+    (s) => s === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s),
+    "Bitte eine gültige E-Mail-Adresse angeben.",
+  );
+}
+
+export function euroPflicht(meldung: string) {
+  return pflichtText(meldung, 30).transform((s, ctx) => {
+    const cent = leseEuro(s);
+    if (cent === null) {
+      ctx.addIssue({ code: "custom", message: MELDUNG_BETRAG });
+      return z.NEVER;
+    }
+    return cent;
+  });
+}
+
+export function euroOpt() {
+  return optText(30).transform((s, ctx) => {
+    if (s === null) return null;
+    const cent = leseEuro(s);
+    if (cent === null) {
+      ctx.addIssue({ code: "custom", message: MELDUNG_BETRAG });
+      return z.NEVER;
+    }
+    return cent;
+  });
+}
+
+export function datumPflicht(meldung: string) {
+  return pflichtText(meldung, 20).transform((s, ctx) => {
+    const d = leseDatum(s);
+    if (!d) {
+      ctx.addIssue({ code: "custom", message: MELDUNG_DATUM });
+      return z.NEVER;
+    }
+    return d;
+  });
+}
+
+export function datumOpt() {
+  return optText(20).transform((s, ctx) => {
+    if (s === null) return null;
+    const d = leseDatum(s);
+    if (!d) {
+      ctx.addIssue({ code: "custom", message: MELDUNG_DATUM });
+      return z.NEVER;
+    }
+    return d;
+  });
+}
+
+/** Nicht negative Dezimalzahl mit Komma oder Punkt, höchstens `nachkomma` Stellen; Ausgabe „65.5“. */
+export function dezimalOpt(nachkomma: number, max: number) {
+  const muster = new RegExp(`^\\d+(?:[.,]\\d{1,${nachkomma}})?$`);
+  return optText(20).transform((s, ctx) => {
+    if (s === null) return null;
+    const text = s.replace(",", ".");
+    if (!muster.test(s) || Number(text) > max) {
+      const beispiel = nachkomma === 1 ? "3,5" : "65,25";
+      ctx.addIssue({ code: "custom", message: `Bitte eine Zahl wie ${beispiel} angeben.` });
+      return z.NEVER;
+    }
+    return text;
+  });
+}
+
+export function ganzzahlOpt(min: number, max: number, meldung: string) {
+  return optText(10).transform((s, ctx) => {
+    if (s === null) return null;
+    const n = Number(s);
+    if (!/^\d+$/.test(s) || n < min || n > max) {
+      ctx.addIssue({ code: "custom", message: meldung });
+      return z.NEVER;
+    }
+    return n;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Fachobjekte
+// ---------------------------------------------------------------------------
+
+export const hausverwaltungSchema = z.object({
+  name: pflichtText("Bitte einen Namen angeben."),
+  ansprechpartner: optText(),
+  email: optEmail(),
+  telefon: optText(50),
+  anschrift: optText(500),
+  notiz: optText(2000),
+});
+
+export const wohnobjektSchema = z.object({
+  name: pflichtText("Bitte einen Namen angeben."),
+  strasse: pflichtText("Bitte Straße und Hausnummer angeben."),
+  plz: pflichtText("Bitte die Postleitzahl angeben.", 10).regex(/^\d{5}$/, "Bitte eine fünfstellige Postleitzahl angeben."),
+  ort: pflichtText("Bitte den Ort angeben."),
+  baujahr: ganzzahlOpt(1000, 2100, "Bitte ein Jahr wie 1998 angeben."),
+  hausverwaltungId: optText(50),
+  notiz: optText(2000),
+});
+
+export const wohnungSchema = z.object({
+  bezeichnung: pflichtText("Bitte eine Bezeichnung angeben, z. B. „WE 3“.", 100),
+  lage: optText(),
+  wegNummer: optText(50),
+  miteigentumsanteil: optText(50),
+  wohnflaecheQm: dezimalOpt(2, 100_000),
+  zimmer: dezimalOpt(1, 100),
+  kaufdatum: datumOpt(),
+  kaufpreis: euroOpt(),
+  notar: optText(),
+  grundbuch: optText(500),
+  notiz: optText(2000),
+});
+
+/** Ändern einer Wohnung: nur die übergebenen Felder (Stammdaten oder Kauf). */
+export const wohnungAendernSchema = wohnungSchema.partial();
+
+export const mieterSchema = z.object({
+  name: pflichtText("Bitte den Namen angeben."),
+  email: optEmail(),
+  telefon: optText(50),
+});
+
+const mietverhaeltnisFelder = z.object({
+  beginn: datumPflicht("Bitte den Beginn angeben."),
+  ende: datumOpt(),
+  kaltmiete: euroPflicht("Bitte die Kaltmiete angeben."),
+  nebenkostenVorauszahlung: euroOpt(),
+  kaution: euroOpt(),
+  notiz: optText(2000),
+  mieter: z.array(mieterSchema, { error: "Mindestens ein Mieter ist nötig." }).min(1, "Mindestens ein Mieter ist nötig."),
+});
+
+export const mietverhaeltnisSchema = mietverhaeltnisFelder.superRefine((w, ctx) => {
+  if (endeVorBeginn(w)) {
+    ctx.addIssue({ code: "custom", path: ["ende"], message: "Das Ende darf nicht vor dem Beginn liegen." });
+  }
+});
+
+export const beendenSchema = z.object({ ende: datumPflicht("Bitte das Enddatum angeben.") });
+
+export type HausverwaltungDaten = z.output<typeof hausverwaltungSchema>;
+export type WohnobjektDaten = z.output<typeof wohnobjektSchema>;
+export type WohnungDaten = z.output<typeof wohnungSchema>;
+export type MietverhaeltnisDaten = z.output<typeof mietverhaeltnisSchema>;
+
+// ---------------------------------------------------------------------------
+// Auswertung
+// ---------------------------------------------------------------------------
+
+/** Erste Meldung je Feld; Schlüssel ist der Pfad mit Punkten („mieter.0.name“). */
+export function feldFehlerAus(fehler: z.ZodError): Record<string, string> {
+  const ergebnis: Record<string, string> = {};
+  for (const issue of fehler.issues) {
+    const schluessel = issue.path.map(String).join(".") || "_";
+    ergebnis[schluessel] ??= issue.message;
+  }
+  return ergebnis;
+}

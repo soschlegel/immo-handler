@@ -1,0 +1,26 @@
+import type { AuswahlOption } from "@/components/ui/auswahl";
+
+/** Ergebnis einer Server Action für ein Formular. */
+export type AktionsErgebnis =
+  | { status: "start" }
+  | { status: "ok"; zeitpunkt: number }
+  | { status: "fehler"; meldung: string; feldFehler?: Record<string, string> };
+
+export type Aktion = (vorher: AktionsErgebnis, daten: FormData) => Promise<AktionsErgebnis>;
+
+export const START: AktionsErgebnis = { status: "start" };
+
+/** Beschreibung eines Formularfelds (serialisierbar, von Server- an Client-Komponenten übergebbar). */
+export interface FeldDefinition {
+  name: string;
+  beschriftung: string;
+  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl";
+  pflicht?: boolean;
+  hinweis?: string;
+  platzhalter?: string;
+  optionen?: AuswahlOption[];
+  /** Eintrag ohne Wert am Anfang einer Auswahl. */
+  leer?: string;
+  /** über die ganze Breite */
+  breit?: boolean;
+}

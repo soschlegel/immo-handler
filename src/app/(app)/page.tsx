@@ -1,10 +1,11 @@
-import { Building2, Inbox, Receipt, Wallet } from "lucide-react";
+import { Building2, DoorOpen, Inbox, KeyRound, Receipt, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { formatiereEuro } from "@/lib/geld";
 import { akteurFuerSeite } from "@/server/access/akteur";
+import { ladeKennzahlen } from "@/server/dienste/uebersicht";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
@@ -14,15 +15,9 @@ function begruessung(stunde: number): string {
   return "Guten Abend";
 }
 
-const KENNZAHLEN = [
-  { titel: "Wohnobjekte", icon: Building2 },
-  { titel: "Wohnungen", icon: Building2 },
-  { titel: "Vermietet / leer", icon: Wallet },
-  { titel: "Monatsmiete", icon: Wallet },
-];
-
 export default async function UebersichtSeite() {
   const akteur = await akteurFuerSeite();
+  const zahlen = await ladeKennzahlen(akteur);
   const stunde = Number(
     new Intl.DateTimeFormat("de-DE", { hour: "numeric", hour12: false, timeZone: "Europe/Berlin" }).format(
       new Date(),
@@ -30,41 +25,54 @@ export default async function UebersichtSeite() {
   );
   const vorname = akteur.nutzer.name?.split(" ")[0];
 
+  const kennzahlen = [
+    { titel: "Wohnobjekte", icon: Building2, wert: String(zahlen.wohnobjekte), href: "/wohnobjekte" },
+    { titel: "Wohnungen", icon: DoorOpen, wert: String(zahlen.wohnungen), href: "/wohnobjekte" },
+    { titel: "Vermietet / leer", icon: KeyRound, wert: `${zahlen.vermietet} / ${zahlen.leer}` },
+    { titel: "Kaltmiete im Monat", icon: Wallet, wert: formatiereEuro(zahlen.kaltmieteCent) },
+  ];
+
   return (
     <>
       <Seitenkopf
         titel={`${begruessung(stunde)}${vorname ? `, ${vorname}` : ""}`}
-        beschreibung="Hier erscheinen bald Kennzahlen, offene Abrechnungen, neue E-Mails und auslaufende Mietverhältnisse."
+        beschreibung="Ihr Bestand auf einen Blick."
       />
 
-      <section aria-label="Kennzahlen" className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {KENNZAHLEN.map(({ titel, icon: Icon }) => (
-          <Karte key={titel} className="p-5">
-            <div className="flex items-center justify-between text-gedaempft">
-              <span className="text-sm font-medium">{titel}</span>
-              <Icon className="size-4" aria-hidden />
-            </div>
-            <p className="mt-3 text-2xl font-semibold tracking-tight text-gedaempft/60">–</p>
-          </Karte>
-        ))}
+      <section aria-label="Kennzahlen" className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        {kennzahlen.map(({ titel, icon: Icon, wert, href }) => {
+          const inhalt = (
+            <Karte className="h-full p-3.5 transition-colors sm:p-5">
+              <div className="flex items-start justify-between gap-2 text-gedaempft">
+                <span className="text-xs font-medium sm:text-sm">{titel}</span>
+                <Icon className="size-4 shrink-0" aria-hidden />
+              </div>
+              <p className="mt-2 text-lg font-semibold tracking-tight tabular-nums sm:mt-3 sm:text-2xl">{wert}</p>
+            </Karte>
+          );
+          return href ? (
+            <Link key={titel} href={href} className="group block [&>div]:group-hover:border-rand-stark">
+              {inhalt}
+            </Link>
+          ) : (
+            <div key={titel}>{inhalt}</div>
+          );
+        })}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Karte>
-          <KarteKopf
-            titel="Offene Abrechnungen"
-            aktionen={<Abzeichen>Paket 2</Abzeichen>}
-          />
+          <KarteKopf titel="Offene Abrechnungen" />
           <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
             <Receipt className="size-4 shrink-0" aria-hidden />
-            Noch keine Abrechnungen erfasst.
+            Folgt in einer späteren Version.
           </KarteInhalt>
         </Karte>
         <Karte>
-          <KarteKopf titel="Neueste E-Mails" aktionen={<Abzeichen>Paket 4</Abzeichen>} />
+          <KarteKopf titel="Neueste E-Mails" />
           <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
             <Inbox className="size-4 shrink-0" aria-hidden />
-            Gmail ist noch nicht verbunden.
+            Folgt in einer späteren Version.
           </KarteInhalt>
         </Karte>
       </div>

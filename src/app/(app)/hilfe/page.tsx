@@ -21,8 +21,8 @@ export default async function HilfeSeite() {
               Dokumente und die E-Mails der Hausverwaltung an einem Ort.
             </p>
             <p>
-              Links in der Seitenleiste finden Sie alle Bereiche. Bereiche, die noch entstehen, sind als
-              „kommt mit Paket …“ gekennzeichnet.
+              Links in der Seitenleiste finden Sie alle Bereiche. Bereiche, die noch entstehen, sind mit
+              „Folgt in einer späteren Version“ gekennzeichnet.
             </p>
             <p>
               Unten in der Seitenleiste, neben der Versionsnummer, wählen Sie helles oder dunkles Erscheinungsbild;
@@ -30,7 +30,37 @@ export default async function HilfeSeite() {
             </p>
             <p>
               Rollen: <strong>Betrachter</strong> sehen alles, <strong>Bearbeiter</strong> dürfen zusätzlich anlegen
-              und ändern, <strong>Administratoren</strong> verwalten außerdem Nutzer und Einstellungen.
+              und ändern, <strong>Administratoren</strong> dürfen außerdem löschen und verwalten Nutzer und
+              Einstellungen.
+            </p>
+          </KarteInhalt>
+          <KarteKopf titel="Bestand erfassen" className="border-t" />
+          <KarteInhalt className="text-sm leading-relaxed">
+            <ol className="list-decimal space-y-2 pl-5">
+              <li>
+                Unter <strong>Hausverwaltungen</strong> die Hausverwaltung mit Ansprechpartner und Kontaktdaten
+                anlegen.
+              </li>
+              <li>
+                Unter <strong>Wohnobjekte</strong> das Haus anlegen und dabei die Hausverwaltung auswählen.
+              </li>
+              <li>
+                Auf der Seite des Wohnobjekts mit <strong>Wohnung anlegen</strong> jede eigene Wohnung erfassen.
+                Kaufdatum, Kaufpreis, Notar und Grundbuch stehen auf der Wohnung im Reiter <strong>Kauf</strong>.
+              </li>
+              <li>
+                Im Reiter <strong>Mietverhältnisse</strong> der Wohnung jedes Mietverhältnis mit Beginn, Miete und
+                mindestens einem Mieter anlegen, auch frühere. Zeiträume dürfen sich nicht überschneiden; ein leeres
+                Ende heißt unbefristet. Zeiten ohne Mietverhältnis erscheinen als Leerstand.
+              </li>
+              <li>
+                Zieht ein Mieter aus, auf der Seite des Mietverhältnisses <strong>Beenden</strong> wählen und den
+                letzten Miettag eintragen.
+              </li>
+            </ol>
+            <p className="mt-3 text-gedaempft">
+              Beträge in Euro eingeben, z. B. „850“ oder „1.234,56“. Hat jemand anderes dieselben Daten inzwischen
+              geändert, erscheint ein Hinweis; dann die Seite neu laden und die Änderung wiederholen.
             </p>
           </KarteInhalt>
         </Karte>

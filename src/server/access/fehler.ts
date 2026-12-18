@@ -3,7 +3,7 @@
 export class ZugriffsFehler extends Error {
   constructor(
     message: string,
-    readonly status: 401 | 403 | 404,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 422,
   ) {
     super(message);
     this.name = new.target.name;
@@ -28,5 +28,32 @@ export class VerbotenFehler extends ZugriffsFehler {
 export class NichtGefundenFehler extends ZugriffsFehler {
   constructor(message = "Nicht gefunden.") {
     super(message, 404);
+  }
+}
+
+/** 409: `baseVersion` passt nicht zur gespeicherten Version – jemand anderes hat inzwischen geändert. */
+export class KonfliktFehler extends ZugriffsFehler {
+  constructor(message = "Wurde inzwischen geändert. Bitte die Seite neu laden und die Änderung wiederholen.") {
+    super(message, 409);
+  }
+}
+
+/** 400: ungültige Eingabe, mit Meldungen je Feld (Schlüssel = Feldname, bei Listen „mieter.0.name“). */
+export class EingabeFehler extends ZugriffsFehler {
+  constructor(
+    readonly feldFehler: Record<string, string>,
+    message = "Bitte die markierten Felder prüfen.",
+  ) {
+    super(message, 400);
+  }
+}
+
+/** 422: Eingabe an sich gültig, verstößt aber gegen eine Fachregel (Überschneidung, Löschsperre). */
+export class RegelFehler extends ZugriffsFehler {
+  constructor(
+    message: string,
+    readonly feld?: string,
+  ) {
+    super(message, 422);
   }
 }

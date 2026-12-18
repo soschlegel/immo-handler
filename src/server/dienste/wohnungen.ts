@@ -1,0 +1,96 @@
+import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
+import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { auditEintrag } from "@/server/audit";
+import { db } from "@/server/db";
+import { istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
+import { wohnungAendernSchema, wohnungSchema, type WohnungDaten } from "./schemata";
+
+const UNBEKANNT = "Diese Wohnung gibt es nicht.";
+const DOPPELT = new EingabeFehler({ bezeichnung: "Diese Bezeichnung gibt es in diesem Wohnobjekt schon." });
+
+/** Formularfelder → Prisma-Felder (kaufpreis in Euro → kaufpreisCent). Nicht übergebene Felder bleiben weg. */
+function zuPrisma<T extends Partial<WohnungDaten>>(daten: T): Omit<T, "kaufpreis"> & { kaufpreisCent?: number | null } {
+  const { kaufpreis, ...rest } = daten;
+  return kaufpreis === undefined ? rest : { ...rest, kaufpreisCent: kaufpreis };
+}
+
+/** Wohnung mit Wohnobjekt und allen Mietverhältnissen (neueste zuerst) samt Mietern. */
+export async function holeWohnung(akteur: Akteur, id: string) {
+  verlangeLesen(akteur);
+  const w = await db.wohnung.findUnique({
+    where: { id },
+    include: {
+      wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } },
+      mietverhaeltnisse: {
+        orderBy: { beginn: "desc" },
+        include: { mieter: { orderBy: { erstelltAm: "asc" } } },
+      },
+    },
+  });
+  if (!w) throw new NichtGefundenFehler(UNBEKANNT);
+  return w;
+}
+
+export async function legeWohnungAn(akteur: Akteur, wohnobjektId: string, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const daten = pruefe(wohnungSchema, eingabe);
+  try {
+    return await db.$transaction(async (tx) => {
+      const objekt = await tx.wohnobjekt.findUnique({ where: { id: wohnobjektId }, select: { id: true } });
+      if (!objekt) throw new NichtGefundenFehler("Dieses Wohnobjekt gibt es nicht.");
+      const w = await tx.wohnung.create({ data: { ...zuPrisma(daten), wohnobjektId } });
+      await auditEintrag(tx, akteur, "anlegen", "Wohnung", w.id, { bezeichnung: w.bezeichnung, wohnobjektId });
+      return w;
+    });
+  } catch (fehler) {
+    if (istDoppelt(fehler)) throw DOPPELT;
+    throw fehler;
+  }
+}
+
+/** Ändert nur die übergebenen Felder (z. B. nur Stammdaten oder nur Kaufdaten). */
+export async function aendereWohnung(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const version = pruefeVersion(baseVersion);
+  const daten = zuPrisma(pruefe(wohnungAendernSchema, eingabe));
+  try {
+    return await db.$transaction(async (tx) => {
+      const { count } = await tx.wohnung.updateMany({
+        where: { id, version },
+        data: { ...daten, version: { increment: 1 } },
+      });
+      await pruefeAktualisiert(count, () => tx.wohnung.findUnique({ where: { id } }), UNBEKANNT);
+      await auditEintrag(tx, akteur, "aendern", "Wohnung", id, { felder: Object.keys(daten) });
+      return tx.wohnung.findUniqueOrThrow({ where: { id } });
+    });
+  } catch (fehler) {
+    if (istDoppelt(fehler)) throw DOPPELT;
+    throw fehler;
+  }
+}
+
+export async function loescheWohnung(akteur: Akteur, id: string) {
+  verlangeVerwalten(akteur);
+  return db.$transaction(async (tx) => {
+    const w = await tx.wohnung.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: { mietverhaeltnisse: true, abrechnungen: true, dokumente: true, emails: true, emailRegeln: true },
+        },
+      },
+    });
+    if (!w) throw new NichtGefundenFehler(UNBEKANNT);
+    pruefeLoeschbar("Die Wohnung", [
+      [w._count.mietverhaeltnisse, "Mietverhältnis", "Mietverhältnisse"],
+      [w._count.abrechnungen, "Abrechnung", "Abrechnungen"],
+      [w._count.dokumente, "Dokument", "Dokumente"],
+      [w._count.emails, "E-Mail", "E-Mails"],
+      [w._count.emailRegeln, "E-Mail-Regel", "E-Mail-Regeln"],
+    ]);
+    await tx.wohnung.delete({ where: { id } });
+    await auditEintrag(tx, akteur, "loeschen", "Wohnung", id, { bezeichnung: w.bezeichnung });
+    return { wohnobjektId: w.wohnobjektId };
+  });
+}

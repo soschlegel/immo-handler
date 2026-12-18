@@ -1,0 +1,106 @@
+// Vorbelegung der Formulare aus gespeicherten Daten (alles als Text, leer statt null).
+
+import { datumZuEingabe } from "@/lib/datum";
+import { centZuEingabe } from "@/lib/geld";
+
+type Text = string | null;
+
+/** Dezimalzahl (Prisma.Decimal oder Text) deutsch, z. B. „65,5“. */
+export function dezimal(wert: { toString(): string } | null): string {
+  return wert === null ? "" : wert.toString().replace(".", ",");
+}
+
+export function hausverwaltungWerte(hv: {
+  name: string;
+  ansprechpartner: Text;
+  email: Text;
+  telefon: Text;
+  anschrift: Text;
+  notiz: Text;
+}): Record<string, string> {
+  return {
+    name: hv.name,
+    ansprechpartner: hv.ansprechpartner ?? "",
+    email: hv.email ?? "",
+    telefon: hv.telefon ?? "",
+    anschrift: hv.anschrift ?? "",
+    notiz: hv.notiz ?? "",
+  };
+}
+
+export function wohnobjektWerte(w: {
+  name: string;
+  strasse: string;
+  plz: string;
+  ort: string;
+  baujahr: number | null;
+  hausverwaltungId: Text;
+  notiz: Text;
+}): Record<string, string> {
+  return {
+    name: w.name,
+    strasse: w.strasse,
+    plz: w.plz,
+    ort: w.ort,
+    baujahr: w.baujahr === null ? "" : String(w.baujahr),
+    hausverwaltungId: w.hausverwaltungId ?? "",
+    notiz: w.notiz ?? "",
+  };
+}
+
+interface WohnungDaten {
+  bezeichnung: string;
+  lage: Text;
+  wegNummer: Text;
+  miteigentumsanteil: Text;
+  wohnflaecheQm: { toString(): string } | null;
+  zimmer: { toString(): string } | null;
+  kaufdatum: Date | null;
+  kaufpreisCent: number | null;
+  notar: Text;
+  grundbuch: Text;
+  notiz: Text;
+}
+
+export function wohnungWerte(w: WohnungDaten): Record<string, string> {
+  return {
+    bezeichnung: w.bezeichnung,
+    lage: w.lage ?? "",
+    wegNummer: w.wegNummer ?? "",
+    miteigentumsanteil: w.miteigentumsanteil ?? "",
+    wohnflaecheQm: dezimal(w.wohnflaecheQm),
+    zimmer: dezimal(w.zimmer),
+    notiz: w.notiz ?? "",
+  };
+}
+
+export function kaufWerte(w: WohnungDaten): Record<string, string> {
+  return {
+    kaufdatum: datumZuEingabe(w.kaufdatum),
+    kaufpreis: centZuEingabe(w.kaufpreisCent),
+    notar: w.notar ?? "",
+    grundbuch: w.grundbuch ?? "",
+  };
+}
+
+export function mietverhaeltnisWerte(mv: {
+  beginn: Date;
+  ende: Date | null;
+  kaltmieteCent: number;
+  nebenkostenVorauszahlungCent: number | null;
+  kautionCent: number | null;
+  notiz: Text;
+}): Record<string, string> {
+  return {
+    beginn: datumZuEingabe(mv.beginn),
+    ende: datumZuEingabe(mv.ende),
+    kaltmiete: centZuEingabe(mv.kaltmieteCent),
+    nebenkostenVorauszahlung: centZuEingabe(mv.nebenkostenVorauszahlungCent),
+    kaution: centZuEingabe(mv.kautionCent),
+    notiz: mv.notiz ?? "",
+  };
+}
+
+export function mieterWerte(mieter: { name: string; email: Text; telefon: Text }[]) {
+  return mieter.map((m) => ({ name: m.name, email: m.email ?? "", telefon: m.telefon ?? "" }));
+}

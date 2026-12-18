@@ -8,7 +8,7 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Vor jeder Arbeit le
 
 | Zweck | Befehl |
 |---|---|
-| Entwicklungs-Datenbank starten | `docker compose -f docker-compose.dev.yml up -d` (Postgres auf Port 5433) |
+| Entwicklungs-Datenbank starten | `docker compose -f docker-compose.dev.yml up -d` (Postgres standardmäßig auf Port 5433; lokal über `IMMO_PG_PORT` in `.env` änderbar) |
 | Abhängigkeiten | `npm ci` (nur wenn sich `package-lock.json` geändert hat) |
 | Schema anwenden | `npx prisma migrate dev` |
 | Entwicklung | `npm run dev` (Web) und `npm run worker` (Hintergrund) |

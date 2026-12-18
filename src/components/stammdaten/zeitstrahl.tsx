@@ -1,0 +1,76 @@
+import Link from "next/link";
+import { Abzeichen } from "@/components/ui/abzeichen";
+import { cn } from "@/lib/cn";
+import { formatiereDatum } from "@/lib/datum";
+import { formatiereEuro } from "@/lib/geld";
+import { istAktuell, zeitstrahl } from "@/lib/zeitraum";
+
+interface Eintrag {
+  id: string;
+  beginn: Date;
+  ende: Date | null;
+  kaltmieteCent: number;
+  mieter: { name: string }[];
+}
+
+export function zeitraumText(beginn: Date, ende: Date | null): string {
+  return ende ? `${formatiereDatum(beginn)} – ${formatiereDatum(ende)}` : `seit ${formatiereDatum(beginn)}`;
+}
+
+/** Mietverhältnisse einer Wohnung als Zeitstrahl, neuestes oben, mit Leerständen dazwischen. */
+export function Zeitstrahl({ mietverhaeltnisse, heute }: { mietverhaeltnisse: Eintrag[]; heute: Date }) {
+  const eintraege = zeitstrahl(mietverhaeltnisse, heute);
+  return (
+    <ol className="relative flex flex-col gap-3 border-l border-rand pl-5">
+      {eintraege.map((e) => {
+        if (e.art === "leerstand") {
+          const text = e.bis
+            ? `${formatiereDatum(e.von)} – ${formatiereDatum(e.bis)}`
+            : `seit ${formatiereDatum(e.von)}`;
+          return (
+            <li key={`leer-${e.von.getTime()}`} className="relative">
+              <span
+                aria-hidden
+                className="absolute top-3.5 -left-[25px] size-2.5 rounded-full border-2 border-warnung bg-flaeche"
+              />
+              <div className="rounded-lg border border-dashed border-rand-stark px-4 py-2.5 text-sm text-gedaempft">
+                <span className="font-medium text-warnung">Leerstand</span> · {text}
+              </div>
+            </li>
+          );
+        }
+        const mv = e.eintrag;
+        const aktuell = istAktuell(mv, heute);
+        const kuenftig = mv.beginn.getTime() > heute.getTime();
+        return (
+          <li key={mv.id} className="relative">
+            <span
+              aria-hidden
+              className={cn(
+                "absolute top-4 -left-[25px] size-2.5 rounded-full",
+                aktuell ? "bg-akzent ring-4 ring-akzent-weich" : "bg-rand-stark",
+              )}
+            />
+            <Link
+              href={`/mietverhaeltnisse/${mv.id}`}
+              className={cn(
+                "block rounded-lg border bg-flaeche px-4 py-3 shadow-karte transition-colors hover:border-rand-stark",
+                aktuell ? "border-akzent/40" : "border-rand",
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <span className="text-sm font-medium">{zeitraumText(mv.beginn, mv.ende)}</span>
+                <span className="flex items-center gap-2">
+                  {aktuell && <Abzeichen ton="akzent">aktuell</Abzeichen>}
+                  {kuenftig && <Abzeichen>künftig</Abzeichen>}
+                  <span className="text-sm tabular-nums">{formatiereEuro(mv.kaltmieteCent)}</span>
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-gedaempft">{mv.mieter.map((m) => m.name).join(", ")}</p>
+            </Link>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

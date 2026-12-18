@@ -4,7 +4,7 @@ Verwaltung eigener Wohnungen: Wohnobjekte mit Hausverwaltung, Wohnungen mit Kauf
 
 Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Hinweise für Agenten: [AGENTS.md](AGENTS.md). Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
-**Stand 0.2.0 (Paket 0 „Fundament“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb. Die Fachseiten folgen in den Paketen 1–5.
+**Stand 0.2.1 (Paket 1 „Stammdaten“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb; dazu Hausverwaltungen, Wohnobjekte, Wohnungen mit Kaufdaten und Mietverhältnisse mit Mietern (anlegen, ansehen, ändern, löschen) und eine Übersicht mit Kennzahlen. Abrechnungen, Dokumente, E-Mails, Suche und Einstellungen folgen in den Paketen 2–5.
 
 ## Technik und warum
 

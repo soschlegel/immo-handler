@@ -1,0 +1,143 @@
+"use client";
+
+import { startTransition, useActionState, useEffect, useId, useRef, type ReactNode } from "react";
+import { Auswahl } from "@/components/ui/auswahl";
+import { Button, type ButtonVariante } from "@/components/ui/button";
+import { Eingabefeld } from "@/components/ui/eingabefeld";
+import { Formularfeld } from "@/components/ui/formularfeld";
+import { Meldung } from "@/components/ui/meldung";
+import { Textbereich } from "@/components/ui/textbereich";
+import { cn } from "@/lib/cn";
+import { START, type Aktion, type FeldDefinition } from "./typen";
+
+/** Eingabeelement zu einer Felddefinition. `verknuepfung` (id, aria-…) kommt vom Formularfeld. */
+function Eingabe({
+  def,
+  wert,
+  ...verknuepfung
+}: {
+  def: FeldDefinition;
+  wert: string;
+  id?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
+  required?: boolean;
+}) {
+  const gemeinsam = { ...verknuepfung, name: def.name, defaultValue: wert, placeholder: def.platzhalter };
+  switch (def.typ) {
+    case "textbereich":
+      return <Textbereich rows={3} {...gemeinsam} />;
+    case "auswahl":
+      return <Auswahl optionen={def.optionen ?? []} leer={def.leer} {...verknuepfung} name={def.name} defaultValue={wert} />;
+    case "datum":
+      return <Eingabefeld type="date" {...gemeinsam} />;
+    case "euro":
+      return <Eingabefeld inputMode="decimal" autoComplete="off" {...gemeinsam} placeholder={def.platzhalter ?? "0,00"} />;
+    case "zahl":
+      return <Eingabefeld inputMode="decimal" autoComplete="off" {...gemeinsam} />;
+    case "email":
+      return <Eingabefeld type="email" autoComplete="off" {...gemeinsam} />;
+    case "tel":
+      return <Eingabefeld type="tel" autoComplete="off" {...gemeinsam} />;
+    default:
+      return <Eingabefeld type="text" {...gemeinsam} />;
+  }
+}
+
+export interface DatenFormularProps {
+  aktion: Aktion;
+  felder: FeldDefinition[];
+  werte?: Record<string, string>;
+  versteckt?: Record<string, string>;
+  absenden?: string;
+  absendenVariante?: ButtonVariante;
+  /** Text über den Feldern, z. B. eine Rückfrage. */
+  vorspann?: ReactNode;
+  /** Weitere Felder unter den Feldern (nur aus Client-Komponenten), bekommt die Feldfehler. */
+  zusatz?: (feldFehler: Record<string, string>) => ReactNode;
+  onErfolg?: () => void;
+  onAbbrechen?: () => void;
+}
+
+/**
+ * Formular für eine Server Action: Felder aus Definitionen, Feldfehler am Feld, sonstige Fehler
+ * (Konflikt, Regel, Rechte) als Meldung oben. Eingaben bleiben bei Fehlern erhalten.
+ */
+export function DatenFormular({
+  aktion,
+  felder,
+  werte = {},
+  versteckt = {},
+  absenden = "Speichern",
+  absendenVariante = "primaer",
+  vorspann,
+  zusatz,
+  onErfolg,
+  onAbbrechen,
+}: DatenFormularProps) {
+  const [zustand, ausloesen, laeuft] = useActionState(aktion, START);
+  const basis = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (zustand.status === "ok") onErfolg?.();
+    if (zustand.status === "fehler") {
+      // Fehler sichtbar machen, auch wenn der Knopf am Ende eines langen Formulars lag:
+      // erstes markiertes Feld fokussieren, sonst die Meldung oben zeigen.
+      const feld = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']");
+      if (feld) feld.focus();
+      else formRef.current?.querySelector("[role='alert']")?.scrollIntoView({ block: "nearest" });
+    }
+    // Nur auf ein neues Ergebnis reagieren.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zustand]);
+
+  const feldFehler = zustand.status === "fehler" ? (zustand.feldFehler ?? {}) : {};
+
+  return (
+    <form
+      ref={formRef}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        const daten = new FormData(e.currentTarget);
+        startTransition(() => ausloesen(daten));
+      }}
+      className="flex flex-col gap-4"
+    >
+      {zustand.status === "fehler" && <Meldung>{zustand.meldung}</Meldung>}
+      {vorspann}
+      {Object.entries(versteckt).map(([name, wert]) => (
+        <input key={name} type="hidden" name={name} value={wert} />
+      ))}
+      {felder.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {felder.map((def) => (
+            <Formularfeld
+              key={def.name}
+              id={`${basis}-${def.name}`}
+              beschriftung={def.beschriftung}
+              hinweis={def.hinweis}
+              pflicht={def.pflicht}
+              fehler={feldFehler[def.name]}
+              className={cn(def.breit && "sm:col-span-2")}
+            >
+              <Eingabe def={def} wert={werte[def.name] ?? ""} />
+            </Formularfeld>
+          ))}
+        </div>
+      )}
+      {zusatz?.(feldFehler)}
+      <div className="flex flex-wrap justify-end gap-2 pt-1">
+        {onAbbrechen && (
+          <Button variante="sekundaer" onClick={onAbbrechen} disabled={laeuft}>
+            Abbrechen
+          </Button>
+        )}
+        <Button type="submit" variante={absendenVariante} disabled={laeuft}>
+          {laeuft ? "Bitte warten …" : absenden}
+        </Button>
+      </div>
+    </form>
+  );
+}

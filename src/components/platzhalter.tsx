@@ -1,17 +1,16 @@
 import { Construction } from "lucide-react";
-import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 
-/** Seite eines späteren Pakets: Kopf und Hinweis, sonst nichts. */
-export function Platzhalter({ titel, paket, beschreibung }: { titel: string; paket: number; beschreibung: string }) {
+/** Bereich, der noch entsteht: Kopf und neutraler Hinweis, sonst nichts. */
+export function Platzhalter({ titel, beschreibung }: { titel: string; beschreibung: string }) {
   return (
     <>
-      <Seitenkopf titel={titel} beschreibung={beschreibung} aktionen={<Abzeichen>Paket {paket}</Abzeichen>} />
+      <Seitenkopf titel={titel} beschreibung={beschreibung} />
       <LeererZustand
         icon={Construction}
-        titel={`Kommt mit Paket ${paket}`}
-        text="Diese Seite ist vorbereitet, aber noch ohne Inhalt."
+        titel="Folgt in einer späteren Version"
+        text="Dieser Bereich ist vorbereitet, aber noch ohne Inhalt."
       />
     </>
   );
