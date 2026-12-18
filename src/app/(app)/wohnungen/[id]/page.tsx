@@ -1,8 +1,9 @@
-import { FileText, Inbox, KeyRound, Receipt } from "lucide-react";
+import { KeyRound, Receipt } from "lucide-react";
 import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
 import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
+import { EmailListe } from "@/components/emails/email-liste";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -24,6 +25,7 @@ import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
+import { listeEmails } from "@/server/dienste/emails";
 import { holeWohnung } from "@/server/dienste/wohnungen";
 import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
 import { legeMietverhaeltnisAnAktion } from "../../mietverhaeltnisse/aktionen";
@@ -32,10 +34,6 @@ import { aendereWohnungAktion, loescheWohnungAktion } from "../aktionen";
 export const metadata: Metadata = { title: "Wohnung" };
 
 const REITER = ["ueberblick", "kauf", "mietverhaeltnisse", "abrechnungen", "dokumente", "emails"];
-
-function Folgt({ titel, icon }: { titel: string; icon: typeof FileText }) {
-  return <LeererZustand icon={icon} titel={titel} text="Folgt in einer späteren Version." className="py-10" />;
-}
 
 export default async function WohnungSeite({ params, searchParams }: PageProps<"/wohnungen/[id]">) {
   const { id } = await params;
@@ -46,10 +44,11 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
   const heute = heuteBerechnen();
   const aktuell = aktuelles(w.mietverhaeltnisse, heute);
   const versteckt = { id: w.id, baseVersion: String(w.version) };
-  const [abrechnungen, dokumente, auswahl] = await Promise.all([
+  const [abrechnungen, dokumente, auswahl, emails] = await Promise.all([
     listeAbrechnungen(akteur, { wohnungId: w.id }),
     listeDokumente(akteur, { art: "wohnung", id: w.id }),
     schreiben ? abrechnungsAuswahl(akteur, w.id) : null,
+    listeEmails(akteur, { ort: { art: "wohnung", id: w.id }, proSeite: 50 }),
   ]);
 
   const abrechnungAnlegen = auswahl ? (
@@ -233,7 +232,25 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
               </div>
             ),
           },
-          { id: "emails", titel: "E-Mails", inhalt: <Folgt titel="E-Mails" icon={Inbox} /> },
+          {
+            id: "emails",
+            titel: "E-Mails",
+            inhalt: (
+              <div className="max-w-5xl">
+                <EmailListe
+                  emails={emails.eintraege}
+                  leerText="E-Mails, die dieser Wohnung oder einem ihrer Mietverhältnisse zugeordnet sind, erscheinen hier. Mails des Wohnobjekts stehen auf dessen Seite."
+                  aktionen={
+                    emails.gesamt > emails.eintraege.length && (
+                      <Link href={`/postfach?ort=wohnung:${w.id}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+                        Alle {emails.gesamt} im Postfach
+                      </Link>
+                    )
+                  }
+                />
+              </div>
+            ),
+          },
         ]}
       />
     </>

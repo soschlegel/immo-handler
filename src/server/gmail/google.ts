@@ -1,0 +1,167 @@
+// Aufrufe an Google: Code tauschen, Token erneuern, widerrufen, Profil lesen, Nachrichten suchen und lesen,
+// Anhänge laden. Nur lesend (gmail.readonly); es gibt keine Funktion zum Senden, Ändern oder Löschen.
+
+import { anfrage, GoogleAbgelehntFehler, wirfFuerStatus } from "./http";
+import type { GmailNachricht } from "./nachricht";
+import { GMAIL_SCOPE } from "./oauth";
+import { aktuelleZiele, type GoogleZiele } from "./ziele";
+
+const MAX_KLEIN = 1_000_000;
+/** Nachricht im Format full: Text und kleine Anhänge inline. */
+const MAX_NACHRICHT = 15 * 1024 * 1024;
+/** Anhang bis 25 MB, base64url (+ ~34 %) plus JSON. */
+const MAX_ANHANG = 36 * 1024 * 1024;
+
+export interface ClientDaten {
+  clientId: string;
+  clientSecret: string;
+}
+
+/** Client-Id und -Secret der Google-OAuth-App, oder null, wenn nicht eingerichtet. */
+export function clientDaten(): ClientDaten | null {
+  const clientId = process.env.AUTH_GOOGLE_ID;
+  const clientSecret = process.env.AUTH_GOOGLE_SECRET;
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+
+function formular(werte: Record<string, string>): string {
+  return new URLSearchParams(werte).toString();
+}
+
+function json<T>(text: string, was: string): T {
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new GoogleAbgelehntFehler(`${was}: Antwort ist kein JSON.`, 200);
+  }
+}
+
+const FORM = { "content-type": "application/x-www-form-urlencoded", accept: "application/json" };
+
+/** Tauscht den Code gegen Tokens (mit PKCE-Verifier). Verlangt ein Refresh-Token und den Scope gmail.readonly. */
+export async function tauscheCode(
+  p: { code: string; verifier: string; redirectUri: string },
+  client: ClientDaten,
+  ziele: GoogleZiele = aktuelleZiele(),
+): Promise<{ accessToken: string; refreshToken: string }> {
+  const geheim = [p.code, p.verifier, client.clientSecret];
+  const a = await anfrage(
+    ziele.token,
+    {
+      method: "POST",
+      headers: FORM,
+      body: formular({
+        grant_type: "authorization_code",
+        code: p.code,
+        code_verifier: p.verifier,
+        redirect_uri: p.redirectUri,
+        client_id: client.clientId,
+        client_secret: client.clientSecret,
+      }),
+    },
+    MAX_KLEIN,
+  );
+  if (a.status !== 200) wirfFuerStatus(a, "Code tauschen", geheim, true);
+  const j = json<{ access_token?: unknown; refresh_token?: unknown; scope?: unknown }>(a.text, "Code tauschen");
+  if (typeof j.access_token !== "string" || !j.access_token) throw new GoogleAbgelehntFehler("Google hat kein Zugriffstoken geliefert.", 200);
+  if (typeof j.refresh_token !== "string" || !j.refresh_token) {
+    throw new GoogleAbgelehntFehler(
+      "Google hat kein Refresh-Token geliefert. Bitte im Google-Konto den Zugriff der App entfernen und erneut verbinden.",
+      200,
+    );
+  }
+  if (typeof j.scope === "string" && !j.scope.split(/\s+/).includes(GMAIL_SCOPE)) {
+    throw new GoogleAbgelehntFehler("Der Lesezugriff auf Gmail wurde nicht erteilt.", 200);
+  }
+  return { accessToken: j.access_token, refreshToken: j.refresh_token };
+}
+
+/** Neues Zugriffstoken aus dem Refresh-Token. invalid_grant → GoogleTokenUngueltigFehler. */
+export async function erneuereToken(refreshToken: string, client: ClientDaten, ziele: GoogleZiele = aktuelleZiele()): Promise<string> {
+  const a = await anfrage(
+    ziele.token,
+    {
+      method: "POST",
+      headers: FORM,
+      body: formular({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+        client_id: client.clientId,
+        client_secret: client.clientSecret,
+      }),
+    },
+    MAX_KLEIN,
+  );
+  if (a.status !== 200) wirfFuerStatus(a, "Token erneuern", [refreshToken, client.clientSecret], true);
+  const j = json<{ access_token?: unknown }>(a.text, "Token erneuern");
+  if (typeof j.access_token !== "string" || !j.access_token) throw new GoogleAbgelehntFehler("Google hat kein Zugriffstoken geliefert.", 200);
+  return j.access_token;
+}
+
+/** Widerruft ein Token bei Google. */
+export async function widerrufeToken(token: string, ziele: GoogleZiele = aktuelleZiele()): Promise<void> {
+  const a = await anfrage(ziele.widerruf, { method: "POST", headers: FORM, body: formular({ token }) }, MAX_KLEIN, 15_000);
+  // 400 invalid_token: bereits widerrufen – auch gut.
+  if (a.status === 200 || a.status === 400) return;
+  wirfFuerStatus(a, "Token widerrufen", [token]);
+}
+
+async function gmailGet<T>(pfad: string, accessToken: string, maxBytes: number, ziele: GoogleZiele): Promise<T> {
+  const a = await anfrage(
+    `${ziele.gmail}/gmail/v1/users/me/${pfad}`,
+    { method: "GET", headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" } },
+    maxBytes,
+  );
+  if (a.status !== 200) wirfFuerStatus(a, "Gmail", [accessToken]);
+  return json<T>(a.text, "Gmail");
+}
+
+/** Adresse des verbundenen Postfachs. */
+export async function leseProfil(accessToken: string, ziele: GoogleZiele = aktuelleZiele()): Promise<string> {
+  const j = await gmailGet<{ emailAddress?: unknown }>("profile", accessToken, MAX_KLEIN, ziele);
+  if (typeof j.emailAddress !== "string" || !j.emailAddress.includes("@")) {
+    throw new GoogleAbgelehntFehler("Gmail hat keine Adresse des Postfachs geliefert.", 200);
+  }
+  return j.emailAddress.trim().toLowerCase();
+}
+
+/** Eine Seite Nachrichten-Ids zu einer Suche. */
+export async function sucheNachrichten(
+  accessToken: string,
+  suche: string,
+  seite: string | null,
+  ziele: GoogleZiele = aktuelleZiele(),
+): Promise<{ ids: string[]; weiter: string | null }> {
+  const q = new URLSearchParams({ q: suche, maxResults: "500" });
+  if (seite) q.set("pageToken", seite);
+  const j = await gmailGet<{ messages?: { id?: unknown }[]; nextPageToken?: unknown }>(`messages?${q}`, accessToken, MAX_KLEIN * 2, ziele);
+  const ids = (j.messages ?? []).map((m) => m.id).filter((id): id is string => typeof id === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(id));
+  return { ids, weiter: typeof j.nextPageToken === "string" && j.nextPageToken ? j.nextPageToken : null };
+}
+
+function pruefeId(id: string): string {
+  if (!/^[A-Za-z0-9_-]{1,200}$/.test(id)) throw new GoogleAbgelehntFehler("Ungültige Id von Gmail.", 200);
+  return id;
+}
+
+export async function leseNachricht(accessToken: string, id: string, ziele: GoogleZiele = aktuelleZiele()): Promise<GmailNachricht> {
+  const n = await gmailGet<GmailNachricht>(`messages/${pruefeId(id)}?format=full`, accessToken, MAX_NACHRICHT, ziele);
+  if (n.id !== id) throw new GoogleAbgelehntFehler("Gmail hat eine andere Nachricht geliefert.", 200);
+  return n;
+}
+
+export async function leseAnhang(
+  accessToken: string,
+  nachrichtId: string,
+  anhangId: string,
+  ziele: GoogleZiele = aktuelleZiele(),
+): Promise<Buffer> {
+  const j = await gmailGet<{ data?: unknown }>(
+    `messages/${pruefeId(nachrichtId)}/attachments/${pruefeId(anhangId)}`,
+    accessToken,
+    MAX_ANHANG,
+    ziele,
+  );
+  if (typeof j.data !== "string") throw new GoogleAbgelehntFehler("Gmail hat keinen Anhang geliefert.", 200);
+  return Buffer.from(j.data.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+}

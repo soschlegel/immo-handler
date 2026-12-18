@@ -105,6 +105,7 @@ export async function holeDokument(akteur: Akteur, id: string) {
         },
       },
       abrechnung: { select: { id: true, art: true, jahr: true, wohnung: { select: { id: true, bezeichnung: true } } } },
+      email: { select: { id: true, betreff: true } },
     },
   });
   if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
@@ -227,7 +228,7 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
 }
 
 /** Entfernt die abgelegte Datei, wenn kein Dokument mehr auf den Hash verweist. */
-async function raeumeDateiAuf(hash: string): Promise<void> {
+export async function raeumeDateiAuf(hash: string): Promise<void> {
   await db.$transaction(async (tx) => {
     await sperreDatei(tx, hash);
     const anzahl = await tx.dokument.count({ where: { sha256: hash } });
@@ -317,4 +318,39 @@ export async function listeOrte(akteur: Akteur) {
     }),
   ]);
   return { objekte, wohnungen, mvs, abrechnungen };
+}
+
+/**
+ * Systemweg für den Gmail-Abruf (Worker, Paket Gmail): legt einen E-Mail-Anhang als Dokument der Kategorie
+ * KORRESPONDENZ ab – gleiche Prüfung am Inhalt wie beim Upload. Ort wie die E-Mail; ohne Ort hängt das Dokument
+ * nur an der E-Mail. In der Transaktion des Abrufs aufrufen; schlägt sie fehl, `raeumeDateiAuf(hash)` aufrufen.
+ */
+export async function legeEmailAnhangAb(
+  tx: Tx,
+  p: { emailId: string; ort: Ort | null; datei: HochgeladeneDatei; datum: Date | null },
+): Promise<{ ok: true; id: string; hash: string } | { ok: false; grund: string }> {
+  const geprueft = pruefeDatei(p.datei.inhalt, p.datei.name);
+  if (!geprueft.ok) return { ok: false, grund: geprueft.meldung };
+  const dateiname = bereinigeDateiname(p.datei.name);
+  const hash = sha256(p.datei.inhalt);
+  await sperreDatei(tx, hash);
+  await legeDateiAb(p.datei.inhalt);
+  const dok = await tx.dokument.create({
+    data: {
+      titel: titelAusDateiname(dateiname),
+      kategorie: "KORRESPONDENZ",
+      datum: p.datum,
+      ...(p.ort ? ortFelder(p.ort) : {}),
+      emailId: p.emailId,
+      dateiname,
+      mimeTyp: geprueft.mimeTyp,
+      groesse: p.datei.inhalt.length,
+      sha256: hash,
+    },
+    select: { id: true },
+  });
+  if (geprueft.mimeTyp === "application/pdf" || geprueft.mimeTyp === "text/plain") {
+    await legeJobAn(tx, JOB_TEXT_AUSLESEN, { objekt: dok.id });
+  }
+  return { ok: true, id: dok.id, hash };
 }

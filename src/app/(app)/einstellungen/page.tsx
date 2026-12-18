@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { KeyAnlegen, KeyWiderrufen, KopierKnopf } from "@/components/einstellungen/api-keys";
+import { GmailAbschnittInhalt } from "@/components/einstellungen/gmail-abschnitt";
 import { KiEndpunktListe } from "@/components/einstellungen/ki-abschnitt";
 import { KiEndpunktDialog } from "@/components/einstellungen/ki-endpunkte";
 import { PersonEinladen, PersonenTabelle } from "@/components/einstellungen/personen";
@@ -16,6 +17,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeApiKeys, MAX_AKTIVE_KEYS } from "@/server/dienste/api-keys";
+import { gmailZustand } from "@/server/dienste/gmail-verbindung";
 import { kiZustand, listeKiEndpunkte } from "@/server/dienste/ki-endpunkte";
 import { listePersonen } from "@/server/dienste/nutzer";
 import { keyStatus, type KeyStatus } from "@/server/schnittstellen/key-format";
@@ -45,14 +47,16 @@ function Abschnitt({
   beschreibung,
   aktionen,
   children,
+  id,
 }: {
   titel: string;
   beschreibung: ReactNode;
   aktionen?: ReactNode;
   children: ReactNode;
+  id?: string;
 }) {
   return (
-    <section className="flex flex-col gap-3">
+    <section id={id} className="flex scroll-mt-6 flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h2 className="text-base font-semibold tracking-tight">{titel}</h2>
@@ -79,16 +83,18 @@ function Codeblock({ titel, code }: { titel: string; code: string }) {
   );
 }
 
-export default async function EinstellungenSeite() {
+export default async function EinstellungenSeite({ searchParams }: PageProps<"/einstellungen">) {
   const akteur = await akteurFuerSeite();
+  const { gmail: gmailMeldung } = await searchParams;
   // Verwaltung nur in der Web-Sitzung als ADMIN (Dienste prüfen das ebenfalls).
   const istAdmin = akteur.art === "sitzung" && akteur.nutzer.rolle === "ADMIN";
-  const [keys, basis, personen, kiEndpunkte, ki] = await Promise.all([
+  const [keys, basis, personen, kiEndpunkte, ki, gmail] = await Promise.all([
     listeApiKeys(akteur),
     basisAdresse(),
     istAdmin ? listePersonen(akteur) : null,
     istAdmin ? listeKiEndpunkte(akteur) : null,
     istAdmin ? kiZustand(akteur) : null,
+    istAdmin ? gmailZustand(akteur) : null,
   ]);
   const jetzt = new Date();
   const mcpAdresse = `${basis}/api/mcp`;
@@ -106,7 +112,7 @@ export default async function EinstellungenSeite() {
         titel="Einstellungen"
         beschreibung={
           istAdmin
-            ? "API-Keys für Programme und KI-Assistenten, Personen, KI-Auswertung und AuditLog."
+            ? "API-Keys für Programme und KI-Assistenten, Personen, Gmail, KI-Auswertung und AuditLog."
             : "API-Keys für Programme und KI-Assistenten."
         }
       />
@@ -217,6 +223,16 @@ export default async function EinstellungenSeite() {
             aktionen={<PersonEinladen />}
           >
             <PersonenTabelle personen={personen} />
+          </Abschnitt>
+        )}
+
+        {gmail && (
+          <Abschnitt
+            id="gmail"
+            titel="Gmail"
+            beschreibung="Ein Administrator verbindet sein Gmail-Postfach nur lesend. Abgerufen werden ausschließlich Mails der hinterlegten Adressen; andere Mails werden nie gelesen oder gespeichert. Nichts wird gesendet, markiert oder gelöscht."
+          >
+            <GmailAbschnittInhalt zustand={gmail} meldung={typeof gmailMeldung === "string" ? gmailMeldung : null} />
           </Abschnitt>
         )}
 

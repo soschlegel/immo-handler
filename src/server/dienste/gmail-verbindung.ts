@@ -1,0 +1,244 @@
+// Gmail-Verbindung: verbinden (eigener OAuth-Ablauf), trennen, Importzeitraum, Abruf anstoßen, Zustand.
+// Alles nur für ADMIN über die Web-Sitzung. Tokens gehen nie in Rückgaben, Log oder AuditLog.
+
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { verlangeVerwalten } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { auditEintrag } from "@/server/audit";
+import { db } from "@/server/db";
+import { suchAdressen, type SuchAdresse } from "@/server/gmail/adressen";
+import { clientDaten, leseProfil, tauscheCode, widerrufeToken } from "@/server/gmail/google";
+import { verdeckeTokens } from "@/server/gmail/http";
+import {
+  entpackeCookie,
+  erzeugePkce,
+  erzeugeState,
+  OAUTH_DAUER_MS,
+  packeCookie,
+  pruefeCallback,
+  ZWECK_REFRESH_TOKEN,
+  zustimmungsUrl,
+} from "@/server/gmail/oauth";
+import { aktuelleZiele } from "@/server/gmail/ziele";
+import { JOB_GMAIL_ABRUF } from "@/server/jobs/arten/gmail";
+import { legeJobAn } from "@/server/jobs/warteschlange";
+import { entschluesseln, verschluesseln } from "@/server/secret-box";
+import { pruefeVersion } from "./gemeinsam";
+
+const UNBEKANNT = "Diese Gmail-Verbindung gibt es nicht.";
+
+/** Auswahl am Abschnitt: Monate oder „alles“. */
+export const IMPORT_ZEITRAEUME = [
+  { wert: "3", text: "3 Monate", monate: 3 },
+  { wert: "12", text: "12 Monate", monate: 12 },
+  { wert: "36", text: "36 Monate", monate: 36 },
+  { wert: "alles", text: "alles", monate: null },
+] as const;
+
+export function callbackAdresse(basis: string): string {
+  return `${basis.replace(/\/+$/, "")}/api/gmail/callback`;
+}
+
+export interface GmailVerbindungAnsicht {
+  id: string;
+  version: number;
+  adresse: string;
+  nutzer: string;
+  eigene: boolean;
+  neuVerbindenNoetig: boolean;
+  letzterAbrufAm: Date | null;
+  letzterFehler: string | null;
+  letztesErgebnis: { neu?: number; vorhanden?: number; anhaengeUebersprungen?: number; vollstaendig?: boolean } | null;
+  importMonate: number | null;
+  abrufGeplant: boolean;
+}
+
+export interface GmailZustand {
+  eingerichtet: boolean;
+  verbindungen: GmailVerbindungAnsicht[];
+  eigeneVerbunden: boolean;
+  adressen: SuchAdresse[];
+}
+
+/** Zustand für den Abschnitt „Gmail“ in den Einstellungen (ohne Tokens). */
+export async function gmailZustand(akteur: Akteur): Promise<GmailZustand> {
+  verlangeVerwalten(akteur);
+  const liste = await db.gmailVerbindung.findMany({
+    orderBy: { erstelltAm: "asc" },
+    select: {
+      id: true,
+      version: true,
+      adresse: true,
+      nutzerId: true,
+      neuVerbindenNoetig: true,
+      letzterAbrufAm: true,
+      letzterFehler: true,
+      letztesErgebnis: true,
+      importMonate: true,
+      nutzer: { select: { name: true, email: true } },
+    },
+  });
+  const offen = await db.job.findMany({
+    where: { typ: JOB_GMAIL_ABRUF, status: { in: ["OFFEN", "LAEUFT"] } },
+    select: { nutzlast: true },
+  });
+  const geplant = new Set(offen.map((j) => (j.nutzlast as { objekt?: string }).objekt));
+  const verbindungen = liste.map((v) => ({
+    id: v.id,
+    version: v.version,
+    adresse: v.adresse,
+    nutzer: v.nutzer.name ?? v.nutzer.email,
+    eigene: v.nutzerId === akteur.nutzer.id,
+    neuVerbindenNoetig: v.neuVerbindenNoetig,
+    letzterAbrufAm: v.letzterAbrufAm,
+    letzterFehler: v.letzterFehler,
+    letztesErgebnis: (v.letztesErgebnis as GmailVerbindungAnsicht["letztesErgebnis"]) ?? null,
+    importMonate: v.importMonate,
+    abrufGeplant: geplant.has(v.id),
+  }));
+  return {
+    eingerichtet: clientDaten() !== null,
+    verbindungen,
+    eigeneVerbunden: verbindungen.some((v) => v.eigene && !v.neuVerbindenNoetig),
+    adressen: await suchAdressen(liste.map((v) => v.adresse)),
+  };
+}
+
+/** Start: Adresse der Zustimmungsseite und der Wert des kurzlebigen Cookies (state, PKCE-Verifier, Nutzer). */
+export function starteGmailVerbindung(akteur: Akteur, basis: string, jetzt = Date.now()): { url: string; cookie: string } {
+  verlangeVerwalten(akteur);
+  const client = clientDaten();
+  if (!client) throw new RegelFehler("Google ist nicht eingerichtet (AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET fehlen).");
+  const { verifier, challenge } = erzeugePkce();
+  const state = erzeugeState();
+  const url = zustimmungsUrl({
+    basis: aktuelleZiele().zustimmung,
+    clientId: client.clientId,
+    redirectUri: callbackAdresse(basis),
+    state,
+    challenge,
+  });
+  return { url, cookie: packeCookie({ state, verifier, nutzerId: akteur.nutzer.id, ablauf: jetzt + OAUTH_DAUER_MS }) };
+}
+
+/** Gründe, die der Callback anzeigt (feste Texte; nichts von außen wird gespiegelt). */
+export type CallbackGrund = "cookie" | "abgelaufen" | "nutzer" | "state" | "abgelehnt" | "code" | "google" | "erreichbar";
+
+export class CallbackFehler extends Error {
+  constructor(
+    readonly grund: CallbackGrund,
+    message: string,
+  ) {
+    super(message);
+    this.name = "CallbackFehler";
+  }
+}
+
+/** Rückweg von Google: prüft Cookie und state, tauscht den Code, liest die Adresse und speichert verschlüsselt. */
+export async function schliesseGmailVerbindungAb(
+  akteur: Akteur,
+  p: { code: string | null; state: string | null; fehler: string | null; cookie: string | undefined; basis: string },
+): Promise<{ adresse: string }> {
+  verlangeVerwalten(akteur);
+  const client = clientDaten();
+  if (!client) throw new RegelFehler("Google ist nicht eingerichtet.");
+  const pruefung = pruefeCallback(entpackeCookie(p.cookie), p.state, akteur.nutzer.id);
+  if (!pruefung.ok) throw new CallbackFehler(pruefung.grund, "Die Anfrage passt nicht zu einem gestarteten Verbinden.");
+  if (p.fehler) throw new CallbackFehler("abgelehnt", "Die Zustimmung bei Google wurde nicht erteilt.");
+  if (!p.code || p.code.length > 2000) throw new CallbackFehler("code", "Google hat keinen Code geliefert.");
+
+  let tokens: { accessToken: string; refreshToken: string };
+  let adresse: string;
+  try {
+    tokens = await tauscheCode({ code: p.code, verifier: pruefung.verifier, redirectUri: callbackAdresse(p.basis) }, client);
+    adresse = await leseProfil(tokens.accessToken);
+  } catch (fehler) {
+    // Meldung nur fürs Server-Log, verdeckt; der Browser bekommt einen festen Text.
+    console.error("Gmail verbinden:", verdeckeTokens(fehler instanceof Error ? fehler.message : String(fehler), [p.code, pruefung.verifier]));
+    const erreichbar = fehler instanceof Error && fehler.name === "GoogleNichtErreichbarFehler";
+    throw new CallbackFehler(erreichbar ? "erreichbar" : "google", "Google hat das Verbinden abgelehnt.");
+  }
+
+  const box = verschluesseln(tokens.refreshToken, ZWECK_REFRESH_TOKEN);
+  await db.$transaction(async (tx) => {
+    const alt = await tx.gmailVerbindung.findUnique({ where: { nutzerId: akteur.nutzer.id } });
+    const v = alt
+      ? await tx.gmailVerbindung.update({
+          where: { id: alt.id },
+          data: {
+            adresse,
+            refreshTokenVerschluesselt: box,
+            neuVerbindenNoetig: false,
+            letzterFehler: null,
+            abrufLaeuftBis: null,
+            version: { increment: 1 },
+            // anderes Postfach: Importzeitraum neu abrufen
+            ...(alt.adresse !== adresse ? { erledigteAdressen: [], letzterVollstaendigerAbrufAm: null } : {}),
+          },
+        })
+      : await tx.gmailVerbindung.create({ data: { nutzerId: akteur.nutzer.id, adresse, refreshTokenVerschluesselt: box } });
+    await auditEintrag(tx, akteur, alt ? "neu_verbinden" : "verbinden", "GmailVerbindung", v.id, { adresse });
+    await legeJobAn(tx, JOB_GMAIL_ABRUF, { objekt: v.id });
+  });
+  return { adresse };
+}
+
+/** Trennen: Token bei Google widerrufen (Fehler nur melden), Verbindung löschen. E-Mails und Dokumente bleiben. */
+export async function trenneGmailVerbindung(akteur: Akteur, id: string): Promise<{ widerrufFehler: string | null }> {
+  verlangeVerwalten(akteur);
+  const v = await db.gmailVerbindung.findUnique({ where: { id } });
+  if (!v) throw new NichtGefundenFehler(UNBEKANNT);
+  let widerrufFehler: string | null = null;
+  let token: string | null = null;
+  try {
+    token = entschluesseln(v.refreshTokenVerschluesselt, ZWECK_REFRESH_TOKEN);
+    await widerrufeToken(token);
+  } catch (fehler) {
+    widerrufFehler = verdeckeTokens(fehler instanceof Error ? fehler.message : String(fehler), [token], 200);
+  }
+  await db.$transaction(async (tx) => {
+    await tx.gmailVerbindung.delete({ where: { id } });
+    await tx.job.deleteMany({ where: { typ: JOB_GMAIL_ABRUF, status: "OFFEN", nutzlast: { path: ["objekt"], equals: id } } });
+    await auditEintrag(tx, akteur, "trennen", "GmailVerbindung", id, {
+      adresse: v.adresse,
+      widerrufen: widerrufFehler === null,
+    });
+  });
+  return { widerrufFehler };
+}
+
+export async function setzeImportzeitraum(akteur: Akteur, id: string, baseVersion: unknown, wert: unknown) {
+  verlangeVerwalten(akteur);
+  const version = pruefeVersion(baseVersion);
+  const auswahl = IMPORT_ZEITRAEUME.find((z) => z.wert === wert);
+  if (!auswahl) throw new EingabeFehler({ importzeitraum: "Bitte 3, 12, 36 Monate oder alles wählen." });
+  return db.$transaction(async (tx) => {
+    const { count } = await tx.gmailVerbindung.updateMany({
+      where: { id, version },
+      // Neuer Zeitraum: beim nächsten Lauf für alle Adressen erneut suchen (Vorhandenes wird übersprungen).
+      data: { importMonate: auswahl.monate, erledigteAdressen: [], version: { increment: 1 } },
+    });
+    if (count === 0) {
+      if (await tx.gmailVerbindung.findUnique({ where: { id }, select: { id: true } })) {
+        throw new RegelFehler("Wurde inzwischen geändert. Bitte die Seite neu laden.");
+      }
+      throw new NichtGefundenFehler(UNBEKANNT);
+    }
+    await auditEintrag(tx, akteur, "aendern", "GmailVerbindung", id, { importzeitraum: auswahl.text });
+  });
+}
+
+/** „Jetzt abrufen“: Job anlegen bzw. einen zurückgestellten sofort fällig machen. */
+export async function stosseGmailAbrufAn(akteur: Akteur, id: string) {
+  verlangeVerwalten(akteur);
+  return db.$transaction(async (tx) => {
+    const v = await tx.gmailVerbindung.findUnique({ where: { id }, select: { id: true, neuVerbindenNoetig: true } });
+    if (!v) throw new NichtGefundenFehler(UNBEKANNT);
+    if (v.neuVerbindenNoetig) throw new RegelFehler("Die Verbindung muss erst neu hergestellt werden.");
+    const job = await legeJobAn(tx, JOB_GMAIL_ABRUF, { objekt: id });
+    if (!job.neu) await tx.job.updateMany({ where: { id: job.id, status: "OFFEN" }, data: { naechsterVersuchAm: new Date() } });
+    await auditEintrag(tx, akteur, "abrufen", "GmailVerbindung", id);
+    return job;
+  });
+}
+

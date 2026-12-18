@@ -1,0 +1,190 @@
+import { Download, FileImage, FileText, Paperclip } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { absenderAnzeige, emailOrt, ZEITPUNKT } from "@/components/emails/anzeige";
+import { ortOptionen, regelFelder, zielOptionen } from "@/components/emails/optionen";
+import { groesseText } from "@/components/dokumente/felder";
+import { FormularDialog } from "@/components/formular/formular-dialog";
+import { Abzeichen } from "@/components/ui/abzeichen";
+import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { Datenliste } from "@/components/ui/datenliste";
+import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
+import { oder404 } from "@/server/aktion";
+import { listeOrte } from "@/server/dienste/dokumente";
+import { holeEmail } from "@/server/dienste/emails";
+import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
+import { legeRegelAnAktion, loescheEmailAktion, ordneEmailZuAktion } from "../aktionen";
+
+export const metadata: Metadata = { title: "E-Mail" };
+
+export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">) {
+  const { id } = await params;
+  const akteur = await akteurFuerSeite();
+  const e = await oder404(holeEmail(akteur, id));
+  const schreiben = darfSchreiben(akteur);
+  const ort = emailOrt(e);
+  const [orte, hvs] = schreiben ? await Promise.all([listeOrte(akteur), listeHausverwaltungen(akteur)]) : [null, []];
+
+  const domain = e.vonAdresse.includes("@") ? e.vonAdresse.slice(e.vonAdresse.lastIndexOf("@")) : "";
+  const musterOptionen = [
+    ...(e.vonAdresse ? [{ wert: e.vonAdresse, text: `nur ${e.vonAdresse}` }] : []),
+    ...(domain ? [{ wert: domain, text: `alle Adressen ${domain}` }] : []),
+  ];
+
+  return (
+    <>
+      <Seitenkopf
+        vorzeile={<Brotkrumen pfad={[{ text: "Postfach", href: "/postfach" }, { text: "E-Mail" }]} />}
+        titel={<span className="break-words">{e.betreff || "(ohne Betreff)"}</span>}
+        beschreibung={`${ZEITPUNKT.format(e.datum)} · ${absenderAnzeige(e.von)}`}
+        aktionen={
+          <>
+            {orte && (
+              <FormularDialog
+                knopf="Zuordnen"
+                icon="stift"
+                titel="E-Mail zuordnen"
+                beschreibung="Von Hand gesetzt: Spätere Abrufe und Regeln ändern diese Zuordnung nicht. Anhänge am bisherigen Ort gehen mit."
+                aktion={ordneEmailZuAktion}
+                felder={[{ name: "ort", beschriftung: "Gehört zu", typ: "auswahl", optionen: ortOptionen(orte), leer: "nicht zugeordnet", breit: true }]}
+                werte={{ ort: ort?.schluessel ?? "" }}
+                versteckt={{ id: e.id, baseVersion: String(e.version) }}
+              />
+            )}
+            {orte && musterOptionen.length > 0 && (
+              <FormularDialog
+                knopf="Regel für diesen Absender"
+                icon="plus"
+                titel="Regel anlegen"
+                beschreibung="Mails dieser Adresse bzw. Domain werden künftig abgerufen und automatisch zugeordnet."
+                aktion={legeRegelAnAktion}
+                felder={regelFelder(zielOptionen(orte, hvs), musterOptionen)}
+                werte={{ muster: musterOptionen[0].wert, mitZuordnen: "ja", ziel: ort?.schluessel.startsWith("abrechnung:") ? "" : (ort?.schluessel ?? "") }}
+                absenden="Anlegen"
+              />
+            )}
+            {darfVerwalten(akteur) && (
+              <FormularDialog
+                knopf="Löschen"
+                knopfVariante="geist"
+                icon="loeschen"
+                titel="E-Mail löschen?"
+                aktion={loescheEmailAktion}
+                felder={[]}
+                versteckt={{ id: e.id }}
+                absenden="Endgültig löschen"
+                absendenVariante="gefahr"
+                vorspann={
+                  <p className="text-gedaempft">
+                    Die E-Mail wird hier gelöscht (nicht in Gmail). Anhänge, die nur an der E-Mail hängen, werden mitgelöscht;
+                    Anhänge an einem Wohnobjekt, einer Wohnung oder einem Mietverhältnis bleiben. Wird die Mail später erneut
+                    gefunden, kann ein Abruf sie wieder holen.
+                  </p>
+                }
+              />
+            )}
+          </>
+        }
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Karte className="min-w-0">
+          <KarteKopf titel="Nachricht" beschreibung="Nur Text; Links und Bilder werden nicht geöffnet oder geladen." />
+          <KarteInhalt>
+            {e.text.trim() ? (
+              <pre className="max-h-[48rem] overflow-auto font-sans text-sm leading-relaxed break-words whitespace-pre-wrap">{e.text}</pre>
+            ) : (
+              <p className="text-sm text-gedaempft">Diese E-Mail hat keinen Text.</p>
+            )}
+          </KarteInhalt>
+        </Karte>
+
+        <div className="flex min-w-0 flex-col gap-6 self-start">
+          <Karte>
+            <KarteKopf titel="Kopf" />
+            <KarteInhalt>
+              <Datenliste
+                eintraege={[
+                  { titel: "Von", wert: e.von, breit: true },
+                  { titel: "An", wert: e.an, breit: true },
+                  { titel: "Kopie", wert: e.cc, breit: true },
+                  { titel: "Datum", wert: ZEITPUNKT.format(e.datum) },
+                  {
+                    titel: "Zuordnung",
+                    wert: ort ? (
+                      <Link href={ort.href} className="text-akzent underline-offset-4 hover:underline">
+                        {ort.text}
+                      </Link>
+                    ) : (
+                      <Abzeichen ton="warnung">nicht zugeordnet</Abzeichen>
+                    ),
+                    breit: true,
+                  },
+                  {
+                    titel: "Hausverwaltung",
+                    wert: e.hausverwaltung && (
+                      <Link href={`/hausverwaltungen/${e.hausverwaltung.id}`} className="text-akzent underline-offset-4 hover:underline">
+                        {e.hausverwaltung.name}
+                      </Link>
+                    ),
+                  },
+                  { titel: "Kontakt", wert: e.kontakt ? e.kontakt.name || e.kontakt.firma : null },
+                  { titel: "Zugeordnet", wert: e.zuordnungVonHand ? "von Hand" : ort || e.hausverwaltung ? "automatisch" : null },
+                ]}
+                className="[&_dd]:break-words"
+              />
+            </KarteInhalt>
+          </Karte>
+
+          <Karte>
+            <KarteKopf titel="Anhänge" />
+            {e.anhaenge.length === 0 && e.uebersprungeneAnhaenge.length === 0 ? (
+              <KarteInhalt className="flex items-center gap-2 text-sm text-gedaempft">
+                <Paperclip className="size-4" aria-hidden />
+                Keine Anhänge.
+              </KarteInhalt>
+            ) : (
+              <ul className="divide-y divide-rand">
+                {e.anhaenge.map((d) => {
+                  const Icon = d.mimeTyp.startsWith("image/") ? FileImage : FileText;
+                  return (
+                    <li key={d.id} className="flex items-center gap-3 px-5 py-3 text-sm">
+                      <Icon className="size-4 shrink-0 text-gedaempft" aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/dokumente/${d.id}`} className="block truncate font-medium underline-offset-4 hover:text-akzent hover:underline">
+                          {d.titel}
+                        </Link>
+                        <span className="block truncate text-xs text-gedaempft">
+                          {d.dateiname} · {groesseText(d.groesse)}
+                        </span>
+                      </div>
+                      <a
+                        href={`/api/dokumente/${d.id}/datei?download=1`}
+                        aria-label={`${d.titel} herunterladen`}
+                        className="inline-flex rounded-md p-1.5 text-gedaempft hover:bg-flaeche-2 hover:text-text"
+                      >
+                        <Download className="size-4" aria-hidden />
+                      </a>
+                    </li>
+                  );
+                })}
+                {e.uebersprungeneAnhaenge.map((u, i) => (
+                  <li key={`u${i}`} className="flex items-start gap-3 px-5 py-3 text-sm">
+                    <Paperclip className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate text-gedaempft line-through">{u.name}</span>
+                      <span className="block text-xs text-gedaempft">übersprungen: {u.grund}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Karte>
+        </div>
+      </div>
+    </>
+  );
+}

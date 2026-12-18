@@ -1,0 +1,51 @@
+// Hilfe-Abschnitt „E-Mails aus Gmail“ (Liste und Reihenfolge: ./index.ts).
+
+import type { HilfeAbschnitt } from "./typ";
+
+export const EmailsGmail: HilfeAbschnitt = {
+  titel: "E-Mails aus Gmail",
+  klasse: "space-y-3 text-sm leading-relaxed",
+  inhalt: (
+    <>
+      <p>
+        Ein Administrator verbindet unter <strong>Einstellungen › Gmail</strong> mit <strong>Gmail verbinden</strong> sein
+        Postfach. Google fragt dabei nur nach <em>Lesezugriff</em>; das Programm sendet nie etwas, markiert nichts und löscht
+        nichts in Gmail.
+      </p>
+      <p>
+        Abgerufen werden <strong>nur</strong> Mails von, an oder in Kopie an hinterlegte Adressen: die E-Mail der
+        Hausverwaltungen, der Kontakte, der Mieter und die Adressen bzw. Domains der <strong>Regeln</strong>. Alle anderen Mails
+        werden nie gelesen oder gespeichert. Welche Adressen das sind, zeigt der Abschnitt Gmail. Der Hintergrund-Worker ruft
+        alle 15 Minuten ab, sofort mit <strong>Jetzt abrufen</strong>. Beim ersten Mal holt er die letzten 12 Monate (änderbar
+        über <strong>Importzeitraum</strong>: 3, 12, 36 Monate oder alles); kommt eine Adresse dazu, holt der nächste Abruf ihre
+        Mails für diesen Zeitraum nach.
+      </p>
+      <p>
+        <strong>Zuordnung:</strong> zuerst eine Regel mit genau dieser Adresse, dann eine Regel mit der Domain, dann ein Mieter
+        (zu seinem Mietverhältnis; bei mehreren zu dem, das am Tag der Mail lief), dann ein Kontakt (zu dessen Wohnobjekt bzw.
+        Mietverhältnis), zuletzt die Hausverwaltung (verwaltet sie genau ein Wohnobjekt, auch zu diesem). Bei Mails, die Sie
+        selbst geschrieben haben, zählen die Empfänger. Passt nichts, steht die Mail im <strong>Postfach</strong> als
+        „nicht zugeordnet“.
+      </p>
+      <p>
+        Im <strong>Postfach</strong> filtern Sie nach „nicht zugeordnet“, Ort, Absender, Zeitraum und Suchbegriff. In der
+        E-Mail ordnen Sie mit <strong>Zuordnen</strong> von Hand zu – das bleibt so, auch nach weiteren Abrufen. Mit{" "}
+        <strong>Regel für diesen Absender</strong> legen Sie eine Regel an und können vorhandene Mails dieses Absenders gleich
+        mit zuordnen. Regeln stehen unter <strong>Postfach › Regeln</strong>. Zuordnen und Regeln ab Bearbeiter; E-Mails löschen
+        nur Administratoren (nur hier, nicht in Gmail).
+      </p>
+      <p>
+        <strong>Anhänge</strong> (PDF, JPEG, PNG, WebP, Text bis 25 MB) werden Dokumente der Kategorie Korrespondenz am selben
+        Ort wie die Mail. Andere Anhänge werden mit Name und Grund an der E-Mail vermerkt; eingebettete Bilder (Logos,
+        Signaturen) werden übersprungen. Angezeigt wird nur der Text einer Mail – Links sind nicht anklickbar, Bilder werden
+        nie geladen.
+      </p>
+      <p className="text-gedaempft">
+        Wird der Zugriff in Google widerrufen, zeigt der Abschnitt „neu verbinden nötig“. <strong>Trennen</strong> widerruft den
+        Zugriff bei Google und löscht die Verbindung; gespeicherte E-Mails und Dokumente bleiben. E-Mails lesen auch API-Keys
+        (REST <code className="font-mono text-xs">/api/v1/emails</code>, MCP <code className="font-mono text-xs">liste_emails</code>,{" "}
+        <code className="font-mono text-xs">get_email</code>), ändern nicht.
+      </p>
+    </>
+  ),
+};

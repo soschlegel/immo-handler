@@ -1,0 +1,37 @@
+// Hilfe-Abschnitt „Dokumente und Abrechnungen“ (Liste und Reihenfolge: ./index.ts).
+
+import type { HilfeAbschnitt } from "./typ";
+
+export const DokumenteAbrechnungen: HilfeAbschnitt = {
+  titel: "Dokumente und Abrechnungen",
+  klasse: "space-y-3 text-sm leading-relaxed",
+  inhalt: (
+    <>
+      <p>
+        <strong>Dokumente</strong> laden Sie dort hoch, wo sie hingehören: am Wohnobjekt, an der Wohnung (Reiter{" "}
+        <strong>Dokumente</strong>), am Mietverhältnis oder an einer Abrechnung. Erlaubt sind PDF, JPEG, PNG, WebP
+        und Textdateien bis 25 MB. Auf der Seite eines Dokuments können Sie es ansehen, herunterladen, umbenennen
+        und über <strong>Bearbeiten → Gehört zu</strong> an einen anderen Ort hängen. Den Text von PDFs liest das
+        Programm kurz nach dem Hochladen im Hintergrund aus.
+      </p>
+      <p>
+        <strong>Abrechnungen</strong> gibt es als <em>Hausgeld</em> (Jahresabrechnung der Hausverwaltung, eine je
+        Wohnung und Jahr) und als <em>Nebenkosten</em> (Abrechnung an den Mieter, eine je Mietverhältnis und Jahr).
+        Anlegen unter <strong>Abrechnungen</strong>, im Reiter <strong>Abrechnungen</strong> der Wohnung oder am
+        Mietverhältnis. Tragen Sie die Posten ein; bleiben Gesamtkosten, umlagefähiger Anteil, Vorauszahlungen
+        oder Ergebnis leer, werden sie aus den Posten bzw. der Nebenkosten-Vorauszahlung des Mietvertrags
+        berechnet. Eingegebene Werte haben Vorrang. Ein positives Ergebnis ist eine Nachzahlung, ein negatives ein
+        Guthaben. Den Stand halten Sie über <strong>Status ändern</strong> fest.
+      </p>
+      <p>
+        <strong>An die KI senden:</strong> Auf der Seite eines Dokuments oder der Abrechnung schickt dieser Knopf
+        genau dieses eine Dokument an die eingerichtete KI (siehe <strong>KI einrichten</strong>) – je nach KI die
+        Datei (PDF oder Bild) oder den ausgelesenen Text. Es werden keine weiteren Daten aus der Verwaltung
+        mitgeschickt – keine Namen, Beträge oder anderen Dokumente. Zurück kommen Art, Jahr, Zeitraum, Beträge,
+        Posten, Hinweise und eine kurze Zusammenfassung. Das Ergebnis erscheint an der Abrechnung als{" "}
+        <strong>Vorschlag</strong>; erst mit <strong>Vorschlag übernehmen</strong> und einer Bestätigung werden
+        Werte und Posten eingetragen. Ist keine KI eingerichtet, ist der Knopf ausgegraut.
+      </p>
+    </>
+  ),
+};

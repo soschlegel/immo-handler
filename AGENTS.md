@@ -33,6 +33,7 @@ Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, 
 - Geldbeträge als ganze Cent (`Int`), nie als Gleitkommazahl. Datumswerte ohne Uhrzeit als `@db.Date`.
 - Test-Anmeldung (ohne OAuth) gibt es nur, wenn `NODE_ENV` nicht `production` ist **und** der Datenbankname auf `_dev`, `_test` oder `_e2e` endet.
 - Version: `package.json` je Paket in der Patch-Stelle erhöhen; Eintrag in `CHANGELOG.md` und, wenn für Anwender sichtbar, in der Hilfe (`src/app/(app)/hilfe`).
+- Hilfe-Texte liegen je Abschnitt in einer eigenen Datei unter `src/app/(app)/hilfe/abschnitte/`; ein Paket fügt eine Datei hinzu und eine Zeile in der Liste.
 
 ## Sparsam mit Kontext arbeiten
 

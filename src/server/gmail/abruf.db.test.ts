@@ -1,0 +1,289 @@
+// Datenbank-Tests: Gmail-Abruf gegen einen Schein-Server für Token- und Gmail-Schnittstelle (DATABASE_URL_TEST).
+
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { db } from "@/server/db";
+import { legeRegelAn } from "@/server/dienste/email-regeln";
+import { holeEmail, ordneEmailZu } from "@/server/dienste/emails";
+import { gmailZustand, stosseGmailAbrufAn } from "@/server/dienste/gmail-verbindung";
+import { legeHausverwaltungAn } from "@/server/dienste/hausverwaltungen";
+import { legeKontaktAn } from "@/server/dienste/kontakte";
+import { legeMietverhaeltnisAn } from "@/server/dienste/mietverhaeltnisse";
+import { testPdf } from "@/server/dienste/test-pdf";
+import { admin, editor, hatTestDatenbank, mitLeererDatenbank } from "@/server/dienste/test-hilfe";
+import { legeWohnobjektAn } from "@/server/dienste/wohnobjekte";
+import { legeWohnungAn } from "@/server/dienste/wohnungen";
+import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
+import { registriereAlleJobArten } from "@/server/jobs/arten";
+import { JOB_GMAIL_ABRUF, planeGmailAbrufe } from "@/server/jobs/arten/gmail";
+import { ZurueckstellenFehler } from "@/server/jobs/registry";
+import { fuehreAbrufAus } from "./abruf";
+import type { ScheinNachricht } from "./test-google";
+import { mitScheinGoogle, verbinde } from "./test-verbinden";
+import { UMLENKUNG_API } from "./ziele";
+
+const TAG = 24 * 60 * 60 * 1000;
+const vorTagen = (n: number) => new Date(Date.now() - n * TAG);
+const pdf = testPdf("Hausgeldabrechnung 2025");
+
+async function bestand() {
+  const hv = await legeHausverwaltungAn(editor, { name: "HV Eins", email: "info@hv-eins.de" });
+  const objekt = await legeWohnobjektAn(editor, { name: "Haus", strasse: "Weg 1", plz: "12345", ort: "Berlin", hausverwaltungId: hv.id });
+  const wohnung = await legeWohnungAn(editor, objekt.id, { bezeichnung: "WE 1" });
+  const mv = await legeMietverhaeltnisAn(editor, wohnung.id, {
+    beginn: "2024-01-01",
+    kaltmiete: "800",
+    mieter: [{ name: "Erika Mieterin", email: "Erika@Mieterin.de" }],
+  });
+  return { hv, objekt, wohnung, mv };
+}
+
+function nachricht(id: string, von: string, extra: Partial<ScheinNachricht> = {}): ScheinNachricht {
+  return { id, von, an: "Ich <ich@gmail.test>", betreff: `Betreff ${id}`, datum: vorTagen(3), text: `Text ${id}`, ...extra };
+}
+
+async function alleJobs(): Promise<string[]> {
+  const r: string[] = [];
+  for (let i = 0; i < 20; i++) {
+    const x = await bearbeiteNaechstenJob();
+    if (x === "leer") break;
+    r.push(x);
+  }
+  return r;
+}
+
+describe.skipIf(!hatTestDatenbank)("Gmail-Abruf (Datenbank, Schein-Server)", () => {
+  mitLeererDatenbank();
+  const g = mitScheinGoogle();
+  let ablage = "";
+
+  beforeAll(async () => {
+    registriereAlleJobArten();
+    ablage = await mkdtemp(join(tmpdir(), "immo-gmail-"));
+    process.env.DATA_DIR = ablage;
+  });
+  afterAll(async () => {
+    await rm(ablage, { recursive: true, force: true });
+  });
+
+  it("erster Abruf: nur Mails hinterlegter Adressen, Zuordnung, Anhang wird Dokument, Zeitraum 12 Monate", async () => {
+    const b = await bestand();
+    const z = g.s.zustand;
+    z.nachrichten.push(
+      nachricht("hv1", '"HV Eins" <info@hv-eins.de>', {
+        anhaenge: [
+          { name: "Abrechnung.pdf", mime: "application/pdf", inhalt: pdf },
+          { name: "logo.png", mime: "image/png", inhalt: Buffer.from("x"), cid: "logo" },
+        ],
+      }),
+      nachricht("m1", "Erika <erika@mieterin.de>"),
+      nachricht("fremd", "spam@fremd.de"),
+      nachricht("alt", "info@hv-eins.de", { datum: vorTagen(500) }),
+    );
+    const { verbindung } = await verbinde(g.s, admin);
+    const r = await fuehreAbrufAus(verbindung.id);
+    expect(r).toMatchObject({ art: "fertig", ergebnis: { neu: 2, vollstaendig: true } });
+
+    // Gesucht nur nach den hinterlegten Adressen, ab 12 Monaten; die fremde Mail wurde nie abgerufen.
+    expect(z.suchen).toHaveLength(1);
+    expect(z.suchen[0]).toContain('from:"info@hv-eins.de"');
+    expect(z.suchen[0]).toContain('from:"erika@mieterin.de"');
+    expect(z.suchen[0]).not.toContain("ich@gmail.test");
+    const after = Number(/after:(\d+)/.exec(z.suchen[0])![1]) * 1000;
+    expect(Math.abs(after - (Date.now() - 365 * TAG))).toBeLessThan(3 * TAG);
+    expect(z.abgerufen.sort()).toEqual(["hv1", "m1"]);
+    expect(await db.email.count()).toBe(2);
+
+    const hvMail = await db.email.findUniqueOrThrow({ where: { gmailId: "hv1" }, include: { anhaenge: true } });
+    expect(hvMail).toMatchObject({ hausverwaltungId: b.hv.id, wohnobjektId: b.objekt.id, vonAdresse: "info@hv-eins.de", zuordnungVonHand: false });
+    expect(hvMail.anhaenge).toHaveLength(1);
+    expect(hvMail.anhaenge[0]).toMatchObject({ kategorie: "KORRESPONDENZ", wohnobjektId: b.objekt.id, mimeTyp: "application/pdf", dateiname: "Abrechnung.pdf" });
+    expect(hvMail.uebersprungeneAnhaenge).toBeNull(); // eingebettetes Bild ohne Vermerk
+    const mieterMail = await db.email.findUniqueOrThrow({ where: { gmailId: "m1" } });
+    expect(mieterMail.mietverhaeltnisId).toBe(b.mv.id);
+
+    // Text-Job für das PDF
+    expect(await db.job.count({ where: { typ: "text-auslesen" } })).toBe(1);
+    const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
+    expect(v.letzterAbrufAm).not.toBeNull();
+    expect(v.erledigteAdressen.sort()).toEqual(["erika@mieterin.de", "info@hv-eins.de"]);
+  });
+
+  it("Folgeabruf: ab dem letzten Lauf mit Überlappung, keine Dubletten", async () => {
+    await bestand();
+    // innerhalb der Überlappung: wird erneut gefunden, aber nicht noch einmal abgerufen
+    g.s.zustand.nachrichten.push(nachricht("hv1", "info@hv-eins.de", { datum: vorTagen(1) }));
+    const { verbindung } = await verbinde(g.s, admin);
+    await fuehreAbrufAus(verbindung.id);
+    g.s.zustand.suchen = [];
+    g.s.zustand.abgerufen = [];
+    g.s.zustand.nachrichten.push(nachricht("hv2", "info@hv-eins.de", { datum: new Date() }));
+    const r = await fuehreAbrufAus(verbindung.id);
+    expect(r).toMatchObject({ ergebnis: { neu: 1, vorhanden: 1 } });
+    expect(g.s.zustand.abgerufen).toEqual(["hv2"]);
+    const after = Number(/after:(\d+)/.exec(g.s.zustand.suchen[0])![1]) * 1000;
+    expect(Date.now() - after).toBeGreaterThan(1.5 * TAG);
+    expect(Date.now() - after).toBeLessThan(3 * TAG);
+    expect(await db.email.count()).toBe(2);
+  });
+
+  it("blättert durch mehrere Seiten", async () => {
+    await bestand();
+    g.s.zustand.seitenGroesse = 2;
+    for (let i = 0; i < 5; i++) g.s.zustand.nachrichten.push(nachricht(`s${i}`, "info@hv-eins.de", { datum: vorTagen(i + 1) }));
+    const { verbindung } = await verbinde(g.s, admin);
+    const r = await fuehreAbrufAus(verbindung.id);
+    expect(r).toMatchObject({ ergebnis: { neu: 5, vollstaendig: true } });
+  });
+
+  it("unerlaubter oder zu großer Anhang wird an der E-Mail vermerkt; nicht zugeordnete Mail: Dokument nur an der E-Mail", async () => {
+    await legeRegelAn(editor, { muster: "@lieferant.de", ziel: "hausverwaltung:" + (await legeHausverwaltungAn(editor, { name: "Ohne Objekt" })).id });
+    g.s.zustand.nachrichten.push(
+      nachricht("anh", "rechnung@lieferant.de", {
+        anhaenge: [
+          { name: "programm.exe", mime: "application/octet-stream", inhalt: Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03]) },
+          { name: "umbenannt.jpg", mime: "image/jpeg", inhalt: pdf },
+          { name: "beleg.pdf", mime: "application/pdf", inhalt: pdf },
+        ],
+      }),
+    );
+    const { verbindung } = await verbinde(g.s, admin);
+    const r = await fuehreAbrufAus(verbindung.id);
+    expect(r).toMatchObject({ ergebnis: { neu: 1, anhaengeUebersprungen: 2 } });
+    const e = await holeEmail(admin, (await db.email.findFirstOrThrow()).id);
+    expect(e.wohnobjekt).toBeNull();
+    expect(e.hausverwaltung).not.toBeNull();
+    expect(e.uebersprungeneAnhaenge.map((u) => u.name)).toEqual(["programm.exe", "umbenannt.jpg"]);
+    expect(e.uebersprungeneAnhaenge[0].grund).toMatch(/nicht erlaubt/);
+    expect(e.anhaenge).toHaveLength(1);
+    const dok = await db.dokument.findUniqueOrThrow({ where: { id: e.anhaenge[0].id } });
+    expect([dok.wohnobjektId, dok.wohnungId, dok.mietverhaeltnisId, dok.abrechnungId]).toEqual([null, null, null, null]);
+    expect(dok.emailId).toBe(e.id);
+  });
+
+  it("invalid_grant: Verbindung „neu verbinden nötig“, kein weiterer Versuch, Token nicht im Fehler", async () => {
+    await bestand();
+    g.s.zustand.nachrichten.push(nachricht("hv1", "info@hv-eins.de"));
+    const { verbindung } = await verbinde(g.s, admin);
+    g.s.zustand.tokenModus = "invalid_grant";
+    const r = await fuehreAbrufAus(verbindung.id);
+    expect(r).toEqual({ art: "uebersprungen", grund: "neu verbinden nötig" });
+    const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
+    expect(v.neuVerbindenNoetig).toBe(true);
+    expect(v.letzterFehler).toMatch(/widerrufen/);
+    expect(v.letzterFehler).not.toMatch(/1\/\/refresh|geheim/);
+    // kein Dauerversuch: weder Abruf noch Einplanung
+    expect(await fuehreAbrufAus(verbindung.id)).toMatchObject({ art: "uebersprungen" });
+    await db.job.deleteMany();
+    expect(await planeGmailAbrufe()).toBe(0);
+    await expect(stosseGmailAbrufAn(admin, verbindung.id)).rejects.toThrow(/neu hergestellt/);
+    expect(await db.email.count()).toBe(0);
+  });
+
+  it("Token steht nicht in Fehlermeldungen, auch wenn Google es zurückgibt", async () => {
+    await bestand();
+    const { verbindung } = await verbinde(g.s, admin);
+    g.s.zustand.tokenModus = "fehler400-mit-token";
+    await expect(fuehreAbrufAus(verbindung.id)).rejects.toThrow();
+    const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
+    expect(v.letzterFehler).toContain("kaputt");
+    expect(v.letzterFehler).not.toMatch(/refresh-\d+-geheim/);
+  });
+
+  it("Gmail nicht erreichbar oder 5xx → zurückstellen; der Job bleibt offen", async () => {
+    await bestand();
+    g.s.zustand.nachrichten.push(nachricht("hv1", "info@hv-eins.de"));
+    const { verbindung } = await verbinde(g.s, admin);
+    process.env[UMLENKUNG_API] = "http://127.0.0.1:1";
+    await expect(fuehreAbrufAus(verbindung.id)).rejects.toBeInstanceOf(ZurueckstellenFehler);
+    expect((await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } })).letzterFehler).toMatch(/nicht erreichbar/);
+
+    // über den Worker: Job wird zurückgestellt, nicht verbraucht
+    expect(await alleJobs()).toEqual(["zurueckgestellt"]);
+    const job = await db.job.findFirstOrThrow({ where: { typ: JOB_GMAIL_ABRUF } });
+    expect(job.status).toBe("OFFEN");
+    expect(job.versuche).toBe(0);
+
+    process.env[UMLENKUNG_API] = g.s.basis;
+    g.s.zustand.tokenModus = "fehler500";
+    await expect(fuehreAbrufAus(verbindung.id)).rejects.toBeInstanceOf(ZurueckstellenFehler);
+    // Sperre wieder frei
+    expect((await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } })).abrufLaeuftBis).toBeNull();
+  });
+
+  it("nie zwei Läufe gleichzeitig je Verbindung", async () => {
+    await bestand();
+    const { verbindung } = await verbinde(g.s, admin);
+    await db.gmailVerbindung.update({ where: { id: verbindung.id }, data: { abrufLaeuftBis: new Date(Date.now() + 60_000) } });
+    expect(await fuehreAbrufAus(verbindung.id)).toMatchObject({ art: "uebersprungen" });
+    expect(g.s.zustand.suchen).toHaveLength(0);
+  });
+
+  it("von Hand gesetzte Zuordnung bleibt bei weiteren Läufen und neuen Regeln", async () => {
+    const b = await bestand();
+    g.s.zustand.nachrichten.push(nachricht("hv1", "info@hv-eins.de"));
+    const { verbindung } = await verbinde(g.s, admin);
+    await fuehreAbrufAus(verbindung.id);
+    const e = await db.email.findFirstOrThrow();
+    await ordneEmailZu(editor, e.id, e.version, { ort: `wohnung:${b.wohnung.id}` });
+    await legeRegelAn(editor, { muster: "info@hv-eins.de", ziel: `mietverhaeltnis:${b.mv.id}`, mitZuordnen: "ja" });
+    await db.gmailVerbindung.update({ where: { id: verbindung.id }, data: { erledigteAdressen: [] } });
+    await fuehreAbrufAus(verbindung.id);
+    const nachher = await db.email.findUniqueOrThrow({ where: { id: e.id } });
+    expect(nachher).toMatchObject({ wohnungId: b.wohnung.id, wohnobjektId: null, mietverhaeltnisId: null, zuordnungVonHand: true });
+  });
+
+  it("neue Adresse (neuer Kontakt) wird für den Importzeitraum nachgeholt", async () => {
+    const b = await bestand();
+    g.s.zustand.nachrichten.push(nachricht("hv1", "info@hv-eins.de"), nachricht("hm", "hausmeister@web.de", { datum: vorTagen(200) }));
+    const { verbindung } = await verbinde(g.s, admin);
+    await fuehreAbrufAus(verbindung.id);
+    expect(g.s.zustand.abgerufen).toEqual(["hv1"]);
+
+    await legeKontaktAn(editor, { rolle: "HAUSMEISTER", name: "Herr Meister", email: "hausmeister@web.de", wohnobjektId: b.objekt.id });
+    g.s.zustand.suchen = [];
+    const r = await fuehreAbrufAus(verbindung.id);
+    expect(r).toMatchObject({ ergebnis: { neu: 1 } });
+    // zwei Suchen: bekannte Adressen ab letztem Lauf, neue ab Importbeginn
+    expect(g.s.zustand.suchen).toHaveLength(2);
+    expect(g.s.zustand.suchen.find((q) => q.includes("hausmeister@web.de"))).not.toContain("info@hv-eins.de");
+    const k = await db.email.findUniqueOrThrow({ where: { gmailId: "hm" } });
+    expect(k.wohnobjektId).toBe(b.objekt.id);
+    expect(k.kontaktId).not.toBeNull();
+  });
+
+  it("ohne hinterlegte Adressen wird nichts gesucht", async () => {
+    g.s.zustand.nachrichten.push(nachricht("x", "irgendwer@x.de"));
+    const { verbindung } = await verbinde(g.s, admin);
+    expect(await fuehreAbrufAus(verbindung.id)).toMatchObject({ ergebnis: { neu: 0, adressen: 0 } });
+    expect(g.s.zustand.suchen).toHaveLength(0);
+  });
+
+  it("Worker: Verbinden legt einen Abruf an; Einplanung höchstens alle 15 Minuten", async () => {
+    await bestand();
+    g.s.zustand.nachrichten.push(nachricht("hv1", "info@hv-eins.de"));
+    const { verbindung } = await verbinde(g.s, admin);
+    expect(await alleJobs()).toContain("fertig");
+    expect(await db.email.count()).toBe(1);
+    expect(await planeGmailAbrufe()).toBe(0); // gerade erst gelaufen
+    expect(await planeGmailAbrufe(new Date(Date.now() + 16 * 60 * 1000))).toBe(1);
+    expect(await planeGmailAbrufe(new Date(Date.now() + 17 * 60 * 1000))).toBe(0); // offen: kein zweiter
+    expect(await db.job.count({ where: { typ: JOB_GMAIL_ABRUF, status: "OFFEN", nutzlast: { path: ["objekt"], equals: verbindung.id } } })).toBe(1);
+  });
+
+  it("Token steht nie in Rückgaben oder im AuditLog", async () => {
+    await bestand();
+    g.s.zustand.nachrichten.push(nachricht("hv1", "info@hv-eins.de"));
+    const { verbindung } = await verbinde(g.s, admin);
+    await fuehreAbrufAus(verbindung.id);
+    const roh = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
+    expect(roh.refreshTokenVerschluesselt).not.toMatch(/refresh|geheim/);
+    const zustand = JSON.stringify(await gmailZustand(admin));
+    expect(zustand).not.toMatch(/refresh|ya29|geheim|refreshTokenVerschluesselt/);
+    const audit = JSON.stringify(await db.auditLog.findMany());
+    expect(audit).toContain("verbinden");
+    expect(audit).not.toMatch(/1\/\/|ya29|geheim|code-\d/);
+  });
+});

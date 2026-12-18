@@ -1,0 +1,154 @@
+// Abruf je Gmail-Verbindung (Job „gmail-abruf“): nur Mails hinterlegter Adressen, beim ersten Mal für den
+// Importzeitraum, danach ab dem letzten vollständigen Lauf mit Überlappung. Seitenweise, mit Obergrenze je Lauf;
+// der Rest folgt im nächsten Lauf. Neue Adressen werden für den Importzeitraum nachgeholt.
+
+import type { Prisma } from "@/generated/prisma/client";
+import { db } from "@/server/db";
+import { EndgueltigerFehler, ZurueckstellenFehler } from "@/server/jobs/registry";
+import { entschluesseln } from "@/server/secret-box";
+import { ladeZuordnungsDaten, suchAdressen } from "./adressen";
+import { clientDaten, erneuereToken, leseAnhang, leseNachricht, sucheNachrichten } from "./google";
+import { GoogleAbgelehntFehler, GoogleNichtErreichbarFehler, GoogleTokenUngueltigFehler, verdeckeTokens } from "./http";
+import { werteNachrichtAus } from "./nachricht";
+import { ZWECK_REFRESH_TOKEN } from "./oauth";
+import { speichereNachricht } from "./speichern";
+import { baueSuchen, importBeginn, passtAufListe, UEBERLAPPUNG_MS } from "./suche";
+import { ordneZu } from "./zuordnung";
+
+/** Höchstens so viele neue Nachrichten je Lauf (der Rest folgt im nächsten Lauf). */
+export const MAX_NEU_JE_LAUF = 100;
+/** Höchstens so viele Ergebnisseiten (je 500 Ids) je Suche und Lauf. */
+export const MAX_SEITEN_JE_SUCHE = 20;
+/** Sperre gegen einen zweiten gleichzeitigen Lauf (länger als ein Lauf dauern darf). */
+const SPERRE_MS = 20 * 60 * 1000;
+
+export interface AbrufErgebnis {
+  neu: number;
+  vorhanden: number;
+  anhaengeUebersprungen: number;
+  nichtPassend: number;
+  adressen: number;
+  vollstaendig: boolean;
+}
+
+export type AbrufAusgang = { art: "fertig"; ergebnis: AbrufErgebnis } | { art: "uebersprungen"; grund: string };
+
+/** Meldung ohne Geheimnisse, gekürzt. */
+function meldung(fehler: unknown, geheim: (string | null)[]): string {
+  const roh = fehler instanceof Error ? fehler.message : String(fehler);
+  return verdeckeTokens(roh, geheim, 500);
+}
+
+export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): Promise<AbrufAusgang> {
+  const { count } = await db.gmailVerbindung.updateMany({
+    where: { id: verbindungId, neuVerbindenNoetig: false, OR: [{ abrufLaeuftBis: null }, { abrufLaeuftBis: { lt: jetzt } }] },
+    data: { abrufLaeuftBis: new Date(jetzt.getTime() + SPERRE_MS) },
+  });
+  if (count === 0) return { art: "uebersprungen", grund: "nicht vorhanden, neu verbinden nötig oder läuft bereits" };
+
+  const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindungId } });
+  let refreshToken: string | null = null;
+  let accessToken: string | null = null;
+  try {
+    const client = clientDaten();
+    if (!client) throw new EndgueltigerFehler("Google ist nicht eingerichtet (AUTH_GOOGLE_ID/AUTH_GOOGLE_SECRET fehlen).");
+    try {
+      refreshToken = entschluesseln(v.refreshTokenVerschluesselt, ZWECK_REFRESH_TOKEN);
+    } catch {
+      throw new GoogleTokenUngueltigFehler("Das gespeicherte Token ist nicht lesbar (AUTH_SECRET geändert?).");
+    }
+    accessToken = await erneuereToken(refreshToken, client);
+    const token = accessToken;
+
+    const adressen = (await suchAdressen([v.adresse])).map((a) => a.adresse);
+    const ergebnis: AbrufErgebnis = { neu: 0, vorhanden: 0, anhaengeUebersprungen: 0, nichtPassend: 0, adressen: adressen.length, vollstaendig: true };
+    if (adressen.length > 0) {
+      const liste = new Set(adressen);
+      const erledigt = new Set(v.erledigteAdressen);
+      const bekannt = v.letzterVollstaendigerAbrufAm ? adressen.filter((a) => erledigt.has(a)) : [];
+      const neu = adressen.filter((a) => !bekannt.includes(a));
+      const suchen = [
+        ...(bekannt.length ? baueSuchen(bekannt, new Date(v.letzterVollstaendigerAbrufAm!.getTime() - UEBERLAPPUNG_MS)) : []),
+        ...(neu.length ? baueSuchen(neu, importBeginn(v.importMonate, jetzt)) : []),
+      ];
+      const zuordnungsDaten = await ladeZuordnungsDaten();
+      let budget = MAX_NEU_JE_LAUF;
+
+      suchschleife: for (const suche of suchen) {
+        let seite: string | null = null;
+        for (let s = 0; s < MAX_SEITEN_JE_SUCHE; s++) {
+          const treffer = await sucheNachrichten(token, suche, seite);
+          const vorhanden = new Set(
+            (await db.email.findMany({ where: { gmailId: { in: treffer.ids } }, select: { gmailId: true } })).map((e) => e.gmailId),
+          );
+          for (const id of treffer.ids) {
+            if (vorhanden.has(id)) {
+              ergebnis.vorhanden++;
+              continue;
+            }
+            if (budget <= 0) {
+              ergebnis.vollstaendig = false;
+              break suchschleife;
+            }
+            budget--;
+            const n = werteNachrichtAus(await leseNachricht(token, id));
+            // Doppelte Sicherung: nur speichern, was wirklich zu einer hinterlegten Adresse passt.
+            const beteiligte = [n.vonAdresse, ...n.an.map((a) => a.adresse), ...n.cc.map((a) => a.adresse)];
+            if (!beteiligte.some((a) => a && passtAufListe(a, liste))) {
+              ergebnis.nichtPassend++;
+              continue;
+            }
+            const zuordnung = ordneZu(
+              { vonAdresse: n.vonAdresse, an: n.an.map((a) => a.adresse), cc: n.cc.map((a) => a.adresse), datum: n.datum },
+              zuordnungsDaten,
+            );
+            const g = await speichereNachricht(n, zuordnung, (anhangId) => leseAnhang(token, id, anhangId));
+            if (g.neu) ergebnis.neu++;
+            else ergebnis.vorhanden++;
+            ergebnis.anhaengeUebersprungen += g.uebersprungen.length;
+          }
+          if (!treffer.weiter) break;
+          seite = treffer.weiter;
+          if (s === MAX_SEITEN_JE_SUCHE - 1) ergebnis.vollstaendig = false;
+        }
+      }
+    }
+
+    await db.$transaction(async (tx) => {
+      await tx.gmailVerbindung.update({
+        where: { id: v.id },
+        data: {
+          letzterAbrufAm: jetzt,
+          letzterFehler: null,
+          letztesErgebnis: ergebnis as unknown as Prisma.InputJsonValue,
+          ...(ergebnis.vollstaendig ? { erledigteAdressen: adressen, letzterVollstaendigerAbrufAm: jetzt } : {}),
+        },
+      });
+      if (ergebnis.neu > 0) {
+        await tx.auditLog.create({
+          data: {
+            nutzerId: null,
+            kanal: "WEB",
+            aktion: "abrufen",
+            objektArt: "GmailVerbindung",
+            objektId: v.id,
+            details: { quelle: "Worker", adresse: v.adresse, neu: ergebnis.neu, anhaengeUebersprungen: ergebnis.anhaengeUebersprungen },
+          },
+        });
+      }
+    });
+    return { art: "fertig", ergebnis };
+  } catch (fehler) {
+    const text = meldung(fehler, [refreshToken, accessToken]);
+    if (fehler instanceof GoogleTokenUngueltigFehler) {
+      await db.gmailVerbindung.update({ where: { id: v.id }, data: { neuVerbindenNoetig: true, letzterFehler: text } });
+      return { art: "uebersprungen", grund: "neu verbinden nötig" };
+    }
+    await db.gmailVerbindung.update({ where: { id: v.id }, data: { letzterFehler: text } });
+    if (fehler instanceof GoogleNichtErreichbarFehler) throw new ZurueckstellenFehler(text);
+    if (fehler instanceof GoogleAbgelehntFehler || fehler instanceof EndgueltigerFehler) throw new EndgueltigerFehler(text);
+    throw new Error(text);
+  } finally {
+    await db.gmailVerbindung.updateMany({ where: { id: v.id }, data: { abrufLaeuftBis: null } });
+  }
+}

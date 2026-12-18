@@ -11,6 +11,9 @@ import * as abrechnungen from "./abrechnungen";
 import * as apiKeys from "./api-keys";
 import * as auditAnsicht from "./audit-ansicht";
 import * as dokumente from "./dokumente";
+import * as emailRegeln from "./email-regeln";
+import * as emails from "./emails";
+import * as gmailVerbindung from "./gmail-verbindung";
 import * as hausverwaltungen from "./hausverwaltungen";
 import * as kiEndpunkte from "./ki-endpunkte";
 import * as kontakte from "./kontakte";
@@ -117,6 +120,18 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["loescheKiEndpunkt", (a) => kiEndpunkte.loescheKiEndpunkt(a, "unbekannt")],
       ["schalteKiEndpunkt", (a) => kiEndpunkte.schalteKiEndpunkt(a, "unbekannt", true)],
       ["testeKiEndpunkt", (a) => kiEndpunkte.testeKiEndpunkt(a, "unbekannt")],
+      ["listeEmails", (a) => emails.listeEmails(a)],
+      ["neuesteEmails", (a) => emails.neuesteEmails(a)],
+      ["holeEmail", (a) => emails.holeEmail(a, "unbekannt")],
+      ["ordneEmailZu", (a) => emails.ordneEmailZu(a, "unbekannt", 1, {})],
+      ["loescheEmail", (a) => emails.loescheEmail(a, "unbekannt")],
+      ["listeRegeln", (a) => emailRegeln.listeRegeln(a)],
+      ["legeRegelAn", (a) => emailRegeln.legeRegelAn(a, { muster: "x@example.com" })],
+      ["loescheRegel", (a) => emailRegeln.loescheRegel(a, "unbekannt")],
+      ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
+      ["trenneGmailVerbindung", (a) => gmailVerbindung.trenneGmailVerbindung(a, "unbekannt")],
+      ["setzeImportzeitraum", (a) => gmailVerbindung.setzeImportzeitraum(a, "unbekannt", 1, "12")],
+      ["stosseGmailAbrufAn", (a) => gmailVerbindung.stosseGmailAbrufAn(a, "unbekannt")],
       ["listePersonen", (a) => nutzer.listePersonen(a)],
       ["ladeEin", (a) => nutzer.ladeEin(a, { email: "x@example.com", rolle: "ADMIN" })],
       ["aendereRolle", (a) => nutzer.aendereRolle(a, { email: n.viewer.email, rolle: "ADMIN" })],

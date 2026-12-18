@@ -11,11 +11,13 @@ import { mitNutzern, neuerKey } from "../test-hilfe";
 const URL_MCP = "http://localhost/api/mcp";
 
 const LESEN = [
+  "get_email",
   "get_hausverwaltung",
   "get_kontakt",
   "get_mietverhaeltnis",
   "get_wohnobjekt",
   "get_wohnung",
+  "liste_emails",
   "liste_hausverwaltungen",
   "liste_kontakte",
   "liste_mietverhaeltnisse",

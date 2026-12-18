@@ -1,5 +1,6 @@
 import { Download, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
 import { KiSendenKnopf } from "@/components/dokumente/ki-senden-knopf";
 import { dokumentBearbeitenFelder, dokumentWerte, groesseText, KATEGORIE_BEZEICHNUNG, KI_STATUS } from "@/components/dokumente/felder";
@@ -51,6 +52,8 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
       { text: `${abrechnungTitel(d.abrechnung)} · ${d.abrechnung.wohnung.bezeichnung}`, href: `/abrechnungen/${d.abrechnung.id}` },
     ];
   }
+  // Anhang einer E-Mail ohne Ort: Weg über das Postfach.
+  if (d.email && pfad.length === 0) pfad = [{ text: "Postfach", href: "/postfach" }, { text: "E-Mail", href: `/postfach/${d.email.id}` }];
 
   let ortOptionen: { wert: string; text: string }[] = [];
   if (schreiben) {
@@ -122,6 +125,19 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
                   : []),
                 { titel: "Freigabe", wert: d.fuerMieter ? `sichtbar ${freigabeBezeichnung(ort?.art ?? null)}` : "nicht für Mieter" },
                 { titel: "Notiz", wert: d.notiz, breit: true },
+                ...(d.email
+                  ? [
+                      {
+                        titel: "Anhang der E-Mail",
+                        wert: (
+                          <Link href={`/postfach/${d.email.id}`} className="text-akzent underline-offset-4 hover:underline">
+                            {d.email.betreff || "(ohne Betreff)"}
+                          </Link>
+                        ),
+                        breit: true,
+                      },
+                    ]
+                  : []),
               ]}
             />
           </KarteInhalt>

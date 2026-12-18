@@ -21,6 +21,30 @@ Abrechnungsteile: Eine Abrechnung besteht aus mehreren Dokumenten (Hausgeldabrec
 - Beim Ändern einer Abrechnung behalten Posten ihre Id und Herkunft (Abgleich per Id statt vollständigem Ersetzen).
 - „Vorschlag übernehmen“ ersetzt nicht mehr alle Posten der Abrechnung, sondern nur die des jeweiligen Dokuments. Ältere KI-Ergebnisse ohne erkannte Art gelten wie bisher als Hausgeldabrechnung.
 
+## 0.2.8 – 18.12.2026
+
+Gmail: Ein Administrator verbindet sein Gmail-Postfach nur lesend; die App holt regelmäßig ausschließlich die E-Mails hinterlegter Adressen, ordnet sie zu und legt Anhänge als Dokumente ab.
+
+### Neu
+
+- Einstellungen, Abschnitt „Gmail“ (nur für Administratoren): verbinden (eigene Zustimmung bei Google, nur Lesezugriff `gmail.readonly`), Zustand (verbunden, „neu verbinden nötig“), letzter Abruf mit Ergebnis und Fehler, Importzeitraum (3, 12, 36 Monate oder alles), „Jetzt abrufen“, „Trennen“ (widerruft den Zugriff bei Google) und die Liste der Adressen, nach denen gesucht wird.
+- Abruf im Hintergrund alle 15 Minuten: nur Mails von, an oder in Kopie an die E-Mail-Adressen der Hausverwaltungen, Kontakte, Mieter und der Regeln. Andere Mails werden nie abgerufen oder gespeichert; im Postfach wird nichts gesendet, markiert oder gelöscht. Neue Adressen werden für den Importzeitraum nachgeholt.
+- Automatische Zuordnung: Regel (Adresse vor Domain), Mieter (Mietverhältnis zum Datum der Mail), Kontakt (dessen Ort), Hausverwaltung (bei genau einem Wohnobjekt auch dieses). Bei eigenen Mails zählen die Empfänger.
+- Anhänge (PDF, Bilder, Text bis 25 MB, Prüfung am Inhalt) werden Dokumente der Kategorie Korrespondenz am Ort der E-Mail; andere Anhänge werden mit Name und Grund an der E-Mail vermerkt, eingebettete Bilder übersprungen.
+- Postfach: Liste mit Filtern (nicht zugeordnet, Ort, Absender, Zeitraum, Suche in Betreff und Absender), seitenweise; E-Mail als reiner Text (keine Links, keine Bilder, kein HTML), Anhänge, „Zuordnen“ von Hand (bleibt bei weiteren Abrufen), „Regel für diesen Absender“ (vorhandene Mails wahlweise gleich mit zuordnen), Unterseite „Regeln“. E-Mails löschen nur Administratoren.
+- Abschnitt bzw. Reiter „E-Mails“ an Wohnobjekt, Wohnung (eigene und die ihrer Mietverhältnisse) und Mietverhältnis; Übersicht: Karte „Neueste E-Mails“.
+- REST `GET /api/v1/emails` (Filter `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `zugeordnet`) und `GET /api/v1/emails/{id}`; MCP `liste_emails`, `get_email`. Nur lesen; Betreff, Absender und Text stehen in MCP zwischen Daten-Markierungen.
+- Hilfe: Abschnitt „E-Mails aus Gmail“.
+
+### Geändert
+
+- Hilfe: jeder Abschnitt liegt in einer eigenen Datei (`src/app/(app)/hilfe/abschnitte/`); Inhalte unverändert.
+- Dokumente aus E-Mail-Anhängen zeigen die E-Mail, aus der sie stammen.
+
+### Behoben
+
+- Mietverhältnis: zwei unabhängige Spalten statt einer Lücke unter „Vertrag“; die E-Mails stehen in voller Breite, der Betreff wird nicht mehr abgeschnitten. In schmaler Ansicht ragt der Knopf „Nebenkostenabrechnung anlegen“ nicht mehr über den Rand.
+
 ## 0.2.7 – 18.12.2026
 
 Zugang für Mieter: Mieter sehen ihr eigenes Mietverhältnis in einem getrennten Bereich. Zweiter Faktor für alle Konten.
