@@ -4,6 +4,7 @@ import { legeDokumentAnAktion } from "@/app/(app)/dokumente/aktionen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { istRolle, nachRolleSortiert, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { formatiereDatum } from "@/lib/datum";
 import { ortSchluessel, type Ort } from "@/lib/dokument-ort";
 import { freigabeBezeichnung } from "@/lib/mieter-freigabe";
@@ -20,6 +21,7 @@ export interface DokumentZeile {
   groesse: number;
   kiStatus: string;
   fuerMieter?: boolean;
+  abrechnungsRolle?: string | null;
   erstelltAm: Date;
 }
 
@@ -38,9 +40,12 @@ export function DokumentenListe({
   /** Überschrift über der Liste (ohne: nur der Knopf). */
   ueberschrift?: string;
 }) {
+  // An einer Abrechnung: Rolle beim Hochladen wählbar, Liste nach Rolle sortiert.
+  const anAbrechnung = ort.art === "abrechnung";
   const upload = schreiben ? (
-    <UploadDialog aktion={legeDokumentAnAktion} felder={dokumentFelder(standardKategorie)} ort={ortSchluessel(ort)} />
+    <UploadDialog aktion={legeDokumentAnAktion} felder={dokumentFelder(standardKategorie, anAbrechnung)} ort={ortSchluessel(ort)} />
   ) : null;
+  const liste = anAbrechnung ? nachRolleSortiert(dokumente) : dokumente;
 
   return (
     <section aria-label={ueberschrift ?? "Dokumente"} className="min-w-0">
@@ -72,7 +77,7 @@ export function DokumentenListe({
             </tr>
           </TabellenKopf>
           <TabellenRumpf>
-            {dokumente.map((d) => {
+            {liste.map((d) => {
               const Icon = d.mimeTyp.startsWith("image/") ? FileImage : FileText;
               const ki = KI_STATUS[d.kiStatus];
               return (
@@ -91,10 +96,11 @@ export function DokumentenListe({
                           <span className="sm:hidden">{KATEGORIE_BEZEICHNUNG[d.kategorie]} · </span>
                           {d.dateiname} · {groesseText(d.groesse)}
                         </span>
-                        {d.fuerMieter && (
-                          <Abzeichen ton="akzent" className="mt-1">
-                            {freigabeBezeichnung(ort.art)}
-                          </Abzeichen>
+                        {(istRolle(d.abrechnungsRolle) || d.fuerMieter) && (
+                          <span className="mt-1 flex flex-wrap gap-1.5">
+                            {istRolle(d.abrechnungsRolle) && <Abzeichen ton="neutral">{ROLLE_BEZEICHNUNG[d.abrechnungsRolle]}</Abzeichen>}
+                            {d.fuerMieter && <Abzeichen ton="akzent">{freigabeBezeichnung(ort.art)}</Abzeichen>}
+                          </span>
                         )}
                       </div>
                     </div>

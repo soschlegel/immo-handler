@@ -3,7 +3,7 @@
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AbzeichenTon } from "@/components/ui/abzeichen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
-import { ergaenzeVorschlaege, kalenderjahr, type AbrechnungsArt } from "@/lib/abrechnung";
+import { co2AnteilVorschlag, ergaenzeVorschlaege, kalenderjahr, type AbrechnungsArt } from "@/lib/abrechnung";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, formatiereEuro } from "@/lib/geld";
 
@@ -93,10 +93,28 @@ export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] 
 }
 
 export interface PostenWerte {
+  /** Id eines gespeicherten Postens (leer bei neuen); hält Id und Herkunft beim Ändern. */
+  id?: string;
+  /** Titel des Dokuments, aus dem der Posten stammt (nur Anzeige). */
+  herkunft?: string;
   bezeichnung: string;
   betrag: string;
   umlagefaehig: boolean;
   schluessel: string;
+}
+
+/** CO2-Angaben im Formular (Namen wie in dokument-schemata.ts). */
+export interface Co2Werte {
+  messdienst: string;
+  co2Kosten: string;
+  co2AnteilProzent: string;
+  co2Anteil: string;
+}
+
+/** CO2-Werte einer Hausgeld-Abrechnung als Vorschlag für eine darauf aufbauende Nebenkostenabrechnung. */
+export interface Co2Vorlage extends Co2Werte {
+  id: string;
+  titel: string;
 }
 
 type GespeicherteAbrechnung = {
@@ -111,9 +129,54 @@ type GespeicherteAbrechnung = {
   nichtUmlagefaehigCent: number | null;
   vorauszahlungenCent: number | null;
   ergebnisCent: number | null;
+  messdienst: string | null;
+  co2KostenCent: number | null;
+  co2AnteilVermieterProzent: { toString(): string } | null;
+  co2AnteilVermieterCent: number | null;
   notiz: string | null;
-  posten: { bezeichnung: string; betragCent: number; umlagefaehig: boolean; schluessel: string | null }[];
+  posten: {
+    id: string;
+    bezeichnung: string;
+    betragCent: number;
+    umlagefaehig: boolean;
+    schluessel: string | null;
+    dokument?: { titel: string } | null;
+  }[];
 };
+
+/** Prozent für die Eingabe: „40.5“ → „40,5“. */
+export function prozentZuEingabe(p: { toString(): string } | null): string {
+  if (p === null) return "";
+  return String(Number(p.toString())).replace(".", ",");
+}
+
+/** CO2-Werte zum Vorbelegen; der Anteil bleibt leer, wenn er genau dem Vorschlag aus Kosten × Prozent entspricht. */
+export function co2Werte(a: Pick<GespeicherteAbrechnung, "messdienst" | "co2KostenCent" | "co2AnteilVermieterProzent" | "co2AnteilVermieterCent">): Co2Werte {
+  const prozent = a.co2AnteilVermieterProzent?.toString() ?? null;
+  const vorschlag = co2AnteilVorschlag(a.co2KostenCent, prozent);
+  return {
+    messdienst: a.messdienst ?? "",
+    co2Kosten: centZuEingabe(a.co2KostenCent),
+    co2AnteilProzent: prozentZuEingabe(a.co2AnteilVermieterProzent),
+    co2Anteil: a.co2AnteilVermieterCent !== null && a.co2AnteilVermieterCent === vorschlag ? "" : centZuEingabe(a.co2AnteilVermieterCent),
+  };
+}
+
+/** Hausgeld-Abrechnungen mit CO2-Angaben als Vorlagen für das Formular (nur Werte, keine Decimal-Objekte). */
+export function co2Vorlagen(
+  hausgeld: {
+    id: string;
+    jahr: number;
+    messdienst: string | null;
+    co2KostenCent: number | null;
+    co2AnteilVermieterProzent: { toString(): string } | null;
+    co2AnteilVermieterCent: number | null;
+  }[],
+): Co2Vorlage[] {
+  return hausgeld
+    .filter((h) => h.co2KostenCent !== null || h.co2AnteilVermieterProzent !== null || h.co2AnteilVermieterCent !== null)
+    .map((h) => ({ id: h.id, titel: `Hausgeld ${h.jahr}`, ...co2Werte(h) }));
+}
 
 /**
  * Vorbelegung zum Bearbeiten. Beträge, die genau dem Vorschlag aus den Posten entsprechen, bleiben leer,
@@ -131,6 +194,7 @@ export function abrechnungWerte(a: GespeicherteAbrechnung, vorauszahlungenVorsch
     { ...ohnePosten, gesamtCent: a.gesamtCent, umlagefaehigCent: a.umlagefaehigCent, vorauszahlungenCent: a.vorauszahlungenCent, ergebnisCent: null },
     [],
     null,
+    a.co2AnteilVermieterCent,
   );
   const wert = (gespeichert: number | null, vorgeschlagen: number | null) =>
     gespeichert !== null && gespeichert === vorgeschlagen ? "" : centZuEingabe(gespeichert);
@@ -153,6 +217,8 @@ export function abrechnungWerte(a: GespeicherteAbrechnung, vorauszahlungenVorsch
 
 export function postenWerte(posten: GespeicherteAbrechnung["posten"]): PostenWerte[] {
   return posten.map((p) => ({
+    id: p.id,
+    herkunft: p.dokument?.titel,
     bezeichnung: p.bezeichnung,
     betrag: (p.betragCent < 0 ? "-" : "") + centZuEingabe(Math.abs(p.betragCent)),
     umlagefaehig: p.umlagefaehig,

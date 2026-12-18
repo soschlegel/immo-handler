@@ -430,6 +430,14 @@ model Abrechnung {
   vorauszahlungenCent   Int?
   /// positiv = Nachzahlung
   ergebnisCent          Int?
+  /// Messdienst der Heizkostenabrechnung, z. B. „Metrona“
+  messdienst            String?
+  /// CO2-Kosten laut Heizkostenabrechnung (eigene Wohnung)
+  co2KostenCent         Int?
+  /// Anteil des Vermieters an den CO2-Kosten in Prozent (0–100, CHECK in der Datenbank)
+  co2AnteilVermieterProzent Decimal? @db.Decimal(5, 2)
+  /// Anteil des Vermieters an den CO2-Kosten; bei NEBENKOSTEN vom Ergebnis abgezogen
+  co2AnteilVermieterCent Int?
   notiz                 String?
   version               Int               @default(1)
   erstelltAm            DateTime          @default(now())
@@ -460,13 +468,17 @@ model Abrechnungsposten {
   umlagefaehig Boolean
   schluessel   String?
   reihenfolge  Int
+  /// Herkunft: Dokument derselben Abrechnung, aus dessen KI-Vorschlag der Posten stammt
+  dokumentId   String?
   version      Int      @default(1)
   erstelltAm   DateTime @default(now())
   geaendertAm  DateTime @updatedAt
 
   abrechnung Abrechnung @relation(fields: [abrechnungId], references: [id], onDelete: Cascade)
+  dokument   Dokument?  @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
 
   @@index([abrechnungId, reihenfolge])
+  @@index([dokumentId])
 }
 
 // ---------------------------------------------------------------------------
@@ -488,6 +500,15 @@ enum KiStatus {
   LAEUFT
   FERTIG
   FEHLER
+}
+
+/// Rolle eines Dokuments innerhalb einer Abrechnung (nur an Dokumenten mit abrechnungId).
+enum AbrechnungsRolle {
+  HAUSGELDABRECHNUNG
+  HEIZKOSTENABRECHNUNG
+  ANSCHREIBEN
+  BELEG
+  SONSTIGES
 }
 
 /// Genau ein Ort (wohnobjektId | wohnungId | mietverhaeltnisId | abrechnungId); prüft der Dienst.
@@ -518,10 +539,14 @@ model Dokument {
   emailId           String?
   /// für Mieter freigegeben (nur am Mietverhältnis, an NEBENKOSTEN-Abrechnungen und am Wohnobjekt)
   fuerMieter        Boolean           @default(false)
+  /// Rolle in der Abrechnung (nur mit abrechnungId; CHECK in der Datenbank)
+  abrechnungsRolle  AbrechnungsRolle?
   version           Int               @default(1)
   erstelltAm        DateTime          @default(now())
   geaendertAm       DateTime          @updatedAt
 
+  /// Posten, die aus dem KI-Vorschlag dieses Dokuments stammen
+  posten          Abrechnungsposten[]
   wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
   wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)

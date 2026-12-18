@@ -2,6 +2,25 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.9 – 18.12.2026
+
+Abrechnungsteile: Eine Abrechnung besteht aus mehreren Dokumenten (Hausgeldabrechnung, Heizkostenabrechnung des Messdienstes …). Jedes Dokument bekommt eine Rolle und liefert einen eigenen KI-Vorschlag; die Abrechnung führt die CO2-Kosten mit dem Anteil des Eigentümers.
+
+### Neu
+
+- Dokumente an einer Abrechnung: Auswahl „Rolle in der Abrechnung“ (Hausgeldabrechnung, Heizkostenabrechnung, Anschreiben, Beleg, Sonstiges) beim Hochladen und unter „Bearbeiten“ (ab Bearbeiter). Die Dokumentenliste der Abrechnung zeigt die Rolle als Abzeichen und ist nach Rolle sortiert. Beim Umhängen an einen anderen Ort als eine Abrechnung fällt die Rolle weg.
+- Abrechnung: CO2-Kosten gesamt, Anteil des Eigentümers in Prozent und Euro, Messdienst. Der Euro-Betrag wird aus Kosten × Prozent vorgeschlagen (kaufmännisch gerundet, live im Formular); ein eingegebener Betrag hat Vorrang. Bei Nebenkosten: Ergebnis = umlagefähig − Anteil Vermieter an den CO2-Kosten − Vorauszahlungen, mit nachvollziehbarer Rechnung auf der Seite. Der Anteil darf nicht größer sein als die CO2-Kosten oder die umlagefähigen Kosten. Bei Hausgeld sind die CO2-Werte nur Angabe. Baut eine Nebenkostenabrechnung auf einer Hausgeld-Abrechnung mit CO2-Werten auf, bietet das Formular deren Werte zum Übernehmen an.
+- KI-Vorschläge je Dokument: Jedes ausgewertete Dokument hat einen eigenen Block mit Vorschau (welche Felder sich ändern, welche Posten dazukommen oder ersetzt werden) und „Vorschlag übernehmen“. Übernommen werden nur die Felder der Rolle (Hausgeldabrechnung: Zeitraum, Summen, Posten; Heizkostenabrechnung: Messdienst, CO2-Kosten, Posten; andere: nur Posten). Posten anderer Dokumente und von Hand angelegte bleiben; Posten desselben Dokuments werden nach Rückfrage ersetzt. Summen und Ergebnis werden danach aus allen Posten neu vorgeschlagen.
+- Posten zeigen ihre Herkunft (Titel des Dokuments als kleiner Verweis).
+- KI-Auswertung erkennt zusätzlich die Art des Dokuments, den Messdienst und die CO2-Werte aus dem Abschnitt zur CO2-Kostenaufteilung. Die erkannte Art wird als Rolle nur vorgeschlagen und im Dialog auf Wunsch gesetzt.
+- Mieter sehen in ihrer Nebenkostenabrechnung die Zeile „Anteil Vermieter an den CO2-Kosten“ und die Rechnung zum Ergebnis (ohne Messdienst und Herkunft der Posten).
+- Hilfe: Abschnitt „Abrechnungen aus mehreren Dokumenten“.
+
+### Geändert
+
+- Beim Ändern einer Abrechnung behalten Posten ihre Id und Herkunft (Abgleich per Id statt vollständigem Ersetzen).
+- „Vorschlag übernehmen“ ersetzt nicht mehr alle Posten der Abrechnung, sondern nur die des jeweiligen Dokuments. Ältere KI-Ergebnisse ohne erkannte Art gelten wie bisher als Hausgeldabrechnung.
+
 ## 0.2.7 – 18.12.2026
 
 Zugang für Mieter: Mieter sehen ihr eigenes Mietverhältnis in einem getrennten Bereich. Zweiter Faktor für alle Konten.

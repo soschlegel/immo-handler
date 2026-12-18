@@ -1,7 +1,7 @@
 import { Mail, Phone, Receipt, UserRound } from "lucide-react";
 import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
-import { abrechnungFelder, mvText } from "@/components/abrechnungen/felder";
+import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import type { Metadata } from "next";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -64,6 +64,7 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
       werte={{ jahr: String(heute.getUTCFullYear() - 1), mietverhaeltnisId: mv.id }}
       versteckt={{ wohnungId: mv.wohnung.id, art: "NEBENKOSTEN" }}
       posten={[]}
+      co2Vorlagen={co2Vorlagen(auswahl.hausgeld)}
       absenden="Anlegen"
     />
   ) : null;

@@ -10,6 +10,7 @@ import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { formatiereDatum } from "@/lib/datum";
 import { ortSchluessel, ortVon } from "@/lib/dokument-ort";
 import { freigabeBezeichnung } from "@/lib/mieter-freigabe";
@@ -91,7 +92,7 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
                 titel="Dokument bearbeiten"
                 beschreibung="Über „Gehört zu“ lässt sich das Dokument umhängen."
                 aktion={aendereDokumentAktion}
-                felder={dokumentBearbeitenFelder(ortOptionen)}
+                felder={dokumentBearbeitenFelder(ortOptionen, ort?.art === "abrechnung")}
                 werte={dokumentWerte(d, ort ? ortSchluessel(ort) : "")}
                 versteckt={{ id: d.id, baseVersion: String(d.version) }}
               />
@@ -116,6 +117,9 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
                 { titel: "Datei", wert: d.dateiname, breit: true },
                 { titel: "Größe", wert: groesseText(d.groesse) },
                 { titel: "Hochgeladen", wert: formatiereDatum(d.erstelltAm) },
+                ...(d.abrechnung
+                  ? [{ titel: "Rolle in der Abrechnung", wert: d.abrechnungsRolle ? ROLLE_BEZEICHNUNG[d.abrechnungsRolle] : "keine" }]
+                  : []),
                 { titel: "Freigabe", wert: d.fuerMieter ? `sichtbar ${freigabeBezeichnung(ort?.art ?? null)}` : "nicht für Mieter" },
                 { titel: "Notiz", wert: d.notiz, breit: true },
               ]}

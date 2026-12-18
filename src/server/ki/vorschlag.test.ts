@@ -67,6 +67,46 @@ describe("kiErgebnisZuVorschlag", () => {
   });
 });
 
+describe("neue Felder (Abrechnungsteile)", () => {
+  it("alte Ergebnisse ohne die neuen Felder bleiben lesbar; Vorschlag ohne CO2 und ohne erkannte Rolle", () => {
+    const gelesen = leseKiErgebnis(ergebnis);
+    expect(gelesen).not.toBeNull();
+    const v = kiErgebnisZuVorschlag(gelesen!);
+    expect(v).toMatchObject({
+      dokumentArt: null,
+      messdienst: null,
+      co2KostenCent: null,
+      co2AnteilVermieterProzent: null,
+      co2AnteilVermieterCent: null,
+    });
+  });
+
+  it("Heizkostenabrechnung: Rolle, Messdienst und CO2-Werte", () => {
+    const heiz: KiErgebnis = {
+      ...ergebnis,
+      dokumentArt: "HEIZKOSTENABRECHNUNG",
+      messdienst: " Metrona ",
+      co2KostenGesamt: 123.456,
+      co2AnteilVermieterProzent: 40.5,
+      co2AnteilVermieterBetrag: 49.38,
+    };
+    expect(kiErgebnisZuVorschlag(leseKiErgebnis(heiz)!)).toMatchObject({
+      dokumentArt: "HEIZKOSTENABRECHNUNG",
+      messdienst: "Metrona",
+      co2KostenCent: 12346,
+      co2AnteilVermieterProzent: "40.5",
+      co2AnteilVermieterCent: 4938,
+    });
+  });
+
+  it("unplausible CO2-Werte werden verworfen; unbekannte Rolle macht das Ergebnis ungültig", () => {
+    const v = kiErgebnisZuVorschlag({ ...ergebnis, co2KostenGesamt: -5, co2AnteilVermieterProzent: 120, co2AnteilVermieterBetrag: -1 });
+    expect(v).toMatchObject({ co2KostenCent: null, co2AnteilVermieterProzent: null, co2AnteilVermieterCent: null });
+    expect(leseKiErgebnis({ ...ergebnis, dokumentArt: "VERTRAG" })).toBeNull();
+    expect(leseKiErgebnis({ ...ergebnis, dokumentArt: null, messdienst: null })).not.toBeNull();
+  });
+});
+
 describe("leseKiErgebnis", () => {
   it("prüft die gespeicherte Antwort gegen das Schema", () => {
     expect(leseKiErgebnis(ergebnis)).toEqual(ergebnis);

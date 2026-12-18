@@ -1,5 +1,7 @@
 // Umsetzung eines KI-Ergebnisses in einen Vorschlag für die Abrechnung. Reine Funktionen.
 
+import { prozentZuHundertstel } from "@/lib/abrechnung";
+import type { AbrechnungsRolle } from "@/lib/abrechnungs-rolle";
 import { leseDatum } from "@/lib/datum";
 import { kiErgebnisSchema, type KiErgebnis } from "./ergebnis";
 
@@ -14,6 +16,13 @@ export interface PostenVorschlag {
 
 export interface AbrechnungsVorschlag {
   art: "HAUSGELD" | "NEBENKOSTEN" | null;
+  /** Von der KI erkannte Rolle des Dokuments (nur Vorschlag, wird nicht still gesetzt). */
+  dokumentArt: AbrechnungsRolle | null;
+  messdienst: string | null;
+  co2KostenCent: number | null;
+  /** Prozent mit Punkt und höchstens zwei Nachkommastellen, z. B. „40“ oder „40.5“. */
+  co2AnteilVermieterProzent: string | null;
+  co2AnteilVermieterCent: number | null;
   jahr: number | null;
   zeitraumVon: Date | null;
   zeitraumBis: Date | null;
@@ -31,6 +40,12 @@ export function euroZuCent(euro: number | null | undefined): number | null {
   if (euro === null || euro === undefined || !Number.isFinite(euro)) return null;
   const cent = Math.round(euro * 100);
   return Math.abs(cent) > MAX_CENT ? null : cent;
+}
+
+/** Prozent 0–100 → Text mit höchstens zwei Nachkommastellen („40.5“); null bei fehlenden oder unplausiblen Werten. */
+export function prozentText(p: number | null | undefined): string | null {
+  const hundertstel = prozentZuHundertstel(p ?? null);
+  return hundertstel === null ? null : String(hundertstel / 100);
 }
 
 function datum(text: string | null): Date | null {
@@ -57,8 +72,15 @@ export function kiErgebnisZuVorschlag(e: KiErgebnis): AbrechnungsVorschlag {
       schluessel: p.schluessel?.trim().slice(0, 100) || null,
     });
   }
+  const co2KostenCent = euroZuCent(e.co2KostenGesamt);
+  const anteil = euroZuCent(e.co2AnteilVermieterBetrag);
   return {
     art: e.art === "SONSTIGES" ? null : e.art,
+    dokumentArt: e.dokumentArt ?? null,
+    messdienst: e.messdienst?.trim().slice(0, 100) || null,
+    co2KostenCent: co2KostenCent !== null && co2KostenCent >= 0 ? co2KostenCent : null,
+    co2AnteilVermieterProzent: prozentText(e.co2AnteilVermieterProzent),
+    co2AnteilVermieterCent: anteil !== null && anteil >= 0 ? anteil : null,
     jahr,
     zeitraumVon: datum(e.zeitraumVon),
     zeitraumBis: datum(e.zeitraumBis),

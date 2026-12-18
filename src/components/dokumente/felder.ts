@@ -3,6 +3,7 @@
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import type { AbzeichenTon } from "@/components/ui/abzeichen";
+import { ABRECHNUNGS_ROLLEN, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe } from "@/lib/datum";
 
 export const KATEGORIE_BEZEICHNUNG: Record<string, string> = {
@@ -27,7 +28,19 @@ export const KI_STATUS: Record<string, { text: string; ton: AbzeichenTon }> = {
   FEHLER: { text: "KI-Fehler", ton: "fehler" },
 };
 
-export function dokumentFelder(standardKategorie = "SONSTIGES"): FeldDefinition[] {
+export const ROLLE_OPTIONEN: AuswahlOption[] = ABRECHNUNGS_ROLLEN.map((wert) => ({ wert, text: ROLLE_BEZEICHNUNG[wert] }));
+
+/** Auswahl „Rolle in der Abrechnung“ (nur an Dokumenten einer Abrechnung). */
+export const ROLLE_FELD: FeldDefinition = {
+  name: "abrechnungsRolle",
+  beschriftung: "Rolle in der Abrechnung",
+  typ: "auswahl",
+  optionen: ROLLE_OPTIONEN,
+  leer: "– keine –",
+  hinweis: "Bestimmt, was „Übernehmen“ aus dem KI-Vorschlag setzt",
+};
+
+export function dokumentFelder(standardKategorie = "SONSTIGES", mitRolle = false): FeldDefinition[] {
   return [
     {
       name: "titel",
@@ -46,16 +59,19 @@ export function dokumentFelder(standardKategorie = "SONSTIGES"): FeldDefinition[
       pflicht: true,
     },
     { name: "datum", beschriftung: "Datum", typ: "datum", hinweis: "Datum des Schreibens" },
+    ...(mitRolle ? [{ ...ROLLE_FELD, breit: true }] : []),
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
   ];
 }
 
-export function dokumentBearbeitenFelder(orte: AuswahlOption[]): FeldDefinition[] {
+/** Felder zum Bearbeiten; die Rolle nur, wenn das Dokument an einer Abrechnung hängt (fällt beim Umhängen weg). */
+export function dokumentBearbeitenFelder(orte: AuswahlOption[], mitRolle = false): FeldDefinition[] {
   return [
     { name: "titel", beschriftung: "Titel", pflicht: true, breit: true },
     { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: KATEGORIE_OPTIONEN, pflicht: true },
     { name: "datum", beschriftung: "Datum", typ: "datum" },
     { name: "ort", beschriftung: "Gehört zu", typ: "auswahl", optionen: orte, pflicht: true, breit: true },
+    ...(mitRolle ? [{ ...ROLLE_FELD, hinweis: "Fällt weg, wenn das Dokument woandershin umgehängt wird", breit: true }] : []),
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
     {
       name: "fuerMieter",
@@ -74,6 +90,7 @@ export function dokumentWerte(d: {
   datum: Date | null;
   notiz: string | null;
   fuerMieter: boolean;
+  abrechnungsRolle?: string | null;
 }, ort: string): Record<string, string> {
   return {
     titel: d.titel,
@@ -82,6 +99,7 @@ export function dokumentWerte(d: {
     notiz: d.notiz ?? "",
     ort,
     fuerMieter: d.fuerMieter ? "ja" : "nein",
+    abrechnungsRolle: d.abrechnungsRolle ?? "",
   };
 }
 

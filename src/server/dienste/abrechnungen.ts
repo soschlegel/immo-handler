@@ -1,12 +1,13 @@
 // Abrechnungen mit Posten (Entwurf Abschnitt 5): HAUSGELD je Wohnung und Jahr, NEBENKOSTEN je
 // Mietverhältnis und Jahr. Summen und Ergebnis werden vorgeschlagen, wenn sie leer bleiben.
 
-import { ergaenzeVorschlaege, kalenderjahr, vorauszahlungenVorschlag } from "@/lib/abrechnung";
+import { co2AnteilVorschlag, ergaenzeVorschlaege, kalenderjahr, pruefeCo2Anteil, vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { gleichePostenAb, MELDUNG_HERKUNFT } from "./abrechnungs-posten";
 import { ABRECHNUNGS_ARTEN, ABRECHNUNGS_STATUS, abrechnungSchema, statusSchema, type AbrechnungDaten } from "./dokument-schemata";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 
@@ -71,11 +72,25 @@ export async function holeAbrechnung(akteur: Akteur, id: string) {
           mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
         },
       },
-      grundlage: { select: { id: true, jahr: true, gesamtCent: true, umlagefaehigCent: true } },
+      grundlage: {
+        select: {
+          id: true,
+          jahr: true,
+          gesamtCent: true,
+          umlagefaehigCent: true,
+          messdienst: true,
+          co2KostenCent: true,
+          co2AnteilVermieterProzent: true,
+          co2AnteilVermieterCent: true,
+        },
+      },
       abgeleitete: { select: { id: true, jahr: true, art: true } },
-      posten: { orderBy: { reihenfolge: "asc" } },
+      posten: {
+        orderBy: [{ reihenfolge: "asc" }, { erstelltAm: "asc" }],
+        include: { dokument: { select: { id: true, titel: true } } },
+      },
       dokumente: {
-        select: { id: true, titel: true, kiStatus: true, kiErgebnis: true, kiZusammenfassung: true },
+        select: { id: true, titel: true, kiStatus: true, kiErgebnis: true, kiZusammenfassung: true, abrechnungsRolle: true },
         orderBy: { erstelltAm: "desc" },
       },
     },
@@ -93,7 +108,11 @@ export async function abrechnungsAuswahl(akteur: Akteur, wohnungId: string) {
       select: { id: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
       orderBy: { beginn: "desc" },
     }),
-    db.abrechnung.findMany({ where: { wohnungId, art: "HAUSGELD" }, select: { id: true, jahr: true }, orderBy: { jahr: "desc" } }),
+    db.abrechnung.findMany({
+      where: { wohnungId, art: "HAUSGELD" },
+      select: { id: true, jahr: true, messdienst: true, co2KostenCent: true, co2AnteilVermieterProzent: true, co2AnteilVermieterCent: true },
+      orderBy: { jahr: "desc" },
+    }),
   ]);
   return { mvs, hausgeld };
 }
@@ -143,6 +162,8 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     schluessel: p.schluessel,
     reihenfolge: i,
   }));
+  // CO2: eingegebener Anteil hat Vorrang, sonst Kosten × Prozent.
+  const co2AnteilVermieterCent = d.co2Anteil ?? co2AnteilVorschlag(d.co2Kosten, d.co2AnteilProzent);
   const betraege = ergaenzeVorschlaege(
     d.art,
     {
@@ -154,7 +175,10 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     },
     posten,
     vorauszahlungen,
+    co2AnteilVermieterCent,
   );
+  const co2Fehler = pruefeCo2Anteil(d.art, co2AnteilVermieterCent, d.co2Kosten, betraege.umlagefaehigCent);
+  if (co2Fehler) throw new EingabeFehler({ co2Anteil: co2Fehler });
   const felder = {
     art: d.art,
     jahr: d.jahr,
@@ -163,6 +187,10 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     mietverhaeltnisId: d.art === "NEBENKOSTEN" ? d.mietverhaeltnisId : null,
     grundlageId: d.art === "NEBENKOSTEN" ? d.grundlageId : null,
     notiz: d.notiz,
+    messdienst: d.messdienst,
+    co2KostenCent: d.co2Kosten,
+    co2AnteilVermieterProzent: d.co2AnteilProzent,
+    co2AnteilVermieterCent,
     ...betraege,
   };
   return { felder, posten };
@@ -180,6 +208,10 @@ function doppeltFehler(art: string): EingabeFehler {
 export async function legeAbrechnungAn(akteur: Akteur, wohnungId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(abrechnungSchema, eingabe);
+  const mitHerkunft = daten.posten.findIndex((p) => p.dokumentId);
+  if (mitHerkunft >= 0) {
+    throw new EingabeFehler({ [`posten.${mitHerkunft}.dokumentId`]: MELDUNG_HERKUNFT });
+  }
   try {
     return await db.$transaction(async (tx) => {
       const { felder, posten } = await bereiteVor(tx, wohnungId, daten);
@@ -195,7 +227,7 @@ export async function legeAbrechnungAn(akteur: Akteur, wohnungId: string, eingab
   }
 }
 
-/** Ändert Kopf, Beträge und Posten (die Postenliste wird vollständig ersetzt). Status bleibt. */
+/** Ändert Kopf, Beträge und Posten (Abgleich per Id, Herkunft bleibt). Status bleibt. */
 export async function aendereAbrechnung(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
@@ -213,9 +245,13 @@ export async function aendereAbrechnung(akteur: Akteur, id: string, baseVersion:
         data: { ...felder, version: { increment: 1 } },
       });
       await pruefeAktualisiert(count, () => tx.abrechnung.findUnique({ where: { id } }), UNBEKANNT);
-      await tx.abrechnungsposten.deleteMany({ where: { abrechnungId: id } });
-      await tx.abrechnungsposten.createMany({ data: posten.map((p) => ({ ...p, abrechnungId: id })) });
-      await auditEintrag(tx, akteur, "aendern", "Abrechnung", id, { art: felder.art, jahr: felder.jahr, posten: posten.length });
+      const abgleich = await gleichePostenAb(tx, id, daten.posten);
+      await auditEintrag(tx, akteur, "aendern", "Abrechnung", id, {
+        art: felder.art,
+        jahr: felder.jahr,
+        posten: posten.length,
+        postenEntfernt: abgleich.entfernt,
+      });
       return tx.abrechnung.findUniqueOrThrow({ where: { id } });
     });
   } catch (fehler) {

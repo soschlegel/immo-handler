@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { summenAusPosten } from "@/lib/abrechnung";
 import { formatiereEuro } from "@/lib/geld";
@@ -8,6 +9,8 @@ export interface PostenZeile {
   betragCent: number;
   umlagefaehig: boolean;
   schluessel: string | null;
+  /** Herkunft: Dokument, aus dessen KI-Vorschlag der Posten stammt (nur in der Verwaltung). */
+  dokument?: { id: string; titel: string } | null;
 }
 
 /** Posten einer Abrechnung mit Summen im Fuß. */
@@ -28,6 +31,14 @@ export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
           <Zeile key={p.id}>
             <Zelle>
               {p.bezeichnung}
+              {p.dokument && (
+                <Link
+                  href={`/dokumente/${p.dokument.id}`}
+                  className="block text-xs break-words text-gedaempft underline-offset-4 hover:text-akzent hover:underline"
+                >
+                  aus {p.dokument.titel}
+                </Link>
+              )}
               <span className="block text-xs text-gedaempft sm:hidden">
                 {[p.schluessel, p.umlagefaehig ? "umlagefähig" : "nicht umlagefähig"].filter(Boolean).join(" · ")}
               </span>

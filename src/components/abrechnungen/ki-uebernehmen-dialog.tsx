@@ -5,43 +5,60 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { Aktion } from "@/components/formular/typen";
 
 /**
- * „Vorschlag übernehmen“: zeigt die Werte vorab (Vorschau) und fragt nach, bevor vorhandene Posten
- * ersetzt werden. Erst „Übernehmen“ ändert die Abrechnung.
+ * „Übernehmen“ für den Vorschlag eines Dokuments: zeigt vorab genau die Änderungen (Vorschau), fragt nach,
+ * bevor Posten aus diesem Dokument ersetzt werden, und bietet an, die von der KI erkannte Rolle zu setzen.
+ * Erst „Übernehmen“ ändert die Abrechnung.
  */
 export function KiUebernehmenDialog({
   aktion,
   versteckt,
   vorschau,
-  vorhandenePosten,
+  ersetztePosten,
   neuePosten,
+  erkannteRolle,
+  titel,
 }: {
   aktion: Aktion;
   versteckt: Record<string, string>;
   vorschau: ReactNode;
-  vorhandenePosten: number;
+  /** Posten aus diesem Dokument, die ersetzt würden. */
+  ersetztePosten: number;
   neuePosten: number;
+  /** Bezeichnung der von der KI erkannten Rolle, wenn das Dokument noch keine hat. */
+  erkannteRolle?: string;
+  titel: string;
 }) {
-  const rueckfrage = vorhandenePosten > 0 && neuePosten > 0;
+  const rueckfrage = ersetztePosten > 0 && neuePosten > 0;
   return (
     <FormularDialog
       knopf="Vorschlag übernehmen"
       knopfVariante="primaer"
-      titel="KI-Vorschlag übernehmen?"
-      beschreibung="Diese Werte werden in die Abrechnung übernommen. Leere Werte bleiben unverändert; Art und Jahr ändern sich nicht."
+      titel={`Vorschlag aus „${titel}“ übernehmen?`}
+      beschreibung="Nur diese Änderungen werden übernommen; Posten anderer Dokumente und von Hand angelegte bleiben."
       aktion={aktion}
       felder={[]}
       versteckt={versteckt}
       absenden="Übernehmen"
       vorspann={vorschau}
       zusatz={
-        rueckfrage
+        rueckfrage || erkannteRolle
           ? () => (
-              <label className="flex items-start gap-2 rounded-lg border border-warnung/40 bg-warnung-weich p-3 text-sm">
-                <input type="checkbox" name="postenErsetzen" className="mt-0.5 size-4 accent-akzent" />
-                <span>
-                  Die vorhandenen {vorhandenePosten} Posten durch die {neuePosten} vorgeschlagenen ersetzen.
-                </span>
-              </label>
+              <div className="flex flex-col gap-2">
+                {rueckfrage && (
+                  <label className="flex items-start gap-2 rounded-lg border border-warnung/40 bg-warnung-weich p-3 text-sm">
+                    <input type="checkbox" name="postenErsetzen" className="mt-0.5 size-4 accent-akzent" />
+                    <span>
+                      Die {ersetztePosten} Posten aus diesem Dokument durch die {neuePosten} vorgeschlagenen ersetzen.
+                    </span>
+                  </label>
+                )}
+                {erkannteRolle && (
+                  <label className="flex items-start gap-2 rounded-lg border border-rand p-3 text-sm">
+                    <input type="checkbox" name="rolleSetzen" className="mt-0.5 size-4 accent-akzent" />
+                    <span>Rolle „{erkannteRolle}“ am Dokument setzen (von der KI erkannt).</span>
+                  </label>
+                )}
+              </div>
             )
           : undefined
       }

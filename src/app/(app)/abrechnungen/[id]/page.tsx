@@ -2,12 +2,14 @@ import { ListOrdered } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
+import { BetraegeKarte, hatCo2 } from "@/components/abrechnungen/betraege-karte";
 import {
   abrechnungFelder,
   abrechnungTitel,
   abrechnungWerte,
   ART_BEZEICHNUNG,
-  ergebnisText,
+  co2Vorlagen,
+  co2Werte,
   mvText,
   postenWerte,
   STATUS,
@@ -23,9 +25,8 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
-import { summenAusPosten, vorauszahlungenVorschlag } from "@/lib/abrechnung";
+import { vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { formatiereDatum } from "@/lib/datum";
-import { formatiereEuro } from "@/lib/geld";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
@@ -48,7 +49,6 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
     kiVerfuegbarPruefen(),
   ]);
   const versteckt = { id: a.id, baseVersion: String(a.version) };
-  const summen = summenAusPosten(a.posten);
   const status = STATUS[a.status];
   const mieter = a.mietverhaeltnis?.mieter.map((m) => m.name).join(", ");
 
@@ -71,6 +71,8 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
         werte={abrechnungWerte(a, vorschlagVorauszahlungen)}
         versteckt={versteckt}
         posten={postenWerte(a.posten)}
+        co2={co2Werte(a)}
+        co2Vorlagen={co2Vorlagen(auswahl.hausgeld.filter((h) => h.id !== a.id))}
       />
     );
   }
@@ -165,33 +167,13 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
             />
           </KarteInhalt>
         </Karte>
-        <Karte className="self-start">
-          <KarteKopf titel="Beträge" />
-          <KarteInhalt>
-            <Datenliste
-              eintraege={[
-                { titel: "Gesamtkosten", wert: formatiereEuro(a.gesamtCent) },
-                { titel: "Vorauszahlungen", wert: formatiereEuro(a.vorauszahlungenCent) },
-                { titel: "Umlagefähig", wert: formatiereEuro(a.umlagefaehigCent) },
-                { titel: "Nicht umlagefähig", wert: formatiereEuro(a.nichtUmlagefaehigCent) },
-                {
-                  titel: "Ergebnis",
-                  wert: a.ergebnisCent !== null && (
-                    <span className={a.ergebnisCent < 0 ? "font-semibold text-erfolg" : "font-semibold"}>
-                      {ergebnisText(a.ergebnisCent)}
-                    </span>
-                  ),
-                  breit: true,
-                },
-              ]}
-            />
-            {a.posten.length > 0 && a.gesamtCent !== null && a.gesamtCent !== summen.gesamtCent && (
-              <p className="mt-4 text-xs text-warnung">
-                Die Gesamtkosten weichen von der Summe der Posten ({formatiereEuro(summen.gesamtCent)}) ab.
-              </p>
-            )}
-          </KarteInhalt>
-        </Karte>
+        <BetraegeKarte
+          a={a}
+          schreiben={schreiben}
+          grundlageCo2={
+            a.grundlage && hatCo2(a.grundlage) ? { titel: `Hausgeld ${a.grundlage.jahr}`, ...a.grundlage } : null
+          }
+        />
 
         <section aria-labelledby="posten-titel" className="min-w-0 lg:col-span-2">
           <h2 id="posten-titel" className="mb-3 text-base font-semibold tracking-tight">
@@ -223,7 +205,6 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           vorschlaege={vorschlaege}
           offeneDokumente={offeneDokumente}
           versteckt={versteckt}
-          vorhandenePosten={a.posten.length}
           schreiben={schreiben}
           kiVerfuegbar={kiVerfuegbar}
         />

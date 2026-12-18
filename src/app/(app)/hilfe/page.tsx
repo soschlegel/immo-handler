@@ -110,6 +110,7 @@ export default async function HilfeSeite() {
               Werte und Posten eingetragen. Ist keine KI eingerichtet, ist der Knopf ausgegraut.
             </p>
           </KarteInhalt>
+          {await import("./abschnitte/abrechnungsteile").then(({ AbrechnungsteileHilfe }) => <AbrechnungsteileHilfe />)}
           <KarteKopf titel="KI einrichten" className="border-t" />
           <KarteInhalt className="space-y-3 text-sm leading-relaxed">
             <p>

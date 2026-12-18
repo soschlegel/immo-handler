@@ -1,6 +1,7 @@
 // Dokumente: Upload in die inhaltsadressierte Ablage, Metadaten, Umhängen, Löschen, Auslieferung,
 // KI-Auswertung anstoßen. Genau ein Ort je Dokument (Entwurf Abschnitt 5).
 
+import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
 import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -37,6 +38,7 @@ const LISTEN_FELDER = {
   groesse: true,
   kiStatus: true,
   fuerMieter: true,
+  abrechnungsRolle: true,
   erstelltAm: true,
 } as const;
 
@@ -140,6 +142,8 @@ export async function legeDokumentAn(akteur: Akteur, eingabe: unknown, datei: Ho
   const dateiname = bereinigeDateiname(datei.name);
   const hash = sha256(datei.inhalt);
 
+  if (daten.abrechnungsRolle && !rolleErlaubt(ort.art)) throw new EingabeFehler({ abrechnungsRolle: MELDUNG_ROLLE });
+
   try {
     return await db.$transaction(async (tx) => {
       const { freigabeErlaubt } = await pruefeOrt(tx, ort);
@@ -149,6 +153,7 @@ export async function legeDokumentAn(akteur: Akteur, eingabe: unknown, datei: Ho
       const dok = await tx.dokument.create({
         data: {
           ...daten,
+          abrechnungsRolle: daten.abrechnungsRolle ?? null,
           fuerMieter: daten.fuerMieter ?? false,
           titel: daten.titel ?? titelAusDateiname(dateiname),
           ...ortFelder(ort),
@@ -166,6 +171,7 @@ export async function legeDokumentAn(akteur: Akteur, eingabe: unknown, datei: Ho
         dateiname,
         groesse: dok.groesse,
         ort: `${ort.art}:${ort.id}`,
+        ...(dok.abrechnungsRolle ? { abrechnungsRolle: dok.abrechnungsRolle } : {}),
       });
       return dok;
     });
@@ -196,16 +202,24 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
     const { freigabeErlaubt } = ziel ? await pruefeOrt(tx, ziel) : { freigabeErlaubt: false };
     if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
     const fuerMieter = (daten.fuerMieter ?? alt.fuerMieter) && freigabeErlaubt;
-    const { count } = await tx.dokument.updateMany({
-      where: { id, version },
-      data: { ...daten, fuerMieter, ...(ort ? ortFelder(ort) : {}), version: { increment: 1 } },
-    });
-    await pruefeAktualisiert(count, () => tx.dokument.findUnique({ where: { id } }), UNBEKANNT);
     const vorher = ortVon(alt);
     const umgehaengt = ort && (!vorher || vorher.art !== ort.art || vorher.id !== ort.id);
+    const rolle = rolleNachAenderung(daten.abrechnungsRolle, alt.abrechnungsRolle, ziel?.art, !!umgehaengt);
+    if (!rolle.ok) throw new EingabeFehler({ abrechnungsRolle: rolle.meldung });
+    const abrechnungsRolle = rolle.rolle;
+    const { count } = await tx.dokument.updateMany({
+      where: { id, version },
+      data: { ...daten, abrechnungsRolle, fuerMieter, ...(ort ? ortFelder(ort) : {}), version: { increment: 1 } },
+    });
+    await pruefeAktualisiert(count, () => tx.dokument.findUnique({ where: { id } }), UNBEKANNT);
+    // Herkunft von Posten gilt nur innerhalb derselben Abrechnung.
+    if (umgehaengt && alt.abrechnungId) {
+      await tx.abrechnungsposten.updateMany({ where: { dokumentId: id }, data: { dokumentId: null } });
+    }
     await auditEintrag(tx, akteur, umgehaengt ? "umhaengen" : "aendern", "Dokument", id, {
       titel: daten.titel,
       ...(fuerMieter !== alt.fuerMieter ? { fuerMieter } : {}),
+      ...(abrechnungsRolle !== alt.abrechnungsRolle ? { abrechnungsRolle } : {}),
       ...(umgehaengt ? { von: vorher ? `${vorher.art}:${vorher.id}` : null, nach: `${ort!.art}:${ort!.id}` } : {}),
     });
     return tx.dokument.findUniqueOrThrow({ where: { id } });
