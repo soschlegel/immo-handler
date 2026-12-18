@@ -22,6 +22,10 @@ Finanzen: Darlehen, Grundsteuer und Buchungen je Wohnung oder Wohnobjekt erfasse
 - Wohnobjekte, Wohnungen und Mietverhältnisse mit Darlehen, Grundsteuer oder Buchungen lassen sich erst löschen, wenn diese entfernt sind.
 - Löschen von Darlehen, Grundsteuer und Buchungen ab Bearbeiter über die Web-Oberfläche (wie Kontakte), nie über Keys.
 
+### Behoben
+
+- Steuer-Report: „ohne Beleg“ steht nicht mehr unter jeder Buchung, sondern als Zahl in der Überschrift; ohne steuerrelevante Buchungen erscheint ein Hinweis statt einer leeren Tabelle.
+
 ## 0.2.9 – 18.12.2026
 
 Abrechnungsteile: Eine Abrechnung besteht aus mehreren Dokumenten (Hausgeldabrechnung, Heizkostenabrechnung des Messdienstes …). Jedes Dokument bekommt eine Rolle und liefert einen eigenen KI-Vorschlag; die Abrechnung führt die CO2-Kosten mit dem Anteil des Eigentümers.
