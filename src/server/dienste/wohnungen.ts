@@ -3,7 +3,8 @@ import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/ac
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
-import { istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
+import { heute } from "@/lib/datum";
+import { aktuellBedingung, istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { wohnungAendernSchema, wohnungSchema, type WohnungDaten } from "./schemata";
 
 const UNBEKANNT = "Diese Wohnung gibt es nicht.";
@@ -13,6 +14,20 @@ const DOPPELT = new EingabeFehler({ bezeichnung: "Diese Bezeichnung gibt es in d
 function zuPrisma<T extends Partial<WohnungDaten>>(daten: T): Omit<T, "kaufpreis"> & { kaufpreisCent?: number | null } {
   const { kaufpreis, ...rest } = daten;
   return kaufpreis === undefined ? rest : { ...rest, kaufpreisCent: kaufpreis };
+}
+
+/** Wohnungen (optional eines Wohnobjekts) mit Wohnobjekt und aktuellem Mietverhältnis (oder null). */
+export async function listeWohnungen(akteur: Akteur, filter: { wohnobjektId?: string } = {}) {
+  verlangeLesen(akteur);
+  const liste = await db.wohnung.findMany({
+    where: filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {},
+    orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
+    include: {
+      wohnobjekt: { select: { id: true, name: true } },
+      mietverhaeltnisse: { where: aktuellBedingung(heute()), take: 1, select: { id: true } },
+    },
+  });
+  return liste.map(({ mietverhaeltnisse, ...w }) => ({ ...w, aktuellesMietverhaeltnisId: mietverhaeltnisse[0]?.id ?? null }));
 }
 
 /** Wohnung mit Wohnobjekt und allen Mietverhältnissen (neueste zuerst) samt Mietern. */

@@ -3,7 +3,7 @@
 export class ZugriffsFehler extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 401 | 403 | 404 | 409 | 422,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 422 | 429,
   ) {
     super(message);
     this.name = new.target.name;
@@ -55,5 +55,15 @@ export class RegelFehler extends ZugriffsFehler {
     readonly feld?: string,
   ) {
     super(message, 422);
+  }
+}
+
+/** 429: zu viele Anfragen mit einem API-Key; `wartenSekunden` geht als `Retry-After` zurück. */
+export class ZuVieleAnfragenFehler extends ZugriffsFehler {
+  constructor(
+    readonly wartenSekunden: number,
+    message = "Zu viele Anfragen. Bitte kurz warten.",
+  ) {
+    super(message, 429);
   }
 }

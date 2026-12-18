@@ -1,0 +1,211 @@
+// Ausgabe der Stammdaten für REST und MCP: Datum ohne Uhrzeit als „JJJJ-MM-TT“, Zeitpunkte als ISO-Text,
+// Beträge in Cent, Dezimalzahlen als Zahl. Reine Funktionen; nimmt die Ergebnisse der Dienste.
+
+import { datumZuEingabe, heute } from "@/lib/datum";
+
+type Datum = Date | null;
+type Dezimal = { toString(): string } | null;
+
+const tag = (d: Datum) => (d ? datumZuEingabe(d) : null);
+const zeit = (d: Date) => d.toISOString();
+const zahl = (d: Dezimal) => (d === null ? null : Number(d.toString()));
+const kopf = (o: { id: string; version: number; erstelltAm: Date; geaendertAm: Date }) => ({
+  id: o.id,
+  version: o.version,
+  erstelltAm: zeit(o.erstelltAm),
+  geaendertAm: zeit(o.geaendertAm),
+});
+
+// ---------------------------------------------------------------------------
+// Hausverwaltung
+// ---------------------------------------------------------------------------
+
+interface HausverwaltungRoh {
+  id: string;
+  version: number;
+  erstelltAm: Date;
+  geaendertAm: Date;
+  name: string;
+  ansprechpartner: string | null;
+  email: string | null;
+  telefon: string | null;
+  anschrift: string | null;
+  notiz: string | null;
+}
+
+export function hausverwaltungAus(h: HausverwaltungRoh & { _count?: { wohnobjekte: number } }) {
+  return {
+    ...kopf(h),
+    name: h.name,
+    ansprechpartner: h.ansprechpartner,
+    email: h.email,
+    telefon: h.telefon,
+    anschrift: h.anschrift,
+    notiz: h.notiz,
+    ...(h._count ? { anzahlWohnobjekte: h._count.wohnobjekte } : {}),
+  };
+}
+
+export function hausverwaltungDetailAus(
+  h: HausverwaltungRoh & {
+    wohnobjekte: { id: string; name: string; strasse: string; plz: string; ort: string; _count: { wohnungen: number } }[];
+  },
+) {
+  return {
+    ...hausverwaltungAus(h),
+    wohnobjekte: h.wohnobjekte.map((w) => ({
+      id: w.id,
+      name: w.name,
+      strasse: w.strasse,
+      plz: w.plz,
+      ort: w.ort,
+      anzahlWohnungen: w._count.wohnungen,
+    })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Wohnobjekt
+// ---------------------------------------------------------------------------
+
+interface WohnobjektRoh {
+  id: string;
+  version: number;
+  erstelltAm: Date;
+  geaendertAm: Date;
+  name: string;
+  strasse: string;
+  plz: string;
+  ort: string;
+  baujahr: number | null;
+  hausverwaltungId: string | null;
+  notiz: string | null;
+  hausverwaltung?: { id: string; name: string } | null;
+}
+
+export function wohnobjektAus(w: WohnobjektRoh & { anzahlWohnungen?: number; anzahlVermietet?: number }) {
+  return {
+    ...kopf(w),
+    name: w.name,
+    strasse: w.strasse,
+    plz: w.plz,
+    ort: w.ort,
+    baujahr: w.baujahr,
+    hausverwaltungId: w.hausverwaltungId,
+    notiz: w.notiz,
+    ...(w.hausverwaltung !== undefined ? { hausverwaltung: w.hausverwaltung } : {}),
+    ...(w.anzahlWohnungen !== undefined ? { anzahlWohnungen: w.anzahlWohnungen, anzahlVermietet: w.anzahlVermietet } : {}),
+  };
+}
+
+export function wohnobjektDetailAus(
+  w: WohnobjektRoh & { wohnungen: (WohnungRoh & { aktuellesMietverhaeltnis: MietverhaeltnisRoh | null })[] },
+) {
+  return {
+    ...wohnobjektAus(w),
+    wohnungen: w.wohnungen.map((x) => ({
+      ...wohnungAus(x),
+      aktuellesMietverhaeltnis: x.aktuellesMietverhaeltnis ? mietverhaeltnisAus(x.aktuellesMietverhaeltnis) : null,
+    })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Wohnung
+// ---------------------------------------------------------------------------
+
+interface WohnungRoh {
+  id: string;
+  version: number;
+  erstelltAm: Date;
+  geaendertAm: Date;
+  wohnobjektId: string;
+  bezeichnung: string;
+  lage: string | null;
+  wegNummer: string | null;
+  miteigentumsanteil: string | null;
+  wohnflaecheQm: Dezimal;
+  zimmer: Dezimal;
+  kaufdatum: Datum;
+  kaufpreisCent: number | null;
+  notar: string | null;
+  grundbuch: string | null;
+  notiz: string | null;
+  wohnobjekt?: { id: string; name: string };
+  aktuellesMietverhaeltnisId?: string | null;
+}
+
+export function wohnungAus(w: WohnungRoh) {
+  return {
+    ...kopf(w),
+    wohnobjektId: w.wohnobjektId,
+    bezeichnung: w.bezeichnung,
+    lage: w.lage,
+    wegNummer: w.wegNummer,
+    miteigentumsanteil: w.miteigentumsanteil,
+    wohnflaecheQm: zahl(w.wohnflaecheQm),
+    zimmer: zahl(w.zimmer),
+    kaufdatum: tag(w.kaufdatum),
+    kaufpreisCent: w.kaufpreisCent,
+    notar: w.notar,
+    grundbuch: w.grundbuch,
+    notiz: w.notiz,
+    ...(w.wohnobjekt ? { wohnobjekt: { id: w.wohnobjekt.id, name: w.wohnobjekt.name } } : {}),
+    ...(w.aktuellesMietverhaeltnisId !== undefined ? { aktuellesMietverhaeltnisId: w.aktuellesMietverhaeltnisId } : {}),
+  };
+}
+
+export function wohnungDetailAus(w: WohnungRoh & { mietverhaeltnisse: MietverhaeltnisRoh[] }) {
+  return { ...wohnungAus(w), mietverhaeltnisse: w.mietverhaeltnisse.map((m) => mietverhaeltnisAus(m)) };
+}
+
+// ---------------------------------------------------------------------------
+// Mietverhältnis
+// ---------------------------------------------------------------------------
+
+interface MietverhaeltnisRoh {
+  id: string;
+  version: number;
+  erstelltAm: Date;
+  geaendertAm: Date;
+  wohnungId: string;
+  beginn: Date;
+  ende: Datum;
+  kaltmieteCent: number;
+  nebenkostenVorauszahlungCent: number | null;
+  kautionCent: number | null;
+  notiz: string | null;
+  mieter?: { id: string; name: string; email: string | null; telefon: string | null }[];
+  wohnung?: { id: string; bezeichnung: string; wohnobjekt: { id: string; name: string } };
+}
+
+export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute()) {
+  const aktuell = m.beginn.getTime() <= jetzt.getTime() && (!m.ende || m.ende.getTime() >= jetzt.getTime());
+  return {
+    ...kopf(m),
+    wohnungId: m.wohnungId,
+    beginn: tag(m.beginn),
+    ende: tag(m.ende),
+    aktuell,
+    kaltmieteCent: m.kaltmieteCent,
+    nebenkostenVorauszahlungCent: m.nebenkostenVorauszahlungCent,
+    kautionCent: m.kautionCent,
+    notiz: m.notiz,
+    ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon })) } : {}),
+    ...(m.wohnung ? { wohnung: m.wohnung } : {}),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Übersicht
+// ---------------------------------------------------------------------------
+
+export function uebersichtAus(k: { wohnobjekte: number; wohnungen: number; vermietet: number; leer: number; kaltmieteCent: number }) {
+  return {
+    wohnobjekte: k.wohnobjekte,
+    wohnungen: k.wohnungen,
+    vermietet: k.vermietet,
+    leer: k.leer,
+    kaltmieteCentJeMonat: k.kaltmieteCent,
+  };
+}
