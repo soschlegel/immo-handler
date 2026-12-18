@@ -79,7 +79,7 @@ describe("mietverhaeltnisSchema", () => {
   it("gültige Eingabe", () => {
     const mv = mietverhaeltnisSchema.parse({ ...gueltig, ende: "", kaution: "2.550" });
     expect(mv).toMatchObject({ kaltmiete: 85000, kaution: 255000, ende: null, nebenkostenVorauszahlung: null });
-    expect(mv.mieter).toEqual([{ name: "Erika", email: null, telefon: null }]);
+    expect(mv.mieter).toEqual([{ id: null, name: "Erika", email: null, telefon: null }]);
   });
   it("Ende vor Beginn ist ungültig, gleicher Tag gültig", () => {
     expect(fehler(mietverhaeltnisSchema, { ...gueltig, ende: "2023-12-31" })).toEqual({

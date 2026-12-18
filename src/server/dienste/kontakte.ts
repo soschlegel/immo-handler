@@ -8,6 +8,7 @@ import {
   type KontaktOrt,
   type KontaktRolle,
 } from "@/lib/kontakt-rolle";
+import { kontaktFreigabeErlaubt, MELDUNG_FREIGABE_KONTAKT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -66,6 +67,10 @@ async function pruefeOrt(tx: Tx | typeof db, ort: KontaktOrtAngabe) {
   }
 }
 
+function pruefeFreigabe(fuerMieter: boolean | undefined, ort: KontaktOrt) {
+  if (fuerMieter && !kontaktFreigabeErlaubt(ort)) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_KONTAKT });
+}
+
 function pruefeRolle(rolle: KontaktRolle, ort: KontaktOrt) {
   if (!rolleErlaubt(rolle, ort)) {
     throw new EingabeFehler({
@@ -94,9 +99,10 @@ export async function legeKontaktAn(akteur: Akteur, eingabe: unknown) {
   const ort = leseKontaktOrt(eingabe);
   const daten = pruefe(kontaktSchema, eingabe);
   pruefeRolle(daten.rolle, ort.art);
+  pruefeFreigabe(daten.fuerMieter, ort.art);
   return db.$transaction(async (tx) => {
     await pruefeOrt(tx, ort);
-    const k = await tx.kontakt.create({ data: { ...daten, ...ortFelder(ort) } });
+    const k = await tx.kontakt.create({ data: { ...daten, fuerMieter: daten.fuerMieter ?? false, ...ortFelder(ort) } });
     await auditEintrag(tx, akteur, "anlegen", "Kontakt", k.id, { ...ortFelder(ort), rolle: k.rolle, name: k.name || k.firma });
     return k;
   });
@@ -111,6 +117,7 @@ export async function aendereKontakt(akteur: Akteur, id: string, baseVersion: un
     const alt = await tx.kontakt.findUnique({ where: { id }, select: { wohnobjektId: true, mietverhaeltnisId: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     pruefeRolle(daten.rolle, ortVon(alt).art);
+    pruefeFreigabe(daten.fuerMieter, ortVon(alt).art);
     const { count } = await tx.kontakt.updateMany({
       where: { id, version },
       data: { ...daten, version: { increment: 1 } },

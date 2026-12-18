@@ -1,13 +1,15 @@
 import { Building, FlaskConical, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { DatenFormular } from "@/components/formular/daten-formular";
 import { Button } from "@/components/ui/button";
+import { Meldung } from "@/components/ui/meldung";
 import { Karte } from "@/components/ui/karte";
 import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
 import { ladeAkteur } from "@/server/access/akteur";
 import { adminEmails, istTestAnmeldungAktiv } from "@/server/umgebung";
 import { aktiveAnbieter } from "@/server/auth";
-import { anmeldenMit, testAnmelden } from "./aktionen";
+import { anmeldenMit, meldeMieterAnAktion, testAnmelden } from "./aktionen";
 import { AnbieterIcon } from "./anbieter-icon";
 
 export const metadata: Metadata = { title: "Anmelden" };
@@ -21,6 +23,8 @@ const MELDUNGEN: Record<string, string> = {
   AccessDenied: "Die Anmeldung wurde abgelehnt. Ihre E-Mail-Adresse ist nicht freigeschaltet.",
   OAuthAccountNotLinked: "Diese E-Mail-Adresse ist bereits mit einem anderen Anbieter verknüpft.",
   Configuration: "Die Anmeldung ist auf dem Server nicht richtig eingerichtet. Bitte wenden Sie sich an den Betreiber.",
+  "mieter-konto": "Mieter melden sich unten mit E-Mail-Adresse und Passwort an, nicht über GitHub oder Google.",
+  "zweiter-faktor": "Zu viele falsche Codes. Bitte melden Sie sich erneut an.",
 };
 
 function meldung(fehler: string | undefined): string | null {
@@ -34,6 +38,7 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
   const parameter = await searchParams;
   const roh = parameter.fehler ?? parameter.error;
   const fehler = meldung(Array.isArray(roh) ? roh[0] : roh);
+  const eingerichtet = parameter.eingerichtet !== undefined;
   const anbieter = aktiveAnbieter();
   const testAktiv = istTestAnmeldungAktiv();
 
@@ -52,6 +57,11 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
         </div>
 
         <Karte className="p-6">
+          {eingerichtet && (
+            <Meldung ton="hinweis" className="mb-5">
+              Ihr Passwort ist gespeichert. Melden Sie sich jetzt unten als Mieter an.
+            </Meldung>
+          )}
           {fehler && (
             <div
               role="alert"
@@ -76,6 +86,23 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
                 Es ist noch kein Anmeldeanbieter eingerichtet. Siehe README, Abschnitt „OAuth-Apps anlegen“.
               </p>
             )}
+          </div>
+
+          <div className="mt-6 border-t border-rand pt-5">
+            <h2 className="mb-3 text-sm font-semibold">Als Mieter anmelden</h2>
+            <DatenFormular
+              aktion={meldeMieterAnAktion}
+              felder={[
+                { name: "email", beschriftung: "E-Mail-Adresse", typ: "email", breit: true, autoVervollstaendigen: "username" },
+                { name: "passwort", beschriftung: "Passwort", typ: "passwort", breit: true, autoVervollstaendigen: "current-password" },
+              ]}
+              absenden="Anmelden"
+              absendenVariante="sekundaer"
+            />
+            <p className="mt-3 text-xs text-gedaempft">
+              Den Zugang richtet Ihre Vermieterin oder Ihr Vermieter mit einem Einladungslink ein. Passwort vergessen?
+              Bitte dort einen neuen Link anfordern.
+            </p>
           </div>
 
           {testAktiv && (

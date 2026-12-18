@@ -20,11 +20,24 @@ export const ABRECHNUNGS_STATUS = ["ENTWURF", "ERHALTEN", "VERSENDET", "ERLEDIGT
 
 const kategorie = z.enum(KATEGORIEN, { error: "Bitte eine Kategorie wählen." });
 
+/**
+ * Schalter „für Mieter“: true/false oder Formular-Text („ja“, „nein“, „on“ …). Fehlt er (oder null),
+ * bleibt der gespeicherte Wert beim Ändern unverändert.
+ */
+export const freigabeOpt = () =>
+  z
+    .union([z.boolean(), z.string()], { error: "Bitte ja oder nein angeben." })
+    .nullish()
+    .transform((w) =>
+      w === undefined || w === null ? undefined : w === true || ["on", "true", "ja", "1"].includes(String(w).toLowerCase()),
+    );
+
 export const dokumentSchema = z.object({
   titel: optText(200),
   kategorie,
   datum: datumOpt(),
   notiz: optText(2000),
+  fuerMieter: freigabeOpt(),
 });
 
 /** Ändern: Titel ist Pflicht (beim Anlegen kommt er notfalls aus dem Dateinamen). */

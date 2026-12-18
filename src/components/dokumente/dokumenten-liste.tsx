@@ -6,6 +6,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { formatiereDatum } from "@/lib/datum";
 import { ortSchluessel, type Ort } from "@/lib/dokument-ort";
+import { freigabeBezeichnung } from "@/lib/mieter-freigabe";
 import { dokumentFelder, groesseText, KATEGORIE_BEZEICHNUNG, KI_STATUS } from "./felder";
 import { UploadDialog } from "./upload-dialog";
 
@@ -18,6 +19,7 @@ export interface DokumentZeile {
   mimeTyp: string;
   groesse: number;
   kiStatus: string;
+  fuerMieter?: boolean;
   erstelltAm: Date;
 }
 
@@ -89,6 +91,11 @@ export function DokumentenListe({
                           <span className="sm:hidden">{KATEGORIE_BEZEICHNUNG[d.kategorie]} · </span>
                           {d.dateiname} · {groesseText(d.groesse)}
                         </span>
+                        {d.fuerMieter && (
+                          <Abzeichen ton="akzent" className="mt-1">
+                            {freigabeBezeichnung(ort.art)}
+                          </Abzeichen>
+                        )}
                       </div>
                     </div>
                   </Zelle>

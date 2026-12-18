@@ -25,7 +25,8 @@ const ganz = () => z.number({ error: MELDUNG_GANZ }).int(MELDUNG_GANZ).nullable(
 const dezimal = () => z.number({ error: MELDUNG_ZAHL }).min(0, MELDUNG_ZAHL).nullable().optional();
 const id = () => z.string({ error: "Bitte eine Id angeben." });
 
-const mieter = z.object({ name: text(), email: text(), telefon: text() });
+/** `id` eines vorhandenen Mieters beim Ändern mitgeben, damit er (und sein Mieter-Zugang) erhalten bleibt. */
+const mieter = z.object({ id: text(), name: text(), email: text(), telefon: text() });
 
 // Felder je Art, wie sie außen heißen (gleich der Ausgabe). Alle optional: Pflichtfelder prüft der Dienst
 // mit seinen Meldungen; beim Ändern werden fehlende Felder aus dem gespeicherten Stand übernommen.

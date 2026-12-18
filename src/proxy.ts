@@ -11,6 +11,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Alles außer Anmeldung, API, Next-Interna und statischen Dateien.
-  matcher: ["/((?!anmelden|api/|_next/|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)"],
+  // Alles außer Anmeldung, Einladungslinks der Mieter, API, Next-Interna und statischen Dateien.
+  matcher: ["/((?!anmelden|einladung/|api/|_next/|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)"],
 };

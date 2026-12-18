@@ -2,8 +2,13 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { AktionsErgebnis } from "@/components/formular/typen";
+import { absender, leseSitzungsToken, loescheSitzungsCookie, setzeSitzungsCookie } from "@/server/anmeldung/cookie";
+import { meldeMieterAn } from "@/server/anmeldung/passwort-anmeldung";
 import { erstelleTestSitzung, sitzungsCookieName } from "@/server/anmeldung/test-anmeldung";
-import { signIn } from "@/server/auth";
+import { bestaetigeSitzung } from "@/server/anmeldung/zweiter-faktor";
+import { text } from "@/server/aktion";
+import { signIn, signOut } from "@/server/auth";
 
 export async function anmeldenMit(anbieter: "github" | "google") {
   await signIn(anbieter, { redirectTo: "/" });
@@ -21,4 +26,31 @@ export async function testAnmelden() {
     expires,
   });
   redirect("/");
+}
+
+/** Passwort-Anmeldung für Mieter. Immer dieselbe Meldung bei Fehlern; Eingaben werden nicht zurückgegeben. */
+export async function meldeMieterAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const e = await meldeMieterAn({ email: text(daten, "email"), passwort: text(daten, "passwort") }, await absender());
+  if (!e.ok) return { status: "fehler", meldung: e.meldung };
+  await setzeSitzungsCookie(e.sessionToken, e.expires);
+  redirect(e.zweiterFaktor ? "/anmelden/zweiter-faktor" : "/mein");
+}
+
+/** Zweiter Faktor: Code aus der App oder Wiederherstellungscode. Nach zu vielen Versuchen ist die Sitzung weg. */
+export async function bestaetigeZweitenFaktorAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const r = await bestaetigeSitzung(await leseSitzungsToken(), text(daten, "code"));
+  if (r.status === "falsch") {
+    return { status: "fehler", meldung: "Der Code stimmt nicht.", feldFehler: { code: "Bitte den aktuellen Code prüfen." } };
+  }
+  if (r.status === "verworfen") {
+    await loescheSitzungsCookie();
+    redirect("/anmelden?fehler=zweiter-faktor");
+  }
+  if (r.status === "keine") redirect("/anmelden");
+  redirect("/");
+}
+
+/** Anmeldung abbrechen (beim zweiten Faktor): Sitzung beenden. */
+export async function abbrechenAktion() {
+  await signOut({ redirectTo: "/anmelden" });
 }

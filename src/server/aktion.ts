@@ -10,9 +10,16 @@ import type { Akteur } from "@/server/access/regeln";
 
 export type Ausgang<T> = { ok: true; wert: T } | { ok: false; ergebnis: AktionsErgebnis };
 
-export async function fuehreAus<T>(dienst: (akteur: Akteur) => Promise<T>): Promise<Ausgang<T>> {
+/**
+ * `laden` bestimmt, wer die Aktion aufrufen darf: Standard ist der Verwaltungsbereich (Mieter → 403);
+ * Konto und Mieter-Bereich übergeben `verlangeSitzungsAkteur`.
+ */
+export async function fuehreAus<T>(
+  dienst: (akteur: Akteur) => Promise<T>,
+  laden: () => Promise<Akteur> = verlangeAkteur,
+): Promise<Ausgang<T>> {
   try {
-    const akteur = await verlangeAkteur();
+    const akteur = await laden();
     const wert = await dienst(akteur);
     revalidatePath("/", "layout");
     return { ok: true, wert };

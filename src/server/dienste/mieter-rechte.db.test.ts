@@ -1,0 +1,136 @@
+// Datenbank-Test: Jeder Dienst des Verwaltungsbereichs lehnt Mieter ab (403), mit echten Ids eines anderen
+// Mietverhältnisses. Neue Dienste hier ergänzen.
+
+import { describe, expect, it } from "vitest";
+import { VerbotenFehler } from "@/server/access/fehler";
+import type { Akteur } from "@/server/access/regeln";
+import { db } from "@/server/db";
+import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
+import * as abrechnungKi from "./abrechnung-ki";
+import * as abrechnungen from "./abrechnungen";
+import * as apiKeys from "./api-keys";
+import * as auditAnsicht from "./audit-ansicht";
+import * as dokumente from "./dokumente";
+import * as emailRegeln from "./email-regeln";
+import * as emails from "./emails";
+import * as gmailVerbindung from "./gmail-verbindung";
+import * as hausverwaltungen from "./hausverwaltungen";
+import * as kiEndpunkte from "./ki-endpunkte";
+import * as kontakte from "./kontakte";
+import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mieter-test-hilfe";
+import * as mieterZugang from "./mieter-zugang";
+import * as mietverhaeltnisse from "./mietverhaeltnisse";
+import * as nutzer from "./nutzer";
+import { hatTestDatenbank } from "./test-hilfe";
+import * as uebersicht from "./uebersicht";
+import * as wohnobjekte from "./wohnobjekte";
+import * as wohnungen from "./wohnungen";
+
+describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
+  const n = mitNutzern();
+  mitFrischenBegrenzungen();
+
+  it("jeder Dienst lehnt Rolle MIETER mit 403 ab", async () => {
+    const b = await zweiMietverhaeltnisse(n.admin.sitzung);
+    const hv = await hausverwaltungen.legeHausverwaltungAn(n.admin.sitzung, { name: "HV" });
+    const nk = await abrechnungen.legeAbrechnungAn(n.admin.sitzung, b.wohnungB.id, { art: "NEBENKOSTEN", jahr: 2024, mietverhaeltnisId: b.mvB.id });
+    const kontakt = await kontakte.legeKontaktAn(n.admin.sitzung, { rolle: "HAUSMEISTER", name: "H", wohnobjektId: b.objekt.id });
+    const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
+    const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
+    const datei = { name: "x.txt", inhalt: new TextEncoder().encode("hallo") };
+
+    const aufrufe: [string, (a: Akteur) => Promise<unknown>][] = [
+      ["listeHausverwaltungen", (a) => hausverwaltungen.listeHausverwaltungen(a)],
+      ["holeHausverwaltung", (a) => hausverwaltungen.holeHausverwaltung(a, hv.id)],
+      ["legeHausverwaltungAn", (a) => hausverwaltungen.legeHausverwaltungAn(a, { name: "X" })],
+      ["aendereHausverwaltung", (a) => hausverwaltungen.aendereHausverwaltung(a, hv.id, 1, { name: "X" })],
+      ["loescheHausverwaltung", (a) => hausverwaltungen.loescheHausverwaltung(a, hv.id)],
+      ["listeWohnobjekte", (a) => wohnobjekte.listeWohnobjekte(a)],
+      ["holeWohnobjekt", (a) => wohnobjekte.holeWohnobjekt(a, b.objekt.id)],
+      ["legeWohnobjektAn", (a) => wohnobjekte.legeWohnobjektAn(a, { name: "X", strasse: "X", plz: "1", ort: "X" })],
+      ["aendereWohnobjekt", (a) => wohnobjekte.aendereWohnobjekt(a, b.objekt.id, 1, { name: "X" })],
+      ["loescheWohnobjekt", (a) => wohnobjekte.loescheWohnobjekt(a, b.objekt.id)],
+      ["listeWohnungen", (a) => wohnungen.listeWohnungen(a)],
+      ["holeWohnung", (a) => wohnungen.holeWohnung(a, b.wohnungA.id)],
+      ["legeWohnungAn", (a) => wohnungen.legeWohnungAn(a, b.objekt.id, { bezeichnung: "X" })],
+      ["aendereWohnung", (a) => wohnungen.aendereWohnung(a, b.wohnungA.id, 1, { bezeichnung: "X" })],
+      ["loescheWohnung", (a) => wohnungen.loescheWohnung(a, b.wohnungA.id)],
+      ["listeMietverhaeltnisse", (a) => mietverhaeltnisse.listeMietverhaeltnisse(a)],
+      ["holeMietverhaeltnis (eigenes)", (a) => mietverhaeltnisse.holeMietverhaeltnis(a, b.mvA.id)],
+      ["holeMietverhaeltnis (fremdes)", (a) => mietverhaeltnisse.holeMietverhaeltnis(a, b.mvB.id)],
+      ["legeMietverhaeltnisAn", (a) => mietverhaeltnisse.legeMietverhaeltnisAn(a, b.wohnungA.id, {})],
+      ["aendereMietverhaeltnis", (a) => mietverhaeltnisse.aendereMietverhaeltnis(a, b.mvA.id, 1, {})],
+      ["beendeMietverhaeltnis", (a) => mietverhaeltnisse.beendeMietverhaeltnis(a, b.mvA.id, 1, { ende: "2025-01-01" })],
+      ["loescheMietverhaeltnis", (a) => mietverhaeltnisse.loescheMietverhaeltnis(a, b.mvB.id)],
+      ["listeKontakte", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: b.objekt.id })],
+      ["holeKontakt", (a) => kontakte.holeKontakt(a, kontakt.id)],
+      ["legeKontaktAn", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.objekt.id })],
+      ["aendereKontakt", (a) => kontakte.aendereKontakt(a, kontakt.id, 1, { rolle: "HAUSMEISTER", name: "X" })],
+      ["loescheKontakt", (a) => kontakte.loescheKontakt(a, kontakt.id)],
+      ["listeDokumente", (a) => dokumente.listeDokumente(a, eigene)],
+      ["holeDokument", (a) => dokumente.holeDokument(a, "x")],
+      ["legeDokumentAn", (a) => dokumente.legeDokumentAn(a, { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id }, datei)],
+      ["aendereDokument", (a) => dokumente.aendereDokument(a, "x", 1, { titel: "x", kategorie: "SONSTIGES" })],
+      ["loescheDokument", (a) => dokumente.loescheDokument(a, "x")],
+      ["ladeDokumentDatei", (a) => dokumente.ladeDokumentDatei(a, "x")],
+      ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, "x")],
+      ["listeOrte", (a) => dokumente.listeOrte(a)],
+      ["listeAbrechnungen", (a) => abrechnungen.listeAbrechnungen(a, { mietverhaeltnisId: b.mvA.id })],
+      ["listeOffeneAbrechnungen", (a) => abrechnungen.listeOffeneAbrechnungen(a)],
+      ["holeAbrechnung", (a) => abrechnungen.holeAbrechnung(a, nk.id)],
+      ["abrechnungsAuswahl", (a) => abrechnungen.abrechnungsAuswahl(a, b.wohnungA.id)],
+      ["legeAbrechnungAn", (a) => abrechnungen.legeAbrechnungAn(a, b.wohnungA.id, { art: "HAUSGELD", jahr: 2024 })],
+      ["aendereAbrechnung", (a) => abrechnungen.aendereAbrechnung(a, nk.id, 1, {})],
+      ["setzeAbrechnungsStatus", (a) => abrechnungen.setzeAbrechnungsStatus(a, nk.id, 1, { status: "ERLEDIGT" })],
+      ["loescheAbrechnung", (a) => abrechnungen.loescheAbrechnung(a, nk.id)],
+      ["kiVorschlaegeFuerAbrechnung", (a) => abrechnungKi.kiVorschlaegeFuerAbrechnung(a, nk.id)],
+      ["uebernimmKiVorschlag", (a) => abrechnungKi.uebernimmKiVorschlag(a, nk.id, 1, {})],
+      ["listeApiKeys", (a) => apiKeys.listeApiKeys(a)],
+      ["legeApiKeyAn", (a) => apiKeys.legeApiKeyAn(a, { name: "x", scope: "READ" })],
+      ["widerrufeApiKey", (a) => apiKeys.widerrufeApiKey(a, "x")],
+      ["listeAuditLog", (a) => auditAnsicht.listeAuditLog(a, {})],
+      ["ladeKennzahlen", (a) => uebersicht.ladeKennzahlen(a)],
+      ["listeKiEndpunkte", (a) => kiEndpunkte.listeKiEndpunkte(a)],
+      ["kiZustand", (a) => kiEndpunkte.kiZustand(a)],
+      ["legeKiEndpunktAn", (a) => kiEndpunkte.legeKiEndpunktAn(a, { name: "X", art: "ANTHROPIC", modell: "m", apiKey: "k" })],
+      ["aendereKiEndpunkt", (a) => kiEndpunkte.aendereKiEndpunkt(a, "unbekannt", 1, { name: "X", art: "ANTHROPIC", modell: "m" })],
+      ["loescheKiEndpunkt", (a) => kiEndpunkte.loescheKiEndpunkt(a, "unbekannt")],
+      ["schalteKiEndpunkt", (a) => kiEndpunkte.schalteKiEndpunkt(a, "unbekannt", true)],
+      ["testeKiEndpunkt", (a) => kiEndpunkte.testeKiEndpunkt(a, "unbekannt")],
+      ["listeEmails", (a) => emails.listeEmails(a)],
+      ["neuesteEmails", (a) => emails.neuesteEmails(a)],
+      ["holeEmail", (a) => emails.holeEmail(a, "unbekannt")],
+      ["ordneEmailZu", (a) => emails.ordneEmailZu(a, "unbekannt", 1, {})],
+      ["loescheEmail", (a) => emails.loescheEmail(a, "unbekannt")],
+      ["listeRegeln", (a) => emailRegeln.listeRegeln(a)],
+      ["legeRegelAn", (a) => emailRegeln.legeRegelAn(a, { muster: "x@example.com" })],
+      ["loescheRegel", (a) => emailRegeln.loescheRegel(a, "unbekannt")],
+      ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
+      ["trenneGmailVerbindung", (a) => gmailVerbindung.trenneGmailVerbindung(a, "unbekannt")],
+      ["setzeImportzeitraum", (a) => gmailVerbindung.setzeImportzeitraum(a, "unbekannt", 1, "12")],
+      ["stosseGmailAbrufAn", (a) => gmailVerbindung.stosseGmailAbrufAn(a, "unbekannt")],
+      ["listePersonen", (a) => nutzer.listePersonen(a)],
+      ["ladeEin", (a) => nutzer.ladeEin(a, { email: "x@example.com", rolle: "ADMIN" })],
+      ["aendereRolle", (a) => nutzer.aendereRolle(a, { email: n.viewer.email, rolle: "ADMIN" })],
+      ["sperreAus", (a) => nutzer.sperreAus(a, { email: n.viewer.email })],
+      ["listeZugaenge", (a) => mieterZugang.listeZugaenge(a, b.mvA.id)],
+      ["erzeugeMieterEinladung", (a) => mieterZugang.erzeugeMieterEinladung(a, b.mieterB.id)],
+      ["sperreMieterZugang", (a) => mieterZugang.sperreMieterZugang(a, b.mieterA.id)],
+      ["entsperreMieterZugang", (a) => mieterZugang.entsperreMieterZugang(a, b.mieterA.id)],
+      ["entferneMieterZugang", (a) => mieterZugang.entferneMieterZugang(a, b.mieterA.id)],
+    ];
+
+    const vorher = await db.auditLog.count();
+    const durchgelassen: string[] = [];
+    for (const [name, aufruf] of aufrufe) {
+      const fehler = await aufruf(m).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      if (!(fehler instanceof VerbotenFehler)) durchgelassen.push(`${name}: ${String(fehler)}`);
+    }
+    expect(durchgelassen).toEqual([]);
+    expect(await db.auditLog.count()).toBe(vorher);
+    expect(await db.mieterZugang.count({ where: { gesperrtAm: null } })).toBe(1);
+  });
+});

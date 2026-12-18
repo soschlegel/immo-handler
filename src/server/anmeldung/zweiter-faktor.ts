@@ -1,0 +1,102 @@
+// Zweiter Faktor prüfen (TOTP oder Wiederherstellungscode) und eine Sitzung als bestätigt markieren.
+// Gilt für Passwort- und OAuth-Anmeldungen gleich; API-Keys sind nicht betroffen.
+
+import { db, type Tx } from "@/server/db";
+import { entschluesseln } from "@/server/secret-box";
+import { anmeldeBegrenzung } from "./begrenzung";
+import { sitzungsSchluessel } from "./sitzung";
+import { hashWiederherstellungsCode, pruefeTotp, siehtAusWieWiederherstellungsCode } from "./totp";
+
+/** Zweck für secret-box: Schlüssel nur für TOTP-Geheimnisse. */
+export const TOTP_ZWECK = "totp-geheimnis";
+
+export type FaktorArt = "totp" | "wiederherstellung";
+
+/**
+ * Prüft einen Code für einen Nutzer mit aktivem oder gerade einzurichtendem TOTP. Ein TOTP-Code gilt nur, wenn sein
+ * Zeitschritt neuer ist als der zuletzt verwendete; ein Wiederherstellungscode nur einmal (nur bei aktivem TOTP).
+ */
+export async function pruefeFaktor(
+  tx: Tx | typeof db,
+  userId: string,
+  eingabe: string,
+  jetzt: Date = new Date(),
+): Promise<FaktorArt | null> {
+  const u = await tx.user.findUnique({
+    where: { id: userId },
+    select: { totpGeheimnisVerschluesselt: true, totpAktivSeit: true, totpLetzterSchritt: true },
+  });
+  if (!u?.totpGeheimnisVerschluesselt) return null;
+  const text = String(eingabe ?? "").trim().slice(0, 64);
+
+  if (u.totpAktivSeit && siehtAusWieWiederherstellungsCode(text)) {
+    const { count } = await tx.wiederherstellungsCode.updateMany({
+      where: { userId, hash: hashWiederherstellungsCode(text), benutztAm: null },
+      data: { benutztAm: jetzt },
+    });
+    return count === 1 ? "wiederherstellung" : null;
+  }
+
+  let geheimnis: string;
+  try {
+    geheimnis = entschluesseln(u.totpGeheimnisVerschluesselt, TOTP_ZWECK);
+  } catch {
+    return null;
+  }
+  const schritt = pruefeTotp(geheimnis, text, jetzt.getTime(), u.totpLetzterSchritt);
+  if (schritt === null) return null;
+  // Atomar: derselbe Code (Zeitschritt) zählt auch bei gleichzeitigen Anfragen nur einmal.
+  const { count } = await tx.user.updateMany({
+    where: { id: userId, OR: [{ totpLetzterSchritt: null }, { totpLetzterSchritt: { lt: schritt } }] },
+    data: { totpLetzterSchritt: schritt },
+  });
+  return count === 1 ? "totp" : null;
+}
+
+export type BestaetigungsErgebnis =
+  | { status: "ok" }
+  | { status: "falsch" }
+  | { status: "verworfen" }
+  | { status: "keine" };
+
+/**
+ * Bestätigt den zweiten Faktor für eine Sitzung. Nach zu vielen Versuchen wird die Sitzung gelöscht
+ * („verworfen“); dann ist eine neue Anmeldung nötig.
+ */
+export async function bestaetigeSitzung(
+  sessionToken: string | null,
+  eingabe: string,
+  jetzt: Date = new Date(),
+): Promise<BestaetigungsErgebnis> {
+  if (!sessionToken) return { status: "keine" };
+  const s = await db.session.findUnique({
+    where: { sessionToken },
+    select: { userId: true, expires: true, zweiterFaktorBestaetigtAm: true, user: { select: { totpAktivSeit: true } } },
+  });
+  if (!s || s.expires.getTime() <= jetzt.getTime()) return { status: "keine" };
+  if (s.zweiterFaktorBestaetigtAm || !s.user.totpAktivSeit) return { status: "ok" };
+
+  const jeSitzung = anmeldeBegrenzung.zweiterFaktorJeSitzung.pruefe(sitzungsSchluessel(sessionToken), jetzt.getTime());
+  const jeNutzer = anmeldeBegrenzung.zweiterFaktorJeNutzer.pruefe(s.userId, jetzt.getTime());
+  if (!jeSitzung.erlaubt || !jeNutzer.erlaubt) {
+    await db.$transaction(async (tx) => {
+      await tx.session.deleteMany({ where: { sessionToken } });
+      await tx.auditLog.create({
+        data: { nutzerId: s.userId, kanal: "WEB", aktion: "zweiter-faktor-verworfen", objektArt: "User", objektId: s.userId },
+      });
+    });
+    return { status: "verworfen" };
+  }
+
+  return db.$transaction(async (tx): Promise<BestaetigungsErgebnis> => {
+    const art = await pruefeFaktor(tx, s.userId, eingabe, jetzt);
+    const protokoll = { nutzerId: s.userId, kanal: "WEB" as const, objektArt: "User", objektId: s.userId };
+    if (!art) {
+      await tx.auditLog.create({ data: { ...protokoll, aktion: "zweiter-faktor-fehlgeschlagen" } });
+      return { status: "falsch" };
+    }
+    await tx.session.update({ where: { sessionToken }, data: { zweiterFaktorBestaetigtAm: jetzt } });
+    await tx.auditLog.create({ data: { ...protokoll, aktion: "zweiter-faktor-bestaetigt", details: { art } } });
+    return { status: "ok" };
+  });
+}

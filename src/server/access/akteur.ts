@@ -1,46 +1,71 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { freischaltungFuer } from "@/server/anmeldung/abgleich";
+import { leseSitzungsToken } from "@/server/anmeldung/cookie";
+import { sitzungsStandFuerToken, type SitzungsStand } from "@/server/anmeldung/sitzungs-stand";
 import { auth } from "@/server/auth";
-import { NichtAngemeldetFehler } from "./fehler";
-import { minimaleRolle, type Akteur } from "./regeln";
+import { NichtAngemeldetFehler, VerbotenFehler } from "./fehler";
+import { istMieter, type Akteur } from "./regeln";
 
 /** Key-Akteur für REST- und MCP-Routen (nur Bearer-Key, nie die Sitzung). */
 export { verlangeKeyAkteur } from "./key-akteur";
 
 /**
- * Lädt den Akteur der aktuellen Anfrage aus der Web-Sitzung, oder null.
+ * Stand der Web-Sitzung dieser Anfrage. Auth.js prüft und verlängert die Sitzung (Verwalter); maßgeblich ist
+ * danach `sitzungsStandFuerToken`: Rolle, Freischaltung, Mieter-Zugang und zweiter Faktor.
+ */
+export const ladeSitzungsStand = cache(async (): Promise<SitzungsStand> => {
+  const sitzung = await auth();
+  if (!sitzung?.user?.id) return { stand: "keine" };
+  const stand = await sitzungsStandFuerToken(await leseSitzungsToken());
+  if (stand.stand === "ok" && stand.akteur.nutzer.id !== sitzung.user.id) return { stand: "keine" };
+  if (stand.stand === "zweiter-faktor" && stand.userId !== sitzung.user.id) return { stand: "keine" };
+  return stand;
+});
+
+/**
+ * Lädt den Akteur der aktuellen Anfrage aus der Web-Sitzung, oder null (auch, solange der zweite Faktor fehlt).
  * Seiten und Server Actions nehmen nur die Sitzung; API-Routen nehmen `verlangeKeyAkteur`.
  */
 export const ladeAkteur = cache(async (): Promise<Akteur | null> => {
-  const sitzung = await auth();
-  const nutzer = sitzung?.user;
-  if (!nutzer?.id || !nutzer.email) return null;
-  // Rolle je Anfrage frisch: Auth.js liest den Nutzer bei jeder Anfrage aus der Datenbank. Zusätzlich gilt
-  // die aktuelle Freischaltung (ADMIN_EMAILS, Einladung), damit eine Änderung der Umgebung ebenfalls sofort wirkt.
-  const freischaltung = await freischaltungFuer(nutzer.email, true);
-  if (!freischaltung.erlaubt) return null;
-  return {
-    art: "sitzung",
-    nutzer: {
-      id: nutzer.id,
-      email: nutzer.email,
-      name: nutzer.name ?? null,
-      rolle: minimaleRolle(nutzer.rolle, freischaltung.rolle),
-    },
-  };
+  const stand = await ladeSitzungsStand();
+  return stand.stand === "ok" ? stand.akteur : null;
 });
 
-/** Für Route-Handler und Server Actions: wirft NichtAngemeldetFehler (401). */
+/**
+ * Für Route-Handler und Server Actions des Verwaltungsbereichs: wirft NichtAngemeldetFehler (401),
+ * für Mieter VerbotenFehler (403). Die Dienste prüfen die Rolle zusätzlich selbst.
+ */
 export async function verlangeAkteur(): Promise<Akteur> {
+  const akteur = await ladeAkteur();
+  if (!akteur) throw new NichtAngemeldetFehler();
+  if (istMieter(akteur)) throw new VerbotenFehler();
+  return akteur;
+}
+
+/** Für Server Actions und Routen, die alle angemeldeten Personen nutzen (Konto, Mieter-Bereich). */
+export async function verlangeSitzungsAkteur(): Promise<Akteur> {
   const akteur = await ladeAkteur();
   if (!akteur) throw new NichtAngemeldetFehler();
   return akteur;
 }
 
-/** Für Seiten: leitet Unangemeldete auf /anmelden um. */
+async function akteurOderUmleitung(): Promise<Akteur> {
+  const stand = await ladeSitzungsStand();
+  if (stand.stand === "zweiter-faktor") redirect("/anmelden/zweiter-faktor");
+  if (stand.stand !== "ok") redirect("/anmelden");
+  return stand.akteur;
+}
+
+/** Für Seiten des Verwaltungsbereichs: Unangemeldete → /anmelden, Mieter → /mein. */
 export async function akteurFuerSeite(): Promise<Akteur> {
-  const akteur = await ladeAkteur();
-  if (!akteur) redirect("/anmelden");
+  const akteur = await akteurOderUmleitung();
+  if (istMieter(akteur)) redirect("/mein");
+  return akteur;
+}
+
+/** Für Seiten des Mieter-Bereichs /mein: Unangemeldete → /anmelden, alle anderen Rollen → /. */
+export async function mieterFuerSeite(): Promise<Akteur> {
+  const akteur = await akteurOderUmleitung();
+  if (!istMieter(akteur)) redirect("/");
   return akteur;
 }

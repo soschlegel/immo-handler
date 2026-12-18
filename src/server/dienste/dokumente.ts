@@ -2,6 +2,7 @@
 // KI-Auswertung anstoßen. Genau ein Ort je Dokument (Entwurf Abschnitt 5).
 
 import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
+import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -35,6 +36,7 @@ const LISTEN_FELDER = {
   mimeTyp: true,
   groesse: true,
   kiStatus: true,
+  fuerMieter: true,
   erstelltAm: true,
 } as const;
 
@@ -43,18 +45,28 @@ async function sperreDatei(tx: Tx, hash: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`datei:${hash}`}))`;
 }
 
-/** Prüft, dass der Ort existiert; wirft NichtGefundenFehler. */
-async function pruefeOrt(tx: Tx, ort: Ort): Promise<void> {
+/**
+ * Prüft, dass der Ort existiert (wirft NichtGefundenFehler), und liefert, ob dort eine Freigabe für Mieter
+ * erlaubt ist.
+ */
+async function pruefeOrt(tx: Tx, ort: Ort): Promise<{ freigabeErlaubt: boolean }> {
   const where = { where: { id: ort.id }, select: { id: true } } as const;
-  const gefunden =
-    ort.art === "wohnobjekt"
-      ? await tx.wohnobjekt.findUnique(where)
-      : ort.art === "wohnung"
-        ? await tx.wohnung.findUnique(where)
-        : ort.art === "mietverhaeltnis"
-          ? await tx.mietverhaeltnis.findUnique(where)
-          : await tx.abrechnung.findUnique(where);
+  let abrechnungsArt: string | null = null;
+  let gefunden: unknown;
+  if (ort.art === "abrechnung") {
+    const a = await tx.abrechnung.findUnique({ where: { id: ort.id }, select: { art: true } });
+    gefunden = a;
+    abrechnungsArt = a?.art ?? null;
+  } else {
+    gefunden =
+      ort.art === "wohnobjekt"
+        ? await tx.wohnobjekt.findUnique(where)
+        : ort.art === "wohnung"
+          ? await tx.wohnung.findUnique(where)
+          : await tx.mietverhaeltnis.findUnique(where);
+  }
   if (!gefunden) throw new NichtGefundenFehler(`Diese(s) ${ORT_BEZEICHNUNG[ort.art]} gibt es nicht.`);
+  return { freigabeErlaubt: dokumentFreigabeErlaubt(ort.art, abrechnungsArt) };
 }
 
 function alsObjekt(eingabe: unknown): Record<string, unknown> {
@@ -131,12 +143,14 @@ export async function legeDokumentAn(akteur: Akteur, eingabe: unknown, datei: Ho
 
   try {
     return await db.$transaction(async (tx) => {
-      await pruefeOrt(tx, ort);
+      const { freigabeErlaubt } = await pruefeOrt(tx, ort);
+      if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
       await sperreDatei(tx, hash);
       await legeDateiAb(datei.inhalt);
       const dok = await tx.dokument.create({
         data: {
           ...daten,
+          fuerMieter: daten.fuerMieter ?? false,
           titel: daten.titel ?? titelAusDateiname(dateiname),
           ...ortFelder(ort),
           dateiname,
@@ -162,7 +176,10 @@ export async function legeDokumentAn(akteur: Akteur, eingabe: unknown, datei: Ho
   }
 }
 
-/** Ändert Metadaten; mit Ortsangabe wird das Dokument zugleich umgehängt. */
+/**
+ * Ändert Metadaten; mit Ortsangabe wird das Dokument zugleich umgehängt. Die Freigabe für Mieter fällt weg,
+ * wenn das Dokument an einen Ort kommt, an dem sie nicht erlaubt ist (Wohnung, Hausgeld-Abrechnung).
+ */
 export async function aendereDokument(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
@@ -176,16 +193,20 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
   return db.$transaction(async (tx) => {
     const alt = await tx.dokument.findUnique({ where: { id } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
-    if (ort) await pruefeOrt(tx, ort);
+    const ziel = ort ?? ortVon(alt);
+    const { freigabeErlaubt } = ziel ? await pruefeOrt(tx, ziel) : { freigabeErlaubt: false };
+    if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
+    const fuerMieter = (daten.fuerMieter ?? alt.fuerMieter) && freigabeErlaubt;
     const { count } = await tx.dokument.updateMany({
       where: { id, version },
-      data: { ...daten, ...(ort ? ortFelder(ort) : {}), version: { increment: 1 } },
+      data: { ...daten, fuerMieter, ...(ort ? ortFelder(ort) : {}), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.dokument.findUnique({ where: { id } }), UNBEKANNT);
     const vorher = ortVon(alt);
     const umgehaengt = ort && (!vorher || vorher.art !== ort.art || vorher.id !== ort.id);
     await auditEintrag(tx, akteur, umgehaengt ? "umhaengen" : "aendern", "Dokument", id, {
       titel: daten.titel,
+      ...(fuerMieter !== alt.fuerMieter ? { fuerMieter } : {}),
       ...(umgehaengt ? { von: vorher ? `${vorher.art}:${vorher.id}` : null, nach: `${ort!.art}:${ort!.id}` } : {}),
     });
     return tx.dokument.findUniqueOrThrow({ where: { id } });

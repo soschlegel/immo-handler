@@ -1,0 +1,48 @@
+// Hilfe-Abschnitt „Zugang für Mieter“ (Liste und Reihenfolge: ./index.ts).
+
+import type { HilfeAbschnitt } from "./typ";
+
+export const MieterZugang: HilfeAbschnitt = {
+  titel: "Zugang für Mieter",
+  klasse: "space-y-3 text-sm leading-relaxed",
+  inhalt: (
+    <>
+      <p>
+        Mieter können unter <strong>/mein</strong> ihr eigenes Mietverhältnis ansehen: Zeitraum, Miete,
+        Vorauszahlung, Kaution und die Namen der Mitmieter, die für sie freigegebenen Dokumente, die
+        Nebenkostenabrechnungen ab Status „Versendet“ und die freigegebenen Ansprechpartner. Notizen, Kaufdaten,
+        ausgelesene Texte, KI-Ergebnisse, Hausgeld-Abrechnungen und andere Mietverhältnisse sehen sie nie. Ändern
+        können Mieter nichts.
+      </p>
+      <p>
+        <strong>Zugang anlegen:</strong> Als Administrator auf der Seite des Mietverhältnisses beim Mieter{" "}
+        <strong>Einladungslink erzeugen</strong> wählen (der Mieter braucht eine E-Mail-Adresse). Der Link wird nur
+        einmal angezeigt; kopieren und dem Mieter selbst schicken. Er gilt 7 Tage und einmal; ein neuer Link macht
+        ältere ungültig. Über den Link legt der Mieter sein Passwort fest und meldet sich danach auf der
+        Anmeldeseite unter <strong>Als Mieter anmelden</strong> an. Passwort vergessen: <strong>Passwort
+        zurücksetzen</strong> erzeugt einen neuen Link und meldet den Mieter überall ab.
+      </p>
+      <p>
+        <strong>Sperren</strong> beendet sofort alle Sitzungen des Mieters; <strong>Entsperren</strong> gibt den
+        Zugang mit dem bisherigen Passwort wieder frei. Einen Mieter mit aktivem Zugang können Sie erst nach dem
+        Sperren aus dem Mietverhältnis entfernen; seine E-Mail-Adresse lässt sich erst nach dem Entfernen des
+        Zugangs ändern. Nach dem Ende des Mietverhältnisses bleibt der Zugang zum Lesen bestehen, bis Sie ihn
+        sperren.
+      </p>
+      <p>
+        <strong>Freigeben:</strong> Im Dialog <strong>Bearbeiten</strong> eines Dokuments den Schalter{" "}
+        <strong>Für Mieter freigeben</strong> setzen (ab Rolle Bearbeiter). Das geht für Dokumente am
+        Mietverhältnis, an einer Nebenkostenabrechnung und am Wohnobjekt (dort für alle Mieter des Objekts), nicht an
+        der Wohnung oder an einer Hausgeld-Abrechnung. Kontakte am Wohnobjekt geben Sie mit dem Schalter{" "}
+        <strong>Für alle Mieter des Objekts sichtbar</strong> frei. Freigegebenes trägt in den Listen das Abzeichen
+        „für Mieter“.
+      </p>
+      <p className="text-gedaempft">
+        Mieter-Konten erscheinen unter Einstellungen › Personen als „Mieter-Konto“; sie lassen sich nicht zu
+        Verwaltern machen und haben keine API-Keys. Einen zweiten Faktor (Code aus einer Authenticator-App)
+        richten Sie für Ihr eigenes Konto über Ihren Namen unten in der Seitenleiste › <strong>Konto und zweiter
+        Faktor</strong> ein.
+      </p>
+    </>
+  ),
+};

@@ -1,6 +1,7 @@
 import { Contact, Mail, MapPin, Phone, Smartphone } from "lucide-react";
 import { aendereKontaktAktion, legeKontaktAnAktion, loescheKontaktAktion } from "@/app/(app)/kontakte/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { gruppiereKontakte, kontaktAnzeigeName, KONTAKT_ROLLE_BEZEICHNUNG, type KontaktOrt } from "@/lib/kontakt-rolle";
 import { kontaktFelder, kontaktWerte } from "./felder";
@@ -19,6 +20,7 @@ export interface KontaktZeile {
   mobil: Text;
   anschrift: Text;
   notiz: Text;
+  fuerMieter?: boolean;
 }
 
 const LINK = "flex min-w-0 items-center gap-1.5 text-gedaempft hover:text-akzent";
@@ -91,6 +93,11 @@ export function KontaktListe({
                         <p className="font-medium break-words">
                           {name}
                           {k.bezeichnung && <span className="font-normal text-gedaempft"> · {k.bezeichnung}</span>}
+                          {k.fuerMieter && (
+                            <Abzeichen ton="akzent" className="ml-2 align-middle">
+                              für Mieter
+                            </Abzeichen>
+                          )}
                         </p>
                         {k.name && k.firma && <p className="text-gedaempft break-words">{k.firma}</p>}
                         {k.email && (

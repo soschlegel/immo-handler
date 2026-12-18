@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { EinfachesMarkdown } from "@/lib/markdown";
+import { akteurFuerSeite } from "@/server/access/akteur";
 import { ladeAenderungsprotokoll } from "@/server/aenderungsprotokoll";
 import { VERSION } from "@/version";
 import { HILFE_ABSCHNITTE } from "./abschnitte";
@@ -10,6 +11,7 @@ import { HILFE_ABSCHNITTE } from "./abschnitte";
 export const metadata: Metadata = { title: "Hilfe" };
 
 export default async function HilfeSeite() {
+  await akteurFuerSeite();
   const protokoll = await ladeAenderungsprotokoll();
   return (
     <>

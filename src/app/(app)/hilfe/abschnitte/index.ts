@@ -8,6 +8,7 @@ import { EmailsGmail } from "./emails-gmail";
 import { KiEinrichten } from "./ki-einrichten";
 import { Kontakte } from "./kontakte";
 import { Kurzanleitung } from "./kurzanleitung";
+import { MieterZugang } from "./mieter-zugang";
 import { Personen } from "./personen";
 import type { HilfeAbschnitt } from "./typ";
 
@@ -19,5 +20,6 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   KiEinrichten,
   ApiKeys,
   Personen,
+  MieterZugang,
   EmailsGmail,
 ];

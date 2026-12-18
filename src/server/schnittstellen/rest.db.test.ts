@@ -79,17 +79,29 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1 (Datenbank)", () => {
     // Teiländerung: übrige Felder bleiben, Mieter bleiben
     r = await aendere("hausverwaltungen", hv.id as string, key, { base_version: 1, telefon: "030 1" });
     expect((await json(r)).daten).toMatchObject({ name: "HV Nord", email: "info@hv.de", telefon: "030 1", version: 2 });
+    const mieterVorher = (await json(await hole("mietverhaeltnisse", mv.id as string, key))).daten.mieter as { id: string }[];
     r = await aendere("mietverhaeltnisse", mv.id as string, key, { base_version: 1, ende: "2030-12-31", kaltmieteCent: 90000 });
     expect(r.status).toBe(200);
     const mv2 = (await json(r)).daten;
     expect(mv2).toMatchObject({ ende: "2030-12-31", kaltmieteCent: 90000, nebenkostenVorauszahlungCent: 20000, version: 2 });
-    expect(((await json(await hole("mietverhaeltnisse", mv.id as string, key))).daten.mieter as unknown[])).toHaveLength(1);
+    const mieterNachher = (await json(await hole("mietverhaeltnisse", mv.id as string, key))).daten.mieter as { id: string }[];
+    expect(mieterNachher).toHaveLength(1);
+    // Mieter behalten ihre Id (Mieter-Zugang hängt daran); mit Id lassen sie sich gezielt ändern.
+    expect(mieterNachher[0].id).toBe(mieterVorher[0].id);
+    r = await aendere("mietverhaeltnisse", mv.id as string, key, {
+      base_version: 2,
+      mieter: [{ id: mieterNachher[0].id, name: "Erika Muster-Neu", email: "erika@example.com" }, { name: "Max Muster" }],
+    });
+    expect(r.status).toBe(200);
+    const mieter3 = (await json(await hole("mietverhaeltnisse", mv.id as string, key))).daten.mieter as { id: string; name: string }[];
+    expect(mieter3.map((m) => m.name)).toEqual(["Erika Muster-Neu", "Max Muster"]);
+    expect(mieter3[0].id).toBe(mieterNachher[0].id);
     r = await aendere("wohnungen", wohnung.id as string, key, { base_version: 1, notar: "Dr. X" });
     expect((await json(r)).daten).toMatchObject({ notar: "Dr. X", kaufpreisCent: 18900050, version: 2 });
 
     // AuditLog: Kanal KEY mit Präfix, nie der Key
     const audit = await db.auditLog.findMany({ where: { kanal: "KEY" } });
-    expect(audit).toHaveLength(7);
+    expect(audit).toHaveLength(8);
     expect(new Set(audit.map((a) => a.keyPraefix))).toEqual(new Set([key.slice(0, 13)]));
     expect(JSON.stringify(audit)).not.toContain(key);
   });

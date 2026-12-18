@@ -36,12 +36,42 @@ function Eingabe({
     case "zahl":
       return <Eingabefeld inputMode="decimal" autoComplete="off" {...gemeinsam} />;
     case "email":
-      return <Eingabefeld type="email" autoComplete="off" {...gemeinsam} />;
+      return <Eingabefeld type="email" autoComplete={def.autoVervollstaendigen ?? "off"} {...gemeinsam} />;
+    case "passwort":
+      return <Eingabefeld type="password" autoComplete={def.autoVervollstaendigen ?? "off"} {...gemeinsam} />;
     case "tel":
       return <Eingabefeld type="tel" autoComplete="off" {...gemeinsam} />;
     default:
-      return <Eingabefeld type="text" {...gemeinsam} />;
+      return <Eingabefeld type="text" autoComplete={def.autoVervollstaendigen} {...gemeinsam} />;
   }
+}
+
+/** Ankreuzfeld „ja“/„nein“. Das versteckte „nein“ vorweg sorgt dafür, dass auch ohne Haken ein Wert ankommt. */
+function Schalter({ def, wert, fehler }: { def: FeldDefinition; wert: string; fehler?: string }) {
+  return (
+    <div className={cn("flex flex-col gap-1.5", def.breit && "sm:col-span-2")}>
+      <input type="hidden" name={def.name} value="nein" />
+      <label className="flex items-start gap-2.5 text-sm">
+        <input
+          type="checkbox"
+          name={def.name}
+          value="ja"
+          defaultChecked={wert === "ja"}
+          aria-invalid={fehler ? true : undefined}
+          className="mt-0.5 size-4 shrink-0 accent-akzent"
+        />
+        <span>
+          <span className="font-medium">{def.beschriftung}</span>
+          {def.hinweis && <span className="mt-0.5 block text-xs text-gedaempft">{def.hinweis}</span>}
+        </span>
+      </label>
+      {fehler && (
+        <p role="alert" className="text-xs font-medium text-fehler">
+          {fehler}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export interface DatenFormularProps {
@@ -112,7 +142,10 @@ export function DatenFormular({
       ))}
       {felder.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
-          {felder.map((def) => (
+          {felder.map((def) =>
+            def.typ === "schalter" ? (
+              <Schalter key={def.name} def={def} wert={werte[def.name] ?? ""} fehler={feldFehler[def.name]} />
+            ) : (
             <Formularfeld
               key={def.name}
               id={`${basis}-${def.name}`}
@@ -124,7 +157,8 @@ export function DatenFormular({
             >
               <Eingabe def={def} wert={werte[def.name] ?? ""} />
             </Formularfeld>
-          ))}
+            ),
+          )}
         </div>
       )}
       {zusatz?.(feldFehler)}

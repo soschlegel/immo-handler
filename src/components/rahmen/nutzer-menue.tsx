@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronsUpDown, LogOut } from "lucide-react";
+import { ChevronsUpDown, LogOut, UserCog } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { cn } from "@/lib/cn";
@@ -17,7 +18,7 @@ function initialen(nutzer: NutzerAnzeige): string {
   return ((teile[0]?.[0] ?? "") + (teile[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-/** Nutzer-Menü am Fuß der Seitenleiste mit Abmelden. */
+/** Nutzer-Menü am Fuß der Seitenleiste mit Konto und Abmelden. */
 export function NutzerMenue({ nutzer, abmelden }: { nutzer: NutzerAnzeige; abmelden: () => Promise<void> }) {
   const [offen, setOffen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -52,6 +53,15 @@ export function NutzerMenue({ nutzer, abmelden }: { nutzer: NutzerAnzeige; abmel
               {nutzer.rollenBezeichnung}
             </Abzeichen>
           </div>
+          <Link
+            href="/konto"
+            role="menuitem"
+            onClick={() => setOffen(false)}
+            className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-text hover:bg-flaeche-2"
+          >
+            <UserCog className="size-4 text-gedaempft" aria-hidden />
+            Konto und zweiter Faktor
+          </Link>
           <form action={abmelden}>
             <button
               type="submit"

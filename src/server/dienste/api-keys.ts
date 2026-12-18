@@ -61,11 +61,12 @@ const anlegenSchema = z.object({
     }),
 });
 
-/** Keys verwalten geht nur in der Web-Sitzung, nie mit einem Key. */
+/** Keys verwalten geht nur in der Web-Sitzung, nie mit einem Key. Mieter haben keine API-Keys. */
 function verlangeSitzung(akteur: Akteur) {
   if (akteur.art !== "sitzung") {
     throw new VerbotenFehler("API-Keys lassen sich nur in der Web-Oberfläche verwalten.");
   }
+  if (akteur.nutzer.rolle === "MIETER") throw new VerbotenFehler("Mieter-Konten haben keine API-Keys.");
   return akteur;
 }
 
@@ -167,6 +168,8 @@ export async function pruefeApiKey(key: string, jetzt: Date = new Date()): Promi
     },
   });
   if (!k || !keyIstGueltig(k, jetzt)) return null;
+  // Mieter-Konten haben nie Zugang über REST oder MCP, auch nicht mit einem alten Key.
+  if (k.nutzer.rolle === "MIETER") return null;
   const freischaltung = await freischaltungFuer(k.nutzer.email, true);
   if (!freischaltung.erlaubt) return null;
 

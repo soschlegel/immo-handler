@@ -1,7 +1,12 @@
 // Reine Rechte-Regeln (Entwurf Abschnitt 4). Keine Abhängigkeiten zu Datenbank oder Next.
 
-export const ROLLEN = ["VIEWER", "EDITOR", "ADMIN"] as const;
+/** Alle Rollen, aufsteigend. MIETER liegt unter VIEWER und darf nur den eigenen Bereich /mein sehen. */
+export const ROLLEN = ["MIETER", "VIEWER", "EDITOR", "ADMIN"] as const;
 export type Rolle = (typeof ROLLEN)[number];
+
+/** Rollen der Verwaltung (Einladung, Rollenwahl). MIETER entsteht nur über einen Mieter-Zugang. */
+export const VERWALTER_ROLLEN = ["VIEWER", "EDITOR", "ADMIN"] as const;
+export type VerwalterRolle = (typeof VERWALTER_ROLLEN)[number];
 
 export type KeyScope = "READ" | "WRITE";
 
@@ -18,12 +23,13 @@ export type Akteur =
   | { art: "key"; nutzer: AkteurNutzer; scope: KeyScope; keyPraefix: string };
 
 export const ROLLEN_BEZEICHNUNG: Record<Rolle, string> = {
+  MIETER: "Mieter",
   VIEWER: "Betrachter",
   EDITOR: "Bearbeiter",
   ADMIN: "Administrator",
 };
 
-const RANG: Record<Rolle, number> = { VIEWER: 1, EDITOR: 2, ADMIN: 3 };
+const RANG: Record<Rolle, number> = { MIETER: 0, VIEWER: 1, EDITOR: 2, ADMIN: 3 };
 
 export function rollenRang(rolle: Rolle): number {
   return RANG[rolle];
@@ -52,6 +58,11 @@ export function rolleAusScope(scope: KeyScope): Rolle {
 export function wirksameRolle(akteur: Akteur): Rolle {
   if (akteur.art === "sitzung") return akteur.nutzer.rolle;
   return minimaleRolle(akteur.nutzer.rolle, rolleAusScope(akteur.scope));
+}
+
+/** true für Mieter-Konten (eigener Bereich /mein, keine Verwaltungsrechte). */
+export function istMieter(akteur: Akteur): boolean {
+  return akteur.nutzer.rolle === "MIETER";
 }
 
 /** Lesen ab VIEWER. */

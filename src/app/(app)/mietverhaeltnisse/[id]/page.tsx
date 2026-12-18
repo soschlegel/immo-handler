@@ -9,6 +9,7 @@ import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
+import { ZugangSteuerung } from "@/components/mieter-zugang/zugang-steuerung";
 import { BEENDEN_FELDER, MIETVERHAELTNIS_FELDER } from "@/components/stammdaten/felder";
 import { mieterWerte, mietverhaeltnisWerte } from "@/components/stammdaten/werte";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
@@ -27,6 +28,7 @@ import { oder404 } from "@/server/aktion";
 import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
+import { listeZugaenge } from "@/server/dienste/mieter-zugang";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
 import { aendereMietverhaeltnisAktion, beendeMietverhaeltnisAktion, loescheMietverhaeltnisAktion } from "../aktionen";
@@ -43,12 +45,14 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
   const versteckt = { id: mv.id, baseVersion: String(mv.version) };
   const warmmiete = mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0);
   const zeitraum = zeitraumText(mv.beginn, mv.ende);
-  const [abrechnungen, dokumente, auswahl, emails] = await Promise.all([
+  const [abrechnungen, dokumente, auswahl, emails, zugaenge] = await Promise.all([
     listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
     listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }),
     schreiben ? abrechnungsAuswahl(akteur, mv.wohnung.id) : null,
     listeEmails(akteur, { ort: { art: "mietverhaeltnis", id: mv.id }, proSeite: 20 }),
+    darfVerwalten(akteur) ? listeZugaenge(akteur, mv.id) : null,
   ]);
+  const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
   const abrechnungAnlegen = auswahl ? (
     <AbrechnungDialog
       knopf="Nebenkostenabrechnung anlegen"
@@ -144,7 +148,7 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
                   <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-flaeche-2 text-gedaempft">
                     <UserRound className="size-4" aria-hidden />
                   </span>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium">{m.name}</p>
                     {m.email && (
                       <a
@@ -165,6 +169,17 @@ export default async function MietverhaeltnisSeite({ params }: PageProps<"/mietv
                       </a>
                     )}
                     {!m.email && !m.telefon && <p className="text-gedaempft">Keine Kontaktdaten</p>}
+                    {zugangVon.has(m.id) && (
+                      <ZugangSteuerung
+                        mieterId={m.id}
+                        name={m.name}
+                        hatEmail={Boolean(m.email)}
+                        zugang={{
+                          art: zugangVon.get(m.id)!.art,
+                          linkBis: zugangVon.get(m.id)!.linkBis?.getTime() ?? null,
+                        }}
+                      />
+                    )}
                   </div>
                 </li>
               ))}
