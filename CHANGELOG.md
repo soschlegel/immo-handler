@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.5 – 18.12.2026
+
+Kontakte am Wohnobjekt und am Mietverhältnis.
+
+### Neu
+
+- Wohnobjekt: Abschnitt „Kontakte“ unter den Stammdaten für WEG-Verwaltung, Mietverwaltung, Hausmeister, Verwaltungsbeirat (Vertretung der Eigentümergemeinschaft), Handwerker, Versorger und Sonstige – mit Name oder Firma, Bezeichnung, E-Mail, Telefon, Mobil, Anschrift und Notiz. Nach Rolle gruppiert; E-Mail und Telefon sind anklickbar.
+- Mietverhältnis: Abschnitt „Weitere Kontakte“ unter den Mietern für Personen, die nicht Vertragspartner sind (Bürge, Betreuer, Angehörige, Ansprechpartner, Sonstige).
+- Kontakte anlegen und ändern ab der Rolle Bearbeiter, löschen ab Bearbeiter in der Web-Oberfläche. Wohnobjekte und Mietverhältnisse mit Kontakten lassen sich erst löschen, wenn die Kontakte entfernt sind.
+- REST `/api/v1/kontakte` und MCP-Werkzeuge `liste_kontakte`, `get_kontakt`, `create_kontakt`, `update_kontakt`; `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit. Kein Löschen über Keys.
+
 ## 0.2.3 – 18.12.2026
 
 Schnittstellen: Programme und KI-Assistenten greifen mit einem API-Key auf die Stammdaten zu.

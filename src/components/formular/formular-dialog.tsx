@@ -12,20 +12,36 @@ export interface FormularDialogProps extends Omit<DatenFormularProps, "onErfolg"
   knopf: string;
   knopfVariante?: ButtonVariante;
   icon?: keyof typeof ICONS;
+  /** Nur das Icon zeigen; `knopf` wird zur Beschriftung für Screenreader und zum Tooltip. */
+  nurIcon?: boolean;
   titel: string;
   beschreibung?: ReactNode;
 }
 
 /** Knopf, der ein Formular im Dialog öffnet; schließt nach Erfolg. */
-export function FormularDialog({ knopf, knopfVariante = "sekundaer", icon, titel, beschreibung, ...formular }: FormularDialogProps) {
+export function FormularDialog({
+  knopf,
+  knopfVariante = "sekundaer",
+  icon,
+  nurIcon,
+  titel,
+  beschreibung,
+  ...formular
+}: FormularDialogProps) {
   const [offen, setOffen] = useState(false);
   const Icon = icon ? ICONS[icon] : null;
   return (
     <>
-      <Button variante={knopfVariante} groesse="klein" onClick={() => setOffen(true)}>
-        {Icon && <Icon aria-hidden />}
-        {knopf}
-      </Button>
+      {nurIcon && Icon ? (
+        <Button variante={knopfVariante} groesse="icon" aria-label={knopf} title={knopf} onClick={() => setOffen(true)}>
+          <Icon aria-hidden />
+        </Button>
+      ) : (
+        <Button variante={knopfVariante} groesse="klein" onClick={() => setOffen(true)}>
+          {Icon && <Icon aria-hidden />}
+          {knopf}
+        </Button>
+      )}
       <Dialog
         offen={offen}
         onSchliessen={() => setOffen(false)}

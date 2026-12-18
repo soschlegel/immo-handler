@@ -1,4 +1,5 @@
 import { heute } from "@/lib/datum";
+import { sortiereKontakte } from "@/lib/kontakt-rolle";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -28,13 +29,14 @@ export async function listeWohnobjekte(akteur: Akteur) {
   }));
 }
 
-/** Wohnobjekt mit Hausverwaltung und Wohnungen; je Wohnung das aktuelle Mietverhältnis (oder null). */
+/** Wohnobjekt mit Hausverwaltung, Kontakten und Wohnungen; je Wohnung das aktuelle Mietverhältnis (oder null). */
 export async function holeWohnobjekt(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const w = await db.wohnobjekt.findUnique({
     where: { id },
     include: {
       hausverwaltung: { select: { id: true, name: true } },
+      kontakte: true,
       wohnungen: {
         orderBy: { bezeichnung: "asc" },
         include: {
@@ -48,9 +50,10 @@ export async function holeWohnobjekt(akteur: Akteur, id: string) {
     },
   });
   if (!w) throw new NichtGefundenFehler(UNBEKANNT);
-  const { wohnungen, ...rest } = w;
+  const { wohnungen, kontakte, ...rest } = w;
   return {
     ...rest,
+    kontakte: sortiereKontakte(kontakte),
     wohnungen: wohnungen.map(({ mietverhaeltnisse, ...wohnung }) => ({
       ...wohnung,
       aktuellesMietverhaeltnis: mietverhaeltnisse[0] ?? null,
@@ -96,7 +99,7 @@ export async function loescheWohnobjekt(akteur: Akteur, id: string) {
   await db.$transaction(async (tx) => {
     const w = await tx.wohnobjekt.findUnique({
       where: { id },
-      include: { _count: { select: { wohnungen: true, dokumente: true, emails: true, emailRegeln: true } } },
+      include: { _count: { select: { wohnungen: true, dokumente: true, emails: true, emailRegeln: true, kontakte: true } } },
     });
     if (!w) throw new NichtGefundenFehler(UNBEKANNT);
     pruefeLoeschbar("Das Wohnobjekt", [
@@ -104,6 +107,7 @@ export async function loescheWohnobjekt(akteur: Akteur, id: string) {
       [w._count.dokumente, "Dokument", "Dokumente"],
       [w._count.emails, "E-Mail", "E-Mails"],
       [w._count.emailRegeln, "E-Mail-Regel", "E-Mail-Regeln"],
+      [w._count.kontakte, "Kontakt", "Kontakte"],
     ]);
     await tx.wohnobjekt.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Wohnobjekt", id, { name: w.name });

@@ -68,3 +68,10 @@ export function darfSchreiben(akteur: Akteur): boolean {
 export function darfVerwalten(akteur: Akteur): boolean {
   return akteur.art === "sitzung" && akteur.nutzer.rolle === "ADMIN";
 }
+
+/**
+ * Löschen einer Unterangabe (z. B. eines Kontakts): ab EDITOR, aber nur über die Web-Sitzung, nie über Keys.
+ */
+export function darfUnterangabeLoeschen(akteur: Akteur): boolean {
+  return akteur.art === "sitzung" && hatMindestens(akteur.nutzer.rolle, "EDITOR");
+}

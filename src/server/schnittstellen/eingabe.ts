@@ -3,6 +3,7 @@
 // dort alle Fachregeln. Hier wird nur die Form geprüft und umgesetzt. Reine Funktionen.
 
 import { z } from "zod";
+import { KONTAKT_ROLLEN } from "@/lib/kontakt-rolle";
 import { EingabeFehler } from "@/server/access/fehler";
 import { feldFehlerAus } from "@/server/dienste/schemata";
 
@@ -70,6 +71,34 @@ export const MIETVERHAELTNIS_FELDER = {
   kautionCent: cent(),
   notiz: text(),
   mieter: z.array(mieter, { error: "Bitte eine Liste von Mietern angeben." }).optional(),
+};
+
+const MELDUNG_ROLLE = `Bitte eine Rolle angeben: ${KONTAKT_ROLLEN.join(", ")}.`;
+
+export const KONTAKT_FELDER = {
+  rolle: z
+    .enum(KONTAKT_ROLLEN, { error: MELDUNG_ROLLE })
+    .nullable()
+    .optional()
+    .describe(
+      "Am Wohnobjekt: WEG_VERWALTUNG, MIETVERWALTUNG, HAUSMEISTER, VERWALTUNGSBEIRAT, HANDWERKER, VERSORGER, SONSTIGE. " +
+        "Am Mietverhältnis: BUERGE, BETREUER, ANGEHOERIGE, ANSPRECHPARTNER, SONSTIGE.",
+    ),
+  bezeichnung: text(),
+  name: text(),
+  firma: text(),
+  email: text(),
+  telefon: text(),
+  mobil: text(),
+  anschrift: text(),
+  notiz: text(),
+};
+
+/** Anlegen: genau einer der beiden Orte (prüft der Dienst); danach ist der Ort fest. */
+export const KONTAKT_ANLEGEN_FELDER = {
+  wohnobjektId: text(),
+  mietverhaeltnisId: text(),
+  ...KONTAKT_FELDER,
 };
 
 export const WOHNUNG_ANLEGEN_FELDER = { wohnobjektId: id(), ...WOHNUNG_FELDER };

@@ -11,6 +11,7 @@ import {
   legeHausverwaltungAn,
   listeHausverwaltungen,
 } from "@/server/dienste/hausverwaltungen";
+import { aendereKontakt, holeKontakt, legeKontaktAn, listeKontakte } from "@/server/dienste/kontakte";
 import {
   aendereMietverhaeltnis,
   holeMietverhaeltnis,
@@ -22,6 +23,7 @@ import { aendereWohnung, holeWohnung, legeWohnungAn, listeWohnungen } from "@/se
 import {
   hausverwaltungAus,
   hausverwaltungDetailAus,
+  kontaktAus,
   mietverhaeltnisAus,
   wohnobjektAus,
   wohnobjektDetailAus,
@@ -32,6 +34,8 @@ import {
   ergaenze,
   feldnamenNachAussen,
   HAUSVERWALTUNG_FELDER,
+  KONTAKT_ANLEGEN_FELDER,
+  KONTAKT_FELDER,
   MIETVERHAELTNIS_ANLEGEN_FELDER,
   MIETVERHAELTNIS_FELDER,
   pruefeEingabe,
@@ -202,7 +206,46 @@ const mietverhaeltnisse: Art = {
   },
 };
 
-export const ARTEN: readonly Art[] = [hausverwaltungen, wohnobjekte, wohnungen, mietverhaeltnisse];
+const MELDUNG_KONTAKT_FILTER = "Bitte genau einen Filter angeben: wohnobjekt oder mietverhaeltnis.";
+
+/** Kontakte gibt es nur je Ort: genau einer der beiden Filter ist nötig. */
+function kontaktOrtAusFilter(f: Filter) {
+  const wohnobjekt = f.wohnobjekt as string | undefined;
+  const mietverhaeltnis = f.mietverhaeltnis as string | undefined;
+  if (wohnobjekt && !mietverhaeltnis) return { art: "wohnobjekt", id: wohnobjekt } as const;
+  if (mietverhaeltnis && !wohnobjekt) return { art: "mietverhaeltnis", id: mietverhaeltnis } as const;
+  throw new EingabeFehler({ wohnobjekt: MELDUNG_KONTAKT_FILTER }, MELDUNG_KONTAKT_FILTER);
+}
+
+const kontakte: Art = {
+  name: "kontakte",
+  einzahl: "kontakt",
+  bezeichnung: "Kontakt",
+  filter: [
+    { name: "wohnobjekt", typ: "id", beschreibung: "Kontakte dieses Wohnobjekts (Id). Genau ein Filter ist nötig." },
+    { name: "mietverhaeltnis", typ: "id", beschreibung: "Kontakte dieses Mietverhältnisses (Id). Genau ein Filter ist nötig." },
+  ],
+  anlegenFelder: KONTAKT_ANLEGEN_FELDER,
+  aendernFelder: KONTAKT_FELDER,
+  liste: async (a, f) => (await listeKontakte(a, kontaktOrtAusFilter(f))).map((k) => kontaktAus(k)),
+  hole: async (a, id) => kontaktAus(await holeKontakt(a, id)),
+  anlegen: async (a, eingabe) => {
+    verlangeSchreiben(a);
+    const daten = pruefeEingabe(KONTAKT_ANLEGEN_FELDER, eingabe);
+    return kontaktAus(await mitAussenNamen(() => legeKontaktAn(a, zuDienstEingabe(daten))));
+  },
+  // Der Dienst ersetzt alle Felder; fehlende kommen aus dem gespeicherten Stand. Der Ort ist fest.
+  aendern: async (a, id, baseVersion, eingabe) => {
+    verlangeSchreiben(a);
+    verlangeBaseVersion(baseVersion);
+    const daten = pruefeEingabe(KONTAKT_FELDER, eingabe);
+    const gespeichert = kontaktAus(await holeKontakt(a, id));
+    const alles = ergaenze(KONTAKT_FELDER, gespeichert, daten);
+    return kontaktAus(await mitAussenNamen(() => aendereKontakt(a, id, baseVersion, zuDienstEingabe(alles))));
+  },
+};
+
+export const ARTEN: readonly Art[] = [hausverwaltungen, wohnobjekte, wohnungen, mietverhaeltnisse, kontakte];
 
 export function findeArt(name: string): Art | undefined {
   return ARTEN.find((a) => a.name === name);

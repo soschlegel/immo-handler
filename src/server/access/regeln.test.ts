@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   darfLesen,
   darfSchreiben,
+  darfUnterangabeLoeschen,
   darfVerwalten,
   hatMindestens,
   istRolle,
@@ -82,5 +83,16 @@ describe("darfLesen / darfSchreiben / darfVerwalten", () => {
     expect(darfLesen(akteur)).toBe(lesen);
     expect(darfSchreiben(akteur)).toBe(schreiben);
     expect(darfVerwalten(akteur)).toBe(verwalten);
+  });
+});
+
+describe("darfUnterangabeLoeschen (z. B. Kontakt)", () => {
+  it("ab EDITOR über die Sitzung, nie über Keys", () => {
+    expect(darfUnterangabeLoeschen(sitzung("VIEWER"))).toBe(false);
+    expect(darfUnterangabeLoeschen(sitzung("EDITOR"))).toBe(true);
+    expect(darfUnterangabeLoeschen(sitzung("ADMIN"))).toBe(true);
+    expect(darfUnterangabeLoeschen(key("ADMIN", "WRITE"))).toBe(false);
+    expect(darfUnterangabeLoeschen(key("EDITOR", "WRITE"))).toBe(false);
+    expect(darfUnterangabeLoeschen(key("ADMIN", "READ"))).toBe(false);
   });
 });

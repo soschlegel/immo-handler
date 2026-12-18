@@ -204,6 +204,7 @@ model Wohnobjekt {
   dokumente      Dokument[]
   emails         Email[]
   emailRegeln    EmailRegel[]
+  kontakte       Kontakt[]
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -259,6 +260,7 @@ model Mietverhaeltnis {
   dokumente    Dokument[]
   emails       Email[]
   emailRegeln  EmailRegel[]
+  kontakte     Kontakt[]
 
   @@index([wohnungId, beginn])
   @@index([ende])
@@ -276,6 +278,52 @@ model Mieter {
 
   mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
 
+  @@index([mietverhaeltnisId])
+  @@index([email])
+}
+
+// ---------------------------------------------------------------------------
+// Kontakte (Paket „Kontakte“): Ansprechpartner am Wohnobjekt oder am Mietverhältnis
+// ---------------------------------------------------------------------------
+
+/// Reihenfolge = Anzeige-Reihenfolge. Welche Rolle an welchem Ort erlaubt ist: src/lib/kontakt-rolle.ts.
+enum KontaktRolle {
+  WEG_VERWALTUNG
+  MIETVERWALTUNG
+  HAUSMEISTER
+  VERWALTUNGSBEIRAT
+  HANDWERKER
+  VERSORGER
+  BUERGE
+  BETREUER
+  ANGEHOERIGE
+  ANSPRECHPARTNER
+  SONSTIGE
+}
+
+/// Genau ein Ort (wohnobjektId | mietverhaeltnisId); prüft der Dienst, zusätzlich CHECK in der Migration.
+model Kontakt {
+  id                String       @id @default(cuid())
+  rolle             KontaktRolle
+  /// freie Zusatzangabe, z. B. „Vorsitzender Beirat“
+  bezeichnung       String?
+  name              String
+  firma             String?
+  email             String?
+  telefon           String?
+  mobil             String?
+  anschrift         String?
+  notiz             String?
+  wohnobjektId      String?
+  mietverhaeltnisId String?
+  version           Int          @default(1)
+  erstelltAm        DateTime     @default(now())
+  geaendertAm       DateTime     @updatedAt
+
+  wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+
+  @@index([wohnobjektId])
   @@index([mietverhaeltnisId])
   @@index([email])
 }
