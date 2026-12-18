@@ -17,6 +17,13 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Vor jeder Arbeit le
 | Unit-Tests | `npm test` (einzelne Datei: `npx vitest run pfad`) |
 | Build | `npm run build` |
 
+Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, Details in `.agent-run.log`):
+
+- Einrichten (Worktree, Branch, Datenbanken, `.env`, Port): `node .claude/skills/paket-einrichten/einrichten.mjs <paket>`
+- Prüfen (Typprüfung, Lint, Vitest): `node .claude/skills/paket-pruefen/pruefen.mjs [--nur <pfad>]`
+- Ansehen (angemeldet, Bilder nach `.agent-bilder/`): `node .claude/skills/ansehen/ansehen.mjs / /hilfe [--dunkel]`
+- Abschließen (erst mit `--trocken`): `node .claude/skills/paket-abschliessen/abschliessen.mjs <paket> --trocken`
+
 ## Projektregeln
 
 - Sprache: Deutsch in Oberfläche, Doku, Commits. Bezeichner im Code deutsch für Fachbegriffe (`Wohnobjekt`, `Mietverhaeltnis`), englisch für Technik.

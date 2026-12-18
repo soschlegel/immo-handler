@@ -25,3 +25,7 @@ next-env.d.ts
 .DS_Store
 *.pem
 *.log
+
+# Agenten-Skills (.claude/skills): Protokoll und Bilder
+.agent-run.log
+/.agent-bilder/
