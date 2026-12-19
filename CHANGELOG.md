@@ -36,6 +36,8 @@ Geheimnisse, strengere Anmeldung, vollständiger Rechte-Test.
   `starteGmailVerbindung` und `schliesseGmailVerbindungAb` neu im Rechte-Test.
 - Datei-Routen von Eingang und Mieter-Dokumenten nutzen `dateiAntwort` (gleiche Kopfzeilen überall).
 - Skill `paket-abschliessen`: meldet nicht eingecheckte Änderungen im Hauptrepo als eigene Zeile (WARNUNG).
+- Skills unter `.claude/skills/` aus der Skills-Vorlage 1.0.0 übernommen: Projektwerte in `projekt.json`, Abgleich mit
+  der Vorlage per `abgleich.mjs`; `ansehen` meldet je Seite CSP-Verstöße und Konsolenfehler (`--streng`: FEHLER).
 
 ## 0.2.18 – 19.12.2026
 

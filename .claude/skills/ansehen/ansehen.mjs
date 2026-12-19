@@ -1,52 +1,61 @@
 #!/usr/bin/env node
-// Skill ansehen: Entwicklungsserver (`npm run dev`) des aktuellen Worktrees
-// oder Hauptrepos starten, über die Entwicklungs-Anmeldung anmelden, Seiten
-// in drei Breiten fotografieren und den Server samt Kindprozessen beenden —
-// auch bei Fehlern. Aufruf siehe SKILL.md.
+// Skill ansehen: Entwicklungsserver (Befehl aus projekt.json) des aktuellen
+// Worktrees oder Hauptrepos starten, über die Entwicklungs-Anmeldung anmelden,
+// Seiten in drei Breiten fotografieren, je Seite CSP-Verstöße und
+// Konsolenfehler melden und den Server samt Kindprozessen beenden — auch bei
+// Fehlern. Aufruf siehe SKILL.md.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { Run, killTree, npmCommand, portInUse, readEnvFile, requireFrom, worktreeRoot } from "../_gemeinsam/ablauf.mjs";
-import { checkPagePath, devPort, imageName, parseArgs } from "../_gemeinsam/logik.mjs";
+import { Run, SKILLS_REPO, killTree, ladeKonfiguration, portInUse, programm, readEnvFile, requireFrom, worktreeRoot } from "../_gemeinsam/ablauf.mjs";
+import { checkPagePath, devPort, imageName, isLoginPath, parseArgs } from "../_gemeinsam/logik.mjs";
+import { bewerteBrowserMeldungen, ordneBrowserMeldungen } from "../_gemeinsam/meldungen.mjs";
 
 const WIDTHS = [390, 900, 1440];
 const OUT_DIR = ".agent-bilder";
-const SELF_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 function fail(/** @type {string} */ msg) {
   console.log(`FEHLER   ${msg}`);
   process.exit(1);
 }
 
-const args = parseArgs(process.argv.slice(2), { flags: ["--dunkel"] });
+const konfig = ladeKonfiguration();
+const cfg = konfig.ansehen;
+const args = parseArgs(process.argv.slice(2), { flags: ["--dunkel", "--streng"] });
 if ("error" in args) fail(args.error ?? "");
 const pages = args.positional;
 const dark = args.flags.has("--dunkel");
-if (pages.length === 0) fail("Aufruf: ansehen.mjs <pfad…> [--dunkel]");
+const strict = args.flags.has("--streng");
+if (pages.length === 0) fail("Aufruf: ansehen.mjs <pfad…> [--dunkel] [--streng]");
 for (const p of pages) if (!checkPagePath(p)) fail(`Ungültiger Seitenpfad ${p} (muss mit / beginnen).`);
 
 const root = await worktreeRoot(process.cwd());
 if (!existsSync(path.join(root, "node_modules"))) fail("node_modules fehlt — erst einrichten (npm ci).");
 const dotenv = readEnvFile(path.join(root, ".env"));
-const port = devPort(dotenv);
-if (port === null) fail(`Kein gültiger Port (PORT oder AUTH_URL) in ${path.join(root, ".env")}.`);
+const port = devPort(dotenv, konfig);
+if (port === null) fail(`Kein gültiger Port (${konfig.ports.variablen.join(" oder ")}) in ${path.join(root, ".env")}.`);
 if (await portInUse(/** @type {number} */ (port))) fail(`Port ${port} ist schon belegt — läuft noch ein Server dieses Worktrees?`);
+/** @type {string | null} */
+let loginValue = null;
+if (cfg.anmeldung.feld) {
+  loginValue = dotenv[cfg.anmeldung.feld.wertAusEnv] ?? null;
+  if (!loginValue) fail(`${cfg.anmeldung.feld.wertAusEnv} fehlt in ${path.join(root, ".env")} (Wert für das Anmeldefeld).`);
+}
 
 // Playwright aus dem Worktree, sonst aus dem Checkout der Skills (Hauptrepo).
 /** @type {typeof import("playwright")} */
 let playwright;
 try {
-  playwright = requireFrom("playwright", [root, path.resolve(SELF_DIR, "..", "..", "..")]);
+  playwright = requireFrom(cfg.playwrightPaket, [root, SKILLS_REPO]);
 } catch {
-  fail("Playwright fehlt — im Hauptrepo `npm ci` ausführen.");
+  fail(`${cfg.playwrightPaket} fehlt — im Hauptrepo \`npm ci\` ausführen.`);
 }
 const { chromium } = /** @type {typeof import("playwright")} */ (playwright);
 if (!existsSync(chromium.executablePath())) fail("Chromium für Playwright fehlt — einmal `npx playwright install chromium` ausführen.");
 
 const base = `http://localhost:${port}`;
-const run = new Run(root, `ansehen ${pages.join(" ")}${dark ? " --dunkel" : ""}`);
+const run = new Run(root, `ansehen ${pages.join(" ")}${dark ? " --dunkel" : ""}${strict ? " --streng" : ""}`);
 const outDir = path.join(root, OUT_DIR);
 mkdirSync(outDir, { recursive: true });
 
@@ -67,6 +76,25 @@ for (const sig of /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"])) {
   });
 }
 
+/**
+ * Sammelt CSP-Verstöße (Ereignis im Browser) und Konsolenfehler einer Seite.
+ * @param {import("playwright").BrowserContext} ctx @param {import("playwright").Page} page
+ * @param {{ cspEreignisse: string[], konsole: string[] }} sammlung
+ */
+async function beobachte(ctx, page, sammlung) {
+  await ctx.addInitScript(() => {
+    const w = /** @type {any} */ (window);
+    w.__agentCsp = [];
+    document.addEventListener("securitypolicyviolation", (e) => {
+      w.__agentCsp.push(`${e.effectiveDirective} blockiert ${e.blockedURI || "(inline)"} (${e.sourceFile || "?"}:${e.lineNumber})`);
+    });
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error") sammlung.konsole.push(m.text().slice(0, 500));
+  });
+  page.on("pageerror", (e) => sammlung.konsole.push(`Seitenfehler: ${e.message.slice(0, 500)}`));
+}
+
 /** @type {string[]} */
 const images = [];
 /** @type {import("playwright").Browser | null} */
@@ -75,11 +103,10 @@ try {
   const started = await run.task(`Server auf Port ${port}`, async () => {
     // Werte der .env ausdrücklich setzen: Variablen der aufrufenden Shell
     // (etwa DATABASE_URL) sollen nicht gewinnen.
-    const env = { ...process.env, ...dotenv, NODE_ENV: "development", PORT: String(port) };
-    const [node, npm] = npmCommand();
-    const cmd = [...npm, "run", "dev", "--", "--port", String(port)];
-    run.write(`\n--- Server: npm ${cmd.slice(1).join(" ")} (in ${root})\n`);
-    const child = spawn(node, cmd, { cwd: root, env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: process.platform !== "win32" });
+    const env = { ...process.env, ...dotenv, ...konfig.prozessEnv, ...cfg.serverEnv, PORT: String(port) };
+    const [cmd, cmdArgs] = programm(cfg.server, root, { port: /** @type {number} */ (port) });
+    run.write(`\n--- Server: ${[cmd, ...cmdArgs].join(" ")} (in ${root})\n`);
+    const child = spawn(cmd, cmdArgs, { cwd: root, env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: process.platform !== "win32" });
     server = child;
     let output = "";
     const onData = (/** @type {Buffer} */ d) => {
@@ -91,17 +118,18 @@ try {
     const deadline = Date.now() + 240_000;
     while (Date.now() < deadline) {
       if (child.exitCode !== null) throw new Error(`Server beendet (Exit ${child.exitCode}).\n${output}`);
-      const ok = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(10_000) }).then(
+      const ok = await fetch(`${base}${cfg.gesundheit}`, { signal: AbortSignal.timeout(10_000) }).then(
         (r) => r.ok,
         () => false,
       );
       if (ok) return;
       await new Promise((r) => setTimeout(r, 1000));
     }
-    throw new Error(`/api/health nach 240 s nicht erreichbar (Datenbank läuft?).\n${output}`);
+    throw new Error(`${cfg.gesundheit} nach 240 s nicht erreichbar (Datenbank läuft?).\n${output}`);
   });
   if (!started.ok) throw new Error("abbruch");
 
+  const { seite, knopf, feld, hinweis } = cfg.anmeldung;
   const login = await run.task("Entwicklungs-Anmeldung", async () => {
     // Deutsche Browser-Oberfläche: Datumsfelder zeigen dann TT.MM.JJJJ statt mm/dd/yyyy.
     browser = await chromium.launch({ args: ["--lang=de-DE"] });
@@ -110,16 +138,15 @@ try {
       const page = await ctx.newPage();
       // Erster Aufruf im Entwicklungsmodus übersetzt die Seite erst — großzügige Fristen.
       page.setDefaultTimeout(180_000);
-      await page.goto(`${base}/anmelden`);
-      if (new URL(page.url()).pathname === "/anmelden") {
-        const button = page.getByRole("button", { name: "Als Test-Admin anmelden" });
-        if ((await button.count()) === 0) {
-          throw new Error("Kein Knopf „Entwicklungs-Anmeldung“ — Datenbankname muss auf _dev enden, NODE_ENV nicht production.");
-        }
-        await button.click();
-        await page.waitForURL((u) => u.pathname !== "/anmelden" || u.searchParams.has("fehler") || u.searchParams.has("error"));
+      await page.goto(`${base}${seite}`);
+      if (isLoginPath(new URL(page.url()).pathname, seite)) {
+        if (feld) await page.getByLabel(feld.beschriftung).fill(/** @type {string} */ (loginValue));
+        const button = page.getByRole("button", { name: knopf });
+        if ((await button.count()) === 0) throw new Error(`Kein Knopf „${knopf}“ auf ${seite}${hinweis ? ` — ${hinweis}` : ""}`);
+        await button.first().click();
+        await page.waitForURL((u) => !isLoginPath(u.pathname, seite) || u.searchParams.has("fehler") || u.searchParams.has("error"));
       }
-      if (new URL(page.url()).pathname === "/anmelden") throw new Error(`Anmeldung abgelehnt (${new URL(page.url()).search}).`);
+      if (isLoginPath(new URL(page.url()).pathname, seite)) throw new Error(`Anmeldung abgelehnt (${new URL(page.url()).search}).`);
       return await ctx.storageState();
     } finally {
       await ctx.close();
@@ -128,6 +155,8 @@ try {
   if (!login.ok) throw new Error("abbruch");
 
   for (const p of pages) {
+    /** @type {{ cspEreignisse: string[], konsole: string[] }} */
+    const sammlung = { cspEreignisse: [], konsole: [] };
     await run.task(`Seite ${p}`, async () => {
       for (const width of WIDTHS) {
         const ctx = await /** @type {import("playwright").Browser} */ (browser).newContext({
@@ -139,24 +168,33 @@ try {
         });
         try {
           const page = await ctx.newPage();
+          await beobachte(ctx, page, sammlung);
           page.setDefaultTimeout(180_000);
           const target = new URL(p, base);
           if (target.origin !== base) throw new Error(`Fremde Adresse ${p}`);
           const res = await page.goto(target.toString());
           await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
-          // Das „N“ der Next-Entwicklerwerkzeuge verdeckt sonst Inhalt (gibt es nur in `next dev`).
-          await page.addStyleTag({ content: "nextjs-portal{display:none!important}" }).catch(() => {});
+          // Etwa Overlays der Entwicklerwerkzeuge, die sonst Inhalt verdecken (projekt.json, ausblendenCss).
+          if (cfg.ausblendenCss) await page.addStyleTag({ content: cfg.ausblendenCss }).catch(() => {});
           const file = path.join(outDir, imageName(p, width, dark));
           await page.screenshot({ path: file, fullPage: true });
           images.push(file);
+          const csp = await page.evaluate(() => /** @type {string[]} */ (/** @type {any} */ (window).__agentCsp ?? [])).catch(() => []);
+          sammlung.cspEreignisse.push(...csp);
           const status = res?.status() ?? 0;
-          if (new URL(page.url()).pathname === "/anmelden") throw new Error(`${width}px: nicht angemeldet (auf /anmelden umgeleitet), Bild: ${file}`);
+          if (isLoginPath(new URL(page.url()).pathname, seite)) throw new Error(`${width}px: nicht angemeldet (auf ${seite} umgeleitet), Bild: ${file}`);
           if (status >= 400) throw new Error(`${width}px: HTTP ${status}, Bild: ${file}`);
         } finally {
           await ctx.close();
         }
       }
     });
+    // Eine Zeile je Seite, Einzelheiten nur ins Log.
+    const m = ordneBrowserMeldungen(sammlung);
+    const urteil = bewerteBrowserMeldungen(m, strict);
+    const details = [...m.csp.map((c) => `CSP: ${c}`), ...m.konsole.map((k) => `Konsole: ${k}`)];
+    run.write(`--- Browser ${p}: ${urteil.detail}\n${details.map((d) => `    ${d}\n`).join("")}`);
+    run.report(urteil.status, `Browser ${p}`, null, urteil.detail, details.join("\n"));
   }
 } catch (err) {
   if (!(err instanceof Error && err.message === "abbruch")) {

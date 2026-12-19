@@ -1,0 +1,73 @@
+{
+  "beschreibung": "Projektwerte der Immobilienverwaltung für die Paket-Skills. Die Skills selbst kommen aus der Skills-Vorlage (Felder dort im README.md).",
+  "praefix": "immo",
+  "integrationsbranch": "aufbau",
+  "worktreeOrdner": "{repo}-{paket}",
+  "reservierteNamen": ["dev", "test", "e2e", "main", "aufbau"],
+  "geschuetzt": {
+    "datenbanken": ["immo_dev", "immo_test"],
+    "namensteile": ["digitalbrain", "digital-brain"]
+  },
+  "datenbank": {
+    "container": "immo-pg",
+    "hostPort": 5433,
+    "suffixe": ["dev", "test"]
+  },
+  "ports": {
+    "hauptrepo": 3000,
+    "erster": 3010,
+    "schritt": 10,
+    "bis": 4000,
+    "versatz": [],
+    "variablen": ["PORT", "AUTH_URL"]
+  },
+  "env": {
+    "DATABASE_URL": "{datenbankUrl:dev}",
+    "DATABASE_URL_TEST": "{datenbankUrl:test}",
+    "PORT": "{port}",
+    "AUTH_URL": "http://localhost:{port}",
+    "DATA_DIR": "{worktree}/daten"
+  },
+  "envInAnfuehrungszeichen": false,
+  "geheimnis": {
+    "variable": "AUTH_SECRET",
+    "platzhalter": [""]
+  },
+  "prozessEnv": {
+    "PRISMA_HIDE_UPDATE_MESSAGE": "1"
+  },
+  "einrichten": {
+    "vorDatenbanken": [
+      { "name": "prisma generate", "node": ["node_modules/prisma/build/index.js", "generate"] }
+    ],
+    "jeDatenbank": {
+      "variable": "DATABASE_URL",
+      "schritte": [
+        { "name": "migrate deploy", "node": ["node_modules/prisma/build/index.js", "migrate", "deploy"] }
+      ]
+    },
+    "nachDatenbanken": [],
+    "playwrightChromium": true
+  },
+  "pruefen": {
+    "schritte": [
+      { "name": "prisma validate", "node": ["node_modules/prisma/build/index.js", "validate"], "abbrechen": true },
+      { "name": "typecheck", "npm": ["run", "typecheck"] },
+      { "name": "lint", "npm": ["run", "lint"] },
+      { "name": "vitest", "node": ["node_modules/vitest/vitest.mjs", "run"], "vitest": true }
+    ],
+    "nurUnter": ""
+  },
+  "ansehen": {
+    "playwrightPaket": "playwright",
+    "server": { "npm": ["run", "dev", "--", "--port", "{port}"] },
+    "serverEnv": { "NODE_ENV": "development" },
+    "gesundheit": "/api/health",
+    "anmeldung": {
+      "seite": "/anmelden",
+      "knopf": "Als Test-Admin anmelden",
+      "hinweis": "Datenbankname muss auf _dev enden, NODE_ENV nicht production."
+    },
+    "ausblendenCss": "nextjs-portal{display:none!important}"
+  }
+}

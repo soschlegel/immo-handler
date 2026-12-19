@@ -1,17 +1,69 @@
 // Seiteneffekte der Agenten-Skills: Schritte ausführen und protokollieren,
-// Git, Prozesse, Datenbank. Externe Programme nur mit Argumentlisten
-// (execFile/spawn ohne Shell). Reine Logik steht in logik.mjs.
+// Git, Prozesse, Datenbank, Konfiguration laden. Externe Programme nur mit
+// Argumentlisten (execFile/spawn ohne Shell). Reine Logik steht in logik.mjs,
+// konfiguration.mjs und meldungen.mjs.
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { connect } from "node:net";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { excerpt, formatDuration, parseEnv, parseProcessLines } from "./logik.mjs";
+import { KONFIG_DATEI, ersetzePlatzhalter, pruefeKonfiguration } from "./konfiguration.mjs";
+import { parseEnv, parseProcessLines } from "./logik.mjs";
+import { excerpt, formatDuration } from "./meldungen.mjs";
 
 export { samePath } from "./logik.mjs";
 
 export const WINDOWS = process.platform === "win32";
+
+/** Ordner der Skills (`.claude/skills`), in dem auch projekt.json liegt. */
+export const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+/** Wurzel des Checkouts, aus dem die Skills laufen (für node_modules). */
+export const SKILLS_REPO = path.resolve(SKILLS_DIR, "..", "..");
+
+/**
+ * Liest und prüft `.claude/skills/projekt.json`. Fehlt sie oder ist sie
+ * ungültig: Meldung und Exit 1 — es wird nichts geraten.
+ * @returns {import("./konfiguration.mjs").Konfiguration}
+ */
+export function ladeKonfiguration() {
+  const datei = path.join(SKILLS_DIR, KONFIG_DATEI);
+  const abbruch = (/** @type {string} */ text) => {
+    console.log(`FEHLER   ${text}`);
+    process.exit(1);
+  };
+  if (!existsSync(datei)) {
+    abbruch(`${datei} fehlt — die Skills brauchen die Projektwerte dort (Muster: projekt.beispiel.json der Skills-Vorlage, Felder im README der Vorlage).`);
+  }
+  /** @type {unknown} */
+  let roh;
+  try {
+    roh = JSON.parse(readFileSync(datei, "utf8").replace(/^﻿/, ""));
+  } catch (err) {
+    abbruch(`${datei} ist kein gültiges JSON: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  const r = pruefeKonfiguration(roh);
+  if (!r.ok) abbruch(`${datei} ist ungültig:\n${r.fehler.map((f) => `    - ${f}`).join("\n")}`);
+  return /** @type {{ konfig: import("./konfiguration.mjs").Konfiguration }} */ (r).konfig;
+}
+
+/**
+ * Befehl aus der Konfiguration: `node` (Skript relativ zur Wurzel) oder `npm`;
+ * Platzhalter wie {port} in den Argumenten werden ersetzt.
+ * @param {import("./konfiguration.mjs").Programm} prog @param {string} root
+ * @param {Parameters<typeof ersetzePlatzhalter>[1]} [werte]
+ * @returns {[string, string[]]}
+ */
+export function programm(prog, root, werte = {}) {
+  const sub = (/** @type {string[]} */ a) => a.map((x) => ersetzePlatzhalter(x, werte));
+  if (prog.node) {
+    const [skript, ...rest] = prog.node;
+    return [process.execPath, [path.join(root, ...skript.split(/[\\/]/)), ...sub(rest)]];
+  }
+  const [node, npm] = npmCommand();
+  return [node, [...npm, ...sub(prog.npm ?? [])]];
+}
 
 const LABELS = { ok: "ok     ", WARNUNG: "WARNUNG", FEHLER: "FEHLER " };
 
@@ -38,13 +90,13 @@ export class Run {
   }
 
   /**
-   * @param {"ok" | "WARNUNG" | "FEHLER" | boolean} status @param {string} label @param {number} ms
+   * @param {"ok" | "WARNUNG" | "FEHLER" | boolean} status @param {string} label @param {number | null} ms ohne Dauer: null
    * @param {string} [detail] @param {string} [output]
    */
   report(status, label, ms, detail, output) {
     const s = status === true ? "ok" : status === false ? "FEHLER" : status;
-    const extra = detail ? `, ${detail}` : "";
-    console.log(`${LABELS[s]}  ${label} (${formatDuration(ms)}${extra})`);
+    const parts = [ms === null ? "" : formatDuration(ms), detail ?? ""].filter(Boolean);
+    console.log(`${LABELS[s]}  ${label}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`);
     if (s === "WARNUNG") this.warned = true;
     if (s === "FEHLER") {
       this.failed = true;
@@ -119,6 +171,23 @@ export class Run {
   }
 }
 
+/**
+ * Ein Schritt aus der Konfiguration (einrichten, pruefen). Mit `nurWennFehlt`
+ * nur, wenn es den Pfad im Worktree nicht gibt (sonst nur ein Log-Eintrag).
+ * Ergebnis: true, wenn nicht FEHLER.
+ * @param {Run} run @param {import("./konfiguration.mjs").Schritt} schritt
+ * @param {{ root: string, env: NodeJS.ProcessEnv, label?: string, extraArgs?: string[], werte?: Parameters<typeof ersetzePlatzhalter>[1],
+ *   judge?: (code: number | null, output: string) => { status: "ok" | "WARNUNG" | "FEHLER", detail?: string } }} o
+ */
+export async function konfigSchritt(run, schritt, { root, env, label = schritt.name, extraArgs = [], werte, judge }) {
+  if (schritt.nurWennFehlt && existsSync(path.join(root, ...schritt.nurWennFehlt.split(/[\\/]/)))) {
+    run.write(`--- ${label}: übersprungen (${schritt.nurWennFehlt} vorhanden)\n`);
+    return true;
+  }
+  const [cmd, args] = programm(schritt, root, werte);
+  return run.step(label, cmd, [...args, ...extraArgs], { cwd: root, env, judge });
+}
+
 /** Beendet einen Prozess samt Kindprozessen (synchron, auch im exit-Handler nutzbar). Nur für selbst gestartete Prozesse. @param {number | undefined} pid */
 export function killTree(pid) {
   if (!pid) return;
@@ -162,7 +231,7 @@ export async function git(args, cwd) {
   return (await exec("git", args, { cwd })).trim();
 }
 
-/** Gibt es die Referenz (z. B. refs/remotes/origin/aufbau)? @param {string} ref @param {string} cwd */
+/** Gibt es die Referenz (z. B. refs/remotes/origin/main)? @param {string} ref @param {string} cwd */
 export async function refExists(ref, cwd) {
   return git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], cwd).then(
     () => true,
@@ -273,7 +342,7 @@ export function portInUse(port) {
 
 // Eine Zeile je Prozess, Felder per Tab getrennt, UTF-8, ohne Fortschrittsanzeige.
 // Kein JSON: Eine einzige kaputte Stelle (Steuerzeichen, Fortschritts-CLIXML
-// beim ersten Start) ließ in der Vorlage den ganzen Lauf scheitern.
+// beim ersten Start) ließ in einem früheren Stand den ganzen Lauf scheitern.
 const PS_LIST = [
   "$ProgressPreference='SilentlyContinue'",
   "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8",

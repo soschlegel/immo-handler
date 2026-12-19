@@ -25,8 +25,10 @@ Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, 
 
 - Einrichten (Worktree, Branch, Datenbanken, `.env`, Port): `node .claude/skills/paket-einrichten/einrichten.mjs <paket>`
 - Prüfen (Prisma-Schema, Typprüfung, Lint, Vitest): `node .claude/skills/paket-pruefen/pruefen.mjs [--nur <pfad>]`
-- Ansehen (angemeldet, Bilder nach `.agent-bilder/`): `node .claude/skills/ansehen/ansehen.mjs / /hilfe [--dunkel]`
+- Ansehen (angemeldet, Bilder nach `.agent-bilder/`, je Seite eine Zeile zu CSP-Verstößen und Konsolenfehlern): `node .claude/skills/ansehen/ansehen.mjs / /hilfe [--dunkel] [--streng]`
 - Abschließen (erst mit `--trocken`): `node .claude/skills/paket-abschliessen/abschliessen.mjs <paket> --trocken`
+
+Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills“ im Brain-Topic „Allgemeine Vorgaben“). Projektwerte (Präfix `immo`, Branch `aufbau`, Ports, Prüfschritte, Anmeldung für `ansehen` …) stehen nur in `.claude/skills/projekt.json`, die übernommene Vorlagen-Version in `.claude/skills/VORLAGE_VERSION`. Änderungen an den Skills gehen zuerst in die Vorlage und kommen dann per `node <vorlage>/abgleich.mjs <repo> --uebernehmen` hierher; `node <vorlage>/abgleich.mjs <repo>` zeigt Abweichungen (Exit 1). Hier nur `projekt.json` von Hand ändern.
 
 ## Projektregeln
 

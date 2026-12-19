@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   baseRef,
+  belongsToPackage,
   buildPackageEnv,
   checkPackageName,
   checkPagePath,
@@ -10,96 +11,141 @@ import {
   databasesToDrop,
   devPort,
   imageName,
+  isLoginPath,
   isProtectedDatabase,
-  judgeVitest,
-  mainRepoDirtyWarning,
+  packageDatabaseName,
   parseEnv,
   parseProcessLines,
-  parseVitestSummary,
   portCandidates,
   refuseRemoval,
   selectProcesses,
+  worktreePathFor,
 } from "./logik.mjs";
+import { testKonfig } from "./testkonfig.mjs";
+
+const k = testKonfig();
 
 describe("checkPackageName", () => {
   it("nimmt kurze, kleine Namen", () => {
-    expect(checkPackageName("probe")).toEqual({ ok: true, name: "probe" });
-    expect(checkPackageName("paket2")).toEqual({ ok: true, name: "paket2" });
+    expect(checkPackageName("probe", k)).toEqual({ ok: true, name: "probe" });
+    expect(checkPackageName("paket2", k)).toEqual({ ok: true, name: "paket2" });
   });
   it("lehnt Trenner, Großbuchstaben und Unsinn ab", () => {
     for (const n of ["a", "Probe", "pa-ket", "pa_ket", "2paket", "../x", "", "x".repeat(22), undefined]) {
-      expect(checkPackageName(n).ok).toBe(false);
+      expect(checkPackageName(n, k).ok).toBe(false);
     }
   });
-  it("lehnt reservierte Namen ab", () => {
-    for (const n of ["dev", "test", "e2e", "main", "aufbau", "digitalbrain"]) expect(checkPackageName(n).ok).toBe(false);
+  it("lehnt reservierte Namen und geschützte Namensteile ab", () => {
+    for (const n of ["dev", "test", "e2e", "main", "integration", "fremdprojekt", "xfremdprojekt"]) expect(checkPackageName(n, k).ok).toBe(false);
   });
 });
 
 describe("Datenbanken", () => {
-  const vorhanden = ["immo_dev", "immo_test", "immo_probe_dev", "immo_probe_test", "immo_probex_dev", "immo_pro_dev", "digitalbrain", "digitalbrain_probe_dev", "postgres"];
-  it("löscht nur die des Pakets", () => {
-    expect(databasesToDrop("probe", vorhanden)).toEqual(["immo_probe_dev", "immo_probe_test"]);
-    expect(databasesToDrop("pro", vorhanden)).toEqual(["immo_pro_dev"]);
+  const vorhanden = ["app_dev", "app_test", "app_probe_dev", "app_probe_test", "app_probex_dev", "app_pro_dev", "app_probe", "fremdprojekt", "app_fremdprojekt_dev", "postgres"];
+  it("benennt nach Präfix, Paket und Suffix", () => {
+    expect(packageDatabaseName("probe", "dev", k)).toBe("app_probe_dev");
+    expect(packageDatabaseName("probe", "", k)).toBe("app_probe");
   });
-  it("schützt Haupt-, System- und digitalbrain-Datenbanken", () => {
-    for (const n of ["immo_dev", "immo_test", "postgres", "template1", "digitalbrain", "immo_digitalbrain_dev"]) expect(isProtectedDatabase(n)).toBe(true);
-    expect(isProtectedDatabase("immo_probe_dev")).toBe(false);
+  it("löscht nur die des Pakets", () => {
+    expect(databasesToDrop("probe", vorhanden, k)).toEqual(["app_probe_dev", "app_probe_test"]);
+    expect(databasesToDrop("pro", vorhanden, k)).toEqual(["app_pro_dev"]);
+  });
+  it("nimmt <praefix>_<paket> ohne Suffix nur, wenn das leere Suffix konfiguriert ist", () => {
+    expect(belongsToPackage("probe", "app_probe", k)).toBe(false);
+    const mitLeer = { ...k, datenbank: { ...k.datenbank, suffixe: ["", "test"] } };
+    expect(databasesToDrop("probe", vorhanden, mitLeer)).toEqual(["app_probe", "app_probe_dev", "app_probe_test"]);
+  });
+  it("schützt Haupt-, System- und Datenbanken mit geschütztem Namensteil", () => {
+    for (const n of ["app_dev", "app_test", "postgres", "template1", "fremdprojekt", "app_fremdprojekt_dev", "anders_probe_dev"]) {
+      expect(isProtectedDatabase(n, k)).toBe(true);
+    }
+    expect(isProtectedDatabase("app_probe_dev", k)).toBe(false);
   });
   it("liefert nichts für ungültige Paketnamen", () => {
-    expect(databasesToDrop("dev", ["immo_dev", "immo_dev_dev"])).toEqual([]);
-    expect(databasesToDrop("", vorhanden)).toEqual([]);
+    expect(databasesToDrop("dev", ["app_dev", "app_dev_dev"], k)).toEqual([]);
+    expect(databasesToDrop("", vorhanden, k)).toEqual([]);
   });
 });
 
 describe("Ports", () => {
-  it("wählt Zehner ab 3010 und überspringt belegte", () => {
-    expect(portCandidates([]).slice(0, 2)).toEqual([3010, 3020]);
-    expect(portCandidates([3010, 3030])[0]).toBe(3020);
-    expect(portCandidates([])).not.toContain(3000);
+  it("wählt Schritte ab dem ersten Port und überspringt belegte", () => {
+    expect(portCandidates([], k).slice(0, 2)).toEqual([3010, 3020]);
+    expect(portCandidates([3010, 3030], k)[0]).toBe(3020);
+    expect(portCandidates([], k)).not.toContain(3000);
+  });
+  it("beachtet den Versatz (zweiter Port je Worktree)", () => {
+    const kv = { ...k, ports: { ...k.ports, erster: 3010, bis: 3200, versatz: [200] } };
+    expect(portCandidates([3210], kv)[0]).toBe(3020);
+    expect(portCandidates([], kv)).not.toContain(3000);
+    expect(portCandidates([], kv).at(-1)).toBe(3190);
   });
   it("prüft Portangaben", () => {
     expect(checkPort("3040")).toBe(3040);
     expect(checkPort("80")).toBeNull();
     expect(checkPort("70000")).toBeNull();
     expect(checkPort("30a0")).toBeNull();
+    expect(checkPort("65400", [200])).toBeNull();
   });
   it("findet den Port des Servers", () => {
-    expect(devPort({ PORT: "3010" })).toBe(3010);
-    expect(devPort({ AUTH_URL: "http://localhost:3020" })).toBe(3020);
-    expect(devPort({})).toBe(3000);
+    expect(devPort({ PORT: "3010" }, k)).toBe(3010);
+    expect(devPort({ AUTH_URL: "http://localhost:3020" }, k)).toBe(3020);
+    expect(devPort({ AUTH_URL: "http://localhost" }, k)).toBe(3000);
+    expect(devPort({}, k)).toBe(3000);
+    expect(devPort({ PORT: "x" }, k)).toBeNull();
   });
 });
 
 describe("buildPackageEnv", () => {
-  const vorlage = "# Kommentar\nDATABASE_URL=postgresql://immo:immo@localhost:5434/immo_dev\nAUTH_SECRET=geheim\nAUTH_URL=http://localhost:3000\nDATA_DIR=./daten\nADMIN_EMAILS=a@b.de\n";
-  it("setzt eigene Datenbanken, Port, Adresse und Ablage", () => {
-    const env = parseEnv(buildPackageEnv(vorlage, { paket: "probe", port: 3010, worktreePath: "C:/x/immo-handler-probe", secret: "neu" }));
-    expect(env.DATABASE_URL).toBe("postgresql://immo:immo@localhost:5434/immo_probe_dev");
-    expect(env.DATABASE_URL_TEST).toBe("postgresql://immo:immo@localhost:5434/immo_probe_test");
+  const vorlage = "# Kommentar\nDATABASE_URL=postgresql://app:app@localhost:5434/app_dev\nAUTH_SECRET=geheim\nAUTH_URL=http://localhost:3000\nDATA_DIR=./daten\nADMIN_EMAILS=a@b.de\n";
+  it("setzt die Werte aus konfig.env", () => {
+    const env = parseEnv(buildPackageEnv(vorlage, { paket: "probe", port: 3010, worktreePath: "C:\\x\\app-probe", secret: "neu" }, k));
+    expect(env.DATABASE_URL).toBe("postgresql://app:app@localhost:5434/app_probe_dev");
+    expect(env.DATABASE_URL_TEST).toBe("postgresql://app:app@localhost:5434/app_probe_test");
     expect(env.PORT).toBe("3010");
     expect(env.AUTH_URL).toBe("http://localhost:3010");
-    expect(env.DATA_DIR).toBe("C:/x/immo-handler-probe/daten");
+    expect(env.DATA_DIR).toBe("C:/x/app-probe/daten");
     expect(env.AUTH_SECRET).toBe("geheim");
     expect(env.ADMIN_EMAILS).toBe("a@b.de");
   });
-  it("ergänzt ein leeres Geheimnis", () => {
-    const env = parseEnv(buildPackageEnv("AUTH_SECRET=\n", { paket: "probe", port: 3010, worktreePath: "/x", secret: "neu" }));
-    expect(env.AUTH_SECRET).toBe("neu");
+  it("ergänzt fehlende Variablen am Ende und ein leeres Geheimnis", () => {
+    const text = buildPackageEnv("DATABASE_URL=postgresql://h/app_dev\nAUTH_SECRET=\n", { paket: "probe", port: 3010, worktreePath: "/x", secret: "neu" }, k);
+    expect(parseEnv(text).AUTH_SECRET).toBe("neu");
+    expect(text).toContain("# Paket probe (Skill paket-einrichten)\nDATABASE_URL_TEST=postgresql://h/app_probe_test\n");
+  });
+  it("kennt Platzhalterwerte, Anführungszeichen, {port+N} und {datenbank:…}", () => {
+    const kb = {
+      ...k,
+      env: { DATABASE_URL: "{datenbankUrl:}", E2E_DATABASE_NAME: "{datenbank:e2e}", E2E_PORT: "{port+200}" },
+      envInAnfuehrungszeichen: true,
+      geheimnis: { variable: "AUTH_SECRET", platzhalter: ["", "bitte-ersetzen"] },
+    };
+    const text = buildPackageEnv('DATABASE_URL="postgresql://h/app"\nAUTH_SECRET="bitte-ersetzen"\n', { paket: "probe", port: 3010, worktreePath: "/x", secret: "neu" }, kb);
+    expect(text).toContain('DATABASE_URL="postgresql://h/app_probe"');
+    expect(text).toContain('AUTH_SECRET="neu"');
+    expect(parseEnv(text)).toMatchObject({ E2E_DATABASE_NAME: "app_probe_e2e", E2E_PORT: "3210" });
+  });
+  it("verlangt DATABASE_URL in der Vorlage", () => {
+    expect(() => buildPackageEnv("AUTH_SECRET=x\n", { paket: "probe", port: 3010, worktreePath: "/x", secret: "neu" }, k)).toThrow(/DATABASE_URL/);
   });
 });
 
 describe("Branch und Worktree", () => {
-  it("nimmt origin/aufbau nur, wenn es ihn gibt", () => {
-    expect(baseRef(true)).toBe("origin/aufbau");
-    expect(baseRef(false)).toBe("aufbau");
+  it("nimmt origin/<integrationsbranch> nur, wenn es ihn gibt", () => {
+    expect(baseRef(true, k)).toBe("origin/integration");
+    expect(baseRef(false, k)).toBe("integration");
   });
-  it("verweigert Hauptrepo und fremde Branches", () => {
-    const mainRoot = "C:\\Dev\\immo-handler";
-    expect(refuseRemoval({ mainRoot, worktreePath: mainRoot, branch: "paket/x1", windows: true })).not.toBeNull();
-    expect(refuseRemoval({ mainRoot, worktreePath: "C:\\Dev", branch: "paket/x1", windows: true })).not.toBeNull();
-    expect(refuseRemoval({ mainRoot, worktreePath: "C:\\Dev\\immo-handler-x1", branch: "aufbau", windows: true })).not.toBeNull();
-    expect(refuseRemoval({ mainRoot, worktreePath: "C:\\Dev\\immo-handler-x1", branch: "paket/x1", windows: true })).toBeNull();
+  it("legt den Worktree nach worktreeOrdner neben das Hauptrepo", () => {
+    expect(worktreePathFor("/dev/app", "probe", k)).toBe(worktreePathFor("/dev/app", "probe", k));
+    expect(worktreePathFor("/dev/app", "probe", k).replace(/\\/g, "/")).toMatch(/\/dev\/app-probe$/);
+    expect(worktreePathFor("/dev/app", "probe", { ...k, worktreeOrdner: "wt-{paket}" }).replace(/\\/g, "/")).toMatch(/\/dev\/wt-probe$/);
+  });
+  it("verweigert Hauptrepo, geschützte Pfade und fremde Branches", () => {
+    const mainRoot = "C:\\Dev\\app";
+    expect(refuseRemoval({ mainRoot, worktreePath: mainRoot, branch: "paket/x1", konfig: k, windows: true })).not.toBeNull();
+    expect(refuseRemoval({ mainRoot, worktreePath: "C:\\Dev", branch: "paket/x1", konfig: k, windows: true })).not.toBeNull();
+    expect(refuseRemoval({ mainRoot, worktreePath: "C:\\Dev\\app-x1", branch: "integration", konfig: k, windows: true })).not.toBeNull();
+    expect(refuseRemoval({ mainRoot, worktreePath: "C:\\Dev\\Fremdprojekt-x1", branch: "paket/x1", konfig: k, windows: true })).not.toBeNull();
+    expect(refuseRemoval({ mainRoot, worktreePath: "C:\\Dev\\app-x1", branch: "paket/x1", konfig: k, windows: true })).toBeNull();
   });
 });
 
@@ -112,14 +158,14 @@ describe("Prozesse", () => {
     ]);
   });
   it("erkennt nur den ganzen Worktree-Pfad", () => {
-    const dir = "C:\\Dev\\immo-handler-probe";
-    expect(commandLineReferences('node "C:\\Dev\\immo-handler-probe\\node_modules\\next\\dist\\bin\\next" dev', dir, true)).toBe(true);
-    expect(commandLineReferences("node c:/dev/immo-handler-probe/x.js", dir, true)).toBe(true);
-    expect(commandLineReferences("node C:\\Dev\\immo-handler-probe2\\x.js", dir, true)).toBe(false);
-    expect(commandLineReferences("node C:\\Dev\\immo-handler\\x.js", dir, true)).toBe(false);
+    const dir = "C:\\Dev\\app-probe";
+    expect(commandLineReferences('node "C:\\Dev\\app-probe\\node_modules\\next\\dist\\bin\\next" dev', dir, true)).toBe(true);
+    expect(commandLineReferences("node c:/dev/app-probe/x.js", dir, true)).toBe(true);
+    expect(commandLineReferences("node C:\\Dev\\app-probe2\\x.js", dir, true)).toBe(false);
+    expect(commandLineReferences("node C:\\Dev\\app\\x.js", dir, true)).toBe(false);
   });
   it("lässt sich selbst und die Vorfahren aus", () => {
-    const dir = "C:\\Dev\\immo-handler-probe";
+    const dir = "C:\\Dev\\app-probe";
     const list = [
       { pid: 1, ppid: 0, name: "pwsh", commandLine: `pwsh -c cd ${dir}` },
       { pid: 2, ppid: 1, name: "node", commandLine: "node abschliessen.mjs probe" },
@@ -127,24 +173,6 @@ describe("Prozesse", () => {
       { pid: 4, ppid: 3, name: "node", commandLine: "node worker.js" },
     ];
     expect(selectProcesses(list, dir, { selfPid: 2, windows: true }).map((p) => p.pid)).toEqual([3]);
-  });
-});
-
-describe("Vitest-Auswertung", () => {
-  const ok = " Test Files  4 passed (4)\n      Tests  40 passed (40)\n   Start at  10:00:00\n";
-  const skip = " Test Files  4 passed | 1 skipped (5)\n      Tests  38 passed | 2 skipped (40)\n";
-  const rot = " Test Files  1 failed | 3 passed (4)\n      Tests  1 failed | 39 passed (40)\n";
-  it("liest die Zusammenfassung", () => {
-    expect(parseVitestSummary(skip)).toEqual({ passed: 38, failed: 0, skipped: 2, todo: 0, total: 40 });
-    expect(parseVitestSummary("\u001b[2m      Tests \u001b[22m 3 passed | 1 todo (4)")).toEqual({ passed: 3, failed: 0, skipped: 0, todo: 1, total: 4 });
-    expect(parseVitestSummary("nichts")).toBeNull();
-  });
-  it("bewertet ok, WARNUNG und FEHLER", () => {
-    expect(judgeVitest(0, ok)).toEqual({ status: "ok", detail: "40 bestanden, 0 übersprungen" });
-    expect(judgeVitest(0, skip)).toEqual({ status: "WARNUNG", detail: "38 bestanden, 2 übersprungen" });
-    expect(judgeVitest(1, rot)).toEqual({ status: "FEHLER", detail: "39 bestanden, 1 fehlgeschlagen, 0 übersprungen" });
-    expect(judgeVitest(1, "Error: kaputt")).toEqual({ status: "FEHLER", detail: "Exit 1" });
-    expect(judgeVitest(0, "")).toEqual({ status: "WARNUNG", detail: "keine Zusammenfassung gefunden" });
   });
 });
 
@@ -156,31 +184,24 @@ describe("Argumente für pruefen und ansehen", () => {
     expect(checkTestPath("/etc/x")).toBeNull();
     expect(checkTestPath("C:/x")).toBeNull();
   });
+  it("beschränkt Testpfade auf nurUnter", () => {
+    expect(checkTestPath("tests/a.test.ts", "tests")).toBe("tests/a.test.ts");
+    expect(checkTestPath("tests", "tests")).toBe("tests");
+    expect(checkTestPath("src/a.test.ts", "tests")).toBeNull();
+    expect(checkTestPath("testsx/a.test.ts", "tests")).toBeNull();
+  });
   it("prüft Seitenpfade und benennt Bilder", () => {
-    expect(checkPagePath("/wohnobjekte")).toBe(true);
+    expect(checkPagePath("/einstellungen")).toBe(true);
     expect(checkPagePath("//evil.example")).toBe(false);
     expect(checkPagePath("http://x")).toBe(false);
     expect(checkPagePath("/a/../b")).toBe(false);
     expect(imageName("/", 390)).toBe("start_390.png");
     expect(imageName("/hilfe", 1440, true)).toBe("hilfe_1440_dunkel.png");
   });
-});
-
-describe("mainRepoDirtyWarning", () => {
-  it("ohne Änderungen (oder nur Bilder von ansehen) keine Warnung", () => {
-    expect(mainRepoDirtyWarning("")).toBeNull();
-    expect(mainRepoDirtyWarning("\n")).toBeNull();
-    expect(mainRepoDirtyWarning("?? .agent-bilder/\n")).toBeNull();
-  });
-  it("nennt Zahl und Dateien", () => {
-    expect(mainRepoDirtyWarning(" M docs/betrieb/variablen.md\r\n?? neu.txt\n")).toBe(
-      "Hauptrepo hat 2 nicht eingecheckte Änderung(en): docs/betrieb/variablen.md, neu.txt",
-    );
-    // Ausgabe von git() ist getrimmt: erste Zeile ohne führendes Leerzeichen.
-    expect(mainRepoDirtyWarning("M a.ts\nMM b.ts\nR  c.ts -> d.ts")).toBe("Hauptrepo hat 3 nicht eingecheckte Änderung(en): a.ts, b.ts, c.ts -> d.ts");
-  });
-  it("kürzt lange Listen", () => {
-    const viele = Array.from({ length: 7 }, (_, i) => ` M d${i}.ts`).join("\n");
-    expect(mainRepoDirtyWarning(viele)).toBe("Hauptrepo hat 7 nicht eingecheckte Änderung(en): d0.ts, d1.ts, d2.ts, d3.ts, d4.ts und 2 weitere");
+  it("erkennt die Anmeldeseite", () => {
+    expect(isLoginPath("/anmelden", "/anmelden")).toBe(true);
+    expect(isLoginPath("/login/callback", "/login")).toBe(true);
+    expect(isLoginPath("/anmeldenx", "/anmelden")).toBe(false);
+    expect(isLoginPath("/", "/anmelden")).toBe(false);
   });
 });

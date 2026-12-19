@@ -1,56 +1,77 @@
-// Reine Logik der Agenten-Skills unter .claude/skills/ — ohne Seiteneffekte,
-// damit sie ohne Git, Datenbank und Prozesse testbar ist (logik.test.ts).
-// Die Skripte der Skills rufen sie auf.
+// Reine Logik der Agenten-Skills — ohne Seiteneffekte, damit sie ohne Git,
+// Datenbank und Prozesse testbar ist (logik.test.ts). Projektwerte kommen
+// als `konfig` (projekt.json, siehe konfiguration.mjs) herein.
 import path from "node:path";
+
+import { ersetzePlatzhalter } from "./konfiguration.mjs";
+
+/** @typedef {import("./konfiguration.mjs").Konfiguration} Konfiguration */
 
 /** Paketnamen: kurz, klein, ohne Trenner — sie landen in Pfad, Branch und Datenbankname. */
 export const PACKAGE_NAME = /^[a-z][a-z0-9]{1,20}$/;
 
-// Diese Namen ergäben Datenbanken oder Branches, die schon anderen Zwecken
-// dienen (immo_dev, immo_test, Branches main/aufbau).
-const RESERVED_NAMES = new Set(["dev", "test", "e2e", "main", "aufbau"]);
+/** Branch eines Pakets. @param {string} paket */
+export function packageBranch(paket) {
+  return `paket/${paket}`;
+}
 
 /**
- * @param {unknown} name
+ * Reserviert sind Namen aus `reservierteNamen` (ergäben Datenbanken oder
+ * Branches, die schon anderen Zwecken dienen) und alles mit einem geschützten Namensteil.
+ * @param {unknown} name @param {Konfiguration} konfig
  * @returns {{ ok: true, name: string } | { ok: false, error: string }}
  */
-export function checkPackageName(name) {
+export function checkPackageName(name, konfig) {
   if (typeof name !== "string" || !PACKAGE_NAME.test(name)) {
     return { ok: false, error: `Ungültiger Paketname "${String(name)}" — erlaubt: ${PACKAGE_NAME.source}` };
   }
-  if (RESERVED_NAMES.has(name)) return { ok: false, error: `Paketname "${name}" ist reserviert.` };
-  if (name.includes("digitalbrain")) return { ok: false, error: `Paketname "${name}" ist reserviert.` };
+  if (konfig.reservierteNamen.includes(name)) return { ok: false, error: `Paketname "${name}" ist reserviert.` };
+  if (konfig.geschuetzt.namensteile.some((t) => name.includes(t))) return { ok: false, error: `Paketname "${name}" ist reserviert.` };
   return { ok: true, name };
 }
 
-// Diese Datenbanken löscht kein Skill, egal was übergeben wird.
-const PROTECTED_DATABASES = new Set(["immo_dev", "immo_test", "postgres", "template0", "template1"]);
-// Nur Datenbanken nach dem Muster eines Pakets kommen überhaupt in Frage.
-const PACKAGE_DATABASE = /^immo_[a-z][a-z0-9]{1,20}_[a-z0-9_]+$/;
+// Systemdatenbanken von Postgres löscht kein Skill, egal was konfiguriert ist.
+const SYSTEM_DATABASES = new Set(["postgres", "template0", "template1"]);
 
-/** @param {string} name */
-export function isProtectedDatabase(name) {
-  return PROTECTED_DATABASES.has(name) || name.includes("digitalbrain") || !PACKAGE_DATABASE.test(name);
+/**
+ * Geschützt: Systemdatenbanken, `geschuetzt.datenbanken`, alles mit geschütztem
+ * Namensteil und alles, was nicht dem Muster `<praefix>_<paket>[_<suffix>]` folgt.
+ * @param {string} name @param {Konfiguration} konfig
+ */
+export function isProtectedDatabase(name, konfig) {
+  if (SYSTEM_DATABASES.has(name) || konfig.geschuetzt.datenbanken.includes(name)) return true;
+  if (konfig.geschuetzt.namensteile.some((t) => name.includes(t))) return true;
+  return !new RegExp(`^${konfig.praefix}_[a-z][a-z0-9]{1,20}(_[a-z0-9_]+)?$`).test(name);
 }
 
-/** Datenbank eines Pakets: `immo_<paket>_dev` bzw. `immo_<paket>_test`. @param {string} paket @param {"dev" | "test"} suffix */
-export function packageDatabaseName(paket, suffix) {
-  return `immo_${paket}_${suffix}`;
+/** Datenbank eines Pakets: `<praefix>_<paket>_<suffix>`, bei leerem Suffix `<praefix>_<paket>`. @param {string} paket @param {string} suffix @param {Konfiguration} konfig */
+export function packageDatabaseName(paket, suffix, konfig) {
+  return suffix ? `${konfig.praefix}_${paket}_${suffix}` : `${konfig.praefix}_${paket}`;
 }
 
 /**
- * Datenbanken eines Pakets: `immo_<paket>_*`. Paketnamen enthalten keinen
- * Unterstrich, deshalb gehört `immo_mcp_dev` nur zum Paket `mcp`, nicht zu `mc`.
- * @param {string} paket @param {string[]} existing
+ * Gehört die Datenbank zum Paket? `<praefix>_<paket>_*`; `<praefix>_<paket>` selbst nur,
+ * wenn das leere Suffix konfiguriert ist. Paketnamen enthalten keinen Unterstrich,
+ * deshalb gehört `x_mcp_dev` nur zum Paket `mcp`, nicht zu `mc`.
+ * @param {string} paket @param {string} db @param {Konfiguration} konfig
  */
-export function databasesToDrop(paket, existing) {
-  if (!checkPackageName(paket).ok) return [];
-  return existing.filter((n) => belongsToPackage(paket, n) && !isProtectedDatabase(n)).sort();
+export function belongsToPackage(paket, db, konfig) {
+  const own = packageDatabaseName(paket, "", konfig);
+  if (db === own) return konfig.datenbank.suffixe.includes("");
+  return db.startsWith(`${own}_`) && /^[a-z0-9_]+$/.test(db.slice(own.length + 1));
 }
 
-/** @param {string} paket @param {string} db */
-export function belongsToPackage(paket, db) {
-  return db.startsWith(`immo_${paket}_`) && /^[a-z0-9_]+$/.test(db.slice(`immo_${paket}_`.length));
+/** @param {string} paket @param {string[]} existing @param {Konfiguration} konfig */
+export function databasesToDrop(paket, existing, konfig) {
+  if (!checkPackageName(paket, konfig).ok) return [];
+  return existing.filter((n) => belongsToPackage(paket, n, konfig) && !isProtectedDatabase(n, konfig)).sort();
+}
+
+/** Adresse derselben Datenbank-Verbindung mit anderem Datenbanknamen. @param {string} baseUrl @param {string} name */
+export function databaseUrl(baseUrl, name) {
+  const u = new URL(baseUrl);
+  u.pathname = `/${name}`;
+  return u.toString();
 }
 
 /**
@@ -73,91 +94,99 @@ export function parseEnv(text) {
   return out;
 }
 
-const DEFAULT_DATABASE_URL = "postgresql://immo:immo@localhost:5433/immo_dev";
-
 /**
- * Schreibt die .env eines Pakets aus der .env des Hauptrepos: eigene
- * Datenbanken, eigener Port, passende Adresse, eigene Dateiablage; alle
- * übrigen Zeilen bleiben unverändert. Ein leeres AUTH_SECRET wird ersetzt.
+ * Schreibt die .env eines Pakets aus der .env des Hauptrepos: Werte aus
+ * `konfig.env` (eigene Datenbanken, Port, …) ersetzen gleichnamige Zeilen oder
+ * kommen ans Ende; alle übrigen Zeilen bleiben unverändert. Ein Geheimnis mit
+ * Platzhalterwert (`konfig.geheimnis`) wird ersetzt.
  * @param {string} sourceText
  * @param {{ paket: string, port: number, worktreePath: string, secret: string }} opts
+ * @param {Konfiguration} konfig
  */
-export function buildPackageEnv(sourceText, { paket, port, worktreePath, secret }) {
+export function buildPackageEnv(sourceText, { paket, port, worktreePath, secret }, konfig) {
   const src = parseEnv(sourceText);
-  const base = new URL(src.DATABASE_URL || DEFAULT_DATABASE_URL);
-  const withDb = (/** @type {string} */ name) => {
-    const u = new URL(base);
-    u.pathname = `/${name}`;
-    return u.toString();
+  if (!src.DATABASE_URL) throw new Error("DATABASE_URL fehlt in der .env des Hauptrepos.");
+  const base = src.DATABASE_URL;
+  const werte = {
+    port,
+    paket,
+    worktree: worktreePath.replace(/\\/g, "/"),
+    datenbank: (/** @type {string} */ s) => packageDatabaseName(paket, s, konfig),
+    datenbankUrl: (/** @type {string} */ s) => databaseUrl(base, packageDatabaseName(paket, s, konfig)),
   };
   /** @type {Record<string, string>} */
-  const values = {
-    DATABASE_URL: withDb(packageDatabaseName(paket, "dev")),
-    DATABASE_URL_TEST: withDb(packageDatabaseName(paket, "test")),
-    PORT: String(port),
-    AUTH_URL: `http://localhost:${port}`,
-    DATA_DIR: path.join(worktreePath, "daten").replace(/\\/g, "/"),
-  };
-  if (!src.AUTH_SECRET) values.AUTH_SECRET = secret;
+  const values = {};
+  for (const [k, v] of Object.entries(konfig.env)) values[k] = ersetzePlatzhalter(v, werte);
+  if (konfig.geheimnis.platzhalter.includes(src[konfig.geheimnis.variable] ?? "")) values[konfig.geheimnis.variable] = secret;
 
+  const fmt = (/** @type {string} */ k) => (konfig.envInAnfuehrungszeichen ? `${k}="${values[k]}"` : `${k}=${values[k]}`);
   const done = new Set();
   const lines = sourceText.split(/\r?\n/).map((line) => {
     const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line);
     if (!m || !(m[1] in values)) return line;
     done.add(m[1]);
-    return `${m[1]}=${values[m[1]]}`;
+    return fmt(m[1]);
   });
   const missing = Object.keys(values).filter((k) => !done.has(k));
   if (missing.length > 0) {
     while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
-    lines.push("", `# Paket ${paket} (Skill paket-einrichten)`, ...missing.map((k) => `${k}=${values[k]}`));
+    lines.push("", `# Paket ${paket} (Skill paket-einrichten)`, ...missing.map(fmt));
   }
   return `${lines.join("\n").replace(/\n*$/, "")}\n`;
 }
 
-/** @param {unknown} value Portangabe als Text */
-export function checkPort(value) {
+/** @param {unknown} value Portangabe als Text @param {number[]} [versatz] auch Port + Versatz muss gültig sein */
+export function checkPort(value, versatz = []) {
   const n = typeof value === "string" && /^\d{4,5}$/.test(value) ? Number(value) : NaN;
-  return Number.isInteger(n) && n >= 1024 && n <= 65535 ? n : null;
+  const top = Math.max(0, ...versatz);
+  return Number.isInteger(n) && n >= 1024 && n + top <= 65535 ? n : null;
 }
 
 /**
- * Port des Entwicklungsservers aus einer .env: PORT, sonst der Port von
- * AUTH_URL, sonst 3000 (Hauptrepo).
- * @param {Record<string, string>} env
+ * Port des Entwicklungsservers aus einer .env: die erste vorhandene Variable aus
+ * `ports.variablen` (Zahl oder Adresse mit Port), sonst der Port des Hauptrepos.
+ * @param {Record<string, string>} env @param {Konfiguration} konfig
  */
-export function devPort(env) {
-  if (env.PORT) return checkPort(env.PORT);
-  if (env.AUTH_URL) {
-    try {
-      const u = new URL(env.AUTH_URL);
-      if (u.port) return checkPort(u.port);
-    } catch {
-      return null;
-    }
+export function devPort(env, konfig) {
+  const name = konfig.ports.variablen.find((v) => env[v]);
+  if (name === undefined) return konfig.ports.hauptrepo;
+  const v = env[name];
+  if (/^\d+$/.test(v)) return checkPort(v);
+  try {
+    const u = new URL(v);
+    return u.port ? checkPort(u.port) : konfig.ports.hauptrepo;
+  } catch {
+    return null;
   }
-  return 3000;
+}
+
+/** Belegte Ports eines Worktrees: sein Port und Port + Versatz. @param {number | null} port @param {Konfiguration} konfig */
+export function portsOf(port, konfig) {
+  return port === null ? [] : [port, ...konfig.ports.versatz.map((v) => port + v)];
 }
 
 /**
- * Freie Ports in Zehnerschritten ab 3010. 3000 gehört dem Hauptrepo.
- * @param {Iterable<number>} used
+ * Freie Ports: ab `ports.erster` in Schritten bis unter `ports.bis`; der Port und
+ * Port + Versatz dürfen nicht belegt sein. Der Port des Hauptrepos ist immer belegt.
+ * @param {Iterable<number>} used @param {Konfiguration} konfig
  */
-export function portCandidates(used) {
-  const taken = new Set([3000, ...used]);
+export function portCandidates(used, konfig) {
+  const { erster, schritt, bis, versatz } = konfig.ports;
+  const taken = new Set([...portsOf(konfig.ports.hauptrepo, konfig), ...used]);
   const out = [];
-  for (let p = 3010; p < 4000; p += 10) if (!taken.has(p)) out.push(p);
+  for (let p = erster; p < bis; p += schritt) if ([0, ...versatz].every((v) => !taken.has(p + v))) out.push(p);
   return out;
 }
 
-/** Basis des Paketbranches: origin/aufbau, wenn es ihn gibt, sonst das lokale aufbau. @param {boolean} hasRemote */
-export function baseRef(hasRemote) {
-  return hasRemote ? "origin/aufbau" : "aufbau";
+/** Basis des Paketbranches: origin/<integrationsbranch>, wenn es ihn gibt, sonst der lokale. @param {boolean} hasRemote @param {Konfiguration} konfig */
+export function baseRef(hasRemote, konfig) {
+  return hasRemote ? `origin/${konfig.integrationsbranch}` : konfig.integrationsbranch;
 }
 
-/** @param {string} mainRoot @param {string} paket */
-export function worktreePathFor(mainRoot, paket) {
-  return path.join(path.dirname(mainRoot), `${path.basename(mainRoot)}-${paket}`);
+/** Worktree neben dem Hauptrepo, Name aus `worktreeOrdner`. @param {string} mainRoot @param {string} paket @param {Konfiguration} konfig */
+export function worktreePathFor(mainRoot, paket, konfig) {
+  const name = konfig.worktreeOrdner.replace(/\{repo\}/g, path.basename(mainRoot)).replace(/\{paket\}/g, paket);
+  return path.join(path.dirname(mainRoot), name);
 }
 
 /** @param {string} p @param {boolean} windows */
@@ -173,23 +202,24 @@ export function samePath(a, b, windows = process.platform === "win32") {
 
 /**
  * Darf dieser Worktree entfernt werden? Nie das Hauptrepo (oder ein
- * Verzeichnis darüber), nie andere Branches als paket/<name>.
- * @param {{ mainRoot: string, worktreePath: string, branch: string | null, windows?: boolean }} o
+ * Verzeichnis darüber), nie Pfade mit geschütztem Namensteil, nie andere Branches als paket/<name>.
+ * @param {{ mainRoot: string, worktreePath: string, branch: string | null, konfig: Konfiguration, windows?: boolean }} o
  * @returns {string | null} Grund für die Ablehnung oder null
  */
-export function refuseRemoval({ mainRoot, worktreePath, branch, windows = process.platform === "win32" }) {
+export function refuseRemoval({ mainRoot, worktreePath, branch, konfig, windows = process.platform === "win32" }) {
   const main = normPath(path.resolve(mainRoot), windows);
   const wt = normPath(path.resolve(worktreePath), windows);
   const sep = windows ? "\\" : "/";
   if (wt === main || main.startsWith(`${wt}${sep}`)) return "Das ist das Hauptrepo (oder liegt darüber).";
-  if (wt.includes("digitalbrain") || wt.includes("digital-brain")) return "Pfad gehört zu Digital Brain.";
+  const teil = konfig.geschuetzt.namensteile.find((t) => wt.toLowerCase().includes(t));
+  if (teil) return `Pfad enthält den geschützten Namensteil "${teil}".`;
   if (branch !== null && !/^paket\/[a-z][a-z0-9]{1,20}$/.test(branch)) return `Branch ${branch} ist kein Paket-Branch.`;
   return null;
 }
 
 /**
  * Kommt das Verzeichnis als ganzer Pfad in der Kommandozeile vor?
- * `…\immo-handler` darf nicht auf `…\immo-handler-probe` passen.
+ * `…\projekt` darf nicht auf `…\projekt-probe` passen.
  * @param {string} commandLine @param {string} dir @param {boolean} windows
  */
 export function commandLineReferences(commandLine, dir, windows) {
@@ -244,73 +274,6 @@ export function selectProcesses(list, dir, { selfPid, windows = process.platform
   return list.filter((p) => !keep.has(p.pid) && typeof p.commandLine === "string" && commandLineReferences(p.commandLine, dir, windows));
 }
 
-const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007]*\u0007/g;
-
-/** Zeilen ohne Farbcodes; bei Fortschrittsanzeigen (\r) zählt nur der letzte Stand. @param {string} text */
-export function cleanLines(text) {
-  return text.split("\n").map((l) => {
-    const parts = l.replace(/\r$/, "").split("\r");
-    return parts[parts.length - 1].replace(ANSI, "").trimEnd();
-  });
-}
-
-const NOISE = [
-  /^\s*$/,
-  /^> /, // npm-Kopfzeilen „> immo-handler@0.2.0 typecheck“
-  /^npm (notice|info|http|timing)\b/i,
-  /^\s*✓ /, // bestandene Tests (vitest)
-  /^\s*[↓·] /, // übersprungene Tests
-];
-
-/** @param {string} line */
-export function isNoise(line) {
-  return NOISE.some((r) => r.test(line));
-}
-
-/**
- * Die letzten relevanten Zeilen einer Ausgabe — mehr kommt bei einem Fehler
- * nicht in den Kontext, der Rest steht im Log.
- * @param {string} text @param {number} [max]
- */
-export function excerpt(text, max = 30) {
-  return cleanLines(text).filter((l) => !isNoise(l)).slice(-max);
-}
-
-/**
- * Zusammenfassung von `vitest run` (Zeile „Tests  3 failed | 40 passed | 2 skipped (45)“).
- * @param {string} text
- * @returns {{ passed: number, failed: number, skipped: number, todo: number, total: number } | null}
- */
-export function parseVitestSummary(text) {
-  const line = cleanLines(text)
-    .filter((l) => /^\s*Tests\s+.*\(\d+\)\s*$/.test(l))
-    .pop();
-  if (!line) return null;
-  const count = (/** @type {string} */ word) => {
-    const m = new RegExp(`(\\d+) ${word}`).exec(line);
-    return m ? Number(m[1]) : 0;
-  };
-  const total = Number(/\((\d+)\)\s*$/.exec(line)?.[1] ?? 0);
-  return { passed: count("passed"), failed: count("failed"), skipped: count("skipped"), todo: count("todo"), total };
-}
-
-/**
- * Bewertung des Vitest-Laufs für die Statuszeile: FEHLER bei Exit ≠ 0,
- * WARNUNG bei übersprungenen Tests oder fehlender Zusammenfassung.
- * @param {number | null} code @param {string} output
- * @returns {{ status: "ok" | "WARNUNG" | "FEHLER", detail: string }}
- */
-export function judgeVitest(code, output) {
-  const s = parseVitestSummary(output);
-  if (!s) return { status: code === 0 ? "WARNUNG" : "FEHLER", detail: code === 0 ? "keine Zusammenfassung gefunden" : `Exit ${code ?? "?"}` };
-  const skipped = s.skipped + s.todo;
-  const parts = [`${s.passed} bestanden`];
-  if (s.failed > 0) parts.push(`${s.failed} fehlgeschlagen`);
-  parts.push(`${skipped} übersprungen`);
-  if (code !== 0 || s.failed > 0) return { status: "FEHLER", detail: parts.join(", ") };
-  return { status: skipped > 0 ? "WARNUNG" : "ok", detail: parts.join(", ") };
-}
-
 /**
  * Einfache Argumente: Schalter (`--trocken`), Optionen mit Wert (`--port 3040`
  * oder `--port=3040`), Rest positionell. Unbekanntes ist ein Fehler.
@@ -342,13 +305,15 @@ export function parseArgs(argv, { flags = [], options = [] }) {
 }
 
 /**
- * Testpfad für `--nur`: relativ zum Worktree, ohne `..`, nicht absolut.
- * @param {string} p @returns {string | null} Pfad mit / oder null
+ * Testpfad für `--nur`: relativ zum Worktree, ohne `..`, nicht absolut; mit
+ * `nurUnter` nur darunter.
+ * @param {string} p @param {string} [nurUnter] @returns {string | null} Pfad mit / oder null
  */
-export function checkTestPath(p) {
+export function checkTestPath(p, nurUnter = "") {
   const s = p.replace(/\\/g, "/").replace(/^\.\//, "");
   if (!/^[A-Za-z0-9_.()[\]-]+(\/[A-Za-z0-9_.()[\]-]+)*\/?$/.test(s)) return null;
   if (s.split("/").some((seg) => seg === ".." || seg === ".")) return null;
+  if (nurUnter && s.replace(/\/$/, "") !== nurUnter && !s.startsWith(`${nurUnter}/`)) return null;
   return s;
 }
 
@@ -361,32 +326,13 @@ export function checkPagePath(p) {
   return !p.split(/[?#]/)[0].split("/").some((seg) => seg === ".." || seg === ".");
 }
 
-/** Dateiname des Bildes: `wohnobjekte_390.png`, Startseite `start_390.png`, dunkel `start_390_dunkel.png`. @param {string} p @param {number} width @param {boolean} [dark] */
+/** Dateiname des Bildes: `einstellungen_390.png`, Startseite `start_390.png`, dunkel `start_390_dunkel.png`. @param {string} p @param {number} width @param {boolean} [dark] */
 export function imageName(p, width, dark = false) {
   const slug = p.replace(/^\//, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
   return `${slug || "start"}_${width}${dark ? "_dunkel" : ""}.png`;
 }
 
-/** Dauer für die Statuszeile. @param {number} ms */
-export function formatDuration(ms) {
-  return ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
-}
-
-/**
- * Warnung zu nicht eingecheckten Änderungen im Hauptrepo (Ausgabe von `git status --porcelain`), sonst null. Nur ein
- * Hinweis, kein Abbruch: Pakete arbeiten in eigenen Worktrees, Änderungen im Hauptrepo sind meist ein Versehen.
- * Bilder des Skills „ansehen“ zählen nicht.
- * @param {string} porcelain
- */
-export function mainRepoDirtyWarning(porcelain) {
-  const lines = porcelain
-    .split(/\r?\n/)
-    .map((l) => l.trimEnd())
-    .filter((l) => l.trim() !== "" && l.trim() !== "?? .agent-bilder/");
-  if (lines.length === 0) return null;
-  // Statusspalten (1–2 Zeichen) entfernen; robust auch gegen eine getrimmte erste Zeile („M datei“ statt „ M datei“).
-  const files = lines.map((l) => l.trim().replace(/^\S{1,2}\s+/, ""));
-  const shown = files.slice(0, 5).join(", ");
-  const more = files.length > 5 ? ` und ${files.length - 5} weitere` : "";
-  return `Hauptrepo hat ${files.length} nicht eingecheckte Änderung(en): ${shown}${more}`;
+/** Ist die Adresse die Anmeldeseite (oder eine Unterseite davon)? @param {string} pathname @param {string} seite */
+export function isLoginPath(pathname, seite) {
+  return pathname === seite || pathname.startsWith(`${seite.replace(/\/$/, "")}/`);
 }

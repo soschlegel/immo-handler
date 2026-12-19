@@ -1,26 +1,51 @@
 #!/usr/bin/env node
 // Skill paket-abschliessen: Prozesse des Paket-Worktrees beenden, Worktree,
-// Branch paket/<paket> und Datenbanken immo_<paket>_* entfernen.
+// Branch paket/<paket> und Datenbanken <praefix>_<paket>_* entfernen.
 // Sicherungen in logik.mjs (refuseRemoval, databasesToDrop, selectProcesses)
 // und hier (nicht übernommene Commits, offene Änderungen). Aufruf siehe SKILL.md.
 import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { Run, git, killOne, listDatabases, listProcesses, listWorktrees, mainRepoRoot, readEnvFile, refExists, samePath, withAdminDb, worktreeRoot } from "../_gemeinsam/ablauf.mjs";
-import { belongsToPackage, checkPackageName, databasesToDrop, isProtectedDatabase, mainRepoDirtyWarning, parseArgs, refuseRemoval, selectProcesses, worktreePathFor } from "../_gemeinsam/logik.mjs";
-
-const SELF_DIR = path.dirname(fileURLToPath(import.meta.url));
+import {
+  Run,
+  SKILLS_REPO,
+  git,
+  killOne,
+  ladeKonfiguration,
+  listDatabases,
+  listProcesses,
+  listWorktrees,
+  mainRepoRoot,
+  readEnvFile,
+  refExists,
+  samePath,
+  withAdminDb,
+  worktreeRoot,
+} from "../_gemeinsam/ablauf.mjs";
+import {
+  belongsToPackage,
+  checkPackageName,
+  databasesToDrop,
+  isProtectedDatabase,
+  packageBranch,
+  parseArgs,
+  refuseRemoval,
+  selectProcesses,
+  worktreePathFor,
+} from "../_gemeinsam/logik.mjs";
+import { mainRepoDirtyWarning } from "../_gemeinsam/meldungen.mjs";
 
 function fail(/** @type {string} */ msg) {
   console.log(`FEHLER   ${msg}`);
   process.exit(1);
 }
 
+const konfig = ladeKonfiguration();
+const ib = konfig.integrationsbranch;
 const args = parseArgs(process.argv.slice(2), { flags: ["--verwerfen", "--trocken"] });
 if ("error" in args) fail(args.error ?? "");
 if (args.positional.length !== 1) fail("Aufruf: abschliessen.mjs <paket> [--trocken] [--verwerfen]");
-const name = checkPackageName(args.positional[0]);
+const name = checkPackageName(args.positional[0], konfig);
 if (!name.ok) fail(name.error);
 const paket = name.name;
 const discard = args.flags.has("--verwerfen");
@@ -29,14 +54,14 @@ const dry = args.flags.has("--trocken");
 const cwd = process.cwd();
 const main = await mainRepoRoot(cwd);
 const here = await worktreeRoot(cwd);
-const branch = `paket/${paket}`;
-const expected = worktreePathFor(main, paket);
+const branch = packageBranch(paket);
+const expected = worktreePathFor(main, paket, konfig);
 const worktrees = await listWorktrees(main);
 // Eingetragen über den Branch oder (bei abgetrenntem HEAD) über den erwarteten Pfad.
 const registered = worktrees.find((w) => w.branch === branch) ?? worktrees.find((w) => samePath(w.path, expected) && w.branch === null);
 const wt = registered ? registered.path : expected;
 
-const refusal = refuseRemoval({ mainRoot: main, worktreePath: wt, branch }) ?? refuseRemoval({ mainRoot: main, worktreePath: expected, branch });
+const refusal = refuseRemoval({ mainRoot: main, worktreePath: wt, branch, konfig }) ?? refuseRemoval({ mainRoot: main, worktreePath: expected, branch, konfig });
 if (refusal) fail(refusal);
 if (samePath(here, wt)) fail(`Aufruf aus dem Worktree ${wt} selbst — aus dem Hauptrepo oder einem anderen Worktree aufrufen.`);
 // Ein Verzeichnis nur entfernen, wenn kein anderer Branch dort eingetragen ist.
@@ -50,17 +75,17 @@ const wtExists = existsSync(wt);
 // --- Prüfen: Arbeit, die verloren ginge ---
 const checked = await run.task("Prüfen", async () => {
   await git(["fetch", "origin", "--prune"], main).catch(() => run.write("git fetch fehlgeschlagen — Vergleich mit dem letzten bekannten Stand.\n"));
-  // Nur Referenzen, die es gibt: origin/aufbau fehlt derzeit.
+  // Nur Referenzen, die es gibt (origin/<integrationsbranch> fehlt etwa ohne Remote).
   const targets = [];
-  for (const ref of ["refs/heads/aufbau", "refs/remotes/origin/aufbau"]) if (await refExists(ref, main)) targets.push(ref);
-  if (targets.length === 0) throw new Error("Weder aufbau noch origin/aufbau gefunden.");
+  for (const ref of [`refs/heads/${ib}`, `refs/remotes/origin/${ib}`]) if (await refExists(ref, main)) targets.push(ref);
+  if (targets.length === 0) throw new Error(`Weder ${ib} noch origin/${ib} gefunden.`);
   const problems = [];
   const refs = [];
   if (branchExists) refs.push(`refs/heads/${branch}`);
   if (registered && wtExists) refs.push(await git(["rev-parse", "HEAD"], wt));
   for (const ref of refs) {
     const extra = await git(["rev-list", "--oneline", ref, "--not", ...targets], main);
-    if (extra) problems.push(`Commits nicht in aufbau:\n${extra}`);
+    if (extra) problems.push(`Commits nicht in ${ib}:\n${extra}`);
   }
   if (registered && wtExists) {
     // Bilder des Skills „ansehen“ sind keine Arbeit.
@@ -91,10 +116,10 @@ if (!procs.ok) process.exit(1);
 // Verbindungsdaten: .env des Worktrees, sonst Hauptrepo.
 const dbUrl = readEnvFile(path.join(wt, ".env")).DATABASE_URL || readEnvFile(path.join(main, ".env")).DATABASE_URL;
 if (!dbUrl) fail("Keine DATABASE_URL (weder im Worktree noch im Hauptrepo).");
-const pgDirs = [path.resolve(SELF_DIR, "..", "..", ".."), here, main];
+const pgDirs = [SKILLS_REPO, here, main];
 const dbs = await run.task("Datenbanken suchen", () => withAdminDb(dbUrl, pgDirs, listDatabases));
 if (!dbs.ok) process.exit(1);
-const drop = databasesToDrop(paket, /** @type {string[]} */ (dbs.value));
+const drop = databasesToDrop(paket, /** @type {string[]} */ (dbs.value), konfig);
 
 const short = (/** @type {string} */ s) => (s.length > 110 ? `${s.slice(0, 107)}…` : s);
 console.log(`${dry ? "Würde" : "Wird"} entfernen:`);
@@ -126,7 +151,7 @@ if (drop.length > 0) {
     withAdminDb(dbUrl, pgDirs, async (c) => {
       for (const db of drop) {
         // Zweite Sicherung direkt vor dem Löschen.
-        if (isProtectedDatabase(db) || !belongsToPackage(paket, db)) throw new Error(`${db} ist geschützt.`);
+        if (isProtectedDatabase(db, konfig) || !belongsToPackage(paket, db, konfig)) throw new Error(`${db} ist geschützt.`);
         await c.query(`DROP DATABASE IF EXISTS "${db}" WITH (FORCE)`);
       }
     }),
