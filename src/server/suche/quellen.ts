@@ -344,7 +344,19 @@ const buchungen: SuchQuelle = {
 };
 
 /** Alle Quellen in Anzeige-Reihenfolge. */
-export const QUELLEN: readonly SuchQuelle[] = [dokumente, emails, mieter, kontakte, wohnobjekte, wohnungen, hausverwaltungen, abrechnungen, buchungen, aufgaben, vertraege];
+export const QUELLEN: readonly SuchQuelle[] = [
+  dokumente,
+  emails,
+  mieter,
+  kontakte,
+  wohnobjekte,
+  wohnungen,
+  hausverwaltungen,
+  abrechnungen,
+  buchungen,
+  aufgaben,
+  vertraege,
+];
 
 /** Namen und Bezeichnungen (für Filter in Oberfläche, REST und MCP). */
 export const QUELLEN_INFO = QUELLEN.map(({ name, bezeichnung }) => ({ name, bezeichnung }));

@@ -1,6 +1,6 @@
 ---
 name: paket-pruefen
-description: Typprüfung, Lint und Vitest im aktuellen Worktree nacheinander laufen lassen (vor Abgabe eines Pakets).
+description: Prisma-Schema, Typprüfung, Lint und Vitest im aktuellen Worktree nacheinander laufen lassen (vor Abgabe eines Pakets).
 ---
 
 # Paket prüfen
@@ -11,8 +11,9 @@ Im Worktree des Pakets (oder im Hauptrepo) aufrufen:
 node .claude/skills/paket-pruefen/pruefen.mjs [--nur <pfad>]
 ```
 
-Läuft streng nacheinander: `npm run typecheck` (erzeugt vorher den
-Prisma-Client), `npm run lint`, `vitest run` (mit `--nur` nur diese Datei
+Läuft streng nacheinander: `prisma validate` (Schema; bei `FEHLER` endet der
+Lauf hier, die weiteren Schritte laufen nicht), `npm run typecheck` (erzeugt
+vorher den Prisma-Client), `npm run lint`, `vitest run` (mit `--nur` nur diese Datei
 bzw. dieses Verzeichnis, relativ zum Worktree, z. B.
 `--nur src/server/access`). Kein E2E.
 

@@ -20,7 +20,7 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Vor jeder Arbeit le
 Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, Details in `.agent-run.log`):
 
 - Einrichten (Worktree, Branch, Datenbanken, `.env`, Port): `node .claude/skills/paket-einrichten/einrichten.mjs <paket>`
-- Prüfen (Typprüfung, Lint, Vitest): `node .claude/skills/paket-pruefen/pruefen.mjs [--nur <pfad>]`
+- Prüfen (Prisma-Schema, Typprüfung, Lint, Vitest): `node .claude/skills/paket-pruefen/pruefen.mjs [--nur <pfad>]`
 - Ansehen (angemeldet, Bilder nach `.agent-bilder/`): `node .claude/skills/ansehen/ansehen.mjs / /hilfe [--dunkel]`
 - Abschließen (erst mit `--trocken`): `node .claude/skills/paket-abschliessen/abschliessen.mjs <paket> --trocken`
 
@@ -35,6 +35,7 @@ Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, 
 - Test-Anmeldung (ohne OAuth) gibt es nur, wenn `NODE_ENV` nicht `production` ist **und** der Datenbankname auf `_dev`, `_test` oder `_e2e` endet.
 - Version: `package.json` je Paket in der Patch-Stelle erhöhen; Eintrag in `CHANGELOG.md` und, wenn für Anwender sichtbar, in der Hilfe (`src/app/(app)/hilfe`).
 - Hilfe-Texte liegen je Abschnitt in einer eigenen Datei unter `src/app/(app)/hilfe/abschnitte/`; ein Paket fügt eine Datei hinzu und eine Zeile in der Liste.
+- Aufzählungen, die mehrere Pakete ergänzen (Arten in `arten.ts`, Werkzeuglisten in Tests, Listen in `docs/api.md`), stehen mit einem Eintrag je Zeile.
 
 ## Sparsam mit Kontext arbeiten
 

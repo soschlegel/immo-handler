@@ -36,7 +36,17 @@ import { aendereWohnungAktion, loescheWohnungAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Wohnung" };
 
-const REITER = ["ueberblick", "kauf", "mietverhaeltnisse", "abrechnungen", "finanzen", "aufgaben", "dokumente", "emails"];
+const REITER = [
+  // Ein Reiter je Zeile, damit Pakete sich nicht in die Quere kommen (AGENTS.md, Projektregeln).
+  "ueberblick",
+  "kauf",
+  "mietverhaeltnisse",
+  "abrechnungen",
+  "finanzen",
+  "aufgaben",
+  "dokumente",
+  "emails",
+];
 
 export default async function WohnungSeite({ params, searchParams }: PageProps<"/wohnungen/[id]">) {
   const { id } = await params;

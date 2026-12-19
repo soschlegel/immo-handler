@@ -205,7 +205,15 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       where: { id },
       include: {
         _count: {
-          select: { abrechnungen: true, dokumente: true, emails: true, emailRegeln: true, kontakte: true, buchungen: true, aufgaben: true },
+          select: {
+            abrechnungen: true,
+            dokumente: true,
+            emails: true,
+            emailRegeln: true,
+            kontakte: true,
+            buchungen: true,
+            aufgaben: true,
+          },
         },
       },
     });

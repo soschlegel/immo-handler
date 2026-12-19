@@ -11,6 +11,11 @@ Suchquellen: Die Suche findet auch Aufgaben und Verträge.
 - Suche (Seite, REST `GET /api/v1/suche`, MCP `suche`): Quellen `aufgaben` (Titel, Beschreibung, Kategorie; Treffer mit Status, Fälligkeit und Ort, Link auf die gefilterte Aufgabenliste; erledigte nach den offenen) und `vertraege` (Name, Anbieter, Vertragsnummer, Notiz; Treffer mit Kategorie und Ort, Link auf die gefilterte Vertragsliste). Ort-Filter wie bei den übrigen Quellen.
 - REST `GET /api/v1/dokumente` und MCP `liste_dokumente`: Filter `mitUntergeordneten` liefert bei `wohnobjekt`, `wohnung` und `mietverhaeltnis` auch die Dokumente der untergeordneten Orte; Standard wie bisher.
 
+### Intern
+
+- Aufzählungen, die mehrere Pakete ergänzen (Arten, Werkzeug- und Quellenlisten, Reiter, Listen in `docs/api.md`), stehen mit einem Eintrag je Zeile; Regel in `AGENTS.md`.
+- Skill `paket-pruefen` prüft zuerst das Prisma-Schema (`prisma validate`); der REST-Test der Verträge rechnet von einem festen Datum aus.
+
 ## 0.2.14 – 19.12.2026
 
 Abschluss: Docker-Betrieb geprüft und dokumentiert, Gesamtdurchgang über die Oberfläche (hell, dunkel, schmal, breit), bekannte Schwächen behoben.

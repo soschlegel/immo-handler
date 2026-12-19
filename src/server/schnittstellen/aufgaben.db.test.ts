@@ -2,7 +2,7 @@
 // Anlegen, Ändern mit base_version (auch Statuswechsel), Nebenwege (kein DELETE, READ-Key, fremde Bezüge).
 
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as einzel from "@/app/api/v1/[art]/[id]/route";
 import * as liste from "@/app/api/v1/[art]/route";
 import * as mcp from "@/app/api/mcp/route";
@@ -50,8 +50,15 @@ async function verbinde(key: string) {
 
 const tag = (n: number) => datumZuEingabe(plusTage(heute(), n));
 
+/** Fester „heute“-Tag für den Fristen-Test der Verträge: vom echten Datum aus weicht „Ende minus Frist“ an Monatsenden
+ * ab (wie in vertraege.db.test.ts). Nur `Date` wird ersetzt, Zeitgeber laufen normal (Datenbank-Zugriffe). */
+const FESTES_HEUTE = new Date("2026-03-02T10:00:00Z");
+
 describe.skipIf(!hatTestDatenbank)("Aufgaben und Verträge über REST und MCP (Datenbank)", () => {
   const n = mitNutzern();
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("REST Aufgaben: anlegen, Filter und Seite, Statuswechsel per PATCH, Nebenwege", async () => {
     const { objekt, wohnungA, wohnungB, mvA } = await finanzBestand(n.editor.sitzung);
@@ -121,6 +128,7 @@ describe.skipIf(!hatTestDatenbank)("Aufgaben und Verträge über REST und MCP (D
   });
 
   it("REST Verträge: anlegen mit und ohne Ort, Stand, Summe, Filter handeln, Teiländerung, fremder Beleg", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: FESTES_HEUTE });
     const { objekt, wohnungA, wohnungB } = await finanzBestand(n.editor.sitzung);
     const belegA = await testDokument({ wohnungId: wohnungA.id }, "Police");
     const belegB = await testDokument({ wohnungId: wohnungB.id }, "Fremd");
