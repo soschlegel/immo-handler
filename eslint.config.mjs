@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Erzeugter Prisma-Client
     "src/generated/**",
+    // Gebündelter Worker (npm run build:worker, nur für das Image)
+    "dist/**",
   ]),
 ]);
 

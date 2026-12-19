@@ -15,7 +15,20 @@ Suchquellen: Die Suche findet auch Aufgaben und Verträge.
 
 - Aufzählungen, die mehrere Pakete ergänzen (Arten, Werkzeug- und Quellenlisten, Reiter, Listen in `docs/api.md`), stehen mit einem Eintrag je Zeile; Regel in `AGENTS.md`.
 - Skill `paket-pruefen` prüft zuerst das Prisma-Schema (`prisma validate`); der REST-Test der Verträge rechnet von einem festen Datum aus.
-- Image-Bau: GitHub Actions baut nach erfolgreicher Prüfung bei jedem Push auf `main` die Images `soschlegel/immo-handler-app` und `-worker` und legt sie auf Docker Hub ab (`latest`, Version, Commit; Portainer nur mit gesetztem Webhook-Geheimnis); `docker-compose.yml` kann sie ziehen oder selbst bauen; README mit „Umstieg vom alten Stand“.
+- Image-Bau: GitHub Actions baut nach erfolgreicher Prüfung bei jedem Push auf `main` die Images `soschlegel/immo-handler-app` und `-worker` und legt sie auf Docker Hub ab (`latest`, Version, Commit; Portainer nur mit gesetztem Webhook-Geheimnis); `docker-compose.yml` kann sie ziehen oder selbst bauen; README mit „Umstieg vom alten Stand“. Noch am selben Tag abgelöst, siehe „Betrieb“.
+
+### Betrieb
+
+Betrieb wie beim Digital Brain (Entscheidung des Eigentümers vom 19.12.2026). Anleitung: `docs/betrieb/`.
+
+- **Image von ghcr.io statt Docker Hub:** ein Image `ghcr.io/soschlegel/immo-handler` für `app` und `worker` (Startbefehl `server` bzw. `worker`), rund 400 MB statt zwei Images mit zusammen über 1 GB: Next standalone, Worker als eine gebündelte Datei, Prisma-CLI ohne Studio-Oberfläche. Tags `latest` (main), `sha-<7>`, bei Git-Tags `v*` Version und `<major>.<minor>`. Das Paket ist auf ghcr.io anfangs **privat**: einmalig auf „Public“ stellen oder Portainer an ghcr.io anmelden.
+- **Workflow `images.yml`** (ersetzt `pruefung.yml`): Prüfen mit Postgres und Datenbank-Tests → Image → Branch `deploy` auf den gebauten Commit nachziehen. Läuft bei Push auf `main`, bei Tags `v*` und von Hand; Pull Requests werden nicht mehr eigens geprüft.
+- **Portainer-Git-Stack auf Branch `deploy`** mit GitOps updates (Polling) statt Webhook. `docker-compose.yml` enthält nur fertige Images und keine Datei-Mounts aus dem Repository; selbst bauen mit `docker-compose.build.yml`. Variablen kommen aus dem Stack (Vorlage `stack.env.example`), nicht mehr aus `.env`; neu Pflicht: `DATA_ROOT` und `AUTH_URL`.
+- **Alle Daten unter `DATA_ROOT`** (`postgres/`, `app/`, `backups/`) statt der Volumes `db_daten` und `daten`. Wer den bisherigen Docker-Stack schon mit Daten betreibt: vorher sichern, Dump in den neuen Stack einspielen und die Dateien des Volumes `daten` nach `DATA_ROOT/app/` kopieren (`docs/betrieb/sicherung.md`).
+- **Dienst `backup`:** Dump beim Start, alle `BACKUP_EVERY_HOURS` Stunden (Standard 24, Aufbewahrung `BACKUP_KEEP_DAYS` = 30 Tage) und vor jeder Migration auf Anforderung der App.
+- **Migrationen wendet jetzt die App beim Start an** (vorher der Worker), nach dem Warten auf die Datenbank und dem Dump; der Worker startet erst, wenn die App gesund ist. App und Worker starten als root, richten `DATA_ROOT/app` für uid 1001 ein und laufen dann als Nutzer `immo`.
+- App-Port standardmäßig nur an `127.0.0.1` gebunden (`APP_BIND`, `APP_PORT`).
+- Nicht mehr verwendet: die Docker-Hub-Images `soschlegel/immo-handler-app`/`-worker`, die Geheimnisse `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `PORTAINER_WEBHOOK_URL` und die Variablen `IMMO_IMAGE_APP`, `IMMO_IMAGE_WORKER`, `IMMO_IMAGE_TAG`, `IMMO_ENV_FILE`.
 
 ## 0.2.14 – 19.12.2026
 

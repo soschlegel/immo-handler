@@ -22,7 +22,7 @@ Aufbau wie das Digital Brain, damit dessen Muster übernommen werden können.
 | REST | `/api/v1/…`, dieselben API-Keys |
 | KI | optional: Claude API oder OpenAI-kompatibel (Ollama, LM Studio), einstellbar unter Einstellungen › KI; ohne KI ist alles andere voll nutzbar |
 | Tests | Vitest (reine Logik und Dienste gegen eine `_test`-Datenbank) |
-| Betrieb | Docker-Stack `db`, `app`, `worker`; Healthcheck `/api/health`; Images `app` und `worker` baut GitHub Actions bei Push auf `main` nach Docker Hub, ausgerollt wird nicht von selbst |
+| Betrieb | Portainer-Git-Stack `db`, `backup`, `app`, `worker` (Branch `deploy`, nur fertige Images, alle Daten unter `DATA_ROOT`); ein Image `ghcr.io/soschlegel/immo-handler` für App und Worker baut GitHub Actions bei Push auf `main` und zieht danach `deploy` nach; Migrationen beim Start der App, vorher Dump; Healthcheck `/api/health`; Anleitung `docs/betrieb/` |
 
 ## 3. Verzeichnisse
 
@@ -233,5 +233,6 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | – | Finanzen (0.2.10) | Darlehen, Grundsteuer, Buchungen je Wohnung oder Wohnobjekt; Steuer-Report je Jahr mit CSV (Entscheidung des Eigentümers vom 18.12.2026) |
 | – | Abschluss (0.2.14) | Docker-Betrieb geprüft (schlanker Worker, Pflichtvariablen in Compose), Gesamtdurchgang Oberfläche, AuditLog-Kanal SYSTEM und Links, letzte Anmeldung, Herkunftsprüfung MCP über `AUTH_URL`, CI mit Postgres |
 | – | Aufgaben und Verträge (0.2.12) | Aufgaben (Altbestand „Tickets“) und Verträge je Wohnobjekt oder Wohnung, Karten auf der Übersicht, Aufgabe aus E-Mail; Grundsteuer als Vorschlag in der Nebenkostenabrechnung (Entscheidung des Eigentümers vom 18.12.2026) |
+| – | Betrieb (0.2.15) | Betrieb wie beim Digital Brain (Entscheidung des Eigentümers vom 19.12.2026): ein Image auf ghcr.io, Portainer-Git-Stack auf Branch `deploy`, Dienst `backup` mit Dump vor Migrationen, Anleitung `docs/betrieb/`; Docker Hub entfällt |
 
 Nicht im ersten Umfang (stand im Altbestand, vom Eigentümer nicht genannt): Export/Import, Zweisprachigkeit. Darlehen, Grundsteuer, Buchungen und Steuer-Report kamen mit dem Paket „Finanzen“ dazu, Tickets (als Aufgaben) und Verträge mit dem Paket „Aufgaben und Verträge“.

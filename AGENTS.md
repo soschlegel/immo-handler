@@ -15,7 +15,11 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Vor jeder Arbeit le
 | Typprüfung | `npm run typecheck` |
 | Lint | `npm run lint` |
 | Unit-Tests | `npm test` (einzelne Datei: `npx vitest run pfad`) |
-| Build | `npm run build` |
+| Build | `npm run build` (Worker fürs Image gebündelt: `npm run build:worker` → `dist/worker.mjs`) |
+| Image lokal bauen | `docker buildx build -t immo-local/app:dev .` (ein Image für App und Worker, nie pushen) |
+| Produktivstack lokal | `docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file stack.env -p immo-local up -d --build --wait` (eigener `DATA_ROOT`, Vorlage `stack.env.example`) |
+
+Betrieb (Portainer, ghcr.io, Branch `deploy`, Sicherung): [docs/betrieb/](docs/betrieb/README.md). Der Workflow `.github/workflows/images.yml` prüft und baut bei Push auf `main`; `docker-compose.yml` enthält nur fertige Images und kein `build:`.
 
 Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, Details in `.agent-run.log`):
 
@@ -52,3 +56,4 @@ Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, 
 - **Passwort-Anmeldung für Mieter:** Mieter melden sich mit E-Mail und Passwort an (Wunsch des Eigentümers vom 18.12.2026). Alle anderen Konten bleiben bei GitHub und Google.
 - **KI-Endpunkte dürfen auf Adressen im eigenen Netz zeigen (nur durch Administratoren einstellbar):** Die Basisadresse eines OpenAI-kompatiblen KI-Endpunkts darf `localhost` und private Adressen enthalten, damit lokale Modelle (Ollama, LM Studio) nutzbar sind. Ausgleich: nur ADMIN über die Web-Sitzung, nur http/https, keine Zugangsdaten in der Adresse, keine Weiterleitungen, Zeit- und Größenlimit (Entwurf Abschnitt 7).
 - **Repository:** liegt vorerst auf GitHub, bis es im Brain ein Topic mit Repo gibt.
+- **Force-Push auf `deploy`:** Der Branch `deploy` wird vom Workflow `.github/workflows/images.yml` nach jedem fertigen Image per Force-Push auf den gebauten Commit nachgezogen. Das ist die einzige Ausnahme von „kein Force-Push“ und gilt nur für diesen Branch; von Hand wird `deploy` nie geschoben.

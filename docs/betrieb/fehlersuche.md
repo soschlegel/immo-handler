@@ -1,0 +1,80 @@
+# Fehlersuche
+
+Typische Fehlerbilder im Betrieb, ihre Ursache und was hilft. Begriffe wie `AUTH_URL` oder `APP_PORT` erklären
+[variablen.md](variablen.md) und [reverse-proxy.md](reverse-proxy.md).
+
+## Werkzeuge
+
+### Logs lesen
+
+Jeder der vier Dienste schreibt ein eigenes Log (je Dienst höchstens 3 × 10 MB). In Portainer: **Containers** →
+Container (z. B. `immo-app-1`) → **Logs**. Auf dem Host (Stack-Name `immo`):
+
+```sh
+docker logs --tail 200 immo-app-1
+docker logs --tail 200 immo-worker-1
+docker logs --tail 200 immo-backup-1
+docker logs --tail 200 immo-db-1
+```
+
+| Präfix | Dienst | Bedeutung |
+|---|---|---|
+| `[start]` | app, worker | Start: Umgebung, Datenordner, Warten auf die Datenbank, Sicherung vor der Migration, Migrationen |
+| `Start abgebrochen:` | app, worker | Pflichtvariable fehlt oder ist ungültig (z. B. `ADMIN_EMAILS` ohne Adresse) |
+| `[backup]` | backup | Dumps, Anforderungen der App |
+
+### Gesundheit prüfen
+
+```sh
+curl -s http://127.0.0.1:3000/api/health
+```
+
+| Antwort | Bedeutung |
+|---|---|
+| `{"status":"ok","datenbank":true,…}` (200) | App läuft, Datenbank erreichbar |
+| `{"status":"fehler","datenbank":false,…}` (503) | Datenbank nicht erreichbar — Dienst `db` und `POSTGRES_PASSWORD` prüfen |
+| keine Antwort | Dienst `app` läuft nicht oder `APP_PORT` ist ein anderer |
+
+Die Reihenfolge beim Start ist fest: `db` → `backup` (erster Dump) → `app` (Migrationen, dann App) → `worker`.
+Hängt einer, ist der davor die Ursache.
+
+## Start und Aktualisieren
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| Portainer: „required variable … is missing a value: … fehlt“ | Pflichtvariable nicht gesetzt. | Variable im Stack eintragen ([variablen.md](variablen.md#pflicht)). |
+| Portainer: „pull access denied“ / „unauthorized“ für `ghcr.io/soschlegel/immo-handler` | Paket auf ghcr.io noch privat. | Paket auf **Public** stellen oder Portainer an ghcr.io anmelden ([portainer.md](portainer.md#1-image-erreichbar-machen-einmalig)). |
+| Portainer: „manifest unknown“ | Der Bau auf GitHub ist noch nicht fertig oder fehlgeschlagen, oder `IMAGE_TAG` gibt es nicht. | Reiter **Actions** prüfen; `IMAGE_TAG` berichtigen. |
+| Portainer: „port is already allocated“ | `APP_PORT` auf dem Host belegt. | Anderen `APP_PORT` wählen, Proxy-Ziel anpassen. |
+| `backup` bleibt „starting“, Log „Dump fehlgeschlagen“ | Datenbank nicht erreichbar oder falsches Passwort. | Log von `db` lesen; `POSTGRES_PASSWORD` muss zum Passwort der bestehenden Datenbank passen. |
+| `app` endet mit „Keine Sicherung nach 900s“ oder „Sicherung vor der Migration fehlgeschlagen“ | `backup` erstellt den Dump nicht (Log von `backup`). | Ursache im Log von `backup` beheben; im Notfall einmalig `BACKUP_BEFORE_MIGRATE=false`. |
+| `app` endet mit „Migration fehlgeschlagen“ | Eine Migration ließ sich nicht anwenden. | Log von `app` lesen; der Dump von vor dem Update liegt unter `backups/` ([sicherung.md](sicherung.md#wiederherstellen)). |
+| Neues Image kommt nicht an | **Re-pull image** aus bzw. `deploy` noch nicht nachgezogen. | **Pull and redeploy** mit **Re-pull image**; im Reiter **Actions** prüfen, ob der Job „Branch deploy nachziehen“ grün ist. |
+
+## Datenordner und Rechte
+
+`app` und `worker` starten als root, übereignen `${DATA_ROOT}/app` der uid 1001 und laufen dann als Nutzer `immo`.
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| Log `[start] FEHLER: uid 1001 kann nicht in /srv/data/app schreiben` | ACLs (Synology) oder ein Netzlaufwerk ohne `chown`. | Auf der Synology die ACL des Ordners entfernen bzw. Schreibrecht für uid 1001 geben; Netzlaufwerke (SMB/NFS mit `root_squash`) meiden. |
+| `db` startet nicht: „data directory has wrong ownership“ / „invalid permissions“ | `${DATA_ROOT}` liegt auf einem Dateisystem ohne Unix-Rechte. | `DATA_ROOT` auf ein lokales Linux-Dateisystem legen. |
+| Hochgeladene Dokumente lassen sich nach einer Wiederherstellung nicht öffnen | Datenordner älter als der Dump oder fehlt. | [sicherung.md](sicherung.md#reihenfolge-und-zusammenpassen). |
+
+## Anmeldung
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| Der Knopf für GitHub oder Google fehlt, „Es ist noch kein Anmeldeanbieter eingerichtet“ | Id oder Secret des Anbieters leer. | `AUTH_GITHUB_*` bzw. `AUTH_GOOGLE_*` setzen, Stack neu starten. |
+| GitHub: „redirect_uri is not associated with this application“, Google: „redirect_uri_mismatch“ | Rückrufadresse beim Anbieter passt nicht zu `AUTH_URL`. | Beim Anbieter genau `<AUTH_URL>/api/auth/callback/github` bzw. `/google` eintragen. |
+| Nach der Anmeldung „nicht freigeschaltet“ | Die E-Mail beim Anbieter steht weder in `ADMIN_EMAILS` noch ist sie eingeladen. | Adresse in `ADMIN_EMAILS` aufnehmen oder unter **Einstellungen › Personen** einladen. |
+| Weiterleitung auf `http://0.0.0.0:3000/…` oder Anmeldung scheitert | `AUTH_URL` fehlt das Schema oder sie entspricht nicht der Adresse im Browser. | `AUTH_URL=https://immo.example.de` setzen. |
+| MCP oder Teilen-Ziel antworten mit 403 | Der Proxy ändert `Origin`/`Host`, oder `AUTH_URL` ist eine andere Adresse. | [reverse-proxy.md](reverse-proxy.md). |
+
+## Hochladen und Worker
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| 502 oder 413 beim Hochladen oder Teilen | Größengrenze im Proxy. | Grenze auf 60 MB setzen ([reverse-proxy.md](reverse-proxy.md)). |
+| Text eines Dokuments wird nicht ausgelesen, KI-Auswertung startet nicht | Worker läuft nicht. | Container `worker` prüfen (läuft er? Log). |
+| „An die KI senden“ ist ausgegraut | Kein KI-Endpunkt und kein `ANTHROPIC_API_KEY`. | Unter **Einstellungen › KI** einen Endpunkt anlegen. |

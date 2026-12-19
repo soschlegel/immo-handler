@@ -5,6 +5,8 @@
 /.next/
 /out/
 /build
+# Gebündelter Worker (npm run build:worker)
+/dist/
 next-env.d.ts
 *.tsbuildinfo
 
@@ -17,6 +19,10 @@ next-env.d.ts
 # Umgebung (nur das Beispiel wird versioniert)
 .env*
 !.env.example
+# Variablen des Produktivstacks (nur die Vorlage stack.env.example wird versioniert)
+stack.env
+stack.env.*
+!stack.env.example
 
 # Daten (Dateiablage lokal)
 /daten/

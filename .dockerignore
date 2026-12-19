@@ -1,13 +1,17 @@
+# Build-Kontext klein halten; nichts davon gehört ins Image.
 .git
 .github
 .claude
+.agent-bilder
 node_modules
 .next
+dist
 coverage
 daten
 src/generated
 .env*
 !.env.example
+stack.env*
 docker-compose*.yml
-Dockerfile
 *.log
+*.tsbuildinfo

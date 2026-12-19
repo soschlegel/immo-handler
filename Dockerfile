@@ -1,60 +1,81 @@
 # syntax=docker/dockerfile:1
-# Mehrstufiger Bau: Abhängigkeiten → Build → schlanke App (Next standalone) bzw. Worker.
-# Bauen: docker compose build   (Ziele: app, worker)
+
+# Ein Image für App und Worker (docker/entrypoint.sh: "server" oder "worker").
+# Enthält die Next-App (standalone), den gebündelten Worker (eine Datei, esbuild), die Prisma-CLI samt
+# Schema-Engine und die Migrationen. Keine .env, keine Geheimnisse: alle Werte kommen zur Laufzeit aus der Umgebung.
+# Gebaut von GitHub Actions (.github/workflows/images.yml); lokal: docker-compose.build.yml.
 
 FROM node:24-alpine AS basis
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# --- Abhängigkeiten (inkl. Prisma-Client über postinstall) ---
+# ---------------------------------------------------------------------------
+# Abhängigkeiten (inkl. Dev-Abhängigkeiten für den Build; Prisma-Client über postinstall)
+# ---------------------------------------------------------------------------
 FROM basis AS abhaengigkeiten
 COPY package.json package-lock.json prisma.config.ts ./
 COPY prisma ./prisma
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 
-# --- Build ---
+# ---------------------------------------------------------------------------
+# Build: Next standalone und Worker als eine Datei (dist/worker.mjs)
+# ---------------------------------------------------------------------------
 FROM abhaengigkeiten AS bau
 COPY . .
-RUN npm run build
+RUN npm run build && npm run build:worker
 
-# --- Abhängigkeiten des Workers: nur Laufzeit-Pakete plus Prisma-CLI (Migrationen), tsx und dotenv (prisma.config.ts),
-#     in den Versionen der Lock-Datei (die drei werden dafür nur hier zu Laufzeit-Paketen). Skripte nur für die
-#     Prisma-Engines (Schema-Engine für Migrationen); den
-#     Prisma-Client bringt der Build mit; den Next-Compiler (@next/swc) braucht der Worker nicht.
-FROM basis AS worker-abhaengigkeiten
-COPY package.json package-lock.json ./
-RUN node -e "const fs=require('fs');const p=require('./package.json');for(const n of ['prisma','tsx','dotenv']){p.dependencies[n]=p.devDependencies[n];delete p.devDependencies[n];}fs.writeFileSync('package.json',JSON.stringify(p,null,2))" \
-  && npm install --omit=dev --ignore-scripts --no-audit --no-fund \
+# ---------------------------------------------------------------------------
+# Prisma-CLI für die Migrationen beim Start, getrennt von den Paketen der App: nur `prisma` und `dotenv`
+# (prisma.config.ts) in den Versionen der Lock-Datei, mit der Schema-Engine; ohne die Oberfläche von Prisma Studio
+# und `prisma dev` (docker/prisma-cli-schlank.mjs). `prisma validate` am Ende prüft, dass die CLI noch startet.
+# ---------------------------------------------------------------------------
+FROM basis AS prisma-cli
+WORKDIR /opt/prisma
+COPY package-lock.json /tmp/package-lock.json
+COPY docker/prisma-cli-schlank.mjs /tmp/prisma-cli-schlank.mjs
+RUN node -e "const l=require('/tmp/package-lock.json').packages;const v=n=>l['node_modules/'+n].version;require('fs').writeFileSync('package.json',JSON.stringify({private:true,dependencies:{prisma:v('prisma'),dotenv:v('dotenv')}}))" \
+  && npm install --omit=dev --no-audit --no-fund \
   && npm rebuild @prisma/engines prisma \
-  && rm -rf node_modules/@next/swc-* \
+  && node /tmp/prisma-cli-schlank.mjs /opt/prisma \
   && npm cache clean --force
-
-# --- Worker: Quellstand, wendet Migrationen an und startet die Job-Schleife ---
-FROM basis AS worker
-ENV NODE_ENV=production DATA_DIR=/daten
-RUN addgroup -S -g 1001 immo && adduser -S -u 1001 -G immo immo \
-  && mkdir -p /daten && chown immo:immo /daten
-COPY --from=worker-abhaengigkeiten /app/node_modules ./node_modules
-COPY package.json prisma.config.ts tsconfig.json ./
+# Schema und Migrationen neben die CLI (prisma.config.ts löst die Pfade relativ zu sich auf).
+COPY prisma.config.ts ./
 COPY prisma ./prisma
-COPY src ./src
-COPY --from=bau /app/src/generated ./src/generated
-USER immo
-HEALTHCHECK --interval=10s --timeout=3s --start-period=60s CMD test -f /tmp/immo-worker-bereit || exit 1
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node_modules/.bin/tsx src/worker/index.ts"]
+RUN node node_modules/prisma/build/index.js validate --config prisma.config.ts
 
-# --- App: nur die Standalone-Ausgabe, unprivilegierter Nutzer ---
-FROM basis AS app
-ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 DATA_DIR=/daten
+# ---------------------------------------------------------------------------
+# Laufzeit
+# ---------------------------------------------------------------------------
+FROM node:24-alpine AS laufzeit
+# su-exec: docker/entrypoint.sh wechselt nach dem Vorbereiten des Datenordners zum Nutzer immo.
+RUN apk add --no-cache libc6-compat su-exec
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PRISMA_HIDE_UPDATE_MESSAGE=1 \
+    CHECKPOINT_DISABLE=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0 \
+    DATA_DIR=/daten
+
+# Nutzer immo (uid/gid 1001). Standard-Datenordner /daten (der Stack setzt DATA_DIR=/srv/data/app);
+# bewusst kein VOLUME (kein anonymes Volume). Next schreibt nur nach .next/cache.
 RUN addgroup -S -g 1001 immo && adduser -S -u 1001 -G immo immo \
-  && mkdir -p /daten && chown immo:immo /daten
-COPY --from=bau --chown=immo:immo /app/.next/standalone ./
-COPY --from=bau --chown=immo:immo /app/.next/static ./.next/static
-COPY --from=bau --chown=immo:immo /app/public ./public
-COPY --from=bau --chown=immo:immo /app/CHANGELOG.md ./CHANGELOG.md
-USER immo
+  && mkdir -p /daten /app/.next/cache && chown immo:immo /daten /app/.next/cache
+
+COPY --from=prisma-cli /opt/prisma /opt/prisma
+COPY --from=bau /app/.next/standalone ./
+COPY --from=bau /app/.next/static ./.next/static
+COPY --from=bau /app/public ./public
+COPY --from=bau /app/CHANGELOG.md ./CHANGELOG.md
+COPY --from=bau /app/dist/worker.mjs ./worker.mjs
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+# sed: falls das Skript unter Windows mit CRLF ausgecheckt wurde.
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod 755 /usr/local/bin/entrypoint.sh
+
+# Der Container startet als root, damit docker/entrypoint.sh den Datenordner anlegen und uid 1001 übereignen kann;
+# danach startet das Skript sich selbst als Nutzer immo neu (su-exec) — App und Worker laufen nie als root.
 EXPOSE 3000
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s \
-  CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1
-CMD ["node", "server.js"]
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["server"]

@@ -1,72 +1,194 @@
-# Betrieb: Datenbank, Web-App und Worker. Variablen aus .env (Vorlage: .env.example), andere Datei über
-# IMMO_ENV_FILE (z. B. IMMO_ENV_FILE=prod.env docker compose --env-file prod.env up -d).
-#   docker compose pull && docker compose up -d   fertige Images von Docker Hub (GitHub baut sie bei Push auf main)
-#   docker compose up -d --build                  selbst bauen (unter denselben Image-Namen)
-# Images und Tag über IMMO_IMAGE_APP, IMMO_IMAGE_WORKER und IMMO_IMAGE_TAG (Standard latest).
-# Ohne POSTGRES_PASSWORD, AUTH_SECRET oder ADMIN_EMAILS bricht Compose mit einer Meldung ab.
-name: immo
+# Produktivstack für Portainer (Git-Stack).
+#
+# Nur fertige Images, keine Datei-Mounts aus dem Repository: Portainer klont das Repo in sein eigenes Volume,
+# relative Pfade wären auf dem Host nicht auffindbar. Das Image baut GitHub Actions (.github/workflows/images.yml)
+# und legt es unter ghcr.io/soschlegel/immo-handler ab.
+#
+# Alle Daten unter EINEM Pfad ${DATA_ROOT} — auf dem Host muss nur dieser Ordner existieren, die Unterordner legen
+# die Dienste selbst an:
+#   postgres/   Datenbank (PGDATA, legt das Postgres-Image an)
+#   app/        DATA_DIR von App und Worker (files/ = Dokumente und Eingang; legen app/worker an)
+#   backups/    Datenbank-Dumps (db_<Datum>_<Zeit>.sql.gz; legt backup an)
+#
+# Nur dauerhaft laufende Dienste (keine Einmal-Container):
+#   db ─> backup (Dump beim Start, dann regelmäßig und auf Anforderung) ─> app ─> worker
+# app und worker starten als root, bereiten den Datenordner vor und laufen dann als uid 1001 (docker/entrypoint.sh).
+# Stehen Migrationen an, fordert die App vorher einen Dump beim Dienst backup an und wartet darauf.
+#
+# Einrichtung: docs/betrieb/portainer.md. Variablen: stack.env.example und docs/betrieb/variablen.md.
+# Sichern und Wiederherstellen: docs/betrieb/sicherung.md. Lokal mit eigenem Build: docker-compose.build.yml.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql://${POSTGRES_USER:-immo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-immo}
+  AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET fehlt (erzeugen mit openssl rand -base64 32)}
+  # Genau die Adresse im Browser — daraus entstehen OAuth-Rückrufe, Cookie-Einstellungen und die Herkunftsprüfung.
+  AUTH_URL: ${AUTH_URL:?AUTH_URL fehlt (öffentliche Adresse mit https://, z. B. https://immo.example.de)}
+  ADMIN_EMAILS: ${ADMIN_EMAILS:?ADMIN_EMAILS fehlt (kommagetrennte E-Mail-Adressen der Administratoren)}
+  AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
+  AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:-}
+  AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
+  AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:-}
+  # Rückfall der KI-Auswertung, solange unter Einstellungen › KI kein Endpunkt angelegt ist (leer = aus).
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+  DB_WAIT_SECONDS: ${DB_WAIT_SECONDS:-60}
+  DATA_DIR: /srv/data/app
 
 services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
+    logging: *logging
+    stop_grace_period: 1m
     environment:
-      POSTGRES_USER: immo
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}
-      POSTGRES_DB: immo
+      POSTGRES_USER: ${POSTGRES_USER:-immo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt (erzeugen mit openssl rand -hex 32)}
+      POSTGRES_DB: ${POSTGRES_DB:-immo}
+      # ${DATA_ROOT} als Elternordner eingebunden: Das Image legt den Unterordner postgres/ selbst an.
+      PGDATA: /var/lib/postgresql/data/postgres
     volumes:
-      - db_daten:/var/lib/postgresql/data
+      - ${DATA_ROOT:?DATA_ROOT fehlt (absoluter Pfad auf dem Host, z. B. /volume1/docker/immo)}:/var/lib/postgresql/data
+    # Kein Port nach außen.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U immo -d immo"]
+      # Über TCP: Beim ersten Start lauscht der vorläufige Server des Images (Anlegen der Datenbank) nur am Socket;
+      # gesund heißt erst der endgültige Server, den backup, app und worker über das Netz erreichen.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 30s
 
-  worker:
-    build:
-      context: .
-      target: worker
-    image: ${IMMO_IMAGE_WORKER:-soschlegel/immo-handler-worker}:${IMMO_IMAGE_TAG:-latest}
+  # Datensicherung, läuft dauerhaft: ein Dump beim Start (vor dem Start der App), danach alle BACKUP_EVERY_HOURS
+  # Stunden (0 = nur beim Start und auf Anforderung) und auf Anforderung der App vor Migrationen
+  # (${DATA_ROOT}/app/.backup/request-*). Dumps: `pg_dump --clean --if-exists`, direkt einspielbar; ältere als
+  # BACKUP_KEEP_DAYS werden nach einem erfolgreichen Dump gelöscht. Gesund, sobald der erste Dump gelang.
+  # Sofort sichern: docker exec <stack>-backup-1 touch /srv/data/app/.backup/request-hand
+  backup:
+    image: postgres:17-alpine
     restart: unless-stopped
-    env_file:
-      - path: ${IMMO_ENV_FILE:-.env}
-        required: false
-    environment: &umgebung
-      DATABASE_URL: postgresql://immo:${POSTGRES_PASSWORD}@db:5432/immo
-      DATA_DIR: /daten
-      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET in .env setzen (z. B. openssl rand -base64 32)}
-      ADMIN_EMAILS: ${ADMIN_EMAILS:?ADMIN_EMAILS in .env setzen (kommagetrennte Adressen der Administratoren)}
-    volumes:
-      - daten:/daten
+    logging: *logging
     depends_on:
       db:
         condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-immo}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-immo}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
+    volumes:
+      - ${DATA_ROOT}:/srv/data
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -u -o pipefail
+        out=/srv/data/backups
+        req=/srv/data/app/.backup
+        mkdir -p "$$out" "$$req"
+        rm -f /tmp/backup-ready
+        trap 'echo "[backup] beendet."; exit 0' TERM INT
+        dump() {
+          file="$$out/db_$$(date -u +%Y-%m-%d_%H%M%S).sql.gz"
+          echo "[backup] Datenbank -> $$file"
+          if ! pg_dump --clean --if-exists --no-owner | gzip > "$$file.tmp"; then
+            rm -f "$$file.tmp"
+            echo "[backup] FEHLER: Dump fehlgeschlagen." >&2
+            return 1
+          fi
+          mv "$$file.tmp" "$$file"
+          find "$$out" -maxdepth 1 -name 'db_*.sql.gz' -mtime "+$$BACKUP_KEEP_DAYS" -print -delete
+          echo "[backup] Datenbank gesichert ($$(stat -c %s "$$file") Bytes)."
+        }
+        until dump; do
+          echo "[backup] Neuer Versuch in 60 s." >&2
+          sleep 60 & wait $$!
+        done
+        touch /tmp/backup-ready
+        every="$${BACKUP_EVERY_HOURS:-24}"
+        [ "$$every" -ge 0 ] 2>/dev/null || every=24
+        next=$$(( $$(date +%s) + every * 3600 ))
+        while true; do
+          mkdir -p "$$req" && touch "$$req/alive"
+          for r in "$$req"/request-*; do
+            case "$$r" in *.done|*.failed) continue ;; esac
+            [ -e "$$r" ] || continue
+            [ -e "$$r.done" ] || [ -e "$$r.failed" ] && continue
+            echo "[backup] Sicherung angefordert ($$(basename "$$r"))."
+            if dump; then touch "$$r.done"; else touch "$$r.failed"; fi
+            rm -f "$$r"
+          done
+          if [ "$$every" -gt 0 ] && [ "$$(date +%s)" -ge "$$next" ]; then
+            dump || true
+            next=$$(( $$(date +%s) + every * 3600 ))
+          fi
+          sleep 5 & wait $$!
+        done
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/backup-ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10m
 
   app:
-    build:
-      context: .
-      target: app
-    image: ${IMMO_IMAGE_APP:-soschlegel/immo-handler-app}:${IMMO_IMAGE_TAG:-latest}
+    image: ${IMAGE_REPO:-ghcr.io/soschlegel/immo-handler}:${IMAGE_TAG:-latest}
+    command: ["server"]
     restart: unless-stopped
-    env_file:
-      - path: ${IMMO_ENV_FILE:-.env}
-        required: false
-    environment:
-      <<: *umgebung
-      # Fest im Container; ein PORT aus der .env (lokale Entwicklung) gilt hier nicht.
-      PORT: "3000"
-      HOSTNAME: 0.0.0.0
-    ports:
-      - "${APP_PORT:-3000}:3000"
-    volumes:
-      - daten:/daten
+    logging: *logging
+    init: true
     depends_on:
       db:
         condition: service_healthy
-      # Der Worker wendet beim Start die Migrationen an; die App startet erst danach.
-      worker:
+      # Erster Dump vor dem ersten Start der App.
+      backup:
         condition: service_healthy
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      BACKUP_BEFORE_MIGRATE: ${BACKUP_BEFORE_MIGRATE:-true}
+      # Wartezeit auf den Dump vor Migrationen in Sekunden (leer = 900).
+      BACKUP_WAIT_SECONDS: ${BACKUP_WAIT_SECONDS:-}
+    volumes:
+      - ${DATA_ROOT}:/srv/data
+    # Für den Reverse Proxy. Standard nur 127.0.0.1; läuft der Proxy in einem Container oder auf einem anderen
+    # Rechner, APP_BIND auf die LAN-Adresse setzen (docs/betrieb/reverse-proxy.md).
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 5m
 
-volumes:
-  db_daten:
-  daten:
+  worker:
+    image: ${IMAGE_REPO:-ghcr.io/soschlegel/immo-handler}:${IMAGE_TAG:-latest}
+    command: ["worker"]
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    # Ein laufender Job darf nach SIGTERM zu Ende laufen.
+    stop_grace_period: 1m
+    depends_on:
+      # Die App wendet die Migrationen an; der Worker startet erst danach.
+      app:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+    volumes:
+      - ${DATA_ROOT}:/srv/data
+    healthcheck:
+      # Der Worker legt die Datei an, sobald er Jobs annimmt.
+      test: ["CMD", "test", "-f", "/tmp/immo-worker-bereit"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 2m

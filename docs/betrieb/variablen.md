@@ -1,0 +1,66 @@
+# Variablen des Stacks
+
+Alle Variablen, die der Produktivstack (`docker-compose.yml`) kennt, mit Bedeutung, Standardwert und ob sie gesetzt
+werden müssen. Eingetragen werden sie in Portainer beim Stack unter **Environment variables**
+([portainer.md](portainer.md)). Die Vorlage mit Kommentaren ist [`stack.env.example`](../../stack.env.example); für
+die lokale Entwicklung gilt stattdessen [`.env.example`](../../.env.example).
+
+Eine Variable wirkt im Container nur, wenn `docker-compose.yml` sie durchreicht. Das tut der Stack für alle hier
+genannten Variablen. Optionale Variablen, die nicht gesetzt sind, kommen als leerer Wert an; leer bedeutet immer
+den Standard.
+
+## Pflicht
+
+Ohne diese Werte startet der Stack nicht (Compose bricht mit einer Meldung wie „AUTH_SECRET fehlt …“ ab).
+
+| Variable | Bedeutung | Beispiel / Erzeugen |
+|---|---|---|
+| `DATA_ROOT` | Absoluter Pfad auf dem Host für **alle** Daten. Nur dieser Ordner muss existieren. | `/volume1/docker/immo` |
+| `POSTGRES_PASSWORD` | Passwort der Datenbank. Gilt nur innerhalb des Stacks, die Datenbank hat keinen Port nach außen. | `openssl rand -hex 32` |
+| `AUTH_SECRET` | Schlüssel von Auth.js und für die Verschlüsselung von Gmail-Token, KI-Keys und TOTP-Geheimnissen. **Nie ändern** ([sicherung.md](sicherung.md#auth_secret-geändert-oder-verloren)). | `openssl rand -base64 32` |
+| `AUTH_URL` | Genau die Adresse im Browser, **mit** `https://` und ohne Pfad ([reverse-proxy.md](reverse-proxy.md#auth_url)). | `https://immo.example.de` |
+| `ADMIN_EMAILS` | Kommagetrennte E-Mail-Adressen, die immer als Administrator freigeschaltet sind. | `anna@example.org` |
+
+Dazu mindestens ein Anmeldeanbieter: `AUTH_GITHUB_ID` und `AUTH_GITHUB_SECRET` und/oder `AUTH_GOOGLE_ID` und
+`AUTH_GOOGLE_SECRET` (Klickwege im [Wurzel-README](../../README.md#oauth-apps-anlegen)). Ein Anbieter ist nur aktiv,
+wenn Id und Secret gesetzt sind. Ohne Anbieter startet die App, aber nur Mieter können sich anmelden.
+
+## Optional
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `POSTGRES_USER` | `immo` | Benutzer der Datenbank. Nach dem ersten Start nicht mehr ändern. |
+| `POSTGRES_DB` | `immo` | Name der Datenbank. Nach dem ersten Start nicht mehr ändern. |
+| `IMAGE_REPO` | `ghcr.io/soschlegel/immo-handler` | Woher das Image kommt (eigener Fork: eigenes Paket). |
+| `IMAGE_TAG` | `latest` | Welcher Stand. Fest: `sha-<7 Zeichen>` oder bei Git-Tags die Version (`0.3.0`, `0.3`). |
+| `APP_PORT` | `3000` | Port auf dem Host für den Reverse Proxy; im Container immer 3000. |
+| `APP_BIND` | `127.0.0.1` | Adresse auf dem Host, an die der Port gebunden wird ([reverse-proxy.md](reverse-proxy.md#app_port-und-app_bind)). |
+| `ANTHROPIC_API_KEY` | leer | Rückfall der KI-Auswertung, solange unter **Einstellungen › KI** kein Endpunkt angelegt ist. Leer und ohne Endpunkt: „An die KI senden“ ist aus. |
+| `ANTHROPIC_MODEL` | Standard des Codes | Modell zu `ANTHROPIC_API_KEY`. |
+| `BACKUP_KEEP_DAYS` | `30` | Dumps, die älter sind, löscht `backup` nach jedem erfolgreichen Dump. |
+| `BACKUP_EVERY_HOURS` | `24` | Abstand der regelmäßigen Dumps ab Start des Dienstes. `0` = nur beim Start und vor Migrationen. |
+| `BACKUP_BEFORE_MIGRATE` | `true` | Stehen Migrationen an, fordert die App vorher einen Dump an und wartet darauf. `false` = ohne Dump migrieren. |
+| `BACKUP_WAIT_SECONDS` | `900` | Wie lange die App vor einer Migration auf den Dump wartet. |
+| `RUN_MIGRATIONS` | `true` | Nur zur Fehlersuche: `false` überspringt die Migrationen beim Start der App. |
+| `DB_WAIT_SECONDS` | `60` | Wie lange App und Worker beim Start auf die Datenbank warten, bevor sie mit Fehler enden. |
+
+## Fest im Stack
+
+Diese Werte setzt `docker-compose.yml` selbst; ein Eintrag in Portainer ändert nichts.
+
+| Variable | Wert | Warum |
+|---|---|---|
+| `DATABASE_URL` | aus `POSTGRES_*`, Host `db` | Verbindung zur Datenbank im Stack. |
+| `DATA_DIR` | `/srv/data/app` | Datenordner im Container, auf dem Host `${DATA_ROOT}/app`. |
+| `NODE_ENV` | `production` (im Image) | Die Test-Anmeldung ist damit immer aus. |
+| `PORT`, `HOSTNAME` | `3000`, `0.0.0.0` (im Image) | Die App lauscht im Container immer auf Port 3000. |
+
+## Eine Variable ändern
+
+1. Portainer → **Stacks** → `immo` → **Edit stack settings**.
+2. Unter **Environment variables** den Wert ändern oder ergänzen.
+3. Speichern und mit **Pull and redeploy** neu starten.
+
+Nicht ändern, sobald Daten existieren: `AUTH_SECRET`, `POSTGRES_USER`, `POSTGRES_DB`, `DATA_ROOT` (außer beim
+bewussten Umzug der Daten). `POSTGRES_PASSWORD` nur zusammen mit dem Passwort in der laufenden Datenbank
+(`ALTER USER immo PASSWORD '…'` über `docker exec -it immo-db-1 psql -U immo`).

@@ -1,0 +1,104 @@
+# Sichern und Wiederherstellen
+
+Eine vollständige Sicherung besteht aus **drei** Teilen, die zusammengehören:
+
+1. **Datenbank-Dump** — `${DATA_ROOT}/backups/db_<Datum>_<Zeit>.sql.gz` (Zeit in UTC). Enthält alle Fachdaten,
+   Nutzer, Sitzungen, Einladungen, AuditLog, API-Keys (nur als Hash) sowie die mit `AUTH_SECRET` verschlüsselten
+   Gmail-Token, Keys der KI-Endpunkte und TOTP-Geheimnisse.
+2. **Datenordner** — `${DATA_ROOT}/app` mit `files/` (Inhalte der Dokumente und des Eingangs, benannt nach
+   SHA-256).
+3. **`AUTH_SECRET`** aus den Stack-Variablen (Portainer). Ohne denselben Wert sind die verschlüsselten Werte im Dump
+   unlesbar (siehe unten). Dump und `AUTH_SECRET` getrennt und nur für Berechtigte zugänglich aufbewahren.
+
+`${DATA_ROOT}/postgres` (die Rohdateien der Datenbank) ist im laufenden Betrieb nur mit einem
+Dateisystem-Snapshot konsistent — maßgeblich sind die Dumps.
+
+## Was der Stack selbst tut
+
+Der Dienst `backup` läuft dauerhaft (keine Einmal-Container) und dumpt
+
+| Wann | Hinweis |
+|---|---|
+| beim Start des Dienstes | erst danach gilt er als gesund und die App startet |
+| vor jeder Migration | stehen Migrationen an, legt die App `${DATA_ROOT}/app/.backup/request-*` an und wartet (höchstens `BACKUP_WAIT_SECONDS`, Standard 900 s), bis `backup` den Dump bestätigt; scheitert er, startet die App nicht. `BACKUP_BEFORE_MIGRATE=false` schaltet das ab. Läuft kein `backup` (sein Lebenszeichen `.backup/alive` ist älter als 2 min), migriert die App mit Hinweis ohne Dump |
+| alle `BACKUP_EVERY_HOURS` Stunden | Standard 24, gezählt ab Dienststart; `0` = nur Start und Anforderungen |
+
+Jeder Dump ist `pg_dump --clean --if-exists --no-owner`, gzip-komprimiert, erst als `.tmp` geschrieben und dann
+umbenannt (ein abgebrochener Dump hinterlässt keine halbe `.sql.gz`). Nach jedem erfolgreichen Dump werden Dumps
+gelöscht, die älter als `BACKUP_KEEP_DAYS` (Standard 30) Tage sind. Scheitert der erste Dump, versucht der Dienst
+es jede Minute erneut und bleibt bis dahin ungesund (die App startet nicht). Log: `docker logs immo-backup-1`.
+
+Einen Dump sofort auslösen (innerhalb von 5 s):
+
+```sh
+docker exec immo-backup-1 touch /srv/data/app/.backup/request-hand
+```
+
+Ohne SSH geht das in Portainer: **Containers** → `immo-backup-1` → **Console** → **Connect**, dann denselben
+`touch`-Befehl eingeben. Im Log erscheinen „Sicherung angefordert (request-hand)“ und „Datenbank gesichert (…
+Bytes)“.
+
+Den Datenordner kopiert der Stack **nicht** (er läge auf demselben Datenträger). Er gehört in die Sicherung des
+Hosts (Synology Hyper Backup, restic, …): **`${DATA_ROOT}/backups` und `${DATA_ROOT}/app` gemeinsam**, mit
+Versionierung, zeitlich **nach** dem Dump (z. B. Dump alle 24 h ab Start, Host-Sicherung täglich nachts).
+`AUTH_SECRET` und die übrigen Stack-Variablen getrennt aufbewahren (Passwortmanager).
+
+## Reihenfolge und Zusammenpassen
+
+Der Datenordner sollte vom **selben oder einem späteren** Zeitpunkt stammen als der Dump — nie umgekehrt:
+
+| Lage | Folge |
+|---|---|
+| Datenordner neuer als der Dump | Dateien ohne Datenbankzeile — harmlos, sie belegen nur Platz |
+| Datenordner älter als der Dump | Zeilen ohne Datei: Anzeigen und Herunterladen des Dokuments scheitern. Datei aus einer neueren Sicherung holen oder das Dokument löschen |
+
+## Wiederherstellen
+
+Beispiel für Stack `immo`, `DATA_ROOT=/volume1/docker/immo`, per SSH als root auf dem Host. Geht genauso auf einem
+frisch eingerichteten Host: zuerst den Stack wie in [portainer.md](portainer.md) anlegen und einmal starten (legt
+Datenbank und Ordner an), `postgres/` **nicht** aus der Sicherung zurückholen, sondern den Dump einspielen.
+
+Vorher aus der Host-Sicherung den gewünschten Dump und den Ordner `app/` derselben Version holen, z. B. nach
+`/volume1/restore/immo/`.
+
+```sh
+# 1. App und Worker anhalten (Datenbank und backup laufen weiter)
+docker stop immo-worker-1 immo-app-1
+
+# 2. Datenbank leeren und Dump einspielen
+docker exec immo-db-1 psql -U immo -d postgres \
+  -c 'DROP DATABASE immo WITH (FORCE);' -c 'CREATE DATABASE immo;'
+gunzip -c /volume1/restore/immo/db_2026-12-19_030000.sql.gz \
+  | docker exec -i immo-db-1 psql -U immo -d immo -v ON_ERROR_STOP=1 -q > /dev/null
+
+# 3. Datenordner zurückkopieren (ersetzt den aktuellen)
+rsync -a --delete /volume1/restore/immo/app/ /volume1/docker/immo/app/
+
+# 4. Wieder starten. Die App übereignet beim Start die zurückkopierten Dateien uid 1001, fordert vor ggf. nötigen
+#    Migrationen einen Dump an und migriert; danach der Worker:
+docker start immo-app-1 immo-worker-1
+```
+
+Danach `curl -s http://127.0.0.1:3000/api/health` → `{"status":"ok",…}`, anmelden, einige Dokumente öffnen.
+Sitzungen und API-Keys aus dem Dump gelten weiter. Benutzer, Datenbankname und Container-Namen ggf. an die eigenen
+Stack-Variablen (`POSTGRES_USER`, `POSTGRES_DB`) und den Stack-Namen anpassen.
+
+## `AUTH_SECRET` geändert oder verloren
+
+Mit `AUTH_SECRET` sind Gmail-Token, die Keys der KI-Endpunkte und die TOTP-Geheimnisse verschlüsselt
+(`src/server/secret-box.ts`). Mit einem anderen Wert:
+
+- **Gmail:** Abruf scheitert; unter **Einstellungen › Gmail** neu verbinden.
+- **KI-Endpunkte:** Aufrufe scheitern; unter **Einstellungen › KI** die Keys neu eintragen.
+- **Zwei-Faktor-Anmeldung (Mieter):** Codes werden nicht mehr angenommen; der zweite Faktor muss neu eingerichtet
+  werden.
+- Nicht betroffen: Fachdaten, Dokumente, Sitzungen (in der Datenbank), API-Keys (Hash), Passwörter der Mieter
+  (Hash).
+
+## Geprüft
+
+Am 19.12.2026 lokal mit dem Produktions-Image (Docker Desktop unter Windows, `DATA_ROOT` auf einem Windows-Ordner):
+Stack gestartet, PDF über die Oberfläche hochgeladen (Worker liest den Text aus), Dump beim Start, Dump auf
+Anforderung vor einer ausstehenden Migration, Dump über `request-hand`, Datenbank gelöscht und leer neu angelegt,
+Dump eingespielt, Stack neu gestartet → App gesund, keine ausstehende Migration, Dokument samt Datei (gleicher
+SHA-256) wieder abrufbar.

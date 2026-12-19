@@ -1,0 +1,71 @@
+# Betrieb — Wegweiser
+
+Anleitungen für den Betreiber einer Installation: einrichten, aktualisieren, sichern, Fehler finden. Für Anwender
+gibt es die Hilfe in der App (`/hilfe`), für Entwickler [../entwurf.md](../entwurf.md) und
+[../../AGENTS.md](../../AGENTS.md). Die lokale Entwicklung steht im [Wurzel-README](../../README.md).
+
+## Was will ich tun?
+
+| Ich will … | Datei |
+|---|---|
+| die Immobilienverwaltung zum ersten Mal installieren | [portainer.md](portainer.md) (Schritt 1 bis 7) |
+| die Anmeldung über GitHub oder Google einrichten | [../../README.md](../../README.md#oauth-apps-anlegen) |
+| wissen, welche Variable was bewirkt und was Pflicht ist | [variablen.md](variablen.md) |
+| den Reverse Proxy (Caddy, nginx, Synology, Traefik) einrichten | [reverse-proxy.md](reverse-proxy.md) |
+| einen neuen Stand einspielen (von Hand) | [portainer.md](portainer.md#8-aktualisieren) |
+| neue Stände automatisch einspielen lassen (Branch `deploy`) | [portainer.md](portainer.md#automatisch-aktualisieren-branch-deploy) |
+| sichern und eine Sicherung zurückspielen | [sicherung.md](sicherung.md) |
+| einen Fehler beheben, Logs finden, die Gesundheit prüfen | [fehlersuche.md](fehlersuche.md) |
+| vom alten Stand (`immo-handler-backend` …) umsteigen | [../../README.md](../../README.md#umstieg-vom-alten-stand) |
+
+## Die Dateien
+
+| Datei | Inhalt |
+|---|---|
+| [portainer.md](portainer.md) | Installation Schritt für Schritt, Image auf ghcr.io erreichbar machen, Aktualisieren (von Hand, automatisch), fester Stand |
+| [variablen.md](variablen.md) | Alle Variablen des Stacks mit Standard, Pflicht und Wirkung |
+| [reverse-proxy.md](reverse-proxy.md) | Anforderungen an den Proxy, `AUTH_URL`, `APP_PORT`/`APP_BIND`, Beispiele |
+| [sicherung.md](sicherung.md) | Was der Stack sichert, was der Host sichern muss, Wiederherstellen, `AUTH_SECRET` verloren |
+| [fehlersuche.md](fehlersuche.md) | Logs, Gesundheit, Fehlerbilder mit Ursache und Abhilfe |
+
+## Der Stack auf einen Blick
+
+```mermaid
+flowchart LR
+  subgraph Internet
+    U[Browser, Handy-App, REST, MCP]
+  end
+  subgraph Host
+    P[Reverse Proxy<br/>TLS]
+    subgraph Stack["Stack immo"]
+      A[app<br/>Web, REST, MCP]
+      W[worker<br/>Text auslesen, KI, Gmail, Aufräumen]
+      D[(db<br/>Postgres 17)]
+      B[backup<br/>Dumps]
+    end
+    F["DATA_ROOT<br/>postgres/ app/ backups/"]
+  end
+  U -- https --> P -- http --> A
+  A --> D
+  W --> D
+  B --> D
+  A --- F
+  W --- F
+  B --- F
+  D --- F
+```
+
+- Ein Image `ghcr.io/soschlegel/immo-handler` für `app` und `worker` (anderer Startbefehl). GitHub Actions baut
+  es bei jedem Push auf `main` (`.github/workflows/images.yml`), Portainer lädt es nur.
+- `docker-compose.yml` ist der Produktivstack: nur fertige Images, keine Datei-Mounts aus dem Repository.
+  Lokal selbst bauen: `docker-compose.build.yml` dazunehmen. Die Entwicklungs-Datenbank startet
+  `docker-compose.dev.yml`.
+
+Grundregeln:
+
+- **Geheimnisse** (`AUTH_SECRET`, `POSTGRES_PASSWORD`, OAuth-Secrets, `ANTHROPIC_API_KEY`) stehen nur in den
+  Variablen des Stacks, nie im Repository und nie im Image.
+- **`AUTH_SECRET` nie ändern** und getrennt sichern.
+- **Gesichert** werden `DATA_ROOT/backups`, `DATA_ROOT/app` und `AUTH_SECRET`.
+- **`main` ist Produktion**: Jeder Push auf `main` baut ein neues Image; mit dem Branch `deploy` und GitOps
+  updates spielt Portainer es von selbst ein.

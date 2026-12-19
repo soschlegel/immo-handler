@@ -82,93 +82,22 @@ Auf Android steht die installierte App im Teilen-Menü: Geteilte Dateien (PDF, J
 
 ## Betrieb mit Docker
 
-`docker-compose.yml` startet drei Dienste:
+Produktiv läuft die Immobilienverwaltung als Stack in Portainer (Git-Stack, Branch `deploy`) mit vier dauerhaft laufenden Diensten: `db` (PostgreSQL 17), `backup` (Datenbank-Dumps beim Start, regelmäßig und vor Migrationen), `app` (Web-Oberfläche, REST, MCP; wendet beim Start die Migrationen an) und `worker` (Text auslesen, KI, Gmail, Aufräumen). Alle Daten liegen unter einem Host-Ordner `DATA_ROOT` (`postgres/`, `app/`, `backups/`).
 
-- `db` – PostgreSQL 17, Daten im Volume `db_daten`
-- `worker` – wendet beim Start die Migrationen an (`prisma migrate deploy`) und startet den Hintergrund-Worker (Text auslesen, KI, Gmail, Aufräumen); gilt als bereit, sobald die Migrationen durch sind
-- `app` – Web-Oberfläche (Next standalone, rund 220 MB), startet erst, wenn der Worker bereit ist; Healthcheck `/api/health`
+- **Image:** ein Image `ghcr.io/soschlegel/immo-handler` für `app` und `worker`. GitHub Actions (`.github/workflows/images.yml`) prüft bei jedem Push auf `main`, baut das Image (Tags `latest`, `sha-<7>`, bei Git-Tags `v*` die Version) und zieht danach den Branch `deploy` auf den Commit nach. Das Image läuft als unprivilegierter Nutzer `immo` (uid 1001) und enthält weder `.env` noch Geheimnisse; die Test-Anmeldung ist darin immer aus.
+- **`docker-compose.yml`** ist der Produktivstack (nur fertige Images, keine Datei-Mounts aus dem Repository), Variablen nach [`stack.env.example`](stack.env.example). **`docker-compose.build.yml`** baut das Image lokal statt es zu laden. **`docker-compose.dev.yml`** startet nur die Entwicklungs-Datenbank.
 
-Beide Images laufen als unprivilegierter Nutzer `immo` (uid 1001) und enthalten weder `.env` noch Geheimnisse; alle Werte kommen zur Laufzeit aus der Umgebung. Die Test-Anmeldung ist im Container immer aus (`NODE_ENV=production`).
+Einrichten, Aktualisieren, Reverse Proxy, Variablen, Sichern und Fehlersuche: **[docs/betrieb/](docs/betrieb/README.md)**.
 
-### Images von Docker Hub
-
-Bei jedem Push auf `main` prüft GitHub Actions den Stand (Workflow `.github/workflows/pruefung.yml`, Job `pruefen`) und baut danach die Images `soschlegel/immo-handler-app` und `soschlegel/immo-handler-worker` (Job `images`). Tags je Lauf: `latest`, die Version aus `package.json` (z. B. `0.2.15`; ein weiterer Push ohne neue Version überschreibt ihn) und der kurze Commit-Hash. Dafür braucht das Repository die Geheimnisse `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN`; fehlen sie (z. B. in einem Fork), überspringt der Job den Bau.
-
-- Ausgerollt wird dadurch nichts von selbst. **Ausnahme:** Ist im Repository das Geheimnis `PORTAINER_WEBHOOK_URL` gesetzt, ruft der Job am Ende diesen Webhook auf – dann löst **jeder Push auf `main`** ein Neu-Ausrollen aus. Ohne das Geheimnis entfällt der Schritt.
-- Die Images sind öffentlich abrufbar, wenn die Repositories auf Docker Hub öffentlich sind. Sie enthalten keine Geheimnisse (geprüft im Paket „Abschluss“); alle Werte kommen zur Laufzeit aus der `.env`.
-- Image-Namen und Tag lassen sich in `.env` über `IMMO_IMAGE_APP`, `IMMO_IMAGE_WORKER` und `IMMO_IMAGE_TAG` ändern, etwa um eine bestimmte Version festzuhalten (`IMMO_IMAGE_TAG=0.2.15`).
-
-### Erster Start
-
-1. Server mit Docker und Docker Compose, ein DNS-Name (z. B. `immo.example.de`) und ein Reverse Proxy mit HTTPS (siehe unten).
-2. Repository holen und Umgebungsdatei anlegen:
-   ```bash
-   cp .env.example .env
-   ```
-3. In `.env` eintragen (mehr ist nicht nötig; `DATABASE_URL` und `DATA_DIR` setzt Compose selbst):
-   - `POSTGRES_PASSWORD` – langes Zufallspasswort (`openssl rand -hex 24`)
-   - `AUTH_SECRET` – `openssl rand -base64 32`
-   - `AUTH_URL` – öffentliche HTTPS-Adresse, z. B. `https://immo.example.de`
-   - `ADMIN_EMAILS` – Adresse(n) der Administratoren, kommagetrennt
-   - `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` und/oder `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` (siehe „OAuth-Apps anlegen“; Callback mit der öffentlichen Adresse)
-   - optional `APP_PORT` (Host-Port, Standard 3000) und `ANTHROPIC_API_KEY`
-4. Starten – entweder mit den fertigen Images von Docker Hub (kein Bau auf dem Server) oder selbst gebaut:
-   ```bash
-   docker compose pull && docker compose up -d --wait   # fertige Images
-   docker compose up -d --build --wait                  # oder: selbst bauen
-   docker compose ps            # alle drei „healthy“
-   curl -s http://localhost:3000/api/health   # {"status":"ok",…}
-   ```
-   Fehlt `POSTGRES_PASSWORD`, `AUTH_SECRET` oder `ADMIN_EMAILS`, bricht Compose sofort mit einer Meldung ab („required variable … is missing a value“). Die App und der Worker prüfen dasselbe beim Start noch einmal (`Start abgebrochen: …` in `docker compose logs`).
-5. Im Browser `AUTH_URL` öffnen und mit einer Adresse aus `ADMIN_EMAILS` anmelden. Weitere Personen unter **Einstellungen › Personen** einladen.
-
-### Reverse Proxy und HTTPS
-
-Die App spricht nur HTTP auf Port 3000; HTTPS übernimmt der Proxy (Caddy, Traefik, nginx). Wichtig:
-
-- `AUTH_URL` ist die öffentliche HTTPS-Adresse. Damit vertraut Auth.js dem Host (`AUTH_TRUST_HOST` ist dann nicht nötig), Sitzungs-Cookies werden als `__Secure-` gesetzt, und MCP, Teilen-Ziel und Gmail-Rückruf vergleichen die Herkunft von Anfragen damit.
-- Weiterreichen: `Host` (der öffentliche Name), `X-Forwarded-Proto: https`, `X-Forwarded-For`; dazu unverändert `Origin`, `Cookie`, `Authorization` und die `Sec-Fetch-*`-Kopfzeilen. Antworten nicht puffern oder umschreiben (`/api/mcp` antwortet als Stream).
-- Rumpfgröße: bis 60 MB für `/api/teilen`, sonst genügen 30 MB (Upload bis 25 MB).
-- Beispiel Caddy: `immo.example.de { reverse_proxy 127.0.0.1:3000 }` (Caddy setzt die Kopfzeilen selbst). Beispiel nginx: `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; client_max_body_size 60m; proxy_buffering off;`
-- Ohne HTTPS bieten Browser keine App-Installation an.
-
-### Aktualisieren
-
-Mit fertigen Images (nach dem Lauf des Workflows auf `main`):
+Lokal ausprobieren (eigener Build, eigene Daten):
 
 ```bash
-git pull                     # nur nötig, wenn sich docker-compose.yml geändert hat
-docker compose pull && docker compose up -d --wait
+cp stack.env.example stack.env   # Werte eintragen, DATA_ROOT auf einen leeren Ordner
+docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file stack.env -p immo-local up -d --build --wait
 ```
-
-Mit eigenem Bau:
-
-```bash
-git pull
-docker compose up -d --build --wait
-```
-
-Der Worker wendet neue Migrationen beim Start von selbst an, die App startet danach. Migrationen sind rein ergänzend; vorher trotzdem sichern (siehe unten). Alte Images räumt `docker image prune` auf.
 
 ### Umstieg vom alten Stand
 
-Der Neuaufbau hat ein anderes Datenbankschema und andere Images als die alte App (`soschlegel/immo-handler-backend`, `-frontend`, `-nginx`). Ein vorhandener alter Stack lässt sich deshalb **nicht** durch Tausch der Images aktualisieren. Die neue App braucht einen eigenen Stack mit einer neuen, leeren Datenbank (Schritte wie unter „Erster Start“); eine Übernahme alter Daten gibt es nicht. Alte Images und der alte Stack bleiben unberührt, bis der Eigentümer sie selbst abschaltet.
+Der Neuaufbau hat ein anderes Datenbankschema und andere Images als die alte App (`soschlegel/immo-handler-backend`, `-frontend`, `-nginx`). Ein vorhandener alter Stack lässt sich deshalb **nicht** durch Tausch der Images aktualisieren. Die neue App braucht einen eigenen Stack mit einer neuen, leeren Datenbank ([docs/betrieb/portainer.md](docs/betrieb/portainer.md)); eine Übernahme alter Daten gibt es nicht. Alte Images und der alte Stack bleiben unberührt, bis der Eigentümer sie selbst abschaltet.
 
-## Datensicherung
-
-Zu sichern sind die Datenbank und das Datei-Volume (`daten`, Dokumente und Eingang). Die Volumes heißen `<projekt>_db_daten` und `<projekt>_daten`, mit dem Projektnamen aus `docker-compose.yml` also `immo_db_daten` und `immo_daten`.
-
-```bash
-# Datenbank sichern (läuft im laufenden Betrieb)
-docker compose exec -T db pg_dump -U immo -Fc immo > immo-$(date +%F).dump
-# Dateien sichern
-docker run --rm -v immo_daten:/daten:ro -v "$PWD":/sicherung alpine tar czf /sicherung/daten-$(date +%F).tar.gz -C /daten .
-
-# Zurückspielen (App und Worker vorher stoppen)
-docker compose stop app worker
-docker compose exec -T db pg_restore -U immo -d immo --clean --if-exists < immo-JJJJ-MM-TT.dump
-docker run --rm -v immo_daten:/daten -v "$PWD":/sicherung alpine sh -c "cd /daten && tar xzf /sicherung/daten-JJJJ-MM-TT.tar.gz && chown -R 1001:1001 /daten"
-docker compose start worker app
-```
-
-Die Sicherungen regelmäßig an einen zweiten Ort kopieren und das Zurückspielen gelegentlich ausprobieren. `AUTH_SECRET` gehört mit zur Sicherung (ohne ihn lassen sich Gmail-Token und KI-Keys nicht mehr entschlüsseln), aber getrennt von den Daten aufbewahren.
+Die Docker-Hub-Images `soschlegel/immo-handler-app` und `soschlegel/immo-handler-worker` (am 19.12.2026 einmal hochgeladen) werden nicht mehr gepflegt; Images kommen seitdem nur noch von ghcr.io. Der Eigentümer kann sie auf Docker Hub löschen, ebenso die nicht mehr verwendeten Repository-Geheimnisse `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` und `PORTAINER_WEBHOOK_URL`.
