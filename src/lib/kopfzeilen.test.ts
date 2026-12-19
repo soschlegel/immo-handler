@@ -111,6 +111,14 @@ describe("Regeln des Proxys", () => {
     }
   });
 
+  it("Rechtsseiten ohne Anmeldung, aber nur genau diese Pfade; sie bekommen die Seiten-Richtlinie", () => {
+    for (const p of ["/datenschutz", "/nutzungsbedingungen", "/impressum", "/impressum/"]) {
+      expect(brauchtAnmeldung(p), p).toBe(false);
+      expect(istSeite(p), p).toBe(true);
+    }
+    for (const p of ["/datenschutz/x", "/impressumx", "/einstellungen/impressum", "/mein/datenschutz"]) expect(brauchtAnmeldung(p), p).toBe(true);
+  });
+
   it("Seiten-Richtlinie für alles außer API und Next-Interna", () => {
     for (const p of ["/", "/anmelden", "/einladung/tok", "/sw.js", "/manifest.webmanifest"]) expect(istSeite(p), p).toBe(true);
     for (const p of ["/api/dokumente/x/datei", "/api/auth/callback/github", "/_next/data/x.json"]) expect(istSeite(p), p).toBe(false);

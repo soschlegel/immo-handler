@@ -1,0 +1,150 @@
+// Text der Datenschutzerklärung (/datenschutz). Reine Funktion des Kontexts (kontext.ts); jede Aussage muss zum Code
+// passen. Ändert sich, was die App verarbeitet oder wohin Daten gehen, hier im selben Commit anpassen und
+// RECHTLICHES_FASSUNG erhöhen (AGENTS.md).
+
+import { anschriftEinzeilig, kontaktWeg, wer, type RechtlicherKontext, type RechtsAbschnitt } from "./kontext";
+
+function liste(werte: string[]): string {
+  return werte.length ? ` (${werte.join(", ")})` : "";
+}
+
+/** Empfänger „KI-Auswertung“ – nur mit wirksamem Endpunkt, nur die Art (src/lib/rechtliches/ki-art.ts). */
+function kiEmpfaenger(ki: RechtlicherKontext["ki"]): string[] {
+  if (!ki) return [];
+  const was =
+    "Wählt eine berechtigte Person bei einem Dokument oder einer Abrechnung „An die KI senden“ (oder löst sie das über die Programmierschnittstelle mit einem Key mit Schreibrecht aus), wird genau dieses Dokument übertragen – die Datei (PDF oder Bild) bzw. ihr ausgelesener Text – zusammen mit einer festen Arbeitsanweisung. Andere Daten gehen nicht dorthin, und ohne diesen Auftrag geschieht nichts. Das Ergebnis wird hier gespeichert und ist nur ein Vorschlag; übernommen wird es erst nach Bestätigung.";
+  if (ki === "fremd") {
+    return [
+      `KI-Auswertung durch einen fremden Dienst: Der Betreiber hat einen externen KI-Dienst (Sprachmodell eines Anbieters) eingerichtet. ${was} Für die Übertragung gelten zusätzlich die Bedingungen und Datenschutzbestimmungen des Anbieters. Dokumente können personenbezogene Daten enthalten, etwa Namen und Anschriften in Abrechnungen.`,
+    ];
+  }
+  return [`KI-Auswertung im eigenen Netz: Der Betreiber hat ein Sprachmodell auf einem Rechner in seinem eigenen Netz eingerichtet. ${was} Das Dokument verlässt dabei das Netz des Betreibers nicht.`];
+}
+
+function gmailAbschnitt(gmail: RechtlicherKontext["gmail"]): RechtsAbschnitt[] {
+  if (!gmail) return [];
+  const limitedUse =
+    "Die über Google-Schnittstellen erhaltenen Daten werden ausschließlich verwendet, um die Korrespondenz in dieser Installation anzuzeigen, zuzuordnen und durchsuchbar zu machen. Sie werden nicht verkauft, nicht für Werbung genutzt und von dieser App nicht zum Trainieren von KI-Modellen verwendet. An andere gehen sie nur, soweit eine berechtigte Person es für eine Funktion dieser App ausdrücklich veranlasst (etwa einen Anhang an die KI-Auswertung schickt oder die Daten mit ihrem eigenen Key abruft). Die Nutzung entspricht der Google API Services User Data Policy einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).";
+  if (gmail === "getrennt") {
+    return [
+      {
+        titel: "E-Mails aus Gmail",
+        absaetze: [
+          "Derzeit ist kein Gmail-Postfach verbunden; es werden keine E-Mails abgerufen. Früher abgerufene E-Mails (Absender, Empfänger, Betreff, Datum, Text) und ihre Anhänge bleiben gespeichert, bis eine berechtigte Person sie löscht.",
+          limitedUse,
+        ],
+      },
+    ];
+  }
+  return [
+    {
+      titel: "E-Mails aus Gmail",
+      absaetze: [
+        "Ein Administrator hat sein Gmail-Postfach verbunden, damit die Korrespondenz mit Hausverwaltungen, Mietern und Ansprechpartnern hier abgelegt wird. Die App erhält dafür von Google nur das Recht, das Postfach zu lesen (gmail.readonly).",
+      ],
+      punkte: [
+        "Abgerufen wird alle 15 Minuten und auf Knopfdruck. Die App fragt bei Google nur nach Nachrichten, deren Absender oder Empfänger eine hier hinterlegte Adresse ist (Hausverwaltungen, Ansprechpartner, Mieter, Regeln). Andere Nachrichten des Postfachs ruft sie nicht ab und speichert sie nicht.",
+        "Gespeichert werden je Nachricht Absender, Empfänger (auch Kopie), Betreff, Datum, Nachrichtenkennung und der Text; Anhänge werden als Dokumente abgelegt. HTML-Inhalte werden zu Text umgewandelt, nichts aus der E-Mail wird nachgeladen.",
+        "Die App sendet keine E-Mails und ändert, markiert oder löscht nichts im Postfach.",
+        "Der Zugang zum Postfach (Refresh-Token) liegt verschlüsselt in der Datenbank. Beim Trennen wird er bei Google widerrufen und hier gelöscht; die bereits abgelegten E-Mails bleiben, bis eine berechtigte Person sie löscht.",
+      ],
+      danach: [limitedUse],
+    },
+  ];
+}
+
+export function datenschutzAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] {
+  const b = k.betreiber;
+  const kontakt = kontaktWeg(b);
+  return [
+    {
+      titel: "Worum es geht",
+      absaetze: [
+        "Diese Installation der Immobilienverwaltung ist ein privat betriebenes, nicht öffentliches Werkzeug, mit dem ein Vermieter seine Wohnungen, Mietverhältnisse, Abrechnungen und Unterlagen verwaltet. Anmelden kann sich nur, wer eingeladen wurde: Personen, die bei der Verwaltung helfen, und Mieter für ihren eigenen Bereich. Diese Erklärung beschreibt, welche Daten diese Installation verarbeitet – für die Personen, die sie nutzen, und für die Mieter, deren Mietverhältnis hier verwaltet wird.",
+      ],
+    },
+    {
+      titel: "Verantwortlich",
+      absaetze: [
+        `Verantwortlich ist ${wer(b)}.${b?.vertretenDurch ? ` Vertreten durch: ${b.vertretenDurch}.` : ""}${b?.anschrift ? ` Anschrift: ${anschriftEinzeilig(b.anschrift)}.` : ""} Fragen zum Datenschutz und alle unten genannten Anliegen richten Sie ${kontakt}.`,
+      ],
+    },
+    {
+      titel: "Welche Daten verarbeitet werden",
+      punkte: [
+        "Verwaltung des Bestands: Wohnobjekte und Wohnungen (Lage, Flächen, Kaufunterlagen), Hausverwaltungen, Mietverhältnisse (Beginn, Ende, Miete, Vorauszahlung, Kaution), Mieter (Name und, soweit angegeben, E-Mail-Adresse und Telefon), Zähler und Zählerstände, Aufgaben und Verträge.",
+        "Ansprechpartner: Name, Firma, E-Mail, Telefon, Anschrift und Notizen zu Personen wie Hausmeistern, Handwerkern oder Mitgliedern des Beirats, soweit eingetragen.",
+        "Dokumente: hochgeladene oder geteilte Dateien (zum Beispiel Abrechnungen, Verträge, Korrespondenz) samt dem daraus ausgelesenen Text; erzeugte Mietverträge; Übergabeprotokolle mit Raumzustand, Zählerständen, Schlüsseln, Fotos und den am Gerät gezeichneten Unterschriften. Der Text wird auf diesem Server ausgelesen und durchsuchbar gemacht.",
+        "Finanzdaten: Abrechnungen mit Posten, Buchungen, Darlehen und Grundsteuer; daraus ein Steuer-Report.",
+        "Konten der Verwaltung: E-Mail-Adresse, Name und, soweit übermittelt, die Adresse des Profilbilds, wie sie der Anmeldedienst bei der Anmeldung übermittelt, die Kennung des Kontos dort und die bei der Anmeldung ausgegebenen Zugangsdaten des Dienstes; dazu Rolle und Zeitpunkt der letzten Anmeldung. Ein Passwort für diese Konten erhält die App nicht.",
+        "Sitzungen: ein Sitzungs-Cookie und der zugehörige Eintrag in der Datenbank mit Ablaufzeit; ist ein zweiter Faktor eingerichtet, sein Geheimnis (verschlüsselt) und die Wiederherstellungscodes (nur als Prüfwert).",
+        "API-Keys: Name, Rechte, Ablauf und Zeitpunkt der letzten Nutzung; der Key selbst nur als Prüfwert.",
+        "Protokoll (AuditLog): wer wann was angelegt, geändert oder gelöscht hat, über welchen Weg (Web, API-Key oder Hintergrundaufgabe), dazu Anmeldeereignisse wie fehlgeschlagene Passwort-Anmeldungen. Es lässt sich in der App weder ändern noch löschen.",
+        "Persönlicher Eingang: Dateien, die jemand an die App teilt oder dort ablegt, bis sie zugeordnet oder verworfen werden – höchstens 30 Tage, danach entfernt die App sie automatisch.",
+      ],
+    },
+    {
+      titel: "Für Mieterinnen und Mieter",
+      absaetze: [
+        "Ihr Vermieter verwaltet hier Ihr Mietverhältnis. Gespeichert sind die Angaben dazu (siehe oben), Ihr Name und, soweit angegeben, Ihre E-Mail-Adresse und Telefonnummer, der Mietvertrag, die Übergabeprotokolle mit Fotos und Unterschriften, Ihre Nebenkostenabrechnungen, Buchungen und Dokumente zu Ihrem Mietverhältnis sowie die Korrespondenz mit Ihnen.",
+        "Zweck ist die Durchführung des Mietverhältnisses (Art. 6 Abs. 1 lit. b DSGVO), die Erfüllung gesetzlicher Pflichten, insbesondere Aufbewahrungspflichten für Abrechnungs- und Steuerunterlagen (Art. 6 Abs. 1 lit. c DSGVO), und das berechtigte Interesse an einer geordneten Verwaltung und an Nachweisen, etwa zum Zustand der Wohnung bei Übergabe (Art. 6 Abs. 1 lit. f DSGVO).",
+      ],
+      punkte: [
+        "Mieter-Zugang: Lädt Ihr Vermieter Sie ein, melden Sie sich mit E-Mail-Adresse und Passwort an. Gespeichert werden die Adresse, das Passwort nur als Prüfwert (Argon2id), Fehlversuche und eine vorübergehende Sperre nach fünf Fehlversuchen, der Zeitpunkt der letzten Anmeldung und, wenn Sie ihn einrichten, Ihr zweiter Faktor (Geheimnis verschlüsselt, Wiederherstellungscodes als Prüfwert). Eine Sitzung gilt 7 Tage. Wiederholte Anmeldeversuche werden zusätzlich kurzzeitig im Arbeitsspeicher je Absender gezählt.",
+        "Im Bereich „Mein Mietverhältnis“ sehen Sie nur Ihr eigenes Mietverhältnis und nur, was Ihr Vermieter freigibt: Eckdaten, freigegebene Dokumente, Nebenkostenabrechnungen, Ansprechpartner im Haus und abgeschlossene Übergabeprotokolle. Notizen, Kaufdaten und andere Mietverhältnisse sehen Sie nicht.",
+        "Ihre Daten sehen die eingeladenen Personen der Verwaltung entsprechend ihrer Rolle. Andere Mieter sehen sie nicht.",
+        "Die App löscht Daten zu Mietverhältnissen nicht von selbst. Sie bleiben gespeichert, solange sie für das Mietverhältnis, seine Abwicklung und gesetzliche Aufbewahrungspflichten gebraucht werden, und werden vom Betreiber gelöscht, wenn das nicht mehr der Fall ist.",
+      ],
+    },
+    ...gmailAbschnitt(k.gmail),
+    {
+      titel: "Empfänger",
+      punkte: [
+        ...(k.anmeldewege.length
+          ? [
+              `Anmeldedienste${liste(k.anmeldewege)}: Wer sich in der Verwaltung anmeldet, wird dorthin geleitet; der Dienst erfährt, dass Sie sich bei dieser Installation anmelden, und übermittelt Ihre bestätigte E-Mail-Adresse. Es gelten zusätzlich dessen Datenschutzbestimmungen. Mieter melden sich mit Passwort direkt hier an; dabei ist kein Anmeldedienst beteiligt.`,
+            ]
+          : []),
+        ...(k.gmail === "verbunden"
+          ? ["Google (Gmail): Für den Abruf übermittelt der Server Suchanfragen mit den hinterlegten E-Mail-Adressen an Google und erhält die passenden Nachrichten (siehe „E-Mails aus Gmail“)."]
+          : []),
+        ...kiEmpfaenger(k.ki),
+        "Programme und KI-Assistenten der eingeladenen Personen: Personen der Verwaltung können API-Keys anlegen, mit denen Programme oder KI-Assistenten über die Programmierschnittstelle (REST bzw. MCP) den Bestand lesen und – mit Schreibrecht – anlegen und ändern, höchstens mit den Rechten der Person. Dabei können auch Mieterdaten und Dokumente an diesen Assistenten bzw. seinen Anbieter gehen. Das geschieht nur auf Veranlassung der jeweiligen Person, die dafür verantwortlich ist. Mieter haben keine API-Keys.",
+        "Darüber hinaus bleiben alle Daten auf dem Server des Betreibers. Die App lädt keine Inhalte von Dritten nach (keine fremden Schriften, Skripte oder Bilder) und gibt nichts zu Werbe- oder Analysezwecken weiter.",
+      ],
+    },
+    {
+      titel: "Cookies und Speicher im Browser",
+      absaetze: [
+        "Die App setzt nur technisch notwendige Cookies, deshalb gibt es keinen Cookie-Hinweis zum Einwilligen:",
+      ],
+      punkte: [
+        "das Sitzungs-Cookie, das Sie nach der Anmeldung erkennt (nur für den Server lesbar, bis zur Abmeldung oder zum Ablauf der Sitzung);",
+        "während einer Anmeldung über einen Anmeldedienst kurzlebige Cookies der Anmeldung (Prüfwerte gegen gefälschte Anfragen und für den Rücksprung);",
+        "beim Verbinden von Gmail ein verschlüsseltes Cookie für höchstens 10 Minuten.",
+      ],
+      danach: [
+        "Im Speicher des Browsers (localStorage) merkt sich die App nur das gewählte Farbschema (hell, dunkel, System) und ob Sie den Hinweis „Als App installieren“ ausgeblendet haben. Als installierbare App legt der Browser über einen Service Worker nur Programmdateien, Symbole und eine Offline-Seite ab – keine Seiten, keine Dokumente, keine Daten. Es gibt keine Analyse- oder Werbe-Cookies und kein Tracking.",
+      ],
+    },
+    {
+      titel: "Speicherdauer, Löschung und Sicherungen",
+      absaetze: [
+        "Daten bleiben gespeichert, bis eine berechtigte Person sie löscht; Einträge im persönlichen Eingang entfernt die App nach 30 Tagen. Sitzungen laufen ab (in der Verwaltung nach 30 Tagen, bei Mietern spätestens 7 Tage nach der Anmeldung) oder enden mit der Abmeldung, Einladungslinks für Mieter gelten 7 Tage. Konten löscht oder sperrt der Betreiber auf Wunsch, soweit keine Aufbewahrungspflicht entgegensteht.",
+        "Die Datenbank wird regelmäßig gesichert; diese Sicherungen werden standardmäßig 30 Tage aufbewahrt. Weitere Sicherungen des Servers durch den Betreiber können gelöschte Daten noch für eine begrenzte Zeit enthalten.",
+      ],
+    },
+    {
+      titel: "Ihre Rechte",
+      absaetze: [
+        `Sie haben nach der DSGVO das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Gesetzliche Aufbewahrungspflichten können einer Löschung entgegenstehen; dann werden die Daten nur noch dafür aufbewahrt. Wenden Sie sich dafür ${kontakt}. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren.`,
+      ],
+    },
+    {
+      titel: "Sicherheit",
+      absaetze: [
+        "Jeder Zugriff auf Daten – über Seiten und Schnittstellen – prüft die Rolle der angemeldeten Person; Mieter sehen nur ihr eigenes Mietverhältnis. Geheimnisse wie Zugangs-Tokens und Schlüssel liegen verschlüsselt in der Datenbank, Passwörter und API-Keys nur als Prüfwert. Ein zweiter Faktor kann für jedes Konto eingerichtet werden. Für die verschlüsselte Verbindung (HTTPS) sorgt der Betreiber beim Betrieb.",
+      ],
+    },
+  ];
+}

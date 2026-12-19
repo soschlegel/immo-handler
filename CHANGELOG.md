@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.21 – 19.12.2026
+
+Datenschutz, Nutzungsbedingungen und Impressum als öffentliche Seiten.
+
+### Rechtliches
+
+- Drei Seiten ohne Anmeldung: **/datenschutz**, **/nutzungsbedingungen** und **/impressum** (für Suchmaschinen
+  gesperrt). Google verlangt die ersten beiden für den OAuth-Zustimmungsbildschirm.
+- Die Texte beschreiben, was diese Installation tut, und folgen dem Stand: eingerichtete Anmeldewege, Gmail
+  verbunden (bzw. früher abgerufene E-Mails gespeichert, mit Zusage „Limited Use“), wirksame KI als fremder Dienst
+  oder im eigenen Netz (ohne Namen und Adresse), API-Keys/MCP, Mieter als eigene Gruppe, Cookies und Speicher im
+  Browser, Speicherdauer und Sicherungen. Stand und Fassung stehen auf jeder Seite.
+- Betreiber sind die Vermieter-Angaben für alle Wohnobjekte (Name, Anschrift, vertreten durch, E-Mail, Telefon –
+  nie die Bankverbindung). Ohne Angaben steht im Impressum ein deutlicher Hinweis; unter **Einstellungen › Vermieter**
+  sehen Administratoren, wenn Angaben oder die E-Mail-Adresse fehlen.
+- Links auf der Anmeldeseite, den Einladungs- und Zwei-Faktor-Seiten, unten in der Seitenleiste und im
+  Mieter-Bereich. Neuer Hilfe-Abschnitt „Datenschutz, Nutzungsbedingungen und Impressum“.
+
 ## 0.2.20 – 19.12.2026
 
 Hilfe übersichtlich, „Als App installieren“ als Knopf.

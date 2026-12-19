@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { datenschutzAbschnitte } from "./datenschutz";
+import { impressum, IMPRESSUM_EMAIL_FEHLT, IMPRESSUM_FEHLT } from "./impressum";
+import { istEigenesNetz, kiArtVon } from "./ki-art";
+import { alsText, RECHTLICHES_FASSUNG, type Betreiber, type RechtlicherKontext } from "./kontext";
+import { nutzungsAbschnitte } from "./nutzungsbedingungen";
+
+const ohne: RechtlicherKontext = { betreiber: null, anmeldewege: ["GitHub", "Google"], gmail: null, ki: null };
+const betreiber: Betreiber = {
+  name: "Beispiel Vermietung GmbH",
+  anschrift: "Testweg 1\n12345 Teststadt",
+  vertretenDurch: "Erika Test",
+  email: "kontakt@example.org",
+  telefon: "0123 456789",
+};
+const ds = (k: Partial<RechtlicherKontext>) => alsText(datenschutzAbschnitte({ ...ohne, ...k }));
+const empfaenger = (k: Partial<RechtlicherKontext>) => alsText(datenschutzAbschnitte({ ...ohne, ...k }).filter((a) => a.titel === "Empfänger"));
+
+describe("Datenschutzerklärung", () => {
+  it("ohne Betreiber neutral, nie Platzhalter", () => {
+    const t = ds({});
+    expect(t).toContain("der Betreiber dieser Installation");
+    expect(t).toContain("über die Person, die Sie eingeladen hat");
+    expect(t).not.toMatch(/Mustermann|Musterstraße|undefined|null/);
+  });
+
+  it("mit Betreiber: Name, vertreten durch, Anschrift einzeilig, Kontakt per E-Mail – Telefon nicht nötig", () => {
+    const t = ds({ betreiber });
+    expect(t).toContain("Verantwortlich ist Beispiel Vermietung GmbH.");
+    expect(t).toContain("Vertreten durch: Erika Test.");
+    expect(t).toContain("Testweg 1, 12345 Teststadt");
+    expect(t).toContain("per E-Mail an kontakt@example.org");
+    expect(t).not.toContain("über die Person, die Sie eingeladen hat");
+  });
+
+  it("Betreiber ohne E-Mail: Kontakt über die einladende Person", () => {
+    expect(ds({ betreiber: { ...betreiber, email: null } })).toContain("über die Person, die Sie eingeladen hat");
+  });
+
+  it("Anmeldewege: genannt, wie eingerichtet; ohne Anbieter kein Punkt und keine leeren Klammern", () => {
+    expect(empfaenger({})).toContain("Anmeldedienste (GitHub, Google)");
+    expect(empfaenger({ anmeldewege: ["Google"] })).toContain("Anmeldedienste (Google)");
+    expect(empfaenger({ anmeldewege: [] })).not.toContain("Anmeldedienste");
+    expect(ds({ anmeldewege: [] })).not.toContain("()");
+    // Passwort-Anmeldung und zweiter Faktor für Mieter stehen immer da.
+    expect(ds({})).toContain("mit E-Mail-Adresse und Passwort");
+    expect(ds({})).toContain("zweiter Faktor");
+  });
+
+  it("Gmail: Abschnitt mit Limited Use nur verbunden bzw. mit gespeicherten E-Mails", () => {
+    expect(ds({})).not.toContain("E-Mails aus Gmail");
+    expect(ds({})).not.toContain("Limited Use");
+    const an = ds({ gmail: "verbunden" });
+    expect(an).toContain("gmail.readonly");
+    expect(an).toContain("Limited Use");
+    expect(an).toContain("nicht zum Trainieren von KI-Modellen");
+    expect(an).toContain("sendet keine E-Mails");
+    expect(empfaenger({ gmail: "verbunden" })).toContain("Google (Gmail)");
+    const getrennt = ds({ gmail: "getrennt" });
+    expect(getrennt).toContain("kein Gmail-Postfach verbunden");
+    expect(getrennt).toContain("Limited Use");
+    expect(empfaenger({ gmail: "getrennt" })).not.toContain("Google (Gmail)");
+  });
+
+  it("KI: fremd und lokal unterschieden, ohne Endpunkt kein Punkt", () => {
+    expect(empfaenger({})).not.toContain("KI-Auswertung");
+    const fremd = empfaenger({ ki: "fremd" });
+    expect(fremd).toContain("KI-Auswertung durch einen fremden Dienst");
+    expect(fremd).toContain("Bedingungen und Datenschutzbestimmungen des Anbieters");
+    expect(fremd).not.toContain("im eigenen Netz");
+    const lokal = empfaenger({ ki: "lokal" });
+    expect(lokal).toContain("KI-Auswertung im eigenen Netz");
+    expect(lokal).toContain("verlässt dabei das Netz des Betreibers nicht");
+    expect(lokal).not.toContain("fremden Dienst");
+  });
+
+  it("nennt immer Mieter, API-Keys/MCP, Cookies, localStorage, Service Worker, Eingang 30 Tage und Sicherungen", () => {
+    const t = ds({});
+    for (const teil of [
+      "Für Mieterinnen und Mieter",
+      "Art. 6 Abs. 1 lit. b DSGVO",
+      "Aufbewahrungspflichten",
+      "REST bzw. MCP",
+      "nur technisch notwendige Cookies",
+      "localStorage",
+      "Service Worker",
+      "höchstens 30 Tage",
+      "Übergabeprotokolle",
+      "Unterschriften",
+      "AuditLog",
+      "Sicherungen",
+      "Aufsichtsbehörde",
+      "kein Tracking",
+    ]) {
+      expect(t, teil).toContain(teil);
+    }
+  });
+});
+
+describe("Nutzungsbedingungen", () => {
+  it("Einladung, Pflichten, KI-Vorschläge, Mustertext ohne Rechtsberatung, ohne Gewähr, /mein", () => {
+    const t = alsText(nutzungsAbschnitte(ohne));
+    for (const teil of ["eingeladen", "API-Keys", "Vorschläge", "keine Rechtsberatung", "ohne Gewähr", "(/mein)", "angepasst"]) {
+      expect(t, teil).toContain(teil);
+    }
+    expect(t).toContain("der Betreiber dieser Installation");
+    expect(alsText(nutzungsAbschnitte({ ...ohne, betreiber }))).toContain("von Beispiel Vermietung GmbH privat betrieben");
+  });
+});
+
+describe("Impressum", () => {
+  it("ohne Angaben ein deutlicher Hinweis statt Platzhaltern", () => {
+    const i = impressum(ohne);
+    expect(i.betreiber).toBeNull();
+    expect(i.hinweis).toBe(IMPRESSUM_FEHLT);
+    expect(i.vollstaendig).toBe(false);
+  });
+
+  it("mit Angaben: Anschrift in Zeilen, vollständig mit E-Mail, sonst Hinweis", () => {
+    const i = impressum({ ...ohne, betreiber });
+    expect(i.vollstaendig).toBe(true);
+    expect(i.hinweis).toBeNull();
+    expect(i.betreiber === null ? [] : i.anschrift).toEqual(["Testweg 1", "12345 Teststadt"]);
+    const ohneMail = impressum({ ...ohne, betreiber: { ...betreiber, email: null } });
+    expect(ohneMail.vollstaendig).toBe(false);
+    expect(ohneMail.hinweis).toBe(IMPRESSUM_EMAIL_FEHLT);
+  });
+});
+
+describe("Art des KI-Endpunkts", () => {
+  it("eigenes Netz: localhost, private Bereiche, link-lokal, Namen ohne Punkt, .local/.lan", () => {
+    for (const h of ["localhost", "127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.1", "192.168.178.20", "169.254.1.1", "[::1]", "fd12:3456::1", "fe80::1", "ollama", "nas.local", "pc.lan", "x.home.arpa"]) {
+      expect(istEigenesNetz(h), h).toBe(true);
+    }
+    for (const h of ["api.anthropic.com", "8.8.8.8", "172.32.0.1", "192.169.0.1", "ki.example.com", "2001:db8::1", ""]) {
+      expect(istEigenesNetz(h), h).toBe(false);
+    }
+  });
+
+  it("Anthropic immer fremd, OpenAI-kompatibel nach Adresse, Unlesbares fremd", () => {
+    expect(kiArtVon({ art: "ANTHROPIC", basisUrl: null })).toBe("fremd");
+    expect(kiArtVon({ art: "OPENAI_KOMPATIBEL", basisUrl: "http://localhost:11434/v1" })).toBe("lokal");
+    expect(kiArtVon({ art: "OPENAI_KOMPATIBEL", basisUrl: "https://api.openai.com/v1" })).toBe("fremd");
+    expect(kiArtVon({ art: "OPENAI_KOMPATIBEL", basisUrl: "kaputt" })).toBe("fremd");
+  });
+
+  it("Fassung mit Datum", () => {
+    expect(RECHTLICHES_FASSUNG).toMatch(/^\d{2}\.\d{2}\.\d{4}, Fassung \d+$/);
+  });
+});

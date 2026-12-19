@@ -364,6 +364,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
   "kontakte.ts:leseKontaktOrt": "reine Eingabeprüfung",
   "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",
+  "rechtliches.ts:oeffentlicheAngaben":
+    "öffentliche Rechtsseiten ohne Anmeldung: nur lesend, nur die dort veröffentlichten Felder (Test rechtliches.db.test.ts)",
   "uebergabe-ansicht.ts:protokollAnsicht": "reine Umformung",
   "uebergabe-dateien.ts:pruefeFoto": "reine Dateiprüfung",
   "uebergabe-pdf.ts:setzeProtokollPdf": "Hilfe von schliesseUebergabeAb (bereits geprüft)",

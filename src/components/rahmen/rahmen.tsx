@@ -4,6 +4,7 @@ import { Building, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { cn } from "@/lib/cn";
 import { EINGANG, istAktiv, navigationMitEingang } from "./navigation";
 import { NutzerMenue, type NutzerAnzeige } from "./nutzer-menue";
@@ -95,6 +96,7 @@ function Leiste({
           <ThemaUmschalter />
         </div>
         <NutzerMenue nutzer={nutzer} abmelden={abmelden} />
+        <RechtlicheLinks className="px-2 text-[0.6875rem]" />
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ gibt es die Hilfe in der App (`/hilfe`), für Entwickler [../entwurf.md](../entw
 | neue Stände automatisch einspielen lassen (Branch `deploy`) | [portainer.md](portainer.md#automatisch-aktualisieren-branch-deploy) |
 | sichern und eine Sicherung zurückspielen | [sicherung.md](sicherung.md) |
 | einen Fehler beheben, Logs finden, die Gesundheit prüfen | [fehlersuche.md](fehlersuche.md) |
+| Datenschutz, Nutzungsbedingungen und Impressum einrichten (Google-Zustimmungsbildschirm) | [rechtliches.md](rechtliches.md) |
 | vom alten Stand (`immo-handler-backend` …) umsteigen | [../../README.md](../../README.md#umstieg-vom-alten-stand) |
 
 ## Die Dateien
@@ -27,6 +28,7 @@ gibt es die Hilfe in der App (`/hilfe`), für Entwickler [../entwurf.md](../entw
 | [reverse-proxy.md](reverse-proxy.md) | Anforderungen an den Proxy, `AUTH_URL`, `APP_PORT`/`APP_BIND`, Beispiele |
 | [sicherung.md](sicherung.md) | Was der Stack sichert, was der Host sichern muss, Wiederherstellen, `AUTH_SECRET` verloren |
 | [fehlersuche.md](fehlersuche.md) | Logs, Gesundheit, Fehlerbilder mit Ursache und Abhilfe |
+| [rechtliches.md](rechtliches.md) | Öffentliche Rechtsseiten, Adressen für Google, Angaben zum Betreiber, keine Rechtsberatung |
 
 ## Der Stack auf einen Blick
 

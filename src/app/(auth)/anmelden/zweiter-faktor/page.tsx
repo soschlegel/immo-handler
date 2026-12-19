@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { DatenFormular } from "@/components/formular/daten-formular";
 import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
+import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { Button } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { ladeSitzungsStand } from "@/server/access/akteur";
@@ -50,6 +51,7 @@ export default async function ZweiterFaktorSeite() {
             </Button>
           </form>
         </Karte>
+        <RechtlicheLinks className="mt-6 justify-center" />
       </div>
     </main>
   );

@@ -8,7 +8,7 @@ import { GmailAbschnittInhalt } from "@/components/einstellungen/gmail-abschnitt
 import { KiEndpunktListe } from "@/components/einstellungen/ki-abschnitt";
 import { KiEndpunktDialog } from "@/components/einstellungen/ki-endpunkte";
 import { PersonEinladen, PersonenTabelle } from "@/components/einstellungen/personen";
-import { VermieterListe, VermieterZustand } from "@/components/einstellungen/vermieter-abschnitt";
+import { BetreiberHinweis, VermieterListe, VermieterZustand } from "@/components/einstellungen/vermieter-abschnitt";
 import { AppInstallation } from "@/components/pwa/app-installation";
 import { Meldung } from "@/components/ui/meldung";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
@@ -279,8 +279,9 @@ export default async function EinstellungenSeite({ searchParams }: PageProps<"/e
         <Abschnitt
           id="vermieter"
           titel="Vermieter"
-          beschreibung="Name, Anschrift und Bankverbindung des Vermieters für neue Mietverträge. Abweichende Angaben je Wohnobjekt sind möglich."
+          beschreibung="Name, Anschrift und Bankverbindung des Vermieters für neue Mietverträge und als Betreiber für Impressum und Datenschutzerklärung. Abweichende Angaben je Wohnobjekt sind möglich."
         >
+          <BetreiberHinweis admin={Boolean(vermieter)} standard={vermieter?.find((v) => v.wohnobjektId === null) ?? null} />
           {vermieter && objekte ? (
             <VermieterListe angaben={vermieter} wohnobjekte={objekte.map((o) => ({ id: o.id, name: o.name }))} />
           ) : (

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
 import { Karte } from "@/components/ui/karte";
 import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
+import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { ladeAkteur } from "@/server/access/akteur";
 import { adminEmails, istTestAnmeldungAktiv } from "@/server/umgebung";
 import { aktiveAnbieter } from "@/server/auth";
@@ -124,6 +125,7 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
             </div>
           )}
         </Karte>
+        <RechtlicheLinks className="mt-6 justify-center" />
       </div>
     </main>
   );

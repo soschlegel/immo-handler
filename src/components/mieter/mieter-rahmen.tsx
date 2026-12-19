@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
+import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { cn } from "@/lib/cn";
 
 const NAVIGATION = [
@@ -74,6 +75,9 @@ export function MieterRahmen({
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6 sm:py-8">{children}</main>
+      <footer className="mx-auto max-w-5xl px-4 pb-8">
+        <RechtlicheLinks className="border-t border-rand pt-4" />
+      </footer>
     </div>
   );
 }

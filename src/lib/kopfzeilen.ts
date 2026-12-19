@@ -100,8 +100,15 @@ export function dateiRichtlinie(mimeTyp: string): string {
 
 // Regeln für src/proxy.ts (hier, damit sie testbar sind; die Proxy-Datei exportiert nur proxy und config).
 
-/** Ohne Sitzung erreichbar: Anmeldung, Einladungslinks der Mieter, API, Next-Interna und Dateien mit Endung. */
+/** Öffentliche Rechtsseiten (Paket „Rechtliches“): ohne Sitzung erreichbar, normale Seiten-Richtlinie. */
+export const RECHTLICHE_PFADE = ["/datenschutz", "/nutzungsbedingungen", "/impressum"] as const;
+
+/**
+ * Ohne Sitzung erreichbar: Anmeldung, Einladungslinks der Mieter, die Rechtsseiten (genau diese Pfade), API,
+ * Next-Interna und Dateien mit Endung.
+ */
 export function brauchtAnmeldung(pfad: string): boolean {
+  if ((RECHTLICHE_PFADE as readonly string[]).includes(pfad.replace(/\/$/, ""))) return false;
   return !/^\/(?:anmelden|einladung\/|api\/|_next\/|favicon\.ico)/.test(pfad) && !/\.[a-zA-Z0-9]+$/.test(pfad);
 }
 

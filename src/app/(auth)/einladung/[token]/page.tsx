@@ -2,6 +2,7 @@ import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import { DatenFormular } from "@/components/formular/daten-formular";
 import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
+import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
@@ -68,6 +69,7 @@ export default async function EinladungSeite({ params }: PageProps<"/einladung/[
             </>
           )}
         </Karte>
+        <RechtlicheLinks className="mt-6 justify-center" />
       </div>
     </main>
   );

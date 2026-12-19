@@ -8,6 +8,8 @@ import {
 } from "@/app/(app)/einstellungen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
+import { TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
@@ -36,6 +38,34 @@ function werte(v: VermieterangabenAnsicht): Record<string, string> {
     kontoinhaber: v.kontoinhaber ?? "",
     bank: v.bank ?? "",
   };
+}
+
+const LINK = "underline underline-offset-4 hover:text-akzent";
+
+/**
+ * Hinweis „öffentliche Seiten“: Die Angaben für alle Wohnobjekte erscheinen als Betreiber im Impressum und in der
+ * Datenschutzerklärung (Paket „Rechtliches“). Für Administratoren zusätzlich deutlich, wenn etwas fehlt.
+ */
+export function BetreiberHinweis({ admin, standard }: { admin: boolean; standard?: { email: string | null } | null }) {
+  const fehlt = admin && !standard ? "Für das Impressum sind noch keine Angaben hinterlegt – Besucher sehen dort nur den Hinweis „Die Angaben zum Betreiber wurden noch nicht hinterlegt“." : admin && standard && !standard.email ? "Für das Impressum fehlt eine Kontakt-E-Mail-Adresse. Bitte bei den Angaben für alle Wohnobjekte eintragen." : null;
+  return (
+    <div className="flex flex-col gap-2">
+      {fehlt && (
+        <div role="status" className="flex items-start gap-2.5 rounded-lg border border-warnung/50 bg-warnung-weich px-3.5 py-3 text-sm font-medium text-warnung">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>{fehlt}</span>
+        </div>
+      )}
+      <p className="max-w-3xl text-xs text-gedaempft">
+        Die Angaben für alle Wohnobjekte – Name, Anschrift, vertreten durch, E-Mail und Telefon, nie die Bankverbindung –
+        erscheinen als Betreiber auf den öffentlichen Seiten{" "}
+        <Link href="/impressum" className={LINK}>Impressum</Link> und{" "}
+        <Link href="/datenschutz" className={LINK}>Datenschutz</Link> (dazu{" "}
+        <Link href="/nutzungsbedingungen" className={LINK}>Nutzungsbedingungen</Link>). Die Texte beschreiben, was diese
+        Installation tut; sie sind keine Rechtsberatung.
+      </p>
+    </div>
+  );
 }
 
 /** Für Bearbeiter und Betrachter: nur, ob Angaben vorhanden sind. */
