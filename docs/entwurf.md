@@ -84,7 +84,8 @@ Abrechnung       art HAUSGELD|NEBENKOSTEN, jahr, zeitraumVon, zeitraumBis,
                  gesamtCent?, umlagefaehigCent?, nichtUmlagefaehigCent?, vorauszahlungenCent?, ergebnisCent? (positiv = Nachzahlung), notiz?,
                  messdienst?, co2KostenCent?, co2AnteilVermieterProzent? (Decimal 5,2; 0–100, CHECK), co2AnteilVermieterCent?
 Abrechnungsposten abrechnungId, bezeichnung, betragCent, umlagefaehig Boolean, schluessel?, reihenfolge,
-                 dokumentId? (Herkunft: Dokument derselben Abrechnung, SET NULL beim Löschen)
+                 dokumentId? (Herkunft: Dokument derselben Abrechnung, SET NULL beim Löschen),
+                 grundsteuerId? (Herkunft: Grundsteuer der Wohnung, SET NULL)
 Dokument         titel, kategorie KAUFVERTRAG|MIETVERTRAG|KORRESPONDENZ|ABRECHNUNG|RECHNUNG|PROTOKOLL|SONSTIGES,
                  datum?, dateiname, mimeTyp, groesse, sha256, text? (extrahiert), notiz?,
                  kiStatus KEINE|LAEUFT|FERTIG|FEHLER, kiErgebnis Json?, kiZusammenfassung?, kiFehler?, kiAuswerter?,
@@ -107,6 +108,14 @@ Buchung          genau ein Ort: wohnobjektId? | wohnungId? (Dienst und CHECK), m
                  beschreibung?, steuerrelevant, dokumentId? (Beleg, SET NULL)
                  Kategorien MIETE, NEBENKOSTEN_VORAUSZAHLUNG (nur Einnahme), NEBENKOSTEN_ABRECHNUNG, HAUSGELD, SONSTIGE
                  (beide), INSTANDHALTUNG, DARLEHENSZINSEN, TILGUNG, GRUNDSTEUER, VERSICHERUNG, VERWALTUNG, FAHRTKOSTEN (nur Ausgabe)
+Aufgabe          genau ein Ort: wohnobjektId? | wohnungId? (Dienst und CHECK), mietverhaeltnisId? (nur an einer Wohnung, nur
+                 eines dieser Wohnung), kontaktId? (zuständig, Kontakt des Wohnobjekts, SET NULL), emailId? (Anlass, SET NULL),
+                 titel, beschreibung?, status OFFEN|IN_ARBEIT|WARTET|ERLEDIGT, prioritaet NIEDRIG|MITTEL|HOCH|DRINGEND,
+                 kategorie? (frei), faelligAm?, erledigtAm?
+Vertrag          höchstens ein Ort: wohnobjektId? | wohnungId? (ohne = übergreifend; CHECK), kategorie VERSICHERUNG|VERWALTUNG|
+                 VERSORGUNG|WARTUNG|TELEKOMMUNIKATION|SONSTIGE, name, anbieter?, vertragsnummer?, beginn?, ende?,
+                 kuendigungsfristMonate? (≥ 0), verlaengerungMonate? (> 0, nur mit ende), jahreskostenCent? (≥ 0),
+                 umlagefaehig (Angabe), notiz?, dokumentId? (Beleg, SET NULL)
 ```
 
 Regeln:
@@ -119,6 +128,8 @@ Regeln:
 - CO2-Kosten (ab 0.2.9): `co2AnteilVermieterCent` wird aus `co2KostenCent` × Prozent vorgeschlagen (kaufmännisch gerundet), ein eingegebener Betrag hat Vorrang. `NEBENKOSTEN`: Ergebnis = umlagefähig − CO2-Anteil Vermieter − Vorauszahlungen; der Anteil ist höchstens so groß wie die CO2-Kosten und die umlagefähigen Kosten. `HAUSGELD`: CO2 nur Angabe. Die Werte der Grundlage (`grundlageId`) bietet das Formular als Vorschlag an. Keine Berechnung der Einstufung (Stufenmodell).
 - Rolle in der Abrechnung (ab 0.2.9): nur an Dokumenten mit `abrechnungId`; fällt beim Umhängen an einen anderen Ort weg (zugleich verlieren Posten mit diesem Dokument als Herkunft ihre `dokumentId`). Posten werden beim Ändern der Abrechnung per Id abgeglichen und behalten ihre Herkunft; eine angegebene `dokumentId` muss ein Dokument derselben Abrechnung sein.
 - Finanzen (Paket „Finanzen“, ab 0.2.10, vom Eigentümer am 18.12.2026 aus dem Altbestand übernommen): Ort von Darlehen, Grundsteuer und Buchungen ist nach dem Anlegen fest. Kategorie je Art und Vorgabe „steuerrelevant“ (Tilgung und Nebenkosten-Vorauszahlung nein, sonst ja; überschreibbar) in `src/lib/finanzen.ts`. Beleg einer Buchung (Agent): Dokument desselben Orts, bei einer Wohnung auch eines ihrer Mietverhältnisse oder Abrechnungen. Darlehen, Grundsteuer und Buchungen zählen zur Löschsperre von Wohnobjekt, Wohnung und Mietverhältnis; Löschen wie Kontakte (`darfUnterangabeLoeschen`). Steuer-Report (`src/lib/steuer-report.ts`): nur steuerrelevante Buchungen des Kalenderjahres; Buchungen am Wohnobjekt getrennt, nicht verteilt; erfasste Grundsteuer zählt nur, wenn es für die Wohnung im Jahr keine Ausgabe-Buchung der Kategorie GRUNDSTEUER gibt (gleich ob steuerrelevant). Keine Steuerberechnung (AfA, Anlage V, Zinsanteil), kein Tilgungsplan, keine Bankanbindung.
+- Aufgaben und Verträge (Paket „Aufgaben und Verträge“, ab 0.2.12, vom Eigentümer am 18.12.2026 aus dem Altbestand übernommen): Ort nach dem Anlegen fest. Aufgaben: zuständig nur ein Kontakt des Wohnobjekts (bei einer Wohnung ihres Wohnobjekts), `emailId` muss eine vorhandene E-Mail sein; `erledigtAm` = Stichtag beim Wechsel auf ERLEDIGT, leer beim Zurücksetzen; „überfällig“ = nicht erledigt und fällig vor heute, „bald fällig“ = heute bis heute + 7 Tage; Reihenfolge Fälligkeit (ohne Datum zuletzt), dann Priorität absteigend (`src/lib/aufgaben.ts`). Verträge (`src/lib/vertraege.ts`): Kündigungstermin = Ende − Frist (Monatsenden bleiben Monatsenden, sonst gekürzt auf kürzere Monate); mit automatischer Verlängerung gilt das erste Ende (ursprüngliches Ende + k × Verlängerung), dessen Kündigungstermin (ohne Frist: das Ende) nicht vor heute liegt; Handlungsbedarf = Kündigungstermin heute bis heute + 90 Tage. Beleg (Agent): bei einem Ort ein Dokument dieses Orts wie bei Buchungen, ohne Ort ein beliebiges Dokument. Stichtag ist der Berliner Kalendertag. Aufgaben zählen zur Löschsperre von Wohnobjekt, Wohnung und Mietverhältnis, Verträge zu der von Wohnobjekt und Wohnung; Löschen wie Kontakte (`darfUnterangabeLoeschen`). Für Mieter unsichtbar. Keine Erinnerungen, keine wiederkehrenden Aufgaben, kein automatisches Kündigen, keine Buchungen oder Umlage aus Verträgen.
+- Grundsteuer in der Nebenkostenabrechnung (ab 0.2.12, „als Vorschlag“): Gibt es für die Wohnung einer `NEBENKOSTEN`-Abrechnung eine Grundsteuer im Jahr der Abrechnung, bietet die Seite (ab EDITOR) sie an; übernommen wird nur auf Knopfdruck (`uebernimmGrundsteuer`, mit `base_version`). Betrag = Jahresbetrag × Tage des Zeitraums im Jahr / Tage des Jahres (365/366), kaufmännisch gerundet, ganzes Jahr = voller Betrag (`src/lib/grundsteuer-anteil.ts`); Posten „Grundsteuer“, umlagefähig, Schlüssel „direkt“ bzw. „anteilig n/365 Tage“, `grundsteuerId` als Herkunft (höchstens ein Posten je Grundsteuer und Abrechnung). Weicht der Betrag später ab, „aktualisieren“. Danach Summen aus allen Posten und Ergebnis neu (wie beim KI-Vorschlag). Mieter sehen den Posten ohne Herkunft.
 - Kontakte: mindestens Name oder Firma; der Ort ist nach dem Anlegen fest. Kontakte zählen zur Löschsperre von Wohnobjekt und Mietverhältnis. Einen Kontakt löschen darf ab `EDITOR` jede Person über die Web-Sitzung (Unterangabe wie ein Mieter), nie ein Key.
 
 ## 6. Oberfläche
@@ -127,15 +138,17 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 
 | Seite | Inhalt |
 |---|---|
-| `/` Übersicht | Kennzahlen (Wohnobjekte, Wohnungen, vermietet/leer, Monatsmiete), offene Abrechnungen, neueste E-Mails, auslaufende Mietverhältnisse |
+| `/` Übersicht | Kennzahlen (Wohnobjekte, Wohnungen, vermietet/leer, Monatsmiete), offene Abrechnungen, neueste E-Mails, auslaufende Mietverhältnisse; „Offene Aufgaben“ (höchstens 5) und „Verträge mit Handlungsbedarf“ nur, wenn es Einträge gibt |
 | `/wohnobjekte` | Karten je Wohnobjekt mit Hausverwaltung und Wohnungen |
-| `/wohnobjekte/[id]` | Stammdaten, Hausverwaltung, Kontakte, Wohnungen, „Darlehen und Buchungen am Objekt“ (nur wenn vorhanden, sonst Knöpfe zum Anlegen), Dokumente, E-Mails |
-| `/wohnungen/[id]` | Reiter: Überblick, Kauf, Mietverhältnisse (Zeitstrahl), Abrechnungen, Finanzen (Darlehen, Grundsteuer, Buchungen), Dokumente, E-Mails |
+| `/wohnobjekte/[id]` | Stammdaten, Hausverwaltung, Kontakte, Wohnungen, „Darlehen und Buchungen am Objekt“ (nur wenn vorhanden, sonst Knöpfe zum Anlegen), „Aufgaben am Objekt“, „Verträge am Objekt“, Dokumente, E-Mails |
+| `/wohnungen/[id]` | Reiter: Überblick (mit Verträgen), Kauf, Mietverhältnisse (Zeitstrahl), Abrechnungen, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Dokumente, E-Mails |
+| `/aufgaben` | Liste mit Filtern (Status, Standard „offen“; Priorität, Ort, überfällig/bald fällig), seitenweise, Status in der Zeile änderbar, Anlegen-Dialog |
+| `/vertraege` | Liste mit Filtern (Kategorie, Ort, Handlungsbedarf), Summe der Jahreskosten, Abzeichen „Kündigung bis …“, Anlegen und Bearbeiten |
 | `/mietverhaeltnisse/[id]` | Mieter, weitere Kontakte, Vertrag, Korrespondenz (Dokumente und E-Mails), Abrechnungen an den Mieter |
-| `/abrechnungen`, `/abrechnungen/[id]` | Liste nach Jahr; Detail mit Posten, Dokumenten, „An die KI senden“ |
+| `/abrechnungen`, `/abrechnungen/[id]` | Liste nach Jahr; Detail mit Posten, Dokumenten, „An die KI senden“; bei NEBENKOSTEN Hinweis „Grundsteuer JJJJ – als Posten übernehmen“ bzw. „aktualisieren“ (ab EDITOR) |
 | `/finanzen` | Reiter Buchungen (Filter, Summen, seitenweise), Darlehen (Hinweis bei Zinsbindung in 12 Monaten), Grundsteuer, Steuer-Report (Jahr, je Wohnung und am Objekt, Buchungen mit Beleg, CSV über `/api/finanzen/steuer-report?jahr=` nur mit Sitzung) |
 | `/hausverwaltungen` | Liste und Detail |
-| `/postfach` | E-Mails, Filter „nicht zugeordnet“, Zuordnen, Regeln |
+| `/postfach` | E-Mails, Filter „nicht zugeordnet“, Zuordnen, Regeln; an der E-Mail „Aufgabe aus dieser E-Mail“ |
 | `/suche` | Volltext über Dokumente und E-Mails |
 | `/einstellungen` | API-Keys, Gmail-Verbindung, Nutzer und Einladungen, KI-Endpunkte, AuditLog |
 | `/hilfe` | Kurzanleitung und Änderungsprotokoll |
@@ -184,8 +197,8 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 ## 9. API-Keys, REST, MCP
 
 - Key-Format `immo_<zufall>`; gespeichert nur Hash und Präfix; einmalig sichtbar. Übergabe als `Authorization: Bearer`.
-- REST `/api/v1`: `GET` Listen und Einzelobjekte für `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte` (Liste nur je Ort), `abrechnungen`, `dokumente` (mit `/datei`), `emails`, `suche`, `darlehen`, `grundsteuer`, `buchungen` (Liste mit Filtern, Buchungen mit Seite und Summen); `POST`/`PATCH` für Stammdaten, Finanzen und Abrechnungen mit Schreib-Key (`PATCH` verlangt `base_version`); `POST dokumente` (Upload), `POST dokumente/{id}/ki-auswertung`. Kein `DELETE`.
-- MCP-Werkzeuge: `uebersicht`, `liste_*`, `get_*`, `suche` (lesen); `create_*`, `update_*` (nur wenn Schreib-Key; mit `base_version`). Kein Löschen, keine Verwaltung, keine KI-Auswertung. Steuer-Report und CSV nie über Keys (nur Web-Sitzung ab VIEWER). Gespeicherte Texte in Daten-Markierungen mit zufälliger Kennung.
+- REST `/api/v1`: `GET` Listen und Einzelobjekte für `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte` (Liste nur je Ort), `abrechnungen`, `dokumente` (mit `/datei`), `emails`, `suche`, `darlehen`, `grundsteuer`, `buchungen` (Liste mit Filtern, Buchungen mit Seite und Summen), `aufgaben` (Filter Status, Priorität, Ort, fällig; mit Seite), `vertraege` (Filter Kategorie, Ort, handeln; mit Seite und Summe der Jahreskosten); `POST`/`PATCH` für Stammdaten, Finanzen, Aufgaben, Verträge und Abrechnungen mit Schreib-Key (`PATCH` verlangt `base_version`); `POST dokumente` (Upload), `POST dokumente/{id}/ki-auswertung`. Kein `DELETE`.
+- MCP-Werkzeuge: `uebersicht`, `liste_*`, `get_*`, `suche` (lesen); `create_*`, `update_*` (nur wenn Schreib-Key; mit `base_version`; Statuswechsel einer Aufgabe über `update_aufgabe`). Kein Löschen, keine Verwaltung, keine KI-Auswertung. Steuer-Report und CSV nie über Keys (nur Web-Sitzung ab VIEWER). Gespeicherte Texte in Daten-Markierungen mit zufälliger Kennung.
 
 ## 10. Pakete
 
@@ -198,5 +211,6 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | 4 | Gmail | Verbindung, Abruf, Regeln, Postfach |
 | 5 | Abschluss | Übersicht, Suche, Hilfe, Einstellungen (Nutzer, AuditLog), Docker-Bau |
 | – | Finanzen (0.2.10) | Darlehen, Grundsteuer, Buchungen je Wohnung oder Wohnobjekt; Steuer-Report je Jahr mit CSV (Entscheidung des Eigentümers vom 18.12.2026) |
+| – | Aufgaben und Verträge (0.2.12) | Aufgaben (Altbestand „Tickets“) und Verträge je Wohnobjekt oder Wohnung, Karten auf der Übersicht, Aufgabe aus E-Mail; Grundsteuer als Vorschlag in der Nebenkostenabrechnung (Entscheidung des Eigentümers vom 18.12.2026) |
 
-Nicht im ersten Umfang (stand im Altbestand, vom Eigentümer nicht genannt): Tickets, Verträge, Export/Import, Zweisprachigkeit. Darlehen, Grundsteuer, Buchungen und Steuer-Report kamen mit dem Paket „Finanzen“ dazu.
+Nicht im ersten Umfang (stand im Altbestand, vom Eigentümer nicht genannt): Export/Import, Zweisprachigkeit. Darlehen, Grundsteuer, Buchungen und Steuer-Report kamen mit dem Paket „Finanzen“ dazu, Tickets (als Aufgaben) und Verträge mit dem Paket „Aufgaben und Verträge“.

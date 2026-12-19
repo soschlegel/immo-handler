@@ -15,6 +15,7 @@ import {
   STATUS,
   STATUS_OPTIONEN,
 } from "@/components/abrechnungen/felder";
+import { GrundsteuerHinweis } from "@/components/abrechnungen/grundsteuer-hinweis";
 import { KiVorschlagKarte } from "@/components/abrechnungen/ki-vorschlag-karte";
 import { PostenTabelle } from "@/components/abrechnungen/posten-tabelle";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
@@ -30,6 +31,7 @@ import { formatiereDatum } from "@/lib/datum";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
+import { grundsteuerVorschlag } from "@/server/dienste/abrechnung-grundsteuer";
 import { kiVorschlaegeFuerAbrechnung } from "@/server/dienste/abrechnung-ki";
 import { abrechnungsAuswahl, holeAbrechnung } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
@@ -43,10 +45,11 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
   const akteur = await akteurFuerSeite();
   const a = await oder404(holeAbrechnung(akteur, id));
   const schreiben = darfSchreiben(akteur);
-  const [dokumente, vorschlaege, kiVerfuegbar] = await Promise.all([
+  const [dokumente, vorschlaege, kiVerfuegbar, grundsteuer] = await Promise.all([
     listeDokumente(akteur, { art: "abrechnung", id: a.id }),
     kiVorschlaegeFuerAbrechnung(akteur, a.id),
     kiVerfuegbarPruefen(),
+    schreiben ? grundsteuerVorschlag(akteur, a.id) : null,
   ]);
   const versteckt = { id: a.id, baseVersion: String(a.version) };
   const status = STATUS[a.status];
@@ -180,6 +183,22 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           <h2 id="posten-titel" className="mb-3 text-base font-semibold tracking-tight">
             Posten
           </h2>
+          {grundsteuer?.aktion && (
+            <div className="mb-3">
+              <GrundsteuerHinweis
+                versteckt={versteckt}
+                daten={{
+                  jahr: grundsteuer.jahr,
+                  jahresbetragCent: grundsteuer.jahresbetragCent,
+                  betragCent: grundsteuer.anteil.betragCent,
+                  voll: grundsteuer.anteil.voll,
+                  schluessel: grundsteuer.anteil.schluessel,
+                  postenCent: grundsteuer.posten?.betragCent ?? null,
+                  aktion: grundsteuer.aktion,
+                }}
+              />
+            </div>
+          )}
           {a.posten.length === 0 ? (
             <LeererZustand
               icon={ListOrdered}

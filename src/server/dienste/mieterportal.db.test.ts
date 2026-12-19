@@ -168,7 +168,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Bereich (Datenbank)", () => {
     const a = await holeMeineAbrechnung(b.anna, b.mvA.id, b.nkA.id);
     expect(a.posten).toEqual([expect.objectContaining({ bezeichnung: "Wasser", betragCent: 30000 })]);
     expect(a.dokumente.map((x) => x.titel)).toEqual(["A NK 2024 frei"]);
-    expect(JSON.stringify(a)).not.toMatch(/NOTIZ|notiz|ki|grundlage/i);
+    // Ids ausgenommen: zufällige cuids können „ki“ enthalten.
+    expect(JSON.stringify(a, (k, v) => (k === "id" ? undefined : v))).not.toMatch(/NOTIZ|notiz|ki|grundlage/i);
   });
 
   it("Kontakte: nur freigegebene am Wohnobjekt, ohne Notiz; Rücknahme wirkt sofort", async () => {

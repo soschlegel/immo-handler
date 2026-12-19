@@ -1,6 +1,8 @@
 import { KeyRound, Receipt } from "lucide-react";
 import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
+import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
+import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
 import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
@@ -34,7 +36,7 @@ import { aendereWohnungAktion, loescheWohnungAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Wohnung" };
 
-const REITER = ["ueberblick", "kauf", "mietverhaeltnisse", "abrechnungen", "finanzen", "dokumente", "emails"];
+const REITER = ["ueberblick", "kauf", "mietverhaeltnisse", "abrechnungen", "finanzen", "aufgaben", "dokumente", "emails"];
 
 export default async function WohnungSeite({ params, searchParams }: PageProps<"/wohnungen/[id]">) {
   const { id } = await params;
@@ -154,6 +156,9 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
           )}
         </KarteInhalt>
       </Karte>
+      <div className="min-w-0 lg:col-span-2">
+        <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnung", id: w.id }} />
+      </div>
     </div>
   );
 
@@ -225,6 +230,15 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
           { id: "mietverhaeltnisse", titel: "Mietverhältnisse", inhalt: mietverhaeltnisse },
           { id: "abrechnungen", titel: "Abrechnungen", inhalt: abrechnungenInhalt },
           { id: "finanzen", titel: "Finanzen", inhalt: <FinanzenAmOrt akteur={akteur} ort={{ art: "wohnung", id: w.id }} /> },
+          {
+            id: "aufgaben",
+            titel: "Aufgaben",
+            inhalt: (
+              <div className="max-w-5xl">
+                <AufgabenAmOrt akteur={akteur} ort={{ art: "wohnung", id: w.id }} />
+              </div>
+            ),
+          },
           {
             id: "dokumente",
             titel: "Dokumente",

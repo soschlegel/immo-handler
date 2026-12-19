@@ -101,6 +101,8 @@ export async function loescheWohnung(akteur: Akteur, id: string) {
             darlehen: true,
             grundsteuern: true,
             buchungen: true,
+            aufgaben: true,
+            vertraege: true,
           },
         },
       },
@@ -115,6 +117,8 @@ export async function loescheWohnung(akteur: Akteur, id: string) {
       [w._count.darlehen, "Darlehen", "Darlehen"],
       [w._count.grundsteuern, "Grundsteuer-Eintrag", "Grundsteuer-Einträge"],
       [w._count.buchungen, "Buchung", "Buchungen"],
+      [w._count.aufgaben, "Aufgabe", "Aufgaben"],
+      [w._count.vertraege, "Vertrag", "Verträge"],
     ]);
     await tx.wohnung.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Wohnung", id, { bezeichnung: w.bezeichnung });

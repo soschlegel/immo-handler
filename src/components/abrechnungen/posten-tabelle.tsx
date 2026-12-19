@@ -11,6 +11,8 @@ export interface PostenZeile {
   schluessel: string | null;
   /** Herkunft: Dokument, aus dessen KI-Vorschlag der Posten stammt (nur in der Verwaltung). */
   dokument?: { id: string; titel: string } | null;
+  /** Herkunft: Grundsteuer der Wohnung (nur in der Verwaltung). */
+  grundsteuer?: { jahr: number } | null;
 }
 
 /** Posten einer Abrechnung mit Summen im Fuß. */
@@ -39,6 +41,7 @@ export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
                   aus {p.dokument.titel}
                 </Link>
               )}
+              {p.grundsteuer && <span className="block text-xs text-gedaempft">aus Grundsteuer {p.grundsteuer.jahr}</span>}
               <span className="block text-xs text-gedaempft sm:hidden">
                 {[p.schluessel, p.umlagefaehig ? "umlagefähig" : "nicht umlagefähig"].filter(Boolean).join(" · ")}
               </span>

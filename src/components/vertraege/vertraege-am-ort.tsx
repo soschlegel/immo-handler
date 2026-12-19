@@ -1,0 +1,54 @@
+import { legeVertragAnAktion } from "@/app/(app)/vertraege/aktionen";
+import { buchungsOptionen } from "@/components/finanzen/felder";
+import { darfSchreiben, darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
+import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
+import type { FinanzOrt } from "@/server/dienste/finanz-ort";
+import { listeVertraege } from "@/server/dienste/vertraege";
+import { VertragDialog } from "./vertrag-dialog";
+import { VertragsListe } from "./vertrags-liste";
+
+/**
+ * Verträge eines Orts mit Summe der Jahreskosten und Knopf zum Anlegen. Ohne Verträge und ohne Schreibrecht
+ * erscheint nichts (ruhige Seite).
+ */
+export async function VertraegeAmOrt({ akteur, ort, ueberschrift = "Verträge" }: { akteur: Akteur; ort: FinanzOrt; ueberschrift?: string }) {
+  const schreiben = darfSchreiben(akteur);
+  const [liste, auswahl] = await Promise.all([
+    listeVertraege(akteur, { ort, proSeite: 200 }),
+    schreiben ? finanzAuswahl(akteur, ort) : Promise.resolve(null),
+  ]);
+  if (liste.gesamt === 0 && !schreiben) return null;
+  const optionen = auswahl ? buchungsOptionen(auswahl) : null;
+  const istWohnung = ort.art === "wohnung";
+
+  return (
+    <section aria-labelledby={`vertraege-${ort.id}`} className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id={`vertraege-${ort.id}`} className="text-base font-semibold tracking-tight">
+          {ueberschrift}
+          {liste.gesamt > 0 ? ` (${liste.gesamt})` : ""}
+        </h2>
+        {optionen && (
+          <VertragDialog
+            knopf="Vertrag anlegen"
+            icon="plus"
+            titel="Vertrag anlegen"
+            beschreibung={istWohnung ? "für diese Wohnung" : "am Wohnobjekt (nicht einer Wohnung zugeordnet)"}
+            aktion={legeVertragAnAktion}
+            optionen={optionen}
+            ortFest={`${ort.art}:${ort.id}`}
+            absenden="Anlegen"
+          />
+        )}
+      </div>
+      <VertragsListe
+        vertraege={liste.eintraege}
+        optionen={optionen}
+        schreiben={schreiben}
+        loeschen={darfUnterangabeLoeschen(akteur)}
+        summeCent={liste.gesamt > 1 ? liste.summeJahreskostenCent : undefined}
+        leerText={istWohnung ? "Keine Verträge für diese Wohnung." : "Keine Verträge am Objekt (z. B. Gebäudeversicherung, Wartung)."}
+      />
+    </section>
+  );
+}

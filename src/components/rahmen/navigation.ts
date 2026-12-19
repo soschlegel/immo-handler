@@ -1,5 +1,7 @@
 import {
   Building2,
+  ClipboardCheck,
+  FileSignature,
   Inbox,
   LayoutDashboard,
   LifeBuoy,
@@ -24,6 +26,8 @@ export const NAVIGATION: NavEintrag[][] = [
     { href: "/wohnobjekte", titel: "Wohnobjekte", icon: Building2 },
     { href: "/abrechnungen", titel: "Abrechnungen", icon: Receipt },
     { href: "/finanzen", titel: "Finanzen", icon: Wallet },
+    { href: "/aufgaben", titel: "Aufgaben", icon: ClipboardCheck },
+    { href: "/vertraege", titel: "Verträge", icon: FileSignature },
     { href: "/hausverwaltungen", titel: "Hausverwaltungen", icon: Users },
     { href: "/postfach", titel: "Postfach", icon: Inbox },
     { href: "/suche", titel: "Suche", icon: Search },

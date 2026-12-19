@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.12 – 18.12.2026
+
+Aufgaben und Verträge (aus dem Altbestand „Tickets“ und „Verträge“ übernommen, Entscheidung des Eigentümers vom 18.12.2026); dazu die Grundsteuer als Vorschlag in der Nebenkostenabrechnung.
+
+### Neu
+
+- Navigation „Aufgaben“ (`/aufgaben`): Aufgaben an einer Wohnung oder am Wohnobjekt mit Status (offen, in Arbeit, wartet, erledigt), Priorität, Fälligkeit, Kategorie, optional Mietverhältnis der Wohnung und zuständigem Kontakt des Wohnobjekts (z. B. Hausmeister). Liste mit Filtern (Status, Priorität, Ort, überfällig, bald fällig), standardmäßig die offenen, fälligste zuerst; Abzeichen für Priorität, „überfällig“ und „bald fällig“ (7 Tage); Status direkt in der Zeile ändern (beim Wechsel auf „erledigt“ wird das Datum gesetzt, beim Zurücksetzen geleert).
+- Postfach: „Aufgabe aus dieser E-Mail“ übernimmt Betreff und Zuordnung; die Aufgabe verweist auf die E-Mail.
+- Navigation „Verträge“ (`/vertraege`): Versicherungen, Verwaltung, Versorgung, Wartung, Telekommunikation und Sonstiges an einer Wohnung, am Wohnobjekt oder übergreifend, mit Anbieter, Vertragsnummer, Laufzeit, Kündigungsfrist, automatischer Verlängerung, Jahreskosten, „umlagefähig“ (Angabe) und Beleg aus den Dokumenten des Orts. Summe der Jahreskosten; Abzeichen „Kündigung bis …“, wenn der späteste Kündigungstermin in den nächsten 90 Tagen liegt (bei automatischer Verlängerung für das nächste Ende).
+- Wohnung: Reiter „Aufgaben“, Verträge im Überblick. Wohnobjekt: Abschnitte „Aufgaben am Objekt“ und „Verträge am Objekt“.
+- Übersicht: Karten „Offene Aufgaben“ (fälligste zuerst, höchstens 5) und „Verträge mit Handlungsbedarf“, nur wenn es Einträge gibt.
+- Nebenkostenabrechnung: Ist für die Wohnung die Grundsteuer des Abrechnungsjahres erfasst, bietet die Seite sie als Posten an; übernommen wird erst auf Knopfdruck, anteilig nach Tagen des Zeitraums (taggenau, Schaltjahr beachtet, kaufmännisch gerundet). Der Posten merkt sich seine Herkunft; weicht die Grundsteuer später ab, zeigt die Seite „Aktualisieren“. Summen und Ergebnis werden danach neu berechnet. Mieter sehen den Posten wie jeden anderen.
+- REST `/api/v1/aufgaben`, `/api/v1/vertraege` (Listen mit Filtern und Seiten, einzeln, `POST`, `PATCH` mit `base_version`, Statuswechsel per `PATCH`) und MCP `liste_`/`get_`/`create_`/`update_` dafür. Kein Löschen über Keys.
+- Hilfe: Abschnitt „Aufgaben und Verträge“, Absatz zur Grundsteuer bei den Abrechnungen.
+
+### Geändert
+
+- Wohnobjekte, Wohnungen und Mietverhältnisse mit Aufgaben (Wohnobjekte und Wohnungen auch mit Verträgen) lassen sich erst löschen, wenn diese entfernt sind.
+- Löschen von Aufgaben und Verträgen ab Bearbeiter über die Web-Oberfläche, nie über Keys.
+
 ## 0.2.10 – 18.12.2026
 
 Finanzen: Darlehen, Grundsteuer und Buchungen je Wohnung oder Wohnobjekt erfassen und daraus je Jahr einen Steuer-Report ziehen (Ansicht und CSV).

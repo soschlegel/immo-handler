@@ -49,6 +49,21 @@ export const Abrechnungsteile: HilfeAbschnitt = {
         Programm nicht; den Prozentsatz entnehmen Sie der Heizkostenabrechnung.
       </p>
       <p>
+        <strong>Grundsteuer:</strong> Ist für die Wohnung unter Finanzen die
+        Grundsteuer des Abrechnungsjahres erfasst, bietet eine
+        Nebenkostenabrechnung sie als Posten an („Grundsteuer JJJJ: … – als
+        Posten übernehmen“). Übernommen wird erst auf Knopfdruck, als
+        umlagefähiger Posten „Grundsteuer“; umfasst der Abrechnungszeitraum
+        nicht das ganze Jahr, wird taggenau anteilig gerechnet (z. B. 184/365
+        Tage, im Schaltjahr /366). Ändert sich später die Grundsteuer, zeigt
+        die Abrechnung „Aktualisieren“. Die Grundsteuer zählt zu den
+        umlagefähigen Betriebskosten, wenn der Mietvertrag die Umlage der
+        Betriebskosten vorsieht; bei Eigentumswohnungen steht sie nicht in der
+        Hausgeldabrechnung, weil sie jede Eigentümerin und jeder Eigentümer
+        selbst bezahlt. Ob die Umlage im Einzelfall zulässig ist, prüft das
+        Programm nicht – das ersetzt keine Rechtsberatung.
+      </p>
+      <p>
         Mieter sehen in ihrer Nebenkostenabrechnung die Zeile „Anteil Vermieter
         an den CO2-Kosten“ und die Rechnung zum Ergebnis, aber weder Messdienst
         noch Herkunft der Posten.

@@ -11,6 +11,10 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeOffeneAbrechnungen } from "@/server/dienste/abrechnungen";
 import { neuesteEmails } from "@/server/dienste/emails";
 import { ladeKennzahlen } from "@/server/dienste/uebersicht";
+import { AufgabenVertraegeKarten } from "@/components/aufgaben/uebersicht-karten";
+import { heute as heuteBerechnen } from "@/lib/datum";
+import { listeAufgaben } from "@/server/dienste/aufgaben";
+import { listeVertraege } from "@/server/dienste/vertraege";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
@@ -22,11 +26,14 @@ function begruessung(stunde: number): string {
 
 export default async function UebersichtSeite() {
   const akteur = await akteurFuerSeite();
-  const [zahlen, offen, mails] = await Promise.all([
+  const [zahlen, offen, mails, aufgaben, vertraege] = await Promise.all([
     ladeKennzahlen(akteur),
     listeOffeneAbrechnungen(akteur),
     neuesteEmails(akteur, 5),
+    listeAufgaben(akteur, { status: "offen", proSeite: 5 }),
+    listeVertraege(akteur, { handeln: true, proSeite: 5 }),
   ]);
+  const heute = heuteBerechnen();
   const stunde = Number(
     new Intl.DateTimeFormat("de-DE", { hour: "numeric", hour12: false, timeZone: "Europe/Berlin" }).format(
       new Date(),
@@ -149,6 +156,8 @@ export default async function UebersichtSeite() {
           )}
         </Karte>
       </div>
+
+      <AufgabenVertraegeKarten aufgaben={aufgaben} vertraege={vertraege} heute={heute} />
 
       <p className="mt-8 text-sm text-gedaempft">
         Fragen zur Bedienung und das Änderungsprotokoll stehen unter{" "}

@@ -237,6 +237,8 @@ model Wohnobjekt {
   kontakte       Kontakt[]
   darlehen       Darlehen[]
   buchungen      Buchung[]
+  aufgaben       Aufgabe[]
+  vertraege      Vertrag[]
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -270,6 +272,8 @@ model Wohnung {
   darlehen          Darlehen[]
   grundsteuern      Grundsteuer[]
   buchungen         Buchung[]
+  aufgaben          Aufgabe[]
+  vertraege         Vertrag[]
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -297,6 +301,7 @@ model Mietverhaeltnis {
   emailRegeln  EmailRegel[]
   kontakte     Kontakt[]
   buchungen    Buchung[]
+  aufgaben     Aufgabe[]
 
   @@index([wohnungId, beginn])
   @@index([ende])
@@ -397,6 +402,7 @@ model Kontakt {
   wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   emails          Email[]
+  aufgaben        Aufgabe[]
 
   @@index([wohnobjektId])
   @@index([mietverhaeltnisId])
@@ -477,15 +483,19 @@ model Abrechnungsposten {
   reihenfolge  Int
   /// Herkunft: Dokument derselben Abrechnung, aus dessen KI-Vorschlag der Posten stammt
   dokumentId   String?
+  /// Herkunft: Grundsteuer der Wohnung, aus der der Posten übernommen wurde (nur NEBENKOSTEN)
+  grundsteuerId String?
   version      Int      @default(1)
   erstelltAm   DateTime @default(now())
   geaendertAm  DateTime @updatedAt
 
   abrechnung Abrechnung @relation(fields: [abrechnungId], references: [id], onDelete: Cascade)
   dokument   Dokument?  @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+  grundsteuer Grundsteuer? @relation(fields: [grundsteuerId], references: [id], onDelete: SetNull)
 
   @@index([abrechnungId, reihenfolge])
   @@index([dokumentId])
+  @@index([grundsteuerId])
 }
 
 // ---------------------------------------------------------------------------
@@ -560,6 +570,7 @@ model Dokument {
   abrechnung      Abrechnung?      @relation(fields: [abrechnungId], references: [id], onDelete: Restrict)
   email           Email?           @relation(fields: [emailId], references: [id], onDelete: SetNull)
   buchungen       Buchung[]
+  vertraege       Vertrag[]
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -662,6 +673,7 @@ model Email {
   hausverwaltung  Hausverwaltung?  @relation(fields: [hausverwaltungId], references: [id], onDelete: SetNull)
   kontakt         Kontakt?         @relation(fields: [kontaktId], references: [id], onDelete: SetNull)
   anhaenge        Dokument[]
+  aufgaben        Aufgabe[]
 
   @@index([datum])
   @@index([vonAdresse])
@@ -773,6 +785,8 @@ model Grundsteuer {
   geaendertAm  DateTime @updatedAt
 
   wohnung Wohnung @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  /// Posten von Nebenkostenabrechnungen, die aus diesem Eintrag übernommen wurden
+  posten  Abrechnungsposten[]
 
   @@unique([wohnungId, jahr])
   @@index([jahr])
@@ -808,4 +822,106 @@ model Buchung {
   @@index([mietverhaeltnisId])
   @@index([dokumentId])
   @@index([kategorie])
+}
+
+// ---------------------------------------------------------------------------
+// Aufgaben und Verträge (Paket „Aufgaben und Verträge“, aus dem Altbestand „Tickets“ und „Contracts“)
+// ---------------------------------------------------------------------------
+
+/// Reihenfolge = Ablauf; Regeln zu überfällig/bald fällig: src/lib/aufgaben.ts.
+enum AufgabenStatus {
+  OFFEN
+  IN_ARBEIT
+  WARTET
+  ERLEDIGT
+}
+
+/// Aufsteigend (Sortierung absteigend = dringendste zuerst).
+enum AufgabenPrioritaet {
+  NIEDRIG
+  MITTEL
+  HOCH
+  DRINGEND
+}
+
+enum VertragsKategorie {
+  VERSICHERUNG
+  VERWALTUNG
+  VERSORGUNG
+  WARTUNG
+  TELEKOMMUNIKATION
+  SONSTIGE
+}
+
+/// Genau ein Ort (wohnobjektId | wohnungId), nach dem Anlegen fest; mietverhaeltnisId nur bei Wohnung und nur ein
+/// Mietverhältnis dieser Wohnung; kontaktId nur ein Kontakt des Wohnobjekts (prüft der Dienst, Ort zusätzlich CHECK).
+model Aufgabe {
+  id                String             @id @default(cuid())
+  wohnobjektId      String?
+  wohnungId         String?
+  mietverhaeltnisId String?
+  /// zuständig, z. B. Hausmeister (Kontakt am Wohnobjekt)
+  kontaktId         String?
+  /// Anlass: E-Mail, aus der die Aufgabe angelegt wurde
+  emailId           String?
+  titel             String
+  beschreibung      String?
+  status            AufgabenStatus     @default(OFFEN)
+  prioritaet        AufgabenPrioritaet @default(MITTEL)
+  /// freier Text, z. B. „Heizung“
+  kategorie         String?
+  faelligAm         DateTime?          @db.Date
+  /// gesetzt beim Wechsel auf ERLEDIGT, geleert beim Zurücksetzen
+  erledigtAm        DateTime?          @db.Date
+  version           Int                @default(1)
+  erstelltAm        DateTime           @default(now())
+  geaendertAm       DateTime           @updatedAt
+
+  wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  kontakt         Kontakt?         @relation(fields: [kontaktId], references: [id], onDelete: SetNull)
+  email           Email?           @relation(fields: [emailId], references: [id], onDelete: SetNull)
+
+  @@index([status, faelligAm])
+  @@index([wohnobjektId])
+  @@index([wohnungId])
+  @@index([mietverhaeltnisId])
+  @@index([kontaktId])
+  @@index([emailId])
+}
+
+/// Höchstens ein Ort (wohnobjektId | wohnungId; ohne Ort = übergreifend), nach dem Anlegen fest. Kündigungstermin und
+/// nächstes Ende: src/lib/vertraege.ts. `umlagefaehig` ist reine Angabe.
+model Vertrag {
+  id                     String            @id @default(cuid())
+  wohnobjektId           String?
+  wohnungId              String?
+  kategorie              VertragsKategorie
+  name                   String
+  anbieter               String?
+  vertragsnummer         String?
+  beginn                 DateTime?         @db.Date
+  ende                   DateTime?         @db.Date
+  kuendigungsfristMonate Int?
+  /// verlängert sich automatisch um so viele Monate, wenn nicht rechtzeitig gekündigt wird
+  verlaengerungMonate    Int?
+  jahreskostenCent       Int?
+  umlagefaehig           Boolean           @default(false)
+  notiz                  String?
+  /// Beleg (Dokument desselben Orts); wird das Dokument gelöscht, bleibt der Vertrag ohne Beleg
+  dokumentId             String?
+  version                Int               @default(1)
+  erstelltAm             DateTime          @default(now())
+  geaendertAm            DateTime          @updatedAt
+
+  wohnobjekt Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung    Wohnung?    @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  dokument   Dokument?   @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+
+  @@index([kategorie])
+  @@index([wohnobjektId])
+  @@index([wohnungId])
+  @@index([ende])
+  @@index([dokumentId])
 }
