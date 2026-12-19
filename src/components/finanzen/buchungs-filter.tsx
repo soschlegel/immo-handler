@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
+import { cn } from "@/lib/cn";
 import { ART_BEZEICHNUNG, BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 
 export interface FilterWerte {
@@ -29,13 +30,13 @@ export function BuchungsFilter({
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   return (
     <Karte className="mb-4 p-4">
-      <form method="get" action={basis} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+      <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:items-end">
         <input type="hidden" name="reiter" value="buchungen" />
         <label className={feld}>
           Jahr
           <Auswahl name="jahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} leer="alle" defaultValue={werte.jahr} />
         </label>
-        <label className={feld}>
+        <label className={cn(feld, "col-span-2 lg:col-span-1")}>
           Ort
           <Auswahl name="ort" optionen={orte} leer="alle" defaultValue={werte.ort} />
         </label>
@@ -52,7 +53,7 @@ export function BuchungsFilter({
             defaultValue={werte.kategorie}
           />
         </label>
-        <label className={feld}>
+        <label className={cn(feld, "col-span-2 lg:col-span-1")}>
           Steuerrelevant
           <Auswahl
             name="steuerrelevant"
@@ -64,7 +65,7 @@ export function BuchungsFilter({
             defaultValue={werte.steuerrelevant}
           />
         </label>
-        <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2 lg:col-span-5">
+        <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 lg:col-span-5">
           {gefiltert && (
             <Link href={`${basis}?reiter=buchungen`} className={buttonKlassen("geist", "klein")}>
               Filter zurücksetzen

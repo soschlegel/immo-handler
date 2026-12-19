@@ -44,6 +44,8 @@ model User {
   totpAktivSeit               DateTime?
   /// letzter verwendeter TOTP-Zeitschritt (ein Code ist nicht zweimal verwendbar)
   totpLetzterSchritt          Int?
+  /// Zeitpunkt der letzten erfolgreichen Anmeldung (OAuth, Passwort, Test-Anmeldung)
+  letzteAnmeldungAm           DateTime?
 
   accounts        Account[]
   sessions        Session[]
@@ -148,6 +150,8 @@ model ApiKey {
 enum Kanal {
   WEB
   KEY
+  /// Hintergrundjobs des Workers (Gmail-Abruf, Aufräumen des Eingangs), ohne Nutzer
+  SYSTEM
 }
 
 /// Protokoll aller schreibenden Aktionen. Bewusst ohne Fremdschlüssel, damit Einträge Löschungen überdauern.

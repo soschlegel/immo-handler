@@ -2,6 +2,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import { VerbotenFehler } from "@/server/access/fehler";
 import { verlangeKeyAkteur } from "@/server/access/key-akteur";
 import type { Akteur } from "@/server/access/regeln";
+import { fremdeHerkunft } from "@/server/herkunft";
 import { baueMcpServer } from "@/server/schnittstellen/mcp/server";
 import { apiFehler } from "@/server/schnittstellen/rest";
 
@@ -18,19 +19,9 @@ const handler = createMcpHandler(
   { legacy: "stateless", maxRequestBodySize: 1_000_000 },
 );
 
-/** Browser-Anfragen von fremden Seiten ablehnen (Origin gesetzt und nicht diese Adresse). */
-function fremdeHerkunft(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  try {
-    return new URL(origin).host !== new URL(request.url).host;
-  } catch {
-    return true;
-  }
-}
-
 async function bearbeite(request: Request): Promise<Response> {
   try {
+    // Browser-Anfragen von fremden Seiten ablehnen (Vergleich mit dem eigenen Ursprung aus AUTH_URL).
     if (fremdeHerkunft(request)) throw new VerbotenFehler("Fremde Herkunft.");
     const akteur = await verlangeKeyAkteur(request);
     if (akteur.art !== "key") throw new VerbotenFehler();

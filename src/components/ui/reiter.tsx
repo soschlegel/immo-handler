@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface Reiter {
@@ -9,7 +9,14 @@ export interface Reiter {
   inhalt: ReactNode;
 }
 
-/** Reiter nach WAI-ARIA (Pfeiltasten, Pos1/Ende). */
+/** Verlauf an den Rändern der Reiterleiste, wenn dort weitere Reiter verborgen sind (schmale Bildschirme). */
+function randMaske(links: boolean, rechts: boolean): string | undefined {
+  if (!links && !rechts) return undefined;
+  return `linear-gradient(to right, ${links ? "transparent, black 2.5rem" : "black"}, ${rechts ? "black calc(100% - 2.5rem), transparent" : "black"})`;
+}
+
+/** Reiter nach WAI-ARIA (Pfeiltasten, Pos1/Ende). Passt die Leiste nicht, lässt sie sich waagerecht scrollen; ein
+ * Verlauf am Rand zeigt, dass dort weitere Reiter liegen, und der aktive Reiter wird ins Bild gescrollt. */
 export function Reiter({
   reiter,
   start,
@@ -22,6 +29,35 @@ export function Reiter({
   const [aktiv, setAktiv] = useState(start ?? reiter[0]?.id);
   const basis = useId();
   const knoepfe = useRef<(HTMLButtonElement | null)[]>([]);
+  const leiste = useRef<HTMLDivElement>(null);
+  const [rand, setRand] = useState({ links: false, rechts: false });
+
+  useEffect(() => {
+    const el = leiste.current;
+    if (!el) return;
+    const messen = () =>
+      setRand({ links: el.scrollLeft > 2, rechts: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+    messen();
+    el.addEventListener("scroll", messen, { passive: true });
+    const beobachter = new ResizeObserver(messen);
+    beobachter.observe(el);
+    return () => {
+      el.removeEventListener("scroll", messen);
+      beobachter.disconnect();
+    };
+  }, []);
+
+  // Nur die Ids als Abhängigkeit: Das Messen am Rand rendert neu, das darf das Scrollen nicht zurücksetzen.
+  const idListe = reiter.map((r) => r.id).join("|");
+  // Aktiven Reiter in der Leiste sichtbar machen (nur waagerecht, die Seite scrollt nicht mit).
+  useEffect(() => {
+    const el = leiste.current;
+    const knopf = knoepfe.current[idListe.split("|").indexOf(aktiv ?? "")];
+    if (!el || !knopf) return;
+    const links = knopf.offsetLeft; // Leiste ist „relative“, also Bezugspunkt
+    if (links < el.scrollLeft + 24) el.scrollLeft = Math.max(0, links - 24);
+    else if (links + knopf.offsetWidth > el.scrollLeft + el.clientWidth - 24) el.scrollLeft = links + knopf.offsetWidth - el.clientWidth + 24;
+  }, [aktiv, idListe]);
 
   function taste(e: KeyboardEvent, index: number) {
     const ziele: Record<string, number> = {
@@ -39,7 +75,12 @@ export function Reiter({
 
   return (
     <div className={className}>
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-rand">
+      <div
+        ref={leiste}
+        role="tablist"
+        className="relative flex gap-1 overflow-x-auto border-b border-rand [scrollbar-width:thin]"
+        style={{ maskImage: randMaske(rand.links, rand.rechts) }}
+      >
         {reiter.map((r, i) => {
           const istAktiv = r.id === aktiv;
           return (

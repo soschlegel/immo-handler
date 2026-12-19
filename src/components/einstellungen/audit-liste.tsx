@@ -22,13 +22,22 @@ const AKTIONEN: Record<string, { text: string; ton: AbzeichenTon }> = {
   "rolle-aendern": { text: "Rolle geändert", ton: "akzent" },
   aussperren: { text: "Ausgesperrt", ton: "fehler" },
   "test-anmeldung": { text: "Test-Anmeldung", ton: "neutral" },
+  abrufen: { text: "Abgerufen", ton: "neutral" },
+  "eingang-aufraeumen": { text: "Eingang aufgeräumt", ton: "neutral" },
 };
 
 const OBJEKTARTEN: Record<string, string> = {
   Mietverhaeltnis: "Mietverhältnis",
   ApiKey: "API-Key",
   User: "Person",
+  Email: "E-Mail",
+  EmailRegel: "E-Mail-Regel",
+  EingangsDatei: "Eingang",
+  GmailVerbindung: "Gmail-Verbindung",
+  KiEndpunkt: "KI-Endpunkt",
 };
+
+const KANAL_TEXT = { WEB: "Web", KEY: "API-Key", SYSTEM: "System" } as const;
 
 const aktionText = (a: string) => AKTIONEN[a]?.text ?? a;
 const artText = (a: string) => OBJEKTARTEN[a] ?? a;
@@ -75,8 +84,9 @@ function Filter({ seite }: { seite: AuditSeite }) {
             leer="Alle"
             defaultValue={f.kanal ?? ""}
             optionen={[
-              { wert: "WEB", text: "Web" },
-              { wert: "KEY", text: "API-Key" },
+              { wert: "WEB", text: KANAL_TEXT.WEB },
+              { wert: "KEY", text: KANAL_TEXT.KEY },
+              { wert: "SYSTEM", text: KANAL_TEXT.SYSTEM },
             ]}
           />
         </div>
@@ -107,10 +117,10 @@ function Filter({ seite }: { seite: AuditSeite }) {
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
         <Link href="/einstellungen/audit" className={buttonKlassen("geist", "klein")}>
-          Zurücksetzen
+          Filter zurücksetzen
         </Link>
         <Button type="submit" groesse="klein">
-          Filtern
+          Anwenden
         </Button>
       </div>
     </form>
@@ -127,10 +137,14 @@ function Eintrag({ e }: { e: AuditZeile }) {
           {ZEIT.format(e.zeitpunkt)}
         </time>
         <Abzeichen ton={e.kanal === "KEY" ? "akzent" : "neutral"}>
-          {e.kanal === "KEY" ? `API-Key ${e.keyPraefix ?? ""}…` : "Web"}
+          {e.kanal === "KEY" ? `API-Key ${e.keyPraefix ?? ""}…` : KANAL_TEXT[e.kanal]}
         </Abzeichen>
       </div>
-      <div className="min-w-0 break-words">{e.person ? e.person.anzeige : <span className="text-gedaempft">ohne Person</span>}</div>
+      <div className="min-w-0 break-words">{e.person ? (
+          e.person.anzeige
+        ) : (
+          <span className="text-gedaempft">{e.kanal === "SYSTEM" ? "Hintergrundjob" : "ohne Person"}</span>
+        )}</div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <Abzeichen ton={aktion?.ton ?? "neutral"}>{aktionText(e.aktion)}</Abzeichen>

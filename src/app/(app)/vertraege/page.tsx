@@ -90,7 +90,7 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
             <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2 lg:col-span-1">
               {gefiltert && (
                 <Link href="/vertraege" className={buttonKlassen("geist", "klein")}>
-                  Zurücksetzen
+                  Filter zurücksetzen
                 </Link>
               )}
               <button type="submit" className={buttonKlassen("primaer", "klein")}>

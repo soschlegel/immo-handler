@@ -237,6 +237,11 @@ describe.skipIf(!hatTestDatenbank)("Eingang (Datenbank)", () => {
     expect((await db.eingangsDatei.findMany({ select: { id: true } })).map((e) => e.id)).toEqual([neuId]);
     expect(await dateiVorhanden(sha256(text.inhalt))).toBe(false);
     expect(await dateiVorhanden(sha256(pdf.inhalt))).toBe(true);
+    // Der Job schreibt einen AuditLog-Eintrag mit Kanal SYSTEM, ohne Nutzer und ohne Dateinamen.
+    const protokoll = await db.auditLog.findMany({ where: { aktion: "eingang-aufraeumen" } });
+    expect(protokoll).toHaveLength(1);
+    expect(protokoll[0]).toMatchObject({ kanal: "SYSTEM", nutzerId: null, objektArt: "EingangsDatei", details: { entfernt: 1, nutzer: 1 } });
+    expect(JSON.stringify(protokoll[0].details)).not.toContain(".txt");
     expect(await raeumeEingangAuf(new Date(Date.now() + 31 * TAG))).toBe(1);
     expect(await dateiVorhanden(sha256(pdf.inhalt))).toBe(false);
     expect(await planeEingangAufraeumen(new Date(Date.now() + 2 * TAG))).toBe(true);

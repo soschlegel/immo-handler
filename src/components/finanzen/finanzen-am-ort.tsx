@@ -99,9 +99,9 @@ export async function FinanzenAmOrt({ akteur, ort, nurWennVorhanden = false }: {
             </h3>
             {schreiben && (
               <FormularDialog
-                knopf="Grundsteuer erfassen"
+                knopf="Grundsteuer anlegen"
                 icon="plus"
-                titel="Grundsteuer erfassen"
+                titel="Grundsteuer anlegen"
                 beschreibung="Jahresbetrag laut Bescheid, je Jahr einmal."
                 aktion={legeGrundsteuerAnAktion}
                 felder={grundsteuerFelder()}

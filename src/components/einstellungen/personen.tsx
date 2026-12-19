@@ -63,7 +63,7 @@ function Aktionen({ p }: { p: Person }) {
   return (
     <div className="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
       <FormularDialog
-        knopf="Rolle"
+        knopf="Rolle ändern"
         knopfVariante="geist"
         icon="stift"
         titel={`Rolle von ${p.email} ändern`}
@@ -102,8 +102,8 @@ function Status({ p }: { p: Person }) {
 function Anmeldung({ p }: { p: Person }) {
   if (!p.nutzerId) return <>noch nie angemeldet</>;
   const anbieter = p.quelle === "mieter" ? "Passwort" : p.anbieter.map((a) => ANBIETER[a] ?? a).join(", ");
-  const sitzung = p.letzteSitzung ? ZEIT.format(p.letzteSitzung) : "keine offene Sitzung";
-  return <>{anbieter ? `${anbieter} · ${sitzung}` : sitzung}</>;
+  const zuletzt = p.letzteAnmeldung ? `zuletzt ${ZEIT.format(p.letzteAnmeldung)}` : "Anmeldung nicht erfasst";
+  return <>{anbieter ? `${anbieter} · ${zuletzt}` : zuletzt}</>;
 }
 
 /** Tabelle aller Personen mit Einladung, ADMIN_EMAILS-Eintrag oder Nutzerkonto. */
@@ -118,7 +118,7 @@ export function PersonenTabelle({ personen }: { personen: Person[] }) {
           <KopfZelle className="hidden lg:table-cell" rechts>
             Aktive Keys
           </KopfZelle>
-          <KopfZelle>
+          <KopfZelle className="hidden sm:table-cell">
             <span className="sr-only">Aktionen</span>
           </KopfZelle>
         </tr>
@@ -126,7 +126,7 @@ export function PersonenTabelle({ personen }: { personen: Person[] }) {
       <TabellenRumpf>
         {personen.map((p) => (
           <Zeile key={p.email}>
-            <Zelle className="max-w-0 min-w-40 sm:max-w-none">
+            <Zelle className="max-w-0 sm:max-w-none">
               <div className="truncate font-medium">{p.name ?? p.email}</div>
               {p.name && <div className="truncate text-xs text-gedaempft">{p.email}</div>}
               <div className="mt-0.5 text-xs text-gedaempft md:hidden">
@@ -138,6 +138,10 @@ export function PersonenTabelle({ personen }: { personen: Person[] }) {
                 </span>
                 {p.quelle === "admin-emails" && <Abzeichen>aus ADMIN_EMAILS</Abzeichen>}
               </div>
+              {/* Schmal: Knöpfe unter der Person statt in einer eigenen Spalte (mehr Platz für die Adresse). */}
+              <div className="mt-2 flex justify-start sm:hidden [&>div]:flex-row [&>div]:items-start">
+                <Aktionen p={p} />
+              </div>
             </Zelle>
             <Zelle className="hidden sm:table-cell">
               <Status p={p} />
@@ -148,7 +152,7 @@ export function PersonenTabelle({ personen }: { personen: Person[] }) {
             <Zelle className="hidden text-gedaempft lg:table-cell" rechts>
               {p.aktiveKeys}
             </Zelle>
-            <Zelle rechts className="w-px whitespace-nowrap">
+            <Zelle rechts className="hidden w-px whitespace-nowrap sm:table-cell">
               <Aktionen p={p} />
             </Zelle>
           </Zeile>

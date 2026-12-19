@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { VerbotenFehler } from "@/server/access/fehler";
+import { merkeAnmeldung } from "@/server/anmeldung/sitzung";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { adminEmails, istTestAnmeldungAktiv } from "@/server/umgebung";
@@ -28,6 +29,7 @@ export async function erstelleTestSitzung(): Promise<{ sessionToken: string; exp
       create: { email, name: "Test-Admin", emailVerified: new Date(), rolle: "ADMIN" },
       update: { rolle: "ADMIN" },
     });
+    await merkeAnmeldung(tx, nutzer.id);
     await tx.session.create({ data: { sessionToken, userId: nutzer.id, expires } });
     await auditEintrag(
       tx,

@@ -151,10 +151,10 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
       {schreiben && (
         <div className="mb-4 flex justify-end">
           <FormularDialog
-            knopf="Grundsteuer erfassen"
+            knopf="Grundsteuer anlegen"
             knopfVariante="primaer"
             icon="plus"
-            titel="Grundsteuer erfassen"
+            titel="Grundsteuer anlegen"
             beschreibung="Jahresbetrag laut Bescheid, je Wohnung und Jahr einmal."
             aktion={legeGrundsteuerAnAktion}
             felder={grundsteuerFelder(wohnungOptionen)}

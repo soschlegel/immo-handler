@@ -137,6 +137,8 @@ export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">
                       <Link href={ort.href} className="text-akzent underline-offset-4 hover:underline">
                         {ort.text}
                       </Link>
+                    ) : e.hausverwaltung ? (
+                      <span className="text-gedaempft">nur Hausverwaltung, kein Ort</span>
                     ) : (
                       <Abzeichen ton="warnung">nicht zugeordnet</Abzeichen>
                     ),

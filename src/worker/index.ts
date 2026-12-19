@@ -16,6 +16,15 @@ const PAUSE_MS = 2000;
 /** Wie oft geprüft wird, ob ein Gmail-Abruf fällig ist (der Abruf selbst alle 15 Minuten je Verbindung). */
 const PLANEN_MS = 60_000;
 
+// Dieselbe Startprüfung wie die App: ohne ADMIN_EMAILS, AUTH_SECRET oder DATABASE_URL mit klarer Meldung beenden.
+const { pruefeUmgebungBeimStart } = await import("@/server/umgebung");
+try {
+  pruefeUmgebungBeimStart();
+} catch (fehler) {
+  console.error(`\nStart abgebrochen: ${(fehler as Error).message}\n`);
+  process.exit(1);
+}
+
 // Erst nach dem Laden der Umgebung importieren (DATABASE_URL, DATA_DIR).
 const { db } = await import("@/server/db");
 const { bearbeiteNaechstenJob } = await import("@/server/jobs/arbeiter");

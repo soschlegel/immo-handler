@@ -48,7 +48,7 @@ export function DokumentenListe({
   const liste = anAbrechnung ? nachRolleSortiert(dokumente) : dokumente;
 
   return (
-    <section aria-label={ueberschrift ?? "Dokumente"} className="min-w-0">
+    <section aria-label={ueberschrift ?? "Dokumente"} className="@container min-w-0">
       {(ueberschrift || (upload && dokumente.length > 0)) && (
         <div className="mb-3 flex items-center justify-between gap-4">
           {ueberschrift ? <h2 className="text-base font-semibold tracking-tight">{ueberschrift}</h2> : <span />}
@@ -68,9 +68,9 @@ export function DokumentenListe({
           <TabellenKopf>
             <tr>
               <KopfZelle>Dokument</KopfZelle>
-              <KopfZelle className="hidden sm:table-cell">Kategorie</KopfZelle>
-              <KopfZelle className="hidden md:table-cell">Datum</KopfZelle>
-              <KopfZelle className="hidden lg:table-cell">KI</KopfZelle>
+              <KopfZelle className="hidden @md:table-cell">Kategorie</KopfZelle>
+              <KopfZelle className="hidden @xl:table-cell">Datum</KopfZelle>
+              <KopfZelle className="hidden @3xl:table-cell">KI</KopfZelle>
               <KopfZelle rechts>
                 <span className="sr-only">Herunterladen</span>
               </KopfZelle>
@@ -82,7 +82,7 @@ export function DokumentenListe({
               const ki = KI_STATUS[d.kiStatus];
               return (
                 <Zeile key={d.id}>
-                  <Zelle className="max-w-0 min-w-48 sm:max-w-none">
+                  <Zelle className="max-w-0 min-w-40 @md:max-w-none">
                     <div className="flex items-start gap-2.5">
                       <Icon className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
                       <div className="min-w-0">
@@ -93,7 +93,7 @@ export function DokumentenListe({
                           {d.titel}
                         </Link>
                         <span className="block truncate text-xs text-gedaempft">
-                          <span className="sm:hidden">{KATEGORIE_BEZEICHNUNG[d.kategorie]} · </span>
+                          <span className="@md:hidden">{KATEGORIE_BEZEICHNUNG[d.kategorie]} · </span>
                           {d.dateiname} · {groesseText(d.groesse)}
                         </span>
                         {(istRolle(d.abrechnungsRolle) || d.fuerMieter) && (
@@ -105,11 +105,11 @@ export function DokumentenListe({
                       </div>
                     </div>
                   </Zelle>
-                  <Zelle className="hidden text-gedaempft sm:table-cell">{KATEGORIE_BEZEICHNUNG[d.kategorie]}</Zelle>
-                  <Zelle className="hidden text-gedaempft tabular-nums md:table-cell">
+                  <Zelle className="hidden text-gedaempft @md:table-cell">{KATEGORIE_BEZEICHNUNG[d.kategorie]}</Zelle>
+                  <Zelle className="hidden text-gedaempft tabular-nums @xl:table-cell">
                     {formatiereDatum(d.datum) || "–"}
                   </Zelle>
-                  <Zelle className="hidden lg:table-cell">
+                  <Zelle className="hidden @3xl:table-cell">
                     {d.kiStatus !== "KEINE" && ki ? <Abzeichen ton={ki.ton}>{ki.text}</Abzeichen> : null}
                   </Zelle>
                   <Zelle rechts className="w-12">

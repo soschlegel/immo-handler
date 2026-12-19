@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditAdresse, auditBedingung, detailZeilen, leseAuditFilter } from "./audit-filter";
+import { auditAdresse, auditBedingung, detailZeilen, leseAuditFilter, schluesselText } from "./audit-filter";
 
 describe("leseAuditFilter", () => {
   it("ohne Parameter: Seite 1, keine Filter", () => {
@@ -88,10 +88,10 @@ describe("detailZeilen", () => {
   it("macht Details lesbar", () => {
     expect(detailZeilen(null)).toEqual([]);
     expect(detailZeilen({ name: "Haus", felder: ["name", "ort"], anzahl: 2, leer: null })).toEqual([
-      { schluessel: "name", wert: "Haus" },
-      { schluessel: "felder", wert: "name, ort" },
-      { schluessel: "anzahl", wert: "2" },
-      { schluessel: "leer", wert: "–" },
+      { schluessel: "Name", wert: "Haus" },
+      { schluessel: "Geänderte Felder", wert: "name, ort" },
+      { schluessel: "Anzahl", wert: "2" },
+      { schluessel: "Leer", wert: "–" },
     ]);
   });
 
@@ -106,12 +106,28 @@ describe("detailZeilen", () => {
       notiz: `versehentlich ${key}`,
     });
     expect(zeilen).toEqual([
-      { schluessel: "praefix", wert: "immo_AbCdEfGh" },
-      { schluessel: "key", wert: "(verdeckt)" },
-      { schluessel: "hash", wert: "(verdeckt)" },
-      { schluessel: "access_token", wert: "(verdeckt)" },
-      { schluessel: "refreshToken", wert: "(verdeckt)" },
-      { schluessel: "notiz", wert: "versehentlich immo_AAAAAAAA…" },
+      { schluessel: "Präfix", wert: "immo_AbCdEfGh" },
+      { schluessel: "Key", wert: "(verdeckt)" },
+      { schluessel: "Hash", wert: "(verdeckt)" },
+      { schluessel: "Access token", wert: "(verdeckt)" },
+      { schluessel: "Refresh token", wert: "(verdeckt)" },
+      { schluessel: "Notiz", wert: "versehentlich immo_AAAAAAAA…" },
     ]);
+  });
+});
+
+describe("schluesselText und Kanal SYSTEM", () => {
+  it("macht Schlüssel lesbar", () => {
+    expect(schluesselText("rolleVorher")).toBe("Rolle vorher");
+    expect(schluesselText("mietverhaeltnisId")).toBe("Mietverhältnis");
+    expect(schluesselText("importzeitraum")).toBe("Importzeitraum");
+    expect(schluesselText("neuerWertHier")).toBe("Neuer wert hier");
+    expect(schluesselText("access_token")).toBe("Access token");
+  });
+
+  it("Filter Kanal SYSTEM wird übernommen, Unbekanntes nicht", () => {
+    expect(leseAuditFilter({ kanal: "SYSTEM" })).toEqual({ seite: 1, kanal: "SYSTEM" });
+    expect(auditBedingung({ seite: 1, kanal: "SYSTEM" })).toEqual({ kanal: "SYSTEM" });
+    expect(leseAuditFilter({ kanal: "system" })).toEqual({ seite: 1 });
   });
 });

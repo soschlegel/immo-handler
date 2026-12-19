@@ -4,7 +4,7 @@ Verwaltung eigener Wohnungen: Wohnobjekte mit Hausverwaltung, Wohnungen mit Kauf
 
 Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Hinweise für Agenten: [AGENTS.md](AGENTS.md). Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
-**Stand 0.2.1 (Paket 1 „Stammdaten“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb; dazu Hausverwaltungen, Wohnobjekte, Wohnungen mit Kaufdaten und Mietverhältnisse mit Mietern (anlegen, ansehen, ändern, löschen) und eine Übersicht mit Kennzahlen. Seit 0.2.2 (Paket 2 „Dokumente und Abrechnungen“): Dokumente hochladen, ansehen und umhängen, Text aus PDFs auslesen, Hausgeld- und Nebenkostenabrechnungen mit Posten, Hintergrund-Worker mit Warteschlange und optionale KI-Auswertung über die Claude API. E-Mails, Suche und Einstellungen folgen in den Paketen 3–5. Seit 0.2.8 (Paket „Gmail“): E-Mails hinterlegter Adressen aus Gmail (nur lesend) im Postfach und an Wohnobjekt, Wohnung und Mietverhältnis, mit Regeln und Anhängen als Dokumente (siehe „Gmail verbinden“). Seit 0.2.10 (Paket „Finanzen“): Darlehen, Grundsteuer und Buchungen (Einnahmen und Ausgaben) je Wohnung oder Wohnobjekt mit Beleg, Filtern und Summen, dazu ein Steuer-Report je Jahr als Ansicht und CSV. Seit 0.2.11 (Paket „App-Installation“): als App installierbar, auf Android Teilen von Dateien in einen persönlichen Eingang (siehe „Als App installieren und Dateien teilen“).
+**Stand 0.2.1 (Paket 1 „Stammdaten“):** Anmeldung, Rechte, vollständiges Datenbankschema, Oberflächen-Rahmen, Healthcheck und Docker-Betrieb; dazu Hausverwaltungen, Wohnobjekte, Wohnungen mit Kaufdaten und Mietverhältnisse mit Mietern (anlegen, ansehen, ändern, löschen) und eine Übersicht mit Kennzahlen. Seit 0.2.2 (Paket 2 „Dokumente und Abrechnungen“): Dokumente hochladen, ansehen und umhängen, Text aus PDFs auslesen, Hausgeld- und Nebenkostenabrechnungen mit Posten, Hintergrund-Worker mit Warteschlange und optionale KI-Auswertung über die Claude API. Seit 0.2.8 (Paket „Gmail“): E-Mails hinterlegter Adressen aus Gmail (nur lesend) im Postfach und an Wohnobjekt, Wohnung und Mietverhältnis, mit Regeln und Anhängen als Dokumente (siehe „Gmail verbinden“). Seit 0.2.10 (Paket „Finanzen“): Darlehen, Grundsteuer und Buchungen (Einnahmen und Ausgaben) je Wohnung oder Wohnobjekt mit Beleg, Filtern und Summen, dazu ein Steuer-Report je Jahr als Ansicht und CSV. Seit 0.2.11 (Paket „App-Installation“): als App installierbar, auf Android Teilen von Dateien in einen persönlichen Eingang (siehe „Als App installieren und Dateien teilen“). Seit 0.2.12 (Paket „Aufgaben und Verträge“): Aufgaben und Verträge je Wohnobjekt oder Wohnung, Grundsteuer als Posten der Nebenkostenabrechnung. Seit 0.2.14 (Paket „Abschluss“): Docker-Betrieb geprüft (siehe „Betrieb mit Docker“), AuditLog mit Kanal „System“ und Links zu allen Objektarten, „Letzte Anmeldung“ je Person, gegliederte Seitenleiste.
 
 ## Technik und warum
 
@@ -42,7 +42,7 @@ Prüfungen: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
 
 ## Anmeldung und Freischaltung
 
-Anmelden kann sich nur, wer eine beim Anbieter bestätigte E-Mail-Adresse hat, die in `ADMIN_EMAILS` steht (Rolle Administrator) oder für die es eine Einladung gibt (Tabelle `Einladung` mit Rolle Betrachter, Bearbeiter oder Administrator). Die Rolle wird bei jeder Anmeldung neu abgeglichen. Die Verwaltung von Einladungen in der Oberfläche folgt mit Paket 5.
+Anmelden kann sich nur, wer eine beim Anbieter bestätigte E-Mail-Adresse hat, die in `ADMIN_EMAILS` steht (Rolle Administrator) oder für die es eine Einladung gibt (Tabelle `Einladung` mit Rolle Betrachter, Bearbeiter oder Administrator). Die Rolle wird bei jeder Anmeldung neu abgeglichen. Einladungen verwaltet ein Administrator unter **Einstellungen › Personen und Einladungen**.
 
 ## OAuth-Apps anlegen
 
@@ -85,30 +85,68 @@ Auf Android steht die installierte App im Teilen-Menü: Geteilte Dateien (PDF, J
 `docker-compose.yml` startet drei Dienste:
 
 - `db` – PostgreSQL 17, Daten im Volume `db_daten`
-- `worker` – wendet beim Start die Migrationen an (`prisma migrate deploy`) und startet den Hintergrund-Worker
-- `app` – Web-Oberfläche (Next standalone, unprivilegierter Nutzer), startet nach dem Worker; Healthcheck `/api/health`
+- `worker` – wendet beim Start die Migrationen an (`prisma migrate deploy`) und startet den Hintergrund-Worker (Text auslesen, KI, Gmail, Aufräumen); gilt als bereit, sobald die Migrationen durch sind
+- `app` – Web-Oberfläche (Next standalone, rund 220 MB), startet erst, wenn der Worker bereit ist; Healthcheck `/api/health`
+
+Beide Images laufen als unprivilegierter Nutzer `immo` (uid 1001) und enthalten weder `.env` noch Geheimnisse; alle Werte kommen zur Laufzeit aus der Umgebung. Die Test-Anmeldung ist im Container immer aus (`NODE_ENV=production`).
+
+### Erster Start
+
+1. Server mit Docker und Docker Compose, ein DNS-Name (z. B. `immo.example.de`) und ein Reverse Proxy mit HTTPS (siehe unten).
+2. Repository holen und Umgebungsdatei anlegen:
+   ```bash
+   cp .env.example .env
+   ```
+3. In `.env` eintragen (mehr ist nicht nötig; `DATABASE_URL` und `DATA_DIR` setzt Compose selbst):
+   - `POSTGRES_PASSWORD` – langes Zufallspasswort (`openssl rand -hex 24`)
+   - `AUTH_SECRET` – `openssl rand -base64 32`
+   - `AUTH_URL` – öffentliche HTTPS-Adresse, z. B. `https://immo.example.de`
+   - `ADMIN_EMAILS` – Adresse(n) der Administratoren, kommagetrennt
+   - `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` und/oder `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` (siehe „OAuth-Apps anlegen“; Callback mit der öffentlichen Adresse)
+   - optional `APP_PORT` (Host-Port, Standard 3000) und `ANTHROPIC_API_KEY`
+4. Bauen und starten:
+   ```bash
+   docker compose up -d --build --wait
+   docker compose ps            # alle drei „healthy“
+   curl -s http://localhost:3000/api/health   # {"status":"ok",…}
+   ```
+   Fehlt `POSTGRES_PASSWORD`, `AUTH_SECRET` oder `ADMIN_EMAILS`, bricht Compose sofort mit einer Meldung ab („required variable … is missing a value“). Die App und der Worker prüfen dasselbe beim Start noch einmal (`Start abgebrochen: …` in `docker compose logs`).
+5. Im Browser `AUTH_URL` öffnen und mit einer Adresse aus `ADMIN_EMAILS` anmelden. Weitere Personen unter **Einstellungen › Personen** einladen.
+
+### Reverse Proxy und HTTPS
+
+Die App spricht nur HTTP auf Port 3000; HTTPS übernimmt der Proxy (Caddy, Traefik, nginx). Wichtig:
+
+- `AUTH_URL` ist die öffentliche HTTPS-Adresse. Damit vertraut Auth.js dem Host (`AUTH_TRUST_HOST` ist dann nicht nötig), Sitzungs-Cookies werden als `__Secure-` gesetzt, und MCP, Teilen-Ziel und Gmail-Rückruf vergleichen die Herkunft von Anfragen damit.
+- Weiterreichen: `Host` (der öffentliche Name), `X-Forwarded-Proto: https`, `X-Forwarded-For`; dazu unverändert `Origin`, `Cookie`, `Authorization` und die `Sec-Fetch-*`-Kopfzeilen. Antworten nicht puffern oder umschreiben (`/api/mcp` antwortet als Stream).
+- Rumpfgröße: bis 60 MB für `/api/teilen`, sonst genügen 30 MB (Upload bis 25 MB).
+- Beispiel Caddy: `immo.example.de { reverse_proxy 127.0.0.1:3000 }` (Caddy setzt die Kopfzeilen selbst). Beispiel nginx: `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; client_max_body_size 60m; proxy_buffering off;`
+- Ohne HTTPS bieten Browser keine App-Installation an.
+
+### Aktualisieren
 
 ```bash
-cp .env.example .env   # POSTGRES_PASSWORD, AUTH_SECRET, AUTH_URL (öffentliche Adresse), ADMIN_EMAILS, OAuth-Werte
-docker compose up -d --build
+git pull
+docker compose up -d --build --wait
 ```
 
-Dateien (ab Paket 2) liegen im Volume `daten` unter `/daten`. Hinter einem Reverse Proxy muss `AUTH_URL` die öffentliche HTTPS-Adresse sein.
+Die neuen Images werden gebaut, der Worker wendet neue Migrationen beim Start von selbst an, die App startet danach. Migrationen sind rein ergänzend; vorher trotzdem sichern (siehe unten). Alte Images räumt `docker image prune` auf.
 
 ## Datensicherung
 
-Zu sichern sind die Datenbank und das Datei-Volume.
+Zu sichern sind die Datenbank und das Datei-Volume (`daten`, Dokumente und Eingang). Die Volumes heißen `<projekt>_db_daten` und `<projekt>_daten`, mit dem Projektnamen aus `docker-compose.yml` also `immo_db_daten` und `immo_daten`.
 
 ```bash
-# Datenbank sichern
+# Datenbank sichern (läuft im laufenden Betrieb)
 docker compose exec -T db pg_dump -U immo -Fc immo > immo-$(date +%F).dump
 # Dateien sichern
-docker run --rm -v immo_daten:/daten -v "$PWD":/sicherung alpine tar czf /sicherung/daten-$(date +%F).tar.gz -C /daten .
+docker run --rm -v immo_daten:/daten:ro -v "$PWD":/sicherung alpine tar czf /sicherung/daten-$(date +%F).tar.gz -C /daten .
 
-# Datenbank zurückspielen (App und Worker vorher stoppen)
+# Zurückspielen (App und Worker vorher stoppen)
 docker compose stop app worker
 docker compose exec -T db pg_restore -U immo -d immo --clean --if-exists < immo-JJJJ-MM-TT.dump
+docker run --rm -v immo_daten:/daten -v "$PWD":/sicherung alpine sh -c "cd /daten && tar xzf /sicherung/daten-JJJJ-MM-TT.tar.gz && chown -R 1001:1001 /daten"
 docker compose start worker app
 ```
 
-Die Sicherungen regelmäßig an einen zweiten Ort kopieren und das Zurückspielen gelegentlich ausprobieren.
+Die Sicherungen regelmäßig an einen zweiten Ort kopieren und das Zurückspielen gelegentlich ausprobieren. `AUTH_SECRET` gehört mit zur Sicherung (ohne ihn lassen sich Gmail-Token und KI-Keys nicht mehr entschlüsseln), aber getrennt von den Daten aufbewahren.

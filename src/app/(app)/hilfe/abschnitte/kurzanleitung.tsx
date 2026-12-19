@@ -12,8 +12,8 @@ export const Kurzanleitung: HilfeAbschnitt = {
         Dokumente und die E-Mails der Hausverwaltung an einem Ort.
       </p>
       <p>
-        Links in der Seitenleiste finden Sie alle Bereiche. Bereiche, die noch entstehen, sind mit
-        „Folgt in einer späteren Version“ gekennzeichnet.
+        Links in der Seitenleiste finden Sie alle Bereiche, gruppiert nach Bestand (Wohnobjekte, Hausverwaltungen),
+        Vorgänge (Aufgaben, Verträge), Geld (Abrechnungen, Finanzen) und Ablage (Postfach, Eingang, Suche).
       </p>
       <p>
         Unten in der Seitenleiste, neben der Versionsnummer, wählen Sie helles oder dunkles Erscheinungsbild;

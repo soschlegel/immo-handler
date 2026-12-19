@@ -52,3 +52,16 @@ export function emailOrt(e: OrtAngaben): { text: string; href: string; schluesse
   }
   return null;
 }
+
+/**
+ * Zuordnung für Listen: Ort, sonst die erkannte Hausverwaltung („Hausverwaltung · Name“, gedämpft anzeigen),
+ * sonst null („nicht zugeordnet“).
+ */
+export function emailZuordnung(e: OrtAngaben): { text: string; href: string; nurHausverwaltung: boolean } | null {
+  const ort = emailOrt(e);
+  if (ort) return { text: ort.text, href: ort.href, nurHausverwaltung: false };
+  if (e.hausverwaltung) {
+    return { text: `Hausverwaltung · ${e.hausverwaltung.name}`, href: `/hausverwaltungen/${e.hausverwaltung.id}`, nurHausverwaltung: true };
+  }
+  return null;
+}

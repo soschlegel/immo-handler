@@ -3,7 +3,7 @@
 import { Building, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { EINGANG, istAktiv, navigationMitEingang } from "./navigation";
 import { NutzerMenue, type NutzerAnzeige } from "./nutzer-menue";
@@ -22,40 +22,49 @@ function Marke() {
 
 function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: number | null }) {
   const pfad = usePathname();
+  // Die Navigation steht zweimal im Dokument (Seitenleiste und Handy-Menü): Ids je Vorkommen.
+  const idBasis = useId();
   return (
-    <nav aria-label="Hauptnavigation" className="flex flex-col gap-6">
+    <nav aria-label="Hauptnavigation" className="flex flex-col gap-4">
       {navigationMitEingang(pfad, eingang).map((gruppe, i) => (
-        <ul key={i} className="flex flex-col gap-0.5">
-          {gruppe.map(({ href, titel, icon: Icon }) => {
-            const aktiv = istAktiv(pfad, href);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  onClick={beiKlick}
-                  aria-current={aktiv ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                    aktiv
-                      ? "bg-akzent-weich text-akzent-weich-text"
-                      : "text-gedaempft hover:bg-flaeche-2 hover:text-text",
-                  )}
-                >
-                  <Icon className="size-4 shrink-0" aria-hidden />
-                  {titel}
-                  {href === EINGANG.href && !!eingang && (
-                    <span
-                      className="ml-auto min-w-5 rounded-full bg-akzent px-1.5 text-center text-xs leading-5 font-semibold text-akzent-text"
-                      aria-label={`${eingang} Einträge`}
-                    >
-                      {eingang}
-                    </span>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <div key={gruppe.titel ?? i} className={cn(gruppe.unten && "mt-2")}>
+          {gruppe.titel && (
+            <p id={`${idBasis}-nav-${i}`} className="mb-1 px-3 text-[0.6875rem] font-medium tracking-wide text-gedaempft uppercase">
+              {gruppe.titel}
+            </p>
+          )}
+          <ul className="flex flex-col gap-0.5" aria-labelledby={gruppe.titel ? `${idBasis}-nav-${i}` : undefined}>
+            {gruppe.eintraege.map(({ href, titel, icon: Icon }) => {
+              const aktiv = istAktiv(pfad, href);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={beiKlick}
+                    aria-current={aktiv ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                      aktiv
+                        ? "bg-akzent-weich text-akzent-weich-text"
+                        : "text-gedaempft hover:bg-flaeche-2 hover:text-text",
+                    )}
+                  >
+                    <Icon className="size-4 shrink-0" aria-hidden />
+                    {titel}
+                    {href === EINGANG.href && !!eingang && (
+                      <span
+                        className="ml-auto min-w-5 rounded-full bg-akzent px-1.5 text-center text-xs leading-5 font-semibold text-akzent-text"
+                        aria-label={`${eingang} Einträge`}
+                      >
+                        {eingang}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ))}
     </nav>
   );
@@ -107,20 +116,26 @@ export function Rahmen({
   children: ReactNode;
 }) {
   const [menueOffen, setMenueOffen] = useState(false);
+  const oeffnenKnopf = useRef<HTMLButtonElement>(null);
+  const schliessenKnopf = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!menueOffen) return;
     const taste = (e: KeyboardEvent) => e.key === "Escape" && setMenueOffen(false);
     document.addEventListener("keydown", taste);
     document.body.style.overflow = "hidden";
+    // Fokus ins Menü, beim Schließen zurück auf den Menü-Knopf.
+    schliessenKnopf.current?.focus();
+    const zurueck = oeffnenKnopf.current;
     return () => {
       document.removeEventListener("keydown", taste);
       document.body.style.overflow = "";
+      zurueck?.focus();
     };
   }, [menueOffen]);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a
         href="#inhalt"
         className="sr-only z-50 rounded-lg bg-flaeche px-3 py-2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -128,14 +143,17 @@ export function Rahmen({
         Zum Inhalt springen
       </a>
 
-      {/* Desktop */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-rand bg-flaeche lg:block">
-        <Leiste nutzer={nutzer} abmelden={abmelden} version={version} eingang={eingang} />
+      {/* Desktop: Spalte über die ganze Seitenhöhe, die Leiste selbst bleibt beim Scrollen stehen. */}
+      <aside className="hidden border-r border-rand bg-flaeche lg:block">
+        <div className="sticky top-0 h-screen">
+          <Leiste nutzer={nutzer} abmelden={abmelden} version={version} eingang={eingang} />
+        </div>
       </aside>
 
       {/* Handy: Kopfzeile */}
       <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-rand bg-flaeche/90 px-3 backdrop-blur lg:hidden">
         <button
+          ref={oeffnenKnopf}
           type="button"
           onClick={() => setMenueOffen(true)}
           aria-label="Menü öffnen"
@@ -171,6 +189,7 @@ export function Rahmen({
           )}
         >
           <button
+            ref={schliessenKnopf}
             type="button"
             onClick={() => setMenueOffen(false)}
             aria-label="Menü schließen"
@@ -182,7 +201,7 @@ export function Rahmen({
         </div>
       </div>
 
-      <main id="inhalt" className="lg:pl-64">
+      <main id="inhalt" className="min-w-0">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</div>
       </main>
     </div>

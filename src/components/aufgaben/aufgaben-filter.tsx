@@ -19,7 +19,7 @@ export function AufgabenFilterFormular({ werte, orte, basis }: { werte: Aufgaben
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   return (
     <Karte className="mb-4 p-4">
-      <form method="get" action={basis} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
+      <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
         <label className={feld}>
           Status
           <Auswahl
@@ -48,10 +48,10 @@ export function AufgabenFilterFormular({ werte, orte, basis }: { werte: Aufgaben
             defaultValue={werte.faellig}
           />
         </label>
-        <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2 lg:col-span-1">
+        <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 lg:col-span-1">
           {gefiltert && (
             <Link href={basis} className={buttonKlassen("geist", "klein")}>
-              Zurücksetzen
+              Filter zurücksetzen
             </Link>
           )}
           <button type="submit" className={buttonKlassen("primaer", "klein")}>

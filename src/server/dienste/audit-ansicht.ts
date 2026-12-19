@@ -13,23 +13,53 @@ import {
   type Suchparameter,
 } from "./audit-filter";
 
-/** Objektarten mit eigener Seite: Pfad und Prüfung, welche Ids es noch gibt. */
-const SEITEN: Record<string, { pfad: string; vorhanden: (ids: string[]) => Promise<{ id: string }[]> }> = {
-  Hausverwaltung: {
-    pfad: "/hausverwaltungen",
-    vorhanden: (ids) => db.hausverwaltung.findMany({ where: { id: { in: ids } }, select: { id: true } }),
+/** Liefert je noch vorhandener Id den Link zur Seite des Objekts. */
+type LinkFinder = (ids: string[]) => Promise<Map<string, string>>;
+
+const wo = (ids: string[]) => ({ where: { id: { in: ids } } });
+
+/** Link auf die eigene Seite `pfad/id`. */
+function eigeneSeite(pfad: string, finde: (ids: string[]) => Promise<{ id: string }[]>): LinkFinder {
+  return async (ids) => new Map((await finde(ids)).map(({ id }) => [id, `${pfad}/${id}`]));
+}
+
+/** Link auf eine Sammelseite (z. B. `/aufgaben`), wenn es das Objekt noch gibt. */
+function sammelSeite(pfad: string, finde: (ids: string[]) => Promise<{ id: string }[]>): LinkFinder {
+  return async (ids) => new Map((await finde(ids)).map(({ id }) => [id, pfad]));
+}
+
+/** Seite des Orts: Mietverhältnis vor Wohnung vor Wohnobjekt. */
+function ortSeite(o: { mietverhaeltnisId?: string | null; wohnungId?: string | null; wohnobjektId?: string | null }, reiter?: string) {
+  if (o.mietverhaeltnisId) return `/mietverhaeltnisse/${o.mietverhaeltnisId}`;
+  if (o.wohnungId) return `/wohnungen/${o.wohnungId}${reiter ? `?reiter=${reiter}` : ""}`;
+  if (o.wohnobjektId) return `/wohnobjekte/${o.wohnobjektId}`;
+  return null;
+}
+
+const nurId = { select: { id: true } } as const;
+
+/** Objektarten mit einer Seite: eigene Seite, Seite ihres Orts oder Sammelseite. Andere Arten bleiben ohne Link. */
+export const AUDIT_LINKS: Record<string, LinkFinder> = {
+  Hausverwaltung: eigeneSeite("/hausverwaltungen", (ids) => db.hausverwaltung.findMany({ ...wo(ids), ...nurId })),
+  Wohnobjekt: eigeneSeite("/wohnobjekte", (ids) => db.wohnobjekt.findMany({ ...wo(ids), ...nurId })),
+  Wohnung: eigeneSeite("/wohnungen", (ids) => db.wohnung.findMany({ ...wo(ids), ...nurId })),
+  Mietverhaeltnis: eigeneSeite("/mietverhaeltnisse", (ids) => db.mietverhaeltnis.findMany({ ...wo(ids), ...nurId })),
+  Dokument: eigeneSeite("/dokumente", (ids) => db.dokument.findMany({ ...wo(ids), ...nurId })),
+  Abrechnung: eigeneSeite("/abrechnungen", (ids) => db.abrechnung.findMany({ ...wo(ids), ...nurId })),
+  Email: eigeneSeite("/postfach", (ids) => db.email.findMany({ ...wo(ids), ...nurId })),
+  Aufgabe: sammelSeite("/aufgaben", (ids) => db.aufgabe.findMany({ ...wo(ids), ...nurId })),
+  Vertrag: sammelSeite("/vertraege", (ids) => db.vertrag.findMany({ ...wo(ids), ...nurId })),
+  Darlehen: sammelSeite("/finanzen?reiter=darlehen", (ids) => db.darlehen.findMany({ ...wo(ids), ...nurId })),
+  Grundsteuer: sammelSeite("/finanzen?reiter=grundsteuer", (ids) => db.grundsteuer.findMany({ ...wo(ids), ...nurId })),
+  Buchung: sammelSeite("/finanzen?reiter=buchungen", (ids) => db.buchung.findMany({ ...wo(ids), ...nurId })),
+  EmailRegel: sammelSeite("/postfach/regeln", (ids) => db.emailRegel.findMany({ ...wo(ids), ...nurId })),
+  Kontakt: async (ids) => {
+    const k = await db.kontakt.findMany({ ...wo(ids), select: { id: true, wohnobjektId: true, mietverhaeltnisId: true } });
+    return new Map(k.flatMap((x) => (ortSeite(x) ? [[x.id, ortSeite(x)!] as const] : [])));
   },
-  Wohnobjekt: {
-    pfad: "/wohnobjekte",
-    vorhanden: (ids) => db.wohnobjekt.findMany({ where: { id: { in: ids } }, select: { id: true } }),
-  },
-  Wohnung: {
-    pfad: "/wohnungen",
-    vorhanden: (ids) => db.wohnung.findMany({ where: { id: { in: ids } }, select: { id: true } }),
-  },
-  Mietverhaeltnis: {
-    pfad: "/mietverhaeltnisse",
-    vorhanden: (ids) => db.mietverhaeltnis.findMany({ where: { id: { in: ids } }, select: { id: true } }),
+  Mieter: async (ids) => {
+    const m = await db.mieter.findMany({ ...wo(ids), select: { id: true, mietverhaeltnisId: true } });
+    return new Map(m.map((x) => [x.id, `/mietverhaeltnisse/${x.mietverhaeltnisId}`]));
   },
 };
 
@@ -37,7 +67,7 @@ export interface AuditZeile {
   id: string;
   zeitpunkt: Date;
   person: { id: string; anzeige: string } | null;
-  kanal: "WEB" | "KEY";
+  kanal: "WEB" | "KEY" | "SYSTEM";
   keyPraefix: string | null;
   aktion: string;
   objektArt: string;
@@ -80,12 +110,12 @@ export async function listeAuditLog(akteur: Akteur, parameter: Suchparameter): P
   });
 
   const anzeige = new Map(nutzer.map((n) => [n.id, n.name ? `${n.name} (${n.email})` : n.email]));
-  const vorhanden = new Set<string>();
+  const links = new Map<string, string>();
   await Promise.all(
-    Object.entries(SEITEN).map(async ([art, s]) => {
+    Object.entries(AUDIT_LINKS).map(async ([art, finde]) => {
       const ids = [...new Set(roh.filter((r) => r.objektArt === art).map((r) => r.objektId))];
       if (ids.length === 0) return;
-      for (const { id } of await s.vorhanden(ids)) vorhanden.add(`${art}:${id}`);
+      for (const [id, link] of await finde(ids)) links.set(`${art}:${id}`, link);
     }),
   );
 
@@ -102,7 +132,7 @@ export async function listeAuditLog(akteur: Akteur, parameter: Suchparameter): P
       aktion: r.aktion,
       objektArt: r.objektArt,
       objektId: r.objektId,
-      link: vorhanden.has(`${r.objektArt}:${r.objektId}`) ? `${SEITEN[r.objektArt].pfad}/${r.objektId}` : null,
+      link: links.get(`${r.objektArt}:${r.objektId}`) ?? null,
       details: detailZeilen(r.details),
     })),
     optionen: {

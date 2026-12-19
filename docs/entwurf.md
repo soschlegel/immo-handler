@@ -57,13 +57,14 @@ Alle Fachobjekte haben `id` (cuid), `version` (Int, beginnt bei 1, für `base_ve
 ```text
 Nutzer, Konto, Sitzung, VerifizierungsToken   Auth.js (Nutzer mit rolle MIETER|VIEWER|EDITOR|ADMIN)
                  Nutzer zusätzlich: passwortHash? (nur Mieter), fehlversuche, gesperrtBis?, totpGeheimnisVerschluesselt?,
-                 totpAktivSeit?, totpLetzterSchritt?; Sitzung zusätzlich zweiterFaktorBestaetigtAm?
+                 totpAktivSeit?, totpLetzterSchritt?, letzteAnmeldungAm? (jede erfolgreiche Anmeldung, seit 0.2.14);
+                 Sitzung zusätzlich zweiterFaktorBestaetigtAm?
 WiederherstellungsCode  userId, hash (SHA-256), benutztAm?
 MieterZugang     userId, mieterId (eindeutig), erstelltAm, gesperrtAm?   (ein Nutzer kann mehrere Zugänge haben)
 MieterEinladung  mieterId, tokenHash (eindeutig), erstelltAm, laeuftAbAm, eingeloestAm?, erstelltVonId
 Einladung        email (eindeutig), rolle
 ApiKey           nutzerId, name, praefix, hash (SHA-256), scope READ|WRITE, laeuftAbAm?, zuletztGenutztAm?, widerrufenAm?
-AuditLog         zeitpunkt, nutzerId?, kanal WEB|KEY, keyPraefix?, aktion, objektArt, objektId, details Json?   (ohne Fremdschlüssel aufs Ziel)
+AuditLog         zeitpunkt, nutzerId?, kanal WEB|KEY|SYSTEM (SYSTEM: Hintergrundjobs ohne Nutzer, nur über `systemEintrag`), keyPraefix?, aktion, objektArt, objektId, details Json?   (ohne Fremdschlüssel aufs Ziel)
 Job              typ, nutzlast Json, status OFFEN|LAEUFT|FERTIG|FEHLER, versuche, naechsterVersuchAm, gesperrtBis?, fehler?
 
 Hausverwaltung   name, ansprechpartner?, email?, telefon?, anschrift?, notiz?
@@ -136,7 +137,7 @@ Regeln:
 
 ## 6. Oberfläche
 
-Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seitenleiste links, auf dem Handy als ausklappbares Menü. Schrift Inter, eine Akzentfarbe, Karten mit feinen Rändern, viel Weißraum.
+Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seitenleiste links (Gruppen ohne Überschrift „Übersicht“, dann „Bestand“: Wohnobjekte, Hausverwaltungen; „Vorgänge“: Aufgaben, Verträge; „Geld“: Abrechnungen, Finanzen; „Ablage“: Postfach, Eingang, Suche; unten Einstellungen, Hilfe), auf dem Handy als ausklappbares Menü. Schrift Inter, eine Akzentfarbe, Karten mit feinen Rändern, viel Weißraum.
 
 | Seite | Inhalt |
 |---|---|
@@ -150,9 +151,9 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/abrechnungen`, `/abrechnungen/[id]` | Liste nach Jahr; Detail mit Posten, Dokumenten, „An die KI senden“; bei NEBENKOSTEN Hinweis „Grundsteuer JJJJ – als Posten übernehmen“ bzw. „aktualisieren“ (ab EDITOR) |
 | `/finanzen` | Reiter Buchungen (Filter, Summen, seitenweise), Darlehen (Hinweis bei Zinsbindung in 12 Monaten), Grundsteuer, Steuer-Report (Jahr, je Wohnung und am Objekt, Buchungen mit Beleg, CSV über `/api/finanzen/steuer-report?jahr=` nur mit Sitzung) |
 | `/hausverwaltungen` | Liste und Detail |
-| `/postfach` | E-Mails, Filter „nicht zugeordnet“, Zuordnen, Regeln; an der E-Mail „Aufgabe aus dieser E-Mail“ |
+| `/postfach` | E-Mails, Filter „ohne Ort“ (Mails nur mit erkannter Hausverwaltung zeigen „Hausverwaltung · Name“, sonst „nicht zugeordnet“), Zuordnen, Regeln; an der E-Mail „Aufgabe aus dieser E-Mail“ |
 | `/suche` | Volltext über Dokumente und E-Mails |
-| `/einstellungen` | API-Keys, Gmail-Verbindung, Nutzer und Einladungen, KI-Endpunkte, AuditLog |
+| `/einstellungen` | API-Keys, Gmail-Verbindung, Nutzer und Einladungen (mit letzter Anmeldung), KI-Endpunkte, AuditLog (Filter, Kanal Web/API-Key/System, Links zur Seite des Objekts bzw. seines Orts oder zur Sammelseite) |
 | `/hilfe` | Kurzanleitung und Änderungsprotokoll |
 | `/eingang` | Persönlicher Eingang (ab EDITOR): geteilte oder hochgeladene Dateien zuordnen oder verwerfen (Abschnitt 9a) |
 | `/konto` | Eigenes Konto: zweiten Faktor einrichten und abschalten (über das Nutzer-Menü) |
@@ -201,14 +202,14 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 
 - Key-Format `immo_<zufall>`; gespeichert nur Hash und Präfix; einmalig sichtbar. Übergabe als `Authorization: Bearer`.
 - REST `/api/v1`: `GET` Listen und Einzelobjekte für `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte` (Liste nur je Ort), `abrechnungen`, `dokumente` (mit `/datei`), `emails`, `suche`, `darlehen`, `grundsteuer`, `buchungen` (Liste mit Filtern, Buchungen mit Seite und Summen), `aufgaben` (Filter Status, Priorität, Ort, fällig; mit Seite), `vertraege` (Filter Kategorie, Ort, handeln; mit Seite und Summe der Jahreskosten); `POST`/`PATCH` für Stammdaten, Finanzen, Aufgaben, Verträge und Abrechnungen mit Schreib-Key (`PATCH` verlangt `base_version`); `POST dokumente` (Upload), `POST dokumente/{id}/ki-auswertung`. Kein `DELETE`.
-- MCP-Werkzeuge: `uebersicht`, `liste_*`, `get_*`, `suche` (lesen); `create_*`, `update_*` (nur wenn Schreib-Key; mit `base_version`; Statuswechsel einer Aufgabe über `update_aufgabe`). Kein Löschen, keine Verwaltung, keine KI-Auswertung. Steuer-Report und CSV nie über Keys (nur Web-Sitzung ab VIEWER). Gespeicherte Texte in Daten-Markierungen mit zufälliger Kennung.
+- MCP-Werkzeuge: `uebersicht`, `liste_*`, `get_*`, `suche` (lesen); `create_*`, `update_*` (nur wenn Schreib-Key; mit `base_version`; Statuswechsel einer Aufgabe über `update_aufgabe`). Kein Löschen, keine Verwaltung, keine KI-Auswertung. Browser-Anfragen mit `Origin` ungleich dem eigenen Ursprung aus `AUTH_URL` (auch `null`) werden mit 403 abgelehnt (`src/server/herkunft.ts`), ohne `Origin` entscheidet der Key. Steuer-Report und CSV nie über Keys (nur Web-Sitzung ab VIEWER). Gespeicherte Texte in Daten-Markierungen mit zufälliger Kennung.
 
 ## 9a. App-Installation und Eingang (Paket „App-Installation“, 0.2.11)
 
 - Installierbar: `src/app/manifest.ts` (Name, Kurzname, `standalone`, Start `/`, Icons 192/512 und „maskable“ unter `public/icons/`, Apple-Icon `src/app/apple-icon.png`), `theme-color` hell/dunkel im Root-Layout. Mieter installieren ebenso; Start `/` leitet sie nach `/mein`.
 - Service Worker `/sw.js` (Route, `Cache-Control: no-cache`, `Service-Worker-Allowed: /`), angemeldet nur in `production`. Regel als reine Funktion (`src/lib/pwa/service-worker.ts`, wörtlich im Worker): zwischengespeichert nur `/_next/static/`, `/icons/`, `/offline.html`; Navigation immer ans Netz, ohne Netz `public/offline.html`; `/api/`, Nicht-GET und Range nie angefasst. Cache-Name je Version und Build (`APP_BUILD_ID`), alte Caches beim Aktivieren gelöscht. Keine Offline-Daten, kein Push, keine Hintergrund-Synchronisation.
 - Teilen-Ziel (`share_target`, nur Android/Chromium): `POST /api/teilen` (multipart, Felder `dateien`, `title`, `text`) → Eingang → 303 auf `/eingang?status=…`. Derselbe Weg dient dem Knopf „Dateien in den Eingang legen“. Nur mit vollständiger Web-Sitzung ab EDITOR; ohne Sitzung `/anmelden?fehler=teilen-abgemeldet` (Geteiltes verloren), Mieter/Betrachter Hinweisseite 403. Schutz gegen fremde Seiten (Agent): Sitzungs-Cookie `SameSite=Lax` (fremde POSTs kommen ohne Cookie an, wie in der Vorlage), zusätzlich `Sec-Fetch-Site` nur `none`/`same-origin`, ohne diesen Kopf muss ein vorhandener `Origin` gleich `AUTH_URL` sein (`src/server/teilen/schutz.ts`). Der Handler legt nur Einträge im eigenen Eingang ab. Grenzen: 60 MB je Formular (beim Lesen erzwungen), 10 Dateien, Typ/Größe wie beim Upload, 50 offene Einträge je Nutzer.
-- Dienst `eingang`: nur ab EDITOR über die Web-Sitzung, nie per Key; nur eigene Einträge (fremd → 404). Zuordnen legt über den Dokument-Dienst (`erzeugeDokument`) ein Dokument an und löscht den Eintrag in derselben Transaktion (Job „Text auslesen“ wie beim Upload). Verwerfen und Zuordnen ins AuditLog (`eingang-zuordnen`, `eingang-verwerfen`, beim Ablegen `eingang-ablegen`). Job `eingang-aufraeumen` (Worker plant täglich) entfernt Einträge älter als 30 Tage. Datei in der Ablage erst weg, wenn weder `Dokument` noch `EingangsDatei` auf den Hash verweist (`raeumeDateiAuf`).
+- Dienst `eingang`: nur ab EDITOR über die Web-Sitzung, nie per Key; nur eigene Einträge (fremd → 404). Zuordnen legt über den Dokument-Dienst (`erzeugeDokument`) ein Dokument an und löscht den Eintrag in derselben Transaktion (Job „Text auslesen“ wie beim Upload). Verwerfen und Zuordnen ins AuditLog (`eingang-zuordnen`, `eingang-verwerfen`, beim Ablegen `eingang-ablegen`). Job `eingang-aufraeumen` (Worker plant täglich) entfernt Einträge älter als 30 Tage und schreibt dann einen AuditLog-Eintrag mit Kanal SYSTEM (Anzahl, ohne Dateinamen). Datei in der Ablage erst weg, wenn weder `Dokument` noch `EingangsDatei` auf den Hash verweist (`raeumeDateiAuf`).
 - Oberfläche `/eingang`: Liste mit Vorschau (`/api/eingang/[id]/datei`), Zuordnen-Dialog, Verwerfen, Hochladen. Navigation „Eingang“ mit Zähler hinter „Postfach“, nur ab EDITOR und nur mit Einträgen oder auf der Seite selbst.
 - Mieterzugang (Entscheidung des Eigentümers vom 18.12.2026): Im Dialog „Passwort zurücksetzen“ eines Mieters mit aktivem zweiten Faktor kann ein ADMIN „zweiten Faktor entfernen“ wählen. In einer Transaktion: TOTP-Geheimnis und Wiederherstellungscodes löschen, alle Sitzungen beenden, neuer Link; AuditLog `zweiter-faktor-entfernen` ohne Geheimnisse. Nur Konten mit Rolle `MIETER`.
 
@@ -223,6 +224,7 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | 4 | Gmail | Verbindung, Abruf, Regeln, Postfach |
 | 5 | Abschluss | Übersicht, Suche, Hilfe, Einstellungen (Nutzer, AuditLog), Docker-Bau |
 | – | Finanzen (0.2.10) | Darlehen, Grundsteuer, Buchungen je Wohnung oder Wohnobjekt; Steuer-Report je Jahr mit CSV (Entscheidung des Eigentümers vom 18.12.2026) |
+| – | Abschluss (0.2.14) | Docker-Betrieb geprüft (schlanker Worker, Pflichtvariablen in Compose), Gesamtdurchgang Oberfläche, AuditLog-Kanal SYSTEM und Links, letzte Anmeldung, Herkunftsprüfung MCP über `AUTH_URL`, CI mit Postgres |
 | – | Aufgaben und Verträge (0.2.12) | Aufgaben (Altbestand „Tickets“) und Verträge je Wohnobjekt oder Wohnung, Karten auf der Übersicht, Aufgabe aus E-Mail; Grundsteuer als Vorschlag in der Nebenkostenabrechnung (Entscheidung des Eigentümers vom 18.12.2026) |
 
 Nicht im ersten Umfang (stand im Altbestand, vom Eigentümer nicht genannt): Export/Import, Zweisprachigkeit. Darlehen, Grundsteuer, Buchungen und Steuer-Report kamen mit dem Paket „Finanzen“ dazu, Tickets (als Aufgaben) und Verträge mit dem Paket „Aufgaben und Verträge“.

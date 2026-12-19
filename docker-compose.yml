@@ -1,5 +1,7 @@
-# Betrieb: Datenbank, Web-App und Worker. Variablen aus .env (Vorlage: .env.example).
+# Betrieb: Datenbank, Web-App und Worker. Variablen aus .env (Vorlage: .env.example), andere Datei über
+# IMMO_ENV_FILE (z. B. IMMO_ENV_FILE=prod.env docker compose --env-file prod.env up -d).
 #   docker compose up -d --build
+# Ohne POSTGRES_PASSWORD, AUTH_SECRET oder ADMIN_EMAILS bricht Compose mit einer Meldung ab.
 name: immo
 
 services:
@@ -25,11 +27,13 @@ services:
     image: immo-handler-worker:latest
     restart: unless-stopped
     env_file:
-      - path: .env
+      - path: ${IMMO_ENV_FILE:-.env}
         required: false
-    environment:
+    environment: &umgebung
       DATABASE_URL: postgresql://immo:${POSTGRES_PASSWORD}@db:5432/immo
       DATA_DIR: /daten
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET in .env setzen (z. B. openssl rand -base64 32)}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:?ADMIN_EMAILS in .env setzen (kommagetrennte Adressen der Administratoren)}
     volumes:
       - daten:/daten
     depends_on:
@@ -43,11 +47,13 @@ services:
     image: immo-handler-app:latest
     restart: unless-stopped
     env_file:
-      - path: .env
+      - path: ${IMMO_ENV_FILE:-.env}
         required: false
     environment:
-      DATABASE_URL: postgresql://immo:${POSTGRES_PASSWORD}@db:5432/immo
-      DATA_DIR: /daten
+      <<: *umgebung
+      # Fest im Container; ein PORT aus der .env (lokale Entwicklung) gilt hier nicht.
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
     ports:
       - "${APP_PORT:-3000}:3000"
     volumes:

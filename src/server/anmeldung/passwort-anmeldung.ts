@@ -76,7 +76,7 @@ export async function meldeMieterAn(
   }
 
   const sitzung = await db.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: nutzer.id }, data: { fehlversuche: 0, gesperrtBis: null } });
+    await tx.user.update({ where: { id: nutzer.id }, data: { fehlversuche: 0, gesperrtBis: null, letzteAnmeldungAm: jetzt } });
     const s = await erstelleSitzung(tx, nutzer.id, MIETER_SITZUNG_MS);
     await tx.auditLog.create({
       data: { nutzerId: nutzer.id, kanal: "WEB", aktion: "anmelden", objektArt: "User", objektId: nutzer.id, details: { art: "passwort" } },

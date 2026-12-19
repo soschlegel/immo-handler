@@ -103,7 +103,8 @@ try {
   if (!started.ok) throw new Error("abbruch");
 
   const login = await run.task("Entwicklungs-Anmeldung", async () => {
-    browser = await chromium.launch();
+    // Deutsche Browser-Oberfläche: Datumsfelder zeigen dann TT.MM.JJJJ statt mm/dd/yyyy.
+    browser = await chromium.launch({ args: ["--lang=de-DE"] });
     const ctx = await browser.newContext({ locale: "de-DE", timezoneId: "Europe/Berlin" });
     try {
       const page = await ctx.newPage();

@@ -5,7 +5,8 @@ import { endeDesTagesBerlin } from "@/server/schnittstellen/key-format";
 
 export const AUDIT_SEITENGROESSE = 50;
 
-export type Kanal = "WEB" | "KEY";
+export type Kanal = "WEB" | "KEY" | "SYSTEM";
+const KANAELE: readonly string[] = ["WEB", "KEY", "SYSTEM"];
 
 export interface AuditFilter {
   seite: number;
@@ -49,7 +50,7 @@ export function leseAuditFilter(p: Suchparameter): AuditFilter {
     von,
     bis,
     nutzerId: bezeichner(erster(p.person)),
-    kanal: kanal === "WEB" || kanal === "KEY" ? kanal : undefined,
+    kanal: KANAELE.includes(kanal) ? (kanal as Kanal) : undefined,
     objektArt: bezeichner(erster(p.objektArt)),
     aktion: bezeichner(erster(p.aktion)),
   };
@@ -101,12 +102,51 @@ function alsText(wert: unknown): string {
   return JSON.stringify(wert);
 }
 
+/** Beschriftungen bekannter Detail-Schlüssel; andere werden aus der Schreibweise abgeleitet. */
+const SCHLUESSEL_TEXTE: Record<string, string> = {
+  vorher: "Vorher",
+  nachher: "Nachher",
+  von: "Von",
+  nach: "Nach",
+  rolleVorher: "Rolle vorher",
+  rolleNachher: "Rolle nachher",
+  betragCent: "Betrag (Cent)",
+  beendeteSitzungen: "Beendete Sitzungen",
+  dauerMs: "Dauer (ms)",
+  warAktiv: "War aktiv",
+  jobId: "Job",
+  wohnobjektId: "Wohnobjekt",
+  wohnungId: "Wohnung",
+  mietverhaeltnisId: "Mietverhältnis",
+  praefix: "Präfix",
+  keyPraefix: "Key-Präfix",
+  groesse: "Größe",
+  anhaengeUebersprungen: "Anhänge übersprungen",
+  aelterAls: "Älter als",
+  felder: "Geänderte Felder",
+  email: "E-Mail",
+  adresse: "Adresse",
+  ok: "Erfolgreich",
+};
+
+/** Lesbare Beschriftung eines Detail-Schlüssels, z. B. „rolleVorher“ → „Rolle vorher“, „access_token“ → „Access token“. */
+export function schluesselText(schluessel: string): string {
+  const bekannt = SCHLUESSEL_TEXTE[schluessel];
+  if (bekannt) return bekannt;
+  const woerter = schluessel
+    .replace(/([a-zäöüß0-9])([A-ZÄÖÜ])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .toLowerCase();
+  return woerter ? woerter[0].toUpperCase() + woerter.slice(1) : schluessel;
+}
+
 /** Details eines Eintrags als lesbare Zeilen; Werte unter geheimen Schlüsseln und Keys im Klartext werden verdeckt. */
 export function detailZeilen(details: unknown): DetailZeile[] {
   if (details === null || details === undefined) return [];
   if (typeof details !== "object" || Array.isArray(details)) return [{ schluessel: "Wert", wert: verdecke(alsText(details)) }];
   return Object.entries(details as Record<string, unknown>).map(([schluessel, wert]) => ({
-    schluessel,
+    schluessel: schluesselText(schluessel),
     wert: GEHEIM.test(schluessel) && !SCHLUESSEL_ERLAUBT.has(schluessel) ? "(verdeckt)" : verdecke(alsText(wert)),
   }));
 }

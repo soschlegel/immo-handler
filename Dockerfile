@@ -18,17 +18,31 @@ FROM abhaengigkeiten AS bau
 COPY . .
 RUN npm run build
 
-# --- Worker: voller Quellstand, wendet Migrationen an und startet die Job-Schleife ---
-FROM abhaengigkeiten AS worker
+# --- Abhängigkeiten des Workers: nur Laufzeit-Pakete plus Prisma-CLI (Migrationen), tsx und dotenv (prisma.config.ts),
+#     in den Versionen der Lock-Datei (die drei werden dafür nur hier zu Laufzeit-Paketen). Skripte nur für die
+#     Prisma-Engines (Schema-Engine für Migrationen); den
+#     Prisma-Client bringt der Build mit; den Next-Compiler (@next/swc) braucht der Worker nicht.
+FROM basis AS worker-abhaengigkeiten
+COPY package.json package-lock.json ./
+RUN node -e "const fs=require('fs');const p=require('./package.json');for(const n of ['prisma','tsx','dotenv']){p.dependencies[n]=p.devDependencies[n];delete p.devDependencies[n];}fs.writeFileSync('package.json',JSON.stringify(p,null,2))" \
+  && npm install --omit=dev --ignore-scripts --no-audit --no-fund \
+  && npm rebuild @prisma/engines prisma \
+  && rm -rf node_modules/@next/swc-* \
+  && npm cache clean --force
+
+# --- Worker: Quellstand, wendet Migrationen an und startet die Job-Schleife ---
+FROM basis AS worker
 ENV NODE_ENV=production DATA_DIR=/daten
 RUN addgroup -S -g 1001 immo && adduser -S -u 1001 -G immo immo \
   && mkdir -p /daten && chown immo:immo /daten
-COPY --chown=immo:immo tsconfig.json ./
-COPY --chown=immo:immo src ./src
-COPY --from=bau --chown=immo:immo /app/src/generated ./src/generated
+COPY --from=worker-abhaengigkeiten /app/node_modules ./node_modules
+COPY package.json prisma.config.ts tsconfig.json ./
+COPY prisma ./prisma
+COPY src ./src
+COPY --from=bau /app/src/generated ./src/generated
 USER immo
 HEALTHCHECK --interval=10s --timeout=3s --start-period=60s CMD test -f /tmp/immo-worker-bereit || exit 1
-CMD ["sh", "-c", "npx prisma migrate deploy && exec npx tsx src/worker/index.ts"]
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node_modules/.bin/tsx src/worker/index.ts"]
 
 # --- App: nur die Standalone-Ausgabe, unprivilegierter Nutzer ---
 FROM basis AS app

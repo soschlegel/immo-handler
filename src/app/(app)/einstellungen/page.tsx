@@ -272,7 +272,7 @@ export default async function EinstellungenSeite({ searchParams }: PageProps<"/e
         {istAdmin && (
           <Abschnitt
             titel="AuditLog"
-            beschreibung="Alle Änderungen mit Zeitpunkt, Person und Kanal (Web oder API-Key). Einträge lassen sich nicht ändern oder löschen."
+            beschreibung="Alle Änderungen mit Zeitpunkt, Person und Kanal (Web, API-Key oder System für Hintergrundjobs). Einträge lassen sich nicht ändern oder löschen."
             aktionen={
               <Link href="/einstellungen/audit" className={buttonKlassen("sekundaer", "klein")}>
                 <History aria-hidden />

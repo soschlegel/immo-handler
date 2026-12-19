@@ -6,6 +6,7 @@ import Google from "next-auth/providers/google";
 import type { Rolle } from "@/server/access/regeln";
 import { freischaltungFuer, rolleAbgleichen } from "@/server/anmeldung/abgleich";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
+import { merkeAnmeldung } from "@/server/anmeldung/sitzung";
 import { db } from "@/server/db";
 import { anbieterKonfiguriert } from "@/server/umgebung";
 
@@ -81,6 +82,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
     },
   },
   events: {
+    // Nach jeder erfolgreichen OAuth-Anmeldung („Letzte Anmeldung“ in den Einstellungen).
+    async signIn({ user }) {
+      if (user.id) await merkeAnmeldung(db, user.id);
+    },
     // Neu angelegte Nutzer bekommen sofort die freigeschaltete Rolle (Standard wäre VIEWER).
     async createUser({ user }) {
       if (!user.email) return;

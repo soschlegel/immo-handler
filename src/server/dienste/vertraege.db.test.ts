@@ -1,7 +1,7 @@
 // Verträge gegen DATABASE_URL_TEST: Anlegen (mit und ohne Ort), Ändern mit Versionskonflikt, Ort fest, Beleg nur des
 // Orts, Stand (Kündigung bis, handeln), Filter mit Summe, Rechte, Löschsperren, AuditLog.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { datumZuEingabe, heute as heuteBerechnen, plusTage } from "@/lib/datum";
 import { plusMonate } from "@/lib/vertraege";
 import { EingabeFehler, KonfliktFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
@@ -19,6 +19,14 @@ async function fehlerVon(p: Promise<unknown>): Promise<unknown> {
   );
 }
 
+/** Fester „heute“-Tag für Fristen-Tests: Rechnungen vom echten Datum aus weichen an Monatsenden ab (z. B. 29.11. + 3 Monate
+ * = 28.02., zurück = 30.11.). Nur `Date` wird ersetzt, Zeitgeber laufen normal (Datenbank-Zugriffe). */
+const FESTES_HEUTE = new Date("2026-03-02T10:00:00Z");
+
+function festesDatum() {
+  vi.useFakeTimers({ toFake: ["Date"], now: FESTES_HEUTE });
+}
+
 /** Ende so, dass der Kündigungstermin (Frist 3 Monate) in `tage` Tagen liegt. */
 function endeFuerTermin(tage: number): string {
   return datumZuEingabe(plusMonate(plusTage(heuteBerechnen(), tage), 3));
@@ -26,6 +34,9 @@ function endeFuerTermin(tage: number): string {
 
 describe.skipIf(!hatTestDatenbank)("Verträge (Datenbank)", () => {
   mitLeererDatenbank();
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("anlegen an Wohnung, am Objekt und übergreifend; ändern mit Version; Ort fest; AuditLog", async () => {
     const { objekt, wohnungA } = await finanzBestand(editor);
@@ -85,6 +96,8 @@ describe.skipIf(!hatTestDatenbank)("Verträge (Datenbank)", () => {
   });
 
   it("Stand und Filter: Kündigung bis in 60 Tagen, Summe der Jahreskosten, Kategorie, Ort, ohne Ort, handeln", async () => {
+    festesDatum();
+    expect(datumZuEingabe(heuteBerechnen())).toBe("2026-03-02");
     const { objekt, wohnungA } = await finanzBestand(editor);
     const in60 = await legeVertragAn(editor, {
       wohnungId: wohnungA.id,

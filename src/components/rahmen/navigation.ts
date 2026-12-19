@@ -20,34 +20,64 @@ export interface NavEintrag {
   icon: LucideIcon;
 }
 
-/** Einträge der Seitenleiste (Entwurf Abschnitt 6). */
-export const NAVIGATION: NavEintrag[][] = [
-  [
-    { href: "/", titel: "Übersicht", icon: LayoutDashboard },
-    { href: "/wohnobjekte", titel: "Wohnobjekte", icon: Building2 },
-    { href: "/abrechnungen", titel: "Abrechnungen", icon: Receipt },
-    { href: "/finanzen", titel: "Finanzen", icon: Wallet },
-    { href: "/aufgaben", titel: "Aufgaben", icon: ClipboardCheck },
-    { href: "/vertraege", titel: "Verträge", icon: FileSignature },
-    { href: "/hausverwaltungen", titel: "Hausverwaltungen", icon: Users },
-    { href: "/postfach", titel: "Postfach", icon: Inbox },
-    { href: "/suche", titel: "Suche", icon: Search },
-  ],
-  [
-    { href: "/einstellungen", titel: "Einstellungen", icon: Settings },
-    { href: "/hilfe", titel: "Hilfe", icon: LifeBuoy },
-  ],
+export interface NavGruppe {
+  /** Dezente Zwischenüberschrift; ohne Titel keine Überschrift. */
+  titel?: string;
+  eintraege: NavEintrag[];
+  /** Gruppe am unteren Ende (Einstellungen, Hilfe), mit etwas mehr Abstand. */
+  unten?: boolean;
+}
+
+/** Einträge der Seitenleiste in Gruppen (Entwurf Abschnitt 6). Adressen bleiben unverändert. */
+export const NAVIGATION: NavGruppe[] = [
+  { eintraege: [{ href: "/", titel: "Übersicht", icon: LayoutDashboard }] },
+  {
+    titel: "Bestand",
+    eintraege: [
+      { href: "/wohnobjekte", titel: "Wohnobjekte", icon: Building2 },
+      { href: "/hausverwaltungen", titel: "Hausverwaltungen", icon: Users },
+    ],
+  },
+  {
+    titel: "Vorgänge",
+    eintraege: [
+      { href: "/aufgaben", titel: "Aufgaben", icon: ClipboardCheck },
+      { href: "/vertraege", titel: "Verträge", icon: FileSignature },
+    ],
+  },
+  {
+    titel: "Geld",
+    eintraege: [
+      { href: "/abrechnungen", titel: "Abrechnungen", icon: Receipt },
+      { href: "/finanzen", titel: "Finanzen", icon: Wallet },
+    ],
+  },
+  {
+    titel: "Ablage",
+    eintraege: [
+      { href: "/postfach", titel: "Postfach", icon: Inbox },
+      { href: "/suche", titel: "Suche", icon: Search },
+    ],
+  },
+  {
+    unten: true,
+    eintraege: [
+      { href: "/einstellungen", titel: "Einstellungen", icon: Settings },
+      { href: "/hilfe", titel: "Hilfe", icon: LifeBuoy },
+    ],
+  },
 ];
 
 /** Eingang (Paket „App-Installation“): nur ab EDITOR und nur, wenn Einträge da sind oder die Seite aktiv ist. */
 export const EINGANG: NavEintrag = { href: "/eingang", titel: "Eingang", icon: FolderInput };
 
 /** Navigation mit dem Eingang hinter dem Postfach. `eingang` = Anzahl eigener Einträge, null = kein Eingang. */
-export function navigationMitEingang(pfad: string, eingang: number | null): NavEintrag[][] {
+export function navigationMitEingang(pfad: string, eingang: number | null): NavGruppe[] {
   if (eingang === null || (eingang === 0 && !istAktiv(pfad, EINGANG.href))) return NAVIGATION;
-  return NAVIGATION.map((gruppe) =>
-    gruppe.flatMap((e) => (e.href === "/postfach" ? [e, EINGANG] : [e])),
-  );
+  return NAVIGATION.map((gruppe) => ({
+    ...gruppe,
+    eintraege: gruppe.eintraege.flatMap((e) => (e.href === "/postfach" ? [e, EINGANG] : [e])),
+  }));
 }
 
 export function istAktiv(pfad: string, href: string): boolean {

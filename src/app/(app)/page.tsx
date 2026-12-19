@@ -2,7 +2,7 @@ import { Building2, DoorOpen, Inbox, KeyRound, Receipt, Wallet } from "lucide-re
 import type { Metadata } from "next";
 import Link from "next/link";
 import { abrechnungTitel, STATUS } from "@/components/abrechnungen/felder";
-import { absenderAnzeige, emailOrt, ZEITPUNKT } from "@/components/emails/anzeige";
+import { absenderAnzeige, emailZuordnung, ZEITPUNKT } from "@/components/emails/anzeige";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -76,7 +76,7 @@ export default async function UebersichtSeite() {
         })}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Karte>
           <KarteKopf
             titel="Offene Abrechnungen"
@@ -119,7 +119,7 @@ export default async function UebersichtSeite() {
         <Karte>
           <KarteKopf
             titel="Neueste E-Mails"
-            beschreibung={mails.nichtZugeordnet > 0 ? `${mails.nichtZugeordnet} nicht zugeordnet` : undefined}
+            beschreibung={mails.nichtZugeordnet > 0 ? `${mails.nichtZugeordnet} ohne Ort` : undefined}
             aktionen={
               mails.eintraege.length > 0 && (
                 <Link href="/postfach" className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
@@ -136,7 +136,7 @@ export default async function UebersichtSeite() {
           ) : (
             <ul className="divide-y divide-rand">
               {mails.eintraege.map((e) => {
-                const ort = emailOrt(e);
+                const ort = emailZuordnung(e);
                 return (
                   <li key={e.id}>
                     <Link href={`/postfach/${e.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-flaeche-2/50">

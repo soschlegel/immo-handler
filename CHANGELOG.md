@@ -2,6 +2,37 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.14 – 19.12.2026
+
+Abschluss: Docker-Betrieb geprüft und dokumentiert, Gesamtdurchgang über die Oberfläche (hell, dunkel, schmal, breit), bekannte Schwächen behoben.
+
+### Neu
+
+- AuditLog: Kanal „System“ für Einträge aus Hintergrundjobs (Gmail-Abruf, Aufräumen des Eingangs), als Filter und Anzeige; der Aufräum-Job des Eingangs schreibt einen Eintrag, sobald er etwas entfernt (Anzahl, ohne Dateinamen).
+- Einstellungen › Personen: „zuletzt …“ zeigt die letzte erfolgreiche Anmeldung (GitHub/Google, Passwort der Mieter, Test-Anmeldung), erfasst ab dieser Version.
+- AuditLog: Links auch zu Dokument, Abrechnung, E-Mail, Kontakt und Mieter (Seite ihres Orts), Aufgabe, Vertrag, Darlehen, Grundsteuer, Buchung und E-Mail-Regel (Sammelseiten); Detailschlüssel lesbar („Rolle vorher“ statt `rolleVorher`).
+- Seitenleiste in Gruppen mit dezenten Zwischenüberschriften (Bestand, Vorgänge, Geld, Ablage); Adressen unverändert.
+- Prüf-Workflow mit Postgres-Dienst: Datenbank-Tests laufen in GitHub Actions mit (vorher übersprungen).
+
+### Geändert
+
+- Docker: Worker-Image nur mit Laufzeit-Paketen, Prisma-CLI und tsx (rund 840 statt 1.410 MB); Compose bricht ohne `AUTH_SECRET` oder `ADMIN_EMAILS` mit Meldung ab, der Worker prüft die Umgebung wie die App; `PORT` ist im Container fest 3000; andere Umgebungsdatei über `IMMO_ENV_FILE`.
+- MCP: Die Herkunftsprüfung vergleicht `Origin` mit dem eigenen Ursprung aus `AUTH_URL` statt mit dem Host der Anfrage (hinter einem Reverse Proxy wurden Browser-Clients sonst fälschlich abgewiesen; fremde Herkunft und `Origin: null` bleiben abgelehnt).
+- Postfach: E-Mails, bei denen nur die Hausverwaltung erkannt wurde, zeigen „Hausverwaltung · Name“ statt „nicht zugeordnet“; der Filter heißt „nur ohne Ort“ (Wirkung unverändert).
+- Einheitliche Begriffe: Filter mit „Filter zurücksetzen“ und „Anwenden“, „Grundsteuer anlegen“, „Rolle ändern“.
+- Hellmodus: Fehler-, Erfolgs- und Warnfarbe etwas dunkler, damit Abzeichen und Summen den Kontrast 4,5 : 1 erreichen.
+
+### Behoben
+
+- Übersicht: lange Bezeichnungen ließen die Karten in 390 px über den Rand laufen.
+- Seiten mit Tabellen in einer halben Spalte liefen waagerecht über (unsichtbare Spaltenbeschriftung); Dokument- und E-Mail-Listen blenden Spalten jetzt nach ihrer eigenen Breite aus.
+- Reiterleisten (Wohnung, Finanzen, Mieter-Bereich) in schmalen Fenstern: Verlauf am Rand zeigt weitere Reiter, der aktive Reiter wird ins Bild gescrollt.
+- Wohnobjekt: Aufgaben, Verträge, Dokumente und E-Mails über die volle Breite, keine Lücke unter der kurzen Spalte.
+- Seitenleiste reicht bei langen Seiten bis ganz nach unten und bleibt beim Scrollen stehen.
+- Buchungstabellen: Knöpfe liefen in 390 px aus dem Bild. Personentabelle: Knöpfe in 390 px unter der Person.
+- Handy-Menü: Fokus beim Öffnen ins Menü, beim Schließen zurück auf den Menü-Knopf.
+- Der Datenbank-Test zu Fristen der Verträge rechnete vom heutigen Datum und konnte an Monatsenden fehlschlagen (jetzt festes Datum).
+
 ## 0.2.12 – 18.12.2026
 
 Aufgaben und Verträge (aus dem Altbestand „Tickets“ und „Verträge“ übernommen, Entscheidung des Eigentümers vom 18.12.2026); dazu die Grundsteuer als Vorschlag in der Nebenkostenabrechnung.

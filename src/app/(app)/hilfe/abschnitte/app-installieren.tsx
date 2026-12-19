@@ -27,7 +27,7 @@ export const AppInstallieren: HilfeAbschnitt = {
       </ul>
       <p>
         <strong>Teilen an die App (nur Android):</strong> Nach der Installation steht „Immobilien“ im Teilen-Menü
-        anderer Apps. Ein geteiltes PDF oder Foto (auch Text- und WebP-Dateien, bis zu 10 Dateien, je höchstens 25 MB)
+        anderer Apps. Ein geteiltes PDF oder Foto (auch Text- und WebP-Dateien, bis zu 10 Dateien, je höchstens 25 MB, zusammen höchstens 60 MB je Teilen)
         landet in Ihrem persönlichen <strong>Eingang</strong>. Auf dem iPhone und am Computer gibt es dieses
         Teilen-Ziel nicht; dort legen Sie Dateien auf der Seite <strong>Eingang</strong> über{" "}
         <strong>Dateien in den Eingang legen</strong> ab. Teilen und den Eingang gibt es ab der Rolle Bearbeiter.

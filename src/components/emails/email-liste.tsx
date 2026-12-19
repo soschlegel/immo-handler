@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
-import { absenderAnzeige, emailOrt, ZEITPUNKT } from "./anzeige";
+import { absenderAnzeige, emailZuordnung, ZEITPUNKT } from "./anzeige";
 
 export interface EmailZeile {
   id: string;
@@ -36,7 +36,7 @@ export function EmailListe({
   aktionen?: ReactNode;
 }) {
   return (
-    <section aria-label={ueberschrift ?? "E-Mails"} className="min-w-0">
+    <section aria-label={ueberschrift ?? "E-Mails"} className="@container min-w-0">
       {(ueberschrift || aktionen) && (
         <div className="mb-3 flex items-center justify-between gap-4">
           {ueberschrift ? <h2 className="text-base font-semibold tracking-tight">{ueberschrift}</h2> : <span />}
@@ -49,10 +49,10 @@ export function EmailListe({
         <Tabelle className="table-fixed">
           <TabellenKopf>
             <tr>
-              <KopfZelle className="hidden w-44 md:table-cell">Datum</KopfZelle>
-              <KopfZelle className="hidden w-48 lg:table-cell">Absender</KopfZelle>
+              <KopfZelle className="hidden w-44 @2xl:table-cell">Datum</KopfZelle>
+              <KopfZelle className="hidden w-48 @4xl:table-cell">Absender</KopfZelle>
               <KopfZelle>Betreff</KopfZelle>
-              {!ohneOrt && <KopfZelle className="hidden w-56 sm:table-cell">Zuordnung</KopfZelle>}
+              {!ohneOrt && <KopfZelle className="hidden w-56 @lg:table-cell">Zuordnung</KopfZelle>}
               <KopfZelle className="w-10">
                 <span className="sr-only">Anhänge</span>
               </KopfZelle>
@@ -60,11 +60,11 @@ export function EmailListe({
           </TabellenKopf>
           <TabellenRumpf>
             {emails.map((e) => {
-              const ort = emailOrt(e);
+              const ort = emailZuordnung(e);
               return (
                 <Zeile key={e.id}>
-                  <Zelle className="hidden align-top whitespace-nowrap text-gedaempft tabular-nums md:table-cell">{ZEITPUNKT.format(e.datum)}</Zelle>
-                  <Zelle className="hidden truncate align-top lg:table-cell" title={e.vonAdresse}>
+                  <Zelle className="hidden align-top whitespace-nowrap text-gedaempft tabular-nums @2xl:table-cell">{ZEITPUNKT.format(e.datum)}</Zelle>
+                  <Zelle className="hidden truncate align-top @4xl:table-cell" title={e.vonAdresse}>
                     {absenderAnzeige(e.von)}
                   </Zelle>
                   <Zelle className="min-w-0 align-top">
@@ -74,16 +74,16 @@ export function EmailListe({
                     >
                       {e.betreff || "(ohne Betreff)"}
                     </Link>
-                    <span className="block truncate text-xs text-gedaempft lg:hidden">
-                      <span className="md:hidden">{ZEITPUNKT.format(e.datum)} · </span>
+                    <span className="block truncate text-xs text-gedaempft @4xl:hidden">
+                      <span className="@2xl:hidden">{ZEITPUNKT.format(e.datum)} · </span>
                       {absenderAnzeige(e.von)}
                     </span>
                     {!ohneOrt && (
-                      <span className="block truncate text-xs text-gedaempft sm:hidden">{ort ? ort.text : "nicht zugeordnet"}</span>
+                      <span className="block truncate text-xs text-gedaempft @lg:hidden">{ort ? ort.text : "nicht zugeordnet"}</span>
                     )}
                   </Zelle>
                   {!ohneOrt && (
-                    <Zelle className="hidden truncate align-top sm:table-cell">
+                    <Zelle className="hidden truncate align-top @lg:table-cell">
                       {ort ? (
                         <span className="text-gedaempft" title={ort.text}>
                           {ort.text}

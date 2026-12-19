@@ -14,7 +14,7 @@ import {
 } from "@/lib/eingang";
 import { NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
-import { auditEintrag } from "@/server/audit";
+import { auditEintrag, systemEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import {
   bereinigeDateiname,
@@ -204,7 +204,8 @@ export async function verwerfeEingang(akteur: Akteur, id: string): Promise<void>
 
 /**
  * Systemweg für den Job „Eingang aufräumen“ (Worker): entfernt Einträge, die älter als 30 Tage sind, samt
- * Dateien ohne weitere Verweise. Liefert die Zahl der entfernten Einträge.
+ * Dateien ohne weitere Verweise. Liefert die Zahl der entfernten Einträge. Je Durchgang ein AuditLog-Eintrag mit
+ * Kanal SYSTEM (`eingang-aufraeumen`, Anzahl je Nutzer, ohne Dateinamen).
  */
 export async function raeumeEingangAuf(jetzt: Date = new Date()): Promise<number> {
   const grenze = new Date(jetzt.getTime() - AUFBEWAHRUNG_TAGE * TAG_MS);
@@ -212,11 +213,19 @@ export async function raeumeEingangAuf(jetzt: Date = new Date()): Promise<number
   for (;;) {
     const alt = await db.eingangsDatei.findMany({
       where: { erstelltAm: { lt: grenze } },
-      select: { id: true, sha256: true },
+      select: { id: true, sha256: true, nutzerId: true },
       take: 200,
     });
     if (alt.length === 0) break;
-    const { count } = await db.eingangsDatei.deleteMany({ where: { id: { in: alt.map((e) => e.id) } } });
+    const count = await db.$transaction(async (tx) => {
+      const { count } = await tx.eingangsDatei.deleteMany({ where: { id: { in: alt.map((e) => e.id) } } });
+      await systemEintrag(tx, "eingang-aufraeumen", "EingangsDatei", "eingang", {
+        entfernt: count,
+        nutzer: new Set(alt.map((e) => e.nutzerId)).size,
+        aelterAls: `${AUFBEWAHRUNG_TAGE} Tage`,
+      });
+      return count;
+    });
     entfernt += count;
     for (const hash of new Set(alt.map((e) => e.sha256))) await raeumeDateiAuf(hash);
   }

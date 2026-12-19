@@ -12,6 +12,7 @@ import { listeAuditLog } from "./audit-ansicht";
 import { legeWohnobjektAn, loescheWohnobjekt } from "./wohnobjekte";
 import { aendereRolle, ladeEin, listePersonen, sperreAus } from "./nutzer";
 import { MELDUNG_ADMIN_EMAILS, MELDUNG_SELBST_AUSSPERREN, MELDUNG_SELBST_HERABSTUFEN } from "./nutzer-regeln";
+import { finanzBestand, testDokument } from "./finanz-test-hilfe";
 import { hatTestDatenbank } from "./test-hilfe";
 
 async function fehlerVon(p: Promise<unknown>) {
@@ -72,8 +73,12 @@ describe.skipIf(!hatTestDatenbank)("Personen und Einladungen (Datenbank)", () =>
     );
     expect(nach[ADMIN_EMAIL]).toMatchObject({ quelle: "admin-emails", rolle: "ADMIN", istSelbst: true });
     expect(nach["editor@schnittstellen.test"]).toMatchObject({ quelle: "einladung", rolle: "EDITOR", aktiveKeys: 1, anbieter: ["github"] });
-    expect(nach["editor@schnittstellen.test"].letzteSitzung).toBeInstanceOf(Date);
-    expect(nach["nie@example.com"]).toMatchObject({ quelle: "einladung", rolle: "VIEWER", nutzerId: null, letzteSitzung: null });
+    // „Letzte Anmeldung“ kommt aus User.letzteAnmeldungAm, nicht aus offenen Sitzungen.
+    expect(nach["editor@schnittstellen.test"].letzteAnmeldung).toBeNull();
+    const zuletzt = new Date("2026-12-01T08:00:00Z");
+    await db.user.update({ where: { id: n.editor.id }, data: { letzteAnmeldungAm: zuletzt } });
+    expect((await listePersonen(n.admin.sitzung)).find((p) => p.email === "editor@schnittstellen.test")!.letzteAnmeldung).toEqual(zuletzt);
+    expect(nach["nie@example.com"]).toMatchObject({ quelle: "einladung", rolle: "VIEWER", nutzerId: null, letzteAnmeldung: null });
     expect(nach["weg@example.com"]).toMatchObject({ quelle: "keine", rolle: null });
     expect(liste[0].rolle).toBe("ADMIN");
     expect(liste.at(-1)!.email).toBe("weg@example.com");
@@ -254,5 +259,57 @@ describe.skipIf(!hatTestDatenbank)("AuditLog-Ansicht (Datenbank)", () => {
     expect(mitKey.eintraege[0]).toMatchObject({ kanal: "KEY", keyPraefix: "immo_AbCdEfGh" });
     // Details enthalten nie den vollständigen Key.
     expect(JSON.stringify(s)).not.toContain(k.key);
+  });
+
+  it("Links für alle Objektarten mit Seite; Kanal SYSTEM als Filter; Detailschlüssel lesbar", async () => {
+    const b = await finanzBestand(n.admin.sitzung);
+    const dok = await testDokument({ wohnungId: b.wohnungA.id });
+    const objekte = {
+      Dokument: dok.id,
+      Abrechnung: (await db.abrechnung.create({
+        data: { art: "NEBENKOSTEN", jahr: 2025, zeitraumVon: new Date("2025-01-01"), zeitraumBis: new Date("2025-12-31"), wohnungId: b.wohnungA.id },
+      })).id,
+      Email: (await db.email.create({
+        data: { gmailId: "g1", threadId: "t1", von: "a@b.de", an: "c@d.de", betreff: "Hallo", datum: new Date(), text: "x" },
+      })).id,
+      Aufgabe: (await db.aufgabe.create({ data: { titel: "Zähler ablesen", wohnungId: b.wohnungA.id } })).id,
+      Vertrag: (await db.vertrag.create({ data: { kategorie: "VERSICHERUNG", name: "Gebäude", wohnobjektId: b.objekt.id } })).id,
+      Darlehen: (await db.darlehen.create({ data: { bank: "Bank", betragCent: 100, wohnungId: b.wohnungA.id } })).id,
+      Grundsteuer: (await db.grundsteuer.create({ data: { wohnungId: b.wohnungA.id, jahr: 2025, betragCent: 100 } })).id,
+      Buchung: (await db.buchung.create({
+        data: { art: "AUSGABE", kategorie: "MIETE", betragCent: 100, datum: new Date("2025-03-01"), steuerrelevant: false, wohnungId: b.wohnungA.id },
+      })).id,
+      Kontakt: (await db.kontakt.create({ data: { rolle: "WEG_VERWALTUNG", name: "Frau Kontakt", wohnobjektId: b.objekt.id } })).id,
+      Mieter: (await db.mieter.findFirstOrThrow({ where: { mietverhaeltnisId: b.mvA.id } })).id,
+    };
+    await db.auditLog.createMany({
+      data: Object.entries(objekte).map(([objektArt, objektId]) => ({ nutzerId: n.admin.id, kanal: "WEB" as const, aktion: "aendern", objektArt, objektId })),
+    });
+    await db.auditLog.create({
+      data: { nutzerId: null, kanal: "SYSTEM", aktion: "eingang-aufraeumen", objektArt: "EingangsDatei", objektId: "eingang", details: { rolleVorher: "VIEWER" } },
+    });
+
+    const s = await listeAuditLog(n.admin.sitzung, {});
+    const link = (art: string, id: string) => s.eintraege.find((e) => e.objektArt === art && e.objektId === id)?.link;
+    expect(link("Dokument", objekte.Dokument)).toBe(`/dokumente/${objekte.Dokument}`);
+    expect(link("Abrechnung", objekte.Abrechnung)).toBe(`/abrechnungen/${objekte.Abrechnung}`);
+    expect(link("Email", objekte.Email)).toBe(`/postfach/${objekte.Email}`);
+    expect(link("Aufgabe", objekte.Aufgabe)).toBe("/aufgaben");
+    expect(link("Vertrag", objekte.Vertrag)).toBe("/vertraege");
+    expect(link("Darlehen", objekte.Darlehen)).toBe("/finanzen?reiter=darlehen");
+    expect(link("Grundsteuer", objekte.Grundsteuer)).toBe("/finanzen?reiter=grundsteuer");
+    expect(link("Buchung", objekte.Buchung)).toBe("/finanzen?reiter=buchungen");
+    expect(link("Kontakt", objekte.Kontakt)).toBe(`/wohnobjekte/${b.objekt.id}`);
+    expect(link("Mieter", objekte.Mieter)).toBe(`/mietverhaeltnisse/${b.mvA.id}`);
+    expect(link("Wohnung", b.wohnungA.id)).toBe(`/wohnungen/${b.wohnungA.id}`);
+    expect(link("Mietverhaeltnis", b.mvA.id)).toBe(`/mietverhaeltnisse/${b.mvA.id}`);
+    // Gelöschte Objekte bleiben ohne Link.
+    await db.aufgabe.delete({ where: { id: objekte.Aufgabe } });
+    const danach = await listeAuditLog(n.admin.sitzung, { objektArt: "Aufgabe" });
+    expect(danach.eintraege[0].link).toBeNull();
+
+    const system = await listeAuditLog(n.admin.sitzung, { kanal: "SYSTEM" });
+    expect(system.gesamt).toBe(1);
+    expect(system.eintraege[0]).toMatchObject({ kanal: "SYSTEM", person: null, link: null, details: [{ schluessel: "Rolle vorher", wert: "VIEWER" }] });
   });
 });

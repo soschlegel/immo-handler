@@ -112,7 +112,7 @@ export function BuchungsListe({
           return (
             <Zeile key={b.id}>
               <Zelle className="hidden align-top text-gedaempft tabular-nums sm:table-cell">{formatiereDatum(b.datum)}</Zelle>
-              <Zelle className="align-top">
+              <Zelle className="w-full max-w-0 align-top sm:max-w-none">
                 <span className="block font-medium">
                   {KATEGORIE_BEZEICHNUNG[b.kategorie]}
                   {!b.steuerrelevant && (

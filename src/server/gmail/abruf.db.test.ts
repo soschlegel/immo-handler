@@ -109,6 +109,13 @@ describe.skipIf(!hatTestDatenbank)("Gmail-Abruf (Datenbank, Schein-Server)", () 
     const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
     expect(v.letzterAbrufAm).not.toBeNull();
     expect(v.erledigteAdressen.sort()).toEqual(["erika@mieterin.de", "info@hv-eins.de"]);
+    // AuditLog des Abrufs: Kanal SYSTEM, ohne Nutzer.
+    expect(await db.auditLog.findFirstOrThrow({ where: { aktion: "abrufen" } })).toMatchObject({
+      kanal: "SYSTEM",
+      nutzerId: null,
+      objektArt: "GmailVerbindung",
+      objektId: verbindung.id,
+    });
   });
 
   it("Folgeabruf: ab dem letzten Lauf mit Überlappung, keine Dubletten", async () => {

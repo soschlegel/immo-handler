@@ -25,10 +25,11 @@ export const EmailsGmail: HilfeAbschnitt = {
         (zu seinem Mietverhältnis; bei mehreren zu dem, das am Tag der Mail lief), dann ein Kontakt (zu dessen Wohnobjekt bzw.
         Mietverhältnis), zuletzt die Hausverwaltung (verwaltet sie genau ein Wohnobjekt, auch zu diesem). Bei Mails, die Sie
         selbst geschrieben haben, zählen die Empfänger. Passt nichts, steht die Mail im <strong>Postfach</strong> als
-        „nicht zugeordnet“.
+        „nicht zugeordnet“. Wurde nur die Hausverwaltung erkannt (sie verwaltet mehrere Wohnobjekte), zeigt die Liste
+        „Hausverwaltung · Name“; einen Ort hat die Mail dann noch nicht.
       </p>
       <p>
-        Im <strong>Postfach</strong> filtern Sie nach „nicht zugeordnet“, Ort, Absender, Zeitraum und Suchbegriff. In der
+        Im <strong>Postfach</strong> filtern Sie nach „ohne Ort“ (auch Mails, bei denen nur die Hausverwaltung erkannt wurde), Ort, Absender, Zeitraum und Suchbegriff. In der
         E-Mail ordnen Sie mit <strong>Zuordnen</strong> von Hand zu – das bleibt so, auch nach weiteren Abrufen. Mit{" "}
         <strong>Regel für diesen Absender</strong> legen Sie eine Regel an und können vorhandene Mails dieses Absenders gleich
         mit zuordnen. Regeln stehen unter <strong>Postfach › Regeln</strong>. Zuordnen und Regeln ab Bearbeiter; E-Mails löschen

@@ -181,34 +181,37 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           </section>
 
           <FinanzenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} nurWennVorhanden />
+        </div>
+      </div>
 
-          <AufgabenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Aufgaben am Objekt" />
+      {/* Listen über die volle Breite: keine Lücke unter der kürzeren Spalte (wie am Mietverhältnis). */}
+      <div className="mt-6 flex min-w-0 flex-col gap-6">
+        <AufgabenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Aufgaben am Objekt" />
 
-          <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Verträge am Objekt" />
+        <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Verträge am Objekt" />
 
-          <div className="min-w-0">
-            <DokumentenListe
-              dokumente={dokumente}
-              ort={{ art: "wohnobjekt", id: objekt.id }}
-              schreiben={schreiben}
-              ueberschrift="Dokumente"
-            />
-          </div>
-
-          <EmailListe
-            emails={emails.eintraege}
-            ohneOrt
-            ueberschrift="E-Mails"
-            leerText="E-Mails, die diesem Wohnobjekt zugeordnet sind (z. B. von der Hausverwaltung oder den Kontakten), erscheinen hier."
-            aktionen={
-              emails.gesamt > emails.eintraege.length && (
-                <Link href={`/postfach?ort=wohnobjekt:${objekt.id}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-                  Alle {emails.gesamt} im Postfach
-                </Link>
-              )
-            }
+        <div className="min-w-0">
+          <DokumentenListe
+            dokumente={dokumente}
+            ort={{ art: "wohnobjekt", id: objekt.id }}
+            schreiben={schreiben}
+            ueberschrift="Dokumente"
           />
         </div>
+
+        <EmailListe
+          emails={emails.eintraege}
+          ohneOrt
+          ueberschrift="E-Mails"
+          leerText="E-Mails, die diesem Wohnobjekt zugeordnet sind (z. B. von der Hausverwaltung oder den Kontakten), erscheinen hier."
+          aktionen={
+            emails.gesamt > emails.eintraege.length && (
+              <Link href={`/postfach?ort=wohnobjekt:${objekt.id}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+                Alle {emails.gesamt} im Postfach
+              </Link>
+            )
+          }
+        />
       </div>
     </>
   );

@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 /** Tabelle mit Rahmen und horizontalem Scrollen auf schmalen Bildschirmen. */
 export function Tabelle({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-rand bg-flaeche shadow-karte">
+    <div className="relative overflow-x-auto rounded-xl border border-rand bg-flaeche shadow-karte">
       <table className={cn("w-full border-collapse text-sm", className)} {...rest} />
     </div>
   );

@@ -170,7 +170,9 @@ describe.skipIf(!hatTestDatenbank)("Mieterzugang (Datenbank)", () => {
       expect(Math.abs(r.expires.getTime() - Date.now() - MIETER_SITZUNG_MS)).toBeLessThan(60_000);
       const stand = await sitzungsStandFuerToken(r.sessionToken);
       expect(stand).toMatchObject({ stand: "ok", akteur: { nutzer: { id: nutzer.id, rolle: "MIETER" } } });
-      expect((await db.user.findUniqueOrThrow({ where: { id: nutzer.id } })).fehlversuche).toBe(0);
+      const danach = await db.user.findUniqueOrThrow({ where: { id: nutzer.id } });
+      expect(danach.fehlversuche).toBe(0);
+      expect(Math.abs(danach.letzteAnmeldungAm!.getTime() - Date.now())).toBeLessThan(60_000);
       const audit = await db.auditLog.findFirstOrThrow({ where: { aktion: "anmelden", nutzerId: nutzer.id } });
       expect(JSON.stringify(audit)).not.toContain(PASSWORT_A);
     });
@@ -196,6 +198,7 @@ describe.skipIf(!hatTestDatenbank)("Mieterzugang (Datenbank)", () => {
       expect(await db.auditLog.findMany({ where: { aktion: "anmelden-fehlgeschlagen", nutzerId: nutzer.id }, select: { details: true } }))
         .toEqual(expect.arrayContaining([{ details: { grund: "passwort" } }, { details: { grund: "zugang-gesperrt" } }]));
       expect(await db.session.count({ where: { userId: n.viewer.id } })).toBe(0);
+      expect((await db.user.findUniqueOrThrow({ where: { id: nutzer.id } })).letzteAnmeldungAm).toBeNull();
     });
 
     it("5 Fehlversuche → 15 Minuten gesperrt, auch mit richtigem Passwort; danach wieder möglich", async () => {

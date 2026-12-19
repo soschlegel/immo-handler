@@ -88,7 +88,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-6">
             <label className="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" name="nicht" value="1" defaultChecked={nicht} className="size-4 accent-akzent" />
-              nur nicht zugeordnete
+              nur ohne Ort
             </label>
             <span className="flex-1" />
             {gefiltert && (

@@ -16,11 +16,11 @@
   --akzent-text: oklch(0.99 0 0);
   --akzent-weich: oklch(0.95 0.035 195);
   --akzent-weich-text: oklch(0.38 0.09 195);
-  --fehler: oklch(0.56 0.19 25);
+  --fehler: oklch(0.52 0.19 25);
   --fehler-weich: oklch(0.95 0.03 25);
-  --erfolg: oklch(0.55 0.13 150);
+  --erfolg: oklch(0.48 0.12 150);
   --erfolg-weich: oklch(0.95 0.04 150);
-  --warnung: oklch(0.6 0.13 75);
+  --warnung: oklch(0.5 0.11 70);
   --warnung-weich: oklch(0.96 0.05 85);
   --schatten: 0 1px 2px oklch(0.2 0.02 255 / 0.05), 0 1px 3px oklch(0.2 0.02 255 / 0.04);
   color-scheme: light;

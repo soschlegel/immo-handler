@@ -39,8 +39,8 @@ export interface Person {
   quelle: Quelle;
   nutzerId: string | null;
   anbieter: string[];
-  /** Letzte Aktivität einer Sitzung (Anlage oder Verlängerung); null, wenn keine Sitzung besteht. */
-  letzteSitzung: Date | null;
+  /** Letzte erfolgreiche Anmeldung (OAuth, Passwort, Test-Anmeldung); null, wenn seit 0.2.14 keine erfasst ist. */
+  letzteAnmeldung: Date | null;
   aktiveKeys: number;
   istSelbst: boolean;
 }
@@ -60,7 +60,7 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
         name: true,
         rolle: true,
         accounts: { select: { provider: true } },
-        sessions: { select: { updatedAt: true }, orderBy: { updatedAt: "desc" }, take: 1 },
+        letzteAnmeldungAm: true,
         _count: {
           select: {
             apiKeys: { where: { widerrufenAm: null, OR: [{ laeuftAbAm: null }, { laeuftAbAm: { gt: jetzt } }] } },
@@ -93,7 +93,7 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
       quelle,
       nutzerId: n?.id ?? null,
       anbieter: [...new Set(n?.accounts.map((a) => a.provider) ?? [])].sort(),
-      letzteSitzung: n?.sessions[0]?.updatedAt ?? null,
+      letzteAnmeldung: n?.letzteAnmeldungAm ?? null,
       aktiveKeys: n?._count.apiKeys ?? 0,
       istSelbst: email === selbst,
     };

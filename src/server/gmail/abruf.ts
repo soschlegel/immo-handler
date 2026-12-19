@@ -3,6 +3,7 @@
 // der Rest folgt im nächsten Lauf. Neue Adressen werden für den Importzeitraum nachgeholt.
 
 import type { Prisma } from "@/generated/prisma/client";
+import { systemEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { EndgueltigerFehler, ZurueckstellenFehler } from "@/server/jobs/registry";
 import { entschluesseln } from "@/server/secret-box";
@@ -125,15 +126,11 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
         },
       });
       if (ergebnis.neu > 0) {
-        await tx.auditLog.create({
-          data: {
-            nutzerId: null,
-            kanal: "WEB",
-            aktion: "abrufen",
-            objektArt: "GmailVerbindung",
-            objektId: v.id,
-            details: { quelle: "Worker", adresse: v.adresse, neu: ergebnis.neu, anhaengeUebersprungen: ergebnis.anhaengeUebersprungen },
-          },
+        await systemEintrag(tx, "abrufen", "GmailVerbindung", v.id, {
+          quelle: "Worker",
+          adresse: v.adresse,
+          neu: ergebnis.neu,
+          anhaengeUebersprungen: ergebnis.anhaengeUebersprungen,
         });
       }
     });

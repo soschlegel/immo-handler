@@ -30,3 +30,17 @@ export async function auditEintrag(
     },
   });
 }
+
+/**
+ * AuditLog-Eintrag eines Hintergrundjobs (Worker) ohne Nutzer, Kanal `SYSTEM`. Nur aus Jobs aufrufen; Dienste mit
+ * Akteur nutzen `auditEintrag` (der Kanal ergibt sich dort immer aus dem Akteur, von außen ist SYSTEM nicht setzbar).
+ */
+export async function systemEintrag(
+  tx: Tx | typeof db,
+  aktion: string,
+  objektArt: string,
+  objektId: string,
+  details?: Prisma.InputJsonValue,
+): Promise<void> {
+  await tx.auditLog.create({ data: { nutzerId: null, kanal: "SYSTEM", aktion, objektArt, objektId, details } });
+}
