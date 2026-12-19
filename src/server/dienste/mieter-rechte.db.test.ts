@@ -15,6 +15,7 @@ import * as aufgaben from "./aufgaben";
 import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
 import * as dokumente from "./dokumente";
+import * as eingang from "./eingang";
 import * as emailRegeln from "./email-regeln";
 import * as emails from "./emails";
 import * as finanzAuswahl from "./finanz-auswahl";
@@ -180,6 +181,15 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
       ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
       ["finanzJahre", (a) => steuerReport.finanzJahre(a, new Date())],
+      [
+        "erzeugeMieterEinladung (zweiten Faktor entfernen)",
+        (a) => mieterZugang.erzeugeMieterEinladung(a, b.mieterA.id, { zweitenFaktorEntfernen: true }),
+      ],
+      ["legeInEingangAb", (a) => eingang.legeInEingangAb(a, [datei], { titel: "x" })],
+      ["listeEingang", (a) => eingang.listeEingang(a)],
+      ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, "x")],
+      ["ordneEingangZu", (a) => eingang.ordneEingangZu(a, "x", { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id })],
+      ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, "x")],
       ["listeAufgaben", (a) => aufgaben.listeAufgaben(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
       ["holeAufgabe", (a) => aufgaben.holeAufgabe(a, au.id)],
       ["legeAufgabeAn", (a) => aufgaben.legeAufgabeAn(a, { wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, titel: "X" })],

@@ -3,6 +3,7 @@
 
 import { Abrechnungsteile } from "./abrechnungsteile";
 import { ApiKeys } from "./api-keys";
+import { AppInstallieren } from "./app-installieren";
 import { AufgabenVertraege } from "./aufgaben-vertraege";
 import { BestandErfassen } from "./bestand-erfassen";
 import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
@@ -27,5 +28,6 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   MieterZugang,
   EmailsGmail,
   Finanzen,
+  AppInstallieren,
   AufgabenVertraege,
 ];

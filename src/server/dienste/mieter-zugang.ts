@@ -2,7 +2,7 @@
 // sperren, entsperren, entfernen. Nur ADMIN über die Web-Sitzung. Es wird keine E-Mail verschickt; der Link geht
 // genau einmal an die anlegende Person zurück und steht weder im AuditLog noch in Logs.
 
-import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { EINLADUNG_GUELTIG_MS, einladungsPfad, erzeugeEinladungsToken } from "@/server/anmeldung/einladungs-token";
@@ -21,6 +21,8 @@ export interface ZugangsStatus {
   /** Ablauf eines offenen Links (bei „aktiv“: offener Link zum Zurücksetzen des Passworts). */
   linkBis: Date | null;
   seit: Date | null;
+  /** Der Mieter hat einen zweiten Faktor eingerichtet (nur bei bestehendem Zugang). */
+  zweiterFaktor: boolean;
 }
 
 /**
@@ -46,7 +48,7 @@ export async function listeZugaenge(akteur: Akteur, mietverhaeltnisId: string): 
     where: { mietverhaeltnisId },
     select: {
       id: true,
-      zugang: { select: { erstelltAm: true, gesperrtAm: true } },
+      zugang: { select: { erstelltAm: true, gesperrtAm: true, user: { select: { totpAktivSeit: true } } } },
       einladungen: {
         where: { eingeloestAm: null, laeuftAbAm: { gt: jetzt } },
         select: { laeuftAbAm: true },
@@ -57,10 +59,11 @@ export async function listeZugaenge(akteur: Akteur, mietverhaeltnisId: string): 
   });
   return mieter.map((m) => {
     const linkBis = m.einladungen[0]?.laeuftAbAm ?? null;
-    if (m.zugang?.gesperrtAm) return { mieterId: m.id, art: "gesperrt", linkBis: null, seit: m.zugang.gesperrtAm };
-    if (m.zugang) return { mieterId: m.id, art: "aktiv", linkBis, seit: m.zugang.erstelltAm };
-    if (linkBis) return { mieterId: m.id, art: "einladung", linkBis, seit: null };
-    return { mieterId: m.id, art: "kein", linkBis: null, seit: null };
+    const zweiterFaktor = Boolean(m.zugang?.user.totpAktivSeit);
+    if (m.zugang?.gesperrtAm) return { mieterId: m.id, art: "gesperrt", linkBis: null, seit: m.zugang.gesperrtAm, zweiterFaktor };
+    if (m.zugang) return { mieterId: m.id, art: "aktiv", linkBis, seit: m.zugang.erstelltAm, zweiterFaktor };
+    if (linkBis) return { mieterId: m.id, art: "einladung", linkBis, seit: null, zweiterFaktor: false };
+    return { mieterId: m.id, art: "kein", linkBis: null, seit: null, zweiterFaktor: false };
   });
 }
 
@@ -81,10 +84,38 @@ async function sperreMieter(tx: Tx, mieterId: string) {
 }
 
 /**
+ * Entfernt den zweiten Faktor eines Mieter-Kontos (Entscheidung des Eigentümers vom 18.12.2026): TOTP-Geheimnis
+ * und Wiederherstellungscodes löschen, alle Sitzungen beenden. Nur in der Transaktion von
+ * `erzeugeMieterEinladung` (Passwort zurücksetzen), nie für Verwalter-Konten. AuditLog ohne Geheimnisse.
+ */
+async function entferneZweitenFaktor(tx: Tx, akteur: Akteur, mieterId: string, userId: string) {
+  const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { rolle: true, totpAktivSeit: true } });
+  if (u.rolle !== "MIETER") throw new VerbotenFehler("Den zweiten Faktor kann ein Administrator nur bei Mieter-Konten entfernen.");
+  if (!u.totpAktivSeit) throw new RegelFehler("Dieser Mieter hat keinen zweiten Faktor eingerichtet.");
+  await tx.user.update({
+    where: { id: userId },
+    data: { totpAktivSeit: null, totpGeheimnisVerschluesselt: null, totpLetzterSchritt: null },
+  });
+  const codes = await tx.wiederherstellungsCode.deleteMany({ where: { userId } });
+  const sitzungen = await tx.session.deleteMany({ where: { userId } });
+  await auditEintrag(tx, akteur, "zweiter-faktor-entfernen", "Mieter", mieterId, {
+    userId,
+    geloeschteCodes: codes.count,
+    beendeteSitzungen: sitzungen.count,
+  });
+}
+
+/**
  * Erzeugt einen Einladungslink (bei bestehendem Zugang: Link zum Zurücksetzen des Passworts). Ältere, nicht
  * eingelöste Links des Mieters werden ungültig. Rückgabe enthält den Pfad mit Token genau dieses eine Mal.
+ * Mit `zweitenFaktorEntfernen` (nur beim Zurücksetzen eines bestehenden Zugangs) wird in derselben Transaktion
+ * der zweite Faktor des Mieter-Kontos entfernt.
  */
-export async function erzeugeMieterEinladung(akteur: Akteur, mieterId: string) {
+export async function erzeugeMieterEinladung(
+  akteur: Akteur,
+  mieterId: string,
+  optionen: { zweitenFaktorEntfernen?: boolean } = {},
+) {
   verlangeVerwalten(akteur);
   const { token, hash } = erzeugeEinladungsToken();
   return db.$transaction(async (tx) => {
@@ -94,6 +125,10 @@ export async function erzeugeMieterEinladung(akteur: Akteur, mieterId: string) {
     const email = normalisiereEmail(m.email);
     const gesperrt = await adresseFuerMieterGesperrt(tx, email);
     if (gesperrt) throw new RegelFehler(gesperrt);
+    if (optionen.zweitenFaktorEntfernen) {
+      if (!m.zugang) throw new RegelFehler("Der zweite Faktor lässt sich nur bei einem bestehenden Zugang entfernen.");
+      await entferneZweitenFaktor(tx, akteur, m.id, m.zugang.userId);
+    }
 
     await tx.mieterEinladung.deleteMany({ where: { mieterId, eingeloestAm: null } });
     const laeuftAbAm = new Date(Date.now() + EINLADUNG_GUELTIG_MS);

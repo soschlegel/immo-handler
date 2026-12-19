@@ -43,7 +43,7 @@ const LISTEN_FELDER = {
 } as const;
 
 /** Sperrt einen Hash bis Transaktionsende, damit Ablegen und Aufräumen derselben Datei nicht kollidieren. */
-async function sperreDatei(tx: Tx, hash: string) {
+export async function sperreDatei(tx: Tx, hash: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`datei:${hash}`}))`;
 }
 
@@ -127,54 +127,83 @@ export interface HochgeladeneDatei {
   inhalt: Uint8Array;
 }
 
+/** Bereits geprüfte und abgelegte Datei (Upload oder Eingang). */
+export interface AbgelegteDatei {
+  hash: string;
+  dateiname: string;
+  mimeTyp: string;
+  groesse: number;
+}
+
+/** Prüft Metadaten und Ort eines neuen Dokuments (ohne Datenbank). */
+export function pruefeNeuesDokument(eingabe: unknown) {
+  const roh = alsObjekt(eingabe);
+  const daten = pruefe(dokumentSchema, roh);
+  const ort = leseOrt(roh);
+  if (!ort) throw new EingabeFehler({ ort: MELDUNG_ORT });
+  if (daten.abrechnungsRolle && !rolleErlaubt(ort.art)) throw new EingabeFehler({ abrechnungsRolle: MELDUNG_ROLLE });
+  return { daten, ort };
+}
+
+/**
+ * Legt den Datensatz eines Dokuments zu einer schon abgelegten Datei an, samt Job „Text auslesen“ und AuditLog.
+ * In der Transaktion des Aufrufers; der Aufrufer hält die Sperre auf den Hash (`sperreDatei`).
+ */
+export async function erzeugeDokument(
+  tx: Tx,
+  akteur: Akteur,
+  neu: ReturnType<typeof pruefeNeuesDokument>,
+  datei: AbgelegteDatei,
+  herkunft?: Record<string, string>,
+) {
+  const { daten, ort } = neu;
+  const { freigabeErlaubt } = await pruefeOrt(tx, ort);
+  if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
+  const dok = await tx.dokument.create({
+    data: {
+      ...daten,
+      abrechnungsRolle: daten.abrechnungsRolle ?? null,
+      fuerMieter: daten.fuerMieter ?? false,
+      titel: daten.titel ?? titelAusDateiname(datei.dateiname),
+      ...ortFelder(ort),
+      dateiname: datei.dateiname,
+      mimeTyp: datei.mimeTyp,
+      groesse: datei.groesse,
+      sha256: datei.hash,
+    },
+  });
+  if (datei.mimeTyp === "application/pdf" || datei.mimeTyp === "text/plain") {
+    await legeJobAn(tx, JOB_TEXT_AUSLESEN, { objekt: dok.id });
+  }
+  await auditEintrag(tx, akteur, "anlegen", "Dokument", dok.id, {
+    titel: dok.titel,
+    dateiname: datei.dateiname,
+    groesse: dok.groesse,
+    ort: `${ort.art}:${ort.id}`,
+    ...(dok.abrechnungsRolle ? { abrechnungsRolle: dok.abrechnungsRolle } : {}),
+    ...herkunft,
+  });
+  return dok;
+}
+
 /**
  * Legt ein Dokument an: Datei prüfen (Inhalt, Größe), ablegen, Datensatz und Job „Text auslesen“
  * in einer Transaktion.
  */
 export async function legeDokumentAn(akteur: Akteur, eingabe: unknown, datei: HochgeladeneDatei | null) {
   verlangeSchreiben(akteur);
-  const roh = alsObjekt(eingabe);
-  const daten = pruefe(dokumentSchema, roh);
-  const ort = leseOrt(roh);
-  if (!ort) throw new EingabeFehler({ ort: MELDUNG_ORT });
+  const neu = pruefeNeuesDokument(eingabe);
   if (!datei || datei.inhalt.length === 0) throw new EingabeFehler({ datei: "Bitte eine Datei auswählen." });
   const geprueft = pruefeDatei(datei.inhalt, datei.name);
   if (!geprueft.ok) throw new EingabeFehler({ datei: geprueft.meldung });
   const dateiname = bereinigeDateiname(datei.name);
   const hash = sha256(datei.inhalt);
 
-  if (daten.abrechnungsRolle && !rolleErlaubt(ort.art)) throw new EingabeFehler({ abrechnungsRolle: MELDUNG_ROLLE });
-
   try {
     return await db.$transaction(async (tx) => {
-      const { freigabeErlaubt } = await pruefeOrt(tx, ort);
-      if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
       await sperreDatei(tx, hash);
       await legeDateiAb(datei.inhalt);
-      const dok = await tx.dokument.create({
-        data: {
-          ...daten,
-          abrechnungsRolle: daten.abrechnungsRolle ?? null,
-          fuerMieter: daten.fuerMieter ?? false,
-          titel: daten.titel ?? titelAusDateiname(dateiname),
-          ...ortFelder(ort),
-          dateiname,
-          mimeTyp: geprueft.mimeTyp,
-          groesse: datei.inhalt.length,
-          sha256: hash,
-        },
-      });
-      if (geprueft.mimeTyp === "application/pdf" || geprueft.mimeTyp === "text/plain") {
-        await legeJobAn(tx, JOB_TEXT_AUSLESEN, { objekt: dok.id });
-      }
-      await auditEintrag(tx, akteur, "anlegen", "Dokument", dok.id, {
-        titel: dok.titel,
-        dateiname,
-        groesse: dok.groesse,
-        ort: `${ort.art}:${ort.id}`,
-        ...(dok.abrechnungsRolle ? { abrechnungsRolle: dok.abrechnungsRolle } : {}),
-      });
-      return dok;
+      return erzeugeDokument(tx, akteur, neu, { hash, dateiname, mimeTyp: geprueft.mimeTyp, groesse: datei.inhalt.length });
     });
   } catch (fehler) {
     await raeumeDateiAuf(hash);
@@ -227,12 +256,18 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
   });
 }
 
-/** Entfernt die abgelegte Datei, wenn kein Dokument mehr auf den Hash verweist. */
-export async function raeumeDateiAuf(hash: string): Promise<void> {
-  await db.$transaction(async (tx) => {
+/**
+ * Entfernt die abgelegte Datei, wenn niemand mehr auf den Hash verweist – weder ein Dokument noch ein Eintrag
+ * im Eingang. Liefert true, wenn die Datei entfernt wurde.
+ */
+export async function raeumeDateiAuf(hash: string): Promise<boolean> {
+  return db.$transaction(async (tx) => {
     await sperreDatei(tx, hash);
-    const anzahl = await tx.dokument.count({ where: { sha256: hash } });
-    if (anzahl === 0) await entferneAbgelegteDatei(hash);
+    const dokumente = await tx.dokument.count({ where: { sha256: hash } });
+    const eingang = await tx.eingangsDatei.count({ where: { sha256: hash } });
+    if (dokumente + eingang > 0) return false;
+    await entferneAbgelegteDatei(hash);
+    return true;
   });
 }
 

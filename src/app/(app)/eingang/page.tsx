@@ -1,0 +1,161 @@
+import { ExternalLink, FileText, FolderInput, Image as BildIcon } from "lucide-react";
+import type { Metadata } from "next";
+import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
+import { groesseText, KATEGORIE_OPTIONEN, ROLLE_FELD } from "@/components/dokumente/felder";
+import { HochladenDialog } from "@/components/eingang/hochladen-dialog";
+import { FormularDialog } from "@/components/formular/formular-dialog";
+import type { FeldDefinition } from "@/components/formular/typen";
+import type { AuswahlOption } from "@/components/ui/auswahl";
+import { buttonKlassen } from "@/components/ui/button";
+import { Karte } from "@/components/ui/karte";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Meldung } from "@/components/ui/meldung";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { AUFBEWAHRUNG_TAGE, istTeilenStatus, TEILEN_STATUS } from "@/lib/eingang";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { listeOrte } from "@/server/dienste/dokumente";
+import { darfEingang, listeEingang } from "@/server/dienste/eingang";
+import { ordneZuAktion, verwerfeAktion } from "./aktionen";
+
+export const metadata: Metadata = { title: "Eingang" };
+
+const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
+
+function zuordnenFelder(orte: AuswahlOption[]): FeldDefinition[] {
+  return [
+    { name: "ort", beschriftung: "Gehört zu", typ: "auswahl", optionen: orte, leer: "– bitte wählen –", pflicht: true, breit: true },
+    { name: "titel", beschriftung: "Titel", hinweis: "Leer lassen, um den Dateinamen zu übernehmen", breit: true },
+    { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: KATEGORIE_OPTIONEN, pflicht: true },
+    { name: "datum", beschriftung: "Datum", typ: "datum", hinweis: "Datum des Schreibens" },
+    { ...ROLLE_FELD, hinweis: "Nur, wenn das Dokument zu einer Abrechnung gehört", breit: true },
+    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
+  ];
+}
+
+function statusMeldung(parameter: Record<string, string | string[] | undefined>) {
+  const s = parameter.status;
+  if (!istTeilenStatus(s)) return null;
+  const m = TEILEN_STATUS[s];
+  const zahl = (k: string) => (typeof parameter[k] === "string" && /^\d{1,3}$/.test(parameter[k] as string) ? Number(parameter[k]) : null);
+  const angenommen = zahl("angenommen");
+  const abgelehnt = zahl("abgelehnt");
+  let text: string = m.text;
+  if (s === "ok" && angenommen) text = angenommen === 1 ? "Eine Datei im Eingang abgelegt." : `${angenommen} Dateien im Eingang abgelegt.`;
+  if (s === "teilweise" && angenommen !== null && abgelehnt !== null) {
+    text = `${angenommen} angenommen, ${abgelehnt} abgelehnt (nicht erlaubter Typ, leer oder größer als 25 MB).`;
+  }
+  return <Meldung ton={m.ton === "fehler" ? "fehler" : "hinweis"} className="mb-6">{text}</Meldung>;
+}
+
+export default async function EingangSeite({ searchParams }: PageProps<"/eingang">) {
+  const akteur = await akteurFuerSeite();
+  if (!darfEingang(akteur)) {
+    return (
+      <>
+        <Seitenkopf titel="Eingang" />
+        <LeererZustand
+          icon={FolderInput}
+          titel="Kein Zugriff"
+          text="Der Eingang steht erst ab der Rolle Bearbeiter zur Verfügung."
+        />
+      </>
+    );
+  }
+  const parameter = await searchParams;
+  const [eintraege, o] = await Promise.all([listeEingang(akteur), listeOrte(akteur)]);
+  const orte: AuswahlOption[] = [
+    ...o.objekte.map((x) => ({ wert: `wohnobjekt:${x.id}`, text: `Wohnobjekt · ${x.name}` })),
+    ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Wohnung · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
+    ...o.mvs.map((x) => ({ wert: `mietverhaeltnis:${x.id}`, text: `Mietverhältnis · ${x.wohnung.bezeichnung} – ${mvText(x)}` })),
+    ...o.abrechnungen.map((x) => ({ wert: `abrechnung:${x.id}`, text: `Abrechnung · ${abrechnungTitel(x)} – ${x.wohnung.bezeichnung}` })),
+  ];
+  const felder = zuordnenFelder(orte);
+
+  return (
+    <>
+      <Seitenkopf
+        titel="Eingang"
+        beschreibung={`Geteilte und hochgeladene Dateien, die noch keinem Ort zugeordnet sind. Nur für Sie sichtbar; Einträge werden nach ${AUFBEWAHRUNG_TAGE} Tagen entfernt.`}
+        aktionen={<HochladenDialog />}
+      />
+      {statusMeldung(parameter)}
+      {eintraege.length === 0 ? (
+        <LeererZustand
+          icon={FolderInput}
+          titel="Der Eingang ist leer"
+          text="Auf Android-Geräten mit installierter App: Datei im Teilen-Menü an „Immobilien“ schicken. Sonst hier über „Dateien in den Eingang legen“."
+        />
+      ) : (
+        <Karte>
+          <ul className="divide-y divide-rand">
+            {eintraege.map((e) => {
+              const Icon = e.mimeTyp.startsWith("image/") ? BildIcon : FileText;
+              const inline = e.mimeTyp === "application/pdf" || e.mimeTyp.startsWith("image/");
+              const datei = `/api/eingang/${e.id}/datei`;
+              return (
+                <li key={e.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-flaeche-2 text-gedaempft">
+                      <Icon className="size-4" aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <a
+                        href={inline ? datei : `${datei}?download=1`}
+                        target={inline ? "_blank" : undefined}
+                        rel="noopener"
+                        className="font-medium break-words text-text underline-offset-4 hover:text-akzent hover:underline"
+                      >
+                        {e.dateiname}
+                      </a>
+                      <p className="text-xs text-gedaempft">
+                        {groesseText(e.groesse)} · {ZEIT.format(e.erstelltAm)}
+                      </p>
+                      {(e.titel || e.text) && (
+                        <p className="mt-1 line-clamp-2 text-sm break-words text-gedaempft">
+                          {[e.titel, e.text].filter(Boolean).join(" – ")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 pl-12 sm:pl-0">
+                    {inline && (
+                      // Auf dem Handy reicht der Dateiname als Link; der Knopf erscheint erst ab Tablet-Breite.
+                      <span className="hidden sm:inline-flex">
+                        <a href={datei} target="_blank" rel="noopener" className={buttonKlassen("geist", "klein")}>
+                          <ExternalLink aria-hidden />
+                          Ansehen
+                        </a>
+                      </span>
+                    )}
+                    <FormularDialog
+                      knopf="Zuordnen"
+                      knopfVariante="primaer"
+                      titel="Zuordnen"
+                      beschreibung={e.dateiname}
+                      aktion={ordneZuAktion}
+                      felder={felder}
+                      werte={{ titel: e.titel ?? "", kategorie: "SONSTIGES" }}
+                      versteckt={{ id: e.id }}
+                      absenden="Zuordnen"
+                    />
+                    <FormularDialog
+                      knopf="Verwerfen"
+                      knopfVariante="geist"
+                      titel="Eintrag verwerfen?"
+                      aktion={verwerfeAktion}
+                      felder={[]}
+                      versteckt={{ id: e.id }}
+                      absenden="Verwerfen"
+                      absendenVariante="gefahr"
+                      vorspann={<p className="text-gedaempft">„{e.dateiname}“ wird aus dem Eingang entfernt.</p>}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Karte>
+      )}
+    </>
+  );
+}

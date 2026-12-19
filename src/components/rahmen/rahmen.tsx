@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { NAVIGATION, istAktiv } from "./navigation";
+import { EINGANG, istAktiv, navigationMitEingang } from "./navigation";
 import { NutzerMenue, type NutzerAnzeige } from "./nutzer-menue";
 import { ThemaUmschalter } from "./thema-umschalter";
 
@@ -20,11 +20,11 @@ function Marke() {
   );
 }
 
-function NavListe({ beiKlick }: { beiKlick?: () => void }) {
+function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: number | null }) {
   const pfad = usePathname();
   return (
     <nav aria-label="Hauptnavigation" className="flex flex-col gap-6">
-      {NAVIGATION.map((gruppe, i) => (
+      {navigationMitEingang(pfad, eingang).map((gruppe, i) => (
         <ul key={i} className="flex flex-col gap-0.5">
           {gruppe.map(({ href, titel, icon: Icon }) => {
             const aktiv = istAktiv(pfad, href);
@@ -43,6 +43,14 @@ function NavListe({ beiKlick }: { beiKlick?: () => void }) {
                 >
                   <Icon className="size-4 shrink-0" aria-hidden />
                   {titel}
+                  {href === EINGANG.href && !!eingang && (
+                    <span
+                      className="ml-auto min-w-5 rounded-full bg-akzent px-1.5 text-center text-xs leading-5 font-semibold text-akzent-text"
+                      aria-label={`${eingang} Einträge`}
+                    >
+                      {eingang}
+                    </span>
+                  )}
                 </Link>
               </li>
             );
@@ -57,18 +65,20 @@ function Leiste({
   nutzer,
   abmelden,
   version,
+  eingang,
   beiKlick,
 }: {
   nutzer: NutzerAnzeige;
   abmelden: () => Promise<void>;
   version: string;
+  eingang: number | null;
   beiKlick?: () => void;
 }) {
   return (
     <div className="flex h-full flex-col gap-6 px-3 py-4">
       <Marke />
       <div className="flex-1 overflow-y-auto">
-        <NavListe beiKlick={beiKlick} />
+        <NavListe beiKlick={beiKlick} eingang={eingang} />
       </div>
       <div className="flex flex-col gap-3 border-t border-rand pt-4">
         <div className="flex items-center justify-between px-2">
@@ -86,11 +96,14 @@ export function Rahmen({
   nutzer,
   abmelden,
   version,
+  eingang = null,
   children,
 }: {
   nutzer: NutzerAnzeige;
   abmelden: () => Promise<void>;
   version: string;
+  /** Anzahl eigener Einträge im Eingang; null = kein Eingang (unter EDITOR). */
+  eingang?: number | null;
   children: ReactNode;
 }) {
   const [menueOffen, setMenueOffen] = useState(false);
@@ -117,7 +130,7 @@ export function Rahmen({
 
       {/* Desktop */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-rand bg-flaeche lg:block">
-        <Leiste nutzer={nutzer} abmelden={abmelden} version={version} />
+        <Leiste nutzer={nutzer} abmelden={abmelden} version={version} eingang={eingang} />
       </aside>
 
       {/* Handy: Kopfzeile */}
@@ -165,7 +178,7 @@ export function Rahmen({
           >
             <X className="size-4" aria-hidden />
           </button>
-          <Leiste nutzer={nutzer} abmelden={abmelden} version={version} beiKlick={() => setMenueOffen(false)} />
+          <Leiste nutzer={nutzer} abmelden={abmelden} version={version} eingang={eingang} beiKlick={() => setMenueOffen(false)} />
         </div>
       </div>
 

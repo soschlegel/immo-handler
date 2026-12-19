@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { SwRegistrierung } from "@/components/rahmen/sw-registrierung";
 import "./globals.css";
 
 // Inter (SIL OFL, siehe schriften/LICENSE-Inter.txt) liegt im Repo; kein Abruf zur Laufzeit.
@@ -13,6 +14,8 @@ const inter = localFont({
 export const metadata: Metadata = {
   title: { default: "Immobilienverwaltung", template: "%s · Immobilienverwaltung" },
   description: "Verwaltung eigener Wohnungen, Mietverhältnisse und Abrechnungen.",
+  // Installierbare App (Paket „App-Installation“): Manifest aus src/app/manifest.ts, Icon für iPhone/iPad aus apple-icon.png.
+  appleWebApp: { capable: true, title: "Immobilien", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -31,7 +34,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEMA_SKRIPT }} />
       </head>
-      <body className="min-h-full font-sans text-[15px] leading-relaxed">{children}</body>
+      <body className="min-h-full font-sans text-[15px] leading-relaxed">
+        {children}
+        <SwRegistrierung />
+      </body>
     </html>
   );
 }

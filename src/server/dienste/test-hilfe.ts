@@ -28,6 +28,7 @@ const TABELLEN = [
   "Job",
   "KiEndpunkt",
   "GmailVerbindung",
+  "EingangsDatei",
 ];
 
 /** Leert die Fachtabellen vor jedem Test und trennt am Ende die Verbindung. */

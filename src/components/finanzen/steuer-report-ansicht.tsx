@@ -1,6 +1,7 @@
-import { FileText } from "lucide-react";
+import { FileText, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
@@ -66,6 +67,7 @@ function Posten({ titel, s }: { titel: string; s: Summen & { grundsteuer?: Berei
 /** Steuer-Report eines Jahres: Zusammenfassung je Bereich, Posten nach Kategorie, einzelne Buchungen mit Beleg. */
 export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
   const bereiche = [...report.wohnungen, ...report.objekte];
+  const ohneBeleg = report.buchungen.filter((b) => !b.beleg).length;
   if (bereiche.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
@@ -161,7 +163,20 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
       <section aria-labelledby="report-buchungen">
         <h2 id="report-buchungen" className="mb-3 text-base font-semibold tracking-tight">
           Buchungen ({report.buchungen.length})
+          {ohneBeleg > 0 && (
+            <span className="ml-2 text-sm font-normal text-gedaempft">
+              {ohneBeleg === report.buchungen.length ? "alle" : `${ohneBeleg} davon`} ohne Beleg
+            </span>
+          )}
         </h2>
+        {report.buchungen.length === 0 ? (
+          <LeererZustand
+            icon={ReceiptText}
+            titel={`Keine steuerrelevanten Buchungen in ${report.jahr}`}
+            text="Buchungen mit dem Haken „steuerrelevant“ aus diesem Jahr erscheinen hier."
+            className="py-10"
+          />
+        ) : (
         <Tabelle>
           <TabellenKopf>
             <tr>
@@ -182,7 +197,7 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
                     <span className="sm:hidden">{formatiereDatum(b.datum)} · </span>
                     {b.bereichTitel}
                   </span>
-                  {b.beleg ? (
+                  {b.beleg && (
                     <Link
                       href={`/dokumente/${b.beleg.id}`}
                       className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline"
@@ -190,8 +205,6 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
                       <FileText className="size-3.5 shrink-0" aria-hidden />
                       <span className="truncate">{b.beleg.titel}</span>
                     </Link>
-                  ) : (
-                    <span className="block text-xs text-gedaempft">ohne Beleg</span>
                   )}
                 </Zelle>
                 <Zelle className="hidden align-top text-gedaempft md:table-cell">{b.bereichTitel}</Zelle>
@@ -204,6 +217,7 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
             ))}
           </TabellenRumpf>
         </Tabelle>
+        )}
       </section>
     </div>
   );

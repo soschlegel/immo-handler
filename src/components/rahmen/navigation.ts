@@ -2,6 +2,7 @@ import {
   Building2,
   ClipboardCheck,
   FileSignature,
+  FolderInput,
   Inbox,
   LayoutDashboard,
   LifeBuoy,
@@ -37,6 +38,17 @@ export const NAVIGATION: NavEintrag[][] = [
     { href: "/hilfe", titel: "Hilfe", icon: LifeBuoy },
   ],
 ];
+
+/** Eingang (Paket „App-Installation“): nur ab EDITOR und nur, wenn Einträge da sind oder die Seite aktiv ist. */
+export const EINGANG: NavEintrag = { href: "/eingang", titel: "Eingang", icon: FolderInput };
+
+/** Navigation mit dem Eingang hinter dem Postfach. `eingang` = Anzahl eigener Einträge, null = kein Eingang. */
+export function navigationMitEingang(pfad: string, eingang: number | null): NavEintrag[][] {
+  if (eingang === null || (eingang === 0 && !istAktiv(pfad, EINGANG.href))) return NAVIGATION;
+  return NAVIGATION.map((gruppe) =>
+    gruppe.flatMap((e) => (e.href === "/postfach" ? [e, EINGANG] : [e])),
+  );
+}
 
 export function istAktiv(pfad: string, href: string): boolean {
   return href === "/" ? pfad === "/" : pfad === href || pfad.startsWith(`${href}/`);

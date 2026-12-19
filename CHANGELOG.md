@@ -22,6 +22,23 @@ Aufgaben und Verträge (aus dem Altbestand „Tickets“ und „Verträge“ üb
 - Wohnobjekte, Wohnungen und Mietverhältnisse mit Aufgaben (Wohnobjekte und Wohnungen auch mit Verträgen) lassen sich erst löschen, wenn diese entfernt sind.
 - Löschen von Aufgaben und Verträgen ab Bearbeiter über die Web-Oberfläche, nie über Keys.
 
+## 0.2.11 – 18.12.2026
+
+App-Installation: Die Immobilienverwaltung lässt sich als App installieren und erscheint auf Android im Teilen-Menü. Geteilte Dateien landen in einem persönlichen Eingang und werden dort einem Ort zugeordnet.
+
+### Neu
+
+- Installierbar (Web-App-Manifest, Icons 192/512 px und „maskable“, Apple-Touch-Icon): Android und Computer über „App installieren“, iPhone über „Zum Home-Bildschirm“. Mieter können ihren Bereich ebenso installieren; der Start führt sie nach `/mein`.
+- Service Worker (nur im Produktivbetrieb): speichert ausschließlich statische Dateien (Build-Dateien, Schrift, Icons) in einem Cache je Version und löscht alte Caches; Seiten, API-Antworten, Dokumente und Server Actions nie. Ohne Verbindung erscheint eine schlichte Offline-Seite.
+- Teilen-Ziel (Android, installierte App): PDF, JPEG, PNG, WebP und Text (bis 10 Dateien, je 25 MB, zusammen 60 MB) gehen in den **Eingang** des angemeldeten Nutzers (ab Bearbeiter). Ohne Anmeldung führt das Teilen zur Anmeldung (das Geteilte ist dann verloren), Mieter und Betrachter bekommen einen Hinweis. Anfragen fremder Seiten werden abgelehnt.
+- Seite **Eingang** (`/eingang`): eigene Einträge mit Vorschau, „Zuordnen“ (Ort, Titel, Kategorie, Datum, bei Abrechnungen die Rolle → Dokument mit Text-Auszug wie beim Hochladen), „Verwerfen“ und „Dateien in den Eingang legen“ (Hochladen ohne Android). Höchstens 50 offene Einträge; nach 30 Tagen räumt ein täglicher Job auf. Die Seitenleiste zeigt den Eingang mit Zähler, sobald etwas darin liegt.
+- Mieterzugang: Beim „Passwort zurücksetzen“ eines Mieters mit zweitem Faktor kann ein Administrator diesen zugleich entfernen (Geheimnis und Wiederherstellungscodes gelöscht, alle Sitzungen beendet, AuditLog ohne Geheimnisse). Für Verwalter-Konten gibt es das nicht.
+- Hilfe: Abschnitt „Als App installieren und Dateien teilen“, Hinweise in der Mieter-Hilfe und im Abschnitt Mieterzugang.
+
+### Geändert
+
+- Eine abgelegte Datei wird erst entfernt, wenn weder ein Dokument noch ein Eintrag im Eingang auf sie verweist.
+
 ## 0.2.10 – 18.12.2026
 
 Finanzen: Darlehen, Grundsteuer und Buchungen je Wohnung oder Wohnobjekt erfassen und daraus je Jahr einen Steuer-Report ziehen (Ansicht und CSV).
@@ -41,6 +58,11 @@ Finanzen: Darlehen, Grundsteuer und Buchungen je Wohnung oder Wohnobjekt erfasse
 
 - Wohnobjekte, Wohnungen und Mietverhältnisse mit Darlehen, Grundsteuer oder Buchungen lassen sich erst löschen, wenn diese entfernt sind.
 - Löschen von Darlehen, Grundsteuer und Buchungen ab Bearbeiter über die Web-Oberfläche (wie Kontakte), nie über Keys.
+
+### Behoben
+
+- Steuer-Report: „ohne Beleg“ steht nicht mehr unter jeder Buchung, sondern als Zahl in der Überschrift; ohne steuerrelevante Buchungen erscheint ein Hinweis statt einer leeren Tabelle.
+- Steuer-Report: öffnet mit dem laufenden Jahr statt mit dem Vorjahr.
 
 ## 0.2.9 – 18.12.2026
 

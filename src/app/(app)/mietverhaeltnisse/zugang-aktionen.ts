@@ -13,7 +13,8 @@ import {
 export type LinkErgebnis = AktionsErgebnis | { status: "link"; pfad: string; laeuftAbAm: number; email: string };
 
 export async function erzeugeEinladungAktion(_: LinkErgebnis, daten: FormData): Promise<LinkErgebnis> {
-  const a = await fuehreAus((akteur) => erzeugeMieterEinladung(akteur, text(daten, "mieterId")));
+  const zweitenFaktorEntfernen = text(daten, "zweitenFaktorEntfernen") === "ja";
+  const a = await fuehreAus((akteur) => erzeugeMieterEinladung(akteur, text(daten, "mieterId"), { zweitenFaktorEntfernen }));
   if (!a.ok) return a.ergebnis;
   return { status: "link", pfad: a.wert.pfad, laeuftAbAm: a.wert.laeuftAbAm.getTime(), email: a.wert.email };
 }
