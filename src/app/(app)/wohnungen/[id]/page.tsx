@@ -3,6 +3,7 @@ import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
 import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
 import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
+import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
 import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
@@ -44,6 +45,7 @@ const REITER = [
   "abrechnungen",
   "finanzen",
   "aufgaben",
+  "zaehler",
   "dokumente",
   "emails",
 ];
@@ -246,6 +248,15 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
             inhalt: (
               <div className="max-w-5xl">
                 <AufgabenAmOrt akteur={akteur} ort={{ art: "wohnung", id: w.id }} />
+              </div>
+            ),
+          },
+          {
+            id: "zaehler",
+            titel: "Zähler",
+            inhalt: (
+              <div className="max-w-5xl">
+                <ZaehlerAmOrt akteur={akteur} ort={{ art: "wohnung", id: w.id }} />
               </div>
             ),
           },

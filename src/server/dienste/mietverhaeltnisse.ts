@@ -213,6 +213,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
             kontakte: true,
             buchungen: true,
             aufgaben: true,
+            uebergabeprotokolle: true,
             mietvertragsentwuerfe: true,
           },
         },
@@ -229,6 +230,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       [mv._count.kontakte, "Kontakt", "Kontakte"],
       [mv._count.buchungen, "Buchung", "Buchungen"],
       [mv._count.aufgaben, "Aufgabe", "Aufgaben"],
+      [mv._count.uebergabeprotokolle, "Übergabeprotokoll", "Übergabeprotokolle"],
       [mv._count.mietvertragsentwuerfe, "Mietvertragsentwurf", "Mietvertragsentwürfe"],
     ]);
     await tx.mietverhaeltnis.delete({ where: { id } });

@@ -31,12 +31,17 @@ import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as nutzer from "./nutzer";
 import * as steuerReport from "./steuer-report";
 import * as suche from "./suche";
+import * as uebergabeAnsicht from "./uebergabe-ansicht";
+import * as uebergabeDateien from "./uebergabe-dateien";
+import * as uebergabeprotokolle from "./uebergabeprotokolle";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as uebersicht from "./uebersicht";
 import * as vermieterangaben from "./vermieterangaben";
 import * as vertraege from "./vertraege";
 import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
+import * as zaehler from "./zaehler";
+import * as zaehlerstaende from "./zaehlerstaende";
 
 describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
   const n = mitNutzern();
@@ -60,6 +65,12 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const buchungDaten = { art: "EINNAHME", kategorie: "MIETE", betrag: "1", datum: "2024-01-01" };
     const au = await aufgaben.legeAufgabeAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, titel: "Aufgabe A" });
     const ve = await vertraege.legeVertragAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, kategorie: "WARTUNG", name: "Vertrag A" });
+    const za = await zaehler.legeZaehlerAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, art: "STROM", nummer: "Z-A" });
+    const zs = await zaehlerstaende.legeZaehlerstandAn(n.admin.sitzung, za.id, { datum: "2024-01-01", stand: "1" });
+    const up = await uebergabeprotokolle.legeUebergabeprotokollAn(n.admin.sitzung, b.mvA.id, { art: "EINZUG" });
+    const bild = { name: "f.jpg", inhalt: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1]) };
+    // Foto direkt anlegen (ohne Datei in der Ablage): geprüft wird nur, dass Mieter abgelehnt werden.
+    const uf = { foto: await db.protokollFoto.create({ data: { protokollId: up.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "0".repeat(64), reihenfolge: 1 } }) };
     const mvEntwurf = await mietvertraege.legeMietvertragsentwurfAn(n.admin.sitzung, b.mvA.id);
     const vermieter = await vermieterangaben.legeVermieterangabenAn(n.admin.sitzung, { name: "V", anschrift: "A" });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
@@ -213,6 +224,29 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, { ort: eigene })],
       ["suche", (a) => suche.suche(a, { q: "Erika" })],
       ["suche (Ort eigenes Mietverhältnis)", (a) => suche.suche(a, { q: "Erika", ort: { art: "mietverhaeltnis", id: b.mvA.id } })],
+      ["listeZaehler", (a) => zaehler.listeZaehler(a, { art: "wohnung", id: b.wohnungA.id })],
+      ["holeZaehler", (a) => zaehler.holeZaehler(a, za.id)],
+      ["legeZaehlerAn", (a) => zaehler.legeZaehlerAn(a, { wohnungId: b.wohnungA.id, art: "GAS", nummer: "X" })],
+      ["aendereZaehler", (a) => zaehler.aendereZaehler(a, za.id, 1, { art: "STROM", nummer: "X" })],
+      ["loescheZaehler", (a) => zaehler.loescheZaehler(a, za.id)],
+      ["listeZaehlerstaende", (a) => zaehlerstaende.listeZaehlerstaende(a, za.id)],
+      ["holeZaehlerstand", (a) => zaehlerstaende.holeZaehlerstand(a, zs.id)],
+      ["legeZaehlerstandAn", (a) => zaehlerstaende.legeZaehlerstandAn(a, za.id, { datum: "2024-02-01", stand: "2" })],
+      ["aendereZaehlerstand", (a) => zaehlerstaende.aendereZaehlerstand(a, zs.id, 1, { datum: "2024-01-01", stand: "2" })],
+      ["loescheZaehlerstand", (a) => zaehlerstaende.loescheZaehlerstand(a, zs.id)],
+      ["listeUebergabeprotokolle", (a) => uebergabeprotokolle.listeUebergabeprotokolle(a, b.mvA.id)],
+      ["holeUebergabeprotokoll", (a) => uebergabeprotokolle.holeUebergabeprotokoll(a, up.id)],
+      ["ladeUebergabeAnsicht", (a) => uebergabeAnsicht.ladeUebergabeAnsicht(a, up.id)],
+      ["legeUebergabeprotokollAn", (a) => uebergabeprotokolle.legeUebergabeprotokollAn(a, b.mvA.id, { art: "AUSZUG" })],
+      ["aendereUebergabeprotokoll", (a) => uebergabeprotokolle.aendereUebergabeprotokoll(a, up.id, 1, { anwesende: "X" })],
+      ["schliesseUebergabeAb", (a) => uebergabeprotokolle.schliesseUebergabeAb(a, up.id, 1)],
+      ["verwerfeUebergabeEntwurf", (a) => uebergabeprotokolle.verwerfeUebergabeEntwurf(a, up.id)],
+      ["loescheUebergabeprotokoll", (a) => uebergabeprotokolle.loescheUebergabeprotokoll(a, up.id)],
+      ["fuegeUebergabeFotoHinzu", (a) => uebergabeDateien.fuegeUebergabeFotoHinzu(a, up.id, bild, {})],
+      ["entferneUebergabeFoto", (a) => uebergabeDateien.entferneUebergabeFoto(a, uf.foto.id)],
+      ["setzeUnterschrift", (a) => uebergabeDateien.setzeUnterschrift(a, up.id, 1, { rolle: "mieter", name: "X", bild: null })],
+      ["ladeUebergabeFoto", (a) => uebergabeDateien.ladeUebergabeFoto(a, up.id, uf.foto.id)],
+      ["ladeUebergabeUnterschrift", (a) => uebergabeDateien.ladeUebergabeUnterschrift(a, up.id, "mieter")],
       ["vermieterZustand", (a) => vermieterangaben.vermieterZustand(a)],
       ["listeVermieterangaben", (a) => vermieterangaben.listeVermieterangaben(a)],
       ["legeVermieterangabenAn", (a) => vermieterangaben.legeVermieterangabenAn(a, { name: "X", anschrift: "X", wohnobjektId: b.objekt.id })],

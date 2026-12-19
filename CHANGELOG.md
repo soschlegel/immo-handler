@@ -20,6 +20,26 @@ Mietvertrag erstellen: Am Mietverhältnis entsteht über ein Formular ein Wohnra
 - PDF-Grundlage `src/server/pdf/` mit pdfkit 0.21 (reines JavaScript, ohne Browser): Seitenrahmen A4, eingebettete Schrift Inter (statische Schnitte aus der Schrift der App), Kopf- und Fußzeile mit „Seite x von y“, Abschnitte ohne Zählung, Titel, Überschriften (nie allein am Seitenende), Absätze mit Randmarke, Listen, Tabellen mit wiederholtem Kopf, Hinweiskasten, Bilder, Unterschriftsfelder. `pdfkit` ist in `serverExternalPackages`, die Schriftdateien kommen über `outputFileTracingIncludes` ins Image.
 - Mustertext und Logik rein unter `src/lib/mietvertrag/` (Vorbelegung, Prüfregeln, Bausteine, Zusammenbau mit Nummerierung und Querverweisen), PDF-Satz in `src/server/mietvertrag/pdf.ts`.
 
+## 0.2.16 – 19.12.2026
+
+Zähler und Übergabeprotokoll: Zähler je Wohnung mit Ständen und Verbrauch; Übergabeprotokoll bei Ein- und Auszug am Handy.
+
+### Neu
+
+- Reiter **Zähler** an der Wohnung: Strom, Gas, Kalt-/Warmwasser, Wärme, Heizkostenverteiler mit Zählernummer (je Ort und Art eindeutig), Einheit nach Art; Stände mit Datum und Quelle (Ablesung, Abrechnung, manuell, Übergabe), neueste zuerst mit Verbrauch seit dem vorherigen Stand. Ein Stand unter dem letzten früheren ist erlaubt, verlangt aber eine Notiz und wird gekennzeichnet. Allgemeinzähler auf der Seite des Wohnobjekts.
+- **Übergaben** am Mietverhältnis: Protokoll bei Einzug und Auszug, aufgenommen als Schrittfolge fürs Handy (Angaben, Zählerstände mit letztem Stand als Hinweis und Zähler direkt anlegen, Schlüssel, Räume mit Zustand, Mängeln und Kamera-Fotos, Zusammenfassung, Unterschriften von Vermieter und Mieter im Zeichenfeld). Jeder Schritt speichert sofort; ändert sich der Inhalt nach dem Unterschreiben, werden die Unterschriften zurückgesetzt. „Abschließen“ (mit Rückfrage) legt die Zählerstände mit Quelle „Übergabe“ an; danach ist das Protokoll unveränderlich. Je Mietverhältnis ein abgeschlossenes Einzugs- und Auszugsprotokoll; Entwürfe lassen sich verwerfen, abgeschlossene löscht nur ein Administrator.
+- **Druckansicht** `/uebergaben/[id]/drucken` ohne Navigation (A4, Räume nicht über Seitenumbrüche geteilt), drucken oder als PDF speichern über den Browser.
+- Mieter-Bereich: Reiter „Übergaben“ mit den abgeschlossenen Protokollen des eigenen Mietverhältnisses samt Fotos und Unterschriften.
+- REST und MCP: Arten `zaehler` und `zaehlerstaende` (lesen, anlegen, ändern mit `base_version`), `uebergabeprotokolle` nur lesend ohne Bilddaten (`liste_uebergabeprotokolle`, `get_uebergabeprotokoll`).
+- Hilfe-Abschnitt „Zähler und Übergabeprotokoll“ (Internetverbindung am Übergabeort nötig; Unterschrift am Gerät ist keine qualifizierte elektronische Signatur), Hinweis in der Mieter-Hilfe.
+
+### Intern
+
+- Migration `zaehler_uebergabe` (rein ergänzend): Tabellen `Zaehler`, `Zaehlerstand`, `Uebergabeprotokoll`, `ProtokollFoto`; CHECKs für genau einen Ort, Quelle `UEBERGABE` genau mit Protokoll, vollständigen Abschluss; Teil-Eindeutigkeit „ein abgeschlossenes Protokoll je Mietverhältnis und Art“.
+- Dateiablage: `raeumeDateiAuf` zählt Fotos und Unterschriften der Protokolle mit. Datei-Routen `/api/uebergaben/[id]/…` und `/api/mein/uebergaben/[id]/…` (`nosniff`, `private, no-store`).
+- Löschsperren: Zähler an Wohnung und Wohnobjekt, Übergabeprotokolle am Mietverhältnis.
+- Daten der Protokoll-Ansicht an einer Stelle (`ladeUebergabeAnsicht` in `src/server/dienste/uebergabe-ansicht.ts`) für Ansicht, Druck, Mieter-Bereich und einen späteren PDF-Export.
+
 ## 0.2.15 – 19.12.2026
 
 Suchquellen: Die Suche findet auch Aufgaben und Verträge.

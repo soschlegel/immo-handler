@@ -23,6 +23,11 @@ export default async function MeinHilfeSeite() {
             Vermieterin oder Ihren Vermieter.
           </p>
           <p>
+            <strong>Übergaben:</strong> Unter „Übergaben“ finden Sie die abgeschlossenen Übergabeprotokolle zu Ein- und
+            Auszug mit Zählerständen, Schlüsseln, Fotos und Unterschriften. Die Unterschriften wurden am Gerät gezeichnet
+            und sind als Bild gespeichert.
+          </p>
+          <p>
             <strong>Passwort vergessen?</strong> Bitten Sie Ihre Vermieterin oder Ihren Vermieter um einen neuen Link.
             Ihr Passwort ändern Sie unter <strong>Konto</strong>; dort können Sie auch einen zweiten Faktor (Code aus
             einer Authenticator-App) einrichten.

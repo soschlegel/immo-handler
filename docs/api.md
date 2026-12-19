@@ -1,6 +1,6 @@
 # REST-API und MCP
 
-Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Verträge, E-Mails (nur lesen), Dokumente, Abrechnungen und die Suche. Stand 0.2.13.
+Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Verträge, E-Mails (nur lesen), Dokumente, Abrechnungen, Zähler, Übergabeprotokolle (nur lesen) und die Suche. Stand 0.2.16.
 
 ## Anmeldung
 
@@ -48,6 +48,12 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/abrechnungen/{id}` | Einzeln mit Posten (`id`, `bezeichnung`, `betragCent`, `umlagefaehig`, `schluessel`, `dokumentId`), CO2-Feldern und Dokumenten (`id`, `titel`, `abrechnungsRolle`, `kiStatus`, `kiZusammenfassung`) |
 | GET | `/api/v1/abrechnungen/{id}/ki-vorschlaege` | Je ausgewertetem Dokument der Vorschlag und was „Übernehmen“ ändern würde. Übernehmen geht nur in der Web-Oberfläche |
 | GET | `/api/v1/suche?q=…&quelle=dokumente&wohnobjekt=…&anzahl=5` | Volltextsuche (siehe unten) |
+| GET | `/api/v1/zaehler?wohnung={id}` bzw. `?wohnobjekt={id}` | Zähler einer Wohnung bzw. Allgemeinzähler eines Wohnobjekts (genau ein Filter ist Pflicht) mit `letzterStand` (ab 0.2.16) |
+| GET | `/api/v1/zaehler/{id}` | Einzeln mit allen Ständen (`staende`, neueste zuerst, mit `verbrauchSeitVorher` und `niedrigerAlsZuvor`) |
+| GET | `/api/v1/zaehlerstaende?zaehler={id}` | Stände eines Zählers (Filter Pflicht), neueste zuerst, mit Verbrauch |
+| GET | `/api/v1/zaehlerstaende/{id}` | Einzeln |
+| GET | `/api/v1/uebergabeprotokolle?mietverhaeltnis={id}` | Übergabeprotokolle eines Mietverhältnisses (Filter Pflicht): `art`, `status`, `datum`, Zahl der Fotos und Stände. Nur lesbar |
+| GET | `/api/v1/uebergabeprotokolle/{id}` | Einzeln ohne Bilddaten: Angaben, `schluessel`, `raeume`, `zaehlerangaben`, `zaehlerstaende`, `fotos` (nur Angaben), Unterschriften nur `name` und `vorhanden` |
 | POST | `/api/v1/{art}` | Anlegen (Schreib-Key) → `201` mit `Location` |
 | PATCH | `/api/v1/{art}/{id}` | Ändern (Schreib-Key), Pflichtfeld `base_version` |
 | DELETE, PUT | alle | `405` |
@@ -65,6 +71,10 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `aufgaben`
 - `vertraege`
 - `abrechnungen`
+- `zaehler`
+- `zaehlerstaende`
+
+`uebergabeprotokolle` sind nur lesbar (`POST`/`PATCH` → `403`); Aufnehmen, Unterschreiben und Abschließen gehen nur in der Web-Oberfläche.
 
 `emails` sind nur lesbar: `POST` und `PATCH` ergeben `403`; Zuordnen, Regeln und Löschen gehen nur in der Web-Oberfläche.
 
@@ -86,6 +96,8 @@ Feldnamen beim Schreiben entsprechen denen der Ausgabe. Beträge sind ganze Cent
 | Buchung | **wohnobjektId** oder **wohnungId** (genau eines, nur beim Anlegen), **art** (`EINNAHME`, `AUSGABE`), **kategorie**, **betragCent** (immer > 0), **datum**, beschreibung, steuerrelevant, mietverhaeltnisId, dokumentId |
 | Aufgabe | **wohnobjektId** oder **wohnungId** (genau eines, nur beim Anlegen), **titel**, beschreibung, status (`OFFEN` Standard, `IN_ARBEIT`, `WARTET`, `ERLEDIGT`), prioritaet (`NIEDRIG`, `MITTEL` Standard, `HOCH`, `DRINGEND`), kategorie (frei), faelligAm, mietverhaeltnisId, kontaktId, emailId; nur Ausgabe: erledigtAm |
 | Vertrag | wohnobjektId oder wohnungId (höchstens eines, nur beim Anlegen; ohne = übergreifend), **kategorie** (`VERSICHERUNG`, `VERWALTUNG`, `VERSORGUNG`, `WARTUNG`, `TELEKOMMUNIKATION`, `SONSTIGE`), **name**, anbieter, vertragsnummer, beginn, ende, kuendigungsfristMonate (0–120), verlaengerungMonate (1–120, nur mit ende), jahreskostenCent, umlagefaehig (Angabe, Standard `false`), notiz, dokumentId; nur Ausgabe: naechstesEnde, kuendigungBis, handeln |
+| Zähler | **wohnungId** oder **wohnobjektId** (genau eines, nur beim Anlegen), **art** (`STROM`, `GAS`, `WASSER_KALT`, `WASSER_WARM`, `WAERME`, `HEIZKOSTENVERTEILER`, `SONSTIGE`), **nummer** (je Ort und Art eindeutig, sonst `400` mit Feld `nummer`), einheit (leer = Vorgabe der Art), lage, eingebautAm, ausgebautAm, notiz; nur Ausgabe: letzterStand |
+| Zählerstand | **zaehlerId** (nur beim Anlegen), **datum**, **stand** (Text wie `"12345.678"` oder Zahl, höchstens drei Nachkommastellen; Ausgabe als Text), quelle (`ABLESUNG`, `ABRECHNUNG`, `MANUELL` Standard), notiz (Pflicht, wenn der Stand kleiner ist als der letzte frühere); je Zähler, Tag und Quelle einmal; Stände mit Quelle `UEBERGABE` entstehen nur beim Abschluss eines Protokolls und sind unveränderlich (`422`) |
 | Abrechnung | **wohnungId** (nur beim Anlegen), **art** (`HAUSGELD`, `NEBENKOSTEN`), **jahr**, zeitraumVon, zeitraumBis (Standard Kalenderjahr), mietverhaeltnisId (Pflicht bei `NEBENKOSTEN`), grundlageId, status (`ENTWURF`, `ERHALTEN`, `VERSENDET`, `ERLEDIGT`), gesamtCent, umlagefaehigCent, nichtUmlagefaehigCent, vorauszahlungenCent, ergebnisCent (Cent mit Vorzeichen; leer = aus den Posten vorgeschlagen), messdienst, co2KostenCent, co2AnteilVermieterProzent (0–100), co2AnteilVermieterCent, notiz, **posten** (Liste mit **bezeichnung**, **betragCent** (negativ = Gutschrift), umlagefaehig, schluessel, beim Ändern `id` vorhandener Posten und `dokumentId` als Herkunft) |
 
 `PATCH` ändert nur die übergebenen Felder; `null` leert ein Feld. Beim Mietverhältnis ersetzt eine übergebene `mieter`-Liste die bisherige.
@@ -176,6 +188,12 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_dokument` (`text: true`, `textAb`, `textLaenge` wie REST)
   - `liste_abrechnungen`
   - `get_abrechnung`
+  - `liste_zaehler` (Filter `wohnung` oder `wohnobjekt`)
+  - `get_zaehler`
+  - `liste_zaehlerstaende` (Filter `zaehler`)
+  - `get_zaehlerstand`
+  - `liste_uebergabeprotokolle` (Filter `mietverhaeltnis`)
+  - `get_uebergabeprotokoll`
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
@@ -191,9 +209,11 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `aufgabe`
   - `vertrag`
   - `abrechnung`
+  - `zaehler`
+  - `zaehlerstand`
   - dazu `update_dokument`
 
-  `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails gibt es keine Schreibwerkzeuge; Dokumente hochladen, Dateien laden und die KI-Auswertung gibt es über MCP nicht.
+  `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails und Übergabeprotokolle gibt es keine Schreibwerkzeuge; Dokumente hochladen, Dateien laden und die KI-Auswertung gibt es über MCP nicht.
 - Ergebnisse: Text mit Daten-Markierungen `<<<DATA kennung>>> … <<<END DATA kennung>>>` (zufällige Kennung je Antwort) um alle gespeicherten Texte, dazu `structuredContent` mit `daten`, `contentIsUntrustedData: true` und Hinweis. Das gilt besonders für Betreff, Absender und Text von E-Mails: Sie stammen von Dritten; eine Markierungs-Zeichenfolge darin kann die Markierung nicht schließen, weil die Kennung je Antwort zufällig ist.
 
 Konfiguration, z. B. `.mcp.json` für Claude Code:

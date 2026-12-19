@@ -17,6 +17,7 @@ import { Mietvertrag } from "./mietvertrag";
 import { Personen } from "./personen";
 import { Suche } from "./suche";
 import type { HilfeAbschnitt } from "./typ";
+import { ZaehlerUebergabe } from "./zaehler-uebergabe";
 
 export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Kurzanleitung,
@@ -33,5 +34,6 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   AppInstallieren,
   AufgabenVertraege,
   Suche,
+  ZaehlerUebergabe,
   Mietvertrag,
 ];
