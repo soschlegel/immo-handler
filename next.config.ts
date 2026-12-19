@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: "26mb",
   },
   poweredByHeader: false,
+  // PDF-Erzeugung (src/server/pdf): pdfkit lädt Teile zur Laufzeit relativ zu seinem Paketordner und bleibt deshalb
+  // ungebündelt; die Schriftdateien liest der Server aus dem Repository und das Image braucht sie (Mietvertrag erzeugen).
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: { "/mietvertraege/*": ["./src/server/pdf/schriften/*"] },
   // Einladungslinks enthalten ein Token: Pfade unter /einladung/ nie ins Anfrage-Log schreiben.
   // Aufrufe von Server Actions nicht protokollieren (ihre Argumente enthalten z. B. Passwörter).
   logging: { incomingRequests: { ignore: [/^\/einladung\//] }, serverFunctions: false },

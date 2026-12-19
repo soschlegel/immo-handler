@@ -1,0 +1,62 @@
+// Zusammenbau des Vertragstexts aus den Bausteinen der Vorlage. Reine Funktion (Vorschau im Browser, PDF auf dem Server).
+
+import { formatiereDatum } from "@/lib/datum";
+import type { Werte } from "./angaben";
+import { Kontext, nummeriere, type Vertrag } from "./vertrag";
+import { BAUSTEINE, VORLAGE } from "./vorlage";
+
+export const VERTRAGSTITEL = "Mietvertrag über Wohnraum";
+
+/** Setzt den Vertrag zusammen. Fehlende Pflichtangaben erscheinen als „[fehlt: …]“ und stehen in `luecken`. */
+export function setzeVertrag(w: Werte): Vertrag {
+  const k = new Kontext(w);
+  const a = w.angaben;
+  const v = a.vermieter;
+
+  const vermieter = [
+    k.t(v.name, "Name des Vermieters"),
+    k.t(v.anschrift, "Anschrift des Vermieters").replace(/\s*\n\s*/g, ", "),
+    ...(v.vertreter.trim() ? [`vertreten durch ${v.vertreter.trim()}`] : []),
+    ...[v.email.trim() && `E-Mail: ${v.email.trim()}`, v.telefon.trim() && `Telefon: ${v.telefon.trim()}`].filter(Boolean),
+  ];
+  const mieter = (w.mieter.length ? w.mieter : [{ name: "", geburtsdatum: null, anschrift: "" }]).map((m, i) => [
+    k.t(m.name, `Name von Mieter ${i + 1}`),
+    ...(m.geburtsdatum ? [`geboren am ${formatiereDatum(m.geburtsdatum)}`] : []),
+    ...(m.anschrift ? [`bisherige Anschrift: ${m.anschrift.replace(/\s*\n\s*/g, ", ")}`] : []),
+  ]);
+
+  const paragraphen = nummeriere(BAUSTEINE.map((b) => b(k)).filter((b) => b !== null));
+
+  const anlagen = [
+    ...(a.zustand.protokoll ? ["Übergabeprotokoll (bei Übergabe der Wohnung)"] : []),
+    ...(a.anlagen.hausordnung ? ["Hausordnung"] : []),
+    ...(a.anlagen.datenschutz ? ["Datenschutzhinweise"] : []),
+    ...a.anlagen.weitere
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+  ];
+
+  const vermieterName = v.name.trim() + (v.vertreter.trim() ? `, vertreten durch ${v.vertreter.trim()}` : "");
+  const unterschriften = [
+    { beschriftung: "Vermieter", name: vermieterName },
+    ...w.mieter.map((m, i) => ({ beschriftung: w.mieter.length > 1 ? `Mieter ${i + 1}` : "Mieter", name: m.name })),
+  ];
+
+  return {
+    titel: VERTRAGSTITEL,
+    vorlage: { ...VORLAGE },
+    parteien: { vermieter, mieter },
+    paragraphen,
+    anlagen,
+    abschluss: { ort: a.abschluss.ort.trim(), datum: w.abschlussDatum ? formatiereDatum(w.abschlussDatum) : "" },
+    unterschriften,
+    luecken: k.luecken,
+  };
+}
+
+/** Kurzbezeichnung der Mietsache für Kopfzeile und Titel des Dokuments. */
+export function mietsacheKurz(w: Werte): string {
+  const m = w.angaben.mietsache;
+  return [m.bezeichnung.trim(), [m.strasse.trim(), m.ort.trim()].filter(Boolean).join(", ")].filter(Boolean).join(" – ");
+}

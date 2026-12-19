@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.17 – 19.12.2026
+
+Mietvertrag erstellen: Am Mietverhältnis entsteht über ein Formular ein Wohnraummietvertrag als PDF.
+
+### Neu
+
+- Mietverhältnis › **Mietvertrag erstellen** (ab Bearbeiter, nur Web-Oberfläche): Entwurf vorbelegt aus Vermieter-Angaben, Wohnobjekt, Wohnung, Mietern, Kaltmiete, Vorauszahlung, Kaution und Beginn. Formular unter `/mietvertraege/[id]` in neun Abschnitten (Parteien, Mietsache, Mietzeit, Miete, Betriebskosten, Zahlung und Kaution, Zustand und Reparaturen, Anlagen und Sondervereinbarungen, Ort und Datum), Fehler und Warnungen direkt am Feld, Zwischenspeichern, Vorschau des Vertragstexts, „Vertrag erzeugen“ mit Rückfrage.
+- Wahlmöglichkeiten: unbefristet, mit beiderseitigem Kündigungsverzicht (höchstens vier Jahre) oder Zeitmietvertrag mit gesetzlichem Grund; Angabe zur Mietpreisbremse; gesetzliche Mieterhöhung, Staffel- oder Indexmiete; Betriebskosten als Vorauszahlung oder Pauschale, Heizkosten getrennt; Lastschrift; Bar-, Sparbuch- oder Bürgschaftskaution; Zustand bei Übergabe; Schönheitsreparaturen gesetzlich oder (nur bei renovierter Übergabe) laufend beim Mieter; Kleinreparaturen mit Grenzen je Fall und Jahr; Anlagen; Sondervereinbarungen.
+- Das PDF (Hinweisblatt „nicht Teil des Vertrags“, dann der Vertrag mit Seitenzahlen und Unterschriftsfeldern) wird als Dokument der Kategorie „Mietvertrag“ am Mietverhältnis abgelegt; der Entwurf ist danach gesperrt und lässt sich als neuer Entwurf kopieren. Der Vertragstext ist ein eigener Mustertext der App (Vorlage 1.0), keine Rechtsberatung.
+- Einstellungen › **Vermieter**: Name, Anschrift, Vertretung, Kontakt und Bankverbindung (IBAN mit Prüfziffer) für alle Wohnobjekte, optional abweichend je Wohnobjekt; ändern nur Administratoren, alle anderen sehen nur, ob Angaben vorhanden sind.
+- Hilfe-Abschnitt „Mietvertrag erstellen“.
+
+### Intern
+
+- Datenmodell: `Vermieterangaben`, `Mietvertragsentwurf` (Angaben als JSON mit versioniertem Zod-Schema, Vorlagenversion, Status `ENTWURF`/`ERZEUGT`, Dokument `SET NULL`); Entwürfe zählen zur Löschsperre des Mietverhältnisses. Migration `mietvertrag`.
+- PDF-Grundlage `src/server/pdf/` mit pdfkit 0.21 (reines JavaScript, ohne Browser): Seitenrahmen A4, eingebettete Schrift Inter (statische Schnitte aus der Schrift der App), Kopf- und Fußzeile mit „Seite x von y“, Abschnitte ohne Zählung, Titel, Überschriften (nie allein am Seitenende), Absätze mit Randmarke, Listen, Tabellen mit wiederholtem Kopf, Hinweiskasten, Bilder, Unterschriftsfelder. `pdfkit` ist in `serverExternalPackages`, die Schriftdateien kommen über `outputFileTracingIncludes` ins Image.
+- Mustertext und Logik rein unter `src/lib/mietvertrag/` (Vorbelegung, Prüfregeln, Bausteine, Zusammenbau mit Nummerierung und Querverweisen), PDF-Satz in `src/server/mietvertrag/pdf.ts`.
+
 ## 0.2.15 – 19.12.2026
 
 Suchquellen: Die Suche findet auch Aufgaben und Verträge.

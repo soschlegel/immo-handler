@@ -13,6 +13,7 @@ import { KiEinrichten } from "./ki-einrichten";
 import { Kontakte } from "./kontakte";
 import { Kurzanleitung } from "./kurzanleitung";
 import { MieterZugang } from "./mieter-zugang";
+import { Mietvertrag } from "./mietvertrag";
 import { Personen } from "./personen";
 import { Suche } from "./suche";
 import type { HilfeAbschnitt } from "./typ";
@@ -32,4 +33,5 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   AppInstallieren,
   AufgabenVertraege,
   Suche,
+  Mietvertrag,
 ];

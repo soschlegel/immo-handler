@@ -8,6 +8,7 @@ import { GmailAbschnittInhalt } from "@/components/einstellungen/gmail-abschnitt
 import { KiEndpunktListe } from "@/components/einstellungen/ki-abschnitt";
 import { KiEndpunktDialog } from "@/components/einstellungen/ki-endpunkte";
 import { PersonEinladen, PersonenTabelle } from "@/components/einstellungen/personen";
+import { VermieterListe, VermieterZustand } from "@/components/einstellungen/vermieter-abschnitt";
 import { Meldung } from "@/components/ui/meldung";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
@@ -20,6 +21,8 @@ import { listeApiKeys, MAX_AKTIVE_KEYS } from "@/server/dienste/api-keys";
 import { gmailZustand } from "@/server/dienste/gmail-verbindung";
 import { kiZustand, listeKiEndpunkte } from "@/server/dienste/ki-endpunkte";
 import { listePersonen } from "@/server/dienste/nutzer";
+import { listeVermieterangaben, vermieterZustand } from "@/server/dienste/vermieterangaben";
+import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
 import { keyStatus, type KeyStatus } from "@/server/schnittstellen/key-format";
 
 export const metadata: Metadata = { title: "Einstellungen" };
@@ -88,13 +91,16 @@ export default async function EinstellungenSeite({ searchParams }: PageProps<"/e
   const { gmail: gmailMeldung } = await searchParams;
   // Verwaltung nur in der Web-Sitzung als ADMIN (Dienste prüfen das ebenfalls).
   const istAdmin = akteur.art === "sitzung" && akteur.nutzer.rolle === "ADMIN";
-  const [keys, basis, personen, kiEndpunkte, ki, gmail] = await Promise.all([
+  const [keys, basis, personen, kiEndpunkte, ki, gmail, vermieter, objekte, vermieterStand] = await Promise.all([
     listeApiKeys(akteur),
     basisAdresse(),
     istAdmin ? listePersonen(akteur) : null,
     istAdmin ? listeKiEndpunkte(akteur) : null,
     istAdmin ? kiZustand(akteur) : null,
     istAdmin ? gmailZustand(akteur) : null,
+    istAdmin ? listeVermieterangaben(akteur) : null,
+    istAdmin ? listeWohnobjekte(akteur) : null,
+    vermieterZustand(akteur),
   ]);
   const jetzt = new Date();
   const mcpAdresse = `${basis}/api/mcp`;
@@ -268,6 +274,18 @@ export default async function EinstellungenSeite({ searchParams }: PageProps<"/e
             </p>
           </Abschnitt>
         )}
+
+        <Abschnitt
+          id="vermieter"
+          titel="Vermieter"
+          beschreibung="Name, Anschrift und Bankverbindung des Vermieters für neue Mietverträge. Abweichende Angaben je Wohnobjekt sind möglich."
+        >
+          {vermieter && objekte ? (
+            <VermieterListe angaben={vermieter} wohnobjekte={objekte.map((o) => ({ id: o.id, name: o.name }))} />
+          ) : (
+            <VermieterZustand zustand={vermieterStand} />
+          )}
+        </Abschnitt>
 
         {istAdmin && (
           <Abschnitt

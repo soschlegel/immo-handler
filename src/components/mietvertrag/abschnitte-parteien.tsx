@@ -1,0 +1,138 @@
+"use client";
+
+// Formularabschnitte „Vertragsparteien“ und „Mietsache“.
+
+import { Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { RAEUME, RAUM_TEXT } from "@/lib/mietvertrag/angaben";
+import { Abschnitt, Feld, Meldungen, useFormular, Zwischentitel } from "./formular-felder";
+
+/** Knopf zum Entfernen einer Zeile einer Liste. */
+export function Entfernen({ beschriftung, onClick }: { beschriftung: string; onClick: () => void }) {
+  const { gesperrt } = useFormular();
+  return (
+    <Button variante="geist" groesse="icon" aria-label={beschriftung} title={beschriftung} onClick={onClick} disabled={gesperrt}>
+      <Trash2 aria-hidden />
+    </Button>
+  );
+}
+
+export function Hinzufuegen({ text, onClick }: { text: string; onClick: () => void }) {
+  const { gesperrt } = useFormular();
+  return (
+    <div className="sm:col-span-2">
+      <Button variante="sekundaer" groesse="klein" onClick={onClick} disabled={gesperrt}>
+        <Plus aria-hidden />
+        {text}
+      </Button>
+    </div>
+  );
+}
+
+export function AbschnittParteien() {
+  const { a, setze, meldungen } = useFormular();
+  return (
+    <Abschnitt id="parteien" titel="1. Vertragsparteien" beschreibung="Vermieter aus den Einstellungen, Mieter aus dem Mietverhältnis. Änderungen gelten nur für diesen Vertrag.">
+      <Zwischentitel>Vermieter</Zwischentitel>
+      <Feld pfad="vermieter.name" beschriftung="Name oder Firma" pflicht breit />
+      <Feld pfad="vermieter.anschrift" beschriftung="Anschrift" typ="textbereich" zeilen={2} pflicht breit />
+      <Feld pfad="vermieter.vertreter" beschriftung="Vertreten durch" hinweis="optional, z. B. Hausverwaltung" breit />
+      <Feld pfad="vermieter.email" beschriftung="E-Mail" typ="email" />
+      <Feld pfad="vermieter.telefon" beschriftung="Telefon" typ="tel" />
+
+      <Zwischentitel>Mieter</Zwischentitel>
+      {a.mieter.map((_, i) => (
+        <div key={i} className="grid gap-3 rounded-lg border border-rand p-3 sm:col-span-2 sm:grid-cols-[1fr_11rem_auto]">
+          <Feld pfad={`mieter.${i}.name`} beschriftung={`Mieter ${i + 1}: Name`} pflicht />
+          <Feld pfad={`mieter.${i}.geburtsdatum`} beschriftung="Geburtsdatum" typ="datum" />
+          <div className="flex items-end justify-end">
+            <Entfernen beschriftung={`Mieter ${i + 1} entfernen`} onClick={() => setze("mieter", a.mieter.filter((__, j) => j !== i))} />
+          </div>
+          <Feld pfad={`mieter.${i}.anschrift`} beschriftung="Bisherige Anschrift" className="sm:col-span-3" />
+        </div>
+      ))}
+      <div className="sm:col-span-2">
+        <Meldungen m={meldungen("mieter")} />
+      </div>
+      {a.mieter.length < 10 && (
+        <Hinzufuegen text="Mieter hinzufügen" onClick={() => setze("mieter", [...a.mieter, { name: "", geburtsdatum: "", anschrift: "" }])} />
+      )}
+    </Abschnitt>
+  );
+}
+
+export function AbschnittMietsache() {
+  const { a, setze, gesperrt } = useFormular();
+  const raeume = a.mietsache.raeume;
+  return (
+    <Abschnitt id="mietsache" titel="2. Mietsache">
+      <Feld
+        pfad="mietsache.art"
+        beschriftung="Art"
+        typ="auswahl"
+        optionen={[
+          { wert: "WOHNUNG", text: "Wohnung" },
+          { wert: "EIGENTUMSWOHNUNG", text: "Eigentumswohnung" },
+          { wert: "ANDERES", text: "Anderes" },
+        ]}
+      />
+      {a.mietsache.art === "ANDERES" ? (
+        <Feld pfad="mietsache.artText" beschriftung="Art (im Satz)" platzhalter="z. B. das Apartment" pflicht />
+      ) : (
+        <div className="hidden sm:block" />
+      )}
+      <Feld pfad="mietsache.bezeichnung" beschriftung="Bezeichnung" pflicht />
+      <Feld pfad="mietsache.lage" beschriftung="Lage" platzhalter="z. B. 2. OG links" />
+      <Feld pfad="mietsache.strasse" beschriftung="Straße und Hausnummer" pflicht breit />
+      <Feld pfad="mietsache.plz" beschriftung="PLZ" pflicht />
+      <Feld pfad="mietsache.ort" beschriftung="Ort" pflicht />
+      <Feld pfad="mietsache.wohnflaeche" beschriftung="Wohnfläche in m²" typ="zahl" />
+      <Feld pfad="mietsache.zimmer" beschriftung="Zimmer" typ="zahl" />
+
+      <fieldset className="sm:col-span-2">
+        <legend className="mb-1.5 text-sm font-medium">Mitvermietete Räume und Flächen</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {RAEUME.map((r) => (
+            <label key={r} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={raeume.includes(r)}
+                disabled={gesperrt}
+                onChange={(e) =>
+                  setze("mietsache.raeume", e.target.checked ? RAEUME.filter((x) => x === r || raeume.includes(x)) : raeume.filter((x) => x !== r))
+                }
+                className="size-4 accent-akzent"
+              />
+              {RAUM_TEXT[r]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Feld
+        pfad="mietsache.raeumeText"
+        beschriftung="Nähere Angaben"
+        hinweis="z. B. Kellerraum Nr. 4, Stellplatz Nr. 12; bei „Sonstiges“ Pflicht. Ein Stellplatz ist in der Grundmiete enthalten."
+        pflicht={raeume.includes("SONSTIGES")}
+        breit
+      />
+
+      <Zwischentitel>Schlüssel</Zwischentitel>
+      {a.mietsache.schluessel.map((_, i) => (
+        <div key={i} className="grid grid-cols-[1fr_6rem_auto] items-start gap-3 sm:col-span-2">
+          <Feld pfad={`mietsache.schluessel.${i}.art`} beschriftung="Schlüssel" />
+          <Feld pfad={`mietsache.schluessel.${i}.anzahl`} beschriftung="Anzahl" typ="zahl" />
+          <div className="pt-7">
+            <Entfernen
+              beschriftung={`Schlüssel ${i + 1} entfernen`}
+              onClick={() => setze("mietsache.schluessel", a.mietsache.schluessel.filter((__, j) => j !== i))}
+            />
+          </div>
+        </div>
+      ))}
+      {a.mietsache.schluessel.length < 20 && (
+        <Hinzufuegen text="Schlüssel hinzufügen" onClick={() => setze("mietsache.schluessel", [...a.mietsache.schluessel, { art: "", anzahl: "" }])} />
+      )}
+      <p className="text-xs text-gedaempft sm:col-span-2">Die Mietsache dient nur Wohnzwecken; das steht fest im Vertrag.</p>
+    </Abschnitt>
+  );
+}

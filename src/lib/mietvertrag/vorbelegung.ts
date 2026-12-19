@@ -1,0 +1,97 @@
+// Vorbelegung eines neuen Mietvertragsentwurfs aus dem Datenmodell. Reine Funktion.
+
+import { datumZuEingabe } from "@/lib/datum";
+import { centZuEingabe } from "@/lib/geld";
+import { formatiereIban } from "@/lib/iban";
+import { leereAngaben, type Angaben } from "./angaben";
+
+export interface VorbelegungsModell {
+  vermieter: {
+    name: string;
+    anschrift: string;
+    vertretenDurch: string | null;
+    email: string | null;
+    telefon: string | null;
+    iban: string | null;
+    kontoinhaber: string | null;
+    bank: string | null;
+  } | null;
+  wohnobjekt: { strasse: string; plz: string; ort: string };
+  wohnung: {
+    bezeichnung: string;
+    lage: string | null;
+    wohnflaecheQm: string | null;
+    zimmer: string | null;
+    wegNummer: string | null;
+    miteigentumsanteil: string | null;
+  };
+  mietverhaeltnis: {
+    beginn: Date;
+    kaltmieteCent: number;
+    nebenkostenVorauszahlungCent: number | null;
+    kautionCent: number | null;
+  };
+  mieter: { name: string }[];
+}
+
+/** Zahl aus der Datenbank („65.5“) für das Formular („65,5“). */
+function dezimal(wert: string | null): string {
+  return wert ? wert.replace(".", ",") : "";
+}
+
+/** Jahresgrenze für Kleinreparaturen als Vorgabe: 6 % der Jahresgrundmiete, auf volle 10 € abgerundet. */
+export function vorgabeKleinreparaturJahr(grundmieteCent: number): number {
+  return Math.floor((grundmieteCent * 12 * 0.06) / 1000) * 1000;
+}
+
+export const VORGABE_KLEINREPARATUR_EINZEL_CENT = 10_000;
+
+export function vorbelegung(m: VorbelegungsModell): Angaben {
+  const a = leereAngaben();
+  const v = m.vermieter;
+  if (v) {
+    a.vermieter = {
+      name: v.name,
+      anschrift: v.anschrift,
+      vertreter: v.vertretenDurch ?? "",
+      email: v.email ?? "",
+      telefon: v.telefon ?? "",
+    };
+    a.zahlung = {
+      iban: v.iban ? formatiereIban(v.iban) : "",
+      inhaber: v.kontoinhaber ?? v.name,
+      bank: v.bank ?? "",
+      lastschrift: false,
+    };
+  }
+  a.mieter = m.mieter.map((x) => ({ name: x.name, geburtsdatum: "", anschrift: "" }));
+  const etw = Boolean(m.wohnung.wegNummer || m.wohnung.miteigentumsanteil);
+  a.mietsache = {
+    ...a.mietsache,
+    art: etw ? "EIGENTUMSWOHNUNG" : "WOHNUNG",
+    bezeichnung: m.wohnung.bezeichnung,
+    lage: m.wohnung.lage ?? "",
+    strasse: m.wohnobjekt.strasse,
+    plz: m.wohnobjekt.plz,
+    ort: m.wohnobjekt.ort,
+    wohnflaeche: dezimal(m.wohnung.wohnflaecheQm),
+    zimmer: dezimal(m.wohnung.zimmer),
+    raeume: ["KUECHE", "BAD"],
+    schluessel: [
+      { art: "Haustür", anzahl: "" },
+      { art: "Wohnungstür", anzahl: "" },
+      { art: "Briefkasten", anzahl: "" },
+    ],
+  };
+  a.mietzeit = { ...a.mietzeit, beginn: datumZuEingabe(m.mietverhaeltnis.beginn), art: "UNBEFRISTET" };
+  a.miete = { ...a.miete, grundmiete: centZuEingabe(m.mietverhaeltnis.kaltmieteCent) };
+  a.betriebskosten = { ...a.betriebskosten, betrag: centZuEingabe(m.mietverhaeltnis.nebenkostenVorauszahlungCent) };
+  a.kaution = { betrag: centZuEingabe(m.mietverhaeltnis.kautionCent), art: "BAR" };
+  a.kleinreparaturen = {
+    aktiv: false,
+    einzel: centZuEingabe(VORGABE_KLEINREPARATUR_EINZEL_CENT),
+    jahr: centZuEingabe(vorgabeKleinreparaturJahr(m.mietverhaeltnis.kaltmieteCent)),
+  };
+  a.abschluss = { ort: m.wohnobjekt.ort, datum: "" };
+  return a;
+}

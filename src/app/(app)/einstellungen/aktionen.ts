@@ -14,6 +14,7 @@ import {
 } from "@/server/dienste/ki-endpunkte";
 import { setzeImportzeitraum, stosseGmailAbrufAn, trenneGmailVerbindung } from "@/server/dienste/gmail-verbindung";
 import { aendereRolle, ladeEin, sperreAus } from "@/server/dienste/nutzer";
+import { aendereVermieterangaben, legeVermieterangabenAn, loescheVermieterangaben } from "@/server/dienste/vermieterangaben";
 
 /** Ergebnis des Anlegens: der Key steht nur in dieser einen Antwort. */
 export type KeyAnlegenErgebnis = AktionsErgebnis | { status: "neu"; key: string; name: string; zeitpunkt: number };
@@ -90,4 +91,20 @@ export async function trenneGmailAktion(_: AktionsErgebnis, daten: FormData): Pr
   const a = await fuehreAus((akteur) => trenneGmailVerbindung(akteur, text(daten, "id")));
   if (!a.ok) return a.ergebnis;
   redirect(`/einstellungen?gmail=${a.wert.widerrufFehler ? "getrennt-ohne-widerruf" : "getrennt"}#gmail`);
+}
+
+// Vermieter-Angaben für Mietverträge (nur ADMIN in der Web-Sitzung; die Rechte prüft der Dienst).
+
+export async function legeVermieterangabenAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => legeVermieterangabenAn(akteur, formularDaten(daten))));
+}
+
+export async function aendereVermieterangabenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(
+    await fuehreAus((akteur) => aendereVermieterangaben(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))),
+  );
+}
+
+export async function loescheVermieterangabenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => loescheVermieterangaben(akteur, text(daten, "id"))));
 }

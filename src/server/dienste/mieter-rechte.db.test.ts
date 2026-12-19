@@ -25,6 +25,7 @@ import * as hausverwaltungen from "./hausverwaltungen";
 import * as kiEndpunkte from "./ki-endpunkte";
 import * as kontakte from "./kontakte";
 import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mieter-test-hilfe";
+import * as mietvertraege from "./mietvertraege";
 import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as nutzer from "./nutzer";
@@ -32,6 +33,7 @@ import * as steuerReport from "./steuer-report";
 import * as suche from "./suche";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as uebersicht from "./uebersicht";
+import * as vermieterangaben from "./vermieterangaben";
 import * as vertraege from "./vertraege";
 import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
@@ -58,6 +60,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const buchungDaten = { art: "EINNAHME", kategorie: "MIETE", betrag: "1", datum: "2024-01-01" };
     const au = await aufgaben.legeAufgabeAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, titel: "Aufgabe A" });
     const ve = await vertraege.legeVertragAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, kategorie: "WARTUNG", name: "Vertrag A" });
+    const mvEntwurf = await mietvertraege.legeMietvertragsentwurfAn(n.admin.sitzung, b.mvA.id);
+    const vermieter = await vermieterangaben.legeVermieterangabenAn(n.admin.sitzung, { name: "V", anschrift: "A" });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
     const datei = { name: "x.txt", inhalt: new TextEncoder().encode("hallo") };
@@ -209,6 +213,18 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, { ort: eigene })],
       ["suche", (a) => suche.suche(a, { q: "Erika" })],
       ["suche (Ort eigenes Mietverhältnis)", (a) => suche.suche(a, { q: "Erika", ort: { art: "mietverhaeltnis", id: b.mvA.id } })],
+      ["vermieterZustand", (a) => vermieterangaben.vermieterZustand(a)],
+      ["listeVermieterangaben", (a) => vermieterangaben.listeVermieterangaben(a)],
+      ["legeVermieterangabenAn", (a) => vermieterangaben.legeVermieterangabenAn(a, { name: "X", anschrift: "X", wohnobjektId: b.objekt.id })],
+      ["aendereVermieterangaben", (a) => vermieterangaben.aendereVermieterangaben(a, vermieter.id, 1, { name: "X", anschrift: "X" })],
+      ["loescheVermieterangaben", (a) => vermieterangaben.loescheVermieterangaben(a, vermieter.id)],
+      ["listeMietvertraege (eigenes)", (a) => mietvertraege.listeMietvertraege(a, b.mvA.id)],
+      ["holeMietvertragsentwurf (eigenes)", (a) => mietvertraege.holeMietvertragsentwurf(a, mvEntwurf.id)],
+      ["legeMietvertragsentwurfAn", (a) => mietvertraege.legeMietvertragsentwurfAn(a, b.mvA.id)],
+      ["aendereMietvertragsentwurf", (a) => mietvertraege.aendereMietvertragsentwurf(a, mvEntwurf.id, 1, { angaben: "{}" })],
+      ["verwerfeMietvertragsentwurf", (a) => mietvertraege.verwerfeMietvertragsentwurf(a, mvEntwurf.id)],
+      ["kopiereMietvertragsentwurf", (a) => mietvertraege.kopiereMietvertragsentwurf(a, mvEntwurf.id)],
+      ["erzeugeMietvertrag", (a) => mietvertraege.erzeugeMietvertrag(a, mvEntwurf.id, 1)],
     ];
 
     const vorher = await db.auditLog.count();

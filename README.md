@@ -14,6 +14,7 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Hinweise für Agent
 | Anmeldung | Auth.js v5 mit GitHub und Google, Datenbank-Sitzungen | keine eigenen Passwörter; Sitzungen lassen sich serverseitig beenden |
 | Daten | Prisma mit PostgreSQL 17 | typsichere Abfragen, nachvollziehbare Migrationen; Postgres trägt auch Warteschlange und Volltextsuche |
 | Hintergrund | Worker aus demselben Code (`npm run worker`) | keine zusätzliche Infrastruktur |
+| PDF | pdfkit (reines JavaScript, serverseitig) | Mietverträge ohne Browser erzeugen; eingebettete Schrift, Tabellen, Seitenzahlen |
 | Tests | Vitest | schnell, ohne Konfigurationsaufwand für TypeScript |
 
 Der Aufbau folgt dem Digital Brain, damit dessen Muster übernommen werden können.

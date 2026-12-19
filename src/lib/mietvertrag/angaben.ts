@@ -1,0 +1,263 @@
+// Angaben eines Mietvertragsentwurfs (Paket „Mietvertrag erstellen“). Reine Funktionen, auch im Browser nutzbar.
+//
+// Gespeichert werden die Eingaben so, wie sie im Formular stehen (Beträge als „1.234,56“, Datum als „JJJJ-MM-TT“),
+// damit ein Entwurf auch mit unfertigen Eingaben zwischengespeichert werden kann. `werteAus` liest daraus die
+// Werte (Cent, Datum) und meldet Eingaben, die sich nicht lesen lassen. Das Zod-Schema ist versioniert
+// (`version`); ändert sich die Struktur, kommt eine neue Version mit Umwandlung in `leseAngaben` dazu.
+
+import { z } from "zod";
+import { leseDatum } from "@/lib/datum";
+import { leseEuro } from "@/lib/geld";
+import { leseIban } from "@/lib/iban";
+
+export const ANGABEN_VERSION = 1;
+
+export const MIETSACHE_ARTEN = ["WOHNUNG", "EIGENTUMSWOHNUNG", "ANDERES"] as const;
+export const RAEUME = [
+  "KUECHE",
+  "BAD",
+  "KELLER",
+  "DACHBODEN",
+  "ABSTELLRAUM",
+  "BALKON",
+  "STELLPLATZ",
+  "GARTEN",
+  "SONSTIGES",
+] as const;
+export const MIETZEIT_ARTEN = ["UNBEFRISTET", "ZEITMIETVERTRAG"] as const;
+export const BEFRISTUNGSGRUENDE = ["EIGENNUTZUNG", "BAUMASSNAHME", "DIENSTWOHNUNG"] as const;
+export const MIETPREISBREMSE = ["KEINE_ANGABE", "VORMIETE", "AUSNAHME"] as const;
+export const BREMSE_AUSNAHMEN = ["NEUBAU", "UMFASSENDE_MODERNISIERUNG", "MODERNISIERUNG"] as const;
+export const ERHOEHUNG = ["GESETZLICH", "STAFFEL", "INDEX"] as const;
+export const BETRIEBSKOSTEN_ARTEN = ["VORAUSZAHLUNG", "PAUSCHALE"] as const;
+export const HEIZKOSTEN = ["IN_BETRIEBSKOSTEN", "GETRENNT", "MIETER_DIREKT"] as const;
+export const UMLAGESCHLUESSEL = ["WOHNFLAECHE", "MITEIGENTUM"] as const;
+export const KAUTION_ARTEN = ["BAR", "SPARBUCH", "BUERGSCHAFT"] as const;
+export const ZUSTAND = ["RENOVIERT", "UNRENOVIERT", "BESCHREIBUNG"] as const;
+export const SCHOENHEITSREPARATUREN = ["GESETZLICH", "MIETER"] as const;
+
+export type Raum = (typeof RAEUME)[number];
+
+/** Beschriftungen für Formular und Vertragstext. */
+export const RAUM_TEXT: Record<Raum, string> = {
+  KUECHE: "Küche",
+  BAD: "Bad",
+  KELLER: "Kellerraum",
+  DACHBODEN: "Dachboden bzw. Dachbodenanteil",
+  ABSTELLRAUM: "Abstellraum",
+  BALKON: "Balkon bzw. Terrasse",
+  STELLPLATZ: "Stellplatz bzw. Garage",
+  GARTEN: "Garten bzw. Gartenanteil",
+  SONSTIGES: "Sonstiges",
+};
+
+const text = (max: number) => z.string().max(max, `Höchstens ${max} Zeichen.`).default("");
+const wahl = <T extends readonly [string, ...string[]]>(werte: T, standard: T[number]) =>
+  z.enum(werte).catch(standard).default(standard);
+/** Auswahl, die bewusst getroffen werden muss (leer = noch nicht gewählt). */
+const wahlOffen = <T extends readonly [string, ...string[]]>(werte: T) =>
+  z.union([z.enum(werte), z.literal("")]).catch("").default("");
+const schalter = z.boolean().catch(false).default(false);
+
+export const angabenSchema = z.object({
+  version: z.literal(ANGABEN_VERSION).default(ANGABEN_VERSION),
+  vermieter: z
+    .object({ name: text(200), anschrift: text(500), vertreter: text(200), email: text(200), telefon: text(50) })
+    .prefault({}),
+  mieter: z
+    .array(z.object({ name: text(200), geburtsdatum: text(20), anschrift: text(500) }))
+    .max(10, "Höchstens 10 Mieter.")
+    .default([]),
+  mietsache: z
+    .object({
+      art: wahl(MIETSACHE_ARTEN, "WOHNUNG"),
+      artText: text(100),
+      bezeichnung: text(100),
+      lage: text(200),
+      strasse: text(200),
+      plz: text(10),
+      ort: text(200),
+      wohnflaeche: text(20),
+      zimmer: text(20),
+      raeume: z.array(z.enum(RAEUME)).max(RAEUME.length).catch([]).default([]),
+      raeumeText: text(500),
+      schluessel: z
+        .array(z.object({ art: text(100), anzahl: text(5) }))
+        .max(20, "Höchstens 20 Schlüsselarten.")
+        .default([]),
+    })
+    .prefault({}),
+  mietzeit: z
+    .object({
+      beginn: text(20),
+      art: wahl(MIETZEIT_ARTEN, "UNBEFRISTET"),
+      verzicht: schalter,
+      verzichtBis: text(20),
+      ende: text(20),
+      grund: wahlOffen(BEFRISTUNGSGRUENDE),
+      grundText: text(1000),
+    })
+    .prefault({}),
+  miete: z
+    .object({
+      grundmiete: text(30),
+      bremse: wahl(MIETPREISBREMSE, "KEINE_ANGABE"),
+      vormiete: text(30),
+      ausnahme: wahlOffen(BREMSE_AUSNAHMEN),
+      bremseText: text(1000),
+      erhoehung: wahl(ERHOEHUNG, "GESETZLICH"),
+      staffeln: z
+        .array(z.object({ ab: text(20), betrag: text(30) }))
+        .max(10, "Höchstens 10 Staffeln.")
+        .default([]),
+    })
+    .prefault({}),
+  betriebskosten: z
+    .object({
+      art: wahl(BETRIEBSKOSTEN_ARTEN, "VORAUSZAHLUNG"),
+      betrag: text(30),
+      heizung: wahl(HEIZKOSTEN, "IN_BETRIEBSKOSTEN"),
+      heizBetrag: text(30),
+      sonstige: text(1000),
+      schluessel: wahl(UMLAGESCHLUESSEL, "WOHNFLAECHE"),
+    })
+    .prefault({}),
+  zahlung: z
+    .object({ iban: text(50), inhaber: text(200), bank: text(200), lastschrift: schalter })
+    .prefault({}),
+  kaution: z.object({ betrag: text(30), art: wahl(KAUTION_ARTEN, "BAR") }).prefault({}),
+  zustand: z
+    .object({ art: wahlOffen(ZUSTAND), beschreibung: text(2000), protokoll: z.boolean().catch(true).default(true) })
+    .prefault({}),
+  schoenheitsreparaturen: wahl(SCHOENHEITSREPARATUREN, "GESETZLICH"),
+  kleinreparaturen: z.object({ aktiv: schalter, einzel: text(30), jahr: text(30) }).prefault({}),
+  anlagen: z
+    .object({
+      hausordnung: schalter,
+      energieausweis: schalter,
+      energieausweisDatum: text(20),
+      datenschutz: schalter,
+      weitere: text(1000),
+    })
+    .prefault({}),
+  sondervereinbarungen: text(5000),
+  abschluss: z.object({ ort: text(200), datum: text(20) }).prefault({}),
+});
+
+export type Angaben = z.output<typeof angabenSchema>;
+
+/** Liest gespeicherte Angaben (JSON aus der Datenbank) in die aktuelle Version. */
+export function leseAngaben(json: unknown): Angaben {
+  return angabenSchema.parse(json ?? {});
+}
+
+/** Leere Angaben mit allen Vorgaben. */
+export function leereAngaben(): Angaben {
+  return angabenSchema.parse({});
+}
+
+// ---------------------------------------------------------------------------
+// Werte: gelesene Eingaben (Cent, Datum)
+// ---------------------------------------------------------------------------
+
+export interface Werte {
+  angaben: Angaben;
+  mieter: { name: string; geburtsdatum: Date | null; anschrift: string }[];
+  wohnflaeche: string | null;
+  zimmer: string | null;
+  schluessel: { art: string; anzahl: number | null }[];
+  beginn: Date | null;
+  verzichtBis: Date | null;
+  ende: Date | null;
+  grundmiete: number | null;
+  vormiete: number | null;
+  staffeln: { ab: Date | null; betrag: number | null }[];
+  bkBetrag: number | null;
+  heizBetrag: number | null;
+  iban: string | null;
+  kaution: number | null;
+  kleinEinzel: number | null;
+  kleinJahr: number | null;
+  energieausweisDatum: Date | null;
+  abschlussDatum: Date | null;
+}
+
+/** Ergebnis des Lesens: Werte und Meldungen je Feld (Pfad wie „miete.staffeln.0.ab“). */
+export interface Gelesen {
+  werte: Werte;
+  fehler: Record<string, string>;
+}
+
+const MELDUNG_BETRAG = "Bitte einen Betrag wie 850 oder 1.234,56 angeben.";
+const MELDUNG_DATUM = "Bitte ein gültiges Datum angeben.";
+
+/** Liest alle Eingaben. Leere Felder ergeben null (ob sie Pflicht sind, prüft `pruefeAngaben`). */
+export function werteAus(angaben: Angaben): Gelesen {
+  const fehler: Record<string, string> = {};
+  const euro = (pfad: string, s: string) => {
+    if (!s.trim()) return null;
+    const c = leseEuro(s);
+    if (c === null) fehler[pfad] = MELDUNG_BETRAG;
+    return c;
+  };
+  const datum = (pfad: string, s: string) => {
+    if (!s.trim()) return null;
+    const d = leseDatum(s);
+    if (!d) fehler[pfad] = MELDUNG_DATUM;
+    return d;
+  };
+  const dezimal = (pfad: string, s: string, max: number) => {
+    const t = s.trim();
+    if (!t) return null;
+    if (!/^\d+(?:[.,]\d{1,2})?$/.test(t) || Number(t.replace(",", ".")) > max) {
+      fehler[pfad] = "Bitte eine Zahl wie 65,5 angeben.";
+      return null;
+    }
+    return t.replace(".", ",");
+  };
+  const a = angaben;
+  const schluessel = a.mietsache.schluessel.map((s, i) => {
+    const t = s.anzahl.trim();
+    if (!t) return { art: s.art.trim(), anzahl: null };
+    if (!/^\d{1,3}$/.test(t) || Number(t) < 1) {
+      fehler[`mietsache.schluessel.${i}.anzahl`] = "Bitte eine Anzahl wie 2 angeben.";
+      return { art: s.art.trim(), anzahl: null };
+    }
+    return { art: s.art.trim(), anzahl: Number(t) };
+  });
+  let iban: string | null = null;
+  if (a.zahlung.iban.trim()) {
+    const g = leseIban(a.zahlung.iban);
+    if (g.ok) iban = g.iban;
+    else fehler["zahlung.iban"] = g.meldung;
+  }
+  const werte: Werte = {
+    angaben,
+    mieter: a.mieter.map((m, i) => ({
+      name: m.name.trim(),
+      geburtsdatum: datum(`mieter.${i}.geburtsdatum`, m.geburtsdatum),
+      anschrift: m.anschrift.trim(),
+    })),
+    wohnflaeche: dezimal("mietsache.wohnflaeche", a.mietsache.wohnflaeche, 10000),
+    zimmer: dezimal("mietsache.zimmer", a.mietsache.zimmer, 100),
+    schluessel,
+    beginn: datum("mietzeit.beginn", a.mietzeit.beginn),
+    verzichtBis: datum("mietzeit.verzichtBis", a.mietzeit.verzichtBis),
+    ende: datum("mietzeit.ende", a.mietzeit.ende),
+    grundmiete: euro("miete.grundmiete", a.miete.grundmiete),
+    vormiete: euro("miete.vormiete", a.miete.vormiete),
+    staffeln: a.miete.staffeln.map((s, i) => ({
+      ab: datum(`miete.staffeln.${i}.ab`, s.ab),
+      betrag: euro(`miete.staffeln.${i}.betrag`, s.betrag),
+    })),
+    bkBetrag: euro("betriebskosten.betrag", a.betriebskosten.betrag),
+    heizBetrag: euro("betriebskosten.heizBetrag", a.betriebskosten.heizBetrag),
+    iban,
+    kaution: euro("kaution.betrag", a.kaution.betrag),
+    kleinEinzel: euro("kleinreparaturen.einzel", a.kleinreparaturen.einzel),
+    kleinJahr: euro("kleinreparaturen.jahr", a.kleinreparaturen.jahr),
+    energieausweisDatum: datum("anlagen.energieausweisDatum", a.anlagen.energieausweisDatum),
+    abschlussDatum: datum("abschluss.datum", a.abschluss.datum),
+  };
+  return { werte, fehler };
+}

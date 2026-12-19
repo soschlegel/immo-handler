@@ -1,0 +1,262 @@
+// Mietvertragsentwürfe am Mietverhältnis (Paket „Mietvertrag erstellen“): anlegen mit Vorbelegung aus dem
+// Datenmodell, ändern (baseVersion), verwerfen, kopieren und erzeugen (PDF als Dokument der Kategorie MIETVERTRAG).
+// Liste ab VIEWER (ohne Angaben); alles andere ab EDITOR und nur über die Web-Sitzung (keine Keys, keine REST/MCP).
+// Ein erzeugter Entwurf ist unveränderlich.
+
+import type { Prisma } from "@/generated/prisma/client";
+import { datumZuEingabe, heute } from "@/lib/datum";
+import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
+import { fehlerJeFeld, pruefeAngaben } from "@/lib/mietvertrag/pruefung";
+import { vorbelegung } from "@/lib/mietvertrag/vorbelegung";
+import { VORLAGE } from "@/lib/mietvertrag/vorlage";
+import { mietsacheKurz, setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
+import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
+import { verlangeLesen } from "@/server/access/pruefen";
+import { darfSchreiben, type Akteur } from "@/server/access/regeln";
+import { auditEintrag } from "@/server/audit";
+import { db, type Tx } from "@/server/db";
+import { mietvertragAlsPdf } from "@/server/mietvertrag/pdf";
+import { bereinigeDateiname, legeDateiAb, sha256 } from "@/server/speicher";
+import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
+import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+
+const UNBEKANNT = "Diesen Mietvertragsentwurf gibt es nicht.";
+const ERZEUGT = "Dieser Vertrag ist schon erzeugt und lässt sich nicht mehr ändern. Bitte als neuen Entwurf kopieren.";
+
+/** Ab EDITOR und nur über die Web-Oberfläche. */
+function verlangeBearbeiten(akteur: Akteur): void {
+  if (!darfSchreiben(akteur)) throw new VerbotenFehler("Mietverträge erstellen ist erst ab der Rolle Bearbeiter erlaubt.");
+  if (akteur.art !== "sitzung") throw new VerbotenFehler("Mietverträge lassen sich nur über die Web-Oberfläche erstellen.");
+}
+
+const MV_AUSWAHL = {
+  id: true,
+  beginn: true,
+  kaltmieteCent: true,
+  nebenkostenVorauszahlungCent: true,
+  kautionCent: true,
+  mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+  wohnung: {
+    select: {
+      id: true,
+      bezeichnung: true,
+      lage: true,
+      wohnflaecheQm: true,
+      zimmer: true,
+      wegNummer: true,
+      miteigentumsanteil: true,
+      wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } },
+    },
+  },
+} as const satisfies Prisma.MietverhaeltnisSelect;
+
+/** Wirksame Vermieter-Angaben: abweichende des Wohnobjekts vor den allgemeinen. */
+async function vermieterFuer(tx: Tx | typeof db, wohnobjektId: string) {
+  return (
+    (await tx.vermieterangaben.findUnique({ where: { wohnobjektId } })) ??
+    (await tx.vermieterangaben.findFirst({ where: { wohnobjektId: null } }))
+  );
+}
+
+/** Entwürfe und erzeugte Verträge eines Mietverhältnisses, neueste zuerst (ohne Angaben). */
+export async function listeMietvertraege(akteur: Akteur, mietverhaeltnisId: string) {
+  verlangeLesen(akteur);
+  return db.mietvertragsentwurf.findMany({
+    where: { mietverhaeltnisId },
+    select: {
+      id: true,
+      status: true,
+      vorlageVersion: true,
+      erzeugtAm: true,
+      erstelltAm: true,
+      geaendertAm: true,
+      dokument: { select: { id: true, titel: true } },
+    },
+    orderBy: [{ erstelltAm: "desc" }, { id: "asc" }],
+  });
+}
+
+/** Entwurf mit Angaben, Mietverhältnis und ob Vermieter-Angaben vorhanden sind (für das Formular). */
+export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
+  verlangeBearbeiten(akteur);
+  const e = await db.mietvertragsentwurf.findUnique({
+    where: { id },
+    include: {
+      dokument: { select: { id: true, titel: true } },
+      mietverhaeltnis: { select: MV_AUSWAHL },
+    },
+  });
+  if (!e) throw new NichtGefundenFehler(UNBEKANNT);
+  const vermieter = await vermieterFuer(db, e.mietverhaeltnis.wohnung.wohnobjekt.id);
+  return { ...e, angaben: leseAngaben(e.angaben), vermieterVorhanden: vermieter !== null };
+}
+
+/** Legt einen Entwurf an, vorbelegt aus Vermieter-Angaben, Wohnobjekt, Wohnung, Mietverhältnis und Mietern. */
+export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisId: string) {
+  verlangeBearbeiten(akteur);
+  return db.$transaction(async (tx) => {
+    const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: MV_AUSWAHL });
+    if (!mv) throw new NichtGefundenFehler("Dieses Mietverhältnis gibt es nicht.");
+    const v = await vermieterFuer(tx, mv.wohnung.wohnobjekt.id);
+    const angaben = vorbelegung({
+      vermieter: v,
+      wohnobjekt: mv.wohnung.wohnobjekt,
+      wohnung: {
+        bezeichnung: mv.wohnung.bezeichnung,
+        lage: mv.wohnung.lage,
+        wohnflaecheQm: mv.wohnung.wohnflaecheQm?.toString() ?? null,
+        zimmer: mv.wohnung.zimmer?.toString() ?? null,
+        wegNummer: mv.wohnung.wegNummer,
+        miteigentumsanteil: mv.wohnung.miteigentumsanteil,
+      },
+      mietverhaeltnis: mv,
+      mieter: mv.mieter,
+    });
+    const e = await tx.mietvertragsentwurf.create({
+      data: { mietverhaeltnisId, angaben: angaben as Prisma.InputJsonValue, vorlageVersion: VORLAGE.version },
+      select: { id: true, version: true },
+    });
+    await auditEintrag(tx, akteur, "anlegen", "Mietvertragsentwurf", e.id, { mietverhaeltnisId, vermieterAngaben: v !== null });
+    return e;
+  });
+}
+
+/** Liest die Angaben aus einer Eingabe (Objekt oder JSON-Text im Feld `angaben`). */
+function leseEingabe(eingabe: unknown): Angaben {
+  let roh = typeof eingabe === "object" && eingabe !== null ? (eingabe as Record<string, unknown>).angaben : undefined;
+  if (typeof roh === "string") {
+    try {
+      roh = JSON.parse(roh);
+    } catch {
+      throw new EingabeFehler({}, "Die Angaben ließen sich nicht lesen. Bitte die Seite neu laden.");
+    }
+  }
+  const ergebnis = angabenSchema.safeParse(roh ?? {});
+  if (!ergebnis.success) {
+    const feldFehler: Record<string, string> = {};
+    for (const f of ergebnis.error.issues) feldFehler[f.path.join(".")] ??= f.message;
+    throw new EingabeFehler(feldFehler);
+  }
+  return ergebnis.data;
+}
+
+/** Lädt einen Entwurf zum Ändern und prüft, dass er noch nicht erzeugt ist. */
+async function entwurfZumAendern(tx: Tx, id: string) {
+  const e = await tx.mietvertragsentwurf.findUnique({ where: { id }, select: { status: true, mietverhaeltnisId: true, version: true } });
+  if (!e) throw new NichtGefundenFehler(UNBEKANNT);
+  if (e.status !== "ENTWURF") throw new RegelFehler(ERZEUGT);
+  return e;
+}
+
+/** Speichert die Angaben (auch unvollständig); Formatfehler bleiben bis zum Erzeugen erlaubt. */
+export async function aendereMietvertragsentwurf(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
+  verlangeBearbeiten(akteur);
+  const version = pruefeVersion(baseVersion);
+  const angaben = leseEingabe(eingabe);
+  return db.$transaction(async (tx) => {
+    await entwurfZumAendern(tx, id);
+    const { count } = await tx.mietvertragsentwurf.updateMany({
+      where: { id, version, status: "ENTWURF" },
+      data: { angaben: angaben as Prisma.InputJsonValue, vorlageVersion: VORLAGE.version, version: { increment: 1 } },
+    });
+    await pruefeAktualisiert(count, () => tx.mietvertragsentwurf.findUnique({ where: { id }, select: { id: true } }), UNBEKANNT);
+    await auditEintrag(tx, akteur, "aendern", "Mietvertragsentwurf", id);
+    return { id, version: version + 1 };
+  });
+}
+
+/** Verwirft einen noch nicht erzeugten Entwurf. */
+export async function verwerfeMietvertragsentwurf(akteur: Akteur, id: string) {
+  verlangeBearbeiten(akteur);
+  return db.$transaction(async (tx) => {
+    const e = await entwurfZumAendern(tx, id);
+    await tx.mietvertragsentwurf.delete({ where: { id } });
+    await auditEintrag(tx, akteur, "verwerfen", "Mietvertragsentwurf", id, { mietverhaeltnisId: e.mietverhaeltnisId });
+    return { mietverhaeltnisId: e.mietverhaeltnisId };
+  });
+}
+
+/** Kopiert einen Entwurf oder erzeugten Vertrag als neuen Entwurf (aktuelle Vorlage). */
+export async function kopiereMietvertragsentwurf(akteur: Akteur, id: string) {
+  verlangeBearbeiten(akteur);
+  return db.$transaction(async (tx) => {
+    const alt = await tx.mietvertragsentwurf.findUnique({ where: { id }, select: { mietverhaeltnisId: true, angaben: true } });
+    if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    const e = await tx.mietvertragsentwurf.create({
+      data: {
+        mietverhaeltnisId: alt.mietverhaeltnisId,
+        angaben: leseAngaben(alt.angaben) as Prisma.InputJsonValue,
+        vorlageVersion: VORLAGE.version,
+      },
+      select: { id: true, version: true },
+    });
+    await auditEintrag(tx, akteur, "kopieren", "Mietvertragsentwurf", e.id, { von: id, mietverhaeltnisId: alt.mietverhaeltnisId });
+    return e;
+  });
+}
+
+/**
+ * Erzeugt den Vertrag: prüft die Angaben vollständig, setzt den Text, erzeugt das PDF, legt es als Dokument der
+ * Kategorie MIETVERTRAG am Mietverhältnis ab, verknüpft und sperrt den Entwurf – Dokument, Entwurf und AuditLog
+ * in einer Transaktion.
+ */
+export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion: unknown) {
+  verlangeBearbeiten(akteur);
+  const version = pruefeVersion(baseVersion);
+  const e = await db.mietvertragsentwurf.findUnique({ where: { id }, select: { status: true, version: true, angaben: true, mietverhaeltnisId: true } });
+  if (!e) throw new NichtGefundenFehler(UNBEKANNT);
+  if (e.status !== "ENTWURF") throw new RegelFehler(ERZEUGT);
+  if (e.version !== version) throw new KonfliktFehler();
+
+  const stichtag = heute();
+  const gelesen = werteAus(leseAngaben(e.angaben));
+  const fehler = fehlerJeFeld(pruefeAngaben(gelesen, { heute: stichtag, vollstaendig: true }));
+  if (Object.keys(fehler).length > 0) {
+    throw new EingabeFehler(fehler, "Der Vertrag lässt sich noch nicht erzeugen. Bitte die markierten Angaben ergänzen oder korrigieren.");
+  }
+  const vertrag = setzeVertrag(gelesen.werte);
+  if (vertrag.luecken.length > 0) throw new RegelFehler(`Es fehlen noch Angaben: ${vertrag.luecken.join(", ")}.`);
+
+  const kurz = mietsacheKurz(gelesen.werte);
+  const pdf = await mietvertragAlsPdf(vertrag, { mietsache: kurz });
+  const hash = sha256(pdf);
+  const datum = gelesen.werte.abschlussDatum ?? stichtag;
+  const mieter = gelesen.werte.mieter.map((m) => m.name).join(", ");
+  const titel = `Mietvertrag ${mieter} – ${gelesen.werte.angaben.mietsache.bezeichnung.trim()}`.slice(0, 200);
+  const dateiname = bereinigeDateiname(`Mietvertrag ${gelesen.werte.angaben.mietsache.bezeichnung.trim()} ${datumZuEingabe(datum)}.pdf`.replace(/[\\/:*?<>|]/g, "-"));
+  const neu = pruefeNeuesDokument({ titel, kategorie: "MIETVERTRAG", datum: datumZuEingabe(datum), mietverhaeltnisId: e.mietverhaeltnisId });
+
+  try {
+    return await db.$transaction(async (tx) => {
+      const { count } = await tx.mietvertragsentwurf.updateMany({
+        where: { id, version, status: "ENTWURF" },
+        data: { status: "ERZEUGT", erzeugtAm: new Date(), vorlageVersion: VORLAGE.version, version: { increment: 1 } },
+      });
+      if (count === 0) {
+        const jetzt = await tx.mietvertragsentwurf.findUnique({ where: { id }, select: { status: true } });
+        if (!jetzt) throw new NichtGefundenFehler(UNBEKANNT);
+        if (jetzt.status !== "ENTWURF") throw new RegelFehler(ERZEUGT);
+        throw new KonfliktFehler();
+      }
+      await sperreDatei(tx, hash);
+      await legeDateiAb(pdf);
+      const dok = await erzeugeDokument(
+        tx,
+        akteur,
+        neu,
+        { hash, dateiname, mimeTyp: "application/pdf", groesse: pdf.length },
+        { herkunft: `Mietvertragsentwurf:${id}` },
+      );
+      await tx.mietvertragsentwurf.update({ where: { id }, data: { dokumentId: dok.id } });
+      await auditEintrag(tx, akteur, "erzeugen", "Mietvertragsentwurf", id, {
+        dokumentId: dok.id,
+        vorlage: VORLAGE.version,
+        paragraphen: vertrag.paragraphen.length,
+      });
+      return { dokumentId: dok.id, mietverhaeltnisId: e.mietverhaeltnisId };
+    });
+  } catch (fehler) {
+    await raeumeDateiAuf(hash);
+    throw fehler;
+  }
+}

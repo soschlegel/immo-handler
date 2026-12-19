@@ -1,0 +1,43 @@
+// Hilfe-Abschnitt „Mietvertrag erstellen“ (Liste und Reihenfolge: ./index.ts).
+
+import type { HilfeAbschnitt } from "./typ";
+
+export const Mietvertrag: HilfeAbschnitt = {
+  titel: "Mietvertrag erstellen",
+  klasse: "space-y-3 text-sm leading-relaxed",
+  inhalt: (
+    <>
+      <p className="rounded-lg border border-warnung/30 bg-warnung-weich px-3 py-2 font-medium text-warnung">
+        Der Vertragstext ist ein eigenes Muster der App. Er wurde nicht anwaltlich geprüft, und die App leistet keine
+        Rechtsberatung. Prüfen Sie jeden Vertrag vor der Verwendung und lassen Sie ihn im Zweifel rechtlich prüfen. Die
+        Rechtslage kann sich ändern; maßgeblich ist der Stand der Vorlage, der im PDF steht.
+      </p>
+      <p>
+        Auf der Seite eines Mietverhältnisses legt <strong>Mietvertrag erstellen</strong> (ab Bearbeiter) einen Entwurf
+        an. Vermieter, Mietsache, Mieter, Grundmiete, Vorauszahlung, Kaution und Beginn sind aus dem Bestand vorbelegt
+        und lassen sich für diesen Vertrag ändern. Alles Weitere wählen Sie im Formular: Mietzeit (unbefristet, mit
+        Kündigungsverzicht oder als Zeitmietvertrag mit gesetzlichem Grund), Staffel- oder Indexmiete, Betriebskosten als
+        Vorauszahlung oder Pauschale, Kaution, Zustand bei Übergabe, Schönheits- und Kleinreparaturen, Anlagen und eigene
+        Sondervereinbarungen.
+      </p>
+      <p>
+        Hinweise erscheinen direkt am Feld: <strong>rot</strong> sind fehlende oder unzulässige Angaben (etwa eine
+        Kaution über drei Monatskaltmieten, ein Kündigungsverzicht über vier Jahre oder Staffeln im Abstand unter einem
+        Jahr) – damit lässt sich der Vertrag nicht erzeugen; <strong>gelb</strong> sind Warnungen zur Plausibilität.
+        <strong> Zwischenspeichern</strong> sichert auch unfertige Angaben, <strong>Vorschau</strong> zeigt den
+        zusammengesetzten Text.
+      </p>
+      <p>
+        <strong>Vertrag erzeugen</strong> legt das PDF als Dokument der Kategorie „Mietvertrag“ am Mietverhältnis ab.
+        Vor dem Vertrag steht ein Hinweisblatt, das nicht zum Vertrag gehört. Ein erzeugter Vertrag lässt sich nicht
+        mehr ändern; <strong>Als neuen Entwurf kopieren</strong> übernimmt die Angaben in einen neuen Entwurf. Für
+        Mieter sichtbar ist das PDF erst, wenn Sie das Dokument freigeben.
+      </p>
+      <p className="text-gedaempft">
+        Vermieter und Bankverbindung hinterlegt ein Administrator unter <strong>Einstellungen › Vermieter</strong>,
+        bei Bedarf abweichend je Wohnobjekt. Vor Vertragsschluss sind außerdem Energieausweis, gegebenenfalls die
+        Auskunft zur Mietpreisbremse und Datenschutzhinweise zu übergeben – das erledigt die App nicht.
+      </p>
+    </>
+  ),
+};

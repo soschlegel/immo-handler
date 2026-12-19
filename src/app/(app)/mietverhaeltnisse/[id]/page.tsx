@@ -11,6 +11,7 @@ import {
   LoeschenDialog,
 } from "@/components/formular/formular-dialog";
 import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
+import { MietvertraegeAmMv } from "@/components/mietvertrag/mietvertraege-am-mv";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { ZugangSteuerung } from "@/components/mieter-zugang/zugang-steuerung";
 import {
@@ -45,6 +46,7 @@ import {
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 import { listeZugaenge } from "@/server/dienste/mieter-zugang";
+import { listeMietvertraege } from "@/server/dienste/mietvertraege";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
 import {
@@ -67,7 +69,7 @@ export default async function MietverhaeltnisSeite({
   const versteckt = { id: mv.id, baseVersion: String(mv.version) };
   const warmmiete = mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0);
   const zeitraum = zeitraumText(mv.beginn, mv.ende);
-  const [abrechnungen, dokumente, auswahl, emails, zugaenge] =
+  const [abrechnungen, dokumente, auswahl, emails, zugaenge, mietvertraege] =
     await Promise.all([
       listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
       listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }),
@@ -77,6 +79,7 @@ export default async function MietverhaeltnisSeite({
         proSeite: 20,
       }),
       darfVerwalten(akteur) ? listeZugaenge(akteur, mv.id) : null,
+      listeMietvertraege(akteur, mv.id),
     ]);
   const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
   const abrechnungAnlegen = auswahl ? (
@@ -281,6 +284,12 @@ export default async function MietverhaeltnisSeite({
               <AbrechnungsTabelle abrechnungen={abrechnungen} />
             )}
           </section>
+
+          <MietvertraegeAmMv
+            mietverhaeltnisId={mv.id}
+            eintraege={mietvertraege}
+            schreiben={schreiben && akteur.art === "sitzung"}
+          />
 
           <DokumentenListe
             dokumente={dokumente}

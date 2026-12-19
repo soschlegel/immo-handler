@@ -244,6 +244,7 @@ model Wohnobjekt {
   buchungen      Buchung[]
   aufgaben       Aufgabe[]
   vertraege      Vertrag[]
+  vermieterangaben Vermieterangaben?
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -307,6 +308,7 @@ model Mietverhaeltnis {
   kontakte     Kontakt[]
   buchungen    Buchung[]
   aufgaben     Aufgabe[]
+  mietvertragsentwuerfe Mietvertragsentwurf[]
 
   @@index([wohnungId, beginn])
   @@index([ende])
@@ -576,6 +578,7 @@ model Dokument {
   email           Email?           @relation(fields: [emailId], references: [id], onDelete: SetNull)
   buchungen       Buchung[]
   vertraege       Vertrag[]
+  mietvertragsentwuerfe Mietvertragsentwurf[]
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -950,5 +953,60 @@ model Vertrag {
   @@index([wohnobjektId])
   @@index([wohnungId])
   @@index([ende])
+  @@index([dokumentId])
+}
+
+// ---------------------------------------------------------------------------
+// Mietvertrag erstellen (Paket „Mietvertrag erstellen“, 0.2.17)
+// ---------------------------------------------------------------------------
+
+/// Angaben zum Vermieter für erzeugte Verträge: ein Datensatz für die Instanz (ohne Wohnobjekt), optional je
+/// Wohnobjekt ein abweichender. Ändern nur ADMIN über die Web-Sitzung; den Datensatz ohne Wohnobjekt gibt es
+/// höchstens einmal (Dienst, Sperre beim Anlegen).
+model Vermieterangaben {
+  id             String   @id @default(cuid())
+  wohnobjektId   String?  @unique
+  /// Name oder Firma
+  name           String
+  anschrift      String
+  vertretenDurch String?
+  email          String?
+  telefon        String?
+  /// ohne Leerzeichen, Prüfziffer geprüft
+  iban           String?
+  kontoinhaber   String?
+  bank           String?
+  version        Int      @default(1)
+  erstelltAm     DateTime @default(now())
+  geaendertAm    DateTime @updatedAt
+
+  wohnobjekt Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+}
+
+enum MietvertragStatus {
+  ENTWURF
+  ERZEUGT
+}
+
+/// Entwurf eines Wohnraummietvertrags am Mietverhältnis. Nach dem Erzeugen (PDF als Dokument) unveränderlich.
+model Mietvertragsentwurf {
+  id                String            @id @default(cuid())
+  mietverhaeltnisId String
+  /// Angaben des Formulars (Zod-Schema in src/lib/mietvertrag/angaben.ts, Feld „version“)
+  angaben           Json
+  /// Version des Mustertexts (src/lib/mietvertrag/vorlage), mit der zuletzt gespeichert bzw. erzeugt wurde
+  vorlageVersion    String
+  status            MietvertragStatus @default(ENTWURF)
+  /// das erzeugte PDF; wird das Dokument gelöscht, bleibt der Entwurf ohne Verweis
+  dokumentId        String?
+  erzeugtAm         DateTime?
+  version           Int               @default(1)
+  erstelltAm        DateTime          @default(now())
+  geaendertAm       DateTime          @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  dokument        Dokument?       @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+
+  @@index([mietverhaeltnisId])
   @@index([dokumentId])
 }

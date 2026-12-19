@@ -1,0 +1,62 @@
+// Mustertext „Wohnraummietvertrag“ der App (Entscheidung des Eigentümers vom 19.12.2026): eigene Bausteine,
+// eigenständig formuliert und am Gesetz orientiert. Jede inhaltliche Änderung am Text erhöht die Version; jeder
+// Entwurf merkt sich die Version, mit der er angelegt bzw. erzeugt wurde.
+
+import type { Baustein, Kontext } from "../vertrag";
+import { betriebskosten, index, miete, mietsache, mietzeit, staffel, zahlung } from "./bausteine-miete";
+import {
+  betreten,
+  erhaltung,
+  kaution,
+  kleinreparaturen,
+  mehrereMieter,
+  nutzung,
+  rueckgabe,
+  schluss,
+  schoenheitsreparaturen,
+  sondervereinbarungen,
+  weitereRegelungen,
+  zustand,
+} from "./bausteine-nutzung";
+
+export const VORLAGE = { version: "1.0", stand: "19.12.2026" } as const;
+
+/** Reihenfolge der Paragraphen; ein Baustein liefert null, wenn er nach den Angaben entfällt. */
+export const BAUSTEINE: ((k: Kontext) => Baustein | null)[] = [
+  mietsache,
+  mietzeit,
+  miete,
+  staffel,
+  index,
+  betriebskosten,
+  zahlung,
+  kaution,
+  zustand,
+  schoenheitsreparaturen,
+  kleinreparaturen,
+  erhaltung,
+  nutzung,
+  betreten,
+  rueckgabe,
+  mehrereMieter,
+  weitereRegelungen,
+  sondervereinbarungen,
+  schluss,
+];
+
+/** Hinweisblatt vor dem Vertrag (nicht Teil des Vertrags), auch Grundlage des Hinweises im Formular. */
+export const HINWEISBLATT = {
+  titel: "Hinweise zu diesem Vertragsmuster",
+  kennzeichnung: "Dieses Blatt ist nicht Teil des Mietvertrags. Bitte vor der Unterschrift abtrennen.",
+  absaetze: [
+    `Der folgende Vertragstext ist ein Muster der App „Immobilienverwaltung“ (Vorlage ${VORLAGE.version}, Stand ${VORLAGE.stand}). ` +
+      "Er wurde nicht anwaltlich geprüft.",
+    "Die App leistet keine Rechtsberatung. Prüfen Sie den Vertrag vor der Verwendung sorgfältig und lassen Sie ihn im Zweifel " +
+      "rechtlich prüfen, etwa durch eine Rechtsanwältin oder einen Rechtsanwalt.",
+    `Mietrecht ändert sich durch Gesetze und Rechtsprechung. Der Text berücksichtigt den Stand vom ${VORLAGE.stand}; spätere ` +
+      "Änderungen sind nicht berücksichtigt. Landesrecht (etwa zur Mietpreisbremse oder zu Rauchwarnmeldern) ist nur allgemein berücksichtigt.",
+    "Vor Vertragsschluss: Energieausweis vorlegen (§ 80 Gebäudeenergiegesetz); in Gebieten mit Mietpreisbremse die Auskunft nach " +
+      "§ 556g Abs. 1a BGB in Textform erteilen; Datenschutzhinweise übergeben (Art. 13 DSGVO). Sondervereinbarungen sind " +
+      "unverändert übernommen und nicht geprüft.",
+  ],
+} as const;
