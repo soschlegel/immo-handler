@@ -10,7 +10,7 @@
   },
   "datenbank": {
     "container": "immo-pg",
-    "hostPort": 5433,
+    "hostPort": 5434,
     "suffixe": ["dev", "test"]
   },
   "ports": {
