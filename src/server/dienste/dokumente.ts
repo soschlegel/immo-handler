@@ -2,7 +2,7 @@
 // KI-Auswertung anstoßen. Genau ein Ort je Dokument (Entwurf Abschnitt 5).
 
 import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
-import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
+import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ORT_FELD, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
@@ -21,7 +21,7 @@ import {
   pruefeDatei,
   sha256,
 } from "@/server/speicher";
-import { dokumentAendernSchema, dokumentSchema } from "./dokument-schemata";
+import { dokumentAendernSchema, dokumentSchema, type KATEGORIEN } from "./dokument-schemata";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 
 const UNBEKANNT = "Dieses Dokument gibt es nicht.";
@@ -86,6 +86,34 @@ export async function listeDokumente(akteur: Akteur, ort: Ort) {
     where: ortFelder(ort),
     select: LISTEN_FELDER,
     orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }],
+  });
+}
+
+export interface DokumentFilter {
+  /** Nur Dokumente genau an diesem Ort. */
+  ort?: Ort | null;
+  kategorie?: (typeof KATEGORIEN)[number];
+  /** Höchstzahl (neueste zuerst), Standard und Grenze 200. */
+  anzahl?: number;
+}
+
+/** Dokumente über alle Orte mit optionalen Filtern (REST und MCP), neueste zuerst, ohne Text. */
+export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFilter = {}) {
+  verlangeLesen(akteur);
+  return db.dokument.findMany({
+    where: { ...(filter.ort ? { [ORT_FELD[filter.ort.art]]: filter.ort.id } : {}), ...(filter.kategorie ? { kategorie: filter.kategorie } : {}) },
+    select: {
+      ...LISTEN_FELDER,
+      version: true,
+      geaendertAm: true,
+      wohnobjektId: true,
+      wohnungId: true,
+      mietverhaeltnisId: true,
+      abrechnungId: true,
+      emailId: true,
+    },
+    orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }, { id: "asc" }],
+    take: Math.min(Math.max(filter.anzahl ?? 200, 1), 200),
   });
 }
 
@@ -308,13 +336,18 @@ export async function ladeDokumentDatei(akteur: Akteur, id: string) {
 
 const KI_TYPEN = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"];
 
+/** Keine KI eingerichtet (die REST-API antwortet darauf mit 409). */
+export class KiNichtEingerichtetFehler extends RegelFehler {
+  constructor() {
+    super("Die KI-Auswertung ist nicht eingerichtet. Ein Administrator kann sie unter Einstellungen → KI einrichten.");
+  }
+}
+
 /** Stößt die KI-Auswertung an (ab EDITOR): Job anlegen und kiStatus LAEUFT setzen. */
 export async function sendeDokumentAnKi(akteur: Akteur, id: string) {
   verlangeSchreiben(akteur);
   const ki = await kiAnzeige();
-  if (!ki.verfuegbar) {
-    throw new RegelFehler("Die KI-Auswertung ist nicht eingerichtet. Ein Administrator kann sie unter Einstellungen → KI einrichten.");
-  }
+  if (!ki.verfuegbar) throw new KiNichtEingerichtetFehler();
   const ohneDateien =
     ki.wirksam.quelle === "datenbank" && ki.wirksam.endpunkt.art === "OPENAI_KOMPATIBEL" && !ki.wirksam.endpunkt.kannDateien;
   return db.$transaction(async (tx) => {

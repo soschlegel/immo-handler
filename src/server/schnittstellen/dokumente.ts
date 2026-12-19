@@ -1,0 +1,242 @@
+// Art „dokumente“ für REST und MCP: lesen (mit ausgelesenem Text auf Wunsch, abschnittsweise), Metadaten ändern
+// und umhängen. Nur REST: Upload (multipart/form-data), Datei herunterladen, KI-Auswertung anstoßen (Abweichung in
+// AGENTS.md: KI per REST erlaubt, per MCP gesperrt). Kein Löschen. Fachregeln prüft der Dienst `dokumente`.
+
+import { z } from "zod";
+import { ABRECHNUNGS_ROLLEN } from "@/lib/abrechnungs-rolle";
+import { datumZuEingabe } from "@/lib/datum";
+import { ORT_ARTEN, type Ort } from "@/lib/dokument-ort";
+import { EingabeFehler, ZugriffsFehler } from "@/server/access/fehler";
+import { verlangeSchreiben } from "@/server/access/pruefen";
+import { KATEGORIEN } from "@/server/dienste/dokument-schemata";
+import {
+  aendereDokument,
+  holeDokument,
+  KiNichtEingerichtetFehler,
+  ladeDokumentDatei,
+  legeDokumentAn,
+  listeDokumenteGefiltert,
+  sendeDokumentAnKi,
+} from "@/server/dienste/dokumente";
+import { dateiAntwort } from "@/server/dokument-antwort";
+import type { Art, Filter } from "./arten";
+import { formularZuDokumentEingabe, leseUploadFormular } from "./dokument-upload";
+import { ergaenze, feldnamenNachAussen, pruefeEingabe, type Felder } from "./eingabe";
+import { jsonAntwort } from "./json-antwort";
+
+/** Text je Abruf: Standard und Höchstwert (Zeichen). */
+export const TEXT_STANDARD = 50_000;
+export const TEXT_MAX = 1_000_000;
+
+// ---------------------------------------------------------------------------
+// Ausgabe
+// ---------------------------------------------------------------------------
+
+interface DokumentRoh {
+  id: string;
+  version: number;
+  erstelltAm: Date;
+  geaendertAm: Date;
+  titel: string;
+  kategorie: string;
+  datum: Date | null;
+  dateiname: string;
+  mimeTyp: string;
+  groesse: number;
+  kiStatus: string;
+  fuerMieter: boolean;
+  abrechnungsRolle: string | null;
+  wohnobjektId: string | null;
+  wohnungId: string | null;
+  mietverhaeltnisId: string | null;
+  abrechnungId: string | null;
+  emailId: string | null;
+}
+
+interface DokumentDetailRoh extends DokumentRoh {
+  notiz: string | null;
+  text: string | null;
+  kiZusammenfassung: string | null;
+  kiAuswerter: string | null;
+  kiFehler: string | null;
+}
+
+export function dokumentListeAus(d: DokumentRoh) {
+  return {
+    id: d.id,
+    version: d.version,
+    erstelltAm: d.erstelltAm.toISOString(),
+    geaendertAm: d.geaendertAm.toISOString(),
+    titel: d.titel,
+    kategorie: d.kategorie,
+    datum: d.datum ? datumZuEingabe(d.datum) : null,
+    dateiname: d.dateiname,
+    mimeTyp: d.mimeTyp,
+    groesse: d.groesse,
+    wohnobjektId: d.wohnobjektId,
+    wohnungId: d.wohnungId,
+    mietverhaeltnisId: d.mietverhaeltnisId,
+    abrechnungId: d.abrechnungId,
+    emailId: d.emailId,
+    fuerMieter: d.fuerMieter,
+    abrechnungsRolle: d.abrechnungsRolle,
+    kiStatus: d.kiStatus,
+  };
+}
+
+/** Ausschnitt des ausgelesenen Texts ab Zeichen `ab` mit höchstens `laenge` Zeichen; `textNaechsterAb` = Fortsetzung. */
+export function textAusschnitt(text: string | null, ab = 0, laenge = TEXT_STANDARD) {
+  const gesamt = text?.length ?? 0;
+  const start = Math.min(Math.max(0, ab), gesamt);
+  const ende = Math.min(gesamt, start + Math.max(1, laenge));
+  return {
+    text: text === null ? null : text.slice(start, ende),
+    textAb: start,
+    textNaechsterAb: ende < gesamt ? ende : null,
+  };
+}
+
+export interface TextOptionen {
+  text?: boolean;
+  textAb?: number;
+  textLaenge?: number;
+}
+
+export function dokumentDetailAus(d: DokumentDetailRoh, o: TextOptionen = {}) {
+  return {
+    ...dokumentListeAus(d),
+    notiz: d.notiz,
+    kiZusammenfassung: d.kiZusammenfassung,
+    kiAuswerter: d.kiAuswerter,
+    kiFehler: d.kiFehler,
+    textLaenge: d.text?.length ?? 0,
+    ...(o.text ? textAusschnitt(d.text, o.textAb, o.textLaenge) : {}),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Eingabe
+// ---------------------------------------------------------------------------
+
+const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
+
+/** Metadaten, die beim Ändern aus dem gespeicherten Stand ergänzt werden. */
+const META_FELDER: Felder = {
+  titel: text(),
+  kategorie: z.enum(KATEGORIEN, { error: `Bitte eine Kategorie angeben: ${KATEGORIEN.join(", ")}.` }).nullable().optional(),
+  datum: z
+    .string({ error: "Bitte ein Datum als JJJJ-MM-TT angeben." })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Bitte ein Datum als JJJJ-MM-TT angeben.")
+    .nullable()
+    .optional(),
+  notiz: text(),
+};
+
+const ORT_BESCHREIBUNG = "Umhängen: genau einer von wohnobjektId, wohnungId, mietverhaeltnisId, abrechnungId.";
+
+export const DOKUMENT_AENDERN_FELDER: Felder = {
+  ...META_FELDER,
+  fuerMieter: z
+    .boolean({ error: "Bitte true oder false angeben." })
+    .optional()
+    .describe("Für Mieter sichtbar (nur am Mietverhältnis, an Nebenkostenabrechnungen und am Wohnobjekt)."),
+  abrechnungsRolle: z
+    .enum(ABRECHNUNGS_ROLLEN, { error: `Bitte eine Rolle angeben: ${ABRECHNUNGS_ROLLEN.join(", ")}.` })
+    .nullable()
+    .optional()
+    .describe("Rolle in der Abrechnung (nur an Dokumenten einer Abrechnung); null = keine."),
+  wohnobjektId: text().describe(ORT_BESCHREIBUNG),
+  wohnungId: text().describe(ORT_BESCHREIBUNG),
+  mietverhaeltnisId: text().describe(ORT_BESCHREIBUNG),
+  abrechnungId: text().describe(ORT_BESCHREIBUNG),
+};
+
+const MELDUNG_ORT_FILTER = "Höchstens einer der Filter wohnobjekt, wohnung, mietverhaeltnis, abrechnung.";
+
+function filterAus(f: Filter): { ort: Ort | null; kategorie?: (typeof KATEGORIEN)[number] } {
+  const orte = ORT_ARTEN.filter((a) => typeof f[a] === "string");
+  if (orte.length > 1) throw new EingabeFehler({ [orte[1]]: MELDUNG_ORT_FILTER }, MELDUNG_ORT_FILTER);
+  const kategorie = f.kategorie as string | undefined;
+  if (kategorie !== undefined && !(KATEGORIEN as readonly string[]).includes(kategorie)) {
+    throw new EingabeFehler({ kategorie: `Eine von ${KATEGORIEN.join(", ")}.` }, `Eine von ${KATEGORIEN.join(", ")}.`);
+  }
+  return {
+    ort: orte[0] ? { art: orte[0], id: f[orte[0]] as string } : null,
+    kategorie: kategorie as (typeof KATEGORIEN)[number] | undefined,
+  };
+}
+
+async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
+  try {
+    return await f();
+  } catch (fehler) {
+    throw feldnamenNachAussen(fehler);
+  }
+}
+
+function textOptionen(o: Filter | undefined): TextOptionen {
+  const zahl = (w: unknown, standard: number, max: number) => (typeof w === "number" ? Math.min(w, max) : standard);
+  return { text: o?.text === true, textAb: zahl(o?.textAb, 0, Number.MAX_SAFE_INTEGER), textLaenge: zahl(o?.textLaenge, TEXT_STANDARD, TEXT_MAX) };
+}
+
+// ---------------------------------------------------------------------------
+// Art
+// ---------------------------------------------------------------------------
+
+export const dokumente: Art = {
+  name: "dokumente",
+  einzahl: "dokument",
+  bezeichnung: "Dokument",
+  filter: [
+    { name: "wohnobjekt", typ: "id", beschreibung: "Nur Dokumente direkt an diesem Wohnobjekt (Id)." },
+    { name: "wohnung", typ: "id", beschreibung: "Nur Dokumente direkt an dieser Wohnung (Id)." },
+    { name: "mietverhaeltnis", typ: "id", beschreibung: "Nur Dokumente dieses Mietverhältnisses (Id)." },
+    { name: "abrechnung", typ: "id", beschreibung: "Nur Dokumente dieser Abrechnung (Id)." },
+    { name: "kategorie", typ: "text", beschreibung: `Eine von ${KATEGORIEN.join(", ")}.` },
+  ],
+  holeOptionen: [
+    { name: "text", typ: "boolean", beschreibung: "true: den ausgelesenen Text mitliefern (abschnittsweise)." },
+    { name: "textAb", typ: "zahl", beschreibung: "Text ab diesem Zeichen (Standard 0; Fortsetzung steht in textNaechsterAb)." },
+    { name: "textLaenge", typ: "zahl", beschreibung: `Höchstens so viele Zeichen Text (Standard ${TEXT_STANDARD}).` },
+  ],
+  aendernFelder: DOKUMENT_AENDERN_FELDER,
+  // Neueste zuerst, höchstens 200, ohne Text.
+  liste: async (a, f) => (await listeDokumenteGefiltert(a, filterAus(f))).map(dokumentListeAus),
+  hole: async (a, id, o) => dokumentDetailAus(await holeDokument(a, id), textOptionen(o)),
+  anlegenAusAnfrage: async (a, request) => {
+    verlangeSchreiben(a); // vor dem Lesen des Rumpfs
+    const { eingabe, datei } = await formularZuDokumentEingabe(await leseUploadFormular(request));
+    const neu = await mitAussenNamen(() => legeDokumentAn(a, eingabe, datei));
+    return dokumentDetailAus({ ...neu, kiFehler: null });
+  },
+  // Titel, Kategorie, Datum und Notiz kommen, wenn sie fehlen, aus dem gespeicherten Stand; Freigabe und Rolle
+  // behält der Dienst (beim Umhängen an einen Ort ohne Freigabe fällt sie weg).
+  aendern: async (a, id, baseVersion, eingabe) => {
+    verlangeSchreiben(a);
+    if (baseVersion === undefined || baseVersion === null) {
+      throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
+    }
+    const daten = pruefeEingabe(DOKUMENT_AENDERN_FELDER, eingabe);
+    const gespeichert = dokumentDetailAus(await holeDokument(a, id));
+    const alles = ergaenze(META_FELDER, gespeichert, daten);
+    const neu = await mitAussenNamen(() => aendereDokument(a, id, baseVersion, alles));
+    return dokumentDetailAus({ ...neu, kiFehler: neu.kiStatus === "FEHLER" ? neu.kiFehler : null });
+  },
+  unterpfade: {
+    datei: {
+      GET: async (a, id, request) => dateiAntwort(await ladeDokumentDatei(a, id), new URL(request.url).searchParams.has("download")),
+    },
+    "ki-auswertung": {
+      POST: async (a, id) => {
+        let job;
+        try {
+          job = await sendeDokumentAnKi(a, id);
+        } catch (fehler) {
+          if (fehler instanceof KiNichtEingerichtetFehler) throw new ZugriffsFehler(fehler.message, 409);
+          throw fehler;
+        }
+        return jsonAntwort({ dokumentId: id, jobId: job.jobId, neu: job.neu, kiStatus: "LAEUFT" }, 202, { Location: `/api/v1/dokumente/${id}` });
+      },
+    },
+  },
+};

@@ -138,7 +138,7 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/finanzen` | Reiter Buchungen (Filter, Summen, seitenweise), Darlehen (Hinweis bei Zinsbindung in 12 Monaten), Grundsteuer, Steuer-Report (Jahr, je Wohnung und am Objekt, Buchungen mit Beleg, CSV über `/api/finanzen/steuer-report?jahr=` nur mit Sitzung) |
 | `/hausverwaltungen` | Liste und Detail |
 | `/postfach` | E-Mails, Filter „nicht zugeordnet“, Zuordnen, Regeln |
-| `/suche` | Volltext über Dokumente und E-Mails |
+| `/suche` | Volltext über Dokumente (auch Text), E-Mails, Stammdaten, Abrechnungen, Buchungen; Filter Quelle und Ort; `?q=` verlinkbar (ab 0.2.13) |
 | `/einstellungen` | API-Keys, Gmail-Verbindung, Nutzer und Einladungen, KI-Endpunkte, AuditLog |
 | `/hilfe` | Kurzanleitung und Änderungsprotokoll |
 | `/eingang` | Persönlicher Eingang (ab EDITOR): geteilte oder hochgeladene Dateien zuordnen oder verwerfen (Abschnitt 9a) |
@@ -189,6 +189,13 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 - Key-Format `immo_<zufall>`; gespeichert nur Hash und Präfix; einmalig sichtbar. Übergabe als `Authorization: Bearer`.
 - REST `/api/v1`: `GET` Listen und Einzelobjekte für `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte` (Liste nur je Ort), `abrechnungen`, `dokumente` (mit `/datei`), `emails`, `suche`, `darlehen`, `grundsteuer`, `buchungen` (Liste mit Filtern, Buchungen mit Seite und Summen); `POST`/`PATCH` für Stammdaten, Finanzen und Abrechnungen mit Schreib-Key (`PATCH` verlangt `base_version`); `POST dokumente` (Upload), `POST dokumente/{id}/ki-auswertung`. Kein `DELETE`.
 - MCP-Werkzeuge: `uebersicht`, `liste_*`, `get_*`, `suche` (lesen); `create_*`, `update_*` (nur wenn Schreib-Key; mit `base_version`). Kein Löschen, keine Verwaltung, keine KI-Auswertung. Steuer-Report und CSV nie über Keys (nur Web-Sitzung ab VIEWER). Gespeicherte Texte in Daten-Markierungen mit zufälliger Kennung.
+**Suche und Schnittstellen 2 (0.2.13, Agent nach Vorgabe des Eigentümers):**
+
+- Suche: Dienst `suche` (Lesen ab VIEWER, Mieter abgelehnt). Quellen als Liste in `src/server/suche/quellen.ts` (Name, Bezeichnung, Abfrage; eine weitere Quelle ist ein Eintrag): Dokumente (Titel, Dateiname, Notiz, ausgelesener Text), E-Mails (Betreff, Absender, Text), Mieter (Name, E-Mail), Kontakte (Name, Firma, E-Mail), Wohnobjekte (Name, Anschrift), Wohnungen (Bezeichnung, Lage), Hausverwaltungen (Name), Abrechnungen (Art, Jahr, Posten-Bezeichnungen), Buchungen (Beschreibung). Nie: Nutzer, Keys, Tokens, Hashes, KI-Endpunkte.
+- Abfrage: `websearch_to_tsquery('german', q)` (verträgt jede Eingabe), `q` 2–200 Zeichen. Dokumente und E-Mails über GIN-Indizes; kleine Tabellen über Volltext oder jedes Wort als Teilwort (`ILIKE`, Präfix des letzten Worts). Rang `ts_rank` (bei Stammdaten +1, wenn der Titel mit der Eingabe beginnt), dann Datum; je Quelle begrenzt (5, mit Quelle 25, höchstens 50) mit „mehr“. Ort-Filter: Wohnobjekt umfasst Wohnungen, Mietverhältnisse und Abrechnungen; Wohnung ihre Mietverhältnisse und Abrechnungen; Mietverhältnis seine Abrechnungen.
+- Index (Agent): Ausdrucks-Index statt gespeicherter `tsvector`-Spalte – Tabellen unverändert, Prisma schreibt wie bisher, `prisma migrate dev` meldet keine Abweichung. Der Ausdruck steht wörtlich in der Migration `suche` und in `src/server/suche/volltext.ts` (ein Test prüft per `EXPLAIN`, dass der Index genutzt wird). Text geht höchstens mit 300 000 Zeichen ein (Grenze 1 MB je `tsvector`; ein Fehler im Ausdruck würde das Speichern verhindern).
+- Auszug: `ts_headline` mit Markierungszeichen aus dem privaten Unicode-Bereich (vorher aus dem Text entfernt), zerlegt in Abschnitte `{ text, treffer }`; die Oberfläche rendert sie als Text mit `<mark>`, nie HTML aus der Datenbank.
+- REST/MCP: Arten `dokumente` (Upload nur REST als `multipart/form-data`, Grenze per `Content-Length` und beim Lesen, `413`; Datei und `ki-auswertung` als Unterpfade nur REST; `ki-auswertung` `202`, ohne KI `409`) und `abrechnungen` (Posten per Id, Status über `PATCH`, `ki-vorschlaege` lesen; Übernehmen nur Web). Unterpfade über `[art]/[id]/[unterpfad]`, Optionen beim Einzelabruf (`holeOptionen`, z. B. Text mit Zeichen-Offset). Dienst-Ergänzung `listeDokumenteGefiltert`.
 
 ## 9a. App-Installation und Eingang (Paket „App-Installation“, 0.2.11)
 

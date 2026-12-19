@@ -5,7 +5,7 @@ import { fehlerAntwort } from "@/server/access/antwort";
 import { EingabeFehler, NichtAngemeldetFehler, NichtGefundenFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeKeyAkteur } from "@/server/access/key-akteur";
 import type { Akteur } from "@/server/access/regeln";
-import { findeArt, type Art, type Filter } from "./arten";
+import { findeArt, type Art, type Filter, type FilterDef, type Unterpfad } from "./arten";
 
 const MAX_KOERPER_BYTES = 1_000_000;
 const OHNE_CACHE = { "Cache-Control": "no-store" };
@@ -37,10 +37,10 @@ export function mitKey<P>(
 }
 
 /** 405 für nicht angebotene Methoden (kein DELETE über die API). */
-export function nichtErlaubt(erlaubt: string): () => Promise<Response> {
+export function nichtErlaubt(erlaubt: string, meldung = "Diese Methode wird nicht unterstützt. Löschen ist über die API nicht möglich."): () => Promise<Response> {
   return async () =>
     Response.json(
-      { fehler: "Diese Methode wird nicht unterstützt. Löschen ist über die API nicht möglich." },
+      { fehler: meldung },
       { status: 405, headers: { Allow: erlaubt, ...OHNE_CACHE } },
     );
 }
@@ -53,14 +53,22 @@ function verlangeArt(name: string): Art {
 
 /** Abfrageparameter → Filter der Art; Unbekanntes ist ein Fehler. */
 export function leseFilter(art: Art, parameter: URLSearchParams): Filter {
+  return leseParameter(art.filter, parameter);
+}
+
+/** Abfrageparameter → Werte nach den Definitionen (boolean: true/false/1/0, zahl: ganze Zahl ≥ 0). */
+export function leseParameter(defs: FilterDef[], parameter: URLSearchParams): Filter {
   const filter: Filter = {};
   const fehler: Record<string, string> = {};
   for (const [name, wert] of parameter) {
-    const def = art.filter.find((f) => f.name === name);
+    const def = defs.find((f) => f.name === name);
     if (!def) fehler[name] = "Unbekannter Filter.";
     else if (def.typ === "boolean") {
-      if (wert === "true" || wert === "false") filter[name] = wert === "true";
+      if (["true", "false", "1", "0"].includes(wert)) filter[name] = wert === "true" || wert === "1";
       else fehler[name] = "Bitte true oder false angeben.";
+    } else if (def.typ === "zahl") {
+      if (/^\d{1,9}$/.test(wert.trim())) filter[name] = Number(wert.trim());
+      else fehler[name] = "Bitte eine ganze Zahl ≥ 0 angeben.";
     } else if (wert.trim()) filter[name] = wert.trim();
     else fehler[name] = def.typ === "id" ? "Bitte eine Id angeben." : "Bitte einen Wert angeben.";
   }
@@ -96,14 +104,20 @@ export const listeOderAnlegen = {
   }),
   POST: mitKey<ArtParam>(async (request, akteur, { art }) => {
     const a = verlangeArt(art);
-    if (!a.anlegen) throw new NurLesenFehler();
-    const neu = (await a.anlegen(akteur, await leseJson(request))) as { id: string };
+    let neu: { id: string };
+    if (a.anlegenAusAnfrage) neu = (await a.anlegenAusAnfrage(akteur, request)) as { id: string };
+    else if (a.anlegen) neu = (await a.anlegen(akteur, await leseJson(request))) as { id: string };
+    else throw new NurLesenFehler();
     return antwort(neu, 201, { Location: `/api/v1/${a.name}/${neu.id}` });
   }),
 };
 
 export const einzelObjekt = {
-  GET: mitKey<ArtIdParam>(async (_request, akteur, { art, id }) => antwort(await verlangeArt(art).hole(akteur, id))),
+  GET: mitKey<ArtIdParam>(async (request, akteur, { art, id }) => {
+    const a = verlangeArt(art);
+    const optionen = a.holeOptionen ? leseParameter(a.holeOptionen, new URL(request.url).searchParams) : {};
+    return antwort(await a.hole(akteur, id, optionen));
+  }),
   PATCH: mitKey<ArtIdParam>(async (request, akteur, { art, id }) => {
     const a = verlangeArt(art);
     if (!a.aendern) throw new NurLesenFehler();
@@ -113,5 +127,34 @@ export const einzelObjekt = {
     }
     const { base_version: baseVersion, ...rest } = koerper as Record<string, unknown>;
     return antwort(await a.aendern(akteur, id, baseVersion, rest));
+  }),
+};
+
+type UnterpfadParam = { art: string; id: string; unterpfad: string };
+const UNTERPFAD_METHODEN = ["GET", "POST"] as const;
+
+function verlangeUnterpfad(art: string, unterpfad: string): Unterpfad {
+  const pfade = verlangeArt(art).unterpfade ?? {};
+  if (!Object.hasOwn(pfade, unterpfad)) throw new NichtGefundenFehler("Diesen Endpunkt gibt es nicht.");
+  return pfade[unterpfad];
+}
+
+/** /api/v1/{art}/{id}/{unterpfad}, z. B. Datei oder KI-Auswertung eines Dokuments. Nicht angebotene Methoden → 405. */
+function unterpfadMethode(methode: (typeof UNTERPFAD_METHODEN)[number]) {
+  return mitKey<UnterpfadParam>(async (request, akteur, { art, id, unterpfad }) => {
+    const u = verlangeUnterpfad(art, unterpfad);
+    const handler = u[methode];
+    if (!handler) return nichtErlaubt(UNTERPFAD_METHODEN.filter((m) => u[m]).join(", "), `Diese Methode wird hier nicht unterstützt (erlaubt: ${UNTERPFAD_METHODEN.filter((m) => u[m]).join(", ")}).`)();
+    return handler(akteur, id, request);
+  });
+}
+
+export const unterpfad = {
+  GET: unterpfadMethode("GET"),
+  POST: unterpfadMethode("POST"),
+  /** PATCH, PUT, DELETE: nach Key-Prüfung 405 (bzw. 404 für unbekannte Pfade). */
+  andere: mitKey<UnterpfadParam>(async (_request, _akteur, { art, unterpfad: name }) => {
+    const u = verlangeUnterpfad(art, name);
+    return nichtErlaubt(UNTERPFAD_METHODEN.filter((m) => u[m]).join(", "), `Diese Methode wird hier nicht unterstützt (erlaubt: ${UNTERPFAD_METHODEN.filter((m) => u[m]).join(", ")}).`)();
   }),
 };

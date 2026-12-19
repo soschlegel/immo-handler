@@ -3,7 +3,7 @@
 export class ZugriffsFehler extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 401 | 403 | 404 | 409 | 422 | 429,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429,
   ) {
     super(message);
     this.name = new.target.name;
@@ -65,5 +65,12 @@ export class ZuVieleAnfragenFehler extends ZugriffsFehler {
     message = "Zu viele Anfragen. Bitte kurz warten.",
   ) {
     super(message, 429);
+  }
+}
+
+/** 413: Anfrage zu groß (z. B. Upload über die REST-API). */
+export class AnfrageZuGrossFehler extends ZugriffsFehler {
+  constructor(message = "Die Anfrage ist zu groß.") {
+    super(message, 413);
   }
 }

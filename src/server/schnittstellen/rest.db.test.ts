@@ -176,7 +176,7 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1 (Datenbank)", () => {
     expect((await holeListe("hausverwaltungen", viewerWrite.key)).status).toBe(200);
 
     expect((await hole("wohnungen", "gibt-es-nicht", adminRead.key)).status).toBe(404);
-    expect((await holeListe("abrechnungen", adminRead.key)).status).toBe(404);
+    expect((await holeListe("eingang", adminRead.key)).status).toBe(404);
     expect((await holeListe("api-keys", adminRead.key)).status).toBe(404);
 
     const loeschen = await einzel.DELETE();

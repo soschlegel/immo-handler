@@ -1,0 +1,33 @@
+// Hilfe-Abschnitt „Suche“ (Liste und Reihenfolge: ./index.ts).
+
+import type { HilfeAbschnitt } from "./typ";
+
+export const Suche: HilfeAbschnitt = {
+  titel: "Suche",
+  klasse: "space-y-3 text-sm leading-relaxed",
+  inhalt: (
+    <>
+      <p>
+        Die Seite <strong>Suche</strong> findet Wörter in Dokumenten – auch im ausgelesenen Text von PDFs und
+        Textdateien –, in E-Mails (Betreff, Absender, Text), bei Mietern, Kontakten, Wohnobjekten, Wohnungen,
+        Hausverwaltungen, in Abrechnungen (Art, Jahr, Posten) und in den Beschreibungen von Buchungen. Die Treffer
+        stehen nach Art gruppiert, die passendsten zuerst; „mehr“ zeigt alle Treffer einer Art.
+      </p>
+      <p>
+        Die Suche kennt deutsche Wortformen: <em>Häuser</em> findet auch <em>Haus</em>, <em>Wärmezählers</em> auch{" "}
+        <em>Wärmezähler</em>. Bei Namen und Adressen genügt der Anfang (<em>Größm</em> findet <em>Größmann</em>).
+        Mehrere Wörter müssen alle vorkommen; <em>„Wortgruppe“</em> in Anführungszeichen sucht genau diese Folge,{" "}
+        <em>-wort</em> schließt ein Wort aus. Mindestens zwei Zeichen.
+      </p>
+      <p>
+        Mit <strong>Quelle</strong> und <strong>Ort</strong> grenzen Sie ein: Ein Wohnobjekt umfasst seine Wohnungen,
+        deren Mietverhältnisse und Abrechnungen. Ein Link wie <code className="font-mono text-xs">/suche?q=Wärmezähler</code>{" "}
+        lässt sich speichern und weitergeben.
+      </p>
+      <p className="text-gedaempft">
+        Text, der erst ausgelesen wird (direkt nach dem Hochladen), ist nach wenigen Sekunden auffindbar. Gescannte PDFs
+        ohne Text findet die Suche nur über Titel, Dateiname und Notiz. Mieter haben keine Suche.
+      </p>
+    </>
+  ),
+};

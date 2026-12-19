@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.13 – 19.12.2026
+
+Suche und Schnittstellen 2: Die Seite Suche findet Dokumente (auch ihren ausgelesenen Text), E-Mails, Stammdaten, Abrechnungen und Buchungen. Dokumente und Abrechnungen sind über REST und MCP erreichbar, Upload und KI-Auswertung über REST.
+
+### Neu
+
+- Seite **Suche** (`/suche`, auch als Link `?q=…`): Postgres-Volltext mit deutscher Konfiguration (Wortformen, Umlaute), bei Namen und Adressen genügt der Anfang. Filter nach Quelle und Ort (Wohnobjekt, Wohnung, Mietverhältnis), Treffer je Quelle nach Relevanz und Datum, je Gruppe begrenzt mit „mehr“, Auszug mit hervorgehobenen Treffern (als Text gerendert, nie als HTML). Für Mieter gibt es keine Suche.
+- REST `GET /api/v1/suche` und MCP-Werkzeug `suche` (Auszüge in Daten-Markierungen).
+- REST `dokumente`: Liste (Filter Ort, Kategorie), Einzeln mit KI-Status und Zusammenfassung, ausgelesener Text auf Wunsch (`?text=1`, abschnittsweise), Datei (`/datei`), Upload als `multipart/form-data` mit denselben Prüfungen wie in der Oberfläche (Grenze vor und beim Lesen, `413`), Ändern und Umhängen mit `base_version`, KI-Auswertung anstoßen (`/ki-auswertung`, `202`; ohne eingerichtete KI `409`).
+- REST `abrechnungen`: Liste (Filter Wohnung, Mietverhältnis, Jahr, Art, Status), Einzeln mit Posten, CO2-Feldern und Dokumenten, Anlegen, Ändern (Posten per Id) und Status über `PATCH`, KI-Vorschläge lesen (`/ki-vorschlaege`). Übernehmen bleibt der Oberfläche vorbehalten.
+- MCP: `liste_dokumente`, `get_dokument` (Text mit Zeichen-Offset), `update_dokument`, `liste_abrechnungen`, `get_abrechnung`, `create_abrechnung`, `update_abrechnung`. Kein Upload, keine Datei, keine KI über MCP.
+- Hilfe: Abschnitt „Suche“, API-Keys um Dokumente, Abrechnungen und Suche ergänzt.
+
+### Technik
+
+- Migration `suche`: GIN-Indizes über Ausdrücke (`to_tsvector('german', …)`) für Dokumente (Titel, Dateiname, Notiz, Text bis 300 000 Zeichen) und E-Mails (Betreff, Absender, Text); Tabellen unverändert.
+
 ## 0.2.11 – 18.12.2026
 
 App-Installation: Die Immobilienverwaltung lässt sich als App installieren und erscheint auf Android im Teilen-Menü. Geteilte Dateien landen in einem persönlichen Eingang und werden dort einem Ort zugeordnet.
