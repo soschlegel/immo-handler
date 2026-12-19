@@ -34,7 +34,7 @@ function sichtbareAbrechnung(mvIds: string[]): Prisma.AbrechnungWhereInput {
 }
 
 /** Bedingung „Dokument für diesen Mieter sichtbar“ (über alle oder ein erlaubtes Mietverhältnis). */
-function sichtbaresDokument(mvIds: string[]): Prisma.DokumentWhereInput {
+export function sichtbaresDokument(mvIds: string[]): Prisma.DokumentWhereInput {
   return {
     fuerMieter: true,
     OR: [

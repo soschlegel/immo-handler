@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
+import { testPng } from "@/server/pdf/test-hilfe";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { dateiVorhanden, sha256 } from "@/server/speicher";
 import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mieter-test-hilfe";
@@ -49,8 +50,8 @@ async function fehlerVon(p: Promise<unknown>) {
 }
 
 const jpeg = (n = 1) => ({ name: `foto${n}.jpg`, inhalt: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, n]) });
-const PNG_KOPF = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const png = (n: number) => new Uint8Array([...PNG_KOPF, 0, 0, 0, 13, n]);
+// Echte PNGs: Beim Abschließen werden die Unterschriften ins PDF gesetzt.
+const png = (n: number) => new Uint8Array(testPng(2, 2, [n, n, n]));
 const pngUrl = (n: number) => `data:image/png;base64,${Buffer.from(png(n)).toString("base64")}`;
 
 describe.skipIf(!hatTestDatenbank)("Übergabeprotokolle (Datenbank)", () => {

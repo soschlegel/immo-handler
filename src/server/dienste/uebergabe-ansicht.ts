@@ -40,6 +40,8 @@ export interface ProtokollAnsicht {
   }[];
   fotosAllgemein: FotoAnsicht[];
   unterschriften: { rolle: "vermieter" | "mieter"; titel: string; name: string | null; vorhanden: boolean }[];
+  /** Dokument mit dem PDF des abgeschlossenen Protokolls (fehlt bei Entwürfen, alten Protokollen oder gelöschtem Dokument). */
+  dokumentId: string | null;
 }
 
 /** Reine Umsetzung der gelesenen Daten. Zähler-Angaben abgeschlossener Protokolle kommen aus dem festgehaltenen Stand. */
@@ -88,6 +90,7 @@ export function protokollAnsicht(p: ProtokollRoh): ProtokollAnsicht {
       { rolle: "vermieter", titel: "Vermieter", name: p.unterschriftVermieterName, vorhanden: !!p.unterschriftVermieterSha },
       { rolle: "mieter", titel: "Mieter", name: p.unterschriftMieterName, vorhanden: !!p.unterschriftMieterSha },
     ],
+    dokumentId: p.dokumentId,
   };
 }
 

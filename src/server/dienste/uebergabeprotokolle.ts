@@ -1,18 +1,19 @@
 // Übergabeprotokolle (Paket „Zähler und Übergabeprotokoll“): Aufnahme bei Ein- und Auszug als Entwurf, Abschluss mit
 // beiden Unterschriften. Abgeschlossen ist ein Protokoll für alle unveränderlich (auch seine Stände und Fotos). Lesen ab
 // VIEWER; Aufnehmen, Ändern, Unterschreiben, Abschließen und Verwerfen eines Entwurfs ab EDITOR nur über die
-// Web-Sitzung; ein abgeschlossenes Protokoll löscht nur ein ADMIN (samt Ständen, Fotos und Dateien).
-// Fotos und Unterschriften: uebergabe-dateien.ts. Daten der Druckansicht: uebergabe-ansicht.ts.
+// Web-Sitzung; ein abgeschlossenes Protokoll löscht nur ein ADMIN (samt Ständen, Fotos, Dateien und PDF-Dokument).
+// Fotos und Unterschriften: uebergabe-dateien.ts. Daten der Druckansicht: uebergabe-ansicht.ts. PDF: uebergabe-pdf.ts.
 
 import type { Prisma } from "@/generated/prisma/client";
 import { heute } from "@/lib/datum";
 import { fehltZumAbschluss, raumVorschlag, raumZuordnung, schluesselVorschlag, type Zaehlerangabe } from "@/lib/uebergabe";
 import { brauchtNotiz, MELDUNG_NIEDRIGER, ZAEHLER_ART_BEZEICHNUNG, type ZaehlerArt } from "@/lib/zaehler";
-import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { loescheDokumentInTx, raeumeDateiAuf } from "./dokumente";
 import { istDoppelt, pruefe, pruefeVersion } from "./gemeinsam";
 import {
   entwurfZumAendern,
@@ -30,6 +31,7 @@ import {
   protokollAenderungSchema,
   type ProtokollAenderung,
 } from "./uebergabe-schemata";
+import { legeProtokollPdfAb, setzeProtokollPdf, type ProtokollPdf } from "./uebergabe-pdf";
 import { sperreZaehler } from "./zaehlerstaende";
 
 export { darfProtokollAufnehmen, MELDUNG_ABGESCHLOSSEN } from "./uebergabe-gemeinsam";
@@ -242,13 +244,24 @@ export async function aendereUebergabeprotokoll(akteur: Akteur, id: string, base
   return { version: ergebnis.version, unterschriftenZurueckgesetzt: ergebnis.unterschriftenZurueckgesetzt };
 }
 
+/** PDF zum Abschluss: nur, wenn der Entwurf in dieser Version abschließbar ist (sonst meldet die Transaktion den Grund). */
+async function pdfZumAbschluss(id: string, version: number, abgeschlossenAm: Date): Promise<ProtokollPdf | null> {
+  const p = await ladeProtokoll({ id });
+  if (p.status !== "ENTWURF" || p.version !== version || fehltZumAbschluss(p).length > 0) return null;
+  return setzeProtokollPdf(p, abgeschlossenAm);
+}
+
 /**
- * Schließt ein Protokoll ab, in einer Transaktion: Voraussetzungen prüfen, Zählerstände mit Quelle UEBERGABE und
- * Verweis aufs Protokoll anlegen, Zähler-Angaben festhalten, Status setzen, AuditLog. Danach unveränderlich.
+ * Schließt ein Protokoll ab. Zuerst wird das PDF gesetzt (scheitert es, bleibt der Entwurf unverändert), dann in einer
+ * Transaktion: Voraussetzungen prüfen, Zählerstände mit Quelle UEBERGABE und Verweis aufs Protokoll anlegen,
+ * Zähler-Angaben festhalten, PDF als Dokument am Mietverhältnis ablegen und verknüpfen, Status setzen, AuditLog.
+ * Danach unveränderlich.
  */
 export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersion: unknown) {
   verlangeAufnahme(akteur);
   const version = pruefeVersion(baseVersion);
+  const abgeschlossenAm = new Date();
+  const pdf = await pdfZumAbschluss(id, version, abgeschlossenAm);
   try {
     return await db.$transaction(async (tx) => {
       const p = await entwurfZumAendern(tx, id, version);
@@ -281,12 +294,16 @@ export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersi
         festgehalten.push({ ...a, art: z.art, nummer: z.nummer, einheit: z.einheit, lage: z.lage });
       }
       const fotos = await tx.protokollFoto.count({ where: { protokollId: id } });
+      // Ohne PDF kommt man hier nur an, wenn sich der Entwurf seit dem Setzen geändert hat (Version geprüft) – also nie.
+      if (!pdf) throw new KonfliktFehler();
+      const dokumentId = await legeProtokollPdfAb(tx, akteur, id, pdf);
       const fertig = await tx.uebergabeprotokoll.update({
         where: { id },
         data: {
           status: "ABGESCHLOSSEN",
-          abgeschlossenAm: new Date(),
+          abgeschlossenAm,
           abgeschlossenVonId: akteur.nutzer.id,
+          dokumentId,
           zaehlerangaben: festgehalten as unknown as Prisma.InputJsonValue,
           keineZaehler: festgehalten.length === 0,
           version: { increment: 1 },
@@ -300,10 +317,12 @@ export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersi
         fotos,
         unterschriftVermieter: p.unterschriftVermieterName,
         unterschriftMieter: p.unterschriftMieterName,
+        dokumentId,
       });
       return fertig;
     });
   } catch (fehler) {
+    if (pdf) await raeumeDateiAuf(pdf.hash);
     if (istDoppelt(fehler)) {
       throw new RegelFehler("Abschließen nicht möglich: Es gibt schon ein abgeschlossenes Protokoll dieser Art oder einen Stand aus einer Übergabe an diesem Tag.");
     }
@@ -341,15 +360,18 @@ export async function loescheUebergabeprotokoll(akteur: Akteur, id: string) {
     const p = await tx.uebergabeprotokoll.findUniqueOrThrow({ where: { id }, include: { fotos: { select: { sha256: true } } } });
     const { count: staende } = await tx.zaehlerstand.deleteMany({ where: { uebergabeprotokollId: id } });
     await tx.uebergabeprotokoll.delete({ where: { id } });
+    // Das PDF gehört zum Protokoll und geht mit (sofern das Dokument noch existiert).
+    const dok = p.dokumentId ? await loescheDokumentInTx(tx, akteur, p.dokumentId, { herkunft: `Uebergabeprotokoll:${id}` }) : null;
     await auditEintrag(tx, akteur, "loeschen", "Uebergabeprotokoll", id, {
       mietverhaeltnisId: p.mietverhaeltnisId,
       art: p.art,
       status: p.status,
       zaehlerstaende: staende,
       fotos: p.fotos.length,
+      ...(dok ? { dokumentId: dok.id } : {}),
     });
     return {
-      hashes: [...p.fotos.map((f) => f.sha256), p.unterschriftVermieterSha, p.unterschriftMieterSha],
+      hashes: [...p.fotos.map((f) => f.sha256), p.unterschriftVermieterSha, p.unterschriftMieterSha, dok?.sha256],
       mietverhaeltnisId: p.mietverhaeltnisId,
     };
   });

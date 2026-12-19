@@ -322,21 +322,31 @@ export async function raeumeDateiAuf(hash: string): Promise<boolean> {
   });
 }
 
+/**
+ * Löscht ein Dokument samt offener Jobs mit AuditLog in der Transaktion des Aufrufers (Rechte prüft der Aufrufer).
+ * Liefert das gelöschte Dokument (null, wenn es nicht existiert); die Datei räumt der Aufrufer danach mit `raeumeDateiAuf` auf.
+ */
+export async function loescheDokumentInTx(tx: Tx, akteur: Akteur, id: string, herkunft?: Record<string, string>) {
+  const dok = await tx.dokument.findUnique({ where: { id } });
+  if (!dok) return null;
+  await tx.dokument.delete({ where: { id } });
+  await tx.job.deleteMany({
+    where: {
+      status: "OFFEN",
+      typ: { in: [JOB_TEXT_AUSLESEN, JOB_KI_AUSWERTUNG] },
+      nutzlast: { path: ["objekt"], equals: id },
+    },
+  });
+  await auditEintrag(tx, akteur, "loeschen", "Dokument", id, { titel: dok.titel, dateiname: dok.dateiname, ...herkunft });
+  return dok;
+}
+
 /** Löschen nur ADMIN über die Web-Sitzung. Die Datei bleibt, solange ein anderes Dokument sie nutzt. */
 export async function loescheDokument(akteur: Akteur, id: string) {
   verlangeVerwalten(akteur);
   const dok = await db.$transaction(async (tx) => {
-    const dok = await tx.dokument.findUnique({ where: { id } });
+    const dok = await loescheDokumentInTx(tx, akteur, id);
     if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
-    await tx.dokument.delete({ where: { id } });
-    await tx.job.deleteMany({
-      where: {
-        status: "OFFEN",
-        typ: { in: [JOB_TEXT_AUSLESEN, JOB_KI_AUSWERTUNG] },
-        nutzlast: { path: ["objekt"], equals: id },
-      },
-    });
-    await auditEintrag(tx, akteur, "loeschen", "Dokument", id, { titel: dok.titel, dateiname: dok.dateiname });
     return dok;
   });
   // Erst nach dem Löschen aufräumen; die Sperre auf den Hash schützt vor einem gleichzeitigen Upload.

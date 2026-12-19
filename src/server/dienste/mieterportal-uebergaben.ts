@@ -7,7 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
-import { erlaubteMietverhaeltnisse } from "./mieterportal";
+import { erlaubteMietverhaeltnisse, sichtbaresDokument } from "./mieterportal";
 import { leseProtokollDatei } from "./uebergabe-dateien";
 import { protokollAnsicht, type ProtokollAnsicht } from "./uebergabe-ansicht";
 import { ladeProtokoll } from "./uebergabeprotokolle";
@@ -35,8 +35,12 @@ export async function holeMeineUebergabe(akteur: Akteur, mietverhaeltnisId: stri
   if (!erlaubt.includes(mietverhaeltnisId)) throw new NichtGefundenFehler(UNBEKANNT);
   try {
     const p = await ladeProtokoll({ id, ...sichtbar([mietverhaeltnisId]) });
+    // Das PDF nur, wenn das Dokument für den Mieter sichtbar ist (Auslieferung über /api/mein/dokumente/…).
+    const pdf = p.dokumentId
+      ? await db.dokument.findFirst({ where: { id: p.dokumentId, ...sichtbaresDokument([mietverhaeltnisId]) }, select: { id: true } })
+      : null;
     // Nur festgehaltene Angaben; die Zählerliste der Wohnung (mit Ständen anderer Quellen) geht nicht hinaus.
-    return protokollAnsicht({ ...p, zaehler: [] });
+    return { ...protokollAnsicht({ ...p, zaehler: [] }), dokumentId: pdf?.id ?? null };
   } catch (fehler) {
     if (fehler instanceof NichtGefundenFehler) throw new NichtGefundenFehler(UNBEKANNT);
     throw fehler;

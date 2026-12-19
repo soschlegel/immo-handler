@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.18 – 19.12.2026
+
+Protokoll als PDF: Ein abgeschlossenes Übergabeprotokoll liegt als PDF am Mietverhältnis.
+
+### Neu
+
+- Beim **Abschließen** eines Übergabeprotokolls entsteht ein PDF (Angaben, Zählerstände als Tabelle, Schlüssel, Räume mit Zustand und Mängeln, Fotos je Raum nebeneinander, Bemerkungen, beide Unterschriften als Bild mit Namen, Abschlusszeitpunkt, Hinweis „keine qualifizierte elektronische Signatur“). Es wird als Dokument der Kategorie „Protokoll“ am Mietverhältnis abgelegt und ist für den Mieter freigegeben. Lässt sich das PDF nicht erzeugen, bleibt das Protokoll Entwurf und die Meldung nennt den Grund.
+- Protokoll-Seite: „PDF öffnen“; für Protokolle ohne PDF (vor dieser Version abgeschlossen oder Dokument gelöscht) „PDF erzeugen“ (ab Bearbeiter). Die Druckansicht bleibt.
+- Mieter-Bereich: „PDF öffnen“ beim abgeschlossenen Protokoll (über die freigegebenen Dokumente).
+- Löschen eines Protokolls (Administrator) löscht das PDF-Dokument mit.
+
+### Intern
+
+- Datenmodell: `Uebergabeprotokoll.dokumentId` (`SET NULL`). Migration `protokoll_pdf`.
+- PDF-Grundlage: `bilderReihe` (Bilder nebeneinander, EXIF-Drehung, Platzhalter für nicht lesbare Bilder wie WebP), Unterschriftsfelder optional mit gezeichnetem Bild. PDF-Satz in `src/server/uebergabe/pdf.ts`, Dienst `uebergabe-pdf.ts`.
+- `loescheDokumentInTx` in `dokumente.ts` (Löschen eines Dokuments in einer fremden Transaktion).
+
 ## 0.2.17 – 19.12.2026
 
 Mietvertrag erstellen: Am Mietverhältnis entsteht über ein Formular ein Wohnraummietvertrag als PDF.

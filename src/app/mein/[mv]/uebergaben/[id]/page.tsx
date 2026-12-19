@@ -1,6 +1,8 @@
+import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProtokollAnsicht } from "@/components/uebergabe/protokoll-ansicht";
+import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { mieterFuerSeite } from "@/server/access/akteur";
@@ -24,6 +26,13 @@ export default async function MeineUebergabeSeite({ params }: PageProps<"/mein/[
         }
         titel={ansicht.titel}
         beschreibung={`${ansicht.objekt.name} · ${ansicht.wohnung.bezeichnung} · ${ansicht.datum}`}
+        aktionen={
+          ansicht.dokumentId && (
+            <a href={`/api/mein/dokumente/${ansicht.dokumentId}/datei`} target="_blank" rel="noopener" className={buttonKlassen("sekundaer", "klein")}>
+              <FileText aria-hidden /> PDF öffnen
+            </a>
+          )
+        }
       />
       <Karte className="max-w-3xl">
         <KarteInhalt className="py-5">

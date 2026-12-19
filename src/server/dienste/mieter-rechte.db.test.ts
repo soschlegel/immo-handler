@@ -33,6 +33,7 @@ import * as steuerReport from "./steuer-report";
 import * as suche from "./suche";
 import * as uebergabeAnsicht from "./uebergabe-ansicht";
 import * as uebergabeDateien from "./uebergabe-dateien";
+import * as uebergabePdf from "./uebergabe-pdf";
 import * as uebergabeprotokolle from "./uebergabeprotokolle";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as uebersicht from "./uebersicht";
@@ -247,6 +248,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["setzeUnterschrift", (a) => uebergabeDateien.setzeUnterschrift(a, up.id, 1, { rolle: "mieter", name: "X", bild: null })],
       ["ladeUebergabeFoto", (a) => uebergabeDateien.ladeUebergabeFoto(a, up.id, uf.foto.id)],
       ["ladeUebergabeUnterschrift", (a) => uebergabeDateien.ladeUebergabeUnterschrift(a, up.id, "mieter")],
+      ["erzeugeUebergabePdf", (a) => uebergabePdf.erzeugeUebergabePdf(a, up.id)],
       ["vermieterZustand", (a) => vermieterangaben.vermieterZustand(a)],
       ["listeVermieterangaben", (a) => vermieterangaben.listeVermieterangaben(a)],
       ["legeVermieterangabenAn", (a) => vermieterangaben.legeVermieterangabenAn(a, { name: "X", anschrift: "X", wohnobjektId: b.objekt.id })],

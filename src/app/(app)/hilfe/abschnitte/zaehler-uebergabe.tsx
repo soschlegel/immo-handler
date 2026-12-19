@@ -29,7 +29,11 @@ export const ZaehlerUebergabe: HilfeAbschnitt = {
       <p>
         Mit <strong>Abschließen</strong> (nach Rückfrage) werden die Zählerstände mit der Quelle „Übergabe“ an den
         Zählern gespeichert; danach lässt sich das Protokoll von niemandem mehr ändern. Je Mietverhältnis gibt es
-        höchstens ein abgeschlossenes Einzugs- und ein Auszugsprotokoll. Die <strong>Druckansicht</strong> drucken Sie
+        höchstens ein abgeschlossenes Einzugs- und ein Auszugsprotokoll. Beim Abschließen entsteht außerdem ein{" "}
+        <strong>PDF</strong> mit Fotos und beiden Unterschriften, das als Dokument „Protokoll“ am Mietverhältnis liegt und
+        für den Mieter freigegeben ist; WebP-Fotos erscheinen darin nur als Hinweis mit Dateinamen. Fehlt das PDF (bei
+        älteren Protokollen oder nach Löschen des Dokuments), legen Sie es auf der Seite des Protokolls mit{" "}
+        <strong>PDF erzeugen</strong> an. Die <strong>Druckansicht</strong> drucken Sie
         über den Browser oder speichern sie dort als PDF. Die Unterschrift am Gerät ist ein gespeichertes Bild, keine
         rechtlich bindende (qualifizierte) elektronische Signatur; wer das braucht, druckt das Protokoll aus und lässt es
         zusätzlich auf Papier unterschreiben.

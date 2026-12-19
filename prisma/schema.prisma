@@ -582,6 +582,7 @@ model Dokument {
   buchungen       Buchung[]
   vertraege       Vertrag[]
   mietvertragsentwuerfe Mietvertragsentwurf[]
+  uebergabeprotokolle   Uebergabeprotokoll[]
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -1068,6 +1069,8 @@ model Uebergabeprotokoll {
   abgeschlossenAm           DateTime?
   /// Nutzer-Id (ohne Fremdschlüssel, wie im AuditLog)
   abgeschlossenVonId        String?
+  /// das PDF des abgeschlossenen Protokolls; wird das Dokument gelöscht, lässt es sich neu erzeugen
+  dokumentId                String?
   version                   Int             @default(1)
   erstelltAm                DateTime        @default(now())
   geaendertAm               DateTime        @updatedAt
@@ -1075,11 +1078,13 @@ model Uebergabeprotokoll {
   mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   fotos           ProtokollFoto[]
   staende         Zaehlerstand[]
+  dokument        Dokument?       @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
 
   @@unique([mietverhaeltnisId, art], map: "Uebergabeprotokoll_abgeschlossen_key", where: raw("status = 'ABGESCHLOSSEN'"))
   @@index([mietverhaeltnisId])
   @@index([unterschriftVermieterSha])
   @@index([unterschriftMieterSha])
+  @@index([dokumentId])
 }
 
 /** Foto zu einem Protokoll (raumIndex = Index in raeume, ohne = allgemein); Datei in der Ablage wie bei Dokument. */

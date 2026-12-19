@@ -1,4 +1,4 @@
-import { Printer } from "lucide-react";
+import { FileText, Printer } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog } from "@/components/formular/formular-dialog";
@@ -17,7 +17,7 @@ import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { protokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
 import { darfProtokollAufnehmen, holeUebergabeprotokoll, type ProtokollRoh } from "@/server/dienste/uebergabeprotokolle";
-import { loescheUebergabeAktion } from "../aktionen";
+import { erzeugeUebergabePdfAktion, loescheUebergabeAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Übergabeprotokoll" };
 
@@ -96,6 +96,26 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
         beschreibung={`${w.wohnobjekt.name} · ${w.bezeichnung} · ${ansicht.datum}`}
         aktionen={
           <>
+            {p.status === "ABGESCHLOSSEN" && p.dokumentId && (
+              <a href={`/api/dokumente/${p.dokumentId}/datei`} target="_blank" rel="noopener" className={buttonKlassen("sekundaer", "klein")}>
+                <FileText aria-hidden /> PDF öffnen
+              </a>
+            )}
+            {p.status === "ABGESCHLOSSEN" && !p.dokumentId && darfProtokollAufnehmen(akteur) && (
+              <FormularDialog
+                knopf="PDF erzeugen"
+                titel="PDF erzeugen?"
+                aktion={erzeugeUebergabePdfAktion}
+                felder={[]}
+                versteckt={{ id: p.id }}
+                absenden="PDF erzeugen"
+                vorspann={
+                  <p className="text-gedaempft">
+                    Das Protokoll wird als PDF gesetzt und als Dokument „Protokoll“ am Mietverhältnis abgelegt (für den Mieter freigegeben).
+                  </p>
+                }
+              />
+            )}
             {p.status === "ABGESCHLOSSEN" && (
               <Link href={`/uebergaben/${p.id}/drucken`} className={buttonKlassen("sekundaer", "klein")}>
                 <Printer aria-hidden /> Druckansicht
@@ -114,8 +134,8 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
                 absendenVariante="gefahr"
                 vorspann={
                   <p className="text-gedaempft">
-                    Das Protokoll wird mit seinen Zählerständen aus der Übergabe, den Fotos und den Unterschriften gelöscht. Das lässt sich nicht
-                    rückgängig machen.
+                    Das Protokoll wird mit seinen Zählerständen aus der Übergabe, den Fotos, den Unterschriften und dem PDF-Dokument gelöscht. Das
+                    lässt sich nicht rückgängig machen.
                   </p>
                 }
               />

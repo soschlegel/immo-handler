@@ -10,6 +10,7 @@ import type { AufnahmeErgebnis } from "@/components/uebergabe/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { fuehreAus, text, type Ausgang } from "@/server/aktion";
 import { entferneUebergabeFoto, fuegeUebergabeFotoHinzu, setzeUnterschrift } from "@/server/dienste/uebergabe-dateien";
+import { erzeugeUebergabePdf } from "@/server/dienste/uebergabe-pdf";
 import {
   aendereUebergabeprotokoll,
   legeUebergabeprotokollAn,
@@ -87,6 +88,14 @@ export async function schliesseUebergabeAbAktion(id: string, baseVersion: number
 export async function verwerfeUebergabeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => verwerfeUebergabeEntwurf(akteur, text(daten, "id")));
   if (a.ok) redirect(`/mietverhaeltnisse/${a.wert.mietverhaeltnisId}`);
+  return a.ergebnis;
+}
+
+/** PDF für ein abgeschlossenes Protokoll ohne PDF erzeugen (ab EDITOR, Web-Sitzung); danach die Seite neu laden. */
+export async function erzeugeUebergabePdfAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const id = text(daten, "id");
+  const a = await fuehreAus((akteur) => erzeugeUebergabePdf(akteur, id));
+  if (a.ok) redirect(`/uebergaben/${id}`);
   return a.ergebnis;
 }
 

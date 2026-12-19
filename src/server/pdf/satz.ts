@@ -1,6 +1,6 @@
 // Seitensatz für PDFs mit pdfkit: wiederverwendbare Bausteine (Seitenrahmen A4, Kopf- und Fußzeile mit
 // „Seite x von y“, Titel, Überschriften, Absätze mit Randmarke, Listen, Tabellen, Hinweiskasten, Bilder,
-// Unterschriftsfelder). Genutzt vom Mietvertrag; das Übergabeprotokoll setzt später darauf auf.
+// Bilderreihen, Unterschriftsfelder mit oder ohne gezeichnete Unterschrift). Genutzt vom Mietvertrag und vom Übergabeprotokoll.
 //
 // Regeln: Eine Überschrift steht nie allein am Seitenende (Platz für die Überschrift und die ersten Zeilen danach
 // wird vorher geprüft); ein Absatz beginnt nur, wenn mindestens zwei Zeilen passen; Tabellenzeilen und
@@ -76,7 +76,32 @@ export interface UnterschriftsFeld {
   name?: string;
   /** Vorbelegter Text über der Linie, z. B. Ort und Datum. */
   vorbelegt?: string;
+  /** Gezeichnete Unterschrift (PNG oder JPEG), proportional in die freie Fläche über der Linie gesetzt. */
+  bild?: Uint8Array;
 }
+
+/** Ein Bild in einer Bilderreihe; ohne lesbare `daten` erscheint ein Kasten mit `platzhalter`. */
+export interface BildKachel {
+  daten?: Uint8Array;
+  beschriftung?: string;
+  /** Text im Platzhalter-Kasten (z. B. „WebP-Foto nicht eingebettet“), wenn `daten` fehlen oder nicht lesbar sind. */
+  platzhalter?: string;
+}
+
+export interface BilderReiheOptionen {
+  /** Bilder je Zeile (Standard 3). */
+  spalten?: number;
+  /** Höchste Bildhöhe in Punkt (Standard 150). */
+  maxHoehe?: number;
+}
+
+interface OffenesBild {
+  bild: unknown;
+  breite: number;
+  hoehe: number;
+}
+
+const PLATZHALTER_HOEHE = 70;
 
 export class PdfSatz {
   readonly doc: Doc;
@@ -429,6 +454,115 @@ export class PdfSatz {
     this.schrift();
   }
 
+  private readonly offeneBilder = new WeakMap<Uint8Array, OffenesBild | null>();
+
+  /**
+   * Öffnet ein Bild (PNG oder JPEG) einmal je Datenpuffer; Breite und Höhe wie angezeigt (EXIF-Drehung beachtet).
+   * Nicht lesbare Daten (z. B. WebP) ergeben null.
+   */
+  oeffneBild(daten: Uint8Array): OffenesBild | null {
+    if (this.offeneBilder.has(daten)) return this.offeneBilder.get(daten) ?? null;
+    let ergebnis: OffenesBild | null = null;
+    try {
+      const bild = (this.doc as unknown as { openImage(src: Buffer): { width: number; height: number; orientation?: number } }).openImage(
+        Buffer.from(daten),
+      );
+      if (bild.width > 0 && bild.height > 0) {
+        const gedreht = (bild.orientation ?? 1) > 4;
+        ergebnis = { bild, breite: gedreht ? bild.height : bild.width, hoehe: gedreht ? bild.width : bild.height };
+      }
+    } catch {
+      ergebnis = null;
+    }
+    this.offeneBilder.set(daten, ergebnis);
+    return ergebnis;
+  }
+
+  /**
+   * Bilder nebeneinander in Zeilen (`spalten` je Zeile), Seitenverhältnis erhalten, mit Beschriftung darunter. Eine
+   * Zeile wird nie geteilt. Nicht lesbare Bilder erscheinen als Kasten mit dem Platzhalter-Text.
+   */
+  bilderReihe(bilder: BildKachel[], o: BilderReiheOptionen = {}): void {
+    this.bilderSetzen(bilder, o, true);
+  }
+
+  /** Höhe, die `bilderReihe` braucht (um z. B. eine Überschrift mit ihren Bildern zusammenzuhalten). */
+  bilderReiheHoehe(bilder: BildKachel[], o: BilderReiheOptionen = {}): number {
+    return this.bilderSetzen(bilder, o, false);
+  }
+
+  /** Höhe der ersten Zeile einer Bilderreihe (0 ohne Bilder). */
+  bilderErsteZeileHoehe(bilder: BildKachel[], o: BilderReiheOptionen = {}): number {
+    return this.bilderSetzen(bilder.slice(0, o.spalten ?? 3), o, false);
+  }
+
+  private bilderSetzen(bilder: BildKachel[], o: BilderReiheOptionen, zeichnen: boolean): number {
+    if (bilder.length === 0) return 0;
+    const spalten = Math.max(1, o.spalten ?? 3);
+    const luecke = 10;
+    const zelle = (this.breite - luecke * (spalten - 1)) / spalten;
+    const maxHoehe = Math.min(o.maxHoehe ?? 150, this.seitenhoehe - 40);
+    const textOptionen = { width: zelle, align: "left", lineGap: 0.5 } as const;
+
+    const masse = bilder.map((k) => {
+      const offen = k.daten ? this.oeffneBild(k.daten) : null;
+      if (!offen) return { offen: null, w: zelle, h: PLATZHALTER_HOEHE };
+      const f = Math.min(zelle / offen.breite, maxHoehe / offen.hoehe, 1);
+      return { offen, w: offen.breite * f, h: offen.hoehe * f };
+    });
+    const zeilen: number[][] = [];
+    for (let i = 0; i < bilder.length; i += spalten) zeilen.push(Array.from({ length: Math.min(spalten, bilder.length - i) }, (_, j) => i + j));
+
+    const beschriftungHoehe = (i: number) => {
+      const b = bilder[i].beschriftung;
+      if (!b) return 0;
+      this.schrift(false, GROESSE.klein);
+      return this.doc.heightOfString(b, textOptionen) + 3;
+    };
+    const zeilenMasse = zeilen.map((z) => {
+      const bild = Math.max(...z.map((i) => masse[i].h));
+      const text = Math.max(...z.map(beschriftungHoehe));
+      return { bild, gesamt: bild + text + 8 };
+    });
+    const gesamt = zeilenMasse.reduce((s, z) => s + z.gesamt, 0);
+    if (!zeichnen) {
+      this.schrift();
+      return gesamt;
+    }
+
+    zeilen.forEach((z, zi) => {
+      const { bild: bildHoehe, gesamt: h } = zeilenMasse[zi];
+      this.stelleSicher(h);
+      const y = this.doc.y;
+      z.forEach((i, spalte) => {
+        const x = this.links + spalte * (zelle + luecke);
+        const m = masse[i];
+        const k = bilder[i];
+        if (m.offen) {
+          this.doc.image(m.offen.bild as Buffer, x, y, { width: m.w, height: m.h });
+        } else {
+          this.doc.save().lineWidth(0.5).rect(x, y, zelle, PLATZHALTER_HOEHE).fillAndStroke(FARBE.flaeche, FARBE.linie).restore();
+          this.schrift(false, GROESSE.klein, FARBE.gedaempft);
+          this.doc.text(k.platzhalter ?? "Bild nicht darstellbar", x + 6, y + 6, {
+            width: zelle - 12,
+            height: PLATZHALTER_HOEHE - 12,
+            align: "center",
+            lineGap: 0.5,
+          });
+        }
+        if (k.beschriftung) {
+          this.schrift(false, GROESSE.klein, FARBE.gedaempft);
+          this.doc.text(k.beschriftung, x, y + bildHoehe + 3, textOptionen);
+        }
+      });
+      this.doc.y = y + h;
+      this.doc.x = this.links;
+      this.markiereInhalt();
+    });
+    this.schrift();
+    return gesamt;
+  }
+
   // -------------------------------------------------------------------------
   // Unterschriften
   // -------------------------------------------------------------------------
@@ -485,6 +619,13 @@ export class PdfSatz {
         if (f.vorbelegt) {
           this.schrift(false, GROESSE.text);
           this.doc.text(f.vorbelegt, x, y + frei - this.zeilenhoehe(), { width: feldBreite, lineBreak: false });
+        }
+        if (f.bild) {
+          const offen = this.oeffneBild(f.bild);
+          if (!offen) throw new Error(`Das Bild der Unterschrift „${f.beschriftung}“ ließ sich nicht lesen.`);
+          const faktor = Math.min(feldBreite / offen.breite, (frei - 4) / offen.hoehe, 1);
+          const h = offen.hoehe * faktor;
+          this.doc.image(offen.bild as Buffer, x, y + frei - 2 - h, { width: offen.breite * faktor, height: h });
         }
         this.doc.save().lineWidth(0.6).moveTo(x, y + frei).lineTo(x + feldBreite, y + frei).stroke(FARBE.text).restore();
         this.schrift(true, GROESSE.klein);
