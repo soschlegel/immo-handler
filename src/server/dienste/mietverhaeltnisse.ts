@@ -204,7 +204,9 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
     const mv = await tx.mietverhaeltnis.findUnique({
       where: { id },
       include: {
-        _count: { select: { abrechnungen: true, dokumente: true, emails: true, emailRegeln: true, kontakte: true, buchungen: true } },
+        _count: {
+          select: { abrechnungen: true, dokumente: true, emails: true, emailRegeln: true, kontakte: true, buchungen: true, aufgaben: true },
+        },
       },
     });
     if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
@@ -217,6 +219,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       [mv._count.emailRegeln, "E-Mail-Regel", "E-Mail-Regeln"],
       [mv._count.kontakte, "Kontakt", "Kontakte"],
       [mv._count.buchungen, "Buchung", "Buchungen"],
+      [mv._count.aufgaben, "Aufgabe", "Aufgaben"],
     ]);
     await tx.mietverhaeltnis.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Mietverhaeltnis", id, { wohnungId: mv.wohnungId });

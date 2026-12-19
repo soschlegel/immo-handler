@@ -6,10 +6,12 @@ import { VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
+import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as abrechnungen from "./abrechnungen";
 import * as apiKeys from "./api-keys";
 import * as auditAnsicht from "./audit-ansicht";
+import * as aufgaben from "./aufgaben";
 import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
 import * as dokumente from "./dokumente";
@@ -30,6 +32,7 @@ import * as steuerReport from "./steuer-report";
 import * as suche from "./suche";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as uebersicht from "./uebersicht";
+import * as vertraege from "./vertraege";
 import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
 
@@ -53,6 +56,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       datum: "2024-02-01",
     });
     const buchungDaten = { art: "EINNAHME", kategorie: "MIETE", betrag: "1", datum: "2024-01-01" };
+    const au = await aufgaben.legeAufgabeAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, titel: "Aufgabe A" });
+    const ve = await vertraege.legeVertragAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, kategorie: "WARTUNG", name: "Vertrag A" });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
     const datei = { name: "x.txt", inhalt: new TextEncoder().encode("hallo") };
@@ -186,6 +191,21 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, "x")],
       ["ordneEingangZu", (a) => eingang.ordneEingangZu(a, "x", { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id })],
       ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, "x")],
+      ["listeAufgaben", (a) => aufgaben.listeAufgaben(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
+      ["holeAufgabe", (a) => aufgaben.holeAufgabe(a, au.id)],
+      ["legeAufgabeAn", (a) => aufgaben.legeAufgabeAn(a, { wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, titel: "X" })],
+      ["aendereAufgabe", (a) => aufgaben.aendereAufgabe(a, au.id, 1, { titel: "X" })],
+      ["setzeAufgabenStatus", (a) => aufgaben.setzeAufgabenStatus(a, au.id, 1, { status: "ERLEDIGT" })],
+      ["loescheAufgabe", (a) => aufgaben.loescheAufgabe(a, au.id)],
+      ["aufgabenAuswahl", (a) => aufgaben.aufgabenAuswahl(a)],
+      ["aufgabenVorlageAusEmail", (a) => aufgaben.aufgabenVorlageAusEmail(a, "unbekannt")],
+      ["listeVertraege", (a) => vertraege.listeVertraege(a, { handeln: true })],
+      ["holeVertrag", (a) => vertraege.holeVertrag(a, ve.id)],
+      ["legeVertragAn", (a) => vertraege.legeVertragAn(a, { wohnungId: b.wohnungA.id, kategorie: "WARTUNG", name: "X" })],
+      ["aendereVertrag", (a) => vertraege.aendereVertrag(a, ve.id, 1, { kategorie: "WARTUNG", name: "X" })],
+      ["loescheVertrag", (a) => vertraege.loescheVertrag(a, ve.id)],
+      ["grundsteuerVorschlag", (a) => abrechnungGrundsteuer.grundsteuerVorschlag(a, nk.id)],
+      ["uebernimmGrundsteuer", (a) => abrechnungGrundsteuer.uebernimmGrundsteuer(a, nk.id, 1)],
       ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, { ort: eigene })],
       ["suche", (a) => suche.suche(a, { q: "Erika" })],
       ["suche (Ort eigenes Mietverhältnis)", (a) => suche.suche(a, { q: "Erika", ort: { art: "mietverhaeltnis", id: b.mvA.id } })],

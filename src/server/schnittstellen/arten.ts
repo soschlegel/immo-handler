@@ -46,6 +46,7 @@ import {
   type Felder,
 } from "./eingabe";
 import { abrechnungen } from "./abrechnungen";
+import { AUFGABEN_ARTEN } from "./aufgaben";
 import { dokumente } from "./dokumente";
 import { emails } from "./emails";
 import { FINANZ_ARTEN } from "./finanzen";
@@ -262,7 +263,18 @@ const kontakte: Art = {
   },
 };
 
-export const ARTEN: readonly Art[] = [hausverwaltungen, wohnobjekte, wohnungen, mietverhaeltnisse, kontakte, emails, ...FINANZ_ARTEN, dokumente, abrechnungen];
+export const ARTEN: readonly Art[] = [
+  hausverwaltungen,
+  wohnobjekte,
+  wohnungen,
+  mietverhaeltnisse,
+  kontakte,
+  emails,
+  ...FINANZ_ARTEN,
+  ...AUFGABEN_ARTEN,
+  dokumente,
+  abrechnungen,
+];
 
 export function findeArt(name: string): Art | undefined {
   return ARTEN.find((a) => a.name === name);

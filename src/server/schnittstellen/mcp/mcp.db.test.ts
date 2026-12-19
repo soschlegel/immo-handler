@@ -35,8 +35,12 @@ const LESEN = [
   "liste_wohnungen",
   "suche",
   "uebersicht",
-];
-const SCHREIBEN = ["hausverwaltung", "wohnobjekt", "wohnung", "mietverhaeltnis", "kontakt", "darlehen", "grundsteuer", "buchung", "abrechnung"].flatMap((a) => [`create_${a}`, `update_${a}`]).concat("update_dokument");
+  "get_aufgabe",
+  "get_vertrag",
+  "liste_aufgaben",
+  "liste_vertraege",
+].sort();
+const SCHREIBEN = ["hausverwaltung", "wohnobjekt", "wohnung", "mietverhaeltnis", "kontakt", "darlehen", "grundsteuer", "buchung", "aufgabe", "vertrag", "abrechnung"].flatMap((a) => [`create_${a}`, `update_${a}`]).concat("update_dokument");
 
 /** Fetch, das direkt den Route-Handler aufruft. */
 async function anRoute(input: string | URL | Request, init?: RequestInit): Promise<Response> {

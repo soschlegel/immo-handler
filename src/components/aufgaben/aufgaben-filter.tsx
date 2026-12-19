@@ -1,0 +1,65 @@
+import { ListFilter } from "lucide-react";
+import Link from "next/link";
+import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
+import { buttonKlassen } from "@/components/ui/button";
+import { Karte } from "@/components/ui/karte";
+import { PRIORITAET_OPTIONEN, STATUS_OPTIONEN } from "./felder";
+
+export interface AufgabenFilterWerte {
+  /** „offen“ (Standard), „alle“ oder ein Status */
+  status: string;
+  prioritaet: string;
+  ort: string;
+  faellig: string;
+}
+
+/** Filter der Aufgabenliste als GET-Formular. Standard: offene Aufgaben. */
+export function AufgabenFilterFormular({ werte, orte, basis }: { werte: AufgabenFilterWerte; orte: AuswahlOption[]; basis: string }) {
+  const gefiltert = werte.status !== "offen" || Boolean(werte.prioritaet || werte.ort || werte.faellig);
+  const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
+  return (
+    <Karte className="mb-4 p-4">
+      <form method="get" action={basis} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
+        <label className={feld}>
+          Status
+          <Auswahl
+            name="status"
+            optionen={[{ wert: "offen", text: "offen (nicht erledigt)" }, ...STATUS_OPTIONEN, { wert: "alle", text: "alle" }]}
+            defaultValue={werte.status}
+          />
+        </label>
+        <label className={feld}>
+          Priorität
+          <Auswahl name="prioritaet" optionen={PRIORITAET_OPTIONEN} leer="alle" defaultValue={werte.prioritaet} />
+        </label>
+        <label className={feld}>
+          Ort
+          <Auswahl name="ort" optionen={orte} leer="alle" defaultValue={werte.ort} />
+        </label>
+        <label className={feld}>
+          Fälligkeit
+          <Auswahl
+            name="faellig"
+            optionen={[
+              { wert: "ueberfaellig", text: "überfällig" },
+              { wert: "bald", text: "bald fällig (7 Tage)" },
+            ]}
+            leer="alle"
+            defaultValue={werte.faellig}
+          />
+        </label>
+        <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2 lg:col-span-1">
+          {gefiltert && (
+            <Link href={basis} className={buttonKlassen("geist", "klein")}>
+              Zurücksetzen
+            </Link>
+          )}
+          <button type="submit" className={buttonKlassen("primaer", "klein")}>
+            <ListFilter aria-hidden />
+            Anwenden
+          </button>
+        </div>
+      </form>
+    </Karte>
+  );
+}

@@ -1,0 +1,40 @@
+// Hilfe-Abschnitt „Aufgaben und Verträge“ (Liste und Reihenfolge: ./index.ts).
+
+import type { HilfeAbschnitt } from "./typ";
+
+export const AufgabenVertraege: HilfeAbschnitt = {
+  titel: "Aufgaben und Verträge",
+  klasse: "space-y-3 text-sm leading-relaxed",
+  inhalt: (
+    <>
+      <p>
+        Unter <strong>Aufgaben</strong> halten Sie fest, was an einem Wohnobjekt oder einer Wohnung zu tun ist – etwa
+        „Heizung entlüften“ oder „Rauchmelder prüfen“. Jede Aufgabe hat einen Titel, einen Status (offen, in Arbeit,
+        wartet, erledigt), eine Priorität, optional ein Fälligkeitsdatum, eine Kategorie, das betroffene Mietverhältnis
+        (bei Wohnungen) und einen <strong>zuständigen Kontakt</strong> aus den Kontakten des Wohnobjekts, z. B. den
+        Hausmeister. Die Liste zeigt zunächst die offenen Aufgaben, die fälligsten zuerst; Abzeichen markieren hohe
+        Priorität, <strong>überfällige</strong> und <strong>bald fällige</strong> Aufgaben (in den nächsten sieben
+        Tagen). Den Status ändern Sie direkt in der Zeile; beim Wechsel auf „erledigt“ wird das Datum festgehalten. Im
+        Postfach legt <strong>Aufgabe aus dieser E-Mail</strong> eine Aufgabe mit Betreff und Ort der E-Mail an; die
+        Aufgabe verweist dann auf die E-Mail. Aufgaben stehen auch im Reiter <strong>Aufgaben</strong> einer Wohnung
+        und auf der Seite des Wohnobjekts.
+      </p>
+      <p>
+        Unter <strong>Verträge</strong> erfassen Sie Versicherungen, Versorger, Wartungs- und Verwaltungsverträge mit
+        Anbieter, Laufzeit, Kündigungsfrist in Monaten, automatischer Verlängerung und Jahreskosten – an einer Wohnung,
+        am Wohnobjekt oder übergreifend (z. B. Rechtsschutz). Als Beleg wählen Sie ein Dokument desselben Orts. Aus Ende
+        und Frist ergibt sich der späteste Kündigungstermin; verlängert sich ein Vertrag automatisch, rechnet das
+        Programm mit dem nächsten Ende. Liegt der Kündigungstermin in den nächsten 90 Tagen, erscheint das Abzeichen{" "}
+        <strong>Kündigung bis …</strong>, und die Übersicht zeigt den Vertrag unter „Verträge mit Handlungsbedarf“. Die
+        Liste summiert die Jahreskosten. „Umlagefähig“ ist nur eine Angabe; es wird nichts automatisch gekündigt,
+        gebucht oder in Abrechnungen übernommen.
+      </p>
+      <p>
+        Lesen dürfen alle Personen der Verwaltung, anlegen und ändern Bearbeiter und Administratoren, löschen ebenfalls
+        Bearbeiter und Administratoren über die Web-Oberfläche. Über API-Keys gibt es Aufgaben und Verträge zum Lesen
+        und Schreiben, aber nicht zum Löschen. Mieter sehen weder Aufgaben noch Verträge. Eine Wohnung, ein Wohnobjekt
+        oder ein Mietverhältnis mit Aufgaben oder Verträgen lässt sich erst löschen, wenn diese entfernt sind.
+      </p>
+    </>
+  ),
+};

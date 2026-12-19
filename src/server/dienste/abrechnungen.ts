@@ -87,7 +87,7 @@ export async function holeAbrechnung(akteur: Akteur, id: string) {
       abgeleitete: { select: { id: true, jahr: true, art: true } },
       posten: {
         orderBy: [{ reihenfolge: "asc" }, { erstelltAm: "asc" }],
-        include: { dokument: { select: { id: true, titel: true } } },
+        include: { dokument: { select: { id: true, titel: true } }, grundsteuer: { select: { jahr: true } } },
       },
       dokumente: {
         select: { id: true, titel: true, kiStatus: true, kiErgebnis: true, kiZusammenfassung: true, abrechnungsRolle: true },

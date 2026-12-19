@@ -16,6 +16,10 @@ import { oder404 } from "@/server/aktion";
 import { listeOrte } from "@/server/dienste/dokumente";
 import { holeEmail } from "@/server/dienste/emails";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
+import { aufgabenAuswahl, aufgabenVorlageAusEmail } from "@/server/dienste/aufgaben";
+import { AufgabeDialog } from "@/components/aufgaben/aufgabe-dialog";
+import { aufgabenOptionen } from "@/components/aufgaben/felder";
+import { legeAufgabeAnAktion } from "../../aufgaben/aktionen";
 import { legeRegelAnAktion, loescheEmailAktion, ordneEmailZuAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "E-Mail" };
@@ -27,6 +31,9 @@ export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">
   const schreiben = darfSchreiben(akteur);
   const ort = emailOrt(e);
   const [orte, hvs] = schreiben ? await Promise.all([listeOrte(akteur), listeHausverwaltungen(akteur)]) : [null, []];
+  const [aufgabenWahl, vorlage] = schreiben
+    ? await Promise.all([aufgabenAuswahl(akteur), aufgabenVorlageAusEmail(akteur, e.id)])
+    : [null, null];
 
   const domain = e.vonAdresse.includes("@") ? e.vonAdresse.slice(e.vonAdresse.lastIndexOf("@")) : "";
   const musterOptionen = [
@@ -52,6 +59,18 @@ export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">
                 felder={[{ name: "ort", beschriftung: "Gehört zu", typ: "auswahl", optionen: ortOptionen(orte), leer: "nicht zugeordnet", breit: true }]}
                 werte={{ ort: ort?.schluessel ?? "" }}
                 versteckt={{ id: e.id, baseVersion: String(e.version) }}
+              />
+            )}
+            {aufgabenWahl && vorlage && (
+              <AufgabeDialog
+                knopf="Aufgabe aus dieser E-Mail"
+                icon="plus"
+                titel="Aufgabe aus dieser E-Mail"
+                beschreibung="Titel und Ort sind aus Betreff und Zuordnung vorbelegt; die Aufgabe verweist auf diese E-Mail."
+                aktion={legeAufgabeAnAktion}
+                optionen={aufgabenOptionen(aufgabenWahl)}
+                werte={vorlage}
+                absenden="Anlegen"
               />
             )}
             {orte && musterOptionen.length > 0 && (

@@ -4,6 +4,7 @@
 import { Abrechnungsteile } from "./abrechnungsteile";
 import { ApiKeys } from "./api-keys";
 import { AppInstallieren } from "./app-installieren";
+import { AufgabenVertraege } from "./aufgaben-vertraege";
 import { BestandErfassen } from "./bestand-erfassen";
 import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
 import { EmailsGmail } from "./emails-gmail";
@@ -29,5 +30,6 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   EmailsGmail,
   Finanzen,
   AppInstallieren,
+  AufgabenVertraege,
   Suche,
 ];

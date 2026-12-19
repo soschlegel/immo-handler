@@ -1,7 +1,9 @@
 import { DoorOpen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
+import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
 import { EmailListe } from "@/components/emails/email-liste";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -179,6 +181,10 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           </section>
 
           <FinanzenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} nurWennVorhanden />
+
+          <AufgabenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Aufgaben am Objekt" />
+
+          <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Verträge am Objekt" />
 
           <div className="min-w-0">
             <DokumentenListe

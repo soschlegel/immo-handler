@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
+import { uebernimmGrundsteuer } from "@/server/dienste/abrechnung-grundsteuer";
 import { uebernimmKiVorschlag } from "@/server/dienste/abrechnung-ki";
 import {
   aendereAbrechnung,
@@ -37,6 +38,11 @@ export async function uebernimmKiVorschlagAktion(_: AktionsErgebnis, daten: Form
   return ergebnis(
     await fuehreAus((akteur) => uebernimmKiVorschlag(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))),
   );
+}
+
+/** Grundsteuer der Wohnung als Posten übernehmen bzw. den Posten aktualisieren (nur NEBENKOSTEN). */
+export async function uebernimmGrundsteuerAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => uebernimmGrundsteuer(akteur, text(daten, "id"), text(daten, "baseVersion"))));
 }
 
 export async function loescheAbrechnungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
