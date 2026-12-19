@@ -6,6 +6,7 @@
 
 import { Prisma } from "@/generated/prisma/client";
 import { likeMuster, MARKE_ENDE, MARKE_START } from "@/lib/suche";
+import { db } from "@/server/db";
 
 /** Höchstlänge des ausgelesenen Texts im Vektor und im Auszug (Zeichen). */
 export const MAX_TEXT_IM_INDEX = 300_000;
@@ -59,4 +60,18 @@ export function rangEinfach(ausdruck: Prisma.Sql, titel: Prisma.Sql, text: strin
 /** `spalte = ANY(ids)`; leere Liste → false. */
 export function inListe(spalte: Prisma.Sql, ids: string[]): Prisma.Sql {
   return ids.length > 0 ? Prisma.sql`${spalte} = ANY(${ids}::text[])` : Prisma.sql`false`;
+}
+
+/**
+ * Kleine Tabelle mit Volltext oder Teilwort über `ausdruck`. `sql` bekommt Bedingung und Rang und liefert die
+ * Abfrage (mit `rang` und `datum`).
+ */
+export async function einfacheAbfrage<Z>(
+  k: { text: string; woerter: string[] },
+  ausdruck: string,
+  titel: string,
+  sql: (bedingung: Prisma.Sql, rang: Prisma.Sql) => Prisma.Sql,
+) {
+  const a = Prisma.raw(ausdruck);
+  return db.$queryRaw<(Z & { id: string; rang: number; datum: Date | null })[]>(sql(trifft(a, k.text, k.woerter), rangEinfach(a, Prisma.raw(titel), k.text)));
 }

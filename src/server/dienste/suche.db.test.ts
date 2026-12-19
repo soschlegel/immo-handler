@@ -13,11 +13,13 @@ import { registriereAlleJobArten } from "@/server/jobs/arten";
 import { DOKUMENT_VEKTOR, EMAIL_VEKTOR } from "@/server/suche/volltext";
 import { legeAbrechnungAn } from "./abrechnungen";
 import { legeApiKeyAn } from "./api-keys";
+import { setzeAufgabenStatus, legeAufgabeAn } from "./aufgaben";
 import { legeBuchungAn } from "./buchungen";
 import { legeDokumentAn } from "./dokumente";
 import { legeHausverwaltungAn } from "./hausverwaltungen";
 import { legeKontaktAn } from "./kontakte";
 import { legeMietverhaeltnisAn } from "./mietverhaeltnisse";
+import { legeVertragAn } from "./vertraege";
 import { suche, type SuchErgebnis } from "./suche";
 import { testPdf } from "./test-pdf";
 import { akteur, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
@@ -95,6 +97,60 @@ describe.skipIf(!hatTestDatenbank)("Suche (Datenbank)", () => {
     expect(ids(await suche(viewer, { q: "Aufzugswartung" }), "abrechnungen")).toEqual([b.abr.id]);
     expect(ids(await suche(viewer, { q: "hausgeld 2025" }), "abrechnungen")).toEqual([b.abr.id]);
     expect(ids(await suche(viewer, { q: "Dachrinne" }), "buchungen")).toEqual([b.bu.id]);
+  });
+
+  it("Aufgaben und Verträge: Titel, Beschreibung, Teilwort, Ort-Filter, erledigte nach offenen", async () => {
+    const b = await bestand();
+    const offen = await legeAufgabeAn(editor, { wohnungId: b.we1.id, mietverhaeltnisId: b.mv1.id, titel: "Rauchmelder tauschen", beschreibung: "Batterien im Flur prüfen", kategorie: "Sicherheit", faelligAm: "2027-01-15" });
+    const erledigt = await legeAufgabeAn(editor, { wohnobjektId: b.objekt.id, titel: "Rauchmelder Treppenhaus", beschreibung: "Rauchmelder im Keller" });
+    await setzeAufgabenStatus(editor, erledigt.id, 1, { status: "ERLEDIGT" });
+    const fremd = await legeAufgabeAn(editor, { wohnungId: b.we2.id, titel: "Dachfenster abdichten" });
+    const vertrag = await legeVertragAn(editor, { wohnobjektId: b.objekt.id, kategorie: "VERSICHERUNG", name: "Wohngebäudeversicherung", anbieter: "Allianz", vertragsnummer: "GV-4711", notiz: "Elementarschäden eingeschlossen" });
+    const uebergreifend = await legeVertragAn(editor, { kategorie: "SONSTIGE", name: "Rechtsschutz", notiz: "Vermieterrechtsschutz" });
+
+    // Titel, Beschreibung, Teilwort; erledigte zuletzt, obwohl das Wort dort zweimal steht
+    const rm = await suche(viewer, { q: "Rauchmelder" });
+    expect(ids(rm, "aufgaben")).toEqual([offen.id, erledigt.id]);
+    const t = rm.gruppen.find((g) => g.quelle === "aufgaben")!.treffer;
+    expect(t[0]).toMatchObject({ untertitel: "Offen · fällig 15.01.2027 · Sicherheit", link: `/aufgaben?ort=wohnung%3A${b.we1.id}`, ort: { art: "mietverhaeltnis" } });
+    expect(t[1]).toMatchObject({ untertitel: "Erledigt", link: `/aufgaben?status=ERLEDIGT&ort=wohnobjekt%3A${b.objekt.id}`, ort: { art: "wohnobjekt", bezeichnung: "Lindenhof" } });
+    expect(ids(await suche(viewer, { q: "Batterien" }), "aufgaben")).toEqual([offen.id]);
+    expect(ids(await suche(viewer, { q: "Dachfens" }), "aufgaben")).toEqual([fremd.id]);
+    expect(ids(await suche(viewer, { q: "Sicherh" }), "aufgaben")).toEqual([offen.id]);
+
+    expect(ids(await suche(viewer, { q: "Wohngebäudevers" }), "vertraege")).toEqual([vertrag.id]);
+    expect(ids(await suche(viewer, { q: "Allianz" }), "vertraege")).toEqual([vertrag.id]);
+    expect(ids(await suche(viewer, { q: "GV-4711" }), "vertraege")).toEqual([vertrag.id]);
+    const notiz = await suche(viewer, { q: "Elementarschäden" });
+    expect(notiz.gruppen.find((g) => g.quelle === "vertraege")?.treffer[0]).toMatchObject({
+      id: vertrag.id,
+      untertitel: "Versicherung · Allianz",
+      link: `/vertraege?kategorie=VERSICHERUNG&ort=wohnobjekt%3A${b.objekt.id}`,
+      ort: { art: "wohnobjekt", bezeichnung: "Lindenhof" },
+    });
+    expect(notiz.gruppen.find((g) => g.quelle === "vertraege")?.treffer[0].auszug).toContainEqual({ text: "Elementarschäden", treffer: true });
+    expect((await suche(viewer, { q: "Rechtsschutz" })).gruppen.find((g) => g.quelle === "vertraege")?.treffer[0]).toMatchObject({
+      id: uebergreifend.id,
+      ort: null,
+      link: "/vertraege?kategorie=SONSTIGE&ort=ohne",
+    });
+
+    // Ort-Filter hierarchisch: Wohnobjekt umfasst Wohnung und Mietverhältnis
+    expect(ids(await suche(viewer, { q: "Rauchmelder", ort: { art: "wohnobjekt", id: b.objekt.id } }), "aufgaben")).toEqual([offen.id, erledigt.id]);
+    expect(ids(await suche(viewer, { q: "Rauchmelder", ort: { art: "wohnung", id: b.we1.id } }), "aufgaben")).toEqual([offen.id]);
+    expect(ids(await suche(viewer, { q: "Rauchmelder", ort: { art: "mietverhaeltnis", id: b.mv1.id } }), "aufgaben")).toEqual([offen.id]);
+    expect(ids(await suche(viewer, { q: "Rauchmelder", ort: { art: "wohnobjekt", id: b.anderes.id } }), "aufgaben")).toEqual([]);
+    expect(ids(await suche(viewer, { q: "Allianz", ort: { art: "wohnobjekt", id: b.objekt.id } }), "vertraege")).toEqual([vertrag.id]);
+    expect(ids(await suche(viewer, { q: "Allianz", ort: { art: "wohnung", id: b.we1.id } }), "vertraege")).toEqual([]);
+    expect(ids(await suche(viewer, { q: "Rechtsschutz", ort: { art: "wohnobjekt", id: b.objekt.id } }), "vertraege")).toEqual([]);
+
+    // Quellen-Filter; erledigte auch dann zuletzt, wenn nur eine Zeile angefordert ist
+    expect((await suche(viewer, { q: "Rauchmelder", quelle: "aufgaben" })).gruppen.map((g) => g.quelle)).toEqual(["aufgaben"]);
+    const eins = await suche(viewer, { q: "Rauchmelder", quelle: "aufgaben", anzahl: 1 });
+    expect(eins.gruppen[0]).toMatchObject({ mehr: true, treffer: [{ id: offen.id }] });
+    expect((await suche(viewer, { q: "Allianz", quelle: "vertraege" })).gruppen.map((g) => g.quelle)).toEqual(["vertraege"]);
+    await expect(suche(akteur("MIETER"), { q: "Rauchmelder", quelle: "aufgaben" })).rejects.toBeInstanceOf(VerbotenFehler);
+    await expect(suche(akteur("MIETER"), { q: "Allianz", quelle: "vertraege" })).rejects.toBeInstanceOf(VerbotenFehler);
   });
 
   it("Filter nach Quelle und Ort (Wohnobjekt umfasst Wohnungen und Mietverhältnisse)", async () => {

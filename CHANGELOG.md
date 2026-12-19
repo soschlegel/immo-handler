@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.15 – 19.12.2026
+
+Suchquellen: Die Suche findet auch Aufgaben und Verträge.
+
+### Neu
+
+- Suche (Seite, REST `GET /api/v1/suche`, MCP `suche`): Quellen `aufgaben` (Titel, Beschreibung, Kategorie; Treffer mit Status, Fälligkeit und Ort, Link auf die gefilterte Aufgabenliste; erledigte nach den offenen) und `vertraege` (Name, Anbieter, Vertragsnummer, Notiz; Treffer mit Kategorie und Ort, Link auf die gefilterte Vertragsliste). Ort-Filter wie bei den übrigen Quellen.
+- REST `GET /api/v1/dokumente` und MCP `liste_dokumente`: Filter `mitUntergeordneten` liefert bei `wohnobjekt`, `wohnung` und `mietverhaeltnis` auch die Dokumente der untergeordneten Orte; Standard wie bisher.
+
 ## 0.2.13 – 19.12.2026
 
 Suche und Schnittstellen 2: Die Seite Suche findet Dokumente (auch ihren ausgelesenen Text), E-Mails, Stammdaten, Abrechnungen und Buchungen. Dokumente und Abrechnungen sind über REST und MCP erreichbar, Upload und KI-Auswertung über REST.

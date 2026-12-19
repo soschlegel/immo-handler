@@ -1,5 +1,5 @@
-// Quellen der Suche als Liste: je Quelle Name, Bezeichnung und Abfrage. Eine weitere Quelle (z. B. Aufgaben,
-// Verträge) ist ein weiterer Eintrag in QUELLEN. Abfragen als parametrisiertes Raw-SQL; Rechte prüft der
+// Quellen der Suche als Liste: je Quelle Name, Bezeichnung und Abfrage. Eine weitere Quelle ist ein weiterer
+// Eintrag in QUELLEN (Aufgaben und Verträge: quellen-vorgaenge.ts). Abfragen als parametrisiertes Raw-SQL; Rechte prüft der
 // Dienst `suche` vor dem Aufruf.
 
 import { Prisma } from "@/generated/prisma/client";
@@ -8,7 +8,8 @@ import { formatiereEuro } from "@/lib/geld";
 import { KONTAKT_ROLLE_BEZEICHNUNG, type KontaktRolle } from "@/lib/kontakt-rolle";
 import { db } from "@/server/db";
 import type { Bereich, OrtVerweis } from "./orte";
-import { auszug, DOKUMENT_VEKTOR, EMAIL_VEKTOR, inListe, rangEinfach, trifft, tsquery } from "./volltext";
+import { aufgaben, vertraege } from "./quellen-vorgaenge";
+import { auszug, DOKUMENT_VEKTOR, einfacheAbfrage, EMAIL_VEKTOR, inListe, tsquery } from "./volltext";
 
 export interface SuchKontext {
   /** Aufbereitete Eingabe (für websearch_to_tsquery). */
@@ -31,6 +32,8 @@ export interface RohTreffer {
   rang: number;
   ort: OrtVerweis | null;
   link: string;
+  /** Nach allen übrigen Treffern der Quelle (z. B. erledigte Aufgaben). */
+  nachrangig?: boolean;
 }
 
 export interface SuchQuelle {
@@ -124,15 +127,6 @@ const emails: SuchQuelle = {
     }));
   },
 };
-
-/**
- * Kleine Tabelle mit Volltext oder Teilwort über `ausdruck`. `sql` bekommt Bedingung und Rang und liefert die
- * Abfrage (mit `rang` und `datum`).
- */
-async function einfacheAbfrage<Z>(k: SuchKontext, ausdruck: string, titel: string, sql: (bedingung: Prisma.Sql, rang: Prisma.Sql) => Prisma.Sql) {
-  const a = raw(ausdruck);
-  return db.$queryRaw<(Z & { id: string; rang: number; datum: Date | null })[]>(sql(trifft(a, k.text, k.woerter), rangEinfach(a, raw(titel), k.text)));
-}
 
 const wohnobjekte: SuchQuelle = {
   name: "wohnobjekte",
@@ -350,7 +344,7 @@ const buchungen: SuchQuelle = {
 };
 
 /** Alle Quellen in Anzeige-Reihenfolge. */
-export const QUELLEN: readonly SuchQuelle[] = [dokumente, emails, mieter, kontakte, wohnobjekte, wohnungen, hausverwaltungen, abrechnungen, buchungen];
+export const QUELLEN: readonly SuchQuelle[] = [dokumente, emails, mieter, kontakte, wohnobjekte, wohnungen, hausverwaltungen, abrechnungen, buchungen, aufgaben, vertraege];
 
 /** Namen und Bezeichnungen (für Filter in Oberfläche, REST und MCP). */
 export const QUELLEN_INFO = QUELLEN.map(({ name, bezeichnung }) => ({ name, bezeichnung }));

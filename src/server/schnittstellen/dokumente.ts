@@ -153,7 +153,7 @@ export const DOKUMENT_AENDERN_FELDER: Felder = {
 
 const MELDUNG_ORT_FILTER = "Höchstens einer der Filter wohnobjekt, wohnung, mietverhaeltnis, abrechnung.";
 
-function filterAus(f: Filter): { ort: Ort | null; kategorie?: (typeof KATEGORIEN)[number] } {
+function filterAus(f: Filter): { ort: Ort | null; kategorie?: (typeof KATEGORIEN)[number]; mitUntergeordneten: boolean } {
   const orte = ORT_ARTEN.filter((a) => typeof f[a] === "string");
   if (orte.length > 1) throw new EingabeFehler({ [orte[1]]: MELDUNG_ORT_FILTER }, MELDUNG_ORT_FILTER);
   const kategorie = f.kategorie as string | undefined;
@@ -163,6 +163,7 @@ function filterAus(f: Filter): { ort: Ort | null; kategorie?: (typeof KATEGORIEN
   return {
     ort: orte[0] ? { art: orte[0], id: f[orte[0]] as string } : null,
     kategorie: kategorie as (typeof KATEGORIEN)[number] | undefined,
+    mitUntergeordneten: f.mitUntergeordneten === true,
   };
 }
 
@@ -193,6 +194,11 @@ export const dokumente: Art = {
     { name: "mietverhaeltnis", typ: "id", beschreibung: "Nur Dokumente dieses Mietverhältnisses (Id)." },
     { name: "abrechnung", typ: "id", beschreibung: "Nur Dokumente dieser Abrechnung (Id)." },
     { name: "kategorie", typ: "text", beschreibung: `Eine von ${KATEGORIEN.join(", ")}.` },
+    {
+      name: "mitUntergeordneten",
+      typ: "boolean",
+      beschreibung: "true: bei wohnobjekt, wohnung oder mietverhaeltnis auch Dokumente der Wohnungen, Mietverhältnisse und Abrechnungen darunter.",
+    },
   ],
   holeOptionen: [
     { name: "text", typ: "boolean", beschreibung: "true: den ausgelesenen Text mitliefern (abschnittsweise)." },

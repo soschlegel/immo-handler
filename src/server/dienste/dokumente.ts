@@ -1,6 +1,7 @@
 // Dokumente: Upload in die inhaltsadressierte Ablage, Metadaten, Umhängen, Löschen, Auslieferung,
 // KI-Auswertung anstoßen. Genau ein Ort je Dokument (Entwurf Abschnitt 5).
 
+import type { Prisma } from "@/generated/prisma/client";
 import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
 import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ORT_FELD, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
@@ -90,18 +91,36 @@ export async function listeDokumente(akteur: Akteur, ort: Ort) {
 }
 
 export interface DokumentFilter {
-  /** Nur Dokumente genau an diesem Ort. */
+  /** Nur Dokumente genau an diesem Ort (mit `mitUntergeordneten` auch an den untergeordneten Orten). */
   ort?: Ort | null;
+  /**
+   * Bei Wohnobjekt, Wohnung oder Mietverhältnis auch die Dokumente der untergeordneten Orte (Wohnungen,
+   * Mietverhältnisse, Abrechnungen). Standard: nein.
+   */
+  mitUntergeordneten?: boolean;
   kategorie?: (typeof KATEGORIEN)[number];
   /** Höchstzahl (neueste zuerst), Standard und Grenze 200. */
   anzahl?: number;
+}
+
+/** Bedingung für einen Ort; `mitUntergeordneten`: auch Dokumente an Wohnungen, Mietverhältnissen und Abrechnungen darunter. */
+function ortBedingung(ort: Ort, mitUntergeordneten: boolean): Prisma.DokumentWhereInput {
+  const direkt = { [ORT_FELD[ort.art]]: ort.id };
+  if (!mitUntergeordneten) return direkt;
+  if (ort.art === "wohnobjekt") {
+    const w = { wohnobjektId: ort.id };
+    return { OR: [direkt, { wohnung: w }, { mietverhaeltnis: { wohnung: w } }, { abrechnung: { wohnung: w } }] };
+  }
+  if (ort.art === "wohnung") return { OR: [direkt, { mietverhaeltnis: { wohnungId: ort.id } }, { abrechnung: { wohnungId: ort.id } }] };
+  if (ort.art === "mietverhaeltnis") return { OR: [direkt, { abrechnung: { mietverhaeltnisId: ort.id } }] };
+  return direkt;
 }
 
 /** Dokumente über alle Orte mit optionalen Filtern (REST und MCP), neueste zuerst, ohne Text. */
 export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFilter = {}) {
   verlangeLesen(akteur);
   return db.dokument.findMany({
-    where: { ...(filter.ort ? { [ORT_FELD[filter.ort.art]]: filter.ort.id } : {}), ...(filter.kategorie ? { kategorie: filter.kategorie } : {}) },
+    where: { ...(filter.ort ? ortBedingung(filter.ort, filter.mitUntergeordneten === true) : {}), ...(filter.kategorie ? { kategorie: filter.kategorie } : {}) },
     select: {
       ...LISTEN_FELDER,
       version: true,

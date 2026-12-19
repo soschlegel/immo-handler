@@ -10,7 +10,9 @@ export const Suche: HilfeAbschnitt = {
       <p>
         Die Seite <strong>Suche</strong> findet Wörter in Dokumenten – auch im ausgelesenen Text von PDFs und
         Textdateien –, in E-Mails (Betreff, Absender, Text), bei Mietern, Kontakten, Wohnobjekten, Wohnungen,
-        Hausverwaltungen, in Abrechnungen (Art, Jahr, Posten) und in den Beschreibungen von Buchungen. Die Treffer
+        Hausverwaltungen, in Abrechnungen (Art, Jahr, Posten), in den Beschreibungen von Buchungen sowie in Aufgaben
+        (Titel, Beschreibung, Kategorie; erledigte nach den offenen) und Verträgen (Name, Anbieter, Vertragsnummer,
+        Notiz). Die Treffer
         stehen nach Art gruppiert, die passendsten zuerst; „mehr“ zeigt alle Treffer einer Art.
       </p>
       <p>

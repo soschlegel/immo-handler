@@ -76,6 +76,11 @@ describe("Rangfolge und Gruppierung", () => {
     expect(begrenzeTreffer([t("a", 1, null)], 4).mehr).toBe(false);
   });
 
+  it("nachrangige Treffer (erledigte Aufgaben) nach allen übrigen, untereinander nach Relevanz", () => {
+    const r = begrenzeTreffer([{ ...t("x", 2, null), nachrangig: true }, t("a", 0.1, null), { ...t("y", 3, null), nachrangig: true }, t("b", 0.5, null)], 4);
+    expect(r.treffer.map((x) => x.id)).toEqual(["b", "a", "y", "x"]);
+  });
+
   it("Gruppen in Reihenfolge der Quellen, leere fallen weg", () => {
     const quellen = [
       { name: "dokumente", bezeichnung: "Dokumente" },

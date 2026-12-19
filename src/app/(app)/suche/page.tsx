@@ -1,8 +1,10 @@
 import {
   Building2,
   Calculator,
+  ClipboardCheck,
   Contact,
   DoorOpen,
+  FileSignature,
   FileText,
   Landmark,
   Mail,
@@ -46,6 +48,8 @@ const SYMBOLE: Record<string, LucideIcon> = {
   hausverwaltungen: Landmark,
   abrechnungen: Calculator,
   buchungen: Receipt,
+  aufgaben: ClipboardCheck,
+  vertraege: FileSignature,
 };
 
 function wert(s: Suche, name: string): string {
@@ -89,7 +93,7 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
     <>
       <Seitenkopf
         titel="Suche"
-        beschreibung="Volltext über Dokumente (auch den ausgelesenen Text), E-Mails, Mieter, Kontakte, Objekte, Abrechnungen und Buchungen."
+        beschreibung="Volltext über Dokumente (auch den ausgelesenen Text), E-Mails, Mieter, Kontakte, Objekte, Abrechnungen, Buchungen, Aufgaben und Verträge."
       />
 
       <Karte className="mb-6 p-4">
