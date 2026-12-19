@@ -1,28 +1,15 @@
 // Datei-Auslieferung für Mieter: nur Dokumente, die für sie freigegeben und sichtbar sind (Filter wie in /mein).
 // Nur mit Mieter-Sitzung (401 ohne Sitzung, 403 für andere Rollen); Fremdes und Unbekanntes → 404.
+// Kopfzeilen wie bei allen Dateien: src/server/dokument-antwort.ts.
 
 import { verlangeSitzungsAkteur } from "@/server/access/akteur";
 import { mitFehlerbehandlung } from "@/server/access/antwort";
 import { ladeMeineDokumentDatei } from "@/server/dienste/mieterportal";
-import { darfInlineAnzeigen } from "@/server/speicher";
-
-function disposition(art: "inline" | "attachment", dateiname: string): string {
-  const ascii = dateiname.replace(/[^\x20-\x7e]/g, "_").replace(/["\;]/g, "_");
-  return `${art}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(dateiname)}`;
-}
+import { dateiAntwort } from "@/server/dokument-antwort";
 
 export const GET = mitFehlerbehandlung(async (request: Request, { params }: RouteContext<"/api/mein/dokumente/[id]/datei">) => {
   const akteur = await verlangeSitzungsAkteur();
   const { id } = await params;
   const datei = await ladeMeineDokumentDatei(akteur, id);
-  const herunterladen = new URL(request.url).searchParams.has("download") || !darfInlineAnzeigen(datei.mimeTyp);
-  return new Response(new Uint8Array(datei.inhalt), {
-    headers: {
-      "Content-Type": datei.mimeTyp,
-      "Content-Length": String(datei.inhalt.length),
-      "Content-Disposition": disposition(herunterladen ? "attachment" : "inline", datei.dateiname),
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "private, no-store",
-    },
-  });
+  return dateiAntwort(datei, new URL(request.url).searchParams.has("download"));
 });

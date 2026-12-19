@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Run, git, killOne, listDatabases, listProcesses, listWorktrees, mainRepoRoot, readEnvFile, refExists, samePath, withAdminDb, worktreeRoot } from "../_gemeinsam/ablauf.mjs";
-import { belongsToPackage, checkPackageName, databasesToDrop, isProtectedDatabase, parseArgs, refuseRemoval, selectProcesses, worktreePathFor } from "../_gemeinsam/logik.mjs";
+import { belongsToPackage, checkPackageName, databasesToDrop, isProtectedDatabase, mainRepoDirtyWarning, parseArgs, refuseRemoval, selectProcesses, worktreePathFor } from "../_gemeinsam/logik.mjs";
 
 const SELF_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -78,6 +78,12 @@ const checked = await run.task("Prüfen", async () => {
   return undefined;
 });
 if (!checked.ok) process.exit(1);
+
+// Hinweis (kein Abbruch): Änderungen im Hauptrepo sind bei Paketarbeit meist versehentlich dort gelandet.
+await run.task("Hauptrepo prüfen", async () => {
+  const warnung = mainRepoDirtyWarning(await git(["status", "--porcelain"], main));
+  return warnung ? { warnung } : undefined;
+});
 
 // --- Plan ---
 const procs = await run.task("Prozesse suchen", async () => selectProcesses(await listProcesses(), wt, { selfPid: process.pid }));

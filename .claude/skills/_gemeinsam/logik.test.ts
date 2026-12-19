@@ -12,6 +12,7 @@ import {
   imageName,
   isProtectedDatabase,
   judgeVitest,
+  mainRepoDirtyWarning,
   parseEnv,
   parseProcessLines,
   parseVitestSummary,
@@ -162,5 +163,24 @@ describe("Argumente für pruefen und ansehen", () => {
     expect(checkPagePath("/a/../b")).toBe(false);
     expect(imageName("/", 390)).toBe("start_390.png");
     expect(imageName("/hilfe", 1440, true)).toBe("hilfe_1440_dunkel.png");
+  });
+});
+
+describe("mainRepoDirtyWarning", () => {
+  it("ohne Änderungen (oder nur Bilder von ansehen) keine Warnung", () => {
+    expect(mainRepoDirtyWarning("")).toBeNull();
+    expect(mainRepoDirtyWarning("\n")).toBeNull();
+    expect(mainRepoDirtyWarning("?? .agent-bilder/\n")).toBeNull();
+  });
+  it("nennt Zahl und Dateien", () => {
+    expect(mainRepoDirtyWarning(" M docs/betrieb/variablen.md\r\n?? neu.txt\n")).toBe(
+      "Hauptrepo hat 2 nicht eingecheckte Änderung(en): docs/betrieb/variablen.md, neu.txt",
+    );
+    // Ausgabe von git() ist getrimmt: erste Zeile ohne führendes Leerzeichen.
+    expect(mainRepoDirtyWarning("M a.ts\nMM b.ts\nR  c.ts -> d.ts")).toBe("Hauptrepo hat 3 nicht eingecheckte Änderung(en): a.ts, b.ts, c.ts -> d.ts");
+  });
+  it("kürzt lange Listen", () => {
+    const viele = Array.from({ length: 7 }, (_, i) => ` M d${i}.ts`).join("\n");
+    expect(mainRepoDirtyWarning(viele)).toBe("Hauptrepo hat 7 nicht eingecheckte Änderung(en): d0.ts, d1.ts, d2.ts, d3.ts, d4.ts und 2 weitere");
   });
 });

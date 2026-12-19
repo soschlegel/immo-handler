@@ -29,6 +29,10 @@ Sicherungen: bricht ab bei Commits, die weder in `aufbau` noch in
 Arbeit ist dann weg). `immo_dev`, `immo_test`, alles mit `digitalbrain`, das
 Hauptrepo und `main`/`aufbau` werden nie angefasst.
 
-Ausgabe: Plan, dann je Schritt eine Zeile `ok`/`FEHLER`; Details in
+Hat das Hauptrepo nicht eingecheckte Änderungen, meldet die Zeile
+„Hauptrepo prüfen“ eine `WARNUNG` mit den Dateien (kein Abbruch) — bei
+Paketarbeit meist ein Versehen, vor dem Aufräumen klären.
+
+Ausgabe: Plan, dann je Schritt eine Zeile `ok`/`WARNUNG`/`FEHLER`; Details in
 `.agent-run.log` des aufrufenden Worktrees. Nach einem Squash-Merge meldet
 das Skript die Commits als „nicht in aufbau“ — prüfen, dann `--verwerfen`.

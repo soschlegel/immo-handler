@@ -17,6 +17,11 @@ export function pruefeUmgebungBeimStart(): void {
   adminEmails();
   if (!process.env.AUTH_SECRET) throw new Error("AUTH_SECRET ist nicht gesetzt (z. B. `openssl rand -base64 32`).");
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL ist nicht gesetzt.");
+  // Optional: eigene Schlüsselbasis für gespeicherte Geheimnisse (src/server/secret-box.ts), sonst AUTH_SECRET.
+  const geheimnisSchluessel = process.env.GEHEIMNIS_SCHLUESSEL;
+  if (geheimnisSchluessel && geheimnisSchluessel.length < 32) {
+    throw new Error("GEHEIMNIS_SCHLUESSEL ist zu kurz (mindestens 32 Zeichen, z. B. `openssl rand -base64 32`).");
+  }
 }
 
 export function istTestAnmeldungAktiv(): boolean {

@@ -17,7 +17,7 @@ Ohne diese Werte startet der Stack nicht (Compose bricht mit einer Meldung wie �
 |---|---|---|
 | `DATA_ROOT` | Absoluter Pfad auf dem Host für **alle** Daten. Nur dieser Ordner muss existieren. | `/volume1/docker/immo` |
 | `POSTGRES_PASSWORD` | Passwort der Datenbank. Gilt nur innerhalb des Stacks, die Datenbank hat keinen Port nach außen. | `openssl rand -hex 32` |
-| `AUTH_SECRET` | Schlüssel von Auth.js und für die Verschlüsselung von Gmail-Token, KI-Keys und TOTP-Geheimnissen. **Nie ändern** ([sicherung.md](sicherung.md#auth_secret-geändert-oder-verloren)). | `openssl rand -base64 32` |
+| `AUTH_SECRET` | Schlüssel von Auth.js und (ohne `GEHEIMNIS_SCHLUESSEL`) für die Verschlüsselung von Gmail-Token, KI-Keys und TOTP-Geheimnissen. **Nie ändern** ([sicherung.md](sicherung.md#auth_secret-geändert-oder-verloren)). | `openssl rand -base64 32` |
 | `AUTH_URL` | Genau die Adresse im Browser, **mit** `https://` und ohne Pfad ([reverse-proxy.md](reverse-proxy.md#auth_url)). | `https://immo.example.de` |
 | `ADMIN_EMAILS` | Kommagetrennte E-Mail-Adressen, die immer als Administrator freigeschaltet sind. | `anna@example.org` |
 
@@ -29,6 +29,7 @@ wenn Id und Secret gesetzt sind. Ohne Anbieter startet die App, aber nur Mieter 
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
+| `GEHEIMNIS_SCHLUESSEL` | leer (= `AUTH_SECRET`) | **Empfohlen.** Eigener Schlüssel (mindestens 32 Zeichen, `openssl rand -base64 32`) für Gmail-Token, KI-Keys und TOTP-Geheimnisse. Nachträglich setzen geht ohne Datenverlust, danach nie ändern ([sicherung.md](sicherung.md#eigener-schlüssel-für-gespeicherte-geheimnisse-geheimnis_schluessel)). |
 | `POSTGRES_USER` | `immo` | Benutzer der Datenbank. Nach dem ersten Start nicht mehr ändern. |
 | `POSTGRES_DB` | `immo` | Name der Datenbank. Nach dem ersten Start nicht mehr ändern. |
 | `IMAGE_REPO` | `ghcr.io/soschlegel/immo-handler` | Woher das Image kommt (eigener Fork: eigenes Paket). |
@@ -39,7 +40,7 @@ wenn Id und Secret gesetzt sind. Ohne Anbieter startet die App, aber nur Mieter 
 | `ANTHROPIC_MODEL` | Standard des Codes | Modell zu `ANTHROPIC_API_KEY`. |
 | `BACKUP_KEEP_DAYS` | `30` | Dumps, die älter sind, löscht `backup` nach jedem erfolgreichen Dump. |
 | `BACKUP_EVERY_HOURS` | `24` | Abstand der regelmäßigen Dumps ab Start des Dienstes. `0` = nur beim Start und vor Migrationen. |
-| `BACKUP_BEFORE_MIGRATE` | `true` | Stehen Migrationen an, fordert die App vorher einen Dump an und wartet darauf. `false` = ohne Dump migrieren. |
+| `BACKUP_BEFORE_MIGRATE` | `true` | Stehen Migrationen an, fordert die App vorher einen Dump an und wartet darauf; läuft `backup` nicht, startet die App nicht (außer bei leerer Datenbank). `false` = ausdrücklich ohne Dump migrieren (nur vorübergehend). |
 | `BACKUP_WAIT_SECONDS` | `900` | Wie lange die App vor einer Migration auf den Dump wartet. |
 | `RUN_MIGRATIONS` | `true` | Nur zur Fehlersuche: `false` überspringt die Migrationen beim Start der App. |
 | `DB_WAIT_SECONDS` | `60` | Wie lange App und Worker beim Start auf die Datenbank warten, bevor sie mit Fehler enden. |
@@ -61,6 +62,6 @@ Diese Werte setzt `docker-compose.yml` selbst; ein Eintrag in Portainer ändert 
 2. Unter **Environment variables** den Wert ändern oder ergänzen.
 3. Speichern und mit **Pull and redeploy** neu starten.
 
-Nicht ändern, sobald Daten existieren: `AUTH_SECRET`, `POSTGRES_USER`, `POSTGRES_DB`, `DATA_ROOT` (außer beim
+Nicht ändern, sobald Daten existieren: `AUTH_SECRET`, `GEHEIMNIS_SCHLUESSEL` (sobald gesetzt), `POSTGRES_USER`, `POSTGRES_DB`, `DATA_ROOT` (außer beim
 bewussten Umzug der Daten). `POSTGRES_PASSWORD` nur zusammen mit dem Passwort in der laufenden Datenbank
 (`ALTER USER immo PASSWORD '…'` über `docker exec -it immo-db-1 psql -U immo`).

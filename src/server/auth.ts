@@ -5,6 +5,7 @@ import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
 import type { Rolle } from "@/server/access/regeln";
 import { freischaltungFuer, rolleAbgleichen } from "@/server/anmeldung/abgleich";
+import { gitHubProfil, verifizierteAdresse } from "@/server/anmeldung/anbieter-profil";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { merkeAnmeldung } from "@/server/anmeldung/sitzung";
 import { db } from "@/server/db";
@@ -16,15 +17,10 @@ declare module "next-auth" {
   }
 }
 
-interface GitHubEmail {
-  email: string;
-  primary: boolean;
-  verified: boolean;
-}
-
 /**
  * GitHub liefert die Profil-Adresse ohne Verifizierungsangabe. Deshalb immer die Adressliste
- * abrufen und nur die primäre, verifizierte Adresse übernehmen.
+ * abrufen und nur die primäre, verifizierte Adresse übernehmen (src/server/anmeldung/anbieter-profil.ts,
+ * mit Zeitlimit je Abruf; ein Fehler bricht die Anmeldung mit Meldung auf /anmelden ab).
  */
 function gitHubAnbieter(): Provider {
   return GitHub({
@@ -32,12 +28,7 @@ function gitHubAnbieter(): Provider {
     userinfo: {
       url: "https://api.github.com/user",
       async request({ tokens }: { tokens: { access_token?: string } }) {
-        const headers = { Authorization: `Bearer ${tokens.access_token}`, "User-Agent": "immo-handler" };
-        const profil = await fetch("https://api.github.com/user", { headers }).then((r) => r.json());
-        const antwort = await fetch("https://api.github.com/user/emails", { headers });
-        const adressen: GitHubEmail[] = antwort.ok ? await antwort.json() : [];
-        const verifiziert = adressen.find((a) => a.primary && a.verified);
-        return { ...profil, email: verifiziert?.email ?? null, email_verified: Boolean(verifiziert) };
+        return gitHubProfil(tokens.access_token);
       },
     },
   });
@@ -68,8 +59,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
     async signIn({ user, account, profile }) {
       // Nur OAuth-Anmeldungen laufen hier durch; die Test-Anmeldung legt Sitzungen selbst an.
       if (!account || (account.type !== "oauth" && account.type !== "oidc")) return false;
-      const verifiziert = profile?.email_verified === true;
-      const ergebnis = await freischaltungFuer(user.email, verifiziert);
+      // Nur eine beim Anbieter verifizierte Adresse zählt (Google: email_verified im ID-Token, GitHub: primäre,
+      // verifizierte Adresse) — und nur, wenn sie die Adresse des Nutzers ist. Läuft vor der Kontoverknüpfung
+      // über gleiche E-Mail (Auth.js ruft signIn vor dem Anlegen bzw. Verknüpfen auf).
+      const adresse = verifizierteAdresse(profile, user.email);
+      const ergebnis = await freischaltungFuer(adresse ?? user.email, adresse !== null);
       if (!ergebnis.erlaubt) return `/anmelden?fehler=${ergebnis.grund}`;
       user.email = ergebnis.email;
       await rolleAbgleichen(ergebnis);

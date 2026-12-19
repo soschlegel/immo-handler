@@ -27,6 +27,8 @@ x-logging: &logging
 x-app-env: &app-env
   DATABASE_URL: postgresql://${POSTGRES_USER:-immo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-immo}
   AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET fehlt (erzeugen mit openssl rand -base64 32)}
+  # Empfohlen: eigener Schlüssel für gespeicherte Geheimnisse (leer = AUTH_SECRET), docs/betrieb/sicherung.md.
+  GEHEIMNIS_SCHLUESSEL: ${GEHEIMNIS_SCHLUESSEL:-}
   # Genau die Adresse im Browser — daraus entstehen OAuth-Rückrufe, Cookie-Einstellungen und die Herkunftsprüfung.
   AUTH_URL: ${AUTH_URL:?AUTH_URL fehlt (öffentliche Adresse mit https://, z. B. https://immo.example.de)}
   ADMIN_EMAILS: ${ADMIN_EMAILS:?ADMIN_EMAILS fehlt (kommagetrennte E-Mail-Adressen der Administratoren)}

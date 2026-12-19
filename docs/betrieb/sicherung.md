@@ -7,8 +7,9 @@ Eine vollständige Sicherung besteht aus **drei** Teilen, die zusammengehören:
    Gmail-Token, Keys der KI-Endpunkte und TOTP-Geheimnisse.
 2. **Datenordner** — `${DATA_ROOT}/app` mit `files/` (Inhalte der Dokumente und des Eingangs, benannt nach
    SHA-256).
-3. **`AUTH_SECRET`** aus den Stack-Variablen (Portainer). Ohne denselben Wert sind die verschlüsselten Werte im Dump
-   unlesbar (siehe unten). Dump und `AUTH_SECRET` getrennt und nur für Berechtigte zugänglich aufbewahren.
+3. **`AUTH_SECRET`** und, falls gesetzt, **`GEHEIMNIS_SCHLUESSEL`** aus den Stack-Variablen (Portainer). Ohne
+   dieselben Werte sind die verschlüsselten Werte im Dump unlesbar (siehe unten). Dump und Schlüssel getrennt und nur
+   für Berechtigte zugänglich aufbewahren.
 
 `${DATA_ROOT}/postgres` (die Rohdateien der Datenbank) ist im laufenden Betrieb nur mit einem
 Dateisystem-Snapshot konsistent — maßgeblich sind die Dumps.
@@ -20,7 +21,7 @@ Der Dienst `backup` läuft dauerhaft (keine Einmal-Container) und dumpt
 | Wann | Hinweis |
 |---|---|
 | beim Start des Dienstes | erst danach gilt er als gesund und die App startet |
-| vor jeder Migration | stehen Migrationen an, legt die App `${DATA_ROOT}/app/.backup/request-*` an und wartet (höchstens `BACKUP_WAIT_SECONDS`, Standard 900 s), bis `backup` den Dump bestätigt; scheitert er, startet die App nicht. `BACKUP_BEFORE_MIGRATE=false` schaltet das ab. Läuft kein `backup` (sein Lebenszeichen `.backup/alive` ist älter als 2 min), migriert die App mit Hinweis ohne Dump |
+| vor jeder Migration | stehen Migrationen an, legt die App `${DATA_ROOT}/app/.backup/request-*` an und wartet (höchstens `BACKUP_WAIT_SECONDS`, Standard 900 s), bis `backup` den Dump bestätigt; scheitert er oder kommt er nicht, startet die App nicht. Läuft kein `backup` (sein Lebenszeichen `.backup/alive` fehlt oder ist älter als 2 min), startet die App ebenfalls nicht (Exit 1, Meldung „Migrationen stehen an, aber der Sicherungsdienst … läuft nicht“; seit 0.2.19, vorher ging es ohne Dump weiter). Ausnahmen: eine leere Datenbank ohne jede Tabelle (Erstinstallation) wird ohne Dump migriert; `BACKUP_BEFORE_MIGRATE=false` migriert ausdrücklich ohne Dump (nur bewusst und vorübergehend, danach wieder entfernen) |
 | alle `BACKUP_EVERY_HOURS` Stunden | Standard 24, gezählt ab Dienststart; `0` = nur Start und Anforderungen |
 
 Jeder Dump ist `pg_dump --clean --if-exists --no-owner`, gzip-komprimiert, erst als `.tmp` geschrieben und dann
@@ -83,10 +84,31 @@ Danach `curl -s http://127.0.0.1:3000/api/health` → `{"status":"ok",…}`, anm
 Sitzungen und API-Keys aus dem Dump gelten weiter. Benutzer, Datenbankname und Container-Namen ggf. an die eigenen
 Stack-Variablen (`POSTGRES_USER`, `POSTGRES_DB`) und den Stack-Namen anpassen.
 
+## Eigener Schlüssel für gespeicherte Geheimnisse (`GEHEIMNIS_SCHLUESSEL`)
+
+Gmail-Token, die Keys der KI-Endpunkte und die TOTP-Geheimnisse werden mit AES-256-GCM verschlüsselt
+(`src/server/secret-box.ts`). Schlüsselbasis ist `GEHEIMNIS_SCHLUESSEL`, wenn gesetzt, sonst `AUTH_SECRET` (bis
+0.2.18 immer `AUTH_SECRET`). Empfohlen ist ein eigener Wert: `AUTH_SECRET` dient auch Auth.js, und ein Wechsel des
+einen soll den anderen nicht mitziehen.
+
+Wechsel (ohne Datenverlust):
+
+1. `openssl rand -base64 32` erzeugen, als `GEHEIMNIS_SCHLUESSEL` in die Stack-Variablen eintragen (mindestens 32
+   Zeichen, sonst starten App und Worker nicht) und getrennt sichern. `AUTH_SECRET` **unverändert lassen**.
+2. Stack neu starten. Neue und neu gespeicherte Werte werden mit `GEHEIMNIS_SCHLUESSEL` verschlüsselt; beim Lesen
+   wird zuerst `GEHEIMNIS_SCHLUESSEL`, dann `AUTH_SECRET` versucht — vorhandene Werte bleiben also lesbar.
+3. Vorhandene Werte gehen erst auf den neuen Schlüssel über, wenn sie neu gespeichert werden (Gmail neu verbinden,
+   KI-Keys neu eintragen, zweiten Faktor neu einrichten). Solange alte Werte existieren, wird `AUTH_SECRET` zum
+   Lesen gebraucht; es darf ohnehin nicht geändert werden.
+
+`GEHEIMNIS_SCHLUESSEL` nach dem Setzen nie mehr ändern oder entfernen: damit verschlüsselte Werte sind sonst
+unlesbar (Folgen wie unten).
+
 ## `AUTH_SECRET` geändert oder verloren
 
-Mit `AUTH_SECRET` sind Gmail-Token, die Keys der KI-Endpunkte und die TOTP-Geheimnisse verschlüsselt
-(`src/server/secret-box.ts`). Mit einem anderen Wert:
+Ohne `GEHEIMNIS_SCHLUESSEL` sind mit `AUTH_SECRET` Gmail-Token, die Keys der KI-Endpunkte und die TOTP-Geheimnisse
+verschlüsselt (`src/server/secret-box.ts`). Mit einem anderen Wert (gilt entsprechend für einen geänderten
+`GEHEIMNIS_SCHLUESSEL`):
 
 - **Gmail:** Abruf scheitert; unter **Einstellungen › Gmail** neu verbinden.
 - **KI-Endpunkte:** Aufrufe scheitern; unter **Einstellungen › KI** die Keys neu eintragen.

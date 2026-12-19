@@ -166,7 +166,8 @@ Ein neuer Stand auf `main` lässt GitHub Actions ein neues Image `latest` bauen 
 Portainer das Image neu laden und den Stack neu starten — von Hand oder automatisch.
 
 Vor dem Start der neuen App gilt: Stehen Migrationen an, fordert die App beim Dienst `backup` einen Dump an und
-wartet darauf (`BACKUP_BEFORE_MIGRATE`, Standard an); erst dann migriert sie. Schlägt die Migration fehl, startet
+wartet darauf (`BACKUP_BEFORE_MIGRATE`, Standard an); erst dann migriert sie. Läuft `backup` nicht oder kommt kein
+Dump, startet die App nicht ([sicherung.md](sicherung.md#was-der-stack-selbst-tut)). Schlägt die Migration fehl, startet
 die App nicht (Log von `app`); der Dump liegt unter `backups/`. Migrationen sind rein ergänzend. Was ein Stand für
 den Betrieb verlangt, steht in `CHANGELOG.md`.
 

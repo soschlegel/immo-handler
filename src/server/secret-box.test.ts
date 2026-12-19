@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { entschluesseln, verschluesseln } from "./secret-box";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { aktuelleSchluesselbasis, entschluesseln, lesbareSchluesselbasen, verschluesseln } from "./secret-box";
 
 const GEHEIM = "test-geheimnis-mit-genug-laenge-0123456789";
 
@@ -41,5 +41,49 @@ describe("secret-box", () => {
 
   it("verlangt ein Geheimnis", () => {
     expect(() => verschluesseln("x", "gmail", "")).toThrow("AUTH_SECRET");
+    expect(() => entschluesseln(verschluesseln("x", "gmail", GEHEIM), "gmail", [])).toThrow("AUTH_SECRET");
+  });
+});
+
+describe("secret-box: Schlüsselbasis GEHEIMNIS_SCHLUESSEL", () => {
+  const ALT = "altes-auth-secret-0123456789";
+  const NEU = "neuer-geheimnis-schluessel-0123456789";
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("nimmt GEHEIMNIS_SCHLUESSEL, wenn gesetzt, sonst AUTH_SECRET", () => {
+    expect(aktuelleSchluesselbasis({ AUTH_SECRET: ALT })).toBe(ALT);
+    expect(aktuelleSchluesselbasis({ AUTH_SECRET: ALT, GEHEIMNIS_SCHLUESSEL: "" })).toBe(ALT);
+    expect(aktuelleSchluesselbasis({ AUTH_SECRET: ALT, GEHEIMNIS_SCHLUESSEL: NEU })).toBe(NEU);
+    expect(lesbareSchluesselbasen({ AUTH_SECRET: ALT })).toEqual([ALT]);
+    expect(lesbareSchluesselbasen({ AUTH_SECRET: ALT, GEHEIMNIS_SCHLUESSEL: NEU })).toEqual([NEU, ALT]);
+    expect(lesbareSchluesselbasen({ AUTH_SECRET: NEU, GEHEIMNIS_SCHLUESSEL: NEU })).toEqual([NEU]);
+  });
+
+  it("ohne GEHEIMNIS_SCHLUESSEL wie bisher mit AUTH_SECRET", () => {
+    vi.stubEnv("AUTH_SECRET", ALT);
+    vi.stubEnv("GEHEIMNIS_SCHLUESSEL", "");
+    const box = verschluesseln("token", "gmail");
+    expect(entschluesseln(box, "gmail", ALT)).toBe("token");
+  });
+
+  it("Wechsel: alte Werte bleiben lesbar, neue werden mit GEHEIMNIS_SCHLUESSEL verschlüsselt", () => {
+    vi.stubEnv("AUTH_SECRET", ALT);
+    vi.stubEnv("GEHEIMNIS_SCHLUESSEL", "");
+    const alt = verschluesseln("altes token", "gmail");
+
+    vi.stubEnv("GEHEIMNIS_SCHLUESSEL", NEU);
+    expect(entschluesseln(alt, "gmail")).toBe("altes token");
+    const neu = verschluesseln("neues token", "gmail");
+    expect(entschluesseln(neu, "gmail", NEU)).toBe("neues token");
+    expect(() => entschluesseln(neu, "gmail", ALT)).toThrow();
+    expect(entschluesseln(neu, "gmail")).toBe("neues token");
+  });
+
+  it("scheitert, wenn weder neuer noch alter Schlüssel passt", () => {
+    const fremd = verschluesseln("x", "gmail", "ganz-anderes-geheimnis");
+    vi.stubEnv("AUTH_SECRET", ALT);
+    vi.stubEnv("GEHEIMNIS_SCHLUESSEL", NEU);
+    expect(() => entschluesseln(fremd, "gmail")).toThrow();
   });
 });

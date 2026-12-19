@@ -52,6 +52,35 @@ describe("docker/entrypoint.sh", () => {
     expect(entrypoint).toContain('exec su-exec "$APP_UID:$APP_GID"');
     expect(entrypoint).toContain("APP_UID=1001");
   });
+
+  it("migriert ohne laufenden Sicherungsdienst nicht (außer leere Datenbank oder BACKUP_BEFORE_MIGRATE=false)", () => {
+    const funktion = entrypoint.slice(entrypoint.indexOf("backup_before_migrate() {"));
+    const ohneDienst = funktion.slice(funktion.indexOf('if [ ! -f "$alive" ]'), funktion.indexOf('req="$dir/request-'));
+    expect(ohneDienst).toMatch(/err "FEHLER: Migrationen stehen an, aber der Sicherungsdienst/);
+    expect(ohneDienst).toMatch(/exit 1\r?\n\s+fi/);
+    expect(ohneDienst).not.toContain("return 0");
+    expect(entrypoint).not.toContain("weiter ohne Dump");
+    // Ausnahmen stehen vor der Prüfung des Dienstes: ausdrücklich abgeschaltet bzw. Erstinstallation.
+    const vorDienst = funktion.slice(0, funktion.indexOf('if [ ! -f "$alive" ]'));
+    expect(vorDienst).toContain('if [ "${BACKUP_BEFORE_MIGRATE:-true}" = "false" ]; then');
+    expect(vorDienst).toContain("if datenbank_leer; then");
+    expect(entrypoint).toContain("WHERE table_schema = current_schema()) THEN");
+  });
+
+  it("die Ausnahme BACKUP_BEFORE_MIGRATE ist in Vorlage und Betriebsdoku beschrieben", () => {
+    expect(stackEnv).toMatch(/^#BACKUP_BEFORE_MIGRATE=true$/m);
+    expect(compose).toContain("BACKUP_BEFORE_MIGRATE: ${BACKUP_BEFORE_MIGRATE:-true}");
+    expect(lies("docs/betrieb/sicherung.md")).toContain("BACKUP_BEFORE_MIGRATE=false");
+  });
+});
+
+describe("GEHEIMNIS_SCHLUESSEL", () => {
+  it("geht an App und Worker und ist in Vorlage und Doku beschrieben", () => {
+    expect(compose).toMatch(/x-app-env: &app-env[\s\S]*GEHEIMNIS_SCHLUESSEL: \$\{GEHEIMNIS_SCHLUESSEL:-\}[\s\S]*\n {2}app:/);
+    expect(stackEnv).toMatch(/^GEHEIMNIS_SCHLUESSEL=$/m);
+    expect(lies("docs/betrieb/variablen.md")).toContain("GEHEIMNIS_SCHLUESSEL");
+    expect(lies("docs/betrieb/sicherung.md")).toContain("GEHEIMNIS_SCHLUESSEL");
+  });
 });
 
 describe(".github/workflows/images.yml", () => {

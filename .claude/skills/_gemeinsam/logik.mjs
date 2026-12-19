@@ -371,3 +371,22 @@ export function imageName(p, width, dark = false) {
 export function formatDuration(ms) {
   return ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
 }
+
+/**
+ * Warnung zu nicht eingecheckten Änderungen im Hauptrepo (Ausgabe von `git status --porcelain`), sonst null. Nur ein
+ * Hinweis, kein Abbruch: Pakete arbeiten in eigenen Worktrees, Änderungen im Hauptrepo sind meist ein Versehen.
+ * Bilder des Skills „ansehen“ zählen nicht.
+ * @param {string} porcelain
+ */
+export function mainRepoDirtyWarning(porcelain) {
+  const lines = porcelain
+    .split(/\r?\n/)
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim() !== "" && l.trim() !== "?? .agent-bilder/");
+  if (lines.length === 0) return null;
+  // Statusspalten (1–2 Zeichen) entfernen; robust auch gegen eine getrimmte erste Zeile („M datei“ statt „ M datei“).
+  const files = lines.map((l) => l.trim().replace(/^\S{1,2}\s+/, ""));
+  const shown = files.slice(0, 5).join(", ");
+  const more = files.length > 5 ? ` und ${files.length - 5} weitere` : "";
+  return `Hauptrepo hat ${files.length} nicht eingecheckte Änderung(en): ${shown}${more}`;
+}

@@ -48,6 +48,7 @@ Hängt einer, ist der davor die Ursache.
 | Portainer: „port is already allocated“ | `APP_PORT` auf dem Host belegt. | Anderen `APP_PORT` wählen, Proxy-Ziel anpassen. |
 | `backup` bleibt „starting“, Log „Dump fehlgeschlagen“ | Datenbank nicht erreichbar oder falsches Passwort. | Log von `db` lesen; `POSTGRES_PASSWORD` muss zum Passwort der bestehenden Datenbank passen. |
 | `app` endet mit „Keine Sicherung nach 900s“ oder „Sicherung vor der Migration fehlgeschlagen“ | `backup` erstellt den Dump nicht (Log von `backup`). | Ursache im Log von `backup` beheben; im Notfall einmalig `BACKUP_BEFORE_MIGRATE=false`. |
+| `app` endet mit „Migrationen stehen an, aber der Sicherungsdienst (Dienst backup) läuft nicht“ | `backup` läuft nicht oder sein Lebenszeichen `app/.backup/alive` ist älter als 2 min (z. B. Dienst gestoppt, anderer `DATA_ROOT`). | `backup` starten bzw. sein Log lesen, dann `app` neu starten. Nur wenn bewusst ohne Dump migriert werden soll: einmalig `BACKUP_BEFORE_MIGRATE=false`, danach wieder entfernen. |
 | `app` endet mit „Migration fehlgeschlagen“ | Eine Migration ließ sich nicht anwenden. | Log von `app` lesen; der Dump von vor dem Update liegt unter `backups/` ([sicherung.md](sicherung.md#wiederherstellen)). |
 | Neues Image kommt nicht an | **Re-pull image** aus bzw. `deploy` noch nicht nachgezogen. | **Pull and redeploy** mit **Re-pull image**; im Reiter **Actions** prüfen, ob der Job „Branch deploy nachziehen“ grün ist. |
 

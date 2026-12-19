@@ -2,6 +2,41 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.19 – 19.12.2026
+
+Härtung: Sicherung vor Migrationen verpflichtend, Sicherheits-Kopfzeilen, eigener Schlüssel für gespeicherte
+Geheimnisse, strengere Anmeldung, vollständiger Rechte-Test.
+
+### Betrieb (bitte lesen)
+
+- **Ohne laufenden Dienst `backup` startet die App nicht mehr, wenn Migrationen anstehen** (Exit 1 mit Meldung; bisher
+  ging es ohne Dump weiter). Ausnahmen: leere Datenbank (Erstinstallation) und ausdrücklich `BACKUP_BEFORE_MIGRATE=false`
+  ([sicherung.md](docs/betrieb/sicherung.md)).
+- Neu, empfohlen: **`GEHEIMNIS_SCHLUESSEL`** — eigener Schlüssel für Gmail-Token, KI-Keys und TOTP-Geheimnisse (bisher
+  `AUTH_SECRET`). Nachträglich setzen geht ohne Datenverlust; `AUTH_SECRET` bleibt unverändert und wird zum Lesen alter
+  Werte weiter gebraucht. Mindestens 32 Zeichen, sonst starten App und Worker nicht.
+
+### Sicherheit
+
+- Alle Antworten: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  `Permissions-Policy` (Kamera nur für die App selbst, Mikrofon, Standort usw. aus), `X-Frame-Options: DENY`,
+  `Cross-Origin-Opener-Policy`; HSTS (ein Jahr), wenn `AUTH_URL` mit `https://` beginnt.
+- Seiten: Content-Security-Policy mit Nonce je Anfrage (Skripte nur mit Nonce, keine Einbettung in fremde Seiten,
+  keine Plugins). Alle Seiten werden dafür dynamisch erzeugt.
+- Ausgelieferte Dateien (Dokumente, Eingang, Fotos, Unterschriften, Mieter-Dokumente): eigene Richtlinie — Bilder und
+  Downloads in einer Sandbox ohne Skripte, PDFs nicht einbettbar (Betrachter des Browsers bleibt nutzbar).
+- Anmeldung mit GitHub/Google: nur mit einer beim Anbieter verifizierten Adresse, die zugleich die Adresse des Kontos
+  ist (vor der Kontoverknüpfung über gleiche E-Mail geprüft). Abrufe bei GitHub mit 10 s Zeitlimit; Fehler brechen die
+  Anmeldung mit Meldung ab statt still ohne Adresse weiterzumachen.
+
+### Intern
+
+- `mieter-rechte.db.test.ts`: zusätzlich Betrachter und READ-Key gegen alle schreibenden Dienste (403, kein AuditLog);
+  Vollständigkeitstest über alle exportierten Funktionen in `src/server/dienste/` mit begründeten Ausnahmen;
+  `starteGmailVerbindung` und `schliesseGmailVerbindungAb` neu im Rechte-Test.
+- Datei-Routen von Eingang und Mieter-Dokumenten nutzen `dateiAntwort` (gleiche Kopfzeilen überall).
+- Skill `paket-abschliessen`: meldet nicht eingecheckte Änderungen im Hauptrepo als eigene Zeile (WARNUNG).
+
 ## 0.2.18 – 19.12.2026
 
 Protokoll als PDF: Ein abgeschlossenes Übergabeprotokoll liegt als PDF am Mietverhältnis.

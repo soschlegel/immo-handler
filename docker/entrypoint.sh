@@ -97,19 +97,42 @@ wait_for_db() {
   done
 }
 
+# true, wenn das Schema der Datenbank noch keine einzige Tabelle hat (Erstinstallation: nichts zu sichern). Jeder
+# Fehler (auch eine nicht erreichbare Datenbank) gilt als "nicht leer" — dann wird gesichert bzw. abgebrochen.
+datenbank_leer() {
+  prisma db execute --stdin >/dev/null 2>&1 <<'SQL'
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema()) THEN
+    RAISE EXCEPTION 'Datenbank enthält Tabellen';
+  END IF;
+END $$;
+SQL
+}
+
 # Sicherung vor der Migration: Stehen Migrationen an und läuft der Sicherungsdienst (er frischt
 # $DATA_DIR/.backup/alive auf), bittet die App um einen Dump und wartet darauf (Datei request-* → *.done/*.failed).
-# Ohne laufenden Sicherungsdienst geht es mit Hinweis weiter.
+# Ohne laufenden Sicherungsdienst startet die App NICHT (anders als im Digital Brain, das dann ohne Dump weiter
+# migriert): Eine Migration ohne Sicherung gibt es nur ausdrücklich mit BACKUP_BEFORE_MIGRATE=false oder bei einer
+# leeren Datenbank (Erstinstallation).
 backup_before_migrate() {
-  [ "${BACKUP_BEFORE_MIGRATE:-true}" = "false" ] && return 0
   dir="$DATA_DIR/.backup"
   if prisma migrate status >/dev/null 2>&1; then
     return 0
   fi
+  if [ "${BACKUP_BEFORE_MIGRATE:-true}" = "false" ]; then
+    log "BACKUP_BEFORE_MIGRATE=false — Migrationen stehen an und laufen ausdrücklich ohne Sicherung."
+    return 0
+  fi
+  if datenbank_leer; then
+    log "Leere Datenbank (Erstinstallation) — Migrationen ohne Sicherung."
+    return 0
+  fi
   alive="$dir/alive"
   if [ ! -f "$alive" ] || [ $(($(date +%s) - $(stat -c %Y "$alive"))) -gt 120 ]; then
-    log "Migrationen stehen an, aber kein laufender Sicherungsdienst gefunden — weiter ohne Dump."
-    return 0
+    err "FEHLER: Migrationen stehen an, aber der Sicherungsdienst (Dienst backup) läuft nicht ($alive fehlt oder ist"
+    err "älter als 120 s). Ohne Sicherung wird nicht migriert — die App startet nicht. Dienst backup prüfen; nur wenn"
+    err "bewusst ohne Dump migriert werden soll: BACKUP_BEFORE_MIGRATE=false (docs/betrieb/sicherung.md)."
+    exit 1
   fi
   req="$dir/request-$(date +%s)-$$"
   : >"$req"

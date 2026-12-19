@@ -1,6 +1,9 @@
 // Datenbank-Test: Jeder Dienst des Verwaltungsbereichs lehnt Mieter ab (403), mit echten Ids eines anderen
-// Mietverhältnisses. Neue Dienste hier ergänzen.
+// Mietverhältnisses. Neue Dienste hier ergänzen. Dieselbe Liste prüft, dass schreibende Dienste Betrachter und
+// READ-Keys ablehnen; ein Test ohne Datenbank prüft, dass jede exportierte Dienstfunktion hier vorkommt.
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
@@ -44,12 +47,19 @@ import * as wohnungen from "./wohnungen";
 import * as zaehler from "./zaehler";
 import * as zaehlerstaende from "./zaehlerstaende";
 
+type Aufruf = [string, (a: Akteur) => Promise<unknown>];
+
+/** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
+const SCHREIBEND =
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte)/;
+
 describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
   const n = mitNutzern();
   mitFrischenBegrenzungen();
 
-  it("jeder Dienst lehnt Rolle MIETER mit 403 ab", async () => {
-    const b = await zweiMietverhaeltnisse(n.admin.sitzung);
+  /** Legt Bestand an und liefert den Mieter-Akteur sowie je Dienstfunktion mindestens einen Aufruf. */
+  async function aufbau(): Promise<{ m: Akteur; aufrufe: Aufruf[] }> {
+    const b =await zweiMietverhaeltnisse(n.admin.sitzung);
     const hv = await hausverwaltungen.legeHausverwaltungAn(n.admin.sitzung, { name: "HV" });
     const nk = await abrechnungen.legeAbrechnungAn(n.admin.sitzung, b.wohnungB.id, { art: "NEBENKOSTEN", jahr: 2024, mietverhaeltnisId: b.mvB.id });
     const kontakt = await kontakte.legeKontaktAn(n.admin.sitzung, { rolle: "HAUSMEISTER", name: "H", wohnobjektId: b.objekt.id });
@@ -78,7 +88,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
     const datei = { name: "x.txt", inhalt: new TextEncoder().encode("hallo") };
 
-    const aufrufe: [string, (a: Akteur) => Promise<unknown>][] = [
+    const aufrufe: Aufruf[] = [
       ["listeHausverwaltungen", (a) => hausverwaltungen.listeHausverwaltungen(a)],
       ["holeHausverwaltung", (a) => hausverwaltungen.holeHausverwaltung(a, hv.id)],
       ["legeHausverwaltungAn", (a) => hausverwaltungen.legeHausverwaltungAn(a, { name: "X" })],
@@ -171,6 +181,11 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["trenneGmailVerbindung", (a) => gmailVerbindung.trenneGmailVerbindung(a, "unbekannt")],
       ["setzeImportzeitraum", (a) => gmailVerbindung.setzeImportzeitraum(a, "unbekannt", 1, "12")],
       ["stosseGmailAbrufAn", (a) => gmailVerbindung.stosseGmailAbrufAn(a, "unbekannt")],
+      ["starteGmailVerbindung", async (a) => gmailVerbindung.starteGmailVerbindung(a, "http://localhost")],
+      [
+        "schliesseGmailVerbindungAb",
+        (a) => gmailVerbindung.schliesseGmailVerbindungAb(a, { code: "c", state: "s", fehler: null, cookie: undefined, basis: "http://localhost" }),
+      ],
       ["listePersonen", (a) => nutzer.listePersonen(a)],
       ["ladeEin", (a) => nutzer.ladeEin(a, { email: "x@example.com", rolle: "ADMIN" })],
       ["aendereRolle", (a) => nutzer.aendereRolle(a, { email: n.viewer.email, rolle: "ADMIN" })],
@@ -262,18 +277,139 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["kopiereMietvertragsentwurf", (a) => mietvertraege.kopiereMietvertragsentwurf(a, mvEntwurf.id)],
       ["erzeugeMietvertrag", (a) => mietvertraege.erzeugeMietvertrag(a, mvEntwurf.id, 1)],
     ];
+    return { m, aufrufe };
+  }
 
-    const vorher = await db.auditLog.count();
-    const durchgelassen: string[] = [];
+  /** Ruft alle auf; liefert die Aufrufe, die nicht mit VerbotenFehler (403) abgelehnt wurden. */
+  async function durchgelassen(akteur: Akteur, aufrufe: Aufruf[]): Promise<string[]> {
+    const liste: string[] = [];
     for (const [name, aufruf] of aufrufe) {
-      const fehler = await aufruf(m).then(
+      const fehler = await aufruf(akteur).then(
         () => null,
         (e: unknown) => e,
       );
-      if (!(fehler instanceof VerbotenFehler)) durchgelassen.push(`${name}: ${String(fehler)}`);
+      if (!(fehler instanceof VerbotenFehler)) liste.push(`${name}: ${String(fehler)}`);
     }
-    expect(durchgelassen).toEqual([]);
+    return liste;
+  }
+
+  it("jeder Dienst lehnt Rolle MIETER mit 403 ab", async () => {
+    const { m, aufrufe } = await aufbau();
+    const vorher = await db.auditLog.count();
+    expect(await durchgelassen(m, aufrufe)).toEqual([]);
     expect(await db.auditLog.count()).toBe(vorher);
     expect(await db.mieterZugang.count({ where: { gesperrtAm: null } })).toBe(1);
+  });
+
+  it("schreibende Dienste lehnen Betrachter und READ-Key (auch eines Admins) mit 403 ab, ohne AuditLog-Eintrag", async () => {
+    const { aufrufe } = await aufbau();
+    const schreibend = aufrufe.filter(([name]) => SCHREIBEND.test(name));
+    expect(schreibend.length).toBeGreaterThan(80);
+    const readKey: Akteur = { art: "key", nutzer: n.admin.sitzung.nutzer, scope: "READ", keyPraefix: "test" };
+    // Eigene API-Keys darf jede Sitzung der Verwaltung anlegen und widerrufen (Scope höchstens wie die Rolle);
+    // ein Key selbst darf das nie — deshalb nur für den READ-Key geprüft.
+    const eigeneKeys = new Set(["legeApiKeyAn", "widerrufeApiKey"]);
+    const vorher = await db.auditLog.count();
+    expect(await durchgelassen(n.viewer.sitzung, schreibend.filter(([name]) => !eigeneKeys.has(name)))).toEqual([]);
+    expect(await durchgelassen(readKey, schreibend)).toEqual([]);
+    expect(await db.auditLog.count()).toBe(vorher);
+    expect(await db.mieterZugang.count({ where: { gesperrtAm: null } })).toBe(1);
+  });
+});
+
+// Vollständigkeit: Jede exportierte Funktion der Dienste steht oben in einem Aufruf (`modul.name(`) oder hier
+// als begründete Ausnahme. Läuft ohne Datenbank (liest nur Quelltext).
+const DIENSTE = join(process.cwd(), "src/server/dienste");
+
+/** Ganze Dateien ohne Dienstfunktionen (kein Akteur, kein Zugriff von außen). */
+const AUSNAHME_DATEIEN: Record<string, string> = {
+  "test-hilfe.ts": "Testhilfe",
+  "mieter-test-hilfe.ts": "Testhilfe",
+  "finanz-test-hilfe.ts": "Testhilfe",
+  "test-pdf.ts": "Testhilfe",
+  "schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "dokument-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "finanz-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "zaehler-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "uebergabe-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "audit-filter.ts": "reine Filter-/Anzeigefunktionen, Zugriff prüft audit-ansicht.ts",
+  "aufgaben-filter.ts": "reine Filterfunktionen, Zugriff prüft aufgaben.ts",
+  "buchung-filter.ts": "reine Filterfunktionen, Zugriff prüft buchungen.ts",
+  "finanz-ort.ts": "Ort lesen/prüfen innerhalb der Finanz-Dienste, die vorher den Zugriff prüfen",
+  "gemeinsam.ts": "allgemeine Prüfhilfen (Version, Löschbarkeit) für die Dienste",
+  "nutzer-regeln.ts": "reine Regeln, Zugriff prüft nutzer.ts",
+  "uebergabe-gemeinsam.ts": "Hilfen innerhalb der Übergabe-Dienste (Sperre, Entwurf, Aufräumen), die vorher den Zugriff prüfen",
+  "mieterportal.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal.db.test.ts",
+  "mieterportal-uebergaben.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal.db.test.ts",
+  "konto.ts": "eigenes Konto (Passwort, zweiter Faktor) – auch für Mieter erlaubt, Tests in mieter-zweiter-faktor.db.test.ts",
+};
+
+/** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
+const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
+  "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt erst den Akteur",
+  "dokumente.ts:sperreDatei": "Transaktionshilfe",
+  "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",
+  "dokumente.ts:erzeugeDokument": "Transaktionshilfe der geprüften Dienste (legeDokumentAn, Eingang, E-Mail)",
+  "dokumente.ts:raeumeDateiAuf": "Aufräumen verwaister Dateien, kein Akteur",
+  "dokumente.ts:loescheDokumentInTx": "Transaktionshilfe von loescheDokument (bereits geprüft)",
+  "dokumente.ts:legeEmailAnhangAb": "nur aus ordneEmailZu bzw. dem E-Mail-Abruf des Workers",
+  "eingang.ts:darfEingang": "reine Rechte-Abfrage für die Navigation",
+  "eingang.ts:zaehleEingang": "liefert für Unberechtigte null statt 403 (Zähler in der Navigation)",
+  "eingang.ts:raeumeEingangAuf": "Aufräumjob des Workers, kein Akteur",
+  "email-regeln.ts:leseZiel": "reine Eingabeprüfung",
+  "emails.ts:emailBedingung": "reine Filterfunktion",
+  "emails.ts:leseUebersprungene": "reine Lesehilfe",
+  "emails.ts:haengeAnhaengeUm": "Transaktionshilfe von ordneEmailZu (bereits geprüft)",
+  "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
+  "kontakte.ts:leseKontaktOrt": "reine Eingabeprüfung",
+  "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",
+  "uebergabe-ansicht.ts:protokollAnsicht": "reine Umformung",
+  "uebergabe-dateien.ts:pruefeFoto": "reine Dateiprüfung",
+  "uebergabe-pdf.ts:setzeProtokollPdf": "Hilfe von schliesseUebergabeAb (bereits geprüft)",
+  "uebergabe-pdf.ts:legeProtokollPdfAb": "Transaktionshilfe von schliesseUebergabeAb/erzeugeUebergabePdf (bereits geprüft)",
+  "uebergabeprotokolle.ts:ladeProtokoll": "Ladehilfe der geprüften Übergabe-Dienste",
+  "vertraege.ts:leseVertragsOrt": "reine Eingabeprüfung",
+  "vertraege.ts:vertragsOrtVon": "reine Umformung",
+  "vertraege.ts:leseVertragsFilter": "reine Eingabeprüfung",
+  "zaehlerstaende.ts:sperreZaehler": "Transaktionshilfe",
+};
+
+/** Exportierte Funktionen einer Datei (`export [async] function name` und `export const name = [async] (`). */
+function exportierteFunktionen(quelltext: string): string[] {
+  const muster = /^export (?:async )?function\s+(\w+)|^export const (\w+)\s*=\s*(?:async\s*)?(?:\(|function)/gm;
+  return [...quelltext.matchAll(muster)].map((t) => t[1] ?? t[2]);
+}
+
+describe("Rechte-Test vollständig", () => {
+  const dateien = readdirSync(DIENSTE).filter((d) => d.endsWith(".ts") && !d.endsWith(".test.ts"));
+  const test = readFileSync(join(DIENSTE, "mieter-rechte.db.test.ts"), "utf8");
+
+  it("jede exportierte Funktion der Dienste steht im Rechte-Test oder in einer begründeten Ausnahme", () => {
+    const fehlend: string[] = [];
+    for (const datei of dateien) {
+      if (AUSNAHME_DATEIEN[datei]) continue;
+      for (const name of exportierteFunktionen(readFileSync(join(DIENSTE, datei), "utf8"))) {
+        if (AUSNAHME_FUNKTIONEN[`${datei}:${name}`]) continue;
+        if (!new RegExp(`\\.${name}\\(`).test(test)) fehlend.push(`${datei}:${name}`);
+      }
+    }
+    expect(fehlend).toEqual([]);
+  });
+
+  it("die Ausnahmelisten nennen nur vorhandene Dateien und Funktionen", () => {
+    const veraltet = Object.keys(AUSNAHME_DATEIEN).filter((d) => !dateien.includes(d));
+    for (const schluessel of Object.keys(AUSNAHME_FUNKTIONEN)) {
+      const [datei, name] = schluessel.split(":");
+      if (!dateien.includes(datei) || !exportierteFunktionen(readFileSync(join(DIENSTE, datei), "utf8")).includes(name)) {
+        veraltet.push(schluessel);
+      }
+    }
+    expect(veraltet).toEqual([]);
+  });
+
+  it("erkennt exportierte Funktionen", () => {
+    const beispiel = "export async function a(x) {}\nexport function b() {}\nexport const c = async (x) => x;\nexport const D = 1;\nfunction e() {}";
+    expect(exportierteFunktionen(beispiel)).toEqual(["a", "b", "c"]);
   });
 });
