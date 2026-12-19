@@ -15,6 +15,7 @@ Suchquellen: Die Suche findet auch Aufgaben und Verträge.
 
 - Aufzählungen, die mehrere Pakete ergänzen (Arten, Werkzeug- und Quellenlisten, Reiter, Listen in `docs/api.md`), stehen mit einem Eintrag je Zeile; Regel in `AGENTS.md`.
 - Skill `paket-pruefen` prüft zuerst das Prisma-Schema (`prisma validate`); der REST-Test der Verträge rechnet von einem festen Datum aus.
+- Image-Bau: GitHub Actions baut nach erfolgreicher Prüfung bei jedem Push auf `main` die Images `soschlegel/immo-handler-app` und `-worker` und legt sie auf Docker Hub ab (`latest`, Version, Commit; Portainer nur mit gesetztem Webhook-Geheimnis); `docker-compose.yml` kann sie ziehen oder selbst bauen; README mit „Umstieg vom alten Stand“.
 
 ## 0.2.14 – 19.12.2026
 

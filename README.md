@@ -90,6 +90,14 @@ Auf Android steht die installierte App im Teilen-Menü: Geteilte Dateien (PDF, J
 
 Beide Images laufen als unprivilegierter Nutzer `immo` (uid 1001) und enthalten weder `.env` noch Geheimnisse; alle Werte kommen zur Laufzeit aus der Umgebung. Die Test-Anmeldung ist im Container immer aus (`NODE_ENV=production`).
 
+### Images von Docker Hub
+
+Bei jedem Push auf `main` prüft GitHub Actions den Stand (Workflow `.github/workflows/pruefung.yml`, Job `pruefen`) und baut danach die Images `soschlegel/immo-handler-app` und `soschlegel/immo-handler-worker` (Job `images`). Tags je Lauf: `latest`, die Version aus `package.json` (z. B. `0.2.15`; ein weiterer Push ohne neue Version überschreibt ihn) und der kurze Commit-Hash. Dafür braucht das Repository die Geheimnisse `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN`; fehlen sie (z. B. in einem Fork), überspringt der Job den Bau.
+
+- Ausgerollt wird dadurch nichts von selbst. **Ausnahme:** Ist im Repository das Geheimnis `PORTAINER_WEBHOOK_URL` gesetzt, ruft der Job am Ende diesen Webhook auf – dann löst **jeder Push auf `main`** ein Neu-Ausrollen aus. Ohne das Geheimnis entfällt der Schritt.
+- Die Images sind öffentlich abrufbar, wenn die Repositories auf Docker Hub öffentlich sind. Sie enthalten keine Geheimnisse (geprüft im Paket „Abschluss“); alle Werte kommen zur Laufzeit aus der `.env`.
+- Image-Namen und Tag lassen sich in `.env` über `IMMO_IMAGE_APP`, `IMMO_IMAGE_WORKER` und `IMMO_IMAGE_TAG` ändern, etwa um eine bestimmte Version festzuhalten (`IMMO_IMAGE_TAG=0.2.15`).
+
 ### Erster Start
 
 1. Server mit Docker und Docker Compose, ein DNS-Name (z. B. `immo.example.de`) und ein Reverse Proxy mit HTTPS (siehe unten).
@@ -104,9 +112,10 @@ Beide Images laufen als unprivilegierter Nutzer `immo` (uid 1001) und enthalten 
    - `ADMIN_EMAILS` – Adresse(n) der Administratoren, kommagetrennt
    - `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` und/oder `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` (siehe „OAuth-Apps anlegen“; Callback mit der öffentlichen Adresse)
    - optional `APP_PORT` (Host-Port, Standard 3000) und `ANTHROPIC_API_KEY`
-4. Bauen und starten:
+4. Starten – entweder mit den fertigen Images von Docker Hub (kein Bau auf dem Server) oder selbst gebaut:
    ```bash
-   docker compose up -d --build --wait
+   docker compose pull && docker compose up -d --wait   # fertige Images
+   docker compose up -d --build --wait                  # oder: selbst bauen
    docker compose ps            # alle drei „healthy“
    curl -s http://localhost:3000/api/health   # {"status":"ok",…}
    ```
@@ -125,12 +134,25 @@ Die App spricht nur HTTP auf Port 3000; HTTPS übernimmt der Proxy (Caddy, Traef
 
 ### Aktualisieren
 
+Mit fertigen Images (nach dem Lauf des Workflows auf `main`):
+
+```bash
+git pull                     # nur nötig, wenn sich docker-compose.yml geändert hat
+docker compose pull && docker compose up -d --wait
+```
+
+Mit eigenem Bau:
+
 ```bash
 git pull
 docker compose up -d --build --wait
 ```
 
-Die neuen Images werden gebaut, der Worker wendet neue Migrationen beim Start von selbst an, die App startet danach. Migrationen sind rein ergänzend; vorher trotzdem sichern (siehe unten). Alte Images räumt `docker image prune` auf.
+Der Worker wendet neue Migrationen beim Start von selbst an, die App startet danach. Migrationen sind rein ergänzend; vorher trotzdem sichern (siehe unten). Alte Images räumt `docker image prune` auf.
+
+### Umstieg vom alten Stand
+
+Der Neuaufbau hat ein anderes Datenbankschema und andere Images als die alte App (`soschlegel/immo-handler-backend`, `-frontend`, `-nginx`). Ein vorhandener alter Stack lässt sich deshalb **nicht** durch Tausch der Images aktualisieren. Die neue App braucht einen eigenen Stack mit einer neuen, leeren Datenbank (Schritte wie unter „Erster Start“); eine Übernahme alter Daten gibt es nicht. Alte Images und der alte Stack bleiben unberührt, bis der Eigentümer sie selbst abschaltet.
 
 ## Datensicherung
 

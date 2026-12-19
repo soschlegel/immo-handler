@@ -22,7 +22,7 @@ Aufbau wie das Digital Brain, damit dessen Muster übernommen werden können.
 | REST | `/api/v1/…`, dieselben API-Keys |
 | KI | optional: Claude API oder OpenAI-kompatibel (Ollama, LM Studio), einstellbar unter Einstellungen › KI; ohne KI ist alles andere voll nutzbar |
 | Tests | Vitest (reine Logik und Dienste gegen eine `_test`-Datenbank) |
-| Betrieb | Docker-Stack `db`, `app`, `worker`; Healthcheck `/api/health` |
+| Betrieb | Docker-Stack `db`, `app`, `worker`; Healthcheck `/api/health`; Images `app` und `worker` baut GitHub Actions bei Push auf `main` nach Docker Hub, ausgerollt wird nicht von selbst |
 
 ## 3. Verzeichnisse
 

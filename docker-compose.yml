@@ -1,6 +1,8 @@
 # Betrieb: Datenbank, Web-App und Worker. Variablen aus .env (Vorlage: .env.example), andere Datei über
 # IMMO_ENV_FILE (z. B. IMMO_ENV_FILE=prod.env docker compose --env-file prod.env up -d).
-#   docker compose up -d --build
+#   docker compose pull && docker compose up -d   fertige Images von Docker Hub (GitHub baut sie bei Push auf main)
+#   docker compose up -d --build                  selbst bauen (unter denselben Image-Namen)
+# Images und Tag über IMMO_IMAGE_APP, IMMO_IMAGE_WORKER und IMMO_IMAGE_TAG (Standard latest).
 # Ohne POSTGRES_PASSWORD, AUTH_SECRET oder ADMIN_EMAILS bricht Compose mit einer Meldung ab.
 name: immo
 
@@ -24,7 +26,7 @@ services:
     build:
       context: .
       target: worker
-    image: immo-handler-worker:latest
+    image: ${IMMO_IMAGE_WORKER:-soschlegel/immo-handler-worker}:${IMMO_IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file:
       - path: ${IMMO_ENV_FILE:-.env}
@@ -44,7 +46,7 @@ services:
     build:
       context: .
       target: app
-    image: immo-handler-app:latest
+    image: ${IMMO_IMAGE_APP:-soschlegel/immo-handler-app}:${IMMO_IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file:
       - path: ${IMMO_ENV_FILE:-.env}
