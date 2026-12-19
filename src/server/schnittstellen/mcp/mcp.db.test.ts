@@ -11,8 +11,10 @@ import { mitNutzern, neuerKey } from "../test-hilfe";
 const URL_MCP = "http://localhost/api/mcp";
 
 const LESEN = [
+  "get_abrechnung",
   "get_buchung",
   "get_darlehen",
+  "get_dokument",
   "get_email",
   "get_grundsteuer",
   "get_hausverwaltung",
@@ -20,8 +22,10 @@ const LESEN = [
   "get_mietverhaeltnis",
   "get_wohnobjekt",
   "get_wohnung",
+  "liste_abrechnungen",
   "liste_buchungen",
   "liste_darlehen",
+  "liste_dokumente",
   "liste_emails",
   "liste_grundsteuer",
   "liste_hausverwaltungen",
@@ -29,13 +33,14 @@ const LESEN = [
   "liste_mietverhaeltnisse",
   "liste_wohnobjekte",
   "liste_wohnungen",
+  "suche",
   "uebersicht",
   "get_aufgabe",
   "get_vertrag",
   "liste_aufgaben",
   "liste_vertraege",
 ].sort();
-const SCHREIBEN = ["hausverwaltung", "wohnobjekt", "wohnung", "mietverhaeltnis", "kontakt", "darlehen", "grundsteuer", "buchung", "aufgabe", "vertrag"].flatMap((a) => [`create_${a}`, `update_${a}`]);
+const SCHREIBEN = ["hausverwaltung", "wohnobjekt", "wohnung", "mietverhaeltnis", "kontakt", "darlehen", "grundsteuer", "buchung", "aufgabe", "vertrag", "abrechnung"].flatMap((a) => [`create_${a}`, `update_${a}`]).concat("update_dokument");
 
 /** Fetch, das direkt den Route-Handler aufruft. */
 async function anRoute(input: string | URL | Request, init?: RequestInit): Promise<Response> {

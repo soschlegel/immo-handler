@@ -1,6 +1,6 @@
 # REST-API und MCP
 
-Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Verträge und E-Mails (nur lesen). Stand 0.2.12.
+Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Verträge, E-Mails (nur lesen), Dokumente, Abrechnungen und die Suche. Stand 0.2.13.
 
 ## Anmeldung
 
@@ -38,11 +38,21 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/aufgaben/{id}` | Einzeln |
 | GET | `/api/v1/vertraege?kategorie=VERSICHERUNG&wohnobjekt={id}&handeln=true&seite=1` | Verträge nach Kategorie und Name (mit `handeln=true` nur Kündigungstermine in den nächsten 90 Tagen, nach Termin). Antwort ist ein Objekt: `eintraege`, `gesamt`, `seite`, `seiten`, `summeJahreskostenCent` (alle Treffer) |
 | GET | `/api/v1/vertraege/{id}` | Einzeln |
+| GET | `/api/v1/dokumente?wohnobjekt=…` bzw. `?wohnung=…`, `?mietverhaeltnis=…`, `?abrechnung=…`, `&kategorie=RECHNUNG` | Dokumente direkt an diesem Ort (höchstens ein Ort-Filter), neueste zuerst, höchstens 200, ohne Text. Mit `&mitUntergeordneten=1` (ab 0.2.15) bei `wohnobjekt`, `wohnung` und `mietverhaeltnis` auch die Dokumente der Wohnungen, Mietverhältnisse und Abrechnungen darunter; Standard wie bisher nur direkt |
+| GET | `/api/v1/dokumente/{id}?text=1&textAb=0&textLaenge=50000` | Einzeln mit Notiz, KI-Status, `kiZusammenfassung`, `kiAuswerter`, `kiFehler`, `textLaenge`; mit `text=1` zusätzlich `text` (ab `textAb`, höchstens `textLaenge` Zeichen, Standard 50 000, höchstens 1 000 000) und `textNaechsterAb` (Fortsetzung oder `null`) |
+| GET | `/api/v1/dokumente/{id}/datei` | Datei mit denselben Kopfzeilen wie in der Oberfläche (PDF und Bilder `inline`, sonst `attachment`; `?download` erzwingt `attachment`; `nosniff`, `no-store`) |
+| POST | `/api/v1/dokumente` | Upload (Schreib-Key) als `multipart/form-data`: Feld `datei` (genau eine Datei) und Textfelder `kategorie` (Pflicht), `titel`, `datum`, `notiz`, `fuerMieter` (`true`/`false`), `abrechnungsRolle` und genau einer von `wohnobjektId`, `wohnungId`, `mietverhaeltnisId`, `abrechnungId`. Prüfungen wie in der Oberfläche (PDF, JPEG, PNG, WebP, Text; Inhalt muss zur Endung passen; höchstens 25 MB → sonst `413`) → `201`; der Text wird im Hintergrund ausgelesen |
+| PATCH | `/api/v1/dokumente/{id}` | `base_version`, `titel`, `kategorie`, `datum`, `notiz`, `fuerMieter`, `abrechnungsRolle`; einer von `wohnobjektId` … `abrechnungId` hängt um (die Freigabe für Mieter fällt an Orten ohne Freigabe weg) |
+| POST | `/api/v1/dokumente/{id}/ki-auswertung` | KI-Auswertung anstoßen (Schreib-Key) → `202` mit `jobId`, `kiStatus: "LAEUFT"`; ohne eingerichtete KI `409`; Ergebnis danach über `GET /api/v1/dokumente/{id}` bzw. `ki-vorschlaege` |
+| GET | `/api/v1/abrechnungen?wohnung=…&mietverhaeltnis=…&jahr=2025&art=HAUSGELD&status=ENTWURF` | Abrechnungen (Filter optional) mit Wohnung, Mietern, Zahl der Posten und Dokumente |
+| GET | `/api/v1/abrechnungen/{id}` | Einzeln mit Posten (`id`, `bezeichnung`, `betragCent`, `umlagefaehig`, `schluessel`, `dokumentId`), CO2-Feldern und Dokumenten (`id`, `titel`, `abrechnungsRolle`, `kiStatus`, `kiZusammenfassung`) |
+| GET | `/api/v1/abrechnungen/{id}/ki-vorschlaege` | Je ausgewertetem Dokument der Vorschlag und was „Übernehmen“ ändern würde. Übernehmen geht nur in der Web-Oberfläche |
+| GET | `/api/v1/suche?q=…&quelle=dokumente&wohnobjekt=…&anzahl=5` | Volltextsuche (siehe unten) |
 | POST | `/api/v1/{art}` | Anlegen (Schreib-Key) → `201` mit `Location` |
 | PATCH | `/api/v1/{art}/{id}` | Ändern (Schreib-Key), Pflichtfeld `base_version` |
 | DELETE, PUT | alle | `405` |
 
-`{art}` ist `hausverwaltungen`, `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte`, `darlehen`, `grundsteuer`, `buchungen`, `aufgaben` oder `vertraege`. `emails` sind nur lesbar: `POST` und `PATCH` ergeben `403`; Zuordnen, Regeln und Löschen gehen nur in der Web-Oberfläche.
+`{art}` ist `hausverwaltungen`, `wohnobjekte`, `wohnungen`, `mietverhaeltnisse`, `kontakte`, `darlehen`, `grundsteuer`, `buchungen`, `aufgaben`, `vertraege` oder `abrechnungen` (Dokumente: Upload als Formular, siehe oben). `emails` sind nur lesbar: `POST` und `PATCH` ergeben `403`; Zuordnen, Regeln und Löschen gehen nur in der Web-Oberfläche.
 
 E-Mail-Felder: `id`, `datum` (ISO-Zeitpunkt), `von`, `vonAdresse`, `betreff`, `wohnobjektId`, `wohnungId`, `mietverhaeltnisId`, `abrechnungId`, `hausverwaltungId`, `zugeordnet`, `zuordnungVonHand`, in der Liste `anhaenge` (Anzahl); einzeln zusätzlich `version`, `threadId`, `messageId`, `an`, `cc`, `text`, `kontaktId`, `anhaenge` (Liste mit `id`, `titel`, `dateiname`, `mimeTyp`, `groesse`) und `uebersprungeneAnhaenge` (Liste mit `name`, `grund`). Betreff, Absender und Text stammen von Dritten.
 
@@ -62,8 +72,11 @@ Feldnamen beim Schreiben entsprechen denen der Ausgabe. Beträge sind ganze Cent
 | Buchung | **wohnobjektId** oder **wohnungId** (genau eines, nur beim Anlegen), **art** (`EINNAHME`, `AUSGABE`), **kategorie**, **betragCent** (immer > 0), **datum**, beschreibung, steuerrelevant, mietverhaeltnisId, dokumentId |
 | Aufgabe | **wohnobjektId** oder **wohnungId** (genau eines, nur beim Anlegen), **titel**, beschreibung, status (`OFFEN` Standard, `IN_ARBEIT`, `WARTET`, `ERLEDIGT`), prioritaet (`NIEDRIG`, `MITTEL` Standard, `HOCH`, `DRINGEND`), kategorie (frei), faelligAm, mietverhaeltnisId, kontaktId, emailId; nur Ausgabe: erledigtAm |
 | Vertrag | wohnobjektId oder wohnungId (höchstens eines, nur beim Anlegen; ohne = übergreifend), **kategorie** (`VERSICHERUNG`, `VERWALTUNG`, `VERSORGUNG`, `WARTUNG`, `TELEKOMMUNIKATION`, `SONSTIGE`), **name**, anbieter, vertragsnummer, beginn, ende, kuendigungsfristMonate (0–120), verlaengerungMonate (1–120, nur mit ende), jahreskostenCent, umlagefaehig (Angabe, Standard `false`), notiz, dokumentId; nur Ausgabe: naechstesEnde, kuendigungBis, handeln |
+| Abrechnung | **wohnungId** (nur beim Anlegen), **art** (`HAUSGELD`, `NEBENKOSTEN`), **jahr**, zeitraumVon, zeitraumBis (Standard Kalenderjahr), mietverhaeltnisId (Pflicht bei `NEBENKOSTEN`), grundlageId, status (`ENTWURF`, `ERHALTEN`, `VERSENDET`, `ERLEDIGT`), gesamtCent, umlagefaehigCent, nichtUmlagefaehigCent, vorauszahlungenCent, ergebnisCent (Cent mit Vorzeichen; leer = aus den Posten vorgeschlagen), messdienst, co2KostenCent, co2AnteilVermieterProzent (0–100), co2AnteilVermieterCent, notiz, **posten** (Liste mit **bezeichnung**, **betragCent** (negativ = Gutschrift), umlagefaehig, schluessel, beim Ändern `id` vorhandener Posten und `dokumentId` als Herkunft) |
 
 `PATCH` ändert nur die übergebenen Felder; `null` leert ein Feld. Beim Mietverhältnis ersetzt eine übergebene `mieter`-Liste die bisherige.
+
+Abrechnungen: Eine übergebene `posten`-Liste ersetzt die bisherige – Posten mit `id` werden aktualisiert (ihre Herkunft bleibt, wenn `dokumentId` fehlt), ohne `id` neu angelegt, fehlende entfernt. Summen bleiben beim Ändern, wie sie gespeichert sind; `null` (z. B. `"umlagefaehigCent": null`) lässt sie aus den Posten neu vorschlagen. `status` allein ändert nur den Status; zusammen mit anderen Feldern werden erst die Felder, dann der Status gespeichert (Version steigt je Schritt).
 
 Kontakt-Rollen: am Wohnobjekt `WEG_VERWALTUNG`, `MIETVERWALTUNG`, `HAUSMEISTER`, `VERWALTUNGSBEIRAT` (Vertretung der Eigentümergemeinschaft), `HANDWERKER`, `VERSORGER`; am Mietverhältnis (Personen, die nicht Vertragspartner sind) `BUERGE`, `BETREUER`, `ANGEHOERIGE`, `ANSPRECHPARTNER`; an beiden `SONSTIGE`. Eine am Ort nicht vorgesehene Rolle ergibt `400` mit Feld `rolle`. Der Ort eines Kontakts ist fest: `wohnobjektId`/`mietverhaeltnisId` sind beim `PATCH` unbekannte Felder. Löschen von Kontakten geht nur in der Web-Oberfläche.
 
@@ -73,7 +86,7 @@ Aufgaben: Den Status ändert ein `PATCH` mit `status` (bzw. `update_aufgabe`); b
 
 ### Statuscodes
 
-`200`/`201` Erfolg · `400` Eingabe (mit `felder`) · `401` Key fehlt oder ungültig (immer gleiche Meldung) · `403` zu wenig Recht · `404` unbekannt · `405` Methode nicht angeboten · `409` `base_version` veraltet – neu lesen und wiederholen · `422` Fachregel (z. B. überschneidende Mietverhältnisse) · `429` zu viele Anfragen.
+`200`/`201` Erfolg · `202` KI-Auswertung angestoßen · `400` Eingabe (mit `felder`) · `401` Key fehlt oder ungültig (immer gleiche Meldung) · `403` zu wenig Recht · `404` unbekannt · `405` Methode nicht angeboten · `409` `base_version` veraltet – neu lesen und wiederholen (bei `ki-auswertung`: keine KI eingerichtet) · `413` Upload zu groß · `422` Fachregel (z. B. überschneidende Mietverhältnisse) · `429` zu viele Anfragen.
 
 ### Beispiel
 
@@ -83,14 +96,32 @@ curl -H "Authorization: Bearer $KEY" https://immo.example/api/v1/wohnobjekte
 curl -X PATCH -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d '{"base_version": 3, "kaltmieteCent": 90000}' \
   https://immo.example/api/v1/mietverhaeltnisse/<id>
+
+# Dokument hochladen (Schreib-Key) und KI-Auswertung anstoßen
+curl -H "Authorization: Bearer $KEY" \
+  -F "datei=@Hausgeld-2025.pdf" -F "kategorie=ABRECHNUNG" -F "abrechnungId=<abrechnung>" \
+  -F "abrechnungsRolle=HAUSGELDABRECHNUNG" https://immo.example/api/v1/dokumente
+curl -X POST -H "Authorization: Bearer $KEY" https://immo.example/api/v1/dokumente/<id>/ki-auswertung
+curl -H "Authorization: Bearer $KEY" https://immo.example/api/v1/abrechnungen/<abrechnung>/ki-vorschlaege
+
+# Datei herunterladen, Text lesen, suchen
+curl -H "Authorization: Bearer $KEY" -o kopie.pdf https://immo.example/api/v1/dokumente/<id>/datei
+curl -H "Authorization: Bearer $KEY" "https://immo.example/api/v1/dokumente/<id>?text=1"
+curl -G -H "Authorization: Bearer $KEY" --data-urlencode "q=Wärmezähler" https://immo.example/api/v1/suche
 ```
+
+### Suche
+
+`GET /api/v1/suche?q=…` (jeder Key): Postgres-Volltext mit deutscher Konfiguration (Wortformen: „Häuser“ findet „Haus“), bei Stammdaten genügt der Anfang eines Worts. `q` 2–200 Zeichen, „Wortgruppe“ und `-ausschluss` wie bei Websuchen; Sonderzeichen sind erlaubt. Optional `quelle` (`dokumente`, `emails`, `mieter`, `kontakte`, `wohnobjekte`, `wohnungen`, `hausverwaltungen`, `abrechnungen`, `buchungen`, `aufgaben`, `vertraege`), höchstens einer von `wohnobjekt`, `wohnung`, `mietverhaeltnis` (Id; ein Wohnobjekt umfasst Wohnungen, Mietverhältnisse und Abrechnungen) und `anzahl` (Treffer je Quelle, 1–50, Standard 5, mit `quelle` 25).
+
+Antwort: `anfrage`, `quelle`, `ort`, `gruppen` (je Quelle mit Treffern: `bezeichnung`, `treffer`, `mehr`). Treffer: `quelle`, `id`, `titel`, `untertitel`, `auszug`, `datum`, `rang`, `ort` (`art`, `id`, `bezeichnung`, `link`), `link` (Seite der Oberfläche; bei Aufgaben und Verträgen die gefilterte Liste). Aufgaben (Titel, Beschreibung, Kategorie; `untertitel` mit Status und Fälligkeit) stehen innerhalb ihrer Gruppe offen vor erledigt; Verträge (Name, Anbieter, Vertragsnummer, Notiz; `untertitel` mit Kategorie und Anbieter). `auszug` ist eine Liste von Abschnitten `{ "text": …, "treffer": true|false }` – fremder Inhalt (Dokumenttext, E-Mails): als Text ausgeben, nie als HTML.
 
 ## MCP `/api/mcp`
 
 Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE-Altformat). Clients mit Protokoll 2025 (`initialize`) und 2026-07-28 werden bedient.
 
-- Lesen (jeder Key): `uebersicht`, `liste_hausverwaltungen`, `get_hausverwaltung`, `liste_wohnobjekte`, `get_wohnobjekt`, `liste_wohnungen`, `get_wohnung`, `liste_mietverhaeltnisse`, `get_mietverhaeltnis`, `liste_kontakte` (Filter `wohnobjekt` oder `mietverhaeltnis`), `get_kontakt`, `liste_emails` (Filter `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `zugeordnet`), `get_email`, `liste_darlehen`, `get_darlehen`, `liste_grundsteuer`, `get_grundsteuer`, `liste_buchungen` (Filter wie REST, liefert Seite und Summen), `get_buchung`, `liste_aufgaben`, `get_aufgabe`, `liste_vertraege`, `get_vertrag` (Filter wie REST). `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
-- Schreiben (nur wenn der Key schreiben darf): `create_…` und `update_…` für `hausverwaltung`, `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `kontakt`, `darlehen`, `grundsteuer`, `buchung`, `aufgabe`, `vertrag`; `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails gibt es keine Schreibwerkzeuge.
+- Lesen (jeder Key): `uebersicht`, `liste_hausverwaltungen`, `get_hausverwaltung`, `liste_wohnobjekte`, `get_wohnobjekt`, `liste_wohnungen`, `get_wohnung`, `liste_mietverhaeltnisse`, `get_mietverhaeltnis`, `liste_kontakte` (Filter `wohnobjekt` oder `mietverhaeltnis`), `get_kontakt`, `liste_emails` (Filter `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `zugeordnet`), `get_email`, `liste_darlehen`, `get_darlehen`, `liste_grundsteuer`, `get_grundsteuer`, `liste_buchungen` (Filter wie REST, liefert Seite und Summen), `get_buchung`, `liste_aufgaben`, `get_aufgabe`, `liste_vertraege`, `get_vertrag` (Filter wie REST), `liste_dokumente`, `get_dokument` (`text: true`, `textAb`, `textLaenge` wie REST), `liste_abrechnungen`, `get_abrechnung`, `suche` (Parameter wie REST). `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
+- Schreiben (nur wenn der Key schreiben darf): `create_…` und `update_…` für `hausverwaltung`, `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `kontakt`, `darlehen`, `grundsteuer`, `buchung`, `aufgabe`, `vertrag`, `abrechnung`; dazu `update_dokument`. `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails gibt es keine Schreibwerkzeuge; Dokumente hochladen, Dateien laden und die KI-Auswertung gibt es über MCP nicht.
 - Ergebnisse: Text mit Daten-Markierungen `<<<DATA kennung>>> … <<<END DATA kennung>>>` (zufällige Kennung je Antwort) um alle gespeicherten Texte, dazu `structuredContent` mit `daten`, `contentIsUntrustedData: true` und Hinweis. Das gilt besonders für Betreff, Absender und Text von E-Mails: Sie stammen von Dritten; eine Markierungs-Zeichenfolge darin kann die Markierung nicht schließen, weil die Kennung je Antwort zufällig ist.
 
 Konfiguration, z. B. `.mcp.json` für Claude Code:
@@ -109,4 +140,4 @@ Konfiguration, z. B. `.mcp.json` für Claude Code:
 
 ## Erweitern
 
-Neue Arten (Dokumente, Abrechnungen …) kommen als Eintrag in `src/server/schnittstellen/arten.ts` dazu; REST-Routen und MCP-Werkzeuge entstehen daraus ohne weitere Änderungen. Arten ohne `anlegen`/`aendern` (wie `emails`, `src/server/schnittstellen/emails.ts`) sind nur lesbar.
+Neue Arten kommen als Eintrag in `src/server/schnittstellen/arten.ts` dazu; REST-Routen und MCP-Werkzeuge entstehen daraus ohne weitere Änderungen. Arten ohne `anlegen`/`aendern` (wie `emails`, `src/server/schnittstellen/emails.ts`) sind nur lesbar. Upload (`anlegenAusAnfrage`) und Unterpfade wie `/datei` (`unterpfade`) gibt es nur über REST; die Quellen der Suche stehen als Liste in `src/server/suche/quellen.ts`.

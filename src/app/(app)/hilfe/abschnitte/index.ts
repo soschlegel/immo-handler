@@ -14,6 +14,7 @@ import { Kontakte } from "./kontakte";
 import { Kurzanleitung } from "./kurzanleitung";
 import { MieterZugang } from "./mieter-zugang";
 import { Personen } from "./personen";
+import { Suche } from "./suche";
 import type { HilfeAbschnitt } from "./typ";
 
 export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
@@ -30,4 +31,5 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Finanzen,
   AppInstallieren,
   AufgabenVertraege,
+  Suche,
 ];

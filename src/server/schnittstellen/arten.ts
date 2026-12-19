@@ -45,17 +45,25 @@ import {
   zuDienstEingabe,
   type Felder,
 } from "./eingabe";
+import { abrechnungen } from "./abrechnungen";
 import { AUFGABEN_ARTEN } from "./aufgaben";
+import { dokumente } from "./dokumente";
 import { emails } from "./emails";
 import { FINANZ_ARTEN } from "./finanzen";
 
-export type Filter = Record<string, string | boolean>;
+export type Filter = Record<string, string | boolean | number>;
 
 /** Beschreibung eines Listen-Filters: Name außen, Typ. */
 export interface FilterDef {
   name: string;
-  typ: "id" | "boolean" | "text";
+  typ: "id" | "boolean" | "text" | "zahl";
   beschreibung: string;
+}
+
+/** Unterpfad /api/v1/{art}/{id}/{name} (nur REST), z. B. Datei eines Dokuments. Antwortet selbst. */
+export interface Unterpfad {
+  GET?(akteur: Akteur, id: string, request: Request): Promise<Response>;
+  POST?(akteur: Akteur, id: string, request: Request): Promise<Response>;
 }
 
 export interface Art {
@@ -70,11 +78,17 @@ export interface Art {
   aendernFelder?: Felder;
   /** In der Regel eine Liste; Buchungen liefern ein Objekt mit Seite und Summen. */
   liste(akteur: Akteur, filter: Filter): Promise<unknown>;
-  hole(akteur: Akteur, id: string): Promise<unknown>;
+  /** Optionen beim Einzelabruf (REST als Abfrageparameter, MCP als Argumente), z. B. Text eines Dokuments. */
+  holeOptionen?: FilterDef[];
+  hole(akteur: Akteur, id: string, optionen?: Filter): Promise<unknown>;
   /** `eingabe` ist ungeprüftes JSON. */
   anlegen?(akteur: Akteur, eingabe: unknown): Promise<unknown>;
+  /** Anlegen aus der rohen Anfrage (nur REST, z. B. Upload als multipart/form-data); MCP bietet es nicht an. */
+  anlegenAusAnfrage?(akteur: Akteur, request: Request): Promise<unknown>;
   /** `eingabe` ist ungeprüftes JSON ohne `base_version`. */
   aendern?(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown): Promise<unknown>;
+  /** Unterpfade je Objekt (nur REST). */
+  unterpfade?: Record<string, Unterpfad>;
 }
 
 /** Ruft einen Dienst und setzt Feldnamen in dessen Eingabefehlern nach außen um. */
@@ -249,7 +263,18 @@ const kontakte: Art = {
   },
 };
 
-export const ARTEN: readonly Art[] = [hausverwaltungen, wohnobjekte, wohnungen, mietverhaeltnisse, kontakte, emails, ...FINANZ_ARTEN, ...AUFGABEN_ARTEN];
+export const ARTEN: readonly Art[] = [
+  hausverwaltungen,
+  wohnobjekte,
+  wohnungen,
+  mietverhaeltnisse,
+  kontakte,
+  emails,
+  ...FINANZ_ARTEN,
+  ...AUFGABEN_ARTEN,
+  dokumente,
+  abrechnungen,
+];
 
 export function findeArt(name: string): Art | undefined {
   return ARTEN.find((a) => a.name === name);

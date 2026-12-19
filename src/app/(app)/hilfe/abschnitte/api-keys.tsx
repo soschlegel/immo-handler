@@ -28,6 +28,16 @@ export const ApiKeys: HilfeAbschnitt = {
         Lesen und, mit Schreib-Key, zum Anlegen und Ändern. Beispiele zum Kopieren stehen in den Einstellungen unter{" "}
         <strong>Verbinden</strong>.
       </p>
+      <p>
+        <strong>Dokumente und Abrechnungen</strong> (ab 0.2.13): Über REST lassen sich Dokumente mit einem Schreib-Key
+        hochladen (<code className="font-mono text-xs">POST /api/v1/dokumente</code> als Formular mit Datei), ihre
+        Angaben ändern, die Datei herunterladen und die <strong>KI-Auswertung anstoßen</strong>{" "}
+        (<code className="font-mono text-xs">POST /api/v1/dokumente/…/ki-auswertung</code>). Abrechnungen samt Posten
+        lassen sich lesen, anlegen und ändern, KI-Vorschläge lesen. Einen KI-Vorschlag <strong>übernehmen</strong> geht
+        nur hier in der Oberfläche. Über MCP gibt es Dokumente nur zum Lesen und Ändern – kein Hochladen, keine Datei,
+        keine KI. Die <strong>Suche</strong> steht über <code className="font-mono text-xs">/api/v1/suche?q=…</code> und
+        das MCP-Werkzeug <code className="font-mono text-xs">suche</code> bereit.
+      </p>
       <p className="text-gedaempft">
         Höchstens 120 Anfragen je Minute und Key. Änderungen über Keys stehen mit dem Key-Präfix im
         Änderungsprotokoll.
