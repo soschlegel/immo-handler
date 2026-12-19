@@ -22,6 +22,7 @@ import {
   mietverhaeltnisWerte,
 } from "@/components/stammdaten/werte";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
+import { UebergabenAmMietverhaeltnis } from "@/components/uebergabe/uebergaben-am-mietverhaeltnis";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Datenliste } from "@/components/ui/datenliste";
@@ -257,6 +258,8 @@ export default async function MietverhaeltnisSeite({
             schreiben={schreiben}
             loeschen={darfUnterangabeLoeschen(akteur)}
           />
+
+          <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6 self-start">

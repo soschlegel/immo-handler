@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { MeineAbrechnungen, MeineDokumente, MeineKontakte } from "@/components/mieter/mieter-listen";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -6,7 +7,8 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Reiter } from "@/components/ui/reiter";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
-import { heute } from "@/lib/datum";
+import { formatiereDatum, heute } from "@/lib/datum";
+import { UEBERGABE_ART_BEZEICHNUNG } from "@/lib/uebergabe";
 import { formatiereEuro } from "@/lib/geld";
 import { istAktuell } from "@/lib/zeitraum";
 import { mieterFuerSeite } from "@/server/access/akteur";
@@ -17,20 +19,29 @@ import {
   listeMeineDokumente,
   listeMeineKontakte,
 } from "@/server/dienste/mieterportal";
+import { listeMeineUebergaben } from "@/server/dienste/mieterportal-uebergaben";
 
 export const metadata: Metadata = { title: "Mietverhältnis" };
 
-const REITER = ["uebersicht", "dokumente", "abrechnungen", "kontakte"];
+const REITER = [
+  // Ein Reiter je Zeile (AGENTS.md, Projektregeln).
+  "uebersicht",
+  "dokumente",
+  "abrechnungen",
+  "kontakte",
+  "uebergaben",
+];
 
 export default async function MeinMietverhaeltnisSeite({ params, searchParams }: PageProps<"/mein/[mv]">) {
   const { mv: id } = await params;
   const { reiter } = await searchParams;
   const akteur = await mieterFuerSeite();
   const mv = await oder404(holeMeinMietverhaeltnis(akteur, id));
-  const [dokumente, abrechnungen, kontakte] = await Promise.all([
+  const [dokumente, abrechnungen, kontakte, uebergaben] = await Promise.all([
     listeMeineDokumente(akteur, mv.id),
     listeMeineAbrechnungen(akteur, mv.id),
     listeMeineKontakte(akteur, mv.id),
+    listeMeineUebergaben(akteur, mv.id),
   ]);
   const o = mv.wohnung.wohnobjekt;
   const start = typeof reiter === "string" && REITER.includes(reiter) ? reiter : "uebersicht";
@@ -93,6 +104,28 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
             inhalt: <MeineAbrechnungen mietverhaeltnisId={mv.id} abrechnungen={abrechnungen} />,
           },
           { id: "kontakte", titel: `Ansprechpartner (${kontakte.length})`, inhalt: <MeineKontakte kontakte={kontakte} /> },
+          {
+            id: "uebergaben",
+            titel: `Übergaben (${uebergaben.length})`,
+            inhalt:
+              uebergaben.length === 0 ? (
+                <p className="py-6 text-sm text-gedaempft">Es gibt noch kein abgeschlossenes Übergabeprotokoll.</p>
+              ) : (
+                <ul className="max-w-2xl divide-y divide-rand rounded-xl border border-rand bg-flaeche">
+                  {uebergaben.map((u) => (
+                    <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-sm">
+                      <span>
+                        <span className="font-medium">Übergabeprotokoll {UEBERGABE_ART_BEZEICHNUNG[u.art]}</span>
+                        <span className="text-gedaempft"> · {formatiereDatum(u.datum)}</span>
+                      </span>
+                      <Link href={`/mein/${mv.id}/uebergaben/${u.id}`} className="font-medium text-akzent underline-offset-4 hover:underline">
+                        Ansehen
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ),
+          },
         ]}
       />
     </>

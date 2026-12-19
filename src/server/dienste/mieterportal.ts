@@ -19,7 +19,7 @@ function verlangeMieter(akteur: Akteur) {
 }
 
 /** Ids der Mietverhältnisse, zu denen der Nutzer einen nicht gesperrten Zugang hat. */
-async function erlaubteMietverhaeltnisse(akteur: Akteur): Promise<string[]> {
+export async function erlaubteMietverhaeltnisse(akteur: Akteur): Promise<string[]> {
   const a = verlangeMieter(akteur);
   const zugaenge = await db.mieterZugang.findMany({
     where: { userId: a.nutzer.id, gesperrtAm: null },

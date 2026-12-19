@@ -50,6 +50,7 @@ import { AUFGABEN_ARTEN } from "./aufgaben";
 import { dokumente } from "./dokumente";
 import { emails } from "./emails";
 import { FINANZ_ARTEN } from "./finanzen";
+import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
 
 export type Filter = Record<string, string | boolean | number>;
 
@@ -274,6 +275,7 @@ export const ARTEN: readonly Art[] = [
   ...AUFGABEN_ARTEN,
   dokumente,
   abrechnungen,
+  ...ZAEHLER_UEBERGABE_ARTEN,
 ];
 
 export function findeArt(name: string): Art | undefined {

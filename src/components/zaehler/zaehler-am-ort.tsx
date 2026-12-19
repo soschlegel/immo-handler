@@ -1,0 +1,215 @@
+import { Gauge } from "lucide-react";
+import Link from "next/link";
+import {
+  aendereZaehlerAktion,
+  aendereZaehlerstandAktion,
+  legeZaehlerAnAktion,
+  legeZaehlerstandAnAktion,
+  loescheZaehlerAktion,
+  loescheZaehlerstandAktion,
+} from "@/app/(app)/zaehler/aktionen";
+import { FormularDialog } from "@/components/formular/formular-dialog";
+import { Abzeichen } from "@/components/ui/abzeichen";
+import { Karte, KarteKopf } from "@/components/ui/karte";
+import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
+import { formatiereStand, QUELLE_BEZEICHNUNG, ZAEHLER_ART_BEZEICHNUNG } from "@/lib/zaehler";
+import { darfSchreiben, darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
+import type { FinanzOrt } from "@/server/dienste/finanz-ort";
+import { listeZaehler, type ZaehlerMitStaenden } from "@/server/dienste/zaehler";
+import { STAND_FELDER, standWerte, ZAEHLER_FELDER, zaehlerWerte } from "./felder";
+
+function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schreiben: boolean; loeschen: boolean }) {
+  const titel = `${ZAEHLER_ART_BEZEICHNUNG[z.art]} · ${z.nummer}`;
+  const beschreibung = [
+    z.lage,
+    z.einheit,
+    z.eingebautAm && `eingebaut ${formatiereDatum(z.eingebautAm)}`,
+    z.ausgebautAm && `ausgebaut ${formatiereDatum(z.ausgebautAm)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <Karte className="min-w-0">
+      <KarteKopf
+        titel={
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="break-all">{titel}</span>
+            {z.ausgebautAm && <Abzeichen>ausgebaut</Abzeichen>}
+          </span>
+        }
+        beschreibung={beschreibung}
+        aktionen={
+          schreiben && (
+            <>
+              <FormularDialog
+                knopf="Zähler bearbeiten"
+                nurIcon
+                icon="stift"
+                titel="Zähler bearbeiten"
+                aktion={aendereZaehlerAktion}
+                felder={ZAEHLER_FELDER}
+                werte={zaehlerWerte(z)}
+                versteckt={{ id: z.id, baseVersion: String(z.version) }}
+              />
+              {loeschen && z.staende.length === 0 && (
+                <FormularDialog
+                  knopf="Zähler löschen"
+                  nurIcon
+                  icon="loeschen"
+                  knopfVariante="geist"
+                  titel="Zähler löschen?"
+                  aktion={loescheZaehlerAktion}
+                  felder={[]}
+                  versteckt={{ id: z.id }}
+                  absenden="Endgültig löschen"
+                  absendenVariante="gefahr"
+                  vorspann={<p className="text-gedaempft">Zähler mit Ständen lassen sich nicht löschen; dann „ausgebaut am“ setzen.</p>}
+                />
+              )}
+            </>
+          )
+        }
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+        <p>
+          {z.letzter ? (
+            <>
+              <span className="text-gedaempft">Letzter Stand </span>
+              <span className="font-semibold tabular-nums">
+                {formatiereStand(z.letzter.stand)} {z.einheit}
+              </span>
+              <span className="text-gedaempft"> am {formatiereDatum(z.letzter.datum)}</span>
+            </>
+          ) : (
+            <span className="text-gedaempft">Noch kein Stand erfasst.</span>
+          )}
+        </p>
+        {schreiben && (
+          <FormularDialog
+            knopf="Stand erfassen"
+            icon="plus"
+            knopfVariante="primaer"
+            titel="Stand erfassen"
+            beschreibung={titel}
+            aktion={legeZaehlerstandAnAktion}
+            felder={STAND_FELDER}
+            werte={{ datum: datumZuEingabe(heute()), quelle: "ABLESUNG" }}
+            versteckt={{ zaehlerId: z.id }}
+            absenden="Erfassen"
+          />
+        )}
+      </div>
+      {z.staende.length > 0 && (
+        <ul className="divide-y divide-rand border-t border-rand" aria-label={`Stände ${titel}`}>
+          {z.staende.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-sm">
+              <span className="w-24 shrink-0 text-gedaempft tabular-nums">{formatiereDatum(s.datum)}</span>
+              <span className="min-w-24 font-medium tabular-nums">
+                {formatiereStand(s.stand)} <span className="font-normal text-gedaempft">{z.einheit}</span>
+              </span>
+              <span className="min-w-20 tabular-nums">
+                {s.niedriger ? (
+                  <Abzeichen ton="warnung">niedriger als zuvor</Abzeichen>
+                ) : s.verbrauch !== null ? (
+                  <span title="Verbrauch seit dem vorherigen Stand">+{formatiereStand(s.verbrauch)}</span>
+                ) : (
+                  <span className="text-gedaempft">–</span>
+                )}
+              </span>
+              {s.quelle === "UEBERGABE" && s.uebergabeprotokollId ? (
+                <Link href={`/uebergaben/${s.uebergabeprotokollId}`} className="text-akzent underline-offset-4 hover:underline">
+                  <Abzeichen ton="akzent">Übergabe</Abzeichen>
+                </Link>
+              ) : (
+                <Abzeichen>{QUELLE_BEZEICHNUNG[s.quelle]}</Abzeichen>
+              )}
+              {schreiben && s.quelle !== "UEBERGABE" && (
+                <span className="ml-auto flex items-center gap-1">
+                  <FormularDialog
+                    knopf="Stand bearbeiten"
+                    nurIcon
+                    icon="stift"
+                    knopfVariante="geist"
+                    titel="Stand bearbeiten"
+                    beschreibung={titel}
+                    aktion={aendereZaehlerstandAktion}
+                    felder={STAND_FELDER}
+                    werte={standWerte(s)}
+                    versteckt={{ id: s.id, baseVersion: String(s.version) }}
+                  />
+                  {loeschen && (
+                    <FormularDialog
+                      knopf="Stand löschen"
+                      nurIcon
+                      icon="loeschen"
+                      knopfVariante="geist"
+                      titel="Stand löschen?"
+                      aktion={loescheZaehlerstandAktion}
+                      felder={[]}
+                      versteckt={{ id: s.id }}
+                      absenden="Endgültig löschen"
+                      absendenVariante="gefahr"
+                      vorspann={<p className="text-gedaempft">{`Stand vom ${formatiereDatum(s.datum)}: ${formatiereStand(s.stand)} ${z.einheit}`}</p>}
+                    />
+                  )}
+                </span>
+              )}
+              {s.notiz && <p className="w-full text-xs text-gedaempft">{s.notiz}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Karte>
+  );
+}
+
+/**
+ * Zähler eines Orts (Reiter „Zähler“ der Wohnung; Allgemeinzähler am Wohnobjekt) mit Ständen und Verbrauch. Am
+ * Wohnobjekt erscheint ohne Zähler und ohne Schreibrecht nichts.
+ */
+export async function ZaehlerAmOrt({ akteur, ort, ueberschrift }: { akteur: Akteur; ort: FinanzOrt; ueberschrift?: string }) {
+  const schreiben = darfSchreiben(akteur);
+  const zaehler = await listeZaehler(akteur, ort);
+  const istWohnung = ort.art === "wohnung";
+  if (!istWohnung && zaehler.length === 0 && !schreiben) return null;
+  const anlegen = schreiben && (
+    <FormularDialog
+      knopf="Zähler anlegen"
+      icon="plus"
+      titel="Zähler anlegen"
+      beschreibung={istWohnung ? "für diese Wohnung" : "Allgemeinzähler am Wohnobjekt (z. B. Treppenhauslicht)"}
+      aktion={legeZaehlerAnAktion}
+      felder={ZAEHLER_FELDER}
+      werte={{ art: "STROM" }}
+      versteckt={{ ort: `${ort.art}:${ort.id}` }}
+      absenden="Anlegen"
+    />
+  );
+  return (
+    <section aria-labelledby={`zaehler-${ort.id}`} className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id={`zaehler-${ort.id}`} className="text-base font-semibold tracking-tight">
+          {ueberschrift ?? "Zähler"}
+          {zaehler.length > 0 ? ` (${zaehler.length})` : ""}
+        </h2>
+        {anlegen}
+      </div>
+      {zaehler.length === 0 ? (
+        <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
+          <Gauge className="size-4 shrink-0" aria-hidden />
+          <p>
+            {istWohnung
+              ? "Noch keine Zähler. Legen Sie Strom-, Gas-, Wasser- oder Wärmezähler mit Nummer an; Stände erfassen Sie hier oder im Übergabeprotokoll."
+              : "Keine Allgemeinzähler am Objekt."}
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {zaehler.map((z) => (
+            <ZaehlerKarte key={z.id} z={z} schreiben={schreiben} loeschen={darfUnterangabeLoeschen(akteur)} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

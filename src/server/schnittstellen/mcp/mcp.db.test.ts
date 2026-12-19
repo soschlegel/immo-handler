@@ -39,6 +39,12 @@ const LESEN = [
   "get_vertrag",
   "liste_aufgaben",
   "liste_vertraege",
+  "liste_zaehler",
+  "get_zaehler",
+  "liste_zaehlerstaende",
+  "get_zaehlerstand",
+  "liste_uebergabeprotokolle",
+  "get_uebergabeprotokoll",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -52,6 +58,8 @@ const SCHREIBEN = [
   "aufgabe",
   "vertrag",
   "abrechnung",
+  "zaehler",
+  "zaehlerstand",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat("update_dokument");

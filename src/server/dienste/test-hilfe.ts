@@ -29,6 +29,10 @@ const TABELLEN = [
   "KiEndpunkt",
   "GmailVerbindung",
   "EingangsDatei",
+  "Zaehlerstand",
+  "ProtokollFoto",
+  "Uebergabeprotokoll",
+  "Zaehler",
 ];
 
 /** Leert die Fachtabellen vor jedem Test und trennt am Ende die Verbindung. */

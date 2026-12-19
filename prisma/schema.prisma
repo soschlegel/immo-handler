@@ -240,6 +240,7 @@ model Wohnobjekt {
   emails         Email[]
   emailRegeln    EmailRegel[]
   kontakte       Kontakt[]
+  zaehler        Zaehler[]
   darlehen       Darlehen[]
   buchungen      Buchung[]
   aufgaben       Aufgabe[]
@@ -270,6 +271,7 @@ model Wohnung {
 
   wohnobjekt        Wohnobjekt        @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
   mietverhaeltnisse Mietverhaeltnis[]
+  zaehler           Zaehler[]
   abrechnungen      Abrechnung[]
   dokumente         Dokument[]
   emails            Email[]
@@ -300,6 +302,7 @@ model Mietverhaeltnis {
 
   wohnung      Wohnung      @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
   mieter       Mieter[]
+  uebergabeprotokolle Uebergabeprotokoll[]
   abrechnungen Abrechnung[]
   dokumente    Dokument[]
   emails       Email[]
@@ -951,4 +954,146 @@ model Vertrag {
   @@index([wohnungId])
   @@index([ende])
   @@index([dokumentId])
+}
+
+// ---------------------------------------------------------------------------
+// Zähler und Übergabeprotokoll (Paket „Zähler und Übergabeprotokoll“): Zähler je Wohnung (oder Allgemeinzähler am
+// Wohnobjekt) mit Ständen; Protokoll bei Ein- und Auszug, abgeschlossen unveränderlich. Regeln: src/lib/zaehler.ts,
+// src/lib/uebergabe.ts.
+// ---------------------------------------------------------------------------
+
+/** Reihenfolge = Anzeige-Reihenfolge; Vorgabe der Einheit je Art: src/lib/zaehler.ts. */
+enum ZaehlerArt {
+  STROM
+  GAS
+  WASSER_KALT
+  WASSER_WARM
+  WAERME
+  HEIZKOSTENVERTEILER
+  SONSTIGE
+}
+
+enum ZaehlerstandQuelle {
+  UEBERGABE
+  ABLESUNG
+  ABRECHNUNG
+  MANUELL
+}
+
+enum UebergabeArt {
+  EINZUG
+  AUSZUG
+}
+
+enum UebergabeStatus {
+  ENTWURF
+  ABGESCHLOSSEN
+}
+
+/** Genau ein Ort (wohnungId | wohnobjektId = Allgemeinzähler); prüft der Dienst, zusätzlich CHECK in der Migration. */
+model Zaehler {
+  id           String     @id @default(cuid())
+  wohnungId    String?
+  wohnobjektId String?
+  art          ZaehlerArt
+  nummer       String
+  /// z. B. kWh, m³, Einheiten (Vorgabe je Art, überschreibbar)
+  einheit      String
+  /// z. B. „Bad“, „Keller“
+  lage         String?
+  eingebautAm  DateTime?  @db.Date
+  ausgebautAm  DateTime?  @db.Date
+  notiz        String?
+  version      Int        @default(1)
+  erstelltAm   DateTime   @default(now())
+  geaendertAm  DateTime   @updatedAt
+
+  wohnung    Wohnung?      @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  wohnobjekt Wohnobjekt?   @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  staende    Zaehlerstand[]
+
+  @@unique([wohnungId, art, nummer])
+  @@unique([wohnobjektId, art, nummer])
+  @@index([wohnobjektId])
+}
+
+/** Je Zähler, Datum und Quelle höchstens ein Stand. Ein niedrigerer Stand als zuvor verlangt eine Notiz (Dienst). */
+model Zaehlerstand {
+  id                   String             @id @default(cuid())
+  zaehlerId            String
+  datum                DateTime           @db.Date
+  stand                Decimal            @db.Decimal(14, 3)
+  quelle               ZaehlerstandQuelle
+  /// gesetzt bei Quelle UEBERGABE: das abgeschlossene Protokoll, aus dem der Stand stammt
+  uebergabeprotokollId String?
+  notiz                String?
+  version              Int                @default(1)
+  erstelltAm           DateTime           @default(now())
+  geaendertAm          DateTime           @updatedAt
+
+  zaehler            Zaehler             @relation(fields: [zaehlerId], references: [id], onDelete: Restrict)
+  uebergabeprotokoll Uebergabeprotokoll? @relation(fields: [uebergabeprotokollId], references: [id], onDelete: Restrict)
+
+  @@unique([zaehlerId, datum, quelle])
+  @@index([uebergabeprotokollId])
+}
+
+/**
+ * Übergabeprotokoll bei Ein- oder Auszug. Je Mietverhältnis und Art höchstens ein abgeschlossenes (Teil-Eindeutigkeit);
+ * Entwürfe beliebig. Abgeschlossen unveränderlich (Dienst). Json-Felder: Form in src/lib/uebergabe.ts.
+ */
+model Uebergabeprotokoll {
+  id                        String          @id @default(cuid())
+  mietverhaeltnisId         String
+  art                       UebergabeArt
+  datum                     DateTime        @db.Date
+  status                    UebergabeStatus @default(ENTWURF)
+  anwesende                 String?
+  /// [{ art, anzahl, notiz? }]
+  schluessel                Json            @default("[]")
+  /// [{ name, zustand IN_ORDNUNG|GEBRAUCHSSPUREN|MANGEL, beschreibung? }]
+  raeume                    Json            @default("[]")
+  /// erfasste Zählerstände [{ zaehlerId, stand, notiz? }]; beim Abschluss mit Zähler-Angaben festgehalten
+  zaehlerangaben            Json            @default("[]")
+  /// ausdrücklich „keine Zähler“ (statt mindestens eines Stands)
+  keineZaehler              Boolean         @default(false)
+  bemerkungen               String?
+  unterschriftVermieterSha  String?
+  unterschriftVermieterName String?
+  unterschriftMieterSha     String?
+  unterschriftMieterName    String?
+  abgeschlossenAm           DateTime?
+  /// Nutzer-Id (ohne Fremdschlüssel, wie im AuditLog)
+  abgeschlossenVonId        String?
+  version                   Int             @default(1)
+  erstelltAm                DateTime        @default(now())
+  geaendertAm               DateTime        @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  fotos           ProtokollFoto[]
+  staende         Zaehlerstand[]
+
+  @@unique([mietverhaeltnisId, art], map: "Uebergabeprotokoll_abgeschlossen_key", where: raw("status = 'ABGESCHLOSSEN'"))
+  @@index([mietverhaeltnisId])
+  @@index([unterschriftVermieterSha])
+  @@index([unterschriftMieterSha])
+}
+
+/** Foto zu einem Protokoll (raumIndex = Index in raeume, ohne = allgemein); Datei in der Ablage wie bei Dokument. */
+model ProtokollFoto {
+  id           String   @id @default(cuid())
+  protokollId  String
+  raumIndex    Int?
+  beschriftung String?
+  dateiname    String
+  mimeTyp      String
+  groesse      Int
+  sha256       String
+  reihenfolge  Int
+  erstelltAm   DateTime @default(now())
+
+  protokoll Uebergabeprotokoll @relation(fields: [protokollId], references: [id], onDelete: Cascade)
+
+  @@index([protokollId, reihenfolge])
+  @@index([sha256])
 }
