@@ -9,6 +9,7 @@ import { KiEndpunktListe } from "@/components/einstellungen/ki-abschnitt";
 import { KiEndpunktDialog } from "@/components/einstellungen/ki-endpunkte";
 import { PersonEinladen, PersonenTabelle } from "@/components/einstellungen/personen";
 import { VermieterListe, VermieterZustand } from "@/components/einstellungen/vermieter-abschnitt";
+import { AppInstallation } from "@/components/pwa/app-installation";
 import { Meldung } from "@/components/ui/meldung";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
@@ -118,8 +119,8 @@ export default async function EinstellungenSeite({ searchParams }: PageProps<"/e
         titel="Einstellungen"
         beschreibung={
           istAdmin
-            ? "API-Keys für Programme und KI-Assistenten, Personen, Gmail, KI-Auswertung und AuditLog."
-            : "API-Keys für Programme und KI-Assistenten."
+            ? "API-Keys für Programme und KI-Assistenten, Personen, Gmail, KI-Auswertung, App-Installation und AuditLog."
+            : "API-Keys für Programme und KI-Assistenten, Vermieter und App-Installation."
         }
       />
       <div className="flex flex-col gap-10">
@@ -285,6 +286,27 @@ export default async function EinstellungenSeite({ searchParams }: PageProps<"/e
           ) : (
             <VermieterZustand zustand={vermieterStand} />
           )}
+        </Abschnitt>
+
+        <Abschnitt
+          id="app"
+          titel="App"
+          beschreibung={
+            <>
+              Die Immobilienverwaltung als App auf dem Startbildschirm oder Desktop: eigenes Symbol, eigenes Fenster.
+              Anleitung für alle Geräte in der{" "}
+              <Link href="/hilfe#app-installieren" className="underline underline-offset-4 hover:text-akzent">
+                Hilfe
+              </Link>
+              .
+            </>
+          }
+        >
+          <Karte>
+            <KarteInhalt>
+              <AppInstallation />
+            </KarteInhalt>
+          </Karte>
         </Abschnitt>
 
         {istAdmin && (

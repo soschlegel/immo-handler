@@ -2,6 +2,31 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.20 – 19.12.2026
+
+Hilfe übersichtlich, „Als App installieren“ als Knopf.
+
+### Hilfe
+
+- Zwei Reiter: **Anleitung** und **Änderungsprotokoll** (das Protokoll steht nicht mehr neben der Anleitung;
+  direkt erreichbar über `/hilfe?reiter=protokoll`).
+- Die 16 Abschnitte stehen in sechs Gruppen (Erste Schritte; Bestand und Kontakte; Dokumente und Abrechnungen;
+  Finanzen, Aufgaben und Verträge; Mieter; Einrichtung und Schnittstellen), jeweils mit Kurzbeschreibung und
+  einklappbar; offen ist zunächst nur die Kurzanleitung. „Alle öffnen / Alle schließen“.
+- Inhaltsübersicht: am Computer eine mitlaufende Spalte links, auf dem Handy eine Auswahl „Zu Abschnitt springen“.
+- Filterfeld „Hilfe durchsuchen“ (Titel, Kurzbeschreibung und Text; Groß-/Kleinschreibung und Umlaute egal; bei bis
+  zu drei Treffern werden sie aufgeklappt).
+- Jeder Abschnitt hat einen festen Anker, z. B. `/hilfe#app-installieren`; der Link öffnet den Abschnitt.
+
+### App installieren
+
+- Knopf **Als App installieren** unter **Einstellungen › App** (alle Rollen), im Mieter-Bereich unter **Konto** und
+  im Hilfe-Abschnitt „Als App installieren“. Bietet der Browser die Installation an (Chrome, Edge), öffnet der Knopf
+  dessen Dialog; auf iPhone/iPad steht die Anleitung „Teilen → Zum Home-Bildschirm“, in Firefox am Computer und ohne
+  HTTPS ein Hinweis, warum es dort nicht geht; in der installierten App „Die App ist installiert“.
+- Dezenter Hinweis auf der Übersicht (und im Mieter-Bereich), solange die App mit einem Tipp installierbar ist;
+  „Ausblenden“ merkt sich der Browser.
+
 ## 0.2.19 – 19.12.2026
 
 Härtung: Sicherung vor Migrationen verpflichtend, Sicherheits-Kopfzeilen, eigener Schlüssel für gespeicherte

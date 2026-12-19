@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const AufgabenVertraege: HilfeAbschnitt = {
+  id: "aufgaben-vertraege",
+  gruppe: "finanzen",
   titel: "Aufgaben und Verträge",
+  kurz: "Aufgaben mit Fälligkeit und Zuständigen; Verträge mit Laufzeit und Kündigungsfrist.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const Abrechnungsteile: HilfeAbschnitt = {
+  id: "abrechnungsteile",
+  gruppe: "dokumente",
   titel: "Abrechnungen aus mehreren Dokumenten",
+  kurz: "Hausgeld-, Heizkostenabrechnung und Belege als Teile einer Abrechnung.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

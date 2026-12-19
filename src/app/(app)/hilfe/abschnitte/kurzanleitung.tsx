@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const Kurzanleitung: HilfeAbschnitt = {
+  id: "kurzanleitung",
+  gruppe: "erste-schritte",
   titel: "Kurzanleitung",
+  kurz: "Aufbau der App, Seitenleiste, Erscheinungsbild und Rollen.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

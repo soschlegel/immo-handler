@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const ApiKeys: HilfeAbschnitt = {
+  id: "api-keys",
+  gruppe: "einrichtung",
   titel: "API-Keys, REST und MCP",
+  kurz: "Zugriff für Programme und KI-Assistenten über REST und MCP.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

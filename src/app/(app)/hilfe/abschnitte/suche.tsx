@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const Suche: HilfeAbschnitt = {
+  id: "suche",
+  gruppe: "erste-schritte",
   titel: "Suche",
+  kurz: "Volltextsuche über Dokumente, E-Mails, Bestand, Buchungen, Aufgaben und Verträge.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

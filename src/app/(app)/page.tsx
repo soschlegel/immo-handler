@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { abrechnungTitel, STATUS } from "@/components/abrechnungen/felder";
 import { absenderAnzeige, emailZuordnung, ZEITPUNKT } from "@/components/emails/anzeige";
+import { InstallHinweis } from "@/components/pwa/install-hinweis";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -54,6 +55,7 @@ export default async function UebersichtSeite() {
         titel={`${begruessung(stunde)}${vorname ? `, ${vorname}` : ""}`}
         beschreibung="Ihr Bestand auf einen Blick."
       />
+      <InstallHinweis hilfe="/hilfe#app-installieren" className="-mt-2 mb-6" />
 
       <section aria-label="Kennzahlen" className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {kennzahlen.map(({ titel, icon: Icon, wert, href }) => {

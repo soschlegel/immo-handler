@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const Finanzen: HilfeAbschnitt = {
+  id: "finanzen",
+  gruppe: "finanzen",
   titel: "Finanzen und Steuer-Report",
+  kurz: "Buchungen, Darlehen, Grundsteuer und der Steuer-Report je Jahr.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

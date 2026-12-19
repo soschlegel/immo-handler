@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const ZaehlerUebergabe: HilfeAbschnitt = {
+  id: "zaehler-uebergabe",
+  gruppe: "mieter",
   titel: "Zähler und Übergabeprotokoll",
+  kurz: "Zähler und Ablesungen; Übergabeprotokoll bei Ein- und Auszug.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const BestandErfassen: HilfeAbschnitt = {
+  id: "bestand-erfassen",
+  gruppe: "bestand",
   titel: "Bestand erfassen",
+  kurz: "Hausverwaltung, Wohnobjekt, Wohnungen und Mietverhältnisse der Reihe nach anlegen.",
   klasse: "text-sm leading-relaxed",
   inhalt: (
     <>

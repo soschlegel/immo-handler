@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const Kontakte: HilfeAbschnitt = {
+  id: "kontakte",
+  gruppe: "bestand",
   titel: "Kontakte",
+  kurz: "Hausmeister, Verwaltung, Handwerker und weitere Kontakte an Haus und Mietverhältnis.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

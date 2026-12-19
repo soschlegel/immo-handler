@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const Mietvertrag: HilfeAbschnitt = {
+  id: "mietvertrag",
+  gruppe: "mieter",
   titel: "Mietvertrag erstellen",
+  kurz: "Mietvertrag aus dem Bestand vorbelegen, prüfen und als PDF erzeugen.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

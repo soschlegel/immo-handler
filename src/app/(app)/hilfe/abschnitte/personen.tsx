@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const Personen: HilfeAbschnitt = {
+  id: "personen",
+  gruppe: "einrichtung",
   titel: "Personen freischalten",
+  kurz: "Personen einladen, Rollen ändern und aussperren (Administratoren).",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

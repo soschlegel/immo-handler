@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const EmailsGmail: HilfeAbschnitt = {
+  id: "emails-gmail",
+  gruppe: "dokumente",
   titel: "E-Mails aus Gmail",
+  kurz: "Gmail nur lesend verbinden; welche Mails abgerufen und wie sie zugeordnet werden.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

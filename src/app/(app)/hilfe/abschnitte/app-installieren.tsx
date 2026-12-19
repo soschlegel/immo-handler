@@ -1,9 +1,13 @@
 // Hilfe-Abschnitt „Als App installieren und Dateien teilen“ (Liste und Reihenfolge: ./index.ts).
 
+import { AppInstallation } from "@/components/pwa/app-installation";
 import type { HilfeAbschnitt } from "./typ";
 
 export const AppInstallieren: HilfeAbschnitt = {
+  id: "app-installieren",
+  gruppe: "erste-schritte",
   titel: "Als App installieren und Dateien teilen",
+  kurz: "Eigenes Symbol auf Startbildschirm oder Desktop; unter Android Dateien an die App teilen.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>
@@ -11,6 +15,13 @@ export const AppInstallieren: HilfeAbschnitt = {
         Die Immobilienverwaltung lässt sich wie eine App auf dem Startbildschirm ablegen; sie öffnet sich dann in
         einem eigenen Fenster ohne Adressleiste. Voraussetzung ist eine Verbindung über HTTPS. Daten werden dabei
         nicht auf dem Gerät gespeichert: Ohne Internetverbindung erscheint nur ein Hinweis „Keine Verbindung“.
+      </p>
+      <div className="rounded-lg border border-rand bg-flaeche-2/50 px-3.5 py-3">
+        <AppInstallation />
+      </div>
+      <p>
+        Bietet Ihr Browser die Installation direkt an, genügt der Knopf <strong>Als App installieren</strong> (auch
+        unter <strong>Einstellungen › App</strong>). Sonst geht es von Hand:
       </p>
       <ul className="list-disc space-y-1 pl-5">
         <li>

@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const KiEinrichten: HilfeAbschnitt = {
+  id: "ki-einrichten",
+  gruppe: "einrichtung",
   titel: "KI einrichten",
+  kurz: "Welche KI Dokumente auswertet: Anthropic oder ein lokales Modell.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

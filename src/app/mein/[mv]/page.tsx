@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { InstallHinweis } from "@/components/pwa/install-hinweis";
 import { MeineAbrechnungen, MeineDokumente, MeineKontakte } from "@/components/mieter/mieter-listen";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -59,6 +60,7 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
         }
         beschreibung={`${o.strasse}, ${o.plz} ${o.ort}`}
       />
+      <InstallHinweis hilfe="/mein/hilfe" className="-mt-2 mb-6" />
       <Reiter
         start={start}
         reiter={[

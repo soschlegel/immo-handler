@@ -3,7 +3,10 @@
 import type { HilfeAbschnitt } from "./typ";
 
 export const MieterZugang: HilfeAbschnitt = {
+  id: "mieter-zugang",
+  gruppe: "mieter",
   titel: "Zugang für Mieter",
+  kurz: "Was Mieter unter /mein sehen und wie der Zugang angelegt wird.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>

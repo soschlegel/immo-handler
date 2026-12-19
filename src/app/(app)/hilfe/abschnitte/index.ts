@@ -1,5 +1,6 @@
-// Abschnitte der Hilfe-Seite in Anzeige-Reihenfolge. Je Abschnitt eine Datei in diesem Ordner; ein Paket fügt
-// eine Datei hinzu und eine Zeile in dieser Liste (AGENTS.md, Projektregeln).
+// Abschnitte der Hilfe-Seite. Je Abschnitt eine Datei in diesem Ordner; ein Paket fügt eine Datei hinzu und eine
+// Zeile in dieser Liste (AGENTS.md, Projektregeln). Die Gruppe steht im Abschnitt selbst (`gruppe`); angezeigt wird
+// nach Gruppen (src/lib/hilfe/gliederung.ts), innerhalb einer Gruppe in der Reihenfolge dieser Liste.
 
 import { Abrechnungsteile } from "./abrechnungsteile";
 import { ApiKeys } from "./api-keys";
@@ -21,19 +22,22 @@ import { ZaehlerUebergabe } from "./zaehler-uebergabe";
 
 export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Kurzanleitung,
+  AppInstallieren,
+  Suche,
   BestandErfassen,
   Kontakte,
   DokumenteAbrechnungen,
   Abrechnungsteile,
-  KiEinrichten,
-  ApiKeys,
-  Personen,
-  MieterZugang,
   EmailsGmail,
   Finanzen,
-  AppInstallieren,
   AufgabenVertraege,
-  Suche,
+  MieterZugang,
   ZaehlerUebergabe,
   Mietvertrag,
+  Personen,
+  KiEinrichten,
+  ApiKeys,
 ];
+
+/** Beim ersten Aufruf geöffnet (ohne Anker in der Adresse). */
+export const HILFE_START_OFFEN = ["kurzanleitung"];
