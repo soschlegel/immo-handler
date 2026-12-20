@@ -66,6 +66,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Externe Programme (z. B. `tesseract`, `pdftoppm`) nur über einen einspeisbaren Aufrufer starten: `execFile` ohne Shell, Argumentliste, schmale Umgebung, Zeitlimit; Tests mit nachgestellten Programmen.
 - Arbeit für den Bestand (Nachläufe) nicht als Massenanlage von Jobs: vormerken und im Worker gestaffelt nachlegen (Muster `planeTexterkennung`).
 - Was der Code lädt, steht in `package.json` (auch optionale Abhängigkeiten), nicht nur als Mitbringsel eines anderen Pakets.
+- Was an einen KI-Endpunkt geht (Datei, ausgelesener oder erkannter Text), entscheidet nur `planeKiSenden` (`src/lib/ki-grundlage.ts`); neue Dateitypen dort und beim Aufbau der Anfrage (`baueInhalt`/`dateiBlock`) gleich behandeln.
+- Dateitypen, die Browser nicht anzeigen (z. B. TIFF), nie inline ausliefern; Anzeige nur über `imBrowserAnzeigbar` (`src/lib/dateitypen.ts`) bzw. die Vorschau-Route.
+- Code, der `sharp` nutzt, liegt nicht in Dateien, die der Worker importiert (das Worker-Bündel bleibt ohne `sharp`).
+- Aufträge an Sub-Agenten nennen ausdrücklich, welche verbundenen Zugänge zu laufenden Systemen (MCP-Server, REST) tabu sind; ohne Nennung gilt: keine.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
 - Aufzählungen, die mehrere Pakete ergänzen (Arten in `arten.ts`, Werkzeuglisten in Tests, Listen in `docs/api.md`), stehen mit einem Eintrag je Zeile.
