@@ -265,19 +265,26 @@ describe.skipIf(!hatTestDatenbank)("KI-Endpunkte (Datenbank)", () => {
       expect(d.kiFehler).toMatch(/Seit über 24 Stunden/);
     });
 
-    it("ohne auslesbaren Text (Scan) und ohne Dateien → sofort FEHLER mit verständlicher Meldung, keine Anfrage", async () => {
+    it("ohne auslesbaren Text (Scan) und ohne Dateien → schon beim Senden abgelehnt (Paket „textki“), keine Anfrage", async () => {
       const { wohnung } = await bereit();
       const dok = await legeDokumentAn(editor, { kategorie: "ABRECHNUNG", wohnungId: wohnung.id }, { name: "scan.pdf", inhalt: testPdf("") });
-      await alleJobs();
+      await alleJobs(); // ohne Programme: Texterkennung nicht verfügbar
       const koerper = scheinServer([]);
-      await sendeDokumentAnKi(editor, dok.id);
-      expect(await alleJobs()).toEqual(["fehler"]);
+      const f = await sendeDokumentAnKi(editor, dok.id).catch((x: unknown) => x);
+      expect(f).toBeInstanceOf(RegelFehler);
+      expect((f as Error).message).toMatch(/keine Dateien lesen\. Auf diesem Server gibt es keine Texterkennung/);
       expect(koerper).toHaveLength(0);
-      const d = await holeDokument(viewer, dok.id);
-      expect(d.kiStatus).toBe("FEHLER");
-      expect(d.kiFehler).toMatch(/keine Dateien lesen und das Dokument hat keinen auslesbaren Text/);
-      const job = await db.job.findFirstOrThrow({ where: { typ: "ki-auswertung" } });
-      expect(job.versuche).toBe(1);
+      expect(await db.job.count({ where: { typ: "ki-auswertung" } })).toBe(0);
+    });
+
+    it("Text-PDF, dessen Text noch nicht ausgelesen ist: Auswertung liest ihn selbst (wie bisher)", async () => {
+      const { wohnung } = await bereit();
+      const dok = await legeDokumentAn(editor, { kategorie: "ABRECHNUNG", wohnungId: wohnung.id }, { name: "a.pdf", inhalt: testPdf("Hausgeld 2025 Summe 1000") });
+      const koerper = scheinServer([() => chat(JSON.stringify(kiAntwort))]);
+      await sendeDokumentAnKi(editor, dok.id);
+      await alleJobs();
+      expect(JSON.stringify(koerper[0])).toContain("Hausgeld 2025 Summe 1000");
+      expect(await holeDokument(viewer, dok.id)).toMatchObject({ kiStatus: "FERTIG", kiGrundlage: "TEXT" });
     });
 
     it("Bild an Endpunkt ohne Dateien wird schon beim Senden abgelehnt", async () => {

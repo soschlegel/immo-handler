@@ -16,6 +16,9 @@ describe("erkenneTyp (Signatur)", () => {
     expect(erkenneTyp(jpeg)).toBe("image/jpeg");
     expect(erkenneTyp(png)).toBe("image/png");
     expect(erkenneTyp(webp)).toBe("image/webp");
+    expect(erkenneTyp(bytes(0x49, 0x49, 0x2a, 0x00, 8, 0, 0, 0))).toBe("image/tiff");
+    expect(erkenneTyp(bytes(0x4d, 0x4d, 0x00, 0x2a, 0, 0, 0, 8))).toBe("image/tiff");
+    expect(erkenneTyp(bytes(0x49, 0x49, 0x2b, 0x00, 8, 0, 0, 0))).toBeNull(); // BigTIFF
     expect(erkenneTyp(text("Hallo Welt\nÄÖÜ ß\n"))).toBe("text/plain");
   });
 
@@ -33,6 +36,10 @@ describe("pruefeDatei", () => {
     expect(pruefeDatei(pdf, "Kaufvertrag.PDF")).toEqual({ ok: true, mimeTyp: "application/pdf" });
     expect(pruefeDatei(jpeg, "foto.jpeg")).toEqual({ ok: true, mimeTyp: "image/jpeg" });
     expect(pruefeDatei(text("x"), "notiz.txt")).toEqual({ ok: true, mimeTyp: "text/plain" });
+    const tiff = bytes(0x49, 0x49, 0x2a, 0x00, 8, 0, 0, 0);
+    expect(pruefeDatei(tiff, "Scan.TIF")).toEqual({ ok: true, mimeTyp: "image/tiff" });
+    expect(pruefeDatei(tiff, "scan.tiff")).toEqual({ ok: true, mimeTyp: "image/tiff" });
+    expect(pruefeDatei(tiff, "scan.png")).toMatchObject({ ok: false });
   });
 
   it("lehnt eine als PDF getarnte Datei ab", () => {
@@ -75,5 +82,6 @@ describe("Dateiname und Anzeige", () => {
     expect(darfInlineAnzeigen("application/pdf")).toBe(true);
     expect(darfInlineAnzeigen("image/png")).toBe(true);
     expect(darfInlineAnzeigen("text/plain")).toBe(false);
+    expect(darfInlineAnzeigen("image/tiff")).toBe(false);
   });
 });

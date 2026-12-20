@@ -2,6 +2,43 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (textki)
+
+Nachzug zur Texterkennung: erkannter Text an die KI, Anstoß über MCP, TIFF-Dateien.
+
+- **Erkannter Text an die KI:** Kann der KI-Endpunkt keine Dateien lesen (OpenAI-kompatible und lokale Modelle ohne
+  „kann Dateien lesen“), geht bei Bildern und gescannten PDFs jetzt der **per Texterkennung gelesene Text** – mit dem
+  Hinweis an das Modell, dass er Lesefehler enthalten kann (bisher: Ablehnung bei Bildern). Endpunkte mit Dateizugriff
+  bekommen weiter die Datei, ohne den erkannten Text zusätzlich (genauer, und das Modell muss nicht zwischen Bild und
+  womöglich falschem Text abwägen); gescannte PDFs gehen dort jetzt wieder als Datei statt als erkannter Text. Vor dem
+  Senden steht am Dokument, **was** gesendet wird (Datei, ausgelesener Text oder „der per Texterkennung gelesene Text …
+  kann Fehler enthalten“); am Ergebnis und am Vorschlag der Abrechnung „Grundlage war der per Texterkennung gelesene
+  Text … am Original prüfen“. Fehlt der Text noch, kommt ein Hinweis statt eines sicher scheiternden Auftrags:
+  Texterkennung abwarten, starten, nach einem Fehler erneut starten oder „auf diesem Server keine Texterkennung“. Eine
+  Regel für Oberfläche, Dienst und Auswertung: `planeKiSenden` (`src/lib/ki-grundlage.ts`).
+- **REST/MCP:** Dokumente tragen `kiGrundlage` (`DATEI`, `TEXT`, `TEXTERKENNUNG`) und bei erkanntem Text
+  `kiHinweis`; `POST /api/v1/dokumente/{id}/ki-auswertung` antwortet ohne nötigen Text mit `422` und Hinweis.
+- **Texterkennung über MCP:** neues Werkzeug `starte_texterkennung` (nur Schreib-Key, ein Dokument; Rechte und
+  Ablehnungen wie `POST /api/v1/dokumente/{id}/texterkennung`, ohne Texterkennung auf dem Server Fehler 409). Ergebnis
+  später über `get_dokument` (`texterkennung.status`). Kein Massen-Anstoß – der Nachlauf bleibt Administratoren in
+  der Web-Oberfläche vorbehalten. MCP-Anweisungstext und docs/api.md ergänzt (dort auch der REST-Anstoß aus 0.2.34).
+- **TIFF:** Uploads, Eingang/Teilen, Upload über REST/MCP und Mail-Anhänge nehmen TIFF an (`.tif`, `.tiff`; erkannt an
+  `II*\0` bzw. `MM\0*`, kein BigTIFF; Größe wie sonst). Die Texterkennung liest TIFF – auch mehrseitig und mit
+  LZW-, CCITT-G4- oder JPEG-Kompression, im Image geprüft – mit Seitenlimit und Zeitlimit je Seite wie bei PDFs;
+  Seiten und Maße stammen aus dem Dateikopf (Schutz vor Pixelbomben auf jeder Seite). An die KI geht bei TIFF immer
+  der erkannte Text (kein Endpunkt nimmt TIFF an). Browser zeigen TIFF nicht an: die Datei wird immer als Download
+  ausgeliefert, die Seite des Dokuments zeigt eine **Vorschau der ersten Seite** (JPEG über sharp, eigene Route mit
+  denselben Kopfzeilen); ohne sharp nur Herunterladen mit Hinweis. TIFF kann kein Foto, kein Grundriss und kein Foto im
+  Übergabeprotokoll sein (die PDFs erwarten JPEG, PNG, WebP).
+- **Image:** zusätzlich `tiff-tools` (etwa 0,5 MB; `tiffcp` löst die Seiten mehrseitiger TIFF). Image gemessen
+  480,9 → 481,6 MB.
+- **sharp in package.json:** als `optionalDependencies` in der Version der Lock-Datei (0.35.6, unverändert; Next bringt
+  dieselbe mit). Im Image geprüft: lädt im Arbeitsverzeichnis der App, Worker-Bündel und Prisma-CLI unberührt, ohne
+  sharp laufen Texterkennung und PDFs weiter.
+- **Migration `textki`** (rein ergänzend): `Dokument.kiGrundlage` (Enum `KiGrundlage`).
+- **Datenschutzerklärung:** unverändert (Begründung im Bericht des Pakets: „die Datei bzw. ihr ausgelesener Text“ umfasst
+  den per Texterkennung ausgelesenen Text, der laut Abschnitt „Dokumente“ ebenfalls „ausgelesen“ heißt; Empfänger und
+  Anlass bleiben gleich).
 ## 0.2.34 – 20.12.2026
 
 Texterkennung (OCR) für gescannte PDFs ohne Textebene und Fotos von Schriftstücken, lokal im Worker.

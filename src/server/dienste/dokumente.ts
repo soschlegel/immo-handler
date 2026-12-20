@@ -4,6 +4,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
 import { kategorieTypFehler } from "@/lib/expose";
+import { planeKiSenden } from "@/lib/ki-grundlage";
 import { textJobNoetig } from "@/lib/texterkennung";
 import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ORT_FELD, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
@@ -14,7 +15,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN, JOB_TEXTERKENNUNG, legeJobAn } from "@/server/jobs/warteschlange";
 import { kiAnzeige } from "@/server/ki/aufruf";
-import { OHNE_TEXT_MELDUNG } from "@/server/ki/openai";
+import { endpunktFaehigkeit } from "@/server/ki/endpunkt";
 import {
   bereinigeDateiname,
   dateiVorhanden,
@@ -446,8 +447,6 @@ export async function ladeDokumentDatei(akteur: Akteur, id: string) {
   return { inhalt, mimeTyp: dok.mimeTyp, dateiname: dok.dateiname };
 }
 
-const KI_TYPEN = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"];
-
 /** Keine KI eingerichtet (die REST-API antwortet darauf mit 409). */
 export class KiNichtEingerichtetFehler extends RegelFehler {
   constructor() {
@@ -455,21 +454,27 @@ export class KiNichtEingerichtetFehler extends RegelFehler {
   }
 }
 
-/** Stößt die KI-Auswertung an (ab EDITOR): Job anlegen und kiStatus LAEUFT setzen. */
+/**
+ * Stößt die KI-Auswertung an (ab EDITOR): Job anlegen und kiStatus LAEUFT setzen. Was gesendet wird, regelt
+ * `planeKiSenden` (Datei, ausgelesener Text oder per Texterkennung gelesener Text); fehlt der nötige Text, kommt ein
+ * Hinweis (Texterkennung abwarten bzw. starten) statt eines Jobs, der sicher scheitert.
+ */
 export async function sendeDokumentAnKi(akteur: Akteur, id: string) {
   verlangeSchreiben(akteur);
   const ki = await kiAnzeige();
   if (!ki.verfuegbar) throw new KiNichtEingerichtetFehler();
-  const ohneDateien =
-    ki.wirksam.quelle === "datenbank" && ki.wirksam.endpunkt.art === "OPENAI_KOMPATIBEL" && !ki.wirksam.endpunkt.kannDateien;
+  const faehigkeit = endpunktFaehigkeit(ki.wirksam);
   return db.$transaction(async (tx) => {
-    const dok = await tx.dokument.findUnique({ where: { id }, select: { id: true, mimeTyp: true, titel: true } });
+    const dok = await tx.dokument.findUnique({
+      where: { id },
+      select: { id: true, mimeTyp: true, titel: true, kategorie: true, text: true, textQuelle: true, ocrStatus: true },
+    });
     if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
-    if (!KI_TYPEN.includes(dok.mimeTyp)) throw new RegelFehler("Dieser Dateityp kann nicht ausgewertet werden.");
-    if (ohneDateien && dok.mimeTyp.startsWith("image/")) throw new RegelFehler(OHNE_TEXT_MELDUNG);
+    const plan = planeKiSenden(dok, faehigkeit);
+    if (!plan.ok) throw new RegelFehler(plan.meldung);
     const job = await legeJobAn(tx, JOB_KI_AUSWERTUNG, { objekt: id });
     await tx.dokument.update({ where: { id }, data: { kiStatus: "LAEUFT", kiFehler: null } });
-    await auditEintrag(tx, akteur, "ki_senden", "Dokument", id, { titel: dok.titel, jobId: job.id });
+    await auditEintrag(tx, akteur, "ki_senden", "Dokument", id, { titel: dok.titel, jobId: job.id, grundlage: plan.grundlage });
     return { jobId: job.id, neu: job.neu };
   });
 }

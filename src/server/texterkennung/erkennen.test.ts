@@ -4,10 +4,10 @@ import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { testPdf } from "@/server/dienste/test-pdf";
 import { setzeAufrufer } from "./aufrufer";
-import { bildMasse } from "./bildmasse";
+import { bildMasse, tiffSeiten } from "./bildmasse";
 import { ocrEinstellungen } from "./einstellungen";
 import { erkenneText, OcrFehler, OcrNichtVerfuegbarFehler } from "./erkennen";
-import { pngKopf, testAufrufer, type TestProgramme } from "./test-aufrufer";
+import { pngKopf, testAufrufer, tiffKopf, type TestProgramme } from "./test-aufrufer";
 import { texterkennungVerfuegbar, vergissVerfuegbarkeit } from "./verfuegbar";
 
 const pdf = testPdf(" ");
@@ -102,6 +102,56 @@ describe("Texterkennung", () => {
     vp8x.writeUIntLE(999, 27, 3);
     expect(bildMasse(vp8x, "image/webp")).toEqual({ breite: 2000, hoehe: 1000 });
     expect(bildMasse(Buffer.from("x"), "image/jpeg")).toBeNull();
+  });
+
+  it("liest Seiten und Maße aus TIFF (II und MM), lehnt Kaputtes und Schleifen ab", () => {
+    const seiten = [
+      { breite: 2480, hoehe: 3508 },
+      { breite: 1700, hoehe: 2200 },
+    ];
+    expect(tiffSeiten(tiffKopf(seiten))).toEqual(seiten);
+    expect(tiffSeiten(tiffKopf(seiten, false))).toEqual(seiten);
+    expect(bildMasse(tiffKopf(seiten), "image/tiff")).toEqual(seiten[0]);
+    expect(tiffSeiten(tiffKopf(seiten).subarray(0, 20))).toBeNull();
+    const schleife = tiffKopf(seiten);
+    schleife.writeUInt32LE(8, 8 + 30 + 26); // zweite Seite zeigt zurück auf die erste
+    expect(tiffSeiten(schleife)).toBeNull();
+    const bigTiff = tiffKopf(seiten);
+    bigTiff.writeUInt16LE(43, 2);
+    expect(tiffSeiten(bigTiff)).toBeNull();
+  });
+
+  it("TIFF einseitig: tesseract direkt auf die Datei", async () => {
+    const t = mit();
+    const e = await erkenneText(tiffKopf([{ breite: 2480, hoehe: 3508 }]), "image/tiff", grenzen);
+    expect(e).toMatchObject({ seiten: 1, seitenGesamt: 1, abgebrochen: null });
+    expect(t.aufrufe.some((a) => a.startsWith("nice -n 19 tiffcp") && a.includes("eingabe.tif"))).toBe(false);
+    expect(t.aufrufe.at(-1)).toMatch(/tesseract .*eingabe\.tif stdout -l deu --psm 1$/);
+  });
+
+  it("TIFF mehrseitig: Seite für Seite über tiffcp, nur die ersten N, Arbeitsordner weg", async () => {
+    const t = mit();
+    const a4 = { breite: 2480, hoehe: 3508 };
+    const e = await erkenneText(tiffKopf([a4, a4, a4, a4, a4]), "image/tiff", grenzen);
+    expect(e).toMatchObject({ seiten: 3, seitenGesamt: 5, abgebrochen: "seitenlimit" });
+    expect(e.text).toContain("Seite 1:");
+    expect(e.text).toContain("Seite 3:");
+    expect(t.aufrufe.filter((a) => a.includes("tiffcp") && a.includes("eingabe.tif,"))).toHaveLength(3);
+    expect(t.aufrufe.some((a) => /eingabe\.tif,2 /.test(a))).toBe(true);
+    for (const o of t.ordner) expect(existsSync(o)).toBe(false);
+  });
+
+  it("TIFF: Pixelbombe auf einer Seite, zu klein, unlesbar, ohne tiffcp", async () => {
+    const t = mit({ tiffcp: false });
+    const a4 = { breite: 2480, hoehe: 3508 };
+    await expect(erkenneText(tiffKopf([a4, { breite: 60000, hoehe: 60000 }]), "image/tiff", grenzen)).rejects.toThrow(/Seite 2 ist zu groß/);
+    await expect(erkenneText(tiffKopf([{ breite: 300, hoehe: 200 }]), "image/tiff", grenzen)).rejects.toThrow(/zu klein/);
+    await expect(erkenneText(Buffer.from("II*\u0000kaputt"), "image/tiff", grenzen)).rejects.toThrow(/nicht lesbar/);
+    expect(t.aufrufe.filter((a) => a.includes("stdout"))).toHaveLength(0);
+    // ohne tiffcp: bis zum Seitenlimit die ganze Datei, darüber Fehler
+    const zwei = await erkenneText(tiffKopf([a4, a4]), "image/tiff", grenzen);
+    expect(zwei).toMatchObject({ seiten: 2, seitenGesamt: 2 });
+    await expect(erkenneText(tiffKopf([a4, a4, a4, a4]), "image/tiff", grenzen)).rejects.toThrow(/tiffcp/);
   });
 
   it("Einstellungen: Standard, Grenzen, Schalter", () => {

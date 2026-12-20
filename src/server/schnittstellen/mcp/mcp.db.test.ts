@@ -85,6 +85,8 @@ const SCHREIBEN = [
     "ordne_eingang_zu",
     "upload_dokument",
     "anfordern_dokument_upload",
+    // Paket „textki“: Texterkennung für ein Dokument anstoßen.
+    "starte_texterkennung",
   );
 
 /** Fetch, das direkt den Route-Handler aufruft. */

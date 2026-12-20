@@ -78,7 +78,7 @@ export function schreibeInhalt(s, { version, stand }) {
   s.block(() => {
     s.titel("4  Dokumente, Eingang und Suche");
     s.absatz(
-      "Dokumente hängen dort, wo sie hingehören: am Haus, an der Wohnung, am Mietverhältnis oder an der Abrechnung. Der Text von PDFs wird ausgelesen und ist durchsuchbar; gescannte PDFs und Fotos von Briefen liest eine Texterkennung auf dem eigenen Server (Deutsch), der erkannte Text ist als solcher gekennzeichnet. Für ältere Dokumente ohne Text holt ein Knopf in den Einstellungen das nach.",
+      "Dokumente hängen dort, wo sie hingehören: am Haus, an der Wohnung, am Mietverhältnis oder an der Abrechnung. Der Text von PDFs wird ausgelesen und ist durchsuchbar; gescannte PDFs, Fotos von Briefen und TIFF-Scans (auch mehrseitig, mit Vorschau der ersten Seite) liest eine Texterkennung auf dem eigenen Server (Deutsch), der erkannte Text ist als solcher gekennzeichnet. Kann ein lokales KI-Modell keine Dateien lesen, bekommt es den erkannten Text – mit Hinweis vor dem Senden und am Ergebnis. Für ältere Dokumente ohne Text holt ein Knopf in den Einstellungen das nach.",
     );
     s.punkte([
       "Eingang: Dateien, die man vom Handy an die App teilt oder die ein Assistent hochlädt, landen in einem persönlichen Eingang und werden von dort zugeordnet.",

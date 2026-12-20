@@ -111,7 +111,7 @@ const anforderungSchema = z.object({
     .trim()
     .min(1, "Bitte den Dateinamen mit Endung angeben, z. B. „Rechnung.pdf“.")
     .max(200, "Höchstens 200 Zeichen.")
-    .refine(endungErlaubt, "Erlaubt sind PDF, JPEG, PNG, WebP und Text (Endung .pdf, .jpg, .png, .webp, .txt, .md …)."),
+    .refine(endungErlaubt, "Erlaubt sind PDF, JPEG, PNG, WebP, TIFF und Text (Endung .pdf, .jpg, .png, .webp, .tif, .txt, .md …)."),
 });
 
 function tokenHash(token: string): string {

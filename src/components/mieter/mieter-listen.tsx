@@ -6,6 +6,7 @@ import { ergebnisText, STATUS } from "@/components/abrechnungen/felder";
 import { groesseText, KATEGORIE_BEZEICHNUNG } from "@/components/dokumente/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { imBrowserAnzeigbar } from "@/lib/dateitypen";
 import { formatiereDatum } from "@/lib/datum";
 import { kontaktAnzeigeName, KONTAKT_ROLLE_BEZEICHNUNG, type KontaktRolle } from "@/lib/kontakt-rolle";
 
@@ -49,7 +50,7 @@ export function MeineDokumente({ dokumente }: { dokumente: MeinDokument[] }) {
       <TabellenRumpf>
         {dokumente.map((d) => {
           const Icon = d.mimeTyp.startsWith("image/") ? FileImage : FileText;
-          const ansehen = d.mimeTyp === "application/pdf" || d.mimeTyp.startsWith("image/");
+          const ansehen = imBrowserAnzeigbar(d.mimeTyp);
           return (
             <Zeile key={d.id}>
               <Zelle className="max-w-0 min-w-48 sm:max-w-none">

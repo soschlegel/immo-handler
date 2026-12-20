@@ -91,6 +91,8 @@ Worker mit tesseract (Deutsch). Stand und Nachlauf: **Einstellungen › Automati
 | „Zeitlimit überschritten“ | Seite zu aufwendig für den Rechner. | `OCR_TIMEOUT_SECONDS` erhöhen (bis 540), „Texterkennung erneut starten“ am Dokument. |
 | „zu groß“ / „zu klein“ | `OCR_MAX_MB` überschritten; Bilder unter 600 Pixel Kantenlänge (Logos) oder über 60 Megapixel. | Grenze erhöhen bzw. Bild in besserer Auflösung hochladen. |
 | „nur die ersten 20 von 57 Seiten“ | Seitengrenze `OCR_MAX_PAGES`. | Grenze erhöhen und am Dokument erneut starten. |
+| Mehrseitiges TIFF: „brauchen tiffcp“ | Image ohne `tiff-tools` (vor dem Paket „textki“) und mehr Seiten als `OCR_MAX_PAGES`. | Image aktualisieren; einseitige und kurze TIFF gehen auch ohne. |
+| TIFF ohne Vorschau („Bitte herunterladen“) | `sharp` fehlt oder kann die Datei nicht lesen. | Datei herunterladen; Texterkennung und Suche sind davon nicht betroffen. |
 | Erkannter Text voller Fehler | Schlechter Scan (unter 200 dpi, schief, Foto mit Schatten). | Neu scannen (300 dpi, Graustufen); der Text ist ohnehin als „per Texterkennung“ gekennzeichnet. |
 
 **Last und Dauer des Nachlaufs:** Der Worker erkennt immer nur ein Dokument gleichzeitig, mit niedriger Priorität

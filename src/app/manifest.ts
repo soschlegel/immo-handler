@@ -38,7 +38,7 @@ export default function manifest(): MetadataRoute.Manifest {
         files: [
           {
             name: "dateien",
-            accept: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", ".pdf", ".jpg", ".jpeg", ".png", ".webp", ".txt"],
+            accept: ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/tiff", "text/plain", ".pdf", ".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".txt"],
           },
         ],
       },

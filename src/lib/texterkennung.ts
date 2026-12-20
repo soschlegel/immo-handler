@@ -3,7 +3,7 @@
 // beschrieben werden. Die Ausführung steht in src/server/texterkennung/, der Job in src/server/jobs/arten/.
 
 /** Dateitypen, aus denen die Texterkennung Text gewinnen kann (die Positivliste des Uploads ohne Klartext). */
-export const OCR_TYPEN = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
+export const OCR_TYPEN = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/tiff"] as const;
 
 /**
  * Kategorien ohne Texterkennung: Fotos (Räume, Ansichten fürs Exposé) und erzeugte Exposés. Ein abfotografierter

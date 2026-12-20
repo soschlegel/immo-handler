@@ -7,6 +7,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FELD_KLASSEN } from "@/components/ui/felder";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { cn } from "@/lib/cn";
+import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 import { MAX_DATEIEN_JE_TEILEN } from "@/lib/eingang";
 
 /**
@@ -41,14 +42,14 @@ export function HochladenDialog() {
             id={id}
             beschriftung="Dateien"
             pflicht
-            hinweis={`PDF, JPEG, PNG, WebP oder Text, je höchstens 25 MB, bis zu ${MAX_DATEIEN_JE_TEILEN} auf einmal`}
+            hinweis={`PDF, JPEG, PNG, WebP, TIFF oder Text, je höchstens 25 MB, bis zu ${MAX_DATEIEN_JE_TEILEN} auf einmal`}
           >
             <input
               type="file"
               name="dateien"
               multiple
               required
-              accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,application/pdf,image/jpeg,image/png,image/webp,text/plain"
+              accept={UPLOAD_ACCEPT}
               className={cn(
                 FELD_KLASSEN,
                 "h-auto py-2 file:mr-3 file:rounded-md file:border-0 file:bg-flaeche-2 file:px-3 file:py-1 file:text-sm file:font-medium file:text-text",

@@ -43,7 +43,7 @@ export const EmailsGmail: HilfeAbschnitt = {
         nur Administratoren (nur hier, nicht in Gmail).
       </p>
       <p>
-        <strong>Anhänge</strong> (PDF, JPEG, PNG, WebP, Text bis 25 MB) werden Dokumente der Kategorie Korrespondenz am selben
+        <strong>Anhänge</strong> (PDF, JPEG, PNG, WebP, TIFF, Text bis 25 MB) werden Dokumente der Kategorie Korrespondenz am selben
         Ort wie die Mail. Andere Anhänge werden mit Name und Grund an der E-Mail vermerkt. Angezeigt wird nur der Text
         einer Mail – Links sind nicht anklickbar, Bilder werden nie geladen.
       </p>

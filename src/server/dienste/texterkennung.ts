@@ -18,7 +18,7 @@ export class TexterkennungNichtVerfuegbarFehler extends RegelFehler {}
 
 const MELDUNG_TEXTEBENE =
   "Dieses Dokument hat bereits eine Textebene. Die Texterkennung ist für Scans und Fotos von Schriftstücken gedacht.";
-const MELDUNG_TYP = "Für diesen Dateityp oder diese Kategorie gibt es keine Texterkennung (nur PDF, JPEG, PNG, WebP; keine Fotos).";
+const MELDUNG_TYP = "Für diesen Dateityp oder diese Kategorie gibt es keine Texterkennung (nur PDF, JPEG, PNG, WebP, TIFF; keine Fotos).";
 
 /** Dokumente ohne Text (Textlänge 0). */
 const OHNE_TEXT: Prisma.DokumentWhereInput = { OR: [{ text: null }, { text: "" }] };

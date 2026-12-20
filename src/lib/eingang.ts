@@ -21,7 +21,7 @@ export const TEILEN_STATUS = {
   teilweise: { ton: "hinweis", text: "Nicht alle Dateien wurden angenommen." },
   abgelehnt: {
     ton: "fehler",
-    text: "Keine der Dateien wurde angenommen. Erlaubt sind PDF, JPEG, PNG, WebP und Text bis 25 MB je Datei.",
+    text: "Keine der Dateien wurde angenommen. Erlaubt sind PDF, JPEG, PNG, WebP, TIFF und Text bis 25 MB je Datei.",
   },
   leer: { ton: "hinweis", text: "Es kam keine Datei an. In den Eingang lassen sich nur Dateien legen, kein Text allein." },
   anzahl: { ton: "fehler", text: `Höchstens ${MAX_DATEIEN_JE_TEILEN} Dateien auf einmal. Bitte in mehreren Schritten teilen.` },
@@ -45,6 +45,7 @@ const ENDUNG: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
+  "image/tiff": "tif",
   "text/plain": "txt",
 };
 

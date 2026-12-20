@@ -72,6 +72,16 @@ describe("Aufbau der Anfrage", () => {
   it("Klartext, leerer Text und unbekannter Typ", () => {
     const txt = { inhalt: Buffer.from("Brief"), mimeTyp: "text/plain", text: null };
     expect(baueInhalt(txt, false)[0]).toMatchObject({ type: "text", text: expect.stringContaining("Brief") });
+    // Paket „textki“: erkannter Text bei Endpunkten ohne Dateien, mit Hinweis; mit Dateien bleibt die Datei
+    const ocrBild = { ...bild, text: "Rechnung 99,00", textQuelle: "TEXTERKENNUNG" as const };
+    expect(baueInhalt(ocrBild, false)[0]).toMatchObject({ type: "text", text: expect.stringMatching(/^Per Texterkennung \(OCR\)[\s\S]*Rechnung 99,00/) });
+    expect(baueInhalt(ocrBild, true)[0]).toMatchObject({ type: "image_url" });
+    const ocrScan = { ...pdf, textQuelle: "TEXTERKENNUNG" as const };
+    expect(baueInhalt(ocrScan, true)[0]).toMatchObject({ type: "file" });
+    expect(baueInhalt(ocrScan, false)[0]).toMatchObject({ type: "text", text: expect.stringContaining("Lesefehler") });
+    const tiff = { inhalt: Buffer.from("II*\u0000"), mimeTyp: "image/tiff", text: "Scan", textQuelle: "TEXTERKENNUNG" as const };
+    expect(baueInhalt(tiff, true)[0]).toMatchObject({ type: "text", text: expect.stringContaining("Scan") });
+    expect(() => baueInhalt({ ...tiff, text: null }, true)).toThrow(/TIFF/);
     expect(() => baueInhalt({ ...txt, inhalt: Buffer.from("  ") }, false)).toThrow(/leer/);
     expect(() => baueInhalt({ inhalt: Buffer.from("x"), mimeTyp: "application/zip", text: null }, true)).toThrow(/Dateityp/);
   });

@@ -4,6 +4,8 @@
 // ANTHROPIC_API_KEY aus der Umgebung (Modell ANTHROPIC_MODEL). Sind Endpunkte eingerichtet, aber keiner aktiv,
 // gilt „keine KI“ – bewusst kein stiller Rückfall auf die Umgebung.
 
+import type { KiEndpunktFaehigkeit } from "@/lib/ki-grundlage";
+
 export type KiEndpunktArt = "ANTHROPIC" | "OPENAI_KOMPATIBEL";
 
 export const STANDARD_MODELL = "claude-opus-5-5";
@@ -63,6 +65,17 @@ export function zustandsSatz(w: WirksamerEndpunkt): string {
     case "keine":
       return w.endpunkteEingerichtet ? "Keine KI aktiv – kein Endpunkt ist aktiviert" : "Keine KI eingerichtet";
   }
+}
+
+/**
+ * Was der wirksame Endpunkt kann: Art und ob er Dateien liest. Ohne Endpunkt (nur in Tests mit ersetztem Aufruf)
+ * wie die Claude API.
+ */
+export function endpunktFaehigkeit(w: WirksamerEndpunkt): KiEndpunktFaehigkeit {
+  if (w.quelle === "datenbank") {
+    return { art: w.endpunkt.art, kannDateien: w.endpunkt.art === "ANTHROPIC" || w.endpunkt.kannDateien };
+  }
+  return { art: "ANTHROPIC", kannDateien: true };
 }
 
 /** Kurze Angabe, wer auswertet, z. B. „Ollama (llama3.2)“; null ohne KI. */

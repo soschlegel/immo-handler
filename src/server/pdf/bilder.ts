@@ -1,15 +1,18 @@
-// Bilder für PDFs vorbereiten (Exposé und Übergabeprotokoll): verkleinern, nach EXIF drehen, WebP umwandeln.
+// Bilder für PDFs vorbereiten (Exposé und Übergabeprotokoll): verkleinern, nach EXIF drehen, WebP umwandeln; dazu
+// die Vorschau der ersten Seite eines TIFF für die Oberfläche (Browser zeigen TIFF nicht an).
 //
-// Dafür dient `sharp`, das Next.js schon mitbringt (optionale Abhängigkeit von `next`, in der Lock-Datei; Next nimmt
-// es in den Standalone-Build für die Bildoptimierung auf). Es ist bewusst keine eigene Abhängigkeit in package.json:
-// Fehlt es auf einer Plattform (Installation ohne optionale Pakete), laufen die PDFs weiter – dann werden JPEG und
-// PNG unverändert eingebettet (wie vor 0.2.30) und WebP erscheint als Platzhalter. Geladen wird es erst beim ersten
-// Gebrauch, damit Worker und Tests ohne sharp starten.
+// Dafür dient `sharp`, eine optionale Abhängigkeit (package.json `optionalDependencies`, dieselbe Version, die auch
+// Next.js mitbringt und in den Standalone-Build aufnimmt). Fehlt es auf einer Plattform (Installation ohne optionale
+// Pakete), laufen die PDFs weiter – dann werden JPEG und PNG unverändert eingebettet (wie vor 0.2.30), WebP erscheint
+// als Platzhalter und TIFF hat keine Vorschau (nur Herunterladen). Geladen wird es erst beim ersten Gebrauch, damit
+// Worker und Tests ohne sharp starten. Nicht direkt importieren (AGENTS.md), sondern über diese Datei.
 
-const BILDER = new Set(["image/jpeg", "image/png", "image/webp"]);
+/** Bilder, die sharp hier verarbeitet. WebP und TIFF kann pdfkit nicht selbst einbetten (nur nach Umwandlung). */
+const BILDER = new Set(["image/jpeg", "image/png", "image/webp", "image/tiff"]);
+const NUR_GEWANDELT = new Set(["image/webp", "image/tiff"]);
 
 export interface PdfBild {
-  /** PNG oder JPEG, für pdfkit lesbar; null, wenn das Bild nicht eingebettet werden kann (z. B. WebP ohne sharp). */
+  /** PNG oder JPEG, für pdfkit lesbar; null, wenn das Bild nicht eingebettet werden kann (z. B. WebP oder TIFF ohne sharp). */
   daten: Uint8Array | null;
   /** true, wenn sharp verkleinert bzw. umgewandelt hat. */
   bearbeitet: boolean;
@@ -46,11 +49,12 @@ export function ladeSharp(): Promise<SharpFabrik | null> {
 
 /**
  * Bereitet ein Bild für das PDF vor: mit sharp gedreht (EXIF), auf `kante` verkleinert und als JPEG (bzw. PNG)
- * neu kodiert; ohne sharp JPEG/PNG unverändert, WebP nicht einbettbar. Scheitert sharp am Bild, gilt dasselbe wie ohne.
+ * neu kodiert; ohne sharp JPEG/PNG unverändert, WebP und TIFF (erste Seite) nicht einbettbar. Scheitert sharp am
+ * Bild, gilt dasselbe wie ohne.
  */
 export async function bildFuerPdf(daten: Uint8Array, mimeTyp: string, o: VerkleinernOptionen = {}): Promise<PdfBild> {
   if (!BILDER.has(mimeTyp)) return { daten: null, bearbeitet: false };
-  const unveraendert: PdfBild = { daten: mimeTyp === "image/webp" ? null : daten, bearbeitet: false };
+  const unveraendert: PdfBild = { daten: NUR_GEWANDELT.has(mimeTyp) ? null : daten, bearbeitet: false };
   const sharp = await ladeSharp();
   if (!sharp) return unveraendert;
   const kante = o.kante ?? 1600;
@@ -62,10 +66,19 @@ export async function bildFuerPdf(daten: Uint8Array, mimeTyp: string, o: Verklei
       o.pngBehalten && mimeTyp === "image/png"
         ? await bild.png({ compressionLevel: 9, palette: true }).toBuffer()
         : await bild.flatten({ background: "#ffffff" }).jpeg({ quality: o.qualitaet ?? 80, mozjpeg: true }).toBuffer();
-    // Nur verwenden, wenn es kleiner ist oder umgewandelt werden musste (WebP, EXIF-Drehung bleibt sonst bei pdfkit).
-    if (mimeTyp !== "image/webp" && aus.length >= daten.length) return unveraendert;
+    // Nur verwenden, wenn es kleiner ist oder umgewandelt werden musste (WebP, TIFF; EXIF-Drehung bleibt sonst bei pdfkit).
+    if (!NUR_GEWANDELT.has(mimeTyp) && aus.length >= daten.length) return unveraendert;
     return { daten: new Uint8Array(aus), bearbeitet: true };
   } catch {
     return unveraendert;
   }
+}
+
+/**
+ * Vorschau eines TIFF für die Oberfläche: erste Seite als JPEG (längste Kante 1600 px). null ohne sharp oder wenn
+ * sharp das Bild nicht lesen kann – dann bleibt nur das Herunterladen.
+ */
+export async function tiffVorschau(daten: Uint8Array): Promise<Uint8Array | null> {
+  const b = await bildFuerPdf(daten, "image/tiff", { kante: 1600, qualitaet: 82 });
+  return b.daten;
 }

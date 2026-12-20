@@ -6,7 +6,7 @@ import { EndgueltigerFehler, ZurueckstellenFehler } from "@/server/jobs/registry
 import type { AufrufEndpunkt } from "./endpunkt";
 import { KI_ANWEISUNG, KI_JSON_SCHEMA } from "./ergebnis";
 import { verdecke } from "./http";
-import { ZEITLIMIT_AUSWERTUNG_MS, ZEITLIMIT_TEST_MS, type TestErgebnis } from "./openai";
+import { OHNE_TIFF_TEXT_MELDUNG, textEinleitung, ZEITLIMIT_AUSWERTUNG_MS, ZEITLIMIT_TEST_MS, type TestErgebnis } from "./openai";
 import type { KiDatei } from "./typen";
 
 /** Für diese Modelle schaltet die API bei einer Ablehnung serverseitig auf ein Ausweichmodell um. */
@@ -23,6 +23,14 @@ function dateiBlock(datei: KiDatei): Anthropic.Beta.BetaContentBlockParam {
       return { type: "image", source: { type: "base64", media_type: datei.mimeTyp, data } };
     case "text/plain":
       return { type: "document", source: { type: "text", media_type: "text/plain", data: datei.inhalt.toString("utf8") } };
+    case "image/tiff": {
+      // TIFF nimmt die Claude API nicht an: der per Texterkennung gelesene Text, mit Hinweis auf Lesefehler.
+      if (!datei.text?.trim()) throw new EndgueltigerFehler(OHNE_TIFF_TEXT_MELDUNG);
+      return {
+        type: "document",
+        source: { type: "text", media_type: "text/plain", data: `${textEinleitung(true)}\n\n${datei.text}` },
+      };
+    }
     default:
       throw new EndgueltigerFehler("Dieser Dateityp kann nicht ausgewertet werden.");
   }

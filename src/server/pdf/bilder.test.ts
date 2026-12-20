@@ -38,3 +38,22 @@ describe("Bilder fürs PDF", () => {
     expect(r.bearbeitet).toBe(false);
   });
 });
+
+describe("TIFF", () => {
+  it("Vorschau: erste Seite als JPEG; im PDF nur nach Umwandlung", async () => {
+    const { tiffVorschau } = await import("./bilder");
+    if (!(await ladeSharp())) {
+      // Rückfall ohne sharp: keine Vorschau, im PDF nicht einbettbar
+      expect(await tiffVorschau(new Uint8Array([0x49, 0x49, 0x2a, 0]))).toBeNull();
+      return;
+    }
+    const sharp = (await import("sharp")).default;
+    const roh = Buffer.alloc(400 * 300 * 3, 200);
+    const tiff = new Uint8Array(await sharp(roh, { raw: { width: 400, height: 300, channels: 3 } }).tiff({ compression: "lzw" }).toBuffer());
+    const v = await tiffVorschau(tiff);
+    expect(v).not.toBeNull();
+    expect((await sharp(v!).metadata()).format).toBe("jpeg");
+    expect((await bildFuerPdf(tiff, "image/tiff")).bearbeitet).toBe(true);
+    expect(await tiffVorschau(new Uint8Array([0x49, 0x49, 0x2a, 0, 1, 2]))).toBeNull();
+  });
+});

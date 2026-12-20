@@ -25,7 +25,7 @@ const DATEINAME = z
   .string()
   .min(1)
   .max(200)
-  .describe("Dateiname mit Endung (.pdf, .jpg, .png, .webp, .txt, .md); der Inhalt muss zur Endung passen.");
+  .describe("Dateiname mit Endung (.pdf, .jpg, .png, .webp, .tif, .txt, .md); der Inhalt muss zur Endung passen.");
 
 export function uploadErgebnisAus(r: UploadErgebnis) {
   if (r.ziel === "protokollfoto") return { ziel: "protokollfoto", uebergabeprotokollId: r.protokollId, version: r.version, foto: r.foto };
@@ -128,7 +128,7 @@ export function registriereUploadWerkzeuge(server: McpServer, akteur: Akteur, ba
     {
       title: "Upload-Adresse anfordern",
       description:
-        "Einmalige Upload-Adresse für eine LOKALE Datei (PDF, JPEG, PNG, WebP, Text bis 25 MB), damit die Bytes direkt von diesem " +
+        "Einmalige Upload-Adresse für eine LOKALE Datei (PDF, JPEG, PNG, WebP, TIFF, Text bis 25 MB), damit die Bytes direkt von diesem " +
         "Rechner zur Immobilienverwaltung gehen statt durch dich. Immer verwenden, wenn du Shell-Befehle ausführen kannst und die " +
         "Datei auf der Platte liegt. Ohne Ziel landet die Datei im Eingang (danach liste_eingang, get_eingang mit text=true, " +
         "ordne_eingang_zu); mit Ziel (genau einer von wohnobjektId, wohnungId, mietverhaeltnisId, abrechnungId, dazu kategorie) direkt " +

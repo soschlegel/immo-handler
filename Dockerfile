@@ -54,8 +54,9 @@ FROM node:24-alpine AS laufzeit
 RUN apk add --no-cache libc6-compat su-exec
 # Texterkennung (Paket „ocr“): tesseract mit deutschen Sprachdaten und Lage-Erkennung (osd) sowie pdftoppm/pdfinfo
 # (poppler-utils) für Seitenbilder gescannter PDFs. Bewusst nicht ocrmypdf (Python, Ghostscript, qpdf: etwa 330 MB
-# statt etwa 70 MB), weil nur der Text gebraucht wird und die Originaldatei unverändert bleibt.
-RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-deu tesseract-ocr-data-osd poppler-utils
+# statt etwa 70 MB), weil nur der Text gebraucht wird und die Originaldatei unverändert bleibt. tiff-tools (etwa 0,5 MB,
+# libtiff ist mit tesseract ohnehin da): tiffcp löst die Seiten mehrseitiger TIFF für Seitenlimit und Zeitlimit je Seite.
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-deu tesseract-ocr-data-osd poppler-utils tiff-tools
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

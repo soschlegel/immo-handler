@@ -11,6 +11,7 @@ import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { imBrowserAnzeigbar } from "@/lib/dateitypen";
 import { AUFBEWAHRUNG_TAGE, istTeilenStatus, TEILEN_STATUS } from "@/lib/eingang";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeOrte } from "@/server/dienste/dokumente";
@@ -90,7 +91,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
           <ul className="divide-y divide-rand">
             {eintraege.map((e) => {
               const Icon = e.mimeTyp.startsWith("image/") ? BildIcon : FileText;
-              const inline = e.mimeTyp === "application/pdf" || e.mimeTyp.startsWith("image/");
+              const inline = imBrowserAnzeigbar(e.mimeTyp);
               const datei = `/api/eingang/${e.id}/datei`;
               return (
                 <li key={e.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5">

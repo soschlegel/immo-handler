@@ -2,7 +2,8 @@
 // das Auslösen selbst prüfen und protokollieren die Dienste.
 
 import { extractText } from "unpdf";
-import { brauchtTexterkennung } from "@/lib/texterkennung";
+import { planeKiSenden } from "@/lib/ki-grundlage";
+import { brauchtTexterkennung, type TextQuelle } from "@/lib/texterkennung";
 import { db } from "@/server/db";
 import { kiAufruf, kiAufrufErsetzt } from "@/server/ki/aufruf";
 import type { AufrufEndpunkt } from "@/server/ki/endpunkt";
@@ -25,7 +26,7 @@ function objektId(job: AbgeholterJob): string {
 async function ladeDokument(id: string) {
   const dok = await db.dokument.findUnique({
     where: { id },
-    select: { id: true, sha256: true, mimeTyp: true, text: true, kategorie: true, textQuelle: true },
+    select: { id: true, sha256: true, mimeTyp: true, text: true, kategorie: true, textQuelle: true, ocrStatus: true },
   });
   if (!dok) return null;
   if (!(await dateiVorhanden(dok.sha256))) throw new EndgueltigerFehler("Die Datei fehlt in der Ablage.");
@@ -105,13 +106,17 @@ async function endpunktFuerAuswertung(): Promise<AufrufEndpunkt> {
   throw new EndgueltigerFehler("Die KI-Auswertung ist nicht eingerichtet (kein aktiver KI-Endpunkt).");
 }
 
-/** Text für Endpunkte ohne Dateien: gespeicherter Text, sonst jetzt auslesen (falls der Job dafür noch aussteht). */
-async function textFuer(dok: { text: string | null; inhalt: Buffer; mimeTyp: string }): Promise<string | null> {
-  if (dok.text?.trim()) return dok.text;
+/**
+ * Text für Endpunkte ohne Dateien: gespeicherter Text (Auszug oder Texterkennung), sonst jetzt auslesen (falls der
+ * Job dafür noch aussteht; das ist dann ein Auszug).
+ */
+async function textFuer(dok: { text: string | null; textQuelle: TextQuelle | null; inhalt: Buffer; mimeTyp: string }) {
+  if (dok.text?.trim()) return { text: dok.text, textQuelle: dok.textQuelle };
   try {
-    return (await leseTextAus(dok.inhalt, dok.mimeTyp)) || null;
+    const text = (await leseTextAus(dok.inhalt, dok.mimeTyp)) || null;
+    return { text, textQuelle: text ? ("AUSZUG" as const) : null };
   } catch {
-    return null;
+    return { text: null, textQuelle: null };
   }
 }
 
@@ -120,8 +125,11 @@ export const kiAuswertung: JobArt = {
     const dok = await ladeDokument(objektId(job));
     if (!dok) return;
     const endpunkt = await endpunktFuerAuswertung();
-    const text = endpunkt.art === "ANTHROPIC" ? dok.text : await textFuer(dok);
-    const roh = await kiAufruf()({ inhalt: dok.inhalt, mimeTyp: dok.mimeTyp, text }, endpunkt);
+    const { text, textQuelle } = endpunkt.art === "ANTHROPIC" ? { text: dok.text, textQuelle: dok.textQuelle } : await textFuer(dok);
+    // Was gesendet wird (Datei, Text oder per Texterkennung gelesener Text); die Grundlage steht am Ergebnis.
+    const plan = planeKiSenden({ mimeTyp: dok.mimeTyp, kategorie: dok.kategorie, text, textQuelle, ocrStatus: dok.ocrStatus }, endpunkt);
+    if (!plan.ok) throw new EndgueltigerFehler(plan.meldung);
+    const roh = await kiAufruf()({ inhalt: dok.inhalt, mimeTyp: dok.mimeTyp, text, textQuelle }, endpunkt);
     const ergebnis = leseKiErgebnis(roh);
     if (!ergebnis) throw new EndgueltigerFehler("Die Antwort der KI hat nicht das erwartete Format.");
     await db.dokument.update({
@@ -132,6 +140,7 @@ export const kiAuswertung: JobArt = {
         kiZusammenfassung: ergebnis.zusammenfassung || null,
         kiFehler: null,
         kiAuswerter: `${endpunkt.name} (${endpunkt.modell})`.slice(0, 300),
+        kiGrundlage: plan.grundlage,
       },
     });
   },

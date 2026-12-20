@@ -585,6 +585,12 @@ enum TextQuelle {
   TEXTERKENNUNG
 }
 
+enum KiGrundlage {
+  DATEI
+  TEXT
+  TEXTERKENNUNG
+}
+
 /// Stand der Texterkennung (OCR) eines Dokuments (Paket „ocr“)
 enum TexterkennungStatus {
   KEINE
@@ -624,6 +630,8 @@ model Dokument {
   kiFehler          String?
   /// Welcher KI-Endpunkt ausgewertet hat: „Name (Modell)“
   kiAuswerter       String?
+  /// Was die KI bekam: die Datei, den ausgelesenen Text oder den per Texterkennung gelesenen Text (Paket „textki“)
+  kiGrundlage       KiGrundlage?
   /// Herkunft von `text`: AUSZUG (Textebene bzw. Klartext) oder TEXTERKENNUNG (OCR, kann Fehler enthalten); leer ohne Text
   textQuelle        TextQuelle?
   /// Texterkennung für Dokumente ohne Textebene (Paket „ocr“)

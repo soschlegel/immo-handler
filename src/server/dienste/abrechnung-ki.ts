@@ -4,6 +4,7 @@
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { nachRolleSortiert, type AbrechnungsRolle } from "@/lib/abrechnungs-rolle";
+import type { KiGrundlage } from "@/lib/ki-grundlage";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -26,6 +27,8 @@ export interface KiVorschlagEintrag {
   vorschlag: AbrechnungsVorschlag;
   /** Was „Übernehmen“ jetzt ändern würde. */
   plan: UebernahmePlan;
+  /** Was die KI bekam (TEXTERKENNUNG: nur den erkannten Text, Hinweis in der Oberfläche). */
+  grundlage: KiGrundlage | null;
 }
 
 const ABRECHNUNG_AUSWAHL = {
@@ -73,7 +76,7 @@ export async function kiVorschlaegeFuerAbrechnung(akteur: Akteur, abrechnungId: 
   const stand = await ladeStand(db, abrechnungId);
   const dokumente = await db.dokument.findMany({
     where: { abrechnungId, kiStatus: "FERTIG" },
-    select: { id: true, titel: true, kiErgebnis: true, kiZusammenfassung: true, abrechnungsRolle: true },
+    select: { id: true, titel: true, kiErgebnis: true, kiZusammenfassung: true, abrechnungsRolle: true, kiGrundlage: true },
     orderBy: { erstelltAm: "asc" },
   });
   const ergebnis: KiVorschlagEintrag[] = [];
@@ -89,6 +92,7 @@ export async function kiVorschlaegeFuerAbrechnung(akteur: Akteur, abrechnungId: 
       erkannteRolle: vorschlag.dokumentArt && vorschlag.dokumentArt !== d.abrechnungsRolle ? vorschlag.dokumentArt : null,
       vorschlag,
       plan: planeUebernahme(stand.art, stand.kopf, stand.posten, d.id, d.abrechnungsRolle, vorschlag),
+      grundlage: d.kiGrundlage,
     });
   }
   return ergebnis;

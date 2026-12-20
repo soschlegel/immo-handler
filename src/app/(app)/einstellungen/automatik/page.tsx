@@ -70,7 +70,8 @@ export default async function EinstellungenAutomatikSeite({ searchParams }: Page
         )}
         <p className="max-w-3xl text-xs text-gedaempft">
           An die KI geht nur das Dokument, für das jemand „An die KI senden“ wählt – die Datei (PDF oder Bild) bzw. bei
-          Endpunkten ohne Dateien der ausgelesene Text –, dazu eine feste Anweisung. Keine anderen Daten, keine Werkzeuge;
+          Endpunkten ohne Dateien der ausgelesene Text (bei Scans und Fotos der per Texterkennung gelesene Text; TIFF
+          immer so) –, dazu eine feste Anweisung. Keine anderen Daten, keine Werkzeuge;
           das Ergebnis ist nur ein Vorschlag. Der API-Key wird verschlüsselt gespeichert und nie wieder angezeigt. Adressen
           im eigenen Netz und localhost sind bewusst erlaubt, weil nur Administratoren sie einstellen.
         </p>

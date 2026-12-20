@@ -1,5 +1,5 @@
 // Eingebettete Bilder in E-Mails (Signaturen, Logos, Symbole, Zählpixel) von echten Bild-Anhängen unterscheiden.
-// Reine Funktionen ohne neue Abhängigkeit: Abmessungen werden aus dem Dateikopf gelesen (PNG, JPEG, GIF, WebP).
+// Reine Funktionen ohne neue Abhängigkeit: Abmessungen werden aus dem Dateikopf gelesen (PNG, JPEG, GIF, WebP, TIFF).
 //
 // Regel (Entwurf, Abschnitt „E-Mail-Abruf“):
 // - Nur Bilder (image/*) können übersprungen werden; PDFs und alles andere bleiben immer Anhänge.
@@ -10,6 +10,8 @@
 // - Größere Bilder mit Merkmal bleiben Anhänge: Ein in den Text eingefügtes Foto (Outlook „image002.jpg“) oder ein
 //   Handyfoto aus Apple Mail (inline gesendet) ist Inhalt, kein Schmuck.
 // Was übersprungen wird, steht mit Grund an der E-Mail (nichts verschwindet still).
+
+import { bildMasse } from "@/server/texterkennung/bildmasse";
 
 export const KLEINSTBILD_BYTES = 4 * 1024;
 export const EINGEBETTET_MAX_KANTE = 400;
@@ -131,6 +133,10 @@ export function bildAbmessungen(b: Uint8Array): Abmessungen | null {
   if (b.length >= 4 && b[0] === 0xff && b[1] === 0xd8) return jpegAbmessungen(b);
   if (b.length >= 16 && String.fromCharCode(b[0], b[1], b[2], b[3]) === "RIFF" && String.fromCharCode(b[8], b[9], b[10], b[11]) === "WEBP") {
     return webpAbmessungen(b);
+  }
+  // TIFF (selten in Mails, z. B. Fax- oder Scanner-Anhänge): Maße der ersten Seite aus dem Dateikopf.
+  if (b.length >= 8 && ((b[0] === 0x49 && b[1] === 0x49) || (b[0] === 0x4d && b[1] === 0x4d))) {
+    return bildMasse(Buffer.from(b.buffer, b.byteOffset, b.byteLength), "image/tiff");
   }
   return null;
 }

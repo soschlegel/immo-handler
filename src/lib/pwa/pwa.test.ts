@@ -40,7 +40,7 @@ describe("Manifest", () => {
     expect(dateien).toHaveLength(1);
     expect(dateien[0]!.name).toBe("dateien");
     const accept = [dateien[0]!.accept].flat();
-    for (const typ of ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"]) expect(accept).toContain(typ);
+    for (const typ of ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/tiff", "text/plain"]) expect(accept).toContain(typ);
     expect(accept.some((a) => a.includes("*"))).toBe(false);
   });
 

@@ -1,11 +1,13 @@
 // Art „dokumente“ für REST und MCP: lesen (mit ausgelesenem Text auf Wunsch, abschnittsweise), Metadaten ändern
 // und umhängen. Nur REST: Upload (multipart/form-data), Datei herunterladen, Texterkennung und KI-Auswertung anstoßen (Abweichung in
-// AGENTS.md: KI per REST erlaubt, per MCP gesperrt). Kein Löschen. Fachregeln prüft der Dienst `dokumente`.
+// AGENTS.md: KI per REST erlaubt, per MCP gesperrt). Die Texterkennung für ein Dokument stößt MCP über das eigene Werkzeug
+// `starte_texterkennung` an (mcp/texterkennung-werkzeug.ts). Kein Löschen. Fachregeln prüft der Dienst `dokumente`.
 
 import { z } from "zod";
 import { ABRECHNUNGS_ROLLEN } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe } from "@/lib/datum";
 import { ORT_ARTEN, type Ort } from "@/lib/dokument-ort";
+import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG, type KiGrundlage } from "@/lib/ki-grundlage";
 import { HINWEIS_TEXTERKENNUNG, seitenText } from "@/lib/texterkennung";
 import { EingabeFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
@@ -65,6 +67,8 @@ interface DokumentDetailRoh extends DokumentRoh {
   kiZusammenfassung: string | null;
   kiAuswerter: string | null;
   kiFehler: string | null;
+  /** fehlt bei Ergebnissen, die ohne diese Spalte geladen wurden (z. B. direkt nach dem Hochladen) */
+  kiGrundlage?: KiGrundlage | null;
   ocrSeiten: number | null;
   ocrSeitenGesamt: number | null;
   ocrFehler: string | null;
@@ -122,6 +126,8 @@ export function dokumentDetailAus(d: DokumentDetailRoh, o: TextOptionen = {}) {
     kiZusammenfassung: d.kiZusammenfassung,
     kiAuswerter: d.kiAuswerter,
     kiFehler: d.kiFehler,
+    kiGrundlage: d.kiGrundlage ?? null,
+    ...(d.kiGrundlage === "TEXTERKENNUNG" ? { kiHinweis: HINWEIS_GRUNDLAGE_TEXTERKENNUNG } : {}),
     textLaenge: d.text?.length ?? 0,
     ...(d.textQuelle === "TEXTERKENNUNG" ? { textHinweis: HINWEIS_TEXTERKENNUNG } : {}),
     texterkennung: {

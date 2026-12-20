@@ -18,6 +18,7 @@ import * as aufgaben from "./aufgaben";
 import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
 import * as dokumente from "./dokumente";
+import * as dokumentVorschau from "./dokument-vorschau";
 import * as eingang from "./eingang";
 import * as emailRegeln from "./email-regeln";
 import * as energieausweise from "./energieausweise";
@@ -139,6 +140,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["aendereDokument", (a) => dokumente.aendereDokument(a, "x", 1, { titel: "x", kategorie: "SONSTIGES" })],
       ["loescheDokument", (a) => dokumente.loescheDokument(a, "x")],
       ["ladeDokumentDatei", (a) => dokumente.ladeDokumentDatei(a, "x")],
+      ["ladeDokumentVorschau", (a) => dokumentVorschau.ladeDokumentVorschau(a, "x")],
       ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, "x")],
       ["listeOrte", (a) => dokumente.listeOrte(a)],
       ["texterkennungStand", (a) => texterkennung.texterkennungStand(a)],

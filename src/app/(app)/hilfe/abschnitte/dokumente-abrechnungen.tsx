@@ -12,8 +12,9 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
     <>
       <p>
         <strong>Dokumente</strong> laden Sie dort hoch, wo sie hingehören: am Wohnobjekt, an der Wohnung (Reiter{" "}
-        <strong>Dokumente</strong>), am Mietverhältnis oder an einer Abrechnung. Erlaubt sind PDF, JPEG, PNG, WebP
-        und Textdateien bis 25 MB. Auf der Seite eines Dokuments können Sie es ansehen, herunterladen, umbenennen
+        <strong>Dokumente</strong>), am Mietverhältnis oder an einer Abrechnung. Erlaubt sind PDF, JPEG, PNG, WebP,
+        TIFF (auch mehrseitig, vom Scanner) und Textdateien bis 25 MB. TIFF zeigen Browser nicht an: Die Seite des
+        Dokuments zeigt dafür eine Vorschau der ersten Seite, die Datei selbst gibt es zum Herunterladen. Auf der Seite eines Dokuments können Sie es ansehen, herunterladen, umbenennen
         und über <strong>Bearbeiten → Gehört zu</strong> an einen anderen Ort hängen. Den Text von PDFs liest das
         Programm kurz nach dem Hochladen im Hintergrund aus.
       </p>

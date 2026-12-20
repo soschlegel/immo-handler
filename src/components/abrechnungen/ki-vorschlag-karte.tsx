@@ -10,6 +10,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
+import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG } from "@/lib/ki-grundlage";
 import type { KiVorschlagEintrag } from "@/server/dienste/abrechnung-ki";
 import type { AbrechnungsVorschlag } from "@/server/ki/vorschlag";
 import { ART_BEZEICHNUNG, ergebnisText } from "./felder";
@@ -66,6 +67,7 @@ function VorschlagBlock({ e, versteckt, schreiben }: { e: KiVorschlagEintrag; ve
             {e.erkannteRolle && <Abzeichen ton="akzent">KI erkennt: {ROLLE_BEZEICHNUNG[e.erkannteRolle]}</Abzeichen>}
           </span>
           {e.zusammenfassung && <p className="mt-2 text-gedaempft">{e.zusammenfassung}</p>}
+          {e.grundlage === "TEXTERKENNUNG" && <p className="mt-2 text-xs text-gedaempft">{HINWEIS_GRUNDLAGE_TEXTERKENNUNG}</p>}
         </div>
         {schreiben && aenderbar && !e.plan.co2Fehler && (
           <KiUebernehmenDialog

@@ -4,11 +4,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { imBrowserAnzeigbar } from "@/lib/dateitypen";
 
 /** Höchstgröße eines Uploads: 25 MB. */
 export const MAX_GROESSE = 25 * 1024 * 1024;
 
-export const ERLAUBTE_TYPEN = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"] as const;
+export const ERLAUBTE_TYPEN = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/tiff", "text/plain"] as const;
 export type DateiTyp = (typeof ERLAUBTE_TYPEN)[number];
 
 /** Dateiendungen, die zum erkannten Inhalt passen ("" = ohne Endung). */
@@ -17,12 +18,16 @@ const ENDUNGEN: Record<DateiTyp, string[]> = {
   "image/jpeg": ["jpg", "jpeg"],
   "image/png": ["png"],
   "image/webp": ["webp"],
+  "image/tiff": ["tif", "tiff"],
   "text/plain": ["txt", "text", "csv", "md", "log", ""],
 };
 
-/** Im Browser anzeigbar (inline); alles andere nur als Download. */
+/**
+ * Im Browser anzeigbar (inline); alles andere nur als Download. TIFF zeigen Browser nicht an – es wird als
+ * Download ausgeliefert, angezeigt wird eine gewandelte Vorschau der ersten Seite.
+ */
 export function darfInlineAnzeigen(mimeTyp: string): boolean {
-  return mimeTyp === "application/pdf" || mimeTyp.startsWith("image/");
+  return imBrowserAnzeigbar(mimeTyp);
 }
 
 function beginntMit(inhalt: Uint8Array, bytes: number[], ab = 0): boolean {
@@ -56,6 +61,8 @@ export function erkenneTyp(inhalt: Uint8Array): DateiTyp | null {
   if (beginntMit(inhalt, [0x52, 0x49, 0x46, 0x46]) && beginntMit(inhalt, [0x57, 0x45, 0x42, 0x50], 8)) {
     return "image/webp"; // RIFF....WEBP
   }
+  // TIFF (Scanner, auch mehrseitig): little-endian „II*\0“ oder big-endian „MM\0*“; BigTIFF („II+\0“) nicht.
+  if (beginntMit(inhalt, [0x49, 0x49, 0x2a, 0x00]) || beginntMit(inhalt, [0x4d, 0x4d, 0x00, 0x2a])) return "image/tiff";
   if (istKlartext(inhalt)) return "text/plain";
   return null;
 }
@@ -83,7 +90,7 @@ export function pruefeDatei(inhalt: Uint8Array, dateiname: string): PruefErgebni
   if (inhalt.length > MAX_GROESSE) return { ok: false, meldung: "Die Datei ist größer als 25 MB." };
   const typ = erkenneTyp(inhalt);
   if (!typ) {
-    return { ok: false, meldung: "Dieser Dateityp ist nicht erlaubt. Erlaubt sind PDF, JPEG, PNG, WebP und Text." };
+    return { ok: false, meldung: "Dieser Dateityp ist nicht erlaubt. Erlaubt sind PDF, JPEG, PNG, WebP, TIFF und Text." };
   }
   if (!ENDUNGEN[typ].includes(endung(dateiname))) {
     return { ok: false, meldung: "Der Inhalt der Datei passt nicht zu ihrer Endung." };

@@ -13,7 +13,9 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
+import { istTiff, imBrowserAnzeigbar } from "@/lib/dateitypen";
 import { formatiereDatum } from "@/lib/datum";
+import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG, kiSendenSatz, planeKiSenden } from "@/lib/ki-grundlage";
 import { ortSchluessel, ortVon } from "@/lib/dokument-ort";
 import { freigabeBezeichnung } from "@/lib/mieter-freigabe";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -21,6 +23,8 @@ import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { holeDokument, listeOrte } from "@/server/dienste/dokumente";
 import { kiAnzeige } from "@/server/ki/aufruf";
+import { endpunktFaehigkeit } from "@/server/ki/endpunkt";
+import { ladeSharp } from "@/server/pdf/bilder";
 import { texterkennungVerfuegbar } from "@/server/texterkennung/verfuegbar";
 import { aendereDokumentAktion, loescheDokumentAktion, sendeAnKiAktion } from "../aktionen";
 
@@ -70,8 +74,12 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
   }
 
   const ki = KI_STATUS[d.kiStatus];
-  const inline = d.mimeTyp === "application/pdf" || d.mimeTyp.startsWith("image/");
+  const inline = imBrowserAnzeigbar(d.mimeTyp);
   const datei = `/api/dokumente/${d.id}/datei`;
+  // TIFF zeigen Browser nicht an: Vorschau der ersten Seite über sharp, sonst nur Herunterladen.
+  const tiff = istTiff(d.mimeTyp);
+  const vorschau = tiff && (await ladeSharp()) ? `/api/dokumente/${d.id}/vorschau` : null;
+  const kiPlan = planeKiSenden(d, endpunktFaehigkeit(kiEinrichtung.wirksam));
 
   return (
     <>
@@ -81,10 +89,10 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
         beschreibung={`${KATEGORIE_BEZEICHNUNG[d.kategorie]}${d.datum ? ` vom ${formatiereDatum(d.datum)}` : ""}`}
         aktionen={
           <>
-            {inline && (
-              <a href={datei} target="_blank" rel="noopener" className={buttonKlassen("sekundaer", "klein")}>
+            {(inline || vorschau) && (
+              <a href={vorschau ?? datei} target="_blank" rel="noopener" className={buttonKlassen("sekundaer", "klein")}>
                 <ExternalLink aria-hidden />
-                Ansehen
+                {vorschau ? "Vorschau ansehen" : "Ansehen"}
               </a>
             )}
             <a href={`${datei}?download=1`} className={buttonKlassen("sekundaer", "klein")}>
@@ -115,6 +123,31 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
         }
       />
       <div className="grid gap-6 lg:grid-cols-2">
+        {tiff && (
+          <Karte className="lg:col-span-2">
+            <KarteKopf titel="Vorschau" />
+            <KarteInhalt className="space-y-3 text-sm">
+              <p className="text-gedaempft">
+                TIFF-Datei (z. B. vom Scanner). Browser zeigen TIFF nicht an –{" "}
+                {vorschau
+                  ? "hier die erste Seite als Bild; die Originaldatei mit allen Seiten gibt es über „Herunterladen“."
+                  : "auf diesem Server lässt sich keine Vorschau erzeugen. Bitte die Datei herunterladen."}
+                {d.ocrSeitenGesamt && d.ocrSeitenGesamt > 1 ? ` Die Datei hat ${d.ocrSeitenGesamt} Seiten.` : ""}
+              </p>
+              {vorschau && (
+                <a href={vorschau} target="_blank" rel="noopener" className="block">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- geschützte Datei-Route, kein next/image */}
+                  <img
+                    src={vorschau}
+                    alt={`Erste Seite von ${d.titel}`}
+                    loading="lazy"
+                    className="max-h-96 w-full rounded-md border border-rand bg-white object-contain"
+                  />
+                </a>
+              )}
+            </KarteInhalt>
+          </Karte>
+        )}
         <Karte className="self-start">
           <KarteKopf titel="Angaben" />
           <KarteInhalt>
@@ -169,6 +202,9 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
             {d.kiStatus === "FERTIG" && d.kiAuswerter && (
               <p className="text-xs text-gedaempft">Ausgewertet von {d.kiAuswerter}.</p>
             )}
+            {d.kiStatus === "FERTIG" && d.kiGrundlage === "TEXTERKENNUNG" && (
+              <p className="text-xs font-medium text-warnung">{HINWEIS_GRUNDLAGE_TEXTERKENNUNG}</p>
+            )}
             {schreiben && (
               <KiSendenKnopf
                 aktion={sendeAnKiAktion}
@@ -176,13 +212,10 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
                 verfuegbar={kiEinrichtung.verfuegbar}
                 laeuft={d.kiStatus === "LAEUFT"}
                 erneut={d.kiStatus === "FERTIG" || d.kiStatus === "FEHLER"}
+                gesperrt={kiPlan.ok ? null : kiPlan.meldung}
               />
             )}
-            <p className="text-xs text-gedaempft">
-              {kiEinrichtung.auswerter
-                ? `Gesendet wird nur dieses Dokument (Datei oder ausgelesener Text) an ${kiEinrichtung.auswerter}; das Ergebnis ist ein Vorschlag.`
-                : "Gesendet wird nur dieses Dokument; das Ergebnis ist ein Vorschlag."}
-            </p>
+            <p className="text-xs text-gedaempft">{kiSendenSatz(kiPlan, kiEinrichtung.auswerter)}</p>
           </KarteInhalt>
         </Karte>
         <Karte className="lg:col-span-2">

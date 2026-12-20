@@ -6,7 +6,8 @@ import { START, type Aktion } from "@/components/formular/typen";
 import { Button } from "@/components/ui/button";
 
 /**
- * „An die KI senden“. Ohne eingerichtete KI deaktiviert mit Hinweis; Fehler des Dienstes erscheinen darunter.
+ * „An die KI senden“. Ohne eingerichtete KI deaktiviert mit Hinweis; `gesperrt` (z. B. „Texterkennung abwarten“)
+ * deaktiviert mit diesem Hinweis. Fehler des Dienstes erscheinen darunter.
  */
 export function KiSendenKnopf({
   aktion,
@@ -14,12 +15,14 @@ export function KiSendenKnopf({
   verfuegbar,
   laeuft,
   erneut,
+  gesperrt,
 }: {
   aktion: Aktion;
   id: string;
   verfuegbar: boolean;
   laeuft: boolean;
   erneut?: boolean;
+  gesperrt?: string | null;
 }) {
   const [zustand, ausloesen, sendet] = useActionState(aktion, START);
   return (
@@ -27,7 +30,7 @@ export function KiSendenKnopf({
       <Button
         variante="sekundaer"
         groesse="klein"
-        disabled={!verfuegbar || laeuft || sendet}
+        disabled={!verfuegbar || laeuft || sendet || !!gesperrt}
         onClick={() => {
           const daten = new FormData();
           daten.set("id", id);
@@ -42,6 +45,7 @@ export function KiSendenKnopf({
           Keine KI eingerichtet. Ein Administrator kann sie unter Einstellungen › Automatik › KI einrichten.
         </p>
       )}
+      {verfuegbar && gesperrt && !laeuft && <p className="text-xs text-gedaempft">{gesperrt}</p>}
       {zustand.status === "fehler" && (
         <p role="alert" className="text-xs font-medium text-fehler">
           {zustand.meldung}
