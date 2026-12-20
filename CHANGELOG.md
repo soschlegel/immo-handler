@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (mailimport)
+## 0.2.33 – 20.12.2026
 
 - **Mail-Import ohne Signaturbilder:** Eingebettete Bilder (Signaturen, Logos, Symbole, Zählpixel) werden kein
   Dokument mehr. Ursache bisher: Bilder, die Outlook/Exchange oder eine zitierende Antwort mit
@@ -27,6 +27,11 @@ Alle nennenswerten Änderungen, neueste zuerst.
   nennen die Antwortform.
 - Beispieldaten: eine Outlook-artige Antwort mit Signaturbild und erneut angehängtem Wirtschaftsplan, ein als Anhang
   gesendetes Logo und eine doppelt hochgeladene Hausordnung (Kandidaten der Bereinigung).
+## 0.2.32 – 20.12.2026
+
+- **Notizen zum Aufklappen:** Die Notiz an Wohnobjekt, Einheit, Mietverhältnis, Hausverwaltung, Abrechnung und Dokument
+  steht nicht mehr in voller Länge zwischen den Stammdaten, sondern als eigener Block darunter: eingeklappt mit einer
+  Zeile Vorschau, ein Klick zeigt den ganzen Text. Leere Notizen erscheinen nicht.
 
 ## 0.2.31 – 20.12.2026
 

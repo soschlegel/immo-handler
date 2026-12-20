@@ -124,7 +124,7 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
                   ? [{ titel: "Rolle in der Abrechnung", wert: d.abrechnungsRolle ? ROLLE_BEZEICHNUNG[d.abrechnungsRolle] : "keine" }]
                   : []),
                 { titel: "Freigabe", wert: d.fuerMieter ? `sichtbar ${freigabeBezeichnung(ort?.art ?? null)}` : "nicht für Mieter" },
-                { titel: "Notiz", wert: d.notiz, breit: true },
+                { titel: "Notiz", wert: d.notiz, aufklappbar: true },
                 ...(d.email
                   ? [
                       {
