@@ -42,9 +42,25 @@ export const ZaehlerUebergabe: HilfeAbschnitt = {
         zusätzlich auf Papier unterschreiben.
       </p>
       <p>
+        <strong>Unterschriften auf Papier</strong> (ab 0.2.24): Liegt ein Protokoll schon unterschrieben auf Papier vor –
+        etwa ein altes Protokoll, das Sie nachtragen oder ein KI-Assistent abgeschrieben hat –, wählen Sie im letzten
+        Schritt <strong>Unterschriften liegen auf Papier vor</strong>. Pflicht ist ein kurzer Hinweis (wer wo
+        unterschrieben hat, wo das Original liegt), dazu optional das Datum der Unterschrift und der Scan, wenn er als
+        Dokument am Mietverhältnis liegt. Dann schließen Sie ohne Unterschriften am Gerät ab; in Ansicht und PDF steht
+        „Auf Papier unterschrieben am … (siehe Dokument …)“. Schon gezeichnete Unterschriften entfallen dabei.
+      </p>
+      <p>
+        <strong>Vom Assistenten eingetragen</strong> (ab 0.2.24): Mit einem Schreib-Key kann ein Programm oder
+        KI-Assistent über REST bzw. MCP einen Entwurf anlegen und ändern – Angaben, Räume mit Zustand und Mängeln,
+        Schlüssel, Zählerstände, Bemerkungen und Fotos (Ablauf unter{" "}
+        <a href="#api-keys" className="underline underline-offset-2">API-Keys, REST und MCP</a>). Solche Entwürfe tragen am
+        Mietverhältnis und auf der Seite des Protokolls den Hinweis <strong>„von Assistent/Programm eingetragen – bitte
+        prüfen“</strong>. Vergleichen Sie die Angaben mit dem Original, bevor Sie abschließen.
+      </p>
+      <p>
         Lesen dürfen alle Personen der Verwaltung; Zähler und Stände anlegen und ändern Bearbeiter und Administratoren,
-        auch über API-Keys. Protokolle aufnehmen, unterschreiben und abschließen geht nur in der Web-Oberfläche ab der
-        Rolle Bearbeiter; über REST und MCP sind Protokolle nur lesbar (ohne Bilder). Ein abgeschlossenes Protokoll löscht
+        auch über API-Keys. Entwürfe anlegen, ändern und Fotos hinzufügen geht ab der Rolle Bearbeiter in der Oberfläche
+        und mit Schreib-Key; unterschreiben, Fotos entfernen, verwerfen und abschließen nur in der Web-Oberfläche. Ein abgeschlossenes Protokoll löscht
         nur ein Administrator, samt seinen Zählerständen und Fotos. Mieter sehen im Mieter-Bereich die abgeschlossenen
         Protokolle ihres Mietverhältnisses mit Fotos und Unterschriften, aber keine Entwürfe und keine sonstigen
         Zählerstände.

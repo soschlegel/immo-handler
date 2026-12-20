@@ -79,9 +79,16 @@ export async function legeZaehlerInAufnahmeAnAktion(
   );
 }
 
-/** Abschließen (nach Rückfrage in der Oberfläche). */
-export async function schliesseUebergabeAbAktion(id: string, baseVersion: number): Promise<AufnahmeErgebnis> {
-  return alsAufnahme(await fuehreAus(async (akteur) => ({ version: (await schliesseUebergabeAb(akteur, id, baseVersion)).version })));
+/**
+ * Abschließen (nach Rückfrage in der Oberfläche); `papier`: Unterschriften liegen auf Papier vor (Hinweis, Datum,
+ * optional Dokument-Id des Scans) statt gezeichneter Unterschriften.
+ */
+export async function schliesseUebergabeAbAktion(
+  id: string,
+  baseVersion: number,
+  papier?: { hinweis: string; am: string; dokumentId: string } | null,
+): Promise<AufnahmeErgebnis> {
+  return alsAufnahme(await fuehreAus(async (akteur) => ({ version: (await schliesseUebergabeAb(akteur, id, baseVersion, papier ?? undefined)).version })));
 }
 
 /** Entwurf verwerfen (ab EDITOR); danach zurück zum Mietverhältnis. */

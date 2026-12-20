@@ -293,11 +293,17 @@ describe.skipIf(!hatTestDatenbank)("Übergabeprotokolle (Datenbank)", () => {
   it("Rechte: VIEWER und Key-Akteur nehmen nicht auf; MIETER bei allen Verwaltungs-Diensten abgelehnt", async () => {
     const b = await bestand();
     const p = await legeUebergabeprotokollAn(n.editor.sitzung, b.mvA.id, { art: "EINZUG" });
+    for (const versuch of [
+      () => legeUebergabeprotokollAn(n.viewer.sitzung, b.mvA.id, { art: "EINZUG" }),
+      () => aendereUebergabeprotokoll(n.viewer.sitzung, p.id, 1, { anwesende: "x" }),
+      () => fuegeUebergabeFotoHinzu(n.viewer.sitzung, p.id, jpeg(1), {}),
+    ]) {
+      expect(await fehlerVon(versuch())).toBeInstanceOf(VerbotenFehler);
+    }
+    // Entwurf anlegen, ändern und Fotos hinzufügen geht mit Schreib-Key (Paket „Protokoll über MCP“, eigener Test);
+    // Unterschreiben, Abschließen, Verwerfen und Löschen nie.
     for (const a of [n.viewer.sitzung, adminKeyVon(n.admin.id)]) {
       for (const versuch of [
-        () => legeUebergabeprotokollAn(a, b.mvA.id, { art: "EINZUG" }),
-        () => aendereUebergabeprotokoll(a, p.id, 1, { anwesende: "x" }),
-        () => fuegeUebergabeFotoHinzu(a, p.id, jpeg(1), {}),
         () => setzeUnterschrift(a, p.id, 1, { rolle: "mieter", name: "x", bild: pngUrl(1) }),
         () => schliesseUebergabeAb(a, p.id, 1),
         () => verwerfeUebergabeEntwurf(a, p.id),

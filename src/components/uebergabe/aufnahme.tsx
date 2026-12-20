@@ -20,6 +20,7 @@ import { leseDatum } from "@/lib/datum";
 import { fehltZumAbschluss } from "@/lib/uebergabe";
 import { leseStand, standZuEingabe } from "@/lib/zaehler";
 import { GROSS, GrosseEingabe, GrosserText, GrossesFeld, SchrittTitel } from "./aufnahme-teile";
+import { PapierAngaben, PapierUmschalter, type PapierWerte } from "./schritt-papier";
 import { SchrittRaeume, type RaumZeile } from "./schritt-raeume";
 import { SchrittSchluessel, type SchluesselZeile } from "./schritt-schluessel";
 import { UnterschriftFeld, type Rolle } from "./schritt-unterschriften";
@@ -59,6 +60,7 @@ export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zus
   const [laeuft, setLaeuft] = useState(false);
   const [laedtHoch, setLaedtHoch] = useState<string | null>(null);
   const [rueckfrage, setRueckfrage] = useState(false);
+  const [papier, setPapier] = useState<PapierWerte>({ aktiv: false, hinweis: "", am: "", dokumentId: "" });
   const versionRef = useRef(daten.version);
   const kette = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -161,10 +163,12 @@ export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zus
 
   async function abschliessen() {
     setLaeuft(true);
-    const r = await inReihe((v) => schliesseUebergabeAbAktion(daten.id, v));
+    const r = await inReihe((v) =>
+      schliesseUebergabeAbAktion(daten.id, v, papier.aktiv ? { hinweis: papier.hinweis, am: papier.am, dokumentId: papier.dokumentId } : null),
+    );
     setLaeuft(false);
     setRueckfrage(false);
-    if (!r.ok) return setFehler({ meldung: r.meldung, feldFehler: {} });
+    if (!r.ok) return setFehler({ meldung: r.meldung, feldFehler: r.feldFehler ?? {} });
     router.refresh();
   }
 
@@ -176,7 +180,9 @@ export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zus
     unterschriftVermieterName: unterschriften.vermieter.name,
     unterschriftMieterSha: unterschriften.mieter.vorhanden ? "ja" : null,
     unterschriftMieterName: unterschriften.mieter.name,
+    papier: papier.aktiv,
   });
+  if (papier.aktiv && !papier.hinweis.trim()) fehlt.push("Hinweis zu den Unterschriften auf Papier");
   const feldFehler = fehler?.feldFehler ?? {};
   const letzter = schritt === SCHRITTE.length - 1;
 
@@ -278,7 +284,9 @@ export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zus
             titel="Unterschriften"
             text="Beide unterschreiben mit dem Finger. Die Unterschrift wird als Bild gespeichert und ist keine qualifizierte elektronische Signatur."
           />
-          {(["vermieter", "mieter"] as const).map((rolle) => (
+          <PapierUmschalter werte={papier} setWerte={setPapier} />
+          {papier.aktiv && <PapierAngaben werte={papier} setWerte={setPapier} dokumente={daten.dokumente} feldFehler={feldFehler} />}
+          {!papier.aktiv && (["vermieter", "mieter"] as const).map((rolle) => (
             <UnterschriftFeld
               key={`${rolle}-${zuruecksetzungen}`}
               protokollId={daten.id}
@@ -319,7 +327,11 @@ export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zus
         offen={rueckfrage}
         onSchliessen={() => setRueckfrage(false)}
         titel="Protokoll abschließen?"
-        beschreibung="Danach lässt sich das Protokoll nicht mehr ändern. Die Zählerstände werden an den Zählern gespeichert."
+        beschreibung={
+          papier.aktiv
+            ? "Danach lässt sich das Protokoll nicht mehr ändern. Die Zählerstände werden an den Zählern gespeichert. Im PDF steht „Auf Papier unterschrieben“; am Gerät gezeichnete Unterschriften entfallen."
+            : "Danach lässt sich das Protokoll nicht mehr ändern. Die Zählerstände werden an den Zählern gespeichert."
+        }
         aktionen={
           <>
             <Button variante="sekundaer" className={GROSS} onClick={() => setRueckfrage(false)} disabled={laeuft}>

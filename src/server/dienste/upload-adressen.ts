@@ -9,6 +9,9 @@
 //   als benutzt markiert (genau ein Aufruf gewinnt), dann der Akteur aus dem Key der Anforderung NEU aufgebaut
 //   (widerrufen, abgelaufen, herabgestuft → Absage) und über `legeHochgeladeneDateiAb` gespeichert. Ein eingelöstes
 //   Token ist verbraucht, auch wenn das Speichern scheitert. Unbekannt, abgelaufen, benutzt: immer dieselbe Absage.
+// - Ziel „Foto am Übergabeprotokoll“ (Paket „Protokoll über MCP“): `uebergabeprotokollId` (Entwurf), optional
+//   `raumIndex` und `beschriftung`; gespeichert über `fuegeUebergabeFotoHinzu` mit den Prüfungen und Grenzen für
+//   Protokoll-Fotos (nur JPEG/PNG/WebP, 25 MB, 40 je Protokoll). Nicht zusammen mit einem Dokument-Ziel.
 
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -25,6 +28,7 @@ import { akteurAusApiKeyId } from "./api-keys";
 import { legeDokumentAn, pruefeDokumentZiel, type HochgeladeneDatei } from "./dokumente";
 import { holeEingang, legeInEingangAb } from "./eingang";
 import { pruefe } from "./gemeinsam";
+import { fuegeUebergabeFotoHinzu, pruefeFotoZiel } from "./uebergabe-dateien";
 
 /**
  * Unbekannt, abgelaufen, schon benutzt oder Key nicht mehr gültig – bewusst EINE Absage ohne Grund (404), damit die
@@ -51,7 +55,30 @@ function verbieteMetaOhneZiel(roh: Record<string, unknown>) {
 
 export type UploadErgebnis =
   | { ziel: "dokument"; dokument: Awaited<ReturnType<typeof legeDokumentAn>> }
-  | { ziel: "eingang"; eingang: Awaited<ReturnType<typeof holeEingang>> };
+  | { ziel: "eingang"; eingang: Awaited<ReturnType<typeof holeEingang>> }
+  | { ziel: "protokollfoto"; protokollId: string; foto: Awaited<ReturnType<typeof fuegeUebergabeFotoHinzu>>["foto"]; version: number };
+
+const FOTO_FELDER = ["raumIndex", "beschriftung"] as const;
+const MELDUNG_FOTO_ZIEL = "Ein Foto am Übergabeprotokoll hat kein weiteres Ziel; Kategorie, Datum und Notiz gibt es dort nicht.";
+
+/** Ziel „Foto am Übergabeprotokoll“? Dann darf kein Dokument-Ziel und keine Dokument-Angabe dabei sein. */
+function fotoZiel(roh: Record<string, unknown>): string | null {
+  const id = roh.uebergabeprotokollId;
+  if (id === undefined || id === null || id === "") {
+    const zuviel = FOTO_FELDER.filter((f) => roh[f] !== undefined && roh[f] !== null && roh[f] !== "");
+    if (zuviel.length > 0) {
+      const m = "raumIndex und beschriftung gibt es nur zusammen mit uebergabeprotokollId.";
+      throw new EingabeFehler(Object.fromEntries(zuviel.map((f) => [f, m])), m);
+    }
+    return null;
+  }
+  if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,50}$/.test(id)) throw new EingabeFehler({ uebergabeprotokollId: "Unbekanntes Übergabeprotokoll." });
+  const zuviel = [...META_FELDER, "fuerMieter"].filter((f) => roh[f] !== undefined && roh[f] !== null && roh[f] !== "");
+  if (hatOrtAngabe(roh) || zuviel.length > 0) {
+    throw new EingabeFehler(Object.fromEntries((zuviel.length ? zuviel : ["uebergabeprotokollId"]).map((f) => [f, MELDUNG_FOTO_ZIEL])), MELDUNG_FOTO_ZIEL);
+  }
+  return id;
+}
 
 /**
  * Legt eine hochgeladene Datei ab: mit Ort (`wohnobjektId`, `wohnungId`, `mietverhaeltnisId` oder `abrechnungId`)
@@ -65,6 +92,12 @@ export async function legeHochgeladeneDateiAb(
 ): Promise<UploadErgebnis> {
   verlangeSchreiben(akteur);
   const roh = alsObjekt(eingabe);
+  const protokollId = fotoZiel(roh);
+  if (protokollId) {
+    const angaben = Object.fromEntries(FOTO_FELDER.map((f) => [f, roh[f]]));
+    const r = await fuegeUebergabeFotoHinzu(akteur, protokollId, datei, angaben, herkunft);
+    return { ziel: "protokollfoto", protokollId, foto: r.foto, version: r.version };
+  }
   if (hatOrtAngabe(roh)) return { ziel: "dokument", dokument: await legeDokumentAn(akteur, roh, datei, herkunft) };
   verbieteMetaOhneZiel(roh);
   const { angelegt, abgelehnt } = await legeInEingangAb(akteur, [datei], { titel: roh.titel, herkunft });
@@ -96,9 +129,16 @@ export async function legeUploadAdresseAn(akteur: Akteur, eingabe: unknown, jetz
   const dateiname = bereinigeDateiname(pruefe(anforderungSchema, roh).dateiname);
 
   // Ziel jetzt prüfen, damit der Assistent Fehler vor dem Hochladen erfährt; gespeichert werden nur bekannte Felder.
-  let ziel: Record<string, string>;
+  let ziel: Record<string, string | number>;
   let zielText: string;
-  if (hatOrtAngabe(roh)) {
+  const protokollId = fotoZiel(roh);
+  if (protokollId) {
+    const a = await pruefeFotoZiel(akteur, protokollId, Object.fromEntries(FOTO_FELDER.map((f) => [f, roh[f]])), dateiname);
+    ziel = { uebergabeprotokollId: protokollId };
+    if (a.raumIndex !== null) ziel.raumIndex = a.raumIndex;
+    if (a.beschriftung) ziel.beschriftung = a.beschriftung;
+    zielText = `uebergabeprotokoll:${protokollId}${a.raumIndex !== null ? `:raum ${a.raumIndex}` : ""}`;
+  } else if (hatOrtAngabe(roh)) {
     const { ort } = await pruefeDokumentZiel(akteur, roh);
     ziel = { [ORT_FELD[ort.art]]: ort.id };
     for (const f of META_FELDER) if (typeof roh[f] === "string" && roh[f] !== "") ziel[f] = roh[f] as string;

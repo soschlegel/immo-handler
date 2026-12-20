@@ -6,7 +6,7 @@ export const ApiKeys: HilfeAbschnitt = {
   id: "api-keys",
   gruppe: "einrichtung",
   titel: "API-Keys, REST und MCP",
-  kurz: "Zugriff für Programme und KI-Assistenten über REST und MCP; Dokumente vom Assistenten zuordnen lassen.",
+  kurz: "Zugriff für Programme und KI-Assistenten über REST und MCP; Dokumente zuordnen und Übergabeprotokolle eintragen lassen.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>
@@ -69,6 +69,40 @@ export const ApiKeys: HilfeAbschnitt = {
         Falsch Zugeordnetes hängt er mit <code className="font-mono text-xs">update_dokument</code> um. Neues ist nie
         für Mieter freigegeben, Löschen und Verwerfen gehen nur hier. Dateien von fremden Internet-Adressen lädt die App
         bewusst nicht. Prüfen Sie seine Zuordnungen; alle Schritte stehen mit dem Key-Präfix im Änderungsprotokoll.
+      </p>
+      <p>
+        <strong>Übergabeprotokoll vom Assistenten eintragen lassen</strong> (ab 0.2.24): Mit einem Schreib-Key kann ein
+        KI-Assistent ein Ein- oder Auszugsprotokoll als <strong>Entwurf</strong> anlegen, z. B. aus einem alten
+        Papierprotokoll, das er als PDF oder Foto gelesen hat. Der Assistent legt den Entwurf an; ein Mensch prüft und
+        schließt ihn in der App ab.
+      </p>
+      <ol className="list-decimal space-y-1 pl-5">
+        <li>Sie: „Trag das Einzugsprotokoll aus C:\Scans\Einzug-2019.pdf für Frau Müller ein.“</li>
+        <li>
+          Assistent: Scan als Dokument am Mietverhältnis hochladen (Kategorie Protokoll), Zähler der Wohnung mit{" "}
+          <code className="font-mono text-xs">liste_zaehler</code> suchen, fehlende mit{" "}
+          <code className="font-mono text-xs">create_zaehler</code> anlegen.
+        </li>
+        <li>
+          <code className="font-mono text-xs">create_uebergabeprotokoll</code> mit Art, Datum, Anwesenden, Räumen
+          (Zustand, Mängel), Schlüsseln, Zählerständen und Bemerkungen; Fotos mit{" "}
+          <code className="font-mono text-xs">anfordern_dokument_upload</code> und{" "}
+          <code className="font-mono text-xs">uebergabeprotokollId</code> (optional Raum).
+        </li>
+        <li>
+          Er liest das Ergebnis mit <code className="font-mono text-xs">get_uebergabeprotokoll</code> und korrigiert mit{" "}
+          <code className="font-mono text-xs">update_uebergabeprotokoll</code>.
+        </li>
+        <li>
+          Sie: Entwurf am Mietverhältnis öffnen (Hinweis „bitte prüfen“), vergleichen und abschließen – bei Unterschriften
+          auf Papier mit „Unterschriften liegen auf Papier vor“ und dem Scan.
+        </li>
+      </ol>
+      <p>
+        Über REST: <code className="font-mono text-xs">POST</code>/<code className="font-mono text-xs">PATCH /api/v1/uebergabeprotokolle</code>{" "}
+        und Fotos mit <code className="font-mono text-xs">POST /api/v1/uebergabeprotokolle/…/fotos</code>. Abschließen,
+        Unterschreiben, Fotos entfernen, Verwerfen und Löschen gehen nur in der Web-Oberfläche; ein abgeschlossenes
+        Protokoll ändert auch ein Key nicht mehr.
       </p>
       <p className="text-gedaempft">
         Höchstens 120 Anfragen je Minute und Key. Änderungen über Keys stehen mit dem Key-Präfix im

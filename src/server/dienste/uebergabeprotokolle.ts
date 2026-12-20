@@ -1,6 +1,7 @@
 // Übergabeprotokolle (Paket „Zähler und Übergabeprotokoll“): Aufnahme bei Ein- und Auszug als Entwurf, Abschluss mit
-// beiden Unterschriften. Abgeschlossen ist ein Protokoll für alle unveränderlich (auch seine Stände und Fotos). Lesen ab
-// VIEWER; Aufnehmen, Ändern, Unterschreiben, Abschließen und Verwerfen eines Entwurfs ab EDITOR nur über die
+// beiden Unterschriften (oder dem Hinweis, dass sie auf Papier vorliegen). Abgeschlossen ist ein Protokoll für alle
+// unveränderlich (auch seine Stände und Fotos). Lesen ab VIEWER; Entwurf anlegen und ändern ab EDITOR, auch mit
+// Schreib-Key (Paket „Protokoll über MCP“); Unterschreiben, Abschließen und Verwerfen ab EDITOR nur über die
 // Web-Sitzung; ein abgeschlossenes Protokoll löscht nur ein ADMIN (samt Ständen, Fotos, Dateien und PDF-Dokument).
 // Fotos und Unterschriften: uebergabe-dateien.ts. Daten der Druckansicht: uebergabe-ansicht.ts. PDF: uebergabe-pdf.ts.
 
@@ -22,19 +23,22 @@ import {
   UNBEKANNT_PROTOKOLL,
   unterschriftenZuruecksetzen,
   verlangeAufnahme,
+  verlangeEntwurfBearbeiten,
 } from "./uebergabe-gemeinsam";
 import {
   leseRaeume,
   leseSchluessel,
   leseZaehlerangaben,
   neuesProtokollSchema,
+  papierSchema,
   protokollAenderungSchema,
+  protokollInhaltSchema,
   type ProtokollAenderung,
 } from "./uebergabe-schemata";
 import { legeProtokollPdfAb, setzeProtokollPdf, type ProtokollPdf } from "./uebergabe-pdf";
 import { sperreZaehler } from "./zaehlerstaende";
 
-export { darfProtokollAufnehmen, MELDUNG_ABGESCHLOSSEN } from "./uebergabe-gemeinsam";
+export { darfProtokollAufnehmen, MELDUNG_ABGESCHLOSSEN, MELDUNG_NUR_WEB } from "./uebergabe-gemeinsam";
 
 const MV_UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
 
@@ -43,7 +47,7 @@ export async function listeUebergabeprotokolle(akteur: Akteur, mietverhaeltnisId
   verlangeLesen(akteur);
   const mv = await db.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: { id: true } });
   if (!mv) throw new NichtGefundenFehler(MV_UNBEKANNT);
-  return db.uebergabeprotokoll.findMany({
+  const liste = await db.uebergabeprotokoll.findMany({
     where: { mietverhaeltnisId },
     select: {
       id: true,
@@ -59,12 +63,45 @@ export async function listeUebergabeprotokolle(akteur: Akteur, mietverhaeltnisId
     },
     orderBy: [{ art: "asc" }, { status: "desc" }, { erstelltAm: "desc" }],
   });
+  const perKey = await perKeyEingetragen(liste.map((p) => p.id));
+  return liste.map((p) => ({ ...p, perKey: perKey.get(p.id) ?? null }));
 }
 
-/** Ein Protokoll mit Räumen, Schlüsseln, Zählerangaben, Fotos (ohne Bilddaten), Ständen und den Zählern der Wohnung. */
+/** Einträge über einen API-Key (Kanal KEY im AuditLog): Anzahl, letzter Zeitpunkt und Präfix des Keys. */
+export interface PerKeyEingetragen {
+  anzahl: number;
+  zuletzt: Date;
+  keyPraefix: string | null;
+}
+
+/**
+ * Welche Protokolle ein Programm bzw. KI-Assistent über einen Key angelegt oder geändert hat – abgeleitet aus dem
+ * AuditLog (keine eigene Spalte). Für die Kennzeichnung „bitte prüfen“ in der Oberfläche.
+ */
+async function perKeyEingetragen(ids: string[]): Promise<Map<string, PerKeyEingetragen>> {
+  if (ids.length === 0) return new Map();
+  const eintraege = await db.auditLog.findMany({
+    where: { objektArt: "Uebergabeprotokoll", objektId: { in: ids }, kanal: "KEY" },
+    select: { objektId: true, zeitpunkt: true, keyPraefix: true },
+    orderBy: { zeitpunkt: "desc" },
+  });
+  const ergebnis = new Map<string, PerKeyEingetragen>();
+  for (const e of eintraege) {
+    const da = ergebnis.get(e.objektId);
+    if (da) da.anzahl += 1;
+    else ergebnis.set(e.objektId, { anzahl: 1, zuletzt: e.zeitpunkt, keyPraefix: e.keyPraefix });
+  }
+  return ergebnis;
+}
+
+/**
+ * Ein Protokoll mit Räumen, Schlüsseln, Zählerangaben, Fotos (ohne Bilddaten), Ständen, den Zählern der Wohnung und
+ * der Angabe, ob es über einen Key eingetragen wurde.
+ */
 export async function holeUebergabeprotokoll(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
-  return ladeProtokoll({ id });
+  const p = await ladeProtokoll({ id });
+  return { ...p, perKey: (await perKeyEingetragen([p.id])).get(p.id) ?? null };
 }
 
 /** Lädt ein Protokoll ohne Rechteprüfung (nur für Dienste, die selbst geprüft und gefiltert haben). */
@@ -98,6 +135,12 @@ export async function ladeProtokoll(where: Prisma.UebergabeprotokollWhereInput) 
     },
   });
   if (!p) throw new NichtGefundenFehler(UNBEKANNT_PROTOKOLL);
+  const papierDokument = p.papierUnterschriftDokumentId
+    ? await db.dokument.findFirst({
+        where: { id: p.papierUnterschriftDokumentId, mietverhaeltnisId: p.mietverhaeltnisId },
+        select: { id: true, titel: true },
+      })
+    : null;
   const zaehler = await db.zaehler.findMany({
     where: { wohnungId: p.mietverhaeltnis.wohnungId },
     include: { staende: { select: { datum: true, stand: true, quelle: true }, orderBy: [{ datum: "desc" }, { erstelltAm: "desc" }] } },
@@ -105,6 +148,7 @@ export async function ladeProtokoll(where: Prisma.UebergabeprotokollWhereInput) 
   });
   return {
     ...p,
+    papierDokument,
     raeume: leseRaeume(p.raeume),
     schluessel: leseSchluessel(p.schluessel),
     zaehlerangaben: leseZaehlerangaben(p.zaehlerangaben),
@@ -123,23 +167,47 @@ export async function ladeProtokoll(where: Prisma.UebergabeprotokollWhereInput) 
 
 export type ProtokollRoh = Awaited<ReturnType<typeof ladeProtokoll>>;
 
-/** Legt einen Entwurf an: Räume aus der Zimmerzahl der Wohnung, übliche Schlüsselarten, Datum heute (oder angegeben). */
+/**
+ * Legt einen Entwurf an: Datum heute (oder angegeben); ohne Angaben Räume aus der Zimmerzahl der Wohnung und übliche
+ * Schlüsselarten. Optional gleich mit Inhalten wie beim Ändern (anwesende, bemerkungen, raeume, schluessel,
+ * zaehlerangaben, keineZaehler) – so trägt ein Assistent ein Papierprotokoll in einem Aufruf ein. Ab EDITOR, auch per Key.
+ */
 export async function legeUebergabeprotokollAn(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown) {
-  verlangeAufnahme(akteur);
+  verlangeEntwurfBearbeiten(akteur);
   const daten = pruefe(neuesProtokollSchema, eingabe);
+  const inhalt = pruefe(protokollInhaltSchema, eingabe);
   return db.$transaction(async (tx) => {
-    const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: { wohnung: { select: { zimmer: true } } } });
+    const mv = await tx.mietverhaeltnis.findUnique({
+      where: { id: mietverhaeltnisId },
+      select: { wohnungId: true, wohnung: { select: { zimmer: true } } },
+    });
     if (!mv) throw new NichtGefundenFehler(MV_UNBEKANNT);
+    const datum = daten.datum ?? heute();
+    const raeume = inhalt.raeume
+      ? inhalt.raeume.map(({ name, zustand, beschreibung }) => ({ name, zustand, beschreibung }))
+      : raumVorschlag(mv.wohnung.zimmer ? Number(mv.wohnung.zimmer) : null);
+    const schluessel = inhalt.schluessel ? inhalt.schluessel.filter((s) => s.anzahl > 0) : schluesselVorschlag();
+    const angaben =
+      inhalt.zaehlerangaben && !inhalt.keineZaehler ? await pruefeZaehlerangaben(tx, mv.wohnungId, datum, inhalt.zaehlerangaben) : [];
     const p = await tx.uebergabeprotokoll.create({
       data: {
         mietverhaeltnisId,
         art: daten.art,
-        datum: daten.datum ?? heute(),
-        raeume: raumVorschlag(mv.wohnung.zimmer ? Number(mv.wohnung.zimmer) : null) as unknown as Prisma.InputJsonValue,
-        schluessel: schluesselVorschlag() as unknown as Prisma.InputJsonValue,
+        datum,
+        anwesende: inhalt.anwesende ?? null,
+        bemerkungen: inhalt.bemerkungen ?? null,
+        raeume: raeume as unknown as Prisma.InputJsonValue,
+        schluessel: schluessel as unknown as Prisma.InputJsonValue,
+        zaehlerangaben: angaben as unknown as Prisma.InputJsonValue,
+        keineZaehler: angaben.length === 0 && inhalt.keineZaehler === true,
       },
     });
-    await auditEintrag(tx, akteur, "anlegen", "Uebergabeprotokoll", p.id, { mietverhaeltnisId, art: p.art });
+    const felder = Object.keys(inhalt).filter((k) => inhalt[k as keyof typeof inhalt] !== undefined);
+    await auditEintrag(tx, akteur, "anlegen", "Uebergabeprotokoll", p.id, {
+      mietverhaeltnisId,
+      art: p.art,
+      ...(felder.length > 0 ? { felder } : {}),
+    });
     return p;
   });
 }
@@ -183,7 +251,7 @@ const gleich = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(
  * Ändert sich der Inhalt nach dem Unterschreiben, fallen beide Unterschriften weg. Liefert die neue Version.
  */
 export async function aendereUebergabeprotokoll(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
-  verlangeAufnahme(akteur);
+  verlangeEntwurfBearbeiten(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(protokollAenderungSchema, eingabe);
   const ergebnis = await db.$transaction(async (tx) => {
@@ -244,29 +312,58 @@ export async function aendereUebergabeprotokoll(akteur: Akteur, id: string, base
   return { version: ergebnis.version, unterschriftenZurueckgesetzt: ergebnis.unterschriftenZurueckgesetzt };
 }
 
+type Papier = { hinweis: string; am: Date | null; dokumentId: string | null };
+
+/** Der Scan muss ein Dokument am selben Mietverhältnis sein. */
+async function papierDokument(tx: Tx | typeof db, mietverhaeltnisId: string, papier: Papier | null) {
+  if (!papier?.dokumentId) return null;
+  const d = await tx.dokument.findFirst({ where: { id: papier.dokumentId, mietverhaeltnisId }, select: { id: true, titel: true } });
+  if (!d) throw new EingabeFehler({ dokumentId: "Dieses Dokument gehört nicht zu diesem Mietverhältnis." });
+  return d;
+}
+
+/** Felder des Abschlusses mit Unterschriften auf Papier (gezeichnete Unterschriften entfallen). */
+function papierFelder(papier: Papier, datum: Date) {
+  return {
+    papierUnterschriftHinweis: papier.hinweis,
+    papierUnterschriftAm: papier.am ?? datum,
+    papierUnterschriftDokumentId: papier.dokumentId,
+    unterschriftVermieterSha: null,
+    unterschriftMieterSha: null,
+  };
+}
+
 /** PDF zum Abschluss: nur, wenn der Entwurf in dieser Version abschließbar ist (sonst meldet die Transaktion den Grund). */
-async function pdfZumAbschluss(id: string, version: number, abgeschlossenAm: Date): Promise<ProtokollPdf | null> {
-  const p = await ladeProtokoll({ id });
-  if (p.status !== "ENTWURF" || p.version !== version || fehltZumAbschluss(p).length > 0) return null;
+async function pdfZumAbschluss(id: string, version: number, abgeschlossenAm: Date, papier: Papier | null): Promise<ProtokollPdf | null> {
+  const geladen = await ladeProtokoll({ id });
+  const p = papier
+    ? { ...geladen, ...papierFelder(papier, geladen.datum), papierDokument: await papierDokument(db, geladen.mietverhaeltnisId, papier) }
+    : geladen;
+  if (p.status !== "ENTWURF" || p.version !== version || fehltZumAbschluss({ ...p, papier: !!papier }).length > 0) return null;
   return setzeProtokollPdf(p, abgeschlossenAm);
 }
 
 /**
- * Schließt ein Protokoll ab. Zuerst wird das PDF gesetzt (scheitert es, bleibt der Entwurf unverändert), dann in einer
- * Transaktion: Voraussetzungen prüfen, Zählerstände mit Quelle UEBERGABE und Verweis aufs Protokoll anlegen,
- * Zähler-Angaben festhalten, PDF als Dokument am Mietverhältnis ablegen und verknüpfen, Status setzen, AuditLog.
- * Danach unveränderlich.
+ * Schließt ein Protokoll ab (nur ab EDITOR über die Web-Sitzung, nie per Key). Zuerst wird das PDF gesetzt (scheitert
+ * es, bleibt der Entwurf unverändert), dann in einer Transaktion: Voraussetzungen prüfen, Zählerstände mit Quelle
+ * UEBERGABE und Verweis aufs Protokoll anlegen, Zähler-Angaben festhalten, PDF als Dokument am Mietverhältnis ablegen und
+ * verknüpfen, Status setzen, AuditLog. Danach unveränderlich.
+ * `papier` (optional): Unterschriften liegen auf Papier vor – `hinweis` (Pflicht), `am` (leer = Datum der Übergabe),
+ * `dokumentId` (Scan am Mietverhältnis). Dann sind gezeichnete Unterschriften nicht nötig; vorhandene entfallen.
  */
-export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersion: unknown) {
+export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersion: unknown, papierEingabe?: unknown) {
   verlangeAufnahme(akteur);
   const version = pruefeVersion(baseVersion);
+  const papier = papierEingabe === undefined || papierEingabe === null ? null : pruefe(papierSchema, papierEingabe);
   const abgeschlossenAm = new Date();
-  const pdf = await pdfZumAbschluss(id, version, abgeschlossenAm);
+  const pdf = await pdfZumAbschluss(id, version, abgeschlossenAm, papier);
+  let alteUnterschriften: string[] = [];
   try {
-    return await db.$transaction(async (tx) => {
+    const fertig = await db.$transaction(async (tx) => {
       const p = await entwurfZumAendern(tx, id, version);
+      await papierDokument(tx, p.mietverhaeltnisId, papier);
       const angaben = leseZaehlerangaben(p.zaehlerangaben);
-      const fehlt = fehltZumAbschluss({ ...p, zaehlerangaben: angaben });
+      const fehlt = fehltZumAbschluss({ ...p, zaehlerangaben: angaben, papier: !!papier });
       if (fehlt.length > 0) throw new RegelFehler(`Zum Abschließen fehlt noch: ${fehlt.join(", ")}.`);
       const schon = await tx.uebergabeprotokoll.count({
         where: { mietverhaeltnisId: p.mietverhaeltnisId, art: p.art, status: "ABGESCHLOSSEN" },
@@ -297,9 +394,11 @@ export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersi
       // Ohne PDF kommt man hier nur an, wenn sich der Entwurf seit dem Setzen geändert hat (Version geprüft) – also nie.
       if (!pdf) throw new KonfliktFehler();
       const dokumentId = await legeProtokollPdfAb(tx, akteur, id, pdf);
+      if (papier) alteUnterschriften = [p.unterschriftVermieterSha, p.unterschriftMieterSha].filter((h): h is string => !!h);
       const fertig = await tx.uebergabeprotokoll.update({
         where: { id },
         data: {
+          ...(papier ? papierFelder(papier, p.datum) : {}),
           status: "ABGESCHLOSSEN",
           abgeschlossenAm,
           abgeschlossenVonId: akteur.nutzer.id,
@@ -315,12 +414,15 @@ export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersi
         datum: p.datum.toISOString().slice(0, 10),
         zaehlerstaende: festgehalten.length,
         fotos,
-        unterschriftVermieter: p.unterschriftVermieterName,
-        unterschriftMieter: p.unterschriftMieterName,
+        ...(papier
+          ? { papierUnterschrieben: true, papierDokumentId: papier.dokumentId }
+          : { unterschriftVermieter: p.unterschriftVermieterName, unterschriftMieter: p.unterschriftMieterName }),
         dokumentId,
       });
       return fertig;
     });
+    await raeumeDateienAuf(alteUnterschriften);
+    return fertig;
   } catch (fehler) {
     if (pdf) await raeumeDateiAuf(pdf.hash);
     if (istDoppelt(fehler)) {

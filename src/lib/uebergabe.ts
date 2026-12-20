@@ -69,16 +69,19 @@ export interface AbschlussStand {
   unterschriftVermieterName: string | null;
   unterschriftMieterSha: string | null;
   unterschriftMieterName: string | null;
+  /** Unterschriften liegen auf Papier vor (Hinweistext angegeben): dann sind gezeichnete Unterschriften nicht nötig. */
+  papier?: boolean;
 }
 
 /**
  * Was zum Abschließen noch fehlt (leer = bereit): Datum, mindestens ein Zählerstand oder ausdrücklich „keine Zähler“,
- * beide Unterschriften mit Namen.
+ * beide Unterschriften mit Namen – oder der Hinweis, dass die Unterschriften auf Papier vorliegen.
  */
 export function fehltZumAbschluss(p: AbschlussStand): string[] {
   const fehlt: string[] = [];
   if (!p.datum) fehlt.push("Datum der Übergabe");
   if (p.zaehlerangaben.length === 0 && !p.keineZaehler) fehlt.push("mindestens ein Zählerstand oder „keine Zähler“");
+  if (p.papier) return fehlt;
   if (!p.unterschriftVermieterSha) fehlt.push("Unterschrift Vermieter");
   if (!p.unterschriftVermieterName?.trim()) fehlt.push("Name Vermieter");
   if (!p.unterschriftMieterSha) fehlt.push("Unterschrift Mieter");
@@ -102,4 +105,12 @@ export function raumZuordnung(alteAnzahl: number, herkunft: readonly (number | n
   });
   const entfallen = Array.from({ length: alteAnzahl }, (_, i) => i).filter((i) => !neu.has(i));
   return { neu, entfallen };
+}
+
+/** Höchstlänge des Hinweises „Unterschriften liegen auf Papier vor“. */
+export const MAX_PAPIER_HINWEIS = 1000;
+
+/** Satz für Ansicht und PDF: „Auf Papier unterschrieben am … (siehe Dokument „…“).“ */
+export function papierSatz(papier: { am: string; dokument: { titel: string } | null }): string {
+  return `Auf Papier unterschrieben am ${papier.am}${papier.dokument ? ` (siehe Dokument „${papier.dokument.titel}“)` : ""}.`;
 }

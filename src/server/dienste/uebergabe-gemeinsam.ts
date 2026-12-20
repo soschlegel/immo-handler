@@ -8,14 +8,29 @@ import { raeumeDateiAuf } from "./dokumente";
 export const UNBEKANNT_PROTOKOLL = "Dieses Übergabeprotokoll gibt es nicht.";
 export const MELDUNG_ABGESCHLOSSEN = "Das Protokoll ist abgeschlossen und lässt sich nicht mehr ändern.";
 
-/** Aufnehmen, Fotos, Unterschreiben und Abschließen: nur ab EDITOR über die Web-Sitzung, nie per API-Key. */
+export const MELDUNG_NUR_WEB =
+  "Unterschreiben, Abschließen, Verwerfen und Fotos entfernen gehen nur in der Web-Oberfläche, ab der Rolle Bearbeiter. " +
+  "Ein Assistent legt den Entwurf an; ein Mensch prüft und schließt ihn in der App ab.";
+
+/**
+ * Aufnahme in der App mit Unterschreiben, Abschließen, Verwerfen und Fotos entfernen: nur ab EDITOR über die
+ * Web-Sitzung, nie per API-Key (Abschließen ist unumkehrbar und gibt das PDF für den Mieter frei).
+ */
 export function darfProtokollAufnehmen(akteur: Akteur): boolean {
   return akteur.art === "sitzung" && darfSchreiben(akteur);
 }
 
 export function verlangeAufnahme(akteur: Akteur): void {
-  if (!darfProtokollAufnehmen(akteur)) {
-    throw new VerbotenFehler("Übergabeprotokolle werden nur in der Web-Oberfläche aufgenommen, ab der Rolle Bearbeiter.");
+  if (!darfProtokollAufnehmen(akteur)) throw new VerbotenFehler(MELDUNG_NUR_WEB);
+}
+
+/**
+ * Entwurf anlegen und ändern, Fotos hinzufügen (Paket „Protokoll über MCP“): ab EDITOR, auch mit Schreib-Key (REST/MCP).
+ * Ein Entwurf ist bis zum Abschluss in der App folgenlos; die Änderung über einen Key ist im AuditLog (Kanal KEY) zu sehen.
+ */
+export function verlangeEntwurfBearbeiten(akteur: Akteur): void {
+  if (!darfSchreiben(akteur)) {
+    throw new VerbotenFehler("Übergabeprotokolle bearbeiten erst ab der Rolle Bearbeiter (bzw. mit Schreib-Key).");
   }
 }
 

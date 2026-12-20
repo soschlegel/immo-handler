@@ -1,6 +1,6 @@
 # REST-API und MCP
 
-Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Verträge, E-Mails (nur lesen), Dokumente, Abrechnungen, Zähler, Übergabeprotokolle (nur lesen), den persönlichen Eingang (Hochladen und Zuordnen) und die Suche. Stand 0.2.22.
+Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Verträge, E-Mails (nur lesen), Dokumente, Abrechnungen, Zähler, Übergabeprotokolle (Entwürfe anlegen und ändern ab 0.2.24), den persönlichen Eingang (Hochladen und Zuordnen) und die Suche. Stand 0.2.22.
 
 ## Anmeldung
 
@@ -57,8 +57,9 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/zaehler/{id}` | Einzeln mit allen Ständen (`staende`, neueste zuerst, mit `verbrauchSeitVorher` und `niedrigerAlsZuvor`) |
 | GET | `/api/v1/zaehlerstaende?zaehler={id}` | Stände eines Zählers (Filter Pflicht), neueste zuerst, mit Verbrauch |
 | GET | `/api/v1/zaehlerstaende/{id}` | Einzeln |
-| GET | `/api/v1/uebergabeprotokolle?mietverhaeltnis={id}` | Übergabeprotokolle eines Mietverhältnisses (Filter Pflicht): `art`, `status`, `datum`, Zahl der Fotos und Stände. Nur lesbar |
-| GET | `/api/v1/uebergabeprotokolle/{id}` | Einzeln ohne Bilddaten: Angaben, `schluessel`, `raeume`, `zaehlerangaben`, `zaehlerstaende`, `fotos` (nur Angaben), Unterschriften nur `name` und `vorhanden` |
+| GET | `/api/v1/uebergabeprotokolle?mietverhaeltnis={id}` | Übergabeprotokolle eines Mietverhältnisses (Filter Pflicht): `art`, `status`, `datum`, Zahl der Fotos und Stände, `eingetragenPerKey` |
+| GET | `/api/v1/uebergabeprotokolle/{id}` | Einzeln ohne Bilddaten: Angaben, `schluessel`, `raeume`, `zaehlerangaben`, `zaehlerstaende`, `fotos` (nur Angaben), Unterschriften nur `name` und `vorhanden`, `papierUnterschrift` (`am`, `hinweis`, `dokumentId` oder `null`), `eingetragenPerKey` (`anzahl`, `zuletzt` oder `null`), `dokumentId` (PDF) |
+| POST | `/api/v1/uebergabeprotokolle/{id}/fotos` | Foto an einen Entwurf (Schreib-Key, ab 0.2.24): `multipart/form-data` mit Datei im Feld `datei` (JPEG, PNG, WebP, 25 MB, 40 je Protokoll), optional `raumIndex`, `beschriftung` → `201` mit `version` und `foto` |
 | POST | `/api/v1/{art}` | Anlegen (Schreib-Key) → `201` mit `Location` |
 | PATCH | `/api/v1/{art}/{id}` | Ändern (Schreib-Key), Pflichtfeld `base_version` |
 | DELETE, PUT | alle | `405` |
@@ -78,10 +79,11 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `abrechnungen`
 - `zaehler`
 - `zaehlerstaende`
+- `uebergabeprotokolle`
 
 `eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
-`uebergabeprotokolle` sind nur lesbar (`POST`/`PATCH` → `403`); Aufnehmen, Unterschreiben und Abschließen gehen nur in der Web-Oberfläche.
+`uebergabeprotokolle` (ab 0.2.24): `POST` legt nur einen **Entwurf** an, `PATCH` ändert nur Entwürfe (abgeschlossen → `422`). Der Assistent legt den Entwurf an; ein Mensch prüft und schließt ihn in der App ab: Abschließen, Unterschreiben, Fotos entfernen, Verwerfen und Löschen gehen nur in der Web-Oberfläche (kein Feld, kein Unterpfad). Über einen Key angelegte oder geänderte Entwürfe sind in der Oberfläche als „von Assistent/Programm eingetragen – bitte prüfen“ gekennzeichnet (aus dem Änderungsprotokoll, Kanal KEY).
 
 `emails` sind nur lesbar: `POST` und `PATCH` ergeben `403`; Zuordnen, Regeln und Löschen gehen nur in der Web-Oberfläche.
 
@@ -105,6 +107,7 @@ Feldnamen beim Schreiben entsprechen denen der Ausgabe. Beträge sind ganze Cent
 | Vertrag | wohnobjektId oder wohnungId (höchstens eines, nur beim Anlegen; ohne = übergreifend), **kategorie** (`VERSICHERUNG`, `VERWALTUNG`, `VERSORGUNG`, `WARTUNG`, `TELEKOMMUNIKATION`, `SONSTIGE`), **name**, anbieter, vertragsnummer, beginn, ende, kuendigungsfristMonate (0–120), verlaengerungMonate (1–120, nur mit ende), jahreskostenCent, umlagefaehig (Angabe, Standard `false`), notiz, dokumentId; nur Ausgabe: naechstesEnde, kuendigungBis, handeln |
 | Zähler | **wohnungId** oder **wohnobjektId** (genau eines, nur beim Anlegen), **art** (`STROM`, `GAS`, `WASSER_KALT`, `WASSER_WARM`, `WAERME`, `HEIZKOSTENVERTEILER`, `SONSTIGE`), **nummer** (je Ort und Art eindeutig, sonst `400` mit Feld `nummer`), einheit (leer = Vorgabe der Art), lage, eingebautAm, ausgebautAm, notiz; nur Ausgabe: letzterStand |
 | Zählerstand | **zaehlerId** (nur beim Anlegen), **datum**, **stand** (Text wie `"12345.678"` oder Zahl, höchstens drei Nachkommastellen; Ausgabe als Text), quelle (`ABLESUNG`, `ABRECHNUNG`, `MANUELL` Standard), notiz (Pflicht, wenn der Stand kleiner ist als der letzte frühere); je Zähler, Tag und Quelle einmal; Stände mit Quelle `UEBERGABE` entstehen nur beim Abschluss eines Protokolls und sind unveränderlich (`422`) |
+| Übergabeprotokoll | **mietverhaeltnisId** und **art** (`EINZUG`, `AUSZUG`; nur beim Anlegen), datum (Standard heute), anwesende, bemerkungen, raeume (Liste mit **name**, **zustand** `IN_ORDNUNG`/`GEBRAUCHSSPUREN`/`MANGEL`, beschreibung = Mängel und Anmerkungen; beim Ändern optional `index` = bisheriger Index, sonst gleicher Name, damit Fotos beim Raum bleiben; ohne `raeume` beim Anlegen: Vorschlag aus der Zimmerzahl), schluessel (Liste mit **art**, **anzahl** 0–99, notiz; Anzahl 0 entfällt), zaehlerangaben (Liste mit **zaehlerId** – nur Zähler der Wohnung –, **stand** als Text oder Zahl, `null` = nicht abgelesen, notiz – Pflicht, wenn kleiner als der letzte frühere Stand), keineZaehler; `raeume`, `schluessel` und `zaehlerangaben` ersetzen jeweils die ganze Liste; ein Raum mit Fotos lässt sich nicht entfernen (`422`). Zählerstände entstehen erst beim Abschluss in der App |
 | Abrechnung | **wohnungId** (nur beim Anlegen), **art** (`HAUSGELD`, `NEBENKOSTEN`), **jahr**, zeitraumVon, zeitraumBis (Standard Kalenderjahr), mietverhaeltnisId (Pflicht bei `NEBENKOSTEN`), grundlageId, status (`ENTWURF`, `ERHALTEN`, `VERSENDET`, `ERLEDIGT`), gesamtCent, umlagefaehigCent, nichtUmlagefaehigCent, vorauszahlungenCent, ergebnisCent (Cent mit Vorzeichen; leer = aus den Posten vorgeschlagen), messdienst, co2KostenCent, co2AnteilVermieterProzent (0–100), co2AnteilVermieterCent, notiz, **posten** (Liste mit **bezeichnung**, **betragCent** (negativ = Gutschrift), umlagefaehig, schluessel, beim Ändern `id` vorhandener Posten und `dokumentId` als Herkunft) |
 
 `PATCH` ändert nur die übergebenen Felder; `null` leert ein Feld. Beim Mietverhältnis ersetzt eine übergebene `mieter`-Liste die bisherige.
@@ -218,15 +221,18 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `abrechnung`
   - `zaehler`
   - `zaehlerstand`
+  - `uebergabeprotokoll` (ab 0.2.24, nur Entwürfe)
   - dazu `update_dokument` (umbenennen, Kategorie, Datum, umhängen)
 
-  `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails und Übergabeprotokolle gibt es keine Schreibwerkzeuge; Dateien herunterladen und die KI-Auswertung gibt es über MCP nicht.
+  `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails gibt es keine Schreibwerkzeuge; Übergabeprotokolle lassen sich nur als Entwurf anlegen und ändern (Abschließen, Unterschreiben, Fotos entfernen, Verwerfen und Löschen nur in der Web-Oberfläche); Dateien herunterladen und die KI-Auswertung gibt es über MCP nicht.
 - Hochladen und Zuordnen (nur wenn der Key schreiben darf, ab 0.2.22):
   - `liste_eingang`
   - `get_eingang` (`text: true`, `textAb`, `textLaenge`: Text der Datei, beim Abruf ausgelesen)
   - `ordne_eingang_zu` (`id`, genau einer von `wohnobjektId` … `abrechnungId`, `kategorie`, optional `titel`, `datum`, `notiz`, `abrechnungsRolle`)
   - `upload_dokument` (`dateiname` und genau eins von `text` – selbst geschriebener Text – oder `base64` – höchstens 1 MB dekodiert; mit Ziel wie bei `ordne_eingang_zu` direkt als Dokument, sonst in den Eingang)
   - `anfordern_dokument_upload` (`dateiname`, optional Ziel): einmalige Upload-Adresse für eine lokale Datei samt `curl -T "<datei>" "<adresse>"`; die Bytes gehen nicht durch das Modell
+
+  Zusätzliches Ziel beider Upload-Werkzeuge (ab 0.2.24): `uebergabeprotokollId` (ein Entwurf), optional `raumIndex` (Index in `raeume`, ohne = allgemeines Foto) und `beschriftung` – das Foto hängt dann am Protokoll statt als Dokument; nur JPEG, PNG, WebP, höchstens 40 je Protokoll; nicht zusammen mit einem Dokument-Ziel oder Kategorie. Ziel, Raum, Platz und Endung werden schon beim Anfordern geprüft.
 
   Upload-Adresse: Token aus 32 Zufallsbytes, gespeichert nur als SHA-256 (nie im AuditLog), gültig 10 Minuten und genau einmal, gebunden an Key, Person, Dateiname und das beim Anfordern geprüfte Ziel. Beim Einlösen wird der Akteur aus dem Key neu aufgebaut (widerrufen, abgelaufen, herabgestuft → Absage) und dieselbe Prüfung wie beim Upload gemacht (Typ am Inhalt, passend zur Endung, 25 MB). Höchstens 10 offene Adressen je Person; abgelaufene entfernt der nächste Aufruf. Die Route liest kein Cookie, lehnt fremden `Origin` ab, beantwortet keine CORS-Anfragen, begrenzt Anfragen (30 je Minute) und Fehlversuche (20 je 10 Minuten) je Absender. Ohne Ziel landet die Datei im Eingang der Person (50 Einträge, 30 Tage). Neues ist nie für Mieter freigegeben. Dateien von fremden Adressen (`url`) lädt der Server bewusst nicht; Löschen und Verwerfen gibt es über MCP nicht.
 

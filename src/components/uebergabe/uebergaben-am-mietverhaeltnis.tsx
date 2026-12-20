@@ -59,9 +59,10 @@ export async function UebergabenAmMietverhaeltnis({ akteur, mietverhaeltnisId }:
         </div>
         {entwuerfe.map((e) => (
           <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-flaeche-2/60 px-3 py-2">
-            <span className="text-gedaempft">
+            <span className="flex flex-wrap items-center gap-2 text-gedaempft">
               Entwurf vom {formatiereDatum(e.datum)}
               {e._count.fotos > 0 ? ` · ${e._count.fotos} Fotos` : ""}
+              {e.perKey && <Abzeichen ton="akzent">von Assistent/Programm eingetragen – bitte prüfen</Abzeichen>}
             </span>
             <Link href={`/uebergaben/${e.id}`} className={buttonKlassen(aufnehmen && !fertig ? "primaer" : "sekundaer", "klein")}>
               {aufnehmen && !fertig ? "Weiter aufnehmen" : "Ansehen"}

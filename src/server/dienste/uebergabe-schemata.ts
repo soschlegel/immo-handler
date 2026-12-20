@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 import {
+  MAX_PAPIER_HINWEIS,
   MAX_RAEUME,
   MAX_SCHLUESSEL,
   RAUM_ZUSTAENDE,
@@ -71,6 +72,19 @@ export const protokollAenderungSchema = z.object({
 });
 
 export type ProtokollAenderung = z.output<typeof protokollAenderungSchema>;
+
+/** Inhalte beim Anlegen (wie beim Ändern, ohne Datum – das steht in `neuesProtokollSchema`). */
+export const protokollInhaltSchema = protokollAenderungSchema.omit({ datum: true });
+
+/** Abschluss mit Unterschriften auf Papier: Hinweis Pflicht, Datum (leer = Datum der Übergabe), Scan optional. */
+export const papierSchema = z.object({
+  hinweis: pflichtText("Bitte angeben, wo und von wem auf Papier unterschrieben wurde.", MAX_PAPIER_HINWEIS),
+  am: datumOpt(),
+  dokumentId: z
+    .union([z.string().regex(ID, "Unbekanntes Dokument."), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v ? v : null)),
+});
 
 export const unterschriftSchema = z.object({
   rolle: z.enum(["vermieter", "mieter"], { error: "Unbekannte Rolle." }),

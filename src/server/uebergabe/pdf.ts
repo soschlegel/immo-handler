@@ -2,6 +2,7 @@
 // Räume mit Zustand und Fotos, Bemerkungen, beide Unterschriften als Bild. Daten wie in der Ansicht (`ProtokollAnsicht`);
 // die Bilddaten liefert der Dienst. WebP-Fotos kann pdfkit nicht einbetten: Sie erscheinen als Platzhalter.
 
+import { papierSatz } from "@/lib/uebergabe";
 import type { ProtokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
 import { FARBE, GROESSE, PdfSatz, type BildKachel, type UnterschriftsFeld } from "@/server/pdf/satz";
 
@@ -13,6 +14,8 @@ export interface ProtokollBilder {
 
 export const HINWEIS_UNTERSCHRIFT =
   "Die Unterschriften wurden am Gerät gezeichnet und als Bild gespeichert; sie sind keine qualifizierte elektronische Signatur.";
+
+export const HINWEIS_PAPIER = "Das Protokoll wurde ohne am Gerät gezeichnete Unterschriften abgeschlossen; die Unterschriften liegen auf Papier vor.";
 
 const FOTOS = { spalten: 3, maxHoehe: 150 } as const;
 
@@ -126,13 +129,24 @@ export async function uebergabeprotokollAlsPdf(a: ProtokollAnsicht, bilder: Prot
     satz.absatz(a.bemerkungen, { ausrichtung: "left" });
   }
 
+  const abgeschlossen = a.abgeschlossenAm ? `Abgeschlossen am ${zeitpunkt(a.abgeschlossenAm)}. ` : "";
+  if (a.papier) {
+    const hinweis = `${abgeschlossen}${HINWEIS_PAPIER}`;
+    satz.stelleSicher(satz.textzeile * 3 + satz.absatzHoehe(a.papier.hinweis) + satz.absatzHoehe(hinweis) + 10);
+    satz.ueberschrift("Unterschriften", { folgeZeilen: 2 });
+    satz.absatz(papierSatz(a.papier), { ausrichtung: "left" });
+    satz.absatz(a.papier.hinweis, { ausrichtung: "left" });
+    satz.absatz(hinweis, { ausrichtung: "left", groesse: GROESSE.klein, farbe: FARBE.gedaempft });
+    return satz.alsBuffer();
+  }
+
   // Unterschriften mit Abschlusszeitpunkt und Hinweis zusammenhalten.
   const felder: UnterschriftsFeld[] = a.unterschriften.map((u) => ({
     beschriftung: u.titel,
     name: u.name ?? undefined,
     bild: u.vorhanden ? bilder.unterschriften[u.rolle] : undefined,
   }));
-  const hinweis = `${a.abgeschlossenAm ? `Abgeschlossen am ${zeitpunkt(a.abgeschlossenAm)}. ` : ""}${HINWEIS_UNTERSCHRIFT}`;
+  const hinweis = `${abgeschlossen}${HINWEIS_UNTERSCHRIFT}`;
   const UNTERSCHRIFT = { spalten: 2, hoehe: 70 };
   satz.stelleSicher(satz.textzeile * 2 + satz.unterschriftenHoehe(felder, UNTERSCHRIFT) + satz.absatzHoehe(hinweis) + 10);
   satz.ueberschrift("Unterschriften", { folgeZeilen: 1 });

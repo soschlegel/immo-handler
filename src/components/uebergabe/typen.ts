@@ -44,6 +44,8 @@ export interface AufnahmeDaten {
   unterschriften: { vermieter: { name: string; vorhanden: boolean }; mieter: { name: string; vorhanden: boolean } };
   /** Vorschlag für die Namen beim Unterschreiben */
   namenVorschlag: { vermieter: string; mieter: string };
+  /** Dokumente am Mietverhältnis (Auswahl des Scans, wenn die Unterschriften auf Papier vorliegen) */
+  dokumente: { id: string; titel: string }[];
 }
 
 export type { RaumZustand };

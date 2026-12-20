@@ -1095,6 +1095,12 @@ model Uebergabeprotokoll {
   abgeschlossenVonId        String?
   /// das PDF des abgeschlossenen Protokolls; wird das Dokument gelöscht, lässt es sich neu erzeugen
   dokumentId                String?
+  /// Abschluss ohne gezeichnete Unterschriften: Unterschriften liegen auf Papier vor (Hinweis Pflicht, Datum, optional
+  /// Verweis auf den Scan als Dokument am Mietverhältnis; ohne Fremdschlüssel, wie abgeschlossenVonId)
+  papierUnterschriftAm      DateTime?       @db.Date
+  papierUnterschriftHinweis String?
+  /// Dokument-Id des Scans
+  papierUnterschriftDokumentId String?
   version                   Int             @default(1)
   erstelltAm                DateTime        @default(now())
   geaendertAm               DateTime        @updatedAt

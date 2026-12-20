@@ -39,8 +39,12 @@ export async function holeMeineUebergabe(akteur: Akteur, mietverhaeltnisId: stri
     const pdf = p.dokumentId
       ? await db.dokument.findFirst({ where: { id: p.dokumentId, ...sichtbaresDokument([mietverhaeltnisId]) }, select: { id: true } })
       : null;
+    // Der Scan der Papier-Unterschriften nur, wenn er für den Mieter freigegeben ist.
+    const scan = p.papierDokument
+      ? await db.dokument.findFirst({ where: { id: p.papierDokument.id, ...sichtbaresDokument([mietverhaeltnisId]) }, select: { id: true } })
+      : null;
     // Nur festgehaltene Angaben; die Zählerliste der Wohnung (mit Ständen anderer Quellen) geht nicht hinaus.
-    return { ...protokollAnsicht({ ...p, zaehler: [] }), dokumentId: pdf?.id ?? null };
+    return { ...protokollAnsicht({ ...p, zaehler: [], papierDokument: scan ? p.papierDokument : null }), dokumentId: pdf?.id ?? null };
   } catch (fehler) {
     if (fehler instanceof NichtGefundenFehler) throw new NichtGefundenFehler(UNBEKANNT);
     throw fehler;

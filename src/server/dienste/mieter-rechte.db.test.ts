@@ -264,6 +264,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["verwerfeUebergabeEntwurf", (a) => uebergabeprotokolle.verwerfeUebergabeEntwurf(a, up.id)],
       ["loescheUebergabeprotokoll", (a) => uebergabeprotokolle.loescheUebergabeprotokoll(a, up.id)],
       ["fuegeUebergabeFotoHinzu", (a) => uebergabeDateien.fuegeUebergabeFotoHinzu(a, up.id, bild, {})],
+      // Paket „Protokoll über MCP“: Foto-Ziel der Upload-Adresse, Abschluss mit Unterschriften auf Papier.
+      ["pruefeFotoZiel", (a) => uebergabeDateien.pruefeFotoZiel(a, up.id, {}, "x.jpg")],
+      ["legeUploadAdresseAn (Foto am Protokoll)", (a) => uploadAdressen.legeUploadAdresseAn(a, { dateiname: "x.jpg", uebergabeprotokollId: up.id })],
+      ["schliesseUebergabeAb (Papier)", (a) => uebergabeprotokolle.schliesseUebergabeAb(a, up.id, 1, { hinweis: "Papier" })],
       ["entferneUebergabeFoto", (a) => uebergabeDateien.entferneUebergabeFoto(a, uf.foto.id)],
       ["setzeUnterschrift", (a) => uebergabeDateien.setzeUnterschrift(a, up.id, 1, { rolle: "mieter", name: "X", bild: null })],
       ["ladeUebergabeFoto", (a) => uebergabeDateien.ladeUebergabeFoto(a, up.id, uf.foto.id)],

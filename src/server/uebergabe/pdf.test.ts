@@ -46,6 +46,7 @@ function ansicht(o: { fotos?: number; zaehler?: boolean; webp?: boolean } = {}):
       { rolle: "vermieter", titel: "Vermieter", name: "Vera Vermieter", vorhanden: true },
       { rolle: "mieter", titel: "Mieter", name: "Anna Müller", vorhanden: true },
     ],
+    papier: null,
     dokumentId: null,
   };
 }
@@ -116,6 +117,20 @@ describe("Übergabeprotokoll als PDF", () => {
     const { text } = await lesePdf(await uebergabeprotokollAlsPdf(a, b));
     expect(normal(text)).toContain("WebP-Foto „handy.webp“ – im PDF nicht darstellbar");
     expect(normal(text)).toContain("Foto „foto2.png“ ließ sich nicht einbetten");
+  });
+
+  it("Unterschriften auf Papier: Satz mit Datum und Scan, Hinweis, keine Unterschriftsfelder", async () => {
+    const a = {
+      ...ansicht(),
+      unterschriften: ansicht().unterschriften.map((u) => ({ ...u, vorhanden: false })),
+      papier: { am: "18.12.2026", hinweis: "Unterschrieben von Vera Vermieter und Anna Müller im Original.", dokument: { id: "d1", titel: "Scan Einzug" } },
+    };
+    const { text } = await lesePdf(await uebergabeprotokollAlsPdf(a, { fotos: new Map(), unterschriften: {} }));
+    const t = normal(text);
+    expect(t).toContain("Auf Papier unterschrieben am 18.12.2026 (siehe Dokument „Scan Einzug“).");
+    expect(t).toContain("im Original.");
+    expect(t).toContain("die Unterschriften liegen auf Papier vor");
+    expect(t).not.toContain("keine qualifizierte elektronische Signatur");
   });
 
   it("eine unlesbare Unterschrift lässt die Erzeugung scheitern", async () => {

@@ -2,6 +2,8 @@
 // - upload_dokument: Inhalt als `text` (selbst geschrieben) oder `base64` (nur sehr kleine Dateien);
 // - anfordern_dokument_upload: einmalige Upload-Adresse für eine lokale Datei (die Bytes gehen nicht durch das Modell);
 // - ordne_eingang_zu: Eintrag im Eingang als Dokument zuordnen.
+// Zusätzliches Ziel (Paket „Protokoll über MCP“): Foto an einem Übergabeprotokoll-Entwurf (`uebergabeprotokollId`,
+// optional `raumIndex`, `beschriftung`) mit den Grenzen für Protokoll-Fotos.
 // Ohne Ziel landet die Datei im Eingang der Person, der der Key gehört. Kein Laden von fremden Adressen (`url`):
 // ein Modell, das Adressen aufruft, wäre ein Abflusskanal. Kein Löschen.
 
@@ -26,10 +28,28 @@ const DATEINAME = z
   .describe("Dateiname mit Endung (.pdf, .jpg, .png, .webp, .txt, .md); der Inhalt muss zur Endung passen.");
 
 export function uploadErgebnisAus(r: UploadErgebnis) {
+  if (r.ziel === "protokollfoto") return { ziel: "protokollfoto", uebergabeprotokollId: r.protokollId, version: r.version, foto: r.foto };
   return r.ziel === "dokument"
     ? { ziel: "dokument", dokument: dokumentDetailAus({ ...r.dokument, kiFehler: null }) }
     : { ziel: "eingang", eingang: eingangAus(r.eingang) };
 }
+
+/** Ziel „Foto am Übergabeprotokoll“ (Entwurf); statt eines Dokument-Ziels. */
+export const FOTO_ZIEL_FELDER = {
+  uebergabeprotokollId: z
+    .string()
+    .min(1)
+    .max(50)
+    .optional()
+    .describe("Foto an diesem Übergabeprotokoll-Entwurf statt Dokument (nur JPEG, PNG, WebP; höchstens 40 je Protokoll). Nicht zusammen mit einem Dokument-Ziel."),
+  raumIndex: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe("Nur mit uebergabeprotokollId: Index des Raums in raeume (get_uebergabeprotokoll); ohne = allgemeines Foto."),
+  beschriftung: z.string().max(200).optional().describe("Nur mit uebergabeprotokollId: Beschriftung des Fotos, z. B. „Kratzer Parkett“."),
+};
 
 async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
   try {
@@ -83,7 +103,7 @@ export function registriereUploadWerkzeuge(server: McpServer, akteur: Akteur, ba
       title: "Dokument hochladen (Text/Base64)",
       description:
         "Legt eine Datei ab: mit Ziel (genau einer von wohnobjektId, wohnungId, mietverhaeltnisId, abrechnungId; dazu kategorie) " +
-        "direkt als Dokument dort, ohne Ziel im Eingang. Inhalt: `text` für Text, den du selbst geschrieben hast (dateiname .txt " +
+        "direkt als Dokument dort, mit uebergabeprotokollId als Foto am Übergabeprotokoll-Entwurf, ohne Ziel im Eingang. Inhalt: `text` für Text, den du selbst geschrieben hast (dateiname .txt " +
         `oder .md), oder \`base64\` nur für sehr kleine Dateien (höchstens ${MB} MB). Für eine LOKALE Datei (PDF, Bilder …) mit ` +
         "Shell-Zugriff nie lesen und kodieren, sondern anfordern_dokument_upload und curl verwenden. Keine Adressen (URLs).",
       inputSchema: z.strictObject({
@@ -91,12 +111,13 @@ export function registriereUploadWerkzeuge(server: McpServer, akteur: Akteur, ba
         text: z.string().optional().describe("Textinhalt (UTF-8). Genau eins von text oder base64."),
         base64: z.string().optional().describe(`Dateiinhalt als Base64, höchstens ${MB} MB dekodiert. Genau eins von text oder base64.`),
         ...ZIEL_FELDER,
+        ...FOTO_ZIEL_FELDER,
       }),
       annotations: SCHREIBEN,
     },
     async ({ dateiname, text, base64, ...ziel }) =>
       ausfuehren(async () => {
-        const daten = pruefeEingabe(ZIEL_FELDER, ziel);
+        const daten = pruefeEingabe({ ...ZIEL_FELDER, ...FOTO_ZIEL_FELDER }, ziel);
         const inhalt = inhaltAus(text, base64);
         return uploadErgebnisAus(await mitAussenNamen(() => legeHochgeladeneDateiAb(akteur, daten, { name: String(dateiname), inhalt }, { via: "mcp" })));
       }),
@@ -111,14 +132,15 @@ export function registriereUploadWerkzeuge(server: McpServer, akteur: Akteur, ba
         "Rechner zur Immobilienverwaltung gehen statt durch dich. Immer verwenden, wenn du Shell-Befehle ausführen kannst und die " +
         "Datei auf der Platte liegt. Ohne Ziel landet die Datei im Eingang (danach liste_eingang, get_eingang mit text=true, " +
         "ordne_eingang_zu); mit Ziel (genau einer von wohnobjektId, wohnungId, mietverhaeltnisId, abrechnungId, dazu kategorie) direkt " +
-        `als Dokument. Ziel und Rechte werden jetzt geprüft. Danach den gelieferten curl-Befehl innerhalb von ${UPLOAD_GUELTIG_MINUTEN} ` +
+        "als Dokument; mit uebergabeprotokollId (optional raumIndex, beschriftung) als Foto am Übergabeprotokoll-Entwurf. " +
+        `Ziel und Rechte werden jetzt geprüft. Danach den gelieferten curl-Befehl innerhalb von ${UPLOAD_GUELTIG_MINUTEN} ` +
         "Minuten ausführen (HTTP PUT, Datei als Rumpf); die Adresse gilt genau einmal.",
-      inputSchema: z.strictObject({ dateiname: DATEINAME, ...ZIEL_FELDER }),
+      inputSchema: z.strictObject({ dateiname: DATEINAME, ...ZIEL_FELDER, ...FOTO_ZIEL_FELDER }),
       annotations: SCHREIBEN,
     },
     async ({ dateiname, ...ziel }) => {
       try {
-        const daten = pruefeEingabe(ZIEL_FELDER, ziel);
+        const daten = pruefeEingabe({ ...ZIEL_FELDER, ...FOTO_ZIEL_FELDER }, ziel);
         const a = await mitAussenNamen(() => legeUploadAdresseAn(akteur, { ...daten, dateiname }));
         const uploadUrl = `${basis}${uploadPfad(a.token)}`;
         return adressErgebnis({

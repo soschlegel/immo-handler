@@ -60,6 +60,8 @@ const SCHREIBEN = [
   "abrechnung",
   "zaehler",
   "zaehlerstand",
+  // Paket „Protokoll über MCP“: Entwürfe anlegen und ändern.
+  "uebergabeprotokoll",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(

@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { cn } from "@/lib/cn";
-import type { RaumZustand } from "@/lib/uebergabe";
+import { papierSatz, type RaumZustand } from "@/lib/uebergabe";
 import type { FotoAnsicht, ProtokollAnsicht as Ansicht } from "@/server/dienste/uebergabe-ansicht";
 
 const ZUSTAND_TON: Record<RaumZustand, AbzeichenTon> = { IN_ORDNUNG: "erfolg", GEBRAUCHSSPUREN: "neutral", MANGEL: "fehler" };
@@ -41,8 +41,22 @@ function Fotos({ fotos, dateiBasis }: { fotos: FotoAnsicht[]; dateiBasis: string
  * Vollständige Ansicht eines Übergabeprotokolls (abgeschlossen, Druckansicht, Mieter-Bereich), einspaltig.
  * `dateiBasis`: Pfad der Datei-Route ohne Endung, z. B. „/api/uebergaben/ID“ oder „/api/mein/uebergaben/ID“.
  */
-export function ProtokollAnsicht({ ansicht: a, dateiBasis, ebene = "h2" }: { ansicht: Ansicht; dateiBasis: string; ebene?: "h1" | "h2" }) {
+export function ProtokollAnsicht({
+  ansicht: a,
+  dateiBasis,
+  ebene = "h2",
+  dokumentBasis,
+}: {
+  ansicht: Ansicht;
+  dateiBasis: string;
+  ebene?: "h1" | "h2";
+  /** Pfad der Dokument-Datei ohne Id (z. B. „/api/dokumente“) für den Link zum Scan; ohne nur der Titel. */
+  dokumentBasis?: string;
+}) {
   const Titel = ebene;
+  const abgeschlossen = a.abgeschlossenAm
+    ? `Abgeschlossen am ${a.abgeschlossenAm.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" })}. `
+    : "";
   return (
     <article className="protokoll flex flex-col gap-6 text-sm">
       <header className="flex flex-col gap-1">
@@ -149,6 +163,22 @@ export function ProtokollAnsicht({ ansicht: a, dateiBasis, ebene = "h2" }: { ans
         </Abschnitt>
       )}
 
+      {a.papier ? (
+        <Abschnitt titel="Unterschriften" className="break-inside-avoid">
+          <p className="font-medium">{papierSatz(a.papier)}</p>
+          {a.papier.dokument && dokumentBasis && (
+            <p className="mt-1">
+              <a href={`${dokumentBasis}/${a.papier.dokument.id}/datei`} target="_blank" rel="noopener" className="text-akzent underline-offset-2 hover:underline">
+                Scan öffnen: {a.papier.dokument.titel}
+              </a>
+            </p>
+          )}
+          <p className="mt-1 whitespace-pre-line">{a.papier.hinweis}</p>
+          <p className="mt-3 text-xs text-gedaempft">
+            {abgeschlossen}Das Protokoll wurde ohne am Gerät gezeichnete Unterschriften abgeschlossen; die Unterschriften liegen auf Papier vor.
+          </p>
+        </Abschnitt>
+      ) : (
       <Abschnitt titel="Unterschriften" className="break-inside-avoid">
         <div className="grid gap-4 sm:grid-cols-2 print:grid-cols-2">
           {a.unterschriften.map((u) => (
@@ -167,12 +197,11 @@ export function ProtokollAnsicht({ ansicht: a, dateiBasis, ebene = "h2" }: { ans
           ))}
         </div>
         <p className="mt-3 text-xs text-gedaempft">
-          {a.abgeschlossenAm
-            ? `Abgeschlossen am ${a.abgeschlossenAm.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" })}. `
-            : ""}
+          {abgeschlossen}
           Die Unterschriften wurden am Gerät gezeichnet und als Bild gespeichert; sie sind keine qualifizierte elektronische Signatur.
         </p>
       </Abschnitt>
+      )}
     </article>
   );
 }

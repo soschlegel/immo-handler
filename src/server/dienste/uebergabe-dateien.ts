@@ -1,7 +1,8 @@
 // Fotos und Unterschriften eines Übergabeprotokolls. Dateien liegen inhaltsadressiert in der Ablage (speicher.ts) ohne
 // Dokument-Zeile; geprüft wird am Inhalt (nur JPEG, PNG, WebP; Foto höchstens 25 MB, höchstens 40 Fotos je Protokoll;
-// Unterschrift nur PNG). Ändern nur am Entwurf über die Web-Sitzung ab EDITOR; jede Änderung setzt vorhandene
-// Unterschriften zurück. Auslieferung ab VIEWER (Verwaltung); Mieter: mieterportal-uebergaben.ts.
+// Unterschrift nur PNG). Ändern nur am Entwurf ab EDITOR: Fotos hinzufügen auch mit Schreib-Key (Upload über MCP bzw.
+// REST), Fotos entfernen und Unterschreiben nur über die Web-Sitzung; jede Änderung setzt vorhandene Unterschriften
+// zurück. Auslieferung ab VIEWER (Verwaltung); Mieter: mieterportal-uebergaben.ts.
 
 import { MAX_FOTO_GROESSE, MAX_FOTOS, MAX_UNTERSCHRIFT_GROESSE } from "@/lib/uebergabe";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -20,7 +21,15 @@ import {
 } from "@/server/speicher";
 import { raeumeDateiAuf, sperreDatei, type HochgeladeneDatei } from "./dokumente";
 import { pruefe, pruefeVersion } from "./gemeinsam";
-import { entwurfZumAendern, raeumeDateienAuf, UNBEKANNT_PROTOKOLL, unterschriftenZuruecksetzen, verlangeAufnahme } from "./uebergabe-gemeinsam";
+import {
+  entwurfZumAendern,
+  MELDUNG_ABGESCHLOSSEN,
+  raeumeDateienAuf,
+  UNBEKANNT_PROTOKOLL,
+  unterschriftenZuruecksetzen,
+  verlangeAufnahme,
+  verlangeEntwurfBearbeiten,
+} from "./uebergabe-gemeinsam";
 import { fotoAngabenSchema, leseRaeume, unterschriftSchema } from "./uebergabe-schemata";
 
 const FOTO_UNBEKANNT = "Dieses Foto gibt es nicht.";
@@ -43,9 +52,37 @@ export function pruefeFoto(datei: HochgeladeneDatei): { mimeTyp: string; dateina
   return { mimeTyp: geprueft.mimeTyp, dateiname: name };
 }
 
-/** Fügt einem Entwurf ein Foto hinzu (einem Raum oder allgemein). Liefert Foto und neue Version des Protokolls. */
-export async function fuegeUebergabeFotoHinzu(akteur: Akteur, protokollId: string, datei: HochgeladeneDatei | null, angaben: unknown) {
-  verlangeAufnahme(akteur);
+/**
+ * Prüft vorab, ob ein Foto an diesen Entwurf darf (Upload-Adresse über MCP): Entwurf vorhanden und nicht abgeschlossen,
+ * Raum vorhanden, Platz für ein weiteres Foto, Dateiname mit Bild-Endung. Liefert die geprüften Angaben.
+ */
+export async function pruefeFotoZiel(akteur: Akteur, protokollId: string, angaben: unknown, dateiname: string) {
+  verlangeEntwurfBearbeiten(akteur);
+  const a = pruefe(fotoAngabenSchema, angaben);
+  if (!/\.(jpe?g|png|webp)$/i.test(dateiname)) throw new EingabeFehler({ dateiname: MELDUNG_NUR_FOTOS });
+  const p = await db.uebergabeprotokoll.findUnique({ where: { id: protokollId }, select: { status: true, raeume: true } });
+  if (!p) throw new NichtGefundenFehler(UNBEKANNT_PROTOKOLL);
+  if (p.status !== "ENTWURF") throw new RegelFehler(MELDUNG_ABGESCHLOSSEN);
+  if (a.raumIndex !== null && a.raumIndex >= leseRaeume(p.raeume).length) {
+    throw new EingabeFehler({ raumIndex: "Diesen Raum gibt es im Protokoll nicht." });
+  }
+  const anzahl = await db.protokollFoto.count({ where: { protokollId } });
+  if (anzahl >= MAX_FOTOS) throw new RegelFehler(`Höchstens ${MAX_FOTOS} Fotos je Protokoll.`);
+  return a;
+}
+
+/**
+ * Fügt einem Entwurf ein Foto hinzu (einem Raum oder allgemein). Ab EDITOR, auch mit Schreib-Key. Liefert Foto und
+ * neue Version des Protokolls. `herkunft` (z. B. via MCP) steht im AuditLog.
+ */
+export async function fuegeUebergabeFotoHinzu(
+  akteur: Akteur,
+  protokollId: string,
+  datei: HochgeladeneDatei | null,
+  angaben: unknown,
+  herkunft?: Record<string, string>,
+) {
+  verlangeEntwurfBearbeiten(akteur);
   const a = pruefe(fotoAngabenSchema, angaben);
   if (!datei) throw new EingabeFehler({ datei: "Bitte ein Foto auswählen." });
   const { mimeTyp, dateiname } = pruefeFoto(datei);
@@ -88,6 +125,7 @@ export async function fuegeUebergabeFotoHinzu(akteur: Akteur, protokollId: strin
         groesse: datei.inhalt.length,
         raumIndex: a.raumIndex,
         ...(reset.alte.length > 0 ? { unterschriftenZurueckgesetzt: true } : {}),
+        ...(herkunft ?? {}),
       });
       return { foto, version, unterschriftenZurueckgesetzt: reset.alte.length > 0 };
     });

@@ -1,18 +1,17 @@
-// Arten „zaehler“, „zaehlerstaende“ und „uebergabeprotokolle“ für REST und MCP. Zähler und Stände: lesen, anlegen,
-// ändern (mit base_version), kein Löschen. Übergabeprotokolle nur lesend (ohne Bilddaten, mit Zählerständen);
-// Aufnehmen, Unterschreiben und Abschließen gibt es nur in der Web-Oberfläche. Außen: Datum „JJJJ-MM-TT“, Stände als
-// Text mit Punkt („12345.678“, Eingabe auch als Zahl).
+// Arten „zaehler“ und „zaehlerstaende“ für REST und MCP: lesen, anlegen, ändern (mit base_version), kein Löschen.
+// Übergabeprotokolle: uebergabeprotokolle.ts. Außen: Datum „JJJJ-MM-TT“, Stände als Text mit Punkt („12345.678“,
+// Eingabe auch als Zahl).
 
 import { z } from "zod";
 import { datumZuEingabe } from "@/lib/datum";
 import { ERFASSBARE_QUELLEN, ZAEHLER_ARTEN } from "@/lib/zaehler";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
-import { holeUebergabeprotokoll, listeUebergabeprotokolle } from "@/server/dienste/uebergabeprotokolle";
 import { aendereZaehler, holeZaehler, legeZaehlerAn, listeZaehler } from "@/server/dienste/zaehler";
 import { aendereZaehlerstand, holeZaehlerstand, legeZaehlerstandAn, listeZaehlerstaende } from "@/server/dienste/zaehlerstaende";
 import type { Art, Filter } from "./arten";
 import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
+import { uebergabeprotokolle } from "./uebergabeprotokolle";
 
 const MELDUNG_DATUM = "Bitte ein Datum als JJJJ-MM-TT angeben.";
 const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
@@ -139,37 +138,6 @@ export function zaehlerAus(z: ZaehlerRoh, mitStaenden = false) {
   };
 }
 
-type ProtokollRoh = Awaited<ReturnType<typeof holeUebergabeprotokoll>>;
-
-/** Protokoll ohne Bilddaten: Fotos nur als Angaben, Unterschriften nur Name und „vorhanden“. */
-export function protokollAus(p: ProtokollRoh) {
-  return {
-    ...kopf(p),
-    mietverhaeltnisId: p.mietverhaeltnisId,
-    art: p.art,
-    status: p.status,
-    datum: tag(p.datum),
-    anwesende: p.anwesende,
-    bemerkungen: p.bemerkungen,
-    schluessel: p.schluessel,
-    raeume: p.raeume,
-    keineZaehler: p.keineZaehler,
-    zaehlerangaben: p.zaehlerangaben,
-    zaehlerstaende: p.staende.map((s) => ({ id: s.id, zaehlerId: s.zaehlerId, datum: tag(s.datum), stand: s.stand, notiz: s.notiz })),
-    fotos: p.fotos.map((f) => ({
-      id: f.id,
-      raumIndex: f.raumIndex,
-      beschriftung: f.beschriftung,
-      dateiname: f.dateiname,
-      mimeTyp: f.mimeTyp,
-      groesse: f.groesse,
-    })),
-    unterschriftVermieter: { name: p.unterschriftVermieterName, vorhanden: !!p.unterschriftVermieterSha },
-    unterschriftMieter: { name: p.unterschriftMieterName, vorhanden: !!p.unterschriftMieterSha },
-    abgeschlossenAm: p.abgeschlossenAm?.toISOString() ?? null,
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Arten
 // ---------------------------------------------------------------------------
@@ -241,25 +209,6 @@ export const zaehlerstaende: Art = {
     const alles = ergaenze(STAND_FELDER, standAus(await holeZaehlerstand(a, id)), daten);
     return standAus(await mitAussenNamen(() => aendereZaehlerstand(a, id, baseVersion, zuDienst(alles))));
   },
-};
-
-export const uebergabeprotokolle: Art = {
-  name: "uebergabeprotokolle",
-  einzahl: "uebergabeprotokoll",
-  bezeichnung: "Übergabeprotokoll",
-  filter: [{ name: "mietverhaeltnis", typ: "id", beschreibung: "Protokolle dieses Mietverhältnisses (Id). Pflicht." }],
-  liste: async (a, f) =>
-    (await listeUebergabeprotokolle(a, pflichtFilter(f, "mietverhaeltnis", "Bitte den Filter mietverhaeltnis angeben."))).map((p) => ({
-      ...kopf(p),
-      mietverhaeltnisId: p.mietverhaeltnisId,
-      art: p.art,
-      status: p.status,
-      datum: tag(p.datum),
-      abgeschlossenAm: p.abgeschlossenAm?.toISOString() ?? null,
-      fotos: p._count.fotos,
-      zaehlerstaende: p._count.staende,
-    })),
-  hole: async (a, id) => protokollAus(await holeUebergabeprotokoll(a, id)),
 };
 
 export const ZAEHLER_UEBERGABE_ARTEN: readonly Art[] = [zaehler, zaehlerstaende, uebergabeprotokolle];

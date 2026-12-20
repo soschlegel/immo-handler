@@ -40,6 +40,8 @@ export interface ProtokollAnsicht {
   }[];
   fotosAllgemein: FotoAnsicht[];
   unterschriften: { rolle: "vermieter" | "mieter"; titel: string; name: string | null; vorhanden: boolean }[];
+  /** Unterschriften liegen auf Papier vor (statt gezeichneter Unterschriften); Dokument = Scan, falls angegeben und vorhanden. */
+  papier: { am: string; hinweis: string; dokument: { id: string; titel: string } | null } | null;
   /** Dokument mit dem PDF des abgeschlossenen Protokolls (fehlt bei Entwürfen, alten Protokollen oder gelöschtem Dokument). */
   dokumentId: string | null;
 }
@@ -90,6 +92,13 @@ export function protokollAnsicht(p: ProtokollRoh): ProtokollAnsicht {
       { rolle: "vermieter", titel: "Vermieter", name: p.unterschriftVermieterName, vorhanden: !!p.unterschriftVermieterSha },
       { rolle: "mieter", titel: "Mieter", name: p.unterschriftMieterName, vorhanden: !!p.unterschriftMieterSha },
     ],
+    papier: p.papierUnterschriftHinweis
+      ? {
+          am: formatiereDatum(p.papierUnterschriftAm ?? p.datum),
+          hinweis: p.papierUnterschriftHinweis,
+          dokument: p.papierDokument ?? null,
+        }
+      : null,
     dokumentId: p.dokumentId,
   };
 }

@@ -2,6 +2,42 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.24 – 20.12.2026
+
+Ein KI-Assistent kann Übergabeprotokolle als Entwurf über MCP und REST eintragen, z. B. aus einem alten
+Papierprotokoll. Abschließen geht weiter nur in der App – neu auch mit „Unterschriften liegen auf Papier vor“.
+
+### Schnittstellen
+
+- Neue MCP-Werkzeuge (nur mit Schreib-Key): **create_uebergabeprotokoll** (Entwurf am Mietverhältnis mit Art, Datum,
+  Anwesenden, Räumen mit Zustand und Mängeln, Schlüsseln, Zählerständen und Bemerkungen in einem Aufruf) und
+  **update_uebergabeprotokoll** (nur Entwürfe, mit `base_version`; Räume, Schlüssel und Zählerstände ersetzen jeweils
+  die ganze Liste). **get_uebergabeprotokoll** liefert den vollständigen Entwurf zur Kontrolle.
+- Fotos: `anfordern_dokument_upload` und `upload_dokument` mit dem neuen Ziel `uebergabeprotokollId` (optional
+  `raumIndex`, `beschriftung`) – mit den Grenzen für Protokoll-Fotos (JPEG, PNG, WebP, 25 MB, 40 je Protokoll).
+- REST: `POST`/`PATCH /api/v1/uebergabeprotokolle`, `POST /api/v1/uebergabeprotokolle/{id}/fotos`.
+- Abschließen, Unterschreiben, Fotos entfernen, Verwerfen und Löschen gibt es über Schnittstellen nicht; die
+  Server-Anweisungen und Werkzeugbeschreibungen sagen: „Der Assistent legt den Entwurf an; ein Mensch prüft und
+  schließt ihn in der App ab.“ Ein abgeschlossenes Protokoll ist auch für Keys unveränderlich.
+
+### Oberfläche
+
+- Per Key eingetragene Entwürfe sind am Mietverhältnis und auf der Protokollseite als „von Assistent/Programm
+  eingetragen – bitte prüfen“ gekennzeichnet (aus dem Änderungsprotokoll).
+- Abschließen mit **Unterschriften liegen auf Papier vor**: Hinweis (Pflicht), Datum, optional der Scan am
+  Mietverhältnis; Ansicht und PDF zeigen „Auf Papier unterschrieben am … (siehe Dokument …)“ statt der Unterschriften.
+- Hilfe: „Zähler und Übergabeprotokoll“ und „API-Keys, REST und MCP“ mit dem Ablauf für den Assistenten.
+
+### Datenbank
+
+- Migration `protokoll_mcp`: drei Spalten für die Unterschriften auf Papier; die Prüfbedingung für abgeschlossene
+  Protokolle erlaubt sie (nur gelockert).
+
+### Rechtliches
+
+- Datenschutzerklärung und Nutzungsbedingungen nennen das Eintragen von Übergabeprotokoll-Entwürfen durch Programme
+  und KI-Assistenten (Fassung 3).
+
 ## 0.2.22 – 20.12.2026
 
 Ein KI-Assistent kann Dokumente über MCP hochladen, lesen und selbst zuordnen.

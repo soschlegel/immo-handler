@@ -1,5 +1,6 @@
 // Zähler, Zählerstände und Übergabeprotokolle über REST (/api/v1/…) und MCP gegen DATABASE_URL_TEST: Lesen mit
-// Filtern, Anlegen, Ändern mit base_version, Nebenwege (kein DELETE, READ-Key, Protokoll nur lesend).
+// Filtern, Anlegen, Ändern mit base_version, Nebenwege (kein DELETE, READ-Key). Protokolle schreiben:
+// uebergabe-mcp.db.test.ts.
 
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
@@ -105,7 +106,7 @@ describe.skipIf(!hatTestDatenbank)("Zähler und Übergabeprotokolle über REST u
     expect((await einzel.DELETE()).status).toBe(405);
   });
 
-  it("REST: Übergabeprotokolle nur lesend, ohne Bilddaten", async () => {
+  it("REST: Übergabeprotokolle lesen, ohne Bilddaten; READ-Key schreibt nicht", async () => {
     const { mv } = await bestand();
     const { key } = await neuerKey(n.editor, "WRITE");
     const p = await legeUebergabeprotokollAn(n.editor.sitzung, mv.id, { art: "EINZUG", datum: "2024-01-01" });
@@ -116,11 +117,12 @@ describe.skipIf(!hatTestDatenbank)("Zähler und Übergabeprotokolle über REST u
     expect(e).toMatchObject({ status: "ENTWURF", unterschriftMieter: { name: null, vorhanden: false }, zaehlerstaende: [] });
     expect((e.raeume as unknown[]).length).toBe(5);
     expect(JSON.stringify(e)).not.toMatch(/sha|Sha/);
-    expect((await lege("uebergabeprotokolle", key, { mietverhaeltnisId: mv.id, art: "AUSZUG" })).status).toBe(403);
-    expect((await aendere("uebergabeprotokolle", p.id, key, { base_version: 1, bemerkungen: "x" })).status).toBe(403);
+    const lesen = await neuerKey(n.editor, "READ");
+    expect((await lege("uebergabeprotokolle", lesen.key, { mietverhaeltnisId: mv.id, art: "AUSZUG" })).status).toBe(403);
+    expect((await aendere("uebergabeprotokolle", p.id, lesen.key, { base_version: 1, bemerkungen: "x" })).status).toBe(403);
   });
 
-  it("MCP: Werkzeuge für Zähler und Stände; Protokolle nur lesend", async () => {
+  it("MCP: Werkzeuge für Zähler und Stände; Protokolle lesen und als Entwurf schreiben", async () => {
     const { wohnung, mv } = await bestand();
     const { key } = await neuerKey(n.editor, "WRITE");
     const lesen = await neuerKey(n.admin, "READ");
@@ -138,7 +140,9 @@ describe.skipIf(!hatTestDatenbank)("Zähler und Übergabeprotokolle über REST u
     ]) {
       expect(namen).toContain(w);
     }
-    expect(namen.filter((t) => t.includes("uebergabe"))).toEqual(["liste_uebergabeprotokolle", "get_uebergabeprotokoll"]);
+    expect(namen.filter((t) => t.includes("uebergabe")).sort()).toEqual(
+      ["liste_uebergabeprotokolle", "get_uebergabeprotokoll", "create_uebergabeprotokoll", "update_uebergabeprotokoll"].sort(),
+    );
     expect(namen.filter((t) => t.startsWith("delete_"))).toEqual([]);
     const lesNamen = (await (await verbinde(lesen.key)).listTools()).tools.map((t) => t.name);
     expect(lesNamen.filter((t) => /zaehler/.test(t)).sort()).toEqual(["get_zaehler", "get_zaehlerstand", "liste_zaehler", "liste_zaehlerstaende"]);
@@ -153,7 +157,8 @@ describe.skipIf(!hatTestDatenbank)("Zähler und Übergabeprotokolle über REST u
     const p = await legeUebergabeprotokollAn(n.editor.sitzung, mv.id, { art: "EINZUG" });
     const g = (await client.callTool({ name: "get_uebergabeprotokoll", arguments: { id: p.id } })) as Inhalt;
     expect((g.structuredContent?.daten as { status: string }).status).toBe("ENTWURF");
-    const verboten = (await client
+    const lesClient = await verbinde(lesen.key);
+    const verboten = (await lesClient
       .callTool({ name: "update_uebergabeprotokoll", arguments: { id: p.id, base_version: 1 } })
       .catch((e: unknown) => ({ isError: true, content: [{ type: "text", text: String(e) }] }))) as Inhalt;
     expect(verboten.isError).toBe(true);

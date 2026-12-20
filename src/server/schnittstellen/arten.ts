@@ -93,6 +93,8 @@ export interface Art {
   aendern?(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown): Promise<unknown>;
   /** Unterpfade je Objekt (nur REST). */
   unterpfade?: Record<string, Unterpfad>;
+  /** Zusatz zur Beschreibung der MCP-Werkzeuge create_… bzw. update_… (z. B. was nur die Web-Oberfläche kann). */
+  hinweisSchreiben?: string;
 }
 
 /** Ruft einen Dienst und setzt Feldnamen in dessen Eingabefehlern nach außen um. */

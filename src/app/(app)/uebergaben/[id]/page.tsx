@@ -8,6 +8,7 @@ import type { AufnahmeDaten } from "@/components/uebergabe/typen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
+import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { UEBERGABE_ART_BEZEICHNUNG } from "@/lib/uebergabe";
@@ -15,6 +16,7 @@ import { letzterFruehererStand, ZAEHLER_ART_BEZEICHNUNG } from "@/lib/zaehler";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
+import { listeDokumente } from "@/server/dienste/dokumente";
 import { protokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
 import { darfProtokollAufnehmen, holeUebergabeprotokoll, type ProtokollRoh } from "@/server/dienste/uebergabeprotokolle";
 import { erzeugeUebergabePdfAktion, loescheUebergabeAktion } from "../aktionen";
@@ -22,7 +24,7 @@ import { erzeugeUebergabePdfAktion, loescheUebergabeAktion } from "../aktionen";
 export const metadata: Metadata = { title: "Übergabeprotokoll" };
 
 /** Daten für die Aufnahme: Zähler der Wohnung (ohne vor der Übergabe ausgebaute), letzter Stand vor dem Datum als Hinweis. */
-function aufnahmeDaten(p: ProtokollRoh, vermieterName: string): AufnahmeDaten {
+function aufnahmeDaten(p: ProtokollRoh, vermieterName: string, dokumente: AufnahmeDaten["dokumente"]): AufnahmeDaten {
   const erfasst = new Set(p.zaehlerangaben.map((a) => a.zaehlerId));
   return {
     id: p.id,
@@ -58,7 +60,20 @@ function aufnahmeDaten(p: ProtokollRoh, vermieterName: string): AufnahmeDaten {
       mieter: { name: p.unterschriftMieterName ?? "", vorhanden: !!p.unterschriftMieterSha },
     },
     namenVorschlag: { vermieter: vermieterName, mieter: p.mietverhaeltnis.mieter.map((m) => m.name).join(", ") },
+    dokumente,
   };
+}
+
+/** Kennzeichnung eines Entwurfs, den ein Programm bzw. KI-Assistent über einen API-Key eingetragen hat (aus dem AuditLog). */
+function PerKeyHinweis({ perKey }: { perKey: NonNullable<Awaited<ReturnType<typeof holeUebergabeprotokoll>>["perKey"]> }) {
+  const zuletzt = perKey.zuletzt.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
+  return (
+    <Meldung ton="hinweis" className="mx-auto mb-5 max-w-2xl">
+      Von einem Assistenten oder Programm eingetragen (API-Key {perKey.keyPraefix ?? "–"}, zuletzt am {zuletzt}) – bitte alle Angaben
+      vor dem Abschließen mit dem Original vergleichen. Liegen die Unterschriften nur auf Papier vor, im letzten Schritt
+      „Unterschriften liegen auf Papier vor“ wählen.
+    </Meldung>
+  );
 }
 
 export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/[id]">) {
@@ -80,10 +95,15 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
   const dateiBasis = `/api/uebergaben/${p.id}`;
 
   if (p.status === "ENTWURF" && darfProtokollAufnehmen(akteur)) {
+    const dokumente = await listeDokumente(akteur, { art: "mietverhaeltnis", id: p.mietverhaeltnisId });
     return (
       <>
         <Seitenkopf vorzeile={vorzeile} titel={`Übergabe ${UEBERGABE_ART_BEZEICHNUNG[p.art]}`} beschreibung={`${w.wohnobjekt.name} · ${w.bezeichnung} · ${ansicht.mieter.join(", ")}`} />
-        <Aufnahme daten={aufnahmeDaten(p, akteur.nutzer.name ?? "")} zusammenfassung={<ProtokollAnsicht ansicht={ansicht} dateiBasis={dateiBasis} />} />
+        {p.perKey && <PerKeyHinweis perKey={p.perKey} />}
+        <Aufnahme
+          daten={aufnahmeDaten(p, akteur.nutzer.name ?? "", dokumente.map((d) => ({ id: d.id, titel: d.titel })))}
+          zusammenfassung={<ProtokollAnsicht ansicht={ansicht} dateiBasis={dateiBasis} />}
+        />
       </>
     );
   }
@@ -143,9 +163,10 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
           </>
         }
       />
+      {p.status === "ENTWURF" && p.perKey && <PerKeyHinweis perKey={p.perKey} />}
       <Karte className="max-w-3xl">
         <KarteInhalt className="py-5">
-          <ProtokollAnsicht ansicht={ansicht} dateiBasis={dateiBasis} />
+          <ProtokollAnsicht ansicht={ansicht} dateiBasis={dateiBasis} dokumentBasis="/api/dokumente" />
         </KarteInhalt>
       </Karte>
     </>
