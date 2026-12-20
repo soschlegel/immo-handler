@@ -59,6 +59,25 @@ export function suchform(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("de");
 }
 
+const FIRMA = /(?:^|\s)(gmbh|mbh|ag|kg|ug|ohg|gbr|se|e\.\s?v\.|e\.\s?k\.|co\.?|stiftung|verein|genossenschaft|eg)(?:\s|$|\.)/i;
+
+/**
+ * Sortierschlüssel „Nachname zuerst“ für einen Namen, der in einem Feld erfasst ist: das letzte Wort gilt als
+ * Nachname („Dr. Anna-Lena von Hohenberg“ → „Hohenberg Dr. Anna-Lena von“). Steht ein Komma im Namen
+ * („Müller, Hans“) oder sieht er nach einer Firma aus („Beispiel GmbH“), bleibt er, wie er ist.
+ */
+export function nachnameZuerst(name: string): string {
+  const n = name.trim().replace(/\s+/g, " ");
+  if (n.includes(",") || FIRMA.test(n)) return n;
+  const i = n.lastIndexOf(" ");
+  return i < 0 ? n : `${n.slice(i + 1)} ${n.slice(0, i)}`;
+}
+
+/** Sortierschlüssel für mehrere Mieter eines Mietverhältnisses: jeder Name mit dem Nachnamen zuerst. */
+export function namenNachNachname(namen: readonly string[]): string {
+  return namen.map(nachnameZuerst).join(", ");
+}
+
 type Schluessel = string | number | null;
 
 /**

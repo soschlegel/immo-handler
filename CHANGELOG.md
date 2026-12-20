@@ -8,6 +8,7 @@ Zwei neue Listen im Bestand: alle Wohnungen und alle Mieter auf einen Blick.
 
 ### Oberfläche
 
+- Die Spalte „Mieter“ beider Listen sortiert nach dem **Nachnamen** (letztes Wort des Namens; Firmen und Namen mit Komma wie erfasst).
 - **Wohnungen** (`/wohnungen`): alle Wohnungen über alle Wohnobjekte mit Lage, Wohnfläche und aktuellem Mieter
   („nicht vermietet“, bei künftigem Beginn „ab TT.MM.JJJJ“); oben Anzahl, davon vermietet und leer, Summe der
   Wohnfläche. Filter Wohnobjekt und vermietet/leer, Sortierung nach Wohnobjekt, Wohnung, Fläche oder Mieter per Klick

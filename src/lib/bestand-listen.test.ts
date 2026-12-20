@@ -96,18 +96,18 @@ describe("Mieterliste", () => {
   });
 
   it("Filter Status, Wohnobjekt und Name (ohne Umlaut-Unterschied)", () => {
-    expect(ids(mietverhaeltnisseFuerListe(liste, leseMieterParameter({}), heute))).toEqual(["laufend", "endetHeute"]);
+    expect(ids(mietverhaeltnisseFuerListe(liste, leseMieterParameter({}), heute))).toEqual(["endetHeute", "laufend"]);
     expect(ids(mietverhaeltnisseFuerListe(liste, leseMieterParameter({ status: "frueher" }), heute))).toEqual(["frueher"]);
     expect(ids(mietverhaeltnisseFuerListe(liste, leseMieterParameter({ status: "kuenftig" }), heute))).toEqual(["kuenftig"]);
-    expect(ids(mietverhaeltnisseFuerListe(liste, leseMieterParameter({ status: "alle", objekt: "b" }), heute))).toEqual(["endetHeute", "kuenftig"]);
+    expect(ids(mietverhaeltnisseFuerListe(liste, leseMieterParameter({ status: "alle", objekt: "b" }), heute))).toEqual(["kuenftig", "endetHeute"]);
     expect(ids(mietverhaeltnisseFuerListe(liste, leseMieterParameter({ status: "alle", name: "ozdem" }), heute))).toEqual(["laufend"]);
     expect(ids(mietverhaeltnisseFuerListe(liste, leseMieterParameter({ status: "alle", name: "ANNA" }), heute))).toEqual(["laufend"]);
   });
 
-  it("Sortierung nach Mieter (deutsch), Wohnung, Beginn", () => {
+  it("Sortierung nach Mieter (Nachname, deutsch), Wohnung, Beginn", () => {
     const alle = (sort: string) => ids(mietverhaeltnisseFuerListe(liste, leseMieterParameter({ status: "alle", sort }), heute));
-    expect(alle("mieter")).toEqual(["laufend", "endetHeute", "frueher", "kuenftig"]);
-    expect(alle("-mieter")).toEqual(["kuenftig", "frueher", "endetHeute", "laufend"]);
+    expect(alle("mieter")).toEqual(["kuenftig", "frueher", "endetHeute", "laufend"]);
+    expect(alle("-mieter")).toEqual(["laufend", "endetHeute", "frueher", "kuenftig"]);
     expect(alle("wohnung")).toEqual(["endetHeute", "kuenftig", "frueher", "laufend"]);
     expect(alle("beginn")).toEqual(["frueher", "endetHeute", "laufend", "kuenftig"]);
     expect(alle("-beginn")).toEqual(["kuenftig", "laufend", "endetHeute", "frueher"]);

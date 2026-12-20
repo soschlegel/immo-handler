@@ -1,6 +1,6 @@
 // Seite /wohnungen: Filter (Wohnobjekt, vermietet/leer), Sortierung und Summen über alle Wohnungen. Reine Funktionen.
 
-import { auswahl, leseSortierung, parameter, sortiere, type Sortierung, type Suchparameter } from "./listen";
+import { auswahl, leseSortierung, namenNachNachname, parameter, sortiere, type Sortierung, type Suchparameter } from "./listen";
 
 export const WOHNUNG_SPALTEN = ["objekt", "bezeichnung", "flaeche", "mieter"] as const;
 export type WohnungSpalte = (typeof WOHNUNG_SPALTEN)[number];
@@ -53,7 +53,7 @@ export function wohnungenFuerListe<T extends WohnungsZeile>(liste: readonly T[],
       case "flaeche":
         return [w.wohnflaecheQm, ...grund];
       case "mieter":
-        return [w.aktuell ? w.aktuell.mieter.join(", ") : null, ...grund];
+        return [w.aktuell ? namenNachNachname(w.aktuell.mieter) : null, ...grund];
     }
   };
   return sortiere(gefiltert, schluessel, p.sortierung.richtung);

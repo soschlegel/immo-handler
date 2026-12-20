@@ -88,3 +88,21 @@ describe("sortiere", () => {
     expect(liste).toEqual(kopie);
   });
 });
+
+describe("Nachname zuerst", () => {
+  it("nimmt das letzte Wort als Nachnamen", async () => {
+    const { nachnameZuerst, namenNachNachname } = await import("./listen");
+    expect(nachnameZuerst("Mia Müller")).toBe("Müller Mia");
+    expect(nachnameZuerst("Dr. Anna-Lena von Hohenberg")).toBe("Hohenberg Dr. Anna-Lena von");
+    expect(nachnameZuerst("  Cher ")).toBe("Cher");
+    expect(nachnameZuerst("Müller, Hans")).toBe("Müller, Hans");
+    expect(nachnameZuerst("Beispiel Vermietung GmbH")).toBe("Beispiel Vermietung GmbH");
+    expect(namenNachNachname(["Jürgen Özdemir", "Anna-Lena Abel"])).toBe("Özdemir Jürgen, Abel Anna-Lena");
+  });
+
+  it("sortiert Mieter nach Nachname statt Vorname", async () => {
+    const { nachnameZuerst, sortiere } = await import("./listen");
+    const namen = ["Zoë Abel", "Björn Österreich", "Anna Zimmer", "Elif Çelik"];
+    expect(sortiere(namen, (n) => [nachnameZuerst(n)], "auf")).toEqual(["Zoë Abel", "Elif Çelik", "Björn Österreich", "Anna Zimmer"]);
+  });
+});

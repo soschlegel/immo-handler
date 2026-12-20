@@ -1,7 +1,7 @@
 // Seite /mieter: eine Zeile je Mietverhältnis („Mieter A hat von–bis in Wohnung B gewohnt“). Filter Status
 // (Standard „aktuell“), Wohnobjekt und Name; Sortierung nach Mieter, Wohnung oder Beginn. Reine Funktionen.
 
-import { auswahl, leseSortierung, parameter, sortiere, suchform, type Sortierung, type Suchparameter } from "./listen";
+import { auswahl, leseSortierung, namenNachNachname, parameter, sortiere, suchform, type Sortierung, type Suchparameter } from "./listen";
 import { mietStatus, type MietStatus } from "./zeitraum";
 
 export const MIETER_SPALTEN = ["mieter", "wohnung", "beginn"] as const;
@@ -59,7 +59,8 @@ export function mietverhaeltnisseFuerListe<T extends MietverhaeltnisZeile>(
         (!suche || mv.mieter.some((m) => suchform(m.name).includes(suche))),
     );
   const wohnung = (mv: T) => `${mv.wohnung.wohnobjekt.name} · ${mv.wohnung.bezeichnung}`;
-  const namen = (mv: T) => mv.mieter.map((m) => m.name).join(", ");
+  // Sortiert wird nach dem Nachnamen (letztes Wort des Namens), angezeigt wird der Name wie erfasst.
+  const namen = (mv: T) => namenNachNachname(mv.mieter.map((m) => m.name));
   const schluessel = (mv: MieterListenEintrag<T>): (string | number | null)[] => {
     switch (p.sortierung.spalte) {
       case "mieter":
