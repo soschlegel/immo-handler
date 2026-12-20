@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { leseDatum } from "./datum";
-import { aktuelles, endeVorBeginn, findeUeberschneidung, istAktuell, ueberschneiden, zeitstrahl } from "./zeitraum";
+import { aktuelles, endeVorBeginn, findeUeberschneidung, istAktuell, mietStatus, ueberschneiden, zeitstrahl } from "./zeitraum";
 
 const d = (s: string) => leseDatum(s)!;
 const z = (beginn: string, ende: string | null, id = beginn) => ({ id, beginn: d(beginn), ende: ende ? d(ende) : null });
@@ -59,6 +59,19 @@ describe("istAktuell", () => {
   it("aktuelles sucht das passende Element", () => {
     expect(aktuelles([z("2020-01-01", "2020-12-31", "alt"), z("2025-01-01", null, "neu")], heute)?.id).toBe("neu");
     expect(aktuelles([z("2020-01-01", "2020-12-31")], heute)).toBeNull();
+  });
+});
+
+describe("mietStatus", () => {
+  const heute = d("2025-06-15");
+  it.each([
+    ["2025-06-15", null, "aktuell"],
+    ["2020-01-01", "2025-06-15", "aktuell"],
+    ["2020-01-01", "2025-06-14", "frueher"],
+    ["2025-06-16", null, "kuenftig"],
+    ["2025-07-01", "2026-06-30", "kuenftig"],
+  ] as const)("Beginn %s, Ende %s → %s", (beginn, ende, erwartet) => {
+    expect(mietStatus(z(beginn, ende), heute)).toBe(erwartet);
   });
 });
 

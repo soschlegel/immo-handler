@@ -137,10 +137,25 @@ describe.skipIf(!hatTestDatenbank)("Dokumente, Abrechnungen und Suche über REST
     const p1 = await patch(schreib, { base_version: 1, notiz: "geprüft" });
     expect(p1.status).toBe(200);
     expect((await json(p1)).daten).toMatchObject({ titel: "Aufzug", notiz: "geprüft", version: 2 });
-    const p2 = await patch(schreib, { base_version: 2, mietverhaeltnisId: b.mv.id, fuerMieter: true });
-    expect((await json(p2)).daten).toMatchObject({ mietverhaeltnisId: b.mv.id, wohnungId: null, fuerMieter: true, version: 3 });
+    // Freigabe für Mieter nur durch Menschen: über REST unbekanntes Feld (400), auch zusammen mit Umhängen
+    for (const fuerMieter of [true, false]) {
+      const verboten = await patch(schreib, { base_version: 2, mietverhaeltnisId: b.mv.id, fuerMieter });
+      expect(verboten.status).toBe(400);
+      expect((await json(verboten)).felder).toEqual({ fuerMieter: "Unbekanntes Feld." });
+    }
+    const p2 = await patch(schreib, { base_version: 2, mietverhaeltnisId: b.mv.id });
+    expect((await json(p2)).daten).toMatchObject({ mietverhaeltnisId: b.mv.id, wohnungId: null, fuerMieter: false, version: 3 });
     expect((await patch(schreib, { base_version: 2, titel: "alt" })).status).toBe(409);
-    expect((await patch(schreib, { base_version: 3, wohnungId: b.wohnung.id, fuerMieter: true })).status).toBe(400);
+    // Ein Mensch gibt frei (hier direkt in der Datenbank, damit das AuditLog unten nur Key-Einträge hat);
+    // über den Key bleibt die Freigabe lesbar und unverändert
+    await db.dokument.update({ where: { id: neu.id }, data: { fuerMieter: true, version: { increment: 1 } } });
+    const p3 = await patch(schreib, { base_version: 4, notiz: "freigegeben" });
+    expect((await json(p3)).daten).toMatchObject({ fuerMieter: true, notiz: "freigegeben", version: 5 });
+    expect((await json(await einzel.GET(anfrage(`dokumente/${neu.id}`, lese), ctx({ art: "dokumente", id: neu.id })))).daten.fuerMieter).toBe(true);
+    // Umhängen an die Wohnung über den Key: die Freigabe fällt weg (bisherige Regel), zurück an das Mietverhältnis
+    const p4 = await patch(schreib, { base_version: 5, wohnungId: b.wohnung.id });
+    expect((await json(p4)).daten).toMatchObject({ wohnungId: b.wohnung.id, fuerMieter: false, version: 6 });
+    expect((await json(await patch(schreib, { base_version: 6, mietverhaeltnisId: b.mv.id }))).daten).toMatchObject({ fuerMieter: false, version: 7 });
     expect((await patch(schreib, { base_version: 3, sha256: "x" })).status).toBe(400);
     expect((await patch(schreib, { titel: "ohne Version" })).status).toBe(400);
     expect((await patch(schreib, { base_version: 3, wohnungId: b.wohnung.id, mietverhaeltnisId: b.mv.id })).status).toBe(400);
@@ -363,6 +378,17 @@ describe.skipIf(!hatTestDatenbank)("Dokumente, Abrechnungen und Suche über REST
 
     const u = (await client.callTool({ name: "update_dokument", arguments: { id: dok.id, base_version: 1, titel: "Neu", kategorie: "PROTOKOLL" } })) as Inhalt;
     expect(u.structuredContent?.daten).toMatchObject({ titel: "Neu", kategorie: "PROTOKOLL", version: 2 });
+
+    // Freigabe für Mieter nur durch Menschen: nicht im Schema von update_dokument, Aufruf damit abgelehnt
+    const werkzeug = (await client.listTools()).tools.find((t) => t.name === "update_dokument")!;
+    expect(Object.keys(werkzeug.inputSchema.properties ?? {})).not.toContain("fuerMieter");
+    expect(JSON.stringify(werkzeug)).not.toMatch(/fuerMieter/);
+    const freigabe = await client
+      .callTool({ name: "update_dokument", arguments: { id: dok.id, base_version: 2, fuerMieter: true } })
+      .then((x) => x as Inhalt)
+      .catch((e: Error) => ({ content: [{ text: e.message }], isError: true }) as Inhalt);
+    expect(freigabe.isError).toBe(true);
+    expect((await db.dokument.findUniqueOrThrow({ where: { id: dok.id } })).version).toBe(2);
 
     const ua = (await client.callTool({ name: "update_abrechnung", arguments: { id: abr.id, base_version: 1, notiz: "geprüft" } })) as Inhalt;
     expect(ua.isError).toBeFalsy();

@@ -44,8 +44,8 @@ export default async function UebersichtSeite() {
 
   const kennzahlen = [
     { titel: "Wohnobjekte", icon: Building2, wert: String(zahlen.wohnobjekte), href: "/wohnobjekte" },
-    { titel: "Wohnungen", icon: DoorOpen, wert: String(zahlen.wohnungen), href: "/wohnobjekte" },
-    { titel: "Vermietet / leer", icon: KeyRound, wert: `${zahlen.vermietet} / ${zahlen.leer}` },
+    { titel: "Wohnungen", icon: DoorOpen, wert: String(zahlen.wohnungen), href: "/wohnungen" },
+    { titel: "Vermietet / leer", icon: KeyRound, wert: `${zahlen.vermietet} / ${zahlen.leer}`, href: "/mieter" },
     { titel: "Kaltmiete im Monat", icon: Wallet, wert: formatiereEuro(zahlen.kaltmieteCent) },
   ];
 

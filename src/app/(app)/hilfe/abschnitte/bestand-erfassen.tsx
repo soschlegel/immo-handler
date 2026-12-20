@@ -32,6 +32,13 @@ export const BestandErfassen: HilfeAbschnitt = {
           letzten Miettag eintragen.
         </li>
       </ol>
+      <p className="mt-3">
+        Zum Nachsehen ohne Umweg über das Wohnobjekt: <strong>Wohnungen</strong> listet alle Wohnungen mit Lage,
+        Wohnfläche und aktuellem Mieter (oben die Summen), <strong>Mieter</strong> zeigt je Mietverhältnis, wer von
+        wann bis wann in welcher Wohnung wohnt oder gewohnt hat – zuerst die aktuellen, über den Filter auch frühere
+        und künftige. Beide Listen lassen sich nach Wohnobjekt filtern und per Klick auf die Spaltenüberschrift
+        sortieren; die Adresse mit Filter kann man als Lesezeichen speichern.
+      </p>
       <p className="mt-3 text-gedaempft">
         Beträge in Euro eingeben, z. B. „850“ oder „1.234,56“. Hat jemand anderes dieselben Daten inzwischen
         geändert, erscheint ein Hinweis; dann die Seite neu laden und die Änderung wiederholen.

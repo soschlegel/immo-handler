@@ -101,6 +101,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["aendereWohnobjekt", (a) => wohnobjekte.aendereWohnobjekt(a, b.objekt.id, 1, { name: "X" })],
       ["loescheWohnobjekt", (a) => wohnobjekte.loescheWohnobjekt(a, b.objekt.id)],
       ["listeWohnungen", (a) => wohnungen.listeWohnungen(a)],
+      ["listeWohnungenMitMietern", (a) => wohnungen.listeWohnungenMitMietern(a)],
       ["holeWohnung", (a) => wohnungen.holeWohnung(a, b.wohnungA.id)],
       ["legeWohnungAn", (a) => wohnungen.legeWohnungAn(a, b.objekt.id, { bezeichnung: "X" })],
       ["aendereWohnung", (a) => wohnungen.aendereWohnung(a, b.wohnungA.id, 1, { bezeichnung: "X" })],

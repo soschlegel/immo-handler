@@ -5,7 +5,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
 import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ORT_FELD, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
-import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
@@ -27,6 +27,17 @@ import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 
 const UNBEKANNT = "Dieses Dokument gibt es nicht.";
 const MELDUNG_ORT = "Bitte genau einen Ort angeben (Wohnobjekt, Wohnung, Mietverhältnis oder Abrechnung).";
+export const MELDUNG_FREIGABE_NUR_MENSCH =
+  "Die Freigabe für Mieter ändert nur ein Mensch in der Web-Oberfläche, nicht ein API-Key oder Assistent.";
+
+/**
+ * Freigabe für Mieter nur durch Menschen (Entscheidung des Eigentümers, 0.2.23): Ein Key-Akteur darf sie weder
+ * beim Anlegen setzen noch beim Ändern angeben. 403 statt 400, weil die Eingabe an sich gültig ist und es allein
+ * am Akteur liegt (wie „Verwaltung nie über Keys“). Die Schnittstellen kennen das Feld ohnehin nicht mehr.
+ */
+function verbieteFreigabeUeberKey(akteur: Akteur, angegeben: boolean) {
+  if (angegeben && akteur.art === "key") throw new VerbotenFehler(MELDUNG_FREIGABE_NUR_MENSCH);
+}
 
 /** Felder für Listen (ohne Text und KI-Ergebnis). */
 const LISTEN_FELDER = {
@@ -199,6 +210,7 @@ export function pruefeNeuesDokument(eingabe: unknown) {
 export async function pruefeDokumentZiel(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const neu = pruefeNeuesDokument(eingabe);
+  verbieteFreigabeUeberKey(akteur, neu.daten.fuerMieter === true);
   await db.$transaction(async (tx) => {
     const { freigabeErlaubt } = await pruefeOrt(tx, neu.ort);
     if (neu.daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
@@ -218,6 +230,7 @@ export async function erzeugeDokument(
   herkunft?: Record<string, string>,
 ) {
   const { daten, ort } = neu;
+  verbieteFreigabeUeberKey(akteur, daten.fuerMieter === true);
   const { freigabeErlaubt } = await pruefeOrt(tx, ort);
   if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
   const dok = await tx.dokument.create({
@@ -286,6 +299,7 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
   const version = pruefeVersion(baseVersion);
   const roh = alsObjekt(eingabe);
   const daten = pruefe(dokumentAendernSchema, roh);
+  verbieteFreigabeUeberKey(akteur, daten.fuerMieter !== undefined);
   let ort: Ort | null = null;
   if (hatOrtAngabe(roh)) {
     ort = leseOrt(roh);

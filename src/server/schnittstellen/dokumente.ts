@@ -134,12 +134,12 @@ const META_FELDER: Felder = {
 
 const ORT_BESCHREIBUNG = "Umhängen: genau einer von wohnobjektId, wohnungId, mietverhaeltnisId, abrechnungId.";
 
+/**
+ * Felder beim Ändern über REST und MCP. Ohne `fuerMieter`: Die Freigabe für Mieter ändert nur ein Mensch in der
+ * Web-Oberfläche (Entscheidung des Eigentümers, 0.2.23); das Feld ist hier unbekannt (400), lesen bleibt.
+ */
 export const DOKUMENT_AENDERN_FELDER: Felder = {
   ...META_FELDER,
-  fuerMieter: z
-    .boolean({ error: "Bitte true oder false angeben." })
-    .optional()
-    .describe("Für Mieter sichtbar (nur am Mietverhältnis, an Nebenkostenabrechnungen und am Wohnobjekt)."),
   abrechnungsRolle: z
     .enum(ABRECHNUNGS_ROLLEN, { error: `Bitte eine Rolle angeben: ${ABRECHNUNGS_ROLLEN.join(", ")}.` })
     .nullable()

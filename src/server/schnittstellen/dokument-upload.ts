@@ -11,13 +11,12 @@ export const FELD_DATEI = "datei";
 /** Grenze für den ganzen Rumpf: Datei (25 MB) plus Platz für Metadaten und Trenner. */
 export const MAX_UPLOAD_BYTES = MAX_GROESSE + 256 * 1024;
 
-/** Erlaubte Textfelder (wie im Upload-Formular der Oberfläche). */
+/** Erlaubte Textfelder (wie im Upload-Formular der Oberfläche, ohne die Freigabe für Mieter: die setzt nur ein Mensch). */
 export const UPLOAD_TEXTFELDER = [
   "titel",
   "kategorie",
   "datum",
   "notiz",
-  "fuerMieter",
   "abrechnungsRolle",
   "wohnobjektId",
   "wohnungId",

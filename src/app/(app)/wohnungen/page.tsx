@@ -1,0 +1,133 @@
+import { DoorOpen, ListFilter } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { qm, WohnungsTabelle } from "@/components/listen/wohnungs-tabelle";
+import { Auswahl } from "@/components/ui/auswahl";
+import { buttonKlassen } from "@/components/ui/button";
+import { Karte } from "@/components/ui/karte";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { listenHref, naechsteSortierung, sortierungText, type Suchparameter } from "@/lib/listen";
+import {
+  leseWohnungsParameter,
+  WOHNUNG_STANDARD_SORTIERUNG,
+  wohnungenFuerListe,
+  wohnungsSummen,
+  type WohnungSpalte,
+} from "@/lib/wohnungs-liste";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
+import { listeWohnungenMitMietern } from "@/server/dienste/wohnungen";
+
+export const metadata: Metadata = { title: "Wohnungen" };
+
+const BELEGUNG_OPTIONEN = [
+  { wert: "vermietet", text: "vermietet" },
+  { wert: "leer", text: "leer (nicht vermietet)" },
+];
+
+const SORTIER_OPTIONEN = [
+  { wert: "objekt", text: "Wohnobjekt A–Z" },
+  { wert: "bezeichnung", text: "Wohnung A–Z" },
+  { wert: "-flaeche", text: "Fläche, größte zuerst" },
+  { wert: "flaeche", text: "Fläche, kleinste zuerst" },
+  { wert: "mieter", text: "Mieter A–Z" },
+];
+
+export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnungen">) {
+  const akteur = await akteurFuerSeite();
+  const p = leseWohnungsParameter((await searchParams) as Suchparameter);
+  const [alle, objekte] = await Promise.all([listeWohnungenMitMietern(akteur), listeWohnobjekte(akteur)]);
+  const objekt = objekte.find((o) => o.id === p.objekt);
+  const params = { ...p, objekt: objekt ? p.objekt : "" };
+  const liste = wohnungenFuerListe(alle, params);
+  const summen = wohnungsSummen(liste);
+  const gefiltert = Boolean(params.objekt) || params.belegung !== "alle";
+  const sortText = sortierungText(params.sortierung);
+  const standardSort = sortierungText(WOHNUNG_STANDARD_SORTIERUNG);
+  const werte = { objekt: params.objekt, belegung: params.belegung, sort: sortText };
+  const standard = { belegung: "alle", sort: standardSort };
+  const sortHref = (spalte: WohnungSpalte) =>
+    listenHref("/wohnungen", { ...werte, sort: sortierungText(naechsteSortierung(params.sortierung, spalte)) }, standard);
+  const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
+  const sortOptionen = SORTIER_OPTIONEN.some((o) => o.wert === sortText)
+    ? SORTIER_OPTIONEN
+    : [...SORTIER_OPTIONEN, { wert: sortText, text: "wie in der Tabelle gewählt" }];
+
+  if (alle.length === 0) {
+    return (
+      <>
+        <Seitenkopf titel="Wohnungen" beschreibung="Alle Wohnungen über alle Wohnobjekte." />
+        <LeererZustand
+          icon={DoorOpen}
+          titel="Noch keine Wohnung"
+          text="Wohnungen legen Sie im jeweiligen Wohnobjekt an."
+          aktion={
+            <Link href="/wohnobjekte" className={buttonKlassen("primaer")}>
+              Zu den Wohnobjekten
+            </Link>
+          }
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Seitenkopf
+        titel="Wohnungen"
+        beschreibung="Alle Wohnungen über alle Wohnobjekte, mit dem aktuellen Mieter. Neue Wohnungen legen Sie im Wohnobjekt an."
+      />
+      <div className="max-w-6xl">
+        <Karte className="mb-4 p-4">
+          <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
+            <label className={feld}>
+              Wohnobjekt
+              <Auswahl name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} leer="alle" defaultValue={params.objekt} />
+            </label>
+            <label className={feld}>
+              Vermietung
+              <Auswahl name="belegung" optionen={BELEGUNG_OPTIONEN} leer="alle" defaultValue={params.belegung === "alle" ? "" : params.belegung} />
+            </label>
+            <label className={feld}>
+              Sortierung
+              <Auswahl name="sort" optionen={sortOptionen} defaultValue={sortText} />
+            </label>
+            <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2 lg:col-span-1">
+              {gefiltert && (
+                <Link href="/wohnungen" className={buttonKlassen("geist", "klein")}>
+                  Filter zurücksetzen
+                </Link>
+              )}
+              <button type="submit" className={buttonKlassen("primaer", "klein")}>
+                <ListFilter aria-hidden />
+                Anwenden
+              </button>
+            </div>
+          </form>
+        </Karte>
+        <p className="mb-3 text-sm text-gedaempft" aria-live="polite">
+          <span className="font-medium text-text">
+            {summen.anzahl} {summen.anzahl === 1 ? "Wohnung" : "Wohnungen"}
+          </span>
+          {gefiltert && " (gefiltert)"}
+          {summen.anzahl > 0 && (
+            <>
+              {` · davon ${summen.vermietet} vermietet, ${summen.leer} leer · `}
+              {qm(summen.flaecheQm)} Wohnfläche
+              {summen.ohneFlaeche > 0 && ` (${summen.ohneFlaeche} ohne Angabe)`}
+            </>
+          )}
+        </p>
+        {liste.length === 0 ? (
+          <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
+            <DoorOpen className="size-4 shrink-0" aria-hidden />
+            <p>Keine Wohnungen zu diesem Filter.</p>
+          </div>
+        ) : (
+          <WohnungsTabelle wohnungen={liste} sortierung={params.sortierung} sortHref={sortHref} />
+        )}
+      </div>
+    </>
+  );
+}

@@ -2,6 +2,30 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.23 – 20.12.2026
+
+Zwei neue Listen im Bestand: alle Wohnungen und alle Mieter auf einen Blick.
+
+### Oberfläche
+
+- **Wohnungen** (`/wohnungen`): alle Wohnungen über alle Wohnobjekte mit Lage, Wohnfläche und aktuellem Mieter
+  („nicht vermietet“, bei künftigem Beginn „ab TT.MM.JJJJ“); oben Anzahl, davon vermietet und leer, Summe der
+  Wohnfläche. Filter Wohnobjekt und vermietet/leer, Sortierung nach Wohnobjekt, Wohnung, Fläche oder Mieter per Klick
+  auf die Spaltenüberschrift. Zeile führt zur Wohnung, der Mieter zum Mietverhältnis.
+- **Mieter** (`/mieter`): eine Zeile je Mietverhältnis – wer von wann bis wann in welcher Wohnung wohnt oder
+  gewohnt hat, mit Abzeichen „aktuell“, „früher“ oder „künftig“ und Kaltmiete. Filter Status (Standard aktuell),
+  Wohnobjekt und Name; Sortierung nach Mieter, Wohnung oder Beginn. Zeile führt zum Mietverhältnis.
+- Filter und Sortierung stehen in der Adresse (als Lesezeichen speicherbar); Namen mit Umlauten werden deutsch
+  sortiert. Beide Seiten in der Navigation unter „Bestand“; auf der Übersicht führen die Kacheln „Wohnungen“ und
+  „Vermietet / leer“ dorthin.
+
+### Schnittstellen
+
+- Die **Freigabe für Mieter** ändert nur noch ein Mensch in der Web-Oberfläche (Entscheidung des Eigentümers):
+  `PATCH /api/v1/dokumente/{id}`, der Upload über REST und das MCP-Werkzeug `update_dokument` nehmen `fuerMieter`
+  nicht mehr an (`400`, unbekanntes Feld); der Dienst lehnt eine Angabe über einen API-Key zusätzlich ab (`403`).
+  Lesen bleibt.
+
 ## 0.2.22 – 20.12.2026
 
 Ein KI-Assistent kann Dokumente über MCP hochladen, lesen und selbst zuordnen.
