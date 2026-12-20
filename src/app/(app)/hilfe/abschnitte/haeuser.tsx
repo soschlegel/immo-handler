@@ -34,7 +34,11 @@ export const Haeuser: HilfeAbschnitt = {
         </li>
         <li>
           <strong>Stellplatz oder Garage</strong>: Einheit der Art „Stellplatz“; vermieten geht wie bei Wohnungen. Den
-          Mietvertrag-Mustertext der App (Wohnraum) gibt es dafür nicht – einen eigenen Vertrag legen Sie als Dokument ab.
+          Mietvertrag-Mustertext der App (Wohnraum) gibt es dafür nicht (für ein Haus schon, siehe{" "}
+          <a href="#mietvertrag" className="text-akzent underline-offset-4 hover:underline">
+            Mietvertrag
+          </a>
+          ) – einen eigenen Vertrag legen Sie als Dokument ab.
           Ein Übergabeprotokoll beginnt mit dem einen Raum „Stellplatz / Garage“.
         </li>
       </ul>
@@ -51,6 +55,11 @@ export const Haeuser: HilfeAbschnitt = {
         Vermietung zählen sie nur für die Tage ohne Selbstnutzung (siehe{" "}
         <a href="#finanzen" className="text-akzent underline-offset-4 hover:underline">
           Finanzen und Steuer-Report
+        </a>
+        ); bei einem selbstständigen Haus gilt das auch für Buchungen am Wohnobjekt. Handwerkerrechnungen und
+        haushaltsnahe Dienstleistungen für die selbst genutzte Einheit kennzeichnen Sie an der Buchung nach § 35a (
+        <a href="#steuer-35a" className="text-akzent underline-offset-4 hover:underline">
+          mehr dazu
         </a>
         ). Eine Nebenkostenabrechnung an Mieter umfasst nur vermietete Zeiträume; die Hausgeld-Abrechnung (mit WEG) gibt
         es auch für selbst genutzte Einheiten.

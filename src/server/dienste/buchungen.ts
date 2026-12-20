@@ -2,6 +2,7 @@
 // Optional ein Mietverhältnis (nur bei Wohnungen, nur eines dieser Wohnung) und ein Beleg: ein Dokument
 // desselben Orts – bei einer Wohnung auch Dokumente ihrer Mietverhältnisse und Abrechnungen.
 // Lesen ab VIEWER, Anlegen und Ändern ab EDITOR, Löschen als Unterangabe (Web-Sitzung ab EDITOR, nie über Keys).
+// § 35a (Paket „steuer“): Kennzeichen und Lohnanteil nur bei Ausgaben, am Wohnobjekt nur bei genau einer Einheit.
 
 import type { Prisma } from "@/generated/prisma/client";
 import { steuerrelevantVorgabe } from "@/lib/finanzen";
@@ -22,6 +23,8 @@ export const PRO_SEITE = 50;
 export const MELDUNG_MV_FREMD = "Dieses Mietverhältnis gehört nicht zu dieser Wohnung.";
 export const MELDUNG_MV_OBJEKT = "Ein Mietverhältnis lässt sich nur bei Buchungen an einer Wohnung angeben.";
 export const MELDUNG_BELEG_FREMD = "Dieser Beleg gehört nicht zu diesem Ort.";
+export const MELDUNG_35A_OBJEKT =
+  "Ein Kennzeichen nach § 35a geht am Wohnobjekt nur, wenn es genau eine Einheit hat. Bitte an der Einheit buchen.";
 
 const MIT_BEZUG = {
   wohnobjekt: { select: { id: true, name: true } },
@@ -75,6 +78,11 @@ async function pruefeBezuege(tx: Tx, ort: FinanzOrt, daten: BuchungDaten) {
   if (daten.dokumentId) {
     const dok = await tx.dokument.findFirst({ where: { id: daten.dokumentId, ...belegBedingung(ort) }, select: { id: true } });
     if (!dok) throw new EingabeFehler({ dokumentId: MELDUNG_BELEG_FREMD });
+  }
+  // § 35a am Wohnobjekt nur bei genau einer Einheit: sie gilt dann als Buchung dieser Einheit (Steuer-Report).
+  if (daten.steuerermaessigung && ort.art === "wohnobjekt") {
+    const einheiten = await tx.wohnung.count({ where: { wohnobjektId: ort.id } });
+    if (einheiten !== 1) throw new EingabeFehler({ steuerermaessigung: MELDUNG_35A_OBJEKT });
   }
 }
 

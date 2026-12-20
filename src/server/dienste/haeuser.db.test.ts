@@ -102,7 +102,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „Häuser“ (Datenbank)", () => {
     const mvHaus = await legeMietverhaeltnisAn(editor, haus.id, { beginn: "2025-01-01", kaltmiete: "1500", mieter: mieterEingabe });
     const e = await legeMietvertragsentwurfAn(editor, mvHaus.id);
     const angaben = (await db.mietvertragsentwurf.findUniqueOrThrow({ where: { id: e.id } })).angaben as { mietsache: { art: string; artText: string } };
-    expect(angaben.mietsache).toMatchObject({ art: "ANDERES", artText: "das Haus" });
+    expect(angaben.mietsache).toMatchObject({ art: "HAUS" }); // Vorlage 1.1 (Paket „steuer“)
   });
 
   it("Nutzung heute in Listen und Kennzahlen: vermietet, selbst genutzt, leer", async () => {

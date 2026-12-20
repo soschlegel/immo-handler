@@ -86,7 +86,7 @@ export function schreibeInhalt(s, { version, stand }) {
   s.block(() => {
     s.titel("6  Finanzen und Steuer-Report");
     s.absatz(
-      "Darlehen mit Zins und Tilgung, Grundsteuer und alle Buchungen je Wohnung oder Haus. Daraus entsteht je Jahr ein Steuer-Report mit Einnahmen und Ausgaben (auch als CSV), der zeigt, zu welchen Buchungen noch ein Beleg fehlt. Steuern rechnet er nicht aus.",
+      "Darlehen mit Zins und Tilgung, Grundsteuer und alle Buchungen je Wohnung oder Haus. Daraus entsteht je Jahr ein Steuer-Report mit Einnahmen und Ausgaben (auch als CSV), der zeigt, zu welchen Buchungen noch ein Beleg fehlt. Selbst genutzte Zeiträume zählen taggenau anteilig heraus – bei einem selbstständigen Haus auch die Buchungen am Objekt –, und Handwerkerrechnungen oder haushaltsnahe Dienstleistungen für die eigene Nutzung (§ 35a EStG, z. B. die Montage einer PV-Anlage) stehen mit Lohnanteil in einem eigenen Teil. Steuern rechnet er nicht aus.",
     );
     s.bild("finanzen", 430);
   });
@@ -104,7 +104,7 @@ export function schreibeInhalt(s, { version, stand }) {
   s.block(() => {
     s.titel("8  Mietvertrag und Übergabeprotokoll");
     s.punkte([
-      "Mietvertrag erstellen: Ein Formular wird aus den vorhandenen Daten vorbelegt, die App prüft die Angaben und erzeugt den Wohnraummietvertrag als PDF.",
+      "Mietvertrag erstellen: Ein Formular wird aus den vorhandenen Daten vorbelegt, die App prüft die Angaben und erzeugt den Wohnraummietvertrag als PDF – für Häuser mit Grundstück und wählbaren Regelungen zu Garten, Winterdienst und Wartung.",
       "Übergabeprotokoll bei Ein- und Auszug am Handy: Zustand je Raum, Mängel mit Fotos, Schlüssel, Zählerstände und Unterschriften mit dem Finger. Abgeschlossen wird daraus ein unveränderliches PDF.",
       "Alte Papierprotokolle lassen sich nachtragen – auch durch einen KI-Assistenten als Entwurf – und mit dem Vermerk „auf Papier unterschrieben“ abschließen. Abschließen bleibt Sache des Menschen.",
     ]);

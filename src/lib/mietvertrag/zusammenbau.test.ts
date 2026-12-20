@@ -41,6 +41,15 @@ const VARIANTEN: [string, (a: Angaben) => void][] = [
   ["Anlagen", (a) => Object.assign(a.anlagen, { hausordnung: true, energieausweis: true, energieausweisDatum: "2024-05-01", datenschutz: true, weitere: "Grundriss" })],
   ["Sondervereinbarungen", (a) => (a.sondervereinbarungen = "Der Mieter darf den Garten nutzen.\n\nEin Fahrradstellplatz wird gestellt.")],
   ["Mietbeginn zur Monatsmitte", (a) => (a.mietzeit.beginn = "2027-02-15")],
+  ["Haus ohne Regelungen", (a) => (a.mietsache.art = "HAUS")],
+  [
+    "Haus, Teil des Grundstücks, alles beim Mieter",
+    (a) => {
+      a.mietsache.art = "HAUS";
+      Object.assign(a.haus, { grundstueck: "TEIL", grundstueckText: "Garten hinter dem Haus.", grundstueckFlaeche: "420", garten: "MIETER", wege: "MIETER", wartung: "MIETER" });
+    },
+  ],
+  ["Haus, alles beim Vermieter", (a) => ((a.mietsache.art = "HAUS"), Object.assign(a.haus, { garten: "VERMIETER", wege: "VERMIETER", wartung: "VERMIETER" }))],
 ];
 
 describe("Zusammenbau des Vertrags", () => {
@@ -138,6 +147,48 @@ describe("Zusammenbau des Vertrags", () => {
     expect(paragraph(vollstaendig(VARIANTEN[21][1]), "sonder")?.absaetze).toHaveLength(2);
     expect(p(VARIANTEN[22][1], "zahlung")).toContain("anteilig");
     expect(p(() => {}, "zahlung")).not.toContain("anteilig");
+  });
+
+  it("Haus (Vorlage 1.1): Mietsache mit Grundstück, „das Haus“ statt „die Wohnung“, Paragraph nur mit Regelungen", () => {
+    const ohne = vollstaendig((a) => (a.mietsache.art = "HAUS"));
+    expect(ids(ohne)).not.toContain("haus");
+    const ms = text(paragraph(ohne, "mietsache"));
+    expect(ms).toContain("Vermietet wird zu Wohnzwecken das Haus „WE 3“ (2. OG links) auf dem Grundstück Seeweg 1, 12345 Berlin.");
+    expect(ms).toContain("Mitvermietet ist das Grundstück mit Garten, Zugängen und Zufahrt zur alleinigen Nutzung.");
+    expect(ms).toContain("Das Haus hat 2,5 Zimmer.");
+    expect(ms).not.toContain("im Haus Seeweg");
+    const nurHaus = vollstaendig((a) => ((a.mietsache.art = "HAUS"), (a.mietsache.bezeichnung = "Haus"), (a.mietsache.lage = "")));
+    expect(text(paragraph(nurHaus, "mietsache"))).toContain("Vermietet wird zu Wohnzwecken das Haus auf dem Grundstück Seeweg 1");
+    expect(text(paragraph(ohne, "zustand"))).toContain("übergibt das Haus unrenoviert");
+    expect(text(paragraph(ohne, "erhaltung"))).toContain("Das Haus ist mit Rauchwarnmeldern");
+    expect(vertrag(ohne).anlagen[0]).toBe("Übergabeprotokoll (bei Übergabe des Hauses)");
+    const alles = vertrag(ohne).paragraphen.map(text).join("\n");
+    expect(alles).not.toMatch(/[Dd]ie Wohnung/);
+
+    const mieter = vollstaendig(VARIANTEN[24][1]);
+    expect(text(paragraph(mieter, "mietsache"))).toContain("nur folgender Teil mitvermietet: Garten hinter dem Haus. Den übrigen Teil");
+    expect(text(paragraph(mieter, "mietsache"))).toContain("etwa 420 m² groß");
+    const haus = text(paragraph(mieter, "haus"));
+    expect(haus).toContain("Rasen mähen");
+    expect(haus).toContain("örtlichen Satzung");
+    expect(haus).toContain("beauftragt die vorgeschriebenen Messungen");
+    expect(haus.match(/keine Kosten als Betriebskosten/g)).toHaveLength(2);
+    expect(paragraph(mieter, "haus")?.nummer).toBe(ids(mieter).indexOf("erhaltung") + 2);
+    const hinweise = pruefeAngaben(werteAus(mieter), { heute: HEUTE, vollstaendig: true });
+    expect(hinweise.filter((h) => h.stufe === "warnung").map((h) => h.feld)).toContain("haus.wartung");
+
+    const vermieter = text(paragraph(vollstaendig(VARIANTEN[25][1]), "haus"));
+    expect(vermieter).toContain("§ 2 Nr. 10 BetrKV, § 4");
+    expect(vermieter).toMatch(/den Zugang \(§ \d+\)/);
+  });
+
+  it("Haus: Teil des Grundstücks braucht eine Beschreibung; Wohnungstext bleibt wie in Vorlage 1.0", () => {
+    const a = vollstaendig((x) => ((x.mietsache.art = "HAUS"), (x.haus.grundstueck = "TEIL")));
+    expect(fehlerJeFeld(pruefeAngaben(werteAus(a), { heute: HEUTE, vollstaendig: true }))).toHaveProperty("haus.grundstueckText");
+    const wohnung = vollstaendig();
+    expect(text(paragraph(wohnung, "mietsache"))).toContain("„WE 3“ (2. OG links) im Haus Seeweg 1, 12345 Berlin.");
+    expect(text(paragraph(wohnung, "mietsache"))).toContain("Die Wohnung hat 2,5 Zimmer.");
+    expect(text(paragraph(wohnung, "zustand"))).toContain("übergibt die Wohnung unrenoviert in dem Zustand, in dem der Mieter sie besichtigt hat.");
   });
 
   it("Parteien, Unterschriften und Abschluss", () => {

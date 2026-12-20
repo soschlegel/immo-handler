@@ -16,9 +16,13 @@ function verlangeWebLesen(akteur: Akteur) {
 export async function ladeSteuerReport(akteur: Akteur, jahr: number): Promise<SteuerReport> {
   verlangeWebLesen(akteur);
   const [buchungen, grundsteuern, wohnungen, objekte, steuerPosten] = await Promise.all([
-    // Steuerrelevante Buchungen plus alle Grundsteuer-Buchungen (Regel „nie doppelt“ in berechneSteuerReport).
+    // Steuerrelevante Buchungen plus alle Grundsteuer-Buchungen (Regel „nie doppelt“ in berechneSteuerReport) und
+    // alle nach § 35a gekennzeichneten (Regel 5, unabhängig von „steuerrelevant“).
     db.buchung.findMany({
-      where: { datum: jahrBereich(jahr), OR: [{ steuerrelevant: true }, { kategorie: "GRUNDSTEUER" }] },
+      where: {
+        datum: jahrBereich(jahr),
+        OR: [{ steuerrelevant: true }, { kategorie: "GRUNDSTEUER" }, { steuerermaessigung: { not: null } }],
+      },
       include: { dokument: { select: { id: true, titel: true } } },
     }),
     db.grundsteuer.findMany({ where: { jahr }, select: { wohnungId: true, betragCent: true } }),

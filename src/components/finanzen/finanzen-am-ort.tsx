@@ -133,7 +133,7 @@ export async function FinanzenAmOrt({ akteur, ort, nurWennVorhanden = false }: {
   if (istWohnung) return <div className="max-w-5xl">{inhalt}</div>;
   return (
     <Karte aria-label="Darlehen und Buchungen am Objekt" role="region">
-      <KarteKopf titel="Darlehen und Buchungen am Objekt" beschreibung="Nicht einer Wohnung zugeordnet; im Steuer-Report getrennt ausgewiesen." />
+      <KarteKopf titel="Darlehen und Buchungen am Objekt" beschreibung="Nicht einer Einheit zugeordnet; im Steuer-Report getrennt ausgewiesen – hat das Objekt nur eine Einheit, anteilig wie deren Buchungen." />
       <KarteInhalt>{inhalt}</KarteInhalt>
     </Karte>
   );

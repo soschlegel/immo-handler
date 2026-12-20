@@ -5,7 +5,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RAEUME, RAUM_TEXT } from "@/lib/mietvertrag/angaben";
-import { Abschnitt, Feld, Meldungen, useFormular, Zwischentitel } from "./formular-felder";
+import { Abschnitt, Feld, Meldungen, useFormular, Wahl, Zwischentitel } from "./formular-felder";
 
 /** Knopf zum Entfernen einer Zeile einer Liste. */
 export function Entfernen({ beschriftung, onClick }: { beschriftung: string; onClick: () => void }) {
@@ -73,6 +73,7 @@ export function AbschnittMietsache() {
         optionen={[
           { wert: "WOHNUNG", text: "Wohnung" },
           { wert: "EIGENTUMSWOHNUNG", text: "Eigentumswohnung" },
+          { wert: "HAUS", text: "Haus" },
           { wert: "ANDERES", text: "Anderes" },
         ]}
       />
@@ -116,6 +117,8 @@ export function AbschnittMietsache() {
         breit
       />
 
+      {a.mietsache.art === "HAUS" && <HausAngaben />}
+
       <Zwischentitel>Schlüssel</Zwischentitel>
       {a.mietsache.schluessel.map((_, i) => (
         <div key={i} className="grid grid-cols-[1fr_6rem_auto] items-start gap-3 sm:col-span-2">
@@ -134,5 +137,74 @@ export function AbschnittMietsache() {
       )}
       <p className="text-xs text-gedaempft sm:col-span-2">Die Mietsache dient nur Wohnzwecken; das steht fest im Vertrag.</p>
     </Abschnitt>
+  );
+}
+
+const PFLICHT_OPTIONEN = (mieter: string, vermieter: string) => [
+  { wert: "OFFEN", text: "keine Regelung im Vertrag", hinweis: "Es gilt das Gesetz; der Vermieter bleibt zuständig." },
+  { wert: "MIETER", text: "der Mieter", hinweis: mieter },
+  { wert: "VERMIETER", text: "der Vermieter bzw. ein beauftragter Dienst", hinweis: vermieter },
+];
+
+/** Vorlage 1.1: Grundstück, Garten, Wege und Wartung eines vermieteten Hauses. */
+function HausAngaben() {
+  const { a } = useFormular();
+  const h = a.haus;
+  return (
+    <>
+      <Zwischentitel>Haus und Grundstück</Zwischentitel>
+      <Wahl
+        pfad="haus.grundstueck"
+        beschriftung="Mitvermietetes Grundstück"
+        optionen={[
+          { wert: "GANZ", text: "das ganze Grundstück", hinweis: "mit Garten, Zugängen und Zufahrt zur alleinigen Nutzung" },
+          { wert: "TEIL", text: "nur ein Teil", hinweis: "z. B. wenn der Vermieter einen Teil selbst nutzt" },
+        ]}
+      />
+      <Feld pfad="haus.grundstueckFlaeche" beschriftung="Grundstücksfläche in m²" typ="zahl" />
+      <Feld
+        pfad="haus.grundstueckText"
+        beschriftung={h.grundstueck === "TEIL" ? "Mitvermieteter Teil" : "Ausgenommen (optional)"}
+        platzhalter={h.grundstueck === "TEIL" ? "z. B. Garten hinter dem Haus und Stellplatz vor der Garage" : "z. B. die Garage"}
+        pflicht={h.grundstueck === "TEIL"}
+        typ="textbereich"
+        zeilen={2}
+        breit
+      />
+      <Wahl
+        pfad="haus.garten"
+        beschriftung="Wer pflegt den Garten?"
+        optionen={PFLICHT_OPTIONEN(
+          "einfache, ortsübliche Pflege; Baumfällungen und Facharbeiten bleiben beim Vermieter; keine Umlage dafür",
+          "Kosten als Betriebskosten (Gartenpflege)",
+        )}
+      />
+      {h.garten === "MIETER" && (
+        <Feld
+          pfad="haus.gartenText"
+          beschriftung="Umfang der Gartenpflege (optional)"
+          hinweis="Leer = Rasen mähen, Unkraut und Laub entfernen, Hecken und Sträucher in üblichem Umfang schneiden."
+          typ="textbereich"
+          zeilen={2}
+          breit
+        />
+      )}
+      <Wahl
+        pfad="haus.wege"
+        beschriftung="Wer übernimmt Reinigung und Winterdienst auf Zugängen und Gehweg?"
+        optionen={PFLICHT_OPTIONEN(
+          "im Umfang der örtlichen Satzung, mit Vertretung bei Abwesenheit; keine Umlage dafür",
+          "Kosten als Betriebskosten, soweit umlagefähig",
+        )}
+      />
+      <Wahl
+        pfad="haus.wartung"
+        beschriftung="Wer beauftragt Schornsteinfeger und Wartung der Heizung?"
+        optionen={PFLICHT_OPTIONEN(
+          "Mieter beauftragt und zahlt direkt; Reparaturen bleiben beim Vermieter",
+          "Mieter ermöglicht den Zugang; Kosten als Betriebskosten",
+        )}
+      />
+    </>
   );
 }

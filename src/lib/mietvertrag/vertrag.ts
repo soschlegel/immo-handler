@@ -67,6 +67,21 @@ export class Kontext {
     return d === null ? this.t(null, bezeichnung) : formatiereDatum(d);
   }
 
+  /** Mietsache ist ein Haus (Vorlage 1.1); sonst bleibt der Text bei „die Wohnung“. */
+  get haus(): boolean {
+    return this.a.mietsache.art === "HAUS";
+  }
+
+  /** „die Wohnung“ bzw. „das Haus“ (Nominativ und Akkusativ sind gleich). */
+  get einheit(): string {
+    return this.haus ? "das Haus" : "die Wohnung";
+  }
+
+  /** wie `einheit`, am Satzanfang */
+  get Einheit(): string {
+    return this.haus ? "Das Haus" : "Die Wohnung";
+  }
+
   /** Mehrere Mieter? (für Singular/Plural nur, wo es den Sinn ändert) */
   get mehrereMieter(): boolean {
     return this.a.mieter.length > 1;

@@ -1,8 +1,12 @@
 // Mustertext „Wohnraummietvertrag“ der App (Entscheidung des Eigentümers vom 19.12.2026): eigene Bausteine,
 // eigenständig formuliert und am Gesetz orientiert. Jede inhaltliche Änderung am Text erhöht die Version; jeder
 // Entwurf merkt sich die Version, mit der er angelegt bzw. erzeugt wurde.
+//
+// Fassungen: 1.0 (19.12.2026) Wohnung; 1.1 (20.12.2026) zusätzlich Mietsache „Haus“ mit Grundstück und dem
+// Paragraphen „Garten, Wege und Wartung“ – der Text für Wohnungen ist bis auf die Neubau-Ausnahme gleich.
 
 import type { Baustein, Kontext } from "../vertrag";
+import { hausUndGrundstueck } from "./bausteine-haus";
 import { betriebskosten, index, miete, mietsache, mietzeit, staffel, zahlung } from "./bausteine-miete";
 import {
   betreten,
@@ -19,7 +23,7 @@ import {
   zustand,
 } from "./bausteine-nutzung";
 
-export const VORLAGE = { version: "1.0", stand: "19.12.2026" } as const;
+export const VORLAGE = { version: "1.1", stand: "20.12.2026" } as const;
 
 /** Reihenfolge der Paragraphen; ein Baustein liefert null, wenn er nach den Angaben entfällt. */
 export const BAUSTEINE: ((k: Kontext) => Baustein | null)[] = [
@@ -35,6 +39,7 @@ export const BAUSTEINE: ((k: Kontext) => Baustein | null)[] = [
   schoenheitsreparaturen,
   kleinreparaturen,
   erhaltung,
+  hausUndGrundstueck,
   nutzung,
   betreten,
   rueckgabe,
@@ -58,5 +63,7 @@ export const HINWEISBLATT = {
     "Vor Vertragsschluss: Energieausweis vorlegen (§ 80 Gebäudeenergiegesetz); in Gebieten mit Mietpreisbremse die Auskunft nach " +
       "§ 556g Abs. 1a BGB in Textform erteilen; Datenschutzhinweise übergeben (Art. 13 DSGVO). Sondervereinbarungen sind " +
       "unverändert übernommen und nicht geprüft.",
+    "Bei einem Haus: Ob Gartenpflege, Winterdienst oder Wartung wirksam auf den Mieter übertragen werden können, hängt vom " +
+      "Einzelfall und von örtlichen Satzungen ab. Was der Mieter selbst übernimmt, darf nicht zusätzlich als Betriebskosten abgerechnet werden.",
   ],
 } as const;

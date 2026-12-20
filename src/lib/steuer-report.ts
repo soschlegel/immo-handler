@@ -10,16 +10,23 @@
 //    nur, wenn es für diese Wohnung im selben Jahr keine Ausgabe-Buchung der Kategorie GRUNDSTEUER gibt –
 //    gleich ob diese steuerrelevant ist. Gibt es eine, gilt die Buchung (mit ihrem Haken „steuerrelevant“) und
 //    die erfasste Grundsteuer wird nur als Hinweis gezeigt. Grundsteuer-Buchungen am Wohnobjekt ändern daran
-//    nichts, weil die erfasste Grundsteuer immer zu einer Wohnung gehört.
+//    nichts, weil die erfasste Grundsteuer immer zu einer Wohnung gehört – außer am Objekt mit genau einer Einheit
+//    (Regel 6).
 // 4. Selbstnutzung (Paket „Häuser“): Der Report gilt der Vermietung. Ausgaben einer Einheit und ihre erfasste
 //    Grundsteuer zählen nur zeitanteilig, taggenau für die Tage des Jahres ohne Selbstnutzung (vermietet oder
 //    leer): Betrag × Tage ohne Selbstnutzung / Tage des Jahres, kaufmännisch gerundet. Einnahmen zählen voll.
-//    Eine das ganze Jahr selbst genutzte Einheit erscheint nur, wenn sie Einnahmen hat. Buchungen am Wohnobjekt
-//    werden nicht aufgeteilt; sie entfallen nur, wenn alle Einheiten des Objekts das ganze Jahr selbst genutzt
-//    sind, und tragen sonst einen Hinweis, wenn eine Einheit des Objekts im Jahr selbst genutzt wurde.
+//    Eine das ganze Jahr selbst genutzte Einheit erscheint nur, wenn sie Einnahmen hat.
 // 5. Für Einheiten mit Selbstnutzung im Jahr listet ein eigener Teil die nach § 35a EStG gekennzeichneten Posten
-//    der Hausgeldabrechnungen des Jahres (haushaltsnahe Dienstleistungen, Handwerkerleistungen, Lohnanteil). Die
-//    Beträge stehen voll da; die Aufteilung bei gemischter Nutzung bleibt der Steuererklärung überlassen.
+//    der Hausgeldabrechnungen des Jahres und die gekennzeichneten Ausgabe-Buchungen des Jahres an der Einheit
+//    (bzw. nach Regel 6 am Objekt mit genau dieser einen Einheit) – gleich ob „steuerrelevant“, denn der Haken gilt
+//    der Vermietung. Haushaltsnahe Dienstleistungen, Handwerkerleistungen, Lohnanteil; die Beträge stehen voll da,
+//    die Aufteilung bei gemischter Nutzung bleibt der Steuererklärung überlassen.
+// 6. Buchungen am Wohnobjekt (Paket „steuer“): Hat das Objekt genau eine Einheit (selbstständiges Haus), gelten
+//    sie als Buchungen dieser Einheit – Ausgaben zählen taggenau anteilig wie in Regel 4, eine Grundsteuer-Buchung
+//    am Objekt verdrängt die erfasste Grundsteuer der Einheit (Regel 3). Sie bleiben im Bereich „am Objekt“ stehen,
+//    mit dem Anteil der Einheit. Bei mehreren Einheiten werden sie nicht aufgeteilt; sie entfallen nur, wenn alle
+//    Einheiten das ganze Jahr selbst genutzt sind, und tragen sonst einen Hinweis, wenn eine Einheit des Objekts im
+//    Jahr selbst genutzt wurde.
 
 import { BUCHUNGS_KATEGORIEN, type BuchungsArt, type BuchungsKategorie } from "./finanzen";
 import { anteiligCent, jahresAnteil, type JahresAnteil } from "./nutzung";
@@ -36,6 +43,9 @@ export interface ReportBuchung {
   wohnungId: string | null;
   wohnobjektId: string | null;
   beleg: { id: string; titel: string } | null;
+  /** Regel 5 (Paket „steuer“): § 35a, unabhängig von `steuerrelevant`; fehlt = keines */
+  steuerermaessigung?: Steuerermaessigung | null;
+  lohnanteilCent?: number | null;
 }
 
 export interface ReportGrundsteuer {
@@ -69,6 +79,20 @@ export interface ReportSteuerPosten {
   betragCent: number;
   steuerermaessigung: Steuerermaessigung;
   lohnanteilCent: number | null;
+}
+
+/** Nach § 35a gekennzeichnete Ausgabe-Buchung einer selbst genutzten Einheit (Regel 5). */
+export interface ReportSteuerBuchung {
+  id: string;
+  datum: Date;
+  beschreibung: string | null;
+  kategorie: BuchungsKategorie;
+  betragCent: number;
+  steuerermaessigung: Steuerermaessigung;
+  lohnanteilCent: number | null;
+  /** am Wohnobjekt gebucht (Regel 6) */
+  amObjekt: boolean;
+  beleg: { id: string; titel: string } | null;
 }
 
 export interface ReportObjekt {
@@ -105,6 +129,8 @@ export interface Bereich extends Summen {
   selbstnutzung: JahresAnteil | null;
   /** Regel 4: Wohnobjekt, von dem eine Einheit im Jahr selbst genutzt wurde (Buchungen nicht aufgeteilt) */
   mitSelbstnutzung?: boolean;
+  /** Regel 6: Wohnobjekt mit genau einer Einheit – Ausgaben folgen ihrem Anteil (`selbstnutzung` ist ihr Anteil) */
+  einheitTitel?: string;
 }
 
 export interface ReportZeile extends ReportBuchung {
@@ -119,7 +145,9 @@ export interface SelbstnutzungsBereich {
   titel: string;
   anteil: JahresAnteil;
   posten: ReportSteuerPosten[];
-  /** Summen je Kennzeichen: Betrag und Lohnanteil */
+  /** gekennzeichnete Ausgabe-Buchungen des Jahres, nach Datum */
+  buchungen: ReportSteuerBuchung[];
+  /** Summen je Kennzeichen über Posten und Buchungen: Betrag und Lohnanteil */
   summen: { steuerermaessigung: Steuerermaessigung; betragCent: number; lohnanteilCent: number }[];
 }
 
@@ -169,14 +197,18 @@ function summen(buchungen: ReportBuchung[], grundsteuerCent: number): Summen {
  * Regel 3: true, wenn die erfasste Grundsteuer einer Wohnung zählt, also keine Ausgabe-Buchung der Kategorie
  * GRUNDSTEUER für diese Wohnung im Jahr vorliegt.
  */
-export function grundsteuerZaehlt(wohnungId: string, jahr: number, buchungen: ReportBuchung[]): boolean {
+export function grundsteuerZaehlt(wohnungId: string, jahr: number, buchungen: ReportBuchung[], einzigesObjektId?: string): boolean {
   return !buchungen.some(
-    (b) => b.wohnungId === wohnungId && b.kategorie === "GRUNDSTEUER" && b.art === "AUSGABE" && imJahr(b.datum, jahr),
+    (b) =>
+      (b.wohnungId === wohnungId || (einzigesObjektId !== undefined && !b.wohnungId && b.wohnobjektId === einzigesObjektId)) &&
+      b.kategorie === "GRUNDSTEUER" &&
+      b.art === "AUSGABE" &&
+      imJahr(b.datum, jahr),
   );
 }
 
 /** Regel 5: Summen je Kennzeichen in fester Reihenfolge. */
-function steuerSummen(posten: ReportSteuerPosten[]): SelbstnutzungsBereich["summen"] {
+function steuerSummen(posten: Pick<ReportSteuerPosten, "steuerermaessigung" | "betragCent" | "lohnanteilCent">[]): SelbstnutzungsBereich["summen"] {
   return STEUERERMAESSIGUNGEN.filter((k) => posten.some((p) => p.steuerermaessigung === k)).map((k) => {
     const eigene = posten.filter((p) => p.steuerermaessigung === k);
     return {
@@ -198,15 +230,25 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
   for (const w of e.wohnungen) anteilJe.set(w.id, jahresAnteil(w.selbstnutzungen ?? [], e.jahr));
   const objektGanzSelbst = new Set<string>();
   const objektMitSelbst = new Set<string>();
+  /** Regel 6: Wohnobjekt → seine einzige Einheit */
+  const einzigeEinheit = new Map<string, ReportWohnung>();
   for (const o of e.objekte) {
     const einheiten = e.wohnungen.filter((w) => w.wohnobjektId === o.id);
+    if (einheiten.length === 1) {
+      einzigeEinheit.set(o.id, einheiten[0]);
+      continue;
+    }
     const anteile = einheiten.map((w) => anteilJe.get(w.id) as JahresAnteil);
     if (anteile.some((a) => a.selbstTage > 0)) objektMitSelbst.add(o.id);
     if (anteile.length > 0 && anteile.every((a) => a.tage === 0)) objektGanzSelbst.add(o.id);
   }
+  /** Einheit, deren Anteil für die Buchung gilt: ihre eigene bzw. die einzige des Objekts (Regel 6). */
+  const einheitVon = (b: Pick<ReportBuchung, "wohnungId" | "wohnobjektId">): string | null =>
+    b.wohnungId ?? (b.wohnobjektId ? (einzigeEinheit.get(b.wohnobjektId)?.id ?? null) : null);
   const gezaehltCent = (b: ReportBuchung): number => {
-    if (b.wohnungId) {
-      const a = anteilJe.get(b.wohnungId);
+    const einheit = einheitVon(b);
+    if (einheit) {
+      const a = anteilJe.get(einheit);
       return b.art === "AUSGABE" && a ? anteiligCent(b.betragCent, a) : b.betragCent;
     }
     return b.wohnobjektId && objektGanzSelbst.has(b.wohnobjektId) ? 0 : b.betragCent;
@@ -221,7 +263,8 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     const anteil = anteilJe.get(w.id) as JahresAnteil;
     const gs = anteil.tage > 0 ? grundsteuerJe.get(w.id) : undefined;
     if (eigene.length === 0 && gs === undefined) continue;
-    const zaehlt = gs !== undefined && grundsteuerZaehlt(w.id, e.jahr, imJahrAlle);
+    const einzigesObjekt = w.wohnobjektId && einzigeEinheit.get(w.wohnobjektId)?.id === w.id ? w.wohnobjektId : undefined;
+    const zaehlt = gs !== undefined && grundsteuerZaehlt(w.id, e.jahr, imJahrAlle, einzigesObjekt);
     const gsAnteilig = gs === undefined ? 0 : anteiligCent(gs, anteil);
     wohnungen.push({
       art: "wohnung",
@@ -237,13 +280,16 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
   for (const o of e.objekte) {
     const eigene = gezaehlt.filter((b) => b.wohnobjektId === o.id);
     if (eigene.length === 0) continue;
+    const einzige = einzigeEinheit.get(o.id);
+    const anteil = einzige ? (anteilJe.get(einzige.id) as JahresAnteil) : null;
     objekte.push({
       art: "wohnobjekt",
       id: o.id,
       titel: `${o.name} (am Objekt)`,
       grundsteuer: null,
-      selbstnutzung: null,
+      selbstnutzung: anteil && anteil.selbstTage > 0 ? anteil : null,
       ...(objektMitSelbst.has(o.id) ? { mitSelbstnutzung: true } : {}),
+      ...(einzige ? { einheitTitel: einzige.bezeichnung } : {}),
       ...summen(eigene, 0),
     });
   }
@@ -259,7 +305,28 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     const anteil = anteilJe.get(w.id) as JahresAnteil;
     if (anteil.selbstTage === 0) continue;
     const posten = (e.steuerPosten ?? []).filter((p) => p.wohnungId === w.id);
-    selbstgenutzt.push({ id: w.id, titel: `${w.wohnobjektName} · ${w.bezeichnung}`, anteil, posten, summen: steuerSummen(posten) });
+    const buchungen: ReportSteuerBuchung[] = imJahrAlle
+      .filter((b) => b.art === "AUSGABE" && b.steuerermaessigung && einheitVon(b) === w.id)
+      .sort((a, b) => a.datum.getTime() - b.datum.getTime() || a.id.localeCompare(b.id))
+      .map((b) => ({
+        id: b.id,
+        datum: b.datum,
+        beschreibung: b.beschreibung,
+        kategorie: b.kategorie,
+        betragCent: b.betragCent,
+        steuerermaessigung: b.steuerermaessigung as Steuerermaessigung,
+        lohnanteilCent: b.lohnanteilCent ?? null,
+        amObjekt: !b.wohnungId,
+        beleg: b.beleg,
+      }));
+    selbstgenutzt.push({
+      id: w.id,
+      titel: `${w.wohnobjektName} · ${w.bezeichnung}`,
+      anteil,
+      posten,
+      buchungen,
+      summen: steuerSummen([...posten, ...buchungen]),
+    });
   }
 
   return {

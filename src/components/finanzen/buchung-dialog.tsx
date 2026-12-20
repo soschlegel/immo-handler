@@ -2,9 +2,12 @@
 
 // Dialog zum Anlegen oder Bearbeiten einer Buchung. Die Auswahl passt sich an: Kategorien je Art, Mietverhältnisse
 // und Belege je Ort, „steuerrelevant“ folgt der Vorgabe der Kategorie, bis es von Hand geändert wird.
+// § 35a (Paket „steuer“): Kennzeichen und Lohnanteil nur bei Ausgaben an einem Ort, der im Jahr des Datums selbst
+// genutzt ist (oder wenn schon gesetzt) – nur dort erscheint es im Steuer-Report. Unabhängig von „steuerrelevant“.
 // Geprüft wird alles noch einmal im Dienst.
 
 import { useId, useState } from "react";
+import { STEUERERMAESSIGUNG_OPTIONEN } from "@/components/abrechnungen/felder";
 import { FormularDialog, type FormularDialogProps } from "@/components/formular/formular-dialog";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { Auswahl } from "@/components/ui/auswahl";
@@ -20,7 +23,7 @@ import {
   steuerrelevantVorgabe,
   type BuchungsArt,
 } from "@/lib/finanzen";
-import type { BuchungsOptionen } from "./felder";
+import { selbstGenutztImJahr, type BuchungsOptionen } from "./felder";
 
 interface Props {
   optionen: BuchungsOptionen;
@@ -36,6 +39,8 @@ function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
   const [art, setArt] = useState<BuchungsArt>(istBuchungsArt(start.art) ? start.art : "EINNAHME");
   const [kategorie, setKategorie] = useState(start.kategorie ?? "");
   const [steuer, setSteuer] = useState<boolean | null>(start.steuerrelevant ? start.steuerrelevant === "ja" : null);
+  const [datum, setDatum] = useState(start.datum ?? "");
+  const [ermaessigung, setErmaessigung] = useState(start.steuerermaessigung ?? "");
 
   const kategorien: AuswahlOption[] = kategorienFuerArt(art).map((k) => ({ wert: k, text: KATEGORIE_BEZEICHNUNG[k] }));
   const kategoriePasst = kategorien.some((k) => k.wert === kategorie);
@@ -44,6 +49,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
   const belege = ort ? optionen.belege.filter((b) => b.orte.includes(ort)) : [];
   const vorgabe = istBuchungsKategorie(kategorie) ? steuerrelevantVorgabe(kategorie) : true;
   const steuerrelevant = steuer ?? vorgabe;
+  const mit35a = art === "AUSGABE" && (Boolean(start.steuerermaessigung) || selbstGenutztImJahr(optionen.selbstnutzung?.[ort], datum));
   const feld = (name: string) => ({ id: `${basis}-${name}`, fehler: fehler[name] });
 
   return (
@@ -91,7 +97,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
         <Eingabefeld name="betrag" inputMode="decimal" autoComplete="off" placeholder="0,00" defaultValue={start.betrag} />
       </Formularfeld>
       <Formularfeld {...feld("datum")} beschriftung="Datum" pflicht>
-        <Eingabefeld type="date" name="datum" defaultValue={start.datum} />
+        <Eingabefeld type="date" name="datum" defaultValue={start.datum} onChange={(e) => setDatum(e.target.value)} />
       </Formularfeld>
       <Formularfeld {...feld("beschreibung")} beschriftung="Beschreibung">
         <Eingabefeld name="beschreibung" autoComplete="off" defaultValue={start.beschreibung} />
@@ -133,7 +139,8 @@ function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
           <span>
             <span className="font-medium">Steuerrelevant</span>
             <span className="mt-0.5 block text-xs text-gedaempft">
-              Zählt im Steuer-Report. Vorgabe: Tilgung und Nebenkosten-Vorauszahlungen nein, alles andere ja.
+              Zählt im Steuer-Report für die Vermietung (bei Selbstnutzung im Jahr nur anteilig). Vorgabe: Tilgung und
+              Nebenkosten-Vorauszahlungen nein, alles andere ja.
             </span>
           </span>
         </label>
@@ -143,6 +150,35 @@ function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
           </p>
         )}
       </div>
+      {mit35a ? (
+        <>
+          <Formularfeld
+            {...feld("steuerermaessigung")}
+            beschriftung="§ 35a EStG (selbst genutzt)"
+            hinweis="Handwerkerleistung oder haushaltsnahe Dienstleistung für die eigene Steuererklärung; unabhängig von „steuerrelevant“."
+          >
+            <Auswahl
+              name="steuerermaessigung"
+              optionen={STEUERERMAESSIGUNG_OPTIONEN}
+              leer="keine"
+              value={ermaessigung}
+              onChange={(e) => setErmaessigung(e.target.value)}
+            />
+          </Formularfeld>
+          {ermaessigung ? (
+            <Formularfeld {...feld("lohnanteil")} beschriftung="davon Lohnanteil" hinweis="Arbeits-, Maschinen- und Fahrtkosten laut Rechnung, ohne Material">
+              <Eingabefeld name="lohnanteil" inputMode="decimal" autoComplete="off" placeholder="0,00" defaultValue={start.lohnanteil} />
+            </Formularfeld>
+          ) : (
+            <input type="hidden" name="lohnanteil" value="" />
+          )}
+        </>
+      ) : (
+        <>
+          <input type="hidden" name="steuerermaessigung" value="" />
+          <input type="hidden" name="lohnanteil" value="" />
+        </>
+      )}
     </div>
   );
 }

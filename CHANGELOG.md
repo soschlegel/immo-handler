@@ -35,11 +35,32 @@ werden getrennt von Mietverhältnissen erfasst und zählen nicht zum Steuer-Repo
 - Eine Nebenkostenabrechnung an Mieter darf keinen selbst genutzten Zeitraum enthalten; Hausgeld gibt es auch für
   selbst genutzte Einheiten.
 
+- **§ 35a an Buchungen:** Ausgaben tragen optional das Kennzeichen haushaltsnahe Dienstleistung bzw.
+  Handwerkerleistung mit Lohnanteil (höchstens der Betrag) – etwa die Handwerkerrechnung für eine PV-Anlage am selbst
+  genutzten Haus. Unabhängig vom Haken „steuerrelevant“ (der gilt der Vermietung); der Dialog bietet das Feld nur an,
+  wenn die Einheit im Jahr der Buchung selbst genutzt ist, am Wohnobjekt nur bei genau einer Einheit. Kennzeichen
+  „§ 35a“ in der Liste; im Steuer-Report stehen solche Buchungen neben den Posten der Hausgeldabrechnungen mit
+  Summen je Kennzeichen, auch für ein selbstständiges Haus ohne WEG. CSV: zusätzliche letzte Spalte „Herkunft“ und
+  Summenzeilen im § 35a-Abschnitt.
+- **Buchungen am Objekt mit genau einer Einheit** (selbstständiges Haus) zählen im Steuer-Report wie Buchungen dieser
+  Einheit: Ausgaben taggenau anteilig („anteilig von …“), eine Grundsteuer-Buchung am Objekt ersetzt die erfasste
+  Grundsteuer. Bei mehreren Einheiten bleibt es beim Hinweis.
+
+### Mietvertrag
+
+- **Vorlage 1.1** mit Mietsache „Haus“: „das Haus … auf dem Grundstück …“, mitvermietet das ganze Grundstück oder
+  ein beschriebener Teil (mit Fläche), und ein Paragraph „Garten, Wege und Wartung“ für Gartenpflege, Reinigung und
+  Winterdienst sowie Schornsteinfeger und Wartung – je „keine Regelung“, „der Mieter“ oder „der Vermieter“; was der
+  Mieter übernimmt, wird nicht zusätzlich umgelegt. Warnung, wenn der Mieter die Wartung selbst beauftragen soll.
+  Neue Entwürfe für Häuser nutzen die Art „Haus“ (statt „Anderes: das Haus“); Texte für Wohnungen bleiben gleich.
+  Erzeugte Verträge bleiben unverändert.
+
 ### Schnittstellen
 
 - REST und MCP: `art`, `grundstuecksflaecheQm`, `nutzung` an Wohnungen, `weg` an Wohnobjekten, neue Art
   `selbstnutzungen` (`liste_/get_/create_/update_selbstnutzung`), `selbstGenutzt` in der Übersicht, § 35a-Felder an
-  Posten. Migration `haeuser` (rein ergänzend).
+  Posten und an Buchungen (`steuerermaessigung`, `lohnanteilCent`). Migrationen `haeuser` und `steuer` (rein
+  ergänzend).
 
 ## 0.2.28 – 20.12.2026
 

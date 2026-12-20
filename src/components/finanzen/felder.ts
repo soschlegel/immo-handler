@@ -13,6 +13,19 @@ export interface BuchungsOptionen {
   orte: AuswahlOption[];
   mvs: { id: string; wohnungId: string; text: string }[];
   belege: { id: string; text: string; orte: string[] }[];
+  /**
+   * § 35a (Paket „steuer“): selbst genutzte Zeiträume je Ort („wohnung:id“, bei einem Wohnobjekt mit genau einer
+   * Einheit auch „wohnobjekt:id“), Datum „JJJJ-MM-TT“, bis leer = offen. Fehlt der Ort, ist dort kein § 35a möglich.
+   */
+  selbstnutzung?: Record<string, { von: string; bis: string }[]>;
+}
+
+/** § 35a im Dialog anbieten: Der Ort hat eine Selbstnutzung, die das Jahr des Datums berührt (ohne Datum: irgendeine). */
+export function selbstGenutztImJahr(zeitraeume: { von: string; bis: string }[] | undefined, datum: string): boolean {
+  if (!zeitraeume?.length) return false;
+  const jahr = /^\d{4}/.exec(datum)?.[0];
+  if (!jahr) return true;
+  return zeitraeume.some((z) => z.von <= `${jahr}-12-31` && (!z.bis || z.bis >= `${jahr}-01-01`));
 }
 
 export function ortOptionen(a: {
@@ -26,12 +39,23 @@ export function ortOptionen(a: {
 }
 
 export function buchungsOptionen(a: {
-  objekte: { id: string; name: string }[];
+  objekte: { id: string; name: string; einzigeWohnungId?: string | null }[];
   wohnungen: { id: string; bezeichnung: string; wohnobjekt: { name: string } }[];
   mvs: { id: string; wohnungId: string; beginn: Date; ende: Date | null; mieter: { name: string }[] }[];
   belege: { id: string; titel: string; datum: Date | null; orte: string[] }[];
+  selbstnutzungen?: { wohnungId: string; beginn: Date; ende: Date | null }[];
 }): BuchungsOptionen {
+  const selbstnutzung: Record<string, { von: string; bis: string }[]> = {};
+  for (const s of a.selbstnutzungen ?? []) {
+    const z = { von: datumZuEingabe(s.beginn), bis: datumZuEingabe(s.ende) };
+    (selbstnutzung[`wohnung:${s.wohnungId}`] ??= []).push(z);
+  }
+  for (const o of a.objekte) {
+    const einheit = o.einzigeWohnungId ? selbstnutzung[`wohnung:${o.einzigeWohnungId}`] : undefined;
+    if (einheit) selbstnutzung[`wohnobjekt:${o.id}`] = einheit;
+  }
   return {
+    selbstnutzung,
     orte: ortOptionen(a),
     mvs: a.mvs.map((m) => ({
       id: m.id,
@@ -121,6 +145,8 @@ export function buchungWerte(b: {
   steuerrelevant: boolean;
   mietverhaeltnisId: Text;
   dokumentId: Text;
+  steuerermaessigung?: Text;
+  lohnanteilCent?: number | null;
 }): Record<string, string> {
   return {
     art: b.art,
@@ -131,6 +157,8 @@ export function buchungWerte(b: {
     steuerrelevant: b.steuerrelevant ? "ja" : "nein",
     mietverhaeltnisId: b.mietverhaeltnisId ?? "",
     dokumentId: b.dokumentId ?? "",
+    steuerermaessigung: b.steuerermaessigung ?? "",
+    lohnanteil: centZuEingabe(b.lohnanteilCent ?? null),
   };
 }
 

@@ -232,6 +232,38 @@ describe.skipIf(!hatTestDatenbank)("Finanzen über REST und MCP (Datenbank)", ()
     expect(falsch.isError).toBe(true);
     expect(falsch.content[0].text).toMatch(/Fehler 400[\s\S]*kategorie/);
 
+    // § 35a (Paket „steuer“): anlegen, beim Ändern ohne Angabe erhalten, entfernen mit null
+    const pv = (await client.callTool({
+      name: "create_buchung",
+      arguments: {
+        wohnungId: wohnungA.id,
+        art: "AUSGABE",
+        kategorie: "INSTANDHALTUNG",
+        betragCent: 1_200_000,
+        datum: "2025-09-15",
+        steuerrelevant: false,
+        steuerermaessigung: "HANDWERKERLEISTUNG",
+        lohnanteilCent: 300_000,
+      },
+    })) as Inhalt;
+    expect(pv.structuredContent?.daten).toMatchObject({ steuerrelevant: false, steuerermaessigung: "HANDWERKERLEISTUNG", lohnanteilCent: 300_000 });
+    const pvId = (pv.structuredContent?.daten as { id: string }).id;
+    const pv2 = (await client.callTool({ name: "update_buchung", arguments: { id: pvId, base_version: 1, beschreibung: "PV-Anlage" } })) as Inhalt;
+    expect(pv2.structuredContent?.daten).toMatchObject({ steuerermaessigung: "HANDWERKERLEISTUNG", lohnanteilCent: 300_000, version: 2 });
+    const zuViel = (await client.callTool({ name: "update_buchung", arguments: { id: pvId, base_version: 2, lohnanteilCent: 1_300_000 } })) as Inhalt;
+    expect(zuViel.isError).toBe(true);
+    expect(zuViel.content[0].text).toMatch(/lohnanteilCent/);
+    const pv3 = (await client.callTool({
+      name: "update_buchung",
+      arguments: { id: pvId, base_version: 2, steuerermaessigung: null, lohnanteilCent: null },
+    })) as Inhalt;
+    expect(pv3.structuredContent?.daten).toMatchObject({ steuerermaessigung: null, lohnanteilCent: null, version: 3 });
+    const einnahme35a = (await client.callTool({
+      name: "create_buchung",
+      arguments: { wohnungId: wohnungA.id, art: "EINNAHME", kategorie: "MIETE", betragCent: 1, datum: "2025-02-01", steuerermaessigung: "HANDWERKERLEISTUNG" },
+    })) as Inhalt;
+    expect(einnahme35a.content[0].text).toMatch(/Fehler 400[\s\S]*steuerermaessigung/);
+
     const dl = (await client.callTool({ name: "create_darlehen", arguments: { wohnungId: wohnungA.id, bank: "Bank", betragCent: 1_000_000 } })) as Inhalt;
     const did = (dl.structuredContent?.daten as { id: string }).id;
     const dl2 = (await client.callTool({ name: "update_darlehen", arguments: { id: did, base_version: 1, zinssatzProzent: 2.5 } })) as Inhalt;

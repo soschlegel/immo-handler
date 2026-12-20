@@ -11,12 +11,17 @@ import { legeMietverhaeltnisAn } from "@/server/dienste/mietverhaeltnisse";
 import { legeSelbstnutzungAn } from "@/server/dienste/selbstnutzungen";
 import { legeHausAn, legeWohnobjektAn } from "@/server/dienste/wohnobjekte";
 import { legeWohnungAn } from "@/server/dienste/wohnungen";
+import { legeSteuerBeispieleAn } from "./steuer";
 
 /** Name des Wohnobjekts, an dem man erkennt, dass dieser Teil schon angelegt ist. */
 export const KENN_HAEUSER = "Reihenhäuser Am Anger";
 
 export async function legeHaeuserAn(a: Akteur, jahr: number) {
-  if (await db.wohnobjekt.findFirst({ where: { name: KENN_HAEUSER }, select: { id: true } })) return;
+  if (!(await db.wohnobjekt.findFirst({ where: { name: KENN_HAEUSER }, select: { id: true } }))) await legeHaeuserTeil(a, jahr);
+  await legeSteuerBeispieleAn(a, jahr);
+}
+
+async function legeHaeuserTeil(a: Akteur, jahr: number) {
   const hv = await db.hausverwaltung.findFirst({ where: { name: "Hausverwaltung Nordlicht GmbH" }, select: { id: true } });
   const linden = await db.wohnobjekt.findFirst({ where: { name: "Lindenhof" }, select: { id: true } });
 

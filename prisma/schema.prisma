@@ -860,6 +860,10 @@ model Buchung {
   datum             DateTime          @db.Date
   beschreibung      String?
   steuerrelevant    Boolean
+  /// § 35a EStG (Paket „steuer“): nur bei Ausgaben, unabhängig von „steuerrelevant“; Teil „Selbst genutzt“ im Steuer-Report
+  steuerermaessigung Steuerermaessigung?
+  /// davon Arbeits-/Lohnanteil laut Rechnung (≥ 0, ≤ Betrag, nur mit Kennzeichen; CHECK)
+  lohnanteilCent    Int?
   /// Beleg (Dokument desselben Orts); wird das Dokument gelöscht, bleibt die Buchung ohne Beleg
   dokumentId        String?
   version           Int               @default(1)

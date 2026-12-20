@@ -199,9 +199,75 @@ describe("Steuer-Report", () => {
       expect(r.gesamt.ausgabenCent).toBe(0);
     });
 
-    it("Buchungen am Objekt mit teilweise selbst genutzten Einheiten zählen voll und tragen einen Hinweis", () => {
-      const r = berechneSteuerReport(mitSelbst([b(O, "AUSGABE", "VERWALTUNG", 12000, "2025-05-01")]));
-      expect(r.objekte).toEqual([expect.objectContaining({ id: "o1", ausgabenCent: 12000, mitSelbstnutzung: true })]);
+    it("Buchungen am Objekt mit mehreren Einheiten, eine teilweise selbst genutzt, zählen voll und tragen einen Hinweis", () => {
+      const e = mitSelbst([b(O, "AUSGABE", "VERWALTUNG", 12000, "2025-05-01")]);
+      e.wohnungen.push({ id: "wC", bezeichnung: "WE 3", wohnobjektName: "Haus", wohnobjektId: "o1", selbstnutzungen: [] });
+      const r = berechneSteuerReport(e);
+      expect(r.objekte).toEqual([expect.objectContaining({ id: "o1", ausgabenCent: 12000, mitSelbstnutzung: true, selbstnutzung: null })]);
+      expect(r.objekte[0].einheitTitel).toBeUndefined();
+    });
+
+    it("Regel 6: Buchungen am Objekt mit genau einer Einheit folgen deren Anteil (Wechsel zum 1.7.: 181/365)", () => {
+      const r = berechneSteuerReport(
+        mitSelbst([
+          b(O, "AUSGABE", "VERWALTUNG", 12000, "2025-05-01"),
+          b(O, "AUSGABE", "VERSICHERUNG", 36500, "2025-11-01"),
+          b(O, "EINNAHME", "SONSTIGE", 5000, "2025-02-01"),
+        ]),
+      );
+      const o = r.objekte[0];
+      // 12000 × 181/365 = 5950,7 → 5951; 36500 × 181/365 = 18100; Einnahme voll
+      expect(o).toMatchObject({ id: "o1", einheitTitel: "Haus", selbstnutzung: { tage: 181, selbstTage: 184, jahrestage: 365 } });
+      expect(o.mitSelbstnutzung).toBeUndefined();
+      expect(o.ausgaben).toEqual([
+        { kategorie: "VERSICHERUNG", cent: 18100 },
+        { kategorie: "VERWALTUNG", cent: 5951 },
+      ]);
+      expect(o.einnahmenCent).toBe(5000);
+      expect(r.buchungen.find((x) => x.kategorie === "VERWALTUNG")).toMatchObject({ betragCent: 5951, betragVollCent: 12000, bereichTitel: "Haus (am Objekt)" });
+      expect(r.gesamt.ausgabenCent).toBe(5951 + 18100);
+    });
+
+    it("Regel 6: Wechsel von selbst genutzt zu vermietet (bis 31.3.: 275/365); ganz selbst genutztes Haus entfällt", () => {
+      const e = mitSelbst([b(O, "AUSGABE", "INSTANDHALTUNG", 20000, "2025-02-10"), b({ wohnobjektId: "o2" }, "AUSGABE", "INSTANDHALTUNG", 9000)]);
+      e.wohnungen[0].selbstnutzungen = [{ beginn: d("2024-06-01"), ende: d("2025-03-31") }];
+      const r = berechneSteuerReport(e);
+      // 1.1.–31.3.2025 = 90 Tage selbst genutzt; 20000 × 275/365 = 15068,5 → 15068 (15068,49…)
+      expect(r.objekte.map((o) => [o.id, o.ausgabenCent])).toEqual([["o1", 15068]]);
+      expect(r.objekte[0].selbstnutzung).toEqual({ tage: 275, selbstTage: 90, jahrestage: 365 });
+    });
+
+    it("Regel 6 und 3: Grundsteuer-Buchung am Objekt mit einer Einheit verdrängt deren erfasste Grundsteuer", () => {
+      const gs = [{ wohnungId: "wA", betragCent: 73000 }];
+      const r = berechneSteuerReport(mitSelbst([b(O, "AUSGABE", "GRUNDSTEUER", 73000, "2025-02-15")], gs));
+      expect(r.wohnungen[0].grundsteuer).toEqual({ betragCent: 73000, gezaehlt: false, anteiligCent: 36200 });
+      expect(r.objekte[0].ausgaben).toEqual([{ kategorie: "GRUNDSTEUER", cent: 36200 }]);
+      expect(r.gesamt.ausgabenCent).toBe(36200);
+      expect(grundsteuerZaehlt("wA", 2025, [b(O, "AUSGABE", "GRUNDSTEUER", 1)], "o1")).toBe(false);
+    });
+
+    it("§ 35a an Buchungen: Einheit und Objekt mit einer Einheit, unabhängig von „steuerrelevant“, Summen mit Posten", () => {
+      const pv = { ...b(A, "AUSGABE", "INSTANDHALTUNG", 1_200_000, "2025-09-15", false), steuerermaessigung: "HANDWERKERLEISTUNG" as const, lohnanteilCent: 300_000 };
+      const relevant = { ...b(A, "AUSGABE", "INSTANDHALTUNG", 36500, "2025-03-01"), steuerermaessigung: "HANDWERKERLEISTUNG" as const, lohnanteilCent: null };
+      const garten = { ...b({ wohnobjektId: "o2" }, "AUSGABE", "SONSTIGE", 48000, "2025-06-01", false), steuerermaessigung: "HAUSHALTSNAHE_DIENSTLEISTUNG" as const, lohnanteilCent: 40000 };
+      const vorjahr = { ...b(A, "AUSGABE", "INSTANDHALTUNG", 999, "2024-12-31", false), steuerermaessigung: "HANDWERKERLEISTUNG" as const, lohnanteilCent: null };
+      const ohne = b(A, "AUSGABE", "INSTANDHALTUNG", 777, "2025-10-01", false);
+      const r = berechneSteuerReport({
+        ...mitSelbst([pv, relevant, garten, vorjahr, ohne]),
+        steuerPosten: [
+          { id: "p1", wohnungId: "wB", abrechnungId: "a1", bezeichnung: "Treppenhaus", betragCent: 8000, steuerermaessigung: "HAUSHALTSNAHE_DIENSTLEISTUNG", lohnanteilCent: 6000 },
+        ],
+      });
+      const [wA, wB] = r.selbstgenutzt;
+      expect(wA.buchungen.map((x) => [x.id, x.betragCent, x.amObjekt])).toEqual([
+        [relevant.id, 36500, false],
+        [pv.id, 1_200_000, false],
+      ]);
+      expect(wA.summen).toEqual([{ steuerermaessigung: "HANDWERKERLEISTUNG", betragCent: 1_236_500, lohnanteilCent: 300_000 }]);
+      expect(wB.buchungen).toEqual([expect.objectContaining({ id: garten.id, amObjekt: true, lohnanteilCent: 40000 })]);
+      expect(wB.summen).toEqual([{ steuerermaessigung: "HAUSHALTSNAHE_DIENSTLEISTUNG", betragCent: 56000, lohnanteilCent: 46000 }]);
+      // Vermietungs-Teil: nur die steuerrelevante, anteilig (36500 × 181/365); die nicht steuerrelevante PV-Rechnung fehlt
+      expect(r.buchungen.map((x) => [x.id, x.betragCent])).toEqual([[relevant.id, 18100]]);
     });
 
     it("listet für selbst genutzte Einheiten die nach § 35a gekennzeichneten Posten mit Summen", () => {

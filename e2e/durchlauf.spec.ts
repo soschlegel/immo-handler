@@ -1,6 +1,7 @@
 // Browser-Durchlauf der wichtigsten Wege: Test-Anmeldung als Admin, Objekt → Wohnung → Mietverhältnis mit Mieter,
 // Dokument hochladen und für Mieter freigeben, Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
-// abschließen, Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als selbst genutzt kennzeichnen, Einladungslink für den Mieter, Anmeldung als Mieter und Mieteransicht.
+// abschließen, Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als selbst genutzt kennzeichnen,
+// § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Einladungslink für den Mieter, Anmeldung als Mieter und Mieteransicht.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import type { Locator, Page } from "@playwright/test";
@@ -191,6 +192,32 @@ test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst gen
   await feld(mvDialog, "Name").fill("Niemand");
   await mvDialog.getByRole("button", { name: "Anlegen", exact: true }).click();
   await expect(mvDialog.getByText(/überschneidet sich mit der Selbstnutzung ab 01\.01\.2025/)).toBeVisible();
+});
+
+test("§ 35a-Buchung am selbst genutzten Haus erscheint im Steuer-Report", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/wohnungen?belegung=selbst&art=HAUS");
+  await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
+  await page.getByRole("tab", { name: "Finanzen" }).click();
+  await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await dialog.getByRole("radio", { name: "Ausgabe" }).check();
+  await feld(dialog, "Kategorie").selectOption({ label: "Instandhaltung" });
+  await feld(dialog, "Betrag").fill("12000");
+  await feld(dialog, "Datum").fill("2025-09-15");
+  await feld(dialog, "Beschreibung").fill(`PV-Anlage Montage ${lauf}`);
+  await dialog.getByRole("checkbox", { name: /Steuerrelevant/ }).uncheck();
+  await feld(dialog, "§ 35a EStG (selbst genutzt)").selectOption({ label: "Handwerkerleistung" });
+  await feld(dialog, "davon Lohnanteil").fill("3000");
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("§ 35a", { exact: true }).first()).toBeVisible();
+
+  await page.goto("/finanzen?reiter=report&rjahr=2025");
+  const teil = page.getByRole("region", { name: /Selbst genutzt: haushaltsnahe Dienstleistungen/ });
+  const karte = teil.locator("div").filter({ hasText: `${hausName} · Haus` }).filter({ hasText: `PV-Anlage Montage ${lauf}` }).first();
+  await expect(karte).toContainText("Handwerkerleistung · Lohnanteil 3.000,00 €");
+  await expect(karte).toContainText("12.000,00 €");
 });
 
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {

@@ -25,7 +25,7 @@ function Posten({
   s,
 }: {
   titel: string;
-  s: Summen & Partial<Pick<Bereich, "grundsteuer" | "selbstnutzung" | "mitSelbstnutzung">>;
+  s: Summen & Partial<Pick<Bereich, "grundsteuer" | "selbstnutzung" | "mitSelbstnutzung" | "einheitTitel">>;
 }) {
   const zeilen = [
     ...s.einnahmen.map((k) => ({ text: KATEGORIE_BEZEICHNUNG[k.kategorie], cent: k.cent, art: "EINNAHME" as const })),
@@ -59,7 +59,14 @@ function Posten({
             </div>
           </dl>
         )}
-        {s.selbstnutzung && (
+        {s.selbstnutzung && s.einheitTitel && (
+          <p className="mt-3 text-xs text-gedaempft">
+            Buchungen am Objekt gelten für die einzige Einheit „{s.einheitTitel}“, selbst genutzt an{" "}
+            {s.selbstnutzung.selbstTage} von {s.selbstnutzung.jahrestage} Tagen: Ausgaben zählen anteilig für{" "}
+            {s.selbstnutzung.tage}/{s.selbstnutzung.jahrestage} Tage, Einnahmen voll.
+          </p>
+        )}
+        {s.selbstnutzung && !s.einheitTitel && (
           <p className="mt-3 text-xs text-gedaempft">
             Selbst genutzt an {s.selbstnutzung.selbstTage} von {s.selbstnutzung.jahrestage} Tagen: Ausgaben
             {s.grundsteuer?.gezaehlt ? " und Grundsteuer" : ""} zählen anteilig für {s.selbstnutzung.tage}/
@@ -127,7 +134,9 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
                   ) : (
                     <span className="font-medium">
                       {b.titel}
-                      <span className="block text-xs font-normal text-gedaempft">nicht einer Wohnung zugeordnet</span>
+                      <span className="block text-xs font-normal text-gedaempft">
+                        {b.einheitTitel ? `gilt für die einzige Einheit „${b.einheitTitel}“` : "nicht einer Einheit zugeordnet"}
+                      </span>
                     </span>
                   )}
                   <span className="block text-xs text-gedaempft tabular-nums sm:hidden">
@@ -167,7 +176,8 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
         <p className="mt-2 text-xs text-gedaempft">
           Nur steuerrelevante Buchungen. Ausgaben enthalten die erfasste Grundsteuer, sofern sie nicht schon als Buchung
           erfasst ist. Selbst genutzte Zeiträume zählen nicht: Ausgaben und Grundsteuer einer Einheit zählen taggenau
-          anteilig für die Tage ohne Selbstnutzung (Betrag × Tage / Tage des Jahres), Einnahmen voll. Keine
+          anteilig für die Tage ohne Selbstnutzung (Betrag × Tage / Tage des Jahres), Einnahmen voll; ebenso Buchungen
+          am Objekt, wenn es nur eine Einheit hat. Keine
           Steuerberechnung (z. B. AfA) – die Zahlen sind eine Zusammenstellung für die Steuererklärung.
         </p>
       </section>
@@ -253,8 +263,8 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
 }
 
 /**
- * Selbst genutzte Einheiten des Jahres (Paket „Häuser“): Posten der Hausgeldabrechnungen mit Kennzeichen nach
- * § 35a EStG. Nur eine Liste der Beträge, keine Berechnung der Steuerermäßigung.
+ * Selbst genutzte Einheiten des Jahres (Pakete „Häuser“ und „steuer“): Posten der Hausgeldabrechnungen und
+ * Ausgabe-Buchungen mit Kennzeichen nach § 35a EStG. Nur eine Liste der Beträge, keine Berechnung der Steuerermäßigung.
  */
 function SelbstGenutzt({ report }: { report: SteuerReport }) {
   if (report.selbstgenutzt.length === 0) return null;
@@ -264,8 +274,8 @@ function SelbstGenutzt({ report }: { report: SteuerReport }) {
         Selbst genutzt: haushaltsnahe Dienstleistungen und Handwerkerleistungen (§ 35a EStG)
       </h2>
       <p className="mb-3 text-sm text-gedaempft">
-        Posten der Hausgeldabrechnungen {report.jahr}, die als haushaltsnahe Dienstleistung oder Handwerkerleistung
-        gekennzeichnet sind. Die Beträge stehen voll da; bei gemischter Nutzung im Jahr ist der Anteil für die
+        Posten der Hausgeldabrechnungen {report.jahr} und Ausgabe-Buchungen aus {report.jahr}, die als haushaltsnahe
+        Dienstleistung oder Handwerkerleistung gekennzeichnet sind – gleich ob „steuerrelevant“. Die Beträge stehen voll da; bei gemischter Nutzung im Jahr ist der Anteil für die
         Steuererklärung selbst zu bestimmen. Keine Berechnung der Steuerermäßigung.
       </p>
       <div className="grid gap-4 md:grid-cols-2">
@@ -276,9 +286,10 @@ function SelbstGenutzt({ report }: { report: SteuerReport }) {
               beschreibung={`selbst genutzt an ${s.anteil.selbstTage} von ${s.anteil.jahrestage} Tagen`}
             />
             <KarteInhalt className="text-sm">
-              {s.posten.length === 0 ? (
+              {s.posten.length === 0 && s.buchungen.length === 0 ? (
                 <p className="text-gedaempft">
-                  Keine gekennzeichneten Posten. Kennzeichnen Sie Posten der Hausgeldabrechnung {report.jahr} mit „§ 35a“.
+                  Nichts gekennzeichnet. Kennzeichnen Sie Posten der Hausgeldabrechnung {report.jahr} oder Ausgabe-Buchungen
+                  (z. B. Handwerkerrechnungen) mit „§ 35a“.
                 </p>
               ) : (
                 <dl className="divide-y divide-rand/60">
@@ -295,6 +306,30 @@ function SelbstGenutzt({ report }: { report: SteuerReport }) {
                       </dt>
                       <dd>
                         <Betrag cent={p.betragCent} />
+                      </dd>
+                    </div>
+                  ))}
+                  {s.buchungen.map((b) => (
+                    <div key={b.id} className="flex items-baseline justify-between gap-3 py-1.5">
+                      <dt className="min-w-0">
+                        <span className="break-words">{b.beschreibung ?? KATEGORIE_BEZEICHNUNG[b.kategorie]}</span>
+                        <span className="block text-xs text-gedaempft">
+                          Buchung {formatiereDatum(b.datum)}
+                          {b.amObjekt && " (am Objekt)"} · {STEUERERMAESSIGUNG_TEXT[b.steuerermaessigung]}
+                          {b.lohnanteilCent !== null && ` · Lohnanteil ${euro(b.lohnanteilCent)}`}
+                        </span>
+                        {b.beleg && (
+                          <Link
+                            href={`/dokumente/${b.beleg.id}`}
+                            className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline"
+                          >
+                            <FileText className="size-3.5 shrink-0" aria-hidden />
+                            <span className="truncate">{b.beleg.titel}</span>
+                          </Link>
+                        )}
+                      </dt>
+                      <dd>
+                        <Betrag cent={b.betragCent} />
                       </dd>
                     </div>
                   ))}
