@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.31 – 20.12.2026
+
+- **Buchung an einer selbst genutzten Einheit:** Ist die Einheit am Buchungsdatum selbst genutzt, ist „Steuerrelevant“
+  (zählt für die Vermietung) zunächst nicht angehakt; der Haken lässt sich setzen. § 35a bleibt davon unabhängig.
+  Bestehende Buchungen ändern sich nicht.
+
 ## 0.2.30 – 20.12.2026
 
 Exposé für die Neuvermietung: Fotos, Grundriss, Angaben und Energieausweis an der Einheit, daraus ein PDF zum

@@ -28,6 +28,12 @@ export function selbstGenutztImJahr(zeitraeume: { von: string; bis: string }[] |
   return zeitraeume.some((z) => z.von <= `${jahr}-12-31` && (!z.bis || z.bis >= `${jahr}-01-01`));
 }
 
+/** Der Ort ist am Datum selbst genutzt (ohne gültiges Datum: nein). Dann ist „steuerrelevant“ zunächst nicht angehakt. */
+export function selbstGenutztAm(zeitraeume: { von: string; bis: string }[] | undefined, datum: string): boolean {
+  if (!zeitraeume?.length || !/^\d{4}-\d{2}-\d{2}$/.test(datum)) return false;
+  return zeitraeume.some((z) => z.von <= datum && (!z.bis || z.bis >= datum));
+}
+
 export function ortOptionen(a: {
   objekte: { id: string; name: string }[];
   wohnungen: { id: string; bezeichnung: string; wohnobjekt: { name: string } }[];

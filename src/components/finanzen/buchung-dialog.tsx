@@ -23,7 +23,7 @@ import {
   steuerrelevantVorgabe,
   type BuchungsArt,
 } from "@/lib/finanzen";
-import { selbstGenutztImJahr, type BuchungsOptionen } from "./felder";
+import { selbstGenutztAm, selbstGenutztImJahr, type BuchungsOptionen } from "./felder";
 
 interface Props {
   optionen: BuchungsOptionen;
@@ -47,7 +47,8 @@ function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
   const wohnungId = ort.startsWith("wohnung:") ? ort.slice("wohnung:".length) : null;
   const mvs = wohnungId ? optionen.mvs.filter((m) => m.wohnungId === wohnungId) : [];
   const belege = ort ? optionen.belege.filter((b) => b.orte.includes(ort)) : [];
-  const vorgabe = istBuchungsKategorie(kategorie) ? steuerrelevantVorgabe(kategorie) : true;
+  // Am Buchungsdatum selbst genutzt: zunächst nicht für die Vermietung (lässt sich anhaken).
+  const vorgabe = selbstGenutztAm(optionen.selbstnutzung?.[ort], datum) ? false : istBuchungsKategorie(kategorie) ? steuerrelevantVorgabe(kategorie) : true;
   const steuerrelevant = steuer ?? vorgabe;
   const mit35a = art === "AUSGABE" && (Boolean(start.steuerermaessigung) || selbstGenutztImJahr(optionen.selbstnutzung?.[ort], datum));
   const feld = (name: string) => ({ id: `${basis}-${name}`, fehler: fehler[name] });
@@ -139,8 +140,8 @@ function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
           <span>
             <span className="font-medium">Steuerrelevant</span>
             <span className="mt-0.5 block text-xs text-gedaempft">
-              Zählt im Steuer-Report für die Vermietung (bei Selbstnutzung im Jahr nur anteilig). Vorgabe: Tilgung und
-              Nebenkosten-Vorauszahlungen nein, alles andere ja.
+              Zählt im Steuer-Report für die Vermietung (bei Selbstnutzung im Jahr nur anteilig). Vorgabe: bei
+              Selbstnutzung am Datum nein, Tilgung und Nebenkosten-Vorauszahlungen nein, alles andere ja.
             </span>
           </span>
         </label>
