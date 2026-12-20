@@ -66,6 +66,32 @@ Ohne `request_body` hat Caddy keine Größengrenze. **Caddy in Docker:** `127.0.
 selbst — `APP_BIND` auf die LAN-Adresse des Hosts setzen und diese als Ziel nehmen oder Caddy mit
 `network_mode: host` betreiben.
 
+## Pfade mit Token nicht protokollieren
+
+Zwei Arten von Adressen enthalten ein geheimes Token im Pfad: `/api/mcp/upload/<token>` (einmalige Upload-Adresse
+für einen KI-Assistenten, 10 Minuten gültig) und `/einladung/<token>` (Einladungslink für Mieter, 7 Tage gültig).
+Schreibt der Proxy ein Zugriffsprotokoll, stehen diese Token darin; wer das Protokoll lesen kann, könnte ein noch
+unbenutztes Token einlösen. Deshalb diese Pfade vom Protokoll ausnehmen.
+
+**Caddy** schreibt nur dann ein Zugriffsprotokoll, wenn im Block der Adresse (oder in einem eingebundenen Schnipsel)
+`log` steht. Ohne `log` ist nichts zu tun. Mit `log`:
+
+```caddy
+immo.example.de {
+    log
+    @token path /api/mcp/upload/* /einladung/*
+    log_skip @token
+
+    request_body {
+        max_size 60MB
+    }
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+`log_skip` gibt es ab Caddy 2.8; ältere Versionen nennen die Anweisung `skip_log`. **nginx:** je Pfad ein eigener
+`location`-Block mit `access_log off;` und demselben `proxy_pass` wie der Hauptblock.
+
 ## nginx
 
 ```nginx
