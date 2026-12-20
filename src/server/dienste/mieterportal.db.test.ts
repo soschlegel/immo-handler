@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
+import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { legeAbrechnungAn, setzeAbrechnungsStatus } from "./abrechnungen";
@@ -160,6 +161,27 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Bereich (Datenbank)", () => {
     expect(await fehlerVon(aendereDokument(n.viewer.sitzung, g.id, g.version, { titel: g.titel, kategorie: g.kategorie, fuerMieter: "ja" }))).toBeInstanceOf(VerbotenFehler);
     const kf = await fehlerVon(legeKontaktAn(n.editor.sitzung, { rolle: "BUERGE", name: "X", mietverhaeltnisId: b.mvA.id, fuerMieter: "ja" }));
     expect((kf as EingabeFehler).feldFehler.fuerMieter).toBeDefined();
+  });
+
+  it("Freigabe nur durch Menschen: ein Key-Akteur darf sie weder setzen noch ändern (403), Umhängen bleibt", async () => {
+    const b = await bestand();
+    const key: Akteur = { art: "key", nutzer: n.editor.sitzung.nutzer, scope: "WRITE", keyPraefix: "immo_freigabe" };
+    const vorher = await db.auditLog.count();
+    const neu = await fehlerVon(legeDokumentAn(key, { kategorie: "SONSTIGES", fuerMieter: "ja", mietverhaeltnisId: b.mvA.id }, { name: "k.pdf", inhalt: testPdf("k") }));
+    expect(neu).toBeInstanceOf(VerbotenFehler);
+    expect((neu as VerbotenFehler).message).toMatch(/nur ein Mensch/);
+    const g = await db.dokument.findUniqueOrThrow({ where: { id: b.d.mvGeheim.id } });
+    for (const fuerMieter of ["ja", "nein", true, false]) {
+      expect(await fehlerVon(aendereDokument(key, g.id, g.version, { titel: g.titel, kategorie: g.kategorie, fuerMieter }))).toBeInstanceOf(VerbotenFehler);
+    }
+    expect(await db.auditLog.count()).toBe(vorher);
+    // Ohne Freigabe-Angabe darf der Key ändern; die Freigabe bleibt, wie sie ist
+    const f = await db.dokument.findUniqueOrThrow({ where: { id: b.d.mvFrei.id } });
+    const geaendert = await aendereDokument(key, f.id, f.version, { titel: "Neu benannt", kategorie: f.kategorie });
+    expect(geaendert).toMatchObject({ titel: "Neu benannt", fuerMieter: true });
+    // Hochladen ohne Freigabe geht weiter
+    const ok = await legeDokumentAn(key, { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id }, { name: "ok.pdf", inhalt: testPdf("ok") });
+    expect(ok.fuerMieter).toBe(false);
   });
 
   it("Abrechnungen: nur NK des eigenen Mietverhältnisses ab VERSENDET; ohne Notiz und KI-Felder", async () => {

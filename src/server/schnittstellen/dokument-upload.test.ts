@@ -21,10 +21,9 @@ describe("multipart → Eingabe von legeDokumentAn", () => {
         ["kategorie", "RECHNUNG"],
         ["titel", "Rechnung"],
         ["wohnungId", "w1"],
-        ["fuerMieter", "false"],
       ]),
     );
-    expect(r.eingabe).toEqual({ kategorie: "RECHNUNG", titel: "Rechnung", wohnungId: "w1", fuerMieter: "false" });
+    expect(r.eingabe).toEqual({ kategorie: "RECHNUNG", titel: "Rechnung", wohnungId: "w1" });
     expect(r.datei.name).toBe("rechnung.pdf");
     expect(new TextDecoder().decode(r.datei.inhalt)).toBe("%PDF-1.4 x");
   });
@@ -37,6 +36,14 @@ describe("multipart → Eingabe von legeDokumentAn", () => {
     const e = await fehler(formular([["datei", pdf, "a.pdf"], ["sha256", "x"], ["titel", "a"], ["titel", "b"], ["notiz", pdf, "n.pdf"]]));
     expect(e).toBeInstanceOf(EingabeFehler);
     expect(e.feldFehler).toEqual({ sha256: "Unbekanntes Feld.", titel: "Feld mehrfach angegeben.", notiz: "Bitte einen Text senden, keine Datei." });
+  });
+
+  it("Freigabe für Mieter ist kein Feld des Uploads (setzt nur ein Mensch in der Web-Oberfläche)", async () => {
+    for (const wert of ["true", "false"]) {
+      const e = (await formularZuDokumentEingabe(formular([["datei", pdf, "a.pdf"], ["kategorie", "SONSTIGES"], ["fuerMieter", wert]])).catch((x) => x)) as EingabeFehler;
+      expect(e).toBeInstanceOf(EingabeFehler);
+      expect(e.feldFehler).toEqual({ fuerMieter: "Unbekanntes Feld." });
+    }
   });
 
   it("liest nur multipart; Größe vorab (Content-Length) und beim Lesen begrenzt", async () => {

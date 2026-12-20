@@ -66,8 +66,10 @@ export const ApiKeys: HilfeAbschnitt = {
         <li>Ist er unsicher, lässt er die Datei im Eingang und fragt Sie.</li>
       </ol>
       <p>
-        Falsch Zugeordnetes hängt er mit <code className="font-mono text-xs">update_dokument</code> um. Neues ist nie
-        für Mieter freigegeben, Löschen und Verwerfen gehen nur hier. Dateien von fremden Internet-Adressen lädt die App
+        Falsch Zugeordnetes hängt er mit <code className="font-mono text-xs">update_dokument</code> um. Die Freigabe für
+        Mieter setzt oder ändert kein Programm und kein Assistent (auch nicht über{" "}
+        <code className="font-mono text-xs">update_dokument</code> oder die REST-API) – das geht nur hier in der
+        Oberfläche. Löschen und Verwerfen gehen ebenfalls nur hier. Dateien von fremden Internet-Adressen lädt die App
         bewusst nicht. Prüfen Sie seine Zuordnungen; alle Schritte stehen mit dem Key-Präfix im Änderungsprotokoll.
       </p>
       <p>

@@ -1,6 +1,7 @@
 import {
   Building2,
   ClipboardCheck,
+  DoorOpen,
   FileSignature,
   FolderInput,
   Inbox,
@@ -9,6 +10,7 @@ import {
   Receipt,
   Search,
   Settings,
+  UserRound,
   Users,
   Wallet,
   type LucideIcon,
@@ -35,6 +37,8 @@ export const NAVIGATION: NavGruppe[] = [
     titel: "Bestand",
     eintraege: [
       { href: "/wohnobjekte", titel: "Wohnobjekte", icon: Building2 },
+      { href: "/wohnungen", titel: "Wohnungen", icon: DoorOpen },
+      { href: "/mieter", titel: "Mieter", icon: UserRound },
       { href: "/hausverwaltungen", titel: "Hausverwaltungen", icon: Users },
     ],
   },

@@ -25,6 +25,14 @@ export function istAktuell(z: Zeitraum, heute: Date): boolean {
   return z.beginn.getTime() <= heute.getTime() && zeit(z.ende) >= heute.getTime();
 }
 
+export type MietStatus = "aktuell" | "frueher" | "kuenftig";
+
+/** Stand eines Zeitraums zum Stichtag: aktuell (siehe `istAktuell`), künftig (Beginn nach heute) oder früher. */
+export function mietStatus(z: Zeitraum, heute: Date): MietStatus {
+  if (istAktuell(z, heute)) return "aktuell";
+  return z.beginn.getTime() > heute.getTime() ? "kuenftig" : "frueher";
+}
+
 /** Das aktuelle Element einer Liste oder null. */
 export function aktuelles<T extends Zeitraum>(liste: T[], heute: Date): T | null {
   return liste.find((z) => istAktuell(z, heute)) ?? null;

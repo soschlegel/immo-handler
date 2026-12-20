@@ -4,6 +4,8 @@ import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { heute } from "@/lib/datum";
+import type { WohnungsZeile } from "@/lib/wohnungs-liste";
+import { aktuelles } from "@/lib/zeitraum";
 import { aktuellBedingung, istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { wohnungAendernSchema, wohnungSchema, type WohnungDaten } from "./schemata";
 
@@ -28,6 +30,42 @@ export async function listeWohnungen(akteur: Akteur, filter: { wohnobjektId?: st
     },
   });
   return liste.map(({ mietverhaeltnisse, ...w }) => ({ ...w, aktuellesMietverhaeltnisId: mietverhaeltnisse[0]?.id ?? null }));
+}
+
+/**
+ * Alle Wohnungen objektübergreifend für die Seite /wohnungen: Wohnobjekt, Lage, Wohnfläche, laufendes und nächstes
+ * künftiges Mietverhältnis mit den Namen der Mieter. Eine Abfrage mit eingebetteten Relationen (kein N+1); frühere
+ * Mietverhältnisse werden gar nicht erst geladen.
+ */
+export async function listeWohnungenMitMietern(akteur: Akteur): Promise<WohnungsZeile[]> {
+  verlangeLesen(akteur);
+  const stichtag = heute();
+  const liste = await db.wohnung.findMany({
+    orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
+    select: {
+      id: true,
+      bezeichnung: true,
+      lage: true,
+      wohnflaecheQm: true,
+      wohnobjekt: { select: { id: true, name: true } },
+      mietverhaeltnisse: {
+        where: { OR: [{ ende: null }, { ende: { gte: stichtag } }] },
+        orderBy: { beginn: "asc" },
+        select: { id: true, beginn: true, ende: true, mieter: { orderBy: { erstelltAm: "asc" }, select: { name: true } } },
+      },
+    },
+  });
+  return liste.map(({ mietverhaeltnisse, wohnflaecheQm, ...w }) => {
+    const aktuell = aktuelles(mietverhaeltnisse, stichtag);
+    const naechstes = mietverhaeltnisse.find((mv) => mv.beginn.getTime() > stichtag.getTime()) ?? null;
+    const namen = (mv: { mieter: { name: string }[] }) => mv.mieter.map((m) => m.name);
+    return {
+      ...w,
+      wohnflaecheQm: wohnflaecheQm === null ? null : wohnflaecheQm.toNumber(),
+      aktuell: aktuell && { id: aktuell.id, mieter: namen(aktuell) },
+      naechstes: naechstes && { id: naechstes.id, beginn: naechstes.beginn, mieter: namen(naechstes) },
+    };
+  });
 }
 
 /** Wohnung mit Wohnobjekt und allen Mietverhältnissen (neueste zuerst) samt Mietern. */

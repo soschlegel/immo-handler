@@ -1,0 +1,144 @@
+import { ListFilter, Users } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { MIET_STATUS, MieterTabelle } from "@/components/listen/mieter-tabelle";
+import { Auswahl } from "@/components/ui/auswahl";
+import { buttonKlassen } from "@/components/ui/button";
+import { Eingabefeld } from "@/components/ui/eingabefeld";
+import { Karte } from "@/components/ui/karte";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { heute as heuteBerechnen } from "@/lib/datum";
+import { listenHref, naechsteSortierung, sortierungText, type Suchparameter } from "@/lib/listen";
+import {
+  leseMieterParameter,
+  MIETER_STANDARD_SORTIERUNG,
+  MIETER_STANDARD_STATUS,
+  mietverhaeltnisseFuerListe,
+  zaehleStatus,
+  type MieterSpalte,
+} from "@/lib/mieter-liste";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { listeMietverhaeltnisse } from "@/server/dienste/mietverhaeltnisse";
+import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
+
+export const metadata: Metadata = { title: "Mieter" };
+
+const SORTIER_OPTIONEN = [
+  { wert: "mieter", text: "Mieter A–Z" },
+  { wert: "wohnung", text: "Wohnung A–Z" },
+  { wert: "-beginn", text: "Neueste zuerst" },
+  { wert: "beginn", text: "Älteste zuerst" },
+];
+
+export default async function MieterSeite({ searchParams }: PageProps<"/mieter">) {
+  const akteur = await akteurFuerSeite();
+  const p = leseMieterParameter((await searchParams) as Suchparameter);
+  const [alle, objekte] = await Promise.all([listeMietverhaeltnisse(akteur), listeWohnobjekte(akteur)]);
+  const heute = heuteBerechnen();
+  const params = { ...p, objekt: objekte.some((o) => o.id === p.objekt) ? p.objekt : "" };
+  const liste = mietverhaeltnisseFuerListe(alle, params, heute);
+  const zahl = zaehleStatus(alle, heute);
+  const statusOptionen = [
+    { wert: "aktuell", text: `aktuelle (${zahl.aktuell})` },
+    { wert: "frueher", text: `frühere (${zahl.frueher})` },
+    { wert: "kuenftig", text: `künftige (${zahl.kuenftig})` },
+    { wert: "alle", text: `alle (${alle.length})` },
+  ];
+  const sortText = sortierungText(params.sortierung);
+  const werte = { status: params.status, objekt: params.objekt, name: params.name, sort: sortText };
+  const standard = { status: MIETER_STANDARD_STATUS, sort: sortierungText(MIETER_STANDARD_SORTIERUNG) };
+  const sortHref = (spalte: MieterSpalte) =>
+    listenHref("/mieter", { ...werte, sort: sortierungText(naechsteSortierung(params.sortierung, spalte)) }, standard);
+  const gefiltert = params.status !== MIETER_STANDARD_STATUS || Boolean(params.objekt) || Boolean(params.name);
+  const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
+  const sortOptionen = SORTIER_OPTIONEN.some((o) => o.wert === sortText)
+    ? SORTIER_OPTIONEN
+    : [...SORTIER_OPTIONEN, { wert: sortText, text: "wie in der Tabelle gewählt" }];
+  const statusText = params.status === "alle" ? "" : ` (${MIET_STATUS[params.status].text})`;
+
+  if (alle.length === 0) {
+    return (
+      <>
+        <Seitenkopf titel="Mieter" beschreibung="Alle Mietverhältnisse über alle Wohnungen." />
+        <LeererZustand
+          icon={Users}
+          titel="Noch kein Mietverhältnis"
+          text="Mietverhältnisse legen Sie in der jeweiligen Wohnung an."
+          aktion={
+            <Link href="/wohnungen" className={buttonKlassen("primaer")}>
+              Zu den Wohnungen
+            </Link>
+          }
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Seitenkopf
+        titel="Mieter"
+        beschreibung="Wer wann in welcher Wohnung gewohnt hat: eine Zeile je Mietverhältnis. Neue Mietverhältnisse legen Sie in der Wohnung an."
+      />
+      <div className="max-w-6xl">
+        <Karte className="mb-4 p-4">
+          <form method="get" action="/mieter" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
+            <label className={feld}>
+              Status
+              <Auswahl name="status" optionen={statusOptionen} defaultValue={params.status} />
+            </label>
+            <label className={feld}>
+              Wohnobjekt
+              <Auswahl name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} leer="alle" defaultValue={params.objekt} />
+            </label>
+            <label className={feld}>
+              Name
+              <Eingabefeld type="search" name="name" defaultValue={params.name} maxLength={100} placeholder="z. B. Müller" autoComplete="off" />
+            </label>
+            <label className={feld}>
+              Sortierung
+              <Auswahl name="sort" optionen={sortOptionen} defaultValue={sortText} />
+            </label>
+            <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2 lg:col-span-1">
+              {gefiltert && (
+                <Link href="/mieter" className={buttonKlassen("geist", "klein")}>
+                  Filter zurücksetzen
+                </Link>
+              )}
+              <button type="submit" className={buttonKlassen("primaer", "klein")}>
+                <ListFilter aria-hidden />
+                Anwenden
+              </button>
+            </div>
+          </form>
+        </Karte>
+        <p className="mb-3 text-sm text-gedaempft">
+          <span className="font-medium text-text">
+            {liste.length} {liste.length === 1 ? "Mietverhältnis" : "Mietverhältnisse"}
+          </span>
+          {statusText}
+          {(params.objekt || params.name) && " (gefiltert)"}
+        </p>
+        {liste.length === 0 ? (
+          <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
+            <Users className="size-4 shrink-0" aria-hidden />
+            <p>
+              Keine Mietverhältnisse zu diesem Filter.
+              {params.status !== "alle" && (
+                <>
+                  {" "}
+                  <Link href={listenHref("/mieter", { ...werte, status: "alle" }, standard)} className="font-medium text-akzent underline-offset-4 hover:underline">
+                    Alle anzeigen
+                  </Link>
+                </>
+              )}
+            </p>
+          </div>
+        ) : (
+          <MieterTabelle eintraege={liste} sortierung={params.sortierung} sortHref={sortHref} />
+        )}
+      </div>
+    </>
+  );
+}
