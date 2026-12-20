@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { leseIban } from "@/lib/iban";
-import { werteAus, type Angaben } from "./angaben";
+import { leseAngaben, werteAus, type Angaben } from "./angaben";
 import { fehlerJeFeld, plusJahre, pruefeAngaben } from "./pruefung";
 import { HEUTE, MODELL, vollstaendig } from "./test-daten";
 import { vorbelegung, vorgabeKleinreparaturJahr } from "./vorbelegung";
@@ -182,5 +182,29 @@ describe("IBAN", () => {
     expect(leseIban("DE89 3704 0044 0532 0130 01").ok).toBe(false);
     expect(leseIban("DE89 3704 0044 0532 0130").ok).toBe(false);
     expect(leseIban("1234").ok).toBe(false);
+  });
+});
+
+describe("Vorbelegung Haus (Vorlage 1.1)", () => {
+  it("Mietsache „Haus“ mit Grundstücksfläche, ohne Wohnungstür; Regelungen zu Garten, Wegen und Wartung offen", () => {
+    const a = vorbelegung({ ...MODELL, wohnung: { ...MODELL.wohnung, art: "HAUS", grundstuecksflaecheQm: "420.5" } });
+    expect(a.mietsache.art).toBe("HAUS");
+    expect(a.mietsache.schluessel.map((s) => s.art)).toEqual(["Haustür", "Briefkasten"]);
+    expect(a.haus).toEqual({
+      grundstueck: "GANZ",
+      grundstueckFlaeche: "420,5",
+      grundstueckText: "",
+      garten: "OFFEN",
+      gartenText: "",
+      wege: "OFFEN",
+      wartung: "OFFEN",
+    });
+  });
+
+  it("ältere Entwürfe ohne Angaben zum Haus lesen sich mit Vorgaben", () => {
+    const alt = JSON.parse(JSON.stringify(vorbelegung(MODELL)));
+    delete alt.haus;
+    expect("haus" in alt).toBe(false);
+    expect(leseAngaben(alt).haus).toMatchObject({ grundstueck: "GANZ", garten: "OFFEN", wege: "OFFEN", wartung: "OFFEN" });
   });
 });

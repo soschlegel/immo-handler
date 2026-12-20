@@ -12,7 +12,7 @@ import { leseIban } from "@/lib/iban";
 
 export const ANGABEN_VERSION = 1;
 
-export const MIETSACHE_ARTEN = ["WOHNUNG", "EIGENTUMSWOHNUNG", "ANDERES"] as const;
+export const MIETSACHE_ARTEN = ["WOHNUNG", "EIGENTUMSWOHNUNG", "ANDERES", "HAUS"] as const;
 export const RAEUME = [
   "KUECHE",
   "BAD",
@@ -35,6 +35,10 @@ export const UMLAGESCHLUESSEL = ["WOHNFLAECHE", "MITEIGENTUM"] as const;
 export const KAUTION_ARTEN = ["BAR", "SPARBUCH", "BUERGSCHAFT"] as const;
 export const ZUSTAND = ["RENOVIERT", "UNRENOVIERT", "BESCHREIBUNG"] as const;
 export const SCHOENHEITSREPARATUREN = ["GESETZLICH", "MIETER"] as const;
+/** Haus (Vorlage 1.1): mitvermietetes Grundstück und wer Garten, Wege und Wartung übernimmt. */
+export const GRUNDSTUECK = ["GANZ", "TEIL"] as const;
+/** OFFEN = keine Regelung im Vertrag (es gilt das Gesetz). */
+export const HAUS_PFLICHT = ["OFFEN", "MIETER", "VERMIETER"] as const;
 
 export type Raum = (typeof RAEUME)[number];
 
@@ -85,6 +89,18 @@ export const angabenSchema = z.object({
         .array(z.object({ art: text(100), anzahl: text(5) }))
         .max(20, "Höchstens 20 Schlüsselarten.")
         .default([]),
+    })
+    .prefault({}),
+  /** nur bei mietsache.art = HAUS (ergänzt ohne neue Angaben-Version: fehlt in älteren Entwürfen, dann Vorgaben) */
+  haus: z
+    .object({
+      grundstueck: wahl(GRUNDSTUECK, "GANZ"),
+      grundstueckFlaeche: text(20),
+      grundstueckText: text(1000),
+      garten: wahl(HAUS_PFLICHT, "OFFEN"),
+      gartenText: text(1000),
+      wege: wahl(HAUS_PFLICHT, "OFFEN"),
+      wartung: wahl(HAUS_PFLICHT, "OFFEN"),
     })
     .prefault({}),
   mietzeit: z
@@ -165,6 +181,7 @@ export interface Werte {
   mieter: { name: string; geburtsdatum: Date | null; anschrift: string }[];
   wohnflaeche: string | null;
   zimmer: string | null;
+  grundstueckFlaeche: string | null;
   schluessel: { art: string; anzahl: number | null }[];
   beginn: Date | null;
   verzichtBis: Date | null;
@@ -240,6 +257,7 @@ export function werteAus(angaben: Angaben): Gelesen {
     })),
     wohnflaeche: dezimal("mietsache.wohnflaeche", a.mietsache.wohnflaeche, 10000),
     zimmer: dezimal("mietsache.zimmer", a.mietsache.zimmer, 100),
+    grundstueckFlaeche: dezimal("haus.grundstueckFlaeche", a.haus.grundstueckFlaeche, 1_000_000),
     schluessel,
     beginn: datum("mietzeit.beginn", a.mietzeit.beginn),
     verzichtBis: datum("mietzeit.verzichtBis", a.mietzeit.verzichtBis),

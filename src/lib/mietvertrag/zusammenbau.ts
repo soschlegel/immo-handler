@@ -28,7 +28,7 @@ export function setzeVertrag(w: Werte): Vertrag {
   const paragraphen = nummeriere(BAUSTEINE.map((b) => b(k)).filter((b) => b !== null));
 
   const anlagen = [
-    ...(a.zustand.protokoll ? ["Übergabeprotokoll (bei Übergabe der Wohnung)"] : []),
+    ...(a.zustand.protokoll ? [`Übergabeprotokoll (bei Übergabe ${k.haus ? "des Hauses" : "der Wohnung"})`] : []),
     ...(a.anlagen.hausordnung ? ["Hausordnung"] : []),
     ...(a.anlagen.datenschutz ? ["Datenschutzhinweise"] : []),
     ...a.anlagen.weitere

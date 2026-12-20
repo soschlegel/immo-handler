@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG, type BuchungsArt, type BuchungsKategorie } from "@/lib/finanzen";
 import { formatiereEuro } from "@/lib/geld";
+import { STEUERERMAESSIGUNG_TEXT, type Steuerermaessigung } from "@/lib/steuer-report";
 import { BuchungDialog } from "./buchung-dialog";
 import { buchungWerte, ortHref, ortText, type BuchungsOptionen } from "./felder";
 
@@ -20,6 +21,9 @@ export interface BuchungsZeile {
   datum: Date;
   beschreibung: string | null;
   steuerrelevant: boolean;
+  /** § 35a (Paket „steuer“) */
+  steuerermaessigung?: Steuerermaessigung | null;
+  lohnanteilCent?: number | null;
   wohnobjektId: string | null;
   wohnungId: string | null;
   mietverhaeltnisId: string | null;
@@ -43,6 +47,7 @@ function optionenFuer(o: BuchungsOptionen, ort: string): BuchungsOptionen {
     orte: o.orte.filter((x) => x.wert === ort),
     mvs: o.mvs.filter((m) => m.wohnungId === wohnungId),
     belege: o.belege.filter((b) => b.orte.includes(ort)),
+    selbstnutzung: o.selbstnutzung?.[ort] ? { [ort]: o.selbstnutzung[ort] } : {},
   };
 }
 
@@ -118,6 +123,15 @@ export function BuchungsListe({
                   {!b.steuerrelevant && (
                     <Abzeichen className="ml-2 align-middle" title="Zählt nicht im Steuer-Report">
                       nicht steuerrelevant
+                    </Abzeichen>
+                  )}
+                  {b.steuerermaessigung && (
+                    <Abzeichen
+                      ton="akzent"
+                      className="ml-2 align-middle"
+                      title={`§ 35a EStG: ${STEUERERMAESSIGUNG_TEXT[b.steuerermaessigung]}${b.lohnanteilCent != null ? `, Lohnanteil ${formatiereEuro(b.lohnanteilCent)}` : ""}`}
+                    >
+                      § 35a
                     </Abzeichen>
                   )}
                 </span>

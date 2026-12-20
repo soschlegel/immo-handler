@@ -131,8 +131,19 @@ export function pruefeAngaben({ werte: w, fehler }: Gelesen, o: PruefOptionen): 
       "Bei zentraler Heizung oder Warmwasserversorgung verlangt die Heizkostenverordnung eine Abrechnung nach Verbrauch; eine Pauschale für diese Kosten ist dann nicht zulässig. Heizkosten besser getrennt vorauszahlen lassen.",
     );
   }
-  if (a.betriebskosten.schluessel === "MITEIGENTUM" && a.mietsache.art !== "EIGENTUMSWOHNUNG") {
+  if (a.betriebskosten.schluessel === "MITEIGENTUM" && a.mietsache.art !== "EIGENTUMSWOHNUNG" && a.mietsache.art !== "HAUS") {
     warnung("betriebskosten.schluessel", "Die Umlage nach Miteigentumsanteilen ist für vermietete Eigentumswohnungen gedacht (§ 556a Abs. 3 BGB).");
+  }
+
+  // Haus (Vorlage 1.1)
+  if (a.mietsache.art === "HAUS" && a.haus.wartung === "MIETER") {
+    warnung(
+      "haus.wartung",
+      "Ob der Mieter Schornsteinfeger und Wartung selbst beauftragen muss, ist rechtlich nicht abschließend geklärt. Sicherer ist es, wenn der Vermieter beauftragt und die Kosten als Betriebskosten umlegt.",
+    );
+  }
+  if (a.mietsache.art === "HAUS" && a.betriebskosten.schluessel === "MITEIGENTUM") {
+    warnung("betriebskosten.schluessel", "Die Umlage nach Miteigentumsanteilen passt nur, wenn das Haus zu einer WEG gehört.");
   }
 
   if (o.vollstaendig) {
@@ -159,6 +170,7 @@ function pruefePflicht(w: Gelesen["werte"], fehlt: (feld: string, text: string) 
   pflicht("mietsache.plz", a.mietsache.plz);
   pflicht("mietsache.ort", a.mietsache.ort);
   if (a.mietsache.art === "ANDERES") pflicht("mietsache.artText", a.mietsache.artText);
+  if (a.mietsache.art === "HAUS" && a.haus.grundstueck === "TEIL") pflicht("haus.grundstueckText", a.haus.grundstueckText);
   if (a.mietsache.raeume.includes("SONSTIGES")) {
     pflicht("mietsache.raeumeText", a.mietsache.raeumeText);
   }

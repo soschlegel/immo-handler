@@ -4,11 +4,13 @@
 
 import { z } from "zod";
 import { BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN, ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG, kategoriePasstZuArt } from "@/lib/finanzen";
+import { STEUERERMAESSIGUNGEN } from "@/lib/steuer-report";
 import { endeVorBeginn } from "@/lib/zeitraum";
 import { freigabeOpt } from "./dokument-schemata";
 import { datumOpt, datumPflicht, euroOpt, euroPflicht, optText, pflichtText } from "./schemata";
 
 const MELDUNG_POSITIV = "Bitte einen Betrag größer 0 angeben.";
+const MELDUNG_35A = "Bitte haushaltsnahe Dienstleistung, Handwerkerleistung oder nichts wählen.";
 export const MELDUNG_JAHR = "Bitte ein Jahr wie 2025 angeben.";
 
 /** Pflichtbetrag in Euro, größer 0 → Cent. */
@@ -87,8 +89,30 @@ export const buchungSchema = z
     steuerrelevant: freigabeOpt(),
     mietverhaeltnisId: optText(50),
     dokumentId: optText(50),
+    /**
+     * § 35a EStG (Paket „steuer“): HAUSHALTSNAHE_DIENSTLEISTUNG, HANDWERKERLEISTUNG oder leer; nur bei Ausgaben.
+     * Unabhängig von „steuerrelevant“ (Vermietung). Fehlt das Feld, ist es leer (der Dienst ersetzt alle Felder).
+     */
+    steuerermaessigung: z
+      .union([z.enum(STEUERERMAESSIGUNGEN), z.literal("")], { error: MELDUNG_35A })
+      .nullish()
+      .transform((w) => w || null),
+    /** davon Lohnanteil in Euro, nur mit Kennzeichen */
+    lohnanteil: euroOpt(),
   })
   .superRefine((b, ctx) => {
+    if (b.steuerermaessigung && b.art !== "AUSGABE") {
+      ctx.addIssue({ code: "custom", path: ["steuerermaessigung"], message: "Ein Kennzeichen nach § 35a gibt es nur bei Ausgaben." });
+    }
+    if (b.lohnanteil !== null && !b.steuerermaessigung) {
+      ctx.addIssue({ code: "custom", path: ["lohnanteil"], message: "Einen Lohnanteil gibt es nur mit Kennzeichen nach § 35a." });
+    }
+    if (b.lohnanteil !== null && b.lohnanteil < 0) {
+      ctx.addIssue({ code: "custom", path: ["lohnanteil"], message: "Der Lohnanteil kann nicht negativ sein." });
+    }
+    if (b.lohnanteil !== null && b.betrag > 0 && b.lohnanteil > b.betrag) {
+      ctx.addIssue({ code: "custom", path: ["lohnanteil"], message: "Der Lohnanteil kann nicht größer als der Betrag sein." });
+    }
     if (!kategoriePasstZuArt(b.kategorie, b.art)) {
       ctx.addIssue({
         code: "custom",
@@ -97,7 +121,12 @@ export const buchungSchema = z
       });
     }
   })
-  .transform(({ betrag, ...rest }) => ({ ...rest, betragCent: betrag }));
+  .transform(({ betrag, lohnanteil, steuerermaessigung, ...rest }) => ({
+    ...rest,
+    betragCent: betrag,
+    steuerermaessigung,
+    lohnanteilCent: steuerermaessigung ? lohnanteil : null,
+  }));
 
 export type DarlehenDaten = z.output<typeof darlehenSchema>;
 export type GrundsteuerDaten = z.output<typeof grundsteuerSchema>;

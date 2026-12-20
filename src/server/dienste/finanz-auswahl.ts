@@ -1,5 +1,7 @@
 // Auswahllisten für die Formulare der Finanzen: Orte (Wohnobjekte, Wohnungen), Mietverhältnisse je Wohnung
 // und mögliche Belege (Dokumente mit den Orten, zu denen sie als Beleg passen). Lesen ab VIEWER.
+// Paket „steuer“: Selbstnutzungen je Einheit und die einzige Einheit eines Wohnobjekts, damit der Buchungsdialog das
+// Kennzeichen nach § 35a nur dort anbietet, wo es im Steuer-Report erscheinen kann.
 
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -16,10 +18,15 @@ export const MAX_BELEGE = 500;
 export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt) {
   verlangeLesen(akteur);
   const nurWohnung = ort?.art === "wohnung" ? ort.id : undefined;
-  const [objekte, wohnungen, mvs, dokumente] = await Promise.all([
+  const [objekte, wohnungen, mvs, dokumente, selbstnutzungen] = await Promise.all([
     ort?.art === "wohnung"
       ? Promise.resolve([])
-      : db.wohnobjekt.findMany({ where: ort ? { id: ort.id } : {}, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      : db.wohnobjekt.findMany({
+          where: ort ? { id: ort.id } : {},
+          // zwei genügen, um „genau eine Einheit“ zu erkennen
+          select: { id: true, name: true, wohnungen: { select: { id: true }, take: 2 } },
+          orderBy: { name: "asc" },
+        }),
     ort?.art === "wohnobjekt"
       ? Promise.resolve([])
       : db.wohnung.findMany({
@@ -48,6 +55,11 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt) {
       orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }],
       take: MAX_BELEGE,
     }),
+    db.selbstnutzung.findMany({
+      where: !ort ? {} : ort.art === "wohnung" ? { wohnungId: ort.id } : { wohnung: { wohnobjektId: ort.id } },
+      select: { wohnungId: true, beginn: true, ende: true },
+      orderBy: { beginn: "asc" },
+    }),
   ]);
   const belege = dokumente
     .map((d) => {
@@ -58,7 +70,13 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt) {
       return { id: d.id, titel: d.titel, datum: d.datum, orte };
     })
     .filter((b) => b.orte.length > 0);
-  return { objekte, wohnungen, mvs, belege };
+  return {
+    objekte: objekte.map(({ wohnungen: einheiten, ...o }) => ({ ...o, einzigeWohnungId: einheiten.length === 1 ? einheiten[0].id : null })),
+    wohnungen,
+    mvs,
+    belege,
+    selbstnutzungen,
+  };
 }
 
 export type FinanzAuswahl = Awaited<ReturnType<typeof finanzAuswahl>>;

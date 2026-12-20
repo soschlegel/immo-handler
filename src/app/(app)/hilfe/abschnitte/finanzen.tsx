@@ -42,12 +42,30 @@ export const Finanzen: HilfeAbschnitt = {
         <strong>taggenau anteilig</strong> für die Tage des Jahres ohne Selbstnutzung (vermietet oder leer): Betrag ×
         Tage ohne Selbstnutzung ÷ Tage des Jahres, kaufmännisch gerundet. Beispiel: bis 30.06. vermietet, ab 01.07. selbst
         bewohnt, Versicherung 365,00 € → 365,00 € × 181 ÷ 365 = 181,00 €. Einnahmen zählen voll. Eine das ganze Jahr
-        selbst genutzte Einheit erscheint nicht. Buchungen am Wohnobjekt werden nicht aufgeteilt (Hinweis, wenn eine
-        Einheit des Objekts selbst genutzt wurde); sie entfallen nur, wenn alle Einheiten des Objekts das ganze Jahr
-        selbst genutzt sind. Ein eigener Teil listet für selbst genutzte Einheiten die Posten der Hausgeldabrechnungen
-        des Jahres, die als <strong>haushaltsnahe Dienstleistung</strong> oder <strong>Handwerkerleistung</strong> (§ 35a
-        EStG) gekennzeichnet sind, mit Lohnanteil – das Kennzeichen setzen Sie je Posten in der Abrechnung, die
-        KI-Auswertung schlägt es vor, wenn die Abrechnung es ausweist. Auch hier wird nichts ausgerechnet.
+        selbst genutzte Einheit erscheint nicht. <strong>Buchungen am Wohnobjekt</strong>: Hat das Objekt genau eine
+        Einheit (z. B. ein selbstständiges Haus), gelten sie als Buchungen dieser Einheit und zählen ebenso anteilig;
+        eine Grundsteuer-Buchung am Objekt ersetzt dann die erfasste Grundsteuer der Einheit. Bei mehreren Einheiten
+        werden sie nicht aufgeteilt (Hinweis, wenn eine Einheit des Objekts selbst genutzt wurde); sie entfallen nur,
+        wenn alle Einheiten des Objekts das ganze Jahr selbst genutzt sind.
+      </p>
+      <p id="steuer-35a">
+        <strong>§ 35a EStG (haushaltsnahe Dienstleistungen, Handwerkerleistungen)</strong>: Für selbst genutzte Einheiten
+        listet ein eigener Teil des Reports die so gekennzeichneten Beträge des Jahres mit Lohnanteil und Summen je
+        Kennzeichen. Sie stammen aus zwei Quellen: aus <strong>Posten der Hausgeldabrechnungen</strong> (Kennzeichen je
+        Posten in der Abrechnung; die KI-Auswertung schlägt es vor, wenn die Abrechnung es ausweist) und aus{" "}
+        <strong>Ausgabe-Buchungen</strong>, etwa der Handwerkerrechnung für eine PV-Anlage oder einen Heizungstausch im
+        eigenen Haus. Das Feld „§ 35a EStG“ bietet der Buchungsdialog an, wenn die Einheit im Jahr der Buchung selbst
+        genutzt ist – auch am Wohnobjekt, wenn es nur diese eine Einheit hat. Tragen Sie den Lohnanteil laut Rechnung
+        ein (Arbeits-, Maschinen- und Fahrtkosten ohne Material); er kann nicht größer sein als der Betrag.
+      </p>
+      <p>
+        Das Kennzeichen ist <strong>unabhängig vom Haken „steuerrelevant“</strong>: „steuerrelevant“ heißt, die Buchung
+        zählt für die Vermietung (Werbungskosten); § 35a gilt dem selbst genutzten Teil. Eine Handwerkerrechnung für
+        eine ganzjährig selbst genutzte Einheit ist daher meist nicht steuerrelevant, aber nach § 35a gekennzeichnet.
+        Wurde die Einheit im Jahr teils vermietet, kann eine Buchung beides sein – dann zählt sie im Vermietungsteil
+        anteilig und steht im § 35a-Teil mit vollem Betrag. Die App rechnet weder die Ermäßigung noch die Aufteilung aus
+        und prüft nicht, ob die Voraussetzungen erfüllt sind (z. B. unbare Zahlung, kein Neubau, keine öffentliche
+        Förderung derselben Maßnahme); den Anteil bei gemischter Nutzung bestimmen Sie für die Steuererklärung selbst.
       </p>
       <p>
         Lesen dürfen alle Personen der Verwaltung, anlegen und ändern Bearbeiter und Administratoren, löschen ebenfalls

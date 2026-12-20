@@ -24,6 +24,17 @@ export const Mietvertrag: HilfeAbschnitt = {
         Sondervereinbarungen.
       </p>
       <p>
+        <strong>Haus</strong> (ab Vorlage 1.1): Ist die Einheit ein Haus, ist die Mietsache „das Haus“ auf dem
+        Grundstück, und im Abschnitt Mietsache wählen Sie, ob das ganze Grundstück oder nur ein beschriebener Teil
+        mitvermietet ist (mit Grundstücksfläche). Für <strong>Gartenpflege</strong>, <strong>Reinigung und
+        Winterdienst</strong> auf Zugängen und Gehweg sowie <strong>Schornsteinfeger und Wartung</strong> der Heizung
+        wählen Sie jeweils „keine Regelung“, „der Mieter“ oder „der Vermieter“; nur gewählte Regelungen kommen als eigener
+        Paragraph in den Vertrag. Was der Mieter selbst übernimmt, wird nicht zusätzlich als Betriebskosten umgelegt. Ob
+        solche Pflichten im Einzelfall wirksam übertragen werden können, hängt auch von örtlichen Satzungen ab – bitte
+        besonders sorgfältig prüfen. Für Stellplätze und Garagen gibt es keinen Mustertext. Entwürfe merken sich die
+        Vorlage, mit der sie zuletzt gespeichert oder erzeugt wurden; erzeugte Verträge bleiben unverändert.
+      </p>
+      <p>
         Hinweise erscheinen direkt am Feld: <strong>rot</strong> sind fehlende oder unzulässige Angaben (etwa eine
         Kaution über drei Monatskaltmieten, ein Kündigungsverzicht über vier Jahre oder Staffeln im Abstand unter einem
         Jahr) – damit lässt sich der Vertrag nicht erzeugen; <strong>gelb</strong> sind Warnungen zur Plausibilität.

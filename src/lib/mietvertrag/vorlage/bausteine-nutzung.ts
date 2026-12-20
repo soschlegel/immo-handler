@@ -44,11 +44,11 @@ export function zustand(k: Kontext): Baustein {
   const z = k.a.zustand;
   const text =
     z.art === "RENOVIERT"
-      ? "Der Vermieter übergibt die Wohnung renoviert."
+      ? `Der Vermieter übergibt ${k.einheit} renoviert.`
       : z.art === "UNRENOVIERT"
-        ? "Der Vermieter übergibt die Wohnung unrenoviert in dem Zustand, in dem der Mieter sie besichtigt hat."
+        ? `Der Vermieter übergibt ${k.einheit} unrenoviert in dem Zustand, in dem der Mieter ${k.haus ? "es" : "sie"} besichtigt hat.`
         : z.art === "BESCHREIBUNG"
-          ? `Zum Zustand der Wohnung bei Übergabe: ${k.t(z.beschreibung, "Beschreibung des Zustands")}`
+          ? `Zum Zustand ${k.haus ? "des Hauses" : "der Wohnung"} bei Übergabe: ${k.t(z.beschreibung, "Beschreibung des Zustands")}`
           : k.t(null, "Zustand bei Übergabe");
   const absaetze: Absatz[] = [{ text }];
   if (z.protokoll) {
@@ -70,7 +70,7 @@ export function schoenheitsreparaturen(k: Kontext): Baustein {
       absaetze: [
         {
           text:
-            `Da die Wohnung renoviert übergeben wird (${verweis("zustand")}), übernimmt der Mieter die laufenden Schönheitsreparaturen ` +
+            `Da ${k.einheit} renoviert übergeben wird (${verweis("zustand")}), übernimmt der Mieter die laufenden Schönheitsreparaturen ` +
             "während der Mietzeit. Dazu gehören das Tapezieren oder Streichen der Wände und Decken, das Streichen der Heizkörper " +
             "und Heizrohre, der Innentüren sowie der Fenster und Außentüren von innen.",
         },
@@ -94,7 +94,8 @@ export function schoenheitsreparaturen(k: Kontext): Baustein {
       {
         text:
           "Es gilt die gesetzliche Regelung: Schönheitsreparaturen sind Sache des Vermieters (§ 535 Abs. 1 Satz 2 BGB). Der Mieter " +
-          "muss die Wohnung weder während der Mietzeit noch bei Auszug renovieren. Für Schäden, die über die Abnutzung durch " +
+          `muss ${k.einheit} weder während der Mietzeit noch bei Auszug renovieren.` +
+          " Für Schäden, die über die Abnutzung durch " +
           "vertragsgemäßen Gebrauch hinausgehen, haftet er nach den gesetzlichen Vorschriften (§ 538 BGB).",
       },
     ],
@@ -128,7 +129,7 @@ export function kleinreparaturen(k: Kontext): Baustein | null {
   };
 }
 
-export function erhaltung(): Baustein {
+export function erhaltung(k: Kontext): Baustein {
   return {
     id: "erhaltung",
     titel: "Erhaltung, Mängel und Obhut",
@@ -146,7 +147,7 @@ export function erhaltung(): Baustein {
       },
       {
         text:
-          "Die Wohnung ist mit Rauchwarnmeldern nach dem Recht des Landes ausgestattet. Der Mieter entfernt sie nicht, deckt sie " +
+          `${k.Einheit} ist mit Rauchwarnmeldern nach dem Recht des Landes ausgestattet. Der Mieter entfernt sie nicht, deckt sie ` +
           "nicht ab und meldet Störungen unverzüglich. Wer die Betriebsbereitschaft sicherstellt, richtet sich nach dem Landesrecht; " +
           "soweit es dem Vermieter die Wahl lässt, übernimmt der Vermieter die Wartung.",
       },
@@ -154,7 +155,7 @@ export function erhaltung(): Baustein {
   };
 }
 
-export function nutzung(): Baustein {
+export function nutzung(k: Kontext): Baustein {
   return {
     id: "nutzung",
     titel: "Untervermietung, Tierhaltung und bauliche Veränderungen",
@@ -163,7 +164,7 @@ export function nutzung(): Baustein {
         text:
           "Der Mieter darf die Mietsache oder Teile davon Dritten nur mit Erlaubnis des Vermieters überlassen, insbesondere " +
           "untervermieten. Ein Anspruch auf Erlaubnis besteht nach § 553 BGB; verweigert der Vermieter sie, gilt § 540 Abs. 1 BGB. " +
-          "Das gesetzliche Recht, nahe Angehörige in die Wohnung aufzunehmen, bleibt unberührt.",
+          `Das gesetzliche Recht, nahe Angehörige in ${k.einheit} aufzunehmen, bleibt unberührt.`,
       },
       {
         text:
@@ -181,7 +182,7 @@ export function nutzung(): Baustein {
   };
 }
 
-export function betreten(): Baustein {
+export function betreten(k: Kontext): Baustein {
   return {
     id: "betreten",
     titel: "Betreten der Mietsache",
@@ -190,7 +191,8 @@ export function betreten(): Baustein {
         text:
           "Der Vermieter oder eine von ihm beauftragte Person darf die Mietsache bei einem sachlichen Anlass nach rechtzeitiger " +
           "Ankündigung zu einer angemessenen Tageszeit betreten, etwa zum Ablesen von Zählern, für notwendige Arbeiten oder wenn " +
-          "die Wohnung verkauft oder neu vermietet werden soll. Bei Gefahr für Personen oder die Mietsache ist der Zutritt auch " +
+          `${k.einheit} verkauft oder neu vermietet werden soll. Bei Gefahr` +
+          " für Personen oder die Mietsache ist der Zutritt auch " +
           "ohne Ankündigung zu gewähren.",
       },
     ],

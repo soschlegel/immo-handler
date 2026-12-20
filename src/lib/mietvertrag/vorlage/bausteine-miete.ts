@@ -7,22 +7,40 @@ import { RAUM_TEXT } from "../angaben";
 import { verweis, type Absatz, type Baustein, type Kontext } from "../vertrag";
 import { KOSTENARTEN } from "./betriebskosten";
 
-const ART_TEXT = { WOHNUNG: "die Wohnung", EIGENTUMSWOHNUNG: "die Eigentumswohnung" } as const;
+const ART_TEXT = { WOHNUNG: "die Wohnung", EIGENTUMSWOHNUNG: "die Eigentumswohnung", HAUS: "das Haus" } as const;
+
+/** Haus (Vorlage 1.1): mitvermieteter Teil des Grundstücks. */
+function grundstueck(k: Kontext): Absatz {
+  const h = k.a.haus;
+  const flaeche = k.w.grundstueckFlaeche ? ` Das Grundstück ist etwa ${k.w.grundstueckFlaeche} m² groß.` : "";
+  if (h.grundstueck === "TEIL") {
+    return {
+      text:
+        `Vom Grundstück ist nur folgender Teil mitvermietet: ${k.t(h.grundstueckText, "mitvermieteter Teil des Grundstücks")}` +
+        ` Den übrigen Teil darf der Mieter nur nutzen, soweit es für den Zugang zum Haus nötig ist.${flaeche}`,
+    };
+  }
+  const ausnahme = h.grundstueckText.trim() ? ` Davon ausgenommen: ${h.grundstueckText.trim()}` : "";
+  return { text: `Mitvermietet ist das Grundstück mit Garten, Zugängen und Zufahrt zur alleinigen Nutzung.${flaeche}${ausnahme}` };
+}
 
 export function mietsache(k: Kontext): Baustein {
   const m = k.a.mietsache;
   const art = m.art === "ANDERES" ? k.t(m.artText, "Art der Mietsache") : ART_TEXT[m.art];
   const lage = m.lage.trim() ? ` (${m.lage.trim()})` : "";
+  const adresse = `${k.t(m.strasse, "Straße")}, ${k.t(m.plz, "PLZ")} ${k.t(m.ort, "Ort")}`;
   const absaetze: Absatz[] = [
     {
-      text:
-        `Vermietet wird zu Wohnzwecken ${art} „${k.t(m.bezeichnung, "Bezeichnung")}“${lage} im Haus ` +
-        `${k.t(m.strasse, "Straße")}, ${k.t(m.plz, "PLZ")} ${k.t(m.ort, "Ort")}.`,
+      // Heißt das Haus nur „Haus“ (Vorgabe beim selbstständigen Haus), entfällt der Name: nicht „das Haus „Haus““.
+      text: k.haus
+        ? `Vermietet wird zu Wohnzwecken ${art}${m.bezeichnung.trim().toLowerCase() === "haus" ? "" : ` „${k.t(m.bezeichnung, "Bezeichnung")}“`}${lage} auf dem Grundstück ${adresse}.`
+        : `Vermietet wird zu Wohnzwecken ${art} „${k.t(m.bezeichnung, "Bezeichnung")}“${lage} im Haus ${adresse}.`,
     },
   ];
+  if (k.haus) absaetze.push(grundstueck(k));
   const groesse = [
     k.w.wohnflaeche ? `Die Wohnfläche beträgt ${k.w.wohnflaeche} m².` : "",
-    k.w.zimmer ? `Die Wohnung hat ${k.w.zimmer} Zimmer.` : "",
+    k.w.zimmer ? `${k.Einheit} hat ${k.w.zimmer} Zimmer.` : "",
   ].filter(Boolean);
   if (groesse.length) absaetze.push({ text: groesse.join(" ") });
   const raeume = m.raeume.filter((r) => r !== "SONSTIGES").map((r) => RAUM_TEXT[r]);
@@ -132,7 +150,8 @@ function betragsTabelle(k: Kontext) {
 }
 
 const AUSNAHME_TEXT = {
-  NEUBAU: "Die Wohnung wurde nach dem 1. Oktober 2014 erstmals genutzt und vermietet (§ 556f Satz 1 BGB).",
+  /** „{einheit}“ wird durch „Die Wohnung“ bzw. „Das Haus“ ersetzt */
+  NEUBAU: "{einheit} wurde nach dem 1. Oktober 2014 erstmals genutzt und vermietet (§ 556f Satz 1 BGB).",
   UMFASSENDE_MODERNISIERUNG: "Es handelt sich um die erste Vermietung nach einer umfassenden Modernisierung (§ 556f Satz 2 BGB).",
   MODERNISIERUNG: "In den letzten drei Jahren vor Beginn des Mietverhältnisses wurden Modernisierungsmaßnahmen durchgeführt (§ 556e Abs. 2 BGB).",
 } as const;
@@ -155,7 +174,7 @@ export function miete(k: Kontext): Baustein {
       m.bremse === "VORMIETE"
         ? `Die Miete des vorherigen Mieters betrug ein Jahr vor dem Ende des Vormietverhältnisses monatlich ${k.euro(k.w.vormiete, "Vormiete")} (§ 556e Abs. 1 BGB).`
         : m.ausnahme
-          ? AUSNAHME_TEXT[m.ausnahme]
+          ? AUSNAHME_TEXT[m.ausnahme].replace("{einheit}", k.Einheit)
           : k.t(null, "Ausnahme von der Mietpreisbremse");
     const zusatz = m.bremseText.trim() ? ` ${m.bremseText.trim()}` : "";
     absaetze.push({
@@ -240,7 +259,7 @@ export function betriebskosten(k: Kontext): Baustein {
   if (direkt) {
     absaetze.push({
       text:
-        "Heizung und Warmwasser betreibt der Mieter mit einer Anlage in der Wohnung; die Kosten für Energie und Brennstoff " +
+        `Heizung und Warmwasser betreibt der Mieter mit einer Anlage ${k.haus ? "im Haus" : "in der Wohnung"}; die Kosten für Energie und Brennstoff ` +
         "trägt er unmittelbar gegenüber seinem Versorger.",
     });
   }

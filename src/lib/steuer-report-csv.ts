@@ -25,7 +25,7 @@ export function steuerReportCsv(r: SteuerReport): string {
   const bereiche: Bereich[] = [...r.wohnungen, ...r.objekte];
   const zeilen: CsvZelle[][] = [
     [`Steuer-Report ${r.jahr}`],
-    ["Nur steuerrelevante Buchungen. Buchungen am Wohnobjekt sind nicht auf Wohnungen verteilt."],
+    ["Nur steuerrelevante Buchungen. Buchungen am Wohnobjekt sind nicht auf Einheiten verteilt; hat das Objekt nur eine Einheit, zählen sie wie deren Buchungen."],
     ["Selbst genutzte Zeiträume zählen nicht: Ausgaben und Grundsteuer einer Einheit anteilig nach Tagen ohne Selbstnutzung, Einnahmen voll."],
     [],
     ["Zusammenfassung"],
@@ -68,17 +68,42 @@ export function steuerReportCsv(r: SteuerReport): string {
     }
   }
   if (r.selbstgenutzt.length > 0) {
-    zeilen.push([], ["Selbst genutzt: § 35a EStG (Posten der Hausgeldabrechnungen, volle Beträge)"]);
-    zeilen.push(["Einheit", "Selbst genutzte Tage", "Posten", "Kennzeichen", "Betrag", "Lohnanteil"]);
+    // Spalten 1–6 wie bisher; „Herkunft“ kam mit Paket „steuer“ als letzte Spalte dazu.
+    zeilen.push([], ["Selbst genutzt: § 35a EStG (Posten der Hausgeldabrechnungen und Buchungen, volle Beträge)"]);
+    zeilen.push(["Einheit", "Selbst genutzte Tage", "Posten", "Kennzeichen", "Betrag", "Lohnanteil", "Herkunft"]);
     for (const s of r.selbstgenutzt) {
+      const tage = `${s.anteil.selbstTage}/${s.anteil.jahrestage}`;
       for (const p of s.posten) {
         zeilen.push([
           s.titel,
-          `${s.anteil.selbstTage}/${s.anteil.jahrestage}`,
+          tage,
           p.bezeichnung,
           STEUERERMAESSIGUNG_TEXT[p.steuerermaessigung],
           centZelle(p.betragCent),
           p.lohnanteilCent === null ? null : centZelle(p.lohnanteilCent),
+          "Hausgeldabrechnung",
+        ]);
+      }
+      for (const b of s.buchungen) {
+        zeilen.push([
+          s.titel,
+          tage,
+          `${formatiereDatum(b.datum)} ${b.beschreibung ?? KATEGORIE_BEZEICHNUNG[b.kategorie]}`,
+          STEUERERMAESSIGUNG_TEXT[b.steuerermaessigung],
+          centZelle(b.betragCent),
+          b.lohnanteilCent === null ? null : centZelle(b.lohnanteilCent),
+          b.amObjekt ? "Buchung am Objekt" : "Buchung",
+        ]);
+      }
+      for (const z of s.summen) {
+        zeilen.push([
+          s.titel,
+          tage,
+          `Summe ${STEUERERMAESSIGUNG_TEXT[z.steuerermaessigung]}`,
+          STEUERERMAESSIGUNG_TEXT[z.steuerermaessigung],
+          centZelle(z.betragCent),
+          centZelle(z.lohnanteilCent),
+          "Summe",
         ]);
       }
     }

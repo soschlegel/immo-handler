@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { datumZuEingabe } from "@/lib/datum";
 import { BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN } from "@/lib/finanzen";
+import { STEUERERMAESSIGUNGEN } from "@/lib/steuer-report";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { leseBuchungFilter } from "@/server/dienste/buchung-filter";
@@ -74,6 +75,15 @@ export const BUCHUNG_FELDER: Felder = {
     .describe("Ohne Angabe: Vorgabe der Kategorie (TILGUNG und NEBENKOSTEN_VORAUSZAHLUNG false, sonst true)."),
   mietverhaeltnisId: text().describe("Nur bei Buchungen an einer Wohnung; muss zu dieser Wohnung gehören."),
   dokumentId: text().describe("Beleg: Dokument desselben Orts (bei einer Wohnung auch ihrer Mietverhältnisse und Abrechnungen)."),
+  steuerermaessigung: z
+    .enum(STEUERERMAESSIGUNGEN, { error: `Bitte ${STEUERERMAESSIGUNGEN.join(" oder ")} oder null angeben.` })
+    .nullable()
+    .optional()
+    .describe(
+      "§ 35a EStG, nur bei AUSGABE: HAUSHALTSNAHE_DIENSTLEISTUNG oder HANDWERKERLEISTUNG (null = keines). Unabhängig von " +
+        "steuerrelevant; erscheint im Steuer-Report im Teil für selbst genutzte Einheiten. Am Wohnobjekt nur, wenn es genau eine Einheit hat.",
+    ),
+  lohnanteilCent: cent().describe("Davon Arbeits-/Lohnanteil in Cent (nur mit steuerermaessigung, höchstens betragCent)."),
 };
 
 const DARLEHEN_ANLEGEN_FELDER: Felder = { ...ORT_FELDER, ...DARLEHEN_FELDER };
@@ -86,6 +96,7 @@ const UMBENANNT: Record<string, string> = {
   rateCent: "rate",
   restschuldCent: "restschuld",
   zinssatzProzent: "zinssatz",
+  lohnanteilCent: "lohnanteil",
 };
 const NACH_AUSSEN: Record<string, string> = {
   ...Object.fromEntries(Object.entries(UMBENANNT).map(([a, i]) => [i, a])),
@@ -181,6 +192,8 @@ export function buchungAus(b: BuchungRoh) {
     datum: tag(b.datum),
     beschreibung: b.beschreibung,
     steuerrelevant: b.steuerrelevant,
+    steuerermaessigung: b.steuerermaessigung,
+    lohnanteilCent: b.lohnanteilCent,
     dokumentId: b.dokumentId,
   };
 }

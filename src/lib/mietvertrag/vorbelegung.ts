@@ -24,6 +24,8 @@ export interface VorbelegungsModell {
     lage: string | null;
     wohnflaecheQm: string | null;
     zimmer: string | null;
+    /** nur bei Häusern (Paket „Häuser“) */
+    grundstuecksflaecheQm?: string | null;
     wegNummer: string | null;
     miteigentumsanteil: string | null;
   };
@@ -68,12 +70,11 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
   }
   a.mieter = m.mieter.map((x) => ({ name: x.name, geburtsdatum: "", anschrift: "" }));
   const etw = Boolean(m.wohnung.wegNummer || m.wohnung.miteigentumsanteil);
-  // Ein Haus (auch in einer WEG) ist keine (Eigentums-)Wohnung: „Art der Mietsache“ als freier Text „das Haus“.
+  // Ein Haus (auch in einer WEG) ist keine (Eigentums-)Wohnung: Mietsache „Haus“ mit Grundstück (Vorlage 1.1).
   const haus = m.wohnung.art === "HAUS";
   a.mietsache = {
     ...a.mietsache,
-    art: haus ? "ANDERES" : etw ? "EIGENTUMSWOHNUNG" : "WOHNUNG",
-    ...(haus ? { artText: "das Haus" } : {}),
+    art: haus ? "HAUS" : etw ? "EIGENTUMSWOHNUNG" : "WOHNUNG",
     bezeichnung: m.wohnung.bezeichnung,
     lage: m.wohnung.lage ?? "",
     strasse: m.wohnobjekt.strasse,
@@ -82,12 +83,18 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
     wohnflaeche: dezimal(m.wohnung.wohnflaecheQm),
     zimmer: dezimal(m.wohnung.zimmer),
     raeume: ["KUECHE", "BAD"],
-    schluessel: [
-      { art: "Haustür", anzahl: "" },
-      { art: "Wohnungstür", anzahl: "" },
-      { art: "Briefkasten", anzahl: "" },
-    ],
+    schluessel: haus
+      ? [
+          { art: "Haustür", anzahl: "" },
+          { art: "Briefkasten", anzahl: "" },
+        ]
+      : [
+          { art: "Haustür", anzahl: "" },
+          { art: "Wohnungstür", anzahl: "" },
+          { art: "Briefkasten", anzahl: "" },
+        ],
   };
+  if (haus) a.haus = { ...a.haus, grundstueckFlaeche: dezimal(m.wohnung.grundstuecksflaecheQm ?? null) };
   a.mietzeit = { ...a.mietzeit, beginn: datumZuEingabe(m.mietverhaeltnis.beginn), art: "UNBEFRISTET" };
   a.miete = { ...a.miete, grundmiete: centZuEingabe(m.mietverhaeltnis.kaltmieteCent) };
   a.betriebskosten = { ...a.betriebskosten, betrag: centZuEingabe(m.mietverhaeltnis.nebenkostenVorauszahlungCent) };
