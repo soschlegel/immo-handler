@@ -52,6 +52,10 @@ RUN node node_modules/prisma/build/index.js validate --config prisma.config.ts
 FROM node:24-alpine AS laufzeit
 # su-exec: docker/entrypoint.sh wechselt nach dem Vorbereiten des Datenordners zum Nutzer immo.
 RUN apk add --no-cache libc6-compat su-exec
+# Texterkennung (Paket „ocr“): tesseract mit deutschen Sprachdaten und Lage-Erkennung (osd) sowie pdftoppm/pdfinfo
+# (poppler-utils) für Seitenbilder gescannter PDFs. Bewusst nicht ocrmypdf (Python, Ghostscript, qpdf: etwa 330 MB
+# statt etwa 70 MB), weil nur der Text gebraucht wird und die Originaldatei unverändert bleibt.
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-deu tesseract-ocr-data-osd poppler-utils
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

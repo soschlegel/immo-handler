@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
 import { KiSendenKnopf } from "@/components/dokumente/ki-senden-knopf";
+import { TextQuelleAbzeichen, TexterkennungTeil } from "@/components/dokumente/texterkennung-teil";
 import { dokumentBearbeitenFelder, dokumentWerte, groesseText, KATEGORIE_BEZEICHNUNG, KI_STATUS } from "@/components/dokumente/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -20,6 +21,7 @@ import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { holeDokument, listeOrte } from "@/server/dienste/dokumente";
 import { kiAnzeige } from "@/server/ki/aufruf";
+import { texterkennungVerfuegbar } from "@/server/texterkennung/verfuegbar";
 import { aendereDokumentAktion, loescheDokumentAktion, sendeAnKiAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Dokument" };
@@ -33,6 +35,7 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
   const schreiben = darfSchreiben(akteur);
   const ort = ortVon(d);
   const kiEinrichtung = await kiAnzeige();
+  const ocr = await texterkennungVerfuegbar();
 
   let pfad: Pfad = [];
   if (d.wohnobjekt) pfad = [{ text: d.wohnobjekt.name, href: `/wohnobjekte/${d.wohnobjekt.id}` }];
@@ -185,20 +188,25 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
         <Karte className="lg:col-span-2">
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-semibold tracking-tight">
-              Ausgelesener Text
+              <span className="flex flex-wrap items-center gap-2">
+                Ausgelesener Text <TextQuelleAbzeichen d={d} />
+              </span>
               <span className="text-sm font-normal text-gedaempft group-open:hidden">anzeigen</span>
               <span className="hidden text-sm font-normal text-gedaempft group-open:inline">ausblenden</span>
             </summary>
             <div className="border-t border-rand px-5 py-4">
+              <TexterkennungTeil d={d} schreiben={schreiben} verfuegbar={ocr.verfuegbar} />
               {d.text ? (
                 <pre className="max-h-[32rem] overflow-auto font-sans text-sm leading-relaxed break-words whitespace-pre-wrap">
                   {d.text}
                 </pre>
               ) : (
                 <p className="text-sm text-gedaempft">
-                  {d.mimeTyp.startsWith("image/")
-                    ? "Bei Bildern wird kein Text ausgelesen."
-                    : "Noch kein Text ausgelesen (der Hintergrund-Worker erledigt das kurz nach dem Hochladen)."}
+                  {d.ocrStatus !== "KEINE"
+                    ? "Kein Text vorhanden."
+                    : d.mimeTyp.startsWith("image/")
+                      ? "Aus diesem Bild wurde kein Text gewonnen."
+                      : "Noch kein Text ausgelesen (der Hintergrund-Worker erledigt das kurz nach dem Hochladen)."}
                 </p>
               )}
             </div>

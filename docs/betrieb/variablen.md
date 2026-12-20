@@ -43,6 +43,10 @@ wenn Id und Secret gesetzt sind. Ohne Anbieter startet die App, aber nur Mieter 
 | `BACKUP_BEFORE_MIGRATE` | `true` | Stehen Migrationen an, fordert die App vorher einen Dump an und wartet darauf; läuft `backup` nicht, startet die App nicht (außer bei leerer Datenbank). `false` = ausdrücklich ohne Dump migrieren (nur vorübergehend). |
 | `BACKUP_WAIT_SECONDS` | `900` | Wie lange die App vor einer Migration auf den Dump wartet. |
 | `RUN_MIGRATIONS` | `true` | Nur zur Fehlersuche: `false` überspringt die Migrationen beim Start der App. |
+| `OCR_ENABLED` | `true` | Texterkennung (OCR) gescannter PDFs und Fotos von Schriftstücken im Worker ([fehlersuche.md](fehlersuche.md#texterkennung)). Wirkt nur, wenn tesseract und poppler-utils im Image sind (ab dem Paket „ocr“). `false` = aus; Dokumente ohne Text zeigen dann „Texterkennung nicht verfügbar“. |
+| `OCR_MAX_PAGES` | `20` | Nur die ersten N Seiten eines PDFs werden erkannt (1–500); das Ergebnis vermerkt „nur die ersten N von M Seiten“. |
+| `OCR_MAX_MB` | `25` | Größere Dateien werden nicht erkannt (1–200). |
+| `OCR_TIMEOUT_SECONDS` | `120` | Zeitlimit je Seite bzw. Bild (10–540). Der ganze Lauf eines Dokuments endet spätestens nach 8 Minuten (dann bleibt es bei den erkannten Seiten). |
 | `DB_WAIT_SECONDS` | `60` | Wie lange App und Worker beim Start auf die Datenbank warten, bevor sie mit Fehler enden. |
 
 ## Fest im Stack

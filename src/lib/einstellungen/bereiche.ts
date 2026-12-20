@@ -31,6 +31,7 @@ export const ANKER_ZIELE: Record<string, { bereich: BereichId; anker: string }> 
   personen: { bereich: "zugang", anker: "personen" },
   gmail: { bereich: "automatik", anker: "gmail" },
   ki: { bereich: "automatik", anker: "ki" },
+  texterkennung: { bereich: "automatik", anker: "texterkennung" },
   "api-keys": { bereich: "schnittstellen", anker: "api-keys" },
   verbinden: { bereich: "schnittstellen", anker: "verbinden" },
   audit: { bereich: "audit", anker: "" },

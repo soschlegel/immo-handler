@@ -6,6 +6,7 @@ import { ortPfad } from "@/lib/dokument-ort";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { aendereDokument, legeDokumentAn, loescheDokument, sendeDokumentAnKi } from "@/server/dienste/dokumente";
+import { starteTexterkennung } from "@/server/dienste/texterkennung";
 
 /** Upload: Datei aus dem Feld „datei“, Metadaten und Ort aus den übrigen Feldern. */
 export async function legeDokumentAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
@@ -29,4 +30,8 @@ export async function loescheDokumentAktion(_: AktionsErgebnis, daten: FormData)
 
 export async function sendeAnKiAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => sendeDokumentAnKi(akteur, text(daten, "id"))));
+}
+
+export async function starteTexterkennungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => starteTexterkennung(akteur, text(daten, "id"))));
 }

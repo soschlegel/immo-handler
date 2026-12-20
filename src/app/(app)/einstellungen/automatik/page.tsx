@@ -5,6 +5,7 @@ import { Abschnitt, Abschnitte } from "@/components/einstellungen/abschnitt";
 import { GmailAbschnittInhalt } from "@/components/einstellungen/gmail-abschnitt";
 import { KiEndpunktListe } from "@/components/einstellungen/ki-abschnitt";
 import { KiEndpunktDialog } from "@/components/einstellungen/ki-endpunkte";
+import { TexterkennungAbschnittInhalt } from "@/components/einstellungen/texterkennung-abschnitt";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -12,20 +13,22 @@ import { darfVerwalten } from "@/server/access/regeln";
 import { basisAdresse } from "@/server/basis-adresse";
 import { callbackAdresse, gmailZustand } from "@/server/dienste/gmail-verbindung";
 import { kiZustand, listeKiEndpunkte } from "@/server/dienste/ki-endpunkte";
+import { texterkennungStand } from "@/server/dienste/texterkennung";
 
 export const metadata: Metadata = { title: "Automatik · Einstellungen" };
 
-/** Bereich „Automatik“ (nur ADMIN in der Web-Sitzung): Gmail-Abruf und KI-Auswertung. */
+/** Bereich „Automatik“ (nur ADMIN in der Web-Sitzung): Gmail-Abruf, KI-Auswertung und Texterkennung. */
 export default async function EinstellungenAutomatikSeite({ searchParams }: PageProps<"/einstellungen/automatik">) {
   const akteur = await akteurFuerSeite();
   // Für Nicht-Admins gibt es diesen Bereich nicht (404 wie beim AuditLog, nichts offenlegen).
   if (!darfVerwalten(akteur)) notFound();
   const { gmail: gmailMeldung } = await searchParams;
-  const [gmail, kiEndpunkte, ki, basis] = await Promise.all([
+  const [gmail, kiEndpunkte, ki, basis, ocr] = await Promise.all([
     gmailZustand(akteur),
     listeKiEndpunkte(akteur),
     kiZustand(akteur),
     basisAdresse(),
+    texterkennungStand(akteur),
   ]);
 
   return (
@@ -71,6 +74,14 @@ export default async function EinstellungenAutomatikSeite({ searchParams }: Page
           das Ergebnis ist nur ein Vorschlag. Der API-Key wird verschlüsselt gespeichert und nie wieder angezeigt. Adressen
           im eigenen Netz und localhost sind bewusst erlaubt, weil nur Administratoren sie einstellen.
         </p>
+      </Abschnitt>
+
+      <Abschnitt
+        id="texterkennung"
+        titel="Texterkennung"
+        beschreibung="Gescannte PDFs ohne Textebene und Fotos von Schriftstücken werden lokal mit Tesseract (Deutsch) gelesen, damit Suche und KI ihren Text finden. Die Originaldatei bleibt unverändert."
+      >
+        <TexterkennungAbschnittInhalt stand={ocr} />
       </Abschnitt>
     </Abschnitte>
   );

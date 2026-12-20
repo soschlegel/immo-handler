@@ -76,8 +76,8 @@ const dokumente: SuchQuelle = {
   name: "dokumente",
   bezeichnung: "Dokumente",
   async suche(k) {
-    const zeilen = await db.$queryRaw<(OrtZeile & { id: string; titel: string; dateiname: string; datum: Date; rang: number; auszug: string | null; emailId: string | null })[]>`
-      SELECT d.id, d.titel, d.dateiname, coalesce(d.datum, d."erstelltAm") AS datum, d."wohnobjektId", d."wohnungId",
+    const zeilen = await db.$queryRaw<(OrtZeile & { id: string; titel: string; dateiname: string; datum: Date; rang: number; auszug: string | null; emailId: string | null; textQuelle: string | null })[]>`
+      SELECT d.id, d.titel, d.dateiname, d."textQuelle"::text AS "textQuelle", coalesce(d.datum, d."erstelltAm") AS datum, d."wohnobjektId", d."wohnungId",
         d."mietverhaeltnisId", d."abrechnungId", d."emailId", t.rang,
         ${auszug(Prisma.sql`concat_ws(E'\n', d.notiz, d.text)`, k.text)} AS auszug
       FROM (
@@ -91,7 +91,8 @@ const dokumente: SuchQuelle = {
     return zeilen.map((z) => ({
       id: z.id,
       titel: z.titel,
-      untertitel: z.dateiname,
+      // Kennzeichen der Herkunft (Paket „ocr“): erkannter Text kann Fehler enthalten.
+      untertitel: z.textQuelle === "TEXTERKENNUNG" ? `${z.dateiname} · Text per Texterkennung` : z.dateiname,
       auszug: z.auszug,
       datum: z.datum,
       rang: Number(z.rang),

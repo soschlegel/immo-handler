@@ -1,14 +1,17 @@
-// Job-Arten rund um Dokumente: Text auslesen und KI-Auswertung. Laufen im Worker (Systemkontext);
+// Job-Arten rund um Dokumente: Text auslesen (danach ggf. Texterkennung, eigener Job) und KI-Auswertung. Laufen im Worker (Systemkontext);
 // das Auslösen selbst prüfen und protokollieren die Dienste.
 
 import { extractText } from "unpdf";
+import { brauchtTexterkennung } from "@/lib/texterkennung";
 import { db } from "@/server/db";
 import { kiAufruf, kiAufrufErsetzt } from "@/server/ki/aufruf";
 import type { AufrufEndpunkt } from "@/server/ki/endpunkt";
 import { aufrufEndpunkt, KeyNichtLesbarFehler, wirksamerEndpunkt } from "@/server/ki/wirksam";
 import { leseKiErgebnis } from "@/server/ki/vorschlag";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
+import { texterkennungVerfuegbar } from "@/server/texterkennung/verfuegbar";
 import { EndgueltigerFehler, type AbgeholterJob, type JobArt } from "../registry";
+import { JOB_TEXTERKENNUNG, legeJobAn } from "../warteschlange";
 
 /** Höchstlänge des gespeicherten Texts (Zeichen). */
 const MAX_TEXT = 1_000_000;
@@ -20,7 +23,10 @@ function objektId(job: AbgeholterJob): string {
 }
 
 async function ladeDokument(id: string) {
-  const dok = await db.dokument.findUnique({ where: { id }, select: { id: true, sha256: true, mimeTyp: true, text: true } });
+  const dok = await db.dokument.findUnique({
+    where: { id },
+    select: { id: true, sha256: true, mimeTyp: true, text: true, kategorie: true, textQuelle: true },
+  });
   if (!dok) return null;
   if (!(await dateiVorhanden(dok.sha256))) throw new EndgueltigerFehler("Die Datei fehlt in der Ablage.");
   return { ...dok, inhalt: await leseAbgelegteDatei(dok.sha256) };
@@ -36,25 +42,50 @@ export function saeubereText(text: string): string {
     .slice(0, MAX_TEXT);
 }
 
-export async function leseTextAus(inhalt: Buffer, mimeTyp: string): Promise<string> {
-  if (mimeTyp === "text/plain") return saeubereText(inhalt.toString("utf8"));
+/** Ausgelesener Text und Seitenzahl (nur bei PDFs, sonst null). */
+export async function leseTextMitSeiten(inhalt: Buffer, mimeTyp: string): Promise<{ text: string; seiten: number | null }> {
+  if (mimeTyp === "text/plain") return { text: saeubereText(inhalt.toString("utf8")), seiten: null };
   if (mimeTyp === "application/pdf") {
     try {
-      const { text } = await extractText(new Uint8Array(inhalt), { mergePages: true });
-      return saeubereText(text);
+      const { text, totalPages } = await extractText(new Uint8Array(inhalt), { mergePages: true });
+      return { text: saeubereText(text), seiten: totalPages };
     } catch (fehler) {
       throw new EndgueltigerFehler(`PDF konnte nicht gelesen werden: ${fehler instanceof Error ? fehler.message : fehler}`);
     }
   }
-  return "";
+  return { text: "", seiten: null };
 }
 
+export async function leseTextAus(inhalt: Buffer, mimeTyp: string): Promise<string> {
+  return (await leseTextMitSeiten(inhalt, mimeTyp)).text;
+}
+
+/**
+ * Text auslesen (Textebene des PDFs bzw. Klartext). Ist er nahezu leer (Scan) oder ist das Dokument ein Bild, folgt
+ * die Texterkennung als eigener Job – oder der Vermerk „nicht verfügbar“, wenn die Programme fehlen.
+ * Ein schon per Texterkennung gewonnener Text wird nicht überschrieben.
+ */
 export const textAuslesen: JobArt = {
   async ausfuehren(job) {
-    const dok = await ladeDokument(objektId(job));
+    const id = objektId(job);
+    const dok = await ladeDokument(id);
     if (!dok) return; // inzwischen gelöscht
-    const text = await leseTextAus(dok.inhalt, dok.mimeTyp);
-    await db.dokument.update({ where: { id: dok.id }, data: { text: text || null } });
+    if (dok.textQuelle === "TEXTERKENNUNG") return;
+    const { text, seiten } = await leseTextMitSeiten(dok.inhalt, dok.mimeTyp);
+    const auszug = { text: text || null, textQuelle: text ? ("AUSZUG" as const) : null };
+    if (!brauchtTexterkennung({ mimeTyp: dok.mimeTyp, kategorie: dok.kategorie, text, seiten })) {
+      await db.dokument.update({ where: { id }, data: auszug });
+      return;
+    }
+    const v = await texterkennungVerfuegbar();
+    if (!v.verfuegbar) {
+      await db.dokument.update({ where: { id }, data: { ...auszug, ocrStatus: "NICHT_VERFUEGBAR", ocrFehler: v.meldung } });
+      return;
+    }
+    await db.$transaction(async (tx) => {
+      await tx.dokument.update({ where: { id }, data: { ...auszug, ocrStatus: "AUSSTEHEND", ocrFehler: null } });
+      await legeJobAn(tx, JOB_TEXTERKENNUNG, { objekt: id });
+    });
   },
 };
 

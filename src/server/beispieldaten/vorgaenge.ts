@@ -9,7 +9,7 @@ import type { AusgewerteteNachricht } from "@/server/gmail/nachricht";
 import { speichereNachricht } from "@/server/gmail/speichern";
 import { NICHT_ZUGEORDNET, type Zuordnung } from "@/server/gmail/zuordnung";
 import type { Bestand } from "./bestand";
-import { beispielPdf } from "./pdf";
+import { beispielPdf, gescanntesBeispielPdf } from "./pdf";
 
 const HV = "Hausverwaltung Nordlicht GmbH";
 
@@ -116,6 +116,13 @@ export async function legeVorgaengeAn(a: Akteur, b: Bestand) {
       "TOP 3: Erneuerung der Heizungsanlage – Angebote einholen.",
       "TOP 4: Wirtschaftsplan 2027 beschlossen.",
     ]),
+  );
+
+  // Gescannter Brief ohne Textebene: zeigt die Texterkennung (Paket „ocr“).
+  await legeDokumentAn(
+    a,
+    { wohnobjektId: b.linden.id, kategorie: "KORRESPONDENZ", titel: "Schreiben der Hausverwaltung (Scan)", datum: "2026-02-02" },
+    { name: "scan-schreiben-hausverwaltung.pdf", inhalt: await gescanntesBeispielPdf() },
   );
 
   // E-Mails, wie sie der Gmail-Abruf speichert (Zuordnung hier fest vorgegeben).

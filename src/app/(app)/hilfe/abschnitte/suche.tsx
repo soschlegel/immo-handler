@@ -12,7 +12,7 @@ export const Suche: HilfeAbschnitt = {
     <>
       <p>
         Die Seite <strong>Suche</strong> findet Wörter in Dokumenten – auch im ausgelesenen Text von PDFs und
-        Textdateien –, in E-Mails (Betreff, Absender, Text), bei Mietern, Kontakten, Wohnobjekten, Wohnungen,
+        Textdateien und im erkannten Text von Scans –, in E-Mails (Betreff, Absender, Text), bei Mietern, Kontakten, Wohnobjekten, Wohnungen,
         Hausverwaltungen, in Abrechnungen (Art, Jahr, Posten), in den Beschreibungen von Buchungen sowie in Aufgaben
         (Titel, Beschreibung, Kategorie; erledigte nach den offenen) und Verträgen (Name, Anbieter, Vertragsnummer,
         Notiz). Die Treffer
@@ -30,8 +30,9 @@ export const Suche: HilfeAbschnitt = {
         lässt sich speichern und weitergeben.
       </p>
       <p className="text-gedaempft">
-        Text, der erst ausgelesen wird (direkt nach dem Hochladen), ist nach wenigen Sekunden auffindbar. Gescannte PDFs
-        ohne Text findet die Suche nur über Titel, Dateiname und Notiz. Mieter haben keine Suche.
+        Text, der erst ausgelesen wird (direkt nach dem Hochladen), ist nach wenigen Sekunden auffindbar; bei Scans und
+        Fotos von Briefen nach der <a href="#texterkennung" className="text-akzent underline-offset-4 hover:underline">Texterkennung</a>{" "}
+        (Treffer daraus tragen „Text per Texterkennung“). Mieter haben keine Suche.
       </p>
     </>
   ),

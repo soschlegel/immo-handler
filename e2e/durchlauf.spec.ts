@@ -110,6 +110,15 @@ test("Admin lädt ein Dokument hoch und gibt es für den Mieter frei", async ({ 
   await expect(bearbeiten).toBeHidden();
 });
 
+test("Admin sieht unter Einstellungen › Automatik den Stand der Texterkennung", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/einstellungen/automatik#texterkennung");
+  await expect(page.getByRole("heading", { level: 2, name: "Texterkennung" })).toBeVisible();
+  await expect(page.getByText("Dokumente ohne Text", { exact: true })).toBeVisible();
+  // Lokal ohne tesseract: Hinweis statt Fehler, der Knopf bleibt gesperrt.
+  await expect(page.getByRole("button", { name: /Texterkennung für|Nichts nachzuholen/ })).toBeVisible();
+});
+
 test("Admin nimmt ein Übergabeprotokoll auf und schließt es mit Unterschriften auf Papier ab", async ({ page }) => {
   await alsAdmin(page);
   await page.goto(mietverhaeltnisPfad);

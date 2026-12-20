@@ -20,6 +20,7 @@ import { Mietvertrag } from "./mietvertrag";
 import { Personen } from "./personen";
 import { Rechtliches } from "./rechtliches";
 import { Suche } from "./suche";
+import { Texterkennung } from "./texterkennung";
 import type { HilfeAbschnitt } from "./typ";
 import { ZaehlerUebergabe } from "./zaehler-uebergabe";
 
@@ -32,6 +33,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Expose,
   Kontakte,
   DokumenteAbrechnungen,
+  Texterkennung,
   Abrechnungsteile,
   EmailsGmail,
   Finanzen,

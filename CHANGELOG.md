@@ -2,6 +2,41 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (ocr)
+
+Texterkennung (OCR) für gescannte PDFs ohne Textebene und Fotos von Schriftstücken, lokal im Worker.
+
+- **Texterkennung beim Hochladen:** Ist der ausgelesene Text eines PDFs nahezu leer (unter 30 Zeichen je Seite) oder
+  ist das Dokument ein Bild (JPEG, PNG, WebP; nicht Kategorie „Foto“ oder „Exposé“, keine Bilder unter 600 Pixel
+  Kantenlänge), folgt ein eigener Job „texterkennung“: tesseract mit deutschen Sprachdaten und Lage-Erkennung, PDFs
+  Seite für Seite über `pdftoppm`. Der Text steht am Dokument mit der Herkunft **„per Texterkennung“** (neues Feld
+  `textQuelle`), ist durchsuchbar (Treffer tragen „Text per Texterkennung“) und geht wie anderer Text an die KI. Die
+  Originaldatei bleibt unverändert. Gilt für Uploads, Eingang, Upload über REST/MCP und Mail-Anhänge (Bild-Anhänge
+  bekommen dafür jetzt auch den Job „Text auslesen“).
+- **Schutz:** Aufruf ohne Shell mit Argumentliste, schmale Umgebung (keine Geheimnisse an die Programme), Zeitlimit je
+  Seite (`OCR_TIMEOUT_SECONDS`, 120 s) und je Lauf (8 Minuten), nur die ersten `OCR_MAX_PAGES` Seiten (20; vermerkt
+  „nur die ersten N von M Seiten“), Dateien bis `OCR_MAX_MB` (25), Bilder höchstens 60 Megapixel (Maße aus dem
+  Dateikopf), Seitenbilder höchstens 3508 Pixel Kantenlänge, Arbeitsordner im Temp-Ordner (immer gelöscht), immer nur
+  ein Lauf, `nice -n 19` und ein Thread. Fehler am Dokument, höchstens zwei Versuche.
+- **Ohne Programme** (Entwicklung unter Windows, Tests, ältere Images) oder mit `OCR_ENABLED=false`: Status
+  „Texterkennung nicht verfügbar“, sonst ändert sich nichts.
+- **Nachlauf für den Bestand:** Einstellungen › Automatik › **Texterkennung** (nur Administratoren) zeigt Dokumente
+  ohne Text, davon geeignete, geplante, erkannte und gescheiterte (mit Meldung) und startet den Nachlauf. Der Worker
+  reiht immer nur zwei Jobs gleichzeitig ein; mehrfach auslösbar ohne Doppeltes.
+- **Am Dokument:** Abzeichen und Hinweis „per Texterkennung – kann Fehler enthalten“, Stand, Seiten, Fehler und
+  „Texterkennung (erneut) starten“ (ab Bearbeiter; nicht bei Dokumenten mit Textebene).
+- **REST/MCP:** Dokumente tragen `textQuelle` und `ocrStatus`, der Einzelabruf zusätzlich `texterkennung` (Status,
+  Seiten, Hinweis, Fehler, Zeitpunkt) und bei erkanntem Text `textHinweis`. Anstoß je Dokument über
+  `POST /api/v1/dokumente/{id}/texterkennung` (Schreib-Key, `202`, ohne Texterkennung `409`); über MCP nur lesen.
+- **Image:** zusätzlich `tesseract-ocr`, `tesseract-ocr-data-deu`, `tesseract-ocr-data-osd`, `poppler-utils`
+  (Alpine); nicht `ocrmypdf` (etwa 330 statt 70 MB, das PDF wird nicht neu geschrieben).
+- **Migration `ocr`** (rein ergänzend): `Dokument.textQuelle`, `ocrStatus`, `ocrSeiten`, `ocrSeitenGesamt`,
+  `ocrFehler`, `ocrAm`; vorhandener Text gilt als Auszug; CHECK `Dokument_textquelle_mit_text` und `Dokument_ocr_seiten`.
+- **Datenschutzerklärung:** Satz zur Texterkennung (lokal, nichts geht nach außen), Fassung 5.
+- Neue Variablen `OCR_ENABLED`, `OCR_MAX_PAGES`, `OCR_MAX_MB`, `OCR_TIMEOUT_SECONDS` (docs/betrieb/variablen.md);
+  Fehlersuche und Hinweis zu Last und Dauer des Nachlaufs in docs/betrieb/fehlersuche.md; Hilfe-Abschnitt
+  „Texterkennung“; Beispieldaten mit einem erzeugten gescannten Brief.
+
 ## 0.2.31 – 20.12.2026
 
 - **Buchung an einer selbst genutzten Einheit:** Ist die Einheit am Buchungsdatum selbst genutzt, ist „Steuerrelevant“

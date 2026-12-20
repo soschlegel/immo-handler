@@ -39,6 +39,11 @@ x-app-env: &app-env
   # Rückfall der KI-Auswertung, solange unter Einstellungen › KI kein Endpunkt angelegt ist (leer = aus).
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+  # Texterkennung im Worker (lokal, tesseract im Image); aus mit OCR_ENABLED=false (docs/betrieb/variablen.md).
+  OCR_ENABLED: ${OCR_ENABLED:-true}
+  OCR_MAX_PAGES: ${OCR_MAX_PAGES:-20}
+  OCR_MAX_MB: ${OCR_MAX_MB:-25}
+  OCR_TIMEOUT_SECONDS: ${OCR_TIMEOUT_SECONDS:-120}
   DB_WAIT_SECONDS: ${DB_WAIT_SECONDS:-60}
   DATA_DIR: /srv/data/app
 

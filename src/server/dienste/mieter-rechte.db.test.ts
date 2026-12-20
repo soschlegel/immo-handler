@@ -37,6 +37,7 @@ import * as nutzer from "./nutzer";
 import * as steuerReport from "./steuer-report";
 import * as selbstnutzungen from "./selbstnutzungen";
 import * as suche from "./suche";
+import * as texterkennung from "./texterkennung";
 import * as uebergabeAnsicht from "./uebergabe-ansicht";
 import * as uebergabeDateien from "./uebergabe-dateien";
 import * as uebergabePdf from "./uebergabe-pdf";
@@ -139,6 +140,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["ladeDokumentDatei", (a) => dokumente.ladeDokumentDatei(a, "x")],
       ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, "x")],
       ["listeOrte", (a) => dokumente.listeOrte(a)],
+      ["texterkennungStand", (a) => texterkennung.texterkennungStand(a)],
+      ["starteTexterkennungNachlauf", (a) => texterkennung.starteTexterkennungNachlauf(a)],
+      ["starteTexterkennung", (a) => texterkennung.starteTexterkennung(a, "x")],
       ["listeAbrechnungen", (a) => abrechnungen.listeAbrechnungen(a, { mietverhaeltnisId: b.mvA.id })],
       ["listeOffeneAbrechnungen", (a) => abrechnungen.listeOffeneAbrechnungen(a)],
       ["holeAbrechnung", (a) => abrechnungen.holeAbrechnung(a, nk.id)],

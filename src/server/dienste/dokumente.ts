@@ -4,6 +4,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
 import { kategorieTypFehler } from "@/lib/expose";
+import { textJobNoetig } from "@/lib/texterkennung";
 import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ORT_FELD, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
@@ -11,7 +12,7 @@ import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/ac
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN, legeJobAn } from "@/server/jobs/warteschlange";
+import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN, JOB_TEXTERKENNUNG, legeJobAn } from "@/server/jobs/warteschlange";
 import { kiAnzeige } from "@/server/ki/aufruf";
 import { OHNE_TEXT_MELDUNG } from "@/server/ki/openai";
 import {
@@ -50,6 +51,8 @@ const LISTEN_FELDER = {
   mimeTyp: true,
   groesse: true,
   kiStatus: true,
+  textQuelle: true,
+  ocrStatus: true,
   fuerMieter: true,
   abrechnungsRolle: true,
   erstelltAm: true,
@@ -249,7 +252,7 @@ export async function erzeugeDokument(
       sha256: datei.hash,
     },
   });
-  if (datei.mimeTyp === "application/pdf" || datei.mimeTyp === "text/plain") {
+  if (textJobNoetig(datei.mimeTyp)) {
     await legeJobAn(tx, JOB_TEXT_AUSLESEN, { objekt: dok.id });
   }
   await auditEintrag(tx, akteur, "anlegen", "Dokument", dok.id, {
@@ -371,7 +374,7 @@ export async function loescheDokumentInTx(tx: Tx, akteur: Akteur, id: string, he
   await tx.job.deleteMany({
     where: {
       status: "OFFEN",
-      typ: { in: [JOB_TEXT_AUSLESEN, JOB_KI_AUSWERTUNG] },
+      typ: { in: [JOB_TEXT_AUSLESEN, JOB_KI_AUSWERTUNG, JOB_TEXTERKENNUNG] },
       nutzlast: { path: ["objekt"], equals: id },
     },
   });
@@ -488,7 +491,7 @@ export async function legeEmailAnhangAb(
     },
     select: { id: true },
   });
-  if (geprueft.mimeTyp === "application/pdf" || geprueft.mimeTyp === "text/plain") {
+  if (textJobNoetig(geprueft.mimeTyp)) {
     await legeJobAn(tx, JOB_TEXT_AUSLESEN, { objekt: dok.id });
   }
   return { ok: true, id: dok.id, hash };

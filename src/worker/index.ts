@@ -15,6 +15,8 @@ const BEREIT_DATEI = join(tmpdir(), "immo-worker-bereit");
 const PAUSE_MS = 2000;
 /** Wie oft geprüft wird, ob ein Gmail-Abruf fällig ist (der Abruf selbst alle 15 Minuten je Verbindung). */
 const PLANEN_MS = 60_000;
+/** Wie oft bei leerer Warteschlange vorgemerkte Texterkennungen (Nachlauf) nachgelegt werden. */
+const OCR_PLANEN_MS = 10_000;
 
 // Dieselbe Startprüfung wie die App: ohne ADMIN_EMAILS, AUTH_SECRET oder DATABASE_URL mit klarer Meldung beenden.
 const { pruefeUmgebungBeimStart } = await import("@/server/umgebung");
@@ -31,6 +33,7 @@ const { bearbeiteNaechstenJob } = await import("@/server/jobs/arbeiter");
 const { registriereAlleJobArten } = await import("@/server/jobs/arten");
 const { planeGmailAbrufe } = await import("@/server/jobs/arten/gmail");
 const { planeEingangAufraeumen } = await import("@/server/jobs/arten/eingang");
+const { planeTexterkennung } = await import("@/server/jobs/arten/texterkennung");
 
 registriereAlleJobArten();
 
@@ -61,6 +64,7 @@ console.log("Worker gestartet.");
 writeFileSync(BEREIT_DATEI, new Date().toISOString());
 
 let geplantAm = 0;
+let ocrGeplantAm = 0;
 
 while (laeuft) {
   if (Date.now() - geplantAm >= PLANEN_MS) {
@@ -83,6 +87,11 @@ while (laeuft) {
     if (ergebnis !== "leer") {
       console.log(`Job bearbeitet: ${ergebnis}`);
       continue;
+    }
+    // Nachlauf der Texterkennung gestaffelt: nur nachlegen, wenn sonst nichts zu tun ist.
+    if (Date.now() - ocrGeplantAm >= OCR_PLANEN_MS) {
+      ocrGeplantAm = Date.now();
+      if ((await planeTexterkennung()) > 0) continue;
     }
   } catch (fehler) {
     // z. B. Datenbank kurz nicht erreichbar: warten und weiter

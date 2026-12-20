@@ -80,6 +80,26 @@ Hängt einer, ist der davor die Ursache.
 | Text eines Dokuments wird nicht ausgelesen, KI-Auswertung startet nicht | Worker läuft nicht. | Container `worker` prüfen (läuft er? Log). |
 | „An die KI senden“ ist ausgegraut | Kein KI-Endpunkt und kein `ANTHROPIC_API_KEY`. | Unter **Einstellungen › Automatik › KI** einen Endpunkt anlegen. |
 
+## Texterkennung
+
+Gescannte PDFs ohne Textebene und Fotos von Schriftstücken (JPEG, PNG, WebP; nicht Kategorie „Foto“) liest der
+Worker mit tesseract (Deutsch). Stand und Nachlauf: **Einstellungen › Automatik › Texterkennung**.
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| „Texterkennung nicht verfügbar“ | Image ohne tesseract (vor dem Paket „ocr“) oder `OCR_ENABLED=false`. | Image aktualisieren bzw. Variable entfernen, Stack neu starten, dann unter Einstellungen den Nachlauf starten. |
+| „Zeitlimit überschritten“ | Seite zu aufwendig für den Rechner. | `OCR_TIMEOUT_SECONDS` erhöhen (bis 540), „Texterkennung erneut starten“ am Dokument. |
+| „zu groß“ / „zu klein“ | `OCR_MAX_MB` überschritten; Bilder unter 600 Pixel Kantenlänge (Logos) oder über 60 Megapixel. | Grenze erhöhen bzw. Bild in besserer Auflösung hochladen. |
+| „nur die ersten 20 von 57 Seiten“ | Seitengrenze `OCR_MAX_PAGES`. | Grenze erhöhen und am Dokument erneut starten. |
+| Erkannter Text voller Fehler | Schlechter Scan (unter 200 dpi, schief, Foto mit Schatten). | Neu scannen (300 dpi, Graustufen); der Text ist ohnehin als „per Texterkennung“ gekennzeichnet. |
+
+**Last und Dauer des Nachlaufs:** Der Worker erkennt immer nur ein Dokument gleichzeitig, mit niedriger Priorität
+(`nice`) und einem Prozessorkern; andere Jobs (Gmail, Text auslesen, KI) kommen dazwischen, weil der Nachlauf nur
+zwei Jobs gleichzeitig einreiht. Gemessen (Image, ein Prozessorkern eines Desktop-Rechners): etwa 1,4 Sekunden je
+A4-Seite, Speicher des ganzen Worker-Containers in der Spitze etwa 130 MB. Ein kleiner NAS-Prozessor ist eher drei- bis
+sechsmal langsamer: 500 gescannte Dokumente mit je 2 Seiten brauchen dann grob 1–2 Stunden. Der Arbeitsordner
+liegt im Temp-Ordner des Containers und wird nach jedem Lauf gelöscht. Nachlauf mehrfach starten schadet nicht.
+
 ## Gmail verbinden
 
 Scheitert **Gmail verbinden** (Einstellungen › Automatik › Gmail), steht dort ein fester Text mit dem Grund; die Kennung steht im Abfrageteil der Adresse (`?gmail=…`). Einzelheiten nur im Log des Containers `app` (`Gmail verbinden: …`, Tokens verdeckt).

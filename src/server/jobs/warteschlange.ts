@@ -8,6 +8,7 @@ import type { AbgeholterJob } from "./registry";
 
 export const JOB_TEXT_AUSLESEN = "text-auslesen";
 export const JOB_KI_AUSWERTUNG = "ki-auswertung";
+export const JOB_TEXTERKENNUNG = "texterkennung";
 
 /** Nutzlast aller Jobs: `objekt` ist die Id des Objekts, auf das sich der Job bezieht. */
 export interface JobNutzlast {

@@ -15,6 +15,7 @@ import {
 } from "@/server/dienste/ki-endpunkte";
 import { setzeImportzeitraum, stosseGmailAbrufAn, trenneGmailVerbindung } from "@/server/dienste/gmail-verbindung";
 import { aendereRolle, ladeEin, sperreAus } from "@/server/dienste/nutzer";
+import { starteTexterkennungNachlauf } from "@/server/dienste/texterkennung";
 import { aendereVermieterangaben, legeVermieterangabenAn, loescheVermieterangaben } from "@/server/dienste/vermieterangaben";
 
 /** Ergebnis des Anlegens: der Key steht nur in dieser einen Antwort. */
@@ -108,4 +109,9 @@ export async function aendereVermieterangabenAktion(_: AktionsErgebnis, daten: F
 
 export async function loescheVermieterangabenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => loescheVermieterangaben(akteur, text(daten, "id"))));
+}
+
+/** Texterkennung: Nachlauf für alle geeigneten Dokumente ohne Text (nur ADMIN, Paket „ocr“). */
+export async function starteTexterkennungNachlaufAktion(): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => starteTexterkennungNachlauf(akteur)));
 }

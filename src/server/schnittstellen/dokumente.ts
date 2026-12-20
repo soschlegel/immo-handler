@@ -1,11 +1,12 @@
 // Art „dokumente“ für REST und MCP: lesen (mit ausgelesenem Text auf Wunsch, abschnittsweise), Metadaten ändern
-// und umhängen. Nur REST: Upload (multipart/form-data), Datei herunterladen, KI-Auswertung anstoßen (Abweichung in
+// und umhängen. Nur REST: Upload (multipart/form-data), Datei herunterladen, Texterkennung und KI-Auswertung anstoßen (Abweichung in
 // AGENTS.md: KI per REST erlaubt, per MCP gesperrt). Kein Löschen. Fachregeln prüft der Dienst `dokumente`.
 
 import { z } from "zod";
 import { ABRECHNUNGS_ROLLEN } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe } from "@/lib/datum";
 import { ORT_ARTEN, type Ort } from "@/lib/dokument-ort";
+import { HINWEIS_TEXTERKENNUNG, seitenText } from "@/lib/texterkennung";
 import { EingabeFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { KATEGORIEN } from "@/server/dienste/dokument-schemata";
@@ -18,6 +19,7 @@ import {
   listeDokumenteGefiltert,
   sendeDokumentAnKi,
 } from "@/server/dienste/dokumente";
+import { starteTexterkennung, TexterkennungNichtVerfuegbarFehler } from "@/server/dienste/texterkennung";
 import { dateiAntwort } from "@/server/dokument-antwort";
 import type { Art, Filter } from "./arten";
 import { formularZuDokumentEingabe, leseUploadFormular } from "./dokument-upload";
@@ -44,6 +46,8 @@ interface DokumentRoh {
   mimeTyp: string;
   groesse: number;
   kiStatus: string;
+  textQuelle: string | null;
+  ocrStatus: string;
   fuerMieter: boolean;
   abrechnungsRolle: string | null;
   wohnobjektId: string | null;
@@ -59,6 +63,10 @@ interface DokumentDetailRoh extends DokumentRoh {
   kiZusammenfassung: string | null;
   kiAuswerter: string | null;
   kiFehler: string | null;
+  ocrSeiten: number | null;
+  ocrSeitenGesamt: number | null;
+  ocrFehler: string | null;
+  ocrAm: Date | null;
 }
 
 export function dokumentListeAus(d: DokumentRoh) {
@@ -81,6 +89,9 @@ export function dokumentListeAus(d: DokumentRoh) {
     fuerMieter: d.fuerMieter,
     abrechnungsRolle: d.abrechnungsRolle,
     kiStatus: d.kiStatus,
+    // Herkunft des Texts: AUSZUG (Textebene) oder TEXTERKENNUNG (OCR, fehleranfällig); null ohne Text.
+    textQuelle: d.textQuelle,
+    ocrStatus: d.ocrStatus,
   };
 }
 
@@ -110,6 +121,15 @@ export function dokumentDetailAus(d: DokumentDetailRoh, o: TextOptionen = {}) {
     kiAuswerter: d.kiAuswerter,
     kiFehler: d.kiFehler,
     textLaenge: d.text?.length ?? 0,
+    ...(d.textQuelle === "TEXTERKENNUNG" ? { textHinweis: HINWEIS_TEXTERKENNUNG } : {}),
+    texterkennung: {
+      status: d.ocrStatus,
+      seiten: d.ocrSeiten,
+      seitenGesamt: d.ocrSeitenGesamt,
+      hinweis: seitenText(d.ocrSeiten, d.ocrSeitenGesamt),
+      fehler: d.ocrFehler,
+      am: d.ocrAm?.toISOString() ?? null,
+    },
     ...(o.text ? textAusschnitt(d.text, o.textAb, o.textLaenge) : {}),
   };
 }
@@ -242,6 +262,19 @@ export const dokumente: Art = {
           throw fehler;
         }
         return jsonAntwort({ dokumentId: id, jobId: job.jobId, neu: job.neu, kiStatus: "LAEUFT" }, 202, { Location: `/api/v1/dokumente/${id}` });
+      },
+    },
+    // Texterkennung (lokal im Worker, nichts geht nach außen); ohne installierte Programme 409.
+    texterkennung: {
+      POST: async (a, id) => {
+        let job;
+        try {
+          job = await starteTexterkennung(a, id);
+        } catch (fehler) {
+          if (fehler instanceof TexterkennungNichtVerfuegbarFehler) throw new ZugriffsFehler(fehler.message, 409);
+          throw fehler;
+        }
+        return jsonAntwort({ dokumentId: id, jobId: job.jobId, neu: job.neu, ocrStatus: "AUSSTEHEND" }, 202, { Location: `/api/v1/dokumente/${id}` });
       },
     },
   },
