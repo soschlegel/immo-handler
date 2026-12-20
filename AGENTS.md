@@ -18,6 +18,8 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Vor jeder Arbeit le
 | Browser-Durchlauf | `npm run test:browser` (Playwright, `e2e/`; startet `npm run dev` gegen `DATABASE_URL` mit Namen auf `_dev`, legt Testdaten an; einmalig `npx playwright install chromium`) |
 | Test-Mieter (Entwicklung) | `node node_modules/tsx/dist/cli.mjs scripts/test-mieter.ts <email> <passwort>` (legt Mieter mit Zugang an oder setzt das Passwort zurück; nur mit der Schranke der Test-Anmeldung) |
 | Build | `npm run build` (Worker fürs Image gebündelt: `npm run build:worker` → `dist/worker.mjs`) |
+| Beispieldaten | `npm run beispieldaten` (nur in eine Datenbank auf `_dev`; mehrfach aufrufbar, legt nichts doppelt an; Mieterin `erika.mustermann@example.com` / `Erika wohnt gern im Lindenhof`) |
+| Funktionsdoku (PDF für Außenstehende) | `npm run doku` (Beispieldaten, Bilder über einen eigenen Entwicklungsserver auf dem Port der `.env` – vorher `npm run dev` beenden –, PDF nach `doku/`, ignoriert); nur neu setzen: `npm run doku -- --nur-pdf` |
 | Image lokal bauen | `docker buildx build -t immo-local/app:dev .` (ein Image für App und Worker, nie pushen) |
 | Produktivstack lokal | `docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file stack.env -p immo-local up -d --build --wait` (eigener `DATA_ROOT`, Vorlage `stack.env.example`) |
 

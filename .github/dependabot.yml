@@ -1,0 +1,90 @@
+# Dependabot: wöchentliche Versions-Updates gegen den Integrationsbranch `aufbau` (nie direkt gegen `main`).
+# Umgang mit den Pull Requests: docs/betrieb/abhaengigkeiten.md
+# Syntax: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    target-branch: "aufbau"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "npm"
+    groups:
+      # Pakete, die nur zusammen passen, kommen auch bei Major-Sprüngen in einer PR (erste passende Gruppe gewinnt).
+      prisma:
+        patterns:
+          - "prisma"
+          - "@prisma/*"
+      next:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      mcp:
+        patterns:
+          - "@modelcontextprotocol/*"
+      # Alles übrige: Minor und Patch gesammelt in einer PR, Major einzeln.
+      klein:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Bewusst festgenagelte Beta (package.json ohne ^). Wechsel nur von Hand nach Prüfung der Anmeldung.
+      - dependency-name: "next-auth"
+      # Die Typen folgen der Node-Version des Images (node:24); Node-Wechsel von Hand.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "aufbau"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "actions"
+    groups:
+      klein:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    target-branch: "aufbau"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "docker"
+    groups:
+      klein:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Node-Hauptversion von Hand wechseln: Dockerfile, images.yml (setup-node) und build:worker (--target) zusammen.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]

@@ -36,6 +36,11 @@ stack.env.*
 .agent-run.log
 /.agent-bilder/
 
+<<<<<<< HEAD
 # Browser-Durchlauf (npm run test:browser)
 /test-results/
 /playwright-report/
+=======
+# Funktionsdoku (npm run doku): Bilder und PDF
+/doku/
+>>>>>>> aufbau

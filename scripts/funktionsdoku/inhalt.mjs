@@ -1,0 +1,184 @@
+// Inhalt der Funktionsdoku: was die App kann, für Außenstehende. Jede Aussage muss zum Stand passen
+// (CHANGELOG.md, Hilfe unter src/app/(app)/hilfe) – bei neuen Funktionen hier nachtragen.
+
+/** @param {ReturnType<typeof import("./pdf.mjs").neuesDokument>} s @param {{ version: string, stand: string }} o */
+export function schreibeInhalt(s, { version, stand }) {
+  const { doc, RAND, FARBE } = s;
+
+  // ── Titelseite ────────────────────────────────────────────────────────────
+  doc.rect(0, 0, doc.page.width, 210).fill(FARBE.akzent);
+  doc.font("Helvetica-Bold").fontSize(30).fillColor("#ffffff").text("Immobilienverwaltung", RAND, 86);
+  doc.font("Helvetica").fontSize(14).fillColor("#d1fae5").text("Was die App kann – ein kurzer Rundgang", RAND, 128);
+  doc.font("Helvetica").fontSize(10).fillColor("#d1fae5").text(`Version ${version} · ${stand}`, RAND, 152);
+  doc.y = 240;
+  s.absatz(
+    "Die Immobilienverwaltung ist eine selbst betriebene Web-App für private Vermieter. Sie bündelt alles rund um die eigenen Wohnungen an einem Ort: Häuser und Wohnungen, Mieter und Mietverhältnisse, Abrechnungen, Dokumente, die E-Mails der Hausverwaltung, Finanzen und Fristen.",
+  );
+  s.absatz(
+    "Sie läuft im Browser, lässt sich wie eine App auf dem Handy installieren und hat eine Schnittstelle für KI-Assistenten, die Unterlagen hochladen, lesen und einsortieren können. Alle Bilder in diesem Dokument zeigen erfundene Beispieldaten.",
+  );
+  s.bild("start", 430);
+  s.unterschrift("Die Übersicht: Bestand, offene Abrechnungen, neueste E-Mails, fällige Aufgaben und Verträge mit Kündigungstermin.");
+
+  // ── Bestand ───────────────────────────────────────────────────────────────
+  doc.addPage();
+  s.block(() => {
+    s.titel("1  Häuser, Wohnungen und Mieter");
+    s.absatz(
+      "Ganz oben steht das Wohnobjekt, also das Haus, mit seiner Hausverwaltung. Darunter liegen die Wohnungen mit ihren Kaufdaten, und zu jeder Wohnung gibt es die Mietverhältnisse im Zeitverlauf: wer von wann bis wann dort gewohnt hat.",
+    );
+    s.punkte([
+      "Ansprechpartner je Haus und je Mietverhältnis: WEG-Verwaltung, Hausmeister, Beirat, Handwerker, Bürgen.",
+      "Eigene Listen über alle Häuser hinweg: alle Wohnungen mit aktuellem Mieter und Wohnfläche, alle Mieter mit Zeitraum und Kaltmiete – sortier- und filterbar.",
+      "Zähler je Wohnung mit Ständen und berechnetem Verbrauch.",
+    ]);
+    s.bild("wohnobjekt", 430);
+  });
+
+  s.block(() => {
+    s.titel("2  Das Mietverhältnis");
+    s.absatz(
+      "Die Seite eines Mietverhältnisses zeigt alles, was zu diesem Mieter gehört: Miete, Vorauszahlung und Kaution, die Mieter selbst, Nebenkostenabrechnungen, Vertrag und Schriftverkehr, Übergabeprotokolle und die E-Mails, die mit ihm gewechselt wurden.",
+    );
+    s.bild("mietverhaeltnis", 430);
+  });
+
+  // ── Abrechnungen ──────────────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("3  Abrechnungen");
+    s.absatz(
+      "Jedes Jahr kommen die Hausgeldabrechnung der Verwaltung und die Heizkostenabrechnung des Messdienstes, und daraus entsteht die Nebenkostenabrechnung für den Mieter. Die App führt beide Seiten zusammen.",
+    );
+    s.punkte([
+      "Eine Abrechnung kann aus mehreren Dokumenten bestehen, etwa Hausgeldabrechnung plus Heizkostenabrechnung des Messdienstes.",
+      "Die CO2-Kosten werden mit dem Anteil des Vermieters geführt; dieser Anteil wird in der Nebenkostenabrechnung abgezogen.",
+      "Eine KI kann die Posten aus dem PDF vorschlagen; übernommen wird erst nach Bestätigung. Die Grundsteuer schlägt die App als Posten vor.",
+      "Welche KI auswertet, legt ein Administrator fest: Anthropic oder ein anderes bzw. lokales Modell über eine OpenAI-kompatible Adresse (z. B. Ollama, LM Studio).",
+    ]);
+    s.bild("abrechnung", 400);
+  });
+
+  // ── Dokumente, Eingang, Suche ─────────────────────────────────────────────
+  s.block(() => {
+    s.titel("4  Dokumente, Eingang und Suche");
+    s.absatz(
+      "Dokumente hängen dort, wo sie hingehören: am Haus, an der Wohnung, am Mietverhältnis oder an der Abrechnung. Der Text von PDFs wird ausgelesen und ist durchsuchbar.",
+    );
+    s.punkte([
+      "Eingang: Dateien, die man vom Handy an die App teilt oder die ein Assistent hochlädt, landen in einem persönlichen Eingang und werden von dort zugeordnet.",
+      "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Abrechnungen, Buchungen, Aufgaben und Verträge.",
+      "Einzelne Dokumente lassen sich für den Mieter freigeben.",
+    ]);
+    s.bild("suche", 430);
+  });
+
+  // ── E-Mails ───────────────────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("5  E-Mails der Hausverwaltung");
+    s.absatz(
+      "Auf Wunsch liest die App ein Gmail-Postfach mit – nur lesend und nur die Nachrichten von hinterlegten Adressen wie Hausverwaltung, Mietern und Ansprechpartnern. Die E-Mails erscheinen beim passenden Haus oder Mietverhältnis, Anhänge werden als Dokumente abgelegt.",
+    );
+    s.bild("postfach", 430);
+  });
+
+  // ── Finanzen ──────────────────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("6  Finanzen und Steuer-Report");
+    s.absatz(
+      "Darlehen mit Zins und Tilgung, Grundsteuer und alle Buchungen je Wohnung oder Haus. Daraus entsteht je Jahr ein Steuer-Report mit Einnahmen und Ausgaben (auch als CSV), der zeigt, zu welchen Buchungen noch ein Beleg fehlt. Steuern rechnet er nicht aus.",
+    );
+    s.bild("finanzen", 430);
+  });
+
+  // ── Aufgaben, Verträge ────────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("7  Aufgaben und Verträge");
+    s.absatz(
+      "Aufgaben mit Fälligkeit und Priorität, etwa die Wartung der Rauchmelder oder ein gemeldeter Mangel. Verträge wie Versicherungen und Wartungsverträge mit Laufzeit und Kündigungsfrist; die Übersicht warnt, bevor ein Kündigungstermin verstreicht.",
+    );
+    s.bild("aufgaben", 400);
+  });
+
+  // ── Mietvertrag, Übergabe ─────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("8  Mietvertrag und Übergabeprotokoll");
+    s.punkte([
+      "Mietvertrag erstellen: Ein Formular wird aus den vorhandenen Daten vorbelegt, die App prüft die Angaben und erzeugt den Wohnraummietvertrag als PDF.",
+      "Übergabeprotokoll bei Ein- und Auszug am Handy: Zustand je Raum, Mängel mit Fotos, Schlüssel, Zählerstände und Unterschriften mit dem Finger. Abgeschlossen wird daraus ein unveränderliches PDF.",
+      "Alte Papierprotokolle lassen sich nachtragen – auch durch einen KI-Assistenten als Entwurf – und mit dem Vermerk „auf Papier unterschrieben“ abschließen. Abschließen bleibt Sache des Menschen.",
+    ]);
+    s.bilderReihe(
+      [
+        { name: "uebergabe-handy", anteil: 1, text: "Übergabeprotokoll am Handy" },
+        { name: "mietvertrag", anteil: 2.6, text: "Mietvertrag: vorbelegtes Formular" },
+      ],
+      330,
+    );
+  });
+
+  // ── Mieter ────────────────────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("9  Zugang für Mieter");
+    s.absatz(
+      "Mieter bekommen auf Einladung einen eigenen, kleinen Bereich mit E-Mail und Passwort, auf Wunsch mit zweitem Faktor. Sie sehen nur ihr eigenes Mietverhältnis und nur das, was der Vermieter freigibt: Eckdaten, freigegebene Dokumente, ihre Nebenkostenabrechnungen, Ansprechpartner im Haus und abgeschlossene Übergabeprotokolle. Freigeben kann nur ein Mensch in der App, kein Programm.",
+    );
+    s.bilderReihe(
+      [
+        { name: "mieterportal", anteil: 2.3, text: "Der Bereich der Mieterin: Eckdaten von Vertrag und Wohnung" },
+        { name: "mieterportal-dokumente", anteil: 1, text: "Freigegebene Dokumente am Handy" },
+      ],
+      300,
+    );
+  });
+
+  // ── Handy ─────────────────────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("10  Am Handy und als App");
+    s.seitlich(
+      (textBreite) => {
+        s.absatz(
+          "Alle Seiten sind für das Handy gebaut. Die App lässt sich über einen Knopf auf dem Startbildschirm ablegen und öffnet sich dann in einem eigenen Fenster.",
+          textBreite,
+        );
+        s.punkte(
+          [
+            "Teilen an die App: Ein PDF oder Foto aus einer anderen App landet per Teilen-Menü direkt im Eingang (Android).",
+            "Übergabeprotokoll vor Ort aufnehmen, mit Kamera und Unterschrift.",
+            "Helles und dunkles Erscheinungsbild.",
+          ],
+          textBreite,
+        );
+      },
+      "start-handy",
+      140,
+      230,
+    );
+  });
+
+  // ── KI ────────────────────────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("11  Für KI-Assistenten und Programme");
+    s.absatz(
+      "Die App bringt eine Schnittstelle für KI-Assistenten (MCP) und eine klassische Programmierschnittstelle (REST) mit. Der Zugang läuft über persönliche Schlüssel, die nur lesen oder auch schreiben dürfen und nie mehr können als die Person selbst.",
+    );
+    s.punkte([
+      "Ein Assistent kann fragen und nachschlagen: „Wer wohnt in WE 2 und wie hoch ist die Kaltmiete?“",
+      "Er kann Dokumente hochladen, ihren Text lesen und sie selbst dem richtigen Haus, Mietverhältnis oder der Abrechnung zuordnen.",
+      "Er kann ein Übergabeprotokoll aus einem Scan als Entwurf eintragen, mit Räumen, Schlüsseln, Zählerständen und Fotos. Prüfen und abschließen bleibt Sache des Menschen.",
+      "Die KI-Auswertung einer Abrechnung oder eines Dokuments lässt sich über REST mit Schreib-Schlüssel anstoßen, über MCP nicht.",
+      "Löschen, Verwaltung und Freigaben für Mieter gehen über diese Schnittstellen bewusst nicht.",
+    ]);
+  });
+
+  // ── Sicherheit ────────────────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("12  Sicherheit und Betrieb");
+    s.punkte([
+      "Anmeldung für die Verwaltung über GitHub oder Google, nur auf Einladung; zweiter Faktor für alle Konten möglich. Rollen: Betrachter, Bearbeiter, Administrator.",
+      "Jede Änderung steht im Protokoll: wer, wann, was und über welchen Weg.",
+      "Selbst gehostet als Docker-Stack; die Daten bleiben auf dem eigenen Server. Der Stack sichert die Datenbank regelmäßig (Standard alle 24 Stunden) und vor jeder Änderung des Datenbankschemas.",
+      "Öffentliche Seiten für Datenschutz, Nutzungsbedingungen und Impressum, deren Text sich nach dem richtet, was tatsächlich eingerichtet ist.",
+    ]);
+    s.unterschrift(`Stand: Version ${version}, ${stand}. Erfundene Beispieldaten in allen Abbildungen.`);
+  });
+}
