@@ -35,10 +35,26 @@ export const KONFIG_DATEI = "projekt.json";
  *     serverEnv: Record<string, string>,
  *     gesundheit: string,
  *     anmeldung: { seite: string, knopf: string, feld?: { beschriftung: string, wertAusEnv: string }, hinweis?: string },
+ *     anmeldungen?: Record<string, WeitereAnmeldung>,
  *     ausblendenCss: string,
  *   },
  * }} Konfiguration
  */
+/**
+ * Weitere Anmeldung für `ansehen --als <name>` (z. B. eine zweite Rolle): Felder füllen, Knopf klicken; vorher
+ * optional ein Vorbereitungsschritt (legt etwa das Konto für die Entwicklung an). Je Feld genau eines von `wert`
+ * (fester Wert, nur für Zugangsdaten der Entwicklung) oder `wertAusEnv` (Variable der .env).
+ * @typedef {{
+ *   seite: string,
+ *   knopf: string,
+ *   felder?: { beschriftung: string, wert?: string, wertAusEnv?: string }[],
+ *   vorbereitung?: Programm,
+ *   hinweis?: string,
+ * }} WeitereAnmeldung
+ */
+
+/** Namen für `ansehen --als`: klein, kurz, landen im Bildnamen. */
+export const ANMELDUNG_NAME = /^[a-z][a-z0-9-]{0,19}$/;
 
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const SUFFIX = /^[a-z0-9_]*$/;
@@ -242,7 +258,7 @@ export function pruefeKonfiguration(roh) {
     }
   }
 
-  const a = p.objekt(o.ansehen, "ansehen", ["playwrightPaket", "server", "serverEnv", "gesundheit", "anmeldung", "ausblendenCss"]);
+  const a = p.objekt(o.ansehen, "ansehen", ["playwrightPaket", "server", "serverEnv", "gesundheit", "anmeldung", "ausblendenCss"], ["anmeldungen"]);
   if (a) {
     p.text(a.playwrightPaket, "ansehen.playwrightPaket", /^(@[a-z0-9-]+\/)?[a-z0-9-]+$/, "npm-Paketname");
     const s = p.objekt(a.server, "ansehen.server", [], ["node", "npm"]);
@@ -259,6 +275,32 @@ export function pruefeKonfiguration(roh) {
         if (f) {
           p.text(f.beschriftung, "ansehen.anmeldung.feld.beschriftung", /\S/, "nicht leer");
           p.text(f.wertAusEnv, "ansehen.anmeldung.feld.wertAusEnv", ENV_NAME, "Variablenname");
+        }
+      }
+    }
+    if ("anmeldungen" in a) {
+      const w = p.objekt(a.anmeldungen, "ansehen.anmeldungen", [], Object.keys(a.anmeldungen ?? {}));
+      for (const [name, v] of Object.entries(w ?? {})) {
+        const q = `ansehen.anmeldungen.${name}`;
+        if (!ANMELDUNG_NAME.test(name)) p.falsch("ansehen.anmeldungen", `ungültiger Name "${name}" (${ANMELDUNG_NAME.source})`);
+        const an = p.objekt(v, q, ["seite", "knopf"], ["felder", "vorbereitung", "hinweis"]);
+        if (!an) continue;
+        p.seitenpfad(an.seite, `${q}.seite`);
+        p.text(an.knopf, `${q}.knopf`, /\S/, "nicht leer");
+        if ("hinweis" in an) p.text(an.hinweis, `${q}.hinweis`);
+        if ("felder" in an) {
+          p.liste(an.felder, `${q}.felder`, (x, r) => {
+            const f = p.objekt(x, r, ["beschriftung"], ["wert", "wertAusEnv"]);
+            if (!f) return;
+            p.text(f.beschriftung, `${r}.beschriftung`, /\S/, "nicht leer");
+            if (("wert" in f) === ("wertAusEnv" in f)) return p.falsch(r, 'braucht genau eines von "wert" oder "wertAusEnv"');
+            if ("wert" in f) p.text(f.wert, `${r}.wert`);
+            else p.text(f.wertAusEnv, `${r}.wertAusEnv`, ENV_NAME, "Variablenname");
+          }, 1);
+        }
+        if ("vorbereitung" in an) {
+          const vb = p.objekt(an.vorbereitung, `${q}.vorbereitung`, [], ["node", "npm"]);
+          if (vb) p.programm(vb, `${q}.vorbereitung`);
         }
       }
     }

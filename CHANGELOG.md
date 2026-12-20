@@ -2,6 +2,35 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.25 – 20.12.2026
+
+Die Oberfläche wird vor jedem Image im Browser durchgespielt; dazu `npm audit` im Workflow und zwei Korrekturen
+für schmale Bildschirme.
+
+### Entwicklung und Betrieb
+
+- **Browser-Durchlauf** `npm run test:browser` (Playwright, `e2e/`, nicht Teil von `npm test`): Test-Anmeldung als
+  Admin, Wohnobjekt, Wohnung und Mietverhältnis anlegen, Dokument hochladen und für Mieter freigeben,
+  Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier abschließen, Listen „Wohnungen“ und „Mieter“,
+  Einladungslink, Passwort setzen und Anmeldung als Mieter mit Mieteransicht. Jede Seite ohne CSP-Verstöße und
+  Konsolenfehler. Läuft gegen `DATABASE_URL` (Name auf `_dev`), legt Datensätze mit eindeutigen Namen an.
+- Workflow `images.yml`: neuer Job **Browser-Durchlauf** (eigene Datenbank `immo_dev`); das Image entsteht nur, wenn
+  Prüfungen und Durchlauf grün sind. Im Job „Prüfen“ neu `npm audit --omit=dev --audit-level=high`.
+- `npm audit` meldete die ReDoS-Lücke GHSA-7589-6fvf-x4pw in `effect` 3.20.0 (über `prisma` → `@prisma/config`, auch
+  in der Prisma-CLI des Images). Behoben mit `overrides` auf `effect` ^3.22.6; die Prisma-CLI im Image übernimmt die
+  `overrides` aus `package.json`.
+- Test-Mieter für die Entwicklung: `scripts/test-mieter.ts <email> <passwort>` legt einen Mieter mit Zugang an bzw.
+  setzt sein Passwort zurück – nur mit derselben Schranke wie die Test-Anmeldung. Der Skill `ansehen` meldet sich
+  damit über `--als mieter` als Mieter an (`.claude/skills/projekt.json`, `ansehen.anmeldungen`).
+
+### Oberfläche
+
+- Mieter-Bereich, Dokumente: Titel und Angaben brechen am Handy um, statt abgeschnitten zu werden (Datum war nicht
+  zu sehen).
+- Übergabeprotokoll-Ansicht: Am Handy steht die Lage eines Zählers unter der Art; der Zählerstand rutschte vorher aus
+  dem Bild.
+- Rückfrage-Dialoge ohne Formular (z. B. „Protokoll abschließen?“): Abstand zwischen Text und Knöpfen.
+
 ## 0.2.24 – 20.12.2026
 
 Ein KI-Assistent kann Übergabeprotokolle als Entwurf über MCP und REST eintragen, z. B. aus einem alten

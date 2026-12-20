@@ -46,7 +46,8 @@ export function Dialog({ offen, onSchliessen, titel, beschreibung, children, akt
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-4 px-5 pt-5">
+      {/* Ohne Inhalt folgt der Fuß direkt; dann Abstand, damit der Text nicht an dessen Linie stößt. */}
+      <div className={cn("flex items-start justify-between gap-4 px-5 pt-5", !children && "pb-4")}>
         <div>
           <h2 id={titelId} className="text-base font-semibold tracking-tight">
             {titel}

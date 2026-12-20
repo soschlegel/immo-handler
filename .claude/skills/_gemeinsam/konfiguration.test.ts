@@ -61,6 +61,35 @@ describe("pruefeKonfiguration", () => {
     expect(fehler((k) => (an(k).seite = "anmelden"))).toHaveLength(1);
     expect(fehler((k) => ((k.ansehen as Record<string, unknown>).server = { npm: ["run", "dev"], node: ["x.js"] }))).toHaveLength(1);
   });
+  it("prüft ansehen.anmeldungen (optional, für --als)", () => {
+    const setze = (wert: unknown) => (k: Record<string, unknown>) => ((k.ansehen as Record<string, unknown>).anmeldungen = wert);
+    const mieter = {
+      seite: "/anmelden",
+      knopf: "Anmelden",
+      felder: [
+        { beschriftung: "E-Mail", wert: "m@example.com" },
+        { beschriftung: "Passwort", wertAusEnv: "MIETER_PASSWORT" },
+      ],
+      vorbereitung: { node: ["scripts/konto.mjs", "m@example.com"] },
+      hinweis: "nur Entwicklung",
+    };
+    expect(fehler(setze({ mieter }))).toEqual([]);
+    expect(fehler(setze({ mieter: { seite: "/anmelden", knopf: "Anmelden" } }))).toEqual([]);
+    expect(fehler(setze({}))).toEqual([]);
+    expect(fehler(setze({ Mieter: mieter }))).toEqual([expect.stringMatching(/^ansehen\.anmeldungen: ungültiger Name "Mieter"/)]);
+    expect(fehler(setze({ mieter: { ...mieter, knopf: undefined } }))).toEqual(['ansehen.anmeldungen.mieter.knopf: muss Text sein']);
+    expect(fehler(setze({ mieter: { ...mieter, seite: "anmelden" } }))).toHaveLength(1);
+    expect(fehler(setze({ mieter: { ...mieter, extra: 1 } }))).toEqual(['ansehen.anmeldungen.mieter: unbekanntes Feld "extra"']);
+    expect(fehler(setze({ mieter: { ...mieter, felder: [] } }))).toEqual(["ansehen.anmeldungen.mieter.felder: braucht mindestens 1 Eintrag/Einträge"]);
+    expect(fehler(setze({ mieter: { ...mieter, felder: [{ beschriftung: "E-Mail" }] } }))).toEqual([
+      'ansehen.anmeldungen.mieter.felder[0]: braucht genau eines von "wert" oder "wertAusEnv"',
+    ]);
+    expect(fehler(setze({ mieter: { ...mieter, felder: [{ beschriftung: "E-Mail", wert: "a", wertAusEnv: "B" }] } }))).toHaveLength(1);
+    expect(fehler(setze({ mieter: { ...mieter, felder: [{ beschriftung: "E-Mail", wertAusEnv: "1B" }] } }))).toHaveLength(1);
+    expect(fehler(setze({ mieter: { ...mieter, vorbereitung: { node: ["../x.mjs"] } } }))).toHaveLength(1);
+    expect(fehler(setze({ mieter: { ...mieter, vorbereitung: {} } }))).toEqual(['ansehen.anmeldungen.mieter.vorbereitung: braucht genau eines von "node" oder "npm"']);
+    expect(fehler(setze([]))).toEqual(["ansehen.anmeldungen: muss ein Objekt sein"]);
+  });
 });
 
 describe("ersetzePlatzhalter", () => {

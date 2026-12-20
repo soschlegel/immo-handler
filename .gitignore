@@ -35,3 +35,7 @@ stack.env.*
 # Agenten-Skills (.claude/skills): Protokoll und Bilder
 .agent-run.log
 /.agent-bilder/
+
+# Browser-Durchlauf (npm run test:browser)
+/test-results/
+/playwright-report/
