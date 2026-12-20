@@ -48,6 +48,12 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Test-Anmeldung (ohne OAuth) gibt es nur, wenn `NODE_ENV` nicht `production` ist **und** der Datenbankname auf `_dev`, `_test` oder `_e2e` endet.
 - Version: `package.json` je Paket in der Patch-Stelle erhöhen; Eintrag in `CHANGELOG.md` und, wenn für Anwender sichtbar, in der Hilfe (`src/app/(app)/hilfe`).
 - Hilfe-Texte liegen je Abschnitt in einer eigenen Datei unter `src/app/(app)/hilfe/abschnitte/`; ein Paket fügt eine Datei hinzu und eine Zeile in der Liste. Jeder Abschnitt hat `id`, `gruppe` und `kurz`; die `id` wird nie umbenannt, weil die App auf den Anker verlinkt (`/hilfe#<id>`).
+- Oberflächenänderungen: vor dem Commit `npm run test:browser`; ein neuer Hauptweg bekommt einen Schritt in `e2e/durchlauf.spec.ts`.
+- Neue Funktionen für Anwender auch in `scripts/funktionsdoku/inhalt.mjs` nachtragen (Funktionsdoku, `npm run doku`).
+- Neue Unterseiten der Einstellungen in `EINSTELLUNGS_BEREICHE` (`src/lib/einstellungen/bereiche.ts`) eintragen, mit `nurVerwalten`; jede Seite prüft die Rechte zusätzlich selbst.
+- Ursachen von Google-Fehlern nur über das Feld `ursache` der Fehlerklassen (`src/server/gmail/http.ts`) unterscheiden, nie über Meldungstexte; angezeigt werden nur feste Texte.
+- Gmail-API-Aufrufe nur gedrosselt über `gmailGet`/`imTakt` mit den Kosten laut Dokumentation (`src/server/gmail/takt.ts`), nie direkt über `anfrage`.
+- Neue `overrides` in `package.json` im `CHANGELOG.md` begründen und beim nächsten Update des betroffenen Pakets (z. B. Prisma) prüfen, ob sie entfallen können.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
 - Aufzählungen, die mehrere Pakete ergänzen (Arten in `arten.ts`, Werkzeuglisten in Tests, Listen in `docs/api.md`), stehen mit einem Eintrag je Zeile.
