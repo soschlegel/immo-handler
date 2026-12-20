@@ -155,7 +155,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
             knopfVariante="primaer"
             icon="plus"
             titel="Grundsteuer anlegen"
-            beschreibung="Jahresbetrag laut Bescheid, je Wohnung und Jahr einmal."
+            beschreibung="Jahresbetrag laut Bescheid, je Einheit und Jahr einmal."
             aktion={legeGrundsteuerAnAktion}
             felder={grundsteuerFelder(wohnungOptionen)}
             werte={{ jahr: String(heute.getUTCFullYear()) }}
@@ -193,7 +193,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
     <>
       <Seitenkopf
         titel="Finanzen"
-        beschreibung="Buchungen, Darlehen und Grundsteuer je Wohnung oder Wohnobjekt; Steuer-Report je Jahr."
+        beschreibung="Buchungen, Darlehen und Grundsteuer je Einheit oder Wohnobjekt; Steuer-Report je Jahr."
       />
       <Reiter
         start={REITER.includes(wert(s, "reiter")) ? wert(s, "reiter") : undefined}

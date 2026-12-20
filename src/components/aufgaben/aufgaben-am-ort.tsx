@@ -47,7 +47,7 @@ export async function AufgabenAmOrt({ akteur, ort, ueberschrift }: { akteur: Akt
               knopf="Aufgabe anlegen"
               icon="plus"
               titel="Aufgabe anlegen"
-              beschreibung={istWohnung ? "für diese Wohnung" : "am Wohnobjekt (nicht einer Wohnung zugeordnet)"}
+              beschreibung={istWohnung ? "für diese Einheit" : "am Wohnobjekt (nicht einer Einheit zugeordnet)"}
               aktion={legeAufgabeAnAktion}
               optionen={optionen}
               ortFest={ortWert}
@@ -62,7 +62,7 @@ export async function AufgabenAmOrt({ akteur, ort, ueberschrift }: { akteur: Akt
         heute={heute}
         schreiben={schreiben}
         loeschen={darfUnterangabeLoeschen(akteur)}
-        leerText={istWohnung ? "Keine offenen Aufgaben für diese Wohnung." : "Keine offenen Aufgaben am Objekt."}
+        leerText={istWohnung ? "Keine offenen Aufgaben für diese Einheit." : "Keine offenen Aufgaben am Objekt."}
       />
     </section>
   );

@@ -33,7 +33,7 @@ export async function VertraegeAmOrt({ akteur, ort, ueberschrift = "Verträge" }
             knopf="Vertrag anlegen"
             icon="plus"
             titel="Vertrag anlegen"
-            beschreibung={istWohnung ? "für diese Wohnung" : "am Wohnobjekt (nicht einer Wohnung zugeordnet)"}
+            beschreibung={istWohnung ? "für diese Einheit" : "am Wohnobjekt (nicht einer Einheit zugeordnet)"}
             aktion={legeVertragAnAktion}
             optionen={optionen}
             ortFest={`${ort.art}:${ort.id}`}
@@ -47,7 +47,7 @@ export async function VertraegeAmOrt({ akteur, ort, ueberschrift = "Verträge" }
         schreiben={schreiben}
         loeschen={darfUnterangabeLoeschen(akteur)}
         summeCent={liste.gesamt > 1 ? liste.summeJahreskostenCent : undefined}
-        leerText={istWohnung ? "Keine Verträge für diese Wohnung." : "Keine Verträge am Objekt (z. B. Gebäudeversicherung, Wartung)."}
+        leerText={istWohnung ? "Keine Verträge für diese Einheit." : "Keine Verträge am Objekt (z. B. Gebäudeversicherung, Wartung)."}
       />
     </section>
   );

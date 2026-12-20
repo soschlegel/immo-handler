@@ -177,7 +177,7 @@ export async function ZaehlerAmOrt({ akteur, ort, ueberschrift }: { akteur: Akte
       knopf="Zähler anlegen"
       icon="plus"
       titel="Zähler anlegen"
-      beschreibung={istWohnung ? "für diese Wohnung" : "Allgemeinzähler am Wohnobjekt (z. B. Treppenhauslicht)"}
+      beschreibung={istWohnung ? "für diese Einheit" : "Allgemeinzähler am Wohnobjekt (z. B. Treppenhauslicht)"}
       aktion={legeZaehlerAnAktion}
       felder={ZAEHLER_FELDER}
       werte={{ art: "STROM" }}
