@@ -61,6 +61,7 @@ import { eingang } from "./eingang";
 import { emails } from "./emails";
 import { energieausweise, exposes } from "./expose";
 import { FINANZ_ARTEN } from "./finanzen";
+import { SEITEN_FILTER } from "./seiten";
 import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
 
 export type Filter = Record<string, string | boolean | number>;
@@ -87,10 +88,15 @@ export interface Art {
   /** Auch Lesen erst mit Schreibrecht (z. B. Eingang); MCP zeigt die Werkzeuge sonst nicht. */
   nurSchreiben?: boolean;
   filter: FilterDef[];
+  /**
+   * Liste blättert mit offset/anzahl (seiten.ts): Die Filter offset und anzahl kommen automatisch dazu, `liste`
+   * liefert eine Seite { eintraege, gesamt, offset, anzahl, weiter, hinweis }.
+   */
+  blaettern?: boolean;
   /** Felder beim Anlegen bzw. Ändern (außen). Fehlen sie, ist die Art nur lesbar (z. B. E-Mails). */
   anlegenFelder?: Felder;
   aendernFelder?: Felder;
-  /** In der Regel eine Liste; Buchungen liefern ein Objekt mit Seite und Summen. */
+  /** Eine Liste; blätternde Arten und Buchungen, Aufgaben, Verträge liefern ein Objekt mit Seite (und Summen). */
   liste(akteur: Akteur, filter: Filter): Promise<unknown>;
   /** Optionen beim Einzelabruf (REST als Abfrageparameter, MCP als Argumente), z. B. Text eines Dokuments. */
   holeOptionen?: FilterDef[];
@@ -323,6 +329,11 @@ export const ARTEN: readonly Art[] = [
   exposes,
   energieausweise,
 ];
+
+/** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */
+export function filterDefs(art: Art): FilterDef[] {
+  return art.blaettern ? [...art.filter, ...SEITEN_FILTER] : art.filter;
+}
 
 export function findeArt(name: string): Art | undefined {
   return ARTEN.find((a) => a.name === name);

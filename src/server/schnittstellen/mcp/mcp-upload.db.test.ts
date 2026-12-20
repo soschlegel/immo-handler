@@ -90,7 +90,7 @@ describe.skipIf(!hatTestDatenbank)("MCP: Hochladen und Zuordnen (Datenbank)", ()
     const zu = await rufe(client, "ordne_eingang_zu", { id: liste[0].id, mietverhaeltnisId: mv.id, kategorie: "KORRESPONDENZ", titel: "Mieterhöhung", datum: "2024-05-01" });
     expect(zu.isError).toBeFalsy();
     const dok = daten<{ id: string; version: number }>(zu);
-    const liste2 = daten<{ id: string; titel: string }[]>(await rufe(client, "liste_dokumente", { mietverhaeltnis: mv.id }));
+    const liste2 = daten<{ eintraege: { id: string; titel: string }[] }>(await rufe(client, "liste_dokumente", { mietverhaeltnis: mv.id })).eintraege;
     expect(liste2).toEqual([expect.objectContaining({ id: dok.id, titel: "Mieterhöhung" })]);
     expect(daten<unknown[]>(await rufe(client, "liste_eingang", {}))).toEqual([]);
 

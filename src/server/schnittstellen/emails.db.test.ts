@@ -42,9 +42,15 @@ describe.skipIf(!hatTestDatenbank)("E-Mails über REST und MCP (Datenbank)", () 
     const { key } = await neuerKey(n.viewer, "READ");
     const lies = async (abfrage = "") => {
       const r = await liste.GET(anfrage(`emails${abfrage}`, key), ctx({ art: "emails" }));
-      return { status: r.status, body: (await r.json()) as { daten: { id: string; betreff: string }[]; fehler?: string } };
+      const roh = (await r.json()) as { daten: { eintraege: { id: string; betreff: string }[]; gesamt: number }; fehler?: string };
+      return { status: r.status, body: { ...roh, daten: roh.daten?.eintraege ?? [] }, seite: roh.daten };
     };
     expect((await lies()).body.daten.map((e) => e.betreff)).toHaveLength(4);
+    expect((await lies()).seite).toMatchObject({ gesamt: 4, offset: 0, weiter: null, hinweis: null });
+    expect((await lies("?anzahl=3")).seite).toMatchObject({ gesamt: 4, weiter: 3, hinweis: expect.stringContaining("offset=3") });
+    expect((await lies("?anzahl=3&offset=3")).body.daten).toHaveLength(1);
+    expect((await lies("?anzahl=0")).status).toBe(400);
+    expect((await lies("?von=2026-13-01")).status).toBe(400);
     expect((await lies("?wohnobjekt=" + b.objekt.id)).body.daten.map((e) => e.id)).toEqual([b.e1.id]);
     expect((await lies("?wohnung=" + b.wohnung.id)).body.daten.map((e) => e.id).sort()).toEqual([b.e2.id, b.e3.id].sort());
     expect((await lies("?mietverhaeltnis=" + b.mv.id)).body.daten.map((e) => e.id)).toEqual([b.e3.id]);
@@ -100,7 +106,7 @@ describe.skipIf(!hatTestDatenbank)("E-Mails über REST und MCP (Datenbank)", () 
     expect(r.structuredContent).toMatchObject({ contentIsUntrustedData: true, daten: { id: b.e3.id } });
 
     const l = (await client.callTool({ name: "liste_emails", arguments: { zugeordnet: false } })) as Inhalt;
-    expect((l.structuredContent?.daten as { id: string }[]).map((e) => e.id)).toEqual([b.e4.id]);
+    expect((l.structuredContent?.daten as { eintraege: { id: string }[] }).eintraege.map((e) => e.id)).toEqual([b.e4.id]);
     await client.close();
   });
 });

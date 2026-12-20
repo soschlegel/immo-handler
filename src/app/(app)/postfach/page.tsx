@@ -1,4 +1,4 @@
-import { ListFilter, Settings2 } from "lucide-react";
+import { Eraser, ListFilter, Settings2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmailListe } from "@/components/emails/email-liste";
@@ -11,6 +11,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { leseDatum } from "@/lib/datum";
 import { leseOrt } from "@/lib/dokument-ort";
 import { akteurFuerSeite } from "@/server/access/akteur";
+import { darfVerwalten } from "@/server/access/regeln";
 import { listeOrte } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 
@@ -56,10 +57,18 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
         titel="Postfach"
         beschreibung="E-Mails hinterlegter Adressen aus Gmail (nur gelesen): zuordnen, Regeln, Anhänge."
         aktionen={
-          <Link href="/postfach/regeln" className={buttonKlassen("sekundaer", "klein")}>
-            <Settings2 aria-hidden />
-            Regeln
-          </Link>
+          <>
+            {darfVerwalten(akteur) && (
+              <Link href="/postfach/bereinigen" className={buttonKlassen("geist", "klein")}>
+                <Eraser aria-hidden />
+                Bereinigen
+              </Link>
+            )}
+            <Link href="/postfach/regeln" className={buttonKlassen("sekundaer", "klein")}>
+              <Settings2 aria-hidden />
+              Regeln
+            </Link>
+          </>
         }
       />
 

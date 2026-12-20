@@ -1,5 +1,6 @@
 // Browser-Durchlauf der wichtigsten Wege: Test-Anmeldung als Admin, Objekt → Wohnung → Mietverhältnis mit Mieter,
-// Dokument hochladen und für Mieter freigeben, Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
+// Dokument hochladen und für Mieter freigeben, versehentlich doppelt Hochgeladenes unter Postfach › Bereinigen löschen,
+// Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
 // abschließen, Exposé (Foto, Angaben, Energieausweis, PDF), Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als
 // selbst genutzt kennzeichnen, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht.
@@ -18,6 +19,7 @@ const mieterName = `Mara Durchlauf${lauf}`;
 const mieterEmail = `mara-${lauf}@example.com`;
 const mieterPasswort = "Mara wohnt im Durchlauf";
 const dokumentTitel = `Mietvertrag ${lauf}`;
+const dokumentInhalt = Buffer.from(`Mietvertrag ${lauf}\nNur ein Test des Browser-Durchlaufs.\n`, "utf8");
 const hausName = `Haus am Waldrand ${lauf}`;
 
 let mietverhaeltnisPfad = "";
@@ -96,7 +98,7 @@ test("Admin lädt ein Dokument hoch und gibt es für den Mieter frei", async ({ 
   await feld(dialog, "Datei").setInputFiles({
     name: "mietvertrag.txt",
     mimeType: "text/plain",
-    buffer: Buffer.from(`Mietvertrag ${lauf}\nNur ein Test des Browser-Durchlaufs.\n`, "utf8"),
+    buffer: dokumentInhalt,
   });
   await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -117,6 +119,39 @@ test("Admin sieht unter Einstellungen › Automatik den Stand der Texterkennung"
   await expect(page.getByText("Dokumente ohne Text", { exact: true })).toBeVisible();
   // Lokal ohne tesseract: Hinweis statt Fehler, der Knopf bleibt gesperrt.
   await expect(page.getByRole("button", { name: /Texterkennung für|Nichts nachzuholen/ })).toBeVisible();
+});
+
+test("Admin lädt dasselbe Dokument noch einmal hoch und löscht das Duplikat unter Postfach › Bereinigen", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(mietverhaeltnisPfad);
+  const kopie = `Kopie ${lauf}`;
+  const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
+  await dokumente.getByRole("button", { name: "Hochladen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
+  await feld(dialog, "Titel").fill(kopie);
+  await feld(dialog, "Datei").setInputFiles({ name: "mietvertrag.txt", mimeType: "text/plain", buffer: dokumentInhalt });
+  await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(dokumente.getByRole("link", { name: kopie, exact: true })).toBeVisible();
+
+  await page.goto("/postfach");
+  await page.getByRole("link", { name: "Bereinigen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Bereinigen" })).toBeVisible();
+  // Freigegeben = verwendet: das Original bleibt, nur die Kopie ist Kandidat.
+  await expect(page.getByRole("checkbox", { name: `${dokumentTitel} auswählen` })).toHaveCount(0);
+  const auswahl = page.getByRole("checkbox", { name: `${kopie} auswählen` });
+  await expect(auswahl).toBeVisible();
+  const karte = page.locator("form").filter({ has: auswahl });
+  await karte.getByRole("button", { name: "Keine" }).click();
+  await auswahl.check();
+  await karte.getByRole("button", { name: /Auswahl löschen/ }).click();
+  const frage = page.getByRole("dialog", { name: "Duplikate löschen: 1 ausgewählt" });
+  await frage.getByRole("button", { name: "Endgültig löschen" }).click();
+  await expect(auswahl).toHaveCount(0);
+
+  await page.goto(mietverhaeltnisPfad);
+  await expect(dokumente.getByRole("link", { name: kopie, exact: true })).toHaveCount(0);
+  await expect(dokumente.getByRole("link", { name: dokumentTitel, exact: true })).toBeVisible();
 });
 
 test("Admin nimmt ein Übergabeprotokoll auf und schließt es mit Unterschriften auf Papier ab", async ({ page }) => {

@@ -106,7 +106,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                   { titel: "Anschrift", wert: `${objekt.strasse}\n${objekt.plz} ${objekt.ort}` },
                   { titel: "Baujahr", wert: objekt.baujahr },
                   { titel: "WEG", wert: objekt.weg ? "ja" : "nein (ohne Wohnungseigentümergemeinschaft)" },
-                  { titel: "Notiz", wert: objekt.notiz, breit: true },
+                  { titel: "Notiz", wert: objekt.notiz, aufklappbar: true },
                 ]}
                 className="sm:grid-cols-2 lg:grid-cols-1"
               />

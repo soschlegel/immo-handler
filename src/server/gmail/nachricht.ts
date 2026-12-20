@@ -1,6 +1,7 @@
 // Auswertung einer Gmail-Nachricht (format=full): Kopfzeilen, Klartext, Anhänge. Reine Funktionen.
 // Gmail liefert Inhalte bereits ohne Transfer-Kodierung, aber als base64url; der Zeichensatz steht im Content-Type.
 
+import { cidVerweise, einbettungsMerkmal, type EinbettungsMerkmal } from "./bilder";
 import { htmlZuText } from "./html-text";
 
 export interface GmailTeil {
@@ -32,6 +33,8 @@ export interface AnhangInfo {
   attachmentId: string | null;
   /** Inhalt, wenn Gmail ihn direkt mitliefert */
   daten: Buffer | null;
+  /** Merkmal eines eingebetteten Bildes (Signatur, Logo); entschieden wird erst mit dem Inhalt (bilder.ts) */
+  einbettung: EinbettungsMerkmal | null;
 }
 
 export interface AusgewerteteNachricht {
@@ -48,8 +51,6 @@ export interface AusgewerteteNachricht {
   messageId: string | null;
   text: string;
   anhaenge: AnhangInfo[];
-  /** übersprungene eingebettete Bilder (Signaturen, Logos) */
-  eingebetteteBilder: number;
 }
 
 /** Höchstlängen der gespeicherten Felder. */
@@ -148,12 +149,13 @@ function istAnhangTeil(teil: GmailTeil): boolean {
   return Boolean(teil.filename) || disp.startsWith("attachment");
 }
 
-/** Eingebettetes Bild: Bild mit Content-ID, nicht ausdrücklich als Anhang markiert (Signatur, Logo). */
-function istEingebettetesBild(teil: GmailTeil): boolean {
+/** Bild mit Content-ID oder „inline“: kommt als Anhang in Frage, auch ohne Dateinamen (Entscheidung in bilder.ts). */
+function istBildTeil(teil: GmailTeil): boolean {
   const disp = (kopf(teil, "Content-Disposition") ?? "").toLowerCase();
-  if (disp.startsWith("attachment")) return false;
   return (teil.mimeType ?? "").toLowerCase().startsWith("image/") && (Boolean(kopf(teil, "Content-ID")) || disp.startsWith("inline"));
 }
+
+const BILD_ENDUNG: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
 
 function textVon(teil: GmailTeil): string {
   if (!teil.body?.data) return "";
@@ -168,8 +170,9 @@ function alleTeile(teil: GmailTeil | undefined, liste: GmailTeil[] = []): GmailT
 }
 
 function dateinameVon(teil: GmailTeil): string {
-  const roh = teil.filename || /name\s*=\s*"?([^";]+)"?/i.exec(kopf(teil, "Content-Type") ?? "")?.[1] || "anhang";
-  return saeubere(dekodiereKopf(roh), 200) || "anhang";
+  const ersatz = BILD_ENDUNG[(teil.mimeType ?? "").toLowerCase()] ? `bild.${BILD_ENDUNG[(teil.mimeType ?? "").toLowerCase()]}` : "anhang";
+  const roh = teil.filename || /name\s*=\s*"?([^";]+)"?/i.exec(kopf(teil, "Content-Type") ?? "")?.[1] || ersatz;
+  return saeubere(dekodiereKopf(roh), 200) || ersatz;
 }
 
 function leseDatum(wert: string | null, internalDate: string | undefined): Date {
@@ -188,35 +191,36 @@ export function werteNachrichtAus(n: GmailNachricht): AusgewerteteNachricht {
   const anRoh = dekodiereKopf(kopf(p, "To") ?? "");
   const ccRoh = dekodiereKopf(kopf(p, "Cc") ?? "");
 
-  const teile = alleTeile(p);
+  const teile = alleTeile(p).filter((t) => !(t.parts && t.parts.length > 0)); // ohne Container (multipart/…)
   let klartext: string | null = null;
   let html: string | null = null;
-  const anhaenge: AnhangInfo[] = [];
-  let eingebetteteBilder = 0;
+  const kandidaten: GmailTeil[] = [];
   for (const t of teile) {
-    if (t.parts && t.parts.length > 0) continue; // Container (multipart/…)
     const typ = (t.mimeType ?? "").toLowerCase();
-    if (istEingebettetesBild(t) && !t.filename?.trim()) {
-      eingebetteteBilder++;
-      continue;
-    }
-    if (istAnhangTeil(t)) {
-      if (istEingebettetesBild(t)) {
-        eingebetteteBilder++;
-        continue;
-      }
-      anhaenge.push({
-        dateiname: dateinameVon(t),
-        mimeTyp: typ || "application/octet-stream",
-        groesse: t.body?.size ?? 0,
-        attachmentId: t.body?.attachmentId ?? null,
-        daten: t.body?.data ? base64urlZuBuffer(t.body.data) : null,
-      });
-      continue;
-    }
-    if (typ === "text/plain" && klartext === null) klartext = textVon(t);
+    if (istAnhangTeil(t) || istBildTeil(t)) kandidaten.push(t);
+    else if (typ === "text/plain" && klartext === null) klartext = textVon(t);
     else if (typ === "text/html" && html === null) html = textVon(t);
   }
+  // Erst nach dem HTML-Teil: Bilder, auf die er mit cid: verweist, sind eingebettet (auch mit „attachment“).
+  const verweise = cidVerweise(html);
+  const anhaenge: AnhangInfo[] = kandidaten.map((t) => {
+    const dateiname = dateinameVon(t);
+    const mimeTyp = (t.mimeType ?? "").toLowerCase() || "application/octet-stream";
+    return {
+      dateiname,
+      mimeTyp,
+      groesse: t.body?.size ?? 0,
+      attachmentId: t.body?.attachmentId ?? null,
+      daten: t.body?.data ? base64urlZuBuffer(t.body.data) : null,
+      einbettung: einbettungsMerkmal({
+        mimeTyp,
+        disposition: kopf(t, "Content-Disposition"),
+        contentId: kopf(t, "Content-ID"),
+        dateiname,
+        verweise,
+      }),
+    };
+  });
 
   const text = (klartext !== null && klartext.trim() ? klartext : html !== null ? htmlZuText(html) : (klartext ?? ""))
     .replace(/\r\n?/g, "\n")
@@ -237,7 +241,6 @@ export function werteNachrichtAus(n: GmailNachricht): AusgewerteteNachricht {
     messageId: kopf(p, "Message-ID") ? saeubere(kopf(p, "Message-ID")!, 500) : null,
     text,
     anhaenge,
-    eingebetteteBilder,
   };
 }
 

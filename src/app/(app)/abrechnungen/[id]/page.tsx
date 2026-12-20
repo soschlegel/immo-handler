@@ -166,7 +166,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                       },
                     ]
                   : []),
-                { titel: "Notiz", wert: a.notiz, breit: true },
+                { titel: "Notiz", wert: a.notiz, aufklappbar: true },
               ]}
             />
           </KarteInhalt>

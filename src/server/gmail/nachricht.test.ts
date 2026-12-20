@@ -74,10 +74,40 @@ describe("werteNachrichtAus", () => {
       }),
     );
     expect(n.text).toBe("Text ä");
-    expect(n.eingebetteteBilder).toBe(2);
-    expect(n.anhaenge.map((a) => [a.dateiname, a.attachmentId, a.groesse])).toEqual([
-      ["Abrechnung.pdf", "a1", 1234],
-      ["foto.jpg", "a2", 5],
+    // Bilder kommen mit Merkmal mit; ob sie abgelegt werden, entscheidet speichern.ts mit dem Inhalt (bilder.ts).
+    expect(n.anhaenge.map((a) => [a.dateiname, a.attachmentId, a.groesse, a.einbettung])).toEqual([
+      ["logo.png", "x1", 100, "content-id"],
+      ["bild.gif", null, 6, "content-id"],
+      ["Abrechnung.pdf", "a1", 1234, null],
+      ["foto.jpg", "a2", 5, null],
+    ]);
+  });
+
+  it("Outlook: Bild mit „attachment“, aber per cid: im HTML angezeigt, gilt als eingebettet", () => {
+    const n = werteNachrichtAus(
+      nachricht({
+        mimeType: "multipart/related",
+        parts: [
+          { mimeType: "text/html", body: { data: b64('<p>Gruß</p><img src="cid:image001.png@01DB1234.5678">') } },
+          {
+            mimeType: "image/png",
+            filename: "image001.png",
+            headers: [kopf("Content-ID", "<image001.png@01DB1234.5678>"), kopf("Content-Disposition", 'attachment; filename="image001.png"')],
+            body: { attachmentId: "b1", size: 9000 },
+          },
+          {
+            mimeType: "image/jpeg",
+            filename: "IMG_0001.JPG",
+            headers: [kopf("Content-Disposition", 'attachment; filename="IMG_0001.JPG"')],
+            body: { attachmentId: "b2", size: 2_000_000 },
+          },
+        ],
+      }),
+    );
+    expect(n.text).toBe("Gruß");
+    expect(n.anhaenge.map((a) => [a.dateiname, a.einbettung])).toEqual([
+      ["image001.png", "cid-verweis"],
+      ["IMG_0001.JPG", null],
     ]);
   });
 

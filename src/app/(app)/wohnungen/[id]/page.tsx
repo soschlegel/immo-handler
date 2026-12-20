@@ -206,7 +206,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
                 : []),
               ...(w.wohnobjekt.weg || w.wegNummer ? [{ titel: "Nummer laut Teilungserklärung", wert: w.wegNummer }] : []),
               ...(w.wohnobjekt.weg || w.miteigentumsanteil ? [{ titel: "Miteigentumsanteil", wert: w.miteigentumsanteil }] : []),
-              { titel: "Notiz", wert: w.notiz, breit: true },
+              { titel: "Notiz", wert: w.notiz, aufklappbar: true },
             ]}
           />
         </KarteInhalt>

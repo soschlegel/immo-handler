@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (ocr)
+## 0.2.34 – 20.12.2026
 
 Texterkennung (OCR) für gescannte PDFs ohne Textebene und Fotos von Schriftstücken, lokal im Worker.
 
@@ -36,6 +36,36 @@ Texterkennung (OCR) für gescannte PDFs ohne Textebene und Fotos von Schriftstü
 - Neue Variablen `OCR_ENABLED`, `OCR_MAX_PAGES`, `OCR_MAX_MB`, `OCR_TIMEOUT_SECONDS` (docs/betrieb/variablen.md);
   Fehlersuche und Hinweis zu Last und Dauer des Nachlaufs in docs/betrieb/fehlersuche.md; Hilfe-Abschnitt
   „Texterkennung“; Beispieldaten mit einem erzeugten gescannten Brief.
+## 0.2.33 – 20.12.2026
+
+- **Mail-Import ohne Signaturbilder:** Eingebettete Bilder (Signaturen, Logos, Symbole, Zählpixel) werden kein
+  Dokument mehr. Ursache bisher: Bilder, die Outlook/Exchange oder eine zitierende Antwort mit
+  `Content-Disposition: attachment` sendet, obwohl der HTML-Teil sie per `cid:` anzeigt, galten als Anhang – dazu
+  kam jedes Signaturbild in jeder Antwort erneut. Regel: lesbare Bilder unter 4 KB immer; sonst Bilder mit Merkmal
+  (inline, `cid:`-Verweis, Content-ID ohne „attachment“, Outlook-Name image001.png) bis 400 px längste Kante (ohne
+  lesbare Maße bis 50 KB). Größere Bilder bleiben Anhänge (eingefügte Fotos, Handyfotos aus Apple Mail).
+  Übersprungenes steht aufklappbar an der E-Mail.
+- **Doppelte Anhänge:** Liegt derselbe Inhalt am selben Ort schon als Dokument, entsteht kein zweites; die E-Mail
+  verweist auf das vorhandene (auch innerhalb derselben Mail und bei weitergeleiteten PDFs). An einem anderen Ort
+  wird wie bisher abgelegt, mit Hinweis. Das Ergebnis des Abrufs zählt nicht abgelegte Bilder und schon vorhandene Anhänge.
+- **Postfach › Bereinigen** (nur Administratoren): Vorschau der Signaturbilder im Bestand (klein oder dasselbe Bild in
+  mindestens drei E-Mails) und doppelter Dokumente am selben Ort, mit Bildchen, Auswahl und Bestätigung. Verwendete
+  oder bearbeitete Dokumente sind nie dabei; gelöscht wird über den vorhandenen Weg (AuditLog, Datei bleibt, solange
+  ein anderes Dokument sie nutzt), an der E-Mail bleibt ein Vermerk. Nicht über REST/MCP.
+- **REST/MCP: Blättern statt stillem Abschneiden.** `liste_dokumente` / `GET /api/v1/dokumente` und `liste_emails` /
+  `GET /api/v1/emails` liefern jetzt ein Objekt `{ eintraege, gesamt, offset, anzahl, weiter, hinweis }` mit den
+  Filtern `offset` und `anzahl` (bisher eine Liste, nach 200 Einträgen ohne Hinweis abgeschnitten; E-Mails waren gar
+  nicht blätterbar). **Änderung der Antwortform:** Programme, die eine Liste erwarten, lesen `eintraege`. Neue Filter:
+  Dokumente `von`, `bis`, `ohneText`, `ausEmail`, `suche`; E-Mails `von`, `bis`, `absender`, `suche`. Buchungen,
+  Aufgaben und Verträge (schon mit `seite`) tragen zusätzlich `hinweis`. MCP-Anweisungstext und Werkzeugbeschreibungen
+  nennen die Antwortform.
+- Beispieldaten: eine Outlook-artige Antwort mit Signaturbild und erneut angehängtem Wirtschaftsplan, ein als Anhang
+  gesendetes Logo und eine doppelt hochgeladene Hausordnung (Kandidaten der Bereinigung).
+## 0.2.32 – 20.12.2026
+
+- **Notizen zum Aufklappen:** Die Notiz an Wohnobjekt, Einheit, Mietverhältnis, Hausverwaltung, Abrechnung und Dokument
+  steht nicht mehr in voller Länge zwischen den Stammdaten, sondern als eigener Block darunter: eingeklappt mit einer
+  Zeile Vorschau, ein Klick zeigt den ganzen Text. Leere Notizen erscheinen nicht.
 
 ## 0.2.31 – 20.12.2026
 

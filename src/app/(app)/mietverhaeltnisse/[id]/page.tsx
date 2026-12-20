@@ -189,7 +189,7 @@ export default async function MietverhaeltnisSeite({
                   },
                   { titel: "Warmmiete", wert: formatiereEuro(warmmiete) },
                   { titel: "Kaution", wert: formatiereEuro(mv.kautionCent) },
-                  { titel: "Notiz", wert: mv.notiz, breit: true },
+                  { titel: "Notiz", wert: mv.notiz, aufklappbar: true },
                 ]}
               />
             </KarteInhalt>

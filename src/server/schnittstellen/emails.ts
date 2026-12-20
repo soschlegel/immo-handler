@@ -5,9 +5,9 @@ import { EingabeFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { holeEmail, listeEmails, type EmailFilter } from "@/server/dienste/emails";
 import type { Art, Filter } from "./arten";
+import { datumAusFilter } from "./dokumente";
+import { alsSeite, leseSeitenWahl, type SeitenWahl } from "./seiten";
 
-/** Höchstzahl je Liste (neueste zuerst). */
-export const MAX_LISTE = 200;
 
 type Roh = Awaited<ReturnType<typeof listeEmails>>["eintraege"][number];
 type Detail = Awaited<ReturnType<typeof holeEmail>>;
@@ -66,14 +66,19 @@ export function emailDetailAus(e: Detail) {
 
 const MELDUNG_FILTER = "Höchstens einer der Filter wohnobjekt, wohnung, mietverhaeltnis.";
 
-function filterAus(f: Filter): EmailFilter {
+function filterAus(f: Filter, wahl: SeitenWahl): EmailFilter {
   const orte = (["wohnobjekt", "wohnung", "mietverhaeltnis"] as const).filter((a) => typeof f[a] === "string");
   if (orte.length > 1) throw new EingabeFehler({ [orte[1]]: MELDUNG_FILTER }, MELDUNG_FILTER);
   const art = orte[0];
   return {
     ort: art ? { art, id: f[art] as string } : null,
     nichtZugeordnet: typeof f.zugeordnet === "boolean" ? !f.zugeordnet : undefined,
-    proSeite: MAX_LISTE,
+    von: datumAusFilter(f, "von"),
+    bis: datumAusFilter(f, "bis"),
+    absender: typeof f.absender === "string" ? f.absender : undefined,
+    q: typeof f.suche === "string" ? f.suche : undefined,
+    offset: wahl.offset,
+    proSeite: wahl.anzahl,
   };
 }
 
@@ -86,7 +91,17 @@ export const emails: Art = {
     { name: "wohnung", typ: "id", beschreibung: "E-Mails dieser Wohnung und ihrer Mietverhältnisse (Id)." },
     { name: "mietverhaeltnis", typ: "id", beschreibung: "Nur E-Mails dieses Mietverhältnisses (Id)." },
     { name: "zugeordnet", typ: "boolean", beschreibung: "false: nur nicht zugeordnete, true: nur zugeordnete." },
+    { name: "von", typ: "text", beschreibung: "Nur E-Mails ab diesem Tag (JJJJ-MM-TT)." },
+    { name: "bis", typ: "text", beschreibung: "Nur E-Mails bis zu diesem Tag einschließlich (JJJJ-MM-TT)." },
+    { name: "absender", typ: "text", beschreibung: "Teil von Name oder Adresse des Absenders." },
+    { name: "suche", typ: "text", beschreibung: "Teil von Betreff oder Absender. Für den Text der E-Mails das Werkzeug suche nutzen." },
   ],
-  liste: async (a: Akteur, f: Filter) => (await listeEmails(a, filterAus(f))).eintraege.map(emailListeAus),
+  blaettern: true,
+  // Neueste zuerst, eine Seite (höchstens 200) mit Gesamtzahl.
+  liste: async (a: Akteur, f: Filter) => {
+    const wahl = leseSeitenWahl(f);
+    const l = await listeEmails(a, filterAus(f, wahl));
+    return alsSeite(l.eintraege.map(emailListeAus), l.gesamt, wahl, "E-Mails");
+  },
   hole: async (a: Akteur, id: string) => emailDetailAus(await holeEmail(a, id)),
 };

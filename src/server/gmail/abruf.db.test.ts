@@ -20,6 +20,7 @@ import { registriereAlleJobArten } from "@/server/jobs/arten";
 import { JOB_GMAIL_ABRUF, planeGmailAbrufe } from "@/server/jobs/arten/gmail";
 import { EndgueltigerFehler, ZurueckstellenFehler } from "@/server/jobs/registry";
 import { fuehreAbrufAus, RATENBEGRENZUNG_TEXT } from "./abruf";
+import { musterPng } from "./muster-bilder";
 import type { ScheinNachricht } from "./test-google";
 import { mitScheinGoogle, verbinde } from "./test-verbinden";
 import { UMLENKUNG_API } from "./ziele";
@@ -75,7 +76,7 @@ describe.skipIf(!hatTestDatenbank)("Gmail-Abruf (Datenbank, Schein-Server)", () 
       nachricht("hv1", '"HV Eins" <info@hv-eins.de>', {
         anhaenge: [
           { name: "Abrechnung.pdf", mime: "application/pdf", inhalt: pdf },
-          { name: "logo.png", mime: "image/png", inhalt: Buffer.from("x"), cid: "logo" },
+          { name: "logo.png", mime: "image/png", inhalt: musterPng(16, 16), cid: "logo" },
         ],
       }),
       nachricht("m1", "Erika <erika@mieterin.de>"),
@@ -100,7 +101,8 @@ describe.skipIf(!hatTestDatenbank)("Gmail-Abruf (Datenbank, Schein-Server)", () 
     expect(hvMail).toMatchObject({ hausverwaltungId: b.hv.id, wohnobjektId: b.objekt.id, vonAdresse: "info@hv-eins.de", zuordnungVonHand: false });
     expect(hvMail.anhaenge).toHaveLength(1);
     expect(hvMail.anhaenge[0]).toMatchObject({ kategorie: "KORRESPONDENZ", wohnobjektId: b.objekt.id, mimeTyp: "application/pdf", dateiname: "Abrechnung.pdf" });
-    expect(hvMail.uebersprungeneAnhaenge).toBeNull(); // eingebettetes Bild ohne Vermerk
+    // Eingebettetes Bild: kein Dokument, aber ein Vermerk an der E-Mail (nichts verschwindet still).
+    expect(hvMail.uebersprungeneAnhaenge).toEqual([{ name: "logo.png", grund: expect.stringContaining("Kleinstbild"), art: "eingebettet" }]);
     const mieterMail = await db.email.findUniqueOrThrow({ where: { gmailId: "m1" } });
     expect(mieterMail.mietverhaeltnisId).toBe(b.mv.id);
 
@@ -116,6 +118,62 @@ describe.skipIf(!hatTestDatenbank)("Gmail-Abruf (Datenbank, Schein-Server)", () 
       objektArt: "GmailVerbindung",
       objektId: verbindung.id,
     });
+  });
+
+  it("Outlook-artige Mails: Signaturbilder nicht abgelegt, Fotos bleiben, doppelte PDFs werden kein zweites Dokument", async () => {
+    const b = await bestand();
+    const z = g.s.zustand;
+    const signatur = musterPng(180, 60, 15_000, 3);
+    const foto = musterPng(1600, 1200, 300_000, 4);
+    z.nachrichten.push(
+      // Der Schein-Dienst liefert neueste zuerst: o1 wird zuerst gespeichert.
+      nachricht("o1", "info@hv-eins.de", {
+        datum: vorTagen(3),
+        anhaenge: [
+          { name: "image001.png", mime: "image/png", inhalt: signatur, outlookCid: "image001.png@01DB0001.00000000" },
+          { name: "image002.png", mime: "image/png", inhalt: foto, outlookCid: "image002.png@01DB0001.00000000" },
+          { name: "Abrechnung.pdf", mime: "application/pdf", inhalt: pdf },
+          { name: "Abrechnung (Kopie).pdf", mime: "application/pdf", inhalt: pdf },
+        ],
+      }),
+      // Antwort im selben Verlauf: zitiert Signatur und Foto erneut, hängt das PDF noch einmal an.
+      nachricht("o2", "info@hv-eins.de", {
+        datum: vorTagen(4),
+        anhaenge: [
+          { name: "image001.png", mime: "image/png", inhalt: signatur, outlookCid: "image001.png@01DB0002.00000000" },
+          { name: "image002.png", mime: "image/png", inhalt: foto, outlookCid: "image002.png@01DB0002.00000000" },
+          { name: "Abrechnung.pdf", mime: "application/pdf", inhalt: pdf },
+        ],
+      }),
+      // Mieterin schickt dasselbe PDF: anderer Ort → eigenes Dokument mit Hinweis.
+      nachricht("o3", "erika@mieterin.de", { datum: vorTagen(5), anhaenge: [{ name: "Abrechnung.pdf", mime: "application/pdf", inhalt: pdf }] }),
+    );
+    const { verbindung } = await verbinde(g.s, admin);
+    const r = await fuehreAbrufAus(verbindung.id);
+    expect(r).toMatchObject({ art: "fertig", ergebnis: { neu: 3, bilderUebersprungen: 2, anhaengeDoppelt: 3, anhaengeUebersprungen: 0 } });
+
+    const o1 = await holeEmail(admin, (await db.email.findUniqueOrThrow({ where: { gmailId: "o1" } })).id);
+    expect(o1.anhaenge.map((d) => d.dateiname).sort()).toEqual(["Abrechnung.pdf", "image002.png"]);
+    const pdfDok = o1.anhaenge.find((d) => d.dateiname === "Abrechnung.pdf")!;
+    const fotoDok = o1.anhaenge.find((d) => d.dateiname === "image002.png")!;
+    expect(o1.uebersprungeneAnhaenge).toEqual([
+      expect.objectContaining({ name: "image001.png", art: "eingebettet", grund: expect.stringContaining("180 × 60 px") }),
+      expect.objectContaining({ name: "Abrechnung (Kopie).pdf", art: "vorhanden", dokumentId: pdfDok.id, dokument: { id: pdfDok.id, titel: "Abrechnung" } }),
+    ]);
+
+    const o2 = await holeEmail(admin, (await db.email.findUniqueOrThrow({ where: { gmailId: "o2" } })).id);
+    expect(o2.anhaenge).toHaveLength(0);
+    expect(o2.uebersprungeneAnhaenge.map((v) => [v.name, v.art, v.dokumentId])).toEqual([
+      ["image001.png", "eingebettet", null],
+      ["image002.png", "vorhanden", fotoDok.id],
+      ["Abrechnung.pdf", "vorhanden", pdfDok.id],
+    ]);
+
+    const o3 = await holeEmail(admin, (await db.email.findUniqueOrThrow({ where: { gmailId: "o3" } })).id);
+    expect(o3.anhaenge).toHaveLength(1);
+    expect(o3.uebersprungeneAnhaenge).toEqual([expect.objectContaining({ art: "auch-anderswo", dokumentId: pdfDok.id })]);
+    expect(await db.dokument.count({ where: { wohnobjektId: b.objekt.id } })).toBe(2);
+    expect(await db.dokument.count({ where: { mietverhaeltnisId: b.mv.id } })).toBe(1);
   });
 
   it("Folgeabruf: ab dem letzten Lauf mit Überlappung, keine Dubletten", async () => {

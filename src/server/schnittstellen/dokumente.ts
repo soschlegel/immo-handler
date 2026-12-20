@@ -18,6 +18,7 @@ import {
   legeDokumentAn,
   listeDokumenteGefiltert,
   sendeDokumentAnKi,
+  type DokumentFilter,
 } from "@/server/dienste/dokumente";
 import { starteTexterkennung, TexterkennungNichtVerfuegbarFehler } from "@/server/dienste/texterkennung";
 import { dateiAntwort } from "@/server/dokument-antwort";
@@ -25,6 +26,7 @@ import type { Art, Filter } from "./arten";
 import { formularZuDokumentEingabe, leseUploadFormular } from "./dokument-upload";
 import { ergaenze, feldnamenNachAussen, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
+import { alsSeite, leseSeitenWahl } from "./seiten";
 
 /** Text je Abruf: Standard und Höchstwert (Zeichen). */
 export const TEXT_STANDARD = 50_000;
@@ -173,7 +175,18 @@ export const DOKUMENT_AENDERN_FELDER: Felder = {
 
 const MELDUNG_ORT_FILTER = "Höchstens einer der Filter wohnobjekt, wohnung, mietverhaeltnis, abrechnung.";
 
-function filterAus(f: Filter): { ort: Ort | null; kategorie?: (typeof KATEGORIEN)[number]; mitUntergeordneten: boolean } {
+/** Datum „JJJJ-MM-TT“ aus einem Filter; Ungültiges → EingabeFehler. */
+export function datumAusFilter(f: Filter, name: string): Date | null {
+  const w = f[name];
+  if (w === undefined) return null;
+  const d = typeof w === "string" && /^\d{4}-\d{2}-\d{2}$/.test(w) ? new Date(`${w}T00:00:00Z`) : null;
+  if (!d || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== w) {
+    throw new EingabeFehler({ [name]: "Bitte ein Datum als JJJJ-MM-TT angeben." }, "Bitte ein Datum als JJJJ-MM-TT angeben.");
+  }
+  return d;
+}
+
+function filterAus(f: Filter): DokumentFilter {
   const orte = ORT_ARTEN.filter((a) => typeof f[a] === "string");
   if (orte.length > 1) throw new EingabeFehler({ [orte[1]]: MELDUNG_ORT_FILTER }, MELDUNG_ORT_FILTER);
   const kategorie = f.kategorie as string | undefined;
@@ -184,6 +197,11 @@ function filterAus(f: Filter): { ort: Ort | null; kategorie?: (typeof KATEGORIEN
     ort: orte[0] ? { art: orte[0], id: f[orte[0]] as string } : null,
     kategorie: kategorie as (typeof KATEGORIEN)[number] | undefined,
     mitUntergeordneten: f.mitUntergeordneten === true,
+    von: datumAusFilter(f, "von"),
+    bis: datumAusFilter(f, "bis"),
+    ohneText: typeof f.ohneText === "boolean" ? f.ohneText : undefined,
+    ausEmail: typeof f.ausEmail === "boolean" ? f.ausEmail : undefined,
+    suche: typeof f.suche === "string" ? f.suche : undefined,
   };
 }
 
@@ -219,15 +237,25 @@ export const dokumente: Art = {
       typ: "boolean",
       beschreibung: "true: bei wohnobjekt, wohnung oder mietverhaeltnis auch Dokumente der Wohnungen, Mietverhältnisse und Abrechnungen darunter.",
     },
+    { name: "von", typ: "text", beschreibung: "Nur Dokumente mit Datum ab diesem Tag (JJJJ-MM-TT)." },
+    { name: "bis", typ: "text", beschreibung: "Nur Dokumente mit Datum bis zu diesem Tag (JJJJ-MM-TT)." },
+    { name: "ohneText", typ: "boolean", beschreibung: "true: nur Dokumente ohne ausgelesenen Text (z. B. Scans, Fotos); false: nur mit Text." },
+    { name: "ausEmail", typ: "boolean", beschreibung: "true: nur Anhänge aus E-Mails; false: nur andere." },
+    { name: "suche", typ: "text", beschreibung: "Teil von Titel oder Dateiname (Groß-/Kleinschreibung egal). Für den Inhalt das Werkzeug suche nutzen." },
   ],
+  blaettern: true,
   holeOptionen: [
     { name: "text", typ: "boolean", beschreibung: "true: den ausgelesenen Text mitliefern (abschnittsweise)." },
     { name: "textAb", typ: "zahl", beschreibung: "Text ab diesem Zeichen (Standard 0; Fortsetzung steht in textNaechsterAb)." },
     { name: "textLaenge", typ: "zahl", beschreibung: `Höchstens so viele Zeichen Text (Standard ${TEXT_STANDARD}).` },
   ],
   aendernFelder: DOKUMENT_AENDERN_FELDER,
-  // Neueste zuerst, höchstens 200, ohne Text.
-  liste: async (a, f) => (await listeDokumenteGefiltert(a, filterAus(f))).map(dokumentListeAus),
+  // Neueste zuerst, eine Seite (höchstens 200) mit Gesamtzahl, ohne Text.
+  liste: async (a, f) => {
+    const wahl = leseSeitenWahl(f);
+    const l = await listeDokumenteGefiltert(a, { ...filterAus(f), ...wahl });
+    return alsSeite(l.eintraege.map(dokumentListeAus), l.gesamt, wahl, "Dokumenten");
+  },
   hole: async (a, id, o) => dokumentDetailAus(await holeDokument(a, id), textOptionen(o)),
   anlegenAusAnfrage: async (a, request) => {
     verlangeSchreiben(a); // vor dem Lesen des Rumpfs

@@ -42,6 +42,18 @@ export const ApiKeys: HilfeAbschnitt = {
         MCP-Werkzeug <code className="font-mono text-xs">suche</code> bereit.
       </p>
       <p>
+        <strong>Lange Listen</strong>: Dokumente und E-Mails kommen seitenweise (höchstens 200 je Seite) mit{" "}
+        <code className="font-mono text-xs">gesamt</code>, <code className="font-mono text-xs">weiter</code> und einem{" "}
+        <code className="font-mono text-xs">hinweis</code>, wenn es mehr gibt; die nächste Seite holt{" "}
+        <code className="font-mono text-xs">offset</code> (Wert aus <code className="font-mono text-xs">weiter</code>), die
+        Seitengröße <code className="font-mono text-xs">anzahl</code>. Nichts wird mehr still abgeschnitten. Statt alles
+        durchzublättern, lässt sich eingrenzen: Dokumente nach Ort, Kategorie, Zeitraum (<code className="font-mono text-xs">von</code>/
+        <code className="font-mono text-xs">bis</code>), <code className="font-mono text-xs">ohneText</code>,{" "}
+        <code className="font-mono text-xs">ausEmail</code> und <code className="font-mono text-xs">suche</code> im Titel; E-Mails
+        nach Ort, Zeitraum, Absender und Suchbegriff. Buchungen, Aufgaben und Verträge blättern wie bisher mit{" "}
+        <code className="font-mono text-xs">seite</code>.
+      </p>
+      <p>
         <strong>Dokumente vom Assistenten zuordnen lassen</strong> (ab 0.2.22): Mit einem Schreib-Key kann ein
         KI-Assistent Dateien selbst hochladen, lesen und dem richtigen Wohnobjekt, der Wohnung, dem Mietverhältnis oder
         der Abrechnung zuordnen. Hat er Zugriff auf Ihre Dateien und eine Shell (z. B. Claude Code), fordert er mit{" "}

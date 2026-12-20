@@ -32,7 +32,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/mietverhaeltnisse/{id}` | Einzeln, mit Mietern und weiteren Kontakten (`kontakte`) |
 | GET | `/api/v1/kontakte?wohnobjekt={id}` bzw. `?mietverhaeltnis={id}` | Kontakte eines Orts, nach Rolle und Name sortiert (genau ein Filter ist Pflicht) |
 | GET | `/api/v1/kontakte/{id}` | Einzeln |
-| GET | `/api/v1/emails?wohnobjekt={id}` bzw. `?wohnung={id}`, `?mietverhaeltnis={id}`, `?zugeordnet=false` | E-Mails, neueste zuerst, höchstens 200, ohne Text; höchstens ein Ort-Filter. `wohnung` umfasst die Mails ihrer Mietverhältnisse, nicht die des Wohnobjekts |
+| GET | `/api/v1/emails?wohnobjekt={id}` bzw. `?wohnung={id}`, `?mietverhaeltnis={id}`, `?zugeordnet=false` | E-Mails, neueste zuerst, ohne Text; höchstens ein Ort-Filter. `wohnung` umfasst die Mails ihrer Mietverhältnisse, nicht die des Wohnobjekts. Weitere Filter (ab mailimport): `von`, `bis` (JJJJ-MM-TT), `absender`, `suche` (Betreff oder Absender). Seitenweise wie unten unter „Blättern“ |
 | GET | `/api/v1/emails/{id}` | Einzeln mit Text (nur Klartext), An, Kopie, Anhängen (Dokument-Ids) und übersprungenen Anhängen |
 | GET | `/api/v1/darlehen?wohnobjekt={id}` bzw. `?wohnung={id}` | Darlehen, nach Bank; höchstens ein Ort-Filter (`wohnobjekt` = nur Darlehen am Objekt selbst) |
 | GET | `/api/v1/darlehen/{id}` | Einzeln |
@@ -44,7 +44,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/aufgaben/{id}` | Einzeln |
 | GET | `/api/v1/vertraege?kategorie=VERSICHERUNG&wohnobjekt={id}&handeln=true&seite=1` | Verträge nach Kategorie und Name (mit `handeln=true` nur Kündigungstermine in den nächsten 90 Tagen, nach Termin). Antwort ist ein Objekt: `eintraege`, `gesamt`, `seite`, `seiten`, `summeJahreskostenCent` (alle Treffer) |
 | GET | `/api/v1/vertraege/{id}` | Einzeln |
-| GET | `/api/v1/dokumente?wohnobjekt=…` bzw. `?wohnung=…`, `?mietverhaeltnis=…`, `?abrechnung=…`, `&kategorie=RECHNUNG` | Dokumente direkt an diesem Ort (höchstens ein Ort-Filter), neueste zuerst, höchstens 200, ohne Text. Mit `&mitUntergeordneten=1` (ab 0.2.15) bei `wohnobjekt`, `wohnung` und `mietverhaeltnis` auch die Dokumente der Wohnungen, Mietverhältnisse und Abrechnungen darunter; Standard wie bisher nur direkt |
+| GET | `/api/v1/dokumente?wohnobjekt=…` bzw. `?wohnung=…`, `?mietverhaeltnis=…`, `?abrechnung=…`, `&kategorie=RECHNUNG` | Dokumente direkt an diesem Ort (höchstens ein Ort-Filter), neueste zuerst, ohne Text. Mit `&mitUntergeordneten=1` (ab 0.2.15) bei `wohnobjekt`, `wohnung` und `mietverhaeltnis` auch die Dokumente der Wohnungen, Mietverhältnisse und Abrechnungen darunter; Standard wie bisher nur direkt. Weitere Filter (ab mailimport): `von`, `bis` (Datum des Dokuments, JJJJ-MM-TT), `ohneText=true` (kein ausgelesener Text, z. B. Scans), `ausEmail=true|false`, `suche` (Teil von Titel oder Dateiname). Seitenweise wie unten unter „Blättern“ |
 | GET | `/api/v1/dokumente/{id}?text=1&textAb=0&textLaenge=50000` | Einzeln mit Notiz, KI-Status, `kiZusammenfassung`, `kiAuswerter`, `kiFehler`, `textLaenge`; mit `text=1` zusätzlich `text` (ab `textAb`, höchstens `textLaenge` Zeichen, Standard 50 000, höchstens 1 000 000) und `textNaechsterAb` (Fortsetzung oder `null`) |
 | GET | `/api/v1/dokumente/{id}/datei` | Datei mit denselben Kopfzeilen wie in der Oberfläche (PDF und Bilder `inline`, sonst `attachment`; `?download` erzwingt `attachment`; `nosniff`, `no-store`) |
 | POST | `/api/v1/dokumente` | Upload (Schreib-Key) als `multipart/form-data`: Feld `datei` (genau eine Datei) und Textfelder `kategorie` (Pflicht), `titel`, `datum`, `notiz`, `abrechnungsRolle` und genau einer von `wohnobjektId`, `wohnungId`, `mietverhaeltnisId`, `abrechnungId`. Prüfungen wie in der Oberfläche (PDF, JPEG, PNG, WebP, Text; Inhalt muss zur Endung passen; höchstens 25 MB → sonst `413`) → `201`; der Text wird im Hintergrund ausgelesen |
@@ -136,6 +136,17 @@ Aufgaben: Den Status ändert ein `PATCH` mit `status` (bzw. `update_aufgabe`); b
 
 ### Statuscodes
 
+### Blättern
+
+`GET /api/v1/dokumente` und `GET /api/v1/emails` (MCP `liste_dokumente`, `liste_emails`) liefern ein Objekt statt einer Liste (ab mailimport; vorher still nach 200 Einträgen abgeschnitten):
+
+```json
+{ "eintraege": [ … ], "gesamt": 431, "offset": 0, "anzahl": 200, "weiter": 200,
+  "hinweis": "Nicht vollständig: 1–200 von 431 Dokumenten. Weitere mit offset=200 abrufen oder den Filter enger fassen." }
+```
+
+`offset` (Standard 0) und `anzahl` (1–200, Standard 200) wählen die Seite; `weiter` ist der `offset` der nächsten Seite oder `null`, `hinweis` steht nur, wenn es mehr gibt (oder `offset` hinter dem Ende liegt). Die Reihenfolge ist stabil (Id als letzter Schlüssel), Seiten überschneiden sich nicht. Buchungen, Aufgaben und Verträge blättern weiter mit `seite` und tragen zusätzlich `hinweis`.
+
 `200`/`201` Erfolg · `202` KI-Auswertung angestoßen · `400` Eingabe (mit `felder`) · `401` Key fehlt oder ungültig (immer gleiche Meldung) · `403` zu wenig Recht · `404` unbekannt · `405` Methode nicht angeboten · `409` `base_version` veraltet – neu lesen und wiederholen (bei `ki-auswertung`: keine KI eingerichtet) · `413` Upload zu groß · `422` Fachregel (z. B. überschneidende Mietverhältnisse) · `429` zu viele Anfragen.
 
 ### Beispiel
@@ -198,7 +209,7 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_selbstnutzung`
   - `liste_kontakte` (Filter `wohnobjekt` oder `mietverhaeltnis`)
   - `get_kontakt`
-  - `liste_emails` (Filter `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `zugeordnet`)
+  - `liste_emails` (Filter `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `zugeordnet`, `von`, `bis`, `absender`, `suche`, `offset`, `anzahl`)
   - `get_email`
   - `liste_darlehen`
   - `get_darlehen`
@@ -210,7 +221,7 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_aufgabe`
   - `liste_vertraege` (Filter wie REST)
   - `get_vertrag`
-  - `liste_dokumente`
+  - `liste_dokumente` (Filter wie REST, dazu `offset`, `anzahl`)
   - `get_dokument` (`text: true`, `textAb`, `textLaenge` wie REST)
   - `liste_abrechnungen`
   - `get_abrechnung`

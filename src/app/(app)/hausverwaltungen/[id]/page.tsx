@@ -62,7 +62,7 @@ export default async function HausverwaltungSeite({ params }: PageProps<"/hausve
                   breit: true,
                 },
                 { titel: "Anschrift", wert: hv.anschrift, breit: true },
-                { titel: "Notiz", wert: hv.notiz, breit: true },
+                { titel: "Notiz", wert: hv.notiz, aufklappbar: true },
               ]}
             />
           </KarteInhalt>

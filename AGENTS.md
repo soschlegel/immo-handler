@@ -58,6 +58,11 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Mietvertrags-Vorlage: Eine neue Fassung hält die bestehenden Texte wortgleich (Test), sonst eigener Hinweis im `CHANGELOG.md`. Neue Felder der Angaben nur mit Vorgabe (`prefault`/`catch`), damit alte Entwürfe lesbar bleiben.
 - Bilder für PDFs nur über `bildFuerPdf` (`src/server/pdf/bilder.ts`); `sharp` nicht direkt importieren.
 - Tests mit festen Anzahlen (z. B. Zahl der Hilfe-Abschnitte in `src/lib/hilfe/gliederung.test.ts`) bei neuen Einträgen anpassen; neue Prüfungen möglichst ohne feste Zahl schreiben.
+- Nachgestellte Fremddienste in Tests bilden die Eigenheiten des echten Dienstes nach (lange Ids, Ratenbegrenzung, Outlook-Anhänge mit `cid:`); was nur gegen den Schein-Dienst geprüft ist, steht im Bericht unter „nicht geprüft“.
+- Listen über REST und MCP nie still kürzen: `blaettern` in der Arten-Registry, Antwort mit `gesamt`, `weiter` und `hinweis`.
+- Mail-Anhänge nie ohne Vermerk an der E-Mail verwerfen; Verweise auf Dokumente im Vermerk vertragen gelöschte Ziele.
+- Version und CHANGELOG-Überschrift vergibt der Hauptagent beim Zusammenführen; Sub-Agenten schreiben ihren Eintrag unter `## Unveröffentlicht (<paket>)` und ändern `package.json` nicht.
+- Kein Zugriff auf die laufende Installation des Eigentümers (verbundener MCP-Zugang, REST, Datenbank), auch nicht lesend, außer der Eigentümer hat es für den Einzelfall freigegeben.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
 - Aufzählungen, die mehrere Pakete ergänzen (Arten in `arten.ts`, Werkzeuglisten in Tests, Listen in `docs/api.md`), stehen mit einem Eintrag je Zeile.

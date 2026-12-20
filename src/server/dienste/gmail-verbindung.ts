@@ -54,7 +54,14 @@ export interface GmailVerbindungAnsicht {
   neuVerbindenNoetig: boolean;
   letzterAbrufAm: Date | null;
   letzterFehler: string | null;
-  letztesErgebnis: { neu?: number; vorhanden?: number; anhaengeUebersprungen?: number; vollstaendig?: boolean } | null;
+  letztesErgebnis: {
+    neu?: number;
+    vorhanden?: number;
+    anhaengeUebersprungen?: number;
+    bilderUebersprungen?: number;
+    anhaengeDoppelt?: number;
+    vollstaendig?: boolean;
+  } | null;
   importMonate: number | null;
   abrufGeplant: boolean;
 }

@@ -114,7 +114,17 @@ export interface DokumentFilter {
    */
   mitUntergeordneten?: boolean;
   kategorie?: (typeof KATEGORIEN)[number];
-  /** Höchstzahl (neueste zuerst), Standard und Grenze 200. */
+  /** Datum des Dokuments ab bzw. bis (einschließlich); Dokumente ohne Datum fallen dann heraus. */
+  von?: Date | null;
+  bis?: Date | null;
+  /** true: nur Dokumente ohne ausgelesenen Text (z. B. Scans); false: nur mit Text */
+  ohneText?: boolean;
+  /** true: nur E-Mail-Anhänge; false: nur andere */
+  ausEmail?: boolean;
+  /** Teil von Titel oder Dateiname (ohne Groß-/Kleinschreibung) */
+  suche?: string;
+  /** Seite: ab Eintrag `offset`, höchstens `anzahl` (Standard und Grenze 200). */
+  offset?: number;
   anzahl?: number;
 }
 
@@ -131,24 +141,52 @@ function ortBedingung(ort: Ort, mitUntergeordneten: boolean): Prisma.DokumentWhe
   return direkt;
 }
 
-/** Dokumente über alle Orte mit optionalen Filtern (REST und MCP), neueste zuerst, ohne Text. */
+function enthaelt(text: string): Prisma.StringFilter {
+  return { contains: text.slice(0, 200).replace(/[\\%_]/g, "\\$&"), mode: "insensitive" };
+}
+
+function dokumentBedingung(filter: DokumentFilter): Prisma.DokumentWhereInput {
+  const und: Prisma.DokumentWhereInput[] = [];
+  if (filter.ort) und.push(ortBedingung(filter.ort, filter.mitUntergeordneten === true));
+  if (filter.kategorie) und.push({ kategorie: filter.kategorie });
+  if (filter.von) und.push({ datum: { gte: filter.von } });
+  if (filter.bis) und.push({ datum: { lte: filter.bis } });
+  if (filter.ohneText === true) und.push({ OR: [{ text: null }, { text: "" }] });
+  if (filter.ohneText === false) und.push({ AND: [{ text: { not: null } }, { text: { not: "" } }] });
+  if (filter.ausEmail === true) und.push({ emailId: { not: null } });
+  if (filter.ausEmail === false) und.push({ emailId: null });
+  const suche = filter.suche?.trim();
+  if (suche) und.push({ OR: [{ titel: enthaelt(suche) }, { dateiname: enthaelt(suche) }] });
+  return und.length ? { AND: und } : {};
+}
+
+/**
+ * Dokumente über alle Orte mit optionalen Filtern (REST und MCP), neueste zuerst, ohne Text: eine Seite und die
+ * Gesamtzahl der Treffer. Sortierung stabil (Id zuletzt), damit beim Blättern nichts doppelt kommt oder fehlt.
+ */
 export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFilter = {}) {
   verlangeLesen(akteur);
-  return db.dokument.findMany({
-    where: { ...(filter.ort ? ortBedingung(filter.ort, filter.mitUntergeordneten === true) : {}), ...(filter.kategorie ? { kategorie: filter.kategorie } : {}) },
-    select: {
-      ...LISTEN_FELDER,
-      version: true,
-      geaendertAm: true,
-      wohnobjektId: true,
-      wohnungId: true,
-      mietverhaeltnisId: true,
-      abrechnungId: true,
-      emailId: true,
-    },
-    orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }, { id: "asc" }],
-    take: Math.min(Math.max(filter.anzahl ?? 200, 1), 200),
-  });
+  const where = dokumentBedingung(filter);
+  const [eintraege, gesamt] = await Promise.all([
+    db.dokument.findMany({
+      where,
+      select: {
+        ...LISTEN_FELDER,
+        version: true,
+        geaendertAm: true,
+        wohnobjektId: true,
+        wohnungId: true,
+        mietverhaeltnisId: true,
+        abrechnungId: true,
+        emailId: true,
+      },
+      orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }, { id: "asc" }],
+      skip: Math.max(Math.floor(filter.offset ?? 0), 0),
+      take: Math.min(Math.max(filter.anzahl ?? 200, 1), 200),
+    }),
+    db.dokument.count({ where }),
+  ]);
+  return { eintraege, gesamt };
 }
 
 /** Dokument mit Ort (für Brotkrumen und Links) und der letzten Fehlermeldung der KI-Auswertung. */

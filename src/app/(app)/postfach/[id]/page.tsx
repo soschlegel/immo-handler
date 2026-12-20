@@ -10,6 +10,8 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { cn } from "@/lib/cn";
+import type { VermerkArt } from "@/lib/email-vermerke";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
@@ -24,6 +26,14 @@ import { legeRegelAnAktion, loescheEmailAktion, ordneEmailZuAktion } from "../ak
 
 export const metadata: Metadata = { title: "E-Mail" };
 
+const VERMERK_VORSPANN: Record<VermerkArt, string> = {
+  fehler: "übersprungen: ",
+  eingebettet: "nicht abgelegt: ",
+  vorhanden: "kein zweites Dokument, ",
+  "auch-anderswo": "abgelegt; ",
+  bereinigt: "",
+};
+
 export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">) {
   const { id } = await params;
   const akteur = await akteurFuerSeite();
@@ -35,6 +45,7 @@ export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">
     ? await Promise.all([aufgabenAuswahl(akteur), aufgabenVorlageAusEmail(akteur, e.id)])
     : [null, null];
 
+  const eingebettet = e.uebersprungeneAnhaenge.filter((u) => u.art === "eingebettet");
   const domain = e.vonAdresse.includes("@") ? e.vonAdresse.slice(e.vonAdresse.lastIndexOf("@")) : "";
   const musterOptionen = [
     ...(e.vonAdresse ? [{ wert: e.vonAdresse, text: `nur ${e.vonAdresse}` }] : []),
@@ -192,15 +203,44 @@ export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">
                     </li>
                   );
                 })}
-                {e.uebersprungeneAnhaenge.map((u, i) => (
-                  <li key={`u${i}`} className="flex items-start gap-3 px-5 py-3 text-sm">
-                    <Paperclip className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
-                    <div className="min-w-0 flex-1">
-                      <span className="block truncate text-gedaempft line-through">{u.name}</span>
-                      <span className="block text-xs text-gedaempft">übersprungen: {u.grund}</span>
-                    </div>
+                {e.uebersprungeneAnhaenge
+                  .filter((u) => u.art !== "eingebettet")
+                  .map((u, i) => (
+                    <li key={`u${i}`} className="flex items-start gap-3 px-5 py-3 text-sm">
+                      <Paperclip className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <span className={cn("block truncate text-gedaempft", u.art === "fehler" && "line-through")}>{u.name}</span>
+                        <span className="block text-xs break-words text-gedaempft">
+                          {VERMERK_VORSPANN[u.art]}
+                          {u.grund}
+                          {u.dokument && (
+                            <>
+                              {" · "}
+                              <Link href={`/dokumente/${u.dokument.id}`} className="text-akzent underline-offset-4 hover:underline">
+                                {u.art === "bereinigt" ? "behaltenes Dokument" : "vorhandenes Dokument"} öffnen
+                              </Link>
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                {eingebettet.length > 0 && (
+                  <li className="px-5 py-3 text-sm">
+                    <details>
+                      <summary className="cursor-pointer text-gedaempft">
+                        {eingebettet.length === 1 ? "1 eingebettetes Bild" : `${eingebettet.length} eingebettete Bilder`} (Signatur, Logo) nicht abgelegt
+                      </summary>
+                      <ul className="mt-2 flex flex-col gap-1 text-xs text-gedaempft">
+                        {eingebettet.map((u, i) => (
+                          <li key={i} className="break-words">
+                            {u.name}: {u.grund}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
                   </li>
-                ))}
+                )}
               </ul>
             )}
           </Karte>

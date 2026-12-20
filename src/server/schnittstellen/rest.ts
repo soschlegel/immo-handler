@@ -5,7 +5,7 @@ import { fehlerAntwort } from "@/server/access/antwort";
 import { EingabeFehler, NichtAngemeldetFehler, NichtGefundenFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeKeyAkteur } from "@/server/access/key-akteur";
 import type { Akteur } from "@/server/access/regeln";
-import { findeArt, type Art, type Filter, type FilterDef, type Unterpfad } from "./arten";
+import { filterDefs, findeArt, type Art, type Filter, type FilterDef, type Unterpfad } from "./arten";
 
 const MAX_KOERPER_BYTES = 1_000_000;
 const OHNE_CACHE = { "Cache-Control": "no-store" };
@@ -53,7 +53,7 @@ function verlangeArt(name: string): Art {
 
 /** Abfrageparameter → Filter der Art; Unbekanntes ist ein Fehler. */
 export function leseFilter(art: Art, parameter: URLSearchParams): Filter {
-  return leseParameter(art.filter, parameter);
+  return leseParameter(filterDefs(art), parameter);
 }
 
 /** Abfrageparameter → Werte nach den Definitionen (boolean: true/false/1/0, zahl: ganze Zahl ≥ 0). */

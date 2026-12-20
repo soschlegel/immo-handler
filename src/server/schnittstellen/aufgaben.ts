@@ -12,6 +12,7 @@ import { aendereAufgabe, holeAufgabe, legeAufgabeAn, listeAufgaben } from "@/ser
 import { leseAufgabenFilter } from "@/server/dienste/aufgaben-filter";
 import { aendereVertrag, holeVertrag, legeVertragAn, leseVertragsFilter, listeVertraege } from "@/server/dienste/vertraege";
 import type { Art } from "./arten";
+import { seitenHinweis } from "./seiten";
 import { centZuText, ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 
 /** Höchstzahl je Seite über die API. */
@@ -187,7 +188,7 @@ export const aufgaben: Art = {
   // Liefert ein Objekt: eintraege (eine Seite), gesamt, seite, seiten.
   liste: async (a, f) => {
     const l = await listeAufgaben(a, { ...leseAufgabenFilter(f), proSeite: MAX_JE_SEITE });
-    return { eintraege: l.eintraege.map(aufgabeAus), gesamt: l.gesamt, seite: l.seite, seiten: l.seiten };
+    return { eintraege: l.eintraege.map(aufgabeAus), gesamt: l.gesamt, seite: l.seite, seiten: l.seiten, hinweis: seitenHinweis(l.seite, l.seiten, l.gesamt, "Aufgaben") };
   },
   hole: async (a, id) => aufgabeAus(await holeAufgabe(a, id)),
   anlegen: async (a, eingabe) => {
@@ -221,7 +222,14 @@ export const vertraege: Art = {
   // Liefert ein Objekt: eintraege (eine Seite), gesamt, seite, seiten, summeJahreskostenCent (alle Treffer).
   liste: async (a, f) => {
     const l = await listeVertraege(a, { ...leseVertragsFilter(f), proSeite: MAX_JE_SEITE });
-    return { eintraege: l.eintraege.map(vertragAus), gesamt: l.gesamt, seite: l.seite, seiten: l.seiten, summeJahreskostenCent: l.summeJahreskostenCent };
+    return {
+      eintraege: l.eintraege.map(vertragAus),
+      gesamt: l.gesamt,
+      seite: l.seite,
+      seiten: l.seiten,
+      summeJahreskostenCent: l.summeJahreskostenCent,
+      hinweis: seitenHinweis(l.seite, l.seiten, l.gesamt, "Verträge"),
+    };
   },
   hole: async (a, id) => vertragAus(await holeVertrag(a, id)),
   anlegen: async (a, eingabe) => {

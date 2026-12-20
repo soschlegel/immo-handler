@@ -14,6 +14,7 @@ import { aendereDarlehen, holeDarlehen, legeDarlehenAn, listeDarlehen } from "@/
 import { leseFinanzOrt } from "@/server/dienste/finanz-ort";
 import { aendereGrundsteuer, holeGrundsteuer, legeGrundsteuerAn, listeGrundsteuer } from "@/server/dienste/grundsteuer";
 import type { Art, Filter } from "./arten";
+import { seitenHinweis } from "./seiten";
 import { centZuText, ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 
 /** Höchstzahl je Seite der Buchungsliste über die API. */
@@ -280,7 +281,14 @@ export const buchungen: Art = {
   liste: async (a, f) => {
     const filter = leseBuchungFilter(f);
     const l = await listeBuchungen(a, { ...filter, proSeite: MAX_BUCHUNGEN });
-    return { eintraege: l.eintraege.map(buchungAus), gesamt: l.gesamt, seite: l.seite, seiten: l.seiten, summen: l.summen };
+    return {
+      eintraege: l.eintraege.map(buchungAus),
+      gesamt: l.gesamt,
+      seite: l.seite,
+      seiten: l.seiten,
+      summen: l.summen,
+      hinweis: seitenHinweis(l.seite, l.seiten, l.gesamt, "Buchungen"),
+    };
   },
   hole: async (a, id) => buchungAus(await holeBuchung(a, id)),
   anlegen: async (a, eingabe) => {
