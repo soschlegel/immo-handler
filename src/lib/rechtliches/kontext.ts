@@ -11,7 +11,7 @@
 export const RECHTLICHES_FASSUNG = "20.12.2026, Fassung 3";
 
 /**
- * Veröffentlichte Angaben zum Betreiber = Vermieter-Angaben „für alle Wohnobjekte“ (Einstellungen › Vermieter).
+ * Veröffentlichte Angaben zum Betreiber = Vermieter-Angaben „für alle Wohnobjekte“ (Einstellungen › Allgemein › Vermieter).
  * Nie die Bankverbindung.
  */
 export interface Betreiber {

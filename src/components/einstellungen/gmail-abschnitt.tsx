@@ -1,4 +1,5 @@
 import { Mail, Plug } from "lucide-react";
+import Link from "next/link";
 import { setzeImportzeitraumAktion, trenneGmailAktion } from "@/app/(app)/einstellungen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -12,7 +13,10 @@ import { GmailAbrufKnopf } from "./gmail-knoepfe";
 
 const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
-/** Feste Texte für das Ergebnis des Verbindens (Kennung aus dem Abfrageteil; nichts von außen wird angezeigt). */
+/**
+ * Feste Texte für das Ergebnis des Verbindens (Kennung aus dem Abfrageteil; nichts von außen wird angezeigt).
+ * `{callback}` wird durch die eigene Weiterleitungs-URI ersetzt (aus AUTH_URL bzw. der Anfrage, nicht von Google).
+ */
 export const GMAIL_MELDUNGEN: Record<string, { ton: "hinweis" | "fehler"; text: string }> = {
   verbunden: { ton: "hinweis", text: "Gmail ist verbunden. Der erste Abruf läuft im Hintergrund (Worker)." },
   getrennt: { ton: "hinweis", text: "Gmail ist getrennt; der Zugriff wurde bei Google widerrufen. E-Mails und Dokumente bleiben." },
@@ -26,6 +30,30 @@ export const GMAIL_MELDUNGEN: Record<string, { ton: "hinweis" | "fehler"; text: 
   nutzer: { ton: "fehler", text: "Das Verbinden wurde von einer anderen Person gestartet." },
   state: { ton: "fehler", text: "Die Antwort von Google passt nicht zum gestarteten Verbinden (state)." },
   code: { ton: "fehler", text: "Google hat keinen Code geliefert." },
+  scope: {
+    ton: "fehler",
+    text: "Der Lesezugriff auf Gmail wurde nicht erteilt. Bitte erneut „Gmail verbinden“ wählen und auf der Zustimmungsseite von Google das Häkchen bei „E-Mails ansehen“ setzen.",
+  },
+  api: {
+    ton: "fehler",
+    text: "Die Gmail API ist im Google-Projekt nicht aktiviert. Bitte in der Google Cloud Console im Projekt dieser App unter „APIs und Dienste“ die „Gmail API“ aktivieren, einige Minuten warten und erneut verbinden.",
+  },
+  "refresh-token": {
+    ton: "fehler",
+    text: "Google hat kein Refresh-Token geliefert (die App hatte schon Zugriff). Bitte im Google-Konto unter Sicherheit › Drittanbieter-Zugriff den Zugriff der App entfernen und erneut verbinden.",
+  },
+  client: {
+    ton: "fehler",
+    text: "Google kennt die App nicht oder das Secret passt nicht. Bitte AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET auf dem Server mit dem OAuth-Client in der Google Cloud Console vergleichen.",
+  },
+  weiterleitung: {
+    ton: "fehler",
+    text: "Die Weiterleitungs-URI ist in der Google-App nicht eingetragen. Bitte in der Google Cloud Console beim OAuth-Client „{callback}“ als autorisierte Weiterleitungs-URI eintragen (AUTH_URL muss dazu passen).",
+  },
+  "code-ungueltig": {
+    ton: "fehler",
+    text: "Google hat den Code nicht angenommen (abgelaufen oder schon benutzt). Bitte erneut „Gmail verbinden“ wählen. Bleibt es dabei, AUTH_GOOGLE_SECRET und die Weiterleitungs-URI „{callback}“ in der Google Cloud Console prüfen.",
+  },
   google: { ton: "fehler", text: "Google hat das Verbinden abgelehnt. Einzelheiten stehen im Server-Log." },
   erreichbar: { ton: "fehler", text: "Google war nicht erreichbar. Bitte später erneut versuchen." },
   verboten: { ton: "fehler", text: "Nur Administratoren dürfen Gmail verbinden." },
@@ -42,7 +70,7 @@ function ergebnisText(v: GmailVerbindungAnsicht): string | null {
   if (!e) return null;
   const teile = [`${e.neu ?? 0} neu`, `${e.vorhanden ?? 0} schon vorhanden`];
   if (e.anhaengeUebersprungen) teile.push(`${e.anhaengeUebersprungen} Anhang/Anhänge übersprungen`);
-  if (e.vollstaendig === false) teile.push("Rest folgt im nächsten Lauf");
+  if (e.vollstaendig === false) teile.push("Abruf wird fortgesetzt");
   return teile.join(", ");
 }
 
@@ -133,12 +161,20 @@ function Verbindung({ v }: { v: GmailVerbindungAnsicht }) {
   );
 }
 
-/** Abschnitt „Gmail“ in den Einstellungen (nur ADMIN). */
-export function GmailAbschnittInhalt({ zustand, meldung }: { zustand: GmailZustand; meldung: string | null }) {
-  const m = meldung ? GMAIL_MELDUNGEN[meldung] : undefined;
+/** Abschnitt „Gmail“ in Einstellungen › Automatik (nur ADMIN). `callback` = eigene Weiterleitungs-URI für die Meldungen. */
+export function GmailAbschnittInhalt({
+  zustand,
+  meldung,
+  callback,
+}: {
+  zustand: GmailZustand;
+  meldung: string | null;
+  callback: string;
+}) {
+  const m = meldung && Object.hasOwn(GMAIL_MELDUNGEN, meldung) ? GMAIL_MELDUNGEN[meldung] : undefined;
   return (
     <>
-      {m && <Meldung ton={m.ton}>{m.text}</Meldung>}
+      {m && <Meldung ton={m.ton}>{m.text.replaceAll("{callback}", callback)}</Meldung>}
       {!zustand.eingerichtet && (
         <Meldung ton="hinweis">
           Google ist auf dem Server nicht eingerichtet: Es fehlen AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET. Die Schritte
@@ -166,27 +202,35 @@ export function GmailAbschnittInhalt({ zustand, meldung }: { zustand: GmailZusta
           <VerbindenKnopf text="Eigenes Gmail verbinden" />
         </div>
       )}
-      <details className="group rounded-xl border border-rand bg-flaeche px-5 py-3 text-sm shadow-karte">
-        <summary className="cursor-pointer list-none font-medium">
-          Gesucht wird nach {zustand.adressen.length} {zustand.adressen.length === 1 ? "Adresse" : "Adressen"}
-          <span className="ml-2 font-normal text-gedaempft group-open:hidden">anzeigen</span>
-        </summary>
-        {zustand.adressen.length === 0 ? (
-          <p className="mt-3 text-gedaempft">
-            Keine Adressen hinterlegt – dann wird nichts abgerufen. Adressen kommen aus Hausverwaltungen, Kontakten, Mietern
-            und den E-Mail-Regeln im Postfach.
-          </p>
-        ) : (
-          <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
-            {zustand.adressen.map((a) => (
-              <li key={a.adresse} className="min-w-0">
-                <span className="font-mono text-xs break-all">{a.adresse}</span>{" "}
-                <span className="text-xs text-gedaempft">({a.quellen.join(", ")})</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </details>
+      <div className="rounded-xl border border-rand bg-flaeche px-5 py-3 text-sm shadow-karte">
+        <details className="group">
+          <summary className="cursor-pointer list-none font-medium">
+            Gesucht wird nach {zustand.adressen.length} {zustand.adressen.length === 1 ? "Adresse" : "Adressen"}
+            <span className="ml-2 font-normal text-gedaempft group-open:hidden">anzeigen</span>
+          </summary>
+          {zustand.adressen.length === 0 ? (
+            <p className="mt-3 text-gedaempft">Keine Adressen hinterlegt – dann wird nichts abgerufen.</p>
+          ) : (
+            <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+              {zustand.adressen.map((a) => (
+                <li key={a.adresse} className="min-w-0">
+                  <span className="font-mono text-xs break-all">{a.adresse}</span>{" "}
+                  <span className="text-xs text-gedaempft">({a.quellen.join(", ")})</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+        {/* Sichtbar ohne Aufklappen. Regeln legen Bearbeiter und Administratoren an; dieser Abschnitt ist nur für Administratoren. */}
+        <p className="mt-2 max-w-3xl text-xs text-gedaempft">
+          Die Adressen stammen von Mietern, Kontakten und Hausverwaltungen (deren E-Mail) und aus den Regeln im Postfach.
+          Weitere Adressen oder ganze Domains legen Sie als Regel an:{" "}
+          <Link href="/postfach/regeln" className="font-medium text-text underline underline-offset-4 hover:text-akzent">
+            Postfach › Regeln
+          </Link>
+          .
+        </p>
+      </div>
     </>
   );
 }

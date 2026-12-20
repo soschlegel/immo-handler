@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { db } from "@/server/db";
 import { dateiVorhanden, legeDateiAb, sha256 } from "@/server/speicher";
-import { legeRegelAn, listeRegeln, loescheRegel } from "./email-regeln";
+import { aendereRegel, legeRegelAn, listeRegeln, loescheRegel } from "./email-regeln";
 import { holeEmail, listeEmails, loescheEmail, neuesteEmails, ordneEmailZu } from "./emails";
 import { legeHausverwaltungAn, loescheHausverwaltung } from "./hausverwaltungen";
 import { legeMietverhaeltnisAn, loescheMietverhaeltnis } from "./mietverhaeltnisse";
@@ -161,6 +161,50 @@ describe.skipIf(!hatTestDatenbank)("E-Mails und Regeln (Datenbank)", () => {
     await loescheRegel(editor, (await db.emailRegel.findFirstOrThrow()).id);
     await legeRegelAn(editor, { muster: "neu@hv.de", ziel: `hausverwaltung:${b.hv.id}`, mitZuordnen: "ja" });
     expect(await db.email.findUniqueOrThrow({ where: { id: e.id } })).toMatchObject({ hausverwaltungId: b.hv.id, wohnobjektId: b.objekt.id });
+  });
+
+  it("Regel ändern: ab EDITOR, Muster und Ziel, mit Version, doppelt abgelehnt, AuditLog", async () => {
+    const b = await bestand();
+    const { regel } = await legeRegelAn(editor, { muster: "a@b.de", ziel: `wohnobjekt:${b.objekt.id}` });
+    await legeRegelAn(editor, { muster: "c@d.de", ziel: `wohnobjekt:${b.objekt.id}` });
+    const neu = { muster: " @Firma.de ", ziel: `mietverhaeltnis:${b.mv.id}` };
+    await expect(aendereRegel(viewer, regel.id, regel.version, neu)).rejects.toBeInstanceOf(VerbotenFehler);
+    await expect(aendereRegel(editor, regel.id, undefined, neu)).rejects.toMatchObject({ feldFehler: { baseVersion: expect.any(String) } });
+    await expect(aendereRegel(editor, regel.id, regel.version, { muster: "", ziel: "x" })).rejects.toMatchObject({
+      feldFehler: { muster: expect.any(String), ziel: expect.any(String) },
+    });
+    await expect(aendereRegel(editor, "gibtsnicht", 1, neu)).rejects.toThrow(/gibt es nicht/);
+    await expect(aendereRegel(editor, regel.id, regel.version, { ...neu, ziel: "wohnung:gibtsnicht" })).rejects.toThrow(/gibt es nicht/);
+    await expect(aendereRegel(editor, regel.id, regel.version, { muster: "c@d.de", ziel: neu.ziel })).rejects.toMatchObject({
+      feldFehler: { muster: expect.stringMatching(/schon eine Regel/) },
+    });
+
+    const r = await aendereRegel(editor, regel.id, String(regel.version), neu);
+    // genau ein Ziel: das alte Feld ist leer
+    expect(r.regel).toMatchObject({ muster: "@firma.de", mietverhaeltnisId: b.mv.id, wohnobjektId: null, version: regel.version + 1 });
+    // veraltete Version → verständliche Meldung, nichts geändert
+    await expect(aendereRegel(editor, regel.id, regel.version, { muster: "x@y.de", ziel: neu.ziel })).rejects.toThrow(/inzwischen geändert/);
+    expect((await db.emailRegel.findUniqueOrThrow({ where: { id: regel.id } })).muster).toBe("@firma.de");
+    const audit = await db.auditLog.findMany({ where: { objektArt: "EmailRegel", objektId: regel.id } });
+    expect(audit.map((a) => a.aktion).sort()).toEqual(["aendern", "anlegen"]);
+    expect(audit.find((a) => a.aktion === "aendern")?.details).toMatchObject({ musterVorher: "a@b.de", muster: "@firma.de", ziel: `mietverhaeltnis:${b.mv.id}` });
+  });
+
+  it("Regel ändern mit „vorhandene mit zuordnen“: Mails des neuen Musters folgen, von Hand gesetzte und die des alten bleiben", async () => {
+    const b = await bestand();
+    const { regel } = await legeRegelAn(editor, { muster: "x@alt.de", ziel: `wohnobjekt:${b.objekt.id}` });
+    const alt = await mail({ vonAdresse: "x@alt.de", wohnobjektId: b.objekt.id });
+    const passt = await mail({ vonAdresse: "y@neu.de" });
+    const vonHand = await mail({ vonAdresse: "z@neu.de", wohnungId: b.wohnung.id });
+    await db.email.update({ where: { id: vonHand.id }, data: { zuordnungVonHand: true } });
+    const ohne = await aendereRegel(editor, regel.id, regel.version, { muster: "@neu.de", ziel: `mietverhaeltnis:${b.mv.id}`, mitZuordnen: "nein" });
+    expect(ohne.zugeordnet).toBe(0);
+    expect((await db.email.findUniqueOrThrow({ where: { id: passt.id } })).mietverhaeltnisId).toBeNull();
+    const mit = await aendereRegel(editor, regel.id, ohne.regel.version, { muster: "@neu.de", ziel: `mietverhaeltnis:${b.mv.id}`, mitZuordnen: "ja" });
+    expect(mit.zugeordnet).toBe(1);
+    expect((await db.email.findUniqueOrThrow({ where: { id: passt.id } })).mietverhaeltnisId).toBe(b.mv.id);
+    expect(await db.email.findUniqueOrThrow({ where: { id: vonHand.id } })).toMatchObject({ wohnungId: b.wohnung.id, mietverhaeltnisId: null });
+    expect(await db.email.findUniqueOrThrow({ where: { id: alt.id } })).toMatchObject({ wohnobjektId: b.objekt.id, mietverhaeltnisId: null });
   });
 
   it("Regel löschen: ab EDITOR in der Web-Sitzung, nie über Keys", async () => {

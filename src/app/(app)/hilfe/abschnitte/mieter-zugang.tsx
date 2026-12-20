@@ -45,7 +45,7 @@ export const MieterZugang: HilfeAbschnitt = {
         „für Mieter“.
       </p>
       <p className="text-gedaempft">
-        Mieter-Konten erscheinen unter Einstellungen › Personen als „Mieter-Konto“; sie lassen sich nicht zu
+        Mieter-Konten erscheinen unter Einstellungen › Zugang als „Mieter-Konto“; sie lassen sich nicht zu
         Verwaltern machen und haben keine API-Keys. Einen zweiten Faktor (Code aus einer Authenticator-App)
         richten Sie für Ihr eigenes Konto über Ihren Namen unten in der Seitenleiste › <strong>Konto und zweiter
         Faktor</strong> ein.

@@ -11,7 +11,7 @@ export const KiEinrichten: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Administratoren legen unter <strong>Einstellungen › KI</strong> fest, welche KI Dokumente auswertet.
+        Administratoren legen unter <strong>Einstellungen › Automatik › KI</strong> fest, welche KI Dokumente auswertet.
         Ohne Einrichtung gibt es keine KI-Auswertung; alles andere funktioniert wie gewohnt.
       </p>
       <ul className="list-disc space-y-1.5 pl-5">

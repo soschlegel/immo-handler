@@ -110,8 +110,8 @@ Ohne `GEHEIMNIS_SCHLUESSEL` sind mit `AUTH_SECRET` Gmail-Token, die Keys der KI-
 verschlüsselt (`src/server/secret-box.ts`). Mit einem anderen Wert (gilt entsprechend für einen geänderten
 `GEHEIMNIS_SCHLUESSEL`):
 
-- **Gmail:** Abruf scheitert; unter **Einstellungen › Gmail** neu verbinden.
-- **KI-Endpunkte:** Aufrufe scheitern; unter **Einstellungen › KI** die Keys neu eintragen.
+- **Gmail:** Abruf scheitert; unter **Einstellungen › Automatik › Gmail** neu verbinden.
+- **KI-Endpunkte:** Aufrufe scheitern; unter **Einstellungen › Automatik › KI** die Keys neu eintragen.
 - **Zwei-Faktor-Anmeldung (Mieter):** Codes werden nicht mehr angenommen; der zweite Faktor muss neu eingerichtet
   werden.
 - Nicht betroffen: Fachdaten, Dokumente, Sitzungen (in der Datenbank), API-Keys (Hash), Passwörter der Mieter

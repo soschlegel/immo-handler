@@ -21,7 +21,7 @@ export const AppInstallieren: HilfeAbschnitt = {
       </div>
       <p>
         Bietet Ihr Browser die Installation direkt an, genügt der Knopf <strong>Als App installieren</strong> (auch
-        unter <strong>Einstellungen › App</strong>). Sonst geht es von Hand:
+        unter <strong>Einstellungen › Allgemein › App</strong>). Sonst geht es von Hand:
       </p>
       <ul className="list-disc space-y-1 pl-5">
         <li>

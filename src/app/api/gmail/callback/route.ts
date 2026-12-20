@@ -2,6 +2,7 @@
 // wird immer gelöscht. Tokens gehen nie an den Browser; Meldungen sind feste Texte (Kennung im Abfrageteil).
 
 import { NextResponse } from "next/server";
+import { bereichAdresse } from "@/lib/einstellungen/bereiche";
 import { ladeAkteur } from "@/server/access/akteur";
 import { ZugriffsFehler } from "@/server/access/fehler";
 import { CallbackFehler, schliesseGmailVerbindungAb } from "@/server/dienste/gmail-verbindung";
@@ -18,7 +19,12 @@ function lesenCookie(request: Request): string | undefined {
 }
 
 function zurueck(basis: string, ergebnis: string): NextResponse {
-  const antwort = NextResponse.redirect(`${basis}/einstellungen?gmail=${encodeURIComponent(ergebnis)}#gmail`, 303);
+  // Ergebnis im Bereich Automatik › Gmail; „verboten“ dorthin nicht (für Nicht-Admins gibt es den Bereich nicht).
+  const ziel =
+    ergebnis === "verboten"
+      ? bereichAdresse("allgemein")
+      : bereichAdresse("automatik", { abfrage: `gmail=${encodeURIComponent(ergebnis)}`, anker: "gmail" });
+  const antwort = NextResponse.redirect(`${basis}${ziel}`, 303);
   antwort.cookies.set(OAUTH_COOKIE, "", { httpOnly: true, sameSite: "lax", path: OAUTH_COOKIE_PFAD, maxAge: 0 });
   antwort.headers.set("Cache-Control", "no-store");
   antwort.headers.set("Referrer-Policy", "no-referrer");

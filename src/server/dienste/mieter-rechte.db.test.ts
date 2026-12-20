@@ -178,6 +178,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["loescheEmail", (a) => emails.loescheEmail(a, "unbekannt")],
       ["listeRegeln", (a) => emailRegeln.listeRegeln(a)],
       ["legeRegelAn", (a) => emailRegeln.legeRegelAn(a, { muster: "x@example.com" })],
+    ["aendereRegel", (a) => emailRegeln.aendereRegel(a, "unbekannt", 1, { muster: "x@example.com" })],
       ["loescheRegel", (a) => emailRegeln.loescheRegel(a, "unbekannt")],
       ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
       ["trenneGmailVerbindung", (a) => gmailVerbindung.trenneGmailVerbindung(a, "unbekannt")],

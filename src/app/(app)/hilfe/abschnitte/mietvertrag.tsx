@@ -37,7 +37,7 @@ export const Mietvertrag: HilfeAbschnitt = {
         Mieter sichtbar ist das PDF erst, wenn Sie das Dokument freigeben.
       </p>
       <p className="text-gedaempft">
-        Vermieter und Bankverbindung hinterlegt ein Administrator unter <strong>Einstellungen › Vermieter</strong>,
+        Vermieter und Bankverbindung hinterlegt ein Administrator unter <strong>Einstellungen › Allgemein › Vermieter</strong>,
         bei Bedarf abweichend je Wohnobjekt. Vor Vertragsschluss sind außerdem Energieausweis, gegebenenfalls die
         Auskunft zur Mietpreisbremse und Datenschutzhinweise zu übergeben – das erledigt die App nicht.
       </p>

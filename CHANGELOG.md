@@ -2,6 +2,50 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.28 – 20.12.2026
+
+Die Einstellungen sind in Bereiche mit eigener Adresse gegliedert; „Gmail verbinden“ nennt bei Fehlern den Grund;
+der Gmail-Abruf bleibt unter der Grenze je Minute und setzt nach einer Begrenzung fort; E-Mail-Regeln lassen sich
+bearbeiten.
+
+### Einstellungen
+
+- Reiter statt einer langen Seite: **Allgemein** (`/einstellungen`: Vermieter, App), **Zugang**
+  (`/einstellungen/zugang`: Personen und Einladungen), **Automatik** (`/einstellungen/automatik`: Gmail, KI),
+  **Schnittstellen** (`/einstellungen/schnittstellen`: API-Keys, Verbinden) und **AuditLog**
+  (`/einstellungen/audit`). Am Handy lässt sich die Reiterleiste waagerecht schieben.
+- Rechte wie bisher: Allgemein und Schnittstellen für alle Rollen der Verwaltung, Zugang, Automatik und AuditLog nur
+  für Administratoren – andere Rollen sehen diese Reiter nicht und bekommen unter der Adresse „nicht gefunden“.
+- Alte Lesezeichen wie `/einstellungen#gmail` oder `#personen` führen zum neuen Bereich; `#vermieter` und `#app`
+  bleiben auf Allgemein. Jede Seite lädt nur noch ihre eigenen Daten.
+
+### Gmail
+
+- **Gmail verbinden** unterscheidet die häufigen Ursachen und zeigt je einen festen Text mit Abhilfe: Häkchen „E-Mails
+  ansehen“ nicht gesetzt, Gmail API im Google-Projekt nicht aktiviert, kein Refresh-Token, Client-Id/Secret falsch,
+  Weiterleitungs-URI nicht eingetragen (mit der eigenen Adresse), Code nicht angenommen. Alles andere bleibt „Einzelheiten
+  im Server-Log“. Von Google wird weiterhin nichts gespiegelt; der Abruf im Worker verhält sich wie bisher.
+- Der Gmail-Abschnitt sagt, woher die gesuchten Adressen kommen, und verweist für weitere Adressen oder Domains auf
+  **Postfach › Regeln**.
+- **Abruf und Ratenbegrenzung:** Der Abruf hält von sich aus Abstand (höchstens die Hälfte der 6.000 Quota-Einheiten
+  je Nutzer und Minute laut Gmail-Dokumentation; eine Nachricht kostet 60, eine Liste 5, ein Anhang 20 Einheiten) und
+  dauert höchstens 6 Minuten je Lauf. Antwortet Google trotzdem mit 429 oder 403 `rateLimitExceeded`/
+  `userRateLimitExceeded`/`RESOURCE_EXHAUSTED`, wartet er (Retry-After bzw. 2, 4, 8, 16 s) und versucht es bis zu
+  fünfmal; hilft das nicht, wird der Job zurückgestellt statt endgültig abgebrochen. Tägliche Grenzen
+  (`dailyLimitExceeded`, `quotaExceeded`) werden nicht wiederholt.
+- Bricht ein Lauf ab, steht der Teilfortschritt im Ergebnis („12 neu, …, Abruf wird fortgesetzt“) statt des alten
+  Ergebnisses; der nächste Lauf macht weiter. Bei Ratenbegrenzung steht dort ein fester Text („Google begrenzt die
+  Zahl der Abrufe je Minute; der Abruf wird automatisch fortgesetzt.“) statt der Meldung von Google.
+- Betrieb: Fehlersuche um eine Tabelle „Gmail verbinden“ und eine Zeile zur Ratenbegrenzung ergänzt.
+
+### Postfach
+
+- E-Mail-Regeln lassen sich mit dem Stift **bearbeiten** (Adresse bzw. Domain und Ort; ab Bearbeiter, mit Version).
+  Auf Wunsch werden vorhandene Mails des neuen Musters gleich zugeordnet; von Hand zugeordnete bleiben, Mails der
+  bisherigen Adresse bleiben, wo sie sind. Eine geänderte Adresse holt der nächste Abruf für den Importzeitraum nach.
+- Hilfe: „E-Mails aus Gmail“ ergänzt (Regeln bearbeiten, weitere Adressen, Fehler beim Verbinden); die Wege zu den
+  Einstellungen in allen Hilfe-Abschnitten auf die neue Gliederung angepasst.
+
 ## 0.2.24 – 20.12.2026
 
 Ein KI-Assistent kann Übergabeprotokolle als Entwurf über MCP und REST eintragen, z. B. aus einem alten

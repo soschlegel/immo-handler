@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
+import { bereichAdresse } from "@/lib/einstellungen/bereiche";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { legeApiKeyAn, widerrufeApiKey } from "@/server/dienste/api-keys";
@@ -86,11 +87,11 @@ export async function setzeImportzeitraumAktion(_: AktionsErgebnis, daten: FormD
   );
 }
 
-/** Trennen; danach zurück zu den Einstellungen mit festem Hinweis (auch wenn der Widerruf bei Google scheiterte). */
+/** Trennen; danach zurück zu Einstellungen › Automatik mit festem Hinweis (auch wenn der Widerruf bei Google scheiterte). */
 export async function trenneGmailAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => trenneGmailVerbindung(akteur, text(daten, "id")));
   if (!a.ok) return a.ergebnis;
-  redirect(`/einstellungen?gmail=${a.wert.widerrufFehler ? "getrennt-ohne-widerruf" : "getrennt"}#gmail`);
+  redirect(bereichAdresse("automatik", { abfrage: `gmail=${a.wert.widerrufFehler ? "getrennt-ohne-widerruf" : "getrennt"}`, anker: "gmail" }));
 }
 
 // Vermieter-Angaben für Mietverträge (nur ADMIN in der Web-Sitzung; die Rechte prüft der Dienst).

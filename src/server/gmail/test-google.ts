@@ -38,6 +38,19 @@ export interface ScheinZustand {
   /** Token-Endpunkt: normal, invalid_grant, 500; Fehlertext darf das Token enthalten (Test fürs Verdecken) */
   tokenModus: "ok" | "invalid_grant" | "fehler500" | "fehler400-mit-token";
   widerrufModus: "ok" | "fehler";
+  /** Code-Tausch: normal, ohne gmail.readonly im Scope, ohne Refresh-Token, Client oder Weiterleitungs-URI abgelehnt */
+  codeModus: "ok" | "ohne-scope" | "ohne-refresh" | "invalid_client" | "redirect_uri_mismatch";
+  /** Profil: normal oder Gmail API im Projekt nicht aktiviert (403 wie bei Google) */
+  profilModus: "ok" | "api-aus";
+  /** So viele der nächsten Anfragen an die Gmail-API (nach dem Profil) mit 403 ablehnen: Ratenbegrenzung oder Tagesgrenze */
+  begrenzt: number;
+  begrenzungsArt: "minute" | "tag";
+  /** So viele Anfragen an die Gmail-API (ohne Profil) gehen durch, bevor die Begrenzung greift */
+  begrenztNach: number;
+  /** Zähler der Anfragen an die Gmail-API (ohne Profil) */
+  gmailAnfragen: number;
+  /** Pausen, die der Takt eingelegt hätte (Tests warten nicht wirklich) */
+  gewartet: number[];
   /** Seitengröße der Nachrichtenliste (klein, um das Blättern zu prüfen) */
   seitenGroesse: number;
 }
@@ -122,6 +135,13 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
     abgerufen: [],
     tokenModus: "ok",
     widerrufModus: "ok",
+    codeModus: "ok",
+    profilModus: "ok",
+    begrenzt: 0,
+    begrenzungsArt: "minute",
+    begrenztNach: 0,
+    gmailAnfragen: 0,
+    gewartet: [],
     seitenGroesse: 500,
   };
   let zaehler = 0;
@@ -137,6 +157,8 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
       const f = new URLSearchParams(await koerper(req));
       if (z.tokenModus === "fehler500") return json(500, { error: "internal" });
       if (f.get("grant_type") === "authorization_code") {
+        if (z.codeModus === "invalid_client") return json(401, { error: "invalid_client", error_description: "The OAuth client was not found." });
+        if (z.codeModus === "redirect_uri_mismatch") return json(400, { error: "redirect_uri_mismatch", error_description: "Bad Request" });
         const challenge = z.codes.get(f.get("code") ?? "");
         z.codes.delete(f.get("code") ?? "");
         const verifier = f.get("code_verifier") ?? "";
@@ -147,7 +169,8 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
         const access = `ya29.access-${zaehler}-geheim`;
         z.refreshTokens.add(refresh);
         zugriff.add(access);
-        return json(200, { access_token: access, refresh_token: refresh, expires_in: 3600, scope: "https://www.googleapis.com/auth/gmail.readonly" });
+        const scope = z.codeModus === "ohne-scope" ? "openid" : "https://www.googleapis.com/auth/gmail.readonly";
+        return json(200, { access_token: access, ...(z.codeModus === "ohne-refresh" ? {} : { refresh_token: refresh }), expires_in: 3600, scope });
       }
       const rt = f.get("refresh_token") ?? "";
       if (z.tokenModus === "fehler400-mit-token") return json(400, { error: "unauthorized_client", error_description: `token ${rt} kaputt` });
@@ -169,6 +192,33 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
     if (url.pathname.startsWith("/gmail/v1/users/me/")) {
       const auth = req.headers.authorization ?? "";
       if (!zugriff.has(auth.replace(/^Bearer /, ""))) return json(401, { error: { code: 401, message: "Invalid Credentials", status: "UNAUTHENTICATED" } });
+      if (pfad !== "profile") z.gmailAnfragen++;
+      if (pfad !== "profile" && z.begrenzt > 0 && z.gmailAnfragen > z.begrenztNach) {
+        z.begrenzt--;
+        const grund = z.begrenzungsArt === "tag" ? "dailyLimitExceeded" : "rateLimitExceeded";
+        res.writeHead(403, { "content-type": "application/json", "retry-after": "3" });
+        return res.end(
+          JSON.stringify({
+            error: {
+              code: 403,
+              message: "Quota exceeded for quota metric 'Total Query Cost' and limit 'Units per minute per user'",
+              errors: [{ message: "Quota exceeded", domain: "usageLimits", reason: grund }],
+              status: "PERMISSION_DENIED",
+            },
+          }),
+        );
+      }
+      if (pfad === "profile" && z.profilModus === "api-aus") {
+        return json(403, {
+          error: {
+            code: 403,
+            message: "Gmail API has not been used in project 123 before or it is disabled.",
+            errors: [{ message: "Gmail API has not been used", domain: "usageLimits", reason: "accessNotConfigured" }],
+            status: "PERMISSION_DENIED",
+            details: [{ "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "SERVICE_DISABLED", domain: "googleapis.com" }],
+          },
+        });
+      }
       if (pfad === "profile") return json(200, { emailAddress: z.adresse });
       if (pfad === "messages") {
         const q = url.searchParams.get("q") ?? "";

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach } from "vitest";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
 import { schliesseGmailVerbindungAb, starteGmailVerbindung } from "@/server/dienste/gmail-verbindung";
+import { setzeTaktZurueck } from "./takt";
 import { starteScheinGoogle } from "./test-google";
 import { UMLENKUNG_API, UMLENKUNG_OAUTH } from "./ziele";
 
@@ -32,6 +33,22 @@ export function mitScheinGoogle(): { s: Schein } {
     z.widerrufen = [];
     z.tokenModus = "ok";
     z.widerrufModus = "ok";
+    z.codeModus = "ok";
+    z.profilModus = "ok";
+    z.begrenzt = 0;
+    z.begrenzungsArt = "minute";
+    z.begrenztNach = 0;
+    z.gmailAnfragen = 0;
+    z.gewartet = [];
+    // Takt mit Schein-Uhr ohne echte Wartezeit; Pausen nach einer Ratenbegrenzung werden notiert.
+    let uhr = Date.now();
+    setzeTaktZurueck({
+      jetzt: () => uhr,
+      warte: async (ms, art) => {
+        uhr += ms;
+        if (art === "pause") z.gewartet.push(ms);
+      },
+    });
     z.seitenGroesse = 500;
     z.adresse = "ich@gmail.test";
     process.env[UMLENKUNG_API] = halter.s.basis;
@@ -40,6 +57,7 @@ export function mitScheinGoogle(): { s: Schein } {
     }
   });
   afterAll(async () => {
+    setzeTaktZurueck();
     await halter.s?.schliessen();
     for (const k of [UMLENKUNG_OAUTH, UMLENKUNG_API, "AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET"]) {
       if (vorher[k] === undefined) delete process.env[k];

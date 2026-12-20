@@ -154,7 +154,7 @@ die App auch installierbar (Handy: Home-Bildschirm, unter Android im Teilen-Men�
    `{"status":"ok","datenbank":true,"version":"…"}`.
 2. `https://immo.example.de` im Browser öffnen und mit einem Konto anmelden, dessen bestätigte E-Mail in
    `ADMIN_EMAILS` steht.
-3. Unter **Einstellungen › Personen** weitere Personen einladen; optional **Einstellungen › KI** und **Gmail**.
+3. Unter **Einstellungen › Zugang** weitere Personen einladen; optional unter **Einstellungen › Automatik** KI und Gmail.
 4. Sicherung des Hosts einrichten: `${DATA_ROOT}/backups` und `${DATA_ROOT}/app`, dazu `AUTH_SECRET` getrennt
    aufbewahren ([sicherung.md](sicherung.md)).
 

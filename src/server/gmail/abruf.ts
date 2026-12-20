@@ -20,6 +20,11 @@ import { ordneZu } from "./zuordnung";
 export const MAX_NEU_JE_LAUF = 100;
 /** Höchstens so viele Ergebnisseiten (je 500 Ids) je Suche und Lauf. */
 export const MAX_SEITEN_JE_SUCHE = 20;
+/**
+ * Höchstdauer eines Laufs: Der Takt (takt.ts) hält die Abrufe unter der Grenze je Minute und macht Läufe länger;
+ * danach endet der Lauf mit „Abruf wird fortgesetzt“, deutlich vor der Sperrdauer eines Jobs (10 min).
+ */
+export const MAX_LAUF_MS = 6 * 60 * 1000;
 /** Sperre gegen einen zweiten gleichzeitigen Lauf (länger als ein Lauf dauern darf). */
 const SPERRE_MS = 20 * 60 * 1000;
 
@@ -33,6 +38,21 @@ export interface AbrufErgebnis {
 }
 
 export type AbrufAusgang = { art: "fertig"; ergebnis: AbrufErgebnis } | { art: "uebersprungen"; grund: string };
+
+/** Fester Text, wenn Google die Abrufe je Minute begrenzt (statt der rohen Meldung von Google). */
+export const RATENBEGRENZUNG_TEXT = "Google begrenzt die Zahl der Abrufe je Minute; der Abruf wird automatisch fortgesetzt.";
+
+/** AuditLog-Eintrag des Systems, wenn neue Mails gespeichert wurden. */
+async function protokolliere(tx: Prisma.TransactionClient, v: { id: string; adresse: string }, e: AbrufErgebnis): Promise<void> {
+  if (e.neu === 0) return;
+  await systemEintrag(tx, "abrufen", "GmailVerbindung", v.id, {
+    quelle: "Worker",
+    adresse: v.adresse,
+    neu: e.neu,
+    anhaengeUebersprungen: e.anhaengeUebersprungen,
+    ...(e.vollstaendig ? {} : { vollstaendig: false }),
+  });
+}
 
 /** Meldung ohne Geheimnisse, gekürzt. */
 function meldung(fehler: unknown, geheim: (string | null)[]): string {
@@ -50,6 +70,8 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
   const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindungId } });
   let refreshToken: string | null = null;
   let accessToken: string | null = null;
+  // Außerhalb des try: Bricht der Lauf ab, bleibt der Teilfortschritt sichtbar (siehe catch).
+  let ergebnis: AbrufErgebnis | null = null;
   try {
     const client = clientDaten();
     if (!client) throw new EndgueltigerFehler("Google ist nicht eingerichtet (AUTH_GOOGLE_ID/AUTH_GOOGLE_SECRET fehlen).");
@@ -62,7 +84,8 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
     const token = accessToken;
 
     const adressen = (await suchAdressen([v.adresse])).map((a) => a.adresse);
-    const ergebnis: AbrufErgebnis = { neu: 0, vorhanden: 0, anhaengeUebersprungen: 0, nichtPassend: 0, adressen: adressen.length, vollstaendig: true };
+    ergebnis = { neu: 0, vorhanden: 0, anhaengeUebersprungen: 0, nichtPassend: 0, adressen: adressen.length, vollstaendig: true };
+    const e = ergebnis;
     if (adressen.length > 0) {
       const liste = new Set(adressen);
       const erledigt = new Set(v.erledigteAdressen);
@@ -74,6 +97,7 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
       ];
       const zuordnungsDaten = await ladeZuordnungsDaten();
       let budget = MAX_NEU_JE_LAUF;
+      const beginn = Date.now();
 
       suchschleife: for (const suche of suchen) {
         let seite: string | null = null;
@@ -84,11 +108,11 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
           );
           for (const id of treffer.ids) {
             if (vorhanden.has(id)) {
-              ergebnis.vorhanden++;
+              e.vorhanden++;
               continue;
             }
-            if (budget <= 0) {
-              ergebnis.vollstaendig = false;
+            if (budget <= 0 || Date.now() - beginn > MAX_LAUF_MS) {
+              e.vollstaendig = false;
               break suchschleife;
             }
             budget--;
@@ -96,7 +120,7 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
             // Doppelte Sicherung: nur speichern, was wirklich zu einer hinterlegten Adresse passt.
             const beteiligte = [n.vonAdresse, ...n.an.map((a) => a.adresse), ...n.cc.map((a) => a.adresse)];
             if (!beteiligte.some((a) => a && passtAufListe(a, liste))) {
-              ergebnis.nichtPassend++;
+              e.nichtPassend++;
               continue;
             }
             const zuordnung = ordneZu(
@@ -104,13 +128,13 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
               zuordnungsDaten,
             );
             const g = await speichereNachricht(n, zuordnung, (anhangId) => leseAnhang(token, id, anhangId));
-            if (g.neu) ergebnis.neu++;
-            else ergebnis.vorhanden++;
-            ergebnis.anhaengeUebersprungen += g.uebersprungen.length;
+            if (g.neu) e.neu++;
+            else e.vorhanden++;
+            e.anhaengeUebersprungen += g.uebersprungen.length;
           }
           if (!treffer.weiter) break;
           seite = treffer.weiter;
-          if (s === MAX_SEITEN_JE_SUCHE - 1) ergebnis.vollstaendig = false;
+          if (s === MAX_SEITEN_JE_SUCHE - 1) e.vollstaendig = false;
         }
       }
     }
@@ -121,27 +145,33 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
         data: {
           letzterAbrufAm: jetzt,
           letzterFehler: null,
-          letztesErgebnis: ergebnis as unknown as Prisma.InputJsonValue,
-          ...(ergebnis.vollstaendig ? { erledigteAdressen: adressen, letzterVollstaendigerAbrufAm: jetzt } : {}),
+          letztesErgebnis: e as unknown as Prisma.InputJsonValue,
+          ...(e.vollstaendig ? { erledigteAdressen: adressen, letzterVollstaendigerAbrufAm: jetzt } : {}),
         },
       });
-      if (ergebnis.neu > 0) {
-        await systemEintrag(tx, "abrufen", "GmailVerbindung", v.id, {
-          quelle: "Worker",
-          adresse: v.adresse,
-          neu: ergebnis.neu,
-          anhaengeUebersprungen: ergebnis.anhaengeUebersprungen,
-        });
-      }
+      await protokolliere(tx, v, e);
     });
-    return { art: "fertig", ergebnis };
+    return { art: "fertig", ergebnis: e };
   } catch (fehler) {
-    const text = meldung(fehler, [refreshToken, accessToken]);
+    // Ratenbegrenzung: fester Text statt der Meldung von Google.
+    const text =
+      fehler instanceof GoogleNichtErreichbarFehler && fehler.ursache === "ratenbegrenzung"
+        ? RATENBEGRENZUNG_TEXT
+        : meldung(fehler, [refreshToken, accessToken]);
     if (fehler instanceof GoogleTokenUngueltigFehler) {
       await db.gmailVerbindung.update({ where: { id: v.id }, data: { neuVerbindenNoetig: true, letzterFehler: text } });
       return { art: "uebersprungen", grund: "neu verbinden nötig" };
     }
-    await db.gmailVerbindung.update({ where: { id: v.id }, data: { letzterFehler: text } });
+    // Teilfortschritt: Gespeichertes steht im Ergebnis (unvollständig); der nächste Lauf macht weiter, schon
+    // Gespeichertes erkennt er. Ohne Fortschritt bleibt das Ergebnis des vorigen Laufs.
+    const teil = ergebnis && ergebnis.neu + ergebnis.vorhanden + ergebnis.nichtPassend > 0 ? { ...ergebnis, vollstaendig: false } : null;
+    await db.$transaction(async (tx) => {
+      await tx.gmailVerbindung.update({
+        where: { id: v.id },
+        data: { letzterFehler: text, ...(teil ? { letzterAbrufAm: jetzt, letztesErgebnis: teil as unknown as Prisma.InputJsonValue } : {}) },
+      });
+      if (teil) await protokolliere(tx, v, teil);
+    });
     if (fehler instanceof GoogleNichtErreichbarFehler) throw new ZurueckstellenFehler(text);
     if (fehler instanceof GoogleAbgelehntFehler || fehler instanceof EndgueltigerFehler) throw new EndgueltigerFehler(text);
     throw new Error(text);

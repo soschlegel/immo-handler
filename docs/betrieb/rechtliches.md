@@ -19,7 +19,7 @@ aber ohne Anmeldung lesbar.
 
 ## Angaben zum Betreiber
 
-Betreiber sind die Vermieter-Angaben **für alle Wohnobjekte** unter **Einstellungen › Vermieter** (nur
+Betreiber sind die Vermieter-Angaben **für alle Wohnobjekte** unter **Einstellungen › Allgemein › Vermieter** (nur
 Administratoren): Name, Anschrift, vertreten durch, E-Mail, Telefon – die Bankverbindung erscheint nie. Die Angaben
 liegen nur in der Datenbank, nicht im Repository und nicht in Umgebungsvariablen. Ohne Angaben steht im Impressum
 „Die Angaben zum Betreiber wurden noch nicht hinterlegt“; für ein vollständiges Impressum auch die E-Mail-Adresse

@@ -12,7 +12,7 @@ import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { listeOrte } from "@/server/dienste/dokumente";
 import { listeRegeln } from "@/server/dienste/email-regeln";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
-import { legeRegelAnAktion, loescheRegelAktion } from "../aktionen";
+import { aendereRegelAktion, legeRegelAnAktion, loescheRegelAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "E-Mail-Regeln" };
 
@@ -29,6 +29,15 @@ function ziel(r: Regel): { text: string; href: string } {
     };
   }
   return { text: "–", href: "/postfach" };
+}
+
+/** Ziel als Auswahlwert „art:id“ (Vorbelegung beim Bearbeiten). */
+function zielWert(r: Regel): string {
+  if (r.hausverwaltungId) return `hausverwaltung:${r.hausverwaltungId}`;
+  if (r.wohnobjektId) return `wohnobjekt:${r.wohnobjektId}`;
+  if (r.wohnungId) return `wohnung:${r.wohnungId}`;
+  if (r.mietverhaeltnisId) return `mietverhaeltnis:${r.mietverhaeltnisId}`;
+  return "";
 }
 
 export default async function RegelnSeite() {
@@ -92,27 +101,43 @@ export default async function RegelnSeite() {
                       {z.text}
                     </Link>
                   </Zelle>
-                  <Zelle rechts className="w-12">
-                    {loeschen && (
-                      <FormularDialog
-                        knopf="Regel löschen"
-                        nurIcon
-                        knopfVariante="geist"
-                        icon="loeschen"
-                        titel={`Regel „${r.muster}“ löschen?`}
-                        aktion={loescheRegelAktion}
-                        felder={[]}
-                        versteckt={{ id: r.id }}
-                        absenden="Löschen"
-                        absendenVariante="gefahr"
-                        vorspann={
-                          <p className="text-gedaempft">
-                            Bereits zugeordnete E-Mails bleiben, wo sie sind. Ist die Adresse sonst nirgends hinterlegt, ruft der
-                            Abruf ihre Mails künftig nicht mehr ab.
-                          </p>
-                        }
-                      />
-                    )}
+                  <Zelle className="pr-1 pl-0 align-top sm:px-2">
+                    <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
+                      {orte && (
+                        <FormularDialog
+                          knopf={`Regel „${r.muster}“ bearbeiten`}
+                          knopfVariante="geist"
+                          icon="stift"
+                          nurIcon
+                          titel="Regel bearbeiten"
+                          beschreibung="Ändert sich die Adresse, holt der nächste Abruf ihre Mails für den Importzeitraum nach. Schon zugeordnete Mails der bisherigen Adresse bleiben, wo sie sind."
+                          aktion={aendereRegelAktion}
+                          felder={regelFelder(zielOptionen(orte, hvs))}
+                          werte={{ muster: r.muster, ziel: zielWert(r), mitZuordnen: "ja" }}
+                          versteckt={{ id: r.id, baseVersion: String(r.version) }}
+                        />
+                      )}
+                      {loeschen && (
+                        <FormularDialog
+                          knopf={`Regel „${r.muster}“ löschen`}
+                          nurIcon
+                          knopfVariante="geist"
+                          icon="loeschen"
+                          titel={`Regel „${r.muster}“ löschen?`}
+                          aktion={loescheRegelAktion}
+                          felder={[]}
+                          versteckt={{ id: r.id }}
+                          absenden="Löschen"
+                          absendenVariante="gefahr"
+                          vorspann={
+                            <p className="text-gedaempft">
+                              Bereits zugeordnete E-Mails bleiben, wo sie sind. Ist die Adresse sonst nirgends hinterlegt, ruft der
+                              Abruf ihre Mails künftig nicht mehr ab.
+                            </p>
+                          }
+                        />
+                      )}
+                    </div>
                   </Zelle>
                 </Zeile>
               );

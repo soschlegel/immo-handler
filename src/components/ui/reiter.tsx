@@ -10,7 +10,7 @@ export interface Reiter {
 }
 
 /** Verlauf an den Rändern der Reiterleiste, wenn dort weitere Reiter verborgen sind (schmale Bildschirme). */
-function randMaske(links: boolean, rechts: boolean): string | undefined {
+export function randMaske(links: boolean, rechts: boolean): string | undefined {
   if (!links && !rechts) return undefined;
   return `linear-gradient(to right, ${links ? "transparent, black 2.5rem" : "black"}, ${rechts ? "black calc(100% - 2.5rem), transparent" : "black"})`;
 }

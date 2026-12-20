@@ -133,7 +133,7 @@ export default async function UebersichtSeite() {
           {mails.eintraege.length === 0 ? (
             <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
               <Inbox className="size-4 shrink-0" aria-hidden />
-              Noch keine E-Mails. Gmail verbindet ein Administrator unter Einstellungen.
+              Noch keine E-Mails. Gmail verbindet ein Administrator unter Einstellungen › Automatik.
             </KarteInhalt>
           ) : (
             <ul className="divide-y divide-rand">

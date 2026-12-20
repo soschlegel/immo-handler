@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
-import { legeRegelAn, loescheRegel } from "@/server/dienste/email-regeln";
+import { aendereRegel, legeRegelAn, loescheRegel } from "@/server/dienste/email-regeln";
 import { loescheEmail, ordneEmailZu } from "@/server/dienste/emails";
 
 /** Von Hand zuordnen; leerer Ort = „nicht zugeordnet“. */
@@ -16,6 +16,12 @@ export async function ordneEmailZuAktion(_: AktionsErgebnis, daten: FormData): P
 
 export async function legeRegelAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => legeRegelAn(akteur, formularDaten(daten))));
+}
+
+export async function aendereRegelAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(
+    await fuehreAus((akteur) => aendereRegel(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))),
+  );
 }
 
 export async function loescheRegelAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

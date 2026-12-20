@@ -1,4 +1,4 @@
-// Inhalt des Impressums (/impressum): Angaben zum Betreiber aus Einstellungen › Vermieter. Ohne Angaben ein
+// Inhalt des Impressums (/impressum): Angaben zum Betreiber aus Einstellungen › Allgemein › Vermieter. Ohne Angaben ein
 // deutlicher Hinweis statt Platzhaltern. Reine Funktion des Kontexts.
 
 import type { Betreiber, RechtlicherKontext } from "./kontext";

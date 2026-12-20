@@ -36,7 +36,7 @@ wenn Id und Secret gesetzt sind. Ohne Anbieter startet die App, aber nur Mieter 
 | `IMAGE_TAG` | `latest` | Welcher Stand. Fest: `sha-<7 Zeichen>` oder bei Git-Tags die Version (`0.3.0`, `0.3`). |
 | `APP_PORT` | `3000` | Port auf dem Host für den Reverse Proxy; im Container immer 3000. |
 | `APP_BIND` | `127.0.0.1` | Adresse auf dem Host, an die der Port gebunden wird ([reverse-proxy.md](reverse-proxy.md#app_port-und-app_bind)). |
-| `ANTHROPIC_API_KEY` | leer | Rückfall der KI-Auswertung, solange unter **Einstellungen › KI** kein Endpunkt angelegt ist. Leer und ohne Endpunkt: „An die KI senden“ ist aus. |
+| `ANTHROPIC_API_KEY` | leer | Rückfall der KI-Auswertung, solange unter **Einstellungen › Automatik › KI** kein Endpunkt angelegt ist. Leer und ohne Endpunkt: „An die KI senden“ ist aus. |
 | `ANTHROPIC_MODEL` | Standard des Codes | Modell zu `ANTHROPIC_API_KEY`. |
 | `BACKUP_KEEP_DAYS` | `30` | Dumps, die älter sind, löscht `backup` nach jedem erfolgreichen Dump. |
 | `BACKUP_EVERY_HOURS` | `24` | Abstand der regelmäßigen Dumps ab Start des Dienstes. `0` = nur beim Start und vor Migrationen. |

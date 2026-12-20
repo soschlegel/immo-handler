@@ -11,7 +11,7 @@ export const ApiKeys: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Unter <strong>Einstellungen</strong> legen Sie API-Keys an. Ein Key mit Recht <strong>Lesen</strong> darf
+        Unter <strong>Einstellungen › Schnittstellen</strong> legen Sie API-Keys an. Ein Key mit Recht <strong>Lesen</strong> darf
         alles lesen, ein Key mit <strong>Schreiben</strong> zusätzlich anlegen und ändern – aber nie mehr als Ihre
         eigene Rolle erlaubt. Löschen und Verwaltung gehen nur in der Web-Oberfläche. Der Key erscheint nur einmal
         direkt nach dem Anlegen; bewahren Sie ihn wie ein Passwort auf und widerrufen Sie ihn, sobald er nicht mehr
@@ -28,7 +28,7 @@ export const ApiKeys: HilfeAbschnitt = {
       <p>
         <strong>MCP</strong> für KI-Assistenten (z. B. Claude): Adresse{" "}
         <code className="font-mono text-xs">/api/mcp</code> mit demselben Kopf. Der Assistent sieht Werkzeuge zum
-        Lesen und, mit Schreib-Key, zum Anlegen und Ändern. Beispiele zum Kopieren stehen in den Einstellungen unter{" "}
+        Lesen und, mit Schreib-Key, zum Anlegen und Ändern. Beispiele zum Kopieren stehen unter <strong>Einstellungen › Schnittstellen</strong> im Abschnitt{" "}
         <strong>Verbinden</strong>.
       </p>
       <p>

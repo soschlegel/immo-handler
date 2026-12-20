@@ -405,7 +405,7 @@ const KI_TYPEN = ["application/pdf", "image/jpeg", "image/png", "image/webp", "t
 /** Keine KI eingerichtet (die REST-API antwortet darauf mit 409). */
 export class KiNichtEingerichtetFehler extends RegelFehler {
   constructor() {
-    super("Die KI-Auswertung ist nicht eingerichtet. Ein Administrator kann sie unter Einstellungen → KI einrichten.");
+    super("Die KI-Auswertung ist nicht eingerichtet. Ein Administrator kann sie unter Einstellungen › Automatik › KI einrichten.");
   }
 }
 

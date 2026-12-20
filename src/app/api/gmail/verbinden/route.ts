@@ -27,4 +27,4 @@ export const POST = mitFehlerbehandlung(async (request: Request) => {
   return antwort;
 });
 
-export const GET = async () => Response.json({ fehler: "Bitte über Einstellungen › Gmail verbinden." }, { status: 405, headers: { Allow: "POST" } });
+export const GET = async () => Response.json({ fehler: "Bitte über Einstellungen › Automatik › Gmail verbinden." }, { status: 405, headers: { Allow: "POST" } });

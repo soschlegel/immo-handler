@@ -12,7 +12,7 @@ export const Personen: HilfeAbschnitt = {
     <>
       <p>
         Anmelden darf sich nur, wer freigeschaltet ist. Als Administrator wählen Sie unter{" "}
-        <strong>Einstellungen › Personen und Einladungen</strong> den Knopf <strong>Person einladen</strong>, tragen
+        <strong>Einstellungen › Zugang</strong> den Knopf <strong>Person einladen</strong>, tragen
         die E-Mail-Adresse ein, mit der sich die Person bei GitHub oder Google anmeldet, und wählen die Rolle. Eine
         E-Mail wird nicht verschickt; sagen Sie der Person selbst Bescheid. In der Liste steht bei jeder Person, wann sie sich zuletzt angemeldet hat (erfasst seit Version 0.2.14).
       </p>

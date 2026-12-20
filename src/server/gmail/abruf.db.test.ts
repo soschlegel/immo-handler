@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
-import { legeRegelAn } from "@/server/dienste/email-regeln";
+import { aendereRegel, legeRegelAn } from "@/server/dienste/email-regeln";
 import { holeEmail, ordneEmailZu } from "@/server/dienste/emails";
 import { gmailZustand, stosseGmailAbrufAn } from "@/server/dienste/gmail-verbindung";
 import { legeHausverwaltungAn } from "@/server/dienste/hausverwaltungen";
@@ -18,8 +18,8 @@ import { legeWohnungAn } from "@/server/dienste/wohnungen";
 import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
 import { registriereAlleJobArten } from "@/server/jobs/arten";
 import { JOB_GMAIL_ABRUF, planeGmailAbrufe } from "@/server/jobs/arten/gmail";
-import { ZurueckstellenFehler } from "@/server/jobs/registry";
-import { fuehreAbrufAus } from "./abruf";
+import { EndgueltigerFehler, ZurueckstellenFehler } from "@/server/jobs/registry";
+import { fuehreAbrufAus, RATENBEGRENZUNG_TEXT } from "./abruf";
 import type { ScheinNachricht } from "./test-google";
 import { mitScheinGoogle, verbinde } from "./test-verbinden";
 import { UMLENKUNG_API } from "./ziele";
@@ -259,6 +259,76 @@ describe.skipIf(!hatTestDatenbank)("Gmail-Abruf (Datenbank, Schein-Server)", () 
     const k = await db.email.findUniqueOrThrow({ where: { gmailId: "hm" } });
     expect(k.wohnobjektId).toBe(b.objekt.id);
     expect(k.kontaktId).not.toBeNull();
+  });
+
+  it("Regel geändert: das neue Muster wird für den Importzeitraum nachgeholt (erledigteAdressen), das alte nicht mehr gesucht", async () => {
+    const b = await bestand();
+    const { regel } = await legeRegelAn(editor, { muster: "@alt-firma.de", ziel: `wohnobjekt:${b.objekt.id}` });
+    g.s.zustand.nachrichten.push(nachricht("hv1", "info@hv-eins.de"), nachricht("neu", "buero@neu-firma.de", { datum: vorTagen(200) }));
+    const { verbindung } = await verbinde(g.s, admin);
+    await fuehreAbrufAus(verbindung.id);
+    expect(g.s.zustand.abgerufen).toEqual(["hv1"]);
+
+    await aendereRegel(editor, regel.id, regel.version, { muster: "@neu-firma.de", ziel: `wohnung:${b.wohnung.id}` });
+    g.s.zustand.suchen = [];
+    expect(await fuehreAbrufAus(verbindung.id)).toMatchObject({ ergebnis: { neu: 1 } });
+    // bekannte Adressen ab letztem Lauf, das neue Muster ab Importbeginn (Mail von vor 200 Tagen kommt mit)
+    expect(g.s.zustand.suchen).toHaveLength(2);
+    expect(g.s.zustand.suchen.join(" ")).not.toContain("alt-firma.de");
+    expect((await db.email.findUniqueOrThrow({ where: { gmailId: "neu" } })).wohnungId).toBe(b.wohnung.id);
+  });
+
+  it("Ratenbegrenzung (403 rateLimitExceeded): Pause nach Retry-After bzw. wachsend, dann Erfolg", async () => {
+    await bestand();
+    g.s.zustand.nachrichten.push(nachricht("hv1", "info@hv-eins.de"), nachricht("hv2", "info@hv-eins.de"));
+    const { verbindung } = await verbinde(g.s, admin);
+    g.s.zustand.begrenzt = 2;
+    g.s.zustand.begrenztNach = 1; // Liste geht durch, die erste Nachricht wird zweimal begrenzt
+    g.s.zustand.gewartet = [];
+    const r = await fuehreAbrufAus(verbindung.id);
+    expect(r).toMatchObject({ art: "fertig", ergebnis: { neu: 2, vollstaendig: true } });
+    // Retry-After 3 s geht vor der ersten Pause (2 s), danach verdoppelt (4 s)
+    expect(g.s.zustand.gewartet).toEqual([3000, 4000]);
+    expect((await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } })).letzterFehler).toBeNull();
+  });
+
+  it("dauerhafte Ratenbegrenzung: zurückgestellt, Teilfortschritt im Ergebnis, fester Text, Folgelauf macht weiter", async () => {
+    await bestand();
+    g.s.zustand.nachrichten.push(
+      nachricht("m1", "info@hv-eins.de", { datum: vorTagen(5) }),
+      nachricht("m2", "info@hv-eins.de", { datum: vorTagen(4) }),
+      nachricht("m3", "info@hv-eins.de", { datum: vorTagen(3) }),
+    );
+    const { verbindung } = await verbinde(g.s, admin);
+    g.s.zustand.begrenzt = 1000;
+    g.s.zustand.begrenztNach = 3; // Liste und zwei Nachrichten gehen durch, dann nur noch 403
+    await expect(fuehreAbrufAus(verbindung.id)).rejects.toBeInstanceOf(ZurueckstellenFehler);
+    const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
+    expect(v.letzterFehler).toBe(RATENBEGRENZUNG_TEXT);
+    expect(v.letzterFehler).not.toMatch(/Quota/);
+    expect(v.letztesErgebnis).toMatchObject({ neu: 2, vollstaendig: false });
+    expect(v.letzterVollstaendigerAbrufAm).toBeNull();
+    expect(v.abrufLaeuftBis).toBeNull();
+    expect(await db.email.count()).toBe(2);
+    // höchstens 5 Versuche je Aufruf (4 Pausen), nicht endlos
+    expect(g.s.zustand.gewartet).toEqual([3000, 4000, 8000, 16000]);
+
+    g.s.zustand.begrenzt = 0;
+    const r = await fuehreAbrufAus(verbindung.id);
+    expect(r).toMatchObject({ art: "fertig", ergebnis: { neu: 1, vorhanden: 2, vollstaendig: true } });
+    expect(await db.email.count()).toBe(3);
+    expect((await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } })).letzterFehler).toBeNull();
+  });
+
+  it("Tagesgrenze (dailyLimitExceeded): keine Wiederholung, endgültig für diesen Lauf", async () => {
+    await bestand();
+    g.s.zustand.nachrichten.push(nachricht("hv1", "info@hv-eins.de"));
+    const { verbindung } = await verbinde(g.s, admin);
+    g.s.zustand.begrenzt = 1000;
+    g.s.zustand.begrenzungsArt = "tag";
+    g.s.zustand.gewartet = [];
+    await expect(fuehreAbrufAus(verbindung.id)).rejects.toBeInstanceOf(EndgueltigerFehler);
+    expect(g.s.zustand.gewartet).toEqual([]);
   });
 
   it("ohne hinterlegte Adressen wird nichts gesucht", async () => {

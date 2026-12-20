@@ -39,7 +39,7 @@ export function KiSendenKnopf({
       </Button>
       {!verfuegbar && (
         <p className="text-xs text-gedaempft">
-          Keine KI eingerichtet. Ein Administrator kann sie unter Einstellungen → KI einrichten.
+          Keine KI eingerichtet. Ein Administrator kann sie unter Einstellungen › Automatik › KI einrichten.
         </p>
       )}
       {zustand.status === "fehler" && (

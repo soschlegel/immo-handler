@@ -68,7 +68,7 @@ Hängt einer, ist der davor die Ursache.
 |---|---|---|
 | Der Knopf für GitHub oder Google fehlt, „Es ist noch kein Anmeldeanbieter eingerichtet“ | Id oder Secret des Anbieters leer. | `AUTH_GITHUB_*` bzw. `AUTH_GOOGLE_*` setzen, Stack neu starten. |
 | GitHub: „redirect_uri is not associated with this application“, Google: „redirect_uri_mismatch“ | Rückrufadresse beim Anbieter passt nicht zu `AUTH_URL`. | Beim Anbieter genau `<AUTH_URL>/api/auth/callback/github` bzw. `/google` eintragen. |
-| Nach der Anmeldung „nicht freigeschaltet“ | Die E-Mail beim Anbieter steht weder in `ADMIN_EMAILS` noch ist sie eingeladen. | Adresse in `ADMIN_EMAILS` aufnehmen oder unter **Einstellungen › Personen** einladen. |
+| Nach der Anmeldung „nicht freigeschaltet“ | Die E-Mail beim Anbieter steht weder in `ADMIN_EMAILS` noch ist sie eingeladen. | Adresse in `ADMIN_EMAILS` aufnehmen oder unter **Einstellungen › Zugang** einladen. |
 | Weiterleitung auf `http://0.0.0.0:3000/…` oder Anmeldung scheitert | `AUTH_URL` fehlt das Schema oder sie entspricht nicht der Adresse im Browser. | `AUTH_URL=https://immo.example.de` setzen. |
 | MCP oder Teilen-Ziel antworten mit 403 | Der Proxy ändert `Origin`/`Host`, oder `AUTH_URL` ist eine andere Adresse. | [reverse-proxy.md](reverse-proxy.md). |
 
@@ -78,4 +78,26 @@ Hängt einer, ist der davor die Ursache.
 |---|---|---|
 | 502 oder 413 beim Hochladen oder Teilen | Größengrenze im Proxy. | Grenze auf 60 MB setzen ([reverse-proxy.md](reverse-proxy.md)). |
 | Text eines Dokuments wird nicht ausgelesen, KI-Auswertung startet nicht | Worker läuft nicht. | Container `worker` prüfen (läuft er? Log). |
-| „An die KI senden“ ist ausgegraut | Kein KI-Endpunkt und kein `ANTHROPIC_API_KEY`. | Unter **Einstellungen › KI** einen Endpunkt anlegen. |
+| „An die KI senden“ ist ausgegraut | Kein KI-Endpunkt und kein `ANTHROPIC_API_KEY`. | Unter **Einstellungen › Automatik › KI** einen Endpunkt anlegen. |
+
+## Gmail verbinden
+
+Scheitert **Gmail verbinden** (Einstellungen › Automatik › Gmail), steht dort ein fester Text mit dem Grund; die Kennung steht im Abfrageteil der Adresse (`?gmail=…`). Einzelheiten nur im Log des Containers `app` (`Gmail verbinden: …`, Tokens verdeckt).
+
+| Kennung / Meldung | Ursache | Abhilfe |
+|---|---|---|
+| `scope` – „Der Lesezugriff auf Gmail wurde nicht erteilt“ | Auf der Zustimmungsseite das Häkchen „E-Mails ansehen“ nicht gesetzt (`gmail.readonly` fehlt in der Token-Antwort). | Erneut verbinden und das Häkchen setzen. |
+| `api` – „Die Gmail API ist im Google-Projekt nicht aktiviert“ | Profil-Abruf liefert 403 `accessNotConfigured` / `SERVICE_DISABLED`. | In der Google Cloud Console im Projekt der OAuth-App die **Gmail API** aktivieren, einige Minuten warten, erneut verbinden. |
+| `refresh-token` – „Google hat kein Refresh-Token geliefert“ | Die App hatte schon Zugriff; Google gibt das Refresh-Token nur beim ersten Mal. | Im Google-Konto unter Sicherheit › Drittanbieter-Zugriff den Zugriff der App entfernen, erneut verbinden. |
+| `client` – „Google kennt die App nicht oder das Secret passt nicht“ | Code-Tausch: `invalid_client` bzw. `unauthorized_client`. | `AUTH_GOOGLE_ID` und `AUTH_GOOGLE_SECRET` mit dem OAuth-Client vergleichen, Stack neu starten. |
+| `weiterleitung` – „Die Weiterleitungs-URI ist in der Google-App nicht eingetragen“ | Code-Tausch: `redirect_uri_mismatch`. | Beim OAuth-Client genau `<AUTH_URL>/api/gmail/callback` als Weiterleitungs-URI eintragen (zusätzlich zu `/api/auth/callback/google`). |
+| `code-ungueltig` – „Google hat den Code nicht angenommen“ | Code-Tausch: `invalid_grant` (Code abgelaufen oder doppelt benutzt, seltener Secret oder URI). | Erneut verbinden; bleibt es, Secret und Weiterleitungs-URI prüfen. |
+| `erreichbar` – „Google war nicht erreichbar“ | Netz, Zeitlimit, 429 oder 5xx. | Später erneut versuchen; ausgehende Verbindungen des Containers prüfen. |
+| `google` – „Google hat das Verbinden abgelehnt. Einzelheiten stehen im Server-Log.“ | Alles andere. | Log des Containers `app` lesen. |
+
+Beim **Abruf** (Worker):
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| „Google begrenzt die Zahl der Abrufe je Minute; der Abruf wird automatisch fortgesetzt.“ | Gmail meldet 429 oder 403 `rateLimitExceeded` (Grenze 6.000 Quota-Einheiten je Nutzer und Minute, z. B. beim ersten großen Import oder wenn andere Programme dasselbe Google-Projekt nutzen). Der Worker hat mehrmals gewartet und stellt den Job zurück. | Nichts tun: Der nächste Lauf macht weiter, schon gespeicherte Mails werden übersprungen. Bleibt es dauerhaft, andere Clients des Google-Projekts prüfen. |
+| „Gmail: tägliche Grenze erreicht …“ | 403 `dailyLimitExceeded`/`quotaExceeded`. | Bis zum nächsten Tag warten; der geplante Abruf versucht es alle 15 Minuten erneut. |

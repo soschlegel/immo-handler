@@ -4,7 +4,7 @@ Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Konta
 
 ## Anmeldung
 
-- API-Keys legt jede angemeldete Person unter **Einstellungen** an. Format `immo_` + 43 Zeichen; der Key wird nur einmal angezeigt, gespeichert werden nur SHA-256-Hash und Präfix.
+- API-Keys legt jede angemeldete Person unter **Einstellungen › Schnittstellen** an. Format `immo_` + 43 Zeichen; der Key wird nur einmal angezeigt, gespeichert werden nur SHA-256-Hash und Präfix.
 - Jede Anfrage schickt `Authorization: Bearer immo_…`. Sitzungs-Cookies werden auf diesen Adressen nicht beachtet.
 - Rechte: `READ` → höchstens Betrachter (lesen), `WRITE` → höchstens Bearbeiter (anlegen, ändern). Maßgeblich ist das Minimum aus Key-Scope und der aktuellen Rolle der Person; sie wird bei jeder Anfrage neu bestimmt. Löschen und Verwaltung (Keys, Nutzer) sind über Keys nie möglich.
 - Begrenzung: 120 Anfragen je Minute und Key, danach `429` mit `Retry-After` (Sekunden).

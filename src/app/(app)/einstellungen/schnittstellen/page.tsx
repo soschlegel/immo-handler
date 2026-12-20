@@ -1,0 +1,142 @@
+import { KeyRound } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Abschnitt, Abschnitte, Codeblock } from "@/components/einstellungen/abschnitt";
+import { KeyAnlegen, KeyWiderrufen, KopierKnopf } from "@/components/einstellungen/api-keys";
+import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
+import { Karte, KarteInhalt } from "@/components/ui/karte";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { darfVerwalten } from "@/server/access/regeln";
+import { basisAdresse } from "@/server/basis-adresse";
+import { listeApiKeys, MAX_AKTIVE_KEYS } from "@/server/dienste/api-keys";
+import { keyStatus, type KeyStatus } from "@/server/schnittstellen/key-format";
+
+export const metadata: Metadata = { title: "Schnittstellen · Einstellungen" };
+
+const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
+const TAG = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium" });
+
+const STATUS: Record<KeyStatus, { text: string; ton: AbzeichenTon }> = {
+  aktiv: { text: "Aktiv", ton: "erfolg" },
+  abgelaufen: { text: "Abgelaufen", ton: "warnung" },
+  widerrufen: { text: "Widerrufen", ton: "neutral" },
+};
+
+/** Bereich „Schnittstellen“ (alle Rollen): API-Keys und Beispiele zum Verbinden über REST und MCP. */
+export default async function EinstellungenSchnittstellenSeite() {
+  const akteur = await akteurFuerSeite();
+  const istAdmin = darfVerwalten(akteur);
+  const [keys, basis] = await Promise.all([listeApiKeys(akteur), basisAdresse()]);
+  const jetzt = new Date();
+  const mcpAdresse = `${basis}/api/mcp`;
+
+  const curl = `curl -H "Authorization: Bearer immo_…" \\\n  ${basis}/api/v1/wohnobjekte`;
+  const mcpKonfiguration = JSON.stringify(
+    { mcpServers: { immo: { type: "http", url: mcpAdresse, headers: { Authorization: "Bearer immo_…" } } } },
+    null,
+    2,
+  );
+
+  return (
+    <Abschnitte>
+      <Abschnitt
+        id="api-keys"
+        titel="API-Keys"
+        beschreibung={
+          istAdmin
+            ? `Als Administrator sehen und widerrufen Sie die Keys aller Personen. Höchstens ${MAX_AKTIVE_KEYS} aktive Keys je Person.`
+            : `Ein Key handelt in Ihrem Namen, höchstens mit Ihren Rechten. Höchstens ${MAX_AKTIVE_KEYS} aktive Keys.`
+        }
+        // Immer an derselben Stelle: sonst verschwindet der Dialog mit dem neuen Key beim Neuladen der Seite,
+        // wenn der erste Key angelegt wird (Leerer Zustand → Tabelle).
+        aktionen={<KeyAnlegen primaer={keys.length === 0} />}
+      >
+        {keys.length === 0 ? (
+          <LeererZustand
+            icon={KeyRound}
+            titel="Noch kein API-Key"
+            text="Mit einem Key lesen Programme und KI-Assistenten den Bestand; mit Schreibrecht legen sie auch an und ändern."
+          />
+        ) : (
+          <Tabelle>
+            <TabellenKopf>
+              <tr>
+                <KopfZelle>Name</KopfZelle>
+                <KopfZelle className="hidden sm:table-cell">Rechte</KopfZelle>
+                <KopfZelle className="hidden md:table-cell">Angelegt</KopfZelle>
+                <KopfZelle className="hidden md:table-cell">Läuft ab</KopfZelle>
+                <KopfZelle className="hidden lg:table-cell">Zuletzt genutzt</KopfZelle>
+                <KopfZelle>Status</KopfZelle>
+                <KopfZelle>
+                  <span className="sr-only">Aktionen</span>
+                </KopfZelle>
+              </tr>
+            </TabellenKopf>
+            <TabellenRumpf>
+              {keys.map((k) => {
+                const status = keyStatus(k, jetzt);
+                const fremd = k.nutzerId !== akteur.nutzer.id;
+                const rechte = k.scope === "WRITE" ? "Schreiben" : "Lesen";
+                return (
+                  <Zeile key={k.id}>
+                    <Zelle>
+                      <div className="font-medium">{k.name}</div>
+                      <div className="font-mono text-xs text-gedaempft">{k.praefix}…</div>
+                      <div className="text-xs text-gedaempft sm:hidden">{rechte}</div>
+                      {fremd && <div className="text-xs text-gedaempft">{k.nutzer.name ?? k.nutzer.email}</div>}
+                    </Zelle>
+                    <Zelle className="hidden sm:table-cell">
+                      <Abzeichen ton={k.scope === "WRITE" ? "akzent" : "neutral"}>{rechte}</Abzeichen>
+                    </Zelle>
+                    <Zelle className="hidden whitespace-nowrap text-gedaempft md:table-cell">{TAG.format(k.erstelltAm)}</Zelle>
+                    <Zelle className="hidden whitespace-nowrap text-gedaempft md:table-cell">
+                      {k.laeuftAbAm ? TAG.format(new Date(k.laeuftAbAm.getTime() - 1)) : "nie"}
+                    </Zelle>
+                    <Zelle className="hidden whitespace-nowrap text-gedaempft lg:table-cell">
+                      {k.zuletztGenutztAm ? ZEIT.format(k.zuletztGenutztAm) : "noch nie"}
+                    </Zelle>
+                    <Zelle>
+                      <Abzeichen ton={STATUS[status].ton}>{STATUS[status].text}</Abzeichen>
+                    </Zelle>
+                    <Zelle rechts>{status !== "widerrufen" && <KeyWiderrufen id={k.id} name={k.name} />}</Zelle>
+                  </Zeile>
+                );
+              })}
+            </TabellenRumpf>
+          </Tabelle>
+        )}
+      </Abschnitt>
+
+      <Abschnitt
+        id="verbinden"
+        titel="Verbinden"
+        beschreibung={
+          <>
+            Den Key bei jeder Anfrage als <code className="font-mono text-xs">Authorization: Bearer …</code> mitschicken.
+            Mehr dazu in der{" "}
+            <Link href="/hilfe#api-keys" className="underline underline-offset-4 hover:text-akzent">
+              Hilfe
+            </Link>
+            .
+          </>
+        }
+      >
+        <Karte>
+          <KarteInhalt className="grid gap-5">
+            <div className="min-w-0">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">MCP-Adresse (Streamable HTTP)</h3>
+                <KopierKnopf text={mcpAdresse} />
+              </div>
+              <p className="truncate rounded-lg border border-rand bg-flaeche-2/60 px-3.5 py-2.5 font-mono text-xs">{mcpAdresse}</p>
+            </div>
+            <Codeblock titel="REST-Beispiel (curl)" code={curl} />
+            <Codeblock titel="MCP-Konfiguration (z. B. .mcp.json für Claude Code)" code={mcpKonfiguration} />
+          </KarteInhalt>
+        </Karte>
+      </Abschnitt>
+    </Abschnitte>
+  );
+}

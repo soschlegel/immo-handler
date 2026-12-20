@@ -4,6 +4,7 @@
 import { anfrage, GoogleAbgelehntFehler, wirfFuerStatus } from "./http";
 import type { GmailNachricht } from "./nachricht";
 import { GMAIL_SCOPE } from "./oauth";
+import { GMAIL_KOSTEN, imTakt } from "./takt";
 import { aktuelleZiele, type GoogleZiele } from "./ziele";
 
 const MAX_KLEIN = 1_000_000;
@@ -38,7 +39,11 @@ function json<T>(text: string, was: string): T {
 
 const FORM = { "content-type": "application/x-www-form-urlencoded", accept: "application/json" };
 
-/** Tauscht den Code gegen Tokens (mit PKCE-Verifier). Verlangt ein Refresh-Token und den Scope gmail.readonly. */
+/**
+ * Tauscht den Code gegen Tokens (mit PKCE-Verifier). Verlangt den Scope gmail.readonly und ein Refresh-Token;
+ * Ablehnungen tragen eine `ursache` (scope-fehlt, kein-refresh-token, client-abgelehnt, weiterleitung-falsch,
+ * grant-ungueltig), damit das Verbinden einen festen, passenden Text zeigen kann.
+ */
 export async function tauscheCode(
   p: { code: string; verifier: string; redirectUri: string },
   client: ClientDaten,
@@ -64,14 +69,16 @@ export async function tauscheCode(
   if (a.status !== 200) wirfFuerStatus(a, "Code tauschen", geheim, true);
   const j = json<{ access_token?: unknown; refresh_token?: unknown; scope?: unknown }>(a.text, "Code tauschen");
   if (typeof j.access_token !== "string" || !j.access_token) throw new GoogleAbgelehntFehler("Google hat kein Zugriffstoken geliefert.", 200);
+  // Zuerst der Scope: Ohne Häkchen bei „E-Mails ansehen“ hilft auch ein Refresh-Token nicht.
+  if (typeof j.scope === "string" && !j.scope.split(/\s+/).includes(GMAIL_SCOPE)) {
+    throw new GoogleAbgelehntFehler("Der Lesezugriff auf Gmail wurde nicht erteilt.", 200, "scope-fehlt");
+  }
   if (typeof j.refresh_token !== "string" || !j.refresh_token) {
     throw new GoogleAbgelehntFehler(
       "Google hat kein Refresh-Token geliefert. Bitte im Google-Konto den Zugriff der App entfernen und erneut verbinden.",
       200,
+      "kein-refresh-token",
     );
-  }
-  if (typeof j.scope === "string" && !j.scope.split(/\s+/).includes(GMAIL_SCOPE)) {
-    throw new GoogleAbgelehntFehler("Der Lesezugriff auf Gmail wurde nicht erteilt.", 200);
   }
   return { accessToken: j.access_token, refreshToken: j.refresh_token };
 }
@@ -106,14 +113,25 @@ export async function widerrufeToken(token: string, ziele: GoogleZiele = aktuell
   wirfFuerStatus(a, "Token widerrufen", [token]);
 }
 
+/** Quota-Kosten eines Gmail-Pfads (takt.ts): Profil, Liste, Anhang, sonst eine Nachricht im Format full. */
+function kostenFuer(pfad: string): number {
+  if (pfad === "profile") return GMAIL_KOSTEN.profil;
+  if (pfad.startsWith("messages?")) return GMAIL_KOSTEN.liste;
+  if (pfad.includes("/attachments/")) return GMAIL_KOSTEN.anhang;
+  return GMAIL_KOSTEN.nachricht;
+}
+
+/** GET an die Gmail-API: gedrosselt unter der Grenze je Minute, bei Ratenbegrenzung mit Wiederholung (takt.ts). */
 async function gmailGet<T>(pfad: string, accessToken: string, maxBytes: number, ziele: GoogleZiele): Promise<T> {
-  const a = await anfrage(
-    `${ziele.gmail}/gmail/v1/users/me/${pfad}`,
-    { method: "GET", headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" } },
-    maxBytes,
-  );
-  if (a.status !== 200) wirfFuerStatus(a, "Gmail", [accessToken]);
-  return json<T>(a.text, "Gmail");
+  return imTakt(kostenFuer(pfad), async () => {
+    const a = await anfrage(
+      `${ziele.gmail}/gmail/v1/users/me/${pfad}`,
+      { method: "GET", headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" } },
+      maxBytes,
+    );
+    if (a.status !== 200) wirfFuerStatus(a, "Gmail", [accessToken]);
+    return json<T>(a.text, "Gmail");
+  });
 }
 
 /** Adresse des verbundenen Postfachs. */

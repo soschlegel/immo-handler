@@ -35,7 +35,7 @@ npm run worker                # zweites Terminal: Hintergrund-Jobs (Text auslese
 - `AUTH_SECRET` erzeugen: `openssl rand -base64 32` (oder `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`).
 - `ADMIN_EMAILS` ist Pflicht (kommagetrennt). Ohne diese Variable startet die App nicht.
 - Hochgeladene Dateien liegen unter `DATA_DIR/files/` (Standard `./daten`). Ohne laufenden Worker bleiben Text-Auszug und KI-Auswertung liegen und werden nachgeholt, sobald er läuft (Strg+C beendet ihn nach dem laufenden Job).
-- KI-Auswertung (optional): seit 0.2.6 unter **Einstellungen › KI** (nur Administratoren) – Anthropic mit API-Key oder ein lokales bzw. anderes Modell über eine OpenAI-kompatible Adresse (Ollama `http://localhost:11434/v1`, LM Studio `http://localhost:1234/v1`). Höchstens ein Endpunkt ist aktiv; der Key wird mit `AUTH_SECRET` verschlüsselt gespeichert und nie wieder angezeigt. Solange dort kein Endpunkt angelegt ist, gilt als Rückfall `ANTHROPIC_API_KEY` aus der Umgebung (Modell über `ANTHROPIC_MODEL`, Standard `claude-opus-5-5`). An die KI sendet nur der Worker; ohne eingerichtete KI ist der Knopf „An die KI senden“ deaktiviert. Endpunkte ohne „Kann Dateien lesen“ bekommen nur den ausgelesenen Text – gescannte PDFs und Bilder lassen sich damit nicht auswerten.
+- KI-Auswertung (optional): seit 0.2.6 unter **Einstellungen › Automatik › KI** (nur Administratoren) – Anthropic mit API-Key oder ein lokales bzw. anderes Modell über eine OpenAI-kompatible Adresse (Ollama `http://localhost:11434/v1`, LM Studio `http://localhost:1234/v1`). Höchstens ein Endpunkt ist aktiv; der Key wird mit `AUTH_SECRET` verschlüsselt gespeichert und nie wieder angezeigt. Solange dort kein Endpunkt angelegt ist, gilt als Rückfall `ANTHROPIC_API_KEY` aus der Umgebung (Modell über `ANTHROPIC_MODEL`, Standard `claude-opus-5-5`). An die KI sendet nur der Worker; ohne eingerichtete KI ist der Knopf „An die KI senden“ deaktiviert. Endpunkte ohne „Kann Dateien lesen“ bekommen nur den ausgelesenen Text – gescannte PDFs und Bilder lassen sich damit nicht auswerten.
 - Ist Port 5433 belegt, `IMMO_PG_PORT` in `.env` setzen und `DATABASE_URL` anpassen.
 - **Entwicklungs-Anmeldung:** Solange `NODE_ENV` nicht `production` ist und der Datenbankname auf `_dev`, `_test` oder `_e2e` endet, zeigt die Anmeldeseite zusätzlich „Als Test-Admin anmelden“. Das meldet ohne OAuth als erste Adresse aus `ADMIN_EMAILS` an. In Produktion ist dieser Weg gesperrt.
 
@@ -43,7 +43,7 @@ Prüfungen: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
 
 ## Anmeldung und Freischaltung
 
-Anmelden kann sich nur, wer eine beim Anbieter bestätigte E-Mail-Adresse hat, die in `ADMIN_EMAILS` steht (Rolle Administrator) oder für die es eine Einladung gibt (Tabelle `Einladung` mit Rolle Betrachter, Bearbeiter oder Administrator). Die Rolle wird bei jeder Anmeldung neu abgeglichen. Einladungen verwaltet ein Administrator unter **Einstellungen › Personen und Einladungen**.
+Anmelden kann sich nur, wer eine beim Anbieter bestätigte E-Mail-Adresse hat, die in `ADMIN_EMAILS` steht (Rolle Administrator) oder für die es eine Einladung gibt (Tabelle `Einladung` mit Rolle Betrachter, Bearbeiter oder Administrator). Die Rolle wird bei jeder Anmeldung neu abgeglichen. Einladungen verwaltet ein Administrator unter **Einstellungen › Zugang**.
 
 ## OAuth-Apps anlegen
 
@@ -62,7 +62,7 @@ Für lokale Entwicklung und Betrieb am besten getrennte OAuth-Apps anlegen.
 
 ## Gmail verbinden
 
-Seit 0.2.8 kann ein Administrator unter **Einstellungen › Gmail** sein Gmail-Postfach **nur lesend** verbinden. Der Worker holt dann alle 15 Minuten ausschließlich die Mails der hinterlegten Adressen (Hausverwaltungen, Kontakte, Mieter, Regeln im Postfach), ordnet sie Wohnobjekt, Wohnung oder Mietverhältnis zu und legt Anhänge als Dokumente ab. Gesendet, markiert oder gelöscht wird in Gmail nichts.
+Seit 0.2.8 kann ein Administrator unter **Einstellungen › Automatik › Gmail** sein Gmail-Postfach **nur lesend** verbinden. Der Worker holt dann alle 15 Minuten ausschließlich die Mails der hinterlegten Adressen (Hausverwaltungen, Kontakte, Mieter, Regeln im Postfach), ordnet sie Wohnobjekt, Wohnung oder Mietverhältnis zu und legt Anhänge als Dokumente ab. Gesendet, markiert oder gelöscht wird in Gmail nichts.
 
 Dafür dient dieselbe Google-OAuth-App wie für die Anmeldung (`AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`); fehlen die Werte, zeigt der Abschnitt einen Hinweis. Einmalig in der Google Cloud Console:
 

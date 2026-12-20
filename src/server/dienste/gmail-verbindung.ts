@@ -8,7 +8,13 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { suchAdressen, type SuchAdresse } from "@/server/gmail/adressen";
 import { clientDaten, leseProfil, tauscheCode, widerrufeToken } from "@/server/gmail/google";
-import { verdeckeTokens } from "@/server/gmail/http";
+import {
+  GoogleAbgelehntFehler,
+  GoogleNichtErreichbarFehler,
+  GoogleTokenUngueltigFehler,
+  type GoogleUrsache,
+  verdeckeTokens,
+} from "@/server/gmail/http";
 import {
   entpackeCookie,
   erzeugePkce,
@@ -122,7 +128,42 @@ export function starteGmailVerbindung(akteur: Akteur, basis: string, jetzt = Dat
 }
 
 /** Gründe, die der Callback anzeigt (feste Texte; nichts von außen wird gespiegelt). */
-export type CallbackGrund = "cookie" | "abgelaufen" | "nutzer" | "state" | "abgelehnt" | "code" | "google" | "erreichbar";
+export type CallbackGrund =
+  | "cookie"
+  | "abgelaufen"
+  | "nutzer"
+  | "state"
+  | "abgelehnt"
+  | "code"
+  | "scope"
+  | "api"
+  | "refresh-token"
+  | "client"
+  | "weiterleitung"
+  | "code-ungueltig"
+  | "google"
+  | "erreichbar";
+
+/** Ursache einer Ablehnung durch Google → Grund für die Anzeige. Unbekannte Ursachen bleiben „google“. */
+const GRUND_FUER_URSACHE: Record<GoogleUrsache, CallbackGrund> = {
+  "scope-fehlt": "scope",
+  "api-aus": "api",
+  "kein-refresh-token": "refresh-token",
+  "client-abgelehnt": "client",
+  "weiterleitung-falsch": "weiterleitung",
+  "grant-ungueltig": "code-ungueltig",
+  // beim Verbinden praktisch ausgeschlossen (ein Profil-Abruf); dann wie bisher mit Verweis aufs Log
+  tageslimit: "google",
+};
+
+/** Grund für einen Fehler beim Code-Tausch oder Profil-Abruf (nur Klasse und maschinenlesbare Ursache zählen). */
+function grundFuerGoogleFehler(fehler: unknown): CallbackGrund {
+  if (fehler instanceof GoogleNichtErreichbarFehler) return "erreichbar";
+  if ((fehler instanceof GoogleAbgelehntFehler || fehler instanceof GoogleTokenUngueltigFehler) && fehler.ursache) {
+    return GRUND_FUER_URSACHE[fehler.ursache];
+  }
+  return "google";
+}
 
 export class CallbackFehler extends Error {
   constructor(
@@ -155,8 +196,7 @@ export async function schliesseGmailVerbindungAb(
   } catch (fehler) {
     // Meldung nur fürs Server-Log, verdeckt; der Browser bekommt einen festen Text.
     console.error("Gmail verbinden:", verdeckeTokens(fehler instanceof Error ? fehler.message : String(fehler), [p.code, pruefung.verifier]));
-    const erreichbar = fehler instanceof Error && fehler.name === "GoogleNichtErreichbarFehler";
-    throw new CallbackFehler(erreichbar ? "erreichbar" : "google", "Google hat das Verbinden abgelehnt.");
+    throw new CallbackFehler(grundFuerGoogleFehler(fehler), "Google hat das Verbinden abgelehnt.");
   }
 
   const box = verschluesseln(tokens.refreshToken, ZWECK_REFRESH_TOKEN);

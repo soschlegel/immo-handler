@@ -62,8 +62,32 @@ describe.skipIf(!hatTestDatenbank)("Gmail-Verbindung (Datenbank, Schein-Server)"
     const { code, state, cookie } = await verbinde(g.s, admin);
     const f = await schliesseGmailVerbindungAb(admin, { code, state, fehler: null, cookie, basis: APP }).catch((e: unknown) => e);
     expect(f).toBeInstanceOf(CallbackFehler);
-    expect((f as CallbackFehler).grund).toBe("google");
+    // invalid_grant beim Code-Tausch: eigene Kennung statt „google“
+    expect((f as CallbackFehler).grund).toBe("code-ungueltig");
     expect((f as Error).message).not.toMatch(/code-|geheim/);
+  });
+
+  it.each([
+    ["codeModus", "ohne-scope", "scope"],
+    ["codeModus", "ohne-refresh", "refresh-token"],
+    ["codeModus", "invalid_client", "client"],
+    ["codeModus", "redirect_uri_mismatch", "weiterleitung"],
+    ["profilModus", "api-aus", "api"],
+    ["tokenModus", "fehler500", "erreichbar"],
+  ] as const)("Ursache beim Verbinden: %s = %s → Kennung „%s“, nichts gespeichert", async (feld, modus, kennung) => {
+    (g.s.zustand as unknown as Record<string, string>)[feld] = modus;
+    const f = await verbinde(g.s, admin).catch((e: unknown) => e);
+    expect(f).toBeInstanceOf(CallbackFehler);
+    expect((f as CallbackFehler).grund).toBe(kennung);
+    expect((f as Error).message).not.toMatch(/ya29|refresh|geheim|project 123/);
+    expect(await db.gmailVerbindung.count()).toBe(0);
+  });
+
+  it("unbekannte Ablehnung beim Profil bleibt „google“ (Verweis aufs Server-Log)", async () => {
+    // Profil ohne Adresse: abgelehnt, aber keine der bekannten Ursachen.
+    g.s.zustand.adresse = "";
+    const f = await verbinde(g.s, admin).catch((e: unknown) => e);
+    expect((f as CallbackFehler).grund).toBe("google");
   });
 
   it("Cookie enthält state und Verifier nur verschlüsselt", async () => {
