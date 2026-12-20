@@ -19,6 +19,7 @@ import { legeAbrechnungAn } from "./abrechnungen";
 import { legeDokumentAn, loescheDokument, raeumeDateiAuf } from "./dokumente";
 import {
   AblageFehler,
+  holeEingang,
   ladeEingangsDatei,
   legeInEingangAb,
   listeEingang,
@@ -202,14 +203,16 @@ describe.skipIf(!hatTestDatenbank)("Eingang (Datenbank)", () => {
     expect((await legeInEingangAb(n.admin.sitzung, [text])).angelegt).toHaveLength(1);
   });
 
-  it("Rechte: Betrachter, Mieter und API-Keys werden abgelehnt; der Zähler ist für sie null", async () => {
+  it("Rechte: Betrachter, Mieter und READ-Keys werden abgelehnt; Schreib-Keys nicht beim Verwerfen und der Datei", async () => {
     const [id] = (await legeInEingangAb(n.editor.sitzung, [pdf])).angelegt;
     const editorKey: Akteur = { art: "key", nutzer: n.editor.sitzung.nutzer, scope: "WRITE", keyPraefix: "immo_test" };
+    const readKey: Akteur = { art: "key", nutzer: n.admin.sitzung.nutzer, scope: "READ", keyPraefix: "immo_test" };
     const mieter: Akteur = { art: "sitzung", nutzer: { ...n.viewer.sitzung.nutzer, rolle: "MIETER" } };
-    for (const a of [n.viewer.sitzung, mieter, editorKey]) {
+    for (const a of [n.viewer.sitzung, mieter, readKey]) {
       for (const aufruf of [
         () => legeInEingangAb(a, [text]),
         () => listeEingang(a),
+        () => holeEingang(a, id, true),
         () => ladeEingangsDatei(a, id),
         () => ordneEingangZu(a, id, { kategorie: "SONSTIGES", ort: "wohnobjekt:x" }),
         () => verwerfeEingang(a, id),
@@ -218,7 +221,31 @@ describe.skipIf(!hatTestDatenbank)("Eingang (Datenbank)", () => {
       }
       expect(await zaehleEingang(a)).toBeNull();
     }
+    // Schreib-Key: Verwerfen und die Datei selbst nur in der Web-Oberfläche; der Zähler gilt nur für die Navigation.
+    expect(await fehlerVon(ladeEingangsDatei(editorKey, id))).toBeInstanceOf(VerbotenFehler);
+    expect(await fehlerVon(verwerfeEingang(editorKey, id))).toBeInstanceOf(VerbotenFehler);
+    expect(await zaehleEingang(editorKey)).toBeNull();
+    expect((await listeEingang(editorKey)).map((e) => e.id)).toEqual([id]);
     expect(await db.eingangsDatei.count()).toBe(1);
+  });
+
+  it("Schreib-Key: ablegen (AuditLog Kanal KEY), lesen mit Textauszug beim Abruf, zuordnen; fremde Einträge 404", async () => {
+    const b = await bestand(n.admin.sitzung);
+    const editorKey: Akteur = { art: "key", nutzer: n.editor.sitzung.nutzer, scope: "WRITE", keyPraefix: "immo_test" };
+    const [id] = (await legeInEingangAb(editorKey, [pdf])).angelegt;
+    const log = await db.auditLog.findFirstOrThrow({ where: { aktion: "eingang-ablegen", objektId: id } });
+    expect(log).toMatchObject({ kanal: "KEY", keyPraefix: "immo_test" });
+
+    const ohne = await holeEingang(editorKey, id);
+    expect(ohne).toMatchObject({ dateiname: "Rechnung.pdf", auszug: null });
+    const mit = await holeEingang(editorKey, id, true);
+    expect(mit.auszug).toContain("Rechnung Heizung");
+    expect(await db.job.count({ where: { typ: JOB_TEXT_AUSLESEN } })).toBe(0); // nichts gespeichert, kein Job
+
+    expect(await fehlerVon(holeEingang(n.admin.sitzung, id))).toBeInstanceOf(NichtGefundenFehler);
+    const dok = await ordneEingangZu(editorKey, id, { kategorie: "RECHNUNG", titel: "Heizung", mietverhaeltnisId: b.mv.id });
+    expect(dok).toMatchObject({ titel: "Heizung", mietverhaeltnisId: b.mv.id });
+    expect(await db.eingangsDatei.count()).toBe(0);
   });
 
   it("Aufräum-Job: entfernt Einträge älter als 30 Tage samt Datei; der Worker plant ihn höchstens täglich", async () => {

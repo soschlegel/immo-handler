@@ -16,7 +16,7 @@ export function nutzungsAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] {
       punkte: [
         "Der Zugang ist persönlich und auf Einladung. Ein Anspruch auf Zugang oder auf bestimmte Funktionen besteht nicht.",
         "Schützen Sie Ihre Zugangsdaten: Konto beim Anmeldedienst bzw. Passwort, zweiten Faktor und Wiederherstellungscodes. Geben Sie sie nicht weiter.",
-        "API-Keys handeln in Ihrem Namen. Geben Sie einem Key nur die nötigen Rechte, bewahren Sie ihn sicher auf und widerrufen Sie ihn, wenn er nicht mehr gebraucht wird oder in falsche Hände geraten sein könnte. Was ein Programm oder KI-Assistent mit Ihrem Key liest oder ändert, verantworten Sie.",
+        "API-Keys handeln in Ihrem Namen. Geben Sie einem Key nur die nötigen Rechte, bewahren Sie ihn sicher auf und widerrufen Sie ihn, wenn er nicht mehr gebraucht wird oder in falsche Hände geraten sein könnte. Was ein Programm oder KI-Assistent mit Ihrem Key liest, ändert, hochlädt oder zuordnet, verantworten Sie; prüfen Sie seine Zuordnungen.",
         "Der Betreiber kann Einladungen zurücknehmen, Rollen ändern und Zugänge sperren.",
       ],
     },

@@ -155,18 +155,39 @@ export async function widerrufeApiKey(akteur: Akteur, id: string) {
  */
 export async function pruefeApiKey(key: string, jetzt: Date = new Date()): Promise<Akteur | null> {
   if (!siehtAusWieKey(key)) return null;
-  const k = await db.apiKey.findUnique({
-    where: { hash: hashKey(key) },
-    select: {
-      id: true,
-      praefix: true,
-      scope: true,
-      laeuftAbAm: true,
-      widerrufenAm: true,
-      zuletztGenutztAm: true,
-      nutzer: { select: { id: true, email: true, name: true, rolle: true } },
-    },
-  });
+  return akteurAusEintrag(await db.apiKey.findUnique({ where: { hash: hashKey(key) }, select: KEY_PRUEFEN }), jetzt);
+}
+
+/**
+ * Akteur zu einem gespeicherten Key (per Id), mit denselben Prüfungen wie `pruefeApiKey` (widerrufen, abgelaufen,
+ * Mieter, Freischaltung, Rolle frisch bestimmt). Für die Upload-Adressen: Beim Einlösen wird der Akteur aus dem Key
+ * der Anforderung neu aufgebaut. Null, wenn der Key nicht mehr gilt.
+ */
+export async function akteurAusApiKeyId(id: string, jetzt: Date = new Date()): Promise<Akteur | null> {
+  return akteurAusEintrag(await db.apiKey.findUnique({ where: { id }, select: KEY_PRUEFEN }), jetzt);
+}
+
+const KEY_PRUEFEN = {
+  id: true,
+  praefix: true,
+  scope: true,
+  laeuftAbAm: true,
+  widerrufenAm: true,
+  zuletztGenutztAm: true,
+  nutzer: { select: { id: true, email: true, name: true, rolle: true } },
+} as const;
+
+type KeyEintrag = {
+  id: string;
+  praefix: string;
+  scope: "READ" | "WRITE";
+  laeuftAbAm: Date | null;
+  widerrufenAm: Date | null;
+  zuletztGenutztAm: Date | null;
+  nutzer: { id: string; email: string; name: string | null; rolle: Akteur["nutzer"]["rolle"] };
+};
+
+async function akteurAusEintrag(k: KeyEintrag | null, jetzt: Date): Promise<Akteur | null> {
   if (!k || !keyIstGueltig(k, jetzt)) return null;
   // Mieter-Konten haben nie Zugang über REST oder MCP, auch nicht mit einem alten Key.
   if (k.nutzer.rolle === "MIETER") return null;

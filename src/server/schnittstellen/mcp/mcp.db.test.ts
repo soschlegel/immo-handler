@@ -62,7 +62,15 @@ const SCHREIBEN = [
   "zaehlerstand",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
-  .concat("update_dokument");
+  .concat(
+    "update_dokument",
+    // Paket „MCP-Upload“: Eingang lesen und zuordnen, hochladen (nur mit Schreib-Key).
+    "liste_eingang",
+    "get_eingang",
+    "ordne_eingang_zu",
+    "upload_dokument",
+    "anfordern_dokument_upload",
+  );
 
 /** Fetch, das direkt den Route-Handler aufruft. */
 async function anRoute(input: string | URL | Request, init?: RequestInit): Promise<Response> {

@@ -175,7 +175,7 @@ async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
   }
 }
 
-function textOptionen(o: Filter | undefined): TextOptionen {
+export function textOptionen(o: Filter | undefined): TextOptionen {
   const zahl = (w: unknown, standard: number, max: number) => (typeof w === "number" ? Math.min(w, max) : standard);
   return { text: o?.text === true, textAb: zahl(o?.textAb, 0, Number.MAX_SAFE_INTEGER), textLaenge: zahl(o?.textLaenge, TEXT_STANDARD, TEXT_MAX) };
 }

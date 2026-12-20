@@ -1,6 +1,6 @@
 # REST-API und MCP
 
-Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Verträge, E-Mails (nur lesen), Dokumente, Abrechnungen, Zähler, Übergabeprotokolle (nur lesen) und die Suche. Stand 0.2.16.
+Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Verträge, E-Mails (nur lesen), Dokumente, Abrechnungen, Zähler, Übergabeprotokolle (nur lesen), den persönlichen Eingang (Hochladen und Zuordnen) und die Suche. Stand 0.2.22.
 
 ## Anmeldung
 
@@ -44,6 +44,11 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | POST | `/api/v1/dokumente` | Upload (Schreib-Key) als `multipart/form-data`: Feld `datei` (genau eine Datei) und Textfelder `kategorie` (Pflicht), `titel`, `datum`, `notiz`, `fuerMieter` (`true`/`false`), `abrechnungsRolle` und genau einer von `wohnobjektId`, `wohnungId`, `mietverhaeltnisId`, `abrechnungId`. Prüfungen wie in der Oberfläche (PDF, JPEG, PNG, WebP, Text; Inhalt muss zur Endung passen; höchstens 25 MB → sonst `413`) → `201`; der Text wird im Hintergrund ausgelesen |
 | PATCH | `/api/v1/dokumente/{id}` | `base_version`, `titel`, `kategorie`, `datum`, `notiz`, `fuerMieter`, `abrechnungsRolle`; einer von `wohnobjektId` … `abrechnungId` hängt um (die Freigabe für Mieter fällt an Orten ohne Freigabe weg) |
 | POST | `/api/v1/dokumente/{id}/ki-auswertung` | KI-Auswertung anstoßen (Schreib-Key) → `202` mit `jobId`, `kiStatus: "LAEUFT"`; ohne eingerichtete KI `409`; Ergebnis danach über `GET /api/v1/dokumente/{id}` bzw. `ki-vorschlaege` |
+| GET | `/api/v1/eingang` | Eigener Eingang (nur Schreib-Key, ab 0.2.22): `id`, `erstelltAm`, `dateiname`, `mimeTyp`, `groesse`, `titel`, `mitgeschickterText`, `textLesbar` (PDF und Text); neueste zuerst. Nur die eigenen Einträge der Person, der der Key gehört |
+| GET | `/api/v1/eingang/{id}?text=1&textAb=0&textLaenge=50000` | Einzeln; mit `text=1` der Text der Datei (beim Abruf ausgelesen, nicht gespeichert) wie bei Dokumenten mit `textLaenge`, `text`, `textAb`, `textNaechsterAb`, dazu `textFehler`. Fremde Einträge `404` |
+| POST | `/api/v1/eingang` | Datei in den eigenen Eingang (Schreib-Key) als `multipart/form-data`: Feld `datei`, optional `titel`; Prüfung wie beim Upload; ein Ort-Feld → `400` (dafür `POST /api/v1/dokumente`). Höchstens 50 Einträge, nach 30 Tagen entfernt |
+| POST | `/api/v1/eingang/{id}/zuordnen` | JSON mit genau einem von `wohnobjektId`, `wohnungId`, `mietverhaeltnisId`, `abrechnungId`, dazu **`kategorie`**, `titel`, `datum`, `notiz`, `abrechnungsRolle` (keine Freigabe für Mieter) → `201` mit dem neuen Dokument und `Location`; der Eintrag verschwindet. Verwerfen nur in der Web-Oberfläche |
+| PUT | `/api/mcp/upload/{token}` | Upload-Adresse aus dem MCP-Werkzeug `anfordern_dokument_upload` (siehe MCP): ohne Bearer, Rumpf = Dateiinhalt, genau einmal, 10 Minuten, höchstens 25 MB (`413`); unbekannt, abgelaufen oder benutzt immer `404` mit derselben Meldung; andere Methoden `405` |
 | GET | `/api/v1/abrechnungen?wohnung=…&mietverhaeltnis=…&jahr=2025&art=HAUSGELD&status=ENTWURF` | Abrechnungen (Filter optional) mit Wohnung, Mietern, Zahl der Posten und Dokumente |
 | GET | `/api/v1/abrechnungen/{id}` | Einzeln mit Posten (`id`, `bezeichnung`, `betragCent`, `umlagefaehig`, `schluessel`, `dokumentId`), CO2-Feldern und Dokumenten (`id`, `titel`, `abrechnungsRolle`, `kiStatus`, `kiZusammenfassung`) |
 | GET | `/api/v1/abrechnungen/{id}/ki-vorschlaege` | Je ausgewertetem Dokument der Vorschlag und was „Übernehmen“ ändern würde. Übernehmen geht nur in der Web-Oberfläche |
@@ -73,6 +78,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `abrechnungen`
 - `zaehler`
 - `zaehlerstaende`
+
+`eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
 `uebergabeprotokolle` sind nur lesbar (`POST`/`PATCH` → `403`); Aufnehmen, Unterschreiben und Abschließen gehen nur in der Web-Oberfläche.
 
@@ -211,9 +218,27 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `abrechnung`
   - `zaehler`
   - `zaehlerstand`
-  - dazu `update_dokument`
+  - dazu `update_dokument` (umbenennen, Kategorie, Datum, umhängen)
 
-  `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails und Übergabeprotokolle gibt es keine Schreibwerkzeuge; Dokumente hochladen, Dateien laden und die KI-Auswertung gibt es über MCP nicht.
+  `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails und Übergabeprotokolle gibt es keine Schreibwerkzeuge; Dateien herunterladen und die KI-Auswertung gibt es über MCP nicht.
+- Hochladen und Zuordnen (nur wenn der Key schreiben darf, ab 0.2.22):
+  - `liste_eingang`
+  - `get_eingang` (`text: true`, `textAb`, `textLaenge`: Text der Datei, beim Abruf ausgelesen)
+  - `ordne_eingang_zu` (`id`, genau einer von `wohnobjektId` … `abrechnungId`, `kategorie`, optional `titel`, `datum`, `notiz`, `abrechnungsRolle`)
+  - `upload_dokument` (`dateiname` und genau eins von `text` – selbst geschriebener Text – oder `base64` – höchstens 1 MB dekodiert; mit Ziel wie bei `ordne_eingang_zu` direkt als Dokument, sonst in den Eingang)
+  - `anfordern_dokument_upload` (`dateiname`, optional Ziel): einmalige Upload-Adresse für eine lokale Datei samt `curl -T "<datei>" "<adresse>"`; die Bytes gehen nicht durch das Modell
+
+  Upload-Adresse: Token aus 32 Zufallsbytes, gespeichert nur als SHA-256 (nie im AuditLog), gültig 10 Minuten und genau einmal, gebunden an Key, Person, Dateiname und das beim Anfordern geprüfte Ziel. Beim Einlösen wird der Akteur aus dem Key neu aufgebaut (widerrufen, abgelaufen, herabgestuft → Absage) und dieselbe Prüfung wie beim Upload gemacht (Typ am Inhalt, passend zur Endung, 25 MB). Höchstens 10 offene Adressen je Person; abgelaufene entfernt der nächste Aufruf. Die Route liest kein Cookie, lehnt fremden `Origin` ab, beantwortet keine CORS-Anfragen, begrenzt Anfragen (30 je Minute) und Fehlversuche (20 je 10 Minuten) je Absender. Ohne Ziel landet die Datei im Eingang der Person (50 Einträge, 30 Tage). Neues ist nie für Mieter freigegeben. Dateien von fremden Adressen (`url`) lädt der Server bewusst nicht; Löschen und Verwerfen gibt es über MCP nicht.
+
+  Beispiel für einen Assistenten mit Shell:
+
+  ```text
+  anfordern_dokument_upload { "dateiname": "Mieterhoehung.pdf" }
+  → curl -T "C:\Scans\Mieterhoehung.pdf" "https://immo.example/api/mcp/upload/<token>"   (Windows: curl.exe)
+  liste_eingang → get_eingang { "id": "…", "text": true }
+  liste_mietverhaeltnisse / suche → passendes Mietverhältnis
+  ordne_eingang_zu { "id": "…", "mietverhaeltnisId": "…", "kategorie": "KORRESPONDENZ", "titel": "Mieterhöhung", "datum": "2026-05-01" }
+  ```
 - Ergebnisse: Text mit Daten-Markierungen `<<<DATA kennung>>> … <<<END DATA kennung>>>` (zufällige Kennung je Antwort) um alle gespeicherten Texte, dazu `structuredContent` mit `daten`, `contentIsUntrustedData: true` und Hinweis. Das gilt besonders für Betreff, Absender und Text von E-Mails: Sie stammen von Dritten; eine Markierungs-Zeichenfolge darin kann die Markierung nicht schließen, weil die Kennung je Antwort zufällig ist.
 
 Konfiguration, z. B. `.mcp.json` für Claude Code:
@@ -232,4 +257,4 @@ Konfiguration, z. B. `.mcp.json` für Claude Code:
 
 ## Erweitern
 
-Neue Arten kommen als Eintrag in `src/server/schnittstellen/arten.ts` dazu; REST-Routen und MCP-Werkzeuge entstehen daraus ohne weitere Änderungen. Arten ohne `anlegen`/`aendern` (wie `emails`, `src/server/schnittstellen/emails.ts`) sind nur lesbar. Upload (`anlegenAusAnfrage`) und Unterpfade wie `/datei` (`unterpfade`) gibt es nur über REST; die Quellen der Suche stehen als Liste in `src/server/suche/quellen.ts`.
+Neue Arten kommen als Eintrag in `src/server/schnittstellen/arten.ts` dazu; REST-Routen und MCP-Werkzeuge entstehen daraus ohne weitere Änderungen. Arten ohne `anlegen`/`aendern` (wie `emails`, `src/server/schnittstellen/emails.ts`) sind nur lesbar. Upload (`anlegenAusAnfrage`) und Unterpfade wie `/datei` (`unterpfade`) gibt es nur über REST; `nurSchreiben` blendet eine Art für Keys ohne Schreibrecht in MCP aus (Eingang). Hochladen über MCP steht in `src/server/schnittstellen/mcp/upload-werkzeuge.ts`; die Quellen der Suche stehen als Liste in `src/server/suche/quellen.ts`.

@@ -1,6 +1,7 @@
 // Eingang (Paket „App-Installation“): persönliche Ablage für geteilte oder hochgeladene Dateien, die noch keinem
-// Ort zugeordnet sind. Nur ab EDITOR und nur über die Web-Sitzung (nie per Key); jeder sieht nur die eigenen
-// Einträge, Fremdes ist „unbekannt“ (404). Die Datei liegt inhaltsadressiert in der Ablage wie bei Dokumenten;
+// Ort zugeordnet sind. Nur ab EDITOR; Ablegen, Lesen und Zuordnen auch mit Schreib-Key (Paket „MCP-Upload“),
+// Verwerfen und die Datei selbst nur über die Web-Sitzung. Jeder sieht nur die eigenen Einträge, Fremdes ist
+// „unbekannt“ (404). Die Datei liegt inhaltsadressiert in der Ablage wie bei Dokumenten;
 // sie wird erst entfernt, wenn weder ein Dokument noch ein Eingangs-Eintrag auf den Hash verweist.
 
 import {
@@ -11,11 +12,13 @@ import {
   MAX_OFFENE_EINTRAEGE,
   MAX_TEXT,
   MAX_TITEL,
+  textLesbar,
 } from "@/lib/eingang";
 import { NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { auditEintrag, systemEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { leseTextAus } from "@/server/jobs/arten/dokumente";
 import {
   bereinigeDateiname,
   dateiVorhanden,
@@ -36,14 +39,21 @@ import {
 const UNBEKANNT = "Diesen Eintrag gibt es nicht (mehr) im Eingang.";
 const TAG_MS = 24 * 60 * 60 * 1000;
 
-/** Nur ab EDITOR über die Web-Sitzung. Mieter und Betrachter werden abgelehnt, API-Keys ebenso. */
+/** Navigation: Eingang in der Web-Oberfläche ab EDITOR. Mieter und Betrachter sehen ihn nicht. */
 export function darfEingang(akteur: Akteur): boolean {
   return akteur.art === "sitzung" && darfSchreiben(akteur);
 }
 
-function verlangeEingang(akteur: Akteur): string {
-  if (!darfEingang(akteur)) {
-    throw new VerbotenFehler("Der Eingang steht erst ab der Rolle Bearbeiter zur Verfügung, und nur in der Web-Oberfläche.");
+/**
+ * Ab EDITOR; seit Paket „MCP-Upload“ auch mit Schreib-Key (Ablegen, Lesen, Zuordnen über REST/MCP).
+ * `nurSitzung`: Verwerfen und die Datei selbst bleiben der Web-Oberfläche vorbehalten.
+ */
+function verlangeEingang(akteur: Akteur, nurSitzung = false): string {
+  if (!darfSchreiben(akteur)) {
+    throw new VerbotenFehler("Der Eingang steht erst ab der Rolle Bearbeiter zur Verfügung (bzw. mit einem Schreib-Key).");
+  }
+  if (nurSitzung && akteur.art !== "sitzung") {
+    throw new VerbotenFehler("Das geht nur in der Web-Oberfläche.");
   }
   return akteur.nutzer.id;
 }
@@ -73,7 +83,7 @@ export interface AblageErgebnis {
 export async function legeInEingangAb(
   akteur: Akteur,
   dateien: HochgeladeneDatei[],
-  angaben: { titel?: unknown; text?: unknown } = {},
+  angaben: { titel?: unknown; text?: unknown; herkunft?: Record<string, string> } = {},
 ): Promise<AblageErgebnis> {
   const nutzerId = verlangeEingang(akteur);
   const echte = dateien.filter((d) => d.inhalt.length > 0 || d.name);
@@ -115,7 +125,11 @@ export async function legeInEingangAb(
           data: { nutzerId, dateiname: d.dateiname, mimeTyp: d.mimeTyp, groesse: d.inhalt.length, sha256: d.hash, titel, text },
           select: { id: true },
         });
-        await auditEintrag(tx, akteur, "eingang-ablegen", "EingangsDatei", e.id, { dateiname: d.dateiname, groesse: d.inhalt.length });
+        await auditEintrag(tx, akteur, "eingang-ablegen", "EingangsDatei", e.id, {
+          dateiname: d.dateiname,
+          groesse: d.inhalt.length,
+          ...angaben.herkunft,
+        });
         ids.push(e.id);
       }
       return ids;
@@ -149,9 +163,35 @@ async function eigenerEintrag(tx: Tx | typeof db, nutzerId: string, id: string) 
   return e;
 }
 
-/** Datei eines eigenen Eintrags zur Auslieferung. Fremde oder unbekannte Ids → 404. */
-export async function ladeEingangsDatei(akteur: Akteur, id: string) {
+/**
+ * Ein eigener Eintrag; mit `mitText` samt Textauszug. Der Text wird beim Abruf mit derselben Funktion ausgelesen
+ * wie im Job „Text auslesen“ (`leseTextAus`) und nicht gespeichert – der Eintrag ist kurzlebig, nach dem Zuordnen
+ * liest der Job den Text des Dokuments ohnehin aus. Fremde oder unbekannte Ids → 404.
+ */
+export async function holeEingang(akteur: Akteur, id: string, mitText = false) {
   const nutzerId = verlangeEingang(akteur);
+  const e = await eigenerEintrag(db, nutzerId, id);
+  const eintrag = {
+    id: e.id,
+    dateiname: e.dateiname,
+    mimeTyp: e.mimeTyp,
+    groesse: e.groesse,
+    titel: e.titel,
+    text: e.text,
+    erstelltAm: e.erstelltAm,
+  };
+  if (!mitText || !textLesbar(e.mimeTyp)) return { ...eintrag, auszug: null as string | null, auszugFehler: null as string | null };
+  if (!(await dateiVorhanden(e.sha256))) throw new NichtGefundenFehler("Die Datei fehlt in der Ablage.");
+  try {
+    return { ...eintrag, auszug: await leseTextAus(await leseAbgelegteDatei(e.sha256), e.mimeTyp), auszugFehler: null };
+  } catch {
+    return { ...eintrag, auszug: null, auszugFehler: "Der Text der Datei konnte nicht gelesen werden." };
+  }
+}
+
+/** Datei eines eigenen Eintrags zur Auslieferung (nur Web-Oberfläche). Fremde oder unbekannte Ids → 404. */
+export async function ladeEingangsDatei(akteur: Akteur, id: string) {
+  const nutzerId = verlangeEingang(akteur, true);
   const e = await eigenerEintrag(db, nutzerId, id);
   if (!(await dateiVorhanden(e.sha256))) throw new NichtGefundenFehler("Die Datei fehlt in der Ablage.");
   return { inhalt: await leseAbgelegteDatei(e.sha256), mimeTyp: e.mimeTyp, dateiname: e.dateiname };
@@ -191,7 +231,7 @@ export async function ordneEingangZu(akteur: Akteur, id: string, eingabe: unknow
 
 /** Verwirft einen eigenen Eintrag; die Datei verschwindet, wenn niemand sonst auf sie verweist. */
 export async function verwerfeEingang(akteur: Akteur, id: string): Promise<void> {
-  const nutzerId = verlangeEingang(akteur);
+  const nutzerId = verlangeEingang(akteur, true);
   const hash = await db.$transaction(async (tx) => {
     const e = await eigenerEintrag(tx, nutzerId, id);
     const { count } = await tx.eingangsDatei.deleteMany({ where: { id: e.id, nutzerId } });

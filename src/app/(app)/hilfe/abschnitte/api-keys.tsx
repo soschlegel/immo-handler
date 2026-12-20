@@ -6,7 +6,7 @@ export const ApiKeys: HilfeAbschnitt = {
   id: "api-keys",
   gruppe: "einrichtung",
   titel: "API-Keys, REST und MCP",
-  kurz: "Zugriff für Programme und KI-Assistenten über REST und MCP.",
+  kurz: "Zugriff für Programme und KI-Assistenten über REST und MCP; Dokumente vom Assistenten zuordnen lassen.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>
@@ -37,9 +37,38 @@ export const ApiKeys: HilfeAbschnitt = {
         Angaben ändern, die Datei herunterladen und die <strong>KI-Auswertung anstoßen</strong>{" "}
         (<code className="font-mono text-xs">POST /api/v1/dokumente/…/ki-auswertung</code>). Abrechnungen samt Posten
         lassen sich lesen, anlegen und ändern, KI-Vorschläge lesen. Einen KI-Vorschlag <strong>übernehmen</strong> geht
-        nur hier in der Oberfläche. Über MCP gibt es Dokumente nur zum Lesen und Ändern – kein Hochladen, keine Datei,
-        keine KI. Die <strong>Suche</strong> steht über <code className="font-mono text-xs">/api/v1/suche?q=…</code> und
-        das MCP-Werkzeug <code className="font-mono text-xs">suche</code> bereit.
+        nur hier in der Oberfläche. Über MCP gibt es keine Datei zum Herunterladen und keine KI-Auswertung. Die{" "}
+        <strong>Suche</strong> steht über <code className="font-mono text-xs">/api/v1/suche?q=…</code> und das
+        MCP-Werkzeug <code className="font-mono text-xs">suche</code> bereit.
+      </p>
+      <p>
+        <strong>Dokumente vom Assistenten zuordnen lassen</strong> (ab 0.2.22): Mit einem Schreib-Key kann ein
+        KI-Assistent Dateien selbst hochladen, lesen und dem richtigen Wohnobjekt, der Wohnung, dem Mietverhältnis oder
+        der Abrechnung zuordnen. Hat er Zugriff auf Ihre Dateien und eine Shell (z. B. Claude Code), fordert er mit{" "}
+        <code className="font-mono text-xs">anfordern_dokument_upload</code> eine einmalige Upload-Adresse an (10
+        Minuten gültig, genau einmal) und lädt die Datei mit <code className="font-mono text-xs">curl</code> direkt hoch;
+        Text, den er selbst schreibt, legt er mit <code className="font-mono text-xs">upload_dokument</code> ab. Ohne
+        Ziel landet die Datei in <strong>Ihrem Eingang</strong> – dort sehen Sie sie auch in der Oberfläche und können
+        sie verwerfen.
+      </p>
+      <ol className="list-decimal space-y-1 pl-5">
+        <li>Sie: „Lade die Scans aus C:\Scans hoch und ordne sie zu.“</li>
+        <li>
+          Assistent: Upload-Adresse anfordern, Datei hochladen, dann{" "}
+          <code className="font-mono text-xs">liste_eingang</code> und{" "}
+          <code className="font-mono text-xs">get_eingang</code> mit Text.
+        </li>
+        <li>
+          Er sucht das Ziel (<code className="font-mono text-xs">liste_mietverhaeltnisse</code>,{" "}
+          <code className="font-mono text-xs">suche</code>) und ordnet mit{" "}
+          <code className="font-mono text-xs">ordne_eingang_zu</code> zu – mit Titel, Kategorie und Datum.
+        </li>
+        <li>Ist er unsicher, lässt er die Datei im Eingang und fragt Sie.</li>
+      </ol>
+      <p>
+        Falsch Zugeordnetes hängt er mit <code className="font-mono text-xs">update_dokument</code> um. Neues ist nie
+        für Mieter freigegeben, Löschen und Verwerfen gehen nur hier. Dateien von fremden Internet-Adressen lädt die App
+        bewusst nicht. Prüfen Sie seine Zuordnungen; alle Schritte stehen mit dem Key-Präfix im Änderungsprotokoll.
       </p>
       <p className="text-gedaempft">
         Höchstens 120 Anfragen je Minute und Key. Änderungen über Keys stehen mit dem Key-Präfix im

@@ -48,6 +48,7 @@ import {
 import { abrechnungen } from "./abrechnungen";
 import { AUFGABEN_ARTEN } from "./aufgaben";
 import { dokumente } from "./dokumente";
+import { eingang } from "./eingang";
 import { emails } from "./emails";
 import { FINANZ_ARTEN } from "./finanzen";
 import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
@@ -73,6 +74,8 @@ export interface Art {
   /** Einzahl für MCP-Werkzeugnamen, z. B. „wohnung“. */
   einzahl: string;
   bezeichnung: string;
+  /** Auch Lesen erst mit Schreibrecht (z. B. Eingang); MCP zeigt die Werkzeuge sonst nicht. */
+  nurSchreiben?: boolean;
   filter: FilterDef[];
   /** Felder beim Anlegen bzw. Ändern (außen). Fehlen sie, ist die Art nur lesbar (z. B. E-Mails). */
   anlegenFelder?: Felder;
@@ -276,6 +279,7 @@ export const ARTEN: readonly Art[] = [
   dokumente,
   abrechnungen,
   ...ZAEHLER_UEBERGABE_ARTEN,
+  eingang,
 ];
 
 export function findeArt(name: string): Art | undefined {

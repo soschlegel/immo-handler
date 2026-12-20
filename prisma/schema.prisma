@@ -54,6 +54,7 @@ model User {
   wiederherstellungsCodes WiederherstellungsCode[]
   mieterZugaenge          MieterZugang[]
   eingangsDateien         EingangsDatei[]
+  uploadAdressen          UploadAdresse[]
 }
 
 model Account {
@@ -142,7 +143,8 @@ model ApiKey {
   erstelltAm       DateTime  @default(now())
   geaendertAm      DateTime  @updatedAt
 
-  nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+  nutzer         User            @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+  uploadAdressen UploadAdresse[]
 
   @@index([nutzerId])
 }
@@ -856,6 +858,28 @@ model EingangsDatei {
   @@index([nutzerId, erstelltAm])
   @@index([sha256])
   @@index([erstelltAm])
+}
+
+/// Einmalige, kurzlebige Upload-Adresse für einen KI-Assistenten (Paket „MCP-Upload“): PUT /api/mcp/upload/<token>.
+/// Gespeichert nur der SHA-256 des Tokens; gebunden an Key, Person, Dateiname und Ziel (ohne Ort = Eingang).
+model UploadAdresse {
+  id         String    @id @default(cuid())
+  /// SHA-256 des Tokens (hex), nie das Token selbst
+  tokenHash  String    @unique
+  nutzerId   String
+  apiKeyId   String
+  dateiname  String
+  /// Ziel und Metadaten wie beim Upload (titel, kategorie, datum, notiz, abrechnungsRolle, <ort>Id); ohne Ort = Eingang
+  ziel       Json?
+  laeuftAbAm DateTime
+  benutztAm  DateTime?
+  erstelltAm DateTime  @default(now())
+
+  nutzer User   @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+  apiKey ApiKey @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@index([nutzerId, laeuftAbAm])
+  @@index([laeuftAbAm])
 }
 
 // ---------------------------------------------------------------------------

@@ -80,7 +80,7 @@ export function datenschutzAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] 
         "Sitzungen: ein Sitzungs-Cookie und der zugehörige Eintrag in der Datenbank mit Ablaufzeit; ist ein zweiter Faktor eingerichtet, sein Geheimnis (verschlüsselt) und die Wiederherstellungscodes (nur als Prüfwert).",
         "API-Keys: Name, Rechte, Ablauf und Zeitpunkt der letzten Nutzung; der Key selbst nur als Prüfwert.",
         "Protokoll (AuditLog): wer wann was angelegt, geändert oder gelöscht hat, über welchen Weg (Web, API-Key oder Hintergrundaufgabe), dazu Anmeldeereignisse wie fehlgeschlagene Passwort-Anmeldungen. Es lässt sich in der App weder ändern noch löschen.",
-        "Persönlicher Eingang: Dateien, die jemand an die App teilt oder dort ablegt, bis sie zugeordnet oder verworfen werden – höchstens 30 Tage, danach entfernt die App sie automatisch.",
+        "Persönlicher Eingang: Dateien, die jemand an die App teilt, dort ablegt oder von einem Programm bzw. KI-Assistenten mit seinem Key hochladen lässt, bis sie zugeordnet oder verworfen werden – höchstens 30 Tage, danach entfernt die App sie automatisch.",
       ],
     },
     {
@@ -109,7 +109,7 @@ export function datenschutzAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] 
           ? ["Google (Gmail): Für den Abruf übermittelt der Server Suchanfragen mit den hinterlegten E-Mail-Adressen an Google und erhält die passenden Nachrichten (siehe „E-Mails aus Gmail“)."]
           : []),
         ...kiEmpfaenger(k.ki),
-        "Programme und KI-Assistenten der eingeladenen Personen: Personen der Verwaltung können API-Keys anlegen, mit denen Programme oder KI-Assistenten über die Programmierschnittstelle (REST bzw. MCP) den Bestand lesen und – mit Schreibrecht – anlegen und ändern, höchstens mit den Rechten der Person. Dabei können auch Mieterdaten und Dokumente an diesen Assistenten bzw. seinen Anbieter gehen. Das geschieht nur auf Veranlassung der jeweiligen Person, die dafür verantwortlich ist. Mieter haben keine API-Keys.",
+        "Programme und KI-Assistenten der eingeladenen Personen: Personen der Verwaltung können API-Keys anlegen, mit denen Programme oder KI-Assistenten über die Programmierschnittstelle (REST bzw. MCP) den Bestand lesen und – mit Schreibrecht – anlegen und ändern, Dateien hochladen (in den persönlichen Eingang der Person oder direkt an einen Ort, über eine einmalige, nach wenigen Minuten verfallende Upload-Adresse) und Dokumente selbst zuordnen, höchstens mit den Rechten der Person. Dabei können auch Mieterdaten und Dokumente an diesen Assistenten bzw. seinen Anbieter gehen. Das geschieht nur auf Veranlassung der jeweiligen Person, die dafür verantwortlich ist. Mieter haben keine API-Keys.",
         "Darüber hinaus bleiben alle Daten auf dem Server des Betreibers. Die App lädt keine Inhalte von Dritten nach (keine fremden Schriften, Skripte oder Bilder) und gibt nichts zu Werbe- oder Analysezwecken weiter.",
       ],
     },

@@ -193,6 +193,20 @@ export function pruefeNeuesDokument(eingabe: unknown) {
 }
 
 /**
+ * Prüft Metadaten und Ziel eines künftigen Dokuments vorab (ab EDITOR), ohne etwas anzulegen: Ort vorhanden,
+ * Rolle und Freigabe erlaubt. Für Upload-Adressen, damit der Assistent Fehler vor dem Hochladen erfährt.
+ */
+export async function pruefeDokumentZiel(akteur: Akteur, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const neu = pruefeNeuesDokument(eingabe);
+  await db.$transaction(async (tx) => {
+    const { freigabeErlaubt } = await pruefeOrt(tx, neu.ort);
+    if (neu.daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
+  });
+  return neu;
+}
+
+/**
  * Legt den Datensatz eines Dokuments zu einer schon abgelegten Datei an, samt Job „Text auslesen“ und AuditLog.
  * In der Transaktion des Aufrufers; der Aufrufer hält die Sperre auf den Hash (`sperreDatei`).
  */
@@ -237,7 +251,12 @@ export async function erzeugeDokument(
  * Legt ein Dokument an: Datei prüfen (Inhalt, Größe), ablegen, Datensatz und Job „Text auslesen“
  * in einer Transaktion.
  */
-export async function legeDokumentAn(akteur: Akteur, eingabe: unknown, datei: HochgeladeneDatei | null) {
+export async function legeDokumentAn(
+  akteur: Akteur,
+  eingabe: unknown,
+  datei: HochgeladeneDatei | null,
+  herkunft?: Record<string, string>,
+) {
   verlangeSchreiben(akteur);
   const neu = pruefeNeuesDokument(eingabe);
   if (!datei || datei.inhalt.length === 0) throw new EingabeFehler({ datei: "Bitte eine Datei auswählen." });
@@ -250,7 +269,7 @@ export async function legeDokumentAn(akteur: Akteur, eingabe: unknown, datei: Ho
     return await db.$transaction(async (tx) => {
       await sperreDatei(tx, hash);
       await legeDateiAb(datei.inhalt);
-      return erzeugeDokument(tx, akteur, neu, { hash, dateiname, mimeTyp: geprueft.mimeTyp, groesse: datei.inhalt.length });
+      return erzeugeDokument(tx, akteur, neu, { hash, dateiname, mimeTyp: geprueft.mimeTyp, groesse: datei.inhalt.length }, herkunft);
     });
   } catch (fehler) {
     await raeumeDateiAuf(hash);

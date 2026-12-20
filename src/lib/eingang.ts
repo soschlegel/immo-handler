@@ -54,6 +54,11 @@ export function ersatzName(mimeTyp: string | null, index: number): string {
   return `geteilt-${index + 1}${endung ? `.${endung}` : ""}`;
 }
 
+/** Textauszug gibt es für PDF und Text; Bilder haben keinen. */
+export function textLesbar(mimeTyp: string): boolean {
+  return mimeTyp === "application/pdf" || mimeTyp === "text/plain";
+}
+
 /** Text kürzen und Zeilenenden vereinheitlichen; leer → null. */
 export function kuerze(wert: unknown, max: number): string | null {
   if (typeof wert !== "string") return null;

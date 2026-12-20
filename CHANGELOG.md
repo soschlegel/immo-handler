@@ -2,6 +2,30 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.22 – 20.12.2026
+
+Ein KI-Assistent kann Dokumente über MCP hochladen, lesen und selbst zuordnen.
+
+### Schnittstellen
+
+- Neue MCP-Werkzeuge (nur mit Schreib-Key): **anfordern_dokument_upload** liefert eine einmalige Upload-Adresse
+  (10 Minuten, genau einmal, höchstens 25 MB) samt `curl`-Befehl – die Datei geht direkt vom Rechner zur App, nicht
+  durch das Modell; **upload_dokument** legt selbst geschriebenen Text oder sehr kleine Dateien (Base64, höchstens
+  1 MB) ab; **liste_eingang**, **get_eingang** (mit Text der Datei) und **ordne_eingang_zu**.
+- Ohne Ziel landet die Datei im Eingang der Person, der der Key gehört; mit Ziel (Wohnobjekt, Wohnung,
+  Mietverhältnis oder Abrechnung samt Titel, Kategorie, Datum, Rolle) direkt als Dokument – mit denselben Prüfungen
+  wie beim Upload in der Oberfläche. Die Server-Anweisungen beschreiben den Ablauf; im Zweifel bleibt die Datei im
+  Eingang.
+- REST: `GET/POST /api/v1/eingang`, `GET /api/v1/eingang/{id}?text=1`, `POST /api/v1/eingang/{id}/zuordnen`.
+- Sicherheit: Token nur als Prüfwert gespeichert, nie im Änderungsprotokoll; unbekannte, abgelaufene und benutzte
+  Adressen bekommen dieselbe Absage; Fehlversuche und Anfragen je Absender begrenzt. Kein Laden von fremden
+  Adressen, kein Löschen oder Verwerfen über MCP, Neues ist nie für Mieter freigegeben.
+
+### Rechtliches
+
+- Datenschutzerklärung und Nutzungsbedingungen nennen das Hochladen und Zuordnen durch Programme und
+  KI-Assistenten (Fassung 2). Ein Test wacht über Cookies, Browser-Speicher und Abrufe nach außen.
+
 ## 0.2.21 – 19.12.2026
 
 Datenschutz, Nutzungsbedingungen und Impressum als öffentliche Seiten.

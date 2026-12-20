@@ -40,6 +40,7 @@ import * as uebergabePdf from "./uebergabe-pdf";
 import * as uebergabeprotokolle from "./uebergabeprotokolle";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as uebersicht from "./uebersicht";
+import * as uploadAdressen from "./upload-adressen";
 import * as vermieterangaben from "./vermieterangaben";
 import * as vertraege from "./vertraege";
 import * as wohnobjekte from "./wohnobjekte";
@@ -219,6 +220,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ],
       ["legeInEingangAb", (a) => eingang.legeInEingangAb(a, [datei], { titel: "x" })],
       ["listeEingang", (a) => eingang.listeEingang(a)],
+      ["holeEingang", (a) => eingang.holeEingang(a, "x", true)],
+      ["legeHochgeladeneDateiAb", (a) => uploadAdressen.legeHochgeladeneDateiAb(a, {}, datei)],
+      ["legeUploadAdresseAn", (a) => uploadAdressen.legeUploadAdresseAn(a, { dateiname: "x.pdf" })],
+      ["pruefeDokumentZiel", (a) => dokumente.pruefeDokumentZiel(a, { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id })],
       ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, "x")],
       ["ordneEingangZu", (a) => eingang.ordneEingangZu(a, "x", { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id })],
       ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, "x")],
@@ -348,6 +353,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt erst den Akteur",
+  "api-keys.ts:akteurAusApiKeyId": "Einlösen einer Upload-Adresse: erzeugt erst den Akteur aus dem Key der Anforderung",
+  "upload-adressen.ts:loeseUploadAdresseEin":
+    "Einlösen per Token ohne Akteur; der Akteur wird aus dem Key der Anforderung neu aufgebaut, die Dienste prüfen erneut (Test upload-adressen.db.test.ts)",
   "dokumente.ts:sperreDatei": "Transaktionshilfe",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",
   "dokumente.ts:erzeugeDokument": "Transaktionshilfe der geprüften Dienste (legeDokumentAn, Eingang, E-Mail)",

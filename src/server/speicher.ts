@@ -66,6 +66,12 @@ function endung(dateiname: string): string {
   return punkt > 0 ? name.slice(punkt + 1).toLowerCase() : "";
 }
 
+/** Passt die Endung des Dateinamens zu irgendeinem erlaubten Typ? (Vorabprüfung, bevor der Inhalt da ist.) */
+export function endungErlaubt(dateiname: string): boolean {
+  const e = endung(dateiname);
+  return Object.values(ENDUNGEN).some((liste) => liste.includes(e));
+}
+
 export type PruefErgebnis = { ok: true; mimeTyp: DateiTyp } | { ok: false; meldung: string };
 
 /**

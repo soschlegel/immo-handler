@@ -28,6 +28,17 @@ export class Begrenzung {
     return { erlaubt: true };
   }
 
+  /** true, wenn die Grenze im laufenden Fenster schon erreicht ist (ohne mitzuzählen). */
+  istErschoepft(schluessel: string, jetzt: number = Date.now()): boolean {
+    const f = this.fenster.get(schluessel);
+    return !!f && jetzt - f.start < this.fensterMs && f.anzahl >= this.grenze;
+  }
+
+  /** Vergisst alle Zähler (für Tests). */
+  leeren(): void {
+    this.fenster.clear();
+  }
+
   private aufraeumen(jetzt: number) {
     for (const [k, f] of this.fenster) if (jetzt - f.start >= this.fensterMs) this.fenster.delete(k);
   }

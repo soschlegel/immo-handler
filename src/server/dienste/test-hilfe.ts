@@ -31,6 +31,7 @@ const TABELLEN = [
   "KiEndpunkt",
   "GmailVerbindung",
   "EingangsDatei",
+  "UploadAdresse",
   "Zaehlerstand",
   "ProtokollFoto",
   "Uebergabeprotokoll",

@@ -123,6 +123,12 @@ describe("Regeln des Proxys", () => {
     for (const p of ["/", "/anmelden", "/einladung/tok", "/sw.js", "/manifest.webmanifest"]) expect(istSeite(p), p).toBe(true);
     for (const p of ["/api/dokumente/x/datei", "/api/auth/callback/github", "/_next/data/x.json"]) expect(istSeite(p), p).toBe(false);
   });
+
+  it("robots.txt und die Upload-Adresse ohne Anmeldung; die Upload-Adresse ohne Seiten-Richtlinie (Paket „MCP-Upload“)", () => {
+    expect(brauchtAnmeldung("/robots.txt")).toBe(false);
+    expect(brauchtAnmeldung("/api/mcp/upload/abc")).toBe(false);
+    expect(istSeite("/api/mcp/upload/abc")).toBe(false);
+  });
 });
 
 describe("dateiRichtlinie", () => {

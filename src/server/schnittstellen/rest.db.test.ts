@@ -176,7 +176,8 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1 (Datenbank)", () => {
     expect((await holeListe("hausverwaltungen", viewerWrite.key)).status).toBe(200);
 
     expect((await hole("wohnungen", "gibt-es-nicht", adminRead.key)).status).toBe(404);
-    expect((await holeListe("eingang", adminRead.key)).status).toBe(404);
+    // Eingang gibt es seit 0.2.22 über die API, aber nur mit Schreib-Key.
+    expect((await holeListe("eingang", adminRead.key)).status).toBe(403);
     expect((await holeListe("api-keys", adminRead.key)).status).toBe(404);
 
     const loeschen = await einzel.DELETE();
