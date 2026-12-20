@@ -54,6 +54,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Ursachen von Google-Fehlern nur über das Feld `ursache` der Fehlerklassen (`src/server/gmail/http.ts`) unterscheiden, nie über Meldungstexte; angezeigt werden nur feste Texte.
 - Gmail-API-Aufrufe nur gedrosselt über `gmailGet`/`imTakt` mit den Kosten laut Dokumentation (`src/server/gmail/takt.ts`), nie direkt über `anfrage`.
 - Neue `overrides` in `package.json` im `CHANGELOG.md` begründen und beim nächsten Update des betroffenen Pakets (z. B. Prisma) prüfen, ob sie entfallen können.
+- Steuerliche Kennzeichen an Buchungen (z. B. § 35a) nie an „steuerrelevant“ koppeln: Vermietung und Selbstnutzung bleiben getrennte Angaben.
+- Mietvertrags-Vorlage: Eine neue Fassung hält die bestehenden Texte wortgleich (Test), sonst eigener Hinweis im `CHANGELOG.md`. Neue Felder der Angaben nur mit Vorgabe (`prefault`/`catch`), damit alte Entwürfe lesbar bleiben.
+- Bilder für PDFs nur über `bildFuerPdf` (`src/server/pdf/bilder.ts`); `sharp` nicht direkt importieren.
+- Tests mit festen Anzahlen (z. B. Zahl der Hilfe-Abschnitte in `src/lib/hilfe/gliederung.test.ts`) bei neuen Einträgen anpassen; neue Prüfungen möglichst ohne feste Zahl schreiben.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
 - Aufzählungen, die mehrere Pakete ergänzen (Arten in `arten.ts`, Werkzeuglisten in Tests, Listen in `docs/api.md`), stehen mit einem Eintrag je Zeile.
