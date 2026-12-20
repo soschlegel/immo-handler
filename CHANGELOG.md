@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.32 – 20.12.2026
+
+- **Notizen zum Aufklappen:** Die Notiz an Wohnobjekt, Einheit, Mietverhältnis, Hausverwaltung, Abrechnung und Dokument
+  steht nicht mehr in voller Länge zwischen den Stammdaten, sondern als eigener Block darunter: eingeklappt mit einer
+  Zeile Vorschau, ein Klick zeigt den ganzen Text. Leere Notizen erscheinen nicht.
+
 ## 0.2.31 – 20.12.2026
 
 - **Buchung an einer selbst genutzten Einheit:** Ist die Einheit am Buchungsdatum selbst genutzt, ist „Steuerrelevant“
