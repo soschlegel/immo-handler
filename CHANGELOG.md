@@ -2,6 +2,32 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.26 – 20.12.2026
+
+Betrieb: Dependabot hält die Abhängigkeiten aktuell; die Funktionsdoku (PDF für Außenstehende) entsteht per Befehl
+aus dem Repository, mit Beispieldaten und frischen Bildern.
+
+### Betrieb
+
+- **Dependabot** (`.github/dependabot.yml`): montags npm, GitHub Actions und das Basis-Image im `Dockerfile`, alle PRs
+  gegen `aufbau`. Minor und Patch je Ökosystem in einer Sammel-PR, zusammengehörige Pakete (Prisma, Next, React, MCP)
+  gemeinsam, offene PRs begrenzt (5/3/2). `next-auth` (festgenagelte Beta) und neue Node-Hauptversionen sind
+  ausgenommen. Umgang mit den PRs: `docs/betrieb/abhaengigkeiten.md`.
+
+### Entwicklung
+
+- **`npm run beispieldaten`**: legt erfundene Beispieldaten in die Entwicklungs-Datenbank – zwei Wohnobjekte,
+  Wohnungen, Mietverhältnisse, Kontakte, Zähler mit Ständen, Abrechnungen mit Dokumenten, E-Mails, Aufgaben,
+  Verträge, Finanzen, Übergabeprotokolle (abgeschlossen auf Papier und Entwurf), Mietvertragsentwurf und einen
+  Zugang für eine Beispiel-Mieterin. Nur wenn der Datenbankname auf `_dev` endet und `NODE_ENV` nicht `production`
+  ist; alles über die Dienste (Prüfungen und AuditLog wie in der App); mehrfach aufrufbar.
+- **`npm run doku`**: Beispieldaten, Bilder mit Playwright über einen eigenen Entwicklungsserver (als Test-Admin und
+  als Mieterin), daraus das PDF `doku/Immobilienverwaltung-Funktionen-<version>.pdf` (Ordner ignoriert). Kein
+  Abschnitt wird über einen Seitenwechsel getrennt. Inhalt gegen den Stand geprüft: neu sind die KI-Endpunkte,
+  das Übergabeprotokoll und der Dokument-Upload über MCP, die KI-Auswertung über REST, der zweite Faktor und die
+  Sicherung vor jeder Schemaänderung; Abschnitte 8 und 9 haben jetzt Bilder.
+- `holeTestAdmin` (Test-Anmeldung) ist für die Beispieldaten herausgelöst; Verhalten unverändert.
+
 ## 0.2.24 – 20.12.2026
 
 Ein KI-Assistent kann Übergabeprotokolle als Entwurf über MCP und REST eintragen, z. B. aus einem alten

@@ -35,3 +35,6 @@ stack.env.*
 # Agenten-Skills (.claude/skills): Protokoll und Bilder
 .agent-run.log
 /.agent-bilder/
+
+# Funktionsdoku (npm run doku): Bilder und PDF
+/doku/
