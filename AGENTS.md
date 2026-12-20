@@ -63,6 +63,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Mail-Anhänge nie ohne Vermerk an der E-Mail verwerfen; Verweise auf Dokumente im Vermerk vertragen gelöschte Ziele.
 - Version und CHANGELOG-Überschrift vergibt der Hauptagent beim Zusammenführen; Sub-Agenten schreiben ihren Eintrag unter `## Unveröffentlicht (<paket>)` und ändern `package.json` nicht.
 - Kein Zugriff auf die laufende Installation des Eigentümers (verbundener MCP-Zugang, REST, Datenbank), auch nicht lesend, außer der Eigentümer hat es für den Einzelfall freigegeben.
+- Externe Programme (z. B. `tesseract`, `pdftoppm`) nur über einen einspeisbaren Aufrufer starten: `execFile` ohne Shell, Argumentliste, schmale Umgebung, Zeitlimit; Tests mit nachgestellten Programmen.
+- Arbeit für den Bestand (Nachläufe) nicht als Massenanlage von Jobs: vormerken und im Worker gestaffelt nachlegen (Muster `planeTexterkennung`).
+- Was der Code lädt, steht in `package.json` (auch optionale Abhängigkeiten), nicht nur als Mitbringsel eines anderen Pakets.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
 - Aufzählungen, die mehrere Pakete ergänzen (Arten in `arten.ts`, Werkzeuglisten in Tests, Listen in `docs/api.md`), stehen mit einem Eintrag je Zeile.
