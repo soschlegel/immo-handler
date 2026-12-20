@@ -66,6 +66,8 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Während der Arbeit nur betroffene Tests und die Typprüfung; die volle Prüfung einmal am Ende.
 - Kleine Dateien mit einer Aufgabe. Wird eine Datei länger als etwa 300 Zeilen, teilen.
 - Berichte kurz: was gebaut, was geprüft (mit Ergebnis), was nicht geprüft, bekannte Schwächen, Commit.
+- In Git Bash keine parallelen Schritte der Form `cd X && (…) & befehl`: der zweite Befehl läuft im Ausgangsordner (so lief einmal eine Prüfung im Hauptrepo). Jeden Befehl mit eigenem `cd` oder als eigenen Hintergrundaufruf starten.
+- `ansehen.mjs` aus Git Bash braucht `MSYS_NO_PATHCONV=1`, sonst wird `/pfad` zu `C:/Program Files/Git/pfad`; aus PowerShell nicht nötig.
 
 ## Abweichungen von den übergreifenden Vorgaben
 
