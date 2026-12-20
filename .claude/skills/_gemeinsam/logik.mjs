@@ -326,10 +326,50 @@ export function checkPagePath(p) {
   return !p.split(/[?#]/)[0].split("/").some((seg) => seg === ".." || seg === ".");
 }
 
-/** Dateiname des Bildes: `einstellungen_390.png`, Startseite `start_390.png`, dunkel `start_390_dunkel.png`. @param {string} p @param {number} width @param {boolean} [dark] */
-export function imageName(p, width, dark = false) {
+/**
+ * Dateiname des Bildes: `einstellungen_390.png`, Startseite `start_390.png`, dunkel `start_390_dunkel.png`, mit
+ * weiterer Anmeldung (`--als mieter`) `start_390_mieter.png` bzw. `start_390_mieter_dunkel.png`.
+ * @param {string} p @param {number} width @param {boolean} [dark] @param {string | null} [als]
+ */
+export function imageName(p, width, dark = false, als = null) {
   const slug = p.replace(/^\//, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
-  return `${slug || "start"}_${width}${dark ? "_dunkel" : ""}.png`;
+  return `${slug || "start"}_${width}${als ? `_${als}` : ""}${dark ? "_dunkel" : ""}.png`;
+}
+
+/**
+ * Was die Anmeldung von `ansehen` tut: ohne `als` die Entwicklungs-Anmeldung (`ansehen.anmeldung`, Feld optional aus
+ * der .env), mit `als` die gleichnamige aus `ansehen.anmeldungen`. Liefert Seite, Knopf, zu füllende Felder (mit
+ * Wert), Vorbereitung und Hinweis — oder einen Fehler (unbekannter Name, fehlende Variable).
+ * @param {Konfiguration["ansehen"]} cfg @param {string | null} als @param {Record<string, string>} env Werte der .env
+ * @returns {{ ok: true, seite: string, knopf: string, felder: { beschriftung: string, wert: string }[],
+ *   vorbereitung: import("./konfiguration.mjs").Programm | null, hinweis: string | null } | { ok: false, error: string }}
+ */
+export function loginPlan(cfg, als, env) {
+  /** @type {{ beschriftung: string, wert?: string, wertAusEnv?: string }[]} */
+  let felder;
+  /** @type {{ seite: string, knopf: string, hinweis?: string, vorbereitung?: import("./konfiguration.mjs").Programm }} */
+  let a;
+  if (als === null) {
+    a = cfg.anmeldung;
+    felder = cfg.anmeldung.feld ? [cfg.anmeldung.feld] : [];
+  } else {
+    const weitere = cfg.anmeldungen ?? {};
+    if (!Object.hasOwn(weitere, als)) {
+      const namen = Object.keys(weitere);
+      return { ok: false, error: `Keine Anmeldung „${als}“ in projekt.json (ansehen.anmeldungen${namen.length ? `: ${namen.join(", ")}` : " fehlt"}).` };
+    }
+    a = weitere[als];
+    felder = weitere[als].felder ?? [];
+  }
+  /** @type {{ beschriftung: string, wert: string }[]} */
+  const gefuellt = [];
+  for (const f of felder) {
+    const wert = f.wertAusEnv === undefined ? f.wert : env[f.wertAusEnv];
+    if (!wert && f.wertAusEnv !== undefined) return { ok: false, error: `${f.wertAusEnv} fehlt in der .env (Wert für das Feld „${f.beschriftung}“).` };
+    if (!wert) return { ok: false, error: `Das Feld „${f.beschriftung}“ hat keinen Wert (projekt.json).` };
+    gefuellt.push({ beschriftung: f.beschriftung, wert });
+  }
+  return { ok: true, seite: a.seite, knopf: a.knopf, felder: gefuellt, vorbereitung: a.vorbereitung ?? null, hinweis: a.hinweis ?? null };
 }
 
 /** Ist die Adresse die Anmeldeseite (oder eine Unterseite davon)? @param {string} pathname @param {string} seite */

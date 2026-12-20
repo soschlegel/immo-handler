@@ -1,0 +1,73 @@
+// Beispieldaten für eine Entwicklungs-Datenbank (Funktionsdoku, Vorführen). Alles läuft über die Dienste mit dem
+// Test-Admin als Akteur, damit Prüfungen und AuditLog wie in der App greifen. Mehrfach aufrufbar: Gibt es das
+// Kenn-Wohnobjekt schon, wird nichts angelegt. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
+
+import type { Akteur } from "@/server/access/regeln";
+import { holeTestAdmin } from "@/server/anmeldung/test-anmeldung";
+import { db } from "@/server/db";
+import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
+import { registriereAlleJobArten } from "@/server/jobs/arten";
+import { KENN_OBJEKT, legeBestandAn } from "./bestand";
+import { legeFinanzenAn } from "./finanzen";
+import { beispieldatenErlaubt } from "./schranke";
+import { legeUebergabenAn, MIETERIN } from "./uebergaben";
+import { legeVorgaengeAn } from "./vorgaenge";
+
+/** Seiten mit Beispielinhalt (Ids der angelegten Datensätze) und die Anmeldung der Beispiel-Mieterin. */
+export interface BeispielStand {
+  neu: boolean;
+  wohnobjekt: string;
+  wohnung: string;
+  mietverhaeltnis: string;
+  abrechnung: string;
+  uebergabeEntwurf: string;
+  mietvertrag: string;
+  mieterin: { email: string; passwort: string };
+}
+
+async function testAdminAkteur(): Promise<Akteur> {
+  const u = await db.$transaction((tx) => holeTestAdmin(tx));
+  return { art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle: "ADMIN" } };
+}
+
+/** Arbeitet die Warteschlange ab (Text der Dokumente auslesen), höchstens `max` Jobs. */
+async function arbeiteJobsAb(max = 50): Promise<void> {
+  registriereAlleJobArten();
+  for (let i = 0; i < max; i++) {
+    const r = await bearbeiteNaechstenJob();
+    if (r === "leer" || r === "zurueckgestellt") return;
+  }
+}
+
+async function leseStand(neu: boolean): Promise<BeispielStand> {
+  const objekt = await db.wohnobjekt.findFirstOrThrow({ where: { name: KENN_OBJEKT }, select: { id: true } });
+  const wohnung = await db.wohnung.findFirstOrThrow({ where: { wohnobjektId: objekt.id, bezeichnung: "WE 1" }, select: { id: true } });
+  const mv = await db.mietverhaeltnis.findFirstOrThrow({ where: { wohnungId: wohnung.id, ende: null }, select: { id: true } });
+  const abrechnung = await db.abrechnung.findFirstOrThrow({ where: { wohnungId: wohnung.id, art: "HAUSGELD" }, select: { id: true }, orderBy: { jahr: "desc" } });
+  const entwurf = await db.uebergabeprotokoll.findFirstOrThrow({ where: { status: "ENTWURF", mietverhaeltnis: { wohnung: { wohnobjektId: objekt.id } } }, select: { id: true } });
+  const vertrag = await db.mietvertragsentwurf.findFirstOrThrow({ where: { mietverhaeltnis: { wohnung: { wohnobjektId: objekt.id } } }, select: { id: true } });
+  return {
+    neu,
+    wohnobjekt: objekt.id,
+    wohnung: wohnung.id,
+    mietverhaeltnis: mv.id,
+    abrechnung: abrechnung.id,
+    uebergabeEntwurf: entwurf.id,
+    mietvertrag: vertrag.id,
+    mieterin: MIETERIN,
+  };
+}
+
+export async function legeBeispieldatenAn(): Promise<BeispielStand> {
+  if (!beispieldatenErlaubt(process.env.NODE_ENV, process.env.DATABASE_URL)) {
+    throw new Error("Beispieldaten nur in eine Entwicklungs-Datenbank (Name auf _dev) und nicht mit NODE_ENV=production.");
+  }
+  if (await db.wohnobjekt.findFirst({ where: { name: KENN_OBJEKT }, select: { id: true } })) return leseStand(false);
+  const a = await testAdminAkteur();
+  const bestand = await legeBestandAn(a);
+  await legeVorgaengeAn(a, bestand);
+  await legeFinanzenAn(a, bestand, new Date().getFullYear());
+  await legeUebergabenAn(a, bestand);
+  await arbeiteJobsAb();
+  return leseStand(true);
+}

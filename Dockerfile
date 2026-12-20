@@ -29,12 +29,14 @@ RUN npm run build && npm run build:worker
 # Prisma-CLI für die Migrationen beim Start, getrennt von den Paketen der App: nur `prisma` und `dotenv`
 # (prisma.config.ts) in den Versionen der Lock-Datei, mit der Schema-Engine; ohne die Oberfläche von Prisma Studio
 # und `prisma dev` (docker/prisma-cli-schlank.mjs). `prisma validate` am Ende prüft, dass die CLI noch startet.
+# Die `overrides` aus package.json gelten auch hier (z. B. eine abgesicherte Version einer Abhängigkeit der CLI).
 # ---------------------------------------------------------------------------
 FROM basis AS prisma-cli
 WORKDIR /opt/prisma
+COPY package.json /tmp/package.json
 COPY package-lock.json /tmp/package-lock.json
 COPY docker/prisma-cli-schlank.mjs /tmp/prisma-cli-schlank.mjs
-RUN node -e "const l=require('/tmp/package-lock.json').packages;const v=n=>l['node_modules/'+n].version;require('fs').writeFileSync('package.json',JSON.stringify({private:true,dependencies:{prisma:v('prisma'),dotenv:v('dotenv')}}))" \
+RUN node -e "const l=require('/tmp/package-lock.json').packages;const v=n=>l['node_modules/'+n].version;const o=require('/tmp/package.json').overrides??{};require('fs').writeFileSync('package.json',JSON.stringify({private:true,dependencies:{prisma:v('prisma'),dotenv:v('dotenv')},overrides:o}))" \
   && npm install --omit=dev --no-audit --no-fund \
   && npm rebuild @prisma/engines prisma \
   && node /tmp/prisma-cli-schlank.mjs /opt/prisma \

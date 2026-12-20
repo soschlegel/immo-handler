@@ -9,9 +9,12 @@
     "typecheck": "prisma generate && next typegen && tsc --noEmit",
     "lint": "eslint",
     "test": "vitest run",
+    "test:browser": "playwright test",
     "build": "prisma generate && next build",
     "build:worker": "esbuild src/worker/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/worker.mjs --external:pg-native --log-level=warning \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "start": "next start",
+    "beispieldaten": "tsx scripts/beispieldaten.ts",
+    "doku": "node scripts/funktionsdoku.mjs",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -31,8 +34,12 @@
     "uqr": "^0.1.3",
     "zod": "^4.6.7"
   },
+  "overrides": {
+    "effect": "^3.22.6"
+  },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "^4.3.3",
     "@types/node": "^26.6.12",
     "@types/pdfkit": "^0.17.7",

@@ -56,8 +56,9 @@ export function MeineDokumente({ dokumente }: { dokumente: MeinDokument[] }) {
                 <div className="flex items-start gap-2.5">
                   <Icon className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
                   <div className="min-w-0">
-                    <span className="block truncate font-medium">{d.titel}</span>
-                    <span className="block truncate text-xs text-gedaempft">
+                    {/* Am Handy umbrechen statt abschneiden: Titel und Datum sollen ganz lesbar sein. */}
+                    <span className="block font-medium break-words sm:truncate">{d.titel}</span>
+                    <span className="block text-xs text-gedaempft sm:truncate">
                       {KATEGORIE_BEZEICHNUNG[d.kategorie]} · {herkunft(d)} · {groesseText(d.groesse)}
                       <span className="sm:hidden">{d.datum ? ` · ${formatiereDatum(d.datum)}` : ""}</span>
                     </span>

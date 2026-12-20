@@ -1,0 +1,211 @@
+// Browser-Durchlauf der wichtigsten Wege: Test-Anmeldung als Admin, Objekt → Wohnung → Mietverhältnis mit Mieter,
+// Dokument hochladen und für Mieter freigeben, Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
+// abschließen, Listen „Wohnungen“ und „Mieter“, Einladungslink für den Mieter, Anmeldung als Mieter und Mieteransicht.
+// Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
+
+import type { Locator, Page } from "@playwright/test";
+import { beobachte, expect, test } from "./fixtures";
+
+test.describe.configure({ mode: "serial" });
+
+// Eindeutige Namen: Der Durchlauf räumt nicht auf und darf mehrfach gegen dieselbe Datenbank laufen.
+const lauf = Date.now().toString(36);
+const objektName = `Haus Durchlauf ${lauf}`;
+const wohnungName = `WE ${lauf}`;
+const mieterName = `Mara Durchlauf${lauf}`;
+const mieterEmail = `mara-${lauf}@example.com`;
+const mieterPasswort = "Mara wohnt im Durchlauf";
+const dokumentTitel = `Mietvertrag ${lauf}`;
+
+let mietverhaeltnisPfad = "";
+let einladungslink = "";
+
+/** Eingabe zur Beschriftung; Pflichtfelder tragen ein „*“ hinter der Beschriftung. */
+function feld(bereich: Page | Locator, beschriftung: string): Locator {
+  const genau = beschriftung.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return bereich.getByLabel(new RegExp(`^${genau}\\*?$`));
+}
+
+/** Test-Anmeldung als Admin (nur gegen eine Datenbank mit Namen auf _dev). */
+async function alsAdmin(page: Page) {
+  await page.goto("/anmelden");
+  await page.getByRole("button", { name: "Als Test-Admin anmelden" }).click();
+  await expect(page).toHaveURL((u) => u.pathname === "/");
+}
+
+/** Füllt den offenen Dialog und schickt ihn ab; wartet, bis er zu ist. */
+async function dialogAbschicken(page: Page, titel: string, felder: Record<string, string>, knopf: string) {
+  const dialog = page.getByRole("dialog", { name: titel });
+  await expect(dialog).toBeVisible();
+  for (const [beschriftung, wert] of Object.entries(felder)) await feld(dialog, beschriftung).fill(wert);
+  await dialog.getByRole("button", { name: knopf, exact: true }).click();
+  return dialog;
+}
+
+test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
+  await alsAdmin(page);
+
+  await page.goto("/wohnobjekte");
+  await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
+  await dialogAbschicken(
+    page,
+    "Wohnobjekt anlegen",
+    { Name: objektName, "Straße und Hausnummer": "Durchlaufweg 7", PLZ: "10115", Ort: "Berlin" },
+    "Anlegen",
+  );
+  await expect(page.getByRole("heading", { level: 1, name: objektName })).toBeVisible();
+
+  await page.getByRole("button", { name: "Wohnung anlegen" }).click();
+  const wohnungDialog = await dialogAbschicken(page, "Wohnung anlegen", { Bezeichnung: wohnungName, Lage: "1. OG rechts", "Wohnfläche (m²)": "62,5" }, "Anlegen");
+  await expect(wohnungDialog).toBeHidden();
+  await page.getByRole("link", { name: wohnungName, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: wohnungName })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Mietverhältnisse" }).click();
+  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
+  const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await expect(mvDialog).toBeVisible();
+  await feld(mvDialog, "Beginn").fill("2025-03-01");
+  await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("820");
+  await feld(mvDialog, "Nebenkosten-Vorauszahlung (€ im Monat)").fill("160");
+  await feld(mvDialog, "Name").fill(mieterName);
+  await feld(mvDialog, "E-Mail").fill(mieterEmail);
+  await mvDialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mvDialog).toBeHidden();
+
+  await page.getByRole("link", { name: mieterName }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: mieterName })).toBeVisible();
+  mietverhaeltnisPfad = new URL(page.url()).pathname;
+});
+
+test("Admin lädt ein Dokument hoch und gibt es für den Mieter frei", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(mietverhaeltnisPfad);
+
+  const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
+  await dokumente.getByRole("button", { name: "Hochladen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
+  await feld(dialog, "Titel").fill(dokumentTitel);
+  await feld(dialog, "Datei").setInputFiles({
+    name: "mietvertrag.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`Mietvertrag ${lauf}\nNur ein Test des Browser-Durchlaufs.\n`, "utf8"),
+  });
+  await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  await dokumente.getByRole("link", { name: dokumentTitel, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: dokumentTitel })).toBeVisible();
+  await page.getByRole("button", { name: "Bearbeiten" }).click();
+  const bearbeiten = page.getByRole("dialog", { name: "Dokument bearbeiten" });
+  await bearbeiten.getByRole("checkbox", { name: /Für Mieter freigeben/ }).check();
+  await bearbeiten.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(bearbeiten).toBeHidden();
+});
+
+test("Admin nimmt ein Übergabeprotokoll auf und schließt es mit Unterschriften auf Papier ab", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(mietverhaeltnisPfad);
+
+  await page.getByRole("button", { name: "Protokoll aufnehmen" }).first().click();
+  const start = page.getByRole("dialog", { name: "Übergabeprotokoll Einzug" });
+  await feld(start, "Datum der Übergabe").fill("2025-03-01");
+  await start.getByRole("button", { name: "Aufnahme beginnen" }).click();
+  await expect(page).toHaveURL(/\/uebergaben\/[^/]+$/);
+
+  const weiter = page.getByRole("button", { name: "Weiter" });
+  const schritt = (n: number, titel: string) => expect(page.getByText(`Schritt ${n} von 6`)).toBeVisible().then(() => expect(page.getByRole("navigation", { name: "Fortschritt" })).toContainText(titel));
+
+  await schritt(1, "Angaben");
+  await feld(page, "Anwesende").fill(`Test-Admin, ${mieterName}`);
+  await weiter.click();
+  await schritt(2, "Zähler");
+  await page.getByRole("checkbox", { name: "Keine Zähler in dieser Wohnung" }).check();
+  await weiter.click();
+  await schritt(3, "Schlüssel");
+  await weiter.click();
+  await schritt(4, "Räume");
+  await weiter.click();
+  await schritt(5, "Zusammenfassung");
+  await weiter.click();
+  await schritt(6, "Unterschriften");
+
+  await page.getByRole("checkbox", { name: /Unterschriften liegen auf Papier vor/ }).check();
+  await feld(page, "Hinweis zu den Unterschriften (Pflicht)").fill(`Unterschrieben von Test-Admin und ${mieterName}.`);
+  await feld(page, "Scan des Papierprotokolls (optional)").selectOption({ label: dokumentTitel });
+  await page.getByRole("button", { name: "Abschließen" }).click();
+  const rueckfrage = page.getByRole("dialog", { name: "Protokoll abschließen?" });
+  await rueckfrage.getByRole("button", { name: "Endgültig abschließen" }).click();
+
+  // Abgeschlossen: statt der Aufnahme die Ansicht mit Druckansicht.
+  await expect(page.getByRole("link", { name: "Druckansicht" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Weiter" })).toHaveCount(0);
+  await expect(page.getByText(/Auf Papier unterschrieben/).first()).toBeVisible();
+});
+
+test("Listen „Wohnungen“ und „Mieter“ zeigen die neuen Einträge", async ({ page }) => {
+  await alsAdmin(page);
+
+  await page.goto("/wohnungen");
+  await expect(page.getByRole("heading", { level: 1, name: "Wohnungen" })).toBeVisible();
+  await expect(page.getByRole("link", { name: wohnungName, exact: true })).toBeVisible();
+
+  await page.goto("/mieter");
+  await expect(page.getByRole("heading", { level: 1, name: "Mieter" })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: mieterName })).toBeVisible();
+});
+
+test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(mietverhaeltnisPfad);
+
+  await page.getByRole("button", { name: "Einladungslink erzeugen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Einladungslink" });
+  const feld = dialog.getByRole("textbox", { name: "Einladungslink" });
+  await expect(feld).toHaveValue(/\/einladung\/.+/);
+  einladungslink = await feld.inputValue();
+  await dialog.getByRole("button", { name: "Fertig" }).click();
+  await expect(page.getByText("Einladung offen bis", { exact: false })).toBeVisible();
+});
+
+test("Mieter setzt sein Passwort, meldet sich an und sieht seine Mieteransicht", async ({ browser, baseURL }) => {
+  // Eigener Browser-Kontext ohne die Sitzung des Admins.
+  const ctx = await browser.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin" });
+  const meldungen: string[] = [];
+  await beobachte(ctx, meldungen);
+  const page = await ctx.newPage();
+  try {
+    await page.goto(new URL(einladungslink).pathname);
+    await feld(page, "Neues Passwort").fill(mieterPasswort);
+    await feld(page, "Passwort wiederholen").fill(mieterPasswort);
+    await page.getByRole("button", { name: "Passwort speichern" }).click();
+    await expect(page).toHaveURL(/\/anmelden\?eingerichtet=1/);
+
+    await feld(page, "E-Mail-Adresse").fill(mieterEmail);
+    await feld(page, "Passwort").fill(mieterPasswort);
+    await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect(page).toHaveURL(/\/mein\/[^/]+$/);
+    await expect(page.getByRole("heading", { level: 1, name: new RegExp(`${objektName} · ${wohnungName}`) })).toBeVisible();
+    await expect(page.getByRole("tabpanel", { name: "Übersicht" }).getByText(mieterName, { exact: true })).toBeVisible();
+
+    await page.getByRole("tab", { name: /^Dokumente/ }).click();
+    await expect(page.getByRole("tabpanel").getByText(dokumentTitel, { exact: true })).toBeVisible();
+
+    await page.getByRole("tab", { name: /^Übergaben/ }).click();
+    await page.getByRole("link", { name: "Ansehen" }).click();
+    await expect(page).toHaveURL(/\/mein\/[^/]+\/uebergaben\/[^/]+$/);
+    await expect(page.getByText(/Auf Papier unterschrieben/).first()).toBeVisible();
+
+    // Verwalterseiten bleiben zu: Mieter landen wieder im eigenen Bereich.
+    await page.goto("/wohnungen");
+    await expect(page).toHaveURL(/\/mein/);
+
+    await page.goto("/mein/konto");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.goto("/mein/hilfe");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(meldungen, "CSP-Verstöße oder Konsolenfehler (Mieter)").toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});

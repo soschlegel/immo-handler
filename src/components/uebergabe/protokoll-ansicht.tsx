@@ -99,16 +99,20 @@ export function ProtokollAnsicht({
                 <tr className="text-xs text-gedaempft">
                   <th className="py-1 pr-3 font-medium">Zähler</th>
                   <th className="py-1 pr-3 font-medium">Nummer</th>
-                  <th className="py-1 pr-3 font-medium">Lage</th>
+                  <th className="hidden py-1 pr-3 font-medium sm:table-cell">Lage</th>
                   <th className="py-1 text-right font-medium">Stand</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-rand">
                 {a.zaehler.map((z) => (
                   <tr key={z.zaehlerId} className="align-top">
-                    <td className="py-1.5 pr-3">{z.art}</td>
+                    <td className="py-1.5 pr-3">
+                      {z.art}
+                      {/* Am Handy steht die Lage unter der Art; vier Spalten schoben den Stand aus dem Bild. */}
+                      {z.lage && <span className="block text-xs text-gedaempft sm:hidden">{z.lage}</span>}
+                    </td>
                     <td className="py-1.5 pr-3 break-all">{z.nummer}</td>
-                    <td className="py-1.5 pr-3">{z.lage ?? "–"}</td>
+                    <td className="hidden py-1.5 pr-3 sm:table-cell">{z.lage ?? "–"}</td>
                     <td className="py-1.5 text-right whitespace-nowrap tabular-nums">
                       <span className="font-medium">{z.stand}</span> {z.einheit}
                       {z.notiz && <span className="block text-xs whitespace-normal text-gedaempft">{z.notiz}</span>}

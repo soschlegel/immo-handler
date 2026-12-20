@@ -15,7 +15,11 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Vor jeder Arbeit le
 | Typprüfung | `npm run typecheck` |
 | Lint | `npm run lint` |
 | Unit-Tests | `npm test` (einzelne Datei: `npx vitest run pfad`) |
+| Browser-Durchlauf | `npm run test:browser` (Playwright, `e2e/`; startet `npm run dev` gegen `DATABASE_URL` mit Namen auf `_dev`, legt Testdaten an; einmalig `npx playwright install chromium`) |
+| Test-Mieter (Entwicklung) | `node node_modules/tsx/dist/cli.mjs scripts/test-mieter.ts <email> <passwort>` (legt Mieter mit Zugang an oder setzt das Passwort zurück; nur mit der Schranke der Test-Anmeldung) |
 | Build | `npm run build` (Worker fürs Image gebündelt: `npm run build:worker` → `dist/worker.mjs`) |
+| Beispieldaten | `npm run beispieldaten` (nur in eine Datenbank auf `_dev`; mehrfach aufrufbar, legt nichts doppelt an; Mieterin `erika.mustermann@example.com` / `Erika wohnt gern im Lindenhof`) |
+| Funktionsdoku (PDF für Außenstehende) | `npm run doku` (Beispieldaten, Bilder über einen eigenen Entwicklungsserver auf dem Port der `.env` – vorher `npm run dev` beenden –, PDF nach `doku/`, ignoriert); nur neu setzen: `npm run doku -- --nur-pdf` |
 | Image lokal bauen | `docker buildx build -t immo-local/app:dev .` (ein Image für App und Worker, nie pushen) |
 | Produktivstack lokal | `docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file stack.env -p immo-local up -d --build --wait` (eigener `DATA_ROOT`, Vorlage `stack.env.example`) |
 
@@ -25,7 +29,7 @@ Pakete über die Skills unter `.claude/skills/` (Ausgabe je Schritt eine Zeile, 
 
 - Einrichten (Worktree, Branch, Datenbanken, `.env`, Port): `node .claude/skills/paket-einrichten/einrichten.mjs <paket>`
 - Prüfen (Prisma-Schema, Typprüfung, Lint, Vitest): `node .claude/skills/paket-pruefen/pruefen.mjs [--nur <pfad>]`
-- Ansehen (angemeldet, Bilder nach `.agent-bilder/`, je Seite eine Zeile zu CSP-Verstößen und Konsolenfehlern): `node .claude/skills/ansehen/ansehen.mjs / /hilfe [--dunkel] [--streng]`
+- Ansehen (angemeldet, Bilder nach `.agent-bilder/`, je Seite eine Zeile zu CSP-Verstößen und Konsolenfehlern): `node .claude/skills/ansehen/ansehen.mjs / /hilfe [--dunkel] [--streng]`; als Mieter: `node .claude/skills/ansehen/ansehen.mjs /mein /mein/konto --als mieter`
 - Abschließen (erst mit `--trocken`): `node .claude/skills/paket-abschliessen/abschliessen.mjs <paket> --trocken`
 
 Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills“ im Brain-Topic „Allgemeine Vorgaben“). Projektwerte (Präfix `immo`, Branch `aufbau`, Ports, Prüfschritte, Anmeldung für `ansehen` …) stehen nur in `.claude/skills/projekt.json`, die übernommene Vorlagen-Version in `.claude/skills/VORLAGE_VERSION`. Änderungen an den Skills gehen zuerst in die Vorlage und kommen dann per `node <vorlage>/abgleich.mjs <repo> --uebernehmen` hierher; `node <vorlage>/abgleich.mjs <repo>` zeigt Abweichungen (Exit 1). Hier nur `projekt.json` von Hand ändern.

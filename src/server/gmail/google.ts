@@ -157,8 +157,16 @@ export async function sucheNachrichten(
   return { ids, weiter: typeof j.nextPageToken === "string" && j.nextPageToken ? j.nextPageToken : null };
 }
 
-function pruefeId(id: string): string {
-  if (!/^[A-Za-z0-9_-]{1,200}$/.test(id)) throw new GoogleAbgelehntFehler("Ungültige Id von Gmail.", 200);
+/** Höchstlänge einer Anhang-Id. Gmail liefert dafür lange base64url-Werte (mehrere hundert Zeichen), anders als bei Nachrichten. */
+export const MAX_ANHANG_ID = 4000;
+
+/** Id als Pfadteil: nur base64url-Zeichen und begrenzte Länge (nichts von Gmail geht ungeprüft in eine Adresse). */
+export function istGmailId(id: string, max = 200): boolean {
+  return id.length >= 1 && id.length <= max && /^[A-Za-z0-9_-]+$/.test(id);
+}
+
+function pruefeId(id: string, max = 200): string {
+  if (!istGmailId(id, max)) throw new GoogleAbgelehntFehler("Ungültige Id von Gmail.", 200);
   return id;
 }
 
@@ -175,7 +183,7 @@ export async function leseAnhang(
   ziele: GoogleZiele = aktuelleZiele(),
 ): Promise<Buffer> {
   const j = await gmailGet<{ data?: unknown }>(
-    `messages/${pruefeId(nachrichtId)}/attachments/${pruefeId(anhangId)}`,
+    `messages/${pruefeId(nachrichtId)}/attachments/${pruefeId(anhangId, MAX_ANHANG_ID)}`,
     accessToken,
     MAX_ANHANG,
     ziele,

@@ -68,6 +68,18 @@
       "knopf": "Als Test-Admin anmelden",
       "hinweis": "Datenbankname muss auf _dev enden, NODE_ENV nicht production."
     },
+    "anmeldungen": {
+      "mieter": {
+        "seite": "/anmelden",
+        "felder": [
+          { "beschriftung": "E-Mail-Adresse", "wert": "test-mieter@example.com" },
+          { "beschriftung": "Passwort", "wert": "Test-Mieter wohnt hier" }
+        ],
+        "knopf": "Anmelden",
+        "vorbereitung": { "node": ["node_modules/tsx/dist/cli.mjs", "scripts/test-mieter.ts", "test-mieter@example.com", "Test-Mieter wohnt hier"] },
+        "hinweis": "Der Test-Mieter entsteht per scripts/test-mieter.ts (nur Entwicklung: Datenbankname auf _dev, NODE_ENV nicht production)."
+      }
+    },
     "ausblendenCss": "nextjs-portal{display:none!important}"
   }
 }

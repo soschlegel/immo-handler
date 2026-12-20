@@ -7,6 +7,11 @@ node_modules
 .next
 dist
 coverage
+# Browser-Durchlauf (npm run test:browser)
+e2e
+playwright.config.ts
+test-results
+playwright-report
 daten
 src/generated
 .env*

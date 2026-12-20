@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // Skill ansehen: Entwicklungsserver (Befehl aus projekt.json) des aktuellen
-// Worktrees oder Hauptrepos starten, über die Entwicklungs-Anmeldung anmelden,
-// Seiten in drei Breiten fotografieren, je Seite CSP-Verstöße und
-// Konsolenfehler melden und den Server samt Kindprozessen beenden — auch bei
-// Fehlern. Aufruf siehe SKILL.md.
+// Worktrees oder Hauptrepos starten, über die Entwicklungs-Anmeldung (oder mit
+// --als <name> über eine weitere Anmeldung) anmelden, Seiten in drei Breiten
+// fotografieren, je Seite CSP-Verstöße und Konsolenfehler melden und den Server
+// samt Kindprozessen beenden — auch bei Fehlern. Aufruf siehe SKILL.md.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { Run, SKILLS_REPO, killTree, ladeKonfiguration, portInUse, programm, readEnvFile, requireFrom, worktreeRoot } from "../_gemeinsam/ablauf.mjs";
-import { checkPagePath, devPort, imageName, isLoginPath, parseArgs } from "../_gemeinsam/logik.mjs";
+import { checkPagePath, devPort, imageName, isLoginPath, loginPlan, parseArgs } from "../_gemeinsam/logik.mjs";
 import { bewerteBrowserMeldungen, ordneBrowserMeldungen } from "../_gemeinsam/meldungen.mjs";
 
 const WIDTHS = [390, 900, 1440];
@@ -22,12 +22,13 @@ function fail(/** @type {string} */ msg) {
 
 const konfig = ladeKonfiguration();
 const cfg = konfig.ansehen;
-const args = parseArgs(process.argv.slice(2), { flags: ["--dunkel", "--streng"] });
+const args = parseArgs(process.argv.slice(2), { flags: ["--dunkel", "--streng"], options: ["--als"] });
 if ("error" in args) fail(args.error ?? "");
 const pages = args.positional;
 const dark = args.flags.has("--dunkel");
 const strict = args.flags.has("--streng");
-if (pages.length === 0) fail("Aufruf: ansehen.mjs <pfad…> [--dunkel] [--streng]");
+const als = args.options["--als"] ?? null;
+if (pages.length === 0) fail("Aufruf: ansehen.mjs <pfad…> [--dunkel] [--streng] [--als <name>]");
 for (const p of pages) if (!checkPagePath(p)) fail(`Ungültiger Seitenpfad ${p} (muss mit / beginnen).`);
 
 const root = await worktreeRoot(process.cwd());
@@ -36,12 +37,9 @@ const dotenv = readEnvFile(path.join(root, ".env"));
 const port = devPort(dotenv, konfig);
 if (port === null) fail(`Kein gültiger Port (${konfig.ports.variablen.join(" oder ")}) in ${path.join(root, ".env")}.`);
 if (await portInUse(/** @type {number} */ (port))) fail(`Port ${port} ist schon belegt — läuft noch ein Server dieses Worktrees?`);
-/** @type {string | null} */
-let loginValue = null;
-if (cfg.anmeldung.feld) {
-  loginValue = dotenv[cfg.anmeldung.feld.wertAusEnv] ?? null;
-  if (!loginValue) fail(`${cfg.anmeldung.feld.wertAusEnv} fehlt in ${path.join(root, ".env")} (Wert für das Anmeldefeld).`);
-}
+const plan = loginPlan(cfg, als, dotenv);
+if (!plan.ok) fail(plan.error);
+const anmeldung = /** @type {Extract<ReturnType<typeof loginPlan>, { ok: true }>} */ (plan);
 
 // Playwright aus dem Worktree, sonst aus dem Checkout der Skills (Hauptrepo).
 /** @type {typeof import("playwright")} */
@@ -55,7 +53,7 @@ const { chromium } = /** @type {typeof import("playwright")} */ (playwright);
 if (!existsSync(chromium.executablePath())) fail("Chromium für Playwright fehlt — einmal `npx playwright install chromium` ausführen.");
 
 const base = `http://localhost:${port}`;
-const run = new Run(root, `ansehen ${pages.join(" ")}${dark ? " --dunkel" : ""}${strict ? " --streng" : ""}`);
+const run = new Run(root, `ansehen ${pages.join(" ")}${dark ? " --dunkel" : ""}${strict ? " --streng" : ""}${als ? ` --als ${als}` : ""}`);
 const outDir = path.join(root, OUT_DIR);
 mkdirSync(outDir, { recursive: true });
 
@@ -99,11 +97,17 @@ async function beobachte(ctx, page, sammlung) {
 const images = [];
 /** @type {import("playwright").Browser | null} */
 let browser = null;
+// Werte der .env ausdrücklich setzen: Variablen der aufrufenden Shell
+// (etwa DATABASE_URL) sollen nicht gewinnen. Gilt für Server und Vorbereitung.
+const env = { ...process.env, ...dotenv, ...konfig.prozessEnv, ...cfg.serverEnv, PORT: String(port) };
 try {
+  if (anmeldung.vorbereitung) {
+    // Etwa ein Konto für die Entwicklung anlegen, mit dem sich die weitere Anmeldung meldet (projekt.json).
+    const [cmd, cmdArgs] = programm(anmeldung.vorbereitung, root, { port: /** @type {number} */ (port) });
+    const ok = await run.step(`Vorbereitung ${als}`, cmd, cmdArgs, { cwd: root, env, timeoutMs: 5 * 60_000 });
+    if (!ok) throw new Error("abbruch");
+  }
   const started = await run.task(`Server auf Port ${port}`, async () => {
-    // Werte der .env ausdrücklich setzen: Variablen der aufrufenden Shell
-    // (etwa DATABASE_URL) sollen nicht gewinnen.
-    const env = { ...process.env, ...dotenv, ...konfig.prozessEnv, ...cfg.serverEnv, PORT: String(port) };
     const [cmd, cmdArgs] = programm(cfg.server, root, { port: /** @type {number} */ (port) });
     run.write(`\n--- Server: ${[cmd, ...cmdArgs].join(" ")} (in ${root})\n`);
     const child = spawn(cmd, cmdArgs, { cwd: root, env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: process.platform !== "win32" });
@@ -129,8 +133,8 @@ try {
   });
   if (!started.ok) throw new Error("abbruch");
 
-  const { seite, knopf, feld, hinweis } = cfg.anmeldung;
-  const login = await run.task("Entwicklungs-Anmeldung", async () => {
+  const { seite, knopf, felder, hinweis } = anmeldung;
+  const login = await run.task(als ? `Anmeldung als ${als}` : "Entwicklungs-Anmeldung", async () => {
     // Deutsche Browser-Oberfläche: Datumsfelder zeigen dann TT.MM.JJJJ statt mm/dd/yyyy.
     browser = await chromium.launch({ args: ["--lang=de-DE"] });
     const ctx = await browser.newContext({ locale: "de-DE", timezoneId: "Europe/Berlin" });
@@ -140,11 +144,28 @@ try {
       page.setDefaultTimeout(180_000);
       await page.goto(`${base}${seite}`);
       if (isLoginPath(new URL(page.url()).pathname, seite)) {
-        if (feld) await page.getByLabel(feld.beschriftung).fill(/** @type {string} */ (loginValue));
-        const button = page.getByRole("button", { name: knopf });
+        // Genaue Beschriftung zuerst: „Anmelden“ soll nicht „Mit GitHub anmelden“ treffen.
+        const genau = async (/** @type {import("playwright").Locator} */ exakt, /** @type {import("playwright").Locator} */ ungefaehr) =>
+          (await exakt.count()) > 0 ? exakt.first() : ungefaehr.first();
+        for (const f of felder) {
+          const eingabe = await genau(page.getByLabel(f.beschriftung, { exact: true }), page.getByLabel(f.beschriftung));
+          if ((await eingabe.count()) === 0) throw new Error(`Kein Feld „${f.beschriftung}“ auf ${seite}${hinweis ? ` — ${hinweis}` : ""}`);
+          await eingabe.fill(f.wert);
+        }
+        const button = await genau(page.getByRole("button", { name: knopf, exact: true }), page.getByRole("button", { name: knopf }));
         if ((await button.count()) === 0) throw new Error(`Kein Knopf „${knopf}“ auf ${seite}${hinweis ? ` — ${hinweis}` : ""}`);
-        await button.first().click();
-        await page.waitForURL((u) => !isLoginPath(u.pathname, seite) || u.searchParams.has("fehler") || u.searchParams.has("error"));
+        await button.click();
+        // Abgelehnt: entweder Umleitung mit ?fehler / ?error oder eine Fehlermeldung im Formular (role="alert").
+        const formularFehler = page.locator("form").getByRole("alert").first();
+        const umgeleitet = page.waitForURL((u) => !isLoginPath(u.pathname, seite) || u.searchParams.has("fehler") || u.searchParams.has("error"));
+        const gemeldet = formularFehler.waitFor();
+        // Das jeweils andere Warten endet spätestens beim Schließen der Seite mit einem Fehler; der zählt nicht.
+        umgeleitet.catch(() => {});
+        gemeldet.catch(() => {});
+        await Promise.race([umgeleitet, gemeldet]);
+        if (isLoginPath(new URL(page.url()).pathname, seite) && (await formularFehler.count()) > 0) {
+          throw new Error(`Anmeldung abgelehnt: ${(await formularFehler.innerText()).trim()}${hinweis ? ` — ${hinweis}` : ""}`);
+        }
       }
       if (isLoginPath(new URL(page.url()).pathname, seite)) throw new Error(`Anmeldung abgelehnt (${new URL(page.url()).search}).`);
       return await ctx.storageState();
@@ -176,7 +197,7 @@ try {
           await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
           // Etwa Overlays der Entwicklerwerkzeuge, die sonst Inhalt verdecken (projekt.json, ausblendenCss).
           if (cfg.ausblendenCss) await page.addStyleTag({ content: cfg.ausblendenCss }).catch(() => {});
-          const file = path.join(outDir, imageName(p, width, dark));
+          const file = path.join(outDir, imageName(p, width, dark, als));
           await page.screenshot({ path: file, fullPage: true });
           images.push(file);
           const csp = await page.evaluate(() => /** @type {string[]} */ (/** @type {any} */ (window).__agentCsp ?? [])).catch(() => []);

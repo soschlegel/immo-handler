@@ -13,6 +13,7 @@ import {
   imageName,
   isLoginPath,
   isProtectedDatabase,
+  loginPlan,
   packageDatabaseName,
   parseEnv,
   parseProcessLines,
@@ -197,11 +198,62 @@ describe("Argumente für pruefen und ansehen", () => {
     expect(checkPagePath("/a/../b")).toBe(false);
     expect(imageName("/", 390)).toBe("start_390.png");
     expect(imageName("/hilfe", 1440, true)).toBe("hilfe_1440_dunkel.png");
+    expect(imageName("/mein", 390, false, "mieter")).toBe("mein_390_mieter.png");
+    expect(imageName("/mein", 390, true, "mieter")).toBe("mein_390_mieter_dunkel.png");
   });
   it("erkennt die Anmeldeseite", () => {
     expect(isLoginPath("/anmelden", "/anmelden")).toBe(true);
     expect(isLoginPath("/login/callback", "/login")).toBe(true);
     expect(isLoginPath("/anmeldenx", "/anmelden")).toBe(false);
     expect(isLoginPath("/", "/anmelden")).toBe(false);
+  });
+});
+
+describe("loginPlan", () => {
+  const cfg = structuredClone(k.ansehen);
+  cfg.anmeldung = { seite: "/anmelden", knopf: "Als Test-Admin anmelden", feld: { beschriftung: "E-Mail", wertAusEnv: "ADMIN_EMAIL" } };
+  cfg.anmeldungen = {
+    mieter: {
+      seite: "/login",
+      knopf: "Anmelden",
+      felder: [
+        { beschriftung: "E-Mail", wert: "m@example.com" },
+        { beschriftung: "Passwort", wertAusEnv: "MIETER_PASSWORT" },
+      ],
+      vorbereitung: { npm: ["run", "konto"] },
+      hinweis: "nur Entwicklung",
+    },
+  };
+
+  it("ohne --als: die Entwicklungs-Anmeldung, Feld aus der .env", () => {
+    expect(loginPlan(cfg, null, { ADMIN_EMAIL: "a@example.com" })).toEqual({
+      ok: true,
+      seite: "/anmelden",
+      knopf: "Als Test-Admin anmelden",
+      felder: [{ beschriftung: "E-Mail", wert: "a@example.com" }],
+      vorbereitung: null,
+      hinweis: null,
+    });
+    expect(loginPlan(k.ansehen, null, {})).toMatchObject({ ok: true, felder: [] });
+  });
+  it("mit --als: Felder mit festem Wert oder aus der .env, Vorbereitung und Hinweis", () => {
+    expect(loginPlan(cfg, "mieter", { MIETER_PASSWORT: "geheim" })).toEqual({
+      ok: true,
+      seite: "/login",
+      knopf: "Anmelden",
+      felder: [
+        { beschriftung: "E-Mail", wert: "m@example.com" },
+        { beschriftung: "Passwort", wert: "geheim" },
+      ],
+      vorbereitung: { npm: ["run", "konto"] },
+      hinweis: "nur Entwicklung",
+    });
+  });
+  it("meldet unbekannte Namen und fehlende Werte", () => {
+    expect(loginPlan(cfg, "vermieter", {})).toEqual({ ok: false, error: expect.stringContaining("ansehen.anmeldungen: mieter") });
+    expect(loginPlan(k.ansehen, "mieter", {})).toEqual({ ok: false, error: expect.stringContaining("ansehen.anmeldungen fehlt") });
+    expect(loginPlan(cfg, "toString", {})).toMatchObject({ ok: false });
+    expect(loginPlan(cfg, "mieter", {})).toEqual({ ok: false, error: expect.stringContaining("MIETER_PASSWORT fehlt") });
+    expect(loginPlan(cfg, null, {})).toEqual({ ok: false, error: expect.stringContaining("ADMIN_EMAIL fehlt") });
   });
 });

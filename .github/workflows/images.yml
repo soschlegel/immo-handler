@@ -59,14 +59,71 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
+      # Nur Abhängigkeiten, die ins Image kommen; bricht bei bekannten Lücken ab Stufe „high“ ab.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npx prisma migrate deploy
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
 
+  browser:
+    # Browser-Durchlauf (npm run test:browser, e2e/): Entwicklungsserver gegen eine eigene Datenbank, Test-Anmeldung als
+    # Admin, Objekt bis Übergabeprotokoll, Mieteransicht; ohne CSP-Verstöße und Konsolenfehler. Die Test-Anmeldung gibt
+    # es nur, wenn der Datenbankname auf _dev endet und NODE_ENV nicht production ist — deshalb immo_dev.
+    name: Browser-Durchlauf
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: immo
+          POSTGRES_PASSWORD: immo
+          POSTGRES_DB: immo_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U immo -d immo_dev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://immo:immo@localhost:5432/immo_dev
+      # Nur für den Durchlauf, kein echtes Geheimnis.
+      AUTH_SECRET: ci-nur-fuer-tests-kein-geheimnis
+      AUTH_URL: http://localhost:3000
+      PORT: "3000"
+      ADMIN_EMAILS: admin@example.com
+      DATA_DIR: ${{ github.workspace }}/daten
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - name: Bericht und Spuren bei Fehlern
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-durchlauf
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   image:
     name: Image
-    needs: checks
+    needs: [checks, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
