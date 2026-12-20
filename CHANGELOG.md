@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (textki)
+## 0.2.35 – 20.12.2026
 
 Nachzug zur Texterkennung: erkannter Text an die KI, Anstoß über MCP, TIFF-Dateien.
 
