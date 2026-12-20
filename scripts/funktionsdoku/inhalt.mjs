@@ -92,7 +92,7 @@ export function schreibeInhalt(s, { version, stand }) {
   s.block(() => {
     s.titel("5  E-Mails der Hausverwaltung");
     s.absatz(
-      "Auf Wunsch liest die App ein Gmail-Postfach mit – nur lesend und nur die Nachrichten von hinterlegten Adressen wie Hausverwaltung, Mietern und Ansprechpartnern. Die E-Mails erscheinen beim passenden Haus oder Mietverhältnis, Anhänge werden als Dokumente abgelegt.",
+      "Auf Wunsch liest die App ein Gmail-Postfach mit – nur lesend und nur die Nachrichten von hinterlegten Adressen wie Hausverwaltung, Mietern und Ansprechpartnern. Die E-Mails erscheinen beim passenden Haus oder Mietverhältnis, Anhänge werden als Dokumente abgelegt – Signaturbilder und Logos nicht, und ein schon vorhandenes Dokument nicht ein zweites Mal. Altbestand räumt ein Administrator unter „Postfach › Bereinigen“ auf: mit Vorschau, Auswahl und Bestätigung, nichts geschieht automatisch.",
     );
     s.bild("postfach", 430);
   });

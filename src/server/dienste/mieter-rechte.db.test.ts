@@ -29,6 +29,7 @@ import * as grundsteuer from "./grundsteuer";
 import * as hausverwaltungen from "./hausverwaltungen";
 import * as kiEndpunkte from "./ki-endpunkte";
 import * as kontakte from "./kontakte";
+import * as mailBereinigung from "./mail-bereinigung";
 import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mieter-test-hilfe";
 import * as mietvertraege from "./mietvertraege";
 import * as mieterZugang from "./mieter-zugang";
@@ -189,6 +190,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeEmail", (a) => emails.holeEmail(a, "unbekannt")],
       ["ordneEmailZu", (a) => emails.ordneEmailZu(a, "unbekannt", 1, {})],
       ["loescheEmail", (a) => emails.loescheEmail(a, "unbekannt")],
+      ["listeBereinigungsKandidaten", (a) => mailBereinigung.listeBereinigungsKandidaten(a)],
+      ["bereinigeDokumente", (a) => mailBereinigung.bereinigeDokumente(a, { art: "bilder", ids: ["x"] })],
       ["listeRegeln", (a) => emailRegeln.listeRegeln(a)],
       ["legeRegelAn", (a) => emailRegeln.legeRegelAn(a, { muster: "x@example.com" })],
     ["aendereRegel", (a) => emailRegeln.aendereRegel(a, "unbekannt", 1, { muster: "x@example.com" })],
@@ -400,7 +403,6 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "eingang.ts:raeumeEingangAuf": "Aufräumjob des Workers, kein Akteur",
   "email-regeln.ts:leseZiel": "reine Eingabeprüfung",
   "emails.ts:emailBedingung": "reine Filterfunktion",
-  "emails.ts:leseUebersprungene": "reine Lesehilfe",
   "emails.ts:haengeAnhaengeUm": "Transaktionshilfe von ordneEmailZu (bereits geprüft)",
   "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
   "kontakte.ts:leseKontaktOrt": "reine Eingabeprüfung",

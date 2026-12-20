@@ -70,6 +70,8 @@ function ergebnisText(v: GmailVerbindungAnsicht): string | null {
   if (!e) return null;
   const teile = [`${e.neu ?? 0} neu`, `${e.vorhanden ?? 0} schon vorhanden`];
   if (e.anhaengeUebersprungen) teile.push(`${e.anhaengeUebersprungen} Anhang/Anhänge übersprungen`);
+  if (e.bilderUebersprungen) teile.push(`${e.bilderUebersprungen} eingebettete(s) Bild(er) nicht abgelegt`);
+  if (e.anhaengeDoppelt) teile.push(`${e.anhaengeDoppelt} Anhang/Anhänge schon vorhanden`);
   if (e.vollstaendig === false) teile.push("Abruf wird fortgesetzt");
   return teile.join(", ");
 }

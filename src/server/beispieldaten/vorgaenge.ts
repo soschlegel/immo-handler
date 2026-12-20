@@ -6,6 +6,7 @@ import { legeAufgabeAn } from "@/server/dienste/aufgaben";
 import { legeDokumentAn } from "@/server/dienste/dokumente";
 import { legeVertragAn } from "@/server/dienste/vertraege";
 import type { AusgewerteteNachricht } from "@/server/gmail/nachricht";
+import { musterPng } from "@/server/gmail/muster-bilder";
 import { speichereNachricht } from "@/server/gmail/speichern";
 import { NICHT_ZUGEORDNET, type Zuordnung } from "@/server/gmail/zuordnung";
 import type { Bestand } from "./bestand";
@@ -104,11 +105,14 @@ export async function legeVorgaengeAn(a: Akteur, b: Bestand) {
     { mietverhaeltnisId: b.mvErika.id, kategorie: "MIETVERTRAG", titel: "Mietvertrag Mustermann", datum: "2022-03-01", fuerMieter: true },
     await pdf("mietvertrag-mustermann.pdf", "Anna Beispiel", "Wohnraummietvertrag", ["Mietsache: Lindenallee 12, WE 1, 22041 Hamburg", "Mieter: Erika und Max Mustermann", "Beginn: 01.04.2022"]),
   );
+  const hausordnung = await pdf("hausordnung.pdf", HV, "Hausordnung Lindenhof", ["Ruhezeiten 22 bis 6 Uhr.", "Die Heizung im Treppenhaus nicht abdrehen.", "Fahrräder in den Fahrradkeller."]);
   await legeDokumentAn(
     a,
     { wohnobjektId: b.linden.id, kategorie: "SONSTIGES", titel: "Hausordnung Lindenhof", datum: "2021-06-01", fuerMieter: true },
-    await pdf("hausordnung.pdf", HV, "Hausordnung Lindenhof", ["Ruhezeiten 22 bis 6 Uhr.", "Die Heizung im Treppenhaus nicht abdrehen.", "Fahrräder in den Fahrradkeller."]),
+    hausordnung,
   );
+  // Versehentlich zweimal hochgeladen (Kandidat der Bereinigung „doppelte Dokumente“).
+  await legeDokumentAn(a, { wohnobjektId: b.linden.id, kategorie: "SONSTIGES", titel: "hausordnung", datum: "2021-06-01" }, hausordnung);
   await legeDokumentAn(
     a,
     { wohnobjektId: b.linden.id, kategorie: "KORRESPONDENZ", titel: "Protokoll Eigentümerversammlung 2026", datum: "2026-06-18" },
@@ -134,15 +138,37 @@ export async function legeVorgaengeAn(a: Akteur, b: Bestand) {
     messageId: null,
     text,
     anhaenge,
-    eingebetteteBilder: 0,
   });
   const ohneLaden = async () => Buffer.alloc(0);
   const wirtschaftsplan = await beispielPdf(HV, "Wirtschaftsplan 2027", ["Hausgeld WE 1 ab 01.01.2027: 325,00 EUR monatlich."]);
   await speichereNachricht(
     mail("etv", ["Hausverwaltung Nordlicht", "info@nordlicht-hv.example"], "Wirtschaftsplan 2027 und Hausgeld", "2026-12-15T09:12:00Z",
       "Sehr geehrte Eigentümer,\n\nanbei der beschlossene Wirtschaftsplan 2027. Das Hausgeld ändert sich ab Januar.\n\nMit freundlichen Grüßen\nThomas Lang",
-      [{ dateiname: "wirtschaftsplan-2027.pdf", mimeTyp: "application/pdf", groesse: wirtschaftsplan.length, attachmentId: null, daten: wirtschaftsplan }]),
+      [{ dateiname: "wirtschaftsplan-2027.pdf", mimeTyp: "application/pdf", groesse: wirtschaftsplan.length, attachmentId: null, daten: wirtschaftsplan, einbettung: null }]),
     zu({ wohnobjektId: b.linden.id, hausverwaltungId: b.hv.id }),
+    ohneLaden,
+  );
+  // Outlook-artige Antwort: Signaturbild (image001.png, per cid: im Text) und der Wirtschaftsplan noch einmal angehängt.
+  // Das Bild wird nicht abgelegt, das PDF liegt schon am Wohnobjekt: beides steht als Vermerk an der E-Mail.
+  const signatur = musterPng(180, 60, 12_000, 7);
+  await speichereNachricht(
+    mail("etv-nachtrag", ["Hausverwaltung Nordlicht", "info@nordlicht-hv.example"], "AW: Wirtschaftsplan 2027 und Hausgeld", "2026-12-16T10:30:00Z",
+      "Sehr geehrte Eigentümer,\n\nzur Sicherheit noch einmal der Wirtschaftsplan im Anhang.\n\nMit freundlichen Grüßen\nThomas Lang\nHausverwaltung Nordlicht GmbH",
+      [
+        { dateiname: "image001.png", mimeTyp: "image/png", groesse: signatur.length, attachmentId: null, daten: signatur, einbettung: "cid-verweis" },
+        { dateiname: "wirtschaftsplan-2027.pdf", mimeTyp: "application/pdf", groesse: wirtschaftsplan.length, attachmentId: null, daten: wirtschaftsplan, einbettung: null },
+      ]),
+    zu({ wohnobjektId: b.linden.id, hausverwaltungId: b.hv.id }),
+    ohneLaden,
+  );
+  // Altbestand wie vor der Erkennung eingebetteter Bilder: ein als Anhang gesendetes Signaturbild wurde Dokument
+  // (Kandidat der Bereinigung unter Postfach › Bereinigen).
+  const altLogo = musterPng(200, 80, 14_000, 11);
+  await speichereNachricht(
+    mail("rauchmelder-rueckfrage", ["Klaus Kehr", "kehr@example.com"], "Re: Termin Rauchmelder-Wartung", "2026-11-29T07:45:00Z",
+      "Guten Morgen,\n\nder 14. Januar passt, ich komme gegen 9 Uhr.\n\nGruß\nKlaus Kehr",
+      [{ dateiname: "logo-kehr.png", mimeTyp: "image/png", groesse: altLogo.length, attachmentId: null, daten: altLogo, einbettung: null }]),
+    zu({ wohnobjektId: b.linden.id, kontaktId: b.hausmeister.id, stufe: "kontakt" }),
     ohneLaden,
   );
   const heizungMail = await speichereNachricht(

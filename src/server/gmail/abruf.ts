@@ -32,6 +32,10 @@ export interface AbrufErgebnis {
   neu: number;
   vorhanden: number;
   anhaengeUebersprungen: number;
+  /** eingebettete Bilder (Signaturen, Logos), nicht als Dokument abgelegt */
+  bilderUebersprungen: number;
+  /** Anhänge, deren Inhalt am selben Ort schon als Dokument liegt (kein zweites Dokument) */
+  anhaengeDoppelt: number;
   nichtPassend: number;
   adressen: number;
   vollstaendig: boolean;
@@ -50,6 +54,8 @@ async function protokolliere(tx: Prisma.TransactionClient, v: { id: string; adre
     adresse: v.adresse,
     neu: e.neu,
     anhaengeUebersprungen: e.anhaengeUebersprungen,
+    bilderUebersprungen: e.bilderUebersprungen,
+    anhaengeDoppelt: e.anhaengeDoppelt,
     ...(e.vollstaendig ? {} : { vollstaendig: false }),
   });
 }
@@ -84,7 +90,7 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
     const token = accessToken;
 
     const adressen = (await suchAdressen([v.adresse])).map((a) => a.adresse);
-    ergebnis = { neu: 0, vorhanden: 0, anhaengeUebersprungen: 0, nichtPassend: 0, adressen: adressen.length, vollstaendig: true };
+    ergebnis = { neu: 0, vorhanden: 0, anhaengeUebersprungen: 0, bilderUebersprungen: 0, anhaengeDoppelt: 0, nichtPassend: 0, adressen: adressen.length, vollstaendig: true };
     const e = ergebnis;
     if (adressen.length > 0) {
       const liste = new Set(adressen);
@@ -131,6 +137,8 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
             if (g.neu) e.neu++;
             else e.vorhanden++;
             e.anhaengeUebersprungen += g.uebersprungen.length;
+            e.bilderUebersprungen += g.bilder;
+            e.anhaengeDoppelt += g.doppelt;
           }
           if (!treffer.weiter) break;
           seite = treffer.weiter;

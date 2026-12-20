@@ -6,6 +6,7 @@ import { hatOrtAngabe, leseOrt, ORT_FELD, ortFelder, ortVon, type Ort, type OrtF
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { leseVermerke, type AnhangVermerk } from "@/lib/email-vermerke";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN } from "@/server/jobs/warteschlange";
@@ -56,6 +57,8 @@ export interface EmailFilter {
   q?: string;
   seite?: number;
   proSeite?: number;
+  /** statt `seite`: ab diesem Eintrag (REST und MCP blättern mit offset) */
+  offset?: number;
 }
 
 /** ILIKE-Suche; % und _ gelten als Zeichen, nicht als Platzhalter. */
@@ -91,7 +94,7 @@ export async function listeEmails(akteur: Akteur, f: EmailFilter = {}) {
     where,
     select: LISTEN_FELDER,
     orderBy: [{ datum: "desc" }, { id: "asc" }],
-    skip: (seite - 1) * proSeite,
+    skip: f.offset !== undefined ? Math.max(Math.floor(f.offset), 0) : (seite - 1) * proSeite,
     take: proSeite,
   });
   return { eintraege, gesamt, seite, seiten };
@@ -133,14 +136,15 @@ export async function holeEmail(akteur: Akteur, id: string) {
     },
   });
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
-  return { ...e, uebersprungeneAnhaenge: leseUebersprungene(e.uebersprungeneAnhaenge) };
+  return { ...e, uebersprungeneAnhaenge: await mitVerweisen(leseVermerke(e.uebersprungeneAnhaenge)) };
 }
 
-export function leseUebersprungene(wert: unknown): { name: string; grund: string }[] {
-  if (!Array.isArray(wert)) return [];
-  return wert
-    .filter((x): x is { name: string; grund: string } => typeof x?.name === "string" && typeof x?.grund === "string")
-    .map((x) => ({ name: x.name, grund: x.grund }));
+/** Vermerke mit dem verwiesenen Dokument (Titel); gelöschte Dokumente → null. */
+async function mitVerweisen(vermerke: AnhangVermerk[]) {
+  const ids = [...new Set(vermerke.map((v) => v.dokumentId).filter((x): x is string => x !== null))];
+  const docs = ids.length ? await db.dokument.findMany({ where: { id: { in: ids } }, select: { id: true, titel: true } }) : [];
+  const nachId = new Map(docs.map((d) => [d.id, d]));
+  return vermerke.map((v) => ({ ...v, dokument: v.dokumentId ? (nachId.get(v.dokumentId) ?? null) : null }));
 }
 
 function gleicherOrt(a: Ort | null, b: Ort | null): boolean {

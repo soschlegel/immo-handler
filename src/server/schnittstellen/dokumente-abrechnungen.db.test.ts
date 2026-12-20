@@ -109,8 +109,9 @@ describe.skipIf(!hatTestDatenbank)("Dokumente, Abrechnungen und Suche über REST
     await alleJobs();
 
     const l = await json(await liste.GET(anfrage(`dokumente?wohnung=${b.wohnung.id}&kategorie=RECHNUNG`, lese), ctx({ art: "dokumente" })));
-    expect(l.daten.map((d: { id: string }) => d.id)).toEqual([neu.id]);
-    expect(l.daten[0]).not.toHaveProperty("text");
+    expect(l.daten.eintraege.map((d: { id: string }) => d.id)).toEqual([neu.id]);
+    expect(l.daten).toMatchObject({ gesamt: 1, offset: 0, weiter: null, hinweis: null });
+    expect(l.daten.eintraege[0]).not.toHaveProperty("text");
     expect((await liste.GET(anfrage("dokumente?wohnobjekt=x&wohnung=y", lese), ctx({ art: "dokumente" }))).status).toBe(400);
     expect((await liste.GET(anfrage("dokumente?kategorie=QUATSCH", lese), ctx({ art: "dokumente" }))).status).toBe(400);
 
@@ -161,7 +162,7 @@ describe.skipIf(!hatTestDatenbank)("Dokumente, Abrechnungen und Suche über REST
     expect((await patch(schreib, { base_version: 3, wohnungId: b.wohnung.id, mietverhaeltnisId: b.mv.id })).status).toBe(400);
 
     // Liste mit untergeordneten Orten: das Dokument hängt jetzt am Mietverhältnis
-    const listeIds = async (q: string) => (await json(await liste.GET(anfrage(`dokumente?${q}`, lese), ctx({ art: "dokumente" })))).daten.map((d: { id: string }) => d.id);
+    const listeIds = async (q: string) => (await json(await liste.GET(anfrage(`dokumente?${q}`, lese), ctx({ art: "dokumente" })))).daten.eintraege.map((d: { id: string }) => d.id);
     expect(await listeIds(`wohnung=${b.wohnung.id}`)).toEqual([]);
     expect(await listeIds(`wohnung=${b.wohnung.id}&mitUntergeordneten=1`)).toEqual([neu.id]);
     expect(await listeIds(`wohnobjekt=${b.objekt.id}&mitUntergeordneten=true`)).toEqual([neu.id]);

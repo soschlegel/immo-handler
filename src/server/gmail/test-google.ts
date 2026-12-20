@@ -9,8 +9,13 @@ export interface ScheinAnhang {
   name: string;
   mime: string;
   inhalt: Buffer;
-  /** eingebettetes Bild mit Content-ID (Signatur) */
+  /** eingebettetes Bild mit Content-ID und „inline“ (Signatur wie bei Gmail/Apple Mail) */
   cid?: string;
+  /**
+   * Wie Outlook/Exchange und zitierende Antworten: Content-ID, aber `Content-Disposition: attachment`; das Bild liegt
+   * in multipart/related beim HTML-Teil, der es mit `cid:` anzeigt (Name meist image001.png).
+   */
+  outlookCid?: string;
 }
 
 export interface ScheinNachricht {
@@ -67,23 +72,31 @@ function teil(mime: string, daten: Buffer, kopf: { name: string; value: string }
 }
 
 export function alsGmail(n: ScheinNachricht) {
+  const liste = n.anhaenge ?? [];
+  const outlook = liste.filter((a) => a.outlookCid);
+  let html = n.html;
+  if (outlook.length > 0) html = `${html ?? `<p>${n.text ?? ""}</p>`}${outlook.map((a) => `<img src="cid:${a.outlookCid}">`).join("")}`;
   const textTeile = [];
   if (n.text !== undefined) textTeile.push(teil("text/plain", Buffer.from(n.text), [{ name: "Content-Type", value: 'text/plain; charset="UTF-8"' }]));
-  if (n.html !== undefined) textTeile.push(teil("text/html", Buffer.from(n.html), [{ name: "Content-Type", value: "text/html; charset=UTF-8" }]));
-  const anhaenge = (n.anhaenge ?? []).map((a, i) =>
-    teil(
-      a.mime,
-      a.inhalt,
-      a.cid
+  if (html !== undefined) textTeile.push(teil("text/html", Buffer.from(html), [{ name: "Content-Type", value: "text/html; charset=UTF-8" }]));
+  const kopfVon = (a: ScheinAnhang) =>
+    a.outlookCid
+      ? [
+          { name: "Content-ID", value: `<${a.outlookCid}>` },
+          { name: "Content-Disposition", value: `attachment; filename="${a.name}"; size=${a.inhalt.length}` },
+        ]
+      : a.cid
         ? [
             { name: "Content-ID", value: `<${a.cid}>` },
             { name: "Content-Disposition", value: `inline; filename="${a.name}"` },
           ]
-        : [{ name: "Content-Disposition", value: `attachment; filename="${a.name}"` }],
-      a.name,
-      `anh-${n.id}-${i}`,
-    ),
-  );
+        : [{ name: "Content-Disposition", value: `attachment; filename="${a.name}"` }];
+  const alsTeil = (a: ScheinAnhang) => teil(a.mime, a.inhalt, kopfVon(a), a.name, `anh-${n.id}-${liste.indexOf(a)}`);
+  const alternative = { mimeType: "multipart/alternative", filename: "", headers: [], body: { size: 0 }, parts: textTeile };
+  const textBlock =
+    outlook.length > 0
+      ? { mimeType: "multipart/related", filename: "", headers: [], body: { size: 0 }, parts: [alternative, ...outlook.map(alsTeil)] }
+      : alternative;
   return {
     id: n.id,
     threadId: `t-${n.id}`,
@@ -100,7 +113,7 @@ export function alsGmail(n: ScheinNachricht) {
         { name: "Message-ID", value: `<${n.id}@schein>` },
       ],
       body: { size: 0 },
-      parts: [{ mimeType: "multipart/alternative", filename: "", headers: [], body: { size: 0 }, parts: textTeile }, ...anhaenge],
+      parts: [textBlock, ...liste.filter((a) => !a.outlookCid).map(alsTeil)],
     },
   };
 }

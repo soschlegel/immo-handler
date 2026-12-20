@@ -44,9 +44,26 @@ export const EmailsGmail: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Anhänge</strong> (PDF, JPEG, PNG, WebP, Text bis 25 MB) werden Dokumente der Kategorie Korrespondenz am selben
-        Ort wie die Mail. Andere Anhänge werden mit Name und Grund an der E-Mail vermerkt; eingebettete Bilder (Logos,
-        Signaturen) werden übersprungen. Angezeigt wird nur der Text einer Mail – Links sind nicht anklickbar, Bilder werden
-        nie geladen.
+        Ort wie die Mail. Andere Anhänge werden mit Name und Grund an der E-Mail vermerkt. Angezeigt wird nur der Text
+        einer Mail – Links sind nicht anklickbar, Bilder werden nie geladen.
+      </p>
+      <p>
+        <strong>Eingebettete Bilder</strong> (Signaturen, Logos, Symbole) werden kein Dokument: Bilder unter 4 KB immer,
+        sonst Bilder, die die Mail im Text anzeigt oder als „eingebettet“ kennzeichnet (auch Outlook-Namen wie
+        image001.png), wenn sie höchstens 400 Pixel groß sind. Größere Bilder bleiben Anhänge – etwa ein in den Text
+        eingefügtes Foto oder ein Handyfoto. Was nicht abgelegt wurde, steht aufklappbar unter den Anhängen der E-Mail.
+      </p>
+      <p>
+        <strong>Schon vorhandene Anhänge</strong>: Liegt derselbe Inhalt am selben Ort schon als Dokument (z. B. ein
+        weitergeleitetes oder in der Antwort erneut angehängtes PDF), entsteht kein zweites Dokument; die E-Mail verweist
+        auf das vorhandene. An einem anderen Ort wird der Anhang wie bisher abgelegt, mit dem Hinweis, wo es ihn schon gibt.
+      </p>
+      <p>
+        <strong>Bereinigen</strong> (nur Administratoren, <strong>Postfach › Bereinigen</strong>): Die Seite listet
+        Signaturbilder, die vor dieser Erkennung als Dokumente abgelegt wurden (klein oder dasselbe Bild in mindestens drei
+        E-Mails), und doppelte Dokumente am selben Ort – mit Vorschau. Gelöscht wird nur, was Sie auswählen und
+        bestätigen; verwendete oder bearbeitete Dokumente (Beleg, Vertrag, Abrechnung, Freigabe, Exposé, KI, Notiz,
+        umbenannt, umgehängt) erscheinen dort nie. An der E-Mail bleibt ein Vermerk.
       </p>
       <p>
         <strong>Klappt das Verbinden nicht</strong>, nennt der Abschnitt Gmail den Grund und was zu tun ist: Häkchen bei
