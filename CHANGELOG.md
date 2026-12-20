@@ -7,6 +7,13 @@ Alle nennenswerten Änderungen, neueste zuerst.
 Betrieb: Dependabot hält die Abhängigkeiten aktuell; die Funktionsdoku (PDF für Außenstehende) entsteht per Befehl
 aus dem Repository, mit Beispieldaten und frischen Bildern.
 
+### Behoben
+
+- **Gmail-Abruf brach mit „Ungültige Id von Gmail“ ab**, sobald eine Mail einen Anhang hatte: Die Längenprüfung
+  ließ für Anhang-Ids nur 200 Zeichen zu, echte Ids von Gmail sind mehrere hundert Zeichen lang. Neu bis 4000
+  Zeichen, weiterhin nur base64url-Zeichen. Aufgefallen beim ersten Abruf gegen ein echtes Postfach; der
+  nachgestellte Google-Dienst der Tests lieferte kurze Ids.
+
 ### Betrieb
 
 - **Dependabot** (`.github/dependabot.yml`): montags npm, GitHub Actions und das Basis-Image im `Dockerfile`, alle PRs
