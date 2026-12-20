@@ -37,6 +37,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Jede Dienstfunktion bekommt als erstes Argument einen `Akteur` und prüft über `src/server/access`. Schreibende Funktionen tragen in derselben Transaktion ins AuditLog ein.
 - Jede neue Dienstfunktion wird in `src/server/dienste/mieter-rechte.db.test.ts` eingetragen (Mieter müssen abgelehnt werden).
 - Migrationen sind rein ergänzend. Eine Migration je Paket.
+- Kein `prisma format` über das ganze Schema (es formatiert die Datei um); neue Felder von Hand ausrichten.
+- Vor einer Migration an Status- oder Abschluss-Feldern die CHECK-Bedingungen in den bisherigen Migrationen suchen (`CONSTRAINT`); sie stehen nicht im Prisma-Schema.
+- Felder, die nur ein Mensch ändern darf (z. B. die Freigabe für Mieter), fehlen in den Feldlisten von REST und MCP; der Dienst lehnt sie für Key-Akteure zusätzlich ab, ein Test deckt beide Wege ab.
 - Geldbeträge als ganze Cent (`Int`), nie als Gleitkommazahl. Datumswerte ohne Uhrzeit als `@db.Date`.
 - Test-Anmeldung (ohne OAuth) gibt es nur, wenn `NODE_ENV` nicht `production` ist **und** der Datenbankname auf `_dev`, `_test` oder `_e2e` endet.
 - Version: `package.json` je Paket in der Patch-Stelle erhöhen; Eintrag in `CHANGELOG.md` und, wenn für Anwender sichtbar, in der Hilfe (`src/app/(app)/hilfe`).
