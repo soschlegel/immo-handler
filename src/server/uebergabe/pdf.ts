@@ -1,14 +1,15 @@
 // Setzt ein abgeschlossenes Übergabeprotokoll als PDF (Paket „Protokoll als PDF“): Angaben, Zählerstände, Schlüssel,
 // Räume mit Zustand und Fotos, Bemerkungen, beide Unterschriften als Bild. Daten wie in der Ansicht (`ProtokollAnsicht`);
-// die Bilddaten liefert der Dienst. WebP-Fotos kann pdfkit nicht einbetten: Sie erscheinen als Platzhalter.
+// die Bilddaten liefert der Dienst (ab 0.2.30 verkleinert und WebP umgewandelt, src/server/pdf/bilder.ts). Fehlen
+// die Daten eines Fotos (WebP ohne sharp, unlesbar), erscheint ein Platzhalter.
 
 import { papierSatz } from "@/lib/uebergabe";
 import type { ProtokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
 import { FARBE, GROESSE, PdfSatz, type BildKachel, type UnterschriftsFeld } from "@/server/pdf/satz";
 
 export interface ProtokollBilder {
-  /** Fotos nach Id (Inhalt und Typ wie abgelegt). */
-  fotos: Map<string, { inhalt: Uint8Array; mimeTyp: string }>;
+  /** Fotos nach Id: Inhalt fürs PDF (null = nicht einbettbar) und Typ wie abgelegt. */
+  fotos: Map<string, { inhalt: Uint8Array | null; mimeTyp: string }>;
   unterschriften: { vermieter?: Uint8Array; mieter?: Uint8Array };
 }
 
@@ -31,7 +32,7 @@ function kacheln(fotos: ProtokollAnsicht["fotosAllgemein"], bilder: ProtokollBil
       datei?.mimeTyp === "image/webp"
         ? `WebP-Foto „${f.dateiname}“ – im PDF nicht darstellbar, in der App beim Protokoll ansehen.`
         : `Foto „${f.dateiname}“ ließ sich nicht einbetten – in der App beim Protokoll ansehen.`;
-    return { daten: datei && datei.mimeTyp !== "image/webp" ? datei.inhalt : undefined, beschriftung: f.beschriftung ?? undefined, platzhalter };
+    return { daten: datei?.inhalt ?? undefined, beschriftung: f.beschriftung ?? undefined, platzhalter };
   });
 }
 

@@ -90,6 +90,7 @@ export async function macheBilder({ repo, port, ziel, stand, log }) {
       },
     ],
     ["mietvertrag", `/mietvertraege/${s.mietvertrag}`, 1440],
+    ["expose", `/wohnungen/${s.exposeWohnung}?reiter=expose`, 1440],
   ];
   const mieterin = [
     ["mieterportal", `/mein/${s.mietverhaeltnis}`, 900],

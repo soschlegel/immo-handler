@@ -44,6 +44,21 @@ export function schreibeInhalt(s, { version, stand }) {
     s.bild("mietverhaeltnis", 430);
   });
 
+  // ── Exposé ────────────────────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("2a  Exposé für die Neuvermietung");
+    s.absatz(
+      "Wird eine Wohnung oder ein Haus frei, entsteht das Exposé direkt an der Einheit: Fotos in der gewünschten Reihenfolge mit Titelbild, Grundriss, Beschreibung, Ausstattung, Lage, Miete und Kontakt. Daraus setzt die App ein PDF zum Weitergeben; einen öffentlichen Link gibt es nicht.",
+    );
+    s.punkte([
+      "Fotos vom Handy aus Kamera oder Galerie, mehrere auf einmal; im PDF werden sie verkleinert.",
+      "Energieausweis-Angaben (Pflichtangaben für Anzeigen) am Gebäude; fehlen sie, weist die App vor dem Erzeugen deutlich darauf hin.",
+      "Ein virtueller 3D-Rundgang erscheint als Link und QR-Code; Miete und Kontakt schlägt die App aus den vorhandenen Daten vor.",
+      "Ein KI-Assistent kann den Beschreibungstext aus den Daten vorschlagen und eintragen; Angaben zu Mietern kommen nie ins Exposé.",
+    ]);
+    s.bild("expose", 430);
+  });
+
   // ── Abrechnungen ──────────────────────────────────────────────────────────
   s.block(() => {
     s.titel("3  Abrechnungen");

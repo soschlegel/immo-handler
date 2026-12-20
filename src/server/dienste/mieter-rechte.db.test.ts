@@ -20,6 +20,8 @@ import * as darlehen from "./darlehen";
 import * as dokumente from "./dokumente";
 import * as eingang from "./eingang";
 import * as emailRegeln from "./email-regeln";
+import * as energieausweise from "./energieausweise";
+import * as expose from "./expose";
 import * as emails from "./emails";
 import * as finanzAuswahl from "./finanz-auswahl";
 import * as gmailVerbindung from "./gmail-verbindung";
@@ -53,7 +55,7 @@ type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
 /** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
 const SCHREIBEND =
-  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte)/;
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere)/;
 
 describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
   const n = mitNutzern();
@@ -86,6 +88,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const uf = { foto: await db.protokollFoto.create({ data: { protokollId: up.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "0".repeat(64), reihenfolge: 1 } }) };
     const mvEntwurf = await mietvertraege.legeMietvertragsentwurfAn(n.admin.sitzung, b.mvA.id);
     const vermieter = await vermieterangaben.legeVermieterangabenAn(n.admin.sitzung, { name: "V", anschrift: "A" });
+    const ea = await energieausweise.legeEnergieausweisAn(n.admin.sitzung, { wohnobjektId: b.objekt.id, art: "BEDARF" });
+    const exFoto = await db.dokument.create({
+      data: { titel: "F", kategorie: "FOTO", wohnungId: b.wohnungA.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "1".repeat(64) },
+    });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
     const datei = { name: "x.txt", inhalt: new TextEncoder().encode("hallo") };
@@ -294,6 +300,18 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["verwerfeMietvertragsentwurf", (a) => mietvertraege.verwerfeMietvertragsentwurf(a, mvEntwurf.id)],
       ["kopiereMietvertragsentwurf", (a) => mietvertraege.kopiereMietvertragsentwurf(a, mvEntwurf.id)],
       ["erzeugeMietvertrag", (a) => mietvertraege.erzeugeMietvertrag(a, mvEntwurf.id, 1)],
+      // Paket „Exposé“
+      ["holeExpose", (a) => expose.holeExpose(a, b.wohnungA.id)],
+      ["listeExposes", (a) => expose.listeExposes(a)],
+      ["speichereExpose", (a) => expose.speichereExpose(a, b.wohnungA.id, 0, { ueberschrift: "X" })],
+      ["fuegeExposeDateiHinzu", (a) => expose.fuegeExposeDateiHinzu(a, b.wohnungA.id, "FOTO", bild)],
+      ["entferneExposeDatei", (a) => expose.entferneExposeDatei(a, b.wohnungA.id, exFoto.id)],
+      ["erzeugeExposePdf", (a) => expose.erzeugeExposePdf(a, b.wohnungA.id)],
+      ["listeEnergieausweise", (a) => energieausweise.listeEnergieausweise(a)],
+      ["holeEnergieausweis", (a) => energieausweise.holeEnergieausweis(a, ea.id)],
+      ["legeEnergieausweisAn", (a) => energieausweise.legeEnergieausweisAn(a, { wohnungId: b.wohnungB.id })],
+      ["aendereEnergieausweis", (a) => energieausweise.aendereEnergieausweis(a, ea.id, 1, { art: "VERBRAUCH" })],
+      ["loescheEnergieausweis", (a) => energieausweise.loescheEnergieausweis(a, ea.id)],
     ];
     return { m, aufrufe };
   }
@@ -350,6 +368,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "finanz-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "zaehler-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "uebergabe-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "expose-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "audit-filter.ts": "reine Filter-/Anzeigefunktionen, Zugriff prüft audit-ansicht.ts",
   "aufgaben-filter.ts": "reine Filterfunktionen, Zugriff prüft aufgaben.ts",
   "buchung-filter.ts": "reine Filterfunktionen, Zugriff prüft buchungen.ts",

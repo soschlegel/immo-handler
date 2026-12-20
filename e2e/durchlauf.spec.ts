@@ -1,6 +1,6 @@
 // Browser-Durchlauf der wichtigsten Wege: Test-Anmeldung als Admin, Objekt → Wohnung → Mietverhältnis mit Mieter,
 // Dokument hochladen und für Mieter freigeben, Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
-// abschließen, Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als selbst genutzt kennzeichnen, Einladungslink für den Mieter, Anmeldung als Mieter und Mieteransicht.
+// abschließen, Exposé (Foto, Angaben, Energieausweis, PDF), Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als selbst genutzt kennzeichnen, Einladungslink für den Mieter, Anmeldung als Mieter und Mieteransicht.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import type { Locator, Page } from "@playwright/test";
@@ -19,6 +19,9 @@ const dokumentTitel = `Mietvertrag ${lauf}`;
 const hausName = `Haus am Waldrand ${lauf}`;
 
 let mietverhaeltnisPfad = "";
+let wohnungPfad = "";
+/** Kleinstes gültiges PNG (1 × 1 Pixel) für den Foto-Upload. */
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC", "base64");
 let einladungslink = "";
 
 /** Eingabe zur Beschriftung; Pflichtfelder tragen ein „*“ hinter der Beschriftung. */
@@ -61,6 +64,7 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
   await expect(wohnungDialog).toBeHidden();
   await page.getByRole("link", { name: wohnungName, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: wohnungName })).toBeVisible();
+  wohnungPfad = new URL(page.url()).pathname;
 
   await page.getByRole("tab", { name: "Mietverhältnisse" }).click();
   await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
@@ -191,6 +195,40 @@ test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst gen
   await feld(mvDialog, "Name").fill("Niemand");
   await mvDialog.getByRole("button", { name: "Anlegen", exact: true }).click();
   await expect(mvDialog.getByText(/überschneidet sich mit der Selbstnutzung ab 01\.01\.2025/)).toBeVisible();
+});
+
+test("Admin lädt ein Foto hoch, trägt Angaben und Energieausweis ein und erzeugt das Exposé als PDF", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(`${wohnungPfad}?reiter=expose`);
+
+  await page.getByLabel("Fotos hinzufügen").setInputFiles({ name: "wohnzimmer.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.getByRole("img", { name: "wohnzimmer" })).toBeVisible();
+  await expect(page.getByText("Titelbild", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Bearbeiten" }).first().click();
+  const angebot = await dialogAbschicken(page, "Angebot und Kontakt", { "Kaltmiete (monatlich)": "850", "Link zum 3D-Rundgang": "https://rundgang.example.com/durchlauf" }, "Speichern");
+  await expect(angebot).toBeHidden();
+  await expect(page.getByText("850,00 €", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Angaben eintragen" }).click();
+  const ausweis = page.getByRole("dialog", { name: "Energieausweis eintragen" });
+  await feld(ausweis, "Art des Ausweises").selectOption("VERBRAUCH");
+  await feld(ausweis, "Endenergiebedarf bzw. -verbrauch").fill("112,5");
+  await feld(ausweis, "Wesentlicher Energieträger der Heizung").fill("Gas");
+  await feld(ausweis, "Baujahr laut Ausweis").fill("1994");
+  await feld(ausweis, "Energieeffizienzklasse").selectOption("D");
+  await ausweis.getByRole("button", { name: "Eintragen", exact: true }).click();
+  await expect(ausweis).toBeHidden();
+  await expect(page.getByText("Pflichtangaben aus dem Energieausweis fehlen")).toBeHidden();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exposé erzeugen (PDF)" }).click();
+  const datei = await download;
+  expect(datei.suggestedFilename()).toMatch(/^Expos.+\.pdf$/);
+  const pfad = await datei.path();
+  const { readFile } = await import("node:fs/promises");
+  expect((await readFile(pfad)).subarray(0, 5).toString()).toBe("%PDF-");
+  await expect(page.getByRole("link", { name: /^Exposé .+ \d{2}\.\d{2}\.\d{4}$/ }).first()).toBeVisible();
 });
 
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {

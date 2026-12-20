@@ -59,6 +59,7 @@ import { AUFGABEN_ARTEN } from "./aufgaben";
 import { dokumente } from "./dokumente";
 import { eingang } from "./eingang";
 import { emails } from "./emails";
+import { energieausweise, exposes } from "./expose";
 import { FINANZ_ARTEN } from "./finanzen";
 import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
 
@@ -319,6 +320,8 @@ export const ARTEN: readonly Art[] = [
   abrechnungen,
   ...ZAEHLER_UEBERGABE_ARTEN,
   eingang,
+  exposes,
+  energieausweise,
 ];
 
 export function findeArt(name: string): Art | undefined {

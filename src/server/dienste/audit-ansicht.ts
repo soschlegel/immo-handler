@@ -57,6 +57,15 @@ export const AUDIT_LINKS: Record<string, LinkFinder> = {
     const k = await db.kontakt.findMany({ ...wo(ids), select: { id: true, wohnobjektId: true, mietverhaeltnisId: true } });
     return new Map(k.flatMap((x) => (ortSeite(x) ? [[x.id, ortSeite(x)!] as const] : [])));
   },
+  // Paket „Exposé“: Angaben am Reiter „Exposé“ der Einheit, Energieausweis an seinem Gebäude.
+  Expose: async (ids) => {
+    const e = await db.expose.findMany({ ...wo(ids), select: { id: true, wohnungId: true } });
+    return new Map(e.map((x) => [x.id, `/wohnungen/${x.wohnungId}?reiter=expose`]));
+  },
+  Energieausweis: async (ids) => {
+    const e = await db.energieausweis.findMany({ ...wo(ids), select: { id: true, wohnobjektId: true, wohnungId: true } });
+    return new Map(e.flatMap((x) => (ortSeite(x, "expose") ? [[x.id, ortSeite(x, "expose")!] as const] : [])));
+  },
   Mieter: async (ids) => {
     const m = await db.mieter.findMany({ ...wo(ids), select: { id: true, mietverhaeltnisId: true } });
     return new Map(m.map((x) => [x.id, `/mietverhaeltnisse/${x.mietverhaeltnisId}`]));

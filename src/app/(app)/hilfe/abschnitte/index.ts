@@ -9,6 +9,7 @@ import { AufgabenVertraege } from "./aufgaben-vertraege";
 import { BestandErfassen } from "./bestand-erfassen";
 import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
 import { EmailsGmail } from "./emails-gmail";
+import { Expose } from "./expose";
 import { Finanzen } from "./finanzen";
 import { Haeuser } from "./haeuser";
 import { KiEinrichten } from "./ki-einrichten";
@@ -28,6 +29,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Suche,
   BestandErfassen,
   Haeuser,
+  Expose,
   Kontakte,
   DokumenteAbrechnungen,
   Abrechnungsteile,

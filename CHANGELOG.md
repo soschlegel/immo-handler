@@ -2,6 +2,58 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.30 – 20.12.2026
+
+Exposé für die Neuvermietung: Fotos, Grundriss, Angaben und Energieausweis an der Einheit, daraus ein PDF zum
+Herunterladen. Kein öffentlicher Link; 3D-Modelle baut die App nicht, ein externer Rundgang lässt sich verlinken.
+
+### Bestand
+
+- **Reiter „Exposé“** an jeder Einheit: **Fotos** hochladen (mehrere auf einmal, am Handy aus Kamera oder Galerie,
+  höchstens 40), Reihenfolge ändern, **Titelbild** wählen, Bildunterschrift ändern, entfernen. Fotos sind Dokumente
+  der neuen Kategorie **Foto** an der Einheit (nur JPEG, PNG, WebP) und stehen nicht mehr in der Dokumentenliste.
+- **Grundriss** (neue Kategorie, Bild oder PDF) mit Vorschau; der gewählte erscheint im Exposé – nur als Bild
+  (Hinweis bei einem PDF-Grundriss).
+- **Angaben fürs Exposé:** Überschrift, Objektbeschreibung, Ausstattung (Text, feste Merkmale wie Balkon,
+  Einbauküche, Keller, Aufzug, barrierearm … und eigene Punkte), Lage, Sonstiges, Kaltmiete, Nebenkosten, Kaution,
+  frei ab, Kontakt, Link auf einen 3D-Rundgang (nur https). Vorschläge aus den Daten: Miete aus dem letzten
+  Mietverhältnis, Kontakt aus den Vermieter-Angaben, Überschrift aus Zimmern, Art und Ort.
+- **Energieausweis** (Pflichtangaben für Immobilienanzeigen nach § 87 GEG): Art, Endenergiekennwert, wesentlicher
+  Energieträger, Baujahr, Effizienzklasse, gültig bis oder „liegt noch nicht vor“. Er gilt für das Gebäude: bei
+  Wohnungen am Wohnobjekt (auch auf dessen Seite), bei einem Haus an der Einheit; Stellplätze brauchen keinen.
+- **Exposé erzeugen (PDF):** Titelseite mit Titelbild und Eckdaten, Beschreibung, Ausstattung, Fotos, Grundriss,
+  Energieausweis, Rundgang als Link und QR-Code, Kontakt, Stand. Ohne Angaben zu Mietern. Fehlen Pflichtangaben
+  aus dem Energieausweis, zeigt die App vorher einen deutlichen Hinweis (erzeugen geht nach Bestätigung trotzdem).
+  Das PDF wird heruntergeladen und als Dokument der neuen Kategorie **Exposé** an der Einheit abgelegt (nicht für
+  Mieter freigegeben). Für Stellplätze ein schlichtes Exposé ohne Energieausweis.
+
+### PDFs
+
+- Fotos im Exposé und im **Übergabeprotokoll** werden verkleinert, nach der Kamera-Drehung ausgerichtet und WebP
+  umgewandelt (bisher unverkleinert bzw. WebP als Platzhalter). Dafür dient `sharp`, das Next.js schon mitbringt –
+  keine neue Abhängigkeit; fehlt es, bleibt es beim bisherigen Verhalten.
+
+### Schnittstellen
+
+- REST und MCP: neue Arten `exposes` (Id = Id der Einheit; `get_expose`, `create_expose`, `update_expose`) und
+  `energieausweise` – ein KI-Assistent kann so den Beschreibungstext aus den Daten vorschlagen und eintragen. Fotos
+  und Grundriss über die vorhandenen Upload-Wege mit Kategorie `FOTO` bzw. `GRUNDRISS`. Das PDF erzeugt nur ein
+  Mensch in der Web-Oberfläche. Dokument-Kategorien `FOTO`, `GRUNDRISS`, `EXPOSE`.
+
+### Rechtliches
+
+- Datenschutzerklärung (Fassung 4): Fotos und Grundrisse der Einheiten und Exposés unter den gespeicherten
+  Dokumenten; Hinweis, dass Fotos bewohnter Einheiten Gegenstände der Bewohner zeigen können und die App Exposés
+  nicht veröffentlicht.
+
+### Technik
+
+- Migration `expose` (rein ergänzend): Tabellen `Expose` und `Energieausweis` (CHECK: genau ein Ort, Angaben nur bei
+  vorliegendem Ausweis, Klasse A+ bis H, Beträge ≥ 0), Enum-Werte `FOTO`, `GRUNDRISS`, `EXPOSE`.
+- Hilfe-Abschnitt „Exposé für die Neuvermietung“ (`/hilfe#expose`), Beispieldaten (leere „Whg. 2“ mit Fotos,
+  Grundriss und Angaben; Bilder per Code erzeugt), Funktionsdoku, Browser-Durchlauf (Foto, Angaben,
+  Energieausweis, PDF).
+
 ## 0.2.29 – 20.12.2026
 
 Neben Wohnungen gibt es Häuser und Stellplätze; Wohnobjekte haben eine Angabe zur WEG; selbst genutzte Zeiträume

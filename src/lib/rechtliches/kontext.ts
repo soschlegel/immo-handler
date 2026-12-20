@@ -8,7 +8,7 @@
 // Commit angepasst und RECHTLICHES_FASSUNG erhöht. Keine Rechtsberatung – der Betreiber verantwortet die Texte.
 
 /** Stand der Texte – bei jeder inhaltlichen Änderung Datum und Fassung erhöhen. */
-export const RECHTLICHES_FASSUNG = "20.12.2026, Fassung 3";
+export const RECHTLICHES_FASSUNG = "20.12.2026, Fassung 4";
 
 /**
  * Veröffentlichte Angaben zum Betreiber = Vermieter-Angaben „für alle Wohnobjekte“ (Einstellungen › Allgemein › Vermieter).

@@ -9,6 +9,7 @@ import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { bildFuerPdf } from "@/server/pdf/bilder";
 import { bereinigeDateiname, dateiVorhanden, legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
 import { uebergabeprotokollAlsPdf, type ProtokollBilder } from "@/server/uebergabe/pdf";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
@@ -34,7 +35,11 @@ async function ladeBilder(p: ProtokollRoh): Promise<ProtokollBilder> {
     return leseAbgelegteDatei(sha);
   };
   const bilder: ProtokollBilder = { fotos: new Map(), unterschriften: {} };
-  for (const f of fotos) bilder.fotos.set(f.id, { inhalt: await lies(f.sha256, `Das Foto „${f.dateiname}“`), mimeTyp: f.mimeTyp });
+  for (const f of fotos) {
+    // Verkleinert (und WebP als JPEG), sonst unverändert; das PDF bleibt so handlich (ab 0.2.30).
+    const pdfBild = await bildFuerPdf(await lies(f.sha256, `Das Foto „${f.dateiname}“`), f.mimeTyp);
+    bilder.fotos.set(f.id, { inhalt: pdfBild.daten, mimeTyp: f.mimeTyp });
+  }
   if (p.unterschriftVermieterSha) bilder.unterschriften.vermieter = await lies(p.unterschriftVermieterSha, "Die Unterschrift des Vermieters");
   if (p.unterschriftMieterSha) bilder.unterschriften.mieter = await lies(p.unterschriftMieterSha, "Die Unterschrift des Mieters");
   return bilder;

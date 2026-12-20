@@ -1,6 +1,6 @@
 // Beispieldaten für eine Entwicklungs-Datenbank (Funktionsdoku, Vorführen). Alles läuft über die Dienste mit dem
 // Test-Admin als Akteur, damit Prüfungen und AuditLog wie in der App greifen. Mehrfach aufrufbar: Gibt es das
-// Kenn-Wohnobjekt schon, wird nur der Teil „Häuser“ ergänzt, falls er fehlt. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
+// Kenn-Wohnobjekt schon, werden nur die Teile „Häuser“ und „Exposé“ ergänzt, falls sie fehlen. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
 
 import type { Akteur } from "@/server/access/regeln";
 import { holeTestAdmin } from "@/server/anmeldung/test-anmeldung";
@@ -8,6 +8,7 @@ import { db } from "@/server/db";
 import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
 import { registriereAlleJobArten } from "@/server/jobs/arten";
 import { KENN_OBJEKT, legeBestandAn } from "./bestand";
+import { legeExposeAn } from "./expose";
 import { legeFinanzenAn } from "./finanzen";
 import { legeHaeuserAn } from "./haeuser";
 import { beispieldatenErlaubt } from "./schranke";
@@ -23,6 +24,8 @@ export interface BeispielStand {
   abrechnung: string;
   uebergabeEntwurf: string;
   mietvertrag: string;
+  /** Einheit mit Exposé-Angaben, Fotos und Grundriss (Paket „Exposé“). */
+  exposeWohnung: string;
   mieterin: { email: string; passwort: string };
 }
 
@@ -47,8 +50,10 @@ async function leseStand(neu: boolean): Promise<BeispielStand> {
   const abrechnung = await db.abrechnung.findFirstOrThrow({ where: { wohnungId: wohnung.id, art: "HAUSGELD" }, select: { id: true }, orderBy: { jahr: "desc" } });
   const entwurf = await db.uebergabeprotokoll.findFirstOrThrow({ where: { status: "ENTWURF", mietverhaeltnis: { wohnung: { wohnobjektId: objekt.id } } }, select: { id: true } });
   const vertrag = await db.mietvertragsentwurf.findFirstOrThrow({ where: { mietverhaeltnis: { wohnung: { wohnobjektId: objekt.id } } }, select: { id: true } });
+  const expose = await db.expose.findFirstOrThrow({ where: { wohnung: { bezeichnung: "Whg. 2" } }, select: { wohnungId: true } });
   return {
     neu,
+    exposeWohnung: expose.wohnungId,
     wohnobjekt: objekt.id,
     wohnung: wohnung.id,
     mietverhaeltnis: mv.id,
@@ -67,6 +72,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   if (await db.wohnobjekt.findFirst({ where: { name: KENN_OBJEKT }, select: { id: true } })) {
     // Ältere Beispieldaten: nur den Teil „Häuser“ ergänzen (legt nichts doppelt an).
     await legeHaeuserAn(a, new Date().getFullYear());
+    await legeExposeAn(a);
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
@@ -74,6 +80,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeFinanzenAn(a, bestand, new Date().getFullYear());
   await legeUebergabenAn(a, bestand);
   await legeHaeuserAn(a, new Date().getFullYear());
+  await legeExposeAn(a);
   await arbeiteJobsAb();
   return leseStand(true);
 }

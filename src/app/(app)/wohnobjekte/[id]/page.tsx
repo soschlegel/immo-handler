@@ -5,6 +5,7 @@ import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
 import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
+import { EnergieausweisAmObjekt } from "@/components/expose/energieausweis-am-objekt";
 import { EmailListe } from "@/components/emails/email-liste";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -111,6 +112,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
               />
             </KarteInhalt>
           </Karte>
+
+          <EnergieausweisAmObjekt akteur={akteur} wohnobjektId={objekt.id} baujahr={objekt.baujahr} />
 
           <KontaktListe
             kontakte={objekt.kontakte}

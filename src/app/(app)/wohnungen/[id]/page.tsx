@@ -7,6 +7,7 @@ import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
 import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
+import { ExposeReiter } from "@/components/expose/expose-reiter";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -55,6 +56,7 @@ const REITER = [
   "zaehler",
   "dokumente",
   "emails",
+  "expose",
 ];
 
 export default async function WohnungSeite({ params, searchParams }: PageProps<"/wohnungen/[id]">) {
@@ -357,7 +359,17 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
             titel: "Dokumente",
             inhalt: (
               <div className="max-w-4xl">
-                <DokumentenListe dokumente={dokumente} ort={{ art: "wohnung", id: w.id }} schreiben={schreiben} />
+                {/* Fotos (Paket „Exposé“) stehen im Reiter „Exposé“, nicht in der Dokumentenliste. */}
+                <DokumentenListe dokumente={dokumente.filter((d) => d.kategorie !== "FOTO")} ort={{ art: "wohnung", id: w.id }} schreiben={schreiben} />
+                {dokumente.some((d) => d.kategorie === "FOTO") && (
+                  <p className="mt-3 text-sm text-gedaempft">
+                    Fotos der Einheit stehen im Reiter{" "}
+                    <Link href={`/wohnungen/${w.id}?reiter=expose`} className="text-akzent underline-offset-4 hover:underline">
+                      Exposé
+                    </Link>
+                    .
+                  </p>
+                )}
               </div>
             ),
           },
@@ -379,6 +391,11 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
                 />
               </div>
             ),
+          },
+          {
+            id: "expose",
+            titel: "Exposé",
+            inhalt: <ExposeReiter akteur={akteur} wohnungId={w.id} />,
           },
         ]}
       />

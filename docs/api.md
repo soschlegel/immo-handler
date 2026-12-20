@@ -1,6 +1,6 @@
 # REST-API und MCP
 
-Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Verträge, E-Mails (nur lesen), Dokumente, Abrechnungen, Zähler, Übergabeprotokolle (Entwürfe anlegen und ändern ab 0.2.24), den persönlichen Eingang (Hochladen und Zuordnen) und die Suche. Stand 0.2.22.
+Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Kontakte, Finanzen (Darlehen, Grundsteuer, Buchungen), Aufgaben, Verträge, E-Mails (nur lesen), Dokumente, Abrechnungen, Zähler, Übergabeprotokolle (Entwürfe anlegen und ändern ab 0.2.24), Exposé-Angaben und Energieausweise (ab 0.2.30), den persönlichen Eingang (Hochladen und Zuordnen) und die Suche. Stand 0.2.22.
 
 ## Anmeldung
 
@@ -24,6 +24,10 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/wohnungen/{id}` | Einzeln, mit allen Mietverhältnissen, `selbstnutzungen` und `nutzung` |
 | GET | `/api/v1/selbstnutzungen?wohnung={id}` | Zeiträume der Selbstnutzung (ab 0.2.29; Filter optional), neueste zuerst |
 | GET | `/api/v1/selbstnutzungen/{id}` | Einzeln |
+| GET | `/api/v1/exposes` | Gespeicherte Exposé-Angaben (ab 0.2.30) mit Einheit; `id` ist die Id der Einheit |
+| GET | `/api/v1/exposes/{wohnungId}` | Exposé einer Einheit: Angaben (`version` 0 und `vorhanden: false`, solange keine gespeichert sind), `einheit`, `fotos` (Reihenfolge, `titelbild`), `grundrisse` (`gewaehlt`), `energieausweis` (`ort`, `ortId`, `id`, `fehlendePflichtangaben`), `vorschlaege` (Miete aus dem letzten Mietverhältnis, Kontakt aus den Vermieter-Angaben, Überschrift), `erzeugt` (PDFs) |
+| GET | `/api/v1/energieausweise?wohnobjekt=…` bzw. `?wohnung=…` | Energieausweis-Angaben (ab 0.2.30) am Gebäude |
+| GET | `/api/v1/energieausweise/{id}` | Einzeln |
 | GET | `/api/v1/mietverhaeltnisse?wohnung={id}&aktuell=true` | Liste (Filter optional; `aktuell=false` = frühere und künftige) |
 | GET | `/api/v1/mietverhaeltnisse/{id}` | Einzeln, mit Mietern und weiteren Kontakten (`kontakte`) |
 | GET | `/api/v1/kontakte?wohnobjekt={id}` bzw. `?mietverhaeltnis={id}` | Kontakte eines Orts, nach Rolle und Name sortiert (genau ein Filter ist Pflicht) |
@@ -83,10 +87,14 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `zaehler`
 - `zaehlerstaende`
 - `uebergabeprotokolle`
+- `exposes`
+- `energieausweise`
 
 `eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
 `uebergabeprotokolle` (ab 0.2.24): `POST` legt nur einen **Entwurf** an, `PATCH` ändert nur Entwürfe (abgeschlossen → `422`). Der Assistent legt den Entwurf an; ein Mensch prüft und schließt ihn in der App ab: Abschließen, Unterschreiben, Fotos entfernen, Verwerfen und Löschen gehen nur in der Web-Oberfläche (kein Feld, kein Unterpfad). Über einen Key angelegte oder geänderte Entwürfe sind in der Oberfläche als „von Assistent/Programm eingetragen – bitte prüfen“ gekennzeichnet (aus dem Änderungsprotokoll, Kanal KEY).
+
+`exposes` (ab 0.2.30): Die Id ist die der Einheit. `POST` (mit `wohnungId`) legt die Angaben an, solange es keine gibt (sonst `409`), `PATCH` ändert nur die übergebenen Felder. Fotos und Grundriss sind Dokumente an der Einheit mit Kategorie `FOTO` (nur JPEG, PNG, WebP) bzw. `GRUNDRISS` (Bild oder PDF) – hochladen über `POST /api/v1/dokumente` bzw. die MCP-Upload-Werkzeuge; die Bildunterschrift ist der Titel. Das PDF erzeugt nur ein Mensch in der Web-Oberfläche; Fotos entfernen ebenso. `energieausweise`: genau einer von `wohnobjektId` (Gebäude) und `wohnungId` (nur Einheiten der Art `HAUS`, sonst `422`), je Ort einmal (`422`); Löschen nur in der Web-Oberfläche.
 
 `emails` sind nur lesbar: `POST` und `PATCH` ergeben `403`; Zuordnen, Regeln und Löschen gehen nur in der Web-Oberfläche.
 
@@ -112,6 +120,8 @@ Feldnamen beim Schreiben entsprechen denen der Ausgabe. Beträge sind ganze Cent
 | Zähler | **wohnungId** oder **wohnobjektId** (genau eines, nur beim Anlegen), **art** (`STROM`, `GAS`, `WASSER_KALT`, `WASSER_WARM`, `WAERME`, `HEIZKOSTENVERTEILER`, `SONSTIGE`), **nummer** (je Ort und Art eindeutig, sonst `400` mit Feld `nummer`), einheit (leer = Vorgabe der Art), lage, eingebautAm, ausgebautAm, notiz; nur Ausgabe: letzterStand |
 | Zählerstand | **zaehlerId** (nur beim Anlegen), **datum**, **stand** (Text wie `"12345.678"` oder Zahl, höchstens drei Nachkommastellen; Ausgabe als Text), quelle (`ABLESUNG`, `ABRECHNUNG`, `MANUELL` Standard), notiz (Pflicht, wenn der Stand kleiner ist als der letzte frühere); je Zähler, Tag und Quelle einmal; Stände mit Quelle `UEBERGABE` entstehen nur beim Abschluss eines Protokolls und sind unveränderlich (`422`) |
 | Übergabeprotokoll | **mietverhaeltnisId** und **art** (`EINZUG`, `AUSZUG`; nur beim Anlegen), datum (Standard heute), anwesende, bemerkungen, raeume (Liste mit **name**, **zustand** `IN_ORDNUNG`/`GEBRAUCHSSPUREN`/`MANGEL`, beschreibung = Mängel und Anmerkungen; beim Ändern optional `index` = bisheriger Index, sonst gleicher Name, damit Fotos beim Raum bleiben; ohne `raeume` beim Anlegen: Vorschlag aus der Zimmerzahl), schluessel (Liste mit **art**, **anzahl** 0–99, notiz; Anzahl 0 entfällt), zaehlerangaben (Liste mit **zaehlerId** – nur Zähler der Wohnung –, **stand** als Text oder Zahl, `null` = nicht abgelesen, notiz – Pflicht, wenn kleiner als der letzte frühere Stand), keineZaehler; `raeume`, `schluessel` und `zaehlerangaben` ersetzen jeweils die ganze Liste; ein Raum mit Fotos lässt sich nicht entfernen (`422`). Zählerstände entstehen erst beim Abschluss in der App |
+| Exposé | **wohnungId** (nur beim Anlegen), ueberschrift, beschreibung, ausstattungText, lageText, sonstiges, merkmale (Liste aus `BALKON`, `TERRASSE`, `GARTEN`, `EINBAUKUECHE`, `KELLER`, `ABSTELLRAUM`, `AUFZUG`, `STELLPLATZ`, `GARAGE`, `BARRIEREARM`, `GAESTE_WC`, `BADEWANNE`, `DUSCHE`, `FUSSBODENHEIZUNG`, `MOEBLIERT`, `STROMANSCHLUSS`), freieMerkmale (Liste, höchstens 30), kaltmieteCent, nebenkostenCent, kautionCent, freiAb (leer = nach Vereinbarung), kontaktName, kontaktEmail, kontaktTelefon (leer = Vermieter-Angaben), rundgangUrl (nur `https`), titelbildId (Foto der Einheit), grundrissId (Grundriss der Einheit), fotoReihenfolge (Ids der Fotos) |
+| Energieausweis | **wohnobjektId** oder **wohnungId** (genau eines, nur beim Anlegen), liegtVor (`true` Standard; `false` = „liegt noch nicht vor“, weitere Angaben entfallen), art (`BEDARF`, `VERBRAUCH`), kennwert (kWh/(m²·a), eine Nachkommastelle), energietraeger, baujahr, effizienzklasse (`A+`, `A` … `H`), gueltigBis, notiz – Pflichtangaben für Anzeigen nach § 87 GEG: art, kennwert, energietraeger, bei Wohngebäuden baujahr und effizienzklasse |
 | Abrechnung | **wohnungId** (nur beim Anlegen), **art** (`HAUSGELD`, `NEBENKOSTEN`), **jahr**, zeitraumVon, zeitraumBis (Standard Kalenderjahr), mietverhaeltnisId (Pflicht bei `NEBENKOSTEN`), grundlageId, status (`ENTWURF`, `ERHALTEN`, `VERSENDET`, `ERLEDIGT`), gesamtCent, umlagefaehigCent, nichtUmlagefaehigCent, vorauszahlungenCent, ergebnisCent (Cent mit Vorzeichen; leer = aus den Posten vorgeschlagen), messdienst, co2KostenCent, co2AnteilVermieterProzent (0–100), co2AnteilVermieterCent, notiz, **posten** (Liste mit **bezeichnung**, **betragCent** (negativ = Gutschrift), umlagefaehig, schluessel, beim Ändern `id` vorhandener Posten und `dokumentId` als Herkunft; ab 0.2.29 `steuerermaessigung` (`HAUSHALTSNAHE_DIENSTLEISTUNG`, `HANDWERKERLEISTUNG`, `null`) und `lohnanteilCent` (nur mit Kennzeichen, höchstens der Betrag) für § 35a EStG – fehlen sie beim Ändern, bleiben sie). Neue `HAUSGELD`-Abrechnungen nur an Wohnobjekten mit WEG (`400`, Feld `art`); der Zeitraum einer `NEBENKOSTEN`-Abrechnung darf keine Selbstnutzung berühren (`400`, Feld `zeitraumVon`) |
 
 `PATCH` ändert nur die übergebenen Felder; `null` leert ein Feld. Beim Mietverhältnis ersetzt eine übergebene `mieter`-Liste die bisherige.
@@ -210,6 +220,10 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_zaehlerstand`
   - `liste_uebergabeprotokolle` (Filter `mietverhaeltnis`)
   - `get_uebergabeprotokoll`
+  - `liste_exposes`
+  - `get_expose` (Id der Einheit)
+  - `liste_energieausweise` (Filter `wohnobjekt` oder `wohnung`)
+  - `get_energieausweis`
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
@@ -229,6 +243,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `zaehler`
   - `zaehlerstand`
   - `uebergabeprotokoll` (ab 0.2.24, nur Entwürfe)
+  - `expose` (ab 0.2.30; Id = Id der Einheit; ein Assistent kann so den Beschreibungstext aus den Daten vorschlagen und eintragen)
+  - `energieausweis` (ab 0.2.30)
   - dazu `update_dokument` (umbenennen, Kategorie, Datum, umhängen)
 
   `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails gibt es keine Schreibwerkzeuge; Übergabeprotokolle lassen sich nur als Entwurf anlegen und ändern (Abschließen, Unterschreiben, Fotos entfernen, Verwerfen und Löschen nur in der Web-Oberfläche); Dateien herunterladen und die KI-Auswertung gibt es über MCP nicht.

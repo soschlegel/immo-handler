@@ -48,6 +48,11 @@ const LESEN = [
   // Paket „Häuser“
   "liste_selbstnutzungen",
   "get_selbstnutzung",
+  // Paket „Exposé“
+  "liste_exposes",
+  "get_expose",
+  "liste_energieausweise",
+  "get_energieausweis",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -67,6 +72,9 @@ const SCHREIBEN = [
   "uebergabeprotokoll",
   // Paket „Häuser“
   "selbstnutzung",
+  // Paket „Exposé“
+  "expose",
+  "energieausweis",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(

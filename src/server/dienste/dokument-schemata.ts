@@ -15,6 +15,10 @@ export const KATEGORIEN = [
   "RECHNUNG",
   "PROTOKOLL",
   "SONSTIGES",
+  // Paket „Exposé“: Fotos (nur Bilder) und Grundriss (Bild oder PDF) einer Einheit, erzeugtes Exposé
+  "FOTO",
+  "GRUNDRISS",
+  "EXPOSE",
 ] as const;
 
 export const ABRECHNUNGS_ARTEN = ["HAUSGELD", "NEBENKOSTEN"] as const;

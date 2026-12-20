@@ -241,6 +241,7 @@ model Wohnobjekt {
   hausverwaltung Hausverwaltung? @relation(fields: [hausverwaltungId], references: [id], onDelete: SetNull)
   wohnungen      Wohnung[]
   dokumente      Dokument[]
+  energieausweis Energieausweis?
   emails         Email[]
   emailRegeln    EmailRegel[]
   kontakte       Kontakt[]
@@ -298,6 +299,8 @@ model Wohnung {
   aufgaben          Aufgabe[]
   vertraege         Vertrag[]
   selbstnutzungen   Selbstnutzung[]
+  expose            Expose?
+  energieausweis    Energieausweis?
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -563,6 +566,10 @@ enum DokumentKategorie {
   RECHNUNG
   PROTOKOLL
   SONSTIGES
+  /// Paket „Exposé“: Fotos und Grundriss einer Einheit, erzeugtes Exposé (PDF)
+  FOTO
+  GRUNDRISS
+  EXPOSE
 }
 
 enum KiStatus {
@@ -1230,4 +1237,67 @@ model Mietvertragsentwurf {
 
   @@index([mietverhaeltnisId])
   @@index([dokumentId])
+}
+
+/// Art des Energieausweises (Paket „Exposé“): Bedarfs- (§ 81 GEG) oder Verbrauchsausweis (§ 82 GEG).
+enum EnergieausweisArt {
+  BEDARF
+  VERBRAUCH
+}
+
+/// Angaben aus dem Energieausweis eines Gebäudes (Paket „Exposé“): am Wohnobjekt, bei einem Haus an der Einheit.
+/// Genau ein Ort (CHECK in der Migration).
+model Energieausweis {
+  id               String             @id @default(cuid())
+  wohnobjektId     String?            @unique
+  wohnungId        String?            @unique
+  /// false = „Energieausweis liegt noch nicht vor“ (dann keine weiteren Angaben)
+  liegtVor         Boolean            @default(true)
+  art              EnergieausweisArt?
+  /// Endenergiebedarf bzw. -verbrauch in kWh/(m²·a)
+  kennwert         Decimal?           @db.Decimal(7, 1)
+  energietraeger   String?
+  baujahr          Int?
+  /// A+, A, B … H (ältere Ausweise haben keine Klasse)
+  effizienzklasse  String?
+  gueltigBis       DateTime?          @db.Date
+  notiz            String?
+  version          Int                @default(1)
+  erstelltAm       DateTime           @default(now())
+  geaendertAm      DateTime           @updatedAt
+
+  wohnobjekt Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+  wohnung    Wohnung?    @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
+}
+
+/// Angaben für das Exposé einer Einheit (Paket „Exposé“). Fotos sind Dokumente der Kategorie FOTO an der Einheit,
+/// der Grundriss ein Dokument der Kategorie GRUNDRISS; Reihenfolge, Titelbild und Grundriss als Dokument-Ids ohne
+/// Fremdschlüssel (gelöschte Dokumente fallen beim Lesen weg).
+model Expose {
+  id               String    @id @default(cuid())
+  wohnungId        String    @unique
+  ueberschrift     String?
+  beschreibung     String?
+  ausstattungText  String?
+  lageText         String?
+  sonstiges        String?
+  /// feste Merkmale (Schlüssel aus src/lib/expose.ts)
+  merkmale         String[]
+  freieMerkmale    String[]
+  kaltmieteCent    Int?
+  nebenkostenCent  Int?
+  kautionCent      Int?
+  freiAb           DateTime? @db.Date
+  kontaktName      String?
+  kontaktEmail     String?
+  kontaktTelefon   String?
+  rundgangUrl      String?
+  fotoReihenfolge  String[]
+  titelbildId      String?
+  grundrissId      String?
+  version          Int       @default(1)
+  erstelltAm       DateTime  @default(now())
+  geaendertAm      DateTime  @updatedAt
+
+  wohnung Wohnung @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
 }

@@ -3,6 +3,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
+import { kategorieTypFehler } from "@/lib/expose";
 import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ORT_FELD, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
@@ -233,6 +234,8 @@ export async function erzeugeDokument(
   verbieteFreigabeUeberKey(akteur, daten.fuerMieter === true);
   const { freigabeErlaubt } = await pruefeOrt(tx, ort);
   if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
+  const typFehler = kategorieTypFehler(daten.kategorie, datei.mimeTyp);
+  if (typFehler) throw new EingabeFehler({ kategorie: typFehler });
   const dok = await tx.dokument.create({
     data: {
       ...daten,
@@ -308,6 +311,8 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
   return db.$transaction(async (tx) => {
     const alt = await tx.dokument.findUnique({ where: { id } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    const typFehler = kategorieTypFehler(daten.kategorie, alt.mimeTyp);
+    if (typFehler) throw new EingabeFehler({ kategorie: typFehler });
     const ziel = ort ?? ortVon(alt);
     const { freigabeErlaubt } = ziel ? await pruefeOrt(tx, ziel) : { freigabeErlaubt: false };
     if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
