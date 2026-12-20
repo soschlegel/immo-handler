@@ -25,4 +25,9 @@ export interface FeldDefinition {
   leer?: string;
   /** über die ganze Breite */
   breit?: boolean;
+  /**
+   * Nur zeigen (und mitschicken), wenn das Feld `feld` einen der `werte` hat, z. B. Grundstücksfläche nur bei
+   * der Art „Haus“. Verborgene Felder fehlen in den Formulardaten; beim Ändern bleibt der gespeicherte Wert.
+   */
+  nurWenn?: { feld: string; werte: string[] };
 }

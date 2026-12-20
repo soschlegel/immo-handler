@@ -3,15 +3,16 @@
 import { Plus, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { FormularDialog, type FormularDialogProps } from "@/components/formular/formular-dialog";
+import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { leseEuroMitVorzeichen, summenAusPosten } from "@/lib/abrechnung";
 import { formatiereEuro, leseEuro } from "@/lib/geld";
 import { Co2Felder } from "./co2-felder";
-import type { Co2Vorlage, Co2Werte, PostenWerte } from "./felder";
+import { STEUERERMAESSIGUNG_OPTIONEN, type Co2Vorlage, type Co2Werte, type PostenWerte } from "./felder";
 
-const LEER: PostenWerte = { bezeichnung: "", betrag: "", umlagefaehig: false, schluessel: "" };
+const LEER: PostenWerte = { bezeichnung: "", betrag: "", umlagefaehig: false, schluessel: "", steuerermaessigung: "", lohnanteil: "" };
 
 function PostenListe({ start, fehler }: { start: PostenWerte[]; fehler: Record<string, string> }) {
   const naechster = useRef(start.length);
@@ -65,16 +66,42 @@ function PostenListe({ start, fehler }: { start: PostenWerte[]; fehler: Record<s
               />
             </Formularfeld>
           </div>
-          <label className="mt-2.5 inline-flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name={`posten.${i}.umlagefaehig`}
-              checked={werte.umlagefaehig}
-              onChange={(e) => setze(schluessel, { umlagefaehig: e.target.checked })}
-              className="size-4 accent-akzent"
-            />
-            umlagefähig
-          </label>
+          <div className="mt-2.5 grid items-end gap-3 sm:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)]">
+            <label className="inline-flex items-center gap-2 pb-2 text-sm">
+              <input
+                type="checkbox"
+                name={`posten.${i}.umlagefaehig`}
+                checked={werte.umlagefaehig}
+                onChange={(e) => setze(schluessel, { umlagefaehig: e.target.checked })}
+                className="size-4 accent-akzent"
+              />
+              umlagefähig
+            </label>
+            {/* § 35a EStG (Paket „Häuser“): nur Kennzeichen und Lohnanteil, keine Steuerberechnung */}
+            <Formularfeld id={`${basis}-${schluessel}-35a`} beschriftung="§ 35a EStG" fehler={fehler[`posten.${i}.steuerermaessigung`]}>
+              <Auswahl
+                name={`posten.${i}.steuerermaessigung`}
+                optionen={STEUERERMAESSIGUNG_OPTIONEN}
+                leer="keine"
+                value={werte.steuerermaessigung}
+                onChange={(e) => setze(schluessel, { steuerermaessigung: e.target.value, ...(e.target.value ? {} : { lohnanteil: "" }) })}
+              />
+            </Formularfeld>
+            {werte.steuerermaessigung ? (
+              <Formularfeld id={`${basis}-${schluessel}-lohn`} beschriftung="davon Lohnanteil (€)" fehler={fehler[`posten.${i}.lohnanteil`]}>
+                <Eingabefeld
+                  name={`posten.${i}.lohnanteil`}
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={werte.lohnanteil}
+                  onChange={(e) => setze(schluessel, { lohnanteil: e.target.value })}
+                  autoComplete="off"
+                />
+              </Formularfeld>
+            ) : (
+              <input type="hidden" name={`posten.${i}.lohnanteil`} value="" />
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setZeilen((z) => z.filter((x) => x.schluessel !== schluessel))}

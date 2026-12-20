@@ -19,16 +19,23 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
 import { listeWohnungenMitMietern } from "@/server/dienste/wohnungen";
 
-export const metadata: Metadata = { title: "Wohnungen" };
+export const metadata: Metadata = { title: "Einheiten" };
 
 const BELEGUNG_OPTIONEN = [
   { wert: "vermietet", text: "vermietet" },
-  { wert: "leer", text: "leer (nicht vermietet)" },
+  { wert: "selbst", text: "selbst genutzt" },
+  { wert: "leer", text: "leer (weder vermietet noch selbst genutzt)" },
+];
+
+const ART_OPTIONEN = [
+  { wert: "WOHNUNG", text: "Wohnungen" },
+  { wert: "HAUS", text: "Häuser" },
+  { wert: "STELLPLATZ", text: "Stellplätze / Garagen" },
 ];
 
 const SORTIER_OPTIONEN = [
   { wert: "objekt", text: "Wohnobjekt A–Z" },
-  { wert: "bezeichnung", text: "Wohnung A–Z" },
+  { wert: "bezeichnung", text: "Einheit A–Z" },
   { wert: "-flaeche", text: "Fläche, größte zuerst" },
   { wert: "flaeche", text: "Fläche, kleinste zuerst" },
   { wert: "mieter", text: "Mieter A–Z" },
@@ -42,10 +49,10 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
   const params = { ...p, objekt: objekt ? p.objekt : "" };
   const liste = wohnungenFuerListe(alle, params);
   const summen = wohnungsSummen(liste);
-  const gefiltert = Boolean(params.objekt) || params.belegung !== "alle";
+  const gefiltert = Boolean(params.objekt) || Boolean(params.art) || params.belegung !== "alle";
   const sortText = sortierungText(params.sortierung);
   const standardSort = sortierungText(WOHNUNG_STANDARD_SORTIERUNG);
-  const werte = { objekt: params.objekt, belegung: params.belegung, sort: sortText };
+  const werte = { objekt: params.objekt, art: params.art, belegung: params.belegung, sort: sortText };
   const standard = { belegung: "alle", sort: standardSort };
   const sortHref = (spalte: WohnungSpalte) =>
     listenHref("/wohnungen", { ...werte, sort: sortierungText(naechsteSortierung(params.sortierung, spalte)) }, standard);
@@ -57,11 +64,11 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
   if (alle.length === 0) {
     return (
       <>
-        <Seitenkopf titel="Wohnungen" beschreibung="Alle Wohnungen über alle Wohnobjekte." />
+        <Seitenkopf titel="Einheiten" beschreibung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte." />
         <LeererZustand
           icon={DoorOpen}
-          titel="Noch keine Wohnung"
-          text="Wohnungen legen Sie im jeweiligen Wohnobjekt an."
+          titel="Noch keine Einheit"
+          text="Einheiten legen Sie im jeweiligen Wohnobjekt an, ein selbstständiges Haus direkt unter Wohnobjekte."
           aktion={
             <Link href="/wohnobjekte" className={buttonKlassen("primaer")}>
               Zu den Wohnobjekten
@@ -75,18 +82,22 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
   return (
     <>
       <Seitenkopf
-        titel="Wohnungen"
-        beschreibung="Alle Wohnungen über alle Wohnobjekte, mit dem aktuellen Mieter. Neue Wohnungen legen Sie im Wohnobjekt an."
+        titel="Einheiten"
+        beschreibung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte, mit dem aktuellen Mieter oder der Selbstnutzung. Neue Einheiten legen Sie im Wohnobjekt an."
       />
       <div className="max-w-6xl">
         <Karte className="mb-4 p-4">
-          <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
+          <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
             <label className={feld}>
               Wohnobjekt
               <Auswahl name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} leer="alle" defaultValue={params.objekt} />
             </label>
             <label className={feld}>
-              Vermietung
+              Art
+              <Auswahl name="art" optionen={ART_OPTIONEN} leer="alle" defaultValue={params.art} />
+            </label>
+            <label className={feld}>
+              Nutzung
               <Auswahl name="belegung" optionen={BELEGUNG_OPTIONEN} leer="alle" defaultValue={params.belegung === "alle" ? "" : params.belegung} />
             </label>
             <label className={feld}>
@@ -108,12 +119,12 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
         </Karte>
         <p className="mb-3 text-sm text-gedaempft" aria-live="polite">
           <span className="font-medium text-text">
-            {summen.anzahl} {summen.anzahl === 1 ? "Wohnung" : "Wohnungen"}
+            {summen.anzahl} {summen.anzahl === 1 ? "Einheit" : "Einheiten"}
           </span>
           {gefiltert && " (gefiltert)"}
           {summen.anzahl > 0 && (
             <>
-              {` · davon ${summen.vermietet} vermietet, ${summen.leer} leer · `}
+              {` · davon ${summen.vermietet} vermietet, ${summen.selbst > 0 ? `${summen.selbst} selbst genutzt, ` : ""}${summen.leer} leer · `}
               {qm(summen.flaecheQm)} Wohnfläche
               {summen.ohneFlaeche > 0 && ` (${summen.ohneFlaeche} ohne Angabe)`}
             </>
@@ -122,7 +133,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
         {liste.length === 0 ? (
           <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
             <DoorOpen className="size-4 shrink-0" aria-hidden />
-            <p>Keine Wohnungen zu diesem Filter.</p>
+            <p>Keine Einheiten zu diesem Filter.</p>
           </div>
         ) : (
           <WohnungsTabelle wohnungen={liste} sortierung={params.sortierung} sortHref={sortHref} />

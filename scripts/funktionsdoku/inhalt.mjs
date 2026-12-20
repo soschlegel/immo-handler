@@ -31,6 +31,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Ansprechpartner je Haus und je Mietverhältnis: WEG-Verwaltung, Hausmeister, Beirat, Handwerker, Bürgen.",
       "Eigene Listen über alle Häuser hinweg: alle Wohnungen mit aktuellem Mieter und Wohnfläche, alle Mieter mit Zeitraum und Kaltmiete – sortier- und filterbar.",
       "Zähler je Wohnung mit Ständen und berechnetem Verbrauch.",
+      "Neben Wohnungen auch Häuser (in einer WEG oder selbstständig, in einem Schritt angelegt) und Stellplätze; selbst genutzte Zeiträume werden getrennt von Mietverhältnissen erfasst und zählen nicht zum Steuer-Report für Vermietung.",
     ]);
     s.bild("wohnobjekt", 430);
   });

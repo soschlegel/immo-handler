@@ -18,7 +18,7 @@ export default async function MeinSeite() {
   if (mvs.length === 1) redirect(`/mein/${mvs[0].id}`);
   return (
     <>
-      <Seitenkopf titel="Ihre Mietverhältnisse" beschreibung="Bitte wählen Sie die Wohnung." />
+      <Seitenkopf titel="Ihre Mietverhältnisse" beschreibung="Bitte wählen Sie das Mietverhältnis." />
       {mvs.length === 0 ? (
         <LeererZustand icon={Home} titel="Kein Mietverhältnis freigegeben" />
       ) : (

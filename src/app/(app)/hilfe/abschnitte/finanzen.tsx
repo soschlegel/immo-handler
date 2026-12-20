@@ -34,6 +34,22 @@ export const Finanzen: HilfeAbschnitt = {
         LibreOffice (Semikolon, deutsches Zahlenformat). Der Report rechnet keine Steuer aus (keine AfA, keine Anlage V).
       </p>
       <p>
+        <strong>Selbst genutzte Einheiten</strong> (siehe{" "}
+        <a href="#haeuser" className="text-akzent underline-offset-4 hover:underline">
+          Häuser, Stellplätze und Selbstnutzung
+        </a>
+        ): Der Steuer-Report gilt der Vermietung. Ausgaben einer Einheit und ihre erfasste Grundsteuer zählen{" "}
+        <strong>taggenau anteilig</strong> für die Tage des Jahres ohne Selbstnutzung (vermietet oder leer): Betrag ×
+        Tage ohne Selbstnutzung ÷ Tage des Jahres, kaufmännisch gerundet. Beispiel: bis 30.06. vermietet, ab 01.07. selbst
+        bewohnt, Versicherung 365,00 € → 365,00 € × 181 ÷ 365 = 181,00 €. Einnahmen zählen voll. Eine das ganze Jahr
+        selbst genutzte Einheit erscheint nicht. Buchungen am Wohnobjekt werden nicht aufgeteilt (Hinweis, wenn eine
+        Einheit des Objekts selbst genutzt wurde); sie entfallen nur, wenn alle Einheiten des Objekts das ganze Jahr
+        selbst genutzt sind. Ein eigener Teil listet für selbst genutzte Einheiten die Posten der Hausgeldabrechnungen
+        des Jahres, die als <strong>haushaltsnahe Dienstleistung</strong> oder <strong>Handwerkerleistung</strong> (§ 35a
+        EStG) gekennzeichnet sind, mit Lohnanteil – das Kennzeichen setzen Sie je Posten in der Abrechnung, die
+        KI-Auswertung schlägt es vor, wenn die Abrechnung es ausweist. Auch hier wird nichts ausgerechnet.
+      </p>
+      <p>
         Lesen dürfen alle Personen der Verwaltung, anlegen und ändern Bearbeiter und Administratoren, löschen ebenfalls
         Bearbeiter und Administratoren über die Web-Oberfläche. Über API-Keys gibt es Darlehen, Grundsteuer und
         Buchungen zum Lesen und Schreiben, aber weder Löschen noch Steuer-Report. Mieter sehen nichts davon. Eine

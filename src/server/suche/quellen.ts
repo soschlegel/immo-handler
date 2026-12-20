@@ -6,6 +6,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
 import { formatiereEuro } from "@/lib/geld";
 import { KONTAKT_ROLLE_BEZEICHNUNG, type KontaktRolle } from "@/lib/kontakt-rolle";
+import { einheitText } from "@/lib/nutzung";
 import { db } from "@/server/db";
 import type { Bereich, OrtVerweis } from "./orte";
 import { aufgaben, vertraege } from "./quellen-vorgaenge";
@@ -157,22 +158,23 @@ const wohnobjekte: SuchQuelle = {
 
 const wohnungen: SuchQuelle = {
   name: "wohnungen",
-  bezeichnung: "Wohnungen",
+  bezeichnung: "Einheiten",
   async suche(k) {
     const imBereich = k.bereich ? Prisma.sql`AND ${inListe(raw("w.id"), k.bereich.wohnungen)}` : leer;
-    const zeilen = await einfacheAbfrage<{ bezeichnung: string; lage: string | null; wohnobjektId: string }>(
+    const zeilen = await einfacheAbfrage<{ bezeichnung: string; lage: string | null; wohnobjektId: string; art: string }>(
       k,
       `concat_ws(' ', w.bezeichnung, w.lage)`,
       "w.bezeichnung",
       (bedingung, rang) => Prisma.sql`
-        SELECT w.id, w.bezeichnung, w.lage, w."wohnobjektId", w."geaendertAm" AS datum, ${rang} AS rang
+        SELECT w.id, w.bezeichnung, w.lage, w."wohnobjektId", w.art::text AS art, w."geaendertAm" AS datum, ${rang} AS rang
         FROM "Wohnung" w WHERE ${bedingung} ${imBereich}
         ORDER BY rang DESC, datum DESC, w.id LIMIT ${k.zeilen}`,
     );
     return zeilen.map((z) => ({
       id: z.id,
       titel: z.bezeichnung,
-      untertitel: z.lage,
+      // Art der Einheit vor der Lage (Paket „Häuser“), z. B. „Haus“ oder „Stellplatz · Tiefgarage“
+      untertitel: [einheitText(z.art), z.lage].filter(Boolean).join(" · "),
       auszug: null,
       datum: z.datum,
       rang: Number(z.rang),

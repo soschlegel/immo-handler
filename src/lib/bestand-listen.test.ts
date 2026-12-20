@@ -8,9 +8,20 @@ const heute = d("2026-12-20");
 describe("Wohnungsliste", () => {
   const objektA = { id: "a", name: "Lindenhof" };
   const objektB = { id: "b", name: "Am Älterbach" };
-  const w = (id: string, objekt: typeof objektA, bezeichnung: string, qm: number | null, mieter: string[] | null): WohnungsZeile => ({
+  const w = (
+    id: string,
+    objekt: typeof objektA,
+    bezeichnung: string,
+    qm: number | null,
+    mieter: string[] | null,
+    art: WohnungsZeile["art"] = "WOHNUNG",
+    selbst = false,
+  ): WohnungsZeile => ({
     id,
+    art,
     bezeichnung,
+    nutzung: mieter ? "vermietet" : selbst ? "selbst" : "leer",
+    selbstSeit: selbst ? d("2025-01-01") : null,
     lage: null,
     wohnflaecheQm: qm,
     wohnobjekt: objekt,
@@ -23,12 +34,14 @@ describe("Wohnungsliste", () => {
     w("3", objektB, "EG links", null, ["Bäcker", "Zahn"]),
     w("4", objektB, "OG", 72.25, ["Abel"]),
   ];
+  const mitHaus = [...liste, w("5", objektB, "Haus", 140, null, "HAUS", true), w("6", objektB, "Garage", null, null, "STELLPLATZ")];
   const ids = (l: WohnungsZeile[]) => l.map((x) => x.id);
 
   it("liest Parameter, Ungültiges → Standard", () => {
-    expect(leseWohnungsParameter({})).toEqual({ objekt: "", belegung: "alle", sortierung: { spalte: "objekt", richtung: "auf" } });
+    expect(leseWohnungsParameter({})).toEqual({ objekt: "", art: "", belegung: "alle", sortierung: { spalte: "objekt", richtung: "auf" } });
     expect(leseWohnungsParameter({ belegung: "leer", sort: "-flaeche", objekt: "a" })).toEqual({
       objekt: "a",
+      art: "",
       belegung: "leer",
       sortierung: { spalte: "flaeche", richtung: "ab" },
     });
@@ -45,6 +58,14 @@ describe("Wohnungsliste", () => {
     expect(ids(wohnungenFuerListe(liste, leseWohnungsParameter({ belegung: "vermietet", objekt: "b" })))).toEqual(["3", "4"]);
   });
 
+  it("Filter Art und Nutzung (selbst genutzt getrennt von leer)", () => {
+    expect(ids(wohnungenFuerListe(mitHaus, leseWohnungsParameter({ art: "HAUS" })))).toEqual(["5"]);
+    expect(ids(wohnungenFuerListe(mitHaus, leseWohnungsParameter({ belegung: "selbst" })))).toEqual(["5"]);
+    expect(ids(wohnungenFuerListe(mitHaus, leseWohnungsParameter({ belegung: "leer" })))).toEqual(["6", "2"]);
+    expect(leseWohnungsParameter({ art: "GEWERBE" }).art).toBe("");
+    expect(wohnungsSummen(mitHaus)).toMatchObject({ anzahl: 6, vermietet: 3, selbst: 1, leer: 2 });
+  });
+
   it("Sortierung Fläche (ohne Angabe zuletzt), Mieter (leer zuletzt), Bezeichnung", () => {
     expect(ids(wohnungenFuerListe(liste, leseWohnungsParameter({ sort: "flaeche" })))).toEqual(["2", "4", "1", "3"]);
     expect(ids(wohnungenFuerListe(liste, leseWohnungsParameter({ sort: "-flaeche" })))).toEqual(["1", "4", "2", "3"]);
@@ -54,8 +75,8 @@ describe("Wohnungsliste", () => {
   });
 
   it("Summen: Anzahl, vermietet, leer, Fläche (ohne Angabe gezählt)", () => {
-    expect(wohnungsSummen(liste)).toEqual({ anzahl: 4, vermietet: 3, leer: 1, flaecheQm: 207.75, ohneFlaeche: 1 });
-    expect(wohnungsSummen([])).toEqual({ anzahl: 0, vermietet: 0, leer: 0, flaecheQm: 0, ohneFlaeche: 0 });
+    expect(wohnungsSummen(liste)).toEqual({ anzahl: 4, vermietet: 3, selbst: 0, leer: 1, flaecheQm: 207.75, ohneFlaeche: 1 });
+    expect(wohnungsSummen([])).toEqual({ anzahl: 0, vermietet: 0, selbst: 0, leer: 0, flaecheQm: 0, ohneFlaeche: 0 });
   });
 });
 

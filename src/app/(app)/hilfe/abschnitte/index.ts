@@ -10,6 +10,7 @@ import { BestandErfassen } from "./bestand-erfassen";
 import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
 import { EmailsGmail } from "./emails-gmail";
 import { Finanzen } from "./finanzen";
+import { Haeuser } from "./haeuser";
 import { KiEinrichten } from "./ki-einrichten";
 import { Kontakte } from "./kontakte";
 import { Kurzanleitung } from "./kurzanleitung";
@@ -26,6 +27,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   AppInstallieren,
   Suche,
   BestandErfassen,
+  Haeuser,
   Kontakte,
   DokumenteAbrechnungen,
   Abrechnungsteile,

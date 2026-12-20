@@ -105,6 +105,8 @@ export function abrechnungDetailAus(a: DetailRoh) {
       umlagefaehig: p.umlagefaehig,
       schluessel: p.schluessel,
       dokumentId: p.dokumentId,
+      steuerermaessigung: p.steuerermaessigung ?? null,
+      lohnanteilCent: p.lohnanteilCent ?? null,
     })),
     dokumente: a.dokumente.map((d) => ({
       id: d.id,
@@ -165,6 +167,18 @@ const posten = z.strictObject({
   umlagefaehig: z.boolean({ error: "Bitte true oder false angeben." }).optional(),
   schluessel: text(),
   dokumentId: text().describe("Herkunft: Dokument dieser Abrechnung; fehlt = bleibt, null = keine."),
+  steuerermaessigung: z
+    .enum(["HAUSHALTSNAHE_DIENSTLEISTUNG", "HANDWERKERLEISTUNG"], { error: "Bitte HAUSHALTSNAHE_DIENSTLEISTUNG, HANDWERKERLEISTUNG oder null angeben." })
+    .nullable()
+    .optional()
+    .describe("§ 35a EStG (nur Kennzeichen, keine Berechnung); fehlt = bleibt, null = keins."),
+  lohnanteilCent: z
+    .number({ error: MELDUNG_CENT })
+    .int(MELDUNG_CENT)
+    .min(0, MELDUNG_CENT)
+    .nullable()
+    .optional()
+    .describe("Lohnanteil nach § 35a (nur mit Kennzeichen); fehlt = bleibt."),
 });
 
 export const ABRECHNUNG_FELDER: Felder = {
@@ -224,6 +238,11 @@ export function abrechnungZuDienst(daten: Record<string, unknown>): Record<strin
         betrag: centMitVorzeichenZuText(p.betragCent as number),
         betragCent: undefined,
         umlagefaehig: p.umlagefaehig === true,
+        ...(p.steuerermaessigung !== undefined ? { steuerermaessigung: p.steuerermaessigung ?? "" } : {}),
+        ...(p.lohnanteilCent !== undefined
+          ? { lohnanteil: p.lohnanteilCent === null ? "" : centMitVorzeichenZuText(p.lohnanteilCent as number) }
+          : {}),
+        lohnanteilCent: undefined,
       }));
     } else if (typeof w === "number" && k.endsWith("Cent")) aus[name] = centMitVorzeichenZuText(w);
     else if (typeof w === "number" && k !== "jahr") aus[name] = String(w);
@@ -235,6 +254,7 @@ export function abrechnungZuDienst(daten: Record<string, unknown>): Record<strin
 function feldNachAussen(schluessel: string): string {
   const [kopf, ...rest] = schluessel.split(".");
   if (kopf === "posten" && rest[1] === "betrag") return ["posten", rest[0], "betragCent"].join(".");
+  if (kopf === "posten" && rest[1] === "lohnanteil") return ["posten", rest[0], "lohnanteilCent"].join(".");
   return [NACH_AUSSEN[kopf] ?? kopf, ...rest].join(".");
 }
 

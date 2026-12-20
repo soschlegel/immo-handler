@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Mieter" };
 
 const SORTIER_OPTIONEN = [
   { wert: "mieter", text: "Mieter A–Z" },
-  { wert: "wohnung", text: "Wohnung A–Z" },
+  { wert: "wohnung", text: "Einheit A–Z" },
   { wert: "-beginn", text: "Neueste zuerst" },
   { wert: "beginn", text: "Älteste zuerst" },
 ];
@@ -60,14 +60,14 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
   if (alle.length === 0) {
     return (
       <>
-        <Seitenkopf titel="Mieter" beschreibung="Alle Mietverhältnisse über alle Wohnungen." />
+        <Seitenkopf titel="Mieter" beschreibung="Alle Mietverhältnisse über alle Einheiten." />
         <LeererZustand
           icon={Users}
           titel="Noch kein Mietverhältnis"
-          text="Mietverhältnisse legen Sie in der jeweiligen Wohnung an."
+          text="Mietverhältnisse legen Sie in der jeweiligen Einheit an."
           aktion={
             <Link href="/wohnungen" className={buttonKlassen("primaer")}>
-              Zu den Wohnungen
+              Zu den Einheiten
             </Link>
           }
         />
@@ -79,7 +79,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
     <>
       <Seitenkopf
         titel="Mieter"
-        beschreibung="Wer wann in welcher Wohnung gewohnt hat: eine Zeile je Mietverhältnis. Neue Mietverhältnisse legen Sie in der Wohnung an."
+        beschreibung="Wer wann in welcher Einheit gewohnt hat: eine Zeile je Mietverhältnis. Neue Mietverhältnisse legen Sie in der Einheit an."
       />
       <div className="max-w-6xl">
         <Karte className="mb-4 p-4">

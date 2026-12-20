@@ -1,10 +1,13 @@
-// Seite /wohnungen: Filter (Wohnobjekt, vermietet/leer), Sortierung und Summen über alle Wohnungen. Reine Funktionen.
+// Seite /wohnungen (Einheiten): Filter (Wohnobjekt, Art, Nutzung), Sortierung und Summen über alle Einheiten.
+// Reine Funktionen.
 
+import { EINHEIT_ARTEN, type EinheitArt, type Nutzung } from "./nutzung";
 import { auswahl, leseSortierung, namenNachNachname, parameter, sortiere, type Sortierung, type Suchparameter } from "./listen";
 
 export const WOHNUNG_SPALTEN = ["objekt", "bezeichnung", "flaeche", "mieter"] as const;
 export type WohnungSpalte = (typeof WOHNUNG_SPALTEN)[number];
-export const BELEGUNGEN = ["alle", "vermietet", "leer"] as const;
+/** Nutzung zum Stichtag (`nutzungAm`); „leer“ = weder vermietet noch selbst genutzt. */
+export const BELEGUNGEN = ["alle", "vermietet", "selbst", "leer"] as const;
 export type Belegung = (typeof BELEGUNGEN)[number];
 
 export const WOHNUNG_STANDARD_SORTIERUNG: Sortierung<WohnungSpalte> = { spalte: "objekt", richtung: "auf" };
@@ -12,6 +15,8 @@ export const WOHNUNG_STANDARD_SORTIERUNG: Sortierung<WohnungSpalte> = { spalte: 
 export interface WohnungsListenParameter {
   /** Id eines Wohnobjekts oder "" (alle) */
   objekt: string;
+  /** Art der Einheit oder "" (alle) */
+  art: EinheitArt | "";
   belegung: Belegung;
   sortierung: Sortierung<WohnungSpalte>;
 }
@@ -19,6 +24,7 @@ export interface WohnungsListenParameter {
 export function leseWohnungsParameter(s: Suchparameter): WohnungsListenParameter {
   return {
     objekt: parameter(s, "objekt"),
+    art: auswahl(parameter(s, "art"), ["", ...EINHEIT_ARTEN] as const, ""),
     belegung: auswahl(parameter(s, "belegung"), BELEGUNGEN, "alle"),
     sortierung: leseSortierung(parameter(s, "sort"), WOHNUNG_SPALTEN, WOHNUNG_STANDARD_SORTIERUNG),
   };
@@ -26,10 +32,14 @@ export function leseWohnungsParameter(s: Suchparameter): WohnungsListenParameter
 
 export interface WohnungsZeile {
   id: string;
+  art: EinheitArt;
   bezeichnung: string;
   lage: string | null;
   wohnflaecheQm: number | null;
   wohnobjekt: { id: string; name: string };
+  nutzung: Nutzung;
+  /** Beginn der laufenden Selbstnutzung */
+  selbstSeit: Date | null;
   /** laufendes Mietverhältnis */
   aktuell: { id: string; mieter: string[] } | null;
   /** nächstes künftiges Mietverhältnis (Beginn nach heute) */
@@ -41,7 +51,8 @@ export function wohnungenFuerListe<T extends WohnungsZeile>(liste: readonly T[],
   const gefiltert = liste.filter(
     (w) =>
       (!p.objekt || w.wohnobjekt.id === p.objekt) &&
-      (p.belegung === "alle" || (p.belegung === "vermietet") === (w.aktuell !== null)),
+      (!p.art || w.art === p.art) &&
+      (p.belegung === "alle" || p.belegung === w.nutzung),
   );
   const schluessel = (w: T): (string | number | null)[] => {
     const grund = [w.wohnobjekt.name, w.bezeichnung];
@@ -62,6 +73,7 @@ export function wohnungenFuerListe<T extends WohnungsZeile>(liste: readonly T[],
 export interface WohnungsSummen {
   anzahl: number;
   vermietet: number;
+  selbst: number;
   leer: number;
   /** Summe der erfassten Wohnflächen (auf zwei Stellen gerundet) und Anzahl Wohnungen ohne Angabe */
   flaecheQm: number;
@@ -69,12 +81,13 @@ export interface WohnungsSummen {
 }
 
 export function wohnungsSummen(liste: readonly WohnungsZeile[]): WohnungsSummen {
-  const vermietet = liste.filter((w) => w.aktuell).length;
+  const zahl = (n: Nutzung) => liste.filter((w) => w.nutzung === n).length;
   const flaeche = liste.reduce((s, w) => s + (w.wohnflaecheQm ?? 0), 0);
   return {
     anzahl: liste.length,
-    vermietet,
-    leer: liste.length - vermietet,
+    vermietet: zahl("vermietet"),
+    selbst: zahl("selbst"),
+    leer: zahl("leer"),
     flaecheQm: Math.round(flaeche * 100) / 100,
     ohneFlaeche: liste.filter((w) => w.wohnflaecheQm === null).length,
   };

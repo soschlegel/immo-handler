@@ -39,7 +39,7 @@ describe.skipIf(!hatTestDatenbank)("Übersichtslisten Wohnungen und Mieter (Date
     expect(w2).toMatchObject({ wohnflaecheQm: 80, aktuell: null, naechstes: { id: b.kuenftig.id, mieter: ["Zora Abel"] } });
     expect(formatiereDatum(w2.naechstes!.beginn)).toBe(formatiereDatum(plusTage(b.stichtag, 40)));
     expect(og).toMatchObject({ wohnflaecheQm: null, aktuell: null, naechstes: null });
-    expect(wohnungsSummen(liste)).toEqual({ anzahl: 3, vermietet: 1, leer: 2, flaecheQm: 141.5, ohneFlaeche: 1 });
+    expect(wohnungsSummen(liste)).toEqual({ anzahl: 3, vermietet: 1, selbst: 0, leer: 2, flaecheQm: 141.5, ohneFlaeche: 1 });
     expect(wohnungenFuerListe(liste, leseWohnungsParameter({ belegung: "leer", objekt: b.linden.id })).map((w) => w.id)).toEqual([b.w2.id]);
   });
 

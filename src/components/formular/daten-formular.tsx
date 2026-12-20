@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button, type ButtonVariante } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
@@ -108,6 +108,12 @@ export function DatenFormular({
   const [zustand, ausloesen, laeuft] = useActionState(aktion, START);
   const basis = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  // Felder, von denen andere abhängen (`nurWenn`), mit ihrem aktuellen Wert.
+  const steuernd = new Set(felder.flatMap((f) => (f.nurWenn ? [f.nurWenn.feld] : [])));
+  const [steuerWerte, setSteuerWerte] = useState<Record<string, string>>(() =>
+    Object.fromEntries([...steuernd].map((name) => [name, werte[name] ?? ""])),
+  );
+  const sichtbar = felder.filter((f) => !f.nurWenn || f.nurWenn.werte.includes(steuerWerte[f.nurWenn.feld] ?? ""));
 
   useEffect(() => {
     if (zustand.status === "ok") onErfolg?.();
@@ -128,6 +134,10 @@ export function DatenFormular({
     <form
       ref={formRef}
       noValidate
+      onChange={(e) => {
+        const ziel = e.target as unknown as HTMLInputElement;
+        if (steuernd.has(ziel.name)) setSteuerWerte((alt) => ({ ...alt, [ziel.name]: ziel.value }));
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         const daten = new FormData(e.currentTarget);
@@ -140,9 +150,9 @@ export function DatenFormular({
       {Object.entries(versteckt).map(([name, wert]) => (
         <input key={name} type="hidden" name={name} value={wert} />
       ))}
-      {felder.length > 0 && (
+      {sichtbar.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
-          {felder.map((def) =>
+          {sichtbar.map((def) =>
             def.typ === "schalter" ? (
               <Schalter key={def.name} def={def} wert={werte[def.name] ?? ""} fehler={feldFehler[def.name]} />
             ) : (

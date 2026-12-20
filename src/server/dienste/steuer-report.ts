@@ -15,7 +15,7 @@ function verlangeWebLesen(akteur: Akteur) {
 
 export async function ladeSteuerReport(akteur: Akteur, jahr: number): Promise<SteuerReport> {
   verlangeWebLesen(akteur);
-  const [buchungen, grundsteuern, wohnungen, objekte] = await Promise.all([
+  const [buchungen, grundsteuern, wohnungen, objekte, steuerPosten] = await Promise.all([
     // Steuerrelevante Buchungen plus alle Grundsteuer-Buchungen (Regel „nie doppelt“ in berechneSteuerReport).
     db.buchung.findMany({
       where: { datum: jahrBereich(jahr), OR: [{ steuerrelevant: true }, { kategorie: "GRUNDSTEUER" }] },
@@ -23,17 +23,55 @@ export async function ladeSteuerReport(akteur: Akteur, jahr: number): Promise<St
     }),
     db.grundsteuer.findMany({ where: { jahr }, select: { wohnungId: true, betragCent: true } }),
     db.wohnung.findMany({
-      select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } },
+      select: {
+        id: true,
+        bezeichnung: true,
+        wohnobjektId: true,
+        wohnobjekt: { select: { name: true } },
+        // Selbstnutzungen, die das Jahr berühren (Regel 4)
+        selbstnutzungen: {
+          where: { beginn: { lte: new Date(Date.UTC(jahr, 11, 31)) }, OR: [{ ende: null }, { ende: { gte: new Date(Date.UTC(jahr, 0, 1)) } }] },
+          select: { beginn: true, ende: true },
+        },
+      },
       orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
     }),
     db.wohnobjekt.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    // Regel 5: nach § 35a gekennzeichnete Posten der Hausgeldabrechnungen des Jahres
+    db.abrechnungsposten.findMany({
+      where: { steuerermaessigung: { not: null }, abrechnung: { art: "HAUSGELD", jahr } },
+      select: {
+        id: true,
+        bezeichnung: true,
+        betragCent: true,
+        steuerermaessigung: true,
+        lohnanteilCent: true,
+        abrechnung: { select: { id: true, wohnungId: true } },
+      },
+      orderBy: [{ abrechnung: { wohnungId: "asc" } }, { reihenfolge: "asc" }],
+    }),
   ]);
   return berechneSteuerReport({
     jahr,
     buchungen: buchungen.map(({ dokument, ...b }) => ({ ...b, beleg: dokument })),
     grundsteuern,
-    wohnungen: wohnungen.map((w) => ({ id: w.id, bezeichnung: w.bezeichnung, wohnobjektName: w.wohnobjekt.name })),
+    wohnungen: wohnungen.map((w) => ({
+      id: w.id,
+      bezeichnung: w.bezeichnung,
+      wohnobjektName: w.wohnobjekt.name,
+      wohnobjektId: w.wohnobjektId,
+      selbstnutzungen: w.selbstnutzungen,
+    })),
     objekte,
+    steuerPosten: steuerPosten.map((p) => ({
+      id: p.id,
+      wohnungId: p.abrechnung.wohnungId,
+      abrechnungId: p.abrechnung.id,
+      bezeichnung: p.bezeichnung,
+      betragCent: p.betragCent,
+      steuerermaessigung: p.steuerermaessigung as NonNullable<typeof p.steuerermaessigung>,
+      lohnanteilCent: p.lohnanteilCent,
+    })),
   });
 }
 

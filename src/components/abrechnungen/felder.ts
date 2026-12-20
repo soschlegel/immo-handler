@@ -38,6 +38,12 @@ export function mvText(mv: { beginn: Date; ende?: Date | null; mieter: { name: s
   return `${namen} (ab ${formatiereDatum(mv.beginn)}${mv.ende ? ` bis ${formatiereDatum(mv.ende)}` : ""})`;
 }
 
+/** Auswahl „§ 35a“ an Posten (Paket „Häuser“). */
+export const STEUERERMAESSIGUNG_OPTIONEN: AuswahlOption[] = [
+  { wert: "HAUSHALTSNAHE_DIENSTLEISTUNG", text: "Haushaltsnahe Dienstleistung" },
+  { wert: "HANDWERKERLEISTUNG", text: "Handwerkerleistung" },
+];
+
 export interface AbrechnungFelderOptionen {
   /** Auswahl der Wohnung (nur auf /abrechnungen, sonst fest). */
   wohnungen?: AuswahlOption[];
@@ -45,6 +51,8 @@ export interface AbrechnungFelderOptionen {
   hausgeld: AuswahlOption[];
   /** Art fest vorgegeben (z. B. NEBENKOSTEN am Mietverhältnis). */
   artFest?: boolean;
+  /** Ohne WEG keine Hausgeld-Abrechnung zur Auswahl (Paket „Häuser“); Standard: mit WEG. */
+  ohneHausgeld?: boolean;
 }
 
 export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] {
@@ -52,7 +60,10 @@ export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] 
   if (o.wohnungen) {
     felder.push({ name: "wohnungId", beschriftung: "Wohnung", typ: "auswahl", optionen: o.wohnungen, pflicht: true, breit: true });
   }
-  if (!o.artFest) felder.push({ name: "art", beschriftung: "Art", typ: "auswahl", optionen: ART_OPTIONEN, pflicht: true });
+  if (!o.artFest) {
+    const optionen = o.ohneHausgeld ? ART_OPTIONEN.filter((a) => a.wert !== "HAUSGELD") : ART_OPTIONEN;
+    felder.push({ name: "art", beschriftung: "Art", typ: "auswahl", optionen, pflicht: true });
+  }
   felder.push(
     { name: "jahr", beschriftung: "Jahr", typ: "zahl", pflicht: true, platzhalter: "z. B. 2025" },
     { name: "zeitraumVon", beschriftung: "Zeitraum von", typ: "datum", hinweis: "Leer: 1. Januar" },
@@ -101,6 +112,10 @@ export interface PostenWerte {
   betrag: string;
   umlagefaehig: boolean;
   schluessel: string;
+  /** § 35a EStG: "", HAUSHALTSNAHE_DIENSTLEISTUNG oder HANDWERKERLEISTUNG (Paket „Häuser“) */
+  steuerermaessigung: string;
+  /** Lohnanteil in Euro (Text), nur mit Kennzeichen */
+  lohnanteil: string;
 }
 
 /** CO2-Angaben im Formular (Namen wie in dokument-schemata.ts). */
@@ -140,6 +155,8 @@ type GespeicherteAbrechnung = {
     betragCent: number;
     umlagefaehig: boolean;
     schluessel: string | null;
+    steuerermaessigung?: string | null;
+    lohnanteilCent?: number | null;
     dokument?: { titel: string } | null;
   }[];
 };
@@ -223,5 +240,7 @@ export function postenWerte(posten: GespeicherteAbrechnung["posten"]): PostenWer
     betrag: (p.betragCent < 0 ? "-" : "") + centZuEingabe(Math.abs(p.betragCent)),
     umlagefaehig: p.umlagefaehig,
     schluessel: p.schluessel ?? "",
+    steuerermaessigung: p.steuerermaessigung ?? "",
+    lohnanteil: p.lohnanteilCent === null || p.lohnanteilCent === undefined ? "" : centZuEingabe(p.lohnanteilCent),
   }));
 }

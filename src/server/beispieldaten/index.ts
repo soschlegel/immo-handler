@@ -1,6 +1,6 @@
 // Beispieldaten für eine Entwicklungs-Datenbank (Funktionsdoku, Vorführen). Alles läuft über die Dienste mit dem
 // Test-Admin als Akteur, damit Prüfungen und AuditLog wie in der App greifen. Mehrfach aufrufbar: Gibt es das
-// Kenn-Wohnobjekt schon, wird nichts angelegt. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
+// Kenn-Wohnobjekt schon, wird nur der Teil „Häuser“ ergänzt, falls er fehlt. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
 
 import type { Akteur } from "@/server/access/regeln";
 import { holeTestAdmin } from "@/server/anmeldung/test-anmeldung";
@@ -9,6 +9,7 @@ import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
 import { registriereAlleJobArten } from "@/server/jobs/arten";
 import { KENN_OBJEKT, legeBestandAn } from "./bestand";
 import { legeFinanzenAn } from "./finanzen";
+import { legeHaeuserAn } from "./haeuser";
 import { beispieldatenErlaubt } from "./schranke";
 import { legeUebergabenAn, MIETERIN } from "./uebergaben";
 import { legeVorgaengeAn } from "./vorgaenge";
@@ -62,12 +63,17 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   if (!beispieldatenErlaubt(process.env.NODE_ENV, process.env.DATABASE_URL)) {
     throw new Error("Beispieldaten nur in eine Entwicklungs-Datenbank (Name auf _dev) und nicht mit NODE_ENV=production.");
   }
-  if (await db.wohnobjekt.findFirst({ where: { name: KENN_OBJEKT }, select: { id: true } })) return leseStand(false);
   const a = await testAdminAkteur();
+  if (await db.wohnobjekt.findFirst({ where: { name: KENN_OBJEKT }, select: { id: true } })) {
+    // Ältere Beispieldaten: nur den Teil „Häuser“ ergänzen (legt nichts doppelt an).
+    await legeHaeuserAn(a, new Date().getFullYear());
+    return leseStand(false);
+  }
   const bestand = await legeBestandAn(a);
   await legeVorgaengeAn(a, bestand);
   await legeFinanzenAn(a, bestand, new Date().getFullYear());
   await legeUebergabenAn(a, bestand);
+  await legeHaeuserAn(a, new Date().getFullYear());
   await arbeiteJobsAb();
   return leseStand(true);
 }

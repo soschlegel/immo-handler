@@ -4,12 +4,13 @@ import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { heute } from "@/lib/datum";
+import { nutzungAm } from "@/lib/nutzung";
 import type { WohnungsZeile } from "@/lib/wohnungs-liste";
 import { aktuelles } from "@/lib/zeitraum";
 import { aktuellBedingung, istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { wohnungAendernSchema, wohnungSchema, type WohnungDaten } from "./schemata";
 
-const UNBEKANNT = "Diese Wohnung gibt es nicht.";
+const UNBEKANNT = "Diese Einheit gibt es nicht.";
 const DOPPELT = new EingabeFehler({ bezeichnung: "Diese Bezeichnung gibt es in diesem Wohnobjekt schon." });
 
 /** Formularfelder → Prisma-Felder (kaufpreis in Euro → kaufpreisCent). Nicht übergebene Felder bleiben weg. */
@@ -18,18 +19,27 @@ function zuPrisma<T extends Partial<WohnungDaten>>(daten: T): Omit<T, "kaufpreis
   return kaufpreis === undefined ? rest : { ...rest, kaufpreisCent: kaufpreis };
 }
 
-/** Wohnungen (optional eines Wohnobjekts) mit Wohnobjekt und aktuellem Mietverhältnis (oder null). */
+/**
+ * Einheiten (optional eines Wohnobjekts) mit Wohnobjekt, aktuellem Mietverhältnis (oder null) und Nutzung heute
+ * (vermietet, selbst genutzt, leer).
+ */
 export async function listeWohnungen(akteur: Akteur, filter: { wohnobjektId?: string } = {}) {
   verlangeLesen(akteur);
+  const stichtag = heute();
   const liste = await db.wohnung.findMany({
     where: filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {},
     orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
     include: {
       wohnobjekt: { select: { id: true, name: true } },
-      mietverhaeltnisse: { where: aktuellBedingung(heute()), take: 1, select: { id: true } },
+      mietverhaeltnisse: { where: aktuellBedingung(stichtag), take: 1, select: { id: true, beginn: true, ende: true } },
+      selbstnutzungen: { where: aktuellBedingung(stichtag), take: 1, select: { beginn: true, ende: true } },
     },
   });
-  return liste.map(({ mietverhaeltnisse, ...w }) => ({ ...w, aktuellesMietverhaeltnisId: mietverhaeltnisse[0]?.id ?? null }));
+  return liste.map(({ mietverhaeltnisse, selbstnutzungen, ...w }) => ({
+    ...w,
+    aktuellesMietverhaeltnisId: mietverhaeltnisse[0]?.id ?? null,
+    nutzung: nutzungAm(mietverhaeltnisse, selbstnutzungen, stichtag),
+  }));
 }
 
 /**
@@ -44,10 +54,12 @@ export async function listeWohnungenMitMietern(akteur: Akteur): Promise<Wohnungs
     orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
     select: {
       id: true,
+      art: true,
       bezeichnung: true,
       lage: true,
       wohnflaecheQm: true,
       wohnobjekt: { select: { id: true, name: true } },
+      selbstnutzungen: { where: aktuellBedingung(stichtag), take: 1, select: { beginn: true, ende: true } },
       mietverhaeltnisse: {
         where: { OR: [{ ende: null }, { ende: { gte: stichtag } }] },
         orderBy: { beginn: "asc" },
@@ -55,30 +67,34 @@ export async function listeWohnungenMitMietern(akteur: Akteur): Promise<Wohnungs
       },
     },
   });
-  return liste.map(({ mietverhaeltnisse, wohnflaecheQm, ...w }) => {
+  return liste.map(({ mietverhaeltnisse, selbstnutzungen, wohnflaecheQm, ...w }) => {
     const aktuell = aktuelles(mietverhaeltnisse, stichtag);
+    const nutzung = nutzungAm(mietverhaeltnisse, selbstnutzungen, stichtag);
     const naechstes = mietverhaeltnisse.find((mv) => mv.beginn.getTime() > stichtag.getTime()) ?? null;
     const namen = (mv: { mieter: { name: string }[] }) => mv.mieter.map((m) => m.name);
     return {
       ...w,
       wohnflaecheQm: wohnflaecheQm === null ? null : wohnflaecheQm.toNumber(),
+      nutzung,
+      selbstSeit: nutzung === "selbst" ? selbstnutzungen[0].beginn : null,
       aktuell: aktuell && { id: aktuell.id, mieter: namen(aktuell) },
       naechstes: naechstes && { id: naechstes.id, beginn: naechstes.beginn, mieter: namen(naechstes) },
     };
   });
 }
 
-/** Wohnung mit Wohnobjekt und allen Mietverhältnissen (neueste zuerst) samt Mietern. */
+/** Einheit mit Wohnobjekt, allen Mietverhältnissen (neueste zuerst) samt Mietern und den Selbstnutzungen. */
 export async function holeWohnung(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const w = await db.wohnung.findUnique({
     where: { id },
     include: {
-      wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } },
+      wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true, weg: true } },
       mietverhaeltnisse: {
         orderBy: { beginn: "desc" },
         include: { mieter: { orderBy: { erstelltAm: "asc" } } },
       },
+      selbstnutzungen: { orderBy: { beginn: "desc" } },
     },
   });
   if (!w) throw new NichtGefundenFehler(UNBEKANNT);
@@ -142,12 +158,13 @@ export async function loescheWohnung(akteur: Akteur, id: string) {
             aufgaben: true,
             vertraege: true,
             zaehler: true,
+            selbstnutzungen: true,
           },
         },
       },
     });
     if (!w) throw new NichtGefundenFehler(UNBEKANNT);
-    pruefeLoeschbar("Die Wohnung", [
+    pruefeLoeschbar(`${w.art === "HAUS" ? "Das Haus" : w.art === "STELLPLATZ" ? "Der Stellplatz" : "Die Wohnung"}`, [
       [w._count.mietverhaeltnisse, "Mietverhältnis", "Mietverhältnisse"],
       [w._count.abrechnungen, "Abrechnung", "Abrechnungen"],
       [w._count.dokumente, "Dokument", "Dokumente"],
@@ -159,6 +176,7 @@ export async function loescheWohnung(akteur: Akteur, id: string) {
       [w._count.aufgaben, "Aufgabe", "Aufgaben"],
       [w._count.vertraege, "Vertrag", "Verträge"],
       [w._count.zaehler, "Zähler", "Zähler"],
+      [w._count.selbstnutzungen, "Zeitraum der Selbstnutzung", "Zeiträume der Selbstnutzung"],
     ]);
     await tx.wohnung.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Wohnung", id, { bezeichnung: w.bezeichnung });

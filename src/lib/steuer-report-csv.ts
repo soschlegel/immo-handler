@@ -5,7 +5,7 @@
 import { baueCsv, centZelle, type CsvZelle } from "./csv";
 import { formatiereDatum } from "./datum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "./finanzen";
-import type { Bereich, SteuerReport, Summen } from "./steuer-report";
+import { STEUERERMAESSIGUNG_TEXT, type Bereich, type SteuerReport, type Summen } from "./steuer-report";
 
 function zusammenfassung(titel: string, s: Summen): CsvZelle[] {
   return [titel, centZelle(s.einnahmenCent), centZelle(s.ausgabenCent), centZelle(s.grundsteuerCent), centZelle(s.ueberschussCent)];
@@ -26,6 +26,7 @@ export function steuerReportCsv(r: SteuerReport): string {
   const zeilen: CsvZelle[][] = [
     [`Steuer-Report ${r.jahr}`],
     ["Nur steuerrelevante Buchungen. Buchungen am Wohnobjekt sind nicht auf Wohnungen verteilt."],
+    ["Selbst genutzte Zeiträume zählen nicht: Ausgaben und Grundsteuer einer Einheit anteilig nach Tagen ohne Selbstnutzung, Einnahmen voll."],
     [],
     ["Zusammenfassung"],
     ["Bereich", "Einnahmen", "Ausgaben", "davon Grundsteuer (erfasst)", "Überschuss"],
@@ -54,6 +55,32 @@ export function steuerReportCsv(r: SteuerReport): string {
     zeilen.push([], ["Hinweise"]);
     for (const b of hinweise) {
       zeilen.push([`${b.titel}: Grundsteuer ist als Buchung erfasst, der erfasste Jahresbetrag zählt nicht zusätzlich.`]);
+    }
+  }
+  const anteilig = bereiche.filter((b) => b.selbstnutzung);
+  if (anteilig.length > 0) {
+    if (hinweise.length === 0) zeilen.push([], ["Hinweise"]);
+    for (const b of anteilig) {
+      const s = b.selbstnutzung!;
+      zeilen.push([
+        `${b.titel}: selbst genutzt an ${s.selbstTage} von ${s.jahrestage} Tagen; Ausgaben und Grundsteuer anteilig ${s.tage}/${s.jahrestage} Tage (Beträge der Buchungen bereits anteilig).`,
+      ]);
+    }
+  }
+  if (r.selbstgenutzt.length > 0) {
+    zeilen.push([], ["Selbst genutzt: § 35a EStG (Posten der Hausgeldabrechnungen, volle Beträge)"]);
+    zeilen.push(["Einheit", "Selbst genutzte Tage", "Posten", "Kennzeichen", "Betrag", "Lohnanteil"]);
+    for (const s of r.selbstgenutzt) {
+      for (const p of s.posten) {
+        zeilen.push([
+          s.titel,
+          `${s.anteil.selbstTage}/${s.anteil.jahrestage}`,
+          p.bezeichnung,
+          STEUERERMAESSIGUNG_TEXT[p.steuerermaessigung],
+          centZelle(p.betragCent),
+          p.lohnanteilCent === null ? null : centZelle(p.lohnanteilCent),
+        ]);
+      }
     }
   }
   return baueCsv(zeilen);

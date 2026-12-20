@@ -26,17 +26,69 @@ export function wohnobjektFelder(hausverwaltungen: AuswahlOption[]): FeldDefinit
       optionen: hausverwaltungen,
       leer: "Keine",
     },
+    {
+      name: "weg",
+      beschriftung: "Wohnungseigentümergemeinschaft (WEG)",
+      typ: "schalter",
+      hinweis: "Ohne WEG entfallen Miteigentumsanteil, Nummer laut Teilungserklärung und Hausgeld-Abrechnung.",
+      breit: true,
+    },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
   ];
 }
 
-export const WOHNUNG_FELDER: FeldDefinition[] = [
-  { name: "bezeichnung", beschriftung: "Bezeichnung", pflicht: true, platzhalter: "z. B. WE 3" },
-  { name: "lage", beschriftung: "Lage", platzhalter: "z. B. 2. OG links" },
+const ART_OPTIONEN: AuswahlOption[] = [
+  { wert: "WOHNUNG", text: "Wohnung" },
+  { wert: "HAUS", text: "Haus" },
+  { wert: "STELLPLATZ", text: "Stellplatz / Garage" },
+];
+
+/**
+ * Felder einer Einheit (Paket „Häuser“): Art; Wohnfläche und Zimmer nicht beim Stellplatz, Grundstücksfläche nur
+ * beim Haus; Nummer laut Teilungserklärung und Miteigentumsanteil nur mit WEG.
+ */
+export function einheitFelder(weg: boolean): FeldDefinition[] {
+  const wohnen = { feld: "art", werte: ["WOHNUNG", "HAUS"] };
+  return [
+    { name: "art", beschriftung: "Art", typ: "auswahl", optionen: ART_OPTIONEN, pflicht: true },
+    { name: "bezeichnung", beschriftung: "Bezeichnung", pflicht: true, platzhalter: "z. B. WE 3, Haus 2, Garage 1" },
+    { name: "lage", beschriftung: "Lage", platzhalter: "z. B. 2. OG links" },
+    { name: "wohnflaecheQm", beschriftung: "Wohnfläche (m²)", typ: "zahl", nurWenn: wohnen },
+    { name: "zimmer", beschriftung: "Zimmer", typ: "zahl", nurWenn: wohnen },
+    { name: "grundstuecksflaecheQm", beschriftung: "Grundstücksfläche (m²)", typ: "zahl", nurWenn: { feld: "art", werte: ["HAUS"] } },
+    ...(weg
+      ? ([
+          { name: "wegNummer", beschriftung: "Nummer laut Teilungserklärung" },
+          { name: "miteigentumsanteil", beschriftung: "Miteigentumsanteil", platzhalter: "z. B. 125/10.000" },
+        ] satisfies FeldDefinition[])
+      : []),
+    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
+  ];
+}
+
+/** Selbstständiges Haus in einem Schritt (Wohnobjekt ohne WEG mit einer Einheit der Art Haus). */
+export const HAUS_FELDER: FeldDefinition[] = [
+  { name: "name", beschriftung: "Name", pflicht: true, platzhalter: "z. B. Haus am Waldrand", breit: true },
+  { name: "strasse", beschriftung: "Straße und Hausnummer", pflicht: true, breit: true },
+  { name: "plz", beschriftung: "PLZ", pflicht: true },
+  { name: "ort", beschriftung: "Ort", pflicht: true },
+  { name: "baujahr", beschriftung: "Baujahr", typ: "zahl" },
   { name: "wohnflaecheQm", beschriftung: "Wohnfläche (m²)", typ: "zahl" },
   { name: "zimmer", beschriftung: "Zimmer", typ: "zahl" },
-  { name: "wegNummer", beschriftung: "Nummer laut Teilungserklärung" },
-  { name: "miteigentumsanteil", beschriftung: "Miteigentumsanteil", platzhalter: "z. B. 125/10.000" },
+  { name: "grundstuecksflaecheQm", beschriftung: "Grundstücksfläche (m²)", typ: "zahl" },
+  {
+    name: "selbstGenutztAb",
+    beschriftung: "Selbst genutzt ab",
+    typ: "datum",
+    hinweis: "Leer lassen, wenn das Haus vermietet wird oder leer steht.",
+    breit: true,
+  },
+  { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
+];
+
+export const SELBSTNUTZUNG_FELDER: FeldDefinition[] = [
+  { name: "beginn", beschriftung: "Selbst genutzt ab", typ: "datum", pflicht: true },
+  { name: "ende", beschriftung: "bis", typ: "datum", hinweis: "Leer lassen, solange Sie selbst darin wohnen" },
   { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
 ];
 

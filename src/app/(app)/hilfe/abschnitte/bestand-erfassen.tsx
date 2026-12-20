@@ -6,7 +6,7 @@ export const BestandErfassen: HilfeAbschnitt = {
   id: "bestand-erfassen",
   gruppe: "bestand",
   titel: "Bestand erfassen",
-  kurz: "Hausverwaltung, Wohnobjekt, Wohnungen und Mietverhältnisse der Reihe nach anlegen.",
+  kurz: "Hausverwaltung, Wohnobjekt, Einheiten (Wohnungen, Häuser, Stellplätze) und Mietverhältnisse der Reihe nach anlegen.",
   klasse: "text-sm leading-relaxed",
   inhalt: (
     <>
@@ -16,16 +16,24 @@ export const BestandErfassen: HilfeAbschnitt = {
           anlegen.
         </li>
         <li>
-          Unter <strong>Wohnobjekte</strong> das Haus anlegen und dabei die Hausverwaltung auswählen.
+          Unter <strong>Wohnobjekte</strong> das Haus bzw. die Anlage anlegen, die Hausverwaltung auswählen und
+          angeben, ob es eine WEG gibt. Ein selbstständiges Haus geht mit <strong>Haus anlegen</strong> in einem Schritt
+          (siehe{" "}
+          <a href="#haeuser" className="text-akzent underline-offset-4 hover:underline">
+            Häuser, Stellplätze und Selbstnutzung
+          </a>
+          ).
         </li>
         <li>
-          Auf der Seite des Wohnobjekts mit <strong>Wohnung anlegen</strong> jede eigene Wohnung erfassen.
-          Kaufdatum, Kaufpreis, Notar und Grundbuch stehen auf der Wohnung im Reiter <strong>Kauf</strong>.
+          Auf der Seite des Wohnobjekts mit <strong>Einheit anlegen</strong> jede eigene Wohnung, jedes Haus und jeden
+          Stellplatz erfassen. Kaufdatum, Kaufpreis, Notar und Grundbuch stehen auf der Einheit im Reiter{" "}
+          <strong>Kauf</strong>.
         </li>
         <li>
-          Im Reiter <strong>Mietverhältnisse</strong> der Wohnung jedes Mietverhältnis mit Beginn, Miete und
-          mindestens einem Mieter anlegen, auch frühere. Zeiträume dürfen sich nicht überschneiden; ein leeres
-          Ende heißt unbefristet. Zeiten ohne Mietverhältnis erscheinen als Leerstand.
+          Im Reiter <strong>Mietverhältnisse und Nutzung</strong> der Einheit jedes Mietverhältnis mit Beginn, Miete
+          und mindestens einem Mieter anlegen, auch frühere; selbst genutzte Zeiten mit{" "}
+          <strong>Selbstnutzung eintragen</strong>. Zeiträume dürfen sich nicht überschneiden; ein leeres Ende heißt
+          unbefristet bzw. offen. Zeiten ohne beides erscheinen als Leerstand.
         </li>
         <li>
           Zieht ein Mieter aus, auf der Seite des Mietverhältnisses <strong>Beenden</strong> wählen und den
@@ -33,10 +41,11 @@ export const BestandErfassen: HilfeAbschnitt = {
         </li>
       </ol>
       <p className="mt-3">
-        Zum Nachsehen ohne Umweg über das Wohnobjekt: <strong>Wohnungen</strong> listet alle Wohnungen mit Lage,
-        Wohnfläche und aktuellem Mieter (oben die Summen), <strong>Mieter</strong> zeigt je Mietverhältnis, wer von
-        wann bis wann in welcher Wohnung wohnt oder gewohnt hat – zuerst die aktuellen, über den Filter auch frühere
-        und künftige. Beide Listen lassen sich nach Wohnobjekt filtern und per Klick auf die Spaltenüberschrift
+        Zum Nachsehen ohne Umweg über das Wohnobjekt: <strong>Einheiten</strong> listet alle Wohnungen, Häuser und
+        Stellplätze mit Lage, Wohnfläche und aktuellem Mieter bzw. Selbstnutzung (oben die Summen; Filter auch nach Art
+        und Nutzung), <strong>Mieter</strong> zeigt je Mietverhältnis, wer von wann bis wann in welcher Einheit wohnt
+        oder gewohnt hat – zuerst die aktuellen, über den Filter auch frühere und künftige. Beide Listen lassen sich
+        nach Wohnobjekt filtern und per Klick auf die Spaltenüberschrift
         sortieren; die Adresse mit Filter kann man als Lesezeichen speichern.
       </p>
       <p className="mt-3 text-gedaempft">

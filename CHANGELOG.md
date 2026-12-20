@@ -2,6 +2,45 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.29 – 20.12.2026
+
+Neben Wohnungen gibt es Häuser und Stellplätze; Wohnobjekte haben eine Angabe zur WEG; selbst genutzte Zeiträume
+werden getrennt von Mietverhältnissen erfasst und zählen nicht zum Steuer-Report für Vermietung.
+
+### Bestand
+
+- **Einheiten:** Jede Einheit hat eine Art – **Wohnung** (Standard, alle bisherigen), **Haus** (mit
+  Grundstücksfläche) oder **Stellplatz / Garage** (ohne Wohnfläche und Zimmer). Navigation und Liste heißen jetzt
+  **Einheiten** (Adresse `/wohnungen` bleibt), mit Filtern nach Art und Nutzung; Überschriften, Brotkrumen und
+  Knöpfe nennen die Art („Haus bearbeiten“, „Einheit anlegen“).
+- **WEG am Wohnobjekt:** Schalter „Wohnungseigentümergemeinschaft (WEG)“. Alle bestehenden Wohnobjekte gelten als
+  „mit WEG“ – es ändert sich nichts. Ohne WEG entfallen Miteigentumsanteil, Nummer laut Teilungserklärung und eine
+  neue Hausgeld-Abrechnung; vorhandene Angaben und Abrechnungen bleiben sichtbar und änderbar.
+- **Haus anlegen** unter Wohnobjekte: selbstständiges Haus in einem Schritt (Wohnobjekt ohne WEG mit einer Einheit
+  „Haus“), optional „selbst genutzt ab“. Häuser in einer WEG sind Einheiten der Art Haus im Wohnobjekt.
+- **Selbstnutzung:** im Reiter „Mietverhältnisse und Nutzung“ Zeiträume eintragen, ändern, löschen; keine
+  Überschneidung mit Mietverhältnissen (in beiden Richtungen geprüft). Zustand heute: vermietet, selbst genutzt
+  oder leer – in Übersicht, Wohnobjekten, Einheiten, Suche und über REST/MCP; selbst genutzt zählt nicht als leer.
+- **Stellplatz:** vermietbar; der Mietvertrag-Mustertext (Wohnraum) wird dafür nicht angeboten (Hinweis), das
+  Übergabeprotokoll beginnt mit dem Raum „Stellplatz / Garage“. Bei einem Haus setzt der Mietvertrag „das Haus“ ein.
+
+### Finanzen und Abrechnungen
+
+- **Steuer-Report:** Ausgaben und erfasste Grundsteuer einer Einheit zählen taggenau nur für die Tage ohne
+  Selbstnutzung (Betrag × Tage ÷ Tage des Jahres), Einnahmen voll; Hinweis je Einheit und an der Buchung („anteilig
+  von …“). Neuer Teil für selbst genutzte Einheiten: Posten der Hausgeldabrechnungen mit Kennzeichen **§ 35a EStG**
+  (haushaltsnahe Dienstleistung, Handwerkerleistung) mit Lohnanteil und Summen – ohne Steuerberechnung. CSV ebenso.
+- **Posten** einer Abrechnung tragen optional das § 35a-Kennzeichen und den Lohnanteil; die KI-Auswertung schlägt es
+  vor, wenn die Abrechnung es ausweist.
+- Eine Nebenkostenabrechnung an Mieter darf keinen selbst genutzten Zeitraum enthalten; Hausgeld gibt es auch für
+  selbst genutzte Einheiten.
+
+### Schnittstellen
+
+- REST und MCP: `art`, `grundstuecksflaecheQm`, `nutzung` an Wohnungen, `weg` an Wohnobjekten, neue Art
+  `selbstnutzungen` (`liste_/get_/create_/update_selbstnutzung`), `selbstGenutzt` in der Übersicht, § 35a-Felder an
+  Posten. Migration `haeuser` (rein ergänzend).
+
 ## 0.2.28 – 20.12.2026
 
 Die Einstellungen sind in Bereiche mit eigener Adresse gegliedert; „Gmail verbinden“ nennt bei Fehlern den Grund;

@@ -53,6 +53,7 @@ async function einMietverhaeltnis(akteur: Akteur, mietverhaeltnisId: string): Pr
 }
 
 const WOHNUNG_AUSWAHL = {
+  art: true,
   bezeichnung: true,
   lage: true,
   wohnflaecheQm: true,

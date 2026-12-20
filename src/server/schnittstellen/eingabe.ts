@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 import { KONTAKT_ROLLEN } from "@/lib/kontakt-rolle";
+import { EINHEIT_ARTEN } from "@/lib/nutzung";
 import { EingabeFehler } from "@/server/access/fehler";
 import { feldFehlerAus } from "@/server/dienste/schemata";
 
@@ -47,16 +48,25 @@ export const WOHNOBJEKT_FELDER = {
   ort: text(),
   baujahr: ganz(),
   hausverwaltungId: text(),
+  weg: z
+    .boolean({ error: "Bitte true oder false angeben." })
+    .optional()
+    .describe("Gibt es eine WEG? Ohne WEG keine Hausgeld-Abrechnung (Standard beim Anlegen: true)."),
   notiz: text(),
 };
 
 export const WOHNUNG_FELDER = {
+  art: z
+    .enum(EINHEIT_ARTEN, { error: `Bitte eine Art angeben: ${EINHEIT_ARTEN.join(", ")}.` })
+    .optional()
+    .describe("Art der Einheit: WOHNUNG (Standard), HAUS oder STELLPLATZ (auch Garage)."),
   bezeichnung: text(),
   lage: text(),
   wegNummer: text(),
   miteigentumsanteil: text(),
   wohnflaecheQm: dezimal(),
   zimmer: dezimal(),
+  grundstuecksflaecheQm: dezimal(),
   kaufdatum: datum(),
   kaufpreisCent: cent(),
   notar: text(),
@@ -72,6 +82,12 @@ export const MIETVERHAELTNIS_FELDER = {
   kautionCent: cent(),
   notiz: text(),
   mieter: z.array(mieter, { error: "Bitte eine Liste von Mietern angeben." }).optional(),
+};
+
+export const SELBSTNUTZUNG_FELDER = {
+  beginn: datum(),
+  ende: datum(),
+  notiz: text(),
 };
 
 const MELDUNG_ROLLE = `Bitte eine Rolle angeben: ${KONTAKT_ROLLEN.join(", ")}.`;
@@ -104,6 +120,7 @@ export const KONTAKT_ANLEGEN_FELDER = {
 
 export const WOHNUNG_ANLEGEN_FELDER = { wohnobjektId: id(), ...WOHNUNG_FELDER };
 export const MIETVERHAELTNIS_ANLEGEN_FELDER = { wohnungId: id(), ...MIETVERHAELTNIS_FELDER };
+export const SELBSTNUTZUNG_ANLEGEN_FELDER = { wohnungId: id(), ...SELBSTNUTZUNG_FELDER };
 
 export type Felder = Record<string, z.ZodType>;
 

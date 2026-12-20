@@ -37,7 +37,7 @@ export const NAVIGATION: NavGruppe[] = [
     titel: "Bestand",
     eintraege: [
       { href: "/wohnobjekte", titel: "Wohnobjekte", icon: Building2 },
-      { href: "/wohnungen", titel: "Wohnungen", icon: DoorOpen },
+      { href: "/wohnungen", titel: "Einheiten", icon: DoorOpen },
       { href: "/mieter", titel: "Mieter", icon: UserRound },
       { href: "/hausverwaltungen", titel: "Hausverwaltungen", icon: Users },
     ],

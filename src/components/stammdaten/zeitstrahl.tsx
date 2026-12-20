@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { cn } from "@/lib/cn";
@@ -13,13 +14,40 @@ interface Eintrag {
   mieter: { name: string }[];
 }
 
+/** Zeitraum der Selbstnutzung (Paket „Häuser“). */
+export interface SelbstEintrag {
+  id: string;
+  beginn: Date;
+  ende: Date | null;
+  notiz: string | null;
+}
+
+type Element = (Eintrag & { typ: "miete" }) | (SelbstEintrag & { typ: "selbst" });
+
 export function zeitraumText(beginn: Date, ende: Date | null): string {
   return ende ? `${formatiereDatum(beginn)} – ${formatiereDatum(ende)}` : `seit ${formatiereDatum(beginn)}`;
 }
 
-/** Mietverhältnisse einer Wohnung als Zeitstrahl, neuestes oben, mit Leerständen dazwischen. */
-export function Zeitstrahl({ mietverhaeltnisse, heute }: { mietverhaeltnisse: Eintrag[]; heute: Date }) {
-  const eintraege = zeitstrahl(mietverhaeltnisse, heute);
+/**
+ * Mietverhältnisse und Selbstnutzungen einer Einheit als Zeitstrahl, neuestes oben, mit Leerständen dazwischen.
+ * `selbstAktionen` liefert die Knöpfe (Bearbeiten, Löschen) je Selbstnutzung.
+ */
+export function Zeitstrahl({
+  mietverhaeltnisse,
+  selbstnutzungen = [],
+  selbstAktionen,
+  heute,
+}: {
+  mietverhaeltnisse: Eintrag[];
+  selbstnutzungen?: SelbstEintrag[];
+  selbstAktionen?: (s: SelbstEintrag) => ReactNode;
+  heute: Date;
+}) {
+  const alle: Element[] = [
+    ...mietverhaeltnisse.map((m) => ({ ...m, typ: "miete" as const })),
+    ...selbstnutzungen.map((s) => ({ ...s, typ: "selbst" as const })),
+  ];
+  const eintraege = zeitstrahl(alle, heute);
   return (
     <ol className="relative flex flex-col gap-3 border-l border-rand pl-5">
       {eintraege.map((e) => {
@@ -42,6 +70,32 @@ export function Zeitstrahl({ mietverhaeltnisse, heute }: { mietverhaeltnisse: Ei
         const mv = e.eintrag;
         const aktuell = istAktuell(mv, heute);
         const kuenftig = mv.beginn.getTime() > heute.getTime();
+        if (mv.typ === "selbst") {
+          return (
+            <li key={`selbst-${mv.id}`} className="relative">
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute top-4 -left-[25px] size-2.5 rounded-full",
+                  aktuell ? "bg-text ring-4 ring-flaeche-2" : "bg-rand-stark",
+                )}
+              />
+              <div className="rounded-lg border border-rand bg-flaeche-2/60 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <span className="text-sm font-medium">
+                    Selbst genutzt · {zeitraumText(mv.beginn, mv.ende)}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {aktuell && <Abzeichen ton="akzent">aktuell</Abzeichen>}
+                    {kuenftig && <Abzeichen>künftig</Abzeichen>}
+                    {selbstAktionen?.(mv)}
+                  </span>
+                </div>
+                {mv.notiz && <p className="mt-1 text-sm break-words text-gedaempft">{mv.notiz}</p>}
+              </div>
+            </li>
+          );
+        }
         return (
           <li key={mv.id} className="relative">
             <span

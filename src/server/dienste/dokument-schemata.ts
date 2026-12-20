@@ -4,6 +4,7 @@ import { z } from "zod";
 import { leseEuroMitVorzeichen } from "@/lib/abrechnung";
 import { ABRECHNUNGS_ROLLEN } from "@/lib/abrechnungs-rolle";
 import { leseEuro } from "@/lib/geld";
+import { STEUERERMAESSIGUNGEN } from "@/lib/steuer-report";
 import { datumOpt, dezimalOpt, euroOpt, optText } from "./schemata";
 
 export const KATEGORIEN = [
@@ -96,6 +97,36 @@ export const postenSchema = z.object({
   betrag: euroMitVorzeichenOpt().refine((c) => c !== null, "Bitte den Betrag angeben."),
   umlagefaehig: wahr,
   schluessel: optText(100),
+  /**
+   * § 35a EStG (Paket „Häuser“): HAUSHALTSNAHE_DIENSTLEISTUNG, HANDWERKERLEISTUNG oder leer (keine). Fehlt das
+   * Feld, bleibt der gespeicherte Wert eines vorhandenen Postens; ebenso beim Lohnanteil.
+   */
+  steuerermaessigung: z
+    .union([z.enum(STEUERERMAESSIGUNGEN), z.literal("")], { error: "Bitte haushaltsnahe Dienstleistung, Handwerkerleistung oder nichts wählen." })
+    .nullish()
+    .transform((w) => (w === undefined ? undefined : w || null)),
+  lohnanteil: z
+    .string()
+    .trim()
+    .max(30)
+    .nullish()
+    .transform((s, ctx) => {
+      if (s === undefined) return undefined;
+      if (!s) return null;
+      const cent = leseEuro(s);
+      if (cent === null) {
+        ctx.addIssue({ code: "custom", message: "Bitte einen Betrag wie 120 oder 1.234,56 angeben." });
+        return z.NEVER;
+      }
+      return cent;
+    }),
+}).superRefine((p, ctx) => {
+  if (p.lohnanteil && p.steuerermaessigung === null) {
+    ctx.addIssue({ code: "custom", path: ["lohnanteil"], message: "Einen Lohnanteil gibt es nur mit Kennzeichen nach § 35a." });
+  }
+  if (p.lohnanteil && p.betrag !== null && p.betrag >= 0 && p.lohnanteil > p.betrag) {
+    ctx.addIssue({ code: "custom", path: ["lohnanteil"], message: "Der Lohnanteil kann nicht größer als der Betrag sein." });
+  }
 });
 
 const jahr = z

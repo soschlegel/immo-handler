@@ -118,11 +118,14 @@ interface WohnobjektRoh {
   ort: string;
   baujahr: number | null;
   hausverwaltungId: string | null;
+  weg: boolean;
   notiz: string | null;
   hausverwaltung?: { id: string; name: string } | null;
 }
 
-export function wohnobjektAus(w: WohnobjektRoh & { anzahlWohnungen?: number; anzahlVermietet?: number }) {
+export function wohnobjektAus(
+  w: WohnobjektRoh & { anzahlWohnungen?: number; anzahlVermietet?: number; anzahlSelbstGenutzt?: number },
+) {
   return {
     ...kopf(w),
     name: w.name,
@@ -131,16 +134,19 @@ export function wohnobjektAus(w: WohnobjektRoh & { anzahlWohnungen?: number; anz
     ort: w.ort,
     baujahr: w.baujahr,
     hausverwaltungId: w.hausverwaltungId,
+    weg: w.weg,
     notiz: w.notiz,
     ...(w.hausverwaltung !== undefined ? { hausverwaltung: w.hausverwaltung } : {}),
-    ...(w.anzahlWohnungen !== undefined ? { anzahlWohnungen: w.anzahlWohnungen, anzahlVermietet: w.anzahlVermietet } : {}),
+    ...(w.anzahlWohnungen !== undefined
+      ? { anzahlWohnungen: w.anzahlWohnungen, anzahlVermietet: w.anzahlVermietet, anzahlSelbstGenutzt: w.anzahlSelbstGenutzt ?? 0 }
+      : {}),
   };
 }
 
 export function wohnobjektDetailAus(
   w: WohnobjektRoh & {
     kontakte: KontaktRoh[];
-    wohnungen: (WohnungRoh & { aktuellesMietverhaeltnis: MietverhaeltnisRoh | null })[];
+    wohnungen: (WohnungRoh & { aktuellesMietverhaeltnis: MietverhaeltnisRoh | null; nutzung?: string })[];
   },
 ) {
   return {
@@ -163,12 +169,14 @@ interface WohnungRoh {
   erstelltAm: Date;
   geaendertAm: Date;
   wohnobjektId: string;
+  art: string;
   bezeichnung: string;
   lage: string | null;
   wegNummer: string | null;
   miteigentumsanteil: string | null;
   wohnflaecheQm: Dezimal;
   zimmer: Dezimal;
+  grundstuecksflaecheQm: Dezimal;
   kaufdatum: Datum;
   kaufpreisCent: number | null;
   notar: string | null;
@@ -176,18 +184,22 @@ interface WohnungRoh {
   notiz: string | null;
   wohnobjekt?: { id: string; name: string };
   aktuellesMietverhaeltnisId?: string | null;
+  /** vermietet | selbst | leer (heute) */
+  nutzung?: string;
 }
 
 export function wohnungAus(w: WohnungRoh) {
   return {
     ...kopf(w),
     wohnobjektId: w.wohnobjektId,
+    art: w.art,
     bezeichnung: w.bezeichnung,
     lage: w.lage,
     wegNummer: w.wegNummer,
     miteigentumsanteil: w.miteigentumsanteil,
     wohnflaecheQm: zahl(w.wohnflaecheQm),
     zimmer: zahl(w.zimmer),
+    grundstuecksflaecheQm: zahl(w.grundstuecksflaecheQm),
     kaufdatum: tag(w.kaufdatum),
     kaufpreisCent: w.kaufpreisCent,
     notar: w.notar,
@@ -195,11 +207,50 @@ export function wohnungAus(w: WohnungRoh) {
     notiz: w.notiz,
     ...(w.wohnobjekt ? { wohnobjekt: { id: w.wohnobjekt.id, name: w.wohnobjekt.name } } : {}),
     ...(w.aktuellesMietverhaeltnisId !== undefined ? { aktuellesMietverhaeltnisId: w.aktuellesMietverhaeltnisId } : {}),
+    ...(w.nutzung !== undefined ? { nutzung: w.nutzung } : {}),
   };
 }
 
-export function wohnungDetailAus(w: WohnungRoh & { mietverhaeltnisse: MietverhaeltnisRoh[] }) {
-  return { ...wohnungAus(w), mietverhaeltnisse: w.mietverhaeltnisse.map((m) => mietverhaeltnisAus(m)) };
+export function wohnungDetailAus(
+  w: WohnungRoh & { mietverhaeltnisse: MietverhaeltnisRoh[]; selbstnutzungen: SelbstnutzungRoh[] },
+  jetzt: Date = heute(),
+) {
+  const aktuell = (z: { beginn: Date; ende: Datum }) =>
+    z.beginn.getTime() <= jetzt.getTime() && (!z.ende || z.ende.getTime() >= jetzt.getTime());
+  const nutzung = w.mietverhaeltnisse.some(aktuell) ? "vermietet" : w.selbstnutzungen.some(aktuell) ? "selbst" : "leer";
+  return {
+    ...wohnungAus(w),
+    nutzung,
+    mietverhaeltnisse: w.mietverhaeltnisse.map((m) => mietverhaeltnisAus(m)),
+    selbstnutzungen: w.selbstnutzungen.map((s) => selbstnutzungAus(s)),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Selbstnutzung
+// ---------------------------------------------------------------------------
+
+interface SelbstnutzungRoh {
+  id: string;
+  version: number;
+  erstelltAm: Date;
+  geaendertAm: Date;
+  wohnungId: string;
+  beginn: Date;
+  ende: Datum;
+  notiz: string | null;
+  wohnung?: { id: string; art: string; bezeichnung: string; wohnobjekt: { id: string; name: string } };
+}
+
+export function selbstnutzungAus(s: SelbstnutzungRoh) {
+  return {
+    ...kopf(s),
+    wohnungId: s.wohnungId,
+    beginn: tag(s.beginn),
+    ende: tag(s.ende),
+    notiz: s.notiz,
+    ...(s.wohnung ? { wohnung: s.wohnung } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -245,11 +296,19 @@ export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute())
 // Übersicht
 // ---------------------------------------------------------------------------
 
-export function uebersichtAus(k: { wohnobjekte: number; wohnungen: number; vermietet: number; leer: number; kaltmieteCent: number }) {
+export function uebersichtAus(k: {
+  wohnobjekte: number;
+  wohnungen: number;
+  vermietet: number;
+  selbstGenutzt: number;
+  leer: number;
+  kaltmieteCent: number;
+}) {
   return {
     wohnobjekte: k.wohnobjekte,
     wohnungen: k.wohnungen,
     vermietet: k.vermietet,
+    selbstGenutzt: k.selbstGenutzt,
     leer: k.leer,
     kaltmieteCentJeMonat: k.kaltmieteCent,
   };

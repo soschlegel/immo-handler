@@ -21,10 +21,17 @@ import {
 import { aendereWohnobjekt, holeWohnobjekt, legeWohnobjektAn, listeWohnobjekte } from "@/server/dienste/wohnobjekte";
 import { aendereWohnung, holeWohnung, legeWohnungAn, listeWohnungen } from "@/server/dienste/wohnungen";
 import {
+  aendereSelbstnutzung,
+  holeSelbstnutzung,
+  legeSelbstnutzungAn,
+  listeSelbstnutzungen,
+} from "@/server/dienste/selbstnutzungen";
+import {
   hausverwaltungAus,
   hausverwaltungDetailAus,
   kontaktAus,
   mietverhaeltnisAus,
+  selbstnutzungAus,
   wohnobjektAus,
   wohnobjektDetailAus,
   wohnungAus,
@@ -39,6 +46,8 @@ import {
   MIETVERHAELTNIS_ANLEGEN_FELDER,
   MIETVERHAELTNIS_FELDER,
   pruefeEingabe,
+  SELBSTNUTZUNG_ANLEGEN_FELDER,
+  SELBSTNUTZUNG_FELDER,
   WOHNOBJEKT_FELDER,
   WOHNUNG_ANLEGEN_FELDER,
   WOHNUNG_FELDER,
@@ -166,7 +175,7 @@ const wohnobjekte: Art = {
 const wohnungen: Art = {
   name: "wohnungen",
   einzahl: "wohnung",
-  bezeichnung: "Wohnung",
+  bezeichnung: "Wohnung (Einheit: Wohnung, Haus oder Stellplatz)",
   filter: [{ name: "wohnobjekt", typ: "id", beschreibung: "Nur Wohnungen dieses Wohnobjekts (Id)." }],
   anlegenFelder: WOHNUNG_ANLEGEN_FELDER,
   aendernFelder: WOHNUNG_FELDER,
@@ -230,6 +239,33 @@ const mietverhaeltnisse: Art = {
   },
 };
 
+const selbstnutzungen: Art = {
+  name: "selbstnutzungen",
+  einzahl: "selbstnutzung",
+  bezeichnung: "Selbstnutzung",
+  filter: [{ name: "wohnung", typ: "id", beschreibung: "Nur Selbstnutzungen dieser Einheit (Id)." }],
+  anlegenFelder: SELBSTNUTZUNG_ANLEGEN_FELDER,
+  aendernFelder: SELBSTNUTZUNG_FELDER,
+  liste: async (a, f) =>
+    (await listeSelbstnutzungen(a, { wohnungId: f.wohnung as string | undefined })).map((s) => selbstnutzungAus(s)),
+  hole: async (a, id) => selbstnutzungAus(await holeSelbstnutzung(a, id)),
+  anlegen: async (a, eingabe) => {
+    verlangeSchreiben(a);
+    const { wohnungId, ...daten } = pruefeEingabe(SELBSTNUTZUNG_ANLEGEN_FELDER, eingabe);
+    return selbstnutzungAus(await mitAussenNamen(() => legeSelbstnutzungAn(a, wohnungId as string, zuDienstEingabe(daten))));
+  },
+  // Fehlende Felder kommen aus dem gespeicherten Stand; die Einheit ist fest.
+  aendern: async (a, id, baseVersion, eingabe) => {
+    verlangeSchreiben(a);
+    verlangeBaseVersion(baseVersion);
+    const daten = pruefeEingabe(SELBSTNUTZUNG_FELDER, eingabe);
+    const gespeichert = selbstnutzungAus(await holeSelbstnutzung(a, id));
+    const alles = ergaenze(SELBSTNUTZUNG_FELDER, gespeichert, daten);
+    return selbstnutzungAus(await mitAussenNamen(() => aendereSelbstnutzung(a, id, baseVersion, zuDienstEingabe(alles))));
+  },
+  hinweisSchreiben: "Zeitraum darf sich nicht mit Mietverhältnissen oder anderen Selbstnutzungen der Einheit überschneiden. Löschen nur in der Web-Oberfläche.",
+};
+
 const MELDUNG_KONTAKT_FILTER = "Bitte genau einen Filter angeben: wohnobjekt oder mietverhaeltnis.";
 
 /** Kontakte gibt es nur je Ort: genau einer der beiden Filter ist nötig. */
@@ -274,6 +310,7 @@ export const ARTEN: readonly Art[] = [
   wohnobjekte,
   wohnungen,
   mietverhaeltnisse,
+  selbstnutzungen,
   kontakte,
   emails,
   ...FINANZ_ARTEN,

@@ -47,8 +47,12 @@ export interface Zaehlerangabe {
   lage?: string | null;
 }
 
-/** Räume aus der Wohnung: „Zimmer 1 … n“ (n = Zimmerzahl abgerundet, mindestens 1), dazu Küche, Bad, Flur. */
-export function raumVorschlag(zimmer: number | null | undefined): Raum[] {
+/**
+ * Räume aus der Wohnung: „Zimmer 1 … n“ (n = Zimmerzahl abgerundet, mindestens 1), dazu Küche, Bad, Flur. Beim
+ * Stellplatz bzw. der Garage (Paket „Häuser“) nur ein Eintrag „Stellplatz / Garage“.
+ */
+export function raumVorschlag(zimmer: number | null | undefined, art?: string): Raum[] {
+  if (art === "STELLPLATZ") return [{ name: "Stellplatz / Garage", zustand: "IN_ORDNUNG", beschreibung: null }];
   const n = Math.min(Math.max(Math.floor(Number(zimmer) || 0), 1), MAX_ZIMMER_VORSCHLAG);
   const namen = [...Array.from({ length: n }, (_, i) => `Zimmer ${i + 1}`), "Küche", "Bad", "Flur"];
   return namen.map((name) => ({ name, zustand: "IN_ORDNUNG", beschreibung: null }));

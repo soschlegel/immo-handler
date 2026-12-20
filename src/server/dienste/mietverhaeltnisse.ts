@@ -1,11 +1,12 @@
 import { formatiereDatum, heute } from "@/lib/datum";
 import { sortiereKontakte } from "@/lib/kontakt-rolle";
-import { endeVorBeginn, findeUeberschneidung, type Zeitraum } from "@/lib/zeitraum";
+import { endeVorBeginn, type Zeitraum } from "@/lib/zeitraum";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { pruefeBelegung } from "./belegung";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { beendenSchema, mietverhaeltnisSchema, type MietverhaeltnisDaten } from "./schemata";
 
@@ -25,7 +26,7 @@ export async function listeMietverhaeltnisse(akteur: Akteur, filter: { wohnungId
     },
     orderBy: [{ beginn: "desc" }, { erstelltAm: "desc" }],
     include: {
-      wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
+      wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },
     },
   });
@@ -37,7 +38,7 @@ export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
   const mv = await db.mietverhaeltnis.findUnique({
     where: { id },
     include: {
-      wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
+      wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },
       kontakte: true,
     },
@@ -46,25 +47,9 @@ export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
   return { ...mv, kontakte: sortiereKontakte(mv.kontakte) };
 }
 
-/**
- * Sperrt die Wohnung für die Dauer der Transaktion (gleichzeitige Anlagen warten aufeinander)
- * und prüft, dass sich `neu` mit keinem anderen Mietverhältnis der Wohnung überschneidet.
- */
-async function pruefeUeberschneidung(tx: Tx, wohnungId: string, neu: Zeitraum, ohneId?: string) {
-  const gesperrt = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Wohnung" WHERE id = ${wohnungId} FOR UPDATE`;
-  if (gesperrt.length === 0) throw new NichtGefundenFehler("Diese Wohnung gibt es nicht.");
-  const andere = await tx.mietverhaeltnis.findMany({
-    where: { wohnungId },
-    select: { id: true, beginn: true, ende: true },
-  });
-  const treffer = findeUeberschneidung(andere, neu, ohneId);
-  if (treffer) {
-    const bis = treffer.ende ? `bis ${formatiereDatum(treffer.ende)}` : "ohne Ende";
-    throw new RegelFehler(
-      `Der Zeitraum überschneidet sich mit dem Mietverhältnis ab ${formatiereDatum(treffer.beginn)} ${bis}.`,
-      "beginn",
-    );
-  }
+/** Überschneidungen mit anderen Mietverhältnissen und mit Selbstnutzungen der Einheit (siehe `pruefeBelegung`). */
+function pruefeUeberschneidung(tx: Tx, wohnungId: string, neu: Zeitraum, ohneId?: string) {
+  return pruefeBelegung(tx, wohnungId, neu, { mietverhaeltnisId: ohneId });
 }
 
 function zuPrisma(d: MietverhaeltnisDaten) {

@@ -60,6 +60,22 @@ describe("kiErgebnisZuVorschlag", () => {
     ]);
   });
 
+  it("§ 35a (Paket „Häuser“): Kennzeichen und Lohnanteil; unplausibler Lohnanteil entfällt, Kennzeichen bleibt", () => {
+    const v = kiErgebnisZuVorschlag({
+      ...ergebnis,
+      posten: [
+        { bezeichnung: "Gartenpflege", betrag: 300, umlagefaehig: true, schluessel: null, steuerermaessigung: "HAUSHALTSNAHE_DIENSTLEISTUNG", lohnanteil: 240.5 },
+        { bezeichnung: "Dach", betrag: 100, umlagefaehig: false, schluessel: null, steuerermaessigung: "HANDWERKERLEISTUNG", lohnanteil: 150 },
+        { bezeichnung: "Verwaltung", betrag: 400, umlagefaehig: false, schluessel: null, steuerermaessigung: null, lohnanteil: 50 },
+      ],
+    });
+    expect(v.posten.map((p) => [p.steuerermaessigung, p.lohnanteilCent])).toEqual([
+      ["HAUSHALTSNAHE_DIENSTLEISTUNG", 24050],
+      ["HANDWERKERLEISTUNG", null],
+      [undefined, undefined],
+    ]);
+  });
+
   it("SONSTIGES → keine Art; ungültiges Datum und Jahr → null", () => {
     const v = kiErgebnisZuVorschlag({ ...ergebnis, art: "SONSTIGES", jahr: 25, zeitraumVon: "31.02.2025", zeitraumBis: "kaputt" });
     expect(v).toMatchObject({ art: null, jahr: null, zeitraumBis: null });

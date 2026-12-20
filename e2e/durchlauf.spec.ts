@@ -1,6 +1,6 @@
 // Browser-Durchlauf der wichtigsten Wege: Test-Anmeldung als Admin, Objekt → Wohnung → Mietverhältnis mit Mieter,
 // Dokument hochladen und für Mieter freigeben, Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
-// abschließen, Listen „Wohnungen“ und „Mieter“, Einladungslink für den Mieter, Anmeldung als Mieter und Mieteransicht.
+// abschließen, Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als selbst genutzt kennzeichnen, Einladungslink für den Mieter, Anmeldung als Mieter und Mieteransicht.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import type { Locator, Page } from "@playwright/test";
@@ -16,6 +16,7 @@ const mieterName = `Mara Durchlauf${lauf}`;
 const mieterEmail = `mara-${lauf}@example.com`;
 const mieterPasswort = "Mara wohnt im Durchlauf";
 const dokumentTitel = `Mietvertrag ${lauf}`;
+const hausName = `Haus am Waldrand ${lauf}`;
 
 let mietverhaeltnisPfad = "";
 let einladungslink = "";
@@ -55,8 +56,8 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
   );
   await expect(page.getByRole("heading", { level: 1, name: objektName })).toBeVisible();
 
-  await page.getByRole("button", { name: "Wohnung anlegen" }).click();
-  const wohnungDialog = await dialogAbschicken(page, "Wohnung anlegen", { Bezeichnung: wohnungName, Lage: "1. OG rechts", "Wohnfläche (m²)": "62,5" }, "Anlegen");
+  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  const wohnungDialog = await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: wohnungName, Lage: "1. OG rechts", "Wohnfläche (m²)": "62,5" }, "Anlegen");
   await expect(wohnungDialog).toBeHidden();
   await page.getByRole("link", { name: wohnungName, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: wohnungName })).toBeVisible();
@@ -143,16 +144,53 @@ test("Admin nimmt ein Übergabeprotokoll auf und schließt es mit Unterschriften
   await expect(page.getByText(/Auf Papier unterschrieben/).first()).toBeVisible();
 });
 
-test("Listen „Wohnungen“ und „Mieter“ zeigen die neuen Einträge", async ({ page }) => {
+test("Listen „Einheiten“ und „Mieter“ zeigen die neuen Einträge", async ({ page }) => {
   await alsAdmin(page);
 
   await page.goto("/wohnungen");
-  await expect(page.getByRole("heading", { level: 1, name: "Wohnungen" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Einheiten" })).toBeVisible();
   await expect(page.getByRole("link", { name: wohnungName, exact: true })).toBeVisible();
 
   await page.goto("/mieter");
   await expect(page.getByRole("heading", { level: 1, name: "Mieter" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: mieterName })).toBeVisible();
+});
+
+test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst genutzt", async ({ page }) => {
+  await alsAdmin(page);
+
+  await page.goto("/wohnobjekte");
+  await page.getByRole("button", { name: "Haus anlegen" }).first().click();
+  await dialogAbschicken(
+    page,
+    "Selbstständiges Haus anlegen",
+    { Name: hausName, "Straße und Hausnummer": "Försterweg 2", PLZ: "21465", Ort: "Reinbek", "Grundstücksfläche (m²)": "720" },
+    "Anlegen",
+  );
+  // Weiter zur Seite des Hauses (Einheit der Art Haus).
+  await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
+  await expect(page.getByText(/^Haus · Försterweg 2/)).toBeVisible();
+  await expect(page.getByText("720 m²")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Mietverhältnisse und Nutzung" }).click();
+  await page.getByRole("button", { name: "Selbstnutzung eintragen" }).first().click();
+  const dialog = await dialogAbschicken(page, "Selbstnutzung eintragen", { "Selbst genutzt ab": "2025-01-01" }, "Eintragen");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Selbst genutzt · seit 01.01.2025")).toBeVisible();
+
+  await page.goto("/wohnungen?belegung=selbst&art=HAUS");
+  await expect(page.getByRole("row").filter({ hasText: hausName })).toContainText("selbst genutzt seit 01.01.2025");
+
+  // Ein Mietverhältnis im selbst genutzten Zeitraum wird abgelehnt.
+  await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
+  await page.getByRole("tab", { name: "Mietverhältnisse und Nutzung" }).click();
+  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
+  const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await feld(mvDialog, "Beginn").fill("2025-06-01");
+  await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("1500");
+  await feld(mvDialog, "Name").fill("Niemand");
+  await mvDialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mvDialog.getByText(/überschneidet sich mit der Selbstnutzung ab 01\.01\.2025/)).toBeVisible();
 });
 
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {

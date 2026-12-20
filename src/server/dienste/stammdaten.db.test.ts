@@ -193,6 +193,7 @@ describe.skipIf(!hatTestDatenbank)("Stammdaten-Dienste (Datenbank)", () => {
         wohnobjekte: 1,
         wohnungen: 2,
         vermietet: 1,
+        selbstGenutzt: 0,
         leer: 1,
         kaltmieteCent: 85000,
       });
@@ -213,7 +214,7 @@ describe.skipIf(!hatTestDatenbank)("Stammdaten-Dienste (Datenbank)", () => {
       });
 
       await expect(loescheHausverwaltung(admin, hv.id)).rejects.toThrow(/1 Wohnobjekt daran/);
-      await expect(loescheWohnobjekt(admin, objekt.id)).rejects.toThrow(/1 Wohnung daran/);
+      await expect(loescheWohnobjekt(admin, objekt.id)).rejects.toThrow(/1 Einheit daran/);
       await expect(loescheWohnung(admin, wohnung.id)).rejects.toThrow(/1 Mietverhältnis daran/);
 
       await loescheMietverhaeltnis(admin, mv.id);

@@ -1,6 +1,8 @@
 // Abrechnungen mit Posten (Entwurf Abschnitt 5): HAUSGELD je Wohnung und Jahr, NEBENKOSTEN je
 // Mietverhältnis und Jahr. Summen und Ergebnis werden vorgeschlagen, wenn sie leer bleiben.
 
+import { formatiereDatum } from "@/lib/datum";
+import { findeUeberschneidung } from "@/lib/zeitraum";
 import { co2AnteilVorschlag, ergaenzeVorschlaege, kalenderjahr, pruefeCo2Anteil, vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
@@ -121,9 +123,16 @@ export async function abrechnungsAuswahl(akteur: Akteur, wohnungId: string) {
  * Prüft die Fachregeln und berechnet die zu speichernden Werte (Zeitraum, Vorschläge).
  * `ohneId` ist die eigene Id beim Ändern.
  */
-async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?: string) {
-  const wohnung = await tx.wohnung.findUnique({ where: { id: wohnungId }, select: { id: true } });
-  if (!wohnung) throw new NichtGefundenFehler("Diese Wohnung gibt es nicht.");
+async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?: string, vorherArt?: string) {
+  const wohnung = await tx.wohnung.findUnique({
+    where: { id: wohnungId },
+    select: { id: true, wohnobjekt: { select: { weg: true } }, selbstnutzungen: { select: { beginn: true, ende: true } } },
+  });
+  if (!wohnung) throw new NichtGefundenFehler("Diese Einheit gibt es nicht.");
+  // Paket „Häuser“: Hausgeld gibt es nur mit WEG; vorhandene Hausgeld-Abrechnungen bleiben änderbar.
+  if (d.art === "HAUSGELD" && !wohnung.wohnobjekt.weg && vorherArt !== "HAUSGELD") {
+    throw new EingabeFehler({ art: "Dieses Wohnobjekt hat keine WEG; eine Hausgeld-Abrechnung gibt es nur mit WEG." });
+  }
 
   const standard = kalenderjahr(d.jahr);
   const zeitraumVon = d.zeitraumVon ?? standard.von;
@@ -146,6 +155,16 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     if (!mv || mv.wohnungId !== wohnungId) {
       throw new EingabeFehler({ mietverhaeltnisId: "Das Mietverhältnis gehört nicht zu dieser Wohnung." });
     }
+    // Paket „Häuser“: an Mieter wird nur für vermietete Zeiträume abgerechnet.
+    const selbst = findeUeberschneidung(
+      wohnung.selbstnutzungen.map((s, i) => ({ ...s, id: String(i) })),
+      { beginn: zeitraumVon, ende: zeitraumBis },
+    );
+    if (selbst) {
+      throw new EingabeFehler({
+        zeitraumVon: `Der Zeitraum überschneidet sich mit der Selbstnutzung ab ${formatiereDatum(selbst.beginn)}. Eine Nebenkostenabrechnung umfasst nur vermietete Zeiträume.`,
+      });
+    }
     vorauszahlungen = vorauszahlungenVorschlag(mv, { von: zeitraumVon, bis: zeitraumBis });
     if (d.grundlageId) {
       const g = await tx.abrechnung.findUnique({ where: { id: d.grundlageId }, select: { art: true, wohnungId: true } });
@@ -161,6 +180,8 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     umlagefaehig: p.umlagefaehig,
     schluessel: p.schluessel,
     reihenfolge: i,
+    steuerermaessigung: p.steuerermaessigung ?? null,
+    lohnanteilCent: p.steuerermaessigung ? (p.lohnanteil ?? null) : null,
   }));
   // CO2: eingegebener Anteil hat Vorrang, sonst Kosten × Prozent.
   const co2AnteilVermieterCent = d.co2Anteil ?? co2AnteilVorschlag(d.co2Kosten, d.co2AnteilProzent);
@@ -234,9 +255,12 @@ export async function aendereAbrechnung(akteur: Akteur, id: string, baseVersion:
   const daten = pruefe(abrechnungSchema, eingabe);
   try {
     return await db.$transaction(async (tx) => {
-      const alt = await tx.abrechnung.findUnique({ where: { id }, select: { wohnungId: true, _count: { select: { abgeleitete: true } } } });
+      const alt = await tx.abrechnung.findUnique({
+        where: { id },
+        select: { wohnungId: true, art: true, _count: { select: { abgeleitete: true } } },
+      });
       if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
-      const { felder, posten } = await bereiteVor(tx, alt.wohnungId, daten, id);
+      const { felder, posten } = await bereiteVor(tx, alt.wohnungId, daten, id, alt.art);
       if (felder.art !== "HAUSGELD" && alt._count.abgeleitete > 0) {
         throw new RegelFehler("Andere Abrechnungen bauen auf dieser Hausgeld-Abrechnung auf; die Art kann nicht geändert werden.", "art");
       }

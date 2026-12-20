@@ -5,6 +5,7 @@ describe("Vorschläge", () => {
   it("Räume aus der Zimmerzahl", () => {
     expect(raumVorschlag(3).map((r) => r.name)).toEqual(["Zimmer 1", "Zimmer 2", "Zimmer 3", "Küche", "Bad", "Flur"]);
     expect(raumVorschlag(2.5).map((r) => r.name)).toEqual(["Zimmer 1", "Zimmer 2", "Küche", "Bad", "Flur"]);
+    expect(raumVorschlag(3, "STELLPLATZ").map((r) => r.name)).toEqual(["Stellplatz / Garage"]);
     expect(raumVorschlag(null)).toHaveLength(4);
     expect(raumVorschlag(500)).toHaveLength(23);
     expect(raumVorschlag(1).every((r) => r.zustand === "IN_ORDNUNG")).toBe(true);

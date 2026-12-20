@@ -18,6 +18,8 @@ export interface VorbelegungsModell {
   } | null;
   wohnobjekt: { strasse: string; plz: string; ort: string };
   wohnung: {
+    /** Art der Einheit (Paket „Häuser“); fehlt = Wohnung */
+    art?: string;
     bezeichnung: string;
     lage: string | null;
     wohnflaecheQm: string | null;
@@ -66,9 +68,12 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
   }
   a.mieter = m.mieter.map((x) => ({ name: x.name, geburtsdatum: "", anschrift: "" }));
   const etw = Boolean(m.wohnung.wegNummer || m.wohnung.miteigentumsanteil);
+  // Ein Haus (auch in einer WEG) ist keine (Eigentums-)Wohnung: „Art der Mietsache“ als freier Text „das Haus“.
+  const haus = m.wohnung.art === "HAUS";
   a.mietsache = {
     ...a.mietsache,
-    art: etw ? "EIGENTUMSWOHNUNG" : "WOHNUNG",
+    art: haus ? "ANDERES" : etw ? "EIGENTUMSWOHNUNG" : "WOHNUNG",
+    ...(haus ? { artText: "das Haus" } : {}),
     bezeichnung: m.wohnung.bezeichnung,
     lage: m.wohnung.lage ?? "",
     strasse: m.wohnobjekt.strasse,

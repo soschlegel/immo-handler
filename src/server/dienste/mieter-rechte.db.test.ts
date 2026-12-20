@@ -33,6 +33,7 @@ import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as nutzer from "./nutzer";
 import * as steuerReport from "./steuer-report";
+import * as selbstnutzungen from "./selbstnutzungen";
 import * as suche from "./suche";
 import * as uebergabeAnsicht from "./uebergabe-ansicht";
 import * as uebergabeDateien from "./uebergabe-dateien";
@@ -106,6 +107,12 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeWohnungAn", (a) => wohnungen.legeWohnungAn(a, b.objekt.id, { bezeichnung: "X" })],
       ["aendereWohnung", (a) => wohnungen.aendereWohnung(a, b.wohnungA.id, 1, { bezeichnung: "X" })],
       ["loescheWohnung", (a) => wohnungen.loescheWohnung(a, b.wohnungA.id)],
+      ["legeHausAn", (a) => wohnobjekte.legeHausAn(a, { name: "X", strasse: "X", plz: "12345", ort: "X" })],
+      ["listeSelbstnutzungen", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.wohnungA.id })],
+      ["holeSelbstnutzung", (a) => selbstnutzungen.holeSelbstnutzung(a, "x")],
+      ["legeSelbstnutzungAn", (a) => selbstnutzungen.legeSelbstnutzungAn(a, b.wohnungA.id, { beginn: "2030-01-01" })],
+      ["aendereSelbstnutzung", (a) => selbstnutzungen.aendereSelbstnutzung(a, "x", 1, { beginn: "2030-01-01" })],
+      ["loescheSelbstnutzung", (a) => selbstnutzungen.loescheSelbstnutzung(a, "x")],
       ["listeMietverhaeltnisse", (a) => mietverhaeltnisse.listeMietverhaeltnisse(a)],
       ["holeMietverhaeltnis (eigenes)", (a) => mietverhaeltnisse.holeMietverhaeltnis(a, b.mvA.id)],
       ["holeMietverhaeltnis (fremdes)", (a) => mietverhaeltnisse.holeMietverhaeltnis(a, b.mvB.id)],
@@ -357,6 +364,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "belegung.ts:pruefeBelegung": "Transaktionshilfe der geprüften Dienste (Mietverhältnisse, Selbstnutzungen)",
   "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt erst den Akteur",
   "api-keys.ts:akteurAusApiKeyId": "Einlösen einer Upload-Adresse: erzeugt erst den Akteur aus dem Key der Anforderung",

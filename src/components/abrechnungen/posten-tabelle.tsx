@@ -13,7 +13,15 @@ export interface PostenZeile {
   dokument?: { id: string; titel: string } | null;
   /** Herkunft: Grundsteuer der Wohnung (nur in der Verwaltung). */
   grundsteuer?: { jahr: number } | null;
+  /** § 35a EStG (Paket „Häuser“, nur in der Verwaltung) */
+  steuerermaessigung?: string | null;
+  lohnanteilCent?: number | null;
 }
+
+const STEUER_TEXT: Record<string, string> = {
+  HAUSHALTSNAHE_DIENSTLEISTUNG: "§ 35a: haushaltsnahe Dienstleistung",
+  HANDWERKERLEISTUNG: "§ 35a: Handwerkerleistung",
+};
 
 /** Posten einer Abrechnung mit Summen im Fuß. */
 export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
@@ -42,6 +50,12 @@ export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
                 </Link>
               )}
               {p.grundsteuer && <span className="block text-xs text-gedaempft">aus Grundsteuer {p.grundsteuer.jahr}</span>}
+              {p.steuerermaessigung && (
+                <span className="block text-xs text-gedaempft">
+                  {STEUER_TEXT[p.steuerermaessigung] ?? p.steuerermaessigung}
+                  {p.lohnanteilCent !== null && p.lohnanteilCent !== undefined && ` · Lohnanteil ${formatiereEuro(p.lohnanteilCent)}`}
+                </span>
+              )}
               <span className="block text-xs text-gedaempft sm:hidden">
                 {[p.schluessel, p.umlagefaehig ? "umlagefähig" : "nicht umlagefähig"].filter(Boolean).join(" · ")}
               </span>

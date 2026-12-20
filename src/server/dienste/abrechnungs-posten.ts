@@ -32,9 +32,22 @@ export async function gleichePostenAb(tx: Tx, abrechnungId: string, eingabe: Abr
     if (dokumentId && !eigeneDokumente.has(dokumentId)) {
       throw new EingabeFehler({ [`posten.${i}.dokumentId`]: MELDUNG_HERKUNFT });
     }
+    // § 35a: fehlt die Angabe, bleibt der gespeicherte Wert; ohne Kennzeichen kein Lohnanteil.
+    const alt = p.id ? nachId.get(p.id)! : null;
+    const steuerermaessigung = p.steuerermaessigung === undefined ? (alt?.steuerermaessigung ?? null) : p.steuerermaessigung;
+    const lohn = p.lohnanteil === undefined ? (alt?.lohnanteilCent ?? null) : p.lohnanteil;
     return {
       id: p.id,
-      daten: { bezeichnung: p.bezeichnung, betragCent: p.betrag!, umlagefaehig: p.umlagefaehig, schluessel: p.schluessel, reihenfolge: i, dokumentId },
+      daten: {
+        bezeichnung: p.bezeichnung,
+        betragCent: p.betrag!,
+        umlagefaehig: p.umlagefaehig,
+        schluessel: p.schluessel,
+        reihenfolge: i,
+        dokumentId,
+        steuerermaessigung,
+        lohnanteilCent: steuerermaessigung ? lohn : null,
+      },
     };
   });
 

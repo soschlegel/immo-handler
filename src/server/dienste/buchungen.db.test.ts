@@ -222,7 +222,7 @@ describe.skipIf(!hatTestDatenbank)("Buchungs-Dienst (Datenbank)", () => {
       "Das Mietverhältnis kann nicht gelöscht werden: Es hängt noch 1 Buchung daran.",
     );
     const o = await legeBuchungAn(editor, { wohnobjektId: objekt.id, art: "AUSGABE", kategorie: "FAHRTKOSTEN", betrag: "30", datum: "2025-02-01" });
-    expect((await loescheWohnobjekt(admin, objekt.id).catch((x) => x)).message).toMatch(/2 Wohnungen und 1 Buchung daran/);
+    expect((await loescheWohnobjekt(admin, objekt.id).catch((x) => x)).message).toMatch(/2 Einheiten und 1 Buchung daran/);
 
     await aendereBuchung(editor, b.id, 1, { ...daten, betrag: "900" });
     expect(await loescheBuchung(editor, b.id)).toEqual({ art: "wohnung", id: wohnungA.id });
@@ -258,8 +258,8 @@ describe.skipIf(!hatTestDatenbank)("Steuer-Report (Datenbank)", () => {
 
     const r = await ladeSteuerReport(viewer, 2025);
     expect(r.wohnungen.map((w) => [w.titel, w.einnahmenCent, w.ausgabenCent, w.ueberschussCent, w.grundsteuer])).toEqual([
-      ["Haus am See · WE 1", 1_020_000, 130_000, 890_000, { betragCent: 30_000, gezaehlt: true }],
-      ["Haus am See · WE 2", 0, 25_000, -25_000, { betragCent: 25_000, gezaehlt: false }],
+      ["Haus am See · WE 1", 1_020_000, 130_000, 890_000, { betragCent: 30_000, gezaehlt: true, anteiligCent: 30_000 }],
+      ["Haus am See · WE 2", 0, 25_000, -25_000, { betragCent: 25_000, gezaehlt: false, anteiligCent: 25_000 }],
     ]);
     expect(r.objekte.map((o) => [o.titel, o.ausgabenCent])).toEqual([["Haus am See (am Objekt)", 40_000]]);
     expect(r.gesamt).toMatchObject({ einnahmenCent: 1_020_000, ausgabenCent: 195_000, grundsteuerCent: 30_000, ueberschussCent: 825_000 });

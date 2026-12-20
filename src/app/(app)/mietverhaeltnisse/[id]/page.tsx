@@ -292,6 +292,7 @@ export default async function MietverhaeltnisSeite({
             mietverhaeltnisId={mv.id}
             eintraege={mietvertraege}
             schreiben={schreiben && akteur.art === "sitzung"}
+            stellplatz={mv.wohnung.art === "STELLPLATZ"}
           />
 
           <DokumentenListe

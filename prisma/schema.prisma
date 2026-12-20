@@ -231,6 +231,8 @@ model Wohnobjekt {
   ort              String
   baujahr          Int?
   hausverwaltungId String?
+  /// Gibt es eine Wohnungseigentümergemeinschaft? Ohne WEG entfallen Miteigentumsanteil, WEG-Nummer und Hausgeld.
+  weg              Boolean  @default(true)
   notiz            String?
   version          Int      @default(1)
   erstelltAm       DateTime @default(now())
@@ -253,9 +255,18 @@ model Wohnobjekt {
   @@index([name])
 }
 
+/// Art einer Einheit (Paket „Häuser“). Das Modell heißt weiter `Wohnung`.
+enum EinheitArt {
+  WOHNUNG
+  HAUS
+  STELLPLATZ
+}
+
+/// Eine Einheit: Wohnung, Haus oder Stellplatz/Garage (technisch weiter `Wohnung`).
 model Wohnung {
   id                 String    @id @default(cuid())
   wohnobjektId       String
+  art                EinheitArt @default(WOHNUNG)
   bezeichnung        String
   lage               String?
   wegNummer          String?
@@ -263,6 +274,8 @@ model Wohnung {
   miteigentumsanteil String?
   wohnflaecheQm      Decimal?  @db.Decimal(8, 2)
   zimmer             Decimal?  @db.Decimal(4, 1)
+  /// nur bei Häusern
+  grundstuecksflaecheQm Decimal? @db.Decimal(10, 2)
   kaufdatum          DateTime? @db.Date
   kaufpreisCent      Int?
   notar              String?
@@ -284,6 +297,7 @@ model Wohnung {
   buchungen         Buchung[]
   aufgaben          Aufgabe[]
   vertraege         Vertrag[]
+  selbstnutzungen   Selbstnutzung[]
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -317,6 +331,23 @@ model Mietverhaeltnis {
 
   @@index([wohnungId, beginn])
   @@index([ende])
+}
+
+/// Zeitraum, in dem der Eigentümer die Einheit selbst nutzt (Paket „Häuser“). Überschneidet sich weder mit
+/// Mietverhältnissen noch mit anderen Selbstnutzungen derselben Einheit (Prüfung im Dienst); Ende ≥ Beginn (CHECK).
+model Selbstnutzung {
+  id          String    @id @default(cuid())
+  wohnungId   String
+  beginn      DateTime  @db.Date
+  ende        DateTime? @db.Date
+  notiz       String?
+  version     Int       @default(1)
+  erstelltAm  DateTime  @default(now())
+  geaendertAm DateTime  @updatedAt
+
+  wohnung Wohnung @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+
+  @@index([wohnungId, beginn])
 }
 
 model Mieter {
@@ -485,6 +516,12 @@ model Abrechnung {
   @@index([jahr])
 }
 
+/// Kennzeichen eines Abrechnungspostens für § 35a EStG (Paket „Häuser“); die App rechnet keine Steuer aus.
+enum Steuerermaessigung {
+  HAUSHALTSNAHE_DIENSTLEISTUNG
+  HANDWERKERLEISTUNG
+}
+
 model Abrechnungsposten {
   id           String   @id @default(cuid())
   abrechnungId String
@@ -497,6 +534,10 @@ model Abrechnungsposten {
   dokumentId   String?
   /// Herkunft: Grundsteuer der Wohnung, aus der der Posten übernommen wurde (nur NEBENKOSTEN)
   grundsteuerId String?
+  /// § 35a EStG: haushaltsnahe Dienstleistung oder Handwerkerleistung (nur Angabe)
+  steuerermaessigung Steuerermaessigung?
+  /// davon Arbeits-/Lohnanteil laut Abrechnung (≥ 0, nur mit Kennzeichen; CHECK)
+  lohnanteilCent Int?
   version      Int      @default(1)
   erstelltAm   DateTime @default(now())
   geaendertAm  DateTime @updatedAt

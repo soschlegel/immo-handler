@@ -45,6 +45,9 @@ const LESEN = [
   "get_zaehlerstand",
   "liste_uebergabeprotokolle",
   "get_uebergabeprotokoll",
+  // Paket „Häuser“
+  "liste_selbstnutzungen",
+  "get_selbstnutzung",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -62,6 +65,8 @@ const SCHREIBEN = [
   "zaehlerstand",
   // Paket „Protokoll über MCP“: Entwürfe anlegen und ändern.
   "uebergabeprotokoll",
+  // Paket „Häuser“
+  "selbstnutzung",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(

@@ -120,7 +120,7 @@ describe.skipIf(!hatTestDatenbank)("Kontakte-Dienst (Datenbank)", () => {
     const kwo = await legeKontaktAn(editor, { wohnobjektId: objekt.id, rolle: "HAUSMEISTER", name: "H" });
     const e2 = await loescheWohnobjekt(admin, objekt.id).catch((e) => e);
     expect(e2).toBeInstanceOf(RegelFehler);
-    expect(e2.message).toMatch(/1 Wohnung und 1 Kontakt/);
+    expect(e2.message).toMatch(/1 Einheit und 1 Kontakt/);
     expect(await db.kontakt.count()).toBe(2);
     expect(wohnung.id).toBeTruthy();
     await loescheKontakt(admin, kwo.id);

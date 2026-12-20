@@ -74,7 +74,7 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1 (Datenbank)", () => {
     const objektDetail = (await json(await hole("wohnobjekte", objekt.id as string, key))).daten;
     expect((objektDetail.wohnungen as { aktuellesMietverhaeltnis: { kaltmieteCent: number } }[])[0].aktuellesMietverhaeltnis.kaltmieteCent).toBe(85000);
     const ue = (await json(await uebersicht.GET(anfrage("uebersicht", key), ctx({})))).daten;
-    expect(ue).toEqual({ wohnobjekte: 1, wohnungen: 1, vermietet: 1, leer: 0, kaltmieteCentJeMonat: 85000 });
+    expect(ue).toEqual({ wohnobjekte: 1, wohnungen: 1, vermietet: 1, selbstGenutzt: 0, leer: 0, kaltmieteCentJeMonat: 85000 });
 
     // Teiländerung: übrige Felder bleiben, Mieter bleiben
     r = await aendere("hausverwaltungen", hv.id as string, key, { base_version: 1, telefon: "030 1" });

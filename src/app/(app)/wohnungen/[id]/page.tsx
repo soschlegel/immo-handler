@@ -12,8 +12,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
-import { KAUF_FELDER, MIETVERHAELTNIS_FELDER, WOHNUNG_FELDER } from "@/components/stammdaten/felder";
-import { dezimal, kaufWerte, wohnungWerte } from "@/components/stammdaten/werte";
+import { einheitFelder, KAUF_FELDER, MIETVERHAELTNIS_FELDER, SELBSTNUTZUNG_FELDER } from "@/components/stammdaten/felder";
+import { dezimal, kaufWerte, selbstnutzungWerte, wohnungWerte } from "@/components/stammdaten/werte";
 import { Zeitstrahl, zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Datenliste } from "@/components/ui/datenliste";
@@ -23,9 +23,10 @@ import { Reiter } from "@/components/ui/reiter";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { formatiereDatum, heute as heuteBerechnen } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
+import { EINHEIT_ART_TEXT, einheitText, istEinheitArt, nutzungAm } from "@/lib/nutzung";
 import { aktuelles } from "@/lib/zeitraum";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
+import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
@@ -33,9 +34,15 @@ import { listeEmails } from "@/server/dienste/emails";
 import { holeWohnung } from "@/server/dienste/wohnungen";
 import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
 import { legeMietverhaeltnisAnAktion } from "../../mietverhaeltnisse/aktionen";
-import { aendereWohnungAktion, loescheWohnungAktion } from "../aktionen";
+import {
+  aendereSelbstnutzungAktion,
+  aendereWohnungAktion,
+  legeSelbstnutzungAnAktion,
+  loescheSelbstnutzungAktion,
+  loescheWohnungAktion,
+} from "../aktionen";
 
-export const metadata: Metadata = { title: "Wohnung" };
+export const metadata: Metadata = { title: "Einheit" };
 
 const REITER = [
   // Ein Reiter je Zeile, damit Pakete sich nicht in die Quere kommen (AGENTS.md, Projektregeln).
@@ -58,6 +65,11 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
   const schreiben = darfSchreiben(akteur);
   const heute = heuteBerechnen();
   const aktuell = aktuelles(w.mietverhaeltnisse, heute);
+  const nutzung = nutzungAm(w.mietverhaeltnisse, w.selbstnutzungen, heute);
+  const selbstAktuell = nutzung === "selbst" ? aktuelles(w.selbstnutzungen, heute) : null;
+  // Bezeichnung passend zur Art (Paket „Häuser“): „Wohnung“, „Haus“, „Stellplatz“.
+  const was = einheitText(w.art);
+  const stellplatz = w.art === "STELLPLATZ";
   const versteckt = { id: w.id, baseVersion: String(w.version) };
   const [abrechnungen, dokumente, auswahl, emails] = await Promise.all([
     listeAbrechnungen(akteur, { wohnungId: w.id }),
@@ -71,13 +83,14 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
       knopf="Abrechnung anlegen"
       icon="plus"
       titel="Abrechnung anlegen"
-      beschreibung={`für ${w.bezeichnung}`}
+      beschreibung={`für ${was} ${w.bezeichnung}`}
       aktion={legeAbrechnungAnAktion}
       felder={abrechnungFelder({
         mietverhaeltnisse: auswahl.mvs.map((m) => ({ wert: m.id, text: mvText(m) })),
         hausgeld: auswahl.hausgeld.map((h) => ({ wert: h.id, text: `Hausgeld ${h.jahr}` })),
+        ohneHausgeld: !w.wohnobjekt.weg,
       })}
-      werte={{ jahr: String(heute.getUTCFullYear() - 1) }}
+      werte={{ jahr: String(heute.getUTCFullYear() - 1), ...(w.wohnobjekt.weg ? {} : { art: "NEBENKOSTEN" }) }}
       versteckt={{ wohnungId: w.id }}
       posten={[]}
       co2Vorlagen={co2Vorlagen(auswahl.hausgeld)}
@@ -103,7 +116,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
       knopf="Mietverhältnis anlegen"
       icon="plus"
       titel="Mietverhältnis anlegen"
-      beschreibung={`für ${w.bezeichnung}`}
+      beschreibung={`für ${was} ${w.bezeichnung}`}
       aktion={legeMietverhaeltnisAnAktion}
       felder={MIETVERHAELTNIS_FELDER}
       versteckt={{ wohnungId: w.id }}
@@ -111,6 +124,53 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
       absenden="Anlegen"
     />
   ) : null;
+
+  const selbstAnlegen = schreiben ? (
+    <FormularDialog
+      knopf="Selbstnutzung eintragen"
+      icon="plus"
+      titel="Selbstnutzung eintragen"
+      beschreibung={`Zeitraum, in dem Sie ${w.art === "HAUS" ? "das Haus" : stellplatz ? "den Stellplatz" : "die Wohnung"} selbst nutzen. Er darf sich nicht mit einem Mietverhältnis überschneiden.`}
+      aktion={legeSelbstnutzungAnAktion}
+      felder={SELBSTNUTZUNG_FELDER}
+      versteckt={{ wohnungId: w.id }}
+      absenden="Eintragen"
+    />
+  ) : null;
+  const loeschen = darfUnterangabeLoeschen(akteur);
+  const selbstAktionen = (s: { id: string; beginn: Date; ende: Date | null; notiz: string | null }) => {
+    const voll = w.selbstnutzungen.find((x) => x.id === s.id);
+    if (!voll || !schreiben) return null;
+    return (
+      <>
+        <FormularDialog
+          knopf="Selbstnutzung bearbeiten"
+          nurIcon
+          knopfVariante="geist"
+          icon="stift"
+          titel="Selbstnutzung bearbeiten"
+          aktion={aendereSelbstnutzungAktion}
+          felder={SELBSTNUTZUNG_FELDER}
+          werte={selbstnutzungWerte(voll)}
+          versteckt={{ id: voll.id, baseVersion: String(voll.version) }}
+        />
+        {loeschen && (
+          <FormularDialog
+            knopf="Selbstnutzung löschen"
+            nurIcon
+            knopfVariante="geist"
+            icon="loeschen"
+            titel="Selbstnutzung löschen?"
+            aktion={loescheSelbstnutzungAktion}
+            felder={[]}
+            versteckt={{ id: voll.id }}
+            absenden="Löschen"
+            absendenVariante="gefahr"
+          />
+        )}
+      </>
+    );
+  };
 
   const ueberblick = (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -122,9 +182,9 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
               <FormularDialog
                 knopf="Bearbeiten"
                 icon="stift"
-                titel="Wohnung bearbeiten"
+                titel={`${was} bearbeiten`}
                 aktion={aendereWohnungAktion}
-                felder={WOHNUNG_FELDER}
+                felder={einheitFelder(w.wohnobjekt.weg)}
                 werte={wohnungWerte(w)}
                 versteckt={versteckt}
               />
@@ -134,18 +194,23 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
         <KarteInhalt>
           <Datenliste
             eintraege={[
+              { titel: "Art", wert: istEinheitArt(w.art) && w.art === "STELLPLATZ" ? "Stellplatz / Garage" : was },
               { titel: "Lage", wert: w.lage },
-              { titel: "Wohnfläche", wert: w.wohnflaecheQm && `${dezimal(w.wohnflaecheQm)} m²` },
-              { titel: "Zimmer", wert: w.zimmer && dezimal(w.zimmer) },
-              { titel: "Nummer laut Teilungserklärung", wert: w.wegNummer },
-              { titel: "Miteigentumsanteil", wert: w.miteigentumsanteil },
+              // Bestehende Angaben bleiben sichtbar, auch wenn sie zur Art oder zum Wohnobjekt nicht mehr passen.
+              ...(stellplatz && !w.wohnflaecheQm ? [] : [{ titel: "Wohnfläche", wert: w.wohnflaecheQm && `${dezimal(w.wohnflaecheQm)} m²` }]),
+              ...(stellplatz && !w.zimmer ? [] : [{ titel: "Zimmer", wert: w.zimmer && dezimal(w.zimmer) }]),
+              ...(w.art === "HAUS" || w.grundstuecksflaecheQm
+                ? [{ titel: "Grundstücksfläche", wert: w.grundstuecksflaecheQm && `${dezimal(w.grundstuecksflaecheQm)} m²` }]
+                : []),
+              ...(w.wohnobjekt.weg || w.wegNummer ? [{ titel: "Nummer laut Teilungserklärung", wert: w.wegNummer }] : []),
+              ...(w.wohnobjekt.weg || w.miteigentumsanteil ? [{ titel: "Miteigentumsanteil", wert: w.miteigentumsanteil }] : []),
               { titel: "Notiz", wert: w.notiz, breit: true },
             ]}
           />
         </KarteInhalt>
       </Karte>
       <Karte className="self-start">
-        <KarteKopf titel="Aktuelles Mietverhältnis" />
+        <KarteKopf titel="Nutzung heute" />
         <KarteInhalt>
           {aktuell ? (
             <Datenliste
@@ -163,8 +228,18 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
                 { titel: "Kaltmiete", wert: formatiereEuro(aktuell.kaltmieteCent) },
               ]}
             />
+          ) : selbstAktuell ? (
+            <p className="text-sm">
+              <span className="font-medium">Selbst genutzt</span> {zeitraumText(selbstAktuell.beginn, selbstAktuell.ende)}.
+              <span className="mt-1 block text-gedaempft">
+                Ausgaben dieses Zeitraums zählen nicht zum Steuer-Report für Vermietung.
+              </span>
+            </p>
           ) : (
-            <p className="text-sm text-gedaempft">Die Wohnung ist zurzeit nicht vermietet.</p>
+            <p className="text-sm text-gedaempft">
+              {w.art === "HAUS" ? "Das Haus ist" : stellplatz ? "Der Stellplatz ist" : "Die Wohnung ist"} zurzeit weder
+              vermietet noch selbst genutzt.
+            </p>
           )}
         </KarteInhalt>
       </Karte>
@@ -205,14 +280,31 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
     </Karte>
   );
 
+  const knoepfe = (mvAnlegen || selbstAnlegen) && (
+    <div className="flex flex-wrap justify-end gap-2">
+      {selbstAnlegen}
+      {mvAnlegen}
+    </div>
+  );
   const mietverhaeltnisse = (
     <div className="max-w-3xl">
-      {w.mietverhaeltnisse.length === 0 ? (
-        <LeererZustand icon={KeyRound} titel="Noch kein Mietverhältnis" aktion={mvAnlegen} className="py-10" />
+      {w.mietverhaeltnisse.length === 0 && w.selbstnutzungen.length === 0 ? (
+        <LeererZustand
+          icon={KeyRound}
+          titel="Noch kein Mietverhältnis"
+          text="Vermieten Sie die Einheit, legen Sie ein Mietverhältnis an; nutzen Sie sie selbst, tragen Sie die Selbstnutzung ein."
+          aktion={knoepfe}
+          className="py-10"
+        />
       ) : (
         <>
-          {mvAnlegen && <div className="mb-4 flex justify-end">{mvAnlegen}</div>}
-          <Zeitstrahl mietverhaeltnisse={w.mietverhaeltnisse} heute={heute} />
+          {knoepfe && <div className="mb-4">{knoepfe}</div>}
+          <Zeitstrahl
+            mietverhaeltnisse={w.mietverhaeltnisse}
+            selbstnutzungen={w.selbstnutzungen}
+            selbstAktionen={selbstAktionen}
+            heute={heute}
+          />
         </>
       )}
     </div>
@@ -231,15 +323,15 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
           />
         }
         titel={w.bezeichnung}
-        beschreibung={`${w.wohnobjekt.strasse}, ${w.wohnobjekt.plz} ${w.wohnobjekt.ort}`}
-        aktionen={darfVerwalten(akteur) && <LoeschenDialog aktion={loescheWohnungAktion} id={w.id} was="Wohnung" />}
+        beschreibung={`${EINHEIT_ART_TEXT[istEinheitArt(w.art) ? w.art : "WOHNUNG"]} · ${w.wohnobjekt.strasse}, ${w.wohnobjekt.plz} ${w.wohnobjekt.ort}`}
+        aktionen={darfVerwalten(akteur) && <LoeschenDialog aktion={loescheWohnungAktion} id={w.id} was={was} />}
       />
       <Reiter
         start={typeof reiter === "string" && REITER.includes(reiter) ? reiter : undefined}
         reiter={[
           { id: "ueberblick", titel: "Überblick", inhalt: ueberblick },
           { id: "kauf", titel: "Kauf", inhalt: kauf },
-          { id: "mietverhaeltnisse", titel: "Mietverhältnisse", inhalt: mietverhaeltnisse },
+          { id: "mietverhaeltnisse", titel: "Mietverhältnisse und Nutzung", inhalt: mietverhaeltnisse },
           { id: "abrechnungen", titel: "Abrechnungen", inhalt: abrechnungenInhalt },
           { id: "finanzen", titel: "Finanzen", inhalt: <FinanzenAmOrt akteur={akteur} ort={{ art: "wohnung", id: w.id }} /> },
           {
@@ -276,7 +368,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
               <div className="max-w-5xl">
                 <EmailListe
                   emails={emails.eintraege}
-                  leerText="E-Mails, die dieser Wohnung oder einem ihrer Mietverhältnisse zugeordnet sind, erscheinen hier. Mails des Wohnobjekts stehen auf dessen Seite."
+                  leerText={`E-Mails, die dieser Einheit oder einem ihrer Mietverhältnisse zugeordnet sind, erscheinen hier. Mails des Wohnobjekts stehen auf dessen Seite.`}
                   aktionen={
                     emails.gesamt > emails.eintraege.length && (
                       <Link href={`/postfach?ort=wohnung:${w.id}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">

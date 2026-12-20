@@ -12,6 +12,9 @@ export interface PostenVorschlag {
   betragCent: number;
   umlagefaehig: boolean;
   schluessel: string | null;
+  /** § 35a EStG als Vorschlag der KI (Paket „Häuser“); null = keine Angabe */
+  steuerermaessigung?: "HAUSHALTSNAHE_DIENSTLEISTUNG" | "HANDWERKERLEISTUNG" | null;
+  lohnanteilCent?: number | null;
 }
 
 export interface AbrechnungsVorschlag {
@@ -58,6 +61,17 @@ export function leseKiErgebnis(roh: unknown): KiErgebnis | null {
   return ergebnis.success ? ergebnis.data : null;
 }
 
+/** § 35a aus der KI: Lohnanteil nur mit Kennzeichen, nicht negativ und nicht über einem positiven Betrag. */
+function steuerAngaben(
+  kennzeichen: PostenVorschlag["steuerermaessigung"] | undefined,
+  lohnCent: number | null,
+  betragCent: number,
+): Pick<PostenVorschlag, "steuerermaessigung" | "lohnanteilCent"> {
+  if (!kennzeichen) return {};
+  const passt = lohnCent !== null && lohnCent >= 0 && (betragCent < 0 || lohnCent <= betragCent);
+  return { steuerermaessigung: kennzeichen, lohnanteilCent: passt ? lohnCent : null };
+}
+
 export function kiErgebnisZuVorschlag(e: KiErgebnis): AbrechnungsVorschlag {
   const jahr = e.jahr !== null && e.jahr >= 1900 && e.jahr <= 2200 ? e.jahr : null;
   const posten: PostenVorschlag[] = [];
@@ -70,6 +84,7 @@ export function kiErgebnisZuVorschlag(e: KiErgebnis): AbrechnungsVorschlag {
       betragCent,
       umlagefaehig: p.umlagefaehig ?? false,
       schluessel: p.schluessel?.trim().slice(0, 100) || null,
+      ...steuerAngaben(p.steuerermaessigung ?? null, euroZuCent(p.lohnanteil ?? null), betragCent),
     });
   }
   const co2KostenCent = euroZuCent(e.co2KostenGesamt);

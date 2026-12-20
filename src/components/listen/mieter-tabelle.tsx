@@ -43,7 +43,7 @@ export function MieterTabelle({
       <TabellenKopf>
         <tr>
           {kopf("Mieter", "mieter")}
-          {kopf("Wohnung", "wohnung", "hidden md:table-cell")}
+          {kopf("Einheit", "wohnung", "hidden md:table-cell")}
           {kopf("Zeitraum", "beginn", "hidden sm:table-cell")}
           <KopfZelle rechts className="px-2 sm:px-4">
             <span className="sm:hidden">€/Monat</span>

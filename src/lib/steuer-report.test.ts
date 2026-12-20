@@ -140,4 +140,87 @@ describe("Steuer-Report", () => {
     const r = berechneSteuerReport(eingabe([b(A, "EINNAHME", "MIETE", 1, "2024-01-01")]));
     expect(r).toMatchObject({ wohnungen: [], objekte: [], buchungen: [], gesamt: { einnahmenCent: 0, ausgabenCent: 0, ueberschussCent: 0 } });
   });
+
+  describe("Selbstnutzung (Paket „Häuser“)", () => {
+    const d = (t: string) => new Date(`${t}T00:00:00Z`);
+    function mitSelbst(buchungen: ReportBuchung[], grundsteuern: ReportEingabe["grundsteuern"] = []): ReportEingabe {
+      return {
+        ...eingabe(buchungen, grundsteuern),
+        wohnungen: [
+          // wA: bis 30.06.2025 vermietet, ab 01.07.2025 selbst genutzt (184 Tage)
+          { id: "wA", bezeichnung: "Haus", wohnobjektName: "Haus", wohnobjektId: "o1", selbstnutzungen: [{ beginn: d("2025-07-01"), ende: null }] },
+          // wB: das ganze Jahr selbst genutzt
+          { id: "wB", bezeichnung: "WE 2", wohnobjektName: "Haus", wohnobjektId: "o2", selbstnutzungen: [{ beginn: d("2020-01-01"), ende: null }] },
+        ],
+        objekte: [
+          { id: "o1", name: "Haus" },
+          { id: "o2", name: "Wohnhaus" },
+        ],
+      };
+    }
+
+    it("Wechsel mitten im Jahr: Ausgaben und Grundsteuer taggenau anteilig (181/365), Einnahmen voll", () => {
+      const r = berechneSteuerReport(
+        mitSelbst(
+          [
+            b(A, "EINNAHME", "MIETE", 100000, "2025-03-01"),
+            b(A, "AUSGABE", "VERSICHERUNG", 36500, "2025-01-15"),
+            b(A, "AUSGABE", "INSTANDHALTUNG", 10000, "2025-09-01"),
+          ],
+          [{ wohnungId: "wA", betragCent: 73000 }],
+        ),
+      );
+      expect(r.wohnungen).toHaveLength(1);
+      const w = r.wohnungen[0];
+      // 1.1.–30.6.2025 = 181 Tage ohne Selbstnutzung, 184 selbst genutzt
+      expect(w.selbstnutzung).toEqual({ tage: 181, selbstTage: 184, jahrestage: 365 });
+      expect(w.einnahmenCent).toBe(100000);
+      // 36500 × 181/365 = 18100; 10000 × 181/365 = 4958,9 → 4959; Grundsteuer 73000 × 181/365 = 36200
+      expect(w.ausgaben).toEqual([
+        { kategorie: "INSTANDHALTUNG", cent: 4959 },
+        { kategorie: "VERSICHERUNG", cent: 18100 },
+      ]);
+      expect(w.grundsteuer).toEqual({ betragCent: 73000, gezaehlt: true, anteiligCent: 36200 });
+      expect(w.ausgabenCent).toBe(18100 + 4959 + 36200);
+      expect(r.buchungen.find((x) => x.kategorie === "VERSICHERUNG")).toMatchObject({ betragCent: 18100, betragVollCent: 36500 });
+      expect(r.gesamt.ausgabenCent).toBe(w.ausgabenCent);
+    });
+
+    it("das ganze Jahr selbst genutzt: Einheit fehlt, Buchungen am Objekt entfallen, Grundsteuer zählt nicht", () => {
+      const r = berechneSteuerReport(
+        mitSelbst(
+          [b(B, "AUSGABE", "VERSICHERUNG", 50000, "2025-02-01"), b({ wohnobjektId: "o2" }, "AUSGABE", "SONSTIGE", 2000, "2025-02-01")],
+          [{ wohnungId: "wB", betragCent: 40000 }],
+        ),
+      );
+      expect(r.wohnungen).toEqual([]);
+      expect(r.objekte).toEqual([]);
+      expect(r.buchungen).toEqual([]);
+      expect(r.gesamt.ausgabenCent).toBe(0);
+    });
+
+    it("Buchungen am Objekt mit teilweise selbst genutzten Einheiten zählen voll und tragen einen Hinweis", () => {
+      const r = berechneSteuerReport(mitSelbst([b(O, "AUSGABE", "VERWALTUNG", 12000, "2025-05-01")]));
+      expect(r.objekte).toEqual([expect.objectContaining({ id: "o1", ausgabenCent: 12000, mitSelbstnutzung: true })]);
+    });
+
+    it("listet für selbst genutzte Einheiten die nach § 35a gekennzeichneten Posten mit Summen", () => {
+      const r = berechneSteuerReport({
+        ...mitSelbst([]),
+        steuerPosten: [
+          { id: "p1", wohnungId: "wB", abrechnungId: "a1", bezeichnung: "Gartenpflege", betragCent: 12000, steuerermaessigung: "HAUSHALTSNAHE_DIENSTLEISTUNG", lohnanteilCent: 9000 },
+          { id: "p2", wohnungId: "wB", abrechnungId: "a1", bezeichnung: "Treppenhausreinigung", betragCent: 8000, steuerermaessigung: "HAUSHALTSNAHE_DIENSTLEISTUNG", lohnanteilCent: null },
+          { id: "p3", wohnungId: "wB", abrechnungId: "a1", bezeichnung: "Dachreparatur", betragCent: 30000, steuerermaessigung: "HANDWERKERLEISTUNG", lohnanteilCent: 18000 },
+        ],
+      });
+      expect(r.selbstgenutzt.map((s) => s.id)).toEqual(["wA", "wB"]);
+      const wB = r.selbstgenutzt[1];
+      expect(wB.anteil.selbstTage).toBe(365);
+      expect(wB.summen).toEqual([
+        { steuerermaessigung: "HAUSHALTSNAHE_DIENSTLEISTUNG", betragCent: 20000, lohnanteilCent: 9000 },
+        { steuerermaessigung: "HANDWERKERLEISTUNG", betragCent: 30000, lohnanteilCent: 18000 },
+      ]);
+      expect(r.selbstgenutzt[0].posten).toEqual([]);
+    });
+  });
 });

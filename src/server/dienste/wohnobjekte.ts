@@ -1,32 +1,44 @@
 import { heute } from "@/lib/datum";
 import { sortiereKontakte } from "@/lib/kontakt-rolle";
+import { nutzungAm } from "@/lib/nutzung";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
-import { wohnobjektSchema } from "./schemata";
+import { hausSchema, wohnobjektSchema } from "./schemata";
 
 const UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 
-/** Wohnobjekte mit Hausverwaltung, Zahl der Wohnungen und davon aktuell vermieteten. */
+/** Wohnobjekte mit Hausverwaltung, Zahl der Einheiten, davon aktuell vermieteten und selbst genutzten, Arten. */
 export async function listeWohnobjekte(akteur: Akteur) {
   verlangeLesen(akteur);
+  const stichtag = heute();
   const liste = await db.wohnobjekt.findMany({
     orderBy: { name: "asc" },
     include: {
       hausverwaltung: { select: { id: true, name: true } },
       wohnungen: {
-        select: { id: true, mietverhaeltnisse: { where: aktuellBedingung(heute()), select: { id: true } } },
+        select: {
+          id: true,
+          art: true,
+          mietverhaeltnisse: { where: aktuellBedingung(stichtag), select: { beginn: true, ende: true } },
+          selbstnutzungen: { where: aktuellBedingung(stichtag), select: { beginn: true, ende: true } },
+        },
       },
     },
   });
-  return liste.map(({ wohnungen, ...w }) => ({
-    ...w,
-    anzahlWohnungen: wohnungen.length,
-    anzahlVermietet: wohnungen.filter((x) => x.mietverhaeltnisse.length > 0).length,
-  }));
+  return liste.map(({ wohnungen, ...w }) => {
+    const nutzungen = wohnungen.map((x) => nutzungAm(x.mietverhaeltnisse, x.selbstnutzungen, stichtag));
+    return {
+      ...w,
+      anzahlWohnungen: wohnungen.length,
+      anzahlVermietet: nutzungen.filter((n) => n === "vermietet").length,
+      anzahlSelbstGenutzt: nutzungen.filter((n) => n === "selbst").length,
+      arten: wohnungen.map((x) => x.art),
+    };
+  });
 }
 
 /** Wohnobjekt mit Hausverwaltung, Kontakten und Wohnungen; je Wohnung das aktuelle Mietverhältnis (oder null). */
@@ -45,6 +57,7 @@ export async function holeWohnobjekt(akteur: Akteur, id: string) {
             take: 1,
             include: { mieter: { orderBy: { erstelltAm: "asc" } } },
           },
+          selbstnutzungen: { where: aktuellBedingung(heute()), take: 1, select: { beginn: true, ende: true } },
         },
       },
     },
@@ -54,9 +67,11 @@ export async function holeWohnobjekt(akteur: Akteur, id: string) {
   return {
     ...rest,
     kontakte: sortiereKontakte(kontakte),
-    wohnungen: wohnungen.map(({ mietverhaeltnisse, ...wohnung }) => ({
+    wohnungen: wohnungen.map(({ mietverhaeltnisse, selbstnutzungen, ...wohnung }) => ({
       ...wohnung,
       aktuellesMietverhaeltnis: mietverhaeltnisse[0] ?? null,
+      nutzung: nutzungAm(mietverhaeltnisse, selbstnutzungen, heute()),
+      selbstSeit: selbstnutzungen[0]?.beginn ?? null,
     })),
   };
 }
@@ -75,6 +90,37 @@ export async function legeWohnobjektAn(akteur: Akteur, eingabe: unknown) {
     const w = await tx.wohnobjekt.create({ data: daten });
     await auditEintrag(tx, akteur, "anlegen", "Wohnobjekt", w.id, { name: w.name });
     return w;
+  });
+}
+
+/**
+ * Selbstständiges Haus in einem Schritt (Paket „Häuser“): Wohnobjekt ohne WEG mit genau einer Einheit der Art Haus
+ * (Bezeichnung „Haus“), optional selbst genutzt ab einem Tag. Liefert Wohnobjekt und Einheit.
+ */
+export async function legeHausAn(akteur: Akteur, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const d = pruefe(hausSchema, eingabe);
+  return db.$transaction(async (tx) => {
+    const objekt = await tx.wohnobjekt.create({
+      data: { name: d.name, strasse: d.strasse, plz: d.plz, ort: d.ort, baujahr: d.baujahr, notiz: d.notiz, weg: false },
+    });
+    const haus = await tx.wohnung.create({
+      data: {
+        wohnobjektId: objekt.id,
+        art: "HAUS",
+        bezeichnung: "Haus",
+        wohnflaecheQm: d.wohnflaecheQm,
+        zimmer: d.zimmer,
+        grundstuecksflaecheQm: d.grundstuecksflaecheQm,
+      },
+    });
+    await auditEintrag(tx, akteur, "anlegen", "Wohnobjekt", objekt.id, { name: objekt.name, haus: true });
+    await auditEintrag(tx, akteur, "anlegen", "Wohnung", haus.id, { bezeichnung: haus.bezeichnung, wohnobjektId: objekt.id, art: "HAUS" });
+    if (d.selbstGenutztAb) {
+      const s = await tx.selbstnutzung.create({ data: { wohnungId: haus.id, beginn: d.selbstGenutztAb } });
+      await auditEintrag(tx, akteur, "anlegen", "Selbstnutzung", s.id, { wohnungId: haus.id });
+    }
+    return { wohnobjekt: objekt, wohnung: haus };
   });
 }
 
@@ -118,7 +164,7 @@ export async function loescheWohnobjekt(akteur: Akteur, id: string) {
     });
     if (!w) throw new NichtGefundenFehler(UNBEKANNT);
     pruefeLoeschbar("Das Wohnobjekt", [
-      [w._count.wohnungen, "Wohnung", "Wohnungen"],
+      [w._count.wohnungen, "Einheit", "Einheiten"],
       [w._count.dokumente, "Dokument", "Dokumente"],
       [w._count.emails, "E-Mail", "E-Mails"],
       [w._count.emailRegeln, "E-Mail-Regel", "E-Mail-Regeln"],

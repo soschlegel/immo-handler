@@ -48,13 +48,17 @@ function Erstellen({ mietverhaeltnisId, primaer }: { mietverhaeltnisId: string; 
 export function MietvertraegeAmMv({
   mietverhaeltnisId,
   eintraege,
-  schreiben,
+  schreiben: darfSchreiben,
+  stellplatz = false,
 }: {
   mietverhaeltnisId: string;
   eintraege: MietvertragsEintrag[];
   schreiben: boolean;
+  /** Stellplatz/Garage (Paket „Häuser“): kein Wohnraummietvertrag aus dem Mustertext. */
+  stellplatz?: boolean;
 }) {
-  const sichtbar = schreiben ? eintraege : eintraege.filter((e) => e.status === "ERZEUGT");
+  const sichtbar = darfSchreiben ? eintraege : eintraege.filter((e) => e.status === "ERZEUGT");
+  const schreiben = darfSchreiben && !stellplatz;
   return (
     <section aria-labelledby="mietvertrag-titel" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -67,7 +71,13 @@ export function MietvertraegeAmMv({
         <LeererZustand
           icon={FileSignature}
           titel="Noch kein Mietvertrag erstellt"
-          text={schreiben ? "Aus den Angaben dieses Mietverhältnisses einen Wohnraummietvertrag als PDF erstellen." : undefined}
+          text={
+            stellplatz
+              ? "Der Mustertext der App ist ein Wohnraummietvertrag und passt nicht für einen Stellplatz oder eine Garage. Einen eigenen Vertrag legen Sie als Dokument (Kategorie Mietvertrag) ab."
+              : schreiben
+                ? "Aus den Angaben dieses Mietverhältnisses einen Wohnraummietvertrag als PDF erstellen."
+                : undefined
+          }
           aktion={schreiben ? <Erstellen mietverhaeltnisId={mietverhaeltnisId} primaer /> : undefined}
           className="py-10"
         />

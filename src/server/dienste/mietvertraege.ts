@@ -39,6 +39,7 @@ const MV_AUSWAHL = {
   wohnung: {
     select: {
       id: true,
+      art: true,
       bezeichnung: true,
       lage: true,
       wohnflaecheQm: true,
@@ -91,17 +92,23 @@ export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
   return { ...e, angaben: leseAngaben(e.angaben), vermieterVorhanden: vermieter !== null };
 }
 
+/** Paket „Häuser“: Der Mustertext ist ein Wohnraummietvertrag. */
+export const MELDUNG_STELLPLATZ =
+  "Der Mustertext der App ist ein Wohnraummietvertrag und passt nicht für einen Stellplatz oder eine Garage. Bitte einen eigenen Vertrag als Dokument ablegen.";
+
 /** Legt einen Entwurf an, vorbelegt aus Vermieter-Angaben, Wohnobjekt, Wohnung, Mietverhältnis und Mietern. */
 export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisId: string) {
   verlangeBearbeiten(akteur);
   return db.$transaction(async (tx) => {
     const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: MV_AUSWAHL });
     if (!mv) throw new NichtGefundenFehler("Dieses Mietverhältnis gibt es nicht.");
+    if (mv.wohnung.art === "STELLPLATZ") throw new RegelFehler(MELDUNG_STELLPLATZ);
     const v = await vermieterFuer(tx, mv.wohnung.wohnobjekt.id);
     const angaben = vorbelegung({
       vermieter: v,
       wohnobjekt: mv.wohnung.wohnobjekt,
       wohnung: {
+        art: mv.wohnung.art,
         bezeichnung: mv.wohnung.bezeichnung,
         lage: mv.wohnung.lage,
         wohnflaecheQm: mv.wohnung.wohnflaecheQm?.toString() ?? null,

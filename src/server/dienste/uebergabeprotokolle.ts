@@ -179,13 +179,13 @@ export async function legeUebergabeprotokollAn(akteur: Akteur, mietverhaeltnisId
   return db.$transaction(async (tx) => {
     const mv = await tx.mietverhaeltnis.findUnique({
       where: { id: mietverhaeltnisId },
-      select: { wohnungId: true, wohnung: { select: { zimmer: true } } },
+      select: { wohnungId: true, wohnung: { select: { zimmer: true, art: true } } },
     });
     if (!mv) throw new NichtGefundenFehler(MV_UNBEKANNT);
     const datum = daten.datum ?? heute();
     const raeume = inhalt.raeume
       ? inhalt.raeume.map(({ name, zustand, beschreibung }) => ({ name, zustand, beschreibung }))
-      : raumVorschlag(mv.wohnung.zimmer ? Number(mv.wohnung.zimmer) : null);
+      : raumVorschlag(mv.wohnung.zimmer ? Number(mv.wohnung.zimmer) : null, mv.wohnung.art);
     const schluessel = inhalt.schluessel ? inhalt.schluessel.filter((s) => s.anzahl > 0) : schluesselVorschlag();
     const angaben =
       inhalt.zaehlerangaben && !inhalt.keineZaehler ? await pruefeZaehlerangaben(tx, mv.wohnungId, datum, inhalt.zaehlerangaben) : [];

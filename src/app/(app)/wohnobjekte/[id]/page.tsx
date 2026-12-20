@@ -9,7 +9,7 @@ import { EmailListe } from "@/components/emails/email-liste";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
-import { WOHNUNG_FELDER, wohnobjektFelder } from "@/components/stammdaten/felder";
+import { einheitFelder, wohnobjektFelder } from "@/components/stammdaten/felder";
 import { dezimal, wohnobjektWerte } from "@/components/stammdaten/werte";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -18,7 +18,9 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
+import { einheitText } from "@/lib/nutzung";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
@@ -42,14 +44,16 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
     listeEmails(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, proSeite: 20 }),
   ]);
 
+  // Neutraler Begriff „Einheit“: Wohnung, Haus oder Stellplatz (Paket „Häuser“).
   const wohnungAnlegen = schreiben ? (
     <FormularDialog
-      knopf="Wohnung anlegen"
+      knopf="Einheit anlegen"
       icon="plus"
-      titel="Wohnung anlegen"
-      beschreibung={`im Wohnobjekt ${objekt.name}`}
+      titel="Einheit anlegen"
+      beschreibung={`im Wohnobjekt ${objekt.name} – Wohnung, Haus oder Stellplatz`}
       aktion={legeWohnungAnAktion}
-      felder={WOHNUNG_FELDER}
+      felder={einheitFelder(objekt.weg)}
+      werte={{ art: "WOHNUNG" }}
       versteckt={{ wohnobjektId: objekt.id }}
       absenden="Anlegen"
     />
@@ -100,6 +104,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                   },
                   { titel: "Anschrift", wert: `${objekt.strasse}\n${objekt.plz} ${objekt.ort}` },
                   { titel: "Baujahr", wert: objekt.baujahr },
+                  { titel: "WEG", wert: objekt.weg ? "ja" : "nein (ohne Wohnungseigentümergemeinschaft)" },
                   { titel: "Notiz", wert: objekt.notiz, breit: true },
                 ]}
                 className="sm:grid-cols-2 lg:grid-cols-1"
@@ -121,17 +126,17 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           <section aria-labelledby="wohnungen-titel" className="min-w-0">
             <div className="mb-3 flex items-center justify-between gap-4">
               <h2 id="wohnungen-titel" className="text-base font-semibold tracking-tight">
-                Wohnungen
+                Einheiten
               </h2>
               {objekt.wohnungen.length > 0 && wohnungAnlegen}
             </div>
             {objekt.wohnungen.length === 0 ? (
-              <LeererZustand icon={DoorOpen} titel="Noch keine Wohnung" aktion={wohnungAnlegen} className="py-10" />
+              <LeererZustand icon={DoorOpen} titel="Noch keine Einheit" aktion={wohnungAnlegen} className="py-10" />
             ) : (
               <Tabelle>
                 <TabellenKopf>
                   <tr>
-                    <KopfZelle>Wohnung</KopfZelle>
+                    <KopfZelle>Einheit</KopfZelle>
                     <KopfZelle className="hidden md:table-cell">Fläche</KopfZelle>
                     <KopfZelle>Mieter</KopfZelle>
                     <KopfZelle rechts className="hidden sm:table-cell">
@@ -151,7 +156,10 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                           >
                             {w.bezeichnung}
                           </Link>
-                          {w.lage && <span className="block text-xs text-gedaempft">{w.lage}</span>}
+                          <span className="block text-xs text-gedaempft">
+                            {einheitText(w.art)}
+                            {w.lage && ` · ${w.lage}`}
+                          </span>
                         </Zelle>
                         <Zelle className="hidden text-gedaempft md:table-cell">
                           {w.wohnflaecheQm ? `${dezimal(w.wohnflaecheQm)} m²` : "–"}
@@ -161,6 +169,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                             <Link href={`/mietverhaeltnisse/${mv.id}`} className="underline-offset-4 hover:underline">
                               {mv.mieter.map((m) => m.name).join(", ")}
                             </Link>
+                          ) : w.nutzung === "selbst" ? (
+                            <Abzeichen>selbst genutzt{w.selbstSeit && ` seit ${formatiereDatum(w.selbstSeit)}`}</Abzeichen>
                           ) : (
                             <Abzeichen ton="warnung">leer</Abzeichen>
                           )}

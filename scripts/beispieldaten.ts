@@ -13,7 +13,7 @@ try {
   if (process.argv.includes("--json")) {
     console.log(JSON.stringify(stand));
   } else {
-    console.log(stand.neu ? "Beispieldaten angelegt." : "Beispieldaten sind schon vorhanden – nichts geändert.");
+    console.log(stand.neu ? "Beispieldaten angelegt." : "Beispieldaten sind schon vorhanden – fehlende Teile ergänzt, sonst nichts geändert.");
     console.log(`Wohnobjekt: /wohnobjekte/${stand.wohnobjekt}`);
     console.log(`Mieter-Anmeldung: ${stand.mieterin.email} / ${stand.mieterin.passwort}`);
   }

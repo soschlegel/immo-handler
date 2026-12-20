@@ -15,13 +15,15 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 
 | Methode | Pfad | Zweck |
 |---|---|---|
-| GET | `/api/v1/uebersicht` | Kennzahlen: `wohnobjekte`, `wohnungen`, `vermietet`, `leer`, `kaltmieteCentJeMonat` |
+| GET | `/api/v1/uebersicht` | Kennzahlen: `wohnobjekte`, `wohnungen` (alle Einheiten), `vermietet`, `selbstGenutzt` (ab 0.2.29), `leer`, `kaltmieteCentJeMonat` |
 | GET | `/api/v1/hausverwaltungen` | Liste |
 | GET | `/api/v1/hausverwaltungen/{id}` | Einzeln, mit betreuten Wohnobjekten |
-| GET | `/api/v1/wohnobjekte` | Liste mit Hausverwaltung, Zahl der Wohnungen und vermieteten |
+| GET | `/api/v1/wohnobjekte` | Liste mit Hausverwaltung, `weg`, Zahl der Einheiten (`anzahlWohnungen`), vermieteten und selbst genutzten (`anzahlSelbstGenutzt`) |
 | GET | `/api/v1/wohnobjekte/{id}` | Einzeln, mit Kontakten (`kontakte`), Wohnungen und deren aktuellem Mietverhältnis |
-| GET | `/api/v1/wohnungen?wohnobjekt={id}` | Liste (Filter optional) |
-| GET | `/api/v1/wohnungen/{id}` | Einzeln, mit allen Mietverhältnissen |
+| GET | `/api/v1/wohnungen?wohnobjekt={id}` | Liste der Einheiten (Wohnung, Haus, Stellplatz; Filter optional) mit `art` und `nutzung` heute (`vermietet`, `selbst`, `leer`) |
+| GET | `/api/v1/wohnungen/{id}` | Einzeln, mit allen Mietverhältnissen, `selbstnutzungen` und `nutzung` |
+| GET | `/api/v1/selbstnutzungen?wohnung={id}` | Zeiträume der Selbstnutzung (ab 0.2.29; Filter optional), neueste zuerst |
+| GET | `/api/v1/selbstnutzungen/{id}` | Einzeln |
 | GET | `/api/v1/mietverhaeltnisse?wohnung={id}&aktuell=true` | Liste (Filter optional; `aktuell=false` = frühere und künftige) |
 | GET | `/api/v1/mietverhaeltnisse/{id}` | Einzeln, mit Mietern und weiteren Kontakten (`kontakte`) |
 | GET | `/api/v1/kontakte?wohnobjekt={id}` bzw. `?mietverhaeltnis={id}` | Kontakte eines Orts, nach Rolle und Name sortiert (genau ein Filter ist Pflicht) |
@@ -70,6 +72,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `wohnobjekte`
 - `wohnungen`
 - `mietverhaeltnisse`
+- `selbstnutzungen`
 - `kontakte`
 - `darlehen`
 - `grundsteuer`
@@ -96,8 +99,9 @@ Feldnamen beim Schreiben entsprechen denen der Ausgabe. Beträge sind ganze Cent
 | Art | Felder (Pflicht **fett**) |
 |---|---|
 | Hausverwaltung | **name**, ansprechpartner, email, telefon, anschrift, notiz |
-| Wohnobjekt | **name**, **strasse**, **plz** (5 Ziffern), **ort**, baujahr, hausverwaltungId, notiz |
-| Wohnung | **wohnobjektId** (nur beim Anlegen), **bezeichnung**, lage, wegNummer, miteigentumsanteil, wohnflaecheQm, zimmer, kaufdatum, kaufpreisCent, notar, grundbuch, notiz |
+| Wohnobjekt | **name**, **strasse**, **plz** (5 Ziffern), **ort**, baujahr, hausverwaltungId, weg (`true`/`false`, Standard `true`; ohne WEG keine neue Hausgeld-Abrechnung), notiz |
+| Wohnung (Einheit) | **wohnobjektId** (nur beim Anlegen), art (`WOHNUNG` Standard, `HAUS`, `STELLPLATZ`), **bezeichnung**, lage, wegNummer, miteigentumsanteil, wohnflaecheQm, zimmer, grundstuecksflaecheQm, kaufdatum, kaufpreisCent, notar, grundbuch, notiz |
+| Selbstnutzung | **wohnungId** (nur beim Anlegen), **beginn**, ende (leer = offen), notiz – darf sich nicht mit Mietverhältnissen oder anderen Selbstnutzungen der Einheit überschneiden (`422`, in beiden Richtungen); Löschen nur in der Web-Oberfläche |
 | Kontakt | **wohnobjektId** oder **mietverhaeltnisId** (genau eines, nur beim Anlegen), **rolle**, **name** oder **firma**, bezeichnung, email, telefon, mobil, anschrift, notiz |
 | Mietverhältnis | **wohnungId** (nur beim Anlegen), **beginn**, ende, **kaltmieteCent**, nebenkostenVorauszahlungCent, kautionCent, notiz, **mieter** (Liste mit **name**, email, telefon) |
 | Darlehen | **wohnobjektId** oder **wohnungId** (genau eines, nur beim Anlegen), **bank**, darlehensnummer, **betragCent**, zinssatzProzent (Zahl, z. B. `3.25`, höchstens drei Nachkommastellen), zinsbindungBis, rateCent (monatlich), beginn, ende, restschuldCent, restschuldStand, notiz |
@@ -108,7 +112,7 @@ Feldnamen beim Schreiben entsprechen denen der Ausgabe. Beträge sind ganze Cent
 | Zähler | **wohnungId** oder **wohnobjektId** (genau eines, nur beim Anlegen), **art** (`STROM`, `GAS`, `WASSER_KALT`, `WASSER_WARM`, `WAERME`, `HEIZKOSTENVERTEILER`, `SONSTIGE`), **nummer** (je Ort und Art eindeutig, sonst `400` mit Feld `nummer`), einheit (leer = Vorgabe der Art), lage, eingebautAm, ausgebautAm, notiz; nur Ausgabe: letzterStand |
 | Zählerstand | **zaehlerId** (nur beim Anlegen), **datum**, **stand** (Text wie `"12345.678"` oder Zahl, höchstens drei Nachkommastellen; Ausgabe als Text), quelle (`ABLESUNG`, `ABRECHNUNG`, `MANUELL` Standard), notiz (Pflicht, wenn der Stand kleiner ist als der letzte frühere); je Zähler, Tag und Quelle einmal; Stände mit Quelle `UEBERGABE` entstehen nur beim Abschluss eines Protokolls und sind unveränderlich (`422`) |
 | Übergabeprotokoll | **mietverhaeltnisId** und **art** (`EINZUG`, `AUSZUG`; nur beim Anlegen), datum (Standard heute), anwesende, bemerkungen, raeume (Liste mit **name**, **zustand** `IN_ORDNUNG`/`GEBRAUCHSSPUREN`/`MANGEL`, beschreibung = Mängel und Anmerkungen; beim Ändern optional `index` = bisheriger Index, sonst gleicher Name, damit Fotos beim Raum bleiben; ohne `raeume` beim Anlegen: Vorschlag aus der Zimmerzahl), schluessel (Liste mit **art**, **anzahl** 0–99, notiz; Anzahl 0 entfällt), zaehlerangaben (Liste mit **zaehlerId** – nur Zähler der Wohnung –, **stand** als Text oder Zahl, `null` = nicht abgelesen, notiz – Pflicht, wenn kleiner als der letzte frühere Stand), keineZaehler; `raeume`, `schluessel` und `zaehlerangaben` ersetzen jeweils die ganze Liste; ein Raum mit Fotos lässt sich nicht entfernen (`422`). Zählerstände entstehen erst beim Abschluss in der App |
-| Abrechnung | **wohnungId** (nur beim Anlegen), **art** (`HAUSGELD`, `NEBENKOSTEN`), **jahr**, zeitraumVon, zeitraumBis (Standard Kalenderjahr), mietverhaeltnisId (Pflicht bei `NEBENKOSTEN`), grundlageId, status (`ENTWURF`, `ERHALTEN`, `VERSENDET`, `ERLEDIGT`), gesamtCent, umlagefaehigCent, nichtUmlagefaehigCent, vorauszahlungenCent, ergebnisCent (Cent mit Vorzeichen; leer = aus den Posten vorgeschlagen), messdienst, co2KostenCent, co2AnteilVermieterProzent (0–100), co2AnteilVermieterCent, notiz, **posten** (Liste mit **bezeichnung**, **betragCent** (negativ = Gutschrift), umlagefaehig, schluessel, beim Ändern `id` vorhandener Posten und `dokumentId` als Herkunft) |
+| Abrechnung | **wohnungId** (nur beim Anlegen), **art** (`HAUSGELD`, `NEBENKOSTEN`), **jahr**, zeitraumVon, zeitraumBis (Standard Kalenderjahr), mietverhaeltnisId (Pflicht bei `NEBENKOSTEN`), grundlageId, status (`ENTWURF`, `ERHALTEN`, `VERSENDET`, `ERLEDIGT`), gesamtCent, umlagefaehigCent, nichtUmlagefaehigCent, vorauszahlungenCent, ergebnisCent (Cent mit Vorzeichen; leer = aus den Posten vorgeschlagen), messdienst, co2KostenCent, co2AnteilVermieterProzent (0–100), co2AnteilVermieterCent, notiz, **posten** (Liste mit **bezeichnung**, **betragCent** (negativ = Gutschrift), umlagefaehig, schluessel, beim Ändern `id` vorhandener Posten und `dokumentId` als Herkunft; ab 0.2.29 `steuerermaessigung` (`HAUSHALTSNAHE_DIENSTLEISTUNG`, `HANDWERKERLEISTUNG`, `null`) und `lohnanteilCent` (nur mit Kennzeichen, höchstens der Betrag) für § 35a EStG – fehlen sie beim Ändern, bleiben sie). Neue `HAUSGELD`-Abrechnungen nur an Wohnobjekten mit WEG (`400`, Feld `art`); der Zeitraum einer `NEBENKOSTEN`-Abrechnung darf keine Selbstnutzung berühren (`400`, Feld `zeitraumVon`) |
 
 `PATCH` ändert nur die übergebenen Felder; `null` leert ein Feld. Beim Mietverhältnis ersetzt eine übergebene `mieter`-Liste die bisherige.
 
@@ -180,6 +184,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_wohnung`
   - `liste_mietverhaeltnisse`
   - `get_mietverhaeltnis`
+  - `liste_selbstnutzungen`
+  - `get_selbstnutzung`
   - `liste_kontakte` (Filter `wohnobjekt` oder `mietverhaeltnis`)
   - `get_kontakt`
   - `liste_emails` (Filter `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `zugeordnet`)
@@ -212,6 +218,7 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `wohnobjekt`
   - `wohnung`
   - `mietverhaeltnis`
+  - `selbstnutzung` (ab 0.2.29)
   - `kontakt`
   - `darlehen`
   - `grundsteuer`

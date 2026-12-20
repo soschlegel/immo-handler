@@ -11,6 +11,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { UEBERGABE_ART_BEZEICHNUNG } from "@/lib/uebergabe";
 import { formatiereEuro } from "@/lib/geld";
+import { einheitText } from "@/lib/nutzung";
 import { istAktuell } from "@/lib/zeitraum";
 import { mieterFuerSeite } from "@/server/access/akteur";
 import { oder404 } from "@/server/aktion";
@@ -84,11 +85,11 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
                   </KarteInhalt>
                 </Karte>
                 <Karte className="self-start">
-                  <KarteKopf titel="Wohnung" />
+                  <KarteKopf titel={einheitText(mv.wohnung.art)} />
                   <KarteInhalt>
                     <Datenliste
                       eintraege={[
-                        { titel: "Wohnung", wert: mv.wohnung.bezeichnung },
+                        { titel: einheitText(mv.wohnung.art), wert: mv.wohnung.bezeichnung },
                         { titel: "Lage", wert: mv.wohnung.lage },
                         { titel: "Größe", wert: [flaeche, zimmer].filter(Boolean).join(" · ") },
                         { titel: "Anschrift", wert: `${o.name}\n${o.strasse}\n${o.plz} ${o.ort}`, breit: true },

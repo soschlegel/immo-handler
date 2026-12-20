@@ -1,8 +1,8 @@
-import { Building2, MapPin, Users } from "lucide-react";
+import { Building2, Home, MapPin, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog } from "@/components/formular/formular-dialog";
-import { wohnobjektFelder } from "@/components/stammdaten/felder";
+import { HAUS_FELDER, wohnobjektFelder } from "@/components/stammdaten/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
@@ -10,8 +10,9 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben } from "@/server/access/regeln";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
+import { einheitenText } from "@/lib/nutzung";
 import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
-import { legeWohnobjektAnAktion } from "./aktionen";
+import { legeHausAnAktion, legeWohnobjektAnAktion } from "./aktionen";
 
 export const metadata: Metadata = { title: "Wohnobjekte" };
 
@@ -20,42 +21,56 @@ export default async function WohnobjekteSeite() {
   const [liste, hausverwaltungen] = await Promise.all([listeWohnobjekte(akteur), listeHausverwaltungen(akteur)]);
 
   const anlegen = darfSchreiben(akteur) ? (
-    <FormularDialog
-      knopf="Wohnobjekt anlegen"
-      knopfVariante="primaer"
-      icon="plus"
-      titel="Wohnobjekt anlegen"
-      aktion={legeWohnobjektAnAktion}
-      felder={wohnobjektFelder(hausverwaltungen.map((h) => ({ wert: h.id, text: h.name })))}
-      absenden="Anlegen"
-    />
+    <div className="flex flex-wrap justify-end gap-2">
+      <FormularDialog
+        knopf="Haus anlegen"
+        icon="plus"
+        titel="Selbstständiges Haus anlegen"
+        beschreibung="Ein Haus ohne Wohnungseigentümergemeinschaft in einem Schritt. Häuser in einer WEG legen Sie als Einheit der Art „Haus“ im Wohnobjekt an."
+        aktion={legeHausAnAktion}
+        felder={HAUS_FELDER}
+        absenden="Anlegen"
+      />
+      <FormularDialog
+        knopf="Wohnobjekt anlegen"
+        knopfVariante="primaer"
+        icon="plus"
+        titel="Wohnobjekt anlegen"
+        aktion={legeWohnobjektAnAktion}
+        felder={wohnobjektFelder(hausverwaltungen.map((h) => ({ wert: h.id, text: h.name })))}
+        werte={{ weg: "ja" }}
+        absenden="Anlegen"
+      />
+    </div>
   ) : null;
 
   return (
     <>
       <Seitenkopf
         titel="Wohnobjekte"
-        beschreibung="Häuser mit Hausverwaltung und Wohnungen."
+        beschreibung="Gebäude und Grundstücke mit Hausverwaltung und ihren Einheiten (Wohnungen, Häuser, Stellplätze)."
         aktionen={liste.length > 0 ? anlegen : null}
       />
       {liste.length === 0 ? (
         <LeererZustand
           icon={Building2}
           titel="Noch kein Wohnobjekt"
-          text="Legen Sie zuerst das Haus an, danach darin die Wohnungen."
+          text="Legen Sie zuerst das Wohnobjekt an, danach darin die Wohnungen – oder ein selbstständiges Haus in einem Schritt."
           aktion={anlegen}
         />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {liste.map((w) => {
-            const leer = w.anzahlWohnungen - w.anzahlVermietet;
+            const leer = w.anzahlWohnungen - w.anzahlVermietet - w.anzahlSelbstGenutzt;
+            const nurHaus = w.arten.length === 1 && w.arten[0] === "HAUS";
+            const Icon = nurHaus ? Home : Building2;
             return (
               <li key={w.id}>
                 <Link href={`/wohnobjekte/${w.id}`} className="group block h-full">
                   <Karte className="flex h-full flex-col gap-4 p-5 transition-colors group-hover:border-rand-stark">
                     <div className="flex items-start gap-3">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-akzent-weich text-akzent-weich-text">
-                        <Building2 className="size-4" aria-hidden />
+                        <Icon className="size-4" aria-hidden />
                       </span>
                       <div className="min-w-0">
                         <h2 className="font-semibold tracking-tight group-hover:text-akzent">{w.name}</h2>
@@ -70,14 +85,14 @@ export default async function WohnobjekteSeite() {
                     <p className="flex items-center gap-1.5 text-sm text-gedaempft">
                       <Users className="size-3.5 shrink-0" aria-hidden />
                       {w.hausverwaltung?.name ?? "Keine Hausverwaltung"}
+                      {!w.weg && <span className="text-gedaempft"> · ohne WEG</span>}
                     </p>
                     <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-rand pt-4 text-sm">
-                      <span className="font-medium">
-                        {w.anzahlWohnungen} {w.anzahlWohnungen === 1 ? "Wohnung" : "Wohnungen"}
-                      </span>
+                      <span className="font-medium">{einheitenText(w.arten)}</span>
                       {w.anzahlWohnungen > 0 && (
                         <>
-                          <Abzeichen ton="erfolg">{w.anzahlVermietet} vermietet</Abzeichen>
+                          {w.anzahlVermietet > 0 && <Abzeichen ton="erfolg">{w.anzahlVermietet} vermietet</Abzeichen>}
+                          {w.anzahlSelbstGenutzt > 0 && <Abzeichen>{w.anzahlSelbstGenutzt} selbst genutzt</Abzeichen>}
                           {leer > 0 && <Abzeichen ton="warnung">{leer} leer</Abzeichen>}
                         </>
                       )}

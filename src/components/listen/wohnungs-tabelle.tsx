@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SortierKopf } from "@/components/ui/sortier-kopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { formatiereDatum } from "@/lib/datum";
+import { einheitText } from "@/lib/nutzung";
 import type { Sortierung } from "@/lib/listen";
 import type { WohnungSpalte, WohnungsZeile } from "@/lib/wohnungs-liste";
 
@@ -9,7 +10,10 @@ export const qm = (wert: number) => `${wert.toLocaleString("de-DE", { maximumFra
 
 const LINK = "relative z-10 underline-offset-4 hover:underline focus-visible:underline";
 
-/** Mieter der Wohnung: laufendes Mietverhältnis, sonst „leer“ (dezent) und ggf. „ab TT.MM.JJJJ …“. */
+/**
+ * Mieter der Einheit: laufendes Mietverhältnis, sonst „selbst genutzt seit …“ bzw. „nicht vermietet“ (dezent) und
+ * ggf. „ab TT.MM.JJJJ …“.
+ */
 function MieterZelle({ w }: { w: WohnungsZeile }) {
   if (w.aktuell) {
     return (
@@ -20,7 +24,9 @@ function MieterZelle({ w }: { w: WohnungsZeile }) {
   }
   return (
     <span className="text-gedaempft">
-      <span className="italic">nicht vermietet</span>
+      <span className="italic">
+        {w.nutzung === "selbst" ? `selbst genutzt${w.selbstSeit ? ` seit ${formatiereDatum(w.selbstSeit)}` : ""}` : "nicht vermietet"}
+      </span>
       {w.naechstes && (
         <>
           {" · "}
@@ -35,7 +41,7 @@ function MieterZelle({ w }: { w: WohnungsZeile }) {
 }
 
 /**
- * Wohnungen als Tabelle; die ganze Zeile führt zur Wohnung (Link über die Zeile gespannt), der Mieter zum
+ * Einheiten als Tabelle; die ganze Zeile führt zur Einheit (Link über die Zeile gespannt), der Mieter zum
  * Mietverhältnis. Auf schmalen Bildschirmen stehen Wohnobjekt, Lage und Mieter unter der Bezeichnung.
  */
 export function WohnungsTabelle({
@@ -55,7 +61,7 @@ export function WohnungsTabelle({
       <TabellenKopf>
         <tr>
           {kopf("Wohnobjekt", "objekt", "hidden md:table-cell")}
-          {kopf("Wohnung", "bezeichnung")}
+          {kopf("Einheit", "bezeichnung")}
           <KopfZelle className="hidden lg:table-cell">Lage</KopfZelle>
           {kopf("Fläche", "flaeche", "px-2 sm:px-4", true)}
           {kopf("Mieter", "mieter", "hidden sm:table-cell")}
@@ -74,6 +80,7 @@ export function WohnungsTabelle({
               >
                 {w.bezeichnung}
               </Link>
+              {w.art !== "WOHNUNG" && <span className="ml-1.5 text-xs text-gedaempft">{einheitText(w.art)}</span>}
               <span className="block text-xs break-words text-gedaempft md:hidden">{w.wohnobjekt.name}</span>
               {w.lage && <span className="block text-xs break-words text-gedaempft lg:hidden">{w.lage}</span>}
               <span className="mt-1 block text-xs sm:hidden">

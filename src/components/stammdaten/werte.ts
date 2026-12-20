@@ -35,6 +35,7 @@ export function wohnobjektWerte(w: {
   ort: string;
   baujahr: number | null;
   hausverwaltungId: Text;
+  weg: boolean;
   notiz: Text;
 }): Record<string, string> {
   return {
@@ -44,17 +45,20 @@ export function wohnobjektWerte(w: {
     ort: w.ort,
     baujahr: w.baujahr === null ? "" : String(w.baujahr),
     hausverwaltungId: w.hausverwaltungId ?? "",
+    weg: w.weg ? "ja" : "nein",
     notiz: w.notiz ?? "",
   };
 }
 
 interface WohnungDaten {
+  art: string;
   bezeichnung: string;
   lage: Text;
   wegNummer: Text;
   miteigentumsanteil: Text;
   wohnflaecheQm: { toString(): string } | null;
   zimmer: { toString(): string } | null;
+  grundstuecksflaecheQm: { toString(): string } | null;
   kaufdatum: Date | null;
   kaufpreisCent: number | null;
   notar: Text;
@@ -64,14 +68,20 @@ interface WohnungDaten {
 
 export function wohnungWerte(w: WohnungDaten): Record<string, string> {
   return {
+    art: w.art,
     bezeichnung: w.bezeichnung,
     lage: w.lage ?? "",
     wegNummer: w.wegNummer ?? "",
     miteigentumsanteil: w.miteigentumsanteil ?? "",
     wohnflaecheQm: dezimal(w.wohnflaecheQm),
     zimmer: dezimal(w.zimmer),
+    grundstuecksflaecheQm: dezimal(w.grundstuecksflaecheQm),
     notiz: w.notiz ?? "",
   };
+}
+
+export function selbstnutzungWerte(s: { beginn: Date; ende: Date | null; notiz: Text }): Record<string, string> {
+  return { beginn: datumZuEingabe(s.beginn), ende: datumZuEingabe(s.ende), notiz: s.notiz ?? "" };
 }
 
 export function kaufWerte(w: WohnungDaten): Record<string, string> {

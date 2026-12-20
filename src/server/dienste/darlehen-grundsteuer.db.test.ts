@@ -98,7 +98,7 @@ describe.skipIf(!hatTestDatenbank)("Darlehen-Dienst (Datenbank)", () => {
 
     const o = await legeDarlehenAn(editor, { wohnobjektId: objekt.id, bank: "C", betrag: "1" });
     expect((await loescheWohnung(admin, wohnungA.id).catch((x) => x)).message).toMatch(/1 Mietverhältnis und 1 Darlehen/);
-    expect((await loescheWohnobjekt(admin, objekt.id).catch((x) => x)).message).toMatch(/2 Wohnungen und 1 Darlehen/);
+    expect((await loescheWohnobjekt(admin, objekt.id).catch((x) => x)).message).toMatch(/2 Einheiten und 1 Darlehen/);
     await expect(loescheWohnobjekt(admin, objekt.id)).rejects.toBeInstanceOf(RegelFehler);
 
     await aendereDarlehen(editor, d.id, 1, { ...daten, bank: "B2" });

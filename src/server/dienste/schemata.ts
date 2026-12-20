@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { leseDatum } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
+import { EINHEIT_ARTEN } from "@/lib/nutzung";
 import { endeVorBeginn } from "@/lib/zeitraum";
 
 // ---------------------------------------------------------------------------
@@ -110,6 +111,16 @@ export function ganzzahlOpt(min: number, max: number, meldung: string) {
   });
 }
 
+/** Ja/nein aus Formular („ja“, „nein“, „on“) oder JSON (true/false); fehlt = undefined. */
+export function jaNeinOpt() {
+  return z
+    .union([z.boolean(), z.string()], { error: "Bitte ja oder nein angeben." })
+    .nullish()
+    .transform((w) =>
+      w === undefined || w === null || w === "" ? undefined : w === true || ["on", "true", "ja", "1"].includes(String(w).toLowerCase()),
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Fachobjekte
 // ---------------------------------------------------------------------------
@@ -130,16 +141,20 @@ export const wohnobjektSchema = z.object({
   ort: pflichtText("Bitte den Ort angeben."),
   baujahr: ganzzahlOpt(1000, 2100, "Bitte ein Jahr wie 1998 angeben."),
   hausverwaltungId: optText(50),
+  /** Gibt es eine WEG? Fehlt die Angabe, bleibt der gespeicherte Wert (Anlegen: ja). */
+  weg: jaNeinOpt(),
   notiz: optText(2000),
 });
 
 export const wohnungSchema = z.object({
+  art: z.enum(EINHEIT_ARTEN, { error: "Bitte Wohnung, Haus oder Stellplatz wählen." }).optional(),
   bezeichnung: pflichtText("Bitte eine Bezeichnung angeben, z. B. „WE 3“.", 100),
   lage: optText(),
   wegNummer: optText(50),
   miteigentumsanteil: optText(50),
   wohnflaecheQm: dezimalOpt(2, 100_000),
   zimmer: dezimalOpt(1, 100),
+  grundstuecksflaecheQm: dezimalOpt(2, 10_000_000),
   kaufdatum: datumOpt(),
   kaufpreis: euroOpt(),
   notar: optText(),
@@ -174,12 +189,41 @@ export const mietverhaeltnisSchema = mietverhaeltnisFelder.superRefine((w, ctx) 
   }
 });
 
+/** Zeitraum der Selbstnutzung einer Einheit (Paket „Häuser“). */
+export const selbstnutzungSchema = z
+  .object({
+    beginn: datumPflicht("Bitte den Beginn angeben."),
+    ende: datumOpt(),
+    notiz: optText(2000),
+  })
+  .superRefine((w, ctx) => {
+    if (endeVorBeginn(w)) {
+      ctx.addIssue({ code: "custom", path: ["ende"], message: "Das Ende darf nicht vor dem Beginn liegen." });
+    }
+  });
+
+/** Selbstständiges Haus in einem Schritt: Wohnobjekt ohne WEG mit genau einer Einheit der Art Haus. */
+export const hausSchema = z.object({
+  name: pflichtText("Bitte einen Namen angeben."),
+  strasse: pflichtText("Bitte Straße und Hausnummer angeben."),
+  plz: pflichtText("Bitte die Postleitzahl angeben.", 10).regex(/^\d{5}$/, "Bitte eine fünfstellige Postleitzahl angeben."),
+  ort: pflichtText("Bitte den Ort angeben."),
+  baujahr: ganzzahlOpt(1000, 2100, "Bitte ein Jahr wie 1998 angeben."),
+  wohnflaecheQm: dezimalOpt(2, 100_000),
+  zimmer: dezimalOpt(1, 100),
+  grundstuecksflaecheQm: dezimalOpt(2, 10_000_000),
+  /** optional: selbst genutzt ab diesem Tag (legt eine Selbstnutzung ohne Ende an) */
+  selbstGenutztAb: datumOpt(),
+  notiz: optText(2000),
+});
+
 export const beendenSchema = z.object({ ende: datumPflicht("Bitte das Enddatum angeben.") });
 
 export type HausverwaltungDaten = z.output<typeof hausverwaltungSchema>;
 export type WohnobjektDaten = z.output<typeof wohnobjektSchema>;
 export type WohnungDaten = z.output<typeof wohnungSchema>;
 export type MietverhaeltnisDaten = z.output<typeof mietverhaeltnisSchema>;
+export type SelbstnutzungDaten = z.output<typeof selbstnutzungSchema>;
 
 // ---------------------------------------------------------------------------
 // Auswertung
