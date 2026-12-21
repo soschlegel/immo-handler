@@ -66,14 +66,14 @@ export function uebernimmHinweisBetrag(eingaben: Eingaben, h: HinweisBetrag): { 
 
 /** Zuschlag zur Rücklage in Cent je m² und Jahr (0 ohne Option, Betrag oder Wohnfläche). */
 export function ruecklageZuschlagQmJahrCent(eingaben: Eingaben, wohnflaecheHundertstel: number | null): number {
-  const s = eingaben.sanierung;
-  if (!s.mittelfristigInRuecklage || s.mittelfristigCent <= 0 || !wohnflaecheHundertstel || wohnflaecheHundertstel <= 0) return 0;
+  const san = eingaben.sanierung;
+  if (!san.mittelfristigInRuecklage || san.mittelfristigCent <= 0 || !wohnflaecheHundertstel || wohnflaecheHundertstel <= 0) return 0;
   // mittelfristig / 10 / (Fläche / 100)
-  return rundeDiv(s.mittelfristigCent * 100, RUECKLAGE_JAHRE * wohnflaecheHundertstel);
+  return rundeDiv(san.mittelfristigCent * 100, RUECKLAGE_JAHRE * wohnflaecheHundertstel);
 }
 
 /** Zusätzliche laufende Kosten im Monat bei Eigennutzung. */
 export function mittelfristigMonatCent(eingaben: Eingaben): number {
-  const s = eingaben.sanierung;
-  return s.mittelfristigInRuecklage && s.mittelfristigCent > 0 ? rundeDiv(s.mittelfristigCent, RUECKLAGE_JAHRE * 12) : 0;
+  const san = eingaben.sanierung;
+  return san.mittelfristigInRuecklage && san.mittelfristigCent > 0 ? rundeDiv(san.mittelfristigCent, RUECKLAGE_JAHRE * 12) : 0;
 }

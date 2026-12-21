@@ -37,8 +37,8 @@ export function SanierungEingaben({
   stichtag: string;
   nurLesen: boolean;
 }) {
-  const s = eingaben.sanierung;
-  const setS = (teil: Partial<Eingaben["sanierung"]>) => setEingaben({ ...eingaben, sanierung: { ...s, ...teil } });
+  const san = eingaben.sanierung;
+  const setSan = (teil: Partial<Eingaben["sanierung"]>) => setEingaben({ ...eingaben, sanierung: { ...san, ...teil } });
   const vermietet = nutzung === "VERMIETUNG";
   return (
     <fieldset className="rounded-xl border border-rand bg-flaeche p-4 shadow-karte" aria-label="Sanierung">
@@ -52,11 +52,11 @@ export function SanierungEingaben({
         )}
       </div>
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-        {s.aufstellung.length > 0 && (
+        {san.aufstellung.length > 0 && (
           <div className="col-span-full text-sm">
-            <p className="text-xs font-medium text-gedaempft">Übernommen{s.uebernommenAm ? ` am ${s.uebernommenAm.split("-").reverse().join(".")}` : ""}:</p>
+            <p className="text-xs font-medium text-gedaempft">Übernommen{san.uebernommenAm ? ` am ${san.uebernommenAm.split("-").reverse().join(".")}` : ""}:</p>
             <ul className="mt-1 flex flex-col divide-y divide-rand">
-              {s.aufstellung.map((z) => (
+              {san.aufstellung.map((z) => (
                 <li key={`${z.quelle}-${z.schluessel}`} className="flex justify-between gap-2 py-1">
                   <span className="min-w-0 truncate">
                     {z.bezeichnung}
@@ -68,24 +68,24 @@ export function SanierungEingaben({
             </ul>
           </div>
         )}
-        {!uebernahme && s.aufstellung.length === 0 && <p className="col-span-full text-xs text-gedaempft">Unter „Zustand“ Bauteile als fällig erfassen – dann lässt sich die Schätzung hier übernehmen.</p>}
-        <Zahlfeld beschriftung="In den nächsten Jahren zu erwarten" art="euro" wert={s.mittelfristigCent} onWert={(v) => setS({ mittelfristigCent: v ?? 0 })} hinweis="mittelfristige Maßnahmen im Sondereigentum" />
-        {(s.gemeinschaftSofortCent > 0 || s.gemeinschaftMittelfristigCent > 0) && (
+        {!uebernahme && san.aufstellung.length === 0 && <p className="col-span-full text-xs text-gedaempft">Unter „Zustand“ Bauteile als fällig erfassen – dann lässt sich die Schätzung hier übernehmen.</p>}
+        <Zahlfeld beschriftung="In den nächsten Jahren zu erwarten" art="euro" wert={san.mittelfristigCent} onWert={(v) => setSan({ mittelfristigCent: v ?? 0 })} hinweis="mittelfristige Maßnahmen im Sondereigentum" />
+        {(san.gemeinschaftSofortCent > 0 || san.gemeinschaftMittelfristigCent > 0) && (
           <p className="text-xs text-gedaempft">
-            Gemeinschaftseigentum (über Rücklage oder Sonderumlage, nicht in der Investition): sofort {formatiereCent(s.gemeinschaftSofortCent)}, mittelfristig {formatiereCent(s.gemeinschaftMittelfristigCent)}.
+            Gemeinschaftseigentum (über Rücklage oder Sonderumlage, nicht in der Investition): sofort {formatiereCent(san.gemeinschaftSofortCent)}, mittelfristig {formatiereCent(san.gemeinschaftMittelfristigCent)}.
           </p>
         )}
         <Schalter
           text={vermietet ? "Mittelfristige Maßnahmen in die Rücklage einrechnen" : "Mittelfristige Maßnahmen in die laufenden Kosten einrechnen"}
           hinweis={vermietet ? "über 10 Jahre, als Zuschlag je m² und Jahr" : "über 10 Jahre (120 Monate)"}
-          wert={s.mittelfristigInRuecklage}
-          onWert={(w) => setS({ mittelfristigInRuecklage: w })}
+          wert={san.mittelfristigInRuecklage}
+          onWert={(w) => setSan({ mittelfristigInRuecklage: w })}
         />
         {vermietet && (
           <>
-            <Zahlfeld beschriftung="Weitere Instandsetzung Jahr 2 und 3" art="euro" wert={s.weitereDreiJahreCent} onWert={(v) => setS({ weitereDreiJahreCent: v ?? 0 })} hinweis="zählt zur 15-Prozent-Grenze" />
-            <Schalter text="Beträge sind netto (ohne Umsatzsteuer)" hinweis="sonst netto = brutto / 1,19" wert={s.betraegeNetto} onWert={(w) => setS({ betraegeNetto: w })} />
-            <Schalter text="Erhaltungsaufwand im ersten Jahr abziehen" hinweis="nur unter der 15-Prozent-Grenze" wert={s.erhaltungImErstenJahr} onWert={(w) => setS({ erhaltungImErstenJahr: w })} />
+            <Zahlfeld beschriftung="Weitere Instandsetzung Jahr 2 und 3" art="euro" wert={san.weitereDreiJahreCent} onWert={(v) => setSan({ weitereDreiJahreCent: v ?? 0 })} hinweis="zählt zur 15-Prozent-Grenze" />
+            <Schalter text="Beträge sind netto (ohne Umsatzsteuer)" hinweis="sonst netto = brutto / 1,19" wert={san.betraegeNetto} onWert={(w) => setSan({ betraegeNetto: w })} />
+            <Schalter text="Erhaltungsaufwand im ersten Jahr abziehen" hinweis="nur unter der 15-Prozent-Grenze" wert={san.erhaltungImErstenJahr} onWert={(w) => setSan({ erhaltungImErstenJahr: w })} />
           </>
         )}
       </div>

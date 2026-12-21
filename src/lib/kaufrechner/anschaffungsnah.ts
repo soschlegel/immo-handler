@@ -52,9 +52,9 @@ export function bruttoAusNetto(nettoCent: number): number {
 export function rechneAnschaffungsnah(eingaben: Eingaben, kosten: Gesamtkosten): Anschaffungsnah {
   const gebaeudeBp = 10_000 - eingaben.kauf.bodenanteilBp;
   const ak = bpVon(kosten.kaufpreisCent + kosten.nebenkosten.summeCent, gebaeudeBp);
-  const s = eingaben.sanierung;
-  const geplant = kosten.investitionCent + s.weitereDreiJahreCent;
-  const netto = s.betraegeNetto ? geplant : nettoAusBrutto(geplant);
+  const san = eingaben.sanierung;
+  const geplant = kosten.investitionCent + san.weitereDreiJahreCent;
+  const netto = san.betraegeNetto ? geplant : nettoAusBrutto(geplant);
   // exakt ohne Rundung: netto > 15 % von ak  ⇔  netto × 100 > ak × 15
   const ueberschritten = netto > 0 && netto * 100 > ak * 15;
   const grenze = anteil(ak, 15, 100);
@@ -65,11 +65,11 @@ export function rechneAnschaffungsnah(eingaben: Eingaben, kosten: Gesamtkosten):
     grenzeCent: grenze,
     geplantCent: geplant,
     geplantNettoCent: netto,
-    betraegeNetto: s.betraegeNetto,
+    betraegeNetto: san.betraegeNetto,
     ueberschritten,
     ampel: ueberschritten ? "rot" : knapp && netto > 0 ? "gelb" : "gruen",
     abstandNettoCent: abstandNetto,
-    abstandCent: s.betraegeNetto ? abstandNetto : bruttoAusNetto(abstandNetto),
+    abstandCent: san.betraegeNetto ? abstandNetto : bruttoAusNetto(abstandNetto),
   };
 }
 

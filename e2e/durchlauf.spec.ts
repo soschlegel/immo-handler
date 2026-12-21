@@ -507,6 +507,66 @@ test("Kandidat aus Exposé anlegen, Vorschlag eines Assistenten prüfen und zwei
   await expect(miete).toContainText("717,75");
 });
 
+test("Zustand setzen, Schätzung in den Rechner übernehmen, 15-Prozent-Zeile; Besichtigung am Handy; PDF für die Bank", async ({ page }) => {
+  await alsAdmin(page);
+  const kandidat = `Sanierung ${lauf}`;
+  await page.goto("/kaufkandidaten");
+  await page.getByRole("button", { name: "Kandidat anlegen" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Kaufkandidat anlegen" });
+  for (const [beschriftung, wert] of Object.entries({ Name: kandidat, "Straße und Hausnummer": "Am Hang 3", PLZ: "04109", Ort: "Leipzig", "Wohnfläche (m²)": "70", "Kaufpreis (Angebot)": "250000", "Kaltmiete im Monat": "900" })) {
+    await feld(dialog, beschriftung).fill(wert);
+  }
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(page).toHaveURL(/\/wohnobjekte\/[^/]+\/rechner/);
+  const objektPfad = new URL(page.url()).pathname.replace(/\/rechner$/, "");
+
+  // Böden fällig: 70 m² × 40–120 € → 2.800–8.400 €, Ansatz 5.600 €
+  await page.goto(`${objektPfad}/zustand`);
+  const boeden = page.locator('li[data-bauteil="boeden"]');
+  await boeden.getByRole("button", { name: "Bearbeiten" }).click();
+  await boeden.getByRole("radio", { name: "fällig", exact: true }).click();
+  await boeden.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("region", { name: "Sofort fällig" })).toContainText("5.600,00 €");
+
+  // In den Rechner übernehmen → Investition und 15-Prozent-Zeile
+  await page.goto(`${objektPfad}/rechner`);
+  await page.getByRole("button", { name: "Aus Sanierungsschätzung übernehmen" }).click();
+  await expect(page.getByRole("region", { name: "Kosten" })).toContainText("5.600,00 €");
+  const grenze = page.getByRole("region", { name: "15-Prozent-Grenze (anschaffungsnahe Kosten)" });
+  await expect(grenze).toContainText("unter der Grenze");
+  await expect(grenze).toContainText("Spielraum bis zur Grenze");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+
+  // PDF für die Bank
+  await page.getByRole("button", { name: "PDF für die Bank" }).click();
+  const pdf = page.getByRole("dialog", { name: "Finanzierungsübersicht für die Bank" });
+  await pdf.getByRole("button", { name: "PDF erzeugen" }).click();
+  await expect(page).toHaveURL(/\/dokumente\/[^/]+$/);
+  await expect(page.getByText(/Finanzierungsübersicht Angebot/).first()).toBeVisible();
+
+  // Besichtigung am Handy: Heizung fällig mit Foto, abschließen
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${objektPfad}/besichtigung`);
+  await page.getByRole("button", { name: "Neue Besichtigung" }).first().click();
+  await page.getByRole("dialog", { name: "Neue Besichtigung" }).getByRole("button", { name: "Anlegen und aufnehmen" }).click();
+  await expect(page).toHaveURL(/\/besichtigungen\/[^/]+$/);
+  await page.getByRole("button", { name: "Speichern und weiter" }).click();
+  const heizung = page.getByRole("radiogroup", { name: "Zustand Heizung (Wärmeerzeuger)" });
+  await heizung.getByRole("radio", { name: "fällig", exact: true }).click();
+  await expect(heizung.getByRole("radio", { name: "fällig", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator('input[type="file"]')).toBeEnabled();
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.locator('input[type="file"]').setInputFiles({ name: "heizung.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByRole("img", { name: "heizung.png" })).toBeVisible();
+  await page.getByRole("button", { name: "Abschluss", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: /Heizung/ })).toBeChecked();
+  await page.getByRole("button", { name: "Besichtigung abschließen" }).click();
+  await expect(page).toHaveURL(/\/zustand$/);
+  await expect(page.locator('li[data-bauteil="heizung"]')).toContainText("fällig");
+  await expect(page.getByText("Besichtigt").first()).toBeVisible();
+});
+
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {
   await alsAdmin(page);
   await page.goto(mietverhaeltnisPfad);

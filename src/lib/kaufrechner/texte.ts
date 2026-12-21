@@ -42,12 +42,12 @@ export function annahmenFuer(nutzung: SzenarioNutzung): Ergebnis["annahmen"] {
 
 /** Hinweise zur Sanierung (Paket „kauf3“). */
 export function sanierungHinweise(eingaben: Eingaben, rahmen: ObjektRahmen, vermietet: boolean): string[] {
-  const s = eingaben.sanierung;
+  const san = eingaben.sanierung;
   const hinweise: string[] = [];
-  if (vermietet && s.mittelfristigInRuecklage && s.mittelfristigCent > 0 && !rahmen.wohnflaecheHundertstelQm) {
+  if (vermietet && san.mittelfristigInRuecklage && san.mittelfristigCent > 0 && !rahmen.wohnflaecheHundertstelQm) {
     hinweise.push("Wohnfläche fehlt: Die mittelfristigen Maßnahmen lassen sich nicht je m² in die Rücklage umrechnen.");
   }
-  if (vermietet && s.weitereDreiJahreCent > 0) {
+  if (vermietet && san.weitereDreiJahreCent > 0) {
     hinweise.push("Die weiteren Ausgaben der Jahre 2 und 3 zählen zur 15-Prozent-Grenze, wirken steuerlich aber erst im Jahr der Zahlung (nicht im ersten Jahr gerechnet).");
   }
   return hinweise;
