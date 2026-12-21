@@ -93,6 +93,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Listen und Auswertungen über Wohnobjekte und Einheiten filtern den Status (Bestand, Kaufkandidat, verworfen) nur mit den Bausteinen aus `src/server/access/bestand.ts`; neue Auswertungen kommen in `kandidaten-ausschluss.db.test.ts`.
 - Rechenregeln mit Geld stehen als reine Funktionen in Cent und Basispunkten mit den Regeln im Dateikopf (Muster `src/lib/kaufrechner/`); Ergebnisse werden nie gespeichert. Mitgelieferte Sätze (Steuern, AfA) tragen ein Stand-Datum und sind in der Oberfläche überschreibbar.
 - An Client-Komponenten nur einfache Werte übergeben, keine Prisma-Objekte (z. B. `Decimal`); Felder gezielt auswählen.
+- KI-Aufrufe für neue Zwecke nur mit einem eigenen `KiAuftrag` (`src/server/ki/auftrag.ts`: Anweisung „nichts raten", strenges Schema); das Ergebnis ist immer ein Vorschlag, den ein Mensch über einen Prüf-Dialog übernimmt.
+- Abrufe fremder Adressen nur über `src/server/abruf/` (geprüfte öffentliche Adresse, fester `lookup`, Weiterleitungen von Hand, `robots.txt`, ehrlicher User-Agent, keine Umgehung von Sperren); kein `fetch` auf Adressen, die Nutzer angeben.
+- Seltene, von Menschen angestoßene Aktionen nach außen über das AuditLog begrenzen (Transaktion mit Advisory-Lock), damit die Grenze einen Neustart überlebt.
 - Aufträge an Sub-Agenten nennen ausdrücklich, welche verbundenen Zugänge zu laufenden Systemen (MCP-Server, REST) tabu sind; ohne Nennung gilt: keine.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
