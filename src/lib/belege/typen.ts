@@ -50,6 +50,8 @@ export interface MappenWahl {
   steuer: SteuerFilter;
   /** null = alle Arten */
   art: BelegArt | null;
+  /** Paket „eigentuemer“: Id eines Eigentümers (nur Orte mit seinem Anteil, Summen anteilig); fehlt/null = alle */
+  eigentuemer?: string | null;
 }
 
 /** Ort eines Eintrags: Titel „Objekt · Einheit“ bzw. „Objekt (am Objekt)“. */
@@ -137,6 +139,8 @@ export interface MappenBuchung extends RohBuchung {
   jahrNach: BuchungJahrNach;
   /** Zahlung (Buchungsdatum) liegt in einem anderen Jahr als die Mappe */
   zahlungInAnderemJahr: boolean;
+  /** Mappe je Eigentümer: sein Anteil am Ort in Hundertstel-Prozent (Betrag bleibt voll) */
+  anteilBasispunkte?: number;
 }
 
 export interface MappenDokument {
@@ -162,6 +166,8 @@ export interface MappenDokument {
   steuer35a: boolean;
   /** Sicht „steuerlich“: Dokument ohne Buchung und ohne Abrechnung („keine Zahlung erfasst“) */
   ohneZahlung: boolean;
+  /** Mappe je Eigentümer: sein Anteil am Ort in Hundertstel-Prozent */
+  anteilBasispunkte?: number;
 }
 
 export interface MappenAbrechnung extends RohAbrechnung {
@@ -172,6 +178,8 @@ export interface MappenAbrechnung extends RohAbrechnung {
   nachweisZahlung: boolean;
   /** Sicht „steuerlich“, im Abrechnungsjahr: Ergebnis ungleich 0, aber keine Zahlung erfasst */
   ohneZahlung: boolean;
+  /** Mappe je Eigentümer: sein Anteil am Ort in Hundertstel-Prozent */
+  anteilBasispunkte?: number;
 }
 
 export type MappenEintrag = MappenBuchung | MappenDokument | MappenAbrechnung;
@@ -216,4 +224,8 @@ export interface Jahresmappe {
   hinweise: string[];
   /** Dateien für den Export in Reihenfolge der Gruppen, ohne Doppelte (mit den Belegen sichtbarer Buchungen) */
   dateien: MappenDokument[];
+  /** Paket „eigentuemer“: Mappe für diesen Eigentümer (Summen mit seinem Anteil) */
+  eigentuemer?: { id: string; name: string };
+  /** Mappe je Eigentümer: Orte der Gesamtmappe ohne zugeordnete Eigentümer (zählen bei niemandem) */
+  ohneEigentuemer?: string[];
 }

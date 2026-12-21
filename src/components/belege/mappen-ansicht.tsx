@@ -49,16 +49,18 @@ export function MappenAnsicht({ m }: { m: Jahresmappe }) {
       `${m.luecken.belegeOhneZahlung} ${m.luecken.belegeOhneZahlung === 1 ? "Beleg hat" : "Belege haben"} keine erfasste Zahlung (Rechnungen, Abrechnungen mit Nachzahlung oder Guthaben).`,
     );
   }
+  // Paket „eigentuemer“: Orte ohne zugeordnete Eigentümer zählen bei niemandem
+  const ohneEigentuemer = m.ohneEigentuemer?.length ? [`Ohne zugeordnete Eigentümer (bei niemandem gezählt): ${m.ohneEigentuemer.join(", ")}.`] : [];
   return (
     <div className="flex flex-col gap-5">
       <Summen m={m} />
       <p className="text-xs text-gedaempft">
         {m.summen.anzahlBuchungen} Buchungen · {m.summen.anzahlAbrechnungen} Abrechnungen · {m.summen.anzahlDokumente} Dokumente. {HINWEIS_STEUER_REPORT}
       </p>
-      {(luecken.length > 0 || m.hinweise.length > 0) && (
+      {(luecken.length > 0 || m.hinweise.length > 0 || ohneEigentuemer.length > 0) && (
         <Meldung ton="hinweis">
           <ul className="flex list-none flex-col gap-1">
-            {[...luecken, ...m.hinweise].map((h) => (
+            {[...luecken, ...m.hinweise, ...ohneEigentuemer].map((h) => (
               <li key={h}>{h}</li>
             ))}
           </ul>

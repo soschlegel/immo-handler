@@ -61,8 +61,18 @@ export class PfadVergabe {
   }
 }
 
-/** Name der Exportdatei, z. B. „Belege_2025_steuerlich_Lindenhof.zip“ bzw. „Belege_2025_angefallen_gesamt.pdf“. */
-export function exportDateiname(jahr: number, sicht: Sicht, bereich: MappenBereich, bereichTitel: string, format: "zip" | "pdf"): string {
+/**
+ * Name der Exportdatei, z. B. „Belege_2025_steuerlich_Lindenhof.zip“ bzw. „Belege_2025_angefallen_gesamt.pdf“; mit
+ * Eigentümer (Paket „eigentuemer“) zusätzlich dessen Name, z. B. „Belege_2025_steuerlich_gesamt_Anna_Beispiel.zip“.
+ */
+export function exportDateiname(
+  jahr: number,
+  sicht: Sicht,
+  bereich: MappenBereich,
+  bereichTitel: string,
+  format: "zip" | "pdf",
+  eigentuemer?: string,
+): string {
   const teil = bereich.art === "gesamt" ? "gesamt" : sichererTeil(bereichTitel, 60);
-  return `Belege_${jahr}_${sicht}_${teil}.${format}`;
+  return `Belege_${jahr}_${sicht}_${teil}${eigentuemer ? `_${sichererTeil(eigentuemer, 40)}` : ""}.${format}`;
 }

@@ -10,12 +10,14 @@ import { exportDateiname } from "@/lib/belege/dateinamen";
 import { baueJahresmappe } from "@/lib/belege/mappe";
 import type { Sicht } from "@/lib/belege/jahr";
 import type { Jahresmappe, MappenBereich, MappenDokument, MappenWahl } from "@/lib/belege/typen";
-import { AnfrageZuGrossFehler, VerbotenFehler } from "@/server/access/fehler";
+import { baueEigentuemerMappe } from "@/lib/belege/eigentum";
+import { AnfrageZuGrossFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { ladeBereich, ladeJahre, ladeMappenDaten } from "@/server/belege/laden";
 import { db } from "@/server/db";
+import { auswertungsAnteile } from "@/server/eigentum/wirksam";
 import { dateiVorhanden } from "@/server/speicher";
 
 export type ExportFormat = "zip" | "pdf";
@@ -32,10 +34,17 @@ export async function belegJahre(akteur: Akteur, bereich: MappenBereich, sicht: 
   return ladeJahre(await ladeBereich(bereich), sicht);
 }
 
+/**
+ * Mappe eines Jahres; mit `wahl.eigentuemer` (Paket „eigentuemer“) nur Orte mit seinem Anteil und Summen anteilig
+ * (src/lib/belege/eigentum.ts). Ein unbekannter Eigentümer → 404.
+ */
 export async function ladeJahresmappe(akteur: Akteur, wahl: MappenWahl): Promise<Jahresmappe> {
   verlangeLesen(akteur);
+  const eigentuemer = wahl.eigentuemer ? await db.eigentuemer.findUnique({ where: { id: wahl.eigentuemer }, select: { id: true, name: true } }) : null;
+  if (wahl.eigentuemer && !eigentuemer) throw new NichtGefundenFehler("Diesen Eigentümer gibt es nicht.");
   const daten = await ladeMappenDaten(await ladeBereich(wahl.bereich), wahl.jahr);
-  return baueJahresmappe(daten, { sicht: wahl.sicht, steuer: wahl.steuer, art: wahl.art });
+  const art = { sicht: wahl.sicht, steuer: wahl.steuer, art: wahl.art };
+  return eigentuemer ? baueEigentuemerMappe(daten, art, eigentuemer, await auswertungsAnteile(db)) : baueJahresmappe(daten, art);
 }
 
 /** Auswahl der Bereiche (Wohnobjekte mit Einheiten) für die Seite. */
@@ -88,8 +97,9 @@ export async function bereiteBelegExportVor(akteur: Akteur, wahl: MappenWahl, fo
     bereich: wahl.bereich.art,
     steuer: wahl.steuer,
     art: wahl.art,
+    ...(mappe.eigentuemer ? { eigentuemerId: mappe.eigentuemer.id, eigentuemer: mappe.eigentuemer.name } : {}),
     dateien: dateien.length,
     dokumentIds: dateien.map((d) => d.id),
   });
-  return { mappe, dateien, dateiname: exportDateiname(wahl.jahr, wahl.sicht, wahl.bereich, mappe.bereichTitel, format) };
+  return { mappe, dateien, dateiname: exportDateiname(wahl.jahr, wahl.sicht, wahl.bereich, mappe.bereichTitel, format, mappe.eigentuemer?.name) };
 }

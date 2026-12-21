@@ -2,6 +2,7 @@
 // Reine Funktionen. Beträge als Cent; die Darstellung (CSV-Zahl, Euro-Text) wählt der Aufrufer.
 
 import { formatiereDatum } from "@/lib/datum";
+import { formatiereAnteil } from "@/lib/eigentum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { STEUERERMAESSIGUNG_TEXT } from "@/lib/steuer-report";
 import { SICHT_ERKLAERUNG, SICHT_TITEL, STEUER_FILTER_TITEL, BELEG_ART_TITEL, type Jahresmappe, type MappenDokument } from "./typen";
@@ -52,7 +53,14 @@ export function uebersichtKopf(m: Jahresmappe): { titel: string; filter: string;
     hinweise.push(`${m.luecken.dokumenteOhneBelegdatum} Dokument(e) ohne Belegdatum (eingeordnet nach Buchung oder Tag des Hochladens).`);
   }
   if (m.luecken.belegeOhneZahlung) hinweise.push(`${m.luecken.belegeOhneZahlung} Beleg(e) ohne erfasste Zahlung (Rechnungen, Abrechnungen mit Ergebnis).`);
-  return { titel: `Belege ${m.jahr} – ${m.bereichTitel}`, filter, hinweise };
+  // Paket „eigentuemer“: Mappe für einen Eigentümer
+  if (m.eigentuemer) {
+    hinweise.unshift(
+      `Eigentümer: ${m.eigentuemer.name}. Nur Objekte und Einheiten mit seinem Anteil; die Einträge stehen mit vollem Betrag, die Summen mit seinem Anteil am jeweiligen Ort (ganze Cent).`,
+    );
+    if (m.ohneEigentuemer && m.ohneEigentuemer.length > 0) hinweise.push(`Ohne zugeordnete Eigentümer (bei niemandem gezählt): ${m.ohneEigentuemer.join(", ")}.`);
+  }
+  return { titel: `Belege ${m.jahr} – ${m.bereichTitel}${m.eigentuemer ? ` – Eigentümer: ${m.eigentuemer.name}` : ""}`, filter, hinweise };
 }
 
 /** Summen als Paare Bezeichnung → Cent. */
@@ -86,6 +94,15 @@ function dokumentHinweis(d: MappenDokument): string {
  * Verweis eines Dokuments (z. B. Pfad im ZIP); für Buchungen steht dort der Verweis ihres Belegs.
  */
 export function uebersichtZeilen(m: Jahresmappe, datei: (dokumentId: string) => string): UebersichtZeile[] {
+  return uebersichtZeilenRoh(m, datei);
+}
+
+/** Paket „eigentuemer“: Anteil des Eigentümers als Teil des Hinweises einer Zeile. */
+function mitAnteil(hinweis: string, bp: number | undefined): string {
+  return bp === undefined ? hinweis : [`Anteil ${formatiereAnteil(bp)}`, hinweis].filter(Boolean).join("; ");
+}
+
+function uebersichtZeilenRoh(m: Jahresmappe, datei: (dokumentId: string) => string): UebersichtZeile[] {
   const zeilen: UebersichtZeile[] = [];
   const dok = (gruppe: string, d: MappenDokument, einzug = ""): UebersichtZeile => ({
     gruppe,
@@ -99,7 +116,7 @@ export function uebersichtZeilen(m: Jahresmappe, datei: (dokumentId: string) => 
     p35a: d.steuer35a ? "ja" : "",
     lohnanteilCent: null,
     datei: datei(d.id),
-    hinweis: dokumentHinweis(d),
+    hinweis: mitAnteil(dokumentHinweis(d), d.anteilBasispunkte),
   });
   for (const g of m.gruppen) {
     for (const e of g.eintraege) {
@@ -117,6 +134,7 @@ export function uebersichtZeilen(m: Jahresmappe, datei: (dokumentId: string) => 
           lohnanteilCent: e.steuerermaessigung ? e.lohnanteilCent : null,
           datei: e.beleg ? datei(e.beleg.id) : "",
           hinweis: [
+            e.anteilBasispunkte !== undefined ? `Anteil ${formatiereAnteil(e.anteilBasispunkte)}` : "",
             e.ohneBeleg ? "ohne Beleg" : "",
             ...buchungVermerke(e, m.sicht).map((v) => v.text),
             e.amObjekt ? "Buchung am Objekt" : "",
@@ -127,6 +145,7 @@ export function uebersichtZeilen(m: Jahresmappe, datei: (dokumentId: string) => 
         });
       } else if (e.typ === "abrechnung") {
         const hinweis = [
+          e.anteilBasispunkte !== undefined ? `Anteil ${formatiereAnteil(e.anteilBasispunkte)}` : "",
           e.gesamtCent !== null ? `Gesamtkosten ${centText(e.gesamtCent)}` : "",
           e.ergebnisCent !== null ? `Ergebnis ${centText(e.ergebnisCent)}` : "",
           e.posten35a.anzahl > 0 ? `§ 35a-Posten ${centText(e.posten35a.betragCent)}, Lohnanteil ${centText(e.posten35a.lohnanteilCent)}` : "",

@@ -18,6 +18,7 @@ import { leseMappenWahl, mappenParameter } from "@/lib/belege/wahl";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import { belegBereiche, belegJahre, exportUmfang, ladeJahresmappe } from "@/server/dienste/belege";
+import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 
 export const metadata: Metadata = { title: "Belege nach Jahr" };
 
@@ -40,15 +41,18 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
   const roh = Object.fromEntries(Object.entries(s).map(([k, v]) => [k, typeof v === "string" ? v.slice(0, 100) : ""]));
   const { wahl, fehler } = leseMappenWahl(roh);
 
-  const [bereiche, jahre] = await Promise.all([
+  const [bereiche, eigentuemer, jahre] = await Promise.all([
     belegBereiche(akteur),
+    listeEigentuemer(akteur),
     belegJahre(akteur, wahl.bereich, wahl.sicht).catch((f) => {
       if (f instanceof NichtGefundenFehler) notFound();
       throw f;
     }),
   ]);
   const jahr = wahl.jahr !== null && jahre.includes(wahl.jahr) ? wahl.jahr : (jahre[0] ?? null);
-  const mappe = jahr !== null ? await ladeJahresmappe(akteur, { ...wahl, jahr }) : null;
+  // Paket „eigentuemer“: unbekannte Id → wie „alle“
+  const eigentuemerWahl = eigentuemer.some((e) => e.id === wahl.eigentuemer) ? wahl.eigentuemer : null;
+  const mappe = jahr !== null ? await ladeJahresmappe(akteur, { ...wahl, jahr, eigentuemer: eigentuemerWahl }) : null;
 
   const bereichOptionen: AuswahlOption[] = [
     { wert: "gesamt", text: "Alle Objekte" },
@@ -57,10 +61,10 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
       ...o.wohnungen.map((w) => ({ wert: `wohnung:${w.id}`, text: `${o.name} · ${w.bezeichnung}` })),
     ]),
   ];
-  const parameter = mappenParameter({ ...wahl, jahr });
+  const parameter = mappenParameter({ ...wahl, jahr, eigentuemer: eigentuemerWahl });
   const exportLink = (format: "zip" | "pdf") => `/api/belege/export?format=${format}&${parameter.toString()}`;
   // Beim Umschalten bleiben Jahr, Bereich und Filter; gibt es das Jahr in der anderen Sicht nicht, nimmt die Seite das neueste.
-  const sichtLink = (sicht: typeof wahl.sicht) => `/belege?${mappenParameter({ ...wahl, jahr, sicht }).toString()}`;
+  const sichtLink = (sicht: typeof wahl.sicht) => `/belege?${mappenParameter({ ...wahl, jahr, sicht, eigentuemer: eigentuemerWahl }).toString()}`;
   const meldungen = Object.values(fehler);
 
   return (
@@ -70,7 +74,7 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
         beschreibung="Jahresmappe je Einheit, Objekt oder gesamt: Buchungen, Rechnungen, Abrechnungen und Bescheide eines Jahres – für die Steuererklärung oder den Steuerberater."
       />
       <SichtUmschalter sicht={wahl.sicht} link={sichtLink} />
-      <form method="get" action="/belege" className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-[8rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+      <form method="get" action="/belege" className={`mb-5 grid grid-cols-2 gap-3 sm:items-end ${eigentuemer.length > 0 ? "sm:grid-cols-[8rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]" : "sm:grid-cols-[8rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"}`}>
         <input type="hidden" name="sicht" value={wahl.sicht} />
         <Feld titel="Jahr">
           <Auswahl name="jahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} defaultValue={jahr !== null ? String(jahr) : undefined} />
@@ -83,6 +87,13 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
         <Feld titel="Steuer">
           <Auswahl name="steuer" optionen={STEUER_FILTER.map((f) => ({ wert: f, text: STEUER_FILTER_TITEL[f] }))} defaultValue={wahl.steuer} />
         </Feld>
+        {eigentuemer.length > 0 && (
+          <div className="col-span-2 sm:col-span-1">
+            <Feld titel="Eigentümer">
+              <Auswahl name="eigentuemer" leer="alle" optionen={eigentuemer.map((e) => ({ wert: e.id, text: e.name }))} defaultValue={eigentuemerWahl ?? ""} />
+            </Feld>
+          </div>
+        )}
         <div className="col-span-2 sm:col-span-1">
           <Feld titel="Art">
             <Auswahl name="art" leer="Alle Arten" optionen={BELEG_ARTEN.map((a) => ({ wert: a, text: BELEG_ART_TITEL[a] }))} defaultValue={wahl.art ?? ""} />
@@ -101,6 +112,7 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
           <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="min-w-0 truncate text-lg font-semibold tracking-tight">
               {mappe.jahr} · {mappe.bereichTitel}
+              {mappe.eigentuemer && <span className="block text-sm font-normal text-gedaempft">Eigentümer: {mappe.eigentuemer.name} – Summen mit seinem Anteil</span>}
             </h2>
             <ExportKnoepfe mappe={mappe} link={exportLink} />
           </div>

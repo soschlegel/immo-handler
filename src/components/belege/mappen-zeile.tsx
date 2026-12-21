@@ -2,6 +2,7 @@
 // Betrag rechts. Titel und Ort einzeilig gekürzt (voller Text im title); die Beschreibung einer Buchung (Freitext)
 // über Klapptext. Vermerke zur Sicht (Paket „sichten“) als Abzeichen.
 
+import { formatiereAnteil } from "@/lib/eigentum";
 import { Download, ExternalLink, FileText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -78,8 +79,13 @@ function Rahmen({
   );
 }
 
+/** Paket „eigentuemer“: Anteil des gewählten Eigentümers am Ort (Betrag bleibt voll). */
+function anteilAbzeichen(bp: number | undefined): ReactNode[] {
+  return bp === undefined ? [] : [<Abzeichen key="anteil">Anteil {formatiereAnteil(bp)}</Abzeichen>];
+}
+
 export function BuchungZeile({ b, sicht }: { b: MappenBuchung; sicht: Sicht }) {
-  const kennzeichen: ReactNode[] = [];
+  const kennzeichen: ReactNode[] = anteilAbzeichen(b.anteilBasispunkte);
   if (b.steuerrelevant) kennzeichen.push(<Abzeichen key="s">steuerrelevant</Abzeichen>);
   else kennzeichen.push(<Abzeichen key="s">nicht steuerrelevant</Abzeichen>);
   if (b.steuerermaessigung) {
@@ -121,7 +127,7 @@ export function BuchungZeile({ b, sicht }: { b: MappenBuchung; sicht: Sicht }) {
 }
 
 export function DokumentZeile({ d, eingerueckt }: { d: MappenDokument; eingerueckt?: boolean }) {
-  const kennzeichen: ReactNode[] = [];
+  const kennzeichen: ReactNode[] = anteilAbzeichen(d.anteilBasispunkte);
   if (d.steuer35a) kennzeichen.push(<Abzeichen key="35a" ton="akzent">§ 35a</Abzeichen>);
   if (d.belegZu.length > 0) kennzeichen.push(<Abzeichen key="b">Beleg zu {d.belegZu.length === 1 ? "einer Buchung" : `${d.belegZu.length} Buchungen`}</Abzeichen>);
   if (d.ohneBelegdatum) {
@@ -155,7 +161,7 @@ export function DokumentZeile({ d, eingerueckt }: { d: MappenDokument; eingeruec
 }
 
 export function AbrechnungZeile({ a, sicht, jahr }: { a: MappenAbrechnung; sicht: Sicht; jahr: number }) {
-  const kennzeichen: ReactNode[] = [];
+  const kennzeichen: ReactNode[] = anteilAbzeichen(a.anteilBasispunkte);
   if (a.posten35a.anzahl > 0) {
     kennzeichen.push(
       <Abzeichen key="35a" ton="akzent">

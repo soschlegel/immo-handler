@@ -34,12 +34,12 @@ describe("Dateinamen im Export", () => {
 
 describe("Auswahl lesen", () => {
   it("liest gültige Werte und meldet ungültige", () => {
-    expect(leseMappenWahl({ jahr: "2025", sicht: "angefallen", wohnung: "abc", steuer: "35a", art: "rechnung" })).toEqual({
-      wahl: { jahr: 2025, sicht: "angefallen", bereich: { art: "wohnung", id: "abc" }, steuer: "35a", art: "rechnung" },
+    expect(leseMappenWahl({ jahr: "2025", sicht: "angefallen", wohnung: "abc", steuer: "35a", art: "rechnung", eigentuemer: "e1" })).toEqual({
+      wahl: { jahr: 2025, sicht: "angefallen", bereich: { art: "wohnung", id: "abc" }, steuer: "35a", art: "rechnung", eigentuemer: "e1" },
       fehler: {},
     });
     const { wahl, fehler } = leseMappenWahl({ jahr: "25", sicht: "bar", wohnung: "a", wohnobjekt: "b", steuer: "x", art: "y" });
-    expect(wahl).toEqual({ jahr: null, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null });
+    expect(wahl).toEqual({ jahr: null, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null, eigentuemer: null });
     expect(Object.keys(fehler).sort()).toEqual(["art", "bereich", "jahr", "sicht", "steuer"]);
     // Vorgabe der Sicht: steuerlich
     expect(leseMappenWahl({}).wahl.sicht).toBe("steuerlich");
@@ -47,6 +47,9 @@ describe("Auswahl lesen", () => {
 
   it("baut Parameter ohne Vorgaben, aber immer mit der Sicht", () => {
     expect(mappenParameter({ jahr: 2025, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null }).toString()).toBe("jahr=2025&sicht=steuerlich");
+    expect(mappenParameter({ jahr: 2025, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null, eigentuemer: "e1" }).toString()).toBe(
+      "jahr=2025&sicht=steuerlich&eigentuemer=e1",
+    );
     expect(mappenParameter({ jahr: 2025, sicht: "angefallen", bereich: { art: "wohnobjekt", id: "o" }, steuer: "35a", art: "buchung" }).toString()).toBe(
       "jahr=2025&sicht=angefallen&wohnobjekt=o&steuer=35a&art=buchung",
     );

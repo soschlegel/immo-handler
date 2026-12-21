@@ -23,6 +23,12 @@ const FILTER_BEREICH = [
   { name: "wohnobjekt", typ: "id", beschreibung: "Bereich: dieses Wohnobjekt mit allen Einheiten (Id). Ohne wohnobjekt/wohnung: alle Objekte." },
   { name: "wohnung", typ: "id", beschreibung: "Bereich: diese Einheit samt Mietverhältnissen und Abrechnungen (Id)." },
   { name: "steuer", typ: "text", beschreibung: "alle (Standard), steuerrelevant oder 35a." },
+  {
+    name: "eigentuemer",
+    typ: "id",
+    beschreibung:
+      "Nur Objekte und Einheiten mit Anteil dieses Eigentümers (Id); Einträge mit vollem Betrag und anteilProzent, Summen mit seinem Anteil.",
+  },
 ] as const satisfies Art["filter"];
 
 function wahlAus(f: Filter, jahrText: string) {
@@ -100,8 +106,14 @@ function eintragAus(m: Jahresmappe, e: MappenEintrag, gruppe: string) {
   };
 }
 
+/** Paket „eigentuemer“: Anteil des gewählten Eigentümers am Ort des Eintrags (nur mit Eigentümer). */
+function mitAnteil<T extends object>(daten: T, e: { anteilBasispunkte?: number }): T {
+  return e.anteilBasispunkte === undefined ? daten : { ...daten, anteilProzent: e.anteilBasispunkte / 100 };
+}
+
 function uebersichtAus(m: Jahresmappe, jahre: number[]) {
   return {
+    ...(m.eigentuemer ? { eigentuemer: m.eigentuemer, ohneEigentuemer: m.ohneEigentuemer ?? [] } : {}),
     jahr: m.jahr,
     sicht: m.sicht,
     bereich: m.bereichTitel,
@@ -130,12 +142,13 @@ export const belege: Art = {
   liste: async (a, f) => {
     const seite = leseSeitenWahl(f);
     const m = await ladeJahresmappe(a, wahlAus(f, String(f.jahr ?? "")));
-    const alle = m.gruppen.flatMap((g) => g.eintraege.map((e) => eintragAus(m, e, g.art)));
+    const alle = m.gruppen.flatMap((g) => g.eintraege.map((e) => mitAnteil(eintragAus(m, e, g.art), e)));
     return {
       ...alsSeite(alle.slice(seite.offset, seite.offset + seite.anzahl), alle.length, seite, "Einträge"),
       jahr: m.jahr,
       sicht: m.sicht,
       bereich: m.bereichTitel,
+      ...(m.eigentuemer ? { eigentuemer: m.eigentuemer, ohneEigentuemer: m.ohneEigentuemer ?? [] } : {}),
       summen: m.summen,
       luecken: m.luecken,
       mappenHinweise: m.hinweise,

@@ -61,6 +61,13 @@ export const Belege: HilfeAbschnitt = {
         <strong>§ 35a</strong> sowie nach Art grenzen Sie die Mappe ein.
       </p>
       <p>
+        Mit der Wahl <strong>Eigentümer</strong> enthält die Mappe nur Objekte und Einheiten, an denen dieser Eigentümer
+        einen Anteil hat. Die einzelnen Buchungen und Belege stehen mit vollem Betrag da, jeweils mit seinem Anteil; die
+        <strong> Summen</strong> rechnen jeden Betrag mit seinem Anteil am jeweiligen Ort (ganze Cent, die Mappen aller
+        Eigentümer ergeben zusammen genau die Gesamtmappe). Überschrift, Deckblatt, Übersicht, Dateiname des Exports und
+        der Eintrag im AuditLog nennen den Eigentümer.
+      </p>
+      <p>
         <strong>Als ZIP herunterladen</strong> liefert die Dateien der aktuellen Auswahl in Ordnern je Art (Dateinamen
         „Datum_Titel“), dazu <em>Uebersicht.pdf</em> und <em>Uebersicht.csv</em> (für Excel oder LibreOffice); die
         gewählte Sicht steht im Dateinamen und auf dem Deckblatt.{" "}

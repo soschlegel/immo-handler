@@ -34,8 +34,14 @@ Eigentümer selbst folgt als Teil 2).
   Anteil > 0 und ≤ 100). Bestand: jede abweichende Vermieter-Angabe eines Wohnobjekts wird ein Eigentümer mit 100 %
   an diesem Objekt, die Angaben für alle Wohnobjekte zusätzlich ein Eigentümer mit 100 % an allen übrigen Objekten.
 - Datenschutzerklärung nennt die Kategorie „Eigentümer, deren Immobilien verwaltet werden“ (Fassung 6).
-- Bekannte Grenzen: kein Zeitbezug der Anteile (Kauf/Verkauf im Jahr), Jahresmappe „Belege“ noch ohne Filter je
-  Eigentümer (folgt), Orte ohne Eigentümer zählen im Steuer-Report je Eigentümer bei niemandem.
+- **Belege nach Jahr je Eigentümer** (nach dem Zusammenführen mit 0.2.38): Wahl „Eigentümer“ (`eigentuemer`, auch im
+  Export, in REST und MCP) zusätzlich zu Sicht, Jahr, Bereich und Filtern. Nur Objekte und Einheiten mit seinem
+  Anteil; Einträge mit vollem Betrag und Anteil je Zeile, Summen mit seinem Anteil (gleiche Regel und Cent-Funktion
+  wie der Steuer-Report, beide Sichten; Summe der Mappen aller Eigentümer = Gesamtmappe). Überschrift, Deckblatt,
+  Übersicht (PDF/CSV), Dateiname (`Belege_2025_steuerlich_gesamt_Name.zip`) und AuditLog nennen den Eigentümer.
+- Bekannte Grenzen: kein Zeitbezug der Anteile (Kauf/Verkauf im Jahr); Orte ohne Eigentümer zählen im Steuer-Report
+  und in der Jahresmappe je Eigentümer bei niemandem (sie werden genannt); die Jahresliste der Mappe richtet sich
+  nicht nach dem Eigentümer.
 
 ## 0.2.38 – 21.12.2026
 

@@ -71,7 +71,12 @@ export function leereSummen(): MappenSummen {
   };
 }
 
-export function baueJahresmappe(daten: MappenDaten, wahl: Omit<MappenWahl, "jahr" | "bereich">): Jahresmappe {
+export function baueJahresmappe(
+  daten: MappenDaten,
+  wahl: Omit<MappenWahl, "jahr" | "bereich">,
+  /** Paket „eigentuemer“: Beträge für die Summen umrechnen (Anteil eines Eigentümers); Vorgabe voll */
+  teil?: (e: MappenBuchung | MappenAbrechnung, cent: number) => number,
+): Jahresmappe {
   const { jahr } = daten;
   const { sicht } = wahl;
   const buchungenAlle = daten.buchungen.flatMap((b) => {
@@ -144,7 +149,7 @@ export function baueJahresmappe(daten: MappenDaten, wahl: Omit<MappenWahl, "jahr
     bereichTitel: daten.bereichTitel,
     steuer: wahl.steuer,
     art: wahl.art,
-    summen: summiere(buchungen, abrechnungen, dokumente.length),
+    summen: summiere(buchungen, abrechnungen, dokumente.length, teil),
     gruppen,
     luecken: {
       ausgabenOhneBeleg: buchungen.filter((b) => b.ohneBeleg).length,
@@ -193,9 +198,19 @@ function alsMappenDokument(d: RohDokument, j: ReturnType<typeof dokumentJahr>, s
   };
 }
 
-function summiere(buchungen: MappenBuchung[], abrechnungen: MappenAbrechnung[], anzahlDokumente: number): MappenSummen {
+/**
+ * Summen über Buchungen und Abrechnungen; `teil` rechnet einen Betrag eines Eintrags um (Paket „eigentuemer“: Anteil
+ * eines Eigentümers), Vorgabe der volle Betrag.
+ */
+export function summiere(
+  buchungen: MappenBuchung[],
+  abrechnungen: MappenAbrechnung[],
+  anzahlDokumente: number,
+  teil: (e: MappenBuchung | MappenAbrechnung, cent: number) => number = (_, cent) => cent,
+): MappenSummen {
   const summen = leereSummen();
-  for (const b of buchungen) {
+  for (const roh of buchungen) {
+    const b = { ...roh, betragCent: teil(roh, roh.betragCent), lohnanteilCent: roh.lohnanteilCent === null ? null : teil(roh, roh.lohnanteilCent) };
     if (b.art === "EINNAHME") {
       summen.einnahmenCent += b.betragCent;
       if (b.steuerrelevant) summen.steuerrelevantEinnahmenCent += b.betragCent;
@@ -210,8 +225,8 @@ function summiere(buchungen: MappenBuchung[], abrechnungen: MappenAbrechnung[], 
   }
   for (const a of abrechnungen) {
     if (a.nachweisZahlung) continue; // zählt im Abrechnungsjahr
-    summen.p35aAbrechnungBetragCent += a.posten35a.betragCent;
-    summen.p35aAbrechnungLohnanteilCent += a.posten35a.lohnanteilCent;
+    summen.p35aAbrechnungBetragCent += teil(a, a.posten35a.betragCent);
+    summen.p35aAbrechnungLohnanteilCent += teil(a, a.posten35a.lohnanteilCent);
   }
   summen.anzahlBuchungen = buchungen.length;
   summen.anzahlAbrechnungen = abrechnungen.length;

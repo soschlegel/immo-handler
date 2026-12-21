@@ -157,3 +157,30 @@ export async function vermieterDerEinheit(client: Client, wohnungId: string): Pr
   const betreiber = await betreiberAngaben(client);
   return betreiber ? { quelle: "betreiber", vermieter: [{ id: "", ...betreiber }] } : { quelle: "keine", vermieter: [] };
 }
+
+export interface AuswertungsAnteile {
+  /** wirksame Anteile je Einheit */
+  einheit: Map<string, Anteil[]>;
+  /** für Einträge am Wohnobjekt: bei genau einer Einheit deren Anteile, sonst die des Wohnobjekts */
+  objekt: Map<string, Anteil[]>;
+}
+
+/** Anteile für Auswertungen je Eigentümer (Steuer-Report, Jahresmappe) – eine Regel für beide. */
+export async function auswertungsAnteile(client: Client): Promise<AuswertungsAnteile> {
+  const [einheiten, objekte] = await Promise.all([
+    client.wohnung.findMany({ select: { id: true, wohnobjektId: true } }),
+    client.wohnobjekt.findMany({ select: { id: true } }),
+  ]);
+  const [wirksam, eigene] = await Promise.all([
+    eigentumDerEinheiten(client, einheiten.map((w) => w.id)),
+    anteileDerObjekte(client, objekte.map((o) => o.id)),
+  ]);
+  const einheit = new Map<string, Anteil[]>([...wirksam].map(([id, w]) => [id, w.anteile]));
+  const objekt = new Map<string, Anteil[]>(
+    objekte.map((o) => {
+      const seine = einheiten.filter((w) => w.wohnobjektId === o.id);
+      return [o.id, seine.length === 1 ? (einheit.get(seine[0].id) ?? []) : (eigene.get(o.id) ?? [])];
+    }),
+  );
+  return { einheit, objekt };
+}

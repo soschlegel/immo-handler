@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import * as einzel from "@/app/api/v1/[art]/[id]/route";
 import * as liste from "@/app/api/v1/[art]/route";
 import { VerbotenFehler } from "@/server/access/fehler";
+import { db } from "@/server/db";
 import type { Akteur } from "@/server/access/regeln";
 import { setzeEigentumsanteile } from "@/server/dienste/eigentum";
 import { aendereEigentuemer, legeEigentuemerAn } from "@/server/dienste/eigentuemer";
@@ -59,6 +60,18 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1/eigentuemer (Datenbank)", () =>
     const keyAkteur: Akteur = { art: "key", nutzer: admin.nutzer, scope: "WRITE", keyPraefix: "test" };
     await expect(aendereEigentuemer(keyAkteur, vater.id, 1, { name: "X", anschrift: "Y" })).rejects.toThrow(VerbotenFehler);
     await expect(setzeEigentumsanteile(keyAkteur, { wohnungId: w.id }, "", [])).rejects.toThrow(VerbotenFehler);
+
+    // Jahresmappe je Eigentümer (REST belege): Eigentümer im Kopf, Anteil je Eintrag
+    await db.buchung.create({ data: { wohnungId: w.id, art: "EINNAHME", kategorie: "MIETE", betragCent: 1001, datum: new Date("2025-02-01"), steuerrelevant: true } });
+    r = await liste.GET(anfrage(`belege?jahr=2025&eigentuemer=${vater.id}`, key), ctx({ art: "belege" }));
+    expect(r.status).toBe(200);
+    expect((await json(r)).daten).toMatchObject({
+      eigentuemer: { id: vater.id, name: "Vater Velten" },
+      summen: { einnahmenCent: 1001 },
+      eintraege: [{ typ: "buchung", betragCent: 1001, anteilProzent: 100 }],
+    });
+    r = await liste.GET(anfrage("belege?jahr=2025&eigentuemer=gibt-es-nicht", key), ctx({ art: "belege" }));
+    expect(r.status).toBe(404);
 
     // Suche: Name und Anschrift ja, Steuer-ID und IBAN nie
     const treffer = await suche(n.viewer.sitzung, { q: "Velten" });
