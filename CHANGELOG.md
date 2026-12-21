@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (zugang)
+## 0.2.40 – 21.12.2026
 
 Eigener Zugang für Eigentümer (Teil 2 der Eigentümer): Personen mit eingeschränkter Sicht sehen nur eigene und
 freigegebene Objekte.
