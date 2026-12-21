@@ -251,6 +251,7 @@ model Wohnobjekt {
   aufgaben       Aufgabe[]
   vertraege      Vertrag[]
   vermieterangaben Vermieterangaben?
+  eigentumsanteile Eigentumsanteil[]
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -301,6 +302,7 @@ model Wohnung {
   selbstnutzungen   Selbstnutzung[]
   expose            Expose?
   energieausweis    Energieausweis?
+  eigentumsanteile  Eigentumsanteil[]
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -1249,6 +1251,59 @@ model Vermieterangaben {
   geaendertAm    DateTime @updatedAt
 
   wohnobjekt Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// Eigentümer (Paket „eigentuemer“): wem Objekte und Einheiten gehören. Der Datensatz der Vermieterangaben
+// ohne Wohnobjekt bleibt der Betreiber der Installation und Rückfall ohne Eigentümer; die Datensätze je
+// Wohnobjekt liest die App nicht mehr (die Migration hat aus ihnen Eigentümer gemacht).
+// ---------------------------------------------------------------------------
+
+/// Eigentümer bzw. Vermieter. Ändern nur ADMIN über die Web-Sitzung. Die Steuer-ID liegt nur verschlüsselt vor
+/// (secret-box, Zweck „eigentuemer-steuer-id“) und steht nie in Listen, REST/MCP, Suche oder AuditLog.
+model Eigentuemer {
+  id                     String   @id @default(cuid())
+  /// Name oder Firma
+  name                   String
+  anschrift              String
+  vertretenDurch         String?
+  email                  String?
+  telefon                String?
+  /// ohne Leerzeichen, Prüfziffer geprüft
+  iban                   String?
+  kontoinhaber           String?
+  bank                   String?
+  /// Steuer-Identifikationsnummer bzw. Steuernummer, verschlüsselt
+  steuerIdVerschluesselt String?
+  notiz                  String?
+  version                Int      @default(1)
+  erstelltAm             DateTime @default(now())
+  geaendertAm            DateTime @updatedAt
+
+  anteile Eigentumsanteil[]
+
+  @@index([name])
+}
+
+/// Anteil eines Eigentümers an genau einem Ort (Wohnobjekt oder Einheit; CHECK). Anteile einer Einheit ersetzen die
+/// des Wohnobjekts für diese Einheit vollständig. Summe je Ort = 100 (Dienst). Kein Zeitbezug.
+model Eigentumsanteil {
+  id            String   @id @default(cuid())
+  eigentuemerId String
+  wohnobjektId  String?
+  wohnungId     String?
+  /// > 0 und ≤ 100 (CHECK)
+  anteilProzent Decimal  @db.Decimal(5, 2)
+  erstelltAm    DateTime @default(now())
+
+  eigentuemer Eigentuemer @relation(fields: [eigentuemerId], references: [id], onDelete: Restrict)
+  wohnobjekt  Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+  wohnung     Wohnung?    @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
+
+  @@unique([eigentuemerId, wohnobjektId])
+  @@unique([eigentuemerId, wohnungId])
+  @@index([wohnobjektId])
+  @@index([wohnungId])
 }
 
 enum MietvertragStatus {

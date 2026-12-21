@@ -163,6 +163,10 @@ function pruefePflicht(w: Gelesen["werte"], fehlt: (feld: string, text: string) 
   };
   pflicht("vermieter.name", a.vermieter.name);
   pflicht("vermieter.anschrift", a.vermieter.anschrift);
+  a.weitereVermieter.forEach((v, i) => {
+    pflicht(`weitereVermieter.${i}.name`, v.name);
+    pflicht(`weitereVermieter.${i}.anschrift`, v.anschrift);
+  });
   if (a.mieter.length === 0) fehlt("mieter", "Bitte mindestens einen Mieter angeben.");
   a.mieter.forEach((m, i) => pflicht(`mieter.${i}.name`, m.name));
   pflicht("mietsache.bezeichnung", a.mietsache.bezeichnung);

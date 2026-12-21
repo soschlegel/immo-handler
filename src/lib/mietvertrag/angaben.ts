@@ -68,6 +68,12 @@ export const angabenSchema = z.object({
   vermieter: z
     .object({ name: text(200), anschrift: text(500), vertreter: text(200), email: text(200), telefon: text(50) })
     .prefault({}),
+  /** Paket „eigentuemer“: weitere Vermieter (Miteigentümer) neben dem ersten; fehlt in älteren Entwürfen = keine */
+  weitereVermieter: z
+    .array(z.object({ name: text(200), anschrift: text(500) }))
+    .max(9, "Höchstens 10 Vermieter.")
+    .catch([])
+    .default([]),
   mieter: z
     .array(z.object({ name: text(200), geburtsdatum: text(20), anschrift: text(500) }))
     .max(10, "Höchstens 10 Mieter.")

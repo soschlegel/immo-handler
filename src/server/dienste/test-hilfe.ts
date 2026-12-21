@@ -11,6 +11,8 @@ const TABELLEN = [
   "AuditLog",
   "Mietvertragsentwurf",
   "Vermieterangaben",
+  "Eigentumsanteil",
+  "Eigentuemer",
   "Aufgabe",
   "Vertrag",
   "Buchung",

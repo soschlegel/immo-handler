@@ -5,6 +5,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, heute } from "@/lib/datum";
+import { formatiereIban } from "@/lib/iban";
 import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
 import { fehlerJeFeld, pruefeAngaben } from "@/lib/mietvertrag/pruefung";
 import { vorbelegung } from "@/lib/mietvertrag/vorbelegung";
@@ -15,6 +16,7 @@ import { verlangeLesen } from "@/server/access/pruefen";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { mietvertragAlsPdf } from "@/server/mietvertrag/pdf";
 import { bereinigeDateiname, legeDateiAb, sha256 } from "@/server/speicher";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
@@ -52,12 +54,9 @@ const MV_AUSWAHL = {
   },
 } as const satisfies Prisma.MietverhaeltnisSelect;
 
-/** Wirksame Vermieter-Angaben: abweichende des Wohnobjekts vor den allgemeinen. */
-async function vermieterFuer(tx: Tx | typeof db, wohnobjektId: string) {
-  return (
-    (await tx.vermieterangaben.findUnique({ where: { wohnobjektId } })) ??
-    (await tx.vermieterangaben.findFirst({ where: { wohnobjektId: null } }))
-  );
+/** Vermieter der Einheit: wirksame Eigentümer, sonst der Betreiber (Paket „eigentuemer“). */
+async function vermieterFuer(tx: Tx | typeof db, wohnungId: string) {
+  return vermieterDerEinheit(tx, wohnungId);
 }
 
 /** Entwürfe und erzeugte Verträge eines Mietverhältnisses, neueste zuerst (ohne Angaben). */
@@ -89,8 +88,12 @@ export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
     },
   });
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
-  const vermieter = await vermieterFuer(db, e.mietverhaeltnis.wohnung.wohnobjekt.id);
-  return { ...e, angaben: leseAngaben(e.angaben), vermieterVorhanden: vermieter !== null };
+  const vermieter = await vermieterFuer(db, e.mietverhaeltnis.wohnung.id);
+  // Konten zur Wahl im Formular: Vermieter mit IBAN (Eigentümer bzw. Betreiber), ohne weitere Angaben.
+  const konten = vermieter.vermieter
+    .filter((v) => v.iban)
+    .map((v) => ({ name: v.name, iban: formatiereIban(v.iban as string), inhaber: v.kontoinhaber ?? v.name, bank: v.bank ?? "" }));
+  return { ...e, angaben: leseAngaben(e.angaben), vermieterVorhanden: vermieter.quelle !== "keine", vermieterQuelle: vermieter.quelle, konten };
 }
 
 /** Paket „Häuser“: Der Mustertext ist ein Wohnraummietvertrag. */
@@ -104,9 +107,9 @@ export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisI
     const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: MV_AUSWAHL });
     if (!mv) throw new NichtGefundenFehler("Dieses Mietverhältnis gibt es nicht.");
     if (mv.wohnung.art === "STELLPLATZ") throw new RegelFehler(MELDUNG_STELLPLATZ);
-    const v = await vermieterFuer(tx, mv.wohnung.wohnobjekt.id);
+    const v = await vermieterFuer(tx, mv.wohnung.id);
     const angaben = vorbelegung({
-      vermieter: v,
+      vermieter: v.vermieter,
       wohnobjekt: mv.wohnung.wohnobjekt,
       wohnung: {
         art: mv.wohnung.art,
@@ -125,7 +128,7 @@ export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisI
       data: { mietverhaeltnisId, angaben: angaben as Prisma.InputJsonValue, vorlageVersion: VORLAGE.version },
       select: { id: true, version: true },
     });
-    await auditEintrag(tx, akteur, "anlegen", "Mietvertragsentwurf", e.id, { mietverhaeltnisId, vermieterAngaben: v !== null });
+    await auditEintrag(tx, akteur, "anlegen", "Mietvertragsentwurf", e.id, { mietverhaeltnisId, vermieterAngaben: v.quelle !== "keine", vermieterQuelle: v.quelle, vermieterAnzahl: v.vermieter.length });
     return e;
   });
 }

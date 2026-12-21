@@ -32,10 +32,25 @@ export function Hinzufuegen({ text, onClick }: { text: string; onClick: () => vo
 export function AbschnittParteien() {
   const { a, setze, meldungen } = useFormular();
   return (
-    <Abschnitt id="parteien" titel="1. Vertragsparteien" beschreibung="Vermieter aus den Einstellungen, Mieter aus dem Mietverhältnis. Änderungen gelten nur für diesen Vertrag.">
+    <Abschnitt id="parteien" titel="1. Vertragsparteien" beschreibung="Vermieter aus den Eigentümern der Einheit (ohne Eigentümer: Angaben des Betreibers), Mieter aus dem Mietverhältnis. Änderungen gelten nur für diesen Vertrag.">
       <Zwischentitel>Vermieter</Zwischentitel>
-      <Feld pfad="vermieter.name" beschriftung="Name oder Firma" pflicht breit />
+      <Feld pfad="vermieter.name" beschriftung={a.weitereVermieter.length > 0 ? "Vermieter 1: Name oder Firma" : "Name oder Firma"} pflicht breit />
       <Feld pfad="vermieter.anschrift" beschriftung="Anschrift" typ="textbereich" zeilen={2} pflicht breit />
+      {a.weitereVermieter.map((_, i) => (
+        <div key={i} className="grid gap-3 rounded-lg border border-rand p-3 sm:col-span-2 sm:grid-cols-[1fr_auto]">
+          <Feld pfad={`weitereVermieter.${i}.name`} beschriftung={`Vermieter ${i + 2}: Name oder Firma`} pflicht />
+          <div className="flex items-end justify-end">
+            <Entfernen
+              beschriftung={`Vermieter ${i + 2} entfernen`}
+              onClick={() => setze("weitereVermieter", a.weitereVermieter.filter((__, j) => j !== i))}
+            />
+          </div>
+          <Feld pfad={`weitereVermieter.${i}.anschrift`} beschriftung="Anschrift" typ="textbereich" zeilen={2} pflicht className="sm:col-span-2" />
+        </div>
+      ))}
+      {a.weitereVermieter.length < 9 && (
+        <Hinzufuegen text="Weiteren Vermieter hinzufügen" onClick={() => setze("weitereVermieter", [...a.weitereVermieter, { name: "", anschrift: "" }])} />
+      )}
       <Feld pfad="vermieter.vertreter" beschriftung="Vertreten durch" hinweis="optional, z. B. Hausverwaltung" breit />
       <Feld pfad="vermieter.email" beschriftung="E-Mail" typ="email" />
       <Feld pfad="vermieter.telefon" beschriftung="Telefon" typ="tel" />

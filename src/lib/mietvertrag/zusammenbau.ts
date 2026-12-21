@@ -13,9 +13,16 @@ export function setzeVertrag(w: Werte): Vertrag {
   const a = w.angaben;
   const v = a.vermieter;
 
+  const einzeilig = (s: string) => s.replace(/\s*\n\s*/g, ", ");
+  // Mehrere Vermieter (Paket „eigentuemer“): je Vermieter eine Zeile „Name, Anschrift“, danach die gemeinsamen Angaben.
+  const weitere = a.weitereVermieter;
   const vermieter = [
-    k.t(v.name, "Name des Vermieters"),
-    k.t(v.anschrift, "Anschrift des Vermieters").replace(/\s*\n\s*/g, ", "),
+    ...(weitere.length === 0
+      ? [k.t(v.name, "Name des Vermieters"), einzeilig(k.t(v.anschrift, "Anschrift des Vermieters"))]
+      : [
+          `${k.t(v.name, "Name von Vermieter 1")}, ${einzeilig(k.t(v.anschrift, "Anschrift von Vermieter 1"))}`,
+          ...weitere.map((x, i) => `${k.t(x.name, `Name von Vermieter ${i + 2}`)}, ${einzeilig(k.t(x.anschrift, `Anschrift von Vermieter ${i + 2}`))}`),
+        ]),
     ...(v.vertreter.trim() ? [`vertreten durch ${v.vertreter.trim()}`] : []),
     ...[v.email.trim() && `E-Mail: ${v.email.trim()}`, v.telefon.trim() && `Telefon: ${v.telefon.trim()}`].filter(Boolean),
   ];
@@ -39,14 +46,15 @@ export function setzeVertrag(w: Werte): Vertrag {
 
   const vermieterName = v.name.trim() + (v.vertreter.trim() ? `, vertreten durch ${v.vertreter.trim()}` : "");
   const unterschriften = [
-    { beschriftung: "Vermieter", name: vermieterName },
+    { beschriftung: weitere.length > 0 ? "Vermieter 1" : "Vermieter", name: vermieterName },
+    ...weitere.map((x, i) => ({ beschriftung: `Vermieter ${i + 2}`, name: x.name.trim() })),
     ...w.mieter.map((m, i) => ({ beschriftung: w.mieter.length > 1 ? `Mieter ${i + 1}` : "Mieter", name: m.name })),
   ];
 
   return {
     titel: VERTRAGSTITEL,
     vorlage: { ...VORLAGE },
-    parteien: { vermieter, mieter },
+    parteien: { vermieter, mieter, ...(weitere.length > 0 ? { mehrereVermieter: true } : {}) },
     paragraphen,
     anlagen,
     abschluss: { ort: a.abschluss.ort.trim(), datum: w.abschlussDatum ? formatiereDatum(w.abschlussDatum) : "" },

@@ -47,7 +47,7 @@ export async function mietvertragAlsPdf(v: Vertrag, o: PdfOptionen): Promise<Buf
     zeilen: [["Vermieter", v.parteien.vermieter.join("\n")]],
     rahmen: false,
   });
-  satz.absatz("– nachfolgend „Vermieter“ –", { ausrichtung: "left", farbe: FARBE.gedaempft });
+  satz.absatz(v.parteien.mehrereVermieter ? "– nachfolgend gemeinsam „Vermieter“ –" : "– nachfolgend „Vermieter“ –", { ausrichtung: "left", farbe: FARBE.gedaempft });
   satz.absatz("und", { ausrichtung: "left" });
   satz.tabelle({
     spalten: [

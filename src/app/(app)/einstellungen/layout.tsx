@@ -16,8 +16,8 @@ export default async function EinstellungenLayout({ children }: { children: Reac
         titel="Einstellungen"
         beschreibung={
           verwalten
-            ? "Vermieter und App, Personen, Gmail und KI, API-Keys für Programme und KI-Assistenten, AuditLog."
-            : "Vermieter und App, API-Keys für Programme und KI-Assistenten."
+            ? "Betreiber und App, Personen, Gmail und KI, API-Keys für Programme und KI-Assistenten, AuditLog."
+            : "Betreiber und App, API-Keys für Programme und KI-Assistenten."
         }
       />
       <BereichsReiter bereiche={sichtbareBereiche(verwalten).map(({ id, titel, href }) => ({ id, titel, href }))} />

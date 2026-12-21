@@ -5,17 +5,23 @@ import { centZuEingabe } from "@/lib/geld";
 import { formatiereIban } from "@/lib/iban";
 import { leereAngaben, type Angaben } from "./angaben";
 
+export interface VermieterPartei {
+  name: string;
+  anschrift: string;
+  vertretenDurch: string | null;
+  email: string | null;
+  telefon: string | null;
+  iban: string | null;
+  kontoinhaber: string | null;
+  bank: string | null;
+}
+
 export interface VorbelegungsModell {
-  vermieter: {
-    name: string;
-    anschrift: string;
-    vertretenDurch: string | null;
-    email: string | null;
-    telefon: string | null;
-    iban: string | null;
-    kontoinhaber: string | null;
-    bank: string | null;
-  } | null;
+  /**
+   * Vermieter in fester Reihenfolge: die wirksamen Eigentümer der Einheit, sonst der Betreiber (Paket
+   * „eigentuemer“); leer = keine Angaben. Ein einzelnes Objekt wie früher geht weiter.
+   */
+  vermieter: VermieterPartei[] | VermieterPartei | null;
   wohnobjekt: { strasse: string; plz: string; ort: string };
   wohnung: {
     /** Art der Einheit (Paket „Häuser“); fehlt = Wohnung */
@@ -52,7 +58,8 @@ export const VORGABE_KLEINREPARATUR_EINZEL_CENT = 10_000;
 
 export function vorbelegung(m: VorbelegungsModell): Angaben {
   const a = leereAngaben();
-  const v = m.vermieter;
+  const liste = Array.isArray(m.vermieter) ? m.vermieter : m.vermieter ? [m.vermieter] : [];
+  const [v, ...weitere] = liste;
   if (v) {
     a.vermieter = {
       name: v.name,
@@ -61,10 +68,13 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
       email: v.email ?? "",
       telefon: v.telefon ?? "",
     };
+    a.weitereVermieter = weitere.map((x) => ({ name: x.name, anschrift: x.anschrift }));
+    // Bankverbindung: Vorgabe der erste Vermieter mit IBAN (im Formular unter den Eigentümern wählbar).
+    const konto = liste.find((x) => x.iban) ?? v;
     a.zahlung = {
-      iban: v.iban ? formatiereIban(v.iban) : "",
-      inhaber: v.kontoinhaber ?? v.name,
-      bank: v.bank ?? "",
+      iban: konto.iban ? formatiereIban(konto.iban) : "",
+      inhaber: konto.kontoinhaber ?? konto.name,
+      bank: konto.bank ?? "",
       lastschrift: false,
     };
   }

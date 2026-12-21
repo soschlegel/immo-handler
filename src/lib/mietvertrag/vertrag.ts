@@ -33,7 +33,7 @@ export interface Vertrag {
   titel: string;
   vorlage: { version: string; stand: string };
   /** Zeilen zu Vermieter und Mietern (Vorspann vor § 1). */
-  parteien: { vermieter: string[]; mieter: string[][] };
+  parteien: { vermieter: string[]; mieter: string[][]; /** mehrere Vermieter (Paket „eigentuemer“) */ mehrereVermieter?: boolean };
   paragraphen: Paragraph[];
   anlagen: string[];
   abschluss: { ort: string; datum: string };

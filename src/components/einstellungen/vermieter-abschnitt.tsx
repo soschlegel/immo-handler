@@ -1,5 +1,6 @@
-// Abschnitt „Vermieter“ in den Einstellungen: Angaben für erzeugte Mietverträge. Nur ADMIN sieht und ändert die
-// Angaben; alle anderen sehen nur, ob sie vorhanden sind.
+// Abschnitt „Betreiber“ (Anker „vermieter“) in den Einstellungen: Angaben des Betreibers der Installation für
+// Impressum, Datenschutzerklärung und als Rückfall ohne Eigentümer. Nur ADMIN sieht und ändert die Angaben; alle
+// anderen sehen nur, ob sie vorhanden sind.
 
 import {
   aendereVermieterangabenAktion,
@@ -47,7 +48,7 @@ const LINK = "underline underline-offset-4 hover:text-akzent";
  * Datenschutzerklärung (Paket „Rechtliches“). Für Administratoren zusätzlich deutlich, wenn etwas fehlt.
  */
 export function BetreiberHinweis({ admin, standard }: { admin: boolean; standard?: { email: string | null } | null }) {
-  const fehlt = admin && !standard ? "Für das Impressum sind noch keine Angaben hinterlegt – Besucher sehen dort nur den Hinweis „Die Angaben zum Betreiber wurden noch nicht hinterlegt“." : admin && standard && !standard.email ? "Für das Impressum fehlt eine Kontakt-E-Mail-Adresse. Bitte bei den Angaben für alle Wohnobjekte eintragen." : null;
+  const fehlt = admin && !standard ? "Für das Impressum sind noch keine Angaben hinterlegt – Besucher sehen dort nur den Hinweis „Die Angaben zum Betreiber wurden noch nicht hinterlegt“." : admin && standard && !standard.email ? "Für das Impressum fehlt eine Kontakt-E-Mail-Adresse. Bitte bei den Angaben des Betreibers eintragen." : null;
   return (
     <div className="flex flex-col gap-2">
       {fehlt && (
@@ -57,7 +58,7 @@ export function BetreiberHinweis({ admin, standard }: { admin: boolean; standard
         </div>
       )}
       <p className="max-w-3xl text-xs text-gedaempft">
-        Die Angaben für alle Wohnobjekte – Name, Anschrift, vertreten durch, E-Mail und Telefon, nie die Bankverbindung –
+        Die Angaben des Betreibers – Name, Anschrift, vertreten durch, E-Mail und Telefon, nie die Bankverbindung –
         erscheinen als Betreiber auf den öffentlichen Seiten{" "}
         <Link href="/impressum" className={LINK}>Impressum</Link> und{" "}
         <Link href="/datenschutz" className={LINK}>Datenschutz</Link> (dazu{" "}
@@ -69,131 +70,87 @@ export function BetreiberHinweis({ admin, standard }: { admin: boolean; standard
 }
 
 /** Für Bearbeiter und Betrachter: nur, ob Angaben vorhanden sind. */
-export function VermieterZustand({ zustand }: { zustand: { standard: boolean; abweichend: number } }) {
-  if (!zustand.standard && zustand.abweichend === 0) {
-    return <Meldung ton="hinweis">Es sind noch keine Vermieter-Angaben hinterlegt. Ein Administrator kann sie hier eintragen.</Meldung>;
-  }
+export function VermieterZustand({ zustand }: { zustand: { standard: boolean } }) {
   return (
     <Meldung ton="hinweis">
-      Vermieter-Angaben sind hinterlegt
-      {zustand.standard ? " (für alle Wohnobjekte" : " (nur"}
-      {zustand.abweichend > 0 ? `${zustand.standard ? ", " : " "}abweichend für ${zustand.abweichend} Wohnobjekt${zustand.abweichend === 1 ? "" : "e"}` : ""}).
-      Ändern können sie Administratoren.
+      {zustand.standard
+        ? "Die Angaben des Betreibers sind hinterlegt. Ändern können sie Administratoren."
+        : "Es sind noch keine Angaben des Betreibers hinterlegt. Ein Administrator kann sie hier eintragen."}
     </Meldung>
   );
 }
 
-/** Für Administratoren: Liste mit Anlegen, Bearbeiten und Löschen. */
-export function VermieterListe({
-  angaben,
-  wohnobjekte,
-}: {
-  angaben: VermieterangabenAnsicht[];
-  wohnobjekte: { id: string; name: string }[];
-}) {
-  const standard = angaben.find((a) => a.wohnobjektId === null);
-  const belegt = new Set(angaben.map((a) => a.wohnobjektId));
-  const frei = wohnobjekte.filter((w) => !belegt.has(w.id));
+/** Für Administratoren: die Angaben des Betreibers mit Anlegen, Bearbeiten und Löschen. */
+export function VermieterListe({ angaben }: { angaben: VermieterangabenAnsicht[] }) {
+  const v = angaben[0];
   return (
     <div className="flex flex-col gap-3">
-      {!standard && (
+      {!v && (
         <Meldung ton="hinweis">
-          Ohne Vermieter-Angaben fehlen sie in neuen Mietverträgen und müssen dort jedes Mal eingetragen werden.
+          Ohne Angaben des Betreibers bleiben Mietverträge für Objekte ohne Eigentümer unvorbelegt, und das Impressum
+          nennt keinen Betreiber.
         </Meldung>
       )}
-      {angaben.length > 0 && (
+      {v && (
         <Karte>
-          <ul className="divide-y divide-rand">
-            {angaben.map((v) => (
-              <li key={v.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 text-sm">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium break-words">{v.name}</span>
-                    <Abzeichen ton={v.wohnobjekt ? "neutral" : "akzent"}>
-                      {v.wohnobjekt ? `nur ${v.wohnobjekt.name}` : "alle Wohnobjekte"}
-                    </Abzeichen>
-                  </div>
-                  <p className="mt-0.5 whitespace-pre-line text-gedaempft">{v.anschrift}</p>
-                  {v.vertretenDurch && <p className="text-gedaempft">vertreten durch {v.vertretenDurch}</p>}
-                  <p className="mt-1 text-gedaempft">
-                    {v.iban ? (
-                      <span className="font-mono text-xs">{formatiereIban(v.iban)}</span>
-                    ) : (
-                      "keine Bankverbindung"
-                    )}
-                    {v.bank && ` · ${v.bank}`}
+          <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium break-words">{v.name}</span>
+                <Abzeichen ton="akzent">Betreiber</Abzeichen>
+              </div>
+              <p className="mt-0.5 whitespace-pre-line text-gedaempft">{v.anschrift}</p>
+              {v.vertretenDurch && <p className="text-gedaempft">vertreten durch {v.vertretenDurch}</p>}
+              <p className="mt-1 text-gedaempft">
+                {v.iban ? <span className="font-mono text-xs">{formatiereIban(v.iban)}</span> : "keine Bankverbindung"}
+                {v.bank && ` · ${v.bank}`}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-start gap-1">
+              <FormularDialog
+                knopf="Bearbeiten"
+                icon="stift"
+                titel="Angaben des Betreibers"
+                aktion={aendereVermieterangabenAktion}
+                felder={FELDER}
+                werte={werte(v)}
+                versteckt={{ id: v.id, baseVersion: String(v.version) }}
+              />
+              <FormularDialog
+                knopf="Löschen"
+                knopfVariante="geist"
+                icon="loeschen"
+                titel="Angaben des Betreibers löschen?"
+                aktion={loescheVermieterangabenAktion}
+                felder={[]}
+                versteckt={{ id: v.id }}
+                absenden="Löschen"
+                absendenVariante="gefahr"
+                vorspann={
+                  <p className="text-gedaempft">
+                    Bereits erzeugte Verträge und vorhandene Entwürfe behalten ihre Angaben. Eigentümer bleiben
+                    unverändert; Objekte ohne Eigentümer sind in neuen Entwürfen dann nicht mehr vorbelegt.
                   </p>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-start gap-1">
-                  <FormularDialog
-                    knopf="Bearbeiten"
-                    icon="stift"
-                    titel={v.wohnobjekt ? `Vermieter für ${v.wohnobjekt.name}` : "Vermieter für alle Wohnobjekte"}
-                    aktion={aendereVermieterangabenAktion}
-                    felder={FELDER}
-                    werte={werte(v)}
-                    versteckt={{ id: v.id, baseVersion: String(v.version) }}
-                  />
-                  <FormularDialog
-                    knopf="Löschen"
-                    knopfVariante="geist"
-                    icon="loeschen"
-                    titel="Vermieter-Angaben löschen?"
-                    aktion={loescheVermieterangabenAktion}
-                    felder={[]}
-                    versteckt={{ id: v.id }}
-                    absenden="Löschen"
-                    absendenVariante="gefahr"
-                    vorspann={
-                      <p className="text-gedaempft">
-                        Bereits erzeugte Verträge und vorhandene Entwürfe behalten ihre Angaben. Neue Entwürfe
-                        {v.wohnobjekt ? " für dieses Wohnobjekt nutzen dann die Angaben für alle Wohnobjekte." : " sind dann nicht mehr vorbelegt."}
-                      </p>
-                    }
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
+                }
+              />
+            </div>
+          </div>
         </Karte>
       )}
-      <div className="flex flex-wrap gap-2">
-        {!standard && (
+      {!v && (
+        <div className="flex flex-wrap gap-2">
           <FormularDialog
-            knopf="Vermieter eintragen"
+            knopf="Betreiber eintragen"
             knopfVariante="primaer"
             icon="plus"
-            titel="Vermieter für alle Wohnobjekte"
-            beschreibung="Erscheint als Vermieter in neuen Mietverträgen. Die Bankverbindung wird für die Mietzahlung eingesetzt."
+            titel="Angaben des Betreibers"
+            beschreibung="Erscheint im Impressum und in der Datenschutzerklärung und als Vermieter in Dokumenten für Objekte ohne Eigentümer."
             aktion={legeVermieterangabenAnAktion}
             felder={FELDER}
             absenden="Speichern"
           />
-        )}
-        {frei.length > 0 && (
-          <FormularDialog
-            knopf="Abweichend für ein Wohnobjekt"
-            icon="plus"
-            titel="Abweichende Vermieter-Angaben"
-            beschreibung="Gilt nur für Mietverträge in diesem Wohnobjekt, z. B. wenn es einer anderen Person oder Gesellschaft gehört."
-            aktion={legeVermieterangabenAnAktion}
-            felder={[
-              {
-                name: "wohnobjektId",
-                beschriftung: "Wohnobjekt",
-                typ: "auswahl",
-                pflicht: true,
-                leer: "Bitte wählen",
-                optionen: frei.map((w) => ({ wert: w.id, text: w.name })),
-                breit: true,
-              },
-              ...FELDER,
-            ]}
-            versteckt={{ abweichend: "ja" }}
-            absenden="Speichern"
-          />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,8 @@
 
 // Formularabschnitte „Mietzeit“, „Miete“, „Betriebskosten“, „Zahlung und Kaution“.
 
+import { useId } from "react";
+import { Auswahl } from "@/components/ui/auswahl";
 import { Entfernen, Hinzufuegen } from "./abschnitte-parteien";
 import { Abschnitt, Feld, Haken, Meldungen, useFormular, Wahl, Zwischentitel } from "./formular-felder";
 
@@ -177,10 +179,41 @@ export function AbschnittBetriebskosten() {
   );
 }
 
+/** Paket „eigentuemer“: Konto eines Vermieters übernehmen (nur wenn es mehr als eines gibt oder es abweicht). */
+function KontoWahl() {
+  const { a, setze, gesperrt, konten = [] } = useFormular();
+  const id = useId();
+  const passend = konten.findIndex((k) => k.iban === a.zahlung.iban.trim());
+  if (konten.length === 0 || (konten.length === 1 && passend === 0)) return null;
+  return (
+    <div className="flex flex-col gap-1.5 sm:col-span-2">
+      <label htmlFor={id} className="text-sm font-medium">
+        Konto für die Miete
+      </label>
+      <Auswahl
+        id={id}
+        value={passend < 0 ? "" : String(passend)}
+        disabled={gesperrt}
+        leer={passend < 0 ? "eigene Angabe (unten)" : "Bitte wählen"}
+        optionen={konten.map((k, i) => ({ wert: String(i), text: `${k.name} · ${k.iban}` }))}
+        onChange={(e) => {
+          const k = konten[Number(e.target.value)];
+          if (!k) return;
+          setze("zahlung.iban", k.iban);
+          setze("zahlung.inhaber", k.inhaber);
+          setze("zahlung.bank", k.bank);
+        }}
+      />
+      <p className="text-xs text-gedaempft">Übernimmt Kontoinhaber, IBAN und Bank eines Vermieters.</p>
+    </div>
+  );
+}
+
 export function AbschnittZahlungKaution() {
   const { a } = useFormular();
   return (
     <Abschnitt id="zahlung" titel="6. Zahlung und Kaution" beschreibung="Die Miete ist bis zum dritten Werktag eines Monats im Voraus fällig.">
+      <KontoWahl />
       <Feld pfad="zahlung.inhaber" beschriftung="Kontoinhaber" pflicht={!a.zahlung.lastschrift} />
       <Feld pfad="zahlung.iban" beschriftung="IBAN" pflicht={!a.zahlung.lastschrift} />
       <Feld pfad="zahlung.bank" beschriftung="Bank" breit />

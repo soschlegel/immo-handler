@@ -29,6 +29,8 @@ import {
   loescheVermieterangaben,
   vermieterZustand,
 } from "./vermieterangaben";
+import { legeEigentuemerAn } from "./eigentuemer";
+import { setzeEigentumsanteile } from "./eigentum";
 import { legeWohnobjektAn } from "./wohnobjekte";
 import { legeWohnungAn } from "./wohnungen";
 
@@ -64,19 +66,19 @@ const vollstaendig = (a: ReturnType<typeof leseAngaben>) => {
 describe.skipIf(!hatTestDatenbank)("Vermieter-Angaben (Datenbank)", () => {
   mitLeererDatenbank();
 
-  it("ADMIN legt die allgemeinen und abweichende Angaben an; doppelte werden abgelehnt; IBAN wird geprüft", async () => {
+  it("ADMIN legt die Angaben des Betreibers an; doppelte und abweichende je Wohnobjekt werden abgelehnt; IBAN wird geprüft", async () => {
     const { objekt } = await bestand();
-    expect(await vermieterZustand(viewer)).toEqual({ standard: false, abweichend: 0 });
+    expect(await vermieterZustand(viewer)).toEqual({ standard: false });
     const v = await legeVermieterangabenAn(admin, VERMIETER);
     expect(v.iban).toBe("DE89370400440532013000");
     await expect(legeVermieterangabenAn(admin, VERMIETER)).rejects.toThrow(RegelFehler);
-    await legeVermieterangabenAn(admin, { ...VERMIETER, name: "Objekt GmbH", wohnobjektId: objekt.id });
-    await expect(legeVermieterangabenAn(admin, { ...VERMIETER, wohnobjektId: objekt.id })).rejects.toThrow(EingabeFehler);
-    const falsch = await legeVermieterangabenAn(admin, { ...VERMIETER, iban: "DE00 3704 0044 0532 0130 00", wohnobjektId: "x" }).catch((e) => e);
+    // Paket „eigentuemer“: abweichende Angaben je Wohnobjekt gibt es nicht mehr (dafür Eigentümer).
+    await expect(legeVermieterangabenAn(admin, { ...VERMIETER, name: "Objekt GmbH", wohnobjektId: objekt.id })).rejects.toThrow(/Eigentümer/);
+    const falsch = await legeVermieterangabenAn(admin, { ...VERMIETER, iban: "DE00 3704 0044 0532 0130 00" }).catch((e) => e);
     expect(falsch).toBeInstanceOf(EingabeFehler);
     expect((falsch as EingabeFehler).feldFehler.iban).toMatch(/Prüfziffer/);
-    expect(await vermieterZustand(editor)).toEqual({ standard: true, abweichend: 1 });
-    expect((await listeVermieterangaben(admin)).map((x) => x.name)).toEqual(["Max Mustermann", "Objekt GmbH"]);
+    expect(await vermieterZustand(editor)).toEqual({ standard: true });
+    expect((await listeVermieterangaben(admin)).map((x) => x.name)).toEqual(["Max Mustermann"]);
     // Die IBAN steht nicht im AuditLog.
     const log = await db.auditLog.findMany({ where: { objektArt: "Vermieterangaben" } });
     expect(JSON.stringify(log)).not.toContain("DE89");
@@ -108,13 +110,15 @@ describe.skipIf(!hatTestDatenbank)("Mietvertragsentwürfe (Datenbank)", () => {
     await rm(ablage, { recursive: true, force: true });
   });
 
-  it("legt einen Entwurf mit Vorbelegung an (abweichende Vermieter-Angaben vor den allgemeinen)", async () => {
+  it("legt einen Entwurf mit Vorbelegung an (Eigentümer der Einheit vor den Angaben des Betreibers)", async () => {
     const { objekt, mv } = await bestand();
     await legeVermieterangabenAn(admin, VERMIETER);
     let e = await holeMietvertragsentwurf(editor, (await legeMietvertragsentwurfAn(editor, mv.id)).id);
     expect(e.vorlageVersion).toBe(VORLAGE.version);
     expect(e.vermieterVorhanden).toBe(true);
+    expect(e.vermieterQuelle).toBe("betreiber");
     expect(e.angaben.vermieter.name).toBe("Max Mustermann");
+    expect(e.angaben.weitereVermieter).toEqual([]);
     expect(e.angaben.zahlung.iban).toBe("DE89 3704 0044 0532 0130 00");
     expect(e.angaben.mieter.map((m) => m.name)).toEqual(["Anna Müller", "Jörg Weiß"]);
     expect(e.angaben.mietsache).toMatchObject({ bezeichnung: "WE 3", strasse: "Seeweg 1", wohnflaeche: "65,5", zimmer: "2" });
@@ -123,10 +127,43 @@ describe.skipIf(!hatTestDatenbank)("Mietvertragsentwürfe (Datenbank)", () => {
     expect(e.angaben.kaution.betrag).toBe("2.400,00");
     expect(e.angaben.mietzeit.beginn).toBe("2027-02-01");
 
-    await legeVermieterangabenAn(admin, { ...VERMIETER, name: "Objekt GmbH", wohnobjektId: objekt.id });
+    // Zwei Eigentümer zu je 50 %: beide Vermieter, Konto vom ersten mit IBAN, beide Konten zur Wahl.
+    const ohneKonto = await legeEigentuemerAn(admin, { name: "Objekt GmbH", anschrift: "Hafen 2, 20457 Hamburg" });
+    const mitKonto = await legeEigentuemerAn(admin, { name: "Zora Zahl", anschrift: "Ring 3, 80331 München", iban: "DE02 1203 0000 0000 2020 51", kontoinhaber: "Zora Zahl" });
+    await setzeEigentumsanteile(admin, { wohnobjektId: objekt.id }, "", [
+      { eigentuemerId: ohneKonto.id, anteil: "50" },
+      { eigentuemerId: mitKonto.id, anteil: "50" },
+    ]);
     e = await holeMietvertragsentwurf(editor, (await legeMietvertragsentwurfAn(editor, mv.id)).id);
+    expect(e.vermieterQuelle).toBe("eigentuemer");
     expect(e.angaben.vermieter.name).toBe("Objekt GmbH");
+    expect(e.angaben.weitereVermieter).toEqual([{ name: "Zora Zahl", anschrift: "Ring 3, 80331 München" }]);
+    expect(e.angaben.zahlung).toMatchObject({ iban: "DE02 1203 0000 0000 2020 51", inhaber: "Zora Zahl" });
+    expect(e.konten.map((k) => k.name)).toEqual(["Zora Zahl"]);
     expect((await listeMietvertraege(viewer, mv.id)).length).toBe(2);
+  });
+
+  it("Mietvertrag mit zwei Vermietern: das PDF nennt beide, jeder unterschreibt", async () => {
+    const { objekt, mv } = await bestand();
+    const a = await legeEigentuemerAn(admin, { name: "Erna Erst", anschrift: "Weg 1, 10115 Berlin", iban: "DE89 3704 0044 0532 0130 00" });
+    const b = await legeEigentuemerAn(admin, { name: "Bodo Zweit", anschrift: "Weg 2, 10115 Berlin" });
+    await setzeEigentumsanteile(admin, { wohnobjektId: objekt.id }, "", [
+      { eigentuemerId: a.id, anteil: "50" },
+      { eigentuemerId: b.id, anteil: "50" },
+    ]);
+    const { id } = await legeMietvertragsentwurfAn(editor, mv.id);
+    await speichere(id, 1, vollstaendig);
+    const d = await erzeugeMietvertrag(editor, id, 2);
+    const dok = await db.dokument.findUniqueOrThrow({ where: { id: d.dokumentId as string } });
+    const { text } = await lesePdf(await leseAbgelegteDatei(dok.sha256));
+    expect(text).toContain("Erna Erst, Weg 1, 10115 Berlin");
+    expect(text).toContain("Bodo Zweit, Weg 2, 10115 Berlin");
+    expect(text).toContain("nachfolgend gemeinsam „Vermieter“");
+    expect(text).toContain("Vermieter 2");
+    if (process.env.MIETVERTRAG_PDF_ZIEL) {
+      const { writeFile } = await import("node:fs/promises");
+      await writeFile(process.env.MIETVERTRAG_PDF_ZIEL, await leseAbgelegteDatei(dok.sha256));
+    }
   });
 
   it("ändern mit baseVersion, Konflikt, ungültige Angaben", async () => {

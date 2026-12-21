@@ -23,7 +23,8 @@ export type BereichId = (typeof EINSTELLUNGS_BEREICHE)[number]["id"];
 
 /**
  * Abschnitte der früheren Einstellungsseite (Anker) → Bereich und Anker dort. Abschnitte, die auf „Allgemein“
- * geblieben sind (vermieter, app), stehen mit drin, damit die Weiche sie als bekannt erkennt.
+ * geblieben sind (vermieter – seit Paket „eigentuemer“ „Betreiber“, Anker unverändert –, app), stehen mit drin,
+ * damit die Weiche sie als bekannt erkennt.
  */
 export const ANKER_ZIELE: Record<string, { bereich: BereichId; anker: string }> = {
   vermieter: { bereich: "allgemein", anker: "vermieter" },

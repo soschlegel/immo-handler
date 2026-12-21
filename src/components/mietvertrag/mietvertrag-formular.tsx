@@ -17,7 +17,7 @@ import { setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
 import { AbschnittMiete, AbschnittBetriebskosten, AbschnittMietzeit, AbschnittZahlungKaution } from "./abschnitte-miete";
 import { AbschnittMietsache, AbschnittParteien } from "./abschnitte-parteien";
 import { AbschnittAbschluss, AbschnittAnlagen, AbschnittZustand } from "./abschnitte-weiteres";
-import { Kontext, mitWert, type FeldMeldungen, type FormularKontext } from "./formular-felder";
+import { Kontext, mitWert, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "./formular-felder";
 import { VertragsVorschau } from "./vorschau";
 
 const ZEIT = new Intl.DateTimeFormat("de-DE", { timeStyle: "short" });
@@ -27,12 +27,15 @@ export function MietvertragFormular({
   version: startVersion,
   angaben: start,
   heute,
+  konten = [],
 }: {
   id: string;
   version: number;
   angaben: Angaben;
   /** Heutiger Kalendertag „JJJJ-MM-TT“ (vom Server). */
   heute: string;
+  /** Konten der Vermieter mit IBAN (Paket „eigentuemer“) */
+  konten?: KontoVorschlag[];
 }) {
   const router = useRouter();
   const [a, setA] = useState(start);
@@ -70,7 +73,7 @@ export function MietvertragFormular({
     [hinweise, serverFehler, zeigePflicht],
   );
 
-  const kontext: FormularKontext = useMemo(() => ({ a, setze, meldungen, gesperrt: laeuft }), [a, setze, meldungen, laeuft]);
+  const kontext: FormularKontext = useMemo(() => ({ a, setze, meldungen, gesperrt: laeuft, konten }), [a, setze, meldungen, laeuft, konten]);
 
   // Warnung beim Verlassen mit ungespeicherten Änderungen.
   useEffect(() => {

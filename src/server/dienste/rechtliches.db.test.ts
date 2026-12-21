@@ -35,8 +35,8 @@ describe.skipIf(!hatTestDatenbank)("Öffentliche Angaben für die Rechtsseiten (
 
   it("liefert nur Name, Anschrift, vertreten durch, E-Mail und Telefon der Angaben für alle Wohnobjekte – nie Bankdaten", async () => {
     const w = await legeWohnobjektAn(admin, { name: "Haus A", strasse: "Weg 1", plz: "12345", ort: "Ort" });
-    // Nur abweichende Angaben je Wohnobjekt zählen nicht als Betreiber.
-    await legeVermieterangabenAn(admin, { ...VERMIETER, name: "Andere GbR", abweichend: "ja", wohnobjektId: w.id });
+    // Alte abweichende Angaben je Wohnobjekt (vor Paket „eigentuemer“, Zeile bleibt in der Tabelle) zählen nicht als Betreiber.
+    await db.vermieterangaben.create({ data: { name: "Andere GbR", anschrift: "X", iban: "DE89370400440532013000", wohnobjektId: w.id } });
     expect((await oeffentlicheAngaben()).betreiber).toBeNull();
 
     await legeVermieterangabenAn(admin, VERMIETER);

@@ -20,6 +20,8 @@ import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
 import * as dokumente from "./dokumente";
 import * as dokumentVorschau from "./dokument-vorschau";
+import * as eigentum from "./eigentum";
+import * as eigentuemer from "./eigentuemer";
 import * as eingang from "./eingang";
 import * as emailRegeln from "./email-regeln";
 import * as energieausweise from "./energieausweise";
@@ -92,6 +94,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const uf = { foto: await db.protokollFoto.create({ data: { protokollId: up.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "0".repeat(64), reihenfolge: 1 } }) };
     const mvEntwurf = await mietvertraege.legeMietvertragsentwurfAn(n.admin.sitzung, b.mvA.id);
     const vermieter = await vermieterangaben.legeVermieterangabenAn(n.admin.sitzung, { name: "V", anschrift: "A" });
+    const eig = await eigentuemer.legeEigentuemerAn(n.admin.sitzung, { name: "E", anschrift: "A", steuerId: "123" });
     const ea = await energieausweise.legeEnergieausweisAn(n.admin.sitzung, { wohnobjektId: b.objekt.id, art: "BEDARF" });
     const exFoto = await db.dokument.create({
       data: { titel: "F", kategorie: "FOTO", wohnungId: b.wohnungA.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "1".repeat(64) },
@@ -304,7 +307,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["erzeugeUebergabePdf", (a) => uebergabePdf.erzeugeUebergabePdf(a, up.id)],
       ["vermieterZustand", (a) => vermieterangaben.vermieterZustand(a)],
       ["listeVermieterangaben", (a) => vermieterangaben.listeVermieterangaben(a)],
-      ["legeVermieterangabenAn", (a) => vermieterangaben.legeVermieterangabenAn(a, { name: "X", anschrift: "X", wohnobjektId: b.objekt.id })],
+      ["legeVermieterangabenAn", (a) => vermieterangaben.legeVermieterangabenAn(a, { name: "X", anschrift: "X" })],
       ["aendereVermieterangaben", (a) => vermieterangaben.aendereVermieterangaben(a, vermieter.id, 1, { name: "X", anschrift: "X" })],
       ["loescheVermieterangaben", (a) => vermieterangaben.loescheVermieterangaben(a, vermieter.id)],
       ["listeMietvertraege (eigenes)", (a) => mietvertraege.listeMietvertraege(a, b.mvA.id)],
@@ -314,6 +317,15 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["verwerfeMietvertragsentwurf", (a) => mietvertraege.verwerfeMietvertragsentwurf(a, mvEntwurf.id)],
       ["kopiereMietvertragsentwurf", (a) => mietvertraege.kopiereMietvertragsentwurf(a, mvEntwurf.id)],
       ["erzeugeMietvertrag", (a) => mietvertraege.erzeugeMietvertrag(a, mvEntwurf.id, 1)],
+      // Paket „eigentuemer“
+      ["listeEigentuemer", (a) => eigentuemer.listeEigentuemer(a)],
+      ["holeEigentuemer", (a) => eigentuemer.holeEigentuemer(a, eig.id)],
+      ["holeEigentuemerSteuerId", (a) => eigentuemer.holeEigentuemerSteuerId(a, eig.id)],
+      ["legeEigentuemerAn", (a) => eigentuemer.legeEigentuemerAn(a, { name: "X", anschrift: "X" })],
+      ["aendereEigentuemer", (a) => eigentuemer.aendereEigentuemer(a, eig.id, 1, { name: "X", anschrift: "X" })],
+      ["loescheEigentuemer", (a) => eigentuemer.loescheEigentuemer(a, eig.id)],
+      ["holeEigentumAmOrt", (a) => eigentum.holeEigentumAmOrt(a, { wohnobjektId: b.objekt.id })],
+      ["setzeEigentumsanteile", (a) => eigentum.setzeEigentumsanteile(a, { wohnobjektId: b.objekt.id }, "", [{ eigentuemerId: eig.id, anteil: "100" }])],
       // Paket „Exposé“
       ["holeExpose", (a) => expose.holeExpose(a, b.wohnungA.id)],
       ["listeExposes", (a) => expose.listeExposes(a)],

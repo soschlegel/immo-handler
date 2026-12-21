@@ -109,13 +109,14 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
 
       {!erzeugt && !e.vermieterVorhanden && (
         <Meldung className="mb-6">
-          Für dieses Wohnobjekt sind keine Vermieter-Angaben hinterlegt; bitte Vermieter und Bankverbindung unten eintragen.{" "}
+          Dieser Einheit ist kein Eigentümer zugeordnet und es sind keine Angaben des Betreibers hinterlegt; bitte
+          Vermieter und Bankverbindung unten eintragen.{" "}
           {darfVerwalten(akteur) ? (
-            <Link href="/einstellungen#vermieter" className="underline underline-offset-4">
-              Vermieter-Angaben in den Einstellungen hinterlegen
+            <Link href={`/wohnungen/${e.mietverhaeltnis.wohnung.id}`} className="underline underline-offset-4">
+              Eigentümer an der Einheit zuordnen
             </Link>
           ) : (
-            "Ein Administrator kann sie in den Einstellungen hinterlegen."
+            "Ein Administrator kann Eigentümer am Objekt oder an der Einheit zuordnen."
           )}
         </Meldung>
       )}
@@ -152,7 +153,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
           </Karte>
         </div>
       ) : (
-        <MietvertragFormular id={e.id} version={e.version} angaben={e.angaben} heute={datumZuEingabe(heute())} />
+        <MietvertragFormular id={e.id} version={e.version} angaben={e.angaben} heute={datumZuEingabe(heute())} konten={e.konten} />
       )}
     </>
   );

@@ -70,7 +70,7 @@ export function VertragsVorschau({ vertrag }: { vertrag: Vertrag }) {
           ))}
         </dd>
       </dl>
-      <p className="text-gedaempft">– nachfolgend „Vermieter“ –</p>
+      <p className="text-gedaempft">{v.parteien.mehrereVermieter ? "– nachfolgend gemeinsam „Vermieter“ –" : "– nachfolgend „Vermieter“ –"}</p>
       <p className="mt-2">und</p>
       <dl className="my-2 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-2">
         {v.parteien.mieter.map((m, i) => (
