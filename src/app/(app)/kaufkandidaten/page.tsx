@@ -1,6 +1,9 @@
 import { Calculator, GitCompareArrows, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AusExposeDialog } from "@/components/kaufrechner/aus-expose-dialog";
+import { darfEingang, listeEingang } from "@/server/dienste/eingang";
+import { formatiereDatum } from "@/lib/datum";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { KANDIDAT_FELDER } from "@/components/kaufrechner/kandidat-felder";
@@ -60,7 +63,12 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
   const akteur = await akteurFuerSeite();
   const sp = (await searchParams) as Suchparameter;
   const filter: Filter = (FILTER.find((f) => f.wert === parameter(sp, "status"))?.wert ?? "kandidaten") as Filter;
-  const [liste, eigentuemer] = await Promise.all([listeKaufkandidaten(akteur, filter), listeEigentuemer(akteur)]);
+  const [liste, eigentuemer, eingang] = await Promise.all([
+    listeKaufkandidaten(akteur, filter),
+    listeEigentuemer(akteur),
+    darfEingang(akteur) ? listeEingang(akteur) : Promise.resolve([]),
+  ]);
+  const eingangEintraege = eingang.map((e) => ({ id: e.id, text: `${e.titel || e.dateiname} (${formatiereDatum(e.erstelltAm)})` }));
 
   // Eingeschränkte Sicht: neue Kandidaten gehören dem eigenen Eigentümer (wie neue Wohnobjekte).
   const eingeschraenkt = istEingeschraenkt(akteur);
@@ -95,6 +103,7 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
                 Vergleichen
               </Link>
             )}
+            {anlegen && <AusExposeDialog eingang={eingangEintraege} eigentuemerFeld={eigentuemerFeld} />}
             {anlegen}
           </div>
         }

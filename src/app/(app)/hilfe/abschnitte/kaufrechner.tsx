@@ -13,7 +13,7 @@ export const Kaufrechner: HilfeAbschnitt = {
       <p>
         Unter <strong>Kaufkandidaten</strong> legen Sie Objekte an, die Sie prüfen oder kaufen möchten – in einem Schritt mit
         Anschrift, Bundesland, Baujahr, erster Einheit (Wohnung oder Haus, Fläche, Zimmer), Kaufpreis, Maklerprovision,
-        Hausgeld, Miete und einem Link zur Anzeige (nur https; die App ruft ihn nie ab). Daraus entsteht das Szenario
+        Hausgeld, Miete und einem Link zur Anzeige (nur https; abgerufen wird er nur auf Knopfdruck, siehe „Exposé auslesen und Vergleichsmiete“). Daraus entsteht das Szenario
         „Angebot“ im Kaufrechner. Ein Kandidat ist ein gewöhnliches Wohnobjekt: Dokumente, Fotos, Energieausweis,
         Kontakte (z. B. der Makler) und Aufgaben („Besichtigung am …“) hängen Sie wie gewohnt an.
       </p>

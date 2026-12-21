@@ -19,6 +19,7 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { istEingeschraenkt, rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
+import { listeAuslesevorschlaege } from "@/server/dienste/auslesevorschlaege";
 import { holeSzenario, listeSzenarien } from "@/server/dienste/szenarien";
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
 
@@ -49,6 +50,7 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
   const daten = gewaehlt ? await holeSzenario(akteur, gewaehlt.id) : null;
   const kandidat = objekt.status !== "BESTAND";
   const uebernehmen = akteur.art === "sitzung" && (istEingeschraenkt(akteur) ? schreiben : darfVerwalten(akteur));
+  const offen = (await listeAuslesevorschlaege(akteur, { wohnobjektId: id, nurOffen: true })).eintraege.filter((v) => v.status === "OFFEN");
 
   const neu = schreiben ? (
     <FormularDialog
@@ -79,7 +81,7 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
       />
-      <ObjektReiter wohnobjektId={id} aktiv="rechner" />
+      <ObjektReiter wohnobjektId={id} aktiv="rechner" kandidat={istKandidat(objekt.status)} />
       {kandidat && (
         <KandidatLeiste
           objekt={{ id: objekt.id, version: objekt.version, status: objekt.status, anzeigeUrl: objekt.anzeigeUrl, angebotspreisCent: objekt.angebotspreisCent }}
@@ -89,6 +91,15 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
         />
       )}
 
+      {offen.length > 0 && (
+        <p role="status" className="mb-4 rounded-xl border border-warnung/40 bg-warnung-weich p-3 text-sm text-warnung">
+          {offen.length === 1 ? "Ein Vorschlag" : `${offen.length} Vorschläge`} aus {offen.some((v) => v.art === "EXPOSE") ? "einem Exposé" : "einem Mietspiegel"} warten auf Prüfung
+          {offen.some((v) => v.quelle === "ASSISTENT") && " (von einem Assistenten eingetragen)"}:{" "}
+          <Link href={`/wohnobjekte/${id}/vorschlaege/${offen[0].id}`} className="font-medium underline underline-offset-4">
+            prüfen und übernehmen
+          </Link>
+        </p>
+      )}
       {!daten || !gewaehlt ? (
         <LeererZustand icon={Calculator} titel="Noch kein Szenario" text="Ein Szenario hält Kaufpreis, Finanzierung und Miete fest; das Ergebnis rechnet beim Tippen mit." aktion={neu} />
       ) : (

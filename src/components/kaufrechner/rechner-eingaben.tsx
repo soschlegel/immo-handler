@@ -20,6 +20,7 @@ import {
   type ObjektRahmen,
   type SzenarioNutzung,
 } from "@/lib/kaufrechner";
+import { MieteEingaben } from "./miete-vergleich";
 import { Zahlfeld } from "./zahlfeld";
 
 function Abschnitt({ titel, children, aktion }: { titel: string; children: ReactNode; aktion?: ReactNode }) {
@@ -171,7 +172,9 @@ export function RechnerEingaben({
             hinweis={rahmen.baujahr ? `Vorgabe aus Baujahr ${rahmen.baujahr}` : "Baujahr fehlt – Vorgabe 2,00 %"}
           />
         </Abschnitt>
-      ) : (
+      ) : null}
+      {nutzung === "VERMIETUNG" && <MieteEingaben eingaben={eingaben} setEingaben={setEingaben} rahmen={rahmen} />}
+      {nutzung === "VERMIETUNG" ? null : (
         <Abschnitt titel="Eigennutzung">
           <Zahlfeld beschriftung="Bisherige Kaltmiete im Monat" art="euro" wert={eig.ersparteMieteMonatCent} onWert={(v) => setEig({ ersparteMieteMonatCent: z(v) })} hinweis="entfällt nach dem Kauf" />
           <Zahlfeld

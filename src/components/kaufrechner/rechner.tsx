@@ -13,6 +13,7 @@ import { Meldung } from "@/components/ui/meldung";
 import { cn } from "@/lib/cn";
 import { passeDarlehen1An, rechneSzenario, type Eingaben, type ObjektRahmen, type SzenarioNutzung } from "@/lib/kaufrechner";
 import { RechnerEingaben } from "./rechner-eingaben";
+import { KurzLeiste } from "./kurz-leiste";
 import { RechnerErgebnis } from "./rechner-ergebnis";
 
 export interface RechnerSzenario {
@@ -58,7 +59,8 @@ export function Rechner({ szenario, rahmen, schreiben, stichtag }: { szenario: R
     });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 pb-20 lg:pb-0">
+      <KurzLeiste ergebnis={ergebnis} />
       <div className="flex flex-col gap-3 rounded-xl border border-rand bg-flaeche p-4 shadow-karte sm:flex-row sm:items-end">
         <Formularfeld id="szenario-name" beschriftung="Szenario" className="min-w-0 flex-1">
           <Eingabefeld
@@ -101,7 +103,7 @@ export function Rechner({ szenario, rahmen, schreiben, stichtag }: { szenario: R
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start">
         <RechnerEingaben eingaben={eingaben} setEingaben={setEingaben} nutzung={nutzung} rahmen={rahmen} nurLesen={!schreiben} />
-        <div className="lg:sticky lg:top-4">
+        <div id="ergebnis" className="scroll-mt-4 lg:sticky lg:top-4">
           <RechnerErgebnis ergebnis={ergebnis} onDarlehenAnpassen={schreiben ? () => setEingaben(passeDarlehen1An(eingaben, rahmen)) : undefined} />
         </div>
       </div>

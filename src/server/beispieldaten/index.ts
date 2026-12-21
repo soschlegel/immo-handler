@@ -9,6 +9,7 @@ import { db } from "@/server/db";
 import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
 import { registriereAlleJobArten } from "@/server/jobs/arten";
 import { legeBelegeAn } from "./belege";
+import { legeKauf2BeispieleAn } from "./kauf2";
 import { KENN_OBJEKT, legeBestandAn } from "./bestand";
 import { legeBeispielEigentuemerAn } from "./eigentuemer";
 import { legeBeispielZugangAn } from "./zugang";
@@ -32,6 +33,8 @@ export interface BeispielStand {
   exposeWohnung: string;
   /** Kaufkandidat mit zwei Szenarien (Paket „kaufrechner“). */
   kaufkandidat: string;
+  /** Offener Exposé-Vorschlag am Kaufkandidaten (Paket „kauf2“). */
+  exposeVorschlag: string | null;
   mieterin: { email: string; passwort: string };
 }
 
@@ -58,10 +61,12 @@ async function leseStand(neu: boolean): Promise<BeispielStand> {
   const vertrag = await db.mietvertragsentwurf.findFirstOrThrow({ where: { mietverhaeltnis: { wohnung: { wohnobjektId: objekt.id } } }, select: { id: true } });
   const expose = await db.expose.findFirstOrThrow({ where: { wohnung: { bezeichnung: "Whg. 2" } }, select: { wohnungId: true } });
   const kandidat = await db.wohnobjekt.findFirstOrThrow({ where: { name: KENN_KANDIDAT_ETW }, select: { id: true } });
+  const vorschlag = await db.auslesevorschlag.findFirst({ where: { wohnobjektId: kandidat.id, art: "EXPOSE" }, orderBy: { erstelltAm: "desc" }, select: { id: true } });
   return {
     neu,
     exposeWohnung: expose.wohnungId,
     kaufkandidat: kandidat.id,
+    exposeVorschlag: vorschlag?.id ?? null,
     wohnobjekt: objekt.id,
     wohnung: wohnung.id,
     mietverhaeltnis: mv.id,
@@ -85,6 +90,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeBeispielEigentuemerAn(a);
     await legeBeispielZugangAn(a);
     await legeKaufkandidatenAn(a);
+    await legeKauf2BeispieleAn(a);
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
@@ -97,6 +103,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeExposeAn(a);
   await legeBelegeAn(a, new Date().getFullYear());
   await legeKaufkandidatenAn(a);
+  await legeKauf2BeispieleAn(a);
   await arbeiteJobsAb();
   return leseStand(true);
 }

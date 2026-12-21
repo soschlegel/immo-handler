@@ -2,6 +2,37 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (kauf2)
+
+### Neu
+
+- **Exposé auslesen (Kaufrechner Stufe 2).** Reiter „Exposé“ am Kaufkandidaten: Verkaufs-Exposés (neue
+  Dokumentkategorie „Verkaufs-Exposé“) hochladen, vom Handy teilen oder „Aus Exposé anlegen“ (Datei oder Eintrag im
+  Eingang; im Eingang „Als Kaufkandidat“). „Exposé auslesen“ schickt das Dokument an die KI; das Ergebnis ist ein
+  **Vorschlag** mit Fundstelle je Angabe. Prüf-Dialog: Vorschlag neben dem heutigen Wert, je Angabe ankreuzbar
+  (vorangekreuzt nur, wo heute leer), „Übernehmen“ schreibt in einem Zug Objekt, erste Einheit, Energieausweis,
+  Anbieter als Kontakt und Hauptszenario; erledigte Vorschläge bleiben sichtbar.
+- **Assistent über MCP:** `create_exposevorschlag` (auch REST `POST /api/v1/exposevorschlaege`) legt einen Vorschlag an –
+  am Kandidaten oder als neuer Kandidat „Zu prüfen“; gekennzeichnet „von Assistent eingetragen – bitte prüfen“.
+- **Anzeige abrufen:** einmaliger Abruf des hinterlegten Anzeige-Links auf Knopfdruck mit strengen Schutzregeln
+  (nur öffentliche https-Adressen, robots.txt, ehrlicher User-Agent, keine Umgehung von Sperren, 10 s, 3 MB, je Kandidat
+  alle 10 Minuten); große Portale lehnen meist ab – dann als PDF speichern und hochladen.
+- **Ortsübliche Vergleichsmiete** als Spanne je m² am Wohnobjekt bzw. an der Einheit, von Hand oder per KI aus einem
+  hochgeladenen Mietspiegel (neue Kategorie „Mietspiegel“); Schalter „Mietpreisbremse gilt hier“ und „abgesenkte
+  Kappungsgrenze 15 %“. Im Kaufrechner die Gruppe „Miete im Vergleich“ (Einordnung, zulässige Miete nach §§ 556d–556f
+  BGB mit Warnung, Kappungsgrenze bei vermietet gekauften Objekten); an der Einheit die Karte „Miete im Vergleich“.
+- REST/MCP: Vergleichsmiete-Felder an `wohnobjekte`/`wohnungen`, `get_szenario` mit `mieteVergleich`,
+  `dokumente/{id}/expose-auslesen` und `/vergleichsmiete-vorschlagen` (nur REST, nicht MCP).
+
+### Geändert
+
+- Kaufrechner am Handy: schmale, mitlaufende Kurzzusammenfassung (Monatsrate, Überschuss bzw. Belastung, nötige
+  Miete) am unteren Rand, ein Tipp springt zum Ergebnis.
+- Reiter „Kaufrechner“ (und „Exposé“) erscheinen nicht mehr für Personen, denen nur einzelne Einheiten eines Objekts
+  gehören (vorher Link auf eine 404-Seite).
+- Datenschutzerklärung Fassung 9: Abruf einer vom Nutzer angegebenen Anzeige (IP-Adresse des Servers geht an den
+  Anbieter der Seite), Exposé und Mietspiegel an die KI.
+
 ## 0.2.43 – 21.12.2026
 
 ### Neu

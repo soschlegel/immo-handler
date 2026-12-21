@@ -110,7 +110,7 @@ export function notizAbsatz(d: ExposeDaten, heute: string): string | null {
 
 function energieText(d: ExposeDaten): string | null {
   const teile = [
-    d.energieausweisArt ? `${ENERGIEAUSWEIS_ART_TEXT[d.energieausweisArt]}sausweis` : null,
+    d.energieausweisArt ? ENERGIEAUSWEIS_ART_TEXT[d.energieausweisArt] : null,
     d.energieKennwert != null ? `${String(d.energieKennwert).replace(".", ",")} kWh/(m²·a)` : null,
     d.energieEffizienzklasse ? `Klasse ${d.energieEffizienzklasse}` : null,
     d.energietraeger ?? null,

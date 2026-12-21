@@ -3,7 +3,7 @@
 // Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
 // abschließen, Exposé (Foto, Angaben, Energieausweis, PDF), Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als
 // selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Belege nach Jahr (Mappe, Sicht, ZIP), lange
-// Buchungsbeschreibung auf- und zuklappen (390 px), Einladungslink für den Mieter, Anmeldung als
+// Buchungsbeschreibung auf- und zuklappen (390 px), Kandidat aus Exposé mit Vorschlag und Vergleichsmiete, Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
@@ -450,6 +450,61 @@ test("Kaufkandidat anlegen, Szenario rechnen, nötige Miete sehen, Status änder
   await expect(page.getByRole("button", { name: "Gekauft – in den Bestand übernehmen" })).toHaveCount(0);
   await page.goto("/wohnobjekte");
   await expect(page.getByRole("heading", { name: kandidat })).toBeVisible();
+});
+
+test("Kandidat aus Exposé anlegen, Vorschlag eines Assistenten prüfen und zwei Felder übernehmen, Vergleichsmiete mit Warnung im Rechner", async ({ page, request }) => {
+  await alsAdmin(page);
+  // Kandidat aus einer Exposé-Datei
+  await page.goto("/kaufkandidaten");
+  await page.getByRole("button", { name: "Aus Exposé anlegen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Kaufkandidat aus Exposé" });
+  await dialog.locator('input[type="file"]').setInputFiles({ name: `expose-${lauf}.txt`, mimeType: "text/plain", buffer: Buffer.from(`Exposé ${lauf}\nKaufpreis 199.000 €\nWohnfläche 72,5 m²\n`, "utf8") });
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(page).toHaveURL(/\/wohnobjekte\/[^/]+\/vorschlaege$/);
+  const objektId = new URL(page.url()).pathname.split("/")[2];
+  await expect(page.getByRole("link", { name: "Exposé", exact: true }).first()).toBeVisible();
+
+  // Schreib-Key anlegen und als „Assistent“ über REST einen Vorschlag eintragen
+  await page.goto("/einstellungen/schnittstellen");
+  await page.getByRole("button", { name: "API-Key anlegen" }).first().click();
+  const keyDialog = page.getByRole("dialog", { name: "API-Key anlegen" });
+  await feld(keyDialog, "Name").fill(`Assistent ${lauf}`);
+  await feld(keyDialog, "Rechte").selectOption("WRITE");
+  await keyDialog.getByRole("button", { name: "Key anlegen" }).click();
+  const key = await keyDialog.getByLabel("API-Key").inputValue();
+  const antwort = await request.post("/api/v1/exposevorschlaege", {
+    headers: { authorization: `Bearer ${key}` },
+    data: { wohnobjektId: objektId, daten: { ort: "Leipzig", wohnflaecheQm: 72.5, kaufpreisCent: 19_900_000, fundstellen: { wohnflaecheQm: "Wohnfläche 72,5 m²" } } },
+  });
+  expect(antwort.status()).toBe(201);
+
+  // Prüfen: nur Ort und Wohnfläche übernehmen
+  await page.goto(`/wohnobjekte/${objektId}/vorschlaege`);
+  await page.getByRole("link", { name: "Prüfen und übernehmen" }).click();
+  await expect(page.getByText("Von einem Assistenten oder Programm eingetragen")).toBeVisible();
+  await expect(page.getByText("„Wohnfläche 72,5 m²“")).toBeVisible();
+  for (const box of await page.getByRole("checkbox").all()) await box.uncheck();
+  await page.getByRole("checkbox", { name: /^Ort/ }).check();
+  await page.getByRole("checkbox", { name: /^Wohnfläche/ }).check();
+  await page.getByRole("button", { name: "Übernehmen", exact: true }).click();
+  await expect(page).toHaveURL(/\/rechner/);
+  await expect(page.getByText("00000 Leipzig")).toBeVisible();
+
+  // Vergleichsmiete mit Mietpreisbremse; zu hohe Miete → Warnung im Rechner
+  await page.goto(`/wohnobjekte/${objektId}`);
+  await page.getByRole("button", { name: "Vergleichsmiete eintragen" }).click();
+  const vm = page.getByRole("dialog", { name: "Ortsübliche Vergleichsmiete" });
+  await feld(vm, "Vergleichsmiete von (je m²)").fill("8");
+  await feld(vm, "bis (je m²)").fill("10");
+  await feld(vm, "Mittelwert (je m², optional)").fill("9");
+  await vm.getByLabel("Mietpreisbremse gilt hier").check();
+  await vm.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(vm).toBeHidden();
+  await page.goto(`/wohnobjekte/${objektId}/rechner`);
+  await page.getByLabel("Kaltmiete im Monat (€)").fill("2.000");
+  const miete = page.getByRole("region", { name: "Miete im Vergleich" });
+  await expect(miete.getByRole("alert")).toContainText("über der zulässigen Miete");
+  await expect(miete).toContainText("717,75");
 });
 
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {

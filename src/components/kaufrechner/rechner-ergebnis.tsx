@@ -4,36 +4,14 @@
 // oben der Hinweis, dass es eine Überschlagsrechnung ist.
 
 import { AlertTriangle } from "lucide-react";
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
-import { cn } from "@/lib/cn";
 import type { Ergebnis, Umkehr } from "@/lib/kaufrechner";
 import { formatiereCent, formatiereFaktor, formatiereLaufzeit, formatiereMonat, formatiereProzent } from "@/lib/kaufrechner/format";
+import { MieteVergleichGruppe, noetigZusatz } from "./miete-vergleich";
+import { Gruppe, Wert } from "./ergebnis-bausteine";
 import { Stresstest } from "./stresstest";
 import { Tilgungsplan } from "./tilgungsplan";
-
-export function Gruppe({ titel, annahme, children, className }: { titel: string; annahme?: string; children: ReactNode; className?: string }) {
-  return (
-    <section className={cn("rounded-xl border border-rand bg-flaeche p-4 shadow-karte", className)} aria-label={titel}>
-      <h3 className="mb-3 text-sm font-semibold tracking-tight">{titel}</h3>
-      <dl className="flex flex-col divide-y divide-rand text-sm">{children}</dl>
-      {annahme && <p className="mt-3 text-xs text-gedaempft">So gerechnet: {annahme}</p>}
-    </section>
-  );
-}
-
-export function Wert({ name, wert, stark, ton, erklaerung }: { name: ReactNode; wert: ReactNode; stark?: boolean; ton?: "gut" | "schlecht"; erklaerung?: string }) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5">
-      <dt className="text-gedaempft">
-        {name}
-        {erklaerung && <span className="block text-xs">{erklaerung}</span>}
-      </dt>
-      <dd className={cn("ml-auto text-right tabular-nums", stark && "text-base font-semibold", ton === "gut" && "text-erfolg", ton === "schlecht" && "text-fehler")}>{wert}</dd>
-    </div>
-  );
-}
 
 const vorzeichen = (cent: number) => (cent > 0 ? "gut" : cent < 0 ? "schlecht" : undefined);
 
@@ -103,12 +81,14 @@ export function RechnerErgebnis({ ergebnis, onDarlehenAnpassen }: { ergebnis: Er
 
         {u && (
           <Gruppe titel="Umkehrfragen" annahme={annahmen.umkehr} className="border-akzent/40">
-            <Wert name="Nötige Kaltmiete (nach Steuern ± 0)" wert={umkehrText(u.noetigeMieteNachSteuern, " im Monat")} stark />
+            <Wert name="Nötige Kaltmiete (nach Steuern ± 0)" wert={umkehrText(u.noetigeMieteNachSteuern, " im Monat")} stark erklaerung={noetigZusatz(ergebnis.mieteVergleich) ?? undefined} />
             <Wert name="Nötige Kaltmiete (vor Steuern ± 0)" wert={umkehrText(u.noetigeMieteVorSteuern, " im Monat")} />
             <Wert name="Höchster Kaufpreis (nach Steuern ± 0)" wert={umkehrText(u.hoechsterKaufpreisNachSteuern)} stark />
             <Wert name="Höchster Kaufpreis (vor Steuern ± 0)" wert={umkehrText(u.hoechsterKaufpreisVorSteuern)} />
           </Gruppe>
         )}
+
+        {ergebnis.mieteVergleich && <MieteVergleichGruppe m={ergebnis.mieteVergleich} annahme={annahmen.miete} />}
 
         {e && (
           <Gruppe titel="Eigennutzung" annahme={annahmen.eigennutzung}>

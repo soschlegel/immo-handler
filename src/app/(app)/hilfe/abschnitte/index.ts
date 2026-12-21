@@ -13,6 +13,7 @@ import { Eigentuemer } from "./eigentuemer";
 import { EingeschraenkterZugang } from "./eingeschraenkter-zugang";
 import { EmailsGmail } from "./emails-gmail";
 import { Expose } from "./expose";
+import { ExposeVergleichsmiete } from "./expose-vergleichsmiete";
 import { Kaufrechner } from "./kaufrechner";
 import { Finanzen } from "./finanzen";
 import { Haeuser } from "./haeuser";
@@ -44,6 +45,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Finanzen,
   Belege,
   Kaufrechner,
+  ExposeVergleichsmiete,
   AufgabenVertraege,
   MieterZugang,
   ZaehlerUebergabe,

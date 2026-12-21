@@ -1,7 +1,7 @@
 "use client";
 
 // Leiste eines Kaufkandidaten (Paket „kaufrechner“): Status mit einem Klick, „Verworfen“ mit optionaler Notiz, Link zur
-// Anzeige (nie abgerufen) und „Gekauft – in den Bestand übernehmen“ (nur wer darf; die Seite entscheidet).
+// Anzeige (abgerufen nur unter „Exposé“ auf Knopfdruck, Paket „kauf2“) und „Gekauft – in den Bestand übernehmen“ (nur wer darf; die Seite entscheidet).
 
 import { ExternalLink } from "lucide-react";
 import { useActionState } from "react";

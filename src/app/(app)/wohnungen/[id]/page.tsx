@@ -29,11 +29,13 @@ import { formatiereEuro } from "@/lib/geld";
 import { EINHEIT_ART_TEXT, einheitText, istEinheitArt, nutzungAm } from "@/lib/nutzung";
 import { aktuelles } from "@/lib/zeitraum";
 import { rechteAmOrt } from "@/server/access/sicht";
+import { holeMieteImVergleich } from "@/server/dienste/vergleichsmiete";
+import { MieteImVergleichKarte } from "@/components/kaufrechner/vergleichsmiete-karten";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
-import { listeDokumente } from "@/server/dienste/dokumente";
+import { listeDokumente, listeDokumenteGefiltert } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 import { holeWohnung } from "@/server/dienste/wohnungen";
 import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
@@ -77,6 +79,12 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
   const was = einheitText(w.art);
   const stellplatz = w.art === "STELLPLATZ";
   const versteckt = { id: w.id, baseVersion: String(w.version) };
+  // Paket „kauf2“: Miete im Vergleich zur ortsüblichen Vergleichsmiete (nur einfache Werte an die Karte).
+  const [mieteVergleich, mietspiegelListe] = await Promise.all([
+    holeMieteImVergleich(akteur, w.id),
+    listeDokumenteGefiltert(akteur, { ort: { art: "wohnung", id: w.id }, kategorie: "MIETSPIEGEL" }),
+  ]);
+  const mietspiegelDoks = mietspiegelListe.eintraege.map((d) => ({ id: d.id, titel: d.titel }));
   const [abrechnungen, dokumente, auswahl, emails] = await Promise.all([
     listeAbrechnungen(akteur, { wohnungId: w.id }),
     listeDokumente(akteur, { art: "wohnung", id: w.id }),
@@ -250,6 +258,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
         </KarteInhalt>
       </Karte>
       <EigentumKarte akteur={akteur} ort={{ wohnungId: w.id }} />
+      {!stellplatz && <MieteImVergleichKarte m={mieteVergleich} schreiben={schreiben} mietspiegel={mietspiegelDoks} />}
       <div className="min-w-0 lg:col-span-2">
         <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnung", id: w.id }} />
       </div>

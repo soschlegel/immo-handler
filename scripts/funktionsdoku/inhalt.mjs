@@ -126,6 +126,14 @@ export function schreibeInhalt(s, { version, stand }) {
     ]);
     s.bild("kaufrechner", 430);
     s.bild("vergleich", 300);
+    s.absatz(
+      "Angaben aus einem Verkaufs-Exposé muss niemand abtippen: Das Exposé als PDF hochladen, vom Handy teilen oder von einem KI-Assistenten eintragen lassen; die KI liest Anschrift, Fläche, Kaufpreis, Hausgeld, Miete, Energieangaben und Anbieter aus. Jede Angabe erscheint mit ihrer Fundstelle neben dem heutigen Wert und wird erst übernommen, wenn ein Mensch sie ankreuzt. Ein hinterlegter Anzeige-Link lässt sich auf Knopfdruck abrufen – ehrlich gekennzeichnet und nur, wo die Seite es erlaubt.",
+    );
+    s.bild("expose-pruefen", 430);
+    s.punkte([
+      "Ortsübliche Vergleichsmiete als Spanne am Objekt oder an der Einheit, von Hand oder per KI aus einem hochgeladenen Mietspiegel.",
+      "Im Rechner: geplante Miete je m² gegenüber der Spanne, zulässige Miete nach der Mietpreisbremse mit Warnung, bei vermietet gekauften Objekten die Kappungsgrenze und ab wann die nötige Miete erreichbar wäre. Überschlag, keine Rechtsberatung.",
+    ]);
   });
 
   // ── Aufgaben, Verträge ────────────────────────────────────────────────────

@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
 import { KiSendenKnopf } from "@/components/dokumente/ki-senden-knopf";
+import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
+import { starteExposeAuslesenAktion, starteVergleichsmieteAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
 import { TextQuelleAbzeichen, TexterkennungTeil } from "@/components/dokumente/texterkennung-teil";
 import { dokumentBearbeitenFelder, dokumentWerte, groesseText, KATEGORIE_BEZEICHNUNG, KI_STATUS } from "@/components/dokumente/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -84,6 +86,8 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
   const tiff = istTiff(d.mimeTyp);
   const vorschau = tiff && (await ladeSharp()) ? `/api/dokumente/${d.id}/vorschau` : null;
   const kiPlan = planeKiSenden(d, endpunktFaehigkeit(kiEinrichtung.wirksam));
+  // Paket „kauf2“: Exposé und Mietspiegel an einem Wohnobjekt bzw. einer Einheit – eigene Knöpfe statt Abrechnungs-KI.
+  const kauf2Ort = d.wohnobjekt?.id ?? d.wohnung?.wohnobjekt.id ?? null;
 
   return (
     <>
@@ -183,6 +187,32 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
             />
           </KarteInhalt>
         </Karte>
+        {kauf2Ort && (d.kategorie === "KAUFEXPOSE" || d.kategorie === "MIETSPIEGEL") ? (
+          <Karte className="self-start">
+            <KarteKopf titel={d.kategorie === "KAUFEXPOSE" ? "Exposé auslesen" : "Vergleichsmiete vorschlagen"} />
+            <KarteInhalt className="space-y-3 text-sm">
+              <p className="text-gedaempft">
+                {d.kategorie === "KAUFEXPOSE"
+                  ? "Die KI liest Anschrift, Fläche, Kaufpreis, Hausgeld, Miete, Energieangaben und Anbieter aus. Sie prüfen jede Angabe und übernehmen, was stimmt."
+                  : "Die KI liest die passende Spanne aus dem Mietspiegel ab (mit Ort, Baujahr, Fläche, Zimmern und Lage der Einheit, ohne Angaben zu Personen). Sie prüfen und übernehmen."}
+              </p>
+              {rechte.ki && (
+                <AktionsKnopf
+                  aktion={d.kategorie === "KAUFEXPOSE" ? starteExposeAuslesenAktion : starteVergleichsmieteAktion}
+                  versteckt={{ id: d.id, wohnobjektId: kauf2Ort, ...(d.wohnung ? { wohnungId: d.wohnung.id } : {}) }}
+                  text={d.kategorie === "KAUFEXPOSE" ? "Exposé auslesen" : `Vergleichsmiete vorschlagen${d.wohnung ? ` (${d.wohnung.bezeichnung})` : ""}`}
+                  laeuftText="Wird gesendet …"
+                  icon="ki"
+                  gesperrt={!kiEinrichtung.verfuegbar ? "Keine KI eingerichtet (Einstellungen › Automatik › KI)." : kiPlan.ok ? null : kiPlan.meldung}
+                />
+              )}
+              <p className="text-xs text-gedaempft">{kiSendenSatz(kiPlan, kiEinrichtung.auswerter)}</p>
+              <Link href={`/wohnobjekte/${kauf2Ort}/vorschlaege`} className="inline-block text-akzent underline-offset-4 hover:underline">
+                Zu den Vorschlägen
+              </Link>
+            </KarteInhalt>
+          </Karte>
+        ) : (
         <Karte className="self-start">
           <KarteKopf
             titel="KI-Auswertung"
@@ -223,6 +253,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
             <p className="text-xs text-gedaempft">{kiSendenSatz(kiPlan, kiEinrichtung.auswerter)}</p>
           </KarteInhalt>
         </Karte>
+        )}
         <Karte className="lg:col-span-2">
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-semibold tracking-tight">

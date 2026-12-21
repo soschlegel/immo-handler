@@ -8,7 +8,7 @@ import { FELD_KLASSEN } from "@/components/ui/felder";
 import { cn } from "@/lib/cn";
 import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 
-function DateiFeld({ fehler }: { fehler: Record<string, string> }) {
+export function DateiFeld({ fehler }: { fehler: Record<string, string> }) {
   const id = useId();
   return (
     <>
@@ -38,27 +38,36 @@ function DateiFeld({ fehler }: { fehler: Record<string, string> }) {
   );
 }
 
-/** Knopf „Dokument hochladen“ mit Dialog; der Ort steckt in `ort` („art:id“). */
+/**
+ * Knopf „Dokument hochladen“ mit Dialog; der Ort steckt in `ort` („art:id“). Mit `kategorie` ist die Kategorie fest
+ * (Paket „kauf2“: Verkaufs-Exposé, Mietspiegel) und gehört nicht in `felder`.
+ */
 export function UploadDialog({
   aktion,
   felder,
   ort,
   beschreibung,
+  kategorie,
+  knopf = "Hochladen",
+  titel = "Dokument hochladen",
 }: {
   aktion: Aktion;
   felder: FeldDefinition[];
   ort: string;
   beschreibung?: string;
+  kategorie?: string;
+  knopf?: string;
+  titel?: string;
 }) {
   return (
     <FormularDialog
-      knopf="Hochladen"
+      knopf={knopf}
       icon="plus"
-      titel="Dokument hochladen"
+      titel={titel}
       beschreibung={beschreibung}
       aktion={aktion}
       felder={felder}
-      versteckt={{ ort }}
+      versteckt={kategorie ? { ort, kategorie } : { ort }}
       absenden="Hochladen"
       zusatz={(fehler) => <DateiFeld fehler={fehler} />}
     />

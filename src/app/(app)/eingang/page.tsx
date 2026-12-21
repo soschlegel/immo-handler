@@ -18,6 +18,7 @@ import { AUFBEWAHRUNG_TAGE, istTeilenStatus, TEILEN_STATUS } from "@/lib/eingang
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeOrte } from "@/server/dienste/dokumente";
 import { darfEingang, listeEingang } from "@/server/dienste/eingang";
+import { legeKandidatAusExposeAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
 import { ordneZuAktion, verwerfeAktion } from "./aktionen";
 
 export const metadata: Metadata = { title: "Eingang" };
@@ -139,6 +140,15 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       werte={{ titel: e.titel ?? "", kategorie: "SONSTIGES" }}
                       versteckt={{ id: e.id }}
                       absenden="Zuordnen"
+                    />
+                    <FormularDialog
+                      knopf="Als Kaufkandidat"
+                      titel="Als Kaufkandidat anlegen"
+                      beschreibung="Legt einen Kaufkandidaten „Zu prüfen“ an und hängt diese Datei als Verkaufs-Exposé daran; danach „Exposé auslesen“."
+                      aktion={legeKandidatAusExposeAktion}
+                      felder={[]}
+                      versteckt={{ eingangId: e.id }}
+                      absenden="Anlegen"
                     />
                     <FormularDialog
                       knopf="Verwerfen"

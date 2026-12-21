@@ -25,11 +25,13 @@ import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { einheitText } from "@/lib/nutzung";
-import { istEingeschraenkt, rechteAmOrt } from "@/server/access/sicht";
+import { darfAmOrt, istEingeschraenkt, rechteAmOrt } from "@/server/access/sicht";
+import { listeAuslesevorschlaege } from "@/server/dienste/auslesevorschlaege";
+import { VergleichsmieteObjektKarte } from "@/components/kaufrechner/vergleichsmiete-karten";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
-import { listeDokumente } from "@/server/dienste/dokumente";
+import { listeDokumente, listeDokumenteGefiltert } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
@@ -50,6 +52,14 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
   // Eingeschränkte Sicht (Paket „zugang“): Knöpfe nach dem Recht an diesem Objekt (Hülle und Freigabe „lesen“: keine).
   const rechte = await rechteAmOrt(akteur, { wohnobjektId: objekt.id });
   const schreiben = rechte.schreiben;
+  // Paket „kauf2“: Kaufrechner, Vorschläge und Vergleichsmiete gehören zu den Einträgen am Objekt (nicht zur Hülle).
+  const eintraegeLesbar = await darfAmOrt(akteur, { wohnobjektId: objekt.id }, "lesen");
+  const [mietspiegel, offeneVorschlaege] = eintraegeLesbar
+    ? await Promise.all([
+        listeDokumenteGefiltert(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, mitUntergeordneten: true, kategorie: "MIETSPIEGEL" }),
+        listeAuslesevorschlaege(akteur, { wohnobjektId: objekt.id, nurOffen: true }),
+      ])
+    : [null, null];
   // Paket „kaufrechner“: Kaufkandidat oder verworfen – Leiste mit Status und Übernahme in den Bestand.
   const kandidat = objekt.status !== "BESTAND";
   const szenarien = kandidat ? (await listeSzenarien(akteur, { wohnobjektId: objekt.id }).catch(() => ({ eintraege: [] }))).eintraege : [];
@@ -106,7 +116,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
         }
       />
 
-      <ObjektReiter wohnobjektId={objekt.id} aktiv="uebersicht" />
+      <ObjektReiter wohnobjektId={objekt.id} aktiv="uebersicht" eintraege={eintraegeLesbar} kandidat={istKandidat(objekt.status)} />
       {kandidat && (
         <KandidatLeiste
           objekt={{ id: objekt.id, version: objekt.version, status: objekt.status, anzeigeUrl: objekt.anzeigeUrl, angebotspreisCent: objekt.angebotspreisCent }}
@@ -147,6 +157,26 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
 
           <WerSiehtKarte akteur={akteur} wohnobjektId={objekt.id} />
+
+          {eintraegeLesbar && (
+            <VergleichsmieteObjektKarte
+              objekt={{
+                id: objekt.id,
+                version: objekt.version,
+                vergleichsmieteVonCent: objekt.vergleichsmieteVonCent,
+                vergleichsmieteBisCent: objekt.vergleichsmieteBisCent,
+                vergleichsmieteMittelCent: objekt.vergleichsmieteMittelCent,
+                vergleichsmieteQuelle: objekt.vergleichsmieteQuelle,
+                vergleichsmieteStand: objekt.vergleichsmieteStand,
+                vergleichsmieteDokumentId: objekt.vergleichsmieteDokumentId,
+                mietpreisbremse: objekt.mietpreisbremse,
+                kappungsgrenze15: objekt.kappungsgrenze15,
+              }}
+              mietspiegel={(mietspiegel?.eintraege ?? []).map((d) => ({ id: d.id, titel: d.titel }))}
+              schreiben={schreiben}
+              offeneVorschlaege={offeneVorschlaege?.gesamt ?? 0}
+            />
+          )}
 
           <EnergieausweisAmObjekt akteur={akteur} wohnobjektId={objekt.id} baujahr={objekt.baujahr} />
 
