@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (eigentuemer)
+## 0.2.39 – 21.12.2026
 
 Mehrere Eigentümer bzw. Vermieter: Immobilien Dritter mitverwalten, Miteigentum in Prozent (Teil 1; der Zugang für
 Eigentümer selbst folgt als Teil 2).
