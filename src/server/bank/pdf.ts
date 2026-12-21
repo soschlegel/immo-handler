@@ -69,7 +69,7 @@ export async function bankPdf(d: BankPdfDaten): Promise<Buffer> {
         { titel: "Betrag", anteil: 3, ausrichtung: "right" },
         { titel: "Sollzins", anteil: 2, ausrichtung: "right" },
         { titel: "Tilgung bzw. Rate", anteil: 3, ausrichtung: "right" },
-        { titel: "Zinsbindung", anteil: 2, ausrichtung: "right" },
+        { titel: "Bindung", anteil: 2, ausrichtung: "right" },
         { titel: "Monatsrate", anteil: 3, ausrichtung: "right" },
       ],
       zeilen: d.darlehen,
