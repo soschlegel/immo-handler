@@ -105,7 +105,7 @@ export function schreibeInhalt(s, { version, stand }) {
     );
     s.bild("finanzen", 430);
     s.absatz(
-      "Unter „Belege“ liegt je Jahr eine Jahresmappe – für alle Objekte, ein Haus oder eine einzelne Wohnung: Buchungen, Rechnungen, Abrechnungen, Bescheide und Korrespondenz nach Art und Datum, mit Summen, § 35a-Beträgen samt Lohnanteil und Hinweisen auf Lücken wie Ausgaben ohne Beleg. Die Rechnung vom Dezember, bezahlt im Januar, steht im Jahr der Zahlung. Für den Steuerberater gibt es die Auswahl als ZIP (Ordner je Art, Übersicht als PDF und CSV) oder als ein Sammel-PDF mit Deckblatt, Übersicht und allen Belegen.",
+      "Unter „Belege“ liegt je Jahr eine Jahresmappe – für alle Objekte, ein Haus oder eine einzelne Wohnung: Buchungen, Rechnungen, Abrechnungen, Bescheide und Korrespondenz nach Art und Datum, mit Summen, § 35a-Beträgen samt Lohnanteil und Hinweisen auf Lücken wie Ausgaben ohne Beleg. Zwei Sichten lassen sich oben umschalten: „Steuerlich“ ordnet nach der Zahlung (die Rechnung vom Dezember, bezahlt im Januar, steht im neuen Jahr; die Nachzahlung zur Hausgeldabrechnung 2025 zählt 2026, die Abrechnung steht dort als Nachweis noch einmal), „Angefallen“ nach Belegdatum und Abrechnungsjahr. Belege ohne erfasste Zahlung werden vermerkt. Für den Steuerberater gibt es die Auswahl als ZIP (Ordner je Art, Übersicht als PDF und CSV) oder als ein Sammel-PDF mit Deckblatt, Übersicht und allen Belegen.",
     );
     s.bild("belege", 400);
   });

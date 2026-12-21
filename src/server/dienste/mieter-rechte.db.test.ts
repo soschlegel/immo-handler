@@ -239,10 +239,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
       ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
       ["finanzJahre", (a) => steuerReport.finanzJahre(a, new Date())],
-      ["belegJahre", (a) => belege.belegJahre(a, { art: "gesamt" })],
+      ["belegJahre", (a) => belege.belegJahre(a, { art: "gesamt" }, "steuerlich")],
       ["belegBereiche", (a) => belege.belegBereiche(a)],
-      ["ladeJahresmappe", (a) => belege.ladeJahresmappe(a, { jahr: 2024, bereich: { art: "wohnung", id: b.wohnungA.id }, steuer: "alle", art: null })],
-      ["bereiteBelegExportVor", (a) => belege.bereiteBelegExportVor(a, { jahr: 2024, bereich: { art: "gesamt" }, steuer: "alle", art: null }, "zip")],
+      ["ladeJahresmappe", (a) => belege.ladeJahresmappe(a, { jahr: 2024, sicht: "steuerlich", bereich: { art: "wohnung", id: b.wohnungA.id }, steuer: "alle", art: null })],
+      ["bereiteBelegExportVor", (a) => belege.bereiteBelegExportVor(a, { jahr: 2024, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null }, "zip")],
       [
         "erzeugeMieterEinladung (zweiten Faktor entfernen)",
         (a) => mieterZugang.erzeugeMieterEinladung(a, b.mieterA.id, { zweitenFaktorEntfernen: true }),

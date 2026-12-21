@@ -3,6 +3,7 @@
 // Windows-Namen, höchstens 80 Zeichen für den Titel, eindeutig ohne Rücksicht auf Groß-/Kleinschreibung.
 
 import { datumZuEingabe } from "@/lib/datum";
+import type { Sicht } from "./jahr";
 import type { DokumentGruppe, MappenBereich } from "./typen";
 
 export const ORDNER: Record<DokumentGruppe, string> = {
@@ -60,8 +61,8 @@ export class PfadVergabe {
   }
 }
 
-/** Name der Exportdatei, z. B. „Belege_2025_Lindenhof.zip“ bzw. „Belege_2025_gesamt.pdf“. */
-export function exportDateiname(jahr: number, bereich: MappenBereich, bereichTitel: string, format: "zip" | "pdf"): string {
+/** Name der Exportdatei, z. B. „Belege_2025_steuerlich_Lindenhof.zip“ bzw. „Belege_2025_angefallen_gesamt.pdf“. */
+export function exportDateiname(jahr: number, sicht: Sicht, bereich: MappenBereich, bereichTitel: string, format: "zip" | "pdf"): string {
   const teil = bereich.art === "gesamt" ? "gesamt" : sichererTeil(bereichTitel, 60);
-  return `Belege_${jahr}_${teil}.${format}`;
+  return `Belege_${jahr}_${sicht}_${teil}.${format}`;
 }

@@ -1,8 +1,8 @@
-// Jahresmappe aus den Rohdaten bauen: Jahr der Dokumente bestimmen (jahr.ts), Filter steuerrelevant/§ 35a und Art,
-// Gruppen nach Art, Sortierung nach Datum, Summen und Lücken. Reine Funktion; Daten lädt der Dienst
-// `src/server/dienste/belege.ts`.
+// Jahresmappe aus den Rohdaten bauen: Jahr von Buchungen, Abrechnungen und Dokumenten je Sicht bestimmen (jahr.ts),
+// Filter steuerrelevant/§ 35a und Art, Gruppen nach Art, Sortierung nach Datum, Summen und Lücken. Reine Funktion;
+// Daten lädt der Dienst `src/server/dienste/belege.ts`.
 //
-// Regeln (Paket „belege“):
+// Regeln (Pakete „belege“ und „sichten“):
 // - Beträge erscheinen vollständig, nie anteilig gekürzt (Selbstnutzung, Buchungen am Objekt); die steuerliche
 //   Rechnung macht der Steuer-Report (src/lib/steuer-report.ts). Die Mappe zeigt nur die Kennzeichen.
 // - Filter „steuerrelevant“: Buchungen mit dem Haken, ihre Belege, alle Abrechnungen samt Dokumenten.
@@ -10,10 +10,15 @@
 //   Dokumenten.
 // - Dokumente einer Abrechnung des Jahres stehen unter dieser Abrechnung (Gruppe Abrechnungen), sonst nach Kategorie:
 //   RECHNUNG → Rechnungen, ABRECHNUNG → Abrechnungen, KORRESPONDENZ → Bescheide und Korrespondenz, Rest → Sonstiges.
-// - Summen gelten für Jahr, Bereich und Steuer-Filter (nicht für den Art-Filter). Lücken: Ausgaben ohne Beleg
-//   (Einnahmen wie Mieten haben üblicherweise keinen) und Dokumente ohne Belegdatum.
+// - Summen gelten für Jahr, Sicht, Bereich und Steuer-Filter (nicht für den Art-Filter) und zählen nur die Buchungen,
+//   die in der Sicht in diesem Jahr stehen – jede Buchung steht in jeder Sicht in genau einem Jahr, nichts wird doppelt
+//   gezählt. § 35a-Posten einer Abrechnung zählen nur in ihrem Abrechnungsjahr, nicht dort, wo sie nur als Nachweis
+//   einer Zahlung steht.
+// - Lücken: Ausgaben ohne Beleg (Einnahmen wie Mieten haben üblicherweise keinen), Dokumente ohne Belegdatum; in der
+//   Sicht „steuerlich“ zusätzlich Belege ohne erfasste Zahlung (Rechnungen ohne Buchung, Abrechnungen mit Ergebnis
+//   ungleich 0 ohne Buchung zu einem ihrer Dokumente).
 
-import { dokumentJahr } from "./jahr";
+import { abrechnungJahre, buchungJahr, dokumentJahr, jahrVon, type Sicht } from "./jahr";
 import {
   BELEG_ART_TITEL,
   BELEG_ARTEN,
@@ -68,11 +73,15 @@ export function leereSummen(): MappenSummen {
 
 export function baueJahresmappe(daten: MappenDaten, wahl: Omit<MappenWahl, "jahr" | "bereich">): Jahresmappe {
   const { jahr } = daten;
-  const buchungenAlle = daten.buchungen;
-  const steuerBuchung = new Set(buchungenAlle.filter((b) => b.steuerrelevant).map((b) => b.id));
-  const p35aBuchung = new Set(buchungenAlle.filter((b) => b.steuerermaessigung).map((b) => b.id));
-  const jahresBuchung = new Set(buchungenAlle.map((b) => b.id));
-  const abrechnungenAlle = daten.abrechnungen.filter((a) => a.jahr === jahr);
+  const { sicht } = wahl;
+  const buchungenAlle = daten.buchungen.flatMap((b) => {
+    const j = buchungJahr(b, sicht);
+    return j.jahr === jahr ? [{ roh: b, nach: j.nach }] : [];
+  });
+  const steuerBuchung = new Set(buchungenAlle.filter((b) => b.roh.steuerrelevant).map((b) => b.roh.id));
+  const p35aBuchung = new Set(buchungenAlle.filter((b) => b.roh.steuerermaessigung).map((b) => b.roh.id));
+  const jahresBuchung = new Set(buchungenAlle.map((b) => b.roh.id));
+  const abrechnungenAlle = daten.abrechnungen.filter((a) => abrechnungJahre(a, sicht).includes(jahr));
   const p35aAbrechnung = new Set(abrechnungenAlle.filter((a) => a.posten35a.anzahl > 0).map((a) => a.id));
   const jahresAbrechnung = new Set(abrechnungenAlle.map((a) => a.id));
 
@@ -80,20 +89,38 @@ export function baueJahresmappe(daten: MappenDaten, wahl: Omit<MappenWahl, "jahr
   const dokumenteAlle: MappenDokument[] = [];
   for (const d of daten.dokumente) {
     if ((OHNE_KATEGORIEN as readonly string[]).includes(d.kategorie)) continue;
-    const j = dokumentJahr({ datum: d.datum, erstelltAm: d.erstelltAm, abrechnungJahr: d.abrechnungJahr, buchungsDaten: d.buchungen.map((b) => b.datum) });
+    const j = dokumentJahr({ datum: d.datum, erstelltAm: d.erstelltAm, abrechnungJahr: d.abrechnungJahr, buchungsDaten: d.buchungen.map((b) => b.datum) }, sicht);
     if (!j.jahre.includes(jahr)) continue;
-    dokumenteAlle.push(alsMappenDokument(d, j, jahr, { jahresBuchung, steuerBuchung, p35aBuchung, jahresAbrechnung, p35aAbrechnung }));
+    dokumenteAlle.push(alsMappenDokument(d, j, sicht, { jahresBuchung, steuerBuchung, p35aBuchung, jahresAbrechnung, p35aAbrechnung }));
   }
 
   // Steuer-Filter
   const passt = (steuerrelevant: boolean, p35a: boolean) =>
     wahl.steuer === "alle" || (wahl.steuer === "steuerrelevant" ? steuerrelevant : p35a);
   const buchungen: MappenBuchung[] = buchungenAlle
-    .filter((b) => passt(b.steuerrelevant, b.steuerermaessigung !== null))
-    .map((b) => ({ ...b, typ: "buchung", ohneBeleg: b.art === "AUSGABE" && b.beleg === null }));
+    .filter(({ roh: b }) => passt(b.steuerrelevant, b.steuerermaessigung !== null))
+    .map(({ roh: b, nach }) => ({
+      ...b,
+      typ: "buchung",
+      ohneBeleg: b.art === "AUSGABE" && b.beleg === null,
+      jahrNach: nach,
+      zahlungInAnderemJahr: jahrVon(b.datum) !== jahr,
+    }));
   const abrechnungen: MappenAbrechnung[] = abrechnungenAlle
     .filter((a) => passt(true, a.posten35a.anzahl > 0))
-    .map((a) => ({ ...a, typ: "abrechnung", datum: a.zeitraumBis, dokumente: [] }));
+    .map((a) => {
+      const nachweisZahlung = a.jahr !== jahr;
+      // Als Nachweis einer Zahlung steht die Abrechnung beim (frühesten) Zahlungsdatum dieses Jahres.
+      const zahlungHier = a.zahlungen.filter((z) => jahrVon(z.datum) === jahr).map((z) => z.datum.getTime());
+      return {
+        ...a,
+        typ: "abrechnung",
+        datum: nachweisZahlung && zahlungHier.length > 0 ? new Date(Math.min(...zahlungHier)) : a.zeitraumBis,
+        dokumente: [],
+        nachweisZahlung,
+        ohneZahlung: sicht === "steuerlich" && !nachweisZahlung && (a.ergebnisCent ?? 0) !== 0 && a.zahlungen.length === 0,
+      };
+    });
   const dokumente = dokumenteAlle.filter((d) => passt(d.steuerrelevant, d.steuer35a));
 
   // Gruppen
@@ -113,6 +140,7 @@ export function baueJahresmappe(daten: MappenDaten, wahl: Omit<MappenWahl, "jahr
 
   return {
     jahr,
+    sicht,
     bereichTitel: daten.bereichTitel,
     steuer: wahl.steuer,
     art: wahl.art,
@@ -121,6 +149,10 @@ export function baueJahresmappe(daten: MappenDaten, wahl: Omit<MappenWahl, "jahr
     luecken: {
       ausgabenOhneBeleg: buchungen.filter((b) => b.ohneBeleg).length,
       dokumenteOhneBelegdatum: dokumente.filter((d) => d.ohneBelegdatum).length,
+      belegeOhneZahlung:
+        sicht === "steuerlich"
+          ? dokumente.filter((d) => d.ohneZahlung && d.kategorie === "RECHNUNG").length + abrechnungen.filter((a) => a.ohneZahlung).length
+          : null,
     },
     hinweise: daten.hinweise,
     dateien: dateienFuerExport(gruppen, dokumenteAlle),
@@ -135,8 +167,9 @@ interface Kennungen {
   p35aAbrechnung: Set<string>;
 }
 
-function alsMappenDokument(d: RohDokument, j: ReturnType<typeof dokumentJahr>, jahr: number, k: Kennungen): MappenDokument {
-  const belegZu = d.buchungen.filter((b) => k.jahresBuchung.has(b.id) && b.datum.getUTCFullYear() === jahr).map((b) => b.id);
+function alsMappenDokument(d: RohDokument, j: ReturnType<typeof dokumentJahr>, sicht: Sicht, k: Kennungen): MappenDokument {
+  // Buchungen, die in dieser Sicht in diesem Jahr stehen und deren Beleg das Dokument ist
+  const belegZu = d.buchungen.filter((b) => k.jahresBuchung.has(b.id)).map((b) => b.id);
   const inAbrechnung = d.abrechnungId !== null && k.jahresAbrechnung.has(d.abrechnungId);
   return {
     typ: "dokument",
@@ -156,32 +189,34 @@ function alsMappenDokument(d: RohDokument, j: ReturnType<typeof dokumentJahr>, j
     belegZu,
     steuerrelevant: inAbrechnung || belegZu.some((id) => k.steuerBuchung.has(id)),
     steuer35a: (inAbrechnung && k.p35aAbrechnung.has(d.abrechnungId!)) || belegZu.some((id) => k.p35aBuchung.has(id)),
+    ohneZahlung: sicht === "steuerlich" && d.abrechnungId === null && d.buchungen.length === 0,
   };
 }
 
 function summiere(buchungen: MappenBuchung[], abrechnungen: MappenAbrechnung[], anzahlDokumente: number): MappenSummen {
-  const s = leereSummen();
+  const summen = leereSummen();
   for (const b of buchungen) {
     if (b.art === "EINNAHME") {
-      s.einnahmenCent += b.betragCent;
-      if (b.steuerrelevant) s.steuerrelevantEinnahmenCent += b.betragCent;
+      summen.einnahmenCent += b.betragCent;
+      if (b.steuerrelevant) summen.steuerrelevantEinnahmenCent += b.betragCent;
     } else {
-      s.ausgabenCent += b.betragCent;
-      if (b.steuerrelevant) s.steuerrelevantAusgabenCent += b.betragCent;
+      summen.ausgabenCent += b.betragCent;
+      if (b.steuerrelevant) summen.steuerrelevantAusgabenCent += b.betragCent;
     }
     if (b.steuerermaessigung) {
-      s.p35aBetragCent += b.betragCent;
-      s.p35aLohnanteilCent += b.lohnanteilCent ?? 0;
+      summen.p35aBetragCent += b.betragCent;
+      summen.p35aLohnanteilCent += b.lohnanteilCent ?? 0;
     }
   }
   for (const a of abrechnungen) {
-    s.p35aAbrechnungBetragCent += a.posten35a.betragCent;
-    s.p35aAbrechnungLohnanteilCent += a.posten35a.lohnanteilCent;
+    if (a.nachweisZahlung) continue; // zählt im Abrechnungsjahr
+    summen.p35aAbrechnungBetragCent += a.posten35a.betragCent;
+    summen.p35aAbrechnungLohnanteilCent += a.posten35a.lohnanteilCent;
   }
-  s.anzahlBuchungen = buchungen.length;
-  s.anzahlAbrechnungen = abrechnungen.length;
-  s.anzahlDokumente = anzahlDokumente;
-  return s;
+  summen.anzahlBuchungen = buchungen.length;
+  summen.anzahlAbrechnungen = abrechnungen.length;
+  summen.anzahlDokumente = anzahlDokumente;
+  return summen;
 }
 
 /** Dateien der sichtbaren Gruppen (Abrechnungen mit ihren Dokumenten) und die Belege sichtbarer Buchungen. */

@@ -17,7 +17,7 @@ describe.skipIf(!hatTestDatenbank)("Export der Jahresmappe (Datenbank)", () => {
 
   async function vorbereitet(z: Partial<MappenWahl> = {}) {
     const b = await belegBestand(editor);
-    const exp = await bereiteBelegExportVor(viewer, { jahr: 2025, bereich: { art: "wohnung", id: b.wohnungA.id }, steuer: "alle", art: null, ...z }, "zip");
+    const exp = await bereiteBelegExportVor(viewer, { jahr: 2025, sicht: "steuerlich", bereich: { art: "wohnung", id: b.wohnungA.id }, steuer: "alle", art: null, ...z }, "zip");
     return { b, exp };
   }
 
@@ -39,6 +39,18 @@ describe.skipIf(!hatTestDatenbank)("Export der Jahresmappe (Datenbank)", () => {
     const uebersicht = await lesePdf(dateien.get("Uebersicht.pdf")!);
     expect(uebersicht.text).toContain("Belege 2025 – Haus am See · WE 1");
     expect(uebersicht.text).toContain("Grundsteuerbescheid");
+  });
+
+  it("ZIP in der Sicht angefallen: Rechnung vom Dezember samt Buchung im Jahr des Belegs; Sicht auf Deckblatt und CSV", async () => {
+    const { exp } = await vorbereitet({ jahr: 2024, sicht: "angefallen" });
+    expect(exp.dateiname).toBe("Belege_2024_angefallen_Haus_am_See_·_WE_1.zip");
+    const dateien = leseZip(await stromZuBytes(await belegZip(exp)));
+    expect([...dateien.keys()]).toEqual(["Uebersicht.pdf", "Uebersicht.csv", "Rechnungen/2024-12-20_Rechnung_Heizung.pdf"]);
+    const csv = dateien.get("Uebersicht.csv")!.toString("utf8");
+    expect(csv).toContain("Filter: Sicht Angefallen · Alle Einträge · alle Arten");
+    expect(csv).toContain(";Heizung;Haus am See · WE 1;;238,50;ja;;;Rechnungen/2024-12-20_Rechnung_Heizung.pdf;bezahlt am 10.01.2025");
+    const pdf = await lesePdf(dateien.get("Uebersicht.pdf")!);
+    expect(pdf.text).toContain("Sicht Angefallen");
   });
 
   it("ZIP: fehlende Datei in der Ablage steht mit Vermerk in der Übersicht", async () => {
@@ -69,7 +81,7 @@ describe.skipIf(!hatTestDatenbank)("Export der Jahresmappe (Datenbank)", () => {
   it("Sammel-PDF: Textdatei ist nicht einbettbar und steht mit Vermerk in der Übersicht", async () => {
     const b = await belegBestand(editor);
     const jahr = new Date().getFullYear();
-    const exp = await bereiteBelegExportVor(viewer, { jahr, bereich: { art: "gesamt" }, steuer: "alle", art: null }, "pdf");
+    const exp = await bereiteBelegExportVor(viewer, { jahr, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null }, "pdf");
     const { verweise, pdf } = await belegSammelPdf(exp);
     expect(verweise.get(b.dok.notiz.id)).toBe("nicht im PDF enthalten, siehe ZIP (Dateityp nicht einbettbar)");
     expect((await lesePdf(pdf)).text).toContain("Zahlungsnachweis");

@@ -46,13 +46,14 @@ describe.skipIf(!hatTestDatenbank)("Export-Route der Jahresmappe (Datenbank)", (
     let r = await anfrage(zip);
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toBe("application/zip");
-    expect(r.headers.get("content-disposition")).toMatch(/^attachment; filename="Belege_2025_Haus_am_See___WE_1.zip"; filename\*=UTF-8''/);
+    expect(r.headers.get("content-disposition")).toMatch(/^attachment; filename="Belege_2025_steuerlich_Haus_am_See___WE_1.zip"; filename\*=UTF-8''/);
     expect(r.headers.get("cache-control")).toBe("private, no-store");
     const dateien = leseZip(Buffer.from(await r.arrayBuffer()));
     expect(dateien.has("Uebersicht.csv")).toBe(true);
 
-    r = await anfrage(`format=pdf&jahr=2025&wohnung=${b.wohnungA.id}&art=korrespondenz`);
+    r = await anfrage(`format=pdf&jahr=2025&sicht=angefallen&wohnung=${b.wohnungA.id}&art=korrespondenz`);
     expect(r.status).toBe(200);
+    expect(r.headers.get("content-disposition")).toMatch(/filename="Belege_2025_angefallen_/);
     expect(r.headers.get("content-type")).toBe("application/pdf");
     expect(Buffer.from(await r.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
   });

@@ -56,8 +56,14 @@ export function abrechnung(id: string, z: Partial<RohAbrechnung> = {}): RohAbrec
     ergebnisCent: -12_000,
     ort: ORT_WE1,
     posten35a: { anzahl: 0, betragCent: 0, lohnanteilCent: 0 },
+    zahlungen: [],
     ...z,
   };
+}
+
+/** Beleg einer Buchung (für RohBuchung.beleg). */
+export function beleg(d: RohDokument): NonNullable<RohBuchung["beleg"]> {
+  return { id: d.id, titel: d.titel, datum: d.datum, abrechnungJahr: d.abrechnungJahr };
 }
 
 export function daten(z: Partial<MappenDaten> = {}): MappenDaten {

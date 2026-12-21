@@ -10,15 +10,15 @@ import { cn } from "@/lib/cn";
 import { AbrechnungZeile, BuchungZeile, DokumentZeile } from "./mappen-zeile";
 
 function Summen({ m }: { m: Jahresmappe }) {
-  const s = m.summen;
+  const summen = m.summen;
   const felder: { titel: string; wert: string; klein?: string; klasse?: string }[] = [
-    { titel: "Einnahmen", wert: centText(s.einnahmenCent), klasse: "text-erfolg", klein: `steuerrelevant ${centText(s.steuerrelevantEinnahmenCent)}` },
-    { titel: "Ausgaben", wert: centText(s.ausgabenCent), klasse: "text-fehler", klein: `steuerrelevant ${centText(s.steuerrelevantAusgabenCent)}` },
-    { titel: "§ 35a Buchungen", wert: centText(s.p35aBetragCent), klein: `Lohnanteil ${centText(s.p35aLohnanteilCent)}` },
+    { titel: "Einnahmen", wert: centText(summen.einnahmenCent), klasse: "text-erfolg", klein: `steuerrelevant ${centText(summen.steuerrelevantEinnahmenCent)}` },
+    { titel: "Ausgaben", wert: centText(summen.ausgabenCent), klasse: "text-fehler", klein: `steuerrelevant ${centText(summen.steuerrelevantAusgabenCent)}` },
+    { titel: "§ 35a Buchungen", wert: centText(summen.p35aBetragCent), klein: `Lohnanteil ${centText(summen.p35aLohnanteilCent)}` },
     {
       titel: "§ 35a Abrechnungen",
-      wert: centText(s.p35aAbrechnungBetragCent),
-      klein: `Lohnanteil ${centText(s.p35aAbrechnungLohnanteilCent)}`,
+      wert: centText(summen.p35aAbrechnungBetragCent),
+      klein: `Lohnanteil ${centText(summen.p35aAbrechnungLohnanteilCent)}`,
     },
   ];
   return (
@@ -41,7 +41,12 @@ export function MappenAnsicht({ m }: { m: Jahresmappe }) {
   }
   if (m.luecken.dokumenteOhneBelegdatum > 0) {
     luecken.push(
-      `${m.luecken.dokumenteOhneBelegdatum} ${m.luecken.dokumenteOhneBelegdatum === 1 ? "Dokument hat" : "Dokumente haben"} kein Belegdatum (eingeordnet nach dem Tag des Hochladens).`,
+      `${m.luecken.dokumenteOhneBelegdatum} ${m.luecken.dokumenteOhneBelegdatum === 1 ? "Dokument hat" : "Dokumente haben"} kein Belegdatum (eingeordnet nach Buchung oder Tag des Hochladens).`,
+    );
+  }
+  if (m.luecken.belegeOhneZahlung) {
+    luecken.push(
+      `${m.luecken.belegeOhneZahlung} ${m.luecken.belegeOhneZahlung === 1 ? "Beleg hat" : "Belege haben"} keine erfasste Zahlung (Rechnungen, Abrechnungen mit Nachzahlung oder Guthaben).`,
     );
   }
   return (
@@ -66,9 +71,9 @@ export function MappenAnsicht({ m }: { m: Jahresmappe }) {
           <ul className="divide-y divide-rand">
             {g.eintraege.map((e) =>
               e.typ === "buchung" ? (
-                <BuchungZeile key={e.id} b={e} />
+                <BuchungZeile key={e.id} b={e} sicht={m.sicht} />
               ) : e.typ === "abrechnung" ? (
-                <AbrechnungZeile key={e.id} a={e} />
+                <AbrechnungZeile key={e.id} a={e} sicht={m.sicht} jahr={m.jahr} />
               ) : (
                 <DokumentZeile key={e.id} d={e} />
               ),

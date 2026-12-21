@@ -27,12 +27,27 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1/belege (Datenbank)", () => {
     expect(seite).toMatchObject({ gesamt: 7, offset: 0, anzahl: 2, weiter: 2, jahr: 2025, bereich: "Haus am See · WE 1" });
     expect(seite.hinweis).toMatch(/Nicht vollständig: 1–2 von 7 Einträge/);
     expect(seite.summen).toMatchObject({ einnahmenCent: 85_000, ausgabenCent: 33_850 });
-    expect(seite.luecken).toEqual({ ausgabenOhneBeleg: 1, dokumenteOhneBelegdatum: 0 });
+    expect(seite).toMatchObject({ sicht: "steuerlich" });
+    expect(seite.luecken).toEqual({ ausgabenOhneBeleg: 1, dokumenteOhneBelegdatum: 0, belegeOhneZahlung: 1 });
     expect((seite.eintraege as unknown[])[0]).toMatchObject({ gruppe: "buchung", typ: "buchung", datum: "2025-01-10", betragCent: 23_850, beleg: { id: b.dok.rechnung.id } });
 
     r = await liste.GET(anfrage(`belege?jahr=2025&wohnung=${b.wohnungA.id}&art=abrechnung`, key), ctx({ art: "belege" }));
     const abr = (await json(r)).daten;
     expect((abr.eintraege as { dokumente: { id: string }[] }[])[0].dokumente.map((d) => d.id)).toEqual([b.dok.abrechnungDok.id]);
+
+    // Sicht angefallen: die Rechnung Heizung (Belegdatum 2024) steht samt Buchung in 2024, mit Zahlungsdatum
+    r = await liste.GET(anfrage(`belege?jahr=2024&sicht=angefallen&wohnung=${b.wohnungA.id}`, key), ctx({ art: "belege" }));
+    const an = (await json(r)).daten;
+    expect(an).toMatchObject({ sicht: "angefallen", luecken: { belegeOhneZahlung: null } });
+    expect((an.eintraege as Record<string, unknown>[]).find((e) => e.typ === "buchung" && e.datum === "2025-01-10")).toMatchObject({
+      jahrNach: "beleg",
+      zahlungInAnderemJahr: true,
+      vermerke: ["bezahlt am 10.01.2025"],
+      beleg: { id: b.dok.rechnung.id, titel: "Rechnung Heizung" },
+    });
+    r = await einzel.GET(anfrage(`belege/2025?wohnung=${b.wohnungA.id}&sicht=angefallen`, key), ctx({ art: "belege", id: "2025" }));
+    expect((await json(r)).daten).toMatchObject({ sicht: "angefallen", jahre: [2026, 2025, 2024] });
+    expect((await liste.GET(anfrage("belege?jahr=2025&sicht=bar", key), ctx({ art: "belege" }))).status).toBe(400);
 
     r = await einzel.GET(anfrage(`belege/2025?wohnobjekt=${b.objekt.id}&steuer=35a`, key), ctx({ art: "belege", id: "2025" }));
     expect(r.status).toBe(200);

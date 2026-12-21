@@ -1,12 +1,16 @@
 // Eine Zeile der Jahresmappe als Karte (mobil zuerst): Datum und Art, Titel einzeilig, Ort, Kennzeichen, Verweise,
-// Betrag rechts. Lange Texte werden gekürzt (truncate), der volle Text steht im title.
+// Betrag rechts. Titel und Ort einzeilig gekürzt (voller Text im title); die Beschreibung einer Buchung (Freitext)
+// über Klapptext. Vermerke zur Sicht (Paket „sichten“) als Abzeichen.
 
 import { Download, ExternalLink, FileText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { Klapptext } from "@/components/ui/klapptext";
+import type { Sicht } from "@/lib/belege/jahr";
 import { ABRECHNUNG_ART_TEXT, centText, DOKUMENT_KATEGORIE_TEXT } from "@/lib/belege/uebersicht";
 import type { MappenAbrechnung, MappenBuchung, MappenDokument, MappenOrt } from "@/lib/belege/typen";
+import { abrechnungVermerke, buchungVermerke, dokumentVermerke, type Vermerk } from "@/lib/belege/vermerke";
 import { formatiereDatum } from "@/lib/datum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { STEUERERMAESSIGUNG_TEXT } from "@/lib/steuer-report";
@@ -17,10 +21,19 @@ function ortHref(o: MappenOrt): string {
   return o.wohnungId ? `/wohnungen/${o.wohnungId}` : `/wohnobjekte/${o.wohnobjektId}`;
 }
 
+function vermerkAbzeichen(v: Vermerk[]): ReactNode[] {
+  return v.map((x) => (
+    <Abzeichen key={`v-${x.text}`} ton={x.warnung ? "warnung" : "neutral"} title={x.erklaerung} className="whitespace-normal" data-vermerk>
+      {x.text}
+    </Abzeichen>
+  ));
+}
+
 function Rahmen({
   datum,
   art,
   titel,
+  freitext,
   ort,
   betrag,
   kennzeichen,
@@ -30,6 +43,8 @@ function Rahmen({
   datum: Date;
   art: string;
   titel: string;
+  /** Titel ist ein Freitext (Beschreibung): Klapptext statt einzeiliger Kürzung */
+  freitext?: boolean;
   ort: MappenOrt;
   betrag?: ReactNode;
   kennzeichen: ReactNode[];
@@ -44,9 +59,13 @@ function Rahmen({
             <span className="tabular-nums">{formatiereDatum(datum)}</span>
             <span>{art}</span>
           </p>
-          <p className="truncate font-medium" title={titel}>
-            {titel}
-          </p>
+          {freitext ? (
+            <Klapptext text={titel} className="font-medium" />
+          ) : (
+            <p className="truncate font-medium" title={titel}>
+              {titel}
+            </p>
+          )}
           <Link href={ortHref(ort)} className="block truncate text-xs text-gedaempft underline-offset-4 hover:underline" title={ort.titel}>
             {ort.titel}
           </Link>
@@ -59,7 +78,7 @@ function Rahmen({
   );
 }
 
-export function BuchungZeile({ b }: { b: MappenBuchung }) {
+export function BuchungZeile({ b, sicht }: { b: MappenBuchung; sicht: Sicht }) {
   const kennzeichen: ReactNode[] = [];
   if (b.steuerrelevant) kennzeichen.push(<Abzeichen key="s">steuerrelevant</Abzeichen>);
   else kennzeichen.push(<Abzeichen key="s">nicht steuerrelevant</Abzeichen>);
@@ -72,6 +91,7 @@ export function BuchungZeile({ b }: { b: MappenBuchung }) {
   }
   if (b.ohneBeleg) kennzeichen.push(<Abzeichen key="b" ton="warnung">ohne Beleg</Abzeichen>);
   if (b.amObjekt) kennzeichen.push(<Abzeichen key="o">am Objekt</Abzeichen>);
+  kennzeichen.push(...vermerkAbzeichen(buchungVermerke(b, sicht)));
   const verweise: ReactNode[] = [
     <Link key="ort" href={b.ort.wohnungId ? `/wohnungen/${b.ort.wohnungId}?reiter=finanzen` : `/wohnobjekte/${b.ort.wohnobjektId}`} className={VERWEIS}>
       <ExternalLink className="size-3.5" aria-hidden />
@@ -91,6 +111,7 @@ export function BuchungZeile({ b }: { b: MappenBuchung }) {
       datum={b.datum}
       art={`${ART_BEZEICHNUNG[b.art]} · ${KATEGORIE_BEZEICHNUNG[b.kategorie]}`}
       titel={b.beschreibung ?? KATEGORIE_BEZEICHNUNG[b.kategorie]}
+      freitext={b.beschreibung !== null}
       ort={b.ort}
       betrag={<span className={b.art === "EINNAHME" ? "text-erfolg" : "text-fehler"}>{b.art === "EINNAHME" ? "+" : "−"}{centText(b.betragCent)}</span>}
       kennzeichen={kennzeichen}
@@ -110,6 +131,7 @@ export function DokumentZeile({ d, eingerueckt }: { d: MappenDokument; eingeruec
       </Abzeichen>,
     );
   }
+  kennzeichen.push(...vermerkAbzeichen(dokumentVermerke(d)));
   return (
     <Rahmen
       datum={d.datum}
@@ -132,7 +154,7 @@ export function DokumentZeile({ d, eingerueckt }: { d: MappenDokument; eingeruec
   );
 }
 
-export function AbrechnungZeile({ a }: { a: MappenAbrechnung }) {
+export function AbrechnungZeile({ a, sicht, jahr }: { a: MappenAbrechnung; sicht: Sicht; jahr: number }) {
   const kennzeichen: ReactNode[] = [];
   if (a.posten35a.anzahl > 0) {
     kennzeichen.push(
@@ -144,6 +166,7 @@ export function AbrechnungZeile({ a }: { a: MappenAbrechnung }) {
   if (a.ergebnisCent !== null) {
     kennzeichen.push(<Abzeichen key="e">{a.ergebnisCent >= 0 ? "Nachzahlung" : "Guthaben"} {centText(Math.abs(a.ergebnisCent))}</Abzeichen>);
   }
+  kennzeichen.push(...vermerkAbzeichen(abrechnungVermerke(a, sicht, jahr)));
   const art = ABRECHNUNG_ART_TEXT[a.art] ?? a.art;
   return (
     <>
