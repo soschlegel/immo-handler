@@ -155,16 +155,21 @@ function vierOrte(b: Bereich, recht: OrtRecht) {
 
 const OHNE_ORT = { wohnobjektId: null, wohnungId: null, mietverhaeltnisId: null, abrechnungId: null };
 
+/** Nicht zugeordnete E-Mails der eigenen Gmail-Verbindung (mit dem Recht des Bereichs an eigener Post). */
+function eigenePost(s: Sicht, recht: OrtRecht) {
+  return s.bereich?.eigenePost[recht] ? [{ ...OHNE_ORT, abgerufenVonId: s.nutzerId }] : [];
+}
+
 /** E-Mails: an einem Ort des Bereichs, oder nicht zugeordnet aus der eigenen Gmail-Verbindung. */
 export function emailBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.EmailWhereInput | undefined {
   if (!s.bereich) return undefined;
-  return { OR: [...vierOrte(s.bereich, recht), { ...OHNE_ORT, abgerufenVonId: s.nutzerId }] };
+  return { OR: [...vierOrte(s.bereich, recht), ...eigenePost(s, recht)] };
 }
 
 /** Dokumente: an einem Ort des Bereichs, oder ohne Ort an einer eigenen, nicht zugeordneten E-Mail. */
 export function dokumentBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.DokumentWhereInput | undefined {
   if (!s.bereich) return undefined;
-  return { OR: [...vierOrte(s.bereich, recht), { ...OHNE_ORT, email: { ...OHNE_ORT, abgerufenVonId: s.nutzerId } }] };
+  return { OR: [...vierOrte(s.bereich, recht), ...eigenePost(s, recht).map((post) => ({ ...OHNE_ORT, email: post }))] };
 }
 
 /**
@@ -206,7 +211,18 @@ const MELDUNG_ZUSATZ = "Das dürfen Sie nur an eigenen Objekten.";
 
 function verweigere(lesbar: boolean, recht: OrtRecht, meldung404: string): never {
   if (!lesbar) throw new NichtGefundenFehler(meldung404);
-  throw new VerbotenFehler(recht === "zusatz" ? MELDUNG_ZUSATZ : MELDUNG_NUR_LESEN);
+  throw new VerbotenFehler(recht === "zusatz" || recht === "ki" ? MELDUNG_ZUSATZ : MELDUNG_NUR_LESEN);
+}
+
+/**
+ * Prüfung über eine Bedingung des Bereichs: `zaehle(recht)` zählt das Objekt mit der Bedingung (nur bei
+ * eingeschränkten Akteuren aufgerufen). Kein Treffer beim Lesen → 404, lesbar ohne Recht → 403.
+ */
+export async function verlangeTreffer(akteur: Akteur, recht: OrtRecht, zaehle: (s: Sicht, recht: OrtRecht) => Promise<number>, meldung404 = "Nicht gefunden."): Promise<void> {
+  const s = await ladeSicht(akteur);
+  if (!s.bereich) return;
+  if ((await zaehle(s, recht)) > 0) return;
+  verweigere(recht !== "lesen" && (await zaehle(s, "lesen")) > 0, recht, meldung404);
 }
 
 /** Löst Mietverhältnis und Abrechnung auf ihre Einheit auf (nur für eingeschränkte Akteure). */

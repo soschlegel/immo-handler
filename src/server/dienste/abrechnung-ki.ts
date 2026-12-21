@@ -8,6 +8,7 @@ import type { KiGrundlage } from "@/lib/ki-grundlage";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { planeUebernahme, type AbrechnungsKopf, type UebernahmePlan, type VorhandenerPosten } from "@/server/ki/uebernahme";
@@ -73,6 +74,7 @@ async function ladeStand(tx: Tx, id: string) {
 /** Je fertig ausgewertetem Dokument der Abrechnung ein Vorschlag mit Vorschau der Änderungen (nach Rolle sortiert). */
 export async function kiVorschlaegeFuerAbrechnung(akteur: Akteur, abrechnungId: string): Promise<KiVorschlagEintrag[]> {
   verlangeLesen(akteur);
+  await verlangeOrt(akteur, { abrechnungId }, "lesen", UNBEKANNT);
   const stand = await ladeStand(db, abrechnungId);
   const dokumente = await db.dokument.findMany({
     where: { abrechnungId, kiStatus: "FERTIG" },
@@ -119,6 +121,7 @@ export async function uebernimmKiVorschlag(akteur: Akteur, id: string, baseVersi
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const { dokumentId, postenErsetzen, rolleSetzen } = pruefe(uebernehmenSchema, eingabe);
+  await verlangeOrt(akteur, { abrechnungId: id }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
     const stand = await ladeStand(tx, id);
     const dok = await tx.dokument.findUnique({

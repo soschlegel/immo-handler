@@ -6,6 +6,19 @@ import { hatOrtAngabe, leseOrt, ORT_FELD, ortFelder, ortVon, type Ort, type OrtF
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import {
+  dokumentBedingung as dokumentImBereich,
+  emailBedingung as emailImBereich,
+  hausverwaltungBedingung,
+  istEingeschraenkt,
+  kontaktBedingung,
+  ladeSicht,
+  undBereich,
+  verlangeOrt,
+  verlangeTreffer,
+  type OrtRecht,
+  type Sicht,
+} from "@/server/access/sicht";
 import { leseVermerke, type AnhangVermerk } from "@/lib/email-vermerke";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
@@ -83,10 +96,28 @@ export function emailBedingung(f: EmailFilter): Prisma.EmailWhereInput {
   return und.length ? { AND: und } : {};
 }
 
+/** Eingeschränkte Sicht (Paket „zugang“): E-Mail mit diesem Recht im Bereich, sonst 404 bzw. 403. */
+function verlangeEmail(akteur: Akteur, id: string, recht: OrtRecht) {
+  return verlangeTreffer(akteur, recht, (s, r) => db.email.count({ where: undBereich({ id }, emailImBereich(s, r)) }), UNBEKANNT);
+}
+
+/** Eingeschränkte Sicht: erkannte Hausverwaltungen nur nennen, wenn sie im Bereich sichtbar sind. */
+async function ohneFremdeHausverwaltung<T extends { hausverwaltung: { id: string; name: string } | null }>(s: Sicht, liste: T[]): Promise<T[]> {
+  if (!s.bereich) return liste;
+  const ids = [...new Set(liste.map((e) => e.hausverwaltung?.id).filter((x): x is string => !!x))];
+  if (ids.length === 0) return liste;
+  const sichtbar = new Set(
+    (await db.hausverwaltung.findMany({ where: undBereich({ id: { in: ids } }, hausverwaltungBedingung(s)), select: { id: true } })).map((h) => h.id),
+  );
+  return liste.map((e) => (e.hausverwaltung && !sichtbar.has(e.hausverwaltung.id) ? { ...e, hausverwaltung: null } : e));
+}
+
 export async function listeEmails(akteur: Akteur, f: EmailFilter = {}) {
   verlangeLesen(akteur);
   const proSeite = Math.min(Math.max(f.proSeite ?? PRO_SEITE, 1), 200);
-  const where = emailBedingung(f);
+  const s = await ladeSicht(akteur);
+  if (f.ort) await verlangeOrt(akteur, ortFelder(f.ort), "lesen", "Diesen Ort gibt es nicht.");
+  const where = undBereich(emailBedingung(f), emailImBereich(s));
   const gesamt = await db.email.count({ where });
   const seiten = Math.max(1, Math.ceil(gesamt / proSeite));
   const seite = Math.min(Math.max(Math.floor(f.seite ?? 1), 1), seiten);
@@ -97,7 +128,7 @@ export async function listeEmails(akteur: Akteur, f: EmailFilter = {}) {
     skip: f.offset !== undefined ? Math.max(Math.floor(f.offset), 0) : (seite - 1) * proSeite,
     take: proSeite,
   });
-  return { eintraege, gesamt, seite, seiten };
+  return { eintraege: await ohneFremdeHausverwaltung(s, eintraege), gesamt, seite, seiten };
 }
 
 export type EmailListenEintrag = Awaited<ReturnType<typeof listeEmails>>["eintraege"][number];
@@ -105,21 +136,27 @@ export type EmailListenEintrag = Awaited<ReturnType<typeof listeEmails>>["eintra
 /** Die neuesten E-Mails (Karte auf der Übersicht). */
 export async function neuesteEmails(akteur: Akteur, anzahl = 5) {
   verlangeLesen(akteur);
+  const s = await ladeSicht(akteur);
+  const bereich = emailImBereich(s);
   const [eintraege, nichtZugeordnet] = await Promise.all([
-    db.email.findMany({ select: LISTEN_FELDER, orderBy: [{ datum: "desc" }, { id: "asc" }], take: anzahl }),
-    db.email.count({ where: KEIN_ORT }),
+    db.email.findMany({ where: bereich, select: LISTEN_FELDER, orderBy: [{ datum: "desc" }, { id: "asc" }], take: anzahl }),
+    db.email.count({ where: undBereich<Prisma.EmailWhereInput>(KEIN_ORT, bereich) }),
   ]);
-  return { eintraege, nichtZugeordnet };
+  return { eintraege: await ohneFremdeHausverwaltung(s, eintraege), nichtZugeordnet };
 }
 
 export async function holeEmail(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
+  await verlangeEmail(akteur, id, "lesen");
+  const s = await ladeSicht(akteur);
   const e = await db.email.findUnique({
     where: { id },
     include: {
       ...ORT_AUSWAHL,
       kontakt: { select: { id: true, name: true, firma: true, wohnobjektId: true, mietverhaeltnisId: true } },
       anhaenge: {
+        // Eingeschränkte Sicht: umgehängte Anhänge an fremden Orten bleiben verborgen.
+        where: dokumentImBereich(s),
         select: {
           id: true,
           titel: true,
@@ -136,13 +173,22 @@ export async function holeEmail(akteur: Akteur, id: string) {
     },
   });
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
-  return { ...e, uebersprungeneAnhaenge: await mitVerweisen(leseVermerke(e.uebersprungeneAnhaenge)) };
+  const [mitHv] = await ohneFremdeHausverwaltung(s, [e]);
+  const kontaktSichtbar =
+    !e.kontakt || !s.bereich || (await db.kontakt.count({ where: undBereich({ id: e.kontakt.id }, kontaktBedingung(s)) })) > 0;
+  return {
+    ...mitHv,
+    kontakt: kontaktSichtbar ? e.kontakt : null,
+    uebersprungeneAnhaenge: await mitVerweisen(s, leseVermerke(e.uebersprungeneAnhaenge)),
+  };
 }
 
-/** Vermerke mit dem verwiesenen Dokument (Titel); gelöschte Dokumente → null. */
-async function mitVerweisen(vermerke: AnhangVermerk[]) {
+/** Vermerke mit dem verwiesenen Dokument (Titel); gelöschte (und außerhalb des Bereichs liegende) Dokumente → null. */
+async function mitVerweisen(s: Sicht, vermerke: AnhangVermerk[]) {
   const ids = [...new Set(vermerke.map((v) => v.dokumentId).filter((x): x is string => x !== null))];
-  const docs = ids.length ? await db.dokument.findMany({ where: { id: { in: ids } }, select: { id: true, titel: true } }) : [];
+  const docs = ids.length
+    ? await db.dokument.findMany({ where: undBereich({ id: { in: ids } }, dokumentImBereich(s)), select: { id: true, titel: true } })
+    : [];
   const nachId = new Map(docs.map((d) => [d.id, d]));
   return vermerke.map((v) => ({ ...v, dokument: v.dokumentId ? (nachId.get(v.dokumentId) ?? null) : null }));
 }
@@ -191,6 +237,14 @@ export async function ordneEmailZu(akteur: Akteur, id: string, baseVersion: unkn
     ort = leseOrt(roh);
     if (!ort) throw new EingabeFehler({ ort: "Bitte einen Ort wählen." });
   }
+  // Quelle und Ziel im Bereich mit Änderungsrecht (eingeschränkte Sicht). „Nicht zugeordnet“ als Ziel nur für
+  // E-Mails der eigenen Verbindung (sonst verschwände die Mail aus dem Bereich in den fremder Personen).
+  await verlangeEmail(akteur, id, "aendern");
+  if (ort) await verlangeOrt(akteur, ortFelder(ort), "aendern", "Diesen Ort gibt es nicht.");
+  else if (istEingeschraenkt(akteur)) {
+    const eigene = await db.email.count({ where: { id, abgerufenVonId: akteur.nutzer.id } });
+    if (eigene === 0) throw new EingabeFehler({ ort: "Bitte einen Ort wählen." });
+  }
   return db.$transaction(async (tx) => {
     const alt = await tx.email.findUnique({ where: { id } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
@@ -212,9 +266,13 @@ export async function ordneEmailZu(akteur: Akteur, id: string, baseVersion: unkn
   });
 }
 
-/** Löschen nur ADMIN: mit den nur an der E-Mail hängenden Dokumenten; zugeordnete Dokumente bleiben. */
+/**
+ * Löschen nur ADMIN (eingeschränkte Bearbeiter an eigenen Orten, Zusatzrecht): mit den nur an der E-Mail hängenden
+ * Dokumenten; zugeordnete Dokumente bleiben.
+ */
 export async function loescheEmail(akteur: Akteur, id: string) {
-  verlangeVerwalten(akteur);
+  if (istEingeschraenkt(akteur)) await verlangeEmail(akteur, id, "zusatz");
+  else verlangeVerwalten(akteur);
   const { hashes } = await db.$transaction(async (tx) => {
     const e = await tx.email.findUnique({ where: { id }, select: { id: true, betreff: true, von: true } });
     if (!e) throw new NichtGefundenFehler(UNBEKANNT);

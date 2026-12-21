@@ -9,6 +9,18 @@ import { heute as heuteBerechnen } from "@/lib/datum";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import {
+  anWohnungBedingung,
+  emailBedingung,
+  kontaktBedingung,
+  ladeSicht,
+  objektEintraegeBedingung,
+  objektOderWohnungBedingung,
+  undBereich,
+  verlangeOrt,
+  wohnungBedingung,
+  type Sicht,
+} from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { type AufgabenFilter, aufgabenBedingung } from "./aufgaben-filter";
@@ -40,24 +52,52 @@ const REIHENFOLGE: Prisma.AufgabeOrderByWithRelationInput[] = [
   { erstelltAm: "asc" },
 ];
 
+const ORT_FEHLT = (ort: FinanzOrt) => (ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+
+/**
+ * Eingeschränkte Sicht (Paket „zugang“): Zuständiger Kontakt (am Wohnobjekt) und Anlass-E-Mail können außerhalb des
+ * Bereichs liegen (Einheit in einem fremden Objekt, umgehängte E-Mail) – dann ohne Verweis.
+ */
+async function ohneFremdeBezuege<T extends { kontakt: { id: string } | null; email: { id: string } | null }>(s: Sicht, liste: T[]): Promise<T[]> {
+  if (!s.bereich) return liste;
+  const kIds = liste.map((a) => a.kontakt?.id).filter((x): x is string => !!x);
+  const eIds = liste.map((a) => a.email?.id).filter((x): x is string => !!x);
+  const [k, e] = await Promise.all([
+    kIds.length ? db.kontakt.findMany({ where: undBereich({ id: { in: kIds } }, kontaktBedingung(s)), select: { id: true } }) : [],
+    eIds.length ? db.email.findMany({ where: undBereich({ id: { in: eIds } }, emailBedingung(s)), select: { id: true } }) : [],
+  ]);
+  const kOk = new Set(k.map((x) => x.id));
+  const eOk = new Set(e.map((x) => x.id));
+  return liste.map((a) => ({
+    ...a,
+    kontakt: a.kontakt && kOk.has(a.kontakt.id) ? a.kontakt : null,
+    email: a.email && eOk.has(a.email.id) ? a.email : null,
+  }));
+}
+
 /** Aufgaben nach Filter, seitenweise. */
 export async function listeAufgaben(akteur: Akteur, f: AufgabenFilter = {}) {
   verlangeLesen(akteur);
-  if (f.ort) await pruefeFinanzOrt(db, f.ort);
-  const where = aufgabenBedingung(f, heuteBerechnen());
+  if (f.ort) {
+    await pruefeFinanzOrt(db, f.ort);
+    await verlangeOrt(akteur, finanzOrtFelder(f.ort), "lesen", ORT_FEHLT(f.ort));
+  }
+  const s = await ladeSicht(akteur);
+  const where = undBereich(aufgabenBedingung(f, heuteBerechnen()), objektOderWohnungBedingung(s));
   const proSeite = Math.min(Math.max(f.proSeite ?? PRO_SEITE, 1), 200);
   const gesamt = await db.aufgabe.count({ where });
   const seiten = Math.max(1, Math.ceil(gesamt / proSeite));
   const seite = Math.min(Math.max(Math.floor(f.seite ?? 1), 1), seiten);
   const eintraege = await db.aufgabe.findMany({ where, include: MIT_BEZUG, orderBy: REIHENFOLGE, skip: (seite - 1) * proSeite, take: proSeite });
-  return { eintraege, gesamt, seite, seiten };
+  return { eintraege: await ohneFremdeBezuege(s, eintraege), gesamt, seite, seiten };
 }
 
 export async function holeAufgabe(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const a = await db.aufgabe.findUnique({ where: { id }, include: MIT_BEZUG });
   if (!a) throw new NichtGefundenFehler(UNBEKANNT);
-  return a;
+  await verlangeOrt(akteur, a, "lesen", UNBEKANNT);
+  return (await ohneFremdeBezuege(await ladeSicht(akteur), [a]))[0];
 }
 
 /** Wohnobjekt eines Orts (bei einer Wohnung das Wohnobjekt, zu dem sie gehört). */
@@ -68,7 +108,8 @@ async function objektVon(tx: Tx | typeof db, ort: FinanzOrt): Promise<string | n
 }
 
 /** Prüft Mietverhältnis, Kontakt und E-Mail gegen den Ort; unbekannte Ids gelten als „gehört nicht dazu“. */
-async function pruefeBezuege(tx: Tx, ort: FinanzOrt, daten: AufgabeDaten) {
+async function pruefeBezuege(tx: Tx, akteur: Akteur, ort: FinanzOrt, daten: AufgabeDaten) {
+  const s = await ladeSicht(akteur);
   if (daten.mietverhaeltnisId) {
     if (ort.art !== "wohnung") throw new EingabeFehler({ mietverhaeltnisId: MELDUNG_MV_OBJEKT });
     const mv = await tx.mietverhaeltnis.findUnique({ where: { id: daten.mietverhaeltnisId }, select: { wohnungId: true } });
@@ -76,13 +117,13 @@ async function pruefeBezuege(tx: Tx, ort: FinanzOrt, daten: AufgabeDaten) {
   }
   if (daten.kontaktId) {
     const [k, objektId] = await Promise.all([
-      tx.kontakt.findUnique({ where: { id: daten.kontaktId }, select: { wohnobjektId: true } }),
+      tx.kontakt.findFirst({ where: undBereich({ id: daten.kontaktId }, kontaktBedingung(s)), select: { wohnobjektId: true } }),
       objektVon(tx, ort),
     ]);
     if (!k?.wohnobjektId || k.wohnobjektId !== objektId) throw new EingabeFehler({ kontaktId: MELDUNG_KONTAKT_FREMD });
   }
   if (daten.emailId) {
-    const e = await tx.email.findUnique({ where: { id: daten.emailId }, select: { id: true } });
+    const e = await tx.email.findFirst({ where: undBereich({ id: daten.emailId }, emailBedingung(s)), select: { id: true } });
     if (!e) throw new EingabeFehler({ emailId: MELDUNG_EMAIL_UNBEKANNT });
   }
 }
@@ -93,9 +134,11 @@ export async function legeAufgabeAn(akteur: Akteur, eingabe: unknown) {
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(aufgabeSchema, eingabe);
   const status = daten.status ?? "OFFEN";
+  await pruefeFinanzOrt(db, ort);
+  await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ORT_FEHLT(ort));
   return db.$transaction(async (tx) => {
     await pruefeFinanzOrt(tx, ort);
-    await pruefeBezuege(tx, ort, daten);
+    await pruefeBezuege(tx, akteur, ort, daten);
     const a = await tx.aufgabe.create({
       data: {
         ...daten,
@@ -127,7 +170,8 @@ export async function aendereAufgabe(akteur: Akteur, id: string, baseVersion: un
   return db.$transaction(async (tx) => {
     const alt = await tx.aufgabe.findUnique({ where: { id } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
-    await pruefeBezuege(tx, finanzOrtVon(alt), daten);
+    await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
+    await pruefeBezuege(tx, akteur, finanzOrtVon(alt), daten);
     const status = daten.status ?? alt.status;
     const { count } = await tx.aufgabe.updateMany({
       where: { id, version },
@@ -154,8 +198,9 @@ export async function setzeAufgabenStatus(akteur: Akteur, id: string, baseVersio
   const version = pruefeVersion(baseVersion);
   const { status } = pruefe(aufgabenStatusSchema, eingabe);
   return db.$transaction(async (tx) => {
-    const alt = await tx.aufgabe.findUnique({ where: { id }, select: { status: true, erledigtAm: true } });
+    const alt = await tx.aufgabe.findUnique({ where: { id }, select: { status: true, erledigtAm: true, wohnobjektId: true, wohnungId: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
     const neu = status!;
     const { count } = await tx.aufgabe.updateMany({
       where: { id, version },
@@ -172,6 +217,7 @@ export async function loescheAufgabe(akteur: Akteur, id: string): Promise<Finanz
   return db.$transaction(async (tx) => {
     const a = await tx.aufgabe.findUnique({ where: { id } });
     if (!a) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, a, "aendern", UNBEKANNT);
     await tx.aufgabe.delete({ where: { id } });
     const ort = finanzOrtVon(a);
     await auditEintrag(tx, akteur, "loeschen", "Aufgabe", id, { ...finanzOrtFelder(ort), titel: a.titel });
@@ -187,26 +233,28 @@ export async function aufgabenAuswahl(akteur: Akteur, ort?: FinanzOrt) {
   verlangeLesen(akteur);
   const objektId = ort ? await objektVon(db, ort) : undefined;
   if (ort && !objektId) throw new NichtGefundenFehler("Diesen Ort gibt es nicht.");
+  if (ort) await verlangeOrt(akteur, finanzOrtFelder(ort), "lesen", "Diesen Ort gibt es nicht.");
+  const s = await ladeSicht(akteur);
   const [objekte, wohnungen, mvs, kontakte] = await Promise.all([
     ort?.art === "wohnung"
       ? Promise.resolve([])
-      : db.wohnobjekt.findMany({ where: ort ? { id: ort.id } : {}, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      : db.wohnobjekt.findMany({ where: undBereich(ort ? { id: ort.id } : {}, objektEintraegeBedingung(s)), select: { id: true, name: true }, orderBy: { name: "asc" } }),
     ort?.art === "wohnobjekt"
       ? Promise.resolve([])
       : db.wohnung.findMany({
-          where: ort ? { id: ort.id } : {},
+          where: undBereich(ort ? { id: ort.id } : {}, wohnungBedingung(s)),
           select: { id: true, bezeichnung: true, wohnobjektId: true, wohnobjekt: { select: { name: true } } },
           orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
         }),
     ort?.art === "wohnobjekt"
       ? Promise.resolve([])
       : db.mietverhaeltnis.findMany({
-          where: ort ? { wohnungId: ort.id } : {},
+          where: undBereich(ort ? { wohnungId: ort.id } : {}, anWohnungBedingung(s)),
           select: { id: true, wohnungId: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
           orderBy: { beginn: "desc" },
         }),
     db.kontakt.findMany({
-      where: objektId ? { wohnobjektId: objektId } : { wohnobjektId: { not: null } },
+      where: undBereich(objektId ? { wohnobjektId: objektId } : { wohnobjektId: { not: null } }, kontaktBedingung(s)),
       select: { id: true, wohnobjektId: true, name: true, firma: true, rolle: true },
       orderBy: [{ rolle: "asc" }, { name: "asc" }],
     }),
@@ -222,8 +270,8 @@ export type AufgabenAuswahl = Awaited<ReturnType<typeof aufgabenAuswahl>>;
  */
 export async function aufgabenVorlageAusEmail(akteur: Akteur, emailId: string) {
   verlangeLesen(akteur);
-  const e = await db.email.findUnique({
-    where: { id: emailId },
+  const e = await db.email.findFirst({
+    where: undBereich({ id: emailId }, emailBedingung(await ladeSicht(akteur))),
     select: {
       id: true,
       betreff: true,

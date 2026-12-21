@@ -7,10 +7,11 @@
 //   ist für ihn eine lesbare Hülle (Stammdaten), Einträge am Objekt und fremde Einheiten bleiben unsichtbar.
 // - „freigegeben“: Wohnobjekte aus den Freigaben samt allen Einheiten (lesen oder bearbeiten).
 // Recht je Ort: lesen (alle), ändern (eigen und freigegeben-bearbeiten, nur mit Rolle EDITOR), Zusatzrechte
-// (nur eigen, Rolle EDITOR, nur Web-Sitzung).
+// (nur eigen, Rolle EDITOR, nur Web-Sitzung), KI-Auswertung (nur eigen, Rolle EDITOR; Web und REST mit Schreib-Key,
+// über MCP sperrt sie die Schnittstelle selbst).
 
-export type OrtRecht = "lesen" | "aendern" | "zusatz";
-export const ORT_RECHTE: readonly OrtRecht[] = ["lesen", "aendern", "zusatz"];
+export type OrtRecht = "lesen" | "aendern" | "zusatz" | "ki";
+export const ORT_RECHTE: readonly OrtRecht[] = ["lesen", "aendern", "zusatz", "ki"];
 
 export type FreigabeRecht = "LESEN" | "BEARBEITEN";
 
@@ -37,9 +38,11 @@ export interface Bereich {
   huellen: Set<string>;
   /** Freigaben je Wohnobjekt (für Anzeige und Zusammenfassung) */
   freigaben: Map<string, FreigabeRecht>;
+  /** Rechte an E-Mails (und ihren Anhängen) der eigenen Gmail-Verbindung, solange sie keinem Ort zugeordnet sind */
+  eigenePost: Record<OrtRecht, boolean>;
 }
 
-const leer = (): Record<OrtRecht, Set<string>> => ({ lesen: new Set(), aendern: new Set(), zusatz: new Set() });
+const leer = (): Record<OrtRecht, Set<string>> => ({ lesen: new Set(), aendern: new Set(), zusatz: new Set(), ki: new Set() });
 
 export function baueBereich(e: BereichEingabe): Bereich {
   const wohnungen = leer();
@@ -47,15 +50,16 @@ export function baueBereich(e: BereichEingabe): Bereich {
   const freigaben = new Map<string, FreigabeRecht>();
   for (const f of e.freigaben) freigaben.set(f.wohnobjektId, f.recht);
 
-  for (const id of e.eigen.wohnungIds) {
-    wohnungen.lesen.add(id);
-    if (e.darfSchreiben) wohnungen.aendern.add(id);
-    if (e.darfSchreiben && e.sitzung) wohnungen.zusatz.add(id);
-  }
-  for (const id of e.eigen.objektEintraegeIds) {
-    objekte.lesen.add(id);
-    if (e.darfSchreiben) objekte.aendern.add(id);
-    if (e.darfSchreiben && e.sitzung) objekte.zusatz.add(id);
+  for (const [ziel, eigen] of [
+    [wohnungen, e.eigen.wohnungIds],
+    [objekte, e.eigen.objektEintraegeIds],
+  ] as const) {
+    for (const id of eigen) {
+      ziel.lesen.add(id);
+      if (e.darfSchreiben) ziel.aendern.add(id);
+      if (e.darfSchreiben) ziel.ki.add(id);
+      if (e.darfSchreiben && e.sitzung) ziel.zusatz.add(id);
+    }
   }
   for (const [id, recht] of freigaben) {
     objekte.lesen.add(id);
@@ -68,7 +72,8 @@ export function baueBereich(e: BereichEingabe): Bereich {
     if (e.darfSchreiben && recht === "BEARBEITEN") wohnungen.aendern.add(w.id);
   }
   const huellen = new Set<string>([...e.eigen.wohnobjektIds, ...objekte.lesen]);
-  return { eigentuemerIds: [...new Set(e.eigentuemerIds)], wohnungen, objekte, huellen, freigaben };
+  const eigenePost = { lesen: true, aendern: e.darfSchreiben, zusatz: e.darfSchreiben && e.sitzung, ki: e.darfSchreiben };
+  return { eigentuemerIds: [...new Set(e.eigentuemerIds)], wohnungen, objekte, huellen, freigaben, eigenePost };
 }
 
 /** Darf der Bereich ein Wohnobjekt als Ganzes lesen (Hülle) bzw. seine Stammdaten ändern? */

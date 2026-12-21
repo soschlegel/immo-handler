@@ -7,6 +7,7 @@ import { EINHEIT_VORGABE, mitVerbrauch } from "@/lib/zaehler";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
@@ -27,6 +28,7 @@ function mitDaten(daten: ZaehlerDaten) {
 export async function listeZaehler(akteur: Akteur, ort: FinanzOrt) {
   verlangeLesen(akteur);
   await pruefeFinanzOrt(db, ort);
+  await verlangeOrt(akteur, finanzOrtFelder(ort), "lesen", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
   const liste = await db.zaehler.findMany({
     where: finanzOrtFelder(ort),
     include: { staende: STAENDE },
@@ -44,6 +46,7 @@ export async function holeZaehler(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const z = await db.zaehler.findUnique({ where: { id }, include: { staende: STAENDE } });
   if (!z) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeOrt(akteur, z, "lesen", UNBEKANNT);
   const staende = mitVerbrauch(z.staende);
   return { ...z, staende, letzter: staende[0] ?? null };
 }
@@ -53,6 +56,8 @@ export async function legeZaehlerAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseFinanzOrt(eingabe);
   const daten = mitDaten(pruefe(zaehlerSchema, eingabe));
+  await pruefeFinanzOrt(db, ort);
+  await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
   try {
     return await db.$transaction(async (tx) => {
       await pruefeFinanzOrt(tx, ort);
@@ -78,6 +83,9 @@ export async function aendereZaehler(akteur: Akteur, id: string, baseVersion: un
   const daten = mitDaten(pruefe(zaehlerSchema, eingabe));
   try {
     return await db.$transaction(async (tx) => {
+      const alt = await tx.zaehler.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
+      if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+      await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
       const { count } = await tx.zaehler.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
       await pruefeAktualisiert(count, () => tx.zaehler.findUnique({ where: { id } }), UNBEKANNT);
       await auditEintrag(tx, akteur, "aendern", "Zaehler", id, {
@@ -100,6 +108,7 @@ export async function loescheZaehler(akteur: Akteur, id: string): Promise<Finanz
   return db.$transaction(async (tx) => {
     const z = await tx.zaehler.findUnique({ where: { id }, include: { _count: { select: { staende: true } } } });
     if (!z) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, z, "aendern", UNBEKANNT);
     if (z._count.staende > 0) {
       throw new RegelFehler(
         `Der Zähler hat ${z._count.staende === 1 ? "einen Stand" : `${z._count.staende} Stände`} und lässt sich nicht löschen. ` +

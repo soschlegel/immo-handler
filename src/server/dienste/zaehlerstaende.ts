@@ -8,6 +8,7 @@ import { brauchtNotiz, MELDUNG_NIEDRIGER, mitVerbrauch } from "@/lib/zaehler";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { verlangeOrt, type OrtRecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { finanzOrtVon, type FinanzOrt } from "./finanz-ort";
@@ -26,11 +27,19 @@ export async function sperreZaehler(tx: Tx, zaehlerId: string): Promise<boolean>
   return z.length === 1;
 }
 
+/** Eingeschränkte Sicht (Paket „zugang“): Stände folgen dem Ort ihres Zählers. */
+async function verlangeZaehler(akteur: Akteur, zaehlerId: string, recht: OrtRecht, meldung404: string) {
+  const z = await db.zaehler.findUnique({ where: { id: zaehlerId }, select: { wohnobjektId: true, wohnungId: true } });
+  if (!z) throw new NichtGefundenFehler(meldung404);
+  await verlangeOrt(akteur, z, recht, meldung404);
+}
+
 /** Stände eines Zählers neueste zuerst, mit Verbrauch seit dem vorherigen und Kennzeichnung „niedriger“. */
 export async function listeZaehlerstaende(akteur: Akteur, zaehlerId: string) {
   verlangeLesen(akteur);
   const z = await db.zaehler.findUnique({ where: { id: zaehlerId }, select: { id: true } });
   if (!z) throw new NichtGefundenFehler(ZAEHLER_UNBEKANNT);
+  await verlangeZaehler(akteur, zaehlerId, "lesen", ZAEHLER_UNBEKANNT);
   const staende = await db.zaehlerstand.findMany({ where: { zaehlerId }, orderBy: [{ datum: "desc" }, { erstelltAm: "desc" }] });
   return mitVerbrauch(staende);
 }
@@ -39,6 +48,7 @@ export async function holeZaehlerstand(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const s = await db.zaehlerstand.findUnique({ where: { id } });
   if (!s) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeZaehler(akteur, s.zaehlerId, "lesen", UNBEKANNT);
   return s;
 }
 
@@ -56,6 +66,7 @@ async function pruefeNotiz(tx: Tx, zaehlerId: string, datum: Date, stand: string
 export async function legeZaehlerstandAn(akteur: Akteur, zaehlerId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(zaehlerstandSchema, eingabe);
+  await verlangeZaehler(akteur, zaehlerId, "aendern", ZAEHLER_UNBEKANNT);
   try {
     return await db.$transaction(async (tx) => {
       if (!(await sperreZaehler(tx, zaehlerId))) throw new NichtGefundenFehler(ZAEHLER_UNBEKANNT);
@@ -83,6 +94,7 @@ export async function aendereZaehlerstand(akteur: Akteur, id: string, baseVersio
     return await db.$transaction(async (tx) => {
       const alt = await tx.zaehlerstand.findUnique({ where: { id }, select: { zaehlerId: true, quelle: true } });
       if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+      await verlangeZaehler(akteur, alt.zaehlerId, "aendern", UNBEKANNT);
       if (alt.quelle === "UEBERGABE") throw new RegelFehler(MELDUNG_UEBERGABE_FEST);
       await sperreZaehler(tx, alt.zaehlerId);
       await pruefeNotiz(tx, alt.zaehlerId, daten.datum, daten.stand, daten.notiz, id);
@@ -114,6 +126,7 @@ export async function loescheZaehlerstand(akteur: Akteur, id: string): Promise<F
       include: { zaehler: { select: { wohnungId: true, wohnobjektId: true } } },
     });
     if (!s) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, s.zaehler, "aendern", UNBEKANNT);
     if (s.quelle === "UEBERGABE") throw new RegelFehler(MELDUNG_UEBERGABE_FEST);
     await tx.zaehlerstand.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Zaehlerstand", id, {

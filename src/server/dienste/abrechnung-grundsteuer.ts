@@ -7,6 +7,7 @@ import { GRUNDSTEUER_BEZEICHNUNG, grundsteuerAnteil, type GrundsteuerAnteil } fr
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -59,6 +60,7 @@ async function ermittle(tx: Tx | typeof db, abrechnungId: string) {
 /** Vorschlag für die Abrechnungsseite; null bei HAUSGELD, ohne Grundsteuer im Jahr oder ohne Tag des Zeitraums im Jahr. */
 export async function grundsteuerVorschlag(akteur: Akteur, abrechnungId: string): Promise<GrundsteuerVorschlag | null> {
   verlangeLesen(akteur);
+  await verlangeOrt(akteur, { abrechnungId }, "lesen", UNBEKANNT);
   return (await ermittle(db, abrechnungId)).vorschlag;
 }
 
@@ -70,6 +72,7 @@ export async function grundsteuerVorschlag(akteur: Akteur, abrechnungId: string)
 export async function uebernimmGrundsteuer(akteur: Akteur, abrechnungId: string, baseVersion: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
+  await verlangeOrt(akteur, { abrechnungId }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
     const { a, vorschlag } = await ermittle(tx, abrechnungId);
     if (a.art !== "NEBENKOSTEN") throw new RegelFehler("Die Grundsteuer lässt sich nur in eine Nebenkostenabrechnung übernehmen.");

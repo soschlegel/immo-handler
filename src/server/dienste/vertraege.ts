@@ -9,6 +9,7 @@ import { istVertragsKategorie, vertragsStand, VERTRAGS_KATEGORIEN, type Vertrags
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { istEingeschraenkt, ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { vertragSchema } from "./aufgaben-schemata";
@@ -64,13 +65,20 @@ export function vertragsOrtVon(v: { wohnobjektId: string | null; wohnungId: stri
  */
 export async function listeVertraege(akteur: Akteur, f: VertragsFilter = {}) {
   verlangeLesen(akteur);
-  if (f.ort) await pruefeFinanzOrt(db, f.ort);
+  if (f.ort) {
+    await pruefeFinanzOrt(db, f.ort);
+    await verlangeOrt(akteur, finanzOrtFelder(f.ort), "lesen", f.ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  }
   const heute = heuteBerechnen();
-  const where: Prisma.VertragWhereInput = {
-    ...(f.kategorie ? { kategorie: f.kategorie } : {}),
-    ...(f.ort ? finanzOrtFelder(f.ort) : {}),
-    ...(f.uebergreifend ? { wohnobjektId: null, wohnungId: null } : {}),
-  };
+  // Eingeschränkte Sicht (Paket „zugang“): nur Verträge an Orten des Bereichs; übergreifende Verträge gehören zu keinem.
+  const where: Prisma.VertragWhereInput = undBereich<Prisma.VertragWhereInput>(
+    {
+      ...(f.kategorie ? { kategorie: f.kategorie } : {}),
+      ...(f.ort ? finanzOrtFelder(f.ort) : {}),
+      ...(f.uebergreifend ? { wohnobjektId: null, wohnungId: null } : {}),
+    },
+    objektOderWohnungBedingung(await ladeSicht(akteur)),
+  );
   const alle = (await db.vertrag.findMany({ where, include: MIT_BEZUG, orderBy: [{ kategorie: "asc" }, { name: "asc" }, { erstelltAm: "asc" }] }))
     .map((v) => ({ ...v, stand: vertragsStand(v, heute) }))
     .filter((v) => !f.handeln || v.stand.handeln);
@@ -87,6 +95,7 @@ export async function holeVertrag(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const v = await db.vertrag.findUnique({ where: { id }, include: MIT_BEZUG });
   if (!v) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeOrt(akteur, v, "lesen", UNBEKANNT);
   return { ...v, stand: vertragsStand(v, heuteBerechnen()) };
 }
 
@@ -101,6 +110,12 @@ export async function legeVertragAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseVertragsOrt(eingabe);
   const daten = pruefe(vertragSchema, eingabe);
+  if (ort) {
+    await pruefeFinanzOrt(db, ort);
+    await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  } else if (istEingeschraenkt(akteur)) {
+    throw new EingabeFehler({ ort: "Bitte ein Wohnobjekt oder eine Einheit wählen." });
+  }
   return db.$transaction(async (tx) => {
     if (ort) await pruefeFinanzOrt(tx, ort);
     await pruefeBeleg(tx, ort, daten.dokumentId);
@@ -118,6 +133,7 @@ export async function aendereVertrag(akteur: Akteur, id: string, baseVersion: un
   return db.$transaction(async (tx) => {
     const alt = await tx.vertrag.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
     await pruefeBeleg(tx, vertragsOrtVon(alt), daten.dokumentId);
     const { count } = await tx.vertrag.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.vertrag.findUnique({ where: { id } }), UNBEKANNT);
@@ -131,6 +147,7 @@ export async function loescheVertrag(akteur: Akteur, id: string): Promise<Finanz
   return db.$transaction(async (tx) => {
     const v = await tx.vertrag.findUnique({ where: { id } });
     if (!v) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, v, "aendern", UNBEKANNT);
     await tx.vertrag.delete({ where: { id } });
     const ort = vertragsOrtVon(v);
     await auditEintrag(tx, akteur, "loeschen", "Vertrag", id, { ...ortFelder(ort), name: v.name });

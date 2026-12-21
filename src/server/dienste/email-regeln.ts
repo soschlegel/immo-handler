@@ -6,6 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { ortVon } from "@/lib/dokument-ort";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
+import { verlangeUneingeschraenkt } from "@/server/access/sicht";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
@@ -48,6 +49,8 @@ const MIT_ZIEL = {
 
 export async function listeRegeln(akteur: Akteur) {
   verlangeLesen(akteur);
+  // Eingeschränkte Sicht (Paket „zugang“): Regeln wirken auf alle Postfächer und nennen fremde Ziele – gesperrt.
+  verlangeUneingeschraenkt(akteur);
   return db.emailRegel.findMany({ include: MIT_ZIEL, orderBy: { muster: "asc" } });
 }
 
@@ -125,6 +128,8 @@ const DOPPELT = "Für diese Adresse gibt es schon eine Regel.";
  */
 export async function legeRegelAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
+  // Eingeschränkte Sicht (Paket „zugang“): Regeln wirken auf alle Postfächer und nennen fremde Ziele – gesperrt.
+  verlangeUneingeschraenkt(akteur);
   const { muster, ziel, mitZuordnen } = leseRegelEingabe(eingabe);
   try {
     return await db.$transaction(async (tx) => {
@@ -147,6 +152,8 @@ export async function legeRegelAn(akteur: Akteur, eingabe: unknown) {
  */
 export async function aendereRegel(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
+  // Eingeschränkte Sicht (Paket „zugang“): Regeln wirken auf alle Postfächer und nennen fremde Ziele – gesperrt.
+  verlangeUneingeschraenkt(akteur);
   const version = pruefeVersion(baseVersion);
   const { muster, ziel, mitZuordnen } = leseRegelEingabe(eingabe);
   try {
@@ -176,6 +183,8 @@ export async function aendereRegel(akteur: Akteur, id: string, baseVersion: unkn
 
 export async function loescheRegel(akteur: Akteur, id: string) {
   verlangeUnterangabeLoeschen(akteur);
+  // Eingeschränkte Sicht (Paket „zugang“): Regeln wirken auf alle Postfächer und nennen fremde Ziele – gesperrt.
+  verlangeUneingeschraenkt(akteur);
   await db.$transaction(async (tx) => {
     const r = await tx.emailRegel.findUnique({ where: { id } });
     if (!r) throw new NichtGefundenFehler(UNBEKANNT);

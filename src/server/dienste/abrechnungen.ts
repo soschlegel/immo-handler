@@ -5,8 +5,9 @@ import { formatiereDatum } from "@/lib/datum";
 import { findeUeberschneidung } from "@/lib/zeitraum";
 import { co2AnteilVorschlag, ergaenzeVorschlaege, kalenderjahr, pruefeCo2Anteil, vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
+import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt, verlangeZusatzrecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { gleichePostenAb, MELDUNG_HERKUNFT } from "./abrechnungs-posten";
@@ -31,8 +32,9 @@ const LISTEN_INCLUDE = {
 
 export async function listeAbrechnungen(akteur: Akteur, filter: AbrechnungsFilter = {}) {
   verlangeLesen(akteur);
+  const bereich = anWohnungBedingung(await ladeSicht(akteur));
   return db.abrechnung.findMany({
-    where: {
+    where: undBereich({
       art: (ABRECHNUNGS_ARTEN as readonly string[]).includes(filter.art ?? "")
         ? (filter.art as (typeof ABRECHNUNGS_ARTEN)[number])
         : undefined,
@@ -42,7 +44,7 @@ export async function listeAbrechnungen(akteur: Akteur, filter: AbrechnungsFilte
       jahr: filter.jahr,
       wohnungId: filter.wohnungId,
       mietverhaeltnisId: filter.mietverhaeltnisId,
-    },
+    }, bereich),
     include: LISTEN_INCLUDE,
     orderBy: [{ jahr: "desc" }, { art: "asc" }, { wohnung: { bezeichnung: "asc" } }],
   });
@@ -51,7 +53,8 @@ export async function listeAbrechnungen(akteur: Akteur, filter: AbrechnungsFilte
 /** Offene Abrechnungen für die Übersicht: ENTWURF, ERHALTEN, VERSENDET. */
 export async function listeOffeneAbrechnungen(akteur: Akteur, anzahl = 6) {
   verlangeLesen(akteur);
-  const where = { status: { in: ["ENTWURF", "ERHALTEN", "VERSENDET"] as ("ENTWURF" | "ERHALTEN" | "VERSENDET")[] } };
+  const offen = { status: { in: ["ENTWURF", "ERHALTEN", "VERSENDET"] as ("ENTWURF" | "ERHALTEN" | "VERSENDET")[] } };
+  const where = undBereich(offen, anWohnungBedingung(await ladeSicht(akteur)));
   const [liste, gesamt] = await Promise.all([
     db.abrechnung.findMany({ where, include: LISTEN_INCLUDE, orderBy: [{ jahr: "desc" }, { geaendertAm: "desc" }], take: anzahl }),
     db.abrechnung.count({ where }),
@@ -61,6 +64,7 @@ export async function listeOffeneAbrechnungen(akteur: Akteur, anzahl = 6) {
 
 export async function holeAbrechnung(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
+  await verlangeOrt(akteur, { abrechnungId: id }, "lesen", UNBEKANNT);
   const a = await db.abrechnung.findUnique({
     where: { id },
     include: {
@@ -104,6 +108,7 @@ export async function holeAbrechnung(akteur: Akteur, id: string) {
 /** Auswahl für das Formular: Mietverhältnisse und Hausgeld-Abrechnungen der Wohnung. */
 export async function abrechnungsAuswahl(akteur: Akteur, wohnungId: string) {
   verlangeLesen(akteur);
+  await verlangeOrt(akteur, { wohnungId }, "lesen", "Diese Einheit gibt es nicht.");
   const [mvs, hausgeld] = await Promise.all([
     db.mietverhaeltnis.findMany({
       where: { wohnungId },
@@ -233,6 +238,7 @@ export async function legeAbrechnungAn(akteur: Akteur, wohnungId: string, eingab
   if (mitHerkunft >= 0) {
     throw new EingabeFehler({ [`posten.${mitHerkunft}.dokumentId`]: MELDUNG_HERKUNFT });
   }
+  await verlangeOrt(akteur, { wohnungId }, "aendern", "Diese Einheit gibt es nicht.");
   try {
     return await db.$transaction(async (tx) => {
       const { felder, posten } = await bereiteVor(tx, wohnungId, daten);
@@ -253,6 +259,7 @@ export async function aendereAbrechnung(akteur: Akteur, id: string, baseVersion:
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(abrechnungSchema, eingabe);
+  await verlangeOrt(akteur, { abrechnungId: id }, "aendern", UNBEKANNT);
   try {
     return await db.$transaction(async (tx) => {
       const alt = await tx.abrechnung.findUnique({
@@ -288,6 +295,7 @@ export async function setzeAbrechnungsStatus(akteur: Akteur, id: string, baseVer
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const { status } = pruefe(statusSchema, eingabe);
+  await verlangeOrt(akteur, { abrechnungId: id }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
     const alt = await tx.abrechnung.findUnique({ where: { id }, select: { status: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
@@ -299,7 +307,7 @@ export async function setzeAbrechnungsStatus(akteur: Akteur, id: string, baseVer
 }
 
 export async function loescheAbrechnung(akteur: Akteur, id: string) {
-  verlangeVerwalten(akteur);
+  await verlangeZusatzrecht(akteur, { abrechnungId: id }, UNBEKANNT);
   return db.$transaction(async (tx) => {
     const a = await tx.abrechnung.findUnique({
       where: { id },

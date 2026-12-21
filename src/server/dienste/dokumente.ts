@@ -11,6 +11,19 @@ import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import {
+  anWohnungBedingung,
+  dokumentBedingung as dokumentImBereich,
+  emailBedingung,
+  istEingeschraenkt,
+  ladeSicht,
+  objektEintraegeBedingung,
+  undBereich,
+  verlangeOrt,
+  verlangeTreffer,
+  wohnungBedingung,
+  type OrtRecht,
+} from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN, JOB_TEXTERKENNUNG, legeJobAn } from "@/server/jobs/warteschlange";
@@ -89,6 +102,19 @@ async function pruefeOrt(tx: Tx, ort: Ort): Promise<{ freigabeErlaubt: boolean }
   return { freigabeErlaubt: dokumentFreigabeErlaubt(ort.art, abrechnungsArt) };
 }
 
+/**
+ * Eingeschränkte Sicht (Paket „zugang“): das Dokument liegt mit diesem Recht im Bereich (Bedingung aus `sicht.ts`),
+ * sonst 404 bzw. 403. Uneingeschränkt: keine Abfrage.
+ */
+export function verlangeDokumentImBereich(akteur: Akteur, id: string, recht: OrtRecht) {
+  return verlangeTreffer(akteur, recht, (s, r) => db.dokument.count({ where: undBereich({ id }, dokumentImBereich(s, r)) }), UNBEKANNT);
+}
+
+/** Ziel eines Dokuments (Anlegen, Umhängen, Zuordnen) muss im Bereich mit Änderungsrecht liegen. */
+function verlangeZielOrt(akteur: Akteur, ort: Ort) {
+  return verlangeOrt(akteur, ortFelder(ort), "aendern", `Diese(s) ${ORT_BEZEICHNUNG[ort.art]} gibt es nicht.`);
+}
+
 function alsObjekt(eingabe: unknown): Record<string, unknown> {
   return typeof eingabe === "object" && eingabe !== null ? (eingabe as Record<string, unknown>) : {};
 }
@@ -100,8 +126,9 @@ function titelAusDateiname(name: string): string {
 
 export async function listeDokumente(akteur: Akteur, ort: Ort) {
   verlangeLesen(akteur);
+  await verlangeOrt(akteur, ortFelder(ort), "lesen", `Diese(s) ${ORT_BEZEICHNUNG[ort.art]} gibt es nicht.`);
   return db.dokument.findMany({
-    where: ortFelder(ort),
+    where: undBereich(ortFelder(ort), dokumentImBereich(await ladeSicht(akteur))),
     select: LISTEN_FELDER,
     orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }],
   });
@@ -168,7 +195,7 @@ function dokumentBedingung(filter: DokumentFilter): Prisma.DokumentWhereInput {
  */
 export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFilter = {}) {
   verlangeLesen(akteur);
-  const where = dokumentBedingung(filter);
+  const where = undBereich(dokumentBedingung(filter), dokumentImBereich(await ladeSicht(akteur)));
   const [eintraege, gesamt] = await Promise.all([
     db.dokument.findMany({
       where,
@@ -194,6 +221,7 @@ export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFi
 /** Dokument mit Ort (für Brotkrumen und Links) und der letzten Fehlermeldung der KI-Auswertung. */
 export async function holeDokument(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
+  await verlangeDokumentImBereich(akteur, id, "lesen");
   const dok = await db.dokument.findUnique({
     where: { id },
     include: {
@@ -211,6 +239,12 @@ export async function holeDokument(akteur: Akteur, id: string) {
     },
   });
   if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
+  // Eingeschränkte Sicht: die E-Mail eines Anhangs kann inzwischen an einem fremden Ort hängen – dann ohne Verweis.
+  const s = await ladeSicht(akteur);
+  if (dok.email && s.bereich && (await db.email.count({ where: undBereich({ id: dok.email.id }, emailBedingung(s)) })) === 0) {
+    dok.email = null;
+    dok.emailId = null;
+  }
   // Gescheitert: Meldung am Dokument. Läuft noch: ggf. Hinweis des Jobs (z. B. Endpunkt nicht erreichbar).
   let kiFehler: string | null = dok.kiStatus === "FEHLER" ? dok.kiFehler : null;
   if ((dok.kiStatus === "FEHLER" && !kiFehler) || dok.kiStatus === "LAEUFT") {
@@ -255,6 +289,7 @@ export async function pruefeDokumentZiel(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const neu = pruefeNeuesDokument(eingabe);
   verbieteFreigabeUeberKey(akteur, neu.daten.fuerMieter === true);
+  await verlangeZielOrt(akteur, neu.ort);
   await db.$transaction(async (tx) => {
     const { freigabeErlaubt } = await pruefeOrt(tx, neu.ort);
     if (neu.daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
@@ -276,6 +311,7 @@ export async function erzeugeDokument(
   const { daten, ort } = neu;
   verbieteFreigabeUeberKey(akteur, daten.fuerMieter === true);
   const { freigabeErlaubt } = await pruefeOrt(tx, ort);
+  await verlangeZielOrt(akteur, ort);
   if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
   const typFehler = kategorieTypFehler(daten.kategorie, datei.mimeTyp);
   if (typFehler) throw new EingabeFehler({ kategorie: typFehler });
@@ -351,6 +387,9 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
     ort = leseOrt(roh);
     if (!ort) throw new EingabeFehler({ ort: MELDUNG_ORT });
   }
+  // Quelle und (beim Umhängen) Ziel im Bereich mit Änderungsrecht.
+  await verlangeDokumentImBereich(akteur, id, "aendern");
+  if (ort) await verlangeZielOrt(akteur, ort);
   return db.$transaction(async (tx) => {
     const alt = await tx.dokument.findUnique({ where: { id } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
@@ -422,9 +461,13 @@ export async function loescheDokumentInTx(tx: Tx, akteur: Akteur, id: string, he
   return dok;
 }
 
-/** Löschen nur ADMIN über die Web-Sitzung. Die Datei bleibt, solange ein anderes Dokument sie nutzt. */
+/**
+ * Löschen nur ADMIN über die Web-Sitzung; eingeschränkte Bearbeiter an eigenen Orten (Zusatzrecht, Paket „zugang“).
+ * Die Datei bleibt, solange ein anderes Dokument sie nutzt.
+ */
 export async function loescheDokument(akteur: Akteur, id: string) {
-  verlangeVerwalten(akteur);
+  if (istEingeschraenkt(akteur)) await verlangeDokumentImBereich(akteur, id, "zusatz");
+  else verlangeVerwalten(akteur);
   const dok = await db.$transaction(async (tx) => {
     const dok = await loescheDokumentInTx(tx, akteur, id);
     if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
@@ -438,6 +481,7 @@ export async function loescheDokument(akteur: Akteur, id: string) {
 /** Datei eines Dokuments zur Auslieferung (Rechteprüfung wie Lesen). */
 export async function ladeDokumentDatei(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
+  await verlangeDokumentImBereich(akteur, id, "lesen");
   const dok = await db.dokument.findUnique({
     where: { id },
     select: { sha256: true, mimeTyp: true, dateiname: true, groesse: true },
@@ -462,6 +506,8 @@ export class KiNichtEingerichtetFehler extends RegelFehler {
  */
 export async function sendeDokumentAnKi(akteur: Akteur, id: string) {
   verlangeSchreiben(akteur);
+  // Eingeschränkte Sicht: KI-Auswertung nur an eigenen Orten (Paket „zugang“).
+  await verlangeDokumentImBereich(akteur, id, "ki");
   const ki = await kiAnzeige();
   if (!ki.verfuegbar) throw new KiNichtEingerichtetFehler();
   const faehigkeit = endpunktFaehigkeit(ki.wirksam);
@@ -483,13 +529,16 @@ export async function sendeDokumentAnKi(akteur: Akteur, id: string) {
 /** Mögliche Orte zum Umhängen (für die Auswahl im Formular). */
 export async function listeOrte(akteur: Akteur) {
   verlangeLesen(akteur);
+  const s = await ladeSicht(akteur);
   const [objekte, wohnungen, mvs, abrechnungen] = await Promise.all([
-    db.wohnobjekt.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.wohnobjekt.findMany({ where: objektEintraegeBedingung(s), select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.wohnung.findMany({
+      where: wohnungBedingung(s),
       select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } },
       orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
     }),
     db.mietverhaeltnis.findMany({
+      where: anWohnungBedingung(s),
       select: {
         id: true,
         beginn: true,
@@ -499,6 +548,7 @@ export async function listeOrte(akteur: Akteur) {
       orderBy: { beginn: "desc" },
     }),
     db.abrechnung.findMany({
+      where: anWohnungBedingung(s),
       select: { id: true, art: true, jahr: true, wohnung: { select: { bezeichnung: true } } },
       orderBy: [{ jahr: "desc" }, { art: "asc" }],
     }),

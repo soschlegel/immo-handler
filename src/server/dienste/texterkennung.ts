@@ -12,6 +12,7 @@ import { db } from "@/server/db";
 import { JOB_TEXTERKENNUNG, legeJobAn } from "@/server/jobs/warteschlange";
 import { ocrEinstellungen } from "@/server/texterkennung/einstellungen";
 import { texterkennungVerfuegbar } from "@/server/texterkennung/verfuegbar";
+import { verlangeDokumentImBereich } from "./dokumente";
 
 /** Texterkennung auf dem Server nicht verfügbar (die REST-API antwortet darauf mit 409). */
 export class TexterkennungNichtVerfuegbarFehler extends RegelFehler {}
@@ -95,6 +96,7 @@ export async function starteTexterkennungNachlauf(akteur: Akteur) {
  */
 export async function starteTexterkennung(akteur: Akteur, id: string) {
   verlangeSchreiben(akteur);
+  await verlangeDokumentImBereich(akteur, id, "aendern");
   await verlangeVerfuegbar();
   return db.$transaction(async (tx) => {
     const dok = await tx.dokument.findUnique({
