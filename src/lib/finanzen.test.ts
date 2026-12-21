@@ -38,9 +38,10 @@ describe("Kategorie je Art", () => {
 });
 
 describe("Vorgabe steuerrelevant", () => {
-  it("Tilgung und Nebenkosten-Vorauszahlung nein, alles andere ja", () => {
+  it("nur Tilgung nein, alles andere ja – auch Nebenkosten-Vorauszahlungen (Umlagen sind Einnahmen)", () => {
     const nein = BUCHUNGS_KATEGORIEN.filter((k) => !steuerrelevantVorgabe(k));
-    expect(nein).toEqual(["NEBENKOSTEN_VORAUSZAHLUNG", "TILGUNG"]);
+    expect(nein).toEqual(["TILGUNG"]);
+    expect(steuerrelevantVorgabe("NEBENKOSTEN_VORAUSZAHLUNG")).toBe(true);
   });
 });
 

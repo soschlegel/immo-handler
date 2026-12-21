@@ -77,11 +77,13 @@ export function kategorienFuerArt(art: BuchungsArt): BuchungsKategorie[] {
 }
 
 /**
- * Vorgabe für „steuerrelevant“: Tilgung (Vermögensumschichtung) und Nebenkosten-Vorauszahlungen (durchlaufende
- * Posten) sind es nicht, alles andere schon. Die Vorgabe lässt sich je Buchung überschreiben.
+ * Vorgabe für „steuerrelevant“: nur die Tilgung (Vermögensumschichtung) ist es nicht, alles andere schon – auch
+ * Nebenkosten-Vorauszahlungen der Mieter: Umlagen sind Einnahmen aus Vermietung, die gezahlten Betriebskosten
+ * (Hausgeld, Grundsteuer) stehen ihnen als Ausgaben gegenüber (bis 0.2.41 galten sie als durchlaufende Posten und
+ * fehlten im Steuer-Report). Die Vorgabe lässt sich je Buchung überschreiben.
  */
 export function steuerrelevantVorgabe(kategorie: BuchungsKategorie): boolean {
-  return kategorie !== "TILGUNG" && kategorie !== "NEBENKOSTEN_VORAUSZAHLUNG";
+  return kategorie !== "TILGUNG";
 }
 
 /** true, wenn die Zinsbindung heute oder in den nächsten 12 Monaten endet (bis einschließlich heute in einem Jahr). */

@@ -73,7 +73,7 @@ export const BUCHUNG_FELDER: Felder = {
     .boolean({ error: "Bitte true oder false angeben." })
     .nullable()
     .optional()
-    .describe("Ohne Angabe: Vorgabe der Kategorie (TILGUNG und NEBENKOSTEN_VORAUSZAHLUNG false, sonst true)."),
+    .describe("Ohne Angabe: Vorgabe der Kategorie (nur TILGUNG false, sonst true – auch NEBENKOSTEN_VORAUSZAHLUNG)."),
   mietverhaeltnisId: text().describe("Nur bei Buchungen an einer Wohnung; muss zu dieser Wohnung gehören."),
   dokumentId: text().describe("Beleg: Dokument desselben Orts (bei einer Wohnung auch ihrer Mietverhältnisse und Abrechnungen)."),
   steuerermaessigung: z
