@@ -86,6 +86,6 @@ export async function zugangFuer(admin: Akteur, mieterId: string, passwort = PAS
   if (r.status !== "ok") throw new Error(`Einlösen fehlgeschlagen: ${r.status}`);
   const zugang = await db.mieterZugang.findUniqueOrThrow({ where: { mieterId }, include: { user: true } });
   const u = zugang.user;
-  const akteur: Akteur = { art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle: "MIETER" } };
+  const akteur: Akteur = { art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle: "MIETER", eingeschraenkt: false } };
   return { nutzer: u, akteur };
 }

@@ -38,6 +38,7 @@ export async function sitzungsStandFuerToken(
   const u = sitzung.user;
 
   let rolle = u.rolle;
+  let eingeschraenkt = false;
   if (u.rolle === "MIETER") {
     // Mieter: 7 Tage ab Anmeldung (ohne Verlängerung) und nur mit aktivem Zugang.
     if (sitzung.createdAt.getTime() + MIETER_SITZUNG_MS <= jetzt.getTime()) return KEINE;
@@ -47,8 +48,9 @@ export async function sitzungsStandFuerToken(
     const freischaltung = await freischaltungFuer(u.email, true);
     if (!freischaltung.erlaubt) return KEINE;
     rolle = minimaleRolle(u.rolle, freischaltung.rolle);
+    eingeschraenkt = freischaltung.eingeschraenkt && rolle !== "ADMIN";
   }
 
   if (u.totpAktivSeit && !sitzung.zweiterFaktorBestaetigtAm) return { stand: "zweiter-faktor", userId: u.id };
-  return { stand: "ok", akteur: { art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle } } };
+  return { stand: "ok", akteur: { art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle, eingeschraenkt } } };
 }

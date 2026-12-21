@@ -40,7 +40,7 @@ describe.skipIf(!hatTestDatenbank)("Personen und Einladungen (Datenbank)", () =>
   it("lädt ein: Adresse normalisiert, AuditLog, doppelt und ADMIN_EMAILS abgelehnt", async () => {
     const e = await ladeEin(n.admin.sitzung, { email: "  Neu@Example.COM ", rolle: "EDITOR" });
     expect(e).toMatchObject({ email: "neu@example.com", rolle: "EDITOR" });
-    expect(await freischaltungFuer("neu@example.com", true)).toEqual({ erlaubt: true, email: "neu@example.com", rolle: "EDITOR" });
+    expect(await freischaltungFuer("neu@example.com", true)).toEqual({ erlaubt: true, email: "neu@example.com", rolle: "EDITOR", eingeschraenkt: false });
     const audit = await db.auditLog.findMany({ where: { objektArt: "Einladung" } });
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({ aktion: "einladen", kanal: "WEB", nutzerId: n.admin.id, objektId: e.id });
@@ -156,7 +156,7 @@ describe.skipIf(!hatTestDatenbank)("Personen und Einladungen (Datenbank)", () =>
     // Zweiter Admin über Einladung: darf sich weder aussperren noch herabstufen.
     await ladeEin(n.admin.sitzung, { email: "zweit@example.com", rolle: "ADMIN" });
     const u = await db.user.create({ data: { email: "zweit@example.com", rolle: "ADMIN" } });
-    const zweit: Akteur = { art: "sitzung", nutzer: { id: u.id, email: "Zweit@Example.com", name: null, rolle: "ADMIN" } };
+    const zweit: Akteur = { art: "sitzung", nutzer: { id: u.id, email: "Zweit@Example.com", name: null, rolle: "ADMIN", eingeschraenkt: false } };
     expect(await fehlerVon(sperreAus(zweit, { email: "zweit@example.com" }))).toEqual(new RegelFehler(MELDUNG_SELBST_AUSSPERREN));
     expect(await fehlerVon(aendereRolle(zweit, { email: "zweit@example.com", rolle: "EDITOR" }))).toEqual(
       new RegelFehler(MELDUNG_SELBST_HERABSTUFEN),

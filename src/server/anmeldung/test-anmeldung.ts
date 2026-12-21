@@ -42,7 +42,7 @@ export async function erstelleTestSitzung(): Promise<{ sessionToken: string; exp
     await tx.session.create({ data: { sessionToken, userId: nutzer.id, expires } });
     await auditEintrag(
       tx,
-      { art: "sitzung", nutzer: { id: nutzer.id, email, name: nutzer.name, rolle: "ADMIN" } },
+      { art: "sitzung", nutzer: { id: nutzer.id, email, name: nutzer.name, rolle: "ADMIN", eingeschraenkt: false } },
       "test-anmeldung",
       "User",
       nutzer.id,

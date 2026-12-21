@@ -203,7 +203,7 @@ describe.skipIf(!hatTestDatenbank)("Suche (Datenbank)", () => {
     await bestand();
     await expect(suche(akteur("MIETER"), { q: "Haus" })).rejects.toBeInstanceOf(VerbotenFehler);
     const u = await db.user.create({ data: { email: "geheimnutzer@example.com", name: "Geheimnutzer", rolle: "ADMIN" } });
-    const { key } = await legeApiKeyAn({ art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle: "ADMIN" } }, { name: "Geheimschluessel", scope: "READ" });
+    const { key } = await legeApiKeyAn({ art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle: "ADMIN", eingeschraenkt: false } }, { name: "Geheimschluessel", scope: "READ" });
     for (const q of ["Geheimnutzer", "Geheimschluessel", key.slice(0, 13), "geheimnutzer@example.com"]) {
       expect((await suche(viewer, { q })).gruppen).toEqual([]);
     }

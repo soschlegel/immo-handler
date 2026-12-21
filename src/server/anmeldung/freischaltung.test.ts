@@ -43,7 +43,7 @@ describe("pruefeFreischaltung", () => {
         adminEmails: admins,
         einladungRolle: "VIEWER",
       }),
-    ).toEqual({ erlaubt: true, email: "admin@example.com", rolle: "ADMIN" });
+    ).toEqual({ erlaubt: true, email: "admin@example.com", rolle: "ADMIN", eingeschraenkt: false });
   });
 
   it("übernimmt die Rolle aus der Einladung", () => {
@@ -54,7 +54,7 @@ describe("pruefeFreischaltung", () => {
         adminEmails: admins,
         einladungRolle: "EDITOR",
       }),
-    ).toEqual({ erlaubt: true, email: "gast@example.com", rolle: "EDITOR" });
+    ).toEqual({ erlaubt: true, email: "gast@example.com", rolle: "EDITOR", eingeschraenkt: false });
   });
 
   it("lehnt Adressen ohne Einladung ab", () => {

@@ -361,5 +361,5 @@ describe.skipIf(!hatTestDatenbank)("Übergabeprotokolle (Datenbank)", () => {
 
 /** Admin-Nutzer über einen Schreib-Key (darf über Keys nie aufnehmen oder löschen). */
 function adminKeyVon(id: string): Akteur {
-  return { art: "key", nutzer: { id, email: "admin@schnittstellen.test", name: "ADMIN", rolle: "ADMIN" }, scope: "WRITE", keyPraefix: "immo_test" };
+  return { art: "key", nutzer: { id, email: "admin@schnittstellen.test", name: "ADMIN", rolle: "ADMIN", eingeschraenkt: false }, scope: "WRITE", keyPraefix: "immo_test" };
 }

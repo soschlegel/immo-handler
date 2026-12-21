@@ -35,7 +35,7 @@ const pngUrl = (n: number) => `data:image/png;base64,${testPng(3, 2, [n, n, n]).
 const foto = (n: number) => ({ name: `foto${n}.png`, inhalt: new Uint8Array(testPng(20 + n, 30, [n, 100, 50])) });
 
 function keyAkteur(id: string): Akteur {
-  return { art: "key", nutzer: { id, email: "admin@schnittstellen.test", name: "ADMIN", rolle: "ADMIN" }, scope: "WRITE", keyPraefix: "immo_test" };
+  return { art: "key", nutzer: { id, email: "admin@schnittstellen.test", name: "ADMIN", rolle: "ADMIN", eingeschraenkt: false }, scope: "WRITE", keyPraefix: "immo_test" };
 }
 
 describe.skipIf(!hatTestDatenbank)("Übergabeprotokoll als PDF (Datenbank)", () => {

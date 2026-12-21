@@ -18,7 +18,7 @@ import {
   type Rolle,
 } from "./regeln";
 
-const nutzer = (rolle: Rolle) => ({ id: "n1", email: "a@example.com", name: null, rolle });
+const nutzer = (rolle: Rolle) => ({ id: "n1", email: "a@example.com", name: null, rolle, eingeschraenkt: false });
 const sitzung = (rolle: Rolle): Akteur => ({ art: "sitzung", nutzer: nutzer(rolle) });
 const key = (rolle: Rolle, scope: KeyScope): Akteur => ({
   art: "key",

@@ -105,9 +105,47 @@ model Einladung {
   id          String   @id @default(cuid())
   email       String   @unique
   rolle       Rolle    @default(VIEWER)
+  /// eingeschränkte Sicht (Paket „zugang“): nur Orte der verknüpften Eigentümer und Freigaben; gilt nie für ADMIN
+  eingeschraenkt Boolean @default(false)
   version     Int      @default(1)
   erstelltAm  DateTime @default(now())
   geaendertAm DateTime @updatedAt
+
+  eigentuemer EinladungEigentuemer[]
+  freigaben   ObjektFreigabe[]
+}
+
+/// Paket „zugang“: Die Person dieser Einladung handelt für diesen Eigentümer (eingeschränkte Sicht: seine Orte).
+model EinladungEigentuemer {
+  einladungId   String
+  eigentuemerId String
+  erstelltAm    DateTime @default(now())
+
+  einladung   Einladung   @relation(fields: [einladungId], references: [id], onDelete: Cascade)
+  eigentuemer Eigentuemer @relation(fields: [eigentuemerId], references: [id], onDelete: Cascade)
+
+  @@id([einladungId, eigentuemerId])
+  @@index([eigentuemerId])
+}
+
+enum FreigabeRecht {
+  LESEN
+  BEARBEITEN
+}
+
+/// Paket „zugang“: Freigabe eines Wohnobjekts (samt Einheiten und allem daran) an die Person einer Einladung.
+model ObjektFreigabe {
+  id           String        @id @default(cuid())
+  einladungId  String
+  wohnobjektId String
+  recht        FreigabeRecht
+  erstelltAm   DateTime      @default(now())
+
+  einladung  Einladung  @relation(fields: [einladungId], references: [id], onDelete: Cascade)
+  wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+
+  @@unique([einladungId, wohnobjektId])
+  @@index([wohnobjektId])
 }
 
 /// Einmal verwendbare Wiederherstellungscodes für den zweiten Faktor (nur SHA-256 gespeichert).
@@ -252,6 +290,7 @@ model Wohnobjekt {
   vertraege      Vertrag[]
   vermieterangaben Vermieterangaben?
   eigentumsanteile Eigentumsanteil[]
+  freigaben        ObjektFreigabe[]
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -762,6 +801,8 @@ model Email {
   zuordnungVonHand       Boolean  @default(false)
   /// übersprungene Anhänge: [{ name, grund }]
   uebersprungeneAnhaenge Json?
+  /// Nutzer, dessen Gmail-Verbindung die E-Mail abgerufen hat (Paket „zugang“; ohne Fremdschlüssel, älter: leer)
+  abgerufenVonId         String?
   version                Int      @default(1)
   erstelltAm             DateTime @default(now())
   geaendertAm            DateTime @updatedAt
@@ -784,6 +825,7 @@ model Email {
   @@index([mietverhaeltnisId])
   @@index([abrechnungId])
   @@index([hausverwaltungId])
+  @@index([abgerufenVonId])
 }
 
 // ---------------------------------------------------------------------------
@@ -1281,6 +1323,7 @@ model Eigentuemer {
   geaendertAm            DateTime @updatedAt
 
   anteile Eigentumsanteil[]
+  zugaenge EinladungEigentuemer[]
 
   @@index([name])
 }

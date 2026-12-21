@@ -193,6 +193,7 @@ async function akteurAusEintrag(k: KeyEintrag | null, jetzt: Date): Promise<Akte
   if (k.nutzer.rolle === "MIETER") return null;
   const freischaltung = await freischaltungFuer(k.nutzer.email, true);
   if (!freischaltung.erlaubt) return null;
+  const rolle = minimaleRolle(k.nutzer.rolle, freischaltung.rolle);
 
   if (nutzungFaellig(k.zuletztGenutztAm, jetzt)) {
     const grenze = new Date(jetzt.getTime() - NUTZUNG_INTERVALL_MS);
@@ -208,7 +209,9 @@ async function akteurAusEintrag(k: KeyEintrag | null, jetzt: Date): Promise<Akte
       id: k.nutzer.id,
       email: k.nutzer.email,
       name: k.nutzer.name,
-      rolle: minimaleRolle(k.nutzer.rolle, freischaltung.rolle),
+      rolle,
+      // Keys erben die Einschränkung ihres Nutzers (zusätzlich zum Scope), je Anfrage frisch.
+      eingeschraenkt: freischaltung.eingeschraenkt && rolle !== "ADMIN",
     },
     scope: k.scope,
     keyPraefix: k.praefix,

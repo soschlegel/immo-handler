@@ -26,7 +26,7 @@ export function mitNutzern(): { admin: TestNutzer; editor: TestNutzer; viewer: T
     const anlegen = async (rolle: Rolle, email: string): Promise<TestNutzer> => {
       if (email !== ADMIN_EMAIL) await db.einladung.create({ data: { email, rolle } });
       const u = await db.user.create({ data: { email, name: rolle, rolle } });
-      return { id: u.id, email, sitzung: { art: "sitzung", nutzer: { id: u.id, email, name: rolle, rolle } } };
+      return { id: u.id, email, sitzung: { art: "sitzung", nutzer: { id: u.id, email, name: rolle, rolle, eingeschraenkt: false } } };
     };
     nutzer.admin = await anlegen("ADMIN", ADMIN_EMAIL);
     nutzer.editor = await anlegen("EDITOR", "editor@schnittstellen.test");

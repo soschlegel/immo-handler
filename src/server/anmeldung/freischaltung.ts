@@ -18,10 +18,12 @@ export interface FreischaltungsEingabe {
   adminEmails: readonly string[];
   /** Rolle aus der Tabelle `Einladung`, falls es eine Einladung für die Adresse gibt. */
   einladungRolle: VerwalterRolle | null;
+  /** Einladung mit eingeschränkter Sicht (Paket „zugang“); wirkt nie für ADMIN. */
+  einladungEingeschraenkt?: boolean;
 }
 
 export type Freischaltung =
-  | { erlaubt: true; email: string; rolle: VerwalterRolle }
+  | { erlaubt: true; email: string; rolle: VerwalterRolle; eingeschraenkt: boolean }
   | { erlaubt: false; grund: "keine-email" | "nicht-verifiziert" | "nicht-freigeschaltet" | "mieter-konto" };
 
 /**
@@ -32,7 +34,10 @@ export function pruefeFreischaltung(eingabe: FreischaltungsEingabe): Freischaltu
   if (!eingabe.email) return { erlaubt: false, grund: "keine-email" };
   if (!eingabe.emailVerifiziert) return { erlaubt: false, grund: "nicht-verifiziert" };
   const email = normalisiereEmail(eingabe.email);
-  if (eingabe.adminEmails.includes(email)) return { erlaubt: true, email, rolle: "ADMIN" };
-  if (eingabe.einladungRolle) return { erlaubt: true, email, rolle: eingabe.einladungRolle };
+  if (eingabe.adminEmails.includes(email)) return { erlaubt: true, email, rolle: "ADMIN", eingeschraenkt: false };
+  if (eingabe.einladungRolle) {
+    const eingeschraenkt = eingabe.einladungRolle !== "ADMIN" && eingabe.einladungEingeschraenkt === true;
+    return { erlaubt: true, email, rolle: eingabe.einladungRolle, eingeschraenkt };
+  }
   return { erlaubt: false, grund: "nicht-freigeschaltet" };
 }

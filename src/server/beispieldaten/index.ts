@@ -33,7 +33,7 @@ export interface BeispielStand {
 
 async function testAdminAkteur(): Promise<Akteur> {
   const u = await db.$transaction((tx) => holeTestAdmin(tx));
-  return { art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle: "ADMIN" } };
+  return { art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle: "ADMIN", eingeschraenkt: false } };
 }
 
 /** Arbeitet die Warteschlange ab (Text der Dokumente auslesen), höchstens `max` Jobs. */

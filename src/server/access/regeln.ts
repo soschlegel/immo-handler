@@ -15,6 +15,11 @@ export interface AkteurNutzer {
   email: string;
   name: string | null;
   rolle: Rolle;
+  /**
+   * Eingeschränkte Sicht (Paket „zugang“): nur Orte der verknüpften Eigentümer und Freigaben (`sicht.ts`).
+   * Je Anfrage frisch aus der Freischaltung (Einladung) bestimmt, nie aus dem Sitzungs-Cookie; nie bei ADMIN.
+   */
+  eingeschraenkt: boolean;
 }
 
 /** Wer handelt: angemeldete Person in der Web-Sitzung oder ein API-Key (ab Paket 3). */

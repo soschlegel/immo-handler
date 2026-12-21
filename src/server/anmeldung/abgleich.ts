@@ -28,6 +28,7 @@ export async function freischaltungFuer(
     adminEmails: adminEmails(),
     // Eine Einladung mit Rolle MIETER gibt es über die Dienste nicht; falls doch, schaltet sie nichts frei.
     einladungRolle: einladung && einladung.rolle !== "MIETER" ? einladung.rolle : null,
+    einladungEingeschraenkt: einladung?.eingeschraenkt ?? false,
   });
 }
 

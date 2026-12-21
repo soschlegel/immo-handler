@@ -100,7 +100,7 @@ export async function loeseMieterEinladungEin(
 
     await auditEintrag(
       tx,
-      { art: "sitzung", nutzer: { ...nutzer, rolle: "MIETER" } },
+      { art: "sitzung", nutzer: { ...nutzer, rolle: "MIETER", eingeschraenkt: false } },
       e.zuruecksetzen ? "passwort-neu-gesetzt" : "zugang-eingeloest",
       "Mieter",
       e.mieterId,

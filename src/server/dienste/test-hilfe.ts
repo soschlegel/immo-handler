@@ -54,7 +54,7 @@ export function mitLeererDatenbank(): void {
 }
 
 export function akteur(rolle: Rolle, art: "sitzung" | "key" = "sitzung"): Akteur {
-  const nutzer = { id: `nutzer-${rolle.toLowerCase()}`, email: `${rolle.toLowerCase()}@example.com`, name: rolle, rolle };
+  const nutzer = { id: `nutzer-${rolle.toLowerCase()}`, email: `${rolle.toLowerCase()}@example.com`, name: rolle, rolle, eingeschraenkt: false };
   return art === "sitzung" ? { art, nutzer } : { art, nutzer, scope: "WRITE", keyPraefix: "immo_test" };
 }
 

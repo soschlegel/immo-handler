@@ -24,7 +24,7 @@ async function testAdmin(): Promise<Akteur> {
     create: { email, name: "Test-Admin", emailVerified: new Date(), rolle: "ADMIN" },
     update: { rolle: "ADMIN" },
   });
-  return { art: "sitzung", nutzer: { id: u.id, email, name: u.name, rolle: "ADMIN" } };
+  return { art: "sitzung", nutzer: { id: u.id, email, name: u.name, rolle: "ADMIN", eingeschraenkt: false } };
 }
 
 /**
