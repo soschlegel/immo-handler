@@ -83,6 +83,13 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Wer was sieht, bestimmt nur `src/server/access/sicht.ts`: Dienste filtern und prüfen nur mit dessen Bausteinen, nie mit eigener Bereichslogik. Jede neue Dienstfunktion kommt in `sicht-rechte.db.test.ts` (mit fremden Daten); neue Arten und MCP-Werkzeuge prüft `sicht-schnittstellen.db.test.ts` automatisch.
 - Verweise in Antworten (Titel, Namen, Betreff verknüpfter Einträge) nur ausgeben, wenn der Verweis selbst im Bereich der Person liegt.
 - Ein `Akteur`-Objekt entsteht je Anfrage neu; Akteure nie über Anfragen hinweg aufheben (der Bereich ist am Objekt zwischengespeichert).
+- E-Mail-Adressen an Mieter, Kontakt und Hausverwaltung nur über `markiereEmailHerkunft` (`src/server/gmail/adress-herkunft.ts`) schreiben: Sie bestimmen, welche Post aus Postfächern geholt wird. Bei Hintergrundabläufen immer fragen, wessen Eingaben steuern, was geholt und wohin es gelegt wird.
+- Bilder vor jedem Einbetten oder Verarbeiten über `src/server/bildmasse.ts` prüfen (`flaecheErlaubt`); nach einem Fehler nie ungeprüft das Original nehmen, sondern sichtbar vermerken.
+- Teure Arbeiten je Anfrage (Exporte, Bildumwandlung) nur über `plaetze` (`src/server/last/plaetze.ts`); Absender für Begrenzungen nur über `absenderAus` (`src/server/absender.ts`).
+- Gespeicherte Vermerke und Texte nennen keine Titel anderer Einträge; Titel kommen beim Anzeigen aus dem Verweis.
+- Compose-Dienste: `no-new-privileges`, `cap_drop: ALL` mit begründetem `cap_add` (bei `init: true` und Nutzerwechsel auch `KILL`), wo möglich `read_only` mit tmpfs. Ein Dienst bindet nur seinen eigenen Unterordner von `DATA_ROOT` ein, nie einen Unterordner, in den ein anderer Container schreiben kann.
+- Images nur mit Tag und Digest, GitHub Actions nur mit Commit-SHA und Versions-Kommentar.
+- Endpunkte ohne Anmeldung (Health) geben keine Version und keine Einzelheiten aus.
 - Aufträge an Sub-Agenten nennen ausdrücklich, welche verbundenen Zugänge zu laufenden Systemen (MCP-Server, REST) tabu sind; ohne Nennung gilt: keine.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
