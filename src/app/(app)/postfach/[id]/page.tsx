@@ -221,7 +221,7 @@ export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">
                             <>
                               {" · "}
                               <Link href={`/dokumente/${u.dokument.id}`} className="text-akzent underline-offset-4 hover:underline">
-                                {u.art === "bereinigt" ? "behaltenes Dokument" : "vorhandenes Dokument"} öffnen
+                                {u.art === "bereinigt" ? "behaltenes Dokument" : "vorhandenes Dokument"} „{u.dokument.titel}“ öffnen
                               </Link>
                             </>
                           )}

@@ -5,7 +5,8 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { ortVon, type Ort } from "@/lib/dokument-ort";
-import { vermerkeAlsJson, type AnhangVermerk } from "@/lib/email-vermerke";
+import { VERMERK_TEXT, vermerkeAlsJson, type AnhangVermerk } from "@/lib/email-vermerke";
+import { dokumentBedingung, undBereich, type Sicht } from "@/server/access/sicht";
 import { db, type Tx } from "@/server/db";
 import { legeEmailAnhangAb, raeumeDateiAuf } from "@/server/dienste/dokumente";
 import { MAX_GROESSE, sha256 } from "@/server/speicher";
@@ -69,23 +70,26 @@ function gleicherOrt(a: Ort | null, b: Ort | null): boolean {
   return a === null ? b === null : b !== null && a.art === b.art && a.id === b.id;
 }
 
-const ORT_FELDER = { id: true, titel: true, emailId: true, wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, abrechnungId: true } as const;
+const ORT_FELDER = { id: true, emailId: true, wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, abrechnungId: true } as const;
 
-type Vorhanden = { art: "gleicherOrt" | "eingebettetWiederkehrend" | "anderswo"; id: string; titel: string } | null;
+type Vorhanden = { art: "gleicherOrt" | "eingebettetWiederkehrend" | "anderswo"; id: string } | null;
 
 /**
  * Gibt es den Inhalt schon als Dokument? Am selben Ort (auch: beide nur an einer E-Mail) → Verweis statt neuem
  * Dokument. Ein eingebettetes Bild, das schon aus einer anderen E-Mail stammt (wiederkehrende Signatur, in
  * Antworten zitierte Bilder), wird nirgends ein zweites Mal abgelegt. Sonst: neues Dokument mit Hinweis.
+ * Verbindungen eingeschränkter Personen (Paket „sicher“) suchen nur in ihrem Bereich (ohne Ort: nur eigene Post),
+ * sonst entstünde ein Verweis auf ein Dokument, das sie nicht sehen, statt eines eigenen Dokuments.
  */
-async function suchVorhandenes(tx: Tx, hash: string, ort: Ort | null, einbettung: EinbettungsMerkmal | null): Promise<Vorhanden> {
-  const docs = await tx.dokument.findMany({ where: { sha256: hash }, select: ORT_FELDER, orderBy: { erstelltAm: "asc" }, take: 50 });
+async function suchVorhandenes(tx: Tx, hash: string, ort: Ort | null, einbettung: EinbettungsMerkmal | null, sicht: Sicht | null): Promise<Vorhanden> {
+  const where = undBereich({ sha256: hash }, sicht ? dokumentBedingung(sicht) : undefined);
+  const docs = await tx.dokument.findMany({ where, select: ORT_FELDER, orderBy: { erstelltAm: "asc" }, take: 50 });
   if (docs.length === 0) return null;
   const gleich = docs.find((d) => gleicherOrt(ortVon(d), ort));
-  if (gleich) return { art: "gleicherOrt", id: gleich.id, titel: gleich.titel };
+  if (gleich) return { art: "gleicherOrt", id: gleich.id };
   const ausMail = einbettung ? docs.find((d) => d.emailId) : undefined;
-  if (ausMail) return { art: "eingebettetWiederkehrend", id: ausMail.id, titel: ausMail.titel };
-  return { art: "anderswo", id: docs[0].id, titel: docs[0].titel };
+  if (ausMail) return { art: "eingebettetWiederkehrend", id: ausMail.id };
+  return { art: "anderswo", id: docs[0].id };
 }
 
 export async function speichereNachricht(
@@ -94,6 +98,8 @@ export async function speichereNachricht(
   lade: (attachmentId: string) => Promise<Buffer>,
   /** Nutzer der abrufenden Verbindung (Paket „zugang“: eigene, nicht zugeordnete Post) */
   abgerufenVonId: string | null = null,
+  /** Sicht der abrufenden Person (eingeschränkt: Suche nach vorhandenem Inhalt nur im Bereich) */
+  sicht: Sicht | null = null,
 ): Promise<Gespeichert> {
   const nichts: Gespeichert = { neu: false, emailId: null, uebersprungen: [], bilder: 0, doppelt: 0 };
   if (await db.email.findUnique({ where: { gmailId: n.gmailId }, select: { id: true } })) return nichts;
@@ -135,12 +141,10 @@ export async function speichereNachricht(
             continue;
           }
           // Auch innerhalb derselben Nachricht (zweimal angehängt): das eben angelegte Dokument zählt mit.
-          const vorhanden = await suchVorhandenes(tx, sha256(a.inhalt), ort, a.einbettung);
+          const vorhanden = await suchVorhandenes(tx, sha256(a.inhalt), ort, a.einbettung, sicht);
           if (vorhanden && vorhanden.art !== "anderswo") {
-            const grund =
-              vorhanden.art === "gleicherOrt"
-                ? `schon vorhanden als „${vorhanden.titel}“`
-                : `gleiches Bild schon vorhanden als „${vorhanden.titel}“ (z. B. Signatur oder zitiertes Bild)`;
+            // Ohne Titel im Text: die Anzeige holt ihn aus dem Verweis, nur im Bereich des Lesers.
+            const grund = vorhanden.art === "gleicherOrt" ? VERMERK_TEXT.vorhanden : VERMERK_TEXT.bildVorhanden;
             vermerke.push({ name: a.name, grund, art: "vorhanden", dokumentId: vorhanden.id });
             continue;
           }
@@ -151,7 +155,7 @@ export async function speichereNachricht(
           }
           hashes.push(r.hash);
           if (vorhanden) {
-            vermerke.push({ name: a.name, grund: `Inhalt auch an anderem Ort vorhanden („${vorhanden.titel}“)`, art: "auch-anderswo", dokumentId: vorhanden.id });
+            vermerke.push({ name: a.name, grund: VERMERK_TEXT.auchAnderswo, art: "auch-anderswo", dokumentId: vorhanden.id });
           }
         }
         if (vermerke.length > 0) {

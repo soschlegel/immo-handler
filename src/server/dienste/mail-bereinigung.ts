@@ -7,7 +7,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { ORT_ARTEN, ORT_FELD, ortVon, type Ort } from "@/lib/dokument-ort";
-import { leseVermerke, vermerkeAlsJson } from "@/lib/email-vermerke";
+import { leseVermerke, VERMERK_TEXT, vermerkeAlsJson } from "@/lib/email-vermerke";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -250,12 +250,19 @@ export async function bereinigeDokumente(akteur: Akteur, eingabe: { art: unknown
   if (ids.length === 0) throw new EingabeFehler({ ids: "Bitte mindestens einen Eintrag auswählen." }, "Bitte mindestens einen Eintrag auswählen.");
 
   // Aktueller Stand: Id → Grund und ggf. behaltenes Dokument.
-  const erlaubt = new Map<string, { grund: string; behaltenId: string | null }>();
+  // `grund` geht ins AuditLog (nur Administratoren), `vermerk` an die E-Mail – dort ohne Titel des behaltenen
+  // Dokuments (Paket „sicher“: die Anzeige holt ihn aus dem Verweis, nur im Bereich des Lesers).
+  const erlaubt = new Map<string, { grund: string; vermerk: string; behaltenId: string | null }>();
   if (art === "bilder") {
-    for (const k of (await berechneBildKandidaten()).liste) erlaubt.set(k.id, { grund: `eingebettetes Bild (${k.gruende.join(", ")})`, behaltenId: null });
+    for (const k of (await berechneBildKandidaten()).liste) {
+      const grund = `eingebettetes Bild (${k.gruende.join(", ")})`;
+      erlaubt.set(k.id, { grund, vermerk: `nachträglich entfernt: ${grund}`, behaltenId: null });
+    }
   } else {
     for (const g of (await berechneDoppelte()).liste) {
-      for (const d of g.duplikate) erlaubt.set(d.id, { grund: `doppelt, gleicher Inhalt wie „${g.behalten.titel}“`, behaltenId: g.behalten.id });
+      for (const d of g.duplikate) {
+        erlaubt.set(d.id, { grund: `doppelt, gleicher Inhalt wie „${g.behalten.titel}“`, vermerk: VERMERK_TEXT.bereinigtDoppelt, behaltenId: g.behalten.id });
+      }
     }
   }
   const auswahl = ids.filter((id) => erlaubt.has(id));
@@ -263,11 +270,11 @@ export async function bereinigeDokumente(akteur: Akteur, eingabe: { art: unknown
     async (tx) => {
       const h: string[] = [];
       for (const id of auswahl) {
-        const { grund, behaltenId } = erlaubt.get(id)!;
+        const { grund, vermerk, behaltenId } = erlaubt.get(id)!;
         const dok = await loescheDokumentInTx(tx, akteur, id, { quelle: "Bereinigung", grund });
         if (!dok) continue;
         h.push(dok.sha256);
-        if (dok.emailId) await vermerkeAnEmail(tx, dok.emailId, { name: dok.dateiname, grund: `nachträglich entfernt: ${grund}`, dokumentId: behaltenId });
+        if (dok.emailId) await vermerkeAnEmail(tx, dok.emailId, { name: dok.dateiname, grund: vermerk, dokumentId: behaltenId });
       }
       if (h.length > 0) await auditEintrag(tx, akteur, "bereinigen", "Dokument", art, { art, geloescht: h.length, uebersprungen: ids.length - h.length });
       return h;

@@ -19,7 +19,7 @@ import {
   type OrtRecht,
   type Sicht,
 } from "@/server/access/sicht";
-import { leseVermerke, type AnhangVermerk } from "@/lib/email-vermerke";
+import { leseVermerke, vermerkGrundOhneTitel, type AnhangVermerk } from "@/lib/email-vermerke";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN } from "@/server/jobs/warteschlange";
@@ -183,8 +183,12 @@ export async function holeEmail(akteur: Akteur, id: string) {
   };
 }
 
-/** Vermerke mit dem verwiesenen Dokument (Titel); gelöschte (und außerhalb des Bereichs liegende) Dokumente → null. */
-async function mitVerweisen(s: Sicht, vermerke: AnhangVermerk[]) {
+/**
+ * Vermerke mit dem verwiesenen Dokument (Titel); gelöschte (und außerhalb des Bereichs liegende) Dokumente → null.
+ * Ältere Vermerke nennen den Titel im Text: für eingeschränkte Leser ohne ihn (Regel „Verweise nur im Bereich“).
+ */
+async function mitVerweisen(s: Sicht, roh: AnhangVermerk[]) {
+  const vermerke = s.bereich ? roh.map((v) => ({ ...v, grund: vermerkGrundOhneTitel(v.grund) })) : roh;
   const ids = [...new Set(vermerke.map((v) => v.dokumentId).filter((x): x is string => x !== null))];
   const docs = ids.length
     ? await db.dokument.findMany({ where: undBereich({ id: { in: ids } }, dokumentImBereich(s)), select: { id: true, titel: true } })

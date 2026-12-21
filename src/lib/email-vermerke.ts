@@ -36,6 +36,32 @@ export function leseVermerke(wert: unknown): AnhangVermerk[] {
   return ergebnis;
 }
 
+/**
+ * Feste Texte der Vermerke mit Verweis (Paket „sicher“): ohne Titel des verwiesenen Dokuments. Den Titel holt die
+ * Anzeige aus dem Verweis, und nur, wenn das Dokument im Bereich des Lesers liegt (Regel „Verweise nur im Bereich“).
+ */
+export const VERMERK_TEXT = {
+  vorhanden: "schon vorhanden",
+  bildVorhanden: "gleiches Bild schon vorhanden (z. B. Signatur oder zitiertes Bild)",
+  auchAnderswo: "Inhalt auch an anderem Ort vorhanden",
+  bereinigtDoppelt: "nachträglich entfernt: doppelt, gleicher Inhalt wie das behaltene Dokument",
+} as const;
+
+/**
+ * Ältere Vermerke nannten den Titel des verwiesenen Dokuments im Text („schon vorhanden als „…““). Für Leser mit
+ * eingeschränkter Sicht wird der Text auf den festen Text ohne Titel zurückgeführt; anhand des Anfangs, nicht durch
+ * Ausschneiden des Titels (ein Titel kann selbst Anführungszeichen enthalten).
+ */
+export function vermerkGrundOhneTitel(grund: string): string {
+  if (!grund.includes("„")) return grund;
+  if (grund.startsWith("gleiches Bild schon vorhanden")) return VERMERK_TEXT.bildVorhanden;
+  if (grund.startsWith("schon vorhanden")) return VERMERK_TEXT.vorhanden;
+  if (grund.startsWith("Inhalt auch an anderem Ort vorhanden")) return VERMERK_TEXT.auchAnderswo;
+  if (grund.startsWith("nachträglich entfernt: doppelt")) return VERMERK_TEXT.bereinigtDoppelt;
+  // Unbekannter Text mit Anführungszeichen: lieber ohne den Teil ab dem ersten Anführungszeichen.
+  return grund.slice(0, grund.indexOf("„")).replace(/[\s(:,]+$/u, "");
+}
+
 /** Zum Speichern: ohne leere Felder. */
 export function vermerkeAlsJson(liste: AnhangVermerk[]): Record<string, string>[] {
   return liste.map((v) => ({ name: v.name, grund: v.grund, art: v.art, ...(v.dokumentId ? { dokumentId: v.dokumentId } : {}) }));
