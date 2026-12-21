@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (listen)
+## 0.2.36 – 21.12.2026
 
 Lange Freitexte in Listen aufklappbar, vor allem für die Handy-Ansicht.
 
