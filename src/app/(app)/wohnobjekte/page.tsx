@@ -11,6 +11,8 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben } from "@/server/access/regeln";
+import { istEingeschraenkt } from "@/server/access/sicht";
+import type { FeldDefinition } from "@/components/formular/typen";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { parameter, type Suchparameter } from "@/lib/listen";
 import { einheitenText } from "@/lib/nutzung";
@@ -33,7 +35,14 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
   // Filter „Eigentümer“ (Paket „eigentuemer“): Objekte, an denen er am Objekt oder an einer Einheit beteiligt ist.
   const liste = filter ? alle.filter((w) => filter.wohnobjektIds.has(w.id)) : alle;
 
-  const anlegen = darfSchreiben(akteur) ? (
+  // Eingeschränkte Sicht (Paket „zugang“): neue Objekte gehören dem eigenen Eigentümer – ohne keiner, bei mehreren wählen.
+  const eingeschraenkt = istEingeschraenkt(akteur);
+  const eigene = eingeschraenkt ? eigentuemer.filter((e) => !e.nurName) : [];
+  const eigentuemerFeld: FeldDefinition[] =
+    eigene.length > 1
+      ? [{ name: "eigentuemerId", beschriftung: "Gehört", typ: "auswahl", pflicht: true, breit: true, optionen: eigene.map((e) => ({ wert: e.id, text: e.name })) }]
+      : [];
+  const anlegen = darfSchreiben(akteur) && (!eingeschraenkt || eigene.length > 0) ? (
     <div className="flex flex-wrap justify-end gap-2">
       <FormularDialog
         knopf="Haus anlegen"
@@ -41,7 +50,7 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
         titel="Selbstständiges Haus anlegen"
         beschreibung="Ein Haus ohne Wohnungseigentümergemeinschaft in einem Schritt. Häuser in einer WEG legen Sie als Einheit der Art „Haus“ im Wohnobjekt an."
         aktion={legeHausAnAktion}
-        felder={HAUS_FELDER}
+        felder={[...HAUS_FELDER, ...eigentuemerFeld]}
         absenden="Anlegen"
       />
       <FormularDialog
@@ -50,7 +59,7 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
         icon="plus"
         titel="Wohnobjekt anlegen"
         aktion={legeWohnobjektAnAktion}
-        felder={wohnobjektFelder(hausverwaltungen.map((h) => ({ wert: h.id, text: h.name })))}
+        felder={[...wohnobjektFelder(hausverwaltungen.map((h) => ({ wert: h.id, text: h.name }))), ...eigentuemerFeld]}
         werte={{ weg: "ja" }}
         absenden="Anlegen"
       />
