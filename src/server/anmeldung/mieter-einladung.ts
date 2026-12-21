@@ -4,7 +4,7 @@
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { adresseFuerMieterGesperrt } from "@/server/dienste/mieter-zugang";
+import { adresseFuerMieterGesperrt, einladungTrifftFremdes } from "@/server/dienste/mieter-zugang";
 import { hashToken, siehtAusWieToken } from "./einladungs-token";
 import { hashPasswort, pruefePasswortRegeln } from "./passwort";
 
@@ -27,6 +27,7 @@ async function ladeGueltige(tx: Tx | typeof db, token: string, jetzt: Date): Pro
       id: true,
       laeuftAbAm: true,
       eingeloestAm: true,
+      erstelltVonId: true,
       mieter: {
         select: { id: true, name: true, email: true, zugang: { select: { gesperrtAm: true, user: { select: { email: true } } } } },
       },
@@ -37,6 +38,8 @@ async function ladeGueltige(tx: Tx | typeof db, token: string, jetzt: Date): Pro
   if (e.mieter.zugang?.gesperrtAm) return null;
   if (e.mieter.zugang && normalisiereEmail(e.mieter.zugang.user.email) !== email) return null;
   if (await adresseFuerMieterGesperrt(tx, email)) return null;
+  // Paket „sicher“: Links eingeschränkter Personen nur, wenn das Konto weiter keine fremden Zugänge hat.
+  if (await einladungTrifftFremdes(tx, e.erstelltVonId, e.mieter.id, email)) return null;
   return { id: e.id, mieterId: e.mieter.id, email, name: e.mieter.name, zuruecksetzen: Boolean(e.mieter.zugang) };
 }
 

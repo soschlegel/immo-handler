@@ -5,7 +5,7 @@
 
 import { NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
-import { istEingeschraenkt, ladeSicht, verlangeZusatzrecht } from "@/server/access/sicht";
+import { istEingeschraenkt, ladeSicht, sichtFuerNutzer, verlangeZusatzrecht, type Bereich } from "@/server/access/sicht";
 import { EINLADUNG_GUELTIG_MS, einladungsPfad, erzeugeEinladungsToken } from "@/server/anmeldung/einladungs-token";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { auditEintrag } from "@/server/audit";
@@ -57,13 +57,34 @@ async function verlangeMieterRecht(akteur: Akteur, mieterId: string) {
 async function verlangeKeineFremdenZugaenge(tx: Tx, akteur: Akteur, email: string) {
   const b = (await ladeSicht(akteur)).bereich;
   if (!b) return;
+  if (await hatFremdeZugaenge(tx, b, email)) {
+    throw new RegelFehler("Zu dieser Adresse gibt es ein Mieter-Konto mit weiteren Zugängen. Den Link erzeugt ein Administrator.");
+  }
+}
+
+/** Hat das Mieter-Konto zu dieser Adresse Zugänge außerhalb der Orte mit Zusatzrecht des Bereichs? */
+async function hatFremdeZugaenge(tx: Tx | typeof db, b: Bereich, email: string): Promise<boolean> {
   const fremd = await tx.mieterZugang.count({
     where: {
       user: { email: { equals: email, mode: "insensitive" } },
       mieter: { mietverhaeltnis: { wohnungId: { notIn: [...b.wohnungen.zusatz] } } },
     },
   });
-  if (fremd > 0) throw new RegelFehler("Zu dieser Adresse gibt es ein Mieter-Konto mit weiteren Zugängen. Den Link erzeugt ein Administrator.");
+  return fremd > 0;
+}
+
+/**
+ * Beim Einlösen (Paket „sicher“, ohne Akteur): Stammt der Link von einer Person mit eingeschränkter Sicht, gilt dieselbe
+ * Prüfung wie beim Erzeugen erneut – zum Stand des Einlösens. Der Mieter muss noch in ihrem Bereich mit Zusatzrecht
+ * liegen, und das Konto zu dieser Adresse darf keine Zugänge außerhalb haben (es könnte inzwischen welche bekommen
+ * haben). true = Link darf nicht eingelöst werden (der Aufrufer antwortet neutral wie bei einem ungültigen Link).
+ */
+export async function einladungTrifftFremdes(tx: Tx | typeof db, erstelltVonId: string, mieterId: string, email: string): Promise<boolean> {
+  const sicht = await sichtFuerNutzer(erstelltVonId);
+  if (!sicht?.bereich) return false;
+  const m = await tx.mieter.findUnique({ where: { id: mieterId }, select: { mietverhaeltnis: { select: { wohnungId: true } } } });
+  if (!m || !sicht.bereich.wohnungen.zusatz.has(m.mietverhaeltnis.wohnungId)) return true;
+  return hatFremdeZugaenge(tx, sicht.bereich, email);
 }
 
 export async function listeZugaenge(akteur: Akteur, mietverhaeltnisId: string): Promise<ZugangsStatus[]> {

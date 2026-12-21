@@ -489,6 +489,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "hausverwaltungen.ts:legeHausverwaltungAn": "Anlegen ohne Ort ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "kontakte.ts:leseKontaktOrt": "reine Eingabeprüfung",
   "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",
+  "mieter-zugang.ts:einladungTrifftFremdes": "Prüfung beim Einlösen eines Links, kein Akteur (Test in sicht-positiv.db.test.ts)",
   "mieterportal.ts:sichtbaresDokument": "reine Filterfunktion des Mieterportals",
   "wohnobjekte.ts:legeWohnobjektAn": "eigenes neues Objekt ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "wohnobjekte.ts:legeHausAn": "eigenes neues Haus ist erlaubt (Test in sicht-positiv.db.test.ts)",

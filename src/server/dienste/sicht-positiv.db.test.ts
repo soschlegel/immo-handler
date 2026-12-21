@@ -18,7 +18,8 @@ import * as hausverwaltungen from "./hausverwaltungen";
 import * as kontakte from "./kontakte";
 import { sichtFuerNutzer } from "@/server/access/sicht";
 import { ladeZuordnungsDaten, suchAdressen } from "@/server/gmail/adressen";
-import { zugangFuer } from "./mieter-test-hilfe";
+import { tokenAus, zugangFuer } from "./mieter-test-hilfe";
+import { loeseMieterEinladungEin } from "@/server/anmeldung/mieter-einladung";
 import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietvertraege from "./mietvertraege";
@@ -213,6 +214,31 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht: was erlaubt ist (Date
     const alsErna = await mietvertraege.holeMietvertragsentwurf(erna(b.ernaId), vomAdmin.id);
     expect(alsErna.angaben.zahlung.iban).toContain("DE89");
     expect(alsErna.konten.map((k) => k.name)).toEqual([]);
+  });
+
+  it("Link einer eingeschränkten Person: beim Einlösen erneut geprüft, keine Übernahme eines inzwischen fremden Kontos", async () => {
+    const b = await bauePruefbestand(n.admin.sitzung);
+    const a = erna(b.ernaId);
+    const erik = await db.mieter.findFirstOrThrow({ where: { mietverhaeltnisId: b.eigen.mv1.id } });
+    await mietverhaeltnisse.aendereMietverhaeltnis(a, b.eigen.mv1.id, 1, {
+      beginn: "2024-01-01",
+      kaltmiete: "700",
+      mieter: [{ id: erik.id, name: "Erik Eigenmieter", email: "geteilt@mieter.test" }],
+    });
+    const { pfad } = await mieterZugang.erzeugeMieterEinladung(a, erik.id);
+    // Danach bekommt ein Konto mit dieser Adresse einen Zugang zu einem fremden Mietverhältnis (durch den Administrator).
+    await db.mieter.update({ where: { id: b.fremd.mieter2.id }, data: { email: "geteilt@mieter.test" } });
+    await zugangFuer(n.admin.sitzung, b.fremd.mieter2.id);
+    expect(await loeseMieterEinladungEin(tokenAus(pfad), "neues passwort 123", "neues passwort 123")).toEqual({ status: "ungueltig" });
+    expect(await db.mieterZugang.count({ where: { mieterId: erik.id } })).toBe(0);
+    // Ohne fremde Zugänge wirkt der Link der eingeschränkten Person wie bisher
+    await mietverhaeltnisse.aendereMietverhaeltnis(erna(b.ernaId), b.eigen.mv1.id, 2, {
+      beginn: "2024-01-01",
+      kaltmiete: "700",
+      mieter: [{ id: erik.id, name: "Erik Eigenmieter", email: "frisch@mieter.test" }],
+    });
+    const { pfad: pfad2 } = await mieterZugang.erzeugeMieterEinladung(erna(b.ernaId), erik.id);
+    expect(await loeseMieterEinladungEin(tokenAus(pfad2), "neues passwort 123", "neues passwort 123")).toEqual({ status: "ok" });
   });
 
   it("eigenes Gmail-Postfach: Abruf nur mit Adressen und Zielen des Bereichs, ohne Regeln", async () => {
