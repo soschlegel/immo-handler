@@ -10,6 +10,7 @@ import { registriereAlleJobArten } from "@/server/jobs/arten";
 import { legeBelegeAn } from "./belege";
 import { KENN_OBJEKT, legeBestandAn } from "./bestand";
 import { legeBeispielEigentuemerAn } from "./eigentuemer";
+import { legeBeispielZugangAn } from "./zugang";
 import { legeExposeAn } from "./expose";
 import { legeFinanzenAn } from "./finanzen";
 import { legeHaeuserAn } from "./haeuser";
@@ -77,10 +78,12 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeExposeAn(a);
     await legeBelegeAn(a, new Date().getFullYear());
     await legeBeispielEigentuemerAn(a);
+    await legeBeispielZugangAn(a);
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
   await legeBeispielEigentuemerAn(a);
+  await legeBeispielZugangAn(a);
   await legeVorgaengeAn(a, bestand);
   await legeFinanzenAn(a, bestand, new Date().getFullYear());
   await legeUebergabenAn(a, bestand);

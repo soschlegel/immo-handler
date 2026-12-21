@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { VerbotenFehler } from "@/server/access/fehler";
+import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
+import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { merkeAnmeldung } from "@/server/anmeldung/sitzung";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
@@ -49,5 +50,36 @@ export async function erstelleTestSitzung(): Promise<{ sessionToken: string; exp
     );
   });
 
+  return { sessionToken, expires };
+}
+
+/** Vorgabe der Test-Anmeldung als Person (Beispieldaten: eingeschränkte Person für „Bernd Beispiel“). */
+export const TEST_PERSON_EMAIL = "eingeschraenkt@example.com";
+
+/**
+ * Test-Anmeldung als freigeschaltete Person (Paket „zugang“): nur mit demselben Schalter wie die Test-Anmeldung als
+ * Admin und nur für eine Adresse mit Einladung (Rolle Betrachter oder Bearbeiter). Rolle und Einschränkung kommen wie
+ * bei jeder Anmeldung je Anfrage aus der Einladung.
+ */
+export async function erstelleTestSitzungFuer(emailRoh: string): Promise<{ sessionToken: string; expires: Date }> {
+  if (!istTestAnmeldungAktiv()) throw new VerbotenFehler("Die Test-Anmeldung ist hier nicht verfügbar.");
+  const email = normalisiereEmail(emailRoh);
+  const einladung = await db.einladung.findUnique({ where: { email }, select: { rolle: true, eingeschraenkt: true } });
+  if (!einladung || einladung.rolle === "ADMIN" || einladung.rolle === "MIETER" || adminEmails().includes(email)) {
+    throw new NichtGefundenFehler("Für diese Adresse gibt es keine Einladung als Betrachter oder Bearbeiter.");
+  }
+  const sessionToken = randomBytes(32).toString("hex");
+  const expires = new Date(Date.now() + DAUER_MS);
+  await db.$transaction(async (tx) => {
+    const nutzer = await tx.user.upsert({
+      where: { email },
+      create: { email, name: "Testperson", emailVerified: new Date(), rolle: einladung.rolle },
+      update: { rolle: einladung.rolle },
+    });
+    await merkeAnmeldung(tx, nutzer.id);
+    await tx.session.create({ data: { sessionToken, userId: nutzer.id, expires } });
+    const akteur = { art: "sitzung" as const, nutzer: { id: nutzer.id, email, name: nutzer.name, rolle: einladung.rolle, eingeschraenkt: einladung.eingeschraenkt } };
+    await auditEintrag(tx, akteur, "test-anmeldung", "User", nutzer.id);
+  });
   return { sessionToken, expires };
 }

@@ -10,7 +10,8 @@ import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { ladeAkteur } from "@/server/access/akteur";
 import { adminEmails, istTestAnmeldungAktiv } from "@/server/umgebung";
 import { aktiveAnbieter } from "@/server/auth";
-import { anmeldenMit, meldeMieterAnAktion, testAnmelden } from "./aktionen";
+import { TEST_PERSON_EMAIL } from "@/server/anmeldung/test-anmeldung";
+import { anmeldenMit, meldeMieterAnAktion, testAnmelden, testAnmeldenAlsPerson } from "./aktionen";
 import { AnbieterIcon } from "./anbieter-icon";
 
 export const metadata: Metadata = { title: "Anmelden" };
@@ -122,6 +123,18 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
                   Als Test-Admin anmelden
                 </Button>
               </form>
+              <div className="mt-4 border-t border-dashed border-warnung/40 pt-3">
+                <p className="mb-2 text-xs text-gedaempft">
+                  Oder als eingeladene Person (Betrachter oder Bearbeiter, z. B. mit eingeschränktem Zugriff):
+                </p>
+                <DatenFormular
+                  aktion={testAnmeldenAlsPerson}
+                  felder={[{ name: "email", beschriftung: "Test-Adresse", typ: "email", breit: true }]}
+                  werte={{ email: TEST_PERSON_EMAIL }}
+                  absenden="Als Testperson anmelden"
+                  absendenVariante="sekundaer"
+                />
+              </div>
             </div>
           )}
         </Karte>

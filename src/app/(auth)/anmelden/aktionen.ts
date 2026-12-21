@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { absender, leseSitzungsToken, loescheSitzungsCookie, setzeSitzungsCookie } from "@/server/anmeldung/cookie";
 import { meldeMieterAn } from "@/server/anmeldung/passwort-anmeldung";
-import { erstelleTestSitzung, sitzungsCookieName } from "@/server/anmeldung/test-anmeldung";
+import { erstelleTestSitzung, erstelleTestSitzungFuer, sitzungsCookieName } from "@/server/anmeldung/test-anmeldung";
 import { bestaetigeSitzung } from "@/server/anmeldung/zweiter-faktor";
 import { text } from "@/server/aktion";
 import { signIn, signOut } from "@/server/auth";
@@ -24,6 +24,25 @@ export async function testAnmelden() {
     path: "/",
     secure: sitzungsCookieName().startsWith("__Secure-"),
     expires,
+  });
+  redirect("/");
+}
+
+/** Entwicklungs-Anmeldung als freigeschaltete Person (z. B. mit eingeschränkter Sicht); gleicher Schalter. */
+export async function testAnmeldenAlsPerson(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  let sitzung: { sessionToken: string; expires: Date };
+  try {
+    sitzung = await erstelleTestSitzungFuer(text(daten, "email"));
+  } catch (fehler) {
+    return { status: "fehler", meldung: fehler instanceof Error ? fehler.message : "Anmeldung nicht möglich." };
+  }
+  const speicher = await cookies();
+  speicher.set(sitzungsCookieName(), sitzung.sessionToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: sitzungsCookieName().startsWith("__Secure-"),
+    expires: sitzung.expires,
   });
   redirect("/");
 }

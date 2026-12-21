@@ -78,6 +78,13 @@
         "knopf": "Anmelden",
         "vorbereitung": { "node": ["node_modules/tsx/dist/cli.mjs", "scripts/test-mieter.ts", "test-mieter@example.com", "Test-Mieter wohnt hier"] },
         "hinweis": "Der Test-Mieter entsteht per scripts/test-mieter.ts (nur Entwicklung: Datenbankname auf _dev, NODE_ENV nicht production)."
+      },
+      "eingeschraenkt": {
+        "seite": "/anmelden",
+        "felder": [{ "beschriftung": "Test-Adresse", "wert": "eingeschraenkt@example.com" }],
+        "knopf": "Als Testperson anmelden",
+        "vorbereitung": { "npm": ["run", "beispieldaten"] },
+        "hinweis": "Person mit eingeschränkter Sicht aus den Beispieldaten (handelt für „Bernd Beispiel“); nur Entwicklung wie die Test-Anmeldung."
       }
     },
     "ausblendenCss": "nextjs-portal{display:none!important}"
