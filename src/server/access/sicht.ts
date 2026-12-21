@@ -53,8 +53,16 @@ export function vergesseSicht(akteur: Akteur): void {
 }
 
 async function ladeBereichAusDatenbank(akteur: Akteur): Promise<Sicht> {
+  return ladeBereichFuer(akteur.nutzer.email, akteur.nutzer.id, darfSchreiben(akteur), akteur.art === "sitzung");
+}
+
+/**
+ * Bereich einer Person (über ihre Einladung) aus der Datenbank. Für Akteure über `ladeSicht`; für die Ansicht der
+ * Administratoren („wer sieht was“) mit der Rolle der Einladung und Web-Sitzung.
+ */
+export async function ladeBereichFuer(email: string, nutzerId: string, schreiben: boolean, sitzung: boolean): Promise<Sicht> {
   const einladung = await db.einladung.findUnique({
-    where: { email: normalisiereEmail(akteur.nutzer.email) },
+    where: { email: normalisiereEmail(email) },
     select: { eigentuemer: { select: { eigentuemerId: true } }, freigaben: { select: { wohnobjektId: true, recht: true } } },
   });
   const eigentuemerIds = einladung?.eigentuemer.map((e) => e.eigentuemerId) ?? [];
@@ -65,13 +73,13 @@ async function ladeBereichAusDatenbank(akteur: Akteur): Promise<Sicht> {
       ? db.wohnung.findMany({ where: { wohnobjektId: { in: freigaben.map((f) => f.wohnobjektId) } }, select: { id: true, wohnobjektId: true } })
       : Promise.resolve([]),
     db.auditLog.findMany({
-      where: { nutzerId: akteur.nutzer.id, aktion: "anlegen", objektArt: "Hausverwaltung" },
+      where: { nutzerId, aktion: "anlegen", objektArt: "Hausverwaltung" },
       select: { objektId: true },
     }),
   ]);
   const bereich = baueBereich({
-    darfSchreiben: darfSchreiben(akteur),
-    sitzung: akteur.art === "sitzung",
+    darfSchreiben: schreiben,
+    sitzung,
     eigentuemerIds,
     eigen: {
       wohnobjektIds: orte.flatMap((o) => [...o.wohnobjektIds]),
@@ -92,7 +100,7 @@ async function ladeBereichAusDatenbank(akteur: Akteur): Promise<Sicht> {
   ]);
   return {
     bereich,
-    nutzerId: akteur.nutzer.id,
+    nutzerId,
     eigeneHausverwaltungen: new Set(eigeneHv.map((h) => h.id)),
     sichtbareEigentuemer: new Set([...eigentuemerIds, ...anteile.map((a) => a.eigentuemerId)]),
   };

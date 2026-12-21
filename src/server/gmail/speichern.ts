@@ -92,6 +92,8 @@ export async function speichereNachricht(
   n: AusgewerteteNachricht,
   zuordnung: Zuordnung,
   lade: (attachmentId: string) => Promise<Buffer>,
+  /** Nutzer der abrufenden Verbindung (Paket „zugang“: eigene, nicht zugeordnete Post) */
+  abgerufenVonId: string | null = null,
 ): Promise<Gespeichert> {
   const nichts: Gespeichert = { neu: false, emailId: null, uebersprungen: [], bilder: 0, doppelt: 0 };
   if (await db.email.findUnique({ where: { gmailId: n.gmailId }, select: { id: true } })) return nichts;
@@ -121,6 +123,7 @@ export async function speichereNachricht(
             mietverhaeltnisId: zuordnung.mietverhaeltnisId,
             hausverwaltungId: zuordnung.hausverwaltungId,
             kontaktId: zuordnung.kontaktId,
+            abgerufenVonId,
           },
           select: { id: true },
         });

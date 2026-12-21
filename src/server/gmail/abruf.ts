@@ -133,7 +133,7 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
               { vonAdresse: n.vonAdresse, an: n.an.map((a) => a.adresse), cc: n.cc.map((a) => a.adresse), datum: n.datum },
               zuordnungsDaten,
             );
-            const g = await speichereNachricht(n, zuordnung, (anhangId) => leseAnhang(token, id, anhangId));
+            const g = await speichereNachricht(n, zuordnung, (anhangId) => leseAnhang(token, id, anhangId), v.nutzerId);
             if (g.neu) e.neu++;
             else e.vorhanden++;
             e.anhaengeUebersprungen += g.uebersprungen.length;

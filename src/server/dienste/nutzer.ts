@@ -12,6 +12,7 @@ import { db, type Tx } from "@/server/db";
 import { adminEmails } from "@/server/umgebung";
 import { istDoppelt, pruefe } from "./gemeinsam";
 import { MELDUNG_ADMIN_EMAILS, pruefeAenderung, zaehleAdmins } from "./nutzer-regeln";
+import { schreibeZugang, zugangSchema } from "./zugang";
 
 const UNBEKANNT = "Für diese Adresse gibt es keine Einladung.";
 
@@ -43,6 +44,10 @@ export interface Person {
   letzteAnmeldung: Date | null;
   aktiveKeys: number;
   istSelbst: boolean;
+  /** eingeschränkte Sicht (Paket „zugang“); nie bei ADMIN */
+  eingeschraenkt: boolean;
+  /** Version der Einladung (für die Pflege des Zugangs); null ohne Einladung */
+  einladungVersion: number | null;
 }
 
 /**
@@ -68,10 +73,11 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
         },
       },
     }),
-    db.einladung.findMany({ select: { email: true, rolle: true } }),
+    db.einladung.findMany({ select: { email: true, rolle: true, eingeschraenkt: true, version: true } }),
   ]);
   const admins = adminEmails();
   const einladungNach = new Map(einladungen.map((e) => [normalisiereEmail(e.email), e.rolle]));
+  const einladungDaten = new Map(einladungen.map((e) => [normalisiereEmail(e.email), e]));
   const nutzerNach = new Map(nutzer.map((n) => [normalisiereEmail(n.email), n]));
   const alle = new Set([...admins, ...einladungNach.keys(), ...nutzerNach.keys()]);
   const selbst = normalisiereEmail(akteur.nutzer.email);
@@ -96,6 +102,8 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
       letzteAnmeldung: n?.letzteAnmeldungAm ?? null,
       aktiveKeys: n?._count.apiKeys ?? 0,
       istSelbst: email === selbst,
+      eingeschraenkt: quelle === "einladung" && einladungDaten.get(email)?.rolle !== "ADMIN" && einladungDaten.get(email)?.eingeschraenkt === true,
+      einladungVersion: quelle === "einladung" ? (einladungDaten.get(email)?.version ?? null) : null,
     };
   });
   const rang = (p: Person) => (p.rolle === "ADMIN" ? 0 : p.quelle === "mieter" ? 3 : p.rolle ? 1 : 2);
@@ -114,10 +122,15 @@ async function anzahlAdmins(tx: Tx, admins: string[]) {
 
 const nutzerMitEmail = (email: string) => ({ email: { equals: email, mode: "insensitive" as const } });
 
-/** Schaltet eine Adresse mit Rolle frei. Gibt es schon einen Nutzer dazu, bekommt er die Rolle sofort. */
+/**
+ * Schaltet eine Adresse mit Rolle frei. Gibt es schon einen Nutzer dazu, bekommt er die Rolle sofort. Optional
+ * (Paket „zugang“) gleich mit eingeschränkter Sicht, Eigentümern und Freigaben (`eingeschraenkt`, `eigentuemerIds`,
+ * `freigaben`), damit sie schon bei der ersten Anmeldung gelten.
+ */
 export async function ladeEin(akteur: Akteur, eingabe: unknown) {
   verlangeVerwalten(akteur);
   const daten = pruefe(einladenSchema, eingabe);
+  const zugang = pruefe(zugangSchema, eingabe);
   if (adminEmails().includes(daten.email)) {
     throw new EingabeFehler({ email: "Diese Adresse steht in ADMIN_EMAILS und ist schon als Administrator freigeschaltet." });
   }
@@ -132,6 +145,10 @@ export async function ladeEin(akteur: Akteur, eingabe: unknown) {
       const einladung = await tx.einladung.create({ data: { email: daten.email, rolle: daten.rolle } });
       await tx.user.updateMany({ where: nutzerMitEmail(daten.email), data: { rolle: daten.rolle } });
       await auditEintrag(tx, akteur, "einladen", "Einladung", einladung.id, { email: daten.email, rolle: daten.rolle });
+      if (zugang.eingeschraenkt || zugang.eigentuemerIds.length > 0 || zugang.freigaben.length > 0) {
+        await schreibeZugang(tx, akteur, einladung, zugang);
+        return tx.einladung.findUniqueOrThrow({ where: { id: einladung.id } });
+      }
       return einladung;
     });
   } catch (fehler) {
@@ -160,9 +177,10 @@ export async function aendereRolle(akteur: Akteur, eingabe: unknown) {
     });
     if (meldung) throw new RegelFehler(meldung);
     if (einladung.rolle === daten.rolle) return einladung;
+    // Administratoren sehen immer alles (Paket „zugang“): die Einschränkung entfällt mit der Rolle ADMIN.
     const neu = await tx.einladung.update({
       where: { id: einladung.id },
-      data: { rolle: daten.rolle, version: { increment: 1 } },
+      data: { rolle: daten.rolle, ...(daten.rolle === "ADMIN" ? { eingeschraenkt: false } : {}), version: { increment: 1 } },
     });
     await tx.user.updateMany({ where: nutzerMitEmail(daten.email), data: { rolle: daten.rolle } });
     await auditEintrag(tx, akteur, "rolle-aendern", "Einladung", einladung.id, {
