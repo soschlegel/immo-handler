@@ -12,6 +12,7 @@ import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { legeApiKeyAn, pruefeApiKey } from "./api-keys";
 import * as buchungen from "./buchungen";
 import * as dokumente from "./dokumente";
+import * as eigentum from "./eigentum";
 import * as eigentuemer from "./eigentuemer";
 import * as hausverwaltungen from "./hausverwaltungen";
 import * as kontakte from "./kontakte";
@@ -20,8 +21,9 @@ import { ladeZuordnungsDaten, suchAdressen } from "@/server/gmail/adressen";
 import { zugangFuer } from "./mieter-test-hilfe";
 import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
+import * as mietvertraege from "./mietvertraege";
 import * as nutzer from "./nutzer";
-import { bauePruefbestand, ERNA, ernaAkteur } from "./sicht-test-hilfe";
+import { bauePruefbestand, ERNA, ernaAkteur, MARKE } from "./sicht-test-hilfe";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
@@ -183,6 +185,34 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht: was erlaubt ist (Date
     expect(await fehlerVon(mieterZugang.erzeugeMieterEinladung(a, mieter.id))).toBeInstanceOf(RegelFehler);
     // ein Administrator darf es weiterhin
     expect((await mieterZugang.erzeugeMieterEinladung(n.admin.sitzung, mieter.id)).pfad).toMatch(/^\/einladung\//);
+  });
+
+  it("Mietvertragsentwurf: von fremden Miteigentümern nur Name und Anschrift, Entwürfe anderer unverändert", async () => {
+    const b = await bauePruefbestand(n.admin.sitzung);
+    await eigentum.setzeEigentumsanteile(n.admin.sitzung, { wohnungId: b.eigen.w1.id }, "", [
+      { eigentuemerId: b.eigen.E.id, anteil: "50" },
+      { eigentuemerId: b.fremd.F.id, anteil: "50" },
+    ]);
+    await db.eigentuemer.update({ where: { id: b.fremd.F.id }, data: { iban: "DE89370400440532013000", telefon: "030 999", bank: "Fremdbank", vertretenDurch: "Vertreter Fritz" } });
+    await db.eigentuemer.update({ where: { id: b.eigen.E.id }, data: { email: "erna@eigen.test", telefon: "030 111" } });
+    const geheim = ["fritz@fremd.test", "DE89", "030 999", "Fremdbank", "Vertreter Fritz"];
+    const a = erna(b.ernaId);
+    const neu = await mietvertraege.legeMietvertragsentwurfAn(a, b.eigen.mv1.id);
+    const e = await mietvertraege.holeMietvertragsentwurf(erna(b.ernaId), neu.id);
+    const text = JSON.stringify(e);
+    expect(geheim.filter((g) => text.includes(g))).toEqual([]);
+    // Name und Anschrift des Miteigentümers stehen im Vertragskopf; eigene Kontaktdaten wie bisher
+    expect(JSON.stringify([e.angaben.vermieter, e.angaben.weitereVermieter])).toContain(MARKE);
+    expect(JSON.stringify(e.angaben.vermieter)).toMatch(/erna@eigen\.test|Fritz/);
+    expect(e.konten).toEqual([]);
+    // Uneingeschränkt: alles wie bisher
+    const vomAdmin = await mietvertraege.legeMietvertragsentwurfAn(n.admin.sitzung, b.eigen.mv1.id);
+    const alsAdmin = await mietvertraege.holeMietvertragsentwurf(n.admin.sitzung, vomAdmin.id);
+    expect(alsAdmin.angaben.zahlung.iban).toContain("DE89");
+    // Entwurf eines Administrators: Angaben unverändert (Vertragsinhalt am Mietverhältnis), Konten zur Wahl ohne fremde
+    const alsErna = await mietvertraege.holeMietvertragsentwurf(erna(b.ernaId), vomAdmin.id);
+    expect(alsErna.angaben.zahlung.iban).toContain("DE89");
+    expect(alsErna.konten.map((k) => k.name)).toEqual([]);
   });
 
   it("eigenes Gmail-Postfach: Abruf nur mit Adressen und Zielen des Bereichs, ohne Regeln", async () => {

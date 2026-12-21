@@ -13,7 +13,7 @@ import { VORLAGE } from "@/lib/mietvertrag/vorlage";
 import { mietsacheKurz, setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
-import { handeltFuer, ladeSicht, verlangeOrt } from "@/server/access/sicht";
+import { handeltFuer, ladeSicht, verlangeOrt, type Sicht } from "@/server/access/sicht";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
@@ -67,6 +67,20 @@ async function vermieterFuer(tx: Tx | typeof db, wohnungId: string) {
   return vermieterDerEinheit(tx, wohnungId);
 }
 
+/**
+ * Eingeschränkte Sicht (Paket „sicher“): Von Eigentümern, für die die Person nicht handelt, übernimmt die Vorbelegung
+ * nur Name und Anschrift (der Vertragskopf braucht sie); Vertreter, E-Mail, Telefon und Bankverbindung bleiben leer.
+ * Uneingeschränkt und beim Betreiber unverändert (wie die Konten zur Wahl in `holeMietvertragsentwurf`).
+ */
+function nurErlaubteVermieterAngaben<T extends { id: string; name: string; anschrift: string }>(sicht: Sicht, quelle: string, vermieter: T[]): T[] {
+  if (quelle !== "eigentuemer") return vermieter;
+  return vermieter.map((v) =>
+    handeltFuer(sicht, v.id)
+      ? v
+      : { ...v, vertretenDurch: null, email: null, telefon: null, iban: null, kontoinhaber: null, bank: null },
+  );
+}
+
 /** Entwürfe und erzeugte Verträge eines Mietverhältnisses, neueste zuerst (ohne Angaben). */
 export async function listeMietvertraege(akteur: Akteur, mietverhaeltnisId: string) {
   verlangeLesen(akteur);
@@ -86,7 +100,14 @@ export async function listeMietvertraege(akteur: Akteur, mietverhaeltnisId: stri
   });
 }
 
-/** Entwurf mit Angaben, Mietverhältnis und ob Vermieter-Angaben vorhanden sind (für das Formular). */
+/**
+ * Entwurf mit Angaben, Mietverhältnis und ob Vermieter-Angaben vorhanden sind (für das Formular).
+ * Gespeicherte Angaben werden unverändert geliefert, auch für eingeschränkte Personen (Paket „sicher“, Entscheidung
+ * des Agenten): Ein Entwurf ist Vertragsinhalt dieses Mietverhältnisses, den nur bearbeiten darf, wer dort
+ * Änderungsrecht hat; der erzeugte Vertrag liegt mit denselben Angaben ohnehin als Dokument dort. Würde die Anzeige
+ * Felder leeren, löschte das nächste Speichern die Bankverbindung im Entwurf. Neu vorbelegt wird für sie nur, was
+ * ihr zusteht (`nurErlaubteVermieterAngaben`).
+ */
 export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
   verlangeBearbeiten(akteur);
   await verlangeEntwurfOrt(akteur, id, "aendern");
@@ -116,13 +137,14 @@ export const MELDUNG_STELLPLATZ =
 export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisId: string) {
   verlangeBearbeiten(akteur);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", "Dieses Mietverhältnis gibt es nicht.");
+  const sicht = await ladeSicht(akteur);
   return db.$transaction(async (tx) => {
     const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: MV_AUSWAHL });
     if (!mv) throw new NichtGefundenFehler("Dieses Mietverhältnis gibt es nicht.");
     if (mv.wohnung.art === "STELLPLATZ") throw new RegelFehler(MELDUNG_STELLPLATZ);
     const v = await vermieterFuer(tx, mv.wohnung.id);
     const angaben = vorbelegung({
-      vermieter: v.vermieter,
+      vermieter: nurErlaubteVermieterAngaben(sicht, v.quelle, v.vermieter),
       wohnobjekt: mv.wohnung.wohnobjekt,
       wohnung: {
         art: mv.wohnung.art,
