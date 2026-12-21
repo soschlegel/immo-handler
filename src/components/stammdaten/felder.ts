@@ -2,6 +2,10 @@
 
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
+import { BUNDESLAENDER } from "@/lib/kaufrechner/grunderwerbsteuer";
+
+/** Bundesland (Paket „kaufrechner“: Vorgabe der Grunderwerbsteuer im Kaufrechner). */
+export const BUNDESLAND_OPTIONEN: AuswahlOption[] = BUNDESLAENDER.map((b) => ({ wert: b.kuerzel, text: b.name }));
 
 export const HAUSVERWALTUNG_FELDER: FeldDefinition[] = [
   { name: "name", beschriftung: "Name", pflicht: true, breit: true },
@@ -12,6 +16,12 @@ export const HAUSVERWALTUNG_FELDER: FeldDefinition[] = [
   { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
 ];
 
+/** Zusatzfelder eines Kaufkandidaten im Bearbeiten-Dialog. */
+export const KANDIDAT_ZUSATZ_FELDER: FeldDefinition[] = [
+  { name: "angebotspreis", beschriftung: "Angebotspreis", typ: "euro" },
+  { name: "anzeigeUrl", beschriftung: "Link zur Anzeige", platzhalter: "https://…", hinweis: "Nur https; wird nur gespeichert und als Link gezeigt.", breit: true },
+];
+
 export function wohnobjektFelder(hausverwaltungen: AuswahlOption[]): FeldDefinition[] {
   return [
     { name: "name", beschriftung: "Name", pflicht: true, platzhalter: "z. B. Haus am See", breit: true },
@@ -19,6 +29,7 @@ export function wohnobjektFelder(hausverwaltungen: AuswahlOption[]): FeldDefinit
     { name: "plz", beschriftung: "PLZ", pflicht: true },
     { name: "ort", beschriftung: "Ort", pflicht: true },
     { name: "baujahr", beschriftung: "Baujahr", typ: "zahl" },
+    { name: "bundesland", beschriftung: "Bundesland", typ: "auswahl", optionen: BUNDESLAND_OPTIONEN, leer: "Nicht angegeben" },
     {
       name: "hausverwaltungId",
       beschriftung: "Hausverwaltung",

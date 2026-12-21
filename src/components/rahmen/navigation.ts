@@ -1,5 +1,6 @@
 import {
   Building2,
+  Calculator,
   ClipboardCheck,
   DoorOpen,
   FileSignature,
@@ -44,6 +45,10 @@ export const NAVIGATION: NavGruppe[] = [
       { href: "/hausverwaltungen", titel: "Hausverwaltungen", icon: Users },
       { href: "/eigentuemer", titel: "Eigentümer", icon: Landmark },
     ],
+  },
+  {
+    titel: "Kauf",
+    eintraege: [{ href: "/kaufkandidaten", titel: "Kaufkandidaten", icon: Calculator }],
   },
   {
     titel: "Vorgänge",

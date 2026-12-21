@@ -37,6 +37,9 @@ export function wohnobjektWerte(w: {
   hausverwaltungId: Text;
   weg: boolean;
   notiz: Text;
+  bundesland?: Text;
+  angebotspreisCent?: number | null;
+  anzeigeUrl?: Text;
 }): Record<string, string> {
   return {
     name: w.name,
@@ -47,6 +50,9 @@ export function wohnobjektWerte(w: {
     hausverwaltungId: w.hausverwaltungId ?? "",
     weg: w.weg ? "ja" : "nein",
     notiz: w.notiz ?? "",
+    bundesland: w.bundesland ?? "",
+    angebotspreis: centZuEingabe(w.angebotspreisCent ?? null),
+    anzeigeUrl: w.anzeigeUrl ?? "",
   };
 }
 

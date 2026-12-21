@@ -1,0 +1,147 @@
+import { Calculator, GitCompareArrows, Star } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { kopiereSzenarioAktion, legeSzenarioAnAktion, loescheSzenarioAktion, setzeHauptszenarioAktion } from "@/app/(app)/kaufkandidaten/aktionen";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import type { FeldDefinition } from "@/components/formular/typen";
+import { KandidatLeiste } from "@/components/kaufrechner/kandidat-leiste";
+import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
+import { Rechner } from "@/components/kaufrechner/rechner";
+import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { buttonKlassen } from "@/components/ui/button";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { StatusAbzeichen } from "@/components/ui/status-filter";
+import { cn } from "@/lib/cn";
+import { datumZuEingabe, heute } from "@/lib/datum";
+import { istKandidat } from "@/lib/objekt-status";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { darfVerwalten } from "@/server/access/regeln";
+import { istEingeschraenkt, rechteAmOrt } from "@/server/access/sicht";
+import { oder404 } from "@/server/aktion";
+import { holeSzenario, listeSzenarien } from "@/server/dienste/szenarien";
+import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
+
+export const metadata: Metadata = { title: "Kaufrechner" };
+
+const SZENARIO_FELDER: FeldDefinition[] = [
+  { name: "name", beschriftung: "Name", pflicht: true, platzhalter: "z. B. Mit KfW-Darlehen", breit: true },
+  {
+    name: "nutzung",
+    beschriftung: "Nutzung",
+    typ: "auswahl",
+    optionen: [
+      { wert: "VERMIETUNG", text: "Vermietung" },
+      { wert: "EIGENNUTZUNG", text: "Eigennutzung" },
+    ],
+  },
+];
+
+export default async function RechnerSeite({ params, searchParams }: PageProps<"/wohnobjekte/[id]/rechner">) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const akteur = await akteurFuerSeite();
+  const objekt = await oder404(holeWohnobjekt(akteur, id));
+  const rechte = await rechteAmOrt(akteur, { wohnobjektId: id });
+  const schreiben = rechte.schreiben;
+  const { eintraege: szenarien } = await oder404(listeSzenarien(akteur, { wohnobjektId: id }));
+  const gewaehlt = szenarien.find((s) => s.id === sp.szenario) ?? szenarien.find((s) => s.hauptszenario) ?? szenarien[0];
+  const daten = gewaehlt ? await holeSzenario(akteur, gewaehlt.id) : null;
+  const kandidat = objekt.status !== "BESTAND";
+  const uebernehmen = akteur.art === "sitzung" && (istEingeschraenkt(akteur) ? schreiben : darfVerwalten(akteur));
+
+  const neu = schreiben ? (
+    <FormularDialog
+      knopf="Neues Szenario"
+      icon="plus"
+      titel="Neues Szenario"
+      beschreibung={objekt.status === "BESTAND" ? "Für Bestandsobjekte z. B. eine Anschlussfinanzierung; die Kaltmiete wird aus den laufenden Mietverhältnissen vorbelegt." : undefined}
+      aktion={legeSzenarioAnAktion}
+      felder={SZENARIO_FELDER}
+      werte={{ nutzung: "VERMIETUNG" }}
+      versteckt={{ wohnobjektId: id }}
+      absenden="Anlegen"
+    />
+  ) : null;
+
+  return (
+    <>
+      <Seitenkopf
+        vorzeile={
+          <Brotkrumen
+            pfad={[kandidat ? { text: "Kaufkandidaten", href: "/kaufkandidaten" } : { text: "Wohnobjekte", href: "/wohnobjekte" }, { text: objekt.name, href: `/wohnobjekte/${id}` }, { text: "Kaufrechner" }]}
+          />
+        }
+        titel={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {objekt.name} <StatusAbzeichen status={objekt.status} />
+          </span>
+        }
+        beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
+      />
+      <ObjektReiter wohnobjektId={id} aktiv="rechner" />
+      {kandidat && (
+        <KandidatLeiste
+          objekt={objekt}
+          schreiben={schreiben}
+          uebernehmen={uebernehmen && istKandidat(objekt.status)}
+          szenarien={szenarien.map((s) => ({ id: s.id, name: s.name, hauptszenario: s.hauptszenario, darlehen: s.eingaben.finanzierung.darlehen.map((d) => ({ name: d.name, betragCent: d.betragCent })) }))}
+        />
+      )}
+
+      {!daten || !gewaehlt ? (
+        <LeererZustand icon={Calculator} titel="Noch kein Szenario" text="Ein Szenario hält Kaufpreis, Finanzierung und Miete fest; das Ergebnis rechnet beim Tippen mit." aktion={neu} />
+      ) : (
+        <>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <nav aria-label="Szenarien" className="flex flex-wrap gap-1.5">
+              {szenarien.map((s) => (
+                <Link
+                  key={s.id}
+                  href={`/wohnobjekte/${id}/rechner?szenario=${s.id}`}
+                  aria-current={s.id === gewaehlt.id ? "page" : undefined}
+                  className={cn(
+                    "inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm ring-1 ring-inset ring-rand",
+                    s.id === gewaehlt.id ? "bg-akzent-weich font-medium text-akzent-weich-text ring-akzent/30" : "text-gedaempft hover:text-text",
+                  )}
+                >
+                  {s.hauptszenario && <Star className="size-3.5" aria-label="Hauptszenario" />}
+                  {s.name}
+                </Link>
+              ))}
+            </nav>
+            <div className="ml-auto flex flex-wrap gap-2">
+              {neu}
+              {schreiben && (
+                <FormularDialog knopf="Kopieren" titel="Szenario kopieren" beschreibung={`„${gewaehlt.name}“ als neues Szenario kopieren?`} aktion={kopiereSzenarioAktion} felder={[]} versteckt={{ id: gewaehlt.id }} absenden="Kopieren" />
+              )}
+              {schreiben && !gewaehlt.hauptszenario && (
+                <FormularDialog
+                  knopf="Als Hauptszenario"
+                  titel="Hauptszenario setzen"
+                  beschreibung="Das Hauptszenario erscheint in der Liste der Kaufkandidaten und im Vergleich."
+                  aktion={setzeHauptszenarioAktion}
+                  felder={[]}
+                  versteckt={{ id: gewaehlt.id, baseVersion: String(daten.szenario.version) }}
+                  absenden="Setzen"
+                />
+              )}
+              <Link href={`/kaufkandidaten/vergleich?objekt=${id}`} className={buttonKlassen("sekundaer", "klein")}>
+                <GitCompareArrows aria-hidden />
+                Vergleichen
+              </Link>
+              {rechte.unterangabeLoeschen && <LoeschenDialog aktion={loescheSzenarioAktion} id={gewaehlt.id} was="Szenario" />}
+            </div>
+          </div>
+          <Rechner
+            key={`${daten.szenario.id}-${daten.szenario.version}`}
+            szenario={{ id: daten.szenario.id, version: daten.szenario.version, name: daten.szenario.name, nutzung: daten.szenario.nutzung, eingaben: daten.szenario.eingaben }}
+            rahmen={daten.rahmen}
+            schreiben={schreiben}
+            stichtag={datumZuEingabe(heute())}
+          />
+        </>
+      )}
+    </>
+  );
+}

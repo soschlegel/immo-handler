@@ -12,7 +12,7 @@ import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-d
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { WerSiehtKarte } from "@/components/einstellungen/zugriff-karten";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
-import { einheitFelder, wohnobjektFelder } from "@/components/stammdaten/felder";
+import { einheitFelder, KANDIDAT_ZUSATZ_FELDER, wohnobjektFelder } from "@/components/stammdaten/felder";
 import { dezimal, wohnobjektWerte } from "@/components/stammdaten/werte";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -25,7 +25,7 @@ import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { einheitText } from "@/lib/nutzung";
-import { rechteAmOrt } from "@/server/access/sicht";
+import { istEingeschraenkt, rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
@@ -33,6 +33,11 @@ import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
+import { listeSzenarien } from "@/server/dienste/szenarien";
+import { KandidatLeiste } from "@/components/kaufrechner/kandidat-leiste";
+import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
+import { StatusAbzeichen } from "@/components/ui/status-filter";
+import { istKandidat } from "@/lib/objekt-status";
 import { legeWohnungAnAktion } from "../../wohnungen/aktionen";
 import { aendereWohnobjektAktion, loescheWohnobjektAktion } from "../aktionen";
 
@@ -45,6 +50,9 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
   // Eingeschränkte Sicht (Paket „zugang“): Knöpfe nach dem Recht an diesem Objekt (Hülle und Freigabe „lesen“: keine).
   const rechte = await rechteAmOrt(akteur, { wohnobjektId: objekt.id });
   const schreiben = rechte.schreiben;
+  // Paket „kaufrechner“: Kaufkandidat oder verworfen – Leiste mit Status und Übernahme in den Bestand.
+  const kandidat = objekt.status !== "BESTAND";
+  const szenarien = kandidat ? (await listeSzenarien(akteur, { wohnobjektId: objekt.id }).catch(() => ({ eintraege: [] }))).eintraege : [];
   const [hausverwaltungen, dokumente, emails] = await Promise.all([
     schreiben ? listeHausverwaltungen(akteur) : [],
     listeDokumente(akteur, { art: "wohnobjekt", id: objekt.id }),
@@ -70,7 +78,11 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
     <>
       <Seitenkopf
         vorzeile={<Brotkrumen pfad={[{ text: "Wohnobjekte", href: "/wohnobjekte" }, { text: objekt.name }]} />}
-        titel={objekt.name}
+        titel={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {objekt.name} <StatusAbzeichen status={objekt.status} />
+          </span>
+        }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
         aktionen={
           <>
@@ -84,7 +96,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                 icon="stift"
                 titel="Wohnobjekt bearbeiten"
                 aktion={aendereWohnobjektAktion}
-                felder={wohnobjektFelder(hausverwaltungen.map((h) => ({ wert: h.id, text: h.name })))}
+                felder={[...wohnobjektFelder(hausverwaltungen.map((h) => ({ wert: h.id, text: h.name }))), ...(kandidat ? KANDIDAT_ZUSATZ_FELDER : [])]}
                 werte={wohnobjektWerte(objekt)}
                 versteckt={{ id: objekt.id, baseVersion: String(objekt.version) }}
               />
@@ -94,6 +106,15 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
         }
       />
 
+      <ObjektReiter wohnobjektId={objekt.id} aktiv="uebersicht" />
+      {kandidat && (
+        <KandidatLeiste
+          objekt={objekt}
+          schreiben={schreiben}
+          uebernehmen={akteur.art === "sitzung" && istKandidat(objekt.status) && (istEingeschraenkt(akteur) ? schreiben : darfVerwalten(akteur))}
+          szenarien={szenarien.map((s) => ({ id: s.id, name: s.name, hauptszenario: s.hauptszenario, darlehen: s.eingaben.finanzierung.darlehen.map((d) => ({ name: d.name, betragCent: d.betragCent })) }))}
+        />
+      )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-6 self-start">
           <Karte>
