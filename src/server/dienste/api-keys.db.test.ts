@@ -35,7 +35,7 @@ describe.skipIf(!hatTestDatenbank)("API-Keys (Datenbank)", () => {
     const akteur = await pruefeApiKey(k.key, t0);
     expect(akteur).toEqual({
       art: "key",
-      nutzer: { id: n.editor.id, email: n.editor.email, name: "EDITOR", rolle: "EDITOR" },
+      nutzer: { id: n.editor.id, email: n.editor.email, name: "EDITOR", rolle: "EDITOR", eingeschraenkt: false },
       scope: "WRITE",
       keyPraefix: k.praefix,
     });

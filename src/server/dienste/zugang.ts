@@ -31,6 +31,8 @@ export const zugangSchema = z.object({
 export type ZugangDaten = z.output<typeof zugangSchema>;
 
 export interface ZugangAnsicht {
+  /** Id der Einladung */
+  id: string;
   email: string;
   rolle: string;
   version: number;
@@ -63,9 +65,12 @@ async function sichtbareObjekte(s: Sicht): Promise<SichtbaresObjekt[]> {
   });
 }
 
-async function ladeEinladung(email: string) {
+/** Einladung über die Adresse oder ihre Id (Seite der Person: Id in der Adresse statt der E-Mail). */
+const nach = (schluessel: string) => (schluessel.includes("@") ? { email: normalisiereEmail(schluessel) } : { id: schluessel });
+
+async function ladeEinladung(schluessel: string) {
   const e = await db.einladung.findUnique({
-    where: { email: normalisiereEmail(email) },
+    where: nach(schluessel),
     select: {
       id: true,
       email: true,
@@ -80,15 +85,16 @@ async function ladeEinladung(email: string) {
   return e;
 }
 
-/** Zugang einer Person (Einladung) mit Zusammenfassung, was sie sieht. */
-export async function holeZugang(akteur: Akteur, email: string): Promise<ZugangAnsicht> {
+/** Zugang einer Person (Einladung; Adresse oder Id) mit Zusammenfassung, was sie sieht. */
+export async function holeZugang(akteur: Akteur, schluessel: string): Promise<ZugangAnsicht> {
   verlangeVerwalten(akteur);
-  const e = await ladeEinladung(email);
+  const e = await ladeEinladung(schluessel);
   const eingeschraenkt = e.eingeschraenkt && e.rolle !== "ADMIN";
   const objekte = eingeschraenkt
     ? await sichtbareObjekte(await ladeBereichFuer(e.email, "", e.rolle === "EDITOR", true))
     : [];
   return {
+    id: e.id,
     email: e.email,
     rolle: e.rolle,
     version: e.version,
@@ -129,21 +135,24 @@ export async function schreibeZugang(tx: Tx, akteur: Akteur, einladung: { id: st
   });
 }
 
-/** Ersetzt Zugriff, Eigentümer und Freigaben einer Person in einem Zug (nur ADMIN, Web-Sitzung). Wirkt sofort. */
-export async function setzeZugang(akteur: Akteur, email: string, baseVersion: unknown, eingabe: unknown): Promise<ZugangAnsicht> {
+/**
+ * Ersetzt Zugriff, Eigentümer und Freigaben einer Person (Einladung; Adresse oder Id) in einem Zug (nur ADMIN,
+ * Web-Sitzung). Wirkt sofort, auch für laufende Sitzungen und API-Keys.
+ */
+export async function setzeZugang(akteur: Akteur, schluessel: string, baseVersion: unknown, eingabe: unknown): Promise<ZugangAnsicht> {
   verlangeVerwalten(akteur);
   const version = pruefeVersion(baseVersion);
   const d = pruefe(zugangSchema, eingabe);
-  const adresse = normalisiereEmail(email);
-  if (adminEmails().includes(adresse)) throw new RegelFehler("Diese Adresse steht in ADMIN_EMAILS und sieht immer alles.");
-  await db.$transaction(async (tx) => {
+  const id = await db.$transaction(async (tx) => {
     await tx.$executeRawUnsafe(`LOCK TABLE "Einladung" IN SHARE ROW EXCLUSIVE MODE`);
-    const e = await tx.einladung.findUnique({ where: { email: adresse }, select: { id: true, email: true, rolle: true, version: true } });
+    const e = await tx.einladung.findUnique({ where: nach(schluessel), select: { id: true, email: true, rolle: true, version: true } });
     if (!e) throw new NichtGefundenFehler(UNBEKANNT);
+    if (adminEmails().includes(normalisiereEmail(e.email))) throw new RegelFehler("Diese Adresse steht in ADMIN_EMAILS und sieht immer alles.");
     if (e.version !== version) throw new KonfliktFehler();
     await schreibeZugang(tx, akteur, e, d);
+    return e.id;
   });
-  return holeZugang(akteur, adresse);
+  return holeZugang(akteur, id);
 }
 
 /** Personen mit eingeschränkter Sicht, die für einen Eigentümer handeln (Eigentümer-Detailseite, nur ADMIN). */
@@ -151,10 +160,10 @@ export async function zugaengeDesEigentuemers(akteur: Akteur, eigentuemerId: str
   verlangeVerwalten(akteur);
   const zeilen = await db.einladungEigentuemer.findMany({
     where: { eigentuemerId },
-    select: { einladung: { select: { email: true, rolle: true, eingeschraenkt: true } } },
+    select: { einladung: { select: { id: true, email: true, rolle: true, eingeschraenkt: true } } },
     orderBy: { einladung: { email: "asc" } },
   });
-  return zeilen.map((z) => ({ email: z.einladung.email, rolle: z.einladung.rolle, eingeschraenkt: z.einladung.eingeschraenkt }));
+  return zeilen.map((z) => ({ id: z.einladung.id, email: z.einladung.email, rolle: z.einladung.rolle, eingeschraenkt: z.einladung.eingeschraenkt }));
 }
 
 /**

@@ -187,7 +187,7 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht: was erlaubt ist (Date
     const b = await bauePruefbestand(n.admin.sitzung);
     const z = await freigabe(n.admin.sitzung, b.fremd.o2.id, "LESEN", b.eigen.E.id);
     expect(z.zusammenfassung).toBe(`sieht 3 Objekte: Eigenhof (eigen), Fremdhof FREMDMARKE (freigegeben, nur lesen), Mischhaus (nur eigene Einheiten)`);
-    expect(await zugang.zugaengeDesEigentuemers(n.admin.sitzung, b.eigen.E.id)).toEqual([{ email: ERNA, rolle: "EDITOR", eingeschraenkt: true }]);
+    expect(await zugang.zugaengeDesEigentuemers(n.admin.sitzung, b.eigen.E.id)).toMatchObject([{ email: ERNA, rolle: "EDITOR", eingeschraenkt: true }]);
     const wer = await zugang.personenMitZugriff(n.admin.sitzung, b.fremd.o2.id);
     expect(wer.eingeschraenkt).toEqual([{ email: ERNA, rolle: "EDITOR", art: "lesen" }]);
     expect(wer.alles.map((p) => p.email)).toContain("editor@schnittstellen.test");

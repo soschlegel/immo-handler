@@ -17,6 +17,7 @@ import { setzeImportzeitraum, stosseGmailAbrufAn, trenneGmailVerbindung } from "
 import { aendereRolle, ladeEin, sperreAus } from "@/server/dienste/nutzer";
 import { starteTexterkennungNachlauf } from "@/server/dienste/texterkennung";
 import { aendereVermieterangaben, legeVermieterangabenAn, loescheVermieterangaben } from "@/server/dienste/vermieterangaben";
+import { setzeZugang } from "@/server/dienste/zugang";
 
 /** Ergebnis des Anlegens: der Key steht nur in dieser einen Antwort. */
 export type KeyAnlegenErgebnis = AktionsErgebnis | { status: "neu"; key: string; name: string; zeitpunkt: number };
@@ -114,4 +115,20 @@ export async function loescheVermieterangabenAktion(_: AktionsErgebnis, daten: F
 /** Texterkennung: Nachlauf für alle geeigneten Dokumente ohne Text (nur ADMIN, Paket „ocr“). */
 export async function starteTexterkennungNachlaufAktion(): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => starteTexterkennungNachlauf(akteur)));
+}
+
+/**
+ * Zugriff einer Person (Paket „zugang“): „alles“ oder „eingeschränkt“, Eigentümer (Ankreuzfelder `eigentuemerIds`)
+ * und Freigaben je Wohnobjekt (`freigabe:<Id>` = LESEN | BEARBEITEN, leer = keine).
+ */
+export async function setzeZugangAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const freigaben = [...daten.entries()]
+    .filter(([name, wert]) => name.startsWith("freigabe:") && typeof wert === "string" && wert)
+    .map(([name, wert]) => ({ wohnobjektId: name.slice("freigabe:".length), recht: wert as string }));
+  const eingabe = {
+    eingeschraenkt: text(daten, "zugriff") === "eingeschraenkt",
+    eigentuemerIds: daten.getAll("eigentuemerIds").filter((x): x is string => typeof x === "string"),
+    freigaben,
+  };
+  return ergebnis(await fuehreAus((akteur) => setzeZugang(akteur, text(daten, "id"), text(daten, "version"), eingabe)));
 }

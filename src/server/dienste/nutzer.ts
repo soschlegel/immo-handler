@@ -46,8 +46,8 @@ export interface Person {
   istSelbst: boolean;
   /** eingeschränkte Sicht (Paket „zugang“); nie bei ADMIN */
   eingeschraenkt: boolean;
-  /** Version der Einladung (für die Pflege des Zugangs); null ohne Einladung */
-  einladungVersion: number | null;
+  /** Id der Einladung (Seite „Zugriff“ der Person); null ohne Einladung */
+  einladungId: string | null;
 }
 
 /**
@@ -73,7 +73,7 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
         },
       },
     }),
-    db.einladung.findMany({ select: { email: true, rolle: true, eingeschraenkt: true, version: true } }),
+    db.einladung.findMany({ select: { id: true, email: true, rolle: true, eingeschraenkt: true } }),
   ]);
   const admins = adminEmails();
   const einladungNach = new Map(einladungen.map((e) => [normalisiereEmail(e.email), e.rolle]));
@@ -103,7 +103,7 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
       aktiveKeys: n?._count.apiKeys ?? 0,
       istSelbst: email === selbst,
       eingeschraenkt: quelle === "einladung" && einladungDaten.get(email)?.rolle !== "ADMIN" && einladungDaten.get(email)?.eingeschraenkt === true,
-      einladungVersion: quelle === "einladung" ? (einladungDaten.get(email)?.version ?? null) : null,
+      einladungId: quelle === "einladung" ? (einladungDaten.get(email)?.id ?? null) : null,
     };
   });
   const rang = (p: Person) => (p.rolle === "ADMIN" ? 0 : p.quelle === "mieter" ? 3 : p.rolle ? 1 : 2);
