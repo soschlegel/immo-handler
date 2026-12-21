@@ -1,9 +1,10 @@
 // Gmail-Verbindung: verbinden (eigener OAuth-Ablauf), trennen, Importzeitraum, Abruf anstoßen, Zustand.
-// Alles nur für ADMIN über die Web-Sitzung. Tokens gehen nie in Rückgaben, Log oder AuditLog.
+// Alles nur für ADMIN über die Web-Sitzung; eingeschränkte Bearbeiter mit Eigentümer verwalten ihre eigene Verbindung
+// (Zusatzrecht „Eigenes Gmail-Postfach“, Paket „zugang“). Tokens gehen nie in Rückgaben, Log oder AuditLog.
 
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { istEingeschraenkt, ladeSicht, verlangeEigeneGmail, verlangeGmailStart } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { suchAdressen, type SuchAdresse } from "@/server/gmail/adressen";
@@ -75,8 +76,11 @@ export interface GmailZustand {
 
 /** Zustand für den Abschnitt „Gmail“ in den Einstellungen (ohne Tokens). */
 export async function gmailZustand(akteur: Akteur): Promise<GmailZustand> {
-  verlangeVerwalten(akteur);
+  await verlangeEigeneGmail(akteur);
+  const eingeschraenkt = istEingeschraenkt(akteur);
   const liste = await db.gmailVerbindung.findMany({
+    // Eingeschränkte Sicht: nur die eigene Verbindung und nur die Adressen ihres Bereichs.
+    where: eingeschraenkt ? { nutzerId: akteur.nutzer.id } : {},
     orderBy: { erstelltAm: "asc" },
     select: {
       id: true,
@@ -113,13 +117,13 @@ export async function gmailZustand(akteur: Akteur): Promise<GmailZustand> {
     eingerichtet: clientDaten() !== null,
     verbindungen,
     eigeneVerbunden: verbindungen.some((v) => v.eigene && !v.neuVerbindenNoetig),
-    adressen: await suchAdressen(liste.map((v) => v.adresse)),
+    adressen: await suchAdressen(liste.map((v) => v.adresse), eingeschraenkt ? await ladeSicht(akteur) : null),
   };
 }
 
 /** Start: Adresse der Zustimmungsseite und der Wert des kurzlebigen Cookies (state, PKCE-Verifier, Nutzer). */
 export function starteGmailVerbindung(akteur: Akteur, basis: string, jetzt = Date.now()): { url: string; cookie: string } {
-  verlangeVerwalten(akteur);
+  verlangeGmailStart(akteur);
   const client = clientDaten();
   if (!client) throw new RegelFehler("Google ist nicht eingerichtet (AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET fehlen).");
   const { verifier, challenge } = erzeugePkce();
@@ -187,7 +191,7 @@ export async function schliesseGmailVerbindungAb(
   akteur: Akteur,
   p: { code: string | null; state: string | null; fehler: string | null; cookie: string | undefined; basis: string },
 ): Promise<{ adresse: string }> {
-  verlangeVerwalten(akteur);
+  await verlangeEigeneGmail(akteur);
   const client = clientDaten();
   if (!client) throw new RegelFehler("Google ist nicht eingerichtet.");
   const pruefung = pruefeCallback(entpackeCookie(p.cookie), p.state, akteur.nutzer.id);
@@ -231,8 +235,16 @@ export async function schliesseGmailVerbindungAb(
 }
 
 /** Trennen: Token bei Google widerrufen (Fehler nur melden), Verbindung löschen. E-Mails und Dokumente bleiben. */
+/** Verbindung zum Pflegen: eingeschränkte Personen nur die eigene (fremde → 404). */
+async function verlangeVerbindung(akteur: Akteur, id: string) {
+  await verlangeEigeneGmail(akteur);
+  if (!istEingeschraenkt(akteur)) return;
+  const eigene = await db.gmailVerbindung.count({ where: { id, nutzerId: akteur.nutzer.id } });
+  if (eigene === 0) throw new NichtGefundenFehler(UNBEKANNT);
+}
+
 export async function trenneGmailVerbindung(akteur: Akteur, id: string): Promise<{ widerrufFehler: string | null }> {
-  verlangeVerwalten(akteur);
+  await verlangeVerbindung(akteur, id);
   const v = await db.gmailVerbindung.findUnique({ where: { id } });
   if (!v) throw new NichtGefundenFehler(UNBEKANNT);
   let widerrufFehler: string | null = null;
@@ -255,7 +267,7 @@ export async function trenneGmailVerbindung(akteur: Akteur, id: string): Promise
 }
 
 export async function setzeImportzeitraum(akteur: Akteur, id: string, baseVersion: unknown, wert: unknown) {
-  verlangeVerwalten(akteur);
+  await verlangeVerbindung(akteur, id);
   const version = pruefeVersion(baseVersion);
   const auswahl = IMPORT_ZEITRAEUME.find((z) => z.wert === wert);
   if (!auswahl) throw new EingabeFehler({ importzeitraum: "Bitte 3, 12, 36 Monate oder alles wählen." });
@@ -277,7 +289,7 @@ export async function setzeImportzeitraum(akteur: Akteur, id: string, baseVersio
 
 /** „Jetzt abrufen“: Job anlegen bzw. einen zurückgestellten sofort fällig machen. */
 export async function stosseGmailAbrufAn(akteur: Akteur, id: string) {
-  verlangeVerwalten(akteur);
+  await verlangeVerbindung(akteur, id);
   return db.$transaction(async (tx) => {
     const v = await tx.gmailVerbindung.findUnique({ where: { id }, select: { id: true, neuVerbindenNoetig: true } });
     if (!v) throw new NichtGefundenFehler(UNBEKANNT);

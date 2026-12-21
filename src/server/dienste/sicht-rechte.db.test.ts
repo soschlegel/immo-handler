@@ -165,12 +165,9 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeRegelAn", (a) => emailRegeln.legeRegelAn(a, { muster: "x@example.com", wohnungId: b.eigen.w1.id })],
     ["aendereRegel", (a) => emailRegeln.aendereRegel(a, "x", 1, { muster: "x@example.com" })],
     ["loescheRegel", (a) => emailRegeln.loescheRegel(a, "x")],
-    ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
     ["trenneGmailVerbindung", (a) => gmailVerbindung.trenneGmailVerbindung(a, "x")],
     ["setzeImportzeitraum", (a) => gmailVerbindung.setzeImportzeitraum(a, "x", 1, "12")],
     ["stosseGmailAbrufAn", (a) => gmailVerbindung.stosseGmailAbrufAn(a, "x")],
-    ["starteGmailVerbindung", async (a) => gmailVerbindung.starteGmailVerbindung(a, "http://localhost")],
-    ["schliesseGmailVerbindungAb", (a) => gmailVerbindung.schliesseGmailVerbindungAb(a, { code: "c", state: "s", fehler: null, cookie: undefined, basis: "http://localhost" })],
     // Mieter-Zugänge
     ["listeZugaenge", (a) => mieterZugang.listeZugaenge(a, f.mv2.id)],
     ["erzeugeMieterEinladung", (a) => mieterZugang.erzeugeMieterEinladung(a, f.mieter2.id)],
@@ -358,6 +355,8 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeEnergieausweise", (a) => energieausweise.listeEnergieausweise(a)],
     ["vermieterZustand", (a) => vermieterangaben.vermieterZustand(a)],
     ["meinZugang", (a) => zugang.meinZugang(a)],
+    // Eigenes Gmail-Postfach (Zusatzrecht): nur die eigene Verbindung, nur Adressen des Bereichs
+    ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
   ];
 }
 
@@ -478,6 +477,9 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "emails.ts:emailBedingung": "reine Filterfunktion; den Bereich hängt listeEmails an",
   "emails.ts:haengeAnhaengeUm": "Transaktionshilfe von ordneEmailZu (geprüft)",
   "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
+  "gmail-verbindung.ts:schliesseGmailVerbindungAb":
+    "speichert die eigene Verbindung (Zusatzrecht) nur mit dem OAuth-Cookie der Person selbst (pruefeCallback bindet an den Nutzer); ohne Google-Zugangsdaten im Test nicht ausführbar",
+  "gmail-verbindung.ts:starteGmailVerbindung": "startet nur den OAuth-Ablauf (ohne Daten); Speichern prüft schliesseGmailVerbindungAb (oben abgelehnt ohne passendes Cookie)",
   "hausverwaltungen.ts:legeHausverwaltungAn": "Anlegen ohne Ort ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "kontakte.ts:leseKontaktOrt": "reine Eingabeprüfung",
   "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",

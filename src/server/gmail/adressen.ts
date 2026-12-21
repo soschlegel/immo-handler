@@ -1,5 +1,7 @@
 // Aus der Datenbank: die Adressen, nach denen gesucht wird, und die Daten für die Zuordnung.
 
+import type { Prisma } from "@/generated/prisma/client";
+import { anMietverhaeltnisBedingung, hausverwaltungBedingung, kontaktBedingung, undBereich, type Sicht } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { normalisiereAdresse } from "./suche";
 import type { ZuordnungsDaten } from "./zuordnung";
@@ -12,15 +14,31 @@ export interface SuchAdresse {
 }
 
 /**
+ * Eingeschränkte Sicht (Paket „zugang“): Verbindungen eingeschränkter Personen suchen und ordnen nur mit Adressen und
+ * Zielen ihres Bereichs mit Änderungsrecht; Regeln (sie wirken auf alle Postfächer) gelten für sie nicht. So kommt
+ * weder Fremdes in ihren Bereich noch ihre Post an fremde Orte.
+ */
+function bereichsFilter(sicht: Sicht | null | undefined) {
+  if (!sicht?.bereich) return null;
+  return {
+    hv: hausverwaltungBedingung(sicht) as Prisma.HausverwaltungWhereInput,
+    kontakt: kontaktBedingung(sicht, "aendern") as Prisma.KontaktWhereInput,
+    mieter: anMietverhaeltnisBedingung(sicht, "aendern") as Prisma.MieterWhereInput,
+    objekte: sicht.bereich.objekte.aendern,
+  };
+}
+
+/**
  * Alle Adressen, nach denen gesucht wird: E-Mail der Hausverwaltungen, der Kontakte, der Mieter und die Muster der
  * Regeln (Adresse oder @domain). Eigene Adressen (verbundene Postfächer) fallen weg – sonst käme jede Mail.
  */
-export async function suchAdressen(eigene: string[] = []): Promise<SuchAdresse[]> {
+export async function suchAdressen(eigene: string[] = [], sicht?: Sicht | null): Promise<SuchAdresse[]> {
+  const f = bereichsFilter(sicht);
   const [hv, kontakte, mieter, regeln] = await Promise.all([
-    db.hausverwaltung.findMany({ where: { email: { not: null } }, select: { email: true } }),
-    db.kontakt.findMany({ where: { email: { not: null } }, select: { email: true } }),
-    db.mieter.findMany({ where: { email: { not: null } }, select: { email: true } }),
-    db.emailRegel.findMany({ select: { muster: true } }),
+    db.hausverwaltung.findMany({ where: undBereich({ email: { not: null } }, f?.hv), select: { email: true } }),
+    db.kontakt.findMany({ where: undBereich({ email: { not: null } }, f?.kontakt), select: { email: true } }),
+    db.mieter.findMany({ where: undBereich({ email: { not: null } }, f?.mieter), select: { email: true } }),
+    f ? Promise.resolve([]) : db.emailRegel.findMany({ select: { muster: true } }),
   ]);
   const ohne = new Set(eigene.map((a) => a.toLowerCase()));
   const karte = new Map<string, Set<AdressQuelle>>();
@@ -39,25 +57,28 @@ export async function suchAdressen(eigene: string[] = []): Promise<SuchAdresse[]
     .sort((a, b) => a.adresse.localeCompare(b.adresse));
 }
 
-/** Alles, was `ordneZu` braucht, in einem Zug. */
-export async function ladeZuordnungsDaten(): Promise<ZuordnungsDaten> {
+/** Alles, was `ordneZu` braucht, in einem Zug (mit `sicht` nur Ziele im Bereich, ohne Regeln). */
+export async function ladeZuordnungsDaten(sicht?: Sicht | null): Promise<ZuordnungsDaten> {
+  const f = bereichsFilter(sicht);
   const [verbindungen, regeln, mieter, kontakte, hv] = await Promise.all([
     db.gmailVerbindung.findMany({ select: { adresse: true } }),
-    db.emailRegel.findMany({
-      select: { muster: true, hausverwaltungId: true, wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true },
-      orderBy: { erstelltAm: "asc" },
-    }),
+    f
+      ? Promise.resolve([])
+      : db.emailRegel.findMany({
+          select: { muster: true, hausverwaltungId: true, wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true },
+          orderBy: { erstelltAm: "asc" },
+        }),
     db.mieter.findMany({
-      where: { email: { not: null } },
+      where: undBereich({ email: { not: null } }, f?.mieter),
       select: { email: true, mietverhaeltnis: { select: { id: true, beginn: true, ende: true } } },
     }),
     db.kontakt.findMany({
-      where: { email: { not: null } },
+      where: undBereich({ email: { not: null } }, f?.kontakt),
       select: { id: true, email: true, wohnobjektId: true, mietverhaeltnisId: true },
       orderBy: { erstelltAm: "asc" },
     }),
     db.hausverwaltung.findMany({
-      where: { email: { not: null } },
+      where: undBereich({ email: { not: null } }, f?.hv),
       select: { id: true, email: true, wohnobjekte: { select: { id: true } } },
       orderBy: { erstelltAm: "asc" },
     }),
@@ -73,6 +94,11 @@ export async function ladeZuordnungsDaten(): Promise<ZuordnungsDaten> {
       ende: m.mietverhaeltnis.ende,
     })),
     kontakte: kontakte.map((k) => ({ ...k, email: norm(k.email) })),
-    hausverwaltungen: hv.map((h) => ({ id: h.id, email: norm(h.email), wohnobjektIds: h.wohnobjekte.map((w) => w.id) })),
+    // Eingeschränkt: „bei genau einem Wohnobjekt auch dieses“ nur unter Objekten mit Änderungsrecht.
+    hausverwaltungen: hv.map((h) => ({
+      id: h.id,
+      email: norm(h.email),
+      wohnobjektIds: h.wohnobjekte.map((w) => w.id).filter((id) => !f || f.objekte.has(id)),
+    })),
   };
 }

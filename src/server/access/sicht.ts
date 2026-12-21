@@ -368,3 +368,35 @@ export async function rechteAmOrt(akteur: Akteur, ort: OrtAngabe): Promise<OrtRe
     ki: ortErlaubt(s.bereich, o, "ki"),
   };
 }
+
+/**
+ * Eigene Gmail-Verbindung (Zusatzrecht „Eigenes Gmail-Postfach“): uneingeschränkt wie bisher nur ADMIN; eingeschränkt
+ * Bearbeiter über die Web-Sitzung. Der Start des OAuth-Ablaufs prüft nur das (synchron); Speichern, Zustand und
+ * Pflege verlangen zusätzlich mindestens einen Eigentümer (`verlangeEigeneGmail`).
+ */
+export function verlangeGmailStart(akteur: Akteur): void {
+  if (!istEingeschraenkt(akteur)) return verlangeVerwalten(akteur);
+  if (akteur.art !== "sitzung" || !darfSchreiben(akteur)) {
+    throw new VerbotenFehler("Ein eigenes Gmail-Postfach verbinden Bearbeiter nur über die Web-Oberfläche.");
+  }
+}
+
+export async function verlangeEigeneGmail(akteur: Akteur): Promise<void> {
+  verlangeGmailStart(akteur);
+  const s = await ladeSicht(akteur);
+  if (s.bereich && s.bereich.eigentuemerIds.length === 0) {
+    throw new VerbotenFehler("Ein eigenes Gmail-Postfach gibt es für Personen, die für einen Eigentümer handeln.");
+  }
+}
+
+/**
+ * Sicht des Nutzers einer Gmail-Verbindung für den Abruf im Worker (Kanal SYSTEM): eingeschränkt, wenn seine
+ * Einladung es sagt (nie ADMIN), sonst null (Abruf wie bisher). Rechte wie ein Bearbeiter in der Web-Sitzung.
+ */
+export async function sichtFuerNutzer(nutzerId: string): Promise<Sicht | null> {
+  const u = await db.user.findUnique({ where: { id: nutzerId }, select: { email: true, rolle: true } });
+  if (!u || u.rolle === "ADMIN") return null;
+  const e = await db.einladung.findUnique({ where: { email: normalisiereEmail(u.email) }, select: { eingeschraenkt: true, rolle: true } });
+  if (!e?.eingeschraenkt || e.rolle === "ADMIN") return null;
+  return ladeBereichFuer(u.email, nutzerId, e.rolle === "EDITOR" && u.rolle === "EDITOR", true);
+}

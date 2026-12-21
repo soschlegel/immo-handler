@@ -3,6 +3,7 @@
 // der Rest folgt im nächsten Lauf. Neue Adressen werden für den Importzeitraum nachgeholt.
 
 import type { Prisma } from "@/generated/prisma/client";
+import { sichtFuerNutzer } from "@/server/access/sicht";
 import { systemEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { EndgueltigerFehler, ZurueckstellenFehler } from "@/server/jobs/registry";
@@ -89,7 +90,9 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
     accessToken = await erneuereToken(refreshToken, client);
     const token = accessToken;
 
-    const adressen = (await suchAdressen([v.adresse])).map((a) => a.adresse);
+    // Paket „zugang“: Verbindungen eingeschränkter Personen nur mit Adressen und Zielen ihres Bereichs.
+    const sicht = await sichtFuerNutzer(v.nutzerId);
+    const adressen = (await suchAdressen([v.adresse], sicht)).map((a) => a.adresse);
     ergebnis = { neu: 0, vorhanden: 0, anhaengeUebersprungen: 0, bilderUebersprungen: 0, anhaengeDoppelt: 0, nichtPassend: 0, adressen: adressen.length, vollstaendig: true };
     const e = ergebnis;
     if (adressen.length > 0) {
@@ -101,7 +104,7 @@ export async function fuehreAbrufAus(verbindungId: string, jetzt = new Date()): 
         ...(bekannt.length ? baueSuchen(bekannt, new Date(v.letzterVollstaendigerAbrufAm!.getTime() - UEBERLAPPUNG_MS)) : []),
         ...(neu.length ? baueSuchen(neu, importBeginn(v.importMonate, jetzt)) : []),
       ];
-      const zuordnungsDaten = await ladeZuordnungsDaten();
+      const zuordnungsDaten = await ladeZuordnungsDaten(sicht);
       let budget = MAX_NEU_JE_LAUF;
       const beginn = Date.now();
 

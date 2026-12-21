@@ -15,6 +15,8 @@ import * as dokumente from "./dokumente";
 import * as eigentuemer from "./eigentuemer";
 import * as hausverwaltungen from "./hausverwaltungen";
 import * as kontakte from "./kontakte";
+import { sichtFuerNutzer } from "@/server/access/sicht";
+import { ladeZuordnungsDaten, suchAdressen } from "@/server/gmail/adressen";
 import { zugangFuer } from "./mieter-test-hilfe";
 import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
@@ -181,6 +183,22 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht: was erlaubt ist (Date
     expect(await fehlerVon(mieterZugang.erzeugeMieterEinladung(a, mieter.id))).toBeInstanceOf(RegelFehler);
     // ein Administrator darf es weiterhin
     expect((await mieterZugang.erzeugeMieterEinladung(n.admin.sitzung, mieter.id)).pfad).toMatch(/^\/einladung\//);
+  });
+
+  it("eigenes Gmail-Postfach: Abruf nur mit Adressen und Zielen des Bereichs, ohne Regeln", async () => {
+    const b = await bauePruefbestand(n.admin.sitzung);
+    await db.emailRegel.create({ data: { muster: "@regel.test", wohnungId: b.eigen.w1.id } });
+    const sicht = await sichtFuerNutzer(b.ernaId);
+    expect(sicht?.bereich).toBeTruthy();
+    const adressen = (await suchAdressen([], sicht)).map((a) => a.adresse);
+    expect(adressen).toContain("erik@eigen.test");
+    expect(adressen.filter((a) => a.includes("fremd") || a.includes("regel"))).toEqual([]);
+    const daten = await ladeZuordnungsDaten(sicht);
+    expect(daten.regeln).toEqual([]);
+    expect(daten.mieter.map((m) => m.email)).toEqual(["erik@eigen.test"]);
+    // Uneingeschränkt (Admin) wie bisher: alle Adressen und Regeln
+    expect((await suchAdressen([], await sichtFuerNutzer(n.admin.id))).map((a) => a.adresse)).toContain("zacharias@fremd.test");
+    expect((await ladeZuordnungsDaten(null)).regeln).toHaveLength(1);
   });
 
   it("Pflege: Zusammenfassung, Personen am Eigentümer und am Objekt, AuditLog", async () => {

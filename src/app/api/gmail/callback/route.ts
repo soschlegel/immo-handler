@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { bereichAdresse } from "@/lib/einstellungen/bereiche";
 import { ladeAkteur } from "@/server/access/akteur";
 import { ZugriffsFehler } from "@/server/access/fehler";
+import { istEingeschraenkt } from "@/server/access/sicht";
 import { CallbackFehler, schliesseGmailVerbindungAb } from "@/server/dienste/gmail-verbindung";
 import { appBasis } from "@/server/gmail/basis";
 import { OAUTH_COOKIE, OAUTH_COOKIE_PFAD } from "@/server/gmail/oauth";
@@ -18,10 +19,12 @@ function lesenCookie(request: Request): string | undefined {
   return undefined;
 }
 
-function zurueck(basis: string, ergebnis: string): NextResponse {
+function zurueck(basis: string, ergebnis: string, aufsKonto = false): NextResponse {
   // Ergebnis im Bereich Automatik › Gmail; „verboten“ dorthin nicht (für Nicht-Admins gibt es den Bereich nicht).
-  const ziel =
-    ergebnis === "verboten"
+  // Eingeschränkte Sicht (Paket „zugang“): die eigene Verbindung liegt auf dem Konto.
+  const ziel = aufsKonto
+    ? `/konto?gmail=${encodeURIComponent(ergebnis)}#gmail`
+    : ergebnis === "verboten"
       ? bereichAdresse("allgemein")
       : bereichAdresse("automatik", { abfrage: `gmail=${encodeURIComponent(ergebnis)}`, anker: "gmail" });
   const antwort = NextResponse.redirect(`${basis}${ziel}`, 303);
@@ -36,6 +39,7 @@ export async function GET(request: Request): Promise<Response> {
   const akteur = await ladeAkteur();
   if (!akteur) return zurueck(basis, "anmelden");
   const q = new URL(request.url).searchParams;
+  const konto = istEingeschraenkt(akteur);
   try {
     await schliesseGmailVerbindungAb(akteur, {
       code: q.get("code"),
@@ -44,11 +48,11 @@ export async function GET(request: Request): Promise<Response> {
       cookie: lesenCookie(request),
       basis,
     });
-    return zurueck(basis, "verbunden");
+    return zurueck(basis, "verbunden", konto);
   } catch (fehler) {
-    if (fehler instanceof CallbackFehler) return zurueck(basis, fehler.grund);
-    if (fehler instanceof ZugriffsFehler) return zurueck(basis, fehler.status === 403 ? "verboten" : "fehler");
+    if (fehler instanceof CallbackFehler) return zurueck(basis, fehler.grund, konto);
+    if (fehler instanceof ZugriffsFehler) return zurueck(basis, fehler.status === 403 ? "verboten" : "fehler", konto);
     console.error("Gmail-Callback:", fehler instanceof Error ? fehler.name : "Fehler");
-    return zurueck(basis, "fehler");
+    return zurueck(basis, "fehler", konto);
   }
 }
