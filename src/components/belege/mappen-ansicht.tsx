@@ -55,7 +55,10 @@ export function MappenAnsicht({ m }: { m: Jahresmappe }) {
     <div className="flex flex-col gap-5">
       <Summen m={m} />
       <p className="text-xs text-gedaempft">
-        {m.summen.anzahlBuchungen} Buchungen · {m.summen.anzahlAbrechnungen} Abrechnungen · {m.summen.anzahlDokumente} Dokumente. {HINWEIS_STEUER_REPORT}
+        {m.summen.anzahlBuchungen} Buchungen · {m.summen.anzahlAbrechnungen} Abrechnungen · {m.summen.anzahlDokumente} Dokumente.{" "}
+        {m.eigentuemer
+          ? `Einträge mit vollem Betrag, Summen mit dem Anteil von ${m.eigentuemer.name} am jeweiligen Ort.`
+          : HINWEIS_STEUER_REPORT}
       </p>
       {(luecken.length > 0 || m.hinweise.length > 0 || ohneEigentuemer.length > 0) && (
         <Meldung ton="hinweis">

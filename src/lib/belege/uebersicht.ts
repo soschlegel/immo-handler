@@ -47,7 +47,7 @@ export interface UebersichtZeile {
 /** Kopfzeilen: Titel, Sicht und Filter, Erklärung der Sicht, Hinweis auf den Steuer-Report, Hinweise und Lücken. */
 export function uebersichtKopf(m: Jahresmappe): { titel: string; filter: string; hinweise: string[] } {
   const filter = [`Sicht ${SICHT_TITEL[m.sicht]}`, STEUER_FILTER_TITEL[m.steuer], m.art ? BELEG_ART_TITEL[m.art] : "alle Arten"].join(" · ");
-  const hinweise = [`Sicht ${SICHT_TITEL[m.sicht]}: ${SICHT_ERKLAERUNG[m.sicht]}`, HINWEIS_STEUER_REPORT, ...m.hinweise];
+  const hinweise = [`Sicht ${SICHT_TITEL[m.sicht]}: ${SICHT_ERKLAERUNG[m.sicht]}`, ...(m.eigentuemer ? [] : [HINWEIS_STEUER_REPORT]), ...m.hinweise];
   if (m.luecken.ausgabenOhneBeleg > 0) hinweise.push(`${m.luecken.ausgabenOhneBeleg} Ausgabe(n) ohne Beleg.`);
   if (m.luecken.dokumenteOhneBelegdatum > 0) {
     hinweise.push(`${m.luecken.dokumenteOhneBelegdatum} Dokument(e) ohne Belegdatum (eingeordnet nach Buchung oder Tag des Hochladens).`);
