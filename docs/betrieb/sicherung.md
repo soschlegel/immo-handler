@@ -44,6 +44,46 @@ Hosts (Synology Hyper Backup, restic, …): **`${DATA_ROOT}/backups` und `${DATA
 Versionierung, zeitlich **nach** dem Dump (z. B. Dump alle 24 h ab Start, Host-Sicherung täglich nachts).
 `AUTH_SECRET` und die übrigen Stack-Variablen getrennt aufbewahren (Passwortmanager).
 
+## Rechte und Ordner
+
+Seit haertung2 sieht jeder Dienst nur seinen Teil von `${DATA_ROOT}`:
+
+| Dienst | eingebunden | läuft als |
+|---|---|---|
+| `db` | `postgres/` (als PGDATA) | `postgres` (uid 70 des Images) |
+| `backup` | `backups/` und `app/` (für `app/.backup/`) | uid 1001 |
+| `app`, `worker` | nur `app/` | uid 1001 |
+
+- `backups/` hat die Rechte 700, jeder Dump 600 (umask 077). `app` und `worker` haben `backups/` und `postgres/` nicht
+  eingebunden; ein Fehler in der App kann die Dumps weder lesen noch löschen.
+- Alle vier Dienste starten als root, übernehmen ihre Ordner und laufen danach ohne root-Rechte und ohne
+  Fähigkeiten weiter (`no-new-privileges`, alle Fähigkeiten entzogen bis auf die für Übereignen und Nutzerwechsel).
+  `app`, `worker` und `backup` laufen zusätzlich mit schreibgeschütztem Dateisystem; beschreibbar sind nur ihre Ordner
+  und `/tmp` (tmpfs, im Arbeitsspeicher, höchstens 256 MB bei `app`/`worker`).
+- `backup` läuft als dieselbe uid 1001 wie die App, weil beide in `app/.backup/` schreiben und löschen (Anforderung
+  `request-*`, Antwort `*.done`/`*.failed`, Lebenszeichen `alive`). root fasst dabei nur die Ordner `backups/` (samt
+  Inhalt) und `app/` selbst an, nie den Inhalt von `app/`. Bearbeitet werden nur Anforderungen mit Namen
+  `request-<Buchstaben, Ziffern, _ oder ->` (höchstens 64 Zeichen), die echte Dateien sind; Links und andere Namen
+  bleiben liegen. Ist `app/.backup` selbst kein Ordner (z. B. ein Link), bearbeitet `backup` nichts und meldet es im
+  Log — die App migriert dann nicht.
+
+### Update einer bestehenden Installation (bis 0.2.40)
+
+**Zu tun ist nichts außer dem üblichen Aktualisieren des Stacks** ([portainer.md](portainer.md#8-aktualisieren)). Beim
+ersten Start mit der neuen `docker-compose.yml` passiert von selbst:
+
+1. `db` bindet `${DATA_ROOT}/postgres` direkt als PGDATA ein. Das ist derselbe Ordner wie bisher (früher war
+   `${DATA_ROOT}` eingebunden und PGDATA dessen Unterordner `postgres/`); die Datenbank startet unverändert.
+2. `backup` übereignet `backups/` und alle bisherigen Dumps (bisher root, 644) der uid 1001 und setzt die Rechte auf
+   700 bzw. 600, dann den ersten Dump wie gewohnt.
+3. `app` und `worker` finden `app/` wie bisher (uid 1001) vor; stehen Migrationen an, läuft „Sicherung vor Migration“
+   über `app/.backup/` wie bisher.
+
+Wer die Dumps auf dem Host mit einem anderen Nutzer als root liest (z. B. eine Sicherungssoftware ohne root), braucht
+dafür jetzt Leserecht über uid 1001 oder root. Hyper Backup und andere als root laufende Sicherungen sind nicht
+betroffen. Zurück auf einen Stand bis 0.2.40 geht ohne Handgriff: Der alte `backup` läuft als root und kann alles
+lesen und schreiben.
+
 ## Reihenfolge und Zusammenpassen
 
 Der Datenordner sollte vom **selben oder einem späteren** Zeitpunkt stammen als der Dump — nie umgekehrt:
@@ -80,7 +120,7 @@ rsync -a --delete /volume1/restore/immo/app/ /volume1/docker/immo/app/
 docker start immo-app-1 immo-worker-1
 ```
 
-Danach `curl -s http://127.0.0.1:3000/api/health` → `{"status":"ok",…}`, anmelden, einige Dokumente öffnen.
+Danach `curl -s http://127.0.0.1:3000/api/health` → `{"status":"ok"}`, anmelden, einige Dokumente öffnen.
 Sitzungen und API-Keys aus dem Dump gelten weiter. Benutzer, Datenbankname und Container-Namen ggf. an die eigenen
 Stack-Variablen (`POSTGRES_USER`, `POSTGRES_DB`) und den Stack-Namen anpassen.
 

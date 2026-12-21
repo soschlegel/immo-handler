@@ -2,6 +2,47 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (haertung2)
+
+Härtung des Betriebs aus dem Sicherheitsdurchgang (Docker, Compose, GitHub Actions).
+
+> **Beim Aktualisieren beachten**
+>
+> - **Zu tun ist nichts außer dem üblichen Aktualisieren des Stacks** (Portainer: Pull and redeploy bzw. Branch
+>   `deploy`). Die Datenbank, die Dokumente und die Dumps bleiben, wo sie sind; beim ersten Start übernimmt `backup` den
+>   Ordner `backups/` samt alten Dumps (Eigentümer uid 1001, Rechte 700/600). Ablauf: `docs/betrieb/sicherung.md`,
+>   „Update einer bestehenden Installation“.
+> - `/api/health` antwortet nur noch `{"status":"ok"}` bzw. `{"status":"fehler"}` (200/503), ohne `datenbank` und
+>   `version`. Wer eine Überwachung auf diese Felder eingestellt hat, prüft künftig nur den Statuscode.
+> - Wer die Dumps auf dem Host nicht als root liest (Sicherungssoftware ohne root), braucht Leserecht über uid 1001.
+> - Reverse Proxy: Die App nimmt künftig den **letzten** Eintrag von `X-Forwarded-For` als Absender. Mit genau einem
+>   Proxy davor (Caddy, nginx, Synology, Traefik) ist nichts zu tun; nginx-Konfigurationen nach altem Beispiel
+>   funktionieren weiter, empfohlen ist `proxy_set_header X-Forwarded-For $remote_addr;`. Steht noch ein Proxy davor
+>   (z. B. Cloudflare): `docs/betrieb/reverse-proxy.md`, Abschnitt „Genau ein Reverse Proxy davor“.
+
+- **Datenordner getrennt:** `app` und `worker` binden nur noch `${DATA_ROOT}/app` ein, `backup` nur `backups/` und
+  `app/`, `db` nur `postgres/` (derselbe Ordner wie bisher, jetzt direkt als PGDATA). Dumps nur für den Eigentümer
+  lesbar (umask 077, Ordner 700, Dateien 600).
+- **Dienst `backup` ohne root:** übernimmt beim Start als root nur `backups/` und den Ordner `app/` selbst und läuft
+  dann als uid 1001 (gosu). Anforderungen in `app/.backup` nur mit festem Namensmuster `request-[A-Za-z0-9_-]{1,64}`
+  und nur als echte Dateien; Links werden nie verfolgt, Antwortdateien werden exklusiv neu angelegt; ist
+  `app/.backup` selbst ein Link, bearbeitet `backup` nichts und meldet es.
+- **Container gehärtet:** `no-new-privileges` und `cap_drop: [ALL]` für alle vier Dienste, zurück nur, was der Start
+  braucht (`app`/`worker`: CHOWN, DAC_READ_SEARCH, KILL für docker-init, SETUID, SETGID; `backup`: dieselben ohne
+  KILL; `db`: zusätzlich FOWNER). `app`, `worker` und `backup` mit schreibgeschütztem Dateisystem, `/tmp` (und bei
+  `app` `.next/cache`) als tmpfs. Der Entrypoint legt `files/` und `.backup/` jetzt als uid 1001 an (kein
+  DAC_OVERRIDE nötig).
+- **Feste Versionen:** Basis-Images mit Tag und Digest (`node:24-alpine@sha256:…` im Dockerfile,
+  `postgres:17-alpine@sha256:…` in den Compose-Dateien), Actions in `images.yml` auf volle Commit-SHA mit Version als
+  Kommentar. Dependabot zusätzlich für `docker-compose` (ohne neue Postgres-Hauptversion).
+- **Healthcheck ohne Einzelheiten:** `/api/health` ohne Version und Datenbank-Feld (Test `route.test.ts`); die Version
+  sehen Angemeldete in der Oberfläche.
+- **Entwicklung:** Die Entwicklungs-Datenbank (`docker-compose.dev.yml`) lauscht nur noch an `127.0.0.1` (wirkt beim
+  nächsten `up`; der Container wird dabei neu angelegt, die Daten im Volume bleiben). `.gitignore` ohne
+  Konfliktmarker.
+- **Doku:** `docs/betrieb/reverse-proxy.md` (`X-Forwarded-For`, Caddy hinter Cloudflare mit `trusted_proxies`),
+  `sicherung.md` (Rechte und Ordner, Update), `abhaengigkeiten.md` (feste Stände), `portainer.md`, `fehlersuche.md`.
+
 ## 0.2.40 – 21.12.2026
 
 Eigener Zugang für Eigentümer (Teil 2 der Eigentümer): Personen mit eingeschränkter Sicht sehen nur eigene und

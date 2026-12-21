@@ -1,10 +1,11 @@
-# Entwicklungs-Datenbank: Postgres 17 auf Host-Port 5433 (abweichend per IMMO_PG_PORT).
+# Entwicklungs-Datenbank: Postgres 17 auf Host-Port 5433 (abweichend per IMMO_PG_PORT), nur an 127.0.0.1.
 # Legt die Datenbanken immo_dev (Entwicklung) und immo_test (Tests) an.
 name: immo-dev
 
 services:
   db:
-    image: postgres:17-alpine
+    # Tag und Digest (Multi-Arch-Index); Dependabot (docker-compose) hält den Digest aktuell.
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     container_name: immo-pg
     restart: unless-stopped
     environment:
@@ -12,7 +13,8 @@ services:
       POSTGRES_PASSWORD: immo
       POSTGRES_DB: immo_dev
     ports:
-      - "${IMMO_PG_PORT:-5433}:5432"
+      # Nur auf diesem Rechner erreichbar (nicht im LAN).
+      - "127.0.0.1:${IMMO_PG_PORT:-5433}:5432"
     volumes:
       - immo_pg_dev:/var/lib/postgresql/data
       - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro

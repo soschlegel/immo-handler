@@ -4,16 +4,22 @@
 # relative Pfade wären auf dem Host nicht auffindbar. Das Image baut GitHub Actions (.github/workflows/images.yml)
 # und legt es unter ghcr.io/soschlegel/immo-handler ab.
 #
-# Alle Daten unter EINEM Pfad ${DATA_ROOT} — auf dem Host muss nur dieser Ordner existieren, die Unterordner legen
-# die Dienste selbst an:
-#   postgres/   Datenbank (PGDATA, legt das Postgres-Image an)
-#   app/        DATA_DIR von App und Worker (files/ = Dokumente und Eingang; legen app/worker an)
-#   backups/    Datenbank-Dumps (db_<Datum>_<Zeit>.sql.gz; legt backup an)
+# Alle Daten unter EINEM Pfad ${DATA_ROOT} — auf dem Host muss nur dieser Ordner existieren, die Unterordner legt
+# Docker beim Einbinden an (als root), die Dienste übernehmen sie beim Start:
+#   postgres/   Datenbank (PGDATA; nur Dienst db, das Image übereignet sie dem Nutzer postgres)
+#   app/        DATA_DIR von App und Worker (files/ = Dokumente und Eingang, .backup/ = Anforderungen an backup);
+#               app und worker sehen nur diesen Ordner
+#   backups/    Datenbank-Dumps (db_<Datum>_<Zeit>.sql.gz; nur Dienst backup, Ordner 700, Dumps 600)
 #
 # Nur dauerhaft laufende Dienste (keine Einmal-Container):
 #   db ─> backup (Dump beim Start, dann regelmäßig und auf Anforderung) ─> app ─> worker
-# app und worker starten als root, bereiten den Datenordner vor und laufen dann als uid 1001 (docker/entrypoint.sh).
-# Stehen Migrationen an, fordert die App vorher einen Dump beim Dienst backup an und wartet darauf.
+# app, worker und backup starten als root, bereiten ihre Ordner vor und laufen dann als uid 1001 weiter
+# (docker/entrypoint.sh bzw. das Skript von backup). Stehen Migrationen an, fordert die App vorher einen Dump beim
+# Dienst backup an und wartet darauf.
+#
+# Härtung: Images mit Tag und Digest (Dependabot hält ihn aktuell), no-new-privileges, alle Fähigkeiten entzogen bis
+# auf die für den Wechsel zu uid 1001 bzw. postgres nötigen, app/worker/backup mit schreibgeschütztem Dateisystem
+# (beschreibbar nur die Datenordner und tmpfs).
 #
 # Einrichtung: docs/betrieb/portainer.md. Variablen: stack.env.example und docs/betrieb/variablen.md.
 # Sichern und Wiederherstellen: docs/betrieb/sicherung.md. Lokal mit eigenem Build: docker-compose.build.yml.
@@ -23,6 +29,22 @@ x-logging: &logging
   options:
     max-size: "10m"
     max-file: "3"
+
+# Für app und worker: Start als root nur, um DATA_DIR uid 1001 zu übereignen (CHOWN; DAC_READ_SEARCH, um auch in
+# fremde Ordner mit 700 zu sehen, z. B. nach einer Wiederherstellung als root) und zu uid 1001 zu wechseln
+# (SETUID, SETGID). KILL braucht docker-init (init: true, läuft als root), um SIGTERM an den Prozess mit uid 1001
+# weiterzureichen — ohne endet der Container beim Stoppen hart. Nach dem Wechsel hat der Prozess keine Fähigkeiten.
+x-haertung: &haertung
+  security_opt:
+    - "no-new-privileges:true"
+  cap_drop:
+    - ALL
+  cap_add:
+    - CHOWN
+    - DAC_READ_SEARCH
+    - KILL
+    - SETUID
+    - SETGID
 
 x-app-env: &app-env
   DATABASE_URL: postgresql://${POSTGRES_USER:-immo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-immo}
@@ -49,18 +71,31 @@ x-app-env: &app-env
 
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     restart: unless-stopped
     logging: *logging
     stop_grace_period: 1m
+    # Das Postgres-Image startet als root, legt PGDATA an, übereignet es dem Nutzer postgres (CHOWN, FOWNER für chmod,
+    # DAC_READ_SEARCH für find in PGDATA) und wechselt per gosu (SETUID, SETGID).
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_READ_SEARCH
+      - FOWNER
+      - SETUID
+      - SETGID
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-immo}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt (erzeugen mit openssl rand -hex 32)}
       POSTGRES_DB: ${POSTGRES_DB:-immo}
-      # ${DATA_ROOT} als Elternordner eingebunden: Das Image legt den Unterordner postgres/ selbst an.
-      PGDATA: /var/lib/postgresql/data/postgres
+      # Bis 0.2.40 war ${DATA_ROOT} eingebunden und PGDATA dessen Unterordner postgres/; jetzt ist genau dieser
+      # Ordner eingebunden — derselbe Ordner auf dem Host, eine bestehende Datenbank wird unverändert weiter genutzt.
+      PGDATA: /var/lib/postgresql/data
     volumes:
-      - ${DATA_ROOT:?DATA_ROOT fehlt (absoluter Pfad auf dem Host, z. B. /volume1/docker/immo)}:/var/lib/postgresql/data
+      - ${DATA_ROOT:?DATA_ROOT fehlt (absoluter Pfad auf dem Host, z. B. /volume1/docker/immo)}/postgres:/var/lib/postgresql/data
     # Kein Port nach außen.
     healthcheck:
       # Über TCP: Beim ersten Start lauscht der vorläufige Server des Images (Anlegen der Datenbank) nur am Socket;
@@ -76,8 +111,13 @@ services:
   # (${DATA_ROOT}/app/.backup/request-*). Dumps: `pg_dump --clean --if-exists`, direkt einspielbar; ältere als
   # BACKUP_KEEP_DAYS werden nach einem erfolgreichen Dump gelöscht. Gesund, sobald der erste Dump gelang.
   # Sofort sichern: docker exec <stack>-backup-1 touch /srv/data/app/.backup/request-hand
+  #
+  # Rechte: Startet als root, übereignet nur die Ordner backups/ (samt Dumps) und app/ selbst der uid 1001 (den Inhalt
+  # von app/ fasst root nie an) und läuft dann als uid 1001 (gosu) weiter — dieselbe uid wie app und worker, weil beide
+  # Seiten in app/.backup schreiben und löschen. Die Dumps sieht trotzdem nur dieser Dienst: app und worker haben
+  # backups/ nicht eingebunden. Neue Dumps entstehen mit umask 077 (Ordner 700, Dateien 600).
   backup:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     restart: unless-stopped
     logging: *logging
     depends_on:
@@ -90,29 +130,67 @@ services:
       PGDATABASE: ${POSTGRES_DB:-immo}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
       BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
+      HOME: /tmp
     volumes:
-      - ${DATA_ROOT}:/srv/data
+      - ${DATA_ROOT}/backups:/srv/data/backups
+      # Für den Austausch mit der App (.backup/). Bewusst der ganze Ordner app/ und nicht app/.backup: Den Unterordner
+      # könnte die App durch einen Link ersetzen, dem Docker beim Einbinden auf dem Host folgen würde.
+      - ${DATA_ROOT}/app:/srv/data/app
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_READ_SEARCH
+      - SETUID
+      - SETGID
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
     entrypoint:
       - /bin/bash
       - -c
       - |
         set -u -o pipefail
+        umask 077
         out=/srv/data/backups
-        req=/srv/data/app/.backup
-        mkdir -p "$$out" "$$req"
+        app=/srv/data/app
+        req=$$app/.backup
+        if [ "$$(id -u)" = 0 ]; then
+          # Nur die Einhängepunkte selbst (legt Docker bei einer Neuinstallation als root an) und der Inhalt von
+          # backups/ (beschreibt sonst niemand); -h: Links werden nie verfolgt.
+          [ "$$(stat -c %u:%g "$$app")" = 1001:1001 ] || chown -h 1001:1001 "$$app" || exit 1
+          find "$$out" -xdev ! -user 1001 -exec chown -h 1001:1001 {} + || exit 1
+          exec gosu 1001:1001 /bin/bash -c "$$BASH_EXECUTION_STRING"
+        fi
+        # Ab hier uid 1001. Ältere Dumps (bis 0.2.40 als root mit 644 angelegt) nur für den Eigentümer lesbar machen.
+        chmod 700 "$$out" || exit 1
+        find "$$out" -xdev -type f -perm /077 -exec chmod 600 {} +
         rm -f /tmp/backup-ready
         trap 'echo "[backup] beendet."; exit 0' TERM INT
+        # Legt eine leere Datei neu an; folgt keinem Link (noclobber: open mit O_EXCL).
+        neu() { rm -f -- "$$1" && ( set -C; : > "$$1" ); }
         dump() {
           file="$$out/db_$$(date -u +%Y-%m-%d_%H%M%S).sql.gz"
           echo "[backup] Datenbank -> $$file"
-          if ! pg_dump --clean --if-exists --no-owner | gzip > "$$file.tmp"; then
-            rm -f "$$file.tmp"
+          if ! neu "$$file.tmp" || ! pg_dump --clean --if-exists --no-owner | gzip >> "$$file.tmp"; then
+            rm -f -- "$$file.tmp"
             echo "[backup] FEHLER: Dump fehlgeschlagen." >&2
             return 1
           fi
-          mv "$$file.tmp" "$$file"
-          find "$$out" -maxdepth 1 -name 'db_*.sql.gz' -mtime "+$$BACKUP_KEEP_DAYS" -print -delete
+          mv -f -- "$$file.tmp" "$$file"
+          find "$$out" -maxdepth 1 -type f -name 'db_*.sql.gz' -mtime "+$$BACKUP_KEEP_DAYS" -print -delete
           echo "[backup] Datenbank gesichert ($$(stat -c %s "$$file") Bytes)."
+        }
+        # Austauschordner der App: ein echter Ordner, kein Link (sonst keine Anforderungen und kein Lebenszeichen —
+        # die App migriert dann nicht).
+        austausch_ok() {
+          [ -e "$$req" ] || [ -L "$$req" ] || mkdir -m 700 "$$req" || return 1
+          if [ -L "$$req" ] || [ ! -d "$$req" ]; then
+            echo "[backup] FEHLER: $$req ist kein Ordner (Link?) — Anforderungen der App werden nicht bearbeitet." >&2
+            return 1
+          fi
         }
         until dump; do
           echo "[backup] Neuer Versuch in 60 s." >&2
@@ -123,15 +201,21 @@ services:
         [ "$$every" -ge 0 ] 2>/dev/null || every=24
         next=$$(( $$(date +%s) + every * 3600 ))
         while true; do
-          mkdir -p "$$req" && touch "$$req/alive"
-          for r in "$$req"/request-*; do
-            case "$$r" in *.done|*.failed) continue ;; esac
-            [ -e "$$r" ] || continue
-            [ -e "$$r.done" ] || [ -e "$$r.failed" ] && continue
-            echo "[backup] Sicherung angefordert ($$(basename "$$r"))."
-            if dump; then touch "$$r.done"; else touch "$$r.failed"; fi
-            rm -f "$$r"
-          done
+          if austausch_ok; then
+            # Lebenszeichen für die App (Alter höchstens 120 s): eine echte Datei auffrischen, sonst neu anlegen.
+            if [ -f "$$req/alive" ] && [ ! -L "$$req/alive" ]; then touch -c -- "$$req/alive"; else neu "$$req/alive"; fi
+            for r in "$$req"/request-*; do
+              n="$${r##*/}"
+              # Nur Namen nach festem Muster (request-<Buchstaben, Ziffern, _ und ->), nur echte Dateien, keine Links.
+              # Aus dem Namen wird nichts in einen Befehl eingesetzt außer dem geprüften Pfad selbst.
+              [[ "$$n" =~ ^request-[A-Za-z0-9_-]{1,64}$$ ]] || continue
+              [ -f "$$r" ] && [ ! -L "$$r" ] || continue
+              [ -e "$$r.done" ] || [ -e "$$r.failed" ] || [ -L "$$r.done" ] || [ -L "$$r.failed" ] && continue
+              echo "[backup] Sicherung angefordert ($$n)."
+              if dump; then neu "$$r.done"; else neu "$$r.failed"; fi
+              rm -f -- "$$r"
+            done
+          fi
           if [ "$$every" -gt 0 ] && [ "$$(date +%s)" -ge "$$next" ]; then
             dump || true
             next=$$(( $$(date +%s) + every * 3600 ))
@@ -164,7 +248,14 @@ services:
       # Wartezeit auf den Dump vor Migrationen in Sekunden (leer = 900).
       BACKUP_WAIT_SECONDS: ${BACKUP_WAIT_SECONDS:-}
     volumes:
-      - ${DATA_ROOT}:/srv/data
+      # Nur der eigene Ordner (nicht postgres/ und backups/).
+      - ${DATA_ROOT}/app:/srv/data/app
+    <<: *haertung
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+      # Next.js (Bild-Optimierung, Daten-Cache); geht beim Neustart verloren, wie bisher beim neuen Container.
+      - /app/.next/cache:size=256m,uid=1001,gid=1001,mode=0700
     # Für den Reverse Proxy. Standard nur 127.0.0.1; läuft der Proxy in einem Container oder auf einem anderen
     # Rechner, APP_BIND auf die LAN-Adresse setzen (docs/betrieb/reverse-proxy.md).
     ports:
@@ -191,7 +282,12 @@ services:
     environment:
       <<: *app-env
     volumes:
-      - ${DATA_ROOT}:/srv/data
+      - ${DATA_ROOT}/app:/srv/data/app
+    <<: *haertung
+    read_only: true
+    tmpfs:
+      # Texterkennung: Eingabe und je ein Seitenbild (bis OCR_MAX_MB), Bereit-Datei des Healthchecks.
+      - /tmp:size=256m
     healthcheck:
       # Der Worker legt die Datei an, sobald er Jobs annimmt.
       test: ["CMD", "test", "-f", "/tmp/immo-worker-bereit"]

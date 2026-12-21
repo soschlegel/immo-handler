@@ -88,3 +88,28 @@ updates:
       # Node-Hauptversion von Hand wechseln: Dockerfile, images.yml (setup-node) und build:worker (--target) zusammen.
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]
+
+  # Compose-Dateien (docker-compose.yml, docker-compose.dev.yml): postgres:17-alpine@sha256:… wie beim Dockerfile.
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    target-branch: "aufbau"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "docker"
+    groups:
+      klein:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Neue Postgres-Hauptversion nie automatisch: Die Datenbankdateien von 17 startet 18 nicht (Umstieg nur per
+      # Dump und Wiederherstellung, docs/betrieb/sicherung.md).
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]

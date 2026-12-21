@@ -95,9 +95,11 @@ Nur den Datenordner anlegen, zum Beispiel per SSH:
 mkdir -p /volume1/docker/immo
 ```
 
-Die Unterordner legen die Dienste selbst an: `postgres/` das Postgres-Image (über `PGDATA`), `backups/` der Dienst
-`backup`, `app/` mit `files/` die Dienste `app` und `worker` beim Start. `app` und `worker` starten als root,
-übereignen `app/` der uid 1001 und laufen danach als dieser Nutzer weiter. Auf einer Synology mit ACLs auf dem
+Die Unterordner `postgres/`, `app/` und `backups/` legt Docker beim ersten Start an (als root); die Dienste übernehmen
+sie: `db` übereignet `postgres/` dem Nutzer `postgres` des Images, `backup` übereignet `backups/` (Ordner 700, Dumps
+600) und `app/` selbst der uid 1001, `app` und `worker` übereignen den Inhalt von `app/` der uid 1001 und legen
+`files/` an. Alle laufen danach ohne root weiter. Jeder Dienst sieht nur seinen Ordner
+([sicherung.md](sicherung.md#rechte-und-ordner)). Auf einer Synology mit ACLs auf dem
 freigegebenen Ordner kann das scheitern ([fehlersuche.md](fehlersuche.md#datenordner-und-rechte)).
 
 ## 5. Stack in Portainer anlegen
@@ -150,8 +152,7 @@ die App auch installierbar (Handy: Home-Bildschirm, unter Android im Teilen-Men�
 
 ## 7. Erster Start
 
-1. Auf dem Host prüfen: `curl -s http://127.0.0.1:3000/api/health` →
-   `{"status":"ok","datenbank":true,"version":"…"}`.
+1. Auf dem Host prüfen: `curl -s http://127.0.0.1:3000/api/health` → `{"status":"ok"}`.
 2. `https://immo.example.de` im Browser öffnen und mit einem Konto anmelden, dessen bestätigte E-Mail in
    `ADMIN_EMAILS` steht.
 3. Unter **Einstellungen › Zugang** weitere Personen einladen; optional unter **Einstellungen › Automatik** KI und Gmail.

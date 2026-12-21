@@ -1,13 +1,16 @@
 import { datenbankErreichbar } from "@/server/gesundheit";
-import { VERSION } from "@/version";
 
 export const dynamic = "force-dynamic";
 
-/** Healthcheck ohne Anmeldung: 200, wenn die Datenbank antwortet, sonst 503. */
+/**
+ * Healthcheck ohne Anmeldung (Compose-Healthcheck, Reverse Proxy, Warten der Skripte): 200 mit `{"status":"ok"}`,
+ * wenn die Datenbank antwortet, sonst 503 mit `{"status":"fehler"}`. Bewusst ohne Version und Einzelheiten — die
+ * Version sehen Angemeldete in der Oberfläche.
+ */
 export async function GET() {
-  const datenbank = await datenbankErreichbar();
+  const ok = await datenbankErreichbar();
   return Response.json(
-    { status: datenbank ? "ok" : "fehler", datenbank, version: VERSION },
-    { status: datenbank ? 200 : 503, headers: { "Cache-Control": "no-store" } },
+    { status: ok ? "ok" : "fehler" },
+    { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }

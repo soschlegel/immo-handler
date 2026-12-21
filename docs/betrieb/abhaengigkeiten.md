@@ -1,7 +1,7 @@
 # Abhängigkeiten aktuell halten (Dependabot)
 
-Dependabot prüft jeden Montag früh die npm-Pakete, die GitHub Actions in `.github/workflows/` und das Basis-Image
-im `Dockerfile` und öffnet dafür Pull Requests. Einstellung: [`.github/dependabot.yml`](../../.github/dependabot.yml).
+Dependabot prüft jeden Montag früh die npm-Pakete, die GitHub Actions in `.github/workflows/`, das Basis-Image
+im `Dockerfile` und die Images der Compose-Dateien und öffnet dafür Pull Requests. Einstellung: [`.github/dependabot.yml`](../../.github/dependabot.yml).
 
 ## Was kommt
 
@@ -9,7 +9,15 @@ im `Dockerfile` und öffnet dafür Pull Requests. Einstellung: [`.github/dependa
 |---|---|---|
 | npm | Minor und Patch aller Pakete gesammelt in **einer** PR (`klein`); Pakete, die nur zusammen passen, je eine PR auch bei Major (`prisma`, `next`, `react`, `mcp`); übrige Major-Sprünge einzeln | 5 |
 | GitHub Actions | Minor und Patch gesammelt, Major einzeln | 3 |
-| Docker (`Dockerfile`) | Minor und Patch gesammelt; keine neue Node-Hauptversion | 2 |
+| Docker (`Dockerfile`) | Minor und Patch gesammelt, dazu neue Digests unter demselben Tag; keine neue Node-Hauptversion | 2 |
+| Docker Compose (`docker-compose.yml`, `docker-compose.dev.yml`) | wie Docker; keine neue Postgres-Hauptversion | 2 |
+
+**Feste Stände:** Actions stehen mit voller Commit-SHA und der Version als Kommentar in `images.yml`
+(`uses: actions/checkout@<sha> # v7.0.1`), Images mit Tag und Digest (`node:24-alpine@sha256:…`,
+`postgres:17-alpine@sha256:…`). Ein verschobenes Tag ändert so nichts unbemerkt; Dependabot hebt SHA, Kommentar bzw.
+Digest gemeinsam an. Von Hand: SHA zu einem Tag mit `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (bei
+`"type": "tag"` das Objekt mit `gh api repos/<owner>/<repo>/git/tags/<sha>` auflösen), Digest mit
+`docker buildx imagetools inspect <image>:<tag>` (die oberste Zeile `Digest:` des Index, nicht die einer Plattform).
 
 Alle PRs zielen auf **`aufbau`**, nie auf `main`. Ein Merge löst also keinen Image-Bau aus; in Produktion kommt ein
 Update erst mit dem nächsten freigegebenen Stand auf `main`.
@@ -21,6 +29,8 @@ Bewusst ausgenommen:
   zweiter Faktor).
 - **Node-Hauptversion** (`node:24-alpine`, `@types/node`): von Hand, und zwar überall zugleich – `Dockerfile`,
   `setup-node` in `images.yml` und `--target=node24` in `build:worker`.
+- **Postgres-Hauptversion** (`postgres:17-alpine`): von Hand; die Datenbankdateien einer Hauptversion startet die
+  nächste nicht, der Umstieg geht nur über Dump und Wiederherstellung ([sicherung.md](sicherung.md)).
 
 **Sicherheits-Updates** (falls in den Repository-Einstellungen eingeschaltet) richtet GitHub immer gegen den
 Standard-Branch `main`; für sie gelten Gruppen und Ausnahmen aus der Datei nicht. Solche PRs nicht auf `main` mergen,

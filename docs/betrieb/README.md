@@ -47,16 +47,19 @@ flowchart LR
       D[(db<br/>Postgres 17)]
       B[backup<br/>Dumps]
     end
-    F["DATA_ROOT<br/>postgres/ app/ backups/"]
+    FA["DATA_ROOT/app"]
+    FB["DATA_ROOT/backups"]
+    FD["DATA_ROOT/postgres"]
   end
   U -- https --> P -- http --> A
   A --> D
   W --> D
   B --> D
-  A --- F
-  W --- F
-  B --- F
-  D --- F
+  A --- FA
+  W --- FA
+  B --- FA
+  B --- FB
+  D --- FD
 ```
 
 - Ein Image `ghcr.io/soschlegel/immo-handler` für `app` und `worker` (anderer Startbefehl). GitHub Actions baut
@@ -70,6 +73,10 @@ Grundregeln:
 - **Geheimnisse** (`AUTH_SECRET`, `POSTGRES_PASSWORD`, OAuth-Secrets, `ANTHROPIC_API_KEY`) stehen nur in den
   Variablen des Stacks, nie im Repository und nie im Image.
 - **`AUTH_SECRET` nie ändern** und getrennt sichern.
+- **Jeder Dienst sieht nur seinen Ordner** unter `DATA_ROOT`: `app` und `worker` nur `app/`, `backup` nur
+  `backups/` und `app/` (für die Anforderungen vor Migrationen), `db` nur `postgres/`. Alle Dienste laufen ohne
+  root-Rechte weiter, nachdem sie ihre Ordner übernommen haben (seit haertung2,
+  [sicherung.md](sicherung.md#rechte-und-ordner)).
 - **Gesichert** werden `DATA_ROOT/backups`, `DATA_ROOT/app` und `AUTH_SECRET`.
 - **`main` ist Produktion**: Jeder Push auf `main` baut ein neues Image; mit dem Branch `deploy` und GitOps
   updates spielt Portainer es von selbst ein.
