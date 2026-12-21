@@ -53,6 +53,7 @@ function anlegenFremd(b: Pruefbestand): Record<string, unknown> {
     eingang: null, // eigener Eingang ohne Ort
     exposes: { wohnungId: f.w3b.id, ueberschrift: "X" },
     energieausweise: { wohnobjektId: f.o2.id, art: "BEDARF" },
+    szenarien: { wohnobjektId: f.o2.id, name: "X" },
   };
 }
 

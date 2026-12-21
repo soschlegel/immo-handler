@@ -58,6 +58,9 @@ const LESEN = [
   "get_belegmappe",
   "liste_eigentuemer",
   "get_eigentuemer",
+  // Paket „kaufrechner“
+  "liste_szenarien",
+  "get_szenario",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -80,6 +83,8 @@ const SCHREIBEN = [
   // Paket „Exposé“
   "expose",
   "energieausweis",
+  // Paket „kaufrechner“
+  "szenario",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(

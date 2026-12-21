@@ -66,6 +66,7 @@ import { emails } from "./emails";
 import { energieausweise, exposes } from "./expose";
 import { FINANZ_ARTEN } from "./finanzen";
 import { SEITEN_FILTER } from "./seiten";
+import { szenarien } from "./szenarien";
 import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
 
 export type Filter = Record<string, string | boolean | number>;
@@ -343,6 +344,7 @@ export const ARTEN: readonly Art[] = [
   energieausweise,
   belege,
   eigentuemer,
+  szenarien,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */

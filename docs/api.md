@@ -19,7 +19,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/uebersicht` | Kennzahlen: `wohnobjekte`, `wohnungen` (alle Einheiten), `vermietet`, `selbstGenutzt` (ab 0.2.29), `leer`, `kaltmieteCentJeMonat` |
 | GET | `/api/v1/hausverwaltungen` | Liste |
 | GET | `/api/v1/hausverwaltungen/{id}` | Einzeln, mit betreuten Wohnobjekten |
-| GET | `/api/v1/wohnobjekte` | Liste mit Hausverwaltung, `weg`, Zahl der Einheiten (`anzahlWohnungen`), vermieteten und selbst genutzten (`anzahlSelbstGenutzt`) |
+| GET | `/api/v1/wohnobjekte?status=bestand` | Liste mit Hausverwaltung, `weg`, Zahl der Einheiten (`anzahlWohnungen`), vermieteten und selbst genutzten (`anzahlSelbstGenutzt`), `status`, `bundesland`, `angebotspreisCent`, `anzeigeUrl`. Filter `status` (Paket „kaufrechner“): `bestand` (Vorgabe), `kandidaten`, `verworfen`, `alle` |
 | GET | `/api/v1/wohnobjekte/{id}` | Einzeln, mit Kontakten (`kontakte`), Wohnungen und deren aktuellem Mietverhältnis; `eigentuemer` (Paket „eigentuemer“): `herkunft` (`objekt` oder `keine`) und `anteile` (`eigentuemerId`, `name`, `anteilProzent`) |
 | GET | `/api/v1/wohnungen?wohnobjekt={id}` | Liste der Einheiten (Wohnung, Haus, Stellplatz; Filter optional) mit `art` und `nutzung` heute (`vermietet`, `selbst`, `leer`) |
 | GET | `/api/v1/wohnungen/{id}` | Einzeln, mit allen Mietverhältnissen, `selbstnutzungen` und `nutzung`; `eigentuemer`: wirksame Eigentümer mit Anteil, `herkunft` `einheit` (eigene), `objekt` (geerbt) oder `keine` (dann gilt der Betreiber) |
@@ -31,6 +31,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/energieausweise/{id}` | Einzeln |
 | GET | `/api/v1/belege?jahr=2025&wohnobjekt=…` bzw. `&wohnung=…` | Jahresmappe „Belege nach Jahr“ (Paket „belege“): Einträge eines Jahres seitenweise (Blättern), dazu `sicht`, `summen`, `luecken`, `mappenHinweise`; Wahl `sicht` (`steuerlich` als Vorgabe, `angefallen`); Filter `steuer` (`steuerrelevant`, `35a`), `art` (`buchung`, `rechnung`, `abrechnung`, `korrespondenz`, `sonstiges`), `eigentuemer` (Id, Paket „eigentuemer“: nur Orte mit seinem Anteil, `anteilProzent` je Eintrag, `summen` anteilig, `eigentuemer` und `ohneEigentuemer` in der Antwort; unbekannt → `404`) |
 | GET | `/api/v1/belege/{jahr}?wohnobjekt=…&sicht=…&eigentuemer=…` | Übersicht der Mappe: `sicht`, `summen`, `luecken`, `hinweise`, Anzahl je Art (`gruppen`), `jahre` mit Einträgen in der Sicht (ohne Rücksicht auf den Eigentümer); mit `eigentuemer` wie in der Liste |
+| GET | `/api/v1/szenarien?wohnobjekt={id}` | Szenarien des Kaufrechners (Paket „kaufrechner“, blättert): `name`, `nutzung` (`VERMIETUNG`, `EIGENNUTZUNG`), `hauptszenario`, `uebernommenAm`, `eingaben` |
+| GET | `/api/v1/szenarien/{id}` | Einzeln mit `rahmen` (Wohnfläche in Hundertstel m², Baujahr, Bundesland) und `ergebnis` (berechnet, nicht gespeichert): `kosten`, `finanzierung` (Raten, Laufzeit bis schuldenfrei, Restschuld je Darlehen, Plan je Jahr), `vermietung` (Faktor, Renditen in Basispunkten, Überschuss vor/nach Steuern), `umkehr` (`noetigeMieteNachSteuern` … mit `status` `ok`, `nicht-erreichbar` oder `unbegrenzt`), `eigennutzung`, `stresstest`, `annahmen`, `hinweise` |
 | GET | `/api/v1/eigentuemer` | Eigentümer (Paket „eigentuemer“, nur lesen, blättert): Name, Anschrift, vertreten durch, E-Mail, Telefon, Bankverbindung (`iban`, `kontoinhaber`, `bank`), Notiz, `anzahlAnteile`; nie die Steuer-ID |
 | GET | `/api/v1/eigentuemer/{id}` | Einzeln mit `anteile` (`wohnobjektId`, `wohnungId` oder `null`, `ort`, `anteilProzent`). Anlegen, Ändern und Zuordnen nur in der Web-Oberfläche (ADMIN) |
 | GET | `/api/v1/mietverhaeltnisse?wohnung={id}&aktuell=true` | Liste (Filter optional; `aktuell=false` = frühere und künftige) |
@@ -104,6 +106,10 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 `eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
 `uebergabeprotokolle` (ab 0.2.24): `POST` legt nur einen **Entwurf** an, `PATCH` ändert nur Entwürfe (abgeschlossen → `422`). Der Assistent legt den Entwurf an; ein Mensch prüft und schließt ihn in der App ab: Abschließen, Unterschreiben, Fotos entfernen, Verwerfen und Löschen gehen nur in der Web-Oberfläche (kein Feld, kein Unterpfad). Über einen Key angelegte oder geänderte Entwürfe sind in der Oberfläche als „von Assistent/Programm eingetragen – bitte prüfen“ gekennzeichnet (aus dem Änderungsprotokoll, Kanal KEY).
+
+Kaufkandidaten (Paket „kaufrechner“) sind Wohnobjekte mit `status` `ZU_PRUEFEN`, `KAUFINTERESSE`, `BESICHTIGT` oder `ANGEBOT`; `VERWORFEN` heißt aussortiert. `POST`/`PATCH wohnobjekte` nehmen `status` (ohne `BESTAND`), `bundesland`, `angebotspreisCent` und `anzeigeUrl` (nur https; wird nie abgerufen). Ein Kandidat zählt in keiner Auswertung: `uebersicht`, die Listen `wohnobjekte`, `wohnungen` und `mietverhaeltnisse` ohne Ort-Filter, `buchungen`, `darlehen`, `grundsteuer` ohne Ort-Filter und `belege` zeigen nur den Bestand (mit Ort-Filter alles an diesem Ort); die `suche` findet Kandidaten. „Gekauft – in den Bestand übernehmen“ gibt es nur in der Web-Oberfläche durch einen Menschen (kein Feld, kein Unterpfad; `PATCH` mit `status: "BESTAND"` → `400`, ein Objekt im Bestand lässt sich nicht wieder zum Kandidaten machen → `422`).
+
+`szenarien` (Paket „kaufrechner“): `POST` mit `wohnobjektId`, `name`, optional `nutzung`, `hauptszenario`, `eingaben`; `PATCH` ersetzt in `eingaben` je Block nur die genannten Felder (die Liste `finanzierung.darlehen` als Ganzes), unbekannte Felder → `400`. Das erste Szenario eines Objekts wird Hauptszenario. Das Ergebnis liefert nur der Einzelabruf (berechnet, nicht gespeichert; Überschlagsrechnung, keine Steuer- oder Finanzberatung). Löschen nur in der Web-Oberfläche.
 
 `eigentuemer` (Paket „eigentuemer“): nur lesen. Die Bankverbindung wird ausgegeben, weil Assistenten Schreiben an Mieter (z. B. mit dem Konto für die Miete) vorbereiten; sie steht ohnehin im Mietvertrag. Die Steuer-ID nie, auch nicht, ob sie hinterlegt ist. Anlegen, Ändern und die Zuordnung zu Objekten bzw. Einheiten ändert kein Key (Teil 2 hängt Zugriffsrechte daran). Die Quelle `eigentuemer` der Suche findet Name und Anschrift.
 
@@ -252,6 +258,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_belegmappe` (Id = Jahr, Optionen `sicht`, `wohnobjekt`, `wohnung`, `steuer`, `eigentuemer`)
   - `liste_eigentuemer` (blättert; ohne Steuer-ID)
   - `get_eigentuemer` (mit Anteilen)
+  - `liste_szenarien` (Filter `wohnobjekt`; blättert)
+  - `get_szenario` (mit berechnetem `ergebnis`, z. B. `umkehr.noetigeMieteNachSteuern`)
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
@@ -273,6 +281,7 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `uebergabeprotokoll` (ab 0.2.24, nur Entwürfe)
   - `expose` (ab 0.2.30; Id = Id der Einheit; ein Assistent kann so den Beschreibungstext aus den Daten vorschlagen und eintragen)
   - `energieausweis` (ab 0.2.30)
+  - `szenario` (Paket „kaufrechner“)
   - dazu `update_dokument` (umbenennen, Kategorie, Datum, umhängen)
 
   `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails gibt es keine Schreibwerkzeuge; Übergabeprotokolle lassen sich nur als Entwurf anlegen und ändern (Abschließen, Unterschreiben, Fotos entfernen, Verwerfen und Löschen nur in der Web-Oberfläche); Dateien herunterladen und die KI-Auswertung gibt es über MCP nicht.
