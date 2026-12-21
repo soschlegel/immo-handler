@@ -62,7 +62,7 @@ describe.skipIf(!hatTestDatenbank)("Paket kauf3: Sanierung, Unterlagen, Vorschl�
     // Böden 40–120 €/m² × 50 m² = 2 000 – 6 000 €, ohne WEG Sondereigentum
     expect(s.schaetzung.sofort.sonder).toEqual({ vonCent: 200_000, bisCent: 600_000, ansatzCent: 400_000 });
     expect(s.haus).toBe(true);
-    expect(s.pflichten.map((p) => p.kennung)).toEqual(["geschossdecke", "leitungen", "heizkessel"]);
+    expect(s.pflichten.map((p) => p.kennung)).toEqual(["geschossdecke", "leitungen"]);
     expect(s.schaetzung.positionen.find((p) => p.bauteil === "heizung")?.vorschlag).toBe("FAELLIG"); // 51 Jahre
     expect(await db.auditLog.count({ where: { objektArt: "BauteilZustand" } })).toBe(2);
   });

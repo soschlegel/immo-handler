@@ -65,8 +65,6 @@ export async function holeSanierung(akteur: Akteur, wohnobjektId: string, sticht
   const schaetzung = rechneSchaetzung(angabenAus(zustaende), { baujahr: r.objekt.baujahr, wohnflaecheHundertstel: r.wohnflaecheHundertstel, weg: r.objekt.weg, stichjahr }, richtwerte);
   const pflichten = moeglichePflichten({
     haus: r.haus,
-    baujahr: r.objekt.baujahr,
-    stichjahr,
     zustaende: new Map(zustaende.map((z) => [z.bauteil, { zustand: z.zustand, erneuertJahr: z.erneuertJahr }])),
   });
   return {

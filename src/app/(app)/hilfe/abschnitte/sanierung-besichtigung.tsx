@@ -22,9 +22,9 @@ export const SanierungBesichtigung: HilfeAbschnitt = {
         Schätzung, kein Angebot.
       </p>
       <p>
-        Bei Häusern zeigt die Karte <strong>Pflichten beim Eigentümerwechsel</strong>, was nach dem Gebäudeenergiegesetz
-        möglicherweise greift (Dämmung der obersten Geschossdecke, Dämmung von Leitungen, Austausch alter Heizkessel, Frist
-        zwei Jahre) – als Hinweis zum Prüfen, keine Rechtsberatung.
+        Bei Häusern zeigt die Karte <strong>Pflichten beim Eigentümerwechsel</strong>, was nach dem Gebäudemodernisierungsgesetz
+        (bis Juli 2026 Gebäudeenergiegesetz) möglicherweise greift (Dämmung der obersten Geschossdecke, Dämmung von
+        Leitungen, Frist zwei Jahre; eine Austauschpflicht für alte Heizkessel gibt es nicht mehr) – als Hinweis zum Prüfen, keine Rechtsberatung.
       </p>
       <ul className="list-disc space-y-1.5 pl-5">
         <li>

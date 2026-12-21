@@ -2,14 +2,14 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (kauf3)
+## 0.2.45 – 21.12.2026
 
 ### Neu
 
 - **Zustand und Sanierung (Kaufrechner Stufe 3).** Reiter „Zustand“ am Wohnobjekt: je Bauteil (17 Bauteile von Heizung
   bis Außenanlagen) Zustand, Erneuerungsjahr, Menge, eigener Betrag, Gemeinschaftseigentum, Notiz; Vorschlag aus dem
   Alter; Schätzung aus groben Richtwerten als Spanne und Ansatz, sofort fällig und mittelfristig, getrennt nach Sonder-
-  und Gemeinschaftseigentum. Pflichten beim Eigentümerwechsel nach dem GEG bei Häusern als Hinweis. Richtwerte anpassbar
+  und Gemeinschaftseigentum. Pflichten beim Eigentümerwechsel nach dem Gebäudemodernisierungsgesetz (§ 35, § 69 GModG, Stand 21.12.2026) bei Häusern als Hinweis. Richtwerte anpassbar
   unter Einstellungen › Kaufrechner (nur Administratoren).
 - **Im Kaufrechner:** „Aus Sanierungsschätzung übernehmen“ (Aufstellung, ersetzt beim erneuten Übernehmen nur die
   eigenen Zeilen), mittelfristige Maßnahmen als Option in der Rücklage; Ergebnisgruppe **15-Prozent-Grenze** mit Ampel,

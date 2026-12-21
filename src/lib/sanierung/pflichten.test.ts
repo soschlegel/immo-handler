@@ -1,41 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { moeglichePflichten, PFLICHTEN } from "./pflichten";
+import { HINWEIS_PFLICHTEN, moeglichePflichten, PFLICHTEN } from "./pflichten";
 
 const leer = new Map<string, { zustand: string; erneuertJahr: number | null }>();
 
 describe("Pflichten beim Eigentümerwechsel", () => {
-  it("nennen Paragraph und Frist", () => {
+  it("nennen Paragraph und Frist nach dem Gebäudemodernisierungsgesetz", () => {
     for (const p of PFLICHTEN) {
-      expect(p.paragraph).toMatch(/§ \d+ GEG/);
+      expect(p.paragraph).toMatch(/^§ \d+ GModG$/);
       expect(p.frist).toContain("zwei Jahre");
     }
+    expect(PFLICHTEN.map((p) => p.paragraph)).toEqual(["§ 35 GModG", "§ 69 GModG"]);
   });
 
   it("gelten nur für Häuser", () => {
-    expect(moeglichePflichten({ haus: false, baujahr: 1970, stichjahr: 2026, zustaende: leer })).toEqual([]);
+    expect(moeglichePflichten({ haus: false, zustaende: leer })).toEqual([]);
   });
 
-  it("altes Haus ohne Angaben: alle drei möglich", () => {
-    const p = moeglichePflichten({ haus: true, baujahr: 1970, stichjahr: 2026, zustaende: leer });
-    expect(p.map((x) => x.kennung)).toEqual(["geschossdecke", "leitungen", "heizkessel"]);
-    expect(p[2].grund).toContain("1970");
+  it("Haus ohne Angaben: beide möglich, keine Kesselpflicht mehr", () => {
+    const p = moeglichePflichten({ haus: true, zustaende: new Map([["heizung", { zustand: "GUT", erneuertJahr: 1985 }]]) });
+    expect(p.map((x) => x.kennung)).toEqual(["geschossdecke", "leitungen"]);
+    expect(HINWEIS_PFLICHTEN).toContain("Austauschpflicht für alte Heizkessel gibt es");
   });
 
-  it("neue Heizung und erneuerte Dämmung: nichts mehr", () => {
+  it("erneuerte Dämmung: nichts mehr", () => {
     const z = new Map([
-      ["heizung", { zustand: "ERNEUERT", erneuertJahr: 2015 }],
       ["geschossdecke", { zustand: "ERNEUERT", erneuertJahr: 2015 }],
       ["heizverteilung", { zustand: "ERNEUERT", erneuertJahr: null }],
     ]);
-    expect(moeglichePflichten({ haus: true, baujahr: 1970, stichjahr: 2026, zustaende: z })).toEqual([]);
-  });
-
-  it("Heizung genau 30 Jahre bzw. vor 1991; unbekanntes Alter → prüfen", () => {
-    const mit = (jahr: number) => moeglichePflichten({ haus: true, baujahr: 2000, stichjahr: 2026, zustaende: new Map([["heizung", { zustand: "GUT", erneuertJahr: jahr }]]) });
-    expect(mit(1996).some((p) => p.kennung === "heizkessel")).toBe(true);
-    expect(mit(1997).some((p) => p.kennung === "heizkessel")).toBe(false);
-    expect(mit(1990).some((p) => p.kennung === "heizkessel")).toBe(true);
-    const ohne = moeglichePflichten({ haus: true, baujahr: null, stichjahr: 2026, zustaende: leer });
-    expect(ohne.find((p) => p.kennung === "heizkessel")!.grund).toContain("unbekannt");
+    expect(moeglichePflichten({ haus: true, zustaende: z })).toEqual([]);
   });
 });
