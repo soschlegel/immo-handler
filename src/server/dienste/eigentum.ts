@@ -7,6 +7,7 @@ import { anteilsStand, basispunkteAus, leseProzent, pruefeAnteile, prozentText, 
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { eigentuemerBedingung, ladeSicht, undBereich, verlangeOrt, verlangeWohnobjekt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { anteileDerObjekte, eigentumDerEinheit, eigentumDesObjekts, orteDesEigentuemers, type WirksamerAnteil } from "@/server/eigentum/wirksam";
@@ -52,16 +53,23 @@ const ansicht = (a: WirksamerAnteil): AnteilAnsicht => ({ eigentuemerId: a.eigen
 export async function holeEigentumAmOrt(akteur: Akteur, ort: unknown): Promise<EigentumAmOrt> {
   verlangeLesen(akteur);
   const o = leseOrt(ort);
+  // Eingeschränkte Sicht (Paket „zugang“): Anteile am Objekt nur, wenn die Einträge am Objekt im Bereich liegen
+  // (bei einer Hülle bleiben sie leer), Anteile einer Einheit nur für Einheiten im Bereich.
+  const b = (await ladeSicht(akteur)).bereich;
+  const objektSichtbar = (id: string) => !b || b.objekte.lesen.has(id);
   if (o.wohnobjektId) {
     if (!(await db.wohnobjekt.findUnique({ where: { id: o.wohnobjektId }, select: { id: true } }))) {
       throw new NichtGefundenFehler("Dieses Wohnobjekt gibt es nicht.");
     }
+    await verlangeWohnobjekt(akteur, o.wohnobjektId, "lesen");
+    if (!objektSichtbar(o.wohnobjektId)) return { eigene: [], objekt: null, herkunft: "keine", wirksam: [], stand: anteilsStand([]) };
     const e = await eigentumDesObjekts(db, o.wohnobjektId);
     const eigene = e.anteile.map(ansicht);
     return { eigene, objekt: null, herkunft: e.herkunft, wirksam: eigene, stand: anteilsStand(e.anteile) };
   }
   const w = await db.wohnung.findUnique({ where: { id: o.wohnungId }, select: { wohnobjektId: true } });
   if (!w) throw new NichtGefundenFehler("Diese Einheit gibt es nicht.");
+  await verlangeOrt(akteur, { wohnungId: o.wohnungId }, "lesen", "Diese Einheit gibt es nicht.");
   const [wirksam, objekt, eigeneRoh] = await Promise.all([
     eigentumDerEinheit(db, o.wohnungId as string),
     anteileDerObjekte(db, [w.wohnobjektId]).then((m) => m.get(w.wohnobjektId) ?? []),
@@ -70,7 +78,7 @@ export async function holeEigentumAmOrt(akteur: Akteur, ort: unknown): Promise<E
   const eigene = eigeneRoh > 0 ? wirksam.anteile.map(ansicht) : [];
   return {
     eigene,
-    objekt: objekt.map(ansicht),
+    objekt: objektSichtbar(w.wohnobjektId) ? objekt.map(ansicht) : [],
     herkunft: wirksam.herkunft,
     wirksam: wirksam.anteile.map(ansicht),
     stand: anteilsStand(eigeneRoh > 0 ? wirksam.anteile : []),
@@ -139,7 +147,8 @@ export interface EigentuemerFilter {
 export async function eigentuemerFilter(akteur: Akteur, eigentuemerId: string): Promise<EigentuemerFilter | null> {
   verlangeLesen(akteur);
   if (!eigentuemerId) return null;
-  const e = await db.eigentuemer.findUnique({ where: { id: eigentuemerId }, select: { id: true, name: true } });
+  const sichtbar = eigentuemerBedingung(await ladeSicht(akteur));
+  const e = await db.eigentuemer.findFirst({ where: undBereich({ id: eigentuemerId }, sichtbar), select: { id: true, name: true } });
   if (!e) return null;
   return { eigentuemer: e, ...(await orteDesEigentuemers(db, e.id)) };
 }

@@ -23,6 +23,17 @@ export interface Bereich {
   hausverwaltungen: string[];
 }
 
+/**
+ * Eingeschränkte Sicht (Paket „zugang“) für die Suche als Id-Listen (aus `src/server/access/sicht.ts` geladen):
+ * `wohnobjekte` = Objekte mit lesbaren Einträgen am Objekt, `huellen` = lesbare Wohnobjekte (Stammdaten, Kontakte),
+ * `eigentuemer` = Eigentümer, für die die Person handelt, `nutzerId` = eigene, nicht zugeordnete E-Mails.
+ */
+export interface SuchSicht extends Bereich {
+  huellen: string[];
+  eigentuemer: string[];
+  nutzerId: string;
+}
+
 const UNBEKANNT: Record<SuchOrtArt, string> = {
   wohnobjekt: "Dieses Wohnobjekt gibt es nicht.",
   wohnung: "Diese Wohnung gibt es nicht.",

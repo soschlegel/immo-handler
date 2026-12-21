@@ -59,13 +59,13 @@ export async function holeWohnobjekt(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   await verlangeWohnobjekt(akteur, id, "lesen", UNBEKANNT);
   const sicht = await ladeSicht(akteur);
-  // Hülle (nur einzelne Einheiten gehören ihm): Kontakte am Objekt sind Einträge am Objekt und bleiben verborgen.
-  const eintraegeLesbar = !sicht.bereich || sicht.bereich.objekte.lesen.has(id);
+  // Hülle (nur einzelne Einheiten gehören ihm): Stammdaten, Hausverwaltung und Kontakte am Objekt sind lesbar,
+  // fremde Einheiten nicht.
   const w = await db.wohnobjekt.findUnique({
     where: { id },
     include: {
       hausverwaltung: { select: { id: true, name: true } },
-      kontakte: eintraegeLesbar ? true : { where: { id: { in: [] } } },
+      kontakte: true,
       wohnungen: {
         where: wohnungBedingung(sicht),
         orderBy: { bezeichnung: "asc" },

@@ -12,7 +12,7 @@ import { kontaktFreigabeErlaubt, MELDUNG_FREIGABE_KONTAKT } from "@/lib/mieter-f
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
-import { verlangeOrt } from "@/server/access/sicht";
+import { verlangeHuellenOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -28,9 +28,9 @@ export interface KontaktOrtAngabe {
 
 const ORT_NAME: Record<KontaktOrt, string> = { wohnobjekt: "am Wohnobjekt", mietverhaeltnis: "am Mietverhältnis" };
 
-/** Bereich (Paket „zugang“): Kontakte am Wohnobjekt sind Einträge am Objekt, die am Mietverhältnis folgen seiner Einheit. */
+/** Bereich (Paket „zugang“): Kontakte am Wohnobjekt gehören zur Hülle, die am Mietverhältnis folgen seiner Einheit. */
 function verlangeKontaktOrt(akteur: Akteur, ort: KontaktOrtAngabe, recht: "lesen" | "aendern", meldung404: string) {
-  return verlangeOrt(akteur, ortFelder(ort), recht, meldung404);
+  return verlangeHuellenOrt(akteur, ortFelder(ort), recht, meldung404);
 }
 
 function ortFelder(ort: KontaktOrtAngabe) {

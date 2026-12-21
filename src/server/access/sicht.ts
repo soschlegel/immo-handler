@@ -141,10 +141,21 @@ export function objektOderWohnungBedingung(s: Sicht, recht: OrtRecht = "lesen") 
   return { OR: [{ wohnobjektId: ids(s.bereich.objekte[recht]) }, { wohnungId: ids(s.bereich.wohnungen[recht]) }] };
 }
 
-/** Kontakte: am Wohnobjekt (Einträge am Objekt) oder am Mietverhältnis. */
+/** Wohnobjekte für Angaben, die zur Hülle gehören (Kontakte, Energieausweis am Objekt): lesen = Hüllen. */
+function huellenIds(b: Bereich, recht: OrtRecht) {
+  return ids(recht === "lesen" ? b.huellen : b.objekte[recht]);
+}
+
+/** Kontakte: am Wohnobjekt (gehören zur Hülle) oder am Mietverhältnis. */
 export function kontaktBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.KontaktWhereInput | undefined {
   if (!s.bereich) return undefined;
-  return { OR: [{ wohnobjektId: ids(s.bereich.objekte[recht]) }, { mietverhaeltnis: { wohnungId: ids(s.bereich.wohnungen[recht]) } }] };
+  return { OR: [{ wohnobjektId: huellenIds(s.bereich, recht) }, { mietverhaeltnis: { wohnungId: ids(s.bereich.wohnungen[recht]) } }] };
+}
+
+/** Energieausweise: am Wohnobjekt (gehört zur Hülle) oder an einem Haus. */
+export function energieausweisBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.EnergieausweisWhereInput | undefined {
+  if (!s.bereich) return undefined;
+  return { OR: [{ wohnobjektId: huellenIds(s.bereich, recht) }, { wohnungId: ids(s.bereich.wohnungen[recht]) }] };
 }
 
 /** Ort wie bei Dokumenten und E-Mails: Wohnobjekt, Einheit, Mietverhältnis oder Abrechnung. */
@@ -187,6 +198,12 @@ export function hausverwaltungBedingung(s: Sicht, recht: OrtRecht = "lesen"): Pr
 /** Eigentümer, die an lesbaren Orten beteiligt sind (oder für die die Person handelt). */
 export function eigentuemerBedingung(s: Sicht): Prisma.EigentuemerWhereInput | undefined {
   return s.bereich ? { id: ids(s.sichtbareEigentuemer) } : undefined;
+}
+
+/** Eigentumsanteile an lesbaren Orten (Einträge am Objekt bzw. Einheiten). */
+export function eigentumsanteilBedingung(s: Sicht): Prisma.EigentumsanteilWhereInput | undefined {
+  if (!s.bereich) return undefined;
+  return { OR: [{ wohnobjektId: ids(s.bereich.objekte.lesen) }, { wohnungId: ids(s.bereich.wohnungen.lesen) }] };
 }
 
 /** true, wenn die Person für diesen Eigentümer handelt (volle Angaben) – bei uneingeschränkten immer. */
@@ -257,6 +274,15 @@ export async function verlangeOrt(akteur: Akteur, ort: OrtAngabe, recht: OrtRech
   const aufgeloest = await loeseOrtAuf(ort);
   if (ortErlaubt(s.bereich, aufgeloest, recht)) return;
   verweigere(ortErlaubt(s.bereich, aufgeloest, "lesen"), recht, meldung404);
+}
+
+/**
+ * Wie `verlangeOrt`, aber `wohnobjektId` meint die Hülle (Kontakte und Energieausweis am Objekt): lesen mit der
+ * Hülle, ändern nur mit Recht an den Einträgen am Objekt.
+ */
+export async function verlangeHuellenOrt(akteur: Akteur, ort: OrtAngabe, recht: OrtRecht, meldung404 = "Nicht gefunden."): Promise<void> {
+  if (ort.wohnobjektId) return verlangeWohnobjekt(akteur, ort.wohnobjektId, recht, meldung404);
+  return verlangeOrt(akteur, ort, recht, meldung404);
 }
 
 /** Stammdaten eines Wohnobjekts: lesen als Hülle, ändern nur mit Recht an den Einträgen am Objekt. */

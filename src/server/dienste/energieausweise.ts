@@ -6,6 +6,7 @@
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { energieausweisBedingung, ladeSicht, undBereich, verlangeHuellenOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { energieausweisSchema } from "./expose-schemata";
@@ -44,7 +45,10 @@ async function pruefeOrt(tx: Tx, ort: EnergieausweisOrt) {
 export async function listeEnergieausweise(akteur: Akteur, filter: { wohnobjektId?: string; wohnungId?: string } = {}) {
   verlangeLesen(akteur);
   return db.energieausweis.findMany({
-    where: { ...(filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {}), ...(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}) },
+    where: undBereich(
+      { ...(filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {}), ...(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}) },
+      energieausweisBedingung(await ladeSicht(akteur)),
+    ),
     orderBy: { erstelltAm: "asc" },
   });
 }
@@ -53,6 +57,7 @@ export async function holeEnergieausweis(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const a = await db.energieausweis.findUnique({ where: { id } });
   if (!a) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeHuellenOrt(akteur, a, "lesen", UNBEKANNT);
   return a;
 }
 
@@ -61,6 +66,7 @@ export async function legeEnergieausweisAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseOrt(eingabe);
   const daten = pruefe(energieausweisSchema, eingabe);
+  await verlangeHuellenOrt(akteur, ort.art === "wohnobjekt" ? { wohnobjektId: ort.id } : { wohnungId: ort.id }, "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Einheit gibt es nicht.");
   try {
     return await db.$transaction(async (tx) => {
       await pruefeOrt(tx, ort);
@@ -82,6 +88,9 @@ export async function aendereEnergieausweis(akteur: Akteur, id: string, baseVers
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(energieausweisSchema, eingabe);
   return db.$transaction(async (tx) => {
+    const alt = await tx.energieausweis.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
+    if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeHuellenOrt(akteur, alt, "aendern", UNBEKANNT);
     const { count } = await tx.energieausweis.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.energieausweis.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Energieausweis", id, { liegtVor: daten.liegtVor });
@@ -95,6 +104,7 @@ export async function loescheEnergieausweis(akteur: Akteur, id: string) {
   return db.$transaction(async (tx) => {
     const a = await tx.energieausweis.findUnique({ where: { id } });
     if (!a) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeHuellenOrt(akteur, a, "aendern", UNBEKANNT);
     await tx.energieausweis.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Energieausweis", id, { ort: a.wohnobjektId ? `wohnobjekt:${a.wohnobjektId}` : `wohnung:${a.wohnungId}` });
     return { wohnobjektId: a.wohnobjektId, wohnungId: a.wohnungId };

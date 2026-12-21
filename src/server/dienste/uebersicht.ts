@@ -1,6 +1,7 @@
 import { heute } from "@/lib/datum";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { anWohnungBedingung, ladeSicht, undBereich, wohnobjektBedingung, wohnungBedingung } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { aktuellBedingung } from "./gemeinsam";
 
@@ -11,12 +12,15 @@ import { aktuellBedingung } from "./gemeinsam";
 export async function ladeKennzahlen(akteur: Akteur) {
   verlangeLesen(akteur);
   const bedingung = aktuellBedingung(heute());
+  // Eingeschränkte Sicht (Paket „zugang“): nur Objekte (auch Hüllen) und Einheiten des Bereichs.
+  const s = await ladeSicht(akteur);
+  const einheiten = wohnungBedingung(s);
   const [wohnobjekte, wohnungen, vermietet, selbstGenutzt, summe] = await Promise.all([
-    db.wohnobjekt.count(),
-    db.wohnung.count(),
-    db.wohnung.count({ where: { mietverhaeltnisse: { some: bedingung } } }),
-    db.wohnung.count({ where: { selbstnutzungen: { some: bedingung }, mietverhaeltnisse: { none: bedingung } } }),
-    db.mietverhaeltnis.aggregate({ where: bedingung, _sum: { kaltmieteCent: true } }),
+    db.wohnobjekt.count({ where: wohnobjektBedingung(s) }),
+    db.wohnung.count({ where: einheiten }),
+    db.wohnung.count({ where: undBereich({ mietverhaeltnisse: { some: bedingung } }, einheiten) }),
+    db.wohnung.count({ where: undBereich({ selbstnutzungen: { some: bedingung }, mietverhaeltnisse: { none: bedingung } }, einheiten) }),
+    db.mietverhaeltnis.aggregate({ where: undBereich(bedingung, anWohnungBedingung(s)), _sum: { kaltmieteCent: true } }),
   ]);
   return {
     wohnobjekte,

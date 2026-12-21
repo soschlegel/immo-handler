@@ -8,7 +8,7 @@ import { formatiereEuro } from "@/lib/geld";
 import { KONTAKT_ROLLE_BEZEICHNUNG, type KontaktRolle } from "@/lib/kontakt-rolle";
 import { einheitText } from "@/lib/nutzung";
 import { db } from "@/server/db";
-import type { Bereich, OrtVerweis } from "./orte";
+import type { Bereich, OrtVerweis, SuchSicht } from "./orte";
 import { eigentuemer } from "./quellen-eigentuemer";
 import { aufgaben, vertraege } from "./quellen-vorgaenge";
 import { auszug, DOKUMENT_VEKTOR, einfacheAbfrage, EMAIL_VEKTOR, inListe, tsquery } from "./volltext";
@@ -18,8 +18,10 @@ export interface SuchKontext {
   text: string;
   /** Wörter für den Teilwort-Vergleich. */
   woerter: string[];
-  /** Nur Treffer in diesem Bereich; null = überall. */
+  /** Nur Treffer in diesem Bereich (Ort-Filter); null = überall. */
   bereich: Bereich | null;
+  /** Eingeschränkte Sicht (Paket „zugang“): zusätzlich nur Treffer darin; null = uneingeschränkt. */
+  sicht: SuchSicht | null;
   /** Höchstzahl der Zeilen (eine mehr als angezeigt, damit „mehr“ erkannt wird). */
   zeilen: number;
 }
@@ -71,6 +73,27 @@ function ortSpaltenImBereich(alias: string, b: Bereich | null): Prisma.Sql {
     OR ${inListe(s("mietverhaeltnisId"), b.mietverhaeltnisse)} OR ${inListe(s("abrechnungId"), b.abrechnungen)})`;
 }
 
+/** Ort-Filter und eingeschränkte Sicht zusammen (beide wirken, jeweils nur wenn gesetzt). */
+export function imBereichUndSicht(k: SuchKontext, f: (b: Bereich) => Prisma.Sql, sichtF: (s: SuchSicht) => Prisma.Sql = f): Prisma.Sql {
+  return Prisma.sql`${k.bereich ? f(k.bereich) : leer} ${k.sicht ? sichtF(k.sicht) : leer}`;
+}
+
+/** Eingeschränkte Sicht: Dokumente bzw. E-Mails ohne Ort nur aus der eigenen Gmail-Verbindung. */
+function eigenePost(alias: string, s: SuchSicht, ueberEmail: boolean): Prisma.Sql {
+  const ohneOrt = raw(`${alias}."wohnobjektId" IS NULL AND ${alias}."wohnungId" IS NULL AND ${alias}."mietverhaeltnisId" IS NULL AND ${alias}."abrechnungId" IS NULL`);
+  const email = ueberEmail
+    ? Prisma.sql`${raw(`${alias}."emailId"`)} IN (SELECT x.id FROM "Email" x WHERE x."abgerufenVonId" = ${s.nutzerId}
+        AND x."wohnobjektId" IS NULL AND x."wohnungId" IS NULL AND x."mietverhaeltnisId" IS NULL AND x."abrechnungId" IS NULL)`
+    : Prisma.sql`${raw(`${alias}."abgerufenVonId"`)} = ${s.nutzerId}`;
+  return Prisma.sql`(${ohneOrt} AND ${email})`;
+}
+
+function ortOderEigenePost(alias: string, s: SuchSicht, ueberEmail: boolean): Prisma.Sql {
+  const ort = ortSpaltenImBereich(alias, s);
+  // ortSpaltenImBereich beginnt mit AND (…): hier als Alternative zur eigenen Post
+  return Prisma.sql`AND (${Prisma.sql`true ${ort}`} OR ${eigenePost(alias, s, ueberEmail)})`;
+}
+
 type OrtZeile = { wohnobjektId: string | null; wohnungId: string | null; mietverhaeltnisId: string | null; abrechnungId: string | null };
 
 const dokumente: SuchQuelle = {
@@ -84,7 +107,7 @@ const dokumente: SuchQuelle = {
       FROM (
         SELECT d.id, ts_rank(${DOKUMENT_VEKTOR}, ${tsquery(k.text)}) AS rang, coalesce(d.datum, d."erstelltAm") AS datum
         FROM "Dokument" d
-        WHERE ${DOKUMENT_VEKTOR} @@ ${tsquery(k.text)} ${ortSpaltenImBereich("d", k.bereich)}
+        WHERE ${DOKUMENT_VEKTOR} @@ ${tsquery(k.text)} ${ortSpaltenImBereich("d", k.bereich)} ${k.sicht ? ortOderEigenePost("d", k.sicht, true) : leer}
         ORDER BY rang DESC, datum DESC, d.id
         LIMIT ${k.zeilen}
       ) t JOIN "Dokument" d ON d.id = t.id
@@ -113,7 +136,7 @@ const emails: SuchQuelle = {
       FROM (
         SELECT e.id, ts_rank(${EMAIL_VEKTOR}, ${tsquery(k.text)}) AS rang
         FROM "Email" e
-        WHERE ${EMAIL_VEKTOR} @@ ${tsquery(k.text)} ${ortSpaltenImBereich("e", k.bereich)}
+        WHERE ${EMAIL_VEKTOR} @@ ${tsquery(k.text)} ${ortSpaltenImBereich("e", k.bereich)} ${k.sicht ? ortOderEigenePost("e", k.sicht, false) : leer}
         ORDER BY rang DESC, e.datum DESC, e.id
         LIMIT ${k.zeilen}
       ) t JOIN "Email" e ON e.id = t.id
@@ -135,7 +158,11 @@ const wohnobjekte: SuchQuelle = {
   name: "wohnobjekte",
   bezeichnung: "Wohnobjekte",
   async suche(k) {
-    const imBereich = k.bereich ? Prisma.sql`AND ${inListe(raw("w.id"), k.bereich.wohnobjekte)}` : leer;
+    const imBereich = imBereichUndSicht(
+      k,
+      (b) => Prisma.sql`AND ${inListe(raw("w.id"), b.wohnobjekte)}`,
+      (s) => Prisma.sql`AND ${inListe(raw("w.id"), s.huellen)}`,
+    );
     const zeilen = await einfacheAbfrage<{ name: string; strasse: string; plz: string; ort: string }>(
       k,
       `concat_ws(' ', w.name, w.strasse, w.plz, w.ort)`,
@@ -162,7 +189,7 @@ const wohnungen: SuchQuelle = {
   name: "wohnungen",
   bezeichnung: "Einheiten",
   async suche(k) {
-    const imBereich = k.bereich ? Prisma.sql`AND ${inListe(raw("w.id"), k.bereich.wohnungen)}` : leer;
+    const imBereich = imBereichUndSicht(k, (b) => Prisma.sql`AND ${inListe(raw("w.id"), b.wohnungen)}`);
     const zeilen = await einfacheAbfrage<{ bezeichnung: string; lage: string | null; wohnobjektId: string; art: string }>(
       k,
       `concat_ws(' ', w.bezeichnung, w.lage)`,
@@ -190,7 +217,7 @@ const mieter: SuchQuelle = {
   name: "mieter",
   bezeichnung: "Mieter",
   async suche(k) {
-    const imBereich = k.bereich ? Prisma.sql`AND ${inListe(raw(`m."mietverhaeltnisId"`), k.bereich.mietverhaeltnisse)}` : leer;
+    const imBereich = imBereichUndSicht(k, (b) => Prisma.sql`AND ${inListe(raw(`m."mietverhaeltnisId"`), b.mietverhaeltnisse)}`);
     const zeilen = await einfacheAbfrage<{ name: string; email: string | null; mietverhaeltnisId: string }>(
       k,
       `concat_ws(' ', m.name, m.email)`,
@@ -217,10 +244,12 @@ const kontakte: SuchQuelle = {
   name: "kontakte",
   bezeichnung: "Kontakte",
   async suche(k) {
-    const b = k.bereich;
-    const imBereich = b
-      ? Prisma.sql`AND (${inListe(raw(`k."wohnobjektId"`), b.wohnobjekte)} OR ${inListe(raw(`k."mietverhaeltnisId"`), b.mietverhaeltnisse)})`
-      : leer;
+    const imBereich = imBereichUndSicht(
+      k,
+      (b) => Prisma.sql`AND (${inListe(raw(`k."wohnobjektId"`), b.wohnobjekte)} OR ${inListe(raw(`k."mietverhaeltnisId"`), b.mietverhaeltnisse)})`,
+      // Kontakte am Objekt gehören zur Hülle
+      (s) => Prisma.sql`AND (${inListe(raw(`k."wohnobjektId"`), s.huellen)} OR ${inListe(raw(`k."mietverhaeltnisId"`), s.mietverhaeltnisse)})`,
+    );
     const zeilen = await einfacheAbfrage<{ name: string; firma: string | null; email: string | null; rolle: KontaktRolle; wohnobjektId: string | null; mietverhaeltnisId: string | null }>(
       k,
       `concat_ws(' ', k.name, k.firma, k.email)`,
@@ -251,7 +280,7 @@ const hausverwaltungen: SuchQuelle = {
   name: "hausverwaltungen",
   bezeichnung: "Hausverwaltungen",
   async suche(k) {
-    const imBereich = k.bereich ? Prisma.sql`AND ${inListe(raw("h.id"), k.bereich.hausverwaltungen)}` : leer;
+    const imBereich = imBereichUndSicht(k, (b) => Prisma.sql`AND ${inListe(raw("h.id"), b.hausverwaltungen)}`);
     const zeilen = await einfacheAbfrage<{ name: string; email: string | null }>(k, `h.name`, "h.name", (bedingung, rang) => Prisma.sql`
       SELECT h.id, h.name, h.email, h."geaendertAm" AS datum, ${rang} AS rang
       FROM "Hausverwaltung" h WHERE ${bedingung} ${imBereich}
@@ -276,7 +305,7 @@ const abrechnungen: SuchQuelle = {
   name: "abrechnungen",
   bezeichnung: "Abrechnungen",
   async suche(k) {
-    const imBereich = k.bereich ? Prisma.sql`AND ${inListe(raw("a.id"), k.bereich.abrechnungen)}` : leer;
+    const imBereich = imBereichUndSicht(k, (b) => Prisma.sql`AND ${inListe(raw("a.id"), b.abrechnungen)}`);
     const ausdruck = `concat_ws(' ', ${ART_TEXT}, a.jahr::text, p.bez)`;
     const titel = `(CASE a.art WHEN 'HAUSGELD' THEN 'Hausgeld ' ELSE 'Nebenkosten ' END || a.jahr::text)`;
     const zeilen = await einfacheAbfrage<{ art: string; jahr: number; status: string; wohnungId: string; mietverhaeltnisId: string | null; auszug: string | null }>(
@@ -313,11 +342,11 @@ const buchungen: SuchQuelle = {
   name: "buchungen",
   bezeichnung: "Buchungen",
   async suche(k) {
-    const b = k.bereich;
-    const imBereich = b
-      ? Prisma.sql`AND (${inListe(raw(`b."wohnobjektId"`), b.wohnobjekte)} OR ${inListe(raw(`b."wohnungId"`), b.wohnungen)}
-          OR ${inListe(raw(`b."mietverhaeltnisId"`), b.mietverhaeltnisse)})`
-      : leer;
+    const imBereich = imBereichUndSicht(
+      k,
+      (b) => Prisma.sql`AND (${inListe(raw(`b."wohnobjektId"`), b.wohnobjekte)} OR ${inListe(raw(`b."wohnungId"`), b.wohnungen)}
+          OR ${inListe(raw(`b."mietverhaeltnisId"`), b.mietverhaeltnisse)})`,
+    );
     const zeilen = await einfacheAbfrage<{ beschreibung: string; art: string; kategorie: string; betragCent: number; wohnobjektId: string | null; wohnungId: string | null }>(
       k,
       `coalesce(b.beschreibung, '')`,

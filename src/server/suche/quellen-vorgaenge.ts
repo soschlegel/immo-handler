@@ -6,7 +6,7 @@ import { STATUS_BEZEICHNUNG, type AufgabenStatus } from "@/lib/aufgaben";
 import { formatiereDatum } from "@/lib/datum";
 import { VERTRAGS_KATEGORIE_BEZEICHNUNG, type VertragsKategorie } from "@/lib/vertraege";
 import type { OrtVerweis } from "./orte";
-import type { SuchQuelle } from "./quellen";
+import { imBereichUndSicht, type SuchQuelle } from "./quellen";
 import { auszug, einfacheAbfrage, inListe } from "./volltext";
 
 const raw = Prisma.raw;
@@ -20,11 +20,11 @@ export const aufgaben: SuchQuelle = {
   name: "aufgaben",
   bezeichnung: "Aufgaben",
   async suche(k) {
-    const b = k.bereich;
-    const imBereich = b
-      ? Prisma.sql`AND (${inListe(raw(`a."wohnobjektId"`), b.wohnobjekte)} OR ${inListe(raw(`a."wohnungId"`), b.wohnungen)}
-          OR ${inListe(raw(`a."mietverhaeltnisId"`), b.mietverhaeltnisse)})`
-      : Prisma.empty;
+    const imBereich = imBereichUndSicht(
+      k,
+      (b) => Prisma.sql`AND (${inListe(raw(`a."wohnobjektId"`), b.wohnobjekte)} OR ${inListe(raw(`a."wohnungId"`), b.wohnungen)}
+          OR ${inListe(raw(`a."mietverhaeltnisId"`), b.mietverhaeltnisse)})`,
+    );
     const zeilen = await einfacheAbfrage<{
       titel: string;
       status: AufgabenStatus;
@@ -74,10 +74,10 @@ export const vertraege: SuchQuelle = {
   name: "vertraege",
   bezeichnung: "Verträge",
   async suche(k) {
-    const b = k.bereich;
-    const imBereich = b
-      ? Prisma.sql`AND (${inListe(raw(`v."wohnobjektId"`), b.wohnobjekte)} OR ${inListe(raw(`v."wohnungId"`), b.wohnungen)})`
-      : Prisma.empty;
+    const imBereich = imBereichUndSicht(
+      k,
+      (b) => Prisma.sql`AND (${inListe(raw(`v."wohnobjektId"`), b.wohnobjekte)} OR ${inListe(raw(`v."wohnungId"`), b.wohnungen)})`,
+    );
     const zeilen = await einfacheAbfrage<{
       name: string;
       kategorie: VertragsKategorie;

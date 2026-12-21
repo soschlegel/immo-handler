@@ -22,6 +22,7 @@ import { EINHEIT_ART_TEXT, istEinheitArt } from "@/lib/nutzung";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { anWohnungBedingung, handeltFuer, ladeSicht, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { vermieterBezeichnung } from "@/lib/eigentum";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
@@ -89,13 +90,16 @@ async function ladeRoh(id: string) {
  * Kontakt-Vorschlag aus den Vermietern der Einheit (wirksame Eigentümer, sonst Betreiber; Paket „eigentuemer“):
  * Namen gemeinsam („A und B“), E-Mail und Telefon des ersten, der sie hat; ohne Bankverbindung.
  */
-async function vermieterKontakt(wohnungId: string) {
-  const { vermieter } = await vermieterDerEinheit(db, wohnungId);
+async function vermieterKontakt(akteur: Akteur, wohnungId: string) {
+  const { vermieter, quelle } = await vermieterDerEinheit(db, wohnungId);
   if (vermieter.length === 0) return null;
+  // Eingeschränkte Sicht: von fremden Eigentümern nur der Name, E-Mail und Telefon nur der eigenen.
+  const sicht = await ladeSicht(akteur);
+  const erreichbar = vermieter.filter((v) => quelle !== "eigentuemer" || handeltFuer(sicht, v.id));
   return {
     name: vermieterBezeichnung(vermieter.map((v) => v.name)),
-    email: vermieter.find((v) => v.email)?.email ?? null,
-    telefon: vermieter.find((v) => v.telefon)?.telefon ?? null,
+    email: erreichbar.find((v) => v.email)?.email ?? null,
+    telefon: erreichbar.find((v) => v.telefon)?.telefon ?? null,
   };
 }
 
@@ -106,6 +110,7 @@ async function vermieterKontakt(wohnungId: string) {
  */
 export async function holeExpose(akteur: Akteur, wohnungId: string) {
   verlangeLesen(akteur);
+  await verlangeOrt(akteur, { wohnungId }, "lesen", UNBEKANNT);
   const w = await ladeRoh(wohnungId);
   const stichtag = heute();
   const e = w.expose;
@@ -132,7 +137,7 @@ export async function holeExpose(akteur: Akteur, wohnungId: string) {
   const ausweisAngaben = ausweis && { ...ausweis, kennwert: ausweis.kennwert?.toString() ?? null };
 
   const letztes = w.mietverhaeltnisse.find((m) => m.beginn.getTime() <= stichtag.getTime()) ?? w.mietverhaeltnisse[0] ?? null;
-  const kontakt = await vermieterKontakt(w.id);
+  const kontakt = await vermieterKontakt(akteur, w.id);
 
   return {
     wohnung: {
@@ -175,6 +180,7 @@ export type ExposeAnsicht = Awaited<ReturnType<typeof holeExpose>>;
 export async function listeExposes(akteur: Akteur) {
   verlangeLesen(akteur);
   return db.expose.findMany({
+    where: anWohnungBedingung(await ladeSicht(akteur)),
     select: {
       wohnungId: true,
       version: true,
@@ -229,6 +235,7 @@ export async function speichereExpose(akteur: Akteur, wohnungId: string, baseVer
   const version = neu ? 0 : pruefeVersion(baseVersion);
   const daten = pruefe(exposeSchema, eingabe);
   const felder = zuPrisma(daten);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", UNBEKANNT);
   try {
     return await db.$transaction(async (tx) => {
       if (!(await tx.wohnung.findUnique({ where: { id: wohnungId }, select: { id: true } }))) throw new NichtGefundenFehler(UNBEKANNT);
@@ -262,6 +269,7 @@ export async function fuegeExposeDateiHinzu(
   titel?: string,
 ) {
   verlangeSchreiben(akteur);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", UNBEKANNT);
   if (kategorie !== "FOTO" && kategorie !== "GRUNDRISS") throw new EingabeFehler({ kategorie: "Bitte FOTO oder GRUNDRISS angeben." });
   if (kategorie === "FOTO" && (await db.dokument.count({ where: { wohnungId, kategorie: "FOTO" } })) >= MAX_FOTOS) {
     throw new RegelFehler(`Höchstens ${MAX_FOTOS} Fotos je Einheit. Bitte erst ein Foto entfernen.`);
@@ -272,6 +280,7 @@ export async function fuegeExposeDateiHinzu(
 /** Entfernt ein Foto oder einen Grundriss der Einheit samt Datei (Unterangabe: ab EDITOR über die Web-Sitzung). */
 export async function entferneExposeDatei(akteur: Akteur, wohnungId: string, dokumentId: string) {
   verlangeUnterangabeLoeschen(akteur);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", "Dieses Foto gibt es an dieser Einheit nicht.");
   const dok = await db.$transaction(async (tx) => {
     const d = await tx.dokument.findUnique({ where: { id: dokumentId }, select: { wohnungId: true, kategorie: true } });
     if (!d || d.wohnungId !== wohnungId || (d.kategorie !== "FOTO" && d.kategorie !== "GRUNDRISS")) {
@@ -351,6 +360,7 @@ async function pdfDaten(w: Awaited<ReturnType<typeof ladeRoh>>, a: ExposeAnsicht
 export async function erzeugeExposePdf(akteur: Akteur, wohnungId: string) {
   verlangeSchreiben(akteur);
   if (akteur.art !== "sitzung") throw new VerbotenFehler(MELDUNG_NUR_WEB);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", UNBEKANNT);
   const stichtag = heute();
   const w = await ladeRoh(wohnungId);
   const ansicht = await holeExpose(akteur, wohnungId);

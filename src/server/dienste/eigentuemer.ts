@@ -8,6 +8,7 @@ import { basispunkteAus } from "@/lib/eigentum";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { eigentuemerBedingung, eigentumsanteilBedingung, handeltFuer, ladeSicht, undBereich, type Sicht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { entschluesseln, verschluesseln } from "@/server/secret-box";
@@ -47,25 +48,39 @@ function auditDetails(d: { name: string; iban: string | null }, steuerId: string
   return { name: d.name, bankverbindung: d.iban ? "hinterlegt" : "keine", steuerId };
 }
 
-/** Liste für Seite, Auswahlfelder und Schnittstellen: ohne Steuer-ID, mit Zahl der Anteile. */
+/**
+ * Eingeschränkte Sicht (Paket „zugang“): von Eigentümern, für die die Person nicht handelt, nur Name (und Anteile an
+ * Orten des Bereichs) – Anschrift, Kontakt, Bankverbindung und Notiz bleiben leer.
+ */
+function nurName<T extends { id: string; anschrift: string; vertretenDurch: string | null; email: string | null; telefon: string | null; iban: string | null; kontoinhaber: string | null; bank: string | null; notiz: string | null }>(s: Sicht, e: T): T & { nurName: boolean } {
+  if (handeltFuer(s, e.id)) return { ...e, nurName: false };
+  return { ...e, anschrift: "", vertretenDurch: null, email: null, telefon: null, iban: null, kontoinhaber: null, bank: null, notiz: null, nurName: true };
+}
+
+/** Liste für Seite, Auswahlfelder und Schnittstellen: ohne Steuer-ID, mit Zahl der Anteile (im Bereich). */
 export async function listeEigentuemer(akteur: Akteur) {
   verlangeLesen(akteur);
+  const s = await ladeSicht(akteur);
+  const anteile = eigentumsanteilBedingung(s);
   const liste = await db.eigentuemer.findMany({
-    select: { ...AUSWAHL, _count: { select: { anteile: true } } },
+    where: eigentuemerBedingung(s),
+    select: { ...AUSWAHL, _count: { select: { anteile: anteile ? { where: anteile } : true } } },
     orderBy: [{ name: "asc" }, { id: "asc" }],
   });
-  return liste.map(({ _count, ...e }) => ({ ...e, anteile: _count.anteile }));
+  return liste.map(({ _count, ...e }) => ({ ...nurName(s, e), anteile: _count.anteile }));
 }
 
 /** Ein Eigentümer mit seinen Anteilen an Wohnobjekten und Einheiten; ohne Steuer-ID, nur ob sie hinterlegt ist. */
 export async function holeEigentuemer(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
-  const e = await db.eigentuemer.findUnique({
-    where: { id },
+  const s = await ladeSicht(akteur);
+  const e = await db.eigentuemer.findFirst({
+    where: undBereich({ id }, eigentuemerBedingung(s)),
     select: {
       ...AUSWAHL,
       steuerIdVerschluesselt: true,
       anteile: {
+        where: eigentumsanteilBedingung(s),
         select: {
           anteilProzent: true,
           wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } },
@@ -76,9 +91,10 @@ export async function holeEigentuemer(akteur: Akteur, id: string) {
   });
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
   const { steuerIdVerschluesselt, anteile, ...rest } = e;
+  const ansicht = nurName(s, rest);
   return {
-    ...rest,
-    steuerIdHinterlegt: steuerIdVerschluesselt !== null,
+    ...ansicht,
+    steuerIdHinterlegt: !ansicht.nurName && steuerIdVerschluesselt !== null,
     objekte: anteile
       .filter((a) => a.wohnobjekt)
       .map((a) => ({ basispunkte: basispunkteAus(a.anteilProzent), wohnobjekt: a.wohnobjekt! }))

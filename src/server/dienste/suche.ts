@@ -7,7 +7,9 @@ import { bereiteSuchanfrageAuf, gruppiere, zerlegeAuszug, type Abschnitt } from 
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
-import { benenneOrte, ladeBereich, ortSchluessel, SUCH_ORT_ARTEN, type OrtAngabe, type SuchOrt } from "@/server/suche/orte";
+import { anWohnungBedingung, hausverwaltungBedingung, ladeSicht, verlangeOrt, verlangeWohnobjekt } from "@/server/access/sicht";
+import { db } from "@/server/db";
+import { benenneOrte, ladeBereich, ortSchluessel, SUCH_ORT_ARTEN, type OrtAngabe, type SuchOrt, type SuchSicht } from "@/server/suche/orte";
 import { QUELLEN, type RohTreffer } from "@/server/suche/quellen";
 
 /** Treffer je Gruppe ohne Quellen-Filter bzw. mit Quellen-Filter; Höchstwert. */
@@ -62,6 +64,36 @@ function pruefeOrt(ort: SuchOrt | null | undefined): SuchOrt | null {
   return ort;
 }
 
+/** Eingeschränkte Sicht (Paket „zugang“) als Id-Listen für die Abfragen der Quellen; null = uneingeschränkt. */
+async function suchSicht(akteur: Akteur): Promise<SuchSicht | null> {
+  const s = await ladeSicht(akteur);
+  const b = s.bereich;
+  if (!b) return null;
+  const nurIds = (l: { id: string }[]) => l.map((x) => x.id);
+  const [mvs, abrechnungen, hvs] = await Promise.all([
+    db.mietverhaeltnis.findMany({ where: anWohnungBedingung(s), select: { id: true } }),
+    db.abrechnung.findMany({ where: anWohnungBedingung(s), select: { id: true } }),
+    db.hausverwaltung.findMany({ where: hausverwaltungBedingung(s), select: { id: true } }),
+  ]);
+  return {
+    wohnobjekte: [...b.objekte.lesen],
+    wohnungen: [...b.wohnungen.lesen],
+    mietverhaeltnisse: nurIds(mvs),
+    abrechnungen: nurIds(abrechnungen),
+    hausverwaltungen: nurIds(hvs),
+    huellen: [...b.huellen],
+    eigentuemer: b.eigentuemerIds,
+    nutzerId: s.nutzerId,
+  };
+}
+
+/** Ein Ort-Filter außerhalb der eingeschränkten Sicht verhält sich wie ein unbekannter Ort (404). */
+async function verlangeSuchOrt(akteur: Akteur, ort: SuchOrt) {
+  if (ort.art === "wohnobjekt") return verlangeWohnobjekt(akteur, ort.id, "lesen");
+  const meldung = ort.art === "wohnung" ? "Diese Wohnung gibt es nicht." : "Dieses Mietverhältnis gibt es nicht.";
+  return verlangeOrt(akteur, ort.art === "wohnung" ? { wohnungId: ort.id } : { mietverhaeltnisId: ort.id }, "lesen", meldung);
+}
+
 /** Sucht in allen (oder einer) Quelle. Eingabe zu kurz/lang, unbekannte Quelle → EingabeFehler (400). */
 export async function suche(akteur: Akteur, eingabe: SuchEingabe): Promise<SuchErgebnis> {
   verlangeLesen(akteur);
@@ -76,8 +108,10 @@ export async function suche(akteur: Akteur, eingabe: SuchEingabe): Promise<SuchE
   const anzahl = leseAnzahl(eingabe.anzahl, quelleName ? ANZAHL_QUELLE : ANZAHL_UEBERSICHT);
   const ort = pruefeOrt(eingabe.ort);
   const bereich = ort ? await ladeBereich(ort) : null;
+  if (ort) await verlangeSuchOrt(akteur, ort);
+  const sicht = await suchSicht(akteur);
 
-  const kontext = { text: a.text, woerter: a.woerter, bereich, zeilen: anzahl + 1 };
+  const kontext = { text: a.text, woerter: a.woerter, bereich, sicht, zeilen: anzahl + 1 };
   const roh: Record<string, (RohTreffer & { datumIso: string | null })[]> = {};
   // Nacheinander: wenige kleine Abfragen, schont den Verbindungs-Pool.
   for (const q of quellen) {
@@ -88,7 +122,11 @@ export async function suche(akteur: Akteur, eingabe: SuchEingabe): Promise<SuchE
     Object.fromEntries(Object.entries(roh).map(([n, l]) => [n, l.map((t) => ({ ...t, datum: t.datumIso }))])),
     anzahl,
   );
-  const orte = await benenneOrte(gruppen.flatMap((g) => g.treffer.flatMap((t) => (t.ort ? [t.ort] : []))));
+  // Eingeschränkte Sicht: erkannte Hausverwaltungen an E-Mails nur nennen, wenn sie sichtbar sind.
+  const verweise = gruppen
+    .flatMap((g) => g.treffer.flatMap((t) => (t.ort ? [t.ort] : [])))
+    .filter((o) => !sicht || o.art !== "hausverwaltung" || sicht.hausverwaltungen.includes(o.id));
+  const orte = await benenneOrte(verweise);
   return {
     anfrage: a.text,
     quelle: quelleName,
