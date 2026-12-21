@@ -1,0 +1,528 @@
+// Datenbank-Test (Paket „zugang“): Jede Dienstfunktion behandelt Fremdes für eine eingeschränkte Bearbeiterin wie
+// nicht vorhanden – Einzelabruf, Ändern, Löschen und Anlegen an fremden Orten werden abgelehnt (404 bzw. 403), ohne
+// AuditLog-Eintrag und ohne Änderung; Listen, Summen, Auswahl und Suche enthalten nichts Fremdes (Ids und Marke).
+// Ein Test ohne Datenbank verlangt, dass jede exportierte Dienstfunktion hier aufgerufen wird oder begründet fehlt.
+
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { ZugriffsFehler } from "@/server/access/fehler";
+import type { Akteur } from "@/server/access/regeln";
+import { db } from "@/server/db";
+import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
+import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
+import * as abrechnungKi from "./abrechnung-ki";
+import * as abrechnungen from "./abrechnungen";
+import * as apiKeys from "./api-keys";
+import * as auditAnsicht from "./audit-ansicht";
+import * as aufgaben from "./aufgaben";
+import * as belege from "./belege";
+import * as buchungen from "./buchungen";
+import * as darlehen from "./darlehen";
+import * as dokumentVorschau from "./dokument-vorschau";
+import * as dokumente from "./dokumente";
+import * as eigentum from "./eigentum";
+import * as eigentuemer from "./eigentuemer";
+import * as eingang from "./eingang";
+import * as emailRegeln from "./email-regeln";
+import * as emails from "./emails";
+import * as energieausweise from "./energieausweise";
+import * as expose from "./expose";
+import * as finanzAuswahl from "./finanz-auswahl";
+import * as gmailVerbindung from "./gmail-verbindung";
+import * as grundsteuer from "./grundsteuer";
+import * as hausverwaltungen from "./hausverwaltungen";
+import * as kiEndpunkte from "./ki-endpunkte";
+import * as kontakte from "./kontakte";
+import * as mailBereinigung from "./mail-bereinigung";
+import * as mieterportal from "./mieterportal";
+import * as mieterportalUebergaben from "./mieterportal-uebergaben";
+import * as mieterZugang from "./mieter-zugang";
+import * as mietverhaeltnisse from "./mietverhaeltnisse";
+import * as mietvertraege from "./mietvertraege";
+import * as nutzer from "./nutzer";
+import * as selbstnutzungen from "./selbstnutzungen";
+import { bauePruefbestand, ernaAkteur, fingerabdruck, fremdesIn, MARKE, type Pruefbestand } from "./sicht-test-hilfe";
+import * as steuerReport from "./steuer-report";
+import * as suche from "./suche";
+import { hatTestDatenbank } from "./test-hilfe";
+import * as texterkennung from "./texterkennung";
+import * as uebergabeAnsicht from "./uebergabe-ansicht";
+import * as uebergabeDateien from "./uebergabe-dateien";
+import * as uebergabePdf from "./uebergabe-pdf";
+import * as uebergabeprotokolle from "./uebergabeprotokolle";
+import * as uebersicht from "./uebersicht";
+import * as uploadAdressen from "./upload-adressen";
+import * as vermieterangaben from "./vermieterangaben";
+import * as vertraege from "./vertraege";
+import * as wohnobjekte from "./wohnobjekte";
+import * as wohnungen from "./wohnungen";
+import * as zaehler from "./zaehler";
+import * as zaehlerstaende from "./zaehlerstaende";
+import * as zugang from "./zugang";
+
+type Aufruf = [string, (a: Akteur) => Promise<unknown>];
+
+const txt = (name: string, text = "x") => ({ name, inhalt: new TextEncoder().encode(text) });
+const bild = { name: "f.jpg", inhalt: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1]) };
+const mappe = (bereich: { art: "gesamt" } | { art: "wohnobjekt" | "wohnung"; id: string }, sicht: "steuerlich" | "angefallen" = "steuerlich") =>
+  ({ jahr: 2024, sicht, bereich, steuer: "alle", art: null }) as const;
+
+/** Zugriffe auf Fremdes: müssen abgelehnt werden (404, 403 oder 400). */
+function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
+  const f = b.fremd;
+  const bu = { art: "EINNAHME", kategorie: "MIETE", betrag: "1", datum: "2024-01-01" };
+  return [
+    // Stammdaten
+    ["holeHausverwaltung", (a) => hausverwaltungen.holeHausverwaltung(a, f.hvFremd.id)],
+    ["aendereHausverwaltung", (a) => hausverwaltungen.aendereHausverwaltung(a, f.hvFremd.id, 1, { name: "X" })],
+    ["loescheHausverwaltung", (a) => hausverwaltungen.loescheHausverwaltung(a, f.hvFremd.id)],
+    ["holeWohnobjekt", (a) => wohnobjekte.holeWohnobjekt(a, f.o2.id)],
+    ["aendereWohnobjekt", (a) => wohnobjekte.aendereWohnobjekt(a, f.o2.id, 1, { name: "X", strasse: "X", plz: "1", ort: "X" })],
+    ["aendereWohnobjekt (Hülle Mischhaus)", (a) => wohnobjekte.aendereWohnobjekt(a, b.eigen.o3.id, 1, { name: "X", strasse: "X", plz: "1", ort: "X" })],
+    ["aendereWohnobjekt (fremde Hausverwaltung)", (a) => wohnobjekte.aendereWohnobjekt(a, b.eigen.o1.id, 1, { name: "Eigenhof", strasse: "Weg 1", plz: "12345", ort: "Berlin", hausverwaltungId: f.hvFremd.id })],
+    ["loescheWohnobjekt", (a) => wohnobjekte.loescheWohnobjekt(a, f.o2.id)],
+    ["holeWohnung", (a) => wohnungen.holeWohnung(a, f.w2.id)],
+    ["holeWohnung (fremde Einheit im Mischhaus)", (a) => wohnungen.holeWohnung(a, f.w3b.id)],
+    ["legeWohnungAn", (a) => wohnungen.legeWohnungAn(a, f.o2.id, { bezeichnung: "X" })],
+    ["legeWohnungAn (Hülle)", (a) => wohnungen.legeWohnungAn(a, b.eigen.o3.id, { bezeichnung: "X" })],
+    ["aendereWohnung", (a) => wohnungen.aendereWohnung(a, f.w2.id, 1, { bezeichnung: "X" })],
+    ["loescheWohnung", (a) => wohnungen.loescheWohnung(a, f.w2.id)],
+    ["holeSelbstnutzung", (a) => selbstnutzungen.holeSelbstnutzung(a, f.sn.id)],
+    ["legeSelbstnutzungAn", (a) => selbstnutzungen.legeSelbstnutzungAn(a, f.w2.id, { beginn: "2030-01-01" })],
+    ["aendereSelbstnutzung", (a) => selbstnutzungen.aendereSelbstnutzung(a, f.sn.id, 1, { beginn: "2023-01-01" })],
+    ["loescheSelbstnutzung", (a) => selbstnutzungen.loescheSelbstnutzung(a, f.sn.id)],
+    ["holeMietverhaeltnis", (a) => mietverhaeltnisse.holeMietverhaeltnis(a, f.mv2.id)],
+    ["legeMietverhaeltnisAn", (a) => mietverhaeltnisse.legeMietverhaeltnisAn(a, f.w2.id, { beginn: "2030-01-01", kaltmiete: "1", mieter: [{ name: "X" }] })],
+    ["aendereMietverhaeltnis", (a) => mietverhaeltnisse.aendereMietverhaeltnis(a, f.mv2.id, 1, { beginn: "2024-01-01", kaltmiete: "1", mieter: [{ name: "X" }] })],
+    ["beendeMietverhaeltnis", (a) => mietverhaeltnisse.beendeMietverhaeltnis(a, f.mv2.id, 1, { ende: "2025-01-01" })],
+    ["loescheMietverhaeltnis", (a) => mietverhaeltnisse.loescheMietverhaeltnis(a, f.mv2.id)],
+    ["listeKontakte", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: f.o2.id })],
+    ["holeKontakt", (a) => kontakte.holeKontakt(a, f.kontaktMv.id)],
+    ["legeKontaktAn", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: f.o2.id })],
+    ["legeKontaktAn (Hülle)", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.eigen.o3.id })],
+    ["aendereKontakt", (a) => kontakte.aendereKontakt(a, f.kontaktObjekt.id, 1, { rolle: "HAUSMEISTER", name: "X" })],
+    ["loescheKontakt", (a) => kontakte.loescheKontakt(a, f.kontaktObjekt.id)],
+    // Dokumente
+    ["listeDokumente", (a) => dokumente.listeDokumente(a, { art: "wohnung", id: f.w2.id })],
+    ["listeDokumente (Objekt der Hülle)", (a) => dokumente.listeDokumente(a, { art: "wohnobjekt", id: b.eigen.o3.id })],
+    ["holeDokument", (a) => dokumente.holeDokument(a, f.dokW2.id)],
+    ["holeDokument (am Objekt der Hülle)", (a) => dokumente.holeDokument(a, f.dokO3.id)],
+    ["legeDokumentAn", (a) => dokumente.legeDokumentAn(a, { kategorie: "SONSTIGES", wohnungId: f.w2.id }, txt("x.txt"))],
+    ["aendereDokument", (a) => dokumente.aendereDokument(a, f.dokW2.id, 1, { titel: "x", kategorie: "SONSTIGES" })],
+    ["aendereDokument (eigenes an fremden Ort umhängen)", (a) => dokumente.aendereDokument(a, b.eigen.dok1.id, 1, { titel: "x", kategorie: "SONSTIGES", wohnungId: f.w2.id })],
+    ["loescheDokument", (a) => dokumente.loescheDokument(a, f.dokMv.id)],
+    ["ladeDokumentDatei", (a) => dokumente.ladeDokumentDatei(a, f.dokW2.id)],
+    ["ladeDokumentVorschau", (a) => dokumentVorschau.ladeDokumentVorschau(a, f.dokW2.id)],
+    ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, f.dokW2.id)],
+    ["pruefeDokumentZiel", (a) => dokumente.pruefeDokumentZiel(a, { kategorie: "SONSTIGES", mietverhaeltnisId: f.mv2.id })],
+    ["texterkennungStand", (a) => texterkennung.texterkennungStand(a)],
+    ["starteTexterkennungNachlauf", (a) => texterkennung.starteTexterkennungNachlauf(a)],
+    ["starteTexterkennung", (a) => texterkennung.starteTexterkennung(a, f.dokW2.id)],
+    // Abrechnungen
+    ["holeAbrechnung", (a) => abrechnungen.holeAbrechnung(a, f.nebenkosten.id)],
+    ["abrechnungsAuswahl", (a) => abrechnungen.abrechnungsAuswahl(a, f.w2.id)],
+    ["legeAbrechnungAn", (a) => abrechnungen.legeAbrechnungAn(a, f.w2.id, { art: "HAUSGELD", jahr: 2025 })],
+    ["aendereAbrechnung", (a) => abrechnungen.aendereAbrechnung(a, f.hausgeld.id, 1, { art: "HAUSGELD", jahr: 2024 })],
+    ["setzeAbrechnungsStatus", (a) => abrechnungen.setzeAbrechnungsStatus(a, f.hausgeld.id, 1, { status: "ERLEDIGT" })],
+    ["loescheAbrechnung", (a) => abrechnungen.loescheAbrechnung(a, f.hausgeld.id)],
+    ["kiVorschlaegeFuerAbrechnung", (a) => abrechnungKi.kiVorschlaegeFuerAbrechnung(a, f.hausgeld.id)],
+    ["uebernimmKiVorschlag", (a) => abrechnungKi.uebernimmKiVorschlag(a, f.hausgeld.id, 1, { dokumentId: f.dokW2.id })],
+    ["grundsteuerVorschlag", (a) => abrechnungGrundsteuer.grundsteuerVorschlag(a, f.nebenkosten.id)],
+    ["uebernimmGrundsteuer", (a) => abrechnungGrundsteuer.uebernimmGrundsteuer(a, f.nebenkosten.id, 1)],
+    // Verwaltung (nur ADMIN)
+    ["widerrufeApiKey (fremder Key)", async (a) => apiKeys.widerrufeApiKey(a, (await db.apiKey.findFirstOrThrow({ where: { nutzerId: { not: a.nutzer.id } } })).id)],
+    ["listeAuditLog", (a) => auditAnsicht.listeAuditLog(a, {})],
+    ["listeKiEndpunkte", (a) => kiEndpunkte.listeKiEndpunkte(a)],
+    ["kiZustand", (a) => kiEndpunkte.kiZustand(a)],
+    ["legeKiEndpunktAn", (a) => kiEndpunkte.legeKiEndpunktAn(a, { name: "X", art: "ANTHROPIC", modell: "m", apiKey: "k" })],
+    ["aendereKiEndpunkt", (a) => kiEndpunkte.aendereKiEndpunkt(a, "x", 1, { name: "X", art: "ANTHROPIC", modell: "m" })],
+    ["loescheKiEndpunkt", (a) => kiEndpunkte.loescheKiEndpunkt(a, "x")],
+    ["schalteKiEndpunkt", (a) => kiEndpunkte.schalteKiEndpunkt(a, "x", true)],
+    ["testeKiEndpunkt", (a) => kiEndpunkte.testeKiEndpunkt(a, "x")],
+    ["listeBereinigungsKandidaten", (a) => mailBereinigung.listeBereinigungsKandidaten(a)],
+    ["bereinigeDokumente", (a) => mailBereinigung.bereinigeDokumente(a, { art: "bilder", ids: [f.dokW2.id] })],
+    ["listePersonen", (a) => nutzer.listePersonen(a)],
+    ["ladeEin", (a) => nutzer.ladeEin(a, { email: "x@example.com", rolle: "EDITOR" })],
+    ["aendereRolle", (a) => nutzer.aendereRolle(a, { email: "erna@zugang.test", rolle: "ADMIN" })],
+    ["sperreAus", (a) => nutzer.sperreAus(a, { email: "editor@schnittstellen.test" })],
+    ["holeZugang", (a) => zugang.holeZugang(a, "erna@zugang.test")],
+    ["setzeZugang (sich selbst freigeben)", (a) => zugang.setzeZugang(a, "erna@zugang.test", 2, { eingeschraenkt: false })],
+    ["zugaengeDesEigentuemers", (a) => zugang.zugaengeDesEigentuemers(a, f.F.id)],
+    ["personenMitZugriff", (a) => zugang.personenMitZugriff(a, f.o2.id)],
+    ["vermieterangaben: listeVermieterangaben", (a) => vermieterangaben.listeVermieterangaben(a)],
+    ["legeVermieterangabenAn", (a) => vermieterangaben.legeVermieterangabenAn(a, { name: "X", anschrift: "X" })],
+    ["aendereVermieterangaben", (a) => vermieterangaben.aendereVermieterangaben(a, "x", 1, { name: "X", anschrift: "X" })],
+    ["loescheVermieterangaben", (a) => vermieterangaben.loescheVermieterangaben(a, "x")],
+    // E-Mails, Regeln, Gmail
+    ["holeEmail", (a) => emails.holeEmail(a, f.email.id)],
+    ["holeEmail (nicht zugeordnet, fremde Verbindung)", (a) => emails.holeEmail(a, f.emailOffen.id)],
+    ["listeEmails (fremder Ort)", (a) => emails.listeEmails(a, { ort: { art: "wohnung", id: f.w2.id } })],
+    ["ordneEmailZu", (a) => emails.ordneEmailZu(a, f.email.id, 1, { wohnungId: b.eigen.w1.id })],
+    ["ordneEmailZu (offene fremde in den eigenen Bereich ziehen)", (a) => emails.ordneEmailZu(a, f.emailOffen.id, 1, { wohnungId: b.eigen.w1.id })],
+    ["loescheEmail", (a) => emails.loescheEmail(a, f.email.id)],
+    ["listeRegeln", (a) => emailRegeln.listeRegeln(a)],
+    ["legeRegelAn", (a) => emailRegeln.legeRegelAn(a, { muster: "x@example.com", wohnungId: b.eigen.w1.id })],
+    ["aendereRegel", (a) => emailRegeln.aendereRegel(a, "x", 1, { muster: "x@example.com" })],
+    ["loescheRegel", (a) => emailRegeln.loescheRegel(a, "x")],
+    ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
+    ["trenneGmailVerbindung", (a) => gmailVerbindung.trenneGmailVerbindung(a, "x")],
+    ["setzeImportzeitraum", (a) => gmailVerbindung.setzeImportzeitraum(a, "x", 1, "12")],
+    ["stosseGmailAbrufAn", (a) => gmailVerbindung.stosseGmailAbrufAn(a, "x")],
+    ["starteGmailVerbindung", async (a) => gmailVerbindung.starteGmailVerbindung(a, "http://localhost")],
+    ["schliesseGmailVerbindungAb", (a) => gmailVerbindung.schliesseGmailVerbindungAb(a, { code: "c", state: "s", fehler: null, cookie: undefined, basis: "http://localhost" })],
+    // Mieter-Zugänge
+    ["listeZugaenge", (a) => mieterZugang.listeZugaenge(a, f.mv2.id)],
+    ["erzeugeMieterEinladung", (a) => mieterZugang.erzeugeMieterEinladung(a, f.mieter2.id)],
+    ["sperreMieterZugang", (a) => mieterZugang.sperreMieterZugang(a, f.mieter2.id)],
+    ["entsperreMieterZugang", (a) => mieterZugang.entsperreMieterZugang(a, f.mieter2.id)],
+    ["entferneMieterZugang", (a) => mieterZugang.entferneMieterZugang(a, f.mieter2.id)],
+    // Finanzen
+    ["listeDarlehen", (a) => darlehen.listeDarlehen(a, { ort: { art: "wohnung", id: f.w2.id } })],
+    ["holeDarlehen", (a) => darlehen.holeDarlehen(a, f.dl.id)],
+    ["legeDarlehenAn", (a) => darlehen.legeDarlehenAn(a, { wohnungId: f.w2.id, bank: "X", betrag: "1" })],
+    ["aendereDarlehen", (a) => darlehen.aendereDarlehen(a, f.dl.id, 1, { bank: "X", betrag: "1" })],
+    ["loescheDarlehen", (a) => darlehen.loescheDarlehen(a, f.dl.id)],
+    ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a, { wohnungId: f.w2.id })],
+    ["holeGrundsteuer", (a) => grundsteuer.holeGrundsteuer(a, f.gs.id)],
+    ["legeGrundsteuerAn", (a) => grundsteuer.legeGrundsteuerAn(a, { wohnungId: f.w2.id, jahr: "2025", betrag: "1" })],
+    ["aendereGrundsteuer", (a) => grundsteuer.aendereGrundsteuer(a, f.gs.id, 1, { jahr: "2024", betrag: "1" })],
+    ["loescheGrundsteuer", (a) => grundsteuer.loescheGrundsteuer(a, f.gs.id)],
+    ["listeBuchungen", (a) => buchungen.listeBuchungen(a, { ort: { art: "wohnung", id: f.w2.id } })],
+    ["listeBuchungen (am Objekt der Hülle)", (a) => buchungen.listeBuchungen(a, { ort: { art: "wohnobjekt", id: b.eigen.o3.id } })],
+    ["holeBuchung", (a) => buchungen.holeBuchung(a, f.bu.id)],
+    ["holeBuchung (am Objekt der Hülle)", (a) => buchungen.holeBuchung(a, f.buO3.id)],
+    ["legeBuchungAn", (a) => buchungen.legeBuchungAn(a, { ...bu, wohnungId: f.w2.id })],
+    ["legeBuchungAn (am Objekt der Hülle)", (a) => buchungen.legeBuchungAn(a, { ...bu, wohnobjektId: b.eigen.o3.id })],
+    ["legeBuchungAn (fremder Beleg)", (a) => buchungen.legeBuchungAn(a, { ...bu, wohnungId: b.eigen.w1.id, dokumentId: f.dokW2.id })],
+    ["aendereBuchung", (a) => buchungen.aendereBuchung(a, f.bu.id, 1, bu)],
+    ["loescheBuchung", (a) => buchungen.loescheBuchung(a, f.bu.id)],
+    ["ladeSteuerReport (fremder Eigentümer)", (a) => steuerReport.ladeSteuerReport(a, 2024, f.F.id)],
+    ["belegJahre (fremde Einheit)", (a) => belege.belegJahre(a, { art: "wohnung", id: f.w2.id }, "steuerlich")],
+    ["ladeJahresmappe (fremdes Objekt)", (a) => belege.ladeJahresmappe(a, mappe({ art: "wohnobjekt", id: f.o2.id }))],
+    ["bereiteBelegExportVor (fremde Einheit)", (a) => belege.bereiteBelegExportVor(a, mappe({ art: "wohnung", id: f.w2.id }), "zip")],
+    // Eingang und Upload
+    ["holeEingang (Eintrag einer anderen Person)", (a) => eingang.holeEingang(a, b.fremd.eingangId, true)],
+    ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, b.fremd.eingangId)],
+    ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, b.fremd.eingangId)],
+    ["ordneEingangZu (fremdes Ziel)", async (a) => eingang.ordneEingangZu(a, (await eingang.listeEingang(a))[0].id, { kategorie: "SONSTIGES", wohnungId: f.w2.id })],
+    ["legeHochgeladeneDateiAb (fremdes Ziel)", (a) => uploadAdressen.legeHochgeladeneDateiAb(a, { wohnungId: f.w2.id }, txt("x.txt"))],
+    ["legeUploadAdresseAn (fremdes Ziel)", () => uploadAdressen.legeUploadAdresseAn(ernaKey, { dateiname: "x.pdf", wohnungId: f.w2.id })],
+    ["legeUploadAdresseAn (Foto an fremdem Protokoll)", () => uploadAdressen.legeUploadAdresseAn(ernaKey, { dateiname: "x.jpg", uebergabeprotokollId: f.up.id })],
+    // Aufgaben, Verträge
+    ["listeAufgaben (fremder Ort)", (a) => aufgaben.listeAufgaben(a, { ort: { art: "wohnung", id: f.w2.id } })],
+    ["holeAufgabe", (a) => aufgaben.holeAufgabe(a, f.au.id)],
+    ["legeAufgabeAn", (a) => aufgaben.legeAufgabeAn(a, { wohnungId: f.w2.id, titel: "X" })],
+    ["legeAufgabeAn (fremder Kontakt, fremde E-Mail)", (a) => aufgaben.legeAufgabeAn(a, { wohnungId: b.eigen.w1.id, titel: "X", kontaktId: f.kontaktObjekt.id })],
+    ["legeAufgabeAn (fremde E-Mail als Anlass)", (a) => aufgaben.legeAufgabeAn(a, { wohnungId: b.eigen.w1.id, titel: "X", emailId: f.email.id })],
+    ["aendereAufgabe", (a) => aufgaben.aendereAufgabe(a, f.au.id, 1, { titel: "X" })],
+    ["setzeAufgabenStatus", (a) => aufgaben.setzeAufgabenStatus(a, f.au.id, 1, { status: "ERLEDIGT" })],
+    ["loescheAufgabe", (a) => aufgaben.loescheAufgabe(a, f.au.id)],
+    ["aufgabenAuswahl (fremder Ort)", (a) => aufgaben.aufgabenAuswahl(a, { art: "wohnung", id: f.w2.id })],
+    ["aufgabenVorlageAusEmail", (a) => aufgaben.aufgabenVorlageAusEmail(a, f.email.id)],
+    ["listeVertraege (fremder Ort)", (a) => vertraege.listeVertraege(a, { ort: { art: "wohnobjekt", id: f.o2.id } })],
+    ["holeVertrag", (a) => vertraege.holeVertrag(a, f.ve.id)],
+    ["holeVertrag (übergreifend)", (a) => vertraege.holeVertrag(a, f.veOhne.id)],
+    ["legeVertragAn", (a) => vertraege.legeVertragAn(a, { wohnobjektId: f.o2.id, kategorie: "WARTUNG", name: "X" })],
+    ["legeVertragAn (übergreifend)", (a) => vertraege.legeVertragAn(a, { kategorie: "WARTUNG", name: "X" })],
+    ["aendereVertrag", (a) => vertraege.aendereVertrag(a, f.ve.id, 1, { kategorie: "WARTUNG", name: "X" })],
+    ["loescheVertrag", (a) => vertraege.loescheVertrag(a, f.ve.id)],
+    // Suche mit fremdem Ort
+    ["suche (Ort fremdes Mietverhältnis)", (a) => suche.suche(a, { q: "Zacharias", ort: { art: "mietverhaeltnis", id: f.mv2.id } })],
+    // Zähler und Übergabe
+    ["listeZaehler", (a) => zaehler.listeZaehler(a, { art: "wohnung", id: f.w2.id })],
+    ["holeZaehler", (a) => zaehler.holeZaehler(a, f.za.id)],
+    ["legeZaehlerAn", (a) => zaehler.legeZaehlerAn(a, { wohnungId: f.w2.id, art: "GAS", nummer: "X" })],
+    ["aendereZaehler", (a) => zaehler.aendereZaehler(a, f.za.id, 1, { art: "STROM", nummer: "X" })],
+    ["loescheZaehler", (a) => zaehler.loescheZaehler(a, f.za.id)],
+    ["listeZaehlerstaende", (a) => zaehlerstaende.listeZaehlerstaende(a, f.za.id)],
+    ["holeZaehlerstand", (a) => zaehlerstaende.holeZaehlerstand(a, f.zs.id)],
+    ["legeZaehlerstandAn", (a) => zaehlerstaende.legeZaehlerstandAn(a, f.za.id, { datum: "2024-02-01", stand: "2" })],
+    ["aendereZaehlerstand", (a) => zaehlerstaende.aendereZaehlerstand(a, f.zs.id, 1, { datum: "2024-01-01", stand: "2" })],
+    ["loescheZaehlerstand", (a) => zaehlerstaende.loescheZaehlerstand(a, f.zs.id)],
+    ["listeUebergabeprotokolle", (a) => uebergabeprotokolle.listeUebergabeprotokolle(a, f.mv2.id)],
+    ["holeUebergabeprotokoll", (a) => uebergabeprotokolle.holeUebergabeprotokoll(a, f.up.id)],
+    ["ladeUebergabeAnsicht", (a) => uebergabeAnsicht.ladeUebergabeAnsicht(a, f.up.id)],
+    ["legeUebergabeprotokollAn", (a) => uebergabeprotokolle.legeUebergabeprotokollAn(a, f.mv2.id, { art: "AUSZUG" })],
+    ["aendereUebergabeprotokoll", (a) => uebergabeprotokolle.aendereUebergabeprotokoll(a, f.up.id, 1, { anwesende: "X" })],
+    ["schliesseUebergabeAb", (a) => uebergabeprotokolle.schliesseUebergabeAb(a, f.up.id, 1, { hinweis: "Papier" })],
+    ["verwerfeUebergabeEntwurf", (a) => uebergabeprotokolle.verwerfeUebergabeEntwurf(a, f.up.id)],
+    ["loescheUebergabeprotokoll", (a) => uebergabeprotokolle.loescheUebergabeprotokoll(a, f.up.id)],
+    ["fuegeUebergabeFotoHinzu", (a) => uebergabeDateien.fuegeUebergabeFotoHinzu(a, f.up.id, bild, {})],
+    ["pruefeFotoZiel", (a) => uebergabeDateien.pruefeFotoZiel(a, f.up.id, {}, "x.jpg")],
+    ["entferneUebergabeFoto", (a) => uebergabeDateien.entferneUebergabeFoto(a, f.foto.id)],
+    ["setzeUnterschrift", (a) => uebergabeDateien.setzeUnterschrift(a, f.up.id, 1, { rolle: "mieter", name: "X", bild: null })],
+    ["ladeUebergabeFoto", (a) => uebergabeDateien.ladeUebergabeFoto(a, f.up.id, f.foto.id)],
+    ["ladeUebergabeUnterschrift", (a) => uebergabeDateien.ladeUebergabeUnterschrift(a, f.up.id, "mieter")],
+    ["erzeugeUebergabePdf", (a) => uebergabePdf.erzeugeUebergabePdf(a, f.up.id)],
+    ["listeMietvertraege", (a) => mietvertraege.listeMietvertraege(a, f.mv2.id)],
+    ["holeMietvertragsentwurf", (a) => mietvertraege.holeMietvertragsentwurf(a, f.mve.id)],
+    ["legeMietvertragsentwurfAn", (a) => mietvertraege.legeMietvertragsentwurfAn(a, f.mv2.id)],
+    ["aendereMietvertragsentwurf", (a) => mietvertraege.aendereMietvertragsentwurf(a, f.mve.id, 1, { angaben: "{}" })],
+    ["verwerfeMietvertragsentwurf", (a) => mietvertraege.verwerfeMietvertragsentwurf(a, f.mve.id)],
+    ["kopiereMietvertragsentwurf", (a) => mietvertraege.kopiereMietvertragsentwurf(a, f.mve.id)],
+    ["erzeugeMietvertrag", (a) => mietvertraege.erzeugeMietvertrag(a, f.mve.id, 1)],
+    // Eigentümer
+    ["holeEigentuemer", (a) => eigentuemer.holeEigentuemer(a, f.F.id)],
+    ["holeEigentuemerSteuerId", (a) => eigentuemer.holeEigentuemerSteuerId(a, b.eigen.E.id)],
+    ["legeEigentuemerAn", (a) => eigentuemer.legeEigentuemerAn(a, { name: "X", anschrift: "X" })],
+    ["aendereEigentuemer", (a) => eigentuemer.aendereEigentuemer(a, b.eigen.E.id, 1, { name: "X", anschrift: "X" })],
+    ["loescheEigentuemer", (a) => eigentuemer.loescheEigentuemer(a, f.F.id)],
+    ["holeEigentumAmOrt", (a) => eigentum.holeEigentumAmOrt(a, { wohnungId: f.w2.id })],
+    ["setzeEigentumsanteile", (a) => eigentum.setzeEigentumsanteile(a, { wohnobjektId: b.eigen.o1.id }, "", [{ eigentuemerId: b.eigen.E.id, anteil: "100" }])],
+    // Exposé und Energieausweis
+    ["holeExpose", (a) => expose.holeExpose(a, f.w2.id)],
+    ["speichereExpose", (a) => expose.speichereExpose(a, f.w2.id, 1, { ueberschrift: "X" })],
+    ["fuegeExposeDateiHinzu", (a) => expose.fuegeExposeDateiHinzu(a, f.w2.id, "FOTO", bild)],
+    ["entferneExposeDatei", (a) => expose.entferneExposeDatei(a, f.w2.id, f.dokW2.id)],
+    ["erzeugeExposePdf", (a) => expose.erzeugeExposePdf(a, f.w2.id)],
+    ["holeEnergieausweis", (a) => energieausweise.holeEnergieausweis(a, f.ea.id)],
+    ["legeEnergieausweisAn", (a) => energieausweise.legeEnergieausweisAn(a, { wohnungId: f.w2.id })],
+    ["legeEnergieausweisAn (Hülle)", (a) => energieausweise.legeEnergieausweisAn(a, { wohnobjektId: b.eigen.o3.id, art: "BEDARF" })],
+    ["aendereEnergieausweis", (a) => energieausweise.aendereEnergieausweis(a, f.ea.id, 1, { art: "VERBRAUCH" })],
+    ["loescheEnergieausweis", (a) => energieausweise.loescheEnergieausweis(a, f.ea.id)],
+    // Mieterportal: nur für Mieter-Konten
+    ["erlaubteMietverhaeltnisse", (a) => mieterportal.erlaubteMietverhaeltnisse(a)],
+    ["listeMeineMietverhaeltnisse", (a) => mieterportal.listeMeineMietverhaeltnisse(a)],
+    ["holeMeinMietverhaeltnis", (a) => mieterportal.holeMeinMietverhaeltnis(a, f.mv2.id)],
+    ["listeMeineDokumente", (a) => mieterportal.listeMeineDokumente(a, f.mv2.id)],
+    ["listeMeineAbrechnungen", (a) => mieterportal.listeMeineAbrechnungen(a, f.mv2.id)],
+    ["holeMeineAbrechnung", (a) => mieterportal.holeMeineAbrechnung(a, f.mv2.id, f.nebenkosten.id)],
+    ["listeMeineKontakte", (a) => mieterportal.listeMeineKontakte(a, f.mv2.id)],
+    ["holeMeineVermieter", (a) => mieterportal.holeMeineVermieter(a, f.mv2.id)],
+    ["ladeMeineDokumentDatei", (a) => mieterportal.ladeMeineDokumentDatei(a, f.dokMv.id)],
+    ["listeMeineUebergaben", (a) => mieterportalUebergaben.listeMeineUebergaben(a, f.mv2.id)],
+    ["holeMeineUebergabe", (a) => mieterportalUebergaben.holeMeineUebergabe(a, f.mv2.id, f.up.id)],
+    ["ladeMeinUebergabeFoto", (a) => mieterportalUebergaben.ladeMeinUebergabeFoto(a, f.up.id, f.foto.id)],
+    ["ladeMeineUebergabeUnterschrift", (a) => mieterportalUebergaben.ladeMeineUebergabeUnterschrift(a, f.up.id, "mieter")],
+  ];
+}
+
+/** Listen, Summen, Auswahl und Suche: müssen gelingen und dürfen nichts Fremdes enthalten. */
+function listenAufrufe(b: Pruefbestand): Aufruf[] {
+  const e = b.eigen;
+  return [
+    ["listeHausverwaltungen", (a) => hausverwaltungen.listeHausverwaltungen(a)],
+    ["holeHausverwaltung (Hülle: fremde Objekte nicht genannt)", (a) => hausverwaltungen.holeHausverwaltung(a, e.hvMisch.id)],
+    ["listeWohnobjekte", (a) => wohnobjekte.listeWohnobjekte(a)],
+    ["holeWohnobjekt (Hülle)", (a) => wohnobjekte.holeWohnobjekt(a, e.o3.id)],
+    ["listeWohnungen", (a) => wohnungen.listeWohnungen(a)],
+    ["listeWohnungen (Hülle)", (a) => wohnungen.listeWohnungen(a, { wohnobjektId: e.o3.id })],
+    ["listeWohnungenMitMietern", (a) => wohnungen.listeWohnungenMitMietern(a)],
+    ["holeWohnung (eigene Einheit in der Hülle)", (a) => wohnungen.holeWohnung(a, e.w3a.id)],
+    ["listeSelbstnutzungen", (a) => selbstnutzungen.listeSelbstnutzungen(a)],
+    ["listeSelbstnutzungen (fremde Einheit: leer)", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.fremd.w3b.id })],
+    ["listeMietverhaeltnisse", (a) => mietverhaeltnisse.listeMietverhaeltnisse(a)],
+    ["listeKontakte (Hülle)", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: e.o3.id })],
+    ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, {})],
+    ["listeDokumenteGefiltert (Hülle mit Untergeordneten)", (a) => dokumente.listeDokumenteGefiltert(a, { ort: { art: "wohnobjekt", id: e.o3.id }, mitUntergeordneten: true })],
+    ["listeOrte", (a) => dokumente.listeOrte(a)],
+    ["listeAbrechnungen", (a) => abrechnungen.listeAbrechnungen(a, {})],
+    ["listeOffeneAbrechnungen", (a) => abrechnungen.listeOffeneAbrechnungen(a)],
+    ["listeApiKeys", (a) => apiKeys.listeApiKeys(a)],
+    ["ladeKennzahlen", (a) => uebersicht.ladeKennzahlen(a)],
+    ["listeEmails", (a) => emails.listeEmails(a)],
+    ["neuesteEmails", (a) => emails.neuesteEmails(a)],
+    ["listeDarlehen", (a) => darlehen.listeDarlehen(a)],
+    ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a)],
+    ["listeBuchungen", (a) => buchungen.listeBuchungen(a)],
+    ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
+    ["finanzAuswahl (fremder Ort: leer)", (a) => finanzAuswahl.finanzAuswahl(a, { art: "wohnung", id: b.fremd.w2.id })],
+    ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
+    ["ladeSteuerReport (eigener Eigentümer)", (a) => steuerReport.ladeSteuerReport(a, 2024, e.E.id)],
+    ["finanzJahre", (a) => steuerReport.finanzJahre(a, new Date("2026-06-01"))],
+    ["belegJahre", (a) => belege.belegJahre(a, { art: "gesamt" }, "angefallen")],
+    ["belegBereiche", (a) => belege.belegBereiche(a)],
+    ["ladeJahresmappe (gesamt, steuerlich)", (a) => belege.ladeJahresmappe(a, mappe({ art: "gesamt" }))],
+    ["ladeJahresmappe (gesamt, angefallen)", (a) => belege.ladeJahresmappe(a, mappe({ art: "gesamt" }, "angefallen"))],
+    ["ladeJahresmappe (Hülle)", (a) => belege.ladeJahresmappe(a, mappe({ art: "wohnobjekt", id: e.o3.id }))],
+    ["bereiteBelegExportVor (gesamt)", (a) => belege.bereiteBelegExportVor(a, mappe({ art: "gesamt" }), "zip")],
+    ["listeEingang", (a) => eingang.listeEingang(a)],
+    ["zaehleEingang", (a) => eingang.zaehleEingang(a)],
+    ["listeAufgaben", (a) => aufgaben.listeAufgaben(a)],
+    ["aufgabenAuswahl", (a) => aufgaben.aufgabenAuswahl(a)],
+    ["aufgabenAuswahl (eigene Einheit in der Hülle)", (a) => aufgaben.aufgabenAuswahl(a, { art: "wohnung", id: e.w3a.id })],
+    ["listeVertraege", (a) => vertraege.listeVertraege(a, {})],
+    ["listeVertraege (übergreifend)", (a) => vertraege.listeVertraege(a, { uebergreifend: true })],
+    // Die Antwort wiederholt die Anfrage; geprüft werden die Treffer.
+    ["suche (Marke)", (a) => suche.suche(a, { q: MARKE }).then((r) => r.gruppen)],
+    ["suche (Mieter)", (a) => suche.suche(a, { q: "Zacharias", anzahl: 50 })],
+    ["suche (Fritz)", (a) => suche.suche(a, { q: "Fritz" })],
+    ["suche (Hülle als Ort)", (a) => suche.suche(a, { q: "Misch", ort: { art: "wohnobjekt", id: e.o3.id } })],
+    ["listeEigentuemer", (a) => eigentuemer.listeEigentuemer(a)],
+    ["holeEigentuemer (eigener)", (a) => eigentuemer.holeEigentuemer(a, e.E.id)],
+    ["eigentuemerFilter (fremder)", (a) => eigentum.eigentuemerFilter(a, b.fremd.F.id)],
+    ["holeEigentumAmOrt (Hülle)", (a) => eigentum.holeEigentumAmOrt(a, { wohnobjektId: e.o3.id })],
+    ["holeEigentumAmOrt (eigene Einheit in der Hülle)", (a) => eigentum.holeEigentumAmOrt(a, { wohnungId: e.w3a.id })],
+    ["listeExposes", (a) => expose.listeExposes(a)],
+    ["listeEnergieausweise", (a) => energieausweise.listeEnergieausweise(a)],
+    ["vermieterZustand", (a) => vermieterangaben.vermieterZustand(a)],
+    ["meinZugang", (a) => zugang.meinZugang(a)],
+  ];
+}
+
+async function ergebnisVon(aufruf: () => Promise<unknown>): Promise<{ ok: true; wert: unknown } | { ok: false; fehler: unknown }> {
+  try {
+    return { ok: true, wert: await aufruf() };
+  } catch (fehler) {
+    return { ok: false, fehler };
+  }
+}
+
+describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht in den Diensten (Datenbank)", () => {
+  const n = mitNutzern();
+
+  async function aufbau() {
+    const b = await bauePruefbestand(n.admin.sitzung);
+    // Ein eigener Eintrag im Eingang (zum Zuordnen an ein fremdes Ziel) und ein fremder API-Key.
+    await eingang.legeInEingangAb(b.erna, [txt("eigen.txt", "eigen")], { titel: "Eigener Eingang" });
+    await apiKeys.legeApiKeyAn(n.admin.sitzung, { name: "Admin-Key", scope: "READ" });
+    return b;
+  }
+
+  it("Fremdes wird abgelehnt (404/403/400), ohne AuditLog-Eintrag und ohne Änderung", async () => {
+    const b = await aufbau();
+    const ernaKey = ernaAkteur(b.ernaId, "key");
+    const aufrufe = fremdeAufrufe(b, ernaKey);
+    expect(aufrufe.length).toBeGreaterThan(180);
+    const vorher = { audit: await db.auditLog.count(), stand: await fingerabdruck() };
+    const durchgelassen: string[] = [];
+    for (const [name, aufruf] of aufrufe) {
+      const r = await ergebnisVon(() => aufruf(ernaAkteur(b.ernaId)));
+      if (r.ok) durchgelassen.push(`${name}: gelang`);
+      else if (!(r.fehler instanceof ZugriffsFehler) || ![400, 403, 404].includes(r.fehler.status)) durchgelassen.push(`${name}: ${String(r.fehler)}`);
+      else if (r.fehler.message.includes(MARKE) || fremdesIn(r.fehler, b.fremdeIds).length > 0) durchgelassen.push(`${name}: Meldung verrät Fremdes`);
+    }
+    expect(durchgelassen).toEqual([]);
+    expect(await db.auditLog.count()).toBe(vorher.audit);
+    expect(await fingerabdruck()).toBe(vorher.stand);
+  });
+
+  it("Listen, Summen, Auswahl und Suche enthalten nichts Fremdes", async () => {
+    const b = await aufbau();
+    const funde: string[] = [];
+    for (const [name, aufruf] of listenAufrufe(b)) {
+      const r = await ergebnisVon(() => aufruf(ernaAkteur(b.ernaId)));
+      if (!r.ok) funde.push(`${name}: ${String(r.fehler)}`);
+      else {
+        const fremd = fremdesIn(r.wert, b.fremdeIds);
+        if (fremd.length > 0) funde.push(`${name}: ${fremd.join(", ")} in ${JSON.stringify(r.wert).slice(0, 3000)}`);
+      }
+    }
+    expect(funde).toEqual([]);
+  });
+
+  it("dieselben Listen für ADMIN und uneingeschränkte Bearbeiter enthalten das Fremde (Gegenprobe)", async () => {
+    const b = await aufbau();
+    const leer: string[] = [];
+    for (const [name, aufruf] of listenAufrufe(b).filter(([x]) => /^(listeWohnobjekte|listeBuchungen|listeDokumenteGefiltert|suche \(Marke\)|ladeKennzahlen)$/.test(x))) {
+      for (const a of [n.admin.sitzung, n.editor.sitzung]) {
+        const wert = await aufruf(a);
+        if (fremdesIn(wert, b.fremdeIds).length === 0 && name !== "ladeKennzahlen") leer.push(`${name} (${a.nutzer.rolle})`);
+      }
+    }
+    expect(leer).toEqual([]);
+    expect((await uebersicht.ladeKennzahlen(n.editor.sitzung)).wohnobjekte).toBe(3);
+    expect((await uebersicht.ladeKennzahlen(ernaAkteur(b.ernaId))).wohnobjekte).toBe(2);
+  });
+});
+
+// Vollständigkeit: Jede exportierte Funktion der Dienste steht oben in einem Aufruf (`modul.name(`) oder hier als
+// begründete Ausnahme. Läuft ohne Datenbank (liest nur Quelltext). Positive Fälle stehen in sicht-positiv.db.test.ts.
+const DIENSTE = join(process.cwd(), "src/server/dienste");
+
+/** Ganze Dateien ohne ortsbezogene Dienstfunktionen. */
+const AUSNAHME_DATEIEN: Record<string, string> = {
+  "test-hilfe.ts": "Testhilfe",
+  "mieter-test-hilfe.ts": "Testhilfe",
+  "finanz-test-hilfe.ts": "Testhilfe",
+  "sicht-test-hilfe.ts": "Testhilfe",
+  "test-pdf.ts": "Testhilfe",
+  "schemata.ts": "reine Eingabeprüfung (zod)",
+  "dokument-schemata.ts": "reine Eingabeprüfung (zod)",
+  "finanz-schemata.ts": "reine Eingabeprüfung (zod)",
+  "zaehler-schemata.ts": "reine Eingabeprüfung (zod)",
+  "uebergabe-schemata.ts": "reine Eingabeprüfung (zod)",
+  "expose-schemata.ts": "reine Eingabeprüfung (zod)",
+  "audit-filter.ts": "reine Filter-/Anzeigefunktionen; die AuditLog-Ansicht ist nur ADMIN (oben geprüft)",
+  "aufgaben-filter.ts": "reine Filterfunktionen; den Bereich hängt aufgaben.ts an",
+  "buchung-filter.ts": "reine Filterfunktionen; den Bereich hängt buchungen.ts an",
+  "finanz-ort.ts": "Ort lesen/prüfen innerhalb der Finanz-Dienste, die vorher den Bereich prüfen",
+  "gemeinsam.ts": "allgemeine Prüfhilfen (Version, Löschbarkeit)",
+  "nutzer-regeln.ts": "reine Regeln",
+  "uebergabe-gemeinsam.ts": "Hilfen der Übergabe-Dienste (Bereichsprüfung verlangeProtokollOrt), die oben über die Dienste geprüft werden",
+  "konto.ts": "eigenes Konto (Passwort, zweiter Faktor): ohne Ort",
+  "rechtliches.ts": "öffentliche Rechtsseiten: nur Betreiber-Angaben, ohne Ort",
+};
+
+/** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind oder nichts Ortsbezogenes liefern. */
+const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "belege.ts:exportUmfang": "reine Rechnung über eine bereits geladene (geprüfte) Mappe",
+  "belegung.ts:pruefeBelegung": "Transaktionshilfe nach der Bereichsprüfung (Mietverhältnisse, Selbstnutzungen)",
+  "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
+  "api-keys.ts:legeApiKeyAn": "eigener Key ohne Ort; der Key erbt die Einschränkung (Test in sicht-positiv.db.test.ts)",
+  "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt den Akteur (Einschränkung aus der Einladung, Test sicht-positiv)",
+  "api-keys.ts:akteurAusApiKeyId": "erzeugt den Akteur aus dem Key der Upload-Adresse (wie pruefeApiKey)",
+  "upload-adressen.ts:loeseUploadAdresseEin": "Einlösen per Token: Akteur aus dem Key neu, dann legeHochgeladeneDateiAb (oben geprüft)",
+  "dokumente.ts:sperreDatei": "Transaktionshilfe",
+  "dokumente.ts:verlangeDokumentImBereich": "die Bereichsprüfung selbst (über die Dienste oben geprüft)",
+  "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",
+  "dokumente.ts:erzeugeDokument": "Transaktionshilfe; prüft das Ziel selbst (über legeDokumentAn und ordneEingangZu oben geprüft)",
+  "dokumente.ts:raeumeDateiAuf": "Aufräumen verwaister Dateien, kein Akteur",
+  "dokumente.ts:loescheDokumentInTx": "Transaktionshilfe von loescheDokument (geprüft)",
+  "dokumente.ts:legeEmailAnhangAb": "nur aus dem E-Mail-Abruf des Workers (SYSTEM)",
+  "eingang.ts:darfEingang": "reine Rechte-Abfrage für die Navigation",
+  "eingang.ts:legeInEingangAb": "eigener Eingang ohne Ort (im Aufbau aufgerufen)",
+  "eingang.ts:raeumeEingangAuf": "Aufräumjob des Workers, kein Akteur",
+  "email-regeln.ts:leseZiel": "reine Eingabeprüfung",
+  "emails.ts:emailBedingung": "reine Filterfunktion; den Bereich hängt listeEmails an",
+  "emails.ts:haengeAnhaengeUm": "Transaktionshilfe von ordneEmailZu (geprüft)",
+  "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
+  "hausverwaltungen.ts:legeHausverwaltungAn": "Anlegen ohne Ort ist erlaubt (Test in sicht-positiv.db.test.ts)",
+  "kontakte.ts:leseKontaktOrt": "reine Eingabeprüfung",
+  "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",
+  "mieterportal.ts:sichtbaresDokument": "reine Filterfunktion des Mieterportals",
+  "wohnobjekte.ts:legeWohnobjektAn": "eigenes neues Objekt ist erlaubt (Test in sicht-positiv.db.test.ts)",
+  "wohnobjekte.ts:legeHausAn": "eigenes neues Haus ist erlaubt (Test in sicht-positiv.db.test.ts)",
+  "uebergabe-ansicht.ts:protokollAnsicht": "reine Umformung",
+  "uebergabe-dateien.ts:pruefeFoto": "reine Dateiprüfung",
+  "uebergabe-pdf.ts:setzeProtokollPdf": "Hilfe von schliesseUebergabeAb (geprüft)",
+  "uebergabe-pdf.ts:legeProtokollPdfAb": "Transaktionshilfe (geprüft)",
+  "uebergabeprotokolle.ts:ladeProtokoll": "Ladehilfe nach der Bereichsprüfung",
+  "vertraege.ts:leseVertragsOrt": "reine Eingabeprüfung",
+  "vertraege.ts:vertragsOrtVon": "reine Umformung",
+  "vertraege.ts:leseVertragsFilter": "reine Eingabeprüfung",
+  "zaehlerstaende.ts:sperreZaehler": "Transaktionshilfe",
+  "zugang.ts:schreibeZugang": "Transaktionshilfe von setzeZugang und ladeEin (nur ADMIN, geprüft)",
+};
+
+function exportierteFunktionen(quelltext: string): string[] {
+  const muster = /^export (?:async )?function\s+(\w+)|^export const (\w+)\s*=\s*(?:async\s*)?(?:\(|function)/gm;
+  return [...quelltext.matchAll(muster)].map((t) => t[1] ?? t[2]);
+}
+
+describe("Sicht-Test vollständig", () => {
+  const dateien = readdirSync(DIENSTE).filter((d) => d.endsWith(".ts") && !d.endsWith(".test.ts"));
+  const test = readFileSync(join(DIENSTE, "sicht-rechte.db.test.ts"), "utf8");
+
+  it("jede exportierte Funktion der Dienste wird mit fremden Daten aufgerufen oder steht begründet in einer Ausnahme", () => {
+    const fehlend: string[] = [];
+    for (const datei of dateien) {
+      if (AUSNAHME_DATEIEN[datei]) continue;
+      for (const name of exportierteFunktionen(readFileSync(join(DIENSTE, datei), "utf8"))) {
+        if (AUSNAHME_FUNKTIONEN[`${datei}:${name}`]) continue;
+        if (!new RegExp(`\\.${name}\\(`).test(test)) fehlend.push(`${datei}:${name}`);
+      }
+    }
+    expect(fehlend).toEqual([]);
+  });
+
+  it("die Ausnahmelisten nennen nur vorhandene Dateien und Funktionen", () => {
+    const veraltet = Object.keys(AUSNAHME_DATEIEN).filter((d) => !dateien.includes(d));
+    for (const schluessel of Object.keys(AUSNAHME_FUNKTIONEN)) {
+      const [datei, name] = schluessel.split(":");
+      if (!dateien.includes(datei) || !exportierteFunktionen(readFileSync(join(DIENSTE, datei), "utf8")).includes(name)) veraltet.push(schluessel);
+    }
+    expect(veraltet).toEqual([]);
+  });
+});

@@ -56,6 +56,7 @@ import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
 import * as zaehler from "./zaehler";
 import * as zaehlerstaende from "./zaehlerstaende";
+import * as zugang from "./zugang";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
@@ -339,6 +340,12 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeEnergieausweisAn", (a) => energieausweise.legeEnergieausweisAn(a, { wohnungId: b.wohnungB.id })],
       ["aendereEnergieausweis", (a) => energieausweise.aendereEnergieausweis(a, ea.id, 1, { art: "VERBRAUCH" })],
       ["loescheEnergieausweis", (a) => energieausweise.loescheEnergieausweis(a, ea.id)],
+      // Paket „zugang“
+      ["holeZugang", (a) => zugang.holeZugang(a, n.editor.email)],
+      ["setzeZugang", (a) => zugang.setzeZugang(a, n.editor.email, 1, { eingeschraenkt: true })],
+      ["zugaengeDesEigentuemers", (a) => zugang.zugaengeDesEigentuemers(a, eig.id)],
+      ["personenMitZugriff", (a) => zugang.personenMitZugriff(a, b.objekt.id)],
+      ["meinZugang", (a) => zugang.meinZugang(a)],
     ];
     return { m, aufrufe };
   }
@@ -389,6 +396,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "test-hilfe.ts": "Testhilfe",
   "mieter-test-hilfe.ts": "Testhilfe",
   "finanz-test-hilfe.ts": "Testhilfe",
+  "sicht-test-hilfe.ts": "Testhilfe",
   "test-pdf.ts": "Testhilfe",
   "schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "dokument-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
@@ -418,6 +426,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "upload-adressen.ts:loeseUploadAdresseEin":
     "Einlösen per Token ohne Akteur; der Akteur wird aus dem Key der Anforderung neu aufgebaut, die Dienste prüfen erneut (Test upload-adressen.db.test.ts)",
   "dokumente.ts:sperreDatei": "Transaktionshilfe",
+  "dokumente.ts:verlangeDokumentImBereich": "Bereichsprüfung (Paket „zugang“) innerhalb der geprüften Dienste",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",
   "dokumente.ts:erzeugeDokument": "Transaktionshilfe der geprüften Dienste (legeDokumentAn, Eingang, E-Mail)",
   "dokumente.ts:raeumeDateiAuf": "Aufräumen verwaister Dateien, kein Akteur",
@@ -443,6 +452,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "vertraege.ts:vertragsOrtVon": "reine Umformung",
   "vertraege.ts:leseVertragsFilter": "reine Eingabeprüfung",
   "zaehlerstaende.ts:sperreZaehler": "Transaktionshilfe",
+  "zugang.ts:schreibeZugang": "Transaktionshilfe von setzeZugang und ladeEin (nur ADMIN, geprüft)",
 };
 
 /** Exportierte Funktionen einer Datei (`export [async] function name` und `export const name = [async] (`). */
