@@ -80,6 +80,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Auswertungen je Eigentümer (Steuer-Report, Jahresmappe, künftige) rechnen nur über `auswertungsAnteile` und `centFuer`/`teileCent` (`src/lib/eigentum.ts`), nie mit eigener Anteils- oder Rundungslogik.
 - Wem ein Ort gehört, bestimmt nur `src/server/eigentum/wirksam.ts`; Dokumente nennen Vermieter nur über `vermieterDerEinheit`.
 - Geheimnisse in Fachtabellen (z. B. die Steuer-ID eines Eigentümers) liegen verschlüsselt über secret-box mit eigenem Zweck, fehlen in Listen, REST/MCP, Suche und AuditLog; ein Test belegt das.
+- Wer was sieht, bestimmt nur `src/server/access/sicht.ts`: Dienste filtern und prüfen nur mit dessen Bausteinen, nie mit eigener Bereichslogik. Jede neue Dienstfunktion kommt in `sicht-rechte.db.test.ts` (mit fremden Daten); neue Arten und MCP-Werkzeuge prüft `sicht-schnittstellen.db.test.ts` automatisch.
+- Verweise in Antworten (Titel, Namen, Betreff verknüpfter Einträge) nur ausgeben, wenn der Verweis selbst im Bereich der Person liegt.
+- Ein `Akteur`-Objekt entsteht je Anfrage neu; Akteure nie über Anfragen hinweg aufheben (der Bereich ist am Objekt zwischengespeichert).
 - Aufträge an Sub-Agenten nennen ausdrücklich, welche verbundenen Zugänge zu laufenden Systemen (MCP-Server, REST) tabu sind; ohne Nennung gilt: keine.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
