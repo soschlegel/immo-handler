@@ -1,6 +1,7 @@
-import { NichtGefundenFehler } from "@/server/access/fehler";
+import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { hausverwaltungBedingung, ladeSicht, undBereich, wohnobjektBedingung } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
@@ -8,20 +9,45 @@ import { hausverwaltungSchema } from "./schemata";
 
 const UNBEKANNT = "Diese Hausverwaltung gibt es nicht.";
 
+// Eingeschränkte Sicht (Paket „zugang“): sichtbar, wenn mit einem sichtbaren Wohnobjekt verknüpft (oder selbst
+// angelegt und noch ohne Objekt); ändern nur, wenn alle ihre Wohnobjekte im Bereich mit Änderungsrecht liegen;
+// fremde Objekte werden weder genannt noch gezählt.
+
 export async function listeHausverwaltungen(akteur: Akteur) {
   verlangeLesen(akteur);
+  const sicht = await ladeSicht(akteur);
+  const objekte = wohnobjektBedingung(sicht);
   return db.hausverwaltung.findMany({
+    where: hausverwaltungBedingung(sicht),
     orderBy: { name: "asc" },
-    include: { _count: { select: { wohnobjekte: true } } },
+    include: { _count: { select: { wohnobjekte: objekte ? { where: objekte } : true } } },
   });
+}
+
+/** Wirft 404 außerhalb des Bereichs, 403, wenn nur lesbar. Uneingeschränkt: keine Abfrage. */
+async function verlangeHausverwaltung(akteur: Akteur, id: string, recht: "lesen" | "aendern") {
+  const sicht = await ladeSicht(akteur);
+  if (!sicht.bereich) return;
+  const treffer = (r: "lesen" | "aendern") =>
+    db.hausverwaltung.count({ where: undBereich({ id }, hausverwaltungBedingung(sicht, r)) }).then((n) => n > 0);
+  if (await treffer(recht)) return;
+  if (recht === "lesen" || !(await treffer("lesen"))) throw new NichtGefundenFehler(UNBEKANNT);
+  throw new VerbotenFehler("Diese Hausverwaltung betreut auch Objekte außerhalb Ihres Bereichs und ist für Sie nur lesbar.");
 }
 
 export async function holeHausverwaltung(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
+  await verlangeHausverwaltung(akteur, id, "lesen");
+  const sicht = await ladeSicht(akteur);
+  const einheiten = sicht.bereich ? { where: { id: { in: [...sicht.bereich.wohnungen.lesen] } } } : true;
   const hv = await db.hausverwaltung.findUnique({
     where: { id },
     include: {
-      wohnobjekte: { orderBy: { name: "asc" }, include: { _count: { select: { wohnungen: true } } } },
+      wohnobjekte: {
+        where: wohnobjektBedingung(sicht),
+        orderBy: { name: "asc" },
+        include: { _count: { select: { wohnungen: einheiten } } },
+      },
     },
   });
   if (!hv) throw new NichtGefundenFehler(UNBEKANNT);
@@ -42,6 +68,7 @@ export async function aendereHausverwaltung(akteur: Akteur, id: string, baseVers
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(hausverwaltungSchema, eingabe);
+  await verlangeHausverwaltung(akteur, id, "aendern");
   return db.$transaction(async (tx) => {
     const { count } = await tx.hausverwaltung.updateMany({
       where: { id, version },

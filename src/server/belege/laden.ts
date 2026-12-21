@@ -23,11 +23,37 @@ export interface BereichInfo {
   wohnungIds: string[] | null;
   /** Mappe einer Einheit in einem Objekt mit mehreren Einheiten: Id des Objekts (Hinweis auf Buchungen am Objekt) */
   objektOhneAufteilung: string | null;
+  /** eingeschränkte Sicht: Bedingung für Buchungen (auch im Hinweis gezählt) */
+  sichtBuchung?: Prisma.BuchungWhereInput;
 }
 
 const OHNE = { kategorie: { notIn: [...OHNE_KATEGORIEN] } } satisfies Prisma.DokumentWhereInput;
 
-export async function ladeBereich(bereich: MappenBereich): Promise<BereichInfo> {
+/**
+ * Eingeschränkte Sicht (Paket „zugang“): Bedingungen aus `src/server/access/sicht.ts`, die der Dienst übergibt.
+ * Sie werden an jede Abfrage angehängt; „gesamt“ heißt dann „alles im Bereich“.
+ */
+export interface SichtFilter {
+  buchung: Prisma.BuchungWhereInput;
+  abrechnung: Prisma.AbrechnungWhereInput;
+  dokument: Prisma.DokumentWhereInput;
+  wohnungIds: string[];
+}
+
+export async function ladeBereich(bereich: MappenBereich, filter?: SichtFilter): Promise<BereichInfo> {
+  const b = await ladeBereichOhneSicht(bereich);
+  if (!filter) return b;
+  return {
+    ...b,
+    buchung: { AND: [b.buchung, filter.buchung] },
+    abrechnung: { AND: [b.abrechnung, filter.abrechnung] },
+    dokument: { AND: [b.dokument, filter.dokument] },
+    wohnungIds: (b.wohnungIds ?? filter.wohnungIds).filter((id) => filter.wohnungIds.includes(id)),
+    sichtBuchung: filter.buchung,
+  };
+}
+
+async function ladeBereichOhneSicht(bereich: MappenBereich): Promise<BereichInfo> {
   if (bereich.art === "gesamt") {
     return {
       titel: "Alle Objekte",
@@ -242,7 +268,8 @@ async function ladeHinweise(b: BereichInfo, jahr: number): Promise<string[]> {
     hinweise.push(`Selbst genutzt im Jahr: ${teile.join(", ")}. Die Beträge stehen voll in der Mappe; die Aufteilung macht der Steuer-Report.`);
   }
   if (b.objektOhneAufteilung) {
-    const anzahl = await db.buchung.count({ where: { wohnobjektId: b.objektOhneAufteilung, datum: jahrBereich(jahr) } });
+    const where = { wohnobjektId: b.objektOhneAufteilung, datum: jahrBereich(jahr) };
+    const anzahl = await db.buchung.count({ where: b.sichtBuchung ? { AND: [where, b.sichtBuchung] } : where });
     if (anzahl > 0) hinweise.push(`${anzahl} Buchung(en) am Wohnobjekt sind hier nicht enthalten (mehrere Einheiten); sie stehen in der Mappe des Objekts.`);
   }
   return hinweise;

@@ -1,6 +1,7 @@
-import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
-import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { ladeSicht, undBereich, vergesseSicht, verlangeOrt, verlangeWohnobjekt, verlangeZusatzrecht, wohnungBedingung } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { heute } from "@/lib/datum";
@@ -27,7 +28,7 @@ export async function listeWohnungen(akteur: Akteur, filter: { wohnobjektId?: st
   verlangeLesen(akteur);
   const stichtag = heute();
   const liste = await db.wohnung.findMany({
-    where: filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {},
+    where: undBereich(filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {}, wohnungBedingung(await ladeSicht(akteur))),
     orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
     include: {
       wohnobjekt: { select: { id: true, name: true } },
@@ -51,6 +52,7 @@ export async function listeWohnungenMitMietern(akteur: Akteur): Promise<Wohnungs
   verlangeLesen(akteur);
   const stichtag = heute();
   const liste = await db.wohnung.findMany({
+    where: wohnungBedingung(await ladeSicht(akteur)),
     orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
     select: {
       id: true,
@@ -86,6 +88,7 @@ export async function listeWohnungenMitMietern(akteur: Akteur): Promise<Wohnungs
 /** Einheit mit Wohnobjekt, allen Mietverhältnissen (neueste zuerst) samt Mietern und den Selbstnutzungen. */
 export async function holeWohnung(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
+  await verlangeOrt(akteur, { wohnungId: id }, "lesen", UNBEKANNT);
   const w = await db.wohnung.findUnique({
     where: { id },
     include: {
@@ -104,12 +107,14 @@ export async function holeWohnung(akteur: Akteur, id: string) {
 export async function legeWohnungAn(akteur: Akteur, wohnobjektId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(wohnungSchema, eingabe);
+  await verlangeNeueEinheit(akteur, wohnobjektId);
   try {
     return await db.$transaction(async (tx) => {
       const objekt = await tx.wohnobjekt.findUnique({ where: { id: wohnobjektId }, select: { id: true } });
       if (!objekt) throw new NichtGefundenFehler("Dieses Wohnobjekt gibt es nicht.");
       const w = await tx.wohnung.create({ data: { ...zuPrisma(daten), wohnobjektId } });
       await auditEintrag(tx, akteur, "anlegen", "Wohnung", w.id, { bezeichnung: w.bezeichnung, wohnobjektId });
+      vergesseSicht(akteur);
       return w;
     });
   } catch (fehler) {
@@ -118,11 +123,26 @@ export async function legeWohnungAn(akteur: Akteur, wohnobjektId: string, eingab
   }
 }
 
+/**
+ * Eingeschränkte Sicht: neue Einheiten nur in Objekten mit Änderungsrecht, und nur dort, wo sie danach sichtbar
+ * bleiben (Objekt-Anteil eines eigenen Eigentümers oder Freigabe zum Bearbeiten) – sonst gehörte sie niemandem.
+ */
+async function verlangeNeueEinheit(akteur: Akteur, wohnobjektId: string) {
+  await verlangeWohnobjekt(akteur, wohnobjektId, "aendern");
+  const b = (await ladeSicht(akteur)).bereich;
+  if (!b || b.freigaben.get(wohnobjektId) === "BEARBEITEN") return;
+  const eigen = await db.eigentumsanteil.count({ where: { wohnobjektId, eigentuemerId: { in: b.eigentuemerIds } } });
+  if (eigen === 0) {
+    throw new RegelFehler("Neue Einheiten gehen nur in Wohnobjekten, an denen Ihr Eigentümer als Ganzes beteiligt ist. Bitte an einen Administrator wenden.");
+  }
+}
+
 /** Ändert nur die übergebenen Felder (z. B. nur Stammdaten oder nur Kaufdaten). */
 export async function aendereWohnung(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = zuPrisma(pruefe(wohnungAendernSchema, eingabe));
+  await verlangeOrt(akteur, { wohnungId: id }, "aendern", UNBEKANNT);
   try {
     return await db.$transaction(async (tx) => {
       const { count } = await tx.wohnung.updateMany({
@@ -140,7 +160,7 @@ export async function aendereWohnung(akteur: Akteur, id: string, baseVersion: un
 }
 
 export async function loescheWohnung(akteur: Akteur, id: string) {
-  verlangeVerwalten(akteur);
+  await verlangeZusatzrecht(akteur, { wohnungId: id }, UNBEKANNT);
   return db.$transaction(async (tx) => {
     const w = await tx.wohnung.findUnique({
       where: { id },

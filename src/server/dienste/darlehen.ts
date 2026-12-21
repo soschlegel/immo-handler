@@ -4,6 +4,7 @@
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { darlehenSchema } from "./finanz-schemata";
@@ -20,9 +21,12 @@ const MIT_ORT = {
 /** Darlehen, optional nur eines Orts (genau dieser Ort, ohne die Wohnungen eines Wohnobjekts); nach Bank. */
 export async function listeDarlehen(akteur: Akteur, filter: { ort?: FinanzOrt } = {}) {
   verlangeLesen(akteur);
-  if (filter.ort) await pruefeFinanzOrt(db, filter.ort);
+  if (filter.ort) {
+    await pruefeFinanzOrt(db, filter.ort);
+    await verlangeOrt(akteur, finanzOrtFelder(filter.ort), "lesen", filter.ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  }
   return db.darlehen.findMany({
-    where: filter.ort ? finanzOrtFelder(filter.ort) : {},
+    where: undBereich(filter.ort ? finanzOrtFelder(filter.ort) : {}, objektOderWohnungBedingung(await ladeSicht(akteur))),
     include: MIT_ORT,
     orderBy: [{ bank: "asc" }, { erstelltAm: "asc" }],
   });
@@ -32,6 +36,7 @@ export async function holeDarlehen(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const d = await db.darlehen.findUnique({ where: { id }, include: MIT_ORT });
   if (!d) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeOrt(akteur, d, "lesen", UNBEKANNT);
   return d;
 }
 
@@ -40,6 +45,8 @@ export async function legeDarlehenAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(darlehenSchema, eingabe);
+  await pruefeFinanzOrt(db, ort);
+  await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
   return db.$transaction(async (tx) => {
     await pruefeFinanzOrt(tx, ort);
     const d = await tx.darlehen.create({ data: { ...daten, ...finanzOrtFelder(ort) } });
@@ -54,6 +61,9 @@ export async function aendereDarlehen(akteur: Akteur, id: string, baseVersion: u
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(darlehenSchema, eingabe);
   return db.$transaction(async (tx) => {
+    const alt = await tx.darlehen.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
+    if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
     const { count } = await tx.darlehen.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.darlehen.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Darlehen", id, { felder: Object.keys(daten) });
@@ -66,6 +76,7 @@ export async function loescheDarlehen(akteur: Akteur, id: string): Promise<Finan
   return db.$transaction(async (tx) => {
     const d = await tx.darlehen.findUnique({ where: { id } });
     if (!d) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, d, "aendern", UNBEKANNT);
     await tx.darlehen.delete({ where: { id } });
     const ort = finanzOrtVon(d);
     await auditEintrag(tx, akteur, "loeschen", "Darlehen", id, { ...finanzOrtFelder(ort), bank: d.bank });

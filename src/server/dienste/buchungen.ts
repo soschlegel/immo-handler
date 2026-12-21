@@ -9,6 +9,7 @@ import { steuerrelevantVorgabe } from "@/lib/finanzen";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { type BuchungFilter, buchungBedingung } from "./buchung-filter";
@@ -39,8 +40,11 @@ const MIT_BEZUG = {
  */
 export async function listeBuchungen(akteur: Akteur, f: BuchungFilter = {}) {
   verlangeLesen(akteur);
-  if (f.ort) await pruefeFinanzOrt(db, f.ort);
-  const where = buchungBedingung(f);
+  if (f.ort) {
+    await pruefeFinanzOrt(db, f.ort);
+    await verlangeOrt(akteur, finanzOrtFelder(f.ort), "lesen", f.ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  }
+  const where = undBereich(buchungBedingung(f), objektOderWohnungBedingung(await ladeSicht(akteur)));
   const proSeite = Math.min(Math.max(f.proSeite ?? PRO_SEITE, 1), 200);
   const [gesamt, gruppen] = await Promise.all([
     db.buchung.count({ where }),
@@ -65,6 +69,7 @@ export async function holeBuchung(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const b = await db.buchung.findUnique({ where: { id }, include: MIT_BEZUG });
   if (!b) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeOrt(akteur, b, "lesen", UNBEKANNT);
   return b;
 }
 
@@ -95,6 +100,8 @@ export async function legeBuchungAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(buchungSchema, eingabe);
+  await pruefeFinanzOrt(db, ort);
+  await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
   return db.$transaction(async (tx) => {
     await pruefeFinanzOrt(tx, ort);
     await pruefeBezuege(tx, ort, daten);
@@ -117,6 +124,7 @@ export async function aendereBuchung(akteur: Akteur, id: string, baseVersion: un
   return db.$transaction(async (tx) => {
     const alt = await tx.buchung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
     await pruefeBezuege(tx, finanzOrtVon(alt), daten);
     const { count } = await tx.buchung.updateMany({ where: { id, version }, data: { ...zuPrisma(daten), version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.buchung.findUnique({ where: { id } }), UNBEKANNT);
@@ -130,6 +138,7 @@ export async function loescheBuchung(akteur: Akteur, id: string): Promise<Finanz
   return db.$transaction(async (tx) => {
     const b = await tx.buchung.findUnique({ where: { id } });
     if (!b) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, b, "aendern", UNBEKANNT);
     await tx.buchung.delete({ where: { id } });
     const ort = finanzOrtVon(b);
     await auditEintrag(tx, akteur, "loeschen", "Buchung", id, {

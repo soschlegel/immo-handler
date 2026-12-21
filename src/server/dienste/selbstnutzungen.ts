@@ -5,6 +5,7 @@ import { formatiereDatum } from "@/lib/datum";
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { pruefeBelegung } from "./belegung";
@@ -21,7 +22,7 @@ const MIT_EINHEIT = {
 export async function listeSelbstnutzungen(akteur: Akteur, filter: { wohnungId?: string } = {}) {
   verlangeLesen(akteur);
   return db.selbstnutzung.findMany({
-    where: filter.wohnungId ? { wohnungId: filter.wohnungId } : {},
+    where: undBereich(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}, anWohnungBedingung(await ladeSicht(akteur))),
     orderBy: [{ beginn: "desc" }, { erstelltAm: "desc" }],
     include: MIT_EINHEIT,
   });
@@ -31,12 +32,14 @@ export async function holeSelbstnutzung(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const s = await db.selbstnutzung.findUnique({ where: { id }, include: MIT_EINHEIT });
   if (!s) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeOrt(akteur, s, "lesen", UNBEKANNT);
   return s;
 }
 
 export async function legeSelbstnutzungAn(akteur: Akteur, wohnungId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(selbstnutzungSchema, eingabe);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", "Diese Einheit gibt es nicht.");
   return db.$transaction(async (tx) => {
     await pruefeBelegung(tx, wohnungId, daten);
     const s = await tx.selbstnutzung.create({ data: { ...daten, wohnungId } });
@@ -57,6 +60,7 @@ export async function aendereSelbstnutzung(akteur: Akteur, id: string, baseVersi
   return db.$transaction(async (tx) => {
     const alt = await tx.selbstnutzung.findUnique({ where: { id }, select: { wohnungId: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
     await pruefeBelegung(tx, alt.wohnungId, daten, { selbstnutzungId: id });
     const { count } = await tx.selbstnutzung.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.selbstnutzung.findUnique({ where: { id } }), UNBEKANNT);
@@ -74,6 +78,7 @@ export async function loescheSelbstnutzung(akteur: Akteur, id: string) {
   return db.$transaction(async (tx) => {
     const s = await tx.selbstnutzung.findUnique({ where: { id } });
     if (!s) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, s, "aendern", UNBEKANNT);
     await tx.selbstnutzung.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Selbstnutzung", id, { wohnungId: s.wohnungId, beginn: formatiereDatum(s.beginn) });
     return { wohnungId: s.wohnungId };

@@ -4,6 +4,7 @@
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { grundsteuerSchema } from "./finanz-schemata";
@@ -23,9 +24,10 @@ export async function listeGrundsteuer(akteur: Akteur, filter: { wohnungId?: str
   if (filter.wohnungId) {
     const w = await db.wohnung.findUnique({ where: { id: filter.wohnungId }, select: { id: true } });
     if (!w) throw new NichtGefundenFehler("Diese Wohnung gibt es nicht.");
+    await verlangeOrt(akteur, { wohnungId: filter.wohnungId }, "lesen", "Diese Wohnung gibt es nicht.");
   }
   return db.grundsteuer.findMany({
-    where: { wohnungId: filter.wohnungId, jahr: filter.jahr },
+    where: undBereich({ wohnungId: filter.wohnungId, jahr: filter.jahr }, anWohnungBedingung(await ladeSicht(akteur))),
     include: MIT_WOHNUNG,
     orderBy: [{ jahr: "desc" }, { wohnung: { wohnobjekt: { name: "asc" } } }, { wohnung: { bezeichnung: "asc" } }],
   });
@@ -35,6 +37,7 @@ export async function holeGrundsteuer(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const g = await db.grundsteuer.findUnique({ where: { id }, include: MIT_WOHNUNG });
   if (!g) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeOrt(akteur, g, "lesen", UNBEKANNT);
   return g;
 }
 
@@ -51,6 +54,7 @@ export async function legeGrundsteuerAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const wohnungId = leseWohnungId(eingabe);
   const daten = pruefe(grundsteuerSchema, eingabe);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", "Diese Wohnung gibt es nicht.");
   try {
     return await db.$transaction(async (tx) => {
       const w = await tx.wohnung.findUnique({ where: { id: wohnungId }, select: { id: true } });
@@ -72,6 +76,9 @@ export async function aendereGrundsteuer(akteur: Akteur, id: string, baseVersion
   const daten = pruefe(grundsteuerSchema, eingabe);
   try {
     return await db.$transaction(async (tx) => {
+      const alt = await tx.grundsteuer.findUnique({ where: { id }, select: { wohnungId: true } });
+      if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+      await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
       const { count } = await tx.grundsteuer.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
       await pruefeAktualisiert(count, () => tx.grundsteuer.findUnique({ where: { id } }), UNBEKANNT);
       await auditEintrag(tx, akteur, "aendern", "Grundsteuer", id, { felder: Object.keys(daten), jahr: daten.jahr });
@@ -88,6 +95,7 @@ export async function loescheGrundsteuer(akteur: Akteur, id: string): Promise<{ 
   return db.$transaction(async (tx) => {
     const g = await tx.grundsteuer.findUnique({ where: { id } });
     if (!g) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, g, "aendern", UNBEKANNT);
     await tx.grundsteuer.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Grundsteuer", id, { wohnungId: g.wohnungId, jahr: g.jahr });
     return { wohnungId: g.wohnungId };

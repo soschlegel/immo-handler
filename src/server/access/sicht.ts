@@ -10,7 +10,7 @@ import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { db } from "@/server/db";
 import { orteDesEigentuemers } from "@/server/eigentum/wirksam";
 import { baueBereich, ortErlaubt, wohnobjektErlaubt, type AufgeloesterOrt, type Bereich, type OrtRecht } from "./bereich";
-import { NichtGefundenFehler, VerbotenFehler } from "./fehler";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "./fehler";
 import { verlangeVerwalten } from "./pruefen";
 import { darfSchreiben, type Akteur } from "./regeln";
 
@@ -105,14 +105,19 @@ async function ladeBereichAusDatenbank(akteur: Akteur): Promise<Sicht> {
 const ids = (s: Set<string>) => ({ in: [...s] });
 
 /** Verknüpft eine Bedingung mit dem Bereich: `{ AND: [basis, bereich] }`, ohne Bereich unverändert. */
-export function undBereich<W extends object>(basis: W, bereich: W | undefined): W {
-  return bereich === undefined ? basis : ({ AND: [basis, bereich] } as W);
+export function undBereich<W extends object>(basis: W, bereich: object | undefined): W {
+  return bereich === undefined ? basis : ({ AND: [basis, bereich] } as unknown as W);
 }
 
 /** Wohnobjekte: lesen = Hüllen, ändern/Zusatz = Objekte mit diesem Recht. */
 export function wohnobjektBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.WohnobjektWhereInput | undefined {
   if (!s.bereich) return undefined;
   return { id: ids(recht === "lesen" ? s.bereich.huellen : s.bereich.objekte[recht]) };
+}
+
+/** Wohnobjekte, deren Einträge am Objekt im Bereich liegen (Auswahl „am Objekt“ für Buchungen, Dokumente …). */
+export function objektEintraegeBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.WohnobjektWhereInput | undefined {
+  return s.bereich ? { id: ids(s.bereich.objekte[recht]) } : undefined;
 }
 
 /** Einheiten. */
@@ -262,4 +267,21 @@ export function verlangeUneingeschraenkt(akteur: Akteur): void {
 /** Wirft 404, wenn eine Liste von Ids nicht vollständig im Bereich liegt (z. B. Auswahl beim Export). */
 export function imBereich(bereich: Set<string> | undefined, id: string): boolean {
   return bereich === undefined || bereich.has(id);
+}
+
+/**
+ * Eigentümer eines neuen Wohnobjekts, das ein eingeschränkter Bearbeiter anlegt (bekommt 100 %): bei genau einem
+ * verknüpften Eigentümer dieser, bei mehreren der gewählte (`eigentuemerId`), ohne Eigentümer abgelehnt.
+ * Uneingeschränkt: null (Anteile setzt wie bisher nur ADMIN).
+ */
+export async function eigentuemerFuerNeuesObjekt(akteur: Akteur, gewaehlt: unknown): Promise<string | null> {
+  const s = await ladeSicht(akteur);
+  if (!s.bereich) return null;
+  const eigene = s.bereich.eigentuemerIds;
+  if (eigene.length === 0) {
+    throw new RegelFehler("Neue Wohnobjekte legen nur Personen an, die für einen Eigentümer handeln. Bitte an einen Administrator wenden.");
+  }
+  if (eigene.length === 1 && (gewaehlt === undefined || gewaehlt === null || gewaehlt === "" || gewaehlt === eigene[0])) return eigene[0];
+  if (typeof gewaehlt === "string" && eigene.includes(gewaehlt)) return gewaehlt;
+  throw new EingabeFehler({ eigentuemerId: "Bitte den Eigentümer wählen, dem das neue Wohnobjekt gehört." });
 }

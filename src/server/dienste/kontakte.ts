@@ -12,6 +12,7 @@ import { kontaktFreigabeErlaubt, MELDUNG_FREIGABE_KONTAKT } from "@/lib/mieter-f
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -26,6 +27,11 @@ export interface KontaktOrtAngabe {
 }
 
 const ORT_NAME: Record<KontaktOrt, string> = { wohnobjekt: "am Wohnobjekt", mietverhaeltnis: "am Mietverhältnis" };
+
+/** Bereich (Paket „zugang“): Kontakte am Wohnobjekt sind Einträge am Objekt, die am Mietverhältnis folgen seiner Einheit. */
+function verlangeKontaktOrt(akteur: Akteur, ort: KontaktOrtAngabe, recht: "lesen" | "aendern", meldung404: string) {
+  return verlangeOrt(akteur, ortFelder(ort), recht, meldung404);
+}
 
 function ortFelder(ort: KontaktOrtAngabe) {
   return ort.art === "wohnobjekt" ? { wohnobjektId: ort.id } : { mietverhaeltnisId: ort.id };
@@ -83,6 +89,7 @@ function pruefeRolle(rolle: KontaktRolle, ort: KontaktOrt) {
 export async function listeKontakte(akteur: Akteur, ort: KontaktOrtAngabe) {
   verlangeLesen(akteur);
   await pruefeOrt(db, ort);
+  await verlangeKontaktOrt(akteur, ort, "lesen", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Dieses Mietverhältnis gibt es nicht.");
   return sortiereKontakte(await db.kontakt.findMany({ where: ortFelder(ort) }));
 }
 
@@ -90,6 +97,7 @@ export async function holeKontakt(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const k = await db.kontakt.findUnique({ where: { id } });
   if (!k) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeKontaktOrt(akteur, ortVon(k), "lesen", UNBEKANNT);
   return k;
 }
 
@@ -100,6 +108,7 @@ export async function legeKontaktAn(akteur: Akteur, eingabe: unknown) {
   const daten = pruefe(kontaktSchema, eingabe);
   pruefeRolle(daten.rolle, ort.art);
   pruefeFreigabe(daten.fuerMieter, ort.art);
+  await verlangeKontaktOrt(akteur, ort, "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Dieses Mietverhältnis gibt es nicht.");
   return db.$transaction(async (tx) => {
     await pruefeOrt(tx, ort);
     const k = await tx.kontakt.create({ data: { ...daten, fuerMieter: daten.fuerMieter ?? false, ...ortFelder(ort) } });
@@ -116,6 +125,7 @@ export async function aendereKontakt(akteur: Akteur, id: string, baseVersion: un
   return db.$transaction(async (tx) => {
     const alt = await tx.kontakt.findUnique({ where: { id }, select: { wohnobjektId: true, mietverhaeltnisId: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeKontaktOrt(akteur, ortVon(alt), "aendern", UNBEKANNT);
     pruefeRolle(daten.rolle, ortVon(alt).art);
     pruefeFreigabe(daten.fuerMieter, ortVon(alt).art);
     const { count } = await tx.kontakt.updateMany({
@@ -134,6 +144,7 @@ export async function loescheKontakt(akteur: Akteur, id: string): Promise<Kontak
   return db.$transaction(async (tx) => {
     const k = await tx.kontakt.findUnique({ where: { id } });
     if (!k) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeKontaktOrt(akteur, ortVon(k), "aendern", UNBEKANNT);
     await tx.kontakt.delete({ where: { id } });
     const ort = ortVon(k);
     await auditEintrag(tx, akteur, "loeschen", "Kontakt", id, { ...ortFelder(ort), rolle: k.rolle, name: k.name || k.firma });

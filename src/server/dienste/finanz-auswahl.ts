@@ -5,6 +5,14 @@
 
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import {
+  anWohnungBedingung,
+  dokumentBedingung,
+  ladeSicht,
+  objektEintraegeBedingung,
+  undBereich,
+  wohnungBedingung,
+} from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { belegBedingung, type FinanzOrt } from "./finanz-ort";
 
@@ -18,11 +26,14 @@ export const MAX_BELEGE = 500;
 export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt) {
   verlangeLesen(akteur);
   const nurWohnung = ort?.art === "wohnung" ? ort.id : undefined;
+  // Eingeschränkte Sicht: nur Orte und Belege des Bereichs (Auswahl für Formulare).
+  const sicht = await ladeSicht(akteur);
+  const sichtbar = (wohnungId: string) => !sicht.bereich || sicht.bereich.wohnungen.lesen.has(wohnungId);
   const [objekte, wohnungen, mvs, dokumente, selbstnutzungen] = await Promise.all([
     ort?.art === "wohnung"
       ? Promise.resolve([])
       : db.wohnobjekt.findMany({
-          where: ort ? { id: ort.id } : {},
+          where: undBereich(ort ? { id: ort.id } : {}, objektEintraegeBedingung(sicht)),
           // zwei genügen, um „genau eine Einheit“ zu erkennen
           select: { id: true, name: true, wohnungen: { select: { id: true }, take: 2 } },
           orderBy: { name: "asc" },
@@ -30,19 +41,19 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt) {
     ort?.art === "wohnobjekt"
       ? Promise.resolve([])
       : db.wohnung.findMany({
-          where: ort ? { id: ort.id } : {},
+          where: undBereich(ort ? { id: ort.id } : {}, wohnungBedingung(sicht)),
           select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } },
           orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
         }),
     ort?.art === "wohnobjekt"
       ? Promise.resolve([])
       : db.mietverhaeltnis.findMany({
-          where: nurWohnung ? { wohnungId: nurWohnung } : {},
+          where: undBereich(nurWohnung ? { wohnungId: nurWohnung } : {}, anWohnungBedingung(sicht)),
           select: { id: true, wohnungId: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
           orderBy: { beginn: "desc" },
         }),
     db.dokument.findMany({
-      where: ort ? belegBedingung(ort) : {},
+      where: undBereich(ort ? belegBedingung(ort) : {}, dokumentBedingung(sicht)),
       select: {
         id: true,
         titel: true,
@@ -56,14 +67,15 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt) {
       take: MAX_BELEGE,
     }),
     db.selbstnutzung.findMany({
-      where: !ort ? {} : ort.art === "wohnung" ? { wohnungId: ort.id } : { wohnung: { wohnobjektId: ort.id } },
+      where: undBereich(!ort ? {} : ort.art === "wohnung" ? { wohnungId: ort.id } : { wohnung: { wohnobjektId: ort.id } }, anWohnungBedingung(sicht)),
       select: { wohnungId: true, beginn: true, ende: true },
       orderBy: { beginn: "asc" },
     }),
   ]);
   const belege = dokumente
     .map((d) => {
-      const wohnung = d.wohnungId ?? d.mietverhaeltnis?.wohnungId ?? d.abrechnung?.wohnungId ?? null;
+      const roh = d.wohnungId ?? d.mietverhaeltnis?.wohnungId ?? d.abrechnung?.wohnungId ?? null;
+      const wohnung = roh && sichtbar(roh) ? roh : null;
       const orte = [d.wohnobjektId && `wohnobjekt:${d.wohnobjektId}`, wohnung && `wohnung:${wohnung}`].filter(
         (o): o is string => Boolean(o),
       );
@@ -71,7 +83,7 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt) {
     })
     .filter((b) => b.orte.length > 0);
   return {
-    objekte: objekte.map(({ wohnungen: einheiten, ...o }) => ({ ...o, einzigeWohnungId: einheiten.length === 1 ? einheiten[0].id : null })),
+    objekte: objekte.map(({ wohnungen: einheiten, ...o }) => ({ ...o, einzigeWohnungId: einheiten.length === 1 && sichtbar(einheiten[0].id) ? einheiten[0].id : null })),
     wohnungen,
     mvs,
     belege,

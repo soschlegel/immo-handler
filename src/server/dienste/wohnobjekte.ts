@@ -4,6 +4,16 @@ import { nutzungAm } from "@/lib/nutzung";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import {
+  eigentuemerFuerNeuesObjekt,
+  hausverwaltungBedingung,
+  ladeSicht,
+  undBereich,
+  vergesseSicht,
+  verlangeWohnobjekt,
+  wohnobjektBedingung,
+  wohnungBedingung,
+} from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
@@ -15,11 +25,14 @@ const UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 export async function listeWohnobjekte(akteur: Akteur) {
   verlangeLesen(akteur);
   const stichtag = heute();
+  const sicht = await ladeSicht(akteur);
   const liste = await db.wohnobjekt.findMany({
+    where: wohnobjektBedingung(sicht),
     orderBy: { name: "asc" },
     include: {
       hausverwaltung: { select: { id: true, name: true } },
       wohnungen: {
+        where: wohnungBedingung(sicht),
         select: {
           id: true,
           art: true,
@@ -44,12 +57,17 @@ export async function listeWohnobjekte(akteur: Akteur) {
 /** Wohnobjekt mit Hausverwaltung, Kontakten und Wohnungen; je Wohnung das aktuelle Mietverhältnis (oder null). */
 export async function holeWohnobjekt(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
+  await verlangeWohnobjekt(akteur, id, "lesen", UNBEKANNT);
+  const sicht = await ladeSicht(akteur);
+  // Hülle (nur einzelne Einheiten gehören ihm): Kontakte am Objekt sind Einträge am Objekt und bleiben verborgen.
+  const eintraegeLesbar = !sicht.bereich || sicht.bereich.objekte.lesen.has(id);
   const w = await db.wohnobjekt.findUnique({
     where: { id },
     include: {
       hausverwaltung: { select: { id: true, name: true } },
-      kontakte: true,
+      kontakte: eintraegeLesbar ? true : { where: { id: { in: [] } } },
       wohnungen: {
+        where: wohnungBedingung(sicht),
         orderBy: { bezeichnung: "asc" },
         include: {
           mietverhaeltnisse: {
@@ -76,19 +94,33 @@ export async function holeWohnobjekt(akteur: Akteur, id: string) {
   };
 }
 
-async function pruefeHausverwaltung(tx: Tx, hausverwaltungId: string | null) {
+/** Die Hausverwaltung muss es geben und (eingeschränkte Sicht) für den Akteur sichtbar sein. */
+async function pruefeHausverwaltung(tx: Tx, akteur: Akteur, hausverwaltungId: string | null) {
   if (!hausverwaltungId) return;
-  const hv = await tx.hausverwaltung.findUnique({ where: { id: hausverwaltungId }, select: { id: true } });
+  const bereich = hausverwaltungBedingung(await ladeSicht(akteur));
+  const hv = await tx.hausverwaltung.findFirst({ where: undBereich({ id: hausverwaltungId }, bereich), select: { id: true } });
   if (!hv) throw new EingabeFehler({ hausverwaltungId: "Diese Hausverwaltung gibt es nicht." });
 }
+
+/** Eingeschränkte Bearbeiter (Paket „zugang“): das neue Objekt gehört in derselben Transaktion zu 100 % ihrem Eigentümer. */
+async function gibEigentum(tx: Tx, akteur: Akteur, eigentuemerId: string | null, wohnobjektId: string) {
+  if (!eigentuemerId) return;
+  await tx.eigentumsanteil.create({ data: { eigentuemerId, wohnobjektId, anteilProzent: "100" } });
+  await auditEintrag(tx, akteur, "anteile-setzen", "Wohnobjekt", wohnobjektId, { anteile: [{ eigentuemerId, prozent: "100.00" }], grund: "neues Objekt" });
+  vergesseSicht(akteur);
+}
+
+const eigentuemerWahl = (eingabe: unknown) => (typeof eingabe === "object" && eingabe !== null ? (eingabe as Record<string, unknown>).eigentuemerId : undefined);
 
 export async function legeWohnobjektAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(wohnobjektSchema, eingabe);
+  const eigentuemerId = await eigentuemerFuerNeuesObjekt(akteur, eigentuemerWahl(eingabe));
   return db.$transaction(async (tx) => {
-    await pruefeHausverwaltung(tx, daten.hausverwaltungId);
+    await pruefeHausverwaltung(tx, akteur, daten.hausverwaltungId);
     const w = await tx.wohnobjekt.create({ data: daten });
     await auditEintrag(tx, akteur, "anlegen", "Wohnobjekt", w.id, { name: w.name });
+    await gibEigentum(tx, akteur, eigentuemerId, w.id);
     return w;
   });
 }
@@ -100,6 +132,7 @@ export async function legeWohnobjektAn(akteur: Akteur, eingabe: unknown) {
 export async function legeHausAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const d = pruefe(hausSchema, eingabe);
+  const eigentuemerId = await eigentuemerFuerNeuesObjekt(akteur, eigentuemerWahl(eingabe));
   return db.$transaction(async (tx) => {
     const objekt = await tx.wohnobjekt.create({
       data: { name: d.name, strasse: d.strasse, plz: d.plz, ort: d.ort, baujahr: d.baujahr, notiz: d.notiz, weg: false },
@@ -120,6 +153,7 @@ export async function legeHausAn(akteur: Akteur, eingabe: unknown) {
       const s = await tx.selbstnutzung.create({ data: { wohnungId: haus.id, beginn: d.selbstGenutztAb } });
       await auditEintrag(tx, akteur, "anlegen", "Selbstnutzung", s.id, { wohnungId: haus.id });
     }
+    await gibEigentum(tx, akteur, eigentuemerId, objekt.id);
     return { wohnobjekt: objekt, wohnung: haus };
   });
 }
@@ -128,8 +162,9 @@ export async function aendereWohnobjekt(akteur: Akteur, id: string, baseVersion:
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(wohnobjektSchema, eingabe);
+  await verlangeWohnobjekt(akteur, id, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
-    await pruefeHausverwaltung(tx, daten.hausverwaltungId);
+    await pruefeHausverwaltung(tx, akteur, daten.hausverwaltungId);
     const { count } = await tx.wohnobjekt.updateMany({
       where: { id, version },
       data: { ...daten, version: { increment: 1 } },

@@ -14,8 +14,20 @@ import { baueEigentuemerMappe } from "@/lib/belege/eigentum";
 import { AnfrageZuGrossFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import {
+  anWohnungBedingung,
+  dokumentBedingung,
+  eigentuemerBedingung,
+  ladeSicht,
+  objektOderWohnungBedingung,
+  undBereich,
+  verlangeOrt,
+  verlangeWohnobjekt,
+  wohnobjektBedingung,
+  wohnungBedingung,
+} from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
-import { ladeBereich, ladeJahre, ladeMappenDaten } from "@/server/belege/laden";
+import { ladeBereich, ladeJahre, ladeMappenDaten, type BereichInfo } from "@/server/belege/laden";
 import { db } from "@/server/db";
 import { auswertungsAnteile } from "@/server/eigentum/wirksam";
 import { dateiVorhanden } from "@/server/speicher";
@@ -28,10 +40,27 @@ export const EXPORT_GRENZEN: Record<ExportFormat, { dateien: number; bytes: numb
   pdf: { dateien: 300, bytes: 200 * 1024 * 1024 },
 };
 
+/**
+ * Bereich der Mappe mit eingeschränkter Sicht (Paket „zugang“): gewähltes Objekt bzw. gewählte Einheit muss lesbar
+ * sein (sonst 404), alle Abfragen nur im Bereich; „gesamt“ = alles im Bereich.
+ */
+async function bereichMitSicht(akteur: Akteur, bereich: MappenBereich): Promise<BereichInfo> {
+  const s = await ladeSicht(akteur);
+  if (!s.bereich) return ladeBereich(bereich);
+  if (bereich.art === "wohnobjekt") await verlangeWohnobjekt(akteur, bereich.id, "lesen", "Wohnobjekt nicht gefunden.");
+  if (bereich.art === "wohnung") await verlangeOrt(akteur, { wohnungId: bereich.id }, "lesen", "Einheit nicht gefunden.");
+  return ladeBereich(bereich, {
+    buchung: objektOderWohnungBedingung(s) ?? {},
+    abrechnung: anWohnungBedingung(s) ?? {},
+    dokument: dokumentBedingung(s) ?? {},
+    wohnungIds: [...s.bereich.wohnungen.lesen],
+  });
+}
+
 /** Jahre mit Einträgen im Bereich in der gewählten Sicht, neueste zuerst. */
 export async function belegJahre(akteur: Akteur, bereich: MappenBereich, sicht: Sicht): Promise<number[]> {
   verlangeLesen(akteur);
-  return ladeJahre(await ladeBereich(bereich), sicht);
+  return ladeJahre(await bereichMitSicht(akteur, bereich), sicht);
 }
 
 /**
@@ -40,9 +69,12 @@ export async function belegJahre(akteur: Akteur, bereich: MappenBereich, sicht: 
  */
 export async function ladeJahresmappe(akteur: Akteur, wahl: MappenWahl): Promise<Jahresmappe> {
   verlangeLesen(akteur);
-  const eigentuemer = wahl.eigentuemer ? await db.eigentuemer.findUnique({ where: { id: wahl.eigentuemer }, select: { id: true, name: true } }) : null;
+  const sichtbar = eigentuemerBedingung(await ladeSicht(akteur));
+  const eigentuemer = wahl.eigentuemer
+    ? await db.eigentuemer.findFirst({ where: undBereich({ id: wahl.eigentuemer }, sichtbar), select: { id: true, name: true } })
+    : null;
   if (wahl.eigentuemer && !eigentuemer) throw new NichtGefundenFehler("Diesen Eigentümer gibt es nicht.");
-  const daten = await ladeMappenDaten(await ladeBereich(wahl.bereich), wahl.jahr);
+  const daten = await ladeMappenDaten(await bereichMitSicht(akteur, wahl.bereich), wahl.jahr);
   const art = { sicht: wahl.sicht, steuer: wahl.steuer, art: wahl.art };
   return eigentuemer ? baueEigentuemerMappe(daten, art, eigentuemer, await auswertungsAnteile(db)) : baueJahresmappe(daten, art);
 }
@@ -50,8 +82,10 @@ export async function ladeJahresmappe(akteur: Akteur, wahl: MappenWahl): Promise
 /** Auswahl der Bereiche (Wohnobjekte mit Einheiten) für die Seite. */
 export async function belegBereiche(akteur: Akteur) {
   verlangeLesen(akteur);
+  const s = await ladeSicht(akteur);
   return db.wohnobjekt.findMany({
-    select: { id: true, name: true, wohnungen: { select: { id: true, bezeichnung: true }, orderBy: { bezeichnung: "asc" } } },
+    where: wohnobjektBedingung(s),
+    select: { id: true, name: true, wohnungen: { where: wohnungBedingung(s), select: { id: true, bezeichnung: true }, orderBy: { bezeichnung: "asc" } } },
     orderBy: { name: "asc" },
   });
 }

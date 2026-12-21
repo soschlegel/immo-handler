@@ -2,8 +2,9 @@ import { formatiereDatum, heute } from "@/lib/datum";
 import { sortiereKontakte } from "@/lib/kontakt-rolle";
 import { endeVorBeginn, type Zeitraum } from "@/lib/zeitraum";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
+import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt, verlangeZusatzrecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { pruefeBelegung } from "./belegung";
@@ -19,11 +20,15 @@ const UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
 export async function listeMietverhaeltnisse(akteur: Akteur, filter: { wohnungId?: string; aktuell?: boolean } = {}) {
   verlangeLesen(akteur);
   const bedingung = aktuellBedingung(heute());
+  const sicht = await ladeSicht(akteur);
   return db.mietverhaeltnis.findMany({
-    where: {
-      ...(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}),
-      ...(filter.aktuell === true ? bedingung : filter.aktuell === false ? { NOT: bedingung } : {}),
-    },
+    where: undBereich(
+      {
+        ...(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}),
+        ...(filter.aktuell === true ? bedingung : filter.aktuell === false ? { NOT: bedingung } : {}),
+      },
+      anWohnungBedingung(sicht),
+    ),
     orderBy: [{ beginn: "desc" }, { erstelltAm: "desc" }],
     include: {
       wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
@@ -35,6 +40,7 @@ export async function listeMietverhaeltnisse(akteur: Akteur, filter: { wohnungId
 /** Mietverhältnis mit Wohnung, Wohnobjekt, Mietern und weiteren Kontakten. */
 export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
+  await verlangeOrt(akteur, { mietverhaeltnisId: id }, "lesen", UNBEKANNT);
   const mv = await db.mietverhaeltnis.findUnique({
     where: { id },
     include: {
@@ -128,6 +134,7 @@ async function gleicheMieterAb(tx: Tx, mietverhaeltnisId: string, neu: Mietverha
 export async function legeMietverhaeltnisAn(akteur: Akteur, wohnungId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(mietverhaeltnisSchema, eingabe);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", "Diese Einheit gibt es nicht.");
   return db.$transaction(async (tx) => {
     await pruefeUeberschneidung(tx, wohnungId, daten);
     const mv = await tx.mietverhaeltnis.create({
@@ -146,6 +153,7 @@ export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVer
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(mietverhaeltnisSchema, eingabe);
+  await verlangeOrt(akteur, { mietverhaeltnisId: id }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
     const alt = await tx.mietverhaeltnis.findUnique({ where: { id }, select: { wohnungId: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
@@ -166,6 +174,7 @@ export async function beendeMietverhaeltnis(akteur: Akteur, id: string, baseVers
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const { ende } = pruefe(beendenSchema, eingabe);
+  await verlangeOrt(akteur, { mietverhaeltnisId: id }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
     const alt = await tx.mietverhaeltnis.findUnique({ where: { id }, select: { wohnungId: true, beginn: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
@@ -184,7 +193,7 @@ export async function beendeMietverhaeltnis(akteur: Akteur, id: string, baseVers
 }
 
 export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
-  verlangeVerwalten(akteur);
+  await verlangeZusatzrecht(akteur, { mietverhaeltnisId: id }, UNBEKANNT);
   return db.$transaction(async (tx) => {
     const mv = await tx.mietverhaeltnis.findUnique({
       where: { id },
