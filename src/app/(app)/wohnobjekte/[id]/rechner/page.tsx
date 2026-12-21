@@ -82,7 +82,7 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
       <ObjektReiter wohnobjektId={id} aktiv="rechner" />
       {kandidat && (
         <KandidatLeiste
-          objekt={objekt}
+          objekt={{ id: objekt.id, version: objekt.version, status: objekt.status, anzeigeUrl: objekt.anzeigeUrl, angebotspreisCent: objekt.angebotspreisCent }}
           schreiben={schreiben}
           uebernehmen={uebernehmen && istKandidat(objekt.status)}
           szenarien={szenarien.map((s) => ({ id: s.id, name: s.name, hauptszenario: s.hauptszenario, darlehen: s.eingaben.finanzierung.darlehen.map((d) => ({ name: d.name, betragCent: d.betragCent })) }))}

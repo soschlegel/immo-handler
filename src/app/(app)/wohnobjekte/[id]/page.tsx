@@ -109,7 +109,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
       <ObjektReiter wohnobjektId={objekt.id} aktiv="uebersicht" />
       {kandidat && (
         <KandidatLeiste
-          objekt={objekt}
+          objekt={{ id: objekt.id, version: objekt.version, status: objekt.status, anzeigeUrl: objekt.anzeigeUrl, angebotspreisCent: objekt.angebotspreisCent }}
           schreiben={schreiben}
           uebernehmen={akteur.art === "sitzung" && istKandidat(objekt.status) && (istEingeschraenkt(akteur) ? schreiben : darfVerwalten(akteur))}
           szenarien={szenarien.map((s) => ({ id: s.id, name: s.name, hauptszenario: s.hauptszenario, darlehen: s.eingaben.finanzierung.darlehen.map((d) => ({ name: d.name, betragCent: d.betragCent })) }))}
