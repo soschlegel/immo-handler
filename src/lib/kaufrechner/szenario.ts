@@ -9,12 +9,13 @@
 
 import type { Eingaben, ObjektRahmen, SzenarioNutzung } from "./eingaben";
 import { rechneFinanzierung } from "./darlehen";
+import { rechneAnschaffungsnah } from "./anschaffungsnah";
 import { rechneEigennutzung } from "./eigennutzung";
 import { rechneKosten } from "./kosten";
 import { rechneMieteVergleich } from "./miete-vergleich";
 import { beginnAus } from "./rechnen";
 import { rechneStresstest } from "./stresstest";
-import { annahmenFuer, hinweiseFuer, mieteHinweise } from "./texte";
+import { annahmenFuer, hinweiseFuer, mieteHinweise, sanierungHinweise } from "./texte";
 import type { Ergebnis } from "./typen";
 import { rechneUmkehr } from "./umkehr";
 import { rechneVermietung } from "./vermietung";
@@ -41,7 +42,13 @@ export function rechneSzenario(eingaben: Eingaben, nutzung: SzenarioNutzung, rah
     eigennutzung,
     stresstest,
     mieteVergleich,
+    anschaffungsnah: vermietet ? rechneAnschaffungsnah(eingaben, kosten) : null,
     annahmen: annahmenFuer(nutzung),
-    hinweise: [...hinweiseFuer(rahmen, kosten, finanzierung, vermietung), ...(umkehrLauf?.hinweise ?? []), ...mieteHinweise(mieteVergleich, rahmen)],
+    hinweise: [
+      ...hinweiseFuer(rahmen, kosten, finanzierung, vermietung, eingaben),
+      ...(umkehrLauf?.hinweise ?? []),
+      ...mieteHinweise(mieteVergleich, rahmen),
+      ...sanierungHinweise(eingaben, rahmen, vermietet),
+    ],
   };
 }

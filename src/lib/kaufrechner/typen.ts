@@ -1,3 +1,4 @@
+import type { Anschaffungsnah } from "./anschaffungsnah";
 import type { MieteVergleich } from "./miete-vergleich";
 
 // Ergebnistypen des Kaufrechners. Geld in ganzen Cent, Sätze und Renditen in Basispunkten (bp, 1 % = 100),
@@ -104,9 +105,13 @@ export interface Vermietung {
   afaVorgabe: boolean;
   afaBemessungCent: number;
   afaJahrCent: number;
-  /** Anfangsinvestition zählt zur AfA-Bemessung (über 15 % des Gebäudeanteils, § 6 Abs. 1 Nr. 1a EStG) */
+  /** Anfangsinvestition zählt zur AfA-Bemessung (über der 15-Prozent-Grenze, § 6 Abs. 1 Nr. 1a EStG; `anschaffungsnah.ts`) */
   investitionAnschaffungsnah: boolean;
-  /** Miete nach Ausfall − Schuldzinsen − AfA − nicht umlagefähige Kosten, erstes volles Jahr */
+  /** Anfangsinvestition als Erhaltungsaufwand im steuerlichen Ergebnis des ersten Jahres (Option, nur unter der Grenze) */
+  erhaltungJahr1Cent: number;
+  /** Zuschlag zur Rücklage aus mittelfristigen Maßnahmen in Cent je m² und Jahr (Paket „kauf3“) */
+  ruecklageZuschlagQmJahrCent: number;
+  /** Miete nach Ausfall − Schuldzinsen − AfA − nicht umlagefähige Kosten (− Erhaltungsaufwand), erstes volles Jahr */
   steuerErgebnisJahr1Cent: number;
   /** Steuerersparnis (+) bzw. Mehrsteuer (−) im Jahr: −Ergebnis × Grenzsteuersatz */
   steuerwirkungJahrCent: number;
@@ -116,8 +121,10 @@ export interface Vermietung {
 }
 
 export interface Eigennutzung {
-  /** durchschnittliche Rate Jahr 1 + laufende Kosten, je Monat */
+  /** durchschnittliche Rate Jahr 1 + laufende Kosten (+ mittelfristige Maßnahmen / 120, Paket „kauf3“), je Monat */
   belastungMonatCent: number;
+  /** darin: mittelfristige Maßnahmen je Monat (Option) */
+  mittelfristigMonatCent: number;
   ersparteMieteMonatCent: number;
   /** Belastung − ersparte Miete (positiv = mehr als bisher) */
   mehrbelastungMonatCent: number;
@@ -164,8 +171,10 @@ export interface Ergebnis {
   stresstest: StressVariante[];
   /** Paket „kauf2“: Miete im Vergleich zur ortsüblichen Vergleichsmiete (nur bei VERMIETUNG und mit Vergleichsmiete) */
   mieteVergleich: MieteVergleich | null;
+  /** Paket „kauf3“: 15-Prozent-Grenze (nur bei VERMIETUNG) */
+  anschaffungsnah: Anschaffungsnah | null;
   /** Annahmen als kurze Sätze („So gerechnet: …“) je Gruppe */
-  annahmen: { kosten: string; finanzierung: string; vermietung: string; eigennutzung: string; umkehr: string; stresstest: string; miete: string };
+  annahmen: { kosten: string; finanzierung: string; vermietung: string; eigennutzung: string; umkehr: string; stresstest: string; miete: string; sanierung: string };
   /** Hinweise (z. B. Satz der Grunderwerbsteuer unsicher, Wohnfläche fehlt) */
   hinweise: string[];
 }

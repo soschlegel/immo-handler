@@ -92,18 +92,19 @@ describe("AfA-Vorgabe je Baujahr", () => {
 });
 
 describe("anschaffungsnahe Investition", () => {
-  // Gebäudeanteil des Kaufpreises 300 000 × 80 % = 240 000 €; 15 % davon = 36 000 €
-  it("genau 15 % → nicht in der AfA, mit Hinweis", () => {
-    const erg = rechneSzenario(beispiel({ investition: 3_600_000 }), "VERMIETUNG", RAHMEN, STICHTAG);
+  // Seit Paket „kauf3“: Anschaffungskosten des Gebäudes mit Nebenkosten (325 500 × 80 % = 260 400 €), 15 % davon
+  // = 39 060 € netto; Beträge gelten als brutto (netto = brutto / 1,19), 39 060 × 1,19 = 46 481,40 €.
+  it("genau 15 % (netto) → nicht in der AfA, mit Hinweis", () => {
+    const erg = rechneSzenario(beispiel({ investition: 4_648_140 }), "VERMIETUNG", RAHMEN, STICHTAG);
     expect(erg.vermietung?.investitionAnschaffungsnah).toBe(false);
     expect(erg.vermietung?.afaBemessungCent).toBe(26_040_000);
     expect(erg.hinweise.some((h) => h.includes("Erhaltungsaufwand"))).toBe(true);
   });
 
   it("über 15 % → in der AfA-Bemessung", () => {
-    const erg = rechneSzenario(beispiel({ investition: 3_600_001 }), "VERMIETUNG", RAHMEN, STICHTAG);
+    const erg = rechneSzenario(beispiel({ investition: 4_648_141 }), "VERMIETUNG", RAHMEN, STICHTAG);
     expect(erg.vermietung?.investitionAnschaffungsnah).toBe(true);
-    expect(erg.vermietung?.afaBemessungCent).toBe(26_040_000 + 3_600_001);
+    expect(erg.vermietung?.afaBemessungCent).toBe(26_040_000 + 4_648_141);
     expect(erg.hinweise.some((h) => h.includes("Erhaltungsaufwand"))).toBe(false);
   });
 });

@@ -51,7 +51,7 @@ export const kaufEingabeSchema = z.object({
   notarGrundbuchBp: bp(200, 2_000),
   maklerBp: bp(0, 2_000),
   sonstigeCent: cent(),
-  /** Anfangsinvestition/Renovierung (frei; die Sanierungsschätzung kommt in Stufe 3) */
+  /** Anfangsinvestition/Renovierung (frei oder aus der Sanierungsschätzung, Paket „kauf3“; brutto) */
   investitionCent: cent(),
   /** Anteil Grund und Boden am Kaufpreis (für die Abschreibung) */
   bodenanteilBp: bp(2_000),
@@ -113,6 +113,47 @@ export const mieteEingabeSchema = z.object({
 });
 export type MieteEingabe = z.infer<typeof mieteEingabeSchema>;
 
+export const AUFSTELLUNG_QUELLEN = ["sanierung", "hinweis"] as const;
+export const AUFSTELLUNG_ZIELE = ["investition", "sonstige"] as const;
+export const MAX_AUFSTELLUNG = 40;
+
+const aufstellungSchema = z.object({
+  /** sanierung: aus der Sanierungsschätzung; hinweis: Betrag aus einem Hinweis der Unterlagen (z. B. Sonderumlage) */
+  quelle: z.enum(AUFSTELLUNG_QUELLEN),
+  /** Anfangsinvestition oder sonstige Kosten */
+  ziel: z.enum(AUFSTELLUNG_ZIELE),
+  /** Bauteil-Kennung bzw. Id des Hinweises */
+  schluessel: z.string().trim().min(1).max(50),
+  bezeichnung: z.string().trim().min(1).max(200),
+  betragCent: z.number().int().min(0).max(MAX_BETRAG_CENT),
+});
+export type AufstellungZeile = z.infer<typeof aufstellungSchema>;
+
+/**
+ * Sanierung im Szenario (Paket „kauf3“): übernommene Aufstellung (nachvollziehbar, welche Beträge in Investition bzw.
+ * sonstige Kosten flossen), mittelfristig fällige Maßnahmen als Option für die Rücklage, Angaben zur 15-Prozent-Grenze.
+ * Regeln in `anschaffungsnah.ts` und `sanierung.ts`.
+ */
+export const sanierungEingabeSchema = z.object({
+  aufstellung: z.array(aufstellungSchema).max(MAX_AUFSTELLUNG).catch([]).default([]),
+  /** Datum der letzten Übernahme aus der Schätzung (JJJJ-MM-TT) */
+  uebernommenAm: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().catch(null).default(null),
+  /** mittelfristig fällige Maßnahmen im Sondereigentum (gewählter Ansatz) */
+  mittelfristigCent: cent(),
+  /** mittelfristige Maßnahmen über 10 Jahre in die Rücklage (bzw. bei Eigennutzung in die laufenden Kosten) */
+  mittelfristigInRuecklage: z.boolean().catch(false).default(false),
+  /** Gemeinschaftseigentum (Rücklage/Sonderumlage der WEG), nur zur Anzeige */
+  gemeinschaftSofortCent: cent(),
+  gemeinschaftMittelfristigCent: cent(),
+  /** weitere geplante Instandsetzung in den Jahren 2 und 3 nach dem Kauf (für die 15-Prozent-Grenze) */
+  weitereDreiJahreCent: cent(),
+  /** Beträge sind netto (ohne Umsatzsteuer); sonst gilt netto = brutto / 1,19 */
+  betraegeNetto: z.boolean().catch(false).default(false),
+  /** Erhaltungsaufwand (unter der Grenze) im ersten Jahr steuerlich abziehen */
+  erhaltungImErstenJahr: z.boolean().catch(false).default(false),
+});
+export type SanierungEingabe = z.infer<typeof sanierungEingabeSchema>;
+
 export const eingabenSchema = z.object({
   version: z.literal(EINGABEN_VERSION).catch(EINGABEN_VERSION).default(EINGABEN_VERSION),
   kauf: kaufEingabeSchema.catch(() => kaufEingabeSchema.parse({})).default(() => kaufEingabeSchema.parse({})),
@@ -124,6 +165,7 @@ export const eingabenSchema = z.object({
     .catch(() => eigennutzungEingabeSchema.parse({}))
     .default(() => eigennutzungEingabeSchema.parse({})),
   miete: mieteEingabeSchema.catch(() => mieteEingabeSchema.parse({})).default(() => mieteEingabeSchema.parse({})),
+  sanierung: sanierungEingabeSchema.catch(() => sanierungEingabeSchema.parse({})).default(() => sanierungEingabeSchema.parse({})),
 });
 export type Eingaben = z.infer<typeof eingabenSchema>;
 
@@ -208,6 +250,21 @@ export const eingabenStrengSchema = z.object({
     .partial()
     .strict()
     .optional(),
+  sanierung: z
+    .object({
+      aufstellung: z.array(aufstellungSchema.strict()).max(MAX_AUFSTELLUNG, `Höchstens ${MAX_AUFSTELLUNG} Zeilen.`),
+      uebernommenAm: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format JJJJ-MM-TT.").nullable(),
+      mittelfristigCent: z.number().int().min(0).max(MAX_BETRAG_CENT),
+      mittelfristigInRuecklage: z.boolean(),
+      gemeinschaftSofortCent: z.number().int().min(0).max(MAX_BETRAG_CENT),
+      gemeinschaftMittelfristigCent: z.number().int().min(0).max(MAX_BETRAG_CENT),
+      weitereDreiJahreCent: z.number().int().min(0).max(MAX_BETRAG_CENT),
+      betraegeNetto: z.boolean(),
+      erhaltungImErstenJahr: z.boolean(),
+    })
+    .partial()
+    .strict()
+    .optional(),
 });
 
 /** Liest gespeicherte (auch ältere oder beschädigte) Eingaben; fehlende oder ungültige Felder bekommen die Vorgabe. */
@@ -231,6 +288,7 @@ export function fuegeEingabenZusammen(alt: Eingaben, neu: TeilEingaben | undefin
     vermietung: { ...alt.vermietung, ...neu.vermietung },
     eigennutzung: { ...alt.eigennutzung, ...neu.eigennutzung },
     miete: { ...alt.miete, ...neu.miete },
+    sanierung: { ...alt.sanierung, ...neu.sanierung },
   });
 }
 

@@ -6,7 +6,7 @@
 // - Hinweise nur, wenn etwas fehlt, unsicher ist oder auffällt; Beträge als „1.234,56 €“, Sätze als „3,5 %“.
 
 import { afaRegel } from "./afa";
-import type { ObjektRahmen, SzenarioNutzung } from "./eingaben";
+import type { Eingaben, ObjektRahmen, SzenarioNutzung } from "./eingaben";
 import { bundeslandZu, GRUNDERWERBSTEUER_STAND } from "./grunderwerbsteuer";
 import { euro, prozent } from "./rechnen";
 import type { MieteVergleich } from "./miete-vergleich";
@@ -34,7 +34,23 @@ export function annahmenFuer(nutzung: SzenarioNutzung): Ergebnis["annahmen"] {
     miete: vermietung
       ? "Vergleichsmiete = Mittelwert der Spanne, ohne Mittelwert der Oberwert; Mietpreisbremse: Vergleichsmiete + 10 % oder höhere Vormiete (§§ 556d–556f BGB); Kappungsgrenze: je Runde höchstens + 20 % bzw. 15 % und nie über die Vergleichsmiete (§ 558 BGB), erste Erhöhung frühestens 15 Monate nach Beginn bzw. letzter Erhöhung, weitere Runden alle drei Jahre, Vergleichsmiete gleichbleibend. Überschlag, keine Rechtsberatung."
       : "",
+    sanierung: vermietung
+      ? "15-Prozent-Grenze: Anschaffungskosten des Gebäudes = (Kaufpreis + Nebenkosten) × Gebäudeanteil; geplante Ausgaben der ersten drei Jahre ohne Umsatzsteuer (brutto / 1,19, wenn nicht als netto markiert); darüber gehen sie in die Abschreibung, darunter sind sie im Jahr der Zahlung sofort abziehbar. Mittelfristige Maßnahmen auf Wunsch über 10 Jahre als Zuschlag zur Rücklage je m². Überschlag, keine Steuerberatung."
+      : "Mittelfristige Maßnahmen auf Wunsch über 10 Jahre (120 Monate) als zusätzliche laufende Kosten.",
   };
+}
+
+/** Hinweise zur Sanierung (Paket „kauf3“). */
+export function sanierungHinweise(eingaben: Eingaben, rahmen: ObjektRahmen, vermietet: boolean): string[] {
+  const s = eingaben.sanierung;
+  const hinweise: string[] = [];
+  if (vermietet && s.mittelfristigInRuecklage && s.mittelfristigCent > 0 && !rahmen.wohnflaecheHundertstelQm) {
+    hinweise.push("Wohnfläche fehlt: Die mittelfristigen Maßnahmen lassen sich nicht je m² in die Rücklage umrechnen.");
+  }
+  if (vermietet && s.weitereDreiJahreCent > 0) {
+    hinweise.push("Die weiteren Ausgaben der Jahre 2 und 3 zählen zur 15-Prozent-Grenze, wirken steuerlich aber erst im Jahr der Zahlung (nicht im ersten Jahr gerechnet).");
+  }
+  return hinweise;
 }
 
 export function hinweiseFuer(
@@ -42,6 +58,7 @@ export function hinweiseFuer(
   kosten: Gesamtkosten,
   finanzierung: Finanzierung,
   vermietung: Vermietung | null,
+  eingaben?: Eingaben,
 ): string[] {
   const hinweise: string[] = [];
   const nk = kosten.nebenkosten;
@@ -76,9 +93,9 @@ export function hinweiseFuer(
     if (vermietung.afaVorgabe && !afaRegel(rahmen.baujahr)) {
       hinweise.push(`Baujahr unbekannt: Abschreibung mit ${prozent(vermietung.afaBp)} angenommen.`);
     }
-    if (kosten.investitionCent > 0 && !vermietung.investitionAnschaffungsnah) {
+    if (kosten.investitionCent > 0 && !vermietung.investitionAnschaffungsnah && !eingaben?.sanierung.erhaltungImErstenJahr) {
       hinweise.push(
-        "Die Anfangsinvestition liegt unter 15 % des Gebäudeanteils und ist darum nicht in der Abschreibung: Als Erhaltungsaufwand mindert sie die Steuer im Jahr der Zahlung, nicht im ersten vollen Jahr.",
+        "Die Anfangsinvestition liegt unter der 15-Prozent-Grenze und ist darum nicht in der Abschreibung: Als Erhaltungsaufwand mindert sie die Steuer im Jahr der Zahlung (Option „im ersten Jahr abziehen“).",
       );
     }
   }
