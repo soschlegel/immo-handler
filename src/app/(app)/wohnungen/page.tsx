@@ -1,3 +1,5 @@
+import { StatusFilterFeld, StatusFilterLeiste } from "@/components/ui/status-filter";
+import { leseStatusFilter } from "@/lib/objekt-status";
 import { DoorOpen, ListFilter } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -47,10 +49,12 @@ const SORTIER_OPTIONEN = [
 export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnungen">) {
   const akteur = await akteurFuerSeite();
   const sp = (await searchParams) as Suchparameter;
+  // Paket „kaufrechner“: Vorgabe nur Bestand; Kandidaten, Verworfene oder alle über `?status=`.
+  const objektStatus = leseStatusFilter(parameter(sp, "status"));
   const p = leseWohnungsParameter(sp);
   const [alle, objekte, eigentuemer, filter] = await Promise.all([
-    listeWohnungenMitMietern(akteur),
-    listeWohnobjekte(akteur),
+    listeWohnungenMitMietern(akteur, objektStatus),
+    listeWohnobjekte(akteur, objektStatus),
     listeEigentuemer(akteur),
     eigentuemerFilter(akteur, parameter(sp, "eigentuemer")),
   ]);
@@ -71,7 +75,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
     ? SORTIER_OPTIONEN
     : [...SORTIER_OPTIONEN, { wert: sortText, text: "wie in der Tabelle gewählt" }];
 
-  if (alle.length === 0) {
+  if (alle.length === 0 && objektStatus === "bestand") {
     return (
       <>
         <Seitenkopf titel="Einheiten" beschreibung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte." />
@@ -95,9 +99,11 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
         titel="Einheiten"
         beschreibung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte, mit dem aktuellen Mieter oder der Selbstnutzung. Neue Einheiten legen Sie im Wohnobjekt an."
       />
+      <StatusFilterLeiste pfad="/wohnungen" suche={sp} aktiv={objektStatus} name="status" />
       <div className="max-w-6xl">
         <Karte className="mb-4 p-4">
           <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">
+            <StatusFilterFeld aktiv={objektStatus} name="status" />
             <label className={feld}>
               Wohnobjekt
               <Auswahl name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} leer="alle" defaultValue={params.objekt} />

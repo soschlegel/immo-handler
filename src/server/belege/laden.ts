@@ -3,7 +3,8 @@
 //
 // Bereich (Paket „belege“): Einheit = ihre Buchungen, Abrechnungen und Dokumente samt Mietverhältnissen und
 // Abrechnungen; hat ihr Wohnobjekt genau diese eine Einheit, auch die Buchungen und Dokumente am Objekt (wie Regel 6
-// des Steuer-Reports). Wohnobjekt = seine Einträge und die aller Einheiten. Gesamt = alles mit einem Ort.
+// des Steuer-Reports). Wohnobjekt = seine Einträge und die aller Einheiten. Gesamt = alles mit einem Ort im Bestand
+// (ohne Kaufkandidaten und verworfene Objekte, Paket „kaufrechner“).
 
 import type { Prisma } from "@/generated/prisma/client";
 import { abrechnungJahre, buchungJahr, dokumentJahr, type Sicht } from "@/lib/belege/jahr";
@@ -11,6 +12,7 @@ import { OHNE_KATEGORIEN } from "@/lib/belege/mappe";
 import type { MappenBereich, MappenDaten, MappenOrt } from "@/lib/belege/typen";
 import { formatiereDatum } from "@/lib/datum";
 import { NichtGefundenFehler } from "@/server/access/fehler";
+import { BESTAND_AN_WOHNUNG, BESTAND_DOKUMENT, BESTAND_OBJEKT_ODER_WOHNUNG } from "@/server/access/bestand";
 import { db } from "@/server/db";
 import { jahrBereich } from "@/server/dienste/buchung-filter";
 
@@ -57,9 +59,12 @@ async function ladeBereichOhneSicht(bereich: MappenBereich): Promise<BereichInfo
   if (bereich.art === "gesamt") {
     return {
       titel: "Alle Objekte",
-      buchung: {},
-      abrechnung: {},
-      dokument: { AND: [OHNE, { OR: [{ wohnobjektId: { not: null } }, { wohnungId: { not: null } }, { mietverhaeltnisId: { not: null } }, { abrechnungId: { not: null } }] }] },
+      // Paket „kaufrechner“: „gesamt“ heißt der Bestand; Kaufkandidaten und verworfene Objekte fehlen.
+      buchung: BESTAND_OBJEKT_ODER_WOHNUNG,
+      abrechnung: BESTAND_AN_WOHNUNG,
+      dokument: {
+        AND: [OHNE, BESTAND_DOKUMENT, { OR: [{ wohnobjektId: { not: null } }, { wohnungId: { not: null } }, { mietverhaeltnisId: { not: null } }, { abrechnungId: { not: null } }] }],
+      },
       wohnungIds: null,
       objektOhneAufteilung: null,
     };
@@ -252,7 +257,7 @@ async function ladeHinweise(b: BereichInfo, jahr: number): Promise<string[]> {
   const ende = new Date(Date.UTC(jahr, 11, 31));
   const selbst = await db.selbstnutzung.findMany({
     where: {
-      ...(b.wohnungIds ? { wohnungId: { in: b.wohnungIds } } : {}),
+      ...(b.wohnungIds ? { wohnungId: { in: b.wohnungIds } } : BESTAND_AN_WOHNUNG),
       beginn: { lte: ende },
       OR: [{ ende: null }, { ende: { gte: beginn } }],
     },

@@ -1,3 +1,5 @@
+import { und, wohnungStatusBedingung } from "@/server/access/bestand";
+import type { StatusFilter } from "@/lib/objekt-status";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -24,11 +26,13 @@ function zuPrisma<T extends Partial<WohnungDaten>>(daten: T): Omit<T, "kaufpreis
  * Einheiten (optional eines Wohnobjekts) mit Wohnobjekt, aktuellem Mietverhältnis (oder null) und Nutzung heute
  * (vermietet, selbst genutzt, leer).
  */
-export async function listeWohnungen(akteur: Akteur, filter: { wohnobjektId?: string } = {}) {
+export async function listeWohnungen(akteur: Akteur, filter: { wohnobjektId?: string; status?: StatusFilter } = {}) {
   verlangeLesen(akteur);
   const stichtag = heute();
+  // Paket „kaufrechner“: ohne Wohnobjekt nur Einheiten im Bestand (Filter `status`), je Wohnobjekt alle.
+  const basis = filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : (wohnungStatusBedingung(filter.status ?? "bestand") ?? {});
   const liste = await db.wohnung.findMany({
-    where: undBereich(filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {}, wohnungBedingung(await ladeSicht(akteur))),
+    where: undBereich(basis, wohnungBedingung(await ladeSicht(akteur))),
     orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
     include: {
       wohnobjekt: { select: { id: true, name: true } },
@@ -48,11 +52,11 @@ export async function listeWohnungen(akteur: Akteur, filter: { wohnobjektId?: st
  * künftiges Mietverhältnis mit den Namen der Mieter. Eine Abfrage mit eingebetteten Relationen (kein N+1); frühere
  * Mietverhältnisse werden gar nicht erst geladen.
  */
-export async function listeWohnungenMitMietern(akteur: Akteur): Promise<WohnungsZeile[]> {
+export async function listeWohnungenMitMietern(akteur: Akteur, status: StatusFilter = "bestand"): Promise<WohnungsZeile[]> {
   verlangeLesen(akteur);
   const stichtag = heute();
   const liste = await db.wohnung.findMany({
-    where: wohnungBedingung(await ladeSicht(akteur)),
+    where: und(wohnungStatusBedingung(status), wohnungBedingung(await ladeSicht(akteur))),
     orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
     select: {
       id: true,

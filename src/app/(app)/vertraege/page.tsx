@@ -1,3 +1,4 @@
+import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { ListFilter } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -40,7 +41,7 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
     if (!(fehler instanceof EingabeFehler)) throw fehler;
     filterFehler = `Filter ungültig: ${fehler.message}`;
   }
-  const [liste, auswahl] = await Promise.all([listeVertraege(akteur, filter), finanzAuswahl(akteur)]);
+  const [liste, auswahl] = await Promise.all([listeVertraege(akteur, filter), finanzAuswahl(akteur, undefined, { auchKandidaten: auchKandidaten(s) })]);
   const optionen = buchungsOptionen(auswahl);
   const gefiltert = Object.values(werte).some(Boolean);
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
@@ -72,6 +73,7 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
           )
         }
       />
+      <KandidatenUmschalter pfad="/vertraege" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       <div className="max-w-5xl">
         <Karte className="mb-4 p-4">
           <form method="get" action="/vertraege" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">

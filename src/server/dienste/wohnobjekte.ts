@@ -1,7 +1,10 @@
 import { heute } from "@/lib/datum";
+import type { StatusFilter } from "@/lib/objekt-status";
+import { objektStatusBedingung, und } from "@/server/access/bestand";
 import { sortiereKontakte } from "@/lib/kontakt-rolle";
 import { nutzungAm } from "@/lib/nutzung";
-import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { statusWechselErlaubt, type ObjektStatus } from "@/lib/objekt-status";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import {
@@ -17,17 +20,18 @@ import {
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
-import { hausSchema, wohnobjektSchema } from "./schemata";
+import { hausSchema, wohnobjektSchema, type WohnobjektDaten } from "./schemata";
 
 const UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 
 /** Wohnobjekte mit Hausverwaltung, Zahl der Einheiten, davon aktuell vermieteten und selbst genutzten, Arten. */
-export async function listeWohnobjekte(akteur: Akteur) {
+export async function listeWohnobjekte(akteur: Akteur, status: StatusFilter = "bestand") {
   verlangeLesen(akteur);
   const stichtag = heute();
   const sicht = await ladeSicht(akteur);
   const liste = await db.wohnobjekt.findMany({
-    where: wohnobjektBedingung(sicht),
+    // Paket „kaufrechner“: Vorgabe nur Bestand (Filter „Kandidaten | Verworfen | alle“).
+    where: und(objektStatusBedingung(status), wohnobjektBedingung(sicht)),
     orderBy: { name: "asc" },
     include: {
       hausverwaltung: { select: { id: true, name: true } },
@@ -110,6 +114,22 @@ async function gibEigentum(tx: Tx, akteur: Akteur, eigentuemerId: string | null,
   vergesseSicht(akteur);
 }
 
+/** Formularfelder → Prisma-Felder (angebotspreis in Cent → angebotspreisCent); nicht übergebene bleiben weg. */
+function objektDaten(daten: WohnobjektDaten) {
+  const { angebotspreis, ...rest } = daten;
+  return angebotspreis === undefined ? rest : { ...rest, angebotspreisCent: angebotspreis };
+}
+
+const MELDUNG_STATUS_BESTAND =
+  "In den Bestand kommt ein Kaufkandidat nur über „Gekauft – in den Bestand übernehmen“ in der Web-Oberfläche; ein Objekt im Bestand wird nicht wieder zum Kandidaten.";
+
+/** Statuswechsel über Formular, REST und MCP (Paket „kaufrechner“): nach BESTAND und aus BESTAND heraus nie. */
+async function pruefeStatusWechsel(tx: Tx, id: string, neu: ObjektStatus | undefined) {
+  if (neu === undefined) return;
+  const alt = await tx.wohnobjekt.findUnique({ where: { id }, select: { status: true } });
+  if (alt && !statusWechselErlaubt(alt.status, neu)) throw new RegelFehler(MELDUNG_STATUS_BESTAND);
+}
+
 const eigentuemerWahl = (eingabe: unknown) => (typeof eingabe === "object" && eingabe !== null ? (eingabe as Record<string, unknown>).eigentuemerId : undefined);
 
 export async function legeWohnobjektAn(akteur: Akteur, eingabe: unknown) {
@@ -118,8 +138,8 @@ export async function legeWohnobjektAn(akteur: Akteur, eingabe: unknown) {
   const eigentuemerId = await eigentuemerFuerNeuesObjekt(akteur, eigentuemerWahl(eingabe));
   return db.$transaction(async (tx) => {
     await pruefeHausverwaltung(tx, akteur, daten.hausverwaltungId);
-    const w = await tx.wohnobjekt.create({ data: daten });
-    await auditEintrag(tx, akteur, "anlegen", "Wohnobjekt", w.id, { name: w.name });
+    const w = await tx.wohnobjekt.create({ data: objektDaten(daten) });
+    await auditEintrag(tx, akteur, "anlegen", "Wohnobjekt", w.id, { name: w.name, ...(w.status !== "BESTAND" ? { status: w.status } : {}) });
     await gibEigentum(tx, akteur, eigentuemerId, w.id);
     return w;
   });
@@ -165,9 +185,10 @@ export async function aendereWohnobjekt(akteur: Akteur, id: string, baseVersion:
   await verlangeWohnobjekt(akteur, id, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
     await pruefeHausverwaltung(tx, akteur, daten.hausverwaltungId);
+    await pruefeStatusWechsel(tx, id, daten.status);
     const { count } = await tx.wohnobjekt.updateMany({
       where: { id, version },
-      data: { ...daten, version: { increment: 1 } },
+      data: { ...objektDaten(daten), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.wohnobjekt.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Wohnobjekt", id, { felder: Object.keys(daten) });

@@ -1,6 +1,7 @@
 // Abrechnungen mit Posten (Entwurf Abschnitt 5): HAUSGELD je Wohnung und Jahr, NEBENKOSTEN je
 // Mietverhältnis und Jahr. Summen und Ergebnis werden vorgeschlagen, wenn sie leer bleiben.
 
+import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { formatiereDatum } from "@/lib/datum";
 import { findeUeberschneidung } from "@/lib/zeitraum";
 import { co2AnteilVorschlag, ergaenzeVorschlaege, kalenderjahr, pruefeCo2Anteil, vorauszahlungenVorschlag } from "@/lib/abrechnung";
@@ -54,7 +55,8 @@ export async function listeAbrechnungen(akteur: Akteur, filter: AbrechnungsFilte
 export async function listeOffeneAbrechnungen(akteur: Akteur, anzahl = 6) {
   verlangeLesen(akteur);
   const offen = { status: { in: ["ENTWURF", "ERHALTEN", "VERSENDET"] as ("ENTWURF" | "ERHALTEN" | "VERSENDET")[] } };
-  const where = undBereich(offen, anWohnungBedingung(await ladeSicht(akteur)));
+  // Übersicht (Paket „kaufrechner“): nur Bestand.
+  const where = undBereich({ ...offen, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(await ladeSicht(akteur)));
   const [liste, gesamt] = await Promise.all([
     db.abrechnung.findMany({ where, include: LISTEN_INCLUDE, orderBy: [{ jahr: "desc" }, { geaendertAm: "desc" }], take: anzahl }),
     db.abrechnung.count({ where }),

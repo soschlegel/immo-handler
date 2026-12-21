@@ -1,3 +1,4 @@
+import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { ExternalLink, FileText, FolderInput, Image as BildIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
@@ -64,7 +65,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
     );
   }
   const parameter = await searchParams;
-  const [eintraege, o] = await Promise.all([listeEingang(akteur), listeOrte(akteur)]);
+  const [eintraege, o] = await Promise.all([listeEingang(akteur), listeOrte(akteur, { auchKandidaten: auchKandidaten(parameter) })]);
   const orte: AuswahlOption[] = [
     ...o.objekte.map((x) => ({ wert: `wohnobjekt:${x.id}`, text: `Wohnobjekt · ${x.name}` })),
     ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Wohnung · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
@@ -80,6 +81,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
         beschreibung={`Geteilte und hochgeladene Dateien, die noch keinem Ort zugeordnet sind. Nur für Sie sichtbar; Einträge werden nach ${AUFBEWAHRUNG_TAGE} Tagen entfernt.`}
         aktionen={<HochladenDialog />}
       />
+      <KandidatenUmschalter pfad="/eingang" suche={parameter as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       {statusMeldung(parameter)}
       {eintraege.length === 0 ? (
         <LeererZustand

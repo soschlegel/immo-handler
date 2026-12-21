@@ -120,6 +120,10 @@ interface WohnobjektRoh {
   hausverwaltungId: string | null;
   weg: boolean;
   notiz: string | null;
+  status: string;
+  bundesland: string | null;
+  angebotspreisCent: number | null;
+  anzeigeUrl: string | null;
   hausverwaltung?: { id: string; name: string } | null;
 }
 
@@ -136,6 +140,10 @@ export function wohnobjektAus(
     hausverwaltungId: w.hausverwaltungId,
     weg: w.weg,
     notiz: w.notiz,
+    status: w.status,
+    bundesland: w.bundesland,
+    angebotspreisCent: w.angebotspreisCent,
+    anzeigeUrl: w.anzeigeUrl,
     ...(w.hausverwaltung !== undefined ? { hausverwaltung: w.hausverwaltung } : {}),
     ...(w.anzahlWohnungen !== undefined
       ? { anzahlWohnungen: w.anzahlWohnungen, anzahlVermietet: w.anzahlVermietet, anzahlSelbstGenutzt: w.anzahlSelbstGenutzt ?? 0 }

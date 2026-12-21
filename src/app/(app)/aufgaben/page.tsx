@@ -1,3 +1,4 @@
+import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AufgabeDialog } from "@/components/aufgaben/aufgabe-dialog";
@@ -45,7 +46,7 @@ export default async function AufgabenSeite({ searchParams }: PageProps<"/aufgab
     if (!(fehler instanceof EingabeFehler)) throw fehler;
     filterFehler = `Filter ungültig: ${fehler.message}`;
   }
-  const [liste, auswahl] = await Promise.all([listeAufgaben(akteur, filter), aufgabenAuswahl(akteur)]);
+  const [liste, auswahl] = await Promise.all([listeAufgaben(akteur, filter), aufgabenAuswahl(akteur, undefined, { auchKandidaten: auchKandidaten(s) })]);
   const optionen = aufgabenOptionen(auswahl);
 
   const seitenLink = (seite: number) => {
@@ -75,6 +76,7 @@ export default async function AufgabenSeite({ searchParams }: PageProps<"/aufgab
           )
         }
       />
+      <KandidatenUmschalter pfad="/aufgaben" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       <div className="max-w-5xl">
         <AufgabenFilterFormular werte={werte} orte={optionen.orte} basis="/aufgaben" />
         {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}

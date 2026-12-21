@@ -2,6 +2,7 @@
 // nur Eingabe und Ausgabe umgesetzt. Weitere Arten (Dokumente, Abrechnungen …) kommen als weiterer
 // Eintrag in ARTEN dazu.
 
+import { leseStatusFilter } from "@/lib/objekt-status";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -171,10 +172,10 @@ const wohnobjekte: Art = {
   name: "wohnobjekte",
   einzahl: "wohnobjekt",
   bezeichnung: "Wohnobjekt",
-  filter: [],
+  filter: [{ name: "status", typ: "text", beschreibung: "bestand (Vorgabe), kandidaten, verworfen oder alle." }],
   anlegenFelder: WOHNOBJEKT_FELDER,
   aendernFelder: WOHNOBJEKT_FELDER,
-  liste: async (a) => (await listeWohnobjekte(a)).map((w) => wohnobjektAus(w)),
+  liste: async (a, f) => (await listeWohnobjekte(a, leseStatusFilter(f.status))).map((w) => wohnobjektAus(w)),
   hole: async (a, id) => ({ ...wohnobjektDetailAus(await holeWohnobjekt(a, id)), eigentuemer: await eigentumAus(a, { wohnobjektId: id }) }),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);

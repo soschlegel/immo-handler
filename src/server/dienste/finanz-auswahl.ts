@@ -3,6 +3,7 @@
 // Paket „steuer“: Selbstnutzungen je Einheit und die einzige Einheit eines Wohnobjekts, damit der Buchungsdialog das
 // Kennzeichen nach § 35a nur dort anbietet, wo es im Steuer-Report erscheinen kann.
 
+import { auswahlObjektBedingung, auswahlWohnungBedingung } from "@/server/access/bestand";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import {
@@ -23,8 +24,10 @@ export const MAX_BELEGE = 500;
  * Mit `ort` nur dieser Ort (Seite einer Wohnung bzw. eines Wohnobjekts), sonst alle. Jeder Beleg nennt die
  * Orte („wohnung:id“, „wohnobjekt:id“), an denen er gewählt werden darf – dieselbe Regel wie im Dienst.
  */
-export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt) {
+export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen: { auchKandidaten?: boolean } = {}) {
   verlangeLesen(akteur);
+  // Paket „kaufrechner“: ohne Ort nur Bestand, mit „auch Kandidaten“ zusätzlich die Kaufkandidaten.
+  const auch = optionen.auchKandidaten === true;
   const nurWohnung = ort?.art === "wohnung" ? ort.id : undefined;
   // Eingeschränkte Sicht: nur Orte und Belege des Bereichs (Auswahl für Formulare).
   const sicht = await ladeSicht(akteur);
@@ -33,7 +36,7 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt) {
     ort?.art === "wohnung"
       ? Promise.resolve([])
       : db.wohnobjekt.findMany({
-          where: undBereich(ort ? { id: ort.id } : {}, objektEintraegeBedingung(sicht)),
+          where: undBereich(ort ? { id: ort.id } : auswahlObjektBedingung(auch), objektEintraegeBedingung(sicht)),
           // zwei genügen, um „genau eine Einheit“ zu erkennen
           select: { id: true, name: true, wohnungen: { select: { id: true }, take: 2 } },
           orderBy: { name: "asc" },
@@ -41,14 +44,14 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt) {
     ort?.art === "wohnobjekt"
       ? Promise.resolve([])
       : db.wohnung.findMany({
-          where: undBereich(ort ? { id: ort.id } : {}, wohnungBedingung(sicht)),
+          where: undBereich(ort ? { id: ort.id } : auswahlWohnungBedingung(auch), wohnungBedingung(sicht)),
           select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } },
           orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
         }),
     ort?.art === "wohnobjekt"
       ? Promise.resolve([])
       : db.mietverhaeltnis.findMany({
-          where: undBereich(nurWohnung ? { wohnungId: nurWohnung } : {}, anWohnungBedingung(sicht)),
+          where: undBereich(nurWohnung ? { wohnungId: nurWohnung } : { wohnung: auswahlWohnungBedingung(auch) }, anWohnungBedingung(sicht)),
           select: { id: true, wohnungId: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
           orderBy: { beginn: "desc" },
         }),

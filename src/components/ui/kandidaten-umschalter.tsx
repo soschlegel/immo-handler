@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { cn } from "@/lib/cn";
+
+type Suche = Record<string, string | string[] | undefined>;
+
+/** Liest den Umschalter „auch Kandidaten“ (`?kandidaten=1`) aus den Suchparametern einer Seite. */
+export function auchKandidaten(suche: Suche): boolean {
+  const w = suche.kandidaten;
+  return (Array.isArray(w) ? w[0] : w) === "1";
+}
+
+/**
+ * Umschalter für Auswahllisten beim Zuordnen (Paket „kaufrechner“): Vorgabe nur Bestand, „auch Kaufkandidaten“
+ * nimmt die Kandidaten in die Auswahl auf. Als Link, damit die Seite die Auswahl serverseitig neu lädt.
+ */
+export function KandidatenUmschalter({ pfad, suche, className }: { pfad: string; suche: Suche; className?: string }) {
+  const aktiv = auchKandidaten(suche);
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(suche)) {
+    if (k === "kandidaten" || k === "seite" || v === undefined) continue;
+    p.set(k, Array.isArray(v) ? (v[0] ?? "") : v);
+  }
+  if (!aktiv) p.set("kandidaten", "1");
+  const q = p.toString();
+  return (
+    <Link
+      href={q ? `${pfad}?${q}` : pfad}
+      role="switch"
+      aria-checked={aktiv}
+      className={cn("inline-flex min-h-11 items-center gap-2 text-sm text-gedaempft hover:text-text", className)}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 ring-1 ring-inset ring-rand transition-colors",
+          aktiv ? "bg-akzent" : "bg-flaeche-2",
+        )}
+      >
+        <span className={cn("size-4 rounded-full bg-white shadow transition-transform", aktiv && "translate-x-4")} />
+      </span>
+      Auswahl auch mit Kaufkandidaten
+    </Link>
+  );
+}

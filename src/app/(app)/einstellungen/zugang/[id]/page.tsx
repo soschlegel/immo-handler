@@ -21,7 +21,7 @@ export default async function ZugriffSeite({ params }: PageProps<"/einstellungen
   const akteur = await akteurFuerSeite();
   if (!darfVerwalten(akteur)) notFound();
   const z = await oder404(holeZugang(akteur, id));
-  const [eigentuemer, objekte] = await Promise.all([listeEigentuemer(akteur), listeWohnobjekte(akteur)]);
+  const [eigentuemer, objekte] = await Promise.all([listeEigentuemer(akteur), listeWohnobjekte(akteur, "alle")]);
   const gewaehlt = new Set(z.eigentuemer.map((e) => e.id));
   const freigaben = new Map(z.freigaben.map((f) => [f.wohnobjektId, f.recht]));
   return (

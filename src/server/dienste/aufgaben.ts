@@ -3,6 +3,7 @@
 // E-Mail als Anlass. Lesen ab VIEWER, Anlegen, Ändern und Statuswechsel ab EDITOR, Löschen als Unterangabe
 // (Web-Sitzung ab EDITOR, nie über Keys). Für Mieter nicht sichtbar.
 
+import { auswahlObjektBedingung, auswahlWohnungBedingung } from "@/server/access/bestand";
 import type { Prisma } from "@/generated/prisma/client";
 import { erledigtAmNach } from "@/lib/aufgaben";
 import { heute as heuteBerechnen } from "@/lib/datum";
@@ -229,32 +230,34 @@ export async function loescheAufgabe(akteur: Akteur, id: string): Promise<Finanz
  * Auswahl für den Dialog: Orte, Mietverhältnisse je Wohnung, Kontakte je Wohnobjekt. Mit `ort` nur dieser Ort
  * (bei einer Wohnung zusätzlich die Kontakte ihres Wohnobjekts).
  */
-export async function aufgabenAuswahl(akteur: Akteur, ort?: FinanzOrt) {
+export async function aufgabenAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen: { auchKandidaten?: boolean } = {}) {
   verlangeLesen(akteur);
   const objektId = ort ? await objektVon(db, ort) : undefined;
   if (ort && !objektId) throw new NichtGefundenFehler("Diesen Ort gibt es nicht.");
   if (ort) await verlangeOrt(akteur, finanzOrtFelder(ort), "lesen", "Diesen Ort gibt es nicht.");
   const s = await ladeSicht(akteur);
+  // Paket „kaufrechner“: ohne Ort nur Bestand, mit „auch Kandidaten“ zusätzlich die Kaufkandidaten.
+  const auch = optionen.auchKandidaten === true;
   const [objekte, wohnungen, mvs, kontakte] = await Promise.all([
     ort?.art === "wohnung"
       ? Promise.resolve([])
-      : db.wohnobjekt.findMany({ where: undBereich(ort ? { id: ort.id } : {}, objektEintraegeBedingung(s)), select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      : db.wohnobjekt.findMany({ where: undBereich(ort ? { id: ort.id } : auswahlObjektBedingung(auch), objektEintraegeBedingung(s)), select: { id: true, name: true }, orderBy: { name: "asc" } }),
     ort?.art === "wohnobjekt"
       ? Promise.resolve([])
       : db.wohnung.findMany({
-          where: undBereich(ort ? { id: ort.id } : {}, wohnungBedingung(s)),
+          where: undBereich(ort ? { id: ort.id } : auswahlWohnungBedingung(auch), wohnungBedingung(s)),
           select: { id: true, bezeichnung: true, wohnobjektId: true, wohnobjekt: { select: { name: true } } },
           orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
         }),
     ort?.art === "wohnobjekt"
       ? Promise.resolve([])
       : db.mietverhaeltnis.findMany({
-          where: undBereich(ort ? { wohnungId: ort.id } : {}, anWohnungBedingung(s)),
+          where: undBereich(ort ? { wohnungId: ort.id } : { wohnung: auswahlWohnungBedingung(auch) }, anWohnungBedingung(s)),
           select: { id: true, wohnungId: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
           orderBy: { beginn: "desc" },
         }),
     db.kontakt.findMany({
-      where: undBereich(objektId ? { wohnobjektId: objektId } : { wohnobjektId: { not: null } }, kontaktBedingung(s)),
+      where: undBereich(objektId ? { wohnobjektId: objektId } : { wohnobjektId: { not: null }, wohnobjekt: auswahlObjektBedingung(auch) }, kontaktBedingung(s)),
       select: { id: true, wohnobjektId: true, name: true, firma: true, rolle: true },
       orderBy: [{ rolle: "asc" }, { name: "asc" }],
     }),

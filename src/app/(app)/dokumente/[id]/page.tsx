@@ -1,3 +1,4 @@
+import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -33,8 +34,9 @@ export const metadata: Metadata = { title: "Dokument" };
 
 type Pfad = { text: string; href?: string }[];
 
-export default async function DokumentSeite({ params }: PageProps<"/dokumente/[id]">) {
+export default async function DokumentSeite({ params, searchParams }: PageProps<"/dokumente/[id]">) {
   const { id } = await params;
+  const suche = (await searchParams) as Record<string, string | string[] | undefined>;
   const akteur = await akteurFuerSeite();
   const d = await oder404(holeDokument(akteur, id));
   const rechte = await rechteAmOrt(akteur, d);
@@ -66,7 +68,7 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
 
   let ortOptionen: { wert: string; text: string }[] = [];
   if (schreiben) {
-    const o = await listeOrte(akteur);
+    const o = await listeOrte(akteur, { auchKandidaten: auchKandidaten(suche) });
     ortOptionen = [
       ...o.objekte.map((x) => ({ wert: `wohnobjekt:${x.id}`, text: `Wohnobjekt · ${x.name}` })),
       ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Wohnung · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
@@ -124,6 +126,7 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
           </>
         }
       />
+      {schreiben && <KandidatenUmschalter pfad={`/dokumente/${id}`} suche={suche} className="-mt-2 mb-4" />}
       <div className="grid gap-6 lg:grid-cols-2">
         {tiff && (
           <Karte className="lg:col-span-2">

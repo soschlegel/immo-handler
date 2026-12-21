@@ -1,6 +1,7 @@
 // Grundsteuer je Wohnung und Jahr (eindeutig). Lesen ab VIEWER, Anlegen und Ändern ab EDITOR, Löschen als
 // Unterangabe (ab EDITOR über die Web-Sitzung, nie über Keys). Die Wohnung ist nach dem Anlegen fest.
 
+import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -27,7 +28,8 @@ export async function listeGrundsteuer(akteur: Akteur, filter: { wohnungId?: str
     await verlangeOrt(akteur, { wohnungId: filter.wohnungId }, "lesen", "Diese Wohnung gibt es nicht.");
   }
   return db.grundsteuer.findMany({
-    where: undBereich({ wohnungId: filter.wohnungId, jahr: filter.jahr }, anWohnungBedingung(await ladeSicht(akteur))),
+    // Ohne Einheit nur Bestand (Paket „kaufrechner“).
+    where: undBereich({ wohnungId: filter.wohnungId, jahr: filter.jahr, ...(filter.wohnungId ? {} : BESTAND_AN_WOHNUNG) }, anWohnungBedingung(await ladeSicht(akteur))),
     include: MIT_WOHNUNG,
     orderBy: [{ jahr: "desc" }, { wohnung: { wohnobjekt: { name: "asc" } } }, { wohnung: { bezeichnung: "asc" } }],
   });

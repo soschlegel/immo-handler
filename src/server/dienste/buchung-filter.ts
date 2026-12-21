@@ -3,6 +3,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { istBuchungsArt, istBuchungsKategorie, type BuchungsArt, type BuchungsKategorie } from "@/lib/finanzen";
+import { BESTAND_OBJEKT_ODER_WOHNUNG } from "@/server/access/bestand";
 import { EingabeFehler } from "@/server/access/fehler";
 import { finanzOrtFelder, leseFinanzOrt, type FinanzOrt } from "./finanz-ort";
 import { MELDUNG_JAHR } from "./finanz-schemata";
@@ -32,9 +33,13 @@ export function buchungBedingung(f: BuchungFilter): Prisma.BuchungWhereInput {
     ...(f.art ? { art: f.art } : {}),
     ...(f.kategorie ? { kategorie: f.kategorie } : {}),
     ...(f.steuerrelevant !== undefined ? { steuerrelevant: f.steuerrelevant } : {}),
-    ...(f.eigentum
-      ? { AND: [{ OR: [{ wohnungId: { in: f.eigentum.wohnungIds } }, { wohnungId: null, wohnobjektId: { in: f.eigentum.wohnobjektIds } }] }] }
-      : {}),
+    // Ohne Ort nur Bestand (Paket „kaufrechner“: Summen der Finanzen ohne Kaufkandidaten und verworfene Objekte).
+    AND: [
+      ...(f.ort ? [] : [BESTAND_OBJEKT_ODER_WOHNUNG]),
+      ...(f.eigentum
+        ? [{ OR: [{ wohnungId: { in: f.eigentum.wohnungIds } }, { wohnungId: null, wohnobjektId: { in: f.eigentum.wohnobjektIds } }] }]
+        : []),
+    ],
   };
 }
 

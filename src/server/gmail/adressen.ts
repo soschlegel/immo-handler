@@ -18,6 +18,7 @@
 //   (derselbe Mieter an mehreren Mietverhältnissen) und schützt nicht mehr als die Bestätigung; die Liste zum
 //   Bestätigen zeigt deshalb, ob die Adresse schon an anderer Stelle hinterlegt ist.
 
+import { BESTAND_AN_MIETVERHAELTNIS, BESTAND_HAUSVERWALTUNG, BESTAND_KONTAKT } from "@/server/access/bestand";
 import type { Prisma } from "@/generated/prisma/client";
 import { anMietverhaeltnisBedingung, hausverwaltungBedingung, kontaktBedingung, undBereich, type Sicht } from "@/server/access/sicht";
 import { db } from "@/server/db";
@@ -55,9 +56,12 @@ export function adressFilter(sicht: Sicht | null | undefined): { OR: { emailUnbe
   return { OR: [{ emailUnbestaetigtVon: null }, ...selbst] };
 }
 
-/** Bedingung je Quelle: Adresse gesetzt, bestätigt (bzw. selbst gesetzt) und im Bereich. */
-function quelle<W extends object>(sicht: Sicht | null | undefined, bereich: W | undefined): W {
-  return undBereich({ AND: [{ email: { not: null } }, adressFilter(sicht)] } as unknown as W, bereich);
+/**
+ * Bedingung je Quelle: Adresse gesetzt, bestätigt (bzw. selbst gesetzt), im Bereich und im Bestand (Paket
+ * „kaufrechner“: Adressen an Kaufkandidaten und verworfenen Objekten – etwa der Makler – holen keine Post).
+ */
+function quelle<W extends object>(sicht: Sicht | null | undefined, bereich: W | undefined, bestand: W): W {
+  return undBereich({ AND: [{ email: { not: null } }, adressFilter(sicht), bestand] } as unknown as W, bereich);
 }
 
 /**
@@ -67,9 +71,9 @@ function quelle<W extends object>(sicht: Sicht | null | undefined, bereich: W | 
 export async function suchAdressen(eigene: string[] = [], sicht?: Sicht | null): Promise<SuchAdresse[]> {
   const f = bereichsFilter(sicht);
   const [hv, kontakte, mieter, regeln] = await Promise.all([
-    db.hausverwaltung.findMany({ where: quelle(sicht, f?.hv), select: { email: true } }),
-    db.kontakt.findMany({ where: quelle(sicht, f?.kontakt), select: { email: true } }),
-    db.mieter.findMany({ where: quelle(sicht, f?.mieter), select: { email: true } }),
+    db.hausverwaltung.findMany({ where: quelle(sicht, f?.hv, BESTAND_HAUSVERWALTUNG), select: { email: true } }),
+    db.kontakt.findMany({ where: quelle(sicht, f?.kontakt, BESTAND_KONTAKT), select: { email: true } }),
+    db.mieter.findMany({ where: quelle(sicht, f?.mieter, BESTAND_AN_MIETVERHAELTNIS as Prisma.MieterWhereInput), select: { email: true } }),
     f ? Promise.resolve([]) : db.emailRegel.findMany({ select: { muster: true } }),
   ]);
   const ohne = new Set(eigene.map((a) => a.toLowerCase()));
@@ -101,16 +105,16 @@ export async function ladeZuordnungsDaten(sicht?: Sicht | null): Promise<Zuordnu
           orderBy: { erstelltAm: "asc" },
         }),
     db.mieter.findMany({
-      where: quelle(sicht, f?.mieter),
+      where: quelle(sicht, f?.mieter, BESTAND_AN_MIETVERHAELTNIS as Prisma.MieterWhereInput),
       select: { email: true, mietverhaeltnis: { select: { id: true, beginn: true, ende: true } } },
     }),
     db.kontakt.findMany({
-      where: quelle(sicht, f?.kontakt),
+      where: quelle(sicht, f?.kontakt, BESTAND_KONTAKT),
       select: { id: true, email: true, wohnobjektId: true, mietverhaeltnisId: true },
       orderBy: { erstelltAm: "asc" },
     }),
     db.hausverwaltung.findMany({
-      where: quelle(sicht, f?.hv),
+      where: quelle(sicht, f?.hv, BESTAND_HAUSVERWALTUNG),
       select: { id: true, email: true, wohnobjekte: { select: { id: true } } },
       orderBy: { erstelltAm: "asc" },
     }),

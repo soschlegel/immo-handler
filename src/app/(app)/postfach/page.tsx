@@ -1,3 +1,4 @@
+import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Eraser, ListFilter, Settings2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -39,7 +40,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
 
   const [liste, orte] = await Promise.all([
     listeEmails(akteur, { nichtZugeordnet: nicht ? true : undefined, ort, absender, von, bis, q, seite }),
-    listeOrte(akteur),
+    listeOrte(akteur, { auchKandidaten: auchKandidaten(s) }),
   ]);
   const optionen = ortOptionen(orte);
   const gefiltert = Boolean(nicht || ort || absender || von || bis || q);
@@ -75,6 +76,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
           </>
         }
       />
+      <KandidatenUmschalter pfad="/postfach" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
 
       <Karte className="mb-6 p-4">
         <form method="get" action="/postfach" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">

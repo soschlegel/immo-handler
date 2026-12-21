@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { KONTAKT_ROLLEN } from "@/lib/kontakt-rolle";
 import { EINHEIT_ARTEN } from "@/lib/nutzung";
+import { WAEHLBARE_STATUS } from "@/lib/objekt-status";
 import { EingabeFehler } from "@/server/access/fehler";
 import { feldFehlerAus } from "@/server/dienste/schemata";
 
@@ -53,6 +54,14 @@ export const WOHNOBJEKT_FELDER = {
     .optional()
     .describe("Gibt es eine WEG? Ohne WEG keine Hausgeld-Abrechnung (Standard beim Anlegen: true)."),
   notiz: text(),
+  // Paket „kaufrechner“: BESTAND ist hier nicht wählbar – in den Bestand übernimmt nur ein Mensch in der Web-Oberfläche.
+  status: z
+    .enum(WAEHLBARE_STATUS, { error: `Bitte einen dieser Status angeben: ${WAEHLBARE_STATUS.join(", ")}.` })
+    .optional()
+    .describe("Kaufkandidat (ZU_PRUEFEN, KAUFINTERESSE, BESICHTIGT, ANGEBOT) oder VERWORFEN; fehlt er, bleibt der Status (Anlegen: Bestand)."),
+  bundesland: text().describe("Kürzel des Bundeslands (BW, BY, BE, BB, HB, HH, HE, MV, NI, NW, RP, SL, SN, ST, SH, TH) für die Grunderwerbsteuer."),
+  angebotspreisCent: cent(),
+  anzeigeUrl: text().describe("Link zur Anzeige (nur https); wird nur gespeichert, nie abgerufen."),
 };
 
 export const WOHNUNG_FELDER = {
@@ -127,6 +136,7 @@ export type Felder = Record<string, z.ZodType>;
 /** Außen „…Cent“, im Dienst Euro-Text unter anderem Namen. */
 const CENT_FELDER: Record<string, string> = {
   kaufpreisCent: "kaufpreis",
+  angebotspreisCent: "angebotspreis",
   kaltmieteCent: "kaltmiete",
   nebenkostenVorauszahlungCent: "nebenkostenVorauszahlung",
   kautionCent: "kaution",

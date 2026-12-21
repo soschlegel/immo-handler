@@ -1,3 +1,4 @@
+import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download, FileImage, FileText, Paperclip } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -35,8 +36,9 @@ const VERMERK_VORSPANN: Record<VermerkArt, string> = {
   bereinigt: "",
 };
 
-export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">) {
+export default async function EmailSeite({ params, searchParams }: PageProps<"/postfach/[id]">) {
   const { id } = await params;
+  const suche = (await searchParams) as Record<string, string | string[] | undefined>;
   const akteur = await akteurFuerSeite();
   const e = await oder404(holeEmail(akteur, id));
   // Eingeschränkte Sicht: an einem Ort nach dessen Recht; nicht zugeordnete eigene Post darf die Person zuordnen.
@@ -44,9 +46,9 @@ export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">
   const rechte = zugeordnet ? await rechteAmOrt(akteur, e) : null;
   const schreiben = rechte ? rechte.schreiben : darfSchreiben(akteur);
   const ort = emailOrt(e);
-  const [orte, hvs] = schreiben ? await Promise.all([listeOrte(akteur), listeHausverwaltungen(akteur)]) : [null, []];
+  const [orte, hvs] = schreiben ? await Promise.all([listeOrte(akteur, { auchKandidaten: auchKandidaten(suche) }), listeHausverwaltungen(akteur)]) : [null, []];
   const [aufgabenWahl, vorlage] = schreiben
-    ? await Promise.all([aufgabenAuswahl(akteur), aufgabenVorlageAusEmail(akteur, e.id)])
+    ? await Promise.all([aufgabenAuswahl(akteur, undefined, { auchKandidaten: auchKandidaten(suche) }), aufgabenVorlageAusEmail(akteur, e.id)])
     : [null, null];
 
   const eingebettet = e.uebersprungeneAnhaenge.filter((u) => u.art === "eingebettet");
@@ -123,6 +125,7 @@ export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">
           </>
         }
       />
+      {schreiben && <KandidatenUmschalter pfad={`/postfach/${id}`} suche={suche} className="-mt-2 mb-4" />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Karte className="min-w-0">

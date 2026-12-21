@@ -6,6 +6,7 @@
 // ohnehin lesbar ist). Der Export (ZIP, Sammel-PDF) ist ein Abruf vieler Dateien: nur über die Web-Sitzung, mit
 // Grenzen und einem Eintrag im AuditLog. Mieter werden wie überall abgelehnt.
 
+import { BESTAND_OBJEKT } from "@/server/access/bestand";
 import { exportDateiname } from "@/lib/belege/dateinamen";
 import { baueJahresmappe } from "@/lib/belege/mappe";
 import type { Sicht } from "@/lib/belege/jahr";
@@ -84,7 +85,8 @@ export async function belegBereiche(akteur: Akteur) {
   verlangeLesen(akteur);
   const s = await ladeSicht(akteur);
   return db.wohnobjekt.findMany({
-    where: wohnobjektBedingung(s),
+    // Paket „kaufrechner“: nur Bestand
+    where: undBereich(BESTAND_OBJEKT, wohnobjektBedingung(s)),
     select: { id: true, name: true, wohnungen: { where: wohnungBedingung(s), select: { id: true, bezeichnung: true }, orderBy: { bezeichnung: "asc" } } },
     orderBy: { name: "asc" },
   });

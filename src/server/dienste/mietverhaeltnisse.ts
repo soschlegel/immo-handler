@@ -1,3 +1,5 @@
+import type { StatusFilter } from "@/lib/objekt-status";
+import { anWohnungStatusBedingung } from "@/server/access/bestand";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { sortiereKontakte } from "@/lib/kontakt-rolle";
 import { endeVorBeginn, type Zeitraum } from "@/lib/zeitraum";
@@ -18,14 +20,15 @@ const UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
  * Mietverhältnisse (optional einer Wohnung) mit Wohnung und Mietern, neueste zuerst.
  * `aktuell`: true → nur aktuelle, false → nur nicht aktuelle (frühere und künftige).
  */
-export async function listeMietverhaeltnisse(akteur: Akteur, filter: { wohnungId?: string; aktuell?: boolean } = {}) {
+export async function listeMietverhaeltnisse(akteur: Akteur, filter: { wohnungId?: string; aktuell?: boolean; status?: StatusFilter } = {}) {
   verlangeLesen(akteur);
   const bedingung = aktuellBedingung(heute());
   const sicht = await ladeSicht(akteur);
   return db.mietverhaeltnis.findMany({
     where: undBereich(
       {
-        ...(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}),
+        // Paket „kaufrechner“: ohne Einheit nur Mietverhältnisse im Bestand (Filter `status`), je Einheit alle.
+        ...(filter.wohnungId ? { wohnungId: filter.wohnungId } : (anWohnungStatusBedingung(filter.status ?? "bestand") ?? {})),
         ...(filter.aktuell === true ? bedingung : filter.aktuell === false ? { NOT: bedingung } : {}),
       },
       anWohnungBedingung(sicht),

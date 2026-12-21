@@ -1,6 +1,7 @@
 // Dokumente: Upload in die inhaltsadressierte Ablage, Metadaten, Umhängen, Löschen, Auslieferung,
 // KI-Auswertung anstoßen. Genau ein Ort je Dokument (Entwurf Abschnitt 5).
 
+import { auswahlObjektBedingung, auswahlWohnungBedingung } from "@/server/access/bestand";
 import type { Prisma } from "@/generated/prisma/client";
 import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
 import { kategorieTypFehler } from "@/lib/expose";
@@ -526,19 +527,24 @@ export async function sendeDokumentAnKi(akteur: Akteur, id: string) {
   });
 }
 
-/** Mögliche Orte zum Umhängen (für die Auswahl im Formular). */
-export async function listeOrte(akteur: Akteur) {
+/**
+ * Mögliche Orte zum Umhängen (für die Auswahl im Formular). Paket „kaufrechner“: nur Bestand, mit
+ * `auchKandidaten` zusätzlich die Kaufkandidaten.
+ */
+export async function listeOrte(akteur: Akteur, optionen: { auchKandidaten?: boolean } = {}) {
   verlangeLesen(akteur);
   const s = await ladeSicht(akteur);
+  const auch = optionen.auchKandidaten === true;
+  const wohnungStatus = auswahlWohnungBedingung(auch);
   const [objekte, wohnungen, mvs, abrechnungen] = await Promise.all([
-    db.wohnobjekt.findMany({ where: objektEintraegeBedingung(s), select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.wohnobjekt.findMany({ where: undBereich(auswahlObjektBedingung(auch), objektEintraegeBedingung(s)), select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.wohnung.findMany({
-      where: wohnungBedingung(s),
+      where: undBereich(wohnungStatus, wohnungBedingung(s)),
       select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } },
       orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
     }),
     db.mietverhaeltnis.findMany({
-      where: anWohnungBedingung(s),
+      where: undBereich({ wohnung: wohnungStatus }, anWohnungBedingung(s)),
       select: {
         id: true,
         beginn: true,
@@ -548,7 +554,7 @@ export async function listeOrte(akteur: Akteur) {
       orderBy: { beginn: "desc" },
     }),
     db.abrechnung.findMany({
-      where: anWohnungBedingung(s),
+      where: undBereich({ wohnung: wohnungStatus }, anWohnungBedingung(s)),
       select: { id: true, art: true, jahr: true, wohnung: { select: { bezeichnung: true } } },
       orderBy: [{ jahr: "desc" }, { art: "asc" }],
     }),

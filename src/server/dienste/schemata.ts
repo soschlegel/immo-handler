@@ -1,6 +1,9 @@
 // Zod-Schemata der Stammdaten. Eingaben kommen als Texte (Formular), Ausgaben sind fertig für Prisma:
 // leere Texte → null, Euro → Cent, Datum → Date (00:00 UTC), Dezimalzahlen → Text mit Punkt.
 
+import { pruefeRundgangUrl } from "@/lib/expose";
+import { BUNDESLAND_KUERZEL } from "@/lib/kaufrechner/grunderwerbsteuer";
+import { OBJEKT_STATUS } from "@/lib/objekt-status";
 import { z } from "zod";
 import { leseDatum } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
@@ -144,7 +147,42 @@ export const wohnobjektSchema = z.object({
   /** Gibt es eine WEG? Fehlt die Angabe, bleibt der gespeicherte Wert (Anlegen: ja). */
   weg: jaNeinOpt(),
   notiz: optText(2000),
+  ...kandidatFelder(),
 });
+
+/**
+ * Felder des Kaufrechners am Wohnobjekt (Paket „kaufrechner“). Fehlt eine Angabe (`undefined`), bleibt der
+ * gespeicherte Wert; leer setzt sie zurück. Den Statuswechsel prüft der Dienst (`statusWechselErlaubt`).
+ */
+function kandidatFelder() {
+  const behalten = <T>(f: (s: string, ctx: z.RefinementCtx) => T) =>
+    z
+      .string()
+      .trim()
+      .max(500, "Höchstens 500 Zeichen.")
+      .nullish()
+      .transform((s, ctx) => (s === undefined ? undefined : s ? f(s, ctx) : null));
+  return {
+    status: z.enum(OBJEKT_STATUS, { error: "Bitte einen gültigen Status wählen." }).optional(),
+    bundesland: behalten((s, ctx) => {
+      if (BUNDESLAND_KUERZEL.includes(s)) return s;
+      ctx.addIssue({ code: "custom", message: "Bitte ein Bundesland wählen (Kürzel wie BY, NW)." });
+      return z.NEVER;
+    }),
+    angebotspreis: behalten((s, ctx) => {
+      const cent = leseEuro(s);
+      if (cent !== null) return cent;
+      ctx.addIssue({ code: "custom", message: MELDUNG_BETRAG });
+      return z.NEVER;
+    }),
+    anzeigeUrl: behalten((s, ctx) => {
+      const r = pruefeRundgangUrl(s);
+      if (r.ok) return r.url;
+      ctx.addIssue({ code: "custom", message: "Bitte eine vollständige https-Adresse angeben, z. B. https://www.example.com/expose/123." });
+      return z.NEVER;
+    }),
+  };
+}
 
 export const wohnungSchema = z.object({
   art: z.enum(EINHEIT_ARTEN, { error: "Bitte Wohnung, Haus oder Stellplatz wählen." }).optional(),

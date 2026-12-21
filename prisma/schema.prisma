@@ -274,10 +274,19 @@ model Wohnobjekt {
   /// Gibt es eine Wohnungseigentümergemeinschaft? Ohne WEG entfallen Miteigentumsanteil, WEG-Nummer und Hausgeld.
   weg              Boolean  @default(true)
   notiz            String?
+  /// Bestand oder Kaufkandidat (Paket „kaufrechner“); Kandidaten und verworfene zählen in keiner Auswertung.
+  status            ObjektStatus @default(BESTAND)
+  /// Kürzel des Bundeslands (BW, BY, …) für die Grunderwerbsteuer im Kaufrechner
+  bundesland        String?
+  /// Angebotspreis eines Kandidaten
+  angebotspreisCent Int?
+  /// Link zur Anzeige (nur https; wird nie abgerufen)
+  anzeigeUrl        String?
   version          Int      @default(1)
   erstelltAm       DateTime @default(now())
   geaendertAm      DateTime @updatedAt
 
+  szenarien      Szenario[]
   hausverwaltung Hausverwaltung? @relation(fields: [hausverwaltungId], references: [id], onDelete: SetNull)
   wohnungen      Wohnung[]
   dokumente      Dokument[]
@@ -296,6 +305,7 @@ model Wohnobjekt {
 
   @@index([hausverwaltungId])
   @@index([name])
+  @@index([status])
 }
 
 /// Art einer Einheit (Paket „Häuser“). Das Modell heißt weiter `Wohnung`.
@@ -1444,4 +1454,41 @@ model Expose {
   geaendertAm      DateTime  @updatedAt
 
   wohnung Wohnung @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
+}
+
+/// Status eines Wohnobjekts (Paket „kaufrechner“). Kandidat = alles außer BESTAND und VERWORFEN.
+enum ObjektStatus {
+  BESTAND
+  ZU_PRUEFEN
+  KAUFINTERESSE
+  BESICHTIGT
+  ANGEBOT
+  VERWORFEN
+}
+
+enum SzenarioNutzung {
+  VERMIETUNG
+  EIGENNUTZUNG
+}
+
+/// Rechenszenario des Kaufrechners an einem Wohnobjekt (Kandidat oder Bestand). Eingaben als geprüftes JSON
+/// (`src/lib/kaufrechner/eingaben.ts`, mit Versionsfeld und Vorgaben); Ergebnisse werden nie gespeichert.
+model Szenario {
+  id             String          @id @default(cuid())
+  wohnobjektId   String
+  name           String
+  nutzung        SzenarioNutzung @default(VERMIETUNG)
+  /// höchstens eines je Wohnobjekt (Teil-Eindeutigkeit in der Migration)
+  hauptszenario  Boolean         @default(false)
+  eingaben       Json
+  /// gesetzt, wenn das Szenario beim Kauf in den Bestand übernommen wurde
+  uebernommenAm  DateTime?
+  version        Int             @default(1)
+  erstelltAm     DateTime        @default(now())
+  geaendertAm    DateTime        @updatedAt
+
+  wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+
+  @@index([wohnobjektId])
+  @@unique([wohnobjektId], map: "Szenario_hauptszenario_key", where: raw("hauptszenario"))
 }

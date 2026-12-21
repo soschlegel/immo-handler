@@ -1,3 +1,4 @@
+import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Receipt } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -65,7 +66,7 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
 
   let anlegen = null;
   if (schreiben) {
-    const o = await listeOrte(akteur);
+    const o = await listeOrte(akteur, { auchKandidaten: auchKandidaten(sp) });
     if (o.wohnungen.length > 0) {
       anlegen = (
         <AbrechnungDialog
@@ -99,6 +100,7 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
         beschreibung="Hausgeld von der Hausverwaltung und Nebenkosten an die Mieter, nach Jahr."
         aktionen={anlegen}
       />
+      <KandidatenUmschalter pfad="/abrechnungen" suche={sp as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
         <Filter titel="Art" name="art" optionen={ART_OPTIONEN} aktiv={art} andere={status ? { status } : {}} />
         <Filter titel="Status" name="status" optionen={STATUS_OPTIONEN} aktiv={status} andere={art ? { art } : {}} />

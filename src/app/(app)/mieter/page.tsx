@@ -1,3 +1,5 @@
+import { StatusFilterFeld, StatusFilterLeiste } from "@/components/ui/status-filter";
+import { leseStatusFilter } from "@/lib/objekt-status";
 import { ListFilter, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -37,10 +39,12 @@ const SORTIER_OPTIONEN = [
 export default async function MieterSeite({ searchParams }: PageProps<"/mieter">) {
   const akteur = await akteurFuerSeite();
   const sp = (await searchParams) as Suchparameter;
+  // Paket „kaufrechner“: Vorgabe nur Bestand; Kandidaten, Verworfene oder alle über `?objektstatus=`.
+  const objektStatus = leseStatusFilter(parameter(sp, "objektstatus"));
   const p = leseMieterParameter(sp);
   const [alleRoh, objekte, eigentuemer, filter] = await Promise.all([
-    listeMietverhaeltnisse(akteur),
-    listeWohnobjekte(akteur),
+    listeMietverhaeltnisse(akteur, { status: objektStatus }),
+    listeWohnobjekte(akteur, objektStatus),
     listeEigentuemer(akteur),
     eigentuemerFilter(akteur, parameter(sp, "eigentuemer")),
   ]);
@@ -68,7 +72,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
     : [...SORTIER_OPTIONEN, { wert: sortText, text: "wie in der Tabelle gewählt" }];
   const statusText = params.status === "alle" ? "" : ` (${MIET_STATUS[params.status].text})`;
 
-  if (alleRoh.length === 0) {
+  if (alleRoh.length === 0 && objektStatus === "bestand") {
     return (
       <>
         <Seitenkopf titel="Mieter" beschreibung="Alle Mietverhältnisse über alle Einheiten." />
@@ -92,9 +96,11 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
         titel="Mieter"
         beschreibung="Wer wann in welcher Einheit gewohnt hat: eine Zeile je Mietverhältnis. Neue Mietverhältnisse legen Sie in der Einheit an."
       />
+      <StatusFilterLeiste pfad="/mieter" suche={sp} aktiv={objektStatus} name="objektstatus" />
       <div className="max-w-6xl">
         <Karte className="mb-4 p-4">
           <form method="get" action="/mieter" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">
+            <StatusFilterFeld aktiv={objektStatus} name="objektstatus" />
             <label className={feld}>
               Status
               <Auswahl name="status" optionen={statusOptionen} defaultValue={params.status} />

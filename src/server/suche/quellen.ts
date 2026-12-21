@@ -2,6 +2,7 @@
 // Eintrag in QUELLEN (Aufgaben und Verträge: quellen-vorgaenge.ts). Abfragen als parametrisiertes Raw-SQL; Rechte prüft der
 // Dienst `suche` vor dem Aufruf.
 
+import { STATUS_BEZEICHNUNG, type ObjektStatus } from "@/lib/objekt-status";
 import { Prisma } from "@/generated/prisma/client";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
 import { formatiereEuro } from "@/lib/geld";
@@ -154,6 +155,12 @@ const emails: SuchQuelle = {
   },
 };
 
+/** Kennzeichen für Kaufkandidaten und verworfene Objekte (Bestand ohne Kennzeichen). */
+function statusMarke(status: string): string | null {
+  if (status === "BESTAND") return null;
+  return status === "VERWORFEN" ? "Verworfen" : `Kaufkandidat: ${STATUS_BEZEICHNUNG[status as ObjektStatus] ?? status}`;
+}
+
 const wohnobjekte: SuchQuelle = {
   name: "wohnobjekte",
   bezeichnung: "Wohnobjekte",
@@ -163,19 +170,20 @@ const wohnobjekte: SuchQuelle = {
       (b) => Prisma.sql`AND ${inListe(raw("w.id"), b.wohnobjekte)}`,
       (s) => Prisma.sql`AND ${inListe(raw("w.id"), s.huellen)}`,
     );
-    const zeilen = await einfacheAbfrage<{ name: string; strasse: string; plz: string; ort: string }>(
+    const zeilen = await einfacheAbfrage<{ name: string; strasse: string; plz: string; ort: string; status: string }>(
       k,
       `concat_ws(' ', w.name, w.strasse, w.plz, w.ort)`,
       "w.name",
       (bedingung, rang) => Prisma.sql`
-        SELECT w.id, w.name, w.strasse, w.plz, w.ort, w."geaendertAm" AS datum, ${rang} AS rang
+        SELECT w.id, w.name, w.strasse, w.plz, w.ort, w.status::text AS status, w."geaendertAm" AS datum, ${rang} AS rang
         FROM "Wohnobjekt" w WHERE ${bedingung} ${imBereich}
         ORDER BY rang DESC, datum DESC, w.id LIMIT ${k.zeilen}`,
     );
     return zeilen.map((z) => ({
       id: z.id,
       titel: z.name,
-      untertitel: `${z.strasse}, ${z.plz} ${z.ort}`,
+      // Paket „kaufrechner“: Kaufkandidaten und verworfene Objekte sind gekennzeichnet.
+      untertitel: [statusMarke(z.status), `${z.strasse}, ${z.plz} ${z.ort}`].filter(Boolean).join(" · "),
       auszug: null,
       datum: z.datum,
       rang: Number(z.rang),
@@ -190,12 +198,13 @@ const wohnungen: SuchQuelle = {
   bezeichnung: "Einheiten",
   async suche(k) {
     const imBereich = imBereichUndSicht(k, (b) => Prisma.sql`AND ${inListe(raw("w.id"), b.wohnungen)}`);
-    const zeilen = await einfacheAbfrage<{ bezeichnung: string; lage: string | null; wohnobjektId: string; art: string }>(
+    const zeilen = await einfacheAbfrage<{ bezeichnung: string; lage: string | null; wohnobjektId: string; art: string; status: string }>(
       k,
       `concat_ws(' ', w.bezeichnung, w.lage)`,
       "w.bezeichnung",
       (bedingung, rang) => Prisma.sql`
-        SELECT w.id, w.bezeichnung, w.lage, w."wohnobjektId", w.art::text AS art, w."geaendertAm" AS datum, ${rang} AS rang
+        SELECT w.id, w.bezeichnung, w.lage, w."wohnobjektId", w.art::text AS art,
+          (SELECT o.status::text FROM "Wohnobjekt" o WHERE o.id = w."wohnobjektId") AS status, w."geaendertAm" AS datum, ${rang} AS rang
         FROM "Wohnung" w WHERE ${bedingung} ${imBereich}
         ORDER BY rang DESC, datum DESC, w.id LIMIT ${k.zeilen}`,
     );
@@ -203,7 +212,7 @@ const wohnungen: SuchQuelle = {
       id: z.id,
       titel: z.bezeichnung,
       // Art der Einheit vor der Lage (Paket „Häuser“), z. B. „Haus“ oder „Stellplatz · Tiefgarage“
-      untertitel: [einheitText(z.art), z.lage].filter(Boolean).join(" · "),
+      untertitel: [statusMarke(z.status), einheitText(z.art), z.lage].filter(Boolean).join(" · "),
       auszug: null,
       datum: z.datum,
       rang: Number(z.rang),

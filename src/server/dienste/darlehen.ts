@@ -1,6 +1,7 @@
 // Darlehen am Wohnobjekt oder an einer Wohnung (genau ein Ort, nach dem Anlegen fest). Lesen ab VIEWER,
 // Anlegen und Ändern ab EDITOR, Löschen als Unterangabe (ab EDITOR über die Web-Sitzung, nie über Keys).
 
+import { BESTAND_OBJEKT_ODER_WOHNUNG } from "@/server/access/bestand";
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -26,7 +27,8 @@ export async function listeDarlehen(akteur: Akteur, filter: { ort?: FinanzOrt } 
     await verlangeOrt(akteur, finanzOrtFelder(filter.ort), "lesen", filter.ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
   }
   return db.darlehen.findMany({
-    where: undBereich(filter.ort ? finanzOrtFelder(filter.ort) : {}, objektOderWohnungBedingung(await ladeSicht(akteur))),
+    // Ohne Ort nur Bestand (Paket „kaufrechner“).
+    where: undBereich(filter.ort ? finanzOrtFelder(filter.ort) : BESTAND_OBJEKT_ODER_WOHNUNG, objektOderWohnungBedingung(await ladeSicht(akteur))),
     include: MIT_ORT,
     orderBy: [{ bank: "asc" }, { erstelltAm: "asc" }],
   });

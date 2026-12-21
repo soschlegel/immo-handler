@@ -1,3 +1,4 @@
+import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -77,7 +78,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
     listeBuchungen(akteur, filter),
     listeDarlehen(akteur),
     listeGrundsteuer(akteur),
-    finanzAuswahl(akteur),
+    finanzAuswahl(akteur, undefined, { auchKandidaten: auchKandidaten(s) }),
     ladeSteuerReport(akteur, reportJahr, eigId || undefined),
   ]);
   const darlehen = darlehenAlle.filter(zumEigentuemer);
@@ -211,6 +212,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
         titel="Finanzen"
         beschreibung="Buchungen, Darlehen und Grundsteuer je Einheit oder Wohnobjekt; Steuer-Report je Jahr."
       />
+      <KandidatenUmschalter pfad="/finanzen" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       {eigentuemer.length > 0 && (
         <form method="get" action="/finanzen" className="mb-4 flex flex-wrap items-end gap-3" data-testid="finanzen-eigentuemer">
           {REITER.includes(wert(s, "reiter")) && <input type="hidden" name="reiter" value={wert(s, "reiter")} />}

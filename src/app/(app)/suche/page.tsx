@@ -70,7 +70,8 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
   const ortWert = wert(s, "ort");
   const ort = leseSuchOrt(ortWert);
 
-  const orte = await listeOrte(akteur);
+  // Die Suche findet auch Kaufkandidaten (gekennzeichnet); der Ort-Filter bietet sie darum an.
+  const orte = await listeOrte(akteur, { auchKandidaten: true });
   const optionen = ortOptionen(orte, false);
   const aufbereitet = bereiteSuchanfrageAuf(q);
 

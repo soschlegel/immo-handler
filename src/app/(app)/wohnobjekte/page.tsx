@@ -1,3 +1,5 @@
+import { StatusAbzeichen, StatusFilterFeld, StatusFilterLeiste } from "@/components/ui/status-filter";
+import { leseStatusFilter } from "@/lib/objekt-status";
 import { Building2, Home, ListFilter, MapPin, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,8 +28,10 @@ export const metadata: Metadata = { title: "Wohnobjekte" };
 export default async function WohnobjekteSeite({ searchParams }: PageProps<"/wohnobjekte">) {
   const akteur = await akteurFuerSeite();
   const sp = (await searchParams) as Suchparameter;
+  // Paket „kaufrechner“: Vorgabe nur Bestand; Kandidaten, Verworfene oder alle über `?status=`.
+  const status = leseStatusFilter(parameter(sp, "status"));
   const [alle, hausverwaltungen, eigentuemer, filter] = await Promise.all([
-    listeWohnobjekte(akteur),
+    listeWohnobjekte(akteur, status),
     listeHausverwaltungen(akteur),
     listeEigentuemer(akteur),
     eigentuemerFilter(akteur, parameter(sp, "eigentuemer")),
@@ -71,11 +75,13 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
       <Seitenkopf
         titel="Wohnobjekte"
         beschreibung="Gebäude und Grundstücke mit Hausverwaltung und ihren Einheiten (Wohnungen, Häuser, Stellplätze)."
-        aktionen={alle.length > 0 ? anlegen : null}
+        aktionen={alle.length > 0 || status !== "bestand" ? anlegen : null}
       />
+      <StatusFilterLeiste pfad="/wohnobjekte" suche={sp} aktiv={status} />
       {eigentuemer.length > 0 && alle.length > 0 && (
         <Karte className="mb-4 p-4">
           <form method="get" action="/wohnobjekte" className="flex flex-wrap items-end gap-3">
+            <StatusFilterFeld aktiv={status} />
             <EigentuemerFeld eigentuemer={eigentuemer} wert={filter?.eigentuemer.id ?? ""} className="flex min-w-48 flex-col gap-1.5 text-sm font-medium" />
             {filter && (
               <Link href="/wohnobjekte" className={buttonKlassen("geist", "klein")}>
@@ -91,6 +97,10 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
       )}
       {alle.length > 0 && liste.length === 0 ? (
         <p className="rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">Keine Wohnobjekte zu diesem Eigentümer.</p>
+      ) : liste.length === 0 && status !== "bestand" ? (
+        <p className="rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
+          Keine Wohnobjekte mit diesem Status. Kaufkandidaten legen Sie unter <Link href="/kaufkandidaten" className="text-akzent underline">Kaufkandidaten</Link> an.
+        </p>
       ) : liste.length === 0 ? (
         <LeererZustand
           icon={Building2}
@@ -114,6 +124,7 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
                       </span>
                       <div className="min-w-0">
                         <h2 className="font-semibold tracking-tight group-hover:text-akzent">{w.name}</h2>
+                        <StatusAbzeichen status={w.status} className="mt-1" />
                         <p className="mt-0.5 flex items-start gap-1.5 text-sm text-gedaempft">
                           <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                           <span>
