@@ -7,7 +7,7 @@ import { z } from "zod";
 import { basispunkteAus } from "@/lib/eigentum";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
-import type { Akteur } from "@/server/access/regeln";
+import { darfVerwalten, type Akteur } from "@/server/access/regeln";
 import { eigentuemerBedingung, eigentumsanteilBedingung, handeltFuer, ladeSicht, undBereich, type Sicht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
@@ -50,10 +50,11 @@ function auditDetails(d: { name: string; iban: string | null }, steuerId: string
 
 /**
  * Eingeschränkte Sicht (Paket „zugang“): von Eigentümern, für die die Person nicht handelt, nur Name (und Anteile an
- * Orten des Bereichs) – Anschrift, Kontakt, Bankverbindung und Notiz bleiben leer.
+ * Orten des Bereichs) – Anschrift, Kontakt, Bankverbindung und Notiz bleiben leer. Die Notiz liest nur ADMIN über die
+ * Web-Sitzung (Paket „sicher“; über Keys, REST und MCP nie), wie die Steuer-ID.
  */
-function nurName<T extends { id: string; anschrift: string; vertretenDurch: string | null; email: string | null; telefon: string | null; iban: string | null; kontoinhaber: string | null; bank: string | null; notiz: string | null }>(s: Sicht, e: T): T & { nurName: boolean } {
-  if (handeltFuer(s, e.id)) return { ...e, nurName: false };
+function nurName<T extends { id: string; anschrift: string; vertretenDurch: string | null; email: string | null; telefon: string | null; iban: string | null; kontoinhaber: string | null; bank: string | null; notiz: string | null }>(akteur: Akteur, s: Sicht, e: T): T & { nurName: boolean } {
+  if (handeltFuer(s, e.id)) return { ...e, notiz: darfVerwalten(akteur) ? e.notiz : null, nurName: false };
   return { ...e, anschrift: "", vertretenDurch: null, email: null, telefon: null, iban: null, kontoinhaber: null, bank: null, notiz: null, nurName: true };
 }
 
@@ -67,7 +68,7 @@ export async function listeEigentuemer(akteur: Akteur) {
     select: { ...AUSWAHL, _count: { select: { anteile: anteile ? { where: anteile } : true } } },
     orderBy: [{ name: "asc" }, { id: "asc" }],
   });
-  return liste.map(({ _count, ...e }) => ({ ...nurName(s, e), anteile: _count.anteile }));
+  return liste.map(({ _count, ...e }) => ({ ...nurName(akteur, s, e), anteile: _count.anteile }));
 }
 
 /** Ein Eigentümer mit seinen Anteilen an Wohnobjekten und Einheiten; ohne Steuer-ID, nur ob sie hinterlegt ist. */
@@ -91,7 +92,7 @@ export async function holeEigentuemer(akteur: Akteur, id: string) {
   });
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
   const { steuerIdVerschluesselt, anteile, ...rest } = e;
-  const ansicht = nurName(s, rest);
+  const ansicht = nurName(akteur, s, rest);
   return {
     ...ansicht,
     steuerIdHinterlegt: !ansicht.nurName && steuerIdVerschluesselt !== null,

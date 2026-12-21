@@ -13,6 +13,7 @@ import {
   listeEigentuemer,
   loescheEigentuemer,
 } from "./eigentuemer";
+import { suche } from "./suche";
 import { admin, adminKey, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
 import { legeVermieterangabenAn } from "./vermieterangaben";
 import { legeWohnobjektAn } from "./wohnobjekte";
@@ -46,6 +47,17 @@ describe.skipIf(!hatTestDatenbank)("Eigentümer (Datenbank)", () => {
     expect(sichtbar).not.toContain("345 678");
     expect(sichtbar).not.toContain("steuerIdVerschluesselt");
     expect(JSON.stringify(await db.auditLog.findMany())).not.toContain("DE89"); // IBAN nie im AuditLog
+  });
+
+  it("Notiz liest nur ADMIN über die Web-Sitzung: nicht Bearbeiter, Betrachter, Keys, REST, MCP, Suche (Paket „sicher“)", async () => {
+    const { vater } = await bestand();
+    await aendereEigentuemer(admin, vater.id, vater.version, { name: "Vater", anschrift: "Altweg 1", notiz: "GEHEIMNOTIZ Erbschaft" });
+    expect((await holeEigentuemer(admin, vater.id)).notiz).toBe("GEHEIMNOTIZ Erbschaft");
+    for (const a of [editor, viewer, adminKey]) {
+      const text = JSON.stringify([await holeEigentuemer(a, vater.id), await listeEigentuemer(a)]);
+      expect(text).not.toContain("GEHEIMNOTIZ");
+    }
+    expect(JSON.stringify(await suche(admin, { q: "GEHEIMNOTIZ" }))).not.toContain(vater.id);
   });
 
   it("ändern: leeres Feld behält die Steuer-ID, entfernen löscht sie; baseVersion", async () => {
