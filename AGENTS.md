@@ -100,6 +100,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
 - Aufzählungen, die mehrere Pakete ergänzen (Arten in `arten.ts`, Werkzeuglisten in Tests, Listen in `docs/api.md`), stehen mit einem Eintrag je Zeile.
+- Rechtsstände (Paragraphen, Sätze, Fristen, Grenzwerte) vor dem Ausrollen an der Quelle nachlesen (Gesetzestext, amtliche Seite) und Stand samt Fundstelle im Kommentar nennen; nichts aus dem Wissensstand eines Agenten übernehmen.
+- Neue objektbezogene Tabellen filtern über `amObjektBedingung` (`src/server/access/sicht.ts`), nicht über eigene `wohnobjektId`-Bedingungen.
+- Steuerliche Grenzwerte (z. B. die 15-Prozent-Grenze in `src/lib/kaufrechner/anschaffungsnah.ts`) rechnen Oberfläche, PDF und Abschreibung über dieselbe Funktion.
+- Konstanten und Funktionen, die Server-Komponenten brauchen, nie aus „use client“-Dateien exportieren.
 
 ## Sparsam mit Kontext arbeiten
 
