@@ -1,11 +1,11 @@
 // Grunderwerbsteuer je Bundesland als Vorgabe für den Kaufrechner (Paket „kaufrechner“).
 //
-// STAND 01.01.2025 (Wissensstand des Agenten), BITTE PRÜFEN: Die Sätze legen die Länder selbst fest und ändern sie
+// STAND 01.07.2025 (Wissensstand des Agenten; Bremen 5,5 % seit 01.07.2025), BITTE PRÜFEN: Die Sätze legen die Länder selbst fest und ändern sie
 // gelegentlich. Die Tabelle ist eine vom Betreiber zu prüfende Vorgabe; in der Oberfläche ist der Satz je Szenario
 // überschreibbar. `sicher: false` markiert Sätze, bei denen eine jüngere Änderung möglich ist – die Oberfläche
 // weist dann zusätzlich darauf hin.
 
-export const GRUNDERWERBSTEUER_STAND = "01.01.2025";
+export const GRUNDERWERBSTEUER_STAND = "01.07.2025";
 
 export interface Bundesland {
   kuerzel: string;
@@ -20,7 +20,7 @@ export const BUNDESLAENDER: readonly Bundesland[] = [
   { kuerzel: "BY", name: "Bayern", satzBp: 350, sicher: true },
   { kuerzel: "BE", name: "Berlin", satzBp: 600, sicher: true },
   { kuerzel: "BB", name: "Brandenburg", satzBp: 650, sicher: true },
-  { kuerzel: "HB", name: "Bremen", satzBp: 500, sicher: false },
+  { kuerzel: "HB", name: "Bremen", satzBp: 550, sicher: false },
   { kuerzel: "HH", name: "Hamburg", satzBp: 550, sicher: true },
   { kuerzel: "HE", name: "Hessen", satzBp: 600, sicher: true },
   { kuerzel: "MV", name: "Mecklenburg-Vorpommern", satzBp: 600, sicher: true },

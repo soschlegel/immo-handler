@@ -16,7 +16,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
   enthalten nur den Bestand; Auswahllisten beim Zuordnen zeigen Kandidaten mit dem Schalter „Auswahl auch mit
   Kaufkandidaten“. Die Suche findet sie, gekennzeichnet. Umgesetzt an einer Stelle (`src/server/access/bestand.ts`).
 - **Kaufrechner** als Reiter am Wohnobjekt (Kandidat und Bestand, z. B. Anschlussfinanzierung): Kaufnebenkosten mit
-  Grunderwerbsteuer je Bundesland (Tabelle Stand 01.01.2025, bitte prüfen, überschreibbar), Eigenkapital und bis zu
+  Grunderwerbsteuer je Bundesland (Tabelle Stand 01.07.2025, bitte prüfen, überschreibbar), Eigenkapital und bis zu
   fünf Darlehen (Sollzins, anfängliche Tilgung oder feste Rate, Zinsbindung, Sondertilgung, tilgungsfreie Zeit,
   Anschlusszins), Monatsrate, schuldenfrei (Monat/Jahr), Zinsen, Restschuld, Tilgungsverlauf als Diagramm, Tabelle und
   CSV; Vermietung mit Kaufpreisfaktor, Renditen, Überschuss vor/nach Steuern (AfA aus dem Baujahr, persönlicher

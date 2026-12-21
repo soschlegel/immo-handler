@@ -90,6 +90,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Compose-Dienste: `no-new-privileges`, `cap_drop: ALL` mit begründetem `cap_add` (bei `init: true` und Nutzerwechsel auch `KILL`), wo möglich `read_only` mit tmpfs. Ein Dienst bindet nur seinen eigenen Unterordner von `DATA_ROOT` ein, nie einen Unterordner, in den ein anderer Container schreiben kann.
 - Images nur mit Tag und Digest, GitHub Actions nur mit Commit-SHA und Versions-Kommentar.
 - Endpunkte ohne Anmeldung (Health) geben keine Version und keine Einzelheiten aus.
+- Listen und Auswertungen über Wohnobjekte und Einheiten filtern den Status (Bestand, Kaufkandidat, verworfen) nur mit den Bausteinen aus `src/server/access/bestand.ts`; neue Auswertungen kommen in `kandidaten-ausschluss.db.test.ts`.
+- Rechenregeln mit Geld stehen als reine Funktionen in Cent und Basispunkten mit den Regeln im Dateikopf (Muster `src/lib/kaufrechner/`); Ergebnisse werden nie gespeichert. Mitgelieferte Sätze (Steuern, AfA) tragen ein Stand-Datum und sind in der Oberfläche überschreibbar.
+- An Client-Komponenten nur einfache Werte übergeben, keine Prisma-Objekte (z. B. `Decimal`); Felder gezielt auswählen.
 - Aufträge an Sub-Agenten nennen ausdrücklich, welche verbundenen Zugänge zu laufenden Systemen (MCP-Server, REST) tabu sind; ohne Nennung gilt: keine.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
