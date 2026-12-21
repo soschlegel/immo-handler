@@ -407,6 +407,51 @@ test("Lange Beschreibung einer Buchung ist gekürzt und lässt sich auf- und zuk
   await expect(page.getByRole("row").filter({ hasText: `PV-Anlage Montage ${lauf}` }).getByRole("button", { name: "mehr anzeigen" })).toHaveCount(0);
 });
 
+test("Kaufkandidat anlegen, Szenario rechnen, nötige Miete sehen, Status ändern und in den Bestand übernehmen", async ({ page }) => {
+  await alsAdmin(page);
+  const kandidat = `Kandidat ${lauf}`;
+  await page.goto("/kaufkandidaten");
+  await page.getByRole("button", { name: "Kandidat anlegen" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Kaufkandidat anlegen" });
+  for (const [beschriftung, wert] of Object.entries({ Name: kandidat, "Straße und Hausnummer": "Gartenweg 1", PLZ: "04109", Ort: "Leipzig", "Wohnfläche (m²)": "70", "Kaufpreis (Angebot)": "250000", "Kaltmiete im Monat": "900" })) {
+    await feld(dialog, beschriftung).fill(wert);
+  }
+  await feld(dialog, "Bundesland").selectOption("SN");
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(page).toHaveURL(/\/wohnobjekte\/[^/]+\/rechner/);
+  const objektPfad = new URL(page.url()).pathname.replace(/\/rechner$/, "");
+
+  // Ergebnis rechnet beim Tippen mit; nötige Miete ist sichtbar.
+  const umkehr = page.getByRole("region", { name: "Umkehrfragen" });
+  await expect(umkehr.getByText("Nötige Kaltmiete (nach Steuern ± 0)")).toBeVisible();
+  await expect(umkehr).toContainText("€ im Monat");
+  const vermietung = page.getByRole("region", { name: "Vermietung" });
+  const vorher = await vermietung.textContent();
+  await page.getByLabel("Kaltmiete im Monat (€)").fill("1.400");
+  await expect(vermietung).not.toHaveText(vorher ?? "");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+
+  // Status mit einem Klick; Kandidat zählt nicht im Bestand.
+  await page.getByRole("button", { name: "Angebot abgegeben" }).click();
+  await expect(page.getByRole("button", { name: "Angebot abgegeben" })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/wohnobjekte");
+  await expect(page.getByText(kandidat)).toHaveCount(0);
+  await page.goto("/kaufkandidaten");
+  await expect(page.getByRole("link", { name: kandidat }).first()).toBeVisible();
+
+  // Gekauft – in den Bestand übernehmen.
+  await page.goto(objektPfad);
+  await page.getByRole("button", { name: "Gekauft – in den Bestand übernehmen" }).click();
+  const uebernahme = page.getByRole("dialog", { name: "In den Bestand übernehmen" });
+  await feld(uebernahme, "Kaufdatum").fill("2027-02-01");
+  await uebernahme.getByRole("button", { name: "Übernehmen", exact: true }).click();
+  await expect(page).toHaveURL((u) => u.pathname === objektPfad);
+  await expect(page.getByRole("button", { name: "Gekauft – in den Bestand übernehmen" })).toHaveCount(0);
+  await page.goto("/wohnobjekte");
+  await expect(page.getByRole("heading", { name: kandidat })).toBeVisible();
+});
+
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {
   await alsAdmin(page);
   await page.goto(mietverhaeltnisPfad);

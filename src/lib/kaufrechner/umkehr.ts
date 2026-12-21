@@ -112,8 +112,8 @@ export function rechneUmkehr(
 
   // Stützstellen zur Prüfung, ob der Überschuss mit dem Kaufpreis fällt (Jahreswerte, ungerundet).
   const stuetz = [0, 1, 2, 3, 4].map((i) => beiPreis(Math.floor((grenze * i) / 4)));
-  const faelltNach = stuetz.every((s, i) => i === 0 || s.ueberschussNachSteuernJahrCent <= (stuetz[i - 1]?.ueberschussNachSteuernJahrCent ?? 0));
-  const faelltVor = stuetz.every((s, i) => i === 0 || s.ueberschussVorSteuernJahrCent <= (stuetz[i - 1]?.ueberschussVorSteuernJahrCent ?? 0));
+  const faelltNach = stuetz.every((stelle, i) => i === 0 || stelle.ueberschussNachSteuernJahrCent <= (stuetz[i - 1]?.ueberschussNachSteuernJahrCent ?? 0));
+  const faelltVor = stuetz.every((stelle, i) => i === 0 || stelle.ueberschussVorSteuernJahrCent <= (stuetz[i - 1]?.ueberschussVorSteuernJahrCent ?? 0));
   if (!faelltNach || !faelltVor) {
     hinweise.push(
       "Der Überschuss fällt hier nicht überall mit steigendem Kaufpreis (z. B. hohe Abschreibung und hoher Steuersatz bei wenig Tilgung); der höchste Kaufpreis ist darum nur ein Anhaltspunkt.",

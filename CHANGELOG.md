@@ -33,6 +33,8 @@ Alle nennenswerten Änderungen, neueste zuerst.
   `get_szenario` liefert das berechnete Ergebnis, z. B. die nötige Miete). Übernahme in den Bestand nicht über Keys.
 - **Übersicht:** Administratoren sehen einen Hinweis, wenn E-Mail-Adressen eingeschränkter Personen auf Bestätigung
   warten, mit Verweis auf Einstellungen › Automatik › Gmail.
+- **Datenschutzerklärung** (Fassung 8): Angebotsdaten, Anzeige-Link und Rechenszenarien mit dem angenommenen
+  Grenzsteuersatz genannt (neue Datenart; kein neuer Empfänger).
 - Migration `kaufrechner` (rein ergänzend): `Wohnobjekt.status` (Vorgabe `BESTAND`), `bundesland`,
   `angebotspreisCent`, `anzeigeUrl` mit CHECK-Bedingungen; Tabelle `Szenario` (Eingaben als JSON, höchstens ein
   Hauptszenario je Objekt).
