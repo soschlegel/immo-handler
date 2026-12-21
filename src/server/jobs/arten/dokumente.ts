@@ -1,7 +1,7 @@
 // Job-Arten rund um Dokumente: Text auslesen (danach ggf. Texterkennung, eigener Job) und KI-Auswertung. Laufen im Worker (Systemkontext);
 // das Auslösen selbst prüfen und protokollieren die Dienste.
 
-import { extractText } from "unpdf";
+import { getDocumentProxy } from "unpdf";
 import { planeKiSenden } from "@/lib/ki-grundlage";
 import { brauchtTexterkennung, type TextQuelle } from "@/lib/texterkennung";
 import { db } from "@/server/db";
@@ -43,13 +43,63 @@ export function saeubereText(text: string): string {
     .slice(0, MAX_TEXT);
 }
 
+/**
+ * Grenzen für den Textauszug aus PDFs (Paket „sicher“): höchstens so viele Seiten und so lange je Dokument. Darüber
+ * bleibt der Teiltext erhalten, am Ende steht ein Vermerk; kein Fehler, also keine Wiederholung des Jobs. 500 Seiten
+ * reichen für Verträge, Protokolle und Abrechnungen um ein Vielfaches; 60 s liegen weit unter der Sperrdauer eines
+ * Jobs. Die Zeit wird je Seite geprüft (eine einzelne, sehr aufwendige Seite kann sie überziehen).
+ */
+export const TEXT_MAX_SEITEN = 500;
+export const TEXT_MAX_MS = 60_000;
+
+/** Vermerk am Ende eines gekürzten Textauszugs. */
+export function vermerkGekuerzt(gelesen: number, gesamt: number, grund: "seiten" | "zeit"): string {
+  const warum = grund === "seiten" ? `höchstens ${TEXT_MAX_SEITEN} Seiten` : `Zeitlimit ${TEXT_MAX_MS / 1000} s`;
+  return `[Textauszug gekürzt: ${gelesen} von ${gesamt} Seiten gelesen (${warum}).]`;
+}
+
+/** Wie `extractText` von unpdf (mergePages), aber Seite für Seite mit Seiten- und Zeitgrenze. */
+async function pdfText(inhalt: Buffer, o: { maxSeiten: number; maxMs: number; jetzt: () => number }): Promise<{ text: string; seiten: number }> {
+  const pdf = await getDocumentProxy(new Uint8Array(inhalt));
+  try {
+    const start = o.jetzt();
+    const texte: string[] = [];
+    let grund: "seiten" | "zeit" | null = null;
+    for (let nr = 1; nr <= pdf.numPages; nr++) {
+      if (nr > o.maxSeiten) {
+        grund = "seiten";
+        break;
+      }
+      if (o.jetzt() - start > o.maxMs) {
+        grund = "zeit";
+        break;
+      }
+      const inhaltSeite = await (await pdf.getPage(nr)).getTextContent();
+      texte.push(
+        inhaltSeite.items
+          .map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : "") : ""))
+          .join(""),
+      );
+    }
+    let text = texte.join("\n").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n");
+    if (grund) text = `${saeubereText(text).slice(0, MAX_TEXT - 200)}\n\n${vermerkGekuerzt(texte.length, pdf.numPages, grund)}`;
+    return { text, seiten: pdf.numPages };
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
 /** Ausgelesener Text und Seitenzahl (nur bei PDFs, sonst null). */
-export async function leseTextMitSeiten(inhalt: Buffer, mimeTyp: string): Promise<{ text: string; seiten: number | null }> {
+export async function leseTextMitSeiten(
+  inhalt: Buffer,
+  mimeTyp: string,
+  o: { maxSeiten?: number; maxMs?: number; jetzt?: () => number } = {},
+): Promise<{ text: string; seiten: number | null }> {
   if (mimeTyp === "text/plain") return { text: saeubereText(inhalt.toString("utf8")), seiten: null };
   if (mimeTyp === "application/pdf") {
     try {
-      const { text, totalPages } = await extractText(new Uint8Array(inhalt), { mergePages: true });
-      return { text: saeubereText(text), seiten: totalPages };
+      const { text, seiten } = await pdfText(inhalt, { maxSeiten: o.maxSeiten ?? TEXT_MAX_SEITEN, maxMs: o.maxMs ?? TEXT_MAX_MS, jetzt: o.jetzt ?? Date.now });
+      return { text: saeubereText(text), seiten };
     } catch (fehler) {
       throw new EndgueltigerFehler(`PDF konnte nicht gelesen werden: ${fehler instanceof Error ? fehler.message : fehler}`);
     }

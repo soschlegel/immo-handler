@@ -6,7 +6,7 @@
 // Nutzt sharp (über bilder.ts): nicht aus Dateien importieren, die der Worker lädt (AGENTS.md). Das Ergebnis liegt im
 // Speicher; die Grenzen prüft vorher der Dienst (EXPORT_GRENZEN.pdf).
 
-import { PDFDocument, type PDFPage } from "@cantoo/pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, type PDFContext, type PDFObject, type PDFPage } from "@cantoo/pdf-lib";
 import { VERMERK_NICHT_IM_PDF } from "@/lib/belege/uebersicht";
 import type { BelegExport } from "@/server/dienste/belege";
 import { bildFuerPdf, MELDUNG_BILD_ZU_GROSS } from "@/server/pdf/bilder";
@@ -20,6 +20,55 @@ type Ergebnis = { seiten: number } | { grund: string };
 
 function istPng(d: Uint8Array): boolean {
   return d.length > 8 && d[0] === 0x89 && d[1] === 0x50 && d[2] === 0x4e && d[3] === 0x47;
+}
+
+/**
+ * Annotationen, die beim Öffnen oder Anklicken etwas auslösen oder Dateien mitbringen (Paket „sicher“). Sie entfallen
+ * in den kopierten Seiten ganz; Formularfelder (Widget) ohne Formular des Ziel-PDFs sind ohnehin nutzlos, einfache
+ * Web-Verweise (Link) dürfen mit wegfallen.
+ */
+const AKTIVE_ANNOTATIONEN = ["Link", "Widget", "Screen", "Movie", "Sound", "RichMedia", "FileAttachment", "3D"].map((n) => PDFName.of(n));
+
+/**
+ * `copyPages` übernimmt /Annots und /AA der Seiten samt Aktionen (auch JavaScript; geprüft im Test). Auf den kopierten
+ * Seiten werden deshalb die Seiten-Aktionen (/AA) entfernt, aktive Annotationen gestrichen und bei den übrigen
+ * (Notizen, Markierungen, Stempel) die Aktionen /A und /AA gelöscht. Der Inhalt der Seite bleibt unverändert.
+ */
+export function entferneAktiveInhalte(seite: PDFPage): void {
+  const knoten = seite.node;
+  const ctx = knoten.context;
+  // Entfernte Einträge auch als Objekte löschen: `save` schreibt sonst alle kopierten Objekte, erreichbar oder nicht.
+  const weg = (dict: PDFDict, schluessel: string) => {
+    loescheObjekt(ctx, dict.get(PDFName.of(schluessel)));
+    dict.delete(PDFName.of(schluessel));
+  };
+  weg(knoten, "AA");
+  const annots = knoten.lookupMaybe(PDFName.of("Annots"), PDFArray);
+  if (!annots) {
+    knoten.delete(PDFName.of("Annots"));
+    return;
+  }
+  const behalten: PDFObject[] = [];
+  for (let i = 0; i < annots.size(); i++) {
+    const verweis = annots.get(i);
+    const a = knoten.context.lookupMaybe(verweis, PDFDict);
+    if (!a) continue;
+    const art = a.lookupMaybe(PDFName.of("Subtype"), PDFName);
+    weg(a, "A");
+    weg(a, "AA");
+    if (art && AKTIVE_ANNOTATIONEN.includes(art)) {
+      loescheObjekt(ctx, verweis);
+      continue;
+    }
+    behalten.push(verweis);
+  }
+  if (behalten.length > 0) knoten.set(PDFName.of("Annots"), knoten.context.obj(behalten));
+  else knoten.delete(PDFName.of("Annots"));
+}
+
+/** Löscht ein indirektes Objekt aus dem Ziel (direkte Objekte gehen mit ihrem Eintrag). */
+function loescheObjekt(ctx: PDFContext, o: PDFObject | undefined): void {
+  if (o instanceof PDFRef) ctx.delete(o);
 }
 
 /** Hängt eine Datei an das Ziel-PDF an; liefert die Seitenzahl oder den Grund, warum es nicht geht. */
@@ -39,7 +88,10 @@ async function haengeAn(ziel: PDFDocument, daten: Uint8Array, mimeTyp: string): 
       return { grund: "PDF nicht lesbar" };
     }
     if (seiten.length === 0) return { grund: "PDF ohne Seiten" };
-    for (const s of seiten) ziel.addPage(s);
+    for (const s of seiten) {
+      entferneAktiveInhalte(s);
+      ziel.addPage(s);
+    }
     return { seiten: seiten.length };
   }
   if (mimeTyp.startsWith("image/")) {
