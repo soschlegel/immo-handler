@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (sichten)
+## 0.2.38 – 21.12.2026
 
 Belege nach Jahr in zwei Sichten: „steuerlich“ und „angefallen“ getrennt (Wunsch des Eigentümers, Frage nach der
 Jahresabrechnung).
