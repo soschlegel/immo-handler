@@ -10,6 +10,7 @@ import {
 } from "@/app/(app)/zaehler/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { Klapptext } from "@/components/ui/klapptext";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { formatiereStand, QUELLE_BEZEICHNUNG, ZAEHLER_ART_BEZEICHNUNG } from "@/lib/zaehler";
@@ -154,7 +155,11 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
                   )}
                 </span>
               )}
-              {s.notiz && <p className="w-full text-xs text-gedaempft">{s.notiz}</p>}
+              {s.notiz && (
+                <div className="w-full">
+                  <Klapptext text={s.notiz} zeilenumbrueche className="text-xs text-gedaempft" />
+                </div>
+              )}
             </li>
           ))}
         </ul>

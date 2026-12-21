@@ -1,6 +1,7 @@
 import { FileText, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { cn } from "@/lib/cn";
@@ -226,7 +227,7 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
                 <Zelle className="hidden align-top text-gedaempft tabular-nums sm:table-cell">{formatiereDatum(b.datum)}</Zelle>
                 <Zelle className="align-top">
                   <span className="block font-medium">{KATEGORIE_BEZEICHNUNG[b.kategorie]}</span>
-                  {b.beschreibung && <span className="block break-words text-gedaempft">{b.beschreibung}</span>}
+                  {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
                   <span className="block text-xs text-gedaempft md:hidden">
                     <span className="sm:hidden">{formatiereDatum(b.datum)} · </span>
                     {b.bereichTitel}

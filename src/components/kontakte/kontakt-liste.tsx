@@ -2,6 +2,7 @@ import { Contact, Mail, MapPin, Phone, Smartphone } from "lucide-react";
 import { aendereKontaktAktion, legeKontaktAnAktion, loescheKontaktAktion } from "@/app/(app)/kontakte/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { Klapptext } from "@/components/ui/klapptext";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { gruppiereKontakte, kontaktAnzeigeName, KONTAKT_ROLLE_BEZEICHNUNG, type KontaktOrt } from "@/lib/kontakt-rolle";
 import { kontaktFelder, kontaktWerte } from "./felder";
@@ -128,7 +129,7 @@ export function KontaktListe({
                             {k.anschrift}
                           </p>
                         )}
-                        {k.notiz && <p className="mt-1 whitespace-pre-line break-words text-gedaempft">{k.notiz}</p>}
+                        {k.notiz && <Klapptext text={k.notiz} zeilenumbrueche className="mt-1 text-gedaempft" />}
                       </div>
                       {(schreiben || loeschen) && (
                         <div className="-mt-1 -mr-2 flex shrink-0">

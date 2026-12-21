@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { summenAusPosten } from "@/lib/abrechnung";
 import { formatiereEuro } from "@/lib/geld";
@@ -39,8 +40,8 @@ export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
       <TabellenRumpf>
         {posten.map((p) => (
           <Zeile key={p.id}>
-            <Zelle>
-              {p.bezeichnung}
+            <Zelle className="align-top">
+              <Klapptext text={p.bezeichnung} />
               {p.dokument && (
                 <Link
                   href={`/dokumente/${p.dokument.id}`}

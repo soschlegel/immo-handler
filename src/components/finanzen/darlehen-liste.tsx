@@ -3,6 +3,7 @@ import Link from "next/link";
 import { aendereDarlehenAktion, loescheDarlehenAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { formatiereDatum } from "@/lib/datum";
 import { zinsbindungAbgelaufen, zinsbindungEndetBald } from "@/lib/finanzen";
@@ -97,7 +98,7 @@ export function DarlehenListe({
                   {d.zinsbindungBis && <span className="mr-2 text-xs text-gedaempft">Zinsbindung bis {formatiereDatum(d.zinsbindungBis)}</span>}
                   <ZinsbindungHinweis bis={d.zinsbindungBis} heute={heute} />
                 </span>
-                {d.notiz && <span className="mt-1 block text-xs whitespace-pre-line text-gedaempft">{d.notiz}</span>}
+                {d.notiz && <Klapptext text={d.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>
               {mitOrt && (
                 <Zelle className="hidden align-top text-gedaempft lg:table-cell">

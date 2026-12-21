@@ -56,6 +56,7 @@ const LISTEN_FELDER = {
   ocrStatus: true,
   fuerMieter: true,
   abrechnungsRolle: true,
+  notiz: true,
   erstelltAm: true,
 } as const;
 

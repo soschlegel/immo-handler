@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (listen)
+
+Lange Freitexte in Listen aufklappbar, vor allem für die Handy-Ansicht.
+
+- **Gekürzte Beschreibungen und Notizen:** In Listen stehen lange Freitexte höchstens drei Zeilen hoch; darunter
+  klappt **mehr anzeigen** den ganzen Text auf, **weniger** wieder zu. Der Knopf erscheint nur, wenn der Text
+  tatsächlich abgeschnitten ist (gemessen, auch nach Drehen oder Größenänderung). Ohne JavaScript bleibt der Text
+  gekürzt lesbar; beim Drucken steht er ungekürzt. Neuer Baustein `Klapptext` (`src/components/ui/klapptext.tsx`).
+- Eingesetzt bei: Buchungen (Finanzen, Finanzen am Ort, Steuer-Report), Dokumenten am Ort (die Notiz des Dokuments
+  steht jetzt auch in der Liste), Abrechnungsposten (Verwaltung und Mieterbereich), Aufgaben und Verträgen (bisher
+  fest auf zwei Zeilen ohne Aufklappen), Darlehen, Grundsteuer, Kontakten, Zählerständen, Selbstnutzung im
+  Zeitstrahl und im Eingang (bisher zwei Zeilen). Die aufklappbaren Notizen auf Detailseiten bleiben unverändert.
+- Hilfe (Kurzanleitung) und Funktionsdoku ergänzt.
+
 ## 0.2.35 – 20.12.2026
 
 Nachzug zur Texterkennung: erkannter Text an die KI, Anstoß über MCP, TIFF-Dateien.

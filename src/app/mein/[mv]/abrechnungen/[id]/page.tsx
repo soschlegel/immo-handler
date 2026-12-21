@@ -5,6 +5,7 @@ import { ergebnisText, prozentZuEingabe } from "@/components/abrechnungen/felder
 import { MeineDokumente } from "@/components/mieter/mieter-listen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Klapptext } from "@/components/ui/klapptext";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { formatiereDatum } from "@/lib/datum";
@@ -85,8 +86,8 @@ export default async function MeineAbrechnungSeite({ params }: PageProps<"/mein/
               <TabellenRumpf>
                 {a.posten.map((p) => (
                   <Zeile key={p.id}>
-                    <Zelle>
-                      {p.bezeichnung}
+                    <Zelle className="align-top">
+                      <Klapptext text={p.bezeichnung} />
                       {!p.umlagefaehig && <span className="block text-xs text-gedaempft">nicht umlagefähig</span>}
                       {p.schluessel && <span className="block text-xs text-gedaempft sm:hidden">{p.schluessel}</span>}
                     </Zelle>

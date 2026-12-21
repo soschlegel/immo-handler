@@ -2,6 +2,7 @@ import { Landmark } from "lucide-react";
 import Link from "next/link";
 import { aendereGrundsteuerAktion, loescheGrundsteuerAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { formatiereEuro } from "@/lib/geld";
 import { grundsteuerFelder, grundsteuerWerte } from "./felder";
@@ -68,7 +69,7 @@ export function GrundsteuerListe({
               )}
               <Zelle className="hidden align-top text-gedaempft sm:table-cell">
                 {g.aktenzeichen ?? "–"}
-                {g.notiz && <span className="block text-xs whitespace-pre-line">{g.notiz}</span>}
+                {g.notiz && <Klapptext text={g.notiz} zeilenumbrueche className="text-xs" />}
               </Zelle>
               <Zelle rechts className="align-top">
                 {formatiereEuro(g.betragCent)}

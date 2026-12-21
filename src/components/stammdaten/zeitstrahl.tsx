@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { Klapptext } from "@/components/ui/klapptext";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
@@ -91,7 +92,7 @@ export function Zeitstrahl({
                     {selbstAktionen?.(mv)}
                   </span>
                 </div>
-                {mv.notiz && <p className="mt-1 text-sm break-words text-gedaempft">{mv.notiz}</p>}
+                {mv.notiz && <Klapptext text={mv.notiz} zeilenumbrueche className="mt-1 text-sm text-gedaempft" />}
               </div>
             </li>
           );

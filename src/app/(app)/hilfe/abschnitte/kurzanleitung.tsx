@@ -19,6 +19,12 @@ export const Kurzanleitung: HilfeAbschnitt = {
         Vorgänge (Aufgaben, Verträge), Geld (Abrechnungen, Finanzen) und Ablage (Postfach, Eingang, Suche).
       </p>
       <p>
+        Lange Beschreibungen und Notizen in Listen (Buchungen, Dokumente, Abrechnungsposten, Aufgaben, Verträge,
+        Zählerstände, Kontakte) sind nach drei Zeilen gekürzt; <strong>mehr anzeigen</strong> klappt den ganzen Text
+        auf, <strong>weniger</strong> wieder zu. Der vollständige Text steht außerdem auf der jeweiligen Detailseite
+        bzw. im Bearbeiten-Dialog.
+      </p>
+      <p>
         Unten in der Seitenleiste, neben der Versionsnummer, wählen Sie helles oder dunkles Erscheinungsbild;
         abmelden können Sie über Ihren Namen unten in der Seitenleiste.
       </p>

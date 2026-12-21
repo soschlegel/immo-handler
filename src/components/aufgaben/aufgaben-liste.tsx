@@ -4,6 +4,7 @@ import { aendereAufgabeAktion, loescheAufgabeAktion } from "@/app/(app)/aufgaben
 import { ortText } from "@/components/finanzen/felder";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { istBaldFaellig, istUeberfaellig, PRIORITAET_BEZEICHNUNG, STATUS_BEZEICHNUNG, type AufgabenPrioritaet, type AufgabenStatus } from "@/lib/aufgaben";
 import { formatiereDatum } from "@/lib/datum";
@@ -121,7 +122,7 @@ export function AufgabenListe({
                     <span className="min-w-0 break-words">aus E-Mail: {a.email.betreff || "(ohne Betreff)"}</span>
                   </Link>
                 )}
-                {a.beschreibung && <span className="mt-1 line-clamp-2 block text-xs whitespace-pre-line text-gedaempft">{a.beschreibung}</span>}
+                {a.beschreibung && <Klapptext text={a.beschreibung} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>
               <Zelle className="hidden align-top whitespace-nowrap tabular-nums md:table-cell">
                 {formatiereDatum(a.faelligAm) || "–"}

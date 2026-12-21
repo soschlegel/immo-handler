@@ -4,6 +4,7 @@ import { aendereVertragAktion, loescheVertragAktion } from "@/app/(app)/vertraeg
 import type { BuchungsOptionen } from "@/components/finanzen/felder";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
@@ -130,7 +131,7 @@ export function VertragsListe({
                     <span className="min-w-0 break-words">{v.dokument.titel}</span>
                   </Link>
                 )}
-                {v.notiz && <span className="mt-1 line-clamp-2 block text-xs whitespace-pre-line text-gedaempft">{v.notiz}</span>}
+                {v.notiz && <Klapptext text={v.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>
               <Zelle className="hidden align-top text-gedaempft md:table-cell">
                 <span className="block tabular-nums">{laufzeit || "–"}</span>
