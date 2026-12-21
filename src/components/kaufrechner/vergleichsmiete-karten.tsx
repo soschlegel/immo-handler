@@ -11,7 +11,7 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, formatiereEuro } from "@/lib/geld";
-import { BASIS_TEXT, EINORDNUNG_TEXT, spanneAus, type Spanne } from "@/lib/mietrecht/vergleichsmiete";
+import { EINORDNUNG_TEXT, spanneAus, type Spanne } from "@/lib/mietrecht/vergleichsmiete";
 
 const qm = (cent: number) => `${formatiereEuro(cent)}/m²`;
 export const spanneText = (s: Spanne | null) => (s ? `${qm(s.vonCent)} – ${qm(s.bisCent)}${s.mittelCent !== null ? ` (Mittel ${qm(s.mittelCent)})` : ""}` : null);
@@ -195,7 +195,7 @@ export function MieteImVergleichKarte({ m, schreiben, mietspiegel }: { m: MieteI
                   ),
                 breit: true,
               },
-              { titel: "Vergleichsmiete im Monat", wert: m.vergleichMonatCent !== null ? `${formatiereEuro(m.vergleichMonatCent)} (${m.basisArt ? BASIS_TEXT[m.basisArt] : ""})` : "Wohnfläche fehlt", breit: true },
+              { titel: "Vergleichsmiete im Monat", wert: m.vergleichMonatCent !== null ? `${formatiereEuro(m.vergleichMonatCent)} (${m.basisArt === "mittelwert" ? "mit dem Mittelwert" : "mit dem Oberwert – ohne Mittelwert, die tatsächliche kann niedriger liegen"})` : "Wohnfläche fehlt", breit: true },
               ...(m.kappung && m.kappung.runden.length > 0
                 ? [{ titel: `Mögliche Erhöhung (Kappung ${m.kappung.grenzeBp / 100} %)`, wert: m.kappung.runden.map((r) => formatiereEuro(r)).join(" → "), breit: true }]
                 : []),
