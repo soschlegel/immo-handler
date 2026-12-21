@@ -44,8 +44,8 @@ async function merkmale(wohnobjektId: string, wohnungId: string | null) {
   };
 }
 
-/** Gemeinsamer Ablauf: Dokument laden, Plan, Aufruf, Umsetzung, Vorschlag OFFEN. */
-async function lese(job: AbgeholterJob, auftragFuer: (v: { wohnobjektId: string; wohnungId: string | null }) => Promise<KiAuftrag>, umsetzen: (roh: unknown) => object | null) {
+/** Gemeinsamer Ablauf: Dokument laden, Plan, Aufruf, Umsetzung, Vorschlag OFFEN (auch für Paket „kauf3“). */
+export async function lese(job: AbgeholterJob, auftragFuer: (v: { wohnobjektId: string; wohnungId: string | null; dokumentId: string | null }) => Promise<KiAuftrag>, umsetzen: (roh: unknown) => object | null) {
   const v = await db.auslesevorschlag.findUnique({ where: { id: vorschlagId(job) } });
   if (!v || v.status !== "LAEUFT") return; // inzwischen verworfen oder gelöscht
   if (!v.dokumentId) throw new EndgueltigerFehler("Der Vorschlag hat kein Dokument.");
@@ -71,7 +71,7 @@ async function lese(job: AbgeholterJob, auftragFuer: (v: { wohnobjektId: string;
   });
 }
 
-async function scheitern(job: AbgeholterJob, meldung: string) {
+export async function scheitern(job: AbgeholterJob, meldung: string) {
   await db.auslesevorschlag.updateMany({
     where: { id: vorschlagId(job), status: "LAEUFT" },
     data: { status: "FEHLER", fehler: meldung.slice(0, 2000), version: { increment: 1 } },

@@ -12,6 +12,7 @@ import { exposeDatenSchema, anzahlAngaben, leseExposeDaten } from "@/lib/kaufrec
 import { VORLAEUFIG } from "@/lib/kaufrechner/expose-uebernahme";
 import { planeKiSenden } from "@/lib/ki-grundlage";
 import { leseVergleichsmieteVorschlag } from "@/lib/mietrecht/vorschlag";
+import { leseSanierungVorschlag, leseWegPruefung } from "@/lib/sanierung/vorschlag";
 import { istKandidat } from "@/lib/objekt-status";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
@@ -54,6 +55,9 @@ async function ausgabe(v: VorschlagZeile, akteur: Akteur, mitDaten: boolean) {
     ? await db.dokument.findFirst({ where: undBereich({ id: v.dokumentId }, dokumentBedingung(await ladeSicht(akteur))), select: { id: true, titel: true } })
     : null;
   const expose = v.art === "EXPOSE" ? leseExposeDaten(v.daten) : null;
+  // Paket „kauf3“: Zustand der Bauteile bzw. Warnzeichen aus WEG-Unterlagen
+  const sanierung = v.art === "SANIERUNG" ? leseSanierungVorschlag(v.daten) : null;
+  const weg = v.art === "WEG_PRUEFUNG" ? leseWegPruefung(v.daten) : null;
   return {
     id: v.id,
     version: v.version,
@@ -71,8 +75,8 @@ async function ausgabe(v: VorschlagZeile, akteur: Akteur, mitDaten: boolean) {
     erstelltAm: v.erstelltAm.toISOString(),
     erledigtAm: v.erledigtAm?.toISOString() ?? null,
     erledigtVon: v.erledigtVonId ? (n.get(v.erledigtVonId) ?? null) : null,
-    anzahlAngaben: expose ? anzahlAngaben(expose) : null,
-    ...(mitDaten ? { daten: expose ?? leseVergleichsmieteVorschlag(v.daten) } : {}),
+    anzahlAngaben: expose ? anzahlAngaben(expose) : sanierung ? sanierung.bauteile.length : weg ? weg.funde.length : null,
+    ...(mitDaten ? { daten: expose ?? sanierung ?? weg ?? leseVergleichsmieteVorschlag(v.daten) } : {}),
   };
 }
 
@@ -81,13 +85,14 @@ export type AuslesevorschlagAusgabe = Awaited<ReturnType<typeof ausgabe>>;
 /** Vorschläge, optional eines Objekts und nur offene/laufende; neueste zuerst. Seite für REST/MCP. */
 export async function listeAuslesevorschlaege(
   akteur: Akteur,
-  filter: { wohnobjektId?: string; nurOffen?: boolean; offset?: number; anzahl?: number } = {},
+  filter: { wohnobjektId?: string; nurOffen?: boolean; art?: "EXPOSE" | "VERGLEICHSMIETE" | "SANIERUNG" | "WEG_PRUEFUNG"; offset?: number; anzahl?: number } = {},
 ) {
   verlangeLesen(akteur);
   if (filter.wohnobjektId) await verlangeWohnobjekt(akteur, filter.wohnobjektId, "lesen", OBJEKT_UNBEKANNT);
   const basis = {
     ...(filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {}),
     ...(filter.nurOffen ? { status: { in: ["LAEUFT" as const, "OFFEN" as const, "FEHLER" as const] } } : {}),
+    ...(filter.art ? { art: filter.art } : {}),
   };
   const where = undBereich(basis, auslesevorschlagBedingung(await ladeSicht(akteur)));
   const [gesamt, liste] = await Promise.all([

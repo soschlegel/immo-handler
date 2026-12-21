@@ -316,6 +316,10 @@ model Wohnobjekt {
   eigentumsanteile Eigentumsanteil[]
   freigaben        ObjektFreigabe[]
   auslesevorschlaege Auslesevorschlag[]
+  bauteilZustaende   BauteilZustand[]
+  besichtigungen     Besichtigung[]
+  unterlagen         Unterlage[]
+  unterlagenHinweise UnterlagenHinweis[]
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -1522,6 +1526,9 @@ model Szenario {
 enum AuslesevorschlagArt {
   EXPOSE
   VERGLEICHSMIETE
+  /// Paket „kauf3“: Zustand der Bauteile aus Exposé oder Foto; Warnzeichen aus WEG-Unterlagen
+  SANIERUNG
+  WEG_PRUEFUNG
 }
 
 /// Wer den Vorschlag gemacht hat: die KI der App oder ein Assistent über MCP/REST
@@ -1571,4 +1578,148 @@ model Auslesevorschlag {
 
   @@index([wohnobjektId, status])
   @@index([dokumentId])
+}
+
+// ---------------------------------------------------------------------------
+// Paket „kauf3“: Sanierungsschätzung, Besichtigung, Unterlagen
+// ---------------------------------------------------------------------------
+
+/// Zustand eines Bauteils (Regeln in `src/lib/sanierung/schaetzung.ts`)
+enum BauteilZustandArt {
+  UNBEKANNT
+  GUT
+  MITTELFRISTIG
+  FAELLIG
+  ERNEUERT
+}
+
+/// Zustand je Bauteil am Wohnobjekt (Kandidat oder Bestand); Rechte wie Einträge am Objekt. Kennungen der Bauteile
+/// stehen als Daten in `src/lib/sanierung/bauteile.ts` (CHECK nur auf das Format). Schätzungen werden nie gespeichert.
+model BauteilZustand {
+  id                String            @id @default(cuid())
+  wohnobjektId      String
+  bauteil           String
+  zustand           BauteilZustandArt @default(UNBEKANNT)
+  /// Jahr der letzten Erneuerung (CHECK 1800–2200)
+  erneuertJahr      Int?
+  /// Menge für die Bezugsgröße in Hundertsteln (1 Stück = 100); leer = vorbelegt
+  mengeHundertstel  Int?
+  /// eigener Betrag (überschreibt die Schätzung)
+  eigenerBetragCent Int?
+  /// Gemeinschaftseigentum; leer = Vorgabe des Bauteils
+  gemeinschaft      Boolean?
+  notiz             String?
+  version           Int               @default(1)
+  erstelltAm        DateTime          @default(now())
+  geaendertAm       DateTime          @updatedAt
+
+  wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+
+  @@unique([wohnobjektId, bauteil])
+}
+
+/// Eigene Spanne des Betreibers je Bauteil (nur ADMIN über die Web-Sitzung); ohne Eintrag gelten die mitgelieferten Werte.
+model RichtwertAnpassung {
+  id          String   @id @default(cuid())
+  bauteil     String   @unique
+  vonCent     Int
+  bisCent     Int
+  version     Int      @default(1)
+  erstelltAm  DateTime @default(now())
+  geaendertAm DateTime @updatedAt
+}
+
+enum BesichtigungStatus {
+  ENTWURF
+  ABGESCHLOSSEN
+}
+
+/// Besichtigung eines Kaufkandidaten (eine je Termin). Positionen je Bauteil und Fragen sind Inhalt des Entwurfs
+/// (geprüftes JSON, `src/lib/sanierung/besichtigung.ts`); Fotos sind Dokumente FOTO am Objekt (Ids ohne Fremdschlüssel).
+model Besichtigung {
+  id                 String             @id @default(cuid())
+  wohnobjektId       String
+  datum              DateTime           @db.Date
+  teilnehmer         String?
+  eindruck           String?
+  status             BesichtigungStatus @default(ENTWURF)
+  positionen         Json
+  fragen             Json
+  /// beim Abschließen in „Zustand und Sanierung“ übertragene Bauteile
+  uebertragen        String[]
+  abgeschlossenAm    DateTime?
+  abgeschlossenVonId String?
+  version            Int                @default(1)
+  erstelltAm         DateTime           @default(now())
+  geaendertAm        DateTime           @updatedAt
+
+  wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+
+  @@index([wohnobjektId])
+}
+
+enum UnterlageStatus {
+  OFFEN
+  ANGEFORDERT
+  LIEGT_VOR
+  NICHT_NOETIG
+}
+
+/// Punkt der Unterlagenliste eines Kandidaten (Liste als Daten in `src/lib/sanierung/unterlagen.ts`; ohne Zeile „offen“).
+model Unterlage {
+  id           String          @id @default(cuid())
+  wohnobjektId String
+  schluessel   String
+  status       UnterlageStatus @default(OFFEN)
+  /// Dokument am Objekt (ohne Fremdschlüssel; gelöschte fallen beim Lesen weg)
+  dokumentId   String?
+  notiz        String?
+  version      Int             @default(1)
+  erstelltAm   DateTime        @default(now())
+  geaendertAm  DateTime        @updatedAt
+
+  wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+
+  @@unique([wohnobjektId, schluessel])
+}
+
+enum HinweisArt {
+  SONDERUMLAGE
+  MASSNAHME
+  RUECKLAGE
+  STREIT
+  RUECKSTAND
+  SONSTIGES
+}
+
+enum HinweisStatus {
+  NEU
+  GELESEN
+  IN_NOTIZ
+}
+
+/// Hinweis aus den Unterlagen (WEG-Protokolle, Wirtschaftsplan, Hausgeldabrechnung): von einem Menschen aus einem
+/// Vorschlag der Art WEG_PRUEFUNG übernommen. `szenarioIds`: Szenarien, in die der Betrag übernommen wurde.
+model UnterlagenHinweis {
+  id            String        @id @default(cuid())
+  wohnobjektId  String
+  /// Herkunft (ohne Fremdschlüssel)
+  vorschlagId   String?
+  dokumentId    String?
+  art           HinweisArt
+  text          String
+  zitat         String?
+  stelle        String?
+  jahr          Int?
+  betragCent    Int?
+  status        HinweisStatus @default(NEU)
+  szenarioIds   String[]
+  erledigtVonId String?
+  version       Int           @default(1)
+  erstelltAm    DateTime      @default(now())
+  geaendertAm   DateTime      @updatedAt
+
+  wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+
+  @@index([wohnobjektId])
 }

@@ -12,6 +12,9 @@ export const JOB_TEXTERKENNUNG = "texterkennung";
 /** Paket „kauf2“: Exposé auslesen bzw. Vergleichsmiete aus einem Mietspiegel (Objekt = Id des Vorschlags). */
 export const JOB_EXPOSE_AUSLESEN = "expose-auslesen";
 export const JOB_VERGLEICHSMIETE = "vergleichsmiete-vorschlagen";
+/** Paket „kauf3“: Zustand der Bauteile vorschlagen, WEG-Unterlagen auf Warnzeichen prüfen */
+export const JOB_SANIERUNG_VORSCHLAG = "sanierung-vorschlagen";
+export const JOB_WEG_PRUEFUNG = "weg-pruefen";
 
 /** Nutzlast aller Jobs: `objekt` ist die Id des Objekts, auf das sich der Job bezieht. */
 export interface JobNutzlast {

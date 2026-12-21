@@ -138,6 +138,14 @@ export function szenarioBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.S
 }
 
 /**
+ * Einträge mit Pflichtfeld `wohnobjektId`, die zum Objekt gehören wie die Einträge am Objekt (Paket „kauf3“: Zustand
+ * der Bauteile, Besichtigungen, Unterlagenliste, Hinweise aus den Unterlagen).
+ */
+export function amObjektBedingung(s: Sicht, recht: OrtRecht = "lesen"): { wohnobjektId: { in: string[] } } | undefined {
+  return s.bereich ? { wohnobjektId: ids(s.bereich.objekte[recht]) } : undefined;
+}
+
+/**
  * Vorschläge aus Exposé bzw. Mietspiegel (Paket „kauf2“): ohne Einheit wie Einträge am Objekt, mit Einheit
  * (Vergleichsmiete einer Einheit) wie die Einheit.
  */
