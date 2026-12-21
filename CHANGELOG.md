@@ -2,6 +2,37 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (kauf3)
+
+### Neu
+
+- **Zustand und Sanierung (Kaufrechner Stufe 3).** Reiter „Zustand“ am Wohnobjekt: je Bauteil (17 Bauteile von Heizung
+  bis Außenanlagen) Zustand, Erneuerungsjahr, Menge, eigener Betrag, Gemeinschaftseigentum, Notiz; Vorschlag aus dem
+  Alter; Schätzung aus groben Richtwerten als Spanne und Ansatz, sofort fällig und mittelfristig, getrennt nach Sonder-
+  und Gemeinschaftseigentum. Pflichten beim Eigentümerwechsel nach dem GEG bei Häusern als Hinweis. Richtwerte anpassbar
+  unter Einstellungen › Kaufrechner (nur Administratoren).
+- **Im Kaufrechner:** „Aus Sanierungsschätzung übernehmen“ (Aufstellung, ersetzt beim erneuten Übernehmen nur die
+  eigenen Zeilen), mittelfristige Maßnahmen als Option in der Rücklage; Ergebnisgruppe **15-Prozent-Grenze** mit Ampel,
+  Spielraum und Option „Erhaltungsaufwand im ersten Jahr abziehen“; Gruppe **„Mit diesem Kauf“** (Bestand heute gegenüber
+  mit Kauf, auch je Eigentümer); **„PDF für die Bank“** (Finanzierungsübersicht als Dokument am Objekt, Bestand und
+  Steuerwirkung nur auf Wunsch).
+- **Besichtigung am Handy** (Reiter am Kandidaten): je Bauteil Zustand, Notiz, Fotos (Dokumente am Objekt), Fragenliste
+  mit eigenen Fragen; Abschließen überträgt gewählte Zustände und setzt den Kandidaten auf „Besichtigt“.
+- **Unterlagenliste** je Kandidat (nach WEG, Haus, Vermietung) mit Status und Dokument, Fortschritt in der
+  Kandidatenliste; **WEG-Unterlagen auf Warnzeichen prüfen** (KI) mit Übernahme als „Hinweise aus den Unterlagen“
+  (abhaken, in die Notiz, Betrag ins Szenario).
+- KI-Vorschlag zum Zustand aus Exposé oder Foto; Assistent über MCP `create_sanierungsvorschlag`.
+- REST/MCP: `sanierungen` und `unterlagenlisten` (lesen, ein Bauteil bzw. Punkt setzen), `besichtigungen`,
+  `unterlagenhinweise` (lesen), `sanierungsvorschlaege`; REST `dokumente/{id}/sanierung-vorschlagen` und `/weg-pruefen`.
+
+### Geändert
+
+- **15-Prozent-Grenze genauer:** Basis sind jetzt die Anschaffungskosten des Gebäudes einschließlich anteiliger
+  Kaufnebenkosten (vorher nur der Gebäudeanteil des Kaufpreises), verglichen werden die Ausgaben der ersten drei Jahre
+  ohne Umsatzsteuer (vorher brutto). Bestehende Szenarien können dadurch bei knappen Fällen anders eingestuft werden.
+- Datenschutzerklärung Fassung 10: Zustand, Besichtigungen mit Fotos, Unterlagen und Hinweise; KI-Prüfung von
+  Exposés, Fotos und WEG-Unterlagen.
+
 ## 0.2.44 – 21.12.2026
 
 ### Neu

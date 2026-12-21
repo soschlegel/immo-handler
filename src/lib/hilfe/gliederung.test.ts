@@ -13,7 +13,7 @@ describe("Liste der Hilfe-Abschnitte", () => {
   });
 
   it("enthält alle 22 Abschnitte, jede Gruppe ist belegt", () => {
-    expect(HILFE_ABSCHNITTE).toHaveLength(25);
+    expect(HILFE_ABSCHNITTE).toHaveLength(26);
     expect(gruppiere(HILFE_ABSCHNITTE).map((g) => g.id)).toEqual(HILFE_GRUPPEN.map((g) => g.id));
   });
 

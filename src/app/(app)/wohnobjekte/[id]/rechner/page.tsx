@@ -106,7 +106,7 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
 
       {offen.length > 0 && (
         <p role="status" className="mb-4 rounded-xl border border-warnung/40 bg-warnung-weich p-3 text-sm text-warnung">
-          {offen.length === 1 ? "Ein Vorschlag" : `${offen.length} Vorschläge`} aus {VORSCHLAG_ART[offen[0].art] ?? "einem Dokument"} warten auf Prüfung
+          {offen.length === 1 ? "Ein Vorschlag" : `${offen.length} Vorschläge`} aus {[...new Set(offen.map((v) => VORSCHLAG_ART[v.art] ?? "einem Dokument"))].join(" und ")} warten auf Prüfung
           {offen.some((v) => v.quelle === "ASSISTENT") && " (von einem Assistenten eingetragen)"}:{" "}
           <Link href={`/wohnobjekte/${id}/vorschlaege/${offen[0].id}`} className="font-medium underline underline-offset-4">
             prüfen und übernehmen

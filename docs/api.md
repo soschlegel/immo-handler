@@ -61,6 +61,15 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | POST | `/api/v1/dokumente/{id}/vergleichsmiete-vorschlagen` | Paket „kauf2“: Mietspiegel (Kategorie `MIETSPIEGEL`) an die KI, optional `{ "wohnungId": … }` für eine Einheit desselben Objekts → `202` mit `vorschlagId`; ohne KI `409` |
 | GET | `/api/v1/exposevorschlaege?wohnobjekt={id}&offen=true` | Vorschläge aus Exposé bzw. Mietspiegel (blättert): `art` (`EXPOSE`, `VERGLEICHSMIETE`), `quelle` (`KI`, `ASSISTENT`), `status` (`LAEUFT`, `OFFEN`, `FEHLER`, `UEBERNOMMEN`, `VERWORFEN`), `anzahlAngaben` |
 | GET | `/api/v1/exposevorschlaege/{id}` | Einzeln mit `daten` |
+| POST | `/api/v1/dokumente/{id}/sanierung-vorschlagen` | Paket „kauf3“: Verkaufs-Exposé oder Foto (Kategorie `KAUFEXPOSE` bzw. `FOTO`) an die KI (Schreib-Key) → `202` mit `vorschlagId`; mitgeschickt werden nur Baujahr, Art, WEG und erfasste Zustände; ohne KI `409` |
+| POST | `/api/v1/dokumente/{id}/weg-pruefen` | Paket „kauf3“: Protokoll, Wirtschaftsplan oder Hausgeldabrechnung (Kategorie `PROTOKOLL`, `ABRECHNUNG`, `SONSTIGES`) eines Kaufkandidaten auf Warnzeichen prüfen → `202` mit `vorschlagId`; ohne KI `409` |
+| GET | `/api/v1/sanierungen/{wohnobjektId}` | Paket „kauf3“: Zustände je Bauteil (`zustaende` mit `version`), `schaetzung` (Positionen, `sofort`/`mittelfristig` je `sonder`/`gemeinschaft` mit `vonCent`, `bisCent`, `ansatzCent`), `pflichten` (möglicherweise greifend, Hinweis); Liste `sanierungen` blättert (Objekte mit Angaben) |
+| PATCH | `/api/v1/sanierungen/{wohnobjektId}` | ein Bauteil setzen: `bauteil`, `base_version` (Version des Bauteils, `0` ohne Angabe), `zustand`, `erneuertJahr`, `mengeHundertstel`, `eigenerBetragCent`, `gemeinschaft`, `notiz` |
+| GET | `/api/v1/unterlagenlisten/{wohnobjektId}` | Unterlagenliste eines Kandidaten (`punkte` mit `schluessel`, `status`, `version`, `dokument`) und `fortschritt`; Liste blättert über die Kandidaten |
+| PATCH | `/api/v1/unterlagenlisten/{wohnobjektId}` | einen Punkt setzen: `schluessel`, `base_version` (`0` ohne Angabe), `status` (`OFFEN`, `ANGEFORDERT`, `LIEGT_VOR`, `NICHT_NOETIG`), `dokumentId`, `notiz` |
+| GET | `/api/v1/besichtigungen?wohnobjekt={id}` | Besichtigungen (nur lesen; blättert), einzeln mit Positionen, Fotos (Dokument-Ids) und Fragen |
+| GET | `/api/v1/unterlagenhinweise?wohnobjekt={id}` | Hinweise aus den Unterlagen (nur lesen; blättert) |
+| GET/POST | `/api/v1/sanierungsvorschlaege` | Zustands-Vorschläge (Art `SANIERUNG`); `POST` mit `wohnobjektId`, optional `dokumentId`, `daten.bauteile[]` (`bauteil`, `zustand`, `erneuertJahr`, `begruendung`, `fundstelle`, `sicherheit`), `daten.hinweis`; Quelle `ASSISTENT`, übernommen nur in der Web-Oberfläche |
 | POST | `/api/v1/dokumente/{id}/texterkennung` | Texterkennung für ein Dokument ohne Textebene anstoßen (Schreib-Key, ab 0.2.34) → `202` mit `jobId`, `ocrStatus: "AUSSTEHEND"`; ohne Texterkennung auf dem Server `409`; Textebene oder ungeeigneter Typ (nur PDF, JPEG, PNG, WebP, TIFF; keine Fotos) `422`. Ergebnis danach über `GET /api/v1/dokumente/{id}` (`texterkennung.status`) |
 | GET | `/api/v1/eingang` | Eigener Eingang (nur Schreib-Key, ab 0.2.22): `id`, `erstelltAm`, `dateiname`, `mimeTyp`, `groesse`, `titel`, `mitgeschickterText`, `textLesbar` (PDF und Text); neueste zuerst. Nur die eigenen Einträge der Person, der der Key gehört |
 | GET | `/api/v1/eingang/{id}?text=1&textAb=0&textLaenge=50000` | Einzeln; mit `text=1` der Text der Datei (beim Abruf ausgelesen, nicht gespeichert) wie bei Dokumenten mit `textLaenge`, `text`, `textAb`, `textNaechsterAb`, dazu `textFehler`. Fremde Einträge `404` |
@@ -102,6 +111,9 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `exposes`
 - `energieausweise`
 - `exposevorschlaege` (nur `POST`)
+- `sanierungen` (nur `PATCH`, Id = Wohnobjekt)
+- `unterlagenlisten` (nur `PATCH`, Id = Wohnobjekt)
+- `sanierungsvorschlaege` (nur `POST`)
 
 `belege` (Paket „belege“) ist nur lesbar (auch mit Lese-Key). Zwei Sichten (Paket „sichten“), Parameter `sicht`:
 - `steuerlich` (Vorgabe, Zu- und Abflussprinzip): Buchung → Jahr der Zahlung; Beleg einer Buchung → Jahr(e) seiner Buchungen; Dokument ohne Buchung → Belegdatum (`ohneZahlung: true`; bei Rechnungen Vermerk „keine Zahlung erfasst“); Abrechnung → Abrechnungsjahr und zusätzlich jedes Jahr einer Buchung, deren Beleg ein Dokument der Abrechnung ist (dort `nachweisZahlung: true`, nur mit diesem Dokument); im Abrechnungsjahr `ohneZahlung: true`, wenn das Ergebnis ≠ 0 ist und keine solche Buchung existiert. `luecken.belegeOhneZahlung` zählt Rechnungen ohne Buchung und Abrechnungen mit `ohneZahlung`.
@@ -271,6 +283,16 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_szenario` (mit berechnetem `ergebnis`, z. B. `umkehr.noetigeMieteNachSteuern`, `mieteVergleich`)
   - `liste_exposevorschlaege` (Filter `wohnobjekt`, `offen`; blättert)
   - `get_exposevorschlag`
+  - `liste_sanierungen` (blättert)
+  - `get_sanierung` (Id = Wohnobjekt)
+  - `liste_unterlagenlisten` (blättert)
+  - `get_unterlagenliste` (Id = Wohnobjekt)
+  - `liste_besichtigungen` (Filter `wohnobjekt`; blättert)
+  - `get_besichtigung`
+  - `liste_unterlagenhinweise` (Filter `wohnobjekt`; blättert)
+  - `get_unterlagenhinweis`
+  - `liste_sanierungsvorschlaege` (Filter `wohnobjekt`, `offen`; blättert)
+  - `get_sanierungsvorschlag`
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
@@ -294,6 +316,9 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `energieausweis` (ab 0.2.30)
   - `szenario` (Paket „kaufrechner“)
   - dazu `create_exposevorschlag` (Paket „kauf2“, nur anlegen)
+  - dazu `update_sanierung` (Paket „kauf3“, ein Bauteil)
+  - dazu `update_unterlagenliste` (Paket „kauf3“, ein Punkt)
+  - dazu `create_sanierungsvorschlag` (Paket „kauf3“, nur anlegen)
   - dazu `update_dokument` (umbenennen, Kategorie, Datum, umhängen)
 
   `update_…` verlangt `id` und `base_version` (Statuswechsel einer Aufgabe über `update_aufgabe`). Für E-Mails gibt es keine Schreibwerkzeuge; Übergabeprotokolle lassen sich nur als Entwurf anlegen und ändern (Abschließen, Unterschreiben, Fotos entfernen, Verwerfen und Löschen nur in der Web-Oberfläche); Dateien herunterladen und die KI-Auswertung gibt es über MCP nicht.

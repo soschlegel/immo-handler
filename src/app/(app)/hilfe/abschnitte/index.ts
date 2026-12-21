@@ -14,6 +14,7 @@ import { EingeschraenkterZugang } from "./eingeschraenkter-zugang";
 import { EmailsGmail } from "./emails-gmail";
 import { Expose } from "./expose";
 import { ExposeVergleichsmiete } from "./expose-vergleichsmiete";
+import { SanierungBesichtigung } from "./sanierung-besichtigung";
 import { Kaufrechner } from "./kaufrechner";
 import { Finanzen } from "./finanzen";
 import { Haeuser } from "./haeuser";
@@ -46,6 +47,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Belege,
   Kaufrechner,
   ExposeVergleichsmiete,
+  SanierungBesichtigung,
   AufgabenVertraege,
   MieterZugang,
   ZaehlerUebergabe,

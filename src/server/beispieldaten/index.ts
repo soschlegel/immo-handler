@@ -10,6 +10,7 @@ import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
 import { registriereAlleJobArten } from "@/server/jobs/arten";
 import { legeBelegeAn } from "./belege";
 import { legeKauf2BeispieleAn } from "./kauf2";
+import { legeKauf3BeispieleAn } from "./kauf3";
 import { KENN_OBJEKT, legeBestandAn } from "./bestand";
 import { legeBeispielEigentuemerAn } from "./eigentuemer";
 import { legeBeispielZugangAn } from "./zugang";
@@ -91,6 +92,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeBeispielZugangAn(a);
     await legeKaufkandidatenAn(a);
     await legeKauf2BeispieleAn(a);
+    await legeKauf3BeispieleAn(a);
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
@@ -104,6 +106,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeBelegeAn(a, new Date().getFullYear());
   await legeKaufkandidatenAn(a);
   await legeKauf2BeispieleAn(a);
+  await legeKauf3BeispieleAn(a);
   await arbeiteJobsAb();
   return leseStand(true);
 }

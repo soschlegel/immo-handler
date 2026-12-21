@@ -134,6 +134,15 @@ export function schreibeInhalt(s, { version, stand }) {
       "Ortsübliche Vergleichsmiete als Spanne am Objekt oder an der Einheit, von Hand oder per KI aus einem hochgeladenen Mietspiegel.",
       "Im Rechner: geplante Miete je m² gegenüber der Spanne, zulässige Miete nach der Mietpreisbremse mit Warnung, bei vermietet gekauften Objekten die Kappungsgrenze und ab wann die nötige Miete erreichbar wäre. Überschlag, keine Rechtsberatung.",
     ]);
+    s.absatz(
+      "Was nach dem Kauf zu tun wäre und was es etwa kostet: Je Bauteil – Heizung, Fenster, Dach, Bad, Böden und weitere – den Zustand festhalten; die App schlägt ihn aus dem Alter vor und schätzt die Kosten aus groben, anpassbaren Richtwerten als Spanne, getrennt nach dem, was der Käufer selbst zahlt, und dem, was die Eigentümergemeinschaft trägt. Die fälligen Maßnahmen wandern auf Knopfdruck als Investition in den Kaufrechner, der die 15-Prozent-Grenze für anschaffungsnahe Kosten mit Ampel zeigt.",
+    );
+    s.bild("zustand", 430);
+    s.punkte([
+      "Besichtigung am Handy: je Bauteil Zustand antippen, Notiz, Fotos, dazu eine Fragenliste; beim Abschließen gehen die Zustände in die Schätzung.",
+      "Unterlagenliste je Kandidat mit Fortschritt; Protokolle der Eigentümerversammlung prüft die KI auf Sonderumlagen, Streit und Rückstände – jeder Fund mit Zitat, übernommen nur nach Prüfung.",
+      "„Mit diesem Kauf“: der eigene Bestand heute gegenüber dem Stand nach dem Kauf; dazu eine Finanzierungsübersicht als PDF für die Bank.",
+    ]);
   });
 
   // ── Aufgaben, Verträge ────────────────────────────────────────────────────

@@ -93,6 +93,7 @@ export async function macheBilder({ repo, port, ziel, stand, log }) {
     ["mietvertrag", `/mietvertraege/${s.mietvertrag}`, 1440],
     ["expose", `/wohnungen/${s.exposeWohnung}?reiter=expose`, 1440],
     ["kaufrechner", `/wohnobjekte/${s.kaufkandidat}/rechner`, 1440],
+    ["zustand", `/wohnobjekte/${s.kaufkandidat}/zustand`, 1440],
     ...(s.exposeVorschlag ? [["expose-pruefen", `/wohnobjekte/${s.kaufkandidat}/vorschlaege/${s.exposeVorschlag}`, 1440]] : []),
     ["vergleich", "/kaufkandidaten/vergleich", 1440],
   ];
