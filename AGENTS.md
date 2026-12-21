@@ -71,6 +71,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Code, der `sharp` nutzt, liegt nicht in Dateien, die der Worker importiert (das Worker-Bündel bleibt ohne `sharp`).
 - Lange Freitexte in Listen (Beschreibung, Notiz) nur über `Klapptext` (`src/components/ui/klapptext.tsx`) zeigen, nicht mit eigenem `line-clamp`; nie innerhalb eines Links.
 - Eigene Entwicklungsserver in Paketen mit `npm run dev -- -p <PORT aus .env>` starten: `next dev` liest `PORT` aus der `.env` nicht und weicht sonst auf 3000 aus.
+- Abrufe vieler Dateien auf einmal (Exporte) schreiben einen Eintrag ins AuditLog (Muster `bereiteBelegExportVor`).
+- ZIP-Archive nur über `src/server/zip/zip-strom.ts`; PDFs zusammenfügen nur über `@cantoo/pdf-lib` (Muster `src/server/belege/sammel-pdf.ts`).
+- Neue Dateien mit LF anlegen; Skripte, die Text in Dateien ersetzen, müssen CRLF und LF vertragen (im Repo liegt beides).
 - Aufträge an Sub-Agenten nennen ausdrücklich, welche verbundenen Zugänge zu laufenden Systemen (MCP-Server, REST) tabu sind; ohne Nennung gilt: keine.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
