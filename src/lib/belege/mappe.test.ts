@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { mappenCsv } from "./csv";
 import { baueJahresmappe } from "./mappe";
-import { abrechnung, buchung, daten, dokument, tag } from "./test-daten";
+import { abrechnung, beleg, buchung, daten, dokument, tag } from "./test-daten";
 
-const ALLE = { steuer: "alle", art: null } as const;
+const ALLE = { sicht: "steuerlich", steuer: "alle", art: null } as const;
 
 describe("Jahresmappe bauen", () => {
   const rechnung = dokument("r1", { titel: "Rechnung Heizung", datum: tag("2024-12-20"), buchungen: [{ id: "b2", datum: tag("2025-01-10") }] });
   const d = daten({
     buchungen: [
       buchung("b1", { art: "EINNAHME", kategorie: "MIETE", betragCent: 85_000, datum: tag("2025-02-03"), beschreibung: "Miete Februar" }),
-      buchung("b2", { betragCent: 23_850, datum: tag("2025-01-10"), beleg: { id: "r1", titel: "Rechnung Heizung" } }),
+      buchung("b2", { betragCent: 23_850, datum: tag("2025-01-10"), beleg: beleg(rechnung) }),
       buchung("b3", { betragCent: 50_000, datum: tag("2025-06-01"), steuerrelevant: false, steuerermaessigung: "HANDWERKERLEISTUNG", lohnanteilCent: 20_000 }),
     ],
     abrechnungen: [abrechnung("a1", { posten35a: { anzahl: 1, betragCent: 31_000, lohnanteilCent: 31_000 } }), abrechnung("a0", { jahr: 2024 })],
@@ -52,23 +52,23 @@ describe("Jahresmappe bauen", () => {
       anzahlAbrechnungen: 1,
       anzahlDokumente: 4,
     });
-    expect(m.luecken).toEqual({ ausgabenOhneBeleg: 1, dokumenteOhneBelegdatum: 1 });
+    expect(m.luecken).toEqual({ ausgabenOhneBeleg: 1, dokumenteOhneBelegdatum: 1, belegeOhneZahlung: 1 }); // k1 ist Korrespondenz, a1 hat Guthaben ohne Zahlung
   });
 
   it("Filter steuerrelevant: Buchungen mit Haken, ihre Belege, Abrechnungen", () => {
-    const m = baueJahresmappe(d, { steuer: "steuerrelevant", art: null });
+    const m = baueJahresmappe(d, { ...ALLE, steuer: "steuerrelevant" });
     expect(m.gruppen.flatMap((g) => g.eintraege.map((e) => e.id))).toEqual(["b2", "b1", "r1", "a1"]);
     expect(m.summen.ausgabenCent).toBe(23_850);
   });
 
   it("Filter § 35a: gekennzeichnete Buchungen und Abrechnungen mit Posten", () => {
-    const m = baueJahresmappe(d, { steuer: "35a", art: null });
+    const m = baueJahresmappe(d, { ...ALLE, steuer: "35a" });
     expect(m.gruppen.flatMap((g) => g.eintraege.map((e) => e.id))).toEqual(["b3", "a1"]);
     expect(m.summen).toMatchObject({ p35aBetragCent: 50_000, p35aLohnanteilCent: 20_000, einnahmenCent: 0 });
   });
 
   it("Filter Art: nur Buchungen, Export enthält ihre Belege", () => {
-    const m = baueJahresmappe(d, { steuer: "alle", art: "buchung" });
+    const m = baueJahresmappe(d, { ...ALLE, art: "buchung" });
     expect(m.gruppen.map((g) => g.art)).toEqual(["buchung"]);
     expect(m.dateien.map((x) => x.id)).toEqual(["r1"]);
     // Summen gelten weiter für alle Buchungen des Filters
@@ -81,7 +81,7 @@ describe("Jahresmappe bauen", () => {
       ALLE,
     );
     const csv = mappenCsv(m, (id) => `Ordner/${id}.pdf`);
-    expect(csv.startsWith("\ufeffBelege 2025 – Lindenhof · WE 1\r\n")).toBe(true);
+    expect(csv.startsWith("\ufeffBelege 2025 – Lindenhof · WE 1\r\nFilter: Sicht Steuerlich · Alle Einträge · alle Arten\r\n")).toBe(true);
     expect(csv).toContain("Einnahmen;850,00\r\n");
     expect(csv).toContain("10.01.2025;Ausgabe · Instandhaltung;Buchung b2;Lindenhof · WE 1;;238,50;ja;;;Ordner/r1.pdf;");
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`);

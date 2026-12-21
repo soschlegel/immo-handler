@@ -37,6 +37,33 @@ Eigentümer selbst folgt als Teil 2).
 - Bekannte Grenzen: kein Zeitbezug der Anteile (Kauf/Verkauf im Jahr), Jahresmappe „Belege“ noch ohne Filter je
   Eigentümer (folgt), Orte ohne Eigentümer zählen im Steuer-Report je Eigentümer bei niemandem.
 
+## 0.2.38 – 21.12.2026
+
+Belege nach Jahr in zwei Sichten: „steuerlich“ und „angefallen“ getrennt (Wunsch des Eigentümers, Frage nach der
+Jahresabrechnung).
+
+- **Umschalter oben auf der Seite „Belege“**: *Steuerlich* (Vorgabe; Zu- und Abflussprinzip – Buchungen und ihre
+  Belege im Jahr der Zahlung, Dokumente ohne Buchung im Jahr des Belegdatums mit „keine Zahlung erfasst“) und
+  *Angefallen* (Dokumente nach Belegdatum, Abrechnungen im Abrechnungsjahr, Buchungen beim Jahr ihres Belegs mit
+  „bezahlt am …“, ohne Beleg „nach Zahlungsdatum“; jeder Eintrag in genau einem Jahr). Jahresliste, Summen, Lücken
+  und Export richten sich nach der Sicht.
+- **Jahresabrechnung**: In der Sicht *Steuerlich* bleibt die Abrechnung als Nachweis im Abrechnungsjahr (Vermerk,
+  dass Nachzahlung bzw. Guthaben im Jahr der Zahlung zählt, oder „keine Zahlung erfasst“) und steht zusätzlich im
+  Jahr der Zahlung, wenn eine Buchung ein Dokument der Abrechnung als Beleg hat. § 35a-Posten zählen nur im
+  Abrechnungsjahr; keine Buchung wird doppelt summiert.
+- **Neue Lücke** (Sicht *Steuerlich*): Belege ohne erfasste Zahlung (Rechnungen ohne Buchung, Abrechnungen mit
+  Ergebnis ≠ 0 ohne Zahlung).
+- **Export** (ZIP, Sammel-PDF): Sicht im Dateinamen (`Belege_2025_steuerlich_…`), auf dem Deckblatt, in der Übersicht
+  (Vermerke je Zeile) und im AuditLog-Eintrag.
+- **REST/MCP** (`belege`, `get_belegmappe`, `liste_belege`): Parameter `sicht`; neue Felder `jahrNach`,
+  `zahlungInAnderemJahr`, `ohneZahlung`, `nachweisZahlung`, `zahlungen`, `vermerke`, `luecken.belegeOhneZahlung`
+  (`docs/api.md`).
+- Beschreibungen von Buchungen in der Mappe über den Klapptext statt einzeilig gekürzt.
+- Beispieldaten: Nachzahlung zur Hausgeldabrechnung 2025 im März 2026 (Abrechnungsdokument als Beleg) und eine
+  Rechnung ohne Zahlung.
+- Intern: Variablen umbenannt, die die Geheimnis-Suche von GitHub als „HashiCorp Vault Service Token“ meldete
+  (Muster `s.` + 24 Zeichen); ein Test prüft die Quelltexte unter `src/` auf dieses Muster.
+
 ## 0.2.37 – 21.12.2026
 
 Belege nach Jahr („Jahresmappe“) für Steuererklärung und Steuerberater – in der App und als ZIP oder Sammel-PDF.

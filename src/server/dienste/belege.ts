@@ -1,5 +1,6 @@
-// Belege nach Jahr („Jahresmappe“, Paket „belege“): Buchungen, Abrechnungen und Dokumente eines Jahres für einen
-// Bereich (gesamt, Wohnobjekt, Einheit). Regeln in src/lib/belege/ (jahr.ts, mappe.ts), Laden in src/server/belege/.
+// Belege nach Jahr („Jahresmappe“, Pakete „belege“ und „sichten“): Buchungen, Abrechnungen und Dokumente eines Jahres
+// für einen Bereich (gesamt, Wohnobjekt, Einheit) in der Sicht „steuerlich“ (Zahlung) oder „angefallen“
+// (Zugehörigkeit). Regeln in src/lib/belege/ (jahr.ts, mappe.ts), Laden in src/server/belege/.
 //
 // Rechte: Lesen ab VIEWER (auch per Lese-Key über REST/MCP – die Mappe enthält nur, was über Buchungen und Dokumente
 // ohnehin lesbar ist). Der Export (ZIP, Sammel-PDF) ist ein Abruf vieler Dateien: nur über die Web-Sitzung, mit
@@ -7,6 +8,7 @@
 
 import { exportDateiname } from "@/lib/belege/dateinamen";
 import { baueJahresmappe } from "@/lib/belege/mappe";
+import type { Sicht } from "@/lib/belege/jahr";
 import type { Jahresmappe, MappenBereich, MappenDokument, MappenWahl } from "@/lib/belege/typen";
 import { AnfrageZuGrossFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
@@ -24,16 +26,16 @@ export const EXPORT_GRENZEN: Record<ExportFormat, { dateien: number; bytes: numb
   pdf: { dateien: 300, bytes: 200 * 1024 * 1024 },
 };
 
-/** Jahre mit Einträgen im Bereich, neueste zuerst. */
-export async function belegJahre(akteur: Akteur, bereich: MappenBereich): Promise<number[]> {
+/** Jahre mit Einträgen im Bereich in der gewählten Sicht, neueste zuerst. */
+export async function belegJahre(akteur: Akteur, bereich: MappenBereich, sicht: Sicht): Promise<number[]> {
   verlangeLesen(akteur);
-  return ladeJahre(await ladeBereich(bereich));
+  return ladeJahre(await ladeBereich(bereich), sicht);
 }
 
 export async function ladeJahresmappe(akteur: Akteur, wahl: MappenWahl): Promise<Jahresmappe> {
   verlangeLesen(akteur);
   const daten = await ladeMappenDaten(await ladeBereich(wahl.bereich), wahl.jahr);
-  return baueJahresmappe(daten, { steuer: wahl.steuer, art: wahl.art });
+  return baueJahresmappe(daten, { sicht: wahl.sicht, steuer: wahl.steuer, art: wahl.art });
 }
 
 /** Auswahl der Bereiche (Wohnobjekte mit Einheiten) für die Seite. */
@@ -82,11 +84,12 @@ export async function bereiteBelegExportVor(akteur: Akteur, wahl: MappenWahl, fo
   await auditEintrag(db, akteur, "exportieren", "Belegmappe", wahl.bereich.art === "gesamt" ? "gesamt" : wahl.bereich.id, {
     format,
     jahr: wahl.jahr,
+    sicht: wahl.sicht,
     bereich: wahl.bereich.art,
     steuer: wahl.steuer,
     art: wahl.art,
     dateien: dateien.length,
     dokumentIds: dateien.map((d) => d.id),
   });
-  return { mappe, dateien, dateiname: exportDateiname(wahl.jahr, wahl.bereich, mappe.bereichTitel, format) };
+  return { mappe, dateien, dateiname: exportDateiname(wahl.jahr, wahl.sicht, wahl.bereich, mappe.bereichTitel, format) };
 }

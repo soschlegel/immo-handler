@@ -27,26 +27,28 @@ describe("Dateinamen im Export", () => {
   });
 
   it("Name der Exportdatei", () => {
-    expect(exportDateiname(2025, { art: "gesamt" }, "Alle Objekte", "zip")).toBe("Belege_2025_gesamt.zip");
-    expect(exportDateiname(2025, { art: "wohnung", id: "x" }, "Lindenhof · WE 1", "pdf")).toBe("Belege_2025_Lindenhof_·_WE_1.pdf");
+    expect(exportDateiname(2025, "steuerlich", { art: "gesamt" }, "Alle Objekte", "zip")).toBe("Belege_2025_steuerlich_gesamt.zip");
+    expect(exportDateiname(2025, "angefallen", { art: "wohnung", id: "x" }, "Lindenhof · WE 1", "pdf")).toBe("Belege_2025_angefallen_Lindenhof_·_WE_1.pdf");
   });
 });
 
 describe("Auswahl lesen", () => {
   it("liest gültige Werte und meldet ungültige", () => {
-    expect(leseMappenWahl({ jahr: "2025", wohnung: "abc", steuer: "35a", art: "rechnung" })).toEqual({
-      wahl: { jahr: 2025, bereich: { art: "wohnung", id: "abc" }, steuer: "35a", art: "rechnung" },
+    expect(leseMappenWahl({ jahr: "2025", sicht: "angefallen", wohnung: "abc", steuer: "35a", art: "rechnung" })).toEqual({
+      wahl: { jahr: 2025, sicht: "angefallen", bereich: { art: "wohnung", id: "abc" }, steuer: "35a", art: "rechnung" },
       fehler: {},
     });
-    const { wahl, fehler } = leseMappenWahl({ jahr: "25", wohnung: "a", wohnobjekt: "b", steuer: "x", art: "y" });
-    expect(wahl).toEqual({ jahr: null, bereich: { art: "gesamt" }, steuer: "alle", art: null });
-    expect(Object.keys(fehler).sort()).toEqual(["art", "bereich", "jahr", "steuer"]);
+    const { wahl, fehler } = leseMappenWahl({ jahr: "25", sicht: "bar", wohnung: "a", wohnobjekt: "b", steuer: "x", art: "y" });
+    expect(wahl).toEqual({ jahr: null, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null });
+    expect(Object.keys(fehler).sort()).toEqual(["art", "bereich", "jahr", "sicht", "steuer"]);
+    // Vorgabe der Sicht: steuerlich
+    expect(leseMappenWahl({}).wahl.sicht).toBe("steuerlich");
   });
 
-  it("baut Parameter ohne Vorgaben", () => {
-    expect(mappenParameter({ jahr: 2025, bereich: { art: "gesamt" }, steuer: "alle", art: null }).toString()).toBe("jahr=2025");
-    expect(mappenParameter({ jahr: 2025, bereich: { art: "wohnobjekt", id: "o" }, steuer: "35a", art: "buchung" }).toString()).toBe(
-      "jahr=2025&wohnobjekt=o&steuer=35a&art=buchung",
+  it("baut Parameter ohne Vorgaben, aber immer mit der Sicht", () => {
+    expect(mappenParameter({ jahr: 2025, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null }).toString()).toBe("jahr=2025&sicht=steuerlich");
+    expect(mappenParameter({ jahr: 2025, sicht: "angefallen", bereich: { art: "wohnobjekt", id: "o" }, steuer: "35a", art: "buchung" }).toString()).toBe(
+      "jahr=2025&sicht=angefallen&wohnobjekt=o&steuer=35a&art=buchung",
     );
   });
 });

@@ -69,28 +69,28 @@ export async function bestaetigeSitzung(
   jetzt: Date = new Date(),
 ): Promise<BestaetigungsErgebnis> {
   if (!sessionToken) return { status: "keine" };
-  const s = await db.session.findUnique({
+  const sitzung = await db.session.findUnique({
     where: { sessionToken },
     select: { userId: true, expires: true, zweiterFaktorBestaetigtAm: true, user: { select: { totpAktivSeit: true } } },
   });
-  if (!s || s.expires.getTime() <= jetzt.getTime()) return { status: "keine" };
-  if (s.zweiterFaktorBestaetigtAm || !s.user.totpAktivSeit) return { status: "ok" };
+  if (!sitzung || sitzung.expires.getTime() <= jetzt.getTime()) return { status: "keine" };
+  if (sitzung.zweiterFaktorBestaetigtAm || !sitzung.user.totpAktivSeit) return { status: "ok" };
 
   const jeSitzung = anmeldeBegrenzung.zweiterFaktorJeSitzung.pruefe(sitzungsSchluessel(sessionToken), jetzt.getTime());
-  const jeNutzer = anmeldeBegrenzung.zweiterFaktorJeNutzer.pruefe(s.userId, jetzt.getTime());
+  const jeNutzer = anmeldeBegrenzung.zweiterFaktorJeNutzer.pruefe(sitzung.userId, jetzt.getTime());
   if (!jeSitzung.erlaubt || !jeNutzer.erlaubt) {
     await db.$transaction(async (tx) => {
       await tx.session.deleteMany({ where: { sessionToken } });
       await tx.auditLog.create({
-        data: { nutzerId: s.userId, kanal: "WEB", aktion: "zweiter-faktor-verworfen", objektArt: "User", objektId: s.userId },
+        data: { nutzerId: sitzung.userId, kanal: "WEB", aktion: "zweiter-faktor-verworfen", objektArt: "User", objektId: sitzung.userId },
       });
     });
     return { status: "verworfen" };
   }
 
   return db.$transaction(async (tx): Promise<BestaetigungsErgebnis> => {
-    const art = await pruefeFaktor(tx, s.userId, eingabe, jetzt);
-    const protokoll = { nutzerId: s.userId, kanal: "WEB" as const, objektArt: "User", objektId: s.userId };
+    const art = await pruefeFaktor(tx, sitzung.userId, eingabe, jetzt);
+    const protokoll = { nutzerId: sitzung.userId, kanal: "WEB" as const, objektArt: "User", objektId: sitzung.userId };
     if (!art) {
       await tx.auditLog.create({ data: { ...protokoll, aktion: "zweiter-faktor-fehlgeschlagen" } });
       return { status: "falsch" };

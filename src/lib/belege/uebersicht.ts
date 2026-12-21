@@ -4,7 +4,8 @@
 import { formatiereDatum } from "@/lib/datum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { STEUERERMAESSIGUNG_TEXT } from "@/lib/steuer-report";
-import { STEUER_FILTER_TITEL, BELEG_ART_TITEL, type Jahresmappe, type MappenDokument } from "./typen";
+import { SICHT_ERKLAERUNG, SICHT_TITEL, STEUER_FILTER_TITEL, BELEG_ART_TITEL, type Jahresmappe, type MappenDokument } from "./typen";
+import { abrechnungVermerke, buchungVermerke, dokumentVermerke } from "./vermerke";
 
 export const DOKUMENT_KATEGORIE_TEXT: Record<string, string> = {
   KAUFVERTRAG: "Kaufvertrag",
@@ -42,39 +43,41 @@ export interface UebersichtZeile {
   hinweis: string;
 }
 
-/** Kopfzeilen: Titel, Filter, Hinweis auf den Steuer-Report, Hinweise des Dienstes und Lücken. */
+/** Kopfzeilen: Titel, Sicht und Filter, Erklärung der Sicht, Hinweis auf den Steuer-Report, Hinweise und Lücken. */
 export function uebersichtKopf(m: Jahresmappe): { titel: string; filter: string; hinweise: string[] } {
-  const filter = [STEUER_FILTER_TITEL[m.steuer], m.art ? BELEG_ART_TITEL[m.art] : "alle Arten"].join(" · ");
-  const hinweise = [HINWEIS_STEUER_REPORT, ...m.hinweise];
+  const filter = [`Sicht ${SICHT_TITEL[m.sicht]}`, STEUER_FILTER_TITEL[m.steuer], m.art ? BELEG_ART_TITEL[m.art] : "alle Arten"].join(" · ");
+  const hinweise = [`Sicht ${SICHT_TITEL[m.sicht]}: ${SICHT_ERKLAERUNG[m.sicht]}`, HINWEIS_STEUER_REPORT, ...m.hinweise];
   if (m.luecken.ausgabenOhneBeleg > 0) hinweise.push(`${m.luecken.ausgabenOhneBeleg} Ausgabe(n) ohne Beleg.`);
   if (m.luecken.dokumenteOhneBelegdatum > 0) {
-    hinweise.push(`${m.luecken.dokumenteOhneBelegdatum} Dokument(e) ohne Belegdatum (eingeordnet nach dem Tag des Hochladens).`);
+    hinweise.push(`${m.luecken.dokumenteOhneBelegdatum} Dokument(e) ohne Belegdatum (eingeordnet nach Buchung oder Tag des Hochladens).`);
   }
+  if (m.luecken.belegeOhneZahlung) hinweise.push(`${m.luecken.belegeOhneZahlung} Beleg(e) ohne erfasste Zahlung (Rechnungen, Abrechnungen mit Ergebnis).`);
   return { titel: `Belege ${m.jahr} – ${m.bereichTitel}`, filter, hinweise };
 }
 
 /** Summen als Paare Bezeichnung → Cent. */
 export function uebersichtSummen(m: Jahresmappe): [string, number][] {
-  const s = m.summen;
+  const summen = m.summen;
   const zeilen: [string, number][] = [
-    ["Einnahmen", s.einnahmenCent],
-    ["Ausgaben", s.ausgabenCent],
-    ["davon steuerrelevant: Einnahmen", s.steuerrelevantEinnahmenCent],
-    ["davon steuerrelevant: Ausgaben", s.steuerrelevantAusgabenCent],
-    ["§ 35a (Buchungen): Betrag", s.p35aBetragCent],
-    ["§ 35a (Buchungen): Lohnanteil", s.p35aLohnanteilCent],
+    ["Einnahmen", summen.einnahmenCent],
+    ["Ausgaben", summen.ausgabenCent],
+    ["davon steuerrelevant: Einnahmen", summen.steuerrelevantEinnahmenCent],
+    ["davon steuerrelevant: Ausgaben", summen.steuerrelevantAusgabenCent],
+    ["§ 35a (Buchungen): Betrag", summen.p35aBetragCent],
+    ["§ 35a (Buchungen): Lohnanteil", summen.p35aLohnanteilCent],
   ];
-  if (s.p35aAbrechnungBetragCent > 0 || s.p35aAbrechnungLohnanteilCent > 0) {
-    zeilen.push(["§ 35a (Posten der Abrechnungen): Betrag", s.p35aAbrechnungBetragCent]);
-    zeilen.push(["§ 35a (Posten der Abrechnungen): Lohnanteil", s.p35aAbrechnungLohnanteilCent]);
+  if (summen.p35aAbrechnungBetragCent > 0 || summen.p35aAbrechnungLohnanteilCent > 0) {
+    zeilen.push(["§ 35a (Posten der Abrechnungen): Betrag", summen.p35aAbrechnungBetragCent]);
+    zeilen.push(["§ 35a (Posten der Abrechnungen): Lohnanteil", summen.p35aAbrechnungLohnanteilCent]);
   }
   return zeilen;
 }
 
 function dokumentHinweis(d: MappenDokument): string {
   const teile: string[] = [];
-  if (d.ohneBelegdatum) teile.push("ohne Belegdatum (Tag des Hochladens)");
+  if (d.ohneBelegdatum) teile.push(d.quelle === "buchung" ? "ohne Belegdatum (Jahr der Buchung)" : "ohne Belegdatum (Tag des Hochladens)");
   if (d.belegZu.length > 0) teile.push(`Beleg zu ${d.belegZu.length} Buchung(en)`);
+  teile.push(...dokumentVermerke(d).map((v) => v.text));
   return teile.join("; ");
 }
 
@@ -113,7 +116,12 @@ export function uebersichtZeilen(m: Jahresmappe, datei: (dokumentId: string) => 
           p35a: e.steuerermaessigung ? STEUERERMAESSIGUNG_TEXT[e.steuerermaessigung] : "",
           lohnanteilCent: e.steuerermaessigung ? e.lohnanteilCent : null,
           datei: e.beleg ? datei(e.beleg.id) : "",
-          hinweis: [e.ohneBeleg ? "ohne Beleg" : "", e.amObjekt ? "Buchung am Objekt" : "", e.mieter ? `Mieter: ${e.mieter}` : ""]
+          hinweis: [
+            e.ohneBeleg ? "ohne Beleg" : "",
+            ...buchungVermerke(e, m.sicht).map((v) => v.text),
+            e.amObjekt ? "Buchung am Objekt" : "",
+            e.mieter ? `Mieter: ${e.mieter}` : "",
+          ]
             .filter(Boolean)
             .join("; "),
         });
@@ -122,6 +130,7 @@ export function uebersichtZeilen(m: Jahresmappe, datei: (dokumentId: string) => 
           e.gesamtCent !== null ? `Gesamtkosten ${centText(e.gesamtCent)}` : "",
           e.ergebnisCent !== null ? `Ergebnis ${centText(e.ergebnisCent)}` : "",
           e.posten35a.anzahl > 0 ? `§ 35a-Posten ${centText(e.posten35a.betragCent)}, Lohnanteil ${centText(e.posten35a.lohnanteilCent)}` : "",
+          ...abrechnungVermerke(e, m.sicht, m.jahr).map((v) => v.text),
         ];
         zeilen.push({
           gruppe: g.titel,

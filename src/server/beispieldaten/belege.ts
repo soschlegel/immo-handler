@@ -3,6 +3,10 @@
 // Belegdatum (im Sammel-PDF „nicht enthalten, siehe ZIP“) und Mieten des Vorjahres – damit die Jahresmappe für
 // zwei Jahre etwas zeigt. Eigenes Kennzeichen, damit eine Datenbank mit älteren Beispieldaten diesen Teil nachträglich
 // bekommt. Alle Namen und Beträge sind erfunden.
+//
+// Teil „sichten“ (eigenes Kennzeichen): Nachzahlung bzw. Guthaben der Hausgeldabrechnung 2025 von WE 1, bezahlt im
+// März 2026 mit dem Abrechnungsdokument als Beleg, und eine Rechnung ohne erfasste Zahlung – damit die Sichten
+// „steuerlich“ und „angefallen“ sich in der Mappe sichtbar unterscheiden.
 
 import { readFile } from "node:fs/promises";
 import type { Akteur } from "@/server/access/regeln";
@@ -14,7 +18,45 @@ import { beispielPdf } from "./pdf";
 /** Titel eines Dokuments, an dem man erkennt, dass dieser Teil schon angelegt ist. */
 export const KENN_BELEGE = "Rechnung Heizungswartung";
 
+/** Titel eines Dokuments, an dem man erkennt, dass der Teil „sichten“ schon angelegt ist. */
+export const KENN_SICHTEN = "Rechnung Malerarbeiten Treppenhaus";
+
+async function legeSichtenAn(a: Akteur, jahr: number) {
+  if (await db.dokument.findFirst({ where: { titel: KENN_SICHTEN }, select: { id: true } })) return;
+  const we1 = await db.wohnung.findFirst({ where: { bezeichnung: "WE 1", wohnobjekt: { name: "Lindenhof" } }, select: { id: true, wohnobjektId: true } });
+  if (!we1) return;
+  // Zahlung zur Hausgeldabrechnung 2025 (Beleg: das Abrechnungsdokument), nur wenn es noch keine gibt
+  const hausgeld = await db.abrechnung.findFirst({
+    where: { wohnungId: we1.id, art: "HAUSGELD", jahr: 2025 },
+    select: { ergebnisCent: true, dokumente: { where: { abrechnungsRolle: "HAUSGELDABRECHNUNG" }, select: { id: true, buchungen: { select: { id: true } } }, take: 1 } },
+  });
+  const dok = hausgeld?.dokumente[0];
+  if (hausgeld?.ergebnisCent && dok && dok.buchungen.length === 0) {
+    const nachzahlung = hausgeld.ergebnisCent > 0;
+    const betrag = (Math.abs(hausgeld.ergebnisCent) / 100).toFixed(2).replace(".", ",");
+    await legeBuchungAn(a, {
+      wohnungId: we1.id,
+      art: nachzahlung ? "AUSGABE" : "EINNAHME",
+      kategorie: nachzahlung ? "HAUSGELD" : "SONSTIGE",
+      betrag,
+      datum: "2026-03-16",
+      beschreibung: `${nachzahlung ? "Nachzahlung" : "Guthaben"} Hausgeldabrechnung 2025`,
+      dokumentId: dok.id,
+    });
+  }
+  // Rechnung ohne erfasste Zahlung (laufendes Jahr)
+  await legeDokumentAn(
+    a,
+    { wohnobjektId: we1.wohnobjektId, kategorie: "RECHNUNG", titel: KENN_SICHTEN, datum: `${jahr}-10-08` },
+    {
+      name: "rechnung-maler.pdf",
+      inhalt: await beispielPdf("Malerbetrieb Kraus (Beispiel)", "Rechnung Nr. 431 – Treppenhaus Lindenhof", ["Anstrich Treppenhaus: 1.180,00 EUR", "Arbeitslohn: 860,00 EUR", "Zahlbar bis 30 Tage nach Erhalt"]),
+    },
+  );
+}
+
 export async function legeBelegeAn(a: Akteur, jahr: number) {
+  await legeSichtenAn(a, jahr);
   if (await db.dokument.findFirst({ where: { titel: KENN_BELEGE }, select: { id: true } })) return;
   const we1 = await db.wohnung.findFirst({ where: { bezeichnung: "WE 1", wohnobjekt: { name: "Lindenhof" } }, select: { id: true, wohnobjektId: true } });
   if (!we1) return;

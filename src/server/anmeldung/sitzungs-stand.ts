@@ -25,7 +25,7 @@ export async function sitzungsStandFuerToken(
   jetzt: Date = new Date(),
 ): Promise<SitzungsStand> {
   if (!sessionToken) return KEINE;
-  const s = await db.session.findUnique({
+  const sitzung = await db.session.findUnique({
     where: { sessionToken },
     select: {
       expires: true,
@@ -34,13 +34,13 @@ export async function sitzungsStandFuerToken(
       user: { select: { id: true, email: true, name: true, rolle: true, totpAktivSeit: true } },
     },
   });
-  if (!s || s.expires.getTime() <= jetzt.getTime()) return KEINE;
-  const u = s.user;
+  if (!sitzung || sitzung.expires.getTime() <= jetzt.getTime()) return KEINE;
+  const u = sitzung.user;
 
   let rolle = u.rolle;
   if (u.rolle === "MIETER") {
     // Mieter: 7 Tage ab Anmeldung (ohne Verlängerung) und nur mit aktivem Zugang.
-    if (s.createdAt.getTime() + MIETER_SITZUNG_MS <= jetzt.getTime()) return KEINE;
+    if (sitzung.createdAt.getTime() + MIETER_SITZUNG_MS <= jetzt.getTime()) return KEINE;
     if (!(await hatAktivenMieterZugang(u.id))) return KEINE;
   } else {
     // Verwalter: Rolle je Anfrage frisch, zusätzlich die aktuelle Freischaltung (ADMIN_EMAILS, Einladung).
@@ -49,6 +49,6 @@ export async function sitzungsStandFuerToken(
     rolle = minimaleRolle(u.rolle, freischaltung.rolle);
   }
 
-  if (u.totpAktivSeit && !s.zweiterFaktorBestaetigtAm) return { stand: "zweiter-faktor", userId: u.id };
+  if (u.totpAktivSeit && !sitzung.zweiterFaktorBestaetigtAm) return { stand: "zweiter-faktor", userId: u.id };
   return { stand: "ok", akteur: { art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle } } };
 }

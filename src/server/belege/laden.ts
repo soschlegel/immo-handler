@@ -6,7 +6,7 @@
 // des Steuer-Reports). Wohnobjekt = seine Einträge und die aller Einheiten. Gesamt = alles mit einem Ort.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { dokumentJahr } from "@/lib/belege/jahr";
+import { abrechnungJahre, buchungJahr, dokumentJahr, type Sicht } from "@/lib/belege/jahr";
 import { OHNE_KATEGORIEN } from "@/lib/belege/mappe";
 import type { MappenBereich, MappenDaten, MappenOrt } from "@/lib/belege/typen";
 import { formatiereDatum } from "@/lib/datum";
@@ -100,14 +100,24 @@ const DOKUMENT_AUSWAHL = {
   buchungen: { select: { id: true, datum: true } },
 } satisfies Prisma.DokumentSelect;
 
-/** Rohdaten eines Jahres; Dokumente als Kandidaten (die genaue Zuordnung macht baueJahresmappe). */
+/** Beleg einer Buchung samt den Angaben für ihr Jahr in der Sicht „angefallen“. */
+const BELEG_AUSWAHL = { select: { id: true, titel: true, datum: true, abrechnung: { select: { jahr: true } } } } as const;
+
+/** Buchungen (aller Jahre), deren Beleg ein Dokument der Abrechnung ist. */
+const ZAHLUNGEN_AUSWAHL = { select: { buchungen: { select: { id: true, datum: true } } } } as const;
+
+/**
+ * Rohdaten eines Jahres als Kandidaten beider Sichten (die genaue Zuordnung macht baueJahresmappe): Buchungen mit
+ * Zahlung im Jahr oder mit einem Beleg des Jahres, Abrechnungen des Jahres oder mit einer Zahlung im Jahr, Dokumente
+ * des Jahres nach Abrechnung, Buchung, Belegdatum oder Tag des Hochladens.
+ */
 export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<MappenDaten> {
   const bereich = jahrBereich(jahr);
   // Dokumente ohne Belegdatum: der Tag des Hochladens in Berlin kann vom UTC-Datum abweichen (± 1 Tag genügt)
   const hochgeladen = { gte: new Date(Date.UTC(jahr - 1, 11, 31)), lt: new Date(Date.UTC(jahr + 1, 0, 2)) };
   const [buchungen, abrechnungen, dokumente, hinweise] = await Promise.all([
     db.buchung.findMany({
-      where: { AND: [b.buchung, { datum: bereich }] },
+      where: { AND: [b.buchung, { OR: [{ datum: bereich }, { dokument: { OR: [{ abrechnung: { jahr } }, { datum: bereich }] } }] }] },
       select: {
         id: true,
         datum: true,
@@ -121,12 +131,12 @@ export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<Map
         wohnobjekt: ORT_OBJEKT,
         wohnung: ORT_WOHNUNG,
         mietverhaeltnis: { select: { mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } },
-        dokument: { select: { id: true, titel: true } },
+        dokument: BELEG_AUSWAHL,
       },
       orderBy: [{ datum: "asc" }, { id: "asc" }],
     }),
     db.abrechnung.findMany({
-      where: { AND: [b.abrechnung, { jahr }] },
+      where: { AND: [b.abrechnung, { OR: [{ jahr }, { dokumente: { some: { buchungen: { some: { datum: bereich } } } } }] }] },
       select: {
         id: true,
         art: true,
@@ -138,6 +148,7 @@ export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<Map
         ergebnisCent: true,
         wohnung: ORT_WOHNUNG,
         posten: { where: { steuerermaessigung: { not: null } }, select: { betragCent: true, lohnanteilCent: true } },
+        dokumente: ZAHLUNGEN_AUSWAHL,
       },
     }),
     db.dokument.findMany({
@@ -167,7 +178,9 @@ export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<Map
       ort: ortVon(x.wohnung, x.wohnobjekt),
       amObjekt: x.wohnung === null,
       mieter: x.mietverhaeltnis ? x.mietverhaeltnis.mieter.map((m) => m.name).join(", ") || null : null,
-      beleg: x.dokument,
+      beleg: x.dokument
+        ? { id: x.dokument.id, titel: x.dokument.titel, datum: x.dokument.datum, abrechnungJahr: x.dokument.abrechnung?.jahr ?? null }
+        : null,
     })),
     abrechnungen: abrechnungen.map((a) => ({
       id: a.id,
@@ -184,6 +197,9 @@ export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<Map
         betragCent: a.posten.reduce((s, p) => s + p.betragCent, 0),
         lohnanteilCent: a.posten.reduce((s, p) => s + (p.lohnanteilCent ?? 0), 0),
       },
+      zahlungen: a.dokumente
+        .flatMap((d) => d.buchungen)
+        .sort((x, y) => x.datum.getTime() - y.datum.getTime() || (x.id < y.id ? -1 : 1)),
     })),
     dokumente: dokumente.map((d) => ({
       id: d.id,
@@ -232,16 +248,28 @@ async function ladeHinweise(b: BereichInfo, jahr: number): Promise<string[]> {
   return hinweise;
 }
 
-/** Jahre mit Einträgen im Bereich, neueste zuerst. */
-export async function ladeJahre(b: BereichInfo): Promise<number[]> {
+/** Jahre mit Einträgen im Bereich in der gewählten Sicht, neueste zuerst. */
+export async function ladeJahre(b: BereichInfo, sicht: Sicht): Promise<number[]> {
   const [buchungen, abrechnungen, dokumente] = await Promise.all([
-    db.buchung.findMany({ where: b.buchung, select: { datum: true }, distinct: ["datum"] }),
-    db.abrechnung.findMany({ where: b.abrechnung, select: { jahr: true }, distinct: ["jahr"] }),
+    db.buchung.findMany({
+      where: b.buchung,
+      select: { datum: true, dokument: { select: { datum: true, abrechnung: { select: { jahr: true } } } } },
+      distinct: ["datum", "dokumentId"],
+    }),
+    db.abrechnung.findMany({ where: b.abrechnung, select: { jahr: true, dokumente: { select: { buchungen: { select: { datum: true } } } } } }),
     db.dokument.findMany({ where: b.dokument, select: { datum: true, erstelltAm: true, abrechnung: { select: { jahr: true } }, buchungen: { select: { datum: true } } } }),
   ]);
-  const jahre = new Set<number>([...buchungen.map((x) => x.datum.getUTCFullYear()), ...abrechnungen.map((x) => x.jahr)]);
+  const jahre = new Set<number>();
+  for (const x of buchungen) {
+    const beleg = x.dokument ? { datum: x.dokument.datum, abrechnungJahr: x.dokument.abrechnung?.jahr ?? null } : null;
+    jahre.add(buchungJahr({ datum: x.datum, beleg }, sicht).jahr);
+  }
+  for (const a of abrechnungen) {
+    for (const j of abrechnungJahre({ jahr: a.jahr, zahlungen: a.dokumente.flatMap((d) => d.buchungen) }, sicht)) jahre.add(j);
+  }
   for (const d of dokumente) {
-    for (const j of dokumentJahr({ datum: d.datum, erstelltAm: d.erstelltAm, abrechnungJahr: d.abrechnung?.jahr, buchungsDaten: d.buchungen.map((x) => x.datum) }).jahre) jahre.add(j);
+    const angaben = { datum: d.datum, erstelltAm: d.erstelltAm, abrechnungJahr: d.abrechnung?.jahr, buchungsDaten: d.buchungen.map((x) => x.datum) };
+    for (const j of dokumentJahr(angaben, sicht).jahre) jahre.add(j);
   }
   return [...jahre].sort((a, x) => x - a);
 }

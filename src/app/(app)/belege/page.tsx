@@ -1,11 +1,13 @@
-// Belege nach Jahr („Jahresmappe“, Paket „belege“): Wahl von Jahr, Bereich, Steuer-Filter und Art; Summen,
-// Lücken, Einträge nach Art; Export als ZIP und Sammel-PDF über /api/belege/export (nur Web-Sitzung).
+// Belege nach Jahr („Jahresmappe“, Pakete „belege“ und „sichten“): Umschalter der Sicht (steuerlich als Vorgabe,
+// angefallen), Wahl von Jahr, Bereich, Steuer-Filter und Art; Summen, Lücken, Einträge nach Art; Export als ZIP und
+// Sammel-PDF über /api/belege/export (nur Web-Sitzung).
 
 import { Download, FolderArchive } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { MappenAnsicht } from "@/components/belege/mappen-ansicht";
+import { SichtUmschalter } from "@/components/belege/sicht-umschalter";
 import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
@@ -40,7 +42,7 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
 
   const [bereiche, jahre] = await Promise.all([
     belegBereiche(akteur),
-    belegJahre(akteur, wahl.bereich).catch((f) => {
+    belegJahre(akteur, wahl.bereich, wahl.sicht).catch((f) => {
       if (f instanceof NichtGefundenFehler) notFound();
       throw f;
     }),
@@ -57,6 +59,8 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
   ];
   const parameter = mappenParameter({ ...wahl, jahr });
   const exportLink = (format: "zip" | "pdf") => `/api/belege/export?format=${format}&${parameter.toString()}`;
+  // Beim Umschalten bleiben Jahr, Bereich und Filter; gibt es das Jahr in der anderen Sicht nicht, nimmt die Seite das neueste.
+  const sichtLink = (sicht: typeof wahl.sicht) => `/belege?${mappenParameter({ ...wahl, jahr, sicht }).toString()}`;
   const meldungen = Object.values(fehler);
 
   return (
@@ -65,7 +69,9 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
         titel="Belege nach Jahr"
         beschreibung="Jahresmappe je Einheit, Objekt oder gesamt: Buchungen, Rechnungen, Abrechnungen und Bescheide eines Jahres – für die Steuererklärung oder den Steuerberater."
       />
+      <SichtUmschalter sicht={wahl.sicht} link={sichtLink} />
       <form method="get" action="/belege" className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-[8rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+        <input type="hidden" name="sicht" value={wahl.sicht} />
         <Feld titel="Jahr">
           <Auswahl name="jahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} defaultValue={jahr !== null ? String(jahr) : undefined} />
         </Feld>

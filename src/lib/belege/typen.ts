@@ -1,9 +1,9 @@
-// Datentypen der Jahresmappe („Belege nach Jahr“, Paket „belege“). Gemeinsam für Dienst, Oberfläche, Export,
+// Datentypen der Jahresmappe („Belege nach Jahr“, Pakete „belege“ und „sichten“). Gemeinsam für Dienst, Oberfläche, Export,
 // REST und MCP. Beträge in ganzen Cent.
 
 import type { BuchungsArt, BuchungsKategorie } from "@/lib/finanzen";
 import type { Steuerermaessigung } from "@/lib/steuer-report";
-import type { JahresQuelle } from "./jahr";
+import type { BuchungJahrNach, JahresQuelle, Sicht } from "./jahr";
 
 /** Arten (Gruppen) der Mappe in fester Reihenfolge. */
 export const BELEG_ARTEN = ["buchung", "rechnung", "abrechnung", "korrespondenz", "sonstiges"] as const;
@@ -19,6 +19,19 @@ export const BELEG_ART_TITEL: Record<BelegArt, string> = {
   sonstiges: "Sonstiges",
 };
 
+export const SICHT_TITEL: Record<Sicht, string> = {
+  steuerlich: "Steuerlich",
+  angefallen: "Angefallen",
+};
+
+/** Ein Satz je Sicht (Seite, Hilfe, Deckblatt des Exports). */
+export const SICHT_ERKLAERUNG: Record<Sicht, string> = {
+  steuerlich:
+    "Nach Zahlung (Zu- und Abflussprinzip): Buchungen und ihre Belege stehen im Jahr der Zahlung; Abrechnungen zusätzlich im Jahr ihrer Nachzahlung bzw. ihres Guthabens.",
+  angefallen:
+    "Nach Zugehörigkeit: Belege stehen im Jahr ihres Belegdatums, Abrechnungen im Abrechnungsjahr, Buchungen beim Jahr ihres Belegs – egal, wann gezahlt wurde.",
+};
+
 export const STEUER_FILTER = ["alle", "steuerrelevant", "35a"] as const;
 export type SteuerFilter = (typeof STEUER_FILTER)[number];
 
@@ -32,6 +45,7 @@ export type MappenBereich = { art: "gesamt" } | { art: "wohnobjekt"; id: string 
 
 export interface MappenWahl {
   jahr: number;
+  sicht: Sicht;
   bereich: MappenBereich;
   steuer: SteuerFilter;
   /** null = alle Arten */
@@ -63,7 +77,8 @@ export interface RohBuchung {
   /** Buchung am Wohnobjekt (in der Mappe einer Einheit nur, wenn das Objekt genau diese Einheit hat) */
   amObjekt: boolean;
   mieter: string | null;
-  beleg: { id: string; titel: string } | null;
+  /** Beleg mit den Angaben für das Jahr in der Sicht „angefallen“ */
+  beleg: { id: string; titel: string; datum: Date | null; abrechnungJahr: number | null } | null;
 }
 
 export interface RohAbrechnung {
@@ -78,6 +93,8 @@ export interface RohAbrechnung {
   ort: MappenOrt;
   /** Summe der nach § 35a gekennzeichneten Posten */
   posten35a: { anzahl: number; betragCent: number; lohnanteilCent: number };
+  /** Buchungen (aller Jahre), deren Beleg ein Dokument dieser Abrechnung ist – z. B. die Nachzahlung */
+  zahlungen: { id: string; datum: Date }[];
 }
 
 export interface RohDokument {
@@ -97,6 +114,7 @@ export interface RohDokument {
   buchungen: { id: string; datum: Date }[];
 }
 
+/** Rohdaten eines Jahres. Buchungen, Abrechnungen und Dokumente sind Kandidaten beider Sichten. */
 export interface MappenDaten {
   jahr: number;
   bereichTitel: string;
@@ -115,6 +133,10 @@ export interface MappenBuchung extends RohBuchung {
   typ: "buchung";
   /** Ausgabe ohne Beleg (Lücke für den Steuerberater) */
   ohneBeleg: boolean;
+  /** wonach die Buchung in diesem Jahr steht (Sicht „angefallen“: Beleg oder Abrechnung, sonst Zahlung) */
+  jahrNach: BuchungJahrNach;
+  /** Zahlung (Buchungsdatum) liegt in einem anderen Jahr als die Mappe */
+  zahlungInAnderemJahr: boolean;
 }
 
 export interface MappenDokument {
@@ -138,12 +160,18 @@ export interface MappenDokument {
   belegZu: string[];
   steuerrelevant: boolean;
   steuer35a: boolean;
+  /** Sicht „steuerlich“: Dokument ohne Buchung und ohne Abrechnung („keine Zahlung erfasst“) */
+  ohneZahlung: boolean;
 }
 
 export interface MappenAbrechnung extends RohAbrechnung {
   typ: "abrechnung";
   datum: Date;
   dokumente: MappenDokument[];
+  /** Sicht „steuerlich“: steht nur als Nachweis einer Zahlung dieses Jahres hier (Abrechnungsjahr ist ein anderes) */
+  nachweisZahlung: boolean;
+  /** Sicht „steuerlich“, im Abrechnungsjahr: Ergebnis ungleich 0, aber keine Zahlung erfasst */
+  ohneZahlung: boolean;
 }
 
 export type MappenEintrag = MappenBuchung | MappenDokument | MappenAbrechnung;
@@ -162,23 +190,29 @@ export interface MappenSummen {
   /** § 35a aus Buchungen */
   p35aBetragCent: number;
   p35aLohnanteilCent: number;
-  /** § 35a aus Posten der Abrechnungen des Jahres (nur Angabe, volle Beträge) */
+  /** § 35a aus Posten der Abrechnungen des Jahres (nur im Abrechnungsjahr gezählt; nur Angabe, volle Beträge) */
   p35aAbrechnungBetragCent: number;
   p35aAbrechnungLohnanteilCent: number;
   anzahlBuchungen: number;
+  /** Abrechnungen der Mappe, auch solche, die nur als Nachweis einer Zahlung dastehen */
   anzahlAbrechnungen: number;
   anzahlDokumente: number;
 }
 
 export interface Jahresmappe {
   jahr: number;
+  sicht: Sicht;
   bereichTitel: string;
   steuer: SteuerFilter;
   art: BelegArt | null;
   summen: MappenSummen;
   /** nur Gruppen mit Einträgen, in der Reihenfolge von BELEG_ARTEN */
   gruppen: MappenGruppe[];
-  luecken: { ausgabenOhneBeleg: number; dokumenteOhneBelegdatum: number };
+  /**
+   * Lücken für den Steuerberater. `belegeOhneZahlung` nur in der Sicht „steuerlich“ (sonst null): Rechnungen ohne
+   * Buchung und Abrechnungen mit Ergebnis ungleich 0 ohne erfasste Zahlung.
+   */
+  luecken: { ausgabenOhneBeleg: number; dokumenteOhneBelegdatum: number; belegeOhneZahlung: number | null };
   hinweise: string[];
   /** Dateien für den Export in Reihenfolge der Gruppen, ohne Doppelte (mit den Belegen sichtbarer Buchungen) */
   dateien: MappenDokument[];

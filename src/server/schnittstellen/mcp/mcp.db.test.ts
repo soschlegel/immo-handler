@@ -240,7 +240,9 @@ describe.skipIf(!hatTestDatenbank)("MCP /api/mcp (Datenbank)", () => {
     const client = await verbinde(key);
     const m = (await client.callTool({ name: "get_belegmappe", arguments: { id: "2025" } })) as Inhalt;
     expect(m.isError).toBeFalsy();
-    expect(m.structuredContent).toMatchObject({ daten: { jahr: 2025, jahre: [2025], summen: { einnahmenCent: 5000 } } });
+    expect(m.structuredContent).toMatchObject({ daten: { jahr: 2025, sicht: "steuerlich", jahre: [2025], summen: { einnahmenCent: 5000 } } });
+    const an = (await client.callTool({ name: "get_belegmappe", arguments: { id: "2025", sicht: "angefallen" } })) as Inhalt;
+    expect(an.structuredContent).toMatchObject({ daten: { sicht: "angefallen", luecken: { belegeOhneZahlung: null } } });
     const l = (await client.callTool({ name: "liste_belege", arguments: { jahr: "2025", anzahl: 1 } })) as Inhalt;
     expect(l.structuredContent).toMatchObject({ daten: { gesamt: 1, weiter: null, eintraege: [{ typ: "buchung", betragCent: 5000 }] } });
     await client.close();

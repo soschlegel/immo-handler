@@ -2,7 +2,7 @@
 // Dokument hochladen und für Mieter freigeben, versehentlich doppelt Hochgeladenes unter Postfach › Bereinigen löschen,
 // Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
 // abschließen, Exposé (Foto, Angaben, Energieausweis, PDF), Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als
-// selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Belege nach Jahr (Mappe, ZIP), lange
+// selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Belege nach Jahr (Mappe, Sicht, ZIP), lange
 // Buchungsbeschreibung auf- und zuklappen (390 px), Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
@@ -339,7 +339,7 @@ test("§ 35a-Buchung am selbst genutzten Haus erscheint im Steuer-Report", async
   await expect(karte).toContainText("12.000,00 €");
 });
 
-test("Belege nach Jahr: Mappe des Hauses öffnen, Jahr wählen, Summe sehen, ZIP herunterladen", async ({ page }) => {
+test("Belege nach Jahr: Mappe des Hauses öffnen, Jahr wählen, Summe sehen, Sicht umschalten, ZIP herunterladen", async ({ page }) => {
   await alsAdmin(page);
   await page.goto("/wohnungen?belegung=selbst&art=HAUS");
   await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
@@ -353,10 +353,21 @@ test("Belege nach Jahr: Mappe des Hauses öffnen, Jahr wählen, Summe sehen, ZIP
   await expect(summen).toContainText("Lohnanteil 3.000,00 €");
   await expect(page.getByText(`PV-Anlage Montage ${lauf}`)).toBeVisible();
 
+  // Sicht umschalten: Vorgabe ist „Steuerlich“; „Angefallen“ behält Jahr und Bereich
+  const umschalter = page.getByTestId("sicht-umschalter");
+  await expect(umschalter.getByRole("link", { name: /^Steuerlich/ })).toHaveAttribute("aria-current", "page");
+  await umschalter.getByRole("link", { name: /^Angefallen/ }).click();
+  await expect(page).toHaveURL(/sicht=angefallen/);
+  await expect(umschalter.getByRole("link", { name: /^Angefallen/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: `2025 · ${hausName} · Haus` })).toBeVisible();
+  await expect(page.getByText(`PV-Anlage Montage ${lauf}`)).toBeVisible();
+  await umschalter.getByRole("link", { name: /^Steuerlich/ }).click();
+  await expect(page).toHaveURL(/sicht=steuerlich/);
+
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Als ZIP herunterladen" }).click();
   const datei = await download;
-  expect(datei.suggestedFilename()).toMatch(/^Belege_2025_.+\.zip$/);
+  expect(datei.suggestedFilename()).toMatch(/^Belege_2025_steuerlich_.+\.zip$/);
   const { readFile } = await import("node:fs/promises");
   expect((await readFile(await datei.path())).subarray(0, 2).toString()).toBe("PK");
 });

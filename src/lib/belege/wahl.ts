@@ -1,18 +1,23 @@
 // Auswahl der Jahresmappe aus Abfrageparametern (Seite /belege, Export-Route, REST, MCP) und zurück. Reine Funktionen.
-// Parameter: jahr (JJJJ), wohnobjekt oder wohnung (Id; keiner = gesamt), steuer (alle|steuerrelevant|35a),
-// art (buchung|rechnung|abrechnung|korrespondenz|sonstiges; leer = alle).
+// Parameter: jahr (JJJJ), sicht (steuerlich|angefallen; Vorgabe steuerlich), wohnobjekt oder wohnung (Id; keiner =
+// gesamt), steuer (alle|steuerrelevant|35a), art (buchung|rechnung|abrechnung|korrespondenz|sonstiges; leer = alle).
 
+import { SICHTEN, type Sicht } from "./jahr";
 import { BELEG_ARTEN, STEUER_FILTER, type BelegArt, type MappenBereich, type SteuerFilter } from "./typen";
 
 export interface GeleseneWahl {
   /** null = nicht angegeben (die Seite nimmt dann das neueste Jahr) */
   jahr: number | null;
+  sicht: Sicht;
   bereich: MappenBereich;
   steuer: SteuerFilter;
   art: BelegArt | null;
 }
 
-export type WahlFehler = Partial<Record<"jahr" | "bereich" | "steuer" | "art", string>>;
+export type WahlFehler = Partial<Record<"jahr" | "sicht" | "bereich" | "steuer" | "art", string>>;
+
+/** Vorgabe der Sicht überall (Seite, Export, REST, MCP): die Mappe für Steuererklärung und Steuerberater. */
+export const VORGABE_SICHT: Sicht = "steuerlich";
 
 export const MELDUNG_JAHR = "Bitte ein Jahr wie 2025 angeben.";
 export const MELDUNG_BEREICH = "Höchstens ein Bereich: wohnobjekt oder wohnung (Id).";
@@ -22,12 +27,17 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 export function leseMappenWahl(roh: Record<string, unknown>): { wahl: GeleseneWahl; fehler: WahlFehler } {
   const text = (k: string) => (typeof roh[k] === "string" ? (roh[k] as string).trim() : typeof roh[k] === "number" ? String(roh[k]) : "");
   const fehler: WahlFehler = {};
-  const wahl: GeleseneWahl = { jahr: null, bereich: { art: "gesamt" }, steuer: "alle", art: null };
+  const wahl: GeleseneWahl = { jahr: null, sicht: VORGABE_SICHT, bereich: { art: "gesamt" }, steuer: "alle", art: null };
 
   const jahr = text("jahr");
   if (jahr) {
     if (/^\d{4}$/.test(jahr) && Number(jahr) >= 1900 && Number(jahr) <= 2200) wahl.jahr = Number(jahr);
     else fehler.jahr = MELDUNG_JAHR;
+  }
+  const sicht = text("sicht");
+  if (sicht) {
+    if ((SICHTEN as readonly string[]).includes(sicht)) wahl.sicht = sicht as Sicht;
+    else fehler.sicht = "Sicht: steuerlich oder angefallen.";
   }
   // Formular der Seite: eine Auswahl `bereich` mit „gesamt“, „wohnobjekt:Id“ oder „wohnung:Id“
   const bereich = /^(wohnobjekt|wohnung):(.+)$/.exec(text("bereich"));
@@ -54,10 +64,11 @@ export function leseMappenWahl(roh: Record<string, unknown>): { wahl: GeleseneWa
   return { wahl, fehler };
 }
 
-/** Abfrageparameter einer Auswahl (ohne Vorgaben), z. B. für Links und Export. */
-export function mappenParameter(w: { jahr: number | null; bereich: MappenBereich; steuer: SteuerFilter; art: BelegArt | null }): URLSearchParams {
+/** Abfrageparameter einer Auswahl (ohne Vorgaben, aber immer mit der Sicht), z. B. für Links und Export. */
+export function mappenParameter(w: { jahr: number | null; sicht: Sicht; bereich: MappenBereich; steuer: SteuerFilter; art: BelegArt | null }): URLSearchParams {
   const p = new URLSearchParams();
   if (w.jahr !== null) p.set("jahr", String(w.jahr));
+  p.set("sicht", w.sicht);
   if (w.bereich.art !== "gesamt") p.set(w.bereich.art, w.bereich.id);
   if (w.steuer !== "alle") p.set("steuer", w.steuer);
   if (w.art) p.set("art", w.art);

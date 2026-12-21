@@ -28,8 +28,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/exposes/{wohnungId}` | Exposé einer Einheit: Angaben (`version` 0 und `vorhanden: false`, solange keine gespeichert sind), `einheit`, `fotos` (Reihenfolge, `titelbild`), `grundrisse` (`gewaehlt`), `energieausweis` (`ort`, `ortId`, `id`, `fehlendePflichtangaben`), `vorschlaege` (Miete aus dem letzten Mietverhältnis, Kontakt aus den Vermieter-Angaben, Überschrift), `erzeugt` (PDFs) |
 | GET | `/api/v1/energieausweise?wohnobjekt=…` bzw. `?wohnung=…` | Energieausweis-Angaben (ab 0.2.30) am Gebäude |
 | GET | `/api/v1/energieausweise/{id}` | Einzeln |
-| GET | `/api/v1/belege?jahr=2025&wohnobjekt=…` bzw. `&wohnung=…` | Jahresmappe „Belege nach Jahr“ (Paket „belege“): Einträge eines Jahres seitenweise (Blättern), dazu `summen`, `luecken`, `mappenHinweise`; Filter `steuer` (`steuerrelevant`, `35a`), `art` (`buchung`, `rechnung`, `abrechnung`, `korrespondenz`, `sonstiges`) |
-| GET | `/api/v1/belege/{jahr}?wohnobjekt=…` | Übersicht der Mappe: `summen`, `luecken`, `hinweise`, Anzahl je Art (`gruppen`), `jahre` mit Einträgen |
+| GET | `/api/v1/belege?jahr=2025&wohnobjekt=…` bzw. `&wohnung=…` | Jahresmappe „Belege nach Jahr“ (Paket „belege“): Einträge eines Jahres seitenweise (Blättern), dazu `sicht`, `summen`, `luecken`, `mappenHinweise`; Wahl `sicht` (`steuerlich` als Vorgabe, `angefallen`); Filter `steuer` (`steuerrelevant`, `35a`), `art` (`buchung`, `rechnung`, `abrechnung`, `korrespondenz`, `sonstiges`) |
+| GET | `/api/v1/belege/{jahr}?wohnobjekt=…&sicht=…` | Übersicht der Mappe: `sicht`, `summen`, `luecken`, `hinweise`, Anzahl je Art (`gruppen`), `jahre` mit Einträgen in der Sicht |
 | GET | `/api/v1/eigentuemer` | Eigentümer (Paket „eigentuemer“, nur lesen, blättert): Name, Anschrift, vertreten durch, E-Mail, Telefon, Bankverbindung (`iban`, `kontoinhaber`, `bank`), Notiz, `anzahlAnteile`; nie die Steuer-ID |
 | GET | `/api/v1/eigentuemer/{id}` | Einzeln mit `anteile` (`wohnobjektId`, `wohnungId` oder `null`, `ort`, `anteilProzent`). Anlegen, Ändern und Zuordnen nur in der Web-Oberfläche (ADMIN) |
 | GET | `/api/v1/mietverhaeltnisse?wohnung={id}&aktuell=true` | Liste (Filter optional; `aktuell=false` = frühere und künftige) |
@@ -95,7 +95,10 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `exposes`
 - `energieausweise`
 
-`belege` (Paket „belege“) ist nur lesbar (auch mit Lese-Key): Buchung → Jahr des Datums; Abrechnung und ihre Dokumente → Abrechnungsjahr; Beleg einer Buchung → Jahr der Buchung; sonst Belegdatum, ersatzweise Tag des Hochladens (`ohneBelegdatum: true`). Beträge voll, nicht anteilig (die steuerliche Rechnung zeigt nur der Steuer-Report in der Web-Oberfläche). Den Export als ZIP oder Sammel-PDF gibt es nur in der Web-Oberfläche (`/api/belege/export`, Web-Sitzung, AuditLog); Dateien einzeln über `/api/v1/dokumente/{id}/datei`.
+`belege` (Paket „belege“) ist nur lesbar (auch mit Lese-Key). Zwei Sichten (Paket „sichten“), Parameter `sicht`:
+- `steuerlich` (Vorgabe, Zu- und Abflussprinzip): Buchung → Jahr der Zahlung; Beleg einer Buchung → Jahr(e) seiner Buchungen; Dokument ohne Buchung → Belegdatum (`ohneZahlung: true`; bei Rechnungen Vermerk „keine Zahlung erfasst“); Abrechnung → Abrechnungsjahr und zusätzlich jedes Jahr einer Buchung, deren Beleg ein Dokument der Abrechnung ist (dort `nachweisZahlung: true`, nur mit diesem Dokument); im Abrechnungsjahr `ohneZahlung: true`, wenn das Ergebnis ≠ 0 ist und keine solche Buchung existiert. `luecken.belegeOhneZahlung` zählt Rechnungen ohne Buchung und Abrechnungen mit `ohneZahlung`.
+- `angefallen` (jeder Eintrag in genau einem Jahr): Dokument → Belegdatum (ohne: Jahr der frühesten Buchung, sonst Tag des Hochladens, `ohneBelegdatum: true`); Abrechnung und ihre Dokumente → Abrechnungsjahr; Buchung → Jahr ihres Belegs (`jahrNach`: `beleg` bzw. `abrechnung`), ohne Beleg oder Belegdatum → Jahr der Zahlung (`jahrNach: "zahlung"`); `zahlungInAnderemJahr: true`, wenn die Zahlung in einem anderen Jahr liegt. `luecken.belegeOhneZahlung` ist `null`.
+- Jeder Eintrag trägt `vermerke` (Texte wie „bezahlt am 15.03.2026“, „keine Zahlung erfasst“); Abrechnungen zusätzlich `zahlungen` (Id und Datum). Summen zählen jede Buchung genau einmal; § 35a-Posten einer Abrechnung nur im Abrechnungsjahr. Beträge voll, nicht anteilig (die steuerliche Rechnung zeigt nur der Steuer-Report in der Web-Oberfläche). Den Export als ZIP oder Sammel-PDF gibt es nur in der Web-Oberfläche (`/api/belege/export`, Web-Sitzung, AuditLog); Dateien einzeln über `/api/v1/dokumente/{id}/datei`.
 
 `eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
@@ -244,8 +247,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_expose` (Id der Einheit)
   - `liste_energieausweise` (Filter `wohnobjekt` oder `wohnung`)
   - `get_energieausweis`
-  - `liste_belege` (Pflicht `jahr`; Filter `wohnobjekt` oder `wohnung`, `steuer`, `art`; blättert)
-  - `get_belegmappe` (Id = Jahr, Optionen `wohnobjekt`, `wohnung`, `steuer`)
+  - `liste_belege` (Pflicht `jahr`; Wahl `sicht`; Filter `wohnobjekt` oder `wohnung`, `steuer`, `art`; blättert)
+  - `get_belegmappe` (Id = Jahr, Optionen `sicht`, `wohnobjekt`, `wohnung`, `steuer`)
   - `liste_eigentuemer` (blättert; ohne Steuer-ID)
   - `get_eigentuemer` (mit Anteilen)
   - `suche` (Parameter wie REST)

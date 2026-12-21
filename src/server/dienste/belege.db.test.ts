@@ -4,10 +4,11 @@ import { describe, expect, it } from "vitest";
 import type { Jahresmappe, MappenBereich, MappenWahl } from "@/lib/belege/typen";
 import { belegBestand } from "@/server/belege/test-bestand";
 import { db } from "@/server/db";
+import { legeBuchungAn } from "./buchungen";
 import { belegBereiche, belegJahre, bereiteBelegExportVor, exportUmfang, ladeJahresmappe } from "./belege";
 import { akteur, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
 
-const wahl = (bereich: MappenBereich, z: Partial<MappenWahl> = {}): MappenWahl => ({ jahr: 2025, bereich, steuer: "alle", art: null, ...z });
+const wahl = (bereich: MappenBereich, z: Partial<MappenWahl> = {}): MappenWahl => ({ jahr: 2025, sicht: "steuerlich", bereich, steuer: "alle", art: null, ...z });
 const ids = (m: Jahresmappe) =>
   m.gruppen.flatMap((g) => g.eintraege.flatMap((e) => (e.typ === "abrechnung" ? [e.id, ...e.dokumente.map((d) => d.id)] : [e.id])));
 const titel = (m: Jahresmappe) =>
@@ -18,9 +19,9 @@ describe.skipIf(!hatTestDatenbank)("Belege nach Jahr (Datenbank)", () => {
 
   it("Jahre nur mit Einträgen, neueste zuerst; je Bereich", async () => {
     const b = await belegBestand(editor);
-    expect(await belegJahre(viewer, { art: "gesamt" })).toEqual([2026, 2025, 2024]);
+    expect(await belegJahre(viewer, { art: "gesamt" }, "steuerlich")).toEqual([2026, 2025, 2024]);
     // WE 2: nur 2025; die Notiz ohne Belegdatum (hochgeladen heute) liegt am Mietverhältnis von WE 1
-    expect(await belegJahre(viewer, { art: "wohnung", id: b.wohnungB.id })).toEqual([2025]);
+    expect(await belegJahre(viewer, { art: "wohnung", id: b.wohnungB.id }, "steuerlich")).toEqual([2025]);
     const bereiche = await belegBereiche(viewer);
     expect(bereiche.map((o) => o.name).sort()).toEqual(["Haus Solo", "Haus am See"]);
     expect(bereiche.find((o) => o.name === "Haus am See")!.wohnungen.map((w) => w.bezeichnung)).toEqual(["WE 1", "WE 2"]);
@@ -75,18 +76,60 @@ describe.skipIf(!hatTestDatenbank)("Belege nach Jahr (Datenbank)", () => {
     const b = await belegBestand(editor);
     const w = wahl({ art: "wohnung", id: b.wohnungA.id });
     await expect(ladeJahresmappe(akteur("MIETER"), w)).rejects.toMatchObject({ status: 403 });
-    await expect(belegJahre(akteur("MIETER"), { art: "gesamt" })).rejects.toMatchObject({ status: 403 });
+    await expect(belegJahre(akteur("MIETER"), { art: "gesamt" }, "steuerlich")).rejects.toMatchObject({ status: 403 });
     const lesekey = { ...akteur("VIEWER", "key"), scope: "READ" as const };
     expect((await ladeJahresmappe(lesekey, w)).jahr).toBe(2025);
     await expect(bereiteBelegExportVor(lesekey, w, "zip")).rejects.toMatchObject({ status: 403 });
     await expect(ladeJahresmappe(viewer, wahl({ art: "wohnung", id: "gibtsnicht" }))).rejects.toMatchObject({ status: 404 });
 
     const exp = await bereiteBelegExportVor(viewer, w, "zip");
-    expect(exp.dateiname).toBe("Belege_2025_Haus_am_See_·_WE_1.zip");
+    expect(exp.dateiname).toBe("Belege_2025_steuerlich_Haus_am_See_·_WE_1.zip");
     expect(exp.dateien.every((d) => d.vorhanden)).toBe(true);
     const log = await db.auditLog.findMany({ where: { objektArt: "Belegmappe" } });
     expect(log).toEqual([expect.objectContaining({ aktion: "exportieren", objektId: b.wohnungA.id, kanal: "WEB" })]);
-    expect(log[0].details).toMatchObject({ format: "zip", jahr: 2025, dateien: exp.dateien.length });
+    expect(log[0].details).toMatchObject({ format: "zip", jahr: 2025, sicht: "steuerlich", dateien: exp.dateien.length });
+    await bereiteBelegExportVor(viewer, { ...w, sicht: "angefallen" }, "pdf");
+    expect((await db.auditLog.findMany({ where: { objektArt: "Belegmappe" }, orderBy: { zeitpunkt: "asc" } }))[1].details).toMatchObject({ sicht: "angefallen" });
+  });
+
+  it("Sichten: Jahresabrechnung 2025 mit Nachzahlung 2026, Rechnung Dezember/Zahlung Januar, Jahre je Sicht", async () => {
+    const b = await belegBestand(editor);
+    // Nachzahlung zur Hausgeldabrechnung 2025 im März 2026, Beleg ist das Abrechnungsdokument
+    await legeBuchungAn(editor, {
+      wohnungId: b.wohnungA.id,
+      art: "AUSGABE",
+      kategorie: "HAUSGELD",
+      betrag: "412",
+      datum: "2026-03-15",
+      beschreibung: "Nachzahlung Hausgeld 2025",
+      dokumentId: b.dok.abrechnungDok.id,
+    });
+    const we1 = { art: "wohnung", id: b.wohnungA.id } as const;
+    const st25 = await ladeJahresmappe(viewer, wahl(we1));
+    const st26 = await ladeJahresmappe(viewer, wahl(we1, { jahr: 2026 }));
+    const an24 = await ladeJahresmappe(viewer, wahl(we1, { jahr: 2024, sicht: "angefallen" }));
+    const an25 = await ladeJahresmappe(viewer, wahl(we1, { sicht: "angefallen" }));
+
+    // steuerlich: Nachzahlung und Abrechnung (nur mit dem Beleg) in 2026; Abrechnung bleibt als Nachweis in 2025
+    // (die Notiz „Zahlungsnachweis“ ohne Belegdatum steht im Jahr des Hochladens, also je nach Testtag auch hier)
+    expect(titel(st26).filter((t) => t !== "Zahlungsnachweis")).toEqual(["Nachzahlung Hausgeld 2025", "Abrechnung 2025"]);
+    const a26 = st26.gruppen.find((g) => g.art === "abrechnung")!.eintraege[0];
+    expect(a26).toMatchObject({ typ: "abrechnung", nachweisZahlung: true, dokumente: [expect.objectContaining({ id: b.dok.abrechnungDok.id })] });
+    expect(st26.summen).toMatchObject({ ausgabenCent: 41_200, p35aAbrechnungBetragCent: 0 });
+    expect(st25.summen).toMatchObject({ ausgabenCent: 33_850, p35aAbrechnungBetragCent: 30_000 });
+    expect(titel(st25)).toContain("Rechnung Heizung"); // Dezember 2024, bezahlt Januar 2025
+    expect(st25.luecken.belegeOhneZahlung).toBe(1); // „Rechnung verschlüsselt“ ohne Buchung
+
+    // angefallen: Rechnung Heizung (Belegdatum 2024) samt Buchung in 2024, Nachzahlung beim Abrechnungsjahr 2025
+    expect(titel(an24)).toEqual(expect.arrayContaining(["Heizung", "Rechnung Heizung"]));
+    expect(titel(an25)).toContain("Nachzahlung Hausgeld 2025");
+    expect(titel(an25)).not.toContain("Heizung");
+    expect(an25.summen.ausgabenCent).toBe(10_000 + 41_200);
+    expect(an25.luecken.belegeOhneZahlung).toBeNull();
+
+    expect(await belegJahre(viewer, we1, "steuerlich")).toEqual(expect.arrayContaining([2026, 2025]));
+    expect(await belegJahre(viewer, we1, "angefallen")).toEqual(expect.arrayContaining([2025, 2024]));
+    expect(await belegJahre(viewer, { art: "wohnung", id: b.wohnungB.id }, "angefallen")).toEqual([2025]);
   });
 
   it("Grenzen: zu viel für ein Sammel-PDF → 413 mit Meldung", async () => {
