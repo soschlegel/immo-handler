@@ -5,7 +5,7 @@
 // Abschließen fragt nach, welche Zustände in „Zustand und Sanierung“ übertragen werden (je Bauteil abwählbar).
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import {
   entferneBesichtigungsFotoAktion,
   ladeBesichtigungsFotoHochAktion,
@@ -36,7 +36,18 @@ const SCHRITTE = ["Angaben", "Bauteile", "Fragen", "Abschluss"] as const;
 export function BesichtigungAufnahme({ d }: { d: AufnahmeDaten }) {
   const router = useRouter();
   const [schritt, setSchritt] = useState(0);
-  const [version, setVersion] = useState(d.version);
+  // Version und Speichervorgänge der Reihe nach: Jeder Schritt wartet auf den vorigen und nimmt dessen neue Version
+  // (sonst meldet ein schnelles Antippen nach „Weiter“ einen Konflikt).
+  const version = useRef(d.version);
+  const kette = useRef<Promise<void>>(Promise.resolve());
+  const nacheinander = (arbeit: () => Promise<void>) =>
+    starte(async () => {
+      kette.current = kette.current.then(arbeit, arbeit);
+      await kette.current;
+    });
+  const setVersion = (v: number) => {
+    version.current = v;
+  };
   const [angaben, setAngaben] = useState({ datum: d.datum, teilnehmer: d.teilnehmer, eindruck: d.eindruck });
   const [positionen, setPositionen] = useState(d.positionen);
   const [index, setIndex] = useState(0);
@@ -49,8 +60,8 @@ export function BesichtigungAufnahme({ d }: { d: AufnahmeDaten }) {
   const auswahl = gewaehlt ?? uebertragbar.map((p) => p.bauteil);
 
   const speichere = (eingabe: Record<string, unknown>) =>
-    starte(async () => {
-      const r = await speichereBesichtigungAktion(d.id, version, eingabe);
+    nacheinander(async () => {
+      const r = await speichereBesichtigungAktion(d.id, version.current, eingabe);
       if (r.ok) {
         setVersion(r.version);
         setMeldung(null);
@@ -60,8 +71,8 @@ export function BesichtigungAufnahme({ d }: { d: AufnahmeDaten }) {
   const p = positionen[index];
 
   const fotos = (dateien: File[]) =>
-    starte(async () => {
-      let v = version;
+    nacheinander(async () => {
+      let v = version.current;
       for (const datei of dateien) {
         const daten = new FormData();
         daten.set("id", d.id);
@@ -81,8 +92,8 @@ export function BesichtigungAufnahme({ d }: { d: AufnahmeDaten }) {
     });
 
   const abschliessen = () =>
-    starte(async () => {
-      const r = await schliesseBesichtigungAbAktion(d.id, version, auswahl);
+    nacheinander(async () => {
+      const r = await schliesseBesichtigungAbAktion(d.id, version.current, auswahl);
       if (r.ok) router.push(`/wohnobjekte/${r.wohnobjektId}/zustand`);
       else setMeldung(r.meldung);
     });
@@ -131,7 +142,7 @@ export function BesichtigungAufnahme({ d }: { d: AufnahmeDaten }) {
             onNotizFertig={() => speichere({ positionen: [{ bauteil: p.bauteil, notiz: p.notiz }] })}
             onFotos={fotos}
             onFotoEntfernen={(fid) =>
-              starte(async () => {
+              nacheinander(async () => {
                 const r = await entferneBesichtigungsFotoAktion(d.id, fid);
                 if (r.ok) {
                   setVersion(r.version);

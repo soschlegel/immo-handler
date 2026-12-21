@@ -531,7 +531,7 @@ test("Zustand setzen, Schätzung in den Rechner übernehmen, 15-Prozent-Zeile; B
   // In den Rechner übernehmen → Investition und 15-Prozent-Zeile
   await page.goto(`${objektPfad}/rechner`);
   await page.getByRole("button", { name: "Aus Sanierungsschätzung übernehmen" }).click();
-  await expect(page.getByRole("region", { name: "Kosten" })).toContainText("5.600,00 €");
+  await expect(page.getByRole("region", { name: "Kosten", exact: true })).toContainText("5.600,00 €");
   const grenze = page.getByRole("region", { name: "15-Prozent-Grenze (anschaffungsnahe Kosten)" });
   await expect(grenze).toContainText("unter der Grenze");
   await expect(grenze).toContainText("Spielraum bis zur Grenze");
