@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (kauf2)
+## 0.2.44 – 21.12.2026
 
 ### Neu
 
