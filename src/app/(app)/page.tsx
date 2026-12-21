@@ -17,6 +17,10 @@ import { AufgabenVertraegeKarten } from "@/components/aufgaben/uebersicht-karten
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { listeAufgaben } from "@/server/dienste/aufgaben";
 import { listeVertraege } from "@/server/dienste/vertraege";
+import { Meldung } from "@/components/ui/meldung";
+import { BESTAETIGUNG_HREF, bestaetigungsHinweis } from "@/lib/email-bestaetigung-hinweis";
+import { darfVerwalten } from "@/server/access/regeln";
+import { listeUnbestaetigteEmails } from "@/server/dienste/email-bestaetigung";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
@@ -35,6 +39,9 @@ export default async function UebersichtSeite() {
     listeAufgaben(akteur, { status: "offen", proSeite: 5 }),
     listeVertraege(akteur, { handeln: true, proSeite: 5 }),
   ]);
+  // Teil C (Paket „kaufrechner“): Adressen eingeschränkter Personen, die auf Bestätigung warten – nur ADMIN.
+  const admin = darfVerwalten(akteur);
+  const bestaetigung = bestaetigungsHinweis(admin ? (await listeUnbestaetigteEmails(akteur)).length : 0, admin);
   const heute = heuteBerechnen();
   const stunde = Number(
     new Intl.DateTimeFormat("de-DE", { hour: "numeric", hour12: false, timeZone: "Europe/Berlin" }).format(
@@ -65,6 +72,14 @@ export default async function UebersichtSeite() {
         beschreibung="Ihr Bestand auf einen Blick."
       />
       <InstallHinweis hilfe="/hilfe#app-installieren" className="-mt-2 mb-6" />
+      {bestaetigung && (
+        <Meldung ton="hinweis" className="mb-6">
+          {bestaetigung}{" "}
+          <Link href={BESTAETIGUNG_HREF} className="underline underline-offset-4">
+            E-Mail-Zuordnung bestätigen
+          </Link>
+        </Meldung>
+      )}
 
       <section aria-label="Kennzahlen" className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {kennzahlen.map(({ titel, icon: Icon, wert, href }) => {

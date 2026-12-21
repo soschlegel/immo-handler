@@ -2,6 +2,7 @@
 // Test-Admin als Akteur, damit Prüfungen und AuditLog wie in der App greifen. Mehrfach aufrufbar: Gibt es das
 // Kenn-Wohnobjekt schon, werden nur die Teile „Häuser“, „Exposé“, „Belege“ und „Eigentümer“ ergänzt, falls sie fehlen. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
 
+import { legeKaufkandidatenAn } from "./kaufrechner";
 import type { Akteur } from "@/server/access/regeln";
 import { holeTestAdmin } from "@/server/anmeldung/test-anmeldung";
 import { db } from "@/server/db";
@@ -79,6 +80,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeBelegeAn(a, new Date().getFullYear());
     await legeBeispielEigentuemerAn(a);
     await legeBeispielZugangAn(a);
+    await legeKaufkandidatenAn(a);
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
@@ -90,6 +92,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeHaeuserAn(a, new Date().getFullYear());
   await legeExposeAn(a);
   await legeBelegeAn(a, new Date().getFullYear());
+  await legeKaufkandidatenAn(a);
   await arbeiteJobsAb();
   return leseStand(true);
 }
