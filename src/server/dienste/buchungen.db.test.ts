@@ -46,8 +46,8 @@ describe.skipIf(!hatTestDatenbank)("Buchungs-Dienst (Datenbank)", () => {
       kategorie: "NEBENKOSTEN_VORAUSZAHLUNG",
       betrag: "150",
       datum: "2025-01-03",
-      steuerrelevant: "ja",
     });
+    // Vorgabe seit 0.2.42: Umlagen der Mieter sind Einnahmen aus Vermietung.
     expect(nk.steuerrelevant).toBe(true);
     const zinsen = await legeBuchungAn(editor, {
       wohnungId: wohnungA.id,
@@ -162,7 +162,7 @@ describe.skipIf(!hatTestDatenbank)("Buchungs-Dienst (Datenbank)", () => {
     const A = { wohnungId: wohnungA.id };
     await an(A, "EINNAHME", "MIETE", "850", "2025-01-03");
     await an(A, "EINNAHME", "MIETE", "850", "2025-02-03");
-    await an(A, "EINNAHME", "NEBENKOSTEN_VORAUSZAHLUNG", "150", "2025-02-03");
+    await an(A, "EINNAHME", "NEBENKOSTEN_VORAUSZAHLUNG", "150", "2025-02-03", { steuerrelevant: "nein" });
     await an(A, "AUSGABE", "INSTANDHALTUNG", "1.200,50", "2025-03-10");
     await an({ wohnungId: wohnungB.id }, "AUSGABE", "HAUSGELD", "300", "2025-01-01");
     await an({ wohnobjektId: objekt.id }, "AUSGABE", "VERSICHERUNG", "480", "2025-05-01");

@@ -21,7 +21,8 @@ export const Finanzen: HilfeAbschnitt = {
         (bei Mieteinnahmen) und einen <strong>Beleg</strong> aus den Dokumenten desselben Orts – bei einer Wohnung auch
         aus den Dokumenten ihrer Mietverhältnisse und Abrechnungen. Welche Kategorien möglich sind, hängt von der Art ab
         (Miete nur als Einnahme, Instandhaltung nur als Ausgabe). Der Haken <strong>steuerrelevant</strong> ist
-        vorbelegt: Tilgung und Nebenkosten-Vorauszahlungen zählen nicht, alles andere schon; Sie können ihn je Buchung
+        vorbelegt: Nur die Tilgung zählt nicht, alles andere schon – auch die Nebenkosten-Vorauszahlungen der Mieter,
+        denen Hausgeld und Grundsteuer als Ausgaben gegenüberstehen; Sie können ihn je Buchung
         ändern. Die Liste lässt sich nach Jahr, Ort, Art, Kategorie und „steuerrelevant“ filtern und zeigt die Summen
         der Treffer. Bei Darlehen erscheint ein Hinweis, wenn die Zinsbindung in den nächsten zwölf Monaten endet.
       </p>

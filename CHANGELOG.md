@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.42 – 21.12.2026
+
+### Behoben
+
+- **Nebenkosten-Vorauszahlungen sind steuerrelevant.** Bisher legte die App Vorauszahlungen der Mieter in der
+  Vorgabe als „nicht steuerrelevant“ an („durchlaufende Posten“); im Steuer-Report fehlten sie damit bei den
+  Einnahmen, während Hausgeld und Grundsteuer als Ausgaben zählten. Jetzt ist nur noch die Tilgung in der Vorgabe
+  nicht steuerrelevant (Oberfläche, REST und MCP). Der Haken bleibt je Buchung änderbar.
+- **Bestand:** Eine Migration ohne Schemaänderung stellt alle bestehenden Einnahmen der Kategorie
+  „Nebenkosten-Vorauszahlung“ einmalig auf „steuerrelevant“ – außer an Einheiten, die am Buchungsdatum selbst
+  genutzt waren – und vermerkt die Anzahl im AuditLog. Wer Vorauszahlungen bewusst ausgenommen hatte, nimmt den
+  Haken danach wieder heraus.
+
 ## 0.2.41 – 21.12.2026
 
 Korrekturen aus einem Sicherheitsdurchgang. Eine Migration (rein ergänzend: Feld `emailUnbestaetigtVon` an
