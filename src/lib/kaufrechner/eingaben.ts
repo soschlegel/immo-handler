@@ -95,6 +95,24 @@ export const eigennutzungEingabeSchema = z.object({
 });
 export type EigennutzungEingabe = z.infer<typeof eigennutzungEingabeSchema>;
 
+/**
+ * Angaben zur Miete im Vergleich (Paket „kauf2“): Ausnahmen der Mietpreisbremse (§ 556f, § 556e Abs. 1 BGB) und ein
+ * laufendes Mietverhältnis beim Kauf (für die Kappungsgrenze). Regeln in `src/lib/mietrecht/vergleichsmiete.ts`.
+ */
+export const mieteEingabeSchema = z.object({
+  /** Wohnung nach dem 1.10.2014 erstmals genutzt und vermietet → Mietpreisbremse gilt nicht */
+  erstbezugNach2014: z.boolean().catch(false).default(false),
+  /** erste Vermietung nach umfassender Modernisierung → Mietpreisbremse gilt nicht */
+  umfassendModernisiert: z.boolean().catch(false).default(false),
+  /** Miete des Vormieters im Monat; höher als die Grenze → zulässig (null = unbekannt) */
+  vormieteMonatCent: z.number().int().min(0).max(MAX_BETRAG_CENT).nullable().catch(null).default(null),
+  /** vermietet gekauft: Kappungsgrenze statt Mietpreisbremse */
+  vermietetBeiKauf: z.boolean().catch(false).default(false),
+  /** Kaltmiete des laufenden Mietverhältnisses beim Kauf (null = aus den Mietverhältnissen im Bestand) */
+  aktuelleKaltmieteMonatCent: z.number().int().min(0).max(MAX_BETRAG_CENT).nullable().catch(null).default(null),
+});
+export type MieteEingabe = z.infer<typeof mieteEingabeSchema>;
+
 export const eingabenSchema = z.object({
   version: z.literal(EINGABEN_VERSION).catch(EINGABEN_VERSION).default(EINGABEN_VERSION),
   kauf: kaufEingabeSchema.catch(() => kaufEingabeSchema.parse({})).default(() => kaufEingabeSchema.parse({})),
@@ -105,6 +123,7 @@ export const eingabenSchema = z.object({
   eigennutzung: eigennutzungEingabeSchema
     .catch(() => eigennutzungEingabeSchema.parse({}))
     .default(() => eigennutzungEingabeSchema.parse({})),
+  miete: mieteEingabeSchema.catch(() => mieteEingabeSchema.parse({})).default(() => mieteEingabeSchema.parse({})),
 });
 export type Eingaben = z.infer<typeof eingabenSchema>;
 
@@ -178,6 +197,17 @@ export const eingabenStrengSchema = z.object({
     .partial()
     .strict()
     .optional(),
+  miete: z
+    .object({
+      erstbezugNach2014: z.boolean(),
+      umfassendModernisiert: z.boolean(),
+      vormieteMonatCent: z.number().int().min(0).max(MAX_BETRAG_CENT).nullable(),
+      vermietetBeiKauf: z.boolean(),
+      aktuelleKaltmieteMonatCent: z.number().int().min(0).max(MAX_BETRAG_CENT).nullable(),
+    })
+    .partial()
+    .strict()
+    .optional(),
 });
 
 /** Liest gespeicherte (auch ältere oder beschädigte) Eingaben; fehlende oder ungültige Felder bekommen die Vorgabe. */
@@ -200,6 +230,7 @@ export function fuegeEingabenZusammen(alt: Eingaben, neu: TeilEingaben | undefin
     finanzierung: { ...alt.finanzierung, ...neu.finanzierung },
     vermietung: { ...alt.vermietung, ...neu.vermietung },
     eigennutzung: { ...alt.eigennutzung, ...neu.eigennutzung },
+    miete: { ...alt.miete, ...neu.miete },
   });
 }
 
@@ -215,6 +246,14 @@ export interface ObjektRahmen {
   baujahr: number | null;
   /** Kürzel des Bundeslands (siehe `grunderwerbsteuer.ts`), null = unbekannt */
   bundesland: string | null;
+  /** Paket „kauf2“: ortsübliche Vergleichsmiete je m² (Objekt, sonst erste Einheit mit eigener Angabe) */
+  vergleichsmiete?: { vonCent: number; bisCent: number; mittelCent: number | null } | null;
+  /** Mietpreisbremse gilt laut Objekt (§ 556d BGB) */
+  mietpreisbremse?: boolean;
+  /** abgesenkte Kappungsgrenze 15 % */
+  kappung15?: boolean;
+  /** Kaltmiete der laufenden Mietverhältnisse im Monat (Bestand), null = keine */
+  laufendeKaltmieteCent?: number | null;
 }
 
 export const SZENARIO_NUTZUNGEN = ["VERMIETUNG", "EIGENNUTZUNG"] as const;

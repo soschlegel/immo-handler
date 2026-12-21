@@ -9,6 +9,7 @@ import { afaRegel } from "./afa";
 import type { ObjektRahmen, SzenarioNutzung } from "./eingaben";
 import { bundeslandZu, GRUNDERWERBSTEUER_STAND } from "./grunderwerbsteuer";
 import { euro, prozent } from "./rechnen";
+import type { MieteVergleich } from "./miete-vergleich";
 import type { Ergebnis, Finanzierung, Gesamtkosten, Vermietung } from "./typen";
 
 export function annahmenFuer(nutzung: SzenarioNutzung): Ergebnis["annahmen"] {
@@ -30,6 +31,9 @@ export function annahmenFuer(nutzung: SzenarioNutzung): Ergebnis["annahmen"] {
     stresstest: vermietung
       ? "Jede Variante ändert genau eine Annahme: Anschlusszins aller Darlehen + 2 Prozentpunkte, 3 Monatsmieten Leerstand statt des Mietausfall-Satzes, doppelte Instandhaltungsrücklage."
       : "Anschlusszins aller Darlehen + 2 Prozentpunkte, sonst alles gleich.",
+    miete: vermietung
+      ? "Vergleichsmiete = Mittelwert der Spanne, ohne Mittelwert der Oberwert; Mietpreisbremse: Vergleichsmiete + 10 % oder höhere Vormiete (§§ 556d–556f BGB); Kappungsgrenze: je Runde höchstens + 20 % bzw. 15 % und nie über die Vergleichsmiete (§ 558 BGB), erste Erhöhung frühestens 15 Monate nach Beginn bzw. letzter Erhöhung, weitere Runden alle drei Jahre, Vergleichsmiete gleichbleibend. Überschlag, keine Rechtsberatung."
+      : "",
   };
 }
 
@@ -77,6 +81,20 @@ export function hinweiseFuer(
         "Die Anfangsinvestition liegt unter 15 % des Gebäudeanteils und ist darum nicht in der Abschreibung: Als Erhaltungsaufwand mindert sie die Steuer im Jahr der Zahlung, nicht im ersten vollen Jahr.",
       );
     }
+  }
+  return hinweise;
+}
+
+/** Hinweise zur Miete im Vergleich (Paket „kauf2“): Bremse ohne Vergleichsmiete, Miete über der zulässigen. */
+export function mieteHinweise(m: MieteVergleich | null, rahmen: ObjektRahmen): string[] {
+  const hinweise: string[] = [];
+  if (!m) {
+    if (rahmen.mietpreisbremse) hinweise.push("Mietpreisbremse eingetragen, aber keine Vergleichsmiete: Die zulässige Miete lässt sich nicht prüfen.");
+    return hinweise;
+  }
+  if (m.flaecheHundertstelQm === null) hinweise.push("Wohnfläche fehlt: Miete und Vergleichsmiete lassen sich nicht je m² vergleichen.");
+  if (m.ueberZulaessigCent !== null) {
+    hinweise.push(`Die geplante Kaltmiete liegt ${euro(m.ueberZulaessigCent)} über der nach der Mietpreisbremse zulässigen Miete.`);
   }
   return hinweise;
 }

@@ -2,7 +2,8 @@
 // Annahmen und Hinweise. Reine Funktion ohne Datenbank, läuft auch im Browser.
 //
 // Regeln:
-// - Reihenfolge: Kosten → Finanzierung (Monatsrechnung ab `beginnAus`) → Nutzung → Umkehr → Stresstest.
+// - Reihenfolge: Kosten → Finanzierung (Monatsrechnung ab `beginnAus`) → Nutzung → Umkehr → Stresstest → Miete im
+//   Vergleich (Paket „kauf2“, nur Vermietung).
 // - Vermietung: `vermietung` und `umkehr` gefüllt, `eigennutzung` null. Eigennutzung umgekehrt, `umkehr` null.
 // - Die Eingaben werden nicht verändert.
 
@@ -10,9 +11,10 @@ import type { Eingaben, ObjektRahmen, SzenarioNutzung } from "./eingaben";
 import { rechneFinanzierung } from "./darlehen";
 import { rechneEigennutzung } from "./eigennutzung";
 import { rechneKosten } from "./kosten";
+import { rechneMieteVergleich } from "./miete-vergleich";
 import { beginnAus } from "./rechnen";
 import { rechneStresstest } from "./stresstest";
-import { annahmenFuer, hinweiseFuer } from "./texte";
+import { annahmenFuer, hinweiseFuer, mieteHinweise } from "./texte";
 import type { Ergebnis } from "./typen";
 import { rechneUmkehr } from "./umkehr";
 import { rechneVermietung } from "./vermietung";
@@ -28,6 +30,7 @@ export function rechneSzenario(eingaben: Eingaben, nutzung: SzenarioNutzung, rah
   const eigennutzung = vermietet ? null : rechneEigennutzung(eingaben, finanzierung, lauf.laeufe);
   const umkehrLauf = vermietet ? rechneUmkehr(eingaben, rahmen, beginn, kosten, finanzierung) : null;
   const stresstest = rechneStresstest(eingaben, rahmen, beginn, kosten, lauf, vermietung, eigennutzung);
+  const mieteVergleich = vermietet ? rechneMieteVergleich(eingaben, rahmen, umkehrLauf?.umkehr ?? null) : null;
 
   return {
     nutzung,
@@ -37,7 +40,8 @@ export function rechneSzenario(eingaben: Eingaben, nutzung: SzenarioNutzung, rah
     umkehr: umkehrLauf?.umkehr ?? null,
     eigennutzung,
     stresstest,
+    mieteVergleich,
     annahmen: annahmenFuer(nutzung),
-    hinweise: [...hinweiseFuer(rahmen, kosten, finanzierung, vermietung), ...(umkehrLauf?.hinweise ?? [])],
+    hinweise: [...hinweiseFuer(rahmen, kosten, finanzierung, vermietung), ...(umkehrLauf?.hinweise ?? []), ...mieteHinweise(mieteVergleich, rahmen)],
   };
 }

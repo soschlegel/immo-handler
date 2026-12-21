@@ -19,6 +19,9 @@ export const KATEGORIEN = [
   "FOTO",
   "GRUNDRISS",
   "EXPOSE",
+  // Paket „kauf2“: Verkaufs-Exposé eines Kaufkandidaten (Auslesen), Mietspiegel (Vergleichsmiete)
+  "KAUFEXPOSE",
+  "MIETSPIEGEL",
 ] as const;
 
 export const ABRECHNUNGS_ARTEN = ["HAUSGELD", "NEBENKOSTEN"] as const;

@@ -1,3 +1,5 @@
+import type { MieteVergleich } from "./miete-vergleich";
+
 // Ergebnistypen des Kaufrechners. Geld in ganzen Cent, Sätze und Renditen in Basispunkten (bp, 1 % = 100),
 // Kaufpreisfaktor in Hundertsteln (22,5-fach = 2250). Monate werden ab dem Beginn der Finanzierung gezählt
 // (Monat 1 = erste Rate); Kalendermonate als „JJJJ-MM“.
@@ -160,8 +162,10 @@ export interface Ergebnis {
   /** nur bei EIGENNUTZUNG */
   eigennutzung: Eigennutzung | null;
   stresstest: StressVariante[];
+  /** Paket „kauf2“: Miete im Vergleich zur ortsüblichen Vergleichsmiete (nur bei VERMIETUNG und mit Vergleichsmiete) */
+  mieteVergleich: MieteVergleich | null;
   /** Annahmen als kurze Sätze („So gerechnet: …“) je Gruppe */
-  annahmen: { kosten: string; finanzierung: string; vermietung: string; eigennutzung: string; umkehr: string; stresstest: string };
+  annahmen: { kosten: string; finanzierung: string; vermietung: string; eigennutzung: string; umkehr: string; stresstest: string; miete: string };
   /** Hinweise (z. B. Satz der Grunderwerbsteuer unsicher, Wohnfläche fehlt) */
   hinweise: string[];
 }

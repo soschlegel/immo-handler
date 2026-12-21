@@ -16,6 +16,8 @@ export const DOKUMENT_KATEGORIE_TEXT: Record<string, string> = {
   RECHNUNG: "Rechnung",
   PROTOKOLL: "Protokoll",
   SONSTIGES: "Sonstiges",
+  KAUFEXPOSE: "Verkaufs-Exposé",
+  MIETSPIEGEL: "Mietspiegel",
 };
 
 export const ABRECHNUNG_ART_TEXT: Record<string, string> = {

@@ -10,3 +10,4 @@ export { rechneSzenario } from "./szenario";
 export { tilgungsplanCsv } from "./csv";
 export { KAUFPREIS_TOLERANZ_CENT, MAX_MIETE_UMKEHR_CENT } from "./umkehr";
 export * from "./format";
+export type { MieteVergleich, NoetigImVergleich } from "./miete-vergleich";

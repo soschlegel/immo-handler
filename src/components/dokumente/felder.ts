@@ -17,6 +17,8 @@ export const KATEGORIE_BEZEICHNUNG: Record<string, string> = {
   FOTO: "Foto",
   GRUNDRISS: "Grundriss",
   EXPOSE: "Exposé",
+  KAUFEXPOSE: "Verkaufs-Exposé",
+  MIETSPIEGEL: "Mietspiegel",
 };
 
 export const KATEGORIE_OPTIONEN: AuswahlOption[] = Object.entries(KATEGORIE_BEZEICHNUNG).map(([wert, text]) => ({

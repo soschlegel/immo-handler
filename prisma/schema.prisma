@@ -280,8 +280,21 @@ model Wohnobjekt {
   bundesland        String?
   /// Angebotspreis eines Kandidaten
   angebotspreisCent Int?
-  /// Link zur Anzeige (nur https; wird nie abgerufen)
+  /// Link zur Anzeige (nur https; abgerufen nur auf Knopfdruck eines Menschen, Paket „kauf2“, `src/server/abruf/`)
   anzeigeUrl        String?
+  /// Ortsübliche Vergleichsmiete je m² als Spanne in Cent (Paket „kauf2“; Vorgabe für die Einheiten; CHECK)
+  vergleichsmieteVonCent    Int?
+  vergleichsmieteBisCent    Int?
+  vergleichsmieteMittelCent Int?
+  /// Quelle als Text, z. B. „Mietspiegel Leipzig 2025, Baualter 1991–2002, 60–80 m², mittlere Lage“
+  vergleichsmieteQuelle     String?
+  vergleichsmieteStand      DateTime? @db.Date
+  /// Dokument der Kategorie MIETSPIEGEL (ohne Fremdschlüssel; gelöschte fallen beim Lesen weg)
+  vergleichsmieteDokumentId String?
+  /// Mietpreisbremse gilt hier (§ 556d BGB, Gebiet laut Landesverordnung; die App kann es nicht wissen)
+  mietpreisbremse           Boolean   @default(false)
+  /// abgesenkte Kappungsgrenze 15 % (§ 558 Abs. 3 Satz 2 BGB)
+  kappungsgrenze15          Boolean   @default(false)
   version          Int      @default(1)
   erstelltAm       DateTime @default(now())
   geaendertAm      DateTime @updatedAt
@@ -302,6 +315,7 @@ model Wohnobjekt {
   vermieterangaben Vermieterangaben?
   eigentumsanteile Eigentumsanteil[]
   freigaben        ObjektFreigabe[]
+  auslesevorschlaege Auslesevorschlag[]
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -334,6 +348,13 @@ model Wohnung {
   notar              String?
   grundbuch          String?
   notiz              String?
+  /// Ortsübliche Vergleichsmiete je m², abweichend vom Wohnobjekt (Paket „kauf2“; CHECK)
+  vergleichsmieteVonCent    Int?
+  vergleichsmieteBisCent    Int?
+  vergleichsmieteMittelCent Int?
+  vergleichsmieteQuelle     String?
+  vergleichsmieteStand      DateTime? @db.Date
+  vergleichsmieteDokumentId String?
   version            Int       @default(1)
   erstelltAm         DateTime  @default(now())
   geaendertAm        DateTime  @updatedAt
@@ -354,6 +375,7 @@ model Wohnung {
   expose            Expose?
   energieausweis    Energieausweis?
   eigentumsanteile  Eigentumsanteil[]
+  auslesevorschlaege Auslesevorschlag[]
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -627,6 +649,9 @@ enum DokumentKategorie {
   FOTO
   GRUNDRISS
   EXPOSE
+  /// Paket „kauf2“: Verkaufs-Exposé eines Kaufkandidaten, Mietspiegel
+  KAUFEXPOSE
+  MIETSPIEGEL
 }
 
 enum KiStatus {
@@ -1491,4 +1516,59 @@ model Szenario {
 
   @@index([wohnobjektId])
   @@unique([wohnobjektId], map: "Szenario_hauptszenario_key", where: raw("hauptszenario"))
+}
+
+/// Art eines Vorschlags zum Übernehmen (Paket „kauf2“)
+enum AuslesevorschlagArt {
+  EXPOSE
+  VERGLEICHSMIETE
+}
+
+/// Wer den Vorschlag gemacht hat: die KI der App oder ein Assistent über MCP/REST
+enum AuslesevorschlagQuelle {
+  KI
+  ASSISTENT
+}
+
+enum AuslesevorschlagStatus {
+  LAEUFT
+  OFFEN
+  FEHLER
+  UEBERNOMMEN
+  VERWORFEN
+}
+
+/// Vorschlag aus einem Exposé bzw. Mietspiegel (Paket „kauf2“): ein Mensch prüft ihn Feld für Feld und übernimmt.
+/// Bleibt nach dem Übernehmen bzw. Verwerfen als erledigt stehen (wer, wann, Quelle). Daten als geprüftes JSON
+/// (`src/lib/kaufrechner/expose-daten.ts`, `src/lib/mietrecht/vorschlag.ts`).
+model Auslesevorschlag {
+  id            String                 @id @default(cuid())
+  art           AuslesevorschlagArt
+  quelle        AuslesevorschlagQuelle
+  status        AuslesevorschlagStatus @default(OFFEN)
+  wohnobjektId  String
+  /// nur bei VERGLEICHSMIETE für eine Einheit (sonst gilt der Vorschlag dem Wohnobjekt)
+  wohnungId     String?
+  /// Quelle (Exposé bzw. Mietspiegel); ohne Fremdschlüssel, gelöschte fallen beim Lesen weg
+  dokumentId    String?
+  daten         Json?
+  /// Meldung, wenn das Auslesen gescheitert ist
+  fehler        String?
+  /// KI: „Name (Modell)“
+  auswerter     String?
+  grundlage     KiGrundlage?
+  /// Nutzer, der den Vorschlag angestoßen bzw. per Key eingetragen hat (ohne Fremdschlüssel)
+  erstelltVonId String?
+  keyPraefix    String?
+  erledigtAm    DateTime?
+  erledigtVonId String?
+  version       Int                    @default(1)
+  erstelltAm    DateTime               @default(now())
+  geaendertAm   DateTime               @updatedAt
+
+  wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+  wohnung    Wohnung?   @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
+
+  @@index([wohnobjektId, status])
+  @@index([dokumentId])
 }
