@@ -109,6 +109,12 @@ export interface OrteDesEigentuemers {
   /** Wohnobjekte, deren Einträge am Objekt (Buchungen, Darlehen) ihm zuzurechnen sind: eigener Anteil am Objekt,
    *  oder das Objekt hat keine Anteile und er ist an einer seiner Einheiten beteiligt */
   objektEintraegeIds: Set<string>;
+  /**
+   * Teilmenge davon, an der er nur lesen darf (Paket „sicher“, Entscheidung des Eigentümers „Alle lesen, nur du
+   * änderst“): Objekt ohne eigene Anteile, dessen Einheiten verschiedenen Eigentümern bzw. mit verschiedenen Anteilen
+   * gehören. Hat das Objekt genau eine Einheit oder gehören alle Einheiten gleich, bleibt es „eigen“.
+   */
+  objektEintraegeNurLesen: Set<string>;
   /** Einheiten mit wirksamem Anteil > 0 */
   wohnungIds: Set<string>;
 }
@@ -132,7 +138,29 @@ export async function orteDesEigentuemers(client: Client, eigentuemerId: string)
     where: { id: { in: [...wohnobjektIds].filter((id) => !objektIds.includes(id)) }, eigentumsanteile: { none: {} } },
     select: { id: true },
   });
-  return { wohnobjektIds, objektEintraegeIds: new Set([...objektIds, ...ohneObjektAnteile.map((o) => o.id)]), wohnungIds };
+  const nurLesen = await gemischteObjekte(client, ohneObjektAnteile.map((o) => o.id));
+  return { wohnobjektIds, objektEintraegeIds: new Set([...objektIds, ...ohneObjektAnteile.map((o) => o.id)]), objektEintraegeNurLesen: nurLesen, wohnungIds };
+}
+
+/**
+ * Objekte (ohne eigene Anteile), deren Einheiten nicht alle denselben Eigentümern mit denselben Anteilen gehören
+ * (eine Einheit ohne Anteile zählt als anders). Mit genau einer Einheit nie gemischt.
+ */
+async function gemischteObjekte(client: Client, wohnobjektIds: string[]): Promise<Set<string>> {
+  if (wohnobjektIds.length === 0) return new Set();
+  const einheiten = await client.wohnung.findMany({
+    where: { wohnobjektId: { in: wohnobjektIds } },
+    select: { wohnobjektId: true, eigentumsanteile: { select: { eigentuemerId: true, anteilProzent: true } } },
+  });
+  const zeichen = new Map<string, Set<string>>();
+  for (const w of einheiten) {
+    const z = w.eigentumsanteile
+      .map((a) => `${a.eigentuemerId}:${basispunkteAus(a.anteilProzent)}`)
+      .sort()
+      .join("|");
+    zeichen.set(w.wohnobjektId, (zeichen.get(w.wohnobjektId) ?? new Set()).add(z));
+  }
+  return new Set([...zeichen].filter(([, z]) => z.size > 1).map(([id]) => id));
 }
 
 /** Angaben des Betreibers (Vermieterangaben ohne Wohnobjekt) als Rückfall, wenn kein Eigentümer zugeordnet ist. */

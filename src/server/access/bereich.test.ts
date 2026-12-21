@@ -60,6 +60,25 @@ describe("baueBereich", () => {
     expect(ortErlaubt(ohne, { art: "wohnung", id: "w3" }, "lesen")).toBe(false);
   });
 
+  it("gemischtes Eigentum (Paket „sicher“): Einträge am Objekt nur lesen; mit Freigabe „bearbeiten“ änderbar", () => {
+    const b = baueBereich(eingabe({ eigen: { wohnobjektIds: ["o1", "o2"], objektEintraegeIds: ["o1", "o2"], objektEintraegeNurLesen: ["o1"], wohnungIds: ["w1", "w2"] } }));
+    expect(ortErlaubt(b, { art: "wohnobjekt", id: "o1" }, "lesen")).toBe(true);
+    for (const r of ["aendern", "zusatz", "ki"] as const) expect(ortErlaubt(b, { art: "wohnobjekt", id: "o1" }, r)).toBe(false);
+    expect(wohnobjektErlaubt(b, "o1", "aendern")).toBe(false);
+    // die eigene Einheit darin bleibt voll nutzbar, das andere Objekt „eigen“
+    expect(ortErlaubt(b, { art: "wohnung", id: "w1" }, "zusatz")).toBe(true);
+    expect(ortErlaubt(b, { art: "wohnobjekt", id: "o2" }, "aendern")).toBe(true);
+    const mitFreigabe = baueBereich(
+      eingabe({
+        eigen: { wohnobjektIds: ["o1"], objektEintraegeIds: ["o1"], objektEintraegeNurLesen: ["o1"], wohnungIds: ["w1"] },
+        freigaben: [{ wohnobjektId: "o1", recht: "BEARBEITEN" }],
+        einheitenDerFreigaben: [{ id: "w1", wohnobjektId: "o1" }],
+      }),
+    );
+    expect(ortErlaubt(mitFreigabe, { art: "wohnobjekt", id: "o1" }, "aendern")).toBe(true);
+    expect(ortErlaubt(mitFreigabe, { art: "wohnobjekt", id: "o1" }, "zusatz")).toBe(false);
+  });
+
   it("ohne Eigentümer und Freigaben ist der Bereich leer", () => {
     const b = baueBereich(eingabe({ eigentuemerIds: [], eigen: { wohnobjektIds: [], objektEintraegeIds: [], wohnungIds: [] }, freigaben: [], einheitenDerFreigaben: [] }));
     expect(b.huellen.size + b.wohnungen.lesen.size + b.objekte.lesen.size).toBe(0);

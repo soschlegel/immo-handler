@@ -6,6 +6,9 @@
 //   Wohnobjekt, die ihm zuzurechnen sind (`orteDesEigentuemers`). Ein Wohnobjekt, in dem ihm nur Einheiten gehören,
 //   ist für ihn eine lesbare Hülle (Stammdaten), Einträge am Objekt und fremde Einheiten bleiben unsichtbar.
 // - „freigegeben“: Wohnobjekte aus den Freigaben samt allen Einheiten (lesen oder bearbeiten).
+// Gemischtes Eigentum (Paket „sicher“): Hat ein Wohnobjekt keine eigenen Anteile und gehören seine Einheiten
+// verschiedenen Eigentümern, darf jeder von ihnen die Einträge am Objekt (und dessen Stammdaten) nur lesen; ändern
+// nur, wer Anteile am Objekt oder eine Freigabe „bearbeiten“ hat (bzw. ADMIN).
 // Recht je Ort: lesen (alle), ändern (eigen und freigegeben-bearbeiten, nur mit Rolle EDITOR), Zusatzrechte
 // (nur eigen, Rolle EDITOR, nur Web-Sitzung), KI-Auswertung (nur eigen, Rolle EDITOR; Web und REST mit Schreib-Key,
 // über MCP sperrt sie die Schnittstelle selbst).
@@ -21,8 +24,11 @@ export interface BereichEingabe {
   /** Web-Sitzung (Zusatzrechte nie über Keys) */
   sitzung: boolean;
   eigentuemerIds: readonly string[];
-  /** vereinigte Orte der verknüpften Eigentümer (`orteDesEigentuemers`) */
-  eigen: { wohnobjektIds: Iterable<string>; objektEintraegeIds: Iterable<string>; wohnungIds: Iterable<string> };
+  /**
+   * vereinigte Orte der verknüpften Eigentümer (`orteDesEigentuemers`). `objektEintraegeNurLesen`: Einträge am Objekt
+   * gemischten Eigentums, die er nur lesen darf (gilt nicht, wenn ein anderer seiner Eigentümer sie als „eigen“ hat).
+   */
+  eigen: { wohnobjektIds: Iterable<string>; objektEintraegeIds: Iterable<string>; objektEintraegeNurLesen?: Iterable<string>; wohnungIds: Iterable<string> };
   freigaben: readonly { wohnobjektId: string; recht: FreigabeRecht }[];
   /** Einheiten der freigegebenen Wohnobjekte */
   einheitenDerFreigaben: readonly { id: string; wohnobjektId: string }[];
@@ -50,9 +56,11 @@ export function baueBereich(e: BereichEingabe): Bereich {
   const freigaben = new Map<string, FreigabeRecht>();
   for (const f of e.freigaben) freigaben.set(f.wohnobjektId, f.recht);
 
+  const nurLesen = new Set(e.eigen.objektEintraegeNurLesen ?? []);
+  for (const id of nurLesen) objekte.lesen.add(id);
   for (const [ziel, eigen] of [
     [wohnungen, e.eigen.wohnungIds],
-    [objekte, e.eigen.objektEintraegeIds],
+    [objekte, [...e.eigen.objektEintraegeIds].filter((id) => !nurLesen.has(id))],
   ] as const) {
     for (const id of eigen) {
       ziel.lesen.add(id);

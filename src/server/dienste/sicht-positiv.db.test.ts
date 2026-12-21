@@ -139,6 +139,39 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht: was erlaubt ist (Date
     expect((await wohnobjekte.listeWohnobjekte(n.editor.sitzung)).length).toBe(3);
   });
 
+  it("gemischtes Eigentum: Einträge am Objekt lesen alle Eigentümer, ändern nur mit Anteil am Objekt; sonst wie bisher", async () => {
+    const b = await bauePruefbestand(n.admin.sitzung);
+    const admin = n.admin.sitzung;
+    const objekt = async (name: string, einheiten: string[][]) => {
+      const o = await wohnobjekte.legeWohnobjektAn(admin, { name, strasse: "G 1", plz: "12345", ort: "Berlin" });
+      for (const [i, eigner] of einheiten.entries()) {
+        const w = await wohnungen.legeWohnungAn(admin, o.id, { bezeichnung: `${name}-${i}` });
+        await eigentum.setzeEigentumsanteile(admin, { wohnungId: w.id }, "", eigner.map((id) => ({ eigentuemerId: id, anteil: String(100 / eigner.length) })));
+      }
+      const bu = await buchungen.legeBuchungAn(admin, { wohnobjektId: o.id, art: "AUSGABE", kategorie: "VERSICHERUNG", betrag: "10", datum: "2024-05-01" });
+      return { o, bu };
+    };
+    const E = b.eigen.E.id;
+    const F = b.fremd.F.id;
+    const gemischt = await objekt("Geteilt", [[E], [F]]);
+    const eineEinheit = await objekt("Einzel", [[E]]);
+    const gleich = await objekt("Gleich", [[E, F], [E, F]]);
+    const a = () => erna(b.ernaId);
+    // gemischt: lesen ja, ändern/löschen/Stammdaten nein
+    expect((await buchungen.holeBuchung(a(), gemischt.bu.id)).id).toBe(gemischt.bu.id);
+    expect(await fehlerVon(buchungen.aendereBuchung(a(), gemischt.bu.id, 1, { art: "AUSGABE", kategorie: "VERSICHERUNG", betrag: "11", datum: "2024-05-01" }))).toBeInstanceOf(VerbotenFehler);
+    expect(await fehlerVon(buchungen.loescheBuchung(a(), gemischt.bu.id))).toBeInstanceOf(VerbotenFehler);
+    expect(await fehlerVon(buchungen.legeBuchungAn(a(), { wohnobjektId: gemischt.o.id, art: "AUSGABE", kategorie: "SONSTIGE", betrag: "1", datum: "2024-01-01" }))).toBeInstanceOf(VerbotenFehler);
+    expect(await fehlerVon(wohnobjekte.aendereWohnobjekt(a(), gemischt.o.id, gemischt.o.version, { name: "X", strasse: "G 1", plz: "12345", ort: "Berlin" }))).toBeInstanceOf(VerbotenFehler);
+    // genau eine Einheit bzw. alle Einheiten gleich: wie bisher „eigen“
+    await buchungen.aendereBuchung(a(), eineEinheit.bu.id, 1, { art: "AUSGABE", kategorie: "VERSICHERUNG", betrag: "12", datum: "2024-05-01" });
+    await buchungen.aendereBuchung(a(), gleich.bu.id, 1, { art: "AUSGABE", kategorie: "VERSICHERUNG", betrag: "13", datum: "2024-05-01" });
+    // Mit Freigabe „bearbeiten“ änderbar; ADMIN wie bisher
+    await freigabe(admin, gemischt.o.id, "BEARBEITEN", E);
+    await buchungen.aendereBuchung(a(), gemischt.bu.id, 1, { art: "AUSGABE", kategorie: "VERSICHERUNG", betrag: "14", datum: "2024-05-01" });
+    await buchungen.aendereBuchung(admin, gemischt.bu.id, 2, { art: "AUSGABE", kategorie: "VERSICHERUNG", betrag: "15", datum: "2024-05-01" });
+  });
+
   it("Betrachter mit eingeschränkter Sicht liest den eigenen Bereich, ändert nichts", async () => {
     const b = await bauePruefbestand(n.admin.sitzung);
     const z = await zugang.holeZugang(n.admin.sitzung, ERNA);

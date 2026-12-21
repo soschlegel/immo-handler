@@ -84,6 +84,10 @@ export async function ladeBereichFuer(email: string, nutzerId: string, schreiben
     eigen: {
       wohnobjektIds: orte.flatMap((o) => [...o.wohnobjektIds]),
       objektEintraegeIds: orte.flatMap((o) => [...o.objektEintraegeIds]),
+      // Nur lesen, wenn keiner der Eigentümer der Person die Einträge als „eigen“ hat.
+      objektEintraegeNurLesen: orte
+        .flatMap((o) => [...o.objektEintraegeNurLesen])
+        .filter((id) => orte.every((o) => !o.objektEintraegeIds.has(id) || o.objektEintraegeNurLesen.has(id))),
       wohnungIds: orte.flatMap((o) => [...o.wohnungIds]),
     },
     freigaben,
