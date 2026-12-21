@@ -27,7 +27,8 @@ export const ZaehlerUebergabe: HilfeAbschnitt = {
         gespeichert; einen angefangenen Entwurf setzen Sie später fort oder verwerfen ihn. Ändert sich nach dem
         Unterschreiben noch etwas, werden beide Unterschriften zurückgesetzt. <strong>Am Übergabeort ist eine
         Internetverbindung nötig; die App speichert nichts offline.</strong> Fotos: JPEG, PNG oder WebP, je Foto
-        höchstens 25 MB, höchstens 40 je Protokoll.
+        höchstens 25 MB und 250 Megapixel (Handyfotos bis 200 MP passen), höchstens 40 je Protokoll. Ein Bild, das sich
+        nicht ins PDF setzen lässt, steht dort als Vermerk „Bild zu groß, nicht im PDF“.
       </p>
       <p>
         Mit <strong>Abschließen</strong> (nach Rückfrage) werden die Zählerstände mit der Quelle „Übergabe“ an den

@@ -2,6 +2,49 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (sicher)
+
+Korrekturen aus einem Sicherheitsdurchgang. Eine Migration (rein ergänzend: Feld `emailUnbestaetigtVon` an
+Hausverwaltung, Kontakt und Mieter).
+
+### Sicherheit
+
+- **E-Mail-Adressen von Personen mit eingeschränktem Zugriff:** Setzt oder ändert eine solche Person die Adresse
+  eines Mieters, Kontakts oder einer Hausverwaltung, gilt sie zunächst nur für ihr eigenes Gmail-Postfach. Andere
+  Postfächer suchen und ordnen erst nach Bestätigung durch einen Administrator (Einstellungen › Automatik › Gmail,
+  „E-Mail-Zuordnung bestätigen“, mit Hinweis, wenn die Adresse schon anderswo steht). Bestehende Adressen gelten als
+  bestätigt.
+- **Vermerke zu Mail-Anhängen** („schon vorhanden“, „auch an anderem Ort“, Bereinigung) speichern keinen Titel mehr;
+  die Anzeige nennt ihn nur, wenn das Dokument im Bereich des Lesers liegt. Ältere Vermerke zeigen Personen mit
+  eingeschränktem Zugriff ohne Titel. Deren eigenes Postfach sucht vorhandene Inhalte nur in ihrem Bereich.
+- **Mietvertragsentwurf:** Für Personen mit eingeschränktem Zugriff übernimmt die Vorbelegung von Miteigentümern,
+  für die sie nicht handeln, nur Name und Anschrift. Gespeicherte Entwürfe bleiben unverändert.
+- **Bilder in PDFs:** Vor jedem Einbetten werden die Maße aus dem Dateikopf geprüft (höchstens 250 Megapixel,
+  unbearbeitet höchstens 50 Megapixel); sonst steht „Bild zu groß, nicht im PDF“ an der Stelle (Sammel-PDF, Exposé,
+  Übergabeprotokoll). Fotos für Protokoll und Exposé werden beim Hochladen über 250 Megapixel abgelehnt,
+  Unterschriften schon beim Setzen über 4096 px Kante bzw. 4 Megapixel.
+- **Versuchsgrenzen auf der Konto-Seite:** zweiten Faktor einrichten und abschalten (gemeinsam mit der Anmeldung
+  höchstens 10 Versuche in 15 Minuten), Passwort ändern (höchstens 5 Versuche in 15 Minuten).
+- **AUTH_SECRET** braucht mindestens 32 Zeichen. In `production` startet die App sonst nicht (verständliche
+  Meldung), in Entwicklung und Tests gibt es eine Warnung. **Vor dem Update prüfen:** Ein neuer Wert beendet alle
+  Sitzungen und macht mit dem alten Wert verschlüsselte Geheimnisse unlesbar (docs/betrieb/sicherung.md).
+- **Mieter nach dem Auszug:** Dokumente und Kontakte „für alle Mieter des Objekts“ sieht ein Mieter nur, solange sein
+  Mietverhältnis läuft (bis einschließlich zum letzten Tag); Eigenes bleibt bis zur Sperre des Zugangs sichtbar.
+- **Mieter-Link:** Ein Link einer Person mit eingeschränktem Zugriff wird beim Einlösen erneut geprüft (Mieter noch im
+  Bereich, Konto ohne Zugänge außerhalb); sonst gilt er als ungültig.
+- **Notiz am Eigentümer** nur noch für Administratoren in der Web-Oberfläche, nicht über REST, MCP oder Keys.
+- **Absender für Begrenzungen:** maßgeblich ist der letzte Eintrag von `X-Forwarded-For` (genau ein eigener
+  Reverse-Proxy davor), sonst `X-Real-IP`.
+- **Lastgrenzen:** Textauszug aus PDFs höchstens 500 Seiten und 60 Sekunden (Teiltext mit Vermerk); höchstens zwei
+  Exporte der Jahresmappe und vier TIFF-Vorschauen gleichzeitig (sonst „bitte erneut versuchen“, HTTP 429).
+- **Sammel-PDF ohne aktive Inhalte:** Aus angehängten PDFs entfallen Seiten-Aktionen, Links, Formularfelder sowie
+  Medien- und Datei-Annotationen; übrige Annotationen verlieren ihre Aktionen.
+- **Gemischtes Eigentum:** Hat ein Wohnobjekt keine eigenen Anteile und gehören seine Einheiten verschiedenen
+  Eigentümern, dürfen Personen mit eingeschränktem Zugriff die Einträge am Objekt lesen, aber nicht ändern (Entscheidung
+  des Eigentümers „Alle lesen, nur du änderst“).
+- Kleinere Texte für Personen mit eingeschränktem Zugriff (Gmail-Karte ohne Server-Hinweise und ohne Verweis auf
+  Regeln, Startseite, „Bearbeiten“ an der Hausverwaltung nur mit Änderungsrecht).
+
 ## 0.2.40 – 21.12.2026
 
 Eigener Zugang für Eigentümer (Teil 2 der Eigentümer): Personen mit eingeschränkter Sicht sehen nur eigene und

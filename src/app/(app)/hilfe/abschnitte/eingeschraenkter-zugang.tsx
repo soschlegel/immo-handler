@@ -24,7 +24,10 @@ export const EingeschraenkterZugang: HilfeAbschnitt = {
         Anteil hat, samt Mietverhältnissen, Abrechnungen, Dokumenten, Buchungen und allem anderen daran; die Einträge am
         Wohnobjekt (Buchungen, Dokumente, Aufgaben … am Objekt), wenn das Objekt ihrem Eigentümer gehört; und die
         freigegebenen Objekte ganz. Gehören ihr in einem Objekt nur einzelne Einheiten, sieht sie vom Objekt nur Name,
-        Anschrift, Hausverwaltung, Kontakte und Energieausweis – fremde Einheiten und Einträge am Objekt nicht. Alles
+        Anschrift, Hausverwaltung, Kontakte und Energieausweis – fremde Einheiten und Einträge am Objekt nicht. Hat ein
+        Objekt selbst keine Anteile und gehören seine Einheiten verschiedenen Eigentümern, sieht jeder von ihnen die
+        Einträge am Objekt, ändern kann sie aber nur ein Administrator (oder wer das Objekt zum Bearbeiten freigegeben
+        bekommen hat); bei genau einer Einheit oder gleichen Eigentümern aller Einheiten gehören sie wie bisher dazu. Alles
         andere verhält sich, als gäbe es es nicht: Listen, Summen, Übersicht, Suche, Finanzen, Steuer-Report und
         Jahresmappe („gesamt“ heißt dann „alle eigenen Objekte“) enthalten nichts Fremdes, ein direkter Aufruf zeigt
         „nicht gefunden“. Von anderen Eigentümern sieht sie nur den Namen. Ihr Konto zeigt unter{" "}
@@ -39,7 +42,9 @@ export const EingeschraenkterZugang: HilfeAbschnitt = {
         die KI-Auswertung nutzen (auch per REST mit Schreib-Key, nicht über MCP) und ein eigenes Gmail-Postfach auf dem
         Konto verbinden. Für freigegebene Objekte gelten diese Zusatzrechte nicht. Eigenes Gmail ruft nur Post zu
         Adressen der eigenen Objekte ab, ordnet nur dorthin zu, und E-Mail-Regeln gelten dafür nicht; nicht zugeordnete
-        Mails sehen nur die Person selbst und Administratoren. E-Mail-Regeln anlegen, Personen, Eigentümer und Anteile,
+        Mails sehen nur die Person selbst und Personen mit uneingeschränktem Zugriff. E-Mail-Adressen, die sie an
+        Mietern, Kontakten oder Hausverwaltungen einträgt, gelten für Postfächer anderer erst, wenn ein Administrator
+        sie bestätigt hat (siehe „E-Mails aus Gmail“). E-Mail-Regeln anlegen, Personen, Eigentümer und Anteile,
         AuditLog und Einstellungen der Automatik bleiben Administratoren vorbehalten.
       </p>
       <p>

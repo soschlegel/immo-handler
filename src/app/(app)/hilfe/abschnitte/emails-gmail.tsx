@@ -25,6 +25,15 @@ export const EmailsGmail: HilfeAbschnitt = {
         Mails für diesen Zeitraum nach.
       </p>
       <p>
+        <strong>E-Mail-Zuordnung bestätigen:</strong> Trägt eine Person mit eingeschränktem Zugriff eine Adresse an einem
+        Mieter, Kontakt oder einer Hausverwaltung ein (oder ändert sie), gilt diese Adresse zunächst nur für ihr eigenes
+        Gmail-Postfach. Das Postfach eines Administrators sucht erst nach ihr, wenn ein Administrator sie unter{" "}
+        <strong>Einstellungen › Automatik › Gmail</strong> bei <strong>E-Mail-Zuordnung bestätigen</strong> bestätigt
+        hat. So kann niemand über eine selbst eingetragene Adresse fremde Post in seine Objekte holen. Die Liste zeigt,
+        wer die Adresse eingetragen hat und ob sie schon an anderer Stelle steht. Adressen, die Administratoren oder
+        Personen mit uneingeschränktem Zugriff eintragen, gelten sofort.
+      </p>
+      <p>
         <strong>Zuordnung:</strong> zuerst eine Regel mit genau dieser Adresse, dann eine Regel mit der Domain, dann ein Mieter
         (zu seinem Mietverhältnis; bei mehreren zu dem, das am Tag der Mail lief), dann ein Kontakt (zu dessen Wohnobjekt bzw.
         Mietverhältnis), zuletzt die Hausverwaltung (verwaltet sie genau ein Wohnobjekt, auch zu diesem). Bei Mails, die Sie

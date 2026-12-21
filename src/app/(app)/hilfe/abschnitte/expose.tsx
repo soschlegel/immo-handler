@@ -18,7 +18,7 @@ export const Expose: HilfeAbschnitt = {
       <ul className="list-disc space-y-1.5 pl-5">
         <li>
           <strong>Fotos:</strong> <strong>Fotos hinzufügen</strong> nimmt mehrere Bilder auf einmal (JPEG, PNG, WebP; am Handy
-          aus Kamera oder Galerie), höchstens 40. Mit den Pfeilen ändern Sie die Reihenfolge, der Stern macht ein Foto zum{" "}
+          aus Kamera oder Galerie), höchstens 40, je Bild höchstens 250 Megapixel. Mit den Pfeilen ändern Sie die Reihenfolge, der Stern macht ein Foto zum{" "}
           <strong>Titelbild</strong> (sonst das erste), der Stift ändert die Bildunterschrift. Fotos sind Dokumente der
           Kategorie „Foto“ an der Einheit; sie stehen nur im Reiter Exposé, nicht in der Dokumentenliste.
         </li>
