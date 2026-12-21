@@ -77,6 +77,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Das Jahr eines Eintrags (Buchung, Dokument, Abrechnung) nur über die Funktionen in `src/lib/belege/jahr.ts` bestimmen (je Sicht), nie mit eigener Jahreslogik in Dienst oder Oberfläche.
 - Variablen nicht `s` nennen, wenn ein langer Feldname folgt (`s.` + 24 Zeichen hält die Geheimnis-Suche von GitHub für ein Vault-Token); der Wächter-Test `src/lib/geheimnis-fehlalarm.test.ts` prüft das.
 - `npm run build` und `pruefen.mjs` nicht gleichzeitig starten: beide erzeugen den Prisma-Client (`EEXIST`).
+- Auswertungen je Eigentümer (Steuer-Report, Jahresmappe, künftige) rechnen nur über `auswertungsAnteile` und `centFuer`/`teileCent` (`src/lib/eigentum.ts`), nie mit eigener Anteils- oder Rundungslogik.
+- Wem ein Ort gehört, bestimmt nur `src/server/eigentum/wirksam.ts`; Dokumente nennen Vermieter nur über `vermieterDerEinheit`.
+- Geheimnisse in Fachtabellen (z. B. die Steuer-ID eines Eigentümers) liegen verschlüsselt über secret-box mit eigenem Zweck, fehlen in Listen, REST/MCP, Suche und AuditLog; ein Test belegt das.
 - Aufträge an Sub-Agenten nennen ausdrücklich, welche verbundenen Zugänge zu laufenden Systemen (MCP-Server, REST) tabu sind; ohne Nennung gilt: keine.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
