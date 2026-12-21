@@ -2,6 +2,37 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (belege)
+
+Belege nach Jahr („Jahresmappe“) für Steuererklärung und Steuerberater – in der App und als ZIP oder Sammel-PDF.
+
+- **Neue Seite „Belege“** (Navigation „Geld“, Einstieg „Belege nach Jahr“ auf der Seite eines Wohnobjekts und einer
+  Einheit): Jahr (nur Jahre mit Einträgen, neuestes zuerst), Bereich (alle Objekte, Wohnobjekt mit Einheiten,
+  Einheit mit Mietverhältnissen und Abrechnungen), Filter steuerrelevant / § 35a und nach Art. Je Jahr Summen
+  (Einnahmen, Ausgaben, davon steuerrelevant, § 35a mit Lohnanteil aus Buchungen und aus Abrechnungsposten), Hinweise
+  auf Lücken (Ausgaben ohne Beleg, Dokumente ohne Belegdatum) und Selbstnutzung, darunter Karten je Art: Buchungen,
+  Rechnungen, Abrechnungen (mit ihren Dokumenten), Bescheide und Korrespondenz, Sonstiges – nach Datum, mit
+  Kennzeichen und Verweisen zum Öffnen und Herunterladen. Beträge stehen voll da; die anteilige Rechnung bleibt beim
+  Steuer-Report.
+- **Jahr eines Eintrags:** Buchung nach Datum, Abrechnung und ihre Dokumente nach Abrechnungsjahr (auch bei Zeitraum
+  über den Jahreswechsel), Beleg einer Buchung im Jahr der Buchung (Rechnung vom Dezember, bezahlt im Januar → neues
+  Jahr), sonst Belegdatum, ersatzweise Tag des Hochladens („ohne Belegdatum“). Keine Schemaänderung: genutzt wird der
+  vorhandene Beleg an der Buchung.
+- **Export** der aktuellen Auswahl (nur Web-Sitzung ab Betrachter, Eintrag „exportieren“ im AuditLog): **ZIP**
+  gestreamt mit Ordnern je Art, Dateinamen „JJJJ-MM-TT_Titel.ext“, `Uebersicht.pdf` und `Uebersicht.csv` (wie die
+  CSV des Steuer-Reports, mit Schutz vor Formeln); **Sammel-PDF** mit Deckblatt, Übersicht mit Seitenangaben und den
+  Belegen (PDF-Seiten angehängt, Bilder als Seiten). Nicht Einbettbares (Textdateien, verschlüsselte oder defekte
+  PDFs, fehlende Dateien) steht mit „nicht im PDF enthalten, siehe ZIP“ in der Übersicht. Grenzen (ZIP 2000 Dateien
+  bzw. 2 GB, PDF 300 Dateien bzw. 200 MB) mit klarer Meldung statt stillem Kürzen.
+- **REST/MCP (nur lesen, auch Lese-Key):** Art `belege` – `GET /api/v1/belege?jahr=…` seitenweise mit Summen und
+  Lücken, `GET /api/v1/belege/{jahr}` als Übersicht; MCP `liste_belege`, `get_belegmappe`. Kein Datei-Export über
+  Keys.
+- **Neue Abhängigkeit:** `@cantoo/pdf-lib` (MIT, gepflegte Fortführung von pdf-lib, das seit 2021 keine Versionen mehr
+  bekommt) zum Anhängen von PDF-Seiten an das Sammel-PDF. Das ZIP schreibt die App selbst („store“, Prüfsumme über
+  `zlib.crc32` aus Node), ohne weitere Abhängigkeit.
+- Beispieldaten: Belege für zwei Jahre (Rechnungen als Beleg, Bescheid, Quittung als Foto, Zahlungsnachweis als
+  Textdatei ohne Belegdatum, Rechnung vom Dezember bezahlt im Januar, Mieten des Vorjahres).
+
 ## 0.2.35 – 20.12.2026
 
 Nachzug zur Texterkennung: erkannter Text an die KI, Anstoß über MCP, TIFF-Dateien.

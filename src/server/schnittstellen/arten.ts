@@ -56,6 +56,7 @@ import {
 } from "./eingabe";
 import { abrechnungen } from "./abrechnungen";
 import { AUFGABEN_ARTEN } from "./aufgaben";
+import { belege } from "./belege";
 import { dokumente } from "./dokumente";
 import { eingang } from "./eingang";
 import { emails } from "./emails";
@@ -328,6 +329,7 @@ export const ARTEN: readonly Art[] = [
   eingang,
   exposes,
   energieausweise,
+  belege,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */

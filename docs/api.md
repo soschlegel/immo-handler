@@ -28,6 +28,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/exposes/{wohnungId}` | Exposé einer Einheit: Angaben (`version` 0 und `vorhanden: false`, solange keine gespeichert sind), `einheit`, `fotos` (Reihenfolge, `titelbild`), `grundrisse` (`gewaehlt`), `energieausweis` (`ort`, `ortId`, `id`, `fehlendePflichtangaben`), `vorschlaege` (Miete aus dem letzten Mietverhältnis, Kontakt aus den Vermieter-Angaben, Überschrift), `erzeugt` (PDFs) |
 | GET | `/api/v1/energieausweise?wohnobjekt=…` bzw. `?wohnung=…` | Energieausweis-Angaben (ab 0.2.30) am Gebäude |
 | GET | `/api/v1/energieausweise/{id}` | Einzeln |
+| GET | `/api/v1/belege?jahr=2025&wohnobjekt=…` bzw. `&wohnung=…` | Jahresmappe „Belege nach Jahr“ (Paket „belege“): Einträge eines Jahres seitenweise (Blättern), dazu `summen`, `luecken`, `mappenHinweise`; Filter `steuer` (`steuerrelevant`, `35a`), `art` (`buchung`, `rechnung`, `abrechnung`, `korrespondenz`, `sonstiges`) |
+| GET | `/api/v1/belege/{jahr}?wohnobjekt=…` | Übersicht der Mappe: `summen`, `luecken`, `hinweise`, Anzahl je Art (`gruppen`), `jahre` mit Einträgen |
 | GET | `/api/v1/mietverhaeltnisse?wohnung={id}&aktuell=true` | Liste (Filter optional; `aktuell=false` = frühere und künftige) |
 | GET | `/api/v1/mietverhaeltnisse/{id}` | Einzeln, mit Mietern und weiteren Kontakten (`kontakte`) |
 | GET | `/api/v1/kontakte?wohnobjekt={id}` bzw. `?mietverhaeltnis={id}` | Kontakte eines Orts, nach Rolle und Name sortiert (genau ein Filter ist Pflicht) |
@@ -91,6 +93,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `exposes`
 - `energieausweise`
 
+`belege` (Paket „belege“) ist nur lesbar (auch mit Lese-Key): Buchung → Jahr des Datums; Abrechnung und ihre Dokumente → Abrechnungsjahr; Beleg einer Buchung → Jahr der Buchung; sonst Belegdatum, ersatzweise Tag des Hochladens (`ohneBelegdatum: true`). Beträge voll, nicht anteilig (die steuerliche Rechnung zeigt nur der Steuer-Report in der Web-Oberfläche). Den Export als ZIP oder Sammel-PDF gibt es nur in der Web-Oberfläche (`/api/belege/export`, Web-Sitzung, AuditLog); Dateien einzeln über `/api/v1/dokumente/{id}/datei`.
+
 `eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
 `uebergabeprotokolle` (ab 0.2.24): `POST` legt nur einen **Entwurf** an, `PATCH` ändert nur Entwürfe (abgeschlossen → `422`). Der Assistent legt den Entwurf an; ein Mensch prüft und schließt ihn in der App ab: Abschließen, Unterschreiben, Fotos entfernen, Verwerfen und Löschen gehen nur in der Web-Oberfläche (kein Feld, kein Unterpfad). Über einen Key angelegte oder geänderte Entwürfe sind in der Oberfläche als „von Assistent/Programm eingetragen – bitte prüfen“ gekennzeichnet (aus dem Änderungsprotokoll, Kanal KEY).
@@ -146,7 +150,7 @@ Aufgaben: Den Status ändert ein `PATCH` mit `status` (bzw. `update_aufgabe`); b
   "hinweis": "Nicht vollständig: 1–200 von 431 Dokumenten. Weitere mit offset=200 abrufen oder den Filter enger fassen." }
 ```
 
-`offset` (Standard 0) und `anzahl` (1–200, Standard 200) wählen die Seite; `weiter` ist der `offset` der nächsten Seite oder `null`, `hinweis` steht nur, wenn es mehr gibt (oder `offset` hinter dem Ende liegt). Die Reihenfolge ist stabil (Id als letzter Schlüssel), Seiten überschneiden sich nicht. Buchungen, Aufgaben und Verträge blättern weiter mit `seite` und tragen zusätzlich `hinweis`.
+`offset` (Standard 0) und `anzahl` (1–200, Standard 200) wählen die Seite; `weiter` ist der `offset` der nächsten Seite oder `null`, `hinweis` steht nur, wenn es mehr gibt (oder `offset` hinter dem Ende liegt). Die Reihenfolge ist stabil (Id als letzter Schlüssel), Seiten überschneiden sich nicht. Die Jahresmappe (`belege`) blättert ebenso und trägt zusätzlich Summen. Buchungen, Aufgaben und Verträge blättern weiter mit `seite` und tragen zusätzlich `hinweis`.
 
 `200`/`201` Erfolg · `202` KI-Auswertung angestoßen · `400` Eingabe (mit `felder`) · `401` Key fehlt oder ungültig (immer gleiche Meldung) · `403` zu wenig Recht · `404` unbekannt · `405` Methode nicht angeboten · `409` `base_version` veraltet – neu lesen und wiederholen (bei `ki-auswertung`: keine KI eingerichtet) · `413` Upload zu groß · `422` Fachregel (z. B. überschneidende Mietverhältnisse) · `429` zu viele Anfragen.
 
@@ -236,6 +240,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_expose` (Id der Einheit)
   - `liste_energieausweise` (Filter `wohnobjekt` oder `wohnung`)
   - `get_energieausweis`
+  - `liste_belege` (Pflicht `jahr`; Filter `wohnobjekt` oder `wohnung`, `steuer`, `art`; blättert)
+  - `get_belegmappe` (Id = Jahr, Optionen `wohnobjekt`, `wohnung`, `steuer`)
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.

@@ -1,0 +1,247 @@
+// Daten der Jahresmappe laden (Bereich, Buchungen, Abrechnungen, Dokumente des Jahres). Ohne Rechteprüfung –
+// nur aus dem Dienst `src/server/dienste/belege.ts` aufrufen, der vorher prüft.
+//
+// Bereich (Paket „belege“): Einheit = ihre Buchungen, Abrechnungen und Dokumente samt Mietverhältnissen und
+// Abrechnungen; hat ihr Wohnobjekt genau diese eine Einheit, auch die Buchungen und Dokumente am Objekt (wie Regel 6
+// des Steuer-Reports). Wohnobjekt = seine Einträge und die aller Einheiten. Gesamt = alles mit einem Ort.
+
+import type { Prisma } from "@/generated/prisma/client";
+import { dokumentJahr } from "@/lib/belege/jahr";
+import { OHNE_KATEGORIEN } from "@/lib/belege/mappe";
+import type { MappenBereich, MappenDaten, MappenOrt } from "@/lib/belege/typen";
+import { formatiereDatum } from "@/lib/datum";
+import { NichtGefundenFehler } from "@/server/access/fehler";
+import { db } from "@/server/db";
+import { jahrBereich } from "@/server/dienste/buchung-filter";
+
+export interface BereichInfo {
+  titel: string;
+  buchung: Prisma.BuchungWhereInput;
+  abrechnung: Prisma.AbrechnungWhereInput;
+  dokument: Prisma.DokumentWhereInput;
+  /** Einheiten des Bereichs (für den Hinweis zur Selbstnutzung); null = alle */
+  wohnungIds: string[] | null;
+  /** Mappe einer Einheit in einem Objekt mit mehreren Einheiten: Id des Objekts (Hinweis auf Buchungen am Objekt) */
+  objektOhneAufteilung: string | null;
+}
+
+const OHNE = { kategorie: { notIn: [...OHNE_KATEGORIEN] } } satisfies Prisma.DokumentWhereInput;
+
+export async function ladeBereich(bereich: MappenBereich): Promise<BereichInfo> {
+  if (bereich.art === "gesamt") {
+    return {
+      titel: "Alle Objekte",
+      buchung: {},
+      abrechnung: {},
+      dokument: { AND: [OHNE, { OR: [{ wohnobjektId: { not: null } }, { wohnungId: { not: null } }, { mietverhaeltnisId: { not: null } }, { abrechnungId: { not: null } }] }] },
+      wohnungIds: null,
+      objektOhneAufteilung: null,
+    };
+  }
+  if (bereich.art === "wohnobjekt") {
+    const o = await db.wohnobjekt.findUnique({ where: { id: bereich.id }, select: { id: true, name: true, wohnungen: { select: { id: true } } } });
+    if (!o) throw new NichtGefundenFehler("Wohnobjekt nicht gefunden.");
+    const inObjekt = { wohnobjektId: o.id };
+    return {
+      titel: o.name,
+      buchung: { OR: [{ wohnobjektId: o.id }, { wohnung: inObjekt }] },
+      abrechnung: { wohnung: inObjekt },
+      dokument: {
+        AND: [OHNE, { OR: [{ wohnobjektId: o.id }, { wohnung: inObjekt }, { mietverhaeltnis: { wohnung: inObjekt } }, { abrechnung: { wohnung: inObjekt } }] }],
+      },
+      wohnungIds: o.wohnungen.map((w) => w.id),
+      objektOhneAufteilung: null,
+    };
+  }
+  const w = await db.wohnung.findUnique({
+    where: { id: bereich.id },
+    select: { id: true, bezeichnung: true, wohnobjektId: true, wohnobjekt: { select: { name: true, wohnungen: { select: { id: true }, take: 2 } } } },
+  });
+  if (!w) throw new NichtGefundenFehler("Einheit nicht gefunden.");
+  const einzige = w.wohnobjekt.wohnungen.length === 1;
+  const amObjekt = einzige ? [{ wohnobjektId: w.wohnobjektId }] : [];
+  return {
+    titel: `${w.wohnobjekt.name} · ${w.bezeichnung}`,
+    buchung: { OR: [{ wohnungId: w.id }, ...amObjekt] },
+    abrechnung: { wohnungId: w.id },
+    dokument: {
+      AND: [OHNE, { OR: [{ wohnungId: w.id }, { mietverhaeltnis: { wohnungId: w.id } }, { abrechnung: { wohnungId: w.id } }, ...amObjekt] }],
+    },
+    wohnungIds: [w.id],
+    objektOhneAufteilung: einzige ? null : w.wohnobjektId,
+  };
+}
+
+const ORT_WOHNUNG = { select: { id: true, bezeichnung: true, wohnobjektId: true, wohnobjekt: { select: { name: true } } } } as const;
+const ORT_OBJEKT = { select: { id: true, name: true } } as const;
+
+type OrtWohnung = { id: string; bezeichnung: string; wohnobjektId: string; wohnobjekt: { name: string } };
+
+function ortVon(wohnung: OrtWohnung | null | undefined, objekt: { id: string; name: string } | null | undefined): MappenOrt {
+  if (wohnung) return { titel: `${wohnung.wohnobjekt.name} · ${wohnung.bezeichnung}`, wohnobjektId: wohnung.wohnobjektId, wohnungId: wohnung.id };
+  return { titel: `${objekt?.name ?? ""} (am Objekt)`, wohnobjektId: objekt?.id ?? "", wohnungId: null };
+}
+
+const DOKUMENT_AUSWAHL = {
+  id: true,
+  titel: true,
+  kategorie: true,
+  datum: true,
+  erstelltAm: true,
+  dateiname: true,
+  mimeTyp: true,
+  groesse: true,
+  sha256: true,
+  abrechnungId: true,
+  wohnobjekt: ORT_OBJEKT,
+  wohnung: ORT_WOHNUNG,
+  mietverhaeltnis: { select: { wohnung: ORT_WOHNUNG } },
+  abrechnung: { select: { jahr: true, wohnung: ORT_WOHNUNG } },
+  buchungen: { select: { id: true, datum: true } },
+} satisfies Prisma.DokumentSelect;
+
+/** Rohdaten eines Jahres; Dokumente als Kandidaten (die genaue Zuordnung macht baueJahresmappe). */
+export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<MappenDaten> {
+  const bereich = jahrBereich(jahr);
+  // Dokumente ohne Belegdatum: der Tag des Hochladens in Berlin kann vom UTC-Datum abweichen (± 1 Tag genügt)
+  const hochgeladen = { gte: new Date(Date.UTC(jahr - 1, 11, 31)), lt: new Date(Date.UTC(jahr + 1, 0, 2)) };
+  const [buchungen, abrechnungen, dokumente, hinweise] = await Promise.all([
+    db.buchung.findMany({
+      where: { AND: [b.buchung, { datum: bereich }] },
+      select: {
+        id: true,
+        datum: true,
+        art: true,
+        kategorie: true,
+        betragCent: true,
+        beschreibung: true,
+        steuerrelevant: true,
+        steuerermaessigung: true,
+        lohnanteilCent: true,
+        wohnobjekt: ORT_OBJEKT,
+        wohnung: ORT_WOHNUNG,
+        mietverhaeltnis: { select: { mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } },
+        dokument: { select: { id: true, titel: true } },
+      },
+      orderBy: [{ datum: "asc" }, { id: "asc" }],
+    }),
+    db.abrechnung.findMany({
+      where: { AND: [b.abrechnung, { jahr }] },
+      select: {
+        id: true,
+        art: true,
+        jahr: true,
+        zeitraumVon: true,
+        zeitraumBis: true,
+        status: true,
+        gesamtCent: true,
+        ergebnisCent: true,
+        wohnung: ORT_WOHNUNG,
+        posten: { where: { steuerermaessigung: { not: null } }, select: { betragCent: true, lohnanteilCent: true } },
+      },
+    }),
+    db.dokument.findMany({
+      where: {
+        AND: [
+          b.dokument,
+          { OR: [{ abrechnung: { jahr } }, { buchungen: { some: { datum: bereich } } }, { datum: bereich }, { datum: null, erstelltAm: hochgeladen }] },
+        ],
+      },
+      select: DOKUMENT_AUSWAHL,
+    }),
+    ladeHinweise(b, jahr),
+  ]);
+  return {
+    jahr,
+    bereichTitel: b.titel,
+    buchungen: buchungen.map((x) => ({
+      id: x.id,
+      datum: x.datum,
+      art: x.art,
+      kategorie: x.kategorie,
+      betragCent: x.betragCent,
+      beschreibung: x.beschreibung,
+      steuerrelevant: x.steuerrelevant,
+      steuerermaessigung: x.steuerermaessigung,
+      lohnanteilCent: x.lohnanteilCent,
+      ort: ortVon(x.wohnung, x.wohnobjekt),
+      amObjekt: x.wohnung === null,
+      mieter: x.mietverhaeltnis ? x.mietverhaeltnis.mieter.map((m) => m.name).join(", ") || null : null,
+      beleg: x.dokument,
+    })),
+    abrechnungen: abrechnungen.map((a) => ({
+      id: a.id,
+      art: a.art,
+      jahr: a.jahr,
+      zeitraumVon: a.zeitraumVon,
+      zeitraumBis: a.zeitraumBis,
+      status: a.status,
+      gesamtCent: a.gesamtCent,
+      ergebnisCent: a.ergebnisCent,
+      ort: ortVon(a.wohnung, null),
+      posten35a: {
+        anzahl: a.posten.length,
+        betragCent: a.posten.reduce((s, p) => s + p.betragCent, 0),
+        lohnanteilCent: a.posten.reduce((s, p) => s + (p.lohnanteilCent ?? 0), 0),
+      },
+    })),
+    dokumente: dokumente.map((d) => ({
+      id: d.id,
+      titel: d.titel,
+      kategorie: d.kategorie,
+      datum: d.datum,
+      erstelltAm: d.erstelltAm,
+      dateiname: d.dateiname,
+      mimeTyp: d.mimeTyp,
+      groesse: d.groesse,
+      sha256: d.sha256,
+      ort: ortVon(d.wohnung ?? d.mietverhaeltnis?.wohnung ?? d.abrechnung?.wohnung, d.wohnobjekt),
+      abrechnungId: d.abrechnungId,
+      abrechnungJahr: d.abrechnung?.jahr ?? null,
+      buchungen: d.buchungen,
+    })),
+    hinweise,
+  };
+}
+
+async function ladeHinweise(b: BereichInfo, jahr: number): Promise<string[]> {
+  const hinweise: string[] = [];
+  const beginn = new Date(Date.UTC(jahr, 0, 1));
+  const ende = new Date(Date.UTC(jahr, 11, 31));
+  const selbst = await db.selbstnutzung.findMany({
+    where: {
+      ...(b.wohnungIds ? { wohnungId: { in: b.wohnungIds } } : {}),
+      beginn: { lte: ende },
+      OR: [{ ende: null }, { ende: { gte: beginn } }],
+    },
+    select: { beginn: true, ende: true, wohnung: { select: { bezeichnung: true, wohnobjekt: { select: { name: true } } } } },
+    orderBy: [{ wohnung: { bezeichnung: "asc" } }, { beginn: "asc" }],
+  });
+  if (selbst.length > 0) {
+    const teile = selbst.map((s) => {
+      const von = s.beginn < beginn ? beginn : s.beginn;
+      const bis = !s.ende || s.ende > ende ? ende : s.ende;
+      return `${s.wohnung.wohnobjekt.name} · ${s.wohnung.bezeichnung} (${formatiereDatum(von)}–${formatiereDatum(bis)})`;
+    });
+    hinweise.push(`Selbst genutzt im Jahr: ${teile.join(", ")}. Die Beträge stehen voll in der Mappe; die Aufteilung macht der Steuer-Report.`);
+  }
+  if (b.objektOhneAufteilung) {
+    const anzahl = await db.buchung.count({ where: { wohnobjektId: b.objektOhneAufteilung, datum: jahrBereich(jahr) } });
+    if (anzahl > 0) hinweise.push(`${anzahl} Buchung(en) am Wohnobjekt sind hier nicht enthalten (mehrere Einheiten); sie stehen in der Mappe des Objekts.`);
+  }
+  return hinweise;
+}
+
+/** Jahre mit Einträgen im Bereich, neueste zuerst. */
+export async function ladeJahre(b: BereichInfo): Promise<number[]> {
+  const [buchungen, abrechnungen, dokumente] = await Promise.all([
+    db.buchung.findMany({ where: b.buchung, select: { datum: true }, distinct: ["datum"] }),
+    db.abrechnung.findMany({ where: b.abrechnung, select: { jahr: true }, distinct: ["jahr"] }),
+    db.dokument.findMany({ where: b.dokument, select: { datum: true, erstelltAm: true, abrechnung: { select: { jahr: true } }, buchungen: { select: { datum: true } } } }),
+  ]);
+  const jahre = new Set<number>([...buchungen.map((x) => x.datum.getUTCFullYear()), ...abrechnungen.map((x) => x.jahr)]);
+  for (const d of dokumente) {
+    for (const j of dokumentJahr({ datum: d.datum, erstelltAm: d.erstelltAm, abrechnungJahr: d.abrechnung?.jahr, buchungsDaten: d.buchungen.map((x) => x.datum) }).jahre) jahre.add(j);
+  }
+  return [...jahre].sort((a, x) => x - a);
+}

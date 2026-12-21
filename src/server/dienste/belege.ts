@@ -1,0 +1,92 @@
+// Belege nach Jahr („Jahresmappe“, Paket „belege“): Buchungen, Abrechnungen und Dokumente eines Jahres für einen
+// Bereich (gesamt, Wohnobjekt, Einheit). Regeln in src/lib/belege/ (jahr.ts, mappe.ts), Laden in src/server/belege/.
+//
+// Rechte: Lesen ab VIEWER (auch per Lese-Key über REST/MCP – die Mappe enthält nur, was über Buchungen und Dokumente
+// ohnehin lesbar ist). Der Export (ZIP, Sammel-PDF) ist ein Abruf vieler Dateien: nur über die Web-Sitzung, mit
+// Grenzen und einem Eintrag im AuditLog. Mieter werden wie überall abgelehnt.
+
+import { exportDateiname } from "@/lib/belege/dateinamen";
+import { baueJahresmappe } from "@/lib/belege/mappe";
+import type { Jahresmappe, MappenBereich, MappenDokument, MappenWahl } from "@/lib/belege/typen";
+import { AnfrageZuGrossFehler, VerbotenFehler } from "@/server/access/fehler";
+import { verlangeLesen } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { auditEintrag } from "@/server/audit";
+import { ladeBereich, ladeJahre, ladeMappenDaten } from "@/server/belege/laden";
+import { db } from "@/server/db";
+import { dateiVorhanden } from "@/server/speicher";
+
+export type ExportFormat = "zip" | "pdf";
+
+/** Grenzen des Exports: höchstens so viele Dateien bzw. Bytes (Summe der Dateigrößen). */
+export const EXPORT_GRENZEN: Record<ExportFormat, { dateien: number; bytes: number }> = {
+  zip: { dateien: 2000, bytes: 2 * 1024 * 1024 * 1024 },
+  pdf: { dateien: 300, bytes: 200 * 1024 * 1024 },
+};
+
+/** Jahre mit Einträgen im Bereich, neueste zuerst. */
+export async function belegJahre(akteur: Akteur, bereich: MappenBereich): Promise<number[]> {
+  verlangeLesen(akteur);
+  return ladeJahre(await ladeBereich(bereich));
+}
+
+export async function ladeJahresmappe(akteur: Akteur, wahl: MappenWahl): Promise<Jahresmappe> {
+  verlangeLesen(akteur);
+  const daten = await ladeMappenDaten(await ladeBereich(wahl.bereich), wahl.jahr);
+  return baueJahresmappe(daten, { steuer: wahl.steuer, art: wahl.art });
+}
+
+/** Auswahl der Bereiche (Wohnobjekte mit Einheiten) für die Seite. */
+export async function belegBereiche(akteur: Akteur) {
+  verlangeLesen(akteur);
+  return db.wohnobjekt.findMany({
+    select: { id: true, name: true, wohnungen: { select: { id: true, bezeichnung: true }, orderBy: { bezeichnung: "asc" } } },
+    orderBy: { name: "asc" },
+  });
+}
+
+/** Umfang eines Exports und ob er in die Grenzen passt (für die Seite, ohne AuditLog). */
+export function exportUmfang(mappe: Jahresmappe, format: ExportFormat): { dateien: number; bytes: number; meldung: string | null } {
+  const dateien = mappe.dateien.length;
+  const bytes = mappe.dateien.reduce((s, d) => s + d.groesse, 0);
+  const g = EXPORT_GRENZEN[format];
+  const mb = (b: number) => `${Math.round(b / 1024 / 1024)} MB`;
+  let meldung: string | null = null;
+  if (dateien > g.dateien || bytes > g.bytes) {
+    meldung =
+      `Zu viel für ${format === "zip" ? "ein ZIP" : "ein Sammel-PDF"}: ${dateien} Dateien mit ${mb(bytes)} ` +
+      `(höchstens ${g.dateien} Dateien und ${mb(g.bytes)}). Bitte enger wählen, z. B. einen Bereich, ` +
+      `den Filter steuerrelevant oder eine Art${format === "pdf" ? " – oder das ZIP nehmen" : ""}.`;
+  }
+  return { dateien, bytes, meldung };
+}
+
+export interface BelegExport {
+  mappe: Jahresmappe;
+  /** Dateien mit Angabe, ob sie in der Ablage liegen */
+  dateien: (MappenDokument & { vorhanden: boolean })[];
+  dateiname: string;
+}
+
+/**
+ * Bereitet einen Export vor (nur Web-Sitzung ab VIEWER): Mappe laden, Grenzen prüfen (413 mit Meldung statt stillem
+ * Kürzen), Dateien in der Ablage prüfen und den Abruf ins AuditLog schreiben. Die Dateien liest danach der Export.
+ */
+export async function bereiteBelegExportVor(akteur: Akteur, wahl: MappenWahl, format: ExportFormat): Promise<BelegExport> {
+  verlangeLesen(akteur);
+  if (akteur.art !== "sitzung") throw new VerbotenFehler("Der Export der Belege ist nur über die Web-Oberfläche abrufbar.");
+  const mappe = await ladeJahresmappe(akteur, wahl);
+  const umfang = exportUmfang(mappe, format);
+  if (umfang.meldung) throw new AnfrageZuGrossFehler(umfang.meldung);
+  const dateien = await Promise.all(mappe.dateien.map(async (d) => ({ ...d, vorhanden: await dateiVorhanden(d.sha256) })));
+  await auditEintrag(db, akteur, "exportieren", "Belegmappe", wahl.bereich.art === "gesamt" ? "gesamt" : wahl.bereich.id, {
+    format,
+    jahr: wahl.jahr,
+    bereich: wahl.bereich.art,
+    steuer: wahl.steuer,
+    art: wahl.art,
+    dateien: dateien.length,
+    dokumentIds: dateien.map((d) => d.id),
+  });
+  return { mappe, dateien, dateiname: exportDateiname(wahl.jahr, wahl.bereich, mappe.bereichTitel, format) };
+}

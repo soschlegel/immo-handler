@@ -76,6 +76,7 @@ export async function macheBilder({ repo, port, ziel, stand, log }) {
     ["suche", "/suche?q=Heizung", 1440],
     ["postfach", "/postfach", 1440],
     ["finanzen", "/finanzen?reiter=report", 1440],
+    ["belege", "/belege", 1440],
     ["aufgaben", "/aufgaben", 1440],
     // Schritt 4 „Räume“ der Aufnahme („Weiter“ speichert die unveränderten Schritte davor).
     [

@@ -1,4 +1,4 @@
-import { DoorOpen } from "lucide-react";
+import { DoorOpen, FolderArchive } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
@@ -14,6 +14,7 @@ import { einheitFelder, wohnobjektFelder } from "@/components/stammdaten/felder"
 import { dezimal, wohnobjektWerte } from "@/components/stammdaten/werte";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
@@ -68,6 +69,10 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
         aktionen={
           <>
+            <Link href={`/belege?wohnobjekt=${objekt.id}`} className={buttonKlassen("sekundaer", "normal")}>
+              <FolderArchive aria-hidden />
+              Belege nach Jahr
+            </Link>
             {schreiben && (
               <FormularDialog
                 knopf="Bearbeiten"

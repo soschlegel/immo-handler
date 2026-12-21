@@ -1,4 +1,4 @@
-import { KeyRound, Receipt } from "lucide-react";
+import { FolderArchive, KeyRound, Receipt } from "lucide-react";
 import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
 import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
@@ -11,6 +11,7 @@ import { ExposeReiter } from "@/components/expose/expose-reiter";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { buttonKlassen } from "@/components/ui/button";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
 import { einheitFelder, KAUF_FELDER, MIETVERHAELTNIS_FELDER, SELBSTNUTZUNG_FELDER } from "@/components/stammdaten/felder";
@@ -326,7 +327,15 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
         }
         titel={w.bezeichnung}
         beschreibung={`${EINHEIT_ART_TEXT[istEinheitArt(w.art) ? w.art : "WOHNUNG"]} · ${w.wohnobjekt.strasse}, ${w.wohnobjekt.plz} ${w.wohnobjekt.ort}`}
-        aktionen={darfVerwalten(akteur) && <LoeschenDialog aktion={loescheWohnungAktion} id={w.id} was={was} />}
+        aktionen={
+          <>
+            <Link href={`/belege?wohnung=${w.id}`} className={buttonKlassen("sekundaer", "normal")}>
+              <FolderArchive aria-hidden />
+              Belege nach Jahr
+            </Link>
+            {darfVerwalten(akteur) && <LoeschenDialog aktion={loescheWohnungAktion} id={w.id} was={was} />}
+          </>
+        }
       />
       <Reiter
         start={typeof reiter === "string" && REITER.includes(reiter) ? reiter : undefined}

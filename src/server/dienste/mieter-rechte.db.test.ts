@@ -15,6 +15,7 @@ import * as abrechnungen from "./abrechnungen";
 import * as apiKeys from "./api-keys";
 import * as auditAnsicht from "./audit-ansicht";
 import * as aufgaben from "./aufgaben";
+import * as belege from "./belege";
 import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
 import * as dokumente from "./dokumente";
@@ -238,6 +239,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
       ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
       ["finanzJahre", (a) => steuerReport.finanzJahre(a, new Date())],
+      ["belegJahre", (a) => belege.belegJahre(a, { art: "gesamt" })],
+      ["belegBereiche", (a) => belege.belegBereiche(a)],
+      ["ladeJahresmappe", (a) => belege.ladeJahresmappe(a, { jahr: 2024, bereich: { art: "wohnung", id: b.wohnungA.id }, steuer: "alle", art: null })],
+      ["bereiteBelegExportVor", (a) => belege.bereiteBelegExportVor(a, { jahr: 2024, bereich: { art: "gesamt" }, steuer: "alle", art: null }, "zip")],
       [
         "erzeugeMieterEinladung (zweiten Faktor entfernen)",
         (a) => mieterZugang.erzeugeMieterEinladung(a, b.mieterA.id, { zweitenFaktorEntfernen: true }),
@@ -392,6 +397,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "belege.ts:exportUmfang": "reine Rechnung über eine bereits geladene (geprüfte) Mappe",
   "belegung.ts:pruefeBelegung": "Transaktionshilfe der geprüften Dienste (Mietverhältnisse, Selbstnutzungen)",
   "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt erst den Akteur",

@@ -2,7 +2,7 @@
 // Dokument hochladen und für Mieter freigeben, versehentlich doppelt Hochgeladenes unter Postfach › Bereinigen löschen,
 // Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
 // abschließen, Exposé (Foto, Angaben, Energieausweis, PDF), Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als
-// selbst genutzt kennzeichnen, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Einladungslink für den Mieter, Anmeldung als
+// selbst genutzt kennzeichnen, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Belege nach Jahr (Mappe, ZIP), Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
@@ -301,6 +301,28 @@ test("§ 35a-Buchung am selbst genutzten Haus erscheint im Steuer-Report", async
   const karte = teil.locator("div").filter({ hasText: `${hausName} · Haus` }).filter({ hasText: `PV-Anlage Montage ${lauf}` }).first();
   await expect(karte).toContainText("Handwerkerleistung · Lohnanteil 3.000,00 €");
   await expect(karte).toContainText("12.000,00 €");
+});
+
+test("Belege nach Jahr: Mappe des Hauses öffnen, Jahr wählen, Summe sehen, ZIP herunterladen", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/wohnungen?belegung=selbst&art=HAUS");
+  await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
+  await page.getByRole("link", { name: "Belege nach Jahr" }).click();
+  await expect(page).toHaveURL(/\/belege\?wohnung=/);
+  await page.getByLabel("Jahr").selectOption("2025");
+  await page.getByRole("button", { name: "Anzeigen" }).click();
+  await expect(page.getByRole("heading", { name: `2025 · ${hausName} · Haus` })).toBeVisible();
+  const summen = page.getByTestId("mappen-summen");
+  await expect(summen).toContainText("12.000,00 €");
+  await expect(summen).toContainText("Lohnanteil 3.000,00 €");
+  await expect(page.getByText(`PV-Anlage Montage ${lauf}`)).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Als ZIP herunterladen" }).click();
+  const datei = await download;
+  expect(datei.suggestedFilename()).toMatch(/^Belege_2025_.+\.zip$/);
+  const { readFile } = await import("node:fs/promises");
+  expect((await readFile(await datei.path())).subarray(0, 2).toString()).toBe("PK");
 });
 
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {

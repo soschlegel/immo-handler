@@ -104,6 +104,10 @@ export function schreibeInhalt(s, { version, stand }) {
       "Darlehen mit Zins und Tilgung, Grundsteuer und alle Buchungen je Wohnung oder Haus. Daraus entsteht je Jahr ein Steuer-Report mit Einnahmen und Ausgaben (auch als CSV), der zeigt, zu welchen Buchungen noch ein Beleg fehlt. Selbst genutzte Zeiträume zählen taggenau anteilig heraus – bei einem selbstständigen Haus auch die Buchungen am Objekt –, und Handwerkerrechnungen oder haushaltsnahe Dienstleistungen für die eigene Nutzung (§ 35a EStG, z. B. die Montage einer PV-Anlage) stehen mit Lohnanteil in einem eigenen Teil. Steuern rechnet er nicht aus.",
     );
     s.bild("finanzen", 430);
+    s.absatz(
+      "Unter „Belege“ liegt je Jahr eine Jahresmappe – für alle Objekte, ein Haus oder eine einzelne Wohnung: Buchungen, Rechnungen, Abrechnungen, Bescheide und Korrespondenz nach Art und Datum, mit Summen, § 35a-Beträgen samt Lohnanteil und Hinweisen auf Lücken wie Ausgaben ohne Beleg. Die Rechnung vom Dezember, bezahlt im Januar, steht im Jahr der Zahlung. Für den Steuerberater gibt es die Auswahl als ZIP (Ordner je Art, Übersicht als PDF und CSV) oder als ein Sammel-PDF mit Deckblatt, Übersicht und allen Belegen.",
+    );
+    s.bild("belege", 400);
   });
 
   // ── Aufgaben, Verträge ────────────────────────────────────────────────────

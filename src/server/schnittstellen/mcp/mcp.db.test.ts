@@ -53,6 +53,9 @@ const LESEN = [
   "get_expose",
   "liste_energieausweise",
   "get_energieausweis",
+  // Paket „belege“
+  "liste_belege",
+  "get_belegmappe",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -225,5 +228,19 @@ describe.skipIf(!hatTestDatenbank)("MCP /api/mcp (Datenbank)", () => {
     await widerrufeApiKey(n.admin.sitzung, k.id);
     await expect(verbinde(k.key)).rejects.toThrow();
     expect((await rpc(k.key, body)).status).toBe(401);
+  });
+
+  it("Jahresmappe lesen (Paket „belege“): get_belegmappe mit dem Jahr als Id, liste_belege seitenweise", async () => {
+    const { key } = await neuerKey(n.viewer, "READ");
+    await db.buchung.create({
+      data: { wohnobjekt: { create: { name: "Objekt M", strasse: "S", plz: "1", ort: "O" } }, art: "EINNAHME", kategorie: "MIETE", betragCent: 5000, datum: new Date("2025-02-01"), steuerrelevant: true },
+    });
+    const client = await verbinde(key);
+    const m = (await client.callTool({ name: "get_belegmappe", arguments: { id: "2025" } })) as Inhalt;
+    expect(m.isError).toBeFalsy();
+    expect(m.structuredContent).toMatchObject({ daten: { jahr: 2025, jahre: [2025], summen: { einnahmenCent: 5000 } } });
+    const l = (await client.callTool({ name: "liste_belege", arguments: { jahr: "2025", anzahl: 1 } })) as Inhalt;
+    expect(l.structuredContent).toMatchObject({ daten: { gesamt: 1, weiter: null, eintraege: [{ typ: "buchung", betragCent: 5000 }] } });
+    await client.close();
   });
 });

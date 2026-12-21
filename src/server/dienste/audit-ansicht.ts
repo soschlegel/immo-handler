@@ -52,6 +52,8 @@ export const AUDIT_LINKS: Record<string, LinkFinder> = {
   Darlehen: sammelSeite("/finanzen?reiter=darlehen", (ids) => db.darlehen.findMany({ ...wo(ids), ...nurId })),
   Grundsteuer: sammelSeite("/finanzen?reiter=grundsteuer", (ids) => db.grundsteuer.findMany({ ...wo(ids), ...nurId })),
   Buchung: sammelSeite("/finanzen?reiter=buchungen", (ids) => db.buchung.findMany({ ...wo(ids), ...nurId })),
+  // Export der Jahresmappe (Paket „belege“): Id ist „gesamt“ oder die eines Wohnobjekts bzw. einer Einheit
+  Belegmappe: async (ids) => new Map(ids.map((id) => [id, "/belege"])),
   EmailRegel: sammelSeite("/postfach/regeln", (ids) => db.emailRegel.findMany({ ...wo(ids), ...nurId })),
   Kontakt: async (ids) => {
     const k = await db.kontakt.findMany({ ...wo(ids), select: { id: true, wohnobjektId: true, mietverhaeltnisId: true } });

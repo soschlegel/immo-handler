@@ -3,6 +3,7 @@ import {
   ClipboardCheck,
   DoorOpen,
   FileSignature,
+  FolderArchive,
   FolderInput,
   Inbox,
   LayoutDashboard,
@@ -54,6 +55,7 @@ export const NAVIGATION: NavGruppe[] = [
     eintraege: [
       { href: "/abrechnungen", titel: "Abrechnungen", icon: Receipt },
       { href: "/finanzen", titel: "Finanzen", icon: Wallet },
+      { href: "/belege", titel: "Belege", icon: FolderArchive },
     ],
   },
   {

@@ -1,12 +1,13 @@
 // Beispieldaten für eine Entwicklungs-Datenbank (Funktionsdoku, Vorführen). Alles läuft über die Dienste mit dem
 // Test-Admin als Akteur, damit Prüfungen und AuditLog wie in der App greifen. Mehrfach aufrufbar: Gibt es das
-// Kenn-Wohnobjekt schon, werden nur die Teile „Häuser“ und „Exposé“ ergänzt, falls sie fehlen. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
+// Kenn-Wohnobjekt schon, werden nur die Teile „Häuser“, „Exposé“ und „Belege“ ergänzt, falls sie fehlen. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
 
 import type { Akteur } from "@/server/access/regeln";
 import { holeTestAdmin } from "@/server/anmeldung/test-anmeldung";
 import { db } from "@/server/db";
 import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
 import { registriereAlleJobArten } from "@/server/jobs/arten";
+import { legeBelegeAn } from "./belege";
 import { KENN_OBJEKT, legeBestandAn } from "./bestand";
 import { legeExposeAn } from "./expose";
 import { legeFinanzenAn } from "./finanzen";
@@ -73,6 +74,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     // Ältere Beispieldaten: nur den Teil „Häuser“ ergänzen (legt nichts doppelt an).
     await legeHaeuserAn(a, new Date().getFullYear());
     await legeExposeAn(a);
+    await legeBelegeAn(a, new Date().getFullYear());
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
@@ -81,6 +83,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeUebergabenAn(a, bestand);
   await legeHaeuserAn(a, new Date().getFullYear());
   await legeExposeAn(a);
+  await legeBelegeAn(a, new Date().getFullYear());
   await arbeiteJobsAb();
   return leseStand(true);
 }
