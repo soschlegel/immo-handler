@@ -8,6 +8,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { db } from "@/server/db";
+import { holeBestandSummen } from "./bestand-wirkung";
+import { listeUnterlagenlisten } from "./unterlagen";
 import { suchAdressen } from "@/server/gmail/adressen";
 import { listeOffeneAbrechnungen } from "./abrechnungen";
 import { aufgabenAuswahl } from "./aufgaben";
@@ -122,6 +124,10 @@ describe.skipIf(!hatTestDatenbank)("Kaufkandidaten bleiben aus den Auswertungen 
     expect(aufgaben.objekte.map((o) => o.id)).toEqual([bestand.objekt.id]);
     expect(aufgaben.kontakte.map((k) => k.name)).toEqual(["Makler Lindenhof"]);
     expect((await aufgabenAuswahl(viewer, { art: "wohnobjekt", id: kandidat.objekt.id })).objekte.map((o) => o.id)).toEqual([kandidat.objekt.id]);
+
+    // Paket „kauf3“: Bestand im Kaufrechner („Mit diesem Kauf“) ohne Kandidaten; Unterlagenliste nur Kandidaten
+    expect(await holeBestandSummen(viewer)).toMatchObject({ kaltmieteMonatCent: 70_000, restschuldCent: 10_000_000, einheiten: 1, darlehen: 1 });
+    expect((await listeUnterlagenlisten(viewer)).eintraege.map((e) => e.id)).toEqual([kandidat.objekt.id]);
 
     // Die Suche findet Kandidaten, gekennzeichnet
     const treffer = (await suche(viewer, { q: "Kandidat" })).gruppen.find((g) => g.quelle === "wohnobjekte")?.treffer ?? [];
