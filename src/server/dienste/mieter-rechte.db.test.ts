@@ -12,6 +12,12 @@ import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as abrechnungen from "./abrechnungen";
+import * as anzeigeAbruf from "./anzeige-abruf";
+import * as auslesevorschlaege from "./auslesevorschlaege";
+import * as exposeUebernahme from "./expose-uebernahme";
+import * as kandidatAusExpose from "./kandidat-aus-expose";
+import * as vergleichsmiete from "./vergleichsmiete";
+import * as vergleichsmieteUebernahme from "./vergleichsmiete-uebernahme";
 import * as apiKeys from "./api-keys";
 import * as auditAnsicht from "./audit-ansicht";
 import * as aufgaben from "./aufgaben";
@@ -66,7 +72,7 @@ type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
 /** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
 const SCHREIBEND =
-  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige)/;
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe)/;
 
 describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
   const n = mitNutzern();
@@ -106,6 +112,16 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     });
     const sz = await szenarien.legeSzenarioAn(n.admin.sitzung, { wohnobjektId: b.objekt.id, name: "Anschluss" });
     const kand = await kaufkandidaten.legeKandidatAn(n.admin.sitzung, { name: "Kandidat", strasse: "W", plz: "12345", ort: "O", kaufpreis: "100000" });
+    const kandDok = await db.dokument.create({
+      data: { titel: "Exposé", kategorie: "KAUFEXPOSE", wohnobjektId: kand.wohnobjekt.id, dateiname: "e.txt", mimeTyp: "text/plain", groesse: 1, sha256: "3".repeat(64) },
+    });
+    const spiegel = await db.dokument.create({
+      data: { titel: "Mietspiegel", kategorie: "MIETSPIEGEL", wohnobjektId: b.objekt.id, dateiname: "m.txt", mimeTyp: "text/plain", groesse: 1, sha256: "4".repeat(64) },
+    });
+    const exV = await db.auslesevorschlag.create({ data: { art: "EXPOSE", quelle: "ASSISTENT", status: "OFFEN", wohnobjektId: kand.wohnobjekt.id, daten: { kaufpreisCent: 1 } } });
+    const vmV = await db.auslesevorschlag.create({
+      data: { art: "VERGLEICHSMIETE", quelle: "KI", status: "OFFEN", wohnobjektId: b.objekt.id, daten: { vonCent: 1, bisCent: 2, mittelCent: null, quelle: null, stand: null, zitat: null, hinweis: null } },
+    });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
     const datei = { name: "x.txt", inhalt: new TextEncoder().encode("hallo") };
@@ -369,6 +385,21 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["aendereSzenario", (a) => szenarien.aendereSzenario(a, sz.id, 1, { name: "X" })],
       ["kopiereSzenario", (a) => szenarien.kopiereSzenario(a, sz.id)],
       ["loescheSzenario", (a) => szenarien.loescheSzenario(a, sz.id)],
+      // Paket „kauf2“
+      ["listeAuslesevorschlaege", (a) => auslesevorschlaege.listeAuslesevorschlaege(a)],
+      ["holeAuslesevorschlag", (a) => auslesevorschlaege.holeAuslesevorschlag(a, exV.id)],
+      ["legeExposeVorschlagAn", (a) => auslesevorschlaege.legeExposeVorschlagAn(a, { wohnobjektId: kand.wohnobjekt.id, daten: {} })],
+      ["verwerfeAuslesevorschlag", (a) => auslesevorschlaege.verwerfeAuslesevorschlag(a, exV.id, 1)],
+      ["starteExposeAuslesen", (a) => auslesevorschlaege.starteExposeAuslesen(a, kandDok.id)],
+      ["starteVergleichsmieteVorschlag", (a) => auslesevorschlaege.starteVergleichsmieteVorschlag(a, spiegel.id, {})],
+      ["holeExposePruefung", (a) => exposeUebernahme.holeExposePruefung(a, exV.id)],
+      ["uebernimmExposeVorschlag", (a) => exposeUebernahme.uebernimmExposeVorschlag(a, exV.id, 1, { felder: ["kaufpreis"] })],
+      ["holeVergleichsmietePruefung", (a) => vergleichsmieteUebernahme.holeVergleichsmietePruefung(a, vmV.id)],
+      ["uebernimmVergleichsmieteVorschlag", (a) => vergleichsmieteUebernahme.uebernimmVergleichsmieteVorschlag(a, vmV.id, 1, { felder: ["spanne"], zielVersion: 1 })],
+      ["setzeVergleichsmiete", (a) => vergleichsmiete.setzeVergleichsmiete(a, { wohnobjektId: b.objekt.id }, 1, { vergleichsmieteVon: "8", vergleichsmieteBis: "9" })],
+      ["holeMieteImVergleich", (a) => vergleichsmiete.holeMieteImVergleich(a, b.wohnungA.id)],
+      ["rufeAnzeigeAb", (a) => anzeigeAbruf.rufeAnzeigeAb(a, kand.wohnobjekt.id)],
+      ["legeKandidatAusExposeAn", (a) => kandidatAusExpose.legeKandidatAusExposeAn(a, {}, datei)],
     ];
     return { m, aufrufe };
   }
@@ -448,6 +479,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "api-keys.ts:akteurAusApiKeyId": "Einlösen einer Upload-Adresse: erzeugt erst den Akteur aus dem Key der Anforderung",
   "upload-adressen.ts:loeseUploadAdresseEin":
     "Einlösen per Token ohne Akteur; der Akteur wird aus dem Key der Anforderung neu aufgebaut, die Dienste prüfen erneut (Test upload-adressen.db.test.ts)",
+  "anzeige-abruf.ts:setzeAnzeigeAbrufer": "nur für Tests (ersetzt den Abruf), kein Akteur",
   "dokumente.ts:sperreDatei": "Transaktionshilfe",
   "dokumente.ts:verlangeDokumentImBereich": "Bereichsprüfung (Paket „zugang“) innerhalb der geprüften Dienste",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",

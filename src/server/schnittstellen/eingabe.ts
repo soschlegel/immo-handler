@@ -61,8 +61,26 @@ export const WOHNOBJEKT_FELDER = {
     .describe("Kaufkandidat (ZU_PRUEFEN, KAUFINTERESSE, BESICHTIGT, ANGEBOT) oder VERWORFEN; fehlt er, bleibt der Status (Anlegen: Bestand)."),
   bundesland: text().describe("Kürzel des Bundeslands (BW, BY, BE, BB, HB, HH, HE, MV, NI, NW, RP, SL, SN, ST, SH, TH) für die Grunderwerbsteuer."),
   angebotspreisCent: cent(),
-  anzeigeUrl: text().describe("Link zur Anzeige (nur https); wird nur gespeichert, nie abgerufen."),
+  anzeigeUrl: text().describe("Link zur Anzeige (nur https). Abgerufen wird er nur, wenn ein Mensch in der Web-Oberfläche „Anzeige abrufen“ wählt."),
+  ...vergleichsmieteFelder(),
+  mietpreisbremse: z
+    .boolean({ error: "Bitte true oder false angeben." })
+    .optional()
+    .describe("Mietpreisbremse gilt hier (§ 556d BGB, Gebiet laut Landesverordnung)."),
+  kappungsgrenze15: z.boolean({ error: "Bitte true oder false angeben." }).optional().describe("Abgesenkte Kappungsgrenze 15 % (§ 558 Abs. 3 BGB)."),
 };
+
+/** Ortsübliche Vergleichsmiete je m² (Paket „kauf2“): am Wohnobjekt als Vorgabe, an der Einheit abweichend. */
+function vergleichsmieteFelder() {
+  return {
+    vergleichsmieteVonCent: cent().describe("Vergleichsmiete je m² und Monat, untere Grenze der Spanne in Cent (950 = 9,50 €/m²)."),
+    vergleichsmieteBisCent: cent().describe("Obere Grenze der Spanne in Cent je m² (bei einem einzelnen Wert gleich von)."),
+    vergleichsmieteMittelCent: cent().describe("Mittelwert in Cent je m² (optional, innerhalb der Spanne)."),
+    vergleichsmieteQuelle: text().describe("Quelle, z. B. „Mietspiegel Leipzig 2025, Baualter 1991–2002, 60–80 m², mittlere Lage“."),
+    vergleichsmieteStand: datum(),
+    vergleichsmieteDokumentId: text().describe("Id eines Dokuments der Kategorie MIETSPIEGEL."),
+  };
+}
 
 export const WOHNUNG_FELDER = {
   art: z
@@ -81,6 +99,7 @@ export const WOHNUNG_FELDER = {
   notar: text(),
   grundbuch: text(),
   notiz: text(),
+  ...vergleichsmieteFelder(),
 };
 
 export const MIETVERHAELTNIS_FELDER = {
@@ -140,6 +159,9 @@ const CENT_FELDER: Record<string, string> = {
   kaltmieteCent: "kaltmiete",
   nebenkostenVorauszahlungCent: "nebenkostenVorauszahlung",
   kautionCent: "kaution",
+  vergleichsmieteVonCent: "vergleichsmieteVon",
+  vergleichsmieteBisCent: "vergleichsmieteBis",
+  vergleichsmieteMittelCent: "vergleichsmieteMittel",
 };
 const DIENST_ZU_AUSSEN: Record<string, string> = {
   ...Object.fromEntries(Object.entries(CENT_FELDER).map(([aussen, innen]) => [innen, aussen])),

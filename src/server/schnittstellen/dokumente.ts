@@ -22,6 +22,7 @@ import {
   sendeDokumentAnKi,
   type DokumentFilter,
 } from "@/server/dienste/dokumente";
+import { starteExposeAuslesen, starteVergleichsmieteVorschlag } from "@/server/dienste/auslesevorschlaege";
 import { starteTexterkennung, TexterkennungNichtVerfuegbarFehler } from "@/server/dienste/texterkennung";
 import { dateiAntwort } from "@/server/dokument-antwort";
 import type { Art, Filter } from "./arten";
@@ -298,6 +299,16 @@ export const dokumente: Art = {
         return jsonAntwort({ dokumentId: id, jobId: job.jobId, neu: job.neu, kiStatus: "LAEUFT" }, 202, { Location: `/api/v1/dokumente/${id}` });
       },
     },
+    // Paket „kauf2“: Exposé auslesen bzw. Vergleichsmiete aus einem Mietspiegel (KI, wie ki-auswertung nur REST).
+    "expose-auslesen": {
+      POST: async (a, id) => vorschlagStarten(() => starteExposeAuslesen(a, id), id),
+    },
+    "vergleichsmiete-vorschlagen": {
+      POST: async (a, id, request) => {
+        const rumpf = request.headers.get("content-length") === "0" ? {} : await request.json().catch(() => ({}));
+        return vorschlagStarten(() => starteVergleichsmieteVorschlag(a, id, rumpf), id);
+      },
+    },
     // Texterkennung (lokal im Worker, nichts geht nach außen); ohne installierte Programme 409.
     texterkennung: {
       POST: async (a, id) => {
@@ -313,3 +324,14 @@ export const dokumente: Art = {
     },
   },
 };
+
+/** Start eines KI-Vorschlags (202 mit Ort des Vorschlags; ohne KI 409). */
+async function vorschlagStarten(start: () => Promise<{ vorschlagId: string; neu: boolean }>, dokumentId: string) {
+  try {
+    const r = await start();
+    return jsonAntwort({ dokumentId, vorschlagId: r.vorschlagId, neu: r.neu, status: "LAEUFT" }, 202, { Location: `/api/v1/exposevorschlaege/${r.vorschlagId}` });
+  } catch (fehler) {
+    if (fehler instanceof KiNichtEingerichtetFehler) throw new ZugriffsFehler(fehler.message, 409);
+    throw fehler;
+  }
+}

@@ -28,7 +28,8 @@ const OBJEKT_UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 const EINHEIT_UNBEKANNT = "Diese Einheit gibt es nicht.";
 const MELDUNG_NUR_OBJEKT = "Mietpreisbremse und Kappungsgrenze gelten für das Wohnobjekt, nicht für eine einzelne Einheit.";
 
-const setzenSchema = z.object({ ...vergleichsmieteFelder(), mietpreisbremse: jaNeinOpt(), kappungsgrenze15: jaNeinOpt() });
+const objektSchema = z.object({ ...vergleichsmieteFelder(), mietpreisbremse: jaNeinOpt(), kappungsgrenze15: jaNeinOpt() });
+const einheitSchema = z.object(vergleichsmieteFelder());
 
 export type VergleichsmieteOrt = { wohnobjektId: string } | { wohnungId: string };
 
@@ -36,23 +37,28 @@ export type VergleichsmieteOrt = { wohnobjektId: string } | { wohnungId: string 
 export async function setzeVergleichsmiete(akteur: Akteur, ort: VergleichsmieteOrt, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
-  const d = pruefe(setzenSchema, eingabe);
-  const felder = Object.keys(d).filter((k) => d[k as keyof typeof d] !== undefined);
+  const gesetzt = (d: object) => Object.keys(d).filter((k) => d[k as keyof typeof d] !== undefined);
   if ("wohnungId" in ort) {
-    if (d.mietpreisbremse !== undefined || d.kappungsgrenze15 !== undefined) throw new EingabeFehler({ mietpreisbremse: MELDUNG_NUR_OBJEKT });
+    const roh = (typeof eingabe === "object" && eingabe !== null ? eingabe : {}) as Record<string, unknown>;
+    if (["mietpreisbremse", "kappungsgrenze15"].some((k) => roh[k] !== undefined && roh[k] !== null && roh[k] !== "")) {
+      throw new EingabeFehler({ mietpreisbremse: MELDUNG_NUR_OBJEKT });
+    }
+    const d = pruefe(einheitSchema, eingabe);
+    const felder = gesetzt(d);
     const id = ort.wohnungId;
     await verlangeOrt(akteur, { wohnungId: id }, "aendern", EINHEIT_UNBEKANNT);
     return db.$transaction(async (tx) => {
       const alt = await tx.wohnung.findUnique({ where: { id } });
       if (!alt) throw new NichtGefundenFehler(EINHEIT_UNBEKANNT);
       await pruefeVergleichsmiete(tx, akteur, alt, d);
-      const { mietpreisbremse: _m, kappungsgrenze15: _k, ...daten } = vergleichsmieteZuPrisma(d);
-      const { count } = await tx.wohnung.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
+      const { count } = await tx.wohnung.updateMany({ where: { id, version }, data: { ...vergleichsmieteZuPrisma(d), version: { increment: 1 } } });
       await pruefeAktualisiert(count, () => tx.wohnung.findUnique({ where: { id } }), EINHEIT_UNBEKANNT);
       await auditEintrag(tx, akteur, "aendern", "Wohnung", id, { felder });
       return tx.wohnung.findUniqueOrThrow({ where: { id } });
     });
   }
+  const d = pruefe(objektSchema, eingabe);
+  const felder = gesetzt(d);
   const id = ort.wohnobjektId;
   await verlangeWohnobjekt(akteur, id, "aendern", OBJEKT_UNBEKANNT);
   return db.$transaction(async (tx) => {

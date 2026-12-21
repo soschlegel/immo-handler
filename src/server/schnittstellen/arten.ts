@@ -64,6 +64,7 @@ import { dokumente } from "./dokumente";
 import { eingang } from "./eingang";
 import { emails } from "./emails";
 import { energieausweise, exposes } from "./expose";
+import { exposevorschlaege } from "./exposevorschlaege";
 import { FINANZ_ARTEN } from "./finanzen";
 import { SEITEN_FILTER } from "./seiten";
 import { szenarien } from "./szenarien";
@@ -345,6 +346,7 @@ export const ARTEN: readonly Art[] = [
   belege,
   eigentuemer,
   szenarien,
+  exposevorschlaege,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */

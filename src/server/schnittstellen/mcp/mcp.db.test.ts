@@ -61,6 +61,9 @@ const LESEN = [
   // Paket „kaufrechner“
   "liste_szenarien",
   "get_szenario",
+  // Paket „kauf2“
+  "liste_exposevorschlaege",
+  "get_exposevorschlag",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -97,6 +100,8 @@ const SCHREIBEN = [
     "anfordern_dokument_upload",
     // Paket „textki“: Texterkennung für ein Dokument anstoßen.
     "starte_texterkennung",
+    // Paket „kauf2“: Assistent trägt einen Exposé-Vorschlag ein (kein update_, Übernehmen nur in der Web-Oberfläche).
+    "create_exposevorschlag",
   );
 
 /** Fetch, das direkt den Route-Handler aufruft. */

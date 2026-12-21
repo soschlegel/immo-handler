@@ -125,10 +125,34 @@ interface WohnobjektRoh {
   angebotspreisCent: number | null;
   anzeigeUrl: string | null;
   hausverwaltung?: { id: string; name: string } | null;
+  mietpreisbremse?: boolean;
+  kappungsgrenze15?: boolean;
+}
+
+/** Vergleichsmiete je m² (Paket „kauf2“) an Wohnobjekt und Einheit. */
+interface VergleichsmieteRoh {
+  vergleichsmieteVonCent?: number | null;
+  vergleichsmieteBisCent?: number | null;
+  vergleichsmieteMittelCent?: number | null;
+  vergleichsmieteQuelle?: string | null;
+  vergleichsmieteStand?: Date | null;
+  vergleichsmieteDokumentId?: string | null;
+}
+
+function vergleichsmieteAus(w: VergleichsmieteRoh) {
+  if (w.vergleichsmieteVonCent === undefined) return {};
+  return {
+    vergleichsmieteVonCent: w.vergleichsmieteVonCent,
+    vergleichsmieteBisCent: w.vergleichsmieteBisCent ?? null,
+    vergleichsmieteMittelCent: w.vergleichsmieteMittelCent ?? null,
+    vergleichsmieteQuelle: w.vergleichsmieteQuelle ?? null,
+    vergleichsmieteStand: w.vergleichsmieteStand ? w.vergleichsmieteStand.toISOString().slice(0, 10) : null,
+    vergleichsmieteDokumentId: w.vergleichsmieteDokumentId ?? null,
+  };
 }
 
 export function wohnobjektAus(
-  w: WohnobjektRoh & { anzahlWohnungen?: number; anzahlVermietet?: number; anzahlSelbstGenutzt?: number },
+  w: WohnobjektRoh & VergleichsmieteRoh & { anzahlWohnungen?: number; anzahlVermietet?: number; anzahlSelbstGenutzt?: number },
 ) {
   return {
     ...kopf(w),
@@ -144,6 +168,8 @@ export function wohnobjektAus(
     bundesland: w.bundesland,
     angebotspreisCent: w.angebotspreisCent,
     anzeigeUrl: w.anzeigeUrl,
+    ...vergleichsmieteAus(w),
+    ...(w.mietpreisbremse !== undefined ? { mietpreisbremse: w.mietpreisbremse, kappungsgrenze15: w.kappungsgrenze15 ?? false } : {}),
     ...(w.hausverwaltung !== undefined ? { hausverwaltung: w.hausverwaltung } : {}),
     ...(w.anzahlWohnungen !== undefined
       ? { anzahlWohnungen: w.anzahlWohnungen, anzahlVermietet: w.anzahlVermietet, anzahlSelbstGenutzt: w.anzahlSelbstGenutzt ?? 0 }
@@ -196,7 +222,7 @@ interface WohnungRoh {
   nutzung?: string;
 }
 
-export function wohnungAus(w: WohnungRoh) {
+export function wohnungAus(w: WohnungRoh & VergleichsmieteRoh) {
   return {
     ...kopf(w),
     wohnobjektId: w.wohnobjektId,
@@ -213,6 +239,7 @@ export function wohnungAus(w: WohnungRoh) {
     notar: w.notar,
     grundbuch: w.grundbuch,
     notiz: w.notiz,
+    ...vergleichsmieteAus(w),
     ...(w.wohnobjekt ? { wohnobjekt: { id: w.wohnobjekt.id, name: w.wohnobjekt.name } } : {}),
     ...(w.aktuellesMietverhaeltnisId !== undefined ? { aktuellesMietverhaeltnisId: w.aktuellesMietverhaeltnisId } : {}),
     ...(w.nutzung !== undefined ? { nutzung: w.nutzung } : {}),

@@ -1,6 +1,7 @@
 // Art „szenarien“ für REST und MCP (Paket „kaufrechner“): Szenarien des Kaufrechners lesen, anlegen und ändern.
 // `get_szenario` liefert das berechnete Ergebnis mit (Finanzierung, Renditen, nötige Miete, höchster Kaufpreis,
-// Stresstest) – berechnet, nicht gespeichert –, damit ein Assistent fragen kann „welche Miete bräuchte ich?“.
+// Stresstest, seit „kauf2“ mieteVergleich: Vergleichsmiete, Mietpreisbremse, Kappungsgrenze) – berechnet, nicht
+// gespeichert –, damit ein Assistent fragen kann „welche Miete bräuchte ich?“.
 // Kaufkandidaten selbst sind Wohnobjekte (Art „wohnobjekte“, Felder status, bundesland, angebotspreisCent,
 // anzeigeUrl, Filter status). „In den Bestand übernehmen“ und Löschen gibt es hier nicht (nur Web-Oberfläche).
 
@@ -20,7 +21,8 @@ const EINGABEN_BESCHREIBUNG =
   "finanzierung: eigenkapitalCent, beginn (JJJJ-MM), darlehen[] mit name, betragCent, sollzinsBp, tilgungsart (tilgung|rate), anfTilgungBp, rateCent, " +
   "zinsbindungJahre, sondertilgungJahrCent, tilgungsfreiMonate, anschlusszinsBp (null = Sollzins + 100). " +
   "vermietung: kaltmieteMonatCent, nichtUmlagefaehigMonatCent, ruecklageQmJahrCent, mietausfallBp, steigerungBp, grenzsteuersatzBp, afaBp (null = Baujahr). " +
-  "eigennutzung: ersparteMieteMonatCent, kostenMonatCent.";
+  "eigennutzung: ersparteMieteMonatCent, kostenMonatCent. " +
+  "miete (Miete im Vergleich): erstbezugNach2014, umfassendModernisiert (Ausnahmen der Mietpreisbremse), vormieteMonatCent, vermietetBeiKauf, aktuelleKaltmieteMonatCent (laufendes Mietverhältnis beim Kauf, Kappungsgrenze).";
 
 const FELDER: Felder = {
   name: z.string({ error: "Bitte einen Namen angeben." }).optional(),

@@ -13,6 +13,12 @@ import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as abrechnungen from "./abrechnungen";
+import * as anzeigeAbruf from "./anzeige-abruf";
+import * as auslesevorschlaege from "./auslesevorschlaege";
+import * as exposeUebernahme from "./expose-uebernahme";
+import * as kandidatAusExpose from "./kandidat-aus-expose";
+import * as vergleichsmiete from "./vergleichsmiete";
+import * as vergleichsmieteUebernahme from "./vergleichsmiete-uebernahme";
 import * as apiKeys from "./api-keys";
 import * as auditAnsicht from "./audit-ansicht";
 import * as aufgaben from "./aufgaben";
@@ -96,6 +102,23 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["loescheSzenario", (a) => szenarien.loescheSzenario(a, f.sz.id)],
     ["setzeKandidatStatus", (a) => kaufkandidaten.setzeKandidatStatus(a, f.kand.id, 1, { status: "VERWORFEN" })],
     ["uebernimmInBestand", (a) => kaufkandidatenUebernahme.uebernimmInBestand(a, f.kand.id, 1, { szenarioId: f.kandSz.id, kaufdatum: "2025-01-01", darlehen: ["0"] })],
+    // Paket „kauf2“
+    ["listeAuslesevorschlaege (fremdes Objekt)", (a) => auslesevorschlaege.listeAuslesevorschlaege(a, { wohnobjektId: f.kand.id })],
+    ["holeAuslesevorschlag", (a) => auslesevorschlaege.holeAuslesevorschlag(a, f.exVorschlag.id)],
+    ["holeAuslesevorschlag (Einheit)", (a) => auslesevorschlaege.holeAuslesevorschlag(a, f.vmVorschlag.id)],
+    ["legeExposeVorschlagAn (fremder Kandidat)", (a) => auslesevorschlaege.legeExposeVorschlagAn(a, { wohnobjektId: f.kand.id, daten: { kaufpreisCent: 1 } })],
+    ["verwerfeAuslesevorschlag", (a) => auslesevorschlaege.verwerfeAuslesevorschlag(a, f.exVorschlag.id, 1)],
+    ["starteExposeAuslesen", (a) => auslesevorschlaege.starteExposeAuslesen(a, f.kandExpose.id)],
+    ["starteVergleichsmieteVorschlag", (a) => auslesevorschlaege.starteVergleichsmieteVorschlag(a, f.mietspiegel.id, {})],
+    ["holeExposePruefung", (a) => exposeUebernahme.holeExposePruefung(a, f.exVorschlag.id)],
+    ["uebernimmExposeVorschlag", (a) => exposeUebernahme.uebernimmExposeVorschlag(a, f.exVorschlag.id, 1, { felder: ["kaufpreis"], objektVersion: 1 })],
+    ["holeVergleichsmietePruefung", (a) => vergleichsmieteUebernahme.holeVergleichsmietePruefung(a, f.vmVorschlag.id)],
+    ["uebernimmVergleichsmieteVorschlag", (a) => vergleichsmieteUebernahme.uebernimmVergleichsmieteVorschlag(a, f.vmVorschlag.id, 1, { felder: ["spanne"], zielVersion: 1 })],
+    ["setzeVergleichsmiete (Objekt)", (a) => vergleichsmiete.setzeVergleichsmiete(a, { wohnobjektId: f.o2.id }, 1, { vergleichsmieteVon: "8", vergleichsmieteBis: "9" })],
+    ["setzeVergleichsmiete (Einheit)", (a) => vergleichsmiete.setzeVergleichsmiete(a, { wohnungId: f.w3b.id }, 1, { vergleichsmieteVon: "8", vergleichsmieteBis: "9" })],
+    ["holeMieteImVergleich", (a) => vergleichsmiete.holeMieteImVergleich(a, f.w2.id)],
+    ["rufeAnzeigeAb", (a) => anzeigeAbruf.rufeAnzeigeAb(a, f.kand.id)],
+    ["legeKandidatAusExposeAn (fremder Eingang)", (a) => kandidatAusExpose.legeKandidatAusExposeAn(a, { eingangId: f.eingangId }, null)],
     ["holeWohnung", (a) => wohnungen.holeWohnung(a, f.w2.id)],
     ["holeWohnung (fremde Einheit im Mischhaus)", (a) => wohnungen.holeWohnung(a, f.w3b.id)],
     ["legeWohnungAn", (a) => wohnungen.legeWohnungAn(a, f.o2.id, { bezeichnung: "X" })],
@@ -324,6 +347,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeWohnobjekte (alle Status)", (a) => wohnobjekte.listeWohnobjekte(a, "alle")],
     ["listeSzenarien", (a) => szenarien.listeSzenarien(a)],
     ["listeKaufkandidaten", (a) => kaufkandidaten.listeKaufkandidaten(a, "alle")],
+    ["listeAuslesevorschlaege", (a) => auslesevorschlaege.listeAuslesevorschlaege(a)],
     ["ladeVergleich", (a) => kaufkandidaten.ladeVergleich(a)],
     ["ladeVergleich (fremde Szenarien: leer)", (a) => kaufkandidaten.ladeVergleich(a, [b.fremd.sz.id, b.fremd.kandSz.id])],
     ["holeWohnobjekt (Hülle)", (a) => wohnobjekte.holeWohnobjekt(a, e.o3.id)],
@@ -512,6 +536,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "wohnobjekte.ts:legeWohnobjektAn": "eigenes neues Objekt ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "wohnobjekte.ts:legeHausAn": "eigenes neues Haus ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "kaufkandidaten.ts:legeKandidatAn": "eigener neuer Kandidat ist erlaubt (Test in kaufrechner.db.test.ts)",
+  "anzeige-abruf.ts:setzeAnzeigeAbrufer": "nur für Tests (ersetzt den Abruf), kein Akteur",
   "uebergabe-ansicht.ts:protokollAnsicht": "reine Umformung",
   "uebergabe-dateien.ts:pruefeFoto": "reine Dateiprüfung",
   "uebergabe-pdf.ts:setzeProtokollPdf": "Hilfe von schliesseUebergabeAb (geprüft)",
