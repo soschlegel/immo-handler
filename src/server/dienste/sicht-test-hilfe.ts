@@ -134,6 +134,17 @@ export async function bauePruefbestand(admin: Akteur) {
   const vmVorschlag = await db.auslesevorschlag.create({
     data: { art: "VERGLEICHSMIETE", quelle: "KI", status: "OFFEN", wohnobjektId: o2.id, wohnungId: w2.id, dokumentId: mietspiegel.id, daten: { vonCent: 800, bisCent: 1000, mittelCent: null, quelle: MARKE, stand: null, zitat: null, hinweis: null } },
   });
+  // Paket „kauf3“: Zustand, Unterlage, Besichtigung, Hinweis, Vorschläge und Protokoll am fremden Kandidaten
+  const kid = kand.wohnobjekt.id;
+  const kauf3 = {
+    zustand: await db.bauteilZustand.create({ data: { wohnobjektId: kid, bauteil: "bad", zustand: "FAELLIG", notiz: MARKE } }),
+    unterlage: await db.unterlage.create({ data: { wohnobjektId: kid, schluessel: "grundbuch", status: "LIEGT_VOR", notiz: MARKE } }),
+    besichtigung: await db.besichtigung.create({ data: { wohnobjektId: kid, datum: new Date("2026-12-01"), teilnehmer: MARKE, positionen: [], fragen: [] } }),
+    hinweis: await db.unterlagenHinweis.create({ data: { wohnobjektId: kid, art: "SONDERUMLAGE", text: `Dach ${MARKE}`, betragCent: 100 } }),
+    saVorschlag: await db.auslesevorschlag.create({ data: { art: "SANIERUNG", quelle: "ASSISTENT", status: "OFFEN", wohnobjektId: kid, daten: { bauteile: [{ bauteil: "bad", zustand: "GUT", begruendung: MARKE, fundstelle: MARKE, sicherheit: "HOCH" }], hinweis: null } } }),
+    wegVorschlag: await db.auslesevorschlag.create({ data: { art: "WEG_PRUEFUNG", quelle: "KI", status: "OFFEN", wohnobjektId: kid, daten: { funde: [{ art: "STREIT", text: MARKE, zitat: MARKE }], hinweis: null } } }),
+    protokoll: await dokumente.legeDokumentAn(admin, { kategorie: "PROTOKOLL", wohnobjektId: kid, titel: `Protokoll ${MARKE}` }, datei("p.txt", MARKE)),
+  };
   const zs = await zaehlerstaende.legeZaehlerstandAn(admin, fremd.za.id, { datum: "2024-01-01", stand: "1", notiz: MARKE });
   const foto = await db.protokollFoto.create({ data: { protokollId: fremd.up.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "2".repeat(64), reihenfolge: 1 } });
   const eingangAdmin = await eingang.legeInEingangAb(admin, [datei(`${MARKE}.txt`, MARKE)], { titel: `Eingang ${MARKE}` });
@@ -160,11 +171,12 @@ export async function bauePruefbestand(admin: Akteur) {
     mietspiegel.id,
     exVorschlag.id,
     vmVorschlag.id,
+    ...Object.values(kauf3).map((x) => x.id),
     ...Object.values(fremd).map((x) => (x as { id: string }).id),
   ]);
   return {
     eigen: { E, hvEigen, o1, w1, mv1, dok1, bu1, o3, w3a, hvMisch },
-    fremd: { ...fremd, zs, foto, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag },
+    fremd: { ...fremd, zs, foto, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
     fremdeIds,
     erna: ernaAkteur(u.id),
     ernaId: u.id,
@@ -184,7 +196,7 @@ export function fremdesIn(antwort: unknown, fremdeIds: Set<string>): string[] {
 /** Fingerabdruck des Bestands (Zeilen und Versionen), um „keine Änderung“ zu prüfen. */
 export async function fingerabdruck(): Promise<string> {
   const zeilen = await db.$queryRawUnsafe<{ t: string; n: bigint; v: bigint | null }[]>(
-    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario", "Auslesevorschlag"]
+    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario", "Auslesevorschlag", "BauteilZustand", "Besichtigung", "Unterlage", "UnterlagenHinweis", "RichtwertAnpassung"]
       .map((t) => `SELECT '${t}' AS t, count(*) AS n, sum(version) AS v FROM "${t}"`)
       .join(" UNION ALL "),
   );

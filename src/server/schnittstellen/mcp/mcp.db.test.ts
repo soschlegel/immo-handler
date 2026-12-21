@@ -64,6 +64,17 @@ const LESEN = [
   // Paket „kauf2“
   "liste_exposevorschlaege",
   "get_exposevorschlag",
+  // Paket „kauf3“
+  "liste_sanierungen",
+  "get_sanierung",
+  "liste_unterlagenlisten",
+  "get_unterlagenliste",
+  "liste_besichtigungen",
+  "get_besichtigung",
+  "liste_unterlagenhinweise",
+  "get_unterlagenhinweis",
+  "liste_sanierungsvorschlaege",
+  "get_sanierungsvorschlag",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -102,6 +113,10 @@ const SCHREIBEN = [
     "starte_texterkennung",
     // Paket „kauf2“: Assistent trägt einen Exposé-Vorschlag ein (kein update_, Übernehmen nur in der Web-Oberfläche).
     "create_exposevorschlag",
+    // Paket „kauf3“: Bauteil bzw. Punkt der Unterlagenliste setzen (kein create_), Assistent trägt Zustands-Vorschlag ein.
+    "update_sanierung",
+    "update_unterlagenliste",
+    "create_sanierungsvorschlag",
   );
 
 /** Fetch, das direkt den Route-Handler aufruft. */

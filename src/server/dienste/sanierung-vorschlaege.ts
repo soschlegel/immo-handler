@@ -23,7 +23,7 @@ import { endpunktFaehigkeit } from "@/server/ki/endpunkt";
 import { holeAuslesevorschlag } from "./auslesevorschlaege";
 import { KiNichtEingerichtetFehler, verlangeDokumentImBereich } from "./dokumente";
 import { pruefe, pruefeVersion } from "./gemeinsam";
-import { setzeZustandInTx } from "./sanierung";
+import { setzeZustandInTx } from "@/server/sanierung/zustand";
 
 const UNBEKANNT = "Diesen Vorschlag gibt es nicht.";
 const OBJEKT_UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";

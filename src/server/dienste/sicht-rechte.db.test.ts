@@ -14,6 +14,15 @@ import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as abrechnungen from "./abrechnungen";
 import * as anzeigeAbruf from "./anzeige-abruf";
+import * as besichtigungAbschluss from "./besichtigung-abschluss";
+import * as besichtigungen from "./besichtigungen";
+import * as bestandWirkung from "./bestand-wirkung";
+import * as finanzierungsuebersicht from "./finanzierungsuebersicht";
+import * as richtwerte from "./richtwerte";
+import * as sanierung from "./sanierung";
+import * as sanierungVorschlaege from "./sanierung-vorschlaege";
+import * as unterlagen from "./unterlagen";
+import * as unterlagenHinweise from "./unterlagen-hinweise";
 import * as auslesevorschlaege from "./auslesevorschlaege";
 import * as exposeUebernahme from "./expose-uebernahme";
 import * as kandidatAusExpose from "./kandidat-aus-expose";
@@ -119,6 +128,35 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["holeMieteImVergleich", (a) => vergleichsmiete.holeMieteImVergleich(a, f.w2.id)],
     ["rufeAnzeigeAb", (a) => anzeigeAbruf.rufeAnzeigeAb(a, f.kand.id)],
     ["legeKandidatAusExposeAn (fremder Eingang)", (a) => kandidatAusExpose.legeKandidatAusExposeAn(a, { eingangId: f.eingangId }, null)],
+    // Paket „kauf3“
+    ["holeSanierung", (a) => sanierung.holeSanierung(a, f.kand.id)],
+    ["listeSanierungen (fremdes Objekt)", (a) => sanierung.listeSanierungen(a, { wohnobjektId: f.kand.id })],
+    ["setzeBauteilZustand", (a) => sanierung.setzeBauteilZustand(a, f.kand.id, "bad", 1, { zustand: "GUT" })],
+    ["setzeBauteilZustand (neu)", (a) => sanierung.setzeBauteilZustand(a, f.kand.id, "dach", 0, { zustand: "GUT" })],
+    ["setzeRichtwert (nur ADMIN)", (a) => richtwerte.setzeRichtwert(a, { bauteil: "bad", von: "1", bis: "2" })],
+    ["holeUnterlagen", (a) => unterlagen.holeUnterlagen(a, f.kand.id)],
+    ["setzeUnterlage", (a) => unterlagen.setzeUnterlage(a, f.kand.id, 1, { schluessel: "grundbuch", status: "OFFEN" })],
+    ["listeBesichtigungen (fremdes Objekt)", (a) => besichtigungen.listeBesichtigungen(a, { wohnobjektId: f.kand.id })],
+    ["holeBesichtigung", (a) => besichtigungen.holeBesichtigung(a, f.besichtigung.id)],
+    ["legeBesichtigungAn", (a) => besichtigungen.legeBesichtigungAn(a, f.kand.id, { datum: "2026-12-01" })],
+    ["aendereBesichtigung", (a) => besichtigungen.aendereBesichtigung(a, f.besichtigung.id, 1, { eindruck: "X" })],
+    ["loescheBesichtigung", (a) => besichtigungen.loescheBesichtigung(a, f.besichtigung.id)],
+    ["fuegeBesichtigungsFotoHinzu", (a) => besichtigungAbschluss.fuegeBesichtigungsFotoHinzu(a, f.besichtigung.id, "bad", { name: "f.jpg", inhalt: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1]) })],
+    ["entferneBesichtigungsFoto", (a) => besichtigungAbschluss.entferneBesichtigungsFoto(a, f.besichtigung.id, f.dokO2.id)],
+    ["schliesseBesichtigungAb", (a) => besichtigungAbschluss.schliesseBesichtigungAb(a, f.besichtigung.id, 1, { bauteile: [] })],
+    ["holeBestandSummen (fremder Eigentümer)", (a) => bestandWirkung.holeBestandSummen(a, f.F.id)],
+    ["erzeugeFinanzierungsuebersicht", (a) => finanzierungsuebersicht.erzeugeFinanzierungsuebersicht(a, f.kandSz.id, {})],
+    ["starteSanierungsVorschlag", (a) => sanierungVorschlaege.starteSanierungsVorschlag(a, f.kandExpose.id)],
+    ["starteWegPruefung", (a) => sanierungVorschlaege.starteWegPruefung(a, f.protokoll.id)],
+    ["legeSanierungsVorschlagAn", (a) => sanierungVorschlaege.legeSanierungsVorschlagAn(a, { wohnobjektId: f.kand.id, daten: { bauteile: [{ bauteil: "bad", zustand: "GUT", begruendung: "x", fundstelle: "x" }] } })],
+    ["holeSanierungsPruefung", (a) => sanierungVorschlaege.holeSanierungsPruefung(a, f.saVorschlag.id)],
+    ["uebernimmSanierungsVorschlag", (a) => sanierungVorschlaege.uebernimmSanierungsVorschlag(a, f.saVorschlag.id, 1, { bauteile: ["bad"], versionen: { bad: 1 } })],
+    ["holeWegPruefung", (a) => sanierungVorschlaege.holeWegPruefung(a, f.wegVorschlag.id)],
+    ["uebernimmWegPruefung", (a) => sanierungVorschlaege.uebernimmWegPruefung(a, f.wegVorschlag.id, 1, { funde: [0] })],
+    ["listeUnterlagenHinweise (fremdes Objekt)", (a) => unterlagenHinweise.listeUnterlagenHinweise(a, { wohnobjektId: f.kand.id })],
+    ["holeUnterlagenHinweis", (a) => unterlagenHinweise.holeUnterlagenHinweis(a, f.hinweis.id)],
+    ["setzeHinweisStatus", (a) => unterlagenHinweise.setzeHinweisStatus(a, f.hinweis.id, 1, { status: "IN_NOTIZ" })],
+    ["uebernimmHinweisInSzenario", (a) => unterlagenHinweise.uebernimmHinweisInSzenario(a, f.hinweis.id, { szenarioId: f.kandSz.id, ziel: "sonstige", szenarioVersion: 1 })],
     ["holeWohnung", (a) => wohnungen.holeWohnung(a, f.w2.id)],
     ["holeWohnung (fremde Einheit im Mischhaus)", (a) => wohnungen.holeWohnung(a, f.w3b.id)],
     ["legeWohnungAn", (a) => wohnungen.legeWohnungAn(a, f.o2.id, { bezeichnung: "X" })],
@@ -348,6 +386,12 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeSzenarien", (a) => szenarien.listeSzenarien(a)],
     ["listeKaufkandidaten", (a) => kaufkandidaten.listeKaufkandidaten(a, "alle")],
     ["listeAuslesevorschlaege", (a) => auslesevorschlaege.listeAuslesevorschlaege(a)],
+    ["listeSanierungen", (a) => sanierung.listeSanierungen(a)],
+    ["listeUnterlagenlisten", (a) => unterlagen.listeUnterlagenlisten(a)],
+    ["listeBesichtigungen", (a) => besichtigungen.listeBesichtigungen(a)],
+    ["listeUnterlagenHinweise", (a) => unterlagenHinweise.listeUnterlagenHinweise(a)],
+    ["listeRichtwerte", (a) => richtwerte.listeRichtwerte(a)],
+    ["holeBestandSummen", (a) => bestandWirkung.holeBestandSummen(a)],
     ["ladeVergleich", (a) => kaufkandidaten.ladeVergleich(a)],
     ["ladeVergleich (fremde Szenarien: leer)", (a) => kaufkandidaten.ladeVergleich(a, [b.fremd.sz.id, b.fremd.kandSz.id])],
     ["holeWohnobjekt (Hülle)", (a) => wohnobjekte.holeWohnobjekt(a, e.o3.id)],

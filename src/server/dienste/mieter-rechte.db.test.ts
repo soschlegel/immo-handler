@@ -13,6 +13,15 @@ import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as abrechnungen from "./abrechnungen";
 import * as anzeigeAbruf from "./anzeige-abruf";
+import * as besichtigungAbschluss from "./besichtigung-abschluss";
+import * as besichtigungen from "./besichtigungen";
+import * as bestandWirkung from "./bestand-wirkung";
+import * as finanzierungsuebersicht from "./finanzierungsuebersicht";
+import * as richtwerte from "./richtwerte";
+import * as sanierung from "./sanierung";
+import * as sanierungVorschlaege from "./sanierung-vorschlaege";
+import * as unterlagen from "./unterlagen";
+import * as unterlagenHinweise from "./unterlagen-hinweise";
 import * as auslesevorschlaege from "./auslesevorschlaege";
 import * as exposeUebernahme from "./expose-uebernahme";
 import * as kandidatAusExpose from "./kandidat-aus-expose";
@@ -121,6 +130,16 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const exV = await db.auslesevorschlag.create({ data: { art: "EXPOSE", quelle: "ASSISTENT", status: "OFFEN", wohnobjektId: kand.wohnobjekt.id, daten: { kaufpreisCent: 1 } } });
     const vmV = await db.auslesevorschlag.create({
       data: { art: "VERGLEICHSMIETE", quelle: "KI", status: "OFFEN", wohnobjektId: b.objekt.id, daten: { vonCent: 1, bisCent: 2, mittelCent: null, quelle: null, stand: null, zitat: null, hinweis: null } },
+    });
+    // Paket „kauf3“: Zustand, Besichtigung, Hinweis, Vorschläge und Protokoll am Kandidaten
+    const kid = kand.wohnobjekt.id;
+    await db.bauteilZustand.create({ data: { wohnobjektId: kid, bauteil: "bad", zustand: "FAELLIG" } });
+    const besich = await db.besichtigung.create({ data: { wohnobjektId: kid, datum: new Date("2026-12-01"), positionen: [], fragen: [] } });
+    const hinweis = await db.unterlagenHinweis.create({ data: { wohnobjektId: kid, art: "SONDERUMLAGE", text: "Dach", betragCent: 100 } });
+    const saV = await db.auslesevorschlag.create({ data: { art: "SANIERUNG", quelle: "ASSISTENT", status: "OFFEN", wohnobjektId: kid, daten: { bauteile: [], hinweis: null } } });
+    const wegV = await db.auslesevorschlag.create({ data: { art: "WEG_PRUEFUNG", quelle: "KI", status: "OFFEN", wohnobjektId: kid, daten: { funde: [], hinweis: null } } });
+    const protokoll = await db.dokument.create({
+      data: { titel: "Protokoll", kategorie: "PROTOKOLL", wohnobjektId: kid, dateiname: "p.txt", mimeTyp: "text/plain", groesse: 1, sha256: "5".repeat(64) },
     });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
@@ -400,6 +419,36 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeMieteImVergleich", (a) => vergleichsmiete.holeMieteImVergleich(a, b.wohnungA.id)],
       ["rufeAnzeigeAb", (a) => anzeigeAbruf.rufeAnzeigeAb(a, kand.wohnobjekt.id)],
       ["legeKandidatAusExposeAn", (a) => kandidatAusExpose.legeKandidatAusExposeAn(a, {}, datei)],
+      // Paket „kauf3“
+      ["holeSanierung", (a) => sanierung.holeSanierung(a, kid)],
+      ["listeSanierungen", (a) => sanierung.listeSanierungen(a)],
+      ["setzeBauteilZustand", (a) => sanierung.setzeBauteilZustand(a, kid, "dach", 0, { zustand: "GUT" })],
+      ["listeRichtwerte", (a) => richtwerte.listeRichtwerte(a)],
+      ["setzeRichtwert", (a) => richtwerte.setzeRichtwert(a, { bauteil: "bad", von: "1", bis: "2" })],
+      ["holeUnterlagen", (a) => unterlagen.holeUnterlagen(a, kid)],
+      ["listeUnterlagenlisten", (a) => unterlagen.listeUnterlagenlisten(a)],
+      ["setzeUnterlage", (a) => unterlagen.setzeUnterlage(a, kid, 0, { schluessel: "grundbuch", status: "LIEGT_VOR" })],
+      ["listeBesichtigungen", (a) => besichtigungen.listeBesichtigungen(a)],
+      ["holeBesichtigung", (a) => besichtigungen.holeBesichtigung(a, besich.id)],
+      ["legeBesichtigungAn", (a) => besichtigungen.legeBesichtigungAn(a, kid, { datum: "2026-12-01" })],
+      ["aendereBesichtigung", (a) => besichtigungen.aendereBesichtigung(a, besich.id, 1, { eindruck: "X" })],
+      ["loescheBesichtigung", (a) => besichtigungen.loescheBesichtigung(a, besich.id)],
+      ["fuegeBesichtigungsFotoHinzu", (a) => besichtigungAbschluss.fuegeBesichtigungsFotoHinzu(a, besich.id, "bad", bild)],
+      ["entferneBesichtigungsFoto", (a) => besichtigungAbschluss.entferneBesichtigungsFoto(a, besich.id, exFoto.id)],
+      ["schliesseBesichtigungAb", (a) => besichtigungAbschluss.schliesseBesichtigungAb(a, besich.id, 1, { bauteile: [] })],
+      ["holeBestandSummen", (a) => bestandWirkung.holeBestandSummen(a)],
+      ["erzeugeFinanzierungsuebersicht", (a) => finanzierungsuebersicht.erzeugeFinanzierungsuebersicht(a, sz.id, {})],
+      ["starteSanierungsVorschlag", (a) => sanierungVorschlaege.starteSanierungsVorschlag(a, kandDok.id)],
+      ["starteWegPruefung", (a) => sanierungVorschlaege.starteWegPruefung(a, protokoll.id)],
+      ["legeSanierungsVorschlagAn", (a) => sanierungVorschlaege.legeSanierungsVorschlagAn(a, { wohnobjektId: kid, daten: { bauteile: [{ bauteil: "bad", zustand: "GUT", begruendung: "x", fundstelle: "x" }] } })],
+      ["holeSanierungsPruefung", (a) => sanierungVorschlaege.holeSanierungsPruefung(a, saV.id)],
+      ["uebernimmSanierungsVorschlag", (a) => sanierungVorschlaege.uebernimmSanierungsVorschlag(a, saV.id, 1, { bauteile: ["bad"], versionen: {} })],
+      ["holeWegPruefung", (a) => sanierungVorschlaege.holeWegPruefung(a, wegV.id)],
+      ["uebernimmWegPruefung", (a) => sanierungVorschlaege.uebernimmWegPruefung(a, wegV.id, 1, { funde: [] })],
+      ["listeUnterlagenHinweise", (a) => unterlagenHinweise.listeUnterlagenHinweise(a)],
+      ["holeUnterlagenHinweis", (a) => unterlagenHinweise.holeUnterlagenHinweis(a, hinweis.id)],
+      ["setzeHinweisStatus", (a) => unterlagenHinweise.setzeHinweisStatus(a, hinweis.id, 1, { status: "GELESEN" })],
+      ["uebernimmHinweisInSzenario", (a) => unterlagenHinweise.uebernimmHinweisInSzenario(a, hinweis.id, { szenarioId: kand.szenario.id, ziel: "sonstige", szenarioVersion: 1 })],
     ];
     return { m, aufrufe };
   }

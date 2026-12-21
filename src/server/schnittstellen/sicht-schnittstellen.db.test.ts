@@ -55,6 +55,7 @@ function anlegenFremd(b: Pruefbestand): Record<string, unknown> {
     energieausweise: { wohnobjektId: f.o2.id, art: "BEDARF" },
     szenarien: { wohnobjektId: f.o2.id, name: "X" },
     exposevorschlaege: { wohnobjektId: f.kand.id, daten: { kaufpreisCent: 1 } },
+    sanierungsvorschlaege: { wohnobjektId: f.kand.id, daten: { bauteile: [{ bauteil: "bad", zustand: "GUT", begruendung: "x", fundstelle: "x" }] } },
   };
 }
 
@@ -199,7 +200,7 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
         if (props.includes("wohnungId") && props.includes("wohnobjektId")) delete args.wohnobjektId;
         if (props.includes("mietverhaeltnisId") && "wohnungId" in args && t.name !== "create_aufgabe") delete args.mietverhaeltnisId;
         if (t.name === "create_kontakt") delete args.mietverhaeltnisId;
-        const pflicht = { name: "X", bezeichnung: "X", titel: "X", bank: "X", betragCent: 100, jahr: 2026, art: t.name === "create_abrechnung" ? "HAUSGELD" : t.name === "create_wohnung" ? "WOHNUNG" : t.name.includes("zaehler") ? "GAS" : t.name === "create_uebergabeprotokoll" ? "AUSZUG" : t.name === "create_buchung" ? "EINNAHME" : "BEDARF", kategorie: t.name === "create_buchung" ? "MIETE" : t.name === "create_vertrag" ? "WARTUNG" : "SONSTIGES", nummer: "X", rolle: "HAUSMEISTER", beginn: "2031-01-01", kaltmieteCent: 1, mieter: [{ name: "A" }], datum: "2024-02-01", stand: 2, quelle: "ABLESUNG", dateiname: "x.txt", text: "x", daten: { kaufpreisCent: 1 } };
+        const pflicht = { name: "X", bezeichnung: "X", titel: "X", bank: "X", betragCent: 100, jahr: 2026, art: t.name === "create_abrechnung" ? "HAUSGELD" : t.name === "create_wohnung" ? "WOHNUNG" : t.name.includes("zaehler") ? "GAS" : t.name === "create_uebergabeprotokoll" ? "AUSZUG" : t.name === "create_buchung" ? "EINNAHME" : "BEDARF", kategorie: t.name === "create_buchung" ? "MIETE" : t.name === "create_vertrag" ? "WARTUNG" : "SONSTIGES", nummer: "X", rolle: "HAUSMEISTER", beginn: "2031-01-01", kaltmieteCent: 1, mieter: [{ name: "A" }], datum: "2024-02-01", stand: 2, quelle: "ABLESUNG", dateiname: "x.txt", text: "x", daten: t.name === "create_sanierungsvorschlag" ? { bauteile: [{ bauteil: "bad", zustand: "GUT", begruendung: "x", fundstelle: "x" }], hinweis: null } : { kaufpreisCent: 1 } };
         for (const p of props) if (p in pflicht && !(p in args)) args[p] = pflicht[p as keyof typeof pflicht];
         const r = (await client.callTool({ name: t.name, arguments: args })) as Inhalt;
         if (!r.isError) fehler.push(`${t.name}: gelang mit ${JSON.stringify(args)}`);

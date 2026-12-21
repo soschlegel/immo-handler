@@ -23,6 +23,7 @@ import {
   type DokumentFilter,
 } from "@/server/dienste/dokumente";
 import { starteExposeAuslesen, starteVergleichsmieteVorschlag } from "@/server/dienste/auslesevorschlaege";
+import { starteSanierungsVorschlag, starteWegPruefung } from "@/server/dienste/sanierung-vorschlaege";
 import { starteTexterkennung, TexterkennungNichtVerfuegbarFehler } from "@/server/dienste/texterkennung";
 import { dateiAntwort } from "@/server/dokument-antwort";
 import type { Art, Filter } from "./arten";
@@ -308,6 +309,13 @@ export const dokumente: Art = {
         const rumpf = request.headers.get("content-length") === "0" ? {} : await request.json().catch(() => ({}));
         return vorschlagStarten(() => starteVergleichsmieteVorschlag(a, id, rumpf), id);
       },
+    },
+    // Paket „kauf3“: Zustand der Bauteile aus Exposé/Foto, WEG-Unterlagen auf Warnzeichen prüfen (KI, nur REST).
+    "sanierung-vorschlagen": {
+      POST: async (a, id) => vorschlagStarten(() => starteSanierungsVorschlag(a, id), id),
+    },
+    "weg-pruefen": {
+      POST: async (a, id) => vorschlagStarten(() => starteWegPruefung(a, id), id),
     },
     // Texterkennung (lokal im Worker, nichts geht nach außen); ohne installierte Programme 409.
     texterkennung: {

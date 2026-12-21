@@ -19,7 +19,7 @@ import { verlangeAufnahme } from "@/server/sanierung/aufnahme";
 import { MELDUNG_ABGESCHLOSSEN, UNBEKANNT } from "./besichtigungen";
 import { legeDokumentAn, loescheDokumentInTx, raeumeDateiAuf, type HochgeladeneDatei } from "./dokumente";
 import { pruefe, pruefeVersion } from "./gemeinsam";
-import { setzeZustandInTx } from "./sanierung";
+import { setzeZustandInTx } from "@/server/sanierung/zustand";
 import { pruefeFoto } from "./uebergabe-dateien";
 
 const bauteilSchema = z.enum(BAUTEIL_KENNUNGEN, { error: "Dieses Bauteil gibt es nicht." });

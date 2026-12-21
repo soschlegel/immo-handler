@@ -65,6 +65,7 @@ import { eingang } from "./eingang";
 import { emails } from "./emails";
 import { energieausweise, exposes } from "./expose";
 import { exposevorschlaege } from "./exposevorschlaege";
+import { besichtigungen, sanierungen, sanierungsvorschlaege, unterlagenhinweise, unterlagenlisten } from "./sanierung";
 import { FINANZ_ARTEN } from "./finanzen";
 import { SEITEN_FILTER } from "./seiten";
 import { szenarien } from "./szenarien";
@@ -347,6 +348,11 @@ export const ARTEN: readonly Art[] = [
   eigentuemer,
   szenarien,
   exposevorschlaege,
+  sanierungen,
+  unterlagenlisten,
+  besichtigungen,
+  unterlagenhinweise,
+  sanierungsvorschlaege,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */
