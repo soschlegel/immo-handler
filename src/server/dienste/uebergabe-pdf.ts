@@ -16,7 +16,7 @@ import { bereinigeDateiname, dateiVorhanden, legeDateiAb, leseAbgelegteDatei, sh
 import { uebergabeprotokollAlsPdf, type ProtokollBilder } from "@/server/uebergabe/pdf";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
 import { protokollAnsicht } from "./uebergabe-ansicht";
-import { sperreProtokoll, verlangeAufnahme } from "./uebergabe-gemeinsam";
+import { sperreProtokoll, verlangeAufnahme, verlangeProtokollOrt } from "./uebergabe-gemeinsam";
 import { ladeProtokoll, type ProtokollRoh } from "./uebergabeprotokolle";
 
 const MELDUNG_PDF = "Das PDF des Protokolls ließ sich nicht erzeugen";
@@ -99,6 +99,7 @@ export async function legeProtokollPdfAb(tx: Tx, akteur: Akteur, protokollId: st
  */
 export async function erzeugeUebergabePdf(akteur: Akteur, id: string) {
   verlangeAufnahme(akteur);
+  await verlangeProtokollOrt(akteur, id, "aendern");
   const p = await ladeProtokoll({ id });
   if (p.status !== "ABGESCHLOSSEN" || !p.abgeschlossenAm) throw new RegelFehler("Ein PDF gibt es erst für ein abgeschlossenes Protokoll.");
   if (p.dokumentId) throw new RegelFehler("Für dieses Protokoll gibt es schon ein PDF.");

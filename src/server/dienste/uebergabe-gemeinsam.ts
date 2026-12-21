@@ -2,7 +2,8 @@
 
 import { KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
-import type { Tx } from "@/server/db";
+import { verlangeOrt, verlangeZusatzrecht, type OrtRecht } from "@/server/access/sicht";
+import { db, type Tx } from "@/server/db";
 import { raeumeDateiAuf } from "./dokumente";
 
 export const UNBEKANNT_PROTOKOLL = "Dieses Übergabeprotokoll gibt es nicht.";
@@ -32,6 +33,20 @@ export function verlangeEntwurfBearbeiten(akteur: Akteur): void {
   if (!darfSchreiben(akteur)) {
     throw new VerbotenFehler("Übergabeprotokolle bearbeiten erst ab der Rolle Bearbeiter (bzw. mit Schreib-Key).");
   }
+}
+
+/**
+ * Eingeschränkte Sicht (Paket „zugang“): Protokolle folgen dem Ort ihres Mietverhältnisses. „zusatz“ ist das Löschen
+ * (heute nur ADMIN, eingeschränkt nur an eigenen Orten).
+ */
+export async function verlangeProtokollOrt(akteur: Akteur, protokollId: string, recht: OrtRecht): Promise<void> {
+  const p = await db.uebergabeprotokoll.findUnique({ where: { id: protokollId }, select: { mietverhaeltnisId: true } });
+  if (!p) {
+    if (recht === "zusatz") await verlangeZusatzrecht(akteur, {}, UNBEKANNT_PROTOKOLL);
+    throw new NichtGefundenFehler(UNBEKANNT_PROTOKOLL);
+  }
+  if (recht === "zusatz") return verlangeZusatzrecht(akteur, p, UNBEKANNT_PROTOKOLL);
+  await verlangeOrt(akteur, p, recht, UNBEKANNT_PROTOKOLL);
 }
 
 /** Sperrt das Protokoll bis Transaktionsende (Änderungen nacheinander, Abschluss nicht überholbar). */

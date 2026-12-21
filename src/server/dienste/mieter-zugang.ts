@@ -1,10 +1,11 @@
 // Mieter-Zugang verwalten (Paket „Mieterzugang“): Einladungslink erzeugen, Passwort zurücksetzen (= neuer Link),
-// sperren, entsperren, entfernen. Nur ADMIN über die Web-Sitzung. Es wird keine E-Mail verschickt; der Link geht
+// sperren, entsperren, entfernen. Nur ADMIN über die Web-Sitzung; eingeschränkte Bearbeiter an eigenen Orten
+// (Zusatzrecht „Mieter-Zugänge einrichten“, Paket „zugang“). Es wird keine E-Mail verschickt; der Link geht
 // genau einmal an die anlegende Person zurück und steht weder im AuditLog noch in Logs.
 
 import { NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
-import { verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { istEingeschraenkt, ladeSicht, verlangeZusatzrecht } from "@/server/access/sicht";
 import { EINLADUNG_GUELTIG_MS, einladungsPfad, erzeugeEinladungsToken } from "@/server/anmeldung/einladungs-token";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { auditEintrag } from "@/server/audit";
@@ -41,8 +42,32 @@ export async function adresseFuerMieterGesperrt(tx: Tx | typeof db, email: strin
 }
 
 /** Zugangsstand je Mieter eines Mietverhältnisses (für die Seite des Mietverhältnisses). */
+/** Zusatzrecht am Mietverhältnis des Mieters (uneingeschränkt: nur ADMIN über die Web-Sitzung). */
+async function verlangeMieterRecht(akteur: Akteur, mieterId: string) {
+  if (!istEingeschraenkt(akteur)) return verlangeZusatzrecht(akteur, {});
+  const m = await db.mieter.findUnique({ where: { id: mieterId }, select: { mietverhaeltnisId: true } });
+  await verlangeZusatzrecht(akteur, m ?? {}, UNBEKANNT);
+}
+
+/**
+ * Eingeschränkte Sicht: Ein Link (Einladung oder Passwort zurücksetzen) setzt das Passwort des Kontos zu dieser Adresse.
+ * Hat das Konto Zugänge zu Mietverhältnissen außerhalb der eigenen Orte, erzeugt den Link nur ein Administrator –
+ * sonst ließe sich über eine geänderte Mieter-Adresse ein fremdes Mieter-Konto übernehmen.
+ */
+async function verlangeKeineFremdenZugaenge(tx: Tx, akteur: Akteur, email: string) {
+  const b = (await ladeSicht(akteur)).bereich;
+  if (!b) return;
+  const fremd = await tx.mieterZugang.count({
+    where: {
+      user: { email: { equals: email, mode: "insensitive" } },
+      mieter: { mietverhaeltnis: { wohnungId: { notIn: [...b.wohnungen.zusatz] } } },
+    },
+  });
+  if (fremd > 0) throw new RegelFehler("Zu dieser Adresse gibt es ein Mieter-Konto mit weiteren Zugängen. Den Link erzeugt ein Administrator.");
+}
+
 export async function listeZugaenge(akteur: Akteur, mietverhaeltnisId: string): Promise<ZugangsStatus[]> {
-  verlangeVerwalten(akteur);
+  await verlangeZusatzrecht(akteur, { mietverhaeltnisId }, "Dieses Mietverhältnis gibt es nicht.");
   const jetzt = new Date();
   const mieter = await db.mieter.findMany({
     where: { mietverhaeltnisId },
@@ -116,7 +141,7 @@ export async function erzeugeMieterEinladung(
   mieterId: string,
   optionen: { zweitenFaktorEntfernen?: boolean } = {},
 ) {
-  verlangeVerwalten(akteur);
+  await verlangeMieterRecht(akteur, mieterId);
   const { token, hash } = erzeugeEinladungsToken();
   return db.$transaction(async (tx) => {
     const m = await sperreMieter(tx, mieterId);
@@ -125,6 +150,7 @@ export async function erzeugeMieterEinladung(
     const email = normalisiereEmail(m.email);
     const gesperrt = await adresseFuerMieterGesperrt(tx, email);
     if (gesperrt) throw new RegelFehler(gesperrt);
+    await verlangeKeineFremdenZugaenge(tx, akteur, email);
     if (optionen.zweitenFaktorEntfernen) {
       if (!m.zugang) throw new RegelFehler("Der zweite Faktor lässt sich nur bei einem bestehenden Zugang entfernen.");
       await entferneZweitenFaktor(tx, akteur, m.id, m.zugang.userId);
@@ -147,7 +173,7 @@ export async function erzeugeMieterEinladung(
 
 /** Sperrt den Zugang: alle Sitzungen des Nutzers enden sofort, offene Links werden ungültig. */
 export async function sperreMieterZugang(akteur: Akteur, mieterId: string) {
-  verlangeVerwalten(akteur);
+  await verlangeMieterRecht(akteur, mieterId);
   return db.$transaction(async (tx) => {
     const m = await sperreMieter(tx, mieterId);
     if (!m.zugang) throw new RegelFehler("Dieser Mieter hat keinen Zugang.");
@@ -164,7 +190,7 @@ export async function sperreMieterZugang(akteur: Akteur, mieterId: string) {
 }
 
 export async function entsperreMieterZugang(akteur: Akteur, mieterId: string) {
-  verlangeVerwalten(akteur);
+  await verlangeMieterRecht(akteur, mieterId);
   return db.$transaction(async (tx) => {
     const m = await sperreMieter(tx, mieterId);
     if (!m.zugang) throw new RegelFehler("Dieser Mieter hat keinen Zugang.");
@@ -180,7 +206,7 @@ export async function entsperreMieterZugang(akteur: Akteur, mieterId: string) {
 
 /** Entfernt einen gesperrten Zugang (danach lassen sich E-Mail ändern oder ein neuer Zugang anlegen). */
 export async function entferneMieterZugang(akteur: Akteur, mieterId: string) {
-  verlangeVerwalten(akteur);
+  await verlangeMieterRecht(akteur, mieterId);
   return db.$transaction(async (tx) => {
     const m = await sperreMieter(tx, mieterId);
     if (!m.zugang) throw new RegelFehler("Dieser Mieter hat keinen Zugang.");

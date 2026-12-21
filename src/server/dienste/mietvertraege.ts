@@ -13,6 +13,7 @@ import { VORLAGE } from "@/lib/mietvertrag/vorlage";
 import { mietsacheKurz, setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
+import { handeltFuer, ladeSicht, verlangeOrt } from "@/server/access/sicht";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
@@ -24,6 +25,13 @@ import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 
 const UNBEKANNT = "Diesen Mietvertragsentwurf gibt es nicht.";
 const ERZEUGT = "Dieser Vertrag ist schon erzeugt und lässt sich nicht mehr ändern. Bitte als neuen Entwurf kopieren.";
+
+/** Eingeschränkte Sicht (Paket „zugang“): Entwürfe folgen dem Ort ihres Mietverhältnisses. */
+async function verlangeEntwurfOrt(akteur: Akteur, id: string, recht: "lesen" | "aendern") {
+  const e = await db.mietvertragsentwurf.findUnique({ where: { id }, select: { mietverhaeltnisId: true } });
+  if (!e) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeOrt(akteur, e, recht, UNBEKANNT);
+}
 
 /** Ab EDITOR und nur über die Web-Oberfläche. */
 function verlangeBearbeiten(akteur: Akteur): void {
@@ -62,6 +70,7 @@ async function vermieterFuer(tx: Tx | typeof db, wohnungId: string) {
 /** Entwürfe und erzeugte Verträge eines Mietverhältnisses, neueste zuerst (ohne Angaben). */
 export async function listeMietvertraege(akteur: Akteur, mietverhaeltnisId: string) {
   verlangeLesen(akteur);
+  await verlangeOrt(akteur, { mietverhaeltnisId }, "lesen", "Dieses Mietverhältnis gibt es nicht.");
   return db.mietvertragsentwurf.findMany({
     where: { mietverhaeltnisId },
     select: {
@@ -80,6 +89,7 @@ export async function listeMietvertraege(akteur: Akteur, mietverhaeltnisId: stri
 /** Entwurf mit Angaben, Mietverhältnis und ob Vermieter-Angaben vorhanden sind (für das Formular). */
 export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
   verlangeBearbeiten(akteur);
+  await verlangeEntwurfOrt(akteur, id, "aendern");
   const e = await db.mietvertragsentwurf.findUnique({
     where: { id },
     include: {
@@ -90,8 +100,10 @@ export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
   const vermieter = await vermieterFuer(db, e.mietverhaeltnis.wohnung.id);
   // Konten zur Wahl im Formular: Vermieter mit IBAN (Eigentümer bzw. Betreiber), ohne weitere Angaben.
+  // Eingeschränkte Sicht: Bankverbindungen nur der Eigentümer, für die die Person handelt.
+  const sicht = await ladeSicht(akteur);
   const konten = vermieter.vermieter
-    .filter((v) => v.iban)
+    .filter((v) => v.iban && (vermieter.quelle !== "eigentuemer" || handeltFuer(sicht, v.id)))
     .map((v) => ({ name: v.name, iban: formatiereIban(v.iban as string), inhaber: v.kontoinhaber ?? v.name, bank: v.bank ?? "" }));
   return { ...e, angaben: leseAngaben(e.angaben), vermieterVorhanden: vermieter.quelle !== "keine", vermieterQuelle: vermieter.quelle, konten };
 }
@@ -103,6 +115,7 @@ export const MELDUNG_STELLPLATZ =
 /** Legt einen Entwurf an, vorbelegt aus Vermieter-Angaben, Wohnobjekt, Wohnung, Mietverhältnis und Mietern. */
 export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisId: string) {
   verlangeBearbeiten(akteur);
+  await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", "Dieses Mietverhältnis gibt es nicht.");
   return db.$transaction(async (tx) => {
     const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: MV_AUSWAHL });
     if (!mv) throw new NichtGefundenFehler("Dieses Mietverhältnis gibt es nicht.");
@@ -163,6 +176,7 @@ async function entwurfZumAendern(tx: Tx, id: string) {
 /** Speichert die Angaben (auch unvollständig); Formatfehler bleiben bis zum Erzeugen erlaubt. */
 export async function aendereMietvertragsentwurf(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeBearbeiten(akteur);
+  await verlangeEntwurfOrt(akteur, id, "aendern");
   const version = pruefeVersion(baseVersion);
   const angaben = leseEingabe(eingabe);
   return db.$transaction(async (tx) => {
@@ -180,6 +194,7 @@ export async function aendereMietvertragsentwurf(akteur: Akteur, id: string, bas
 /** Verwirft einen noch nicht erzeugten Entwurf. */
 export async function verwerfeMietvertragsentwurf(akteur: Akteur, id: string) {
   verlangeBearbeiten(akteur);
+  await verlangeEntwurfOrt(akteur, id, "aendern");
   return db.$transaction(async (tx) => {
     const e = await entwurfZumAendern(tx, id);
     await tx.mietvertragsentwurf.delete({ where: { id } });
@@ -191,6 +206,7 @@ export async function verwerfeMietvertragsentwurf(akteur: Akteur, id: string) {
 /** Kopiert einen Entwurf oder erzeugten Vertrag als neuen Entwurf (aktuelle Vorlage). */
 export async function kopiereMietvertragsentwurf(akteur: Akteur, id: string) {
   verlangeBearbeiten(akteur);
+  await verlangeEntwurfOrt(akteur, id, "aendern");
   return db.$transaction(async (tx) => {
     const alt = await tx.mietvertragsentwurf.findUnique({ where: { id }, select: { mietverhaeltnisId: true, angaben: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
@@ -214,6 +230,7 @@ export async function kopiereMietvertragsentwurf(akteur: Akteur, id: string) {
  */
 export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion: unknown) {
   verlangeBearbeiten(akteur);
+  await verlangeEntwurfOrt(akteur, id, "aendern");
   const version = pruefeVersion(baseVersion);
   const e = await db.mietvertragsentwurf.findUnique({ where: { id }, select: { status: true, version: true, angaben: true, mietverhaeltnisId: true } });
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);

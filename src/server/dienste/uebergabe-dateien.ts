@@ -29,6 +29,7 @@ import {
   unterschriftenZuruecksetzen,
   verlangeAufnahme,
   verlangeEntwurfBearbeiten,
+  verlangeProtokollOrt,
 } from "./uebergabe-gemeinsam";
 import { fotoAngabenSchema, leseRaeume, unterschriftSchema } from "./uebergabe-schemata";
 
@@ -58,6 +59,7 @@ export function pruefeFoto(datei: HochgeladeneDatei): { mimeTyp: string; dateina
  */
 export async function pruefeFotoZiel(akteur: Akteur, protokollId: string, angaben: unknown, dateiname: string) {
   verlangeEntwurfBearbeiten(akteur);
+  await verlangeProtokollOrt(akteur, protokollId, "aendern");
   const a = pruefe(fotoAngabenSchema, angaben);
   if (!/\.(jpe?g|png|webp)$/i.test(dateiname)) throw new EingabeFehler({ dateiname: MELDUNG_NUR_FOTOS });
   const p = await db.uebergabeprotokoll.findUnique({ where: { id: protokollId }, select: { status: true, raeume: true } });
@@ -83,6 +85,7 @@ export async function fuegeUebergabeFotoHinzu(
   herkunft?: Record<string, string>,
 ) {
   verlangeEntwurfBearbeiten(akteur);
+  await verlangeProtokollOrt(akteur, protokollId, "aendern");
   const a = pruefe(fotoAngabenSchema, angaben);
   if (!datei) throw new EingabeFehler({ datei: "Bitte ein Foto auswählen." });
   const { mimeTyp, dateiname } = pruefeFoto(datei);
@@ -140,6 +143,9 @@ export async function fuegeUebergabeFotoHinzu(
 /** Entfernt ein Foto eines Entwurfs; die Datei verschwindet, wenn niemand sonst auf sie verweist. */
 export async function entferneUebergabeFoto(akteur: Akteur, fotoId: string) {
   verlangeAufnahme(akteur);
+  const vorab = await db.protokollFoto.findUnique({ where: { id: fotoId }, select: { protokollId: true } });
+  if (!vorab) throw new NichtGefundenFehler(FOTO_UNBEKANNT);
+  await verlangeProtokollOrt(akteur, vorab.protokollId, "aendern");
   const ergebnis = await db.$transaction(async (tx) => {
     const f = await tx.protokollFoto.findUnique({ where: { id: fotoId }, select: { protokollId: true, sha256: true, dateiname: true } });
     if (!f) throw new NichtGefundenFehler(FOTO_UNBEKANNT);
@@ -175,6 +181,7 @@ function leseUnterschriftBild(bild: string): Uint8Array {
  */
 export async function setzeUnterschrift(akteur: Akteur, protokollId: string, baseVersion: unknown, eingabe: unknown) {
   verlangeAufnahme(akteur);
+  await verlangeProtokollOrt(akteur, protokollId, "aendern");
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(unterschriftSchema, eingabe);
   const inhalt = daten.bild ? leseUnterschriftBild(daten.bild) : null;
@@ -225,6 +232,7 @@ async function lese(sha: string, mimeTyp: string, dateiname: string) {
 /** Foto eines Protokolls (Verwaltung, ab VIEWER). Das Foto muss zum Protokoll gehören. */
 export async function ladeUebergabeFoto(akteur: Akteur, protokollId: string, fotoId: string) {
   verlangeLesen(akteur);
+  await verlangeProtokollOrt(akteur, protokollId, "lesen");
   const f = await db.protokollFoto.findFirst({ where: { id: fotoId, protokollId }, select: { sha256: true, mimeTyp: true, dateiname: true } });
   if (!f) throw new NichtGefundenFehler(FOTO_UNBEKANNT);
   return lese(f.sha256, f.mimeTyp, f.dateiname);
@@ -234,6 +242,7 @@ export async function ladeUebergabeFoto(akteur: Akteur, protokollId: string, fot
 export async function ladeUebergabeUnterschrift(akteur: Akteur, protokollId: string, rolle: string) {
   verlangeLesen(akteur);
   if (rolle !== "vermieter" && rolle !== "mieter") throw new NichtGefundenFehler(UNBEKANNT_PROTOKOLL);
+  await verlangeProtokollOrt(akteur, protokollId, "lesen");
   const p = await db.uebergabeprotokoll.findUnique({
     where: { id: protokollId },
     select: { unterschriftVermieterSha: true, unterschriftMieterSha: true },

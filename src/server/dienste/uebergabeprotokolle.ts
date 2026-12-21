@@ -10,7 +10,8 @@ import { heute } from "@/lib/datum";
 import { fehltZumAbschluss, raumVorschlag, raumZuordnung, schluesselVorschlag, type Zaehlerangabe } from "@/lib/uebergabe";
 import { brauchtNotiz, MELDUNG_NIEDRIGER, ZAEHLER_ART_BEZEICHNUNG, type ZaehlerArt } from "@/lib/zaehler";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
+import { verlangeLesen } from "@/server/access/pruefen";
+import { verlangeOrt } from "@/server/access/sicht";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
@@ -24,6 +25,7 @@ import {
   unterschriftenZuruecksetzen,
   verlangeAufnahme,
   verlangeEntwurfBearbeiten,
+  verlangeProtokollOrt,
 } from "./uebergabe-gemeinsam";
 import {
   leseRaeume,
@@ -47,6 +49,7 @@ export async function listeUebergabeprotokolle(akteur: Akteur, mietverhaeltnisId
   verlangeLesen(akteur);
   const mv = await db.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: { id: true } });
   if (!mv) throw new NichtGefundenFehler(MV_UNBEKANNT);
+  await verlangeOrt(akteur, { mietverhaeltnisId }, "lesen", MV_UNBEKANNT);
   const liste = await db.uebergabeprotokoll.findMany({
     where: { mietverhaeltnisId },
     select: {
@@ -100,6 +103,7 @@ async function perKeyEingetragen(ids: string[]): Promise<Map<string, PerKeyEinge
  */
 export async function holeUebergabeprotokoll(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
+  await verlangeProtokollOrt(akteur, id, "lesen");
   const p = await ladeProtokoll({ id });
   return { ...p, perKey: (await perKeyEingetragen([p.id])).get(p.id) ?? null };
 }
@@ -176,6 +180,7 @@ export async function legeUebergabeprotokollAn(akteur: Akteur, mietverhaeltnisId
   verlangeEntwurfBearbeiten(akteur);
   const daten = pruefe(neuesProtokollSchema, eingabe);
   const inhalt = pruefe(protokollInhaltSchema, eingabe);
+  await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
   return db.$transaction(async (tx) => {
     const mv = await tx.mietverhaeltnis.findUnique({
       where: { id: mietverhaeltnisId },
@@ -254,6 +259,7 @@ export async function aendereUebergabeprotokoll(akteur: Akteur, id: string, base
   verlangeEntwurfBearbeiten(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(protokollAenderungSchema, eingabe);
+  await verlangeProtokollOrt(akteur, id, "aendern");
   const ergebnis = await db.$transaction(async (tx) => {
     const alt = await entwurfZumAendern(tx, id, version);
     const data: Prisma.UebergabeprotokollUpdateInput = {};
@@ -353,6 +359,7 @@ async function pdfZumAbschluss(id: string, version: number, abgeschlossenAm: Dat
  */
 export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersion: unknown, papierEingabe?: unknown) {
   verlangeAufnahme(akteur);
+  await verlangeProtokollOrt(akteur, id, "aendern");
   const version = pruefeVersion(baseVersion);
   const papier = papierEingabe === undefined || papierEingabe === null ? null : pruefe(papierSchema, papierEingabe);
   const abgeschlossenAm = new Date();
@@ -435,6 +442,7 @@ export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersi
 /** Verwirft einen Entwurf samt Fotos (ab EDITOR, Web-Sitzung). Abgeschlossene löscht nur ein ADMIN. */
 export async function verwerfeUebergabeEntwurf(akteur: Akteur, id: string) {
   verlangeAufnahme(akteur);
+  await verlangeProtokollOrt(akteur, id, "aendern");
   const { hashes, mietverhaeltnisId } = await db.$transaction(async (tx) => {
     await sperreProtokoll(tx, id);
     const p = await tx.uebergabeprotokoll.findUniqueOrThrow({ where: { id }, include: { fotos: { select: { sha256: true } } } });
@@ -456,7 +464,7 @@ export async function verwerfeUebergabeEntwurf(akteur: Akteur, id: string) {
 
 /** Löscht ein Protokoll (auch abgeschlossen) mit seinen Ständen, Fotos und Dateien: nur ADMIN über die Web-Sitzung. */
 export async function loescheUebergabeprotokoll(akteur: Akteur, id: string) {
-  verlangeVerwalten(akteur);
+  await verlangeProtokollOrt(akteur, id, "zusatz");
   const { hashes, mietverhaeltnisId } = await db.$transaction(async (tx) => {
     await sperreProtokoll(tx, id);
     const p = await tx.uebergabeprotokoll.findUniqueOrThrow({ where: { id }, include: { fotos: { select: { sha256: true } } } });
