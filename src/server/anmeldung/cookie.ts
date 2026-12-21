@@ -1,5 +1,6 @@
 // Sitzungs-Cookie und Absender der Anfrage (nur in Seiten, Server Actions und Route-Handlern verwenden).
 
+import { absenderAus } from "@/server/absender";
 import { cookies, headers } from "next/headers";
 import { sitzungsCookieName } from "./test-anmeldung";
 
@@ -24,11 +25,9 @@ export async function leseSitzungsToken(): Promise<string | null> {
 }
 
 /**
- * Absender einer Anfrage für Begrenzungen: erste Adresse aus X-Forwarded-For (hinter dem Reverse-Proxy),
- * sonst X-Real-IP, sonst „unbekannt“. Ohne Proxy ist der Kopf fälschbar; die Sperre je Konto gilt trotzdem.
+ * Absender einer Anfrage für Begrenzungen: letzter Eintrag aus X-Forwarded-For (genau ein eigener Reverse-Proxy
+ * davor), sonst X-Real-IP, sonst „unbekannt“ – Regel in `src/server/absender.ts`.
  */
 export async function absender(): Promise<string> {
-  const h = await headers();
-  const weitergeleitet = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return (weitergeleitet || h.get("x-real-ip") || "unbekannt").slice(0, 64);
+  return absenderAus(await headers());
 }

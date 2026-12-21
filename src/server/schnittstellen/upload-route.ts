@@ -9,6 +9,7 @@
 //   für jedes Token; zusätzlich eine Anfragegrenze je Absender;
 // - nie das Token in Logs oder Antworten. Bewusst ohne next/* – Tests rufen den Handler direkt auf.
 
+import { absenderAus } from "@/server/absender";
 import { AnfrageZuGrossFehler, EingabeFehler, VerbotenFehler } from "@/server/access/fehler";
 import { loeseUploadAdresseEin, UploadAdresseUnbekanntFehler } from "@/server/dienste/upload-adressen";
 import { fremdeHerkunft } from "@/server/herkunft";
@@ -36,10 +37,9 @@ function mitKopf(r: Response): Response {
   return r;
 }
 
-/** Absender wie bei der Anmeldung: erste Adresse aus X-Forwarded-For, sonst X-Real-IP. */
+/** Absender wie bei der Anmeldung (`src/server/absender.ts`). */
 function absender(request: Request): string {
-  const weitergeleitet = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return (weitergeleitet || request.headers.get("x-real-ip") || "unbekannt").slice(0, 64);
+  return absenderAus(request.headers);
 }
 
 const unbekannt = () => json(404, { fehler: new UploadAdresseUnbekanntFehler().message });
