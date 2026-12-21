@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { Filter } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { akteurFuerSeite } from "@/server/access/akteur";
+import { istEingeschraenkt } from "@/server/access/sicht";
 import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { listeOrte } from "@/server/dienste/dokumente";
 import { listeRegeln } from "@/server/dienste/email-regeln";
@@ -42,6 +44,8 @@ function zielWert(r: Regel): string {
 
 export default async function RegelnSeite() {
   const akteur = await akteurFuerSeite();
+  // Regeln wirken auf alle Postfächer: für eingeschränkte Sicht gibt es die Seite nicht (Paket „zugang“).
+  if (istEingeschraenkt(akteur)) notFound();
   const schreiben = darfSchreiben(akteur);
   const loeschen = darfUnterangabeLoeschen(akteur);
   const [regeln, orte, hvs] = await Promise.all([

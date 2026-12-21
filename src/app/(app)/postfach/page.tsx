@@ -12,6 +12,7 @@ import { leseDatum } from "@/lib/datum";
 import { leseOrt } from "@/lib/dokument-ort";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
+import { istEingeschraenkt } from "@/server/access/sicht";
 import { listeOrte } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 
@@ -64,10 +65,13 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
                 Bereinigen
               </Link>
             )}
-            <Link href="/postfach/regeln" className={buttonKlassen("sekundaer", "klein")}>
-              <Settings2 aria-hidden />
-              Regeln
-            </Link>
+            {/* Regeln wirken auf alle Postfächer: für eingeschränkte Sicht gesperrt (Paket „zugang“). */}
+            {!istEingeschraenkt(akteur) && (
+              <Link href="/postfach/regeln" className={buttonKlassen("sekundaer", "klein")}>
+                <Settings2 aria-hidden />
+                Regeln
+              </Link>
+            )}
           </>
         }
       />
