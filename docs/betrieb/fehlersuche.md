@@ -31,9 +31,13 @@ curl -s http://127.0.0.1:3000/api/health
 
 | Antwort | Bedeutung |
 |---|---|
-| `{"status":"ok","datenbank":true,…}` (200) | App läuft, Datenbank erreichbar |
-| `{"status":"fehler","datenbank":false,…}` (503) | Datenbank nicht erreichbar — Dienst `db` und `POSTGRES_PASSWORD` prüfen |
+| `{"status":"ok"}` (200) | App läuft, Datenbank erreichbar |
+| `{"status":"fehler"}` (503) | Datenbank nicht erreichbar — Dienst `db` und `POSTGRES_PASSWORD` prüfen |
 | keine Antwort | Dienst `app` läuft nicht oder `APP_PORT` ist ein anderer |
+
+Die Antwort nennt bewusst keine Version und keine Einzelheiten (sie ist ohne Anmeldung abrufbar, bis 0.2.40 enthielt
+sie `datenbank` und `version`). Die laufende Version steht nach der Anmeldung in der Oberfläche (Seitenleiste und
+**Hilfe**).
 
 Die Reihenfolge beim Start ist fest: `db` → `backup` (erster Dump) → `app` (Migrationen, dann App) → `worker`.
 Hängt einer, ist der davor die Ursache.
@@ -54,11 +58,15 @@ Hängt einer, ist der davor die Ursache.
 
 ## Datenordner und Rechte
 
-`app` und `worker` starten als root, übereignen `${DATA_ROOT}/app` der uid 1001 und laufen dann als Nutzer `immo`.
+`app` und `worker` starten als root, übereignen `${DATA_ROOT}/app` der uid 1001 und laufen dann als Nutzer `immo`;
+`backup` übereignet `${DATA_ROOT}/backups` der uid 1001 und läuft ebenfalls als uid 1001
+([sicherung.md](sicherung.md#rechte-und-ordner)).
 
 | Fehlerbild | Ursache | Abhilfe |
 |---|---|---|
 | Log `[start] FEHLER: uid 1001 kann nicht in /srv/data/app schreiben` | ACLs (Synology) oder ein Netzlaufwerk ohne `chown`. | Auf der Synology die ACL des Ordners entfernen bzw. Schreibrecht für uid 1001 geben; Netzlaufwerke (SMB/NFS mit `root_squash`) meiden. |
+| Log `[backup] FEHLER: /srv/data/app/.backup ist kein Ordner (Link?)` | `${DATA_ROOT}/app/.backup` wurde durch einen Link oder eine Datei ersetzt. | Den Eintrag auf dem Host löschen (`rm ${DATA_ROOT}/app/.backup`), Stack neu starten; die Dienste legen den Ordner neu an. Wer hat ihn ersetzt? |
+| `backup` endet sofort, Log „Operation not permitted“ bei `chown` | Dateisystem von `${DATA_ROOT}` ohne `chown` (Netzlaufwerk, ACLs). | Wie oben: `DATA_ROOT` auf ein lokales Linux-Dateisystem legen. |
 | `db` startet nicht: „data directory has wrong ownership“ / „invalid permissions“ | `${DATA_ROOT}` liegt auf einem Dateisystem ohne Unix-Rechte. | `DATA_ROOT` auf ein lokales Linux-Dateisystem legen. |
 | Hochgeladene Dokumente lassen sich nach einer Wiederherstellung nicht öffnen | Datenordner älter als der Dump oder fehlt. | [sicherung.md](sicherung.md#reihenfolge-und-zusammenpassen). |
 

@@ -18,11 +18,27 @@ flowchart LR
 | Ziel `http://<APP_BIND>:<APP_PORT>` (ohne `https://`) | Die App lauscht nur auf HTTP. | 502 Bad Gateway. |
 | **Große Anfragen** erlauben: 60 MB für `/api/teilen`, sonst 30 MB | Teilen-Ziel der installierten App (mehrere Dateien), Upload von Dokumenten bis 25 MB | Hochladen oder Teilen bricht ab, oft mit 502 oder 413. |
 | Antworten **nicht puffern oder umschreiben** | `/api/mcp` antwortet als Datenstrom | MCP-Clients warten oder brechen ab. |
-| Den **Host** erhalten, `X-Forwarded-Proto: https` und `X-Forwarded-For` setzen | Auth.js, Weiterleitungen | Weiterleitungen auf die interne Adresse, Anmeldung scheitert. |
+| Den **Host** erhalten, `X-Forwarded-Proto: https` und `X-Forwarded-For` setzen | Auth.js, Weiterleitungen; Absender für Versuchsgrenzen (Anmeldung, Einladungen) und AuditLog | Weiterleitungen auf die interne Adresse, Anmeldung scheitert; Versuchsgrenzen zählen alle Anfragen als einen Absender. |
 | `Origin`, `Cookie`, `Authorization` und die `Sec-Fetch-*`-Kopfzeilen unverändert weiterreichen | Herkunftsprüfung von MCP, Teilen-Ziel und Gmail-Rückruf; REST und MCP melden sich mit `Authorization` an | Anfragen werden abgelehnt (403 bzw. 401). |
 
 Die App braucht eine **eigene Adresse** (Domain oder Subdomain), zum Beispiel `https://immo.example.de`; unter einem
 Unterpfad funktioniert sie nicht.
+
+## Genau ein Reverse Proxy davor (`X-Forwarded-For`)
+
+Die App nimmt als Absender einer Anfrage den **letzten** Eintrag von `X-Forwarded-For` (seit haertung2; vorher den
+ersten). Davon hängen die Versuchsgrenzen (Anmeldung mit Passwort, Einladungen, Upload-Adressen) und die Adresse im
+AuditLog ab. Der letzte Eintrag ist der einzige, den nicht der Client selbst schreibt: Ein Proxy hängt die Adresse,
+von der er die Anfrage bekommen hat, hinten an; was davor steht, kann jeder Browser frei mitschicken.
+
+Das setzt voraus: **Vor der App steht genau ein eigener Reverse Proxy**, und dieser hängt die Adresse seines
+Gegenübers an (oder setzt sie allein). Die App selbst ist nur über diesen Proxy erreichbar (`APP_BIND`, Firewall).
+
+| Aufbau | Was zu tun ist |
+|---|---|
+| Caddy, nginx, Synology oder Traefik direkt vor der App (üblich) | nichts außer den Beispielen unten; der letzte Eintrag ist die Adresse des Browsers |
+| Ein weiterer Proxy davor (z. B. Cloudflare, ein zweiter Proxy im LAN) | Der eigene Proxy muss den Eintrag des vorderen Proxys auflösen und nur noch die echte Adresse weitergeben, siehe [Caddy hinter Cloudflare](#caddy-hinter-einem-weiteren-proxy-z-b-cloudflare). Sonst sieht die App als Absender immer den vorderen Proxy: alle Anfragen teilen sich eine Versuchsgrenze. |
+| Kein Proxy, App direkt im LAN (`APP_BIND` auf LAN-Adresse, nur zum Ausprobieren) | Ohne `X-Forwarded-For` gilt die Verbindung selbst; ein Client im LAN könnte die Kopfzeile aber selbst setzen. Nicht für den Betrieb. |
 
 ## Die Variablen dazu
 
@@ -66,6 +82,44 @@ Ohne `request_body` hat Caddy keine Größengrenze. **Caddy in Docker:** `127.0.
 selbst — `APP_BIND` auf die LAN-Adresse des Hosts setzen und diese als Ziel nehmen oder Caddy mit
 `network_mode: host` betreiben.
 
+**`X-Forwarded-For` bei Caddy:** Der Standard passt. Caddy vertraut ohne `trusted_proxies` keinem Gegenüber, verwirft
+ein vom Client mitgeschicktes `X-Forwarded-For` und setzt die Kopfzeile allein auf die Adresse des Gegenübers. Die App
+sieht damit genau einen Eintrag, die Adresse des Browsers. `trusted_proxies` nur setzen, wenn wirklich ein weiterer
+Proxy davor steht (nächster Abschnitt).
+
+### Caddy hinter einem weiteren Proxy (z. B. Cloudflare)
+
+Steht vor Caddy noch ein Proxy, ist das Gegenüber von Caddy dieser Proxy. Damit die App die Adresse des Browsers
+sieht, muss Caddy dem vorderen Proxy vertrauen und dessen Angabe übernehmen. Mit `trusted_proxies` behält Caddy die
+mitgeschickte Kopfzeile aber bei und hängt die Adresse des vorderen Proxys an — der letzte Eintrag wäre dann der
+vordere Proxy. Deshalb die Kopfzeile zusätzlich auf die ermittelte Client-Adresse `{client_ip}` setzen (ein Eintrag):
+
+```caddy
+{
+    servers {
+        # Nur die Adressbereiche des vorderen Proxys, nie 0.0.0.0/0 oder private_ranges, wenn auch andere
+        # Rechner Caddy direkt erreichen können. Cloudflare: https://www.cloudflare.com/ips/ (Liste aktuell halten
+        # oder das Modul caddy-cloudflare-ip nutzen).
+        trusted_proxies static 173.245.48.0/20 103.21.244.0/22 2400:cb00::/32
+        # Bei Cloudflare zuverlässiger als X-Forwarded-For:
+        client_ip_headers CF-Connecting-IP X-Forwarded-For
+    }
+}
+
+immo.example.de {
+    request_body {
+        max_size 60MB
+    }
+    reverse_proxy 127.0.0.1:3000 {
+        header_up X-Forwarded-For {client_ip}
+    }
+}
+```
+
+Wichtig: Caddy darf dann **nur** über den vorderen Proxy erreichbar sein (Firewall), sonst kann jeder eine Adresse
+vortäuschen. Hinter zwei oder mehr Proxys gilt dasselbe für jeden davon; am Ende muss bei der App der letzte Eintrag
+die Adresse des Browsers sein.
+
 ## Pfade mit Token nicht protokollieren
 
 Zwei Arten von Adressen enthalten ein geheimes Token im Pfad: `/api/mcp/upload/<token>` (einmalige Upload-Adresse
@@ -107,7 +161,8 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # Nur die Adresse des Gegenübers, nicht anhängen: Die App nimmt den letzten Eintrag als Absender.
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_buffering off;
     }
 }
@@ -120,15 +175,20 @@ server {
 3. Ziel: Protokoll **HTTP**, Hostname `localhost`, Port `3000` (bzw. der gewählte `APP_PORT`).
 4. Zertifikat für den Hostnamen unter **Sicherheit → Zertifikat** zuweisen.
 
+Der Proxy der Synology hängt die Adresse des Gegenübers an `X-Forwarded-For` an; der letzte Eintrag ist damit die
+Adresse des Browsers. Steht noch ein Proxy davor (z. B. ein Router mit eigenem Proxy), gilt der Abschnitt
+[Genau ein Reverse Proxy davor](#genau-ein-reverse-proxy-davor-x-forwarded-for).
+
 ## Traefik
 
 `Host` und `X-Forwarded-*` gehen ohne Zusatz durch; ein Router auf den Dienst `app` (Port 3000 im Container, oder
 `APP_BIND:APP_PORT` auf dem Host) genügt. Wer eine Middleware mit Größengrenze vorschaltet, muss die Größen oben
-berücksichtigen.
+berücksichtigen. Traefik verwirft ohne `forwardedHeaders.trustedIPs` mitgeschickte `X-Forwarded-*`-Kopfzeilen und
+setzt die Adresse des Gegenübers; `forwardedHeaders.insecure` nicht einschalten.
 
 ## Prüfen
 
-1. `curl -s http://127.0.0.1:3000/api/health` auf dem Host → `{"status":"ok","datenbank":true,…}`. Antwortet das
+1. `curl -s http://127.0.0.1:3000/api/health` auf dem Host → `{"status":"ok"}`. Antwortet das
    nicht, liegt es am Stack, nicht am Proxy.
 2. `curl -sI https://immo.example.de/anmelden` → Status 200.
 3. Anmelden, ein Dokument mit einigen MB hochladen und vom Handy eine Datei teilen. Ein 502 oder 413 heißt:

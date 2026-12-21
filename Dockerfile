@@ -5,7 +5,9 @@
 # Schema-Engine und die Migrationen. Keine .env, keine Geheimnisse: alle Werte kommen zur Laufzeit aus der Umgebung.
 # Gebaut von GitHub Actions (.github/workflows/images.yml); lokal: docker-compose.build.yml.
 
-FROM node:24-alpine AS basis
+# Basis-Image mit Tag und Digest (Multi-Arch-Index): derselbe Bau liefert dasselbe Image; Dependabot (docker) hebt
+# den Digest wöchentlich an (docs/betrieb/abhaengigkeiten.md).
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS basis
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -49,7 +51,7 @@ RUN node node_modules/prisma/build/index.js validate --config prisma.config.ts
 # ---------------------------------------------------------------------------
 # Laufzeit
 # ---------------------------------------------------------------------------
-FROM node:24-alpine AS laufzeit
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS laufzeit
 # su-exec: docker/entrypoint.sh wechselt nach dem Vorbereiten des Datenordners zum Nutzer immo.
 RUN apk add --no-cache libc6-compat su-exec
 # Texterkennung (Paket „ocr“): tesseract mit deutschen Sprachdaten und Lage-Erkennung (osd) sowie pdftoppm/pdfinfo

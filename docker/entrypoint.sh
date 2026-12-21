@@ -6,11 +6,12 @@
 #   entrypoint.sh worker   Umgebung prüfen, Datenordner vorbereiten, auf die Datenbank warten, Worker starten
 #   entrypoint.sh <befehl> beliebigen Befehl ausführen (Fehlersuche)
 #
-# Rechte: Startet der Container als root (Standard im Stack), legt das Skript DATA_DIR samt files/ und .backup/ an,
-# übereignet alles uid 1001 (Nutzer "immo"), prüft, dass uid 1001 schreiben kann, und startet sich dann selbst als
-# "immo" neu (su-exec) — App und Worker laufen nie als root. Startet er schon als "immo" (docker run --user),
-# entfällt dieser Teil. app und worker dürfen gleichzeitig starten: mkdir -p/chown sind wiederholbar, der
-# Schreibtest nutzt eine eigene Datei je Prozess.
+# Rechte: Startet der Container als root (Standard im Stack), übereignet das Skript DATA_DIR samt Inhalt uid 1001
+# (Nutzer "immo"), legt als uid 1001 files/ und .backup/ an, prüft, dass uid 1001 schreiben kann, und startet sich
+# dann selbst als "immo" neu (su-exec) — App und Worker laufen nie als root. Der Stack lässt dem Container nur die
+# Fähigkeiten CHOWN, DAC_READ_SEARCH, SETUID und SETGID (dazu KILL für docker-init); nach su-exec hat der Prozess
+# keine mehr. Startet er schon als "immo" (docker run --user), entfällt dieser Teil. app und worker dürfen gleichzeitig starten:
+# mkdir -p/chown sind wiederholbar, der Schreibtest nutzt eine eigene Datei je Prozess.
 #
 # Schlägt Prüfen/Vorbereiten/Warten/Sicherung/Migration fehl, beendet sich der Container mit 1 — nie eine App auf
 # halb migriertem Schema. RUN_MIGRATIONS=false überspringt die Migrationen (nur zur Fehlersuche).
@@ -46,12 +47,14 @@ case "$role" in
 esac
 
 if [ "$(id -u)" = "0" ]; then
-  mkdir -p "$DATA_DIR/files" "$DATA_DIR/.backup"
-  # Alles, was nicht uid 1001 gehört: beim ersten Start der Ordner selbst, nach einer Wiederherstellung (als root
-  # kopiert) die Dateien, sonst nichts.
-  find "$DATA_DIR" ! -user "$APP_UID" -exec chown -h "$APP_UID:$APP_GID" {} +
+  # root übereignet nur (CHOWN; DAC_READ_SEARCH für fremde Ordner mit 700), alles Anlegen und der Schreibtest laufen
+  # schon als uid 1001 — so braucht der Container kein DAC_OVERRIDE (docker-compose.yml, cap_add).
+  [ -d "$DATA_DIR" ] || mkdir -p "$DATA_DIR"
+  # Alles, was nicht uid 1001 gehört: beim ersten Start der Ordner selbst (legt Docker als root an), nach einer
+  # Wiederherstellung (als root kopiert) die Dateien, sonst nichts. -h: Links werden nie verfolgt.
+  find "$DATA_DIR" -xdev ! -user "$APP_UID" -exec chown -h "$APP_UID:$APP_GID" {} +
   probe="$DATA_DIR/.schreibtest-$(hostname)-$$"
-  if ! su-exec "$APP_UID:$APP_GID" sh -c 'touch "$1" && rm -f "$1"' sh "$probe"; then
+  if ! su-exec "$APP_UID:$APP_GID" sh -c 'mkdir -p "$1/files" "$1/.backup" && touch "$2" && rm -f "$2"' sh "$DATA_DIR" "$probe"; then
     err "FEHLER: uid $APP_UID kann nicht in $DATA_DIR schreiben (ACLs oder Netzlaufwerk ohne chown?)."
     ls -lnd "$DATA_DIR" >&2 || true
     exit 1
