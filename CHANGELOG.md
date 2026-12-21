@@ -2,6 +2,32 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (zugang)
+
+Eigener Zugang für Eigentümer (Teil 2 der Eigentümer): Personen mit eingeschränkter Sicht sehen nur eigene und
+freigegebene Objekte.
+
+- **Zugriff je Person** (Einstellungen › Zugang › Zugriff, nur Administratoren): „alles“ wie bisher oder
+  „eingeschränkt“ mit den Eigentümern, für die die Person handelt, und Freigaben einzelner Wohnobjekte zum Lesen oder
+  Bearbeiten; schon beim Einladen wählbar, mit Zusammenfassung „sieht 3 Objekte: …“. Am Eigentümer „Personen mit
+  Zugang“, am Wohnobjekt „Wer sieht dieses Objekt“. Wirkt ab der nächsten Anfrage, auch für API-Keys.
+- **Bereich:** Einheiten mit Anteil eines eigenen Eigentümers, Einträge am Objekt bei Eigentum am Objekt, freigegebene
+  Objekte ganz; gehören in einem Objekt nur einzelne Einheiten, ist es eine Hülle (Stammdaten, Hausverwaltung,
+  Kontakte, Energieausweis). Alles andere verhält sich wie nicht vorhanden – in allen Diensten, Seiten, REST und MCP,
+  in Listen, Summen, Übersicht, Suche, Steuer-Report, Jahresmappe und Export.
+- **Rechte:** Rolle als Obergrenze; ändern an eigenen und zum Bearbeiten freigegebenen Orten; an eigenen Orten
+  zusätzlich löschen (nicht das Wohnobjekt), Mieter-Zugänge, KI-Auswertung und ein eigenes Gmail-Postfach (Konto;
+  nur Post zu Adressen der eigenen Objekte, ohne Regeln). Neue Wohnobjekte gehören zu 100 % dem eigenen Eigentümer.
+  E-Mail-Regeln bleiben für eingeschränkte Personen gesperrt. Keine Übernahme fremder Mieter-Konten über Links.
+- **Oberfläche:** Knöpfe nach dem Recht am Ort (nur-lesen-Objekte ohne Bearbeiten), Konto „Ihr Zugriff“, Hilfe
+  „Eingeschränkter Zugriff“. Test-Anmeldung zusätzlich als eingeladene Person (gleiche Schranke); Beispieldaten mit
+  einer eingeschränkten Person für „Bernd Beispiel“.
+- **Datenmodell** (Migration `zugang`, rein ergänzend): `Einladung.eingeschraenkt`, `EinladungEigentuemer`,
+  `ObjektFreigabe`, `Email.abgerufenVonId`. Datenschutzerklärung (Fassung 7): Eigentümer und Miteigentümer mit eigenem
+  Zugang.
+- **Tests:** Vollständigkeits-Test aller Dienstfunktionen mit fremden Daten, REST über die Arten-Registry und alle
+  MCP-Werkzeuge mit dem Key einer eingeschränkten Person, Positiv-Tests, Browser-Schritt.
+
 ## 0.2.39 – 21.12.2026
 
 Mehrere Eigentümer bzw. Vermieter: Immobilien Dritter mitverwalten, Miteigentum in Prozent (Teil 1; der Zugang für

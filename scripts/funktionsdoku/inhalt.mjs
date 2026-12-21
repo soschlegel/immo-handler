@@ -33,6 +33,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Zähler je Wohnung mit Ständen und berechnetem Verbrauch.",
       "Neben Wohnungen auch Häuser (in einer WEG oder selbstständig, in einem Schritt angelegt) und Stellplätze; selbst genutzte Zeiträume werden getrennt von Mietverhältnissen erfasst und zählen nicht zum Steuer-Report für Vermietung.",
       "Mehrere Eigentümer, auch für Immobilien Dritter (etwa der Eltern): Anteile in Prozent je Haus oder je Wohnung, die Eigentümer stehen als Vermieter in Mietvertrag, Exposé und Mieterbereich; Listen, Finanzen und Steuer-Report lassen sich je Eigentümer filtern und anteilig rechnen.",
+      "Eigener Zugang für Eigentümer und Miteigentümer: Sie sehen und pflegen nur ihre eigenen Objekte und einzeln freigegebene (je Objekt nur lesen oder auch bearbeiten); an eigenen Objekten dürfen sie auch löschen, Mieter-Zugänge einrichten, die KI-Auswertung nutzen und ihr eigenes Gmail-Postfach verbinden. Alles andere bleibt für sie unsichtbar – auch in Suche, Summen und Exporten.",
     ]);
     s.bild("wohnobjekt", 430);
   });

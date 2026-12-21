@@ -461,3 +461,47 @@ test("Mieter setzt sein Passwort, meldet sich an und sieht seine Mieteransicht",
     await ctx.close();
   }
 });
+
+test("Admin richtet eine Person mit eingeschränkter Sicht ein; sie sieht nur ihr Objekt, ein fremdes gibt 404", async ({ page, browser, baseURL }) => {
+  await alsAdmin(page);
+  const email = `eva-${lauf}@example.com`;
+  // Adresse des fremden Hauses (aus dem Schritt „selbstständiges Haus“) für den direkten Aufruf
+  await page.goto("/wohnobjekte");
+  const fremd = await page.getByRole("link", { name: new RegExp(hausName) }).first().getAttribute("href");
+  expect(fremd).toMatch(/^\/wohnobjekte\//);
+
+  await page.goto("/einstellungen/zugang");
+  await page.getByRole("button", { name: "Person einladen" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Person einladen" });
+  await feld(dialog, "E-Mail-Adresse").fill(email);
+  await feld(dialog, "Rolle").selectOption({ label: "Bearbeiter" });
+  await feld(dialog, "Zugriff").selectOption({ value: "ja" });
+  await dialog.getByRole("button", { name: "Freischalten", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const zeile = page.getByRole("row").filter({ hasText: email });
+  await expect(zeile).toContainText("eingeschränkt");
+  await zeile.getByRole("link", { name: "Zugriff" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: email })).toBeVisible();
+  await page.getByLabel(`Vera Eigen ${lauf}`).check();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(new RegExp(`sieht 1 Objekt: ${objektName} \\(eigen\\)`)).first()).toBeVisible();
+
+  // Die Person meldet sich an (Test-Anmeldung mit derselben Schranke) und sieht nur ihr Objekt.
+  const kontext = await browser.newContext({ baseURL });
+  const person = await kontext.newPage();
+  await person.goto("/anmelden");
+  await person.getByLabel("Test-Adresse").fill(email);
+  await person.getByRole("button", { name: "Als Testperson anmelden" }).click();
+  await expect(person).toHaveURL((u) => u.pathname === "/");
+  await person.goto("/wohnobjekte");
+  await expect(person.getByRole("link", { name: new RegExp(objektName) }).first()).toBeVisible();
+  await expect(person.getByRole("link", { name: new RegExp(hausName) })).toHaveCount(0);
+  await expect(person.getByRole("link", { name: /Lindenhof/ })).toHaveCount(0);
+  const antwort = await person.goto(fremd as string);
+  expect(antwort?.status()).toBe(404);
+  await person.goto("/konto");
+  await expect(person.getByText(/Sie sehen 1 Objekt/)).toBeVisible();
+  await kontext.close();
+});

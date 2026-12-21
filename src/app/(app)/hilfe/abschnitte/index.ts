@@ -10,6 +10,7 @@ import { Belege } from "./belege";
 import { BestandErfassen } from "./bestand-erfassen";
 import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
 import { Eigentuemer } from "./eigentuemer";
+import { EingeschraenkterZugang } from "./eingeschraenkter-zugang";
 import { EmailsGmail } from "./emails-gmail";
 import { Expose } from "./expose";
 import { Finanzen } from "./finanzen";
@@ -46,6 +47,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   ZaehlerUebergabe,
   Mietvertrag,
   Personen,
+  EingeschraenkterZugang,
   KiEinrichten,
   ApiKeys,
   Rechtliches,
