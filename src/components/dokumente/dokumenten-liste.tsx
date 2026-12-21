@@ -2,6 +2,7 @@ import { Download, FileImage, FileText } from "lucide-react";
 import Link from "next/link";
 import { legeDokumentAnAktion } from "@/app/(app)/dokumente/aktionen";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { istRolle, nachRolleSortiert, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
@@ -22,6 +23,7 @@ export interface DokumentZeile {
   kiStatus: string;
   fuerMieter?: boolean;
   abrechnungsRolle?: string | null;
+  notiz?: string | null;
   erstelltAm: Date;
 }
 
@@ -102,6 +104,7 @@ export function DokumentenListe({
                             {d.fuerMieter && <Abzeichen ton="akzent">{freigabeBezeichnung(ort.art)}</Abzeichen>}
                           </span>
                         )}
+                        {d.notiz && <Klapptext text={d.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
                       </div>
                     </div>
                   </Zelle>

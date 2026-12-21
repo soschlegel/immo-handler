@@ -3,6 +3,7 @@ import Link from "next/link";
 import { aendereBuchungAktion, loescheBuchungAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
@@ -135,7 +136,7 @@ export function BuchungsListe({
                     </Abzeichen>
                   )}
                 </span>
-                {b.beschreibung && <span className="block break-words text-gedaempft">{b.beschreibung}</span>}
+                {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
                 <span className="block text-xs text-gedaempft sm:hidden">{formatiereDatum(b.datum)}</span>
                 {mitOrt && (
                   <Link href={ortHref(b)} className={cn("block text-xs text-gedaempft underline-offset-4 hover:underline", "lg:hidden")}>

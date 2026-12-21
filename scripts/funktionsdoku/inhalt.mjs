@@ -164,6 +164,7 @@ export function schreibeInhalt(s, { version, stand }) {
           [
             "Teilen an die App: Ein PDF oder Foto aus einer anderen App landet per Teilen-Menü direkt im Eingang (Android).",
             "Übergabeprotokoll vor Ort aufnehmen, mit Kamera und Unterschrift.",
+            "Lange Beschreibungen und Notizen in Listen sind auf drei Zeilen gekürzt und lassen sich mit „mehr anzeigen“ aufklappen.",
             "Helles und dunkles Erscheinungsbild.",
           ],
           textBreite,

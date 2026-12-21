@@ -69,6 +69,8 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Was an einen KI-Endpunkt geht (Datei, ausgelesener oder erkannter Text), entscheidet nur `planeKiSenden` (`src/lib/ki-grundlage.ts`); neue Dateitypen dort und beim Aufbau der Anfrage (`baueInhalt`/`dateiBlock`) gleich behandeln.
 - Dateitypen, die Browser nicht anzeigen (z. B. TIFF), nie inline ausliefern; Anzeige nur über `imBrowserAnzeigbar` (`src/lib/dateitypen.ts`) bzw. die Vorschau-Route.
 - Code, der `sharp` nutzt, liegt nicht in Dateien, die der Worker importiert (das Worker-Bündel bleibt ohne `sharp`).
+- Lange Freitexte in Listen (Beschreibung, Notiz) nur über `Klapptext` (`src/components/ui/klapptext.tsx`) zeigen, nicht mit eigenem `line-clamp`; nie innerhalb eines Links.
+- Eigene Entwicklungsserver in Paketen mit `npm run dev -- -p <PORT aus .env>` starten: `next dev` liest `PORT` aus der `.env` nicht und weicht sonst auf 3000 aus.
 - Aufträge an Sub-Agenten nennen ausdrücklich, welche verbundenen Zugänge zu laufenden Systemen (MCP-Server, REST) tabu sind; ohne Nennung gilt: keine.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).

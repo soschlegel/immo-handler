@@ -8,6 +8,7 @@ import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
+import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -112,9 +113,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                         {groesseText(e.groesse)} · {ZEIT.format(e.erstelltAm)}
                       </p>
                       {(e.titel || e.text) && (
-                        <p className="mt-1 line-clamp-2 text-sm break-words text-gedaempft">
-                          {[e.titel, e.text].filter(Boolean).join(" – ")}
-                        </p>
+                        <Klapptext text={[e.titel, e.text].filter(Boolean).join(" – ")} zeilenumbrueche className="mt-1 text-sm text-gedaempft" />
                       )}
                     </div>
                   </div>

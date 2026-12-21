@@ -2,7 +2,8 @@
 // Dokument hochladen und für Mieter freigeben, versehentlich doppelt Hochgeladenes unter Postfach › Bereinigen löschen,
 // Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
 // abschließen, Exposé (Foto, Angaben, Energieausweis, PDF), Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als
-// selbst genutzt kennzeichnen, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Belege nach Jahr (Mappe, ZIP), Einladungslink für den Mieter, Anmeldung als
+// selbst genutzt kennzeichnen, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Belege nach Jahr (Mappe, ZIP), lange
+// Buchungsbeschreibung auf- und zuklappen (390 px), Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
@@ -323,6 +324,41 @@ test("Belege nach Jahr: Mappe des Hauses öffnen, Jahr wählen, Summe sehen, ZIP
   expect(datei.suggestedFilename()).toMatch(/^Belege_2025_.+\.zip$/);
   const { readFile } = await import("node:fs/promises");
   expect((await readFile(await datei.path())).subarray(0, 2).toString()).toBe("PK");
+});
+
+test("Lange Beschreibung einer Buchung ist gekürzt und lässt sich auf- und zuklappen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await alsAdmin(page);
+  const lang = `Lange Beschreibung ${lauf}: ${"Gerüst, Dachrinne und Fallrohr erneuert, Material und Arbeitszeit laut Angebot. ".repeat(5)}`.trim();
+  await page.goto("/wohnungen?belegung=selbst&art=HAUS");
+  await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
+  await page.getByRole("tab", { name: "Finanzen" }).click();
+  await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await dialog.getByRole("radio", { name: "Ausgabe" }).check();
+  await feld(dialog, "Kategorie").selectOption({ label: "Instandhaltung" });
+  await feld(dialog, "Betrag").fill("450");
+  await feld(dialog, "Datum").fill("2025-10-01");
+  await feld(dialog, "Beschreibung").fill(lang);
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  const zeile = page.getByRole("row").filter({ hasText: `Lange Beschreibung ${lauf}` });
+  const text = zeile.getByText(`Lange Beschreibung ${lauf}`);
+  const knopf = zeile.getByRole("button", { name: "mehr anzeigen" });
+  const abgeschnitten = () => text.evaluate((el) => el.scrollHeight - el.clientHeight > 1);
+  await expect(knopf).toBeVisible();
+  await expect(knopf).toHaveAttribute("aria-expanded", "false");
+  expect(await abgeschnitten()).toBe(true);
+  await knopf.click();
+  const zu = zeile.getByRole("button", { name: "weniger" });
+  await expect(zu).toHaveAttribute("aria-expanded", "true");
+  expect(await abgeschnitten()).toBe(false);
+  await zu.click();
+  await expect(zeile.getByRole("button", { name: "mehr anzeigen" })).toBeVisible();
+  expect(await abgeschnitten()).toBe(true);
+  // Kurze Beschreibungen bekommen keinen Knopf.
+  await expect(page.getByRole("row").filter({ hasText: `PV-Anlage Montage ${lauf}` }).getByRole("button", { name: "mehr anzeigen" })).toHaveCount(0);
 });
 
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {
