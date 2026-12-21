@@ -9,6 +9,7 @@ import { AufgabenVertraege } from "./aufgaben-vertraege";
 import { Belege } from "./belege";
 import { BestandErfassen } from "./bestand-erfassen";
 import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
+import { Eigentuemer } from "./eigentuemer";
 import { EmailsGmail } from "./emails-gmail";
 import { Expose } from "./expose";
 import { Finanzen } from "./finanzen";
@@ -33,6 +34,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Haeuser,
   Expose,
   Kontakte,
+  Eigentuemer,
   DokumenteAbrechnungen,
   Texterkennung,
   Abrechnungsteile,

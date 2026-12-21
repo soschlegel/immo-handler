@@ -9,7 +9,7 @@ export const Rechtliches: HilfeAbschnitt = {
   id: "rechtliches",
   gruppe: "einrichtung",
   titel: "Datenschutz, Nutzungsbedingungen und Impressum",
-  kurz: "Öffentliche Seiten ohne Anmeldung; Angaben zum Betreiber kommen aus Einstellungen › Allgemein › Vermieter.",
+  kurz: "Öffentliche Seiten ohne Anmeldung; Angaben zum Betreiber kommen aus Einstellungen › Allgemein › Betreiber.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>
@@ -35,9 +35,9 @@ export const Rechtliches: HilfeAbschnitt = {
         wirksam ist – dann nur, ob es ein fremder Dienst oder ein Rechner im eigenen Netz ist, nie Name oder Adresse.
       </p>
       <p>
-        <strong>Betreiber:</strong> Als Betreiber erscheinen die Vermieter-Angaben <em>für alle Wohnobjekte</em> unter{" "}
+        <strong>Betreiber:</strong> Als Betreiber erscheinen die Angaben des Betreibers unter{" "}
         <Link href="/einstellungen#vermieter" className={LINK}>
-          Einstellungen › Allgemein › Vermieter
+          Einstellungen › Allgemein › Betreiber
         </Link>{" "}
         – Name, Anschrift, vertreten durch, E-Mail und Telefon, nie die Bankverbindung. Ohne diese Angaben steht im
         Impressum „Die Angaben zum Betreiber wurden noch nicht hinterlegt“, und Administratoren sehen in den

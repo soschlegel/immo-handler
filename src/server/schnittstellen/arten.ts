@@ -11,6 +11,7 @@ import {
   legeHausverwaltungAn,
   listeHausverwaltungen,
 } from "@/server/dienste/hausverwaltungen";
+import { holeEigentumAmOrt } from "@/server/dienste/eigentum";
 import { aendereKontakt, holeKontakt, legeKontaktAn, listeKontakte } from "@/server/dienste/kontakte";
 import {
   aendereMietverhaeltnis,
@@ -57,6 +58,7 @@ import {
 import { abrechnungen } from "./abrechnungen";
 import { AUFGABEN_ARTEN } from "./aufgaben";
 import { belege } from "./belege";
+import { eigentuemer } from "./eigentuemer";
 import { dokumente } from "./dokumente";
 import { eingang } from "./eingang";
 import { emails } from "./emails";
@@ -123,6 +125,15 @@ async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Wirksame Eigentümer mit Anteil (Paket „eigentuemer“) für get_wohnobjekt und get_wohnung; `herkunft`: eigene der
+ * Einheit, vom Wohnobjekt geerbt oder keine (dann gilt der Betreiber der Installation).
+ */
+async function eigentumAus(a: Akteur, ort: { wohnobjektId: string } | { wohnungId: string }) {
+  const e = await holeEigentumAmOrt(a, ort);
+  return { herkunft: e.herkunft, anteile: e.wirksam.map((x) => ({ eigentuemerId: x.eigentuemerId, name: x.name, anteilProzent: x.basispunkte / 100 })) };
+}
+
 /** base_version muss beim Ändern dabei sein (Konflikterkennung). */
 function verlangeBaseVersion(baseVersion: unknown) {
   if (baseVersion === undefined || baseVersion === null) {
@@ -164,7 +175,7 @@ const wohnobjekte: Art = {
   anlegenFelder: WOHNOBJEKT_FELDER,
   aendernFelder: WOHNOBJEKT_FELDER,
   liste: async (a) => (await listeWohnobjekte(a)).map((w) => wohnobjektAus(w)),
-  hole: async (a, id) => wohnobjektDetailAus(await holeWohnobjekt(a, id)),
+  hole: async (a, id) => ({ ...wohnobjektDetailAus(await holeWohnobjekt(a, id)), eigentuemer: await eigentumAus(a, { wohnobjektId: id }) }),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const daten = pruefeEingabe(WOHNOBJEKT_FELDER, eingabe);
@@ -189,7 +200,7 @@ const wohnungen: Art = {
   aendernFelder: WOHNUNG_FELDER,
   liste: async (a, f) =>
     (await listeWohnungen(a, { wohnobjektId: f.wohnobjekt as string | undefined })).map((w) => wohnungAus(w)),
-  hole: async (a, id) => wohnungDetailAus(await holeWohnung(a, id)),
+  hole: async (a, id) => ({ ...wohnungDetailAus(await holeWohnung(a, id)), eigentuemer: await eigentumAus(a, { wohnungId: id }) }),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const { wohnobjektId, ...daten } = pruefeEingabe(WOHNUNG_ANLEGEN_FELDER, eingabe);
@@ -330,6 +341,7 @@ export const ARTEN: readonly Art[] = [
   exposes,
   energieausweise,
   belege,
+  eigentuemer,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */

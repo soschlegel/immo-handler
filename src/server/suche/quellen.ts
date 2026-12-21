@@ -9,6 +9,7 @@ import { KONTAKT_ROLLE_BEZEICHNUNG, type KontaktRolle } from "@/lib/kontakt-roll
 import { einheitText } from "@/lib/nutzung";
 import { db } from "@/server/db";
 import type { Bereich, OrtVerweis } from "./orte";
+import { eigentuemer } from "./quellen-eigentuemer";
 import { aufgaben, vertraege } from "./quellen-vorgaenge";
 import { auszug, DOKUMENT_VEKTOR, einfacheAbfrage, EMAIL_VEKTOR, inListe, tsquery } from "./volltext";
 
@@ -355,6 +356,7 @@ export const QUELLEN: readonly SuchQuelle[] = [
   wohnobjekte,
   wohnungen,
   hausverwaltungen,
+  eigentuemer,
   abrechnungen,
   buchungen,
   aufgaben,

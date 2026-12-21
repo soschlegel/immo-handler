@@ -58,8 +58,13 @@ function summiere(liste: Summen[]): Omit<Summen, "einnahmen" | "ausgaben"> {
 function pruefeSumme(anteile: ReportAnteile, ids: string[]) {
   const gesamt = gesamtReport();
   const teile = ids.map((id) => steuerReportFuerEigentuemer(gesamt, { id, name: id }, anteile));
-  const { einnahmen: _e, ausgaben: _a, ...soll } = gesamt.gesamt;
-  expect(summiere(teile.map((t) => t.gesamt))).toEqual(soll);
+  const g = gesamt.gesamt;
+  expect(summiere(teile.map((t) => t.gesamt))).toEqual({
+    grundsteuerCent: g.grundsteuerCent,
+    einnahmenCent: g.einnahmenCent,
+    ausgabenCent: g.ausgabenCent,
+    ueberschussCent: g.ueberschussCent,
+  });
   // auch je Kategorie und je Buchung centgenau
   for (const k of gesamt.gesamt.ausgaben) {
     expect(teile.reduce((s, t) => s + (t.gesamt.ausgaben.find((x) => x.kategorie === k.kategorie)?.cent ?? 0), 0)).toBe(k.cent);

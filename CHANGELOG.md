@@ -2,6 +2,41 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (eigentuemer)
+
+Mehrere Eigentümer bzw. Vermieter: Immobilien Dritter mitverwalten, Miteigentum in Prozent (Teil 1; der Zugang für
+Eigentümer selbst folgt als Teil 2).
+
+- **Neue Seite „Eigentümer“** (Navigation „Bestand“): Name oder Firma, Anschrift, vertreten durch, E-Mail, Telefon,
+  Bankverbindung, Notiz und optional Steuer-ID bzw. Steuernummer – verschlüsselt gespeichert, nur für
+  Administratoren auf der Detailseite sichtbar, nie in Listen, Suche, REST/MCP oder AuditLog. Detail mit allen
+  Objekten und Einheiten samt Anteil. Anlegen, Ändern, Löschen (nur ohne Anteile) und Zuordnen nur Administratoren.
+- **Karte „Eigentümer“** an Wohnobjekt und Einheit mit Dialog für alle Anteile des Ortes (laufende Summe, genau
+  100 %, z. B. 33,33/33,33/33,34). Anteile an einer Einheit ersetzen die des Objekts; „Abweichend festlegen“ und
+  „Auf Objekt zurücksetzen“.
+- **Vermieter in Dokumenten:** neue Mietverträge (mehrere Vermieter gemeinsam, Konto für die Miete unter den
+  Eigentümern mit IBAN wählbar, Vorgabe der erste mit IBAN), Kontakt-Vorschlag im Exposé, Übergabeprotokoll-PDF
+  (Zeile „Vermieter“) und Mieterbereich (Karte „Ihr Vermieter“ mit Name, Anschrift, E-Mail, Telefon) nennen die
+  Eigentümer der Einheit; ohne Eigentümer wie bisher die Angaben des Betreibers. Mietvertrag: neues Angaben-Feld
+  `weitereVermieter` mit Vorgabe (alte Entwürfe bleiben lesbar); die Vorlagentexte bleiben wortgleich, nur der
+  Vorspann sagt bei mehreren „nachfolgend gemeinsam „Vermieter““ und es gibt je Vermieter ein Unterschriftsfeld.
+- **Einstellungen › Allgemein › Betreiber** (vorher „Vermieter“, Anker `#vermieter` unverändert): nur noch die
+  Angaben des Betreibers für Impressum, Datenschutzerklärung und als Rückfall ohne Eigentümer; abweichende Angaben je
+  Wohnobjekt entfallen zugunsten der Eigentümer.
+- **Filter „Eigentümer“** (`?eigentuemer=`) in Wohnobjekten, Einheiten, Mietern und Finanzen (Buchungen, Darlehen,
+  Grundsteuer). **Steuer-Report je Eigentümer** (auch CSV): Beträge mit seinem Anteil am jeweiligen Ort, ganze Cent
+  ohne Rundungsverlust (die Reports aller Eigentümer ergeben zusammen den Gesamtreport), Anteil je Zeile, Kopf nennt
+  den Eigentümer. Ohne Wahl unverändert.
+- **Suche** findet Eigentümer (Name, Anschrift). **REST/MCP** nur lesen: `eigentuemer` (`liste_eigentuemer`,
+  `get_eigentuemer`, mit Bankverbindung, ohne Steuer-ID); `get_wohnobjekt` und `get_wohnung` liefern `eigentuemer`
+  mit Anteilen und Herkunft.
+- **Migration `eigentuemer`** (rein ergänzend): Tabellen `Eigentuemer` und `Eigentumsanteil` (CHECK genau ein Ort,
+  Anteil > 0 und ≤ 100). Bestand: jede abweichende Vermieter-Angabe eines Wohnobjekts wird ein Eigentümer mit 100 %
+  an diesem Objekt, die Angaben für alle Wohnobjekte zusätzlich ein Eigentümer mit 100 % an allen übrigen Objekten.
+- Datenschutzerklärung nennt die Kategorie „Eigentümer, deren Immobilien verwaltet werden“ (Fassung 6).
+- Bekannte Grenzen: kein Zeitbezug der Anteile (Kauf/Verkauf im Jahr), Jahresmappe „Belege“ noch ohne Filter je
+  Eigentümer (folgt), Orte ohne Eigentümer zählen im Steuer-Report je Eigentümer bei niemandem.
+
 ## 0.2.37 – 21.12.2026
 
 Belege nach Jahr („Jahresmappe“) für Steuererklärung und Steuerberater – in der App und als ZIP oder Sammel-PDF.

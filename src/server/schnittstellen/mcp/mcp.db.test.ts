@@ -56,6 +56,8 @@ const LESEN = [
   // Paket „belege“
   "liste_belege",
   "get_belegmappe",
+  "liste_eigentuemer",
+  "get_eigentuemer",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",

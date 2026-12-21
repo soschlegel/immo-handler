@@ -19,9 +19,9 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/hausverwaltungen` | Liste |
 | GET | `/api/v1/hausverwaltungen/{id}` | Einzeln, mit betreuten Wohnobjekten |
 | GET | `/api/v1/wohnobjekte` | Liste mit Hausverwaltung, `weg`, Zahl der Einheiten (`anzahlWohnungen`), vermieteten und selbst genutzten (`anzahlSelbstGenutzt`) |
-| GET | `/api/v1/wohnobjekte/{id}` | Einzeln, mit Kontakten (`kontakte`), Wohnungen und deren aktuellem Mietverhältnis |
+| GET | `/api/v1/wohnobjekte/{id}` | Einzeln, mit Kontakten (`kontakte`), Wohnungen und deren aktuellem Mietverhältnis; `eigentuemer` (Paket „eigentuemer“): `herkunft` (`objekt` oder `keine`) und `anteile` (`eigentuemerId`, `name`, `anteilProzent`) |
 | GET | `/api/v1/wohnungen?wohnobjekt={id}` | Liste der Einheiten (Wohnung, Haus, Stellplatz; Filter optional) mit `art` und `nutzung` heute (`vermietet`, `selbst`, `leer`) |
-| GET | `/api/v1/wohnungen/{id}` | Einzeln, mit allen Mietverhältnissen, `selbstnutzungen` und `nutzung` |
+| GET | `/api/v1/wohnungen/{id}` | Einzeln, mit allen Mietverhältnissen, `selbstnutzungen` und `nutzung`; `eigentuemer`: wirksame Eigentümer mit Anteil, `herkunft` `einheit` (eigene), `objekt` (geerbt) oder `keine` (dann gilt der Betreiber) |
 | GET | `/api/v1/selbstnutzungen?wohnung={id}` | Zeiträume der Selbstnutzung (ab 0.2.29; Filter optional), neueste zuerst |
 | GET | `/api/v1/selbstnutzungen/{id}` | Einzeln |
 | GET | `/api/v1/exposes` | Gespeicherte Exposé-Angaben (ab 0.2.30) mit Einheit; `id` ist die Id der Einheit |
@@ -30,6 +30,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/energieausweise/{id}` | Einzeln |
 | GET | `/api/v1/belege?jahr=2025&wohnobjekt=…` bzw. `&wohnung=…` | Jahresmappe „Belege nach Jahr“ (Paket „belege“): Einträge eines Jahres seitenweise (Blättern), dazu `summen`, `luecken`, `mappenHinweise`; Filter `steuer` (`steuerrelevant`, `35a`), `art` (`buchung`, `rechnung`, `abrechnung`, `korrespondenz`, `sonstiges`) |
 | GET | `/api/v1/belege/{jahr}?wohnobjekt=…` | Übersicht der Mappe: `summen`, `luecken`, `hinweise`, Anzahl je Art (`gruppen`), `jahre` mit Einträgen |
+| GET | `/api/v1/eigentuemer` | Eigentümer (Paket „eigentuemer“, nur lesen, blättert): Name, Anschrift, vertreten durch, E-Mail, Telefon, Bankverbindung (`iban`, `kontoinhaber`, `bank`), Notiz, `anzahlAnteile`; nie die Steuer-ID |
+| GET | `/api/v1/eigentuemer/{id}` | Einzeln mit `anteile` (`wohnobjektId`, `wohnungId` oder `null`, `ort`, `anteilProzent`). Anlegen, Ändern und Zuordnen nur in der Web-Oberfläche (ADMIN) |
 | GET | `/api/v1/mietverhaeltnisse?wohnung={id}&aktuell=true` | Liste (Filter optional; `aktuell=false` = frühere und künftige) |
 | GET | `/api/v1/mietverhaeltnisse/{id}` | Einzeln, mit Mietern und weiteren Kontakten (`kontakte`) |
 | GET | `/api/v1/kontakte?wohnobjekt={id}` bzw. `?mietverhaeltnis={id}` | Kontakte eines Orts, nach Rolle und Name sortiert (genau ein Filter ist Pflicht) |
@@ -98,6 +100,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 `eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
 `uebergabeprotokolle` (ab 0.2.24): `POST` legt nur einen **Entwurf** an, `PATCH` ändert nur Entwürfe (abgeschlossen → `422`). Der Assistent legt den Entwurf an; ein Mensch prüft und schließt ihn in der App ab: Abschließen, Unterschreiben, Fotos entfernen, Verwerfen und Löschen gehen nur in der Web-Oberfläche (kein Feld, kein Unterpfad). Über einen Key angelegte oder geänderte Entwürfe sind in der Oberfläche als „von Assistent/Programm eingetragen – bitte prüfen“ gekennzeichnet (aus dem Änderungsprotokoll, Kanal KEY).
+
+`eigentuemer` (Paket „eigentuemer“): nur lesen. Die Bankverbindung wird ausgegeben, weil Assistenten Schreiben an Mieter (z. B. mit dem Konto für die Miete) vorbereiten; sie steht ohnehin im Mietvertrag. Die Steuer-ID nie, auch nicht, ob sie hinterlegt ist. Anlegen, Ändern und die Zuordnung zu Objekten bzw. Einheiten ändert kein Key (Teil 2 hängt Zugriffsrechte daran). Die Quelle `eigentuemer` der Suche findet Name und Anschrift.
 
 `exposes` (ab 0.2.30): Die Id ist die der Einheit. `POST` (mit `wohnungId`) legt die Angaben an, solange es keine gibt (sonst `409`), `PATCH` ändert nur die übergebenen Felder. Fotos und Grundriss sind Dokumente an der Einheit mit Kategorie `FOTO` (nur JPEG, PNG, WebP) bzw. `GRUNDRISS` (Bild oder PDF) – hochladen über `POST /api/v1/dokumente` bzw. die MCP-Upload-Werkzeuge; die Bildunterschrift ist der Titel. Das PDF erzeugt nur ein Mensch in der Web-Oberfläche; Fotos entfernen ebenso. `energieausweise`: genau einer von `wohnobjektId` (Gebäude) und `wohnungId` (nur Einheiten der Art `HAUS`, sonst `422`), je Ort einmal (`422`); Löschen nur in der Web-Oberfläche.
 
@@ -242,6 +246,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_energieausweis`
   - `liste_belege` (Pflicht `jahr`; Filter `wohnobjekt` oder `wohnung`, `steuer`, `art`; blättert)
   - `get_belegmappe` (Id = Jahr, Optionen `wohnobjekt`, `wohnung`, `steuer`)
+  - `liste_eigentuemer` (blättert; ohne Steuer-ID)
+  - `get_eigentuemer` (mit Anteilen)
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.

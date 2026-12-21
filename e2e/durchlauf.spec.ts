@@ -2,7 +2,7 @@
 // Dokument hochladen und für Mieter freigeben, versehentlich doppelt Hochgeladenes unter Postfach › Bereinigen löschen,
 // Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
 // abschließen, Exposé (Foto, Angaben, Energieausweis, PDF), Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als
-// selbst genutzt kennzeichnen, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Belege nach Jahr (Mappe, ZIP), lange
+// selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Belege nach Jahr (Mappe, ZIP), lange
 // Buchungsbeschreibung auf- und zuklappen (390 px), Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
@@ -205,6 +205,41 @@ test("Listen „Einheiten“ und „Mieter“ zeigen die neuen Einträge", async
   await page.goto("/mieter");
   await expect(page.getByRole("heading", { level: 1, name: "Mieter" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: mieterName })).toBeVisible();
+});
+
+test("Admin legt zwei Eigentümer an, ordnet sie dem Objekt zu 50/50 zu und filtert die Objektliste", async ({ page }) => {
+  await alsAdmin(page);
+  const eigentuemer = [`Vera Eigen ${lauf}`, `Udo Eigen ${lauf}`];
+  for (const name of eigentuemer) {
+    await page.goto("/eigentuemer");
+    await page.getByRole("button", { name: "Eigentümer anlegen" }).first().click();
+    await dialogAbschicken(page, "Eigentümer anlegen", { "Name oder Firma": name, Anschrift: "Eigenweg 1, 10115 Berlin" }, "Anlegen");
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  }
+
+  await page.goto("/wohnobjekte");
+  await page.getByRole("link", { name: new RegExp(objektName) }).first().click();
+  const karte = page.getByTestId("eigentum-karte");
+  await karte.getByRole("button", { name: "Bearbeiten" }).click();
+  const dialog = page.getByRole("dialog", { name: "Eigentümer und Anteile" });
+  for (const [i, name] of eigentuemer.entries()) {
+    await dialog.getByRole("button", { name: "Eigentümer hinzufügen" }).click();
+    await dialog.getByLabel(`Eigentümer ${i + 1}`, { exact: true }).selectOption({ label: name });
+  }
+  await dialog.getByLabel("Anteil in %").nth(0).fill("50");
+  await dialog.getByLabel("Anteil in %").nth(1).fill("50");
+  await expect(dialog.getByText("Summe: 100 %")).toBeVisible();
+  await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  for (const name of eigentuemer) await expect(karte.getByRole("listitem").filter({ hasText: name })).toContainText("50 %");
+
+  // Filter in der Objektliste
+  await page.goto("/wohnobjekte");
+  await page.getByLabel("Eigentümer").selectOption({ label: eigentuemer[0] });
+  await page.getByRole("button", { name: "Anwenden" }).click();
+  await expect(page).toHaveURL(/eigentuemer=/);
+  await expect(page.getByRole("link", { name: new RegExp(objektName) })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Lindenhof/ })).toHaveCount(0);
 });
 
 test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst genutzt", async ({ page }) => {

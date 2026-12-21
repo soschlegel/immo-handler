@@ -324,6 +324,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeEigentuemerAn", (a) => eigentuemer.legeEigentuemerAn(a, { name: "X", anschrift: "X" })],
       ["aendereEigentuemer", (a) => eigentuemer.aendereEigentuemer(a, eig.id, 1, { name: "X", anschrift: "X" })],
       ["loescheEigentuemer", (a) => eigentuemer.loescheEigentuemer(a, eig.id)],
+      ["eigentuemerFilter", (a) => eigentum.eigentuemerFilter(a, eig.id)],
       ["holeEigentumAmOrt", (a) => eigentum.holeEigentumAmOrt(a, { wohnobjektId: b.objekt.id })],
       ["setzeEigentumsanteile", (a) => eigentum.setzeEigentumsanteile(a, { wohnobjektId: b.objekt.id }, "", [{ eigentuemerId: eig.id, anteil: "100" }])],
       // Paket „Exposé“
