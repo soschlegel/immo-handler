@@ -28,8 +28,9 @@ import { formatiereDatum, heute as heuteBerechnen } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { EINHEIT_ART_TEXT, einheitText, istEinheitArt, nutzungAm } from "@/lib/nutzung";
 import { aktuelles } from "@/lib/zeitraum";
+import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten } from "@/server/access/regeln";
+import { darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
@@ -66,7 +67,8 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
   const { reiter } = await searchParams;
   const akteur = await akteurFuerSeite();
   const w = await oder404(holeWohnung(akteur, id));
-  const schreiben = darfSchreiben(akteur);
+  const rechte = await rechteAmOrt(akteur, { wohnungId: w.id });
+  const schreiben = rechte.schreiben;
   const heute = heuteBerechnen();
   const aktuell = aktuelles(w.mietverhaeltnisse, heute);
   const nutzung = nutzungAm(w.mietverhaeltnisse, w.selbstnutzungen, heute);
@@ -335,7 +337,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
               <FolderArchive aria-hidden />
               Belege nach Jahr
             </Link>
-            {darfVerwalten(akteur) && <LoeschenDialog aktion={loescheWohnungAktion} id={w.id} was={was} />}
+            {rechte.verwalten && <LoeschenDialog aktion={loescheWohnungAktion} id={w.id} was={was} />}
           </>
         }
       />

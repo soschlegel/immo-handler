@@ -8,6 +8,7 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { ZugaengeKarte } from "@/components/einstellungen/zugriff-karten";
 import { formatiereAnteil } from "@/lib/eigentum";
 import { formatiereIban } from "@/lib/iban";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -111,6 +112,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
             </ul>
           )}
         </Karte>
+        <ZugaengeKarte akteur={akteur} eigentuemerId={e.id} />
       </div>
     </>
   );

@@ -28,8 +28,9 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { formatiereDatum } from "@/lib/datum";
+import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
+
 import { oder404 } from "@/server/aktion";
 import { grundsteuerVorschlag } from "@/server/dienste/abrechnung-grundsteuer";
 import { kiVorschlaegeFuerAbrechnung } from "@/server/dienste/abrechnung-ki";
@@ -44,7 +45,8 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
   const { id } = await params;
   const akteur = await akteurFuerSeite();
   const a = await oder404(holeAbrechnung(akteur, id));
-  const schreiben = darfSchreiben(akteur);
+  const rechte = await rechteAmOrt(akteur, { abrechnungId: a.id });
+  const schreiben = rechte.schreiben;
   const [dokumente, vorschlaege, kiVerfuegbar, grundsteuer] = await Promise.all([
     listeDokumente(akteur, { art: "abrechnung", id: a.id }),
     kiVorschlaegeFuerAbrechnung(akteur, a.id),
@@ -114,7 +116,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                 versteckt={versteckt}
               />
             )}
-            {darfVerwalten(akteur) && <LoeschenDialog aktion={loescheAbrechnungAktion} id={a.id} was="Abrechnung" />}
+            {rechte.verwalten && <LoeschenDialog aktion={loescheAbrechnungAktion} id={a.id} was="Abrechnung" />}
           </>
         }
       />

@@ -3,11 +3,12 @@ import { legeBuchungAnAktion, legeDarlehenAnAktion, legeGrundsteuerAnAktion } fr
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { heute as heuteBerechnen } from "@/lib/datum";
-import { darfSchreiben, darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
+import type { Akteur } from "@/server/access/regeln";
+import { rechteAmOrt } from "@/server/access/sicht";
 import { listeBuchungen } from "@/server/dienste/buchungen";
 import { listeDarlehen } from "@/server/dienste/darlehen";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
-import type { FinanzOrt } from "@/server/dienste/finanz-ort";
+import { finanzOrtFelder, type FinanzOrt } from "@/server/dienste/finanz-ort";
 import { listeGrundsteuer } from "@/server/dienste/grundsteuer";
 import { BuchungDialog } from "./buchung-dialog";
 import { BuchungsListe, SummenLeiste } from "./buchungs-liste";
@@ -24,8 +25,10 @@ const PRO_SEITE = 50;
  */
 export async function FinanzenAmOrt({ akteur, ort, nurWennVorhanden = false }: { akteur: Akteur; ort: FinanzOrt; nurWennVorhanden?: boolean }) {
   const heute = heuteBerechnen();
-  const schreiben = darfSchreiben(akteur);
-  const loeschen = darfUnterangabeLoeschen(akteur);
+  // Eingeschränkte Sicht (Paket „zugang“): Knöpfe nach dem Recht an diesem Ort.
+  const rechte = await rechteAmOrt(akteur, finanzOrtFelder(ort));
+  const schreiben = rechte.schreiben;
+  const loeschen = rechte.unterangabeLoeschen;
   const istWohnung = ort.art === "wohnung";
   const [darlehen, grundsteuer, buchungen, auswahl] = await Promise.all([
     listeDarlehen(akteur, { ort }),

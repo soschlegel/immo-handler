@@ -14,7 +14,9 @@ import { Klapptext } from "@/components/ui/klapptext";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { formatiereStand, QUELLE_BEZEICHNUNG, ZAEHLER_ART_BEZEICHNUNG } from "@/lib/zaehler";
-import { darfSchreiben, darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
+import type { Akteur } from "@/server/access/regeln";
+import { rechteAmOrt } from "@/server/access/sicht";
+import { finanzOrtFelder } from "@/server/dienste/finanz-ort";
 import type { FinanzOrt } from "@/server/dienste/finanz-ort";
 import { listeZaehler, type ZaehlerMitStaenden } from "@/server/dienste/zaehler";
 import { STAND_FELDER, standWerte, ZAEHLER_FELDER, zaehlerWerte } from "./felder";
@@ -173,7 +175,8 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
  * Wohnobjekt erscheint ohne Zähler und ohne Schreibrecht nichts.
  */
 export async function ZaehlerAmOrt({ akteur, ort, ueberschrift }: { akteur: Akteur; ort: FinanzOrt; ueberschrift?: string }) {
-  const schreiben = darfSchreiben(akteur);
+  const rechte = await rechteAmOrt(akteur, finanzOrtFelder(ort));
+  const schreiben = rechte.schreiben;
   const zaehler = await listeZaehler(akteur, ort);
   const istWohnung = ort.art === "wohnung";
   if (!istWohnung && zaehler.length === 0 && !schreiben) return null;
@@ -211,7 +214,7 @@ export async function ZaehlerAmOrt({ akteur, ort, ueberschrift }: { akteur: Akte
       ) : (
         <div className="flex flex-col gap-4">
           {zaehler.map((z) => (
-            <ZaehlerKarte key={z.id} z={z} schreiben={schreiben} loeschen={darfUnterangabeLoeschen(akteur)} />
+            <ZaehlerKarte key={z.id} z={z} schreiben={schreiben} loeschen={rechte.unterangabeLoeschen} />
           ))}
         </div>
       )}

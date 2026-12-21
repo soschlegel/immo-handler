@@ -33,12 +33,9 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { istAktuell } from "@/lib/zeitraum";
+import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import {
-  darfSchreiben,
-  darfUnterangabeLoeschen,
-  darfVerwalten,
-} from "@/server/access/regeln";
+
 import { oder404 } from "@/server/aktion";
 import {
   abrechnungsAuswahl,
@@ -64,7 +61,8 @@ export default async function MietverhaeltnisSeite({
   const { id } = await params;
   const akteur = await akteurFuerSeite();
   const mv = await oder404(holeMietverhaeltnis(akteur, id));
-  const schreiben = darfSchreiben(akteur);
+  const rechte = await rechteAmOrt(akteur, { mietverhaeltnisId: mv.id });
+  const schreiben = rechte.schreiben;
   const heute = heuteBerechnen();
   const aktuell = istAktuell(mv, heute);
   const versteckt = { id: mv.id, baseVersion: String(mv.version) };
@@ -79,7 +77,7 @@ export default async function MietverhaeltnisSeite({
         ort: { art: "mietverhaeltnis", id: mv.id },
         proSeite: 20,
       }),
-      darfVerwalten(akteur) ? listeZugaenge(akteur, mv.id) : null,
+      rechte.verwalten ? listeZugaenge(akteur, mv.id) : null,
       listeMietvertraege(akteur, mv.id),
     ]);
   const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
@@ -160,7 +158,7 @@ export default async function MietverhaeltnisSeite({
                 absenden="Beenden"
               />
             )}
-            {darfVerwalten(akteur) && (
+            {rechte.verwalten && (
               <LoeschenDialog
                 aktion={loescheMietverhaeltnisAktion}
                 id={mv.id}
@@ -259,7 +257,7 @@ export default async function MietverhaeltnisSeite({
             ortId={mv.id}
             ueberschrift="Weitere Kontakte"
             schreiben={schreiben}
-            loeschen={darfUnterangabeLoeschen(akteur)}
+            loeschen={rechte.unterangabeLoeschen}
           />
 
           <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} />

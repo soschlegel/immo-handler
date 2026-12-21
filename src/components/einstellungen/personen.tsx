@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { aendereRolleAktion, ladeEinAktion, sperreAusAktion } from "@/app/(app)/einstellungen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
@@ -21,6 +22,19 @@ const ROLLE_FELD: FeldDefinition = {
 
 const ANBIETER: Record<string, string> = { github: "GitHub", google: "Google" };
 
+/** Paket „zugang“: Zugriff gleich beim Einladen festlegen; Eigentümer und Freigaben danach auf der Seite der Person. */
+const ZUGRIFF_FELD: FeldDefinition = {
+  name: "eingeschraenkt",
+  beschriftung: "Zugriff",
+  typ: "auswahl",
+  optionen: [
+    { wert: "nein", text: "alles" },
+    { wert: "ja", text: "eingeschränkt (nur eigene und freigegebene Objekte)" },
+  ],
+  breit: true,
+  hinweis: "Bei „eingeschränkt“ danach unter „Zugriff“ die Eigentümer und Freigaben wählen. Für Administratoren gilt immer „alles“.",
+};
+
 /** Knopf „Person einladen“: Adresse und Rolle freischalten. */
 export function PersonEinladen() {
   return (
@@ -34,8 +48,9 @@ export function PersonEinladen() {
         { name: "email", beschriftung: "E-Mail-Adresse", typ: "email", pflicht: true, breit: true,
           hinweis: "Die beim Anbieter bestätigte Adresse, mit der sich die Person anmeldet." },
         ROLLE_FELD,
+        ZUGRIFF_FELD,
       ]}
-      werte={{ rolle: "VIEWER" }}
+      werte={{ rolle: "VIEWER", eingeschraenkt: "nein" }}
       absenden="Freischalten"
     />
   );
@@ -62,6 +77,14 @@ function Aktionen({ p }: { p: Person }) {
   }
   return (
     <div className="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
+      {p.einladungId && (
+        <Link
+          href={`/einstellungen/zugang/${p.einladungId}`}
+          className="inline-flex h-8 items-center rounded-md px-2.5 text-sm font-medium hover:bg-flaeche-2"
+        >
+          Zugriff
+        </Link>
+      )}
       <FormularDialog
         knopf="Rolle ändern"
         knopfVariante="geist"
@@ -137,6 +160,7 @@ export function PersonenTabelle({ personen }: { personen: Person[] }) {
                   <Status p={p} />
                 </span>
                 {p.quelle === "admin-emails" && <Abzeichen>aus ADMIN_EMAILS</Abzeichen>}
+                {p.eingeschraenkt && <Abzeichen ton="warnung">eingeschränkt</Abzeichen>}
               </div>
               {/* Schmal: Knöpfe unter der Person statt in einer eigenen Spalte (mehr Platz für die Adresse). */}
               <div className="mt-2 flex justify-start sm:hidden [&>div]:flex-row [&>div]:items-start">

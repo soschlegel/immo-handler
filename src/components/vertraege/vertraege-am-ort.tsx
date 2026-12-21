@@ -1,6 +1,8 @@
 import { legeVertragAnAktion } from "@/app/(app)/vertraege/aktionen";
 import { buchungsOptionen } from "@/components/finanzen/felder";
-import { darfSchreiben, darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
+import type { Akteur } from "@/server/access/regeln";
+import { rechteAmOrt } from "@/server/access/sicht";
+import { finanzOrtFelder } from "@/server/dienste/finanz-ort";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import type { FinanzOrt } from "@/server/dienste/finanz-ort";
 import { listeVertraege } from "@/server/dienste/vertraege";
@@ -12,7 +14,8 @@ import { VertragsListe } from "./vertrags-liste";
  * erscheint nichts (ruhige Seite).
  */
 export async function VertraegeAmOrt({ akteur, ort, ueberschrift = "Verträge" }: { akteur: Akteur; ort: FinanzOrt; ueberschrift?: string }) {
-  const schreiben = darfSchreiben(akteur);
+  const rechte = await rechteAmOrt(akteur, finanzOrtFelder(ort));
+  const schreiben = rechte.schreiben;
   const [liste, auswahl] = await Promise.all([
     listeVertraege(akteur, { ort, proSeite: 200 }),
     schreiben ? finanzAuswahl(akteur, ort) : Promise.resolve(null),
@@ -45,7 +48,7 @@ export async function VertraegeAmOrt({ akteur, ort, ueberschrift = "Verträge" }
         vertraege={liste.eintraege}
         optionen={optionen}
         schreiben={schreiben}
-        loeschen={darfUnterangabeLoeschen(akteur)}
+        loeschen={rechte.unterangabeLoeschen}
         summeCent={liste.gesamt > 1 ? liste.summeJahreskostenCent : undefined}
         leerText={istWohnung ? "Keine Verträge für diese Einheit." : "Keine Verträge am Objekt (z. B. Gebäudeversicherung, Wartung)."}
       />

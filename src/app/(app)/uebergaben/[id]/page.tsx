@@ -13,8 +13,9 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { UEBERGABE_ART_BEZEICHNUNG } from "@/lib/uebergabe";
 import { letzterFruehererStand, ZAEHLER_ART_BEZEICHNUNG } from "@/lib/zaehler";
+import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfVerwalten } from "@/server/access/regeln";
+
 import { oder404 } from "@/server/aktion";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { protokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
@@ -93,8 +94,11 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
     />
   );
   const dateiBasis = `/api/uebergaben/${p.id}`;
+  // Eingeschränkte Sicht (Paket „zugang“): aufnehmen nur mit Änderungsrecht am Ort, löschen nur an eigenen Orten.
+  const rechte = await rechteAmOrt(akteur, { mietverhaeltnisId: p.mietverhaeltnisId });
+  const aufnehmen = darfProtokollAufnehmen(akteur) && rechte.schreiben;
 
-  if (p.status === "ENTWURF" && darfProtokollAufnehmen(akteur)) {
+  if (p.status === "ENTWURF" && aufnehmen) {
     const dokumente = await listeDokumente(akteur, { art: "mietverhaeltnis", id: p.mietverhaeltnisId });
     return (
       <>
@@ -121,7 +125,7 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
                 <FileText aria-hidden /> PDF öffnen
               </a>
             )}
-            {p.status === "ABGESCHLOSSEN" && !p.dokumentId && darfProtokollAufnehmen(akteur) && (
+            {p.status === "ABGESCHLOSSEN" && !p.dokumentId && aufnehmen && (
               <FormularDialog
                 knopf="PDF erzeugen"
                 titel="PDF erzeugen?"
@@ -141,7 +145,7 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
                 <Printer aria-hidden /> Druckansicht
               </Link>
             )}
-            {darfVerwalten(akteur) && (
+            {rechte.verwalten && (
               <FormularDialog
                 knopf="Löschen"
                 knopfVariante="geist"

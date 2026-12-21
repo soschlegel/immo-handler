@@ -7,12 +7,12 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { energieausweisZeilen } from "@/lib/expose";
 import type { Akteur } from "@/server/access/regeln";
-import { darfSchreiben } from "@/server/access/regeln";
+import { rechteAmOrt } from "@/server/access/sicht";
 import { listeEnergieausweise } from "@/server/dienste/energieausweise";
 import { energieausweisWerte, ENERGIEAUSWEIS_FELDER } from "./felder";
 
 export async function EnergieausweisAmObjekt({ akteur, wohnobjektId, baujahr }: { akteur: Akteur; wohnobjektId: string; baujahr: number | null }) {
-  const [roh] = await listeEnergieausweise(akteur, { wohnobjektId });
+  const [[roh], rechte] = await Promise.all([listeEnergieausweise(akteur, { wohnobjektId }), rechteAmOrt(akteur, { wohnobjektId })]);
   const a = roh ? { ...roh, kennwert: roh.kennwert?.toString() ?? null } : null;
   return (
     <Karte>
@@ -20,7 +20,7 @@ export async function EnergieausweisAmObjekt({ akteur, wohnobjektId, baujahr }: 
         titel="Energieausweis"
         beschreibung="Pflichtangaben für Anzeigen; erscheinen im Exposé der Wohnungen."
         aktionen={
-          darfSchreiben(akteur) &&
+          rechte.schreiben &&
           (a ? (
             <FormularDialog
               knopf="Bearbeiten"

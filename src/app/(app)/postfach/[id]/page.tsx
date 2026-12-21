@@ -12,6 +12,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { cn } from "@/lib/cn";
 import type { VermerkArt } from "@/lib/email-vermerke";
+import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
@@ -38,7 +39,10 @@ export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">
   const { id } = await params;
   const akteur = await akteurFuerSeite();
   const e = await oder404(holeEmail(akteur, id));
-  const schreiben = darfSchreiben(akteur);
+  // Eingeschränkte Sicht: an einem Ort nach dessen Recht; nicht zugeordnete eigene Post darf die Person zuordnen.
+  const zugeordnet = !!(e.wohnobjektId || e.wohnungId || e.mietverhaeltnisId || e.abrechnungId);
+  const rechte = zugeordnet ? await rechteAmOrt(akteur, e) : null;
+  const schreiben = rechte ? rechte.schreiben : darfSchreiben(akteur);
   const ort = emailOrt(e);
   const [orte, hvs] = schreiben ? await Promise.all([listeOrte(akteur), listeHausverwaltungen(akteur)]) : [null, []];
   const [aufgabenWahl, vorlage] = schreiben
@@ -96,7 +100,7 @@ export default async function EmailSeite({ params }: PageProps<"/postfach/[id]">
                 absenden="Anlegen"
               />
             )}
-            {darfVerwalten(akteur) && (
+            {(rechte ? rechte.verwalten : darfVerwalten(akteur)) && (
               <FormularDialog
                 knopf="Löschen"
                 knopfVariante="geist"

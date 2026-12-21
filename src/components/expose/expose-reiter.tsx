@@ -10,7 +10,7 @@ import { formatiereDatum } from "@/lib/datum";
 import { ausstattungsListe, energieausweisZeilen } from "@/lib/expose";
 import { formatiereEuro } from "@/lib/geld";
 import type { Akteur } from "@/server/access/regeln";
-import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
+import { rechteAmOrt } from "@/server/access/sicht";
 import { holeExpose } from "@/server/dienste/expose";
 import { AngabenDialog, ExposeErzeugen, Grundrisse } from "./expose-teile";
 import { energieausweisWerte, ENERGIEAUSWEIS_FELDER, EXPOSE_ANGEBOT_FELDER, EXPOSE_TEXT_FELDER, exposeWerte } from "./felder";
@@ -25,8 +25,9 @@ function mitVorschlag(wert: string | null, vorschlag: string | null) {
 
 export async function ExposeReiter({ akteur, wohnungId }: { akteur: Akteur; wohnungId: string }) {
   const x = await holeExpose(akteur, wohnungId);
-  const schreiben = darfSchreiben(akteur);
-  const loeschen = darfUnterangabeLoeschen(akteur);
+  const rechte = await rechteAmOrt(akteur, { wohnungId });
+  const schreiben = rechte.schreiben;
+  const loeschen = rechte.unterangabeLoeschen;
   const e = x.angaben;
   const v = x.vorschlaege;
   const ea = x.energieausweis;

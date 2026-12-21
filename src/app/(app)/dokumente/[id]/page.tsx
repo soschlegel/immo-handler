@@ -18,8 +18,9 @@ import { formatiereDatum } from "@/lib/datum";
 import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG, kiSendenSatz, planeKiSenden } from "@/lib/ki-grundlage";
 import { ortSchluessel, ortVon } from "@/lib/dokument-ort";
 import { freigabeBezeichnung } from "@/lib/mieter-freigabe";
+import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
+
 import { oder404 } from "@/server/aktion";
 import { holeDokument, listeOrte } from "@/server/dienste/dokumente";
 import { kiAnzeige } from "@/server/ki/aufruf";
@@ -36,7 +37,8 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
   const { id } = await params;
   const akteur = await akteurFuerSeite();
   const d = await oder404(holeDokument(akteur, id));
-  const schreiben = darfSchreiben(akteur);
+  const rechte = await rechteAmOrt(akteur, d);
+  const schreiben = rechte.schreiben;
   const ort = ortVon(d);
   const kiEinrichtung = await kiAnzeige();
   const ocr = await texterkennungVerfuegbar();
@@ -111,7 +113,7 @@ export default async function DokumentSeite({ params }: PageProps<"/dokumente/[i
                 versteckt={{ id: d.id, baseVersion: String(d.version) }}
               />
             )}
-            {darfVerwalten(akteur) && (
+            {rechte.verwalten && (
               <LoeschenDialog
                 aktion={loescheDokumentAktion}
                 id={d.id}

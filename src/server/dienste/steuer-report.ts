@@ -1,7 +1,6 @@
 // Steuer-Report je Jahr (Rechnung: src/lib/steuer-report.ts). Lesen ab VIEWER, aber nur über die Web-Sitzung:
 // Report und CSV gibt es nicht über API-Keys (REST, MCP).
 
-import type { Prisma } from "@/generated/prisma/client";
 import { berechneSteuerReport, type SteuerReport } from "@/lib/steuer-report";
 import { steuerReportFuerEigentuemer, type EigentuemerReport } from "@/lib/steuer-report-eigentum";
 import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";

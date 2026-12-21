@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { legeAufgabeAnAktion } from "@/app/(app)/aufgaben/aktionen";
 import { heute as heuteBerechnen } from "@/lib/datum";
-import { darfSchreiben, darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
+import type { Akteur } from "@/server/access/regeln";
+import { rechteAmOrt } from "@/server/access/sicht";
+import { finanzOrtFelder } from "@/server/dienste/finanz-ort";
 import { aufgabenAuswahl, listeAufgaben } from "@/server/dienste/aufgaben";
 import type { FinanzOrt } from "@/server/dienste/finanz-ort";
 import { AufgabeDialog } from "./aufgabe-dialog";
@@ -17,7 +19,8 @@ const PRO_SEITE = 50;
  */
 export async function AufgabenAmOrt({ akteur, ort, ueberschrift }: { akteur: Akteur; ort: FinanzOrt; ueberschrift?: string }) {
   const heute = heuteBerechnen();
-  const schreiben = darfSchreiben(akteur);
+  const rechte = await rechteAmOrt(akteur, finanzOrtFelder(ort));
+  const schreiben = rechte.schreiben;
   const [offen, alle, auswahl] = await Promise.all([
     listeAufgaben(akteur, { ort, status: "offen", proSeite: PRO_SEITE }),
     listeAufgaben(akteur, { ort, proSeite: 1 }),
@@ -61,7 +64,7 @@ export async function AufgabenAmOrt({ akteur, ort, ueberschrift }: { akteur: Akt
         optionen={optionen}
         heute={heute}
         schreiben={schreiben}
-        loeschen={darfUnterangabeLoeschen(akteur)}
+        loeschen={rechte.unterangabeLoeschen}
         leerText={istWohnung ? "Keine offenen Aufgaben für diese Einheit." : "Keine offenen Aufgaben am Objekt."}
       />
     </section>

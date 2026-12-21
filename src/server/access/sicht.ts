@@ -12,7 +12,7 @@ import { orteDesEigentuemers } from "@/server/eigentum/wirksam";
 import { baueBereich, ortErlaubt, wohnobjektErlaubt, type AufgeloesterOrt, type Bereich, type OrtRecht } from "./bereich";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "./fehler";
 import { verlangeVerwalten } from "./pruefen";
-import { darfSchreiben, type Akteur } from "./regeln";
+import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten, type Akteur } from "./regeln";
 
 export type { Bereich, OrtRecht } from "./bereich";
 
@@ -334,4 +334,37 @@ export async function eigentuemerFuerNeuesObjekt(akteur: Akteur, gewaehlt: unkno
   if (eigene.length === 1 && (gewaehlt === undefined || gewaehlt === null || gewaehlt === "" || gewaehlt === eigene[0])) return eigene[0];
   if (typeof gewaehlt === "string" && eigene.includes(gewaehlt)) return gewaehlt;
   throw new EingabeFehler({ eigentuemerId: "Bitte den Eigentümer wählen, dem das neue Wohnobjekt gehört." });
+}
+
+/** Was eine Person an einem Ort darf – für Knöpfe der Oberfläche (die Dienste prüfen trotzdem selbst). */
+export interface OrtRechte {
+  /** anlegen und ändern */
+  schreiben: boolean;
+  /** Unterangaben löschen (Web-Sitzung ab Bearbeiter) */
+  unterangabeLoeschen: boolean;
+  /** was sonst nur ADMIN darf: löschen, Mieter-Zugänge (eingeschränkt: nur an eigenen Orten) */
+  verwalten: boolean;
+  /** KI-Auswertung anstoßen */
+  ki: boolean;
+}
+
+/** Rechte an einem Ort (`wohnobjektId` = Einträge am Objekt und seine Stammdaten). Uneingeschränkt wie bisher. */
+export async function rechteAmOrt(akteur: Akteur, ort: OrtAngabe): Promise<OrtRechte> {
+  const s = await ladeSicht(akteur);
+  if (!s.bereich) {
+    return {
+      schreiben: darfSchreiben(akteur),
+      unterangabeLoeschen: darfUnterangabeLoeschen(akteur),
+      verwalten: darfVerwalten(akteur),
+      ki: darfSchreiben(akteur),
+    };
+  }
+  const o = await loeseOrtAuf(ort);
+  const aendern = ortErlaubt(s.bereich, o, "aendern");
+  return {
+    schreiben: aendern,
+    unterangabeLoeschen: aendern && akteur.art === "sitzung",
+    verwalten: ortErlaubt(s.bereich, o, "zusatz"),
+    ki: ortErlaubt(s.bereich, o, "ki"),
+  };
 }

@@ -10,6 +10,7 @@ import { EmailListe } from "@/components/emails/email-liste";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
+import { WerSiehtKarte } from "@/components/einstellungen/zugriff-karten";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { einheitFelder, wohnobjektFelder } from "@/components/stammdaten/felder";
 import { dezimal, wohnobjektWerte } from "@/components/stammdaten/werte";
@@ -24,8 +25,9 @@ import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { einheitText } from "@/lib/nutzung";
+import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten } from "@/server/access/regeln";
+import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
@@ -40,7 +42,9 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
   const { id } = await params;
   const akteur = await akteurFuerSeite();
   const objekt = await oder404(holeWohnobjekt(akteur, id));
-  const schreiben = darfSchreiben(akteur);
+  // Eingeschränkte Sicht (Paket „zugang“): Knöpfe nach dem Recht an diesem Objekt (Hülle und Freigabe „lesen“: keine).
+  const rechte = await rechteAmOrt(akteur, { wohnobjektId: objekt.id });
+  const schreiben = rechte.schreiben;
   const [hausverwaltungen, dokumente, emails] = await Promise.all([
     schreiben ? listeHausverwaltungen(akteur) : [],
     listeDokumente(akteur, { art: "wohnobjekt", id: objekt.id }),
@@ -121,6 +125,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
 
           <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
 
+          <WerSiehtKarte akteur={akteur} wohnobjektId={objekt.id} />
+
           <EnergieausweisAmObjekt akteur={akteur} wohnobjektId={objekt.id} baujahr={objekt.baujahr} />
 
           <KontaktListe
@@ -129,7 +135,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
             ortId={objekt.id}
             ueberschrift="Kontakte"
             schreiben={schreiben}
-            loeschen={darfUnterangabeLoeschen(akteur)}
+            loeschen={rechte.unterangabeLoeschen}
           />
         </div>
 
