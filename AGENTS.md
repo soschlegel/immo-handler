@@ -74,6 +74,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Abrufe vieler Dateien auf einmal (Exporte) schreiben einen Eintrag ins AuditLog (Muster `bereiteBelegExportVor`).
 - ZIP-Archive nur über `src/server/zip/zip-strom.ts`; PDFs zusammenfügen nur über `@cantoo/pdf-lib` (Muster `src/server/belege/sammel-pdf.ts`).
 - Neue Dateien mit LF anlegen; Skripte, die Text in Dateien ersetzen, müssen CRLF und LF vertragen (im Repo liegt beides).
+- Das Jahr eines Eintrags (Buchung, Dokument, Abrechnung) nur über die Funktionen in `src/lib/belege/jahr.ts` bestimmen (je Sicht), nie mit eigener Jahreslogik in Dienst oder Oberfläche.
+- Variablen nicht `s` nennen, wenn ein langer Feldname folgt (`s.` + 24 Zeichen hält die Geheimnis-Suche von GitHub für ein Vault-Token); der Wächter-Test `src/lib/geheimnis-fehlalarm.test.ts` prüft das.
+- `npm run build` und `pruefen.mjs` nicht gleichzeitig starten: beide erzeugen den Prisma-Client (`EEXIST`).
 - Aufträge an Sub-Agenten nennen ausdrücklich, welche verbundenen Zugänge zu laufenden Systemen (MCP-Server, REST) tabu sind; ohne Nennung gilt: keine.
 - Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Rechtstexte (`src/lib/rechtliches/`) im selben Commit angepasst und `RECHTLICHES_FASSUNG` erhöht. Der Wächter-Test `src/lib/rechtliches/datenfluss-waechter.test.ts` führt die Stellen, an denen Cookies gesetzt, der Browser-Speicher beschrieben oder nach außen abgerufen wird.
 - Öffentliche Seiten tragen `noindex`; die Installation ist für Suchmaschinen gesperrt (`public/robots.txt` mit `Disallow: /`).
