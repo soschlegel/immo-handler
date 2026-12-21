@@ -1,0 +1,82 @@
+// Annahmen und Hinweise des Kaufrechners als kurze deutsche Sätze.
+//
+// Regeln:
+// - Annahmen ohne das Präfix „So gerechnet:“ (setzt die Oberfläche davor); je Gruppe ein Satz. Gruppen, die für die
+//   Nutzung nicht gelten (z. B. Vermietung bei Eigennutzung), bleiben leer.
+// - Hinweise nur, wenn etwas fehlt, unsicher ist oder auffällt; Beträge als „1.234,56 €“, Sätze als „3,5 %“.
+
+import { afaRegel } from "./afa";
+import type { ObjektRahmen, SzenarioNutzung } from "./eingaben";
+import { bundeslandZu, GRUNDERWERBSTEUER_STAND } from "./grunderwerbsteuer";
+import { euro, prozent } from "./rechnen";
+import type { Ergebnis, Finanzierung, Gesamtkosten, Vermietung } from "./typen";
+
+export function annahmenFuer(nutzung: SzenarioNutzung): Ergebnis["annahmen"] {
+  const vermietung = nutzung === "VERMIETUNG";
+  return {
+    kosten:
+      "Grunderwerbsteuer, Notar/Grundbuch und Makler als Prozentsatz vom Kaufpreis, je Posten auf den Cent gerundet; Gesamtkosten = Kaufpreis + Nebenkosten + Anfangsinvestition.",
+    finanzierung:
+      "Monatliche Raten, Zinsen je Monat auf den Cent gerundet, nach der Zinsbindung mit dem Anschlusszins (ohne Angabe Sollzins + 1 Prozentpunkt) und gleicher Rate weiter; Sondertilgung am Ende jedes Darlehensjahres, nur während der Zinsbindung.",
+    vermietung: vermietung
+      ? "Erstes volles Jahr ohne Steigerung (die Steigerung wirkt erst ab Jahr 2); Überschuss ohne Sondertilgung, da freiwillig; die Rücklage mindert den Überschuss, ist steuerlich aber erst bei Verwendung abziehbar; Steuerwirkung mit dem Grenzsteuersatz, ohne Solidaritätszuschlag und Kirchensteuer."
+      : "",
+    eigennutzung: vermietung
+      ? ""
+      : "Belastung = durchschnittliche Rate im ersten Jahr + laufende Kosten; getilgt ohne Wertsteigerung und ohne Eigenkapital; bei Eigennutzung keine Abschreibung und kein Abzug von Schuldzinsen; Handwerkerleistungen und haushaltsnahe Dienstleistungen können nach § 35a EStG teilweise von der Steuer abziehbar sein.",
+    umkehr: vermietung
+      ? "Nötige Miete auf den Cent genau, bei der der Überschuss je Monat nicht negativ ist; höchster Kaufpreis auf den Cent genau bei gleichem Eigenkapital und gleichen Konditionen, Nebenkosten mit gleichen Sätzen, Investition und sonstige Kosten fest, der Rest über Darlehen 1."
+      : "",
+    stresstest: vermietung
+      ? "Jede Variante ändert genau eine Annahme: Anschlusszins aller Darlehen + 2 Prozentpunkte, 3 Monatsmieten Leerstand statt des Mietausfall-Satzes, doppelte Instandhaltungsrücklage."
+      : "Anschlusszins aller Darlehen + 2 Prozentpunkte, sonst alles gleich.",
+  };
+}
+
+export function hinweiseFuer(
+  rahmen: ObjektRahmen,
+  kosten: Gesamtkosten,
+  finanzierung: Finanzierung,
+  vermietung: Vermietung | null,
+): string[] {
+  const hinweise: string[] = [];
+  const nk = kosten.nebenkosten;
+  if (nk.grunderwerbsteuerVorgabe) {
+    const land = bundeslandZu(rahmen.bundesland);
+    if (!land) {
+      hinweise.push(`Bundesland unbekannt: Grunderwerbsteuer mit ${prozent(nk.grunderwerbsteuerBp)} angenommen.`);
+    } else if (!land.sicher) {
+      hinweise.push(
+        `Grunderwerbsteuer ${land.name} (${prozent(land.satzBp)}, Stand ${GRUNDERWERBSTEUER_STAND}) bitte prüfen – der Satz hat sich möglicherweise geändert.`,
+      );
+    }
+  }
+  if (kosten.differenzCent < 0) {
+    hinweise.push(`Finanzierungslücke: Eigenkapital und Darlehen decken die Gesamtkosten um ${euro(-kosten.differenzCent)} nicht.`);
+  } else if (kosten.differenzCent > 0) {
+    hinweise.push(`Überdeckung: Eigenkapital und Darlehen übersteigen die Gesamtkosten um ${euro(kosten.differenzCent)}.`);
+  }
+  for (const d of finanzierung.darlehen) {
+    if (d.laufzeit.status === "nie") {
+      hinweise.push(
+        `${d.name} wird nie getilgt: Die Rate deckt die Zinsen nicht. Zinsen gesamt bis zum Ende der Zinsbindung + 30 Jahre gerechnet.`,
+      );
+    } else if (d.laufzeit.status === "zu-lang") {
+      hinweise.push(`${d.name} ist nach 100 Jahren noch nicht getilgt. Zinsen gesamt über 100 Jahre gerechnet.`);
+    }
+  }
+  if (vermietung) {
+    if (vermietung.ruecklageOhneFlaeche) {
+      hinweise.push("Wohnfläche fehlt: Instandhaltungsrücklage mit 0 gerechnet.");
+    }
+    if (vermietung.afaVorgabe && !afaRegel(rahmen.baujahr)) {
+      hinweise.push(`Baujahr unbekannt: Abschreibung mit ${prozent(vermietung.afaBp)} angenommen.`);
+    }
+    if (kosten.investitionCent > 0 && !vermietung.investitionAnschaffungsnah) {
+      hinweise.push(
+        "Die Anfangsinvestition liegt unter 15 % des Gebäudeanteils und ist darum nicht in der Abschreibung: Als Erhaltungsaufwand mindert sie die Steuer im Jahr der Zahlung, nicht im ersten vollen Jahr.",
+      );
+    }
+  }
+  return hinweise;
+}
