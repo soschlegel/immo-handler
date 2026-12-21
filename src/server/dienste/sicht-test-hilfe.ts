@@ -21,11 +21,13 @@ import * as energieausweise from "./energieausweise";
 import * as expose from "./expose";
 import * as grundsteuer from "./grundsteuer";
 import * as hausverwaltungen from "./hausverwaltungen";
+import * as kaufkandidaten from "./kaufkandidaten";
 import * as kontakte from "./kontakte";
 import * as mietvertraege from "./mietvertraege";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as nutzer from "./nutzer";
 import * as selbstnutzungen from "./selbstnutzungen";
+import * as szenarien from "./szenarien";
 import * as uebergabeprotokolle from "./uebergabeprotokolle";
 import * as vertraege from "./vertraege";
 import * as wohnobjekte from "./wohnobjekte";
@@ -113,6 +115,8 @@ export async function bauePruefbestand(admin: Akteur) {
     mve: await mietvertraege.legeMietvertragsentwurfAn(admin, mv2.id),
     ea: await energieausweise.legeEnergieausweisAn(admin, { wohnobjektId: o2.id, art: "BEDARF", notiz: MARKE }),
     ex: await expose.speichereExpose(admin, w2.id, 0, { ueberschrift: `Exposé ${MARKE}` }),
+    // Paket „kaufrechner“: Szenario am fremden Objekt, fremder Kaufkandidat (ohne Eigentümer) mit Hauptszenario
+    sz: await szenarien.legeSzenarioAn(admin, { wohnobjektId: o2.id, name: `Szenario ${MARKE}` }),
     email: await db.email.create({
       data: { gmailId: "g-fremd", threadId: "t", von: "hv@fremd.test", vonAdresse: "hv@fremd.test", an: "x", betreff: `Mail ${MARKE}`, datum: new Date("2024-05-01"), text: MARKE, wohnungId: w2.id },
     }),
@@ -120,6 +124,7 @@ export async function bauePruefbestand(admin: Akteur) {
       data: { gmailId: "g-offen", threadId: "t2", von: "x@fremd.test", vonAdresse: "x@fremd.test", an: "y", betreff: `Offen ${MARKE}`, datum: new Date("2024-05-02"), text: MARKE },
     }),
   };
+  const kand = await kaufkandidaten.legeKandidatAn(admin, { name: `Kandidat ${MARKE}`, strasse: "Weg 2", plz: "12345", ort: "Berlin", kaufpreis: "200000" });
   const zs = await zaehlerstaende.legeZaehlerstandAn(admin, fremd.za.id, { datum: "2024-01-01", stand: "1", notiz: MARKE });
   const foto = await db.protokollFoto.create({ data: { protokollId: fremd.up.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "2".repeat(64), reihenfolge: 1 } });
   const eingangAdmin = await eingang.legeInEingangAb(admin, [datei(`${MARKE}.txt`, MARKE)], { titel: `Eingang ${MARKE}` });
@@ -139,11 +144,14 @@ export async function bauePruefbestand(admin: Akteur) {
     zs.id,
     foto.id,
     eingangAdmin.angelegt[0],
+    kand.wohnobjekt.id,
+    kand.wohnung.id,
+    kand.szenario.id,
     ...Object.values(fremd).map((x) => (x as { id: string }).id),
   ]);
   return {
     eigen: { E, hvEigen, o1, w1, mv1, dok1, bu1, o3, w3a, hvMisch },
-    fremd: { ...fremd, zs, foto, eingangId: eingangAdmin.angelegt[0] },
+    fremd: { ...fremd, zs, foto, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario },
     fremdeIds,
     erna: ernaAkteur(u.id),
     ernaId: u.id,
@@ -163,7 +171,7 @@ export function fremdesIn(antwort: unknown, fremdeIds: Set<string>): string[] {
 /** Fingerabdruck des Bestands (Zeilen und Versionen), um „keine Änderung“ zu prüfen. */
 export async function fingerabdruck(): Promise<string> {
   const zeilen = await db.$queryRawUnsafe<{ t: string; n: bigint; v: bigint | null }[]>(
-    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer"]
+    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario"]
       .map((t) => `SELECT '${t}' AS t, count(*) AS n, sum(version) AS v FROM "${t}"`)
       .join(" UNION ALL "),
   );

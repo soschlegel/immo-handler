@@ -186,6 +186,23 @@ export function leseEingaben(roh: unknown): Eingaben {
   return eingabenSchema.parse(objekt);
 }
 
+
+export type TeilEingaben = z.output<typeof eingabenStrengSchema>;
+
+/**
+ * Neue Eingaben über die gespeicherten legen: je Block (kauf, finanzierung …) werden die genannten Felder ersetzt,
+ * die Liste der Darlehen als Ganzes (je Darlehen fehlende Felder mit Vorgaben).
+ */
+export function fuegeEingabenZusammen(alt: Eingaben, neu: TeilEingaben | undefined): Eingaben {
+  if (!neu) return alt;
+  return leseEingaben({
+    kauf: { ...alt.kauf, ...neu.kauf },
+    finanzierung: { ...alt.finanzierung, ...neu.finanzierung },
+    vermietung: { ...alt.vermietung, ...neu.vermietung },
+    eigennutzung: { ...alt.eigennutzung, ...neu.eigennutzung },
+  });
+}
+
 /** Vorgabe für ein neues Darlehen. */
 export function neuesDarlehen(teil: Partial<DarlehenEingabe> = {}): DarlehenEingabe {
   return darlehenEingabeSchema.parse(teil);

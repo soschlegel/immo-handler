@@ -33,6 +33,8 @@ import * as gmailVerbindung from "./gmail-verbindung";
 import * as grundsteuer from "./grundsteuer";
 import * as hausverwaltungen from "./hausverwaltungen";
 import * as kiEndpunkte from "./ki-endpunkte";
+import * as kaufkandidaten from "./kaufkandidaten";
+import * as kaufkandidatenUebernahme from "./kaufkandidaten-uebernahme";
 import * as kontakte from "./kontakte";
 import * as mailBereinigung from "./mail-bereinigung";
 import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mieter-test-hilfe";
@@ -43,6 +45,7 @@ import * as nutzer from "./nutzer";
 import * as steuerReport from "./steuer-report";
 import * as selbstnutzungen from "./selbstnutzungen";
 import * as suche from "./suche";
+import * as szenarien from "./szenarien";
 import * as texterkennung from "./texterkennung";
 import * as uebergabeAnsicht from "./uebergabe-ansicht";
 import * as uebergabeDateien from "./uebergabe-dateien";
@@ -101,6 +104,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const exFoto = await db.dokument.create({
       data: { titel: "F", kategorie: "FOTO", wohnungId: b.wohnungA.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "1".repeat(64) },
     });
+    const sz = await szenarien.legeSzenarioAn(n.admin.sitzung, { wohnobjektId: b.objekt.id, name: "Anschluss" });
+    const kand = await kaufkandidaten.legeKandidatAn(n.admin.sitzung, { name: "Kandidat", strasse: "W", plz: "12345", ort: "O", kaufpreis: "100000" });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
     const datei = { name: "x.txt", inhalt: new TextEncoder().encode("hallo") };
@@ -351,6 +356,19 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeUnbestaetigteEmails", (a) => emailBestaetigung.listeUnbestaetigteEmails(a)],
       ["bestaetigeEmailAdresse", (a) => emailBestaetigung.bestaetigeEmailAdresse(a, "mieter", b.mieterA.id)],
       ["darfHausverwaltungAendern", (a) => hausverwaltungen.darfHausverwaltungAendern(a, hv.id)],
+      // Paket „kaufrechner“
+      ["legeKandidatAn", (a) => kaufkandidaten.legeKandidatAn(a, { name: "K", strasse: "W", plz: "12345", ort: "O" })],
+      ["listeKaufkandidaten", (a) => kaufkandidaten.listeKaufkandidaten(a)],
+      ["setzeKandidatStatus", (a) => kaufkandidaten.setzeKandidatStatus(a, kand.wohnobjekt.id, 1, { status: "BESICHTIGT" })],
+      ["ladeVergleich", (a) => kaufkandidaten.ladeVergleich(a)],
+      ["uebernimmInBestand", (a) => kaufkandidatenUebernahme.uebernimmInBestand(a, kand.wohnobjekt.id, 1, { szenarioId: kand.szenario.id, kaufdatum: "2025-01-01" })],
+      ["holeRechenrahmen", (a) => szenarien.holeRechenrahmen(a, b.objekt.id)],
+      ["listeSzenarien", (a) => szenarien.listeSzenarien(a)],
+      ["holeSzenario", (a) => szenarien.holeSzenario(a, sz.id)],
+      ["legeSzenarioAn", (a) => szenarien.legeSzenarioAn(a, { wohnobjektId: b.objekt.id, name: "X" })],
+      ["aendereSzenario", (a) => szenarien.aendereSzenario(a, sz.id, 1, { name: "X" })],
+      ["kopiereSzenario", (a) => szenarien.kopiereSzenario(a, sz.id)],
+      ["loescheSzenario", (a) => szenarien.loescheSzenario(a, sz.id)],
     ];
     return { m, aufrufe };
   }

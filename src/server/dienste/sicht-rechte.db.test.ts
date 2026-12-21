@@ -34,6 +34,8 @@ import * as gmailVerbindung from "./gmail-verbindung";
 import * as grundsteuer from "./grundsteuer";
 import * as hausverwaltungen from "./hausverwaltungen";
 import * as kiEndpunkte from "./ki-endpunkte";
+import * as kaufkandidaten from "./kaufkandidaten";
+import * as kaufkandidatenUebernahme from "./kaufkandidaten-uebernahme";
 import * as kontakte from "./kontakte";
 import * as mailBereinigung from "./mail-bereinigung";
 import * as mieterportal from "./mieterportal";
@@ -52,6 +54,7 @@ import * as uebergabeAnsicht from "./uebergabe-ansicht";
 import * as uebergabeDateien from "./uebergabe-dateien";
 import * as uebergabePdf from "./uebergabe-pdf";
 import * as uebergabeprotokolle from "./uebergabeprotokolle";
+import * as szenarien from "./szenarien";
 import * as uebersicht from "./uebersicht";
 import * as uploadAdressen from "./upload-adressen";
 import * as vermieterangaben from "./vermieterangaben";
@@ -83,6 +86,16 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["aendereWohnobjekt (Hülle Mischhaus)", (a) => wohnobjekte.aendereWohnobjekt(a, b.eigen.o3.id, 1, { name: "X", strasse: "X", plz: "1", ort: "X" })],
     ["aendereWohnobjekt (fremde Hausverwaltung)", (a) => wohnobjekte.aendereWohnobjekt(a, b.eigen.o1.id, 1, { name: "Eigenhof", strasse: "Weg 1", plz: "12345", ort: "Berlin", hausverwaltungId: f.hvFremd.id })],
     ["loescheWohnobjekt", (a) => wohnobjekte.loescheWohnobjekt(a, f.o2.id)],
+    // Paket „kaufrechner“
+    ["holeRechenrahmen", (a) => szenarien.holeRechenrahmen(a, f.o2.id)],
+    ["listeSzenarien (fremdes Objekt)", (a) => szenarien.listeSzenarien(a, { wohnobjektId: f.o2.id })],
+    ["holeSzenario", (a) => szenarien.holeSzenario(a, f.sz.id)],
+    ["legeSzenarioAn", (a) => szenarien.legeSzenarioAn(a, { wohnobjektId: f.o2.id, name: "X" })],
+    ["aendereSzenario", (a) => szenarien.aendereSzenario(a, f.sz.id, 1, { name: "X" })],
+    ["kopiereSzenario", (a) => szenarien.kopiereSzenario(a, f.sz.id)],
+    ["loescheSzenario", (a) => szenarien.loescheSzenario(a, f.sz.id)],
+    ["setzeKandidatStatus", (a) => kaufkandidaten.setzeKandidatStatus(a, f.kand.id, 1, { status: "VERWORFEN" })],
+    ["uebernimmInBestand", (a) => kaufkandidatenUebernahme.uebernimmInBestand(a, f.kand.id, 1, { szenarioId: f.kandSz.id, kaufdatum: "2025-01-01", darlehen: ["0"] })],
     ["holeWohnung", (a) => wohnungen.holeWohnung(a, f.w2.id)],
     ["holeWohnung (fremde Einheit im Mischhaus)", (a) => wohnungen.holeWohnung(a, f.w3b.id)],
     ["legeWohnungAn", (a) => wohnungen.legeWohnungAn(a, f.o2.id, { bezeichnung: "X" })],
@@ -308,6 +321,11 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["holeHausverwaltung (Hülle: fremde Objekte nicht genannt)", (a) => hausverwaltungen.holeHausverwaltung(a, e.hvMisch.id)],
     ["darfHausverwaltungAendern (Hülle: nur lesbar)", (a) => hausverwaltungen.darfHausverwaltungAendern(a, e.hvMisch.id)],
     ["listeWohnobjekte", (a) => wohnobjekte.listeWohnobjekte(a)],
+    ["listeWohnobjekte (alle Status)", (a) => wohnobjekte.listeWohnobjekte(a, "alle")],
+    ["listeSzenarien", (a) => szenarien.listeSzenarien(a)],
+    ["listeKaufkandidaten", (a) => kaufkandidaten.listeKaufkandidaten(a, "alle")],
+    ["ladeVergleich", (a) => kaufkandidaten.ladeVergleich(a)],
+    ["ladeVergleich (fremde Szenarien: leer)", (a) => kaufkandidaten.ladeVergleich(a, [b.fremd.sz.id, b.fremd.kandSz.id])],
     ["holeWohnobjekt (Hülle)", (a) => wohnobjekte.holeWohnobjekt(a, e.o3.id)],
     ["listeWohnungen", (a) => wohnungen.listeWohnungen(a)],
     ["listeWohnungen (Hülle)", (a) => wohnungen.listeWohnungen(a, { wohnobjektId: e.o3.id })],
@@ -493,6 +511,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "mieterportal.ts:sichtbaresDokument": "reine Filterfunktion des Mieterportals",
   "wohnobjekte.ts:legeWohnobjektAn": "eigenes neues Objekt ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "wohnobjekte.ts:legeHausAn": "eigenes neues Haus ist erlaubt (Test in sicht-positiv.db.test.ts)",
+  "kaufkandidaten.ts:legeKandidatAn": "eigener neuer Kandidat ist erlaubt (Test in kaufrechner.db.test.ts)",
   "uebergabe-ansicht.ts:protokollAnsicht": "reine Umformung",
   "uebergabe-dateien.ts:pruefeFoto": "reine Dateiprüfung",
   "uebergabe-pdf.ts:setzeProtokollPdf": "Hilfe von schliesseUebergabeAb (geprüft)",

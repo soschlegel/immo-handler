@@ -12,13 +12,13 @@ import {
   hausverwaltungBedingung,
   ladeSicht,
   undBereich,
-  vergesseSicht,
   verlangeWohnobjekt,
   wohnobjektBedingung,
   wohnungBedingung,
 } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { eigentuemerWahl, gibEigentum } from "@/server/eigentum/neues-objekt";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { hausSchema, wohnobjektSchema, type WohnobjektDaten } from "./schemata";
 
@@ -106,14 +106,6 @@ async function pruefeHausverwaltung(tx: Tx, akteur: Akteur, hausverwaltungId: st
   if (!hv) throw new EingabeFehler({ hausverwaltungId: "Diese Hausverwaltung gibt es nicht." });
 }
 
-/** Eingeschränkte Bearbeiter (Paket „zugang“): das neue Objekt gehört in derselben Transaktion zu 100 % ihrem Eigentümer. */
-async function gibEigentum(tx: Tx, akteur: Akteur, eigentuemerId: string | null, wohnobjektId: string) {
-  if (!eigentuemerId) return;
-  await tx.eigentumsanteil.create({ data: { eigentuemerId, wohnobjektId, anteilProzent: "100" } });
-  await auditEintrag(tx, akteur, "anteile-setzen", "Wohnobjekt", wohnobjektId, { anteile: [{ eigentuemerId, prozent: "100.00" }], grund: "neues Objekt" });
-  vergesseSicht(akteur);
-}
-
 /** Formularfelder → Prisma-Felder (angebotspreis in Cent → angebotspreisCent); nicht übergebene bleiben weg. */
 function objektDaten(daten: WohnobjektDaten) {
   const { angebotspreis, ...rest } = daten;
@@ -129,8 +121,6 @@ async function pruefeStatusWechsel(tx: Tx, id: string, neu: ObjektStatus | undef
   const alt = await tx.wohnobjekt.findUnique({ where: { id }, select: { status: true } });
   if (alt && !statusWechselErlaubt(alt.status, neu)) throw new RegelFehler(MELDUNG_STATUS_BESTAND);
 }
-
-const eigentuemerWahl = (eingabe: unknown) => (typeof eingabe === "object" && eingabe !== null ? (eingabe as Record<string, unknown>).eigentuemerId : undefined);
 
 export async function legeWohnobjektAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);

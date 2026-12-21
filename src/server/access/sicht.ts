@@ -132,6 +132,11 @@ export function objektEintraegeBedingung(s: Sicht, recht: OrtRecht = "lesen"): P
   return s.bereich ? { id: ids(s.bereich.objekte[recht]) } : undefined;
 }
 
+/** Szenarien des Kaufrechners (Paket „kaufrechner“): gehören zum Objekt wie die Einträge am Objekt. */
+export function szenarioBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.SzenarioWhereInput | undefined {
+  return s.bereich ? { wohnobjektId: ids(s.bereich.objekte[recht]) } : undefined;
+}
+
 /** Einheiten. */
 export function wohnungBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.WohnungWhereInput | undefined {
   return s.bereich ? { id: ids(s.bereich.wohnungen[recht]) } : undefined;
