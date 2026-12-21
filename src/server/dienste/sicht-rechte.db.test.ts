@@ -24,6 +24,7 @@ import * as dokumente from "./dokumente";
 import * as eigentum from "./eigentum";
 import * as eigentuemer from "./eigentuemer";
 import * as eingang from "./eingang";
+import * as emailBestaetigung from "./email-bestaetigung";
 import * as emailRegeln from "./email-regeln";
 import * as emails from "./emails";
 import * as energieausweise from "./energieausweise";
@@ -278,6 +279,10 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeEnergieausweisAn (Hülle)", (a) => energieausweise.legeEnergieausweisAn(a, { wohnobjektId: b.eigen.o3.id, art: "BEDARF" })],
     ["aendereEnergieausweis", (a) => energieausweise.aendereEnergieausweis(a, f.ea.id, 1, { art: "VERBRAUCH" })],
     ["loescheEnergieausweis", (a) => energieausweise.loescheEnergieausweis(a, f.ea.id)],
+    // Paket „sicher“
+    ["listeUnbestaetigteEmails", (a) => emailBestaetigung.listeUnbestaetigteEmails(a)],
+    ["bestaetigeEmailAdresse", (a) => emailBestaetigung.bestaetigeEmailAdresse(a, "mieter", f.mieter2.id)],
+    ["darfHausverwaltungAendern", (a) => hausverwaltungen.darfHausverwaltungAendern(a, f.hvFremd.id)],
     // Mieterportal: nur für Mieter-Konten
     ["erlaubteMietverhaeltnisse", (a) => mieterportal.erlaubteMietverhaeltnisse(a)],
     ["listeMeineMietverhaeltnisse", (a) => mieterportal.listeMeineMietverhaeltnisse(a)],
@@ -301,6 +306,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
   return [
     ["listeHausverwaltungen", (a) => hausverwaltungen.listeHausverwaltungen(a)],
     ["holeHausverwaltung (Hülle: fremde Objekte nicht genannt)", (a) => hausverwaltungen.holeHausverwaltung(a, e.hvMisch.id)],
+    ["darfHausverwaltungAendern (Hülle: nur lesbar)", (a) => hausverwaltungen.darfHausverwaltungAendern(a, e.hvMisch.id)],
     ["listeWohnobjekte", (a) => wohnobjekte.listeWohnobjekte(a)],
     ["holeWohnobjekt (Hülle)", (a) => wohnobjekte.holeWohnobjekt(a, e.o3.id)],
     ["listeWohnungen", (a) => wohnungen.listeWohnungen(a)],

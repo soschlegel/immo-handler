@@ -6,6 +6,7 @@ import { bereichAdresse } from "@/lib/einstellungen/bereiche";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { legeApiKeyAn, widerrufeApiKey } from "@/server/dienste/api-keys";
+import { bestaetigeEmailAdresse } from "@/server/dienste/email-bestaetigung";
 import {
   aendereKiEndpunkt,
   legeKiEndpunktAn,
@@ -94,6 +95,11 @@ export async function trenneGmailAktion(_: AktionsErgebnis, daten: FormData): Pr
   const a = await fuehreAus((akteur) => trenneGmailVerbindung(akteur, text(daten, "id")));
   if (!a.ok) return a.ergebnis;
   redirect(bereichAdresse("automatik", { abfrage: `gmail=${a.wert.widerrufFehler ? "getrennt-ohne-widerruf" : "getrennt"}`, anker: "gmail" }));
+}
+
+/** „E-Mail-Zuordnung bestätigen“ (nur ADMIN; die Rechte prüft der Dienst). */
+export async function bestaetigeEmailAdresseAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => bestaetigeEmailAdresse(akteur, text(daten, "art"), text(daten, "id"))));
 }
 
 // Vermieter-Angaben für Mietverträge (nur ADMIN in der Web-Sitzung; die Rechte prüft der Dienst).

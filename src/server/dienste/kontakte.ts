@@ -15,6 +15,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { verlangeHuellenOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { kontaktSchema } from "./kontakt-schemata";
 
@@ -111,7 +112,9 @@ export async function legeKontaktAn(akteur: Akteur, eingabe: unknown) {
   await verlangeKontaktOrt(akteur, ort, "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Dieses Mietverhältnis gibt es nicht.");
   return db.$transaction(async (tx) => {
     await pruefeOrt(tx, ort);
-    const k = await tx.kontakt.create({ data: { ...daten, fuerMieter: daten.fuerMieter ?? false, ...ortFelder(ort) } });
+    const k = await tx.kontakt.create({
+      data: { ...daten, fuerMieter: daten.fuerMieter ?? false, ...ortFelder(ort), ...markiereEmailHerkunft(akteur, undefined, daten.email) },
+    });
     await auditEintrag(tx, akteur, "anlegen", "Kontakt", k.id, { ...ortFelder(ort), rolle: k.rolle, name: k.name || k.firma });
     return k;
   });
@@ -123,14 +126,14 @@ export async function aendereKontakt(akteur: Akteur, id: string, baseVersion: un
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(kontaktSchema, eingabe);
   return db.$transaction(async (tx) => {
-    const alt = await tx.kontakt.findUnique({ where: { id }, select: { wohnobjektId: true, mietverhaeltnisId: true } });
+    const alt = await tx.kontakt.findUnique({ where: { id }, select: { wohnobjektId: true, mietverhaeltnisId: true, email: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeKontaktOrt(akteur, ortVon(alt), "aendern", UNBEKANNT);
     pruefeRolle(daten.rolle, ortVon(alt).art);
     pruefeFreigabe(daten.fuerMieter, ortVon(alt).art);
     const { count } = await tx.kontakt.updateMany({
       where: { id, version },
-      data: { ...daten, version: { increment: 1 } },
+      data: { ...daten, ...markiereEmailHerkunft(akteur, alt.email, daten.email), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.kontakt.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Kontakt", id, { felder: Object.keys(daten), rolle: daten.rolle });

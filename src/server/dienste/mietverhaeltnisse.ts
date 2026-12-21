@@ -7,6 +7,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt, verlangeZusatzrecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
 import { pruefeBelegung } from "./belegung";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { beendenSchema, mietverhaeltnisSchema, type MietverhaeltnisDaten } from "./schemata";
@@ -81,7 +82,7 @@ const gleicheEmail = (a: string | null, b: string | null) => (a ?? "").trim().to
  * So bleiben die Ids stabil (Mieter-Zugang hängt daran). Einen Mieter mit nicht gesperrtem Zugang entfernen
  * oder die E-Mail eines Mieters mit Zugang ändern wird abgelehnt.
  */
-async function gleicheMieterAb(tx: Tx, mietverhaeltnisId: string, neu: MietverhaeltnisDaten["mieter"]) {
+async function gleicheMieterAb(tx: Tx, akteur: Akteur, mietverhaeltnisId: string, neu: MietverhaeltnisDaten["mieter"]) {
   const vorhanden = await tx.mieter.findMany({
     where: { mietverhaeltnisId },
     include: { zugang: { select: { gesperrtAm: true } } },
@@ -119,14 +120,17 @@ async function gleicheMieterAb(tx: Tx, mietverhaeltnisId: string, neu: Mietverha
       const alt = nachId.get(m.id)!;
       const felder = mieterFelder(m);
       if (alt.name !== felder.name || alt.email !== felder.email || alt.telefon !== felder.telefon) {
-        await tx.mieter.update({ where: { id: m.id }, data: { ...felder, version: { increment: 1 } } });
+        await tx.mieter.update({
+          where: { id: m.id },
+          data: { ...felder, ...markiereEmailHerkunft(akteur, alt.email, felder.email), version: { increment: 1 } },
+        });
         // Ein offener Einladungslink galt für die alte Adresse: ungültig machen.
         if (!gleicheEmail(alt.email, felder.email)) {
           await tx.mieterEinladung.deleteMany({ where: { mieterId: m.id, eingeloestAm: null } });
         }
       }
     } else {
-      await tx.mieter.create({ data: { ...mieterFelder(m), mietverhaeltnisId } });
+      await tx.mieter.create({ data: { ...mieterFelder(m), ...markiereEmailHerkunft(akteur, undefined, m.email), mietverhaeltnisId } });
     }
   }
 }
@@ -138,7 +142,7 @@ export async function legeMietverhaeltnisAn(akteur: Akteur, wohnungId: string, e
   return db.$transaction(async (tx) => {
     await pruefeUeberschneidung(tx, wohnungId, daten);
     const mv = await tx.mietverhaeltnis.create({
-      data: { ...zuPrisma(daten), wohnungId, mieter: { create: daten.mieter.map(mieterFelder) } },
+      data: { ...zuPrisma(daten), wohnungId, mieter: { create: daten.mieter.map((m) => ({ ...mieterFelder(m), ...markiereEmailHerkunft(akteur, undefined, m.email) })) } },
     });
     await auditEintrag(tx, akteur, "anlegen", "Mietverhaeltnis", mv.id, {
       wohnungId,
@@ -163,7 +167,7 @@ export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVer
       data: { ...zuPrisma(daten), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.mietverhaeltnis.findUnique({ where: { id } }), UNBEKANNT);
-    await gleicheMieterAb(tx, id, daten.mieter);
+    await gleicheMieterAb(tx, akteur, id, daten.mieter);
     await auditEintrag(tx, akteur, "aendern", "Mietverhaeltnis", id, { mieter: daten.mieter.map((m) => m.name) });
     return tx.mietverhaeltnis.findUniqueOrThrow({ where: { id } });
   });

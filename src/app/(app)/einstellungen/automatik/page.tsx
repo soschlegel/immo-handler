@@ -11,6 +11,7 @@ import { Meldung } from "@/components/ui/meldung";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { basisAdresse } from "@/server/basis-adresse";
+import { listeUnbestaetigteEmails } from "@/server/dienste/email-bestaetigung";
 import { callbackAdresse, gmailZustand } from "@/server/dienste/gmail-verbindung";
 import { kiZustand, listeKiEndpunkte } from "@/server/dienste/ki-endpunkte";
 import { texterkennungStand } from "@/server/dienste/texterkennung";
@@ -23,12 +24,13 @@ export default async function EinstellungenAutomatikSeite({ searchParams }: Page
   // Für Nicht-Admins gibt es diesen Bereich nicht (404 wie beim AuditLog, nichts offenlegen).
   if (!darfVerwalten(akteur)) notFound();
   const { gmail: gmailMeldung } = await searchParams;
-  const [gmail, kiEndpunkte, ki, basis, ocr] = await Promise.all([
+  const [gmail, kiEndpunkte, ki, basis, ocr, unbestaetigt] = await Promise.all([
     gmailZustand(akteur),
     listeKiEndpunkte(akteur),
     kiZustand(akteur),
     basisAdresse(),
     texterkennungStand(akteur),
+    listeUnbestaetigteEmails(akteur),
   ]);
 
   return (
@@ -42,6 +44,7 @@ export default async function EinstellungenAutomatikSeite({ searchParams }: Page
           zustand={gmail}
           meldung={typeof gmailMeldung === "string" ? gmailMeldung : null}
           callback={callbackAdresse(basis)}
+          unbestaetigt={unbestaetigt}
         />
       </Abschnitt>
 

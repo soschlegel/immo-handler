@@ -37,7 +37,7 @@ export async function MeinZugangKarte({ akteur }: { akteur: Akteur }) {
 
 /**
  * Eigenes Gmail-Postfach (Zusatzrecht für eingeschränkte Bearbeiter mit Eigentümer, Paket „zugang“): Abgerufen wird
- * nur Post zu Adressen des eigenen Bereichs; nicht zugeordnete Mails sehen nur die Person und Administratoren.
+ * nur Post zu Adressen des eigenen Bereichs; nicht zugeordnete Mails sehen nur die Person und uneingeschränkte Personen.
  */
 export async function EigenesGmailKarte({ akteur, meldung }: { akteur: Akteur; meldung: string | null }) {
   if (!istEingeschraenkt(akteur) || akteur.art !== "sitzung" || !darfSchreiben(akteur)) return null;
@@ -47,10 +47,10 @@ export async function EigenesGmailKarte({ akteur, meldung }: { akteur: Akteur; m
     <Karte id="gmail" className="self-start lg:col-span-2">
       <KarteKopf
         titel="Eigenes Gmail-Postfach"
-        beschreibung="Nur lesend. Abgerufen werden ausschließlich Mails zu Adressen Ihrer Objekte (Hausverwaltungen, Kontakte, Mieter); Regeln gelten hier nicht. Nicht zugeordnete Mails sehen nur Sie und Administratoren."
+        beschreibung="Nur lesend. Abgerufen werden ausschließlich Mails zu Adressen Ihrer Objekte (Hausverwaltungen, Kontakte, Mieter); Regeln gelten hier nicht. Nicht zugeordnete Mails sehen nur Sie und Personen mit uneingeschränktem Zugriff. Adressen, die Sie selbst eintragen, gelten für Postfächer anderer erst nach Bestätigung durch einen Administrator."
       />
       <div className="flex flex-col gap-4 px-5 py-4">
-        <GmailAbschnittInhalt zustand={zustand} meldung={meldung} callback={callbackAdresse(await basisAdresse())} />
+        <GmailAbschnittInhalt zustand={zustand} meldung={meldung} callback={callbackAdresse(await basisAdresse())} verwalter={false} />
       </div>
     </Karte>
   );

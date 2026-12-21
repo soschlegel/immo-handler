@@ -23,6 +23,7 @@ import * as dokumentVorschau from "./dokument-vorschau";
 import * as eigentum from "./eigentum";
 import * as eigentuemer from "./eigentuemer";
 import * as eingang from "./eingang";
+import * as emailBestaetigung from "./email-bestaetigung";
 import * as emailRegeln from "./email-regeln";
 import * as energieausweise from "./energieausweise";
 import * as expose from "./expose";
@@ -62,7 +63,7 @@ type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
 /** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
 const SCHREIBEND =
-  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere)/;
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige)/;
 
 describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
   const n = mitNutzern();
@@ -346,6 +347,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["zugaengeDesEigentuemers", (a) => zugang.zugaengeDesEigentuemers(a, eig.id)],
       ["personenMitZugriff", (a) => zugang.personenMitZugriff(a, b.objekt.id)],
       ["meinZugang", (a) => zugang.meinZugang(a)],
+      // Paket „sicher“
+      ["listeUnbestaetigteEmails", (a) => emailBestaetigung.listeUnbestaetigteEmails(a)],
+      ["bestaetigeEmailAdresse", (a) => emailBestaetigung.bestaetigeEmailAdresse(a, "mieter", b.mieterA.id)],
+      ["darfHausverwaltungAendern", (a) => hausverwaltungen.darfHausverwaltungAendern(a, hv.id)],
     ];
     return { m, aufrufe };
   }

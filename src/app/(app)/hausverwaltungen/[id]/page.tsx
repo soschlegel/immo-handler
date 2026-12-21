@@ -10,9 +10,9 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
+import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
-import { holeHausverwaltung } from "@/server/dienste/hausverwaltungen";
+import { darfHausverwaltungAendern, holeHausverwaltung } from "@/server/dienste/hausverwaltungen";
 import { aendereHausverwaltungAktion, loescheHausverwaltungAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Hausverwaltung" };
@@ -21,6 +21,7 @@ export default async function HausverwaltungSeite({ params }: PageProps<"/hausve
   const { id } = await params;
   const akteur = await akteurFuerSeite();
   const hv = await oder404(holeHausverwaltung(akteur, id));
+  const aenderbar = await darfHausverwaltungAendern(akteur, id);
 
   return (
     <>
@@ -29,7 +30,7 @@ export default async function HausverwaltungSeite({ params }: PageProps<"/hausve
         titel={hv.name}
         aktionen={
           <>
-            {darfSchreiben(akteur) && (
+            {aenderbar && (
               <FormularDialog
                 knopf="Bearbeiten"
                 icon="stift"

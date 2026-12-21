@@ -7,8 +7,10 @@ import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
+import type { UnbestaetigteAdresse } from "@/server/dienste/email-bestaetigung";
 import type { GmailVerbindungAnsicht, GmailZustand } from "@/server/dienste/gmail-verbindung";
 import { IMPORT_ZEITRAEUME } from "@/server/dienste/gmail-verbindung";
+import { EmailBestaetigenListe } from "./email-bestaetigen";
 import { GmailAbrufKnopf } from "./gmail-knoepfe";
 
 const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
@@ -59,6 +61,13 @@ export const GMAIL_MELDUNGEN: Record<string, { ton: "hinweis" | "fehler"; text: 
   verboten: { ton: "fehler", text: "Nur Administratoren dürfen Gmail verbinden." },
   anmelden: { ton: "fehler", text: "Die Sitzung war abgelaufen. Bitte anmelden und erneut verbinden." },
   fehler: { ton: "fehler", text: "Das Verbinden hat nicht geklappt." },
+};
+
+/** Meldungen, die Einrichtung auf dem Server betreffen: Personen ohne Verwaltungsrecht sehen nur einen allgemeinen Text. */
+const NUR_FUER_VERWALTER = new Set(["scope", "api", "refresh-token", "client", "weiterleitung", "code-ungueltig", "google"]);
+const MELDUNG_ALLGEMEIN = {
+  ton: "fehler" as const,
+  text: "Das Verbinden hat nicht geklappt. Bitte erneut versuchen; bleibt es dabei, bitte an einen Administrator wenden.",
 };
 
 function zeitraumText(monate: number | null): string {
@@ -163,26 +172,38 @@ function Verbindung({ v }: { v: GmailVerbindungAnsicht }) {
   );
 }
 
-/** Abschnitt „Gmail“ in Einstellungen › Automatik (nur ADMIN). `callback` = eigene Weiterleitungs-URI für die Meldungen. */
+/**
+ * Abschnitt „Gmail“ in Einstellungen › Automatik (ADMIN, `verwalter`) und auf dem Konto eingeschränkter Bearbeiter
+ * (eigene Verbindung, ohne Hinweise zur Server-Einrichtung und ohne Regeln). `callback` = eigene Weiterleitungs-URI
+ * für die Meldungen; `unbestaetigt` = Adressen, die auf die Bestätigung eines Administrators warten.
+ */
 export function GmailAbschnittInhalt({
   zustand,
   meldung,
   callback,
+  verwalter = true,
+  unbestaetigt = [],
 }: {
   zustand: GmailZustand;
   meldung: string | null;
   callback: string;
+  verwalter?: boolean;
+  unbestaetigt?: UnbestaetigteAdresse[];
 }) {
-  const m = meldung && Object.hasOwn(GMAIL_MELDUNGEN, meldung) ? GMAIL_MELDUNGEN[meldung] : undefined;
+  const bekannt = meldung && Object.hasOwn(GMAIL_MELDUNGEN, meldung) ? GMAIL_MELDUNGEN[meldung] : undefined;
+  const m = bekannt && !verwalter && NUR_FUER_VERWALTER.has(meldung as string) ? MELDUNG_ALLGEMEIN : bekannt;
   return (
     <>
       {m && <Meldung ton={m.ton}>{m.text.replaceAll("{callback}", callback)}</Meldung>}
-      {!zustand.eingerichtet && (
-        <Meldung ton="hinweis">
-          Google ist auf dem Server nicht eingerichtet: Es fehlen AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET. Die Schritte
-          stehen im README unter „Gmail verbinden“.
-        </Meldung>
-      )}
+      {!zustand.eingerichtet &&
+        (verwalter ? (
+          <Meldung ton="hinweis">
+            Google ist auf dem Server nicht eingerichtet: Es fehlen AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET. Die Schritte
+            stehen im README unter „Gmail verbinden“.
+          </Meldung>
+        ) : (
+          <Meldung ton="hinweis">Gmail ist auf dem Server nicht eingerichtet. Bitte an einen Administrator wenden.</Meldung>
+        ))}
       {zustand.verbindungen.length > 0 ? (
         <Karte>
           <ul className="divide-y divide-rand">
@@ -223,16 +244,24 @@ export function GmailAbschnittInhalt({
             </ul>
           )}
         </details>
-        {/* Sichtbar ohne Aufklappen. Regeln legen Bearbeiter und Administratoren an; dieser Abschnitt ist nur für Administratoren. */}
-        <p className="mt-2 max-w-3xl text-xs text-gedaempft">
-          Die Adressen stammen von Mietern, Kontakten und Hausverwaltungen (deren E-Mail) und aus den Regeln im Postfach.
-          Weitere Adressen oder ganze Domains legen Sie als Regel an:{" "}
-          <Link href="/postfach/regeln" className="font-medium text-text underline underline-offset-4 hover:text-akzent">
-            Postfach › Regeln
-          </Link>
-          .
-        </p>
+        {/* Sichtbar ohne Aufklappen. Regeln gibt es nur für Personen mit uneingeschränktem Zugriff. */}
+        {verwalter ? (
+          <p className="mt-2 max-w-3xl text-xs text-gedaempft">
+            Die Adressen stammen von Mietern, Kontakten und Hausverwaltungen (deren E-Mail) und aus den Regeln im Postfach.
+            Weitere Adressen oder ganze Domains legen Sie als Regel an:{" "}
+            <Link href="/postfach/regeln" className="font-medium text-text underline underline-offset-4 hover:text-akzent">
+              Postfach › Regeln
+            </Link>
+            . Adressen, die eine Person mit eingeschränktem Zugriff eingetragen hat, zählen erst nach Ihrer Bestätigung.
+          </p>
+        ) : (
+          <p className="mt-2 max-w-3xl text-xs text-gedaempft">
+            Die Adressen stammen von Mietern, Kontakten und Hausverwaltungen Ihrer Objekte (deren E-Mail). Weitere
+            Adressen tragen Sie dort ein.
+          </p>
+        )}
       </div>
+      {verwalter && unbestaetigt.length > 0 && <EmailBestaetigenListe adressen={unbestaetigt} />}
     </>
   );
 }

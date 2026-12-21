@@ -249,6 +249,8 @@ model Hausverwaltung {
   telefon         String?
   anschrift       String?
   notiz           String?
+  /// Nutzer-Id der Person mit eingeschränkter Sicht, die die E-Mail-Adresse gesetzt hat, solange ein Administrator sie nicht bestätigt hat (ohne Fremdschlüssel; null = bestätigt). Siehe src/server/gmail/adressen.ts.
+  emailUnbestaetigtVon String?
   version         Int      @default(1)
   erstelltAm      DateTime @default(now())
   geaendertAm     DateTime @updatedAt
@@ -400,6 +402,8 @@ model Mieter {
   name              String
   email             String?
   telefon           String?
+  /// Nutzer-Id der Person mit eingeschränkter Sicht, die die E-Mail-Adresse gesetzt hat, solange ein Administrator sie nicht bestätigt hat (ohne Fremdschlüssel; null = bestätigt). Siehe src/server/gmail/adressen.ts.
+  emailUnbestaetigtVon String?
   version           Int      @default(1)
   erstelltAm        DateTime @default(now())
   geaendertAm       DateTime @updatedAt
@@ -482,6 +486,8 @@ model Kontakt {
   mietverhaeltnisId String?
   /// für die Mieter des Wohnobjekts sichtbar (nur Kontakte am Wohnobjekt)
   fuerMieter        Boolean      @default(false)
+  /// Nutzer-Id der Person mit eingeschränkter Sicht, die die E-Mail-Adresse gesetzt hat, solange ein Administrator sie nicht bestätigt hat (ohne Fremdschlüssel; null = bestätigt). Siehe src/server/gmail/adressen.ts.
+  emailUnbestaetigtVon String?
   version           Int          @default(1)
   erstelltAm        DateTime     @default(now())
   geaendertAm       DateTime     @updatedAt

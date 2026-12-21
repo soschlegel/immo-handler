@@ -9,6 +9,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { formatiereEuro } from "@/lib/geld";
 import { akteurFuerSeite } from "@/server/access/akteur";
+import { istEingeschraenkt } from "@/server/access/sicht";
 import { listeOffeneAbrechnungen } from "@/server/dienste/abrechnungen";
 import { neuesteEmails } from "@/server/dienste/emails";
 import { ladeKennzahlen } from "@/server/dienste/uebersicht";
@@ -141,7 +142,9 @@ export default async function UebersichtSeite() {
           {mails.eintraege.length === 0 ? (
             <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
               <Inbox className="size-4 shrink-0" aria-hidden />
-              Noch keine E-Mails. Gmail verbindet ein Administrator unter Einstellungen › Automatik.
+              {!istEingeschraenkt(akteur)
+                ? "Noch keine E-Mails. Gmail verbindet ein Administrator unter Einstellungen › Automatik."
+                : "Noch keine E-Mails zu Ihren Objekten. Ein eigenes Gmail-Postfach (falls für Sie freigeschaltet) verbinden Sie unter Konto."}
             </KarteInhalt>
           ) : (
             <ul className="divide-y divide-rand">

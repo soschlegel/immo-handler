@@ -1,9 +1,10 @@
 import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
-import type { Akteur } from "@/server/access/regeln";
+import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { hausverwaltungBedingung, ladeSicht, undBereich, wohnobjektBedingung } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
+import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
 import { pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { hausverwaltungSchema } from "./schemata";
 
@@ -54,11 +55,22 @@ export async function holeHausverwaltung(akteur: Akteur, id: string) {
   return hv;
 }
 
+/** Darf der Akteur diese Hausverwaltung ändern? Für den Knopf „Bearbeiten“ (der Dienst prüft beim Ändern selbst). */
+export async function darfHausverwaltungAendern(akteur: Akteur, id: string): Promise<boolean> {
+  verlangeLesen(akteur);
+  await verlangeHausverwaltung(akteur, id, "lesen");
+  if (!darfSchreiben(akteur)) return false;
+  return verlangeHausverwaltung(akteur, id, "aendern").then(
+    () => true,
+    () => false,
+  );
+}
+
 export async function legeHausverwaltungAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(hausverwaltungSchema, eingabe);
   return db.$transaction(async (tx) => {
-    const hv = await tx.hausverwaltung.create({ data: daten });
+    const hv = await tx.hausverwaltung.create({ data: { ...daten, ...markiereEmailHerkunft(akteur, undefined, daten.email) } });
     await auditEintrag(tx, akteur, "anlegen", "Hausverwaltung", hv.id, { name: hv.name });
     return hv;
   });
@@ -70,9 +82,10 @@ export async function aendereHausverwaltung(akteur: Akteur, id: string, baseVers
   const daten = pruefe(hausverwaltungSchema, eingabe);
   await verlangeHausverwaltung(akteur, id, "aendern");
   return db.$transaction(async (tx) => {
+    const alt = await tx.hausverwaltung.findUnique({ where: { id }, select: { email: true } });
     const { count } = await tx.hausverwaltung.updateMany({
       where: { id, version },
-      data: { ...daten, version: { increment: 1 } },
+      data: { ...daten, ...markiereEmailHerkunft(akteur, alt?.email ?? null, daten.email), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.hausverwaltung.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Hausverwaltung", id, { felder: Object.keys(daten) });
