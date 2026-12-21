@@ -112,6 +112,22 @@ export function schreibeInhalt(s, { version, stand }) {
     s.bild("belege", 400);
   });
 
+  // ── Kaufkandidaten und Kaufrechner ───────────────────────────────────────
+  s.block(() => {
+    s.titel("6a  Kaufkandidaten und Kaufrechner");
+    s.absatz(
+      "Bevor ein Objekt gekauft ist, lässt es sich als Kaufkandidat anlegen – mit Status von „zu prüfen“ bis „Angebot abgegeben“, Link zur Anzeige, Unterlagen, Makler-Kontakt und Besichtigungstermin. Kandidaten zählen in keiner Auswertung des Bestands. Der Kaufrechner beantwortet die Kernfragen: Wie lange dauert die Finanzierung bei welchen Rahmendaten, welche Miete bräuchte man, welcher Kaufpreis passt höchstens?",
+    );
+    s.punkte([
+      "Kaufnebenkosten mit der Grunderwerbsteuer des Bundeslands, Notar, Makler und Renovierung; Eigenkapital und mehrere Darlehen mit Zinsbindung, Sondertilgung, tilgungsfreier Zeit und Anschlusszins.",
+      "Für Vermietung: Kaufpreisfaktor, Renditen, Überschuss vor und nach Steuern mit Abschreibung und persönlichem Grenzsteuersatz; für Eigennutzung: Belastung im Vergleich zur bisherigen Miete.",
+      "Stresstest (höherer Anschlusszins, Leerstand, doppelte Instandhaltung), Tilgungsverlauf als Diagramm und CSV, mehrere Szenarien je Objekt und ein Vergleich mehrerer Kandidaten nebeneinander.",
+      "Nach dem Kauf übernimmt ein Klick das Objekt in den Bestand – mit Kaufpreis, Kaufdatum und den gewählten Darlehen. Alles ist eine Überschlagsrechnung, keine Steuer- oder Finanzberatung.",
+    ]);
+    s.bild("kaufrechner", 430);
+    s.bild("vergleich", 300);
+  });
+
   // ── Aufgaben, Verträge ────────────────────────────────────────────────────
   s.block(() => {
     s.titel("7  Aufgaben und Verträge");

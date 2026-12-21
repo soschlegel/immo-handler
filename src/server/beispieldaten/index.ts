@@ -2,7 +2,7 @@
 // Test-Admin als Akteur, damit Prüfungen und AuditLog wie in der App greifen. Mehrfach aufrufbar: Gibt es das
 // Kenn-Wohnobjekt schon, werden nur die Teile „Häuser“, „Exposé“, „Belege“ und „Eigentümer“ ergänzt, falls sie fehlen. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
 
-import { legeKaufkandidatenAn } from "./kaufrechner";
+import { KENN_KANDIDAT_ETW, legeKaufkandidatenAn } from "./kaufrechner";
 import type { Akteur } from "@/server/access/regeln";
 import { holeTestAdmin } from "@/server/anmeldung/test-anmeldung";
 import { db } from "@/server/db";
@@ -30,6 +30,8 @@ export interface BeispielStand {
   mietvertrag: string;
   /** Einheit mit Exposé-Angaben, Fotos und Grundriss (Paket „Exposé“). */
   exposeWohnung: string;
+  /** Kaufkandidat mit zwei Szenarien (Paket „kaufrechner“). */
+  kaufkandidat: string;
   mieterin: { email: string; passwort: string };
 }
 
@@ -55,9 +57,11 @@ async function leseStand(neu: boolean): Promise<BeispielStand> {
   const entwurf = await db.uebergabeprotokoll.findFirstOrThrow({ where: { status: "ENTWURF", mietverhaeltnis: { wohnung: { wohnobjektId: objekt.id } } }, select: { id: true } });
   const vertrag = await db.mietvertragsentwurf.findFirstOrThrow({ where: { mietverhaeltnis: { wohnung: { wohnobjektId: objekt.id } } }, select: { id: true } });
   const expose = await db.expose.findFirstOrThrow({ where: { wohnung: { bezeichnung: "Whg. 2" } }, select: { wohnungId: true } });
+  const kandidat = await db.wohnobjekt.findFirstOrThrow({ where: { name: KENN_KANDIDAT_ETW }, select: { id: true } });
   return {
     neu,
     exposeWohnung: expose.wohnungId,
+    kaufkandidat: kandidat.id,
     wohnobjekt: objekt.id,
     wohnung: wohnung.id,
     mietverhaeltnis: mv.id,

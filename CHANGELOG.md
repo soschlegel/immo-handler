@@ -2,6 +2,41 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (kaufrechner)
+
+### Neu
+
+- **Kaufkandidaten.** Wohnobjekte haben einen Status: Bestand (wie bisher) oder Kaufkandidat (zu prüfen,
+  Kaufinteresse, besichtigt, Angebot abgegeben) bzw. verworfen. Neuer Menüpunkt „Kaufkandidaten“: Liste mit Status,
+  Ort, Kaufpreis, Fläche und Kennzahlen des Hauptszenarios (am Handy als Karten), Anlegen in einem Schritt (Objekt mit
+  Bundesland und Link zur Anzeige, erste Einheit, Angebotsdaten → Szenario „Angebot“), Status mit einem Klick,
+  „Verwerfen“ mit optionaler Notiz. Dokumente, Fotos, Kontakte und Aufgaben hängen wie gewohnt am Objekt.
+- **Kandidaten zählen nirgends mit.** Übersicht, Listen Wohnobjekte/Einheiten/Mieter (Filter „Bestand | Kandidaten
+  | Verworfen | Alle“), Finanzen-Summen, Darlehen, Grundsteuer, Steuer-Report, Jahresmappe und die Gmail-Adresssuche
+  enthalten nur den Bestand; Auswahllisten beim Zuordnen zeigen Kandidaten mit dem Schalter „Auswahl auch mit
+  Kaufkandidaten“. Die Suche findet sie, gekennzeichnet. Umgesetzt an einer Stelle (`src/server/access/bestand.ts`).
+- **Kaufrechner** als Reiter am Wohnobjekt (Kandidat und Bestand, z. B. Anschlussfinanzierung): Kaufnebenkosten mit
+  Grunderwerbsteuer je Bundesland (Tabelle Stand 01.01.2025, bitte prüfen, überschreibbar), Eigenkapital und bis zu
+  fünf Darlehen (Sollzins, anfängliche Tilgung oder feste Rate, Zinsbindung, Sondertilgung, tilgungsfreie Zeit,
+  Anschlusszins), Monatsrate, schuldenfrei (Monat/Jahr), Zinsen, Restschuld, Tilgungsverlauf als Diagramm, Tabelle und
+  CSV; Vermietung mit Kaufpreisfaktor, Renditen, Überschuss vor/nach Steuern (AfA aus dem Baujahr, persönlicher
+  Grenzsteuersatz je Szenario), Eigenkapitalrendite; Umkehrfragen „nötige Miete“ und „höchster Kaufpreis“;
+  Eigennutzung mit Belastung im Vergleich zur bisherigen Miete; Stresstest. Rechnet beim Tippen mit, Speichern
+  ausdrücklich; mehrere Szenarien je Objekt, kopierbar, ein Hauptszenario.
+- **Vergleich** der Hauptszenarien aller Kandidaten bzw. aller Szenarien eines Objekts (breit als Tabelle, am Handy
+  zum Wischen; bester Wert je Zeile mit ★).
+- **Gekauft – in den Bestand übernehmen** (nur Web-Oberfläche; ADMIN bzw. wer das Objekt ändern darf): Status
+  Bestand, Kaufpreis und Kaufdatum in die Einheiten (nur wo leer), gewählte Darlehen als Darlehen am Objekt; nichts
+  doppelt (bedingter Statuswechsel), AuditLog `in-bestand`.
+- **REST/MCP:** Wohnobjekte mit `status`, `bundesland`, `angebotspreisCent`, `anzeigeUrl` und Filter `status`
+  (Listen ohne Filter zeigen wie die Oberfläche nur den Bestand); neue Art `szenarien` (lesen, anlegen, ändern;
+  `get_szenario` liefert das berechnete Ergebnis, z. B. die nötige Miete). Übernahme in den Bestand nicht über Keys.
+- **Übersicht:** Administratoren sehen einen Hinweis, wenn E-Mail-Adressen eingeschränkter Personen auf Bestätigung
+  warten, mit Verweis auf Einstellungen › Automatik › Gmail.
+- Migration `kaufrechner` (rein ergänzend): `Wohnobjekt.status` (Vorgabe `BESTAND`), `bundesland`,
+  `angebotspreisCent`, `anzeigeUrl` mit CHECK-Bedingungen; Tabelle `Szenario` (Eingaben als JSON, höchstens ein
+  Hauptszenario je Objekt).
+
 ## 0.2.42 – 21.12.2026
 
 ### Behoben

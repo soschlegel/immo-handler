@@ -13,6 +13,7 @@ import { Eigentuemer } from "./eigentuemer";
 import { EingeschraenkterZugang } from "./eingeschraenkter-zugang";
 import { EmailsGmail } from "./emails-gmail";
 import { Expose } from "./expose";
+import { Kaufrechner } from "./kaufrechner";
 import { Finanzen } from "./finanzen";
 import { Haeuser } from "./haeuser";
 import { KiEinrichten } from "./ki-einrichten";
@@ -42,6 +43,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   EmailsGmail,
   Finanzen,
   Belege,
+  Kaufrechner,
   AufgabenVertraege,
   MieterZugang,
   ZaehlerUebergabe,
