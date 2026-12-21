@@ -20,6 +20,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { eigentuemerWahl, gibEigentum } from "@/server/eigentum/neues-objekt";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
+import { pruefeVergleichsmiete, vergleichsmieteZuPrisma } from "@/server/kaufrechner/vergleichsmiete-pruefung";
 import { hausSchema, wohnobjektSchema, type WohnobjektDaten } from "./schemata";
 
 const UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
@@ -108,7 +109,7 @@ async function pruefeHausverwaltung(tx: Tx, akteur: Akteur, hausverwaltungId: st
 
 /** Formularfelder → Prisma-Felder (angebotspreis in Cent → angebotspreisCent); nicht übergebene bleiben weg. */
 function objektDaten(daten: WohnobjektDaten) {
-  const { angebotspreis, ...rest } = daten;
+  const { angebotspreis, ...rest } = vergleichsmieteZuPrisma(daten);
   return angebotspreis === undefined ? rest : { ...rest, angebotspreisCent: angebotspreis };
 }
 
@@ -128,6 +129,7 @@ export async function legeWohnobjektAn(akteur: Akteur, eingabe: unknown) {
   const eigentuemerId = await eigentuemerFuerNeuesObjekt(akteur, eigentuemerWahl(eingabe));
   return db.$transaction(async (tx) => {
     await pruefeHausverwaltung(tx, akteur, daten.hausverwaltungId);
+    await pruefeVergleichsmiete(tx, akteur, null, daten);
     const w = await tx.wohnobjekt.create({ data: objektDaten(daten) });
     await auditEintrag(tx, akteur, "anlegen", "Wohnobjekt", w.id, { name: w.name, ...(w.status !== "BESTAND" ? { status: w.status } : {}) });
     await gibEigentum(tx, akteur, eigentuemerId, w.id);
@@ -176,6 +178,7 @@ export async function aendereWohnobjekt(akteur: Akteur, id: string, baseVersion:
   return db.$transaction(async (tx) => {
     await pruefeHausverwaltung(tx, akteur, daten.hausverwaltungId);
     await pruefeStatusWechsel(tx, id, daten.status);
+    await pruefeVergleichsmiete(tx, akteur, await tx.wohnobjekt.findUnique({ where: { id } }), daten);
     const { count } = await tx.wohnobjekt.updateMany({
       where: { id, version },
       data: { ...objektDaten(daten), version: { increment: 1 } },

@@ -11,14 +11,15 @@ import { nutzungAm } from "@/lib/nutzung";
 import type { WohnungsZeile } from "@/lib/wohnungs-liste";
 import { aktuelles } from "@/lib/zeitraum";
 import { aktuellBedingung, istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
+import { pruefeVergleichsmiete, vergleichsmieteZuPrisma } from "@/server/kaufrechner/vergleichsmiete-pruefung";
 import { wohnungAendernSchema, wohnungSchema, type WohnungDaten } from "./schemata";
 
 const UNBEKANNT = "Diese Einheit gibt es nicht.";
 const DOPPELT = new EingabeFehler({ bezeichnung: "Diese Bezeichnung gibt es in diesem Wohnobjekt schon." });
 
 /** Formularfelder → Prisma-Felder (kaufpreis in Euro → kaufpreisCent). Nicht übergebene Felder bleiben weg. */
-function zuPrisma<T extends Partial<WohnungDaten>>(daten: T): Omit<T, "kaufpreis"> & { kaufpreisCent?: number | null } {
-  const { kaufpreis, ...rest } = daten;
+function zuPrisma<T extends Partial<WohnungDaten>>(daten: T) {
+  const { kaufpreis, ...rest } = vergleichsmieteZuPrisma(daten);
   return kaufpreis === undefined ? rest : { ...rest, kaufpreisCent: kaufpreis };
 }
 
@@ -116,6 +117,7 @@ export async function legeWohnungAn(akteur: Akteur, wohnobjektId: string, eingab
     return await db.$transaction(async (tx) => {
       const objekt = await tx.wohnobjekt.findUnique({ where: { id: wohnobjektId }, select: { id: true } });
       if (!objekt) throw new NichtGefundenFehler("Dieses Wohnobjekt gibt es nicht.");
+      await pruefeVergleichsmiete(tx, akteur, null, daten);
       const w = await tx.wohnung.create({ data: { ...zuPrisma(daten), wohnobjektId } });
       await auditEintrag(tx, akteur, "anlegen", "Wohnung", w.id, { bezeichnung: w.bezeichnung, wohnobjektId });
       vergesseSicht(akteur);
@@ -145,10 +147,12 @@ async function verlangeNeueEinheit(akteur: Akteur, wohnobjektId: string) {
 export async function aendereWohnung(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
-  const daten = zuPrisma(pruefe(wohnungAendernSchema, eingabe));
+  const roh = pruefe(wohnungAendernSchema, eingabe);
+  const daten = zuPrisma(roh);
   await verlangeOrt(akteur, { wohnungId: id }, "aendern", UNBEKANNT);
   try {
     return await db.$transaction(async (tx) => {
+      await pruefeVergleichsmiete(tx, akteur, await tx.wohnung.findUnique({ where: { id } }), roh);
       const { count } = await tx.wohnung.updateMany({
         where: { id, version },
         data: { ...daten, version: { increment: 1 } },

@@ -5,7 +5,7 @@
 
 import { EndgueltigerFehler, ZurueckstellenFehler } from "@/server/jobs/registry";
 import type { AufrufEndpunkt } from "./endpunkt";
-import { KI_ANWEISUNG, KI_JSON_SCHEMA } from "./ergebnis";
+import { ABRECHNUNG_AUFTRAG, type KiAuftrag } from "./auftrag";
 import { AntwortZuGrossFehler, fehlertextAus, klassifiziere, NichtErreichbarFehler, postJson, verdecke } from "./http";
 import type { KiDatei } from "./typen";
 
@@ -57,10 +57,10 @@ function textTeil(text: string, ocr = false): Inhaltsteil {
  * - Klartext: der Text.
  * Der erkannte Text trägt den Hinweis auf mögliche Lesefehler. Sonst endgültiger Fehler mit verständlicher Meldung.
  */
-export function baueInhalt(datei: KiDatei, kannDateien: boolean): Inhaltsteil[] {
+export function baueInhalt(datei: KiDatei, kannDateien: boolean, aufforderung = ABRECHNUNG_AUFTRAG.aufforderung): Inhaltsteil[] {
   const text = datei.text?.trim() ? datei.text : null;
   const ocr = datei.textQuelle === "TEXTERKENNUNG";
-  const auftrag: Inhaltsteil = { type: "text", text: "Werte dieses Dokument aus." };
+  const auftrag: Inhaltsteil = { type: "text", text: aufforderung };
   if (BILDTYPEN.includes(datei.mimeTyp)) {
     if (kannDateien) {
       return [{ type: "image_url", image_url: { url: `data:${datei.mimeTyp};base64,${datei.inhalt.toString("base64")}` } }, auftrag];
@@ -96,22 +96,27 @@ export function chatAdresse(basisUrl: string): string {
 }
 
 /** Anfragekörper für `chat/completions`. Keine Werkzeuge. */
-export function baueOpenAiAnfrage(datei: KiDatei, endpunkt: Pick<AufrufEndpunkt, "modell" | "kannDateien">, modus: OpenAiModus) {
+export function baueOpenAiAnfrage(
+  datei: KiDatei,
+  endpunkt: Pick<AufrufEndpunkt, "modell" | "kannDateien">,
+  modus: OpenAiModus,
+  auftrag: KiAuftrag = ABRECHNUNG_AUFTRAG,
+) {
   const anweisung =
     modus === "schema"
-      ? KI_ANWEISUNG
-      : `${KI_ANWEISUNG}\n\nAntworte ausschließlich mit einem JSON-Objekt (ohne Erklärung, ohne Codeblock), das diesem JSON-Schema entspricht:\n${JSON.stringify(KI_JSON_SCHEMA)}`;
+      ? auftrag.anweisung
+      : `${auftrag.anweisung}\n\nAntworte ausschließlich mit einem JSON-Objekt (ohne Erklärung, ohne Codeblock), das diesem JSON-Schema entspricht:\n${JSON.stringify(auftrag.schema)}`;
   return {
     model: endpunkt.modell,
     stream: false,
     temperature: 0,
     messages: [
       { role: "system", content: anweisung },
-      { role: "user", content: baueInhalt(datei, endpunkt.kannDateien) },
+      { role: "user", content: baueInhalt(datei, endpunkt.kannDateien, auftrag.aufforderung) },
     ],
     response_format:
       modus === "schema"
-        ? { type: "json_schema", json_schema: { name: "abrechnung", strict: true, schema: KI_JSON_SCHEMA } }
+        ? { type: "json_schema", json_schema: { name: auftrag.name, strict: true, schema: auftrag.schema } }
         : { type: "json_object" },
   };
 }
@@ -173,11 +178,11 @@ function nichtErreichbar(endpunkt: AufrufEndpunkt, grund: string): Zurueckstelle
 }
 
 /** Schickt das Dokument an den Endpunkt; Fehler als Zurückstellen bzw. endgültiger Fehler. */
-export async function openAiAufruf(datei: KiDatei, endpunkt: AufrufEndpunkt): Promise<unknown> {
+export async function openAiAufruf(datei: KiDatei, endpunkt: AufrufEndpunkt, auftrag: KiAuftrag = ABRECHNUNG_AUFTRAG): Promise<unknown> {
   if (!endpunkt.basisUrl) throw new EndgueltigerFehler("Für diesen KI-Endpunkt ist keine Adresse hinterlegt.");
   const url = chatAdresse(endpunkt.basisUrl);
   for (const modus of ["schema", "json"] as const) {
-    const anfrage = baueOpenAiAnfrage(datei, endpunkt, modus);
+    const anfrage = baueOpenAiAnfrage(datei, endpunkt, modus, auftrag);
     let antwort;
     try {
       antwort = await postJson(url, anfrage, { apiKey: endpunkt.apiKey, zeitlimitMs: ZEITLIMIT_AUSWERTUNG_MS, maxBytes: MAX_ANTWORT_BYTES });

@@ -35,8 +35,8 @@ export async function kiAnzeige(): Promise<{ verfuegbar: boolean; auswerter: str
   return { verfuegbar: ersatz !== null || w.quelle !== "keine", auswerter: auswerterText(w), wirksam: w };
 }
 
-const echterAufruf: KiAufruf = (datei, endpunkt) =>
-  endpunkt.art === "ANTHROPIC" ? anthropicAufruf(datei, endpunkt) : openAiAufruf(datei, endpunkt);
+const echterAufruf: KiAufruf = (datei, endpunkt, auftrag) =>
+  endpunkt.art === "ANTHROPIC" ? anthropicAufruf(datei, endpunkt, auftrag) : openAiAufruf(datei, endpunkt, auftrag);
 
 export function kiAufruf(): KiAufruf {
   return ersatz ?? echterAufruf;

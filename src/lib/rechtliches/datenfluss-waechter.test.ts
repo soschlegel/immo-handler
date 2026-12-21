@@ -11,7 +11,8 @@ import { describe, expect, it } from "vitest";
 const MUSTER: Record<string, RegExp> = {
   cookie: /\bcookies\(\)\)\s*\.\s*set\s*\(|\.cookies\s*\.\s*set\s*\(|set-cookie/gi,
   speicher: /\b(?:localStorage|sessionStorage)\s*\.\s*setItem\s*\(/g,
-  abruf: /(?<![\w.$])fetch\s*\)?\s*\(|\bnew\s+(?:Anthropic|OpenAI)\s*\(|\b(?:GitHub|Google)\s*\(\s*\{/g,
+  // Paket „kauf2“: auch direkte HTTP(S)-Anfragen über `node:http`/`node:https` (Abruf einer Anzeige).
+  abruf: /(?<![\w.$])fetch\s*\)?\s*\(|\bnew\s+(?:Anthropic|OpenAI)\s*\(|\b(?:GitHub|Google)\s*\(\s*\{|\bfrom\s+["']node:https?["']/g,
 };
 
 /** Bekannte Stellen: „art datei“ → Anzahl. Jede Zeile mit Grund. */
@@ -33,6 +34,9 @@ const BEKANNT: Record<string, number> = {
   "abruf src/server/ki/anthropic.ts": 2,
   // Anmeldung über GitHub und Google (Auth.js).
   "abruf src/server/auth.ts": 2,
+  // Abruf einer Anzeige über den vom Nutzer hinterlegten Link (Paket „kauf2“, nur auf Knopfdruck, nur öffentliche
+  // https-Adressen, robots.txt beachtet; Schutzregeln in src/server/abruf/abrufer.ts).
+  "abruf src/server/abruf/transport.ts": 2, // node:https (Anfrage) und node:http (nur Typen)
 };
 
 function dateien(ordner: string): string[] {
@@ -76,5 +80,6 @@ describe("Wächter: Cookies, Browser-Speicher und Abrufe nach außen", () => {
     expect(zaehle("speicher", "window.localStorage .setItem('a', 'b'); localStorage.getItem('a')")).toBe(1);
     expect(zaehle("abruf", "await fetch (url); (ersatz ?? fetch)(url); handler.fetch(req); prefetch(x)")).toBe(2);
     expect(zaehle("abruf", "new  Anthropic({ apiKey })")).toBe(1);
+    expect(zaehle("abruf", 'import { request } from "node:https";\nimport { createServer } from \'node:http\';')).toBe(2);
   });
 });

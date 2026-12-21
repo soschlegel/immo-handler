@@ -148,6 +148,10 @@ export const wohnobjektSchema = z.object({
   weg: jaNeinOpt(),
   notiz: optText(2000),
   ...kandidatFelder(),
+  ...vergleichsmieteFelder(),
+  /** Paket „kauf2“: Mietpreisbremse gilt hier, abgesenkte Kappungsgrenze 15 %; fehlt = bleibt */
+  mietpreisbremse: jaNeinOpt(),
+  kappungsgrenze15: jaNeinOpt(),
 });
 
 /**
@@ -184,6 +188,41 @@ function kandidatFelder() {
   };
 }
 
+/**
+ * Ortsübliche Vergleichsmiete je m² (Paket „kauf2“) am Wohnobjekt bzw. an der Einheit. Fehlt eine Angabe
+ * (`undefined`), bleibt der gespeicherte Wert; leer setzt sie zurück. Die Spanne als Ganzes (von ≤ bis, Mittelwert
+ * darin) prüft der Dienst mit den gespeicherten Werten (`pruefeVergleichsmiete`).
+ */
+export function vergleichsmieteFelder() {
+  const behalten = <T>(max: number, f: (s: string, ctx: z.RefinementCtx) => T) =>
+    z
+      .string()
+      .trim()
+      .max(max, `Höchstens ${max} Zeichen.`)
+      .nullish()
+      .transform((s, ctx) => (s === undefined ? undefined : s ? f(s, ctx) : null));
+  const euro = () =>
+    behalten(30, (s, ctx) => {
+      const cent = leseEuro(s);
+      if (cent !== null && cent <= 100_000) return cent;
+      ctx.addIssue({ code: "custom", message: "Bitte einen Betrag je m² wie 9,50 angeben." });
+      return z.NEVER;
+    });
+  return {
+    vergleichsmieteVon: euro(),
+    vergleichsmieteBis: euro(),
+    vergleichsmieteMittel: euro(),
+    vergleichsmieteQuelle: behalten(300, (s) => s),
+    vergleichsmieteStand: behalten(20, (s, ctx) => {
+      const d = leseDatum(s);
+      if (d) return d;
+      ctx.addIssue({ code: "custom", message: MELDUNG_DATUM });
+      return z.NEVER;
+    }),
+    vergleichsmieteDokumentId: behalten(50, (s) => s),
+  };
+}
+
 export const wohnungSchema = z.object({
   art: z.enum(EINHEIT_ARTEN, { error: "Bitte Wohnung, Haus oder Stellplatz wählen." }).optional(),
   bezeichnung: pflichtText("Bitte eine Bezeichnung angeben, z. B. „WE 3“.", 100),
@@ -198,6 +237,7 @@ export const wohnungSchema = z.object({
   notar: optText(),
   grundbuch: optText(500),
   notiz: optText(2000),
+  ...vergleichsmieteFelder(),
 });
 
 /** Ändern einer Wohnung: nur die übergebenen Felder (Stammdaten oder Kauf). */

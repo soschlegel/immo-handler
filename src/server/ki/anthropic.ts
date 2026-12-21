@@ -4,7 +4,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { EndgueltigerFehler, ZurueckstellenFehler } from "@/server/jobs/registry";
 import type { AufrufEndpunkt } from "./endpunkt";
-import { KI_ANWEISUNG, KI_JSON_SCHEMA } from "./ergebnis";
+import { ABRECHNUNG_AUFTRAG, type KiAuftrag } from "./auftrag";
 import { verdecke } from "./http";
 import { OHNE_TIFF_TEXT_MELDUNG, textEinleitung, ZEITLIMIT_AUSWERTUNG_MS, ZEITLIMIT_TEST_MS, type TestErgebnis } from "./openai";
 import type { KiDatei } from "./typen";
@@ -55,7 +55,7 @@ function ordneFehlerEin(fehler: unknown): Error {
   return fehler instanceof Error ? fehler : new Error(String(fehler));
 }
 
-export async function anthropicAufruf(datei: KiDatei, endpunkt: AufrufEndpunkt): Promise<unknown> {
+export async function anthropicAufruf(datei: KiDatei, endpunkt: AufrufEndpunkt, auftrag: KiAuftrag = ABRECHNUNG_AUFTRAG): Promise<unknown> {
   if (!endpunkt.apiKey) throw new EndgueltigerFehler("Für diesen KI-Endpunkt ist kein API-Key hinterlegt.");
   const client = new Anthropic({ apiKey: endpunkt.apiKey, timeout: ZEITLIMIT_AUSWERTUNG_MS });
   const modell = endpunkt.modell;
@@ -66,8 +66,8 @@ export async function anthropicAufruf(datei: KiDatei, endpunkt: AufrufEndpunkt):
       model: modell,
       max_tokens: 16000,
       ...(ausweichen ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
-      output_config: { effort: "medium", format: { type: "json_schema", schema: KI_JSON_SCHEMA } },
-      messages: [{ role: "user", content: [dateiBlock(datei), { type: "text", text: KI_ANWEISUNG }] }],
+      output_config: { effort: "medium", format: { type: "json_schema", schema: auftrag.schema as Record<string, unknown> } },
+      messages: [{ role: "user", content: [dateiBlock(datei), { type: "text", text: auftrag.anweisung }] }],
     });
   } catch (fehler) {
     throw ordneFehlerEin(fehler);

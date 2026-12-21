@@ -137,6 +137,15 @@ export function szenarioBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.S
   return s.bereich ? { wohnobjektId: ids(s.bereich.objekte[recht]) } : undefined;
 }
 
+/**
+ * Vorschläge aus Exposé bzw. Mietspiegel (Paket „kauf2“): ohne Einheit wie Einträge am Objekt, mit Einheit
+ * (Vergleichsmiete einer Einheit) wie die Einheit.
+ */
+export function auslesevorschlagBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.AuslesevorschlagWhereInput | undefined {
+  if (!s.bereich) return undefined;
+  return { OR: [{ wohnungId: null, wohnobjektId: ids(s.bereich.objekte[recht]) }, { wohnungId: ids(s.bereich.wohnungen[recht]) }] };
+}
+
 /** Einheiten. */
 export function wohnungBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.WohnungWhereInput | undefined {
   return s.bereich ? { id: ids(s.bereich.wohnungen[recht]) } : undefined;

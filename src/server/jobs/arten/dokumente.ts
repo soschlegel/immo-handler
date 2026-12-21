@@ -23,7 +23,7 @@ function objektId(job: AbgeholterJob): string {
   return n.objekt;
 }
 
-async function ladeDokument(id: string) {
+export async function ladeDokument(id: string) {
   const dok = await db.dokument.findUnique({
     where: { id },
     select: { id: true, sha256: true, mimeTyp: true, text: true, kategorie: true, textQuelle: true, ocrStatus: true },
@@ -143,7 +143,7 @@ export const textAuslesen: JobArt = {
 /** Platzhalter, wenn Tests den Aufruf ersetzen und kein Endpunkt eingerichtet ist. */
 const TEST_ENDPUNKT: AufrufEndpunkt = { name: "Test", art: "ANTHROPIC", basisUrl: null, modell: "test", apiKey: null, kannDateien: true };
 
-async function endpunktFuerAuswertung(): Promise<AufrufEndpunkt> {
+export async function endpunktFuerAuswertung(): Promise<AufrufEndpunkt> {
   let endpunkt: AufrufEndpunkt | null;
   try {
     endpunkt = aufrufEndpunkt(await wirksamerEndpunkt());
@@ -160,7 +160,7 @@ async function endpunktFuerAuswertung(): Promise<AufrufEndpunkt> {
  * Text für Endpunkte ohne Dateien: gespeicherter Text (Auszug oder Texterkennung), sonst jetzt auslesen (falls der
  * Job dafür noch aussteht; das ist dann ein Auszug).
  */
-async function textFuer(dok: { text: string | null; textQuelle: TextQuelle | null; inhalt: Buffer; mimeTyp: string }) {
+export async function textFuer(dok: { text: string | null; textQuelle: TextQuelle | null; inhalt: Buffer; mimeTyp: string }) {
   if (dok.text?.trim()) return { text: dok.text, textQuelle: dok.textQuelle };
   try {
     const text = (await leseTextAus(dok.inhalt, dok.mimeTyp)) || null;

@@ -9,6 +9,9 @@ import type { AbgeholterJob } from "./registry";
 export const JOB_TEXT_AUSLESEN = "text-auslesen";
 export const JOB_KI_AUSWERTUNG = "ki-auswertung";
 export const JOB_TEXTERKENNUNG = "texterkennung";
+/** Paket „kauf2“: Exposé auslesen bzw. Vergleichsmiete aus einem Mietspiegel (Objekt = Id des Vorschlags). */
+export const JOB_EXPOSE_AUSLESEN = "expose-auslesen";
+export const JOB_VERGLEICHSMIETE = "vergleichsmiete-vorschlagen";
 
 /** Nutzlast aller Jobs: `objekt` ist die Id des Objekts, auf das sich der Job bezieht. */
 export interface JobNutzlast {

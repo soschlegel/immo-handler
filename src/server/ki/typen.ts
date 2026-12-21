@@ -1,4 +1,5 @@
 import type { TextQuelle } from "@/lib/texterkennung";
+import type { KiAuftrag } from "./auftrag";
 import type { AufrufEndpunkt } from "./endpunkt";
 
 export interface KiDatei {
@@ -10,5 +11,8 @@ export interface KiDatei {
   textQuelle?: TextQuelle | null;
 }
 
-/** Schickt die Datei an das Modell und gibt die rohe, noch ungeprüfte JSON-Antwort zurück. */
-export type KiAufruf = (datei: KiDatei, endpunkt: AufrufEndpunkt) => Promise<unknown>;
+/**
+ * Schickt die Datei an das Modell und gibt die rohe, noch ungeprüfte JSON-Antwort zurück. Ohne Auftrag: Auswertung
+ * einer Abrechnung (bisheriges Verhalten); Paket „kauf2“: Exposé auslesen, Vergleichsmiete aus einem Mietspiegel.
+ */
+export type KiAufruf = (datei: KiDatei, endpunkt: AufrufEndpunkt, auftrag?: KiAuftrag) => Promise<unknown>;
