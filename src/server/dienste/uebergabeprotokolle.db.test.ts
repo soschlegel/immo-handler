@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
-import { testPng } from "@/server/pdf/test-hilfe";
+import { riesenPng, testPng } from "@/server/pdf/test-hilfe";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { dateiVorhanden, sha256 } from "@/server/speicher";
 import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mieter-test-hilfe";
@@ -288,6 +288,18 @@ describe.skipIf(!hatTestDatenbank)("Übergabeprotokolle (Datenbank)", () => {
     expect(await db.protokollFoto.count({ where: { id: geteilt.foto.id } })).toBe(0);
     expect(await dateiVorhanden(sha256(jpeg(7).inhalt))).toBe(false);
     expect(await db.auditLog.count({ where: { objektArt: "Uebergabeprotokoll", aktion: { in: ["loeschen", "verwerfen"] } } })).toBe(2);
+  });
+
+  it("Unterschrift mit riesigen Maßen im Kopf wird schon beim Setzen abgelehnt (Paket „sicher“)", async () => {
+    const b = await bestand();
+    const p = await legeUebergabeprotokollAn(n.editor.sitzung, b.mvA.id, { art: "EINZUG" });
+    const bombe = `data:image/png;base64,${riesenPng(3000, 3000).toString("base64")}`;
+    const f = await fehlerVon(setzeUnterschrift(n.editor.sitzung, p.id, p.version, { rolle: "mieter", name: "Anna", bild: bombe }));
+    expect(f).toBeInstanceOf(EingabeFehler);
+    expect((f as EingabeFehler).feldFehler.bild).toContain("zu groß");
+    // Foto mit riesigen Maßen: abgelehnt
+    const foto = await fehlerVon(fuegeUebergabeFotoHinzu(n.editor.sitzung, p.id, { name: "bombe.png", inhalt: riesenPng() }, {}));
+    expect(foto).toBeInstanceOf(EingabeFehler);
   });
 
   it("Rechte: VIEWER und Key-Akteur nehmen nicht auf; MIETER bei allen Verwaltungs-Diensten abgelehnt", async () => {

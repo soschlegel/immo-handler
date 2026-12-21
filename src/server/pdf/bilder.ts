@@ -6,6 +6,12 @@
 // Pakete), laufen die PDFs weiter – dann werden JPEG und PNG unverändert eingebettet (wie vor 0.2.30), WebP erscheint
 // als Platzhalter und TIFF hat keine Vorschau (nur Herunterladen). Geladen wird es erst beim ersten Gebrauch, damit
 // Worker und Tests ohne sharp starten. Nicht direkt importieren (AGENTS.md), sondern über diese Datei.
+//
+// Paket „sicher“: Vor jedem Einbetten werden die Maße aus dem Dateikopf geprüft (`src/server/bildmasse.ts`). Über
+// FOTO_MAX_PIXEL oder mit unlesbaren Maßen wird nichts eingebettet (`zuGross`, die Aufrufer zeigen dann sichtbar
+// „Bild zu groß, nicht im PDF“); unbearbeitet (ohne sharp oder nach einem Fehler von sharp) nur bis ORIGINAL_MAX_PIXEL.
+
+import { flaecheErlaubt, FOTO_MAX_PIXEL, masseAmInhalt, ORIGINAL_MAX_PIXEL } from "@/server/bildmasse";
 
 /** Bilder, die sharp hier verarbeitet. WebP und TIFF kann pdfkit nicht selbst einbetten (nur nach Umwandlung). */
 const BILDER = new Set(["image/jpeg", "image/png", "image/webp", "image/tiff"]);
@@ -16,7 +22,12 @@ export interface PdfBild {
   daten: Uint8Array | null;
   /** true, wenn sharp verkleinert bzw. umgewandelt hat. */
   bearbeitet: boolean;
+  /** true, wenn das Bild wegen seiner Maße (zu groß oder nicht lesbar) nicht eingebettet wird. */
+  zuGross?: boolean;
 }
+
+/** Sichtbarer Vermerk statt des Bildes (nie still weglassen). */
+export const MELDUNG_BILD_ZU_GROSS = "Bild zu groß, nicht im PDF";
 
 export interface VerkleinernOptionen {
   /** Längste Kante in Pixeln (Standard 1600; bei 150 dpi reicht das für eine halbe A4-Breite mehrfach). */
@@ -50,16 +61,25 @@ export function ladeSharp(): Promise<SharpFabrik | null> {
 /**
  * Bereitet ein Bild für das PDF vor: mit sharp gedreht (EXIF), auf `kante` verkleinert und als JPEG (bzw. PNG)
  * neu kodiert; ohne sharp JPEG/PNG unverändert, WebP und TIFF (erste Seite) nicht einbettbar. Scheitert sharp am
- * Bild, gilt dasselbe wie ohne.
+ * Bild, gilt dasselbe wie ohne. Maße aus dem Dateikopf: über FOTO_MAX_PIXEL oder unlesbar → `zuGross`; das Original
+ * unverändert nur bis ORIGINAL_MAX_PIXEL.
  */
 export async function bildFuerPdf(daten: Uint8Array, mimeTyp: string, o: VerkleinernOptionen = {}): Promise<PdfBild> {
   if (!BILDER.has(mimeTyp)) return { daten: null, bearbeitet: false };
-  const unveraendert: PdfBild = { daten: NUR_GEWANDELT.has(mimeTyp) ? null : daten, bearbeitet: false };
+  const zuGross: PdfBild = { daten: null, bearbeitet: false, zuGross: true };
+  const masse = masseAmInhalt(daten);
+  if (!flaecheErlaubt(masse, FOTO_MAX_PIXEL)) return zuGross;
+  const originalErlaubt = flaecheErlaubt(masse, ORIGINAL_MAX_PIXEL);
+  const unveraendert: PdfBild = NUR_GEWANDELT.has(mimeTyp)
+    ? { daten: null, bearbeitet: false }
+    : originalErlaubt
+      ? { daten, bearbeitet: false }
+      : zuGross;
   const sharp = await ladeSharp();
   if (!sharp) return unveraendert;
   const kante = o.kante ?? 1600;
   try {
-    const bild = sharp(daten, { failOn: "error", limitInputPixels: 120_000_000 })
+    const bild = sharp(daten, { failOn: "error", limitInputPixels: FOTO_MAX_PIXEL })
       .rotate()
       .resize({ width: kante, height: kante, fit: "inside", withoutEnlargement: true });
     const aus =
@@ -67,7 +87,7 @@ export async function bildFuerPdf(daten: Uint8Array, mimeTyp: string, o: Verklei
         ? await bild.png({ compressionLevel: 9, palette: true }).toBuffer()
         : await bild.flatten({ background: "#ffffff" }).jpeg({ quality: o.qualitaet ?? 80, mozjpeg: true }).toBuffer();
     // Nur verwenden, wenn es kleiner ist oder umgewandelt werden musste (WebP, TIFF; EXIF-Drehung bleibt sonst bei pdfkit).
-    if (!NUR_GEWANDELT.has(mimeTyp) && aus.length >= daten.length) return unveraendert;
+    if (!NUR_GEWANDELT.has(mimeTyp) && originalErlaubt && aus.length >= daten.length) return unveraendert;
     return { daten: new Uint8Array(aus), bearbeitet: true };
   } catch {
     return unveraendert;

@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import type { MappenWahl } from "@/lib/belege/typen";
 import { bereiteBelegExportVor } from "@/server/dienste/belege";
 import { editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "@/server/dienste/test-hilfe";
-import { lesePdf } from "@/server/pdf/test-hilfe";
+import { legeDokumentAn } from "@/server/dienste/dokumente";
+import { MELDUNG_BILD_ZU_GROSS } from "@/server/pdf/bilder";
+import { lesePdf, riesenPng } from "@/server/pdf/test-hilfe";
 import { leseZip, stromZuBytes } from "@/server/zip/test-hilfe";
 import { belegSammelPdf } from "./sammel-pdf";
 import { belegBestand } from "./test-bestand";
@@ -85,5 +87,15 @@ describe.skipIf(!hatTestDatenbank)("Export der Jahresmappe (Datenbank)", () => {
     const { verweise, pdf } = await belegSammelPdf(exp);
     expect(verweise.get(b.dok.notiz.id)).toBe("nicht im PDF enthalten, siehe ZIP (Dateityp nicht einbettbar)");
     expect((await lesePdf(pdf)).text).toContain("Zahlungsnachweis");
+  });
+
+  it("Sammel-PDF: Bild mit riesigen Maßen im Kopf wird nicht eingebettet, sondern sichtbar vermerkt (Paket „sicher“)", async () => {
+    const b = await belegBestand(editor);
+    const bombe = await legeDokumentAn(editor, { mietverhaeltnisId: b.mvA.id, kategorie: "SONSTIGES", titel: "Riesenbild" }, { name: "riesig.png", inhalt: riesenPng() });
+    const jahr = new Date().getFullYear();
+    const exp = await bereiteBelegExportVor(viewer, { jahr, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null }, "pdf");
+    const { verweise, pdf } = await belegSammelPdf(exp);
+    expect(verweise.get(bombe.id)).toBe(`nicht im PDF enthalten, siehe ZIP (${MELDUNG_BILD_ZU_GROSS})`);
+    expect((await lesePdf(pdf)).text.replace(/\s+/g, " ")).toContain(MELDUNG_BILD_ZU_GROSS);
   });
 });

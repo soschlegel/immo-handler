@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { FOTO_MAX_PIXEL, masseAmInhalt, ORIGINAL_MAX_PIXEL } from "@/server/bildmasse";
 import { bildFuerPdf, ladeSharp } from "./bilder";
-import { testPng } from "./test-hilfe";
+import { riesenPng, testPng } from "./test-hilfe";
 
 /** Großes Bild mit Rauschen (gleichfarbige Flächen komprimieren zu gut, um etwas zu zeigen). */
 async function rauschen(breite: number, hoehe: number, format: "png" | "webp"): Promise<Uint8Array> {
@@ -36,6 +37,30 @@ describe("Bilder fürs PDF", () => {
     const r = await bildFuerPdf(klein, "image/png");
     expect(r.daten).toBe(klein);
     expect(r.bearbeitet).toBe(false);
+  });
+});
+
+describe("Maßgrenzen (Paket „sicher“)", () => {
+  it("Pixelbombe: Maße aus dem Kopf über der Grenze → nicht eingebettet, als zu groß gemeldet", async () => {
+    const bombe = riesenPng();
+    expect(bombe.length).toBeLessThan(100);
+    expect(masseAmInhalt(bombe)).toEqual({ breite: 20_000, hoehe: 20_000 });
+    expect(20_000 * 20_000).toBeGreaterThan(FOTO_MAX_PIXEL);
+    expect(await bildFuerPdf(bombe, "image/png")).toEqual({ daten: null, bearbeitet: false, zuGross: true });
+  });
+
+  it("unlesbare Maße → nicht eingebettet", async () => {
+    expect(await bildFuerPdf(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]), "image/png")).toMatchObject({ daten: null, zuGross: true });
+  });
+
+  it("Original unbearbeitet nur unter ORIGINAL_MAX_PIXEL: auch wenn sharp scheitert, nie das große Original", async () => {
+    // 10 000 × 6 000 = 60 MP: unter der Fotogrenze, über der Grenze fürs Original; Daten kaputt → sharp scheitert
+    const gross = riesenPng(10_000, 6_000);
+    expect(10_000 * 6_000).toBeGreaterThan(ORIGINAL_MAX_PIXEL);
+    expect(await bildFuerPdf(gross, "image/png")).toMatchObject({ daten: null, zuGross: true });
+    // 4 000 × 3 000 = 12 MP mit kaputten Daten: Original darf (wie bisher) eingebettet werden
+    const mittel = riesenPng(4_000, 3_000);
+    expect((await bildFuerPdf(mittel, "image/png")).daten).toBe(mittel);
   });
 });
 

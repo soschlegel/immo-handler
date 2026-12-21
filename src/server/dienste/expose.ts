@@ -28,7 +28,9 @@ import { vermieterBezeichnung } from "@/lib/eigentum";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { db, type Tx } from "@/server/db";
 import { exposeAlsPdf } from "@/server/expose/pdf";
-import { bildFuerPdf, ladeSharp } from "@/server/pdf/bilder";
+import { bildTypAmInhalt } from "@/server/bildmasse";
+import { pruefeFotoMasse } from "@/server/foto-masse";
+import { bildFuerPdf, ladeSharp, MELDUNG_BILD_ZU_GROSS } from "@/server/pdf/bilder";
 import { dateiVorhanden, legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
 import {
   erzeugeDokument,
@@ -274,6 +276,8 @@ export async function fuegeExposeDateiHinzu(
   if (kategorie === "FOTO" && (await db.dokument.count({ where: { wohnungId, kategorie: "FOTO" } })) >= MAX_FOTOS) {
     throw new RegelFehler(`Höchstens ${MAX_FOTOS} Fotos je Einheit. Bitte erst ein Foto entfernen.`);
   }
+  // Paket „sicher“: Bilder mit zu großen oder unlesbaren Maßen gar nicht erst annehmen (Grundriss als PDF bleibt).
+  if (datei && bildTypAmInhalt(datei.inhalt)) pruefeFotoMasse(datei.inhalt);
   return legeDokumentAn(akteur, { kategorie, wohnungId, titel: titel?.trim() || undefined }, datei, { herkunft: `Expose:${wohnungId}` });
 }
 
@@ -306,14 +310,17 @@ async function pdfDaten(w: Awaited<ReturnType<typeof ladeRoh>>, a: ExposeAnsicht
   const mitSharp = !!(await ladeSharp());
   const weitere = a.fotos.filter((f) => f.id !== titel?.id).slice(0, mitSharp ? MAX_FOTOS : FOTOS_OHNE_VERKLEINERN);
 
-  const titelbild = titel ? (await bildFuerPdf(await lies(sha.get(titel.id)!, `Das Titelbild „${titel.titel}“`), titel.mimeTyp, { kante: 2000 })).daten : null;
+  const titelPdf = titel ? await bildFuerPdf(await lies(sha.get(titel.id)!, `Das Titelbild „${titel.titel}“`), titel.mimeTyp, { kante: 2000 }) : null;
   const fotos = [];
   for (const f of weitere) {
     const b = await bildFuerPdf(await lies(sha.get(f.id)!, `Das Foto „${f.titel}“`), f.mimeTyp, { kante: 1400 });
-    fotos.push({ daten: b.daten ?? undefined, beschriftung: f.titel, platzhalter: `Foto „${f.titel}“ ließ sich nicht einbetten.` });
+    const platzhalter = b.zuGross ? `Foto „${f.titel}“: ${MELDUNG_BILD_ZU_GROSS}.` : `Foto „${f.titel}“ ließ sich nicht einbetten.`;
+    fotos.push({ daten: b.daten ?? undefined, beschriftung: f.titel, platzhalter });
   }
   const gr = a.grundrisse.find((g) => g.gewaehlt && g.mimeTyp.startsWith("image/"));
-  const grundriss = gr ? (await bildFuerPdf(await lies(sha.get(gr.id)!, "Der Grundriss"), gr.mimeTyp, { kante: 2400, pngBehalten: true })).daten : null;
+  const grPdf = gr ? await bildFuerPdf(await lies(sha.get(gr.id)!, "Der Grundriss"), gr.mimeTyp, { kante: 2400, pngBehalten: true }) : null;
+  const titelbild = titelPdf?.daten ?? null;
+  const grundriss = grPdf?.daten ?? null;
 
   const texte = [
     { titel: "Objektbeschreibung", text: e.beschreibung },
@@ -327,6 +334,7 @@ async function pdfDaten(w: Awaited<ReturnType<typeof ladeRoh>>, a: ExposeAnsicht
     unterzeile: `${ob.strasse}, ${ob.plz} ${ob.ort}${a.wohnung.lage ? ` · ${a.wohnung.lage}` : ""}`,
     stand: formatiereDatum(stichtag),
     titelbild,
+    titelbildHinweis: titelPdf?.zuGross ? `Titelbild: ${MELDUNG_BILD_ZU_GROSS}.` : null,
     eckdaten: eckdaten({
       art: a.wohnung.art,
       lage: a.wohnung.lage,
@@ -342,6 +350,7 @@ async function pdfDaten(w: Awaited<ReturnType<typeof ladeRoh>>, a: ExposeAnsicht
     texte,
     fotos,
     grundriss,
+    grundrissHinweis: grPdf?.zuGross ? `Grundriss: ${MELDUNG_BILD_ZU_GROSS}.` : null,
     energieausweis: a.energieausweis.noetig ? energieausweisZeilen(a.energieausweis.angaben) : null,
     kontakt: {
       name: e.kontaktName ?? v.kontaktName,

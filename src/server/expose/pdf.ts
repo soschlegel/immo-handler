@@ -26,6 +26,9 @@ export interface ExposePdfDaten {
   texte: ExposeTextAbschnitt[];
   fotos: BildKachel[];
   grundriss: Uint8Array | null;
+  /** Sichtbarer Vermerk, wenn Titelbild bzw. Grundriss nicht eingebettet werden (z. B. „Bild zu groß, nicht im PDF“). */
+  titelbildHinweis?: string | null;
+  grundrissHinweis?: string | null;
   /** Zeilen der Energieausweis-Angaben; null = Abschnitt entfällt (Stellplatz). */
   energieausweis: [string, string][] | null;
   kontakt: { name: string | null; telefon: string | null; email: string | null } | null;
@@ -63,6 +66,7 @@ export async function exposeAlsPdf(d: ExposePdfDaten): Promise<Buffer> {
   // Titelseite: Titel, Titelbild, Eckdaten
   satz.titel(d.titel, d.unterzeile);
   if (d.titelbild && satz.oeffneBild(d.titelbild)) satz.bild(d.titelbild, { maxHoehe: 330, mittig: true });
+  else if (d.titelbildHinweis) satz.absatz(d.titelbildHinweis, { ausrichtung: "left" });
   if (d.eckdaten.length > 0) {
     satz.ueberschrift("Eckdaten", { folgeZeilen: Math.min(d.eckdaten.length, 4) });
     satz.tabelle({ spalten: [{ anteil: 2, fett: true }, { anteil: 4 }], zeilen: d.eckdaten });
@@ -91,6 +95,9 @@ export async function exposeAlsPdf(d: ExposePdfDaten): Promise<Buffer> {
       satz.ueberschrift("Grundriss", { folgeZeilen: 1 });
       satz.bild(d.grundriss, { maxHoehe, mittig: true });
     }
+  } else if (d.grundrissHinweis) {
+    satz.ueberschrift("Grundriss", { folgeZeilen: 1 });
+    satz.absatz(d.grundrissHinweis, { ausrichtung: "left" });
   }
 
   if (d.energieausweis) {

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EingabeFehler, KonfliktFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { db } from "@/server/db";
-import { lesePdf, testPng } from "@/server/pdf/test-hilfe";
+import { lesePdf, riesenPng, testPng } from "@/server/pdf/test-hilfe";
 import { aendereDokument, legeDokumentAn } from "./dokumente";
 import { aendereEnergieausweis, legeEnergieausweisAn, loescheEnergieausweis, MELDUNG_NUR_HAUS } from "./energieausweise";
 import { entferneExposeDatei, erzeugeExposePdf, holeExpose, fuegeExposeDateiHinzu, speichereExpose } from "./expose";
@@ -43,6 +43,8 @@ describe.skipIf(!hatTestDatenbank)("Paket „Exposé“ (Datenbank)", () => {
     const a = await fuegeExposeDateiHinzu(editor, w.id, "FOTO", png(1), "Wohnzimmer");
     const b = await fuegeExposeDateiHinzu(adminKey, w.id, "FOTO", png(2));
     await expect(fuegeExposeDateiHinzu(editor, w.id, "FOTO", { name: "x.pdf", inhalt: testPdf("x") })).rejects.toBeInstanceOf(EingabeFehler);
+    // Paket „sicher“: Bild mit riesigen Maßen im Kopf wird mit klarer Meldung abgelehnt
+    await expect(fuegeExposeDateiHinzu(editor, w.id, "FOTO", { name: "bombe.png", inhalt: riesenPng() })).rejects.toBeInstanceOf(EingabeFehler);
     await expect(fuegeExposeDateiHinzu(viewer, w.id, "FOTO", png(3))).rejects.toBeInstanceOf(VerbotenFehler);
     // Kategorie FOTO auch über den allgemeinen Upload nur für Bilder, und Umstellen eines PDFs auf FOTO scheitert.
     const pdf = await legeDokumentAn(editor, { kategorie: "SONSTIGES", wohnungId: w.id }, { name: "p.pdf", inhalt: testPdf("p") });

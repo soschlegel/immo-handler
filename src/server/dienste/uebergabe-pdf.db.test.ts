@@ -6,12 +6,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
-import { lesePdf, testPng } from "@/server/pdf/test-hilfe";
+import { lesePdf, riesenPng, testPng } from "@/server/pdf/test-hilfe";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
-import { dateiVorhanden, entferneAbgelegteDatei, sha256 } from "@/server/speicher";
+import { dateiVorhanden, entferneAbgelegteDatei, legeDateiAb, sha256 } from "@/server/speicher";
 import { aendereDokument, ladeDokumentDatei, loescheDokument } from "./dokumente";
 import { ladeMeineDokumentDatei } from "./mieterportal";
 import { holeMeineUebergabe } from "./mieterportal-uebergaben";
@@ -99,6 +99,20 @@ describe.skipIf(!hatTestDatenbank)("Übergabeprotokoll als PDF (Datenbank)", () 
     expect(await db.auditLog.count({ where: { objektId: dok.id, aktion: "anlegen" } })).toBe(1);
   });
 
+  it("ältere Unterschrift mit riesigen Maßen: PDF mit sichtbarem Vermerk statt Bild (Paket „sicher“)", async () => {
+    const b = await zweiMietverhaeltnisse(n.admin.sitzung);
+    const p = await bereit(b.mvA.id, b.wohnungA.id);
+    const alt = await db.uebergabeprotokoll.update({
+      where: { id: p.id },
+      data: { unterschriftMieterSha: await legeDateiAb(riesenPng()), version: { increment: 1 } },
+    });
+    await schliesseUebergabeAb(n.editor.sitzung, p.id, alt.version);
+    const protokoll = await db.uebergabeprotokoll.findUniqueOrThrow({ where: { id: p.id } });
+    const dok = await db.dokument.findUniqueOrThrow({ where: { id: protokoll.dokumentId! } });
+    const { text } = await lesePdf((await ladeDokumentDatei(n.editor.sitzung, dok.id)).inhalt);
+    expect(normal(text)).toContain("(Unterschrift: Bild zu groß, nicht im PDF)");
+  });
+
   it("Scheitert die PDF-Erzeugung, bleibt der Entwurf unverändert (fehlendes Foto, unlesbare Unterschrift)", async () => {
     const b = await zweiMietverhaeltnisse(n.admin.sitzung);
     const e = n.editor.sitzung;
@@ -108,10 +122,17 @@ describe.skipIf(!hatTestDatenbank)("Übergabeprotokoll als PDF (Datenbank)", () 
     expect(fehler).toBeInstanceOf(RegelFehler);
     expect((fehler as Error).message).toMatch(/PDF.*Foto „foto1\.png“ fehlt.*bleibt unverändert/);
 
-    // Unterschrift mit PNG-Kennung, aber ohne lesbares Bild.
+    // Unterschrift mit PNG-Kennung, aber ohne lesbares Bild: beim Setzen abgelehnt (Paket „sicher“); ältere Daten
+    // (direkt gesetzt) lassen den PDF-Bau mit Meldung scheitern.
     const p2 = await bereit(b.mvB.id, b.wohnungB.id, "S-B");
-    const kaputt = `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 7]).toString("base64")}`;
-    const v = (await setzeUnterschrift(e, p2.id, p2.version, { rolle: "mieter", name: "Bernd", bild: kaputt })).version;
+    const kaputtBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 7]);
+    const kaputt = `data:image/png;base64,${Buffer.from(kaputtBytes).toString("base64")}`;
+    expect(await fehlerVon(setzeUnterschrift(e, p2.id, p2.version, { rolle: "mieter", name: "Bernd", bild: kaputt }))).toBeInstanceOf(EingabeFehler);
+    const alt = await db.uebergabeprotokoll.update({
+      where: { id: p2.id },
+      data: { unterschriftMieterSha: await legeDateiAb(kaputtBytes), unterschriftMieterName: "Bernd", version: { increment: 1 } },
+    });
+    const v = alt.version;
     const fehler2 = await fehlerVon(schliesseUebergabeAb(e, p2.id, v));
     expect(fehler2).toBeInstanceOf(RegelFehler);
     expect((fehler2 as Error).message).toMatch(/PDF.*Unterschrift „Mieter“/);

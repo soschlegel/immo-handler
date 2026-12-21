@@ -81,7 +81,7 @@ describe.skipIf(!hatTestDatenbank)("Bestätigung von E-Mail-Adressen (Datenbank,
     // Bestätigte Adresse (vom Administrator gesetzt) wie bisher
     expect(gesucht).toContain("zacharias@fremd.test");
     expect(g.s.zustand.abgerufen).toEqual(["zach"]);
-    expect((await listeEmails(erna(), {})).eintraege.map((e) => e.gmailId)).toEqual([]);
+    expect((await listeEmails(erna(), {})).eintraege.map((e) => e.id)).toEqual([]);
     // Die Liste „Gesucht wird nach …“ des Administrators nennt sie nicht
     expect((await suchAdressen([], null)).map((a) => a.adresse)).not.toContain("chef@bank.test");
 

@@ -5,6 +5,8 @@
 // zurück. Auslieferung ab VIEWER (Verwaltung); Mieter: mieterportal-uebergaben.ts.
 
 import { MAX_FOTO_GROESSE, MAX_FOTOS, MAX_UNTERSCHRIFT_GROESSE } from "@/lib/uebergabe";
+import { flaecheErlaubt, masseAmInhalt, UNTERSCHRIFT_MAX_KANTE, UNTERSCHRIFT_MAX_PIXEL } from "@/server/bildmasse";
+import { pruefeFotoMasse } from "@/server/foto-masse";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -50,6 +52,7 @@ export function pruefeFoto(datei: HochgeladeneDatei): { mimeTyp: string; dateina
   const name = /\.[A-Za-z0-9]{1,5}$/.test(roh) ? roh : `${roh}.${ENDUNG[typ as (typeof BILD_TYPEN)[number]]}`;
   const geprueft = pruefeDatei(datei.inhalt, name);
   if (!geprueft.ok) throw new EingabeFehler({ datei: geprueft.meldung });
+  pruefeFotoMasse(datei.inhalt);
   return { mimeTyp: geprueft.mimeTyp, dateiname: name };
 }
 
@@ -172,6 +175,10 @@ function leseUnterschriftBild(bild: string): Uint8Array {
     throw new EingabeFehler({ bild: "Die Unterschrift muss ein PNG-Bild aus dem Zeichenfeld sein." });
   }
   if (inhalt.length > MAX_UNTERSCHRIFT_GROESSE) throw new EingabeFehler({ bild: "Die Unterschrift ist zu groß." });
+  // Maße aus dem Dateikopf (Paket „sicher“): ein kleines PNG kann riesige Maße angeben.
+  if (!flaecheErlaubt(masseAmInhalt(inhalt), UNTERSCHRIFT_MAX_PIXEL, UNTERSCHRIFT_MAX_KANTE)) {
+    throw new EingabeFehler({ bild: "Die Unterschrift ist zu groß. Bitte im Zeichenfeld neu unterschreiben." });
+  }
   return inhalt;
 }
 

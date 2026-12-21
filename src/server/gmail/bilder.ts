@@ -11,7 +11,7 @@
 //   Handyfoto aus Apple Mail (inline gesendet) ist Inhalt, kein Schmuck.
 // Was übersprungen wird, steht mit Grund an der E-Mail (nichts verschwindet still).
 
-import { bildMasse } from "@/server/texterkennung/bildmasse";
+import { bildMasse } from "@/server/bildmasse";
 
 export const KLEINSTBILD_BYTES = 4 * 1024;
 export const EINGEBETTET_MAX_KANTE = 400;

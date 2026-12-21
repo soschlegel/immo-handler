@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { testPdf } from "@/server/dienste/test-pdf";
 import { setzeAufrufer } from "./aufrufer";
-import { bildMasse, tiffSeiten } from "./bildmasse";
+import { bildMasse, tiffSeiten } from "@/server/bildmasse";
 import { ocrEinstellungen } from "./einstellungen";
 import { erkenneText, OcrFehler, OcrNichtVerfuegbarFehler } from "./erkennen";
 import { pngKopf, testAufrufer, tiffKopf, type TestProgramme } from "./test-aufrufer";

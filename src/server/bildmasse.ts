@@ -1,5 +1,6 @@
-// Breite und Höhe eines Bildes aus dem Dateikopf (PNG, JPEG, WebP, TIFF), ohne es zu dekodieren. Dient der
-// Texterkennung als Schutz vor „Pixelbomben“ (kleine Datei, riesige Fläche) und um Symbole und Logos auszusortieren.
+// Breite und Höhe eines Bildes aus dem Dateikopf (PNG, JPEG, WebP, TIFF), ohne es zu dekodieren. Schutz vor
+// „Pixelbomben“ (kleine Datei, riesige Fläche) für Texterkennung, PDF-Bau und Foto-Uploads (gemeinsamer Ort seit
+// Paket „sicher“; ohne sharp, damit auch der Worker es nutzen kann) und um Symbole und Logos auszusortieren.
 // TIFF kann mehrere Seiten haben (Scanner): `tiffSeiten` liefert die Maße jeder Seite.
 
 export interface Masse {
@@ -121,4 +122,42 @@ export function bildMasse(inhalt: Buffer, mimeTyp: string): Masse | null {
   } catch {
     return null;
   }
+}
+
+/** Bildformat am Inhalt (Signatur), für `bildMasse`; null bei anderen Formaten. */
+export function bildTypAmInhalt(b: Uint8Array): "image/png" | "image/jpeg" | "image/webp" | "image/tiff" | null {
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.length >= 12 && String.fromCharCode(b[0], b[1], b[2], b[3]) === "RIFF" && String.fromCharCode(b[8], b[9], b[10], b[11]) === "WEBP") return "image/webp";
+  if (b.length >= 4 && ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 0x2a) || (b[0] === 0x4d && b[1] === 0x4d && b[3] === 0x2a))) return "image/tiff";
+  return null;
+}
+
+/** Maße aus dem Dateikopf, Format am Inhalt erkannt (nicht am angegebenen Typ). */
+export function masseAmInhalt(b: Uint8Array): Masse | null {
+  const typ = bildTypAmInhalt(b);
+  return typ ? bildMasse(Buffer.from(b.buffer, b.byteOffset, b.byteLength), typ) : null;
+}
+
+/**
+ * Höchstfläche eines Fotos (Upload, PDF-Bau mit sharp): 250 Megapixel. Übliche Handyfotos bis 200 MP
+ * (16 320 × 12 240 ≈ 199,8 MP) passen; sharp verkleinert JPEG schon beim Lesen, sodass der Speicher bei dieser Größe
+ * beherrschbar bleibt. Darüber liegt praktisch nur, was als „Pixelbombe“ gebaut ist.
+ */
+export const FOTO_MAX_PIXEL = 250_000_000;
+
+/**
+ * Höchstfläche, bis zu der ein Bild unbearbeitet (ohne sharp oder nach einem Fehler von sharp) ins PDF darf:
+ * 50 Megapixel. pdfkit und pdf-lib dekodieren PNG vollständig (4 Byte je Pixel, hier höchstens 200 MB), und jeder
+ * Leser des PDFs muss das Bild in voller Größe öffnen; 50 MP deckt Kamerafotos in voller Auflösung ab.
+ */
+export const ORIGINAL_MAX_PIXEL = 50_000_000;
+
+/** Unterschrift aus dem Zeichenfeld: höchstens 4096 px Kante und 4 Megapixel (Feld bis rund 1000 × 300 px bei 2-facher Dichte). */
+export const UNTERSCHRIFT_MAX_KANTE = 4096;
+export const UNTERSCHRIFT_MAX_PIXEL = 4_000_000;
+
+/** true, wenn die Maße lesbar sind und die Fläche höchstens `maxPixel` beträgt (optional auch je Kante). */
+export function flaecheErlaubt(m: Masse | null, maxPixel: number, maxKante = Infinity): boolean {
+  return m !== null && m.breite * m.hoehe <= maxPixel && Math.max(m.breite, m.hoehe) <= maxKante;
 }

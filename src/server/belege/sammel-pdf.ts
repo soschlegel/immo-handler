@@ -9,7 +9,7 @@
 import { PDFDocument, type PDFPage } from "@cantoo/pdf-lib";
 import { VERMERK_NICHT_IM_PDF } from "@/lib/belege/uebersicht";
 import type { BelegExport } from "@/server/dienste/belege";
-import { bildFuerPdf } from "@/server/pdf/bilder";
+import { bildFuerPdf, MELDUNG_BILD_ZU_GROSS } from "@/server/pdf/bilder";
 import { leseAbgelegteDatei } from "@/server/speicher";
 import { uebersichtPdf } from "./uebersicht-pdf";
 
@@ -44,6 +44,7 @@ async function haengeAn(ziel: PDFDocument, daten: Uint8Array, mimeTyp: string): 
   }
   if (mimeTyp.startsWith("image/")) {
     const bild = await bildFuerPdf(daten, mimeTyp, { kante: 2000, qualitaet: 82 });
+    if (bild.zuGross) return { grund: MELDUNG_BILD_ZU_GROSS };
     if (!bild.daten) return { grund: "Bildformat nicht einbettbar" };
     try {
       const eingebettet = istPng(bild.daten) ? await ziel.embedPng(bild.daten) : await ziel.embedJpg(bild.daten);

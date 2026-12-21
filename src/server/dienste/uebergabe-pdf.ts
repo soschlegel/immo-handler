@@ -11,6 +11,7 @@ import { auditEintrag } from "@/server/audit";
 import { vermieterBezeichnung } from "@/lib/eigentum";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { db, type Tx } from "@/server/db";
+import { flaecheErlaubt, masseAmInhalt, UNTERSCHRIFT_MAX_KANTE, UNTERSCHRIFT_MAX_PIXEL } from "@/server/bildmasse";
 import { bildFuerPdf } from "@/server/pdf/bilder";
 import { bereinigeDateiname, dateiVorhanden, legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
 import { uebergabeprotokollAlsPdf, type ProtokollBilder } from "@/server/uebergabe/pdf";
@@ -40,10 +41,19 @@ async function ladeBilder(p: ProtokollRoh): Promise<ProtokollBilder> {
   for (const f of fotos) {
     // Verkleinert (und WebP als JPEG), sonst unverändert; das PDF bleibt so handlich (ab 0.2.30).
     const pdfBild = await bildFuerPdf(await lies(f.sha256, `Das Foto „${f.dateiname}“`), f.mimeTyp);
-    bilder.fotos.set(f.id, { inhalt: pdfBild.daten, mimeTyp: f.mimeTyp });
+    bilder.fotos.set(f.id, { inhalt: pdfBild.daten, mimeTyp: f.mimeTyp, zuGross: pdfBild.zuGross });
   }
-  if (p.unterschriftVermieterSha) bilder.unterschriften.vermieter = await lies(p.unterschriftVermieterSha, "Die Unterschrift des Vermieters");
-  if (p.unterschriftMieterSha) bilder.unterschriften.mieter = await lies(p.unterschriftMieterSha, "Die Unterschrift des Mieters");
+  // Unterschriften werden unverändert eingebettet (pdfkit dekodiert PNG): vorher die Maße prüfen (Paket „sicher“;
+  // beim Setzen schon begrenzt, hier auch für ältere Protokolle). Zu groß → sichtbarer Vermerk statt Bild; ohne
+  // lesbare Maße wie bisher: pdfkit kann das Bild nicht öffnen, die Erzeugung scheitert mit Meldung.
+  const unterschrift = async (sha: string, rolle: "vermieter" | "mieter", was: string) => {
+    const inhalt = await lies(sha, was);
+    const masse = masseAmInhalt(inhalt);
+    if (masse && !flaecheErlaubt(masse, UNTERSCHRIFT_MAX_PIXEL, UNTERSCHRIFT_MAX_KANTE)) (bilder.unterschriftenZuGross ??= {})[rolle] = true;
+    else bilder.unterschriften[rolle] = inhalt;
+  };
+  if (p.unterschriftVermieterSha) await unterschrift(p.unterschriftVermieterSha, "vermieter", "Die Unterschrift des Vermieters");
+  if (p.unterschriftMieterSha) await unterschrift(p.unterschriftMieterSha, "mieter", "Die Unterschrift des Mieters");
   return bilder;
 }
 

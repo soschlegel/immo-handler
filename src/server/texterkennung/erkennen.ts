@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BILD_KANTE_MINDESTENS, BILD_PIXEL_HOECHSTENS, kuerzeMeldung } from "@/lib/texterkennung";
 import { aufrufer, type AufrufErgebnis } from "./aufrufer";
-import { bildMasse, tiffSeiten, type Masse } from "./bildmasse";
+import { bildMasse, tiffSeiten, type Masse } from "@/server/bildmasse";
 import { ocrEinstellungen, type OcrEinstellungen } from "./einstellungen";
 import { texterkennungVerfuegbar } from "./verfuegbar";
 

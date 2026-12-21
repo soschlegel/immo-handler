@@ -119,6 +119,16 @@ describe("Übergabeprotokoll als PDF", () => {
     expect(normal(text)).toContain("Foto „foto2.png“ ließ sich nicht einbetten");
   });
 
+  it("zu große Bilder (Paket „sicher“): Foto und Unterschrift mit sichtbarem Vermerk statt Bild", async () => {
+    const a = ansicht({ fotos: 2 });
+    const b = bilder(a);
+    b.fotos.set("f1", { inhalt: null, mimeTyp: "image/png", zuGross: true });
+    b.unterschriftenZuGross = { mieter: true };
+    const { text } = await lesePdf(await uebergabeprotokollAlsPdf(a, b));
+    expect(normal(text)).toContain("„foto2.png“: Bild zu groß, nicht im PDF");
+    expect(normal(text)).toContain("(Unterschrift: Bild zu groß, nicht im PDF)");
+  });
+
   it("Unterschriften auf Papier: Satz mit Datum und Scan, Hinweis, keine Unterschriftsfelder", async () => {
     const a = {
       ...ansicht(),

@@ -5,12 +5,15 @@
 
 import { papierSatz } from "@/lib/uebergabe";
 import type { ProtokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
+import { MELDUNG_BILD_ZU_GROSS } from "@/server/pdf/bilder";
 import { FARBE, GROESSE, PdfSatz, type BildKachel, type UnterschriftsFeld } from "@/server/pdf/satz";
 
 export interface ProtokollBilder {
   /** Fotos nach Id: Inhalt fürs PDF (null = nicht einbettbar) und Typ wie abgelegt. */
-  fotos: Map<string, { inhalt: Uint8Array | null; mimeTyp: string }>;
+  fotos: Map<string, { inhalt: Uint8Array | null; mimeTyp: string; zuGross?: boolean }>;
   unterschriften: { vermieter?: Uint8Array; mieter?: Uint8Array };
+  /** Unterschriften, deren Bild wegen seiner Maße nicht eingebettet wird (Paket „sicher“; sichtbarer Vermerk). */
+  unterschriftenZuGross?: { vermieter?: boolean; mieter?: boolean };
 }
 
 export const HINWEIS_UNTERSCHRIFT =
@@ -28,8 +31,9 @@ export function zeitpunkt(d: Date): string {
 function kacheln(fotos: ProtokollAnsicht["fotosAllgemein"], bilder: ProtokollBilder): BildKachel[] {
   return fotos.map((f) => {
     const datei = bilder.fotos.get(f.id);
-    const platzhalter =
-      datei?.mimeTyp === "image/webp"
+    const platzhalter = datei?.zuGross
+      ? `Foto „${f.dateiname}“: ${MELDUNG_BILD_ZU_GROSS} – in der App beim Protokoll ansehen.`
+      : datei?.mimeTyp === "image/webp"
         ? `WebP-Foto „${f.dateiname}“ – im PDF nicht darstellbar, in der App beim Protokoll ansehen.`
         : `Foto „${f.dateiname}“ ließ sich nicht einbetten – in der App beim Protokoll ansehen.`;
     return { daten: datei?.inhalt ?? undefined, beschriftung: f.beschriftung ?? undefined, platzhalter };
@@ -146,7 +150,8 @@ export async function uebergabeprotokollAlsPdf(a: ProtokollAnsicht, bilder: Prot
   const felder: UnterschriftsFeld[] = a.unterschriften.map((u) => ({
     beschriftung: u.titel,
     name: u.name ?? undefined,
-    bild: u.vorhanden ? bilder.unterschriften[u.rolle] : undefined,
+    bild: u.vorhanden && !bilder.unterschriftenZuGross?.[u.rolle] ? bilder.unterschriften[u.rolle] : undefined,
+    vorbelegt: u.vorhanden && bilder.unterschriftenZuGross?.[u.rolle] ? `(Unterschrift: ${MELDUNG_BILD_ZU_GROSS})` : undefined,
   }));
   const hinweis = `${abgeschlossen}${HINWEIS_UNTERSCHRIFT}`;
   const UNTERSCHRIFT = { spalten: 2, hoehe: 70 };

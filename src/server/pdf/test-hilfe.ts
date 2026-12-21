@@ -36,3 +36,15 @@ export function testPng(breite: number, hoehe: number, rgb: [number, number, num
     abschnitt("IEND", Buffer.alloc(0)),
   ]);
 }
+
+/**
+ * „Pixelbombe“: PNG, dessen Kopf riesige Maße angibt (Standard 20 000 × 20 000 = 400 MP), auf der Platte aber nur
+ * wenige Byte groß ist (die Bilddaten passen nicht dazu – gelesen wird nur der Kopf). Mit korrekter Prüfsumme.
+ */
+export function riesenPng(breite = 20_000, hoehe = 20_000): Buffer {
+  const b = Buffer.from(testPng(1, 1));
+  b.writeUInt32BE(breite, 16);
+  b.writeUInt32BE(hoehe, 20);
+  b.writeUInt32BE(crc32(b.subarray(12, 29)) >>> 0, 29);
+  return b;
+}
