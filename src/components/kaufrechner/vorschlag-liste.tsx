@@ -17,6 +17,8 @@ const STATUS: Record<string, { text: string; ton: AbzeichenTon }> = {
   VERWORFEN: { text: "verworfen", ton: "neutral" },
 };
 
+const ART_TEXT: Record<string, string> = { EXPOSE: "Exposé", VERGLEICHSMIETE: "Vergleichsmiete", SANIERUNG: "Zustand der Bauteile", WEG_PRUEFUNG: "Warnzeichen aus Unterlagen" };
+
 export function herkunftText(v: Pick<AuslesevorschlagAusgabe, "quelle" | "auswerter" | "keyPraefix" | "erstelltVon">): string {
   if (v.quelle === "ASSISTENT") {
     return `von Assistent oder Programm eingetragen${v.keyPraefix ? ` (Key ${v.keyPraefix}…)` : ""} – bitte prüfen`;
@@ -37,8 +39,8 @@ export function VorschlagListe({ vorschlaege, wohnobjektId, schreiben }: { vorsc
           <li key={v.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 text-sm">
               <p className="flex flex-wrap items-center gap-2 font-medium">
-                {v.art === "EXPOSE" ? "Exposé" : "Vergleichsmiete"}
-                {v.anzahlAngaben !== null && v.status !== "LAEUFT" && v.status !== "FEHLER" && <span className="font-normal text-gedaempft">· {v.anzahlAngaben} Angaben</span>}
+                {ART_TEXT[v.art] ?? v.art}
+                {v.anzahlAngaben !== null && v.status !== "LAEUFT" && v.status !== "FEHLER" && <span className="font-normal text-gedaempft">· {v.anzahlAngaben} {v.art === "WEG_PRUEFUNG" ? "Funde" : v.art === "SANIERUNG" ? "Bauteile" : "Angaben"}</span>}
                 <Abzeichen ton={s.ton}>{s.text}</Abzeichen>
               </p>
               <p className="text-xs text-gedaempft">

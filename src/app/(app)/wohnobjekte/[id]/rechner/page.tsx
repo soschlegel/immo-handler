@@ -21,6 +21,11 @@ import { istEingeschraenkt, rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
 import { listeAuslesevorschlaege } from "@/server/dienste/auslesevorschlaege";
 import { holeSzenario, listeSzenarien } from "@/server/dienste/szenarien";
+import { erzeugeFinanzierungsuebersichtAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
+import { uebernahmeAus } from "@/lib/sanierung/schaetzung";
+import { holeBestandSummen } from "@/server/dienste/bestand-wirkung";
+import { listeEigentuemer } from "@/server/dienste/eigentuemer";
+import { holeSanierung } from "@/server/dienste/sanierung";
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
 
 export const metadata: Metadata = { title: "Kaufrechner" };
@@ -51,6 +56,14 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
   const kandidat = objekt.status !== "BESTAND";
   const uebernehmen = akteur.art === "sitzung" && (istEingeschraenkt(akteur) ? schreiben : darfVerwalten(akteur));
   const offen = (await listeAuslesevorschlaege(akteur, { wohnobjektId: id, nurOffen: true })).eintraege.filter((v) => v.status === "OFFEN");
+  // Paket „kauf3“: Übernahme aus der Sanierungsschätzung, Bestand für „Mit diesem Kauf“ (optional je Eigentümer)
+  const sanierung = await holeSanierung(akteur, id);
+  const uebernahme = uebernahmeAus(sanierung.schaetzung);
+  const hatSanierung = uebernahme.aufstellung.length > 0 || uebernahme.mittelfristigCent > 0 || uebernahme.gemeinschaftSofortCent > 0 || uebernahme.gemeinschaftMittelfristigCent > 0;
+  const eigentuemer = await listeEigentuemer(akteur).catch(() => []);
+  const eigentuemerId = typeof sp.eigentuemer === "string" && eigentuemer.some((e) => e.id === sp.eigentuemer) ? sp.eigentuemer : null;
+  const bestand = await holeBestandSummen(akteur, eigentuemerId);
+  const VORSCHLAG_ART: Record<string, string> = { EXPOSE: "einem Exposé", VERGLEICHSMIETE: "einem Mietspiegel", SANIERUNG: "der Zustandsprüfung", WEG_PRUEFUNG: "den WEG-Unterlagen" };
 
   const neu = schreiben ? (
     <FormularDialog
@@ -93,7 +106,7 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
 
       {offen.length > 0 && (
         <p role="status" className="mb-4 rounded-xl border border-warnung/40 bg-warnung-weich p-3 text-sm text-warnung">
-          {offen.length === 1 ? "Ein Vorschlag" : `${offen.length} Vorschläge`} aus {offen.some((v) => v.art === "EXPOSE") ? "einem Exposé" : "einem Mietspiegel"} warten auf Prüfung
+          {offen.length === 1 ? "Ein Vorschlag" : `${offen.length} Vorschläge`} aus {VORSCHLAG_ART[offen[0].art] ?? "einem Dokument"} warten auf Prüfung
           {offen.some((v) => v.quelle === "ASSISTENT") && " (von einem Assistenten eingetragen)"}:{" "}
           <Link href={`/wohnobjekte/${id}/vorschlaege/${offen[0].id}`} className="font-medium underline underline-offset-4">
             prüfen und übernehmen
@@ -141,6 +154,21 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
                 <GitCompareArrows aria-hidden />
                 Vergleichen
               </Link>
+              {schreiben && akteur.art === "sitzung" && (
+                <FormularDialog
+                  knopf="PDF für die Bank"
+                  icon="plus"
+                  titel="Finanzierungsübersicht für die Bank"
+                  beschreibung="Eigene Überschlagsrechnung aus dem gespeicherten Szenario; wird als Dokument am Objekt abgelegt. Angaben zum Einkommen stehen nie darin."
+                  aktion={erzeugeFinanzierungsuebersichtAktion}
+                  felder={[
+                    { name: "bestand", beschriftung: "Bestandsübersicht beilegen („Mit diesem Kauf“)", typ: "schalter", breit: true },
+                    { name: "steuer", beschriftung: "Steuerwirkung beilegen (mit angenommenem Grenzsteuersatz)", typ: "schalter", breit: true, hinweis: "Ohne Haken stehen weder Grenzsteuersatz noch Steuerwirkung im PDF." },
+                  ]}
+                  versteckt={{ szenarioId: gewaehlt.id, eigentuemerId: eigentuemerId ?? "" }}
+                  absenden="PDF erzeugen"
+                />
+              )}
               {rechte.unterangabeLoeschen && <LoeschenDialog aktion={loescheSzenarioAktion} id={gewaehlt.id} was="Szenario" />}
             </div>
           </div>
@@ -150,7 +178,22 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
             rahmen={daten.rahmen}
             schreiben={schreiben}
             stichtag={datumZuEingabe(heute())}
+            sanierung={hatSanierung ? uebernahme : null}
+            bestand={bestand}
           />
+          {eigentuemer.length > 1 && (
+            <nav aria-label="Bestand je Eigentümer" className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-gedaempft">
+              „Mit diesem Kauf“ für:
+              <Link href={`/wohnobjekte/${id}/rechner?szenario=${gewaehlt.id}`} className={cn("rounded-full px-2.5 py-1 ring-1 ring-inset ring-rand", !eigentuemerId && "bg-akzent-weich font-medium")}>
+                alle
+              </Link>
+              {eigentuemer.map((e) => (
+                <Link key={e.id} href={`/wohnobjekte/${id}/rechner?szenario=${gewaehlt.id}&eigentuemer=${e.id}`} className={cn("rounded-full px-2.5 py-1 ring-1 ring-inset ring-rand", eigentuemerId === e.id && "bg-akzent-weich font-medium")}>
+                  {e.name}
+                </Link>
+              ))}
+            </nav>
+          )}
         </>
       )}
     </>

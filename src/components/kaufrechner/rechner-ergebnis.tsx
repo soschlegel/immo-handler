@@ -6,10 +6,11 @@
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
-import type { Ergebnis, Umkehr } from "@/lib/kaufrechner";
+import type { BestandWirkung, Ergebnis, Umkehr } from "@/lib/kaufrechner";
 import { formatiereCent, formatiereFaktor, formatiereLaufzeit, formatiereMonat, formatiereProzent } from "@/lib/kaufrechner/format";
 import { MieteVergleichGruppe, noetigZusatz } from "./miete-vergleich";
 import { Gruppe, Wert } from "./ergebnis-bausteine";
+import { BestandGruppe, GrenzeGruppe } from "./sanierung-ergebnis";
 import { Stresstest } from "./stresstest";
 import { Tilgungsplan } from "./tilgungsplan";
 
@@ -21,7 +22,7 @@ function umkehrText(u: Umkehr, nachher = ""): string {
   return "nicht erreichbar";
 }
 
-export function RechnerErgebnis({ ergebnis, onDarlehenAnpassen }: { ergebnis: Ergebnis; onDarlehenAnpassen?: () => void }) {
+export function RechnerErgebnis({ ergebnis, onDarlehenAnpassen, bestand }: { ergebnis: Ergebnis; onDarlehenAnpassen?: () => void; bestand?: BestandWirkung | null }) {
   const { kosten: k, finanzierung: f, vermietung: v, umkehr: u, eigennutzung: e, annahmen } = ergebnis;
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -88,6 +89,8 @@ export function RechnerErgebnis({ ergebnis, onDarlehenAnpassen }: { ergebnis: Er
           </Gruppe>
         )}
 
+        {ergebnis.anschaffungsnah && <GrenzeGruppe a={ergebnis.anschaffungsnah} ergebnis={ergebnis} annahme={annahmen.sanierung} />}
+
         {ergebnis.mieteVergleich && <MieteVergleichGruppe m={ergebnis.mieteVergleich} annahme={annahmen.miete} />}
 
         {e && (
@@ -98,8 +101,11 @@ export function RechnerErgebnis({ ergebnis, onDarlehenAnpassen }: { ergebnis: Er
             <Wert name="Schuldenfrei" wert={formatiereLaufzeit(f.laufzeit)} />
             <Wert name="Getilgt nach 10 Jahren" wert={formatiereCent(e.getilgt10JahreCent)} />
             <Wert name="Getilgt nach 20 Jahren" wert={formatiereCent(e.getilgt20JahreCent)} />
+            {e.mittelfristigMonatCent > 0 && <Wert name="Darin mittelfristige Maßnahmen im Monat" wert={formatiereCent(e.mittelfristigMonatCent)} erklaerung={annahmen.sanierung} />}
           </Gruppe>
         )}
+
+        {bestand && <BestandGruppe w={bestand} />}
       </div>
 
       <Stresstest varianten={ergebnis.stresstest} annahme={annahmen.stresstest} />

@@ -23,6 +23,7 @@ import { darfSchreiben } from "@/server/access/regeln";
 import { istEingeschraenkt } from "@/server/access/sicht";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { listeKaufkandidaten } from "@/server/dienste/kaufkandidaten";
+import { listeUnterlagenlisten } from "@/server/dienste/unterlagen";
 import { legeKandidatAnAktion } from "./aktionen";
 
 export const metadata: Metadata = { title: "Kaufkandidaten" };
@@ -63,11 +64,18 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
   const akteur = await akteurFuerSeite();
   const sp = (await searchParams) as Suchparameter;
   const filter: Filter = (FILTER.find((f) => f.wert === parameter(sp, "status"))?.wert ?? "kandidaten") as Filter;
-  const [liste, eigentuemer, eingang] = await Promise.all([
+  const [liste, eigentuemer, eingang, unterlagen] = await Promise.all([
     listeKaufkandidaten(akteur, filter),
     listeEigentuemer(akteur),
     darfEingang(akteur) ? listeEingang(akteur) : Promise.resolve([]),
+    listeUnterlagenlisten(akteur),
   ]);
+  // Paket „kauf3“: Fortschritt der Unterlagenliste je Kandidat
+  const fortschritt = new Map(unterlagen.eintraege.map((u) => [u.id, u.fortschritt]));
+  const unterlagenText = (id: string) => {
+    const f = fortschritt.get(id);
+    return f ? `${f.erledigt}/${f.gesamt}` : null;
+  };
   const eingangEintraege = eingang.map((e) => ({ id: e.id, text: `${e.titel || e.dateiname} (${formatiereDatum(e.erstelltAm)})` }));
 
   // Eingeschränkte Sicht: neue Kandidaten gehören dem eigenen Eigentümer (wie neue Wohnobjekte).
@@ -164,6 +172,16 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
                         <dd className={cn("tabular-nums", z.ton === "gut" && "text-erfolg", z.ton === "schlecht" && "text-fehler")}>{z.wert}</dd>
                       </div>
                     ))}
+                    {unterlagenText(k.id) && (
+                      <div>
+                        <dt className="text-xs text-gedaempft">Unterlagen</dt>
+                        <dd className="tabular-nums">
+                          <Link href={`/wohnobjekte/${k.id}/unterlagen`} className="text-akzent underline-offset-4 hover:underline">
+                            {unterlagenText(k.id)}
+                          </Link>
+                        </dd>
+                      </div>
+                    )}
                   </dl>
                   {k.notiz && <Klapptext text={k.notiz} />}
                 </Karte>
@@ -178,6 +196,7 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
                   <KopfZelle>Status</KopfZelle>
                   <KopfZelle rechts>Kaufpreis</KopfZelle>
                   <KopfZelle rechts>Fläche</KopfZelle>
+                  <KopfZelle rechts>Unterlagen</KopfZelle>
                   <KopfZelle>Hauptszenario</KopfZelle>
                 </Zeile>
               </TabellenKopf>
@@ -197,6 +216,15 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
                     </Zelle>
                     <Zelle rechts>{formatiereCent(k.angebotspreisCent)}</Zelle>
                     <Zelle rechts>{flaeche(k.wohnflaecheHundertstelQm)}</Zelle>
+                    <Zelle rechts>
+                      {unterlagenText(k.id) ? (
+                        <Link href={`/wohnobjekte/${k.id}/unterlagen`} className="tabular-nums text-akzent underline-offset-4 hover:underline" title="erledigt von allen Punkten">
+                          {unterlagenText(k.id)}
+                        </Link>
+                      ) : (
+                        "–"
+                      )}
+                    </Zelle>
                     <Zelle>
                       {k.hauptszenario && (
                         <div className="text-xs text-gedaempft">

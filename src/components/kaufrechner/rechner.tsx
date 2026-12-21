@@ -11,10 +11,20 @@ import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { cn } from "@/lib/cn";
-import { passeDarlehen1An, rechneSzenario, type Eingaben, type ObjektRahmen, type SzenarioNutzung } from "@/lib/kaufrechner";
+import {
+  passeDarlehen1An,
+  rechneBestandWirkung,
+  rechneSzenario,
+  type BestandSummen,
+  type Eingaben,
+  type ObjektRahmen,
+  type SzenarioNutzung,
+  type UebernahmeAusSchaetzung,
+} from "@/lib/kaufrechner";
 import { RechnerEingaben } from "./rechner-eingaben";
 import { KurzLeiste } from "./kurz-leiste";
 import { RechnerErgebnis } from "./rechner-ergebnis";
+import { SanierungEingaben } from "./sanierung-eingaben";
 
 export interface RechnerSzenario {
   id: string;
@@ -24,7 +34,23 @@ export interface RechnerSzenario {
   eingaben: Eingaben;
 }
 
-export function Rechner({ szenario, rahmen, schreiben, stichtag }: { szenario: RechnerSzenario; rahmen: ObjektRahmen; schreiben: boolean; stichtag: string }) {
+export function Rechner({
+  szenario,
+  rahmen,
+  schreiben,
+  stichtag,
+  sanierung = null,
+  bestand = null,
+}: {
+  szenario: RechnerSzenario;
+  rahmen: ObjektRahmen;
+  schreiben: boolean;
+  stichtag: string;
+  /** Paket „kauf3“: Übernahme aus „Zustand und Sanierung“ (null ohne fällige Maßnahmen) */
+  sanierung?: UebernahmeAusSchaetzung | null;
+  /** Paket „kauf3“: Summen des Bestands für „Mit diesem Kauf“ */
+  bestand?: BestandSummen | null;
+}) {
   const router = useRouter();
   const [eingaben, setEingabenRoh] = useState(szenario.eingaben);
   const [nutzung, setNutzungRoh] = useState(szenario.nutzung);
@@ -35,6 +61,7 @@ export function Rechner({ szenario, rahmen, schreiben, stichtag }: { szenario: R
   const [laeuft, starte] = useTransition();
   const tag = useMemo(() => new Date(`${stichtag}T12:00:00`), [stichtag]);
   const ergebnis = useMemo(() => rechneSzenario(eingaben, nutzung, rahmen, tag), [eingaben, nutzung, rahmen, tag]);
+  const wirkung = useMemo(() => (bestand ? rechneBestandWirkung(bestand, eingaben, nutzung, ergebnis) : null), [bestand, eingaben, nutzung, ergebnis]);
 
   const markiere = () => {
     setGeaendert(true);
@@ -102,9 +129,12 @@ export function Rechner({ szenario, rahmen, schreiben, stichtag }: { szenario: R
       {geaendert && !meldung && schreiben && <p className="text-xs text-gedaempft">Ungespeicherte Änderungen – das Ergebnis rechnet schon mit.</p>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start">
-        <RechnerEingaben eingaben={eingaben} setEingaben={setEingaben} nutzung={nutzung} rahmen={rahmen} nurLesen={!schreiben} />
+        <div className="flex min-w-0 flex-col gap-4">
+          <RechnerEingaben eingaben={eingaben} setEingaben={setEingaben} nutzung={nutzung} rahmen={rahmen} nurLesen={!schreiben} />
+          <SanierungEingaben eingaben={eingaben} setEingaben={setEingaben} nutzung={nutzung} uebernahme={sanierung} stichtag={stichtag} nurLesen={!schreiben} />
+        </div>
         <div id="ergebnis" className="scroll-mt-4 lg:sticky lg:top-4">
-          <RechnerErgebnis ergebnis={ergebnis} onDarlehenAnpassen={schreiben ? () => setEingaben(passeDarlehen1An(eingaben, rahmen)) : undefined} />
+          <RechnerErgebnis ergebnis={ergebnis} bestand={wirkung} onDarlehenAnpassen={schreiben ? () => setEingaben(passeDarlehen1An(eingaben, rahmen)) : undefined} />
         </div>
       </div>
     </div>

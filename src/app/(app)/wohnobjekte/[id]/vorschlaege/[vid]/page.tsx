@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { uebernimmExposeAktion, uebernimmVergleichsmieteAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
+import { uebernimmSanierungsVorschlagAktion, uebernimmWegPruefungAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
 import { PruefFormular, type PruefZeile } from "@/components/kaufrechner/pruef-formular";
 import { herkunftText } from "@/components/kaufrechner/vorschlag-liste";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -19,6 +20,11 @@ import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
 import { holeAuslesevorschlag } from "@/server/dienste/auslesevorschlaege";
 import { holeExposePruefung } from "@/server/dienste/expose-uebernahme";
+import { holeSanierungsPruefung, holeWegPruefung } from "@/server/dienste/sanierung-vorschlaege";
+import { bauteil as bauteilDef } from "@/lib/sanierung/bauteile";
+import { ZUSTAND_TEXT } from "@/lib/sanierung/schaetzung";
+import { HINWEIS_ART_TEXT, SICHERHEIT_TEXT } from "@/lib/sanierung/vorschlag";
+import { formatiereCent } from "@/lib/kaufrechner/format";
 import { holeVergleichsmietePruefung } from "@/server/dienste/vergleichsmiete-uebernahme";
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
 
@@ -46,7 +52,46 @@ export default async function VorschlagSeite({ params }: PageProps<"/wohnobjekte
   let aktion;
   let hinweis: string | null = null;
   let ziel: string;
-  if (v.art === "EXPOSE") {
+  let titel = v.art === "EXPOSE" ? "Exposé übernehmen" : "Vergleichsmiete übernehmen";
+  if (v.art === "SANIERUNG") {
+    // Paket „kauf3“: Zustand je Bauteil → „Zustand und Sanierung“
+    const p = await oder404(holeSanierungsPruefung(akteur, vid));
+    zeilen = p.zeilen.map((z) => {
+      const heute = z.heute && z.heute.zustand !== "UNBEKANNT" ? `${ZUSTAND_TEXT[z.heute.zustand]}${z.heute.erneuertJahr ? `, erneuert ${z.heute.erneuertJahr}` : ""}` : null;
+      return {
+        schluessel: z.bauteil,
+        bezeichnung: bauteilDef(z.bauteil)?.bezeichnung ?? z.bauteil,
+        ziel: "Zustand und Sanierung",
+        vorschlag: `${ZUSTAND_TEXT[z.zustand]}${z.erneuertJahr ? `, erneuert ${z.erneuertJahr}` : ""} (Sicherheit ${SICHERHEIT_TEXT[z.sicherheit]}) – ${z.begruendung}`,
+        heute,
+        fundstelle: z.fundstelle,
+        vorgabe: heute === null,
+        gleich: z.heute?.zustand === z.zustand,
+      };
+    });
+    versteckt = { id: vid, baseVersion: String(v.version), ...Object.fromEntries(p.zeilen.map((z) => [`version_${z.bauteil}`, String(z.heute?.version ?? 0)])) };
+    aktion = uebernimmSanierungsVorschlagAktion;
+    hinweis = p.hinweis;
+    ziel = "Zustand und Sanierung (nur Zustand und Erneuerungsjahr; Kosten kommen aus den Richtwerten)";
+    titel = "Zustand übernehmen";
+  } else if (v.art === "WEG_PRUEFUNG") {
+    const p = await oder404(holeWegPruefung(akteur, vid));
+    zeilen = p.funde.map((f) => ({
+      schluessel: String(f.index),
+      bezeichnung: `${HINWEIS_ART_TEXT[f.art]}${f.jahr ? ` ${f.jahr}` : ""}${f.stelle ? ` · ${f.stelle}` : ""}`,
+      ziel: "Hinweise aus den Unterlagen",
+      vorschlag: `${f.text}${f.betragCent !== null ? ` (${formatiereCent(f.betragCent)})` : ""}`,
+      heute: null,
+      fundstelle: f.zitat,
+      vorgabe: true,
+      gleich: false,
+    }));
+    versteckt = { id: vid, baseVersion: String(v.version) };
+    aktion = uebernimmWegPruefungAktion;
+    hinweis = p.hinweis;
+    ziel = "Hinweise aus den Unterlagen am Kandidaten (nichts wirkt automatisch)";
+    titel = "Warnzeichen übernehmen";
+  } else if (v.art === "EXPOSE") {
     const p = await oder404(holeExposePruefung(akteur, vid));
     zeilen = p.zeilen.map((z) => ({ ...z, ziel: ZIEL_TEXT[z.ziel] }));
     versteckt = {
@@ -72,9 +117,9 @@ export default async function VorschlagSeite({ params }: PageProps<"/wohnobjekte
     <>
       <Seitenkopf
         vorzeile={
-          <Brotkrumen pfad={[{ text: objekt.name, href: `/wohnobjekte/${id}` }, { text: "Vorschläge", href: `/wohnobjekte/${id}/vorschlaege` }, { text: v.art === "EXPOSE" ? "Exposé prüfen" : "Vergleichsmiete prüfen" }]} />
+          <Brotkrumen pfad={[{ text: objekt.name, href: `/wohnobjekte/${id}` }, { text: "Vorschläge", href: `/wohnobjekte/${id}/vorschlaege` }, { text: "Vorschlag prüfen" }]} />
         }
-        titel={v.art === "EXPOSE" ? "Exposé übernehmen" : "Vergleichsmiete übernehmen"}
+        titel={titel}
         beschreibung={`${formatiereDatum(new Date(v.erstelltAm))} · ${herkunftText(v)}`}
       />
       <Karte className="max-w-5xl">
