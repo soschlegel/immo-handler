@@ -3,8 +3,9 @@
 // AuditLog; die Codes werden nur als Hash gespeichert und genau einmal angezeigt.
 
 import { renderSVG } from "uqr";
-import { EingabeFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
+import { EingabeFehler, RegelFehler, VerbotenFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
+import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
 import { hashPasswort, pruefePasswort, pruefePasswortRegeln } from "@/server/anmeldung/passwort";
 import {
   ANZAHL_WIEDERHERSTELLUNGSCODES,
@@ -16,6 +17,7 @@ import {
 import { pruefeFaktor, TOTP_ZWECK } from "@/server/anmeldung/zweiter-faktor";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
+import type { Begrenzung } from "@/server/schnittstellen/begrenzung";
 import { entschluesseln, verschluesseln } from "@/server/secret-box";
 
 const MELDUNG_CODE = "Der Code stimmt nicht. Bitte den aktuellen Code aus der App eingeben.";
@@ -92,6 +94,7 @@ export async function brichTotpEinrichtungAb(akteur: Akteur): Promise<void> {
  */
 export async function bestaetigeTotpEinrichtung(akteur: Akteur, code: string, sessionToken: string | null): Promise<string[]> {
   const a = verlangeSitzung(akteur);
+  verlangeVersuch(anmeldeBegrenzung.zweiterFaktorJeNutzer, a.nutzer.id);
   const codes = Array.from({ length: ANZAHL_WIEDERHERSTELLUNGSCODES }, erzeugeWiederherstellungsCode);
   return db.$transaction(async (tx) => {
     const [u] = await tx.$queryRaw<{ totpAktivSeit: Date | null }[]>`
@@ -113,9 +116,21 @@ export async function bestaetigeTotpEinrichtung(akteur: Akteur, code: string, se
   });
 }
 
+/**
+ * Versuchsgrenze je Nutzer (Paket „sicher“): gezählt wird jeder Versuch vor der Prüfung von Code bzw. Passwort;
+ * danach klare Meldung mit Wartezeit (429).
+ */
+function verlangeVersuch(b: Begrenzung, nutzerId: string): void {
+  const r = b.pruefe(nutzerId);
+  if (r.erlaubt) return;
+  const minuten = Math.max(1, Math.ceil(r.wartenSekunden / 60));
+  throw new ZuVieleAnfragenFehler(r.wartenSekunden, `Zu viele Versuche. Bitte in ${minuten} ${minuten === 1 ? "Minute" : "Minuten"} erneut versuchen.`);
+}
+
 /** Schaltet den zweiten Faktor ab; verlangt einen gültigen Code (aus der App oder einen Wiederherstellungscode). */
 export async function schalteTotpAb(akteur: Akteur, code: string): Promise<void> {
   const a = verlangeSitzung(akteur);
+  verlangeVersuch(anmeldeBegrenzung.zweiterFaktorJeNutzer, a.nutzer.id);
   await db.$transaction(async (tx) => {
     const u = await tx.user.findUniqueOrThrow({ where: { id: a.nutzer.id }, select: { totpAktivSeit: true } });
     if (!u.totpAktivSeit) throw new RegelFehler("Der zweite Faktor ist nicht eingerichtet.");
@@ -140,6 +155,7 @@ export async function aenderePasswort(
 ): Promise<{ beendeteSitzungen: number }> {
   const a = verlangeSitzung(akteur);
   if (a.nutzer.rolle !== "MIETER") throw new VerbotenFehler("Ein Passwort gibt es nur für Mieter-Konten.");
+  verlangeVersuch(anmeldeBegrenzung.passwortAendernJeNutzer, a.nutzer.id);
   const u = await db.user.findUniqueOrThrow({ where: { id: a.nutzer.id }, select: { email: true, passwortHash: true } });
   if (!u.passwortHash || !(await pruefePasswort(String(eingabe.alt ?? ""), u.passwortHash))) {
     throw new EingabeFehler({ alt: "Das bisherige Passwort stimmt nicht." });

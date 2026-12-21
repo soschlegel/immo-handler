@@ -13,8 +13,13 @@ interface Begrenzungen {
   einladungJeAbsender: Begrenzung;
   /** Versuche für den zweiten Faktor je Sitzung; danach wird die Sitzung verworfen. */
   zweiterFaktorJeSitzung: Begrenzung;
-  /** Versuche für den zweiten Faktor je Nutzer (über alle Sitzungen). */
+  /**
+   * Versuche für den zweiten Faktor je Nutzer (über alle Sitzungen); dieselbe Grenze gilt beim Einrichten und
+   * Abschalten auf der Konto-Seite (Paket „sicher“), damit sich Codes dort nicht durchprobieren lassen.
+   */
   zweiterFaktorJeNutzer: Begrenzung;
+  /** Passwort ändern (Prüfung des bisherigen Passworts) je Nutzer (Paket „sicher“). */
+  passwortAendernJeNutzer: Begrenzung;
 }
 
 export const MAX_VERSUCHE_ZWEITER_FAKTOR = 5;
@@ -28,4 +33,7 @@ export const anmeldeBegrenzung: Begrenzungen = (globalFuerBegrenzung.immoAnmelde
   einladungJeAbsender: new Begrenzung(30, FENSTER_MS),
   zweiterFaktorJeSitzung: new Begrenzung(MAX_VERSUCHE_ZWEITER_FAKTOR, FENSTER_MS),
   zweiterFaktorJeNutzer: new Begrenzung(10, FENSTER_MS),
+  passwortAendernJeNutzer: new Begrenzung(5, FENSTER_MS),
 });
+// Ein Prozess, der den Speicher aus einer älteren Fassung (Hot Reload) übernimmt, bekommt die neue Begrenzung dazu.
+anmeldeBegrenzung.passwortAendernJeNutzer ??= new Begrenzung(5, FENSTER_MS);

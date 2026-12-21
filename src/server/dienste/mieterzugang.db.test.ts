@@ -1,7 +1,7 @@
 // Datenbank-Tests: Einladung, Passwort-Anmeldung, Sperren, zweiter Faktor, Mieter-Ids, Keys (gegen DATABASE_URL_TEST).
 
 import { describe, expect, it } from "vitest";
-import { EingabeFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
+import { EingabeFehler, RegelFehler, VerbotenFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { freischaltungFuer } from "@/server/anmeldung/abgleich";
 import { hashToken } from "@/server/anmeldung/einladungs-token";
@@ -250,6 +250,16 @@ describe.skipIf(!hatTestDatenbank)("Mieterzugang (Datenbank)", () => {
       expect(await db.session.findMany({ where: { userId: nutzer.id }, select: { sessionToken: true } })).toEqual([{ sessionToken: eigene.sessionToken }]);
       expect(await fehlerVon(aenderePasswort(n.admin.sitzung, { alt: "x", neu: "y", wiederholung: "y" }, null))).toBeInstanceOf(VerbotenFehler);
     });
+
+    it("Passwort ändern: nach 5 Versuchen in 15 Minuten gesperrt, auch mit richtigem Passwort (Paket „sicher“)", async () => {
+      const { mieterA } = await zweiMietverhaeltnisse(n.admin.sitzung);
+      const { akteur } = await zugangFuer(n.admin.sitzung, mieterA.id);
+      const falsch = { alt: "nicht richtig", neu: "neues passwort 123", wiederholung: "neues passwort 123" };
+      for (let i = 0; i < 5; i++) expect(await fehlerVon(aenderePasswort(akteur, falsch, null))).toBeInstanceOf(EingabeFehler);
+      const gesperrt = await fehlerVon(aenderePasswort(akteur, { ...falsch, alt: PASSWORT_A }, null));
+      expect(gesperrt).toBeInstanceOf(ZuVieleAnfragenFehler);
+      expect((gesperrt as Error).message).toMatch(/Zu viele Versuche\. Bitte in \d+ Minuten? erneut versuchen\./);
+    });
   });
 
   describe("Verwalter-Konten und Mieter-Konten bleiben getrennt", () => {
@@ -382,6 +392,15 @@ describe.skipIf(!hatTestDatenbank)("Mieterzugang (Datenbank)", () => {
       await schalteTotpAb(akteur, codes[4]);
       expect((await sitzungsStandFuerToken(dritte.sessionToken)).stand).toBe("ok");
       expect(await db.wiederherstellungsCode.count({ where: { userId: nutzer.id } })).toBe(0);
+    });
+
+    it("TOTP auf der Konto-Seite: Versuchsgrenze je Nutzer beim Einrichten und Abschalten (Paket „sicher“)", async () => {
+      const { mieterA } = await zweiMietverhaeltnisse(n.admin.sitzung);
+      const { akteur } = await zugangFuer(n.admin.sitzung, mieterA.id);
+      await starteTotpEinrichtung(akteur);
+      for (let i = 0; i < 10; i++) expect(await fehlerVon(bestaetigeTotpEinrichtung(akteur, "000000", null))).toBeInstanceOf(EingabeFehler);
+      expect(await fehlerVon(bestaetigeTotpEinrichtung(akteur, "000000", null))).toBeInstanceOf(ZuVieleAnfragenFehler);
+      expect(await fehlerVon(schalteTotpAb(akteur, "000000"))).toBeInstanceOf(ZuVieleAnfragenFehler);
     });
 
     it("TOTP gilt auch für Verwalter-Konten; nach zu vielen falschen Codes wird die Sitzung verworfen", async () => {

@@ -12,14 +12,26 @@ export function adminEmails(): string[] {
   return liste;
 }
 
-/** Prüft die Umgebung beim Start. Wirft mit verständlicher Meldung, wenn etwas Wesentliches fehlt. */
-export function pruefeUmgebungBeimStart(): void {
+/** Mindestlänge für AUTH_SECRET und GEHEIMNIS_SCHLUESSEL (Zeichen). */
+export const GEHEIMNIS_MINDESTLAENGE = 32;
+
+/**
+ * Prüft die Umgebung beim Start. Wirft mit verständlicher Meldung, wenn etwas Wesentliches fehlt. Ein zu kurzes
+ * AUTH_SECRET (Paket „sicher“) bricht den Start in `production` ab; in Entwicklung und Tests nur eine Warnung.
+ */
+export function pruefeUmgebungBeimStart(warne: (text: string) => void = (t) => console.warn(t)): void {
   adminEmails();
-  if (!process.env.AUTH_SECRET) throw new Error("AUTH_SECRET ist nicht gesetzt (z. B. `openssl rand -base64 32`).");
+  const authSecret = process.env.AUTH_SECRET;
+  if (!authSecret) throw new Error("AUTH_SECRET ist nicht gesetzt (z. B. `openssl rand -base64 32`).");
+  if (authSecret.length < GEHEIMNIS_MINDESTLAENGE) {
+    const text = `AUTH_SECRET ist zu kurz (mindestens ${GEHEIMNIS_MINDESTLAENGE} Zeichen, z. B. \`openssl rand -base64 32\`). Achtung: Ein neuer Wert beendet alle Sitzungen und macht mit dem alten Wert verschlüsselte Geheimnisse (Gmail-Verbindung, zweiter Faktor, KI-Keys) unlesbar; vorher docs/betrieb/sicherung.md lesen.`;
+    if (process.env.NODE_ENV === "production") throw new Error(text);
+    warne(text);
+  }
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL ist nicht gesetzt.");
   // Optional: eigene Schlüsselbasis für gespeicherte Geheimnisse (src/server/secret-box.ts), sonst AUTH_SECRET.
   const geheimnisSchluessel = process.env.GEHEIMNIS_SCHLUESSEL;
-  if (geheimnisSchluessel && geheimnisSchluessel.length < 32) {
+  if (geheimnisSchluessel && geheimnisSchluessel.length < GEHEIMNIS_MINDESTLAENGE) {
     throw new Error("GEHEIMNIS_SCHLUESSEL ist zu kurz (mindestens 32 Zeichen, z. B. `openssl rand -base64 32`).");
   }
 }
