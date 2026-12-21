@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (kaufrechner)
+## 0.2.43 – 21.12.2026
 
 ### Neu
 
