@@ -34,7 +34,9 @@ export const MieterZugang: HilfeAbschnitt = {
         Zugang mit dem bisherigen Passwort wieder frei. Einen Mieter mit aktivem Zugang können Sie erst nach dem
         Sperren aus dem Mietverhältnis entfernen; seine E-Mail-Adresse lässt sich erst nach dem Entfernen des
         Zugangs ändern. Nach dem Ende des Mietverhältnisses bleibt der Zugang zum Lesen bestehen, bis Sie ihn
-        sperren.
+        sperren: Eigenes (Vertrag, Abrechnungen, Protokolle, Dokumente am Mietverhältnis) bleibt sichtbar, Freigaben
+        am Wohnobjekt (Dokumente und Kontakte „für alle Mieter des Objekts“) sieht er nur bis einschließlich zum
+        letzten Tag des Mietverhältnisses.
       </p>
       <p>
         <strong>Freigeben:</strong> Im Dialog <strong>Bearbeiten</strong> eines Dokuments den Schalter{" "}

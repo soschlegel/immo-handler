@@ -203,6 +203,24 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Bereich (Datenbank)", () => {
     expect(await listeMeineKontakte(b.anna, b.mvA.id)).toEqual([]);
   });
 
+  it("nach dem Auszug (Paket „sicher“): Freigaben am Objekt nur bis zum Ende-Tag, Eigenes bleibt bis zur Sperre", async () => {
+    const b = await bestand();
+    const titel = async () => (await listeMeineDokumente(b.anna, b.mvA.id)).map((x) => x.titel).sort();
+    expect(await titel()).toContain("Hausordnung");
+    // Ende heute (Berliner Tag): läuft noch
+    const heuteText = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
+    await db.mietverhaeltnis.update({ where: { id: b.mvA.id }, data: { ende: new Date(`${heuteText}T00:00:00Z`) } });
+    expect(await titel()).toContain("Hausordnung");
+    expect((await listeMeineKontakte(b.anna, b.mvA.id)).map((k) => k.name)).toEqual(["Herr Hausmeister"]);
+    // Ende gestern: Objekt-Freigaben weg (Liste, Kontakte, Datei), Eigenes bleibt
+    await db.mietverhaeltnis.update({ where: { id: b.mvA.id }, data: { ende: new Date(new Date(`${heuteText}T00:00:00Z`).getTime() - 24 * 60 * 60 * 1000) } });
+    expect(await titel()).toEqual(["A NK 2024 frei", "A Vertrag frei"]);
+    expect(await listeMeineKontakte(b.anna, b.mvA.id)).toEqual([]);
+    await expect(ladeMeineDokumentDatei(b.anna, b.d.objektFrei.id)).rejects.toBeInstanceOf(NichtGefundenFehler);
+    expect((await ladeMeineDokumentDatei(b.anna, b.d.mvFrei.id)).dateiname).toBe("A Vertrag frei.pdf");
+    expect((await listeMeineAbrechnungen(b.anna, b.mvA.id)).map((a) => a.jahr)).toEqual([2024]);
+  });
+
   it("mehrere Mietverhältnisse desselben Menschen; gesperrter Zugang zeigt nichts mehr", async () => {
     const b = await bestand();
     const wohnungC = await legeWohnungAn(n.admin.sitzung, b.objekt.id, { bezeichnung: "WE C" });

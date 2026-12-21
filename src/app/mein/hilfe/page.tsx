@@ -19,6 +19,11 @@ export default async function MeinHilfeSeite() {
             die Ansprechpartner im Haus (zum Beispiel Hausmeister oder Hausverwaltung).
           </p>
           <p>
+            Nach dem Ende Ihres Mietverhältnisses bleiben Ihre eigenen Unterlagen (Vertrag, Abrechnungen, Protokolle)
+            hier lesbar; Aushänge und Ansprechpartner des Hauses sehen Sie nur bis zum letzten Tag des
+            Mietverhältnisses.
+          </p>
+          <p>
             Der Bereich ist nur zum Lesen. Fragen, Änderungen und Mitteilungen bitte wie gewohnt direkt an Ihre
             Vermieterin oder Ihren Vermieter.
           </p>
