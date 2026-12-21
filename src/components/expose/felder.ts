@@ -18,7 +18,7 @@ export const EXPOSE_ANGEBOT_FELDER: FeldDefinition[] = [
   { name: "nebenkosten", beschriftung: "Nebenkosten-Vorauszahlung", typ: "euro" },
   { name: "kaution", beschriftung: "Kaution", typ: "euro" },
   { name: "freiAb", beschriftung: "Frei ab", typ: "datum", hinweis: "Leer = nach Vereinbarung" },
-  { name: "kontaktName", beschriftung: "Kontakt: Name", hinweis: "Leer = Vermieter-Angaben" },
+  { name: "kontaktName", beschriftung: "Kontakt: Name", hinweis: "Leer = Vermieter laut Eigentümern" },
   { name: "kontaktTelefon", beschriftung: "Kontakt: Telefon", typ: "tel" },
   { name: "kontaktEmail", beschriftung: "Kontakt: E-Mail", typ: "email" },
   {

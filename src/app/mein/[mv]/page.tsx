@@ -19,6 +19,7 @@ import {
   holeMeinMietverhaeltnis,
   listeMeineAbrechnungen,
   listeMeineDokumente,
+  holeMeineVermieter,
   listeMeineKontakte,
 } from "@/server/dienste/mieterportal";
 import { listeMeineUebergaben } from "@/server/dienste/mieterportal-uebergaben";
@@ -39,11 +40,12 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
   const { reiter } = await searchParams;
   const akteur = await mieterFuerSeite();
   const mv = await oder404(holeMeinMietverhaeltnis(akteur, id));
-  const [dokumente, abrechnungen, kontakte, uebergaben] = await Promise.all([
+  const [dokumente, abrechnungen, kontakte, uebergaben, vermieter] = await Promise.all([
     listeMeineDokumente(akteur, mv.id),
     listeMeineAbrechnungen(akteur, mv.id),
     listeMeineKontakte(akteur, mv.id),
     listeMeineUebergaben(akteur, mv.id),
+    holeMeineVermieter(akteur, mv.id),
   ]);
   const o = mv.wohnung.wohnobjekt;
   const start = typeof reiter === "string" && REITER.includes(reiter) ? reiter : "uebersicht";
@@ -84,6 +86,27 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
                     />
                   </KarteInhalt>
                 </Karte>
+                {vermieter.length > 0 && (
+                  <Karte className="self-start lg:col-span-2" data-testid="meine-vermieter">
+                    <KarteKopf titel={vermieter.length > 1 ? "Ihre Vermieter" : "Ihr Vermieter"} />
+                    <KarteInhalt>
+                      <ul className="grid gap-4 sm:grid-cols-2">
+                        {vermieter.map((v, i) => (
+                          <li key={i} className="text-sm">
+                            <span className="block font-medium">{v.name}</span>
+                            <span className="block whitespace-pre-line text-gedaempft">{v.anschrift}</span>
+                            {v.email && (
+                              <a href={`mailto:${v.email}`} className="block text-akzent underline-offset-4 hover:underline">
+                                {v.email}
+                              </a>
+                            )}
+                            {v.telefon && <span className="block">{v.telefon}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                    </KarteInhalt>
+                  </Karte>
+                )}
                 <Karte className="self-start">
                   <KarteKopf titel={einheitText(mv.wohnung.art)} />
                   <KarteInhalt>

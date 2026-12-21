@@ -7,6 +7,7 @@ import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
 import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
+import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { ExposeReiter } from "@/components/expose/expose-reiter";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import type { Metadata } from "next";
@@ -246,6 +247,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
           )}
         </KarteInhalt>
       </Karte>
+      <EigentumKarte akteur={akteur} ort={{ wohnungId: w.id }} />
       <div className="min-w-0 lg:col-span-2">
         <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnung", id: w.id }} />
       </div>

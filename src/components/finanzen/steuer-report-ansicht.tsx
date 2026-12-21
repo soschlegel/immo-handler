@@ -1,5 +1,6 @@
 import { FileText, ReceiptText } from "lucide-react";
 import Link from "next/link";
+import { formatiereAnteil } from "@/lib/eigentum";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
@@ -91,6 +92,22 @@ function Posten({
   );
 }
 
+/** Report je Eigentümer (Paket „eigentuemer“): Kopf mit Name, Rechenweg und Orten ohne Eigentümer. */
+function EigentuemerKopf({ report }: { report: SteuerReport & { ohneEigentuemer?: string[] } }) {
+  if (!report.eigentuemer) return null;
+  return (
+    <div className="rounded-xl border border-rand bg-flaeche-2/50 px-4 py-3 text-sm" data-testid="report-eigentuemer">
+      <p>
+        <span className="font-semibold">Eigentümer: {report.eigentuemer.name}</span> – Beträge mit seinem Anteil am jeweiligen Ort
+        (ganze Cent; die Teile aller Eigentümer ergeben zusammen den Gesamtbetrag).
+      </p>
+      {report.ohneEigentuemer && report.ohneEigentuemer.length > 0 && (
+        <p className="mt-1 text-gedaempft">Ohne zugeordnete Eigentümer (bei niemandem gezählt): {report.ohneEigentuemer.join(", ")}.</p>
+      )}
+    </div>
+  );
+}
+
 /** Steuer-Report eines Jahres: Zusammenfassung je Bereich, Posten nach Kategorie, einzelne Buchungen mit Beleg. */
 export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
   const bereiche = [...report.wohnungen, ...report.objekte];
@@ -98,6 +115,7 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
   if (bereiche.length === 0) {
     return (
       <div className="flex flex-col gap-6">
+        <EigentuemerKopf report={report} />
         <p className="rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
           Für {report.jahr} gibt es keine steuerrelevanten Buchungen und keine erfasste Grundsteuer für vermietete Zeiträume.
         </p>
@@ -107,6 +125,7 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
   }
   return (
     <div className="flex flex-col gap-6">
+      <EigentuemerKopf report={report} />
       <section aria-labelledby="report-zusammenfassung">
         <h2 id="report-zusammenfassung" className="mb-3 text-base font-semibold tracking-tight">
           Zusammenfassung {report.jahr}
@@ -139,6 +158,9 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
                         {b.einheitTitel ? `gilt für die einzige Einheit „${b.einheitTitel}“` : "nicht einer Einheit zugeordnet"}
                       </span>
                     </span>
+                  )}
+                  {b.anteilBasispunkte !== undefined && (
+                    <span className="block text-xs font-normal text-gedaempft">Anteil {formatiereAnteil(b.anteilBasispunkte)}</span>
                   )}
                   <span className="block text-xs text-gedaempft tabular-nums sm:hidden">
                     {euro(b.einnahmenCent)} Einnahmen · {euro(b.ausgabenCent)} Ausgaben
@@ -248,7 +270,9 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
                   {b.art === "AUSGABE" ? "−" : "+"}
                   {euro(b.betragCent)}
                   {b.betragVollCent !== b.betragCent && (
-                    <span className="block text-xs font-normal text-gedaempft">anteilig von {euro(b.betragVollCent)}</span>
+                    <span className="block text-xs font-normal text-gedaempft">
+                      {b.anteilBasispunkte !== undefined ? `Anteil ${formatiereAnteil(b.anteilBasispunkte)} · ` : "anteilig "}von {euro(b.betragVollCent)}
+                    </span>
                   )}
                 </Zelle>
               </Zeile>

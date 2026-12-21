@@ -1,0 +1,117 @@
+import { Building2 } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { eigentuemerFelder, eigentuemerWerte } from "@/components/eigentuemer/felder";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { Datenliste } from "@/components/ui/datenliste";
+import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { formatiereAnteil } from "@/lib/eigentum";
+import { formatiereIban } from "@/lib/iban";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { darfVerwalten } from "@/server/access/regeln";
+import { oder404 } from "@/server/aktion";
+import { holeEigentuemer, holeEigentuemerSteuerId } from "@/server/dienste/eigentuemer";
+import { aendereEigentuemerAktion, loescheEigentuemerAktion } from "../aktionen";
+
+export const metadata: Metadata = { title: "Eigentümer" };
+
+const LINK = "flex items-center justify-between gap-4 px-5 py-3 text-sm hover:bg-flaeche-2/50";
+
+export default async function EigentuemerDetailSeite({ params }: PageProps<"/eigentuemer/[id]">) {
+  const { id } = await params;
+  const akteur = await akteurFuerSeite();
+  const e = await oder404(holeEigentuemer(akteur, id));
+  const admin = darfVerwalten(akteur);
+  // Steuer-ID nur für ADMIN in der Web-Sitzung; ein nicht mehr lesbarer Wert erscheint als Hinweis.
+  const steuerId = admin && e.steuerIdHinterlegt ? await holeEigentuemerSteuerId(akteur, id).catch(() => "nicht lesbar – bitte neu eingeben") : null;
+  const leer = e.objekte.length === 0 && e.einheiten.length === 0;
+
+  return (
+    <>
+      <Seitenkopf
+        vorzeile={<Brotkrumen pfad={[{ text: "Eigentümer", href: "/eigentuemer" }, { text: e.name }]} />}
+        titel={e.name}
+        beschreibung={e.anschrift.replace(/\s*\n\s*/g, ", ")}
+        aktionen={
+          admin && (
+            <>
+              <FormularDialog
+                knopf="Bearbeiten"
+                icon="stift"
+                titel="Eigentümer bearbeiten"
+                aktion={aendereEigentuemerAktion}
+                felder={eigentuemerFelder(e.steuerIdHinterlegt)}
+                werte={eigentuemerWerte(e)}
+                versteckt={{ id: e.id, baseVersion: String(e.version) }}
+              />
+              <LoeschenDialog
+                aktion={loescheEigentuemerAktion}
+                id={e.id}
+                was="Eigentümer"
+                text="Löschen geht nur, wenn er an keinem Objekt und keiner Einheit mehr eingetragen ist."
+              />
+            </>
+          )
+        }
+      />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Karte className="self-start">
+          <KarteKopf titel="Angaben" />
+          <KarteInhalt>
+            <Datenliste
+              eintraege={[
+                { titel: "Anschrift", wert: e.anschrift, breit: true },
+                { titel: "Vertreten durch", wert: e.vertretenDurch, breit: true },
+                { titel: "E-Mail", wert: e.email && <a href={`mailto:${e.email}`} className="text-akzent underline-offset-4 hover:underline">{e.email}</a> },
+                { titel: "Telefon", wert: e.telefon },
+                { titel: "IBAN", wert: e.iban && <span className="font-mono text-xs">{formatiereIban(e.iban)}</span>, breit: true },
+                { titel: "Kontoinhaber", wert: e.kontoinhaber },
+                { titel: "Bank", wert: e.bank },
+                ...(admin ? [{ titel: "Steuer-ID bzw. Steuernummer", wert: steuerId, breit: true }] : []),
+                { titel: "Notiz", wert: e.notiz, aufklappbar: true },
+              ]}
+            />
+          </KarteInhalt>
+        </Karte>
+        <Karte className="self-start">
+          <KarteKopf titel="Objekte und Einheiten" beschreibung="Anteile ändern am Wohnobjekt bzw. an der Einheit." />
+          {leer ? (
+            <KarteInhalt>
+              <LeererZustand icon={Building2} titel="Noch keinem Ort zugeordnet" className="py-8" />
+            </KarteInhalt>
+          ) : (
+            <ul className="divide-y divide-rand">
+              {e.objekte.map((o) => (
+                <li key={o.wohnobjekt.id}>
+                  <Link href={`/wohnobjekte/${o.wohnobjekt.id}`} className={LINK}>
+                    <span className="min-w-0">
+                      <span className="block font-medium">{o.wohnobjekt.name}</span>
+                      <span className="block truncate text-gedaempft">
+                        Wohnobjekt · {o.wohnobjekt.strasse}, {o.wohnobjekt.plz} {o.wohnobjekt.ort}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-medium tabular-nums">{formatiereAnteil(o.basispunkte)}</span>
+                  </Link>
+                </li>
+              ))}
+              {e.einheiten.map((x) => (
+                <li key={x.wohnung.id}>
+                  <Link href={`/wohnungen/${x.wohnung.id}`} className={LINK}>
+                    <span className="min-w-0">
+                      <span className="block font-medium">{x.wohnung.bezeichnung}</span>
+                      <span className="block truncate text-gedaempft">Einheit · {x.wohnung.wohnobjekt.name}</span>
+                    </span>
+                    <span className="shrink-0 font-medium tabular-nums">{formatiereAnteil(x.basispunkte)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Karte>
+      </div>
+    </>
+  );
+}

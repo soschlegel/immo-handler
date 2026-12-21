@@ -9,7 +9,8 @@ import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { heute as heuteBerechnen } from "@/lib/datum";
-import { listenHref, naechsteSortierung, sortierungText, type Suchparameter } from "@/lib/listen";
+import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
+import { listenHref, naechsteSortierung, parameter, sortierungText, type Suchparameter } from "@/lib/listen";
 import {
   leseMieterParameter,
   MIETER_STANDARD_SORTIERUNG,
@@ -20,6 +21,8 @@ import {
 } from "@/lib/mieter-liste";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeMietverhaeltnisse } from "@/server/dienste/mietverhaeltnisse";
+import { eigentuemerFilter } from "@/server/dienste/eigentum";
+import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
 
 export const metadata: Metadata = { title: "Mieter" };
@@ -33,10 +36,18 @@ const SORTIER_OPTIONEN = [
 
 export default async function MieterSeite({ searchParams }: PageProps<"/mieter">) {
   const akteur = await akteurFuerSeite();
-  const p = leseMieterParameter((await searchParams) as Suchparameter);
-  const [alle, objekte] = await Promise.all([listeMietverhaeltnisse(akteur), listeWohnobjekte(akteur)]);
+  const sp = (await searchParams) as Suchparameter;
+  const p = leseMieterParameter(sp);
+  const [alleRoh, objekte, eigentuemer, filter] = await Promise.all([
+    listeMietverhaeltnisse(akteur),
+    listeWohnobjekte(akteur),
+    listeEigentuemer(akteur),
+    eigentuemerFilter(akteur, parameter(sp, "eigentuemer")),
+  ]);
   const heute = heuteBerechnen();
   const params = { ...p, objekt: objekte.some((o) => o.id === p.objekt) ? p.objekt : "" };
+  // Filter „Eigentümer“ (Paket „eigentuemer“): Mietverhältnisse in Einheiten mit wirksamem Anteil.
+  const alle = filter ? alleRoh.filter((m) => filter.wohnungIds.has(m.wohnung.id)) : alleRoh;
   const liste = mietverhaeltnisseFuerListe(alle, params, heute);
   const zahl = zaehleStatus(alle, heute);
   const statusOptionen = [
@@ -46,18 +57,18 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
     { wert: "alle", text: `alle (${alle.length})` },
   ];
   const sortText = sortierungText(params.sortierung);
-  const werte = { status: params.status, objekt: params.objekt, name: params.name, sort: sortText };
+  const werte = { status: params.status, objekt: params.objekt, eigentuemer: filter?.eigentuemer.id ?? "", name: params.name, sort: sortText };
   const standard = { status: MIETER_STANDARD_STATUS, sort: sortierungText(MIETER_STANDARD_SORTIERUNG) };
   const sortHref = (spalte: MieterSpalte) =>
     listenHref("/mieter", { ...werte, sort: sortierungText(naechsteSortierung(params.sortierung, spalte)) }, standard);
-  const gefiltert = params.status !== MIETER_STANDARD_STATUS || Boolean(params.objekt) || Boolean(params.name);
+  const gefiltert = params.status !== MIETER_STANDARD_STATUS || Boolean(params.objekt) || Boolean(params.name) || Boolean(filter);
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   const sortOptionen = SORTIER_OPTIONEN.some((o) => o.wert === sortText)
     ? SORTIER_OPTIONEN
     : [...SORTIER_OPTIONEN, { wert: sortText, text: "wie in der Tabelle gewählt" }];
   const statusText = params.status === "alle" ? "" : ` (${MIET_STATUS[params.status].text})`;
 
-  if (alle.length === 0) {
+  if (alleRoh.length === 0) {
     return (
       <>
         <Seitenkopf titel="Mieter" beschreibung="Alle Mietverhältnisse über alle Einheiten." />
@@ -83,7 +94,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
       />
       <div className="max-w-6xl">
         <Karte className="mb-4 p-4">
-          <form method="get" action="/mieter" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
+          <form method="get" action="/mieter" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">
             <label className={feld}>
               Status
               <Auswahl name="status" optionen={statusOptionen} defaultValue={params.status} />
@@ -92,6 +103,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
               Wohnobjekt
               <Auswahl name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} leer="alle" defaultValue={params.objekt} />
             </label>
+            <EigentuemerFeld eigentuemer={eigentuemer} wert={filter?.eigentuemer.id ?? ""} className={feld} />
             <label className={feld}>
               Name
               <Eingabefeld type="search" name="name" defaultValue={params.name} maxLength={100} placeholder="z. B. Müller" autoComplete="off" />

@@ -6,6 +6,7 @@ import {
   FolderArchive,
   FolderInput,
   Inbox,
+  Landmark,
   LayoutDashboard,
   LifeBuoy,
   Receipt,
@@ -41,6 +42,7 @@ export const NAVIGATION: NavGruppe[] = [
       { href: "/wohnungen", titel: "Einheiten", icon: DoorOpen },
       { href: "/mieter", titel: "Mieter", icon: UserRound },
       { href: "/hausverwaltungen", titel: "Hausverwaltungen", icon: Users },
+      { href: "/eigentuemer", titel: "Eigentümer", icon: Landmark },
     ],
   },
   {

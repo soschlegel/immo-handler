@@ -2,10 +2,12 @@
 // Report und CSV gibt es nicht über API-Keys (REST, MCP).
 
 import { berechneSteuerReport, type SteuerReport } from "@/lib/steuer-report";
-import { VerbotenFehler } from "@/server/access/fehler";
+import { steuerReportFuerEigentuemer, type EigentuemerReport, type ReportAnteile } from "@/lib/steuer-report-eigentum";
+import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
+import { anteileDerObjekte, eigentumDerEinheiten } from "@/server/eigentum/wirksam";
 import { jahrBereich } from "./buchung-filter";
 
 function verlangeWebLesen(akteur: Akteur) {
@@ -13,8 +15,37 @@ function verlangeWebLesen(akteur: Akteur) {
   if (akteur.art !== "sitzung") throw new VerbotenFehler("Der Steuer-Report ist nur über die Web-Oberfläche abrufbar.");
 }
 
-export async function ladeSteuerReport(akteur: Akteur, jahr: number): Promise<SteuerReport> {
+/**
+ * Steuer-Report des Jahres; mit `eigentuemerId` (Paket „eigentuemer“) mit seinem Anteil gerechnet
+ * (`src/lib/steuer-report-eigentum.ts`). Eine unbekannte Id → 404.
+ */
+export async function ladeSteuerReport(akteur: Akteur, jahr: number, eigentuemerId?: string): Promise<SteuerReport | EigentuemerReport> {
   verlangeWebLesen(akteur);
+  const gesamt = await ladeGesamtReport(jahr);
+  if (!eigentuemerId) return gesamt;
+  const e = await db.eigentuemer.findUnique({ where: { id: eigentuemerId }, select: { id: true, name: true } });
+  if (!e) throw new NichtGefundenFehler("Diesen Eigentümer gibt es nicht.");
+  return steuerReportFuerEigentuemer(gesamt, e, await reportAnteile());
+}
+
+/** Anteile für den Report je Eigentümer: wirksame je Einheit; am Objekt mit genau einer Einheit deren Anteile. */
+async function reportAnteile(): Promise<ReportAnteile> {
+  const einheiten = await db.wohnung.findMany({ select: { id: true, wohnobjektId: true } });
+  const wirksam = await eigentumDerEinheiten(db, einheiten.map((w) => w.id));
+  const objektIds = [...new Set(einheiten.map((w) => w.wohnobjektId))];
+  const alleObjekte = await db.wohnobjekt.findMany({ select: { id: true } });
+  const eigene = await anteileDerObjekte(db, alleObjekte.map((o) => o.id));
+  const einheit = new Map([...wirksam].map(([id, w]) => [id, w.anteile]));
+  const objekt = new Map(
+    alleObjekte.map((o) => {
+      const seine = einheiten.filter((w) => w.wohnobjektId === o.id);
+      return [o.id, seine.length === 1 && objektIds.includes(o.id) ? (einheit.get(seine[0].id) ?? []) : (eigene.get(o.id) ?? [])];
+    }),
+  );
+  return { einheit, objekt };
+}
+
+async function ladeGesamtReport(jahr: number): Promise<SteuerReport> {
   const [buchungen, grundsteuern, wohnungen, objekte, steuerPosten] = await Promise.all([
     // Steuerrelevante Buchungen plus alle Grundsteuer-Buchungen (Regel „nie doppelt“ in berechneSteuerReport) und
     // alle nach § 35a gekennzeichneten (Regel 5, unabhängig von „steuerrelevant“).

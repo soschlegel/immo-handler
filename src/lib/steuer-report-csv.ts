@@ -4,11 +4,13 @@
 
 import { baueCsv, centZelle, type CsvZelle } from "./csv";
 import { formatiereDatum } from "./datum";
+import { formatiereAnteil } from "./eigentum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "./finanzen";
 import { STEUERERMAESSIGUNG_TEXT, type Bereich, type SteuerReport, type Summen } from "./steuer-report";
 
-function zusammenfassung(titel: string, s: Summen): CsvZelle[] {
-  return [titel, centZelle(s.einnahmenCent), centZelle(s.ausgabenCent), centZelle(s.grundsteuerCent), centZelle(s.ueberschussCent)];
+function zusammenfassung(titel: string, s: Summen & { anteilBasispunkte?: number }): CsvZelle[] {
+  const zeile: CsvZelle[] = [titel, centZelle(s.einnahmenCent), centZelle(s.ausgabenCent), centZelle(s.grundsteuerCent), centZelle(s.ueberschussCent)];
+  return s.anteilBasispunkte === undefined ? zeile : [...zeile, formatiereAnteil(s.anteilBasispunkte)];
 }
 
 function kategorien(titel: string, s: Summen): CsvZelle[][] {
@@ -23,13 +25,17 @@ function kategorien(titel: string, s: Summen): CsvZelle[][] {
 
 export function steuerReportCsv(r: SteuerReport): string {
   const bereiche: Bereich[] = [...r.wohnungen, ...r.objekte];
+  // Report je Eigentümer (Paket „eigentuemer“): Kopf nennt ihn, Spalte „Anteil“ jeweils als letzte.
+  const e = r.eigentuemer;
+  const anteil = (bp: number | undefined): CsvZelle[] => (e && bp !== undefined ? [formatiereAnteil(bp)] : []);
   const zeilen: CsvZelle[][] = [
-    [`Steuer-Report ${r.jahr}`],
+    [e ? `Steuer-Report ${r.jahr} – Eigentümer: ${e.name}` : `Steuer-Report ${r.jahr}`],
+    ...(e ? [["Beträge mit dem Anteil des Eigentümers am jeweiligen Ort gerechnet (ganze Cent, Restcent nach festem Verfahren)."]] : []),
     ["Nur steuerrelevante Buchungen. Buchungen am Wohnobjekt sind nicht auf Einheiten verteilt; hat das Objekt nur eine Einheit, zählen sie wie deren Buchungen."],
     ["Selbst genutzte Zeiträume zählen nicht: Ausgaben und Grundsteuer einer Einheit anteilig nach Tagen ohne Selbstnutzung, Einnahmen voll."],
     [],
     ["Zusammenfassung"],
-    ["Bereich", "Einnahmen", "Ausgaben", "davon Grundsteuer (erfasst)", "Überschuss"],
+    ["Bereich", "Einnahmen", "Ausgaben", "davon Grundsteuer (erfasst)", "Überschuss", ...(e ? ["Anteil"] : [])],
     ...bereiche.map((b) => zusammenfassung(b.titel, b)),
     zusammenfassung("Gesamt", r.gesamt),
     [],
@@ -38,7 +44,7 @@ export function steuerReportCsv(r: SteuerReport): string {
     ...bereiche.flatMap((b) => kategorien(b.titel, b)),
     [],
     ["Buchungen"],
-    ["Datum", "Bereich", "Art", "Kategorie", "Betrag", "Beschreibung", "Beleg", "Beleg-Id"],
+    ["Datum", "Bereich", "Art", "Kategorie", "Betrag", "Beschreibung", "Beleg", "Beleg-Id", ...(e ? ["Anteil"] : [])],
     ...r.buchungen.map((b) => [
       formatiereDatum(b.datum),
       b.bereichTitel,
@@ -48,6 +54,7 @@ export function steuerReportCsv(r: SteuerReport): string {
       b.beschreibung,
       b.beleg?.titel,
       b.beleg?.id,
+      ...anteil(b.anteilBasispunkte),
     ]),
   ];
   const hinweise = bereiche.filter((b) => b.grundsteuer && !b.grundsteuer.gezaehlt);
@@ -112,6 +119,7 @@ export function steuerReportCsv(r: SteuerReport): string {
 }
 
 /** Dateiname des Downloads. */
-export function steuerReportDateiname(jahr: number): string {
-  return `steuer-report-${jahr}.csv`;
+export function steuerReportDateiname(jahr: number, eigentuemer?: string): string {
+  const zusatz = eigentuemer ? `-${eigentuemer.normalize("NFKD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 40)}` : "";
+  return `steuer-report-${jahr}${zusatz}.csv`;
 }

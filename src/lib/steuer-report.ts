@@ -131,12 +131,16 @@ export interface Bereich extends Summen {
   mitSelbstnutzung?: boolean;
   /** Regel 6: Wohnobjekt mit genau einer Einheit – Ausgaben folgen ihrem Anteil (`selbstnutzung` ist ihr Anteil) */
   einheitTitel?: string;
+  /** Report je Eigentümer: sein Anteil an diesem Bereich in Hundertstel-Prozent */
+  anteilBasispunkte?: number;
 }
 
 export interface ReportZeile extends ReportBuchung {
   bereichTitel: string;
   /** Betrag laut Buchung; `betragCent` ist der gezählte (bei Selbstnutzung anteilige) Betrag. */
   betragVollCent: number;
+  /** Report je Eigentümer: sein Anteil am Ort der Buchung in Hundertstel-Prozent */
+  anteilBasispunkte?: number;
 }
 
 /** Regel 5: eine im Jahr selbst genutzte Einheit mit ihren gekennzeichneten Posten. */
@@ -161,6 +165,8 @@ export interface SteuerReport {
   buchungen: ReportZeile[];
   /** Regel 5 */
   selbstgenutzt: SelbstnutzungsBereich[];
+  /** gesetzt, wenn der Report für einen Eigentümer gerechnet ist (src/lib/steuer-report-eigentum.ts) */
+  eigentuemer?: { id: string; name: string };
 }
 
 export interface ReportEingabe {
@@ -185,7 +191,8 @@ function kategorieSummen(buchungen: ReportBuchung[], art: BuchungsArt): Kategori
   return BUCHUNGS_KATEGORIEN.filter((k) => summen.has(k)).map((k) => ({ kategorie: k, cent: summen.get(k) as number }));
 }
 
-function summen(buchungen: ReportBuchung[], grundsteuerCent: number): Summen {
+/** Summen aus gezählten Buchungen und gezählter Grundsteuer (auch für den Report je Eigentümer). */
+export function summen(buchungen: ReportBuchung[], grundsteuerCent: number): Summen {
   const einnahmen = kategorieSummen(buchungen, "EINNAHME");
   const ausgaben = kategorieSummen(buchungen, "AUSGABE");
   const einnahmenCent = einnahmen.reduce((s, k) => s + k.cent, 0);

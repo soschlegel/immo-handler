@@ -8,6 +8,8 @@ import { UEBERGABE_ART_BEZEICHNUNG } from "@/lib/uebergabe";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
+import { vermieterBezeichnung } from "@/lib/eigentum";
+import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { db, type Tx } from "@/server/db";
 import { bildFuerPdf } from "@/server/pdf/bilder";
 import { bereinigeDateiname, dateiVorhanden, legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
@@ -53,6 +55,8 @@ export async function setzeProtokollPdf(p: ProtokollRoh, abgeschlossenAm: Date):
   const bilder = await ladeBilder(p);
   const ansicht = { ...protokollAnsicht(p), status: "ABGESCHLOSSEN" as const, abgeschlossenAm };
   ansicht.keineZaehler = ansicht.zaehler.length === 0;
+  const vermieter = (await vermieterDerEinheit(db, p.mietverhaeltnis.wohnungId)).vermieter.map((v) => v.name);
+  if (vermieter.length > 0) ansicht.vermieter = vermieterBezeichnung(vermieter);
   let pdf: Buffer;
   try {
     pdf = await uebergabeprotokollAlsPdf(ansicht, bilder);

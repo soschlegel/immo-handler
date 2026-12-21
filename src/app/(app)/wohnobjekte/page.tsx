@@ -1,24 +1,37 @@
-import { Building2, Home, MapPin, Users } from "lucide-react";
+import { Building2, Home, ListFilter, MapPin, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { HAUS_FELDER, wohnobjektFelder } from "@/components/stammdaten/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben } from "@/server/access/regeln";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
+import { parameter, type Suchparameter } from "@/lib/listen";
 import { einheitenText } from "@/lib/nutzung";
+import { eigentuemerFilter } from "@/server/dienste/eigentum";
+import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
 import { legeHausAnAktion, legeWohnobjektAnAktion } from "./aktionen";
 
 export const metadata: Metadata = { title: "Wohnobjekte" };
 
-export default async function WohnobjekteSeite() {
+export default async function WohnobjekteSeite({ searchParams }: PageProps<"/wohnobjekte">) {
   const akteur = await akteurFuerSeite();
-  const [liste, hausverwaltungen] = await Promise.all([listeWohnobjekte(akteur), listeHausverwaltungen(akteur)]);
+  const sp = (await searchParams) as Suchparameter;
+  const [alle, hausverwaltungen, eigentuemer, filter] = await Promise.all([
+    listeWohnobjekte(akteur),
+    listeHausverwaltungen(akteur),
+    listeEigentuemer(akteur),
+    eigentuemerFilter(akteur, parameter(sp, "eigentuemer")),
+  ]);
+  // Filter „Eigentümer“ (Paket „eigentuemer“): Objekte, an denen er am Objekt oder an einer Einheit beteiligt ist.
+  const liste = filter ? alle.filter((w) => filter.wohnobjektIds.has(w.id)) : alle;
 
   const anlegen = darfSchreiben(akteur) ? (
     <div className="flex flex-wrap justify-end gap-2">
@@ -49,9 +62,27 @@ export default async function WohnobjekteSeite() {
       <Seitenkopf
         titel="Wohnobjekte"
         beschreibung="Gebäude und Grundstücke mit Hausverwaltung und ihren Einheiten (Wohnungen, Häuser, Stellplätze)."
-        aktionen={liste.length > 0 ? anlegen : null}
+        aktionen={alle.length > 0 ? anlegen : null}
       />
-      {liste.length === 0 ? (
+      {eigentuemer.length > 0 && alle.length > 0 && (
+        <Karte className="mb-4 p-4">
+          <form method="get" action="/wohnobjekte" className="flex flex-wrap items-end gap-3">
+            <EigentuemerFeld eigentuemer={eigentuemer} wert={filter?.eigentuemer.id ?? ""} className="flex min-w-48 flex-col gap-1.5 text-sm font-medium" />
+            {filter && (
+              <Link href="/wohnobjekte" className={buttonKlassen("geist", "klein")}>
+                Filter zurücksetzen
+              </Link>
+            )}
+            <button type="submit" className={buttonKlassen("primaer", "klein")}>
+              <ListFilter aria-hidden />
+              Anwenden
+            </button>
+          </form>
+        </Karte>
+      )}
+      {alle.length > 0 && liste.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">Keine Wohnobjekte zu diesem Eigentümer.</p>
+      ) : liste.length === 0 ? (
         <LeererZustand
           icon={Building2}
           titel="Noch kein Wohnobjekt"

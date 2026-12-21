@@ -9,16 +9,19 @@ import { ladeSteuerReport } from "@/server/dienste/steuer-report";
 
 export const GET = mitFehlerbehandlung(async (request: Request) => {
   const akteur = await verlangeAkteur();
-  const jahrText = new URL(request.url).searchParams.get("jahr") ?? "";
+  const suche = new URL(request.url).searchParams;
+  const jahrText = suche.get("jahr") ?? "";
   const jahr = Number(jahrText);
   if (!/^\d{4}$/.test(jahrText) || jahr < 1900 || jahr > 2200) {
     throw new EingabeFehler({ jahr: "Bitte ein Jahr wie 2025 angeben." }, "Bitte ein Jahr wie 2025 angeben.");
   }
-  const csv = steuerReportCsv(await ladeSteuerReport(akteur, jahr));
+  // Paket „eigentuemer“: ?eigentuemer=<id> rechnet mit seinem Anteil (unbekannt → 404).
+  const report = await ladeSteuerReport(akteur, jahr, (suche.get("eigentuemer") ?? "").slice(0, 100) || undefined);
+  const csv = steuerReportCsv(report);
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${steuerReportDateiname(jahr)}"`,
+      "Content-Disposition": `attachment; filename="${steuerReportDateiname(jahr, report.eigentuemer?.name)}"`,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
     },

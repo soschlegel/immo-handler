@@ -14,6 +14,8 @@ export interface BuchungFilter {
   art?: BuchungsArt;
   kategorie?: BuchungsKategorie;
   steuerrelevant?: boolean;
+  /** Filter „Eigentümer“ (Paket „eigentuemer“): Buchungen an diesen Einheiten bzw. am Objekt dieser Wohnobjekte */
+  eigentum?: { wohnungIds: string[]; wohnobjektIds: string[] };
   seite?: number;
   proSeite?: number;
 }
@@ -30,6 +32,9 @@ export function buchungBedingung(f: BuchungFilter): Prisma.BuchungWhereInput {
     ...(f.art ? { art: f.art } : {}),
     ...(f.kategorie ? { kategorie: f.kategorie } : {}),
     ...(f.steuerrelevant !== undefined ? { steuerrelevant: f.steuerrelevant } : {}),
+    ...(f.eigentum
+      ? { AND: [{ OR: [{ wohnungId: { in: f.eigentum.wohnungIds } }, { wohnungId: null, wohnobjektId: { in: f.eigentum.wohnobjektIds } }] }] }
+      : {}),
   };
 }
 

@@ -55,6 +55,7 @@ export async function uebergabeprotokollAlsPdf(a: ProtokollAnsicht, bilder: Prot
     ],
     zeilen: [
       ["Wohnung", `${wohnung}${a.wohnung.lage ? ` (${a.wohnung.lage})` : ""}\n${a.objekt.anschrift}`],
+      ...(a.vermieter ? [["Vermieter", a.vermieter]] : []),
       ["Mieter", a.mieter.join(", ") || "–"],
       ["Datum der Übergabe", a.datum],
       ["Anwesend", a.anwesende || "–"],

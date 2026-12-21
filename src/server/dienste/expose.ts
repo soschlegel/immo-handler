@@ -23,6 +23,8 @@ import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, Verbot
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
+import { vermieterBezeichnung } from "@/lib/eigentum";
+import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { db, type Tx } from "@/server/db";
 import { exposeAlsPdf } from "@/server/expose/pdf";
 import { bildFuerPdf, ladeSharp } from "@/server/pdf/bilder";
@@ -83,13 +85,18 @@ async function ladeRoh(id: string) {
   return w;
 }
 
-/** Kontakt-Vorschlag aus den Vermieter-Angaben (abweichende des Wohnobjekts vor den allgemeinen); ohne Bankverbindung. */
-async function vermieterKontakt(wohnobjektId: string) {
-  const liste = await db.vermieterangaben.findMany({
-    where: { OR: [{ wohnobjektId }, { wohnobjektId: null }] },
-    select: { wohnobjektId: true, name: true, email: true, telefon: true },
-  });
-  return liste.find((v) => v.wohnobjektId === wohnobjektId) ?? liste.find((v) => v.wohnobjektId === null) ?? null;
+/**
+ * Kontakt-Vorschlag aus den Vermietern der Einheit (wirksame Eigentümer, sonst Betreiber; Paket „eigentuemer“):
+ * Namen gemeinsam („A und B“), E-Mail und Telefon des ersten, der sie hat; ohne Bankverbindung.
+ */
+async function vermieterKontakt(wohnungId: string) {
+  const { vermieter } = await vermieterDerEinheit(db, wohnungId);
+  if (vermieter.length === 0) return null;
+  return {
+    name: vermieterBezeichnung(vermieter.map((v) => v.name)),
+    email: vermieter.find((v) => v.email)?.email ?? null,
+    telefon: vermieter.find((v) => v.telefon)?.telefon ?? null,
+  };
 }
 
 /**
@@ -125,7 +132,7 @@ export async function holeExpose(akteur: Akteur, wohnungId: string) {
   const ausweisAngaben = ausweis && { ...ausweis, kennwert: ausweis.kennwert?.toString() ?? null };
 
   const letztes = w.mietverhaeltnisse.find((m) => m.beginn.getTime() <= stichtag.getTime()) ?? w.mietverhaeltnisse[0] ?? null;
-  const kontakt = await vermieterKontakt(w.wohnobjekt.id);
+  const kontakt = await vermieterKontakt(w.id);
 
   return {
     wohnung: {

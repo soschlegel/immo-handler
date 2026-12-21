@@ -1,6 +1,7 @@
 import { Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
 import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
 import { BuchungsFilter, type FilterWerte } from "@/components/finanzen/buchungs-filter";
 import { BuchungsListe, SummenLeiste } from "@/components/finanzen/buchungs-liste";
@@ -21,6 +22,8 @@ import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { leseBuchungFilter, type BuchungFilter } from "@/server/dienste/buchung-filter";
 import { listeBuchungen } from "@/server/dienste/buchungen";
 import { listeDarlehen } from "@/server/dienste/darlehen";
+import { eigentuemerFilter } from "@/server/dienste/eigentum";
+import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import { listeGrundsteuer } from "@/server/dienste/grundsteuer";
 import { finanzJahre, ladeSteuerReport } from "@/server/dienste/steuer-report";
@@ -58,16 +61,27 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
     if (!(fehler instanceof EingabeFehler)) throw fehler;
     filterFehler = `Filter ungültig: ${fehler.message}`;
   }
-  const jahre = await finanzJahre(akteur, heute);
+  const [jahre, eigentuemer, eigFilter] = await Promise.all([
+    finanzJahre(akteur, heute),
+    listeEigentuemer(akteur),
+    eigentuemerFilter(akteur, wert(s, "eigentuemer")),
+  ]);
   const reportJahr = jahre.includes(Number(wert(s, "rjahr"))) ? Number(wert(s, "rjahr")) : heute.getUTCFullYear();
+  // Filter „Eigentümer“ (Paket „eigentuemer“) für alle Reiter: Orte mit seinem wirksamen Anteil.
+  const eigId = eigFilter?.eigentuemer.id ?? "";
+  if (eigFilter) filter = { ...filter, eigentum: { wohnungIds: [...eigFilter.wohnungIds], wohnobjektIds: [...eigFilter.objektEintraegeIds] } };
+  const zumEigentuemer = (x: { wohnungId: string | null; wohnobjektId?: string | null }) =>
+    !eigFilter || (x.wohnungId ? eigFilter.wohnungIds.has(x.wohnungId) : !!x.wohnobjektId && eigFilter.objektEintraegeIds.has(x.wohnobjektId));
 
-  const [buchungen, darlehen, grundsteuer, auswahl, report] = await Promise.all([
+  const [buchungen, darlehenAlle, grundsteuerAlle, auswahl, report] = await Promise.all([
     listeBuchungen(akteur, filter),
     listeDarlehen(akteur),
     listeGrundsteuer(akteur),
     finanzAuswahl(akteur),
-    ladeSteuerReport(akteur, reportJahr),
+    ladeSteuerReport(akteur, reportJahr, eigId || undefined),
   ]);
+  const darlehen = darlehenAlle.filter(zumEigentuemer);
+  const grundsteuer = grundsteuerAlle.filter(zumEigentuemer);
   const orte = ortOptionen(auswahl);
   const optionen = buchungsOptionen(auswahl);
   const wohnungOptionen = auswahl.wohnungen.map((w) => ({ wert: w.id, text: `${w.wohnobjekt.name} / ${w.bezeichnung}` }));
@@ -75,18 +89,19 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   const seitenLink = (seite: number) => {
     const p = new URLSearchParams({ reiter: "buchungen" });
     for (const [k, v] of Object.entries(filterWerte)) if (v) p.set(k, v);
+    if (eigId) p.set("eigentuemer", eigId);
     if (seite > 1) p.set("seite", String(seite));
     return `/finanzen?${p.toString()}`;
   };
 
   const buchungenInhalt = (
     <div className="max-w-5xl">
-      <BuchungsFilter werte={filterWerte} jahre={jahre} orte={orte} basis="/finanzen" />
+      <BuchungsFilter werte={filterWerte} jahre={jahre} orte={orte} basis="/finanzen" eigentuemer={eigId} />
       {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-gedaempft">
           {buchungen.gesamt} {buchungen.gesamt === 1 ? "Buchung" : "Buchungen"}
-          {Object.values(filterWerte).some(Boolean) && " (gefiltert)"}
+          {(Object.values(filterWerte).some(Boolean) || eigFilter) && " (gefiltert)"}
         </p>
         {schreiben && (
           <BuchungDialog
@@ -172,6 +187,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <form method="get" action="/finanzen" className="flex items-end gap-2">
           <input type="hidden" name="reiter" value="report" />
+          {eigId && <input type="hidden" name="eigentuemer" value={eigId} />}
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Jahr
             <Auswahl name="rjahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} defaultValue={String(reportJahr)} />
@@ -180,7 +196,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
             Anzeigen
           </button>
         </form>
-        <a href={`/api/finanzen/steuer-report?jahr=${reportJahr}`} className={buttonKlassen("primaer", "normal")} download>
+        <a href={`/api/finanzen/steuer-report?jahr=${reportJahr}${eigId ? `&eigentuemer=${encodeURIComponent(eigId)}` : ""}`} className={buttonKlassen("primaer", "normal")} download>
           <Download aria-hidden />
           CSV herunterladen
         </a>
@@ -195,6 +211,19 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
         titel="Finanzen"
         beschreibung="Buchungen, Darlehen und Grundsteuer je Einheit oder Wohnobjekt; Steuer-Report je Jahr."
       />
+      {eigentuemer.length > 0 && (
+        <form method="get" action="/finanzen" className="mb-4 flex flex-wrap items-end gap-3" data-testid="finanzen-eigentuemer">
+          {REITER.includes(wert(s, "reiter")) && <input type="hidden" name="reiter" value={wert(s, "reiter")} />}
+          {wert(s, "rjahr") && <input type="hidden" name="rjahr" value={wert(s, "rjahr")} />}
+          <EigentuemerFeld eigentuemer={eigentuemer} wert={eigId} className="flex min-w-48 flex-col gap-1.5 text-sm font-medium" />
+          <button type="submit" className={buttonKlassen("sekundaer", "normal")}>
+            Anwenden
+          </button>
+          {eigFilter && (
+            <span className="text-sm text-gedaempft">Buchungen, Darlehen, Grundsteuer und Steuer-Report für {eigFilter.eigentuemer.name}</span>
+          )}
+        </form>
+      )}
       <Reiter
         start={REITER.includes(wert(s, "reiter")) ? wert(s, "reiter") : undefined}
         reiter={[

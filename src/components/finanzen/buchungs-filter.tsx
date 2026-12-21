@@ -20,11 +20,14 @@ export function BuchungsFilter({
   jahre,
   orte,
   basis,
+  eigentuemer,
 }: {
   werte: FilterWerte;
   jahre: number[];
   orte: AuswahlOption[];
   basis: string;
+  /** gewählter Eigentümer (Paket „eigentuemer“), bleibt beim Filtern erhalten */
+  eigentuemer?: string;
 }) {
   const gefiltert = Object.values(werte).some(Boolean);
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
@@ -32,6 +35,7 @@ export function BuchungsFilter({
     <Karte className="mb-4 p-4">
       <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:items-end">
         <input type="hidden" name="reiter" value="buchungen" />
+        {eigentuemer && <input type="hidden" name="eigentuemer" value={eigentuemer} />}
         <label className={feld}>
           Jahr
           <Auswahl name="jahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} leer="alle" defaultValue={werte.jahr} />
@@ -67,7 +71,7 @@ export function BuchungsFilter({
         </label>
         <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 lg:col-span-5">
           {gefiltert && (
-            <Link href={`${basis}?reiter=buchungen`} className={buttonKlassen("geist", "klein")}>
+            <Link href={`${basis}?reiter=buchungen${eigentuemer ? `&eigentuemer=${encodeURIComponent(eigentuemer)}` : ""}`} className={buttonKlassen("geist", "klein")}>
               Filter zurücksetzen
             </Link>
           )}

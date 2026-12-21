@@ -7,6 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
+import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 
 const UNBEKANNT = "Nicht gefunden.";
@@ -175,6 +176,19 @@ export async function listeMeineKontakte(akteur: Akteur, mietverhaeltnisId: stri
     },
     orderBy: [{ rolle: "asc" }, { name: "asc" }],
   });
+}
+
+/**
+ * Wer vermietet (Paket „eigentuemer“): die wirksamen Eigentümer der Einheit, sonst der Betreiber. Mieter sehen nur
+ * Name, Anschrift, E-Mail und Telefon – nie Steuer-ID, Notiz, Anteile oder Bankverbindung (die stand im Mieterbereich
+ * nie; sie steht im Mietvertrag).
+ */
+export async function holeMeineVermieter(akteur: Akteur, mietverhaeltnisId: string) {
+  const ids = await einMietverhaeltnis(akteur, mietverhaeltnisId);
+  const mv = await db.mietverhaeltnis.findFirst({ where: { id: { in: ids } }, select: { wohnungId: true } });
+  if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
+  const v = await vermieterDerEinheit(db, mv.wohnungId);
+  return v.vermieter.map((x) => ({ name: x.name, anschrift: x.anschrift, email: x.email, telefon: x.telefon }));
 }
 
 /** Datei eines für den Mieter sichtbaren Dokuments (Filter wie in der Liste, über alle eigenen Mietverhältnisse). */

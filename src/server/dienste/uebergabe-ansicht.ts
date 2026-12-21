@@ -27,6 +27,8 @@ export interface ProtokollAnsicht {
   objekt: { name: string; anschrift: string };
   wohnung: { bezeichnung: string; lage: string | null };
   mieter: string[];
+  /** Vermieter laut Eigentümern bzw. Betreiber (Paket „eigentuemer“; nur im PDF gesetzt) */
+  vermieter?: string;
   keineZaehler: boolean;
   zaehler: { zaehlerId: string; art: string; nummer: string; einheit: string; lage: string | null; stand: string; notiz: string | null }[];
   schluessel: { art: string; anzahl: number; notiz: string | null }[];

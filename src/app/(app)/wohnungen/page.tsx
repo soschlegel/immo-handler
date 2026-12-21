@@ -7,7 +7,8 @@ import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
-import { listenHref, naechsteSortierung, sortierungText, type Suchparameter } from "@/lib/listen";
+import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
+import { listenHref, naechsteSortierung, parameter, sortierungText, type Suchparameter } from "@/lib/listen";
 import {
   leseWohnungsParameter,
   WOHNUNG_STANDARD_SORTIERUNG,
@@ -16,6 +17,8 @@ import {
   type WohnungSpalte,
 } from "@/lib/wohnungs-liste";
 import { akteurFuerSeite } from "@/server/access/akteur";
+import { eigentuemerFilter } from "@/server/dienste/eigentum";
+import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
 import { listeWohnungenMitMietern } from "@/server/dienste/wohnungen";
 
@@ -43,16 +46,23 @@ const SORTIER_OPTIONEN = [
 
 export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnungen">) {
   const akteur = await akteurFuerSeite();
-  const p = leseWohnungsParameter((await searchParams) as Suchparameter);
-  const [alle, objekte] = await Promise.all([listeWohnungenMitMietern(akteur), listeWohnobjekte(akteur)]);
+  const sp = (await searchParams) as Suchparameter;
+  const p = leseWohnungsParameter(sp);
+  const [alle, objekte, eigentuemer, filter] = await Promise.all([
+    listeWohnungenMitMietern(akteur),
+    listeWohnobjekte(akteur),
+    listeEigentuemer(akteur),
+    eigentuemerFilter(akteur, parameter(sp, "eigentuemer")),
+  ]);
   const objekt = objekte.find((o) => o.id === p.objekt);
   const params = { ...p, objekt: objekt ? p.objekt : "" };
-  const liste = wohnungenFuerListe(alle, params);
+  // Filter „Eigentümer“ (Paket „eigentuemer“): Einheiten mit wirksamem Anteil des gewählten Eigentümers.
+  const liste = wohnungenFuerListe(filter ? alle.filter((w) => filter.wohnungIds.has(w.id)) : alle, params);
   const summen = wohnungsSummen(liste);
-  const gefiltert = Boolean(params.objekt) || Boolean(params.art) || params.belegung !== "alle";
+  const gefiltert = Boolean(params.objekt) || Boolean(params.art) || params.belegung !== "alle" || Boolean(filter);
   const sortText = sortierungText(params.sortierung);
   const standardSort = sortierungText(WOHNUNG_STANDARD_SORTIERUNG);
-  const werte = { objekt: params.objekt, art: params.art, belegung: params.belegung, sort: sortText };
+  const werte = { objekt: params.objekt, eigentuemer: filter?.eigentuemer.id ?? "", art: params.art, belegung: params.belegung, sort: sortText };
   const standard = { belegung: "alle", sort: standardSort };
   const sortHref = (spalte: WohnungSpalte) =>
     listenHref("/wohnungen", { ...werte, sort: sortierungText(naechsteSortierung(params.sortierung, spalte)) }, standard);
@@ -87,11 +97,12 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
       />
       <div className="max-w-6xl">
         <Karte className="mb-4 p-4">
-          <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
+          <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">
             <label className={feld}>
               Wohnobjekt
               <Auswahl name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} leer="alle" defaultValue={params.objekt} />
             </label>
+            <EigentuemerFeld eigentuemer={eigentuemer} wert={filter?.eigentuemer.id ?? ""} className={feld} />
             <label className={feld}>
               Art
               <Auswahl name="art" optionen={ART_OPTIONEN} leer="alle" defaultValue={params.art} />

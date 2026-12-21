@@ -9,7 +9,7 @@ import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { anteileDerObjekte, eigentumDerEinheit, eigentumDesObjekts, type WirksamerAnteil } from "@/server/eigentum/wirksam";
+import { anteileDerObjekte, eigentumDerEinheit, eigentumDesObjekts, orteDesEigentuemers, type WirksamerAnteil } from "@/server/eigentum/wirksam";
 
 export type EigentumsOrt = { wohnobjektId: string; wohnungId?: undefined } | { wohnungId: string; wohnobjektId?: undefined };
 
@@ -123,4 +123,23 @@ export async function setzeEigentumsanteile(akteur: Akteur, ort: unknown, stand:
     });
   });
   return holeEigentumAmOrt(akteur, o);
+}
+
+export interface EigentuemerFilter {
+  eigentuemer: { id: string; name: string };
+  /** Wohnobjekte, an denen er irgendwo beteiligt ist */
+  wohnobjektIds: Set<string>;
+  /** Wohnobjekte, deren Einträge am Objekt ihm zuzurechnen sind */
+  objektEintraegeIds: Set<string>;
+  /** Einheiten mit wirksamem Anteil > 0 */
+  wohnungIds: Set<string>;
+}
+
+/** Filter „Eigentümer“ der Listen: null ohne Wahl oder bei unbekannter Id (dann wie „alle“). */
+export async function eigentuemerFilter(akteur: Akteur, eigentuemerId: string): Promise<EigentuemerFilter | null> {
+  verlangeLesen(akteur);
+  if (!eigentuemerId) return null;
+  const e = await db.eigentuemer.findUnique({ where: { id: eigentuemerId }, select: { id: true, name: true } });
+  if (!e) return null;
+  return { eigentuemer: e, ...(await orteDesEigentuemers(db, e.id)) };
 }

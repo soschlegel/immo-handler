@@ -9,6 +9,7 @@ import { EnergieausweisAmObjekt } from "@/components/expose/energieausweis-am-ob
 import { EmailListe } from "@/components/emails/email-liste";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { einheitFelder, wohnobjektFelder } from "@/components/stammdaten/felder";
 import { dezimal, wohnobjektWerte } from "@/components/stammdaten/werte";
@@ -117,6 +118,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
               />
             </KarteInhalt>
           </Karte>
+
+          <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
 
           <EnergieausweisAmObjekt akteur={akteur} wohnobjektId={objekt.id} baujahr={objekt.baujahr} />
 
