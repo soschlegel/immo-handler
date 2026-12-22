@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (erinnerungen)
+## 0.2.51 – 22.12.2026
 
 Erinnerungen: Die App meldet sich von selbst, statt dass man Fälliges nur beim Öffnen der Übersicht sieht.
 Entscheidungen des Eigentümers (Formular vom 22.12.2026): Mitteilung am Gerät und in der App, jede Person für ihre
