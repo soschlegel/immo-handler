@@ -4,7 +4,7 @@ import { FolderArchive } from "lucide-react";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
-import { centText, HINWEIS_STEUER_REPORT } from "@/lib/belege/uebersicht";
+import { centText, GERECHNET_TITEL, HINWEIS_STEUER_REPORT } from "@/lib/belege/uebersicht";
 import type { Jahresmappe } from "@/lib/belege/typen";
 import { cn } from "@/lib/cn";
 import { AbrechnungZeile, BuchungZeile, DokumentZeile } from "./mappen-zeile";
@@ -86,6 +86,27 @@ export function MappenAnsicht({ m }: { m: Jahresmappe }) {
           </ul>
         </Karte>
       ))}
+      {/* Paket „steuer“: AfA und verteilte Teile als eigene Zeilen ohne Beleg (nur Sicht „steuerlich“) */}
+      {m.gerechnet.length > 0 && (
+        <Karte className="min-w-0 overflow-hidden" data-testid="mappe-gerechnet">
+          <KarteKopf
+            titel={GERECHNET_TITEL}
+            beschreibung="Abschreibung und Teile verteilter Erhaltungsaufwendungen – gerechnet, kein Beleg; nicht in den Summen oben. Überschlag, keine Steuerberatung."
+          />
+          <ul className="divide-y divide-rand">
+            {m.gerechnet.map((z) => (
+              <li key={z.id} className="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm">
+                <div className="min-w-0">
+                  <span className="font-medium">{z.titel}</span>
+                  <span className="block text-xs text-gedaempft">{z.ort.titel}</span>
+                  <span className="block text-xs text-gedaempft">{z.vermerk}</span>
+                </div>
+                <span className="shrink-0 tabular-nums">{centText(z.cent)}</span>
+              </li>
+            ))}
+          </ul>
+        </Karte>
+      )}
     </div>
   );
 }

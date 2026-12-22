@@ -146,7 +146,10 @@ export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<Map
   const bereich = jahrBereich(jahr);
   // Dokumente ohne Belegdatum: der Tag des Hochladens in Berlin kann vom UTC-Datum abweichen (± 1 Tag genügt)
   const hochgeladen = { gte: new Date(Date.UTC(jahr - 1, 11, 31)), lt: new Date(Date.UTC(jahr + 1, 0, 2)) };
-  const [buchungen, abrechnungen, dokumente, hinweise] = await Promise.all([
+  // Paket „steuer“: Abschreibungsreihen und Buchungen haben dieselben Ortsfelder (wohnobjektId/wohnungId samt
+  // Beziehungen); die Bedingung des Bereichs (samt Bestand und Sicht) gilt darum unverändert für beide.
+  const ortBedingung = b.buchung as Prisma.AbschreibungWhereInput;
+  const [buchungen, abrechnungen, dokumente, hinweise, reihen, verteilte] = await Promise.all([
     db.buchung.findMany({
       where: { AND: [b.buchung, { OR: [{ datum: bereich }, { dokument: { OR: [{ abrechnung: { jahr } }, { datum: bereich }] } }] }] },
       select: {
@@ -192,6 +195,21 @@ export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<Map
       select: DOKUMENT_AUSWAHL,
     }),
     ladeHinweise(b, jahr),
+    db.abschreibung.findMany({
+      where: { AND: [ortBedingung, { beginn: { lte: new Date(Date.UTC(jahr, 11, 31)) } }] },
+      select: { id: true, bezeichnung: true, bemessungCent: true, satzBp: true, beginn: true, ende: true, wohnobjekt: ORT_OBJEKT, wohnung: ORT_WOHNUNG },
+      orderBy: [{ beginn: "asc" }, { id: "asc" }],
+    }),
+    db.buchung.findMany({
+      where: {
+        AND: [
+          b.buchung,
+          { steuerrelevant: true, verteilungJahre: { not: null }, datum: { gte: new Date(Date.UTC(jahr - 4, 0, 1)), lt: new Date(Date.UTC(jahr, 0, 1)) } },
+        ],
+      },
+      select: { id: true, betragCent: true, datum: true, verteilungJahre: true, restAnsetzenJahr: true, beschreibung: true, wohnobjekt: ORT_OBJEKT, wohnung: ORT_WOHNUNG },
+      orderBy: [{ datum: "asc" }, { id: "asc" }],
+    }),
   ]);
   return {
     jahr,
@@ -248,6 +266,8 @@ export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<Map
       buchungen: d.buchungen,
     })),
     hinweise,
+    reihen: reihen.map(({ wohnung, wohnobjekt, ...r }) => ({ ...r, ort: ortVon(wohnung, wohnobjekt) })),
+    verteilte: verteilte.map(({ wohnung, wohnobjekt, verteilungJahre, ...v }) => ({ ...v, verteilungJahre: verteilungJahre as number, ort: ortVon(wohnung, wohnobjekt) })),
   };
 }
 

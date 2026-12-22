@@ -6,7 +6,9 @@
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
-import { aendereBuchung, legeBuchungAn, loescheBuchung } from "@/server/dienste/buchungen";
+import { aendereBuchung, legeBuchungAn, loescheBuchung, setzeVerteilungsRest } from "@/server/dienste/buchungen";
+import { aendereAbschreibung, legeAbschreibungAn, loescheAbschreibung } from "@/server/dienste/abschreibungen";
+import { setzeRuecklagenplan } from "@/server/dienste/ruecklagenplan";
 import { aendereDarlehen, legeDarlehenAn, loescheDarlehen } from "@/server/dienste/darlehen";
 import { aendereGrundsteuer, legeGrundsteuerAn, loescheGrundsteuer } from "@/server/dienste/grundsteuer";
 
@@ -50,4 +52,27 @@ export async function aendereBuchungAktion(_: AktionsErgebnis, daten: FormData):
 
 export async function loescheBuchungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => loescheBuchung(akteur, text(daten, "id"))));
+}
+
+// Paket „steuer“: Abschreibungsreihen, geplante Zuführung zur Rücklage, „Rest in diesem Jahr ansetzen“
+
+export async function legeAbschreibungAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => legeAbschreibungAn(akteur, formularDaten(daten))));
+}
+
+export async function aendereAbschreibungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => aendereAbschreibung(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))));
+}
+
+export async function loescheAbschreibungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => loescheAbschreibung(akteur, text(daten, "id"))));
+}
+
+export async function setzeRuecklagenplanAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => setzeRuecklagenplan(akteur, text(daten, "wohnungId"), text(daten, "baseVersion"), formularDaten(daten))));
+}
+
+export async function setzeVerteilungsRestAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const jahr = text(daten, "jahr");
+  return ergebnis(await fuehreAus((akteur) => setzeVerteilungsRest(akteur, text(daten, "id"), text(daten, "baseVersion"), jahr ? Number(jahr) : null)));
 }

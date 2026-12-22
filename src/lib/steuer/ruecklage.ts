@@ -28,6 +28,8 @@ export interface HausgeldAngabe {
   /** geplante Zuführung laut Wirtschaftsplan (Tabelle Ruecklagenplan) */
   planId: string | null;
   planCent: number | null;
+  /** für das Ändern im Report (`baseVersion`); fehlt = 1 */
+  planVersion?: number | null;
 }
 
 export type RuecklageQuelle = "abrechnung" | "plan" | "unbekannt" | "ohne";

@@ -86,6 +86,11 @@ describe("CSV des Steuer-Reports", () => {
     // keine Zelle mit gefährlichem Anfang außer eigenen negativen Zahlen
     const zellen = zeilen.flatMap((z) => z.split(";"));
     expect(zellen.filter((z) => /^[=+@]/.test(z))).toEqual([]);
-    expect(zellen.filter((z) => z.startsWith("-"))).toEqual(["-1200,00", "-650,00"]);
+    // Paket „steuer“: Die Gliederung am Ende wiederholt die Überschüsse (Bereich „am Objekt“ und gesamt).
+    expect(zellen.filter((z) => z.startsWith("-"))).toEqual(["-1200,00", "-650,00", "-1200,00", "-650,00"]);
+    // Gliederung: Posten mit Seite, Rubrik, Betrag, Buchungs- und Beleg-Id; Summen; vorhandene Abschnitte unverändert
+    expect(zeilen).toContain("Bereich;Seite;Rubrik;Posten;Betrag;So gerechnet;Buchungs-Id;Beleg-Id;Vermerk");
+    expect(zeilen).toContain("Haus · WE 1;Einnahmen;Mieteinnahmen;'=1+1 Miete Januar;850,00;;b1;d1;");
+    expect(zeilen).toContain("Gesamt;Werbungskosten;Summe Werbungskosten;Summe;1500,00;;;;");
   });
 });

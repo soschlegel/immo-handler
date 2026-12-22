@@ -10,6 +10,8 @@ import { listeDarlehen } from "@/server/dienste/darlehen";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import { finanzOrtFelder, type FinanzOrt } from "@/server/dienste/finanz-ort";
 import { listeGrundsteuer } from "@/server/dienste/grundsteuer";
+import { abschreibungVorgabe, listeAbschreibungen } from "@/server/dienste/abschreibungen";
+import { AbschreibungAnlegen, AbschreibungListe } from "./abschreibung-liste";
 import { BuchungDialog } from "./buchung-dialog";
 import { BuchungsListe, SummenLeiste } from "./buchungs-liste";
 import { DarlehenListe } from "./darlehen-liste";
@@ -47,15 +49,21 @@ export async function FinanzenAmOrt({
   const schreiben = rechte.schreiben;
   const loeschen = rechte.unterangabeLoeschen;
   const istWohnung = ort.art === "wohnung";
-  const [darlehen, grundsteuer, buchungen, auswahl] = await Promise.all([
+  const [darlehen, grundsteuer, buchungen, auswahl, abschreibungen, afaVorgabe] = await Promise.all([
     listeDarlehen(akteur, { ort }),
     istWohnung ? listeGrundsteuer(akteur, { wohnungId: ort.id }) : Promise.resolve([]),
     listeBuchungen(akteur, { ort, proSeite: PRO_SEITE }),
     finanzAuswahl(akteur, ort),
+    // Paket „steuer“
+    listeAbschreibungen(akteur, { ort }),
+    abschreibungVorgabe(akteur, ort),
   ]);
   const optionen = buchungsOptionen(auswahl);
   const ortWert = `${ort.art}:${ort.id}`;
-  const leer = darlehen.length === 0 && grundsteuer.length === 0 && buchungen.gesamt === 0;
+  const leer = darlehen.length === 0 && grundsteuer.length === 0 && buchungen.gesamt === 0 && abschreibungen.length === 0;
+  const afaAnlegen = schreiben ? (
+    <AbschreibungAnlegen ortWert={ortWert} vorgabe={afaVorgabe} knopf={istWohnung ? "Abschreibung anlegen" : "Abschreibung am Objekt"} />
+  ) : null;
 
   const darlehenAnlegen = schreiben ? (
     <FormularDialog
@@ -95,6 +103,7 @@ export async function FinanzenAmOrt({
         <span className="mr-1">Finanzen am Objekt (z. B. Gebäudeversicherung):</span>
         {darlehenAnlegen}
         {buchungAnlegen}
+        {afaAnlegen}
         {rechnerLink}
       </div>
     );
@@ -144,6 +153,16 @@ export async function FinanzenAmOrt({
           <GrundsteuerListe eintraege={grundsteuer} schreiben={schreiben} loeschen={loeschen} />
         </section>
       )}
+      {/* Paket „steuer“: Abschreibung (Stammdaten; den Jahresbetrag rechnet die App) */}
+      <section aria-labelledby={`abschreibung-${ort.id}`} className="min-w-0">
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h3 id={`abschreibung-${ort.id}`} className="text-sm font-semibold tracking-tight">
+            Abschreibung (Gebäude)
+          </h3>
+          {afaAnlegen}
+        </div>
+        <AbschreibungListe eintraege={abschreibungen} jahr={heute.getUTCFullYear()} schreiben={schreiben} loeschen={loeschen} satzHinweis={afaVorgabe.satzText} />
+      </section>
       <section aria-labelledby={`buchungen-${ort.id}`} className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h3 id={`buchungen-${ort.id}`} className="text-sm font-semibold tracking-tight">

@@ -489,6 +489,7 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     objekte: e.objekte.map((o) => ({ id: o.id, name: `${o.name} (am Objekt)` })),
     abschreibungen: e.abschreibungen ?? [],
     ruecklage: zusatz.ruecklage,
+    hausgeld: e.hausgeld ?? [],
     instandhaltung: [...imJahrAlle, ...frueher].filter((b) => b.art === "AUSGABE" && b.kategorie === "INSTANDHALTUNG" && jahrVon(b.datum) >= e.jahr - 3),
     verteilt: verteiltAlle.map(alsVerteilt),
     tilgung: gezaehlteBuchungen.filter((b) => b.kategorie === "TILGUNG").map((b) => ({ titel: titel.get((b.wohnungId ?? b.wohnobjektId) as string) as string, ort: b })),

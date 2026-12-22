@@ -1,5 +1,8 @@
 // CSV des Steuer-Reports (nur über die Web-Sitzung, Route /api/finanzen/steuer-report). Reine Funktion.
-// Abschnitte: Zusammenfassung je Bereich, Summen nach Kategorie, einzelne Buchungen mit Beleg.
+// Abschnitte: Zusammenfassung je Bereich, Summen nach Kategorie, einzelne Buchungen mit Beleg; seit Paket „steuer“
+// dazu „Bitte prüfen“ und die Gliederung in Anlehnung an die Anlage V (je Bereich und gesamt eine Zeile je Posten mit
+// Seite, Rubrik, Betrag, Rechenweg und Beleg-Id, dazu Summen je Rubrik, Einnahmen, Werbungskosten, Überschuss).
+// Die vorhandenen Abschnitte und Spalten bleiben unverändert; neue stehen am Ende.
 // Texte aus der Datenbank werden gegen CSV-Injection entschärft (src/lib/csv.ts); Beträge sind eigene Zahlen.
 
 import { baueCsv, centZelle, type CsvZelle } from "./csv";
@@ -8,6 +11,26 @@ import { formatiereAnteil } from "./eigentum";
 
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "./finanzen";
 import { STEUERERMAESSIGUNG_TEXT, type Bereich, type SteuerReport, type Summen } from "./steuer-report";
+import type { Gliederung } from "./steuer/gliederung";
+import { SEITE_TEXT } from "./steuer/rubriken";
+
+/** Texte mit geschütztem Leerzeichen (Beträge in „So gerechnet“) für CSV mit normalem Leerzeichen. */
+const csvText = (t: string | null | undefined) => (t ? t.replace(/\u00a0/g, " ") : t);
+
+/** Paket „steuer“: Gliederung eines Bereichs als Zeilen (Posten, Summe je Rubrik, Summen der Seiten, Überschuss). */
+function gliederungZeilen(titel: string, g: Gliederung): CsvZelle[][] {
+  const zeilen: CsvZelle[][] = [];
+  for (const r of g.rubriken) {
+    for (const p of r.posten) {
+      zeilen.push([titel, SEITE_TEXT[r.seite], r.text, p.text, centZelle(p.cent), csvText(p.soGerechnet), p.buchungId, p.beleg?.id, p.vorlaeufig ? "vorläufig" : null]);
+    }
+    zeilen.push([titel, SEITE_TEXT[r.seite], r.text, "Summe", centZelle(r.cent), null, null, null, null]);
+  }
+  zeilen.push([titel, SEITE_TEXT.einnahmen, "Summe Einnahmen", "Summe", centZelle(g.einnahmenCent), null, null, null, null]);
+  zeilen.push([titel, SEITE_TEXT.werbungskosten, "Summe Werbungskosten", "Summe", centZelle(g.werbungskostenCent), null, null, null, null]);
+  zeilen.push([titel, "Ergebnis", "Überschuss", "Summe", centZelle(g.ueberschussCent), null, null, null, null]);
+  return zeilen;
+}
 
 /** CSV bleibt wie bisher: Anteil mit normalem Leerzeichen („50 %“), nicht der Anzeige-Schreibweise. */
 const anteilCsv = (bp: number) => formatiereAnteil(bp).replace("\u00a0", " ");
@@ -119,6 +142,18 @@ export function steuerReportCsv(r: SteuerReport): string {
       }
     }
   }
+  // Paket „steuer“: Bitte prüfen und Gliederung (neue Abschnitte am Ende)
+  if (r.pruefen.length > 0) {
+    zeilen.push([], ["Bitte prüfen"], ["Bereich", "Hinweis", "Fundstelle"]);
+    for (const p of r.pruefen) zeilen.push([p.titel, csvText(p.text), p.fundstelle]);
+  }
+  zeilen.push(
+    [],
+    ["Gliederung in Anlehnung an die Anlage V (ohne Zeilennummern; Überschlag, keine Steuerberatung)"],
+    ["Bereich", "Seite", "Rubrik", "Posten", "Betrag", "So gerechnet", "Buchungs-Id", "Beleg-Id", "Vermerk"],
+    ...bereiche.flatMap((b) => gliederungZeilen(b.titel, b.gliederung)),
+    ...gliederungZeilen("Gesamt", r.gesamt.gliederung),
+  );
   return baueCsv(zeilen);
 }
 

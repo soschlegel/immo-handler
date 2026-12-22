@@ -26,6 +26,9 @@ export interface BuchungsZeile {
   /** § 35a (Paket „steuer“) */
   steuerermaessigung?: Steuerermaessigung | null;
   lohnanteilCent?: number | null;
+  /** § 82b EStDV (Paket „steuer“) */
+  verteilungJahre?: number | null;
+  restAnsetzenJahr?: number | null;
   wohnobjektId: string | null;
   wohnungId: string | null;
   mietverhaeltnisId: string | null;
@@ -131,6 +134,14 @@ export function BuchungsListe({
                       title={`§ 35a EStG: ${STEUERERMAESSIGUNG_TEXT[b.steuerermaessigung]}${b.lohnanteilCent != null ? `, Lohnanteil ${formatiereEuro(b.lohnanteilCent)}` : ""}`}
                     >
                       § 35a
+                    </Abzeichen>
+                  )}
+                  {b.verteilungJahre && (
+                    <Abzeichen
+                      className="ml-2 align-middle"
+                      title={`Steuerlich verteilt auf ${b.verteilungJahre} Jahre (§ 82b EStDV)${b.restAnsetzenJahr ? `, Rest angesetzt in ${b.restAnsetzenJahr}` : ""}`}
+                    >
+                      verteilt auf {b.verteilungJahre} Jahre
                     </Abzeichen>
                   )}
                 </span>

@@ -1,6 +1,7 @@
 // Datentypen der Jahresmappe („Belege nach Jahr“, Pakete „belege“ und „sichten“). Gemeinsam für Dienst, Oberfläche, Export,
 // REST und MCP. Beträge in ganzen Cent.
 
+import type { GerechneteZeile, RohReihe, RohVerteilt } from "./gerechnet";
 import type { BuchungsArt, BuchungsKategorie } from "@/lib/finanzen";
 import type { Steuerermaessigung } from "@/lib/steuer-report";
 import type { BuchungJahrNach, JahresQuelle, Sicht } from "./jahr";
@@ -125,6 +126,9 @@ export interface MappenDaten {
   dokumente: RohDokument[];
   /** Hinweise des Dienstes (Selbstnutzung, Buchungen am Objekt) */
   hinweise: string[];
+  /** Paket „steuer“: Abschreibungsreihen und verteilte Instandhaltungen der Vorjahre (Sicht „steuerlich“) */
+  reihen?: RohReihe[];
+  verteilte?: RohVerteilt[];
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -224,6 +228,8 @@ export interface Jahresmappe {
   hinweise: string[];
   /** Dateien für den Export in Reihenfolge der Gruppen, ohne Doppelte (mit den Belegen sichtbarer Buchungen) */
   dateien: MappenDokument[];
+  /** Paket „steuer“: gerechnete Zeilen ohne Beleg (AfA, verteilte Teile), nur in der Sicht „steuerlich“ */
+  gerechnet: GerechneteZeile[];
   /** Paket „eigentuemer“: Mappe für diesen Eigentümer (Summen mit seinem Anteil) */
   eigentuemer?: { id: string; name: string };
   /** Mappe je Eigentümer: Orte der Gesamtmappe ohne zugeordnete Eigentümer (zählen bei niemandem) */

@@ -29,6 +29,8 @@ export const ABRECHNUNG_ART_TEXT: Record<string, string> = {
 export const HINWEIS_STEUER_REPORT =
   "Beträge vollständig, nicht anteilig gekürzt. Die steuerliche Rechnung (Selbstnutzung taggenau, Buchungen am Objekt) zeigt der Steuer-Report unter Finanzen.";
 
+export const GERECHNET_TITEL = "Steuerlich gerechnet (ohne Beleg)";
+
 export const VERMERK_NICHT_IM_PDF = "nicht im PDF enthalten, siehe ZIP";
 
 export interface UebersichtZeile {
@@ -173,6 +175,23 @@ function uebersichtZeilenRoh(m: Jahresmappe, datei: (dokumentId: string) => stri
         zeilen.push(dok(g.titel, e));
       }
     }
+  }
+  // Paket „steuer“: gerechnete Zeilen ohne Beleg (AfA, verteilte Teile) als eigene Gruppe am Ende
+  for (const z of m.gerechnet) {
+    zeilen.push({
+      gruppe: GERECHNET_TITEL,
+      datum: `31.12.${m.jahr}`,
+      art: z.art === "afa" ? "Abschreibung" : "Verteilter Erhaltungsaufwand",
+      titel: z.titel,
+      ort: z.ort.titel,
+      einnahmeCent: null,
+      ausgabeCent: z.cent,
+      steuerrelevant: true,
+      p35a: "",
+      lohnanteilCent: null,
+      datei: "",
+      hinweis: z.vermerk,
+    });
   }
   return zeilen;
 }

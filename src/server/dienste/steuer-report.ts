@@ -116,7 +116,7 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
       where: undBereich({ art: "HAUSGELD" as const, jahr, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(sicht)),
       select: { id: true, wohnungId: true, ruecklageZufuehrungCent: true, ruecklageEntnahmeCent: true },
     }),
-    db.ruecklagenplan.findMany({ where: undBereich({ jahr, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(sicht)), select: { id: true, wohnungId: true, zufuehrungCent: true } }),
+    db.ruecklagenplan.findMany({ where: undBereich({ jahr, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(sicht)), select: { id: true, wohnungId: true, zufuehrungCent: true, version: true } }),
     db.buchung.findMany({
       where: undBereich(
         {
@@ -135,7 +135,7 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
     angaben.get(wohnungId) ??
     angaben.set(wohnungId, { wohnungId, abrechnungId: null, zufuehrungCent: null, entnahmeCent: null, planId: null, planCent: null }).get(wohnungId)!;
   for (const a of hausgeld) Object.assign(angabe(a.wohnungId), { abrechnungId: a.id, zufuehrungCent: a.ruecklageZufuehrungCent, entnahmeCent: a.ruecklageEntnahmeCent });
-  for (const p of plaene) Object.assign(angabe(p.wohnungId), { planId: p.id, planCent: p.zufuehrungCent });
+  for (const p of plaene) Object.assign(angabe(p.wohnungId), { planId: p.id, planCent: p.zufuehrungCent, planVersion: p.version });
   return berechneSteuerReport({
     jahr,
     buchungen: buchungen.map(({ dokument, ...b }) => ({ ...b, beleg: dokument })),

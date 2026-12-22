@@ -28,7 +28,7 @@ import { euroText } from "@/lib/geld";
 import { nettoAusBrutto, ueberAnschaffungsnaherGrenze } from "@/lib/kaufrechner/anschaffungsnah";
 import { formatiereBp } from "@/lib/prozent";
 import type { Zeitraum } from "@/lib/zeitraum";
-import { MELDUNG_RUECKLAGE_UNBEKANNT, type RuecklageErgebnis } from "./ruecklage";
+import { MELDUNG_RUECKLAGE_UNBEKANNT, type HausgeldAngabe, type RuecklageErgebnis } from "./ruecklage";
 import { letztesJahr, offenNach } from "./verteilung";
 import type { Ort, ReportAbschreibung, VerteilteBuchung } from "./zusatz";
 
@@ -40,8 +40,9 @@ export interface PruefPunkt extends Ort {
   titel: string;
   text: string;
   fundstelle: string | null;
-  /** Regel 1: Jahr für das Feld „geplante Zuführung laut Wirtschaftsplan“ */
+  /** Regel 1: Jahr für das Feld „geplante Zuführung laut Wirtschaftsplan“ und der eingetragene Wert */
   jahr?: number;
+  plan?: { cent: number; version: number } | null;
   /** Regel 5: Aktion „Rest in diesem Jahr ansetzen“ */
   rest?: { buchungId: string; version: number; offenCent: number };
 }
@@ -74,6 +75,8 @@ export interface PruefEingabe {
   objekte: readonly { id: string; name: string }[];
   abschreibungen: readonly ReportAbschreibung[];
   ruecklage: ReadonlyMap<string, RuecklageErgebnis>;
+  /** Regel 1: eingetragene Wirtschaftspläne (zum Ändern) */
+  hausgeld?: readonly HausgeldAngabe[];
   /** Regel 3: Instandhaltungen (Ausgaben) aus dem Jahr und den drei Jahren davor */
   instandhaltung: readonly PruefInstandhaltung[];
   /** Regel 5: verteilte Instandhaltungen (Jahr und Vorjahre) */
@@ -105,11 +108,12 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
   const objektVon = new Map(e.wohnungen.map((w) => [w.id, w.wohnobjektId]));
 
   // Regel 1
+  const planJe = new Map((e.hausgeld ?? []).filter((h) => h.planCent !== null).map((h) => [h.wohnungId, { cent: h.planCent as number, version: h.planVersion ?? 1 }]));
   for (const [wohnungId, r] of e.ruecklage) {
     const ort = { wohnungId, wohnobjektId: null };
     const titel = titelWohnung.get(wohnungId) ?? "";
     if (r.quelle === "unbekannt") {
-      punkte.push({ art: "ruecklageUnbekannt", ...ort, titel, text: MELDUNG_RUECKLAGE_UNBEKANNT, fundstelle: FUNDSTELLE.ruecklage, jahr: e.jahr });
+      punkte.push({ art: "ruecklageUnbekannt", ...ort, titel, text: MELDUNG_RUECKLAGE_UNBEKANNT, fundstelle: FUNDSTELLE.ruecklage, jahr: e.jahr, plan: null });
     } else if (r.quelle === "plan") {
       punkte.push({
         art: "ruecklageVorlaeufig",
@@ -118,6 +122,7 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
         text: "Zuführung zur Rücklage vorläufig laut Wirtschaftsplan abgezogen – sobald die Hausgeld-Abrechnung vorliegt, bitte ihre Zahlen eintragen.",
         fundstelle: FUNDSTELLE.ruecklage,
         jahr: e.jahr,
+        plan: planJe.get(wohnungId) ?? null,
       });
     }
     if (r.hoeherAlsHausgeld) {

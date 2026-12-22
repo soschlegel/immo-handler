@@ -35,7 +35,15 @@ export function baueEigentuemerMappe(
   );
 
   const mappe = baueJahresmappe(
-    { ...daten, buchungen: seine(daten.buchungen), abrechnungen: seine(daten.abrechnungen), dokumente: seine(daten.dokumente) },
+    {
+      ...daten,
+      buchungen: seine(daten.buchungen),
+      abrechnungen: seine(daten.abrechnungen),
+      dokumente: seine(daten.dokumente),
+      // Paket „steuer“: gerechnete Zeilen nur an Orten mit seinem Anteil (Betrag voll wie alle Einträge)
+      reihen: seine(daten.reihen ?? []),
+      verteilte: seine(daten.verteilte ?? []),
+    },
     wahl,
     (e, cent) => centFuer(cent, anteileAm(e.ort), eigentuemer.id),
   );

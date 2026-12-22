@@ -18,6 +18,7 @@
 //   Sicht „steuerlich“ zusätzlich Belege ohne erfasste Zahlung (Rechnungen ohne Buchung, Abrechnungen mit Ergebnis
 //   ungleich 0 ohne Buchung zu einem ihrer Dokumente).
 
+import { gerechneteZeilen } from "./gerechnet";
 import { abrechnungJahre, buchungJahr, dokumentJahr, jahrVon, type Sicht } from "./jahr";
 import {
   BELEG_ART_TITEL,
@@ -161,6 +162,8 @@ export function baueJahresmappe(
     },
     hinweise: daten.hinweise,
     dateien: dateienFuerExport(gruppen, dokumenteAlle),
+    // Paket „steuer“: nur steuerlich und ohne Art-Filter (es sind keine Belege)
+    gerechnet: sicht === "steuerlich" && wahl.art === null && wahl.steuer !== "35a" ? gerechneteZeilen(jahr, daten.reihen ?? [], daten.verteilte ?? []) : [],
   };
 }
 

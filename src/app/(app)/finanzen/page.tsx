@@ -189,7 +189,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
           CSV herunterladen
         </a>
       </div>
-      <SteuerReportAnsicht report={report} />
+      <SteuerReportAnsicht report={report} schreiben={schreiben} />
     </div>
   );
 
