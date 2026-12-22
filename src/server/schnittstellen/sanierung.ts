@@ -23,12 +23,10 @@ import { holeUnterlagenHinweis, listeUnterlagenHinweise } from "@/server/dienste
 import type { Art } from "./arten";
 import { pruefeEingabe, type Felder } from "./eingabe";
 import { alsSeite, leseSeitenWahl } from "./seiten";
+import { verlangeBaseVersion } from "./gemeinsam";
 
-function verlangeBase(baseVersion: unknown) {
-  if (baseVersion === undefined || baseVersion === null) {
-    throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version des Bauteils bzw. Punkts (0, wenn noch keine Angabe gespeichert ist)." });
-  }
-}
+const verlangeBase = (baseVersion: unknown) =>
+  verlangeBaseVersion(baseVersion, "Pflichtfeld: die zuletzt gelesene Version des Bauteils bzw. Punkts (0, wenn noch keine Angabe gespeichert ist).");
 
 const SANIERUNG_FELDER: Felder = {
   bauteil: z.enum(BAUTEIL_KENNUNGEN).describe(`Kennung des Bauteils: ${BAUTEIL_KENNUNGEN.join(", ")}.`),

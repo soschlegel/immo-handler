@@ -9,7 +9,7 @@ import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { darlehenSchema } from "./finanz-schemata";
-import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
+import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
@@ -24,8 +24,7 @@ const MIT_ORT = {
 export async function listeDarlehen(akteur: Akteur, filter: { ort?: FinanzOrt } = {}, blatt?: Blatt) {
   verlangeLesen(akteur);
   if (filter.ort) {
-    await pruefeFinanzOrt(db, filter.ort);
-    await verlangeOrt(akteur, finanzOrtFelder(filter.ort), "lesen", filter.ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+    await verlangeFinanzOrt(akteur, filter.ort, "lesen");
   }
   // Ohne Ort nur Bestand (Paket „kaufrechner“).
   const where = undBereich(filter.ort ? finanzOrtFelder(filter.ort) : BESTAND_OBJEKT_ODER_WOHNUNG, objektOderWohnungBedingung(await ladeSicht(akteur)));
@@ -51,8 +50,7 @@ export async function legeDarlehenAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(darlehenSchema, eingabe);
-  await pruefeFinanzOrt(db, ort);
-  await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  await verlangeFinanzOrt(akteur, ort, "aendern");
   return db.$transaction(async (tx) => {
     await pruefeFinanzOrt(tx, ort);
     const d = await tx.darlehen.create({ data: { ...daten, ...finanzOrtFelder(ort) } });

@@ -3,14 +3,11 @@
 
 import { euro } from "./rechnen";
 import type { LaufzeitStatus } from "./typen";
+import { leseProzentInBp } from "../prozent";
 
 /** „3,57“, „3.57 %“, „0“ → Basispunkte (0 … `max`); null bei ungültiger Eingabe. */
 export function leseProzentBp(text: string, max = 10_000): number | null {
-  const t = text.trim().replace(/\s|%/g, "").replace(",", ".");
-  const m = /^(\d{1,3})(?:\.(\d{0,2}))?$/.exec(t);
-  if (!m) return null;
-  const bp = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0") || "0");
-  return bp <= max ? bp : null;
+  return leseProzentInBp(text, { min: 0, max, punktOhneStellen: true });
 }
 
 /** Basispunkte als Eingabewert „3,57“. */

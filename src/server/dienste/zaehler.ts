@@ -10,7 +10,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
-import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
+import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { zaehlerSchema, type ZaehlerDaten } from "./zaehler-schemata";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
@@ -28,8 +28,7 @@ function mitDaten(daten: ZaehlerDaten) {
 /** Zähler eines Orts (Wohnung bzw. Allgemeinzähler am Wohnobjekt) mit allen Ständen samt Verbrauch. */
 export async function listeZaehler(akteur: Akteur, ort: FinanzOrt, blatt?: Blatt) {
   verlangeLesen(akteur);
-  await pruefeFinanzOrt(db, ort);
-  await verlangeOrt(akteur, finanzOrtFelder(ort), "lesen", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  await verlangeFinanzOrt(akteur, ort, "lesen");
   await zaehleFuerBlatt(blatt, () => db.zaehler.count({ where: finanzOrtFelder(ort) }));
   const liste = await db.zaehler.findMany({
     where: finanzOrtFelder(ort),
@@ -59,8 +58,7 @@ export async function legeZaehlerAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseFinanzOrt(eingabe);
   const daten = mitDaten(pruefe(zaehlerSchema, eingabe));
-  await pruefeFinanzOrt(db, ort);
-  await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  await verlangeFinanzOrt(akteur, ort, "aendern");
   try {
     return await db.$transaction(async (tx) => {
       await pruefeFinanzOrt(tx, ort);

@@ -16,9 +16,10 @@ import { legeHochgeladeneDateiAb, legeUploadAdresseAn, type UploadErgebnis } fro
 import { ZIEL_FELDER } from "../dokument-ziel";
 import { dokumentDetailAus } from "../dokumente";
 import { eingangAus, eingangZuordnen } from "../eingang";
-import { feldnamenNachAussen, pruefeEingabe } from "../eingabe";
+import { pruefeEingabe } from "../eingabe";
 import { ausfuehren, fehlerErgebnis, SCHREIBEN, type Ergebnis } from "./ergebnis";
 import { alsMarkierterText, HINWEIS } from "./markierung";
+import { mitAussenNamen } from "../gemeinsam";
 
 const MB = (MAX_INLINE_BYTES / 1024 / 1024).toLocaleString("de-DE");
 const DATEINAME = z
@@ -50,14 +51,6 @@ export const FOTO_ZIEL_FELDER = {
     .describe("Nur mit uebergabeprotokollId: Index des Raums in raeume (get_uebergabeprotokoll); ohne = allgemeines Foto."),
   beschriftung: z.string().max(200).optional().describe("Nur mit uebergabeprotokollId: Beschriftung des Fotos, z. B. „Kratzer Parkett“."),
 };
-
-async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    throw feldnamenNachAussen(fehler);
-  }
-}
 
 /** Genau eins von `text` oder `base64`, höchstens MAX_INLINE_BYTES. */
 function inhaltAus(text: unknown, base64: unknown): Uint8Array {

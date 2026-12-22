@@ -23,6 +23,7 @@ import { db } from "@/server/db";
 import { pruefeVergleichsmiete, vergleichsmieteZuPrisma } from "@/server/kaufrechner/vergleichsmiete-pruefung";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { jaNeinOpt, vergleichsmieteFelder } from "./schemata";
+import { hundertstelQm } from "@/lib/flaeche";
 
 const OBJEKT_UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 const EINHEIT_UNBEKANNT = "Diese Einheit gibt es nicht.";
@@ -110,7 +111,7 @@ export async function holeMieteImVergleich(akteur: Akteur, wohnungId: string) {
       select: { id: true, titel: true },
     });
   }
-  const flaeche = w.wohnflaecheQm === null ? null : Math.round(w.wohnflaecheQm.toNumber() * 100);
+  const flaeche = hundertstelQm(w.wohnflaecheQm);
   const aktuell = w.mietverhaeltnisse[0]?.kaltmieteCent ?? null;
   const basis = wirksam ? basisQmCent(wirksam.spanne) : null;
   const qm = aktuell === null ? null : mieteJeQmCent(aktuell, flaeche);

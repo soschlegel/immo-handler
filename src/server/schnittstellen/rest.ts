@@ -5,6 +5,7 @@ import { fehlerAntwort } from "@/server/access/antwort";
 import { EingabeFehler, NichtAngemeldetFehler, NichtGefundenFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeKeyAkteur } from "@/server/access/key-akteur";
 import { leseFilterWerte } from "./filter-werte";
+import { jsonAntwort } from "./json-antwort";
 import { leseJsonRumpf } from "./json-rumpf";
 import type { Akteur } from "@/server/access/regeln";
 import { filterDefs, findeArt, type Art, type Filter, type FilterDef, type Unterpfad } from "./arten";
@@ -12,9 +13,7 @@ import { filterDefs, findeArt, type Art, type Filter, type FilterDef, type Unter
 const MAX_KOERPER_BYTES = 1_000_000;
 const OHNE_CACHE = { "Cache-Control": "no-store" };
 
-function antwort(daten: unknown, status = 200, kopf: Record<string, string> = {}): Response {
-  return Response.json({ daten }, { status, headers: { ...OHNE_CACHE, ...kopf } });
-}
+const antwort = jsonAntwort;
 
 /** Fehler → JSON-Antwort; 401 mit `WWW-Authenticate`, damit Programme den Bearer-Key erkennen. */
 export function apiFehler(fehler: unknown): Response {

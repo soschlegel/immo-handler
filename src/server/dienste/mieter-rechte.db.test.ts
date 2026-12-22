@@ -526,6 +526,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "belege.ts:exportUmfang": "reine Rechnung über eine bereits geladene (geprüfte) Mappe",
+  "auslesevorschlaege.ts:legeKiVorschlagAn": "Transaktionshilfe der geprüften KI-Anstöße (starteKi, Sanierung/WEG-Prüfung)",
   "belegung.ts:pruefeBelegung": "Transaktionshilfe der geprüften Dienste (Mietverhältnisse, Selbstnutzungen)",
   "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt erst den Akteur",

@@ -17,10 +17,10 @@ import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
-import { JOB_SANIERUNG_VORSCHLAG, JOB_WEG_PRUEFUNG, legeJobAn } from "@/server/jobs/warteschlange";
+import { JOB_SANIERUNG_VORSCHLAG, JOB_WEG_PRUEFUNG } from "@/server/jobs/warteschlange";
 import { kiAnzeige } from "@/server/ki/aufruf";
 import { endpunktFaehigkeit } from "@/server/ki/endpunkt";
-import { holeAuslesevorschlag } from "./auslesevorschlaege";
+import { holeAuslesevorschlag, legeKiVorschlagAn } from "./auslesevorschlaege";
 import { KiNichtEingerichtetFehler, verlangeDokumentImBereich } from "./dokumente";
 import { pruefe, pruefeVersion } from "./gemeinsam";
 import { setzeZustandInTx } from "@/server/sanierung/zustand";
@@ -53,17 +53,13 @@ async function starte(akteur: Akteur, dokumentId: string, art: "SANIERUNG" | "WE
   await verlangeOrt(akteur, { wohnobjektId }, "aendern", OBJEKT_UNBEKANNT);
   const plan = planeKiSenden(dok, endpunktFaehigkeit(ki.wirksam));
   if (!plan.ok) throw new RegelFehler(plan.meldung);
-  return db.$transaction(async (tx) => {
-    // Sperre je Dokument und Art: zwei gleichzeitige Anstöße (Doppelklick) sehen sonst beide keinen laufenden Vorschlag.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`auslesevorschlag:${dokumentId}:${art}`}))`;
-    const laufend = await tx.auslesevorschlag.findFirst({ where: { dokumentId, art, status: "LAEUFT" }, select: { id: true } });
-    if (laufend) return { vorschlagId: laufend.id, neu: false };
-    const v = await tx.auslesevorschlag.create({
-      data: { art, quelle: "KI", status: "LAEUFT", wohnobjektId, dokumentId, erstelltVonId: akteur.nutzer.id, keyPraefix: akteur.art === "key" ? akteur.keyPraefix : null },
-    });
-    const job = await legeJobAn(tx, art === "SANIERUNG" ? JOB_SANIERUNG_VORSCHLAG : JOB_WEG_PRUEFUNG, { objekt: v.id });
-    await auditEintrag(tx, akteur, "ki_senden", "Dokument", dokumentId, { zweck: art === "SANIERUNG" ? "sanierung" : "weg-pruefung", vorschlagId: v.id, jobId: job.id, grundlage: plan.grundlage });
-    return { vorschlagId: v.id, neu: true };
+  return legeKiVorschlagAn(akteur, {
+    dokumentId,
+    art,
+    wohnobjektId,
+    jobTyp: art === "SANIERUNG" ? JOB_SANIERUNG_VORSCHLAG : JOB_WEG_PRUEFUNG,
+    zweck: art === "SANIERUNG" ? "sanierung" : "weg-pruefung",
+    grundlage: plan.grundlage,
   });
 }
 

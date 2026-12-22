@@ -3,34 +3,12 @@
 // Tags durch Leerzeichen bzw. Zeilenumbrüche ersetzt, Zeichen-Entitäten aufgelöst. Bilder und andere Quellen werden
 // nie nachgeladen (es gibt nur den Text). Das Ergebnis ist Inhalt Dritter und wird nie als HTML angezeigt.
 
+import { HTML_ENTITAETEN } from "@/server/html-entitaeten";
+
 /** Höchstlänge des gespeicherten Texts (Zeichen). */
 export const MAX_TEXT = 200_000;
 /** Weniger verwertbarer Text gilt als Sperr- oder Leerseite. */
 export const MIN_TEXT = 300;
-
-const ENTITAETEN: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  auml: "ä",
-  ouml: "ö",
-  uuml: "ü",
-  Auml: "Ä",
-  Ouml: "Ö",
-  Uuml: "Ü",
-  szlig: "ß",
-  euro: "€",
-  sup2: "²",
-  ndash: "–",
-  mdash: "—",
-  bdquo: "„",
-  ldquo: "“",
-  rdquo: "”",
-  middot: "·",
-};
 
 function entitaeten(text: string): string {
   return text.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z0-9]{2,8});/gi, (ganz, e: string) => {
@@ -38,7 +16,7 @@ function entitaeten(text: string): string {
       const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
       return Number.isFinite(n) && n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : " ";
     }
-    return ENTITAETEN[e] ?? ganz;
+    return Object.hasOwn(HTML_ENTITAETEN, e) ? HTML_ENTITAETEN[e] : ganz;
   });
 }
 

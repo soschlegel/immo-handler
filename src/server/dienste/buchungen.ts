@@ -14,7 +14,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { type BuchungFilter, buchungBedingung } from "./buchung-filter";
 import { buchungSchema, type BuchungDaten } from "./finanz-schemata";
-import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
+import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { seitenLage } from "./blatt";
 
@@ -42,8 +42,7 @@ const MIT_BEZUG = {
 export async function listeBuchungen(akteur: Akteur, f: BuchungFilter = {}) {
   verlangeLesen(akteur);
   if (f.ort) {
-    await pruefeFinanzOrt(db, f.ort);
-    await verlangeOrt(akteur, finanzOrtFelder(f.ort), "lesen", f.ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+    await verlangeFinanzOrt(akteur, f.ort, "lesen");
   }
   const where = undBereich(buchungBedingung(f), objektOderWohnungBedingung(await ladeSicht(akteur)));
   const proSeite = Math.min(Math.max(f.proSeite ?? PRO_SEITE, 1), 200);
@@ -101,8 +100,7 @@ export async function legeBuchungAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(buchungSchema, eingabe);
-  await pruefeFinanzOrt(db, ort);
-  await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  await verlangeFinanzOrt(akteur, ort, "aendern");
   return db.$transaction(async (tx) => {
     await pruefeFinanzOrt(tx, ort);
     await pruefeBezuege(tx, ort, daten);

@@ -1,20 +1,13 @@
 // Ausgabe der Stammdaten für REST und MCP: Datum ohne Uhrzeit als „JJJJ-MM-TT“, Zeitpunkte als ISO-Text,
 // Beträge in Cent, Dezimalzahlen als Zahl. Reine Funktionen; nimmt die Ergebnisse der Dienste.
 
-import { datumZuEingabe, heute } from "@/lib/datum";
+import { heute } from "@/lib/datum";
+import { kopf, tag } from "./gemeinsam";
 
 type Datum = Date | null;
 type Dezimal = { toString(): string } | null;
 
-const tag = (d: Datum) => (d ? datumZuEingabe(d) : null);
-const zeit = (d: Date) => d.toISOString();
 const zahl = (d: Dezimal) => (d === null ? null : Number(d.toString()));
-const kopf = (o: { id: string; version: number; erstelltAm: Date; geaendertAm: Date }) => ({
-  id: o.id,
-  version: o.version,
-  erstelltAm: zeit(o.erstelltAm),
-  geaendertAm: zeit(o.geaendertAm),
-});
 
 // ---------------------------------------------------------------------------
 // Kontakt

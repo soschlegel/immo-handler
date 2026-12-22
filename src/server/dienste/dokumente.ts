@@ -41,6 +41,7 @@ import {
 } from "@/server/speicher";
 import { dokumentAendernSchema, dokumentSchema, type KATEGORIEN } from "./dokument-schemata";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { ortExistiert } from "./finanz-ort";
 
 const UNBEKANNT = "Dieses Dokument gibt es nicht.";
 /** Große Felder, die beim Ändern und Löschen nicht gebraucht werden. */
@@ -86,20 +87,14 @@ export async function sperreDatei(tx: Tx, hash: string) {
  * erlaubt ist.
  */
 async function pruefeOrt(tx: Tx, ort: Ort): Promise<{ freigabeErlaubt: boolean }> {
-  const where = { where: { id: ort.id }, select: { id: true } } as const;
   let abrechnungsArt: string | null = null;
-  let gefunden: unknown;
+  let gefunden: boolean;
   if (ort.art === "abrechnung") {
     const a = await tx.abrechnung.findUnique({ where: { id: ort.id }, select: { art: true } });
-    gefunden = a;
+    gefunden = a !== null;
     abrechnungsArt = a?.art ?? null;
   } else {
-    gefunden =
-      ort.art === "wohnobjekt"
-        ? await tx.wohnobjekt.findUnique(where)
-        : ort.art === "wohnung"
-          ? await tx.wohnung.findUnique(where)
-          : await tx.mietverhaeltnis.findUnique(where);
+    gefunden = await ortExistiert(tx, ort.art, ort.id);
   }
   if (!gefunden) throw new NichtGefundenFehler(`Diese(s) ${ORT_BEZEICHNUNG[ort.art]} gibt es nicht.`);
   return { freigabeErlaubt: dokumentFreigabeErlaubt(ort.art, abrechnungsArt) };

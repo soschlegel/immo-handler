@@ -18,6 +18,7 @@ import { db, type Tx } from "@/server/db";
 import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { kontaktSchema } from "./kontakt-schemata";
+import { ortExistiert } from "./finanz-ort";
 
 const UNBEKANNT = "Diesen Kontakt gibt es nicht.";
 export const MELDUNG_ORT = "Bitte genau einen Ort angeben: Wohnobjekt oder Mietverhältnis.";
@@ -63,11 +64,7 @@ export function leseKontaktOrt(eingabe: unknown): KontaktOrtAngabe {
 
 /** Prüft, dass der Ort existiert; wirft NichtGefundenFehler. */
 async function pruefeOrt(tx: Tx | typeof db, ort: KontaktOrtAngabe) {
-  const gefunden =
-    ort.art === "wohnobjekt"
-      ? await tx.wohnobjekt.findUnique({ where: { id: ort.id }, select: { id: true } })
-      : await tx.mietverhaeltnis.findUnique({ where: { id: ort.id }, select: { id: true } });
-  if (!gefunden) {
+  if (!(await ortExistiert(tx, ort.art, ort.id))) {
     throw new NichtGefundenFehler(
       ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Dieses Mietverhältnis gibt es nicht.",
     );

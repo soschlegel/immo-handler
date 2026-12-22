@@ -559,6 +559,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt den Akteur (Einschränkung aus der Einladung, Test sicht-positiv)",
   "api-keys.ts:akteurAusApiKeyId": "erzeugt den Akteur aus dem Key der Upload-Adresse (wie pruefeApiKey)",
   "upload-adressen.ts:loeseUploadAdresseEin": "Einlösen per Token: Akteur aus dem Key neu, dann legeHochgeladeneDateiAb (oben geprüft)",
+  "auslesevorschlaege.ts:legeKiVorschlagAn": "Transaktionshilfe der geprüften KI-Anstöße (Bereich prüfen die Aufrufer)",
   "dokumente.ts:sperreDatei": "Transaktionshilfe",
   "dokumente.ts:verlangeDokumentImBereich": "die Bereichsprüfung selbst (über die Dienste oben geprüft)",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",

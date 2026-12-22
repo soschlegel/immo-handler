@@ -1,6 +1,8 @@
 // HTTP-Anfragen an KI-Endpunkte: Zeitlimit, Größenlimit der Antwort, keine Weiterleitungen,
 // Geheimnisse in Fehlermeldungen verdeckt. Tests ersetzen `fetch` über `setzeKiFetch`.
 
+import { leseRumpfBegrenzt } from "@/server/http-begrenzt";
+
 type FetchFn = typeof fetch;
 
 let fetchErsatz: FetchFn | null = null;
@@ -41,27 +43,8 @@ export function klassifiziere(status: number): Antwortklasse {
   return "abgelehnt";
 }
 
-async function leseBegrenzt(antwort: Response, maxBytes: number): Promise<string> {
-  const laenge = Number(antwort.headers.get("content-length"));
-  if (Number.isFinite(laenge) && laenge > maxBytes) {
-    await antwort.body?.cancel().catch(() => {});
-    throw new AntwortZuGrossFehler();
-  }
-  if (!antwort.body) return "";
-  const leser = antwort.body.getReader();
-  const teile: Uint8Array[] = [];
-  let gesamt = 0;
-  for (;;) {
-    const { done, value } = await leser.read();
-    if (done) break;
-    gesamt += value.byteLength;
-    if (gesamt > maxBytes) {
-      await leser.cancel().catch(() => {});
-      throw new AntwortZuGrossFehler();
-    }
-    teile.push(value);
-  }
-  return Buffer.concat(teile).toString("utf8");
+function leseBegrenzt(antwort: Response, maxBytes: number): Promise<string> {
+  return leseRumpfBegrenzt(antwort, maxBytes, () => new AntwortZuGrossFehler());
 }
 
 /**

@@ -3,6 +3,7 @@
 // zerlegt `Response.formData()` ihn. Feldnamen wie im Manifest (`share_target.params`).
 
 import type { HochgeladeneDatei } from "@/server/dienste/dokumente";
+import { leseStromBegrenzt } from "@/server/http-begrenzt";
 
 export const FELD_DATEIEN = "dateien";
 export const FELD_TITEL = "title";
@@ -30,32 +31,8 @@ export function istMultipart(contentType: string | null): boolean {
 }
 
 /** Liest einen Datenstrom bis höchstens `max` Bytes; darüber `ZuGrossFehler` (der Rest wird nicht mehr gelesen). */
-export async function leseBegrenzt(strom: ReadableStream<Uint8Array> | null, max: number): Promise<Uint8Array<ArrayBuffer>> {
-  if (!strom) return new Uint8Array(0);
-  const leser = strom.getReader();
-  const teile: Uint8Array[] = [];
-  let laenge = 0;
-  try {
-    for (;;) {
-      const { done, value } = await leser.read();
-      if (done) break;
-      laenge += value.byteLength;
-      if (laenge > max) {
-        await leser.cancel().catch(() => undefined);
-        throw new ZuGrossFehler();
-      }
-      teile.push(value);
-    }
-  } finally {
-    leser.releaseLock();
-  }
-  const ergebnis = new Uint8Array(laenge);
-  let pos = 0;
-  for (const t of teile) {
-    ergebnis.set(t, pos);
-    pos += t.byteLength;
-  }
-  return ergebnis;
+export function leseBegrenzt(strom: ReadableStream<Uint8Array> | null, max: number): Promise<Uint8Array<ArrayBuffer>> {
+  return leseStromBegrenzt(strom, max, () => new ZuGrossFehler());
 }
 
 export interface TeilenFormular {

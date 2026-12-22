@@ -14,10 +14,11 @@ import type { Art } from "./arten";
 import { formularZuDokumentEingabe, leseUploadFormular } from "./dokument-upload";
 import { ZIEL_FELDER } from "./dokument-ziel";
 import { dokumentDetailAus, TEXT_STANDARD, textAusschnitt, textOptionen } from "./dokumente";
-import { feldnamenNachAussen, pruefeEingabe } from "./eingabe";
+import { pruefeEingabe } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
 import { leseJsonRumpf } from "./json-rumpf";
 import { seiteAusDienst } from "./seiten";
+import { mitAussenNamen } from "./gemeinsam";
 
 interface EingangRoh {
   id: string;
@@ -42,14 +43,6 @@ export function eingangAus(e: EingangRoh) {
     /** true: get_eingang mit text=true liefert den Text der Datei (PDF, Text); Bilder haben keinen. */
     textLesbar: textLesbar(e.mimeTyp),
   };
-}
-
-async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    throw feldnamenNachAussen(fehler);
-  }
 }
 
 /** Ordnet einen Eintrag zu (Ziel und Metadaten wie beim Upload, ohne Freigabe für Mieter) und liefert das Dokument. */

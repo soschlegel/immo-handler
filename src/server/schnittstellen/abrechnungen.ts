@@ -20,12 +20,12 @@ import type { Art, Filter } from "./arten";
 import { centZuText, ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
 import { seiteAusDienst } from "./seiten";
+import { datum, mitAussenNamen as mitAussenNamenAllgemein, tag, text, verlangeBaseVersion } from "./gemeinsam";
 
 // ---------------------------------------------------------------------------
 // Ausgabe
 // ---------------------------------------------------------------------------
 
-const tag = (d: Date | null) => (d ? datumZuEingabe(d) : null);
 const zahl = (d: { toString(): string } | null) => (d === null ? null : Number(d.toString()));
 
 interface AbrechnungRoh {
@@ -153,13 +153,10 @@ export function kiVorschlagAus(v: Vorschlag) {
 // Eingabe
 // ---------------------------------------------------------------------------
 
-const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
 const MELDUNG_CENT = "Bitte einen Betrag in Cent als ganze Zahl angeben, z. B. 85000 für 850,00 € (negativ = Guthaben).";
 const centMitVorzeichen = () => z.number({ error: MELDUNG_CENT }).int(MELDUNG_CENT).nullable().optional();
 const centPositiv = () =>
   z.number({ error: "Bitte einen Betrag in Cent als ganze Zahl ≥ 0 angeben." }).int().min(0, "Bitte einen Betrag ≥ 0 angeben.").nullable().optional();
-const datum = () =>
-  z.string({ error: "Bitte ein Datum als JJJJ-MM-TT angeben." }).regex(/^\d{4}-\d{2}-\d{2}$/, "Bitte ein Datum als JJJJ-MM-TT angeben.").nullable().optional();
 
 const posten = z.strictObject({
   id: text().describe("Id eines vorhandenen Postens (bleibt erhalten); ohne Id = neuer Posten."),
@@ -259,14 +256,7 @@ function feldNachAussen(schluessel: string): string {
   return [NACH_AUSSEN[kopf] ?? kopf, ...rest].join(".");
 }
 
-async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    if (!(fehler instanceof EingabeFehler)) throw fehler;
-    throw new EingabeFehler(Object.fromEntries(Object.entries(fehler.feldFehler).map(([k, m]) => [feldNachAussen(k), m])), fehler.message);
-  }
-}
+const mitAussenNamen = <T>(f: () => Promise<T>) => mitAussenNamenAllgemein(f, feldNachAussen);
 
 function filterAus(f: Filter) {
   const fehler: Record<string, string> = {};
@@ -316,9 +306,7 @@ export const abrechnungen: Art = {
   // Herkunft). `status` allein ändert nur den Status; zusammen mit anderen Feldern erst die Felder, dann den Status.
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
-    if (baseVersion === undefined || baseVersion === null) {
-      throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
-    }
+    verlangeBaseVersion(baseVersion);
     const { status, ...daten } = pruefeEingabe(ABRECHNUNG_FELDER, eingabe);
     const gespeichert = abrechnungDetailAus(await holeAbrechnung(a, id));
     let version: unknown = baseVersion;

@@ -1,6 +1,8 @@
 // HTTP-Anfragen an Google (Token, Gmail-API): keine Weiterleitungen, Zeitlimit, Größenlimit der Antwort,
 // Tokens in Fehlermeldungen verdeckt. Nur Ziele aus `ziele.ts`.
 
+import { leseRumpfBegrenzt } from "@/server/http-begrenzt";
+
 /**
  * Gegenstelle vorübergehend nicht erreichbar (Netz, Zeitlimit, 408, 429, 5xx, Ratenbegrenzung je Minute): später
  * erneut versuchen. `ursache` „ratenbegrenzung“: Google begrenzt die Abrufe je Minute; `wartenMs` aus Retry-After.
@@ -105,27 +107,9 @@ export function verdeckeTokens(text: string, geheimnisse: (string | null | undef
   return t.length > max ? `${t.slice(0, max)}…` : t;
 }
 
-async function leseBegrenzt(antwort: Response, maxBytes: number): Promise<string> {
-  const laenge = Number(antwort.headers.get("content-length"));
-  if (Number.isFinite(laenge) && laenge > maxBytes) {
-    await antwort.body?.cancel().catch(() => {});
-    throw new GoogleAbgelehntFehler("Die Antwort von Google ist zu groß.", antwort.status, "zu-gross");
-  }
-  if (!antwort.body) return "";
-  const leser = antwort.body.getReader();
-  const teile: Uint8Array[] = [];
-  let gesamt = 0;
-  for (;;) {
-    const { done, value } = await leser.read();
-    if (done) break;
-    gesamt += value.byteLength;
-    if (gesamt > maxBytes) {
-      await leser.cancel().catch(() => {});
-      throw new GoogleAbgelehntFehler("Die Antwort von Google ist zu groß.", antwort.status, "zu-gross");
-    }
-    teile.push(value);
-  }
-  return Buffer.concat(teile).toString("utf8");
+/** Antwort begrenzt lesen (http-begrenzt.ts); zu groß → GoogleAbgelehntFehler mit Ursache „zu-gross“. */
+function leseBegrenzt(antwort: Response, maxBytes: number): Promise<string> {
+  return leseRumpfBegrenzt(antwort, maxBytes, () => new GoogleAbgelehntFehler("Die Antwort von Google ist zu groß.", antwort.status, "zu-gross"));
 }
 
 /** Eine Anfrage; folgt keinen Weiterleitungen. Netzfehler und Zeitlimit → GoogleNichtErreichbarFehler. */

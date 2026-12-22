@@ -2,46 +2,7 @@
 // HTML selbst wird nie gespeichert. Reine Funktion, bewusst ohne DOM: Skripte, Stile und Kopf fallen samt Inhalt
 // weg, Blöcke werden zu Zeilenumbrüchen, alle übrigen Tags verschwinden, Entitäten werden dekodiert.
 
-const BENANNT: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  auml: "ä",
-  ouml: "ö",
-  uuml: "ü",
-  Auml: "Ä",
-  Ouml: "Ö",
-  Uuml: "Ü",
-  szlig: "ß",
-  euro: "€",
-  ndash: "–",
-  mdash: "—",
-  hellip: "…",
-  bdquo: "„",
-  ldquo: "“",
-  rdquo: "”",
-  lsquo: "‘",
-  rsquo: "’",
-  sbquo: "‚",
-  laquo: "«",
-  raquo: "»",
-  copy: "©",
-  reg: "®",
-  shy: "",
-  zwnj: "",
-  zwj: "",
-  middot: "·",
-  bull: "•",
-  sect: "§",
-  deg: "°",
-  eacute: "é",
-  egrave: "è",
-  agrave: "à",
-  ccedil: "ç",
-};
+import { HTML_ENTITAETEN } from "@/server/html-entitaeten";
 
 export function dekodiereEntitaeten(text: string): string {
   return text.replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z][a-z0-9]{1,31});?/gi, (ganz, name: string) => {
@@ -50,7 +11,7 @@ export function dekodiereEntitaeten(text: string): string {
       if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return "";
       return String.fromCodePoint(code);
     }
-    return BENANNT[name] ?? ganz;
+    return Object.hasOwn(HTML_ENTITAETEN, name) ? HTML_ENTITAETEN[name] : ganz;
   });
 }
 

@@ -12,6 +12,7 @@ import { db, type Tx } from "@/server/db";
 import { energieausweisSchema } from "./expose-schemata";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
+import { ortExistiert } from "./finanz-ort";
 
 const UNBEKANNT = "Diese Energieausweis-Angaben gibt es nicht.";
 const MELDUNG_ORT = "Bitte genau einen Ort angeben: wohnobjektId oder (bei einem Haus) wohnungId.";
@@ -33,7 +34,7 @@ function leseOrt(eingabe: unknown): EnergieausweisOrt {
 /** Prüft den Ort: Wohnobjekt vorhanden bzw. Einheit vorhanden und ein Haus. */
 async function pruefeOrt(tx: Tx, ort: EnergieausweisOrt) {
   if (ort.art === "wohnobjekt") {
-    if (!(await tx.wohnobjekt.findUnique({ where: { id: ort.id }, select: { id: true } }))) {
+    if (!(await ortExistiert(tx, "wohnobjekt", ort.id))) {
       throw new NichtGefundenFehler("Dieses Wohnobjekt gibt es nicht.");
     }
     return;

@@ -25,6 +25,7 @@ import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN } from "@/server/jobs/warteschlange";
 import { raeumeDateiAuf } from "./dokumente";
 import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { ortExistiert } from "./finanz-ort";
 
 const UNBEKANNT = "Diese E-Mail gibt es nicht.";
 export const PRO_SEITE = 25;
@@ -216,16 +217,7 @@ export async function haengeAnhaengeUm(tx: Tx, emailId: string, alt: Ort | null,
 }
 
 async function pruefeOrt(tx: Tx, ort: Ort): Promise<void> {
-  const where = { where: { id: ort.id }, select: { id: true } } as const;
-  const da =
-    ort.art === "wohnobjekt"
-      ? await tx.wohnobjekt.findUnique(where)
-      : ort.art === "wohnung"
-        ? await tx.wohnung.findUnique(where)
-        : ort.art === "mietverhaeltnis"
-          ? await tx.mietverhaeltnis.findUnique(where)
-          : await tx.abrechnung.findUnique(where);
-  if (!da) throw new NichtGefundenFehler("Diesen Ort gibt es nicht.");
+  if (!(await ortExistiert(tx, ort.art, ort.id))) throw new NichtGefundenFehler("Diesen Ort gibt es nicht.");
 }
 
 /**

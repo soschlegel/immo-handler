@@ -12,6 +12,8 @@
 //    Restcent gehen einzeln an die größten Nachkommareste (bei Gleichstand in der Reihenfolge der Anteile), die
 //    Summe der Teile ist immer das Ganze.
 
+import { leseProzentInBp } from "./prozent";
+
 export const GANZ = 10_000;
 
 export interface Anteil {
@@ -28,11 +30,7 @@ export interface WirksameAnteile<A extends Anteil = Anteil> {
 
 /** Liest „33,33“, „50“, „12.5“ als Basispunkte; null bei ungültig, ≤ 0 oder > 100 bzw. mehr als zwei Nachkommastellen. */
 export function leseProzent(eingabe: string | number): number | null {
-  const text = String(eingabe).trim().replace(/\s|%/g, "").replace(",", ".");
-  const m = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(text);
-  if (!m) return null;
-  const bp = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0") || "0");
-  return bp > 0 && bp <= GANZ ? bp : null;
+  return leseProzentInBp(eingabe, { min: 1, max: GANZ, punktOhneStellen: false });
 }
 
 /** Basispunkte aus einem Datenbankwert (Decimal oder Text wie „33.33“). */

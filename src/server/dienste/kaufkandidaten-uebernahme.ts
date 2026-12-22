@@ -20,6 +20,7 @@ import { db } from "@/server/db";
 import { ladeRahmenDaten } from "@/server/kaufrechner/rahmen";
 import { pruefe, pruefeVersion } from "./gemeinsam";
 import { datumPflicht } from "./schemata";
+import { hundertstelQm } from "@/lib/flaeche";
 
 const UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 export const MELDUNG_NUR_MENSCH = "In den Bestand übernimmt nur ein Mensch in der Web-Oberfläche.";
@@ -77,7 +78,7 @@ export async function uebernimmInBestand(akteur: Akteur, id: string, baseVersion
     }
     const einheiten = rahmen.objekt.wohnungen;
     const offen = einheiten.filter((w) => w.kaufpreisCent === null);
-    const preise = teileKaufpreis(eingaben.kauf.kaufpreisCent, offen.map((w) => (w.wohnflaecheQm === null ? null : Math.round(w.wohnflaecheQm.toNumber() * 100))));
+    const preise = teileKaufpreis(eingaben.kauf.kaufpreisCent, offen.map((w) => hundertstelQm(w.wohnflaecheQm)));
     for (const [i, w] of offen.entries()) {
       await tx.wohnung.update({ where: { id: w.id }, data: { kaufpreisCent: preise[i], kaufdatum: w.kaufdatum ?? d.kaufdatum, version: { increment: 1 } } });
       await auditEintrag(tx, akteur, "aendern", "Wohnung", w.id, { felder: ["kaufpreisCent", "kaufdatum"], grund: "Übernahme aus dem Kaufrechner" });

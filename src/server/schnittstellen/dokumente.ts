@@ -29,9 +29,10 @@ import { starteTexterkennung, TexterkennungNichtVerfuegbarFehler } from "@/serve
 import { dateiAntwort } from "@/server/dokument-antwort";
 import type { Art, Filter } from "./arten";
 import { formularZuDokumentEingabe, leseUploadFormular } from "./dokument-upload";
-import { ergaenze, feldnamenNachAussen, pruefeEingabe, type Felder } from "./eingabe";
+import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
 import { alsSeite, leseSeitenWahl } from "./seiten";
+import { mitAussenNamen, text, verlangeBaseVersion } from "./gemeinsam";
 
 /** Text je Abruf: Standard und Höchstwert (Zeichen). */
 export const TEXT_STANDARD = 50_000;
@@ -149,7 +150,6 @@ export function dokumentDetailAus(d: DokumentDetailRoh, o: TextOptionen = {}) {
 // Eingabe
 // ---------------------------------------------------------------------------
 
-const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
 
 /** Metadaten, die beim Ändern aus dem gespeicherten Stand ergänzt werden. */
 const META_FELDER: Felder = {
@@ -214,14 +214,6 @@ function filterAus(f: Filter): DokumentFilter {
   };
 }
 
-async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    throw feldnamenNachAussen(fehler);
-  }
-}
-
 export function textOptionen(o: Filter | undefined): TextOptionen {
   const zahl = (w: unknown, standard: number, max: number) => (typeof w === "number" ? Math.min(w, max) : standard);
   return { text: o?.text === true, textAb: zahl(o?.textAb, 0, Number.MAX_SAFE_INTEGER), textLaenge: zahl(o?.textLaenge, TEXT_STANDARD, TEXT_MAX) };
@@ -276,9 +268,7 @@ export const dokumente: Art = {
   // behält der Dienst (beim Umhängen an einen Ort ohne Freigabe fällt sie weg).
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
-    if (baseVersion === undefined || baseVersion === null) {
-      throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
-    }
+    verlangeBaseVersion(baseVersion);
     const daten = pruefeEingabe(DOKUMENT_AENDERN_FELDER, eingabe);
     const g = await holeDokumentAngaben(a, id); // schlank: nur die ergänzten Felder, nicht das ganze Dokument samt Text
     const gespeichert = { titel: g.titel, kategorie: g.kategorie, datum: g.datum ? datumZuEingabe(g.datum) : null, notiz: g.notiz };

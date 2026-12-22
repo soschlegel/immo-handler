@@ -13,7 +13,7 @@ import { istEingeschraenkt, ladeSicht, objektOderWohnungBedingung, undBereich, v
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { vertragSchema } from "./aufgaben-schemata";
-import { belegBedingung, finanzOrtFelder, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
+import { belegBedingung, finanzOrtFelder, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { seitenLage } from "./blatt";
 
@@ -69,8 +69,7 @@ export function vertragsOrtVon(v: { wohnobjektId: string | null; wohnungId: stri
 export async function listeVertraege(akteur: Akteur, f: VertragsFilter = {}) {
   verlangeLesen(akteur);
   if (f.ort) {
-    await pruefeFinanzOrt(db, f.ort);
-    await verlangeOrt(akteur, finanzOrtFelder(f.ort), "lesen", f.ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+    await verlangeFinanzOrt(akteur, f.ort, "lesen");
   }
   const heute = heuteBerechnen();
   // Eingeschränkte Sicht (Paket „zugang“): nur Verträge an Orten des Bereichs; übergreifende Verträge gehören zu keinem.
@@ -114,8 +113,7 @@ export async function legeVertragAn(akteur: Akteur, eingabe: unknown) {
   const ort = leseVertragsOrt(eingabe);
   const daten = pruefe(vertragSchema, eingabe);
   if (ort) {
-    await pruefeFinanzOrt(db, ort);
-    await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+    await verlangeFinanzOrt(akteur, ort, "aendern");
   } else if (istEingeschraenkt(akteur)) {
     throw new EingabeFehler({ ort: "Bitte ein Wohnobjekt oder eine Einheit wählen." });
   }

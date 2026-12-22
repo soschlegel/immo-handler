@@ -7,12 +7,12 @@
 
 import { z } from "zod";
 import { eingabenStrengSchema, SZENARIO_NUTZUNGEN, type Eingaben, type Ergebnis } from "@/lib/kaufrechner";
-import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { aendereSzenario, holeSzenario, legeSzenarioAn, listeSzenarien } from "@/server/dienste/szenarien";
 import type { Art } from "./arten";
 import { pruefeEingabe, type Felder } from "./eingabe";
 import { alsSeite, leseSeitenWahl } from "./seiten";
+import { verlangeBaseVersion } from "./gemeinsam";
 
 const EINGABEN_BESCHREIBUNG =
   "Eingaben als Objekt mit den Blöcken kauf, finanzierung, vermietung, eigennutzung (Geld in Cent, Sätze in Basispunkten: 3,85 % = 385). " +
@@ -69,8 +69,6 @@ function ergebnisAus(e: Ergebnis) {
   };
 }
 
-const MELDUNG_BASE = "Pflichtfeld: die zuletzt gelesene Version.";
-
 export const szenarien: Art = {
   name: "szenarien",
   einzahl: "szenario",
@@ -94,7 +92,7 @@ export const szenarien: Art = {
   },
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
-    if (baseVersion === undefined || baseVersion === null) throw new EingabeFehler({ base_version: MELDUNG_BASE });
+    verlangeBaseVersion(baseVersion);
     return szenarioAus(await aendereSzenario(a, id, baseVersion, pruefeEingabe(FELDER, eingabe)));
   },
   hinweisSchreiben: "Übernahme in den Bestand und Löschen gibt es nur in der Web-Oberfläche.",
