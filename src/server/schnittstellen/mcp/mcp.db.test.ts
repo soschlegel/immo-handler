@@ -80,6 +80,9 @@ const LESEN = [
   "get_mietstufe",
   "liste_mietkonten",
   "get_mietkonto",
+  // Paket „nebenkosten“
+  "liste_hauskosten",
+  "get_hauskosten",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -106,6 +109,8 @@ const SCHREIBEN = [
   "szenario",
   // Paket „mietkonto“
   "mietstufe",
+  // Paket „nebenkosten“
+  "hauskosten",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(

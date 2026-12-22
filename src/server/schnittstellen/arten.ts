@@ -6,6 +6,7 @@ import type { Akteur } from "@/server/access/regeln";
 import type { Felder } from "./eingabe";
 import { hausverwaltungen, kontakte, mietverhaeltnisse, selbstnutzungen, wohnobjekte, wohnungen } from "./stammdaten";
 import { abrechnungen } from "./abrechnungen";
+import { hauskosten } from "./hauskosten";
 import { AUFGABEN_ARTEN } from "./aufgaben";
 import { belege } from "./belege";
 import { eigentuemer } from "./eigentuemer";
@@ -86,6 +87,7 @@ export const ARTEN: readonly Art[] = [
   ...AUFGABEN_ARTEN,
   dokumente,
   abrechnungen,
+  hauskosten,
   ...ZAEHLER_UEBERGABE_ARTEN,
   eingang,
   exposes,

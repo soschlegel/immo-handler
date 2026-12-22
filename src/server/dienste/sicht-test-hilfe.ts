@@ -96,6 +96,9 @@ export async function bauePruefbestand(admin: Akteur) {
     kontaktMv: await kontakte.legeKontaktAn(admin, { rolle: "BUERGE", name: `Bürge ${MARKE}`, mietverhaeltnisId: mv2.id }),
     hausgeld: await abrechnungen.legeAbrechnungAn(admin, w2.id, { art: "HAUSGELD", jahr: 2024, notiz: MARKE }),
     nebenkosten: await abrechnungen.legeAbrechnungAn(admin, w2.id, { art: "NEBENKOSTEN", jahr: 2024, mietverhaeltnisId: mv2.id }),
+    // Paket „nebenkosten“: Hauskosten am fremden Objekt und am Objekt der Hülle (Einträge am Objekt)
+    hauskosten: await db.hauskosten.create({ data: { wohnobjektId: o2.id, jahr: 2024, zeitraumVon: new Date("2024-01-01"), zeitraumBis: new Date("2024-12-31"), notiz: MARKE } }),
+    hauskostenMisch: await db.hauskosten.create({ data: { wohnobjektId: o3.id, jahr: 2024, zeitraumVon: new Date("2024-01-01"), zeitraumBis: new Date("2024-12-31"), notiz: MARKE } }),
     // Paket „mietkonto“
     stufe: await db.mietstufe.findFirstOrThrow({ where: { mietverhaeltnisId: mv2.id } }),
     anpassung: await db.mietkontoAnpassung.create({

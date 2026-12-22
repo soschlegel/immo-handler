@@ -82,6 +82,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | PUT | `/api/mcp/upload/{token}` | Upload-Adresse aus dem MCP-Werkzeug `anfordern_dokument_upload` (siehe MCP): ohne Bearer, Rumpf = Dateiinhalt, genau einmal, 10 Minuten, höchstens 25 MB (`413`); unbekannt, abgelaufen oder benutzt immer `404` mit derselben Meldung; andere Methoden `405` |
 | GET | `/api/v1/abrechnungen?wohnung=…&mietverhaeltnis=…&jahr=2025&art=HAUSGELD&status=ENTWURF` | Abrechnungen (Filter optional) mit Wohnung, Mietern, Zahl der Posten und Dokumente |
 | GET | `/api/v1/abrechnungen/{id}` | Einzeln mit Posten (`id`, `bezeichnung`, `betragCent`, `umlagefaehig`, `schluessel`, `dokumentId`), CO2-Feldern und Dokumenten (`id`, `titel`, `abrechnungsRolle`, `kiStatus`, `kiZusammenfassung`) |
+| GET | `/api/v1/hauskosten?wohnobjekt=…&jahr=2025` | Hauskosten (Paket „nebenkosten“) eines Hauses ohne WEG je Jahr; blättert |
+| GET | `/api/v1/hauskosten/{id}` | Einzeln mit Posten, Verteilung je Posten auf Einheiten und Zeiträume (Leerstand als eigene Zeile), Stand der Abrechnungen je Mietverhältnis (`weichtAb`) und Hinweisen |
 | GET | `/api/v1/abrechnungen/{id}/ki-vorschlaege` | Je ausgewertetem Dokument der Vorschlag und was „Übernehmen“ ändern würde. Übernehmen geht nur in der Web-Oberfläche |
 | GET | `/api/v1/suche?q=…&quelle=dokumente&wohnobjekt=…&anzahl=5` | Volltextsuche (siehe unten) |
 | GET | `/api/v1/zaehler?wohnung={id}` bzw. `?wohnobjekt={id}` | Zähler einer Wohnung bzw. Allgemeinzähler eines Wohnobjekts (genau ein Filter ist Pflicht) mit `letzterStand` (ab 0.2.16) |
@@ -111,6 +113,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `aufgaben`
 - `vertraege`
 - `abrechnungen`
+- `hauskosten` (`POST`, `PATCH`; Löschen und „Abrechnungen erzeugen“ nur in der Web-Oberfläche)
 - `zaehler`
 - `zaehlerstaende`
 - `uebergabeprotokolle`
@@ -129,6 +132,10 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 `exposevorschlaege` (Paket „kauf2“): `POST` mit `daten` (Angaben aus einem Verkaufs-Exposé, nur was dort steht: `bezeichnung`, `strasse`, `plz`, `ort`, `bundesland`, `art`, `baujahr`, `wohnflaecheQm`, `grundstuecksflaecheQm`, `zimmer`, `lage`, `kaufpreisCent`, `provisionBp`, `hausgeldMonatCent`, `hausgeldNichtUmlagefaehigMonatCent`, `ruecklageCent`, `vermietet`, `kaltmieteMonatCent`, `stellplatzPreisCent`, `energieausweisArt`, `energieKennwert`, `energieEffizienzklasse`, `energietraeger`, `heizungBaujahr`, `zustand` (Liste), `freiAb`, `anbieterName`, `anbieterFirma`, `anbieterTelefon`, `anbieterEmail`, `fundstellen` je Feld als Zitat bis 120 Zeichen; unbekannte Felder → `400`), optional `wohnobjektId` (ein Kaufkandidat; Bestand → `422`; ohne: neuer Kandidat „Zu prüfen“ mit vorläufigen Angaben) und `dokumentId` (Exposé am selben Kandidaten). Quelle `ASSISTENT`. Der Vorschlag ändert nichts: Prüfen, Übernehmen und Verwerfen nur ein Mensch in der Web-Oberfläche.
 
 Vergleichsmiete (Paket „kauf2“): `wohnobjekte` und `wohnungen` lesen und schreiben `vergleichsmieteVonCent`, `vergleichsmieteBisCent`, `vergleichsmieteMittelCent` (Cent je m² und Monat; von ≤ bis, Mittelwert in der Spanne, sonst `400`), `vergleichsmieteQuelle`, `vergleichsmieteStand`, `vergleichsmieteDokumentId` (Dokument `MIETSPIEGEL`); nur `wohnobjekte` zusätzlich `mietpreisbremse` und `kappungsgrenze15` (an `wohnungen` → `400`). `GET szenarien/{id}` liefert dazu `ergebnis.mieteVergleich` (Spanne, Basis `mittelwert`/`oberwert`, Einordnung, `bremse` mit `zulaessigCent`, `ueberZulaessigCent`, `noetigNachSteuern.abstandCent`, `kappung.runden`, `erreichbarNachSteuern`) und `eingaben.miete` (`erstbezugNach2014`, `umfassendModernisiert`, `vormieteMonatCent`, `vermietetBeiKauf`, `aktuelleKaltmieteMonatCent`).
+
+Nebenkostenabrechnung (Paket „nebenkosten“, abwärtsverträglich – ältere Aufrufe ohne die neuen Felder bleiben gültig, fehlende Felder bleiben beim `PATCH` erhalten):
+- `abrechnungen`: zusätzlich `personen` (1–99, null = vom Mietverhältnis), `vorauszahlungGrundlage` (`SOLL` laut Mietstufen, `GEZAHLT` laut Buchungen, `EIGEN` = `vorauszahlungenCent`), nur lesen `vorauszahlungStufeId` (aus dem Vorschlag angelegte Mietstufe). Posten zusätzlich `kostenart` (1–17 nach § 2 BetrKV), `umlageschluessel` (`WOHNFLAECHE`, `PERSONEN`, `EINHEITEN`, `VERBRAUCH`, `MITEIGENTUM`, `HAUSVERWALTUNG`, `DIREKT`, `ANTEIL`), `gesamtbetragCent` (Abrechnungseinheit), `anteilZaehler`/`anteilNenner` (Mengen, bis drei Nachkommastellen), `aufteilung` (`TAGE`, `ZAEHLER`, `GRADTAGE`, `GANZ`), `zeitZaehler`/`zeitNenner`, `aufteilungVermerk`; nur lesen die Herkunft `buchungId`, `hauskostenpostenId`, `grundlagePostenId`. Die App rechnet `betragCent` aus diesen Angaben nur in der Web-Oberfläche („Nebenkostenabrechnung erstellen“, „Verteilung aktualisieren“); über die Schnittstelle gilt der übergebene Betrag.
+- `hauskosten`: **wohnobjektId** (nur beim Anlegen; Wohnobjekt ohne WEG, Bestand), **jahr**, `zeitraumVon`/`zeitraumBis` (leer = Kalenderjahr), `notiz`, `posten` (je Posten **kostenart**, **bezeichnung**, **betragCent** des ganzen Hauses, **umlageschluessel** ohne `HAUSVERWALTUNG`/`ANTEIL`, `zaehlerArt` bei `VERBRAUCH`, `einzelbetraegeCent` bei `DIREKT` als Id der Einheit → Cent mit Summe = `betragCent`, `einheitIds` (leer = alle Wohnungen und Häuser), `buchungId` (Ausgabe am Objekt oder einer seiner Einheiten), `steuerermaessigung`, `lohnanteilCent`). Heiz- und Warmwasserkosten (4–6) nur mit `DIREKT` (`400`), weil die App die Heizkosten eines Hauses nicht selbst verteilt. Eine je Objekt und Jahr (`400` bei doppelt).
 
 Miete und Mietkonto (Paket „mietkonto“):
 - `mietstufen`: **mietverhaeltnisId** (nur beim Anlegen), **gueltigAb**, **kaltmieteCent**, nebenkostenVorauszahlungCent, grund (`VEREINBARUNG` Standard, `MIETSPIEGEL`, `INDEX`, `STAFFEL`, `MODERNISIERUNG`, `SONSTIGES`), notiz. Eine Stufe gilt ab `gueltigAb` bis zur nächsten; die erste beginnt mit dem Mietverhältnis (ihr Datum folgt dem Beginn, `400` beim Verschieben). Eine Mieterhöhung ist eine neue Stufe; `PATCH` korrigiert Tippfehler. Ein Datum vor oder am Mietbeginn, nach dem Ende oder doppelt → `400` (Feld `gueltigAb`).
@@ -321,6 +328,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_mietstufe`
   - `liste_mietkonten` (Filter `mietverhaeltnis`, Pflicht; `inhalt` = `forderungen` oder `zahlungen`; blättert)
   - `get_mietkonto` (Id = Mietverhältnis)
+  - `liste_hauskosten` (Filter `wohnobjekt`, `jahr`; blättert)
+  - `get_hauskosten` (mit Verteilung und Stand der Abrechnungen)
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
@@ -344,6 +353,7 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `energieausweis` (ab 0.2.30)
   - `szenario` (Paket „kaufrechner“)
   - `mietstufe` (Paket „mietkonto“; Erhöhung = `create_mietstufe`)
+  - `hauskosten` (Paket „nebenkosten“)
   - dazu `erfasse_mietzahlung` (Paket „mietkonto“: `mietverhaeltnisId`, `datum`, `betragCent`, optional `beschreibung`; z. B. aus einem Kontoauszug)
   - dazu `create_exposevorschlag` (Paket „kauf2“, nur anlegen)
   - dazu `update_sanierung` (Paket „kauf3“, ein Bauteil)

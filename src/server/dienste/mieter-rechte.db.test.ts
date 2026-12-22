@@ -59,6 +59,11 @@ import * as mietvertraege from "./mietvertraege";
 import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietstufen from "./mietstufen";
+import * as hauskosten from "./hauskosten";
+import * as nebenkosten from "./nebenkosten";
+import * as nebenkostenFristen from "./nebenkosten-fristen";
+import * as nebenkostenStand from "./nebenkosten-stand";
+import * as nebenkostenVorauszahlung from "./nebenkosten-vorauszahlung";
 import * as mietkonto from "./mietkonto";
 import * as mietkontoSchreiben from "./mietkonto-schreiben";
 import * as mietkontoAltbestand from "./mietkonto-altbestand";
@@ -90,7 +95,7 @@ type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
 /** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
 const SCHREIBEND =
-  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse)/;
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere)/;
 
 describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
   const n = mitNutzern();
@@ -114,6 +119,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     });
     const buchungDaten = { art: "EINNAHME", kategorie: "MIETE", betrag: "1", datum: "2024-01-01" };
     const stufe = await db.mietstufe.findFirstOrThrow({ where: { mietverhaeltnisId: b.mvA.id } });
+    const hk = await db.hauskosten.create({ data: { wohnobjektId: b.objekt.id, jahr: 2024, zeitraumVon: new Date("2024-01-01"), zeitraumBis: new Date("2024-12-31") } });
     const anpassung = await db.mietkontoAnpassung.create({
       data: { mietverhaeltnisId: b.mvA.id, monat: new Date("2024-02-01"), kaltmieteCent: 0, nebenkostenVorauszahlungCent: 0, grund: "Test" },
     });
@@ -208,6 +214,24 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["setzeKontoAb", (a) => mietkontoAltbestand.setzeKontoAb(a, b.mvA.id, 1, { kontoAb: "2024-06-01" })],
       ["setzeMietkontoFuerMieter", (a) => mietkontoAltbestand.setzeMietkontoFuerMieter(a, b.mvA.id, 1, true)],
       ["setzeAbrechnungsVersand", (a) => abrechnungVersand.setzeAbrechnungsVersand(a, nk.id, 1, { versendetAm: "2025-01-01" })],
+      // Paket „nebenkosten“
+      ["erstelleNebenkostenabrechnung", (a) => nebenkosten.erstelleNebenkostenabrechnung(a, b.mvA.id, { jahr: "2024" })],
+      ["holeNebenkostenStand", (a) => nebenkostenStand.holeNebenkostenStand(a, nk.id)],
+      ["uebernimmKosten", (a) => nebenkosten.uebernimmKosten(a, nk.id, 1, { buchungen: [] })],
+      ["aktualisiereNebenkosten", (a) => nebenkosten.aktualisiereNebenkosten(a, nk.id, 1)],
+      ["setzeNebenkostenPosten", (a) => nebenkosten.setzeNebenkostenPosten(a, nk.id, 1, { bezeichnung: "X", kostenart: "13", umlageschluessel: "DIREKT", gesamtbetrag: "1" })],
+      ["entferneNebenkostenPosten", (a) => nebenkosten.entferneNebenkostenPosten(a, nk.id, 1, "x")],
+      ["setzeNebenkostenVorauszahlungen", (a) => nebenkostenVorauszahlung.setzeNebenkostenVorauszahlungen(a, nk.id, 1, { grundlage: "SOLL" })],
+      ["uebernimmNeueVorauszahlung", (a) => nebenkostenVorauszahlung.uebernimmNeueVorauszahlung(a, nk.id, 1, { gueltigAb: "2025-03-01", betrag: "1" })],
+      ["nebenkostenFristen", (a) => nebenkostenFristen.nebenkostenFristen(a)],
+      ["listeHauskosten", (a) => hauskosten.listeHauskosten(a)],
+      ["holeHauskosten", (a) => hauskosten.holeHauskosten(a, hk.id)],
+      ["holeHauskostenStand", (a) => hauskosten.holeHauskostenStand(a, hk.id)],
+      ["legeHauskostenAn", (a) => hauskosten.legeHauskostenAn(a, b.objekt.id, { jahr: "2025" })],
+      ["aendereHauskosten", (a) => hauskosten.aendereHauskosten(a, hk.id, 1, { jahr: "2024" })],
+      ["loescheHauskosten", (a) => hauskosten.loescheHauskosten(a, hk.id)],
+      ["uebernimmHauskostenBuchungen", (a) => hauskosten.uebernimmHauskostenBuchungen(a, hk.id, 1, { buchungen: [] })],
+      ["erzeugeAbrechnungenAusHauskosten", (a) => hauskosten.erzeugeAbrechnungenAusHauskosten(a, hk.id)],
       ["vorschauMietzahlung", (a) => mietkontoSchreiben.vorschauMietzahlung(a, b.mvA.id, { datum: "2024-05-01", betrag: "1" })],
       ["mietbuchungenOhneMietverhaeltnis", (a) => mietkontoZuordnen.mietbuchungenOhneMietverhaeltnis(a, b.mvA.id)],
       ["ordneMietbuchungenZu", (a) => mietkontoZuordnen.ordneMietbuchungenZu(a, b.mvA.id)],
@@ -562,6 +586,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "mieterportal-uebergaben.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal.db.test.ts",
   "mieterportal-mietkonto.ts": "Mieterportal: für Mieter bestimmt (nur eigenes, nur mit Freigabe), Test mietkonto.db.test.ts",
   "konto.ts": "eigenes Konto (Passwort, zweiter Faktor) – auch für Mieter erlaubt, Tests in mieter-zweiter-faktor.db.test.ts",
+  "nebenkosten-gemeinsam.ts": "Hilfen innerhalb der Nebenkosten-Dienste (Version, Ergebnis, Plan), die vorher die Rechte prüfen",
+  "nebenkosten-kontext.ts": "Ladehilfen der Nebenkosten-Dienste (ohne Akteur), nach der Rechteprüfung aufgerufen",
+  "nebenkosten-plan.ts": "Rechenhilfen der Nebenkosten-Dienste (ohne Akteur), nach der Rechteprüfung aufgerufen",
 };
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
@@ -573,6 +600,10 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "mietstufen.ts:fuehreAlleMietenNach": "Worker (Stufen ab heute nachführen), kein Akteur; AuditLog als SYSTEM",
   "mietstufen.ts:gleicheStufenMitMietverhaeltnisAb": "Transaktionshilfe von legeMietverhaeltnisAn/aendereMietverhaeltnis (bereits geprüft)",
   "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
+  "abrechnungs-posten.ts:angabenAus": "reine Umformung der Posten-Angaben (Paket „nebenkosten“)",
+  "mietstufen.ts:legeStufeInTx": "Transaktionshilfe von legeMietstufeAn und uebernimmNeueVorauszahlung (geprüft)",
+  "nebenkosten-stand.ts:kostenVorschlaege": "Ladehilfe von holeNebenkostenStand/uebernimmKosten (geprüft)",
+  "hauskosten.ts:hauskostenAusFormular": "reine Umformung der Formulardaten",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt erst den Akteur",
   "api-keys.ts:akteurAusApiKeyId": "Einlösen einer Upload-Adresse: erzeugt erst den Akteur aus dem Key der Anforderung",
   "upload-adressen.ts:loeseUploadAdresseEin":

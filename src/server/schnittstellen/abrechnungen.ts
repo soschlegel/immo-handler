@@ -15,6 +15,9 @@ import {
   setzeAbrechnungsStatus,
 } from "@/server/dienste/abrechnungen";
 import { ABRECHNUNGS_ARTEN, ABRECHNUNGS_STATUS } from "@/server/dienste/dokument-schemata";
+import { VORAUSZAHLUNG_GRUNDLAGEN } from "@/lib/nebenkosten/ergebnis";
+import { AUFTEILUNGEN } from "@/lib/nebenkosten/kostenarten";
+import { UMLAGESCHLUESSEL } from "@/lib/nebenkosten/schluessel";
 import type { Art, Filter } from "./arten";
 import { centZuText, ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
@@ -53,6 +56,16 @@ const posten = z.strictObject({
     .nullable()
     .optional()
     .describe("Lohnanteil nach § 35a (nur mit Kennzeichen); fehlt = bleibt."),
+  // Paket „nebenkosten“: strukturierte Angaben, alle optional (fehlt = bleibt, null = keine)
+  kostenart: z.number({ error: "Bitte eine Kostenart 1–17 angeben." }).int().min(1).max(17).nullable().optional().describe("Kostenart nach § 2 BetrKV (1–17); fehlt = bleibt."),
+  umlageschluessel: z.enum(UMLAGESCHLUESSEL, { error: `Bitte einen Schlüssel angeben: ${UMLAGESCHLUESSEL.join(", ")}.` }).nullable().optional(),
+  gesamtbetragCent: z.number({ error: MELDUNG_CENT }).int(MELDUNG_CENT).nullable().optional().describe("Gesamtbetrag der Abrechnungseinheit (Haus, WEG)."),
+  anteilZaehler: z.number().min(0).nullable().optional().describe("Anteil der Einheit: Menge (z. B. m², Personentage, Miteigentum)."),
+  anteilNenner: z.number().positive().nullable().optional(),
+  aufteilung: z.enum(AUFTEILUNGEN, { error: `Bitte ${AUFTEILUNGEN.join(", ")} angeben.` }).nullable().optional().describe("Aufteilung bei Mieterwechsel."),
+  zeitZaehler: z.number().min(0).nullable().optional().describe("Zeitanteil: Tage, Gradtag-Einheiten oder Verbrauch des Mietverhältnisses."),
+  zeitNenner: z.number().positive().nullable().optional(),
+  aufteilungVermerk: text(),
 });
 
 export const ABRECHNUNG_FELDER: Felder = {
@@ -73,6 +86,9 @@ export const ABRECHNUNG_FELDER: Felder = {
   co2AnteilVermieterProzent: z.number({ error: "Bitte eine Zahl von 0 bis 100 angeben." }).min(0).max(100).nullable().optional(),
   co2AnteilVermieterCent: centPositiv().describe("Leer (null) = CO2-Kosten × Prozent."),
   notiz: text(),
+  personen: z.number({ error: "Bitte eine Personenzahl von 1 bis 99 angeben." }).int().min(1).max(99).nullable().optional().describe("Personenzahl für diese Abrechnung (null = vom Mietverhältnis)."),
+  vorauszahlungGrundlage: z.enum(VORAUSZAHLUNG_GRUNDLAGEN, { error: `Bitte ${VORAUSZAHLUNG_GRUNDLAGEN.join(", ")} angeben.` }).nullable().optional()
+    .describe("Wogegen abgerechnet wird: SOLL (laut Mietstufen), GEZAHLT (Buchungen) oder EIGEN (vorauszahlungenCent)."),
   posten: z.array(posten, { error: "Bitte eine Liste von Posten angeben." }).max(200, "Höchstens 200 Posten.").optional()
     .describe("Ersetzt die Liste: Posten mit id werden aktualisiert, ohne id neu angelegt, fehlende entfernt."),
 };
@@ -117,6 +133,10 @@ export function abrechnungZuDienst(daten: Record<string, unknown>): Record<strin
           ? { lohnanteil: p.lohnanteilCent === null ? "" : centMitVorzeichenZuText(p.lohnanteilCent as number) }
           : {}),
         lohnanteilCent: undefined,
+        ...(p.gesamtbetragCent !== undefined
+          ? { gesamtbetrag: p.gesamtbetragCent === null ? null : centMitVorzeichenZuText(p.gesamtbetragCent as number) }
+          : {}),
+        gesamtbetragCent: undefined,
       }));
     } else if (typeof w === "number" && k.endsWith("Cent")) aus[name] = centMitVorzeichenZuText(w);
     else if (typeof w === "number" && k !== "jahr") aus[name] = String(w);
@@ -129,6 +149,7 @@ function feldNachAussen(schluessel: string): string {
   const [kopf, ...rest] = schluessel.split(".");
   if (kopf === "posten" && rest[1] === "betrag") return ["posten", rest[0], "betragCent"].join(".");
   if (kopf === "posten" && rest[1] === "lohnanteil") return ["posten", rest[0], "lohnanteilCent"].join(".");
+  if (kopf === "posten" && rest[1] === "gesamtbetrag") return ["posten", rest[0], "gesamtbetragCent"].join(".");
   return [NACH_AUSSEN[kopf] ?? kopf, ...rest].join(".");
 }
 

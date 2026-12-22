@@ -49,6 +49,7 @@ function anlegenFremd(b: Pruefbestand): Record<string, unknown> {
     vertraege: { wohnobjektId: f.o2.id, kategorie: "WARTUNG", name: "X" },
     dokumente: null, // Upload als multipart (anlegenAusAnfrage), unten eigens geprüft
     abrechnungen: { wohnungId: f.w2.id, art: "HAUSGELD", jahr: 2026 },
+    hauskosten: { wohnobjektId: f.o2.id, jahr: 2026 },
     zaehler: { wohnungId: f.w2.id, art: "GAS", nummer: "X" },
     zaehlerstaende: { zaehlerId: f.za.id, datum: "2024-02-01", stand: 2, quelle: "ABLESUNG" },
     uebergabeprotokolle: { mietverhaeltnisId: f.mv2.id, art: "AUSZUG" },

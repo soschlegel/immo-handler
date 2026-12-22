@@ -59,6 +59,11 @@ import * as mieterportal from "./mieterportal";
 import * as mieterportalUebergaben from "./mieterportal-uebergaben";
 import * as mieterportalMietkonto from "./mieterportal-mietkonto";
 import * as mietstufen from "./mietstufen";
+import * as hauskosten from "./hauskosten";
+import * as nebenkosten from "./nebenkosten";
+import * as nebenkostenFristen from "./nebenkosten-fristen";
+import * as nebenkostenStand from "./nebenkosten-stand";
+import * as nebenkostenVorauszahlung from "./nebenkosten-vorauszahlung";
 import * as mietkonto from "./mietkonto";
 import * as mietkontoSchreiben from "./mietkonto-schreiben";
 import * as mietkontoAltbestand from "./mietkonto-altbestand";
@@ -201,6 +206,24 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["setzeKontoAb", (a) => mietkontoAltbestand.setzeKontoAb(a, f.mv2.id, 1, { kontoAb: "2024-06-01" })],
     ["setzeMietkontoFuerMieter", (a) => mietkontoAltbestand.setzeMietkontoFuerMieter(a, f.mv2.id, 1, true)],
     ["setzeAbrechnungsVersand", (a) => abrechnungVersand.setzeAbrechnungsVersand(a, f.nebenkosten.id, 1, { versendetAm: "2025-01-01" })],
+    // Paket „nebenkosten“
+    ["erstelleNebenkostenabrechnung", (a) => nebenkosten.erstelleNebenkostenabrechnung(a, f.mv2.id, { jahr: "2023" })],
+    ["holeNebenkostenStand", (a) => nebenkostenStand.holeNebenkostenStand(a, f.nebenkosten.id)],
+    ["uebernimmKosten", (a) => nebenkosten.uebernimmKosten(a, f.nebenkosten.id, 1, { buchungen: [{ id: f.bu.id, an: "on", kostenart: "13" }] })],
+    ["aktualisiereNebenkosten", (a) => nebenkosten.aktualisiereNebenkosten(a, f.nebenkosten.id, 1)],
+    ["setzeNebenkostenPosten", (a) => nebenkosten.setzeNebenkostenPosten(a, f.nebenkosten.id, 1, { bezeichnung: "X", kostenart: "13", umlageschluessel: "DIREKT", gesamtbetrag: "1" })],
+    ["entferneNebenkostenPosten", (a) => nebenkosten.entferneNebenkostenPosten(a, f.nebenkosten.id, 1, "x")],
+    ["setzeNebenkostenVorauszahlungen", (a) => nebenkostenVorauszahlung.setzeNebenkostenVorauszahlungen(a, f.nebenkosten.id, 1, { grundlage: "SOLL" })],
+    ["uebernimmNeueVorauszahlung", (a) => nebenkostenVorauszahlung.uebernimmNeueVorauszahlung(a, f.nebenkosten.id, 1, { gueltigAb: "2025-03-01", betrag: "1" })],
+    ["holeHauskosten", (a) => hauskosten.holeHauskosten(a, f.hauskosten.id)],
+    ["holeHauskosten (Hülle)", (a) => hauskosten.holeHauskosten(a, f.hauskostenMisch.id)],
+    ["holeHauskostenStand", (a) => hauskosten.holeHauskostenStand(a, f.hauskosten.id)],
+    ["legeHauskostenAn", (a) => hauskosten.legeHauskostenAn(a, f.o2.id, { jahr: "2025" })],
+    ["legeHauskostenAn (Hülle)", (a) => hauskosten.legeHauskostenAn(a, b.eigen.o3.id, { jahr: "2025" })],
+    ["aendereHauskosten", (a) => hauskosten.aendereHauskosten(a, f.hauskostenMisch.id, 1, { jahr: "2024" })],
+    ["loescheHauskosten", (a) => hauskosten.loescheHauskosten(a, f.hauskosten.id)],
+    ["uebernimmHauskostenBuchungen", (a) => hauskosten.uebernimmHauskostenBuchungen(a, f.hauskostenMisch.id, 1, { buchungen: [{ id: f.buO3.id, an: "on", kostenart: "13" }] })],
+    ["erzeugeAbrechnungenAusHauskosten", (a) => hauskosten.erzeugeAbrechnungenAusHauskosten(a, f.hauskostenMisch.id)],
     ["vorschauMietzahlung", (a) => mietkontoSchreiben.vorschauMietzahlung(a, f.mv2.id, { datum: "2024-05-01", betrag: "1" })],
     ["mietbuchungenOhneMietverhaeltnis", (a) => mietkontoZuordnen.mietbuchungenOhneMietverhaeltnis(a, f.mv2.id)],
     ["ordneMietbuchungenZu", (a) => mietkontoZuordnen.ordneMietbuchungenZu(a, f.mv2.id)],
@@ -438,6 +461,9 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["holeWohnung (eigene Einheit in der Hülle)", (a) => wohnungen.holeWohnung(a, e.w3a.id)],
     ["listeSelbstnutzungen", (a) => selbstnutzungen.listeSelbstnutzungen(a)],
     ["listeMietrueckstaende", (a) => mietkonto.listeMietrueckstaende(a)],
+    ["nebenkostenFristen", (a) => nebenkostenFristen.nebenkostenFristen(a, new Date("2025-06-01"))],
+    ["listeHauskosten", (a) => hauskosten.listeHauskosten(a)],
+    ["listeHauskosten (fremdes Objekt: leer)", (a) => hauskosten.listeHauskosten(a, { wohnobjektId: b.fremd.o2.id })],
     ["mietkontenKurz (fremde Ids: leer)", (a) => mietkonto.mietkontenKurz(a, [b.fremd.mv2.id, b.eigen.mv1.id]).then((m) => [...m])],
     ["holeMietkontoEinstellungen", (a) => mietkonto.holeMietkontoEinstellungen(a)],
     ["listeSelbstnutzungen (fremde Einheit: leer)", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.fremd.w3b.id })],
@@ -585,6 +611,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "nutzer-regeln.ts": "reine Regeln",
   "uebergabe-gemeinsam.ts": "Hilfen der Übergabe-Dienste (Bereichsprüfung verlangeProtokollOrt), die oben über die Dienste geprüft werden",
   "konto.ts": "eigenes Konto (Passwort, zweiter Faktor): ohne Ort",
+  "nebenkosten-gemeinsam.ts": "Hilfen innerhalb der Nebenkosten-Dienste (Version, Ergebnis, Plan), die vorher den Bereich prüfen",
+  "nebenkosten-kontext.ts": "Ladehilfen der Nebenkosten-Dienste nach der Bereichsprüfung",
+  "nebenkosten-plan.ts": "Rechenhilfen der Nebenkosten-Dienste nach der Bereichsprüfung",
   "rechtliches.ts": "öffentliche Rechtsseiten: nur Betreiber-Angaben, ohne Ort",
 };
 
@@ -596,6 +625,10 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "mietstufen.ts:fuehreAlleMietenNach": "Worker, kein Akteur (SYSTEM)",
   "mietstufen.ts:gleicheStufenMitMietverhaeltnisAb": "Transaktionshilfe von legeMietverhaeltnisAn/aendereMietverhaeltnis (geprüft)",
   "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
+  "abrechnungs-posten.ts:angabenAus": "reine Umformung der Posten-Angaben (Paket „nebenkosten“)",
+  "mietstufen.ts:legeStufeInTx": "Transaktionshilfe von legeMietstufeAn und uebernimmNeueVorauszahlung (geprüft)",
+  "nebenkosten-stand.ts:kostenVorschlaege": "Ladehilfe von holeNebenkostenStand/uebernimmKosten nach der Bereichsprüfung",
+  "hauskosten.ts:hauskostenAusFormular": "reine Umformung der Formulardaten",
   "api-keys.ts:legeApiKeyAn": "eigener Key ohne Ort; der Key erbt die Einschränkung (Test in sicht-positiv.db.test.ts)",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt den Akteur (Einschränkung aus der Einladung, Test sicht-positiv)",
   "api-keys.ts:akteurAusApiKeyId": "erzeugt den Akteur aus dem Key der Upload-Adresse (wie pruefeApiKey)",

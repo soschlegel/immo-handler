@@ -36,7 +36,7 @@ async function fehlerVon(p: Promise<unknown>): Promise<unknown> {
   );
 }
 
-const summe = (xs: { betragCent: number }[]) => xs.reduce((s, x) => s + x.betragCent, 0);
+
 
 describe.skipIf(!hatTestDatenbank)("Nebenkostenabrechnung (Datenbank)", () => {
   const n = mitNutzern();

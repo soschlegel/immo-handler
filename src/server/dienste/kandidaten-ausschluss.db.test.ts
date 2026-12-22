@@ -23,6 +23,7 @@ import { legeGrundsteuerAn, listeGrundsteuer } from "./grundsteuer";
 import { legeKontaktAn } from "./kontakte";
 import { legeMietverhaeltnisAn, listeMietverhaeltnisse } from "./mietverhaeltnisse";
 import { holeMietkonto, listeMietrueckstaende, mietkontenKurz } from "./mietkonto";
+import { nebenkostenFristen } from "./nebenkosten-fristen";
 import { ladeSteuerReport } from "./steuer-report";
 import { suche } from "./suche";
 import { admin, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
@@ -36,6 +37,7 @@ async function legeObjektMitAllemAn(name: string, status?: string) {
   const mv = await legeMietverhaeltnisAn(editor, wohnung.id, {
     beginn: "2024-01-01",
     kaltmiete: "700",
+    nebenkostenVorauszahlung: "100",
     mieter: [{ name: `Mieter ${name}`, email: `mieter.${name.toLowerCase()}@example.com` }],
   });
   const buchung = await legeBuchungAn(editor, { wohnungId: wohnung.id, art: "EINNAHME", kategorie: "MIETE", betrag: "700", datum: "2025-03-01", beschreibung: `Miete ${name}` });
@@ -147,6 +149,8 @@ describe.skipIf(!hatTestDatenbank)("Kaufkandidaten bleiben aus den Auswertungen 
     expect((await listeMietrueckstaende(viewer)).map((r) => r.id)).toEqual([bestand.mv.id]);
     expect([...(await mietkontenKurz(viewer, [bestand.mv.id, kandidat.mv.id, verworfen.mv.id])).keys()]).toEqual([bestand.mv.id]);
     expect((await holeMietkonto(viewer, kandidat.mv.id)).konto).toBeNull();
+    // Paket „nebenkosten“: Fristen nur für den Bestand
+    expect((await nebenkostenFristen(viewer, new Date(Date.UTC(2026, 5, 1)))).map((f) => f.mietverhaeltnisId)).toEqual([bestand.mv.id]);
 
     // Die Suche findet Kandidaten, gekennzeichnet
     const treffer = (await suche(viewer, { q: "Kandidat" })).gruppen.find((g) => g.quelle === "wohnobjekte")?.treffer ?? [];

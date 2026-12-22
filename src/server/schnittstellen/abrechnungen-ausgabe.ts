@@ -31,6 +31,9 @@ interface AbrechnungRoh {
   co2AnteilVermieterProzent: { toString(): string } | null;
   co2AnteilVermieterCent: number | null;
   notiz: string | null;
+  personen?: number | null;
+  vorauszahlungGrundlage?: string | null;
+  vorauszahlungStufeId?: string | null;
 }
 
 export function abrechnungAus(a: AbrechnungRoh) {
@@ -57,6 +60,10 @@ export function abrechnungAus(a: AbrechnungRoh) {
     co2AnteilVermieterProzent: zahl(a.co2AnteilVermieterProzent),
     co2AnteilVermieterCent: a.co2AnteilVermieterCent,
     notiz: a.notiz,
+    // Paket „nebenkosten“
+    personen: a.personen ?? null,
+    vorauszahlungGrundlage: a.vorauszahlungGrundlage ?? null,
+    vorauszahlungStufeId: a.vorauszahlungStufeId ?? null,
   };
 }
 
@@ -88,6 +95,19 @@ export function abrechnungDetailAus(a: DetailRoh) {
       dokumentId: p.dokumentId,
       steuerermaessigung: p.steuerermaessigung ?? null,
       lohnanteilCent: p.lohnanteilCent ?? null,
+      // Paket „nebenkosten“: Angaben und Herkunft (nur lesen: buchungId, hauskostenpostenId, grundlagePostenId)
+      kostenart: p.kostenart,
+      umlageschluessel: p.umlageschluessel,
+      gesamtbetragCent: p.gesamtbetragCent,
+      anteilZaehler: zahl(p.anteilZaehler),
+      anteilNenner: zahl(p.anteilNenner),
+      aufteilung: p.aufteilung,
+      zeitZaehler: zahl(p.zeitZaehler),
+      zeitNenner: zahl(p.zeitNenner),
+      aufteilungVermerk: p.aufteilungVermerk,
+      buchungId: p.buchungId,
+      hauskostenpostenId: p.hauskostenpostenId,
+      grundlagePostenId: p.grundlagePostenId,
     })),
     dokumente: a.dokumente.map((d) => ({
       id: d.id,
