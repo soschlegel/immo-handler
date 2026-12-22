@@ -34,6 +34,8 @@
 // 16. texterkennung, ki, gmail: Automatik nicht eingerichtet (möglich, nicht nötig). Nur Administratoren.
 // 17. mitteilungen: Die Person hat auf keinem Gerät Mitteilungen eingeschaltet (empfohlen; entfällt, wenn die
 //     Installation Mitteilungen ausgeschaltet hat).
+// 18. kontoauszug (Paket „konto“): Die Person darf buchen, es gibt Einheiten im Bestand, aber sie hat noch keinen
+//     Kontoauszug eingelesen (möglich, nicht nötig).
 
 import { plusJahre } from "@/lib/datum";
 import { GANZ } from "@/lib/eigentum";
@@ -393,6 +395,18 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
     finde: (d) =>
       d.mitteilungen && (d.mitteilungen.geraete === 0 || !d.mitteilungen.eingeschaltet)
         ? [einstellung("mitteilungen", "Einstellungen › Erinnerungen", "/einstellungen/erinnerungen#geraete")]
+        : [],
+  },
+  {
+    id: "kontoauszug",
+    bereich: "mietkonto",
+    titel: "Noch kein Kontoauszug eingelesen",
+    erledigt: "Kontoauszug eingelesen",
+    wichtigkeit: "moeglich",
+    nutzen: "Aus einem Kontoauszug (CSV der Bank) bucht die App Mieten, Darlehensraten, Hausgeld und Grundsteuer und legt den Rest zur Prüfung vor.",
+    finde: (d) =>
+      d.kontoauszug && d.kontoauszug.importe === 0 && d.einheiten.length > 0
+        ? [einstellung("kontoauszug", "Finanzen › Kontoabgleich", "/finanzen/kontoabgleich")]
         : [],
   },
 ];

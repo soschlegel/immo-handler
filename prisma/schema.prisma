@@ -2030,3 +2030,146 @@ model EinrichtungAusblendung {
 
   @@unique([nutzerId, schluessel])
 }
+
+// ---------------------------------------------------------------------------
+// Kontoabgleich (Paket „konto“): Umsätze aus einer CSV-Datei der Bank, ohne Bankzugang. Die Datei selbst wird nicht
+// gespeichert. IBANs nur als keyed Hash (HMAC mit Schlüssel der Installation) plus Maske (Ländercode, letzte vier
+// Stellen). Ohne Fremdschlüssel auf Nutzer und Stammdaten: verwaiste Einträge räumt die Wartung auf.
+// ---------------------------------------------------------------------------
+
+enum KontoumsatzStatus {
+  OFFEN
+  GEBUCHT
+  VERKNUEPFT
+  UEBERGANGEN
+}
+
+enum KontoZuordnungArt {
+  MIETVERHAELTNIS
+  DARLEHEN
+  HAUSGELD
+  GRUNDSTEUER
+}
+
+enum KontoRegelArt {
+  GEGENSEITE
+  IBAN
+  STICHWORT
+}
+
+/// Protokoll eines eingelesenen Kontoauszugs (je Person): Dateiname, Hash der Datei, Zahlen, Zeitraum.
+model Kontoimport {
+  id          String    @id @default(cuid())
+  nutzerId    String
+  dateiname   String
+  dateiSha256 String
+  /// eigenes Konto laut Datei, maskiert (z. B. „DE…5030“)
+  kontoMaske  String?
+  zeilen      Int
+  vonDatum    DateTime? @db.Date
+  bisDatum    DateTime? @db.Date
+  gebucht     Int       @default(0)
+  bekannt     Int       @default(0)
+  pruefung    Int       @default(0)
+  uebergangen Int       @default(0)
+  fehlerhaft  Int       @default(0)
+  erstelltAm  DateTime  @default(now())
+
+  umsaetze Kontoumsatz[]
+
+  @@index([nutzerId, erstelltAm])
+}
+
+/// Ein Umsatz eines Imports. Erledigt (gebucht, verknüpft, übergangen): nur Fingerabdruck, Datum, Betrag, Status,
+/// Buchungen (bei Hausgeld zusätzlich Einheit und Rücklagenanteil für den Steuer-Report). Offen zusätzlich Vorschlag,
+/// Gegenseite, Verwendungszweck und IBAN (Hash, Maske) – gelöscht bei Erledigung, spätestens nach 90 Tagen.
+model Kontoumsatz {
+  id               String            @id @default(cuid())
+  importId         String
+  nutzerId         String
+  /// HMAC über Konto, Datum, Betrag, Gegen-IBAN, Verwendungszweck und laufende Nummer gleicher Zeilen
+  fingerabdruck    String            @unique
+  datum            DateTime          @db.Date
+  /// positiv = Eingang, negativ = Ausgang
+  betragCent       Int
+  status           KontoumsatzStatus
+  /// beim Einlesen ohne Rückfrage gebucht (sicherer Treffer)
+  automatisch      Boolean           @default(false)
+  /// angelegte bzw. verknüpfte Buchungen (ohne Fremdschlüssel)
+  buchungIds       String[]
+  /// Vorschlag (Art, Ziel-Ids, Zahlen, Codes der Begründung); bei Erledigung auf Art und Ziel gekürzt
+  vorschlag        Json?
+  gegenseite       String?
+  verwendungszweck String?
+  ibanHash         String?
+  ibanMaske        String?
+  gegenseiteHash   String?
+  /// Hausgeld laut Kontoauszug: Einheit und Rücklagenanteil (vorläufige Zuführung im Steuer-Report)
+  wohnungId        String?
+  ruecklageCent    Int?
+  erledigtAm       DateTime?
+  inhaltGeloeschtAm DateTime?
+  erstelltAm       DateTime          @default(now())
+
+  import Kontoimport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@index([nutzerId, status])
+  @@index([importId])
+  @@index([wohnungId])
+  @@index([status, erstelltAm])
+}
+
+/// Gemerkte Zuordnung aus einer bestätigten Buchung (bzw. von Hand): IBAN (Hash) und/oder Schlüssel (Vertragsnummer,
+/// Kassenzeichen, Darlehensnummer) → Mietverhältnis, Darlehen oder Einheit. Genau ein fachlicher Ort
+/// (wohnobjektId | wohnungId) für die Sicht; „gültig bis“ beim Auszug.
+model KontoZuordnung {
+  id                String            @id @default(cuid())
+  art               KontoZuordnungArt
+  ibanHash          String?
+  ibanMaske         String?
+  schluessel        String?
+  wohnobjektId      String?
+  wohnungId         String?
+  mietverhaeltnisId String?
+  darlehenId        String?
+  /// Hausgeld: zuletzt bestätigter Betrag (Hausgeld + Rücklage)
+  betragCent        Int?
+  gueltigBis        DateTime?         @db.Date
+  erstelltVon       String
+  erstelltAm        DateTime          @default(now())
+  geaendertAm       DateTime          @updatedAt
+
+  @@index([ibanHash])
+  @@index([art, schluessel])
+  @@index([wohnobjektId])
+  @@index([wohnungId])
+  @@index([mietverhaeltnisId])
+  @@index([darlehenId])
+}
+
+/// Regel „nicht buchen“ einer Person: Gegenseite (Hash), IBAN (Hash) oder Stichwort im Verwendungszweck.
+model KontoRegel {
+  id         String        @id @default(cuid())
+  nutzerId   String
+  art        KontoRegelArt
+  wertHash   String?
+  stichwort  String?
+  /// Anzeige ohne Klartext Dritter (z. B. „DE…2051“, „Er… (Name)“)
+  anzeige    String
+  erstelltAm DateTime      @default(now())
+
+  @@index([nutzerId])
+}
+
+/// Spaltenzuordnung je Person und Kopfzeile (Profil), von Hand gewählt.
+model KontoProfil {
+  id          String   @id @default(cuid())
+  nutzerId    String
+  signatur    String
+  zuordnung   Json
+  formate     Json?
+  erstelltAm  DateTime @default(now())
+  geaendertAm DateTime @updatedAt
+
+  @@unique([nutzerId, signatur])
+}

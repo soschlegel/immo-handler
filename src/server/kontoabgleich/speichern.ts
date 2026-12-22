@@ -1,0 +1,19 @@
+// Was vom Vorschlag eines erledigten Umsatzes bleibt (Paket „konto“): Art und Ziel-Ids mit Zahlen, keine Begründung,
+// keine Werte aus dem Verwendungszweck (Vertragsnummer, Kassenzeichen). Für offene Umsätze nach 90 Tagen dasselbe
+// plus der Code „inhalt_geloescht“.
+
+import type { Vorschlag, Ziel } from "@/lib/kontoabgleich/typen";
+
+const ZAHLEN: (keyof Ziel)[] = ["zinsCent", "tilgungCent", "saldoCent", "ruecklageCent", "hausgeldCent", "jahr", "monat", "mieteCent", "nachzahlungCent", "kategorie"];
+const IDS: (keyof Ziel)[] = ["mietverhaeltnisId", "darlehenId", "wohnungId", "wohnobjektId", "abrechnungId"];
+
+export function gekuerzterVorschlag(v: Vorschlag): Vorschlag {
+  const ziel: Ziel = {};
+  for (const k of [...IDS, ...ZAHLEN]) if (v.ziel[k] !== undefined) (ziel as Record<string, unknown>)[k] = v.ziel[k];
+  return { art: v.art, sicher: v.sicher, ziel, gruende: [] };
+}
+
+/** Offener Vorschlag nach Ablauf der Frist: gekürzt, Begründung „Angaben gelöscht“. */
+export function vorschlagOhneInhalt(v: Vorschlag): Vorschlag {
+  return { ...gekuerzterVorschlag(v), sicher: false, gruende: [{ code: "inhalt_geloescht" }], vorhandene: v.vorhandene };
+}

@@ -13,7 +13,7 @@ import { verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
-import { db } from "@/server/db";
+import { db, type Tx } from "@/server/db";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { ladeMvImBestand, MELDUNG_KANDIDAT, MV_UNBEKANNT } from "@/server/mietkonto/mv";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -58,47 +58,65 @@ export async function erfasseMietzahlung(akteur: Akteur, mietverhaeltnisId: stri
   await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
   await ladeMvImBestand(db, mietverhaeltnisId);
   const teile = await aufteilung(mietverhaeltnisId, daten.betrag);
-  return db.$transaction(async (tx) => {
-    const mv = await ladeMvImBestand(tx, mietverhaeltnisId);
-    const beschreibung = daten.beschreibung ?? "Mietzahlung";
-    const posten = [
-      { kategorie: "MIETE" as const, betragCent: teile.mieteCent },
-      { kategorie: "NEBENKOSTEN_VORAUSZAHLUNG" as const, betragCent: teile.vorauszahlungCent },
-    ].filter((t) => t.betragCent > 0);
-    const buchungen = [];
-    for (const t of posten) {
-      const b = await tx.buchung.create({
-        data: {
-          wohnungId: mv.wohnungId,
-          mietverhaeltnisId,
-          art: "EINNAHME",
-          kategorie: t.kategorie,
-          betragCent: t.betragCent,
-          datum: daten.datum,
-          beschreibung,
-          steuerrelevant: steuerrelevantVorgabe(t.kategorie),
-        },
-      });
-      await auditEintrag(tx, akteur, "anlegen", "Buchung", b.id, {
-        wohnungId: mv.wohnungId,
-        art: b.art,
-        kategorie: b.kategorie,
-        betragCent: b.betragCent,
-        quelle: "mietzahlung",
-      });
-      buchungen.push(b);
-    }
-    await auditEintrag(tx, akteur, "mietzahlung", "Mietverhaeltnis", mietverhaeltnisId, {
-      datum: formatiereDatum(daten.datum),
-      betragCent: daten.betrag,
-      mieteCent: teile.mieteCent,
-      vorauszahlungCent: teile.vorauszahlungCent,
-      monate: teile.monate.map((m) => m.schluessel),
-      buchungen: buchungen.map((b) => b.id),
-    });
-    return { buchungen, ...teile };
-  });
+  return db.$transaction((tx) => bucheMietzahlungInTx(tx, akteur, mietverhaeltnisId, daten, teile));
 }
+
+/**
+ * Mietzahlung in der Transaktion des Aufrufers (Paket „konto“: Kontoabgleich). Rechte und Bestand prüft der Aufrufer
+ * vorher; `teile` aus `aufteilungFuerMietzahlung`. `herkunft` geht in die AuditLog-Einträge (z. B. Import-Id).
+ */
+export async function bucheMietzahlungInTx(
+  tx: Tx,
+  akteur: Akteur,
+  mietverhaeltnisId: string,
+  daten: { datum: Date; betrag: number; beschreibung: string | null },
+  teile: Awaited<ReturnType<typeof aufteilung>>,
+  herkunft?: Record<string, string>,
+) {
+  const mv = await ladeMvImBestand(tx, mietverhaeltnisId);
+  const beschreibung = daten.beschreibung ?? "Mietzahlung";
+  const posten = [
+    { kategorie: "MIETE" as const, betragCent: teile.mieteCent },
+    { kategorie: "NEBENKOSTEN_VORAUSZAHLUNG" as const, betragCent: teile.vorauszahlungCent },
+  ].filter((t) => t.betragCent > 0);
+  const buchungen = [];
+  for (const t of posten) {
+    const b = await tx.buchung.create({
+      data: {
+        wohnungId: mv.wohnungId,
+        mietverhaeltnisId,
+        art: "EINNAHME",
+        kategorie: t.kategorie,
+        betragCent: t.betragCent,
+        datum: daten.datum,
+        beschreibung,
+        steuerrelevant: steuerrelevantVorgabe(t.kategorie),
+      },
+    });
+    await auditEintrag(tx, akteur, "anlegen", "Buchung", b.id, {
+      wohnungId: mv.wohnungId,
+      art: b.art,
+      kategorie: b.kategorie,
+      betragCent: b.betragCent,
+      quelle: "mietzahlung",
+      ...herkunft,
+    });
+    buchungen.push(b);
+  }
+  await auditEintrag(tx, akteur, "mietzahlung", "Mietverhaeltnis", mietverhaeltnisId, {
+    datum: formatiereDatum(daten.datum),
+    betragCent: daten.betrag,
+    mieteCent: teile.mieteCent,
+    vorauszahlungCent: teile.vorauszahlungCent,
+    monate: teile.monate.map((m) => m.schluessel),
+    buchungen: buchungen.map((b) => b.id),
+    ...herkunft,
+  });
+  return { buchungen, ...teile };
+}
+
+/** Aufteilung einer Mietzahlung zum heutigen Kontostand (Paket „konto“; Rechte prüft der Aufrufer). */
+export const aufteilungFuerMietzahlung = aufteilung;
 
 // ---------------------------------------------------------------------------
 // Monats-Anpassung

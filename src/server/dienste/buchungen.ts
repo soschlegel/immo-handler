@@ -101,7 +101,7 @@ function zuPrisma(daten: BuchungDaten) {
  * Legt eine geprüfte Buchung in der Transaktion des Aufrufers an (Paket „beleg“: auch mit einem eben abgelegten Beleg).
  * Rechte am Ort prüft der Aufrufer vorher (`verlangeFinanzOrt`).
  */
-export async function legeBuchungAnInTx(tx: Tx, akteur: Akteur, ort: FinanzOrt, daten: BuchungDaten) {
+export async function legeBuchungAnInTx(tx: Tx, akteur: Akteur, ort: FinanzOrt, daten: BuchungDaten, herkunft?: Record<string, string>) {
   await pruefeFinanzOrt(tx, ort);
   await pruefeBezuege(tx, ort, daten);
   const b = await tx.buchung.create({ data: { ...zuPrisma(daten), ...finanzOrtFelder(ort) } });
@@ -111,6 +111,7 @@ export async function legeBuchungAnInTx(tx: Tx, akteur: Akteur, ort: FinanzOrt, 
     kategorie: b.kategorie,
     betragCent: b.betragCent,
     ...(b.dokumentId ? { dokumentId: b.dokumentId } : {}),
+    ...herkunft,
   });
   return b;
 }

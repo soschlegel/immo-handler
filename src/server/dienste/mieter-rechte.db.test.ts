@@ -98,12 +98,15 @@ import * as wohnungen from "./wohnungen";
 import * as zaehler from "./zaehler";
 import * as zaehlerstaende from "./zaehlerstaende";
 import * as zugang from "./zugang";
+import * as kontoabgleich from "./kontoabgleich";
+import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
+import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
 /** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
 const SCHREIBEND =
-  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere|buche)/;
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere|buche|importiere|verknuepfe|uebergehe|nimm)/;
 
 describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
   const n = mitNutzern();
@@ -172,6 +175,14 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const protokoll = await db.dokument.create({
       data: { titel: "Protokoll", kategorie: "PROTOKOLL", wohnobjektId: kid, dateiname: "p.txt", mimeTyp: "text/plain", groesse: 1, sha256: "5".repeat(64) },
     });
+    // Paket „konto“: ein offener Umsatz und eine Zuordnung des Admins
+    const kImport = await db.kontoimport.create({ data: { nutzerId: n.admin.id, dateiname: "k.csv", dateiSha256: "0", zeilen: 1 } });
+    const kUmsatz = await db.kontoumsatz.create({
+      data: { importId: kImport.id, nutzerId: n.admin.id, fingerabdruck: "fp-mieter", datum: new Date("2026-01-01"), betragCent: 100, status: "OFFEN", vorschlag: { art: "UNBEKANNT", sicher: false, ziel: {}, gruende: [] } },
+    });
+    const kZuordnung = await db.kontoZuordnung.create({ data: { art: "HAUSGELD", schluessel: "1", wohnungId: b.wohnungA.id, erstelltVon: n.admin.id } });
+    const kRegel = await db.kontoRegel.create({ data: { nutzerId: n.admin.id, art: "STICHWORT", stichwort: "Zins", anzeige: "Zins" } });
+    const kDatei = new TextEncoder().encode("Datum;Betrag\n01.01.2026;1,00\n");
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
     const datei = { name: "x.txt", inhalt: new TextEncoder().encode("hallo") };
@@ -567,6 +578,20 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeUnterlagenHinweis", (a) => unterlagenHinweise.holeUnterlagenHinweis(a, hinweis.id)],
       ["setzeHinweisStatus", (a) => unterlagenHinweise.setzeHinweisStatus(a, hinweis.id, 1, { status: "GELESEN" })],
       ["uebernimmHinweisInSzenario", (a) => unterlagenHinweise.uebernimmHinweisInSzenario(a, hinweis.id, { szenarioId: kand.szenario.id, ziel: "sonstige", szenarioVersion: 1 })],
+      ["importiereKontoauszug", (a) => kontoabgleich.importiereKontoauszug(a, { dateiname: "k.csv", inhalt: kDatei })],
+      ["listeKontoimporte", (a) => kontoabgleich.listeKontoimporte(a)],
+      ["holeKontoimport", (a) => kontoabgleich.holeKontoimport(a, kImport.id)],
+      ["listeKontoVorschlaege", (a) => kontoabgleichPruefliste.listeKontoVorschlaege(a)],
+      ["bestaetigeKontoVorschlag", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, kUmsatz.id, {})],
+      ["bestaetigeKontoVorschlaege", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlaege(a, [kUmsatz.id], false)],
+      ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, kUmsatz.id, {})],
+      ["uebergeheKontoumsatz", (a) => kontoabgleichPruefliste.uebergeheKontoumsatz(a, kUmsatz.id, {})],
+      ["nimmKontoumsatzZurueck", (a) => kontoabgleichPruefliste.nimmKontoumsatzZurueck(a, kUmsatz.id)],
+      ["listeKontoZuordnungen", (a) => kontoabgleichZuordnungen.listeKontoZuordnungen(a)],
+      ["legeKontoZuordnungAn", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "HAUSGELD", wohnungId: b.wohnungA.id, schluessel: "2" })],
+      ["loescheKontoZuordnung", (a) => kontoabgleichZuordnungen.loescheKontoZuordnung(a, kZuordnung.id)],
+      ["listeKontoRegeln", (a) => kontoabgleichZuordnungen.listeKontoRegeln(a)],
+      ["loescheKontoRegel", (a) => kontoabgleichZuordnungen.loescheKontoRegel(a, kRegel.id)],
     ];
     return { m, aufrufe };
   }
@@ -702,6 +727,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "vertraege.ts:leseVertragsFilter": "reine Eingabeprüfung",
   "zaehlerstaende.ts:sperreZaehler": "Transaktionshilfe",
   "zugang.ts:schreibeZugang": "Transaktionshilfe von setzeZugang und ladeEin (nur ADMIN, geprüft)",
+  "mietkonto-schreiben.ts:bucheMietzahlungInTx": "Transaktionshilfe von erfasseMietzahlung und dem Kontoabgleich (beide prüfen vorher)",
 };
 
 /** Exportierte Funktionen einer Datei (`export [async] function name` und `export const name = [async] (`). */

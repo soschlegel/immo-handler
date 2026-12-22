@@ -85,6 +85,8 @@ export interface EinrichtungsDaten {
   automatik: { texterkennung: boolean; ki: boolean; gmail: boolean } | null;
   /** Mitteilungen der Person; null, wenn die Installation sie ausgeschaltet hat */
   mitteilungen: { geraete: number; eingeschaltet: boolean } | null;
+  /** Paket „konto“: eigene Kontoauszug-Importe (null = die Person darf nicht buchen) */
+  kontoauszug?: { importe: number } | null;
 }
 
 export type EintragArt = "wohnobjekt" | "wohnung" | "mietverhaeltnis" | "zaehler" | "einstellung";

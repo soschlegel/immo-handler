@@ -10,8 +10,11 @@
 //    vor einer Selbstnutzung). Nur wenn es größer 0 ist, wird eine Zuführung abgezogen.
 // 2. Nennt die Hausgeld-Abrechnung dieses Jahres die Zuführung zur Rücklage (Anteil der Einheit), wird sie abgezogen
 //    (Quelle „abrechnung“). Sonst gilt, falls eingetragen, die geplante Zuführung laut Wirtschaftsplan als vorläufiger
-//    Wert (Quelle „plan“, Hinweis „vorläufig“). Fehlt beides, rechnet der Report **nicht** mit 0: Quelle „unbekannt“,
-//    das Hausgeld steht vorläufig voll als Ausgabe, der Report zeigt einen deutlichen Hinweis.
+//    Wert (Quelle „plan“, Hinweis „vorläufig“). Fehlt auch er, gilt die Summe der Rücklagenanteile, die die
+//    Hausverwaltung im Verwendungszweck der Hausgeld-Zahlungen nennt (Paket „konto“: Kontoabgleich; Quelle
+//    „kontoauszug“, ebenfalls vorläufig; ein von Hand eingetragener Wirtschaftsplan-Wert hat Vorrang). Fehlt alles,
+//    rechnet der Report **nicht** mit 0: Quelle „unbekannt“, das Hausgeld steht vorläufig voll als Ausgabe, der Report
+//    zeigt einen deutlichen Hinweis. Beispiel Kontoauszug: zwölf Zahlungen mit „Ruecklage 203,44“ → 2.441,28 €.
 //    Beispiel: Hausgeld 12 × 310,00 € = 3.720,00 €, Zuführung laut Abrechnung 780,00 € → Hausgeld ohne Rücklage
 //    2.940,00 €.
 // 3. Aus der Rücklage bezahlte Erhaltungsmaßnahmen (Anteil der Einheit laut Abrechnung dieses Jahres) werden im Jahr
@@ -30,9 +33,16 @@ export interface HausgeldAngabe {
   planCent: number | null;
   /** für das Ändern im Report (`baseVersion`); fehlt = 1 */
   planVersion?: number | null;
+  /** Paket „konto“: Summe der Rücklagenanteile aus den Hausgeld-Zahlungen laut Kontoauszug im Jahr (null = keine) */
+  kontoauszugCent?: number | null;
 }
 
-export type RuecklageQuelle = "abrechnung" | "plan" | "unbekannt" | "ohne";
+export type RuecklageQuelle = "abrechnung" | "plan" | "kontoauszug" | "unbekannt" | "ohne";
+
+/** Vorläufige Quellen (Hinweis im Report, Prüfpunkt „vorläufig“). */
+export function istVorlaeufig(q: RuecklageQuelle): boolean {
+  return q === "plan" || q === "kontoauszug";
+}
 
 export interface RuecklageErgebnis {
   quelle: RuecklageQuelle;
@@ -53,6 +63,9 @@ export function ruecklageFuer(hausgeldCent: number, a: HausgeldAngabe | undefine
   }
   if (a && a.planCent !== null) {
     return { quelle: "plan", abzugCent: a.planCent, entnahmeCent, hoeherAlsHausgeld: a.planCent > hausgeldCent };
+  }
+  if (a && a.kontoauszugCent !== null && a.kontoauszugCent !== undefined) {
+    return { quelle: "kontoauszug", abzugCent: a.kontoauszugCent, entnahmeCent, hoeherAlsHausgeld: a.kontoauszugCent > hausgeldCent };
   }
   return { quelle: "unbekannt", abzugCent: 0, entnahmeCent, hoeherAlsHausgeld: false };
 }

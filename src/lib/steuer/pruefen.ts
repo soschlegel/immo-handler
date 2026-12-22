@@ -120,12 +120,15 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
     const titel = titelWohnung.get(wohnungId) ?? "";
     if (r.quelle === "unbekannt") {
       punkte.push({ art: "ruecklageUnbekannt", ...ort, titel, text: MELDUNG_RUECKLAGE_UNBEKANNT, fundstelle: FUNDSTELLE.ruecklage, jahr: e.jahr, plan: null });
-    } else if (r.quelle === "plan") {
+    } else if (r.quelle === "plan" || r.quelle === "kontoauszug") {
       punkte.push({
         art: "ruecklageVorlaeufig",
         ...ort,
         titel,
-        text: "Zuführung zur Rücklage vorläufig laut Wirtschaftsplan abgezogen – sobald die Hausgeld-Abrechnung vorliegt, bitte ihre Zahlen eintragen.",
+        text:
+          r.quelle === "plan"
+            ? "Zuführung zur Rücklage vorläufig laut Wirtschaftsplan abgezogen – sobald die Hausgeld-Abrechnung vorliegt, bitte ihre Zahlen eintragen."
+            : "Zuführung zur Rücklage vorläufig aus den Hausgeld-Zahlungen laut Kontoauszug abgezogen – sobald die Hausgeld-Abrechnung vorliegt, bitte ihre Zahlen eintragen.",
         fundstelle: FUNDSTELLE.ruecklage,
         jahr: e.jahr,
         plan: planJe.get(wohnungId) ?? null,

@@ -27,6 +27,7 @@ import { hundertstelQm } from "@/lib/flaeche";
 import { mietvergleichImJahr } from "@/lib/steuer/mietvergleich";
 import { spanneAus } from "@/lib/mietrecht/vergleichsmiete";
 import { jahrBereich } from "./buchung-filter";
+import { ruecklageAusKontoauszug } from "@/server/kontoabgleich/ruecklage";
 
 function verlangeWebLesen(akteur: Akteur) {
   verlangeLesen(akteur);
@@ -139,6 +140,8 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
     angaben.set(wohnungId, { wohnungId, abrechnungId: null, zufuehrungCent: null, entnahmeCent: null, planId: null, planCent: null }).get(wohnungId)!;
   for (const a of hausgeld) Object.assign(angabe(a.wohnungId), { abrechnungId: a.id, zufuehrungCent: a.ruecklageZufuehrungCent, entnahmeCent: a.ruecklageEntnahmeCent });
   for (const p of plaene) Object.assign(angabe(p.wohnungId), { planId: p.id, planCent: p.zufuehrungCent, planVersion: p.version });
+  // Paket „konto“: Rücklagenanteile aus den Hausgeld-Zahlungen laut Kontoauszug (vorläufig, nach dem Wirtschaftsplan)
+  for (const [wohnungId, cent] of await ruecklageAusKontoauszug(wohnungen.map((w) => w.id), jahr)) angabe(wohnungId).kontoauszugCent = cent;
   return berechneSteuerReport({
     jahr,
     buchungen: buchungen.map(({ dokument, ...b }) => ({ ...b, beleg: dokument })),

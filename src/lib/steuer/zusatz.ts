@@ -121,19 +121,24 @@ export function zusatzZeilen(e: ZusatzEingabe): ZusatzErgebnis {
     const r = ruecklageFuer(hausgeld, a);
     ruecklage.set(wohnungId, r);
     const ort = { wohnungId, wohnobjektId: null };
-    if ((r.quelle === "abrechnung" || r.quelle === "plan") && r.abzugCent !== 0) {
+    if ((r.quelle === "abrechnung" || r.quelle === "plan" || r.quelle === "kontoauszug") && r.abzugCent !== 0) {
       const plan = r.quelle === "plan";
+      const konto = r.quelle === "kontoauszug";
       zeile({
         id: `ruecklage-zufuehrung:${wohnungId}`,
         art: "ruecklageZufuehrung",
         rubrik: "LAUFENDE_KOSTEN",
-        text: plan ? "abzüglich Zuführung zur Erhaltungsrücklage (vorläufig laut Wirtschaftsplan)" : "abzüglich Zuführung zur Erhaltungsrücklage",
+        text: plan
+          ? "abzüglich Zuführung zur Erhaltungsrücklage (vorläufig laut Wirtschaftsplan)"
+          : konto
+            ? "abzüglich Zuführung zur Erhaltungsrücklage (vorläufig aus den Hausgeld-Zahlungen laut Kontoauszug)"
+            : "abzüglich Zuführung zur Erhaltungsrücklage",
         vollCent: -r.abzugCent,
-        soGerechnet: `Hausgeld ${euroText(hausgeld)} − Zuführung ${euroText(r.abzugCent)} ${plan ? "laut Wirtschaftsplan" : "laut Hausgeld-Abrechnung"} = ${euroText(hausgeld - r.abzugCent)} (BFH, Urteil vom 14.01.2025, IX R 19/24)`,
+        soGerechnet: `Hausgeld ${euroText(hausgeld)} − Zuführung ${euroText(r.abzugCent)} ${plan ? "laut Wirtschaftsplan" : konto ? "aus den Hausgeld-Zahlungen laut Kontoauszug" : "laut Hausgeld-Abrechnung"} = ${euroText(hausgeld - r.abzugCent)} (BFH, Urteil vom 14.01.2025, IX R 19/24)`,
         ...ort,
-        verweis: plan ? (a?.planId ? { art: "ruecklagenplan", id: a.planId } : null) : a?.abrechnungId ? { art: "abrechnung", id: a.abrechnungId } : null,
+        verweis: plan ? (a?.planId ? { art: "ruecklagenplan", id: a.planId } : null) : konto ? null : a?.abrechnungId ? { art: "abrechnung", id: a.abrechnungId } : null,
         beleg: null,
-        vorlaeufig: plan,
+        vorlaeufig: plan || konto,
       });
     }
     if (r.entnahmeCent !== null && r.entnahmeCent > 0) {

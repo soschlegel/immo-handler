@@ -102,6 +102,9 @@ import * as wohnungen from "./wohnungen";
 import * as zaehler from "./zaehler";
 import * as zaehlerstaende from "./zaehlerstaende";
 import * as zugang from "./zugang";
+import * as kontoabgleich from "./kontoabgleich";
+import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
+import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
@@ -112,6 +115,14 @@ const mappe = (bereich: { art: "gesamt" } | { art: "wohnobjekt" | "wohnung"; id:
 
 /** Paket „erinnerungen“: Hinweis und Gerät des Admins (im Aufbau angelegt). */
 const fremdeErinnerung = { erinnerungId: "", geraetId: "" };
+
+/** Paket „konto“: Import, Umsatz, Zuordnung und Regel des Admins; ein eigener Umsatz Ernas mit fremdem Ziel. */
+const konto = { importId: "", umsatzId: "", zuordnungId: "", regelId: "", ernaUmsatzId: "", ernaAusgangId: "" };
+const KONTO_IBAN_FREMD = "DE02120300000000202051";
+const kontoDatei = () =>
+  new TextEncoder().encode(
+    "Buchungsdatum;Empfaenger;Verwendungszweck;Betrag;IBAN\n01.12.2026;Paul Zahler;Miete;900,00;DE02120300000000202051\n01.12.2026;Paul Zahler;99.1-12.26 Hausgeld 500,00;-500,00;DE02100500000054540402\n",
+  );
 
 /** Zugriffe auf Fremdes: müssen abgelehnt werden (404, 403 oder 400). */
 function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
@@ -468,6 +479,20 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["markiereErinnerungGelesen (fremde Person)", (a) => erinnerungen.markiereErinnerungGelesen(a, fremdeErinnerung.erinnerungId)],
     ["entferneGeraet (fremde Person)", (a) => erinnerungenGeraete.entferneGeraet(a, fremdeErinnerung.geraetId)],
     ["setzeMitteilungenErlaubt", (a) => erinnerungenGeraete.setzeMitteilungenErlaubt(a, false)],
+    // Paket „konto“: fremde Importe, Umsätze, Regeln gibt es nicht; fremde Ziele lassen sich nicht wählen
+    ["holeKontoimport", (a) => kontoabgleich.holeKontoimport(a, konto.importId)],
+    ["bestaetigeKontoVorschlag", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.umsatzId, {})],
+    ["bestaetigeKontoVorschlag (eigener Umsatz, fremdes Mietverhältnis)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaUmsatzId, {})],
+    ["bestaetigeKontoVorschlag (andere Zuordnung an fremder Einheit)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaUmsatzId, { zuordnung: { art: "BUCHUNG", wohnungId: f.w2.id, kategorie: "SONSTIGE" } })],
+    ["bestaetigeKontoVorschlag (fremdes Darlehen)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaAusgangId, { zuordnung: { art: "DARLEHEN", darlehenId: f.dl.id, zins: "1", tilgung: "8,99" } })],
+    ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, konto.umsatzId, {})],
+    ["uebergeheKontoumsatz", (a) => kontoabgleichPruefliste.uebergeheKontoumsatz(a, konto.umsatzId, {})],
+    ["nimmKontoumsatzZurueck", (a) => kontoabgleichPruefliste.nimmKontoumsatzZurueck(a, konto.umsatzId)],
+    ["legeKontoZuordnungAn (fremdes Mietverhältnis)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "MIETVERHAELTNIS", mietverhaeltnisId: f.mv2.id, iban: KONTO_IBAN_FREMD })],
+    ["legeKontoZuordnungAn (fremdes Darlehen)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "DARLEHEN", darlehenId: f.dl.id, iban: KONTO_IBAN_FREMD })],
+    ["legeKontoZuordnungAn (fremde Einheit)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "HAUSGELD", wohnungId: f.w2.id, schluessel: "1" })],
+    ["loescheKontoZuordnung", (a) => kontoabgleichZuordnungen.loescheKontoZuordnung(a, konto.zuordnungId)],
+    ["loescheKontoRegel", (a) => kontoabgleichZuordnungen.loescheKontoRegel(a, konto.regelId)],
   ];
 }
 
@@ -475,6 +500,13 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
 function listenAufrufe(b: Pruefbestand): Aufruf[] {
   const e = b.eigen;
   return [
+    // Paket „konto“: Einlesen bucht nichts an fremden Orten und schlägt nichts Fremdes vor (Admin hat die IBAN am
+    // fremden Mietverhältnis gemerkt); danach die eigenen Listen
+    ["importiereKontoauszug", (a) => kontoabgleich.importiereKontoauszug(a, { dateiname: "k.csv", inhalt: kontoDatei() })],
+    ["listeKontoVorschlaege", (a) => kontoabgleichPruefliste.listeKontoVorschlaege(a)],
+    ["listeKontoimporte", (a) => kontoabgleich.listeKontoimporte(a)],
+    ["listeKontoZuordnungen", (a) => kontoabgleichZuordnungen.listeKontoZuordnungen(a)],
+    ["listeKontoRegeln", (a) => kontoabgleichZuordnungen.listeKontoRegeln(a)],
     ["listeHausverwaltungen", (a) => hausverwaltungen.listeHausverwaltungen(a)],
     ["holeHausverwaltung (Hülle: fremde Objekte nicht genannt)", (a) => hausverwaltungen.holeHausverwaltung(a, e.hvMisch.id)],
     ["darfHausverwaltungAendern (Hülle: nur lesbar)", (a) => hausverwaltungen.darfHausverwaltungAendern(a, e.hvMisch.id)],
@@ -588,6 +620,28 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht in den Diensten (Daten
       await db.erinnerung.create({ data: { nutzerId: n.admin.id, schluessel: `rueckstand:${b.fremd.mv2.id}:2024-01-04`, anlass: "rueckstand", bezugId: b.fremd.mv2.id, datum: new Date("2024-01-04") } })
     ).id;
     fremdeErinnerung.geraetId = (await db.pushAbo.create({ data: { nutzerId: n.admin.id, endpunktHash: "h-admin", abo: "x", host: "fcm.googleapis.com", geraet: "Admin" } })).id;
+    // Paket „konto“
+    const imp = await db.kontoimport.create({ data: { nutzerId: n.admin.id, dateiname: "admin.csv", dateiSha256: "0", zeilen: 1 } });
+    konto.importId = imp.id;
+    konto.umsatzId = (
+      await db.kontoumsatz.create({
+        data: { importId: imp.id, nutzerId: n.admin.id, fingerabdruck: "fp-admin", datum: new Date("2026-12-01"), betragCent: 90000, status: "OFFEN", vorschlag: { art: "MIETE", sicher: false, ziel: { mietverhaeltnisId: b.fremd.mv2.id }, gruende: [] } },
+      })
+    ).id;
+    const ernaImp = await db.kontoimport.create({ data: { nutzerId: b.ernaId, dateiname: "erna.csv", dateiSha256: "0", zeilen: 1 } });
+    konto.ernaUmsatzId = (
+      await db.kontoumsatz.create({
+        data: { importId: ernaImp.id, nutzerId: b.ernaId, fingerabdruck: "fp-erna", datum: new Date("2026-12-01"), betragCent: 999, status: "OFFEN", vorschlag: { art: "MIETE", sicher: false, ziel: { mietverhaeltnisId: b.fremd.mv2.id }, gruende: [] } },
+      })
+    ).id;
+    konto.ernaAusgangId = (
+      await db.kontoumsatz.create({
+        data: { importId: ernaImp.id, nutzerId: b.ernaId, fingerabdruck: "fp-erna-aus", datum: new Date("2026-12-01"), betragCent: -999, status: "OFFEN", vorschlag: { art: "UNBEKANNT", sicher: false, ziel: {}, gruende: [] } },
+      })
+    ).id;
+    konto.zuordnungId = (await kontoabgleichZuordnungen.legeKontoZuordnungAn(n.admin.sitzung, { art: "MIETVERHAELTNIS", mietverhaeltnisId: b.fremd.mv2.id, iban: KONTO_IBAN_FREMD })).id;
+    await kontoabgleichZuordnungen.legeKontoZuordnungAn(n.admin.sitzung, { art: "HAUSGELD", wohnungId: b.fremd.w2.id, schluessel: "99.1", iban: "DE02100500000054540402" });
+    konto.regelId = (await db.kontoRegel.create({ data: { nutzerId: n.admin.id, art: "STICHWORT", stichwort: "Zins", anzeige: "Zins" } })).id;
     return b;
   }
 
@@ -744,6 +798,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "erinnerungen.ts:speichereErinnerungsEinstellungen": "eigene Einstellungen, ohne Ort",
   "erinnerungen-geraete.ts:meldeGeraetAn": "eigenes Gerät, ohne Ort",
   "erinnerungen-geraete.ts:sendeProbemitteilung": "an die eigenen Geräte, fester neutraler Text",
+  "mietkonto-schreiben.ts:bucheMietzahlungInTx": "Transaktionshilfe von erfasseMietzahlung und dem Kontoabgleich (beide prüfen vorher den Ort)",
+  "kontoabgleich-pruefliste.ts:bestaetigeKontoVorschlaege": "ruft bestaetigeKontoVorschlag je Umsatz (oben mit fremden Daten geprüft) und meldet Fehler je Id",
 };
 
 function exportierteFunktionen(quelltext: string): string[] {

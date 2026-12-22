@@ -38,6 +38,11 @@ const TABELLEN = [
   "ProtokollFoto",
   "Uebergabeprotokoll",
   "Zaehler",
+  "Kontoimport",
+  "Kontoumsatz",
+  "KontoZuordnung",
+  "KontoRegel",
+  "KontoProfil",
 ];
 
 /** Leert die Fachtabellen vor jedem Test und trennt am Ende die Verbindung. */

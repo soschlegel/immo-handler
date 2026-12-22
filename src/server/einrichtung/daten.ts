@@ -16,7 +16,7 @@ import type { ErsteSchritteEingabe } from "@/lib/einrichtung/erste-schritte";
 import type { HausgeldAngabe } from "@/lib/steuer/ruecklage";
 import { plusJahre } from "@/lib/datum";
 import { BESTAND_AN_MIETVERHAELTNIS, BESTAND_AN_WOHNUNG, BESTAND_OBJEKT, BESTAND_OBJEKT_ODER_WOHNUNG, BESTAND_WOHNUNG, und } from "@/server/access/bestand";
-import { darfVerwalten, type Akteur } from "@/server/access/regeln";
+import { darfSchreiben, darfVerwalten, type Akteur } from "@/server/access/regeln";
 import {
   anMietverhaeltnisBedingung,
   anWohnungBedingung,
@@ -33,6 +33,7 @@ import { pushErlaubt } from "@/server/erinnerungen/push";
 import { wirksamerEndpunkt } from "@/server/ki/wirksam";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { texterkennungVerfuegbar } from "@/server/texterkennung/verfuegbar";
+import { ruecklageAusKontoauszug } from "@/server/kontoabgleich/ruecklage";
 
 const MIET_KATEGORIEN = ["MIETE", "NEBENKOSTEN_VORAUSZAHLUNG"] as const;
 
@@ -166,6 +167,8 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
     angaben.set(wohnungId, { wohnungId, abrechnungId: null, zufuehrungCent: null, entnahmeCent: null, planId: null, planCent: null }).get(wohnungId)!;
   for (const a of hausgeldAbr) Object.assign(angabe(a.wohnungId), { abrechnungId: a.id, zufuehrungCent: a.ruecklageZufuehrungCent, entnahmeCent: a.ruecklageEntnahmeCent });
   for (const p of plaene) Object.assign(angabe(p.wohnungId), { planId: p.id, planCent: p.zufuehrungCent, planVersion: p.version });
+  // Paket „konto“: Rücklagenanteile aus den Hausgeld-Zahlungen laut Kontoauszug (vorläufig, nach dem Wirtschaftsplan)
+  for (const [wohnungId, cent] of await ruecklageAusKontoauszug([...hausgeldVorjahr.keys()], vorjahr)) angabe(wohnungId).kontoauszugCent = cent;
 
   const [erlaubt, geraete, nutzer] = mitteilungen;
   return {
@@ -218,6 +221,8 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
     betreiber: verwalten ? { vorhanden: betreiber !== null } : null,
     automatik: automatik ? { texterkennung: automatik[0].verfuegbar, ki: automatik[1].quelle !== "keine", gmail: automatik[2] > 0 } : null,
     mitteilungen: erlaubt ? { geraete, eingeschaltet: leseEinstellungen(nutzer?.erinnerungsEinstellungen).mitteilungen } : null,
+    // Paket „konto“
+    kontoauszug: darfSchreiben(akteur) ? { importe: await db.kontoimport.count({ where: { nutzerId } }) } : null,
   };
 }
 
