@@ -1,0 +1,158 @@
+// Anzeige der Hinweise (Paket „erinnerungen“): Titel, Text und Ziel entstehen beim Lesen aus dem Verweis, gesammelt
+// je Anlass in einer Abfrage und nur, wenn der Verweis im Bereich der Person liegt (`sicht.ts`) und zum Bestand
+// gehört (`bestand.ts`). Gespeichert ist nur der Bezug (AGENTS.md: gespeicherte Texte nennen keine Titel).
+// Hinweise, deren Verweis nicht mehr sichtbar ist, fehlen (der nächste Abgleich zieht sie zurück).
+
+import { formatiereDatum } from "@/lib/datum";
+import { ZIEL_LISTE } from "@/lib/erinnerungen/anlaesse";
+import { euroText } from "@/lib/geld";
+import { BESTAND_AN_WOHNUNG, BESTAND_OBJEKT, BESTAND_OBJEKT_ODER_WOHNUNG, BESTAND_WOHNUNG } from "@/server/access/bestand";
+import type { Akteur } from "@/server/access/regeln";
+import { anWohnungBedingung, energieausweisBedingung, ladeSicht, objektOderWohnungBedingung, undBereich } from "@/server/access/sicht";
+import { db } from "@/server/db";
+
+export interface GespeicherterHinweis {
+  id: string;
+  anlass: string;
+  bezugId: string | null;
+  datum: Date;
+  daten: unknown;
+}
+
+export interface HinweisText {
+  titel: string;
+  text: string;
+  ziel: string;
+}
+
+type Ort = { wohnobjekt?: { name: string } | null; wohnung?: { bezeichnung: string; wohnobjekt: { name: string } } | null };
+
+function ortText(o: Ort): string {
+  if (o.wohnung) return `${o.wohnung.wohnobjekt.name} · ${o.wohnung.bezeichnung}`;
+  return o.wohnobjekt?.name ?? "";
+}
+
+const ORT_AUSWAHL = { wohnobjekt: { select: { name: true } }, wohnung: { select: { bezeichnung: true, wohnobjekt: { select: { name: true } } } } } as const;
+const MV_AUSWAHL = {
+  id: true,
+  ende: true,
+  mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+  wohnung: { select: { bezeichnung: true, wohnobjekt: { select: { name: true } } } },
+} as const;
+
+const zahl = (daten: unknown, feld: string): number => {
+  const w = daten && typeof daten === "object" ? (daten as Record<string, unknown>)[feld] : undefined;
+  return typeof w === "number" ? w : 0;
+};
+const verbinde = (...teile: (string | null | undefined)[]) => teile.filter(Boolean).join(" · ");
+const mieterText = (m: { name: string }[]) => m.map((x) => x.name).join(", ") || "ohne Mieter";
+
+/** Texte zu den Hinweisen einer Person (nur Sichtbares). */
+export async function beschreibe(akteur: Akteur, hinweise: readonly GespeicherterHinweis[]): Promise<Map<string, HinweisText>> {
+  const s = await ladeSicht(akteur);
+  const ids = (anlaesse: string[]) => [...new Set(hinweise.filter((h) => anlaesse.includes(h.anlass) && h.bezugId).map((h) => h.bezugId!))];
+  const leer = Promise.resolve([]);
+  const aufgabenIds = ids(["aufgabe"]);
+  const vertragIds = ids(["vertrag"]);
+  const darlehenIds = ids(["zinsbindung"]);
+  const ausweisIds = ids(["energieausweis"]);
+  const mvIds = ids(["rueckstand", "ausgeglichen", "befristung", "nebenkosten"]);
+  const [aufgaben, vertraege, darlehen, ausweise, mvs] = await Promise.all([
+    aufgabenIds.length
+      ? db.aufgabe.findMany({
+          where: undBereich({ id: { in: aufgabenIds }, ...BESTAND_OBJEKT_ODER_WOHNUNG }, objektOderWohnungBedingung(s)),
+          select: { id: true, titel: true, wohnobjektId: true, wohnungId: true, ...ORT_AUSWAHL },
+        })
+      : leer,
+    vertragIds.length
+      ? db.vertrag.findMany({
+          where: undBereich({ id: { in: vertragIds }, OR: [BESTAND_OBJEKT_ODER_WOHNUNG, { wohnobjektId: null, wohnungId: null }] }, objektOderWohnungBedingung(s)),
+          select: { id: true, name: true, anbieter: true, ...ORT_AUSWAHL },
+        })
+      : leer,
+    darlehenIds.length
+      ? db.darlehen.findMany({
+          where: undBereich({ id: { in: darlehenIds }, ...BESTAND_OBJEKT_ODER_WOHNUNG }, objektOderWohnungBedingung(s)),
+          select: { id: true, bank: true, ...ORT_AUSWAHL },
+        })
+      : leer,
+    ausweisIds.length
+      ? db.energieausweis.findMany({
+          where: undBereich({ id: { in: ausweisIds }, OR: [{ wohnobjekt: BESTAND_OBJEKT }, { wohnung: BESTAND_WOHNUNG }] }, energieausweisBedingung(s)),
+          select: { id: true, wohnobjektId: true, wohnungId: true, ...ORT_AUSWAHL },
+        })
+      : leer,
+    mvIds.length
+      ? db.mietverhaeltnis.findMany({ where: undBereich({ id: { in: mvIds }, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)), select: MV_AUSWAHL })
+      : leer,
+  ]);
+  const je = <T extends { id: string }>(liste: T[]) => new Map(liste.map((x) => [x.id, x]));
+  const a = je(aufgaben);
+  const v = je(vertraege);
+  const d = je(darlehen);
+  const e = je(ausweise);
+  const m = je(mvs);
+
+  const ergebnis = new Map<string, HinweisText>();
+  for (const h of hinweise) {
+    const datum = formatiereDatum(h.datum);
+    const b = h.bezugId ?? "";
+    let t: HinweisText | null = null;
+    switch (h.anlass) {
+      case "aufgabe": {
+        const x = a.get(b);
+        if (x)
+          t = {
+            titel: x.titel,
+            text: verbinde(`fällig am ${datum}`, ortText(x)),
+            ziel: x.wohnungId ? `/wohnungen/${x.wohnungId}?reiter=aufgaben` : `/wohnobjekte/${x.wohnobjektId}`,
+          };
+        break;
+      }
+      case "vertrag": {
+        const x = v.get(b);
+        if (x) t = { titel: `Kündigung bis ${datum}: ${x.name}`, text: verbinde(x.anbieter, ortText(x) || "übergreifend"), ziel: "/vertraege?handeln=ja" };
+        break;
+      }
+      case "zinsbindung": {
+        const x = d.get(b);
+        if (x) t = { titel: `Zinsbindung endet am ${datum}`, text: verbinde(x.bank, ortText(x)), ziel: "/finanzen?reiter=darlehen" };
+        break;
+      }
+      case "energieausweis": {
+        const x = e.get(b);
+        if (x) t = { titel: `Energieausweis gültig bis ${datum}`, text: ortText(x), ziel: x.wohnungId ? `/wohnungen/${x.wohnungId}?reiter=expose` : `/wohnobjekte/${x.wohnobjektId}` };
+        break;
+      }
+      case "rueckstand":
+      case "ausgeglichen":
+      case "befristung":
+      case "nebenkosten": {
+        const x = m.get(b);
+        if (!x) break;
+        const ort = ortText(x);
+        const ziel = `/mietverhaeltnisse/${x.id}`;
+        if (h.anlass === "rueckstand") t = { titel: `Mietrückstand: ${mieterText(x.mieter)}`, text: verbinde(ort, `${euroText(zahl(h.daten, "offenCent"))} offen seit ${datum}`), ziel };
+        else if (h.anlass === "ausgeglichen") t = { titel: `Mietrückstand ausgeglichen: ${mieterText(x.mieter)}`, text: ort, ziel };
+        else if (h.anlass === "befristung") t = { titel: `Mietverhältnis endet am ${datum}: ${mieterText(x.mieter)}`, text: ort, ziel };
+        else {
+          const jahr = zahl(h.daten, "jahr");
+          t = { titel: `Nebenkostenabrechnung ${jahr}: Frist ${datum}`, text: verbinde(mieterText(x.mieter), ort), ziel };
+        }
+        break;
+      }
+      case "woche": {
+        const f = zahl(h.daten, "faellig");
+        const r = zahl(h.daten, "rueckstaende");
+        const eg = zahl(h.daten, "eingang");
+        const teile = [`${f} ${f === 1 ? "Hinweis" : "Hinweise"} bis Sonntag (mit Überfälligem)`];
+        if (r) teile.push(`${r} ${r === 1 ? "Mietrückstand" : "Mietrückstände"}`);
+        if (eg) teile.push(`${eg} ${eg === 1 ? "neue Datei" : "neue Dateien"} im Eingang`);
+        t = { titel: "Wochenübersicht", text: teile.join(", "), ziel: eg && !f ? "/eingang" : ZIEL_LISTE };
+        break;
+      }
+    }
+    if (t) ergebnis.set(h.id, t);
+  }
+  return ergebnis;
+}

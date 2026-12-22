@@ -4,6 +4,7 @@ import { Building, ChevronDown, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Glocke } from "@/components/erinnerungen/glocke";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { cn } from "@/lib/cn";
 import { EINGANG, istAktiv, navigationMitEingang, SUCHE, type NavEintrag } from "./navigation";
@@ -135,17 +136,23 @@ function Leiste({
   abmelden,
   version,
   eingang,
+  ungelesen,
   beiKlick,
 }: {
   nutzer: NutzerAnzeige;
   abmelden: () => Promise<void>;
   version: string;
   eingang: number | null;
+  ungelesen: number;
   beiKlick?: () => void;
 }) {
   return (
     <div className="flex h-full flex-col gap-4 px-3 py-4">
-      <Marke />
+      <div className="flex items-center justify-between gap-1">
+        <Marke />
+        {/* Am Handy steht die Glocke in der Kopfzeile; im Menü rechts oben liegt der Schließen-Knopf. */}
+        <Glocke anzahl={ungelesen} beiKlick={beiKlick} className="hidden lg:inline-flex" />
+      </div>
       <NavListe beiKlick={beiKlick} eingang={eingang} />
       <div className="flex flex-col gap-3 border-t border-rand pt-3">
         <div className="flex items-center justify-between px-2">
@@ -165,6 +172,7 @@ export function Rahmen({
   abmelden,
   version,
   eingang = null,
+  ungelesen = 0,
   children,
 }: {
   nutzer: NutzerAnzeige;
@@ -172,6 +180,8 @@ export function Rahmen({
   version: string;
   /** Anzahl eigener Einträge im Eingang; null = kein Eingang (unter EDITOR). */
   eingang?: number | null;
+  /** Ungelesene Hinweise (Paket „erinnerungen“): Zähler an der Glocke. */
+  ungelesen?: number;
   children: ReactNode;
 }) {
   const [menueOffen, setMenueOffen] = useState(false);
@@ -205,7 +215,7 @@ export function Rahmen({
       {/* Desktop: Spalte über die ganze Seitenhöhe, die Leiste selbst bleibt beim Scrollen stehen. */}
       <aside className="hidden border-r border-rand bg-flaeche lg:block">
         <div className="sticky top-0 h-screen">
-          <Leiste nutzer={nutzer} abmelden={abmelden} version={version} eingang={eingang} />
+          <Leiste nutzer={nutzer} abmelden={abmelden} version={version} eingang={eingang} ungelesen={ungelesen} />
         </div>
       </aside>
 
@@ -223,6 +233,7 @@ export function Rahmen({
           <Menu className="size-5" aria-hidden />
         </button>
         <Marke />
+        <Glocke anzahl={ungelesen} className="ml-auto" />
       </div>
 
       {/* Handy: ausklappbares Menü */}
@@ -256,7 +267,7 @@ export function Rahmen({
           >
             <X className="size-4" aria-hidden />
           </button>
-          <Leiste nutzer={nutzer} abmelden={abmelden} version={version} eingang={eingang} beiKlick={() => setMenueOffen(false)} />
+          <Leiste nutzer={nutzer} abmelden={abmelden} version={version} eingang={eingang} ungelesen={ungelesen} beiKlick={() => setMenueOffen(false)} />
         </div>
       </div>
 

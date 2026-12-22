@@ -1,0 +1,67 @@
+// Hilfe-Abschnitt „Erinnerungen und Mitteilungen“ (Paket „erinnerungen“; Liste und Reihenfolge: ./index.ts).
+
+import type { HilfeAbschnitt } from "./typ";
+
+export const Erinnerungen: HilfeAbschnitt = {
+  id: "erinnerungen",
+  gruppe: "erste-schritte",
+  titel: "Erinnerungen und Mitteilungen",
+  kurz: "Was steht an: Glocke, Seite mit fälligen Aufgaben, Fristen und Rückständen, Mitteilung am Gerät.",
+  klasse: "space-y-3 text-sm leading-relaxed",
+  inhalt: (
+    <>
+      <p>
+        Die App meldet sich von selbst, wenn etwas ansteht. Die <strong>Glocke</strong> oben in der Seitenleiste (am
+        Handy in der Kopfzeile) zeigt die Zahl der ungelesenen Hinweise und führt zur Seite{" "}
+        <strong>Was steht an</strong>. Dort stehen die Hinweise in Gruppen: <strong>Neu</strong> (Wochenübersicht,
+        ausgeglichene Rückstände), <strong>Überfällig</strong>, <strong>Diese Woche</strong> (bis Sonntag) und{" "}
+        <strong>Später</strong>. Ein Klick auf einen Hinweis öffnet die passende Seite und markiert ihn als gelesen;
+        „Gelesen“ und „Alle gelesen“ gehen auch ohne Öffnen. Die Karten der Übersicht bleiben wie gewohnt.
+      </p>
+      <p>Woran erinnert wird (je Person einzeln abschaltbar):</p>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>
+          <strong>Aufgaben</strong> ab dem Fälligkeitstag, bis sie erledigt sind.
+        </li>
+        <li>
+          <strong>Kündigungstermine von Verträgen</strong> – Vorlauf 30 Tage, einstellbar bis 90.
+        </li>
+        <li>
+          <strong>Mietrückstände</strong>, sobald ein Mietverhältnis nach der Schonfrist des Mietkontos im Rückstand ist,
+          und einmal „ausgeglichen“, wenn es bezahlt ist.
+        </li>
+        <li>
+          <strong>Fristen</strong>: Ende der Zinsbindung (ab zwölf Monate vorher), Ablauf des Energieausweises (ab 90
+          Tage vorher), Ende eines befristeten Mietverhältnisses (ab 90 Tage vorher) und die Frist der
+          Nebenkostenabrechnung (31.12. des Folgejahres; Hinweis 90, 30 und 7 Tage vorher, solange keine Abrechnung für
+          das Jahr „versendet“ oder „erledigt“ ist).
+        </li>
+        <li>
+          <strong>Wochenübersicht</strong> montags ab 7 Uhr: was bis Sonntag ansteht, offene Rückstände und neue Dateien
+          im Eingang.
+        </li>
+      </ul>
+      <p>
+        Jede Person bekommt nur Hinweise zu den Objekten, die sie sieht; Kaufkandidaten zählen nicht, Mieter bekommen
+        nichts. Die App prüft alle 15 Minuten; „Jetzt prüfen“ auf der Seite gleicht sofort ab. Fällt der Anlass weg
+        (Aufgabe erledigt, Miete bezahlt), verschwindet der Hinweis beim nächsten Prüfen.
+      </p>
+      <p>
+        <strong>Mitteilung am Gerät:</strong> Unter <strong>Einstellungen › Erinnerungen</strong> schalten Sie
+        Mitteilungen auf dem Gerät ein, das Sie gerade benutzen (der Browser fragt um Erlaubnis), sehen die
+        angemeldeten Geräte, entfernen alte und senden eine Probemitteilung. Auf dem iPhone und iPad geht das nur in
+        der installierten App (siehe „Als App installieren“). Zwischen 21 und 7 Uhr
+        (Ruhezeit, einstellbar) kommt nichts; danach gebündelt, etwa „3 neue Hinweise“. Die Texte sind neutral („Ein
+        Mietverhältnis ist im Rückstand“) und nennen weder Mieter noch Beträge, weil sie über den Push-Dienst des
+        Browser-Herstellers laufen und auf dem Sperrbildschirm stehen; Einzelheiten stehen in der App. Wer es anders
+        möchte, schaltet für sich „Mitteilungen mit Einzelheiten“ ein. Administratoren können Mitteilungen am Gerät für
+        die ganze Installation abschalten.
+      </p>
+      <p>
+        Über einen API-Key liest ein Programm oder KI-Assistent die eigenen Hinweise (REST <code>/api/v1/erinnerungen</code>,
+        MCP <code>liste_erinnerungen</code>) – etwa auf die Frage „Was steht an?“. Gelesen markieren und Einstellungen
+        nur in der Web-Oberfläche.
+      </p>
+    </>
+  ),
+};

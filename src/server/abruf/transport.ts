@@ -21,6 +21,9 @@ export interface TransportOptionen {
   zeitlimitMs: number;
   maxBytes: number;
   kopf: Record<string, string>;
+  /** Paket „erinnerungen“ (Web Push): POST mit Rumpf; ohne Angabe GET ohne Rumpf. */
+  methode?: "GET" | "POST";
+  rumpf?: Buffer;
 }
 
 export interface Antwort {
@@ -59,7 +62,7 @@ export function erzeugeTransport(anfrage: Anfrage = httpsAnfrage as unknown as A
           hostname: ziel.host,
           port: ziel.port,
           path: ziel.pfad,
-          method: "GET",
+          method: o.methode ?? "GET",
           headers: { ...o.kopf, host: ziel.host, "accept-encoding": "identity", connection: "close" },
           lookup,
           family: ziel.familie,
@@ -95,6 +98,6 @@ export function erzeugeTransport(anfrage: Anfrage = httpsAnfrage as unknown as A
         req.destroy();
       }, o.zeitlimitMs);
       req.on("error", () => ende(new TransportFehler("netz")));
-      req.end();
+      req.end(o.rumpf);
     });
 }

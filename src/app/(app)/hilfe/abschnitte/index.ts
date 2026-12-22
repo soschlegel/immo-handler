@@ -12,6 +12,7 @@ import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
 import { Eigentuemer } from "./eigentuemer";
 import { EingeschraenkterZugang } from "./eingeschraenkter-zugang";
 import { EmailsGmail } from "./emails-gmail";
+import { Erinnerungen } from "./erinnerungen";
 import { Expose } from "./expose";
 import { ExposeVergleichsmiete } from "./expose-vergleichsmiete";
 import { SanierungBesichtigung } from "./sanierung-besichtigung";
@@ -59,6 +60,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   KiEinrichten,
   ApiKeys,
   Rechtliches,
+  Erinnerungen,
 ];
 
 /** Beim ersten Aufruf geöffnet (ohne Anker in der Adresse). */

@@ -8,6 +8,8 @@
 //  - /api/ (Dateien, Teilen-Ziel, Anmeldung), alles außer GET (Server Actions, Uploads) und Anfragen mit Range
 //    fasst der Worker gar nicht an.
 //  - Jede Version hat einen eigenen Cache; beim Aktivieren werden alte Caches gelöscht.
+//  - Paket „erinnerungen“: Mitteilungen (`push`) zeigt er an, ohne etwas zu speichern; ein Klick (`notificationclick`)
+//    öffnet bzw. fokussiert die App beim Ziel. Ziele sind nur Pfade der eigenen App (`mitteilungsZiel`).
 //
 // Die Regel ist eine reine Funktion (`swEntscheidung`) und wird wörtlich in den Worker eingesetzt, damit Test und
 // Worker dieselbe Logik nutzen. Sie darf deshalb nichts außerhalb ihres eigenen Rumpfs verwenden.
@@ -37,6 +39,20 @@ export function swEntscheidung(a: SwAnfrage): SwEntscheidung {
   return "netz";
 }
 
+/** Rückfall für Mitteilungen ohne (gültiges) Ziel. */
+export const MITTEILUNG_RUECKFALL = "/was-steht-an";
+
+/**
+ * Ziel einer Mitteilung: nur ein Pfad der eigenen App (beginnt mit „/“, nicht „//“ oder „/\\“, ohne Steuerzeichen,
+ * höchstens 300 Zeichen); sonst „Was steht an“. Wird wörtlich in den Worker eingesetzt (nichts außerhalb verwenden).
+ */
+export function mitteilungsZiel(ziel: unknown): string {
+  if (typeof ziel !== "string" || ziel.length > 300) return "/was-steht-an";
+  if (ziel.charAt(0) !== "/" || ziel.charAt(1) === "/" || ziel.charAt(1) === "\\") return "/was-steht-an";
+  for (let i = 0; i < ziel.length; i++) if (ziel.charCodeAt(i) < 32 || ziel.charCodeAt(i) === 127) return "/was-steht-an";
+  return ziel;
+}
+
 /** Dateien, die der Worker bei der Installation vorab lädt (ohne Anmeldung erreichbar, ohne Nutzerdaten). */
 export const VORAB_DATEIEN = [
   "/offline.html",
@@ -49,7 +65,7 @@ export const VORAB_DATEIEN = [
 export const CACHE_PRAEFIX = "immo-statisch-";
 
 /** Fassung des Worker-Quelltexts; erhöhen, wenn sich das Verhalten ändert. */
-export const SW_FASSUNG = 1;
+export const SW_FASSUNG = 2;
 
 /** Cache-Name je Version und Build (nur Zeichen, die gefahrlos in JS-Text passen). */
 export function cacheName(version: string, build: string | undefined): string {
@@ -66,6 +82,7 @@ const PRAEFIX = ${JSON.stringify(CACHE_PRAEFIX)};
 const VORAB = ${JSON.stringify(VORAB_DATEIEN)};
 const OFFLINE = "/offline.html";
 const swEntscheidung = ${swEntscheidung.toString()};
+const mitteilungsZiel = ${mitteilungsZiel.toString()};
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -117,6 +134,52 @@ self.addEventListener("fetch", (event) => {
     );
   }
   // "netz": nicht eingreifen.
+});
+
+// Paket „erinnerungen“: Mitteilung anzeigen (Inhalt kommt verschlüsselt vom Push-Dienst; nichts wird gespeichert).
+self.addEventListener("push", (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch (e) {
+    d = {};
+  }
+  const titel = typeof d.titel === "string" && d.titel ? d.titel.slice(0, 120) : "Immobilienverwaltung";
+  const text = typeof d.text === "string" ? d.text.slice(0, 500) : "";
+  event.waitUntil(
+    self.registration.showNotification(titel, {
+      body: text,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: "immo-erinnerungen",
+      renotify: true,
+      data: { ziel: mitteilungsZiel(d.ziel) },
+    }),
+  );
+});
+
+// Klick: vorhandenes Fenster der App fokussieren und zum Ziel führen, sonst ein neues öffnen.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const ziel = new URL(mitteilungsZiel(event.notification.data && event.notification.data.ziel), self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const fenster = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const c of fenster) {
+        if (new URL(c.url).origin !== self.location.origin) continue;
+        await c.focus();
+        if (c.navigate) {
+          try {
+            await c.navigate(ziel);
+          } catch (e) {
+            // nicht steuerbares Fenster: bleibt fokussiert
+          }
+        }
+        return;
+      }
+      await self.clients.openWindow(ziel);
+    })(),
+  );
 });
 `;
 }

@@ -55,6 +55,10 @@ model User {
   mieterZugaenge          MieterZugang[]
   eingangsDateien         EingangsDatei[]
   uploadAdressen          UploadAdresse[]
+  /// Paket „erinnerungen“: eigene Einstellungen (Zod-Schema src/lib/erinnerungen/einstellungen.ts, jedes Feld mit Vorgabe)
+  erinnerungsEinstellungen Json?
+  erinnerungen            Erinnerung[]
+  pushAbos                PushAbo[]
 }
 
 model Account {
@@ -1790,4 +1794,55 @@ model UnterlagenHinweis {
   wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
 
   @@index([wohnobjektId])
+}
+
+
+// ---------------------------------------------------------------------------
+// Erinnerungen (Paket „erinnerungen“)
+// ---------------------------------------------------------------------------
+
+/// Hinweis an eine Person, entstanden aus einem Anlass (src/server/erinnerungen/anlaesse/). Je Person und Schlüssel
+/// genau einmal. Gespeichert wird nur der Bezug (Art und Id), nie ein Titel: Texte entstehen beim Anzeigen aus dem
+/// Verweis und nur, wenn er im Bereich der Person liegt. `erledigtAm`: Anlass weggefallen (zurückgezogen).
+model Erinnerung {
+  id            String    @id @default(cuid())
+  nutzerId      String
+  schluessel    String
+  /// Folge desselben Anlasses (z. B. derselbe Rückstand mit wanderndem Beginn): solange ein Hinweis der Kette aktiv
+  /// ist, entsteht kein neuer
+  kette         String?
+  anlass        String
+  bezugId       String?
+  /// Stichtag des Anlasses (Fälligkeit, Frist, Ende)
+  datum         DateTime  @db.Date
+  /// Zahlen ohne Personendaten (z. B. offener Betrag in Cent, Zahl der Hinweise der Woche)
+  daten         Json?
+  erzeugtAm     DateTime  @default(now())
+  gelesenAm     DateTime?
+  erledigtAm    DateTime?
+  gesendetAm    DateTime?
+
+  nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+
+  @@unique([nutzerId, schluessel])
+  @@index([nutzerId, erledigtAm])
+}
+
+/// Mitteilungen am Gerät (Web Push): Abonnement je Person und Gerät. Endpunkt und Schlüssel liegen verschlüsselt
+/// (secret-box, Zweck „push-abo“); eindeutig über den SHA-256 des Endpunkts.
+model PushAbo {
+  id            String    @id @default(cuid())
+  nutzerId      String
+  endpunktHash  String    @unique
+  abo           String
+  /// Host des Push-Dienstes (zur Anzeige, z. B. fcm.googleapis.com)
+  host          String
+  /// Name aus dem Browser (gekürzt), z. B. „Chrome auf Android“
+  geraet        String
+  erstelltAm    DateTime  @default(now())
+  zuletztAm     DateTime?
+
+  nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+
+  @@index([nutzerId])
 }

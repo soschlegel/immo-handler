@@ -7,6 +7,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { holeTestAdmin } from "@/server/anmeldung/test-anmeldung";
 import { db } from "@/server/db";
 import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
+import { legeErinnerungsBeispieleAn } from "./erinnerungen";
 import { registriereAlleJobArten } from "@/server/jobs/arten";
 import { legeBelegeAn } from "./belege";
 import { legeKauf2BeispieleAn } from "./kauf2";
@@ -95,6 +96,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeKauf2BeispieleAn(a);
     await legeKauf3BeispieleAn(a);
     await legeMietkontoBeispieleAn(a);
+    await legeErinnerungsBeispieleAn(a);
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
@@ -111,5 +113,6 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeKauf3BeispieleAn(a);
   await legeMietkontoBeispieleAn(a);
   await arbeiteJobsAb();
+  await legeErinnerungsBeispieleAn(a);
   return leseStand(true);
 }

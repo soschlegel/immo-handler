@@ -45,6 +45,8 @@ import * as emailRegeln from "./email-regeln";
 import * as energieausweise from "./energieausweise";
 import * as expose from "./expose";
 import * as emails from "./emails";
+import * as erinnerungen from "./erinnerungen";
+import * as erinnerungenGeraete from "./erinnerungen-geraete";
 import * as finanzAuswahl from "./finanz-auswahl";
 import * as gmailVerbindung from "./gmail-verbindung";
 import * as grundsteuer from "./grundsteuer";
@@ -128,6 +130,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const mvEntwurf = await mietvertraege.legeMietvertragsentwurfAn(n.admin.sitzung, b.mvA.id);
     const vermieter = await vermieterangaben.legeVermieterangabenAn(n.admin.sitzung, { name: "V", anschrift: "A" });
     const eig = await eigentuemer.legeEigentuemerAn(n.admin.sitzung, { name: "E", anschrift: "A", steuerId: "123" });
+    // Paket „erinnerungen“: ein Hinweis und ein Gerät des Admins
+    const erin = await db.erinnerung.create({ data: { nutzerId: n.admin.id, schluessel: "aufgabe:x", anlass: "aufgabe", datum: new Date("2024-01-01") } });
+    const geraet = await db.pushAbo.create({ data: { nutzerId: n.admin.id, endpunktHash: "h", abo: "x", host: "fcm.googleapis.com", geraet: "G" } });
     const ea = await energieausweise.legeEnergieausweisAn(n.admin.sitzung, { wohnobjektId: b.objekt.id, art: "BEDARF" });
     const exFoto = await db.dokument.create({
       data: { titel: "F", kategorie: "FOTO", wohnungId: b.wohnungA.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "1".repeat(64) },
@@ -211,6 +216,20 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["vorschauMietzahlung", (a) => mietkontoSchreiben.vorschauMietzahlung(a, b.mvA.id, { datum: "2024-05-01", betrag: "1" })],
       ["mietbuchungenOhneMietverhaeltnis", (a) => mietkontoZuordnen.mietbuchungenOhneMietverhaeltnis(a, b.mvA.id)],
       ["ordneMietbuchungenZu", (a) => mietkontoZuordnen.ordneMietbuchungenZu(a, b.mvA.id)],
+      // Paket „erinnerungen“
+      ["listeMeineErinnerungen", (a) => erinnerungen.listeMeineErinnerungen(a)],
+      ["holeMeineErinnerung", (a) => erinnerungen.holeMeineErinnerung(a, erin.id)],
+      ["zaehleMeineErinnerungen", (a) => erinnerungen.zaehleMeineErinnerungen(a)],
+      ["markiereErinnerungGelesen", (a) => erinnerungen.markiereErinnerungGelesen(a, erin.id)],
+      ["markiereAlleGelesen", (a) => erinnerungen.markiereAlleGelesen(a)],
+      ["aktualisiereMeineErinnerungen", (a) => erinnerungen.aktualisiereMeineErinnerungen(a)],
+      ["holeErinnerungsEinstellungen", (a) => erinnerungen.holeErinnerungsEinstellungen(a)],
+      ["speichereErinnerungsEinstellungen", (a) => erinnerungen.speichereErinnerungsEinstellungen(a, {})],
+      ["holeMitteilungsZustand", (a) => erinnerungenGeraete.holeMitteilungsZustand(a)],
+      ["meldeGeraetAn", (a) => erinnerungenGeraete.meldeGeraetAn(a, {})],
+      ["entferneGeraet", (a) => erinnerungenGeraete.entferneGeraet(a, geraet.id)],
+      ["sendeProbemitteilung", (a) => erinnerungenGeraete.sendeProbemitteilung(a)],
+      ["setzeMitteilungenErlaubt", (a) => erinnerungenGeraete.setzeMitteilungenErlaubt(a, true)],
       ["listeKontakte", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: b.objekt.id })],
       ["holeKontakt", (a) => kontakte.holeKontakt(a, kontakt.id)],
       ["legeKontaktAn", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.objekt.id })],
@@ -523,7 +542,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const readKey: Akteur = { art: "key", nutzer: n.admin.sitzung.nutzer, scope: "READ", keyPraefix: "test" };
     // Eigene API-Keys darf jede Sitzung der Verwaltung anlegen und widerrufen (Scope höchstens wie die Rolle);
     // ein Key selbst darf das nie — deshalb nur für den READ-Key geprüft.
-    const eigeneKeys = new Set(["legeApiKeyAn", "widerrufeApiKey"]);
+    // Paket „erinnerungen“: Eigene Einstellungen, Geräte und Probemitteilung darf jede Sitzung der Verwaltung (auch
+    // Betrachter, nur für sich selbst); ein Key nie.
+    const eigeneKeys = new Set(["legeApiKeyAn", "widerrufeApiKey", "speichereErinnerungsEinstellungen", "entferneGeraet", "sendeProbemitteilung"]);
     const vorher = await db.auditLog.count();
     expect(await durchgelassen(n.viewer.sitzung, schreibend.filter(([name]) => !eigeneKeys.has(name)))).toEqual([]);
     expect(await durchgelassen(readKey, schreibend)).toEqual([]);

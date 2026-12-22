@@ -1,0 +1,164 @@
+// Erinnerungen der eigenen Person (Paket „erinnerungen“): Liste „Was steht an“, Zähler der Glocke, gelesen,
+// „Jetzt prüfen“, eigene Einstellungen. Jede Person sieht und ändert nur ihre eigenen Hinweise und Einstellungen;
+// Mieter nie (verlangeLesen). Lesen ab VIEWER, auch per Key (REST/MCP-Art „erinnerungen“); alles Schreibende nur
+// über die Web-Sitzung, auch für Betrachter (eigener Lesestand, keine Fachdaten).
+//
+// AuditLog: Einstellungen ja; Lesestand („gelesen“, „alle gelesen“) und „Jetzt prüfen“ nicht – sie ändern keine
+// Fachdaten, nur den persönlichen Stand der Hinweise (Agent).
+
+import { z } from "zod";
+import { heute as heuteBerechnen } from "@/lib/datum";
+import { ANLASS_SCHALTER, EREIGNISSE, istEreignis } from "@/lib/erinnerungen/anlaesse";
+import { leseEinstellungen, VORLAUF_MAX, type ErinnerungsEinstellungen } from "@/lib/erinnerungen/einstellungen";
+import { gruppeVon } from "@/lib/erinnerungen/regeln";
+import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
+import { verlangeLesen } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { ladeSicht } from "@/server/access/sicht";
+import { auditEintrag } from "@/server/audit";
+import { db } from "@/server/db";
+import { gleicheAb } from "@/server/erinnerungen/abgleich";
+import { beschreibe } from "@/server/erinnerungen/anzeige";
+import { pruefe } from "./gemeinsam";
+
+export const MELDUNG_NUR_WEB = "Erinnerungen ändert jede Person selbst in der Web-Oberfläche.";
+const UNBEKANNT = "Diesen Hinweis gibt es nicht.";
+
+function verlangeEigeneSitzung(akteur: Akteur): void {
+  verlangeLesen(akteur);
+  if (akteur.art !== "sitzung") throw new VerbotenFehler(MELDUNG_NUR_WEB);
+}
+
+export type ErinnerungsGruppe = "neu" | "ueberfaellig" | "woche" | "spaeter";
+export const GRUPPEN: readonly ErinnerungsGruppe[] = ["neu", "ueberfaellig", "woche", "spaeter"];
+
+export interface ErinnerungsAnzeige {
+  id: string;
+  anlass: string;
+  gruppe: ErinnerungsGruppe;
+  titel: string;
+  text: string;
+  ziel: string;
+  /** Stichtag JJJJ-MM-TT */
+  datum: string;
+  gelesen: boolean;
+  erzeugtAm: string;
+}
+
+/** Aktive Hinweise: nicht zurückgezogen; Ereignisse nur, solange sie ungelesen sind. */
+function aktivBedingung(nutzerId: string) {
+  return { nutzerId, erledigtAm: null, OR: [{ anlass: { notIn: [...EREIGNISSE] } }, { gelesenAm: null }] };
+}
+
+const AUSWAHL = { id: true, anlass: true, bezugId: true, datum: true, daten: true, gelesenAm: true, erzeugtAm: true } as const;
+
+async function anzeigen(akteur: Akteur, zeilen: { id: string; anlass: string; bezugId: string | null; datum: Date; daten: unknown; gelesenAm: Date | null; erzeugtAm: Date }[]) {
+  const texte = await beschreibe(akteur, zeilen);
+  const heute = heuteBerechnen();
+  const liste: ErinnerungsAnzeige[] = [];
+  for (const z of zeilen) {
+    const t = texte.get(z.id);
+    if (!t) continue;
+    liste.push({
+      id: z.id,
+      anlass: z.anlass,
+      gruppe: istEreignis(z.anlass) ? "neu" : gruppeVon(z.datum, heute),
+      ...t,
+      datum: z.datum.toISOString().slice(0, 10),
+      gelesen: z.gelesenAm !== null,
+      erzeugtAm: z.erzeugtAm.toISOString(),
+    });
+  }
+  return liste.sort((a, b) => GRUPPEN.indexOf(a.gruppe) - GRUPPEN.indexOf(b.gruppe) || a.datum.localeCompare(b.datum) || a.id.localeCompare(b.id));
+}
+
+/** „Was steht an“: eigene aktive Hinweise mit Text (nur Sichtbares), geordnet nach Gruppe und Stichtag. */
+export async function listeMeineErinnerungen(akteur: Akteur): Promise<ErinnerungsAnzeige[]> {
+  verlangeLesen(akteur);
+  const zeilen = await db.erinnerung.findMany({ where: aktivBedingung(akteur.nutzer.id), select: AUSWAHL, orderBy: [{ datum: "asc" }, { id: "asc" }] });
+  return anzeigen(akteur, zeilen);
+}
+
+/** Ein eigener Hinweis (auch zurückgezogen oder gelesen); fremde und unsichtbare → 404. */
+export async function holeMeineErinnerung(akteur: Akteur, id: string): Promise<ErinnerungsAnzeige & { erledigt: boolean }> {
+  verlangeLesen(akteur);
+  const z = await db.erinnerung.findFirst({ where: { id, nutzerId: akteur.nutzer.id }, select: { ...AUSWAHL, erledigtAm: true } });
+  if (!z) throw new NichtGefundenFehler(UNBEKANNT);
+  const [a] = await anzeigen(akteur, [z]);
+  if (!a) throw new NichtGefundenFehler(UNBEKANNT);
+  return { ...a, erledigt: z.erledigtAm !== null };
+}
+
+/** Zähler der Glocke: ungelesene aktive Hinweise. */
+export async function zaehleMeineErinnerungen(akteur: Akteur): Promise<number> {
+  verlangeLesen(akteur);
+  return db.erinnerung.count({ where: { nutzerId: akteur.nutzer.id, erledigtAm: null, gelesenAm: null } });
+}
+
+export async function markiereErinnerungGelesen(akteur: Akteur, id: string): Promise<void> {
+  verlangeEigeneSitzung(akteur);
+  const { count } = await db.erinnerung.updateMany({ where: { id, nutzerId: akteur.nutzer.id }, data: { gelesenAm: new Date() } });
+  if (count === 0) throw new NichtGefundenFehler(UNBEKANNT);
+}
+
+export async function markiereAlleGelesen(akteur: Akteur): Promise<number> {
+  verlangeEigeneSitzung(akteur);
+  return (await db.erinnerung.updateMany({ where: { nutzerId: akteur.nutzer.id, erledigtAm: null, gelesenAm: null }, data: { gelesenAm: new Date() } })).count;
+}
+
+async function eigeneEinstellungen(nutzerId: string): Promise<ErinnerungsEinstellungen> {
+  const u = await db.user.findUnique({ where: { id: nutzerId }, select: { erinnerungsEinstellungen: true } });
+  return leseEinstellungen(u?.erinnerungsEinstellungen);
+}
+
+/** „Jetzt prüfen“: eigene Hinweise sofort abgleichen (ohne Mitteilung; die sendet der nächste Lauf im Worker). */
+export async function aktualisiereMeineErinnerungen(akteur: Akteur): Promise<{ neu: number; zurueckgezogen: number }> {
+  verlangeEigeneSitzung(akteur);
+  const jetzt = new Date();
+  return gleicheAb({ akteur, sicht: await ladeSicht(akteur), heute: heuteBerechnen(jetzt), jetzt, einstellungen: await eigeneEinstellungen(akteur.nutzer.id), lauf: {} });
+}
+
+export async function holeErinnerungsEinstellungen(akteur: Akteur): Promise<ErinnerungsEinstellungen> {
+  verlangeLesen(akteur);
+  return eigeneEinstellungen(akteur.nutzer.id);
+}
+
+const janein = z.preprocess((w) => w === true || w === "ja" || w === "on", z.boolean());
+const stunde = z.coerce.number({ error: "Bitte eine volle Stunde von 0 bis 23 angeben." }).int("Bitte eine volle Stunde von 0 bis 23 angeben.").min(0, "Bitte eine volle Stunde von 0 bis 23 angeben.").max(23, "Bitte eine volle Stunde von 0 bis 23 angeben.");
+const einstellungsEingabe = z.object({
+  ...Object.fromEntries(ANLASS_SCHALTER.map((a) => [a, janein])),
+  vertragVorlaufTage: z.coerce
+    .number({ error: `Bitte 1 bis ${VORLAUF_MAX} Tage angeben.` })
+    .int(`Bitte 1 bis ${VORLAUF_MAX} Tage angeben.`)
+    .min(1, `Bitte 1 bis ${VORLAUF_MAX} Tage angeben.`)
+    .max(VORLAUF_MAX, `Bitte 1 bis ${VORLAUF_MAX} Tage angeben.`),
+  mitteilungen: janein,
+  einzelheiten: janein,
+  ruheVon: stunde,
+  ruheBis: stunde,
+});
+
+/** Eigene Einstellungen speichern (nur Web-Sitzung). Felder wie im Formular: Schalter „ja“/„nein“, Zahlen als Text. */
+export async function speichereErinnerungsEinstellungen(akteur: Akteur, eingabe: unknown): Promise<ErinnerungsEinstellungen> {
+  verlangeEigeneSitzung(akteur);
+  const e = pruefe(einstellungsEingabe, eingabe) as Record<string, unknown>;
+  const neu = leseEinstellungen({
+    anlaesse: Object.fromEntries(ANLASS_SCHALTER.map((a) => [a, e[a]])),
+    vertragVorlaufTage: e.vertragVorlaufTage,
+    mitteilungen: e.mitteilungen,
+    einzelheiten: e.einzelheiten,
+    ruheVon: e.ruheVon,
+    ruheBis: e.ruheBis,
+  });
+  await db.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: akteur.nutzer.id }, data: { erinnerungsEinstellungen: neu } });
+    await auditEintrag(tx, akteur, "aendern", "Erinnerungseinstellungen", akteur.nutzer.id, {
+      aus: ANLASS_SCHALTER.filter((a) => !neu.anlaesse[a]),
+      vertragVorlaufTage: neu.vertragVorlaufTage,
+      mitteilungen: neu.mitteilungen,
+      einzelheiten: neu.einzelheiten,
+      ruhe: `${neu.ruheVon}–${neu.ruheBis}`,
+    });
+  });
+  return neu;
+}

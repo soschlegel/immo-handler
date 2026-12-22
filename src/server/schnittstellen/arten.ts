@@ -20,6 +20,7 @@ import { SEITEN_FILTER } from "./seiten";
 import { szenarien } from "./szenarien";
 import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
 import { mietkonten, mietstufen } from "./mietkonto";
+import { erinnerungen } from "./erinnerungen";
 
 export type Filter = Record<string, string | boolean | number>;
 
@@ -99,6 +100,7 @@ export const ARTEN: readonly Art[] = [
   besichtigungen,
   unterlagenhinweise,
   sanierungsvorschlaege,
+  erinnerungen,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */

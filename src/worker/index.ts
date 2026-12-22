@@ -36,6 +36,7 @@ const { planeEingangAufraeumen } = await import("@/server/jobs/arten/eingang");
 const { planeTexterkennung } = await import("@/server/jobs/arten/texterkennung");
 const { planeWartung } = await import("@/server/jobs/arten/wartung");
 const { fuehreAlleMietenNach } = await import("@/server/dienste/mietstufen");
+const { planeErinnerungen } = await import("@/server/jobs/arten/erinnerungen");
 
 registriereAlleJobArten();
 
@@ -95,6 +96,12 @@ while (laeuft) {
       if (n > 0) console.log(`Miete nachgeführt (${n}).`);
     } catch (fehler) {
       console.error("Miete nachführen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
+    }
+    try {
+      // Paket „erinnerungen“: alle 15 Minuten Hinweise abgleichen und Mitteilungen senden (eigener Job).
+      await planeErinnerungen();
+    } catch (fehler) {
+      console.error("Erinnerungen einplanen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
     }
   }
   try {

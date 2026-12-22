@@ -1,0 +1,80 @@
+"use client";
+
+import { AlarmClock, Bell, CalendarClock, CircleCheck, FileClock, Gauge, Landmark, ListTodo, Receipt, Wallet, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { startTransition, useActionState } from "react";
+import { markiereGelesenAktion, markiereGelesenBeimOeffnen } from "@/app/(app)/was-steht-an/aktionen";
+import { START } from "@/components/formular/typen";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
+
+export interface HinweisZeile {
+  id: string;
+  anlass: string;
+  titel: string;
+  text: string;
+  ziel: string;
+  gelesen: boolean;
+}
+
+const SYMBOL: Record<string, LucideIcon> = {
+  aufgabe: ListTodo,
+  vertrag: FileClock,
+  rueckstand: Wallet,
+  ausgeglichen: CircleCheck,
+  zinsbindung: Landmark,
+  energieausweis: Gauge,
+  befristung: CalendarClock,
+  nebenkosten: Receipt,
+  woche: AlarmClock,
+};
+
+function GelesenKnopf({ id }: { id: string }) {
+  const [zustand, ausloesen, laeuft] = useActionState(markiereGelesenAktion, START);
+  return (
+    <form
+      action={(daten) => startTransition(() => ausloesen(daten))}
+      className="shrink-0"
+    >
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" variante="geist" groesse="klein" disabled={laeuft}>
+        Gelesen
+      </Button>
+      {zustand.status === "fehler" && (
+        <p role="alert" className="text-xs text-fehler">
+          {zustand.meldung}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** Hinweise einer Gruppe: Sprung zum Ziel (markiert als gelesen), „Gelesen“ für ungelesene. */
+export function HinweisListe({ hinweise }: { hinweise: HinweisZeile[] }) {
+  return (
+    <ul className="divide-y divide-rand">
+      {hinweise.map((h) => {
+        const Icon = SYMBOL[h.anlass] ?? Bell;
+        return (
+          <li key={h.id} data-hinweis={h.anlass} className="flex items-start gap-3 px-4 py-3 sm:px-5">
+            <Icon className={cn("mt-0.5 size-4 shrink-0", h.gelesen ? "text-gedaempft" : "text-akzent")} aria-hidden />
+            <div className="min-w-0 flex-1">
+              <Link
+                href={h.ziel}
+                onClick={() => {
+                  if (!h.gelesen) void markiereGelesenBeimOeffnen(h.id);
+                }}
+                className={cn("block text-sm underline-offset-4 hover:underline", h.gelesen ? "text-text" : "font-semibold")}
+              >
+                {!h.gelesen && <span className="sr-only">Ungelesen: </span>}
+                {h.titel}
+              </Link>
+              {h.text && <p className="mt-0.5 text-xs text-gedaempft">{h.text}</p>}
+            </div>
+            {!h.gelesen && <GelesenKnopf id={h.id} />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
