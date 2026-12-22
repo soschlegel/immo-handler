@@ -122,6 +122,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Fehlen Daten für eine Aufteilung oder Rechnung (Zählerstände, Zeiträume, Flächen), gibt es einen Ersatzweg mit sichtbarem Vermerk oder einen sichtbaren Fehler, nie stillschweigend 0.
 - Texte für PDFs nur mit Zeichen, die die eingebettete Schrift enthält (z. B. „Promille“ statt des Promillezeichens); neue PDF-Texte dagegen testen.
 - Browser-Schritte prüfen nicht an Listen, die nur die größten oder neuesten Einträge zeigen: Die Test-Datenbank sammelt Daten aus früheren Läufen. An der vollständigen Liste bzw. mit Filter prüfen.
+- Skripte, die der Browser-Durchlauf oder der Workflow startet, setzen keine `.env` voraus (`if (existsSync(".env")) process.loadEnvFile()`); vor dem Schieben den Browser-Durchlauf einmal ohne `.env` laufen lassen (Variablen exportieren, Datei kurz umbenennen).
+- Verarbeitet ein Dienst „ersetzt alle Felder“, gehört ein neues Feld (auch als verstecktes Feld) in jedes Formular, das ihn aufruft – sonst löscht Bearbeiten es still.
+- Gerechnete Werte, die in mehreren Ansichten erscheinen (Report, Jahresmappe, CSV, PDF), kommen aus derselben Funktion (Muster `afaImJahr`, `verteilungImJahr` in `src/lib/steuer/`).
+- Aufklappbare Bereiche (`<details>`) in Server-Komponenten tragen `suppressHydrationWarning` am Element (Aufklappen vor der Hydrierung setzt ein Attribut).
 
 ## Sparsam mit Kontext arbeiten
 
