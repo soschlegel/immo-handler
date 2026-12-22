@@ -119,7 +119,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
             titel="Buchung anlegen"
             aktion={legeBuchungAnAktion}
             optionen={optionen}
-            werte={{ datum: "" }}
+            werte={{}}
             absenden="Anlegen"
           />
         )}

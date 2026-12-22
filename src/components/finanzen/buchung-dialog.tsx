@@ -177,7 +177,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
             <span className="font-medium">Steuerrelevant</span>
             <span className="mt-0.5 block text-xs text-gedaempft">
               Zählt im Steuer-Report für die Vermietung (bei Selbstnutzung im Jahr nur anteilig). Vorgabe: bei
-              Selbstnutzung am Datum nein, Tilgung und Nebenkosten-Vorauszahlungen nein, alles andere ja.
+              Selbstnutzung am Datum nein, Tilgung nein, alles andere ja (auch Nebenkosten-Vorauszahlungen).
             </span>
           </span>
         </label>
