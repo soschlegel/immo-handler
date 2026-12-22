@@ -11,6 +11,8 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { energieausweisSchema } from "./expose-schemata";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
+import { ortExistiert } from "./finanz-ort";
 
 const UNBEKANNT = "Diese Energieausweis-Angaben gibt es nicht.";
 const MELDUNG_ORT = "Bitte genau einen Ort angeben: wohnobjektId oder (bei einem Haus) wohnungId.";
@@ -32,7 +34,7 @@ function leseOrt(eingabe: unknown): EnergieausweisOrt {
 /** Prüft den Ort: Wohnobjekt vorhanden bzw. Einheit vorhanden und ein Haus. */
 async function pruefeOrt(tx: Tx, ort: EnergieausweisOrt) {
   if (ort.art === "wohnobjekt") {
-    if (!(await tx.wohnobjekt.findUnique({ where: { id: ort.id }, select: { id: true } }))) {
+    if (!(await ortExistiert(tx, "wohnobjekt", ort.id))) {
       throw new NichtGefundenFehler("Dieses Wohnobjekt gibt es nicht.");
     }
     return;
@@ -42,14 +44,17 @@ async function pruefeOrt(tx: Tx, ort: EnergieausweisOrt) {
   if (w.art !== "HAUS") throw new RegelFehler(MELDUNG_NUR_HAUS);
 }
 
-export async function listeEnergieausweise(akteur: Akteur, filter: { wohnobjektId?: string; wohnungId?: string } = {}) {
+export async function listeEnergieausweise(akteur: Akteur, filter: { wohnobjektId?: string; wohnungId?: string } = {}, blatt?: Blatt) {
   verlangeLesen(akteur);
+  const where = undBereich(
+    { ...(filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {}), ...(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}) },
+    energieausweisBedingung(await ladeSicht(akteur)),
+  );
+  await zaehleFuerBlatt(blatt, () => db.energieausweis.count({ where }));
   return db.energieausweis.findMany({
-    where: undBereich(
-      { ...(filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {}), ...(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}) },
-      energieausweisBedingung(await ladeSicht(akteur)),
-    ),
-    orderBy: { erstelltAm: "asc" },
+    where,
+    orderBy: [{ erstelltAm: "asc" }, { id: "asc" }],
+    ...blattAbfrage(blatt),
   });
 }
 

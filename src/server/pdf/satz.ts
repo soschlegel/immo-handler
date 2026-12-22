@@ -12,96 +12,25 @@ import { SCHRIFT_FETT, SCHRIFT_NORMAL, schriftDaten } from "./schrift";
 
 type Doc = PDFKit.PDFDocument;
 
-/** Seitenränder in Punkt (1 pt = 1/72 Zoll; A4 = 595,28 × 841,89 pt). */
-export const RAND = { top: 74, bottom: 70, left: 64, right: 64 } as const;
-
-export const FARBE = {
-  text: "#1b1b1b",
-  gedaempft: "#5a5a5a",
-  linie: "#9a9a9a",
-  flaeche: "#f1f1f1",
-} as const;
-
-export const GROESSE = { text: 9.8, klein: 8.3, ueberschrift1: 11.2, ueberschrift2: 10.2, titel: 16 } as const;
-const ZEILENABSTAND = 2.2;
-
-export interface SatzOptionen {
-  /** Titel in den Dokument-Metadaten (wird in der Titelleiste des Betrachters angezeigt). */
-  titel: string;
-  /** Kopfzeile der ersten Seiten (bis `beginneAbschnitt` eine andere setzt). */
-  kopfzeile: string;
-  /** Text links in der Fußzeile, z. B. Stand einer Vorlage. */
-  fusszeile?: string;
-  /** Seiten des ersten Abschnitts zählen für „Seite x von y“ mit (Standard: ja). */
-  nummeriert?: boolean;
-  autor?: string;
-  thema?: string;
-  stichwoerter?: string;
-  /** Sprache des Dokuments (Standard „de-DE“). */
-  sprache?: string;
-  /** Erstellungszeitpunkt in den Metadaten (Standard: jetzt; für Tests fest setzbar). */
-  erstelltAm?: Date;
-}
-
-interface SeitenRahmen {
-  kopfzeile: string;
-  fusszeile?: string;
-  nummeriert: boolean;
-}
-
-export interface TabellenSpalte {
-  titel?: string;
-  /** Anteil an der Breite (wird auf die Summe aller Anteile bezogen). */
-  anteil: number;
-  ausrichtung?: "left" | "right" | "center";
-  fett?: boolean;
-}
-
-export interface TabellenDefinition {
-  spalten: TabellenSpalte[];
-  zeilen: string[][];
-  /** Kopfzeile aus den Spaltentiteln (Standard: wenn eine Spalte einen Titel hat); wiederholt sich je Seite. */
-  kopf?: boolean;
-  /** Linien um die Zellen (Standard: ja). Ohne Rahmen eignet sich die Tabelle für Angaben „Bezeichnung: Wert“. */
-  rahmen?: boolean;
-  groesse?: number;
-  /** Einzug links in Punkt (z. B. bündig mit dem Text eines Absatzes mit Randmarke). */
-  einzug?: number;
-}
-
-export interface UnterschriftsFeld {
-  /** Rolle unter der Linie, z. B. „Vermieter“. */
-  beschriftung: string;
-  /** Name unter der Rolle. */
-  name?: string;
-  /** Vorbelegter Text über der Linie, z. B. Ort und Datum. */
-  vorbelegt?: string;
-  /** Gezeichnete Unterschrift (PNG oder JPEG), proportional in die freie Fläche über der Linie gesetzt. */
-  bild?: Uint8Array;
-}
-
-/** Ein Bild in einer Bilderreihe; ohne lesbare `daten` erscheint ein Kasten mit `platzhalter`. */
-export interface BildKachel {
-  daten?: Uint8Array;
-  beschriftung?: string;
-  /** Text im Platzhalter-Kasten (z. B. „WebP-Foto nicht eingebettet“), wenn `daten` fehlen oder nicht lesbar sind. */
-  platzhalter?: string;
-}
-
-export interface BilderReiheOptionen {
-  /** Bilder je Zeile (Standard 3). */
-  spalten?: number;
-  /** Höchste Bildhöhe in Punkt (Standard 150). */
-  maxHoehe?: number;
-}
-
-interface OffenesBild {
-  bild: unknown;
-  breite: number;
-  hoehe: number;
-}
-
-const PLATZHALTER_HOEHE = 70;
+// Maße, Farben und Typen stehen in satz-typen.ts; Tabelle, Bilder und Unterschriften in satz-tabelle.ts,
+// satz-bilder.ts und satz-unterschriften.ts (Paket „pflege3“: geteilt). Einstieg bleibt diese Datei.
+export * from "./satz-typen";
+import {
+  FARBE,
+  GROESSE,
+  RAND,
+  ZEILENABSTAND,
+  type BilderReiheOptionen,
+  type BildKachel,
+  type OffenesBild,
+  type SatzOptionen,
+  type SeitenRahmen,
+  type TabellenDefinition,
+  type UnterschriftsFeld,
+} from "./satz-typen";
+import { setzeBild, setzeBilder } from "./satz-bilder";
+import { zeichneTabelle } from "./satz-tabelle";
+import { setzeUnterschriften } from "./satz-unterschriften";
 
 export class PdfSatz {
   readonly doc: Doc;
@@ -200,11 +129,13 @@ export class PdfSatz {
     return this.doc.font(fett ? SCHRIFT_FETT : SCHRIFT_NORMAL).fontSize(groesse).fillColor(farbe);
   }
 
-  private zeilenhoehe(): number {
+  /** Höhe einer Zeile in der aktuellen Schrift (auch für die Bausteine in satz-*.ts). */
+  zeilenhoehe(): number {
     return this.doc.currentLineHeight(true) + ZEILENABSTAND;
   }
 
-  private markiereInhalt(): void {
+  /** Die aktuelle Seite hat Inhalt (auch für die Bausteine in satz-*.ts). */
+  markiereInhalt(): void {
     this.seiteHatInhalt = true;
   }
 
@@ -361,66 +292,7 @@ export class PdfSatz {
 
   /** Tabelle mit Zeilenumbruch in den Zellen; Zeilen werden nicht geteilt, der Kopf wiederholt sich je Seite. */
   tabelle(t: TabellenDefinition): void {
-    const groesse = t.groesse ?? GROESSE.text - 0.5;
-    const polster = t.rahmen === false ? 2.5 : 4;
-    const summe = t.spalten.reduce((s, sp) => s + sp.anteil, 0);
-    const links = this.links + (t.einzug ?? 0);
-    const breiten = t.spalten.map((sp) => (sp.anteil / summe) * (this.breite - (t.einzug ?? 0)));
-    const mitKopf = t.kopf ?? t.spalten.some((sp) => sp.titel);
-    const rahmen = t.rahmen !== false;
-
-    const hoeheVon = (zellen: string[], fett: (i: number) => boolean) =>
-      Math.max(
-        ...zellen.map((z, i) => {
-          this.schrift(fett(i), groesse);
-          return this.doc.heightOfString(z || " ", { width: breiten[i] - 2 * polster, lineGap: 1 });
-        }),
-      ) +
-      2 * polster;
-
-    const zeichneZeile = (zellen: string[], hoehe: number, kopf: boolean) => {
-      const y = this.doc.y;
-      let x = links;
-      zellen.forEach((z, i) => {
-        if (rahmen) {
-          const r = this.doc.save().lineWidth(0.5).rect(x, y, breiten[i], hoehe);
-          if (kopf) r.fillAndStroke(FARBE.flaeche, FARBE.linie);
-          else r.stroke(FARBE.linie);
-          this.doc.restore();
-        }
-        this.schrift(kopf || !!t.spalten[i].fett, groesse);
-        this.doc.text(z || "", x + polster, y + polster, {
-          width: breiten[i] - 2 * polster,
-          align: t.spalten[i].ausrichtung ?? "left",
-          lineGap: 1,
-        });
-        x += breiten[i];
-      });
-      this.doc.y = y + hoehe;
-      this.doc.x = this.links;
-    };
-
-    const kopfZellen = t.spalten.map((sp) => sp.titel ?? "");
-    const kopfHoehe = mitKopf ? hoeheVon(kopfZellen, () => true) : 0;
-    const zeichneKopf = () => {
-      if (mitKopf) zeichneZeile(kopfZellen, kopfHoehe, true);
-    };
-
-    const ersteHoehe = t.zeilen.length > 0 ? hoeheVon(t.zeilen[0], (i) => !!t.spalten[i].fett) : 0;
-    this.stelleSicher(kopfHoehe + ersteHoehe);
-    zeichneKopf();
-    for (const zeile of t.zeilen) {
-      const h = hoeheVon(zeile, (i) => !!t.spalten[i].fett);
-      if (this.doc.y + h > this.unten) {
-        this.neueSeite();
-        zeichneKopf();
-      }
-      zeichneZeile(zeile, h, false);
-      this.markiereInhalt();
-    }
-    this.abstand(7);
-    this.markiereInhalt();
-    this.schrift();
+    zeichneTabelle(this, t);
   }
 
   // -------------------------------------------------------------------------
@@ -429,29 +301,7 @@ export class PdfSatz {
 
   /** Bild (PNG oder JPEG), proportional auf `breite` bzw. `maxHoehe` verkleinert, optional mit Bildunterschrift. */
   bild(daten: Uint8Array, o: { breite?: number; maxHoehe?: number; beschriftung?: string; mittig?: boolean } = {}): void {
-    const bild = (this.doc as unknown as { openImage(src: Buffer): { width: number; height: number } }).openImage(
-      Buffer.from(daten),
-    );
-    const maxBreite = Math.min(o.breite ?? this.breite, this.breite);
-    const maxHoehe = Math.min(o.maxHoehe ?? 360, this.unten - RAND.top - 30);
-    const faktor = Math.min(maxBreite / bild.width, maxHoehe / bild.height, 1);
-    const w = bild.width * faktor;
-    const h = bild.height * faktor;
-    this.schrift(false, GROESSE.klein);
-    const unterschrift = o.beschriftung ? this.doc.heightOfString(o.beschriftung, { width: this.breite }) + 4 : 0;
-    this.stelleSicher(h + unterschrift);
-    const x = o.mittig ? this.links + (this.breite - w) / 2 : this.links;
-    const y = this.doc.y;
-    this.doc.image(bild as unknown as Buffer, x, y, { width: w, height: h });
-    this.doc.y = y + h + 3;
-    if (o.beschriftung) {
-      this.schrift(false, GROESSE.klein, FARBE.gedaempft);
-      this.doc.text(o.beschriftung, this.links, this.doc.y, { width: this.breite, align: o.mittig ? "center" : "left" });
-    }
-    this.doc.x = this.links;
-    this.abstand(8);
-    this.markiereInhalt();
-    this.schrift();
+    setzeBild(this, daten, o);
   }
 
   private readonly offeneBilder = new WeakMap<Uint8Array, OffenesBild | null>();
@@ -497,70 +347,7 @@ export class PdfSatz {
   }
 
   private bilderSetzen(bilder: BildKachel[], o: BilderReiheOptionen, zeichnen: boolean): number {
-    if (bilder.length === 0) return 0;
-    const spalten = Math.max(1, o.spalten ?? 3);
-    const luecke = 10;
-    const zelle = (this.breite - luecke * (spalten - 1)) / spalten;
-    const maxHoehe = Math.min(o.maxHoehe ?? 150, this.seitenhoehe - 40);
-    const textOptionen = { width: zelle, align: "left", lineGap: 0.5 } as const;
-
-    const masse = bilder.map((k) => {
-      const offen = k.daten ? this.oeffneBild(k.daten) : null;
-      if (!offen) return { offen: null, w: zelle, h: PLATZHALTER_HOEHE };
-      const f = Math.min(zelle / offen.breite, maxHoehe / offen.hoehe, 1);
-      return { offen, w: offen.breite * f, h: offen.hoehe * f };
-    });
-    const zeilen: number[][] = [];
-    for (let i = 0; i < bilder.length; i += spalten) zeilen.push(Array.from({ length: Math.min(spalten, bilder.length - i) }, (_, j) => i + j));
-
-    const beschriftungHoehe = (i: number) => {
-      const b = bilder[i].beschriftung;
-      if (!b) return 0;
-      this.schrift(false, GROESSE.klein);
-      return this.doc.heightOfString(b, textOptionen) + 3;
-    };
-    const zeilenMasse = zeilen.map((z) => {
-      const bild = Math.max(...z.map((i) => masse[i].h));
-      const text = Math.max(...z.map(beschriftungHoehe));
-      return { bild, gesamt: bild + text + 8 };
-    });
-    const gesamt = zeilenMasse.reduce((s, z) => s + z.gesamt, 0);
-    if (!zeichnen) {
-      this.schrift();
-      return gesamt;
-    }
-
-    zeilen.forEach((z, zi) => {
-      const { bild: bildHoehe, gesamt: h } = zeilenMasse[zi];
-      this.stelleSicher(h);
-      const y = this.doc.y;
-      z.forEach((i, spalte) => {
-        const x = this.links + spalte * (zelle + luecke);
-        const m = masse[i];
-        const k = bilder[i];
-        if (m.offen) {
-          this.doc.image(m.offen.bild as Buffer, x, y, { width: m.w, height: m.h });
-        } else {
-          this.doc.save().lineWidth(0.5).rect(x, y, zelle, PLATZHALTER_HOEHE).fillAndStroke(FARBE.flaeche, FARBE.linie).restore();
-          this.schrift(false, GROESSE.klein, FARBE.gedaempft);
-          this.doc.text(k.platzhalter ?? "Bild nicht darstellbar", x + 6, y + 6, {
-            width: zelle - 12,
-            height: PLATZHALTER_HOEHE - 12,
-            align: "center",
-            lineGap: 0.5,
-          });
-        }
-        if (k.beschriftung) {
-          this.schrift(false, GROESSE.klein, FARBE.gedaempft);
-          this.doc.text(k.beschriftung, x, y + bildHoehe + 3, textOptionen);
-        }
-      });
-      this.doc.y = y + h;
-      this.doc.x = this.links;
-      this.markiereInhalt();
-    });
-    this.schrift();
-    return gesamt;
+    return setzeBilder(this, bilder, o, zeichnen);
   }
 
   // -------------------------------------------------------------------------
@@ -581,66 +368,7 @@ export class PdfSatz {
   }
 
   private unterschriftenSetzen(felder: UnterschriftsFeld[], o: { spalten?: number; hoehe?: number }, zeichnen: boolean): number {
-    const spalten = o.spalten ?? 2;
-    const frei = o.hoehe ?? 38;
-    const luecke = 24;
-    const feldBreite = (this.breite - luecke * (spalten - 1)) / spalten;
-    const zeilen: UnterschriftsFeld[][] = [];
-    for (let i = 0; i < felder.length; i += spalten) zeilen.push(felder.slice(i, i + spalten));
-
-    const zeilenHoehe = (zeile: UnterschriftsFeld[]) =>
-      frei +
-      6 +
-      Math.max(
-        ...zeile.map((f) => {
-          this.schrift(true, GROESSE.klein);
-          let h = this.doc.heightOfString(f.beschriftung, { width: feldBreite });
-          if (f.name) {
-            this.schrift(false, GROESSE.klein);
-            h += this.doc.heightOfString(f.name, { width: feldBreite });
-          }
-          return h;
-        }),
-      ) +
-      14;
-
-    const gesamt = zeilen.reduce((s, z) => s + zeilenHoehe(z), 0);
-    if (!zeichnen) {
-      this.schrift();
-      return gesamt;
-    }
-    if (gesamt <= this.unten - RAND.top) this.stelleSicher(gesamt);
-    for (const zeile of zeilen) {
-      const h = zeilenHoehe(zeile);
-      this.stelleSicher(h);
-      const y = this.doc.y;
-      zeile.forEach((f, i) => {
-        const x = this.links + i * (feldBreite + luecke);
-        if (f.vorbelegt) {
-          this.schrift(false, GROESSE.text);
-          this.doc.text(f.vorbelegt, x, y + frei - this.zeilenhoehe(), { width: feldBreite, lineBreak: false });
-        }
-        if (f.bild) {
-          const offen = this.oeffneBild(f.bild);
-          if (!offen) throw new Error(`Das Bild der Unterschrift „${f.beschriftung}“ ließ sich nicht lesen.`);
-          const faktor = Math.min(feldBreite / offen.breite, (frei - 4) / offen.hoehe, 1);
-          const h = offen.hoehe * faktor;
-          this.doc.image(offen.bild as Buffer, x, y + frei - 2 - h, { width: offen.breite * faktor, height: h });
-        }
-        this.doc.save().lineWidth(0.6).moveTo(x, y + frei).lineTo(x + feldBreite, y + frei).stroke(FARBE.text).restore();
-        this.schrift(true, GROESSE.klein);
-        this.doc.text(f.beschriftung, x, y + frei + 4, { width: feldBreite });
-        if (f.name) {
-          this.schrift(false, GROESSE.klein, FARBE.gedaempft);
-          this.doc.text(f.name, x, this.doc.y, { width: feldBreite });
-        }
-      });
-      this.doc.y = y + h;
-      this.doc.x = this.links;
-      this.markiereInhalt();
-    }
-    this.schrift();
-    return gesamt;
+    return setzeUnterschriften(this, felder, o, zeichnen);
   }
 
   /** Höhe einer Textzeile in Fließtextgröße (für Abschätzungen, z. B. „n Zeilen zusammenhalten“). */

@@ -115,7 +115,8 @@ export function istSha256(wert: string): boolean {
   return /^[0-9a-f]{64}$/.test(wert);
 }
 
-function ablageWurzel(): string {
+/** Wurzel der Ablage (DATA_DIR/files). */
+export function ablageWurzel(): string {
   return resolve(process.env.DATA_DIR || "./daten", "files");
 }
 

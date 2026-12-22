@@ -8,6 +8,7 @@ import { sanierungVorschlagen, wegPruefen } from "./sanierung";
 import { eingangAufraeumen, JOB_EINGANG_AUFRAEUMEN } from "./eingang";
 import { gmailAbruf, JOB_GMAIL_ABRUF } from "./gmail";
 import { texterkennung } from "./texterkennung";
+import { JOB_WARTUNG, wartung } from "./wartung";
 
 export function registriereAlleJobArten(): void {
   registriereJobArt(JOB_TEXT_AUSLESEN, textAuslesen);
@@ -19,4 +20,5 @@ export function registriereAlleJobArten(): void {
   registriereJobArt(JOB_VERGLEICHSMIETE, vergleichsmieteVorschlagen);
   registriereJobArt(JOB_SANIERUNG_VORSCHLAG, sanierungVorschlagen);
   registriereJobArt(JOB_WEG_PRUEFUNG, wegPruefen);
+  registriereJobArt(JOB_WARTUNG, wartung);
 }

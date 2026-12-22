@@ -19,6 +19,7 @@ import { eigentuemerWahl, gibEigentum } from "@/server/eigentum/neues-objekt";
 import { ladeRahmenDatenFuer } from "@/server/kaufrechner/rahmen";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { dezimalOpt, euroOpt, optText, wohnobjektSchema } from "./schemata";
+import { hundertstelQm } from "@/lib/flaeche";
 
 const UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 
@@ -58,7 +59,7 @@ export async function legeKandidatAn(akteur: Akteur, eingabe: unknown) {
   const nutzung = d.nutzung ?? "VERMIETUNG";
   const kaufpreisCent = d.kaufpreis ?? 0;
   const hausgeld = d.hausgeld ?? 0;
-  const flaeche = d.wohnflaecheQm === null ? null : Math.round(Number(d.wohnflaecheQm) * 100);
+  const flaeche = hundertstelQm(d.wohnflaecheQm);
   const rahmen = { wohnflaecheHundertstelQm: flaeche, baujahr: d.baujahr, bundesland: d.bundesland ?? null };
   let eingaben = leseEingaben({
     kauf: { kaufpreisCent, maklerBp: d.makler ?? 0 },

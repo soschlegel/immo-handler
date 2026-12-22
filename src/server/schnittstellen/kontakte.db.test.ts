@@ -23,7 +23,7 @@ function anfrage(pfad: string, key: string, init: RequestInit = {}) {
   return new Request(`${BASIS}/${pfad}`, { ...init, headers });
 }
 const ctx = <P,>(params: P) => ({ params: Promise.resolve(params) });
-type Antwort = { daten: Record<string, unknown> & Record<string, unknown>[]; fehler?: string; felder?: Record<string, string> };
+type Antwort = { daten: Record<string, unknown> & Record<string, unknown>[] & { eintraege: Record<string, unknown>[] }; fehler?: string; felder?: Record<string, string> };
 const json = async (r: Response) => (await r.json()) as Antwort;
 
 const holeListe = (key: string, abfrage: string) => liste.GET(anfrage(`kontakte${abfrage}`, key), ctx({ art: "kontakte" }));
@@ -75,9 +75,9 @@ describe.skipIf(!hatTestDatenbank)("Kontakte über REST und MCP (Datenbank)", ()
     expect(buerge).toMatchObject({ rolle: "BUERGE", mietverhaeltnisId: mv.id, wohnobjektId: null, version: 1 });
 
     r = await holeListe(key, `?wohnobjekt=${objekt.id}`);
-    expect((await json(r)).daten.map((k) => k.name)).toEqual(["Klaus Kehr"]);
+    expect((await json(r)).daten.eintraege.map((k) => k.name)).toEqual(["Klaus Kehr"]);
     r = await holeListe(key, `?mietverhaeltnis=${mv.id}`);
-    expect((await json(r)).daten.map((k) => k.name)).toEqual(["Bernd Bürge"]);
+    expect((await json(r)).daten.eintraege.map((k) => k.name)).toEqual(["Bernd Bürge"]);
     for (const abfrage of ["", `?wohnobjekt=${objekt.id}&mietverhaeltnis=${mv.id}`]) {
       r = await holeListe(key, abfrage);
       expect(r.status).toBe(400);
@@ -178,7 +178,7 @@ describe.skipIf(!hatTestDatenbank)("Kontakte über REST und MCP (Datenbank)", ()
     expect(JSON.stringify(create?.inputSchema)).toMatch(/VERWALTUNGSBEIRAT/);
 
     const listeErg = (await client.callTool({ name: "liste_kontakte", arguments: { wohnobjekt: objekt.id } })) as Inhalt;
-    expect((listeErg.structuredContent?.daten as { id: string }[]).map((k) => k.id)).toEqual([hausmeister.id]);
+    expect((listeErg.structuredContent?.daten as { eintraege: { id: string }[] }).eintraege.map((k) => k.id)).toEqual([hausmeister.id]);
     const ohneFilter = (await client.callTool({ name: "liste_kontakte", arguments: {} })) as Inhalt;
     expect(ohneFilter.isError).toBe(true);
 

@@ -48,7 +48,7 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1 – Paket „Exposé“ (Datenb
     r = await aendere("exposes", w.id as string, key, { base_version: 1, beschreibung: "Vom Assistenten vorgeschlagen." });
     expect((await json(r)).daten).toMatchObject({ version: 2, ueberschrift: "Helle Wohnung", beschreibung: "Vom Assistenten vorgeschlagen." });
     expect((await aendere("exposes", w.id as string, key, { base_version: 1, sonstiges: "x" })).status).toBe(409);
-    expect((await json(await liste.GET(anfrage("exposes", lesen), ctx({ art: "exposes" })))).daten).toHaveLength(1);
+    expect((await json(await liste.GET(anfrage("exposes", lesen), ctx({ art: "exposes" })))).daten.eintraege).toHaveLength(1);
 
     r = await lege("energieausweise", key, { wohnobjektId: objekt.id, art: "VERBRAUCH", kennwert: 112.5, energietraeger: "Gas", baujahr: 1994 });
     expect(r.status).toBe(201);

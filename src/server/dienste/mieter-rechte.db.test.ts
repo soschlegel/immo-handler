@@ -64,6 +64,7 @@ import * as selbstnutzungen from "./selbstnutzungen";
 import * as suche from "./suche";
 import * as szenarien from "./szenarien";
 import * as texterkennung from "./texterkennung";
+import * as wartung from "./wartung";
 import * as uebergabeAnsicht from "./uebergabe-ansicht";
 import * as uebergabeDateien from "./uebergabe-dateien";
 import * as uebergabePdf from "./uebergabe-pdf";
@@ -195,6 +196,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, "x")],
       ["listeOrte", (a) => dokumente.listeOrte(a)],
       ["texterkennungStand", (a) => texterkennung.texterkennungStand(a)],
+      ["ablageStand", (a) => wartung.ablageStand(a)],
       ["starteTexterkennungNachlauf", (a) => texterkennung.starteTexterkennungNachlauf(a)],
       ["starteTexterkennung", (a) => texterkennung.starteTexterkennung(a, "x")],
       ["listeAbrechnungen", (a) => abrechnungen.listeAbrechnungen(a, { mietverhaeltnisId: b.mvA.id })],
@@ -519,7 +521,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "aufgaben-filter.ts": "reine Filterfunktionen, Zugriff prüft aufgaben.ts",
   "buchung-filter.ts": "reine Filterfunktionen, Zugriff prüft buchungen.ts",
   "finanz-ort.ts": "Ort lesen/prüfen innerhalb der Finanz-Dienste, die vorher den Zugriff prüfen",
+  "expose-pdf-daten.ts": "Bilder und Angaben fürs Exposé-PDF; nur aus erzeugeExposePdf (prüft vorher die Rechte)",
   "gemeinsam.ts": "allgemeine Prüfhilfen (Version, Löschbarkeit) für die Dienste",
+  "blatt.ts": "reine Hilfen zum Blättern (skip/take, Zählung, Seitenlage); den Zugriff prüfen die Dienste",
   "nutzer-regeln.ts": "reine Regeln, Zugriff prüft nutzer.ts",
   "uebergabe-gemeinsam.ts": "Hilfen innerhalb der Übergabe-Dienste (Sperre, Entwurf, Aufräumen), die vorher den Zugriff prüfen",
   "mieterportal.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal.db.test.ts",
@@ -530,6 +534,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "belege.ts:exportUmfang": "reine Rechnung über eine bereits geladene (geprüfte) Mappe",
+  "auslesevorschlaege.ts:legeKiVorschlagAn": "Transaktionshilfe der geprüften KI-Anstöße (starteKi, Sanierung/WEG-Prüfung)",
   "belegung.ts:pruefeBelegung": "Transaktionshilfe der geprüften Dienste (Mietverhältnisse, Selbstnutzungen)",
   "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt erst den Akteur",
@@ -538,11 +543,11 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
     "Einlösen per Token ohne Akteur; der Akteur wird aus dem Key der Anforderung neu aufgebaut, die Dienste prüfen erneut (Test upload-adressen.db.test.ts)",
   "anzeige-abruf.ts:setzeAnzeigeAbrufer": "nur für Tests (ersetzt den Abruf), kein Akteur",
   "audit-ansicht.ts:vergissFilterAuswahl": "nur für Tests (vergisst die gemerkte Filterauswahl), kein Akteur",
-  "dokumente.ts:sperreDatei": "Transaktionshilfe",
+  "dokument-ablage.ts:sperreDatei": "Transaktionshilfe",
   "dokumente.ts:verlangeDokumentImBereich": "Bereichsprüfung (Paket „zugang“) innerhalb der geprüften Dienste",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",
   "dokumente.ts:erzeugeDokument": "Transaktionshilfe der geprüften Dienste (legeDokumentAn, Eingang, E-Mail)",
-  "dokumente.ts:raeumeDateiAuf": "Aufräumen verwaister Dateien, kein Akteur",
+  "dokument-ablage.ts:raeumeDateiAuf": "Aufräumen verwaister Dateien, kein Akteur",
   "dokumente.ts:loescheDokumentInTx": "Transaktionshilfe von loescheDokument (bereits geprüft)",
   "dokument-verweise.ts:belegVerweisText": "reine Textbildung aus bereits geprüften Zahlen",
   "dokumente.ts:legeEmailAnhangAb": "nur aus ordneEmailZu bzw. dem E-Mail-Abruf des Workers",

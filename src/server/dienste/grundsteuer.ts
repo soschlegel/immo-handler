@@ -10,6 +10,7 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { grundsteuerSchema } from "./finanz-schemata";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Diesen Grundsteuer-Eintrag gibt es nicht.";
 export const MELDUNG_GRUNDSTEUER_DOPPELT = "Für diese Wohnung ist die Grundsteuer dieses Jahres schon erfasst.";
@@ -20,18 +21,21 @@ const MIT_WOHNUNG = {
 } as const;
 
 /** Grundsteuer-Einträge, optional einer Wohnung und/oder eines Jahres; neueste Jahre zuerst. */
-export async function listeGrundsteuer(akteur: Akteur, filter: { wohnungId?: string; jahr?: number } = {}) {
+export async function listeGrundsteuer(akteur: Akteur, filter: { wohnungId?: string; jahr?: number } = {}, blatt?: Blatt) {
   verlangeLesen(akteur);
   if (filter.wohnungId) {
     const w = await db.wohnung.findUnique({ where: { id: filter.wohnungId }, select: { id: true } });
     if (!w) throw new NichtGefundenFehler("Diese Wohnung gibt es nicht.");
     await verlangeOrt(akteur, { wohnungId: filter.wohnungId }, "lesen", "Diese Wohnung gibt es nicht.");
   }
+  // Ohne Einheit nur Bestand (Paket „kaufrechner“).
+  const where = undBereich({ wohnungId: filter.wohnungId, jahr: filter.jahr, ...(filter.wohnungId ? {} : BESTAND_AN_WOHNUNG) }, anWohnungBedingung(await ladeSicht(akteur)));
+  await zaehleFuerBlatt(blatt, () => db.grundsteuer.count({ where }));
   return db.grundsteuer.findMany({
-    // Ohne Einheit nur Bestand (Paket „kaufrechner“).
-    where: undBereich({ wohnungId: filter.wohnungId, jahr: filter.jahr, ...(filter.wohnungId ? {} : BESTAND_AN_WOHNUNG) }, anWohnungBedingung(await ladeSicht(akteur))),
+    where,
     include: MIT_WOHNUNG,
-    orderBy: [{ jahr: "desc" }, { wohnung: { wohnobjekt: { name: "asc" } } }, { wohnung: { bezeichnung: "asc" } }],
+    orderBy: [{ jahr: "desc" }, { wohnung: { wohnobjekt: { name: "asc" } } }, { wohnung: { bezeichnung: "asc" } }, { id: "asc" }],
+    ...blattAbfrage(blatt),
   });
 }
 

@@ -45,7 +45,8 @@ export function mappenCsv(m: Jahresmappe, datei: (dokumentId: string) => string)
       z.p35a,
       cent(z.lohnanteilCent),
       z.datei,
-      z.hinweis,
+      // CSV bleibt wie bisher: Beträge und Anteile im Hinweis mit normalem Leerzeichen (Anzeige: geschützt).
+      z.hinweis.replace(/\u00a0/g, " "),
     ]),
   ];
   return baueCsv(zeilen);

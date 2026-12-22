@@ -13,8 +13,9 @@ import { istEingeschraenkt, ladeSicht, objektOderWohnungBedingung, undBereich, v
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { vertragSchema } from "./aufgaben-schemata";
-import { belegBedingung, finanzOrtFelder, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
+import { belegBedingung, finanzOrtFelder, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { seitenLage } from "./blatt";
 
 const UNBEKANNT = "Diesen Vertrag gibt es nicht.";
 export const PRO_SEITE = 50;
@@ -36,6 +37,8 @@ export interface VertragsFilter {
   handeln?: boolean;
   seite?: number;
   proSeite?: number;
+  /** statt `seite`: ab diesem Eintrag (REST/MCP, Paket „pflege3“) */
+  offset?: number;
 }
 
 const gesetzt = (w: unknown) => w !== undefined && w !== null && w !== "";
@@ -66,8 +69,7 @@ export function vertragsOrtVon(v: { wohnobjektId: string | null; wohnungId: stri
 export async function listeVertraege(akteur: Akteur, f: VertragsFilter = {}) {
   verlangeLesen(akteur);
   if (f.ort) {
-    await pruefeFinanzOrt(db, f.ort);
-    await verlangeOrt(akteur, finanzOrtFelder(f.ort), "lesen", f.ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+    await verlangeFinanzOrt(akteur, f.ort, "lesen");
   }
   const heute = heuteBerechnen();
   // Eingeschränkte Sicht (Paket „zugang“): nur Verträge an Orten des Bereichs; übergreifende Verträge gehören zu keinem.
@@ -79,16 +81,16 @@ export async function listeVertraege(akteur: Akteur, f: VertragsFilter = {}) {
     },
     objektOderWohnungBedingung(await ladeSicht(akteur)),
   );
-  const alle = (await db.vertrag.findMany({ where, include: MIT_BEZUG, orderBy: [{ kategorie: "asc" }, { name: "asc" }, { erstelltAm: "asc" }] }))
+  const alle = (await db.vertrag.findMany({ where, include: MIT_BEZUG, orderBy: [{ kategorie: "asc" }, { name: "asc" }, { erstelltAm: "asc" }, { id: "asc" }] }))
     .map((v) => ({ ...v, stand: vertragsStand(v, heute) }))
     .filter((v) => !f.handeln || v.stand.handeln);
   if (f.handeln) alle.sort((a, b) => a.stand.kuendigungBis!.getTime() - b.stand.kuendigungBis!.getTime());
   const proSeite = Math.min(Math.max(f.proSeite ?? PRO_SEITE, 1), 200);
   const gesamt = alle.length;
   const seiten = Math.max(1, Math.ceil(gesamt / proSeite));
-  const seite = Math.min(Math.max(Math.floor(f.seite ?? 1), 1), seiten);
+  const { seite, ab } = seitenLage(f, proSeite, seiten);
   const summeJahreskostenCent = alle.reduce((s, v) => s + (v.jahreskostenCent ?? 0), 0);
-  return { eintraege: alle.slice((seite - 1) * proSeite, seite * proSeite), gesamt, seite, seiten, summeJahreskostenCent };
+  return { eintraege: alle.slice(ab, ab + proSeite), gesamt, seite, seiten, ab, proSeite, summeJahreskostenCent };
 }
 
 export async function holeVertrag(akteur: Akteur, id: string) {
@@ -111,8 +113,7 @@ export async function legeVertragAn(akteur: Akteur, eingabe: unknown) {
   const ort = leseVertragsOrt(eingabe);
   const daten = pruefe(vertragSchema, eingabe);
   if (ort) {
-    await pruefeFinanzOrt(db, ort);
-    await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+    await verlangeFinanzOrt(akteur, ort, "aendern");
   } else if (istEingeschraenkt(akteur)) {
     throw new EingabeFehler({ ort: "Bitte ein Wohnobjekt oder eine Einheit wählen." });
   }

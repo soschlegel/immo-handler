@@ -5,7 +5,7 @@ import { EingabeFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { holeEmail, listeEmails, type EmailFilter } from "@/server/dienste/emails";
 import type { Art, Filter } from "./arten";
-import { datumAusFilter } from "./dokumente";
+import { datumAusFilter, TEXT_MAX, TEXT_STANDARD, textAusschnitt } from "./dokumente";
 import { alsSeite, leseSeitenWahl, type SeitenWahl } from "./seiten";
 
 
@@ -40,7 +40,18 @@ export function emailListeAus(e: Roh) {
   };
 }
 
-export function emailDetailAus(e: Detail) {
+/**
+ * Text abschnittsweise wie bei get_dokument (Paket „pflege3“): `textAb`, `textLaenge` (Standard 50.000 Zeichen),
+ * Fortsetzung in `textNaechsterAb`, Gesamtlänge in `textLaenge`. Anders als bei Dokumenten kommt der erste Abschnitt
+ * ohne Option mit (der Text ist der Kern einer E-Mail); `text: false` lässt ihn weg.
+ */
+export function emailTextOptionen(o: Filter | undefined): { text: boolean; textAb: number; textLaenge: number } {
+  const zahl = (w: unknown, standard: number, max: number) => (typeof w === "number" ? Math.min(w, max) : standard);
+  return { text: o?.text !== false, textAb: zahl(o?.textAb, 0, Number.MAX_SAFE_INTEGER), textLaenge: zahl(o?.textLaenge, TEXT_STANDARD, TEXT_MAX) };
+}
+
+export function emailDetailAus(e: Detail, o: Filter = {}) {
+  const t = emailTextOptionen(o);
   return {
     id: e.id,
     version: e.version,
@@ -54,7 +65,8 @@ export function emailDetailAus(e: Detail) {
     an: e.an,
     cc: e.cc,
     betreff: e.betreff,
-    text: e.text,
+    textLaenge: e.text.length,
+    ...(t.text ? textAusschnitt(e.text, t.textAb, t.textLaenge) : {}),
     ...ortAus(e),
     kontaktId: e.kontakt?.id ?? null,
     zugeordnet: zugeordnet(e),
@@ -103,5 +115,10 @@ export const emails: Art = {
     const l = await listeEmails(a, filterAus(f, wahl));
     return alsSeite(l.eintraege.map(emailListeAus), l.gesamt, wahl, "E-Mails");
   },
-  hole: async (a: Akteur, id: string) => emailDetailAus(await holeEmail(a, id)),
+  holeOptionen: [
+    { name: "text", typ: "boolean", beschreibung: "false: ohne Text (Standard: der erste Abschnitt kommt mit)." },
+    { name: "textAb", typ: "zahl", beschreibung: "Text ab diesem Zeichen (Standard 0; Fortsetzung steht in textNaechsterAb)." },
+    { name: "textLaenge", typ: "zahl", beschreibung: `Höchstens so viele Zeichen Text (Standard ${TEXT_STANDARD}).` },
+  ],
+  hole: async (a: Akteur, id: string, o?: Filter) => emailDetailAus(await holeEmail(a, id), o),
 };

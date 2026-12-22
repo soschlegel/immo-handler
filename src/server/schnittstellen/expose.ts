@@ -7,18 +7,16 @@
 import { z } from "zod";
 import { datumZuEingabe } from "@/lib/datum";
 import { EFFIZIENZKLASSEN, ENERGIEAUSWEIS_ARTEN, MERKMAL_SCHLUESSEL } from "@/lib/expose";
-import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { aendereEnergieausweis, holeEnergieausweis, legeEnergieausweisAn, listeEnergieausweise } from "@/server/dienste/energieausweise";
 import { holeExpose, listeExposes, speichereExpose, type ExposeAnsicht } from "@/server/dienste/expose";
 import type { Art } from "./arten";
 import { centZuText, ergaenze, pruefeEingabe, zuDienstEingabe, type Felder } from "./eingabe";
+import { seiteAusDienst } from "./seiten";
+import { datum, mitAussenNamen, nachAussen, text, verlangeBaseVersion } from "./gemeinsam";
 
 const MELDUNG_CENT = "Bitte einen Betrag in Cent als ganze Zahl ≥ 0 angeben, z. B. 85000 für 850,00 €.";
-const MELDUNG_DATUM = "Bitte ein Datum als JJJJ-MM-TT angeben.";
-const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
 const cent = () => z.number({ error: MELDUNG_CENT }).int(MELDUNG_CENT).min(0, MELDUNG_CENT).nullable().optional();
-const datum = () => z.string({ error: MELDUNG_DATUM }).regex(/^\d{4}-\d{2}-\d{2}$/, MELDUNG_DATUM).nullable().optional();
 const texte = () => z.array(z.string(), { error: "Bitte eine Liste von Texten angeben." }).nullable().optional();
 
 const EXPOSE_FELDER: Felder = {
@@ -57,16 +55,7 @@ function exposeZuDienst(daten: Record<string, unknown>): Record<string, unknown>
 }
 
 /** Feldnamen der Dienst-Fehler nach außen („kaltmiete“ → „kaltmieteCent“). */
-async function aussen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    if (!(fehler instanceof EingabeFehler)) throw fehler;
-    const zurueck = Object.fromEntries(Object.entries(CENT).map(([a, i]) => [i, a]));
-    const felder = Object.fromEntries(Object.entries(fehler.feldFehler).map(([k, m]) => [zurueck[k] ?? (k === "baseVersion" ? "base_version" : k), m]));
-    throw new EingabeFehler(felder, fehler.message);
-  }
-}
+const aussen = <T>(f: () => Promise<T>) => mitAussenNamen(f, nachAussen(Object.fromEntries(Object.entries(CENT).map(([a, i]) => [i, a]))));
 
 const zeit = (d: Date | null) => (d ? d.toISOString() : null);
 
@@ -128,8 +117,9 @@ export const exposes: Art = {
   filter: [],
   anlegenFelder: EXPOSE_ANLEGEN_FELDER,
   aendernFelder: EXPOSE_FELDER,
-  liste: async (a) =>
-    (await listeExposes(a)).map((e) => ({
+  blaettern: true,
+  liste: (a, f) =>
+    seiteAusDienst(f, "Exposés", (b) => listeExposes(a, b), (e) => ({
       id: e.wohnungId,
       wohnungId: e.wohnungId,
       version: e.version,
@@ -146,7 +136,7 @@ export const exposes: Art = {
   },
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
-    if (baseVersion === undefined || baseVersion === null) throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
+    verlangeBaseVersion(baseVersion);
     const daten = pruefeEingabe(EXPOSE_FELDER, eingabe);
     await aussen(() => speichereExpose(a, id, baseVersion, exposeZuDienst(daten)));
     return exposeAus(await holeExpose(a, id));
@@ -230,8 +220,14 @@ export const energieausweise: Art = {
   ],
   anlegenFelder: AUSWEIS_ANLEGEN_FELDER,
   aendernFelder: AUSWEIS_FELDER,
-  liste: async (a, f) =>
-    (await listeEnergieausweise(a, { wohnobjektId: f.wohnobjekt as string | undefined, wohnungId: f.wohnung as string | undefined })).map(energieausweisAus),
+  blaettern: true,
+  liste: (a, f) =>
+    seiteAusDienst(
+      f,
+      "Energieausweisen",
+      (b) => listeEnergieausweise(a, { wohnobjektId: f.wohnobjekt as string | undefined, wohnungId: f.wohnung as string | undefined }, b),
+      energieausweisAus,
+    ),
   hole: async (a, id) => energieausweisAus(await holeEnergieausweis(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
@@ -241,7 +237,7 @@ export const energieausweise: Art = {
   // Der Dienst ersetzt alle Angaben; fehlende Felder kommen aus dem gespeicherten Stand.
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
-    if (baseVersion === undefined || baseVersion === null) throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
+    verlangeBaseVersion(baseVersion);
     const daten = pruefeEingabe(AUSWEIS_FELDER, eingabe);
     const alles = ergaenze(AUSWEIS_FELDER, energieausweisAus(await holeEnergieausweis(a, id)), daten);
     return energieausweisAus(await aussen(() => aendereEnergieausweis(a, id, baseVersion, zuDienstEingabe(alles))));

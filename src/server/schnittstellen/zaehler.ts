@@ -3,7 +3,6 @@
 // Eingabe auch als Zahl).
 
 import { z } from "zod";
-import { datumZuEingabe } from "@/lib/datum";
 import { ERFASSBARE_QUELLEN, ZAEHLER_ARTEN } from "@/lib/zaehler";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
@@ -12,10 +11,9 @@ import { aendereZaehlerstand, holeZaehlerstand, legeZaehlerstandAn, listeZaehler
 import type { Art, Filter } from "./arten";
 import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { uebergabeprotokolle } from "./uebergabeprotokolle";
+import { seiteAusDienst, seiteAusListe } from "./seiten";
+import { datum, kopf, mitAussenNamen as mitAussenNamenAllgemein, nachAussen, tag, text, verlangeBaseVersion } from "./gemeinsam";
 
-const MELDUNG_DATUM = "Bitte ein Datum als JJJJ-MM-TT angeben.";
-const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
-const datum = () => z.string({ error: MELDUNG_DATUM }).regex(/^\d{4}-\d{2}-\d{2}$/, MELDUNG_DATUM).nullable().optional();
 
 const ZAEHLER_FELDER: Felder = {
   art: z
@@ -51,13 +49,9 @@ const STAND_FELDER: Felder = {
 };
 const STAND_ANLEGEN_FELDER: Felder = { zaehlerId: z.string({ error: "Bitte die Id des Zählers angeben." }), ...STAND_FELDER };
 
-function verlangeBaseVersion(baseVersion: unknown) {
-  if (baseVersion === undefined || baseVersion === null) {
-    throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
-  }
-}
-
 /** Außen → Dienst: Zahlen als Text (Stand mit Punkt), null bleibt null. */
+const NACH_AUSSEN = nachAussen({});
+const mitAussenNamen = <T>(f: () => Promise<T>) => mitAussenNamenAllgemein(f, NACH_AUSSEN);
 function zuDienst(daten: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(daten)
@@ -66,29 +60,10 @@ function zuDienst(daten: Record<string, unknown>): Record<string, unknown> {
   );
 }
 
-async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    if (fehler instanceof EingabeFehler && fehler.feldFehler.baseVersion) {
-      const { baseVersion, ...rest } = fehler.feldFehler;
-      throw new EingabeFehler({ ...rest, base_version: baseVersion }, fehler.message);
-    }
-    throw fehler;
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Ausgabe
 // ---------------------------------------------------------------------------
 
-const tag = (d: Date | null) => (d ? datumZuEingabe(d) : null);
-const kopf = (o: { id: string; version: number; erstelltAm: Date; geaendertAm: Date }) => ({
-  id: o.id,
-  version: o.version,
-  erstelltAm: o.erstelltAm.toISOString(),
-  geaendertAm: o.geaendertAm.toISOString(),
-});
 
 type StandRoh = {
   id: string;
@@ -168,7 +143,8 @@ export const zaehler: Art = {
   ],
   anlegenFelder: ZAEHLER_ANLEGEN_FELDER,
   aendernFelder: ZAEHLER_FELDER,
-  liste: async (a, f) => (await listeZaehler(a, ortAusFilter(f))).map((z) => zaehlerAus(z)),
+  blaettern: true,
+  liste: (a, f) => seiteAusDienst(f, "Zählern", (b) => listeZaehler(a, ortAusFilter(f), b), (z) => zaehlerAus(z)),
   hole: async (a, id) => zaehlerAus(await holeZaehler(a, id), true),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
@@ -194,8 +170,10 @@ export const zaehlerstaende: Art = {
   filter: [{ name: "zaehler", typ: "id", beschreibung: "Stände dieses Zählers (Id), neueste zuerst, mit Verbrauch. Pflicht." }],
   anlegenFelder: STAND_ANLEGEN_FELDER,
   aendernFelder: STAND_FELDER,
+  blaettern: true,
+  // Verbrauch braucht den vorigen Stand: im Speicher geblättert (je Zähler).
   liste: async (a, f) =>
-    (await listeZaehlerstaende(a, pflichtFilter(f, "zaehler", "Bitte den Filter zaehler angeben (Id des Zählers)."))).map(standAus),
+    seiteAusListe(f, "Zählerständen", await listeZaehlerstaende(a, pflichtFilter(f, "zaehler", "Bitte den Filter zaehler angeben (Id des Zählers).")), standAus),
   hole: async (a, id) => standAus(await holeZaehlerstand(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);

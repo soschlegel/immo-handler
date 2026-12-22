@@ -2,6 +2,7 @@ import { Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Abschnitt, Abschnitte } from "@/components/einstellungen/abschnitt";
+import { AblageAbschnitt } from "@/components/einstellungen/ablage-abschnitt";
 import { GmailAbschnittInhalt } from "@/components/einstellungen/gmail-abschnitt";
 import { KiEndpunktListe } from "@/components/einstellungen/ki-abschnitt";
 import { KiEndpunktDialog } from "@/components/einstellungen/ki-endpunkte";
@@ -87,6 +88,7 @@ export default async function EinstellungenAutomatikSeite({ searchParams }: Page
       >
         <TexterkennungAbschnittInhalt stand={ocr} />
       </Abschnitt>
+      <AblageAbschnitt akteur={akteur} />
     </Abschnitte>
   );
 }

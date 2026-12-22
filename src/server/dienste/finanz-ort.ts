@@ -2,7 +2,9 @@
 // (Formular: `ort` = „wohnung:id“; REST/MCP: `wohnobjektId` oder `wohnungId`) und ist danach fest.
 
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
-import type { db, Tx } from "@/server/db";
+import type { Akteur } from "@/server/access/regeln";
+import { verlangeOrt } from "@/server/access/sicht";
+import { db as dbStandard, type db, type Tx } from "@/server/db";
 
 export type FinanzOrtArt = "wohnobjekt" | "wohnung";
 
@@ -43,15 +45,41 @@ export function finanzOrtVon(x: { wohnobjektId: string | null; wohnungId: string
   return x.wohnobjektId ? { art: "wohnobjekt", id: x.wohnobjektId } : { art: "wohnung", id: x.wohnungId as string };
 }
 
+/** Meldung, wenn der Ort fehlt oder außerhalb des Bereichs liegt (404). */
+export function ortFehltMeldung(ort: FinanzOrt): string {
+  return ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.";
+}
+
+/** Arten von Orten bzw. Zielen, deren Existenz die Dienste vor dem Anlegen oder Umhängen prüfen. */
+export type OrtArt = "hausverwaltung" | "wohnobjekt" | "wohnung" | "mietverhaeltnis" | "abrechnung";
+
+/** Gibt es den Eintrag? Eine Stelle für „Ort existiert“ (Paket „pflege3“); die Meldung wählt der Aufrufer. */
+export async function ortExistiert(tx: Tx | typeof db, art: OrtArt, id: string): Promise<boolean> {
+  const where = { where: { id }, select: { id: true } } as const;
+  const gefunden =
+    art === "hausverwaltung"
+      ? await tx.hausverwaltung.findUnique(where)
+      : art === "wohnobjekt"
+        ? await tx.wohnobjekt.findUnique(where)
+        : art === "wohnung"
+          ? await tx.wohnung.findUnique(where)
+          : art === "mietverhaeltnis"
+            ? await tx.mietverhaeltnis.findUnique(where)
+            : await tx.abrechnung.findUnique(where);
+  return gefunden !== null;
+}
+
 /** Prüft, dass der Ort existiert; wirft NichtGefundenFehler. */
 export async function pruefeFinanzOrt(tx: Tx | typeof db, ort: FinanzOrt): Promise<void> {
-  const gefunden =
-    ort.art === "wohnobjekt"
-      ? await tx.wohnobjekt.findUnique({ where: { id: ort.id }, select: { id: true } })
-      : await tx.wohnung.findUnique({ where: { id: ort.id }, select: { id: true } });
-  if (!gefunden) {
-    throw new NichtGefundenFehler(ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  if (!(await ortExistiert(tx, ort.art, ort.id))) {
+    throw new NichtGefundenFehler(ortFehltMeldung(ort));
   }
+}
+
+/** Ort existiert und liegt im Bereich der Person mit diesem Recht (Paket „pflege3“: vorher in jedem Finanz-Dienst). */
+export async function verlangeFinanzOrt(akteur: Akteur, ort: FinanzOrt, recht: "lesen" | "aendern", tx: Tx | typeof db = dbStandard): Promise<void> {
+  await pruefeFinanzOrt(tx, ort);
+  await verlangeOrt(akteur, finanzOrtFelder(ort), recht, ortFehltMeldung(ort));
 }
 
 /** Prisma-Bedingung „Dokument gehört zum Ort“: Belege einer Buchung (siehe buchungen.ts). */

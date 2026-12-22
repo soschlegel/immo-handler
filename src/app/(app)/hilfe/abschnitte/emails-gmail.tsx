@@ -22,7 +22,10 @@ export const EmailsGmail: HilfeAbschnitt = {
         ganze Domain kommt dazu, indem Sie sie als Regel unter <strong>Postfach › Regeln</strong> anlegen. Der Hintergrund-Worker ruft
         alle 15 Minuten ab, sofort mit <strong>Jetzt abrufen</strong>. Beim ersten Mal holt er die letzten 12 Monate (änderbar
         über <strong>Importzeitraum</strong>: 3, 12, 36 Monate oder alles); kommt eine Adresse dazu, holt der nächste Abruf ihre
-        Mails für diesen Zeitraum nach.
+        Mails für diesen Zeitraum nach. Liefert Google eine einzelne Mail nicht (gelöscht, kein Zugriff, zu groß), läuft der
+        Abruf weiter; das Ergebnis nennt die Zahl der übersprungenen Mails, nach 7 Tagen versucht er sie erneut. Ein nicht
+        lesbarer Anhang steht als Vermerk an der Mail. Viele Mails auf einmal holt er über mehrere Läufe nach und setzt
+        jeweils dort fort, wo der letzte aufgehört hat.
       </p>
       <p>
         <strong>E-Mail-Zuordnung bestätigen:</strong> Trägt eine Person mit eingeschränktem Zugriff eine Adresse an einem

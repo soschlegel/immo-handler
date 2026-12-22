@@ -9,6 +9,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { istDoppelt, pruefeAktualisiert } from "@/server/dienste/gemeinsam";
+import { hundertstelQm } from "@/lib/flaeche";
 
 const OBJEKT_UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 const UNBEKANNT = "Diese Angabe gibt es nicht.";
@@ -52,7 +53,7 @@ export async function ladeSanierungsRahmenFuer(c: Tx | typeof db, wohnobjektIds:
 type RahmenZeile = Prisma.WohnobjektGetPayload<{ select: typeof RAHMEN_AUSWAHL }>;
 
 function rahmenAus(o: RahmenZeile) {
-  const flaechen = o.wohnungen.map((w) => (w.wohnflaecheQm === null ? null : Math.round(w.wohnflaecheQm.toNumber() * 100)));
+  const flaechen = o.wohnungen.map((w) => hundertstelQm(w.wohnflaecheQm));
   const wohnflaeche = flaechen.some((f) => f !== null) ? flaechen.reduce<number>((a, f) => a + (f ?? 0), 0) : null;
   const haus = !o.weg && o.wohnungen.some((w) => w.art === "HAUS");
   return { objekt: { id: o.id, name: o.name, status: o.status, baujahr: o.baujahr, weg: o.weg }, wohnflaecheHundertstel: wohnflaeche, haus };

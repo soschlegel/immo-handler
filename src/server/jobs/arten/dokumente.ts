@@ -8,7 +8,7 @@ import { db } from "@/server/db";
 import { kiAufruf, kiAufrufErsetzt } from "@/server/ki/aufruf";
 import type { AufrufEndpunkt } from "@/server/ki/endpunkt";
 import { aufrufEndpunkt, KeyNichtLesbarFehler, wirksamerEndpunkt } from "@/server/ki/wirksam";
-import { leseKiErgebnis } from "@/server/ki/vorschlag";
+import { leseKiAntwortNachsichtig } from "@/server/ki/nachsicht";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { texterkennungVerfuegbar } from "@/server/texterkennung/verfuegbar";
 import { EndgueltigerFehler, type AbgeholterJob, type JobArt } from "../registry";
@@ -180,7 +180,8 @@ export const kiAuswertung: JobArt = {
     const plan = planeKiSenden({ mimeTyp: dok.mimeTyp, kategorie: dok.kategorie, text, textQuelle, ocrStatus: dok.ocrStatus }, endpunkt);
     if (!plan.ok) throw new EndgueltigerFehler(plan.meldung);
     const roh = await kiAufruf()({ inhalt: dok.inhalt, mimeTyp: dok.mimeTyp, text, textQuelle }, endpunkt);
-    const ergebnis = leseKiErgebnis(roh);
+    // Nachsichtig (Paket „pflege3“): Überlanges gekürzt, Ungültiges weggelassen, beides in den Hinweisen vermerkt.
+    const ergebnis = leseKiAntwortNachsichtig(roh);
     if (!ergebnis) throw new EndgueltigerFehler("Die Antwort der KI hat nicht das erwartete Format.");
     await db.dokument.update({
       where: { id: dok.id },

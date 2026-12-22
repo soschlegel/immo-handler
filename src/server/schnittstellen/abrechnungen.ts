@@ -3,7 +3,6 @@
 // KI-Vorschlags bleibt der Web-Oberfläche vorbehalten (Bestätigung durch einen Menschen). Kein Löschen.
 
 import { z } from "zod";
-import { datumZuEingabe } from "@/lib/datum";
 import { EingabeFehler, KonfliktFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { pruefeVersion } from "@/server/dienste/gemeinsam";
@@ -19,146 +18,21 @@ import { ABRECHNUNGS_ARTEN, ABRECHNUNGS_STATUS } from "@/server/dienste/dokument
 import type { Art, Filter } from "./arten";
 import { centZuText, ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
+import { seiteAusDienst } from "./seiten";
+import { datum, mitAussenNamen as mitAussenNamenAllgemein, text, verlangeBaseVersion } from "./gemeinsam";
+import { abrechnungDetailAus, abrechnungListeAus, kiVorschlagAus } from "./abrechnungen-ausgabe";
 
-// ---------------------------------------------------------------------------
-// Ausgabe
-// ---------------------------------------------------------------------------
-
-const tag = (d: Date | null) => (d ? datumZuEingabe(d) : null);
-const zahl = (d: { toString(): string } | null) => (d === null ? null : Number(d.toString()));
-
-interface AbrechnungRoh {
-  id: string;
-  version: number;
-  erstelltAm: Date;
-  geaendertAm: Date;
-  art: string;
-  jahr: number;
-  zeitraumVon: Date;
-  zeitraumBis: Date;
-  wohnungId: string;
-  mietverhaeltnisId: string | null;
-  grundlageId: string | null;
-  status: string;
-  gesamtCent: number | null;
-  umlagefaehigCent: number | null;
-  nichtUmlagefaehigCent: number | null;
-  vorauszahlungenCent: number | null;
-  ergebnisCent: number | null;
-  messdienst: string | null;
-  co2KostenCent: number | null;
-  co2AnteilVermieterProzent: { toString(): string } | null;
-  co2AnteilVermieterCent: number | null;
-  notiz: string | null;
-}
-
-export function abrechnungAus(a: AbrechnungRoh) {
-  return {
-    id: a.id,
-    version: a.version,
-    erstelltAm: a.erstelltAm.toISOString(),
-    geaendertAm: a.geaendertAm.toISOString(),
-    art: a.art,
-    jahr: a.jahr,
-    zeitraumVon: tag(a.zeitraumVon),
-    zeitraumBis: tag(a.zeitraumBis),
-    wohnungId: a.wohnungId,
-    mietverhaeltnisId: a.mietverhaeltnisId,
-    grundlageId: a.grundlageId,
-    status: a.status,
-    gesamtCent: a.gesamtCent,
-    umlagefaehigCent: a.umlagefaehigCent,
-    nichtUmlagefaehigCent: a.nichtUmlagefaehigCent,
-    vorauszahlungenCent: a.vorauszahlungenCent,
-    ergebnisCent: a.ergebnisCent,
-    messdienst: a.messdienst,
-    co2KostenCent: a.co2KostenCent,
-    co2AnteilVermieterProzent: zahl(a.co2AnteilVermieterProzent),
-    co2AnteilVermieterCent: a.co2AnteilVermieterCent,
-    notiz: a.notiz,
-  };
-}
-
-type ListeRoh = Awaited<ReturnType<typeof listeAbrechnungen>>[number];
-type DetailRoh = Awaited<ReturnType<typeof holeAbrechnung>>;
-
-export function abrechnungListeAus(a: ListeRoh) {
-  return {
-    ...abrechnungAus(a),
-    wohnung: { id: a.wohnung.id, bezeichnung: a.wohnung.bezeichnung, wohnobjekt: a.wohnung.wohnobjekt },
-    mieter: a.mietverhaeltnis?.mieter.map((m) => m.name) ?? [],
-    anzahlPosten: a._count.posten,
-    anzahlDokumente: a._count.dokumente,
-  };
-}
-
-export function abrechnungDetailAus(a: DetailRoh) {
-  return {
-    ...abrechnungAus(a),
-    wohnung: { id: a.wohnung.id, bezeichnung: a.wohnung.bezeichnung, wohnobjekt: a.wohnung.wohnobjekt },
-    mieter: a.mietverhaeltnis?.mieter.map((m) => m.name) ?? [],
-    abgeleitete: a.abgeleitete.map((x) => ({ id: x.id, art: x.art, jahr: x.jahr })),
-    posten: a.posten.map((p) => ({
-      id: p.id,
-      bezeichnung: p.bezeichnung,
-      betragCent: p.betragCent,
-      umlagefaehig: p.umlagefaehig,
-      schluessel: p.schluessel,
-      dokumentId: p.dokumentId,
-      steuerermaessigung: p.steuerermaessigung ?? null,
-      lohnanteilCent: p.lohnanteilCent ?? null,
-    })),
-    dokumente: a.dokumente.map((d) => ({
-      id: d.id,
-      titel: d.titel,
-      abrechnungsRolle: d.abrechnungsRolle,
-      kiStatus: d.kiStatus,
-      kiZusammenfassung: d.kiZusammenfassung,
-    })),
-  };
-}
-
-/** Datumswerte in „JJJJ-MM-TT“ (KI-Vorschläge enthalten Zeiträume als Date). */
-function ohneDate(wert: unknown): unknown {
-  if (wert instanceof Date) return datumZuEingabe(wert);
-  if (Array.isArray(wert)) return wert.map(ohneDate);
-  if (wert && typeof wert === "object") return Object.fromEntries(Object.entries(wert).map(([k, v]) => [k, ohneDate(v)]));
-  return wert;
-}
-
-type Vorschlag = Awaited<ReturnType<typeof kiVorschlaegeFuerAbrechnung>>[number];
-
-export function kiVorschlagAus(v: Vorschlag) {
-  return ohneDate({
-    dokumentId: v.dokumentId,
-    titel: v.titel,
-    zusammenfassung: v.zusammenfassung,
-    rolle: v.rolle,
-    erkannteRolle: v.erkannteRolle,
-    vorschlag: v.vorschlag,
-    uebernahme: {
-      art: v.plan.art,
-      bereitsUebernommen: v.plan.bereitsUebernommen,
-      aenderungen: v.plan.aenderungen,
-      postenNeu: v.plan.neu,
-      postenErsetzt: v.plan.entfernt.map((p) => p.id),
-      rueckfrage: v.plan.rueckfrage,
-      co2Fehler: v.plan.co2Fehler,
-    },
-  });
-}
+// Ausgabe steht in abrechnungen-ausgabe.ts; hier weitergereicht für bestehende Importe.
+export { abrechnungAus, abrechnungDetailAus, abrechnungListeAus, kiVorschlagAus } from "./abrechnungen-ausgabe";
 
 // ---------------------------------------------------------------------------
 // Eingabe
 // ---------------------------------------------------------------------------
 
-const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
 const MELDUNG_CENT = "Bitte einen Betrag in Cent als ganze Zahl angeben, z. B. 85000 für 850,00 € (negativ = Guthaben).";
 const centMitVorzeichen = () => z.number({ error: MELDUNG_CENT }).int(MELDUNG_CENT).nullable().optional();
 const centPositiv = () =>
   z.number({ error: "Bitte einen Betrag in Cent als ganze Zahl ≥ 0 angeben." }).int().min(0, "Bitte einen Betrag ≥ 0 angeben.").nullable().optional();
-const datum = () =>
-  z.string({ error: "Bitte ein Datum als JJJJ-MM-TT angeben." }).regex(/^\d{4}-\d{2}-\d{2}$/, "Bitte ein Datum als JJJJ-MM-TT angeben.").nullable().optional();
 
 const posten = z.strictObject({
   id: text().describe("Id eines vorhandenen Postens (bleibt erhalten); ohne Id = neuer Posten."),
@@ -258,14 +132,7 @@ function feldNachAussen(schluessel: string): string {
   return [NACH_AUSSEN[kopf] ?? kopf, ...rest].join(".");
 }
 
-async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    if (!(fehler instanceof EingabeFehler)) throw fehler;
-    throw new EingabeFehler(Object.fromEntries(Object.entries(fehler.feldFehler).map(([k, m]) => [feldNachAussen(k), m])), fehler.message);
-  }
-}
+const mitAussenNamen = <T>(f: () => Promise<T>) => mitAussenNamenAllgemein(f, feldNachAussen);
 
 function filterAus(f: Filter) {
   const fehler: Record<string, string> = {};
@@ -302,7 +169,8 @@ export const abrechnungen: Art = {
   ],
   anlegenFelder: ABRECHNUNG_ANLEGEN_FELDER,
   aendernFelder: ABRECHNUNG_FELDER,
-  liste: async (a, f) => (await listeAbrechnungen(a, filterAus(f))).map(abrechnungListeAus),
+  blaettern: true,
+  liste: (a, f) => seiteAusDienst(f, "Abrechnungen", (b) => listeAbrechnungen(a, filterAus(f), b), abrechnungListeAus),
   hole: async (a, id) => abrechnungDetailAus(await holeAbrechnung(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
@@ -314,21 +182,29 @@ export const abrechnungen: Art = {
   // Herkunft). `status` allein ändert nur den Status; zusammen mit anderen Feldern erst die Felder, dann den Status.
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
-    if (baseVersion === undefined || baseVersion === null) {
-      throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
-    }
+    verlangeBaseVersion(baseVersion);
     const { status, ...daten } = pruefeEingabe(ABRECHNUNG_FELDER, eingabe);
     const gespeichert = abrechnungDetailAus(await holeAbrechnung(a, id));
     let version: unknown = baseVersion;
+    let felderGespeichert = false;
     if (Object.keys(daten).length > 0 || status === undefined) {
       const { status: _ohne, ...felder } = ABRECHNUNG_FELDER;
       void _ohne;
       const alles = ergaenze(felder, gespeichert, daten);
       const neu = await mitAussenNamen(() => aendereAbrechnung(a, id, baseVersion, abrechnungZuDienst(alles)));
       version = neu.version;
+      felderGespeichert = true;
     }
     if (status !== undefined && status !== gespeichert.status) {
-      await mitAussenNamen(() => setzeAbrechnungsStatus(a, id, version, { status }));
+      try {
+        await mitAussenNamen(() => setzeAbrechnungsStatus(a, id, version, { status }));
+      } catch (fehler) {
+        // Zwei Schritte: Die Felder sind schon gespeichert – das muss die Meldung sagen, samt neuer Version.
+        if (felderGespeichert && fehler instanceof Error) {
+          fehler.message = `Felder gespeichert (neue version ${version}), Status nicht: ${fehler.message}`;
+        }
+        throw fehler;
+      }
     } else if (status !== undefined && Object.keys(daten).length === 0 && (await mitAussenNamen(async () => pruefeVersion(baseVersion))) !== gespeichert.version) {
       throw new KonfliktFehler();
     }

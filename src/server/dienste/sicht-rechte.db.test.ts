@@ -67,6 +67,7 @@ import * as steuerReport from "./steuer-report";
 import * as suche from "./suche";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as texterkennung from "./texterkennung";
+import * as wartung from "./wartung";
 import * as uebergabeAnsicht from "./uebergabe-ansicht";
 import * as uebergabeDateien from "./uebergabe-dateien";
 import * as uebergabePdf from "./uebergabe-pdf";
@@ -199,6 +200,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, f.dokW2.id)],
     ["pruefeDokumentZiel", (a) => dokumente.pruefeDokumentZiel(a, { kategorie: "SONSTIGES", mietverhaeltnisId: f.mv2.id })],
     ["texterkennungStand", (a) => texterkennung.texterkennungStand(a)],
+    ["ablageStand", (a) => wartung.ablageStand(a)],
     ["starteTexterkennungNachlauf", (a) => texterkennung.starteTexterkennungNachlauf(a)],
     ["starteTexterkennung", (a) => texterkennung.starteTexterkennung(a, f.dokW2.id)],
     // Abrechnungen
@@ -547,7 +549,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "aufgaben-filter.ts": "reine Filterfunktionen; den Bereich hängt aufgaben.ts an",
   "buchung-filter.ts": "reine Filterfunktionen; den Bereich hängt buchungen.ts an",
   "finanz-ort.ts": "Ort lesen/prüfen innerhalb der Finanz-Dienste, die vorher den Bereich prüfen",
+  "expose-pdf-daten.ts": "Bilder und Angaben fürs Exposé-PDF; nur aus erzeugeExposePdf (prüft vorher die Rechte)",
   "gemeinsam.ts": "allgemeine Prüfhilfen (Version, Löschbarkeit)",
+  "blatt.ts": "reine Hilfen zum Blättern (skip/take, Zählung, Seitenlage); den Zugriff prüfen die Dienste",
   "nutzer-regeln.ts": "reine Regeln",
   "uebergabe-gemeinsam.ts": "Hilfen der Übergabe-Dienste (Bereichsprüfung verlangeProtokollOrt), die oben über die Dienste geprüft werden",
   "konto.ts": "eigenes Konto (Passwort, zweiter Faktor): ohne Ort",
@@ -563,11 +567,12 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt den Akteur (Einschränkung aus der Einladung, Test sicht-positiv)",
   "api-keys.ts:akteurAusApiKeyId": "erzeugt den Akteur aus dem Key der Upload-Adresse (wie pruefeApiKey)",
   "upload-adressen.ts:loeseUploadAdresseEin": "Einlösen per Token: Akteur aus dem Key neu, dann legeHochgeladeneDateiAb (oben geprüft)",
-  "dokumente.ts:sperreDatei": "Transaktionshilfe",
+  "auslesevorschlaege.ts:legeKiVorschlagAn": "Transaktionshilfe der geprüften KI-Anstöße (Bereich prüfen die Aufrufer)",
+  "dokument-ablage.ts:sperreDatei": "Transaktionshilfe",
   "dokumente.ts:verlangeDokumentImBereich": "die Bereichsprüfung selbst (über die Dienste oben geprüft)",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",
   "dokumente.ts:erzeugeDokument": "Transaktionshilfe; prüft das Ziel selbst (über legeDokumentAn und ordneEingangZu oben geprüft)",
-  "dokumente.ts:raeumeDateiAuf": "Aufräumen verwaister Dateien, kein Akteur",
+  "dokument-ablage.ts:raeumeDateiAuf": "Aufräumen verwaister Dateien, kein Akteur",
   "dokumente.ts:loescheDokumentInTx": "Transaktionshilfe von loescheDokument (geprüft)",
   "dokument-verweise.ts:belegVerweisText": "reine Textbildung aus bereits geprüften Zahlen",
   "dokumente.ts:legeEmailAnhangAb": "nur aus dem E-Mail-Abruf des Workers (SYSTEM)",

@@ -16,6 +16,7 @@ import { amObjektBedingung, dokumentBedingung, ladeSicht, undBereich, verlangeOr
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { formatiereEuro } from "@/lib/geld";
 
 const UNBEKANNT = "Diesen Hinweis gibt es nicht.";
 const OBJEKT_UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
@@ -89,7 +90,7 @@ export async function setzeHinweisStatus(akteur: Akteur, id: string, baseVersion
     await pruefeAktualisiert(count, () => tx.unterlagenHinweis.findUnique({ where: { id } }), UNBEKANNT);
     if (d.status === "IN_NOTIZ" && h.status !== "IN_NOTIZ") {
       const o = await tx.wohnobjekt.findUniqueOrThrow({ where: { id: h.wohnobjektId }, select: { notiz: true } });
-      const zeile = `Aus den Unterlagen (${formatiereDatum(heute())}): ${HINWEIS_ART_TEXT[h.art]}${h.jahr ? ` ${h.jahr}` : ""} – ${h.text}${h.betragCent !== null ? ` (${(h.betragCent / 100).toLocaleString("de-DE", { minimumFractionDigits: 2 })} €)` : ""}`;
+      const zeile = `Aus den Unterlagen (${formatiereDatum(heute())}): ${HINWEIS_ART_TEXT[h.art]}${h.jahr ? ` ${h.jahr}` : ""} – ${h.text}${h.betragCent !== null ? ` (${formatiereEuro(h.betragCent)})` : ""}`;
       const notiz = [o.notiz?.trim(), zeile].filter(Boolean).join("\n").slice(0, 10_000);
       await tx.wohnobjekt.update({ where: { id: h.wohnobjektId }, data: { notiz, version: { increment: 1 } } });
     }

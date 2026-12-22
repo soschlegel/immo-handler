@@ -45,7 +45,9 @@ export const KiEinrichten: HilfeAbschnitt = {
         wenn das Feld leer bleibt. Ändern Sie die Adresse auf einen anderen Server, muss der Key neu eingegeben
         werden. Adressen im eigenen Netz und <code className="font-mono text-xs">localhost</code> sind bewusst
         erlaubt, weil nur Administratoren sie einstellen können. Weiterleitungen folgt das Programm nicht. Ist der
-        Endpunkt nicht erreichbar, versucht es die Auswertung bis zu 24 Stunden lang später erneut.
+        Endpunkt nicht erreichbar, versucht es die Auswertung bis zu 24 Stunden lang später erneut. Liefert die KI einen
+        zu langen Text, zu viele Posten oder einzelne unbrauchbare Werte, bleibt die Auswertung erhalten: Gekürztes und
+        Weggelassenes steht in den Hinweisen des Vorschlags.
       </p>
     </>
   ),

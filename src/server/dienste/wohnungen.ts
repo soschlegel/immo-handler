@@ -13,6 +13,7 @@ import { aktuelles } from "@/lib/zeitraum";
 import { aktuellBedingung, istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { pruefeVergleichsmiete, vergleichsmieteZuPrisma } from "@/server/kaufrechner/vergleichsmiete-pruefung";
 import { wohnungAendernSchema, wohnungSchema, type WohnungDaten } from "./schemata";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Diese Einheit gibt es nicht.";
 const DOPPELT = new EingabeFehler({ bezeichnung: "Diese Bezeichnung gibt es in diesem Wohnobjekt schon." });
@@ -27,14 +28,17 @@ function zuPrisma<T extends Partial<WohnungDaten>>(daten: T) {
  * Einheiten (optional eines Wohnobjekts) mit Wohnobjekt, aktuellem Mietverhältnis (oder null) und Nutzung heute
  * (vermietet, selbst genutzt, leer).
  */
-export async function listeWohnungen(akteur: Akteur, filter: { wohnobjektId?: string; status?: StatusFilter } = {}) {
+export async function listeWohnungen(akteur: Akteur, filter: { wohnobjektId?: string; status?: StatusFilter } = {}, blatt?: Blatt) {
   verlangeLesen(akteur);
   const stichtag = heute();
   // Paket „kaufrechner“: ohne Wohnobjekt nur Einheiten im Bestand (Filter `status`), je Wohnobjekt alle.
   const basis = filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : (wohnungStatusBedingung(filter.status ?? "bestand") ?? {});
+  const where = undBereich(basis, wohnungBedingung(await ladeSicht(akteur)));
+  await zaehleFuerBlatt(blatt, () => db.wohnung.count({ where }));
   const liste = await db.wohnung.findMany({
-    where: undBereich(basis, wohnungBedingung(await ladeSicht(akteur))),
-    orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
+    where,
+    orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }, { id: "asc" }],
+    ...blattAbfrage(blatt),
     include: {
       wohnobjekt: { select: { id: true, name: true } },
       mietverhaeltnisse: { where: aktuellBedingung(stichtag), take: 1, select: { id: true, beginn: true, ende: true } },

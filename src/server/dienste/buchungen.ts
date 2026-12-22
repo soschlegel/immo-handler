@@ -14,8 +14,9 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { type BuchungFilter, buchungBedingung } from "./buchung-filter";
 import { buchungSchema, type BuchungDaten } from "./finanz-schemata";
-import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
+import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { seitenLage } from "./blatt";
 
 export type { BuchungFilter } from "./buchung-filter";
 
@@ -41,8 +42,7 @@ const MIT_BEZUG = {
 export async function listeBuchungen(akteur: Akteur, f: BuchungFilter = {}) {
   verlangeLesen(akteur);
   if (f.ort) {
-    await pruefeFinanzOrt(db, f.ort);
-    await verlangeOrt(akteur, finanzOrtFelder(f.ort), "lesen", f.ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+    await verlangeFinanzOrt(akteur, f.ort, "lesen");
   }
   const where = undBereich(buchungBedingung(f), objektOderWohnungBedingung(await ladeSicht(akteur)));
   const proSeite = Math.min(Math.max(f.proSeite ?? PRO_SEITE, 1), 200);
@@ -51,18 +51,18 @@ export async function listeBuchungen(akteur: Akteur, f: BuchungFilter = {}) {
     db.buchung.groupBy({ by: ["art"], where, _sum: { betragCent: true } }),
   ]);
   const seiten = Math.max(1, Math.ceil(gesamt / proSeite));
-  const seite = Math.min(Math.max(Math.floor(f.seite ?? 1), 1), seiten);
+  const { seite, ab } = seitenLage(f, proSeite, seiten);
   const eintraege = await db.buchung.findMany({
     where,
     include: MIT_BEZUG,
-    orderBy: [{ datum: "desc" }, { erstelltAm: "desc" }],
-    skip: (seite - 1) * proSeite,
+    orderBy: [{ datum: "desc" }, { erstelltAm: "desc" }, { id: "asc" }],
+    skip: ab,
     take: proSeite,
   });
   const summe = (art: "EINNAHME" | "AUSGABE") => Number(gruppen.find((g) => g.art === art)?._sum.betragCent ?? 0);
   const einnahmenCent = summe("EINNAHME");
   const ausgabenCent = summe("AUSGABE");
-  return { eintraege, gesamt, seite, seiten, summen: { einnahmenCent, ausgabenCent, saldoCent: einnahmenCent - ausgabenCent } };
+  return { eintraege, gesamt, seite, seiten, ab, proSeite, summen: { einnahmenCent, ausgabenCent, saldoCent: einnahmenCent - ausgabenCent } };
 }
 
 export async function holeBuchung(akteur: Akteur, id: string) {
@@ -100,8 +100,7 @@ export async function legeBuchungAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(buchungSchema, eingabe);
-  await pruefeFinanzOrt(db, ort);
-  await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  await verlangeFinanzOrt(akteur, ort, "aendern");
   return db.$transaction(async (tx) => {
     await pruefeFinanzOrt(tx, ort);
     await pruefeBezuege(tx, ort, daten);

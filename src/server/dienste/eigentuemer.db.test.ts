@@ -101,7 +101,7 @@ describe.skipIf(!hatTestDatenbank)("Eigentumsanteile (Datenbank)", () => {
       { eigentuemerId: frau.id, anteil: "33,33" },
     ]).catch((e) => e);
     expect(fehler).toBeInstanceOf(RegelFehler);
-    expect(String(fehler.message)).toContain("99,99 %");
+    expect(String(fehler.message)).toContain("99,99\u00a0%");
     const r = await setzeEigentumsanteile(admin, { wohnobjektId: objekt.id }, "", [
       { eigentuemerId: vater.id, anteil: "33,33" },
       { eigentuemerId: ich.id, anteil: "33,33" },

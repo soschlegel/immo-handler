@@ -13,6 +13,7 @@ import { db, type Tx } from "@/server/db";
 import { normalisiereAdresse } from "@/server/gmail/suche";
 import { haengeAnhaengeUm } from "./emails";
 import { istDoppelt, pruefeVersion } from "./gemeinsam";
+import { ortExistiert } from "./finanz-ort";
 
 const UNBEKANNT = "Diese Regel gibt es nicht.";
 
@@ -55,16 +56,7 @@ export async function listeRegeln(akteur: Akteur) {
 }
 
 async function pruefeZiel(tx: Tx, z: { art: ZielArt; id: string }) {
-  const where = { where: { id: z.id }, select: { id: true } } as const;
-  const da =
-    z.art === "hausverwaltung"
-      ? await tx.hausverwaltung.findUnique(where)
-      : z.art === "wohnobjekt"
-        ? await tx.wohnobjekt.findUnique(where)
-        : z.art === "wohnung"
-          ? await tx.wohnung.findUnique(where)
-          : await tx.mietverhaeltnis.findUnique(where);
-  if (!da) throw new NichtGefundenFehler("Dieses Ziel gibt es nicht.");
+  if (!(await ortExistiert(tx, z.art, z.id))) throw new NichtGefundenFehler("Dieses Ziel gibt es nicht.");
 }
 
 interface RegelOrt {

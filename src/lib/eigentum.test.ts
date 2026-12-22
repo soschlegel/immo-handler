@@ -36,8 +36,8 @@ describe("Prozent lesen und zeigen", () => {
     expect(prozentText(3333)).toBe("33.33");
     expect(prozentText(10000)).toBe("100.00");
     expect(prozentText(5)).toBe("0.05");
-    expect(formatiereAnteil(5000)).toBe("50 %");
-    expect(formatiereAnteil(3334)).toBe("33,34 %");
+    expect(formatiereAnteil(5000)).toBe("50\u00a0%");
+    expect(formatiereAnteil(3334)).toBe("33,34\u00a0%");
   });
 });
 
@@ -50,7 +50,7 @@ describe("Summenprüfung", () => {
   it("lehnt falsche Summe, doppelte Eigentümer und ungültige Anteile ab", () => {
     const zuWenig = pruefeAnteile([a("x", 3333), a("y", 3333), a("z", 3333)]);
     expect(zuWenig.ok).toBe(false);
-    if (!zuWenig.ok) expect(zuWenig.meldung).toContain("99,99 %");
+    if (!zuWenig.ok) expect(zuWenig.meldung).toContain("99,99\u00a0%");
     expect(pruefeAnteile([a("x", 5000), a("x", 5000)]).ok).toBe(false);
     expect(pruefeAnteile([a("x", 0), a("y", 10000)]).ok).toBe(false);
   });

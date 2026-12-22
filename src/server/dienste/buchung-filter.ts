@@ -19,6 +19,8 @@ export interface BuchungFilter {
   eigentum?: { wohnungIds: string[]; wohnobjektIds: string[] };
   seite?: number;
   proSeite?: number;
+  /** statt `seite`: ab diesem Eintrag (REST/MCP, Paket „pflege3“) */
+  offset?: number;
 }
 
 /** Datumsbereich eines Kalenderjahres (für @db.Date). */

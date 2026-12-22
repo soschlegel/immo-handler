@@ -65,10 +65,10 @@ describe("Monate", () => {
 
 describe("Formatierung", () => {
   it("euro und prozent", () => {
-    expect(euro(123_456_78)).toBe("123.456,78 €");
-    expect(euro(-5)).toBe("−0,05 €");
-    expect(prozent(650)).toBe("6,5 %");
-    expect(prozent(200)).toBe("2 %");
-    expect(prozent(357)).toBe("3,57 %");
+    expect(euro(123_456_78)).toBe("123.456,78\u00a0€");
+    expect(euro(-5)).toBe("−0,05\u00a0€");
+    expect(prozent(650)).toBe("6,5\u00a0%");
+    expect(prozent(200)).toBe("2\u00a0%");
+    expect(prozent(357)).toBe("3,57\u00a0%");
   });
 });

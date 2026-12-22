@@ -3,7 +3,6 @@
 // Dienste nehmen Euro-Texte. Hier wird nur Form geprüft und umgesetzt, Fachregeln prüfen die Dienste.
 
 import { z } from "zod";
-import { datumZuEingabe } from "@/lib/datum";
 import { BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN } from "@/lib/finanzen";
 import { STEUERERMAESSIGUNGEN } from "@/lib/steuer-report";
 import { EingabeFehler } from "@/server/access/fehler";
@@ -14,8 +13,9 @@ import { aendereDarlehen, holeDarlehen, legeDarlehenAn, listeDarlehen } from "@/
 import { leseFinanzOrt } from "@/server/dienste/finanz-ort";
 import { aendereGrundsteuer, holeGrundsteuer, legeGrundsteuerAn, listeGrundsteuer } from "@/server/dienste/grundsteuer";
 import type { Art, Filter } from "./arten";
-import { seitenHinweis } from "./seiten";
-import { centZuText, ergaenze, pruefeEingabe, type Felder } from "./eingabe";
+import { leseSeitenNummerWahl, seiteAusDienst, seiteMitNummer } from "./seiten";
+import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
+import { datum, mitAussenNamen as mitAussenNamenAllgemein, nachAussen, tag, text, verlangeBaseVersion, zuDienstMitCent } from "./gemeinsam";
 
 /** Höchstzahl je Seite der Buchungsliste über die API. */
 export const MAX_BUCHUNGEN = 200;
@@ -25,10 +25,7 @@ export const MAX_BUCHUNGEN = 200;
 // ---------------------------------------------------------------------------
 
 const MELDUNG_CENT = "Bitte einen Betrag in Cent als ganze Zahl > 0 angeben, z. B. 85000 für 850,00 €.";
-const MELDUNG_DATUM = "Bitte ein Datum als JJJJ-MM-TT angeben.";
-const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
 const cent = () => z.number({ error: MELDUNG_CENT }).int(MELDUNG_CENT).min(0, MELDUNG_CENT).nullable().optional();
-const datum = () => z.string({ error: MELDUNG_DATUM }).regex(/^\d{4}-\d{2}-\d{2}$/, MELDUNG_DATUM).nullable().optional();
 
 export const DARLEHEN_FELDER: Felder = {
   bank: text(),
@@ -99,37 +96,9 @@ const UMBENANNT: Record<string, string> = {
   zinssatzProzent: "zinssatz",
   lohnanteilCent: "lohnanteil",
 };
-const NACH_AUSSEN: Record<string, string> = {
-  ...Object.fromEntries(Object.entries(UMBENANNT).map(([a, i]) => [i, a])),
-  baseVersion: "base_version",
-};
-
-function zuDienst(daten: Record<string, unknown>): Record<string, unknown> {
-  const aus: Record<string, unknown> = {};
-  for (const [k, w] of Object.entries(daten)) {
-    if (w === undefined) continue;
-    const name = UMBENANNT[k] ?? k;
-    if (typeof w === "number") aus[name] = k.endsWith("Cent") ? centZuText(w) : String(w);
-    else aus[name] = w;
-  }
-  return aus;
-}
-
-async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    if (!(fehler instanceof EingabeFehler)) throw fehler;
-    const felder = Object.fromEntries(Object.entries(fehler.feldFehler).map(([k, m]) => [NACH_AUSSEN[k] ?? k, m]));
-    throw new EingabeFehler(felder, fehler.message);
-  }
-}
-
-function verlangeBaseVersion(baseVersion: unknown) {
-  if (baseVersion === undefined || baseVersion === null) {
-    throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
-  }
-}
+const NACH_AUSSEN = nachAussen(Object.fromEntries(Object.entries(UMBENANNT).map(([a, i]) => [i, a])));
+const zuDienst = (daten: Record<string, unknown>) => zuDienstMitCent(daten, UMBENANNT);
+const mitAussenNamen = <T>(f: () => Promise<T>) => mitAussenNamenAllgemein(f, NACH_AUSSEN);
 
 /** Höchstens einer der Filter wohnobjekt / wohnung. */
 function ortAusFilter(f: Filter) {
@@ -146,7 +115,6 @@ function ortAusFilter(f: Filter) {
 // Ausgabe
 // ---------------------------------------------------------------------------
 
-const tag = (d: Date | null) => (d ? datumZuEingabe(d) : null);
 const kopf = (o: { id: string; version: number; erstelltAm: Date; geaendertAm: Date }) => ({
   id: o.id,
   version: o.version,
@@ -213,7 +181,8 @@ export const darlehen: Art = {
   ],
   anlegenFelder: DARLEHEN_ANLEGEN_FELDER,
   aendernFelder: DARLEHEN_FELDER,
-  liste: async (a, f) => (await listeDarlehen(a, { ort: ortAusFilter(f) })).map(darlehenAus),
+  blaettern: true,
+  liste: (a, f) => seiteAusDienst(f, "Darlehen", (b) => listeDarlehen(a, { ort: ortAusFilter(f) }, b), darlehenAus),
   hole: async (a, id) => darlehenAus(await holeDarlehen(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
@@ -240,12 +209,13 @@ export const grundsteuer: Art = {
   ],
   anlegenFelder: GRUNDSTEUER_ANLEGEN_FELDER,
   aendernFelder: GRUNDSTEUER_FELDER,
+  blaettern: true,
   liste: async (a, f) => {
     const jahr = typeof f.jahr === "string" ? Number(f.jahr) : undefined;
     if (jahr !== undefined && (!Number.isInteger(jahr) || jahr < 1900 || jahr > 2200)) {
       throw new EingabeFehler({ jahr: "Bitte ein Jahr wie 2025 angeben." }, "Bitte ein Jahr wie 2025 angeben.");
     }
-    return (await listeGrundsteuer(a, { wohnungId: f.wohnung as string | undefined, jahr })).map(grundsteuerAus);
+    return seiteAusDienst(f, "Grundsteuer-Einträgen", (b) => listeGrundsteuer(a, { wohnungId: f.wohnung as string | undefined, jahr }, b), grundsteuerAus);
   },
   hole: async (a, id) => grundsteuerAus(await holeGrundsteuer(a, id)),
   anlegen: async (a, eingabe) => {
@@ -273,22 +243,16 @@ export const buchungen: Art = {
     { name: "art", typ: "text", beschreibung: "EINNAHME oder AUSGABE." },
     { name: "kategorie", typ: "text", beschreibung: `Eine von ${BUCHUNGS_KATEGORIEN.join(", ")}.` },
     { name: "steuerrelevant", typ: "boolean", beschreibung: "true: nur steuerrelevante, false: nur nicht steuerrelevante." },
-    { name: "seite", typ: "text", beschreibung: `Seite (1, 2, …) zu je ${MAX_BUCHUNGEN} Buchungen, neueste zuerst.` },
+    { name: "seite", typ: "text", beschreibung: `Seite (1, 2, …) zu je anzahl (Standard ${MAX_BUCHUNGEN}) Buchungen, neueste zuerst; offset hat Vorrang.` },
   ],
+  blaettern: true,
   anlegenFelder: BUCHUNG_ANLEGEN_FELDER,
   aendernFelder: BUCHUNG_FELDER,
-  // Liefert ein Objekt: eintraege (eine Seite), gesamt, seite, seiten und summen über alle Treffer des Filters.
+  // Liefert eine Seite (eintraege, gesamt, offset, anzahl, weiter, hinweis), dazu seite, seiten und summen über alle Treffer.
   liste: async (a, f) => {
     const filter = leseBuchungFilter(f);
-    const l = await listeBuchungen(a, { ...filter, proSeite: MAX_BUCHUNGEN });
-    return {
-      eintraege: l.eintraege.map(buchungAus),
-      gesamt: l.gesamt,
-      seite: l.seite,
-      seiten: l.seiten,
-      summen: l.summen,
-      hinweis: seitenHinweis(l.seite, l.seiten, l.gesamt, "Buchungen"),
-    };
+    const l = await listeBuchungen(a, { ...filter, ...leseSeitenNummerWahl(f) });
+    return { ...seiteMitNummer({ ...l, eintraege: l.eintraege.map(buchungAus) }, "Buchungen"), summen: l.summen };
   },
   hole: async (a, id) => buchungAus(await holeBuchung(a, id)),
   anlegen: async (a, eingabe) => {

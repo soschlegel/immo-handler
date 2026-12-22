@@ -13,6 +13,7 @@ import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
 import { pruefeBelegung } from "./belegung";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { beendenSchema, mietverhaeltnisSchema, type MietverhaeltnisDaten } from "./schemata";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
 
@@ -20,20 +21,27 @@ const UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
  * Mietverhältnisse (optional einer Wohnung) mit Wohnung und Mietern, neueste zuerst.
  * `aktuell`: true → nur aktuelle, false → nur nicht aktuelle (frühere und künftige).
  */
-export async function listeMietverhaeltnisse(akteur: Akteur, filter: { wohnungId?: string; aktuell?: boolean; status?: StatusFilter } = {}) {
+export async function listeMietverhaeltnisse(
+  akteur: Akteur,
+  filter: { wohnungId?: string; aktuell?: boolean; status?: StatusFilter } = {},
+  blatt?: Blatt,
+) {
   verlangeLesen(akteur);
   const bedingung = aktuellBedingung(heute());
   const sicht = await ladeSicht(akteur);
-  return db.mietverhaeltnis.findMany({
-    where: undBereich(
+  const where = undBereich(
       {
         // Paket „kaufrechner“: ohne Einheit nur Mietverhältnisse im Bestand (Filter `status`), je Einheit alle.
         ...(filter.wohnungId ? { wohnungId: filter.wohnungId } : (anWohnungStatusBedingung(filter.status ?? "bestand") ?? {})),
         ...(filter.aktuell === true ? bedingung : filter.aktuell === false ? { NOT: bedingung } : {}),
       },
       anWohnungBedingung(sicht),
-    ),
-    orderBy: [{ beginn: "desc" }, { erstelltAm: "desc" }],
+    );
+  await zaehleFuerBlatt(blatt, () => db.mietverhaeltnis.count({ where }));
+  return db.mietverhaeltnis.findMany({
+    where,
+    orderBy: [{ beginn: "desc" }, { erstelltAm: "desc" }, { id: "asc" }],
+    ...blattAbfrage(blatt),
     include: {
       wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },

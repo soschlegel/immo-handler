@@ -6,7 +6,6 @@
 // schließt ihn in der App ab. Außen: Datum „JJJJ-MM-TT“, Stände als Text mit Punkt (Eingabe auch als Zahl).
 
 import { z } from "zod";
-import { datumZuEingabe } from "@/lib/datum";
 import { RAUM_ZUSTAENDE, UEBERGABE_ARTEN } from "@/lib/uebergabe";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
@@ -19,11 +18,11 @@ import {
 } from "@/server/dienste/uebergabeprotokolle";
 import type { Art } from "./arten";
 import { leseUploadFormular } from "./dokument-upload";
-import { feldnamenNachAussen, pruefeEingabe, type Felder } from "./eingabe";
+import { pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
+import { seiteAusDienst } from "./seiten";
+import { MELDUNG_DATUM, mitAussenNamen, tag, text, verlangeBaseVersion } from "./gemeinsam";
 
-const MELDUNG_DATUM = "Bitte ein Datum als JJJJ-MM-TT angeben.";
-const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
 
 const RAUM = z.strictObject({
   name: z.string({ error: "Bitte den Raum benennen." }).describe("z. B. Küche, Bad, Zimmer 1"),
@@ -80,18 +79,6 @@ const ANLEGEN_FELDER: Felder = {
   ...PROTOKOLL_FELDER,
 };
 
-async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    if (fehler instanceof EingabeFehler && fehler.feldFehler.baseVersion) {
-      const { baseVersion, ...rest } = fehler.feldFehler;
-      throw new EingabeFehler({ ...rest, base_version: baseVersion }, fehler.message);
-    }
-    throw feldnamenNachAussen(fehler);
-  }
-}
-
 type RaumAussen = z.output<typeof RAUM>;
 
 /** Außen → Dienst: Stände als Text, Räume mit `herkunft` (Index, sonst gleicher Name eines noch nicht vergebenen Raums). */
@@ -116,7 +103,6 @@ function zuDienst(daten: Record<string, unknown>, alteRaeume: { name: string }[]
   return aus;
 }
 
-const tag = (d: Date | null) => (d ? datumZuEingabe(d) : null);
 
 type ProtokollRoh = Awaited<ReturnType<typeof holeUebergabeprotokoll>>;
 
@@ -181,6 +167,7 @@ export const uebergabeprotokolle: Art = {
   filter: [{ name: "mietverhaeltnis", typ: "id", beschreibung: "Protokolle dieses Mietverhältnisses (Id). Pflicht." }],
   anlegenFelder: ANLEGEN_FELDER,
   aendernFelder: PROTOKOLL_FELDER,
+  blaettern: true,
   hinweisSchreiben:
     "Nur Entwürfe: Der Assistent legt den Entwurf an; ein Mensch prüft und schließt ihn in der App ab. Abschließen, " +
     "Unterschreiben, Fotos entfernen, Verwerfen und Löschen gibt es hier nicht. raeume, schluessel und zaehlerangaben " +
@@ -190,7 +177,7 @@ export const uebergabeprotokolle: Art = {
     if (typeof mv !== "string" || !mv) {
       throw new EingabeFehler({ mietverhaeltnis: "Bitte den Filter mietverhaeltnis angeben." }, "Bitte den Filter mietverhaeltnis angeben.");
     }
-    return (await listeUebergabeprotokolle(a, mv)).map((p) => ({
+    return seiteAusDienst(f, "Übergabeprotokollen", (b) => listeUebergabeprotokolle(a, mv, b), (p) => ({
       id: p.id,
       version: p.version,
       erstelltAm: p.erstelltAm.toISOString(),
@@ -216,9 +203,7 @@ export const uebergabeprotokolle: Art = {
   // Nur Entwürfe; fehlende Teile bleiben. Ein abgeschlossenes Protokoll ist unveränderlich (Fehler vom Dienst).
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
-    if (baseVersion === undefined || baseVersion === null) {
-      throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
-    }
+    verlangeBaseVersion(baseVersion);
     const daten = pruefeEingabe(PROTOKOLL_FELDER, eingabe);
     const alt = daten.raeume ? (await holeUebergabeprotokoll(a, id)).raeume : [];
     await mitAussenNamen(() => aendereUebergabeprotokoll(a, id, baseVersion, zuDienst(daten, alt)));

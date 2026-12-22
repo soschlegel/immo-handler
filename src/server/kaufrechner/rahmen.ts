@@ -10,6 +10,7 @@ import { spanneAus } from "@/lib/mietrecht/vergleichsmiete";
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import type { db, Tx } from "@/server/db";
 import { aktuellBedingung } from "@/server/dienste/gemeinsam";
+import { hundertstelQm } from "@/lib/flaeche";
 
 const OBJEKT_UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 
@@ -64,7 +65,7 @@ export async function ladeRahmenDatenFuer(c: Tx | typeof db, wohnobjektIds: read
 }
 
 function rahmenDatenAus(o: RahmenObjekt) {
-  const flaechen = o.wohnungen.map((w) => (w.wohnflaecheQm === null ? null : Math.round(w.wohnflaecheQm.toNumber() * 100)));
+  const flaechen = o.wohnungen.map((w) => hundertstelQm(w.wohnflaecheQm));
   const rahmen: ObjektRahmen = {
     wohnflaecheHundertstelQm: flaechen.some((f) => f !== null) ? flaechen.reduce<number>((summe, f) => summe + (f ?? 0), 0) : null,
     baujahr: o.baujahr,

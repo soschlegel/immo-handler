@@ -3,6 +3,7 @@
 // abgeschnitten. Die Dienste sortieren stabil (Id als letzter Schlüssel), damit zwischen Seiten nichts verloren geht.
 
 import { EingabeFehler } from "@/server/access/fehler";
+import type { Blatt } from "@/server/dienste/blatt";
 import type { Filter, FilterDef } from "./arten";
 
 /** Höchstzahl je Seite (und Standard, wie die frühere feste Grenze). */
@@ -59,7 +60,33 @@ export function alsSeite<T>(eintraege: T[], gesamt: number, w: SeitenWahl, wort:
   return { eintraege, gesamt, offset: w.offset, anzahl: w.anzahl, weiter, hinweis };
 }
 
-/** Hinweis für Listen mit Seitennummer (Buchungen, Aufgaben, Verträge). */
-export function seitenHinweis(seite: number, seiten: number, gesamt: number, wort: string): string | null {
-  return seite < seiten ? `Seite ${seite} von ${seiten} (${gesamt} ${wort}). Weitere mit seite=${seite + 1} abrufen oder den Filter enger fassen.` : null;
+/** Seite aus einem Dienst mit Blatt (blatt.ts): in der Datenbank gezählt und geblättert, mit derselben Bedingung. */
+export async function seiteAusDienst<T, U>(f: Filter, wort: string, lade: (blatt: Blatt) => Promise<T[]>, abbilden: (x: T) => U): Promise<Seite<U>> {
+  const wahl = leseSeitenWahl(f);
+  const blatt: Blatt = { ...wahl };
+  const liste = await lade(blatt);
+  return alsSeite(liste.map(abbilden), blatt.gesamt ?? liste.length, wahl, wort);
+}
+
+/**
+ * Seite aus einer vollständigen Liste: nur, wo der Dienst nicht in der Datenbank blättern kann (Sortierung oder
+ * Verbrauch im Speicher, z. B. Kontakte und Zählerstände je Ort) oder hier nicht geändert wird (Wohnobjekte).
+ */
+export function seiteAusListe<T, U>(f: Filter, wort: string, alle: T[], abbilden: (x: T) => U): Seite<U> {
+  const wahl = leseSeitenWahl(f);
+  return alsSeite(alle.slice(wahl.offset, wahl.offset + wahl.anzahl).map(abbilden), alle.length, wahl, wort);
+}
+
+/** offset/anzahl für Listen mit Seitennummer: anzahl wie überall, offset nur, wenn angegeben (sonst gilt seite). */
+export function leseSeitenNummerWahl(f: Filter): { proSeite: number; offset?: number } {
+  const wahl = leseSeitenWahl(f);
+  return { proSeite: wahl.anzahl, ...(typeof f.offset === "number" ? { offset: wahl.offset } : {}) };
+}
+
+/** Antwort für Listen mit Seitennummer (Buchungen, Aufgaben, Verträge): einheitliche Seite, dazu seite und seiten. */
+export function seiteMitNummer<T>(
+  l: { eintraege: T[]; gesamt: number; seite: number; seiten: number; ab: number; proSeite: number },
+  wort: string,
+): Seite<T> & { seite: number; seiten: number } {
+  return { ...alsSeite(l.eintraege, l.gesamt, { offset: l.ab, anzahl: l.proSeite }, wort), seite: l.seite, seiten: l.seiten };
 }

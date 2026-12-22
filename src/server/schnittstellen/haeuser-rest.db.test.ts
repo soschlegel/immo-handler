@@ -17,7 +17,7 @@ function anfrage(pfad: string, key: string, init: RequestInit = {}) {
   return new Request(`${BASIS}/${pfad}`, { ...init, headers });
 }
 const ctx = <P,>(params: P) => ({ params: Promise.resolve(params) });
-type Antwort = { daten: Record<string, unknown> & Record<string, unknown>[]; felder?: Record<string, string>; fehler?: string };
+type Antwort = { daten: Record<string, unknown> & Record<string, unknown>[] & { eintraege: Record<string, unknown>[] }; felder?: Record<string, string>; fehler?: string };
 const json = async (r: Response) => (await r.json()) as Antwort;
 const lege = (art: string, key: string, body: unknown) =>
   liste.POST(anfrage(art, key, { method: "POST", body: JSON.stringify(body) }), ctx({ art }));
@@ -48,12 +48,12 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1 – Paket „Häuser“ (Datenb
 
     r = await aendere("selbstnutzungen", s.id as string, key, { base_version: 1, ende: "2024-12-31" });
     expect((await json(r)).daten).toMatchObject({ beginn: "2024-01-01", ende: "2024-12-31", version: 2 });
-    expect((await json(await holeListe("selbstnutzungen", key, `?wohnung=${haus.id}`))).daten).toHaveLength(1);
+    expect((await json(await holeListe("selbstnutzungen", key, `?wohnung=${haus.id}`))).daten.eintraege).toHaveLength(1);
 
     const detail = (await json(await hole("wohnungen", haus.id as string, key))).daten;
     expect(detail).toMatchObject({ nutzung: "leer", selbstnutzungen: [{ id: s.id }] });
     await lege("selbstnutzungen", key, { wohnungId: haus.id, beginn: "2025-01-01" });
-    expect((await json(await holeListe("wohnungen", key))).daten[0]).toMatchObject({ nutzung: "selbst" });
+    expect((await json(await holeListe("wohnungen", key))).daten.eintraege[0]).toMatchObject({ nutzung: "selbst" });
     const ue = (await json(await uebersicht.GET(anfrage("uebersicht", key), ctx({})))).daten;
     expect(ue).toMatchObject({ wohnungen: 1, vermietet: 0, selbstGenutzt: 1, leer: 0 });
 

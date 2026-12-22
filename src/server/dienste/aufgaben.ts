@@ -26,8 +26,9 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { type AufgabenFilter, aufgabenBedingung } from "./aufgaben-filter";
 import { aufgabeSchema, aufgabenStatusSchema, type AufgabeDaten } from "./aufgaben-schemata";
-import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
+import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { seitenLage } from "./blatt";
 
 export type { AufgabenFilter } from "./aufgaben-filter";
 
@@ -51,9 +52,9 @@ const REIHENFOLGE: Prisma.AufgabeOrderByWithRelationInput[] = [
   { faelligAm: { sort: "asc", nulls: "last" } },
   { prioritaet: "desc" },
   { erstelltAm: "asc" },
+  { id: "asc" },
 ];
 
-const ORT_FEHLT = (ort: FinanzOrt) => (ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
 
 /**
  * Eingeschränkte Sicht (Paket „zugang“): Zuständiger Kontakt (am Wohnobjekt) und Anlass-E-Mail können außerhalb des
@@ -80,17 +81,16 @@ async function ohneFremdeBezuege<T extends { kontakt: { id: string } | null; ema
 export async function listeAufgaben(akteur: Akteur, f: AufgabenFilter = {}) {
   verlangeLesen(akteur);
   if (f.ort) {
-    await pruefeFinanzOrt(db, f.ort);
-    await verlangeOrt(akteur, finanzOrtFelder(f.ort), "lesen", ORT_FEHLT(f.ort));
+    await verlangeFinanzOrt(akteur, f.ort, "lesen");
   }
   const s = await ladeSicht(akteur);
   const where = undBereich(aufgabenBedingung(f, heuteBerechnen()), objektOderWohnungBedingung(s));
   const proSeite = Math.min(Math.max(f.proSeite ?? PRO_SEITE, 1), 200);
   const gesamt = await db.aufgabe.count({ where });
   const seiten = Math.max(1, Math.ceil(gesamt / proSeite));
-  const seite = Math.min(Math.max(Math.floor(f.seite ?? 1), 1), seiten);
-  const eintraege = await db.aufgabe.findMany({ where, include: MIT_BEZUG, orderBy: REIHENFOLGE, skip: (seite - 1) * proSeite, take: proSeite });
-  return { eintraege: await ohneFremdeBezuege(s, eintraege), gesamt, seite, seiten };
+  const { seite, ab } = seitenLage(f, proSeite, seiten);
+  const eintraege = await db.aufgabe.findMany({ where, include: MIT_BEZUG, orderBy: REIHENFOLGE, skip: ab, take: proSeite });
+  return { eintraege: await ohneFremdeBezuege(s, eintraege), gesamt, seite, seiten, ab, proSeite };
 }
 
 export async function holeAufgabe(akteur: Akteur, id: string) {
@@ -135,8 +135,7 @@ export async function legeAufgabeAn(akteur: Akteur, eingabe: unknown) {
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(aufgabeSchema, eingabe);
   const status = daten.status ?? "OFFEN";
-  await pruefeFinanzOrt(db, ort);
-  await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", ORT_FEHLT(ort));
+  await verlangeFinanzOrt(akteur, ort, "aendern");
   return db.$transaction(async (tx) => {
     await pruefeFinanzOrt(tx, ort);
     await pruefeBezuege(tx, akteur, ort, daten);

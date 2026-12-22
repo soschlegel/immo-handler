@@ -32,7 +32,7 @@ export interface AnteileDialogProps {
 /** Vorschlag für eine neue Zeile: der Rest bis 100 %. */
 function rest(zeilen: Zeile[]): string {
   const summe = zeilen.reduce((s, z) => s + (leseProzent(z.anteil) ?? 0), 0);
-  return summe < GANZ ? formatiereAnteil(GANZ - summe).replace(" %", "") : "";
+  return summe < GANZ ? formatiereAnteil(GANZ - summe).replace(/\s%$/, "") : "";
 }
 
 export function AnteileDialog({ ort, stand, start, eigentuemer, zuruecksetzen, knopf = "Bearbeiten" }: AnteileDialogProps) {

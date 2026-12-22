@@ -7,8 +7,6 @@ import { z } from "zod";
 import { ABRECHNUNGS_ROLLEN } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe } from "@/lib/datum";
 import { ORT_ARTEN } from "@/lib/dokument-ort";
-import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG, type KiGrundlage } from "@/lib/ki-grundlage";
-import { HINWEIS_TEXTERKENNUNG, seitenText } from "@/lib/texterkennung";
 import { EingabeFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { KATEGORIEN } from "@/server/dienste/dokument-schemata";
@@ -29,127 +27,19 @@ import { starteTexterkennung, TexterkennungNichtVerfuegbarFehler } from "@/serve
 import { dateiAntwort } from "@/server/dokument-antwort";
 import type { Art, Filter } from "./arten";
 import { formularZuDokumentEingabe, leseUploadFormular } from "./dokument-upload";
-import { ergaenze, feldnamenNachAussen, pruefeEingabe, type Felder } from "./eingabe";
+import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
 import { alsSeite, leseSeitenWahl } from "./seiten";
+import { mitAussenNamen, text, verlangeBaseVersion } from "./gemeinsam";
+import { dokumentDetailAus, dokumentListeAus, TEXT_MAX, TEXT_STANDARD, type TextOptionen } from "./dokumente-ausgabe";
 
-/** Text je Abruf: Standard und Höchstwert (Zeichen). */
-export const TEXT_STANDARD = 50_000;
-export const TEXT_MAX = 1_000_000;
-
-// ---------------------------------------------------------------------------
-// Ausgabe
-// ---------------------------------------------------------------------------
-
-interface DokumentRoh {
-  id: string;
-  version: number;
-  erstelltAm: Date;
-  geaendertAm: Date;
-  titel: string;
-  kategorie: string;
-  datum: Date | null;
-  dateiname: string;
-  mimeTyp: string;
-  groesse: number;
-  kiStatus: string;
-  textQuelle: string | null;
-  ocrStatus: string;
-  fuerMieter: boolean;
-  abrechnungsRolle: string | null;
-  wohnobjektId: string | null;
-  wohnungId: string | null;
-  mietverhaeltnisId: string | null;
-  abrechnungId: string | null;
-  emailId: string | null;
-}
-
-interface DokumentDetailRoh extends DokumentRoh {
-  notiz: string | null;
-  text: string | null;
-  kiZusammenfassung: string | null;
-  kiAuswerter: string | null;
-  kiFehler: string | null;
-  /** fehlt bei Ergebnissen, die ohne diese Spalte geladen wurden (z. B. direkt nach dem Hochladen) */
-  kiGrundlage?: KiGrundlage | null;
-  ocrSeiten: number | null;
-  ocrSeitenGesamt: number | null;
-  ocrFehler: string | null;
-  ocrAm: Date | null;
-}
-
-export function dokumentListeAus(d: DokumentRoh) {
-  return {
-    id: d.id,
-    version: d.version,
-    erstelltAm: d.erstelltAm.toISOString(),
-    geaendertAm: d.geaendertAm.toISOString(),
-    titel: d.titel,
-    kategorie: d.kategorie,
-    datum: d.datum ? datumZuEingabe(d.datum) : null,
-    dateiname: d.dateiname,
-    mimeTyp: d.mimeTyp,
-    groesse: d.groesse,
-    wohnobjektId: d.wohnobjektId,
-    wohnungId: d.wohnungId,
-    mietverhaeltnisId: d.mietverhaeltnisId,
-    abrechnungId: d.abrechnungId,
-    emailId: d.emailId,
-    fuerMieter: d.fuerMieter,
-    abrechnungsRolle: d.abrechnungsRolle,
-    kiStatus: d.kiStatus,
-    // Herkunft des Texts: AUSZUG (Textebene) oder TEXTERKENNUNG (OCR, fehleranfällig); null ohne Text.
-    textQuelle: d.textQuelle,
-    ocrStatus: d.ocrStatus,
-  };
-}
-
-/** Ausschnitt des ausgelesenen Texts ab Zeichen `ab` mit höchstens `laenge` Zeichen; `textNaechsterAb` = Fortsetzung. */
-export function textAusschnitt(text: string | null, ab = 0, laenge = TEXT_STANDARD) {
-  const gesamt = text?.length ?? 0;
-  const start = Math.min(Math.max(0, ab), gesamt);
-  const ende = Math.min(gesamt, start + Math.max(1, laenge));
-  return {
-    text: text === null ? null : text.slice(start, ende),
-    textAb: start,
-    textNaechsterAb: ende < gesamt ? ende : null,
-  };
-}
-
-export interface TextOptionen {
-  text?: boolean;
-  textAb?: number;
-  textLaenge?: number;
-}
-
-export function dokumentDetailAus(d: DokumentDetailRoh, o: TextOptionen = {}) {
-  return {
-    ...dokumentListeAus(d),
-    notiz: d.notiz,
-    kiZusammenfassung: d.kiZusammenfassung,
-    kiAuswerter: d.kiAuswerter,
-    kiFehler: d.kiFehler,
-    kiGrundlage: d.kiGrundlage ?? null,
-    ...(d.kiGrundlage === "TEXTERKENNUNG" ? { kiHinweis: HINWEIS_GRUNDLAGE_TEXTERKENNUNG } : {}),
-    textLaenge: d.text?.length ?? 0,
-    ...(d.textQuelle === "TEXTERKENNUNG" ? { textHinweis: HINWEIS_TEXTERKENNUNG } : {}),
-    texterkennung: {
-      status: d.ocrStatus,
-      seiten: d.ocrSeiten,
-      seitenGesamt: d.ocrSeitenGesamt,
-      hinweis: seitenText(d.ocrSeiten, d.ocrSeitenGesamt),
-      fehler: d.ocrFehler,
-      am: d.ocrAm?.toISOString() ?? null,
-    },
-    ...(o.text ? textAusschnitt(d.text, o.textAb, o.textLaenge) : {}),
-  };
-}
+// Ausgabe steht in dokumente-ausgabe.ts; hier weitergereicht für bestehende Importe.
+export { dokumentDetailAus, dokumentListeAus, TEXT_MAX, TEXT_STANDARD, textAusschnitt, type TextOptionen } from "./dokumente-ausgabe";
 
 // ---------------------------------------------------------------------------
 // Eingabe
 // ---------------------------------------------------------------------------
 
-const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
 
 /** Metadaten, die beim Ändern aus dem gespeicherten Stand ergänzt werden. */
 const META_FELDER: Felder = {
@@ -214,14 +104,6 @@ function filterAus(f: Filter): DokumentFilter {
   };
 }
 
-async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    throw feldnamenNachAussen(fehler);
-  }
-}
-
 export function textOptionen(o: Filter | undefined): TextOptionen {
   const zahl = (w: unknown, standard: number, max: number) => (typeof w === "number" ? Math.min(w, max) : standard);
   return { text: o?.text === true, textAb: zahl(o?.textAb, 0, Number.MAX_SAFE_INTEGER), textLaenge: zahl(o?.textLaenge, TEXT_STANDARD, TEXT_MAX) };
@@ -276,9 +158,7 @@ export const dokumente: Art = {
   // behält der Dienst (beim Umhängen an einen Ort ohne Freigabe fällt sie weg).
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
-    if (baseVersion === undefined || baseVersion === null) {
-      throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
-    }
+    verlangeBaseVersion(baseVersion);
     const daten = pruefeEingabe(DOKUMENT_AENDERN_FELDER, eingabe);
     const g = await holeDokumentAngaben(a, id); // schlank: nur die ergänzten Felder, nicht das ganze Dokument samt Text
     const gespeichert = { titel: g.titel, kategorie: g.kategorie, datum: g.datum ? datumZuEingabe(g.datum) : null, notiz: g.notiz };

@@ -17,7 +17,7 @@ function anfrage(pfad: string, key: string, init: RequestInit = {}) {
   return new Request(`${BASIS}/${pfad}`, { ...init, headers });
 }
 const ctx = <P,>(params: P) => ({ params: Promise.resolve(params) });
-type Antwort = { daten: Record<string, unknown> & Record<string, unknown>[]; felder?: Record<string, string>; fehler?: string };
+type Antwort = { daten: Record<string, unknown> & Record<string, unknown>[] & { eintraege: Record<string, unknown>[] }; felder?: Record<string, string>; fehler?: string };
 const json = async (r: Response) => (await r.json()) as Antwort;
 const lege = (art: string, key: string, body: unknown) =>
   liste.POST(anfrage(art, key, { method: "POST", body: JSON.stringify(body) }), ctx({ art }));
@@ -37,8 +37,8 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1 – Paket „kaufrechner“ (Da
       )
     ).daten;
     expect(objekt).toMatchObject({ status: "ZU_PRUEFEN", bundesland: "BE", angebotspreisCent: 30_000_000 });
-    expect((await json(await holeListe("wohnobjekte", key))).daten.map((w) => w.id)).not.toContain(objekt.id);
-    expect((await json(await holeListe("wohnobjekte", key, "?status=kandidaten"))).daten.map((w) => w.id)).toEqual([objekt.id]);
+    expect((await json(await holeListe("wohnobjekte", key))).daten.eintraege.map((w) => w.id)).not.toContain(objekt.id);
+    expect((await json(await holeListe("wohnobjekte", key, "?status=kandidaten"))).daten.eintraege.map((w) => w.id)).toEqual([objekt.id]);
     // BESTAND ist über REST kein gültiger Wert (Feld fehlt) …
     const r = await aendere("wohnobjekte", objekt.id as string, key, { base_version: 1, status: "BESTAND" });
     expect(r.status).toBe(400);

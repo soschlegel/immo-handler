@@ -61,7 +61,7 @@ describe("Prüf-Dialog und Übernahme", () => {
     const zeilen = pruefZeilen(DATEN, LEER, "21.12.2026");
     expect(zeilen.filter((z) => !z.vorgabe).map((z) => z.schluessel)).toEqual(["art"]);
     expect(zeilen.find((z) => z.schluessel === "art")?.gleich).toBe(true);
-    expect(zeilen.find((z) => z.schluessel === "kaufpreis")).toMatchObject({ vorschlag: "249.000,00 €", heute: null, fundstelle: "Kaufpreis: 249.000 €" });
+    expect(zeilen.find((z) => z.schluessel === "kaufpreis")).toMatchObject({ vorschlag: "249.000,00\u00a0€", heute: null, fundstelle: "Kaufpreis: 249.000 €" });
     expect(zeilen.find((z) => z.schluessel === "wohnflaeche")?.fundstelle).toBe("Wohnfläche ca. 72,5 m²");
     expect(zeilen.map((z) => z.schluessel)).toContain("notiz");
   });
@@ -69,7 +69,7 @@ describe("Prüf-Dialog und Übernahme", () => {
   it("bei Abweichung von einem vorhandenen Wert nicht vorangekreuzt, gleiche Werte als „gleich“", () => {
     const stand: StandUebernahme = { ...LEER, objekt: { ...LEER.objekt, angebotspreisCent: 25_000_000, baujahr: 1995 } };
     const zeilen = pruefZeilen(DATEN, stand, "21.12.2026");
-    expect(zeilen.find((z) => z.schluessel === "kaufpreis")).toMatchObject({ vorgabe: false, gleich: false, heute: "250.000,00 €" });
+    expect(zeilen.find((z) => z.schluessel === "kaufpreis")).toMatchObject({ vorgabe: false, gleich: false, heute: "250.000,00\u00a0€" });
     expect(zeilen.find((z) => z.schluessel === "baujahr")).toMatchObject({ vorgabe: false, gleich: true });
   });
 
@@ -104,7 +104,7 @@ describe("Prüf-Dialog und Übernahme", () => {
   it("Notiz wird angehängt, Energieausweis und Kontakt aus den Angaben, unbekannte Schlüssel ignoriert", () => {
     const stand = { ...LEER, objekt: { ...LEER.objekt, notiz: "Alt" } };
     const plan = planeUebernahme(DATEN, stand, ["notiz", "energie", "anbieter", "gibtsnicht"], "21.12.2026");
-    expect(plan.objekt.notiz).toMatch(/^Alt\n\nAus dem Exposé \(21\.12\.2026\): Instandhaltungsrücklage: 45\.000,00 €/);
+    expect(plan.objekt.notiz).toMatch(/^Alt\n\nAus dem Exposé \(21\.12\.2026\): Instandhaltungsrücklage: 45\.000,00\u00a0€/);
     expect(plan.energieausweis).toEqual({ art: "VERBRAUCH", kennwert: 112.4, effizienzklasse: "D", energietraeger: "Fernwärme", baujahr: 1995 });
     expect(plan.kontakt).toEqual({ name: "Maria Makler", firma: null, telefon: null, email: "maria@example.com" });
     expect(plan.felder).toEqual(["energie", "anbieter", "notiz"]);

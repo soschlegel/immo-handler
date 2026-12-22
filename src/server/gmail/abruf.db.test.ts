@@ -203,6 +203,119 @@ describe.skipIf(!hatTestDatenbank)("Gmail-Abruf (Datenbank, Schein-Server)", () 
     expect(r).toMatchObject({ ergebnis: { neu: 5, vollstaendig: true } });
   });
 
+  it("nicht lesbare Nachricht (404): übersprungen, gezählt, gemerkt; ältere Mails kommen trotzdem an", async () => {
+    await bestand();
+    const z = g.s.zustand;
+    z.nachrichten.push(
+      nachricht("neu1", "info@hv-eins.de", { datum: vorTagen(1) }),
+      nachricht("weg", "info@hv-eins.de", { datum: vorTagen(2) }),
+      nachricht("alt1", "info@hv-eins.de", { datum: vorTagen(3) }),
+      nachricht("anh404", "info@hv-eins.de", { datum: vorTagen(4), anhaenge: [{ name: "Beleg.pdf", mime: "application/pdf", inhalt: pdf }] }),
+    );
+    z.nichtLesbar.add("weg");
+    z.anhangNichtLesbar.add("anh404");
+    const { verbindung } = await verbinde(g.s, admin);
+    const r = await fuehreAbrufAus(verbindung.id);
+    expect(r).toMatchObject({
+      art: "fertig",
+      ergebnis: { neu: 3, nachrichtenUebersprungen: 1, uebersprungenGruende: { "nicht mehr vorhanden": 1 }, vollstaendig: true },
+    });
+    expect(await db.email.count({ where: { gmailId: { in: ["neu1", "alt1", "anh404"] } } })).toBe(3);
+    // Nicht lesbarer Anhang: Mail gespeichert, Anhang mit Vermerk (nichts verschwindet still).
+    const mitAnhang = await db.email.findUniqueOrThrow({ where: { gmailId: "anh404" }, include: { anhaenge: true } });
+    expect(mitAnhang.anhaenge).toHaveLength(0);
+    expect(mitAnhang.uebersprungeneAnhaenge).toEqual([{ name: "Beleg.pdf", grund: "bei Gmail nicht lesbar (nicht mehr vorhanden)", art: "fehler" }]);
+    expect(r.art === "fertig" && r.ergebnis.anhaengeUebersprungen).toBe(1);
+    const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
+    expect(Object.keys((v.abrufGedaechtnis as { uebersprungen: object }).uebersprungen)).toEqual(["weg"]);
+    expect(v.letzterVollstaendigerAbrufAm).not.toBeNull();
+
+    // Folgelauf: die gemerkte Nachricht wird nicht erneut versucht …
+    z.abgerufen = [];
+    await fuehreAbrufAus(verbindung.id);
+    expect(z.abgerufen).toEqual([]);
+    // … nach Ablauf (7 Tage) schon; jetzt lesbar → gespeichert.
+    z.nichtLesbar.clear();
+    const r3 = await fuehreAbrufAus(verbindung.id, new Date(Date.now() + 8 * TAG));
+    expect(z.abgerufen).toEqual(["weg"]);
+    expect(r3).toMatchObject({ ergebnis: { neu: 1, nachrichtenUebersprungen: 0 } });
+  });
+
+  it("viele nicht lesbare Nachrichten hintereinander: Störung, Lauf endet wie früher, nichts gemerkt", async () => {
+    await bestand();
+    const z = g.s.zustand;
+    for (let i = 0; i < 12; i++) {
+      z.nachrichten.push(nachricht(`x${i}`, "info@hv-eins.de", { datum: vorTagen(i + 1) }));
+      z.nichtLesbar.add(`x${i}`);
+    }
+    const { verbindung } = await verbinde(g.s, admin);
+    await expect(fuehreAbrufAus(verbindung.id)).rejects.toBeInstanceOf(EndgueltigerFehler);
+    const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
+    expect((v.abrufGedaechtnis as { uebersprungen: object }).uebersprungen).toEqual({});
+  });
+
+  it("nicht passende Treffer (Subdomain bei @domain) werden gemerkt und ohne Abruf und Budget übergangen", async () => {
+    await legeRegelAn(editor, { muster: "@firma.de", ziel: "hausverwaltung:" + (await legeHausverwaltungAn(editor, { name: "Firma" })).id });
+    const z = g.s.zustand;
+    // Die Gmail-Suche nach „firma.de“ trifft auch Subdomains; beim Lesen passt die Adresse nicht.
+    z.nachrichten.push(nachricht("sub1", "news@post.firma.de", { datum: vorTagen(1) }), nachricht("ok1", "chef@firma.de", { datum: vorTagen(2) }));
+    const { verbindung } = await verbinde(g.s, admin);
+    const r1 = await fuehreAbrufAus(verbindung.id);
+    expect(r1).toMatchObject({ ergebnis: { neu: 1, nichtPassend: 1 } });
+    z.abgerufen = [];
+    // Budget 1: die gemerkte Nachricht kostet nichts, die neue kommt an.
+    z.nachrichten.push(nachricht("ok2", "chef@firma.de", { datum: new Date() }));
+    const r2 = await fuehreAbrufAus(verbindung.id, new Date(), { neuJeLauf: 1, seitenJeSuche: 20 });
+    expect(z.abgerufen).toEqual(["ok2"]);
+    expect(r2).toMatchObject({ ergebnis: { neu: 1, nichtPassend: 0, vollstaendig: true } });
+    // Neue Adresse in der Liste: Gemerktes gilt nicht mehr (die Nachricht könnte jetzt passen).
+    await legeRegelAn(editor, { muster: "news@post.firma.de", ziel: "hausverwaltung:" + (await db.hausverwaltung.findFirstOrThrow({ where: { name: "Firma" } })).id });
+    z.abgerufen = [];
+    await fuehreAbrufAus(verbindung.id);
+    expect(z.abgerufen).toContain("sub1");
+    expect(await db.email.count({ where: { gmailId: "sub1" } })).toBe(1);
+  });
+
+  it("mehr Seiten als erlaubt: der nächste Lauf setzt an der gemerkten Seite fort; fertig erst ab Beginn der Kette", async () => {
+    await bestand();
+    const z = g.s.zustand;
+    z.seitenGroesse = 2;
+    for (let i = 0; i < 9; i++) z.nachrichten.push(nachricht(`p${i}`, "info@hv-eins.de", { datum: vorTagen(i + 1) }));
+    const { verbindung } = await verbinde(g.s, admin);
+    const grenzen = { neuJeLauf: 100, seitenJeSuche: 2 };
+    const start = new Date();
+    const r1 = await fuehreAbrufAus(verbindung.id, start, grenzen);
+    expect(r1).toMatchObject({ ergebnis: { neu: 4, vollstaendig: false } });
+    // Neue Mail oben in der Liste, während die Kette läuft.
+    z.nachrichten.push(nachricht("oben", "info@hv-eins.de", { datum: new Date() }));
+    // (Der Schein-Dienst blättert über Versatz; die neue Mail verschiebt ihn um eins, echte Marken nicht.)
+    const r2 = await fuehreAbrufAus(verbindung.id, new Date(start.getTime() + 1000), grenzen);
+    expect(r2).toMatchObject({ ergebnis: { neu: 3, vorhanden: 1, vollstaendig: false } });
+    const r3 = await fuehreAbrufAus(verbindung.id, new Date(start.getTime() + 2000), grenzen);
+    expect(r3).toMatchObject({ ergebnis: { neu: 2, vollstaendig: true } });
+    expect(await db.email.count({ where: { gmailId: { startsWith: "p" } } })).toBe(9);
+    const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
+    // Vollständig erst ab dem Beginn der Kette: die oben eingetroffene Mail holt der nächste Lauf.
+    expect(v.letzterVollstaendigerAbrufAm?.getTime()).toBe(start.getTime());
+    expect((v.abrufGedaechtnis as { fortsetzung: object }).fortsetzung).toEqual({});
+    await fuehreAbrufAus(verbindung.id, new Date(start.getTime() + 3000), grenzen);
+    expect(await db.email.count({ where: { gmailId: "oben" } })).toBe(1);
+  });
+
+  it("gemerkte Seitenmarke gilt nicht mehr (400): Suche von vorn", async () => {
+    await bestand();
+    const z = g.s.zustand;
+    z.seitenGroesse = 1;
+    for (let i = 0; i < 3; i++) z.nachrichten.push(nachricht(`q${i}`, "info@hv-eins.de", { datum: vorTagen(i + 1) }));
+    const { verbindung } = await verbinde(g.s, admin);
+    await fuehreAbrufAus(verbindung.id, new Date(), { neuJeLauf: 100, seitenJeSuche: 1 });
+    const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
+    const marke = Object.values((v.abrufGedaechtnis as { fortsetzung: Record<string, { seite: string }> }).fortsetzung)[0].seite;
+    z.ungueltigeSeiten.add(marke);
+    const r = await fuehreAbrufAus(verbindung.id, new Date(), { neuJeLauf: 100, seitenJeSuche: 5 });
+    expect(r).toMatchObject({ art: "fertig", ergebnis: { neu: 2, vollstaendig: true } });
+  });
+
   it("unerlaubter oder zu großer Anhang wird an der E-Mail vermerkt; nicht zugeordnete Mail: Dokument nur an der E-Mail", async () => {
     await legeRegelAn(editor, { muster: "@lieferant.de", ziel: "hausverwaltung:" + (await legeHausverwaltungAn(editor, { name: "Ohne Objekt" })).id });
     g.s.zustand.nachrichten.push(

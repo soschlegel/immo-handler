@@ -36,6 +36,7 @@ import {
   sperreDatei,
   type HochgeladeneDatei,
 } from "./dokumente";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Diesen Eintrag gibt es nicht (mehr) im Eingang.";
 
@@ -142,12 +143,14 @@ export async function legeInEingangAb(
 }
 
 /** Eigene Einträge, neueste zuerst. */
-export async function listeEingang(akteur: Akteur) {
+export async function listeEingang(akteur: Akteur, blatt?: Blatt) {
   const nutzerId = verlangeEingang(akteur);
+  await zaehleFuerBlatt(blatt, () => db.eingangsDatei.count({ where: { nutzerId } }));
   return db.eingangsDatei.findMany({
     where: { nutzerId },
     select: { id: true, dateiname: true, mimeTyp: true, groesse: true, titel: true, text: true, erstelltAm: true },
-    orderBy: { erstelltAm: "desc" },
+    orderBy: [{ erstelltAm: "desc" }, { id: "asc" }],
+    ...blattAbfrage(blatt),
   });
 }
 

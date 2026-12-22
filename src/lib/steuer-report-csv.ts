@@ -4,13 +4,17 @@
 
 import { baueCsv, centZelle, type CsvZelle } from "./csv";
 import { formatiereDatum } from "./datum";
-import { formatiereAnteil } from "./eigentum";
+import { formatiereAnteil } from "./eigentum";
+
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "./finanzen";
 import { STEUERERMAESSIGUNG_TEXT, type Bereich, type SteuerReport, type Summen } from "./steuer-report";
 
+/** CSV bleibt wie bisher: Anteil mit normalem Leerzeichen („50 %“), nicht der Anzeige-Schreibweise. */
+const anteilCsv = (bp: number) => formatiereAnteil(bp).replace("\u00a0", " ");
+
 function zusammenfassung(titel: string, s: Summen & { anteilBasispunkte?: number }): CsvZelle[] {
   const zeile: CsvZelle[] = [titel, centZelle(s.einnahmenCent), centZelle(s.ausgabenCent), centZelle(s.grundsteuerCent), centZelle(s.ueberschussCent)];
-  return s.anteilBasispunkte === undefined ? zeile : [...zeile, formatiereAnteil(s.anteilBasispunkte)];
+  return s.anteilBasispunkte === undefined ? zeile : [...zeile, anteilCsv(s.anteilBasispunkte)];
 }
 
 function kategorien(titel: string, s: Summen): CsvZelle[][] {
@@ -27,7 +31,7 @@ export function steuerReportCsv(r: SteuerReport): string {
   const bereiche: Bereich[] = [...r.wohnungen, ...r.objekte];
   // Report je Eigentümer (Paket „eigentuemer“): Kopf nennt ihn, Spalte „Anteil“ jeweils als letzte.
   const e = r.eigentuemer;
-  const anteil = (bp: number | undefined): CsvZelle[] => (e && bp !== undefined ? [formatiereAnteil(bp)] : []);
+  const anteil = (bp: number | undefined): CsvZelle[] => (e && bp !== undefined ? [anteilCsv(bp)] : []);
   const zeilen: CsvZelle[][] = [
     [e ? `Steuer-Report ${r.jahr} – Eigentümer: ${e.name}` : `Steuer-Report ${r.jahr}`],
     ...(e ? [["Beträge mit dem Anteil des Eigentümers am jeweiligen Ort gerechnet (ganze Cent, Restcent nach festem Verfahren)."]] : []),

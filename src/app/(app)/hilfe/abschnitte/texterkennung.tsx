@@ -41,7 +41,9 @@ export const Texterkennung: HilfeAbschnitt = {
         Für Dokumente, die vor der Texterkennung abgelegt wurden, gibt es unter{" "}
         <strong>Einstellungen › Automatik › Texterkennung</strong> (nur Administratoren) die Zahl der Dokumente ohne
         Text, davon geeignete, und den Knopf für den Nachlauf. Der Worker arbeitet sie nacheinander im Hintergrund ab;
-        mehrfaches Starten legt nichts doppelt an.
+        mehrfaches Starten legt nichts doppelt an. Darunter zeigt der Abschnitt <strong>Ablage</strong> das Ergebnis des
+        täglichen Abgleichs von Dateiablage und Datenbank (Dateien ohne Verweis, Einträge ohne Datei); gezählt wird nur,
+        gelöscht werden allein Reste abgebrochener Uploads.
       </p>
       <p className="text-gedaempft">
         Die Texterkennung läuft auf dem eigenen Server; keine Datei und kein Text geht dafür nach außen. Fehlt sie

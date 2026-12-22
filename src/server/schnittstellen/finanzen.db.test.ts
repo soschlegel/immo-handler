@@ -22,7 +22,7 @@ function anfrage(pfad: string, key: string, init: RequestInit = {}) {
   return new Request(`${BASIS}/${pfad}`, { ...init, headers });
 }
 const ctx = <P,>(params: P) => ({ params: Promise.resolve(params) });
-type Antwort = { daten: Record<string, unknown> & Record<string, unknown>[]; fehler?: string; felder?: Record<string, string> };
+type Antwort = { daten: Record<string, unknown> & Record<string, unknown>[] & { eintraege: Record<string, unknown>[] }; fehler?: string; felder?: Record<string, string> };
 const json = async (r: Response) => (await r.json()) as Antwort;
 
 const holeListe = (art: string, key: string, abfrage = "") => liste.GET(anfrage(`${art}${abfrage}`, key), ctx({ art }));
@@ -67,9 +67,12 @@ describe.skipIf(!hatTestDatenbank)("Finanzen über REST und MCP (Datenbank)", ()
     expect(r.headers.get("location")).toBe(`/api/v1/darlehen/${d.id}`);
     await lege("darlehen", key, { wohnobjektId: objekt.id, bank: "Bausparkasse", betragCent: 100 });
 
-    expect((await json(await holeListe("darlehen", key))).daten).toHaveLength(2);
-    expect((await json(await holeListe("darlehen", key, `?wohnung=${wohnungA.id}`))).daten.map((x) => x.bank)).toEqual(["Sparkasse"]);
-    expect((await json(await holeListe("darlehen", key, `?wohnobjekt=${objekt.id}`))).daten.map((x) => x.bank)).toEqual(["Bausparkasse"]);
+    expect((await json(await holeListe("darlehen", key))).daten.eintraege).toHaveLength(2);
+    expect((await json(await holeListe("darlehen", key, `?wohnung=${wohnungA.id}`))).daten.eintraege.map((x) => x.bank)).toEqual(["Sparkasse"]);
+    expect((await json(await holeListe("darlehen", key, `?wohnobjekt=${objekt.id}`))).daten.eintraege.map((x) => x.bank)).toEqual(["Bausparkasse"]);
+    // Einheitliche Seite (Paket „pflege3“): in der Datenbank gezählt und geblättert.
+    expect((await json(await holeListe("darlehen", key, "?anzahl=1"))).daten).toMatchObject({ gesamt: 2, offset: 0, anzahl: 1, weiter: 1, hinweis: expect.stringMatching(/offset=1/) });
+    expect((await json(await holeListe("darlehen", key, "?anzahl=1&offset=1"))).daten).toMatchObject({ gesamt: 2, weiter: null, hinweis: null });
     expect((await holeListe("darlehen", key, `?wohnobjekt=${objekt.id}&wohnung=${wohnungA.id}`)).status).toBe(400);
     expect((await holeListe("darlehen", key, "?bank=x")).status).toBe(400);
 
@@ -104,8 +107,8 @@ describe.skipIf(!hatTestDatenbank)("Finanzen über REST und MCP (Datenbank)", ()
     expect(r.status).toBe(400);
     expect((await json(r)).felder?.jahr).toMatch(/schon erfasst/);
 
-    expect((await json(await holeListe("grundsteuer", key, "?jahr=2025"))).daten).toHaveLength(2);
-    expect((await json(await holeListe("grundsteuer", key, `?jahr=2025&wohnung=${wohnungA.id}`))).daten.map((x) => x.id)).toEqual([g.id]);
+    expect((await json(await holeListe("grundsteuer", key, "?jahr=2025"))).daten.eintraege).toHaveLength(2);
+    expect((await json(await holeListe("grundsteuer", key, `?jahr=2025&wohnung=${wohnungA.id}`))).daten.eintraege.map((x) => x.id)).toEqual([g.id]);
     expect((await holeListe("grundsteuer", key, "?jahr=abc")).status).toBe(400);
 
     r = await aendere("grundsteuer", g.id as string, key, { base_version: 1, betragCent: 33_000 });
@@ -269,7 +272,7 @@ describe.skipIf(!hatTestDatenbank)("Finanzen über REST und MCP (Datenbank)", ()
     const dl2 = (await client.callTool({ name: "update_darlehen", arguments: { id: did, base_version: 1, zinssatzProzent: 2.5 } })) as Inhalt;
     expect(dl2.structuredContent?.daten).toMatchObject({ bank: "Bank", zinssatzProzent: 2.5, version: 2 });
     const gelesen = (await client.callTool({ name: "liste_darlehen", arguments: { wohnung: wohnungA.id } })) as Inhalt;
-    expect((gelesen.structuredContent?.daten as unknown[]).length).toBe(1);
+    expect((gelesen.structuredContent?.daten as { eintraege: unknown[] }).eintraege.length).toBe(1);
     await client.close();
   });
 });

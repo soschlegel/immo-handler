@@ -1,6 +1,8 @@
 // HTTP-Anfragen an Google (Token, Gmail-API): keine Weiterleitungen, Zeitlimit, Größenlimit der Antwort,
 // Tokens in Fehlermeldungen verdeckt. Nur Ziele aus `ziele.ts`.
 
+import { leseRumpfBegrenzt } from "@/server/http-begrenzt";
+
 /**
  * Gegenstelle vorübergehend nicht erreichbar (Netz, Zeitlimit, 408, 429, 5xx, Ratenbegrenzung je Minute): später
  * erneut versuchen. `ursache` „ratenbegrenzung“: Google begrenzt die Abrufe je Minute; `wartenMs` aus Retry-After.
@@ -34,7 +36,11 @@ export type GoogleUrsache =
   /** Token-Endpunkt: invalid_grant (Code abgelaufen oder benutzt bzw. Refresh-Token widerrufen). */
   | "grant-ungueltig"
   /** Tägliche Grenze erreicht (dailyLimitExceeded, quotaExceeded): heute nicht weiter wiederholen. */
-  | "tageslimit";
+  | "tageslimit"
+  /** Antwort größer als erlaubt (eine einzelne Nachricht oder ein Anhang). */
+  | "zu-gross"
+  /** Antwort unbrauchbar: kein JSON, ungültige Id, andere Nachricht als angefragt, Anhang ohne Daten. */
+  | "antwort-ungueltig";
 
 /** Token widerrufen oder ungültig (invalid_grant, 401): neu verbinden nötig. */
 export class GoogleTokenUngueltigFehler extends Error {
@@ -101,27 +107,9 @@ export function verdeckeTokens(text: string, geheimnisse: (string | null | undef
   return t.length > max ? `${t.slice(0, max)}…` : t;
 }
 
-async function leseBegrenzt(antwort: Response, maxBytes: number): Promise<string> {
-  const laenge = Number(antwort.headers.get("content-length"));
-  if (Number.isFinite(laenge) && laenge > maxBytes) {
-    await antwort.body?.cancel().catch(() => {});
-    throw new GoogleAbgelehntFehler("Die Antwort von Google ist zu groß.", antwort.status);
-  }
-  if (!antwort.body) return "";
-  const leser = antwort.body.getReader();
-  const teile: Uint8Array[] = [];
-  let gesamt = 0;
-  for (;;) {
-    const { done, value } = await leser.read();
-    if (done) break;
-    gesamt += value.byteLength;
-    if (gesamt > maxBytes) {
-      await leser.cancel().catch(() => {});
-      throw new GoogleAbgelehntFehler("Die Antwort von Google ist zu groß.", antwort.status);
-    }
-    teile.push(value);
-  }
-  return Buffer.concat(teile).toString("utf8");
+/** Antwort begrenzt lesen (http-begrenzt.ts); zu groß → GoogleAbgelehntFehler mit Ursache „zu-gross“. */
+function leseBegrenzt(antwort: Response, maxBytes: number): Promise<string> {
+  return leseRumpfBegrenzt(antwort, maxBytes, () => new GoogleAbgelehntFehler("Die Antwort von Google ist zu groß.", antwort.status, "zu-gross"));
 }
 
 /** Eine Anfrage; folgt keinen Weiterleitungen. Netzfehler und Zeitlimit → GoogleNichtErreichbarFehler. */
@@ -236,4 +224,20 @@ export function wirfFuerStatus(
   }
   if (s >= 300 && s < 400) throw new GoogleAbgelehntFehler(`${was}: unerwartete Weiterleitung (${s}).`, s);
   throw new GoogleAbgelehntFehler(`${was}: abgelehnt (${s}${text ? `: ${text}` : ""}).`, s, ursache);
+}
+
+/**
+ * Betrifft eine Ablehnung nur die eine Nachricht bzw. den einen Anhang (404, 403 ohne bekannte Ursache, zu groß,
+ * unbrauchbare Antwort)? Dann ein fester Grund für die Anzeige, sonst null (Token, Tagesgrenze, API aus, Scope,
+ * Weiterleitung und alles Unbekannte betreffen den ganzen Lauf). Nur Klasse, Status und `ursache` zählen.
+ */
+export function grundEinzelnerAblehnung(fehler: unknown): string | null {
+  if (!(fehler instanceof GoogleAbgelehntFehler)) return null;
+  if (fehler.ursache === "zu-gross") return "zu groß";
+  if (fehler.ursache === "antwort-ungueltig") return "unbrauchbare Antwort";
+  if (fehler.ursache) return null;
+  if (fehler.status === 404) return "nicht mehr vorhanden";
+  if (fehler.status === 403) return "kein Zugriff";
+  if (fehler.status === 400) return "abgelehnt";
+  return null;
 }

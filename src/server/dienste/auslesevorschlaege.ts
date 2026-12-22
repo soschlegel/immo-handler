@@ -8,6 +8,7 @@
 // Exposé-Vorschläge nur für Kaufkandidaten; Vergleichsmiete für jedes Objekt.
 
 import { z } from "zod";
+import type { AuslesevorschlagArt } from "@/generated/prisma/client";
 import { exposeDatenSchema, anzahlAngaben, leseExposeDaten } from "@/lib/kaufrechner/expose-daten";
 import { VORLAEUFIG } from "@/lib/kaufrechner/expose-uebernahme";
 import { planeKiSenden } from "@/lib/ki-grundlage";
@@ -236,7 +237,7 @@ async function starteKi(akteur: Akteur, dokumentId: string, art: "EXPOSE" | "VER
     throw new RegelFehler("Eine Vergleichsmiete schlägt die KI nur aus Dokumenten der Kategorie Mietspiegel vor.");
   }
   // Ziel der Vergleichsmiete: gewählte Einheit desselben Objekts, sonst die Einheit des Dokuments, sonst das Objekt.
-  let wohnungId = art === "VERGLEICHSMIETE" ? (wohnungWahl ?? dok.wohnungId) : null;
+  const wohnungId = art === "VERGLEICHSMIETE" ? (wohnungWahl ?? dok.wohnungId) : null;
   if (wohnungId) {
     const w = await db.wohnung.findUnique({ where: { id: wohnungId }, select: { wohnobjektId: true } });
     if (!w || w.wohnobjektId !== wohnobjektId) throw new EingabeFehler({ wohnungId: "Bitte eine Einheit dieses Objekts wählen." });
@@ -244,17 +245,45 @@ async function starteKi(akteur: Akteur, dokumentId: string, art: "EXPOSE" | "VER
   await verlangeOrt(akteur, wohnungId ? { wohnungId } : { wohnobjektId }, "aendern", OBJEKT_UNBEKANNT);
   const plan = planeKiSenden(dok, endpunktFaehigkeit(ki.wirksam));
   if (!plan.ok) throw new RegelFehler(plan.meldung);
-  wohnungId = wohnungId ?? null;
+  return legeKiVorschlagAn(akteur, {
+    dokumentId,
+    art,
+    wohnobjektId,
+    wohnungId: wohnungId ?? null,
+    jobTyp: art === "EXPOSE" ? JOB_EXPOSE_AUSLESEN : JOB_VERGLEICHSMIETE,
+    zweck: art === "EXPOSE" ? "expose" : "vergleichsmiete",
+    grundlage: plan.grundlage,
+  });
+}
+
+/**
+ * Legt einen KI-Vorschlag (Status LAEUFT) samt Job und AuditLog an – oder liefert den laufenden zu Dokument und Art.
+ * Gemeinsamer Baustein der geprüften Anstöße hier und in sanierung-vorschlaege.ts (Paket „pflege3“); die Sperre je
+ * Dokument und Art verhindert zwei laufende Vorschläge bei gleichzeitigen Anstößen (Doppelklick).
+ */
+export async function legeKiVorschlagAn(
+  akteur: Akteur,
+  p: { dokumentId: string; art: AuslesevorschlagArt; wohnobjektId: string; wohnungId?: string | null; jobTyp: string; zweck: string; grundlage: string },
+): Promise<{ vorschlagId: string; neu: boolean }> {
+  const { dokumentId, art } = p;
   return db.$transaction(async (tx) => {
-    // Sperre je Dokument und Art: zwei gleichzeitige Anstöße (Doppelklick) sehen sonst beide keinen laufenden Vorschlag.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`auslesevorschlag:${dokumentId}:${art}`}))`;
     const laufend = await tx.auslesevorschlag.findFirst({ where: { dokumentId, art, status: "LAEUFT" }, select: { id: true } });
     if (laufend) return { vorschlagId: laufend.id, neu: false };
     const v = await tx.auslesevorschlag.create({
-      data: { art, quelle: "KI", status: "LAEUFT", wohnobjektId, wohnungId, dokumentId, erstelltVonId: akteur.nutzer.id, keyPraefix: akteur.art === "key" ? akteur.keyPraefix : null },
+      data: {
+        art,
+        quelle: "KI",
+        status: "LAEUFT",
+        wohnobjektId: p.wohnobjektId,
+        ...(p.wohnungId !== undefined ? { wohnungId: p.wohnungId } : {}),
+        dokumentId,
+        erstelltVonId: akteur.nutzer.id,
+        keyPraefix: akteur.art === "key" ? akteur.keyPraefix : null,
+      },
     });
-    const job = await legeJobAn(tx, art === "EXPOSE" ? JOB_EXPOSE_AUSLESEN : JOB_VERGLEICHSMIETE, { objekt: v.id });
-    await auditEintrag(tx, akteur, "ki_senden", "Dokument", dokumentId, { zweck: art === "EXPOSE" ? "expose" : "vergleichsmiete", vorschlagId: v.id, jobId: job.id, grundlage: plan.grundlage });
+    const job = await legeJobAn(tx, p.jobTyp, { objekt: v.id });
+    await auditEintrag(tx, akteur, "ki_senden", "Dokument", dokumentId, { zweck: p.zweck, vorschlagId: v.id, jobId: job.id, grundlage: p.grundlage });
     return { vorschlagId: v.id, neu: true };
   });
 }

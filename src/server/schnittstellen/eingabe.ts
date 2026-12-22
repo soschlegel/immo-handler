@@ -9,15 +9,15 @@ import { WAEHLBARE_STATUS } from "@/lib/objekt-status";
 import { EingabeFehler } from "@/server/access/fehler";
 import { feldFehlerAus } from "@/server/dienste/schemata";
 
-const MELDUNG_TEXT = "Bitte einen Text oder null angeben.";
+export const MELDUNG_TEXT = "Bitte einen Text oder null angeben.";
 const MELDUNG_CENT = "Bitte einen Betrag in Cent als ganze Zahl ≥ 0 angeben, z. B. 85000 für 850,00 €.";
-const MELDUNG_DATUM = "Bitte ein Datum als JJJJ-MM-TT angeben.";
+export const MELDUNG_DATUM = "Bitte ein Datum als JJJJ-MM-TT angeben.";
 const MELDUNG_GANZ = "Bitte eine ganze Zahl angeben.";
 const MELDUNG_ZAHL = "Bitte eine Zahl ≥ 0 angeben.";
 
-const text = () => z.string({ error: MELDUNG_TEXT }).nullable().optional();
+export const text = () => z.string({ error: MELDUNG_TEXT }).nullable().optional();
 const cent = () => z.number({ error: MELDUNG_CENT }).int(MELDUNG_CENT).min(0, MELDUNG_CENT).nullable().optional();
-const datum = () =>
+export const datum = () =>
   z
     .string({ error: MELDUNG_DATUM })
     .regex(/^\d{4}-\d{2}-\d{2}$/, MELDUNG_DATUM)

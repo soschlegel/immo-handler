@@ -34,6 +34,7 @@ const { registriereAlleJobArten } = await import("@/server/jobs/arten");
 const { planeGmailAbrufe } = await import("@/server/jobs/arten/gmail");
 const { planeEingangAufraeumen } = await import("@/server/jobs/arten/eingang");
 const { planeTexterkennung } = await import("@/server/jobs/arten/texterkennung");
+const { planeWartung } = await import("@/server/jobs/arten/wartung");
 
 registriereAlleJobArten();
 
@@ -80,6 +81,12 @@ while (laeuft) {
       if (await planeEingangAufraeumen()) console.log("Eingang aufräumen eingeplant.");
     } catch (fehler) {
       console.error("Eingang aufräumen einplanen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
+    }
+    try {
+      // Einmal am Tag: alte Jobs löschen, Ablage mit der Datenbank abgleichen (Paket „pflege3“).
+      if (await planeWartung()) console.log("Wartung eingeplant.");
+    } catch (fehler) {
+      console.error("Wartung einplanen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
     }
   }
   try {
