@@ -32,7 +32,7 @@ export const Erinnerungen: HilfeAbschnitt = {
         </li>
         <li>
           <strong>Fristen</strong>: Ende der Zinsbindung (ab zwölf Monate vorher), Ablauf des Energieausweises (ab 90
-          Tage vorher), Ende eines befristeten Mietverhältnisses (ab 90 Tage vorher) und die Frist der
+          Tage vorher und danach, bis ein gültiger Ausweis eingetragen ist), Ende eines befristeten Mietverhältnisses (ab 90 Tage vorher) und die Frist der
           Nebenkostenabrechnung (31.12. des Folgejahres; Hinweis 90, 30 und 7 Tage vorher, solange keine Abrechnung für
           das Jahr „versendet“ oder „erledigt“ ist).
         </li>

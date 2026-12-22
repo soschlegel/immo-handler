@@ -16,7 +16,7 @@ Objekte, Anlässe Aufgaben und Verträge, Mietrückstände, Fristen, Wochenüber
   Übersicht bleiben.
 - **Anlässe:** fällige und überfällige Aufgaben; Kündigungstermine von Verträgen (Vorlauf 30 Tage, je Person 1–90);
   Mietrückstände nach der Schonfrist und einmal „ausgeglichen“; Ende der Zinsbindung (ab zwölf Monate vorher),
-  Ablauf des Energieausweises (ab 90 Tage vorher), Ende befristeter Mietverhältnisse (ab 90 Tage vorher), Frist der
+  Ablauf des Energieausweises (ab 90 Tage vorher und danach, bis ein gültiger eingetragen ist), Ende befristeter Mietverhältnisse (ab 90 Tage vorher), Frist der
   Nebenkostenabrechnung (31.12. des Folgejahres, Hinweise 90, 30 und 7 Tage vorher; eigene kleine Regel, nach dem
   Zusammenführen mit „nebenkosten“ umzustellen); Wochenübersicht montags ab 7 Uhr. Je Person nur Objekte im eigenen
   Bereich, nie Kaufkandidaten; Mieter bekommen nichts.

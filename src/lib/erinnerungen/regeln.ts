@@ -9,7 +9,7 @@
 // - Vertrag: Kündigungstermin (src/lib/vertraege.ts) in den nächsten `vorlauf` Tagen (Vorgabe 30, einstellbar 1–90),
 //   bis zum Termin. Beispiel: Kündigung bis 15.01., Vorlauf 30 → ab 16.12.
 // - Zinsbindung: ab 365 Tage vor dem Ende bis zum Ende (wie der Hinweis unter Finanzen › Darlehen).
-// - Energieausweis: ab 90 Tage vor „gültig bis“ bis 30 Tage danach (nötig bei Neuvermietung und Verkauf).
+// - Energieausweis: ab 90 Tage vor „gültig bis“ und danach, bis ein gültiger Ausweis eingetragen ist (nötig bei Neuvermietung und Verkauf).
 // - Befristetes Mietverhältnis: ab 90 Tage vor dem Ende bis zum Ende.
 // - Nebenkostenabrechnung: Stufen 90, 30 und 7 Tage vor der Frist (`nebenkostenStufe`), je Stufe ein neuer Hinweis.
 // - Mietrückstand: solange das Mietkonto nach der Schonfrist im Rückstand ist; danach einmal „ausgeglichen“.

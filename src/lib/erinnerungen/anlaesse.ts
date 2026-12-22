@@ -13,7 +13,7 @@ export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: str
   vertraege: { titel: "Kündigungstermine von Verträgen", hinweis: "Vorlauf unten einstellbar." },
   rueckstaende: { titel: "Mietrückstände", hinweis: "Nach der Schonfrist des Mietkontos; dazu ein Hinweis, wenn der Rückstand ausgeglichen ist." },
   zinsbindung: { titel: "Ende der Zinsbindung", hinweis: "Ab zwölf Monate vorher." },
-  energieausweis: { titel: "Ablauf des Energieausweises", hinweis: "Ab 90 Tage vorher." },
+  energieausweis: { titel: "Ablauf des Energieausweises", hinweis: "Ab 90 Tage vorher, danach bis ein gültiger Ausweis eingetragen ist." },
   befristung: { titel: "Ende befristeter Mietverhältnisse", hinweis: "Ab 90 Tage vor dem Ende." },
   nebenkosten: { titel: "Frist der Nebenkostenabrechnung", hinweis: "90, 30 und 7 Tage vor dem 31.12. des Folgejahres." },
   woche: { titel: "Wochenübersicht", hinweis: "Montags ab 7 Uhr: was diese Woche ansteht, offene Rückstände, neue Dateien im Eingang." },

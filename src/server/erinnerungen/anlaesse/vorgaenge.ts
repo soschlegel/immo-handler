@@ -15,7 +15,6 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 export const ZINSBINDUNG_VORLAUF = 365;
 export const ENERGIEAUSWEIS_VORLAUF = 90;
-export const ENERGIEAUSWEIS_NACHLAUF = 30;
 export const BEFRISTUNG_VORLAUF = 90;
 
 export const aufgabenAnlass: AnlassDefinition = {
@@ -70,7 +69,8 @@ export const energieausweisAnlass: AnlassDefinition = {
       where: undBereich(
         {
           liegtVor: true,
-          gueltigBis: { gte: plusTage(heute, -ENERGIEAUSWEIS_NACHLAUF), lte: plusTage(heute, ENERGIEAUSWEIS_VORLAUF) },
+          // ohne untere Grenze: ein abgelaufener Ausweis wird gemeldet, bis ein gültiger eingetragen ist (Entscheidung des Eigentümers)
+          gueltigBis: { lte: plusTage(heute, ENERGIEAUSWEIS_VORLAUF) },
           OR: [{ wohnobjekt: BESTAND_OBJEKT }, { wohnung: BESTAND_WOHNUNG }],
         },
         energieausweisBedingung(sicht),
