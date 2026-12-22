@@ -46,6 +46,8 @@ const ABRECHNUNG_AUSWAHL = {
   co2KostenCent: true,
   co2AnteilVermieterProzent: true,
   co2AnteilVermieterCent: true,
+  ruecklageZufuehrungCent: true,
+  ruecklageEntnahmeCent: true,
   posten: {
     select: { id: true, bezeichnung: true, betragCent: true, umlagefaehig: true, schluessel: true, dokumentId: true, reihenfolge: true },
     orderBy: [{ reihenfolge: "asc" }, { erstelltAm: "asc" }],
@@ -67,6 +69,8 @@ async function ladeStand(tx: Tx, id: string) {
     co2KostenCent: a.co2KostenCent,
     co2AnteilVermieterProzent: a.co2AnteilVermieterProzent?.toString() ?? null,
     co2AnteilVermieterCent: a.co2AnteilVermieterCent,
+    ruecklageZufuehrungCent: a.ruecklageZufuehrungCent,
+    ruecklageEntnahmeCent: a.ruecklageEntnahmeCent,
   };
   return { art: a.art, kopf, posten: a.posten satisfies VorhandenerPosten[] };
 }

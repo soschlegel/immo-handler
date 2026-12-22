@@ -52,6 +52,8 @@ describe("KI_JSON_SCHEMA", () => {
       co2KostenGesamt: 120,
       co2AnteilVermieterProzent: 40,
       co2AnteilVermieterBetrag: 48,
+      ruecklageZufuehrung: null,
+      ruecklageEntnahme: null,
       posten: [{ bezeichnung: "Heizung", betrag: 900, umlagefaehig: true, schluessel: "Verbrauch" }],
       hinweise: null,
       zusammenfassung: "Heizkosten.",

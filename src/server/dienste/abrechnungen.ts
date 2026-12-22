@@ -149,6 +149,17 @@ export async function abrechnungsAuswahl(akteur: Akteur, wohnungId: string) {
  * Prüft die Fachregeln und berechnet die zu speichernden Werte (Zeitraum, Vorschläge).
  * `ohneId` ist die eigene Id beim Ändern.
  */
+/** Paket „steuer“: Rücklagen-Felder; bei Nebenkosten leer, angegeben → Fehler. Fehlt = bleibt. */
+function ruecklageFelder(d: AbrechnungDaten) {
+  const werte = { ruecklageZufuehrungCent: d.ruecklageZufuehrung, ruecklageEntnahmeCent: d.ruecklageEntnahme, ruecklageStandCent: d.ruecklageStand };
+  if (d.art !== "HAUSGELD") {
+    const gesetzt = Object.entries(werte).find(([, w]) => w !== undefined && w !== null);
+    if (gesetzt) throw new EingabeFehler({ [gesetzt[0].replace(/Cent$/, "")]: "Angaben zur Erhaltungsrücklage gibt es nur bei Hausgeld-Abrechnungen." });
+    return { ruecklageZufuehrungCent: null, ruecklageEntnahmeCent: null, ruecklageStandCent: null };
+  }
+  return Object.fromEntries(Object.entries(werte).filter(([, w]) => w !== undefined)) as Partial<Record<keyof typeof werte, number | null>>;
+}
+
 async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?: string, vorherArt?: string) {
   const wohnung = await tx.wohnung.findUnique({
     where: { id: wohnungId },
@@ -254,6 +265,8 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     // Paket „nebenkosten“: fehlt = bleibt
     ...(d.personen !== undefined ? { personen: d.personen } : {}),
     ...(d.vorauszahlungGrundlage !== undefined ? { vorauszahlungGrundlage: d.vorauszahlungGrundlage } : {}),
+    // Paket „steuer“: Erhaltungsrücklage nur bei Hausgeld (CHECK); fehlt = bleibt, bei Nebenkosten immer leer
+    ...ruecklageFelder(d),
   };
   return { felder, posten };
 }

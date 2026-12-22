@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN, ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG, kategoriePasstZuArt } from "@/lib/finanzen";
 import { STEUERERMAESSIGUNGEN } from "@/lib/steuer-report";
+import { jahrVon } from "@/lib/belege/jahr";
 import { endeVorBeginn } from "@/lib/zeitraum";
 import { freigabeOpt } from "./dokument-schemata";
 import { datumOpt, datumPflicht, euroOpt, euroPflicht, optText, pflichtText } from "./schemata";
@@ -12,6 +13,23 @@ import { datumOpt, datumPflicht, euroOpt, euroPflicht, optText, pflichtText } fr
 const MELDUNG_POSITIV = "Bitte einen Betrag größer 0 angeben.";
 const MELDUNG_35A = "Bitte haushaltsnahe Dienstleistung, Handwerkerleistung oder nichts wählen.";
 export const MELDUNG_JAHR = "Bitte ein Jahr wie 2025 angeben.";
+export const MELDUNG_VERTEILUNG = "Bitte 2, 3, 4 oder 5 Jahre wählen oder leer lassen.";
+
+/** Ganze Zahl aus Text oder Zahl; leer/fehlt = null. */
+function ganzzahlOpt(meldung: string) {
+  return z
+    .union([z.string(), z.number(), z.null()])
+    .optional()
+    .transform((w, ctx): number | null => {
+      if (w === undefined || w === null || w === "") return null;
+      const n = typeof w === "number" ? w : /^\s*\d{1,4}\s*$/.test(w) ? Number(w) : Number.NaN;
+      if (!Number.isInteger(n)) {
+        ctx.addIssue({ code: "custom", message: meldung });
+        return z.NEVER;
+      }
+      return n;
+    });
+}
 
 /** Pflichtbetrag in Euro, größer 0 → Cent. */
 function betragPflicht(meldung: string) {
@@ -99,6 +117,13 @@ export const buchungSchema = z
       .transform((w) => w || null),
     /** davon Lohnanteil in Euro, nur mit Kennzeichen */
     lohnanteil: euroOpt(),
+    /**
+     * Paket „steuer“ (§ 82b EStDV): verteilen auf 2–5 Jahre, nur Ausgabe/Instandhaltung; leer = nicht verteilt. Rest
+     * ansetzen im Jahr (nach dem Jahr der Zahlung, im Verteilungszeitraum). Fehlt das Feld, ist es leer (der Dienst
+     * ersetzt alle Felder; Formulare tragen beide mit).
+     */
+    verteilungJahre: ganzzahlOpt(MELDUNG_VERTEILUNG),
+    restAnsetzenJahr: ganzzahlOpt(MELDUNG_JAHR),
   })
   .superRefine((b, ctx) => {
     if (b.steuerermaessigung && b.art !== "AUSGABE") {
@@ -112,6 +137,18 @@ export const buchungSchema = z
     }
     if (b.lohnanteil !== null && b.betrag > 0 && b.lohnanteil > b.betrag) {
       ctx.addIssue({ code: "custom", path: ["lohnanteil"], message: "Der Lohnanteil kann nicht größer als der Betrag sein." });
+    }
+    if (b.verteilungJahre !== null && (b.verteilungJahre < 2 || b.verteilungJahre > 5)) {
+      ctx.addIssue({ code: "custom", path: ["verteilungJahre"], message: MELDUNG_VERTEILUNG });
+    }
+    if (b.verteilungJahre !== null && (b.art !== "AUSGABE" || b.kategorie !== "INSTANDHALTUNG")) {
+      ctx.addIssue({ code: "custom", path: ["verteilungJahre"], message: "Verteilen lässt sich nur eine Ausgabe der Kategorie Instandhaltung." });
+    }
+    if (b.restAnsetzenJahr !== null) {
+      const zahlJahr = jahrVon(b.datum);
+      if (b.verteilungJahre === null || b.restAnsetzenJahr <= zahlJahr || b.restAnsetzenJahr >= zahlJahr + b.verteilungJahre) {
+        ctx.addIssue({ code: "custom", path: ["restAnsetzenJahr"], message: "Den Rest gibt es nur in einem späteren Jahr des Verteilungszeitraums." });
+      }
     }
     if (!kategoriePasstZuArt(b.kategorie, b.art)) {
       ctx.addIssue({

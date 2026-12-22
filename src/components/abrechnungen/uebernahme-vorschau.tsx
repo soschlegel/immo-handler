@@ -15,10 +15,12 @@ const FELD: Record<KopfFeld, string> = {
   co2KostenCent: "CO2-Kosten gesamt",
   co2AnteilVermieterProzent: "Anteil Vermieter CO2 (%)",
   co2AnteilVermieterCent: "Anteil Vermieter CO2 (€)",
+  ruecklageZufuehrungCent: "Zuführung Erhaltungsrücklage",
+  ruecklageEntnahmeCent: "Aus der Rücklage bezahlte Erhaltung",
 };
 
 const UEBERNAHME_TEXT: Record<UebernahmeArt, string> = {
-  HAUSGELD: "Übernimmt Zeitraum, Summen und die Posten dieses Dokuments.",
+  HAUSGELD: "Übernimmt Zeitraum, Summen, Angaben zur Erhaltungsrücklage und die Posten dieses Dokuments.",
   HEIZKOSTEN: "Übernimmt Messdienst, CO2-Kosten und die Posten dieses Dokuments.",
   NUR_POSTEN: "Übernimmt nur die Posten dieses Dokuments.",
 };

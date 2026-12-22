@@ -1,7 +1,11 @@
 // Steuer-Report je Jahr (Rechnung: src/lib/steuer-report.ts). Lesen ab VIEWER, aber nur über die Web-Sitzung:
-// Report und CSV gibt es nicht über API-Keys (REST, MCP).
+// Report und CSV gibt es nicht über API-Keys (REST, MCP). Paket „steuer“: dazu Abschreibungsreihen, Hausgeld-
+// Abrechnung und Wirtschaftsplan des Jahres (Rücklage), Instandhaltungen der vier Vorjahre (Verteilung, 15-Prozent-
+// Grenze) und je Einheit Mietverhältnisse mit Mietstufen und Vergleichsmiete („Bitte prüfen“). Die Abfragen laufen
+// außerhalb einer Transaktion (Promise.all ist hier erlaubt).
 
 import { berechneSteuerReport, type SteuerReport } from "@/lib/steuer-report";
+import type { HausgeldAngabe } from "@/lib/steuer/ruecklage";
 import { steuerReportFuerEigentuemer, type EigentuemerReport } from "@/lib/steuer-report-eigentum";
 import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
@@ -19,6 +23,9 @@ import {
 import { BESTAND_AN_WOHNUNG, BESTAND_OBJEKT, BESTAND_OBJEKT_ODER_WOHNUNG, BESTAND_WOHNUNG } from "@/server/access/bestand";
 import { db } from "@/server/db";
 import { auswertungsAnteile } from "@/server/eigentum/wirksam";
+import { hundertstelQm } from "@/lib/flaeche";
+import { mietvergleichImJahr } from "@/lib/steuer/mietvergleich";
+import { spanneAus } from "@/lib/mietrecht/vergleichsmiete";
 import { jahrBereich } from "./buchung-filter";
 
 function verlangeWebLesen(akteur: Akteur) {
@@ -45,14 +52,17 @@ export async function ladeSteuerReport(akteur: Akteur, jahr: number, eigentuemer
  * Nur Bestand (Paket „kaufrechner“): Kaufkandidaten und verworfene Objekte zählen nicht.
  */
 async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerReport> {
-  const [buchungen, grundsteuern, wohnungen, objekte, steuerPosten] = await Promise.all([
+  const jahresende = new Date(Date.UTC(jahr, 11, 31));
+  const vergleich = { vergleichsmieteVonCent: true, vergleichsmieteBisCent: true, vergleichsmieteMittelCent: true } as const;
+  const [buchungen, grundsteuern, wohnungen, objekte, steuerPosten, abschreibungen, hausgeld, plaene, frueher] = await Promise.all([
     // Steuerrelevante Buchungen plus alle Grundsteuer-Buchungen (Regel „nie doppelt“ in berechneSteuerReport) und
     // alle nach § 35a gekennzeichneten (Regel 5, unabhängig von „steuerrelevant“).
     db.buchung.findMany({
       where: undBereich(
         {
           datum: jahrBereich(jahr),
-          OR: [{ steuerrelevant: true }, { kategorie: "GRUNDSTEUER" as const }, { steuerermaessigung: { not: null } }],
+          // Paket „steuer“: alle Instandhaltungen (15-Prozent-Grenze zählt auch nicht steuerrelevante)
+          OR: [{ steuerrelevant: true }, { kategorie: "GRUNDSTEUER" as const }, { kategorie: "INSTANDHALTUNG" as const }, { steuerermaessigung: { not: null } }],
           AND: [BESTAND_OBJEKT_ODER_WOHNUNG],
         },
         objektOderWohnungBedingung(sicht),
@@ -66,7 +76,14 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
         id: true,
         bezeichnung: true,
         wohnobjektId: true,
-        wohnobjekt: { select: { name: true } },
+        wohnflaecheQm: true,
+        ...vergleich,
+        wohnobjekt: { select: { name: true, ...vergleich } },
+        // Paket „steuer“: Mietverhältnisse, die das Jahr berühren, mit Mietstufen („Bitte prüfen“)
+        mietverhaeltnisse: {
+          where: { beginn: { lte: jahresende }, OR: [{ ende: null }, { ende: { gte: new Date(Date.UTC(jahr, 0, 1)) } }] },
+          select: { beginn: true, ende: true, mietstufen: { select: { gueltigAb: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true } } },
+        },
         // Selbstnutzungen, die das Jahr berühren (Regel 4)
         selbstnutzungen: {
           where: { beginn: { lte: new Date(Date.UTC(jahr, 11, 31)) }, OR: [{ ende: null }, { ende: { gte: new Date(Date.UTC(jahr, 0, 1)) } }] },
@@ -89,7 +106,36 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
       },
       orderBy: [{ abrechnung: { wohnungId: "asc" } }, { reihenfolge: "asc" }],
     }),
+    // Paket „steuer“: Abschreibungsreihen mit Beginn bis Jahresende
+    db.abschreibung.findMany({
+      where: undBereich({ beginn: { lte: jahresende }, AND: [BESTAND_OBJEKT_ODER_WOHNUNG] }, objektOderWohnungBedingung(sicht)),
+      select: { id: true, bezeichnung: true, bemessungCent: true, satzBp: true, beginn: true, ende: true, wohnungId: true, wohnobjektId: true },
+      orderBy: [{ beginn: "asc" }, { id: "asc" }],
+    }),
+    db.abrechnung.findMany({
+      where: undBereich({ art: "HAUSGELD" as const, jahr, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(sicht)),
+      select: { id: true, wohnungId: true, ruecklageZufuehrungCent: true, ruecklageEntnahmeCent: true },
+    }),
+    db.ruecklagenplan.findMany({ where: undBereich({ jahr, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(sicht)), select: { id: true, wohnungId: true, zufuehrungCent: true } }),
+    db.buchung.findMany({
+      where: undBereich(
+        {
+          datum: { gte: new Date(Date.UTC(jahr - 4, 0, 1)), lt: new Date(Date.UTC(jahr, 0, 1)) },
+          art: "AUSGABE" as const,
+          kategorie: "INSTANDHALTUNG" as const,
+          AND: [BESTAND_OBJEKT_ODER_WOHNUNG],
+        },
+        objektOderWohnungBedingung(sicht),
+      ),
+      include: { dokument: { select: { id: true, titel: true } } },
+    }),
   ]);
+  const angaben = new Map<string, HausgeldAngabe>();
+  const angabe = (wohnungId: string) =>
+    angaben.get(wohnungId) ??
+    angaben.set(wohnungId, { wohnungId, abrechnungId: null, zufuehrungCent: null, entnahmeCent: null, planId: null, planCent: null }).get(wohnungId)!;
+  for (const a of hausgeld) Object.assign(angabe(a.wohnungId), { abrechnungId: a.id, zufuehrungCent: a.ruecklageZufuehrungCent, entnahmeCent: a.ruecklageEntnahmeCent });
+  for (const p of plaene) Object.assign(angabe(p.wohnungId), { planId: p.id, planCent: p.zufuehrungCent });
   return berechneSteuerReport({
     jahr,
     buchungen: buchungen.map(({ dokument, ...b }) => ({ ...b, beleg: dokument })),
@@ -100,7 +146,17 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
       wohnobjektName: w.wohnobjekt.name,
       wohnobjektId: w.wohnobjektId,
       selbstnutzungen: w.selbstnutzungen,
+      vermietetImJahr: w.mietverhaeltnisse.length > 0,
+      mietvergleich: mietvergleichImJahr(
+        jahr,
+        w.mietverhaeltnisse.map((m) => ({ beginn: m.beginn, ende: m.ende, stufen: m.mietstufen })),
+        { einheit: spanneAus(w), objekt: spanneAus(w.wohnobjekt) },
+        hundertstelQm(w.wohnflaecheQm),
+      ),
     })),
+    abschreibungen,
+    hausgeld: [...angaben.values()],
+    fruehereInstandhaltung: frueher.map(({ dokument, ...b }) => ({ ...b, beleg: dokument })),
     objekte,
     steuerPosten: steuerPosten.map((p) => ({
       id: p.id,

@@ -28,6 +28,9 @@ export interface AbrechnungsKopf {
   /** Prozent als Text mit Punkt („40.5“). */
   co2AnteilVermieterProzent: string | null;
   co2AnteilVermieterCent: number | null;
+  /** Paket „steuer“: nur an Hausgeld-Abrechnungen aus einer Hausgeldabrechnung */
+  ruecklageZufuehrungCent: number | null;
+  ruecklageEntnahmeCent: number | null;
 }
 
 export type KopfFeld = keyof AbrechnungsKopf;
@@ -44,6 +47,8 @@ export const KOPF_FELDER: KopfFeld[] = [
   "co2AnteilVermieterProzent",
   "co2AnteilVermieterCent",
   "ergebnisCent",
+  "ruecklageZufuehrungCent",
+  "ruecklageEntnahmeCent",
 ];
 
 export interface VorhandenerPosten {
@@ -150,6 +155,9 @@ export function planeUebernahme(
     }
     // Vorauszahlungen der Hausgeldabrechnung sind die des Eigentümers, nicht die des Mieters.
     if (abrechnungsArt === "HAUSGELD" && v.vorauszahlungenCent !== null) neu.vorauszahlungenCent = v.vorauszahlungenCent;
+    // Paket „steuer“: Erhaltungsrücklage nur an Hausgeld-Abrechnungen und nur, wenn ausgewiesen
+    if (abrechnungsArt === "HAUSGELD" && v.ruecklageZufuehrungCent != null) neu.ruecklageZufuehrungCent = v.ruecklageZufuehrungCent;
+    if (abrechnungsArt === "HAUSGELD" && v.ruecklageEntnahmeCent != null) neu.ruecklageEntnahmeCent = v.ruecklageEntnahmeCent;
     if (nachher.length === 0) {
       neu.gesamtCent = v.gesamtCent ?? neu.gesamtCent;
       neu.umlagefaehigCent = v.umlagefaehigCent ?? neu.umlagefaehigCent;

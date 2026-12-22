@@ -16,6 +16,8 @@ const kopf: AbrechnungsKopf = {
   co2KostenCent: null,
   co2AnteilVermieterProzent: null,
   co2AnteilVermieterCent: null,
+  ruecklageZufuehrungCent: null,
+  ruecklageEntnahmeCent: null,
 };
 
 const leer: AbrechnungsVorschlag = {
@@ -180,5 +182,15 @@ describe("planeUebernahme", () => {
   it("meldet einen CO2-Anteil über den umlagefähigen Kosten", () => {
     const plan = planeUebernahme("NEBENKOSTEN", { ...kopf, umlagefaehigCent: 1000 }, [], "hk", null, { ...heizkosten, posten: [] });
     expect(plan.co2Fehler).toMatch(/umlagefähigen/);
+  });
+});
+
+describe("Erhaltungsrücklage (Paket „steuer“)", () => {
+  const v: AbrechnungsVorschlag = { ...leer, art: "HAUSGELD", dokumentArt: "HAUSGELDABRECHNUNG", ruecklageZufuehrungCent: 78_000, ruecklageEntnahmeCent: null };
+  it("übernimmt die ausgewiesene Zuführung nur an Hausgeld-Abrechnungen; nicht Ausgewiesenes bleibt", () => {
+    const plan = planeUebernahme("HAUSGELD", { ...kopf, ruecklageEntnahmeCent: 5_000 }, [], "d", null, v);
+    expect(plan.kopf).toMatchObject({ ruecklageZufuehrungCent: 78_000 });
+    expect(plan.kopf).not.toHaveProperty("ruecklageEntnahmeCent");
+    expect(planeUebernahme("NEBENKOSTEN", kopf, [], "d", null, v).kopf).not.toHaveProperty("ruecklageZufuehrungCent");
   });
 });

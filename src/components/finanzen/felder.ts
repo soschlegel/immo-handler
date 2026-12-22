@@ -104,6 +104,9 @@ export function buchungsOptionen(a: {
   };
 }
 
+/** Paket „steuer“: Auswahl „verteilen auf … Jahre“ (§ 82b EStDV). */
+export const VERTEILUNG_OPTIONEN: AuswahlOption[] = [2, 3, 4, 5].map((n) => ({ wert: String(n), text: `auf ${n} Jahre` }));
+
 /** Darlehen; `orte` nur beim Anlegen ohne festen Ort (Seite /finanzen). */
 export function darlehenFelder(orte?: AuswahlOption[]): FeldDefinition[] {
   return [
@@ -185,6 +188,8 @@ export function buchungWerte(b: {
   dokumentId: Text;
   steuerermaessigung?: Text;
   lohnanteilCent?: number | null;
+  verteilungJahre?: number | null;
+  restAnsetzenJahr?: number | null;
 }): Record<string, string> {
   return {
     art: b.art,
@@ -197,6 +202,8 @@ export function buchungWerte(b: {
     dokumentId: b.dokumentId ?? "",
     steuerermaessigung: b.steuerermaessigung ?? "",
     lohnanteil: centZuEingabe(b.lohnanteilCent ?? null),
+    verteilungJahre: b.verteilungJahre ? String(b.verteilungJahre) : "",
+    restAnsetzenJahr: b.restAnsetzenJahr ? String(b.restAnsetzenJahr) : "",
   };
 }
 

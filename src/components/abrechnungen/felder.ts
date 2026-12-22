@@ -53,6 +53,8 @@ export interface AbrechnungFelderOptionen {
   artFest?: boolean;
   /** Ohne WEG keine Hausgeld-Abrechnung zur Auswahl (Paket „Häuser“); Standard: mit WEG. */
   ohneHausgeld?: boolean;
+  /** Paket „steuer“: Felder zur Erhaltungsrücklage (nur Hausgeld); Standard: wenn Hausgeld wählbar ist */
+  mitRuecklage?: boolean;
 }
 
 export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] {
@@ -98,8 +100,26 @@ export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] 
       hinweis: "Positiv = Nachzahlung, negativ = Guthaben. Leere Beträge werden vorgeschlagen.",
       breit: true,
     },
-    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
   );
+  if (o.mitRuecklage ?? (!o.artFest && !o.ohneHausgeld)) {
+    // Paket „steuer“: Anteil der Einheit laut Hausgeld-Abrechnung (BFH, Urteil vom 14.01.2025, IX R 19/24)
+    felder.push(
+      {
+        name: "ruecklageZufuehrung",
+        beschriftung: "Zuführung zur Erhaltungsrücklage (€)",
+        typ: "euro",
+        hinweis: "Nur Hausgeld: Anteil der Einheit. Der Steuer-Report zieht ihn vom Hausgeld ab.",
+      },
+      {
+        name: "ruecklageEntnahme",
+        beschriftung: "Aus der Rücklage bezahlte Erhaltung (€)",
+        typ: "euro",
+        hinweis: "Nur Hausgeld: Anteil der Einheit an Maßnahmen, die die Gemeinschaft aus der Rücklage bezahlt hat.",
+      },
+      { name: "ruecklageStand", beschriftung: "Stand der Rücklage am Jahresende (€)", typ: "euro", hinweis: "Nur Anzeige" },
+    );
+  }
+  felder.push({ name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true });
   return felder;
 }
 
@@ -149,6 +169,9 @@ type GespeicherteAbrechnung = {
   co2AnteilVermieterProzent: { toString(): string } | null;
   co2AnteilVermieterCent: number | null;
   notiz: string | null;
+  ruecklageZufuehrungCent?: number | null;
+  ruecklageEntnahmeCent?: number | null;
+  ruecklageStandCent?: number | null;
   posten: {
     id: string;
     bezeichnung: string;
@@ -228,6 +251,9 @@ export function abrechnungWerte(a: GespeicherteAbrechnung, vorauszahlungenVorsch
     nichtUmlagefaehig: wert(a.nichtUmlagefaehigCent, ohnePosten.nichtUmlagefaehigCent),
     vorauszahlungen: wert(a.vorauszahlungenCent, ohnePosten.vorauszahlungenCent),
     ergebnis: wert(a.ergebnisCent, vorschlag.ergebnisCent),
+    ruecklageZufuehrung: centZuEingabe(a.ruecklageZufuehrungCent ?? null),
+    ruecklageEntnahme: centZuEingabe(a.ruecklageEntnahmeCent ?? null),
+    ruecklageStand: centZuEingabe(a.ruecklageStandCent ?? null),
     notiz: a.notiz ?? "",
   };
 }

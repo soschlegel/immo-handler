@@ -28,6 +28,9 @@ export interface AbrechnungsVorschlag {
   /** Prozent mit Punkt und höchstens zwei Nachkommastellen, z. B. „40“ oder „40.5“. */
   co2AnteilVermieterProzent: string | null;
   co2AnteilVermieterCent: number | null;
+  /** Paket „steuer“ (nur Hausgeld, Anteil der Einheit, ≥ 0); null = nicht ausgewiesen */
+  ruecklageZufuehrungCent?: number | null;
+  ruecklageEntnahmeCent?: number | null;
   jahr: number | null;
   zeitraumVon: Date | null;
   zeitraumBis: Date | null;
@@ -92,6 +95,7 @@ export function kiErgebnisZuVorschlag(e: KiErgebnis): AbrechnungsVorschlag {
   }
   const co2KostenCent = euroZuCent(e.co2KostenGesamt);
   const anteil = euroZuCent(e.co2AnteilVermieterBetrag);
+  const abNull = (c: number | null) => (c !== null && c >= 0 ? c : null);
   return {
     art: e.art === "SONSTIGES" ? null : e.art,
     dokumentArt: e.dokumentArt ?? null,
@@ -99,6 +103,8 @@ export function kiErgebnisZuVorschlag(e: KiErgebnis): AbrechnungsVorschlag {
     co2KostenCent: co2KostenCent !== null && co2KostenCent >= 0 ? co2KostenCent : null,
     co2AnteilVermieterProzent: prozentText(e.co2AnteilVermieterProzent),
     co2AnteilVermieterCent: anteil !== null && anteil >= 0 ? anteil : null,
+    ruecklageZufuehrungCent: abNull(euroZuCent(e.ruecklageZufuehrung)),
+    ruecklageEntnahmeCent: abNull(euroZuCent(e.ruecklageEntnahme)),
     jahr,
     zeitraumVon: datum(e.zeitraumVon),
     zeitraumBis: datum(e.zeitraumBis),

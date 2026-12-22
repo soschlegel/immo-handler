@@ -102,6 +102,9 @@ export function leseKiAntwortNachsichtig(roh: unknown): KiErgebnis | null {
     co2KostenGesamt: zahl("co2KostenGesamt", roh.co2KostenGesamt),
     co2AnteilVermieterProzent: zahl("co2AnteilVermieterProzent", roh.co2AnteilVermieterProzent),
     co2AnteilVermieterBetrag: zahl("co2AnteilVermieterBetrag", roh.co2AnteilVermieterBetrag),
+    // Paket „steuer“: Rücklage nur als Zahl, sonst keine Angabe (mit Vermerk)
+    ruecklageZufuehrung: zahl("ruecklageZufuehrung", roh.ruecklageZufuehrung),
+    ruecklageEntnahme: zahl("ruecklageEntnahme", roh.ruecklageEntnahme),
     posten,
     hinweise: null,
     zusammenfassung: text("zusammenfassung", roh.zusammenfassung, KI_GRENZEN.zusammenfassung) ?? "",

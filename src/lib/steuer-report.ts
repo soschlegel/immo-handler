@@ -39,6 +39,7 @@
 // 9. Paket „steuer“ – Gliederung (`src/lib/steuer/gliederung.ts`) je Bereich und gesamt, „Bitte prüfen“
 //    (`src/lib/steuer/pruefen.ts`) für den ganzen Report.
 
+import { jahrVon } from "./belege/jahr";
 import { BUCHUNGS_KATEGORIEN, type BuchungsArt, type BuchungsKategorie } from "./finanzen";
 import { euroText } from "./geld";
 import { anteiligCent, jahresAnteil, type JahresAnteil } from "./nutzung";
@@ -224,8 +225,9 @@ export interface ReportEingabe {
   fruehereInstandhaltung?: ReportBuchung[];
 }
 
+/** Jahr einer Buchung nur über `src/lib/belege/jahr.ts` (Sicht „steuerlich“: Jahr der Zahlung). */
 function imJahr(d: Date, jahr: number): boolean {
-  return d.getUTCFullYear() === jahr;
+  return jahrVon(d) === jahr;
 }
 
 function kategorieSummen(buchungen: ReportBuchung[], art: BuchungsArt): KategorieSumme[] {
@@ -259,7 +261,7 @@ export function summen(buchungen: ReportBuchung[], grundsteuerCent: number, zusa
 function verteilungVon(b: ReportBuchung, jahr: number): VerteilungsTeil | undefined {
   if (!b.verteilungJahre) return undefined;
   const t = verteilungImJahr(
-    { betragCent: b.betragCent, zahlJahr: b.datum.getUTCFullYear(), jahre: b.verteilungJahre, restAnsetzenJahr: b.restAnsetzenJahr ?? null },
+    { betragCent: b.betragCent, zahlJahr: jahrVon(b.datum), jahre: b.verteilungJahre, restAnsetzenJahr: b.restAnsetzenJahr ?? null },
     jahr,
   );
   return t ?? undefined;
@@ -487,7 +489,7 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     objekte: e.objekte.map((o) => ({ id: o.id, name: `${o.name} (am Objekt)` })),
     abschreibungen: e.abschreibungen ?? [],
     ruecklage: zusatz.ruecklage,
-    instandhaltung: [...imJahrAlle, ...frueher].filter((b) => b.art === "AUSGABE" && b.kategorie === "INSTANDHALTUNG" && b.datum.getUTCFullYear() >= e.jahr - 3),
+    instandhaltung: [...imJahrAlle, ...frueher].filter((b) => b.art === "AUSGABE" && b.kategorie === "INSTANDHALTUNG" && jahrVon(b.datum) >= e.jahr - 3),
     verteilt: verteiltAlle.map(alsVerteilt),
     tilgung: gezaehlteBuchungen.filter((b) => b.kategorie === "TILGUNG").map((b) => ({ titel: titel.get((b.wohnungId ?? b.wohnobjektId) as string) as string, ort: b })),
   });

@@ -12,6 +12,7 @@
 // 3. Je verteilter Instandhaltung aus einem Vorjahr, deren Zeitraum das Jahr erreicht: Zeile „Teil n von m“ bzw.
 //    „Rest angesetzt“ (Erhaltungsaufwendungen) mit Verweis auf die Buchung und ihren Beleg.
 
+import { jahrVon } from "@/lib/belege/jahr";
 import { euroText } from "@/lib/geld";
 import { afaImJahr, afaText, type Abschreibungsreihe } from "./abschreibung";
 import { ruecklageFuer, type HausgeldAngabe, type RuecklageErgebnis } from "./ruecklage";
@@ -152,7 +153,7 @@ export function zusatzZeilen(e: ZusatzEingabe): ZusatzErgebnis {
   }
 
   for (const b of e.fruehereVerteilt) {
-    const zahlJahr = b.datum.getUTCFullYear();
+    const zahlJahr = jahrVon(b.datum);
     if (zahlJahr >= e.jahr) continue;
     const t = verteilungImJahr({ betragCent: b.betragCent, zahlJahr, jahre: b.verteilungJahre, restAnsetzenJahr: b.restAnsetzenJahr }, e.jahr);
     if (!t) continue;

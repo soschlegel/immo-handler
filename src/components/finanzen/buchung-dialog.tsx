@@ -34,6 +34,7 @@ import {
   KATEGORIEN_MIT_MIETVERHAELTNIS,
   selbstGenutztAm,
   selbstGenutztImJahr,
+  VERTEILUNG_OPTIONEN,
   type BuchungsOptionen,
 } from "./felder";
 
@@ -184,6 +185,19 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu }: Props) {
           </p>
         )}
       </div>
+      {/* Paket „steuer“: § 82b EStDV – nur Instandhaltung; der angesetzte Rest kommt aus dem Steuer-Report und bleibt. */}
+      {art === "AUSGABE" && kategorie === "INSTANDHALTUNG" ? (
+        <Formularfeld
+          {...feld("verteilungJahre")}
+          beschriftung="Steuerlich verteilen (§ 82b EStDV)"
+          hinweis="Größeren Erhaltungsaufwand gleichmäßig auf 2 bis 5 Jahre verteilen; das Jahr der Zahlung ist das erste. Überschlag, keine Steuerberatung."
+        >
+          <Auswahl name="verteilungJahre" optionen={VERTEILUNG_OPTIONEN} leer="nicht verteilen" defaultValue={start.verteilungJahre ?? ""} />
+        </Formularfeld>
+      ) : (
+        <input type="hidden" name="verteilungJahre" value="" />
+      )}
+      <input type="hidden" name="restAnsetzenJahr" value={art === "AUSGABE" && kategorie === "INSTANDHALTUNG" ? (start.restAnsetzenJahr ?? "") : ""} />
       {mit35a ? (
         <>
           <Formularfeld

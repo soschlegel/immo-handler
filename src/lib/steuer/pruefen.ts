@@ -22,8 +22,8 @@
 //    Rest, weist der Report den offenen Rest aus und bietet „Rest in diesem Jahr ansetzen“ an.
 // 6. Tilgung als steuerrelevant markiert: Hinweis (Tilgung ist keine Werbungskost).
 
-import { formatiereDatum } from "@/lib/datum";
-import { plusJahre } from "@/lib/datum";
+import { jahrVon } from "@/lib/belege/jahr";
+import { formatiereDatum, plusJahre } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { nettoAusBrutto, ueberAnschaffungsnaherGrenze } from "@/lib/kaufrechner/anschaffungsnah";
 import { formatiereBp } from "@/lib/prozent";
@@ -213,7 +213,7 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
     return s ? `Selbstnutzung ab ${formatiereDatum(s.beginn)}` : null;
   };
   for (const b of e.verteilt) {
-    const v = { betragCent: b.betragCent, zahlJahr: b.datum.getUTCFullYear(), jahre: b.verteilungJahre, restAnsetzenJahr: b.restAnsetzenJahr };
+    const v = { betragCent: b.betragCent, zahlJahr: jahrVon(b.datum), jahre: b.verteilungJahre, restAnsetzenJahr: b.restAnsetzenJahr };
     if (v.zahlJahr > e.jahr || letztesJahr(v) <= e.jahr || b.restAnsetzenJahr !== null) continue;
     const anlass = endeImJahr(b);
     if (!anlass) continue;

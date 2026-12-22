@@ -89,6 +89,9 @@ export const ABRECHNUNG_FELDER: Felder = {
   personen: z.number({ error: "Bitte eine Personenzahl von 1 bis 99 angeben." }).int().min(1).max(99).nullable().optional().describe("Personenzahl für diese Abrechnung (null = vom Mietverhältnis)."),
   vorauszahlungGrundlage: z.enum(VORAUSZAHLUNG_GRUNDLAGEN, { error: `Bitte ${VORAUSZAHLUNG_GRUNDLAGEN.join(", ")} angeben.` }).nullable().optional()
     .describe("Wogegen abgerechnet wird: SOLL (laut Mietstufen), GEZAHLT (Buchungen) oder EIGEN (vorauszahlungenCent)."),
+  ruecklageZufuehrungCent: centPositiv().describe("Nur HAUSGELD: Zuführung zur Erhaltungsrücklage, Anteil der Einheit (fehlt = bleibt, null = nicht angegeben)."),
+  ruecklageEntnahmeCent: centPositiv().describe("Nur HAUSGELD: aus der Rücklage bezahlte Erhaltungsmaßnahmen, Anteil der Einheit (fehlt = bleibt)."),
+  ruecklageStandCent: centPositiv().describe("Nur HAUSGELD: Stand der Rücklage am Jahresende, Anteil der Einheit (nur Anzeige)."),
   posten: z.array(posten, { error: "Bitte eine Liste von Posten angeben." }).max(200, "Höchstens 200 Posten.").optional()
     .describe("Ersetzt die Liste: Posten mit id werden aktualisiert, ohne id neu angelegt, fehlende entfernt."),
 };
@@ -105,6 +108,9 @@ const UMBENANNT: Record<string, string> = {
   co2KostenCent: "co2Kosten",
   co2AnteilVermieterProzent: "co2AnteilProzent",
   co2AnteilVermieterCent: "co2Anteil",
+  ruecklageZufuehrungCent: "ruecklageZufuehrung",
+  ruecklageEntnahmeCent: "ruecklageEntnahme",
+  ruecklageStandCent: "ruecklageStand",
 };
 const NACH_AUSSEN: Record<string, string> = {
   ...Object.fromEntries(Object.entries(UMBENANNT).map(([a, i]) => [i, a])),

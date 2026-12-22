@@ -34,6 +34,9 @@ interface AbrechnungRoh {
   personen?: number | null;
   vorauszahlungGrundlage?: string | null;
   vorauszahlungStufeId?: string | null;
+  ruecklageZufuehrungCent?: number | null;
+  ruecklageEntnahmeCent?: number | null;
+  ruecklageStandCent?: number | null;
 }
 
 export function abrechnungAus(a: AbrechnungRoh) {
@@ -64,6 +67,10 @@ export function abrechnungAus(a: AbrechnungRoh) {
     personen: a.personen ?? null,
     vorauszahlungGrundlage: a.vorauszahlungGrundlage ?? null,
     vorauszahlungStufeId: a.vorauszahlungStufeId ?? null,
+    // Paket „steuer“ (nur HAUSGELD)
+    ruecklageZufuehrungCent: a.ruecklageZufuehrungCent ?? null,
+    ruecklageEntnahmeCent: a.ruecklageEntnahmeCent ?? null,
+    ruecklageStandCent: a.ruecklageStandCent ?? null,
   };
 }
 

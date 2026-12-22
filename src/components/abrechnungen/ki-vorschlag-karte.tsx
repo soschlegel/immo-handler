@@ -44,6 +44,8 @@ function ErkannteWerte({ v }: { v: AbrechnungsVorschlag }) {
                 .filter(Boolean)
                 .join(" · "),
             },
+            { titel: "Zuführung Erhaltungsrücklage", wert: formatiereEuro(v.ruecklageZufuehrungCent ?? null) },
+            { titel: "Aus der Rücklage bezahlt", wert: formatiereEuro(v.ruecklageEntnahmeCent ?? null) },
             { titel: "Hinweise", wert: v.hinweise, breit: true },
           ]}
           className="grid-cols-2 [&>div:last-child]:col-span-2"

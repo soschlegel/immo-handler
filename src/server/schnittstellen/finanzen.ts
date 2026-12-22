@@ -82,6 +82,20 @@ export const BUCHUNG_FELDER: Felder = {
         "steuerrelevant; erscheint im Steuer-Report im Teil für selbst genutzte Einheiten. Am Wohnobjekt nur, wenn es genau eine Einheit hat.",
     ),
   lohnanteilCent: cent().describe("Davon Arbeits-/Lohnanteil in Cent (nur mit steuerermaessigung, höchstens betragCent)."),
+  verteilungJahre: z
+    .number({ error: "Bitte 2, 3, 4 oder 5 angeben." })
+    .int()
+    .min(2, "Bitte 2, 3, 4 oder 5 angeben.")
+    .max(5, "Bitte 2, 3, 4 oder 5 angeben.")
+    .nullable()
+    .optional()
+    .describe("§ 82b EStDV, nur AUSGABE/INSTANDHALTUNG: Erhaltungsaufwand gleichmäßig auf 2–5 Jahre verteilen (null = nicht verteilt)."),
+  restAnsetzenJahr: z
+    .number({ error: "Bitte ein Jahr als ganze Zahl angeben." })
+    .int()
+    .nullable()
+    .optional()
+    .describe("Nur mit verteilungJahre: Jahr (nach dem Jahr der Zahlung), in dem der noch offene Rest angesetzt wird, z. B. bei Ende der Vermietung."),
 };
 
 const DARLEHEN_ANLEGEN_FELDER: Felder = { ...ORT_FELDER, ...DARLEHEN_FELDER };
@@ -163,6 +177,8 @@ export function buchungAus(b: BuchungRoh) {
     steuerrelevant: b.steuerrelevant,
     steuerermaessigung: b.steuerermaessigung,
     lohnanteilCent: b.lohnanteilCent,
+    verteilungJahre: b.verteilungJahre,
+    restAnsetzenJahr: b.restAnsetzenJahr,
     dokumentId: b.dokumentId,
   };
 }

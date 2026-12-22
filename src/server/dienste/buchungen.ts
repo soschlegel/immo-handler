@@ -5,6 +5,7 @@
 // § 35a (Paket „steuer“): Kennzeichen und Lohnanteil nur bei Ausgaben, am Wohnobjekt nur bei genau einer Einheit.
 
 import type { Prisma } from "@/generated/prisma/client";
+import { jahrVon } from "@/lib/belege/jahr";
 import { steuerrelevantVorgabe } from "@/lib/finanzen";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
@@ -128,6 +129,29 @@ export async function aendereBuchung(akteur: Akteur, id: string, baseVersion: un
     const { count } = await tx.buchung.updateMany({ where: { id, version }, data: { ...zuPrisma(daten), version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.buchung.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Buchung", id, { felder: Object.keys(daten), betragCent: daten.betragCent });
+    return tx.buchung.findUniqueOrThrow({ where: { id } });
+  });
+}
+
+/**
+ * Paket „steuer“ (§ 82b EStDV): „Rest in diesem Jahr ansetzen“ aus dem Steuer-Report (bzw. `null` = zurücknehmen).
+ * Nur eine verteilte Instandhaltung, nur ein späteres Jahr im Verteilungszeitraum; mit `baseVersion` und AuditLog.
+ */
+export async function setzeVerteilungsRest(akteur: Akteur, id: string, baseVersion: unknown, jahr: number | null) {
+  verlangeSchreiben(akteur);
+  const version = pruefeVersion(baseVersion);
+  if (jahr !== null && (!Number.isInteger(jahr) || jahr < 1900 || jahr > 2200)) throw new EingabeFehler({ restAnsetzenJahr: "Bitte ein Jahr wie 2025 angeben." });
+  return db.$transaction(async (tx) => {
+    const b = await tx.buchung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, datum: true, verteilungJahre: true } });
+    if (!b) throw new NichtGefundenFehler(UNBEKANNT);
+    await verlangeOrt(akteur, b, "aendern", UNBEKANNT);
+    const zahlJahr = jahrVon(b.datum);
+    if (jahr !== null && (!b.verteilungJahre || jahr <= zahlJahr || jahr >= zahlJahr + b.verteilungJahre)) {
+      throw new EingabeFehler({ restAnsetzenJahr: "Den Rest gibt es nur in einem späteren Jahr des Verteilungszeitraums." });
+    }
+    const { count } = await tx.buchung.updateMany({ where: { id, version }, data: { restAnsetzenJahr: jahr, version: { increment: 1 } } });
+    await pruefeAktualisiert(count, () => tx.buchung.findUnique({ where: { id } }), UNBEKANNT);
+    await auditEintrag(tx, akteur, "aendern", "Buchung", id, { felder: ["restAnsetzenJahr"], restAnsetzenJahr: jahr });
     return tx.buchung.findUniqueOrThrow({ where: { id } });
   });
 }

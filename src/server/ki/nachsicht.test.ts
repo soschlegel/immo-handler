@@ -19,6 +19,8 @@ const gut = {
   co2KostenGesamt: null,
   co2AnteilVermieterProzent: null,
   co2AnteilVermieterBetrag: null,
+  ruecklageZufuehrung: 780,
+  ruecklageEntnahme: null,
   posten: [{ bezeichnung: "Grundsteuer", betrag: 300.12, umlagefaehig: true, schluessel: "MEA", steuerermaessigung: null, lohnanteil: null }],
   hinweise: "Frist beachten",
   zusammenfassung: "Nachzahlung.",

@@ -201,6 +201,13 @@ const jahr = z
     return n;
   });
 
+const MELDUNG_RUECKLAGE = "Bitte einen Betrag ab 0 in Euro angeben, z. B. 780,00.";
+/** Euro-Text bzw. Cent als Zahl (REST/MCP nach Umsetzung: Text) → Cent ≥ 0 */
+function euroAbNull(w: string | number): number | null {
+  const cent = leseEuro(String(w));
+  return cent !== null && cent >= 0 ? cent : null;
+}
+
 export const abrechnungSchema = z.object({
   art: z.enum(ABRECHNUNGS_ARTEN, { error: "Bitte die Art wählen." }),
   jahr,
@@ -223,6 +230,10 @@ export const abrechnungSchema = z.object({
   /** Paket „nebenkosten“: fehlt = bleibt */
   personen: bleibtOder(ganzVon(1, 99), "Bitte eine Personenzahl von 1 bis 99 angeben."),
   vorauszahlungGrundlage: bleibtOder(ausListe(VORAUSZAHLUNG_GRUNDLAGEN), `Bitte ${VORAUSZAHLUNG_GRUNDLAGEN.join(", ")} angeben.`),
+  /** Paket „steuer“ (nur Hausgeld; fehlt = bleibt, leer = nicht angegeben): Anteil der Einheit in Euro, ≥ 0 */
+  ruecklageZufuehrung: bleibtOder(euroAbNull, MELDUNG_RUECKLAGE),
+  ruecklageEntnahme: bleibtOder(euroAbNull, MELDUNG_RUECKLAGE),
+  ruecklageStand: bleibtOder(euroAbNull, MELDUNG_RUECKLAGE),
   posten: z.array(postenSchema).max(200, "Höchstens 200 Posten.").default([]),
 });
 

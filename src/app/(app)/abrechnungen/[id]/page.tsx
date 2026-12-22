@@ -76,6 +76,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
         felder={abrechnungFelder({
           mietverhaeltnisse: auswahl.mvs.map((m) => ({ wert: m.id, text: mvText(m) })),
           hausgeld: auswahl.hausgeld.filter((h) => h.id !== a.id).map((h) => ({ wert: h.id, text: `Hausgeld ${h.jahr}` })),
+          mitRuecklage: a.art === "HAUSGELD",
         })}
         werte={abrechnungWerte(a, vorschlagVorauszahlungen)}
         versteckt={versteckt}
@@ -176,6 +177,17 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                         )),
                         breit: true,
                       },
+                    ]
+                  : []),
+                // Paket „steuer“: Erhaltungsrücklage (Anteil der Einheit) – Grundlage des Steuer-Reports
+                ...(a.art === "HAUSGELD"
+                  ? [
+                      {
+                        titel: "Zuführung zur Erhaltungsrücklage",
+                        wert: a.ruecklageZufuehrungCent === null ? "nicht angegeben – der Steuer-Report weist darauf hin" : euroText(a.ruecklageZufuehrungCent),
+                      },
+                      { titel: "Aus der Rücklage bezahlte Erhaltung", wert: a.ruecklageEntnahmeCent === null ? "nicht angegeben" : euroText(a.ruecklageEntnahmeCent) },
+                      ...(a.ruecklageStandCent === null ? [] : [{ titel: "Stand der Rücklage am Jahresende", wert: euroText(a.ruecklageStandCent) }]),
                     ]
                   : []),
                 // Paket „mietkonto“: Soll der Vorauszahlungen aus den Mietstufen und tatsächlich Gezahltes (nur Information)
