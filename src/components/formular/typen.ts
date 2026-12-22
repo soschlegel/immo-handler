@@ -3,7 +3,7 @@ import type { AuswahlOption } from "@/components/ui/auswahl";
 /** Ergebnis einer Server Action für ein Formular. */
 export type AktionsErgebnis =
   | { status: "start" }
-  | { status: "ok"; zeitpunkt: number }
+  | { status: "ok"; zeitpunkt: number; /** statt der üblichen Rückmeldung zeigen (z. B. „vorhandenes Dokument verknüpft“) */ hinweis?: string }
   | {
       status: "fehler";
       meldung: string;

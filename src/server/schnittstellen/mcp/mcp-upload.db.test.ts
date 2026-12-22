@@ -137,6 +137,45 @@ describe.skipIf(!hatTestDatenbank)("MCP: Hochladen und Zuordnen (Datenbank)", ()
     await client.close();
   });
 
+  it("Beleg und Buchung (Paket „beleg“): Datei mit Ziel hochladen → create_buchung mit dokumentId; liste_buchungen mit beleg=ohne", async () => {
+    const { w } = await mietverhaeltnis();
+    const { key } = await neuerKey(n.editor, "WRITE");
+    const client = await verbinde(key);
+    expect(client.getInstructions()).toMatch(/Beleg und Buchung/);
+
+    const ohne = daten<{ id: string }>(
+      await rufe(client, "create_buchung", { wohnungId: w.id, art: "AUSGABE", kategorie: "INSTANDHALTUNG", betragCent: 9500, datum: "2025-03-10" }),
+    );
+    const offen = daten<{ eintraege: { id: string }[] }>(await rufe(client, "liste_buchungen", { wohnung: w.id, beleg: "ohne" })).eintraege;
+    expect(offen.map((b) => b.id)).toEqual([ohne.id]);
+
+    const adresse = await rufe(client, "anfordern_dokument_upload", { dateiname: "Rechnung Maler.pdf", wohnungId: w.id, kategorie: "RECHNUNG", titel: "Maler Treppenhaus" });
+    expect(adresse.isError).toBeFalsy();
+    const url = /upload_url: (\S+)/.exec(adresse.content[0].text)?.[1] ?? "";
+    const put = await uploadRoute.PUT(new Request(url, { method: "PUT", body: new Uint8Array(testPdf("Rechnung Maler 480 Euro")) }), {
+      params: Promise.resolve({ token: url.split("/").pop() as string }),
+    });
+    expect(put.status).toBe(201);
+    const antwort = ((await put.json()) as { daten: { ziel: string; dokument: { id: string; kategorie: string; wohnungId: string } } }).daten;
+    expect(antwort).toMatchObject({ ziel: "dokument", dokument: { kategorie: "RECHNUNG", wohnungId: w.id } });
+    const hochgeladen = antwort.dokument;
+
+    const anlegen = await rufe(client, "create_buchung", {
+      wohnungId: w.id,
+      art: "AUSGABE",
+      kategorie: "INSTANDHALTUNG",
+      betragCent: 48000,
+      datum: "2025-03-14",
+      beschreibung: "Maler Treppenhaus",
+      dokumentId: hochgeladen.id,
+    });
+    expect(anlegen.isError).toBeFalsy();
+    const buchung = daten<{ id: string; dokumentId: string }>(anlegen);
+    expect(buchung.dokumentId).toBe(hochgeladen.id);
+    expect(daten<{ dokumentId: string }>(await rufe(client, "get_buchung", { id: buchung.id })).dokumentId).toBe(hochgeladen.id);
+    await client.close();
+  });
+
   it("READ-Key: keine Upload- und Eingangswerkzeuge, Aufruf trotzdem abgelehnt, nichts angelegt", async () => {
     const { key } = await neuerKey(n.admin, "READ");
     const client = await verbinde(key);

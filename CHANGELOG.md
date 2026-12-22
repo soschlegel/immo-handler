@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (beleg)
+
+- **Beleg beim Buchen hochladen:** Im Buchungsdialog (Anlegen und Bearbeiten) neben „vorhandenes Dokument“ das Feld „Oder neuen Beleg hochladen“ – am Handy auch Foto mit der Kamera. Die Datei wird als Dokument der Kategorie Rechnung am Ort der Buchung abgelegt (Titel aus der Beschreibung, sonst „Kategorie vom Datum“; Belegdatum = Datum der Buchung), in derselben Transaktion als Beleg verknüpft, der Text wie bei jedem Upload ausgelesen. Gleiche Datei schon am Ort (auch an einem Mietverhältnis oder einer Abrechnung der Wohnung): das vorhandene Dokument wird verknüpft, mit Hinweis. Fehler: Datei unpassend (Typ, 25 MB, Foto über 250 Megapixel) → Meldung am Dateifeld, Eingaben bleiben, keine Buchung; Buchung scheitert → kein Dokument, keine Datei. Rechte wie Buchung ändern und Dokument anlegen am Ort (auch eingeschränkte Sicht).
+- **Eingang „Als Beleg buchen“:** Ort und Buchungsangaben (Art, Kategorie, Betrag, Datum, Beschreibung, § 35a wie im Buchungsdialog) – Dokument und Buchung entstehen in einem Schritt, der Eintrag ist erledigt. Die Felder werden nicht aus der Datei geraten; kein KI-Aufruf.
+- **Beleg hinzufügen** an Ausgaben ohne Beleg in der Buchungsliste (öffnet den Dialog am Dateifeld) und Filter **Beleg: ohne Beleg** (nur Ausgaben) – dieselbe Regel wie die Lücken der Jahresmappe (`src/lib/belege/ohne-beleg.ts`).
+- REST/MCP: Filter `beleg=ohne` für `buchungen` bzw. `liste_buchungen`; der empfohlene Weg „Beleg und Buchung“ (Datei mit Ziel und `kategorie` `RECHNUNG` hochladen, dann `create_buchung` mit `dokumentId`) steht in `docs/api.md` und im MCP-Anweisungstext – kein neues Werkzeug, mit echtem Aufruf getestet.
+- Keine Migration. Datenschutzerklärung unverändert: keine neuen Daten, kein neuer Empfänger.
+
 ## 0.2.54 – 22.12.2026
 
 - **Bitte prüfen gebündelt:** Gleichartige Hinweise im Steuer-Report stehen je Art in einer Zeile, z. B. „9 vermietete Einheiten ohne Abschreibung“ mit der Fundstelle einmal und den Einheiten aufklappbar als Links direkt zum Abschnitt „Abschreibung (Gebäude)“. Hinweise mit eigener Aktion (Wirtschaftsplan, „Rest in diesem Jahr ansetzen“) bleiben je Einheit einzeln. Die Überschrift zählt Fälle, nicht Zeilen: „Bitte prüfen (12 Fälle)“.

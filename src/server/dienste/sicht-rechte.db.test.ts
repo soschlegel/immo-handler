@@ -34,6 +34,7 @@ import * as auditAnsicht from "./audit-ansicht";
 import * as aufgaben from "./aufgaben";
 import * as belege from "./belege";
 import * as buchungen from "./buchungen";
+import * as belegBuchung from "./beleg-buchung";
 import * as darlehen from "./darlehen";
 import * as abschreibungen from "./abschreibungen";
 import * as ruecklagenplan from "./ruecklagenplan";
@@ -361,6 +362,12 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, b.fremd.eingangId)],
     ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, b.fremd.eingangId)],
     ["ordneEingangZu (fremdes Ziel)", async (a) => eingang.ordneEingangZu(a, (await eingang.listeEingang(a))[0].id, { kategorie: "SONSTIGES", wohnungId: f.w2.id })],
+    // Paket „beleg“
+    ["legeBuchungMitBelegAn (fremder Ort)", (a) => belegBuchung.legeBuchungMitBelegAn(a, { ...bu, wohnungId: f.w2.id }, txt("beleg.txt", "Beleg fremd"))],
+    ["legeBuchungMitBelegAn (fremder Beleg, ohne Datei)", (a) => belegBuchung.legeBuchungMitBelegAn(a, { ...bu, wohnungId: b.eigen.w1.id, dokumentId: f.dokW2.id }, null)],
+    ["aendereBuchungMitBeleg", (a) => belegBuchung.aendereBuchungMitBeleg(a, f.bu.id, 1, bu, txt("beleg.txt", "Beleg fremd"))],
+    ["bucheEingangAlsBeleg (fremdes Ziel)", async (a) => belegBuchung.bucheEingangAlsBeleg(a, (await eingang.listeEingang(a))[0].id, { ...bu, wohnungId: f.w2.id })],
+    ["bucheEingangAlsBeleg (Eintrag einer anderen Person)", (a) => belegBuchung.bucheEingangAlsBeleg(a, b.fremd.eingangId, { ...bu, wohnungId: b.eigen.w1.id })],
     ["legeHochgeladeneDateiAb (fremdes Ziel)", (a) => uploadAdressen.legeHochgeladeneDateiAb(a, { wohnungId: f.w2.id }, txt("x.txt"))],
     ["legeUploadAdresseAn (fremdes Ziel)", () => uploadAdressen.legeUploadAdresseAn(ernaKey, { dateiname: "x.pdf", wohnungId: f.w2.id })],
     ["legeUploadAdresseAn (Foto an fremdem Protokoll)", () => uploadAdressen.legeUploadAdresseAn(ernaKey, { dateiname: "x.jpg", uebergabeprotokollId: f.up.id })],
@@ -676,6 +683,10 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "upload-adressen.ts:loeseUploadAdresseEin": "Einlösen per Token: Akteur aus dem Key neu, dann legeHochgeladeneDateiAb (oben geprüft)",
   "auslesevorschlaege.ts:legeKiVorschlagAn": "Transaktionshilfe der geprüften KI-Anstöße (Bereich prüfen die Aufrufer)",
   "dokument-ablage.ts:sperreDatei": "Transaktionshilfe",
+  "buchungen.ts:legeBuchungAnInTx": "Transaktionshilfe von legeBuchungAn und dem Paket „beleg“ (geprüft)",
+  "buchungen.ts:aendereBuchungInTx": "Transaktionshilfe von aendereBuchung und aendereBuchungMitBeleg (geprüft)",
+  "eingang.ts:verlangeEingang": "die Rechteprüfung des Eingangs selbst (ohne Ort; über die Eingangs-Dienste oben geprüft)",
+  "eingang.ts:sperreEigenenEintrag": "Transaktionshilfe von ordneEingangZu und bucheEingangAlsBeleg (geprüft)",
   "dokumente.ts:verlangeDokumentImBereich": "die Bereichsprüfung selbst (über die Dienste oben geprüft)",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",
   "dokumente.ts:erzeugeDokument": "Transaktionshilfe; prüft das Ziel selbst (über legeDokumentAn und ordneEingangZu oben geprüft)",

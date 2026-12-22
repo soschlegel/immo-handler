@@ -1172,3 +1172,69 @@ test("Erinnerungen: Glocke mit Zähler, „Was steht an“, gelesen, Gerät anme
   await expect(page.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
   await expect(page.getByText(titel)).toHaveCount(0);
 });
+
+// Paket „beleg“: Beleg beim Buchen hochladen, „Beleg hinzufügen“ an einer Buchung ohne Beleg (Filter „ohne Beleg“),
+// eine Datei aus dem Eingang „als Beleg buchen“. Geprüft an der Wohnung dieses Laufs (Filter auf den Ort).
+test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (Filter ohne Beleg); Datei im Eingang als Beleg buchen", async ({ page }) => {
+  await alsAdmin(page);
+  const wohnungId = wohnungPfad.split("/").pop()!;
+  const datei = (name: string) => ({ name, mimeType: "text/plain", buffer: Buffer.from(`${name}\nBeleg aus dem Durchlauf ${lauf}\n`, "utf8") });
+  const buchungAusgabe = async (dialog: Locator, beschreibung: string, betrag: string) => {
+    await dialog.getByRole("radio", { name: "Ausgabe" }).check();
+    await feld(dialog, "Kategorie").selectOption({ label: "Instandhaltung" });
+    await feld(dialog, "Betrag").fill(betrag);
+    await feld(dialog, "Datum").fill("2025-03-14");
+    await feld(dialog, "Beschreibung").fill(beschreibung);
+  };
+
+  // 1. Buchung mit hochgeladener Datei: Beleg ist verknüpft und öffnet sich.
+  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+  let dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await buchungAusgabe(dialog, `Maler ${lauf}`, "480");
+  await feld(dialog, "Oder neuen Beleg hochladen").setInputFiles(datei(`maler-${lauf}.txt`));
+  await expect(feld(dialog, "Beleg")).toBeDisabled();
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("link", { name: `Maler ${lauf}`, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: `Maler ${lauf}` })).toBeVisible();
+  await expect(page.getByText("Rechnung vom 14.03.2025")).toBeVisible();
+
+  // 2. Buchung ohne Beleg: der Filter „ohne Beleg“ zeigt nur sie; „Beleg hinzufügen“ öffnet den Dialog am Dateifeld.
+  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+  dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await buchungAusgabe(dialog, `Dachrinne ${lauf}`, "95");
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto(`/finanzen?reiter=buchungen&ort=${encodeURIComponent(`wohnung:${wohnungId}`)}&beleg=ohne`);
+  await expect(page.getByText(`Dachrinne ${lauf}`)).toBeVisible();
+  await expect(page.getByText(`Maler ${lauf}`)).toHaveCount(0);
+  await page.getByRole("row").filter({ hasText: `Dachrinne ${lauf}` }).getByRole("button", { name: "Beleg hinzufügen" }).click();
+  dialog = page.getByRole("dialog", { name: "Beleg hinzufügen" });
+  await expect(feld(dialog, "Oder neuen Beleg hochladen")).toBeFocused();
+  await feld(dialog, "Oder neuen Beleg hochladen").setInputFiles(datei(`dachrinne-${lauf}.txt`));
+  await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(`Dachrinne ${lauf}`)).toHaveCount(0);
+  await page.goto(`/finanzen?reiter=buchungen&ort=${encodeURIComponent(`wohnung:${wohnungId}`)}`);
+  await expect(page.getByRole("row").filter({ hasText: `Dachrinne ${lauf}` }).getByRole("link", { name: `Dachrinne ${lauf}`, exact: true })).toHaveAttribute("href", /^\/dokumente\//);
+
+  // 3. Eingang: Datei ablegen, „Als Beleg buchen“ – Buchung mit Beleg, Eintrag erledigt.
+  await page.goto("/eingang");
+  await page.getByRole("button", { name: "Dateien in den Eingang legen" }).click();
+  const ablegen = page.getByRole("dialog", { name: "Dateien in den Eingang legen" });
+  await ablegen.locator('input[type="file"]').setInputFiles(datei(`quittung-${lauf}.txt`));
+  await ablegen.getByRole("button", { name: "In den Eingang legen" }).click();
+  const eintrag = page.getByRole("listitem").filter({ hasText: `quittung-${lauf}.txt` });
+  await eintrag.getByRole("button", { name: "Als Beleg buchen" }).click();
+  dialog = page.getByRole("dialog", { name: "Als Beleg buchen" });
+  await feld(dialog, "Ort").selectOption(`wohnung:${wohnungId}`);
+  await buchungAusgabe(dialog, `Baumarkt ${lauf}`, "23,90");
+  await dialog.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(`quittung-${lauf}.txt`)).toHaveCount(0);
+  await page.goto(`/finanzen?reiter=buchungen&ort=${encodeURIComponent(`wohnung:${wohnungId}`)}`);
+  await page.getByRole("link", { name: `Baumarkt ${lauf}`, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: `Baumarkt ${lauf}` })).toBeVisible();
+});

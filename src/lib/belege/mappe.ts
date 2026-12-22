@@ -19,6 +19,7 @@
 //   ungleich 0 ohne Buchung zu einem ihrer Dokumente).
 
 import { gerechneteZeilen } from "./gerechnet";
+import { istOhneBeleg } from "./ohne-beleg";
 import { abrechnungJahre, buchungJahr, dokumentJahr, jahrVon, type Sicht } from "./jahr";
 import {
   BELEG_ART_TITEL,
@@ -108,7 +109,7 @@ export function baueJahresmappe(
     .map(({ roh: b, nach }) => ({
       ...b,
       typ: "buchung",
-      ohneBeleg: b.art === "AUSGABE" && b.beleg === null,
+      ohneBeleg: istOhneBeleg({ art: b.art, hatBeleg: b.beleg !== null }),
       jahrNach: nach,
       zahlungInAnderemJahr: jahrVon(b.datum) !== jahr,
     }));

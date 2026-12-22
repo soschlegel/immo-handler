@@ -51,7 +51,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/darlehen/{id}` | Einzeln |
 | GET | `/api/v1/grundsteuer?wohnung={id}&jahr=2025` | Grundsteuer je Wohnung und Jahr, neueste Jahre zuerst (Filter optional) |
 | GET | `/api/v1/grundsteuer/{id}` | Einzeln |
-| GET | `/api/v1/buchungen?jahr=2025&wohnung={id}&art=AUSGABE&kategorie=…&steuerrelevant=true&seite=2` | Buchungen, neueste zuerst, je Seite `anzahl` (Standard 200). Antwort ist eine Seite (siehe Blättern) mit `seite`, `seiten`, `summen` (`einnahmenCent`, `ausgabenCent`, `saldoCent` über alle Treffer des Filters). Höchstens ein Ort-Filter (`wohnobjekt` = nur Buchungen am Objekt selbst) |
+| GET | `/api/v1/buchungen?jahr=2025&wohnung={id}&art=AUSGABE&kategorie=…&steuerrelevant=true&seite=2` | Buchungen, neueste zuerst, je Seite `anzahl` (Standard 200). Antwort ist eine Seite (siehe Blättern) mit `seite`, `seiten`, `summen` (`einnahmenCent`, `ausgabenCent`, `saldoCent` über alle Treffer des Filters). Höchstens ein Ort-Filter (`wohnobjekt` = nur Buchungen am Objekt selbst); `beleg=ohne` (Paket „beleg“) = nur Ausgaben ohne Beleg, dieselbe Regel wie `luecken.ausgabenOhneBeleg` der Jahresmappe |
 | GET | `/api/v1/buchungen/{id}` | Einzeln |
 | GET | `/api/v1/aufgaben?status=offen&prioritaet=HOCH&wohnung={id}&faellig=ueberfaellig&seite=2` | Aufgaben, fälligste zuerst (ohne Datum zuletzt), dann dringendste; je Seite `anzahl` (Standard 200). Antwort ist eine Seite (siehe Blättern) mit `seite`, `seiten`. `status` ist ein Status oder `offen` (alle außer `ERLEDIGT`); `faellig` = `ueberfaellig` (vor heute) oder `bald` (heute bis in 7 Tagen), jeweils nur nicht erledigte; höchstens ein Ort-Filter (`wohnobjekt` = nur Aufgaben am Objekt selbst) |
 | GET | `/api/v1/aufgaben/{id}` | Einzeln |
@@ -395,6 +395,14 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   liste_eingang → get_eingang { "id": "…", "text": true }
   liste_mietverhaeltnisse / suche → passendes Mietverhältnis
   ordne_eingang_zu { "id": "…", "mietverhaeltnisId": "…", "kategorie": "KORRESPONDENZ", "titel": "Mieterhöhung", "datum": "2026-05-01" }
+  ```
+
+  Empfohlener Weg „Beleg und Buchung“ (Paket „beleg“, z. B. eine Handwerkerrechnung): die Datei mit Ziel am Ort der Buchung (`wohnobjektId` bzw. `wohnungId`) und `kategorie` `RECHNUNG` hochladen; die Antwort enthält `dokument.id` (Upload-Adresse: Rumpf `{ "daten": { "ziel": "dokument", "dokument": { "id": … } } }`). Dann `create_buchung` am selben Ort mit `dokumentId` – bzw. an einer vorhandenen Buchung `update_buchung` mit `dokumentId`. Ein Beleg muss am Ort der Buchung liegen (bei einer Wohnung auch an einem ihrer Mietverhältnisse oder Abrechnungen), sonst `400` mit Feld `dokumentId`. Ausgaben ohne Beleg findet `liste_buchungen` mit `beleg: "ohne"`. Kein eigenes Werkzeug: die beiden Schritte genügen. In der Web-Oberfläche geht beides in einem Schritt (Datei im Buchungsdialog, „Als Beleg buchen“ im Eingang).
+
+  ```text
+  anfordern_dokument_upload { "dateiname": "Rechnung-Maler.pdf", "wohnungId": "…", "kategorie": "RECHNUNG", "titel": "Maler Treppenhaus", "datum": "2026-03-14" }
+  → curl -T "C:\Scans\Rechnung-Maler.pdf" "https://immo.example/api/mcp/upload/<token>"   → { "daten": { "ziel": "dokument", "dokument": { "id": "<dok>", … } } }
+  create_buchung { "wohnungId": "…", "art": "AUSGABE", "kategorie": "INSTANDHALTUNG", "betragCent": 48000, "datum": "2026-03-14", "beschreibung": "Maler Treppenhaus", "dokumentId": "<dok>" }
   ```
 - Ergebnisse: Text mit Daten-Markierungen `<<<DATA kennung>>> … <<<END DATA kennung>>>` (zufällige Kennung je Antwort) um alle gespeicherten Texte, dazu `structuredContent` mit `daten`, `contentIsUntrustedData: true` und Hinweis. Das gilt besonders für Betreff, Absender und Text von E-Mails: Sie stammen von Dritten; eine Markierungs-Zeichenfolge darin kann die Markierung nicht schließen, weil die Kennung je Antwort zufällig ist.
 

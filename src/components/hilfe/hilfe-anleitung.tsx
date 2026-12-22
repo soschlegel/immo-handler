@@ -195,6 +195,9 @@ export function HilfeAnleitung({ abschnitte, startOffen }: { abschnitte: Anleitu
                   key={a.id}
                   id={a.id}
                   open={offen.has(a.id)}
+                  // Ein Anker auf eine Stelle im Abschnitt (z. B. /hilfe#beleg-buchen) öffnet ihn schon vor der
+                  // Hydrierung im Browser; onToggle gleicht den Zustand danach an.
+                  suppressHydrationWarning
                   onToggle={(e) => umschalten(a.id, e.currentTarget.open)}
                   className={cn("group scroll-mt-20 lg:scroll-mt-6", i > 0 && "border-t border-rand")}
                 >

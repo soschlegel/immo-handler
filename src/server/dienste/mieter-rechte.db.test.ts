@@ -33,6 +33,7 @@ import * as auditAnsicht from "./audit-ansicht";
 import * as aufgaben from "./aufgaben";
 import * as belege from "./belege";
 import * as buchungen from "./buchungen";
+import * as belegBuchung from "./beleg-buchung";
 import * as darlehen from "./darlehen";
 import * as abschreibungen from "./abschreibungen";
 import * as ruecklagenplan from "./ruecklagenplan";
@@ -101,7 +102,7 @@ type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
 /** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
 const SCHREIBEND =
-  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere)/;
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere|buche)/;
 
 describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
   const n = mitNutzern();
@@ -401,6 +402,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, "x")],
       ["ordneEingangZu", (a) => eingang.ordneEingangZu(a, "x", { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id })],
       ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, "x")],
+      // Paket „beleg“
+      ["legeBuchungMitBelegAn", (a) => belegBuchung.legeBuchungMitBelegAn(a, { ...buchungDaten, wohnungId: b.wohnungA.id }, datei)],
+      ["aendereBuchungMitBeleg", (a) => belegBuchung.aendereBuchungMitBeleg(a, bu.id, 1, buchungDaten, datei)],
+      ["bucheEingangAlsBeleg", (a) => belegBuchung.bucheEingangAlsBeleg(a, "x", { ...buchungDaten, wohnungId: b.wohnungA.id })],
       ["listeAufgaben", (a) => aufgaben.listeAufgaben(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
       ["holeAufgabe", (a) => aufgaben.holeAufgabe(a, au.id)],
       ["legeAufgabeAn", (a) => aufgaben.legeAufgabeAn(a, { wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, titel: "X" })],
@@ -655,6 +660,10 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "anzeige-abruf.ts:setzeAnzeigeAbrufer": "nur für Tests (ersetzt den Abruf), kein Akteur",
   "audit-ansicht.ts:vergissFilterAuswahl": "nur für Tests (vergisst die gemerkte Filterauswahl), kein Akteur",
   "dokument-ablage.ts:sperreDatei": "Transaktionshilfe",
+  "buchungen.ts:legeBuchungAnInTx": "Transaktionshilfe von legeBuchungAn und dem Paket „beleg“ (geprüft)",
+  "buchungen.ts:aendereBuchungInTx": "Transaktionshilfe von aendereBuchung und aendereBuchungMitBeleg (geprüft)",
+  "eingang.ts:verlangeEingang": "die Rechteprüfung des Eingangs selbst (über die Eingangs-Dienste oben geprüft)",
+  "eingang.ts:sperreEigenenEintrag": "Transaktionshilfe von ordneEingangZu und bucheEingangAlsBeleg (geprüft)",
   "dokumente.ts:verlangeDokumentImBereich": "Bereichsprüfung (Paket „zugang“) innerhalb der geprüften Dienste",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",
   "dokumente.ts:erzeugeDokument": "Transaktionshilfe der geprüften Dienste (legeDokumentAn, Eingang, E-Mail)",

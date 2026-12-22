@@ -16,6 +16,7 @@ const RUECKMELDUNG: Record<string, string> = {
   Übernehmen: "Übernommen",
   Hochladen: "Hochgeladen",
   Zuordnen: "Zugeordnet",
+  Buchen: "Gebucht",
   Kopieren: "Kopiert",
   Setzen: "Gesetzt",
   Beenden: "Beendet",

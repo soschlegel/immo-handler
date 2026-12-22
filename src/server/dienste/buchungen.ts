@@ -21,7 +21,8 @@ import { seitenLage } from "./blatt";
 
 export type { BuchungFilter } from "./buchung-filter";
 
-const UNBEKANNT = "Diese Buchung gibt es nicht.";
+export const MELDUNG_BUCHUNG_UNBEKANNT = "Diese Buchung gibt es nicht.";
+const UNBEKANNT = MELDUNG_BUCHUNG_UNBEKANNT;
 export const PRO_SEITE = 50;
 export const MELDUNG_MV_FREMD = "Dieses Mietverhältnis gehört nicht zu dieser Wohnung.";
 export const MELDUNG_MV_OBJEKT = "Ein Mietverhältnis lässt sich nur bei Buchungen an einer Wohnung angeben.";
@@ -96,24 +97,46 @@ function zuPrisma(daten: BuchungDaten) {
   return { ...daten, steuerrelevant: daten.steuerrelevant ?? steuerrelevantVorgabe(daten.kategorie) };
 }
 
+/**
+ * Legt eine geprüfte Buchung in der Transaktion des Aufrufers an (Paket „beleg“: auch mit einem eben abgelegten Beleg).
+ * Rechte am Ort prüft der Aufrufer vorher (`verlangeFinanzOrt`).
+ */
+export async function legeBuchungAnInTx(tx: Tx, akteur: Akteur, ort: FinanzOrt, daten: BuchungDaten) {
+  await pruefeFinanzOrt(tx, ort);
+  await pruefeBezuege(tx, ort, daten);
+  const b = await tx.buchung.create({ data: { ...zuPrisma(daten), ...finanzOrtFelder(ort) } });
+  await auditEintrag(tx, akteur, "anlegen", "Buchung", b.id, {
+    ...finanzOrtFelder(ort),
+    art: b.art,
+    kategorie: b.kategorie,
+    betragCent: b.betragCent,
+    ...(b.dokumentId ? { dokumentId: b.dokumentId } : {}),
+  });
+  return b;
+}
+
 /** `eingabe` enthält die Felder und genau einen Ort (`ort`, `wohnobjektId` oder `wohnungId`). */
 export async function legeBuchungAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(buchungSchema, eingabe);
   await verlangeFinanzOrt(akteur, ort, "aendern");
-  return db.$transaction(async (tx) => {
-    await pruefeFinanzOrt(tx, ort);
-    await pruefeBezuege(tx, ort, daten);
-    const b = await tx.buchung.create({ data: { ...zuPrisma(daten), ...finanzOrtFelder(ort) } });
-    await auditEintrag(tx, akteur, "anlegen", "Buchung", b.id, {
-      ...finanzOrtFelder(ort),
-      art: b.art,
-      kategorie: b.kategorie,
-      betragCent: b.betragCent,
-    });
-    return b;
-  });
+  return db.$transaction((tx) => legeBuchungAnInTx(tx, akteur, ort, daten));
+}
+
+/**
+ * Ersetzt alle Felder außer dem Ort in der Transaktion des Aufrufers; Mietverhältnis und Beleg werden gegen den
+ * gespeicherten Ort geprüft (Paket „beleg“: auch mit einem eben abgelegten Beleg).
+ */
+export async function aendereBuchungInTx(tx: Tx, akteur: Akteur, id: string, version: number, daten: BuchungDaten) {
+  const alt = await tx.buchung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
+  if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
+  await pruefeBezuege(tx, finanzOrtVon(alt), daten);
+  const { count } = await tx.buchung.updateMany({ where: { id, version }, data: { ...zuPrisma(daten), version: { increment: 1 } } });
+  await pruefeAktualisiert(count, () => tx.buchung.findUnique({ where: { id } }), UNBEKANNT);
+  await auditEintrag(tx, akteur, "aendern", "Buchung", id, { felder: Object.keys(daten), betragCent: daten.betragCent });
+  return tx.buchung.findUniqueOrThrow({ where: { id } });
 }
 
 /** Ersetzt alle Felder außer dem Ort; Mietverhältnis und Beleg werden gegen den gespeicherten Ort geprüft. */
@@ -121,16 +144,7 @@ export async function aendereBuchung(akteur: Akteur, id: string, baseVersion: un
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(buchungSchema, eingabe);
-  return db.$transaction(async (tx) => {
-    const alt = await tx.buchung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
-    if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
-    await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
-    await pruefeBezuege(tx, finanzOrtVon(alt), daten);
-    const { count } = await tx.buchung.updateMany({ where: { id, version }, data: { ...zuPrisma(daten), version: { increment: 1 } } });
-    await pruefeAktualisiert(count, () => tx.buchung.findUnique({ where: { id } }), UNBEKANNT);
-    await auditEintrag(tx, akteur, "aendern", "Buchung", id, { felder: Object.keys(daten), betragCent: daten.betragCent });
-    return tx.buchung.findUniqueOrThrow({ where: { id } });
-  });
+  return db.$transaction((tx) => aendereBuchungInTx(tx, akteur, id, version, daten));
 }
 
 /**
