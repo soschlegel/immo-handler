@@ -8,10 +8,10 @@ import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import type { texterkennungStand } from "@/server/dienste/texterkennung";
 import { NachlaufKnopf } from "./texterkennung-knopf";
+import { formatiereZeitpunkt } from "@/lib/datum";
 
 type Stand = Awaited<ReturnType<typeof texterkennungStand>>;
 
-const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
 function Zahl({ titel, wert, hinweis }: { titel: string; wert: number; hinweis?: ReactNode }) {
   return (
@@ -63,7 +63,7 @@ export function TexterkennungAbschnittInhalt({ stand }: { stand: Stand }) {
                   <Link href={`/dokumente/${f.id}`} className="font-medium break-words text-akzent underline-offset-4 hover:underline">
                     {f.titel}
                   </Link>
-                  {f.ocrAm && <span className="text-xs text-gedaempft">{ZEIT.format(f.ocrAm)}</span>}
+                  {f.ocrAm && <span className="text-xs text-gedaempft">{formatiereZeitpunkt(f.ocrAm)}</span>}
                 </span>
                 {f.ocrFehler && <span className="text-xs break-words text-gedaempft">{f.ocrFehler}</span>}
               </li>

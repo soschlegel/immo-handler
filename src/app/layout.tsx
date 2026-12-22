@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import localFont from "next/font/local";
 import { SwRegistrierung } from "@/components/rahmen/sw-registrierung";
+import { Rueckmeldungen } from "@/components/ui/rueckmeldung";
 import "./globals.css";
 
 // Inter (SIL OFL, siehe schriften/LICENSE-Inter.txt) liegt im Repo; kein Abruf zur Laufzeit.
@@ -41,6 +42,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full font-sans text-[15px] leading-relaxed">
         {children}
         <SwRegistrierung />
+        <Rueckmeldungen />
       </body>
     </html>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datumZuEingabe, formatiereDatum, heute, leseDatum, plusTage } from "./datum";
+import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute, leseDatum, plusTage } from "./datum";
 
 describe("leseDatum", () => {
   it("liest ISO und deutsches Format als 00:00 UTC", () => {
@@ -34,5 +34,13 @@ describe("heute", () => {
     // 23:30 UTC am 31.12. ist in Berlin schon der 1.1.
     expect(datumZuEingabe(heute(new Date("2025-12-31T23:30:00Z")))).toBe("2026-01-01");
     expect(datumZuEingabe(heute(new Date("2026-06-30T21:59:00Z")))).toBe("2026-06-30");
+  });
+});
+
+describe("formatiereZeitpunkt", () => {
+  it("zeigt deutsche Zeit (Sommer- und Winterzeit), wahlweise mit Sekunden", () => {
+    expect(formatiereZeitpunkt(new Date("2026-12-22T13:05:09Z"))).toBe("22.12.2026, 14:05");
+    expect(formatiereZeitpunkt(new Date("2026-07-01T13:05:09Z"))).toBe("01.07.2026, 15:05");
+    expect(formatiereZeitpunkt("2026-12-22T13:05:09Z", true)).toBe("22.12.2026, 14:05:09");
   });
 });

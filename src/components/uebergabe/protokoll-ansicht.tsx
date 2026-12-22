@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { cn } from "@/lib/cn";
+import { formatiereZeitpunkt } from "@/lib/datum";
 import { papierSatz, type RaumZustand } from "@/lib/uebergabe";
 import type { FotoAnsicht, ProtokollAnsicht as Ansicht } from "@/server/dienste/uebergabe-ansicht";
 
@@ -24,7 +25,7 @@ function Fotos({ fotos, dateiBasis }: { fotos: FotoAnsicht[]; dateiBasis: string
         <li key={f.id} className="break-inside-avoid">
           <a href={`${dateiBasis}/fotos/${f.id}`} target="_blank" rel="noopener" className="block">
             <img
-              src={`${dateiBasis}/fotos/${f.id}`}
+              src={`${dateiBasis}/fotos/${f.id}?klein=1`}
               alt={f.beschriftung ?? f.dateiname}
               loading="lazy"
               className="aspect-[4/3] w-full rounded-md border border-rand bg-flaeche-2 object-cover print:aspect-auto print:max-h-56 print:object-contain"
@@ -55,7 +56,7 @@ export function ProtokollAnsicht({
 }) {
   const Titel = ebene;
   const abgeschlossen = a.abgeschlossenAm
-    ? `Abgeschlossen am ${a.abgeschlossenAm.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" })}. `
+    ? `Abgeschlossen am ${formatiereZeitpunkt(a.abgeschlossenAm)}. `
     : "";
   return (
     <article className="protokoll flex flex-col gap-6 text-sm">

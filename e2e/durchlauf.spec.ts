@@ -72,6 +72,8 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
   wohnungPfad = new URL(page.url()).pathname;
 
   await page.getByRole("tab", { name: "Mietverhältnisse" }).click();
+  // Der Reiter steht in der Adresse (Links und „Zurück“ landen dort).
+  await expect(page).toHaveURL(/[?&]reiter=mietverhaeltnisse/);
   await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
   const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
   await expect(mvDialog).toBeVisible();
@@ -259,9 +261,20 @@ test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst gen
   await expect(page.getByText("720 m²")).toBeVisible();
 
   await page.getByRole("tab", { name: "Mietverhältnisse und Nutzung" }).click();
+  // Dialog mit Eingaben schließt nicht nebenbei (Escape), nur über „Abbrechen“.
+  await page.getByRole("button", { name: "Selbstnutzung eintragen" }).first().click();
+  const entwurf = page.getByRole("dialog", { name: "Selbstnutzung eintragen" });
+  await feld(entwurf, "Selbst genutzt ab").fill("2025-01-01");
+  await page.keyboard.press("Escape");
+  await expect(entwurf.getByText(/noch nicht gespeichert/)).toBeVisible();
+  await expect(entwurf).toBeVisible();
+  await entwurf.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(entwurf).toBeHidden();
   await page.getByRole("button", { name: "Selbstnutzung eintragen" }).first().click();
   const dialog = await dialogAbschicken(page, "Selbstnutzung eintragen", { "Selbst genutzt ab": "2025-01-01" }, "Eintragen");
   await expect(dialog).toBeHidden();
+  // Kurze Rückmeldung nach dem Speichern
+  await expect(page.getByRole("status").filter({ hasText: "Eingetragen" })).toBeVisible();
   await expect(page.getByText("Selbst genutzt · seit 01.01.2025")).toBeVisible();
 
   await page.goto("/wohnungen?belegung=selbst&art=HAUS");
@@ -282,10 +295,20 @@ test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst gen
 test("Admin lädt ein Foto hoch, trägt Angaben und Energieausweis ein und erzeugt das Exposé als PDF", async ({ page }) => {
   await alsAdmin(page);
   await page.goto(`${wohnungPfad}?reiter=expose`);
+  // Die Seite streamt (loading.tsx); die Dateiauswahl braucht den hydrierten Handler.
+  await page.waitForLoadState("networkidle");
 
   await page.getByLabel("Fotos hinzufügen").setInputFiles({ name: "wohnzimmer.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByRole("img", { name: "wohnzimmer" })).toBeVisible();
   await expect(page.getByText("Titelbild", { exact: true })).toBeVisible();
+  // Kachel lädt die verkleinerte Vorschau, das Original erst beim Öffnen.
+  await expect(page.getByRole("img", { name: "wohnzimmer" })).toHaveAttribute("src", /\/datei\?klein=1$/);
+
+  // Link auf einen Reiter derselben Seite: Dokumente → „Exposé“.
+  await page.getByRole("tab", { name: "Dokumente" }).click();
+  await page.getByRole("link", { name: "Exposé", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Exposé" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("img", { name: "wohnzimmer" })).toBeVisible();
 
   await page.getByRole("button", { name: "Bearbeiten" }).first().click();
   const angebot = await dialogAbschicken(page, "Angebot und Kontakt", { "Kaltmiete (monatlich)": "850", "Link zum 3D-Rundgang": "https://rundgang.example.com/durchlauf" }, "Speichern");
@@ -600,7 +623,10 @@ test("Mieter setzt sein Passwort, meldet sich an und sieht seine Mieteransicht",
     await expect(page.getByRole("heading", { level: 1, name: new RegExp(`${objektName} · ${wohnungName}`) })).toBeVisible();
     await expect(page.getByRole("tabpanel", { name: "Übersicht" }).getByText(mieterName, { exact: true })).toBeVisible();
 
+    // Reiter sind hier Knöpfe: erst nach der Hydrierung bedienbar (die Seite streamt, loading.tsx).
+    await page.waitForLoadState("networkidle");
     await page.getByRole("tab", { name: /^Dokumente/ }).click();
+    await expect(page).toHaveURL(/[?&]reiter=dokumente/);
     await expect(page.getByRole("tabpanel").getByText(dokumentTitel, { exact: true })).toBeVisible();
 
     await page.getByRole("tab", { name: /^Übergaben/ }).click();

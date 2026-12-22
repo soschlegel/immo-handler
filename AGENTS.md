@@ -104,6 +104,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Neue objektbezogene Tabellen filtern über `amObjektBedingung` (`src/server/access/sicht.ts`), nicht über eigene `wohnobjektId`-Bedingungen.
 - Steuerliche Grenzwerte (z. B. die 15-Prozent-Grenze in `src/lib/kaufrechner/anschaffungsnah.ts`) rechnen Oberfläche, PDF und Abschreibung über dieselbe Funktion.
 - Konstanten und Funktionen, die Server-Komponenten brauchen, nie aus „use client“-Dateien exportieren.
+- Keine unsichtbaren Zeichen im Quelltext (auch nicht in Regex-Zeichenklassen); stattdessen sichtbare Schreibweisen wie `\uE000`.
+- Externe SDKs (z. B. Claude API) mit `maxRetries: 0`, wenn die Job-Schicht selbst zurückstellt und wiederholt.
+- Listen laden Verweise je Seite gesammelt in einer Abfrage (Muster `…Fuer(ids)`), nie je Eintrag.
+- Rechenfunktionen auf Kalendertagen lesen Datumswerte nur mit `getUTC…`; `plusJahre`, `TAG_MS` und `tageImJahr` kommen aus `src/lib/datum.ts`.
 
 ## Sparsam mit Kontext arbeiten
 

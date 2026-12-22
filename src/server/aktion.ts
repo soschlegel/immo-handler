@@ -5,10 +5,13 @@ import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { verlangeAkteur } from "@/server/access/akteur";
-import { EingabeFehler, NichtGefundenFehler, ZugriffsFehler } from "@/server/access/fehler";
+import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, ZugriffsFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 
 export type Ausgang<T> = { ok: true; wert: T } | { ok: false; ergebnis: AktionsErgebnis };
+
+/** Meldung im Formular, wenn jemand anderes inzwischen gespeichert hat. */
+export const KONFLIKT_MELDUNG = "Wurde inzwischen geändert – bitte prüfen und erneut speichern.";
 
 /**
  * `laden` bestimmt, wer die Aktion aufrufen darf: Standard ist der Verwaltungsbereich (Mieter → 403);
@@ -27,6 +30,12 @@ export async function fuehreAus<T>(
     if (fehler instanceof EingabeFehler) {
       const { baseVersion, ...feldFehler } = fehler.feldFehler;
       return { ok: false, ergebnis: { status: "fehler", meldung: baseVersion ?? fehler.message, feldFehler } };
+    }
+    if (fehler instanceof KonfliktFehler) {
+      // Seite neu laden: Offene Formulare bekommen so die neue Version (verstecktes Feld `baseVersion`), die Eingaben
+      // bleiben stehen. Der zweite Versuch speichert erst nach diesem Hinweis.
+      revalidatePath("/", "layout");
+      return { ok: false, ergebnis: { status: "fehler", meldung: KONFLIKT_MELDUNG, konflikt: true } };
     }
     if (fehler instanceof ZugriffsFehler) {
       return { ok: false, ergebnis: { status: "fehler", meldung: fehler.message } };

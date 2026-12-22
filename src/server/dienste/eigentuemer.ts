@@ -152,11 +152,22 @@ export async function aendereEigentuemer(akteur: Akteur, id: string, baseVersion
   });
 }
 
+/**
+ * Für die Rückfrage beim Löschen: Zahl der Zugänge (Personen), deren Bereich über diesen Eigentümer läuft und mit ihm
+ * entfällt (Verknüpfung per Cascade). Nur für Administratoren wie das Löschen selbst.
+ */
+export async function zugaengeZumEigentuemer(akteur: Akteur, id: string): Promise<number> {
+  verlangeVerwalten(akteur);
+  const e = await db.eigentuemer.findUnique({ where: { id }, select: { _count: { select: { zugaenge: true } } } });
+  if (!e) throw new NichtGefundenFehler(UNBEKANNT);
+  return e._count.zugaenge;
+}
+
 /** Löschen nur ohne Anteile (sonst klare Meldung, wo er noch eingetragen ist). */
 export async function loescheEigentuemer(akteur: Akteur, id: string): Promise<void> {
   verlangeVerwalten(akteur);
   await db.$transaction(async (tx) => {
-    const e = await tx.eigentuemer.findUnique({ where: { id }, select: { name: true, _count: { select: { anteile: true } } } });
+    const e = await tx.eigentuemer.findUnique({ where: { id }, select: { name: true, _count: { select: { anteile: true, zugaenge: true } } } });
     if (!e) throw new NichtGefundenFehler(UNBEKANNT);
     if (e._count.anteile > 0) {
       const n = e._count.anteile;
@@ -165,6 +176,9 @@ export async function loescheEigentuemer(akteur: Akteur, id: string): Promise<vo
       );
     }
     await tx.eigentuemer.delete({ where: { id } });
-    await auditEintrag(tx, akteur, "loeschen", "Eigentuemer", id, { name: e.name });
+    await auditEintrag(tx, akteur, "loeschen", "Eigentuemer", id, {
+      name: e.name,
+      ...(e._count.zugaenge > 0 ? { zugaengeOhneBereich: e._count.zugaenge } : {}),
+    });
   });
 }

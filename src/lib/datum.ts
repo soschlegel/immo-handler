@@ -58,6 +58,14 @@ export function plusTage(d: Date, n: number): Date {
   return new Date(d.getTime() + n * TAG_MS);
 }
 
+const ZEITPUNKT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
+const ZEITPUNKT_SEKUNDEN = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "medium" });
+
+/** Zeitpunkt mit Uhrzeit, immer in deutscher Zeit (Europe/Berlin), z. B. „22.12.2026, 14:05“ (mit Sekunden „14:05:09“). */
+export function formatiereZeitpunkt(d: Date | string | number, mitSekunden = false): string {
+  return (mitSekunden ? ZEITPUNKT_SEKUNDEN : ZEITPUNKT).format(typeof d === "string" ? new Date(d) : d);
+}
+
 /** Tage des Kalenderjahres: 365 bzw. 366 im Schaltjahr. */
 export function tageImJahr(jahr: number): number {
   return (Date.UTC(jahr + 1, 0, 1) - Date.UTC(jahr, 0, 1)) / TAG_MS;

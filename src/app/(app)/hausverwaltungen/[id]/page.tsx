@@ -20,8 +20,7 @@ export const metadata: Metadata = { title: "Hausverwaltung" };
 export default async function HausverwaltungSeite({ params }: PageProps<"/hausverwaltungen/[id]">) {
   const { id } = await params;
   const akteur = await akteurFuerSeite();
-  const hv = await oder404(holeHausverwaltung(akteur, id));
-  const aenderbar = await darfHausverwaltungAendern(akteur, id);
+  const [hv, aenderbar] = await oder404(Promise.all([holeHausverwaltung(akteur, id), darfHausverwaltungAendern(akteur, id)]));
 
   return (
     <>
@@ -41,7 +40,7 @@ export default async function HausverwaltungSeite({ params }: PageProps<"/hausve
                 versteckt={{ id: hv.id, baseVersion: String(hv.version) }}
               />
             )}
-            {darfVerwalten(akteur) && <LoeschenDialog aktion={loescheHausverwaltungAktion} id={hv.id} was="Hausverwaltung" />}
+            {darfVerwalten(akteur) && <LoeschenDialog aktion={loescheHausverwaltungAktion} id={hv.id} was="Hausverwaltung" sperre />}
           </>
         }
       />

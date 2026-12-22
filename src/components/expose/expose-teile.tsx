@@ -5,7 +5,7 @@ import { Check, FileDown, FileText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { entferneExposeDateiFormAktion, erzeugeExposeAktion, ordneExposeAktion, speichereExposeAktion } from "@/app/(app)/wohnungen/expose-aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Button } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
@@ -103,18 +103,13 @@ export function Grundrisse({
                     )
                   )}
                   {loeschen && (
-                    <FormularDialog
-                      knopf={`${g.titel} entfernen`}
+                    <LoeschenDialog
+                      knopf={`${g.titel} löschen`}
                       nurIcon
-                      knopfVariante="geist"
-                      icon="loeschen"
-                      titel="Grundriss entfernen?"
-                      beschreibung={`„${g.titel}“ wird mit der Datei gelöscht.`}
+                      was="Grundriss"
                       aktion={entferneExposeDateiFormAktion}
-                      felder={[]}
                       versteckt={{ wohnungId, id: g.id }}
-                      absenden="Entfernen"
-                      absendenVariante="gefahr"
+                      text={`„${g.titel}“ wird mit der Datei gelöscht. Das lässt sich nicht rückgängig machen.`}
                     />
                   )}
                 </div>

@@ -3,14 +3,14 @@
 
 import Link from "next/link";
 import { aendereEnergieausweisAktion, legeEnergieausweisAnAktion, loescheEnergieausweisAktion } from "@/app/(app)/wohnungen/expose-aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { formatiereDatum } from "@/lib/datum";
 import { ausstattungsListe, energieausweisZeilen } from "@/lib/expose";
 import { formatiereEuro } from "@/lib/geld";
 import type { Akteur } from "@/server/access/regeln";
-import { rechteAmOrt } from "@/server/access/sicht";
+import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { holeExpose } from "@/server/dienste/expose";
 import { AngabenDialog, ExposeErzeugen, Grundrisse } from "./expose-teile";
 import { energieausweisWerte, ENERGIEAUSWEIS_FELDER, EXPOSE_ANGEBOT_FELDER, EXPOSE_TEXT_FELDER, exposeWerte } from "./felder";
@@ -23,9 +23,8 @@ function mitVorschlag(wert: string | null, vorschlag: string | null) {
   return null;
 }
 
-export async function ExposeReiter({ akteur, wohnungId }: { akteur: Akteur; wohnungId: string }) {
-  const x = await holeExpose(akteur, wohnungId);
-  const rechte = await rechteAmOrt(akteur, { wohnungId });
+export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: { akteur: Akteur; wohnungId: string; rechte?: OrtRechte }) {
+  const [x, rechte] = await Promise.all([holeExpose(akteur, wohnungId), rechteVorab ?? rechteAmOrt(akteur, { wohnungId })]);
   const schreiben = rechte.schreiben;
   const loeschen = rechte.unterangabeLoeschen;
   const e = x.angaben;
@@ -160,17 +159,13 @@ export async function ExposeReiter({ akteur, wohnungId }: { akteur: Akteur; wohn
               <>
                 {ausweisDialog}
                 {loeschen && ea.angaben && (
-                  <FormularDialog
+                  <LoeschenDialog
                     knopf="Energieausweis löschen"
                     nurIcon
-                    knopfVariante="geist"
-                    icon="loeschen"
                     titel="Energieausweis-Angaben löschen?"
+                    was="Energieausweis"
                     aktion={loescheEnergieausweisAktion}
-                    felder={[]}
-                    versteckt={{ id: ea.angaben.id }}
-                    absenden="Löschen"
-                    absendenVariante="gefahr"
+                    id={ea.angaben.id}
                   />
                 )}
               </>

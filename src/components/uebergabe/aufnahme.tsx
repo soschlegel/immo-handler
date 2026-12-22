@@ -11,7 +11,7 @@ import {
   speichereUebergabeAktion,
   verwerfeUebergabeAktion,
 } from "@/app/(app)/uebergaben/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Meldung } from "@/components/ui/meldung";
@@ -229,17 +229,13 @@ export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zus
             <GrosserText id={`${id}-anwesende`} rows={3} value={anwesende} onChange={(e) => setAnwesende(e.target.value)} />
           </GrossesFeld>
           <div className="mt-4 border-t border-rand pt-4">
-            <FormularDialog
+            <LoeschenDialog
               knopf="Entwurf verwerfen"
-              knopfVariante="geist"
-              icon="loeschen"
-              titel="Entwurf verwerfen?"
+              art="verwerfen"
+              was="Entwurf"
               aktion={verwerfeUebergabeAktion}
-              felder={[]}
-              versteckt={{ id: daten.id }}
-              absenden="Verwerfen"
-              absendenVariante="gefahr"
-              vorspann={<p className="text-gedaempft">Alle Angaben und Fotos dieses Entwurfs werden gelöscht.</p>}
+              id={daten.id}
+              text="Alle Angaben und Fotos dieses Entwurfs werden gelöscht."
             />
           </div>
         </div>

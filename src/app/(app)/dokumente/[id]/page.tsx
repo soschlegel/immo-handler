@@ -26,6 +26,7 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 
 import { oder404 } from "@/server/aktion";
 import { holeDokument, listeOrte } from "@/server/dienste/dokumente";
+import { belegVerweiseAufDokument, belegVerweisText } from "@/server/dienste/dokument-verweise";
 import { kiAnzeige } from "@/server/ki/aufruf";
 import { endpunktFaehigkeit } from "@/server/ki/endpunkt";
 import { ladeSharp } from "@/server/pdf/bilder";
@@ -41,11 +42,11 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
   const suche = (await searchParams) as Record<string, string | string[] | undefined>;
   const akteur = await akteurFuerSeite();
   const d = await oder404(holeDokument(akteur, id));
-  const rechte = await rechteAmOrt(akteur, d);
+  const [rechte, kiEinrichtung, ocr] = await Promise.all([rechteAmOrt(akteur, d), kiAnzeige(), texterkennungVerfuegbar()]);
+  // Rückfrage beim Löschen: Verweise als Beleg, die dabei entfallen (nur sichtbare, nur wer löschen darf).
+  const verweisText = rechte.verwalten ? belegVerweisText(await belegVerweiseAufDokument(akteur, d.id)) : null;
   const schreiben = rechte.schreiben;
   const ort = ortVon(d);
-  const kiEinrichtung = await kiAnzeige();
-  const ocr = await texterkennungVerfuegbar();
 
   let pfad: Pfad = [];
   if (d.wohnobjekt) pfad = [{ text: d.wohnobjekt.name, href: `/wohnobjekte/${d.wohnobjekt.id}` }];
@@ -124,7 +125,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                 aktion={loescheDokumentAktion}
                 id={d.id}
                 was="Dokument"
-                text="Das Dokument und – wenn kein anderes Dokument denselben Inhalt hat – die Datei werden gelöscht."
+                text={`Das Dokument und – wenn kein anderes Dokument denselben Inhalt hat – die Datei werden gelöscht.${verweisText ? ` ${verweisText}` : ""}`}
               />
             )}
           </>

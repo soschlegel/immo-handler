@@ -2,6 +2,7 @@ import { ListFilter } from "lucide-react";
 import Link from "next/link";
 import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
+import { KandidatenFeld } from "@/components/ui/kandidaten-umschalter";
 import { Karte } from "@/components/ui/karte";
 import { cn } from "@/lib/cn";
 import { ART_BEZEICHNUNG, BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
@@ -21,6 +22,7 @@ export function BuchungsFilter({
   orte,
   basis,
   eigentuemer,
+  kandidaten = false,
 }: {
   werte: FilterWerte;
   jahre: number[];
@@ -28,6 +30,8 @@ export function BuchungsFilter({
   basis: string;
   /** gewählter Eigentümer (Paket „eigentuemer“), bleibt beim Filtern erhalten */
   eigentuemer?: string;
+  /** Umschalter „auch Kaufkandidaten“ bleibt beim Filtern erhalten */
+  kandidaten?: boolean;
 }) {
   const gefiltert = Object.values(werte).some(Boolean);
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
@@ -36,6 +40,7 @@ export function BuchungsFilter({
       <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:items-end">
         <input type="hidden" name="reiter" value="buchungen" />
         {eigentuemer && <input type="hidden" name="eigentuemer" value={eigentuemer} />}
+        <KandidatenFeld aktiv={kandidaten} />
         <label className={feld}>
           Jahr
           <Auswahl name="jahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} leer="alle" defaultValue={werte.jahr} />
@@ -71,7 +76,10 @@ export function BuchungsFilter({
         </label>
         <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 lg:col-span-5">
           {gefiltert && (
-            <Link href={`${basis}?reiter=buchungen${eigentuemer ? `&eigentuemer=${encodeURIComponent(eigentuemer)}` : ""}`} className={buttonKlassen("geist", "klein")}>
+            <Link
+              href={`${basis}?reiter=buchungen${eigentuemer ? `&eigentuemer=${encodeURIComponent(eigentuemer)}` : ""}${kandidaten ? "&kandidaten=1" : ""}`}
+              className={buttonKlassen("geist", "klein")}
+            >
               Filter zurücksetzen
             </Link>
           )}

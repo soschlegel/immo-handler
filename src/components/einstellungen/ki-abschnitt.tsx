@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import { loescheKiEndpunktAktion } from "@/app/(app)/einstellungen/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
 import { cn } from "@/lib/cn";
 import type { KiEndpunktAnsicht } from "@/server/dienste/ki-endpunkte";
 import { ART_BEZEICHNUNG } from "@/server/ki/endpunkt";
 import { KiEndpunktDialog, KiEndpunktSchalten, KiEndpunktTesten } from "./ki-endpunkte";
+import { formatiereZeitpunkt } from "@/lib/datum";
 
-const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
 function Wert({ titel, children, className }: { titel: string; children: ReactNode; className?: string }) {
   return (
@@ -31,7 +31,7 @@ function Test({ e }: { e: KiEndpunktAnsicht }) {
     <span className="flex flex-col gap-0.5">
       <span>
         <Abzeichen ton={e.letzterTestOk ? "erfolg" : "fehler"}>{e.letzterTestOk ? "ok" : "fehlgeschlagen"}</Abzeichen>{" "}
-        <span className="text-xs text-gedaempft">{ZEIT.format(e.letzterTestAm)}</span>
+        <span className="text-xs text-gedaempft">{formatiereZeitpunkt(e.letzterTestAm)}</span>
       </span>
       {e.letzterTestMeldung && <span className="text-xs text-gedaempft">{e.letzterTestMeldung}</span>}
     </span>
@@ -40,24 +40,16 @@ function Test({ e }: { e: KiEndpunktAnsicht }) {
 
 function Loeschen({ e }: { e: KiEndpunktAnsicht }) {
   return (
-    <FormularDialog
-      knopf="Löschen"
-      knopfVariante="geist"
-      icon="loeschen"
+    <LoeschenDialog
       titel={`KI-Endpunkt „${e.name}“ löschen?`}
+      was="KI-Endpunkt"
       aktion={loescheKiEndpunktAktion}
-      felder={[]}
-      versteckt={{ id: e.id }}
-      absenden="Endgültig löschen"
-      absendenVariante="gefahr"
-      vorspann={
-        <p className="text-gedaempft">
-          {e.aktiv
-            ? "Dieser Endpunkt ist aktiv. Danach wertet keine KI mehr aus, bis ein anderer aktiviert ist (gibt es keinen Endpunkt mehr, gilt wieder ANTHROPIC_API_KEY aus der Umgebung, falls gesetzt). "
-            : ""}
-          Der hinterlegte Key wird mitgelöscht. Bereits ausgewertete Dokumente bleiben unverändert.
-        </p>
-      }
+      id={e.id}
+      text={`${
+        e.aktiv
+          ? "Dieser Endpunkt ist aktiv. Danach wertet keine KI mehr aus, bis ein anderer aktiviert ist (gibt es keinen Endpunkt mehr, gilt wieder ANTHROPIC_API_KEY aus der Umgebung, falls gesetzt). "
+          : ""
+      }Der hinterlegte Key wird mitgelöscht. Bereits ausgewertete Dokumente bleiben unverändert.`}
     />
   );
 }

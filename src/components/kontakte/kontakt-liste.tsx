@@ -1,6 +1,6 @@
 import { Contact, Mail, MapPin, Phone, Smartphone } from "lucide-react";
 import { aendereKontaktAktion, legeKontaktAnAktion, loescheKontaktAktion } from "@/app/(app)/kontakte/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Karte, KarteKopf } from "@/components/ui/karte";
@@ -147,23 +147,13 @@ export function KontaktListe({
                             />
                           )}
                           {loeschen && (
-                            <FormularDialog
+                            <LoeschenDialog
                               knopf={`${name} löschen`}
-                              knopfVariante="geist"
-                              icon="loeschen"
                               nurIcon
-                              titel="Kontakt löschen?"
+                              was="Kontakt"
                               aktion={loescheKontaktAktion}
-                              felder={[]}
-                              versteckt={{ id: k.id }}
-                              absenden="Löschen"
-                              absendenVariante="gefahr"
-                              vorspann={
-                                <p className="text-gedaempft">
-                                  {name} ({KONTAKT_ROLLE_BEZEICHNUNG[g.rolle]}) wird entfernt. Das lässt sich nicht
-                                  rückgängig machen.
-                                </p>
-                              }
+                              id={k.id}
+                              text={`${name} (${KONTAKT_ROLLE_BEZEICHNUNG[g.rolle]}) wird gelöscht. Das lässt sich nicht rückgängig machen.`}
                             />
                           )}
                         </div>

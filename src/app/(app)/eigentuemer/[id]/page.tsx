@@ -14,7 +14,7 @@ import { formatiereIban } from "@/lib/iban";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
-import { holeEigentuemer, holeEigentuemerSteuerId } from "@/server/dienste/eigentuemer";
+import { holeEigentuemer, holeEigentuemerSteuerId, zugaengeZumEigentuemer } from "@/server/dienste/eigentuemer";
 import { aendereEigentuemerAktion, loescheEigentuemerAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Eigentümer" };
@@ -27,7 +27,10 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
   const e = await oder404(holeEigentuemer(akteur, id));
   const admin = darfVerwalten(akteur);
   // Steuer-ID nur für ADMIN in der Web-Sitzung; ein nicht mehr lesbarer Wert erscheint als Hinweis.
-  const steuerId = admin && e.steuerIdHinterlegt ? await holeEigentuemerSteuerId(akteur, id).catch(() => "nicht lesbar – bitte neu eingeben") : null;
+  const [steuerId, zugaenge] = await Promise.all([
+    admin && e.steuerIdHinterlegt ? holeEigentuemerSteuerId(akteur, id).catch(() => "nicht lesbar – bitte neu eingeben") : null,
+    admin ? zugaengeZumEigentuemer(akteur, id) : 0,
+  ]);
   const leer = e.objekte.length === 0 && e.einheiten.length === 0;
 
   return (
@@ -52,7 +55,11 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
                 aktion={loescheEigentuemerAktion}
                 id={e.id}
                 was="Eigentümer"
-                text="Löschen geht nur, wenn er an keinem Objekt und keiner Einheit mehr eingetragen ist."
+                text={`Löschen geht nur, wenn er an keinem Objekt und keiner Einheit mehr eingetragen ist.${
+                  zugaenge > 0
+                    ? ` ${zugaenge === 1 ? "Eine Person verliert" : `${zugaenge} Personen verlieren`} dabei die Verknüpfung ihres Zugangs mit diesem Eigentümer (ihr Bereich umfasst seine Orte dann nicht mehr).`
+                    : ""
+                }`}
               />
             </>
           )

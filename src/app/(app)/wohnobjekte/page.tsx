@@ -96,11 +96,17 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
         </Karte>
       )}
       {alle.length > 0 && liste.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">Keine Wohnobjekte zu diesem Eigentümer.</p>
+        <LeererZustand kompakt titel="Keine Wohnobjekte zu diesem Eigentümer." />
       ) : liste.length === 0 && status !== "bestand" ? (
-        <p className="rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
-          Keine Wohnobjekte mit diesem Status. Kaufkandidaten legen Sie unter <Link href="/kaufkandidaten" className="text-akzent underline">Kaufkandidaten</Link> an.
-        </p>
+        <LeererZustand
+          kompakt
+          titel="Keine Wohnobjekte mit diesem Status."
+          text={
+            <>
+              Kaufkandidaten legen Sie unter <Link href="/kaufkandidaten" className="text-akzent underline">Kaufkandidaten</Link> an.
+            </>
+          }
+        />
       ) : liste.length === 0 ? (
         <LeererZustand
           icon={Building2}

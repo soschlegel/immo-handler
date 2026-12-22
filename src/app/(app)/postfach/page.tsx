@@ -1,4 +1,4 @@
-import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
+import { auchKandidaten, KandidatenFeld, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Eraser, ListFilter, Settings2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { buttonKlassen } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Karte } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Seitenwahl } from "@/components/ui/seitenwahl";
 import { leseDatum } from "@/lib/datum";
 import { leseOrt } from "@/lib/dokument-ort";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -37,10 +38,11 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
   const bis = leseDatum(wert(s, "bis"));
   const q = wert(s, "q");
   const seite = Number(wert(s, "seite")) || 1;
+  const kandidaten = auchKandidaten(s);
 
   const [liste, orte] = await Promise.all([
     listeEmails(akteur, { nichtZugeordnet: nicht ? true : undefined, ort, absender, von, bis, q, seite }),
-    listeOrte(akteur, { auchKandidaten: auchKandidaten(s) }),
+    listeOrte(akteur, { auchKandidaten: kandidaten }),
   ]);
   const optionen = ortOptionen(orte);
   const gefiltert = Boolean(nicht || ort || absender || von || bis || q);
@@ -48,6 +50,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
   const link = (neueSeite: number) => {
     const p = new URLSearchParams();
     for (const n of ["nicht", "ort", "absender", "von", "bis", "q"]) if (wert(s, n)) p.set(n, wert(s, n));
+    if (kandidaten) p.set("kandidaten", "1");
     if (neueSeite > 1) p.set("seite", String(neueSeite));
     const t = p.toString();
     return t ? `/postfach?${t}` : "/postfach";
@@ -80,6 +83,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
 
       <Karte className="mb-6 p-4">
         <form method="get" action="/postfach" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
+          <KandidatenFeld aktiv={kandidaten} />
           <label className="flex flex-col gap-1.5 text-sm font-medium lg:col-span-2">
             Suche in Betreff und Absender
             <Eingabefeld type="search" name="q" defaultValue={q} placeholder="z. B. Hausgeld" />
@@ -107,7 +111,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
             </label>
             <span className="flex-1" />
             {gefiltert && (
-              <Link href="/postfach" className={buttonKlassen("geist", "klein")}>
+              <Link href={kandidaten ? "/postfach?kandidaten=1" : "/postfach"} className={buttonKlassen("geist", "klein")}>
                 Filter zurücksetzen
               </Link>
             )}
@@ -125,27 +129,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
         leerText={gefiltert ? "Keine E-Mail passt zu diesen Filtern." : undefined}
       />
 
-      {liste.seiten > 1 && (
-        <nav aria-label="Seiten" className="mt-4 flex items-center justify-between gap-3 text-sm">
-          {liste.seite > 1 ? (
-            <Link href={link(liste.seite - 1)} className={buttonKlassen("sekundaer", "klein")}>
-              Neuere
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-gedaempft">
-            Seite {liste.seite} von {liste.seiten}
-          </span>
-          {liste.seite < liste.seiten ? (
-            <Link href={link(liste.seite + 1)} className={buttonKlassen("sekundaer", "klein")}>
-              Ältere
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      <Seitenwahl seite={liste.seite} seiten={liste.seiten} href={link} zeitlich />
     </>
   );
 }

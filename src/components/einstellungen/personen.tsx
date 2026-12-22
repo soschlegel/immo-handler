@@ -6,8 +6,8 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ROLLEN_BEZEICHNUNG, VERWALTER_ROLLEN } from "@/server/access/regeln";
 import type { Person } from "@/server/dienste/nutzer";
+import { formatiereZeitpunkt } from "@/lib/datum";
 
-const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
 const ROLLEN_OPTIONEN = [...VERWALTER_ROLLEN].reverse().map((r) => ({ wert: r, text: ROLLEN_BEZEICHNUNG[r] }));
 const ROLLE_FELD: FeldDefinition = {
@@ -125,7 +125,7 @@ function Status({ p }: { p: Person }) {
 function Anmeldung({ p }: { p: Person }) {
   if (!p.nutzerId) return <>noch nie angemeldet</>;
   const anbieter = p.quelle === "mieter" ? "Passwort" : p.anbieter.map((a) => ANBIETER[a] ?? a).join(", ");
-  const zuletzt = p.letzteAnmeldung ? `zuletzt ${ZEIT.format(p.letzteAnmeldung)}` : "Anmeldung nicht erfasst";
+  const zuletzt = p.letzteAnmeldung ? `zuletzt ${formatiereZeitpunkt(p.letzteAnmeldung)}` : "Anmeldung nicht erfasst";
   return <>{anbieter ? `${anbieter} · ${zuletzt}` : zuletzt}</>;
 }
 

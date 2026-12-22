@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 
-export const RECHTLICHE_SEITEN = [
+const RECHTLICHE_SEITEN = [
   { href: "/datenschutz", titel: "Datenschutz" },
   { href: "/nutzungsbedingungen", titel: "Nutzungsbedingungen" },
   { href: "/impressum", titel: "Impressum" },

@@ -1,16 +1,15 @@
-import { ChevronLeft, ChevronRight, History } from "lucide-react";
+import { History } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button, buttonKlassen } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { cn } from "@/lib/cn";
+import { Seitenwahl } from "@/components/ui/seitenwahl";
 import { auditAdresse } from "@/server/dienste/audit-filter";
 import type { AuditSeite, AuditZeile } from "@/server/dienste/audit-ansicht";
+import { formatiereZeitpunkt } from "@/lib/datum";
 
-const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "medium" });
 
 const AKTIONEN: Record<string, { text: string; ton: AbzeichenTon }> = {
   anlegen: { text: "Angelegt", ton: "erfolg" },
@@ -134,7 +133,7 @@ function Eintrag({ e }: { e: AuditZeile }) {
     <li className="grid gap-x-4 gap-y-1.5 px-4 py-3 text-sm lg:grid-cols-[12rem_15rem_minmax(0,1fr)]">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 lg:flex-col lg:items-start">
         <time dateTime={e.zeitpunkt.toISOString()} className="tabular-nums text-gedaempft">
-          {ZEIT.format(e.zeitpunkt)}
+          {formatiereZeitpunkt(e.zeitpunkt, true)}
         </time>
         <Abzeichen ton={e.kanal === "KEY" ? "akzent" : "neutral"}>
           {e.kanal === "KEY" ? `API-Key ${e.keyPraefix ?? ""}…` : KANAL_TEXT[e.kanal]}
@@ -171,32 +170,6 @@ function Eintrag({ e }: { e: AuditZeile }) {
   );
 }
 
-function Blaettern({ seite }: { seite: AuditSeite }) {
-  const { filter, seiten } = seite;
-  if (seiten <= 1) return null;
-  const knopf = (ziel: number, inhalt: ReactNode, label: string) => {
-    const aus = ziel < 1 || ziel > seiten;
-    return aus ? (
-      <span aria-disabled className={cn(buttonKlassen("sekundaer", "klein"), "pointer-events-none opacity-50")}>
-        {inhalt}
-      </span>
-    ) : (
-      <Link href={`/einstellungen/audit${auditAdresse(filter, ziel)}`} aria-label={label} className={buttonKlassen("sekundaer", "klein")}>
-        {inhalt}
-      </Link>
-    );
-  };
-  return (
-    <nav aria-label="Seiten" className="flex items-center justify-between gap-2">
-      {knopf(filter.seite - 1, <><ChevronLeft aria-hidden /> Neuere</>, "Vorherige Seite (neuere Einträge)")}
-      <span className="text-sm text-gedaempft tabular-nums">
-        Seite {filter.seite} von {seiten}
-      </span>
-      {knopf(filter.seite + 1, <>Ältere <ChevronRight aria-hidden /></>, "Nächste Seite (ältere Einträge)")}
-    </nav>
-  );
-}
-
 /** Filter, Einträge (neueste zuerst) und Blättern. */
 export function AuditListe({ seite }: { seite: AuditSeite }) {
   const gefiltert = Object.keys(seite.filter).some((k) => k !== "seite");
@@ -220,7 +193,13 @@ export function AuditListe({ seite }: { seite: AuditSeite }) {
           ))}
         </ol>
       )}
-      <Blaettern seite={seite} />
+      <Seitenwahl
+        seite={seite.filter.seite}
+        seiten={seite.seiten}
+        href={(ziel) => `/einstellungen/audit${auditAdresse(seite.filter, ziel)}`}
+        zeitlich
+        className=""
+      />
     </div>
   );
 }

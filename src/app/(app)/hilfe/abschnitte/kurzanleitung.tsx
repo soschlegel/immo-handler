@@ -25,6 +25,19 @@ export const Kurzanleitung: HilfeAbschnitt = {
         bzw. im Bearbeiten-Dialog.
       </p>
       <p>
+        <strong>Reiter</strong> (z. B. an einer Einheit oder unter Finanzen) stehen in der Adresse: Ein Lesezeichen
+        oder „Zurück“ aus einem Dokument führt wieder auf denselben Reiter. An der Einheit lädt jeder Reiter erst beim
+        Öffnen.
+      </p>
+      <p>
+        <strong>Dialoge:</strong> Nach dem Speichern erscheint unten kurz eine Rückmeldung (z. B. „Gespeichert“). Haben
+        Sie etwas eingegeben, schließen Escape und ein Klick neben den Dialog ihn nicht mehr – dafür „Abbrechen“
+        wählen. Hat inzwischen jemand anderes denselben Eintrag geändert, bleiben Ihre Eingaben stehen, der Dialog
+        zeigt den neuen Stand mit einem Hinweis, und Sie speichern nach dem Prüfen erneut. Beim{" "}
+        <strong>Löschen</strong> nennt die Rückfrage, was mitgeht (z. B. Szenarien und Besichtigungen eines
+        Wohnobjekts, Zugänge zu einem Eigentümer oder Verweise auf ein Dokument als Beleg).
+      </p>
+      <p>
         Unten in der Seitenleiste, neben der Versionsnummer, wählen Sie helles oder dunkles Erscheinungsbild;
         abmelden können Sie über Ihren Namen unten in der Seitenleiste.
       </p>

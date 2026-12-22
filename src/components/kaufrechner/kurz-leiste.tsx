@@ -1,5 +1,3 @@
-"use client";
-
 // Am Handy steht das Ergebnis weit unter den Eingaben (Paket „kauf2“): schmale, mitlaufende Kurzzusammenfassung am
 // unteren Rand mit Monatsrate, Überschuss nach Steuern (bzw. Belastung bei Eigennutzung) und nötiger Miete; ein
 // Tipp springt zum Ergebnis. Ab der breiten Ansicht (Ergebnis daneben) ausgeblendet.

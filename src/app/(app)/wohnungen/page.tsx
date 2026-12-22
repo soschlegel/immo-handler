@@ -148,10 +148,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
           )}
         </p>
         {liste.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
-            <DoorOpen className="size-4 shrink-0" aria-hidden />
-            <p>Keine Einheiten zu diesem Filter.</p>
-          </div>
+          <LeererZustand kompakt icon={DoorOpen} titel="Keine Einheiten zu diesem Filter." />
         ) : (
           <WohnungsTabelle wohnungen={liste} sortierung={params.sortierung} sortHref={sortHref} />
         )}

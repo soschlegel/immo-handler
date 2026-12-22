@@ -95,7 +95,7 @@ export function BesichtigungBauteil({
         <ul className="grid grid-cols-3 gap-2">
           {p.fotos.map((f) => (
             <li key={f.id} className="relative">
-              <img src={`/api/dokumente/${f.id}/datei`} alt={f.titel} className="aspect-square w-full rounded-lg border border-rand bg-flaeche-2 object-cover" />
+              <img src={`/api/dokumente/${f.id}/datei?klein=1`} alt={f.titel} className="aspect-square w-full rounded-lg border border-rand bg-flaeche-2 object-cover" />
               <button
                 type="button"
                 aria-label="Foto entfernen"

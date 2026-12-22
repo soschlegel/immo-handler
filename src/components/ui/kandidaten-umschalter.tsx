@@ -9,6 +9,11 @@ export function auchKandidaten(suche: Suche): boolean {
   return (Array.isArray(w) ? w[0] : w) === "1";
 }
 
+/** Verstecktes Feld, damit ein GET-Formular den Umschalter „auch Kaufkandidaten“ behält. */
+export function KandidatenFeld({ aktiv }: { aktiv: boolean }) {
+  return aktiv ? <input type="hidden" name="kandidaten" value="1" /> : null;
+}
+
 /**
  * Umschalter für Auswahllisten beim Zuordnen (Paket „kaufrechner“): Vorgabe nur Bestand, „auch Kaufkandidaten“
  * nimmt die Kandidaten in die Auswahl auf. Als Link, damit die Seite die Auswahl serverseitig neu lädt.

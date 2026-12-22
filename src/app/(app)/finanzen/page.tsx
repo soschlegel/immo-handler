@@ -1,7 +1,6 @@
-import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
+import { auchKandidaten, KandidatenFeld, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
 import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
 import { BuchungsFilter, type FilterWerte } from "@/components/finanzen/buchungs-filter";
@@ -14,8 +13,10 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
-import { Reiter } from "@/components/ui/reiter";
+import { LinkReiter } from "@/components/ui/link-reiter";
+import { reiterAusSuche } from "@/components/ui/reiter-stil";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Seitenwahl } from "@/components/ui/seitenwahl";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { EingabeFehler } from "@/server/access/fehler";
@@ -32,7 +33,7 @@ import { legeBuchungAnAktion, legeDarlehenAnAktion, legeGrundsteuerAnAktion } fr
 
 export const metadata: Metadata = { title: "Finanzen" };
 
-const REITER = ["buchungen", "darlehen", "grundsteuer", "report"];
+const REITER = ["buchungen", "darlehen", "grundsteuer", "report"] as const;
 type Suche = Record<string, string | string[] | undefined>;
 
 function wert(s: Suche, name: string): string {
@@ -44,6 +45,8 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   const akteur = await akteurFuerSeite();
   const s = (await searchParams) as Suche;
   const heute = heuteBerechnen();
+  const reiter = reiterAusSuche(s.reiter, REITER);
+  const kandidaten = auchKandidaten(s);
   const schreiben = darfSchreiben(akteur);
   const loeschen = darfUnterangabeLoeschen(akteur);
 
@@ -74,30 +77,33 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   const zumEigentuemer = (x: { wohnungId: string | null; wohnobjektId?: string | null }) =>
     !eigFilter || (x.wohnungId ? eigFilter.wohnungIds.has(x.wohnungId) : !!x.wohnobjektId && eigFilter.objektEintraegeIds.has(x.wohnobjektId));
 
+  // Nur der geöffnete Reiter wird geladen; die Darlehen immer (Anzahl im Reiter).
+  const leer = Promise.resolve(null);
   const [buchungen, darlehenAlle, grundsteuerAlle, auswahl, report] = await Promise.all([
-    listeBuchungen(akteur, filter),
+    reiter === "buchungen" ? listeBuchungen(akteur, filter) : leer,
     listeDarlehen(akteur),
-    listeGrundsteuer(akteur),
-    finanzAuswahl(akteur, undefined, { auchKandidaten: auchKandidaten(s) }),
-    ladeSteuerReport(akteur, reportJahr, eigId || undefined),
+    reiter === "grundsteuer" ? listeGrundsteuer(akteur) : leer,
+    reiter !== "report" ? finanzAuswahl(akteur, undefined, { auchKandidaten: kandidaten }) : leer,
+    reiter === "report" ? ladeSteuerReport(akteur, reportJahr, eigId || undefined) : leer,
   ]);
   const darlehen = darlehenAlle.filter(zumEigentuemer);
-  const grundsteuer = grundsteuerAlle.filter(zumEigentuemer);
-  const orte = ortOptionen(auswahl);
-  const optionen = buchungsOptionen(auswahl);
-  const wohnungOptionen = auswahl.wohnungen.map((w) => ({ wert: w.id, text: `${w.wohnobjekt.name} / ${w.bezeichnung}` }));
+  const grundsteuer = (grundsteuerAlle ?? []).filter(zumEigentuemer);
+  const orte = auswahl ? ortOptionen(auswahl) : [];
+  const optionen = auswahl ? buchungsOptionen(auswahl) : null;
+  const wohnungOptionen = (auswahl?.wohnungen ?? []).map((w) => ({ wert: w.id, text: `${w.wohnobjekt.name} / ${w.bezeichnung}` }));
 
   const seitenLink = (seite: number) => {
     const p = new URLSearchParams({ reiter: "buchungen" });
     for (const [k, v] of Object.entries(filterWerte)) if (v) p.set(k, v);
     if (eigId) p.set("eigentuemer", eigId);
+    if (kandidaten) p.set("kandidaten", "1");
     if (seite > 1) p.set("seite", String(seite));
     return `/finanzen?${p.toString()}`;
   };
 
-  const buchungenInhalt = (
+  const buchungenInhalt = buchungen && optionen && (
     <div className="max-w-5xl">
-      <BuchungsFilter werte={filterWerte} jahre={jahre} orte={orte} basis="/finanzen" eigentuemer={eigId} />
+      <BuchungsFilter werte={filterWerte} jahre={jahre} orte={orte} basis="/finanzen" eigentuemer={eigId} kandidaten={kandidaten} />
       {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-gedaempft">
@@ -119,27 +125,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
       </div>
       <SummenLeiste summen={buchungen.summen} className="mb-4" />
       <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} mitOrt />
-      {buchungen.seiten > 1 && (
-        <nav aria-label="Seiten" className="mt-4 flex items-center justify-between gap-3 text-sm">
-          {buchungen.seite > 1 ? (
-            <Link href={seitenLink(buchungen.seite - 1)} className={buttonKlassen("sekundaer", "klein")}>
-              Neuere
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-gedaempft">
-            Seite {buchungen.seite} von {buchungen.seiten}
-          </span>
-          {buchungen.seite < buchungen.seiten ? (
-            <Link href={seitenLink(buchungen.seite + 1)} className={buttonKlassen("sekundaer", "klein")}>
-              Ältere
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      <Seitenwahl seite={buchungen.seite} seiten={buchungen.seiten} href={seitenLink} zeitlich />
     </div>
   );
 
@@ -183,12 +169,13 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
     </div>
   );
 
-  const reportInhalt = (
+  const reportInhalt = report && (
     <div className="max-w-6xl">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <form method="get" action="/finanzen" className="flex items-end gap-2">
           <input type="hidden" name="reiter" value="report" />
           {eigId && <input type="hidden" name="eigentuemer" value={eigId} />}
+          <KandidatenFeld aktiv={kandidaten} />
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Jahr
             <Auswahl name="rjahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} defaultValue={String(reportJahr)} />
@@ -215,8 +202,9 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
       <KandidatenUmschalter pfad="/finanzen" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       {eigentuemer.length > 0 && (
         <form method="get" action="/finanzen" className="mb-4 flex flex-wrap items-end gap-3" data-testid="finanzen-eigentuemer">
-          {REITER.includes(wert(s, "reiter")) && <input type="hidden" name="reiter" value={wert(s, "reiter")} />}
+          <input type="hidden" name="reiter" value={reiter} />
           {wert(s, "rjahr") && <input type="hidden" name="rjahr" value={wert(s, "rjahr")} />}
+          <KandidatenFeld aktiv={kandidaten} />
           <EigentuemerFeld eigentuemer={eigentuemer} wert={eigId} className="flex min-w-48 flex-col gap-1.5 text-sm font-medium" />
           <button type="submit" className={buttonKlassen("sekundaer", "normal")}>
             Anwenden
@@ -226,15 +214,17 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
           )}
         </form>
       )}
-      <Reiter
-        start={REITER.includes(wert(s, "reiter")) ? wert(s, "reiter") : undefined}
+      <LinkReiter
+        aktiv={reiter}
         reiter={[
-          { id: "buchungen", titel: "Buchungen", inhalt: buchungenInhalt },
-          { id: "darlehen", titel: `Darlehen${darlehen.length ? ` (${darlehen.length})` : ""}`, inhalt: darlehenInhalt },
-          { id: "grundsteuer", titel: "Grundsteuer", inhalt: grundsteuerInhalt },
-          { id: "report", titel: "Steuer-Report", inhalt: reportInhalt },
+          { id: "buchungen", titel: "Buchungen" },
+          { id: "darlehen", titel: `Darlehen${darlehen.length ? ` (${darlehen.length})` : ""}` },
+          { id: "grundsteuer", titel: "Grundsteuer" },
+          { id: "report", titel: "Steuer-Report" },
         ]}
-      />
+      >
+        {{ buchungen: buchungenInhalt, darlehen: darlehenInhalt, grundsteuer: grundsteuerInhalt, report: reportInhalt }[reiter]}
+      </LinkReiter>
     </>
   );
 }

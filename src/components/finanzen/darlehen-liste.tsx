@@ -1,7 +1,7 @@
 import { Landmark } from "lucide-react";
 import Link from "next/link";
 import { aendereDarlehenAktion, loescheDarlehenAktion } from "@/app/(app)/finanzen/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
@@ -9,6 +9,7 @@ import { formatiereDatum } from "@/lib/datum";
 import { zinsbindungAbgelaufen, zinsbindungEndetBald } from "@/lib/finanzen";
 import { formatiereEuro } from "@/lib/geld";
 import { darlehenFelder, darlehenWerte, ortHref, ortText, zinssatzText } from "./felder";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
 
 export interface DarlehenZeile {
   id: string;
@@ -52,10 +53,7 @@ export function DarlehenListe({
 }) {
   if (darlehen.length === 0) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
-        <Landmark className="size-4 shrink-0" aria-hidden />
-        <p>Keine Darlehen.</p>
-      </div>
+      <LeererZustand kompakt icon={Landmark} titel="Keine Darlehen." />
     );
   }
   return (
@@ -133,18 +131,13 @@ export function DarlehenListe({
                       />
                     )}
                     {loeschen && (
-                      <FormularDialog
+                      <LoeschenDialog
                         knopf={`${name} löschen`}
-                        knopfVariante="geist"
-                        icon="loeschen"
                         nurIcon
-                        titel="Darlehen löschen?"
+                        was="Darlehen"
                         aktion={loescheDarlehenAktion}
-                        felder={[]}
-                        versteckt={{ id: d.id }}
-                        absenden="Löschen"
-                        absendenVariante="gefahr"
-                        vorspann={<p className="text-gedaempft">{name} wird entfernt. Das lässt sich nicht rückgängig machen.</p>}
+                        id={d.id}
+                        text={`${name} wird gelöscht. Das lässt sich nicht rückgängig machen.`}
                       />
                     )}
                   </div>

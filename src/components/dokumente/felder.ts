@@ -33,7 +33,7 @@ export const KI_STATUS: Record<string, { text: string; ton: AbzeichenTon }> = {
   FEHLER: { text: "KI-Fehler", ton: "fehler" },
 };
 
-export const ROLLE_OPTIONEN: AuswahlOption[] = ABRECHNUNGS_ROLLEN.map((wert) => ({ wert, text: ROLLE_BEZEICHNUNG[wert] }));
+const ROLLE_OPTIONEN: AuswahlOption[] = ABRECHNUNGS_ROLLEN.map((wert) => ({ wert, text: ROLLE_BEZEICHNUNG[wert] }));
 
 /** Auswahl „Rolle in der Abrechnung“ (nur an Dokumenten einer Abrechnung). */
 export const ROLLE_FELD: FeldDefinition = {

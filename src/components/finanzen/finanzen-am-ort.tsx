@@ -4,7 +4,7 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import type { Akteur } from "@/server/access/regeln";
-import { rechteAmOrt } from "@/server/access/sicht";
+import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { listeBuchungen } from "@/server/dienste/buchungen";
 import { listeDarlehen } from "@/server/dienste/darlehen";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
@@ -23,10 +23,21 @@ const PRO_SEITE = 50;
  * Darlehen, Grundsteuer (nur Wohnung) und Buchungen eines Orts. Am Wohnobjekt (`nurWennVorhanden`) erscheint der
  * Abschnitt nur, wenn es dort schon etwas gibt; sonst nur die Knöpfe zum Anlegen.
  */
-export async function FinanzenAmOrt({ akteur, ort, nurWennVorhanden = false }: { akteur: Akteur; ort: FinanzOrt; nurWennVorhanden?: boolean }) {
+export async function FinanzenAmOrt({
+  akteur,
+  ort,
+  nurWennVorhanden = false,
+  rechte: rechteVorab,
+}: {
+  akteur: Akteur;
+  ort: FinanzOrt;
+  nurWennVorhanden?: boolean;
+  /** Rechte am Ort, wenn die Seite sie schon kennt (spart die Abfrage). */
+  rechte?: OrtRechte;
+}) {
   const heute = heuteBerechnen();
   // Eingeschränkte Sicht (Paket „zugang“): Knöpfe nach dem Recht an diesem Ort.
-  const rechte = await rechteAmOrt(akteur, finanzOrtFelder(ort));
+  const rechte = rechteVorab ?? (await rechteAmOrt(akteur, finanzOrtFelder(ort)));
   const schreiben = rechte.schreiben;
   const loeschen = rechte.unterangabeLoeschen;
   const istWohnung = ort.art === "wohnung";

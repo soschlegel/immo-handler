@@ -20,7 +20,7 @@ declare global {
 }
 
 /** Eigenes Ereignis am window: Angebot oder Installation hat sich geändert. */
-export const INSTALL_EREIGNIS = "immo-install-angebot";
+const INSTALL_EREIGNIS = "immo-install-angebot";
 
 function standalone(): boolean {
   return (

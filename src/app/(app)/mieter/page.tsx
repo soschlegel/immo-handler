@@ -139,20 +139,23 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
           {(params.objekt || params.name) && " (gefiltert)"}
         </p>
         {liste.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
-            <Users className="size-4 shrink-0" aria-hidden />
-            <p>
-              Keine Mietverhältnisse zu diesem Filter.
-              {params.status !== "alle" && (
-                <>
-                  {" "}
-                  <Link href={listenHref("/mieter", { ...werte, status: "alle" }, standard)} className="font-medium text-akzent underline-offset-4 hover:underline">
-                    Alle anzeigen
-                  </Link>
-                </>
-              )}
-            </p>
-          </div>
+          <LeererZustand
+            kompakt
+            icon={Users}
+            titel={
+              <>
+                Keine Mietverhältnisse zu diesem Filter.
+                {params.status !== "alle" && (
+                  <>
+                    {" "}
+                    <Link href={listenHref("/mieter", { ...werte, status: "alle" }, standard)} className="font-medium text-akzent underline-offset-4 hover:underline">
+                      Alle anzeigen
+                    </Link>
+                  </>
+                )}
+              </>
+            }
+          />
         ) : (
           <MieterTabelle eintraege={liste} sortierung={params.sortierung} sortHref={sortHref} />
         )}

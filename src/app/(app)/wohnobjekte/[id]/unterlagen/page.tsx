@@ -38,8 +38,7 @@ export default async function UnterlagenSeite({ params }: PageProps<"/wohnobjekt
   const akteur = await akteurFuerSeite();
   const objekt = await oder404(holeWohnobjekt(akteur, id));
   if (!istKandidat(objekt.status) && objekt.status !== "VERWORFEN") notFound();
-  const liste = await oder404(holeUnterlagen(akteur, id));
-  const rechte = await rechteAmOrt(akteur, { wohnobjektId: id });
+  const [liste, rechte] = await oder404(Promise.all([holeUnterlagen(akteur, id), rechteAmOrt(akteur, { wohnobjektId: id })]));
   const ort = { art: "wohnobjekt" as const, id };
   const [alle, hinweise, vorschlaege, szenarien, ki] = await Promise.all([
     listeDokumenteGefiltert(akteur, { ort, mitUntergeordneten: true }),

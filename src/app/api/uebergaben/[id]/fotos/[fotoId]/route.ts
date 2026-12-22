@@ -4,10 +4,14 @@
 import { verlangeAkteur } from "@/server/access/akteur";
 import { mitFehlerbehandlung } from "@/server/access/antwort";
 import { ladeUebergabeFoto } from "@/server/dienste/uebergabe-dateien";
+import { vorschauAntwort, willVorschau } from "@/server/bildvorschau";
 import { dateiAntwort } from "@/server/dokument-antwort";
 
 export const GET = mitFehlerbehandlung(async (request: Request, { params }: RouteContext<"/api/uebergaben/[id]/fotos/[fotoId]">) => {
   const akteur = await verlangeAkteur();
   const { id, fotoId } = await params;
-  return dateiAntwort(await ladeUebergabeFoto(akteur, id, fotoId), new URL(request.url).searchParams.has("download"));
+  const datei = await ladeUebergabeFoto(akteur, id, fotoId);
+  // `?klein=1`: verkleinerte Vorschau für Kacheln, nach derselben Prüfung.
+  if (willVorschau(request)) return vorschauAntwort(request, datei);
+  return dateiAntwort(datei, new URL(request.url).searchParams.has("download"));
 });

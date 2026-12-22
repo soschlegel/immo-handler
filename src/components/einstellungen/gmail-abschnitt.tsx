@@ -12,14 +12,14 @@ import type { GmailVerbindungAnsicht, GmailZustand } from "@/server/dienste/gmai
 import { IMPORT_ZEITRAEUME } from "@/server/dienste/gmail-verbindung";
 import { EmailBestaetigenListe } from "./email-bestaetigen";
 import { GmailAbrufKnopf } from "./gmail-knoepfe";
+import { formatiereZeitpunkt } from "@/lib/datum";
 
-const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
 /**
  * Feste Texte für das Ergebnis des Verbindens (Kennung aus dem Abfrageteil; nichts von außen wird angezeigt).
  * `{callback}` wird durch die eigene Weiterleitungs-URI ersetzt (aus AUTH_URL bzw. der Anfrage, nicht von Google).
  */
-export const GMAIL_MELDUNGEN: Record<string, { ton: "hinweis" | "fehler"; text: string }> = {
+const GMAIL_MELDUNGEN: Record<string, { ton: "hinweis" | "fehler"; text: string }> = {
   verbunden: { ton: "hinweis", text: "Gmail ist verbunden. Der erste Abruf läuft im Hintergrund (Worker)." },
   getrennt: { ton: "hinweis", text: "Gmail ist getrennt; der Zugriff wurde bei Google widerrufen. E-Mails und Dokumente bleiben." },
   "getrennt-ohne-widerruf": {
@@ -152,7 +152,7 @@ function Verbindung({ v }: { v: GmailVerbindungAnsicht }) {
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <div className="min-w-0">
           <dt className="text-xs font-medium text-gedaempft">Letzter Abruf</dt>
-          <dd className="mt-0.5">{v.letzterAbrufAm ? ZEIT.format(v.letzterAbrufAm) : <span className="text-gedaempft">noch keiner</span>}</dd>
+          <dd className="mt-0.5">{v.letzterAbrufAm ? formatiereZeitpunkt(v.letzterAbrufAm) : <span className="text-gedaempft">noch keiner</span>}</dd>
         </div>
         <div className="min-w-0">
           <dt className="text-xs font-medium text-gedaempft">Ergebnis</dt>

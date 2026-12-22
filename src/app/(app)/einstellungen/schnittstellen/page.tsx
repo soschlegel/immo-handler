@@ -12,10 +12,10 @@ import { darfVerwalten } from "@/server/access/regeln";
 import { basisAdresse } from "@/server/basis-adresse";
 import { listeApiKeys, MAX_AKTIVE_KEYS } from "@/server/dienste/api-keys";
 import { keyStatus, type KeyStatus } from "@/server/schnittstellen/key-format";
+import { formatiereZeitpunkt } from "@/lib/datum";
 
 export const metadata: Metadata = { title: "Schnittstellen · Einstellungen" };
 
-const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 const TAG = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium" });
 
 const STATUS: Record<KeyStatus, { text: string; ton: AbzeichenTon }> = {
@@ -95,7 +95,7 @@ export default async function EinstellungenSchnittstellenSeite() {
                       {k.laeuftAbAm ? TAG.format(new Date(k.laeuftAbAm.getTime() - 1)) : "nie"}
                     </Zelle>
                     <Zelle className="hidden whitespace-nowrap text-gedaempft lg:table-cell">
-                      {k.zuletztGenutztAm ? ZEIT.format(k.zuletztGenutztAm) : "noch nie"}
+                      {k.zuletztGenutztAm ? formatiereZeitpunkt(k.zuletztGenutztAm) : "noch nie"}
                     </Zelle>
                     <Zelle>
                       <Abzeichen ton={STATUS[status].ton}>{STATUS[status].text}</Abzeichen>

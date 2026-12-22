@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (pflege3)
+## 0.2.48 – 22.12.2026
 
 ### Antwortform geändert (REST und MCP)
 
@@ -59,6 +59,39 @@ Alle nennenswerten Änderungen, neueste zuerst.
   `leseProzentInBp`/`formatiereBp`.
 - Lange Dateien geteilt (öffentliche Namen bleiben erreichbar): siehe Commit „pflege3 Teil 7“.
 
+## 0.2.47 – 22.12.2026
+
+### Neu
+
+- **Reiter in der Adresse.** Der gewählte Reiter steht als `?reiter=` in der Adresse (ohne neuen Verlaufseintrag):
+  Links auf einen Reiter derselben Seite wirken, „Zurück“ landet wieder auf dem Reiter.
+- **Einheit lädt nur den geöffneten Reiter** (Reiter als Links, Platzhalter beim Wechsel); die Seite ist in Dateien
+  je Reiter geteilt, die Rechte am Ort werden einmal ermittelt und durchgereicht. Finanzen ebenso (der Steuer-Report
+  wird nur im Reiter „Steuer-Report“ berechnet).
+- **Fehler- und Nicht-gefunden-Seiten** für Verwaltung, Mieterbereich und öffentliche Seiten (deutsch, ohne
+  technische Einzelheiten, „Erneut versuchen“, Rückweg). **Ladeseiten** nur für Finanzen, Aufgaben, Verträge, Suche
+  und Mieter: Mit `loading.tsx` beginnt die Antwort sofort, danach gäbe es keinen 404-Status und keine
+  Server-Weiterleitung mehr (Detailseiten und `/mein` bleiben deshalb ohne).
+- **Dialoge sicherer.** Escape und Klick neben den Dialog schließen nicht mehr, wenn etwas eingegeben wurde
+  („Abbrechen“ schließt immer). Bei einem Versionskonflikt bleiben die Eingaben stehen, der Dialog bekommt den neuen
+  Stand und den Hinweis „Wurde inzwischen geändert – bitte prüfen und erneut speichern“. Nach dem Speichern erscheint
+  eine kurze Rückmeldung (`role="status"`, verschwindet von selbst).
+- **Löschen einheitlich und mit Folgen.** Alle Lösch-Rückfragen nutzen `LoeschenDialog` (Knopf „Löschen“, bei
+  Entwürfen „Verwerfen“). Wohnobjekt: die Rückfrage zählt auf, was per Cascade mitgeht (Szenarien, Besichtigungen,
+  Bauteil-Zustände, Unterlagen, Hinweise, Vorschläge, Eigentumsanteile, Freigaben, Energieausweis, Vermieterangaben),
+  das AuditLog hält es fest. Eigentümer: wie viele Zugänge die Verknüpfung verlieren (auch im AuditLog). Dokument:
+  Verweise als Beleg an Buchungen, Verträgen und Abrechnungsposten (nur sichtbare). Selbstnutzung nennt den Zeitraum.
+- **Verkleinerte Fotos.** Kacheln (Exposé-Galerie, Übergabe, Besichtigung, Bereinigung, Mieterbereich) laden
+  `?klein=1` (längste Kante 480 px, JPEG) über dieselben Datei-Routen und Rechte; Original beim Öffnen. Ohne sharp
+  das Original, zu große Bilder ohne Vorschau; `private, no-cache` mit ETag.
+
+### Verbessert
+
+- Unabhängige Abfragen parallel (Übersicht, Wohnobjekt und seine Reiter, Kaufrechner, Dokument, Besichtigung,
+  Hausverwaltung, Eigentümer).
+- „Auswahl auch mit Kaufkandidaten“ bleibt beim Filtern und Blättern erhalten (Postfach, Finanzen, Aufgaben, Verträge).
+- Bausteine statt Kopien: `Seitenwahl` (Blättern), `LeererZustand` kompakt, `formatiereZeitpunkt` (Europe/Berlin),
+  ein Hook für die Ränder der Reiterleisten; überflüssige `export` und „use client“ entfernt.
 ## 0.2.46 – 22.12.2026
 
 ### Behoben

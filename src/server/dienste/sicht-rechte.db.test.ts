@@ -34,6 +34,7 @@ import * as aufgaben from "./aufgaben";
 import * as belege from "./belege";
 import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
+import * as dokumentVerweise from "./dokument-verweise";
 import * as dokumentVorschau from "./dokument-vorschau";
 import * as dokumente from "./dokumente";
 import * as eigentum from "./eigentum";
@@ -102,6 +103,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["aendereWohnobjekt (Hülle Mischhaus)", (a) => wohnobjekte.aendereWohnobjekt(a, b.eigen.o3.id, 1, { name: "X", strasse: "X", plz: "1", ort: "X" })],
     ["aendereWohnobjekt (fremde Hausverwaltung)", (a) => wohnobjekte.aendereWohnobjekt(a, b.eigen.o1.id, 1, { name: "Eigenhof", strasse: "Weg 1", plz: "12345", ort: "Berlin", hausverwaltungId: f.hvFremd.id })],
     ["loescheWohnobjekt", (a) => wohnobjekte.loescheWohnobjekt(a, f.o2.id)],
+    ["mitgeloeschtMitWohnobjekt", (a) => wohnobjekte.mitgeloeschtMitWohnobjekt(a, f.o2.id)],
     // Paket „kaufrechner“
     ["holeRechenrahmen", (a) => szenarien.holeRechenrahmen(a, f.o2.id)],
     ["listeSzenarien (fremdes Objekt)", (a) => szenarien.listeSzenarien(a, { wohnobjektId: f.o2.id })],
@@ -189,6 +191,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["aendereDokument", (a) => dokumente.aendereDokument(a, f.dokW2.id, 1, { titel: "x", kategorie: "SONSTIGES" })],
     ["aendereDokument (eigenes an fremden Ort umhängen)", (a) => dokumente.aendereDokument(a, b.eigen.dok1.id, 1, { titel: "x", kategorie: "SONSTIGES", wohnungId: f.w2.id })],
     ["loescheDokument", (a) => dokumente.loescheDokument(a, f.dokMv.id)],
+    ["belegVerweiseAufDokument", (a) => dokumentVerweise.belegVerweiseAufDokument(a, f.dokMv.id)],
     ["ladeDokumentDatei", (a) => dokumente.ladeDokumentDatei(a, f.dokW2.id)],
     ["ladeDokumentVorschau", (a) => dokumentVorschau.ladeDokumentVorschau(a, f.dokW2.id)],
     ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, f.dokW2.id)],
@@ -343,6 +346,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeEigentuemerAn", (a) => eigentuemer.legeEigentuemerAn(a, { name: "X", anschrift: "X" })],
     ["aendereEigentuemer", (a) => eigentuemer.aendereEigentuemer(a, b.eigen.E.id, 1, { name: "X", anschrift: "X" })],
     ["loescheEigentuemer", (a) => eigentuemer.loescheEigentuemer(a, f.F.id)],
+    ["zugaengeZumEigentuemer", (a) => eigentuemer.zugaengeZumEigentuemer(a, f.F.id)],
     ["holeEigentumAmOrt", (a) => eigentum.holeEigentumAmOrt(a, { wohnungId: f.w2.id })],
     ["setzeEigentumsanteile", (a) => eigentum.setzeEigentumsanteile(a, { wohnobjektId: b.eigen.o1.id }, "", [{ eigentuemerId: b.eigen.E.id, anteil: "100" }])],
     // Exposé und Energieausweis
@@ -567,6 +571,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "dokumente.ts:erzeugeDokument": "Transaktionshilfe; prüft das Ziel selbst (über legeDokumentAn und ordneEingangZu oben geprüft)",
   "dokument-ablage.ts:raeumeDateiAuf": "Aufräumen verwaister Dateien, kein Akteur",
   "dokumente.ts:loescheDokumentInTx": "Transaktionshilfe von loescheDokument (geprüft)",
+  "dokument-verweise.ts:belegVerweisText": "reine Textbildung aus bereits geprüften Zahlen",
   "dokumente.ts:legeEmailAnhangAb": "nur aus dem E-Mail-Abruf des Workers (SYSTEM)",
   "eingang.ts:darfEingang": "reine Rechte-Abfrage für die Navigation",
   "eingang.ts:legeInEingangAb": "eigener Eingang ohne Ort (im Aufbau aufgerufen)",

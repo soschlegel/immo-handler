@@ -3,7 +3,7 @@ import { Filter } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { regelFelder, zielOptionen } from "@/components/emails/optionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -122,23 +122,13 @@ export default async function RegelnSeite() {
                         />
                       )}
                       {loeschen && (
-                        <FormularDialog
+                        <LoeschenDialog
                           knopf={`Regel „${r.muster}“ löschen`}
                           nurIcon
-                          knopfVariante="geist"
-                          icon="loeschen"
-                          titel={`Regel „${r.muster}“ löschen?`}
+                          was={`Regel „${r.muster}“`}
                           aktion={loescheRegelAktion}
-                          felder={[]}
-                          versteckt={{ id: r.id }}
-                          absenden="Löschen"
-                          absendenVariante="gefahr"
-                          vorspann={
-                            <p className="text-gedaempft">
-                              Bereits zugeordnete E-Mails bleiben, wo sie sind. Ist die Adresse sonst nirgends hinterlegt, ruft der
-                              Abruf ihre Mails künftig nicht mehr ab.
-                            </p>
-                          }
+                          id={r.id}
+                          text="Bereits zugeordnete E-Mails bleiben, wo sie sind. Ist die Adresse sonst nirgends hinterlegt, ruft der Abruf ihre Mails künftig nicht mehr ab."
                         />
                       )}
                     </div>

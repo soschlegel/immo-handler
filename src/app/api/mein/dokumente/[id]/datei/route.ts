@@ -5,11 +5,13 @@
 import { verlangeSitzungsAkteur } from "@/server/access/akteur";
 import { mitFehlerbehandlung } from "@/server/access/antwort";
 import { ladeMeineDokumentDatei } from "@/server/dienste/mieterportal";
+import { vorschauAntwort, willVorschau } from "@/server/bildvorschau";
 import { dateiAntwort } from "@/server/dokument-antwort";
 
 export const GET = mitFehlerbehandlung(async (request: Request, { params }: RouteContext<"/api/mein/dokumente/[id]/datei">) => {
   const akteur = await verlangeSitzungsAkteur();
   const { id } = await params;
   const datei = await ladeMeineDokumentDatei(akteur, id);
+  if (willVorschau(request)) return vorschauAntwort(request, datei);
   return dateiAntwort(datei, new URL(request.url).searchParams.has("download"));
 });

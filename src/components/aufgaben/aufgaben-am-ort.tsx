@@ -2,7 +2,7 @@ import Link from "next/link";
 import { legeAufgabeAnAktion } from "@/app/(app)/aufgaben/aktionen";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import type { Akteur } from "@/server/access/regeln";
-import { rechteAmOrt } from "@/server/access/sicht";
+import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { finanzOrtFelder } from "@/server/dienste/finanz-ort";
 import { aufgabenAuswahl, listeAufgaben } from "@/server/dienste/aufgaben";
 import type { FinanzOrt } from "@/server/dienste/finanz-ort";
@@ -17,9 +17,20 @@ const PRO_SEITE = 50;
  * Offene Aufgaben eines Orts (Wohnung: Reiter „Aufgaben“, Wohnobjekt: Abschnitt) mit Knopf zum Anlegen und Link auf
  * alle Aufgaben des Orts unter /aufgaben (auch erledigte).
  */
-export async function AufgabenAmOrt({ akteur, ort, ueberschrift }: { akteur: Akteur; ort: FinanzOrt; ueberschrift?: string }) {
+export async function AufgabenAmOrt({
+  akteur,
+  ort,
+  ueberschrift,
+  rechte: rechteVorab,
+}: {
+  akteur: Akteur;
+  ort: FinanzOrt;
+  ueberschrift?: string;
+  /** Rechte am Ort, wenn die Seite sie schon kennt (spart die Abfrage). */
+  rechte?: OrtRechte;
+}) {
   const heute = heuteBerechnen();
-  const rechte = await rechteAmOrt(akteur, finanzOrtFelder(ort));
+  const rechte = rechteVorab ?? (await rechteAmOrt(akteur, finanzOrtFelder(ort)));
   const schreiben = rechte.schreiben;
   const [offen, alle, auswahl] = await Promise.all([
     listeAufgaben(akteur, { ort, status: "offen", proSeite: PRO_SEITE }),

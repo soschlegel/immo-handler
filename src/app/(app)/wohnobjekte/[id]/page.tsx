@@ -34,7 +34,7 @@ import { oder404 } from "@/server/aktion";
 import { listeDokumente, listeDokumenteGefiltert } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
-import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
+import { holeWohnobjekt, mitgeloeschtMitWohnobjekt } from "@/server/dienste/wohnobjekte";
 import { listeSzenarien } from "@/server/dienste/szenarien";
 import { KandidatLeiste } from "@/components/kaufrechner/kandidat-leiste";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
@@ -50,23 +50,25 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
   const akteur = await akteurFuerSeite();
   const objekt = await oder404(holeWohnobjekt(akteur, id));
   // Eingeschränkte Sicht (Paket „zugang“): Knöpfe nach dem Recht an diesem Objekt (Hülle und Freigabe „lesen“: keine).
-  const rechte = await rechteAmOrt(akteur, { wohnobjektId: objekt.id });
-  const schreiben = rechte.schreiben;
   // Paket „kauf2“: Kaufrechner, Vorschläge und Vergleichsmiete gehören zu den Einträgen am Objekt (nicht zur Hülle).
-  const eintraegeLesbar = await darfAmOrt(akteur, { wohnobjektId: objekt.id }, "lesen");
-  const [mietspiegel, offeneVorschlaege] = eintraegeLesbar
-    ? await Promise.all([
-        listeDokumenteGefiltert(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, mitUntergeordneten: true, kategorie: "MIETSPIEGEL" }),
-        listeAuslesevorschlaege(akteur, { wohnobjektId: objekt.id, nurOffen: true }),
-      ])
-    : [null, null];
+  const [rechte, eintraegeLesbar] = await Promise.all([
+    rechteAmOrt(akteur, { wohnobjektId: objekt.id }),
+    darfAmOrt(akteur, { wohnobjektId: objekt.id }, "lesen"),
+  ]);
+  const schreiben = rechte.schreiben;
   // Paket „kaufrechner“: Kaufkandidat oder verworfen – Leiste mit Status und Übernahme in den Bestand.
   const kandidat = objekt.status !== "BESTAND";
-  const szenarien = kandidat ? (await listeSzenarien(akteur, { wohnobjektId: objekt.id }).catch(() => ({ eintraege: [] }))).eintraege : [];
-  const [hausverwaltungen, dokumente, emails] = await Promise.all([
+  const [mietspiegel, offeneVorschlaege, szenarien, hausverwaltungen, dokumente, emails, mitgeloescht] = await Promise.all([
+    eintraegeLesbar
+      ? listeDokumenteGefiltert(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, mitUntergeordneten: true, kategorie: "MIETSPIEGEL" })
+      : null,
+    eintraegeLesbar ? listeAuslesevorschlaege(akteur, { wohnobjektId: objekt.id, nurOffen: true }) : null,
+    kandidat ? listeSzenarien(akteur, { wohnobjektId: objekt.id }).then((x) => x.eintraege, () => []) : [],
     schreiben ? listeHausverwaltungen(akteur) : [],
     listeDokumente(akteur, { art: "wohnobjekt", id: objekt.id }),
     listeEmails(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, proSeite: 20 }),
+    // Rückfrage beim Löschen nennt, was mitgeht (nur für Administratoren, die löschen dürfen).
+    darfVerwalten(akteur) ? mitgeloeschtMitWohnobjekt(akteur, objekt.id) : null,
   ]);
 
   // Neutraler Begriff „Einheit“: Wohnung, Haus oder Stellplatz (Paket „Häuser“).
@@ -111,7 +113,9 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                 versteckt={{ id: objekt.id, baseVersion: String(objekt.version) }}
               />
             )}
-            {darfVerwalten(akteur) && <LoeschenDialog aktion={loescheWohnobjektAktion} id={objekt.id} was="Wohnobjekt" />}
+            {mitgeloescht && (
+              <LoeschenDialog aktion={loescheWohnobjektAktion} id={objekt.id} was="Wohnobjekt" mitgeloescht={mitgeloescht} sperre />
+            )}
           </>
         }
       />
@@ -259,17 +263,17 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
             )}
           </section>
 
-          <FinanzenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} nurWennVorhanden />
+          <FinanzenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} rechte={rechte} nurWennVorhanden />
         </div>
       </div>
 
       {/* Listen über die volle Breite: keine Lücke unter der kürzeren Spalte (wie am Mietverhältnis). */}
       <div className="mt-6 flex min-w-0 flex-col gap-6">
-        <AufgabenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Aufgaben am Objekt" />
+        <AufgabenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Aufgaben am Objekt" rechte={rechte} />
 
-        <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Verträge am Objekt" />
+        <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Verträge am Objekt" rechte={rechte} />
 
-        <ZaehlerAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Allgemeinzähler" />
+        <ZaehlerAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Allgemeinzähler" rechte={rechte} />
 
         <div className="min-w-0">
           <DokumentenListe
