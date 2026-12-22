@@ -7,14 +7,15 @@ import { z } from "zod";
 import { formatiereDatum, leseDatum } from "@/lib/datum";
 import { steuerrelevantVorgabe } from "@/lib/finanzen";
 import { monatsErster, monatText } from "@/lib/mietkonto/stufen";
-import { teileMietzahlungAm } from "@/lib/mietkonto/zahlung";
-import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
+import { teileMietzahlungFuerKonto } from "@/lib/mietkonto/aufteilung";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
-import { db, type Tx } from "@/server/db";
-import { ladeMvImBestand, MV_UNBEKANNT } from "@/server/mietkonto/mv";
+import { db } from "@/server/db";
+import { ladeMietkonten } from "@/server/mietkonto/laden";
+import { ladeMvImBestand, MELDUNG_KANDIDAT, MV_UNBEKANNT } from "@/server/mietkonto/mv";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { datumPflicht, euroPflicht, optText, pflichtText } from "./schemata";
 
@@ -30,27 +31,42 @@ export const mietzahlungSchema = z.object({
   beschreibung: optText(500),
 });
 
+/** Aufteilung zum heutigen Kontostand (Regeln in `src/lib/mietkonto/aufteilung.ts`). */
+async function aufteilung(mietverhaeltnisId: string, betragCent: number) {
+  const konto = (await ladeMietkonten([mietverhaeltnisId])).get(mietverhaeltnisId);
+  if (!konto) throw new RegelFehler(MELDUNG_KANDIDAT);
+  return teileMietzahlungFuerKonto(betragCent, konto);
+}
+
+/** Vorschau der Aufteilung für den Dialog (ändert nichts). */
+export async function vorschauMietzahlung(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const daten = pruefe(mietzahlungSchema, eingabe);
+  await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
+  await ladeMvImBestand(db, mietverhaeltnisId);
+  return aufteilung(mietverhaeltnisId, daten.betrag);
+}
+
 /**
- * Mietzahlung (Regel 6 des Eigentümers): legt in einer Transaktion Buchungen der Kategorien Miete und
- * Nebenkosten-Vorauszahlung an der Einheit mit diesem Mietverhältnis an, aufgeteilt nach der am Zahlungsdatum gültigen
- * Stufe (`teileMietzahlung`: erst Miete, dann Vorauszahlung, Überschuss als Miete). Steuerrelevant wie die Vorgabe.
+ * Mietzahlung (Regel 6 des Eigentümers, Nacharbeit „Monat für Monat“): legt in einer Transaktion höchstens zwei
+ * Buchungen an der Einheit mit diesem Mietverhältnis an – Summe Miete und Summe Nebenkosten-Vorauszahlung –, verteilt
+ * ab dem ältesten offenen Monat (`teileMietzahlungFuerKonto`). Steuerrelevant wie die Vorgabe.
  */
 export async function erfasseMietzahlung(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(mietzahlungSchema, eingabe);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
+  await ladeMvImBestand(db, mietverhaeltnisId);
+  const teile = await aufteilung(mietverhaeltnisId, daten.betrag);
   return db.$transaction(async (tx) => {
     const mv = await ladeMvImBestand(tx, mietverhaeltnisId);
-    const stufen = await tx.mietstufe.findMany({ where: { mietverhaeltnisId } });
-    const vorhanden = stufen.length > 0 ? stufen : await ersatzStufe(tx, mietverhaeltnisId);
-    const aufteilung = teileMietzahlungAm(daten.betrag, vorhanden, daten.datum);
     const beschreibung = daten.beschreibung ?? "Mietzahlung";
-    const teile = [
-      { kategorie: "MIETE" as const, betragCent: aufteilung.mieteCent },
-      { kategorie: "NEBENKOSTEN_VORAUSZAHLUNG" as const, betragCent: aufteilung.vorauszahlungCent },
+    const posten = [
+      { kategorie: "MIETE" as const, betragCent: teile.mieteCent },
+      { kategorie: "NEBENKOSTEN_VORAUSZAHLUNG" as const, betragCent: teile.vorauszahlungCent },
     ].filter((t) => t.betragCent > 0);
     const buchungen = [];
-    for (const t of teile) {
+    for (const t of posten) {
       const b = await tx.buchung.create({
         data: {
           wohnungId: mv.wohnungId,
@@ -75,17 +91,13 @@ export async function erfasseMietzahlung(akteur: Akteur, mietverhaeltnisId: stri
     await auditEintrag(tx, akteur, "mietzahlung", "Mietverhaeltnis", mietverhaeltnisId, {
       datum: formatiereDatum(daten.datum),
       betragCent: daten.betrag,
-      mieteCent: aufteilung.mieteCent,
-      vorauszahlungCent: aufteilung.vorauszahlungCent,
+      mieteCent: teile.mieteCent,
+      vorauszahlungCent: teile.vorauszahlungCent,
+      monate: teile.monate.map((m) => m.schluessel),
       buchungen: buchungen.map((b) => b.id),
     });
-    return { buchungen, ...aufteilung };
+    return { buchungen, ...teile };
   });
-}
-
-async function ersatzStufe(tx: Tx, id: string) {
-  const mv = await tx.mietverhaeltnis.findUniqueOrThrow({ where: { id }, select: { beginn: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true } });
-  return [{ gueltigAb: mv.beginn, kaltmieteCent: mv.kaltmieteCent, nebenkostenVorauszahlungCent: mv.nebenkostenVorauszahlungCent }];
 }
 
 // ---------------------------------------------------------------------------

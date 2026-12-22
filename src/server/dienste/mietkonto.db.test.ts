@@ -16,6 +16,9 @@ import { aendereMietstufe, fuehreAlleMietenNach, legeMietstufeAn, listeMietstufe
 import { aendereMietverhaeltnis, holeMietverhaeltnis, legeMietverhaeltnisAn } from "./mietverhaeltnisse";
 import { admin, akteur, editor, hatTestDatenbank, mieterEingabe, mitLeererDatenbank, viewer } from "./test-hilfe";
 import { zugangFuer } from "./mieter-test-hilfe";
+import { legeBuchungAn } from "./buchungen";
+import { mietbuchungenOhneMietverhaeltnis, ordneMietbuchungenZu } from "./mietkonto-zuordnen";
+import { vorschauMietzahlung } from "./mietkonto-schreiben";
 
 const editorKey = akteur("EDITOR", "key");
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -179,6 +182,51 @@ describe.skipIf(!hatTestDatenbank)("Paket „mietkonto“ (Datenbank)", () => {
     expect(k.posten.length).toBeGreaterThan(10);
     expect(k.saldoCent).toBeLessThan(0);
     expect(JSON.stringify(k)).not.toContain("grund");
+  });
+
+  it("Mietbuchungen ohne Mietverhältnis zuordnen: nur Einnahmen Miete/Vorauszahlung der Einheit in der Laufzeit", async () => {
+    const { objekt, wohnungA, mvA } = await finanzBestand(editor);
+    const buche = (e: Record<string, string>) => legeBuchungAn(editor, { wohnungId: wohnungA.id, art: "EINNAHME", kategorie: "MIETE", betrag: "850", datum: "2024-03-03", ...e });
+    await buche({});
+    await buche({ kategorie: "NEBENKOSTEN_VORAUSZAHLUNG", betrag: "150" });
+    await buche({ datum: "2019-12-03" }); // vor Mietbeginn
+    await buche({ kategorie: "SONSTIGE" });
+    await legeBuchungAn(editor, { wohnobjektId: objekt.id, art: "EINNAHME", kategorie: "MIETE", betrag: "1", datum: "2024-03-03" });
+    expect(await mietbuchungenOhneMietverhaeltnis(viewer, mvA.id)).toMatchObject({ anzahl: 2, summeCent: 100_000 });
+    const vorher = (await holeMietkonto(viewer, mvA.id)).konto!.saldoCent;
+    await expect(ordneMietbuchungenZu(viewer, mvA.id)).rejects.toBeInstanceOf(VerbotenFehler);
+    expect(await ordneMietbuchungenZu(editorKey, mvA.id)).toEqual({ anzahl: 2, summeCent: 100_000 });
+    expect((await holeMietkonto(viewer, mvA.id)).konto!.saldoCent).toBe(vorher + 100_000);
+    expect(await db.buchung.count({ where: { mietverhaeltnisId: mvA.id, version: 2 } })).toBe(2);
+    expect(await db.auditLog.findFirst({ where: { aktion: "mietbuchungen-zuordnen" } })).toMatchObject({ details: expect.objectContaining({ anzahl: 2, summeCent: 100_000 }) });
+    expect(await mietbuchungenOhneMietverhaeltnis(viewer, mvA.id)).toMatchObject({ anzahl: 0 });
+  });
+
+  it("Mietzahlung über zwei Monate: zwei Buchungen mit den Summen, Vorschau gleich", async () => {
+    const { wohnungB } = await finanzBestand(editor);
+    const mv = await legeMietverhaeltnisAn(editor, wohnungB.id, { beginn: monatsErsterVor(0), kaltmiete: "640", nebenkostenVorauszahlung: "130", mieter: mieterEingabe });
+    const v = await vorschauMietzahlung(editor, mv.id, { datum: tag(0), betrag: "1.540" });
+    expect([v.mieteCent, v.vorauszahlungCent, v.monate.length]).toEqual([128_000, 26_000, 2]);
+    await erfasseMietzahlung(editor, mv.id, { datum: tag(0), betrag: "1.540" });
+    const b = await db.buchung.findMany({ where: { mietverhaeltnisId: mv.id }, orderBy: { kategorie: "asc" } });
+    expect(b.map((x) => [x.kategorie, x.betragCent])).toEqual([
+      ["MIETE", 128_000],
+      ["NEBENKOSTEN_VORAUSZAHLUNG", 26_000],
+    ]);
+  });
+
+  it("erledigte Abrechnung: kein Rückstand und kein Guthaben, auch ohne Zahlung", async () => {
+    const { wohnungA, mvA } = await finanzBestand(editor);
+    const mv = await holeMietverhaeltnis(viewer, mvA.id);
+    await setzeKontoAb(editor, mvA.id, mv.version, { kontoAb: monatsErsterVor(0) });
+    const vorher = (await holeMietkonto(viewer, mvA.id)).konto!;
+    const a = await legeAbrechnungAn(editor, wohnungA.id, { art: "NEBENKOSTEN", jahr: "2025", mietverhaeltnisId: mvA.id, ergebnis: "300" });
+    await setzeAbrechnungsStatus(editor, a.id, 1, { status: "VERSENDET" });
+    expect((await holeMietkonto(viewer, mvA.id)).konto!.saldoCent).toBe(vorher.saldoCent - 30_000);
+    await setzeAbrechnungsStatus(editor, a.id, 2, { status: "ERLEDIGT" });
+    const k = (await holeMietkonto(viewer, mvA.id)).konto!;
+    expect(k.saldoCent).toBe(vorher.saldoCent);
+    expect(k.posten.find((p) => p.art === "ABRECHNUNG")).toMatchObject({ erledigt: true, zustand: "bezahlt" });
   });
 
   it("Schonfrist: lesen ab Betrachter, ändern nur Administratoren", async () => {

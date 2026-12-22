@@ -13,12 +13,14 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { kontoKurz, ladeMietkonten, ladeSchonfrist, speichereSchonfrist, type KontoKurz } from "@/server/mietkonto/laden";
 import { pruefe } from "./gemeinsam";
+import { mietbuchungenOhneMietverhaeltnis } from "./mietkonto-zuordnen";
 
 const MV_UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
 
 /**
  * Mietkonto eines Mietverhältnisses mit Stufen und Monats-Anpassungen; `konto` ist null an Kaufkandidaten.
- * `ohneMietverhaeltnis`: Mietbuchungen an der Einheit ohne Mietverhältnis in dessen Laufzeit (zählen nicht).
+ * `ohneMietverhaeltnis`: Anzahl, Summe und Zeitraum der Mietbuchungen an der Einheit ohne Mietverhältnis in dessen
+ * Laufzeit (zählen nicht, bis sie zugeordnet sind).
  */
 export async function holeMietkonto(akteur: Akteur, mietverhaeltnisId: string) {
   verlangeLesen(akteur);
@@ -38,18 +40,7 @@ export async function holeMietkonto(akteur: Akteur, mietverhaeltnisId: string) {
       mietkontoAnpassungen: { orderBy: { monat: "desc" } },
     },
   });
-  const [konten, ohneMietverhaeltnis] = await Promise.all([
-    ladeMietkonten([mietverhaeltnisId]),
-    db.buchung.count({
-      where: {
-        wohnungId: mv.wohnungId,
-        mietverhaeltnisId: null,
-        art: "EINNAHME",
-        kategorie: { in: ["MIETE", "NEBENKOSTEN_VORAUSZAHLUNG"] },
-        datum: { gte: mv.beginn, ...(mv.ende ? { lte: mv.ende } : {}) },
-      },
-    }),
-  ]);
+  const [konten, ohneMietverhaeltnis] = await Promise.all([ladeMietkonten([mietverhaeltnisId]), mietbuchungenOhneMietverhaeltnis(akteur, mietverhaeltnisId)]);
   return { mv, konto: konten.get(mietverhaeltnisId) ?? null, ohneMietverhaeltnis };
 }
 

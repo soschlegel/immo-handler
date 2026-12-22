@@ -13,6 +13,8 @@ export interface PostenAnzeige {
   zustand: "bezahlt" | "teilweise" | "offen";
   faellig: boolean;
   rueckstaendig: boolean;
+  /** Abrechnung mit Status „erledigt“: gilt als ausgeglichen */
+  erledigt?: boolean | null;
 }
 
 export function postenTitel(p: PostenAnzeige): string {
@@ -23,6 +25,7 @@ export function postenTitel(p: PostenAnzeige): string {
 
 /** Zustand als Abzeichen: bezahlt, teilweise, offen, noch nicht fällig, rückständig. */
 export function zustandAnzeige(p: PostenAnzeige): { text: string; ton: AbzeichenTon } {
+  if (p.erledigt) return { text: "erledigt", ton: "erfolg" };
   if (p.zustand === "bezahlt") return { text: "bezahlt", ton: "erfolg" };
   if (p.rueckstaendig) return { text: p.zustand === "teilweise" ? "Rest rückständig" : "rückständig", ton: "fehler" };
   if (!p.faellig) return { text: p.zustand === "teilweise" ? "teilweise, noch nicht fällig" : "noch nicht fällig", ton: "neutral" };

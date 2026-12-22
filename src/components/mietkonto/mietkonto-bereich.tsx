@@ -7,6 +7,7 @@ import {
   aendereMonatsAnpassungAktion,
   legeMonatsAnpassungAnAktion,
   loescheMonatsAnpassungAktion,
+  ordneMietbuchungenZuAktion,
   setzeMietkontoFuerMieterAktion,
 } from "@/app/(app)/mietverhaeltnisse/mietkonto-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -137,13 +138,33 @@ export function MietkontoBereich({
         </KarteInhalt>
       </Karte>
 
-      {ohneMietverhaeltnis > 0 && (
+      {ohneMietverhaeltnis.anzahl > 0 && (
         <Meldung ton="hinweis" className="mt-3">
-          {ohneMietverhaeltnis === 1 ? "1 Mietbuchung" : `${ohneMietverhaeltnis} Mietbuchungen`} an dieser Einheit in der Laufzeit{" "}
-          {ohneMietverhaeltnis === 1 ? "hat" : "haben"} kein Mietverhältnis und {ohneMietverhaeltnis === 1 ? "zählt" : "zählen"} hier nicht.{" "}
-          <Link href={`/finanzen?ort=wohnung:${wohnungId}`} className="underline underline-offset-4">
-            In den Finanzen zuordnen
-          </Link>
+          <span className="block">
+            {ohneMietverhaeltnis.anzahl === 1 ? "1 Mietbuchung" : `${ohneMietverhaeltnis.anzahl} Mietbuchungen`} an dieser Einheit in der Laufzeit (
+            {euroText(ohneMietverhaeltnis.summeCent)}) {ohneMietverhaeltnis.anzahl === 1 ? "hat" : "haben"} kein Mietverhältnis und{" "}
+            {ohneMietverhaeltnis.anzahl === 1 ? "zählt" : "zählen"} hier nicht.
+          </span>
+          {schreiben && (
+            <span className="mt-2 block">
+              <FormularDialog
+                knopf="Zuordnen"
+                titel="Mietbuchungen zuordnen?"
+                vorspann={
+                  <p className="text-gedaempft">
+                    {ohneMietverhaeltnis.anzahl === 1 ? "1 Buchung" : `${ohneMietverhaeltnis.anzahl} Buchungen`} (Miete und Nebenkosten-Vorauszahlung) vom{" "}
+                    {formatiereDatum(ohneMietverhaeltnis.von)} bis {formatiereDatum(ohneMietverhaeltnis.bis)}, zusammen{" "}
+                    {euroText(ohneMietverhaeltnis.summeCent)}, werden diesem Mietverhältnis zugeordnet und zählen dann im Mietkonto.
+                    Buchungen am Wohnobjekt bleiben unverändert.
+                  </p>
+                }
+                aktion={ordneMietbuchungenZuAktion}
+                felder={[]}
+                versteckt={{ mietverhaeltnisId: mv.id }}
+                absenden="Zuordnen"
+              />
+            </span>
+          )}
         </Meldung>
       )}
 

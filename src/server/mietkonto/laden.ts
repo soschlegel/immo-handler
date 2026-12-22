@@ -4,6 +4,7 @@
 // sichtbare Ids herein. Ergebnisse werden nie gespeichert.
 
 import { heute, plusTage } from "@/lib/datum";
+import type { KontoGrundlage } from "@/lib/mietkonto/forderungen";
 import { berechneKonto } from "@/lib/mietkonto/konto";
 import type { Stufe } from "@/lib/mietkonto/stufen";
 import { SCHONFRIST_VORGABE, type Kontostand, type Zahlung } from "@/lib/mietkonto/verrechnung";
@@ -49,6 +50,9 @@ export interface Mietkonto extends Kontostand {
   kontoAb: Date;
   zahlungen: KontoZahlung[];
   schonfristTage: number;
+  /** Grundlage der Rechnung (für die Aufteilung einer Mietzahlung) */
+  grundlage: KontoGrundlage;
+  stichtag: Date;
 }
 
 /**
@@ -77,7 +81,7 @@ export async function ladeMietkonten(
     db.mietkontoAnpassung.findMany({ where: { mietverhaeltnisId: { in: [...ids] } } }),
     db.abrechnung.findMany({
       where: { art: "NEBENKOSTEN", mietverhaeltnisId: { in: [...ids] }, status: { in: [...KONTO_ABRECHNUNGS_STATUS] }, ergebnisCent: { not: null } },
-      select: { id: true, jahr: true, mietverhaeltnisId: true, ergebnisCent: true, versendetAm: true, ergebnisFaelligAm: true, geaendertAm: true },
+      select: { id: true, jahr: true, mietverhaeltnisId: true, status: true, ergebnisCent: true, versendetAm: true, ergebnisFaelligAm: true, geaendertAm: true },
     }),
     db.buchung.findMany({
       where: { mietverhaeltnisId: { in: [...ids] }, kategorie: { in: [...KONTO_KATEGORIEN] } },
@@ -107,23 +111,27 @@ export async function ladeMietkonten(
       beschreibung: b.beschreibung,
       datum: b.datum,
       betragCent: b.art === "AUSGABE" ? -b.betragCent : b.betragCent,
+      abrechnung: b.kategorie === "NEBENKOSTEN_ABRECHNUNG",
       vorKonto: false,
     }));
-    const konto = berechneKonto(
-      {
+    const grundlage: KontoGrundlage = {
         beginn: mv.beginn,
         ende: mv.ende,
         stufen: eigene,
         anpassungen: anpassungenVon.get(mv.id) ?? [],
-        abrechnungen: (abrechnungenVon.get(mv.id) ?? []).map((a) => ({ id: a.id, jahr: a.jahr, ergebnisCent: a.ergebnisCent!, faelligAm: abrechnungFaelligAm(a) })),
+        abrechnungen: (abrechnungenVon.get(mv.id) ?? []).map((a) => ({
+          id: a.id,
+          jahr: a.jahr,
+          ergebnisCent: a.ergebnisCent!,
+          faelligAm: abrechnungFaelligAm(a),
+          erledigt: a.status === "ERLEDIGT",
+        })),
         kontoAb: p.abweichend ? p.abweichend.kontoAb : mv.kontoAb,
         anfangssaldoCent: p.abweichend ? p.abweichend.anfangssaldoCent : mv.kontoAnfangssaldoCent,
-      },
-      zahlungen,
-      { stichtag, schonfristTage },
-    );
+    };
+    const konto = berechneKonto(grundlage, zahlungen, { stichtag, schonfristTage });
     if (p.abweichend ? p.abweichend.kontoAb : mv.kontoAb) for (const z of zahlungen) z.vorKonto = z.datum.getTime() < konto.kontoAb.getTime();
-    ergebnis.set(mv.id, { ...konto, zahlungen, schonfristTage });
+    ergebnis.set(mv.id, { ...konto, zahlungen, schonfristTage, grundlage, stichtag });
   }
   return ergebnis;
 }

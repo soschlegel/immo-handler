@@ -102,6 +102,9 @@ test("Mietzahlung am Mietverhältnis erfassen (vorbelegt, aufgeteilt); Hinweis b
   await expect(feld(zahlung, "Betrag")).toHaveValue("980,00");
   await expect(feld(zahlung, "Datum der Zahlung")).not.toHaveValue("");
   await feld(zahlung, "Datum der Zahlung").fill("2025-04-01");
+  await zahlung.getByRole("button", { name: "Weiter", exact: true }).click();
+  await expect(zahlung.locator("[data-aufteilung]")).toContainText(/820,00\s€ Miete/);
+  await expect(zahlung.locator("[data-aufteilung]")).toContainText(/160,00\s€ Nebenkosten-Vorauszahlung/);
   await zahlung.getByRole("button", { name: "Erfassen", exact: true }).click();
   await expect(zahlung).toBeHidden();
   await page.goto(`${wohnungPfad}?reiter=finanzen`);
@@ -684,6 +687,8 @@ test("Miete ändern, Mietzahlung: Teilzahlung → Rückstand (Übersicht), Restz
   let zahlung = page.getByRole("dialog", { name: "Mietzahlung erfassen" });
   await expect(feld(zahlung, "Betrag")).toHaveValue("980,00");
   await feld(zahlung, "Betrag").fill("500");
+  await zahlung.getByRole("button", { name: "Weiter", exact: true }).click();
+  await expect(zahlung.locator("[data-aufteilung]")).toBeVisible();
   await zahlung.getByRole("button", { name: "Erfassen", exact: true }).click();
   await expect(zahlung).toBeHidden();
   // Rückstand: mindestens der Rest des Vormonats (je nach Tag auch der laufende Monat nach der Schonfrist)
@@ -699,6 +704,8 @@ test("Miete ändern, Mietzahlung: Teilzahlung → Rückstand (Übersicht), Restz
   zahlung = page.getByRole("dialog", { name: "Mietzahlung erfassen" });
   await expect(feld(zahlung, "Betrag")).toHaveValue("480,00");
   await feld(zahlung, "Betrag").fill("1.460");
+  await zahlung.getByRole("button", { name: "Weiter", exact: true }).click();
+  await expect(zahlung.locator("[data-aufteilung]")).toBeVisible();
   await zahlung.getByRole("button", { name: "Erfassen", exact: true }).click();
   await expect(zahlung).toBeHidden();
   await expect(page.getByText("ausgeglichen", { exact: true })).toBeVisible();

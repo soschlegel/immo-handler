@@ -38,6 +38,7 @@ export async function holeMeinMietkonto(akteur: Akteur, mietverhaeltnisId: strin
       faellig: p.faellig,
       rueckstaendig: p.rueckstaendig,
       angepasst: Boolean(p.anpassung),
+      erledigt: p.erledigt ?? false,
       anteilig: p.anteilig ?? null,
     })),
     zahlungen: konto.zahlungen.filter((z) => !z.vorKonto).map((z) => ({ datum: z.datum, betragCent: z.betragCent, kategorie: z.kategorie })),

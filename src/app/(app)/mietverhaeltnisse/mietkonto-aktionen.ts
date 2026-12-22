@@ -9,6 +9,31 @@ import { setzeSchonfrist } from "@/server/dienste/mietkonto";
 import { setzeKontoAb, setzeMietkontoFuerMieter, vorschauKontoAb } from "@/server/dienste/mietkonto-altbestand";
 import { aendereMonatsAnpassung, erfasseMietzahlung, legeMonatsAnpassungAn, loescheMonatsAnpassung } from "@/server/dienste/mietkonto-schreiben";
 import { aendereMietstufe, legeMietstufeAn, loescheMietstufe } from "@/server/dienste/mietstufen";
+import { ordneMietbuchungenZu } from "@/server/dienste/mietkonto-zuordnen";
+import { vorschauMietzahlung } from "@/server/dienste/mietkonto-schreiben";
+import { monatText } from "@/lib/mietkonto/stufen";
+
+export async function ordneMietbuchungenZuAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((a) => ordneMietbuchungenZu(a, text(daten, "mietverhaeltnisId"))));
+}
+
+/** Vorschau der Aufteilung einer Mietzahlung (nur einfache Werte für die Client-Komponente). */
+export async function vorschauMietzahlungAktion(mietverhaeltnisId: string, eingabe: { datum: string; betrag: string }) {
+  const a = await fuehreAus((akteur) => vorschauMietzahlung(akteur, mietverhaeltnisId, eingabe));
+  if (!a.ok) return { ok: false as const, meldung: a.ergebnis.status === "fehler" ? a.ergebnis.meldung : "", feldFehler: a.ergebnis.status === "fehler" ? (a.ergebnis.feldFehler ?? {}) : {} };
+  const v = a.wert;
+  return {
+    ok: true as const,
+    mieteCent: v.mieteCent,
+    vorauszahlungCent: v.vorauszahlungCent,
+    ueberschussCent: v.ueberschussCent,
+    monate: v.monate.map((m) => ({
+      text: m.schluessel === "anfang" ? "Übertrag" : monatText(Number(m.schluessel.slice(0, 4)), Number(m.schluessel.slice(5, 7)) - 1),
+      kaltCent: m.kaltCent,
+      nkCent: m.nkCent,
+    })),
+  };
+}
 
 export async function legeMietstufeAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((a) => legeMietstufeAn(a, text(daten, "mietverhaeltnisId"), formularDaten(daten))));

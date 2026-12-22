@@ -11,8 +11,8 @@
 //   die vorher fällig wurden, und Zahlungen davor (`konto.ts`). Ohne dieses Datum zählen alle Zahlungen, auch eine
 //   erste Miete vor dem Einzug. Ein Anfangssaldo steht als
 //   Forderung (positiv, „Rückstand aus der Zeit davor“) bzw. Gutschrift (negativ) am ersten Tag des Kontos.
-// - Nebenkostenabrechnung ab Status „versendet“: Nachzahlung (Ergebnis > 0) als Forderung, Guthaben (Ergebnis < 0)
-//   als Gutschrift, je zum Fälligkeitsdatum (Vorgabe 30 Tage nach dem Versand, änderbar). Auch wenn das Datum
+// - Nebenkostenabrechnung ab Status „versendet“ (auch „erledigt“, siehe `verrechnung.ts`): Nachzahlung (Ergebnis > 0)
+//   als Forderung, Guthaben (Ergebnis < 0) als Gutschrift, je zum Fälligkeitsdatum (Vorgabe 30 Tage nach dem Versand, änderbar). Auch wenn das Datum
 //   nach dem Stichtag liegt (sie besteht ab dem Versand), dann eben noch nicht fällig.
 
 import { dritterWerktag } from "./werktage";
@@ -32,6 +32,8 @@ export interface AbrechnungsErgebnis {
   /** positiv = Nachzahlung des Mieters, negativ = Guthaben */
   ergebnisCent: number;
   faelligAm: Date;
+  /** Status „erledigt“: gilt als ausgeglichen (Regel in `verrechnung.ts`) */
+  erledigt?: boolean;
 }
 
 export interface KontoGrundlage extends Laufzeit {
@@ -64,6 +66,8 @@ export interface Forderung {
   /** ABRECHNUNG */
   abrechnungId?: string;
   abrechnungsJahr?: number;
+  /** ABRECHNUNG mit Status „erledigt“ */
+  erledigt?: boolean;
 }
 
 export interface Gutschrift {
@@ -73,6 +77,7 @@ export interface Gutschrift {
   datum: Date;
   abrechnungId?: string;
   abrechnungsJahr?: number;
+  erledigt?: boolean;
 }
 
 /** Erster Tag, ab dem das Konto zählt: Monatserster von „Konto geführt ab“, nie vor dem Monat des Mietbeginns. */
@@ -138,9 +143,10 @@ export function erzeugeForderungen(g: KontoGrundlage, stichtag: Date): { forderu
         faelligAm: a.faelligAm,
         abrechnungId: a.id,
         abrechnungsJahr: a.jahr,
+        erledigt: a.erledigt ?? false,
       });
     } else {
-      gutschriften.push({ schluessel, art: "ABRECHNUNG", betragCent: -a.ergebnisCent, datum: a.faelligAm, abrechnungId: a.id, abrechnungsJahr: a.jahr });
+      gutschriften.push({ schluessel, art: "ABRECHNUNG", betragCent: -a.ergebnisCent, datum: a.faelligAm, abrechnungId: a.id, abrechnungsJahr: a.jahr, erledigt: a.erledigt ?? false });
     }
   }
   return { forderungen: sortiereForderungen(forderungen), gutschriften };

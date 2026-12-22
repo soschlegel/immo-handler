@@ -63,6 +63,7 @@ import * as mietkonto from "./mietkonto";
 import * as mietkontoSchreiben from "./mietkonto-schreiben";
 import * as mietkontoAltbestand from "./mietkonto-altbestand";
 import * as abrechnungVersand from "./abrechnung-versand";
+import * as mietkontoZuordnen from "./mietkonto-zuordnen";
 import * as nutzer from "./nutzer";
 import * as steuerReport from "./steuer-report";
 import * as selbstnutzungen from "./selbstnutzungen";
@@ -207,6 +208,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["setzeKontoAb", (a) => mietkontoAltbestand.setzeKontoAb(a, b.mvA.id, 1, { kontoAb: "2024-06-01" })],
       ["setzeMietkontoFuerMieter", (a) => mietkontoAltbestand.setzeMietkontoFuerMieter(a, b.mvA.id, 1, true)],
       ["setzeAbrechnungsVersand", (a) => abrechnungVersand.setzeAbrechnungsVersand(a, nk.id, 1, { versendetAm: "2025-01-01" })],
+      ["vorschauMietzahlung", (a) => mietkontoSchreiben.vorschauMietzahlung(a, b.mvA.id, { datum: "2024-05-01", betrag: "1" })],
+      ["mietbuchungenOhneMietverhaeltnis", (a) => mietkontoZuordnen.mietbuchungenOhneMietverhaeltnis(a, b.mvA.id)],
+      ["ordneMietbuchungenZu", (a) => mietkontoZuordnen.ordneMietbuchungenZu(a, b.mvA.id)],
       ["listeKontakte", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: b.objekt.id })],
       ["holeKontakt", (a) => kontakte.holeKontakt(a, kontakt.id)],
       ["legeKontaktAn", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.objekt.id })],

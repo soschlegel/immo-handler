@@ -33,13 +33,12 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { abrechnungsjahrVorschlag } from "@/lib/abrechnung";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { centZuEingabe, formatiereEuro } from "@/lib/geld";
-import { MIETZAHLUNG_FELDER } from "@/components/mietkonto/felder";
+import { MietzahlungDialog } from "@/components/mietkonto/mietzahlung-dialog";
 import { MietkontoBereich } from "@/components/mietkonto/mietkonto-bereich";
 import { MietstufenKarte } from "@/components/mietkonto/mietstufen-karte";
 import { datumZuEingabe } from "@/lib/datum";
 import { stufeAm } from "@/lib/mietkonto/stufen";
 import { holeMietkonto } from "@/server/dienste/mietkonto";
-import { erfasseMietzahlungAktion } from "../mietkonto-aktionen";
 import { istAktuell } from "@/lib/zeitraum";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -95,7 +94,7 @@ export default async function MietverhaeltnisSeite({
   // Vorbelegung der Mietzahlung: offener Betrag der ältesten offenen Forderung, sonst die heutige Monatssumme.
   const heutigeStufe = stufeAm(mv.mietstufen, heute);
   const vorbelegung =
-    mietkonto.konto?.aeltesteOffene?.offenCent ??
+    mietkonto.konto?.posten.find((p) => !p.erledigt && p.art !== "ABRECHNUNG" && p.offenCent > 0)?.offenCent ??
     (heutigeStufe ? heutigeStufe.kaltmieteCent + (heutigeStufe.nebenkostenVorauszahlungCent ?? 0) : warmmiete);
   const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
   const abrechnungAnlegen = auswahl ? (
@@ -152,17 +151,11 @@ export default async function MietverhaeltnisSeite({
         aktionen={
           <>
             {schreiben && mietkonto.konto && (
-              <FormularDialog
-                knopf="Mietzahlung erfassen"
-                knopfVariante="primaer"
-                icon="plus"
-                titel="Mietzahlung erfassen"
-                beschreibung={`Überweisung von ${mv.mieter.map((m) => m.name).join(", ")}. Die App teilt sie nach der am Zahlungstag gültigen Miete in Kaltmiete und Nebenkosten-Vorauszahlung und verrechnet sie mit dem ältesten offenen Monat.`}
-                aktion={erfasseMietzahlungAktion}
-                felder={MIETZAHLUNG_FELDER}
-                werte={{ datum: datumZuEingabe(heute), betrag: centZuEingabe(vorbelegung) }}
-                versteckt={{ mietverhaeltnisId: mv.id }}
-                absenden="Erfassen"
+              <MietzahlungDialog
+                mietverhaeltnisId={mv.id}
+                mieter={mv.mieter.map((m) => m.name).join(", ")}
+                datum={datumZuEingabe(heute)}
+                betrag={centZuEingabe(vorbelegung)}
               />
             )}
             {schreiben && (

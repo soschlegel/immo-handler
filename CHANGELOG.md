@@ -21,9 +21,16 @@ alte Miete nicht mehr. Fachliche Regeln vom Eigentümer entschieden (Formular vo
   mit der ältesten offenen Forderung verrechnet. Nachzahlung bzw. Guthaben einer versendeten Nebenkostenabrechnung
   stehen als Forderung bzw. Gutschrift darin, fällig 30 Tage nach dem Versand (änderbar). Saldo groß, Monate als
   Karten (blätterbar), angepasste Monate, letzte Zahlungen.
-- **Mietzahlung erfassen** (ersetzt „Zahlung erfassen“): Datum und Betrag; die App legt in einem Schritt Buchungen
-  „Miete“ und „Nebenkosten-Vorauszahlung“ nach der am Zahlungstag gültigen Stufe an (erst Kaltmiete, Rest
-  Vorauszahlung, Überschuss als Miete). Vorbelegt mit dem offenen Betrag des ältesten offenen Monats.
+- **Mietzahlung erfassen** (ersetzt „Zahlung erfassen“): Datum und Betrag; die App verteilt Monat für Monat ab dem
+  ältesten offenen Monat (je Monat erst Kaltmiete, dann Vorauszahlung), danach auf bis zu 12 kommende Monate mit der
+  dann gültigen Stufe; ein Rest zählt als Miete. Der Dialog zeigt die Aufteilung vor dem Speichern; gebucht werden
+  höchstens zwei Buchungen (Summe Miete, Summe Vorauszahlung). Vorbelegt mit dem offenen Betrag des ältesten offenen
+  Monats. Beispiel: 640 € + 130 €, Überweisung 1.540 € → 1.280 € Miete, 260 € Vorauszahlung.
+- **Abrechnungen im Mietkonto:** Buchungen „Nebenkosten-Abrechnung“ werden zuerst mit den Abrechnungen verrechnet;
+  eine Mietzahlung bedient keine Nachzahlung. „Erledigt“ gilt als ausgeglichen – kein Rückstand und kein Guthaben,
+  gleich ob Zahlungen dazu gebucht sind (eine Erstattung über das Guthaben hinaus bleibt als Fehlbetrag nur im Saldo).
+- **Mietbuchungen zuordnen:** Mietbuchungen an der Einheit ohne Mietverhältnis in dessen Laufzeit ordnet „Zuordnen“ am
+  Mietkonto nach einer Rückfrage (Anzahl, Zeitraum, Summe) zu.
 - **Altbestand:** „Konto führen ab …“ mit optionalem Anfangssaldo; frühere Monate und Zahlungen zählen nicht. Eine
   Rückfrage zeigt vorher, was sich am Saldo ändert.
 - **Rückstände:** Karte „Mietrückstände“ auf der Startseite (nur nach der Schonfrist, je Mietverhältnis Betrag und seit

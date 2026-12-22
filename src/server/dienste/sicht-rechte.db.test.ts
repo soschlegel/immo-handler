@@ -63,6 +63,7 @@ import * as mietkonto from "./mietkonto";
 import * as mietkontoSchreiben from "./mietkonto-schreiben";
 import * as mietkontoAltbestand from "./mietkonto-altbestand";
 import * as abrechnungVersand from "./abrechnung-versand";
+import * as mietkontoZuordnen from "./mietkonto-zuordnen";
 import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietvertraege from "./mietvertraege";
@@ -200,6 +201,9 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["setzeKontoAb", (a) => mietkontoAltbestand.setzeKontoAb(a, f.mv2.id, 1, { kontoAb: "2024-06-01" })],
     ["setzeMietkontoFuerMieter", (a) => mietkontoAltbestand.setzeMietkontoFuerMieter(a, f.mv2.id, 1, true)],
     ["setzeAbrechnungsVersand", (a) => abrechnungVersand.setzeAbrechnungsVersand(a, f.nebenkosten.id, 1, { versendetAm: "2025-01-01" })],
+    ["vorschauMietzahlung", (a) => mietkontoSchreiben.vorschauMietzahlung(a, f.mv2.id, { datum: "2024-05-01", betrag: "1" })],
+    ["mietbuchungenOhneMietverhaeltnis", (a) => mietkontoZuordnen.mietbuchungenOhneMietverhaeltnis(a, f.mv2.id)],
+    ["ordneMietbuchungenZu", (a) => mietkontoZuordnen.ordneMietbuchungenZu(a, f.mv2.id)],
     ["holeMeinMietkonto", (a) => mieterportalMietkonto.holeMeinMietkonto(a, f.mv2.id)],
     ["listeKontakte", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: f.o2.id })],
     ["holeKontakt", (a) => kontakte.holeKontakt(a, f.kontaktMv.id)],

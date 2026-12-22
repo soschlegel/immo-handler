@@ -99,6 +99,7 @@ function forderungAus(p: Konto["posten"][number]) {
     rueckstaendig: p.rueckstaendig,
     anteilig: p.anteilig ?? null,
     anpassung: p.anpassung ?? null,
+    erledigt: p.erledigt ?? false,
   };
 }
 
@@ -139,7 +140,7 @@ export const mietkonten: Art = {
       schonfristTage: konto.schonfristTage,
       forderungen: konto.posten.length,
       zahlungen: konto.zahlungen.length,
-      offeneForderungen: konto.posten.filter((p) => p.offenCent > 0).map(forderungAus),
+      offeneForderungen: konto.posten.filter((p) => p.offenCent > 0 && !p.erledigt).map(forderungAus),
     };
   },
 };
@@ -155,7 +156,7 @@ export const MIETZAHLUNG_FELDER: Felder = {
 };
 
 export const MIETZAHLUNG_BESCHREIBUNG =
-  "Erfasst EINE Zahlung eines Mieters (z. B. aus einem Kontoauszug): Datum und Betrag. Die App legt daraus Buchungen der Kategorien MIETE und NEBENKOSTEN_VORAUSZAHLUNG an, aufgeteilt nach der am Zahlungsdatum gültigen Mietstufe (erst Kaltmiete, dann Vorauszahlung, Überschuss als Miete), und verrechnet sie im Mietkonto mit der ältesten offenen Forderung. Vorher mit liste_mietverhaeltnisse (aktuell=true) das richtige Mietverhältnis finden; dieselbe Zahlung nicht zweimal eintragen (liste_mietkonten mit inhalt=zahlungen prüfen). Nicht für Nachzahlungen oder Erstattungen aus einer Nebenkostenabrechnung (dafür create_buchung mit kategorie NEBENKOSTEN_ABRECHNUNG und mietverhaeltnisId).";
+  "Erfasst EINE Zahlung eines Mieters (z. B. aus einem Kontoauszug): Datum und Betrag. Die App verteilt den Betrag Monat für Monat ab dem ältesten offenen Monat (je Monat erst Kaltmiete, dann Vorauszahlung; danach bis zu 12 kommende Monate nach der dann gültigen Mietstufe; ein Rest zählt als Miete) und legt höchstens zwei Buchungen an: Summe MIETE und Summe NEBENKOSTEN_VORAUSZAHLUNG. Die Antwort nennt die bedienten Monate. Vorher mit liste_mietverhaeltnisse (aktuell=true) das richtige Mietverhältnis finden; dieselbe Zahlung nicht zweimal eintragen (liste_mietkonten mit inhalt=zahlungen prüfen). Nicht für Nachzahlungen oder Erstattungen aus einer Nebenkostenabrechnung (dafür create_buchung mit kategorie NEBENKOSTEN_ABRECHNUNG und mietverhaeltnisId).";
 
 /**
  * Mietzahlung aus Außen-Eingabe { datum, betragCent, beschreibung }. Das Mietverhältnis wird vor der Eingabe geprüft
@@ -171,6 +172,8 @@ export async function erfasseMietzahlungAussen(a: Akteur, mietverhaeltnisId: str
     mietverhaeltnisId,
     mieteCent: r.mieteCent,
     vorauszahlungCent: r.vorauszahlungCent,
+    monate: r.monate.map((m) => ({ monat: m.schluessel, mieteCent: m.kaltCent, vorauszahlungCent: m.nkCent })),
+    ueberschussCent: r.ueberschussCent,
     buchungen: r.buchungen.map((b) => ({ id: b.id, kategorie: b.kategorie, betragCent: b.betragCent, datum: tag(b.datum) })),
   };
 }

@@ -1,5 +1,6 @@
-// Mietzahlung in einer Eingabe (Paket „mietkonto“): Der Anwender erfasst Datum und Betrag, die App teilt ihn in
-// Buchungen der Kategorien Miete und Nebenkosten-Vorauszahlung. Reine Funktionen, Geld in Cent.
+// Aufteilung einer Zahlung auf EINEN Monat nach einer Stufe (Paket „mietkonto“). Die Mietzahlung selbst verteilt
+// seit der Nacharbeit Monat für Monat (`aufteilung.ts`, Entscheidung des Eigentümers); diese Regel gilt dort je Monat.
+// Reine Funktionen, Geld in Cent.
 //
 // Regeln:
 // - Maßgeblich ist die am Zahlungsdatum gültige Stufe (`stufeAm`).

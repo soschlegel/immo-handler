@@ -37,9 +37,12 @@ export const MieteMietkonto: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Mietzahlung erfassen.</strong> Die Mieter überweisen meist die Warmmiete in einer Summe. Mit{" "}
-        <strong>Mietzahlung erfassen</strong> am Mietverhältnis geben Sie nur Datum und Betrag ein; die App legt daraus die
-        Buchungen „Miete“ und „Nebenkosten-Vorauszahlung“ nach der am Zahlungstag gültigen Stufe an – zuerst die Kaltmiete,
-        der Rest auf die Vorauszahlung; ein Überschuss zählt als Miete (Guthaben im Konto). Vorhandene einzelne Buchungen
+        <strong>Mietzahlung erfassen</strong> am Mietverhältnis geben Sie nur Datum und Betrag ein. Die App verteilt den
+        Betrag Monat für Monat ab dem ältesten offenen Monat – je Monat erst die Kaltmiete, dann die Vorauszahlung –,
+        danach auf bis zu zwölf kommende Monate mit der dann gültigen Miete; ein Rest zählt als Miete (Guthaben).
+        Beispiel: 640 € + 130 €, nur der laufende Monat offen, Überweisung 1.540 € → 1.280 € Miete und 260 €
+        Vorauszahlung. Vor dem Speichern zeigt der Dialog die Aufteilung; gebucht werden höchstens zwei Buchungen (Summe
+        Miete, Summe Vorauszahlung). Eine Nachzahlung aus einer Nebenkostenabrechnung bedient sie nicht. Vorhandene einzelne Buchungen
         am Mietverhältnis zählen ebenso. Zahlungen werden automatisch mit dem <strong>ältesten offenen Monat</strong>{" "}
         verrechnet; eine Zuordnung von Hand gibt es nicht. Ein Saldo im Minus heißt: Der Mieter schuldet noch etwas; im
         Plus: Guthaben. Darin steckt auch die Miete des laufenden Monats, solange sie noch nicht fällig ist.
@@ -48,13 +51,20 @@ export const MieteMietkonto: HilfeAbschnitt = {
         <strong>Nebenkostenabrechnung.</strong> Sobald eine Nebenkostenabrechnung den Status „versendet“ hat, steht ihre
         Nachzahlung als Forderung bzw. ihr Guthaben als Gutschrift im Mietkonto, fällig 30 Tage nach dem Versand (Datum in
         der Abrechnung unter „Versendet am“ änderbar). Zahlungen dazu buchen Sie mit der Kategorie
-        „Nebenkosten-Abrechnung“ am Mietverhältnis (Einnahme = Nachzahlung, Ausgabe = Erstattung an den Mieter).
+        „Nebenkosten-Abrechnung“ am Mietverhältnis (Einnahme = Nachzahlung, Ausgabe = Erstattung an den Mieter); sie
+        werden zuerst mit den Abrechnungen verrechnet. Setzen Sie eine Abrechnung auf <strong>„erledigt“</strong>, gilt sie
+        als ausgeglichen: Sie erscheint als erledigt und erzeugt weder Rückstand noch Guthaben – gleich ob und wie viel
+        dazu gebucht ist. Nur eine Erstattung über das Guthaben hinaus bleibt als Fehlbetrag im Saldo (nicht als
+        Rückstand).
       </p>
       <p>
         <strong>Altbestand.</strong> Wurden frühere Zahlungen nicht erfasst, stünden sie als Rückstand da. Mit{" "}
         <strong>Konto führen ab …</strong> gelten frühere Monate als ausgeglichen: Forderungen und Zahlungen vor diesem
         Monat zählen nicht. Optional tragen Sie einen Anfangssaldo ein (Rückstand als Betrag, Guthaben mit Minus). Vor dem
-        Übernehmen zeigt die App, was sich am Saldo ändert. Ein leeres Datum stellt wieder „ab Mietbeginn“ her.
+        Übernehmen zeigt die App, was sich am Saldo ändert. Ein leeres Datum stellt wieder „ab Mietbeginn“ her. Gibt es
+        an der Einheit Mietbuchungen ohne Mietverhältnis in dessen Laufzeit, zeigt das Mietkonto einen Hinweis mit dem
+        Knopf <strong>Zuordnen</strong>: Nach einer Rückfrage mit Anzahl, Zeitraum und Summe werden sie diesem
+        Mietverhältnis zugeordnet (Buchungen am Wohnobjekt bleiben unverändert).
       </p>
       <p>
         <strong>Übersicht und Mieterliste.</strong> Die Karte <strong>Mietrückstände</strong> auf der Startseite zeigt nur,
