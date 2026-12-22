@@ -96,6 +96,19 @@ export const KI_JSON_SCHEMA = {
   additionalProperties: false,
 } as const;
 
+/** Höchstlängen der Texte und Höchstzahl der Posten (Schema unten; nachsicht.ts kürzt Antworten darauf). */
+export const KI_GRENZEN = {
+  titel: 300,
+  zeitraum: 20,
+  absender: 300,
+  messdienst: 100,
+  bezeichnung: 300,
+  schluessel: 100,
+  hinweise: 5000,
+  zusammenfassung: 5000,
+  posten: 200,
+} as const;
+
 const betrag = z.number().finite().nullable();
 const text = (max: number) => z.string().max(max).nullable();
 
@@ -106,35 +119,35 @@ const text = (max: number) => z.string().max(max).nullable();
 export const kiErgebnisSchema = z.object({
   art: z.enum(["HAUSGELD", "NEBENKOSTEN", "SONSTIGES"]),
   dokumentArt: z.enum(["HAUSGELDABRECHNUNG", "HEIZKOSTENABRECHNUNG", "ANSCHREIBEN", "BELEG", "SONSTIGES"]).nullish(),
-  titel: text(300),
+  titel: text(KI_GRENZEN.titel),
   jahr: z.number().int().nullable(),
-  zeitraumVon: text(20),
-  zeitraumBis: text(20),
-  absender: text(300),
+  zeitraumVon: text(KI_GRENZEN.zeitraum),
+  zeitraumBis: text(KI_GRENZEN.zeitraum),
+  absender: text(KI_GRENZEN.absender),
   gesamtbetrag: betrag,
   umlagefaehig: betrag,
   nichtUmlagefaehig: betrag,
   vorauszahlungen: betrag,
   ergebnis: betrag,
-  messdienst: text(100).optional(),
+  messdienst: text(KI_GRENZEN.messdienst).optional(),
   co2KostenGesamt: betrag.optional(),
   co2AnteilVermieterProzent: betrag.optional(),
   co2AnteilVermieterBetrag: betrag.optional(),
   posten: z
     .array(
       z.object({
-        bezeichnung: z.string().max(300),
+        bezeichnung: z.string().max(KI_GRENZEN.bezeichnung),
         betrag,
         umlagefaehig: z.boolean().nullable(),
-        schluessel: text(100),
+        schluessel: text(KI_GRENZEN.schluessel),
         // Paket „Häuser“: optional, damit ältere gespeicherte Ergebnisse lesbar bleiben.
         steuerermaessigung: z.enum(["HAUSHALTSNAHE_DIENSTLEISTUNG", "HANDWERKERLEISTUNG"]).nullish(),
         lohnanteil: betrag.optional(),
       }),
     )
-    .max(200),
-  hinweise: text(5000),
-  zusammenfassung: z.string().max(5000),
+    .max(KI_GRENZEN.posten),
+  hinweise: text(KI_GRENZEN.hinweise),
+  zusammenfassung: z.string().max(KI_GRENZEN.zusammenfassung),
 });
 
 export type KiErgebnis = z.output<typeof kiErgebnisSchema>;

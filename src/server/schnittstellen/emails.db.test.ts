@@ -63,6 +63,12 @@ describe.skipIf(!hatTestDatenbank)("E-Mails über REST und MCP (Datenbank)", () 
     const detail = ((await r.json()) as { daten: Record<string, unknown> }).daten;
     expect(detail).toMatchObject({ id: b.e1.id, text: "Text 1", wohnobjektId: b.objekt.id, zugeordnet: true, anhaenge: [] });
     expect(detail).not.toHaveProperty("gmailId");
+    expect(detail).toMatchObject({ textLaenge: 6, textAb: 0, textNaechsterAb: null });
+    // Abschnittsweise wie get_dokument; text=false ohne Text.
+    const teil = await einzel.GET(anfrage(`emails/${b.e1.id}?textAb=2&textLaenge=2`, key), ctx({ art: "emails", id: b.e1.id }));
+    expect(((await teil.json()) as { daten: unknown }).daten).toMatchObject({ text: "xt", textAb: 2, textNaechsterAb: 4, textLaenge: 6 });
+    const ohneText = await einzel.GET(anfrage(`emails/${b.e1.id}?text=false`, key), ctx({ art: "emails", id: b.e1.id }));
+    expect(((await ohneText.json()) as { daten: Record<string, unknown> }).daten).not.toHaveProperty("text");
 
     const { key: schreib } = await neuerKey(n.editor, "WRITE");
     const post = await liste.POST(anfrage("emails", schreib, { method: "POST", body: "{}" }), ctx({ art: "emails" }));
