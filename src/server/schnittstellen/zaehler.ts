@@ -46,6 +46,9 @@ const STAND_FELDER: Felder = {
     .optional()
     .describe("ABLESUNG, ABRECHNUNG oder MANUELL (Standard). UEBERGABE entsteht nur über ein Übergabeprotokoll."),
   notiz: text().describe("Pflicht, wenn der Stand kleiner ist als der letzte frühere (Zählertausch, Überlauf)."),
+  dokumentId: text().describe(
+    "Foto der Ablesung: Id eines Bilds (JPEG, PNG, WebP) unter den Dokumenten am Ort des Zählers (vorher hochladen); null entfernt den Verweis, weglassen lässt ihn, wie er ist.",
+  ),
 };
 const STAND_ANLEGEN_FELDER: Felder = { zaehlerId: z.string({ error: "Bitte die Id des Zählers angeben." }), ...STAND_FELDER };
 
@@ -76,6 +79,7 @@ type StandRoh = {
   quelle: string;
   notiz: string | null;
   uebergabeprotokollId: string | null;
+  dokumentId?: string | null;
   verbrauch?: string | null;
   niedriger?: boolean;
 };
@@ -89,6 +93,7 @@ export function standAus(s: StandRoh) {
     quelle: s.quelle,
     notiz: s.notiz,
     uebergabeprotokollId: s.uebergabeprotokollId,
+    dokumentId: s.dokumentId ?? null,
     ...(s.verbrauch !== undefined ? { verbrauchSeitVorher: s.verbrauch, niedrigerAlsZuvor: s.niedriger ?? false } : {}),
   };
 }

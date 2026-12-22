@@ -26,6 +26,8 @@ import { Kontakte } from "./kontakte";
 import { Kurzanleitung } from "./kurzanleitung";
 import { MieterZugang } from "./mieter-zugang";
 import { MieteMietkonto } from "./miete-mietkonto";
+import { Kaution } from "./kaution";
+import { Mahnwesen } from "./mahnwesen";
 import { Mietvertrag } from "./mietvertrag";
 import { Nebenkostenabrechnung } from "./nebenkostenabrechnung";
 import { Personen } from "./personen";
@@ -57,6 +59,8 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   SanierungBesichtigung,
   AufgabenVertraege,
   MieteMietkonto,
+  Kaution,
+  Mahnwesen,
   Nebenkostenabrechnung,
   MieterZugang,
   ZaehlerUebergabe,

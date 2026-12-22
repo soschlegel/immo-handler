@@ -39,6 +39,11 @@ import { MietstufenKarte } from "@/components/mietkonto/mietstufen-karte";
 import { datumZuEingabe } from "@/lib/datum";
 import { stufeAm } from "@/lib/mietkonto/stufen";
 import { holeMietkonto } from "@/server/dienste/mietkonto";
+import { KautionBereich } from "@/components/kaution/kaution-bereich";
+import { MahnBereich } from "@/components/kaution/mahn-bereich";
+import { holeKaution } from "@/server/dienste/kaution";
+import { vorschlaegeKautionsabrechnung } from "@/server/dienste/kaution-abrechnung";
+import { holeMahnStand } from "@/server/dienste/mahnwesen";
 import { istAktuell } from "@/lib/zeitraum";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -78,6 +83,13 @@ export default async function MietverhaeltnisSeite({
   const versteckt = { id: mv.id, baseVersion: String(mv.version) };
   const warmmiete = mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0);
   const zeitraum = zeitraumText(mv.beginn, mv.ende);
+  const mensch = akteur.art === "sitzung";
+  // Paket „kaution“: Kaution (mit Vorschlägen zur Abrechnung, wenn ein Ende eingetragen ist) und Mahnwesen
+  const [kaution, mahnStand, kautionVorschlaege] = await Promise.all([
+    holeKaution(akteur, mv.id),
+    holeMahnStand(akteur, mv.id),
+    schreiben && mensch && mv.ende ? vorschlaegeKautionsabrechnung(akteur, mv.id) : null,
+  ]);
   const [abrechnungen, dokumente, auswahl, emails, zugaenge, mietvertraege, mietkonto] =
     await Promise.all([
       listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
@@ -315,6 +327,16 @@ export default async function MietverhaeltnisSeite({
           />
 
           <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} />
+
+          <KautionBereich
+            k={kaution}
+            vorschlaege={kautionVorschlaege}
+            mieter={mv.mieter.map((m) => m.name).join(", ")}
+            heute={heute}
+            schreiben={schreiben}
+            loeschen={rechte.unterangabeLoeschen}
+            mensch={mensch}
+          />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6 self-start">
@@ -327,6 +349,7 @@ export default async function MietverhaeltnisSeite({
             loeschen={rechte.unterangabeLoeschen}
             mensch={akteur.art === "sitzung"}
           />
+          <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={schreiben} mensch={mensch} />
           <section aria-labelledby="abrechnungen-titel" className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2

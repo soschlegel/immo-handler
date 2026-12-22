@@ -2,6 +2,12 @@
 // der kleiner ist als der letzte frühere, ist erlaubt (Zählertausch, Überlauf), verlangt aber eine Notiz. Stände mit
 // Quelle UEBERGABE entstehen nur beim Abschluss eines Übergabeprotokolls und sind unveränderlich. Lesen ab VIEWER,
 // Erfassen und Ändern ab EDITOR (mit baseVersion), Löschen als Unterangabe.
+//
+// Paket „kaution“: Ein Stand kann ein Foto der Ablesung tragen (`dokumentId`, ein Bild als Dokument am Ort des Zählers;
+// Hochladen beim Erfassen in ./zaehlerstand-foto.ts). Fehlt `dokumentId` in der Eingabe, bleibt der Verweis, wie er
+// ist (abwärtsverträglich für Formulare und REST/MCP); leer entfernt ihn (das Dokument bleibt). Beim Löschen des Stands
+// bleibt das Dokument (Verweis SetNull): Es ist ein Nachweis der Ablesung und liegt sichtbar unter den Dokumenten des
+// Orts; Dokumente löscht nur, wer dort löschen darf.
 
 import { datumZuEingabe } from "@/lib/datum";
 import { brauchtNotiz, MELDUNG_NIEDRIGER, mitVerbrauch } from "@/lib/zaehler";
@@ -13,9 +19,32 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { finanzOrtVon, type FinanzOrt } from "./finanz-ort";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
-import { zaehlerstandSchema } from "./zaehler-schemata";
+import { zaehlerstandSchema, type ZaehlerstandDaten } from "./zaehler-schemata";
 
 const UNBEKANNT = "Diesen Zählerstand gibt es nicht.";
+export const MELDUNG_FOTO_FREMD = "Das Foto muss ein Bild (JPEG, PNG oder WebP) unter den Dokumenten am Ort dieses Zählers sein.";
+const FOTO_TYPEN = ["image/jpeg", "image/png", "image/webp"];
+
+/** `dokumentId` der Eingabe: undefined = nicht angegeben (bleibt), null = entfernen, sonst die Id. */
+export function leseFotoVerweis(eingabe: unknown): string | null | undefined {
+  if (!eingabe || typeof eingabe !== "object" || !("dokumentId" in eingabe)) return undefined;
+  const w = (eingabe as { dokumentId?: unknown }).dokumentId;
+  if (w === null || w === undefined || w === "") return null;
+  if (typeof w !== "string" || !/^[A-Za-z0-9_-]{1,50}$/.test(w.trim())) throw new EingabeFehler({ dokumentId: MELDUNG_FOTO_FREMD });
+  return w.trim();
+}
+
+/** Prüft, dass das Dokument ein Bild am Ort des Zählers ist. */
+export async function pruefeFoto(tx: Tx, zaehlerId: string, dokumentId: string): Promise<void> {
+  const z = await tx.zaehler.findUnique({ where: { id: zaehlerId }, select: { wohnungId: true, wohnobjektId: true } });
+  const dok = z
+    ? await tx.dokument.findFirst({
+        where: { id: dokumentId, mimeTyp: { in: FOTO_TYPEN }, ...(z.wohnungId ? { wohnungId: z.wohnungId } : { wohnobjektId: z.wohnobjektId, wohnungId: null }) },
+        select: { id: true },
+      })
+    : null;
+  if (!dok) throw new EingabeFehler({ dokumentId: MELDUNG_FOTO_FREMD });
+}
 const ZAEHLER_UNBEKANNT = "Diesen Zähler gibt es nicht.";
 export const MELDUNG_DOPPELT_STAND = "Für diesen Tag gibt es aus dieser Quelle schon einen Stand.";
 export const MELDUNG_UEBERGABE_FEST =
@@ -66,55 +95,67 @@ async function pruefeNotiz(tx: Tx, zaehlerId: string, datum: Date, stand: string
 export async function legeZaehlerstandAn(akteur: Akteur, zaehlerId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(zaehlerstandSchema, eingabe);
+  const foto = leseFotoVerweis(eingabe);
   await verlangeZaehler(akteur, zaehlerId, "aendern", ZAEHLER_UNBEKANNT);
   try {
-    return await db.$transaction(async (tx) => {
-      if (!(await sperreZaehler(tx, zaehlerId))) throw new NichtGefundenFehler(ZAEHLER_UNBEKANNT);
-      await pruefeNotiz(tx, zaehlerId, daten.datum, daten.stand, daten.notiz);
-      const s = await tx.zaehlerstand.create({ data: { ...daten, zaehlerId } });
-      await auditEintrag(tx, akteur, "anlegen", "Zaehlerstand", s.id, {
-        zaehlerId,
-        datum: datumZuEingabe(s.datum),
-        stand: daten.stand,
-        quelle: s.quelle,
-      });
-      return s;
-    });
+    return await db.$transaction((tx) => legeZaehlerstandAnInTx(tx, akteur, zaehlerId, daten, foto));
   } catch (fehler) {
     if (istDoppelt(fehler)) throw new EingabeFehler({ datum: MELDUNG_DOPPELT_STAND });
     throw fehler;
   }
 }
 
+/** Legt einen geprüften Stand in der Transaktion des Aufrufers an (Rechte prüft der Aufrufer). */
+export async function legeZaehlerstandAnInTx(tx: Tx, akteur: Akteur, zaehlerId: string, daten: ZaehlerstandDaten, foto: string | null | undefined) {
+  if (!(await sperreZaehler(tx, zaehlerId))) throw new NichtGefundenFehler(ZAEHLER_UNBEKANNT);
+  await pruefeNotiz(tx, zaehlerId, daten.datum, daten.stand, daten.notiz);
+  if (foto) await pruefeFoto(tx, zaehlerId, foto);
+  const s = await tx.zaehlerstand.create({ data: { ...daten, zaehlerId, dokumentId: foto ?? null } });
+  await auditEintrag(tx, akteur, "anlegen", "Zaehlerstand", s.id, {
+    zaehlerId,
+    datum: datumZuEingabe(s.datum),
+    stand: daten.stand,
+    quelle: s.quelle,
+    ...(s.dokumentId ? { dokumentId: s.dokumentId } : {}),
+  });
+  return s;
+}
+
 export async function aendereZaehlerstand(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(zaehlerstandSchema, eingabe);
+  const foto = leseFotoVerweis(eingabe);
   try {
-    return await db.$transaction(async (tx) => {
-      const alt = await tx.zaehlerstand.findUnique({ where: { id }, select: { zaehlerId: true, quelle: true } });
-      if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
-      await verlangeZaehler(akteur, alt.zaehlerId, "aendern", UNBEKANNT);
-      if (alt.quelle === "UEBERGABE") throw new RegelFehler(MELDUNG_UEBERGABE_FEST);
-      await sperreZaehler(tx, alt.zaehlerId);
-      await pruefeNotiz(tx, alt.zaehlerId, daten.datum, daten.stand, daten.notiz, id);
-      const { count } = await tx.zaehlerstand.updateMany({
-        where: { id, version, quelle: { not: "UEBERGABE" } },
-        data: { ...daten, version: { increment: 1 } },
-      });
-      await pruefeAktualisiert(count, () => tx.zaehlerstand.findUnique({ where: { id } }), UNBEKANNT);
-      await auditEintrag(tx, akteur, "aendern", "Zaehlerstand", id, {
-        zaehlerId: alt.zaehlerId,
-        datum: datumZuEingabe(daten.datum),
-        stand: daten.stand,
-        quelle: daten.quelle,
-      });
-      return tx.zaehlerstand.findUniqueOrThrow({ where: { id } });
-    });
+    return await db.$transaction((tx) => aendereZaehlerstandInTx(tx, akteur, id, version, daten, foto));
   } catch (fehler) {
     if (istDoppelt(fehler)) throw new EingabeFehler({ datum: MELDUNG_DOPPELT_STAND });
     throw fehler;
   }
+}
+
+/** Ändert einen Stand in der Transaktion des Aufrufers (prüft Ort und Recht selbst). */
+export async function aendereZaehlerstandInTx(tx: Tx, akteur: Akteur, id: string, version: number, daten: ZaehlerstandDaten, foto: string | null | undefined) {
+  const alt = await tx.zaehlerstand.findUnique({ where: { id }, select: { zaehlerId: true, quelle: true } });
+  if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeZaehler(akteur, alt.zaehlerId, "aendern", UNBEKANNT);
+  if (alt.quelle === "UEBERGABE") throw new RegelFehler(MELDUNG_UEBERGABE_FEST);
+  await sperreZaehler(tx, alt.zaehlerId);
+  await pruefeNotiz(tx, alt.zaehlerId, daten.datum, daten.stand, daten.notiz, id);
+  if (foto) await pruefeFoto(tx, alt.zaehlerId, foto);
+  const { count } = await tx.zaehlerstand.updateMany({
+    where: { id, version, quelle: { not: "UEBERGABE" } },
+    data: { ...daten, ...(foto !== undefined ? { dokumentId: foto } : {}), version: { increment: 1 } },
+  });
+  await pruefeAktualisiert(count, () => tx.zaehlerstand.findUnique({ where: { id } }), UNBEKANNT);
+  await auditEintrag(tx, akteur, "aendern", "Zaehlerstand", id, {
+    zaehlerId: alt.zaehlerId,
+    datum: datumZuEingabe(daten.datum),
+    stand: daten.stand,
+    quelle: daten.quelle,
+    ...(foto !== undefined ? { dokumentId: foto } : {}),
+  });
+  return tx.zaehlerstand.findUniqueOrThrow({ where: { id } });
 }
 
 /** Löschen als Unterangabe; nie Stände aus einer Übergabe. Liefert den Ort des Zählers. */

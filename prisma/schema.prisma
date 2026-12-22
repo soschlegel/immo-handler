@@ -442,6 +442,10 @@ model Mietverhaeltnis {
   buchungen    Buchung[]
   aufgaben     Aufgabe[]
   mietvertragsentwuerfe Mietvertragsentwurf[]
+  /// Paket „kaution“
+  kaution            Kaution?
+  kautionsbewegungen Kautionsbewegung[]
+  mahnschreiben      Mahnschreiben[]
 
   @@index([wohnungId, beginn])
   @@index([ende])
@@ -943,6 +947,10 @@ model Dokument {
   vertraege       Vertrag[]
   mietvertragsentwuerfe Mietvertragsentwurf[]
   uebergabeprotokolle   Uebergabeprotokoll[]
+  /// Paket „kaution“: Foto an Zählerständen, Abrechnung der Kaution, Zahlungserinnerungen und Mahnungen
+  zaehlerstaende        Zaehlerstand[]
+  kautionen             Kaution[]
+  mahnschreiben         Mahnschreiben[]
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -1204,6 +1212,8 @@ model Buchung {
   /// Paket „nebenkosten“: Posten, die aus dieser Buchung stammen
   abrechnungsposten Abrechnungsposten[]
   hauskostenposten  Hauskostenposten[]
+  /// Paket „kaution“: Einbehalt aus der Kaution, der diese Buchung erzeugt hat
+  kautionsbewegungen Kautionsbewegung[]
 
   @@index([datum])
   @@index([wohnobjektId, datum])
@@ -1430,15 +1440,19 @@ model Zaehlerstand {
   /// gesetzt bei Quelle UEBERGABE: das abgeschlossene Protokoll, aus dem der Stand stammt
   uebergabeprotokollId String?
   notiz                String?
+  /// Paket „kaution“: Foto der Ablesung (Dokument am Ort des Zählers); wird das Dokument gelöscht, bleibt der Stand
+  dokumentId           String?
   version              Int                @default(1)
   erstelltAm           DateTime           @default(now())
   geaendertAm          DateTime           @updatedAt
 
   zaehler            Zaehler             @relation(fields: [zaehlerId], references: [id], onDelete: Restrict)
   uebergabeprotokoll Uebergabeprotokoll? @relation(fields: [uebergabeprotokollId], references: [id], onDelete: Restrict)
+  dokument           Dokument?           @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
 
   @@unique([zaehlerId, datum, quelle])
   @@index([uebergabeprotokollId])
+  @@index([dokumentId])
 }
 
 /**
@@ -2029,4 +2043,115 @@ model EinrichtungAusblendung {
   nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
 
   @@unique([nutzerId, schluessel])
+}
+
+// ---------------------------------------------------------------------------
+// Kaution und Mahnwesen (Paket „kaution“). Rechenregeln in src/lib/kaution/ und src/lib/mahnwesen/; Stand der
+// Kaution und „erledigt durch Zahlung“ werden gerechnet, nie gespeichert.
+// ---------------------------------------------------------------------------
+
+enum KautionAnlage {
+  /// Sparbuch oder Kautionskonto (Geld bei einem Kreditinstitut)
+  KAUTIONSKONTO
+  BUERGSCHAFT
+  /// bar oder sonstige Anlage
+  SONSTIGE
+}
+
+enum KautionsbewegungArt {
+  EINZAHLUNG
+  ZINSEN
+  EINBEHALT
+  RUECKZAHLUNG
+}
+
+enum EinbehaltGrund {
+  MIETE
+  NEBENKOSTEN
+  SCHADEN
+  /// vorläufiger Einbehalt für die noch ausstehende Nebenkostenabrechnung
+  NK_AUSSTEHEND
+  SONSTIGES
+}
+
+enum MahnArt {
+  ERINNERUNG
+  MAHNUNG
+}
+
+enum VersandWeg {
+  POST
+  EMAIL
+  PERSOENLICH
+}
+
+/// Angaben zur Kaution eines Mietverhältnisses (höchstens eine). Der vereinbarte Betrag bleibt
+/// `Mietverhaeltnis.kautionCent`. Bank und Konto (Bezeichnung oder Nummer) stehen wie die Bankverbindung der Eigentümer
+/// im Klartext, nie im AuditLog und nicht in der Suche. `abgerechnetAm`: Tag der Kautionsabrechnung (Schreiben).
+model Kaution {
+  id                   String        @id @default(cuid())
+  mietverhaeltnisId    String        @unique
+  anlage               KautionAnlage @default(KAUTIONSKONTO)
+  bank                 String?
+  konto                String?
+  notiz                String?
+  abgerechnetAm        DateTime?     @db.Date
+  /// das zuletzt erzeugte Schreiben „Abrechnung der Mietkaution“
+  abrechnungDokumentId String?
+  version              Int           @default(1)
+  erstelltAm           DateTime      @default(now())
+  geaendertAm          DateTime      @updatedAt
+
+  mietverhaeltnis    Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+  abrechnungDokument Dokument?       @relation(fields: [abrechnungDokumentId], references: [id], onDelete: SetNull)
+
+  @@index([abrechnungDokumentId])
+}
+
+/// Bewegung der Kaution: Einzahlung des Mieters, Zinsgutschrift, Einbehalt (mit Grund), Rückzahlung. Betrag > 0 (CHECK),
+/// Grund nur und immer beim Einbehalt (CHECK). Keine Buchung im Steuer-Report und kein Teil des Mietkontos; ein Einbehalt
+/// für Miete, Nebenkosten oder Schäden kann eine Buchung am Mietverhältnis erzeugen (`buchungId`).
+model Kautionsbewegung {
+  id                String              @id @default(cuid())
+  mietverhaeltnisId String
+  datum             DateTime            @db.Date
+  art               KautionsbewegungArt
+  betragCent        Int
+  grund             EinbehaltGrund?
+  text              String?
+  buchungId         String?
+  version           Int                 @default(1)
+  erstelltAm        DateTime            @default(now())
+  geaendertAm       DateTime            @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  buchung         Buchung?        @relation(fields: [buchungId], references: [id], onDelete: SetNull)
+
+  @@index([mietverhaeltnisId, datum])
+  @@index([buchungId])
+}
+
+/// Zahlungserinnerung oder Mahnung (Verlauf am Mietkonto). `posten`: offene Forderungen zum Zeitpunkt
+/// [{ schluessel, offenCent, faelligAm }] (Zahlen ohne Titel); Rückstand > 0 (CHECK). Nichts wird versendet; „versendet“
+/// vermerkt ein Mensch mit Datum und Weg.
+model Mahnschreiben {
+  id                String      @id @default(cuid())
+  mietverhaeltnisId String
+  art               MahnArt
+  datum             DateTime    @db.Date
+  fristBis          DateTime    @db.Date
+  rueckstandCent    Int
+  posten            Json        @default("[]")
+  dokumentId        String?
+  versendetAm       DateTime?   @db.Date
+  versandWeg        VersandWeg?
+  version           Int         @default(1)
+  erstelltAm        DateTime    @default(now())
+  geaendertAm       DateTime    @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  dokument        Dokument?       @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+
+  @@index([mietverhaeltnisId, datum])
+  @@index([dokumentId])
 }

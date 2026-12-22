@@ -24,6 +24,7 @@ import { beispieldatenErlaubt } from "./schranke";
 import { legeUebergabenAn, MIETERIN } from "./uebergaben";
 import { legeVorgaengeAn } from "./vorgaenge";
 import { legeMietkontoBeispieleAn } from "./mietkonto";
+import { legeKautionsBeispieleAn } from "./kaution";
 import { legeNebenkostenBeispieleAn } from "./nebenkosten";
 
 /** Seiten mit Beispielinhalt (Ids der angelegten Datensätze) und die Anmeldung der Beispiel-Mieterin. */
@@ -102,6 +103,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeNebenkostenBeispieleAn(a, new Date().getFullYear() - 1);
     await legeAnlageVBeispieleAn(a, new Date().getFullYear());
     await legeHinweisBeispieleAn(a);
+    await legeKautionsBeispieleAn(a);
     await legeErinnerungsBeispieleAn(a);
     return leseStand(false);
   }
@@ -121,6 +123,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeNebenkostenBeispieleAn(a, new Date().getFullYear() - 1);
   await legeAnlageVBeispieleAn(a, new Date().getFullYear());
   await legeHinweisBeispieleAn(a);
+  await legeKautionsBeispieleAn(a);
   await arbeiteJobsAb();
   await legeErinnerungsBeispieleAn(a);
   return leseStand(true);

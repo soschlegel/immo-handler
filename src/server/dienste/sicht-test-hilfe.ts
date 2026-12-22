@@ -159,6 +159,12 @@ export async function bauePruefbestand(admin: Akteur) {
     protokoll: await dokumente.legeDokumentAn(admin, { kategorie: "PROTOKOLL", wohnobjektId: kid, titel: `Protokoll ${MARKE}` }, datei("p.txt", MARKE)),
   };
   const zs = await zaehlerstaende.legeZaehlerstandAn(admin, fremd.za.id, { datum: "2024-01-01", stand: "1", notiz: MARKE });
+  // Paket „kaution“: Kaution, Bewegung und Mahnschreiben am fremden Mietverhältnis
+  const kaution = {
+    kautionFremd: await db.kaution.create({ data: { mietverhaeltnisId: fremd.mv2.id, bank: `Bank ${MARKE}`, konto: MARKE } }),
+    kautionsbewegung: await db.kautionsbewegung.create({ data: { mietverhaeltnisId: fremd.mv2.id, datum: new Date("2024-01-01"), art: "EINZAHLUNG", betragCent: 100, text: MARKE } }),
+    mahnschreiben: await db.mahnschreiben.create({ data: { mietverhaeltnisId: fremd.mv2.id, art: "ERINNERUNG", datum: new Date("2024-02-10"), fristBis: new Date("2024-02-20"), rueckstandCent: 100 } }),
+  };
   const foto = await db.protokollFoto.create({ data: { protokollId: fremd.up.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "2".repeat(64), reihenfolge: 1 } });
   const eingangAdmin = await eingang.legeInEingangAb(admin, [datei(`${MARKE}.txt`, MARKE)], { titel: `Eingang ${MARKE}` });
 
@@ -185,11 +191,12 @@ export async function bauePruefbestand(admin: Akteur) {
     exVorschlag.id,
     vmVorschlag.id,
     ...Object.values(kauf3).map((x) => x.id),
+    ...Object.values(kaution).map((x) => x.id),
     ...Object.values(fremd).map((x) => (x as { id: string }).id),
   ]);
   return {
     eigen: { E, hvEigen, o1, w1, mv1, dok1, bu1, o3, w3a, hvMisch },
-    fremd: { ...fremd, zs, foto, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
+    fremd: { ...fremd, ...kaution, zs, foto, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
     fremdeIds,
     erna: ernaAkteur(u.id),
     ernaId: u.id,

@@ -6,6 +6,7 @@
 import { formatiereDatum } from "@/lib/datum";
 import { ZIEL_LISTE } from "@/lib/erinnerungen/anlaesse";
 import { euroText } from "@/lib/geld";
+import { verjaehrungNachRueckgabe } from "@/lib/kaution/regeln";
 import { BESTAND_AN_WOHNUNG, BESTAND_OBJEKT, BESTAND_OBJEKT_ODER_WOHNUNG, BESTAND_WOHNUNG } from "@/server/access/bestand";
 import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, energieausweisBedingung, ladeSicht, objektOderWohnungBedingung, undBereich } from "@/server/access/sicht";
@@ -56,7 +57,7 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
   const vertragIds = ids(["vertrag"]);
   const darlehenIds = ids(["zinsbindung"]);
   const ausweisIds = ids(["energieausweis"]);
-  const mvIds = ids(["rueckstand", "ausgeglichen", "befristung", "nebenkosten"]);
+  const mvIds = ids(["rueckstand", "ausgeglichen", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist"]);
   const [aufgaben, vertraege, darlehen, ausweise, mvs] = await Promise.all([
     aufgabenIds.length
       ? db.aufgabe.findMany({
@@ -127,7 +128,10 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
       case "rueckstand":
       case "ausgeglichen":
       case "befristung":
-      case "nebenkosten": {
+      case "nebenkosten":
+      case "kaution-offen":
+      case "kaution-abrechnen":
+      case "mahnfrist": {
         const x = m.get(b);
         if (!x) break;
         const ort = ortText(x);
@@ -135,7 +139,18 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         if (h.anlass === "rueckstand") t = { titel: `Mietrückstand: ${mieterText(x.mieter)}`, text: verbinde(ort, `${euroText(zahl(h.daten, "offenCent"))} offen seit ${datum}`), ziel };
         else if (h.anlass === "ausgeglichen") t = { titel: `Mietrückstand ausgeglichen: ${mieterText(x.mieter)}`, text: ort, ziel };
         else if (h.anlass === "befristung") t = { titel: `Mietverhältnis endet am ${datum}: ${mieterText(x.mieter)}`, text: ort, ziel };
-        else {
+        // Paket „kaution“
+        else if (h.anlass === "kaution-offen") {
+          const schwelle = zahl(h.daten, "schwelle") ? "Schwelle des § 569 Abs. 2a BGB erreicht – bitte rechtlich prüfen lassen" : null;
+          t = { titel: `Kaution nicht vollständig: ${mieterText(x.mieter)}`, text: verbinde(ort, `${euroText(zahl(h.daten, "offenCent"))} offen seit ${datum}`, schwelle), ziel: `${ziel}#kaution-titel` };
+        } else if (h.anlass === "kaution-abrechnen") {
+          const frist = formatiereDatum(verjaehrungNachRueckgabe(h.datum));
+          const ab = zahl(h.daten, "abRueckgabe") ? `Rückgabe am ${datum}` : `Mietende am ${datum} (Rückgabe bitte prüfen)`;
+          t = { titel: `Kaution abrechnen: ${mieterText(x.mieter)}`, text: verbinde(ort, ab, `Ersatzansprüche wegen Schäden verjähren sechs Monate nach der Rückgabe (§ 548 BGB), hier am ${frist}`), ziel: `${ziel}#kaution-titel` };
+        } else if (h.anlass === "mahnfrist") {
+          const art = zahl(h.daten, "mahnung") ? "Mahnung" : "Zahlungserinnerung";
+          t = { titel: `Frist der ${art} abgelaufen: ${mieterText(x.mieter)}`, text: verbinde(ort, `Frist ${datum}`, `${euroText(zahl(h.daten, "offenCent"))} noch offen`), ziel: `${ziel}#mahnungen-titel` };
+        } else {
           const jahr = zahl(h.daten, "jahr");
           t = { titel: `Nebenkostenabrechnung ${jahr}: Frist ${datum}`, text: verbinde(mieterText(x.mieter), ort), ziel };
         }

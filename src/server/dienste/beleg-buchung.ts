@@ -109,7 +109,7 @@ async function belegDokumentInTx(
 }
 
 /** Datei ablegen und `arbeit` in einer Transaktion unter der Sperre auf den Hash; bei Fehlern Datei aufräumen. */
-async function mitAbgelegterDatei<T>(datei: HochgeladeneDatei, mimeTyp: string, arbeit: (tx: Tx, abgelegt: AbgelegteDatei) => Promise<T>) {
+export async function mitAbgelegterDatei<T>(datei: HochgeladeneDatei, mimeTyp: string, arbeit: (tx: Tx, abgelegt: AbgelegteDatei) => Promise<T>) {
   const hash = sha256(datei.inhalt);
   const abgelegt: AbgelegteDatei = { hash, dateiname: bereinigeDateiname(datei.name), mimeTyp, groesse: datei.inhalt.length };
   try {

@@ -20,7 +20,9 @@ export const START: AktionsErgebnis = { status: "start" };
 export interface FeldDefinition {
   name: string;
   beschriftung: string;
-  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "passwort" | "schalter";
+  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "passwort" | "schalter" | "datei";
+  /** Paket „kaution“: erlaubte Dateitypen bei `typ: "datei"` (z. B. „image/jpeg,image/png,image/webp“). */
+  accept?: string;
   /** autocomplete-Wert, z. B. „current-password“ oder „one-time-code“. */
   autoVervollstaendigen?: string;
   pflicht?: boolean;

@@ -7,6 +7,7 @@ import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { Textbereich } from "@/components/ui/textbereich";
+import { FELD_KLASSEN } from "@/components/ui/felder";
 import { cn } from "@/lib/cn";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { START, type Aktion, type AktionsErgebnis, type FeldDefinition } from "./typen";
@@ -42,6 +43,20 @@ function Eingabe({
       return <Eingabefeld type="password" autoComplete={def.autoVervollstaendigen ?? "off"} {...gemeinsam} />;
     case "tel":
       return <Eingabefeld type="tel" autoComplete="off" {...gemeinsam} />;
+    case "datei":
+      // Am Handy bietet das Feld (ohne `capture`) Kamera und Dateien an.
+      return (
+        <input
+          type="file"
+          {...verknuepfung}
+          name={def.name}
+          accept={def.accept}
+          className={cn(
+            FELD_KLASSEN,
+            "h-auto min-w-0 py-2 file:mr-3 file:rounded-md file:border-0 file:bg-flaeche-2 file:px-3 file:py-1 file:text-sm file:font-medium file:text-text",
+          )}
+        />
+      );
     default:
       return <Eingabefeld type="text" autoComplete={def.autoVervollstaendigen} {...gemeinsam} />;
   }

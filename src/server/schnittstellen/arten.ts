@@ -23,6 +23,7 @@ import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
 import { mietkonten, mietstufen } from "./mietkonto";
 import { erinnerungen } from "./erinnerungen";
 import { einrichtung } from "./einrichtung";
+import { kautionen, kautionsbewegungen, mahnschreiben } from "./kaution";
 
 export type Filter = Record<string, string | boolean | number>;
 
@@ -105,6 +106,9 @@ export const ARTEN: readonly Art[] = [
   sanierungsvorschlaege,
   erinnerungen,
   einrichtung,
+  kautionen,
+  kautionsbewegungen,
+  mahnschreiben,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */

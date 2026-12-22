@@ -19,7 +19,7 @@ import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { finanzOrtFelder } from "@/server/dienste/finanz-ort";
 import type { FinanzOrt } from "@/server/dienste/finanz-ort";
 import { listeZaehler, type ZaehlerMitStaenden } from "@/server/dienste/zaehler";
-import { STAND_FELDER, standWerte, ZAEHLER_FELDER, zaehlerWerte } from "./felder";
+import { STAND_ERFASSEN_FELDER, standBearbeitenFelder, standWerte, ZAEHLER_FELDER, zaehlerWerte } from "./felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 
 function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schreiben: boolean; loeschen: boolean }) {
@@ -91,7 +91,7 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
             titel="Stand erfassen"
             beschreibung={titel}
             aktion={legeZaehlerstandAnAktion}
-            felder={STAND_FELDER}
+            felder={STAND_ERFASSEN_FELDER}
             werte={{ datum: datumZuEingabe(heute()), quelle: "ABLESUNG" }}
             versteckt={{ zaehlerId: z.id }}
             absenden="Erfassen"
@@ -115,6 +115,12 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
                   <span className="text-gedaempft">–</span>
                 )}
               </span>
+              {s.dokumentId && (
+                <a href={`/api/dokumente/${s.dokumentId}/datei`} target="_blank" rel="noopener" className="shrink-0" title="Foto der Ablesung öffnen">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- Vorschau aus der eigenen Ablage */}
+                  <img src={`/api/dokumente/${s.dokumentId}/datei?klein=1`} alt={`Foto der Ablesung vom ${formatiereDatum(s.datum)}`} loading="lazy" className="size-10 rounded-md border border-rand bg-flaeche-2 object-cover" />
+                </a>
+              )}
               {s.quelle === "UEBERGABE" && s.uebergabeprotokollId ? (
                 <Link href={`/uebergaben/${s.uebergabeprotokollId}`} className="text-akzent underline-offset-4 hover:underline">
                   <Abzeichen ton="akzent">Übergabe</Abzeichen>
@@ -132,7 +138,7 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
                     titel="Stand bearbeiten"
                     beschreibung={titel}
                     aktion={aendereZaehlerstandAktion}
-                    felder={STAND_FELDER}
+                    felder={standBearbeitenFelder(Boolean(s.dokumentId))}
                     werte={standWerte(s)}
                     versteckt={{ id: s.id, baseVersion: String(s.version) }}
                   />
