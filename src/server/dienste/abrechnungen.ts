@@ -2,7 +2,7 @@
 // Mietverhältnis und Jahr. Summen und Ergebnis werden vorgeschlagen, wenn sie leer bleiben.
 
 import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
-import { formatiereDatum } from "@/lib/datum";
+import { formatiereDatum, heute } from "@/lib/datum";
 import { findeUeberschneidung, ueberschneiden } from "@/lib/zeitraum";
 import { co2AnteilVorschlag, ergaenzeVorschlaege, kalenderjahr, pruefeCo2Anteil, vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -81,6 +81,9 @@ export async function holeAbrechnung(akteur: Akteur, id: string) {
           beginn: true,
           ende: true,
           nebenkostenVorauszahlungCent: true,
+          // Paket „mietkonto“: Vorschlag der Vorauszahlungen aus den damals gültigen Stufen
+          mietstufen: { select: { gueltigAb: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true } },
+          mietkontoAnpassungen: { select: { monat: true, nebenkostenVorauszahlungCent: true } },
           mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
         },
       },
@@ -108,7 +111,19 @@ export async function holeAbrechnung(akteur: Akteur, id: string) {
     },
   });
   if (!a) throw new NichtGefundenFehler(UNBEKANNT);
-  return a;
+  // Paket „mietkonto“: tatsächlich gezahlte Vorauszahlungen im Zeitraum (nur zur Information neben dem Soll).
+  const gezahlt = a.mietverhaeltnisId
+    ? await db.buchung.aggregate({
+        where: {
+          mietverhaeltnisId: a.mietverhaeltnisId,
+          art: "EINNAHME",
+          kategorie: "NEBENKOSTEN_VORAUSZAHLUNG",
+          datum: { gte: a.zeitraumVon, lte: a.zeitraumBis },
+        },
+        _sum: { betragCent: true },
+      })
+    : null;
+  return { ...a, vorauszahlungenGezahltCent: gezahlt ? (gezahlt._sum.betragCent ?? 0) : null };
 }
 
 /** Auswahl für das Formular: Mietverhältnisse und Hausgeld-Abrechnungen der Wohnung. */
@@ -162,7 +177,10 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     if (!d.mietverhaeltnisId) {
       throw new EingabeFehler({ mietverhaeltnisId: "Eine Nebenkostenabrechnung braucht ein Mietverhältnis." });
     }
-    const mv = await tx.mietverhaeltnis.findUnique({ where: { id: d.mietverhaeltnisId } });
+    const mv = await tx.mietverhaeltnis.findUnique({
+      where: { id: d.mietverhaeltnisId },
+      include: { mietstufen: true, mietkontoAnpassungen: true },
+    });
     if (!mv || mv.wohnungId !== wohnungId) {
       throw new EingabeFehler({ mietverhaeltnisId: "Das Mietverhältnis gehört nicht zu dieser Wohnung." });
     }
@@ -236,6 +254,16 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
   return { felder, posten };
 }
 
+/**
+ * Paket „mietkonto“: Wird eine Abrechnung versendet (oder gleich erledigt), merkt sie sich den Tag (Vorgabe heute,
+ * änderbar über `setzeAbrechnungsVersand`); zurück auf Entwurf/Erhalten entfällt er – das Ergebnis steht dann nicht
+ * mehr im Mietkonto.
+ */
+function versandBeiStatus(status: string, versendetAm: Date | null): { versendetAm?: Date | null } {
+  if (status === "VERSENDET" || status === "ERLEDIGT") return versendetAm ? {} : { versendetAm: heute() };
+  return { versendetAm: null };
+}
+
 function doppeltFehler(art: string): EingabeFehler {
   return new EingabeFehler({
     jahr:
@@ -257,7 +285,7 @@ export async function legeAbrechnungAn(akteur: Akteur, wohnungId: string, eingab
     return await db.$transaction(async (tx) => {
       const { felder, posten } = await bereiteVor(tx, wohnungId, daten);
       const a = await tx.abrechnung.create({
-        data: { ...felder, wohnungId, status: daten.status ?? "ENTWURF", posten: { create: posten } },
+        data: { ...felder, wohnungId, status: daten.status ?? "ENTWURF", ...versandBeiStatus(daten.status ?? "ENTWURF", null), posten: { create: posten } },
       });
       await auditEintrag(tx, akteur, "anlegen", "Abrechnung", a.id, { art: a.art, jahr: a.jahr, wohnungId, posten: posten.length });
       return a;
@@ -311,9 +339,12 @@ export async function setzeAbrechnungsStatus(akteur: Akteur, id: string, baseVer
   const { status } = pruefe(statusSchema, eingabe);
   await verlangeOrt(akteur, { abrechnungId: id }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
-    const alt = await tx.abrechnung.findUnique({ where: { id }, select: { status: true } });
+    const alt = await tx.abrechnung.findUnique({ where: { id }, select: { status: true, versendetAm: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
-    const { count } = await tx.abrechnung.updateMany({ where: { id, version }, data: { status, version: { increment: 1 } } });
+    const { count } = await tx.abrechnung.updateMany({
+      where: { id, version },
+      data: { status, ...versandBeiStatus(status, alt.versendetAm), version: { increment: 1 } },
+    });
     await pruefeAktualisiert(count, () => tx.abrechnung.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "status", "Abrechnung", id, { von: alt.status, nach: status });
     return tx.abrechnung.findUniqueOrThrow({ where: { id } });

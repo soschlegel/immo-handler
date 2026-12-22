@@ -35,6 +35,7 @@ const { planeGmailAbrufe } = await import("@/server/jobs/arten/gmail");
 const { planeEingangAufraeumen } = await import("@/server/jobs/arten/eingang");
 const { planeTexterkennung } = await import("@/server/jobs/arten/texterkennung");
 const { planeWartung } = await import("@/server/jobs/arten/wartung");
+const { fuehreAlleMietenNach } = await import("@/server/dienste/mietstufen");
 
 registriereAlleJobArten();
 
@@ -87,6 +88,13 @@ while (laeuft) {
       if (await planeWartung()) console.log("Wartung eingeplant.");
     } catch (fehler) {
       console.error("Wartung einplanen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
+    }
+    try {
+      // Paket „mietkonto“: Mietstufen, die heute beginnen, in die Felder des Mietverhältnisses übernehmen.
+      const n = await fuehreAlleMietenNach();
+      if (n > 0) console.log(`Miete nachgeführt (${n}).`);
+    } catch (fehler) {
+      console.error("Miete nachführen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
     }
   }
   try {

@@ -11,6 +11,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
 import { pruefeBelegung } from "./belegung";
+import { gleicheStufenMitMietverhaeltnisAb } from "./mietstufen";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { beendenSchema, mietverhaeltnisSchema, type MietverhaeltnisDaten } from "./schemata";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
@@ -155,6 +156,8 @@ export async function legeMietverhaeltnisAn(akteur: Akteur, wohnungId: string, e
     const mv = await tx.mietverhaeltnis.create({
       data: { ...zuPrisma(daten), wohnungId, mieter: { create: daten.mieter.map((m) => ({ ...mieterFelder(m), ...markiereEmailHerkunft(akteur, undefined, m.email) })) } },
     });
+    // Paket „mietkonto“: die Miete wird zur ersten Stufe ab Mietbeginn.
+    await gleicheStufenMitMietverhaeltnisAb(tx, mv, { kaltmieteCent: mv.kaltmieteCent, nebenkostenVorauszahlungCent: mv.nebenkostenVorauszahlungCent }, null);
     await auditEintrag(tx, akteur, "anlegen", "Mietverhaeltnis", mv.id, {
       wohnungId,
       mieter: daten.mieter.map((m) => m.name),
@@ -170,7 +173,10 @@ export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVer
   const daten = pruefe(mietverhaeltnisSchema, eingabe);
   await verlangeOrt(akteur, { mietverhaeltnisId: id }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
-    const alt = await tx.mietverhaeltnis.findUnique({ where: { id }, select: { wohnungId: true } });
+    const alt = await tx.mietverhaeltnis.findUnique({
+      where: { id },
+      select: { wohnungId: true, beginn: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true },
+    });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await pruefeUeberschneidung(tx, alt.wohnungId, daten, id);
     const { count } = await tx.mietverhaeltnis.updateMany({
@@ -178,6 +184,13 @@ export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVer
       data: { ...zuPrisma(daten), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.mietverhaeltnis.findUnique({ where: { id } }), UNBEKANNT);
+    // Paket „mietkonto“: Beträge ändern die heute gültige Stufe, der Beginn das Datum der ersten Stufe.
+    await gleicheStufenMitMietverhaeltnisAb(
+      tx,
+      { id, beginn: daten.beginn, ende: daten.ende },
+      { kaltmieteCent: daten.kaltmiete, nebenkostenVorauszahlungCent: daten.nebenkostenVorauszahlung },
+      alt,
+    );
     await gleicheMieterAb(tx, akteur, id, daten.mieter);
     await auditEintrag(tx, akteur, "aendern", "Mietverhaeltnis", id, { mieter: daten.mieter.map((m) => m.name) });
     return tx.mietverhaeltnis.findUniqueOrThrow({ where: { id } });

@@ -1,6 +1,10 @@
 // Abrechnungen: Summen und Ergebnis als Vorschlag aus Posten und Vorauszahlungen (Entwurf Abschnitt 5).
 // Reine Funktionen; die vorgeschlagenen Werte bleiben überschreibbar.
 
+import type { Anpassung } from "./mietkonto/forderungen";
+import type { Stufe } from "./mietkonto/stufen";
+import { vorauszahlungenSoll } from "./mietkonto/vorauszahlungen";
+
 export type AbrechnungsArt = "HAUSGELD" | "NEBENKOSTEN";
 
 export interface PostenBetrag {
@@ -135,34 +139,25 @@ export function pruefeCo2Anteil(
   return null;
 }
 
-const monatsErster = (jahr: number, monat: number) => Date.UTC(jahr, monat, 1);
-
 /**
- * Nebenkosten-Vorauszahlungen eines Mietverhältnisses im Abrechnungszeitraum: monatlicher Betrag mal
- * Zahl der Monate, deren Erster im Zeitraum liegt und an dem das Mietverhältnis läuft
- * (ohne vereinbarte Vorauszahlung 0).
+ * Soll der Nebenkosten-Vorauszahlungen eines Mietverhältnisses im Abrechnungszeitraum (Paket „mietkonto“): aus den
+ * Mietstufen, taggenau (Regeln in `src/lib/mietkonto/vorauszahlungen.ts`). Ohne Stufen gilt die gespeicherte
+ * Vorauszahlung ab Mietbeginn (ohne vereinbarte Vorauszahlung 0).
  */
 export function vorauszahlungenVorschlag(
-  mv: { beginn: Date; ende: Date | null; nebenkostenVorauszahlungCent: number | null },
+  mv: {
+    beginn: Date;
+    ende: Date | null;
+    nebenkostenVorauszahlungCent: number | null;
+    mietstufen?: readonly Stufe[];
+    mietkontoAnpassungen?: readonly Pick<Anpassung, "monat" | "nebenkostenVorauszahlungCent">[];
+  },
   zeitraum: { von: Date; bis: Date },
 ): number {
-  if (!mv.nebenkostenVorauszahlungCent) return 0;
-  let monate = 0;
-  let jahr = zeitraum.von.getUTCFullYear();
-  let monat = zeitraum.von.getUTCMonth();
-  if (zeitraum.von.getUTCDate() !== 1) monat += 1;
-  for (let i = 0; i < 1200; i++) {
-    const erster = monatsErster(jahr, monat);
-    if (erster > zeitraum.bis.getTime()) break;
-    const laeuft = mv.beginn.getTime() <= erster && (mv.ende === null || mv.ende.getTime() >= erster);
-    if (laeuft) monate++;
-    monat++;
-    if (monat > 11) {
-      monat = 0;
-      jahr++;
-    }
-  }
-  return monate * mv.nebenkostenVorauszahlungCent;
+  const stufen = mv.mietstufen?.length
+    ? mv.mietstufen
+    : [{ gueltigAb: mv.beginn, kaltmieteCent: 0, nebenkostenVorauszahlungCent: mv.nebenkostenVorauszahlungCent }];
+  return vorauszahlungenSoll(mv, stufen, mv.mietkontoAnpassungen ?? [], zeitraum);
 }
 
 /** Zeitraum eines Kalenderjahrs. */

@@ -94,6 +94,7 @@ export async function holeMeinMietverhaeltnis(akteur: Akteur, mietverhaeltnisId:
       kaltmieteCent: true,
       nebenkostenVorauszahlungCent: true,
       kautionCent: true,
+      mietkontoFuerMieter: true,
       wohnung: { select: WOHNUNG_AUSWAHL },
       mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
     },

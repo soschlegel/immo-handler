@@ -22,6 +22,7 @@ import { finanzAuswahl } from "./finanz-auswahl";
 import { legeGrundsteuerAn, listeGrundsteuer } from "./grundsteuer";
 import { legeKontaktAn } from "./kontakte";
 import { legeMietverhaeltnisAn, listeMietverhaeltnisse } from "./mietverhaeltnisse";
+import { holeMietkonto, listeMietrueckstaende, mietkontenKurz } from "./mietkonto";
 import { ladeSteuerReport } from "./steuer-report";
 import { suche } from "./suche";
 import { admin, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
@@ -141,6 +142,11 @@ describe.skipIf(!hatTestDatenbank)("Kaufkandidaten bleiben aus den Auswertungen 
     // Paket „kauf3“: Bestand im Kaufrechner („Mit diesem Kauf“) ohne Kandidaten; Unterlagenliste nur Kandidaten
     expect(await holeBestandSummen(viewer)).toMatchObject({ kaltmieteMonatCent: 70_000, restschuldCent: 10_000_000, einheiten: 1, darlehen: 1 });
     expect((await listeUnterlagenlisten(viewer)).eintraege.map((e) => e.id)).toEqual([kandidat.objekt.id]);
+
+    // Paket „mietkonto“: Kaufkandidaten haben kein Mietkonto und keine Mietrückstände
+    expect((await listeMietrueckstaende(viewer)).map((r) => r.id)).toEqual([bestand.mv.id]);
+    expect([...(await mietkontenKurz(viewer, [bestand.mv.id, kandidat.mv.id, verworfen.mv.id])).keys()]).toEqual([bestand.mv.id]);
+    expect((await holeMietkonto(viewer, kandidat.mv.id)).konto).toBeNull();
 
     // Die Suche findet Kandidaten, gekennzeichnet
     const treffer = (await suche(viewer, { q: "Kandidat" })).gruppen.find((g) => g.quelle === "wohnobjekte")?.treffer ?? [];

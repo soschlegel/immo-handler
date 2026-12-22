@@ -96,6 +96,11 @@ export async function bauePruefbestand(admin: Akteur) {
     kontaktMv: await kontakte.legeKontaktAn(admin, { rolle: "BUERGE", name: `Bürge ${MARKE}`, mietverhaeltnisId: mv2.id }),
     hausgeld: await abrechnungen.legeAbrechnungAn(admin, w2.id, { art: "HAUSGELD", jahr: 2024, notiz: MARKE }),
     nebenkosten: await abrechnungen.legeAbrechnungAn(admin, w2.id, { art: "NEBENKOSTEN", jahr: 2024, mietverhaeltnisId: mv2.id }),
+    // Paket „mietkonto“
+    stufe: await db.mietstufe.findFirstOrThrow({ where: { mietverhaeltnisId: mv2.id } }),
+    anpassung: await db.mietkontoAnpassung.create({
+      data: { mietverhaeltnisId: mv2.id, monat: new Date("2024-03-01"), kaltmieteCent: 0, nebenkostenVorauszahlungCent: 0, grund: MARKE },
+    }),
     dokW2: await dokumente.legeDokumentAn(admin, { kategorie: "RECHNUNG", wohnungId: w2.id, titel: `Rechnung ${MARKE}` }, datei("f1.txt", `${MARKE} Inhalt`)),
     dokO2: await dokumente.legeDokumentAn(admin, { kategorie: "SONSTIGES", wohnobjektId: o2.id, titel: `Objektdokument ${MARKE}` }, datei("f2.txt", MARKE)),
     dokMv: await dokumente.legeDokumentAn(admin, { kategorie: "KORRESPONDENZ", mietverhaeltnisId: mv2.id, titel: `Brief ${MARKE}` }, datei("f3.txt", MARKE)),
@@ -196,7 +201,7 @@ export function fremdesIn(antwort: unknown, fremdeIds: Set<string>): string[] {
 /** Fingerabdruck des Bestands (Zeilen und Versionen), um „keine Änderung“ zu prüfen. */
 export async function fingerabdruck(): Promise<string> {
   const zeilen = await db.$queryRawUnsafe<{ t: string; n: bigint; v: bigint | null }[]>(
-    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario", "Auslesevorschlag", "BauteilZustand", "Besichtigung", "Unterlage", "UnterlagenHinweis", "RichtwertAnpassung"]
+    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario", "Auslesevorschlag", "BauteilZustand", "Besichtigung", "Unterlage", "UnterlagenHinweis", "RichtwertAnpassung", "Mietstufe", "MietkontoAnpassung"]
       .map((t) => `SELECT '${t}' AS t, count(*) AS n, sum(version) AS v FROM "${t}"`)
       .join(" UNION ALL "),
   );

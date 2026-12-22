@@ -404,12 +404,19 @@ model Mietverhaeltnis {
   nebenkostenVorauszahlungCent Int?
   kautionCent                  Int?
   notiz                        String?
+  /// Paket „mietkonto“: Konto geführt ab (Altbestand; leer = ab Mietbeginn), Anfangssaldo (positiv = Rückstand)
+  kontoAb                      DateTime? @db.Date
+  kontoAnfangssaldoCent        Int       @default(0)
+  /// Mietkonto im Mieterbereich sichtbar (nur ein Mensch über die Web-Sitzung)
+  mietkontoFuerMieter          Boolean   @default(false)
   version                      Int       @default(1)
   erstelltAm                   DateTime  @default(now())
   geaendertAm                  DateTime  @updatedAt
 
   wohnung      Wohnung      @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
   mieter       Mieter[]
+  mietstufen   Mietstufe[]
+  mietkontoAnpassungen MietkontoAnpassung[]
   uebergabeprotokolle Uebergabeprotokoll[]
   abrechnungen Abrechnung[]
   dokumente    Dokument[]
@@ -422,6 +429,53 @@ model Mietverhaeltnis {
 
   @@index([wohnungId, beginn])
   @@index([ende])
+}
+
+enum MietstufeGrund {
+  VEREINBARUNG
+  MIETSPIEGEL
+  INDEX
+  STAFFEL
+  MODERNISIERUNG
+  SONSTIGES
+}
+
+/// Mietstufe (Paket „mietkonto“): Kaltmiete und Vorauszahlung gelten ab `gueltigAb` bis zur nächsten Stufe. Die erste
+/// Stufe beginnt mit dem Mietverhältnis. `Mietverhaeltnis.kaltmieteCent`/`nebenkostenVorauszahlungCent` sind die heute
+/// gültige Stufe (nachgeführt in `src/server/dienste/mietstufen.ts`). Beträge ≥ 0 (CHECK).
+model Mietstufe {
+  id                           String         @id @default(cuid())
+  mietverhaeltnisId            String
+  gueltigAb                    DateTime       @db.Date
+  kaltmieteCent                Int
+  nebenkostenVorauszahlungCent Int?
+  grund                        MietstufeGrund @default(VEREINBARUNG)
+  notiz                        String?
+  version                      Int            @default(1)
+  erstelltAm                   DateTime       @default(now())
+  geaendertAm                  DateTime       @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+
+  @@unique([mietverhaeltnisId, gueltigAb])
+}
+
+/// Abweichender Betrag eines Monats im Mietkonto (Paket „mietkonto“), z. B. Mietminderung. `monat` = Monatserster
+/// (CHECK), Beträge ≥ 0 (CHECK).
+model MietkontoAnpassung {
+  id                           String   @id @default(cuid())
+  mietverhaeltnisId            String
+  monat                        DateTime @db.Date
+  kaltmieteCent                Int
+  nebenkostenVorauszahlungCent Int
+  grund                        String
+  version                      Int      @default(1)
+  erstelltAm                   DateTime @default(now())
+  geaendertAm                  DateTime @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+
+  @@unique([mietverhaeltnisId, monat])
 }
 
 /// Zeitraum, in dem der Eigentümer die Einheit selbst nutzt (Paket „Häuser“). Überschneidet sich weder mit
@@ -589,6 +643,9 @@ model Abrechnung {
   co2AnteilVermieterProzent Decimal? @db.Decimal(5, 2)
   /// Anteil des Vermieters an den CO2-Kosten; bei NEBENKOSTEN vom Ergebnis abgezogen
   co2AnteilVermieterCent Int?
+  /// Paket „mietkonto“: Versand an den Mieter und Fälligkeit des Ergebnisses (leer = Versand + 30 Tage)
+  versendetAm           DateTime?         @db.Date
+  ergebnisFaelligAm     DateTime?         @db.Date
   notiz                 String?
   version               Int               @default(1)
   erstelltAm            DateTime          @default(now())

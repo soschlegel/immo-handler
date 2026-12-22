@@ -58,6 +58,11 @@ import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mi
 import * as mietvertraege from "./mietvertraege";
 import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
+import * as mietstufen from "./mietstufen";
+import * as mietkonto from "./mietkonto";
+import * as mietkontoSchreiben from "./mietkonto-schreiben";
+import * as mietkontoAltbestand from "./mietkonto-altbestand";
+import * as abrechnungVersand from "./abrechnung-versand";
 import * as nutzer from "./nutzer";
 import * as steuerReport from "./steuer-report";
 import * as selbstnutzungen from "./selbstnutzungen";
@@ -84,7 +89,7 @@ type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
 /** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
 const SCHREIBEND =
-  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe)/;
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse)/;
 
 describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
   const n = mitNutzern();
@@ -107,6 +112,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       datum: "2024-02-01",
     });
     const buchungDaten = { art: "EINNAHME", kategorie: "MIETE", betrag: "1", datum: "2024-01-01" };
+    const stufe = await db.mietstufe.findFirstOrThrow({ where: { mietverhaeltnisId: b.mvA.id } });
+    const anpassung = await db.mietkontoAnpassung.create({
+      data: { mietverhaeltnisId: b.mvA.id, monat: new Date("2024-02-01"), kaltmieteCent: 0, nebenkostenVorauszahlungCent: 0, grund: "Test" },
+    });
     const au = await aufgaben.legeAufgabeAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, titel: "Aufgabe A" });
     const ve = await vertraege.legeVertragAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, kategorie: "WARTUNG", name: "Vertrag A" });
     const za = await zaehler.legeZaehlerAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, art: "STROM", nummer: "Z-A" });
@@ -179,6 +188,25 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["aendereMietverhaeltnis", (a) => mietverhaeltnisse.aendereMietverhaeltnis(a, b.mvA.id, 1, {})],
       ["beendeMietverhaeltnis", (a) => mietverhaeltnisse.beendeMietverhaeltnis(a, b.mvA.id, 1, { ende: "2025-01-01" })],
       ["loescheMietverhaeltnis", (a) => mietverhaeltnisse.loescheMietverhaeltnis(a, b.mvB.id)],
+      // Paket „mietkonto“
+      ["listeMietstufen", (a) => mietstufen.listeMietstufen(a, b.mvA.id)],
+      ["holeMietstufe", (a) => mietstufen.holeMietstufe(a, stufe.id)],
+      ["legeMietstufeAn", (a) => mietstufen.legeMietstufeAn(a, b.mvA.id, { gueltigAb: "2030-01-01", kaltmiete: "900" })],
+      ["aendereMietstufe", (a) => mietstufen.aendereMietstufe(a, stufe.id, 1, { gueltigAb: "2024-01-01", kaltmiete: "900" })],
+      ["loescheMietstufe", (a) => mietstufen.loescheMietstufe(a, stufe.id)],
+      ["holeMietkonto", (a) => mietkonto.holeMietkonto(a, b.mvA.id)],
+      ["mietkontenKurz", (a) => mietkonto.mietkontenKurz(a, [b.mvA.id])],
+      ["listeMietrueckstaende", (a) => mietkonto.listeMietrueckstaende(a)],
+      ["holeMietkontoEinstellungen", (a) => mietkonto.holeMietkontoEinstellungen(a)],
+      ["setzeSchonfrist", (a) => mietkonto.setzeSchonfrist(a, { schonfristTage: "3" })],
+      ["erfasseMietzahlung", (a) => mietkontoSchreiben.erfasseMietzahlung(a, b.mvA.id, { datum: "2024-01-01", betrag: "100" })],
+      ["legeMonatsAnpassungAn", (a) => mietkontoSchreiben.legeMonatsAnpassungAn(a, b.mvA.id, { monat: "2024-03", kaltmiete: "0", nebenkostenVorauszahlung: "0", grund: "x" })],
+      ["aendereMonatsAnpassung", (a) => mietkontoSchreiben.aendereMonatsAnpassung(a, anpassung.id, 1, { monat: "2024-02", kaltmiete: "0", nebenkostenVorauszahlung: "0", grund: "x" })],
+      ["loescheMonatsAnpassung", (a) => mietkontoSchreiben.loescheMonatsAnpassung(a, anpassung.id)],
+      ["vorschauKontoAb", (a) => mietkontoAltbestand.vorschauKontoAb(a, b.mvA.id, { kontoAb: "2024-06-01" })],
+      ["setzeKontoAb", (a) => mietkontoAltbestand.setzeKontoAb(a, b.mvA.id, 1, { kontoAb: "2024-06-01" })],
+      ["setzeMietkontoFuerMieter", (a) => mietkontoAltbestand.setzeMietkontoFuerMieter(a, b.mvA.id, 1, true)],
+      ["setzeAbrechnungsVersand", (a) => abrechnungVersand.setzeAbrechnungsVersand(a, nk.id, 1, { versendetAm: "2025-01-01" })],
       ["listeKontakte", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: b.objekt.id })],
       ["holeKontakt", (a) => kontakte.holeKontakt(a, kontakt.id)],
       ["legeKontaktAn", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.objekt.id })],
@@ -528,6 +556,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "uebergabe-gemeinsam.ts": "Hilfen innerhalb der Übergabe-Dienste (Sperre, Entwurf, Aufräumen), die vorher den Zugriff prüfen",
   "mieterportal.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal.db.test.ts",
   "mieterportal-uebergaben.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal.db.test.ts",
+  "mieterportal-mietkonto.ts": "Mieterportal: für Mieter bestimmt (nur eigenes, nur mit Freigabe), Test mietkonto.db.test.ts",
   "konto.ts": "eigenes Konto (Passwort, zweiter Faktor) – auch für Mieter erlaubt, Tests in mieter-zweiter-faktor.db.test.ts",
 };
 
@@ -536,6 +565,9 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "belege.ts:exportUmfang": "reine Rechnung über eine bereits geladene (geprüfte) Mappe",
   "auslesevorschlaege.ts:legeKiVorschlagAn": "Transaktionshilfe der geprüften KI-Anstöße (starteKi, Sanierung/WEG-Prüfung)",
   "belegung.ts:pruefeBelegung": "Transaktionshilfe der geprüften Dienste (Mietverhältnisse, Selbstnutzungen)",
+  "mietstufen.ts:fuehreMieteNach": "Transaktionshilfe der geprüften Dienste (Stufen, Mietverhältnis): Felder = heute gültige Stufe",
+  "mietstufen.ts:fuehreAlleMietenNach": "Worker (Stufen ab heute nachführen), kein Akteur; AuditLog als SYSTEM",
+  "mietstufen.ts:gleicheStufenMitMietverhaeltnisAb": "Transaktionshilfe von legeMietverhaeltnisAn/aendereMietverhaeltnis (bereits geprüft)",
   "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt erst den Akteur",
   "api-keys.ts:akteurAusApiKeyId": "Einlösen einer Upload-Adresse: erzeugt erst den Akteur aus dem Key der Anforderung",

@@ -57,6 +57,12 @@ import * as kontakte from "./kontakte";
 import * as mailBereinigung from "./mail-bereinigung";
 import * as mieterportal from "./mieterportal";
 import * as mieterportalUebergaben from "./mieterportal-uebergaben";
+import * as mieterportalMietkonto from "./mieterportal-mietkonto";
+import * as mietstufen from "./mietstufen";
+import * as mietkonto from "./mietkonto";
+import * as mietkontoSchreiben from "./mietkonto-schreiben";
+import * as mietkontoAltbestand from "./mietkonto-altbestand";
+import * as abrechnungVersand from "./abrechnung-versand";
 import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietvertraege from "./mietvertraege";
@@ -178,6 +184,23 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["aendereMietverhaeltnis", (a) => mietverhaeltnisse.aendereMietverhaeltnis(a, f.mv2.id, 1, { beginn: "2024-01-01", kaltmiete: "1", mieter: [{ name: "X" }] })],
     ["beendeMietverhaeltnis", (a) => mietverhaeltnisse.beendeMietverhaeltnis(a, f.mv2.id, 1, { ende: "2025-01-01" })],
     ["loescheMietverhaeltnis", (a) => mietverhaeltnisse.loescheMietverhaeltnis(a, f.mv2.id)],
+    // Paket „mietkonto“
+    ["listeMietstufen", (a) => mietstufen.listeMietstufen(a, f.mv2.id)],
+    ["holeMietstufe", (a) => mietstufen.holeMietstufe(a, f.stufe.id)],
+    ["legeMietstufeAn", (a) => mietstufen.legeMietstufeAn(a, f.mv2.id, { gueltigAb: "2030-01-01", kaltmiete: "1" })],
+    ["aendereMietstufe", (a) => mietstufen.aendereMietstufe(a, f.stufe.id, 1, { gueltigAb: "2024-01-01", kaltmiete: "1" })],
+    ["loescheMietstufe", (a) => mietstufen.loescheMietstufe(a, f.stufe.id)],
+    ["holeMietkonto", (a) => mietkonto.holeMietkonto(a, f.mv2.id)],
+    ["setzeSchonfrist (nur ADMIN)", (a) => mietkonto.setzeSchonfrist(a, { schonfristTage: "3" })],
+    ["erfasseMietzahlung", (a) => mietkontoSchreiben.erfasseMietzahlung(a, f.mv2.id, { datum: "2024-05-01", betrag: "1" })],
+    ["legeMonatsAnpassungAn", (a) => mietkontoSchreiben.legeMonatsAnpassungAn(a, f.mv2.id, { monat: "2024-05", kaltmiete: "0", nebenkostenVorauszahlung: "0", grund: "x" })],
+    ["aendereMonatsAnpassung", (a) => mietkontoSchreiben.aendereMonatsAnpassung(a, f.anpassung.id, 1, { monat: "2024-03", kaltmiete: "1", nebenkostenVorauszahlung: "0", grund: "x" })],
+    ["loescheMonatsAnpassung", (a) => mietkontoSchreiben.loescheMonatsAnpassung(a, f.anpassung.id)],
+    ["vorschauKontoAb", (a) => mietkontoAltbestand.vorschauKontoAb(a, f.mv2.id, { kontoAb: "2024-06-01" })],
+    ["setzeKontoAb", (a) => mietkontoAltbestand.setzeKontoAb(a, f.mv2.id, 1, { kontoAb: "2024-06-01" })],
+    ["setzeMietkontoFuerMieter", (a) => mietkontoAltbestand.setzeMietkontoFuerMieter(a, f.mv2.id, 1, true)],
+    ["setzeAbrechnungsVersand", (a) => abrechnungVersand.setzeAbrechnungsVersand(a, f.nebenkosten.id, 1, { versendetAm: "2025-01-01" })],
+    ["holeMeinMietkonto", (a) => mieterportalMietkonto.holeMeinMietkonto(a, f.mv2.id)],
     ["listeKontakte", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: f.o2.id })],
     ["holeKontakt", (a) => kontakte.holeKontakt(a, f.kontaktMv.id)],
     ["legeKontaktAn", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: f.o2.id })],
@@ -410,6 +433,9 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeWohnungenMitMietern", (a) => wohnungen.listeWohnungenMitMietern(a)],
     ["holeWohnung (eigene Einheit in der Hülle)", (a) => wohnungen.holeWohnung(a, e.w3a.id)],
     ["listeSelbstnutzungen", (a) => selbstnutzungen.listeSelbstnutzungen(a)],
+    ["listeMietrueckstaende", (a) => mietkonto.listeMietrueckstaende(a)],
+    ["mietkontenKurz (fremde Ids: leer)", (a) => mietkonto.mietkontenKurz(a, [b.fremd.mv2.id, b.eigen.mv1.id]).then((m) => [...m])],
+    ["holeMietkontoEinstellungen", (a) => mietkonto.holeMietkontoEinstellungen(a)],
     ["listeSelbstnutzungen (fremde Einheit: leer)", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.fremd.w3b.id })],
     ["listeMietverhaeltnisse", (a) => mietverhaeltnisse.listeMietverhaeltnisse(a)],
     ["listeKontakte (Hülle)", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: e.o3.id })],
@@ -562,6 +588,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "belege.ts:exportUmfang": "reine Rechnung über eine bereits geladene (geprüfte) Mappe",
   "belegung.ts:pruefeBelegung": "Transaktionshilfe nach der Bereichsprüfung (Mietverhältnisse, Selbstnutzungen)",
+  "mietstufen.ts:fuehreMieteNach": "Transaktionshilfe nach der Bereichsprüfung (Stufen, Mietverhältnis)",
+  "mietstufen.ts:fuehreAlleMietenNach": "Worker, kein Akteur (SYSTEM)",
+  "mietstufen.ts:gleicheStufenMitMietverhaeltnisAb": "Transaktionshilfe von legeMietverhaeltnisAn/aendereMietverhaeltnis (geprüft)",
   "abrechnungs-posten.ts:gleichePostenAb": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
   "api-keys.ts:legeApiKeyAn": "eigener Key ohne Ort; der Key erbt die Einschränkung (Test in sicht-positiv.db.test.ts)",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt den Akteur (Einschränkung aus der Einladung, Test sicht-positiv)",
