@@ -16,7 +16,7 @@ import { eigentuemerFuerNeuesObjekt, ladeSicht, szenarioBedingung, undBereich, v
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { eigentuemerWahl, gibEigentum } from "@/server/eigentum/neues-objekt";
-import { ladeRahmenDaten } from "@/server/kaufrechner/rahmen";
+import { ladeRahmenDatenFuer } from "@/server/kaufrechner/rahmen";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { dezimalOpt, euroOpt, optText, wohnobjektSchema } from "./schemata";
 
@@ -107,21 +107,29 @@ export async function listeKaufkandidaten(akteur: Akteur, filter: Exclude<Status
     select: { id: true, version: true, name: true, strasse: true, plz: true, ort: true, status: true, angebotspreisCent: true, anzeigeUrl: true, notiz: true, geaendertAm: true },
   });
   const stichtag = heute();
-  return Promise.all(
-    liste.map(async (o) => {
-      const [r, haupt] = await Promise.all([
-        ladeRahmenDaten(db, o.id),
-        db.szenario.findFirst({ where: { wohnobjektId: o.id, hauptszenario: true }, select: { id: true, name: true, nutzung: true, eingaben: true } }),
-      ]);
-      const ergebnis = haupt ? rechneSzenario(leseEingaben(haupt.eingaben), haupt.nutzung, r.rahmen, stichtag) : null;
-      return {
-        ...o,
-        wohnflaecheHundertstelQm: r.rahmen.wohnflaecheHundertstelQm,
-        hauptszenario: haupt ? { id: haupt.id, name: haupt.name, nutzung: haupt.nutzung } : null,
-        ergebnis,
-      };
+  // Rahmen und Hauptszenarien für alle Objekte der Liste in je einer Abfrage
+  const ids = liste.map((o) => o.id);
+  const [rahmen, hauptszenarien] = await Promise.all([
+    ladeRahmenDatenFuer(db, ids),
+    db.szenario.findMany({
+      where: { wohnobjektId: { in: ids }, hauptszenario: true },
+      orderBy: { id: "asc" },
+      select: { id: true, wohnobjektId: true, name: true, nutzung: true, eingaben: true },
     }),
-  );
+  ]);
+  const hauptJe = new Map<string, (typeof hauptszenarien)[number]>();
+  for (const h of hauptszenarien) if (!hauptJe.has(h.wohnobjektId)) hauptJe.set(h.wohnobjektId, h);
+  return liste.map((o) => {
+    const r = rahmen.get(o.id)!;
+    const haupt = hauptJe.get(o.id);
+    const ergebnis = haupt ? rechneSzenario(leseEingaben(haupt.eingaben), haupt.nutzung, r.rahmen, stichtag) : null;
+    return {
+      ...o,
+      wohnflaecheHundertstelQm: r.rahmen.wohnflaecheHundertstelQm,
+      hauptszenario: haupt ? { id: haupt.id, name: haupt.name, nutzung: haupt.nutzung } : null,
+      ergebnis,
+    };
+  });
 }
 
 const statusSchema = z.object({
@@ -171,11 +179,11 @@ export async function ladeVergleich(akteur: Akteur, szenarioIds: readonly string
     include: { wohnobjekt: { select: { id: true, name: true, ort: true, status: true } } },
   });
   const stichtag = heute();
-  return Promise.all(
-    liste.map(async (s) => {
-      const r = await ladeRahmenDaten(db, s.wohnobjektId);
-      const eingaben = leseEingaben(s.eingaben);
-      return { szenario: { id: s.id, name: s.name, nutzung: s.nutzung, hauptszenario: s.hauptszenario }, objekt: s.wohnobjekt, eingaben, ergebnis: rechneSzenario(eingaben, s.nutzung, r.rahmen, stichtag) };
-    }),
-  );
+  // Rahmen je Objekt nur einmal (mehrere Szenarien desselben Objekts teilen ihn)
+  const rahmen = await ladeRahmenDatenFuer(db, liste.map((s) => s.wohnobjektId));
+  return liste.map((s) => {
+    const r = rahmen.get(s.wohnobjektId)!;
+    const eingaben = leseEingaben(s.eingaben);
+    return { szenario: { id: s.id, name: s.name, nutzung: s.nutzung, hauptszenario: s.hauptszenario }, objekt: s.wohnobjekt, eingaben, ergebnis: rechneSzenario(eingaben, s.nutzung, r.rahmen, stichtag) };
+  });
 }

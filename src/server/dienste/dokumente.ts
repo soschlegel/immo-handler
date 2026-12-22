@@ -43,6 +43,8 @@ import { dokumentAendernSchema, dokumentSchema, type KATEGORIEN } from "./dokume
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 
 const UNBEKANNT = "Dieses Dokument gibt es nicht.";
+/** Große Felder, die beim Ändern und Löschen nicht gebraucht werden. */
+const OHNE_GROSSE_FELDER = { text: true, kiErgebnis: true } as const;
 const MELDUNG_ORT = "Bitte genau einen Ort angeben (Wohnobjekt, Wohnung, Mietverhältnis oder Abrechnung).";
 export const MELDUNG_FREIGABE_NUR_MENSCH =
   "Die Freigabe für Mieter ändert nur ein Mensch in der Web-Oberfläche, nicht ein API-Key oder Assistent.";
@@ -217,6 +219,15 @@ export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFi
     db.dokument.count({ where }),
   ]);
   return { eintraege, gesamt };
+}
+
+/** Nur Titel, Kategorie, Datum und Notiz (Rechte wie Lesen), z. B. zum Ergänzen einer Änderung über REST/MCP. */
+export async function holeDokumentAngaben(akteur: Akteur, id: string) {
+  verlangeLesen(akteur);
+  await verlangeDokumentImBereich(akteur, id, "lesen");
+  const dok = await db.dokument.findUnique({ where: { id }, select: { titel: true, kategorie: true, datum: true, notiz: true } });
+  if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
+  return dok;
 }
 
 /** Dokument mit Ort (für Brotkrumen und Links) und der letzten Fehlermeldung der KI-Auswertung. */
@@ -394,7 +405,8 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
   await verlangeDokumentImBereich(akteur, id, "aendern");
   if (ort) await verlangeZielOrt(akteur, ort);
   return db.$transaction(async (tx) => {
-    const alt = await tx.dokument.findUnique({ where: { id } });
+    // Ohne die großen Felder (ausgelesener Text, KI-Ergebnis): gebraucht werden Ort, Typ, Freigabe und Rolle.
+    const alt = await tx.dokument.findUnique({ where: { id }, omit: OHNE_GROSSE_FELDER });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     const typFehler = kategorieTypFehler(daten.kategorie, alt.mimeTyp);
     if (typFehler) throw new EingabeFehler({ kategorie: typFehler });
@@ -411,7 +423,7 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
       where: { id, version },
       data: { ...daten, abrechnungsRolle, fuerMieter, ...(ort ? ortFelder(ort) : {}), version: { increment: 1 } },
     });
-    await pruefeAktualisiert(count, () => tx.dokument.findUnique({ where: { id } }), UNBEKANNT);
+    await pruefeAktualisiert(count, () => tx.dokument.findUnique({ where: { id }, select: { id: true } }), UNBEKANNT);
     // Herkunft von Posten gilt nur innerhalb derselben Abrechnung.
     if (umgehaengt && alt.abrechnungId) {
       await tx.abrechnungsposten.updateMany({ where: { dokumentId: id }, data: { dokumentId: null } });
@@ -450,7 +462,7 @@ export async function raeumeDateiAuf(hash: string): Promise<boolean> {
  * Liefert das gelöschte Dokument (null, wenn es nicht existiert); die Datei räumt der Aufrufer danach mit `raeumeDateiAuf` auf.
  */
 export async function loescheDokumentInTx(tx: Tx, akteur: Akteur, id: string, herkunft?: Record<string, string>) {
-  const dok = await tx.dokument.findUnique({ where: { id } });
+  const dok = await tx.dokument.findUnique({ where: { id }, omit: OHNE_GROSSE_FELDER });
   if (!dok) return null;
   await tx.dokument.delete({ where: { id } });
   await tx.job.deleteMany({

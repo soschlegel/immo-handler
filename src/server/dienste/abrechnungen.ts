@@ -98,7 +98,7 @@ export async function holeAbrechnung(akteur: Akteur, id: string) {
         include: { dokument: { select: { id: true, titel: true } }, grundsteuer: { select: { jahr: true } } },
       },
       dokumente: {
-        select: { id: true, titel: true, kiStatus: true, kiErgebnis: true, kiZusammenfassung: true, abrechnungsRolle: true },
+        select: { id: true, titel: true, kiStatus: true, kiZusammenfassung: true, abrechnungsRolle: true },
         orderBy: { erstelltAm: "desc" },
       },
     },

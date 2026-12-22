@@ -100,16 +100,43 @@ export interface AuditSeite {
   };
 }
 
+/**
+ * Auswahl für die Filter (vorkommende Objektarten und Aktionen): zwei `distinct` über die ganze Tabelle sind teuer und
+ * ändern sich selten – je Prozess 5 Minuten gemerkt. Neue Arten erscheinen darum mit bis zu 5 Minuten Verzug im Filter.
+ */
+const AUSWAHL_MERKEN_MS = 5 * 60 * 1000;
+let auswahlGemerkt: { bis: number; werte: Promise<{ objektArten: string[]; aktionen: string[] }> } | null = null;
+
+function filterAuswahl(): Promise<{ objektArten: string[]; aktionen: string[] }> {
+  const jetzt = Date.now();
+  if (auswahlGemerkt && jetzt < auswahlGemerkt.bis) return auswahlGemerkt.werte;
+  const werte = Promise.all([
+    db.auditLog.findMany({ distinct: ["objektArt"], select: { objektArt: true }, orderBy: { objektArt: "asc" } }),
+    db.auditLog.findMany({ distinct: ["aktion"], select: { aktion: true }, orderBy: { aktion: "asc" } }),
+  ]).then(([arten, aktionen]) => ({ objektArten: arten.map((a) => a.objektArt), aktionen: aktionen.map((a) => a.aktion) }));
+  const eintrag = { bis: jetzt + AUSWAHL_MERKEN_MS, werte };
+  auswahlGemerkt = eintrag;
+  // Fehlgeschlagen: nicht merken
+  werte.catch(() => {
+    if (auswahlGemerkt === eintrag) auswahlGemerkt = null;
+  });
+  return werte;
+}
+
+/** Nur für Tests: gemerkte Auswahl vergessen. */
+export function vergissFilterAuswahl(): void {
+  auswahlGemerkt = null;
+}
+
 /** Neueste zuerst, 50 je Seite; Filter aus den Suchparametern (`von`, `bis`, `person`, `kanal`, `objektArt`, `aktion`, `seite`). */
 export async function listeAuditLog(akteur: Akteur, parameter: Suchparameter): Promise<AuditSeite> {
   verlangeVerwalten(akteur);
   const filter = leseAuditFilter(parameter);
   const where = auditBedingung(filter);
-  const [gesamt, nutzer, arten, aktionen] = await Promise.all([
+  const [gesamt, nutzer, auswahl] = await Promise.all([
     db.auditLog.count({ where }),
     db.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { email: "asc" } }),
-    db.auditLog.findMany({ distinct: ["objektArt"], select: { objektArt: true }, orderBy: { objektArt: "asc" } }),
-    db.auditLog.findMany({ distinct: ["aktion"], select: { aktion: true }, orderBy: { aktion: "asc" } }),
+    filterAuswahl(),
   ]);
   const seiten = Math.max(1, Math.ceil(gesamt / AUDIT_SEITENGROESSE));
   const seite = Math.min(filter.seite, seiten);
@@ -148,8 +175,8 @@ export async function listeAuditLog(akteur: Akteur, parameter: Suchparameter): P
     })),
     optionen: {
       personen: nutzer.map((n) => ({ id: n.id, anzeige: anzeige.get(n.id)! })),
-      objektArten: arten.map((a) => a.objektArt),
-      aktionen: aktionen.map((a) => a.aktion),
+      objektArten: auswahl.objektArten,
+      aktionen: auswahl.aktionen,
     },
   };
 }

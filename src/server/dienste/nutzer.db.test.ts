@@ -8,7 +8,7 @@ import { freischaltungFuer } from "@/server/anmeldung/abgleich";
 import { db } from "@/server/db";
 import { ADMIN_EMAIL, mitNutzern, neuerKey } from "@/server/schnittstellen/test-hilfe";
 import { pruefeApiKey } from "./api-keys";
-import { listeAuditLog } from "./audit-ansicht";
+import { listeAuditLog, vergissFilterAuswahl } from "./audit-ansicht";
 import { legeWohnobjektAn, loescheWohnobjekt } from "./wohnobjekte";
 import { aendereRolle, ladeEin, listePersonen, sperreAus } from "./nutzer";
 import { MELDUNG_ADMIN_EMAILS, MELDUNG_SELBST_AUSSPERREN, MELDUNG_SELBST_HERABSTUFEN } from "./nutzer-regeln";
@@ -234,6 +234,7 @@ describe.skipIf(!hatTestDatenbank)("AuditLog-Ansicht (Datenbank)", () => {
     expect(await zaehle({ bis: "2026-12-01" })).toBe(4);
     expect(await zaehle({ von: "2026-12-11" })).toBe(0);
 
+    vergissFilterAuswahl(); // die Auswahl ist je Prozess 5 Minuten gemerkt
     const s = await listeAuditLog(n.admin.sitzung, {});
     expect(s.optionen.objektArten).toEqual(["Hausverwaltung", "Wohnobjekt"]);
     expect(s.optionen.aktionen).toEqual(["aendern", "anlegen"]);

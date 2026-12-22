@@ -113,7 +113,12 @@ async function vermieterKontakt(akteur: Akteur, wohnungId: string) {
 export async function holeExpose(akteur: Akteur, wohnungId: string) {
   verlangeLesen(akteur);
   await verlangeOrt(akteur, { wohnungId }, "lesen", UNBEKANNT);
-  const w = await ladeRoh(wohnungId);
+  return ansichtAus(akteur, await ladeRoh(wohnungId));
+}
+
+/** Ansicht aus der geladenen Einheit (Rechte prüft der Aufrufer). */
+async function ansichtAus(akteur: Akteur, w: Awaited<ReturnType<typeof ladeRoh>>) {
+  const wohnungId = w.id;
   const stichtag = heute();
   const e = w.expose;
   const angaben = e ? { ...e } : { ...EXPOSE_LEER, id: null, wohnungId, version: 0, erstelltAm: null, geaendertAm: null };
@@ -372,7 +377,7 @@ export async function erzeugeExposePdf(akteur: Akteur, wohnungId: string) {
   await verlangeOrt(akteur, { wohnungId }, "aendern", UNBEKANNT);
   const stichtag = heute();
   const w = await ladeRoh(wohnungId);
-  const ansicht = await holeExpose(akteur, wohnungId);
+  const ansicht = await ansichtAus(akteur, w); // Rechte oben geprüft (ändern schließt lesen ein); Einheit nur einmal laden
   let pdf: Buffer;
   try {
     pdf = await exposeAlsPdf(await pdfDaten(w, ansicht, stichtag));

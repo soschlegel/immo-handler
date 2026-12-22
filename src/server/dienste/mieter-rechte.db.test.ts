@@ -182,6 +182,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["loescheKontakt", (a) => kontakte.loescheKontakt(a, kontakt.id)],
       ["listeDokumente", (a) => dokumente.listeDokumente(a, eigene)],
       ["holeDokument", (a) => dokumente.holeDokument(a, "x")],
+      ["holeDokumentAngaben", (a) => dokumente.holeDokumentAngaben(a, "x")],
       ["legeDokumentAn", (a) => dokumente.legeDokumentAn(a, { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id }, datei)],
       ["aendereDokument", (a) => dokumente.aendereDokument(a, "x", 1, { titel: "x", kategorie: "SONSTIGES" })],
       ["loescheDokument", (a) => dokumente.loescheDokument(a, "x")],
@@ -529,6 +530,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "upload-adressen.ts:loeseUploadAdresseEin":
     "Einlösen per Token ohne Akteur; der Akteur wird aus dem Key der Anforderung neu aufgebaut, die Dienste prüfen erneut (Test upload-adressen.db.test.ts)",
   "anzeige-abruf.ts:setzeAnzeigeAbrufer": "nur für Tests (ersetzt den Abruf), kein Akteur",
+  "audit-ansicht.ts:vergissFilterAuswahl": "nur für Tests (vergisst die gemerkte Filterauswahl), kein Akteur",
   "dokumente.ts:sperreDatei": "Transaktionshilfe",
   "dokumente.ts:verlangeDokumentImBereich": "Bereichsprüfung (Paket „zugang“) innerhalb der geprüften Dienste",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",

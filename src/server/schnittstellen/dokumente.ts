@@ -15,6 +15,7 @@ import { KATEGORIEN } from "@/server/dienste/dokument-schemata";
 import {
   aendereDokument,
   holeDokument,
+  holeDokumentAngaben,
   KiNichtEingerichtetFehler,
   ladeDokumentDatei,
   legeDokumentAn,
@@ -279,7 +280,8 @@ export const dokumente: Art = {
       throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
     }
     const daten = pruefeEingabe(DOKUMENT_AENDERN_FELDER, eingabe);
-    const gespeichert = dokumentDetailAus(await holeDokument(a, id));
+    const g = await holeDokumentAngaben(a, id); // schlank: nur die ergänzten Felder, nicht das ganze Dokument samt Text
+    const gespeichert = { titel: g.titel, kategorie: g.kategorie, datum: g.datum ? datumZuEingabe(g.datum) : null, notiz: g.notiz };
     const alles = ergaenze(META_FELDER, gespeichert, daten);
     const neu = await mitAussenNamen(() => aendereDokument(a, id, baseVersion, alles));
     return dokumentDetailAus({ ...neu, kiFehler: neu.kiStatus === "FEHLER" ? neu.kiFehler : null });

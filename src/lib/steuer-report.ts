@@ -264,9 +264,23 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     .map((b) => ({ ...b, betragVollCent: b.betragCent, betragCent: gezaehltCent(b) }))
     .filter((b) => b.betragCent !== 0 || b.betragVollCent === 0);
 
+  // Buchungen einmal nach Ort gruppieren (Reihenfolge bleibt), statt je Einheit bzw. Objekt alle zu durchsuchen.
+  type Gezaehlt = (typeof gezaehlt)[number];
+  const jeWohnung = new Map<string, Gezaehlt[]>();
+  const jeObjekt = new Map<string, Gezaehlt[]>();
+  const zu = (m: Map<string, Gezaehlt[]>, k: string, b: Gezaehlt) => {
+    const l = m.get(k);
+    if (l) l.push(b);
+    else m.set(k, [b]);
+  };
+  for (const b of gezaehlt) {
+    if (b.wohnungId) zu(jeWohnung, b.wohnungId, b);
+    if (b.wohnobjektId) zu(jeObjekt, b.wohnobjektId, b);
+  }
+
   const wohnungen: Bereich[] = [];
   for (const w of e.wohnungen) {
-    const eigene = gezaehlt.filter((b) => b.wohnungId === w.id);
+    const eigene = jeWohnung.get(w.id) ?? [];
     const anteil = anteilJe.get(w.id) as JahresAnteil;
     const gs = anteil.tage > 0 ? grundsteuerJe.get(w.id) : undefined;
     if (eigene.length === 0 && gs === undefined) continue;
@@ -285,7 +299,7 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
 
   const objekte: Bereich[] = [];
   for (const o of e.objekte) {
-    const eigene = gezaehlt.filter((b) => b.wohnobjektId === o.id);
+    const eigene = jeObjekt.get(o.id) ?? [];
     if (eigene.length === 0) continue;
     const einzige = einzigeEinheit.get(o.id);
     const anteil = einzige ? (anteilJe.get(einzige.id) as JahresAnteil) : null;
