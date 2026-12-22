@@ -37,14 +37,24 @@ const LISTEN_FELDER = {
 } as const;
 
 
-export async function listeDokumente(akteur: Akteur, ort: Ort) {
+/**
+ * Dokumente genau eines Orts. Paket „steuer“ (Entscheidung des Eigentümers): Mit `mitSchreiben` an einem
+ * Mietverhältnis auch die Schreiben (Rolle „Anschreiben“) seiner Nebenkostenabrechnungen – dasselbe Dokument, keine
+ * Kopie; es bleibt an der Abrechnung (`anAbrechnung` nennt Id und Jahr für den Verweis).
+ */
+export async function listeDokumente(akteur: Akteur, ort: Ort, optionen: { mitSchreiben?: boolean } = {}) {
   verlangeLesen(akteur);
   await verlangeOrt(akteur, ortFelder(ort), "lesen", `Diese(s) ${ORT_BEZEICHNUNG[ort.art]} gibt es nicht.`);
-  return db.dokument.findMany({
-    where: undBereich(ortFelder(ort), dokumentImBereich(await ladeSicht(akteur))),
-    select: LISTEN_FELDER,
-    orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }],
+  const schreiben: Prisma.DokumentWhereInput | null =
+    optionen.mitSchreiben && ort.art === "mietverhaeltnis"
+      ? { abrechnungsRolle: "ANSCHREIBEN", abrechnung: { art: "NEBENKOSTEN", mietverhaeltnisId: ort.id } }
+      : null;
+  const liste = await db.dokument.findMany({
+    where: undBereich(schreiben ? { OR: [ortFelder(ort), schreiben] } : ortFelder(ort), dokumentImBereich(await ladeSicht(akteur))),
+    select: { ...LISTEN_FELDER, abrechnung: { select: { id: true, jahr: true } } },
+    orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }, { id: "asc" }],
   });
+  return liste.map(({ abrechnung, ...d }) => ({ ...d, anAbrechnung: schreiben && abrechnung ? abrechnung : null }));
 }
 
 export interface DokumentFilter {

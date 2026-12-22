@@ -1,33 +1,23 @@
-// Anlass „Frist der Nebenkostenabrechnung“ (Paket „erinnerungen“). Regel in src/lib/erinnerungen/nebenkostenfrist.ts;
-// diese Datei lädt nur. Nach dem Zusammenführen mit dem Paket „nebenkosten“ hier auf dessen Fristfunktion umstellen.
+// Anlass „Frist der Nebenkostenabrechnung“ (Paket „erinnerungen“). Paket „steuer“: auf die Fristen der
+// Nebenkostenabrechnung umgestellt (eine Stelle: `src/lib/nebenkosten/fristen.ts`, geladen über
+// `src/server/nebenkosten/fristen.ts` – kennt abweichende Abrechnungszeiträume und ausgezogene Mieter). Stufen
+// 90/30/7 Tage (`nebenkostenStufe`) und Schlüssel `nebenkosten:<Mietverhältnis>:<Jahr>:<Stufe>` bleiben wie bisher,
+// damit schon gemeldete Fristen nicht doppelt erscheinen.
 
-import { abrechnungsFrist, brauchtAbrechnung } from "@/lib/erinnerungen/nebenkostenfrist";
-import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
-import { anWohnungBedingung, undBereich } from "@/server/access/sicht";
-import { db } from "@/server/db";
+import { nebenkostenStufe, tageBis } from "@/lib/erinnerungen/regeln";
+import { ladeOffeneFristen } from "@/server/nebenkosten/fristen";
 import type { AnlassDefinition, Fund } from "../typen";
 
 export const nebenkostenfristAnlass: AnlassDefinition = {
   anlaesse: ["nebenkosten"],
   async finde({ sicht, heute }) {
-    const { jahr, frist, stufe } = abrechnungsFrist(heute);
-    if (!stufe) return { funde: [] };
-    const mvs = await db.mietverhaeltnis.findMany({
-      where: undBereich(
-        {
-          ...BESTAND_AN_WOHNUNG,
-          beginn: { lte: new Date(Date.UTC(jahr, 11, 31)) },
-          OR: [{ ende: null }, { ende: { gte: new Date(Date.UTC(jahr, 0, 1)) } }],
-          abrechnungen: { none: { art: "NEBENKOSTEN" as const, jahr, status: { in: ["VERSENDET" as const, "ERLEDIGT" as const] } } },
-        },
-        anWohnungBedingung(sicht),
-      ),
-      select: { id: true, beginn: true, ende: true, mietstufen: { select: { gueltigAb: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true } } },
-    });
-    return {
-      funde: mvs
-        .filter((mv) => brauchtAbrechnung({ ...mv, stufen: mv.mietstufen }, jahr))
-        .map((mv): Fund => ({ anlass: "nebenkosten", schluessel: `nebenkosten:${mv.id}:${jahr}:${stufe}`, bezugId: mv.id, datum: frist, daten: { jahr } })),
-    };
+    const fristen = await ladeOffeneFristen(sicht, heute);
+    const funde: Fund[] = [];
+    for (const f of fristen) {
+      const stufe = nebenkostenStufe(tageBis(f.frist, heute));
+      if (!stufe) continue;
+      funde.push({ anlass: "nebenkosten", schluessel: `nebenkosten:${f.mietverhaeltnisId}:${f.jahr}:${stufe}`, bezugId: f.mietverhaeltnisId, datum: f.frist, daten: { jahr: f.jahr } });
+    }
+    return { funde };
   },
 };

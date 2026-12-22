@@ -8,6 +8,7 @@ import { db } from "@/server/db";
 import { abschreibungVorgabe, legeAbschreibungAn } from "./abschreibungen";
 import { aendereAbrechnung, legeAbrechnungAn } from "./abrechnungen";
 import { legeBuchungAn, setzeVerteilungsRest } from "./buchungen";
+import { listeDokumente } from "./dokument-listen";
 import { legeKandidatAn } from "./kaufkandidaten";
 import { abschreibungsVorschlaege, uebernimmInBestand } from "./kaufkandidaten-uebernahme";
 import { legeMietverhaeltnisAn } from "./mietverhaeltnisse";
@@ -95,6 +96,20 @@ describe.skipIf(!hatTestDatenbank)("Paket „steuer“: Anlage-V-Gliederung (Dat
     const leer = await aendereAbrechnung(editor, hg.id, 2, { art: "HAUSGELD", jahr: 2025, ruecklageZufuehrung: "" });
     expect(leer).toMatchObject({ ruecklageZufuehrungCent: null });
     await expect(db.abrechnung.update({ where: { id: hg.id }, data: { ruecklageEntnahmeCent: -1 } })).rejects.toThrow();
+  });
+
+  it("Nachzug: Schreiben der Nebenkostenabrechnung erscheint auch in der Liste des Mietverhältnisses (dasselbe Dokument)", async () => {
+    const objekt = await legeWohnobjektAn(editor, { name: "Ulmenhof", ...anschrift });
+    const wohnung = await legeWohnungAn(editor, objekt.id, { bezeichnung: "WE 1" });
+    const mv = await legeMietverhaeltnisAn(editor, wohnung.id, { beginn: "2024-01-01", kaltmiete: "700", mieter: mieterEingabe });
+    const nk = await legeAbrechnungAn(editor, wohnung.id, { art: "NEBENKOSTEN", jahr: 2025, mietverhaeltnisId: mv.id });
+    const datei = { dateiname: "s.pdf", mimeTyp: "application/pdf", groesse: 1, sha256: "5".repeat(64) };
+    const schreiben = await db.dokument.create({ data: { titel: "Betriebskostenabrechnung 2025", kategorie: "ABRECHNUNG", abrechnungId: nk.id, abrechnungsRolle: "ANSCHREIBEN", ...datei } });
+    await db.dokument.create({ data: { titel: "Beleg Müll", kategorie: "RECHNUNG", abrechnungId: nk.id, abrechnungsRolle: "BELEG", ...datei } });
+    const mitSchreiben = await listeDokumente(editor, { art: "mietverhaeltnis", id: mv.id }, { mitSchreiben: true });
+    expect(mitSchreiben.map((d) => [d.id, d.anAbrechnung])).toEqual([[schreiben.id, { id: nk.id, jahr: 2025 }]]);
+    expect(await listeDokumente(editor, { art: "mietverhaeltnis", id: mv.id })).toEqual([]);
+    expect(await db.dokument.count({ where: { titel: "Betriebskostenabrechnung 2025" } })).toBe(1);
   });
 
   it("Übernahme aus dem Kaufrechner: Abschreibung wie vorgeschlagen, abwählbar; Vorgabe aus dem Baujahr", async () => {

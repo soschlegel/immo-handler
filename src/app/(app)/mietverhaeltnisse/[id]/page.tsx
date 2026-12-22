@@ -81,7 +81,7 @@ export default async function MietverhaeltnisSeite({
   const [abrechnungen, dokumente, auswahl, emails, zugaenge, mietvertraege, mietkonto] =
     await Promise.all([
       listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
-      listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }),
+      listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }, { mitSchreiben: true }),
       schreiben ? abrechnungsAuswahl(akteur, mv.wohnung.id) : null,
       listeEmails(akteur, {
         ort: { art: "mietverhaeltnis", id: mv.id },

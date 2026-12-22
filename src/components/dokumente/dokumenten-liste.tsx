@@ -25,6 +25,8 @@ export interface DokumentZeile {
   abrechnungsRolle?: string | null;
   notiz?: string | null;
   erstelltAm: Date;
+  /** Paket „steuer“: Schreiben einer Nebenkostenabrechnung in der Liste des Mietverhältnisses (liegt an der Abrechnung) */
+  anAbrechnung?: { id: string; jahr: number } | null;
 }
 
 /** Dokumente eines Orts mit Upload-Dialog (für alle Orte gleich). */
@@ -103,6 +105,11 @@ export function DokumentenListe({
                             {istRolle(d.abrechnungsRolle) && <Abzeichen ton="neutral">{ROLLE_BEZEICHNUNG[d.abrechnungsRolle]}</Abzeichen>}
                             {d.fuerMieter && <Abzeichen ton="akzent">{freigabeBezeichnung(ort.art)}</Abzeichen>}
                           </span>
+                        )}
+                        {d.anAbrechnung && (
+                          <Link href={`/abrechnungen/${d.anAbrechnung.id}`} className="block text-xs text-akzent underline-offset-4 hover:underline">
+                            liegt an der Nebenkostenabrechnung {d.anAbrechnung.jahr}
+                          </Link>
                         )}
                         {d.notiz && <Klapptext text={d.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
                       </div>
