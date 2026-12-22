@@ -133,7 +133,7 @@ test("Zahlung am Mietverhältnis erfassen (vorbelegt, Hinweis bei Warmmiete); Gr
   await expect(hinweis.getByRole("button", { name: "Als Posten übernehmen" })).toHaveCount(0);
   await hinweis.getByRole("button", { name: "Vorhandenen Posten mit der Grundsteuer verknüpfen" }).click();
   const rueckfrage = page.getByRole("dialog", { name: "Posten mit der Grundsteuer verknüpfen?" });
-  await expect(rueckfrage.getByText(/ändert sich von 200,00 € auf 240,00 €/)).toBeVisible();
+  await expect(rueckfrage.getByText(/ändert sich von 200,00\s€ auf 240,00\s€/)).toBeVisible();
   await rueckfrage.getByRole("button", { name: "Verknüpfen", exact: true }).click();
   await expect(rueckfrage).toBeHidden();
   await expect(page.getByRole("region", { name: "Grundsteuer" })).toHaveCount(0);
