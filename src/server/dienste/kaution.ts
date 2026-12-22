@@ -95,7 +95,10 @@ export function rechneKaution(d: Awaited<ReturnType<typeof ladeKautionsDaten>>, 
   const geld = istGeldkaution(anlage);
   const raten = geld ? ratenplan(mv.kautionCent, mv.beginn) : [];
   const abgerechnet = mv.kaution?.abgerechnetAm ?? null;
-  const rueckstand = geld && !abgerechnet ? kautionRueckstand(raten, stand.eingezahltCent, p) : null;
+  // Nur wenn die Kaution in der App geführt wird (Angaben oder eine Einzahlung erfasst); sonst meldete jeder Altbestand
+  // „nicht vollständig“ – dafür gibt es die Einrichtungs-Prüfung „kein Eingang erfasst“ (gleiche Regel wie der Anlass).
+  const gefuehrt = mv.kaution !== null || stand.eingezahltCent > 0;
+  const rueckstand = geld && gefuehrt && !abgerechnet ? kautionRueckstand(raten, stand.eingezahltCent, p) : null;
   const kalt = ersteKaltmiete(mv);
   const rueckgabe = auszug?.status === "ABGESCHLOSSEN" ? auszug.datum : null;
   const endeOderRueckgabe = rueckgabe ?? mv.ende;

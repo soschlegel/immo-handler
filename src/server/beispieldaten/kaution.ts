@@ -65,7 +65,7 @@ export async function legeKautionsBeispieleAn(a: Akteur) {
       datum: "2024-08-15",
       zinsen: "41,17",
       zinsenDatum: "2024-07-31",
-      einbehalte: [{ grund: "NEBENKOSTEN", betrag: "184,60", text: "Betriebskostenabrechnung 2023", buchungAnlegen: "ja" }],
+      einbehalte: [{ grund: "NEBENKOSTEN", betrag: "184,60", text: "Betriebskostenabrechnung 2023", buchungAnlegen: "nein" }],
       mieterKonto: "DE02 1203 0000 0000 2020 51",
       rueckzahlungAm: "2024-08-20",
       rueckzahlungErfassen: "ja",

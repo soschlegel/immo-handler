@@ -181,7 +181,7 @@ export function KautionBereich({
               </ul>
             </div>
           )}
-          {schreiben && mensch && vorschlaege && (
+          {schreiben && mensch && vorschlaege && k.status !== "zurueckgezahlt" && (
             <div className="flex flex-wrap items-center gap-2 border-t border-rand pt-3">
               <KautionsabrechnungDialog
                 mietverhaeltnisId={k.mietverhaeltnisId}
