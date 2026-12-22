@@ -1372,7 +1372,7 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
 function laufIban(): string {
   const konto = String(parseInt(lauf, 36) % 10_000_000_000).padStart(10, "0");
   const bban = `12030000${konto}`;
-  const pruef = 98n - (BigInt(`${bban}131400`) % 97n);
+  const pruef = BigInt(98) - (BigInt(`${bban}131400`) % BigInt(97));
   return `DE${String(pruef).padStart(2, "0")}${bban}`;
 }
 
