@@ -2,9 +2,10 @@
 // Browser-Durchlauf und zum Ausprobieren. Nur gegen die Entwicklungs-Datenbank aus der .env (Name auf _dev).
 // Aufruf: node node_modules/tsx/dist/cli.mjs scripts/erinnerungen-lauf.ts [<E-Mail>]
 
-export {};
+import { existsSync } from "node:fs";
 
-process.loadEnvFile();
+// Im Workflow gibt es keine .env; dort kommen die Einstellungen aus Umgebungsvariablen.
+if (existsSync(".env")) process.loadEnvFile();
 const { beispieldatenErlaubt } = await import("@/server/beispieldaten/schranke");
 const { db } = await import("@/server/db");
 const { fuehreErinnerungslaufAus } = await import("@/server/erinnerungen/lauf");
