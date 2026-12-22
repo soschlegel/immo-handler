@@ -2,6 +2,63 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (pflege3)
+
+### Antwortform geändert (REST und MCP)
+
+- **Alle Listen blättern einheitlich.** `GET /api/v1/{art}` und jedes MCP-Werkzeug `liste_…` liefern jetzt ein Objekt
+  `{ eintraege, gesamt, offset, anzahl, weiter, hinweis }` statt einer bloßen Liste. Neu betroffen: Hausverwaltungen,
+  Wohnobjekte, Wohnungen, Mietverhältnisse, Selbstnutzungen, Kontakte, Darlehen, Grundsteuer, Abrechnungen, Eingang,
+  Exposés, Energieausweise, Zähler, Zählerstände, Übergabeprotokolle. Programme lesen die Einträge aus `eintraege`.
+  Seite über `offset` und `anzahl` (1–200, Standard 200). Gezählt und geblättert wird in der Datenbank mit denselben
+  Bedingungen wie die Liste (Sicht, Bestand, Filter); Wohnobjekte, Kontakte und Zählerstände werden nach dem Laden
+  geblättert.
+- Buchungen, Aufgaben und Verträge verstehen weiter `seite` (abwärtsverträglich) und zusätzlich `offset`/`anzahl`;
+  die Antwort trägt zusätzlich `offset`, `anzahl` und `weiter`, Summen bleiben.
+- `get_email` bzw. `GET /api/v1/emails/{id}`: Text abschnittsweise wie bei Dokumenten (`textAb`, `textLaenge`,
+  Fortsetzung in `textNaechsterAb`, Gesamtlänge in `textLaenge`); der erste Abschnitt (50.000 Zeichen) kommt ohne
+  Option mit, `text=false` lässt ihn weg. Vorher bis 200.000 Zeichen auf einmal.
+- Filter werden bei REST und MCP gleich geprüft (Texte getrimmt, deutsche Meldungen).
+
+### Hintergrund
+
+- Gmail-Abruf: Eine nicht lesbare Nachricht (gelöscht, kein Zugriff, zu groß) beendet den Lauf nicht mehr; sie wird
+  übersprungen, im Ergebnis gezählt (Einstellungen › Automatik › Gmail) und 7 Tage lang nicht erneut versucht. Ein
+  nicht lesbarer Anhang bleibt mit Vermerk an der E-Mail. Zehn nicht lesbare Nachrichten hintereinander gelten als
+  Störung (Lauf endet wie bisher).
+- Gmail-Abruf: Treffer, die beim Lesen auf keine hinterlegte Adresse passen (z. B. Subdomains bei „@domain“), werden
+  30 Tage lang ohne Abruf übergangen (bis sich die Adressliste ändert). Mehr als 20 Seiten je Suche: Der nächste Lauf
+  setzt an der gemerkten Seite fort, statt jedes Mal an derselben Grenze zu enden.
+- Neuer täglicher Job „wartung“: erledigte und fehlgeschlagene Jobs älter als 30 Tage werden gelöscht; Reste
+  abgebrochener Uploads (`.tmp`, älter als eine Stunde) werden entfernt; Dateien ohne Verweis und Einträge ohne Datei
+  werden nur gezählt und unter Einstellungen › Automatik › Ablage angezeigt (nur Administratoren).
+- KI-Auswertung nachsichtig: Überlange Texte werden gekürzt, mehr als 200 Posten abgeschnitten, einzelne ungültige
+  Werte weggelassen – jeweils in den Hinweisen des Ergebnisses vermerkt. Vorher verwarf ein einziges zu langes Feld die
+  ganze Auswertung.
+
+### Anzeige
+
+- Beträge überall gleich: „1.234,50 €“ mit geschütztem Leerzeichen vor „€“ und echtem Minuszeichen „−“, in Oberfläche
+  und PDFs (auch im Mietvertrag und in der Belegübersicht). Prozent ebenso („3,50 %“), mit den bisherigen
+  Nachkommastellen. CSV-Exporte bleiben unverändert.
+
+### Behoben
+
+- REST: Ein JSON-Rumpf über der Grenze wird abgelehnt, bevor er ganz gelesen ist (`content-length` vorab, dann
+  begrenzt); die Grenze zählt Bytes.
+- Abrechnung ändern mit Feldern und Status: Scheitert der Status, sagt die Meldung „Felder gespeichert (neue version …),
+  Status nicht: …“.
+- KI-Fehler eines Dokuments, dessen Job schon aufgeräumt ist: fester Text statt keiner Meldung.
+
+### Intern
+
+- Migration `pflege3` (rein ergänzend): `GmailVerbindung.abrufGedaechtnis`, Tabelle `Systemzustand`, Indizes
+  `AuditLog(aktion, zeitpunkt)` und `Job(typ, erstelltAm)`.
+- Doppelte Helfer zusammengeführt: `schnittstellen/gemeinsam.ts`, `http-begrenzt.ts`, `html-entitaeten.ts` (eine
+  Tabelle für E-Mails und Anzeigen), `legeKiVorschlagAn`, `ortExistiert`/`verlangeFinanzOrt`, `hundertstelQm`,
+  `leseProzentInBp`/`formatiereBp`.
+- Lange Dateien geteilt (öffentliche Namen bleiben erreichbar): siehe Commit „pflege3 Teil 7“.
+
 ## 0.2.46 – 22.12.2026
 
 ### Behoben

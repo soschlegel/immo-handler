@@ -1,0 +1,257 @@
+// Stammdaten-Arten für REST und MCP (Paket „pflege3“: aus arten.ts gelöst, dort steht die Registry): Hausverwaltungen,
+// Wohnobjekte, Wohnungen, Mietverhältnisse, Selbstnutzungen und Kontakte. Nur Eingabe und Ausgabe; die Fachlogik
+// liegt in den Diensten.
+
+import { leseStatusFilter } from "@/lib/objekt-status";
+import { EingabeFehler } from "@/server/access/fehler";
+import { verlangeSchreiben } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import {
+  aendereHausverwaltung,
+  holeHausverwaltung,
+  legeHausverwaltungAn,
+  listeHausverwaltungen,
+} from "@/server/dienste/hausverwaltungen";
+import { holeEigentumAmOrt } from "@/server/dienste/eigentum";
+import { aendereKontakt, holeKontakt, legeKontaktAn, listeKontakte } from "@/server/dienste/kontakte";
+import {
+  aendereMietverhaeltnis,
+  holeMietverhaeltnis,
+  legeMietverhaeltnisAn,
+  listeMietverhaeltnisse,
+} from "@/server/dienste/mietverhaeltnisse";
+import { aendereWohnobjekt, holeWohnobjekt, legeWohnobjektAn, listeWohnobjekte } from "@/server/dienste/wohnobjekte";
+import { aendereWohnung, holeWohnung, legeWohnungAn, listeWohnungen } from "@/server/dienste/wohnungen";
+import {
+  aendereSelbstnutzung,
+  holeSelbstnutzung,
+  legeSelbstnutzungAn,
+  listeSelbstnutzungen,
+} from "@/server/dienste/selbstnutzungen";
+import {
+  hausverwaltungAus,
+  hausverwaltungDetailAus,
+  kontaktAus,
+  mietverhaeltnisAus,
+  selbstnutzungAus,
+  wohnobjektAus,
+  wohnobjektDetailAus,
+  wohnungAus,
+  wohnungDetailAus,
+} from "./ausgabe";
+import {
+  ergaenze,
+  HAUSVERWALTUNG_FELDER,
+  KONTAKT_ANLEGEN_FELDER,
+  KONTAKT_FELDER,
+  MIETVERHAELTNIS_ANLEGEN_FELDER,
+  MIETVERHAELTNIS_FELDER,
+  pruefeEingabe,
+  SELBSTNUTZUNG_ANLEGEN_FELDER,
+  SELBSTNUTZUNG_FELDER,
+  WOHNOBJEKT_FELDER,
+  WOHNUNG_ANLEGEN_FELDER,
+  WOHNUNG_FELDER,
+  zuDienstEingabe,
+} from "./eingabe";
+import type { Art, Filter } from "./arten";
+import { mitAussenNamen, verlangeBaseVersion } from "./gemeinsam";
+import { seiteAusDienst, seiteAusListe } from "./seiten";
+
+/**
+ * Wirksame Eigentümer mit Anteil (Paket „eigentuemer“) für get_wohnobjekt und get_wohnung; `herkunft`: eigene der
+ * Einheit, vom Wohnobjekt geerbt oder keine (dann gilt der Betreiber der Installation).
+ */
+async function eigentumAus(a: Akteur, ort: { wohnobjektId: string } | { wohnungId: string }) {
+  const e = await holeEigentumAmOrt(a, ort);
+  return { herkunft: e.herkunft, anteile: e.wirksam.map((x) => ({ eigentuemerId: x.eigentuemerId, name: x.name, anteilProzent: x.basispunkte / 100 })) };
+}
+
+export const hausverwaltungen: Art = {
+  name: "hausverwaltungen",
+  einzahl: "hausverwaltung",
+  bezeichnung: "Hausverwaltung",
+  filter: [],
+  anlegenFelder: HAUSVERWALTUNG_FELDER,
+  aendernFelder: HAUSVERWALTUNG_FELDER,
+  blaettern: true,
+  liste: (a, f) => seiteAusDienst(f, "Hausverwaltungen", (b) => listeHausverwaltungen(a, b), (h) => hausverwaltungAus(h)),
+  hole: async (a, id) => hausverwaltungDetailAus(await holeHausverwaltung(a, id)),
+  anlegen: async (a, eingabe) => {
+    verlangeSchreiben(a);
+    const daten = pruefeEingabe(HAUSVERWALTUNG_FELDER, eingabe);
+    return hausverwaltungAus(await mitAussenNamen(() => legeHausverwaltungAn(a, zuDienstEingabe(daten))));
+  },
+  aendern: async (a, id, baseVersion, eingabe) => {
+    verlangeSchreiben(a);
+    verlangeBaseVersion(baseVersion);
+    const daten = pruefeEingabe(HAUSVERWALTUNG_FELDER, eingabe);
+    const gespeichert = hausverwaltungAus(await holeHausverwaltung(a, id));
+    const alles = ergaenze(HAUSVERWALTUNG_FELDER, gespeichert, daten);
+    return hausverwaltungAus(
+      await mitAussenNamen(() => aendereHausverwaltung(a, id, baseVersion, zuDienstEingabe(alles))),
+    );
+  },
+};
+
+export const wohnobjekte: Art = {
+  name: "wohnobjekte",
+  einzahl: "wohnobjekt",
+  bezeichnung: "Wohnobjekt",
+  filter: [{ name: "status", typ: "text", beschreibung: "bestand (Vorgabe), kandidaten, verworfen oder alle." }],
+  anlegenFelder: WOHNOBJEKT_FELDER,
+  aendernFelder: WOHNOBJEKT_FELDER,
+  blaettern: true,
+  liste: async (a, f) => seiteAusListe(f, "Wohnobjekten", await listeWohnobjekte(a, leseStatusFilter(f.status)), (w) => wohnobjektAus(w)),
+  hole: async (a, id) => ({ ...wohnobjektDetailAus(await holeWohnobjekt(a, id)), eigentuemer: await eigentumAus(a, { wohnobjektId: id }) }),
+  anlegen: async (a, eingabe) => {
+    verlangeSchreiben(a);
+    const daten = pruefeEingabe(WOHNOBJEKT_FELDER, eingabe);
+    return wohnobjektAus(await mitAussenNamen(() => legeWohnobjektAn(a, zuDienstEingabe(daten))));
+  },
+  aendern: async (a, id, baseVersion, eingabe) => {
+    verlangeSchreiben(a);
+    verlangeBaseVersion(baseVersion);
+    const daten = pruefeEingabe(WOHNOBJEKT_FELDER, eingabe);
+    const gespeichert = wohnobjektAus(await holeWohnobjekt(a, id));
+    const alles = ergaenze(WOHNOBJEKT_FELDER, gespeichert, daten);
+    return wohnobjektAus(await mitAussenNamen(() => aendereWohnobjekt(a, id, baseVersion, zuDienstEingabe(alles))));
+  },
+};
+
+export const wohnungen: Art = {
+  name: "wohnungen",
+  einzahl: "wohnung",
+  bezeichnung: "Wohnung (Einheit: Wohnung, Haus oder Stellplatz)",
+  filter: [{ name: "wohnobjekt", typ: "id", beschreibung: "Nur Wohnungen dieses Wohnobjekts (Id)." }],
+  anlegenFelder: WOHNUNG_ANLEGEN_FELDER,
+  aendernFelder: WOHNUNG_FELDER,
+  blaettern: true,
+  liste: (a, f) =>
+    seiteAusDienst(f, "Wohnungen", (b) => listeWohnungen(a, { wohnobjektId: f.wohnobjekt as string | undefined }, b), (w) => wohnungAus(w)),
+  hole: async (a, id) => ({ ...wohnungDetailAus(await holeWohnung(a, id)), eigentuemer: await eigentumAus(a, { wohnungId: id }) }),
+  anlegen: async (a, eingabe) => {
+    verlangeSchreiben(a);
+    const { wohnobjektId, ...daten } = pruefeEingabe(WOHNUNG_ANLEGEN_FELDER, eingabe);
+    return wohnungAus(await mitAussenNamen(() => legeWohnungAn(a, wohnobjektId as string, zuDienstEingabe(daten))));
+  },
+  // Der Dienst ändert ohnehin nur übergebene Felder.
+  aendern: async (a, id, baseVersion, eingabe) => {
+    verlangeSchreiben(a);
+    verlangeBaseVersion(baseVersion);
+    const daten = pruefeEingabe(WOHNUNG_FELDER, eingabe);
+    return wohnungAus(await mitAussenNamen(() => aendereWohnung(a, id, baseVersion, zuDienstEingabe(daten))));
+  },
+};
+
+/** Mieter aus der Ausgabe mit Id: Der Dienst aktualisiert vorhandene Mieter anhand der Id. */
+function mieterMitId(m: unknown) {
+  return Array.isArray(m) ? m.map(({ id, name, email, telefon }) => ({ id, name, email, telefon })) : m;
+}
+
+export const mietverhaeltnisse: Art = {
+  name: "mietverhaeltnisse",
+  einzahl: "mietverhaeltnis",
+  bezeichnung: "Mietverhältnis",
+  filter: [
+    { name: "wohnung", typ: "id", beschreibung: "Nur Mietverhältnisse dieser Wohnung (Id)." },
+    { name: "aktuell", typ: "boolean", beschreibung: "true: nur aktuelle, false: nur frühere und künftige." },
+  ],
+  anlegenFelder: MIETVERHAELTNIS_ANLEGEN_FELDER,
+  aendernFelder: MIETVERHAELTNIS_FELDER,
+  blaettern: true,
+  liste: (a, f) =>
+    seiteAusDienst(
+      f,
+      "Mietverhältnissen",
+      (b) => listeMietverhaeltnisse(a, { wohnungId: f.wohnung as string | undefined, aktuell: f.aktuell as boolean | undefined }, b),
+      (m) => mietverhaeltnisAus(m),
+    ),
+  hole: async (a, id) => mietverhaeltnisAus(await holeMietverhaeltnis(a, id)),
+  anlegen: async (a, eingabe) => {
+    verlangeSchreiben(a);
+    const { wohnungId, ...daten } = pruefeEingabe(MIETVERHAELTNIS_ANLEGEN_FELDER, eingabe);
+    return mietverhaeltnisAus(
+      await mitAussenNamen(() => legeMietverhaeltnisAn(a, wohnungId as string, zuDienstEingabe(daten))),
+    );
+  },
+  // Fehlende Felder kommen aus dem gespeicherten Stand; Mieter mit Id bleiben erhalten, ohne Id kommen neu dazu.
+  aendern: async (a, id, baseVersion, eingabe) => {
+    verlangeSchreiben(a);
+    verlangeBaseVersion(baseVersion);
+    const daten = pruefeEingabe(MIETVERHAELTNIS_FELDER, eingabe);
+    const gespeichert = mietverhaeltnisAus(await holeMietverhaeltnis(a, id));
+    const alles = ergaenze(MIETVERHAELTNIS_FELDER, { ...gespeichert, mieter: mieterMitId(gespeichert.mieter) }, daten);
+    return mietverhaeltnisAus(
+      await mitAussenNamen(() => aendereMietverhaeltnis(a, id, baseVersion, zuDienstEingabe(alles))),
+    );
+  },
+};
+
+export const selbstnutzungen: Art = {
+  name: "selbstnutzungen",
+  einzahl: "selbstnutzung",
+  bezeichnung: "Selbstnutzung",
+  filter: [{ name: "wohnung", typ: "id", beschreibung: "Nur Selbstnutzungen dieser Einheit (Id)." }],
+  anlegenFelder: SELBSTNUTZUNG_ANLEGEN_FELDER,
+  aendernFelder: SELBSTNUTZUNG_FELDER,
+  blaettern: true,
+  liste: (a, f) =>
+    seiteAusDienst(f, "Selbstnutzungen", (b) => listeSelbstnutzungen(a, { wohnungId: f.wohnung as string | undefined }, b), (s) => selbstnutzungAus(s)),
+  hole: async (a, id) => selbstnutzungAus(await holeSelbstnutzung(a, id)),
+  anlegen: async (a, eingabe) => {
+    verlangeSchreiben(a);
+    const { wohnungId, ...daten } = pruefeEingabe(SELBSTNUTZUNG_ANLEGEN_FELDER, eingabe);
+    return selbstnutzungAus(await mitAussenNamen(() => legeSelbstnutzungAn(a, wohnungId as string, zuDienstEingabe(daten))));
+  },
+  // Fehlende Felder kommen aus dem gespeicherten Stand; die Einheit ist fest.
+  aendern: async (a, id, baseVersion, eingabe) => {
+    verlangeSchreiben(a);
+    verlangeBaseVersion(baseVersion);
+    const daten = pruefeEingabe(SELBSTNUTZUNG_FELDER, eingabe);
+    const gespeichert = selbstnutzungAus(await holeSelbstnutzung(a, id));
+    const alles = ergaenze(SELBSTNUTZUNG_FELDER, gespeichert, daten);
+    return selbstnutzungAus(await mitAussenNamen(() => aendereSelbstnutzung(a, id, baseVersion, zuDienstEingabe(alles))));
+  },
+  hinweisSchreiben: "Zeitraum darf sich nicht mit Mietverhältnissen oder anderen Selbstnutzungen der Einheit überschneiden. Löschen nur in der Web-Oberfläche.",
+};
+
+const MELDUNG_KONTAKT_FILTER = "Bitte genau einen Filter angeben: wohnobjekt oder mietverhaeltnis.";
+
+/** Kontakte gibt es nur je Ort: genau einer der beiden Filter ist nötig. */
+function kontaktOrtAusFilter(f: Filter) {
+  const wohnobjekt = f.wohnobjekt as string | undefined;
+  const mietverhaeltnis = f.mietverhaeltnis as string | undefined;
+  if (wohnobjekt && !mietverhaeltnis) return { art: "wohnobjekt", id: wohnobjekt } as const;
+  if (mietverhaeltnis && !wohnobjekt) return { art: "mietverhaeltnis", id: mietverhaeltnis } as const;
+  throw new EingabeFehler({ wohnobjekt: MELDUNG_KONTAKT_FILTER }, MELDUNG_KONTAKT_FILTER);
+}
+
+export const kontakte: Art = {
+  name: "kontakte",
+  einzahl: "kontakt",
+  bezeichnung: "Kontakt",
+  filter: [
+    { name: "wohnobjekt", typ: "id", beschreibung: "Kontakte dieses Wohnobjekts (Id). Genau ein Filter ist nötig." },
+    { name: "mietverhaeltnis", typ: "id", beschreibung: "Kontakte dieses Mietverhältnisses (Id). Genau ein Filter ist nötig." },
+  ],
+  anlegenFelder: KONTAKT_ANLEGEN_FELDER,
+  aendernFelder: KONTAKT_FELDER,
+  blaettern: true,
+  liste: async (a, f) => seiteAusListe(f, "Kontakten", await listeKontakte(a, kontaktOrtAusFilter(f)), (k) => kontaktAus(k)),
+  hole: async (a, id) => kontaktAus(await holeKontakt(a, id)),
+  anlegen: async (a, eingabe) => {
+    verlangeSchreiben(a);
+    const daten = pruefeEingabe(KONTAKT_ANLEGEN_FELDER, eingabe);
+    return kontaktAus(await mitAussenNamen(() => legeKontaktAn(a, zuDienstEingabe(daten))));
+  },
+  // Der Dienst ersetzt alle Felder; fehlende kommen aus dem gespeicherten Stand. Der Ort ist fest.
+  aendern: async (a, id, baseVersion, eingabe) => {
+    verlangeSchreiben(a);
+    verlangeBaseVersion(baseVersion);
+    const daten = pruefeEingabe(KONTAKT_FELDER, eingabe);
+    const gespeichert = kontaktAus(await holeKontakt(a, id));
+    const alles = ergaenze(KONTAKT_FELDER, gespeichert, daten);
+    return kontaktAus(await mitAussenNamen(() => aendereKontakt(a, id, baseVersion, zuDienstEingabe(alles))));
+  },
+};

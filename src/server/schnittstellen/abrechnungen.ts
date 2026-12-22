@@ -3,7 +3,6 @@
 // KI-Vorschlags bleibt der Web-Oberfläche vorbehalten (Bestätigung durch einen Menschen). Kein Löschen.
 
 import { z } from "zod";
-import { datumZuEingabe } from "@/lib/datum";
 import { EingabeFehler, KonfliktFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { pruefeVersion } from "@/server/dienste/gemeinsam";
@@ -20,134 +19,11 @@ import type { Art, Filter } from "./arten";
 import { centZuText, ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
 import { seiteAusDienst } from "./seiten";
-import { datum, mitAussenNamen as mitAussenNamenAllgemein, tag, text, verlangeBaseVersion } from "./gemeinsam";
+import { datum, mitAussenNamen as mitAussenNamenAllgemein, text, verlangeBaseVersion } from "./gemeinsam";
+import { abrechnungDetailAus, abrechnungListeAus, kiVorschlagAus } from "./abrechnungen-ausgabe";
 
-// ---------------------------------------------------------------------------
-// Ausgabe
-// ---------------------------------------------------------------------------
-
-const zahl = (d: { toString(): string } | null) => (d === null ? null : Number(d.toString()));
-
-interface AbrechnungRoh {
-  id: string;
-  version: number;
-  erstelltAm: Date;
-  geaendertAm: Date;
-  art: string;
-  jahr: number;
-  zeitraumVon: Date;
-  zeitraumBis: Date;
-  wohnungId: string;
-  mietverhaeltnisId: string | null;
-  grundlageId: string | null;
-  status: string;
-  gesamtCent: number | null;
-  umlagefaehigCent: number | null;
-  nichtUmlagefaehigCent: number | null;
-  vorauszahlungenCent: number | null;
-  ergebnisCent: number | null;
-  messdienst: string | null;
-  co2KostenCent: number | null;
-  co2AnteilVermieterProzent: { toString(): string } | null;
-  co2AnteilVermieterCent: number | null;
-  notiz: string | null;
-}
-
-export function abrechnungAus(a: AbrechnungRoh) {
-  return {
-    id: a.id,
-    version: a.version,
-    erstelltAm: a.erstelltAm.toISOString(),
-    geaendertAm: a.geaendertAm.toISOString(),
-    art: a.art,
-    jahr: a.jahr,
-    zeitraumVon: tag(a.zeitraumVon),
-    zeitraumBis: tag(a.zeitraumBis),
-    wohnungId: a.wohnungId,
-    mietverhaeltnisId: a.mietverhaeltnisId,
-    grundlageId: a.grundlageId,
-    status: a.status,
-    gesamtCent: a.gesamtCent,
-    umlagefaehigCent: a.umlagefaehigCent,
-    nichtUmlagefaehigCent: a.nichtUmlagefaehigCent,
-    vorauszahlungenCent: a.vorauszahlungenCent,
-    ergebnisCent: a.ergebnisCent,
-    messdienst: a.messdienst,
-    co2KostenCent: a.co2KostenCent,
-    co2AnteilVermieterProzent: zahl(a.co2AnteilVermieterProzent),
-    co2AnteilVermieterCent: a.co2AnteilVermieterCent,
-    notiz: a.notiz,
-  };
-}
-
-type ListeRoh = Awaited<ReturnType<typeof listeAbrechnungen>>[number];
-type DetailRoh = Awaited<ReturnType<typeof holeAbrechnung>>;
-
-export function abrechnungListeAus(a: ListeRoh) {
-  return {
-    ...abrechnungAus(a),
-    wohnung: { id: a.wohnung.id, bezeichnung: a.wohnung.bezeichnung, wohnobjekt: a.wohnung.wohnobjekt },
-    mieter: a.mietverhaeltnis?.mieter.map((m) => m.name) ?? [],
-    anzahlPosten: a._count.posten,
-    anzahlDokumente: a._count.dokumente,
-  };
-}
-
-export function abrechnungDetailAus(a: DetailRoh) {
-  return {
-    ...abrechnungAus(a),
-    wohnung: { id: a.wohnung.id, bezeichnung: a.wohnung.bezeichnung, wohnobjekt: a.wohnung.wohnobjekt },
-    mieter: a.mietverhaeltnis?.mieter.map((m) => m.name) ?? [],
-    abgeleitete: a.abgeleitete.map((x) => ({ id: x.id, art: x.art, jahr: x.jahr })),
-    posten: a.posten.map((p) => ({
-      id: p.id,
-      bezeichnung: p.bezeichnung,
-      betragCent: p.betragCent,
-      umlagefaehig: p.umlagefaehig,
-      schluessel: p.schluessel,
-      dokumentId: p.dokumentId,
-      steuerermaessigung: p.steuerermaessigung ?? null,
-      lohnanteilCent: p.lohnanteilCent ?? null,
-    })),
-    dokumente: a.dokumente.map((d) => ({
-      id: d.id,
-      titel: d.titel,
-      abrechnungsRolle: d.abrechnungsRolle,
-      kiStatus: d.kiStatus,
-      kiZusammenfassung: d.kiZusammenfassung,
-    })),
-  };
-}
-
-/** Datumswerte in „JJJJ-MM-TT“ (KI-Vorschläge enthalten Zeiträume als Date). */
-function ohneDate(wert: unknown): unknown {
-  if (wert instanceof Date) return datumZuEingabe(wert);
-  if (Array.isArray(wert)) return wert.map(ohneDate);
-  if (wert && typeof wert === "object") return Object.fromEntries(Object.entries(wert).map(([k, v]) => [k, ohneDate(v)]));
-  return wert;
-}
-
-type Vorschlag = Awaited<ReturnType<typeof kiVorschlaegeFuerAbrechnung>>[number];
-
-export function kiVorschlagAus(v: Vorschlag) {
-  return ohneDate({
-    dokumentId: v.dokumentId,
-    titel: v.titel,
-    zusammenfassung: v.zusammenfassung,
-    rolle: v.rolle,
-    erkannteRolle: v.erkannteRolle,
-    vorschlag: v.vorschlag,
-    uebernahme: {
-      art: v.plan.art,
-      bereitsUebernommen: v.plan.bereitsUebernommen,
-      aenderungen: v.plan.aenderungen,
-      postenNeu: v.plan.neu,
-      postenErsetzt: v.plan.entfernt.map((p) => p.id),
-      rueckfrage: v.plan.rueckfrage,
-      co2Fehler: v.plan.co2Fehler,
-    },
-  });
-}
+// Ausgabe steht in abrechnungen-ausgabe.ts; hier weitergereicht für bestehende Importe.
+export { abrechnungAus, abrechnungDetailAus, abrechnungListeAus, kiVorschlagAus } from "./abrechnungen-ausgabe";
 
 // ---------------------------------------------------------------------------
 // Eingabe

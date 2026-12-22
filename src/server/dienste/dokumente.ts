@@ -1,47 +1,45 @@
-// Dokumente: Upload in die inhaltsadressierte Ablage, Metadaten, Umhängen, Löschen, Auslieferung,
-// KI-Auswertung anstoßen. Genau ein Ort je Dokument (Entwurf Abschnitt 5).
+// Dokumente: Upload in die inhaltsadressierte Ablage, Metadaten, Umhängen, Löschen, Auslieferung. Genau ein Ort je
+// Dokument (Entwurf Abschnitt 5). Sperre und Aufräumen der Ablage: dokument-ablage.ts; KI anstoßen:
+// dokument-ki.ts; Listen und Orte zum Umhängen: dokument-listen.ts.
 
-import { auswahlObjektBedingung, auswahlWohnungBedingung } from "@/server/access/bestand";
-import type { Prisma } from "@/generated/prisma/client";
 import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
 import { kategorieTypFehler } from "@/lib/expose";
-import { planeKiSenden } from "@/lib/ki-grundlage";
 import { textJobNoetig } from "@/lib/texterkennung";
-import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ORT_FELD, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
+import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
-import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
+import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import {
-  anWohnungBedingung,
   dokumentBedingung as dokumentImBereich,
   emailBedingung,
   istEingeschraenkt,
   ladeSicht,
-  objektEintraegeBedingung,
   undBereich,
   verlangeOrt,
   verlangeTreffer,
-  wohnungBedingung,
   type OrtRecht,
 } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN, JOB_TEXTERKENNUNG, legeJobAn } from "@/server/jobs/warteschlange";
-import { kiAnzeige } from "@/server/ki/aufruf";
-import { endpunktFaehigkeit } from "@/server/ki/endpunkt";
 import {
   bereinigeDateiname,
   dateiVorhanden,
-  entferneAbgelegteDatei,
   legeDateiAb,
   leseAbgelegteDatei,
   pruefeDatei,
   sha256,
 } from "@/server/speicher";
-import { dokumentAendernSchema, dokumentSchema, type KATEGORIEN } from "./dokument-schemata";
+import { dokumentAendernSchema, dokumentSchema } from "./dokument-schemata";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { ortExistiert } from "./finanz-ort";
+import { raeumeDateiAuf, sperreDatei } from "./dokument-ablage";
+
+// Paket „pflege3“: Ablage (Sperre, Aufräumen), KI-Anstoß und Listen stehen in eigenen Dateien; hier weitergereicht.
+export { raeumeDateiAuf, sperreDatei } from "./dokument-ablage";
+export { KiNichtEingerichtetFehler, sendeDokumentAnKi } from "./dokument-ki";
+export { listeDokumente, listeDokumenteGefiltert, listeOrte, type DokumentFilter } from "./dokument-listen";
 
 const UNBEKANNT = "Dieses Dokument gibt es nicht.";
 /** Große Felder, die beim Ändern und Löschen nicht gebraucht werden. */
@@ -57,29 +55,6 @@ export const MELDUNG_FREIGABE_NUR_MENSCH =
  */
 function verbieteFreigabeUeberKey(akteur: Akteur, angegeben: boolean) {
   if (angegeben && akteur.art === "key") throw new VerbotenFehler(MELDUNG_FREIGABE_NUR_MENSCH);
-}
-
-/** Felder für Listen (ohne Text und KI-Ergebnis). */
-const LISTEN_FELDER = {
-  id: true,
-  titel: true,
-  kategorie: true,
-  datum: true,
-  dateiname: true,
-  mimeTyp: true,
-  groesse: true,
-  kiStatus: true,
-  textQuelle: true,
-  ocrStatus: true,
-  fuerMieter: true,
-  abrechnungsRolle: true,
-  notiz: true,
-  erstelltAm: true,
-} as const;
-
-/** Sperrt einen Hash bis Transaktionsende, damit Ablegen und Aufräumen derselben Datei nicht kollidieren. */
-export async function sperreDatei(tx: Tx, hash: string) {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`datei:${hash}`}))`;
 }
 
 /**
@@ -120,100 +95,6 @@ function alsObjekt(eingabe: unknown): Record<string, unknown> {
 /** Titel aus dem Dateinamen: ohne Endung. */
 function titelAusDateiname(name: string): string {
   return name.replace(/\.[^.]{1,5}$/, "").slice(0, 200) || name;
-}
-
-export async function listeDokumente(akteur: Akteur, ort: Ort) {
-  verlangeLesen(akteur);
-  await verlangeOrt(akteur, ortFelder(ort), "lesen", `Diese(s) ${ORT_BEZEICHNUNG[ort.art]} gibt es nicht.`);
-  return db.dokument.findMany({
-    where: undBereich(ortFelder(ort), dokumentImBereich(await ladeSicht(akteur))),
-    select: LISTEN_FELDER,
-    orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }],
-  });
-}
-
-export interface DokumentFilter {
-  /** Nur Dokumente genau an diesem Ort (mit `mitUntergeordneten` auch an den untergeordneten Orten). */
-  ort?: Ort | null;
-  /**
-   * Bei Wohnobjekt, Wohnung oder Mietverhältnis auch die Dokumente der untergeordneten Orte (Wohnungen,
-   * Mietverhältnisse, Abrechnungen). Standard: nein.
-   */
-  mitUntergeordneten?: boolean;
-  kategorie?: (typeof KATEGORIEN)[number];
-  /** Datum des Dokuments ab bzw. bis (einschließlich); Dokumente ohne Datum fallen dann heraus. */
-  von?: Date | null;
-  bis?: Date | null;
-  /** true: nur Dokumente ohne ausgelesenen Text (z. B. Scans); false: nur mit Text */
-  ohneText?: boolean;
-  /** true: nur E-Mail-Anhänge; false: nur andere */
-  ausEmail?: boolean;
-  /** Teil von Titel oder Dateiname (ohne Groß-/Kleinschreibung) */
-  suche?: string;
-  /** Seite: ab Eintrag `offset`, höchstens `anzahl` (Standard und Grenze 200). */
-  offset?: number;
-  anzahl?: number;
-}
-
-/** Bedingung für einen Ort; `mitUntergeordneten`: auch Dokumente an Wohnungen, Mietverhältnissen und Abrechnungen darunter. */
-function ortBedingung(ort: Ort, mitUntergeordneten: boolean): Prisma.DokumentWhereInput {
-  const direkt = { [ORT_FELD[ort.art]]: ort.id };
-  if (!mitUntergeordneten) return direkt;
-  if (ort.art === "wohnobjekt") {
-    const w = { wohnobjektId: ort.id };
-    return { OR: [direkt, { wohnung: w }, { mietverhaeltnis: { wohnung: w } }, { abrechnung: { wohnung: w } }] };
-  }
-  if (ort.art === "wohnung") return { OR: [direkt, { mietverhaeltnis: { wohnungId: ort.id } }, { abrechnung: { wohnungId: ort.id } }] };
-  if (ort.art === "mietverhaeltnis") return { OR: [direkt, { abrechnung: { mietverhaeltnisId: ort.id } }] };
-  return direkt;
-}
-
-function enthaelt(text: string): Prisma.StringFilter {
-  return { contains: text.slice(0, 200).replace(/[\\%_]/g, "\\$&"), mode: "insensitive" };
-}
-
-function dokumentBedingung(filter: DokumentFilter): Prisma.DokumentWhereInput {
-  const und: Prisma.DokumentWhereInput[] = [];
-  if (filter.ort) und.push(ortBedingung(filter.ort, filter.mitUntergeordneten === true));
-  if (filter.kategorie) und.push({ kategorie: filter.kategorie });
-  if (filter.von) und.push({ datum: { gte: filter.von } });
-  if (filter.bis) und.push({ datum: { lte: filter.bis } });
-  if (filter.ohneText === true) und.push({ OR: [{ text: null }, { text: "" }] });
-  if (filter.ohneText === false) und.push({ AND: [{ text: { not: null } }, { text: { not: "" } }] });
-  if (filter.ausEmail === true) und.push({ emailId: { not: null } });
-  if (filter.ausEmail === false) und.push({ emailId: null });
-  const suche = filter.suche?.trim();
-  if (suche) und.push({ OR: [{ titel: enthaelt(suche) }, { dateiname: enthaelt(suche) }] });
-  return und.length ? { AND: und } : {};
-}
-
-/**
- * Dokumente über alle Orte mit optionalen Filtern (REST und MCP), neueste zuerst, ohne Text: eine Seite und die
- * Gesamtzahl der Treffer. Sortierung stabil (Id zuletzt), damit beim Blättern nichts doppelt kommt oder fehlt.
- */
-export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFilter = {}) {
-  verlangeLesen(akteur);
-  const where = undBereich(dokumentBedingung(filter), dokumentImBereich(await ladeSicht(akteur)));
-  const [eintraege, gesamt] = await Promise.all([
-    db.dokument.findMany({
-      where,
-      select: {
-        ...LISTEN_FELDER,
-        version: true,
-        geaendertAm: true,
-        wohnobjektId: true,
-        wohnungId: true,
-        mietverhaeltnisId: true,
-        abrechnungId: true,
-        emailId: true,
-      },
-      orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }, { id: "asc" }],
-      skip: Math.max(Math.floor(filter.offset ?? 0), 0),
-      take: Math.min(Math.max(filter.anzahl ?? 200, 1), 200),
-    }),
-    db.dokument.count({ where }),
-  ]);
-  return { eintraege, gesamt };
 }
 
 /** Nur Titel, Kategorie, Datum und Notiz (Rechte wie Lesen), z. B. zum Ergänzen einer Änderung über REST/MCP. */
@@ -436,25 +317,6 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
 }
 
 /**
- * Entfernt die abgelegte Datei, wenn niemand mehr auf den Hash verweist – weder ein Dokument noch ein Eintrag
- * im Eingang noch ein Foto oder eine Unterschrift eines Übergabeprotokolls. Liefert true, wenn die Datei entfernt wurde.
- */
-export async function raeumeDateiAuf(hash: string): Promise<boolean> {
-  return db.$transaction(async (tx) => {
-    await sperreDatei(tx, hash);
-    const dokumente = await tx.dokument.count({ where: { sha256: hash } });
-    const eingang = await tx.eingangsDatei.count({ where: { sha256: hash } });
-    const fotos = await tx.protokollFoto.count({ where: { sha256: hash } });
-    const unterschriften = await tx.uebergabeprotokoll.count({
-      where: { OR: [{ unterschriftVermieterSha: hash }, { unterschriftMieterSha: hash }] },
-    });
-    if (dokumente + eingang + fotos + unterschriften > 0) return false;
-    await entferneAbgelegteDatei(hash);
-    return true;
-  });
-}
-
-/**
  * Löscht ein Dokument samt offener Jobs mit AuditLog in der Transaktion des Aufrufers (Rechte prüft der Aufrufer).
  * Liefert das gelöschte Dokument (null, wenn es nicht existiert); die Datei räumt der Aufrufer danach mit `raeumeDateiAuf` auf.
  */
@@ -502,75 +364,6 @@ export async function ladeDokumentDatei(akteur: Akteur, id: string) {
   if (!(await dateiVorhanden(dok.sha256))) throw new NichtGefundenFehler("Die Datei zu diesem Dokument fehlt in der Ablage.");
   const inhalt = await leseAbgelegteDatei(dok.sha256);
   return { inhalt, mimeTyp: dok.mimeTyp, dateiname: dok.dateiname };
-}
-
-/** Keine KI eingerichtet (die REST-API antwortet darauf mit 409). */
-export class KiNichtEingerichtetFehler extends RegelFehler {
-  constructor() {
-    super("Die KI-Auswertung ist nicht eingerichtet. Ein Administrator kann sie unter Einstellungen › Automatik › KI einrichten.");
-  }
-}
-
-/**
- * Stößt die KI-Auswertung an (ab EDITOR): Job anlegen und kiStatus LAEUFT setzen. Was gesendet wird, regelt
- * `planeKiSenden` (Datei, ausgelesener Text oder per Texterkennung gelesener Text); fehlt der nötige Text, kommt ein
- * Hinweis (Texterkennung abwarten bzw. starten) statt eines Jobs, der sicher scheitert.
- */
-export async function sendeDokumentAnKi(akteur: Akteur, id: string) {
-  verlangeSchreiben(akteur);
-  // Eingeschränkte Sicht: KI-Auswertung nur an eigenen Orten (Paket „zugang“).
-  await verlangeDokumentImBereich(akteur, id, "ki");
-  const ki = await kiAnzeige();
-  if (!ki.verfuegbar) throw new KiNichtEingerichtetFehler();
-  const faehigkeit = endpunktFaehigkeit(ki.wirksam);
-  return db.$transaction(async (tx) => {
-    const dok = await tx.dokument.findUnique({
-      where: { id },
-      select: { id: true, mimeTyp: true, titel: true, kategorie: true, text: true, textQuelle: true, ocrStatus: true },
-    });
-    if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
-    const plan = planeKiSenden(dok, faehigkeit);
-    if (!plan.ok) throw new RegelFehler(plan.meldung);
-    const job = await legeJobAn(tx, JOB_KI_AUSWERTUNG, { objekt: id });
-    await tx.dokument.update({ where: { id }, data: { kiStatus: "LAEUFT", kiFehler: null } });
-    await auditEintrag(tx, akteur, "ki_senden", "Dokument", id, { titel: dok.titel, jobId: job.id, grundlage: plan.grundlage });
-    return { jobId: job.id, neu: job.neu };
-  });
-}
-
-/**
- * Mögliche Orte zum Umhängen (für die Auswahl im Formular). Paket „kaufrechner“: nur Bestand, mit
- * `auchKandidaten` zusätzlich die Kaufkandidaten.
- */
-export async function listeOrte(akteur: Akteur, optionen: { auchKandidaten?: boolean } = {}) {
-  verlangeLesen(akteur);
-  const s = await ladeSicht(akteur);
-  const auch = optionen.auchKandidaten === true;
-  const wohnungStatus = auswahlWohnungBedingung(auch);
-  const [objekte, wohnungen, mvs, abrechnungen] = await Promise.all([
-    db.wohnobjekt.findMany({ where: undBereich(auswahlObjektBedingung(auch), objektEintraegeBedingung(s)), select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    db.wohnung.findMany({
-      where: undBereich(wohnungStatus, wohnungBedingung(s)),
-      select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } },
-      orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }],
-    }),
-    db.mietverhaeltnis.findMany({
-      where: undBereich({ wohnung: wohnungStatus }, anWohnungBedingung(s)),
-      select: {
-        id: true,
-        beginn: true,
-        wohnung: { select: { bezeichnung: true } },
-        mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
-      },
-      orderBy: { beginn: "desc" },
-    }),
-    db.abrechnung.findMany({
-      where: undBereich({ wohnung: wohnungStatus }, anWohnungBedingung(s)),
-      select: { id: true, art: true, jahr: true, wohnung: { select: { bezeichnung: true } } },
-      orderBy: [{ jahr: "desc" }, { art: "asc" }],
-    }),
-  ]);
-  return { objekte, wohnungen, mvs, abrechnungen };
 }
 
 /**
