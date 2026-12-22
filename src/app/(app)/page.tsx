@@ -14,6 +14,8 @@ import { istEingeschraenkt } from "@/server/access/sicht";
 import { listeOffeneAbrechnungen } from "@/server/dienste/abrechnungen";
 import { RueckstaendeKarte } from "@/components/mietkonto/rueckstaende-karte";
 import { listeMietrueckstaende } from "@/server/dienste/mietkonto";
+import { FristenKarte } from "@/components/nebenkosten/fristen-karte";
+import { nebenkostenFristen } from "@/server/dienste/nebenkosten-fristen";
 import { neuesteEmails } from "@/server/dienste/emails";
 import { ladeKennzahlen } from "@/server/dienste/uebersicht";
 import { AufgabenVertraegeKarten } from "@/components/aufgaben/uebersicht-karten";
@@ -22,7 +24,7 @@ import { listeAufgaben } from "@/server/dienste/aufgaben";
 import { listeVertraege } from "@/server/dienste/vertraege";
 import { Meldung } from "@/components/ui/meldung";
 import { BESTAETIGUNG_HREF, bestaetigungsHinweis } from "@/lib/email-bestaetigung-hinweis";
-import { darfVerwalten } from "@/server/access/regeln";
+import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { listeUnbestaetigteEmails } from "@/server/dienste/email-bestaetigung";
 
 export const metadata: Metadata = { title: "Übersicht" };
@@ -37,7 +39,7 @@ export default async function UebersichtSeite() {
   const akteur = await akteurFuerSeite();
   // Teil C (Paket „kaufrechner“): Adressen eingeschränkter Personen, die auf Bestätigung warten – nur ADMIN.
   const admin = darfVerwalten(akteur);
-  const [zahlen, offen, mails, aufgaben, vertraege, unbestaetigt, rueckstaende] = await Promise.all([
+  const [zahlen, offen, mails, aufgaben, vertraege, unbestaetigt, rueckstaende, fristen] = await Promise.all([
     ladeKennzahlen(akteur),
     listeOffeneAbrechnungen(akteur),
     neuesteEmails(akteur, 5),
@@ -45,6 +47,7 @@ export default async function UebersichtSeite() {
     listeVertraege(akteur, { handeln: true, proSeite: 5 }),
     admin ? listeUnbestaetigteEmails(akteur) : [],
     listeMietrueckstaende(akteur),
+    nebenkostenFristen(akteur),
   ]);
   const bestaetigung = bestaetigungsHinweis(unbestaetigt.length, admin);
   const heute = heuteBerechnen();
@@ -109,6 +112,7 @@ export default async function UebersichtSeite() {
       </section>
 
       <RueckstaendeKarte eintraege={rueckstaende} className="mb-4" />
+      <FristenKarte fristen={fristen} schreiben={darfSchreiben(akteur)} className="mb-4" />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Karte>

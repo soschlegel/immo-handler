@@ -109,6 +109,7 @@ export const MIETVERHAELTNIS_FELDER = {
   nebenkostenVorauszahlungCent: cent(),
   kautionCent: cent(),
   notiz: text(),
+  personen: z.number({ error: "Bitte eine Personenzahl von 1 bis 99 angeben." }).int().min(1).max(99).nullable().optional().describe("Zahl der Bewohner (Schlüssel „Personen“ der Nebenkostenabrechnung)."),
   mieter: z.array(mieter, { error: "Bitte eine Liste von Mietern angeben." }).optional(),
 };
 

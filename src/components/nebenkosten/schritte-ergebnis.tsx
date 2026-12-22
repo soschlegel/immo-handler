@@ -1,0 +1,168 @@
+// Schritte „Vorauszahlungen“ und „Ergebnis und Schreiben“ des geführten Wegs (Paket „nebenkosten“).
+
+import Link from "next/link";
+import { setzeStatusAktion } from "@/app/(app)/abrechnungen/aktionen";
+import { erzeugeNebenkostenPdfAktion, setzeVorauszahlungenAktion, uebernimmNeueVorauszahlungAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
+import { FormularDialog } from "@/components/formular/formular-dialog";
+import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
+import { Meldung } from "@/components/ui/meldung";
+import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
+import { centZuEingabe, euroText } from "@/lib/geld";
+import { VORAUSZAHLUNG_GRUNDLAGE_TEXT, VORAUSZAHLUNG_GRUNDLAGEN, type VorauszahlungGrundlage } from "@/lib/nebenkosten/ergebnis";
+import type { NebenkostenStand } from "@/server/dienste/nebenkosten";
+
+type Props = { s: NebenkostenStand; schreiben: boolean; dokumente: { id: string; titel: string }[] };
+const versteckt = (s: NebenkostenStand) => ({ id: s.abrechnung.id, baseVersion: String(s.abrechnung.version) });
+const gesperrt = (s: NebenkostenStand) => s.abrechnung.status === "VERSENDET" || s.abrechnung.status === "ERLEDIGT";
+
+export function SchrittVorauszahlungen({ s, schreiben }: Omit<Props, "dokumente">) {
+  const v = s.vorauszahlung;
+  const a = s.abrechnung;
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Gruppe
+        titel="Vorauszahlungen"
+        annahme={`Soll taggenau aus den Mietstufen; gezahlt = Buchungen „Nebenkosten-Vorauszahlung“ am Mietverhältnis in der Mietzeit. ${v?.begruendung ?? ""}`}
+      >
+        <Wert name="Soll laut Mietvereinbarung" wert={v ? euroText(v.sollCent) : "–"} />
+        <Wert name="Tatsächlich gezahlt" wert={v ? euroText(v.gezahltCent) : "–"} erklaerung={v ? `${v.zahlungen} Mietzahlung(en) in der Mietzeit` : undefined} />
+        <Wert name="Vorgabe" wert={v ? VORAUSZAHLUNG_GRUNDLAGE_TEXT[v.grundlage] : "–"} />
+        <Wert
+          name="Abgerechnet wird gegen"
+          wert={a.vorauszahlungenCent === null ? "–" : euroText(a.vorauszahlungenCent)}
+          stark
+          erklaerung={a.vorauszahlungGrundlage ? VORAUSZAHLUNG_GRUNDLAGE_TEXT[a.vorauszahlungGrundlage as VorauszahlungGrundlage] : "wie eingetragen"}
+        />
+        <Wert name="Personen" wert={s.personen ?? "nicht angegeben"} />
+      </Gruppe>
+      {schreiben && !gesperrt(s) && (
+        <div>
+          <FormularDialog
+            knopf="Vorauszahlungen wählen"
+            titel="Wogegen abrechnen?"
+            beschreibung="Gezahlt nur, wenn das Mietkonto die Zahlungen vollständig enthält; sonst das Soll. Ein eigener Betrag überschreibt beides."
+            aktion={setzeVorauszahlungenAktion}
+            felder={[
+              { name: "grundlage", beschriftung: "Grundlage", typ: "auswahl", optionen: VORAUSZAHLUNG_GRUNDLAGEN.map((g) => ({ wert: g, text: VORAUSZAHLUNG_GRUNDLAGE_TEXT[g] })), pflicht: true },
+              { name: "betrag", beschriftung: "Eigener Betrag", typ: "euro", nurWenn: { feld: "grundlage", werte: ["EIGEN"] } },
+              { name: "personen", beschriftung: "Personen (für den Schlüssel „Personen“)", typ: "zahl", hinweis: "leer = wie am Mietverhältnis" },
+            ]}
+            werte={{
+              grundlage: a.vorauszahlungGrundlage ?? v?.grundlage ?? "SOLL",
+              betrag: centZuEingabe(a.vorauszahlungenCent),
+              personen: a.personen ? String(a.personen) : "",
+            }}
+            versteckt={versteckt(s)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
+  const a = s.abrechnung;
+  const co2 = a.co2AnteilVermieterCent ?? 0;
+  const e = a.ergebnisCent;
+  const nv = s.neueVorauszahlung;
+  const stufe = s.neueVorauszahlungStufe;
+  const naechsterMonat = (() => {
+    const h = heute();
+    return new Date(Date.UTC(h.getUTCFullYear(), h.getUTCMonth() + 2, 1));
+  })();
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Gruppe
+        titel="Ergebnis"
+        annahme={`Kosten des Mieters ${euroText(a.umlagefaehigCent ?? 0)}${co2 ? ` − CO2-Anteil Vermieter ${euroText(co2)}` : ""} − Vorauszahlungen ${euroText(a.vorauszahlungenCent ?? 0)} = ${e === null ? "–" : euroText(e)} (positiv = Nachzahlung).`}
+      >
+        <Wert name="Kosten des Mieters" wert={euroText(a.umlagefaehigCent ?? 0)} />
+        {co2 > 0 && <Wert name="abzüglich CO2-Anteil des Vermieters" wert={`− ${euroText(co2)}`} />}
+        <Wert name="abzüglich Vorauszahlungen" wert={`− ${euroText(a.vorauszahlungenCent ?? 0)}`} />
+        <Wert name={e !== null && e < 0 ? "Guthaben" : "Nachzahlung"} wert={e === null ? "–" : euroText(Math.abs(e))} stark ton={e !== null && e < 0 ? "gut" : undefined} />
+      </Gruppe>
+      <Gruppe
+        titel="Neue Vorauszahlung (Vorschlag)"
+        annahme={nv ? `Kosten nach CO2-Abzug für ${nv.tage} Tage auf ${nv.jahrestage} Tage hochgerechnet: ${euroText(nv.jahrCent)} im Jahr, davon ein Zwölftel, auf volle Euro gerundet (§ 560 Abs. 4 BGB).` : undefined}
+      >
+        <Wert name="Vorschlag monatlich" wert={nv ? euroText(nv.monatCent) : "kein Vorschlag"} stark />
+        {stufe && <Wert name="Übernommen" wert={`ab ${formatiereDatum(stufe.gueltigAb)}: ${euroText(stufe.nebenkostenVorauszahlungCent ?? 0)}`} />}
+      </Gruppe>
+      {schreiben && (
+        <div className="flex flex-wrap gap-2 lg:col-span-2">
+          {nv && !stufe && s.mietverhaeltnis && (
+            <FormularDialog
+              knopf="Als neue Vorauszahlung übernehmen"
+              titel="Neue Vorauszahlung als Mietstufe"
+              beschreibung="Legt am Mietverhältnis eine Stufe „Betriebskosten“ an; die Kaltmiete bleibt. Nichts geschieht von selbst – der Mieter erfährt es mit dem Schreiben."
+              aktion={uebernimmNeueVorauszahlungAktion}
+              felder={[
+                { name: "gueltigAb", beschriftung: "Gilt ab", typ: "datum", pflicht: true },
+                { name: "betrag", beschriftung: "Monatliche Vorauszahlung", typ: "euro", hinweis: "leer = Vorschlag" },
+              ]}
+              werte={{ gueltigAb: datumZuEingabe(naechsterMonat), betrag: centZuEingabe(nv.monatCent) }}
+              versteckt={versteckt(s)}
+              absenden="Übernehmen"
+            />
+          )}
+          <FormularDialog
+            knopf="Schreiben erzeugen (PDF)"
+            knopfVariante="primaer"
+            titel="Schreiben an den Mieter erzeugen"
+            beschreibung="Anschreiben und Aufstellung als PDF, abgelegt an dieser Abrechnung (nicht für Mieter freigegeben). Der Text ist ein Muster ohne Rechtsberatung."
+            aktion={erzeugeNebenkostenPdfAktion}
+            felder={[
+              { name: "datum", beschriftung: "Datum des Schreibens", typ: "datum" },
+              { name: "faelligAm", beschriftung: "Zahlbar bzw. Erstattung bis", typ: "datum", hinweis: "leer = 30 Tage nach dem Datum" },
+              { name: "neueVorauszahlung", beschriftung: "Absatz zur neuen Vorauszahlung aufnehmen", typ: "schalter" },
+              { name: "neueVorauszahlungAb", beschriftung: "Neue Vorauszahlung ab", typ: "datum", nurWenn: { feld: "neueVorauszahlung", werte: ["ja"] } },
+              { name: "neueVorauszahlungBetrag", beschriftung: "Neue Vorauszahlung monatlich", typ: "euro", nurWenn: { feld: "neueVorauszahlung", werte: ["ja"] } },
+            ]}
+            werte={{
+              datum: datumZuEingabe(heute()),
+              neueVorauszahlung: stufe ? "ja" : "nein",
+              neueVorauszahlungAb: stufe ? datumZuEingabe(stufe.gueltigAb) : datumZuEingabe(naechsterMonat),
+              neueVorauszahlungBetrag: centZuEingabe(stufe?.nebenkostenVorauszahlungCent ?? nv?.monatCent ?? null),
+            }}
+            versteckt={versteckt(s)}
+            absenden="PDF erzeugen"
+          />
+          {!gesperrt(s) && (
+            <FormularDialog
+              knopf="Als versendet markieren"
+              titel="Abrechnung versendet?"
+              beschreibung="Ab dem Versand steht das Ergebnis im Mietkonto (Nachzahlung als Forderung, Guthaben als Gutschrift) und die Abrechnung bleibt unverändert."
+              aktion={setzeStatusAktion}
+              felder={[]}
+              versteckt={{ ...versteckt(s), status: "VERSENDET" }}
+              absenden="Versendet"
+            />
+          )}
+        </div>
+      )}
+      <div className="flex flex-col gap-2 lg:col-span-2">
+        <h3 className="text-sm font-semibold">Erzeugte Schreiben</h3>
+        {dokumente.length === 0 ? (
+          <p className="text-sm text-gedaempft">Noch keins.</p>
+        ) : (
+          <ul className="text-sm">
+            {dokumente.map((d) => (
+              <li key={d.id}>
+                <a className="text-akzent underline-offset-4 hover:underline" href={`/api/dokumente/${d.id}/datei`} target="_blank" rel="noopener">
+                  {d.titel}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Meldung ton="hinweis">
+          Der Text des Schreibens ist ein Muster der App ohne Rechtsberatung. Freigeben für den Mieter können Sie das PDF in der Abrechnung (
+          <Link className="underline underline-offset-4" href={`/abrechnungen/${a.id}`}>
+            Dokumente
+          </Link>
+          ).
+        </Meldung>
+      </div>
+    </div>
+  );
+}

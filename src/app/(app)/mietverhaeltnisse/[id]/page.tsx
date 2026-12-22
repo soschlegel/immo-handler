@@ -54,6 +54,7 @@ import { listeZugaenge } from "@/server/dienste/mieter-zugang";
 import { listeMietvertraege } from "@/server/dienste/mietvertraege";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
+import { erstelleNebenkostenAktion } from "../../abrechnungen/nebenkosten-aktionen";
 import {
   aendereMietverhaeltnisAktion,
   beendeMietverhaeltnisAktion,
@@ -122,6 +123,27 @@ export default async function MietverhaeltnisSeite({
       absenden="Anlegen"
     />
   ) : null;
+  // Paket „nebenkosten“: geführter Weg (Kosten aus Grundlage, Buchungen oder Hauskosten, Verteilung, Schreiben)
+  const abrechnungErstellen = auswahl ? (
+    <FormularDialog
+      knopf="Nebenkostenabrechnung erstellen"
+      knopfVariante="primaer"
+      icon="plus"
+      titel="Nebenkostenabrechnung erstellen"
+      beschreibung="Geführt in fünf Schritten: Zeitraum, Kosten, Verteilung, Vorauszahlungen, Ergebnis und Schreiben. Gibt es für das Jahr schon eine, öffnet sie sich."
+      aktion={erstelleNebenkostenAktion}
+      felder={[{ name: "jahr", beschriftung: "Abrechnungsjahr", typ: "zahl", pflicht: true }]}
+      werte={{ jahr: String(abrechnungsjahrVorschlag(mv, heute)) }}
+      versteckt={{ mietverhaeltnisId: mv.id }}
+      absenden="Erstellen"
+    />
+  ) : null;
+  const abrechnungKnoepfe = (
+    <div className="flex flex-wrap gap-2">
+      {abrechnungErstellen}
+      {abrechnungAnlegen}
+    </div>
+  );
 
   return (
     <>
@@ -313,13 +335,13 @@ export default async function MietverhaeltnisSeite({
               >
                 Abrechnungen an den Mieter
               </h2>
-              {abrechnungen.length > 0 && abrechnungAnlegen}
+              {abrechnungen.length > 0 && abrechnungKnoepfe}
             </div>
             {abrechnungen.length === 0 ? (
               <LeererZustand
                 icon={Receipt}
                 titel="Noch keine Nebenkostenabrechnung"
-                aktion={abrechnungAnlegen}
+                aktion={auswahl ? abrechnungKnoepfe : null}
                 className="py-10"
               />
             ) : (

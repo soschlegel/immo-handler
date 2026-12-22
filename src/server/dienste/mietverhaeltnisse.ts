@@ -81,6 +81,7 @@ function zuPrisma(d: MietverhaeltnisDaten) {
     nebenkostenVorauszahlungCent: d.nebenkostenVorauszahlung,
     kautionCent: d.kaution,
     notiz: d.notiz,
+    ...(d.personen !== undefined ? { personen: d.personen } : {}),
   };
 }
 

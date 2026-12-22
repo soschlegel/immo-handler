@@ -13,6 +13,8 @@ import { darfSchreiben } from "@/server/access/regeln";
 import { listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeOrte } from "@/server/dienste/dokumente";
 import { legeAbrechnungAnAktion } from "./aktionen";
+import { FristenKarte } from "@/components/nebenkosten/fristen-karte";
+import { nebenkostenFristen } from "@/server/dienste/nebenkosten-fristen";
 
 export const metadata: Metadata = { title: "Abrechnungen" };
 
@@ -61,7 +63,7 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
   const art = typeof sp.art === "string" && ART_OPTIONEN.some((o) => o.wert === sp.art) ? sp.art : "";
   const status = typeof sp.status === "string" && STATUS_OPTIONEN.some((o) => o.wert === sp.status) ? sp.status : "";
   const akteur = await akteurFuerSeite();
-  const abrechnungen = await listeAbrechnungen(akteur, { art, status });
+  const [abrechnungen, fristen] = await Promise.all([listeAbrechnungen(akteur, { art, status }), nebenkostenFristen(akteur)]);
   const schreiben = darfSchreiben(akteur);
 
   let anlegen = null;
@@ -101,6 +103,7 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
         aktionen={anlegen}
       />
       <KandidatenUmschalter pfad="/abrechnungen" suche={sp as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
+      <FristenKarte fristen={fristen} schreiben={schreiben} className="mb-6" />
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
         <Filter titel="Art" name="art" optionen={ART_OPTIONEN} aktiv={art} andere={status ? { status } : {}} />
         <Filter titel="Status" name="status" optionen={STATUS_OPTIONEN} aktiv={status} andere={art ? { art } : {}} />

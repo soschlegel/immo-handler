@@ -123,6 +123,7 @@ export const MIETVERHAELTNIS_FELDER: FeldDefinition[] = [
   { name: "kaltmiete", beschriftung: "Kaltmiete (€ im Monat)", typ: "euro", pflicht: true },
   { name: "nebenkostenVorauszahlung", beschriftung: "Nebenkosten-Vorauszahlung (€ im Monat)", typ: "euro" },
   { name: "kaution", beschriftung: "Kaution (€)", typ: "euro" },
+  { name: "personen", beschriftung: "Personen im Haushalt", typ: "zahl", hinweis: "für die Nebenkostenabrechnung (Schlüssel „Personen“)" },
   { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
 ];
 

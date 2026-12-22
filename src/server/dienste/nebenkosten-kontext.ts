@@ -69,27 +69,44 @@ export function kostenzeitraum(
 
 /** Abrechnung samt allem, was Verteilung, Vorauszahlungen und Hinweise brauchen. */
 export async function ladeNebenkostenKontext(client: Client, abrechnungId: string, stichtag: Date = heute()) {
-  const a = await client.abrechnung.findUnique({
-    where: { id: abrechnungId },
-    include: {
-      posten: { orderBy: [{ reihenfolge: "asc" }, { erstelltAm: "asc" }] },
-      grundlage: { select: { id: true, jahr: true, zeitraumVon: true, zeitraumBis: true, posten: { orderBy: [{ reihenfolge: "asc" }, { erstelltAm: "asc" }] } } },
-      mietverhaeltnis: {
-        include: {
-          mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
-          mietstufen: { select: { id: true, gueltigAb: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true, grund: true } },
-          mietkontoAnpassungen: { select: { monat: true, nebenkostenVorauszahlungCent: true } },
-        },
-      },
-      wohnung: {
-        include: {
-          wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true, weg: true, _count: { select: { wohnungen: true } } } },
-          mietverhaeltnisse: { select: { id: true, beginn: true, ende: true, personen: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } },
-          selbstnutzungen: { select: { id: true, beginn: true, ende: true } },
-        },
-      },
-    },
-  });
+  // Nacheinander und je Abfrage höchstens eine Relation: In einer Transaktion teilen sich die Abfragen eine Verbindung,
+  // und Prisma lädt Geschwister-Relationen sonst parallel darüber (Warnung von pg, ab pg 9 ein Fehler).
+  const kopf = await client.abrechnung.findUnique({ where: { id: abrechnungId }, include: { posten: { orderBy: [{ reihenfolge: "asc" }, { erstelltAm: "asc" }] } } });
+  const grundlage = kopf?.grundlageId
+    ? await client.abrechnung.findUnique({
+        where: { id: kopf.grundlageId },
+        select: { id: true, jahr: true, zeitraumVon: true, zeitraumBis: true, posten: { orderBy: [{ reihenfolge: "asc" }, { erstelltAm: "asc" }] } },
+      })
+    : null;
+  const mvKopf = kopf?.mietverhaeltnisId ? await client.mietverhaeltnis.findUnique({ where: { id: kopf.mietverhaeltnisId } }) : null;
+  const mietverhaeltnis = mvKopf
+    ? {
+        ...mvKopf,
+        mieter: await client.mieter.findMany({ where: { mietverhaeltnisId: mvKopf.id }, select: { name: true }, orderBy: { erstelltAm: "asc" } }),
+        mietstufen: await client.mietstufe.findMany({
+          where: { mietverhaeltnisId: mvKopf.id },
+          select: { id: true, gueltigAb: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true, grund: true },
+        }),
+        mietkontoAnpassungen: await client.mietkontoAnpassung.findMany({ where: { mietverhaeltnisId: mvKopf.id }, select: { monat: true, nebenkostenVorauszahlungCent: true } }),
+      }
+    : null;
+  const wKopf = kopf ? await client.wohnung.findUnique({ where: { id: kopf.wohnungId } }) : null;
+  const wohnobjekt = wKopf
+    ? await client.wohnobjekt.findUnique({ where: { id: wKopf.wohnobjektId }, select: { id: true, name: true, strasse: true, plz: true, ort: true, weg: true } })
+    : null;
+  const wohnung =
+    wKopf && wohnobjekt
+      ? {
+          ...wKopf,
+          wohnobjekt: { ...wohnobjekt, _count: { wohnungen: await client.wohnung.count({ where: { wohnobjektId: wohnobjekt.id } }) } },
+          mietverhaeltnisse: await client.mietverhaeltnis.findMany({
+            where: { wohnungId: wKopf.id },
+            select: { id: true, beginn: true, ende: true, personen: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
+          }),
+          selbstnutzungen: await client.selbstnutzung.findMany({ where: { wohnungId: wKopf.id }, select: { id: true, beginn: true, ende: true } }),
+        }
+      : null;
+  const a = kopf && wohnung ? { ...kopf, grundlage, mietverhaeltnis, wohnung } : null;
   if (!a) throw new NichtGefundenFehler("Diese Abrechnung gibt es nicht.");
   const zeitraum: Zeitraum = { von: a.zeitraumVon, bis: a.zeitraumBis };
   const fall = fallVon(a.wohnung.wohnobjekt.weg, a.wohnung.wohnobjekt._count.wohnungen);

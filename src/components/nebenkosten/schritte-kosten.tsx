@@ -1,0 +1,214 @@
+// Schritte „Zeitraum“, „Kosten“ und „Verteilung“ des geführten Wegs (Paket „nebenkosten“). Server-Komponenten; die
+// Formulare sind Client-Komponenten (FormularDialog, KostenAuswahl) mit einfachen Werten.
+
+import Link from "next/link";
+import { aktualisiereNebenkostenAktion, entferneNebenkostenPostenAktion, setzeNebenkostenPostenAktion, uebernimmKostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
+import { Abzeichen } from "@/components/ui/abzeichen";
+import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Meldung } from "@/components/ui/meldung";
+import { formatiereDatum } from "@/lib/datum";
+import { centZuEingabe, euroText } from "@/lib/geld";
+import { kostenartText } from "@/lib/nebenkosten/kostenarten";
+import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
+import type { NebenkostenStand } from "@/server/dienste/nebenkosten";
+import { FALL_TEXT } from "@/server/dienste/nebenkosten-kontext";
+import { NEBENKOSTEN_POSTEN_FELDER } from "./felder";
+import { KostenAuswahl, type KostenZeile } from "./kosten-auswahl";
+
+type Props = { s: NebenkostenStand; schreiben: boolean };
+const versteckt = (s: NebenkostenStand) => ({ id: s.abrechnung.id, baseVersion: String(s.abrechnung.version) });
+const PERIODE: Record<string, string> = { MIETE: "Mietverhältnis", LEER: "Leerstand (trägt der Vermieter)", SELBST: "Selbstnutzung (trägt der Vermieter)" };
+
+export function Hinweise({ s }: { s: NebenkostenStand }) {
+  if (s.hinweise.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2" aria-label="Hinweise">
+      {s.hinweise.map((h) => (
+        <Meldung key={h.text} ton={h.ton === "info" ? "hinweis" : "fehler"} className={h.ton === "warnung" ? "border-warnung/30 bg-warnung-weich text-warnung" : undefined}>
+          {h.text}
+        </Meldung>
+      ))}
+    </div>
+  );
+}
+
+export function SchrittZeitraum({ s }: Props) {
+  const z = s.kostenzeitraum;
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Gruppe titel="Abrechnungszeitraum" annahme={`${FALL_TEXT[s.fall]}. Die Frist ist das Ende des Abrechnungszeitraums plus zwölf Monate (§ 556 Abs. 3 BGB).`}>
+        <Wert name="Zeitraum der Kosten" wert={`${formatiereDatum(z.von)} – ${formatiereDatum(z.bis)}`} />
+        <Wert name="Mietzeit darin" wert={s.mietzeit ? `${formatiereDatum(s.mietzeit.von)} – ${formatiereDatum(s.mietzeit.bis)} (${s.mietzeitTage} Tage)` : "–"} />
+        <Wert name="Mieter" wert={s.mietverhaeltnis?.mieter.join(", ")} />
+        <Wert name="Personen" wert={s.personen ?? "nicht angegeben"} erklaerung="für den Schlüssel „Personen“; änderbar unter Vorauszahlungen" />
+        <Wert
+          name="Abrechnen bis"
+          wert={
+            <span className="inline-flex items-center gap-2">
+              {formatiereDatum(s.frist.frist)}
+              <Abzeichen ton={s.frist.ampel === "gruen" ? "erfolg" : s.frist.ampel === "gelb" ? "warnung" : "fehler"}>
+                {s.frist.tageBis >= 0 ? `noch ${s.frist.tageBis} Tage` : "abgelaufen"}
+              </Abzeichen>
+            </span>
+          }
+        />
+      </Gruppe>
+      <Gruppe titel="Zeiträume der Einheit" annahme="Kosten der Einheit werden auf alle Zeiträume zugleich geteilt; Leerstand und Selbstnutzung trägt der Vermieter.">
+        {s.zeitraeume.map((p) => (
+          <Wert
+            key={`${p.art}-${p.von.toISOString()}`}
+            name={
+              <span>
+                {p.art === "MIETE" ? p.mieter.join(", ") : PERIODE[p.art]}
+                {p.mietverhaeltnisId === s.mietverhaeltnis?.id && <Abzeichen ton="akzent" className="ml-2">diese Abrechnung</Abzeichen>}
+              </span>
+            }
+            wert={`${formatiereDatum(p.von)} – ${formatiereDatum(p.bis)} · ${p.tage} Tage`}
+          />
+        ))}
+      </Gruppe>
+    </div>
+  );
+}
+
+export function SchrittKosten({ s, schreiben }: Props) {
+  const zeilen: KostenZeile[] = [
+    ...s.vorschlaege.grundlage.map((g) => ({
+      id: g.id,
+      liste: "grundlage" as const,
+      titel: g.bezeichnung,
+      unter: `Hausgeldabrechnung ${s.abrechnung.grundlage?.jahr ?? ""}`,
+      betrag: euroText(g.betragCent),
+      anteil: g.anteilCent === null ? null : euroText(g.anteilCent),
+      kostenart: g.kostenart,
+      verknuepfen: g.gleicherPostenId !== null,
+    })),
+    ...s.vorschlaege.buchungen.map((b) => ({
+      id: b.id,
+      liste: "buchungen" as const,
+      titel: b.beschreibung || KATEGORIE_BEZEICHNUNG[b.kategorie as BuchungsKategorie],
+      unter: `Buchung ${formatiereDatum(b.datum)} · ${KATEGORIE_BEZEICHNUNG[b.kategorie as BuchungsKategorie]}${b.wohnobjektId ? " (am Objekt)" : ""}`,
+      betrag: euroText(b.betragCent),
+      anteil: b.anteilCent === null ? null : euroText(b.anteilCent),
+      kostenart: b.kostenart,
+      verknuepfen: b.gleicherPostenId !== null,
+    })),
+  ];
+  return (
+    <div className="flex flex-col gap-6">
+      {s.fall === "MEHRPARTEIEN" && (
+        <Meldung ton="hinweis">
+          Die Kosten des ganzen Hauses stehen in den{" "}
+          <Link className="underline underline-offset-4" href={`/wohnobjekte/${s.wohnung.wohnobjekt.id}/hauskosten?jahr=${s.abrechnung.jahr}`}>
+            Hauskosten {s.abrechnung.jahr}
+          </Link>
+          ; von dort entstehen die Posten aller Mieter. Hier kommen nur Kosten dazu, die allein diese Einheit betreffen.
+        </Meldung>
+      )}
+      <Karte>
+        <KarteKopf
+          titel="Vorgeschlagene Kosten"
+          beschreibung="Umlagefähige Posten der Hausgeldabrechnung und Ausgaben des Zeitraums (ohne Instandhaltung, Verwaltung, Zinsen, Tilgung). Übernommen wird nur, was angekreuzt ist."
+        />
+        <KarteInhalt>
+          {zeilen.length === 0 ? (
+            <p className="text-sm text-gedaempft">Keine weiteren Kosten vorgeschlagen.</p>
+          ) : schreiben ? (
+            <KostenAuswahl zeilen={zeilen} aktion={uebernimmKostenAktion} versteckt={versteckt(s)} />
+          ) : (
+            <ul className="text-sm">{zeilen.map((z) => <li key={z.id}>{z.titel} · {z.betrag}</li>)}</ul>
+          )}
+        </KarteInhalt>
+      </Karte>
+      {schreiben && (
+        <div>
+          <FormularDialog
+            knopf="Eigenen Posten hinzufügen"
+            icon="plus"
+            titel="Posten mit Angaben"
+            beschreibung="Betrag der Einheit = Gesamtbetrag × Anteil; der Teil des Mieters folgt aus der Aufteilung."
+            aktion={setzeNebenkostenPostenAktion}
+            felder={NEBENKOSTEN_POSTEN_FELDER}
+            werte={{ umlageschluessel: "DIREKT" }}
+            versteckt={versteckt(s)}
+            absenden="Hinzufügen"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SchrittVerteilung({ s, schreiben }: Props) {
+  const umlage = s.posten.filter((p) => p.umlagefaehig);
+  const andere = s.posten.filter((p) => !p.umlagefaehig);
+  return (
+    <div className="flex flex-col gap-4">
+      {s.abweichungen.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-xl border border-warnung/30 bg-warnung-weich px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-warnung">
+            Die Quellen haben sich geändert ({s.abweichungen.map((a) => `${a.bezeichnung}: ${a.bisherCent === null ? "neu" : euroText(a.bisherCent)} → ${euroText(a.neuCent)}`).join("; ")}).
+          </p>
+          {schreiben && (
+            <FormularDialog knopf="Verteilung aktualisieren" titel="Verteilung aktualisieren?" beschreibung="Die Posten werden aus ihren Quellen neu gerechnet; Summen und Ergebnis danach neu." aktion={aktualisiereNebenkostenAktion} felder={[]} versteckt={versteckt(s)} absenden="Aktualisieren" />
+          )}
+        </div>
+      )}
+      {umlage.length === 0 && <p className="text-sm text-gedaempft">Noch keine umlagefähigen Posten.</p>}
+      <ul className="flex flex-col gap-3" aria-label="Verteilung je Posten">
+        {umlage.map((p) => (
+          <li key={p.id} className="rounded-xl border border-rand bg-flaeche p-4 shadow-karte">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-medium">{p.bezeichnung}</p>
+                <p className="text-xs text-gedaempft">
+                  {[kostenartText(p.kostenart) || "ohne Kostenart", p.zeile?.schluessel, p.herkunft && `aus ${p.herkunft}`].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-base font-semibold tabular-nums">{euroText(p.betragCent)}</span>
+                {schreiben && (
+                  <>
+                    <FormularDialog
+                      knopf="Posten ändern"
+                      nurIcon
+                      icon="stift"
+                      knopfVariante="geist"
+                      titel="Posten ändern"
+                      aktion={setzeNebenkostenPostenAktion}
+                      felder={NEBENKOSTEN_POSTEN_FELDER}
+                      werte={{
+                        bezeichnung: p.bezeichnung,
+                        kostenart: p.kostenart ? String(p.kostenart) : "",
+                        umlageschluessel: p.umlageschluessel ?? "DIREKT",
+                        gesamtbetrag: centZuEingabe(p.gesamtbetragCent ?? p.betragCent),
+                        anteilZaehler: p.anteilZaehler === null ? "" : String(p.anteilZaehler).replace(".", ","),
+                        anteilNenner: p.anteilNenner === null ? "" : String(p.anteilNenner).replace(".", ","),
+                        aufteilung: p.aufteilung ?? "",
+                      }}
+                      versteckt={{ ...versteckt(s), postenId: p.id }}
+                    />
+                    <LoeschenDialog aktion={entferneNebenkostenPostenAktion} id={p.id} versteckt={{ abrechnungId: s.abrechnung.id, baseVersion: String(s.abrechnung.version) }} was="Posten" art="entfernen" nurIcon />
+                  </>
+                )}
+              </div>
+            </div>
+            {p.zeile && (
+              <p className="mt-2 text-xs text-gedaempft">
+                So gerechnet: {p.zeile.soGerechnet}
+                {p.zeile.vermerk && <span className="mt-1 block text-warnung">Vermerk: {p.zeile.vermerk}</span>}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      {andere.length > 0 && (
+        <p className="text-xs text-gedaempft">
+          Nicht umlagefähig (nicht im Schreiben): {andere.map((p) => `${p.bezeichnung} ${euroText(p.betragCent)}`).join(", ")}
+        </p>
+      )}
+    </div>
+  );
+}

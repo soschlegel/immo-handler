@@ -258,6 +258,20 @@ const mietverhaeltnisFelder = z.object({
   nebenkostenVorauszahlung: euroOpt(),
   kaution: euroOpt(),
   notiz: optText(2000),
+  /** Paket „nebenkosten“: Zahl der Bewohner (1–99) für den Schlüssel „Personen“; fehlt = bleibt, leer = keine Angabe */
+  personen: z
+    .union([z.number(), z.string(), z.null()])
+    .optional()
+    .transform((w, ctx) => {
+      if (w === undefined) return undefined;
+      if (w === null || (typeof w === "string" && !w.trim())) return null;
+      const n = typeof w === "number" ? w : Number(w.trim());
+      if (!Number.isInteger(n) || n < 1 || n > 99) {
+        ctx.addIssue({ code: "custom", message: "Bitte eine Personenzahl von 1 bis 99 angeben." });
+        return z.NEVER;
+      }
+      return n;
+    }),
   mieter: z.array(mieterSchema, { error: "Mindestens ein Mieter ist nötig." }).min(1, "Mindestens ein Mieter ist nötig."),
 });
 

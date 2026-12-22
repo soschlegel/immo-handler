@@ -1,0 +1,246 @@
+// Hauskosten eines Wohnobjekts ohne WEG je Jahr (Paket „nebenkosten“, Mehrparteienhaus im Alleineigentum): Posten,
+// Verteilung auf Einheiten und Zeiträume (Leerstand beim Vermieter), Buchungen als Vorschlag, Abrechnungen erzeugen.
+
+import { Calculator } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { STATUS } from "@/components/abrechnungen/felder";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { hauspostenFelder } from "@/components/nebenkosten/felder";
+import { KostenAuswahl } from "@/components/nebenkosten/kosten-auswahl";
+import { Abzeichen } from "@/components/ui/abzeichen";
+import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Meldung } from "@/components/ui/meldung";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { cn } from "@/lib/cn";
+import { formatiereDatum, heute } from "@/lib/datum";
+import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
+import { centZuEingabe, euroText } from "@/lib/geld";
+import { kostenartText } from "@/lib/nebenkosten/kostenarten";
+import { SCHLUESSEL_TEXT, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { rechteAmOrt } from "@/server/access/sicht";
+import { oder404 } from "@/server/aktion";
+import { holeHauskostenStand, listeHauskosten } from "@/server/dienste/hauskosten";
+import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
+import {
+  entferneHauspostenAktion,
+  erzeugeAbrechnungenAktion,
+  legeHauskostenAnAktion,
+  loescheHauskostenAktion,
+  setzeHauspostenAktion,
+  uebernimmHauskostenBuchungenAktion,
+} from "./aktionen";
+
+export const metadata: Metadata = { title: "Hauskosten" };
+
+const ART: Record<string, string> = { MIETE: "", LEER: "Leerstand (Vermieter)", SELBST: "Selbstnutzung (Vermieter)" };
+
+export default async function HauskostenSeite({ params, searchParams }: PageProps<"/wohnobjekte/[id]/hauskosten">) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const akteur = await akteurFuerSeite();
+  const objekt = await oder404(holeWohnobjekt(akteur, id));
+  const [liste, rechte] = await Promise.all([oder404(listeHauskosten(akteur, { wohnobjektId: id })), rechteAmOrt(akteur, { wohnobjektId: id })]);
+  const jahr = Number(sp.jahr) || liste[0]?.jahr || null;
+  const gewaehlt = liste.find((h) => h.jahr === jahr) ?? null;
+  const stand = gewaehlt ? await holeHauskostenStand(akteur, gewaehlt.id) : null;
+  const schreiben = rechte.schreiben;
+  const anlegen = schreiben ? (
+    <FormularDialog
+      knopf="Hauskosten anlegen"
+      knopfVariante="primaer"
+      icon="plus"
+      titel="Hauskosten für ein Jahr anlegen"
+      aktion={legeHauskostenAnAktion}
+      felder={[{ name: "jahr", beschriftung: "Jahr", typ: "zahl", pflicht: true, hinweis: "Zeitraum: Kalenderjahr" }]}
+      werte={{ jahr: String(heute().getUTCFullYear() - 1) }}
+      versteckt={{ wohnobjektId: id }}
+      absenden="Anlegen"
+    />
+  ) : null;
+  const einheiten = stand?.einheiten.map((e) => ({ id: e.id, bezeichnung: e.bezeichnung })) ?? [];
+  const versteckt: Record<string, string> = stand ? { id: stand.h.id, baseVersion: String(stand.h.version) } : {};
+
+  return (
+    <>
+      <Seitenkopf
+        vorzeile={<Brotkrumen pfad={[{ text: "Wohnobjekte", href: "/wohnobjekte" }, { text: objekt.name, href: `/wohnobjekte/${id}` }, { text: "Hauskosten" }]} />}
+        titel="Hauskosten"
+        beschreibung="Kosten des ganzen Hauses je Jahr; daraus entstehen die Nebenkostenabrechnungen aller Mieter. Heizkosten eines Hauses verteilt die App nicht selbst (Messdienst)."
+        aktionen={anlegen}
+      />
+      {objekt.weg && <Meldung ton="hinweis" className="mb-4">Dieses Wohnobjekt hat eine WEG; dort ist die Hausgeldabrechnung je Wohnung die Grundlage.</Meldung>}
+      {liste.length > 0 && (
+        <nav aria-label="Jahre" className="mb-4 flex flex-wrap gap-1.5">
+          {liste.map((h) => (
+            <Link
+              key={h.id}
+              href={`/wohnobjekte/${id}/hauskosten?jahr=${h.jahr}`}
+              aria-current={h.jahr === jahr ? "true" : undefined}
+              className={cn("rounded-full border px-2.5 py-1 text-xs font-medium", h.jahr === jahr ? "border-akzent bg-akzent-weich text-akzent-weich-text" : "border-rand text-gedaempft")}
+            >
+              {h.jahr}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {!stand ? (
+        <LeererZustand icon={Calculator} titel="Noch keine Hauskosten" text="Kosten des Hauses für ein Jahr erfassen, dann die Abrechnungen erzeugen." aktion={anlegen} />
+      ) : (
+        <div className="flex flex-col gap-6">
+          {stand.hinweise.map((t) => (
+            <Meldung key={t}>{t}</Meldung>
+          ))}
+          <Karte>
+            <KarteKopf
+              titel={`Posten ${stand.h.jahr}`}
+              beschreibung={`${formatiereDatum(stand.zeitraum.von)} – ${formatiereDatum(stand.zeitraum.bis)} · Summe ${euroText(stand.h.posten.reduce((s, p) => s + p.betragCent, 0))}`}
+              aktionen={
+                schreiben && (
+                  <>
+                    <FormularDialog knopf="Posten hinzufügen" icon="plus" titel="Posten der Hauskosten" aktion={setzeHauspostenAktion} felder={hauspostenFelder(einheiten)} werte={{ umlageschluessel: "WOHNFLAECHE" }} versteckt={versteckt} absenden="Hinzufügen" />
+                    {rechte.verwalten && <LoeschenDialog aktion={loescheHauskostenAktion} id={stand.h.id} was="Hauskosten" nurIcon text="Die Hauskosten dieses Jahres werden gelöscht; erzeugte Abrechnungen bleiben (ohne Herkunft)." />}
+                  </>
+                )
+              }
+            />
+            <KarteInhalt className="flex flex-col gap-3">
+              {stand.h.posten.length === 0 && <p className="text-sm text-gedaempft">Noch keine Posten.</p>}
+              {stand.h.posten.map((p) => {
+                const v = stand.verteilung[p.id];
+                const einzel = (p.einzelbetraege as Record<string, number> | null) ?? {};
+                return (
+                  <details key={p.id} className="rounded-lg border border-rand p-3">
+                    <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
+                      <span className="min-w-0">
+                        <span className="font-medium">{p.bezeichnung}</span>
+                        <span className="block text-xs text-gedaempft">
+                          {kostenartText(p.kostenart)} · {SCHLUESSEL_TEXT[p.umlageschluessel as Umlageschluessel]}
+                          {p.buchungId && " · aus Buchung"}
+                          {!v?.ok && " · nicht verteilt"}
+                        </span>
+                      </span>
+                      <span className="font-semibold tabular-nums">{euroText(p.betragCent)}</span>
+                    </summary>
+                    {v?.ok && (
+                      <ul className="mt-2 flex flex-col divide-y divide-rand text-sm">
+                        {v.zeilen.map((z) => (
+                          <li key={`${z.einheitId}-${z.periode.von.toISOString()}`} className="flex flex-wrap justify-between gap-2 py-1">
+                            <span>
+                              {stand.einheiten.find((e) => e.id === z.einheitId)?.bezeichnung} · {formatiereDatum(z.periode.von)} – {formatiereDatum(z.periode.bis)}
+                              {ART[z.periode.art] && <Abzeichen className="ml-2">{ART[z.periode.art]}</Abzeichen>}
+                            </span>
+                            <span className="tabular-nums">{euroText(z.betragCent)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {schreiben && (
+                      <div className="mt-2 flex gap-1">
+                        <FormularDialog
+                          knopf="Posten ändern"
+                          icon="stift"
+                          knopfVariante="geist"
+                          titel="Posten ändern"
+                          aktion={setzeHauspostenAktion}
+                          felder={hauspostenFelder(einheiten)}
+                          werte={{
+                            bezeichnung: p.bezeichnung,
+                            kostenart: String(p.kostenart),
+                            umlageschluessel: p.umlageschluessel,
+                            betrag: centZuEingabe(p.betragCent),
+                            zaehlerArt: p.zaehlerArt ?? "",
+                            ...Object.fromEntries(einheiten.map((e) => [`einzel_${e.id}`, centZuEingabe(einzel[e.id] ?? null)])),
+                            ...Object.fromEntries(einheiten.map((e) => [`einheit_${e.id}`, p.einheitIds.includes(e.id) ? "ja" : "nein"])),
+                          }}
+                          versteckt={{ ...versteckt, postenId: p.id }}
+                        />
+                        <LoeschenDialog aktion={entferneHauspostenAktion} id={p.id} versteckt={{ hauskostenId: stand.h.id, baseVersion: String(stand.h.version) }} was="Posten" art="entfernen" />
+                      </div>
+                    )}
+                  </details>
+                );
+              })}
+            </KarteInhalt>
+          </Karte>
+
+          {schreiben && stand.buchungen.length > 0 && (
+            <Karte>
+              <KarteKopf titel="Ausgaben des Jahres am Objekt" beschreibung="Vorschläge aus den Buchungen (ohne Instandhaltung, Verwaltung, Zinsen, Tilgung); Schlüssel zunächst Wohnfläche." />
+              <KarteInhalt>
+                <KostenAuswahl
+                  zeilen={stand.buchungen.map((b) => ({
+                    id: b.id,
+                    liste: "buchungen",
+                    titel: b.bezeichnung,
+                    unter: `Buchung ${formatiereDatum(b.datum)} · ${KATEGORIE_BEZEICHNUNG[b.kategorie as BuchungsKategorie]}`,
+                    betrag: euroText(b.betragCent),
+                    anteil: null,
+                    kostenart: b.kostenart,
+                    verknuepfen: false,
+                  }))}
+                  aktion={uebernimmHauskostenBuchungenAktion}
+                  versteckt={versteckt}
+                />
+              </KarteInhalt>
+            </Karte>
+          )}
+
+          <section aria-labelledby="abrechnungen-titel">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 id="abrechnungen-titel" className="text-base font-semibold tracking-tight">
+                Abrechnungen der Mieter
+              </h2>
+              {schreiben && (
+                <FormularDialog
+                  knopf="Abrechnungen erzeugen bzw. aktualisieren"
+                  knopfVariante="primaer"
+                  titel="Abrechnungen erzeugen?"
+                  beschreibung="Für jedes Mietverhältnis im Zeitraum entsteht ein Entwurf bzw. ein Entwurf wird aus den Hauskosten neu gerechnet. Versendete Abrechnungen bleiben unverändert und werden nur als „weicht ab“ gezeigt."
+                  aktion={erzeugeAbrechnungenAktion}
+                  felder={[]}
+                  versteckt={{ id: stand.h.id }}
+                  absenden="Erzeugen"
+                  rueckmeldung="Erzeugt"
+                />
+              )}
+            </div>
+            <Tabelle>
+              <TabellenKopf>
+                <tr>
+                  <KopfZelle>Einheit</KopfZelle>
+                  <KopfZelle>Mieter</KopfZelle>
+                  <KopfZelle>Abrechnung</KopfZelle>
+                </tr>
+              </TabellenKopf>
+              <TabellenRumpf>
+                {stand.abrechnungen.map((a) => (
+                  <Zeile key={a.mietverhaeltnisId}>
+                    <Zelle>{a.einheit}</Zelle>
+                    <Zelle>{a.mieter.join(", ")}</Zelle>
+                    <Zelle>
+                      {a.abrechnung ? (
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          <Link className="text-akzent underline-offset-4 hover:underline" href={`/abrechnungen/${a.abrechnung.id}/nebenkosten?schritt=verteilung`}>
+                            {STATUS[a.abrechnung.status].text}
+                          </Link>
+                          {a.abweichend > 0 && <Abzeichen ton="warnung">weicht ab</Abzeichen>}
+                        </span>
+                      ) : (
+                        <span className="text-gedaempft">noch keine</span>
+                      )}
+                    </Zelle>
+                  </Zeile>
+                ))}
+              </TabellenRumpf>
+            </Tabelle>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}

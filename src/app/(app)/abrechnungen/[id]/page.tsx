@@ -1,4 +1,5 @@
-import { ListOrdered } from "lucide-react";
+import { ListChecks, ListOrdered } from "lucide-react";
+import { buttonKlassen } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
@@ -108,6 +109,12 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
         beschreibung={`${a.wohnung.wohnobjekt.name} · ${a.wohnung.bezeichnung}${mieter ? ` · an ${mieter}` : ""}`}
         aktionen={
           <>
+            {a.art === "NEBENKOSTEN" && a.mietverhaeltnis && (
+              <Link href={`/abrechnungen/${a.id}/nebenkosten`} className={buttonKlassen("primaer", "klein")}>
+                <ListChecks aria-hidden />
+                Verteilung und Schreiben
+              </Link>
+            )}
             {bearbeiten}
             {schreiben && (
               <FormularDialog

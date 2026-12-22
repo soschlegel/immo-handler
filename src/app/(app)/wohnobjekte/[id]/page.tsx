@@ -1,4 +1,4 @@
-import { DoorOpen, FolderArchive } from "lucide-react";
+import { Calculator, DoorOpen, FolderArchive } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
@@ -103,6 +103,13 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
               <FolderArchive aria-hidden />
               Belege nach Jahr
             </Link>
+            {/* Paket „nebenkosten“: Kosten des ganzen Hauses (ohne WEG, mehrere Einheiten) */}
+            {!kandidat && !objekt.weg && objekt.wohnungen.length > 1 && eintraegeLesbar && (
+              <Link href={`/wohnobjekte/${objekt.id}/hauskosten`} className={buttonKlassen("sekundaer", "normal")}>
+                <Calculator aria-hidden />
+                Hauskosten
+              </Link>
+            )}
             {schreiben && (
               <FormularDialog
                 knopf="Bearbeiten"

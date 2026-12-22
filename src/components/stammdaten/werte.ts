@@ -106,6 +106,7 @@ export function mietverhaeltnisWerte(mv: {
   nebenkostenVorauszahlungCent: number | null;
   kautionCent: number | null;
   notiz: Text;
+  personen?: number | null;
 }): Record<string, string> {
   return {
     beginn: datumZuEingabe(mv.beginn),
@@ -113,6 +114,7 @@ export function mietverhaeltnisWerte(mv: {
     kaltmiete: centZuEingabe(mv.kaltmieteCent),
     nebenkostenVorauszahlung: centZuEingabe(mv.nebenkostenVorauszahlungCent),
     kaution: centZuEingabe(mv.kautionCent),
+    personen: mv.personen ? String(mv.personen) : "",
     notiz: mv.notiz ?? "",
   };
 }

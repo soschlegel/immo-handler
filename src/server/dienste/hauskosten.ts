@@ -99,7 +99,7 @@ export function hauskostenAusFormular(eingabe: Record<string, unknown>): Record<
         if (k.startsWith("einzel_")) {
           if (typeof w === "string" && w.trim()) einzel[k.slice(7)] = w;
         } else if (k.startsWith("einheit_")) {
-          if (w === "on" || w === "true") einheiten.push(k.slice(8));
+          if (w === "on" || w === "true" || w === "ja") einheiten.push(k.slice(8));
         } else rest[k] = w;
       }
       return { ...rest, ...(Object.keys(einzel).length ? { einzelbetraege: einzel } : {}), ...(einheiten.length ? { einheitIds: einheiten } : {}) };

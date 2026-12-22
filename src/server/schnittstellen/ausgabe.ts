@@ -338,6 +338,7 @@ interface MietverhaeltnisRoh {
   nebenkostenVorauszahlungCent: number | null;
   kautionCent: number | null;
   notiz: string | null;
+  personen?: number | null;
   kontoAb?: Date | null;
   kontoAnfangssaldoCent?: number;
   mietkontoFuerMieter?: boolean;
@@ -362,6 +363,7 @@ export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute(),
     nebenkostenVorauszahlungCent: m.nebenkostenVorauszahlungCent,
     kautionCent: m.kautionCent,
     notiz: m.notiz,
+    personen: m.personen ?? null,
     ...(m.mietkontoFuerMieter !== undefined ? { mietkontoFuerMieter: m.mietkontoFuerMieter } : {}),
     ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon })) } : {}),
     ...(m.kontakte ? { kontakte: m.kontakte.map((k) => kontaktAus(k)) } : {}),
