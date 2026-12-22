@@ -118,7 +118,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - In Browser-Tests Links über ihre Adresse (`href`) suchen, nicht über den Namen allein.
 - Mitteilungen nach außen (Push) nur über `src/server/abruf/push.ts` mit der festen Liste der Dienste und mit neutralem Text aus `src/lib/erinnerungen/anlaesse.ts`; Einzelheiten nur, wenn die Person es selbst einschaltet.
 - Neue Erinnerungs-Anlässe als Eintrag in der Registry `src/server/erinnerungen/anlaesse/index.ts` plus Text in der Anzeige; Hinweise speichern nur Bezug, Stichtag und Zahlen, nie Titel.
-- In einer Datenbank-Transaktion (`db.$transaction`) Abfragen nacheinander stellen, kein `Promise.all` über `tx`.
+- In einer Datenbank-Transaktion (`db.$transaction`) Abfragen nacheinander stellen: kein `Promise.all` über `tx` und kein `include` mehrerer Geschwister-Beziehungen in einer Abfrage (Prisma lädt sie gleichzeitig über eine Verbindung).
+- Fehlen Daten für eine Aufteilung oder Rechnung (Zählerstände, Zeiträume, Flächen), gibt es einen Ersatzweg mit sichtbarem Vermerk oder einen sichtbaren Fehler, nie stillschweigend 0.
+- Texte für PDFs nur mit Zeichen, die die eingebettete Schrift enthält (z. B. „Promille“ statt des Promillezeichens); neue PDF-Texte dagegen testen.
+- Browser-Schritte prüfen nicht an Listen, die nur die größten oder neuesten Einträge zeigen: Die Test-Datenbank sammelt Daten aus früheren Läufen. An der vollständigen Liste bzw. mit Filter prüfen.
 
 ## Sparsam mit Kontext arbeiten
 
