@@ -5,8 +5,9 @@
 
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
-import { ergebnis, fuehreAus, text } from "@/server/aktion";
-import { aendereBuchung, legeBuchungAn, loescheBuchung, setzeVerteilungsRest } from "@/server/dienste/buchungen";
+import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
+import { BELEG_DATEI_FELD, MELDUNG_BELEG_VORHANDEN, aendereBuchungMitBeleg, legeBuchungMitBelegAn } from "@/server/dienste/beleg-buchung";
+import { loescheBuchung, setzeVerteilungsRest } from "@/server/dienste/buchungen";
 import { aendereAbschreibung, legeAbschreibungAn, loescheAbschreibung } from "@/server/dienste/abschreibungen";
 import { setzeRuecklagenplan } from "@/server/dienste/ruecklagenplan";
 import { setzeOhneAbschreibung } from "@/server/dienste/ohne-abschreibung";
@@ -41,13 +42,24 @@ export async function loescheGrundsteuerAktion(_: AktionsErgebnis, daten: FormDa
   return ergebnis(await fuehreAus((akteur) => loescheGrundsteuer(akteur, text(daten, "id"))));
 }
 
+// Paket „beleg“: mit einer Datei im Feld „belegDatei“ entsteht der Beleg in derselben Aktion (Dokument am Ort).
+async function belegDatei(daten: FormData) {
+  const feld = daten.get(BELEG_DATEI_FELD);
+  return feld instanceof File && feld.size > 0 ? { name: feld.name, inhalt: new Uint8Array(await feld.arrayBuffer()) } : null;
+}
+
+const belegHinweis = (w: { vorhanden: boolean }) => (w.vorhanden ? MELDUNG_BELEG_VORHANDEN : undefined);
+
 export async function legeBuchungAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => legeBuchungAn(akteur, formularDaten(daten))));
+  const datei = await belegDatei(daten);
+  return ergebnisMitHinweis(await fuehreAus((akteur) => legeBuchungMitBelegAn(akteur, formularDaten(daten), datei)), belegHinweis);
 }
 
 export async function aendereBuchungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(
-    await fuehreAus((akteur) => aendereBuchung(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))),
+  const datei = await belegDatei(daten);
+  return ergebnisMitHinweis(
+    await fuehreAus((akteur) => aendereBuchungMitBeleg(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten), datei)),
+    belegHinweis,
   );
 }
 

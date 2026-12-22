@@ -281,6 +281,7 @@ export const buchungen: Art = {
     { name: "art", typ: "text", beschreibung: "EINNAHME oder AUSGABE." },
     { name: "kategorie", typ: "text", beschreibung: `Eine von ${BUCHUNGS_KATEGORIEN.join(", ")}.` },
     { name: "steuerrelevant", typ: "boolean", beschreibung: "true: nur steuerrelevante, false: nur nicht steuerrelevante." },
+    { name: "beleg", typ: "text", beschreibung: "ohne: nur Ausgaben ohne Beleg (dieselbe Regel wie die Lücken der Jahresmappe)." },
     { name: "seite", typ: "text", beschreibung: `Seite (1, 2, …) zu je anzahl (Standard ${MAX_BUCHUNGEN}) Buchungen, neueste zuerst; offset hat Vorrang.` },
   ],
   blaettern: true,

@@ -1,8 +1,9 @@
-// Filter der Buchungsliste: Jahr, Ort, Art, Kategorie, steuerrelevant, Seite. Lesen aus Abfrageparametern
+// Filter der Buchungsliste: Jahr, Ort, Art, Kategorie, steuerrelevant, ohne Beleg (Paket „beleg“), Seite. Lesen aus Abfrageparametern
 // (Seite /finanzen, REST, MCP) und Umsetzen in eine Prisma-Bedingung. Reine Funktionen.
 
 import type { Prisma } from "@/generated/prisma/client";
 import { istBuchungsArt, istBuchungsKategorie, type BuchungsArt, type BuchungsKategorie } from "@/lib/finanzen";
+import { OHNE_BELEG_BEDINGUNG } from "@/lib/belege/ohne-beleg";
 import { BESTAND_OBJEKT_ODER_WOHNUNG } from "@/server/access/bestand";
 import { EingabeFehler } from "@/server/access/fehler";
 import { finanzOrtFelder, leseFinanzOrt, type FinanzOrt } from "./finanz-ort";
@@ -15,6 +16,8 @@ export interface BuchungFilter {
   art?: BuchungsArt;
   kategorie?: BuchungsKategorie;
   steuerrelevant?: boolean;
+  /** Paket „beleg“: nur Ausgaben ohne Beleg (dieselbe Regel wie die Lücken der Jahresmappe, `src/lib/belege/ohne-beleg.ts`) */
+  ohneBeleg?: boolean;
   /** Filter „Eigentümer“ (Paket „eigentuemer“): Buchungen an diesen Einheiten bzw. am Objekt dieser Wohnobjekte */
   eigentum?: { wohnungIds: string[]; wohnobjektIds: string[] };
   seite?: number;
@@ -38,6 +41,7 @@ export function buchungBedingung(f: BuchungFilter): Prisma.BuchungWhereInput {
     // Ohne Ort nur Bestand (Paket „kaufrechner“: Summen der Finanzen ohne Kaufkandidaten und verworfene Objekte).
     AND: [
       ...(f.ort ? [] : [BESTAND_OBJEKT_ODER_WOHNUNG]),
+      ...(f.ohneBeleg ? [OHNE_BELEG_BEDINGUNG] : []),
       ...(f.eigentum
         ? [{ OR: [{ wohnungId: { in: f.eigentum.wohnungIds } }, { wohnungId: null, wohnobjektId: { in: f.eigentum.wohnobjektIds } }] }]
         : []),
@@ -47,7 +51,7 @@ export function buchungBedingung(f: BuchungFilter): Prisma.BuchungWhereInput {
 
 /**
  * Liest Filter aus Texten (`jahr`, `ort` als „wohnung:id“ oder `wohnobjekt`/`wohnung` als Id, `art`, `kategorie`,
- * `steuerrelevant` als true/false/ja/nein, `seite`). Leere Werte gelten als nicht gesetzt; Ungültiges → EingabeFehler.
+ * `steuerrelevant` als true/false/ja/nein, `beleg` = „ohne“, `seite`). Leere Werte gelten als nicht gesetzt; Ungültiges → EingabeFehler.
  */
 export function leseBuchungFilter(roh: Record<string, unknown>): BuchungFilter {
   const text = (k: string) => (typeof roh[k] === "string" ? (roh[k] as string).trim() : typeof roh[k] === "boolean" ? String(roh[k]) : "");
@@ -82,6 +86,11 @@ export function leseBuchungFilter(roh: Record<string, unknown>): BuchungFilter {
     if (st === "true" || st === "ja") f.steuerrelevant = true;
     else if (st === "false" || st === "nein") f.steuerrelevant = false;
     else fehler.steuerrelevant = "Bitte true oder false angeben.";
+  }
+  const beleg = text("beleg").toLowerCase();
+  if (beleg) {
+    if (beleg === "ohne") f.ohneBeleg = true;
+    else fehler.beleg = "Bitte „ohne“ angeben (Ausgaben ohne Beleg).";
   }
   const seite = text("seite");
   if (seite && /^\d{1,6}$/.test(seite)) f.seite = Number(seite);

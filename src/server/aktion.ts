@@ -50,6 +50,13 @@ export function ergebnis<T>(ausgang: Ausgang<T>): AktionsErgebnis {
   return ausgang.ok ? { status: "ok", zeitpunkt: Date.now() } : ausgang.ergebnis;
 }
 
+/** Ergebnis mit einem Hinweis statt der üblichen Rückmeldung, wenn `hinweis` einen liefert (Paket „beleg“). */
+export function ergebnisMitHinweis<T>(ausgang: Ausgang<T>, hinweis: (wert: T) => string | undefined): AktionsErgebnis {
+  if (!ausgang.ok) return ausgang.ergebnis;
+  const h = hinweis(ausgang.wert);
+  return { status: "ok", zeitpunkt: Date.now(), ...(h ? { hinweis: h } : {}) };
+}
+
 /** Für Seiten: unbekannte Ids führen zur 404-Seite. */
 export async function oder404<T>(laden: Promise<T>): Promise<T> {
   try {

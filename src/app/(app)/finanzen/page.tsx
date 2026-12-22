@@ -56,6 +56,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
     art: wert(s, "art"),
     kategorie: wert(s, "kategorie"),
     steuerrelevant: wert(s, "steuerrelevant"),
+    beleg: wert(s, "beleg"),
   };
   let filter: BuchungFilter = {};
   let filterFehler: string | null = null;
@@ -118,7 +119,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
             titel="Buchung anlegen"
             aktion={legeBuchungAnAktion}
             optionen={optionen}
-            werte={{ datum: "" }}
+            werte={{}}
             absenden="Anlegen"
           />
         )}

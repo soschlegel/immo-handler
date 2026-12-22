@@ -14,6 +14,8 @@ export interface FilterWerte {
   art: string;
   kategorie: string;
   steuerrelevant: string;
+  /** Paket „beleg“: „ohne“ = nur Ausgaben ohne Beleg */
+  beleg: string;
 }
 
 /** Filter der Buchungsliste als GET-Formular (bleibt im Reiter „Buchungen“). */
@@ -39,7 +41,7 @@ export function BuchungsFilter({
   return (
     <Karte className="mb-4 p-4">
     <FilterKlappe aktiv={Object.values(werte).filter(Boolean).length}>
-      <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:items-end">
+      <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-6 lg:items-end">
         <input type="hidden" name="reiter" value="buchungen" />
         {eigentuemer && <input type="hidden" name="eigentuemer" value={eigentuemer} />}
         <KandidatenFeld aktiv={kandidaten} />
@@ -76,7 +78,11 @@ export function BuchungsFilter({
             defaultValue={werte.steuerrelevant}
           />
         </label>
-        <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 lg:col-span-5">
+        <label className={cn(feld, "col-span-2 lg:col-span-1")}>
+          Beleg
+          <Auswahl name="beleg" optionen={[{ wert: "ohne", text: "ohne Beleg" }]} leer="alle" defaultValue={werte.beleg} />
+        </label>
+        <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 lg:col-span-6">
           {gefiltert && (
             <Link
               href={`${basis}?reiter=buchungen${eigentuemer ? `&eigentuemer=${encodeURIComponent(eigentuemer)}` : ""}${kandidaten ? "&kandidaten=1" : ""}`}

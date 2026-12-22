@@ -5,6 +5,7 @@
 // § 35a (Paket „steuer“): Kennzeichen und Lohnanteil nur bei Ausgaben an einem Ort, der im Jahr des Datums selbst
 // genutzt ist (oder wenn schon gesetzt) – nur dort erscheint es im Steuer-Report. Unabhängig von „steuerrelevant“.
 // Geprüft wird alles noch einmal im Dienst.
+// Paket „beleg“: Beleg wählen oder hochladen (`BelegFeld`); im Eingang steht die Datei fest.
 // Paket „schnell“: Beim Anlegen steht das Datum auf heute; bei „Miete“ und „Nebenkosten-Vorauszahlung“ an einer Einheit
 // ist das am Datum einzige laufende Mietverhältnis vorbelegt (änderbar), und eine „Miete“ in Höhe der Warmmiete
 // bekommt einen Hinweis (kein Verbot).
@@ -28,6 +29,7 @@ import {
   steuerrelevantVorgabe,
   type BuchungsArt,
 } from "@/lib/finanzen";
+import { BelegFeld } from "./beleg-feld";
 import {
   einzigesMietverhaeltnisAm,
   istWarmmiete,
@@ -46,9 +48,13 @@ interface Props {
   fehler: Record<string, string>;
   /** Anlegen (nicht Bearbeiten): Datum heute, Mietverhältnis vorbelegen */
   neu: boolean;
+  /** Paket „beleg“: Dialog direkt am Beleg öffnen („Beleg hinzufügen“) */
+  belegFokus?: boolean;
+  /** Paket „beleg“: Beleg steht fest (Dateiname eines Eingangs-Eintrags) */
+  belegFest?: string;
 }
 
-function BuchungFelder({ optionen, ortFest, start, fehler, neu }: Props) {
+function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, belegFest }: Props) {
   const basis = useId();
   const [ort, setOrt] = useState(ortFest ?? start.ort ?? "");
   const [art, setArt] = useState<BuchungsArt>(istBuchungsArt(start.art) ? start.art : "EINNAHME");
@@ -148,20 +154,16 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu }: Props) {
           Steuer-Report nicht.
         </p>
       )}
-      <Formularfeld
-        {...feld("dokumentId")}
-        beschriftung="Beleg"
-        hinweis={ort ? undefined : "Erst einen Ort wählen."}
-        className="sm:col-span-2"
-      >
-        <Auswahl
-          name="dokumentId"
-          optionen={belege.map((b) => ({ wert: b.id, text: b.text }))}
-          leer={belege.length ? "kein Beleg" : "keine Dokumente an diesem Ort"}
-          defaultValue={start.dokumentId}
-          key={`beleg-${ort}`}
-        />
-      </Formularfeld>
+      <BelegFeld
+        id={basis}
+        belege={belege}
+        ortGewaehlt={!!ort}
+        ortSchluessel={ort}
+        startId={start.dokumentId}
+        fehler={fehler}
+        fokus={belegFokus}
+        festeDatei={belegFest}
+      />
       <div className="flex flex-col gap-1.5 sm:col-span-2">
         <input type="hidden" name="steuerrelevant" value={steuerrelevant ? "ja" : "nein"} />
         <label className="flex items-start gap-2.5 text-sm">
@@ -175,7 +177,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu }: Props) {
             <span className="font-medium">Steuerrelevant</span>
             <span className="mt-0.5 block text-xs text-gedaempft">
               Zählt im Steuer-Report für die Vermietung (bei Selbstnutzung im Jahr nur anteilig). Vorgabe: bei
-              Selbstnutzung am Datum nein, Tilgung und Nebenkosten-Vorauszahlungen nein, alles andere ja.
+              Selbstnutzung am Datum nein, Tilgung nein, alles andere ja (auch Nebenkosten-Vorauszahlungen).
             </span>
           </span>
         </label>
@@ -236,17 +238,34 @@ export function BuchungDialog({
   optionen,
   ortFest,
   werte = {},
+  belegFokus,
+  belegFest,
+  neu,
   ...props
 }: Omit<FormularDialogProps, "zusatz" | "felder" | "werte"> & {
   optionen: BuchungsOptionen;
   ortFest?: string;
   werte?: Record<string, string>;
+  belegFokus?: boolean;
+  belegFest?: string;
+  /** Anlegen statt Bearbeiten; Vorgabe: ohne versteckte `id` */
+  neu?: boolean;
 }) {
   return (
     <FormularDialog
       {...props}
       felder={[]}
-      zusatz={(fehler) => <BuchungFelder optionen={optionen} ortFest={ortFest} start={werte} fehler={fehler} neu={!props.versteckt?.id} />}
+      zusatz={(fehler) => (
+        <BuchungFelder
+          optionen={optionen}
+          ortFest={ortFest}
+          start={werte}
+          fehler={fehler}
+          neu={neu ?? !props.versteckt?.id}
+          belegFokus={belegFokus}
+          belegFest={belegFest}
+        />
+      )}
     />
   );
 }

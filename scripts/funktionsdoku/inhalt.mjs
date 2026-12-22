@@ -116,6 +116,9 @@ export function schreibeInhalt(s, { version, stand }) {
     );
     s.bild("finanzen", 430);
     s.absatz(
+      "Den Beleg lädt man direkt beim Buchen hoch – am Handy als Foto mit der Kamera: Die App legt ihn als Rechnung an der Wohnung oder am Haus ab und verknüpft ihn mit der Buchung; dieselbe Datei wird nicht doppelt abgelegt. Ausgaben ohne Beleg lassen sich herausfiltern und mit „Beleg hinzufügen“ nachreichen, und ein Foto von unterwegs im Eingang wird mit „Als Beleg buchen“ in einem Schritt zur Buchung mit Beleg.",
+    );
+    s.absatz(
       "Unter „Belege“ liegt je Jahr eine Jahresmappe – für alle Objekte, ein Haus oder eine einzelne Wohnung: Buchungen, Rechnungen, Abrechnungen, Bescheide und Korrespondenz nach Art und Datum, mit Summen, § 35a-Beträgen samt Lohnanteil und Hinweisen auf Lücken wie Ausgaben ohne Beleg. Zwei Sichten lassen sich oben umschalten: „Steuerlich“ ordnet nach der Zahlung (die Rechnung vom Dezember, bezahlt im Januar, steht im neuen Jahr; die Nachzahlung zur Hausgeldabrechnung 2025 zählt 2026, die Abrechnung steht dort als Nachweis noch einmal), „Angefallen“ nach Belegdatum und Abrechnungsjahr. Belege ohne erfasste Zahlung werden vermerkt. Für den Steuerberater gibt es die Auswahl als ZIP (Ordner je Art, Übersicht als PDF und CSV) oder als ein Sammel-PDF mit Deckblatt, Übersicht und allen Belegen.",
     );
     s.bild("belege", 400);

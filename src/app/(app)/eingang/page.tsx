@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
 import { groesseText, KATEGORIE_OPTIONEN, ROLLE_FELD } from "@/components/dokumente/felder";
 import { HochladenDialog } from "@/components/eingang/hochladen-dialog";
+import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
+import { buchungsOptionen } from "@/components/finanzen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
@@ -18,8 +20,9 @@ import { AUFBEWAHRUNG_TAGE, istTeilenStatus, TEILEN_STATUS } from "@/lib/eingang
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeOrte } from "@/server/dienste/dokumente";
 import { darfEingang, listeEingang } from "@/server/dienste/eingang";
+import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import { legeKandidatAusExposeAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
-import { ordneZuAktion, verwerfeAktion } from "./aktionen";
+import { bucheAlsBelegAktion, ordneZuAktion, verwerfeAktion } from "./aktionen";
 import { formatiereZeitpunkt } from "@/lib/datum";
 
 export const metadata: Metadata = { title: "Eingang" };
@@ -66,7 +69,15 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
     );
   }
   const parameter = await searchParams;
-  const [eintraege, o] = await Promise.all([listeEingang(akteur), listeOrte(akteur, { auchKandidaten: auchKandidaten(parameter) })]);
+  const kandidaten = auchKandidaten(parameter);
+  const [eintraege, o, auswahl] = await Promise.all([
+    listeEingang(akteur),
+    listeOrte(akteur, { auchKandidaten: kandidaten }),
+    finanzAuswahl(akteur, undefined, { auchKandidaten: kandidaten }),
+  ]);
+  // Paket „beleg“: „Als Beleg buchen“ – Orte, Mietverhältnisse und Selbstnutzung wie im Buchungsdialog; vorhandene
+  // Belege braucht es nicht (die Datei des Eintrags ist der Beleg).
+  const buchungsAuswahl = { ...buchungsOptionen(auswahl), belege: [] };
   const orte: AuswahlOption[] = [
     ...o.objekte.map((x) => ({ wert: `wohnobjekt:${x.id}`, text: `Wohnobjekt · ${x.name}` })),
     ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Wohnung · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
@@ -140,6 +151,18 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       werte={{ titel: e.titel ?? "", kategorie: "SONSTIGES" }}
                       versteckt={{ id: e.id }}
                       absenden="Zuordnen"
+                    />
+                    <BuchungDialog
+                      knopf="Als Beleg buchen"
+                      titel="Als Beleg buchen"
+                      beschreibung="Legt eine Buchung an; die Datei wird ihr Beleg (Dokument am gewählten Ort). Danach ist der Eintrag erledigt."
+                      aktion={bucheAlsBelegAktion}
+                      optionen={buchungsAuswahl}
+                      werte={{ art: "AUSGABE" }}
+                      versteckt={{ id: e.id }}
+                      neu
+                      belegFest={e.dateiname}
+                      absenden="Buchen"
                     />
                     <FormularDialog
                       knopf="Als Kaufkandidat"

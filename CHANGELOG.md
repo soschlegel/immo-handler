@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (einstieg)
+## 0.2.56 – 22.12.2026
 
 - **Einrichten** (neue Seite `/einrichten`): Fortschritt („7 von 10 nötigen Punkten erledigt“) und die Liste **Was noch fehlt** nach Bereichen – je Punkt Wichtigkeit (nötig, empfohlen, möglich), Nutzen in einem Satz und die betroffenen Einträge mit Link direkt zur Stelle, an der man es nachträgt. Geprüft werden u. a. Betreiber-Angaben, Wohnobjekte ohne Einheit, Einheiten ohne Wohnfläche, Wohnobjekte ohne Bundesland oder Baujahr, Gebäude ohne Energieausweis-Angabe, vermietete Einheiten ohne Eigentümer, Mietverhältnisse ohne E-Mail eines Mieters, ohne Kaution oder ohne Personenzahl (wenn nach Personen umgelegt wird), alte Mietkonten ohne „Konto geführt ab“, Mietbuchungen ohne Mietverhältnis, vermietete Einheiten ohne Abschreibung, Hausgeld des Vorjahres ohne Angabe zur Rücklage, Einheiten ohne Zähler, Zähler ohne Stand im letzten Jahr, Automatik (Texterkennung, KI, Gmail) und Mitteilungen am Gerät. Fristen bleiben unter „Was steht an“.
 - Jede Prüfung lässt sich je Person mit **Brauche ich nicht** ausblenden und unter „Ausgeblendet“ wieder einblenden. Eingeschränkte Personen sehen nur Punkte zu ihren Objekten, Betreiber, Eigentum und Automatik nur Administratoren; Kaufkandidaten zählen nicht.
@@ -11,6 +11,15 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - REST/MCP: neue lesende Art `einrichtung` (`GET /api/v1/einrichtung`, `liste_einrichtung`, `get_einrichtungspunkt`; Filter `pruefung`, `wichtigkeit`, `ausgeblendete`; blättert, mit `fortschritt`).
 - **Was steht an:** Nach „Gelesen“ und „Alle gelesen“ steht 10 Sekunden lang **Rückgängig machen** in der Rückmeldung; es setzt genau die eben markierten Hinweise wieder auf ungelesen (Wunsch des Eigentümers).
 - Migration `einstieg` (rein ergänzend): Tabelle `EinrichtungAusblendung` (ausgeblendete Prüfungen und weggeklickte Karte je Person).
+## 0.2.55 – 22.12.2026
+
+- Buchungsdialog: Hinweis unter „Steuerrelevant“ berichtigt (Nebenkosten-Vorauszahlungen zählen seit 0.2.42 mit); unter Finanzen ist das Datum beim Anlegen mit heute vorbelegt.
+
+- **Beleg beim Buchen hochladen:** Im Buchungsdialog (Anlegen und Bearbeiten) neben „vorhandenes Dokument“ das Feld „Oder neuen Beleg hochladen“ – am Handy auch Foto mit der Kamera. Die Datei wird als Dokument der Kategorie Rechnung am Ort der Buchung abgelegt (Titel aus der Beschreibung, sonst „Kategorie vom Datum“; Belegdatum = Datum der Buchung), in derselben Transaktion als Beleg verknüpft, der Text wie bei jedem Upload ausgelesen. Gleiche Datei schon am Ort (auch an einem Mietverhältnis oder einer Abrechnung der Wohnung): das vorhandene Dokument wird verknüpft, mit Hinweis. Fehler: Datei unpassend (Typ, 25 MB, Foto über 250 Megapixel) → Meldung am Dateifeld, Eingaben bleiben, keine Buchung; Buchung scheitert → kein Dokument, keine Datei. Rechte wie Buchung ändern und Dokument anlegen am Ort (auch eingeschränkte Sicht).
+- **Eingang „Als Beleg buchen“:** Ort und Buchungsangaben (Art, Kategorie, Betrag, Datum, Beschreibung, § 35a wie im Buchungsdialog) – Dokument und Buchung entstehen in einem Schritt, der Eintrag ist erledigt. Die Felder werden nicht aus der Datei geraten; kein KI-Aufruf.
+- **Beleg hinzufügen** an Ausgaben ohne Beleg in der Buchungsliste (öffnet den Dialog am Dateifeld) und Filter **Beleg: ohne Beleg** (nur Ausgaben) – dieselbe Regel wie die Lücken der Jahresmappe (`src/lib/belege/ohne-beleg.ts`).
+- REST/MCP: Filter `beleg=ohne` für `buchungen` bzw. `liste_buchungen`; der empfohlene Weg „Beleg und Buchung“ (Datei mit Ziel und `kategorie` `RECHNUNG` hochladen, dann `create_buchung` mit `dokumentId`) steht in `docs/api.md` und im MCP-Anweisungstext – kein neues Werkzeug, mit echtem Aufruf getestet.
+- Keine Migration. Datenschutzerklärung unverändert: keine neuen Daten, kein neuer Empfänger.
 
 ## 0.2.54 – 22.12.2026
 

@@ -49,7 +49,7 @@ export function darfEingang(akteur: Akteur): boolean {
  * Ab EDITOR; seit Paket „MCP-Upload“ auch mit Schreib-Key (Ablegen, Lesen, Zuordnen über REST/MCP).
  * `nurSitzung`: Verwerfen und die Datei selbst bleiben der Web-Oberfläche vorbehalten.
  */
-function verlangeEingang(akteur: Akteur, nurSitzung = false): string {
+export function verlangeEingang(akteur: Akteur, nurSitzung = false): string {
   if (!darfSchreiben(akteur)) {
     throw new VerbotenFehler("Der Eingang steht erst ab der Rolle Bearbeiter zur Verfügung (bzw. mit einem Schreib-Key).");
   }
@@ -201,6 +201,20 @@ export async function ladeEingangsDatei(akteur: Akteur, id: string) {
 }
 
 /**
+ * Eigener Eintrag zum Weiterverarbeiten in der Transaktion des Aufrufers: Zeile gesperrt (kein doppeltes Zuordnen),
+ * Sperre auf den Hash, Datei in der Ablage vorhanden. Zuordnen und „Als Beleg buchen“ (Paket „beleg“).
+ */
+export async function sperreEigenenEintrag(tx: Tx, nutzerId: string, id: string) {
+  const [gesperrt] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "EingangsDatei" WHERE id = ${id} AND "nutzerId" = ${nutzerId} FOR UPDATE`;
+  if (!gesperrt) throw new NichtGefundenFehler(UNBEKANNT);
+  const e = await eigenerEintrag(tx, nutzerId, id);
+  await sperreDatei(tx, e.sha256);
+  if (!(await dateiVorhanden(e.sha256))) throw new RegelFehler("Die Datei fehlt in der Ablage. Bitte den Eintrag verwerfen.");
+  return e;
+}
+
+/**
  * Ordnet einen Eintrag zu: legt über den Dokument-Dienst ein Dokument am gewählten Ort an (Prüfung von Ort,
  * Rolle und Freigabe wie beim Upload, Job „Text auslesen“) und entfernt den Eintrag – alles in einer Transaktion.
  * Die Datei bleibt in der Ablage, weil das Dokument auf denselben Hash verweist.
@@ -209,12 +223,7 @@ export async function ordneEingangZu(akteur: Akteur, id: string, eingabe: unknow
   const nutzerId = verlangeEingang(akteur);
   const neu = pruefeNeuesDokument(eingabe);
   return db.$transaction(async (tx) => {
-    const [gesperrt] = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "EingangsDatei" WHERE id = ${id} AND "nutzerId" = ${nutzerId} FOR UPDATE`;
-    if (!gesperrt) throw new NichtGefundenFehler(UNBEKANNT);
-    const e = await eigenerEintrag(tx, nutzerId, id);
-    await sperreDatei(tx, e.sha256);
-    if (!(await dateiVorhanden(e.sha256))) throw new RegelFehler("Die Datei fehlt in der Ablage. Bitte den Eintrag verwerfen.");
+    const e = await sperreEigenenEintrag(tx, nutzerId, id);
     const dok = await erzeugeDokument(
       tx,
       akteur,

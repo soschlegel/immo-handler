@@ -116,7 +116,7 @@ export function DatenFormular({
 }: DatenFormularProps) {
   const [zustand, ausloesen, laeuft] = useActionState(async (vorher: AktionsErgebnis, daten: FormData) => {
     const ergebnis = await aktion(vorher, daten);
-    if (ergebnis.status === "ok" && rueckmeldung) zeigeRueckmeldung(rueckmeldung);
+    if (ergebnis.status === "ok" && (ergebnis.hinweis || rueckmeldung)) zeigeRueckmeldung(ergebnis.hinweis ?? rueckmeldung ?? "");
     return ergebnis;
   }, START);
   const basis = useId();

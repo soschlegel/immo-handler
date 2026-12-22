@@ -12,6 +12,7 @@ import { formatiereEuro } from "@/lib/geld";
 import { STEUERERMAESSIGUNG_TEXT, type Steuerermaessigung } from "@/lib/steuer-report";
 import { BuchungDialog } from "./buchung-dialog";
 import { buchungWerte, ortHref, ortText, type BuchungsOptionen } from "./felder";
+import { istOhneBeleg } from "@/lib/belege/ohne-beleg";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 
 export interface BuchungsZeile {
@@ -154,6 +155,24 @@ export function BuchungsListe({
                 )}
                 {b.mietverhaeltnis && (
                   <span className="block text-xs text-gedaempft">Mieter: {b.mietverhaeltnis.mieter.map((m) => m.name).join(", ")}</span>
+                )}
+                {/* Paket „beleg“: Ausgabe ohne Beleg (Regel der Jahresmappe) → Dialog direkt am Beleg öffnen */}
+                {!b.dokument && schreiben && optionen && istOhneBeleg({ art: b.art, hatBeleg: b.dokumentId !== null }) && (
+                  <div className="mt-1">
+                    <BuchungDialog
+                      knopf="Beleg hinzufügen"
+                      knopfVariante="geist"
+                      icon="plus"
+                      titel="Beleg hinzufügen"
+                      beschreibung={`${titel} · ${ortText(b)}`}
+                      aktion={aendereBuchungAktion}
+                      optionen={optionenFuer(optionen, ort)}
+                      ortFest={ort}
+                      werte={buchungWerte(b)}
+                      versteckt={{ id: b.id, baseVersion: String(b.version) }}
+                      belegFokus
+                    />
+                  </div>
                 )}
                 {b.dokument && (
                   <Link

@@ -47,6 +47,12 @@ export const AppInstallieren: HilfeAbschnitt = {
         Im <strong>Eingang</strong> ordnen Sie jeden Eintrag mit <strong>Zuordnen</strong> einem Wohnobjekt, einer
         Wohnung, einem Mietverhältnis oder einer Abrechnung zu (mit Titel, Kategorie, Datum und bei einer Abrechnung
         der Rolle). Daraus wird ein gewöhnliches Dokument am gewählten Ort; der Eintrag verschwindet aus dem Eingang.
+        Eine Rechnung oder Quittung buchen Sie mit <strong>Als Beleg buchen</strong> direkt: Ort und Buchungsangaben
+        eintragen, dann entstehen Dokument und Buchung zusammen (siehe{" "}
+        <a href="#beleg-buchen" className="text-akzent underline-offset-4 hover:underline">
+          Beleg beim Buchen
+        </a>
+        ).
         <strong> Verwerfen</strong> entfernt einen Eintrag. Den Eingang sieht nur, wer die Dateien geteilt hat; Einträge,
         die 30 Tage liegen bleiben, werden automatisch entfernt. Höchstens 50 Einträge können offen sein. Die
         Seitenleiste zeigt den Eingang immer, mit der Zahl der offenen Einträge, sobald etwas darin liegt.

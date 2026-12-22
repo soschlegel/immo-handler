@@ -23,8 +23,25 @@ export const Finanzen: HilfeAbschnitt = {
         (Miete nur als Einnahme, Instandhaltung nur als Ausgabe). Der Haken <strong>steuerrelevant</strong> ist
         vorbelegt: Nur die Tilgung zählt nicht, alles andere schon – auch die Nebenkosten-Vorauszahlungen der Mieter,
         denen Hausgeld und Grundsteuer als Ausgaben gegenüberstehen; Sie können ihn je Buchung
-        ändern. Die Liste lässt sich nach Jahr, Ort, Art, Kategorie und „steuerrelevant“ filtern und zeigt die Summen
-        der Treffer. Bei Darlehen erscheint ein Hinweis, wenn die Zinsbindung in den nächsten zwölf Monaten endet.
+        ändern. Die Liste lässt sich nach Jahr, Ort, Art, Kategorie, „steuerrelevant“ und Beleg filtern und zeigt die
+        Summen der Treffer. Bei Darlehen erscheint ein Hinweis, wenn die Zinsbindung in den nächsten zwölf Monaten endet.
+      </p>
+      <p id="beleg-buchen">
+        <strong>Beleg beim Buchen hochladen</strong>: Im Buchungsdialog wählen Sie entweder ein vorhandenes Dokument
+        oder laden unter <strong>Oder neuen Beleg hochladen</strong> eine Datei hoch – am Handy auch direkt ein Foto mit
+        der Kamera. Beim Speichern legt die App die Datei als Dokument der Kategorie <strong>Rechnung</strong> am Ort der
+        Buchung ab (Titel aus der Beschreibung, Datum der Buchung) und verknüpft sie als Beleg; der Text wird wie bei
+        jedem Upload ausgelesen. Liegt dieselbe Datei dort schon als Dokument, wird dieses verknüpft statt ein zweites
+        angelegt (mit Hinweis). Passt die Datei nicht (Typ, mehr als 25 MB, Foto über 250 Megapixel), steht die Meldung
+        am Dateifeld und Ihre Eingaben bleiben stehen; scheitert die Buchung, bleibt auch kein Dokument zurück. Ausgaben
+        ohne Beleg zeigt der Filter <strong>Beleg: ohne Beleg</strong> (nur Ausgaben) – dieselbe Regel wie die Lücken der{" "}
+        <a href="#belege" className="text-akzent underline-offset-4 hover:underline">
+          Belege nach Jahr
+        </a>
+        ; an solchen Buchungen öffnet <strong>Beleg hinzufügen</strong> den Dialog direkt am Dateifeld. Fotos und Scans
+        von unterwegs, die im <strong>Eingang</strong> liegen, buchen Sie dort mit <strong>Als Beleg buchen</strong>:
+        Ort und Buchungsangaben eintragen, und Dokument und Buchung entstehen in einem Schritt; der Eintrag ist danach
+        erledigt. Die App rät dabei keine Beträge aus der Datei – die Felder füllen Sie selbst.
       </p>
       <p>
         Der <strong>Steuer-Report</strong> fasst ein Jahr zusammen: steuerrelevante Einnahmen und Ausgaben nach
