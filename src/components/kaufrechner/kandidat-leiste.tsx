@@ -12,6 +12,7 @@ import { Meldung } from "@/components/ui/meldung";
 import { cn } from "@/lib/cn";
 import { datumZuEingabe, heute } from "@/lib/datum";
 import { formatiereCent } from "@/lib/kaufrechner/format";
+import { formatiereBp } from "@/lib/prozent";
 import { KANDIDATEN_STATUS, STATUS_BEZEICHNUNG, type ObjektStatus } from "@/lib/objekt-status";
 
 export interface UebernahmeSzenario {
@@ -19,6 +20,8 @@ export interface UebernahmeSzenario {
   name: string;
   hauptszenario: boolean;
   darlehen: { name: string; betragCent: number }[];
+  /** Paket „steuer“: vorgeschlagene Abschreibungsreihe (null = Eigennutzung, keine) */
+  abschreibung?: { bemessungCent: number; satzBp: number } | null;
 }
 
 export function KandidatLeiste({
@@ -88,7 +91,7 @@ export function KandidatLeiste({
               knopf="Gekauft – in den Bestand übernehmen"
               knopfVariante="primaer"
               titel="In den Bestand übernehmen"
-              beschreibung="Setzt den Status auf Bestand, trägt Kaufpreis und Kaufdatum in die Einheiten ein (nur wo noch keiner steht) und legt die gewählten Darlehen am Objekt an. Danach zählt das Objekt in allen Auswertungen."
+              beschreibung="Setzt den Status auf Bestand, trägt Kaufpreis und Kaufdatum in die Einheiten ein (nur wo noch keiner steht) und legt die gewählten Darlehen und auf Wunsch die Abschreibung an. Danach zählt das Objekt in allen Auswertungen."
               aktion={uebernimmInBestandAktion}
               felder={[
                 { name: "szenarioId", beschriftung: "Szenario", typ: "auswahl", pflicht: true, optionen: szenarien.map((s) => ({ wert: s.id, text: s.name })) },
@@ -97,8 +100,22 @@ export function KandidatLeiste({
               werte={{ szenarioId: haupt.id, kaufdatum: datumZuEingabe(heute()) }}
               versteckt={{ id: objekt.id, baseVersion: String(objekt.version) }}
               absenden="Übernehmen"
-              zusatz={() =>
-                haupt.darlehen.length > 0 ? (
+              zusatz={() => (
+                <>
+                {haupt.abschreibung && (
+                  <fieldset className="col-span-full flex flex-col gap-2 text-sm">
+                    <legend className="mb-1 font-medium">Abschreibung (Steuer-Report)</legend>
+                    <label className="flex min-h-11 items-center gap-2">
+                      <input type="checkbox" name="abschreibung" value="ja" defaultChecked className="size-5" />
+                      Abschreibungsreihe anlegen: {formatiereCent(haupt.abschreibung.bemessungCent)} × {formatiereBp(haupt.abschreibung.satzBp, "ohneNullen")} ab dem Kaufdatum
+                    </label>
+                    <span className="text-xs text-gedaempft">
+                      Gebäudeanteil von Kaufpreis und Nebenkosten laut Hauptszenario (bei einem anderen Szenario dessen Werte). Überschlag, keine
+                      Steuerberatung – bitte mit dem Kaufvertrag prüfen; später an der Einheit änderbar.
+                    </span>
+                  </fieldset>
+                )}
+                {haupt.darlehen.length > 0 ? (
                   <fieldset className="col-span-full flex flex-col gap-2 text-sm">
                     <legend className="mb-1 font-medium">Darlehen des Hauptszenarios anlegen</legend>
                     {haupt.darlehen.map((d, i) => (
@@ -109,8 +126,9 @@ export function KandidatLeiste({
                     ))}
                     <span className="text-xs text-gedaempft">Bei einem anderen Szenario gelten dessen Darlehen in derselben Reihenfolge.</span>
                   </fieldset>
-                ) : null
-              }
+                ) : null}
+                </>
+              )}
             />
           )}
         </div>

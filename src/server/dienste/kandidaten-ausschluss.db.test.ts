@@ -17,6 +17,7 @@ import { aufgabenAuswahl } from "./aufgaben";
 import { belegBereiche, belegJahre, ladeJahresmappe } from "./belege";
 import { legeBuchungAn, listeBuchungen } from "./buchungen";
 import { legeDarlehenAn, listeDarlehen } from "./darlehen";
+import { legeAbschreibungAn, listeAbschreibungen } from "./abschreibungen";
 import { listeOrte } from "./dokumente";
 import { finanzAuswahl } from "./finanz-auswahl";
 import { legeGrundsteuerAn, listeGrundsteuer } from "./grundsteuer";
@@ -43,6 +44,9 @@ async function legeObjektMitAllemAn(name: string, status?: string) {
   const buchung = await legeBuchungAn(editor, { wohnungId: wohnung.id, art: "EINNAHME", kategorie: "MIETE", betrag: "700", datum: "2025-03-01", beschreibung: `Miete ${name}` });
   await legeDarlehenAn(editor, { ort: `wohnobjekt:${objekt.id}`, bank: `Bank ${name}`, betrag: "100.000" });
   await legeGrundsteuerAn(editor, { wohnungId: wohnung.id, jahr: "2025", betrag: "300" });
+  // Paket „steuer“: Abschreibung und Wirtschaftsplan
+  await legeAbschreibungAn(editor, { wohnungId: wohnung.id, bezeichnung: `Kauf ${name}`, bemessung: "100000", satz: "2", beginn: "2024-01-01" });
+  await db.ruecklagenplan.create({ data: { wohnungId: wohnung.id, jahr: 2025, zufuehrungCent: 100 } });
   await legeKontaktAn(editor, { rolle: "SONSTIGE", name: `Makler ${name}`, email: `makler.${name.toLowerCase()}@example.com`, wohnobjektId: objekt.id });
   const dokument = await db.dokument.create({
     data: { titel: `Exposé ${name}`, kategorie: "RECHNUNG", datum: new Date(Date.UTC(2025, 2, 1)), dateiname: "e.pdf", mimeTyp: "application/pdf", groesse: 1, sha256: `${name}`.padEnd(64, "0"), wohnungId: wohnung.id },
@@ -104,6 +108,7 @@ describe.skipIf(!hatTestDatenbank)("Kaufkandidaten bleiben aus den Auswertungen 
       ["Mietverhältnisse", (bl: Blatt) => listeMietverhaeltnisse(viewer, {}, bl)],
       ["Darlehen", (bl: Blatt) => listeDarlehen(viewer, {}, bl)],
       ["Grundsteuer", (bl: Blatt) => listeGrundsteuer(viewer, {}, bl)],
+      ["Abschreibungen", (bl: Blatt) => listeAbschreibungen(viewer, {}, bl)],
     ] as const) {
       const blatt: Blatt = { offset: 0, anzahl: 1 };
       const seite = await lade(blatt);
@@ -114,6 +119,8 @@ describe.skipIf(!hatTestDatenbank)("Kaufkandidaten bleiben aus den Auswertungen 
     // Steuer-Report und Jahresmappe
     const report = json(await ladeSteuerReport(admin, 2025));
     expect(report).toContain(bestand.wohnung.id);
+    // Paket „steuer“: die AfA des Bestands ist drin, die des Kandidaten nicht
+    expect(report).toContain("AfA Kauf Lindenhof");
     expect(ohneFremde(report)).toBe(true);
     const mappe = json(await ladeJahresmappe(viewer, { jahr: 2025, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null }));
     expect(mappe).toContain(bestand.buchung.id);

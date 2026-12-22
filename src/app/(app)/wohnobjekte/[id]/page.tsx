@@ -36,6 +36,7 @@ import { listeEmails } from "@/server/dienste/emails";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { holeWohnobjekt, mitgeloeschtMitWohnobjekt } from "@/server/dienste/wohnobjekte";
 import { listeSzenarien } from "@/server/dienste/szenarien";
+import { abschreibungsVorschlaege } from "@/server/dienste/kaufkandidaten-uebernahme";
 import { KandidatLeiste } from "@/components/kaufrechner/kandidat-leiste";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
 import { StatusAbzeichen } from "@/components/ui/status-filter";
@@ -59,7 +60,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
   const schreiben = rechte.schreiben;
   // Paket „kaufrechner“: Kaufkandidat oder verworfen – Leiste mit Status und Übernahme in den Bestand.
   const kandidat = objekt.status !== "BESTAND";
-  const [mietspiegel, offeneVorschlaege, szenarien, hausverwaltungen, dokumente, emails, mitgeloescht] = await Promise.all([
+  const [mietspiegel, offeneVorschlaege, szenarien, hausverwaltungen, dokumente, emails, mitgeloescht, afaVorschlaege] = await Promise.all([
     eintraegeLesbar
       ? listeDokumenteGefiltert(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, mitUntergeordneten: true, kategorie: "MIETSPIEGEL" })
       : null,
@@ -70,6 +71,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
     listeEmails(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, proSeite: 20 }),
     // Rückfrage beim Löschen nennt, was mitgeht (nur für Administratoren, die löschen dürfen).
     darfVerwalten(akteur) ? mitgeloeschtMitWohnobjekt(akteur, objekt.id) : null,
+    // Paket „steuer“: Abschreibung als Vorschlag der Übernahme
+    kandidat ? abschreibungsVorschlaege(akteur, objekt.id).catch(() => ({})) : ({} as Awaited<ReturnType<typeof abschreibungsVorschlaege>>),
   ]);
 
   // Neutraler Begriff „Einheit“: Wohnung, Haus oder Stellplatz (Paket „Häuser“).
@@ -134,7 +137,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           objekt={{ id: objekt.id, version: objekt.version, status: objekt.status, anzeigeUrl: objekt.anzeigeUrl, angebotspreisCent: objekt.angebotspreisCent }}
           schreiben={schreiben}
           uebernehmen={akteur.art === "sitzung" && istKandidat(objekt.status) && (istEingeschraenkt(akteur) ? schreiben : darfVerwalten(akteur))}
-          szenarien={szenarien.map((s) => ({ id: s.id, name: s.name, hauptszenario: s.hauptszenario, darlehen: s.eingaben.finanzierung.darlehen.map((d) => ({ name: d.name, betragCent: d.betragCent })) }))}
+          szenarien={szenarien.map((s) => ({ id: s.id, name: s.name, hauptszenario: s.hauptszenario, darlehen: s.eingaben.finanzierung.darlehen.map((d) => ({ name: d.name, betragCent: d.betragCent })), abschreibung: (afaVorschlaege as Awaited<ReturnType<typeof abschreibungsVorschlaege>>)[s.id] ?? null }))}
         />
       )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">

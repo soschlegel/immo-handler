@@ -34,6 +34,8 @@ import * as aufgaben from "./aufgaben";
 import * as belege from "./belege";
 import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
+import * as abschreibungen from "./abschreibungen";
+import * as ruecklagenplan from "./ruecklagenplan";
 import * as dokumente from "./dokumente";
 import * as dokumentVerweise from "./dokument-verweise";
 import * as dokumentVorschau from "./dokument-vorschau";
@@ -111,6 +113,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const nk = await abrechnungen.legeAbrechnungAn(n.admin.sitzung, b.wohnungB.id, { art: "NEBENKOSTEN", jahr: 2024, mietverhaeltnisId: b.mvB.id });
     const kontakt = await kontakte.legeKontaktAn(n.admin.sitzung, { rolle: "HAUSMEISTER", name: "H", wohnobjektId: b.objekt.id });
     const dl = await darlehen.legeDarlehenAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, bank: "Bank", betrag: "1000" });
+    const afa = await abschreibungen.legeAbschreibungAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, bezeichnung: "Kauf", bemessung: "1000", satz: "2", beginn: "2024-01-01" });
     const gs = await grundsteuer.legeGrundsteuerAn(n.admin.sitzung, { wohnungId: b.wohnungA.id, jahr: "2024", betrag: "100" });
     const bu = await buchungen.legeBuchungAn(n.admin.sitzung, {
       wohnungId: b.wohnungA.id,
@@ -355,6 +358,15 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeDarlehenAn", (a) => darlehen.legeDarlehenAn(a, { wohnungId: b.wohnungA.id, bank: "X", betrag: "1" })],
       ["aendereDarlehen", (a) => darlehen.aendereDarlehen(a, dl.id, 1, { bank: "X", betrag: "1" })],
       ["loescheDarlehen", (a) => darlehen.loescheDarlehen(a, dl.id)],
+      // Paket „steuer“
+      ["listeAbschreibungen", (a) => abschreibungen.listeAbschreibungen(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
+      ["holeAbschreibung", (a) => abschreibungen.holeAbschreibung(a, afa.id)],
+      ["legeAbschreibungAn", (a) => abschreibungen.legeAbschreibungAn(a, { wohnungId: b.wohnungA.id, bezeichnung: "X", bemessung: "1", satz: "2", beginn: "2024-01-01" })],
+      ["aendereAbschreibung", (a) => abschreibungen.aendereAbschreibung(a, afa.id, 1, { bezeichnung: "X", bemessung: "1", satz: "2", beginn: "2024-01-01" })],
+      ["loescheAbschreibung", (a) => abschreibungen.loescheAbschreibung(a, afa.id)],
+      ["abschreibungVorgabe", (a) => abschreibungen.abschreibungVorgabe(a, { art: "wohnung", id: b.wohnungA.id })],
+      ["setzeRuecklagenplan", (a) => ruecklagenplan.setzeRuecklagenplan(a, b.wohnungA.id, "", { jahr: "2024", betrag: "100" })],
+      ["setzeVerteilungsRest", (a) => buchungen.setzeVerteilungsRest(a, bu.id, 1, null)],
       ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a, { wohnungId: b.wohnungA.id })],
       ["holeGrundsteuer", (a) => grundsteuer.holeGrundsteuer(a, gs.id)],
       ["legeGrundsteuerAn", (a) => grundsteuer.legeGrundsteuerAn(a, { wohnungId: b.wohnungA.id, jahr: "2025", betrag: "1" })],
@@ -482,6 +494,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["setzeKandidatStatus", (a) => kaufkandidaten.setzeKandidatStatus(a, kand.wohnobjekt.id, 1, { status: "BESICHTIGT" })],
       ["ladeVergleich", (a) => kaufkandidaten.ladeVergleich(a)],
       ["uebernimmInBestand", (a) => kaufkandidatenUebernahme.uebernimmInBestand(a, kand.wohnobjekt.id, 1, { szenarioId: kand.szenario.id, kaufdatum: "2025-01-01" })],
+      ["abschreibungsVorschlaege", (a) => kaufkandidatenUebernahme.abschreibungsVorschlaege(a, kand.wohnobjekt.id)],
       ["holeRechenrahmen", (a) => szenarien.holeRechenrahmen(a, b.objekt.id)],
       ["listeSzenarien", (a) => szenarien.listeSzenarien(a)],
       ["holeSzenario", (a) => szenarien.holeSzenario(a, sz.id)],
@@ -593,6 +606,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "dokument-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "finanz-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "steuer-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "zaehler-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "uebergabe-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "expose-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",

@@ -86,6 +86,9 @@ const LESEN = [
   // Paket „erinnerungen“
   "liste_erinnerungen",
   "get_erinnerung",
+  // Paket „steuer“
+  "liste_abschreibungen",
+  "get_abschreibung",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -114,6 +117,8 @@ const SCHREIBEN = [
   "mietstufe",
   // Paket „nebenkosten“
   "hauskosten",
+  // Paket „steuer“
+  "abschreibung",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(

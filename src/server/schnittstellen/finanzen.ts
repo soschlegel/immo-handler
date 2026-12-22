@@ -12,6 +12,8 @@ import { aendereBuchung, holeBuchung, legeBuchungAn, listeBuchungen } from "@/se
 import { aendereDarlehen, holeDarlehen, legeDarlehenAn, listeDarlehen } from "@/server/dienste/darlehen";
 import { leseFinanzOrt } from "@/server/dienste/finanz-ort";
 import { aendereGrundsteuer, holeGrundsteuer, legeGrundsteuerAn, listeGrundsteuer } from "@/server/dienste/grundsteuer";
+import { aendereAbschreibung, holeAbschreibung, legeAbschreibungAn, listeAbschreibungen } from "@/server/dienste/abschreibungen";
+import { formatiereBp } from "@/lib/prozent";
 import type { Art, Filter } from "./arten";
 import { leseSeitenNummerWahl, seiteAusDienst, seiteMitNummer } from "./seiten";
 import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
@@ -98,6 +100,24 @@ export const BUCHUNG_FELDER: Felder = {
     .describe("Nur mit verteilungJahre: Jahr (nach dem Jahr der Zahlung), in dem der noch offene Rest angesetzt wird, z. B. bei Ende der Vermietung."),
 };
 
+/** Paket „steuer“: Abschreibungsreihe (die App rechnet den Jahresbetrag; Satz in Basispunkten, 200 = 2 %). */
+export const ABSCHREIBUNG_FELDER: Felder = {
+  bezeichnung: text().describe("z. B. „Kauf 2024“ oder „Dachausbau (nachträgliche Herstellungskosten)“."),
+  bemessungCent: cent().describe("Bemessungsgrundlage in Cent: Gebäudeanteil der Anschaffungs- bzw. Herstellungskosten (ohne Boden)."),
+  satzBp: z
+    .number({ error: "Bitte einen Satz in Basispunkten angeben, z. B. 200 für 2 %." })
+    .int()
+    .min(1)
+    .max(10_000)
+    .nullable()
+    .optional()
+    .describe("Satz in Basispunkten: 200 = 2 %, 250 = 2,5 %, 300 = 3 % (§ 7 Abs. 4 EStG)."),
+  beginn: datum().describe("Beginn (Monat der Anschaffung bzw. Fertigstellung zählt voll)."),
+  ende: datum().describe("Optional: Ende der Vermietung bzw. Veräußerung (Monat zählt noch)."),
+  notiz: text(),
+};
+const ABSCHREIBUNG_ANLEGEN_FELDER: Felder = { ...ORT_FELDER, ...ABSCHREIBUNG_FELDER };
+
 const DARLEHEN_ANLEGEN_FELDER: Felder = { ...ORT_FELDER, ...DARLEHEN_FELDER };
 const GRUNDSTEUER_ANLEGEN_FELDER: Felder = { wohnungId: z.string({ error: "Bitte eine Id angeben." }), ...GRUNDSTEUER_FELDER };
 const BUCHUNG_ANLEGEN_FELDER: Felder = { ...ORT_FELDER, ...BUCHUNG_FELDER };
@@ -109,6 +129,8 @@ const UMBENANNT: Record<string, string> = {
   restschuldCent: "restschuld",
   zinssatzProzent: "zinssatz",
   lohnanteilCent: "lohnanteil",
+  bemessungCent: "bemessung",
+  satzBp: "satz",
 };
 const NACH_AUSSEN = nachAussen(Object.fromEntries(Object.entries(UMBENANNT).map(([a, i]) => [i, a])));
 const zuDienst = (daten: Record<string, unknown>) => zuDienstMitCent(daten, UMBENANNT);
@@ -285,4 +307,60 @@ export const buchungen: Art = {
   },
 };
 
-export const FINANZ_ARTEN: readonly Art[] = [darlehen, grundsteuer, buchungen];
+type AbschreibungRoh = Awaited<ReturnType<typeof legeAbschreibungAn>>;
+
+export function abschreibungAus(a: AbschreibungRoh) {
+  return {
+    ...kopf(a),
+    wohnobjektId: a.wohnobjektId,
+    wohnungId: a.wohnungId,
+    bezeichnung: a.bezeichnung,
+    bemessungCent: a.bemessungCent,
+    satzBp: a.satzBp,
+    beginn: tag(a.beginn),
+    ende: tag(a.ende),
+    notiz: a.notiz,
+    szenarioId: a.szenarioId,
+  };
+}
+
+/** Außen Basispunkte, im Dienst Prozent-Text („2,5“). */
+function abschreibungZuDienst(daten: Record<string, unknown>) {
+  const { satzBp, ...rest } = daten;
+  return { ...zuDienst(rest), ...(typeof satzBp === "number" ? { satz: formatiereBp(satzBp, "ohneNullen").replace("\u00a0%", "") } : {}) };
+}
+
+export const abschreibungen: Art = {
+  name: "abschreibungen",
+  einzahl: "abschreibung",
+  bezeichnung: "Abschreibungsreihe",
+  filter: [
+    { name: "wohnobjekt", typ: "id", beschreibung: "Nur Reihen am Wohnobjekt selbst (Id)." },
+    { name: "wohnung", typ: "id", beschreibung: "Nur Reihen dieser Einheit (Id)." },
+  ],
+  anlegenFelder: ABSCHREIBUNG_ANLEGEN_FELDER,
+  aendernFelder: ABSCHREIBUNG_FELDER,
+  blaettern: true,
+  liste: (a, f) => seiteAusDienst(f, "Abschreibungsreihen", (b) => listeAbschreibungen(a, { ort: ortAusFilter(f) }, b), abschreibungAus),
+  hole: async (a, id) => abschreibungAus(await holeAbschreibung(a, id)),
+  anlegen: async (a, eingabe) => {
+    verlangeSchreiben(a);
+    const daten = pruefeEingabe(ABSCHREIBUNG_ANLEGEN_FELDER, eingabe);
+    return abschreibungAus(await mitAussenNamen(() => legeAbschreibungAn(a, abschreibungZuDienst(daten))));
+  },
+  // Der Dienst ersetzt alle Felder; fehlende kommen aus dem gespeicherten Stand. Der Ort ist fest.
+  aendern: async (a, id, baseVersion, eingabe) => {
+    verlangeSchreiben(a);
+    verlangeBaseVersion(baseVersion);
+    const daten = pruefeEingabe(ABSCHREIBUNG_FELDER, eingabe);
+    const alles = ergaenze(ABSCHREIBUNG_FELDER, abschreibungAus(await holeAbschreibung(a, id)), daten);
+    return abschreibungAus(await mitAussenNamen(() => aendereAbschreibung(a, id, baseVersion, abschreibungZuDienst(alles))));
+  },
+};
+
+export const FINANZ_ARTEN: readonly Art[] = [
+  darlehen,
+  grundsteuer,
+  buchungen,
+  abschreibungen,
+];

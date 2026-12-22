@@ -24,7 +24,7 @@ export async function setzeKandidatStatusAktion(_: AktionsErgebnis, daten: FormD
 export async function uebernimmInBestandAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const darlehen = daten.getAll("darlehen").filter((x): x is string => typeof x === "string");
   const a = await fuehreAus((akteur) =>
-    uebernimmInBestand(akteur, text(daten, "id"), text(daten, "baseVersion"), { szenarioId: text(daten, "szenarioId"), kaufdatum: text(daten, "kaufdatum"), darlehen }),
+    uebernimmInBestand(akteur, text(daten, "id"), text(daten, "baseVersion"), { szenarioId: text(daten, "szenarioId"), kaufdatum: text(daten, "kaufdatum"), darlehen, abschreibung: text(daten, "abschreibung") }),
   );
   if (!a.ok) return a.ergebnis;
   redirect(`/wohnobjekte/${a.wert.wohnobjektId}`);

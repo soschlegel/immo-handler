@@ -35,6 +35,8 @@ import * as aufgaben from "./aufgaben";
 import * as belege from "./belege";
 import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
+import * as abschreibungen from "./abschreibungen";
+import * as ruecklagenplan from "./ruecklagenplan";
 import * as dokumentVerweise from "./dokument-verweise";
 import * as dokumentVorschau from "./dokument-vorschau";
 import * as dokumente from "./dokumente";
@@ -134,7 +136,8 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["kopiereSzenario", (a) => szenarien.kopiereSzenario(a, f.sz.id)],
     ["loescheSzenario", (a) => szenarien.loescheSzenario(a, f.sz.id)],
     ["setzeKandidatStatus", (a) => kaufkandidaten.setzeKandidatStatus(a, f.kand.id, 1, { status: "VERWORFEN" })],
-    ["uebernimmInBestand", (a) => kaufkandidatenUebernahme.uebernimmInBestand(a, f.kand.id, 1, { szenarioId: f.kandSz.id, kaufdatum: "2025-01-01", darlehen: ["0"] })],
+    ["uebernimmInBestand", (a) => kaufkandidatenUebernahme.uebernimmInBestand(a, f.kand.id, 1, { szenarioId: f.kandSz.id, kaufdatum: "2025-01-01", darlehen: ["0"], abschreibung: "ja" })],
+    ["abschreibungsVorschlaege", (a) => kaufkandidatenUebernahme.abschreibungsVorschlaege(a, f.kand.id)],
     // Paket „kauf2“
     ["listeAuslesevorschlaege (fremdes Objekt)", (a) => auslesevorschlaege.listeAuslesevorschlaege(a, { wohnobjektId: f.kand.id })],
     ["holeAuslesevorschlag", (a) => auslesevorschlaege.holeAuslesevorschlag(a, f.exVorschlag.id)],
@@ -321,6 +324,15 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeDarlehenAn", (a) => darlehen.legeDarlehenAn(a, { wohnungId: f.w2.id, bank: "X", betrag: "1" })],
     ["aendereDarlehen", (a) => darlehen.aendereDarlehen(a, f.dl.id, 1, { bank: "X", betrag: "1" })],
     ["loescheDarlehen", (a) => darlehen.loescheDarlehen(a, f.dl.id)],
+    // Paket „steuer“
+    ["listeAbschreibungen", (a) => abschreibungen.listeAbschreibungen(a, { ort: { art: "wohnung", id: f.w2.id } })],
+    ["holeAbschreibung", (a) => abschreibungen.holeAbschreibung(a, f.afa.id)],
+    ["legeAbschreibungAn", (a) => abschreibungen.legeAbschreibungAn(a, { wohnungId: f.w2.id, bezeichnung: "X", bemessung: "1", satz: "2", beginn: "2024-01-01" })],
+    ["aendereAbschreibung", (a) => abschreibungen.aendereAbschreibung(a, f.afa.id, 1, { bezeichnung: "X", bemessung: "1", satz: "2", beginn: "2024-01-01" })],
+    ["loescheAbschreibung", (a) => abschreibungen.loescheAbschreibung(a, f.afa.id)],
+    ["abschreibungVorgabe", (a) => abschreibungen.abschreibungVorgabe(a, { art: "wohnung", id: f.w2.id })],
+    ["setzeRuecklagenplan", (a) => ruecklagenplan.setzeRuecklagenplan(a, f.w2.id, 1, { jahr: "2025", betrag: "5" })],
+    ["setzeVerteilungsRest", (a) => buchungen.setzeVerteilungsRest(a, f.buVerteilt.id, 1, 2024)],
     ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a, { wohnungId: f.w2.id })],
     ["holeGrundsteuer", (a) => grundsteuer.holeGrundsteuer(a, f.gs.id)],
     ["legeGrundsteuerAn", (a) => grundsteuer.legeGrundsteuerAn(a, { wohnungId: f.w2.id, jahr: "2025", betrag: "1" })],
@@ -491,6 +503,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeEmails", (a) => emails.listeEmails(a)],
     ["neuesteEmails", (a) => emails.neuesteEmails(a)],
     ["listeDarlehen", (a) => darlehen.listeDarlehen(a)],
+    ["listeAbschreibungen", (a) => abschreibungen.listeAbschreibungen(a)],
     ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a)],
     ["listeBuchungen", (a) => buchungen.listeBuchungen(a)],
     ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],

@@ -13,6 +13,7 @@ import * as abrechnungen from "./abrechnungen";
 import * as aufgaben from "./aufgaben";
 import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
+import * as abschreibungen from "./abschreibungen";
 import * as dokumente from "./dokumente";
 import * as eigentum from "./eigentum";
 import * as eigentuemer from "./eigentuemer";
@@ -94,7 +95,7 @@ export async function bauePruefbestand(admin: Akteur) {
     w3b,
     kontaktObjekt: await kontakte.legeKontaktAn(admin, { rolle: "HAUSMEISTER", name: `Hausmeister ${MARKE}`, wohnobjektId: o2.id }),
     kontaktMv: await kontakte.legeKontaktAn(admin, { rolle: "BUERGE", name: `Bürge ${MARKE}`, mietverhaeltnisId: mv2.id }),
-    hausgeld: await abrechnungen.legeAbrechnungAn(admin, w2.id, { art: "HAUSGELD", jahr: 2024, notiz: MARKE }),
+    hausgeld: await abrechnungen.legeAbrechnungAn(admin, w2.id, { art: "HAUSGELD", jahr: 2024, notiz: MARKE, ruecklageZufuehrung: "400" }),
     nebenkosten: await abrechnungen.legeAbrechnungAn(admin, w2.id, { art: "NEBENKOSTEN", jahr: 2024, mietverhaeltnisId: mv2.id }),
     // Paket „nebenkosten“: Hauskosten am fremden Objekt und am Objekt der Hülle (Einträge am Objekt)
     hauskosten: await db.hauskosten.create({ data: { wohnobjektId: o2.id, jahr: 2024, zeitraumVon: new Date("2024-01-01"), zeitraumBis: new Date("2024-12-31"), notiz: MARKE } }),
@@ -113,6 +114,10 @@ export async function bauePruefbestand(admin: Akteur) {
     buW3b: await buchungen.legeBuchungAn(admin, { wohnungId: w3b.id, art: "EINNAHME", kategorie: "MIETE", betrag: "66", datum: "2024-04-01", beschreibung: `W3b ${MARKE}` }),
     bu: await buchungen.legeBuchungAn(admin, { wohnungId: w2.id, mietverhaeltnisId: mv2.id, art: "EINNAHME", kategorie: "MIETE", betrag: "900", datum: "2024-02-01", beschreibung: `Miete ${MARKE}`, steuerrelevant: "true" }),
     dl: await darlehen.legeDarlehenAn(admin, { wohnungId: w2.id, bank: `Bank ${MARKE}`, betrag: "100000" }),
+    // Paket „steuer“: Abschreibung, verteilte (Hausgeld oben mit Rücklage) Instandhaltung, Wirtschaftsplan
+    afa: await abschreibungen.legeAbschreibungAn(admin, { wohnungId: w2.id, bezeichnung: `Kauf ${MARKE}`, bemessung: "100000", satz: "2", beginn: "2020-01-01" }),
+    buVerteilt: await buchungen.legeBuchungAn(admin, { wohnungId: w2.id, art: "AUSGABE", kategorie: "INSTANDHALTUNG", betrag: "3000", datum: "2023-04-01", verteilungJahre: "3", beschreibung: `Dach ${MARKE}` }),
+    rp: await db.ruecklagenplan.create({ data: { wohnungId: w2.id, jahr: 2025, zufuehrungCent: 1, notiz: MARKE } }),
     gs: await grundsteuer.legeGrundsteuerAn(admin, { wohnungId: w2.id, jahr: "2024", betrag: "321", notiz: MARKE }),
     au: await aufgaben.legeAufgabeAn(admin, { wohnungId: w2.id, titel: `Aufgabe ${MARKE}` }),
     ve: await vertraege.legeVertragAn(admin, { wohnobjektId: o2.id, kategorie: "VERSICHERUNG", name: `Vertrag ${MARKE}` }),

@@ -21,6 +21,7 @@ import { istEingeschraenkt, rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
 import { listeAuslesevorschlaege } from "@/server/dienste/auslesevorschlaege";
 import { holeSzenario, listeSzenarien } from "@/server/dienste/szenarien";
+import { abschreibungsVorschlaege } from "@/server/dienste/kaufkandidaten-uebernahme";
 import { erzeugeFinanzierungsuebersichtAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
 import { uebernahmeAus } from "@/lib/sanierung/schaetzung";
 import { holeBestandSummen } from "@/server/dienste/bestand-wirkung";
@@ -53,6 +54,8 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
     rechteAmOrt(akteur, { wohnobjektId: id }),
     oder404(listeSzenarien(akteur, { wohnobjektId: id })),
   ]);
+  // Paket „steuer“: Abschreibung als Vorschlag der Übernahme
+  const afaVorschlaege = await abschreibungsVorschlaege(akteur, id).catch(() => ({}) as Awaited<ReturnType<typeof abschreibungsVorschlaege>>);
   const schreiben = rechte.schreiben;
   const gewaehlt = szenarien.find((s) => s.id === sp.szenario) ?? szenarien.find((s) => s.hauptszenario) ?? szenarien[0];
   // Paket „kauf3“: Übernahme aus der Sanierungsschätzung, Bestand für „Mit diesem Kauf“ (optional je Eigentümer)
@@ -106,7 +109,7 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
           objekt={{ id: objekt.id, version: objekt.version, status: objekt.status, anzeigeUrl: objekt.anzeigeUrl, angebotspreisCent: objekt.angebotspreisCent }}
           schreiben={schreiben}
           uebernehmen={uebernehmen && istKandidat(objekt.status)}
-          szenarien={szenarien.map((s) => ({ id: s.id, name: s.name, hauptszenario: s.hauptszenario, darlehen: s.eingaben.finanzierung.darlehen.map((d) => ({ name: d.name, betragCent: d.betragCent })) }))}
+          szenarien={szenarien.map((s) => ({ id: s.id, name: s.name, hauptszenario: s.hauptszenario, darlehen: s.eingaben.finanzierung.darlehen.map((d) => ({ name: d.name, betragCent: d.betragCent })), abschreibung: afaVorschlaege[s.id] ?? null }))}
         />
       )}
 
