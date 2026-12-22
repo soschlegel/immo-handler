@@ -51,6 +51,21 @@ export default async function EinstellungenAllgemeinSeite() {
         )}
       </Abschnitt>
 
+      {/* Paket „einstieg“: fester Einstieg zur Liste „Was noch fehlt“ (kein eigener Menüpunkt) */}
+      <Abschnitt
+        id="einrichten"
+        titel="Einrichten"
+        beschreibung="Was für Abrechnungen, Mietkonto und Steuer-Report noch fehlt – je Punkt mit Link zur Stelle, an der Sie es nachtragen."
+      >
+        <Karte>
+          <KarteInhalt className="text-sm">
+            <Link href="/einrichten" className="font-medium text-akzent underline-offset-4 hover:underline">
+              Was noch fehlt
+            </Link>
+          </KarteInhalt>
+        </Karte>
+      </Abschnitt>
+
       <Abschnitt
         id="mietkonto"
         titel="Mietkonto"

@@ -43,6 +43,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/mietkonten?mietverhaeltnis={id}&inhalt=forderungen` | Forderungen (Monate und Abrechnungsergebnisse, neueste zuerst) bzw. mit `inhalt=zahlungen` die gezählten Buchungen; blättert |
 | GET | `/api/v1/erinnerungen?ungelesen=true` | Eigene Hinweise „Was steht an“ der Person, der der Key gehört (Paket „erinnerungen“; nur lesen, blättert) |
 | GET | `/api/v1/erinnerungen/{id}` | Ein eigener Hinweis (auch erledigt); fremde → `404` |
+| GET | `/api/v1/einrichtung?wichtigkeit=noetig` | Offene Punkte „Was noch fehlt“ für die Person, der der Key gehört (Paket „einstieg“; nur lesen, blättert, Antwort mit `fortschritt`) |
+| GET | `/api/v1/einrichtung/{id}` | Ein offener Punkt (Id = `pruefung:eintragId`); behoben oder fremd → `404` |
 | GET | `/api/v1/kontakte?wohnobjekt={id}` bzw. `?mietverhaeltnis={id}` | Kontakte eines Orts, nach Rolle und Name sortiert (genau ein Filter ist Pflicht) |
 | GET | `/api/v1/kontakte/{id}` | Einzeln |
 | GET | `/api/v1/emails?wohnobjekt={id}` bzw. `?wohnung={id}`, `?mietverhaeltnis={id}`, `?zugeordnet=false` | E-Mails, neueste zuerst, ohne Text; höchstens ein Ort-Filter. `wohnung` umfasst die Mails ihrer Mietverhältnisse, nicht die des Wohnobjekts. Weitere Filter (ab mailimport): `von`, `bis` (JJJJ-MM-TT), `absender`, `suche` (Betreff oder Absender). Seitenweise wie unten unter „Blättern“ |
@@ -108,6 +110,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `mietstufen` (`POST`, `PATCH`; Löschen nur in der Web-Oberfläche)
 - `mietkonten` (nur lesen)
 - `erinnerungen` (nur lesen, nur die eigenen)
+- `einrichtung` (nur lesen, gerechnet)
 - `selbstnutzungen`
 - `kontakte`
 - `darlehen`
@@ -151,6 +154,9 @@ Miete und Mietkonto (Paket „mietkonto“):
 
 Erinnerungen (Paket „erinnerungen“):
 - `erinnerungen` (nur lesen, auch mit Lese-Key): die eigenen Hinweise der Person, der der Key gehört – nie die anderer Personen, nur zu Objekten im eigenen Bereich, nie zu Kaufkandidaten. Je Eintrag `id`, `anlass` (`aufgabe`, `vertrag`, `rueckstand`, `ausgeglichen`, `zinsbindung`, `energieausweis`, `befristung`, `nebenkosten`, `woche`), `gruppe` (`neu`, `ueberfaellig`, `woche` = bis Sonntag, `spaeter`), `titel`, `text`, `ziel` (Pfad in der Web-Oberfläche), `datum` (Stichtag), `gelesen`; Einzelabruf zusätzlich `erledigt`. Titel und Texte entstehen beim Abruf aus den verknüpften Einträgen. Gelesen markieren, Einstellungen und Geräte nur in der Web-Oberfläche.
+
+Einrichten (Paket „einstieg“):
+- `einrichtung` (nur lesen, auch mit Lese-Key): die offenen Punkte der Liste „Was noch fehlt“ – fehlende Angaben, keine Fristen (die stehen unter `erinnerungen`). Ein Eintrag je Fund mit `id` (`pruefung:eintragId`), `pruefung` (z. B. `wohnflaeche`, `objekt-angaben`, `energieausweis`, `mieter-email`, `kaution`, `personen`, `mietkonto-alt`, `mietbuchungen-ohne-mv`, `abschreibung`, `ruecklage`, `zaehler`, `zaehlerstand`, `mitteilungen`), `bereich`, `wichtigkeit` (`noetig`, `empfohlen`, `moeglich`), `aussage`, `nutzen`, `eintrag` (`art`, `id`, `titel`, `zusatz`, `wohnobjektId`), `ziel` (Pfad in der Web-Oberfläche) und `ausgeblendet`. Filter `pruefung`, `wichtigkeit`, `ausgeblendete` (Standard: ausgeblendete Prüfungen fehlen). Die Liste liefert zusätzlich `fortschritt` (`erledigt`, `gesamt` der nötigen Prüfungen). Nur Funde im Bereich der Person, nie zu Kaufkandidaten; Betreiber, Eigentum und Automatik gibt es nur für Administratoren in der Web-Sitzung und fehlen daher über Keys. Ausblenden nur in der Web-Oberfläche. Gerechnet, nicht gespeichert: geblättert wird über die gerechnete Liste.
 
 `eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
@@ -342,6 +348,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_hauskosten` (mit Verteilung und Stand der Abrechnungen)
   - `liste_erinnerungen` (Filter `ungelesen`; blättert; nur die eigenen Hinweise)
   - `get_erinnerung`
+  - `liste_einrichtung` (Filter `pruefung`, `wichtigkeit`, `ausgeblendete`; blättert; offene Punkte „Was noch fehlt“)
+  - `get_einrichtungspunkt`
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.

@@ -50,6 +50,7 @@ import * as expose from "./expose";
 import * as emails from "./emails";
 import * as erinnerungen from "./erinnerungen";
 import * as erinnerungenGeraete from "./erinnerungen-geraete";
+import * as einrichtung from "./einrichtung";
 import * as finanzAuswahl from "./finanz-auswahl";
 import * as gmailVerbindung from "./gmail-verbindung";
 import * as grundsteuer from "./grundsteuer";
@@ -252,6 +253,14 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["zaehleMeineErinnerungen", (a) => erinnerungen.zaehleMeineErinnerungen(a)],
       ["markiereErinnerungGelesen", (a) => erinnerungen.markiereErinnerungGelesen(a, erin.id)],
       ["markiereAlleGelesen", (a) => erinnerungen.markiereAlleGelesen(a)],
+      ["markiereUngelesen", (a) => erinnerungen.markiereUngelesen(a, [erin.id])],
+      // Paket „einstieg“
+      ["holeEinrichtung", (a) => einrichtung.holeEinrichtung(a)],
+      ["einrichtungsKarte", (a) => einrichtung.einrichtungsKarte(a)],
+      ["ladeErsteSchritte", (a) => einrichtung.ladeErsteSchritte(a)],
+      ["blendePruefungAus", (a) => einrichtung.blendePruefungAus(a, { pruefung: "kaution" })],
+      ["blendePruefungEin", (a) => einrichtung.blendePruefungEin(a, { pruefung: "kaution" })],
+      ["blendeKarteAus", (a) => einrichtung.blendeKarteAus(a)],
       ["aktualisiereMeineErinnerungen", (a) => erinnerungen.aktualisiereMeineErinnerungen(a)],
       ["holeErinnerungsEinstellungen", (a) => erinnerungen.holeErinnerungsEinstellungen(a)],
       ["speichereErinnerungsEinstellungen", (a) => erinnerungen.speichereErinnerungsEinstellungen(a, {})],

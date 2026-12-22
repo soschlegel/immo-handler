@@ -26,6 +26,9 @@ import { Meldung } from "@/components/ui/meldung";
 import { BESTAETIGUNG_HREF, bestaetigungsHinweis } from "@/lib/email-bestaetigung-hinweis";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { listeUnbestaetigteEmails } from "@/server/dienste/email-bestaetigung";
+import { EinrichtungsKarte } from "@/components/einrichtung/uebersicht-karte";
+import { ErsterTag } from "@/components/einrichtung/erster-tag";
+import { einrichtungsKarte, ladeErsteSchritte } from "@/server/dienste/einrichtung";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
@@ -39,7 +42,7 @@ export default async function UebersichtSeite() {
   const akteur = await akteurFuerSeite();
   // Teil C (Paket „kaufrechner“): Adressen eingeschränkter Personen, die auf Bestätigung warten – nur ADMIN.
   const admin = darfVerwalten(akteur);
-  const [zahlen, offen, mails, aufgaben, vertraege, unbestaetigt, rueckstaende, fristen] = await Promise.all([
+  const [zahlen, offen, mails, aufgaben, vertraege, unbestaetigt, rueckstaende, fristen, einrichtung, erste] = await Promise.all([
     ladeKennzahlen(akteur),
     listeOffeneAbrechnungen(akteur),
     neuesteEmails(akteur, 5),
@@ -48,7 +51,11 @@ export default async function UebersichtSeite() {
     admin ? listeUnbestaetigteEmails(akteur) : [],
     listeMietrueckstaende(akteur),
     nebenkostenFristen(akteur),
+    // Paket „einstieg“: Karte „Einrichten“, solange Nötiges fehlt; ohne Wohnobjekt der geführte Einstieg
+    einrichtungsKarte(akteur),
+    ladeErsteSchritte(akteur),
   ]);
+  const ersterTag = !erste.schritte.some((s) => s.id === "objekt" && s.stand === "erledigt");
   const bestaetigung = bestaetigungsHinweis(unbestaetigt.length, admin);
   const heute = heuteBerechnen();
   const stunde = Number(
@@ -90,6 +97,11 @@ export default async function UebersichtSeite() {
         </Meldung>
       )}
 
+      {ersterTag ? (
+        <ErsterTag daten={erste} />
+      ) : (
+        <>
+      {einrichtung && <EinrichtungsKarte karte={einrichtung} wegklicken={akteur.art === "sitzung"} className="mb-6" />}
       <section aria-label="Kennzahlen" className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {kennzahlen.map(({ titel, icon: Icon, wert, href }) => {
           const inhalt = (
@@ -198,11 +210,17 @@ export default async function UebersichtSeite() {
       </div>
 
       <AufgabenVertraegeKarten aufgaben={aufgaben} vertraege={vertraege} heute={heute} />
+        </>
+      )}
 
       <p className="mt-8 text-sm text-gedaempft">
         Fragen zur Bedienung und das Änderungsprotokoll stehen unter{" "}
         <Link href="/hilfe" className="font-medium text-akzent underline-offset-4 hover:underline">
           Hilfe
+        </Link>
+        . Was für Abrechnungen und Steuer-Report noch fehlt, zeigt{" "}
+        <Link href="/einrichten" className="font-medium text-akzent underline-offset-4 hover:underline">
+          Einrichten
         </Link>
         .
       </p>

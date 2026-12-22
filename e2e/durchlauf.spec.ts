@@ -1140,6 +1140,14 @@ test("Erinnerungen: Glocke mit Zähler, „Was steht an“, gelesen, Gerät anme
   await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", `${wohnungPfad}?reiter=aufgaben`);
   await eintrag.getByRole("button", { name: "Gelesen" }).click();
   await expect(eintrag.getByRole("button", { name: "Gelesen" })).toHaveCount(0);
+  // Paket „einstieg“: „Rückgängig machen“ in der Rückmeldung setzt den Hinweis wieder auf ungelesen
+  const rueckgaengig = page.getByRole("status").getByRole("button", { name: "Rückgängig machen" });
+  await expect(rueckgaengig).toBeVisible();
+  await rueckgaengig.click();
+  await expect(eintrag.getByRole("button", { name: "Gelesen" })).toBeVisible();
+  await expect(page.getByRole("status").getByText("Wieder ungelesen")).toBeVisible();
+  await eintrag.getByRole("button", { name: "Gelesen" }).click();
+  await expect(eintrag.getByRole("button", { name: "Gelesen" })).toHaveCount(0);
 
   // Mitteilungen auf diesem Gerät mit nachgestelltem Abonnement: anmelden, in der Liste sehen, wieder ausschalten.
   await nachgestelltesAbonnement(page);
@@ -1171,4 +1179,124 @@ test("Erinnerungen: Glocke mit Zähler, „Was steht an“, gelesen, Gerät anme
   await page.goto("/was-steht-an");
   await expect(page.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
   await expect(page.getByText(titel)).toHaveCount(0);
+});
+
+// Paket „einstieg“: Einrichten – einen offenen Punkt über seinen Link beheben, eine Prüfung aus- und wieder einblenden,
+// Karte der Übersicht wegklicken. Geprüft an der eigenen neuen Einheit (Links über href), nicht an Zählern.
+test("Einrichten: Wohnfläche über den Link nachtragen, Punkt verschwindet; Prüfung aus- und einblenden; Karte wegklicken", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/wohnobjekte");
+  await page.getByRole("link", { name: new RegExp(objektName) }).first().click();
+  const bezeichnung = `WE ohne Fläche ${lauf}`;
+  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: bezeichnung }, "Anlegen")).toBeHidden();
+  const einheitPfad = await page.getByRole("link", { name: bezeichnung, exact: true }).getAttribute("href");
+  expect(einheitPfad).toMatch(/^\/wohnungen\//);
+
+  // Übersicht: Karte erscheint (neuer nötiger Punkt), wegklicken
+  await page.goto("/");
+  const karte = page.locator("[data-einrichtung-karte]");
+  await expect(karte).toBeVisible();
+  await karte.getByRole("button", { name: "Karte ausblenden" }).click();
+  await expect(karte).toHaveCount(0);
+
+  // Einrichten: der Punkt steht mit Link zur Einheit (ggf. unter „Alle … anzeigen“)
+  await page.goto("/einrichten");
+  await expect(page.getByRole("heading", { level: 1, name: "Einrichten" })).toBeVisible();
+  const flaeche = page.locator('[data-pruefung="wohnflaeche"]');
+  const link = flaeche.locator(`a[href="${einheitPfad}"]`);
+  await expect(link).toHaveCount(1);
+  if (!(await link.isVisible())) await flaeche.locator("summary").click();
+  await link.click();
+  await expect(page.getByRole("heading", { level: 1, name: bezeichnung })).toBeVisible();
+  await page.getByRole("button", { name: "Bearbeiten" }).first().click();
+  await expect(await dialogAbschicken(page, "Wohnung bearbeiten", { "Wohnfläche (m²)": "48" }, "Speichern")).toBeHidden();
+  await page.goto("/einrichten");
+  await expect(page.locator(`[data-pruefung="wohnflaeche"] a[href="${einheitPfad}"]`)).toHaveCount(0);
+
+  // Prüfung „Zähler“ (die neue Einheit hat keinen) aus- und wieder einblenden
+  const ausgeblendet = page.locator('[data-bereich="ausgeblendet"] [data-pruefung="zaehler"]');
+  if (await ausgeblendet.count()) {
+    await ausgeblendet.getByRole("button", { name: /wieder einblenden/ }).click();
+    await expect(ausgeblendet).toHaveCount(0);
+  }
+  const zaehler = page.locator('[data-bereich="zaehler"] [data-pruefung="zaehler"]');
+  await expect(zaehler.locator(`a[href="${einheitPfad}?reiter=zaehler"]`)).toHaveCount(1);
+  await zaehler.getByRole("button", { name: /ausblenden/ }).click();
+  await expect(ausgeblendet).toBeVisible();
+  await expect(zaehler).toHaveCount(0);
+  await ausgeblendet.getByRole("button", { name: /wieder einblenden/ }).click();
+  await expect(zaehler).toBeVisible();
+  await expect(ausgeblendet).toHaveCount(0);
+});
+
+test("Erster Tag: eingeschränkte Person ohne Objekte sieht den geführten Einstieg und legt ihr erstes Wohnobjekt an; ohne Eigentümer ein Hinweis", async ({ page, browser, baseURL }) => {
+  await alsAdmin(page);
+  const eigentuemer = `Nora Neu ${lauf}`;
+  await page.goto("/eigentuemer");
+  await page.getByRole("button", { name: "Eigentümer anlegen" }).first().click();
+  await dialogAbschicken(page, "Eigentümer anlegen", { "Name oder Firma": eigentuemer, Anschrift: "Neuweg 1, 10115 Berlin" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: eigentuemer })).toBeVisible();
+
+  const einladen = async (email: string, mitEigentuemer: boolean) => {
+    await page.goto("/einstellungen/zugang");
+    await page.getByRole("button", { name: "Person einladen" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Person einladen" });
+    await feld(dialog, "E-Mail-Adresse").fill(email);
+    await feld(dialog, "Rolle").selectOption({ label: "Bearbeiter" });
+    await feld(dialog, "Zugriff").selectOption({ value: "ja" });
+    await dialog.getByRole("button", { name: "Freischalten", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    if (!mitEigentuemer) return;
+    await page.getByRole("row").filter({ hasText: email }).getByRole("link", { name: "Zugriff" }).first().click();
+    await page.getByLabel(eigentuemer).check();
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(page.getByText("Gespeichert.")).toBeVisible();
+  };
+  const anmelden = async (email: string) => {
+    const kontext = await browser.newContext({ baseURL });
+    const person = await kontext.newPage();
+    await person.goto("/anmelden");
+    await person.getByLabel("Test-Adresse").fill(email);
+    await person.getByRole("button", { name: "Als Testperson anmelden" }).click();
+    await expect(person).toHaveURL((u) => u.pathname === "/");
+    return { kontext, person };
+  };
+
+  // Mit Eigentümer: fünf Schritte, der erste führt zu „Wohnobjekt anlegen“ (vorhandener Dialog mit WEG-Auswahl)
+  const nora = `nora-${lauf}@example.com`;
+  await einladen(nora, true);
+  const { kontext, person } = await anmelden(nora);
+  const einstieg = person.locator('[data-erster-tag="ja"]');
+  await expect(einstieg).toBeVisible();
+  await expect(person.getByRole("region", { name: "Kennzahlen" })).toHaveCount(0);
+  await expect(einstieg.locator('[data-schritt="objekt"]')).toHaveAttribute("data-stand", "offen");
+  await expect(person.locator('a[href="/hilfe#erste-schritte"]').first()).toBeVisible();
+  await einstieg.locator('[data-schritt="objekt"] a[href="/wohnobjekte"]').click();
+  await expect(person).toHaveURL(/\/wohnobjekte$/);
+  const neuesObjekt = `Erstes Haus ${lauf}`;
+  await person.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(person.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await dialogAbschicken(person, "Wohnobjekt anlegen", { Name: neuesObjekt, "Straße und Hausnummer": "Neuweg 1", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
+  await expect(person.getByRole("heading", { level: 1, name: neuesObjekt })).toBeVisible();
+  const objektPfad = new URL(person.url()).pathname;
+  // Mit Objekt: kein Einstieg mehr auf der Übersicht, aber „Erste Schritte“ auf der Seite Einrichten
+  await person.goto("/");
+  await expect(person.locator("[data-erster-tag]")).toHaveCount(0);
+  await person.goto("/einrichten");
+  const schritte = person.locator("[data-erste-schritte]");
+  await expect(schritte.locator('[data-schritt="objekt"]')).toHaveAttribute("data-stand", "erledigt");
+  await expect(schritte.locator(`[data-schritt="einheit"] a[href="${objektPfad}"]`)).toBeVisible();
+  // eigener Punkt sichtbar, nichts Fremdes, keine Betreiber-Punkte
+  await expect(person.locator(`[data-pruefung="objekt-ohne-einheit"] a[href="${objektPfad}"]`)).toHaveCount(1);
+  await expect(person.getByText(objektName)).toHaveCount(0);
+  await expect(person.getByText(/Lindenhof|Betreiber-Angaben/)).toHaveCount(0);
+  await kontext.close();
+
+  // Ohne Eigentümer: passender Hinweis statt der Schritte
+  const ole = `ole-${lauf}@example.com`;
+  await einladen(ole, false);
+  const ohne = await anmelden(ole);
+  await expect(ohne.person.locator('[data-erster-tag="ohne-eigentuemer"]')).toContainText("für einen Eigentümer handeln");
+  await ohne.kontext.close();
 });

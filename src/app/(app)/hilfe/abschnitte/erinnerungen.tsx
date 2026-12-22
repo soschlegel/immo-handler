@@ -16,7 +16,7 @@ export const Erinnerungen: HilfeAbschnitt = {
         <strong>Was steht an</strong>. Dort stehen die Hinweise in Gruppen: <strong>Neu</strong> (Wochenübersicht,
         ausgeglichene Rückstände), <strong>Überfällig</strong>, <strong>Diese Woche</strong> (bis Sonntag) und{" "}
         <strong>Später</strong>. Ein Klick auf einen Hinweis öffnet die passende Seite und markiert ihn als gelesen;
-        „Gelesen“ und „Alle gelesen“ gehen auch ohne Öffnen. Die Karten der Übersicht bleiben wie gewohnt.
+        „Gelesen“ und „Alle gelesen“ gehen auch ohne Öffnen. Danach steht unten 10 Sekunden lang <strong>Rückgängig machen</strong>: Es setzt genau die eben markierten Hinweise wieder auf ungelesen. Die Karten der Übersicht bleiben wie gewohnt.
       </p>
       <p>Woran erinnert wird (je Person einzeln abschaltbar):</p>
       <ul className="list-disc space-y-1 pl-5">

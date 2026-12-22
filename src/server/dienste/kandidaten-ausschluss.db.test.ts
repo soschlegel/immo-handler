@@ -29,6 +29,7 @@ import { ladeSteuerReport } from "./steuer-report";
 import { suche } from "./suche";
 import { admin, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
 import { ladeKennzahlen } from "./uebersicht";
+import { holeEinrichtung } from "./einrichtung";
 import { aendereWohnobjekt, legeWohnobjektAn, listeWohnobjekte } from "./wohnobjekte";
 import { legeWohnungAn, listeWohnungen, listeWohnungenMitMietern } from "./wohnungen";
 
@@ -82,6 +83,10 @@ describe.skipIf(!hatTestDatenbank)("Kaufkandidaten bleiben aus den Auswertungen 
     expect(await ladeKennzahlen(viewer)).toMatchObject({ wohnobjekte: 1, wohnungen: 1, vermietet: 1, kaltmieteCent: 70_000 });
     const offen = await listeOffeneAbrechnungen(viewer);
     expect(offen.gesamt).toBe(1);
+    // Paket „einstieg“: Liste „Was noch fehlt“ und erster Tag nur mit dem Bestand
+    const einrichtung = await holeEinrichtung(viewer);
+    expect(ohneFremde(json(einrichtung))).toBe(true);
+    expect(json(einrichtung)).toContain(bestand.mv.id);
 
     // Listen in der Vorgabe; Filter
     expect((await listeWohnobjekte(viewer)).map((w) => w.id)).toEqual([bestand.objekt.id]);

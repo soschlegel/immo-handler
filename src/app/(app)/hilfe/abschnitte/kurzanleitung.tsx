@@ -11,7 +11,7 @@ export const Kurzanleitung: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Die Immobilienverwaltung bündelt Wohnobjekte, Wohnungen, Mietverhältnisse, Abrechnungen,
+        Die Immobilienverwaltung bündelt Wohnobjekte, Einheiten, Mietverhältnisse, Abrechnungen,
         Dokumente und die E-Mails der Hausverwaltung an einem Ort.
       </p>
       <p>

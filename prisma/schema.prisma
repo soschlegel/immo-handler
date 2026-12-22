@@ -59,6 +59,8 @@ model User {
   erinnerungsEinstellungen Json?
   erinnerungen            Erinnerung[]
   pushAbos                PushAbo[]
+  /// Paket „einstieg“: ausgeblendete Prüfungen der Liste „Was noch fehlt“ und die weggeklickte Karte der Übersicht
+  einrichtungAusblendungen EinrichtungAusblendung[]
 }
 
 model Account {
@@ -2012,4 +2014,19 @@ model Ruecklagenplan {
   wohnung Wohnung @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
 
   @@unique([wohnungId, jahr])
+}
+
+/// Paket „einstieg“: was eine Person auf der Seite „Einrichten“ ausgeblendet hat (je Person). `schluessel` ist die Id
+/// einer Prüfung (src/lib/einrichtung/pruefungen.ts) oder „karte“ für die Karte der Übersicht; bei „karte“ stehen in
+/// `funde` die Schlüssel der nötigen Funde beim Wegklicken (die Karte kehrt zurück, wenn neue entstehen). Keine Titel.
+model EinrichtungAusblendung {
+  id         String   @id @default(cuid())
+  nutzerId   String
+  schluessel String
+  funde      Json?
+  erstelltAm DateTime @default(now())
+
+  nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+
+  @@unique([nutzerId, schluessel])
 }

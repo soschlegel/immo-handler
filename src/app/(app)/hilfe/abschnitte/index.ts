@@ -13,6 +13,7 @@ import { Eigentuemer } from "./eigentuemer";
 import { EingeschraenkterZugang } from "./eingeschraenkter-zugang";
 import { EmailsGmail } from "./emails-gmail";
 import { Erinnerungen } from "./erinnerungen";
+import { ErsteSchritte } from "./erste-schritte";
 import { Expose } from "./expose";
 import { ExposeVergleichsmiete } from "./expose-vergleichsmiete";
 import { SanierungBesichtigung } from "./sanierung-besichtigung";
@@ -35,6 +36,7 @@ import type { HilfeAbschnitt } from "./typ";
 import { ZaehlerUebergabe } from "./zaehler-uebergabe";
 
 export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
+  ErsteSchritte,
   Kurzanleitung,
   AppInstallieren,
   Suche,
@@ -68,4 +70,4 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
 ];
 
 /** Beim ersten Aufruf geöffnet (ohne Anker in der Adresse). */
-export const HILFE_START_OFFEN = ["kurzanleitung"];
+export const HILFE_START_OFFEN = ["erste-schritte", "kurzanleitung"];

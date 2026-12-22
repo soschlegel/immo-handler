@@ -177,6 +177,18 @@ export function schreibeInhalt(s, { version, stand }) {
     s.bild("was-steht-an", 400);
   });
 
+  // ── Einrichten (Paket „einstieg“) ───────────────────────────────────────────
+  s.block(() => {
+    s.titel("7b  Einrichten: was noch fehlt");
+    s.absatz(
+      "Neue Vermieter führt die Übersicht in fünf Schritten vom ersten Wohnobjekt zur ersten Mietzahlung. Danach zeigt die Seite „Einrichten“, welche Angaben noch fehlen, damit Abrechnungen, Mietkonto und Steuer-Report stimmen – etwa Wohnfläche, Kaution, Personenzahl, Abschreibung oder der Rücklagenanteil im Hausgeld – mit dem Nutzen in einem Satz und einem Link direkt zur Stelle, an der man es nachträgt.",
+    );
+    s.punkte([
+      "Fortschritt der nötigen Punkte; was man nicht braucht, blendet jede Person für sich aus. Eine Karte auf der Übersicht erinnert, solange Nötiges fehlt.",
+      "Jede Person sieht nur Punkte zu ihren Objekten; ein KI-Assistent kann fragen „Was fehlt noch?“ und gezielt nachpflegen.",
+    ]);
+  });
+
   // ── Mietvertrag, Übergabe ─────────────────────────────────────────────────
   s.block(() => {
     s.titel("8  Mietvertrag und Übergabeprotokoll");

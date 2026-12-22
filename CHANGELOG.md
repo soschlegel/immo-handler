@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (einstieg)
+
+- **Einrichten** (neue Seite `/einrichten`): Fortschritt („7 von 10 nötigen Punkten erledigt“) und die Liste **Was noch fehlt** nach Bereichen – je Punkt Wichtigkeit (nötig, empfohlen, möglich), Nutzen in einem Satz und die betroffenen Einträge mit Link direkt zur Stelle, an der man es nachträgt. Geprüft werden u. a. Betreiber-Angaben, Wohnobjekte ohne Einheit, Einheiten ohne Wohnfläche, Wohnobjekte ohne Bundesland oder Baujahr, Gebäude ohne Energieausweis-Angabe, vermietete Einheiten ohne Eigentümer, Mietverhältnisse ohne E-Mail eines Mieters, ohne Kaution oder ohne Personenzahl (wenn nach Personen umgelegt wird), alte Mietkonten ohne „Konto geführt ab“, Mietbuchungen ohne Mietverhältnis, vermietete Einheiten ohne Abschreibung, Hausgeld des Vorjahres ohne Angabe zur Rücklage, Einheiten ohne Zähler, Zähler ohne Stand im letzten Jahr, Automatik (Texterkennung, KI, Gmail) und Mitteilungen am Gerät. Fristen bleiben unter „Was steht an“.
+- Jede Prüfung lässt sich je Person mit **Brauche ich nicht** ausblenden und unter „Ausgeblendet“ wieder einblenden. Eingeschränkte Personen sehen nur Punkte zu ihren Objekten, Betreiber, Eigentum und Automatik nur Administratoren; Kaufkandidaten zählen nicht.
+- **Übersicht:** Karte „Einrichten“, solange Nötiges fehlt (je Person wegklickbar, kommt mit neuen nötigen Punkten zurück). Ohne Wohnobjekt zeigt die Übersicht statt leerer Karten einen **geführten Einstieg** in fünf Schritten (Wohnobjekt → Einheit → vermietet oder selbst genutzt → Mietverhältnis mit Mieter → erste Mietzahlung), der zu den vorhandenen Dialogen führt; eingeschränkte Personen ohne Eigentümer bekommen einen passenden Hinweis.
+- Einstieg ohne eigenen Menüpunkt: Hilfe › **Erste Schritte** (neuer Abschnitt ganz oben), Einstellungen › Allgemein › Einrichten und der Link unter der Übersicht. Begriffe in leeren Zuständen vereinheitlicht (Einheit statt Wohnung).
+- REST/MCP: neue lesende Art `einrichtung` (`GET /api/v1/einrichtung`, `liste_einrichtung`, `get_einrichtungspunkt`; Filter `pruefung`, `wichtigkeit`, `ausgeblendete`; blättert, mit `fortschritt`).
+- **Was steht an:** Nach „Gelesen“ und „Alle gelesen“ steht 10 Sekunden lang **Rückgängig machen** in der Rückmeldung; es setzt genau die eben markierten Hinweise wieder auf ungelesen (Wunsch des Eigentümers).
+- Migration `einstieg` (rein ergänzend): Tabelle `EinrichtungAusblendung` (ausgeblendete Prüfungen und weggeklickte Karte je Person).
+
 ## 0.2.54 – 22.12.2026
 
 - **Bitte prüfen gebündelt:** Gleichartige Hinweise im Steuer-Report stehen je Art in einer Zeile, z. B. „9 vermietete Einheiten ohne Abschreibung“ mit der Fundstelle einmal und den Einheiten aufklappbar als Links direkt zum Abschnitt „Abschreibung (Gebäude)“. Hinweise mit eigener Aktion (Wirtschaftsplan, „Rest in diesem Jahr ansetzen“) bleiben je Einheit einzeln. Die Überschrift zählt Fälle, nicht Zeilen: „Bitte prüfen (12 Fälle)“.

@@ -22,6 +22,7 @@ import { szenarien } from "./szenarien";
 import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
 import { mietkonten, mietstufen } from "./mietkonto";
 import { erinnerungen } from "./erinnerungen";
+import { einrichtung } from "./einrichtung";
 
 export type Filter = Record<string, string | boolean | number>;
 
@@ -103,6 +104,7 @@ export const ARTEN: readonly Art[] = [
   unterlagenhinweise,
   sanierungsvorschlaege,
   erinnerungen,
+  einrichtung,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */

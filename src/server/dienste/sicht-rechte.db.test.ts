@@ -49,6 +49,7 @@ import * as emailRegeln from "./email-regeln";
 import * as emails from "./emails";
 import * as erinnerungen from "./erinnerungen";
 import * as erinnerungenGeraete from "./erinnerungen-geraete";
+import * as einrichtung from "./einrichtung";
 import * as energieausweise from "./energieausweise";
 import * as expose from "./expose";
 import * as finanzAuswahl from "./finanz-auswahl";
@@ -550,7 +551,13 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeMeineErinnerungen", (a) => erinnerungen.listeMeineErinnerungen(a)],
     ["zaehleMeineErinnerungen", (a) => erinnerungen.zaehleMeineErinnerungen(a)],
     ["holeMitteilungsZustand", (a) => erinnerungenGeraete.holeMitteilungsZustand(a)],
+    // Paket „einstieg“: Liste „Was noch fehlt“, Karte und erster Tag nur mit Funden aus dem Bereich (je Prüfung
+    // ausdrücklich in einrichtung.db.test.ts)
+    ["holeEinrichtung", (a) => einrichtung.holeEinrichtung(a)],
+    ["einrichtungsKarte", (a) => einrichtung.einrichtungsKarte(a)],
+    ["ladeErsteSchritte", (a) => einrichtung.ladeErsteSchritte(a)],
   ];
+
 }
 
 async function ergebnisVon(aufruf: () => Promise<unknown>): Promise<{ ok: true; wert: unknown } | { ok: false; fehler: unknown }> {
@@ -718,6 +725,10 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   // Paket „erinnerungen“: nur die eigene Person, ohne Ort (je Anlass mit fremden Objekten geprüft in
   // src/server/erinnerungen/erinnerungen.db.test.ts)
   "erinnerungen.ts:markiereAlleGelesen": "eigene Hinweise, ohne Ort",
+  "einrichtung.ts:blendePruefungAus": "eigener Stand der Liste, ohne Ort",
+  "einrichtung.ts:blendePruefungEin": "eigener Stand der Liste, ohne Ort",
+  "einrichtung.ts:blendeKarteAus": "eigener Stand der Karte, ohne Ort (merkt nur Schlüssel aus dem Bereich)",
+  "erinnerungen.ts:markiereUngelesen": "eigene Hinweise, ohne Ort; fremde Ids werden still übergangen (erinnerungen.db.test.ts)",
   "erinnerungen.ts:holeErinnerungsEinstellungen": "eigene Einstellungen, ohne Ort",
   "erinnerungen.ts:speichereErinnerungsEinstellungen": "eigene Einstellungen, ohne Ort",
   "erinnerungen-geraete.ts:meldeGeraetAn": "eigenes Gerät, ohne Ort",

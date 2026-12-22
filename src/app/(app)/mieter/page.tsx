@@ -85,7 +85,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
         <LeererZustand
           icon={Users}
           titel="Noch kein Mietverhältnis"
-          text="Mietverhältnisse legen Sie in der jeweiligen Einheit an."
+          text="Mietverhältnisse legen Sie in der jeweiligen Einheit im Reiter Vermietung an."
           aktion={
             <Link href="/wohnungen" className={buttonKlassen("primaer")}>
               Zu den Einheiten

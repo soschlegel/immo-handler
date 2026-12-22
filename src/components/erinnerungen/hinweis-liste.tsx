@@ -3,7 +3,8 @@
 import { AlarmClock, Bell, CalendarClock, CircleCheck, FileClock, Gauge, Landmark, ListTodo, Receipt, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState } from "react";
-import { markiereGelesenAktion, markiereGelesenBeimOeffnen } from "@/app/(app)/was-steht-an/aktionen";
+import { markiereGelesenAktion, markiereGelesenBeimOeffnen, type GelesenErgebnis } from "@/app/(app)/was-steht-an/aktionen";
+import { zeigeGelesenMitRueckgaengig } from "./rueckgaengig";
 import { START } from "@/components/formular/typen";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -29,8 +30,14 @@ const SYMBOL: Record<string, LucideIcon> = {
   woche: AlarmClock,
 };
 
+async function gelesenMitRueckgaengig(vorher: GelesenErgebnis, daten: FormData): Promise<GelesenErgebnis> {
+  const e = await markiereGelesenAktion(vorher, daten);
+  if (e.status === "ok") zeigeGelesenMitRueckgaengig("Als gelesen markiert", e.ids);
+  return e;
+}
+
 function GelesenKnopf({ id }: { id: string }) {
-  const [zustand, ausloesen, laeuft] = useActionState(markiereGelesenAktion, START);
+  const [zustand, ausloesen, laeuft] = useActionState(gelesenMitRueckgaengig, START as GelesenErgebnis);
   return (
     <form
       action={(daten) => startTransition(() => ausloesen(daten))}

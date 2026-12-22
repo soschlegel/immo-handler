@@ -141,6 +141,25 @@ describe.skipIf(!hatTestDatenbank)("Erinnerungen (Datenbank)", () => {
     await expect(erinnerungen.holeMeineErinnerung(ernaAkteur(b.ernaId), fremderHinweis.id)).rejects.toBeInstanceOf(NichtGefundenFehler);
     await expect(erinnerungen.markiereErinnerungGelesen(ernaAkteur(b.ernaId), fremderHinweis.id)).rejects.toBeInstanceOf(NichtGefundenFehler);
     expect((await db.erinnerung.findUniqueOrThrow({ where: { id: fremderHinweis.id } })).gelesenAm).toBeNull();
+    // Paket „einstieg“: „Gelesen“ liefert die geänderten Ids, „Rückgängig machen“ setzt genau sie zurück; fremde,
+    // unbekannte und schon ungelesene Ids werden still übergangen; Keys dürfen es nicht.
+    const erna1 = ernaAkteur(b.ernaId);
+    const eigenerHinweis = erna.find((h) => h.anlass === "aufgabe")!;
+    expect(await erinnerungen.markiereErinnerungGelesen(erna1, eigenerHinweis.id)).toEqual([eigenerHinweis.id]);
+    expect(await erinnerungen.markiereErinnerungGelesen(erna1, eigenerHinweis.id)).toEqual([]);
+    expect(await erinnerungen.zaehleMeineErinnerungen(erna1)).toBe(6);
+    await erinnerungen.markiereErinnerungGelesen(n.admin.sitzung, fremderHinweis.id);
+    expect(await erinnerungen.markiereUngelesen(erna1, [eigenerHinweis.id, fremderHinweis.id, "gibt-es-nicht"])).toBe(1);
+    expect(await erinnerungen.zaehleMeineErinnerungen(erna1)).toBe(7);
+    expect((await db.erinnerung.findUniqueOrThrow({ where: { id: fremderHinweis.id } })).gelesenAm).not.toBeNull();
+    const alleIds = await erinnerungen.markiereAlleGelesen(erna1);
+    expect(alleIds.sort()).toEqual(erna.map((h) => h.id).sort());
+    expect(await erinnerungen.markiereAlleGelesen(erna1)).toEqual([]);
+    expect(await erinnerungen.zaehleMeineErinnerungen(erna1)).toBe(0);
+    await expect(erinnerungen.markiereUngelesen(ernaAkteur(b.ernaId, "key"), alleIds)).rejects.toBeInstanceOf(VerbotenFehler);
+    expect(await erinnerungen.markiereUngelesen(erna1, alleIds)).toBe(7);
+    expect(await erinnerungen.zaehleMeineErinnerungen(erna1)).toBe(7);
+    await db.erinnerung.update({ where: { id: fremderHinweis.id }, data: { gelesenAm: null } });
     // Mieter bekommen nichts (keine Personen des Laufs)
     expect(ANLAESSE).toContain("woche");
   });

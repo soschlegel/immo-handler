@@ -112,7 +112,7 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
         <LeererZustand
           icon={Receipt}
           titel={gefiltert ? "Keine Abrechnung passt zum Filter" : "Noch keine Abrechnung"}
-          text={gefiltert ? undefined : "Abrechnungen entstehen hier oder auf der Seite einer Wohnung im Reiter Abrechnungen."}
+          text={gefiltert ? undefined : "Abrechnungen entstehen hier oder an der Einheit im Reiter Abrechnungen."}
         />
       ) : (
         <div className="space-y-8">

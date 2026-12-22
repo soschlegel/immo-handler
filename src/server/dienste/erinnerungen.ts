@@ -95,15 +95,44 @@ export async function zaehleMeineErinnerungen(akteur: Akteur): Promise<number> {
   return db.erinnerung.count({ where: { nutzerId: akteur.nutzer.id, erledigtAm: null, gelesenAm: null } });
 }
 
-export async function markiereErinnerungGelesen(akteur: Akteur, id: string): Promise<void> {
+/**
+ * Markiert einen eigenen Hinweis als gelesen. Liefert die Ids, die dabei wirklich von ungelesen auf gelesen gingen
+ * (leer, wenn er schon gelesen war) – für „Rückgängig machen“ (Paket „einstieg“).
+ */
+export async function markiereErinnerungGelesen(akteur: Akteur, id: string): Promise<string[]> {
   verlangeEigeneSitzung(akteur);
-  const { count } = await db.erinnerung.updateMany({ where: { id, nutzerId: akteur.nutzer.id }, data: { gelesenAm: new Date() } });
-  if (count === 0) throw new NichtGefundenFehler(UNBEKANNT);
+  const nutzerId = akteur.nutzer.id;
+  const vorher = await db.erinnerung.findFirst({ where: { id, nutzerId }, select: { gelesenAm: true } });
+  if (!vorher) throw new NichtGefundenFehler(UNBEKANNT);
+  if (vorher.gelesenAm) return [];
+  const { count } = await db.erinnerung.updateMany({ where: { id, nutzerId, gelesenAm: null }, data: { gelesenAm: new Date() } });
+  return count > 0 ? [id] : [];
 }
 
-export async function markiereAlleGelesen(akteur: Akteur): Promise<number> {
+/** „Alle gelesen“: liefert die Ids, die dabei geändert wurden (für „Rückgängig machen“). */
+export async function markiereAlleGelesen(akteur: Akteur): Promise<string[]> {
   verlangeEigeneSitzung(akteur);
-  return (await db.erinnerung.updateMany({ where: { nutzerId: akteur.nutzer.id, erledigtAm: null, gelesenAm: null }, data: { gelesenAm: new Date() } })).count;
+  const nutzerId = akteur.nutzer.id;
+  return db.$transaction(async (tx) => {
+    const offen = await tx.erinnerung.findMany({ where: { nutzerId, erledigtAm: null, gelesenAm: null }, select: { id: true } });
+    const ids = offen.map((e) => e.id);
+    if (ids.length > 0) await tx.erinnerung.updateMany({ where: { id: { in: ids }, nutzerId, gelesenAm: null }, data: { gelesenAm: new Date() } });
+    return ids;
+  });
+}
+
+const RUECKGAENGIG_MAX = 1000;
+const idsSchema = z.array(z.string().trim().min(1).max(64)).max(RUECKGAENGIG_MAX, "Zu viele Hinweise auf einmal.");
+
+/**
+ * „Rückgängig machen“ nach „Gelesen“ bzw. „Alle gelesen“ (Paket „einstieg“): setzt genau diese eigenen Hinweise wieder
+ * auf ungelesen. Fremde, zurückgezogene oder inzwischen gelöschte Ids werden still übergangen. Liefert die Zahl.
+ */
+export async function markiereUngelesen(akteur: Akteur, ids: unknown): Promise<number> {
+  verlangeEigeneSitzung(akteur);
+  const liste = pruefe(idsSchema, ids);
+  if (liste.length === 0) return 0;
+  return (await db.erinnerung.updateMany({ where: { id: { in: liste }, nutzerId: akteur.nutzer.id, erledigtAm: null }, data: { gelesenAm: null } })).count;
 }
 
 async function eigeneEinstellungen(nutzerId: string): Promise<ErinnerungsEinstellungen> {

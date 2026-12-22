@@ -1,0 +1,419 @@
+// Liste „Was noch fehlt“ (Paket „einstieg“): Registry der Prüfungen. Reine Funktionen über die gesammelt geladenen
+// Angaben (./typen.ts); keine Abfragen. Neue Prüfungen als weiterer Eintrag in `PRUEFUNGEN` (ein Eintrag je Block).
+//
+// Abgrenzung: Hier stehen fehlende Angaben, keine Fristen und Termine (die stehen unter „Was steht an“,
+// src/server/erinnerungen/). Kaufkandidaten zählen nicht (der Lader nimmt nur den Bestand), Sicht und Rechte gelten
+// (der Lader filtert über sicht.ts; Betreiber, Eigentum und Automatik nur für Administratoren in der Web-Sitzung).
+//
+// Regeln (Stichtag `heute`; „laufend“ = Mietverhältnis mit Beginn ≤ heute und ohne Ende bzw. Ende ≥ heute):
+//  1. betreiber: Es gibt keine Betreiber-Angaben (Vermieterangaben ohne Wohnobjekt). Nur Administratoren.
+//  2. objekt-ohne-einheit: Wohnobjekt ohne jede Einheit.
+//  3. wohnflaeche: Wohnung oder Haus ohne Wohnfläche (Stellplätze brauchen keine).
+//  4. objekt-angaben: Wohnobjekt ohne Bundesland oder ohne Baujahr (empfohlen).
+//  5. energieausweis: Wohnobjekt mit Wohnungen ohne Energieausweis-Angabe; Haus ohne Angabe an der Einheit, wenn auch
+//     das Objekt keine hat. „Liegt noch nicht vor“ zählt als Angabe (empfohlen).
+//  6. eigentum: Einheit mit laufendem Mietverhältnis, deren wirksame Anteile fehlen oder nicht 100 % ergeben (Anteile
+//     setzen nur Administratoren, darum nur für sie).
+//  7. mieter-email: laufendes Mietverhältnis, bei dem kein Mieter eine E-Mail-Adresse hat (empfohlen).
+//  8. kaution: laufendes Mietverhältnis (nicht an einem Stellplatz) ohne Angabe zur Kaution; 0 € ist eine Angabe
+//     (empfohlen).
+//  9. personen: laufendes Mietverhältnis ohne Personenzahl in einem Objekt, dessen Neben- oder Hauskosten etwas nach
+//     Personen verteilen.
+// 10. mietkonto-alt: Mietverhältnis ohne „Konto geführt ab“, dessen Rückstand (nach der Schonfrist, laut Mietkonto)
+//     seit mehr als zwölf Monaten besteht – meist der Scheinrückstand alter Mietverhältnisse, deren Zahlungen nie
+//     erfasst wurden. Beispiel: Beginn 01.03.2019, keine Zahlungen gebucht, heute 22.12.2026 → Fund.
+// 11. mietbuchungen-ohne-mv: Einnahmen Miete bzw. Nebenkosten-Vorauszahlung an einer Einheit ohne Mietverhältnis, deren
+//     Datum in der Laufzeit eines Mietverhältnisses dieser Einheit liegt (dieselbe Regel wie der Knopf „Zuordnen“ in
+//     src/server/dienste/mietkonto-zuordnen.ts); ein Fund je Mietverhältnis.
+// 12. abschreibung: dieselbe Regel wie „Bitte prüfen“ im Steuer-Report (`pruefPunkte`, Art „afaFehlt“) für das
+//     laufende Jahr: vermietet im Jahr, keine Reihe an Einheit oder Objekt, nicht „bewusst ohne“.
+// 13. ruecklage: dieselbe Regel wie im Steuer-Report (`pruefPunkte` mit `ruecklageFuer`, Art „ruecklageUnbekannt“) für
+//     das abgeschlossene Vorjahr: Hausgeld gebucht, aber weder Zuführung laut Hausgeld-Abrechnung noch Wirtschaftsplan.
+// 14. zaehler: Wohnung oder Haus ohne eigenen Zähler (empfohlen).
+// 15. zaehlerstand: eingebauter Zähler ohne Stand in den letzten zwölf Monaten (empfohlen).
+// 16. texterkennung, ki, gmail: Automatik nicht eingerichtet (möglich, nicht nötig). Nur Administratoren.
+// 17. mitteilungen: Die Person hat auf keinem Gerät Mitteilungen eingeschaltet (empfohlen; entfällt, wenn die
+//     Installation Mitteilungen ausgeschaltet hat).
+
+import { plusJahre } from "@/lib/datum";
+import { GANZ } from "@/lib/eigentum";
+import { pruefPunkte, type PruefWohnung } from "@/lib/steuer/pruefen";
+import { ruecklageFuer, type RuecklageErgebnis } from "@/lib/steuer/ruecklage";
+import { ZAEHLER_ART_BEZEICHNUNG, type ZaehlerArt } from "@/lib/zaehler";
+import type { EEinheit, EinrichtungsDaten, EMietverhaeltnis, Eintrag, Fund, Wichtigkeit } from "./typen";
+
+export const BEREICHE = [
+  // Ein Bereich je Zeile (Reihenfolge = Anzeige).
+  { id: "betrieb", titel: "Betrieb" },
+  { id: "bestand", titel: "Wohnobjekte und Einheiten" },
+  { id: "eigentum", titel: "Eigentum" },
+  { id: "vermietung", titel: "Mietverhältnisse" },
+  { id: "mietkonto", titel: "Mietkonto" },
+  { id: "steuer", titel: "Steuer" },
+  { id: "zaehler", titel: "Zähler" },
+  { id: "automatik", titel: "Automatik" },
+  { id: "erinnerungen", titel: "Erinnerungen" },
+] as const;
+
+export type BereichId = (typeof BEREICHE)[number]["id"];
+
+export interface Pruefung {
+  id: string;
+  bereich: BereichId;
+  /** kurze Aussage, z. B. „Einheiten ohne Wohnfläche“ */
+  titel: string;
+  /** Aussage ohne Fund, z. B. „Wohnfläche bei allen Wohnungen und Häusern“ */
+  erledigt: string;
+  wichtigkeit: Wichtigkeit;
+  /** Nutzen in einem Satz */
+  nutzen: string;
+  /** nur für Administratoren in der Web-Sitzung */
+  nurVerwalten?: boolean;
+  finde(d: EinrichtungsDaten): Eintrag[];
+}
+
+export const WICHTIGKEIT_TEXT: Record<Wichtigkeit, string> = { noetig: "nötig", empfohlen: "empfohlen", moeglich: "möglich" };
+
+const laufend = (mv: Pick<EMietverhaeltnis, "beginn" | "ende">, heute: Date) =>
+  mv.beginn.getTime() <= heute.getTime() && (mv.ende === null || mv.ende.getTime() >= heute.getTime());
+
+const einheitTitel = (w: Pick<EEinheit, "objektName" | "bezeichnung">) => `${w.objektName} · ${w.bezeichnung}`;
+
+function einheitEintrag(w: EEinheit, href = `/wohnungen/${w.id}`, zusatz?: string): Eintrag {
+  return { art: "wohnung", id: w.id, titel: einheitTitel(w), href, wohnobjektId: w.wohnobjektId, ...(zusatz ? { zusatz } : {}) };
+}
+
+/** Mietverhältnisse mit ihrer Einheit (nur solche, deren Einheit geladen ist). */
+function mitEinheit(d: EinrichtungsDaten): { mv: EMietverhaeltnis; w: EEinheit }[] {
+  const einheit = new Map(d.einheiten.map((w) => [w.id, w]));
+  return d.mietverhaeltnisse.flatMap((mv) => {
+    const w = einheit.get(mv.wohnungId);
+    return w ? [{ mv, w }] : [];
+  });
+}
+
+function mvEintrag(mv: EMietverhaeltnis, w: EEinheit, anker = "", zusatz?: string): Eintrag {
+  const namen = mv.mieter.map((m) => m.name).join(", ");
+  return {
+    art: "mietverhaeltnis",
+    id: mv.id,
+    titel: `${einheitTitel(w)}${namen ? ` · ${namen}` : ""}`,
+    href: `/mietverhaeltnisse/${mv.id}${anker}`,
+    wohnobjektId: w.wohnobjektId,
+    ...(zusatz ? { zusatz } : {}),
+  };
+}
+
+const einstellung = (id: string, titel: string, href: string): Eintrag => ({ art: "einstellung", id, titel, href, wohnobjektId: null });
+
+const monat = new Intl.DateTimeFormat("de-DE", { month: "2-digit", year: "numeric", timeZone: "UTC" });
+
+/** Steuer-Regeln über `pruefPunkte` (dieselbe Funktion wie der Steuer-Report). */
+function steuerPunkte(d: EinrichtungsDaten, jahr: number, ruecklage: Map<string, RuecklageErgebnis>) {
+  const jahrAnfang = Date.UTC(jahr, 0, 1);
+  const jahrEnde = Date.UTC(jahr, 11, 31);
+  const vermietet = new Set(
+    d.mietverhaeltnisse.filter((m) => m.beginn.getTime() <= jahrEnde && (m.ende === null || m.ende.getTime() >= jahrAnfang)).map((m) => m.wohnungId),
+  );
+  const wohnungen: PruefWohnung[] = d.einheiten.map((w) => ({
+    id: w.id,
+    titel: einheitTitel(w),
+    wohnobjektId: w.wohnobjektId,
+    vermietetImJahr: vermietet.has(w.id),
+    selbstnutzungen: w.selbstnutzungen,
+    mietvergleich: null,
+    ohneAbschreibung: w.ohneAbschreibung,
+    version: w.version,
+  }));
+  return pruefPunkte({
+    jahr,
+    wohnungen,
+    objekte: d.objekte.map((o) => ({ id: o.id, name: o.name })),
+    abschreibungen: d.abschreibungen.filter((r) => r.beginn.getTime() <= jahrEnde),
+    ruecklage,
+    hausgeld: d.hausgeldAngaben,
+    instandhaltung: [],
+    verteilt: [],
+    tilgung: [],
+  });
+}
+
+export const PRUEFUNGEN: readonly Pruefung[] = [
+  {
+    id: "betreiber",
+    bereich: "betrieb",
+    titel: "Betreiber-Angaben fehlen",
+    erledigt: "Betreiber-Angaben eingetragen",
+    wichtigkeit: "noetig",
+    nutzen: "Ohne Betreiber-Angaben bleiben Impressum und Datenschutzerklärung unvollständig, und Dokumente ohne Eigentümer nennen keinen Vermieter.",
+    nurVerwalten: true,
+    finde: (d) => (d.betreiber && !d.betreiber.vorhanden ? [einstellung("betreiber", "Einstellungen › Betreiber", "/einstellungen#vermieter")] : []),
+  },
+  {
+    id: "objekt-ohne-einheit",
+    bereich: "bestand",
+    titel: "Wohnobjekte ohne Einheit",
+    erledigt: "Jedes Wohnobjekt hat Einheiten",
+    wichtigkeit: "noetig",
+    nutzen: "Mietverhältnisse, Zähler, Abrechnungen und Buchungen hängen an Einheiten – ohne Einheit bleibt das Objekt leer.",
+    finde: (d) =>
+      d.objekte.filter((o) => o.einheitenGesamt === 0).map((o) => ({ art: "wohnobjekt", id: o.id, titel: o.name, href: `/wohnobjekte/${o.id}`, wohnobjektId: o.id })),
+  },
+  {
+    id: "wohnflaeche",
+    bereich: "bestand",
+    titel: "Wohnungen und Häuser ohne Wohnfläche",
+    erledigt: "Wohnfläche bei allen Wohnungen und Häusern",
+    wichtigkeit: "noetig",
+    nutzen: "Ohne Wohnfläche keine Umlage nach Fläche in der Nebenkostenabrechnung und keine Miete je m² im Vergleich mit dem Mietspiegel.",
+    finde: (d) => d.einheiten.filter((w) => w.art !== "STELLPLATZ" && !w.wohnflaeche).map((w) => einheitEintrag(w)),
+  },
+  {
+    id: "objekt-angaben",
+    bereich: "bestand",
+    titel: "Wohnobjekte ohne Bundesland oder Baujahr",
+    erledigt: "Bundesland und Baujahr bei allen Wohnobjekten",
+    wichtigkeit: "empfohlen",
+    nutzen: "Das Baujahr braucht der Energieausweis und der Mietspiegel, das Bundesland die Grunderwerbsteuer im Kaufrechner.",
+    finde: (d) =>
+      d.objekte.flatMap((o) => {
+        const fehlt = [!o.bundesland && "Bundesland", !o.baujahr && "Baujahr"].filter((x): x is string => Boolean(x));
+        if (fehlt.length === 0) return [];
+        return [{ art: "wohnobjekt" as const, id: o.id, titel: o.name, href: `/wohnobjekte/${o.id}`, wohnobjektId: o.id, zusatz: `${fehlt.join(" und ")} fehlt` }];
+      }),
+  },
+  {
+    id: "energieausweis",
+    bereich: "bestand",
+    titel: "Gebäude ohne Angaben zum Energieausweis",
+    erledigt: "Energieausweis-Angaben bei allen Gebäuden",
+    wichtigkeit: "empfohlen",
+    nutzen: "Die Angaben aus dem Energieausweis sind Pflicht in jeder Anzeige und erscheinen im Exposé; „liegt noch nicht vor“ genügt als Angabe.",
+    finde: (d) => {
+      const objekt = new Map(d.objekte.map((o) => [o.id, o]));
+      const objekte: Eintrag[] = d.objekte
+        .filter((o) => o.arten.includes("WOHNUNG") && !o.energieausweis)
+        .map((o) => ({ art: "wohnobjekt", id: o.id, titel: o.name, href: `/wohnobjekte/${o.id}`, wohnobjektId: o.id }));
+      const haeuser = d.einheiten
+        .filter((w) => w.art === "HAUS" && !w.energieausweis && !objekt.get(w.wohnobjektId)?.energieausweis)
+        .map((w) => einheitEintrag(w, `/wohnungen/${w.id}?reiter=expose`));
+      return [...objekte, ...haeuser];
+    },
+  },
+  {
+    id: "eigentum",
+    bereich: "eigentum",
+    titel: "Vermietete Einheiten ohne vollständige Eigentümer-Zuordnung",
+    erledigt: "Eigentümer bei allen vermieteten Einheiten",
+    wichtigkeit: "noetig",
+    nutzen: "Ohne Eigentümer nennen Mietvertrag und Abrechnungen nur den Betreiber als Vermieter, und Steuer-Report und Jahresmappe je Eigentümer fehlen.",
+    nurVerwalten: true,
+    finde: (d) => {
+      const vermietet = new Set(d.mietverhaeltnisse.filter((m) => laufend(m, d.heute)).map((m) => m.wohnungId));
+      return d.einheiten
+        .filter((w) => vermietet.has(w.id))
+        .flatMap((w) => {
+          if (w.anteile.length === 0) return [einheitEintrag(w, `/wohnungen/${w.id}`, "kein Eigentümer zugeordnet")];
+          const summe = w.anteile.reduce((s, a) => s + a, 0);
+          return summe === GANZ ? [] : [einheitEintrag(w, `/wohnungen/${w.id}`, "Anteile ergeben nicht 100 %")];
+        });
+    },
+  },
+  {
+    id: "mieter-email",
+    bereich: "vermietung",
+    titel: "Mietverhältnisse ohne E-Mail-Adresse eines Mieters",
+    erledigt: "E-Mail-Adresse bei allen Mietverhältnissen",
+    wichtigkeit: "empfohlen",
+    nutzen: "Mit der Adresse ordnet die App Post der Mieter aus dem Postfach zu, und Mieter können einen eigenen Zugang bekommen.",
+    finde: (d) =>
+      mitEinheit(d)
+        .filter(({ mv }) => laufend(mv, d.heute) && !mv.mieter.some((m) => m.email))
+        .map(({ mv, w }) => mvEintrag(mv, w)),
+  },
+  {
+    id: "kaution",
+    bereich: "vermietung",
+    titel: "Mietverhältnisse ohne Angabe zur Kaution",
+    erledigt: "Kaution bei allen Mietverhältnissen angegeben",
+    wichtigkeit: "empfohlen",
+    nutzen: "Die Kaution steht im Mietvertrag und wird beim Auszug abgerechnet; 0 € ist auch eine Angabe.",
+    finde: (d) =>
+      mitEinheit(d)
+        .filter(({ mv, w }) => laufend(mv, d.heute) && w.art !== "STELLPLATZ" && mv.kautionCent === null)
+        .map(({ mv, w }) => mvEintrag(mv, w)),
+  },
+  {
+    id: "personen",
+    bereich: "vermietung",
+    titel: "Mietverhältnisse ohne Personenzahl, obwohl nach Personen umgelegt wird",
+    erledigt: "Personenzahl, wo nach Personen umgelegt wird",
+    wichtigkeit: "noetig",
+    nutzen: "Ohne Personenzahl lässt sich der Schlüssel „Personen“ in der Nebenkostenabrechnung nicht rechnen.",
+    finde: (d) => {
+      const personen = new Set(d.objekte.filter((o) => o.personenUmlage).map((o) => o.id));
+      return mitEinheit(d)
+        .filter(({ mv, w }) => laufend(mv, d.heute) && mv.personen === null && personen.has(w.wohnobjektId))
+        .map(({ mv, w }) => mvEintrag(mv, w));
+    },
+  },
+  {
+    id: "mietkonto-alt",
+    bereich: "mietkonto",
+    titel: "Mietkonten mit Rückstand seit mehr als zwölf Monaten",
+    erledigt: "Keine Mietkonten mit Rückstand seit mehr als zwölf Monaten",
+    wichtigkeit: "noetig",
+    nutzen: "Ohne „Konto geführt ab“ zählen alle Monate seit Mietbeginn – Übersicht und Erinnerungen melden dann einen Rückstand, der nur aus nicht erfassten Zahlungen besteht.",
+    finde: (d) => {
+      const grenze = plusJahre(d.heute, -1).getTime();
+      return mitEinheit(d)
+        .filter(({ mv }) => mv.kontoAb === null && mv.rueckstandSeit !== null && mv.rueckstandSeit.getTime() < grenze)
+        .map(({ mv, w }) =>
+          mvEintrag(mv, w, "#mietkonto-titel", `offen seit ${monat.format(mv.rueckstandSeit!)} – „Konto geführt ab“ setzen oder Zahlungen erfassen`),
+        );
+    },
+  },
+  {
+    id: "mietbuchungen-ohne-mv",
+    bereich: "mietkonto",
+    titel: "Mietbuchungen an Einheiten ohne Mietverhältnis",
+    erledigt: "Alle Mietbuchungen einem Mietverhältnis zugeordnet",
+    wichtigkeit: "noetig",
+    nutzen: "Mietzahlungen ohne Mietverhältnis zählen im Mietkonto nicht; „Zuordnen“ am Mietverhältnis hängt sie an.",
+    finde: (d) =>
+      mitEinheit(d).flatMap(({ mv, w }) => {
+        const n = d.mietbuchungenOhneMv.filter(
+          (b) => b.wohnungId === mv.wohnungId && b.datum.getTime() >= mv.beginn.getTime() && (mv.ende === null || b.datum.getTime() <= mv.ende.getTime()),
+        ).length;
+        return n > 0 ? [mvEintrag(mv, w, "#mietkonto-titel", n === 1 ? "1 Buchung zuordnen" : `${n} Buchungen zuordnen`)] : [];
+      }),
+  },
+  {
+    id: "abschreibung",
+    bereich: "steuer",
+    titel: "Vermietete Einheiten ohne Abschreibung",
+    erledigt: "Abschreibung bei allen vermieteten Einheiten",
+    wichtigkeit: "noetig",
+    nutzen: "Die Abschreibung ist oft der größte Posten der Werbungskosten im Steuer-Report; Stellplätze ohne Gebäudeanteil können „bewusst ohne“ bekommen.",
+    finde: (d) => {
+      const einheit = new Map(d.einheiten.map((w) => [w.id, w]));
+      return steuerPunkte(d, d.heute.getUTCFullYear(), new Map())
+        .filter((p) => p.art === "afaFehlt" && p.wohnungId && einheit.has(p.wohnungId))
+        .map((p) => einheitEintrag(einheit.get(p.wohnungId!)!, `/wohnungen/${p.wohnungId}?reiter=finanzen`));
+    },
+  },
+  {
+    id: "ruecklage",
+    bereich: "steuer",
+    titel: "Hausgeld ohne Angabe zur Rücklage im Vorjahr",
+    erledigt: "Rücklage zum Hausgeld des Vorjahres angegeben",
+    wichtigkeit: "noetig",
+    nutzen: "Ohne Zuführung zur Rücklage (Hausgeld-Abrechnung oder Wirtschaftsplan) steht das Hausgeld im Steuer-Report vorläufig voll als Ausgabe.",
+    finde: (d) => {
+      const jahr = d.heute.getUTCFullYear() - 1;
+      const angaben = new Map(d.hausgeldAngaben.map((a) => [a.wohnungId, a]));
+      const ruecklage = new Map<string, RuecklageErgebnis>();
+      for (const [wohnungId, cent] of d.hausgeldVorjahr) ruecklage.set(wohnungId, ruecklageFuer(cent, angaben.get(wohnungId)));
+      const einheit = new Map(d.einheiten.map((w) => [w.id, w]));
+      return steuerPunkte(d, jahr, ruecklage)
+        .filter((p) => p.art === "ruecklageUnbekannt" && p.wohnungId && einheit.has(p.wohnungId))
+        .map((p) => einheitEintrag(einheit.get(p.wohnungId!)!, `/wohnungen/${p.wohnungId}?reiter=abrechnungen`, `Hausgeld ${jahr}`));
+    },
+  },
+  {
+    id: "zaehler",
+    bereich: "zaehler",
+    titel: "Wohnungen und Häuser ohne Zähler",
+    erledigt: "Zähler bei allen Wohnungen und Häusern",
+    wichtigkeit: "empfohlen",
+    nutzen: "Zähler mit Ständen braucht die Verteilung nach Verbrauch, das Übergabeprotokoll und der Auszug.",
+    finde: (d) => d.einheiten.filter((w) => w.art !== "STELLPLATZ" && w.zaehler === 0).map((w) => einheitEintrag(w, `/wohnungen/${w.id}?reiter=zaehler`)),
+  },
+  {
+    id: "zaehlerstand",
+    bereich: "zaehler",
+    titel: "Zähler ohne Stand im letzten Jahr",
+    erledigt: "Stände aller Zähler aus dem letzten Jahr",
+    wichtigkeit: "empfohlen",
+    nutzen: "Ohne aktuellen Stand lässt sich der Verbrauch des Jahres nicht rechnen.",
+    finde: (d) => {
+      const grenze = plusJahre(d.heute, -1).getTime();
+      const einheit = new Map(d.einheiten.map((w) => [w.id, w]));
+      const objekt = new Map(d.objekte.map((o) => [o.id, o]));
+      return d.zaehler
+        .filter((z) => z.letzterStand === null || z.letzterStand.getTime() < grenze)
+        .flatMap((z): Eintrag[] => {
+          const art = ZAEHLER_ART_BEZEICHNUNG[z.art as ZaehlerArt] ?? z.art;
+          const w = z.wohnungId ? einheit.get(z.wohnungId) : undefined;
+          const o = z.wohnobjektId ? objekt.get(z.wohnobjektId) : undefined;
+          const zusatz = z.letzterStand ? `letzter Stand ${monat.format(z.letzterStand)}` : "noch kein Stand";
+          if (w) return [{ art: "zaehler", id: z.id, titel: `${einheitTitel(w)} · ${art} ${z.nummer}`, href: `/wohnungen/${w.id}?reiter=zaehler`, wohnobjektId: w.wohnobjektId, zusatz }];
+          if (o) return [{ art: "zaehler", id: z.id, titel: `${o.name} · ${art} ${z.nummer}`, href: `/wohnobjekte/${o.id}`, wohnobjektId: o.id, zusatz }];
+          return [];
+        });
+    },
+  },
+  {
+    id: "texterkennung",
+    bereich: "automatik",
+    titel: "Texterkennung nicht verfügbar",
+    erledigt: "Texterkennung verfügbar",
+    wichtigkeit: "moeglich",
+    nutzen: "Mit Texterkennung findet die Suche auch Text in gescannten Belegen und Fotos.",
+    nurVerwalten: true,
+    finde: (d) => (d.automatik && !d.automatik.texterkennung ? [einstellung("texterkennung", "Einstellungen › Automatik › Texterkennung", "/einstellungen/automatik#texterkennung")] : []),
+  },
+  {
+    id: "ki",
+    bereich: "automatik",
+    titel: "Kein KI-Endpunkt eingerichtet",
+    erledigt: "KI-Endpunkt eingerichtet",
+    wichtigkeit: "moeglich",
+    nutzen: "Mit einem KI-Endpunkt liest die App auf Wunsch Abrechnungen und Dokumente aus und schlägt Werte vor.",
+    nurVerwalten: true,
+    finde: (d) => (d.automatik && !d.automatik.ki ? [einstellung("ki", "Einstellungen › Automatik › KI", "/einstellungen/automatik#ki")] : []),
+  },
+  {
+    id: "gmail",
+    bereich: "automatik",
+    titel: "Gmail nicht verbunden",
+    erledigt: "Gmail verbunden",
+    wichtigkeit: "moeglich",
+    nutzen: "Mit verbundenem Gmail landen Mails von Hausverwaltung und Mietern an der richtigen Stelle.",
+    nurVerwalten: true,
+    finde: (d) => (d.automatik && !d.automatik.gmail ? [einstellung("gmail", "Einstellungen › Automatik › Gmail", "/einstellungen/automatik#gmail")] : []),
+  },
+  {
+    id: "mitteilungen",
+    bereich: "erinnerungen",
+    titel: "Auf keinem Gerät Mitteilungen eingeschaltet",
+    erledigt: "Mitteilungen auf einem Gerät eingeschaltet",
+    wichtigkeit: "empfohlen",
+    nutzen: "Mit Mitteilungen am Handy oder Rechner meldet sich die App, wenn eine Frist näher rückt oder eine Miete ausbleibt.",
+    finde: (d) =>
+      d.mitteilungen && (d.mitteilungen.geraete === 0 || !d.mitteilungen.eingeschaltet)
+        ? [einstellung("mitteilungen", "Einstellungen › Erinnerungen", "/einstellungen/erinnerungen#geraete")]
+        : [],
+  },
+];
+
+export function pruefungMit(id: string): Pruefung | undefined {
+  return PRUEFUNGEN.find((p) => p.id === id);
+}
+
+/** Prüfungen, die für diese Person gelten (Administratoren alle, sonst ohne `nurVerwalten`). */
+export function geltendePruefungen(verwalten: boolean): Pruefung[] {
+  return PRUEFUNGEN.filter((p) => verwalten || !p.nurVerwalten);
+}
+
+/** Alle Funde je geltender Prüfung (auch ausgeblendeter; das Ausblenden wertet `auswertung.ts` aus). */
+export function findeAlles(d: EinrichtungsDaten): Map<string, Fund[]> {
+  const ergebnis = new Map<string, Fund[]>();
+  for (const p of geltendePruefungen(d.verwalten)) {
+    ergebnis.set(
+      p.id,
+      p.finde(d).map((eintrag) => ({ schluessel: `${p.id}:${eintrag.id}`, pruefung: p.id, eintrag })),
+    );
+  }
+  return ergebnis;
+}

@@ -1,0 +1,239 @@
+// Lader der Liste „Was noch fehlt“ (Paket „einstieg“): alle Angaben für die Prüfungen in src/lib/einrichtung/ in einer
+// festen, kleinen Zahl von Abfragen – gesammelt, nie je Objekt oder Einheit. Ohne Akteur-Prüfung (das tut der Dienst
+// src/server/dienste/einrichtung.ts vorher); die Sicht kommt nur aus sicht.ts, der Bestand nur aus bestand.ts.
+//
+// Abfragen (erste Runde parallel, zweite Runde braucht Ids aus der ersten): Wohnobjekte, Einheiten (mit
+// Mietverhältnissen, Mietern, Selbstnutzungen, Energieausweis; Prisma löst die Beziehungen je Ebene in einer Abfrage),
+// Zähler mit letztem Stand, Abschreibungen, Hausgeld des Vorjahres (gruppiert), Hausgeld-Abrechnungen und
+// Wirtschaftspläne des Vorjahres, Mietbuchungen ohne Mietverhältnis, Mitteilungen der Person; zweite Runde: Umlage nach
+// Personen (zwei Abfragen), wirksames Eigentum (`eigentumDerEinheiten`, nur Administratoren) und Mietkonten alter
+// Mietverhältnisse (`ladeMietkonten`, feste Zahl). Die Zahl hängt nicht von der Zahl der Einheiten ab (Test in
+// einrichtung.db.test.ts).
+
+import { leseEinstellungen } from "@/lib/erinnerungen/einstellungen";
+import type { EinheitArt, EinrichtungsDaten } from "@/lib/einrichtung/typen";
+import type { ErsteSchritteEingabe } from "@/lib/einrichtung/erste-schritte";
+import type { HausgeldAngabe } from "@/lib/steuer/ruecklage";
+import { plusJahre } from "@/lib/datum";
+import { BESTAND_AN_MIETVERHAELTNIS, BESTAND_AN_WOHNUNG, BESTAND_OBJEKT, BESTAND_OBJEKT_ODER_WOHNUNG, BESTAND_WOHNUNG, und } from "@/server/access/bestand";
+import { darfVerwalten, type Akteur } from "@/server/access/regeln";
+import {
+  anMietverhaeltnisBedingung,
+  anWohnungBedingung,
+  ladeSicht,
+  objektEintraegeBedingung,
+  objektOderWohnungBedingung,
+  undBereich,
+  wohnobjektBedingung,
+  wohnungBedingung,
+} from "@/server/access/sicht";
+import { db } from "@/server/db";
+import { eigentumDerEinheiten } from "@/server/eigentum/wirksam";
+import { pushErlaubt } from "@/server/erinnerungen/push";
+import { wirksamerEndpunkt } from "@/server/ki/wirksam";
+import { ladeMietkonten } from "@/server/mietkonto/laden";
+import { texterkennungVerfuegbar } from "@/server/texterkennung/verfuegbar";
+
+const MIET_KATEGORIEN = ["MIETE", "NEBENKOSTEN_VORAUSZAHLUNG"] as const;
+
+export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promise<EinrichtungsDaten> {
+  const s = await ladeSicht(akteur);
+  const verwalten = darfVerwalten(akteur);
+  const vorjahr = heute.getUTCFullYear() - 1;
+  const vorjahrBereich = { gte: new Date(Date.UTC(vorjahr, 0, 1)), lt: new Date(Date.UTC(vorjahr + 1, 0, 1)) };
+  const einheitenWo = und(wohnungBedingung(s), BESTAND_WOHNUNG);
+  const nutzerId = akteur.nutzer.id;
+
+  const [objekte, einheiten, zaehler, abschreibungen, hausgeld, hausgeldAbr, plaene, mietbuchungen, mitteilungen, automatik, betreiber] = await Promise.all([
+    // Objekte, deren Einträge und Stammdaten zur Person gehören (Hüllen fremder Objekte fehlen)
+    db.wohnobjekt.findMany({
+      where: und(objektEintraegeBedingung(s), BESTAND_OBJEKT),
+      select: {
+        id: true,
+        name: true,
+        bundesland: true,
+        baujahr: true,
+        weg: true,
+        energieausweis: { select: { id: true } },
+        wohnungen: { select: { art: true } },
+      },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+    }),
+    db.wohnung.findMany({
+      where: einheitenWo,
+      select: {
+        id: true,
+        bezeichnung: true,
+        art: true,
+        wohnobjektId: true,
+        wohnflaecheQm: true,
+        ohneAbschreibung: true,
+        version: true,
+        wohnobjekt: { select: { name: true, weg: true } },
+        energieausweis: { select: { id: true } },
+        _count: { select: { zaehler: { where: { ausgebautAm: null } } } },
+        selbstnutzungen: { select: { beginn: true, ende: true } },
+        mietverhaeltnisse: {
+          select: {
+            id: true,
+            beginn: true,
+            ende: true,
+            kautionCent: true,
+            personen: true,
+            kontoAb: true,
+            mieter: { select: { name: true, email: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] },
+          },
+          orderBy: [{ beginn: "asc" }, { id: "asc" }],
+        },
+      },
+      orderBy: [{ wohnobjekt: { name: "asc" } }, { bezeichnung: "asc" }, { id: "asc" }],
+    }),
+    db.zaehler.findMany({
+      where: {
+        ausgebautAm: null,
+        OR: [
+          { wohnung: und(wohnungBedingung(s), BESTAND_WOHNUNG) },
+          { wohnobjekt: und(objektEintraegeBedingung(s), BESTAND_OBJEKT) },
+        ],
+      },
+      select: { id: true, nummer: true, art: true, wohnungId: true, wohnobjektId: true, staende: { select: { datum: true }, orderBy: { datum: "desc" }, take: 1 } },
+      orderBy: [{ nummer: "asc" }, { id: "asc" }],
+    }),
+    db.abschreibung.findMany({
+      where: undBereich({ AND: [BESTAND_OBJEKT_ODER_WOHNUNG] }, objektOderWohnungBedingung(s)),
+      select: { id: true, bezeichnung: true, bemessungCent: true, satzBp: true, beginn: true, ende: true, wohnungId: true, wohnobjektId: true },
+      orderBy: [{ beginn: "asc" }, { id: "asc" }],
+    }),
+    // Regel des Steuer-Reports: steuerrelevantes Hausgeld je Einheit, Ausgaben minus Erstattungen
+    db.buchung.groupBy({
+      by: ["wohnungId", "art"],
+      where: undBereich({ kategorie: "HAUSGELD" as const, steuerrelevant: true, datum: vorjahrBereich, wohnungId: { not: null }, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)),
+      _sum: { betragCent: true },
+    }),
+    db.abrechnung.findMany({
+      where: undBereich({ art: "HAUSGELD" as const, jahr: vorjahr, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)),
+      select: { id: true, wohnungId: true, ruecklageZufuehrungCent: true, ruecklageEntnahmeCent: true },
+    }),
+    db.ruecklagenplan.findMany({ where: undBereich({ jahr: vorjahr, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)), select: { id: true, wohnungId: true, zufuehrungCent: true, version: true } }),
+    db.buchung.findMany({
+      where: undBereich(
+        { mietverhaeltnisId: null, art: "EINNAHME" as const, kategorie: { in: [...MIET_KATEGORIEN] }, wohnungId: { not: null }, ...BESTAND_AN_WOHNUNG },
+        anWohnungBedingung(s),
+      ),
+      select: { wohnungId: true, datum: true },
+    }),
+    Promise.all([
+      pushErlaubt(),
+      db.pushAbo.count({ where: { nutzerId } }),
+      db.user.findUnique({ where: { id: nutzerId }, select: { erinnerungsEinstellungen: true } }),
+    ]),
+    verwalten ? Promise.all([texterkennungVerfuegbar(), wirksamerEndpunkt(), db.gmailVerbindung.count()]) : null,
+    verwalten ? db.vermieterangaben.findFirst({ where: { wohnobjektId: null }, select: { id: true } }) : null,
+  ]);
+
+  const objektIds = objekte.map((o) => o.id);
+  const grenze = plusJahre(heute, -1).getTime();
+  const alteMvIds = einheiten.flatMap((w) => w.mietverhaeltnisse.filter((m) => m.kontoAb === null && m.beginn.getTime() < grenze).map((m) => m.id));
+  const [hkPersonen, abrPersonen, eigentum, konten] = await Promise.all([
+    objektIds.length
+      ? db.hauskostenposten.findMany({
+          where: { umlageschluessel: "PERSONEN", hauskosten: { wohnobjektId: { in: objektIds } } },
+          select: { hauskosten: { select: { wohnobjektId: true } } },
+          distinct: ["hauskostenId"],
+        })
+      : [],
+    objektIds.length
+      ? db.abrechnungsposten.findMany({
+          where: { umlageschluessel: "PERSONEN", abrechnung: { art: "NEBENKOSTEN", wohnung: { wohnobjektId: { in: objektIds } } } },
+          select: { abrechnung: { select: { wohnung: { select: { wohnobjektId: true } } } } },
+          distinct: ["abrechnungId"],
+        })
+      : [],
+    verwalten ? eigentumDerEinheiten(db, einheiten.map((w) => w.id)) : new Map(),
+    ladeMietkonten(alteMvIds, { stichtag: heute }),
+  ]);
+  const personen = new Set([...hkPersonen.map((p) => p.hauskosten.wohnobjektId), ...abrPersonen.map((p) => p.abrechnung.wohnung.wohnobjektId)]);
+
+  const hausgeldVorjahr = new Map<string, number>();
+  for (const g of hausgeld) {
+    if (!g.wohnungId) continue;
+    const cent = g._sum?.betragCent ?? 0;
+    hausgeldVorjahr.set(g.wohnungId, (hausgeldVorjahr.get(g.wohnungId) ?? 0) + (g.art === "AUSGABE" ? cent : -cent));
+  }
+  const angaben = new Map<string, HausgeldAngabe>();
+  const angabe = (wohnungId: string) =>
+    angaben.get(wohnungId) ??
+    angaben.set(wohnungId, { wohnungId, abrechnungId: null, zufuehrungCent: null, entnahmeCent: null, planId: null, planCent: null }).get(wohnungId)!;
+  for (const a of hausgeldAbr) Object.assign(angabe(a.wohnungId), { abrechnungId: a.id, zufuehrungCent: a.ruecklageZufuehrungCent, entnahmeCent: a.ruecklageEntnahmeCent });
+  for (const p of plaene) Object.assign(angabe(p.wohnungId), { planId: p.id, planCent: p.zufuehrungCent, planVersion: p.version });
+
+  const [erlaubt, geraete, nutzer] = mitteilungen;
+  return {
+    heute,
+    verwalten,
+    objekte: objekte.map((o) => ({
+      id: o.id,
+      name: o.name,
+      bundesland: o.bundesland,
+      baujahr: o.baujahr,
+      weg: o.weg,
+      einheitenGesamt: o.wohnungen.length,
+      arten: o.wohnungen.map((w) => w.art as EinheitArt),
+      energieausweis: o.energieausweis !== null,
+      personenUmlage: personen.has(o.id),
+    })),
+    einheiten: einheiten.map((w) => ({
+      id: w.id,
+      bezeichnung: w.bezeichnung,
+      art: w.art as EinheitArt,
+      wohnobjektId: w.wohnobjektId,
+      objektName: w.wohnobjekt.name,
+      objektWeg: w.wohnobjekt.weg,
+      wohnflaeche: w.wohnflaecheQm !== null && Number(w.wohnflaecheQm) > 0,
+      energieausweis: w.energieausweis !== null,
+      zaehler: w._count.zaehler,
+      ohneAbschreibung: w.ohneAbschreibung,
+      version: w.version,
+      anteile: (eigentum.get(w.id)?.anteile ?? []).map((a: { basispunkte: number }) => a.basispunkte),
+      selbstnutzungen: w.selbstnutzungen,
+    })),
+    mietverhaeltnisse: einheiten.flatMap((w) =>
+      w.mietverhaeltnisse.map((m) => ({
+        id: m.id,
+        wohnungId: w.id,
+        beginn: m.beginn,
+        ende: m.ende,
+        kautionCent: m.kautionCent,
+        personen: m.personen,
+        mieter: m.mieter.map((x) => ({ name: x.name, email: Boolean(x.email) })),
+        kontoAb: m.kontoAb,
+        rueckstandSeit: konten.get(m.id)?.rueckstandSeit ?? null,
+      })),
+    ),
+    zaehler: zaehler.map((z) => ({ id: z.id, nummer: z.nummer, art: z.art, wohnungId: z.wohnungId, wohnobjektId: z.wohnobjektId, letzterStand: z.staende[0]?.datum ?? null })),
+    mietbuchungenOhneMv: mietbuchungen.map((b) => ({ wohnungId: b.wohnungId as string, datum: b.datum })),
+    abschreibungen,
+    hausgeldVorjahr,
+    hausgeldAngaben: [...angaben.values()],
+    betreiber: verwalten ? { vorhanden: betreiber !== null } : null,
+    automatik: automatik ? { texterkennung: automatik[0].verfuegbar, ki: automatik[1].quelle !== "keine", gmail: automatik[2] > 0 } : null,
+    mitteilungen: erlaubt ? { geraete, eingeschaltet: leseEinstellungen(nutzer?.erinnerungsEinstellungen).mitteilungen } : null,
+  };
+}
+
+/** Wenige Zahlen für den geführten Einstieg (src/lib/einrichtung/erste-schritte.ts): fünf kleine Abfragen. */
+export async function ladeErsteSchritteEingabe(akteur: Akteur): Promise<ErsteSchritteEingabe> {
+  const s = await ladeSicht(akteur);
+  const reihenfolge = [{ erstelltAm: "asc" as const }, { id: "asc" as const }];
+  const [objekt, wohnung, mv, selbst, zahlung] = await Promise.all([
+    db.wohnobjekt.findFirst({ where: und(wohnobjektBedingung(s), BESTAND_OBJEKT), select: { id: true }, orderBy: reihenfolge }),
+    db.wohnung.findFirst({ where: und(wohnungBedingung(s), BESTAND_WOHNUNG), select: { id: true }, orderBy: reihenfolge }),
+    db.mietverhaeltnis.findFirst({ where: undBereich({ ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)), select: { id: true }, orderBy: reihenfolge }),
+    db.selbstnutzung.findFirst({ where: undBereich({ ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)), select: { id: true } }),
+    db.buchung.findFirst({
+      where: undBereich({ kategorie: { in: [...MIET_KATEGORIEN] }, art: "EINNAHME" as const, ...BESTAND_AN_MIETVERHAELTNIS }, anMietverhaeltnisBedingung(s)),
+      select: { id: true },
+    }),
+  ]);
+  return { objektId: objekt?.id ?? null, wohnungId: wohnung?.id ?? null, selbstnutzung: selbst !== null, mietverhaeltnisId: mv?.id ?? null, mietzahlung: zahlung !== null };
+}

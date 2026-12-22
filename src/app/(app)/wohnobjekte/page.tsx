@@ -110,7 +110,7 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
         <LeererZustand
           icon={Building2}
           titel="Noch kein Wohnobjekt"
-          text="Legen Sie zuerst das Wohnobjekt an, danach darin die Wohnungen – oder ein selbstständiges Haus in einem Schritt."
+          text="Legen Sie zuerst das Wohnobjekt an, danach darin die Einheiten (Wohnungen, Häuser, Stellplätze) – oder ein selbstständiges Haus in einem Schritt."
           aktion={anlegen}
         />
       ) : (

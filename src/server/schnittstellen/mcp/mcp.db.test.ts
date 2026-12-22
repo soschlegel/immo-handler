@@ -89,6 +89,9 @@ const LESEN = [
   // Paket „steuer“
   "liste_abschreibungen",
   "get_abschreibung",
+  // Paket „einstieg“
+  "liste_einrichtung",
+  "get_einrichtungspunkt",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -333,6 +336,30 @@ describe.skipIf(!hatTestDatenbank)("MCP /api/mcp (Datenbank)", () => {
     expect(g.structuredContent).toMatchObject({ daten: { id: eigen.id, erledigt: false } });
     const f = (await client.callTool({ name: "get_erinnerung", arguments: { id: fremd.id } })) as Inhalt;
     expect(f.isError).toBe(true);
+    await client.close();
+  });
+
+  it("Was noch fehlt (Paket „einstieg“): liste_einrichtung und get_einrichtungspunkt mit Key, nur Sichtbares", async () => {
+    const { key } = await neuerKey(n.viewer, "READ");
+    const o = await db.wohnobjekt.create({ data: { name: "Objekt Einstieg", strasse: "S", plz: "1", ort: "O" } });
+    const w = await db.wohnung.create({ data: { wohnobjektId: o.id, bezeichnung: "WE ohne Fläche" } });
+    const client = await verbinde(key);
+    const l = (await client.callTool({ name: "liste_einrichtung", arguments: { pruefung: "wohnflaeche" } })) as Inhalt;
+    expect(l.isError).toBeFalsy();
+    expect(l.structuredContent).toMatchObject({
+      daten: {
+        gesamt: 1,
+        weiter: null,
+        eintraege: [{ id: `wohnflaeche:${w.id}`, pruefung: "wohnflaeche", wichtigkeit: "noetig", ziel: `/wohnungen/${w.id}`, eintrag: { art: "wohnung", id: w.id, titel: "Objekt Einstieg · WE ohne Fläche" } }],
+      },
+    });
+    // Ein Betrachter-Key sieht keine Betreiber- und Automatik-Punkte
+    const alle = (await client.callTool({ name: "liste_einrichtung", arguments: {} })) as Inhalt;
+    expect(JSON.stringify(alle.structuredContent)).not.toMatch(/"pruefung":"(betreiber|ki|gmail|texterkennung|eigentum)"/);
+    const g = (await client.callTool({ name: "get_einrichtungspunkt", arguments: { id: `wohnflaeche:${w.id}` } })) as Inhalt;
+    expect(g.structuredContent).toMatchObject({ daten: { pruefung: "wohnflaeche", nutzen: expect.stringContaining("Wohnfläche") } });
+    const falsch = (await client.callTool({ name: "liste_einrichtung", arguments: { wichtigkeit: "egal" } })) as Inhalt;
+    expect(falsch.isError).toBe(true);
     await client.close();
   });
 });
