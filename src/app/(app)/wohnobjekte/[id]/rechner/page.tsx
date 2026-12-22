@@ -100,7 +100,7 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
       />
-      <ObjektReiter wohnobjektId={id} aktiv="rechner" kandidat={istKandidat(objekt.status)} />
+      <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="rechner" kandidat={istKandidat(objekt.status)} />
       {kandidat && (
         <KandidatLeiste
           objekt={{ id: objekt.id, version: objekt.version, status: objekt.status, anzeigeUrl: objekt.anzeigeUrl, angebotspreisCent: objekt.angebotspreisCent }}

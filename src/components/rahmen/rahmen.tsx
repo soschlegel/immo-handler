@@ -1,12 +1,12 @@
 "use client";
 
-import { Building, Menu, X } from "lucide-react";
+import { Building, ChevronDown, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { cn } from "@/lib/cn";
-import { EINGANG, istAktiv, navigationMitEingang } from "./navigation";
+import { EINGANG, istAktiv, navigationMitEingang, SUCHE, type NavEintrag } from "./navigation";
 import { NutzerMenue, type NutzerAnzeige } from "./nutzer-menue";
 import { ThemaUmschalter } from "./thema-umschalter";
 
@@ -21,52 +21,111 @@ function Marke() {
   );
 }
 
-function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: number | null }) {
+function NavLink({ eintrag, beiKlick, eingang }: { eintrag: NavEintrag; beiKlick?: () => void; eingang: number | null }) {
   const pfad = usePathname();
+  const { href, titel, icon: Icon } = eintrag;
+  const aktiv = istAktiv(pfad, href);
+  return (
+    <Link
+      href={href}
+      onClick={beiKlick}
+      aria-current={aktiv ? "page" : undefined}
+      className={cn(
+        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+        aktiv ? "bg-akzent-weich text-akzent-weich-text" : "text-gedaempft hover:bg-flaeche-2 hover:text-text",
+      )}
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      {titel}
+      {href === EINGANG.href && !!eingang && (
+        <span
+          className="ml-auto min-w-5 rounded-full bg-akzent px-1.5 text-center text-xs leading-5 font-semibold text-akzent-text"
+          aria-label={`${eingang} Einträge`}
+        >
+          {eingang}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/**
+ * Seitenleiste in drei Teilen (Paket „schnell“): oben fest die Suche, in der Mitte die Gruppen (scrollt für sich, mit
+ * Verlauf und „Weitere Einträge“, solange unten etwas verborgen ist), unten fest Einstellungen und Hilfe. So bleiben
+ * Suche und Hilfe auch bei geringer Bildschirmhöhe sichtbar; die Einträge sind dieselben.
+ */
+function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: number | null }) {
   // Die Navigation steht zweimal im Dokument (Seitenleiste und Handy-Menü): Ids je Vorkommen.
   const idBasis = useId();
+  const gruppen = navigationMitEingang(eingang);
+  const unten = gruppen.filter((g) => g.unten).flatMap((g) => g.eintraege);
+  const bereich = useRef<HTMLDivElement>(null);
+  const [rand, setRand] = useState({ oben: false, unten: false });
+
+  useEffect(() => {
+    const el = bereich.current;
+    if (!el) return;
+    const messen = () => setRand({ oben: el.scrollTop > 2, unten: el.scrollTop + el.clientHeight < el.scrollHeight - 2 });
+    messen();
+    el.addEventListener("scroll", messen, { passive: true });
+    const beobachter = new ResizeObserver(messen);
+    beobachter.observe(el);
+    return () => {
+      el.removeEventListener("scroll", messen);
+      beobachter.disconnect();
+    };
+  }, []);
+
+  const maske =
+    rand.oben || rand.unten
+      ? `linear-gradient(to bottom, ${rand.oben ? "transparent, black 1.5rem" : "black"}, ${rand.unten ? "black calc(100% - 3rem), transparent" : "black"})`
+      : undefined;
+
   return (
-    <nav aria-label="Hauptnavigation" className="flex flex-col gap-4">
-      {navigationMitEingang(pfad, eingang).map((gruppe, i) => (
-        <div key={gruppe.titel ?? i} className={cn(gruppe.unten && "mt-2")}>
-          {gruppe.titel && (
-            <p id={`${idBasis}-nav-${i}`} className="mb-1 px-3 text-[0.6875rem] font-medium tracking-wide text-gedaempft uppercase">
-              {gruppe.titel}
-            </p>
-          )}
-          <ul className="flex flex-col gap-0.5" aria-labelledby={gruppe.titel ? `${idBasis}-nav-${i}` : undefined}>
-            {gruppe.eintraege.map(({ href, titel, icon: Icon }) => {
-              const aktiv = istAktiv(pfad, href);
-              return (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    onClick={beiKlick}
-                    aria-current={aktiv ? "page" : undefined}
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                      aktiv
-                        ? "bg-akzent-weich text-akzent-weich-text"
-                        : "text-gedaempft hover:bg-flaeche-2 hover:text-text",
-                    )}
-                  >
-                    <Icon className="size-4 shrink-0" aria-hidden />
-                    {titel}
-                    {href === EINGANG.href && !!eingang && (
-                      <span
-                        className="ml-auto min-w-5 rounded-full bg-akzent px-1.5 text-center text-xs leading-5 font-semibold text-akzent-text"
-                        aria-label={`${eingang} Einträge`}
-                      >
-                        {eingang}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+    <nav aria-label="Hauptnavigation" className="flex min-h-0 flex-1 flex-col gap-3">
+      <NavLink eintrag={SUCHE} beiKlick={beiKlick} eingang={eingang} />
+      <div className="relative min-h-0 flex-1">
+        <div ref={bereich} className="flex h-full flex-col gap-4 overflow-y-auto" style={{ maskImage: maske }}>
+          {gruppen
+            .filter((g) => !g.unten)
+            .map((gruppe, i) => (
+              <div key={gruppe.titel ?? i}>
+                {gruppe.titel && (
+                  <p id={`${idBasis}-nav-${i}`} className="mb-1 px-3 text-[0.6875rem] font-medium tracking-wide text-gedaempft uppercase">
+                    {gruppe.titel}
+                  </p>
+                )}
+                <ul className="flex flex-col gap-0.5" aria-labelledby={gruppe.titel ? `${idBasis}-nav-${i}` : undefined}>
+                  {gruppe.eintraege.map((e) => (
+                    <li key={e.href}>
+                      <NavLink eintrag={e} beiKlick={beiKlick} eingang={eingang} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
         </div>
-      ))}
+        {rand.unten && (
+          // Nur ein Hinweis für die Maus; mit der Tastatur erreicht man die Einträge ohnehin.
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden
+            onClick={() => bereich.current?.scrollBy({ top: 160, behavior: "smooth" })}
+            className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-rand bg-flaeche px-2.5 py-0.5 text-xs text-gedaempft shadow-karte hover:text-text"
+          >
+            <ChevronDown className="size-3.5" aria-hidden />
+            Weitere Einträge
+          </button>
+        )}
+      </div>
+      <ul className="flex flex-col gap-0.5 border-t border-rand pt-3">
+        {unten.map((e) => (
+          <li key={e.href}>
+            <NavLink eintrag={e} beiKlick={beiKlick} eingang={eingang} />
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
@@ -85,12 +144,10 @@ function Leiste({
   beiKlick?: () => void;
 }) {
   return (
-    <div className="flex h-full flex-col gap-6 px-3 py-4">
+    <div className="flex h-full flex-col gap-4 px-3 py-4">
       <Marke />
-      <div className="flex-1 overflow-y-auto">
-        <NavListe beiKlick={beiKlick} eingang={eingang} />
-      </div>
-      <div className="flex flex-col gap-3 border-t border-rand pt-4">
+      <NavListe beiKlick={beiKlick} eingang={eingang} />
+      <div className="flex flex-col gap-3 border-t border-rand pt-3">
         <div className="flex items-center justify-between px-2">
           <span className="text-xs text-gedaempft">Version {version}</span>
           <ThemaUmschalter />

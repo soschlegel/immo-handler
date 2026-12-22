@@ -260,7 +260,7 @@ test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst gen
   await expect(page.getByText(/^Haus · Försterweg 2/)).toBeVisible();
   await expect(page.getByText("720 m²")).toBeVisible();
 
-  await page.getByRole("tab", { name: "Mietverhältnisse und Nutzung" }).click();
+  await page.getByRole("tab", { name: "Vermietung" }).click();
   // Dialog mit Eingaben schließt nicht nebenbei (Escape), nur über „Abbrechen“.
   await page.getByRole("button", { name: "Selbstnutzung eintragen" }).first().click();
   const entwurf = page.getByRole("dialog", { name: "Selbstnutzung eintragen" });
@@ -282,7 +282,7 @@ test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst gen
 
   // Ein Mietverhältnis im selbst genutzten Zeitraum wird abgelehnt.
   await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
-  await page.getByRole("tab", { name: "Mietverhältnisse und Nutzung" }).click();
+  await page.getByRole("tab", { name: "Vermietung" }).click();
   await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
   const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
   await feld(mvDialog, "Beginn").fill("2025-06-01");

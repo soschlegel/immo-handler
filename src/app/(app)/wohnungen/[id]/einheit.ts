@@ -33,7 +33,7 @@ export type EinheitReiter = (typeof EINHEIT_REITER)[number];
 export const EINHEIT_REITER_TITEL: Record<EinheitReiter, string> = {
   ueberblick: "Überblick",
   kauf: "Kauf",
-  mietverhaeltnisse: "Mietverhältnisse und Nutzung",
+  mietverhaeltnisse: "Vermietung",
   abrechnungen: "Abrechnungen",
   finanzen: "Finanzen",
   aufgaben: "Aufgaben",

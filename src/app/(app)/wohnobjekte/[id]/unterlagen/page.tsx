@@ -25,6 +25,7 @@ import { listeAuslesevorschlaege } from "@/server/dienste/auslesevorschlaege";
 import { listeDokumenteGefiltert } from "@/server/dienste/dokumente";
 import { WEG_KATEGORIEN } from "@/server/dienste/sanierung-vorschlaege";
 import { listeSzenarien } from "@/server/dienste/szenarien";
+import { kaufInhaltAmObjekt } from "@/server/dienste/kauf-reiter";
 import { holeUnterlagen } from "@/server/dienste/unterlagen";
 import { listeUnterlagenHinweise } from "@/server/dienste/unterlagen-hinweise";
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
@@ -37,7 +38,8 @@ export default async function UnterlagenSeite({ params }: PageProps<"/wohnobjekt
   const { id } = await params;
   const akteur = await akteurFuerSeite();
   const objekt = await oder404(holeWohnobjekt(akteur, id));
-  if (!istKandidat(objekt.status) && objekt.status !== "VERWORFEN") notFound();
+  // Im Bestand nur, wenn es Unterlagen aus der Zeit als Kandidat gibt (Paket „schnell“, wie der Reiter).
+  if (!istKandidat(objekt.status) && objekt.status !== "VERWORFEN" && !(await kaufInhaltAmObjekt(akteur, id)).unterlagen) notFound();
   const [liste, rechte] = await oder404(Promise.all([holeUnterlagen(akteur, id), rechteAmOrt(akteur, { wohnobjektId: id })]));
   const ort = { art: "wohnobjekt" as const, id };
   const [alle, hinweise, vorschlaege, szenarien, ki] = await Promise.all([
@@ -68,7 +70,7 @@ export default async function UnterlagenSeite({ params }: PageProps<"/wohnobjekt
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
       />
-      <ObjektReiter wohnobjektId={id} aktiv="unterlagen" kandidat />
+      <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="unterlagen" kandidat={istKandidat(objekt.status)} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Karte className="self-start">
           <KarteKopf

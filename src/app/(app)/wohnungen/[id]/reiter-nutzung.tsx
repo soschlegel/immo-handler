@@ -1,4 +1,4 @@
-// Reiter „Mietverhältnisse und Nutzung“ der Einheit: Zeitstrahl mit Mietverhältnissen und Selbstnutzungen.
+// Reiter „Vermietung“ (bis 0.2.47 „Mietverhältnisse und Nutzung“) der Einheit: Zeitstrahl mit Mietverhältnissen und Selbstnutzungen.
 
 import { KeyRound } from "lucide-react";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -10,30 +10,31 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { legeMietverhaeltnisAnAktion } from "../../mietverhaeltnisse/aktionen";
 import { aendereSelbstnutzungAktion, legeSelbstnutzungAnAktion, loescheSelbstnutzungAktion } from "../aktionen";
-import { wasText, type ReiterAngaben } from "./einheit";
+import { wasText, type Einheit, type ReiterAngaben } from "./einheit";
 
-export function ReiterNutzung({ akteur, w, rechte, heute }: ReiterAngaben) {
-  const schreiben = rechte.schreiben;
-  const was = wasText(w);
-  const loeschen = darfUnterangabeLoeschen(akteur);
-
-  const mvAnlegen = schreiben ? (
+/** Knopf mit Dialog „Mietverhältnis anlegen“ (auch im Überblick als „Jetzt vermieten“). */
+export function MietverhaeltnisAnlegen({ w, knopf = "Mietverhältnis anlegen", primaer = false }: { w: Einheit; knopf?: string; primaer?: boolean }) {
+  return (
     <MietverhaeltnisDialog
-      knopf="Mietverhältnis anlegen"
+      knopf={knopf}
+      knopfVariante={primaer ? "primaer" : undefined}
       icon="plus"
       titel="Mietverhältnis anlegen"
-      beschreibung={`für ${was} ${w.bezeichnung}`}
+      beschreibung={`für ${wasText(w)} ${w.bezeichnung}`}
       aktion={legeMietverhaeltnisAnAktion}
       felder={MIETVERHAELTNIS_FELDER}
       versteckt={{ wohnungId: w.id }}
       mieter={[]}
       absenden="Anlegen"
     />
-  ) : null;
+  );
+}
 
-  const selbstAnlegen = schreiben ? (
+/** Knopf mit Dialog „Selbstnutzung eintragen“. */
+export function SelbstnutzungEintragen({ w, knopf = "Selbstnutzung eintragen" }: { w: Einheit; knopf?: string }) {
+  return (
     <FormularDialog
-      knopf="Selbstnutzung eintragen"
+      knopf={knopf}
       icon="plus"
       titel="Selbstnutzung eintragen"
       beschreibung={`Zeitraum, in dem Sie ${w.art === "HAUS" ? "das Haus" : w.art === "STELLPLATZ" ? "den Stellplatz" : "die Wohnung"} selbst nutzen. Er darf sich nicht mit einem Mietverhältnis überschneiden.`}
@@ -42,7 +43,15 @@ export function ReiterNutzung({ akteur, w, rechte, heute }: ReiterAngaben) {
       versteckt={{ wohnungId: w.id }}
       absenden="Eintragen"
     />
-  ) : null;
+  );
+}
+
+export function ReiterNutzung({ akteur, w, rechte, heute }: ReiterAngaben) {
+  const schreiben = rechte.schreiben;
+  const loeschen = darfUnterangabeLoeschen(akteur);
+
+  const mvAnlegen = schreiben ? <MietverhaeltnisAnlegen w={w} /> : null;
+  const selbstAnlegen = schreiben ? <SelbstnutzungEintragen w={w} /> : null;
 
   const selbstAktionen = (s: { id: string }) => {
     const voll = w.selbstnutzungen.find((x) => x.id === s.id);

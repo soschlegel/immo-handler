@@ -88,7 +88,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
         <LeererZustand
           icon={FolderInput}
           titel="Der Eingang ist leer"
-          text="Auf Android-Geräten mit installierter App: Datei im Teilen-Menü an „Immobilien“ schicken. Sonst hier über „Dateien in den Eingang legen“."
+          text={`So kommt etwas hinein: am Handy mit installierter App eine Datei im Teilen-Menü an „Immobilien“ schicken (Android), hier über „Dateien in den Eingang legen“ oder über einen verbundenen Assistenten (Hochladen ohne Ziel). Was nicht zugeordnet wird, entfernt die App nach ${AUFBEWAHRUNG_TAGE} Tagen.`}
         />
       ) : (
         <Karte>

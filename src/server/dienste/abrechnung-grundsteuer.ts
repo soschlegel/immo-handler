@@ -31,7 +31,7 @@ export interface GrundsteuerVorschlag {
 }
 
 /** Bezeichnung eines von Hand angelegten Postens, der die Grundsteuer meint (ohne Groß-/Kleinschreibung, getrimmt). */
-export function meintGrundsteuer(bezeichnung: string): boolean {
+function meintGrundsteuer(bezeichnung: string): boolean {
   return bezeichnung.trim().toLowerCase().includes("grundsteuer");
 }
 

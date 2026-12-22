@@ -30,7 +30,7 @@ export const BestandErfassen: HilfeAbschnitt = {
           <strong>Kauf</strong>.
         </li>
         <li>
-          Im Reiter <strong>Mietverhältnisse und Nutzung</strong> der Einheit jedes Mietverhältnis mit Beginn, Miete
+          Im Reiter <strong>Vermietung</strong> der Einheit (bei leerer Einheit auch im Überblick mit <strong>Jetzt vermieten</strong>) jedes Mietverhältnis mit Beginn, Miete
           und mindestens einem Mieter anlegen, auch frühere; selbst genutzte Zeiten mit{" "}
           <strong>Selbstnutzung eintragen</strong>. Zeiträume dürfen sich nicht überschneiden; ein leeres Ende heißt
           unbefristet bzw. offen. Zeiten ohne beides erscheinen als Leerstand.

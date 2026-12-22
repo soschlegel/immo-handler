@@ -120,7 +120,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
         }
       />
 
-      <ObjektReiter wohnobjektId={objekt.id} aktiv="uebersicht" eintraege={eintraegeLesbar} kandidat={istKandidat(objekt.status)} />
+      <ObjektReiter akteur={akteur} wohnobjektId={objekt.id} aktiv="uebersicht" eintraege={eintraegeLesbar} kandidat={istKandidat(objekt.status)} />
       {kandidat && (
         <KandidatLeiste
           objekt={{ id: objekt.id, version: objekt.version, status: objekt.status, anzeigeUrl: objekt.anzeigeUrl, angebotspreisCent: objekt.angebotspreisCent }}

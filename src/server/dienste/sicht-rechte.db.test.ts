@@ -21,6 +21,7 @@ import * as finanzierungsuebersicht from "./finanzierungsuebersicht";
 import * as richtwerte from "./richtwerte";
 import * as sanierung from "./sanierung";
 import * as sanierungVorschlaege from "./sanierung-vorschlaege";
+import * as kaufReiter from "./kauf-reiter";
 import * as unterlagen from "./unterlagen";
 import * as unterlagenHinweise from "./unterlagen-hinweise";
 import * as auslesevorschlaege from "./auslesevorschlaege";
@@ -106,6 +107,8 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     // Paket „kaufrechner“
     ["holeRechenrahmen", (a) => szenarien.holeRechenrahmen(a, f.o2.id)],
     ["listeSzenarien (fremdes Objekt)", (a) => szenarien.listeSzenarien(a, { wohnobjektId: f.o2.id })],
+    // Paket „schnell“
+    ["kaufInhaltAmObjekt", (a) => kaufReiter.kaufInhaltAmObjekt(a, f.o2.id)],
     ["holeSzenario", (a) => szenarien.holeSzenario(a, f.sz.id)],
     ["legeSzenarioAn", (a) => szenarien.legeSzenarioAn(a, { wohnobjektId: f.o2.id, name: "X" })],
     ["aendereSzenario", (a) => szenarien.aendereSzenario(a, f.sz.id, 1, { name: "X" })],

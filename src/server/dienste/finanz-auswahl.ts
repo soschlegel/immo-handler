@@ -52,7 +52,16 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen: {
       ? Promise.resolve([])
       : db.mietverhaeltnis.findMany({
           where: undBereich(nurWohnung ? { wohnungId: nurWohnung } : { wohnung: auswahlWohnungBedingung(auch) }, anWohnungBedingung(sicht)),
-          select: { id: true, wohnungId: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
+          select: {
+            id: true,
+            wohnungId: true,
+            beginn: true,
+            ende: true,
+            // Paket „schnell“: Vorbelegung und Warmmiete-Hinweis im Buchungsdialog
+            kaltmieteCent: true,
+            nebenkostenVorauszahlungCent: true,
+            mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+          },
           orderBy: { beginn: "desc" },
         }),
     db.dokument.findMany({

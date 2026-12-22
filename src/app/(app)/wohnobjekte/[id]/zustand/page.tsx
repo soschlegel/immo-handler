@@ -93,7 +93,7 @@ export default async function ZustandSeite({ params }: PageProps<"/wohnobjekte/[
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
       />
-      <ObjektReiter wohnobjektId={id} aktiv="zustand" kandidat={kandidat} />
+      <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="zustand" kandidat={kandidat} />
       <div className="flex flex-col gap-6">
         <Meldung ton="hinweis">
           Schätzung aus groben Richtwerten (Stand {s.stand.richtwerte}) – kein Angebot. Beträge brutto, je nach Region und Ausstattung deutlich anders. Eigene Beträge aus Angeboten ersetzen die Schätzung.

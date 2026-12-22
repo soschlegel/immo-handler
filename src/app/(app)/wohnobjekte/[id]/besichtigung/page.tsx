@@ -68,7 +68,7 @@ export default async function BesichtigungSeite({ params }: PageProps<"/wohnobje
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
         aktionen={neu}
       />
-      <ObjektReiter wohnobjektId={id} aktiv="besichtigung" kandidat={istKandidat(objekt.status)} />
+      <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="besichtigung" kandidat={istKandidat(objekt.status)} />
       {liste.eintraege.length === 0 ? (
         <LeererZustand icon={Footprints} titel="Noch keine Besichtigung" text="Bei der Besichtigung am Handy je Bauteil den Zustand antippen, Fotos machen und die Fragen durchgehen. Beim Abschließen landen die Zustände in „Zustand und Sanierung“." aktion={neu} />
       ) : (

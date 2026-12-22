@@ -18,6 +18,7 @@ import { listeDokumenteGefiltert } from "@/server/dienste/dokumente";
 import { holeMieteImVergleich } from "@/server/dienste/vergleichsmiete";
 import { aendereWohnungAktion } from "../aktionen";
 import { einheitSatzanfang, wasText, type ReiterAngaben } from "./einheit";
+import { MietverhaeltnisAnlegen, SelbstnutzungEintragen } from "./reiter-nutzung";
 
 export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngaben) {
   const schreiben = rechte.schreiben;
@@ -98,7 +99,16 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
               </span>
             </p>
           ) : (
-            <p className="text-sm text-gedaempft">{einheitSatzanfang(w)} zurzeit weder vermietet noch selbst genutzt.</p>
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-gedaempft">{einheitSatzanfang(w)} zurzeit weder vermietet noch selbst genutzt.</p>
+              {/* Paket „schnell“: der nächste Schritt als Knopf */}
+              {schreiben && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <MietverhaeltnisAnlegen w={w} knopf="Jetzt vermieten" primaer />
+                  <SelbstnutzungEintragen w={w} knopf="Selbst genutzt eintragen" />
+                </div>
+              )}
+            </div>
           )}
         </KarteInhalt>
       </Karte>

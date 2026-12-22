@@ -20,6 +20,7 @@ import * as finanzierungsuebersicht from "./finanzierungsuebersicht";
 import * as richtwerte from "./richtwerte";
 import * as sanierung from "./sanierung";
 import * as sanierungVorschlaege from "./sanierung-vorschlaege";
+import * as kaufReiter from "./kauf-reiter";
 import * as unterlagen from "./unterlagen";
 import * as unterlagenHinweise from "./unterlagen-hinweise";
 import * as auslesevorschlaege from "./auslesevorschlaege";
@@ -431,6 +432,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeRichtwerte", (a) => richtwerte.listeRichtwerte(a)],
       ["setzeRichtwert", (a) => richtwerte.setzeRichtwert(a, { bauteil: "bad", von: "1", bis: "2" })],
       ["holeUnterlagen", (a) => unterlagen.holeUnterlagen(a, kid)],
+      // Paket „schnell“
+      ["kaufInhaltAmObjekt", (a) => kaufReiter.kaufInhaltAmObjekt(a, kid)],
       ["listeUnterlagenlisten", (a) => unterlagen.listeUnterlagenlisten(a)],
       ["setzeUnterlage", (a) => unterlagen.setzeUnterlage(a, kid, 0, { schluessel: "grundbuch", status: "LIEGT_VOR" })],
       ["listeBesichtigungen", (a) => besichtigungen.listeBesichtigungen(a)],

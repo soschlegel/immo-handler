@@ -11,7 +11,8 @@ type Datum = Date | null;
 /** Belege und Mietverhältnisse für den Buchungsdialog (serialisierbar). */
 export interface BuchungsOptionen {
   orte: AuswahlOption[];
-  mvs: { id: string; wohnungId: string; text: string }[];
+  /** Laufzeit als „JJJJ-MM-TT“ (bis leer = offen), Beträge in Cent (Paket „schnell“: Vorbelegung, Warmmiete-Hinweis) */
+  mvs: { id: string; wohnungId: string; text: string; von?: string; bis?: string; kaltmieteCent?: number; vorauszahlungCent?: number | null }[];
   belege: { id: string; text: string; orte: string[] }[];
   /**
    * § 35a (Paket „steuer“): selbst genutzte Zeiträume je Ort („wohnung:id“, bei einem Wohnobjekt mit genau einer
@@ -26,6 +27,25 @@ export function selbstGenutztImJahr(zeitraeume: { von: string; bis: string }[] |
   const jahr = /^\d{4}/.exec(datum)?.[0];
   if (!jahr) return true;
   return zeitraeume.some((z) => z.von <= `${jahr}-12-31` && (!z.bis || z.bis >= `${jahr}-01-01`));
+}
+
+/** Kategorien, bei denen das am Datum laufende Mietverhältnis vorbelegt wird (Paket „schnell“). */
+export const KATEGORIEN_MIT_MIETVERHAELTNIS = ["MIETE", "NEBENKOSTEN_VORAUSZAHLUNG"];
+
+/** Das einzige Mietverhältnis, das am Datum („JJJJ-MM-TT“) läuft; sonst (keins, mehrere, kein Datum) null. */
+export function einzigesMietverhaeltnisAm<T extends { von?: string; bis?: string }>(mvs: T[], datum: string): T | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) return null;
+  const laufend = mvs.filter((m) => m.von && m.von <= datum && (!m.bis || m.bis >= datum));
+  return laufend.length === 1 ? laufend[0]! : null;
+}
+
+/**
+ * Hinweis, wenn eine als „Miete“ erfasste Einnahme genau Kaltmiete plus Vorauszahlung des Mietverhältnisses ist
+ * (Warmmiete in einer Buchung); nur Hinweis, kein Verbot.
+ */
+export function istWarmmiete(betragCent: number | null, mv: { kaltmieteCent?: number; vorauszahlungCent?: number | null } | undefined): boolean {
+  if (betragCent === null || !mv || mv.kaltmieteCent === undefined || !mv.vorauszahlungCent) return false;
+  return betragCent === mv.kaltmieteCent + mv.vorauszahlungCent;
 }
 
 /** Der Ort ist am Datum selbst genutzt (ohne gültiges Datum: nein). Dann ist „steuerrelevant“ zunächst nicht angehakt. */
@@ -47,7 +67,15 @@ export function ortOptionen(a: {
 export function buchungsOptionen(a: {
   objekte: { id: string; name: string; einzigeWohnungId?: string | null }[];
   wohnungen: { id: string; bezeichnung: string; wohnobjekt: { name: string } }[];
-  mvs: { id: string; wohnungId: string; beginn: Date; ende: Date | null; mieter: { name: string }[] }[];
+  mvs: {
+    id: string;
+    wohnungId: string;
+    beginn: Date;
+    ende: Date | null;
+    kaltmieteCent?: number;
+    nebenkostenVorauszahlungCent?: number | null;
+    mieter: { name: string }[];
+  }[];
   belege: { id: string; titel: string; datum: Date | null; orte: string[] }[];
   selbstnutzungen?: { wohnungId: string; beginn: Date; ende: Date | null }[];
 }): BuchungsOptionen {
@@ -67,6 +95,10 @@ export function buchungsOptionen(a: {
       id: m.id,
       wohnungId: m.wohnungId,
       text: `${m.mieter.map((x) => x.name).join(", ") || "ohne Mieter"} (ab ${formatiereDatum(m.beginn)}${m.ende ? ` bis ${formatiereDatum(m.ende)}` : ""})`,
+      von: datumZuEingabe(m.beginn),
+      bis: datumZuEingabe(m.ende),
+      kaltmieteCent: m.kaltmieteCent,
+      vorauszahlungCent: m.nebenkostenVorauszahlungCent,
     })),
     belege: a.belege.map((b) => ({ id: b.id, text: b.datum ? `${b.titel} (${formatiereDatum(b.datum)})` : b.titel, orte: b.orte })),
   };

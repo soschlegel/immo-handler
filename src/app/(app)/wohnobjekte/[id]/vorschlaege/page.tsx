@@ -66,7 +66,7 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
       />
-      <ObjektReiter wohnobjektId={id} aktiv="vorschlaege" kandidat={kandidat} />
+      <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="vorschlaege" kandidat={kandidat} />
       <div className="grid gap-6 lg:grid-cols-2">
         {kandidat && (
           <Karte className="self-start">

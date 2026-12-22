@@ -5,8 +5,13 @@
 // § 35a (Paket „steuer“): Kennzeichen und Lohnanteil nur bei Ausgaben an einem Ort, der im Jahr des Datums selbst
 // genutzt ist (oder wenn schon gesetzt) – nur dort erscheint es im Steuer-Report. Unabhängig von „steuerrelevant“.
 // Geprüft wird alles noch einmal im Dienst.
+// Paket „schnell“: Beim Anlegen steht das Datum auf heute; bei „Miete“ und „Nebenkosten-Vorauszahlung“ an einer Einheit
+// ist das am Datum einzige laufende Mietverhältnis vorbelegt (änderbar), und eine „Miete“ in Höhe der Warmmiete
+// bekommt einen Hinweis (kein Verbot).
 
 import { useId, useState } from "react";
+import { datumZuEingabe, heute } from "@/lib/datum";
+import { leseEuro } from "@/lib/geld";
 import { STEUERERMAESSIGUNG_OPTIONEN } from "@/components/abrechnungen/felder";
 import { FormularDialog, type FormularDialogProps } from "@/components/formular/formular-dialog";
 import type { AuswahlOption } from "@/components/ui/auswahl";
@@ -23,7 +28,14 @@ import {
   steuerrelevantVorgabe,
   type BuchungsArt,
 } from "@/lib/finanzen";
-import { selbstGenutztAm, selbstGenutztImJahr, type BuchungsOptionen } from "./felder";
+import {
+  einzigesMietverhaeltnisAm,
+  istWarmmiete,
+  KATEGORIEN_MIT_MIETVERHAELTNIS,
+  selbstGenutztAm,
+  selbstGenutztImJahr,
+  type BuchungsOptionen,
+} from "./felder";
 
 interface Props {
   optionen: BuchungsOptionen;
@@ -31,21 +43,29 @@ interface Props {
   ortFest?: string;
   start: Record<string, string>;
   fehler: Record<string, string>;
+  /** Anlegen (nicht Bearbeiten): Datum heute, Mietverhältnis vorbelegen */
+  neu: boolean;
 }
 
-function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
+function BuchungFelder({ optionen, ortFest, start, fehler, neu }: Props) {
   const basis = useId();
   const [ort, setOrt] = useState(ortFest ?? start.ort ?? "");
   const [art, setArt] = useState<BuchungsArt>(istBuchungsArt(start.art) ? start.art : "EINNAHME");
   const [kategorie, setKategorie] = useState(start.kategorie ?? "");
   const [steuer, setSteuer] = useState<boolean | null>(start.steuerrelevant ? start.steuerrelevant === "ja" : null);
-  const [datum, setDatum] = useState(start.datum ?? "");
+  const [datum, setDatum] = useState(start.datum ?? (neu ? datumZuEingabe(heute()) : ""));
+  const [betrag, setBetrag] = useState(start.betrag ?? "");
+  // null = nicht von Hand gewählt; dann gilt die Vorbelegung bzw. der Startwert.
+  const [mvGewaehlt, setMvGewaehlt] = useState<string | null>(null);
   const [ermaessigung, setErmaessigung] = useState(start.steuerermaessigung ?? "");
 
   const kategorien: AuswahlOption[] = kategorienFuerArt(art).map((k) => ({ wert: k, text: KATEGORIE_BEZEICHNUNG[k] }));
   const kategoriePasst = kategorien.some((k) => k.wert === kategorie);
   const wohnungId = ort.startsWith("wohnung:") ? ort.slice("wohnung:".length) : null;
   const mvs = wohnungId ? optionen.mvs.filter((m) => m.wohnungId === wohnungId) : [];
+  const mvVorschlag = neu && KATEGORIEN_MIT_MIETVERHAELTNIS.includes(kategorie) ? einzigesMietverhaeltnisAm(mvs, datum) : null;
+  const mvId = mvGewaehlt ?? (start.mietverhaeltnisId || mvVorschlag?.id || "");
+  const warmmiete = art === "EINNAHME" && kategorie === "MIETE" && istWarmmiete(leseEuro(betrag), mvs.find((m) => m.id === mvId));
   const belege = ort ? optionen.belege.filter((b) => b.orte.includes(ort)) : [];
   // Am Buchungsdatum selbst genutzt: zunächst nicht für die Vermietung (lässt sich anhaken).
   const vorgabe = selbstGenutztAm(optionen.selbstnutzung?.[ort], datum) ? false : istBuchungsKategorie(kategorie) ? steuerrelevantVorgabe(kategorie) : true;
@@ -59,7 +79,10 @@ function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
         <input type="hidden" name="ort" value={ortFest} />
       ) : (
         <Formularfeld {...feld("ort")} beschriftung="Ort" pflicht className="sm:col-span-2">
-          <Auswahl name="ort" optionen={optionen.orte} leer="Bitte wählen" value={ort} onChange={(e) => setOrt(e.target.value)} />
+          <Auswahl name="ort" optionen={optionen.orte} leer="Bitte wählen" value={ort} onChange={(e) => {
+            setOrt(e.target.value);
+            setMvGewaehlt(null);
+          }} />
         </Formularfeld>
       )}
       <fieldset className="flex flex-col gap-1.5 sm:col-span-2">
@@ -95,10 +118,10 @@ function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
         />
       </Formularfeld>
       <Formularfeld {...feld("betrag")} beschriftung="Betrag" pflicht hinweis="immer positiv; die Richtung steht in „Art“">
-        <Eingabefeld name="betrag" inputMode="decimal" autoComplete="off" placeholder="0,00" defaultValue={start.betrag} />
+        <Eingabefeld name="betrag" inputMode="decimal" autoComplete="off" placeholder="0,00" value={betrag} onChange={(e) => setBetrag(e.target.value)} />
       </Formularfeld>
       <Formularfeld {...feld("datum")} beschriftung="Datum" pflicht>
-        <Eingabefeld type="date" name="datum" defaultValue={start.datum} onChange={(e) => setDatum(e.target.value)} />
+        <Eingabefeld type="date" name="datum" value={datum} onChange={(e) => setDatum(e.target.value)} />
       </Formularfeld>
       <Formularfeld {...feld("beschreibung")} beschriftung="Beschreibung">
         <Eingabefeld name="beschreibung" autoComplete="off" defaultValue={start.beschreibung} />
@@ -109,10 +132,16 @@ function BuchungFelder({ optionen, ortFest, start, fehler }: Props) {
             name="mietverhaeltnisId"
             optionen={mvs.map((m) => ({ wert: m.id, text: m.text }))}
             leer={mvs.length ? "keines" : "keine Mietverhältnisse"}
-            defaultValue={start.mietverhaeltnisId}
-            key={`mv-${ort}`}
+            value={mvs.some((m) => m.id === mvId) ? mvId : ""}
+            onChange={(e) => setMvGewaehlt(e.target.value)}
           />
         </Formularfeld>
+      )}
+      {warmmiete && (
+        <p role="status" className="rounded-lg border border-akzent/20 bg-akzent-weich px-3.5 py-2.5 text-sm text-akzent-weich-text sm:col-span-2">
+          Das ist die Warmmiete – Miete und Nebenkosten-Vorauszahlung bitte getrennt buchen (zwei Buchungen), sonst stimmen
+          Abrechnung und Steuer-Report nicht.
+        </p>
       )}
       <Formularfeld
         {...feld("dokumentId")}
@@ -199,7 +228,7 @@ export function BuchungDialog({
     <FormularDialog
       {...props}
       felder={[]}
-      zusatz={(fehler) => <BuchungFelder optionen={optionen} ortFest={ortFest} start={werte} fehler={fehler} />}
+      zusatz={(fehler) => <BuchungFelder optionen={optionen} ortFest={ortFest} start={werte} fehler={fehler} neu={!props.versteckt?.id} />}
     />
   );
 }

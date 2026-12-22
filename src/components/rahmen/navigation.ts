@@ -33,7 +33,12 @@ export interface NavGruppe {
   unten?: boolean;
 }
 
-/** Einträge der Seitenleiste in Gruppen (Entwurf Abschnitt 6). Adressen bleiben unverändert. */
+/**
+ * Einträge der Seitenleiste in Gruppen (Entwurf Abschnitt 6). Adressen bleiben unverändert. Paket „schnell“: Die Suche
+ * steht fest oben (`SUCHE`), die Gruppe `unten` (Einstellungen, Hilfe) fest unten; nur die Gruppen dazwischen scrollen.
+ */
+export const SUCHE: NavEintrag = { href: "/suche", titel: "Suche", icon: Search };
+
 export const NAVIGATION: NavGruppe[] = [
   { eintraege: [{ href: "/", titel: "Übersicht", icon: LayoutDashboard }] },
   {
@@ -69,7 +74,6 @@ export const NAVIGATION: NavGruppe[] = [
     titel: "Ablage",
     eintraege: [
       { href: "/postfach", titel: "Postfach", icon: Inbox },
-      { href: "/suche", titel: "Suche", icon: Search },
     ],
   },
   {
@@ -81,12 +85,12 @@ export const NAVIGATION: NavGruppe[] = [
   },
 ];
 
-/** Eingang (Paket „App-Installation“): nur ab EDITOR und nur, wenn Einträge da sind oder die Seite aktiv ist. */
+/** Eingang (Paket „App-Installation“): nur ab EDITOR; seit Paket „schnell“ immer, mit Zähler nur bei Inhalt. */
 export const EINGANG: NavEintrag = { href: "/eingang", titel: "Eingang", icon: FolderInput };
 
 /** Navigation mit dem Eingang hinter dem Postfach. `eingang` = Anzahl eigener Einträge, null = kein Eingang. */
-export function navigationMitEingang(pfad: string, eingang: number | null): NavGruppe[] {
-  if (eingang === null || (eingang === 0 && !istAktiv(pfad, EINGANG.href))) return NAVIGATION;
+export function navigationMitEingang(eingang: number | null): NavGruppe[] {
+  if (eingang === null) return NAVIGATION;
   return NAVIGATION.map((gruppe) => ({
     ...gruppe,
     eintraege: gruppe.eintraege.flatMap((e) => (e.href === "/postfach" ? [e, EINGANG] : [e])),

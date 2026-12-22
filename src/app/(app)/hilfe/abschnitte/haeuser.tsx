@@ -44,7 +44,7 @@ export const Haeuser: HilfeAbschnitt = {
       </ul>
       <p>
         <strong>Selbstnutzung:</strong> Nutzen Sie eine Einheit selbst, tragen Sie im Reiter{" "}
-        <strong>Mietverhältnisse und Nutzung</strong> mit <strong>Selbstnutzung eintragen</strong> den Zeitraum ein (bis
+        <strong>Vermietung</strong> mit <strong>Selbstnutzung eintragen</strong> den Zeitraum ein (bis
         leer = offen). Er darf sich weder mit einem Mietverhältnis noch mit einer anderen Selbstnutzung derselben Einheit
         überschneiden. Daraus ergibt sich der Zustand an jedem Tag: <em>vermietet</em> (ein Mietverhältnis läuft),{" "}
         <em>selbst genutzt</em> oder <em>leer</em>. Übersicht, Listen und Suche zeigen ihn so an; selbst genutzte

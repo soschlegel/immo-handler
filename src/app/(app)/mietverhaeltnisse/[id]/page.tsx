@@ -32,7 +32,11 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { abrechnungsjahrVorschlag } from "@/lib/abrechnung";
 import { heute as heuteBerechnen } from "@/lib/datum";
-import { formatiereEuro } from "@/lib/geld";
+import { centZuEingabe, formatiereEuro } from "@/lib/geld";
+import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
+import { buchungsOptionen } from "@/components/finanzen/felder";
+import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
+import { legeBuchungAnAktion } from "../../finanzen/aktionen";
 import { istAktuell } from "@/lib/zeitraum";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -69,7 +73,7 @@ export default async function MietverhaeltnisSeite({
   const versteckt = { id: mv.id, baseVersion: String(mv.version) };
   const warmmiete = mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0);
   const zeitraum = zeitraumText(mv.beginn, mv.ende);
-  const [abrechnungen, dokumente, auswahl, emails, zugaenge, mietvertraege] =
+  const [abrechnungen, dokumente, auswahl, emails, zugaenge, mietvertraege, finanzen] =
     await Promise.all([
       listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
       listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }),
@@ -80,6 +84,8 @@ export default async function MietverhaeltnisSeite({
       }),
       rechte.verwalten ? listeZugaenge(akteur, mv.id) : null,
       listeMietvertraege(akteur, mv.id),
+      // Paket „schnell“: „Zahlung erfassen“ öffnet den Buchungsdialog der Einheit, vorbelegt
+      schreiben ? finanzAuswahl(akteur, { art: "wohnung", id: mv.wohnung.id }) : null,
     ]);
   const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
   const abrechnungAnlegen = auswahl ? (
@@ -135,6 +141,25 @@ export default async function MietverhaeltnisSeite({
         beschreibung={zeitraum}
         aktionen={
           <>
+            {finanzen && (
+              <BuchungDialog
+                knopf="Zahlung erfassen"
+                knopfVariante="primaer"
+                icon="plus"
+                titel="Zahlung erfassen"
+                beschreibung={`Miete von ${mv.mieter.map((m) => m.name).join(", ")} – Nebenkosten-Vorauszahlung bitte als eigene Buchung.`}
+                aktion={legeBuchungAnAktion}
+                optionen={buchungsOptionen(finanzen)}
+                ortFest={`wohnung:${mv.wohnung.id}`}
+                werte={{
+                  art: "EINNAHME",
+                  kategorie: "MIETE",
+                  betrag: centZuEingabe(mv.kaltmieteCent),
+                  mietverhaeltnisId: mv.id,
+                }}
+                absenden="Erfassen"
+              />
+            )}
             {schreiben && (
               <MietverhaeltnisDialog
                 knopf="Bearbeiten"
