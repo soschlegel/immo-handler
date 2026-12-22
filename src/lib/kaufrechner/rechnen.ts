@@ -9,6 +9,7 @@
 // - Monate als „JJJJ-MM“; Monat 1 einer Finanzierung ist der Monat nach dem Beginn.
 
 import type { Eingaben } from "./eingaben";
+import { formatiereBp } from "@/lib/prozent";
 
 /** Obergrenze der Monatsrechnung je Darlehen (100 Jahre). */
 export const MAX_MONATE = 1200;
@@ -78,8 +79,7 @@ export function beginnAus(eingaben: Eingaben, stichtag: Date): string {
 /** Cent → „1.234,56 €“ für Hinweise (deutsch, ohne Intl, damit Server und Browser gleich formatieren). */
 export { centText as euro } from "@/lib/geld";
 
-/** bp → „3,5 %“ für Hinweise. */
+/** bp → „3,5 %“ für Hinweise (bis zwei Nachkommastellen, ohne Nullen am Ende). */
 export function prozent(satzBp: number): string {
-  const text = (satzBp / 100).toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
-  return `${text.replace(".", ",")} %`;
+  return formatiereBp(satzBp, "ohneNullen");
 }

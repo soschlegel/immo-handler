@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centZuEingabe, formatiereEuro, leseEuro } from "./geld";
+import { centText, centZuEingabe, formatiereEuro, leseEuro } from "./geld";
 
 describe("leseEuro", () => {
   it.each([
@@ -35,6 +35,9 @@ describe("formatiereEuro", () => {
     expect(formatiereEuro(5)).toBe("0,05 €");
   });
   it("leer bei null", () => {
+    // Paket „pflege3“: geschütztes Leerzeichen vor „€“, echtes Minus (U+2212) wie centText.
+    expect(formatiereEuro(-123456)).toBe("\u22121.234,56\u00a0€");
+    expect(formatiereEuro(123456)).toBe(centText(123456));
     expect(formatiereEuro(null)).toBe("");
     expect(formatiereEuro(undefined)).toBe("");
   });

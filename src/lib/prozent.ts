@@ -21,3 +21,19 @@ export function leseProzentInBp(eingabe: string | number, g: ProzentGrenzen): nu
   const bp = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0") || "0");
   return bp >= g.min && bp <= g.max ? bp : null;
 }
+
+/**
+ * Nachkommastellen der Anzeige: `zwei` immer zwei („3,50 %“, Zinssätze), `ohneNullen` bis zwei ohne Nullen am Ende
+ * („3,5 %“, Hinweise), `ganzOderZwei` keine bei ganzen Zahlen, sonst zwei („50 %“, „33,33 %“, Anteile).
+ */
+export type ProzentStellen = "zwei" | "ohneNullen" | "ganzOderZwei";
+
+/** Basispunkte → „3,50 %“ (Paket „pflege3“: eine Schreibweise): geschütztes Leerzeichen vor „%“, „−“ bei negativen. */
+export function formatiereBp(bp: number, stellen: ProzentStellen): string {
+  const betrag = Math.abs(Math.round(bp));
+  const ganz = String(Math.floor(betrag / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  let nach = String(betrag % 100).padStart(2, "0");
+  if (stellen === "ohneNullen") nach = nach.replace(/0+$/, "");
+  if (stellen === "ganzOderZwei" && nach === "00") nach = "";
+  return `${bp < 0 ? "\u2212" : ""}${ganz}${nach ? `,${nach}` : ""}\u00a0%`;
+}

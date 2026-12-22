@@ -12,7 +12,7 @@
 //    Restcent gehen einzeln an die größten Nachkommareste (bei Gleichstand in der Reihenfolge der Anteile), die
 //    Summe der Teile ist immer das Ganze.
 
-import { leseProzentInBp } from "./prozent";
+import { formatiereBp, leseProzentInBp } from "./prozent";
 
 export const GANZ = 10_000;
 
@@ -47,9 +47,7 @@ export function prozentText(basispunkte: number): string {
 
 /** Anzeige: 5000 → „50 %“, 3333 → „33,33 %“. */
 export function formatiereAnteil(basispunkte: number): string {
-  const rest = basispunkte % 100;
-  const zahl = rest === 0 ? String(basispunkte / 100) : `${Math.floor(basispunkte / 100)},${String(rest).padStart(2, "0")}`;
-  return `${zahl} %`;
+  return formatiereBp(basispunkte, "ganzOderZwei");
 }
 
 export type SummenPruefung = { ok: true } | { ok: false; meldung: string };

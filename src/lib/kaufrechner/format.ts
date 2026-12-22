@@ -3,7 +3,7 @@
 
 import { euro } from "./rechnen";
 import type { LaufzeitStatus } from "./typen";
-import { leseProzentInBp } from "../prozent";
+import { formatiereBp, leseProzentInBp } from "../prozent";
 
 /** „3,57“, „3.57 %“, „0“ → Basispunkte (0 … `max`); null bei ungültiger Eingabe. */
 export function leseProzentBp(text: string, max = 10_000): number | null {
@@ -18,10 +18,7 @@ export function bpZuEingabe(bp: number): string {
 /** Basispunkte als „3,57 %“ (immer zwei Nachkommastellen); „–“ bei null. */
 export function formatiereProzent(bp: number | null | undefined): string {
   if (bp === null || bp === undefined) return "–";
-  const negativ = bp < 0;
-  const betrag = Math.abs(bp);
-  const ganz = String(Math.floor(betrag / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${negativ ? "−" : ""}${ganz},${String(betrag % 100).padStart(2, "0")} %`;
+  return formatiereBp(bp, "zwei");
 }
 
 /** Cent als „1.234,56 €“ (auch negativ mit echtem Minus); „–“ bei null. */

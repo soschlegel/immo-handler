@@ -24,7 +24,7 @@ describe("Kaufrechner: Miete im Vergleich", () => {
     const m = erg.mieteVergleich!;
     expect(m).toMatchObject({ geplantQmCent: 1250, einordnung: "ueber", vergleichMonatCent: 84_000, basisArt: "mittelwert", ueberZulaessigCent: 7_600 });
     expect(m.bremse).toEqual({ gilt: true, grenzeCent: 92_400, zulaessigCent: 92_400, vormieteMassgeblich: false });
-    expect(erg.hinweise.join(" ")).toContain("76,00 € über der nach der Mietpreisbremse zulässigen Miete");
+    expect(erg.hinweise.join(" ")).toContain("76,00\u00a0€ über der nach der Mietpreisbremse zulässigen Miete");
     // nötige Miete im Vergleich zur zulässigen
     const noetig = erg.umkehr!.noetigeMieteNachSteuern;
     expect(noetig.status).toBe("ok");

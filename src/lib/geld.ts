@@ -33,13 +33,27 @@ export function leseEuro(eingabe: string): number | null {
   return cent;
 }
 
-const EURO = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Formatiert Cent als Euro-Betrag zur Anzeige, z. B. „1.234,56 €“. Leer bei null. */
+/** Geschütztes Leerzeichen vor „€“ bzw. „%“, echtes Minuszeichen (U+2212) bei negativen Werten. */
+export const GESCHUETZT = "\u00a0";
+export const MINUS = "\u2212";
+
+/**
+ * Cent → „1.234,56 €“ zur Anzeige in Oberfläche und PDFs (Paket „pflege3“: eine Schreibweise überall): Tausenderpunkt,
+ * zwei Nachkommastellen, geschütztes Leerzeichen vor „€“, „−“ (U+2212) bei negativen Beträgen; ohne Intl, damit
+ * Server, Browser und Tests gleich formatieren. Nicht für CSV und Maschinenlesbares (dort Cent als Zahl).
+ */
+export function euroText(cent: number): string {
+  const betrag = Math.abs(cent);
+  const ganz = String(Math.floor(betrag / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${cent < 0 ? MINUS : ""}${ganz},${String(betrag % 100).padStart(2, "0")}${GESCHUETZT}€`;
+}
+
+/** Wie `euroText`, leer bei null. */
 export function formatiereEuro(cent: number | null | undefined): string {
   if (cent === null || cent === undefined) return "";
-  return EURO.format(cent / 100);
+  return euroText(cent);
 }
 
 /** Cent als Vorbelegung für ein Eingabefeld, z. B. „1.234,56“ (ohne €). Leer bei null. */
@@ -48,12 +62,5 @@ export function centZuEingabe(cent: number | null | undefined): string {
   return ZAHL.format(cent / 100);
 }
 
-/**
- * Cent → „1.234,56 €“ (Minus als „−“) ohne Intl-Daten, damit Server, Browser und Tests gleich formatieren. Für
- * Hinweise im Kaufrechner (`euro`) und die Belegübersicht (`centText`); die Anzeige mit Intl ist `formatiereEuro`.
- */
-export function centText(cent: number): string {
-  const betrag = Math.abs(cent);
-  const ganz = String(Math.floor(betrag / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${cent < 0 ? "−" : ""}${ganz},${String(betrag % 100).padStart(2, "0")} €`;
-}
+/** Frühere Namen (Hinweise im Kaufrechner `euro`, Belegübersicht `centText`): dieselbe Schreibweise. */
+export const centText = euroText;
