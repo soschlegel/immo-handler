@@ -33,7 +33,7 @@ function json<T>(text: string, was: string): T {
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new GoogleAbgelehntFehler(`${was}: Antwort ist kein JSON.`, 200);
+    throw new GoogleAbgelehntFehler(`${was}: Antwort ist kein JSON.`, 200, "antwort-ungueltig");
   }
 }
 
@@ -166,13 +166,13 @@ export function istGmailId(id: string, max = 200): boolean {
 }
 
 function pruefeId(id: string, max = 200): string {
-  if (!istGmailId(id, max)) throw new GoogleAbgelehntFehler("Ungültige Id von Gmail.", 200);
+  if (!istGmailId(id, max)) throw new GoogleAbgelehntFehler("Ungültige Id von Gmail.", 200, "antwort-ungueltig");
   return id;
 }
 
 export async function leseNachricht(accessToken: string, id: string, ziele: GoogleZiele = aktuelleZiele()): Promise<GmailNachricht> {
   const n = await gmailGet<GmailNachricht>(`messages/${pruefeId(id)}?format=full`, accessToken, MAX_NACHRICHT, ziele);
-  if (n.id !== id) throw new GoogleAbgelehntFehler("Gmail hat eine andere Nachricht geliefert.", 200);
+  if (n.id !== id) throw new GoogleAbgelehntFehler("Gmail hat eine andere Nachricht geliefert.", 200, "antwort-ungueltig");
   return n;
 }
 
@@ -188,6 +188,6 @@ export async function leseAnhang(
     MAX_ANHANG,
     ziele,
   );
-  if (typeof j.data !== "string") throw new GoogleAbgelehntFehler("Gmail hat keinen Anhang geliefert.", 200);
+  if (typeof j.data !== "string") throw new GoogleAbgelehntFehler("Gmail hat keinen Anhang geliefert.", 200, "antwort-ungueltig");
   return Buffer.from(j.data.replace(/-/g, "+").replace(/_/g, "/"), "base64");
 }

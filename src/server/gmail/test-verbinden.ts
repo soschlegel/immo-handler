@@ -50,6 +50,9 @@ export function mitScheinGoogle(): { s: Schein } {
       },
     });
     z.seitenGroesse = 500;
+    z.nichtLesbar = new Set();
+    z.anhangNichtLesbar = new Set();
+    z.ungueltigeSeiten = new Set();
     z.adresse = "ich@gmail.test";
     process.env[UMLENKUNG_API] = halter.s.basis;
     for (const a of [{ id: "nutzer-admin", rolle: "ADMIN" as const }, { id: "nutzer-editor", rolle: "EDITOR" as const }]) {

@@ -58,6 +58,12 @@ export interface ScheinZustand {
   gewartet: number[];
   /** Seitengröße der Nachrichtenliste (klein, um das Blättern zu prüfen) */
   seitenGroesse: number;
+  /** Nachrichten, die die Suche liefert, deren Abruf aber 404 ergibt (wie gelöschte oder verschobene Mails) */
+  nichtLesbar: Set<string>;
+  /** Nachrichten, deren Anhänge beim Abruf 404 ergeben */
+  anhangNichtLesbar: Set<string>;
+  /** Seitenmarken, die Google einmal nicht (mehr) annimmt: 400 „Invalid pageToken“ */
+  ungueltigeSeiten: Set<string>;
 }
 
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
@@ -122,13 +128,13 @@ function adressenIn(text: string): string[] {
   return [...text.matchAll(/[^\s<>,"]+@[^\s<>,"]+/g)].map((m) => m[0].toLowerCase());
 }
 
-/** Passt eine Nachricht zur Suche (from/to/cc mit Adresse oder Domain, after)? */
+/** Passt eine Nachricht zur Suche (from/to/cc mit Adresse oder Domain, after)? Eine Domain trifft wie bei Gmail auch Subdomains. */
 export function passtZurSuche(n: ScheinNachricht, q: string): boolean {
   const after = /after:(\d+)/.exec(q);
   if (after && n.datum.getTime() / 1000 <= Number(after[1])) return false;
   const werte = [...q.matchAll(/(?:from|to|cc):"([^"]+)"/g)].map((m) => m[1].toLowerCase());
   const beteiligte = [...adressenIn(n.von), ...adressenIn(n.an), ...adressenIn(n.cc ?? "")];
-  return beteiligte.some((a) => werte.some((w) => (w.includes("@") ? a === w : a.endsWith(`@${w}`))));
+  return beteiligte.some((a) => werte.some((w) => (w.includes("@") ? a === w : a.endsWith(`@${w}`) || a.endsWith(`.${w}`))));
 }
 
 async function koerper(req: IncomingMessage): Promise<string> {
@@ -156,6 +162,9 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
     gmailAnfragen: 0,
     gewartet: [],
     seitenGroesse: 500,
+    nichtLesbar: new Set(),
+    anhangNichtLesbar: new Set(),
+    ungueltigeSeiten: new Set(),
   };
   let zaehler = 0;
   const zugriff = new Set<string>();
@@ -237,7 +246,11 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
         const q = url.searchParams.get("q") ?? "";
         z.suchen.push(q);
         const treffer = z.nachrichten.filter((n) => passtZurSuche(n, q)).sort((a, b) => b.datum.getTime() - a.datum.getTime());
-        const ab = Number(url.searchParams.get("pageToken") ?? 0);
+        const marke = url.searchParams.get("pageToken");
+        if (marke !== null && (z.ungueltigeSeiten.delete(marke) || !/^\d+$/.test(marke))) {
+          return json(400, { error: { code: 400, message: "Invalid pageToken", status: "INVALID_ARGUMENT" } });
+        }
+        const ab = Number(marke ?? 0);
         const seite = treffer.slice(ab, ab + z.seitenGroesse);
         const weiter = ab + z.seitenGroesse < treffer.length ? String(ab + z.seitenGroesse) : undefined;
         return json(200, { messages: seite.map((n) => ({ id: n.id, threadId: `t-${n.id}` })), nextPageToken: weiter, resultSizeEstimate: treffer.length });
@@ -246,13 +259,13 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
       if (anhang) {
         const n = z.nachrichten.find((x) => x.id === anhang[1]);
         const a = n?.anhaenge?.[Number(anhang[3])];
-        if (!a) return json(404, { error: { message: "Not Found" } });
+        if (!a || z.anhangNichtLesbar.has(anhang[1])) return json(404, { error: { code: 404, message: "Requested entity was not found.", status: "NOT_FOUND" } });
         return json(200, { size: a.inhalt.length, data: b64(a.inhalt) });
       }
       const nachricht = /^messages\/([^/?]+)$/.exec(pfad);
       if (nachricht) {
         const n = z.nachrichten.find((x) => x.id === nachricht[1]);
-        if (!n) return json(404, { error: { message: "Not Found" } });
+        if (!n || z.nichtLesbar.has(n.id)) return json(404, { error: { code: 404, message: "Requested entity was not found.", status: "NOT_FOUND" } });
         z.abgerufen.push(n.id);
         return json(200, alsGmail(n));
       }

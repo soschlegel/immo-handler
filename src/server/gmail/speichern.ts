@@ -11,6 +11,7 @@ import { db, type Tx } from "@/server/db";
 import { legeEmailAnhangAb, raeumeDateiAuf } from "@/server/dienste/dokumente";
 import { MAX_GROESSE, sha256 } from "@/server/speicher";
 import { pruefeBild, type EinbettungsMerkmal } from "./bilder";
+import { grundEinzelnerAblehnung } from "./http";
 import type { AnhangInfo, AusgewerteteNachricht } from "./nachricht";
 import type { Zuordnung } from "./zuordnung";
 
@@ -39,7 +40,11 @@ interface Geladen {
   einbettung: EinbettungsMerkmal | null;
 }
 
-/** Lädt die Inhalte der Anhänge (außer zu großen); Fehler beim Laden werfen weiter (Lauf wird wiederholt). */
+/**
+ * Lädt die Inhalte der Anhänge (außer zu großen). Lehnt Google nur diesen Anhang ab (404, zu groß, unbrauchbare
+ * Antwort; Paket „pflege3“), bleibt er mit Vermerk an der E-Mail; alle anderen Fehler werfen weiter (Lauf wird
+ * wiederholt).
+ */
 async function ladeAnhaenge(
   anhaenge: AnhangInfo[],
   lade: (attachmentId: string) => Promise<Buffer>,
@@ -52,7 +57,15 @@ async function ladeAnhaenge(
       fehler(a.dateiname, GRUND_GROESSE);
       continue;
     }
-    const inhalt = a.daten ?? (a.attachmentId ? await lade(a.attachmentId) : null);
+    let inhalt: Buffer | null;
+    try {
+      inhalt = a.daten ?? (a.attachmentId ? await lade(a.attachmentId) : null);
+    } catch (f) {
+      const grund = grundEinzelnerAblehnung(f);
+      if (!grund) throw f;
+      fehler(a.dateiname, `bei Gmail nicht lesbar (${grund})`);
+      continue;
+    }
     if (!inhalt || inhalt.length === 0) {
       fehler(a.dateiname, "leer");
       continue;

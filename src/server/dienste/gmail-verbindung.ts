@@ -61,6 +61,9 @@ export interface GmailVerbindungAnsicht {
     anhaengeUebersprungen?: number;
     bilderUebersprungen?: number;
     anhaengeDoppelt?: number;
+    /** Paket „pflege3“: nicht lesbare Nachrichten, übersprungen (je fester Grund gezählt) */
+    nachrichtenUebersprungen?: number;
+    uebersprungenGruende?: Record<string, number>;
     vollstaendig?: boolean;
   } | null;
   importMonate: number | null;
@@ -165,6 +168,8 @@ const GRUND_FUER_URSACHE: Record<GoogleUrsache, CallbackGrund> = {
   "grant-ungueltig": "code-ungueltig",
   // beim Verbinden praktisch ausgeschlossen (ein Profil-Abruf); dann wie bisher mit Verweis aufs Log
   tageslimit: "google",
+  "zu-gross": "google",
+  "antwort-ungueltig": "google",
 };
 
 /** Grund für einen Fehler beim Code-Tausch oder Profil-Abruf (nur Klasse und maschinenlesbare Ursache zählen). */

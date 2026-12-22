@@ -17,7 +17,7 @@ export const gmailAbruf: JobArt = {
     const ausgang = await fuehreAbrufAus(n.objekt);
     if (ausgang.art === "fertig") {
       const e = ausgang.ergebnis;
-      console.log(`Gmail-Abruf: ${e.neu} neu, ${e.vorhanden} vorhanden, ${e.anhaengeUebersprungen} Anhänge übersprungen${e.vollstaendig ? "" : ", Rest im nächsten Lauf"}.`);
+      console.log(`Gmail-Abruf: ${e.neu} neu, ${e.vorhanden} vorhanden, ${e.anhaengeUebersprungen} Anhänge übersprungen${e.nachrichtenUebersprungen ? `, ${e.nachrichtenUebersprungen} Nachrichten nicht lesbar` : ""}${e.vollstaendig ? "" : ", Rest im nächsten Lauf"}.`);
     } else console.log(`Gmail-Abruf übersprungen: ${ausgang.grund}.`);
   },
 };

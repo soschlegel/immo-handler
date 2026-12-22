@@ -209,6 +209,7 @@ model AuditLog {
   @@index([zeitpunkt])
   @@index([objektArt, objektId])
   @@index([nutzerId])
+  @@index([aktion, zeitpunkt])
 }
 
 // ---------------------------------------------------------------------------
@@ -235,6 +236,14 @@ model Job {
   geaendertAm        DateTime  @updatedAt
 
   @@index([status, naechsterVersuchAm])
+  @@index([typ, erstelltAm])
+}
+
+/// Paket „pflege3“: Ergebnisse von Hintergrundprüfungen (z. B. Abgleich Ablage ↔ Datenbank), je Schlüssel eine Zeile.
+model Systemzustand {
+  schluessel  String   @id
+  daten       Json
+  geaendertAm DateTime @updatedAt
 }
 
 // ---------------------------------------------------------------------------
@@ -791,6 +800,8 @@ model GmailVerbindung {
   letztesErgebnis              Json?
   /// Sperre gegen zwei gleichzeitige Läufe
   abrufLaeuftBis               DateTime?
+  /// Paket „pflege3“: übersprungene und nicht passende Nachrichten, Fortsetzungsmarken je Suche (gmail/gedaechtnis.ts)
+  abrufGedaechtnis             Json?
   version                      Int       @default(1)
   erstelltAm                   DateTime  @default(now())
   geaendertAm                  DateTime  @updatedAt
