@@ -2,6 +2,52 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (mietkonto)
+
+Mietverlauf und Mietkonto: Die App beantwortet jetzt „Hat Mieter X gezahlt?“, und eine Mieterhöhung überschreibt die
+alte Miete nicht mehr. Fachliche Regeln vom Eigentümer entschieden (Formular vom 22.12.2026).
+
+### Neu
+
+- **Mietstufen (Mietverlauf).** Kaltmiete und Nebenkosten-Vorauszahlung gelten je Stufe ab einem Datum, mit Grund
+  (Vereinbarung, Mietspiegel, Indexmiete, Staffelmiete, Modernisierung, Sonstiges) und Notiz. Am Mietverhältnis die Karte
+  „Miete“ mit „Miete ändern ab …“, Korrigieren und Löschen (außer der ersten Stufe). Die Migration macht die heutige
+  Miete jedes Mietverhältnisses zur ersten Stufe ab Mietbeginn. Die Felder „Kaltmiete“ und „Vorauszahlung“ am
+  Mietverhältnis sind die heute gültige Stufe; eine künftige Stufe übernimmt der Worker an ihrem Tag.
+- **Mietkonto** je Mietverhältnis, gerechnet, nicht gespeichert: fällige Miete je Kalendermonat ab Mietbeginn,
+  fällig am dritten Werktag (Samstage und bundesweite Feiertage zählen nicht; landesrechtliche Feiertage nicht
+  berücksichtigt), Teilmonate und Stufenwechsel taggenau, Monats-Anpassung mit Grund (z. B. Mietminderung).
+  Zahlungen (Buchungen Miete, Nebenkosten-Vorauszahlung, Nebenkosten-Abrechnung am Mietverhältnis) werden automatisch
+  mit der ältesten offenen Forderung verrechnet. Nachzahlung bzw. Guthaben einer versendeten Nebenkostenabrechnung
+  stehen als Forderung bzw. Gutschrift darin, fällig 30 Tage nach dem Versand (änderbar). Saldo groß, Monate als
+  Karten (blätterbar), angepasste Monate, letzte Zahlungen.
+- **Mietzahlung erfassen** (ersetzt „Zahlung erfassen“): Datum und Betrag; die App legt in einem Schritt Buchungen
+  „Miete“ und „Nebenkosten-Vorauszahlung“ nach der am Zahlungstag gültigen Stufe an (erst Kaltmiete, Rest
+  Vorauszahlung, Überschuss als Miete). Vorbelegt mit dem offenen Betrag des ältesten offenen Monats.
+- **Altbestand:** „Konto führen ab …“ mit optionalem Anfangssaldo; frühere Monate und Zahlungen zählen nicht. Eine
+  Rückfrage zeigt vorher, was sich am Saldo ändert.
+- **Rückstände:** Karte „Mietrückstände“ auf der Startseite (nur nach der Schonfrist, je Mietverhältnis Betrag und seit
+  wann), in der Mieterliste der Stand des Kontos und der Filter „Mietkonto: mit Rückstand“. Schonfrist unter
+  Einstellungen › Allgemein › Mietkonto (Vorgabe 7 Tage, nur Administratoren).
+- **Mieterbereich:** Schalter je Mietverhältnis „Mietkonto für Mieter sichtbar“ (Vorgabe aus, nur ein Mensch in der
+  Web-Oberfläche); dann sieht der Mieter unter „Mietkonto“ Fälliges, Gezahltes und den Saldo, ohne Gründe und Notizen.
+- **Abrechnung:** „Versendet am“ und „Ergebnis fällig am“ (gesetzt beim Wechsel auf „versendet“, änderbar); daneben
+  die Vorauszahlungen laut Miete und die tatsächlich gezahlten Vorauszahlungen des Zeitraums.
+- **REST/MCP:** Mietverhältnisse mit `mietstufen` und `konto` (Saldo, Rückstand, ältester offener Monat); neue Arten
+  `mietstufen` (lesen, anlegen, ändern) und `mietkonten` (nur lesen, Forderungen und Zahlungen geblättert); MCP-Werkzeug
+  `erfasse_mietzahlung` und `POST /api/v1/mietverhaeltnisse/{id}/mietzahlung`. `update_mietverhaeltnis` mit
+  `kaltmieteCent`/`nebenkostenVorauszahlungCent` ändert (abwärtsverträglich) die heute gültige Stufe.
+- **Kaufrechner am Bestand:** Link „Finanzierung durchrechnen“ bei den Darlehen bzw. Finanzen des Wohnobjekts (auch ohne
+  gespeichertes Szenario, z. B. für eine Anschlussfinanzierung).
+
+### Geändert
+
+- Der Vorschlag der Vorauszahlungen in der Nebenkostenabrechnung rechnet mit den damals gültigen Stufen (taggenau)
+  statt mit der heutigen Vorauszahlung; Einzug mitten im Monat zählt anteilig statt gar nicht.
+- Die Vorbelegung eines neuen Mietvertragsentwurfs nimmt die Miete der ersten Stufe (Mietbeginn).
+- Der Hinweis im Buchungsdialog bei einer Warmmiete verweist auf „Mietzahlung erfassen“.
+- Datenschutzerklärung: Mietverlauf, Monats-Anpassungen und Mietkonto (auch im Mieterbereich); Fassung 12.
+
 ## 0.2.49 – 22.12.2026
 
 Fehler und kleine Verbesserungen aus der Bewertung aus Anwendersicht (Version 0.2.47).

@@ -299,15 +299,15 @@ export interface MietstufeRoh {
   notiz: string | null;
 }
 
-export function mietstufeAus(s: MietstufeRoh) {
+export function mietstufeAus(stufe: MietstufeRoh) {
   return {
-    ...kopf(s),
-    mietverhaeltnisId: s.mietverhaeltnisId,
-    gueltigAb: tag(s.gueltigAb),
-    kaltmieteCent: s.kaltmieteCent,
-    nebenkostenVorauszahlungCent: s.nebenkostenVorauszahlungCent,
-    grund: s.grund,
-    notiz: s.notiz,
+    ...kopf(stufe),
+    mietverhaeltnisId: stufe.mietverhaeltnisId,
+    gueltigAb: tag(stufe.gueltigAb),
+    kaltmieteCent: stufe.kaltmieteCent,
+    nebenkostenVorauszahlungCent: stufe.nebenkostenVorauszahlungCent,
+    grund: stufe.grund,
+    notiz: stufe.notiz,
   };
 }
 

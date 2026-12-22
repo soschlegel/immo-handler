@@ -50,8 +50,8 @@ export function sortiereStufen<S extends Stufe>(stufen: readonly S[]): S[] {
 export function stufeAm<S extends Stufe>(stufen: readonly S[], tag: Date): S | null {
   const sortiert = sortiereStufen(stufen);
   let treffer: S | null = sortiert[0] ?? null;
-  for (const s of sortiert) {
-    if (s.gueltigAb.getTime() <= tag.getTime()) treffer = s;
+  for (const stufe of sortiert) {
+    if (stufe.gueltigAb.getTime() <= tag.getTime()) treffer = stufe;
     else break;
   }
   return treffer;
@@ -83,10 +83,10 @@ export function monatsSoll(laufzeit: Laufzeit, stufen: readonly Stufe[], jahr: n
     const ms = erster + t * TAG_MS;
     if (ms < laufzeit.beginn.getTime()) continue;
     if (laufzeit.ende && ms > laufzeit.ende.getTime()) break;
-    const s = stufeAm(sortiert, new Date(ms))!;
-    genutzt.add(s);
-    kalt += s.kaltmieteCent;
-    nk += s.nebenkostenVorauszahlungCent ?? 0;
+    const stufe = stufeAm(sortiert, new Date(ms))!;
+    genutzt.add(stufe);
+    kalt += stufe.kaltmieteCent;
+    nk += stufe.nebenkostenVorauszahlungCent ?? 0;
     tage++;
   }
   if (tage === 0) return null;

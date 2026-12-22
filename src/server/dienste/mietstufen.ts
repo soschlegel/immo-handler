@@ -54,10 +54,10 @@ export async function listeMietstufen(akteur: Akteur, mietverhaeltnisId: string,
 
 export async function holeMietstufe(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
-  const s = await db.mietstufe.findUnique({ where: { id } });
-  if (!s) throw new NichtGefundenFehler(UNBEKANNT);
-  await verlangeOrt(akteur, { mietverhaeltnisId: s.mietverhaeltnisId }, "lesen", UNBEKANNT);
-  return s;
+  const stufe = await db.mietstufe.findUnique({ where: { id } });
+  if (!stufe) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeOrt(akteur, { mietverhaeltnisId: stufe.mietverhaeltnisId }, "lesen", UNBEKANNT);
+  return stufe;
 }
 
 /**
@@ -66,13 +66,13 @@ export async function holeMietstufe(akteur: Akteur, id: string) {
  */
 export async function fuehreMieteNach(tx: Tx, mietverhaeltnisId: string, stichtag: Date = heute()): Promise<boolean> {
   const stufen = await tx.mietstufe.findMany({ where: { mietverhaeltnisId } });
-  const s = stufeAm(stufen, stichtag);
-  if (!s) return false;
+  const stufe = stufeAm(stufen, stichtag);
+  if (!stufe) return false;
   const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: { kaltmieteCent: true, nebenkostenVorauszahlungCent: true } });
-  if (!mv || (mv.kaltmieteCent === s.kaltmieteCent && mv.nebenkostenVorauszahlungCent === s.nebenkostenVorauszahlungCent)) return false;
+  if (!mv || (mv.kaltmieteCent === stufe.kaltmieteCent && mv.nebenkostenVorauszahlungCent === stufe.nebenkostenVorauszahlungCent)) return false;
   await tx.mietverhaeltnis.update({
     where: { id: mietverhaeltnisId },
-    data: { kaltmieteCent: s.kaltmieteCent, nebenkostenVorauszahlungCent: s.nebenkostenVorauszahlungCent, version: { increment: 1 } },
+    data: { kaltmieteCent: stufe.kaltmieteCent, nebenkostenVorauszahlungCent: stufe.nebenkostenVorauszahlungCent, version: { increment: 1 } },
   });
   return true;
 }
@@ -124,16 +124,16 @@ export async function legeMietstufeAn(akteur: Akteur, mietverhaeltnisId: string,
   try {
     return await db.$transaction(async (tx) => {
       pruefeDatum(await ladeMv(tx, mietverhaeltnisId), daten.gueltigAb);
-      const s = await tx.mietstufe.create({ data: { ...zuPrisma(daten), mietverhaeltnisId } });
+      const stufe = await tx.mietstufe.create({ data: { ...zuPrisma(daten), mietverhaeltnisId } });
       await fuehreMieteNach(tx, mietverhaeltnisId);
-      await auditEintrag(tx, akteur, "anlegen", "Mietstufe", s.id, {
+      await auditEintrag(tx, akteur, "anlegen", "Mietstufe", stufe.id, {
         mietverhaeltnisId,
-        gueltigAb: formatiereDatum(s.gueltigAb),
-        kaltmieteCent: s.kaltmieteCent,
-        nebenkostenVorauszahlungCent: s.nebenkostenVorauszahlungCent,
-        grund: s.grund,
+        gueltigAb: formatiereDatum(stufe.gueltigAb),
+        kaltmieteCent: stufe.kaltmieteCent,
+        nebenkostenVorauszahlungCent: stufe.nebenkostenVorauszahlungCent,
+        grund: stufe.grund,
       });
-      return s;
+      return stufe;
     });
   } catch (fehler) {
     if (istDoppelt(fehler)) throw new EingabeFehler({ gueltigAb: MELDUNG_STUFE_DOPPELT });
@@ -178,20 +178,20 @@ export async function aendereMietstufe(akteur: Akteur, id: string, baseVersion: 
 /** Löscht eine Stufe außer der ersten (Unterangabe: Web-Sitzung ab EDITOR). */
 export async function loescheMietstufe(akteur: Akteur, id: string) {
   verlangeUnterangabeLoeschen(akteur);
-  const s = await db.mietstufe.findUnique({ where: { id } });
-  if (!s) throw new NichtGefundenFehler(UNBEKANNT);
-  await verlangeOrt(akteur, { mietverhaeltnisId: s.mietverhaeltnisId }, "aendern", UNBEKANNT);
+  const stufe = await db.mietstufe.findUnique({ where: { id } });
+  if (!stufe) throw new NichtGefundenFehler(UNBEKANNT);
+  await verlangeOrt(akteur, { mietverhaeltnisId: stufe.mietverhaeltnisId }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
-    const mv = await ladeMv(tx, s.mietverhaeltnisId);
-    if (s.gueltigAb.getTime() <= mv.beginn.getTime()) throw new RegelFehler("Die erste Stufe gehört zum Mietverhältnis und lässt sich nicht löschen.");
+    const mv = await ladeMv(tx, stufe.mietverhaeltnisId);
+    if (stufe.gueltigAb.getTime() <= mv.beginn.getTime()) throw new RegelFehler("Die erste Stufe gehört zum Mietverhältnis und lässt sich nicht löschen.");
     await tx.mietstufe.delete({ where: { id } });
-    await fuehreMieteNach(tx, s.mietverhaeltnisId);
+    await fuehreMieteNach(tx, stufe.mietverhaeltnisId);
     await auditEintrag(tx, akteur, "loeschen", "Mietstufe", id, {
-      mietverhaeltnisId: s.mietverhaeltnisId,
-      gueltigAb: formatiereDatum(s.gueltigAb),
-      kaltmieteCent: s.kaltmieteCent,
+      mietverhaeltnisId: stufe.mietverhaeltnisId,
+      gueltigAb: formatiereDatum(stufe.gueltigAb),
+      kaltmieteCent: stufe.kaltmieteCent,
     });
-    return { mietverhaeltnisId: s.mietverhaeltnisId };
+    return { mietverhaeltnisId: stufe.mietverhaeltnisId };
   });
 }
 
@@ -213,7 +213,7 @@ export async function gleicheStufenMitMietverhaeltnisAb(
   }
   const erste = stufen[0];
   if (erste.gueltigAb.getTime() !== mv.beginn.getTime()) {
-    const spaetere = stufen.slice(1).find((s) => s.gueltigAb.getTime() <= mv.beginn.getTime());
+    const spaetere = stufen.slice(1).find((x) => x.gueltigAb.getTime() <= mv.beginn.getTime());
     if (spaetere) {
       throw new EingabeFehler({
         beginn: `Ab ${formatiereDatum(spaetere.gueltigAb)} gilt schon eine spätere Mietstufe. Bitte den Beginn davor wählen oder die Stufe zuerst löschen.`,

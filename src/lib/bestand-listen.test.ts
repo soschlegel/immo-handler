@@ -100,7 +100,7 @@ describe("Mieterliste", () => {
   const ids = (l: { id: string }[]) => l.map((x) => x.id);
 
   it("liest Parameter; Standard: aktuell, nach Mieter", () => {
-    expect(leseMieterParameter({})).toEqual({ status: "aktuell", objekt: "", name: "", sortierung: { spalte: "mieter", richtung: "auf" } });
+    expect(leseMieterParameter({})).toEqual({ status: "aktuell", objekt: "", name: "", sortierung: { spalte: "mieter", richtung: "auf" }, konto: "alle" });
     expect(leseMieterParameter({ status: "alle", sort: "-beginn", name: " müll " })).toMatchObject({ status: "alle", name: "müll", sortierung: { spalte: "beginn", richtung: "ab" } });
     expect(leseMieterParameter({ status: "ehemalig", sort: "kaltmiete" })).toMatchObject({ status: "aktuell", sortierung: { spalte: "mieter" } });
   });

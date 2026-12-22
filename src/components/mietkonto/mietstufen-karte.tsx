@@ -63,24 +63,24 @@ export function MietstufenKarte({
         }
       />
       <ul className="divide-y divide-rand">
-        {neueste.map((s) => {
-          const erste = s.gueltigAb.getTime() === beginn.getTime();
+        {neueste.map((stufe) => {
+          const erste = stufe.gueltigAb.getTime() === beginn.getTime();
           return (
-            <li key={s.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 py-3.5 text-sm">
+            <li key={stufe.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 py-3.5 text-sm">
               <div className="min-w-0 flex-[1_1_12rem]">
                 <p className="flex flex-wrap items-center gap-2 font-medium">
-                  ab {formatiereDatum(s.gueltigAb)}
-                  {heutige?.id === s.id && <Abzeichen ton="akzent">heute gültig</Abzeichen>}
-                  {s.gueltigAb.getTime() > heute().getTime() && <Abzeichen>künftig</Abzeichen>}
+                  ab {formatiereDatum(stufe.gueltigAb)}
+                  {heutige?.id === stufe.id && <Abzeichen ton="akzent">heute gültig</Abzeichen>}
+                  {stufe.gueltigAb.getTime() > heute().getTime() && <Abzeichen>künftig</Abzeichen>}
                 </p>
                 <p className="mt-0.5 tabular-nums">
-                  {euroText(s.kaltmieteCent)} kalt
-                  {s.nebenkostenVorauszahlungCent ? ` · ${euroText(s.nebenkostenVorauszahlungCent)} Vorauszahlung` : ""}
+                  {euroText(stufe.kaltmieteCent)} kalt
+                  {stufe.nebenkostenVorauszahlungCent ? ` · ${euroText(stufe.nebenkostenVorauszahlungCent)} Vorauszahlung` : ""}
                   {" · "}
-                  <span className="font-medium">{euroText(s.kaltmieteCent + (s.nebenkostenVorauszahlungCent ?? 0))} warm</span>
+                  <span className="font-medium">{euroText(stufe.kaltmieteCent + (stufe.nebenkostenVorauszahlungCent ?? 0))} warm</span>
                 </p>
-                <p className="text-gedaempft">{erste ? "Mietbeginn" : grundText(s.grund)}</p>
-                {s.notiz && <Klapptext text={s.notiz} className="mt-1 text-gedaempft" />}
+                <p className="text-gedaempft">{erste ? "Mietbeginn" : grundText(stufe.grund)}</p>
+                {stufe.notiz && <Klapptext text={stufe.notiz} className="mt-1 text-gedaempft" />}
               </div>
               {schreiben && (
                 <div className="flex shrink-0 items-center gap-1">
@@ -89,23 +89,23 @@ export function MietstufenKarte({
                     nurIcon
                     icon="stift"
                     knopfVariante="geist"
-                    titel={`Stufe ab ${formatiereDatum(s.gueltigAb)} korrigieren`}
+                    titel={`Stufe ab ${formatiereDatum(stufe.gueltigAb)} korrigieren`}
                     beschreibung={erste ? "Die erste Stufe beginnt mit dem Mietverhältnis." : "Für Tippfehler. Für eine neue Miete „Miete ändern ab …“."}
                     aktion={aendereMietstufeAktion}
                     felder={erste ? ERSTE_STUFE_FELDER : STUFE_FELDER}
                     werte={{
-                      gueltigAb: datumZuEingabe(s.gueltigAb),
-                      kaltmiete: centZuEingabe(s.kaltmieteCent),
-                      nebenkostenVorauszahlung: centZuEingabe(s.nebenkostenVorauszahlungCent),
-                      grund: s.grund,
-                      notiz: s.notiz ?? "",
+                      gueltigAb: datumZuEingabe(stufe.gueltigAb),
+                      kaltmiete: centZuEingabe(stufe.kaltmieteCent),
+                      nebenkostenVorauszahlung: centZuEingabe(stufe.nebenkostenVorauszahlungCent),
+                      grund: stufe.grund,
+                      notiz: stufe.notiz ?? "",
                     }}
-                    versteckt={{ id: s.id, baseVersion: String(s.version), ...(erste ? { gueltigAb: datumZuEingabe(s.gueltigAb) } : {}) }}
+                    versteckt={{ id: stufe.id, baseVersion: String(stufe.version), ...(erste ? { gueltigAb: datumZuEingabe(stufe.gueltigAb) } : {}) }}
                   />
                   {loeschen && !erste && (
                     <LoeschenDialog
                       aktion={loescheMietstufeAktion}
-                      id={s.id}
+                      id={stufe.id}
                       was="Stufe"
                       nurIcon
                       knopf="Stufe löschen"

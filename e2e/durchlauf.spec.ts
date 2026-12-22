@@ -92,27 +92,33 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
   mietverhaeltnisPfad = new URL(page.url()).pathname;
 });
 
-test("Zahlung am Mietverhältnis erfassen (vorbelegt, Hinweis bei Warmmiete); Grundsteuer mit vorhandenem Posten verknüpfen statt verdoppeln", async ({ page }) => {
+test("Mietzahlung am Mietverhältnis erfassen (vorbelegt, aufgeteilt); Hinweis bei Warmmiete; Grundsteuer mit vorhandenem Posten verknüpfen statt verdoppeln", async ({ page }) => {
   await alsAdmin(page);
 
-  // „Zahlung erfassen“: Einheit, Mietverhältnis, Kategorie „Miete“ und Kaltmiete sind vorbelegt.
+  // Paket „mietkonto“: „Mietzahlung erfassen“ ist mit dem ältesten offenen Monat (März 2025, warm) vorbelegt.
   await page.goto(mietverhaeltnisPfad);
-  await page.getByRole("button", { name: "Zahlung erfassen" }).click();
-  const zahlung = page.getByRole("dialog", { name: "Zahlung erfassen" });
-  await expect(feld(zahlung, "Kategorie")).toHaveValue("MIETE");
-  await expect(feld(zahlung, "Betrag")).toHaveValue("820,00");
-  await expect(feld(zahlung, "Mietverhältnis")).not.toHaveValue("");
-  await expect(feld(zahlung, "Datum")).not.toHaveValue("");
-  // Warmmiete (820 + 160) in einer Buchung: nur ein Hinweis
-  await feld(zahlung, "Betrag").fill("980");
-  await expect(zahlung.getByText(/Das ist die Warmmiete/)).toBeVisible();
-  await feld(zahlung, "Betrag").fill("820");
-  await expect(zahlung.getByText(/Das ist die Warmmiete/)).toHaveCount(0);
-  await feld(zahlung, "Datum").fill("2025-04-01");
+  await page.getByRole("button", { name: "Mietzahlung erfassen" }).click();
+  const zahlung = page.getByRole("dialog", { name: "Mietzahlung erfassen" });
+  await expect(feld(zahlung, "Betrag")).toHaveValue("980,00");
+  await expect(feld(zahlung, "Datum der Zahlung")).not.toHaveValue("");
+  await feld(zahlung, "Datum der Zahlung").fill("2025-04-01");
   await zahlung.getByRole("button", { name: "Erfassen", exact: true }).click();
   await expect(zahlung).toBeHidden();
   await page.goto(`${wohnungPfad}?reiter=finanzen`);
   await expect(page.getByRole("row").filter({ hasText: "820,00" }).filter({ hasText: "Miete" }).first()).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "160,00" }).filter({ hasText: "Nebenkosten-Vorauszahlung" }).first()).toBeVisible();
+
+  // Warmmiete (820 + 160) als einzelne Buchung: Hinweis auf „Mietzahlung erfassen“
+  await page.getByRole("button", { name: "Buchung anlegen" }).click();
+  const buchung = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await buchung.getByRole("radio", { name: "Einnahme" }).check();
+  await feld(buchung, "Kategorie").selectOption("MIETE");
+  await feld(buchung, "Datum").fill("2025-05-02");
+  await feld(buchung, "Mietverhältnis").selectOption({ index: 1 });
+  await feld(buchung, "Betrag").fill("980");
+  await expect(buchung.getByText(/Das ist die Warmmiete/)).toBeVisible();
+  await expect(buchung.getByRole("link", { name: /Mietzahlung erfassen/ })).toBeVisible();
+  await buchung.getByRole("button", { name: "Abbrechen", exact: true }).click();
 
   // Grundsteuer 2025 erfassen, Nebenkostenabrechnung 2025 mit einem von Hand angelegten Posten „Grundsteuer“
   await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
@@ -645,6 +651,62 @@ test("Zustand setzen, Schätzung in den Rechner übernehmen, 15-Prozent-Zeile; B
   await expect(page.getByText("Besichtigt").first()).toBeVisible();
 });
 
+test("Miete ändern, Mietzahlung: Teilzahlung → Rückstand (Übersicht), Restzahlung → ausgeglichen", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(mietverhaeltnisPfad);
+  const jetzt = new Date();
+  const tag = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const vormonat = tag(new Date(jetzt.getFullYear(), jetzt.getMonth() - 1, 1));
+  const naechster = tag(new Date(jetzt.getFullYear(), jetzt.getMonth() + 1, 1));
+
+  // Zweite Stufe ab dem nächsten Monat (Mieterhöhung); heute gilt weiter die erste
+  await page.getByRole("button", { name: "Miete ändern ab …" }).click();
+  const stufe = page.getByRole("dialog", { name: "Miete ändern ab …" });
+  await feld(stufe, "Gilt ab").fill(naechster);
+  await feld(stufe, "Grund").selectOption("MIETSPIEGEL");
+  await feld(stufe, "Kaltmiete im Monat").fill("850");
+  await stufe.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(stufe).toBeHidden();
+  await expect(page.getByText("künftig", { exact: true })).toBeVisible();
+  await expect(page.getByText("heute gültig", { exact: true })).toBeVisible();
+
+  // Konto ab dem Vormonat führen (frühere Monate gelten als ausgeglichen), mit Rückfrage
+  await page.getByRole("button", { name: "Konto führen ab …" }).click();
+  const ab = page.getByRole("dialog", { name: "Konto führen ab …" });
+  await feld(ab, "Konto führen ab (Monat)").fill(vormonat);
+  await ab.getByRole("button", { name: "Weiter" }).click();
+  await expect(ab.getByText("bisher")).toBeVisible();
+  await ab.getByRole("button", { name: "Übernehmen" }).click();
+  await expect(ab).toBeHidden();
+
+  // Teilzahlung: 500 € auf den Vormonat (980 €) → Rest rückständig
+  await page.getByRole("button", { name: "Mietzahlung erfassen" }).click();
+  let zahlung = page.getByRole("dialog", { name: "Mietzahlung erfassen" });
+  await expect(feld(zahlung, "Betrag")).toHaveValue("980,00");
+  await feld(zahlung, "Betrag").fill("500");
+  await zahlung.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(zahlung).toBeHidden();
+  // Rückstand: mindestens der Rest des Vormonats (je nach Tag auch der laufende Monat nach der Schonfrist)
+  await expect(page.getByText(/Rückstand [\d.]+,\d\d\s€ seit/).first()).toBeVisible();
+  await expect(page.locator("[data-monat]").filter({ hasText: "teilweise" }).or(page.locator("[data-monat]").filter({ hasText: "Rest rückständig" })).first()).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Mietrückstände" })).toBeVisible();
+  await expect(page.getByRole("link").filter({ hasText: mieterName })).toHaveCount(1);
+
+  // Restzahlung: Rest des Vormonats und der laufende Monat → ausgeglichen
+  await page.goto(mietverhaeltnisPfad);
+  await page.getByRole("button", { name: "Mietzahlung erfassen" }).click();
+  zahlung = page.getByRole("dialog", { name: "Mietzahlung erfassen" });
+  await expect(feld(zahlung, "Betrag")).toHaveValue("480,00");
+  await feld(zahlung, "Betrag").fill("1.460");
+  await zahlung.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(zahlung).toBeHidden();
+  await expect(page.getByText("ausgeglichen", { exact: true })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Mietrückstände" })).toBeVisible();
+  await expect(page.getByRole("link").filter({ hasText: mieterName })).toHaveCount(0);
+});
+
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {
   await alsAdmin(page);
   await page.goto(mietverhaeltnisPfad);
@@ -677,6 +739,8 @@ test("Mieter setzt sein Passwort, meldet sich an und sieht seine Mieteransicht",
     await expect(page).toHaveURL(/\/mein\/[^/]+$/);
     await expect(page.getByRole("heading", { level: 1, name: new RegExp(`${objektName} · ${wohnungName}`) })).toBeVisible();
     await expect(page.getByRole("tabpanel", { name: "Übersicht" }).getByText(mieterName, { exact: true })).toBeVisible();
+    // Paket „mietkonto“: ohne Freigabe kein Mietkonto
+    await expect(page.getByRole("tab", { name: "Mietkonto" })).toHaveCount(0);
 
     // Reiter sind hier Knöpfe: erst nach der Hydrierung bedienbar (die Seite streamt, loading.tsx).
     await page.waitForLoadState("networkidle");
@@ -698,6 +762,36 @@ test("Mieter setzt sein Passwort, meldet sich an und sieht seine Mieteransicht",
     await page.goto("/mein/hilfe");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(meldungen, "CSP-Verstöße oder Konsolenfehler (Mieter)").toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("Admin macht das Mietkonto für den Mieter sichtbar; der Mieter sieht Saldo und Monate", async ({ page, browser, baseURL }) => {
+  await alsAdmin(page);
+  await page.goto(mietverhaeltnisPfad);
+  await page.getByRole("button", { name: "Für Mieter sichtbar machen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Mietkonto für Mieter sichtbar machen?" });
+  await dialog.getByRole("button", { name: "Sichtbar machen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Für Mieter ausblenden" })).toBeVisible();
+
+  const ctx = await browser.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin" });
+  const meldungen: string[] = [];
+  await beobachte(ctx, meldungen);
+  const mieter = await ctx.newPage();
+  try {
+    await mieter.goto("/anmelden");
+    await feld(mieter, "E-Mail-Adresse").fill(mieterEmail);
+    await feld(mieter, "Passwort").fill(mieterPasswort);
+    await mieter.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect(mieter).toHaveURL(/\/mein\/[^/]+$/);
+    await mieter.waitForLoadState("networkidle");
+    await mieter.getByRole("tab", { name: "Mietkonto" }).click();
+    const panel = mieter.getByRole("tabpanel", { name: "Mietkonto" });
+    await expect(panel.getByText("Kontostand")).toBeVisible();
+    await expect(panel.getByText("ausgeglichen", { exact: true })).toBeVisible();
+    expect(meldungen, "CSP-Verstöße oder Konsolenfehler (Mieter, Mietkonto)").toEqual([]);
   } finally {
     await ctx.close();
   }

@@ -20,6 +20,7 @@ import { legeHaeuserAn } from "./haeuser";
 import { beispieldatenErlaubt } from "./schranke";
 import { legeUebergabenAn, MIETERIN } from "./uebergaben";
 import { legeVorgaengeAn } from "./vorgaenge";
+import { legeMietkontoBeispieleAn } from "./mietkonto";
 
 /** Seiten mit Beispielinhalt (Ids der angelegten Datensätze) und die Anmeldung der Beispiel-Mieterin. */
 export interface BeispielStand {
@@ -93,6 +94,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeKaufkandidatenAn(a);
     await legeKauf2BeispieleAn(a);
     await legeKauf3BeispieleAn(a);
+    await legeMietkontoBeispieleAn(a);
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
@@ -107,6 +109,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeKaufkandidatenAn(a);
   await legeKauf2BeispieleAn(a);
   await legeKauf3BeispieleAn(a);
+  await legeMietkontoBeispieleAn(a);
   await arbeiteJobsAb();
   return leseStand(true);
 }

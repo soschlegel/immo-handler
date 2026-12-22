@@ -150,7 +150,7 @@ export function MietkontoBereich({
       {posten.length === 0 ? (
         <p className="mt-3 text-sm text-gedaempft">Noch keine fälligen Monate.</p>
       ) : (
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2" aria-label="Monate im Mietkonto">
+        <ul className="mt-3 flex flex-col gap-2" aria-label="Monate im Mietkonto">
           {sichtbar.map((p) => {
             const z = zustandAnzeige(p);
             return (

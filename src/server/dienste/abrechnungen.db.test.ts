@@ -128,7 +128,8 @@ describe.skipIf(!hatTestDatenbank)("Abrechnungen (Datenbank)", () => {
       zeitraumVon: "2025-01-01",
       zeitraumBis: "2025-04-01",
     });
-    expect(einTag.vorauszahlungenCent).toBe(15000);
+    // Paket „mietkonto“: Vorauszahlungen taggenau aus den Stufen – 1 von 30 Tagen im April (vorher der ganze Monat).
+    expect(einTag.vorauszahlungenCent).toBe(500);
     expect(await db.abrechnung.count({ where: { mietverhaeltnisId: mv.id } })).toBe(1);
   });
 

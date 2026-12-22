@@ -43,6 +43,12 @@ export function schreibeInhalt(s, { version, stand }) {
     s.absatz(
       "Die Seite eines Mietverhältnisses zeigt alles, was zu diesem Mieter gehört: Miete, Vorauszahlung und Kaution, die Mieter selbst, Nebenkostenabrechnungen, Vertrag und Schriftverkehr, Übergabeprotokolle und die E-Mails, die mit ihm gewechselt wurden.",
     );
+    s.punkte([
+      "Mietverlauf: Kaltmiete und Vorauszahlung gelten je Stufe ab einem Datum, mit Grund (Mietspiegel, Index, Staffel …). Eine Mieterhöhung überschreibt die alte Miete nicht.",
+      "Mietkonto: je Monat die fällige Miete (am dritten Werktag, Ein- und Auszug taggenau), was bezahlt ist, und der Saldo. Zahlungen werden automatisch mit dem ältesten offenen Monat verrechnet; Nachzahlungen und Guthaben versendeter Nebenkostenabrechnungen stehen mit darin.",
+      "„Mietzahlung erfassen“: Datum und Betrag genügen, die App teilt die Überweisung in Miete und Nebenkosten-Vorauszahlung. Ein KI-Assistent kann Zahlungen aus einem Kontoauszug eintragen.",
+      "Rückstände nach einer einstellbaren Schonfrist erscheinen auf der Startseite und in der Mieterliste; für Altbestand „Konto führen ab …“.",
+    ]);
     s.bild("mietverhaeltnis", 430);
   });
 
@@ -175,7 +181,7 @@ export function schreibeInhalt(s, { version, stand }) {
   s.block(() => {
     s.titel("9  Zugang für Mieter");
     s.absatz(
-      "Mieter bekommen auf Einladung einen eigenen, kleinen Bereich mit E-Mail und Passwort, auf Wunsch mit zweitem Faktor. Sie sehen nur ihr eigenes Mietverhältnis und nur das, was der Vermieter freigibt: Eckdaten, freigegebene Dokumente, ihre Nebenkostenabrechnungen, Ansprechpartner im Haus und abgeschlossene Übergabeprotokolle. Freigeben kann nur ein Mensch in der App, kein Programm.",
+      "Mieter bekommen auf Einladung einen eigenen, kleinen Bereich mit E-Mail und Passwort, auf Wunsch mit zweitem Faktor. Sie sehen nur ihr eigenes Mietverhältnis und nur das, was der Vermieter freigibt: Eckdaten, freigegebene Dokumente, ihre Nebenkostenabrechnungen, Ansprechpartner im Haus, abgeschlossene Übergabeprotokolle und – wenn der Vermieter es einschaltet – ihr Mietkonto. Freigeben kann nur ein Mensch in der App, kein Programm.",
     );
     s.bilderReihe(
       [
