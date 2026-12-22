@@ -7,6 +7,43 @@ import type { AbrechnungDaten } from "./dokument-schemata";
 
 export const MELDUNG_HERKUNFT = "Die Herkunft muss ein Dokument dieser Abrechnung sein.";
 
+type Angaben = Pick<
+  AbrechnungDaten["posten"][number],
+  "kostenart" | "umlageschluessel" | "gesamtbetrag" | "anteilZaehler" | "anteilNenner" | "aufteilung" | "zeitZaehler" | "zeitNenner" | "aufteilungVermerk"
+>;
+type AngabenAlt = {
+  kostenart: number | null;
+  umlageschluessel: string | null;
+  gesamtbetragCent: number | null;
+  anteilZaehler: { toString(): string } | null;
+  anteilNenner: { toString(): string } | null;
+  aufteilung: string | null;
+  zeitZaehler: { toString(): string } | null;
+  zeitNenner: { toString(): string } | null;
+  aufteilungVermerk: string | null;
+};
+
+const zahlAus = (d: { toString(): string } | null | undefined) => (d === null || d === undefined ? null : Number(d.toString()));
+
+/**
+ * Paket „nebenkosten“: strukturierte Angaben eines Postens. Fehlt eine Angabe (undefined), bleibt der gespeicherte Wert;
+ * neue Posten ohne Angabe bleiben ohne (ältere Aufrufe und Formulare gelten unverändert).
+ */
+export function angabenAus(p: Angaben, alt: AngabenAlt | null) {
+  const w = <T>(neu: T | null | undefined, vorher: T | null) => (neu === undefined ? vorher : neu);
+  return {
+    kostenart: w(p.kostenart, alt?.kostenart ?? null),
+    umlageschluessel: w(p.umlageschluessel, (alt?.umlageschluessel as Angaben["umlageschluessel"]) ?? null),
+    gesamtbetragCent: w(p.gesamtbetrag, alt?.gesamtbetragCent ?? null),
+    anteilZaehler: w(p.anteilZaehler, zahlAus(alt?.anteilZaehler)),
+    anteilNenner: w(p.anteilNenner, zahlAus(alt?.anteilNenner)),
+    aufteilung: w(p.aufteilung, (alt?.aufteilung as Angaben["aufteilung"]) ?? null),
+    zeitZaehler: w(p.zeitZaehler, zahlAus(alt?.zeitZaehler)),
+    zeitNenner: w(p.zeitNenner, zahlAus(alt?.zeitNenner)),
+    aufteilungVermerk: w(p.aufteilungVermerk, alt?.aufteilungVermerk ?? null),
+  };
+}
+
 /**
  * Gleicht die Posten per Id ab (Entwurf Abschnitt 5, wie Mieter): vorhandene aktualisieren, neue anlegen,
  * entfernte löschen. Die Herkunft (`dokumentId`) bleibt, wenn die Eingabe keine nennt; eine genannte Herkunft
@@ -47,6 +84,7 @@ export async function gleichePostenAb(tx: Tx, abrechnungId: string, eingabe: Abr
         dokumentId,
         steuerermaessigung,
         lohnanteilCent: steuerermaessigung ? lohn : null,
+        ...angabenAus(p, alt),
       },
     };
   });
@@ -59,7 +97,7 @@ export async function gleichePostenAb(tx: Tx, abrechnungId: string, eingabe: Abr
       continue;
     }
     const alt = nachId.get(id)!;
-    const geaendert = (Object.keys(daten) as (keyof typeof daten)[]).some((k) => alt[k] !== daten[k]);
+    const geaendert = (Object.keys(daten) as (keyof typeof daten)[]).some((k) => String(alt[k] ?? "") !== String(daten[k] ?? ""));
     if (geaendert) await tx.abrechnungsposten.update({ where: { id }, data: { ...daten, version: { increment: 1 } } });
   }
   return { anzahl: plan.length, entfernt: entfernt.length };

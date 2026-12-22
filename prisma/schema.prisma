@@ -329,6 +329,7 @@ model Wohnobjekt {
   besichtigungen     Besichtigung[]
   unterlagen         Unterlage[]
   unterlagenHinweise UnterlagenHinweis[]
+  hauskosten         Hauskosten[]
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -409,6 +410,8 @@ model Mietverhaeltnis {
   kontoAnfangssaldoCent        Int       @default(0)
   /// Mietkonto im Mieterbereich sichtbar (nur ein Mensch über die Web-Sitzung)
   mietkontoFuerMieter          Boolean   @default(false)
+  /// Paket „nebenkosten“: Zahl der Bewohner für den Schlüssel „Personen“ (1–99, CHECK; je Abrechnung überschreibbar)
+  personen                     Int?
   version                      Int       @default(1)
   erstelltAm                   DateTime  @default(now())
   geaendertAm                  DateTime  @updatedAt
@@ -438,6 +441,8 @@ enum MietstufeGrund {
   STAFFEL
   MODERNISIERUNG
   SONSTIGES
+  /// Paket „nebenkosten“: neue Vorauszahlung nach einer Betriebskostenabrechnung (§ 560 Abs. 4 BGB)
+  BETRIEBSKOSTEN
 }
 
 /// Mietstufe (Paket „mietkonto“): Kaltmiete und Vorauszahlung gelten ab `gueltigAb` bis zur nächsten Stufe. Die erste
@@ -646,6 +651,11 @@ model Abrechnung {
   /// Paket „mietkonto“: Versand an den Mieter und Fälligkeit des Ergebnisses (leer = Versand + 30 Tage)
   versendetAm           DateTime?         @db.Date
   ergebnisFaelligAm     DateTime?         @db.Date
+  /// Paket „nebenkosten“: Personenzahl für diese Abrechnung (leer = vom Mietverhältnis), Grundlage der Vorauszahlungen
+  /// (leer = ältere Abrechnung, Betrag wie eingetragen) und die aus dem Vorschlag angelegte Mietstufe (ohne FK)
+  personen              Int?
+  vorauszahlungGrundlage VorauszahlungGrundlage?
+  vorauszahlungStufeId  String?
   notiz                 String?
   version               Int               @default(1)
   erstelltAm            DateTime          @default(now())
@@ -666,6 +676,33 @@ model Abrechnung {
   @@index([grundlageId])
   @@index([status])
   @@index([jahr])
+}
+
+/// Umlageschlüssel eines Postens (Paket „nebenkosten“, Regeln in `src/lib/nebenkosten/schluessel.ts`)
+enum Umlageschluessel {
+  WOHNFLAECHE
+  PERSONEN
+  EINHEITEN
+  VERBRAUCH
+  MITEIGENTUM
+  HAUSVERWALTUNG
+  DIREKT
+  ANTEIL
+}
+
+/// Aufteilung bei Mieterwechsel (Paket „nebenkosten“, `src/lib/nebenkosten/verteilung.ts`)
+enum Kostenaufteilung {
+  TAGE
+  ZAEHLER
+  GRADTAGE
+  GANZ
+}
+
+/// Wogegen abgerechnet wird (Paket „nebenkosten“, `src/lib/nebenkosten/ergebnis.ts`)
+enum VorauszahlungGrundlage {
+  SOLL
+  GEZAHLT
+  EIGEN
 }
 
 /// Kennzeichen eines Abrechnungspostens für § 35a EStG (Paket „Häuser“); die App rechnet keine Steuer aus.
@@ -690,6 +727,22 @@ model Abrechnungsposten {
   steuerermaessigung Steuerermaessigung?
   /// davon Arbeits-/Lohnanteil laut Abrechnung (≥ 0, nur mit Kennzeichen; CHECK)
   lohnanteilCent Int?
+  /// Paket „nebenkosten“ (alle optional; ältere Posten bleiben ohne): Kostenart nach § 2 BetrKV (1–17, CHECK),
+  /// Schlüssel, Gesamtbetrag der Abrechnungseinheit, Anteil der Einheit (Zähler/Nenner als Mengen), Aufteilung bei
+  /// Mieterwechsel mit Zeitanteil (Zähler/Nenner: Tage, Gradtag-Einheiten oder Verbrauch) und Vermerk
+  kostenart          Int?
+  umlageschluessel   Umlageschluessel?
+  gesamtbetragCent   Int?
+  anteilZaehler      Decimal?          @db.Decimal(18, 3)
+  anteilNenner       Decimal?          @db.Decimal(18, 3)
+  aufteilung         Kostenaufteilung?
+  zeitZaehler        Decimal?          @db.Decimal(18, 3)
+  zeitNenner         Decimal?          @db.Decimal(18, 3)
+  aufteilungVermerk  String?
+  /// Herkunft: Ausgabe-Buchung (SET NULL), Posten der Hauskosten (SET NULL) oder Posten der Grundlage (ohne FK)
+  buchungId          String?
+  hauskostenpostenId String?
+  grundlagePostenId  String?
   version      Int      @default(1)
   erstelltAm   DateTime @default(now())
   geaendertAm  DateTime @updatedAt
@@ -697,10 +750,62 @@ model Abrechnungsposten {
   abrechnung Abrechnung @relation(fields: [abrechnungId], references: [id], onDelete: Cascade)
   dokument   Dokument?  @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
   grundsteuer Grundsteuer? @relation(fields: [grundsteuerId], references: [id], onDelete: SetNull)
+  buchung     Buchung?     @relation(fields: [buchungId], references: [id], onDelete: SetNull)
+  hauskostenposten Hauskostenposten? @relation(fields: [hauskostenpostenId], references: [id], onDelete: SetNull)
 
   @@index([abrechnungId, reihenfolge])
   @@index([dokumentId])
   @@index([grundsteuerId])
+  @@index([buchungId])
+  @@index([hauskostenpostenId])
+}
+
+/// Kosten eines Wohnobjekts je Jahr (Paket „nebenkosten“, Fall Mehrparteienhaus im Alleineigentum): daraus erzeugt
+/// die App auf Knopfdruck die Nebenkostenabrechnungen aller Mietverhältnisse. Eine je Wohnobjekt und Jahr.
+model Hauskosten {
+  id           String   @id @default(cuid())
+  wohnobjektId String
+  jahr         Int
+  zeitraumVon  DateTime @db.Date
+  zeitraumBis  DateTime @db.Date
+  notiz        String?
+  version      Int      @default(1)
+  erstelltAm   DateTime @default(now())
+  geaendertAm  DateTime @updatedAt
+
+  wohnobjekt Wohnobjekt         @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  posten     Hauskostenposten[]
+
+  @@unique([wohnobjektId, jahr])
+}
+
+/// Posten der Hauskosten: Kostenart (1–17, CHECK), Betrag des ganzen Hauses, Schlüssel; bei VERBRAUCH die Zählerart,
+/// bei DIREKT die Beträge je Einheit (Json { wohnungId: Cent }); beteiligte Einheiten (leer = alle Wohnungen und
+/// Häuser). Herkunft: Ausgabe-Buchung (SET NULL).
+model Hauskostenposten {
+  id                 String              @id @default(cuid())
+  hauskostenId       String
+  kostenart          Int
+  bezeichnung        String
+  betragCent         Int
+  umlageschluessel   Umlageschluessel
+  zaehlerArt         ZaehlerArt?
+  einzelbetraege     Json?
+  einheitIds         String[]
+  buchungId          String?
+  steuerermaessigung Steuerermaessigung?
+  lohnanteilCent     Int?
+  reihenfolge        Int
+  version            Int                 @default(1)
+  erstelltAm         DateTime            @default(now())
+  geaendertAm        DateTime            @updatedAt
+
+  hauskosten        Hauskosten          @relation(fields: [hauskostenId], references: [id], onDelete: Cascade)
+  buchung           Buchung?            @relation(fields: [buchungId], references: [id], onDelete: SetNull)
+  abrechnungsposten Abrechnungsposten[]
+
+  @@index([hauskostenId, reihenfolge])
+  @@index([buchungId])
 }
 
 // ---------------------------------------------------------------------------
@@ -1074,6 +1179,9 @@ model Buchung {
   wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   dokument        Dokument?        @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+  /// Paket „nebenkosten“: Posten, die aus dieser Buchung stammen
+  abrechnungsposten Abrechnungsposten[]
+  hauskostenposten  Hauskostenposten[]
 
   @@index([datum])
   @@index([wohnobjektId, datum])

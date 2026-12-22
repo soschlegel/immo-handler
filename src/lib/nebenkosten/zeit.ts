@@ -111,12 +111,17 @@ export interface Belegung {
  * Beginn sortiert. Überschneidungen (sollte der Dienst verhindern) werden abgeschnitten: Wer früher beginnt, hat Vorrang.
  */
 export function perioden(zeitraum: Zeitraum, mietverhaeltnisse: readonly Belegung[], selbstnutzungen: readonly Belegung[] = []): Periode[] {
-  const belegt = [
-    ...mietverhaeltnisse.map((m) => ({ art: "MIETE" as const, id: m.id, z: schnitt(zeitraum, m) })),
-    ...selbstnutzungen.map((s) => ({ art: "SELBST" as const, id: null, z: schnitt(zeitraum, s) })),
-  ]
-    .filter((b): b is { art: "MIETE" | "SELBST"; id: string | null; z: Zeitraum } => b.z !== null)
-    .sort((a, b) => a.z.von.getTime() - b.z.von.getTime());
+  type Belegt = { art: "MIETE" | "SELBST"; id: string | null; z: Zeitraum };
+  const belegt: Belegt[] = [];
+  for (const m of mietverhaeltnisse) {
+    const z = schnitt(zeitraum, m);
+    if (z) belegt.push({ art: "MIETE", id: m.id, z });
+  }
+  for (const s of selbstnutzungen) {
+    const z = schnitt(zeitraum, s);
+    if (z) belegt.push({ art: "SELBST", id: null, z });
+  }
+  belegt.sort((a, b) => a.z.von.getTime() - b.z.von.getTime());
   const aus: Periode[] = [];
   let naechster = zeitraum.von.getTime();
   const leer = (von: number, bis: number) => {

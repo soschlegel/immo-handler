@@ -115,6 +115,24 @@ const zuPrisma = (d: MietstufeDaten) => ({
   notiz: d.notiz,
 });
 
+/**
+ * Neue Stufe in einer laufenden Transaktion (Prüfung des Datums, Nachführen, AuditLog); Rechte prüft der Aufrufer.
+ * Paket „nebenkosten“: auch für die neue Vorauszahlung aus einer Abrechnung. Doppeltes Datum → Prisma-Fehler (P2002).
+ */
+export async function legeStufeInTx(tx: Tx, akteur: Akteur, mietverhaeltnisId: string, daten: MietstufeDaten) {
+  pruefeDatum(await ladeMv(tx, mietverhaeltnisId), daten.gueltigAb);
+  const stufe = await tx.mietstufe.create({ data: { ...zuPrisma(daten), mietverhaeltnisId } });
+  await fuehreMieteNach(tx, mietverhaeltnisId);
+  await auditEintrag(tx, akteur, "anlegen", "Mietstufe", stufe.id, {
+    mietverhaeltnisId,
+    gueltigAb: formatiereDatum(stufe.gueltigAb),
+    kaltmieteCent: stufe.kaltmieteCent,
+    nebenkostenVorauszahlungCent: stufe.nebenkostenVorauszahlungCent,
+    grund: stufe.grund,
+  });
+  return stufe;
+}
+
 /** Neue Stufe „Miete ändern ab …“ (z. B. Erhöhung). */
 export async function legeMietstufeAn(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
@@ -122,19 +140,7 @@ export async function legeMietstufeAn(akteur: Akteur, mietverhaeltnisId: string,
   nichtNegativ(daten);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
   try {
-    return await db.$transaction(async (tx) => {
-      pruefeDatum(await ladeMv(tx, mietverhaeltnisId), daten.gueltigAb);
-      const stufe = await tx.mietstufe.create({ data: { ...zuPrisma(daten), mietverhaeltnisId } });
-      await fuehreMieteNach(tx, mietverhaeltnisId);
-      await auditEintrag(tx, akteur, "anlegen", "Mietstufe", stufe.id, {
-        mietverhaeltnisId,
-        gueltigAb: formatiereDatum(stufe.gueltigAb),
-        kaltmieteCent: stufe.kaltmieteCent,
-        nebenkostenVorauszahlungCent: stufe.nebenkostenVorauszahlungCent,
-        grund: stufe.grund,
-      });
-      return stufe;
-    });
+    return await db.$transaction((tx) => legeStufeInTx(tx, akteur, mietverhaeltnisId, daten));
   } catch (fehler) {
     if (istDoppelt(fehler)) throw new EingabeFehler({ gueltigAb: MELDUNG_STUFE_DOPPELT });
     throw fehler;

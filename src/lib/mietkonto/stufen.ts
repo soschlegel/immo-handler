@@ -14,7 +14,7 @@
 import { TAG_MS } from "@/lib/datum";
 import { rundeDiv } from "@/lib/kaufrechner/rechnen";
 
-export const MIETSTUFE_GRUENDE = ["VEREINBARUNG", "MIETSPIEGEL", "INDEX", "STAFFEL", "MODERNISIERUNG", "SONSTIGES"] as const;
+export const MIETSTUFE_GRUENDE = ["VEREINBARUNG", "MIETSPIEGEL", "INDEX", "STAFFEL", "MODERNISIERUNG", "SONSTIGES", "BETRIEBSKOSTEN"] as const;
 export type MietstufeGrund = (typeof MIETSTUFE_GRUENDE)[number];
 
 export const MIETSTUFE_GRUND_TEXT: Record<MietstufeGrund, string> = {
@@ -24,6 +24,8 @@ export const MIETSTUFE_GRUND_TEXT: Record<MietstufeGrund, string> = {
   STAFFEL: "Staffelmiete",
   MODERNISIERUNG: "Modernisierung",
   SONSTIGES: "Sonstiges",
+  // Paket „nebenkosten“: neue Vorauszahlung nach einer Betriebskostenabrechnung
+  BETRIEBSKOSTEN: "Betriebskosten",
 };
 
 export function grundText(grund: string): string {

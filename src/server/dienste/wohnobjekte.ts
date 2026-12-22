@@ -250,6 +250,7 @@ export async function loescheWohnobjekt(akteur: Akteur, id: string) {
             aufgaben: true,
             vertraege: true,
             zaehler: true,
+            hauskosten: true,
           },
         },
       },
@@ -266,6 +267,7 @@ export async function loescheWohnobjekt(akteur: Akteur, id: string) {
       [w._count.aufgaben, "Aufgabe", "Aufgaben"],
       [w._count.vertraege, "Vertrag", "Verträge"],
       [w._count.zaehler, "Zähler", "Zähler"],
+      [w._count.hauskosten, "Hauskosten-Aufstellung", "Hauskosten-Aufstellungen"],
     ]);
     // Was per Cascade mitgeht, steht im AuditLog (Zahlen je Art).
     const mitgeloescht = (await zaehleMitgeloescht(tx, id)) ?? [];

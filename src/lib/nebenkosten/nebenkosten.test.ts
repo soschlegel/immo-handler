@@ -369,3 +369,18 @@ describe("Kostenarten und Schlüssel", () => {
     ).toEqual([]);
   });
 });
+
+describe("Posten aus einer Kostenquelle", () => {
+  it("Beispiel im Dateikopf: Versicherung ab Einzug 01.04.", async () => {
+    const { postenFuerMieter } = await import("./posten");
+    const p = perioden(jahr2025, [{ id: "mv", beginn: d("2025-04-01"), ende: null }]);
+    const r = postenFuerMieter(
+      { bezeichnung: "Gebäudeversicherung", kostenart: 13, betragEinheitCent: 48000, gesamtbetragCent: null, anteil: null, umlageschluessel: "DIREKT", aufteilung: null },
+      p,
+      "mv",
+      { zeitraum: jahr2025, kostenart: 13 },
+    );
+    expect(r).toMatchObject({ betragCent: 36164, gesamtbetragCent: 48000, aufteilung: "TAGE", zeit: { zaehler: 275, nenner: 365 }, schluessel: "direkt zugeordnet" });
+    expect(postenFuerMieter({ bezeichnung: "x", kostenart: 13, betragEinheitCent: 1, gesamtbetragCent: null, anteil: null, umlageschluessel: "DIREKT", aufteilung: null }, p, "anderes", { zeitraum: jahr2025, kostenart: 13 })).toBeNull();
+  });
+});

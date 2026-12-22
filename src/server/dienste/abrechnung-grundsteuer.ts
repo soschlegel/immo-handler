@@ -57,6 +57,12 @@ async function ermittle(tx: Tx | typeof db, abrechnungId: string) {
   if (!g) return { a, vorschlag: null };
   const anteil = grundsteuerAnteil(g.betragCent, g.jahr, { von: a.zeitraumVon, bis: a.zeitraumBis });
   if (!anteil) return { a, vorschlag: null };
+  // Paket „nebenkosten“: Kommt die Grundsteuer schon aus einer anderen Quelle (Buchung, Hauskosten, Hausgeldabrechnung),
+  // wird sie nicht noch einmal angeboten (sonst stünde sie doppelt in der Summe).
+  const andereQuelle = await tx.abrechnungsposten.count({
+    where: { abrechnungId, kostenart: 1, OR: [{ buchungId: { not: null } }, { hauskostenpostenId: { not: null } }, { grundlagePostenId: { not: null } }] },
+  });
+  if (andereQuelle > 0) return { a, vorschlag: null };
   const herkunft = await tx.abrechnungsposten.findFirst({
     where: { abrechnungId, grundsteuerId: g.id },
     select: { id: true, betragCent: true, bezeichnung: true },
@@ -67,7 +73,7 @@ async function ermittle(tx: Tx | typeof db, abrechnungId: string) {
     ? null
     : ((
         await tx.abrechnungsposten.findMany({
-          where: { abrechnungId, grundsteuerId: null },
+          where: { abrechnungId, grundsteuerId: null, buchungId: null, hauskostenpostenId: null, grundlagePostenId: null },
           select: { id: true, betragCent: true, bezeichnung: true },
           orderBy: { reihenfolge: "asc" },
         })

@@ -11,7 +11,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt, verlangeZusatzrecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { gleichePostenAb, MELDUNG_HERKUNFT } from "./abrechnungs-posten";
+import { angabenAus, gleichePostenAb, MELDUNG_HERKUNFT } from "./abrechnungs-posten";
 import { ABRECHNUNGS_ARTEN, ABRECHNUNGS_STATUS, abrechnungSchema, statusSchema, type AbrechnungDaten } from "./dokument-schemata";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
@@ -219,6 +219,7 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     reihenfolge: i,
     steuerermaessigung: p.steuerermaessigung ?? null,
     lohnanteilCent: p.steuerermaessigung ? (p.lohnanteil ?? null) : null,
+    ...angabenAus(p, null),
   }));
   // CO2: eingegebener Anteil hat Vorrang, sonst Kosten × Prozent.
   const co2AnteilVermieterCent = d.co2Anteil ?? co2AnteilVorschlag(d.co2Kosten, d.co2AnteilProzent);
@@ -250,6 +251,9 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     co2AnteilVermieterProzent: d.co2AnteilProzent,
     co2AnteilVermieterCent,
     ...betraege,
+    // Paket „nebenkosten“: fehlt = bleibt
+    ...(d.personen !== undefined ? { personen: d.personen } : {}),
+    ...(d.vorauszahlungGrundlage !== undefined ? { vorauszahlungGrundlage: d.vorauszahlungGrundlage } : {}),
   };
   return { felder, posten };
 }

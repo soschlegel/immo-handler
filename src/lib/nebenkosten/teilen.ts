@@ -13,25 +13,30 @@
 
 import { teileCent } from "@/lib/eigentum";
 
+// BigInt ohne Literal-Schreibweise (Ziel der Typprüfung unter ES2020).
+const NULL = BigInt(0);
+const EINS = BigInt(1);
+const ZWEI = BigInt(2);
+
 function ggt(a: number, b: number): number {
   while (b) [a, b] = [b, a % b];
   return a;
 }
 
 function teileBig(betragCent: number, gewichte: readonly number[]): number[] {
-  const summe = gewichte.reduce((s, g) => s + BigInt(g), 0n);
+  const summe = gewichte.reduce((s, g) => s + BigInt(g), NULL);
   const vorzeichen = betragCent < 0 ? -1 : 1;
   const betrag = BigInt(Math.abs(betragCent));
   const teile = gewichte.map((g, i) => {
     const p = betrag * BigInt(g);
     return { i, cent: p / summe, rest: p % summe };
   });
-  let offen = betrag - teile.reduce((s, t) => s + t.cent, 0n);
+  let offen = betrag - teile.reduce((s, t) => s + t.cent, NULL);
   const reihenfolge = [...teile].sort((a, b) => (b.rest > a.rest ? 1 : b.rest < a.rest ? -1 : a.i - b.i));
   for (const t of reihenfolge) {
-    if (offen <= 0n) break;
-    t.cent += 1n;
-    offen -= 1n;
+    if (offen <= NULL) break;
+    t.cent += EINS;
+    offen -= EINS;
   }
   return teile.map((t) => vorzeichen * Number(t.cent));
 }
@@ -58,9 +63,9 @@ export function anteilCent(betragCent: number, zaehler: number, nenner: number):
   if (nenner <= 0) throw new RangeError("Nenner muss größer 0 sein.");
   const p = BigInt(betragCent) * BigInt(zaehler);
   const n = BigInt(nenner);
-  const negativ = p < 0n;
+  const negativ = p < NULL;
   const abs = negativ ? -p : p;
   let q = abs / n;
-  if ((abs % n) * 2n >= n) q += 1n;
+  if ((abs % n) * ZWEI >= n) q += EINS;
   return Number(negativ ? -q : q);
 }

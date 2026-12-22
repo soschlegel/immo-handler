@@ -1,0 +1,163 @@
+// Stand der Nebenkostenabrechnung für den geführten Weg (Paket „nebenkosten“): Aufstellung, Zeiträume, Kostenvorschläge,
+// Abweichungen, Vorauszahlungen, neue Vorauszahlung, Frist und Hinweise. Nur lesen.
+
+import { co2AnteilWirksam } from "@/lib/abrechnung";
+import { formatiereDatum } from "@/lib/datum";
+import { aufstellung } from "@/lib/nebenkosten/aufstellung";
+import { neueVorauszahlung, zeitraumZuLang } from "@/lib/nebenkosten/ergebnis";
+import { istHeizOderWarmwasser, KOSTENART_SONSTIGE } from "@/lib/nebenkosten/kostenarten";
+import { tage } from "@/lib/nebenkosten/zeit";
+import { RegelFehler } from "@/server/access/fehler";
+import { verlangeLesen } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { verlangeOrt } from "@/server/access/sicht";
+import { db, type Tx } from "@/server/db";
+import { kostenBuchungen, ladeNebenkostenKontext, type NebenkostenKontext } from "./nebenkosten-kontext";
+import { abweichungen, buchungQuelle, grundlageQuelle, mieterTeil, planeVerteilung } from "./nebenkosten-plan";
+import { MELDUNG_NUR_NEBENKOSTEN, UNBEKANNT } from "./nebenkosten-gemeinsam";
+
+// ---------------------------------------------------------------------------------------------------------------
+// Lesen: Stand für den geführten Weg
+// ---------------------------------------------------------------------------------------------------------------
+
+export type HinweisTon = "warnung" | "info" | "fehler";
+export interface Hinweis {
+  ton: HinweisTon;
+  text: string;
+}
+
+/** Kostenvorschläge (Grundlage und Buchungen), noch nicht übernommen oder als gleichartig erkannt. */
+export async function kostenVorschlaege(client: Tx | typeof db, k: NebenkostenKontext) {
+  const posten = k.a.posten;
+  const grundlage = (k.a.grundlage?.posten ?? [])
+    .filter((g) => g.umlagefaehig && !posten.some((p) => p.grundlagePostenId === g.id))
+    .map((g) => {
+      const q = grundlageQuelle(g);
+      const gleich = posten.find((p) => !p.grundlagePostenId && p.bezeichnung.trim().toLowerCase() === g.bezeichnung.trim().toLowerCase());
+      return { id: g.id, bezeichnung: g.bezeichnung, betragCent: g.betragCent, kostenart: q.kostenart, anteilCent: mieterTeil(k, q)?.betragCent ?? null, gleicherPostenId: gleich?.id ?? null };
+    });
+  const orte = k.fall === "MEHRPARTEIEN" ? { wohnungId: k.a.wohnungId } : { wohnungId: k.a.wohnungId, wohnobjektId: k.a.wohnung.wohnobjekt.id };
+  const verknuepft = new Set(posten.map((p) => p.buchungId).filter(Boolean));
+  const buchungen = (await kostenBuchungen(client, orte, k.kostenzeitraum))
+    .filter((b) => !verknuepft.has(b.id))
+    .map((b) => {
+      // Gleichartiger Posten ohne Herkunft (z. B. Grundsteuer aus der Grundsteuer der Einheit): verknüpfen statt verdoppeln.
+      const gleich = b.kostenart
+        ? posten.find((p) => !p.buchungId && !p.hauskostenpostenId && (p.kostenart === b.kostenart || (b.kostenart === 1 && p.grundsteuerId)))
+        : null;
+      return { ...b, anteilCent: mieterTeil(k, buchungQuelle(b, b.kostenart))?.betragCent ?? null, gleicherPostenId: gleich?.id ?? null };
+    });
+  return { grundlage, buchungen };
+}
+
+function hinweiseZu(k: NebenkostenKontext): Hinweis[] {
+  const h: Hinweis[] = [];
+  const w = k.a.wohnung;
+  if (k.frist.ampel !== "gruen" && k.a.status !== "VERSENDET" && k.a.status !== "ERLEDIGT") {
+    h.push({
+      ton: k.frist.ampel === "rot" ? "fehler" : "warnung",
+      text:
+        k.frist.ampel === "rot"
+          ? `Die Frist zur Abrechnung lief am ${formatiereDatum(k.frist.frist)} ab (§ 556 Abs. 3 BGB). Eine Nachforderung ist in der Regel ausgeschlossen.`
+          : `Die Abrechnung muss bis ${formatiereDatum(k.frist.frist)} beim Mieter sein (noch ${k.frist.tageBis} Tage).`,
+    });
+  }
+  if (zeitraumZuLang(k.kostenzeitraum.von, k.kostenzeitraum.bis)) h.push({ ton: "fehler", text: "Der Abrechnungszeitraum ist länger als zwölf Monate; abzurechnen ist jährlich." });
+  if (w.art !== "STELLPLATZ" && !w.wohnflaecheQm) h.push({ ton: "warnung", text: "Für diese Einheit ist keine Wohnfläche eingetragen." });
+  if (k.fall === "WEG" && !k.a.grundlage) h.push({ ton: "warnung", text: `Für ${k.a.jahr} ist keine Hausgeldabrechnung dieser Wohnung erfasst. Sie ist die Grundlage im Fall einer Eigentumswohnung.` });
+  if (k.fall === "MEHRPARTEIEN" && !k.hauskosten) h.push({ ton: "warnung", text: `Für ${k.a.jahr} sind am Wohnobjekt keine Hauskosten erfasst.` });
+  const wechsel = k.zeitraeume.length > 1;
+  for (const p of k.a.posten) {
+    if (p.kostenart === KOSTENART_SONSTIGE && (!p.bezeichnung.trim() || /^sonstige/i.test(p.bezeichnung.trim()))) {
+      h.push({ ton: "warnung", text: `Posten „${p.bezeichnung}“: Bei Kostenart 17 müssen die Kosten genau bezeichnet sein.` });
+    }
+    if (wechsel && p.aufteilungVermerk && p.aufteilung !== "ZAEHLER") {
+      h.push({ ton: "warnung", text: `${p.bezeichnung}: ${p.aufteilungVermerk}. Der Vermerk steht im Schreiben.` });
+    }
+  }
+  if (wechsel && k.zaehler.length === 0 && k.a.posten.some((p) => istHeizOderWarmwasser(p.kostenart) || p.kostenart === 2 || p.kostenart === 3)) {
+    h.push({ ton: "warnung", text: "An der Einheit sind keine Zähler erfasst; verbrauchsabhängige Kosten werden ersatzweise nach Gradtagen bzw. Tagen geteilt." });
+  }
+  if (k.fall === "MEHRPARTEIEN" && k.a.posten.some((p) => istHeizOderWarmwasser(p.kostenart)) && !k.a.messdienst) {
+    h.push({ ton: "info", text: "Heizkosten im Mehrparteienhaus: Bitte die Abrechnung des Messdienstes zugrunde legen (Feld „Messdienst“); die App verteilt Heizkosten eines Hauses nicht selbst." });
+  }
+  if (k.personen === null && k.a.posten.some((p) => p.umlageschluessel === "PERSONEN")) {
+    h.push({ ton: "warnung", text: "Für den Schlüssel „Personen“ fehlt die Personenzahl am Mietverhältnis (mit 1 gerechnet)." });
+  }
+  return h;
+}
+
+/** Alles für den geführten Weg und die Ansicht der Abrechnung. */
+export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string) {
+  verlangeLesen(akteur);
+  await verlangeOrt(akteur, { abrechnungId }, "lesen", UNBEKANNT);
+  const k = await ladeNebenkostenKontext(db, abrechnungId);
+  if (k.a.art !== "NEBENKOSTEN" || !k.a.mietverhaeltnisId) throw new RegelFehler(MELDUNG_NUR_NEBENKOSTEN);
+  const [vorschlaege, plan] = await Promise.all([kostenVorschlaege(db, k), planeVerteilung(db, k)]);
+  const zeilen = aufstellung(
+    k.a.posten.map((p) => ({
+      ...p,
+      anteil: p.anteilZaehler !== null && p.anteilNenner !== null ? { zaehler: Number(p.anteilZaehler), nenner: Number(p.anteilNenner) } : null,
+      zeit: p.zeitZaehler !== null && p.zeitNenner !== null ? { zaehler: Number(p.zeitZaehler), nenner: Number(p.zeitNenner) } : null,
+    })),
+  );
+  const mietzeitTage = k.mietzeit ? tage(k.mietzeit) : 0;
+  const co2 = co2AnteilWirksam({ ...k.a, co2AnteilVermieterProzent: k.a.co2AnteilVermieterProzent?.toString() ?? null }) ?? 0;
+  const kostenMieter = (k.a.umlagefaehigCent ?? 0) - co2;
+  const stufe = k.a.vorauszahlungStufeId ? await db.mietstufe.findUnique({ where: { id: k.a.vorauszahlungStufeId }, select: { id: true, gueltigAb: true, nebenkostenVorauszahlungCent: true } }) : null;
+  return {
+    abrechnung: {
+      id: k.a.id,
+      version: k.a.version,
+      jahr: k.a.jahr,
+      status: k.a.status,
+      zeitraumVon: k.a.zeitraumVon,
+      zeitraumBis: k.a.zeitraumBis,
+      umlagefaehigCent: k.a.umlagefaehigCent,
+      nichtUmlagefaehigCent: k.a.nichtUmlagefaehigCent,
+      vorauszahlungenCent: k.a.vorauszahlungenCent,
+      vorauszahlungGrundlage: k.a.vorauszahlungGrundlage,
+      ergebnisCent: k.a.ergebnisCent,
+      co2KostenCent: k.a.co2KostenCent,
+      co2AnteilVermieterCent: co2 || null,
+      personen: k.a.personen,
+      grundlage: k.a.grundlage ? { id: k.a.grundlage.id, jahr: k.a.grundlage.jahr } : null,
+    },
+    mietverhaeltnis: k.a.mietverhaeltnis
+      ? { id: k.a.mietverhaeltnis.id, mieter: k.a.mietverhaeltnis.mieter.map((m) => m.name), personen: k.a.mietverhaeltnis.personen, beginn: k.a.mietverhaeltnis.beginn, ende: k.a.mietverhaeltnis.ende }
+      : null,
+    wohnung: { id: k.a.wohnung.id, bezeichnung: k.a.wohnung.bezeichnung, art: k.a.wohnung.art, wohnobjekt: k.a.wohnung.wohnobjekt },
+    fall: k.fall,
+    kostenzeitraum: k.kostenzeitraum,
+    mietzeit: k.mietzeit,
+    mietzeitTage,
+    zeitraeume: k.zeitraeume.map((p) => ({
+      ...p,
+      mieter: k.a.wohnung.mietverhaeltnisse.find((m) => m.id === p.mietverhaeltnisId)?.mieter.map((x) => x.name) ?? [],
+    })),
+    hauskosten: k.hauskosten,
+    posten: k.a.posten.map((p, i) => ({
+      id: p.id,
+      bezeichnung: p.bezeichnung,
+      betragCent: p.betragCent,
+      umlagefaehig: p.umlagefaehig,
+      kostenart: p.kostenart,
+      umlageschluessel: p.umlageschluessel,
+      gesamtbetragCent: p.gesamtbetragCent,
+      anteilZaehler: p.anteilZaehler === null ? null : Number(p.anteilZaehler),
+      anteilNenner: p.anteilNenner === null ? null : Number(p.anteilNenner),
+      aufteilung: p.aufteilung,
+      herkunft: p.grundlagePostenId ? "Hausgeldabrechnung" : p.buchungId ? "Buchung" : p.hauskostenpostenId ? "Hauskosten" : p.grundsteuerId ? "Grundsteuer" : p.dokumentId ? "KI-Vorschlag" : null,
+      zeile: p.umlagefaehig ? zeilen[k.a.posten.filter((x, j) => x.umlagefaehig && j < i).length] : null,
+    })),
+    vorschlaege,
+    abweichungen: abweichungen(k, plan).map((x) => ({ postenId: x.postenId, bezeichnung: x.daten.bezeichnung, bisherCent: x.bisherCent, neuCent: x.daten.betragCent })),
+    vorauszahlung: k.vorauszahlung,
+    neueVorauszahlung: neueVorauszahlung(kostenMieter, mietzeitTage, k.kostenzeitraum.bis.getUTCFullYear()),
+    neueVorauszahlungStufe: stufe,
+    frist: k.frist,
+    hinweise: hinweiseZu(k),
+  };
+}
+
+export type NebenkostenStand = Awaited<ReturnType<typeof holeNebenkostenStand>>;
