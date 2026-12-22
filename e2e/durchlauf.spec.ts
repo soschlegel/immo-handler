@@ -4,9 +4,11 @@
 // abschließen, Exposé (Foto, Angaben, Energieausweis, PDF), Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als
 // selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Belege nach Jahr (Mappe, Sicht, ZIP), lange
 // Buchungsbeschreibung auf- und zuklappen (390 px), Kandidat aus Exposé mit Vorschlag und Vergleichsmiete, Einladungslink für den Mieter, Anmeldung als
-// Mieter und Mieteransicht.
+// Mieter und Mieteransicht, Erinnerungen (Glocke, „Was steht an“, gelesen, Gerät mit nachgestelltem Abonnement, erledigte
+// Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise).
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
+import { execFileSync } from "node:child_process";
 import type { Locator, Page } from "@playwright/test";
 import { beobachte, expect, test } from "./fixtures";
 
@@ -846,4 +848,102 @@ test("Admin richtet eine Person mit eingeschränkter Sicht ein; sie sieht nur ih
   await person.goto("/konto");
   await expect(person.getByText(/Sie sehen 1 Objekt/)).toBeVisible();
   await kontext.close();
+});
+
+// Paket „erinnerungen“: Abgleich wie der Job im Worker, ohne Mitteilungen (der Worker läuft im Durchlauf nicht).
+function erinnerungslauf() {
+  execFileSync(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/erinnerungen-lauf.ts"], { stdio: "pipe", timeout: 120_000 });
+}
+
+/** Nachgestellter Push-Dienst im Browser: Service Worker, PushManager und Erlaubnis (nichts geht an einen echten Dienst). */
+async function nachgestelltesAbonnement(page: Page) {
+  await page.addInitScript(() => {
+    const b64 = (n: number, erstes?: number) => {
+      const z = new Uint8Array(n).map((_, i) => (i === 0 && erstes !== undefined ? erstes : (i * 7 + 3) % 256));
+      return btoa(String.fromCharCode(...z)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    };
+    let abo: unknown = null;
+    const neu = () => {
+      const endpoint = "https://fcm.googleapis.com/fcm/send/e2e-nachgestellt";
+      const a = {
+        endpoint,
+        options: { applicationServerKey: null },
+        toJSON: () => ({ endpoint, keys: { p256dh: b64(65, 4), auth: b64(16) } }),
+        unsubscribe: async () => {
+          abo = null;
+          return true;
+        },
+      };
+      return a;
+    };
+    const registrierung = { pushManager: { getSubscription: async () => abo, subscribe: async () => (abo = neu()) } };
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration: async () => registrierung } });
+    let erlaubnis = "default";
+    class NachgestellteMitteilung {
+      static get permission() {
+        return erlaubnis;
+      }
+      static async requestPermission() {
+        erlaubnis = "granted";
+        return erlaubnis;
+      }
+    }
+    Object.defineProperty(window, "Notification", { configurable: true, value: NachgestellteMitteilung });
+    if (!("PushManager" in window)) Object.defineProperty(window, "PushManager", { configurable: true, value: class {} });
+  });
+}
+
+test("Erinnerungen: Glocke mit Zähler, „Was steht an“, gelesen, Gerät anmelden; erledigte Aufgabe verschwindet; eingeschränkte Person sieht nur ihre Hinweise", async ({ page, browser, baseURL }) => {
+  const titel = `Durchlauf-Erinnerung ${lauf}`;
+  const gestern = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10);
+  await alsAdmin(page);
+  await page.goto(`${wohnungPfad}?reiter=aufgaben`);
+  await page.getByRole("button", { name: "Aufgabe anlegen" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Aufgabe anlegen" });
+  await feld(dialog, "Titel").fill(titel);
+  await feld(dialog, "Fällig am").fill(gestern);
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  erinnerungslauf();
+  await page.goto("/");
+  const glocke = page.locator('a[href="/was-steht-an"]').filter({ has: page.locator("[data-zaehler]") }).first();
+  await expect(glocke).toBeVisible();
+  await glocke.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
+  const eintrag = page.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel });
+  await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", `${wohnungPfad}?reiter=aufgaben`);
+  await eintrag.getByRole("button", { name: "Gelesen" }).click();
+  await expect(eintrag.getByRole("button", { name: "Gelesen" })).toHaveCount(0);
+
+  // Mitteilungen auf diesem Gerät mit nachgestelltem Abonnement: anmelden, in der Liste sehen, wieder ausschalten.
+  await nachgestelltesAbonnement(page);
+  await page.goto("/einstellungen/erinnerungen");
+  await page.getByRole("button", { name: "Auf diesem Gerät einschalten" }).click();
+  await expect(page.getByText("dieses Gerät", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-geraete-zustand=an]")).toBeVisible();
+  await page.getByRole("button", { name: "Auf diesem Gerät ausschalten" }).click();
+  await expect(page.getByText("Noch kein Gerät.")).toBeVisible();
+
+  // Die eingeschränkte Person (aus dem Schritt davor) sieht den Hinweis zu ihrem Objekt, nichts Fremdes.
+  const kontext = await browser.newContext({ baseURL });
+  const person = await kontext.newPage();
+  await person.goto("/anmelden");
+  await person.getByLabel("Test-Adresse").fill(`eva-${lauf}@example.com`);
+  await person.getByRole("button", { name: "Als Testperson anmelden" }).click();
+  await expect(person).toHaveURL((u) => u.pathname === "/");
+  await person.goto("/was-steht-an");
+  await expect(person.getByText(titel)).toBeVisible();
+  await expect(person.getByText(hausName)).toHaveCount(0);
+  await expect(person.getByText(/Lindenhof|Musterstraße/)).toHaveCount(0);
+  await kontext.close();
+
+  // Aufgabe erledigen → nach dem nächsten Lauf ist der Hinweis weg.
+  await page.goto(`${wohnungPfad}?reiter=aufgaben`);
+  await page.getByLabel(`Status von „${titel}“`).selectOption("ERLEDIGT");
+  await expect(page.getByLabel(`Status von „${titel}“`)).toHaveCount(0);
+  erinnerungslauf();
+  await page.goto("/was-steht-an");
+  await expect(page.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
+  await expect(page.getByText(titel)).toHaveCount(0);
 });
