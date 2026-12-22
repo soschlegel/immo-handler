@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (hinweise)
+## 0.2.54 – 22.12.2026
 
 - **Bitte prüfen gebündelt:** Gleichartige Hinweise im Steuer-Report stehen je Art in einer Zeile, z. B. „9 vermietete Einheiten ohne Abschreibung“ mit der Fundstelle einmal und den Einheiten aufklappbar als Links direkt zum Abschnitt „Abschreibung (Gebäude)“. Hinweise mit eigener Aktion (Wirtschaftsplan, „Rest in diesem Jahr ansetzen“) bleiben je Einheit einzeln. Die Überschrift zählt Fälle, nicht Zeilen: „Bitte prüfen (12 Fälle)“.
 - **Bewusst ohne Abschreibung** an der Einheit (Abschnitt „Abschreibung (Gebäude)“, optional mit kurzem Grund) oder direkt aus dem Report („Bewusst ohne“ je Einheit): Für die Einheit entfällt der Hinweis „keine Abschreibung erfasst“, am Abschnitt steht der Vermerk. Das Anlegen einer Abschreibungsreihe an der Einheit oder am Objekt setzt ihn zurück (mit Hinweis im Dialog); solange eine Reihe besteht, lässt er sich nicht setzen. Beispieldaten: TG-Stellplatz 7 und Garage 1.
