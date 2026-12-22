@@ -33,6 +33,12 @@ export default async function MeinHilfeSeite() {
             und sind als Bild gespeichert.
           </p>
           <p>
+            <strong>Mietkonto:</strong> Hat Ihre Vermieterin oder Ihr Vermieter es freigegeben, sehen Sie unter
+            „Mietkonto“ je Monat die fällige Miete, was davon gezahlt ist, und den Kontostand (im Minus: noch zu zahlen,
+            im Plus: Guthaben). Die Miete ist zum dritten Werktag des Monats fällig. Zahlungen erscheinen, sobald sie
+            eingetragen sind; sie werden mit dem ältesten offenen Monat verrechnet.
+          </p>
+          <p>
             <strong>Passwort vergessen?</strong> Bitten Sie Ihre Vermieterin oder Ihren Vermieter um einen neuen Link.
             Ihr Passwort ändern Sie unter <strong>Konto</strong>; dort können Sie auch einen zweiten Faktor (Code aus
             einer Authenticator-App) einrichten.

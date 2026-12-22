@@ -37,7 +37,9 @@ import { kiVorschlaegeFuerAbrechnung } from "@/server/dienste/abrechnung-ki";
 import { abrechnungsAuswahl, holeAbrechnung } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { kiVerfuegbar as kiVerfuegbarPruefen } from "@/server/ki/aufruf";
-import { aendereAbrechnungAktion, loescheAbrechnungAktion, setzeStatusAktion } from "../aktionen";
+import { aendereAbrechnungAktion, loescheAbrechnungAktion, setzeStatusAktion, setzeVersandAktion } from "../aktionen";
+import { datumZuEingabe, plusTage } from "@/lib/datum";
+import { euroText } from "@/lib/geld";
 
 export const metadata: Metadata = { title: "Abrechnung" };
 
@@ -55,6 +57,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
   ]);
   const versteckt = { id: a.id, baseVersion: String(a.version) };
   const status = STATUS[a.status];
+  const versandt = a.art === "NEBENKOSTEN" && (a.status === "VERSENDET" || a.status === "ERLEDIGT");
   const mieter = a.mietverhaeltnis?.mieter.map((m) => m.name).join(", ");
 
   let bearbeiten = null;
@@ -165,6 +168,52 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                           </span>
                         )),
                         breit: true,
+                      },
+                    ]
+                  : []),
+                // Paket „mietkonto“: Soll der Vorauszahlungen aus den Mietstufen und tatsächlich Gezahltes (nur Information)
+                ...(a.mietverhaeltnis
+                  ? [
+                      {
+                        titel: "Vorauszahlungen laut Miete",
+                        wert: euroText(vorauszahlungenVorschlag(a.mietverhaeltnis, { von: a.zeitraumVon, bis: a.zeitraumBis })),
+                      },
+                      {
+                        titel: "Vorauszahlungen gezahlt",
+                        wert: a.vorauszahlungenGezahltCent === null ? null : `${euroText(a.vorauszahlungenGezahltCent)} (Buchungen im Zeitraum)`,
+                      },
+                    ]
+                  : []),
+                ...(versandt
+                  ? [
+                      {
+                        titel: "Versendet am",
+                        wert: (
+                          <span className="flex flex-wrap items-center gap-2">
+                            {formatiereDatum(a.versendetAm)}
+                            {schreiben && (
+                              <FormularDialog
+                                knopf="Versand und Fälligkeit ändern"
+                                nurIcon
+                                icon="stift"
+                                knopfVariante="geist"
+                                titel="Versand und Fälligkeit"
+                                beschreibung="Ab dem Versand steht das Ergebnis im Mietkonto: eine Nachzahlung als Forderung, ein Guthaben als Gutschrift. Ohne eigenes Datum fällig 30 Tage nach dem Versand."
+                                aktion={setzeVersandAktion}
+                                felder={[
+                                  { name: "versendetAm", beschriftung: "Versendet am", typ: "datum", pflicht: true },
+                                  { name: "ergebnisFaelligAm", beschriftung: "Fällig am", typ: "datum", hinweis: "Leer = 30 Tage nach dem Versand." },
+                                ]}
+                                werte={{ versendetAm: datumZuEingabe(a.versendetAm), ergebnisFaelligAm: datumZuEingabe(a.ergebnisFaelligAm) }}
+                                versteckt={versteckt}
+                              />
+                            )}
+                          </span>
+                        ),
+                      },
+                      {
+                        titel: "Ergebnis fällig am",
+                        wert: formatiereDatum(a.ergebnisFaelligAm ?? (a.versendetAm ? plusTage(a.versendetAm, 30) : null)),
                       },
                     ]
                   : []),

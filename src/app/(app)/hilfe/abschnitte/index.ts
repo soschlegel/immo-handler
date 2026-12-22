@@ -22,6 +22,7 @@ import { KiEinrichten } from "./ki-einrichten";
 import { Kontakte } from "./kontakte";
 import { Kurzanleitung } from "./kurzanleitung";
 import { MieterZugang } from "./mieter-zugang";
+import { MieteMietkonto } from "./miete-mietkonto";
 import { Mietvertrag } from "./mietvertrag";
 import { Personen } from "./personen";
 import { Rechtliches } from "./rechtliches";
@@ -49,6 +50,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   ExposeVergleichsmiete,
   SanierungBesichtigung,
   AufgabenVertraege,
+  MieteMietkonto,
   MieterZugang,
   ZaehlerUebergabe,
   Mietvertrag,

@@ -28,10 +28,16 @@ export async function FinanzenAmOrt({
   ort,
   nurWennVorhanden = false,
   rechte: rechteVorab,
+  rechnerHref,
 }: {
   akteur: Akteur;
   ort: FinanzOrt;
   nurWennVorhanden?: boolean;
+  /**
+   * Paket „mietkonto“ (Entscheidung des Eigentümers): Link „Finanzierung durchrechnen“ zum Kaufrechner, z. B. für eine
+   * Anschlussfinanzierung am Wohnobjekt im Bestand, auch ohne gespeichertes Szenario.
+   */
+  rechnerHref?: string;
   /** Rechte am Ort, wenn die Seite sie schon kennt (spart die Abfrage). */
   rechte?: OrtRechte;
 }) {
@@ -76,13 +82,20 @@ export async function FinanzenAmOrt({
     />
   ) : null;
 
+  const rechnerLink = rechnerHref ? (
+    <Link href={rechnerHref} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+      Finanzierung durchrechnen
+    </Link>
+  ) : null;
+
   if (nurWennVorhanden && leer) {
-    if (!schreiben) return null;
+    if (!schreiben) return rechnerLink && <div className="text-sm">{rechnerLink}</div>;
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm text-gedaempft">
         <span className="mr-1">Finanzen am Objekt (z. B. Gebäudeversicherung):</span>
         {darlehenAnlegen}
         {buchungAnlegen}
+        {rechnerLink}
       </div>
     );
   }
@@ -101,7 +114,10 @@ export async function FinanzenAmOrt({
           <h3 id={`darlehen-${ort.id}`} className="text-sm font-semibold tracking-tight">
             Darlehen
           </h3>
-          {darlehenAnlegen}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {rechnerLink}
+            {darlehenAnlegen}
+          </div>
         </div>
         <DarlehenListe darlehen={darlehen} heute={heute} schreiben={schreiben} loeschen={loeschen} />
       </section>

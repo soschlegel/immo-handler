@@ -5,6 +5,7 @@ import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { uebernimmGrundsteuer } from "@/server/dienste/abrechnung-grundsteuer";
+import { setzeAbrechnungsVersand } from "@/server/dienste/abrechnung-versand";
 import { uebernimmKiVorschlag } from "@/server/dienste/abrechnung-ki";
 import {
   aendereAbrechnung,
@@ -31,6 +32,13 @@ export async function setzeStatusAktion(_: AktionsErgebnis, daten: FormData): Pr
     await fuehreAus((akteur) =>
       setzeAbrechnungsStatus(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten)),
     ),
+  );
+}
+
+/** Paket „mietkonto“: Versanddatum und Fälligkeit des Ergebnisses. */
+export async function setzeVersandAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(
+    await fuehreAus((akteur) => setzeAbrechnungsVersand(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))),
   );
 }
 

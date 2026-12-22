@@ -45,6 +45,8 @@ const MV_AUSWAHL = {
   kaltmieteCent: true,
   nebenkostenVorauszahlungCent: true,
   kautionCent: true,
+  // Paket „mietkonto“: der Vertrag gilt ab Mietbeginn – Vorbelegung aus der ersten Mietstufe, nicht der heutigen.
+  mietstufen: { select: { kaltmieteCent: true, nebenkostenVorauszahlungCent: true }, orderBy: { gueltigAb: "asc" }, take: 1 },
   mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
   wohnung: {
     select: {
@@ -156,7 +158,7 @@ export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisI
         wegNummer: mv.wohnung.wegNummer,
         miteigentumsanteil: mv.wohnung.miteigentumsanteil,
       },
-      mietverhaeltnis: mv,
+      mietverhaeltnis: { ...mv, ...(mv.mietstufen[0] ?? {}) },
       mieter: mv.mieter,
     });
     const e = await tx.mietvertragsentwurf.create({

@@ -33,10 +33,13 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { abrechnungsjahrVorschlag } from "@/lib/abrechnung";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { centZuEingabe, formatiereEuro } from "@/lib/geld";
-import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
-import { buchungsOptionen } from "@/components/finanzen/felder";
-import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
-import { legeBuchungAnAktion } from "../../finanzen/aktionen";
+import { MIETZAHLUNG_FELDER } from "@/components/mietkonto/felder";
+import { MietkontoBereich } from "@/components/mietkonto/mietkonto-bereich";
+import { MietstufenKarte } from "@/components/mietkonto/mietstufen-karte";
+import { datumZuEingabe } from "@/lib/datum";
+import { stufeAm } from "@/lib/mietkonto/stufen";
+import { holeMietkonto } from "@/server/dienste/mietkonto";
+import { erfasseMietzahlungAktion } from "../mietkonto-aktionen";
 import { istAktuell } from "@/lib/zeitraum";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -62,8 +65,10 @@ export const metadata: Metadata = { title: "Mietverhältnis" };
 
 export default async function MietverhaeltnisSeite({
   params,
+  searchParams,
 }: PageProps<"/mietverhaeltnisse/[id]">) {
   const { id } = await params;
+  const kontoSeite = Number((await searchParams).konto) || 1;
   const akteur = await akteurFuerSeite();
   const mv = await oder404(holeMietverhaeltnis(akteur, id));
   const rechte = await rechteAmOrt(akteur, { mietverhaeltnisId: mv.id });
@@ -73,7 +78,7 @@ export default async function MietverhaeltnisSeite({
   const versteckt = { id: mv.id, baseVersion: String(mv.version) };
   const warmmiete = mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0);
   const zeitraum = zeitraumText(mv.beginn, mv.ende);
-  const [abrechnungen, dokumente, auswahl, emails, zugaenge, mietvertraege, finanzen] =
+  const [abrechnungen, dokumente, auswahl, emails, zugaenge, mietvertraege, mietkonto] =
     await Promise.all([
       listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
       listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }),
@@ -84,9 +89,14 @@ export default async function MietverhaeltnisSeite({
       }),
       rechte.verwalten ? listeZugaenge(akteur, mv.id) : null,
       listeMietvertraege(akteur, mv.id),
-      // Paket „schnell“: „Zahlung erfassen“ öffnet den Buchungsdialog der Einheit, vorbelegt
-      schreiben ? finanzAuswahl(akteur, { art: "wohnung", id: mv.wohnung.id }) : null,
+      // Paket „mietkonto“: Mietkonto mit Stufen (ersetzt „Zahlung erfassen“ über den Buchungsdialog)
+      holeMietkonto(akteur, mv.id),
     ]);
+  // Vorbelegung der Mietzahlung: offener Betrag der ältesten offenen Forderung, sonst die heutige Monatssumme.
+  const heutigeStufe = stufeAm(mv.mietstufen, heute);
+  const vorbelegung =
+    mietkonto.konto?.aeltesteOffene?.offenCent ??
+    (heutigeStufe ? heutigeStufe.kaltmieteCent + (heutigeStufe.nebenkostenVorauszahlungCent ?? 0) : warmmiete);
   const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
   const abrechnungAnlegen = auswahl ? (
     <AbrechnungDialog
@@ -141,22 +151,17 @@ export default async function MietverhaeltnisSeite({
         beschreibung={zeitraum}
         aktionen={
           <>
-            {finanzen && (
-              <BuchungDialog
-                knopf="Zahlung erfassen"
+            {schreiben && mietkonto.konto && (
+              <FormularDialog
+                knopf="Mietzahlung erfassen"
                 knopfVariante="primaer"
                 icon="plus"
-                titel="Zahlung erfassen"
-                beschreibung={`Miete von ${mv.mieter.map((m) => m.name).join(", ")} – Nebenkosten-Vorauszahlung bitte als eigene Buchung.`}
-                aktion={legeBuchungAnAktion}
-                optionen={buchungsOptionen(finanzen)}
-                ortFest={`wohnung:${mv.wohnung.id}`}
-                werte={{
-                  art: "EINNAHME",
-                  kategorie: "MIETE",
-                  betrag: centZuEingabe(mv.kaltmieteCent),
-                  mietverhaeltnisId: mv.id,
-                }}
+                titel="Mietzahlung erfassen"
+                beschreibung={`Überweisung von ${mv.mieter.map((m) => m.name).join(", ")}. Die App teilt sie nach der am Zahlungstag gültigen Miete in Kaltmiete und Nebenkosten-Vorauszahlung und verrechnet sie mit dem ältesten offenen Monat.`}
+                aktion={erfasseMietzahlungAktion}
+                felder={MIETZAHLUNG_FELDER}
+                werte={{ datum: datumZuEingabe(heute), betrag: centZuEingabe(vorbelegung) }}
+                versteckt={{ mietverhaeltnisId: mv.id }}
                 absenden="Erfassen"
               />
             )}
@@ -205,20 +210,27 @@ export default async function MietverhaeltnisSeite({
                 eintraege={[
                   { titel: "Zeitraum", wert: zeitraum, breit: true },
                   {
-                    titel: "Kaltmiete",
+                    titel: "Kaltmiete (heute)",
                     wert: formatiereEuro(mv.kaltmieteCent),
                   },
                   {
-                    titel: "Nebenkosten-Vorauszahlung",
+                    titel: "Nebenkosten-Vorauszahlung (heute)",
                     wert: formatiereEuro(mv.nebenkostenVorauszahlungCent),
                   },
-                  { titel: "Warmmiete", wert: formatiereEuro(warmmiete) },
+                  { titel: "Warmmiete (heute)", wert: formatiereEuro(warmmiete) },
                   { titel: "Kaution", wert: formatiereEuro(mv.kautionCent) },
                   { titel: "Notiz", wert: mv.notiz, aufklappbar: true },
                 ]}
               />
             </KarteInhalt>
           </Karte>
+          <MietstufenKarte
+            mietverhaeltnisId={mv.id}
+            beginn={mv.beginn}
+            stufen={mv.mietstufen}
+            schreiben={schreiben}
+            loeschen={rechte.unterangabeLoeschen}
+          />
           <Karte>
             <KarteKopf
               titel={
@@ -291,6 +303,15 @@ export default async function MietverhaeltnisSeite({
         </div>
 
         <div className="flex min-w-0 flex-col gap-6 self-start">
+          <MietkontoBereich
+            daten={mietkonto}
+            wohnungId={mv.wohnung.id}
+            seite={kontoSeite}
+            href={(s) => `/mietverhaeltnisse/${mv.id}?konto=${s}#mietkonto-titel`}
+            schreiben={schreiben}
+            loeschen={rechte.unterangabeLoeschen}
+            mensch={akteur.art === "sitzung"}
+          />
           <section aria-labelledby="abrechnungen-titel" className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2

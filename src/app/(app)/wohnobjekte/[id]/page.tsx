@@ -266,7 +266,13 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
             )}
           </section>
 
-          <FinanzenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} rechte={rechte} nurWennVorhanden />
+          <FinanzenAmOrt
+            akteur={akteur}
+            ort={{ art: "wohnobjekt", id: objekt.id }}
+            rechte={rechte}
+            nurWennVorhanden
+            rechnerHref={!kandidat && eintraegeLesbar ? `/wohnobjekte/${objekt.id}/rechner` : undefined}
+          />
         </div>
       </div>
 

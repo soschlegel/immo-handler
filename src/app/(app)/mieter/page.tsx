@@ -23,6 +23,7 @@ import {
 } from "@/lib/mieter-liste";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeMietverhaeltnisse } from "@/server/dienste/mietverhaeltnisse";
+import { mietkontenKurz } from "@/server/dienste/mietkonto";
 import { eigentuemerFilter } from "@/server/dienste/eigentum";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
@@ -53,7 +54,11 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
   const params = { ...p, objekt: objekte.some((o) => o.id === p.objekt) ? p.objekt : "" };
   // Filter „Eigentümer“ (Paket „eigentuemer“): Mietverhältnisse in Einheiten mit wirksamem Anteil.
   const alle = filter ? alleRoh.filter((m) => filter.wohnungIds.has(m.wohnung.id)) : alleRoh;
-  const liste = mietverhaeltnisseFuerListe(alle, params, heute);
+  // Paket „mietkonto“: Kurzfassung der Konten (gesammelt), Filter „mit Rückstand“.
+  const konten = await mietkontenKurz(akteur, alle.map((m) => m.id));
+  const liste = mietverhaeltnisseFuerListe(alle, params, heute)
+    .map((mv) => ({ ...mv, konto: konten.get(mv.id) ?? null }))
+    .filter((mv) => params.konto !== "rueckstand" || (mv.konto?.rueckstandCent ?? 0) > 0);
   const zahl = zaehleStatus(alle, heute);
   const statusOptionen = [
     { wert: "aktuell", text: `aktuelle (${zahl.aktuell})` },
@@ -62,11 +67,11 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
     { wert: "alle", text: `alle (${alle.length})` },
   ];
   const sortText = sortierungText(params.sortierung);
-  const werte = { status: params.status, objekt: params.objekt, eigentuemer: filter?.eigentuemer.id ?? "", name: params.name, sort: sortText };
-  const standard = { status: MIETER_STANDARD_STATUS, sort: sortierungText(MIETER_STANDARD_SORTIERUNG) };
+  const werte = { status: params.status, objekt: params.objekt, eigentuemer: filter?.eigentuemer.id ?? "", name: params.name, konto: params.konto, sort: sortText };
+  const standard = { status: MIETER_STANDARD_STATUS, konto: "alle", sort: sortierungText(MIETER_STANDARD_SORTIERUNG) };
   const sortHref = (spalte: MieterSpalte) =>
     listenHref("/mieter", { ...werte, sort: sortierungText(naechsteSortierung(params.sortierung, spalte)) }, standard);
-  const gefiltert = params.status !== MIETER_STANDARD_STATUS || Boolean(params.objekt) || Boolean(params.name) || Boolean(filter);
+  const gefiltert = params.status !== MIETER_STANDARD_STATUS || Boolean(params.objekt) || Boolean(params.name) || Boolean(filter) || params.konto !== "alle";
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   const sortOptionen = SORTIER_OPTIONEN.some((o) => o.wert === sortText)
     ? SORTIER_OPTIONEN
@@ -100,12 +105,23 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
       <StatusFilterLeiste pfad="/mieter" suche={sp} aktiv={objektStatus} name="objektstatus" />
       <div className="max-w-6xl">
         <Karte className="mb-4 p-4">
-        <FilterKlappe aktiv={[params.status !== MIETER_STANDARD_STATUS, params.objekt, params.name, filter].filter(Boolean).length}>
-          <form method="get" action="/mieter" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">
+        <FilterKlappe aktiv={[params.status !== MIETER_STANDARD_STATUS, params.objekt, params.name, filter, params.konto !== "alle"].filter(Boolean).length}>
+          <form method="get" action="/mieter" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto] lg:items-end">
             <StatusFilterFeld aktiv={objektStatus} name="objektstatus" />
             <label className={feld}>
               Status
               <Auswahl name="status" optionen={statusOptionen} defaultValue={params.status} />
+            </label>
+            <label className={feld}>
+              Mietkonto
+              <Auswahl
+                name="konto"
+                optionen={[
+                  { wert: "alle", text: "alle" },
+                  { wert: "rueckstand", text: "mit Rückstand" },
+                ]}
+                defaultValue={params.konto}
+              />
             </label>
             <label className={feld}>
               Wohnobjekt
@@ -139,7 +155,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
             {liste.length} {liste.length === 1 ? "Mietverhältnis" : "Mietverhältnisse"}
           </span>
           {statusText}
-          {(params.objekt || params.name) && " (gefiltert)"}
+          {(params.objekt || params.name || params.konto !== "alle") && " (gefiltert)"}
         </p>
         {liste.length === 0 ? (
           <LeererZustand

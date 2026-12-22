@@ -8,6 +8,10 @@ import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { listeVermieterangaben, vermieterZustand } from "@/server/dienste/vermieterangaben";
+import { FormularDialog } from "@/components/formular/formular-dialog";
+import { SCHONFRIST_FELDER } from "@/components/mietkonto/felder";
+import { holeMietkontoEinstellungen } from "@/server/dienste/mietkonto";
+import { setzeSchonfristAktion } from "../mietverhaeltnisse/mietkonto-aktionen";
 
 export const metadata: Metadata = { title: "Einstellungen" };
 
@@ -16,9 +20,10 @@ export default async function EinstellungenAllgemeinSeite() {
   const akteur = await akteurFuerSeite();
   // Verwaltung nur in der Web-Sitzung als ADMIN (Dienste prüfen das ebenfalls).
   const istAdmin = darfVerwalten(akteur);
-  const [vermieter, vermieterStand] = await Promise.all([
+  const [vermieter, vermieterStand, mietkonto] = await Promise.all([
     istAdmin ? listeVermieterangaben(akteur) : null,
     istAdmin ? null : vermieterZustand(akteur),
+    holeMietkontoEinstellungen(akteur),
   ]);
 
   return (
@@ -44,6 +49,39 @@ export default async function EinstellungenAllgemeinSeite() {
         ) : (
           vermieterStand && <VermieterZustand zustand={vermieterStand} />
         )}
+      </Abschnitt>
+
+      <Abschnitt
+        id="mietkonto"
+        titel="Mietkonto"
+        beschreibung={
+          <>
+            Die Miete ist am dritten Werktag des Monats fällig. Als Rückstand (Übersicht, Mieterliste) zählt ein offener
+            Betrag erst nach der Schonfrist.{" "}
+            <Link href="/hilfe#miete-mietkonto" className="underline underline-offset-4 hover:text-akzent">
+              Mehr in der Hilfe
+            </Link>
+            .
+          </>
+        }
+      >
+        <Karte>
+          <KarteInhalt className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span>
+              Schonfrist: <strong>{mietkonto.schonfristTage === 1 ? "1 Tag" : `${mietkonto.schonfristTage} Tage`}</strong> nach der Fälligkeit
+            </span>
+            {istAdmin && (
+              <FormularDialog
+                knopf="Ändern"
+                icon="stift"
+                titel="Schonfrist ändern"
+                aktion={setzeSchonfristAktion}
+                felder={SCHONFRIST_FELDER}
+                werte={{ schonfristTage: String(mietkonto.schonfristTage) }}
+              />
+            )}
+          </KarteInhalt>
+        </Karte>
       </Abschnitt>
 
       <Abschnitt

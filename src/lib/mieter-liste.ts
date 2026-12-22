@@ -11,6 +11,9 @@ export type MieterStatusFilter = (typeof MIETER_STATUS_FILTER)[number];
 
 export const MIETER_STANDARD_SORTIERUNG: Sortierung<MieterSpalte> = { spalte: "mieter", richtung: "auf" };
 export const MIETER_STANDARD_STATUS: MieterStatusFilter = "aktuell";
+/** Paket „mietkonto“: Filter nach dem Mietkonto */
+export const MIETER_KONTO_FILTER = ["alle", "rueckstand"] as const;
+export type MieterKontoFilter = (typeof MIETER_KONTO_FILTER)[number];
 
 export interface MieterListenParameter {
   status: MieterStatusFilter;
@@ -19,6 +22,8 @@ export interface MieterListenParameter {
   /** Teil eines Mieternamens oder "" */
   name: string;
   sortierung: Sortierung<MieterSpalte>;
+  /** „rueckstand“: nur Mietverhältnisse mit Rückstand nach der Schonfrist */
+  konto: MieterKontoFilter;
 }
 
 export function leseMieterParameter(s: Suchparameter): MieterListenParameter {
@@ -27,6 +32,7 @@ export function leseMieterParameter(s: Suchparameter): MieterListenParameter {
     objekt: parameter(s, "objekt"),
     name: parameter(s, "name", 100),
     sortierung: leseSortierung(parameter(s, "sort"), MIETER_SPALTEN, MIETER_STANDARD_SORTIERUNG),
+    konto: auswahl(parameter(s, "konto"), MIETER_KONTO_FILTER, "alle"),
   };
 }
 

@@ -23,12 +23,15 @@ import {
   listeMeineKontakte,
 } from "@/server/dienste/mieterportal";
 import { listeMeineUebergaben } from "@/server/dienste/mieterportal-uebergaben";
+import { holeMeinMietkonto } from "@/server/dienste/mieterportal-mietkonto";
+import { MeinMietkonto } from "@/components/mietkonto/mein-mietkonto";
 
 export const metadata: Metadata = { title: "Mietverhältnis" };
 
 const REITER = [
   // Ein Reiter je Zeile (AGENTS.md, Projektregeln).
   "uebersicht",
+  "mietkonto",
   "dokumente",
   "abrechnungen",
   "kontakte",
@@ -47,6 +50,8 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
     listeMeineUebergaben(akteur, mv.id),
     holeMeineVermieter(akteur, mv.id),
   ]);
+  // Paket „mietkonto“: nur mit Freigabe der Verwaltung
+  const mietkonto = mv.mietkontoFuerMieter ? await holeMeinMietkonto(akteur, mv.id) : null;
   const o = mv.wohnung.wohnobjekt;
   const start = typeof reiter === "string" && REITER.includes(reiter) ? reiter : "uebersicht";
   const flaeche = mv.wohnung.wohnflaecheQm ? `${Number(mv.wohnung.wohnflaecheQm).toLocaleString("de-DE")} m²` : null;
@@ -123,6 +128,7 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
               </div>
             ),
           },
+          ...(mietkonto ? [{ id: "mietkonto", titel: "Mietkonto", inhalt: <MeinMietkonto konto={mietkonto} /> }] : []),
           { id: "dokumente", titel: `Dokumente (${dokumente.length})`, inhalt: <MeineDokumente dokumente={dokumente} /> },
           {
             id: "abrechnungen",

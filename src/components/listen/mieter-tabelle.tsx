@@ -7,6 +7,8 @@ import { formatiereEuro } from "@/lib/geld";
 import type { Sortierung } from "@/lib/listen";
 import type { MieterListenEintrag, MieterSpalte, MietverhaeltnisZeile } from "@/lib/mieter-liste";
 import type { MietStatus } from "@/lib/zeitraum";
+import { saldoAnzeige } from "@/components/mietkonto/texte";
+import type { KontoKurz } from "@/server/mietkonto/laden";
 
 export const MIET_STATUS: Record<MietStatus, { text: string; ton: AbzeichenTon }> = {
   aktuell: { text: "aktuell", ton: "erfolg" },
@@ -14,7 +16,16 @@ export const MIET_STATUS: Record<MietStatus, { text: string; ton: AbzeichenTon }
   kuenftig: { text: "künftig", ton: "akzent" },
 };
 
-export type MieterTabellenZeile = MieterListenEintrag<MietverhaeltnisZeile & { kaltmieteCent: number }>;
+export type MieterTabellenZeile = MieterListenEintrag<MietverhaeltnisZeile & { kaltmieteCent: number }> & {
+  /** Paket „mietkonto“: Kurzfassung; null = kein Konto (Kaufkandidat) */
+  konto?: Pick<KontoKurz, "saldoCent" | "rueckstandCent" | "rueckstandSeit" | "nichtFaelligCent"> | null;
+};
+
+function KontoAbzeichen({ konto }: { konto: MieterTabellenZeile["konto"] }) {
+  if (!konto) return null;
+  const a = saldoAnzeige(konto);
+  return <Abzeichen ton={a.ton}>{a.text}</Abzeichen>;
+}
 
 /** „01.01.2020 – 31.12.2023“, laufend „seit 01.01.2022“, künftig ohne Ende „ab 01.02.2027“. */
 export function zeitraumText(mv: { beginn: Date; ende: Date | null; status: MietStatus }): string {
@@ -45,6 +56,7 @@ export function MieterTabelle({
           {kopf("Mieter", "mieter")}
           {kopf("Einheit", "wohnung", "hidden md:table-cell")}
           {kopf("Zeitraum", "beginn", "hidden sm:table-cell")}
+          <KopfZelle className="hidden lg:table-cell">Mietkonto</KopfZelle>
           <KopfZelle rechts className="px-2 sm:px-4">
             <span className="sm:hidden">€/Monat</span>
             <span className="hidden sm:inline">Kaltmiete</span>
@@ -74,6 +86,11 @@ export function MieterTabelle({
                   <Abzeichen ton={status.ton}>{status.text}</Abzeichen>
                   <span className="tabular-nums">{zeitraumText(mv)}</span>
                 </span>
+                {mv.konto && (
+                  <span className="mt-1 block lg:hidden">
+                    <KontoAbzeichen konto={mv.konto} />
+                  </span>
+                )}
               </Zelle>
               <Zelle className="hidden align-top text-gedaempft md:table-cell">{wohnungsLink}</Zelle>
               <Zelle className="hidden align-top sm:table-cell">
@@ -81,6 +98,9 @@ export function MieterTabelle({
                   <span className="tabular-nums whitespace-nowrap">{zeitraumText(mv)}</span>
                   <Abzeichen ton={status.ton}>{status.text}</Abzeichen>
                 </span>
+              </Zelle>
+              <Zelle className="hidden align-top lg:table-cell">
+                <KontoAbzeichen konto={mv.konto} />
               </Zelle>
               <Zelle rechts className="px-2 align-top whitespace-nowrap sm:px-4">
                 {formatiereEuro(mv.kaltmieteCent)}
