@@ -80,7 +80,8 @@ export function baueKautionsSchreiben(e: KautionsSchreibenEingabe): Brief {
   if (einbehalte.length === 0) {
     vor.push("Wir behalten von der Kaution nichts ein.");
   } else {
-    const liste = einbehalte.map((b) => `${einbehaltText(b)} (${euroText(b.betragCent)})`);
+    // Im Satz ohne „(vorläufig)“: das erklärt der folgende Absatz.
+    const liste = einbehalte.map((b) => `${einbehaltText(b).replace(" (vorläufig)", "")} (${euroText(b.betragCent)})`);
     vor.push(`Von der Kaution behalten wir ${euroText(stand.einbehaltenCent)} ein: ${liste.join("; ")}.`);
     if (stand.vorlaeufigCent > 0) {
       vor.push(

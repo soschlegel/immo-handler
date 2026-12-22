@@ -10,6 +10,8 @@
 //    weitere Rechte vor, ohne sie zu benennen.
 // 3. Ein optionaler Zusatztext des Anwenders steht als eigener Absatz vor dem Schluss.
 // 4. Mehrere Mieter und mehrere Vermieter werden alle genannt.
+// 5. Verwendungszweck: bis drei Monate einzeln („Miete Oktober 2026, November 2026“), sonst „Miete Mai 2026 bis
+//    Dezember 2026“.
 
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
@@ -50,7 +52,8 @@ export function baueMahnschreiben(e: MahnEingabe): Brief {
   const stand = formatiereDatum(e.datum);
   const ort = `${mietsacheText(e.mietsache)} in ${adresseText(e.mietsache)}`;
   const monate = e.posten.filter((p) => /^\d{4}-\d{2}$/.test(p.schluessel)).map((p) => postenText(p, null).replace("Miete ", ""));
-  const zweck = monate.length ? `„Miete ${monate.join(", ")}“` : "„Mietrückstand“";
+  // Verwendungszweck kurz: bis drei Monate einzeln, sonst „von … bis …“
+  const zweck = monate.length === 0 ? "„Mietrückstand“" : monate.length <= 3 ? `„Miete ${monate.join(", ")}“` : `„Miete ${monate[0]} bis ${monate.at(-1)}“`;
   const gekreuzt = "Sollte sich Ihre Zahlung mit diesem Schreiben gekreuzt haben, betrachten Sie es bitte als gegenstandslos.";
   const tabelle = {
     spalten: [

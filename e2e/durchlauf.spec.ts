@@ -5,7 +5,8 @@
 // selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, „Bitte prüfen“ gebündelt mit „bewusst ohne Abschreibung“, Steuer-Report nach Anlage V (Abschreibung, Rücklage, Verteilung), Belege nach Jahr (Mappe, Sicht, ZIP), lange
 // Buchungsbeschreibung auf- und zuklappen (390 px), Kandidat aus Exposé mit Vorschlag und Vergleichsmiete, Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht, Erinnerungen (Glocke, „Was steht an“, gelesen, Gerät mit nachgestelltem Abonnement, erledigte
-// Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise).
+// Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise), Kaution in Raten mit
+// Abrechnung beim Auszug, Zahlungserinnerung und Mahnung mit Verlauf, Zählerstand mit Foto (Paket „kaution“).
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -1365,4 +1366,129 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
   await page.goto(`/finanzen?reiter=buchungen&ort=${encodeURIComponent(`wohnung:${wohnungId}`)}`);
   await page.getByRole("link", { name: `Baumarkt ${lauf}`, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: `Baumarkt ${lauf}` })).toBeVisible();
+});
+
+test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung und Mahnung mit Verlauf, nach Zahlung erledigt; Auszug: Kaution abrechnen mit Einbehalt, PDF, Rückzahlung; Zählerstand mit Foto", async ({ page }) => {
+  await alsAdmin(page);
+  const jetzt = new Date();
+  const tag = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const beginn = new Date(jetzt.getFullYear(), jetzt.getMonth() - 4, 1);
+  const kautionMieter = `Kai Kaution${lauf}`;
+  const einheit = `Kaution ${lauf}`;
+
+  // Eigene Einheit mit Mietverhältnis seit vier Monaten, Kaution 1.800 €, noch keine Miete gezahlt
+  // Objekt über die Brotkrumen der Einheit aus dem ersten Schritt (die Objektliste zeigt nicht alle Läufe)
+  await page.goto(wohnungPfad);
+  await page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: objektName })).toBeVisible();
+  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "48" }, "Anlegen");
+  await page.getByRole("link", { name: einheit, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: einheit })).toBeVisible();
+  const einheitPfad = new URL(page.url()).pathname;
+  await page.goto(`${einheitPfad}?reiter=mietverhaeltnisse`);
+  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
+  const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await feld(mvDialog, "Beginn").fill(tag(beginn));
+  await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("600");
+  await feld(mvDialog, "Nebenkosten-Vorauszahlung (€ im Monat)").fill("100");
+  await feld(mvDialog, "Kaution (€)").fill("1.800");
+  await feld(mvDialog, "Name").fill(kautionMieter);
+  await mvDialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mvDialog).toBeHidden();
+  await page.getByRole("link", { name: kautionMieter }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: kautionMieter })).toBeVisible();
+  const mvPfad = new URL(page.url()).pathname;
+
+  // Kaution: zwei von drei Raten erfasst → „nicht vollständig“ (dritte Rate längst fällig)
+  for (const datum of [tag(beginn), tag(new Date(jetzt.getFullYear(), jetzt.getMonth() - 3, 5))]) {
+    await page.getByRole("button", { name: "Bewegung erfassen" }).click();
+    const b = page.getByRole("dialog", { name: "Kautionsbewegung erfassen" });
+    await feld(b, "Datum").fill(datum);
+    await feld(b, "Betrag").fill("600");
+    await b.getByRole("button", { name: "Erfassen", exact: true }).click();
+    await expect(b).toBeHidden();
+  }
+  await expect(page.locator('[data-kaution="eingegangen"]')).toHaveText(/1\.200,00\s€/);
+  await expect(page.getByText(/Kaution nicht vollständig eingegangen: 600,00\s€ offen/)).toBeVisible();
+
+  // Zahlungserinnerung, dann Mahnung (erst nach der Erinnerung angeboten)
+  const mahnungen = page.locator("section", { has: page.getByRole("heading", { name: "Zahlungserinnerungen und Mahnungen" }) });
+  await expect(mahnungen.getByRole("button", { name: "Mahnung erstellen" })).toHaveCount(0);
+  await mahnungen.getByRole("button", { name: "Zahlungserinnerung erstellen" }).click();
+  let d = page.getByRole("dialog", { name: "Zahlungserinnerung erstellen" });
+  await expect(d.getByRole("list", { name: "Offene Beträge" }).getByRole("listitem").first()).toBeVisible();
+  await expect(feld(d, "Zahlungsfrist in Tagen")).toHaveValue("10");
+  await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(d).toBeHidden();
+  await expect(mahnungen.locator('[data-mahnschreiben="ERINNERUNG"]')).toHaveCount(1);
+  await mahnungen.getByRole("button", { name: "Mahnung erstellen" }).click();
+  d = page.getByRole("dialog", { name: "Mahnung erstellen" });
+  await expect(feld(d, "Zahlungsfrist in Tagen")).toHaveValue("7");
+  await feld(d, "Zusatztext (optional)").fill("Bitte melden Sie sich, wenn Sie eine Ratenzahlung brauchen.");
+  await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(d).toBeHidden();
+  const mahnung = mahnungen.locator('[data-mahnschreiben="MAHNUNG"]');
+  await expect(mahnung).toHaveCount(1);
+  await expect(mahnung.getByRole("link", { name: "PDF ansehen" })).toHaveAttribute("href", /^\/dokumente\//);
+  await mahnung.getByRole("button", { name: "Als versendet vermerken" }).click();
+  d = page.getByRole("dialog", { name: "Als versendet vermerken" });
+  await feld(d, "Weg").selectOption("EMAIL");
+  await d.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(d).toBeHidden();
+  await expect(mahnung).toContainText("(E-Mail)");
+
+  // Zahlung des ganzen Rückstands (fünf Monate warm) → beide Schreiben erledigt
+  await page.getByRole("button", { name: "Mietzahlung erfassen" }).click();
+  const zahlung = page.getByRole("dialog", { name: "Mietzahlung erfassen" });
+  await feld(zahlung, "Betrag").fill("3.500");
+  await zahlung.getByRole("button", { name: "Weiter", exact: true }).click();
+  await zahlung.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(zahlung).toBeHidden();
+  await expect(mahnungen.getByText(/erledigt durch Zahlung am/)).toHaveCount(2);
+
+  // Auszug: beenden, Kaution abrechnen mit Einbehalt für einen Schaden, ohne die Rückzahlung gleich zu erfassen
+  await page.getByRole("button", { name: "Beenden", exact: true }).click();
+  await dialogAbschicken(page, "Mietverhältnis beenden", { "Letzter Tag des Mietverhältnisses": tag(new Date(jetzt.getFullYear(), jetzt.getMonth(), 0)) }, "Beenden");
+  await page.getByRole("button", { name: "Kaution abrechnen" }).click();
+  const ab = page.getByRole("dialog", { name: "Kaution abrechnen" });
+  const schaden = ab.locator('[data-einbehalt="SCHADEN"]');
+  await schaden.getByRole("checkbox").first().check();
+  await feld(schaden, "Betrag").fill("200");
+  await feld(schaden, "Text im Schreiben").fill("Loch in der Flurwand");
+  await feld(ab, "Bankverbindung des Mieters").fill("DE02120300000000202051");
+  await ab.getByRole("checkbox", { name: "Rückzahlung gleich als Bewegung erfassen" }).uncheck();
+  await ab.getByRole("button", { name: "Weiter", exact: true }).click();
+  await expect(ab.locator("[data-auszahlung]")).toHaveText(/1\.000,00\s€/);
+  await expect(ab.getByText(/Sonstige \(steuerrelevant; bitte prüfen\) 200,00\s€/)).toBeVisible();
+  await ab.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
+  await expect(ab).toBeHidden();
+  const kaution = page.locator("section", { has: page.getByRole("heading", { name: /^Kaution/ }) });
+  await expect(kaution.getByText("abgerechnet", { exact: true })).toBeVisible();
+  await expect(kaution.getByRole("link", { name: "Schreiben" })).toHaveAttribute("href", /^\/dokumente\//);
+  await expect(page.locator('[data-bewegung="EINBEHALT"]')).toContainText("gebucht");
+
+  // Rückzahlung erfassen → zurückgezahlt
+  await kaution.getByRole("button", { name: "Rückzahlung erfassen" }).click();
+  d = page.getByRole("dialog", { name: "Rückzahlung der Kaution erfassen" });
+  await expect(feld(d, "Betrag")).toHaveValue("1.000,00");
+  await d.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(d).toBeHidden();
+  await expect(kaution.getByText("zurückgezahlt", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-kaution="guthaben"]')).toHaveText(/0,00\s€/);
+  expect(mvPfad).toMatch(/^\/mietverhaeltnisse\//);
+
+  // Zählerstand mit Foto
+  await page.goto(`${einheitPfad}?reiter=zaehler`);
+  await page.getByRole("button", { name: "Zähler anlegen" }).click();
+  await dialogAbschicken(page, "Zähler anlegen", { Zählernummer: `F-${lauf}` }, "Anlegen");
+  await page.getByRole("button", { name: "Stand erfassen" }).click();
+  d = page.getByRole("dialog", { name: "Stand erfassen" });
+  await feld(d, "Stand").fill("4711");
+  await feld(d, "Foto der Ablesung").setInputFiles({ name: "ablesung.png", mimeType: "image/png", buffer: PNG });
+  await d.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(d).toBeHidden();
+  const foto = page.getByRole("img", { name: /^Foto der Ablesung vom / });
+  await expect(foto).toBeVisible();
+  await expect(foto).toHaveAttribute("src", /\/api\/dokumente\/[^/]+\/datei\?klein=1$/);
 });

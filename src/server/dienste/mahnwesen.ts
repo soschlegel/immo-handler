@@ -71,9 +71,10 @@ export async function holeMahnschreiben(akteur: Akteur, id: string) {
 }
 
 /** Stand für den Dialog am Mietkonto: offene Beträge, Verlauf, ob eine Mahnung möglich ist, Kündigungsschwelle. */
-export async function holeMahnStand(akteur: Akteur, mietverhaeltnisId: string) {
+export async function holeMahnStand(akteur: Akteur, mietverhaeltnisId: string, stichtag?: Date) {
   const verlauf = await listeMahnschreiben(akteur, mietverhaeltnisId);
-  const konto = (await ladeMietkonten([mietverhaeltnisId])).get(mietverhaeltnisId) ?? null;
+  // Offene Beträge zum Stichtag (Datum des Schreibens; Vorgabe heute): nur, was dann schon rückständig war.
+  const konto = (await ladeMietkonten([mietverhaeltnisId], stichtag ? { stichtag } : {})).get(mietverhaeltnisId) ?? null;
   if (!konto) return { konto: null, verlauf, offen: [], mahnungMoeglich: false, schwelle: null };
   const stufe = stufeAm(konto.grundlage.stufen, konto.stichtag);
   const monatsmiete = stufe ? stufe.kaltmieteCent + (stufe.nebenkostenVorauszahlungCent ?? 0) : 0;
@@ -103,11 +104,11 @@ export async function erstelleMahnschreiben(akteur: Akteur, mietverhaeltnisId: s
   const d = pruefe(mahnschreibenSchema, eingabe);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
   await ladeMvImBestand(db, mietverhaeltnisId);
-  const stand = await holeMahnStand(akteur, mietverhaeltnisId);
+  const datum = d.datum ?? heute();
+  const stand = await holeMahnStand(akteur, mietverhaeltnisId, datum.getTime() < heute().getTime() ? datum : undefined);
   if (!stand.konto) throw new RegelFehler(MELDUNG_KANDIDAT);
   if (stand.offen.length === 0) throw new RegelFehler(MELDUNG_KEIN_RUECKSTAND);
   if (d.art === "MAHNUNG" && !stand.mahnungMoeglich) throw new RegelFehler(MELDUNG_ERST_ERINNERUNG);
-  const datum = d.datum ?? heute();
   const fristBis = plusTage(datum, d.fristTage ?? FRIST_VORGABE[d.art]);
   const erinnerung = stand.verlauf.find((v) => v.art === "ERINNERUNG" && v.erledigtAm === null);
   const brief = await briefDaten(mietverhaeltnisId);
