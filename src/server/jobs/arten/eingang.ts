@@ -1,6 +1,7 @@
 // Job „Eingang aufräumen“ (Paket „App-Installation“): entfernt Einträge im Eingang, die älter als 30 Tage sind.
 // Der Worker plant ihn einmal am Tag ein.
 
+import { TAG_MS } from "@/lib/datum";
 import { db } from "@/server/db";
 import { raeumeEingangAuf } from "@/server/dienste/eingang";
 import type { JobArt } from "../registry";
@@ -8,7 +9,6 @@ import { legeJobAn } from "../warteschlange";
 
 export const JOB_EINGANG_AUFRAEUMEN = "eingang-aufraeumen";
 const OBJEKT = "eingang";
-const TAG_MS = 24 * 60 * 60 * 1000;
 
 export const eingangAufraeumen: JobArt = {
   async ausfuehren() {

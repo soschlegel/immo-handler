@@ -1,6 +1,8 @@
 // Lineare Gebäude-AfA für Wohngebäude nach § 7 Abs. 4 Satz 1 EStG als Vorgabe für den Kaufrechner.
 //
-// STAND 01.01.2025 (Wissensstand des Agenten), BITTE PRÜFEN; je Szenario überschreibbar.
+// STAND 22.12.2026, an der Quelle nachgelesen: § 7 Abs. 4 Satz 1 Nr. 2 EStG auf gesetze-im-internet.de
+// (Buchst. a: fertiggestellt nach dem 31.12.2022 → 3 %; Buchst. b: vor dem 01.01.2023 und nach dem 31.12.1924 → 2 %;
+// Buchst. c: vor dem 01.01.1925 → 2,5 %); je Szenario überschreibbar.
 //   Fertigstellung vor 1925:              2,5 % (40 Jahre)
 //   Fertigstellung 1925 bis 31.12.2022:   2,0 % (50 Jahre)
 //   Fertigstellung ab 01.01.2023:         3,0 % (33 Jahre)
@@ -8,7 +10,7 @@
 // berücksichtigt: degressive AfA für Neubauten (§ 7 Abs. 5a EStG), Sonder-AfA (§ 7b EStG), kürzere tatsächliche
 // Nutzungsdauer (Gutachten), Denkmal-AfA (§ 7i EStG). Ohne Baujahr gilt 2,0 %.
 
-export const AFA_STAND = "01.01.2025";
+export const AFA_STAND = "22.12.2026";
 
 export interface AfaRegel {
   /** gilt für Baujahre bis einschließlich (null = ohne Grenze) */

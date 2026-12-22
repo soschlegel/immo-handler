@@ -30,6 +30,10 @@ describe("bereiteSuchanfrageAuf", () => {
     expect(a.woerter.length).toBeLessThanOrEqual(10);
   });
 
+  it("Bindestriche in Wörtern bleiben (Namen, Datum); nur der private Unicode-Bereich der Markierungen fliegt raus", () => {
+    expect(bereiteSuchanfrageAuf("Müller-Schmidt 2026-12-22")).toEqual({ ok: true, text: "Müller-Schmidt 2026-12-22", woerter: ["müller-schmidt", "2026-12-22"] });
+  });
+
   it("Teilwort-Muster maskiert % _ und \\", () => {
     expect(likeMuster("50%_a\\b")).toBe("%50\\%\\_a\\\\b%");
   });

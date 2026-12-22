@@ -53,6 +53,9 @@ describe("Zinsbindung", () => {
     expect(zinsbindungEndetBald(d("2027-12-19"), heute)).toBe(false);
     expect(zinsbindungEndetBald(d("2026-12-17"), heute)).toBe(false);
     expect(zinsbindungEndetBald(null, heute)).toBe(false);
+    // 29.02.: die Grenze ist der 28.02. des Folgejahres (kein Überlauf auf den 01.03.)
+    expect(zinsbindungEndetBald(d("2029-02-28"), d("2028-02-29"))).toBe(true);
+    expect(zinsbindungEndetBald(d("2029-03-01"), d("2028-02-29"))).toBe(false);
   });
   it("abgelaufen: vor heute", () => {
     expect(zinsbindungAbgelaufen(d("2026-12-17"), heute)).toBe(true);

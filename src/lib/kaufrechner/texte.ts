@@ -5,7 +5,7 @@
 //   Nutzung nicht gelten (z. B. Vermietung bei Eigennutzung), bleiben leer.
 // - Hinweise nur, wenn etwas fehlt, unsicher ist oder auffällt; Beträge als „1.234,56 €“, Sätze als „3,5 %“.
 
-import { afaRegel } from "./afa";
+import { AFA_STAND, afaRegel } from "./afa";
 import type { Eingaben, ObjektRahmen, SzenarioNutzung } from "./eingaben";
 import { bundeslandZu, GRUNDERWERBSTEUER_STAND } from "./grunderwerbsteuer";
 import { euro, prozent } from "./rechnen";
@@ -91,7 +91,7 @@ export function hinweiseFuer(
       hinweise.push("Wohnfläche fehlt: Instandhaltungsrücklage mit 0 gerechnet.");
     }
     if (vermietung.afaVorgabe && !afaRegel(rahmen.baujahr)) {
-      hinweise.push(`Baujahr unbekannt: Abschreibung mit ${prozent(vermietung.afaBp)} angenommen.`);
+      hinweise.push(`Baujahr unbekannt: Abschreibung mit ${prozent(vermietung.afaBp)} angenommen (§ 7 Abs. 4 EStG, Stand ${AFA_STAND}).`);
     }
     if (kosten.investitionCent > 0 && !vermietung.investitionAnschaffungsnah && !eingaben?.sanierung.erhaltungImErstenJahr) {
       hinweise.push(

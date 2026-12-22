@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { ABRECHNUNGS_ROLLEN } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe } from "@/lib/datum";
-import { ORT_ARTEN, type Ort } from "@/lib/dokument-ort";
+import { ORT_ARTEN } from "@/lib/dokument-ort";
 import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG, type KiGrundlage } from "@/lib/ki-grundlage";
 import { HINWEIS_TEXTERKENNUNG, seitenText } from "@/lib/texterkennung";
 import { EingabeFehler, ZugriffsFehler } from "@/server/access/fehler";
@@ -15,6 +15,7 @@ import { KATEGORIEN } from "@/server/dienste/dokument-schemata";
 import {
   aendereDokument,
   holeDokument,
+  holeDokumentAngaben,
   KiNichtEingerichtetFehler,
   ladeDokumentDatei,
   legeDokumentAn,
@@ -279,7 +280,8 @@ export const dokumente: Art = {
       throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
     }
     const daten = pruefeEingabe(DOKUMENT_AENDERN_FELDER, eingabe);
-    const gespeichert = dokumentDetailAus(await holeDokument(a, id));
+    const g = await holeDokumentAngaben(a, id); // schlank: nur die ergänzten Felder, nicht das ganze Dokument samt Text
+    const gespeichert = { titel: g.titel, kategorie: g.kategorie, datum: g.datum ? datumZuEingabe(g.datum) : null, notiz: g.notiz };
     const alles = ergaenze(META_FELDER, gespeichert, daten);
     const neu = await mitAussenNamen(() => aendereDokument(a, id, baseVersion, alles));
     return dokumentDetailAus({ ...neu, kiFehler: neu.kiStatus === "FEHLER" ? neu.kiFehler : null });
@@ -306,7 +308,16 @@ export const dokumente: Art = {
     },
     "vergleichsmiete-vorschlagen": {
       POST: async (a, id, request) => {
-        const rumpf = request.headers.get("content-length") === "0" ? {} : await request.json().catch(() => ({}));
+        // Ohne Rumpf: keine Einheit gewählt; ein Rumpf, der kein JSON ist, ist ein Fehler (400) wie auf den anderen Wegen.
+        const text = await request.text();
+        let rumpf: unknown = {};
+        if (text.trim()) {
+          try {
+            rumpf = JSON.parse(text);
+          } catch {
+            throw new EingabeFehler({ _: "Ungültiges JSON." }, "Ungültiges JSON.");
+          }
+        }
         return vorschlagStarten(() => starteVergleichsmieteVorschlag(a, id, rumpf), id);
       },
     },

@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (pflege2)
+## 0.2.47 – 22.12.2026
 
 ### Neu
 
@@ -35,6 +35,43 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - „Auswahl auch mit Kaufkandidaten“ bleibt beim Filtern und Blättern erhalten (Postfach, Finanzen, Aufgaben, Verträge).
 - Bausteine statt Kopien: `Seitenwahl` (Blättern), `LeererZustand` kompakt, `formatiereZeitpunkt` (Europe/Berlin),
   ein Hook für die Ränder der Reiterleisten; überflüssige `export` und „use client“ entfernt.
+## 0.2.46 – 22.12.2026
+
+### Behoben
+
+- Abhängigkeit `mysql2` (kommt mit dem Prisma-Werkzeug, wird von der App nicht ausgeführt) per `overrides` auf 3.27.0 angehoben; `npm audit` meldete seit dem 22.12.2026 einen Sicherheitshinweis (GHSA-f763-mv98-7rv9).
+- MCP: `update_sanierung` und `update_unterlagenliste` nehmen `base_version` 0 für den ersten Eintrag (vorher abgelehnt).
+- KI-Anstöße (Zustand, WEG-Prüfung, Exposé auslesen, Vergleichsmiete): Doppelklick legt nur noch einen Auftrag an.
+- „PDF für die Bank“ gibt den Platz für Exporte auch bei einem Fehler frei (vorher bis zum Neustart belegt).
+- E-Mail-Regel ändern und Importzeitraum: Versionskonflikt als 409 wie überall (vorher 422).
+- Dokument an einen fremden Ort: abgelehnt, bevor die Datei abgelegt wird.
+- Kauf am 29.02.: Zinsbindung endet am 28.02. des Zieljahres (vorher 01.03.); ebenso „Zinsbindung endet bald“.
+- Beginn der Finanzierung im Kaufrechner und Stichjahr der Sanierungsschätzung unabhängig von der Zeitzone des Servers.
+- Gleichzeitiges erstes Erfassen eines Bauteils (Besichtigung, Vorschlag übernehmen): 409 statt 500.
+- Vergleichsmiete übernehmen mit ungültiger Zielversion: 400 statt 500; REST `vergleichsmiete-vorschlagen` mit
+  ungültigem JSON: 400 statt stillem Leerwert.
+- KI über die Claude API: keine Wiederholungen im SDK mehr (die Job-Schicht wiederholt; ein Aufruf dauerte sonst länger
+  als die Sperre des Jobs); zu große Datei (413) endgültig mit der Meldung „zu groß für die KI“.
+- Texterkennung: ein fehlgeschlagener Verfügbarkeitstest gilt höchstens 5 Minuten (vorher bis zum Neustart).
+- Sammel-PDF: Stimmt die Seitenzahl der Übersicht nicht, bricht der Export mit Meldung ab statt falscher Seitenverweise.
+
+### Geschwindigkeit
+
+- Kaufkandidaten-Liste, Vergleich, Sanierungs-, Besichtigungs- und Vorschlagslisten laden je Seite gesammelt statt je
+  Eintrag; Umkehrfragen rechnen je Kaufpreis einmal; Steuer-Report und Anteile gruppieren einmal; Exposé-PDF lädt die
+  Einheit einmal; Dokumente ändern und löschen ohne Text und KI-Ergebnis; Abrechnungsseite ohne KI-Rohdaten.
+- Änderungsprotokoll: Auswahl der Objektarten und Aktionen je Prozess 5 Minuten gemerkt (neue Arten erscheinen im
+  Filter mit bis zu 5 Minuten Verzug).
+
+### Aufgeräumt
+
+- Eine Funktion für „1.234,56 €“ ohne Intl (`centText` in `src/lib/geld.ts`, im Kaufrechner als `euro`); Grundsteuer-
+  Anteil rechnet über `anteiligCent`/`tageImJahrVon`; `TAG_MS`, `tageImJahr` und `plusJahre` in `src/lib/datum.ts`.
+- Ungenutzte Exporte entfernt (`KI_GRUNDLAGE_TEXT`, `KLAPPTEXT_ZEILEN`, `ORT_RECHTE`, `absenderName`, `KI_ZU_DATEN`),
+  verrutschte Doc-Kommentare gerichtet.
+- Rechtsstände an der Quelle nachgelesen (22.12.2026): AfA-Sätze nach § 7 Abs. 4 Satz 1 Nr. 2 EStG (Stand jetzt im
+  Hinweis „Baujahr unbekannt“), Grunderwerbsteuer aller Länder (Bremen und Thüringen nicht mehr „bitte prüfen“),
+  15-Prozent-Grenze nach § 6 Abs. 1 Nr. 1a EStG.
 
 ## 0.2.45 – 21.12.2026
 

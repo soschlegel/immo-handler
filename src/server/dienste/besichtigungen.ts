@@ -27,13 +27,22 @@ export const MELDUNG_ABGESCHLOSSEN = "Die Besichtigung ist abgeschlossen und lä
 
 type Zeile = NonNullable<Awaited<ReturnType<typeof db.besichtigung.findUnique>>>;
 
-async function ausgabe(b: Zeile, akteur: Akteur) {
-  const positionen = lesePositionen(b.positionen);
-  const ids = positionen.flatMap((p) => p.fotoIds);
+/** Ansicht mehrerer Besichtigungen; Fotos (nur im Bereich) für alle in einer Abfrage. */
+async function ausgaben(liste: readonly Zeile[], akteur: Akteur) {
+  const mitPositionen = liste.map((b) => ({ b, positionen: lesePositionen(b.positionen) }));
+  const ids = [...new Set(mitPositionen.flatMap(({ positionen }) => positionen.flatMap((p) => p.fotoIds)))];
   const fotos = ids.length
     ? await db.dokument.findMany({ where: undBereich({ id: { in: ids }, kategorie: "FOTO" as const }, dokumentBedingung(await ladeSicht(akteur))), select: { id: true, titel: true, mimeTyp: true } })
     : [];
   const fotoNach = new Map(fotos.map((f) => [f.id, f]));
+  return mitPositionen.map(({ b, positionen }) => ausgabeMit(b, positionen, fotoNach));
+}
+
+async function ausgabe(b: Zeile, akteur: Akteur) {
+  return (await ausgaben([b], akteur))[0];
+}
+
+function ausgabeMit(b: Zeile, positionen: ReturnType<typeof lesePositionen>, fotoNach: Map<string, { id: string; titel: string; mimeTyp: string }>) {
   return {
     id: b.id,
     version: b.version,
@@ -54,7 +63,7 @@ async function ausgabe(b: Zeile, akteur: Akteur) {
     fragen: leseFragen(b.fragen),
   };
 }
-export type BesichtigungAnsicht = Awaited<ReturnType<typeof ausgabe>>;
+export type BesichtigungAnsicht = ReturnType<typeof ausgabeMit>;
 
 export async function listeBesichtigungen(akteur: Akteur, filter: { wohnobjektId?: string; offset?: number; anzahl?: number } = {}) {
   verlangeLesen(akteur);
@@ -64,9 +73,7 @@ export async function listeBesichtigungen(akteur: Akteur, filter: { wohnobjektId
     db.besichtigung.count({ where }),
     db.besichtigung.findMany({ where, orderBy: [{ datum: "desc" }, { id: "asc" }], skip: filter.offset ?? 0, take: filter.anzahl ?? 100 }),
   ]);
-  const eintraege = [];
-  for (const b of liste) eintraege.push(await ausgabe(b, akteur));
-  return { eintraege, gesamt };
+  return { eintraege: await ausgaben(liste, akteur), gesamt };
 }
 
 export async function holeBesichtigung(akteur: Akteur, id: string) {

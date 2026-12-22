@@ -204,10 +204,17 @@ export async function auswertungsAnteile(client: Client): Promise<AuswertungsAnt
     anteileDerObjekte(client, objekte.map((o) => o.id)),
   ]);
   const einheit = new Map<string, Anteil[]>([...wirksam].map(([id, w]) => [id, w.anteile]));
+  // Einheiten einmal nach Objekt gruppieren (statt je Objekt alle zu durchsuchen)
+  const jeObjekt = new Map<string, string[]>();
+  for (const w of einheiten) {
+    const l = jeObjekt.get(w.wohnobjektId);
+    if (l) l.push(w.id);
+    else jeObjekt.set(w.wohnobjektId, [w.id]);
+  }
   const objekt = new Map<string, Anteil[]>(
     objekte.map((o) => {
-      const seine = einheiten.filter((w) => w.wohnobjektId === o.id);
-      return [o.id, seine.length === 1 ? (einheit.get(seine[0].id) ?? []) : (eigene.get(o.id) ?? [])];
+      const seine = jeObjekt.get(o.id) ?? [];
+      return [o.id, seine.length === 1 ? (einheit.get(seine[0]) ?? []) : (eigene.get(o.id) ?? [])];
     }),
   );
   return { einheit, objekt };

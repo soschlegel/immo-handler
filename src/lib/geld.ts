@@ -47,3 +47,13 @@ export function centZuEingabe(cent: number | null | undefined): string {
   if (cent === null || cent === undefined) return "";
   return ZAHL.format(cent / 100);
 }
+
+/**
+ * Cent → „1.234,56 €“ (Minus als „−“) ohne Intl-Daten, damit Server, Browser und Tests gleich formatieren. Für
+ * Hinweise im Kaufrechner (`euro`) und die Belegübersicht (`centText`); die Anzeige mit Intl ist `formatiereEuro`.
+ */
+export function centText(cent: number): string {
+  const betrag = Math.abs(cent);
+  const ganz = String(Math.floor(betrag / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${cent < 0 ? "−" : ""}${ganz},${String(betrag % 100).padStart(2, "0")} €`;
+}

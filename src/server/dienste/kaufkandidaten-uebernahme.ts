@@ -8,6 +8,7 @@
 // letzte), die gewählten Darlehen des Szenarios als echte Darlehen am Objekt, `uebernommenAm` am Szenario, AuditLog.
 
 import { z } from "zod";
+import { plusJahre } from "@/lib/datum";
 import { leseEingaben, rechneSzenario } from "@/lib/kaufrechner";
 import { KANDIDATEN_STATUS } from "@/lib/objekt-status";
 import { KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
@@ -32,10 +33,6 @@ const uebernahmeSchema = z.object({
     .optional()
     .transform((w) => (w === undefined ? [] : (Array.isArray(w) ? w : [w]).map(Number))),
 });
-
-function plusJahre(d: Date, jahre: number): Date {
-  return new Date(Date.UTC(d.getUTCFullYear() + jahre, d.getUTCMonth(), d.getUTCDate()));
-}
 
 /** Teilt den Kaufpreis nach Gewichten (Wohnfläche in Hundertstel m²; ohne Flächen gleich), Restcent an die letzte. */
 function teileKaufpreis(kaufpreisCent: number, gewichte: readonly (number | null)[]): number[] {

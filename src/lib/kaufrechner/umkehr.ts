@@ -100,12 +100,18 @@ export function rechneUmkehr(
       finanzierung,
     ).ergebnis;
 
-  // Kaufpreis: Kosten und Finanzierung werden je Preis neu gerechnet.
+  // Kaufpreis: Kosten und Finanzierung werden je Preis neu gerechnet (teuer: Monatsrechnung der Darlehen). Die Suchen
+  // nach und vor Steuern und die Stützstellen fragen dieselben Preise mehrfach ab – je Preis einmal rechnen.
+  const jePreis = new Map<number, ReturnType<typeof rechneVermietung>>();
   const beiPreis = (preis: number) => {
+    const gemerkt = jePreis.get(preis);
+    if (gemerkt) return gemerkt;
     const e = eingabenMitKaufpreis(eingaben, rahmen, preis);
     const k = rechneKosten(e, rahmen);
     const f = rechneFinanzierung(e.finanzierung, beginn).finanzierung;
-    return rechneVermietung(e, rahmen, k, f);
+    const ergebnis = rechneVermietung(e, rahmen, k, f);
+    jePreis.set(preis, ergebnis);
+    return ergebnis;
   };
 
   const grenze = Math.min(MAX_BETRAG_CENT, 50 * Math.max(eingaben.vermietung.kaltmieteMonatCent * 12, 100));

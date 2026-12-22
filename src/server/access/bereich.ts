@@ -14,7 +14,6 @@
 // über MCP sperrt sie die Schnittstelle selbst).
 
 export type OrtRecht = "lesen" | "aendern" | "zusatz" | "ki";
-export const ORT_RECHTE: readonly OrtRecht[] = ["lesen", "aendern", "zusatz", "ki"];
 
 export type FreigabeRecht = "LESEN" | "BEARBEITEN";
 

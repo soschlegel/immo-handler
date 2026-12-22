@@ -109,12 +109,13 @@ describe("Stresstest Vermietung", () => {
 });
 
 describe("Annahmen und Hinweise", () => {
-  it("Annahmen ohne Präfix, Hinweise zu nie und Grunderwerbsteuer", () => {
+  it("Annahmen ohne Präfix, Hinweise zu nie und Grunderwerbsteuer (unbekanntes Bundesland)", () => {
     const erg = rechneSzenario(beispiel(), "VERMIETUNG", { ...RAHMEN, bundesland: "TH" }, STICHTAG);
     for (const satz of Object.values(erg.annahmen)) expect(satz.startsWith("So gerechnet")).toBe(false);
     expect(erg.annahmen.finanzierung).toContain("Anschlusszins");
     expect(erg.hinweise.some((h) => h.startsWith("A wird nie getilgt"))).toBe(true);
-    expect(erg.hinweise.some((h) => h.includes("Thüringen") && h.includes("prüfen"))).toBe(true);
+    // Alle Sätze am 22.12.2026 nachgelesen (sicher): kein „bitte prüfen“ mehr, auch nicht für Thüringen
+    expect(erg.hinweise.some((h) => h.includes("Thüringen") && h.includes("prüfen"))).toBe(false);
     const unbekannt = rechneSzenario(beispiel(), "VERMIETUNG", { ...RAHMEN, bundesland: null }, STICHTAG);
     expect(unbekannt.hinweise.some((h) => h.startsWith("Bundesland unbekannt"))).toBe(true);
   });

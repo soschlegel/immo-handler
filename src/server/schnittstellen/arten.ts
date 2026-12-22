@@ -116,6 +116,8 @@ export interface Art {
   aendern?(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown): Promise<unknown>;
   /** Unterpfade je Objekt (nur REST). */
   unterpfade?: Record<string, Unterpfad>;
+  /** base_version darf 0 sein (Eintrag ohne gespeicherte Angabe, z. B. Bauteil oder Punkt einer Liste); sonst ab 1. */
+  baseVersionAbNull?: boolean;
   /** Zusatz zur Beschreibung der MCP-Werkzeuge create_… bzw. update_… (z. B. was nur die Web-Oberfläche kann). */
   hinweisSchreiben?: string;
 }

@@ -243,9 +243,3 @@ export function werteNachrichtAus(n: GmailNachricht): AusgewerteteNachricht {
     anhaenge,
   };
 }
-
-/** Anzeigename des Absenders aus „Name <adresse>“, sonst die Adresse. */
-export function absenderName(von: string): string {
-  const liste = leseAdressliste(von);
-  return liste[0]?.name ?? liste[0]?.adresse ?? von;
-}

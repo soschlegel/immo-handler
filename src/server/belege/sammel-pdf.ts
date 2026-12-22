@@ -8,6 +8,7 @@
 
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, type PDFContext, type PDFObject, type PDFPage } from "@cantoo/pdf-lib";
 import { VERMERK_NICHT_IM_PDF } from "@/lib/belege/uebersicht";
+import { RegelFehler } from "@/server/access/fehler";
 import type { BelegExport } from "@/server/dienste/belege";
 import { bildFuerPdf, MELDUNG_BILD_ZU_GROSS } from "@/server/pdf/bilder";
 import { leseAbgelegteDatei } from "@/server/speicher";
@@ -139,6 +140,7 @@ export async function belegSammelPdf(
   let deckSeiten = 1;
   let deck: PDFDocument | null = null;
   let verweise = new Map<string, string>();
+  let passt = false;
   for (let versuch = 0; versuch < 4; versuch++) {
     verweise = new Map();
     let seite = deckSeiten + 1;
@@ -153,9 +155,14 @@ export async function belegSammelPdf(
     }
     const bytes = await uebersichtPdf(exp.mappe, (id) => verweise.get(id) ?? "", { erstelltAm: o.erstelltAm, dateiSpalte: "Im PDF" });
     deck = await PDFDocument.load(bytes);
-    if (deck.getPageCount() === deckSeiten) break;
+    if (deck.getPageCount() === deckSeiten) {
+      passt = true;
+      break;
+    }
     deckSeiten = deck.getPageCount();
   }
+  // Sonst stünden falsche Seitenverweise in der Übersicht.
+  if (!passt) throw new RegelFehler("Die Übersicht des Sammel-PDFs ließ sich nicht mit stimmenden Seitenzahlen setzen. Bitte die Belege als ZIP exportieren.");
   const deckKopien = await ziel.copyPages(deck!, deck!.getPageIndices());
   deckKopien.forEach((s, i) => ziel.insertPage(i, s));
 

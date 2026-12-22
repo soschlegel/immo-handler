@@ -10,13 +10,13 @@ import { heute } from "@/lib/datum";
 import { BAUTEIL_KENNUNGEN, RICHTWERTE_STAND } from "@/lib/sanierung/bauteile";
 import { HINWEIS_PFLICHTEN, HINWEIS_WEG, moeglichePflichten, PFLICHTEN_STAND } from "@/lib/sanierung/pflichten";
 import { rechneSchaetzung, type ZustandAngabe } from "@/lib/sanierung/schaetzung";
-import { EingabeFehler, KonfliktFehler } from "@/server/access/fehler";
+import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { amObjektBedingung, ladeSicht, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { db } from "@/server/db";
-import { ladeSanierungsRahmen, setzeZustandInTx, zustandEingabeSchema } from "@/server/sanierung/zustand";
-import { istDoppelt, pruefe } from "./gemeinsam";
+import { ladeSanierungsRahmen, ladeSanierungsRahmenFuer, setzeZustandInTx, zustandEingabeSchema } from "@/server/sanierung/zustand";
+import { pruefe } from "./gemeinsam";
 import { ladeRichtwerte } from "@/server/sanierung/richtwerte";
 
 const OBJEKT_UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
@@ -51,17 +51,13 @@ function angabenAus(zeilen: readonly ZustandZeile[]): ZustandAngabe[] {
   }));
 }
 
-/** Zustände, Schätzung und Pflichten eines Objekts (Ergebnisse berechnet, nicht gespeichert). */
-export async function holeSanierung(akteur: Akteur, wohnobjektId: string, stichtag: Date = heute()) {
-  verlangeLesen(akteur);
-  await verlangeOrt(akteur, { wohnobjektId }, "lesen", OBJEKT_UNBEKANNT);
-  const r = await ladeSanierungsRahmen(db, wohnobjektId);
-  const [zeilen, richtwerte] = await Promise.all([
-    db.bauteilZustand.findMany({ where: { wohnobjektId }, orderBy: { bauteil: "asc" } }),
-    ladeRichtwerte(),
-  ]);
+type Rahmen = Awaited<ReturnType<typeof ladeSanierungsRahmen>>;
+type Zeile = Awaited<ReturnType<typeof db.bauteilZustand.findMany>>[number];
+
+/** Schätzung und Pflichten aus Rahmen, gespeicherten Zeilen und Richtwerten (rein, für Einzelabruf und Liste). */
+function ansichtAus(r: Rahmen, zeilen: readonly Zeile[], richtwerte: Awaited<ReturnType<typeof ladeRichtwerte>>, stichtag: Date) {
   const zustaende = zeilen.map(zeileAus);
-  const stichjahr = stichtag.getFullYear();
+  const stichjahr = stichtag.getUTCFullYear(); // Kalendertag um 00:00 UTC (heute())
   const schaetzung = rechneSchaetzung(angabenAus(zustaende), { baujahr: r.objekt.baujahr, wohnflaecheHundertstel: r.wohnflaecheHundertstel, weg: r.objekt.weg, stichjahr }, richtwerte);
   const pflichten = moeglichePflichten({
     haus: r.haus,
@@ -80,18 +76,41 @@ export async function holeSanierung(akteur: Akteur, wohnobjektId: string, sticht
     version: zustaende.reduce((a, z) => a + z.version, 0),
   };
 }
+
+/** Zustände, Schätzung und Pflichten eines Objekts (Ergebnisse berechnet, nicht gespeichert). */
+export async function holeSanierung(akteur: Akteur, wohnobjektId: string, stichtag: Date = heute()) {
+  verlangeLesen(akteur);
+  await verlangeOrt(akteur, { wohnobjektId }, "lesen", OBJEKT_UNBEKANNT);
+  const r = await ladeSanierungsRahmen(db, wohnobjektId);
+  const [zeilen, richtwerte] = await Promise.all([
+    db.bauteilZustand.findMany({ where: { wohnobjektId }, orderBy: { bauteil: "asc" } }),
+    ladeRichtwerte(),
+  ]);
+  return ansichtAus(r, zeilen, richtwerte, stichtag);
+}
 export type SanierungAnsicht = Awaited<ReturnType<typeof holeSanierung>>;
 
-/** Objekte mit erfassten Zuständen (für REST/MCP), mit Summen der Schätzung. Seite. */
+/**
+ * Objekte mit erfassten Zuständen (für REST/MCP), mit Summen der Schätzung. Seite. Die Objekte kommen nur aus dem
+ * Bereich (`amObjektBedingung`); Rahmen, Zustände und Richtwerte für die ganze Seite in je einer Abfrage.
+ */
 export async function listeSanierungen(akteur: Akteur, filter: { wohnobjektId?: string; offset?: number; anzahl?: number } = {}) {
   verlangeLesen(akteur);
   if (filter.wohnobjektId) await verlangeOrt(akteur, { wohnobjektId: filter.wohnobjektId }, "lesen", OBJEKT_UNBEKANNT);
   const where = undBereich(filter.wohnobjektId ? { wohnobjektId: filter.wohnobjektId } : {}, amObjektBedingung(await ladeSicht(akteur)));
   const gruppen = await db.bauteilZustand.groupBy({ by: ["wohnobjektId"], where, orderBy: { wohnobjektId: "asc" } });
-  const seite = gruppen.slice(filter.offset ?? 0, (filter.offset ?? 0) + (filter.anzahl ?? 100));
+  const ids = gruppen.slice(filter.offset ?? 0, (filter.offset ?? 0) + (filter.anzahl ?? 100)).map((g) => g.wohnobjektId);
+  const stichtag = heute();
+  const [rahmen, zeilen, richtwerte] = await Promise.all([
+    ladeSanierungsRahmenFuer(db, ids),
+    db.bauteilZustand.findMany({ where: { wohnobjektId: { in: ids } }, orderBy: { bauteil: "asc" } }),
+    ladeRichtwerte(),
+  ]);
   const eintraege = [];
-  for (const g of seite) {
-    const s = await holeSanierung(akteur, g.wohnobjektId);
+  for (const id of ids) {
+    const r = rahmen.get(id);
+    if (!r) throw new NichtGefundenFehler(OBJEKT_UNBEKANNT); // wie im Einzelabruf (gerade gelöscht)
+    const s = ansichtAus(r, zeilen.filter((z) => z.wohnobjektId === id), richtwerte, stichtag);
     eintraege.push({
       id: s.wohnobjekt.id,
       wohnobjekt: s.wohnobjekt.name,
@@ -118,11 +137,7 @@ export async function setzeBauteilZustand(akteur: Akteur, wohnobjektId: string, 
   }
   const d = pruefe(zustandEingabeSchema, eingabe ?? {});
   await verlangeOrt(akteur, { wohnobjektId }, "aendern", OBJEKT_UNBEKANNT);
-  try {
-    const z = await db.$transaction((tx) => setzeZustandInTx(tx, akteur, wohnobjektId, kennung, version, d));
-    return zeileAus(z);
-  } catch (fehler) {
-    if (istDoppelt(fehler)) throw new KonfliktFehler();
-    throw fehler;
-  }
+  // Gleichzeitiges Anlegen meldet setzeZustandInTx als Konflikt.
+  const z = await db.$transaction((tx) => setzeZustandInTx(tx, akteur, wohnobjektId, kennung, version, d));
+  return zeileAus(z);
 }

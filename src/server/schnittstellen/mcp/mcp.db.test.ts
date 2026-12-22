@@ -213,6 +213,23 @@ describe.skipIf(!hatTestDatenbank)("MCP /api/mcp (Datenbank)", () => {
     await client.close();
   });
 
+  it("update_sanierung und update_unterlagenliste: base_version 0 legt den ersten Eintrag an, andere update_* verlangen ab 1", async () => {
+    const { key } = await neuerKey(n.editor, "WRITE");
+    const client = await verbinde(key);
+    const objekt = await db.wohnobjekt.create({ data: { name: "Kandidat", strasse: "Weg 2", plz: "12345", ort: "Berlin", status: "KAUFINTERESSE" } });
+
+    const bauteil = (await client.callTool({ name: "update_sanierung", arguments: { id: objekt.id, base_version: 0, bauteil: "dach", zustand: "GUT" } })) as Inhalt;
+    expect(bauteil.isError).toBeFalsy();
+    expect(bauteil.structuredContent?.daten).toMatchObject({ bauteil: "dach", zustand: "GUT", version: 1 });
+
+    const punkt = (await client.callTool({ name: "update_unterlagenliste", arguments: { id: objekt.id, base_version: 0, schluessel: "grundbuch", status: "ANGEFORDERT" } })) as Inhalt;
+    expect(punkt.isError).toBeFalsy();
+
+    const null_ = (await client.callTool({ name: "update_wohnobjekt", arguments: { id: objekt.id, base_version: 0, ort: "X" } })) as Inhalt;
+    expect(null_.isError).toBe(true);
+    await client.close();
+  });
+
   it("VIEWER mit WRITE-Key bekommt keine Schreibwerkzeuge; ADMIN mit READ-Key auch nicht", async () => {
     for (const k of [await neuerKey(n.viewer, "WRITE"), await neuerKey(n.admin, "READ")]) {
       const client = await verbinde(k.key);

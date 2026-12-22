@@ -3,7 +3,7 @@
 import { type Eingaben, leseEingaben, type ObjektRahmen } from "./eingaben";
 
 export const RAHMEN: ObjektRahmen = { wohnflaecheHundertstelQm: 8_000, baujahr: 1990, bundesland: "NW" };
-export const STICHTAG = new Date(2026, 11, 21);
+export const STICHTAG = new Date(Date.UTC(2026, 11, 21));
 
 /**
  * Handrechenbares Beispiel: Kaufpreis 300 000 € in NRW, Notar 2 %, kein Makler → Nebenkosten 19 500 + 6 000 =

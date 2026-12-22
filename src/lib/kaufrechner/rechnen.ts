@@ -67,17 +67,16 @@ export function monatPlus(jjjjmm: string, n: number): string {
   return formatMonat(neuJahr, index - neuJahr * 12 + 1);
 }
 
-/** Beginn der Finanzierung: Eingabe oder Monat des Stichtags (erste Rate im Folgemonat). */
+/**
+ * Beginn der Finanzierung: Eingabe oder Monat des Stichtags (erste Rate im Folgemonat). Der Stichtag ist ein
+ * Kalendertag als Date um 00:00 UTC (`heute()`); gelesen wird er in UTC, unabhängig von der Zeitzone des Prozesses.
+ */
 export function beginnAus(eingaben: Eingaben, stichtag: Date): string {
-  return eingaben.finanzierung.beginn ?? formatMonat(stichtag.getFullYear(), stichtag.getMonth() + 1);
+  return eingaben.finanzierung.beginn ?? formatMonat(stichtag.getUTCFullYear(), stichtag.getUTCMonth() + 1);
 }
 
 /** Cent → „1.234,56 €“ für Hinweise (deutsch, ohne Intl, damit Server und Browser gleich formatieren). */
-export function euro(cent: number): string {
-  const betrag = Math.abs(cent);
-  const ganz = String(Math.floor(betrag / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${cent < 0 ? "−" : ""}${ganz},${String(betrag % 100).padStart(2, "0")} €`;
-}
+export { centText as euro } from "@/lib/geld";
 
 /** bp → „3,5 %“ für Hinweise. */
 export function prozent(satzBp: number): string {

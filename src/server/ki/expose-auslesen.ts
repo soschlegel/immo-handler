@@ -181,6 +181,3 @@ export function kiAntwortZuExposeDaten(roh: unknown): ExposeDaten | null {
   }
   return daten;
 }
-
-/** Für Tests: Felder der Antwort → Felder der Exposé-Daten (deckt alle ab). */
-export const KI_ZU_DATEN = ZU_DATEN;

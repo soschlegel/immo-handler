@@ -77,11 +77,14 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1 – Paket „kauf2“ (Datenban
     const dok = await db.dokument.create({
       data: { titel: "Exposé", kategorie: "KAUFEXPOSE", wohnobjektId: o.id as string, dateiname: "e.txt", mimeTyp: "text/plain", groesse: 1, sha256: "5".repeat(64), text: "Kaufpreis" },
     });
-    const post = (k: string, pfad: string) =>
-      unterpfad.POST(anfrage(`dokumente/${dok.id}/${pfad}`, k, { method: "POST", body: "{}" }), ctx({ art: "dokumente", id: dok.id, unterpfad: pfad }));
+    const post = (k: string, pfad: string, body = "{}") =>
+      unterpfad.POST(anfrage(`dokumente/${dok.id}/${pfad}`, k, { method: "POST", body }), ctx({ art: "dokumente", id: dok.id, unterpfad: pfad }));
     expect((await post(lesen, "expose-auslesen")).status).toBe(403);
     const ohneKi = await post(key, "expose-auslesen");
     expect(ohneKi.status).toBe(409);
     expect((await post(key, "vergleichsmiete-vorschlagen")).status).toBe(409);
+    const kaputt = await post(key, "vergleichsmiete-vorschlagen", "{kein json");
+    expect(kaputt.status).toBe(400);
+    expect((await json(kaputt)).fehler).toBe("Ungültiges JSON.");
   });
 });

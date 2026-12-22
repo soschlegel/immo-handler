@@ -36,7 +36,7 @@ function dateiBlock(datei: KiDatei): Anthropic.Beta.BetaContentBlockParam {
   }
 }
 
-/** Fehler der Claude API einordnen: abgelehnt → endgültig; Netz, Zeitlimit, 429, 5xx → zurückstellen. */
+/** Fehler der Claude API einordnen: abgelehnt oder zu groß (413) → endgültig; Netz, Zeitlimit, 429, 5xx → zurückstellen. */
 function ordneFehlerEin(fehler: unknown): Error {
   if (
     fehler instanceof Anthropic.AuthenticationError ||
@@ -49,6 +49,7 @@ function ordneFehlerEin(fehler: unknown): Error {
   if (fehler instanceof Anthropic.APIConnectionError) return new ZurueckstellenFehler("Claude API nicht erreichbar (Netz).");
   if (fehler instanceof Anthropic.APIError) {
     const status = fehler.status ?? 0;
+    if (status === 413) return new EndgueltigerFehler("Die Datei ist zu groß für die KI (die Claude API nimmt sie nicht an).");
     if (status === 429 || status === 408 || status >= 500) return new ZurueckstellenFehler(`Claude API nicht erreichbar (${status}).`);
     return new Error(`Claude API: Fehler ${status || "unbekannt"}.`);
   }
@@ -57,7 +58,9 @@ function ordneFehlerEin(fehler: unknown): Error {
 
 export async function anthropicAufruf(datei: KiDatei, endpunkt: AufrufEndpunkt, auftrag: KiAuftrag = ABRECHNUNG_AUFTRAG): Promise<unknown> {
   if (!endpunkt.apiKey) throw new EndgueltigerFehler("Für diesen KI-Endpunkt ist kein API-Key hinterlegt.");
-  const client = new Anthropic({ apiKey: endpunkt.apiKey, timeout: ZEITLIMIT_AUSWERTUNG_MS });
+  // Ohne Wiederholung im SDK: Die Job-Schicht stellt zurück und wiederholt selbst; mit den SDK-Wiederholungen dauerte
+  // ein Aufruf bis zu dreimal das Zeitlimit und damit länger als die Sperre des Jobs.
+  const client = new Anthropic({ apiKey: endpunkt.apiKey, timeout: ZEITLIMIT_AUSWERTUNG_MS, maxRetries: 0 });
   const modell = endpunkt.modell;
   const ausweichen = MIT_AUSWEICHMODELL.test(modell);
   let antwort: Anthropic.Beta.BetaMessage;

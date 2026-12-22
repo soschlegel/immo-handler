@@ -47,6 +47,7 @@ export const sanierungen: Art = {
   filter: [{ name: "wohnobjekt", typ: "id", beschreibung: "Nur dieses Wohnobjekt (Id)." }],
   blaettern: true,
   aendernFelder: SANIERUNG_FELDER,
+  baseVersionAbNull: true,
   liste: async (a, f) => {
     const wahl = leseSeitenWahl(f);
     const l = await listeSanierungen(a, { wohnobjektId: f.wohnobjekt as string | undefined, ...wahl });
@@ -78,6 +79,7 @@ export const unterlagenlisten: Art = {
   filter: [],
   blaettern: true,
   aendernFelder: UNTERLAGE_FELDER,
+  baseVersionAbNull: true,
   liste: async (a, f) => {
     const wahl = leseSeitenWahl(f);
     const l = await listeUnterlagenlisten(a, wahl);

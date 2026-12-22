@@ -30,7 +30,7 @@ import { aktuelleZiele } from "@/server/gmail/ziele";
 import { JOB_GMAIL_ABRUF } from "@/server/jobs/arten/gmail";
 import { legeJobAn } from "@/server/jobs/warteschlange";
 import { entschluesseln, verschluesseln } from "@/server/secret-box";
-import { pruefeVersion } from "./gemeinsam";
+import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 
 const UNBEKANNT = "Diese Gmail-Verbindung gibt es nicht.";
 
@@ -234,7 +234,6 @@ export async function schliesseGmailVerbindungAb(
   return { adresse };
 }
 
-/** Trennen: Token bei Google widerrufen (Fehler nur melden), Verbindung löschen. E-Mails und Dokumente bleiben. */
 /** Verbindung zum Pflegen: eingeschränkte Personen nur die eigene (fremde → 404). */
 async function verlangeVerbindung(akteur: Akteur, id: string) {
   await verlangeEigeneGmail(akteur);
@@ -243,6 +242,7 @@ async function verlangeVerbindung(akteur: Akteur, id: string) {
   if (eigene === 0) throw new NichtGefundenFehler(UNBEKANNT);
 }
 
+/** Trennen: Token bei Google widerrufen (Fehler nur melden), Verbindung löschen. E-Mails und Dokumente bleiben. */
 export async function trenneGmailVerbindung(akteur: Akteur, id: string): Promise<{ widerrufFehler: string | null }> {
   await verlangeVerbindung(akteur, id);
   const v = await db.gmailVerbindung.findUnique({ where: { id } });
@@ -277,12 +277,7 @@ export async function setzeImportzeitraum(akteur: Akteur, id: string, baseVersio
       // Neuer Zeitraum: beim nächsten Lauf für alle Adressen erneut suchen (Vorhandenes wird übersprungen).
       data: { importMonate: auswahl.monate, erledigteAdressen: [], version: { increment: 1 } },
     });
-    if (count === 0) {
-      if (await tx.gmailVerbindung.findUnique({ where: { id }, select: { id: true } })) {
-        throw new RegelFehler("Wurde inzwischen geändert. Bitte die Seite neu laden.");
-      }
-      throw new NichtGefundenFehler(UNBEKANNT);
-    }
+    await pruefeAktualisiert(count, () => tx.gmailVerbindung.findUnique({ where: { id }, select: { id: true } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "GmailVerbindung", id, { importzeitraum: auswahl.text });
   });
 }
