@@ -3,7 +3,7 @@
 
 import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { formatiereDatum } from "@/lib/datum";
-import { findeUeberschneidung } from "@/lib/zeitraum";
+import { findeUeberschneidung, ueberschneiden } from "@/lib/zeitraum";
 import { co2AnteilVorschlag, ergaenzeVorschlaege, kalenderjahr, pruefeCo2Anteil, vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
@@ -161,6 +161,14 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     const mv = await tx.mietverhaeltnis.findUnique({ where: { id: d.mietverhaeltnisId } });
     if (!mv || mv.wohnungId !== wohnungId) {
       throw new EingabeFehler({ mietverhaeltnisId: "Das Mietverhältnis gehört nicht zu dieser Wohnung." });
+    }
+    // Paket „schnell“: kein Zeitraum, in dem das Mietverhältnis gar nicht lief (sonst Vorauszahlungen 0 ohne Warnung).
+    if (!ueberschneiden({ beginn: zeitraumVon, ende: zeitraumBis }, mv)) {
+      const laufzeit = mv.ende ? `${formatiereDatum(mv.beginn)} bis ${formatiereDatum(mv.ende)}` : `ab ${formatiereDatum(mv.beginn)}`;
+      throw new EingabeFehler({
+        [d.zeitraumVon || d.zeitraumBis ? "zeitraumVon" : "jahr"]:
+          `Das Mietverhältnis bestand in diesem Zeitraum an keinem Tag (Laufzeit ${laufzeit}). Bitte ein Jahr oder einen Zeitraum wählen, in dem es bestand.`,
+      });
     }
     // Paket „Häuser“: an Mieter wird nur für vermietete Zeiträume abgerechnet.
     const selbst = findeUeberschneidung(

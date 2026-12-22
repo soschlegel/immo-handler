@@ -170,6 +170,16 @@ export function kalenderjahr(jahr: number): { von: Date; bis: Date } {
   return { von: new Date(Date.UTC(jahr, 0, 1)), bis: new Date(Date.UTC(jahr, 11, 31)) };
 }
 
+/**
+ * Vorgeschlagenes Jahr einer Nebenkostenabrechnung am Mietverhältnis: das letzte abgeschlossene Kalenderjahr, in dem
+ * das Mietverhältnis mindestens einen Tag lief; gibt es keins (Beginn im laufenden Jahr oder später), das laufende.
+ */
+export function abrechnungsjahrVorschlag(mv: { beginn: Date; ende: Date | null }, heute: Date): number {
+  const laufend = heute.getUTCFullYear();
+  const letztes = Math.min(laufend - 1, mv.ende ? mv.ende.getUTCFullYear() : laufend - 1);
+  return letztes >= mv.beginn.getUTCFullYear() ? letztes : laufend;
+}
+
 /** Euro-Betrag mit Vorzeichen als Eingabe („-12,50“) → Cent; null, wenn ungültig. */
 export function leseEuroMitVorzeichen(eingabe: string, lese: (s: string) => number | null): number | null {
   const text = eingabe.trim().replace(/^[−–]/, "-");

@@ -30,6 +30,7 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { abrechnungsjahrVorschlag } from "@/lib/abrechnung";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { istAktuell } from "@/lib/zeitraum";
@@ -86,7 +87,7 @@ export default async function MietverhaeltnisSeite({
       knopf="Nebenkostenabrechnung anlegen"
       icon="plus"
       titel="Nebenkostenabrechnung anlegen"
-      beschreibung={`an ${mv.mieter.map((m) => m.name).join(", ")}`}
+      beschreibung={`an ${mv.mieter.map((m) => m.name).join(", ")} · Mietverhältnis ${zeitraum}`}
       aktion={legeAbrechnungAnAktion}
       felder={abrechnungFelder({
         artFest: true,
@@ -97,7 +98,7 @@ export default async function MietverhaeltnisSeite({
         })),
       })}
       werte={{
-        jahr: String(heute.getUTCFullYear() - 1),
+        jahr: String(abrechnungsjahrVorschlag(mv, heute)),
         mietverhaeltnisId: mv.id,
       }}
       versteckt={{ wohnungId: mv.wohnung.id, art: "NEBENKOSTEN" }}

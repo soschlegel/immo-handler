@@ -107,6 +107,31 @@ describe.skipIf(!hatTestDatenbank)("Abrechnungen (Datenbank)", () => {
     expect(nk).toMatchObject({ vorauszahlungenCent: 135000, umlagefaehigCent: 150000, ergebnisCent: 15000 });
   });
 
+  it("NEBENKOSTEN nur für einen Zeitraum, in dem das Mietverhältnis lief (Jahr bzw. Zeitraum am Feld)", async () => {
+    const { wohnung, mv } = await bestand();
+    const vorher = await legeAbrechnungAn(editor, wohnung.id, { art: "NEBENKOSTEN", jahr: "2024", mietverhaeltnisId: mv.id }).catch((x) => x);
+    expect(vorher).toBeInstanceOf(EingabeFehler);
+    expect(vorher.feldFehler.jahr).toMatch(/an keinem Tag \(Laufzeit ab 01\.04\.2025\)/);
+    const zeitraum = await legeAbrechnungAn(editor, wohnung.id, {
+      art: "NEBENKOSTEN",
+      jahr: "2025",
+      mietverhaeltnisId: mv.id,
+      zeitraumVon: "2025-01-01",
+      zeitraumBis: "2025-03-31",
+    }).catch((x) => x);
+    expect(zeitraum.feldFehler.zeitraumVon).toMatch(/an keinem Tag/);
+    // ein Tag Überschneidung genügt
+    const einTag = await legeAbrechnungAn(editor, wohnung.id, {
+      art: "NEBENKOSTEN",
+      jahr: "2025",
+      mietverhaeltnisId: mv.id,
+      zeitraumVon: "2025-01-01",
+      zeitraumBis: "2025-04-01",
+    });
+    expect(einTag.vorauszahlungenCent).toBe(15000);
+    expect(await db.abrechnung.count({ where: { mietverhaeltnisId: mv.id } })).toBe(1);
+  });
+
   it("Grundlage nur HAUSGELD derselben Wohnung", async () => {
     const { wohnung, andere, mv } = await bestand();
     const hg = await legeAbrechnungAn(editor, wohnung.id, { art: "HAUSGELD", jahr: "2025" });

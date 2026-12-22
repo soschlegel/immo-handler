@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import localFont from "next/font/local";
 import { SwRegistrierung } from "@/components/rahmen/sw-registrierung";
+import { ThemaSkript } from "@/components/rahmen/thema-skript";
 import { Rueckmeldungen } from "@/components/ui/rueckmeldung";
 import "./globals.css";
 
@@ -27,9 +28,6 @@ export const viewport: Viewport = {
   ],
 };
 
-// Setzt das Farbschema vor dem ersten Zeichnen, damit nichts aufblitzt.
-const THEMA_SKRIPT = `(function(){try{var t=localStorage.getItem("thema");var d=t==="dunkel"||((!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}})()`;
-
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Nonce der Content-Security-Policy dieser Anfrage (src/proxy.ts). Das Lesen der Kopfzeilen macht alle Seiten
   // dynamisch — nötig, weil jede Antwort eine eigene Nonce braucht (Next.js setzt sie dann auch an seine Skripte).
@@ -37,7 +35,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="de" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEMA_SKRIPT }} />
+        {/* Farbschema vor dem ersten Zeichnen (src/components/rahmen/thema-skript.tsx) */}
+        <ThemaSkript nonce={nonce} />
       </head>
       <body className="min-h-full font-sans text-[15px] leading-relaxed">
         {children}

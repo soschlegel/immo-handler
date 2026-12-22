@@ -1,6 +1,8 @@
 // Grundsteuer als Posten einer Nebenkostenabrechnung (Paket „Aufgaben und Verträge“, Nacharbeit; vom Eigentümer
 // „als Vorschlag“ gewählt): Gibt es für die Wohnung eine Grundsteuer im Jahr der Abrechnung, bietet die Seite sie an;
 // übernommen bzw. aktualisiert wird erst auf Knopfdruck. Der Posten merkt sich seine Herkunft (`grundsteuerId`).
+// Steht schon ein von Hand angelegter Posten „Grundsteuer“ (ohne Herkunft) in der Abrechnung, wird er verknüpft statt
+// ein zweiter angelegt (Paket „schnell“: sonst stand die Grundsteuer doppelt in der Summe).
 
 import { co2AnteilWirksam, ergebnisVorschlag, summenAusPosten } from "@/lib/abrechnung";
 import { GRUNDSTEUER_BEZEICHNUNG, grundsteuerAnteil, type GrundsteuerAnteil } from "@/lib/grundsteuer-anteil";
@@ -19,10 +21,18 @@ export interface GrundsteuerVorschlag {
   jahr: number;
   jahresbetragCent: number;
   anteil: GrundsteuerAnteil;
-  /** Posten, der schon aus dieser Grundsteuer stammt */
-  posten: { id: string; betragCent: number } | null;
-  /** „uebernehmen“ ohne Posten, „aktualisieren“ bei anderem Betrag, null wenn der Posten aktuell ist */
-  aktion: "uebernehmen" | "aktualisieren" | null;
+  /** Posten, der schon aus dieser Grundsteuer stammt (bzw. bei „verknuepfen“ der von Hand angelegte) */
+  posten: { id: string; betragCent: number; bezeichnung: string } | null;
+  /**
+   * „uebernehmen“ ohne Posten, „verknuepfen“ bei einem von Hand angelegten Posten „Grundsteuer“ ohne Herkunft,
+   * „aktualisieren“ bei anderem Betrag, null wenn der Posten aktuell ist
+   */
+  aktion: "uebernehmen" | "verknuepfen" | "aktualisieren" | null;
+}
+
+/** Bezeichnung eines von Hand angelegten Postens, der die Grundsteuer meint (ohne Groß-/Kleinschreibung, getrimmt). */
+export function meintGrundsteuer(bezeichnung: string): boolean {
+  return bezeichnung.trim().toLowerCase().includes("grundsteuer");
 }
 
 async function ermittle(tx: Tx | typeof db, abrechnungId: string) {
@@ -47,12 +57,23 @@ async function ermittle(tx: Tx | typeof db, abrechnungId: string) {
   if (!g) return { a, vorschlag: null };
   const anteil = grundsteuerAnteil(g.betragCent, g.jahr, { von: a.zeitraumVon, bis: a.zeitraumBis });
   if (!anteil) return { a, vorschlag: null };
-  const posten = await tx.abrechnungsposten.findFirst({
+  const herkunft = await tx.abrechnungsposten.findFirst({
     where: { abrechnungId, grundsteuerId: g.id },
-    select: { id: true, betragCent: true },
+    select: { id: true, betragCent: true, bezeichnung: true },
     orderBy: { reihenfolge: "asc" },
   });
-  const aktion = !posten ? "uebernehmen" : posten.betragCent !== anteil.betragCent ? "aktualisieren" : null;
+  // Ohne Posten aus dieser Grundsteuer: einen von Hand angelegten „Grundsteuer“-Posten ohne Herkunft suchen.
+  const vonHand = herkunft
+    ? null
+    : ((
+        await tx.abrechnungsposten.findMany({
+          where: { abrechnungId, grundsteuerId: null },
+          select: { id: true, betragCent: true, bezeichnung: true },
+          orderBy: { reihenfolge: "asc" },
+        })
+      ).find((p) => meintGrundsteuer(p.bezeichnung)) ?? null);
+  const posten = herkunft ?? vonHand;
+  const aktion = vonHand ? "verknuepfen" : !herkunft ? "uebernehmen" : herkunft.betragCent !== anteil.betragCent ? "aktualisieren" : null;
   const vorschlag: GrundsteuerVorschlag = { grundsteuerId: g.id, jahr: g.jahr, jahresbetragCent: g.betragCent, anteil, posten, aktion };
   return { a, vorschlag };
 }
@@ -65,8 +86,9 @@ export async function grundsteuerVorschlag(akteur: Akteur, abrechnungId: string)
 }
 
 /**
- * Übernimmt die Grundsteuer als umlagefähigen Posten „Grundsteuer“ (anteilig nach Tagen) oder aktualisiert den
- * vorhandenen Posten aus dieser Grundsteuer. Danach Summen aus allen Posten und Ergebnis neu (wie beim Übernehmen
+ * Übernimmt die Grundsteuer als umlagefähigen Posten „Grundsteuer“ (anteilig nach Tagen), verknüpft einen von Hand
+ * angelegten Posten „Grundsteuer“ mit ihr (Herkunft und Betrag; Bezeichnung und „umlagefähig“ bleiben) oder
+ * aktualisiert den vorhandenen Posten aus dieser Grundsteuer. Danach Summen aus allen Posten und Ergebnis neu (wie beim Übernehmen
  * eines KI-Vorschlags). Nur NEBENKOSTEN; nie ein zweiter Posten aus derselben Grundsteuer.
  */
 export async function uebernimmGrundsteuer(akteur: Akteur, abrechnungId: string, baseVersion: unknown) {
@@ -84,7 +106,12 @@ export async function uebernimmGrundsteuer(akteur: Akteur, abrechnungId: string,
     await pruefeAktualisiert(count, () => tx.abrechnung.findUnique({ where: { id: abrechnungId } }), UNBEKANNT);
 
     const { anteil } = vorschlag;
-    if (vorschlag.posten) {
+    if (vorschlag.aktion === "verknuepfen" && vorschlag.posten) {
+      await tx.abrechnungsposten.update({
+        where: { id: vorschlag.posten.id },
+        data: { betragCent: anteil.betragCent, schluessel: anteil.schluessel, grundsteuerId: vorschlag.grundsteuerId, version: { increment: 1 } },
+      });
+    } else if (vorschlag.posten) {
       await tx.abrechnungsposten.update({
         where: { id: vorschlag.posten.id },
         data: { betragCent: anteil.betragCent, schluessel: anteil.schluessel, umlagefaehig: true, version: { increment: 1 } },
@@ -113,7 +140,8 @@ export async function uebernimmGrundsteuer(akteur: Akteur, abrechnungId: string,
     });
     await tx.abrechnung.update({ where: { id: abrechnungId }, data: { ...summen, ergebnisCent: ergebnis ?? a.ergebnisCent } });
 
-    await auditEintrag(tx, akteur, vorschlag.posten ? "grundsteuer_aktualisieren" : "grundsteuer_uebernehmen", "Abrechnung", abrechnungId, {
+    const auditAktion = { uebernehmen: "grundsteuer_uebernehmen", verknuepfen: "grundsteuer_verknuepfen", aktualisieren: "grundsteuer_aktualisieren" }[vorschlag.aktion];
+    await auditEintrag(tx, akteur, auditAktion, "Abrechnung", abrechnungId, {
       grundsteuerId: vorschlag.grundsteuerId,
       jahr: vorschlag.jahr,
       betragCent: anteil.betragCent,

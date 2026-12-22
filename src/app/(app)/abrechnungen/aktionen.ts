@@ -40,7 +40,7 @@ export async function uebernimmKiVorschlagAktion(_: AktionsErgebnis, daten: Form
   );
 }
 
-/** Grundsteuer der Wohnung als Posten übernehmen bzw. den Posten aktualisieren (nur NEBENKOSTEN). */
+/** Grundsteuer der Wohnung als Posten übernehmen, mit einem vorhandenen Posten verknüpfen bzw. den Posten aktualisieren (nur NEBENKOSTEN). */
 export async function uebernimmGrundsteuerAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => uebernimmGrundsteuer(akteur, text(daten, "id"), text(daten, "baseVersion"))));
 }

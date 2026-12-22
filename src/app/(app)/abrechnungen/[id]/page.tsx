@@ -196,6 +196,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                   voll: grundsteuer.anteil.voll,
                   schluessel: grundsteuer.anteil.schluessel,
                   postenCent: grundsteuer.posten?.betragCent ?? null,
+                  postenBezeichnung: grundsteuer.posten?.bezeichnung ?? null,
                   aktion: grundsteuer.aktion,
                 }}
               />

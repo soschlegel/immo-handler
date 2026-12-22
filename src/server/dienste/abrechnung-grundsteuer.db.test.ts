@@ -138,6 +138,41 @@ describe.skipIf(!hatTestDatenbank)("Grundsteuer in der Nebenkostenabrechnung (Da
     expect(await fehlerVon(uebernimmGrundsteuer(ed, ohne.id, 1))).toBeInstanceOf(RegelFehler);
   });
 
+  it("von Hand angelegter Posten „Grundsteuer“: verknüpfen statt verdoppeln, Betrag angeglichen, Bezeichnung bleibt", async () => {
+    const ed = n.editor.sitzung;
+    const { wohnung, mv } = await bestand();
+    const gs = await legeGrundsteuerAn(ed, { wohnungId: wohnung.id, jahr: "2025", betrag: "312,40" });
+    const nk = await legeAbrechnungAn(ed, wohnung.id, {
+      art: "NEBENKOSTEN",
+      jahr: 2025,
+      mietverhaeltnisId: mv.id,
+      posten: [
+        { bezeichnung: "Wasser", betrag: "400", umlagefaehig: "ja" },
+        { bezeichnung: "  laufende GRUNDSTEUER ", betrag: "300", umlagefaehig: "ja" },
+      ],
+    });
+    const hand = await db.abrechnungsposten.findFirstOrThrow({ where: { abrechnungId: nk.id, betragCent: 30_000 } });
+    expect(await grundsteuerVorschlag(ed, nk.id)).toMatchObject({
+      grundsteuerId: gs.id,
+      aktion: "verknuepfen",
+      posten: { id: hand.id, betragCent: 30_000, bezeichnung: "laufende GRUNDSTEUER" },
+      anteil: { betragCent: 31_240 },
+    });
+
+    const a = await uebernimmGrundsteuer(ed, nk.id, 1);
+    expect(a).toMatchObject({ version: 2, gesamtCent: 71_240, umlagefaehigCent: 71_240 });
+    const posten = await db.abrechnungsposten.findMany({ where: { abrechnungId: nk.id }, orderBy: { reihenfolge: "asc" } });
+    expect(posten.map((p) => [p.id, p.bezeichnung, p.betragCent, p.grundsteuerId])).toEqual([
+      [posten[0]!.id, "Wasser", 40_000, null],
+      [hand.id, "laufende GRUNDSTEUER", 31_240, gs.id],
+    ]);
+    expect((await grundsteuerVorschlag(ed, nk.id))?.aktion).toBeNull();
+    expect((await db.auditLog.findFirstOrThrow({ where: { objektId: nk.id, aktion: "grundsteuer_verknuepfen" } })).details).toMatchObject({
+      betragCent: 31_240,
+      vorherCent: 30_000,
+    });
+  });
+
   it("Rechte: Betrachter und Mieter übernehmen nicht, Schreib-Key schon; Mieter-Sicht zeigt den Posten ohne Herkunft", async () => {
     const ed = n.editor.sitzung;
     const { nk, mv } = await bestand();

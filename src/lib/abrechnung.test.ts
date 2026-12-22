@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  abrechnungsjahrVorschlag,
   ergaenzeVorschlaege,
   ergebnisVorschlag,
   kalenderjahr,
@@ -92,5 +93,19 @@ describe("leseEuroMitVorzeichen", () => {
     expect(leseEuroMitVorzeichen("−3", leseEuro)).toBe(-300);
     expect(leseEuroMitVorzeichen("--3", leseEuro)).toBeNull();
     expect(leseEuroMitVorzeichen("abc", leseEuro)).toBeNull();
+  });
+});
+
+describe("abrechnungsjahrVorschlag", () => {
+  const heute = new Date(Date.UTC(2026, 11, 22));
+  const d = (t: string) => new Date(`${t}T00:00:00Z`);
+  it("letztes abgeschlossenes Jahr, in dem das Mietverhältnis lief", () => {
+    expect(abrechnungsjahrVorschlag({ beginn: d("2020-05-01"), ende: null }, heute)).toBe(2025);
+    expect(abrechnungsjahrVorschlag({ beginn: d("2025-12-31"), ende: null }, heute)).toBe(2025);
+    expect(abrechnungsjahrVorschlag({ beginn: d("2020-05-01"), ende: d("2023-01-01") }, heute)).toBe(2023);
+  });
+  it("ohne abgeschlossenes Jahr das laufende", () => {
+    expect(abrechnungsjahrVorschlag({ beginn: d("2026-01-01"), ende: null }, heute)).toBe(2026);
+    expect(abrechnungsjahrVorschlag({ beginn: d("2027-03-01"), ende: null }, heute)).toBe(2026);
   });
 });
