@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { reiterKlassen, zielReiter } from "./reiter-stil";
 import { useLeistenRand } from "./leisten-rand";
 
@@ -32,17 +32,22 @@ export function Reiter({
   const suche = useSearchParams();
   const pfad = usePathname();
   const ausAdresse = suche.get(param);
-  const aktiv = ausAdresse && reiter.some((r) => r.id === ausAdresse) ? ausAdresse : (start ?? reiter[0]?.id);
+  // Gewählter Reiter, gültig solange die Adresse (aus Sicht des Routers) dieselbe ist: Führt ein Link auf einen
+  // anderen Reiter derselben Seite, gilt wieder die Adresse.
+  const [gewaehlt, setGewaehlt] = useState<{ fuer: string | null; id: string } | null>(null);
+  const ausLink = ausAdresse && reiter.some((r) => r.id === ausAdresse) ? ausAdresse : (start ?? reiter[0]?.id);
+  const aktiv = gewaehlt && gewaehlt.fuer === ausAdresse ? gewaehlt.id : ausLink;
   const basis = useId();
   const knoepfe = useRef<(HTMLButtonElement | null)[]>([]);
   const leiste = useRef<HTMLDivElement>(null);
   const maske = useLeistenRand(leiste, aktiv, (el) => el.querySelector<HTMLElement>('[aria-selected="true"]'));
 
   function waehle(id: string) {
-    // Next.js gleicht replaceState mit useSearchParams ab; der Server rendert dafür nicht neu.
+    setGewaehlt({ fuer: ausAdresse, id });
+    // Adresse ohne neuen Verlaufseintrag und ohne Server-Anfrage ersetzen (Lesezeichen, „Zurück“ aus Unterseiten).
     const p = new URLSearchParams(suche.toString());
     p.set(param, id);
-    window.history.replaceState(window.history.state, "", `${pfad}?${p.toString()}${window.location.hash}`);
+    window.history.replaceState(null, "", `${pfad}?${p.toString()}${window.location.hash}`);
   }
 
   function taste(e: KeyboardEvent, index: number) {

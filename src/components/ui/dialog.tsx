@@ -18,8 +18,7 @@ export interface DialogProps {
 /**
  * Modaler Dialog auf Basis von <dialog>: Fokusfalle, Escape und Hintergrund-Sperre liefert der Browser.
  * Klick auf den abgedunkelten Hintergrund und Escape schließen nur, solange im Dialog nichts eingegeben wurde; sonst
- * bleibt er offen und weist darauf hin (ein zweites Escape schließt, so verlangt es der Browser). „Abbrechen“ und
- * das Kreuz schließen immer.
+ * bleibt er offen und weist darauf hin. „Abbrechen“ und das Kreuz schließen immer.
  */
 export function Dialog({ offen, onSchliessen, titel, beschreibung, children, aktionen, className }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -53,6 +52,11 @@ export function Dialog({ offen, onSchliessen, titel, beschreibung, children, akt
       aria-labelledby={titelId}
       aria-describedby={beschreibung ? beschreibungId : undefined}
       onClose={onSchliessen}
+      // Escape schon beim Tastendruck abfangen: Das `cancel`-Ereignis lässt Chrome ohne vorherige Nutzeraktion im
+      // Dialog nicht abbrechen; `cancel` bleibt für andere Wege (z. B. Zurück-Geste).
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !nebenbeiSchliessen()) e.preventDefault();
+      }}
       onCancel={(e) => {
         if (!nebenbeiSchliessen()) e.preventDefault();
       }}

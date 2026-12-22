@@ -3,14 +3,14 @@
 // über ihren Dienst geladen haben – es gelten also genau deren Rechteprüfungen (auch Mieter-Freigabe und Protokollfotos).
 //
 // Verkleinert wird über `bildFuerPdf` (src/server/pdf/bilder.ts: Maße vor dem Umwandeln prüfen, sharp nur dort) und
-// je Prozess begrenzt über `plaetze.vorschau`. Ohne sharp (oder wenn die Vorschau nicht kleiner wird) kommt das
-// Original; ist das Bild zu groß oder sind die Maße unlesbar, gibt es keine Vorschau (404, das Original bleibt über
+// je Prozess begrenzt über `plaetze.vorschau` (Kacheln warten kurz auf einen freien Platz). Ohne sharp (oder wenn
+// die Vorschau nicht kleiner wird) kommt das Original; ist das Bild zu groß oder sind die Maße unlesbar, gibt es keine Vorschau (404, das Original bleibt über
 // den Link erreichbar). Antwort `private, no-cache` mit ETag über den Inhalts-Hash: Der Browser fragt jedes Mal nach
 // (Rechte gelten sofort), bekommt aber ohne Änderung nur 304 – ohne erneutes Verkleinern.
 // Nicht vom Worker importieren (zieht über bilder.ts sharp nach).
 
 import { createHash } from "node:crypto";
-import { NichtGefundenFehler } from "@/server/access/fehler";
+import { NichtGefundenFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
 import { dateiAntwort } from "@/server/dokument-antwort";
 import { plaetze } from "@/server/last/plaetze";
 import { bildFuerPdf } from "@/server/pdf/bilder";
@@ -39,10 +39,29 @@ function mitCache(antwort: Response, etag: string): Response {
   return antwort;
 }
 
+/**
+ * Eine Galerie fragt viele Kacheln auf einmal an; `plaetze.vorschau` lässt nur wenige gleichzeitig zu und antwortet
+ * sonst sofort mit 429. Für Kacheln kurz und begrenzt auf einen freien Platz warten (höchstens WARTEN_MS), danach 429.
+ */
+const WARTEN_MS = 8000;
+const TAKT_MS = 50;
+
+async function mitPlatz<T>(arbeit: () => Promise<T>): Promise<T> {
+  const ende = Date.now() + WARTEN_MS;
+  for (;;) {
+    try {
+      return await plaetze.vorschau.mit(arbeit);
+    } catch (fehler) {
+      if (!(fehler instanceof ZuVieleAnfragenFehler) || Date.now() >= ende) throw fehler;
+      await new Promise((r) => setTimeout(r, TAKT_MS));
+    }
+  }
+}
+
 /** Ergebnis ohne HTTP (für Tests): verkleinertes JPEG, das Original oder keine Vorschau. */
 export async function verkleinere(datei: Datei): Promise<{ art: "klein"; inhalt: Uint8Array } | { art: "original" } | { art: "keine" }> {
   if (!VERKLEINERBAR.has(datei.mimeTyp)) return { art: "original" };
-  const b = await plaetze.vorschau.mit(() => bildFuerPdf(datei.inhalt, datei.mimeTyp, { kante: VORSCHAU_KANTE, qualitaet: 75 }));
+  const b = await mitPlatz(() => bildFuerPdf(datei.inhalt, datei.mimeTyp, { kante: VORSCHAU_KANTE, qualitaet: 75 }));
   if (b.zuGross) return { art: "keine" };
   if (b.bearbeitet && b.daten) return { art: "klein", inhalt: b.daten };
   return { art: "original" };

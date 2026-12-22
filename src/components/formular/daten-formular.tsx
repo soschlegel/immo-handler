@@ -8,7 +8,8 @@ import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { Textbereich } from "@/components/ui/textbereich";
 import { cn } from "@/lib/cn";
-import { START, type Aktion, type FeldDefinition } from "./typen";
+import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
+import { START, type Aktion, type AktionsErgebnis, type FeldDefinition } from "./typen";
 
 /** Eingabeelement zu einer Felddefinition. `verknuepfung` (id, aria-…) kommt vom Formularfeld. */
 function Eingabe({
@@ -87,6 +88,11 @@ export interface DatenFormularProps {
   zusatz?: (feldFehler: Record<string, string>) => ReactNode;
   onErfolg?: () => void;
   onAbbrechen?: () => void;
+  /**
+   * Kurze Rückmeldung nach Erfolg (`zeigeRueckmeldung`). Sie geht schon beim Eintreffen des Ergebnisses raus: Lädt die
+   * Seite dabei neu und verschwindet das Formular (z. B. aus einem leeren Zustand), käme `onErfolg` nicht mehr an.
+   */
+  rueckmeldung?: string;
 }
 
 /**
@@ -106,8 +112,13 @@ export function DatenFormular({
   zusatz,
   onErfolg,
   onAbbrechen,
+  rueckmeldung,
 }: DatenFormularProps) {
-  const [zustand, ausloesen, laeuft] = useActionState(aktion, START);
+  const [zustand, ausloesen, laeuft] = useActionState(async (vorher: AktionsErgebnis, daten: FormData) => {
+    const ergebnis = await aktion(vorher, daten);
+    if (ergebnis.status === "ok" && rueckmeldung) zeigeRueckmeldung(rueckmeldung);
+    return ergebnis;
+  }, START);
   const basis = useId();
   const formRef = useRef<HTMLFormElement>(null);
   // Felder, von denen andere abhängen (`nurWenn`), mit ihrem aktuellen Wert.

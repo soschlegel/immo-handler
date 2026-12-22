@@ -295,6 +295,8 @@ test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst gen
 test("Admin lädt ein Foto hoch, trägt Angaben und Energieausweis ein und erzeugt das Exposé als PDF", async ({ page }) => {
   await alsAdmin(page);
   await page.goto(`${wohnungPfad}?reiter=expose`);
+  // Die Seite streamt (loading.tsx); die Dateiauswahl braucht den hydrierten Handler.
+  await page.waitForLoadState("networkidle");
 
   await page.getByLabel("Fotos hinzufügen").setInputFiles({ name: "wohnzimmer.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByRole("img", { name: "wohnzimmer" })).toBeVisible();
@@ -621,7 +623,10 @@ test("Mieter setzt sein Passwort, meldet sich an und sieht seine Mieteransicht",
     await expect(page.getByRole("heading", { level: 1, name: new RegExp(`${objektName} · ${wohnungName}`) })).toBeVisible();
     await expect(page.getByRole("tabpanel", { name: "Übersicht" }).getByText(mieterName, { exact: true })).toBeVisible();
 
+    // Reiter sind hier Knöpfe: erst nach der Hydrierung bedienbar (die Seite streamt, loading.tsx).
+    await page.waitForLoadState("networkidle");
     await page.getByRole("tab", { name: /^Dokumente/ }).click();
+    await expect(page).toHaveURL(/[?&]reiter=dokumente/);
     await expect(page.getByRole("tabpanel").getByText(dokumentTitel, { exact: true })).toBeVisible();
 
     await page.getByRole("tab", { name: /^Übergaben/ }).click();

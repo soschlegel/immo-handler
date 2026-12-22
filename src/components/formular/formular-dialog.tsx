@@ -4,7 +4,6 @@ import { CalendarX, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button, type ButtonVariante } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { DatenFormular, type DatenFormularProps } from "./daten-formular";
 
 const ICONS = { plus: Plus, stift: Pencil, ende: CalendarX, loeschen: Trash2 };
@@ -33,7 +32,7 @@ const RUECKMELDUNG: Record<string, string> = {
   Verwerfen: "Verworfen",
 };
 
-export interface FormularDialogProps extends Omit<DatenFormularProps, "onErfolg" | "onAbbrechen"> {
+export interface FormularDialogProps extends Omit<DatenFormularProps, "onErfolg" | "onAbbrechen" | "rueckmeldung"> {
   knopf: string;
   knopfVariante?: ButtonVariante;
   icon?: keyof typeof ICONS;
@@ -81,10 +80,8 @@ export function FormularDialog({
         {offen && (
           <DatenFormular
             {...formular}
-            onErfolg={() => {
-              setOffen(false);
-              if (meldung) zeigeRueckmeldung(meldung);
-            }}
+            rueckmeldung={meldung || undefined}
+            onErfolg={() => setOffen(false)}
             onAbbrechen={() => setOffen(false)}
           />
         )}
