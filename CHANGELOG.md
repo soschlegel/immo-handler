@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (mietkonto)
+## 0.2.50 – 22.12.2026
 
 Mietverlauf und Mietkonto: Die App beantwortet jetzt „Hat Mieter X gezahlt?“, und eine Mieterhöhung überschreibt die
 alte Miete nicht mehr. Fachliche Regeln vom Eigentümer entschieden (Formular vom 22.12.2026).
