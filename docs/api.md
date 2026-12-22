@@ -36,7 +36,11 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/eigentuemer` | Eigentümer (Paket „eigentuemer“, nur lesen, blättert): Name, Anschrift, vertreten durch, E-Mail, Telefon, Bankverbindung (`iban`, `kontoinhaber`, `bank`), Notiz, `anzahlAnteile`; nie die Steuer-ID |
 | GET | `/api/v1/eigentuemer/{id}` | Einzeln mit `anteile` (`wohnobjektId`, `wohnungId` oder `null`, `ort`, `anteilProzent`). Anlegen, Ändern und Zuordnen nur in der Web-Oberfläche (ADMIN) |
 | GET | `/api/v1/mietverhaeltnisse?wohnung={id}&aktuell=true` | Liste (Filter optional; `aktuell=false` = frühere und künftige) |
-| GET | `/api/v1/mietverhaeltnisse/{id}` | Einzeln, mit Mietern und weiteren Kontakten (`kontakte`) |
+| GET | `/api/v1/mietverhaeltnisse/{id}` | Einzeln, mit Mietern und weiteren Kontakten (`kontakte`); Liste und Einzelabruf mit `mietstufen` und `konto` (Paket „mietkonto“, siehe unten) |
+| POST | `/api/v1/mietverhaeltnisse/{id}/mietzahlung` | Mietzahlung in einer Eingabe (Schreib-Key): `{ "datum": "JJJJ-MM-TT", "betragCent": 95000, "beschreibung": null }` → `201` mit `mieteCent`, `vorauszahlungCent` und den angelegten `buchungen` (Paket „mietkonto“) |
+| GET | `/api/v1/mietstufen?mietverhaeltnis={id}` | Mietstufen (Mietverlauf) eines Mietverhältnisses, älteste zuerst (Filter Pflicht) |
+| GET | `/api/v1/mietkonten/{id}` | Mietkonto eines Mietverhältnisses (Id = Mietverhältnis): Saldo, Rückstand, offene Forderungen |
+| GET | `/api/v1/mietkonten?mietverhaeltnis={id}&inhalt=forderungen` | Forderungen (Monate und Abrechnungsergebnisse, neueste zuerst) bzw. mit `inhalt=zahlungen` die gezählten Buchungen; blättert |
 | GET | `/api/v1/kontakte?wohnobjekt={id}` bzw. `?mietverhaeltnis={id}` | Kontakte eines Orts, nach Rolle und Name sortiert (genau ein Filter ist Pflicht) |
 | GET | `/api/v1/kontakte/{id}` | Einzeln |
 | GET | `/api/v1/emails?wohnobjekt={id}` bzw. `?wohnung={id}`, `?mietverhaeltnis={id}`, `?zugeordnet=false` | E-Mails, neueste zuerst, ohne Text; höchstens ein Ort-Filter. `wohnung` umfasst die Mails ihrer Mietverhältnisse, nicht die des Wohnobjekts. Weitere Filter (ab mailimport): `von`, `bis` (JJJJ-MM-TT), `absender`, `suche` (Betreff oder Absender). Seitenweise wie unten unter „Blättern“ |
@@ -97,6 +101,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `wohnobjekte`
 - `wohnungen`
 - `mietverhaeltnisse`
+- `mietstufen` (`POST`, `PATCH`; Löschen nur in der Web-Oberfläche)
+- `mietkonten` (nur lesen)
 - `selbstnutzungen`
 - `kontakte`
 - `darlehen`
@@ -123,6 +129,12 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 `exposevorschlaege` (Paket „kauf2“): `POST` mit `daten` (Angaben aus einem Verkaufs-Exposé, nur was dort steht: `bezeichnung`, `strasse`, `plz`, `ort`, `bundesland`, `art`, `baujahr`, `wohnflaecheQm`, `grundstuecksflaecheQm`, `zimmer`, `lage`, `kaufpreisCent`, `provisionBp`, `hausgeldMonatCent`, `hausgeldNichtUmlagefaehigMonatCent`, `ruecklageCent`, `vermietet`, `kaltmieteMonatCent`, `stellplatzPreisCent`, `energieausweisArt`, `energieKennwert`, `energieEffizienzklasse`, `energietraeger`, `heizungBaujahr`, `zustand` (Liste), `freiAb`, `anbieterName`, `anbieterFirma`, `anbieterTelefon`, `anbieterEmail`, `fundstellen` je Feld als Zitat bis 120 Zeichen; unbekannte Felder → `400`), optional `wohnobjektId` (ein Kaufkandidat; Bestand → `422`; ohne: neuer Kandidat „Zu prüfen“ mit vorläufigen Angaben) und `dokumentId` (Exposé am selben Kandidaten). Quelle `ASSISTENT`. Der Vorschlag ändert nichts: Prüfen, Übernehmen und Verwerfen nur ein Mensch in der Web-Oberfläche.
 
 Vergleichsmiete (Paket „kauf2“): `wohnobjekte` und `wohnungen` lesen und schreiben `vergleichsmieteVonCent`, `vergleichsmieteBisCent`, `vergleichsmieteMittelCent` (Cent je m² und Monat; von ≤ bis, Mittelwert in der Spanne, sonst `400`), `vergleichsmieteQuelle`, `vergleichsmieteStand`, `vergleichsmieteDokumentId` (Dokument `MIETSPIEGEL`); nur `wohnobjekte` zusätzlich `mietpreisbremse` und `kappungsgrenze15` (an `wohnungen` → `400`). `GET szenarien/{id}` liefert dazu `ergebnis.mieteVergleich` (Spanne, Basis `mittelwert`/`oberwert`, Einordnung, `bremse` mit `zulaessigCent`, `ueberZulaessigCent`, `noetigNachSteuern.abstandCent`, `kappung.runden`, `erreichbarNachSteuern`) und `eingaben.miete` (`erstbezugNach2014`, `umfassendModernisiert`, `vormieteMonatCent`, `vermietetBeiKauf`, `aktuelleKaltmieteMonatCent`).
+
+Miete und Mietkonto (Paket „mietkonto“):
+- `mietstufen`: **mietverhaeltnisId** (nur beim Anlegen), **gueltigAb**, **kaltmieteCent**, nebenkostenVorauszahlungCent, grund (`VEREINBARUNG` Standard, `MIETSPIEGEL`, `INDEX`, `STAFFEL`, `MODERNISIERUNG`, `SONSTIGES`), notiz. Eine Stufe gilt ab `gueltigAb` bis zur nächsten; die erste beginnt mit dem Mietverhältnis (ihr Datum folgt dem Beginn, `400` beim Verschieben). Eine Mieterhöhung ist eine neue Stufe; `PATCH` korrigiert Tippfehler. Ein Datum vor oder am Mietbeginn, nach dem Ende oder doppelt → `400` (Feld `gueltigAb`).
+- `mietverhaeltnisse`: `kaltmieteCent` und `nebenkostenVorauszahlungCent` sind die **heute gültige** Stufe. Ein `PATCH` mit diesen Feldern ändert (abwärtsverträglich) die heute gültige Stufe, keine neue; für eine Erhöhung ab einem Datum `POST mietstufen`. Eine künftige Stufe wirkt ab ihrem Tag (der Server führt die Felder dann nach; `version` steigt). Ausgabe zusätzlich `mietstufen`, `mietkontoFuerMieter` (nur lesen; setzt nur ein Mensch in der Web-Oberfläche) und `konto` (null an Kaufkandidaten): `saldoCent` (negativ = der Mieter schuldet, positiv = Guthaben; enthält noch nicht fällige Forderungen, siehe `nichtFaelligCent`), `rueckstandCent` (nach der Schonfrist), `rueckstandSeit`, `guthabenCent`, `aeltesteOffene` (`forderung` „JJJJ-MM“, „abrechnung:<id>“ oder „anfang“, `offenCent`, `faelligAm`), `kontoAb`.
+- `mietkonten` (nur lesen, auch mit Lese-Key): Forderungen werden gerechnet, nie gespeichert. Je Kalendermonat ab Mietbeginn (bzw. ab „Konto geführt ab“) bis zum laufenden Monat: Soll aus den Stufen (Teilmonate taggenau, `anteilig`), überschrieben durch eine Monats-Anpassung (`anpassung` = Grund), fällig am dritten Werktag (Montag bis Freitag ohne bundeseinheitliche Feiertage). Versendete Nebenkostenabrechnungen: Nachzahlung als Forderung, Guthaben als Gutschrift, fällig 30 Tage nach dem Versand (änderbar). Zahlungen sind Buchungen am Mietverhältnis der Kategorien `MIETE`, `NEBENKOSTEN_VORAUSZAHLUNG` und `NEBENKOSTEN_ABRECHNUNG` (Ausgabe = Erstattung, negativ); sie werden automatisch mit der ältesten Forderung verrechnet. Je Forderung `betragCent`, `gezahltCent`, `offenCent`, `faelligAm`, `zustand` (`bezahlt`, `teilweise`, `offen`), `faellig`, `rueckstaendig`. Zahlungen mit `zaehlt` (false = vor „Konto geführt ab“).
+- Mietzahlung: der Unterpfad oben bzw. `erfasse_mietzahlung`. Die App teilt nach der am Zahlungsdatum gültigen Stufe: erst Kaltmiete, dann Vorauszahlung, ein Überschuss zählt als Miete. Monats-Anpassungen, „Konto geführt ab“ und die Freigabe für Mieter gibt es nur in der Web-Oberfläche.
 
 `eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
@@ -303,6 +315,10 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_unterlagenhinweis`
   - `liste_sanierungsvorschlaege` (Filter `wohnobjekt`, `offen`; blättert)
   - `get_sanierungsvorschlag`
+  - `liste_mietstufen` (Filter `mietverhaeltnis`, Pflicht; blättert)
+  - `get_mietstufe`
+  - `liste_mietkonten` (Filter `mietverhaeltnis`, Pflicht; `inhalt` = `forderungen` oder `zahlungen`; blättert)
+  - `get_mietkonto` (Id = Mietverhältnis)
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
@@ -325,6 +341,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `expose` (ab 0.2.30; Id = Id der Einheit; ein Assistent kann so den Beschreibungstext aus den Daten vorschlagen und eintragen)
   - `energieausweis` (ab 0.2.30)
   - `szenario` (Paket „kaufrechner“)
+  - `mietstufe` (Paket „mietkonto“; Erhöhung = `create_mietstufe`)
+  - dazu `erfasse_mietzahlung` (Paket „mietkonto“: `mietverhaeltnisId`, `datum`, `betragCent`, optional `beschreibung`; z. B. aus einem Kontoauszug)
   - dazu `create_exposevorschlag` (Paket „kauf2“, nur anlegen)
   - dazu `update_sanierung` (Paket „kauf3“, ein Bauteil)
   - dazu `update_unterlagenliste` (Paket „kauf3“, ein Punkt)

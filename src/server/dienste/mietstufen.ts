@@ -20,6 +20,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag, systemEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { datumPflicht, euroOpt, euroPflicht, optText } from "./schemata";
 
@@ -42,11 +43,13 @@ const nichtNegativ = (d: MietstufeDaten) => {
   if ((d.nebenkostenVorauszahlung ?? 0) < 0) throw new EingabeFehler({ nebenkostenVorauszahlung: "Die Vorauszahlung darf nicht negativ sein." });
 };
 
-/** Stufen eines Mietverhältnisses, älteste zuerst. */
-export async function listeMietstufen(akteur: Akteur, mietverhaeltnisId: string) {
+/** Stufen eines Mietverhältnisses, älteste zuerst (mit Blatt: eine Seite, für REST und MCP). */
+export async function listeMietstufen(akteur: Akteur, mietverhaeltnisId: string, blatt?: Blatt) {
   verlangeLesen(akteur);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "lesen", MV_UNBEKANNT);
-  return db.mietstufe.findMany({ where: { mietverhaeltnisId }, orderBy: [{ gueltigAb: "asc" }, { id: "asc" }] });
+  const where = { mietverhaeltnisId };
+  await zaehleFuerBlatt(blatt, () => db.mietstufe.count({ where }));
+  return db.mietstufe.findMany({ where, orderBy: [{ gueltigAb: "asc" }, { id: "asc" }], ...blattAbfrage(blatt) });
 }
 
 export async function holeMietstufe(akteur: Akteur, id: string) {

@@ -75,6 +75,11 @@ const LESEN = [
   "get_unterlagenhinweis",
   "liste_sanierungsvorschlaege",
   "get_sanierungsvorschlag",
+  // Paket „mietkonto“
+  "liste_mietstufen",
+  "get_mietstufe",
+  "liste_mietkonten",
+  "get_mietkonto",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -99,6 +104,8 @@ const SCHREIBEN = [
   "energieausweis",
   // Paket „kaufrechner“
   "szenario",
+  // Paket „mietkonto“
+  "mietstufe",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(
@@ -117,6 +124,8 @@ const SCHREIBEN = [
     "update_sanierung",
     "update_unterlagenliste",
     "create_sanierungsvorschlag",
+    // Paket „mietkonto“: Mietzahlung aus dem Kontoauszug eintragen.
+    "erfasse_mietzahlung",
   );
 
 /** Fetch, das direkt den Route-Handler aufruft. */

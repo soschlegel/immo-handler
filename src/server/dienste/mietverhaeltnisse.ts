@@ -46,6 +46,7 @@ export async function listeMietverhaeltnisse(
     include: {
       wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },
+      mietstufen: { orderBy: { gueltigAb: "asc" } },
     },
   });
 }
@@ -60,6 +61,7 @@ export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
       wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },
       kontakte: true,
+      mietstufen: { orderBy: { gueltigAb: "asc" } },
     },
   });
   if (!mv) throw new NichtGefundenFehler(UNBEKANNT);

@@ -3,6 +3,7 @@
 
 import { heute } from "@/lib/datum";
 import { kopf, tag } from "./gemeinsam";
+import type { KontoKurz } from "@/server/mietkonto/laden";
 
 type Datum = Date | null;
 type Dezimal = { toString(): string } | null;
@@ -285,6 +286,46 @@ export function selbstnutzungAus(s: SelbstnutzungRoh) {
 // Mietverhältnis
 // ---------------------------------------------------------------------------
 
+export interface MietstufeRoh {
+  id: string;
+  version: number;
+  erstelltAm: Date;
+  geaendertAm: Date;
+  mietverhaeltnisId: string;
+  gueltigAb: Date;
+  kaltmieteCent: number;
+  nebenkostenVorauszahlungCent: number | null;
+  grund: string;
+  notiz: string | null;
+}
+
+export function mietstufeAus(s: MietstufeRoh) {
+  return {
+    ...kopf(s),
+    mietverhaeltnisId: s.mietverhaeltnisId,
+    gueltigAb: tag(s.gueltigAb),
+    kaltmieteCent: s.kaltmieteCent,
+    nebenkostenVorauszahlungCent: s.nebenkostenVorauszahlungCent,
+    grund: s.grund,
+    notiz: s.notiz,
+  };
+}
+
+/** Kurzfassung des Mietkontos (Paket „mietkonto“); null: kein Konto (Kaufkandidat). */
+export function kontoKurzAus(k: KontoKurz | null) {
+  if (!k) return null;
+  const a = k.aeltesteOffene;
+  return {
+    saldoCent: k.saldoCent,
+    rueckstandCent: k.rueckstandCent,
+    rueckstandSeit: tag(k.rueckstandSeit),
+    nichtFaelligCent: k.nichtFaelligCent,
+    guthabenCent: k.guthabenCent,
+    aeltesteOffene: a ? { forderung: a.schluessel, art: a.art, offenCent: a.offenCent, faelligAm: tag(a.faelligAm) } : null,
+    kontoAb: tag(k.kontoAb),
+  };
+}
+
 interface MietverhaeltnisRoh {
   id: string;
   version: number;
@@ -297,12 +338,19 @@ interface MietverhaeltnisRoh {
   nebenkostenVorauszahlungCent: number | null;
   kautionCent: number | null;
   notiz: string | null;
+  kontoAb?: Date | null;
+  kontoAnfangssaldoCent?: number;
+  mietkontoFuerMieter?: boolean;
   mieter?: { id: string; name: string; email: string | null; telefon: string | null }[];
   kontakte?: KontaktRoh[];
   wohnung?: { id: string; bezeichnung: string; wohnobjekt: { id: string; name: string } };
+  mietstufen?: MietstufeRoh[];
 }
 
-export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute()) {
+/**
+ * `konto`: Kurzfassung des Mietkontos (Paket „mietkonto“); null an Kaufkandidaten, undefined = nicht geladen.
+ */
+export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute(), konto?: KontoKurz | null) {
   const aktuell = m.beginn.getTime() <= jetzt.getTime() && (!m.ende || m.ende.getTime() >= jetzt.getTime());
   return {
     ...kopf(m),
@@ -314,8 +362,11 @@ export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute())
     nebenkostenVorauszahlungCent: m.nebenkostenVorauszahlungCent,
     kautionCent: m.kautionCent,
     notiz: m.notiz,
+    ...(m.mietkontoFuerMieter !== undefined ? { mietkontoFuerMieter: m.mietkontoFuerMieter } : {}),
     ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon })) } : {}),
     ...(m.kontakte ? { kontakte: m.kontakte.map((k) => kontaktAus(k)) } : {}),
+    ...(m.mietstufen ? { mietstufen: m.mietstufen.map(mietstufeAus) } : {}),
+    ...(konto !== undefined ? { konto: kontoKurzAus(konto) } : {}),
     ...(m.wohnung ? { wohnung: m.wohnung } : {}),
   };
 }

@@ -19,6 +19,7 @@ import { FINANZ_ARTEN } from "./finanzen";
 import { SEITEN_FILTER } from "./seiten";
 import { szenarien } from "./szenarien";
 import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
+import { mietkonten, mietstufen } from "./mietkonto";
 
 export type Filter = Record<string, string | boolean | number>;
 
@@ -76,6 +77,8 @@ export const ARTEN: readonly Art[] = [
   wohnobjekte,
   wohnungen,
   mietverhaeltnisse,
+  mietstufen,
+  mietkonten,
   selbstnutzungen,
   kontakte,
   emails,

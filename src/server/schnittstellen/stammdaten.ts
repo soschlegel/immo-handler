@@ -57,6 +57,10 @@ import {
 import type { Art, Filter } from "./arten";
 import { mitAussenNamen, verlangeBaseVersion } from "./gemeinsam";
 import { seiteAusDienst, seiteAusListe } from "./seiten";
+import { mietkontenKurz } from "@/server/dienste/mietkonto";
+import { erfasseMietzahlungAussen } from "./mietkonto";
+import { jsonAntwort } from "./json-antwort";
+import { leseJsonRumpf } from "./json-rumpf";
 
 /**
  * Wirksame Eigentümer mit Anteil (Paket „eigentuemer“) für get_wohnobjekt und get_wohnung; `herkunft`: eigene der
@@ -149,6 +153,12 @@ function mieterMitId(m: unknown) {
   return Array.isArray(m) ? m.map(({ id, name, email, telefon }) => ({ id, name, email, telefon })) : m;
 }
 
+/** Mietverhältnis mit Mietstufen und Kurzfassung des Kontos (Paket „mietkonto“). */
+async function mvMitKonto(a: Akteur, id: string) {
+  const mv = await holeMietverhaeltnis(a, id);
+  return mietverhaeltnisAus(mv, undefined, (await mietkontenKurz(a, [id])).get(id) ?? null);
+}
+
 export const mietverhaeltnisse: Art = {
   name: "mietverhaeltnisse",
   einzahl: "mietverhaeltnis",
@@ -160,20 +170,31 @@ export const mietverhaeltnisse: Art = {
   anlegenFelder: MIETVERHAELTNIS_ANLEGEN_FELDER,
   aendernFelder: MIETVERHAELTNIS_FELDER,
   blaettern: true,
-  liste: (a, f) =>
-    seiteAusDienst(
+  // Paket „mietkonto“: mit Mietstufen und Kurzfassung des Kontos (je Seite gesammelt geladen).
+  liste: async (a, f) => {
+    const seite = await seiteAusDienst(
       f,
       "Mietverhältnissen",
       (b) => listeMietverhaeltnisse(a, { wohnungId: f.wohnung as string | undefined, aktuell: f.aktuell as boolean | undefined }, b),
-      (m) => mietverhaeltnisAus(m),
-    ),
-  hole: async (a, id) => mietverhaeltnisAus(await holeMietverhaeltnis(a, id)),
+      (m) => m,
+    );
+    const konten = await mietkontenKurz(a, seite.eintraege.map((m) => m.id));
+    return { ...seite, eintraege: seite.eintraege.map((m) => mietverhaeltnisAus(m, undefined, konten.get(m.id) ?? null)) };
+  },
+  hole: (a, id) => mvMitKonto(a, id),
+  hinweisSchreiben:
+    "kaltmieteCent und nebenkostenVorauszahlungCent ändern die heute gültige Mietstufe (Korrektur); eine Mieterhöhung ab einem Datum ist create_mietstufe. Zahlungen: erfasse_mietzahlung.",
+  unterpfade: {
+    // POST /api/v1/mietverhaeltnisse/{id}/mietzahlung: Mietzahlung in einer Eingabe (wie das MCP-Werkzeug).
+    mietzahlung: {
+      POST: async (a, id, request) => jsonAntwort(await erfasseMietzahlungAussen(a, id, () => leseJsonRumpf(request, 16 * 1024)), 201),
+    },
+  },
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const { wohnungId, ...daten } = pruefeEingabe(MIETVERHAELTNIS_ANLEGEN_FELDER, eingabe);
-    return mietverhaeltnisAus(
-      await mitAussenNamen(() => legeMietverhaeltnisAn(a, wohnungId as string, zuDienstEingabe(daten))),
-    );
+    const mv = await mitAussenNamen(() => legeMietverhaeltnisAn(a, wohnungId as string, zuDienstEingabe(daten)));
+    return mvMitKonto(a, mv.id);
   },
   // Fehlende Felder kommen aus dem gespeicherten Stand; Mieter mit Id bleiben erhalten, ohne Id kommen neu dazu.
   aendern: async (a, id, baseVersion, eingabe) => {
@@ -182,9 +203,8 @@ export const mietverhaeltnisse: Art = {
     const daten = pruefeEingabe(MIETVERHAELTNIS_FELDER, eingabe);
     const gespeichert = mietverhaeltnisAus(await holeMietverhaeltnis(a, id));
     const alles = ergaenze(MIETVERHAELTNIS_FELDER, { ...gespeichert, mieter: mieterMitId(gespeichert.mieter) }, daten);
-    return mietverhaeltnisAus(
-      await mitAussenNamen(() => aendereMietverhaeltnis(a, id, baseVersion, zuDienstEingabe(alles))),
-    );
+    await mitAussenNamen(() => aendereMietverhaeltnis(a, id, baseVersion, zuDienstEingabe(alles)));
+    return mvMitKonto(a, id);
   },
 };
 
