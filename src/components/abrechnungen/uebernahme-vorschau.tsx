@@ -17,7 +17,7 @@ const FELD: Record<KopfFeld, string> = {
   co2AnteilVermieterCent: "Anteil Eigentümer CO2 (€)",
 };
 
-export const UEBERNAHME_TEXT: Record<UebernahmeArt, string> = {
+const UEBERNAHME_TEXT: Record<UebernahmeArt, string> = {
   HAUSGELD: "Übernimmt Zeitraum, Summen und die Posten dieses Dokuments.",
   HEIZKOSTEN: "Übernimmt Messdienst, CO2-Kosten und die Posten dieses Dokuments.",
   NUR_POSTEN: "Übernimmt nur die Posten dieses Dokuments.",

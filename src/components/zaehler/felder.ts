@@ -17,7 +17,7 @@ export const ART_OPTIONEN: AuswahlOption[] = ZAEHLER_ARTEN.map((a) => ({
   text: `${ZAEHLER_ART_BEZEICHNUNG[a]} (${EINHEIT_VORGABE[a]})`,
 }));
 
-export const QUELLE_OPTIONEN: AuswahlOption[] = ERFASSBARE_QUELLEN.map((q) => ({ wert: q, text: QUELLE_BEZEICHNUNG[q] }));
+const QUELLE_OPTIONEN: AuswahlOption[] = ERFASSBARE_QUELLEN.map((q) => ({ wert: q, text: QUELLE_BEZEICHNUNG[q] }));
 
 export const ZAEHLER_FELDER: FeldDefinition[] = [
   { name: "art", beschriftung: "Art", typ: "auswahl", optionen: ART_OPTIONEN, pflicht: true },

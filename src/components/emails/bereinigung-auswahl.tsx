@@ -90,7 +90,7 @@ export function BereinigungsAuswahl({
             {e.bild ? (
               // eslint-disable-next-line @next/next/no-img-element -- Datei aus der eigenen Ablage, Größe unbekannt
               <img
-                src={`/api/dokumente/${e.id}/datei`}
+                src={`/api/dokumente/${e.id}/datei?klein=1`}
                 alt=""
                 loading="lazy"
                 className="size-14 shrink-0 rounded-md border border-rand bg-white object-contain"

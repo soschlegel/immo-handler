@@ -60,7 +60,7 @@ function Vorschau({ fotos, protokollId, onEntfernen }: { fotos: AufnahmeFoto[]; 
       {fotos.map((f) => (
         <li key={f.id} className="relative">
           <img
-            src={`/api/uebergaben/${protokollId}/fotos/${f.id}`}
+            src={`/api/uebergaben/${protokollId}/fotos/${f.id}?klein=1`}
             alt={f.beschriftung ?? "Foto"}
             className="aspect-square w-full rounded-lg border border-rand bg-flaeche-2 object-cover"
           />

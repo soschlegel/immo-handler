@@ -91,7 +91,9 @@ export interface DatenFormularProps {
 
 /**
  * Formular für eine Server Action: Felder aus Definitionen, Feldfehler am Feld, sonstige Fehler
- * (Konflikt, Regel, Rechte) als Meldung oben. Eingaben bleiben bei Fehlern erhalten.
+ * (Konflikt, Regel, Rechte) als Meldung oben. Eingaben bleiben bei Fehlern erhalten. Bei einem Konflikt hat die
+ * Aktion die Seite neu geladen: Das Formular trägt dann die neue Version, unveränderte Felder zeigen den neuen
+ * Stand, und ein Hinweis bittet, vor dem erneuten Speichern zu prüfen.
  */
 export function DatenFormular({
   aktion,

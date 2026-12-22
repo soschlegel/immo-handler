@@ -8,18 +8,19 @@ import {
   loescheZaehlerAktion,
   loescheZaehlerstandAktion,
 } from "@/app/(app)/zaehler/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { formatiereStand, QUELLE_BEZEICHNUNG, ZAEHLER_ART_BEZEICHNUNG } from "@/lib/zaehler";
 import type { Akteur } from "@/server/access/regeln";
-import { rechteAmOrt } from "@/server/access/sicht";
+import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { finanzOrtFelder } from "@/server/dienste/finanz-ort";
 import type { FinanzOrt } from "@/server/dienste/finanz-ort";
 import { listeZaehler, type ZaehlerMitStaenden } from "@/server/dienste/zaehler";
 import { STAND_FELDER, standWerte, ZAEHLER_FELDER, zaehlerWerte } from "./felder";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
 
 function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schreiben: boolean; loeschen: boolean }) {
   const titel = `${ZAEHLER_ART_BEZEICHNUNG[z.art]} · ${z.nummer}`;
@@ -55,18 +56,13 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
                 versteckt={{ id: z.id, baseVersion: String(z.version) }}
               />
               {loeschen && z.staende.length === 0 && (
-                <FormularDialog
+                <LoeschenDialog
                   knopf="Zähler löschen"
                   nurIcon
-                  icon="loeschen"
-                  knopfVariante="geist"
-                  titel="Zähler löschen?"
+                  was="Zähler"
                   aktion={loescheZaehlerAktion}
-                  felder={[]}
-                  versteckt={{ id: z.id }}
-                  absenden="Endgültig löschen"
-                  absendenVariante="gefahr"
-                  vorspann={<p className="text-gedaempft">Zähler mit Ständen lassen sich nicht löschen; dann „ausgebaut am“ setzen.</p>}
+                  id={z.id}
+                  text="Das lässt sich nicht rückgängig machen. Zähler mit Ständen lassen sich nicht löschen; dann „ausgebaut am“ setzen."
                 />
               )}
             </>
@@ -141,18 +137,13 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
                     versteckt={{ id: s.id, baseVersion: String(s.version) }}
                   />
                   {loeschen && (
-                    <FormularDialog
+                    <LoeschenDialog
                       knopf="Stand löschen"
                       nurIcon
-                      icon="loeschen"
-                      knopfVariante="geist"
-                      titel="Stand löschen?"
+                      was="Stand"
                       aktion={loescheZaehlerstandAktion}
-                      felder={[]}
-                      versteckt={{ id: s.id }}
-                      absenden="Endgültig löschen"
-                      absendenVariante="gefahr"
-                      vorspann={<p className="text-gedaempft">{`Stand vom ${formatiereDatum(s.datum)}: ${formatiereStand(s.stand)} ${z.einheit}`}</p>}
+                      id={s.id}
+                      text={`Stand vom ${formatiereDatum(s.datum)}: ${formatiereStand(s.stand)} ${z.einheit}. Das lässt sich nicht rückgängig machen.`}
                     />
                   )}
                 </span>
@@ -174,8 +165,19 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
  * Zähler eines Orts (Reiter „Zähler“ der Wohnung; Allgemeinzähler am Wohnobjekt) mit Ständen und Verbrauch. Am
  * Wohnobjekt erscheint ohne Zähler und ohne Schreibrecht nichts.
  */
-export async function ZaehlerAmOrt({ akteur, ort, ueberschrift }: { akteur: Akteur; ort: FinanzOrt; ueberschrift?: string }) {
-  const rechte = await rechteAmOrt(akteur, finanzOrtFelder(ort));
+export async function ZaehlerAmOrt({
+  akteur,
+  ort,
+  ueberschrift,
+  rechte: rechteVorab,
+}: {
+  akteur: Akteur;
+  ort: FinanzOrt;
+  ueberschrift?: string;
+  /** Rechte am Ort, wenn die Seite sie schon kennt (spart die Abfrage). */
+  rechte?: OrtRechte;
+}) {
+  const rechte = rechteVorab ?? (await rechteAmOrt(akteur, finanzOrtFelder(ort)));
   const schreiben = rechte.schreiben;
   const zaehler = await listeZaehler(akteur, ort);
   const istWohnung = ort.art === "wohnung";
@@ -203,14 +205,17 @@ export async function ZaehlerAmOrt({ akteur, ort, ueberschrift }: { akteur: Akte
         {anlegen}
       </div>
       {zaehler.length === 0 ? (
-        <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
-          <Gauge className="size-4 shrink-0" aria-hidden />
-          <p>
-            {istWohnung
-              ? "Noch keine Zähler. Legen Sie Strom-, Gas-, Wasser- oder Wärmezähler mit Nummer an; Stände erfassen Sie hier oder im Übergabeprotokoll."
-              : "Keine Allgemeinzähler am Objekt."}
-          </p>
-        </div>
+        <LeererZustand
+          kompakt
+          icon={Gauge}
+          titel={
+            <>
+              {istWohnung
+                ? "Noch keine Zähler. Legen Sie Strom-, Gas-, Wasser- oder Wärmezähler mit Nummer an; Stände erfassen Sie hier oder im Übergabeprotokoll."
+                : "Keine Allgemeinzähler am Objekt."}
+            </>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {zaehler.map((z) => (

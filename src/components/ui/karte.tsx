@@ -30,12 +30,3 @@ export function KarteKopf({
 export function KarteInhalt({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("px-5 py-4", className)} {...rest} />;
 }
-
-export function KarteFuss({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn("flex items-center justify-end gap-2 border-t border-rand bg-flaeche-2/50 px-5 py-3", className)}
-      {...rest}
-    />
-  );
-}

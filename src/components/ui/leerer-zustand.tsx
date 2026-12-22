@@ -2,19 +2,37 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
+/**
+ * Leerer Zustand einer Liste oder Seite: groß mit Symbol, Titel, Text und Aktion; `kompakt` als ruhige Zeile (Symbol
+ * und Text, z. B. „Keine Buchungen.“) innerhalb von Reitern und Abschnitten.
+ */
 export function LeererZustand({
   icon: Icon,
   titel,
   text,
   aktion,
+  kompakt = false,
   className,
 }: {
   icon?: LucideIcon;
   titel: ReactNode;
   text?: ReactNode;
   aktion?: ReactNode;
+  kompakt?: boolean;
   className?: string;
 }) {
+  if (kompakt) {
+    return (
+      <div className={cn("flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft", className)}>
+        {Icon && <Icon className="size-4 shrink-0" aria-hidden />}
+        <p>
+          {titel}
+          {text && <> {text}</>}
+        </p>
+        {aktion}
+      </div>
+    );
+  }
   return (
     <div
       className={cn(

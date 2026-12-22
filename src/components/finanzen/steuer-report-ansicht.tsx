@@ -116,9 +116,10 @@ export function SteuerReportAnsicht({ report }: { report: SteuerReport }) {
     return (
       <div className="flex flex-col gap-6">
         <EigentuemerKopf report={report} />
-        <p className="rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
-          Für {report.jahr} gibt es keine steuerrelevanten Buchungen und keine erfasste Grundsteuer für vermietete Zeiträume.
-        </p>
+        <LeererZustand
+          kompakt
+          titel={`Für ${report.jahr} gibt es keine steuerrelevanten Buchungen und keine erfasste Grundsteuer für vermietete Zeiträume.`}
+        />
         <SelbstGenutzt report={report} />
       </div>
     );

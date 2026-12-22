@@ -4,7 +4,13 @@ import type { AuswahlOption } from "@/components/ui/auswahl";
 export type AktionsErgebnis =
   | { status: "start" }
   | { status: "ok"; zeitpunkt: number }
-  | { status: "fehler"; meldung: string; feldFehler?: Record<string, string> };
+  | {
+      status: "fehler";
+      meldung: string;
+      feldFehler?: Record<string, string>;
+      /** Jemand hat inzwischen geändert; die Seite ist neu geladen, das Formular hat den neuen Stand (Version). */
+      konflikt?: true;
+    };
 
 export type Aktion = (vorher: AktionsErgebnis, daten: FormData) => Promise<AktionsErgebnis>;
 

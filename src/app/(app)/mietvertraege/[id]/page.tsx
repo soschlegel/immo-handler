@@ -1,7 +1,7 @@
 import { FileSignature, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { MietvertragFormular } from "@/components/mietvertrag/mietvertrag-formular";
 import { VertragsVorschau } from "@/components/mietvertrag/vorschau";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -11,7 +11,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
-import { datumZuEingabe, heute } from "@/lib/datum";
+import { datumZuEingabe, formatiereZeitpunkt, heute } from "@/lib/datum";
 import { werteAus } from "@/lib/mietvertrag/angaben";
 import { VORLAGE } from "@/lib/mietvertrag/vorlage";
 import { setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
@@ -23,7 +23,6 @@ import { kopiereMietvertragsentwurfAktion, verwerfeMietvertragsentwurfAktion } f
 
 export const metadata: Metadata = { title: "Mietvertrag" };
 
-const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
 function Kopieren({ id, primaer }: { id: string; primaer?: boolean }) {
   return (
@@ -81,17 +80,12 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
           !erzeugt && (
             <>
               <Kopieren id={e.id} />
-              <FormularDialog
-                knopf="Verwerfen"
-                knopfVariante="geist"
-                icon="loeschen"
-                titel="Entwurf verwerfen?"
+              <LoeschenDialog
+                art="verwerfen"
+                was="Entwurf"
                 aktion={verwerfeMietvertragsentwurfAktion}
-                felder={[]}
-                versteckt={{ id: e.id }}
-                absenden="Verwerfen"
-                absendenVariante="gefahr"
-                vorspann={<p className="text-gedaempft">Der Entwurf wird gelöscht. Das lässt sich nicht rückgängig machen.</p>}
+                id={e.id}
+                text="Der Entwurf wird gelöscht. Das lässt sich nicht rückgängig machen."
               />
             </>
           )
@@ -126,7 +120,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
           <Karte>
             <KarteKopf
               titel="Vertrag erzeugt"
-              beschreibung={`${e.erzeugtAm ? ZEIT.format(e.erzeugtAm) : ""} · Vorlage ${e.vorlageVersion}. Der Entwurf ist gesperrt; für Änderungen als neuen Entwurf kopieren.`}
+              beschreibung={`${e.erzeugtAm ? formatiereZeitpunkt(e.erzeugtAm) : ""} · Vorlage ${e.vorlageVersion}. Der Entwurf ist gesperrt; für Änderungen als neuen Entwurf kopieren.`}
             />
             <KarteInhalt className="flex flex-wrap gap-2">
               {e.dokument ? (

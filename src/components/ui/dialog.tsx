@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface DialogProps {
@@ -17,19 +17,35 @@ export interface DialogProps {
 
 /**
  * Modaler Dialog auf Basis von <dialog>: Fokusfalle, Escape und Hintergrund-Sperre liefert der Browser.
- * Klick auf den abgedunkelten Hintergrund schließt.
+ * Klick auf den abgedunkelten Hintergrund und Escape schließen nur, solange im Dialog nichts eingegeben wurde; sonst
+ * bleibt er offen und weist darauf hin (ein zweites Escape schließt, so verlangt es der Browser). „Abbrechen“ und
+ * das Kreuz schließen immer.
  */
 export function Dialog({ offen, onSchliessen, titel, beschreibung, children, aktionen, className }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titelId = useId();
   const beschreibungId = useId();
+  // Eingaben seit dem Öffnen (Ereignisse `input`/`change` aus dem Dialog); versteckte Felder lösen keine aus.
+  const geaendert = useRef(false);
+  const [warnung, setWarnung] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (offen && !dialog.open) dialog.showModal();
+    if (offen && !dialog.open) {
+      geaendert.current = false;
+      setWarnung(false);
+      dialog.showModal();
+    }
     if (!offen && dialog.open) dialog.close();
   }, [offen]);
+
+  /** Schließen ohne ausdrücklichen Knopf (Hintergrund, Escape): bei Eingaben nur warnen. */
+  function nebenbeiSchliessen(): boolean {
+    if (!geaendert.current) return true;
+    setWarnung(true);
+    return false;
+  }
 
   return (
     <dialog
@@ -37,8 +53,17 @@ export function Dialog({ offen, onSchliessen, titel, beschreibung, children, akt
       aria-labelledby={titelId}
       aria-describedby={beschreibung ? beschreibungId : undefined}
       onClose={onSchliessen}
+      onCancel={(e) => {
+        if (!nebenbeiSchliessen()) e.preventDefault();
+      }}
+      onInput={() => {
+        geaendert.current = true;
+      }}
+      onChange={() => {
+        geaendert.current = true;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onSchliessen();
+        if (e.target === e.currentTarget && nebenbeiSchliessen()) onSchliessen();
       }}
       className={cn(
         "m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-rand bg-flaeche p-0 text-text shadow-2xl",
@@ -67,6 +92,11 @@ export function Dialog({ offen, onSchliessen, titel, beschreibung, children, akt
           <X className="size-4" aria-hidden />
         </button>
       </div>
+      {warnung && (
+        <p role="status" className="mx-5 mt-3 rounded-lg border border-akzent/20 bg-akzent-weich px-3.5 py-2.5 text-sm font-medium text-akzent-weich-text">
+          Ihre Eingaben sind noch nicht gespeichert. Zum Verwerfen „Abbrechen“ wählen.
+        </p>
+      )}
       {children && <div className="px-5 py-4 text-sm">{children}</div>}
       {aktionen && (
         <div className="flex justify-end gap-2 border-t border-rand bg-flaeche-2/50 px-5 py-3">{aktionen}</div>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { absenderAnzeige, emailOrt, ZEITPUNKT } from "@/components/emails/anzeige";
 import { ortOptionen, regelFelder, zielOptionen } from "@/components/emails/optionen";
 import { groesseText } from "@/components/dokumente/felder";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Datenliste } from "@/components/ui/datenliste";
@@ -103,23 +103,11 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
               />
             )}
             {(rechte ? rechte.verwalten : darfVerwalten(akteur)) && (
-              <FormularDialog
-                knopf="Löschen"
-                knopfVariante="geist"
-                icon="loeschen"
-                titel="E-Mail löschen?"
+              <LoeschenDialog
+                was="E-Mail"
                 aktion={loescheEmailAktion}
-                felder={[]}
-                versteckt={{ id: e.id }}
-                absenden="Endgültig löschen"
-                absendenVariante="gefahr"
-                vorspann={
-                  <p className="text-gedaempft">
-                    Die E-Mail wird hier gelöscht (nicht in Gmail). Anhänge, die nur an der E-Mail hängen, werden mitgelöscht;
-                    Anhänge an einem Wohnobjekt, einer Wohnung oder einem Mietverhältnis bleiben. Wird die Mail später erneut
-                    gefunden, kann ein Abruf sie wieder holen.
-                  </p>
-                }
+                id={e.id}
+                text="Die E-Mail wird hier gelöscht (nicht in Gmail). Anhänge, die nur an der E-Mail hängen, werden mitgelöscht; Anhänge an einem Wohnobjekt, einer Wohnung oder einem Mietverhältnis bleiben. Wird die Mail später erneut gefunden, kann ein Abruf sie wieder holen."
               />
             )}
           </>

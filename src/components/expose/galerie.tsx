@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, ImagePlus, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { beschrifteFotoAktion, entferneExposeDateiFormAktion, ladeExposeDateiHochAktion, ordneExposeAktion } from "@/app/(app)/wohnungen/expose-aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Button } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
 import { cn } from "@/lib/cn";
@@ -135,12 +135,15 @@ export function Galerie({
           {fotos.map((f, i) => (
             <li key={f.id} className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-rand bg-flaeche p-2">
               <div className="relative">
-                <img
-                  src={`/api/dokumente/${f.id}/datei`}
-                  alt={f.titel}
-                  loading="lazy"
-                  className="aspect-[4/3] w-full rounded-md bg-flaeche-2 object-cover"
-                />
+                {/* Kachel verkleinert, das Original beim Antippen. */}
+                <a href={`/api/dokumente/${f.id}/datei`} target="_blank" rel="noopener" className="block">
+                  <img
+                    src={`/api/dokumente/${f.id}/datei?klein=1`}
+                    alt={f.titel}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full rounded-md bg-flaeche-2 object-cover"
+                  />
+                </a>
                 {f.titelbild && (
                   <span className="absolute top-1.5 left-1.5 rounded-md bg-akzent px-1.5 py-0.5 text-xs font-medium text-akzent-text">Titelbild</span>
                 )}
@@ -193,18 +196,13 @@ export function Galerie({
                     versteckt={{ id: f.id, baseVersion: String(f.version) }}
                   />
                   {loeschen && (
-                    <FormularDialog
-                      knopf={`${f.titel} entfernen`}
+                    <LoeschenDialog
+                      knopf={`${f.titel} löschen`}
                       nurIcon
-                      knopfVariante="geist"
-                      icon="loeschen"
-                      titel="Foto entfernen?"
-                      beschreibung={`„${f.titel}“ wird mit der Datei gelöscht.`}
+                      was="Foto"
                       aktion={entferneExposeDateiFormAktion}
-                      felder={[]}
                       versteckt={{ wohnungId, id: f.id }}
-                      absenden="Entfernen"
-                      absendenVariante="gefahr"
+                      text={`„${f.titel}“ wird mit der Datei gelöscht. Das lässt sich nicht rückgängig machen.`}
                     />
                   )}
                 </div>

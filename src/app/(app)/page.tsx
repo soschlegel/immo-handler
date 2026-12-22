@@ -32,16 +32,17 @@ function begruessung(stunde: number): string {
 
 export default async function UebersichtSeite() {
   const akteur = await akteurFuerSeite();
-  const [zahlen, offen, mails, aufgaben, vertraege] = await Promise.all([
+  // Teil C (Paket „kaufrechner“): Adressen eingeschränkter Personen, die auf Bestätigung warten – nur ADMIN.
+  const admin = darfVerwalten(akteur);
+  const [zahlen, offen, mails, aufgaben, vertraege, unbestaetigt] = await Promise.all([
     ladeKennzahlen(akteur),
     listeOffeneAbrechnungen(akteur),
     neuesteEmails(akteur, 5),
     listeAufgaben(akteur, { status: "offen", proSeite: 5 }),
     listeVertraege(akteur, { handeln: true, proSeite: 5 }),
+    admin ? listeUnbestaetigteEmails(akteur) : [],
   ]);
-  // Teil C (Paket „kaufrechner“): Adressen eingeschränkter Personen, die auf Bestätigung warten – nur ADMIN.
-  const admin = darfVerwalten(akteur);
-  const bestaetigung = bestaetigungsHinweis(admin ? (await listeUnbestaetigteEmails(akteur)).length : 0, admin);
+  const bestaetigung = bestaetigungsHinweis(unbestaetigt.length, admin);
   const heute = heuteBerechnen();
   const stunde = Number(
     new Intl.DateTimeFormat("de-DE", { hour: "numeric", hour12: false, timeZone: "Europe/Berlin" }).format(

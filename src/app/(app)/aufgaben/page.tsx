@@ -1,13 +1,12 @@
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AufgabeDialog } from "@/components/aufgaben/aufgabe-dialog";
 import { AufgabenFilterFormular, type AufgabenFilterWerte } from "@/components/aufgaben/aufgaben-filter";
 import { AufgabenListe } from "@/components/aufgaben/aufgaben-liste";
 import { aufgabenOptionen } from "@/components/aufgaben/felder";
-import { buttonKlassen } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Seitenwahl } from "@/components/ui/seitenwahl";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { EingabeFehler } from "@/server/access/fehler";
@@ -46,12 +45,14 @@ export default async function AufgabenSeite({ searchParams }: PageProps<"/aufgab
     if (!(fehler instanceof EingabeFehler)) throw fehler;
     filterFehler = `Filter ungültig: ${fehler.message}`;
   }
-  const [liste, auswahl] = await Promise.all([listeAufgaben(akteur, filter), aufgabenAuswahl(akteur, undefined, { auchKandidaten: auchKandidaten(s) })]);
+  const kandidaten = auchKandidaten(s);
+  const [liste, auswahl] = await Promise.all([listeAufgaben(akteur, filter), aufgabenAuswahl(akteur, undefined, { auchKandidaten: kandidaten })]);
   const optionen = aufgabenOptionen(auswahl);
 
   const seitenLink = (seite: number) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(werte)) if (v && !(k === "status" && v === "offen")) p.set(k, v);
+    if (kandidaten) p.set("kandidaten", "1");
     if (seite > 1) p.set("seite", String(seite));
     const q = p.toString();
     return q ? `/aufgaben?${q}` : "/aufgaben";
@@ -78,7 +79,7 @@ export default async function AufgabenSeite({ searchParams }: PageProps<"/aufgab
       />
       <KandidatenUmschalter pfad="/aufgaben" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       <div className="max-w-5xl">
-        <AufgabenFilterFormular werte={werte} orte={optionen.orte} basis="/aufgaben" />
+        <AufgabenFilterFormular werte={werte} orte={optionen.orte} basis="/aufgaben" kandidaten={kandidaten} />
         {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}
         <p className="mb-3 text-sm text-gedaempft">
           {liste.gesamt} {liste.gesamt === 1 ? "Aufgabe" : "Aufgaben"}
@@ -95,27 +96,7 @@ export default async function AufgabenSeite({ searchParams }: PageProps<"/aufgab
           mitOrt
           leerText={werte.status === "offen" ? "Keine offenen Aufgaben." : "Keine Aufgaben zu diesem Filter."}
         />
-        {liste.seiten > 1 && (
-          <nav aria-label="Seiten" className="mt-4 flex items-center justify-between gap-3 text-sm">
-            {liste.seite > 1 ? (
-              <Link href={seitenLink(liste.seite - 1)} className={buttonKlassen("sekundaer", "klein")}>
-                Zurück
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span className="text-gedaempft">
-              Seite {liste.seite} von {liste.seiten}
-            </span>
-            {liste.seite < liste.seiten ? (
-              <Link href={seitenLink(liste.seite + 1)} className={buttonKlassen("sekundaer", "klein")}>
-                Weiter
-              </Link>
-            ) : (
-              <span />
-            )}
-          </nav>
-        )}
+        <Seitenwahl seite={liste.seite} seiten={liste.seiten} href={seitenLink} />
       </div>
     </>
   );

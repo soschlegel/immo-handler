@@ -28,8 +28,9 @@ export default async function BesichtigungsSeite({ params }: PageProps<"/besicht
   const { id } = await params;
   const akteur = await akteurFuerSeite();
   const b = await oder404(holeBesichtigung(akteur, id));
-  const objekt = await oder404(holeWohnobjekt(akteur, b.wohnobjektId));
-  const rechte = await rechteAmOrt(akteur, { wohnobjektId: b.wohnobjektId });
+  const [objekt, rechte] = await oder404(
+    Promise.all([holeWohnobjekt(akteur, b.wohnobjektId), rechteAmOrt(akteur, { wohnobjektId: b.wohnobjektId })]),
+  );
   const aufnehmen = b.status === "ENTWURF" && rechte.schreiben && akteur.art === "sitzung";
   const datum = formatiereDatum(new Date(`${b.datum}T12:00:00`));
   const bisher = aufnehmen ? Object.fromEntries((await holeSanierung(akteur, b.wohnobjektId)).zustaende.map((z) => [z.bauteil, z.zustand as Zustand])) : {};
@@ -40,7 +41,7 @@ export default async function BesichtigungsSeite({ params }: PageProps<"/besicht
         vorzeile={<Brotkrumen pfad={[{ text: objekt.name, href: `/wohnobjekte/${objekt.id}` }, { text: "Besichtigung", href: `/wohnobjekte/${objekt.id}/besichtigung` }, { text: datum }]} />}
         titel={`Besichtigung am ${datum}`}
         beschreibung={`${objekt.name} · ${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
-        aktionen={b.status === "ENTWURF" && rechte.unterangabeLoeschen ? <LoeschenDialog aktion={loescheBesichtigungAktion} id={b.id} was="Entwurf" text="Der Entwurf wird verworfen; Fotos bleiben als Dokumente am Objekt." /> : null}
+        aktionen={b.status === "ENTWURF" && rechte.unterangabeLoeschen ? <LoeschenDialog aktion={loescheBesichtigungAktion} id={b.id} was="Entwurf" art="verwerfen" text="Der Entwurf wird verworfen; Fotos bleiben als Dokumente am Objekt." /> : null}
       />
       {aufnehmen ? (
         <BesichtigungAufnahme
@@ -82,7 +83,7 @@ export default async function BesichtigungsSeite({ params }: PageProps<"/besicht
                           {p.fotos.map((f) => (
                             <li key={f.id}>
                               <Link href={`/dokumente/${f.id}`}>
-                                <img src={`/api/dokumente/${f.id}/datei`} alt={f.titel} className="aspect-square w-full rounded-lg border border-rand object-cover" />
+                                <img src={`/api/dokumente/${f.id}/datei?klein=1`} alt={f.titel} loading="lazy" className="aspect-square w-full rounded-lg border border-rand object-cover" />
                               </Link>
                             </li>
                           ))}

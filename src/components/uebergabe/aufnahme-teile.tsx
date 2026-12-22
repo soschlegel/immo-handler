@@ -1,5 +1,3 @@
-"use client";
-
 // Kleine Bausteine der Aufnahme: große Bedienflächen fürs Handy.
 
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";

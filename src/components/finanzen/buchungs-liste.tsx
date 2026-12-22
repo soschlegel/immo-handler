@@ -1,7 +1,7 @@
 import { FileText, Wallet } from "lucide-react";
 import Link from "next/link";
 import { aendereBuchungAktion, loescheBuchungAktion } from "@/app/(app)/finanzen/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
@@ -12,6 +12,7 @@ import { formatiereEuro } from "@/lib/geld";
 import { STEUERERMAESSIGUNG_TEXT, type Steuerermaessigung } from "@/lib/steuer-report";
 import { BuchungDialog } from "./buchung-dialog";
 import { buchungWerte, ortHref, ortText, type BuchungsOptionen } from "./felder";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
 
 export interface BuchungsZeile {
   id: string;
@@ -90,10 +91,7 @@ export function BuchungsListe({
 }) {
   if (buchungen.length === 0) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
-        <Wallet className="size-4 shrink-0" aria-hidden />
-        <p>Keine Buchungen.</p>
-      </div>
+      <LeererZustand kompakt icon={Wallet} titel="Keine Buchungen." />
     );
   }
   return (
@@ -187,22 +185,13 @@ export function BuchungsListe({
                       />
                     )}
                     {loeschen && (
-                      <FormularDialog
+                      <LoeschenDialog
                         knopf={`${titel} löschen`}
-                        knopfVariante="geist"
-                        icon="loeschen"
                         nurIcon
-                        titel="Buchung löschen?"
+                        was="Buchung"
                         aktion={loescheBuchungAktion}
-                        felder={[]}
-                        versteckt={{ id: b.id }}
-                        absenden="Löschen"
-                        absendenVariante="gefahr"
-                        vorspann={
-                          <p className="text-gedaempft">
-                            {titel} über {formatiereEuro(b.betragCent)} wird entfernt. Das lässt sich nicht rückgängig machen.
-                          </p>
-                        }
+                        id={b.id}
+                        text={`${titel} über ${formatiereEuro(b.betragCent)} wird gelöscht. Das lässt sich nicht rückgängig machen.`}
                       />
                     )}
                   </div>

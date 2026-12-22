@@ -17,8 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Meldung } from "@/components/ui/meldung";
+import { formatiereZeitpunkt } from "@/lib/datum";
 
-const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
 export interface ZugangAnzeige {
   art: "kein" | "einladung" | "aktiv" | "gesperrt";
@@ -105,7 +105,7 @@ function LinkErzeugen({
           <div className="flex flex-col gap-4">
             <Meldung ton="hinweis">
               Der Link wird nur jetzt angezeigt. Bitte kopieren und dem Mieter selbst schicken (es wird keine E-Mail
-              verschickt). Er gilt bis {ZEIT.format(zustand.laeuftAbAm)}, funktioniert einmal und macht ältere Links
+              verschickt). Er gilt bis {formatiereZeitpunkt(zustand.laeuftAbAm)}, funktioniert einmal und macht ältere Links
               ungültig.
             </Meldung>
             <Eingabefeld
@@ -168,7 +168,7 @@ export function ZugangSteuerung({
   hatEmail: boolean;
   zugang: ZugangAnzeige;
 }) {
-  const bis = zugang.linkBis ? ZEIT.format(zugang.linkBis) : null;
+  const bis = zugang.linkBis ? formatiereZeitpunkt(zugang.linkBis) : null;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
       <span className="text-gedaempft">Zugang:</span>

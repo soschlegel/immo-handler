@@ -33,9 +33,13 @@ const TITEL_FELD = [{ name: "titel", beschriftung: "Titel (optional)", breit: tr
 export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjekte/[id]/vorschlaege">) {
   const { id } = await params;
   const akteur = await akteurFuerSeite();
-  const objekt = await oder404(holeWohnobjekt(akteur, id));
-  const vorschlaege = await oder404(listeAuslesevorschlaege(akteur, { wohnobjektId: id }));
-  const rechte = await rechteAmOrt(akteur, { wohnobjektId: id });
+  const [objekt, vorschlaege, rechte] = await oder404(
+    Promise.all([
+      holeWohnobjekt(akteur, id),
+      listeAuslesevorschlaege(akteur, { wohnobjektId: id }),
+      rechteAmOrt(akteur, { wohnobjektId: id }),
+    ]),
+  );
   const kandidat = istKandidat(objekt.status);
   const ort = { art: "wohnobjekt" as const, id };
   const [exposes, mietspiegel, ki] = await Promise.all([

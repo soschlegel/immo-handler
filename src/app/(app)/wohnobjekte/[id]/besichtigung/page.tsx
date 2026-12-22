@@ -29,10 +29,14 @@ export const metadata: Metadata = { title: "Besichtigung" };
 export default async function BesichtigungSeite({ params }: PageProps<"/wohnobjekte/[id]/besichtigung">) {
   const { id } = await params;
   const akteur = await akteurFuerSeite();
-  const objekt = await oder404(holeWohnobjekt(akteur, id));
-  const liste = await oder404(listeBesichtigungen(akteur, { wohnobjektId: id }));
+  const [objekt, liste, rechte] = await oder404(
+    Promise.all([
+      holeWohnobjekt(akteur, id),
+      listeBesichtigungen(akteur, { wohnobjektId: id }),
+      rechteAmOrt(akteur, { wohnobjektId: id }),
+    ]),
+  );
   if (!istKandidat(objekt.status) && liste.gesamt === 0) notFound();
-  const rechte = await rechteAmOrt(akteur, { wohnobjektId: id });
   const neu =
     rechte.schreiben && akteur.art === "sitzung" && istKandidat(objekt.status) ? (
       <FormularDialog

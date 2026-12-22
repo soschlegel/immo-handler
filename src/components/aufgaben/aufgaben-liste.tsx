@@ -2,7 +2,7 @@ import { ClipboardCheck, Mail } from "lucide-react";
 import Link from "next/link";
 import { aendereAufgabeAktion, loescheAufgabeAktion } from "@/app/(app)/aufgaben/aktionen";
 import { ortText } from "@/components/finanzen/felder";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
@@ -12,6 +12,7 @@ import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import { AufgabeDialog } from "./aufgabe-dialog";
 import { aufgabeWerte, ortHref, PRIORITAET_TON, STATUS_TON, type AufgabenOptionen } from "./felder";
 import { StatusAuswahl } from "./status-auswahl";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
 
 export interface AufgabeZeile {
   id: string;
@@ -69,10 +70,7 @@ export function AufgabenListe({
 }) {
   if (aufgaben.length === 0) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
-        <ClipboardCheck className="size-4 shrink-0" aria-hidden />
-        <p>{leerText}</p>
-      </div>
+      <LeererZustand kompakt icon={ClipboardCheck} titel={leerText} />
     );
   }
   return (
@@ -154,18 +152,13 @@ export function AufgabenListe({
                       />
                     )}
                     {loeschen && (
-                      <FormularDialog
+                      <LoeschenDialog
                         knopf={`Aufgabe „${a.titel}“ löschen`}
-                        knopfVariante="geist"
-                        icon="loeschen"
                         nurIcon
-                        titel="Aufgabe löschen?"
+                        was="Aufgabe"
                         aktion={loescheAufgabeAktion}
-                        felder={[]}
-                        versteckt={{ id: a.id }}
-                        absenden="Löschen"
-                        absendenVariante="gefahr"
-                        vorspann={<p className="text-gedaempft">„{a.titel}“ wird entfernt. Das lässt sich nicht rückgängig machen.</p>}
+                        id={a.id}
+                        text={`„${a.titel}“ wird gelöscht. Das lässt sich nicht rückgängig machen.`}
                       />
                     )}
                   </div>

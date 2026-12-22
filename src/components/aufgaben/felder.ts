@@ -58,7 +58,7 @@ export function aufgabenOptionen(a: {
   };
 }
 
-export function kontaktText(k: { name: string; firma: string | null; rolle: string }): string {
+function kontaktText(k: { name: string; firma: string | null; rolle: string }): string {
   const rolle = istKontaktRolle(k.rolle) ? KONTAKT_ROLLE_BEZEICHNUNG[k.rolle] : k.rolle;
   return `${kontaktAnzeigeName(k)} (${rolle})`;
 }

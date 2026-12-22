@@ -2,7 +2,7 @@ import { FileSignature, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { aendereVertragAktion, loescheVertragAktion } from "@/app/(app)/vertraege/aktionen";
 import type { BuchungsOptionen } from "@/components/finanzen/felder";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
@@ -11,6 +11,7 @@ import { formatiereEuro } from "@/lib/geld";
 import { VERTRAGS_KATEGORIE_BEZEICHNUNG, type VertragsKategorie, type VertragsStand } from "@/lib/vertraege";
 import { monateText, vertragsOrtHref, vertragsOrtText, vertragWerte } from "./felder";
 import { VertragDialog } from "./vertrag-dialog";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
 
 export interface VertragZeile {
   id: string;
@@ -75,10 +76,7 @@ export function VertragsListe({
 }) {
   if (vertraege.length === 0) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
-        <FileSignature className="size-4 shrink-0" aria-hidden />
-        <p>{leerText}</p>
-      </div>
+      <LeererZustand kompakt icon={FileSignature} titel={leerText} />
     );
   }
   const aktionen = schreiben || loeschen;
@@ -161,18 +159,13 @@ export function VertragsListe({
                       />
                     )}
                     {loeschen && (
-                      <FormularDialog
+                      <LoeschenDialog
                         knopf={`Vertrag „${v.name}“ löschen`}
-                        knopfVariante="geist"
-                        icon="loeschen"
                         nurIcon
-                        titel="Vertrag löschen?"
+                        was="Vertrag"
                         aktion={loescheVertragAktion}
-                        felder={[]}
-                        versteckt={{ id: v.id }}
-                        absenden="Löschen"
-                        absendenVariante="gefahr"
-                        vorspann={<p className="text-gedaempft">„{v.name}“ wird entfernt. Das lässt sich nicht rückgängig machen.</p>}
+                        id={v.id}
+                        text={`„${v.name}“ wird gelöscht. Das lässt sich nicht rückgängig machen.`}
                       />
                     )}
                   </div>

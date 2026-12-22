@@ -163,6 +163,7 @@ export default async function MietverhaeltnisSeite({
                 aktion={loescheMietverhaeltnisAktion}
                 id={mv.id}
                 was="Mietverhältnis"
+                sperre
               />
             )}
           </>

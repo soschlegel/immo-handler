@@ -1,11 +1,12 @@
 import { Landmark } from "lucide-react";
 import Link from "next/link";
 import { aendereGrundsteuerAktion, loescheGrundsteuerAktion } from "@/app/(app)/finanzen/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { formatiereEuro } from "@/lib/geld";
 import { grundsteuerFelder, grundsteuerWerte } from "./felder";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
 
 export interface GrundsteuerZeile {
   id: string;
@@ -32,10 +33,7 @@ export function GrundsteuerListe({
 }) {
   if (eintraege.length === 0) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft">
-        <Landmark className="size-4 shrink-0" aria-hidden />
-        <p>Keine Grundsteuer erfasst.</p>
-      </div>
+      <LeererZustand kompakt icon={Landmark} titel="Keine Grundsteuer erfasst." />
     );
   }
   return (
@@ -92,18 +90,13 @@ export function GrundsteuerListe({
                       />
                     )}
                     {loeschen && (
-                      <FormularDialog
+                      <LoeschenDialog
                         knopf={`${name} löschen`}
-                        knopfVariante="geist"
-                        icon="loeschen"
                         nurIcon
-                        titel="Grundsteuer löschen?"
+                        was="Grundsteuer"
                         aktion={loescheGrundsteuerAktion}
-                        felder={[]}
-                        versteckt={{ id: g.id }}
-                        absenden="Löschen"
-                        absendenVariante="gefahr"
-                        vorspann={<p className="text-gedaempft">{name} wird entfernt. Das lässt sich nicht rückgängig machen.</p>}
+                        id={g.id}
+                        text={`${name} wird gelöscht. Das lässt sich nicht rückgängig machen.`}
                       />
                     )}
                   </div>

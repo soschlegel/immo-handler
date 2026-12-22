@@ -2,6 +2,7 @@ import { ListFilter } from "lucide-react";
 import Link from "next/link";
 import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
+import { KandidatenFeld } from "@/components/ui/kandidaten-umschalter";
 import { Karte } from "@/components/ui/karte";
 import { PRIORITAET_OPTIONEN, STATUS_OPTIONEN } from "./felder";
 
@@ -14,12 +15,24 @@ export interface AufgabenFilterWerte {
 }
 
 /** Filter der Aufgabenliste als GET-Formular. Standard: offene Aufgaben. */
-export function AufgabenFilterFormular({ werte, orte, basis }: { werte: AufgabenFilterWerte; orte: AuswahlOption[]; basis: string }) {
+export function AufgabenFilterFormular({
+  werte,
+  orte,
+  basis,
+  kandidaten = false,
+}: {
+  werte: AufgabenFilterWerte;
+  orte: AuswahlOption[];
+  basis: string;
+  /** Umschalter „auch Kaufkandidaten“ bleibt beim Filtern erhalten */
+  kandidaten?: boolean;
+}) {
   const gefiltert = werte.status !== "offen" || Boolean(werte.prioritaet || werte.ort || werte.faellig);
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   return (
     <Karte className="mb-4 p-4">
       <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
+        <KandidatenFeld aktiv={kandidaten} />
         <label className={feld}>
           Status
           <Auswahl
@@ -50,7 +63,7 @@ export function AufgabenFilterFormular({ werte, orte, basis }: { werte: Aufgaben
         </label>
         <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 lg:col-span-1">
           {gefiltert && (
-            <Link href={basis} className={buttonKlassen("geist", "klein")}>
+            <Link href={kandidaten ? `${basis}?kandidaten=1` : basis} className={buttonKlassen("geist", "klein")}>
               Filter zurücksetzen
             </Link>
           )}

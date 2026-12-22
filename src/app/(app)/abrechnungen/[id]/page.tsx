@@ -116,7 +116,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                 versteckt={versteckt}
               />
             )}
-            {rechte.verwalten && <LoeschenDialog aktion={loescheAbrechnungAktion} id={a.id} was="Abrechnung" />}
+            {rechte.verwalten && <LoeschenDialog aktion={loescheAbrechnungAktion} id={a.id} was="Abrechnung" sperre />}
           </>
         }
       />

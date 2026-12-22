@@ -7,7 +7,7 @@ import {
   legeVermieterangabenAnAktion,
   loescheVermieterangabenAktion,
 } from "@/app/(app)/einstellungen/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
@@ -116,22 +116,12 @@ export function VermieterListe({ angaben }: { angaben: VermieterangabenAnsicht[]
                 werte={werte(v)}
                 versteckt={{ id: v.id, baseVersion: String(v.version) }}
               />
-              <FormularDialog
-                knopf="Löschen"
-                knopfVariante="geist"
-                icon="loeschen"
+              <LoeschenDialog
                 titel="Angaben des Betreibers löschen?"
+                was="Angaben"
                 aktion={loescheVermieterangabenAktion}
-                felder={[]}
-                versteckt={{ id: v.id }}
-                absenden="Löschen"
-                absendenVariante="gefahr"
-                vorspann={
-                  <p className="text-gedaempft">
-                    Bereits erzeugte Verträge und vorhandene Entwürfe behalten ihre Angaben. Eigentümer bleiben
-                    unverändert; Objekte ohne Eigentümer sind in neuen Entwürfen dann nicht mehr vorbelegt.
-                  </p>
-                }
+                id={v.id}
+                text="Bereits erzeugte Verträge und vorhandene Entwürfe behalten ihre Angaben. Eigentümer bleiben unverändert; Objekte ohne Eigentümer sind in neuen Entwürfen dann nicht mehr vorbelegt."
               />
             </div>
           </div>

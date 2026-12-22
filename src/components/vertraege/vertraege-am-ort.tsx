@@ -1,7 +1,7 @@
 import { legeVertragAnAktion } from "@/app/(app)/vertraege/aktionen";
 import { buchungsOptionen } from "@/components/finanzen/felder";
 import type { Akteur } from "@/server/access/regeln";
-import { rechteAmOrt } from "@/server/access/sicht";
+import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { finanzOrtFelder } from "@/server/dienste/finanz-ort";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import type { FinanzOrt } from "@/server/dienste/finanz-ort";
@@ -13,8 +13,19 @@ import { VertragsListe } from "./vertrags-liste";
  * Verträge eines Orts mit Summe der Jahreskosten und Knopf zum Anlegen. Ohne Verträge und ohne Schreibrecht
  * erscheint nichts (ruhige Seite).
  */
-export async function VertraegeAmOrt({ akteur, ort, ueberschrift = "Verträge" }: { akteur: Akteur; ort: FinanzOrt; ueberschrift?: string }) {
-  const rechte = await rechteAmOrt(akteur, finanzOrtFelder(ort));
+export async function VertraegeAmOrt({
+  akteur,
+  ort,
+  ueberschrift = "Verträge",
+  rechte: rechteVorab,
+}: {
+  akteur: Akteur;
+  ort: FinanzOrt;
+  ueberschrift?: string;
+  /** Rechte am Ort, wenn die Seite sie schon kennt (spart die Abfrage). */
+  rechte?: OrtRechte;
+}) {
+  const rechte = rechteVorab ?? (await rechteAmOrt(akteur, finanzOrtFelder(ort)));
   const schreiben = rechte.schreiben;
   const [liste, auswahl] = await Promise.all([
     listeVertraege(akteur, { ort, proSeite: 200 }),

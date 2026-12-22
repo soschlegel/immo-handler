@@ -1,7 +1,7 @@
 import { FileText, Printer } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Aufnahme } from "@/components/uebergabe/aufnahme";
 import { ProtokollAnsicht } from "@/components/uebergabe/protokoll-ansicht";
 import type { AufnahmeDaten } from "@/components/uebergabe/typen";
@@ -10,7 +10,7 @@ import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
-import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
+import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { UEBERGABE_ART_BEZEICHNUNG } from "@/lib/uebergabe";
 import { letzterFruehererStand, ZAEHLER_ART_BEZEICHNUNG } from "@/lib/zaehler";
 import { rechteAmOrt } from "@/server/access/sicht";
@@ -67,7 +67,7 @@ function aufnahmeDaten(p: ProtokollRoh, vermieterName: string, dokumente: Aufnah
 
 /** Kennzeichnung eines Entwurfs, den ein Programm bzw. KI-Assistent über einen API-Key eingetragen hat (aus dem AuditLog). */
 function PerKeyHinweis({ perKey }: { perKey: NonNullable<Awaited<ReturnType<typeof holeUebergabeprotokoll>>["perKey"]> }) {
-  const zuletzt = perKey.zuletzt.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
+  const zuletzt = formatiereZeitpunkt(perKey.zuletzt);
   return (
     <Meldung ton="hinweis" className="mx-auto mb-5 max-w-2xl">
       Von einem Assistenten oder Programm eingetragen (API-Key {perKey.keyPraefix ?? "–"}, zuletzt am {zuletzt}) – bitte alle Angaben
@@ -146,22 +146,11 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
               </Link>
             )}
             {rechte.verwalten && (
-              <FormularDialog
-                knopf="Löschen"
-                knopfVariante="geist"
-                icon="loeschen"
-                titel="Übergabeprotokoll löschen?"
+              <LoeschenDialog
+                was="Übergabeprotokoll"
                 aktion={loescheUebergabeAktion}
-                felder={[]}
-                versteckt={{ id: p.id }}
-                absenden="Endgültig löschen"
-                absendenVariante="gefahr"
-                vorspann={
-                  <p className="text-gedaempft">
-                    Das Protokoll wird mit seinen Zählerständen aus der Übergabe, den Fotos, den Unterschriften und dem PDF-Dokument gelöscht. Das
-                    lässt sich nicht rückgängig machen.
-                  </p>
-                }
+                id={p.id}
+                text="Das Protokoll wird mit seinen Zählerständen aus der Übergabe, den Fotos, den Unterschriften und dem PDF-Dokument gelöscht. Das lässt sich nicht rückgängig machen."
               />
             )}
           </>

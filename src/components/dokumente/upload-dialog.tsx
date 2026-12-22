@@ -8,7 +8,7 @@ import { FELD_KLASSEN } from "@/components/ui/felder";
 import { cn } from "@/lib/cn";
 import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 
-export function DateiFeld({ fehler }: { fehler: Record<string, string> }) {
+function DateiFeld({ fehler }: { fehler: Record<string, string> }) {
   const id = useId();
   return (
     <>

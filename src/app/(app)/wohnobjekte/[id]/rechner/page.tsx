@@ -48,19 +48,25 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
   const sp = await searchParams;
   const akteur = await akteurFuerSeite();
   const objekt = await oder404(holeWohnobjekt(akteur, id));
-  const rechte = await rechteAmOrt(akteur, { wohnobjektId: id });
+  // Szenarien zuerst: Wer nur die Hülle des Objekts sieht, bekommt hier 404 (vor allen weiteren Abfragen).
+  const [rechte, { eintraege: szenarien }] = await Promise.all([
+    rechteAmOrt(akteur, { wohnobjektId: id }),
+    oder404(listeSzenarien(akteur, { wohnobjektId: id })),
+  ]);
   const schreiben = rechte.schreiben;
-  const { eintraege: szenarien } = await oder404(listeSzenarien(akteur, { wohnobjektId: id }));
   const gewaehlt = szenarien.find((s) => s.id === sp.szenario) ?? szenarien.find((s) => s.hauptszenario) ?? szenarien[0];
-  const daten = gewaehlt ? await holeSzenario(akteur, gewaehlt.id) : null;
+  // Paket „kauf3“: Übernahme aus der Sanierungsschätzung, Bestand für „Mit diesem Kauf“ (optional je Eigentümer)
+  const [daten, vorschlaege, sanierung, eigentuemer] = await Promise.all([
+    gewaehlt ? holeSzenario(akteur, gewaehlt.id) : null,
+    listeAuslesevorschlaege(akteur, { wohnobjektId: id, nurOffen: true }),
+    holeSanierung(akteur, id),
+    listeEigentuemer(akteur).catch(() => []),
+  ]);
   const kandidat = objekt.status !== "BESTAND";
   const uebernehmen = akteur.art === "sitzung" && (istEingeschraenkt(akteur) ? schreiben : darfVerwalten(akteur));
-  const offen = (await listeAuslesevorschlaege(akteur, { wohnobjektId: id, nurOffen: true })).eintraege.filter((v) => v.status === "OFFEN");
-  // Paket „kauf3“: Übernahme aus der Sanierungsschätzung, Bestand für „Mit diesem Kauf“ (optional je Eigentümer)
-  const sanierung = await holeSanierung(akteur, id);
+  const offen = vorschlaege.eintraege.filter((v) => v.status === "OFFEN");
   const uebernahme = uebernahmeAus(sanierung.schaetzung);
   const hatSanierung = uebernahme.aufstellung.length > 0 || uebernahme.mittelfristigCent > 0 || uebernahme.gemeinschaftSofortCent > 0 || uebernahme.gemeinschaftMittelfristigCent > 0;
-  const eigentuemer = await listeEigentuemer(akteur).catch(() => []);
   const eigentuemerId = typeof sp.eigentuemer === "string" && eigentuemer.some((e) => e.id === sp.eigentuemer) ? sp.eigentuemer : null;
   const bestand = await holeBestandSummen(akteur, eigentuemerId);
   const VORSCHLAG_ART: Record<string, string> = { EXPOSE: "einem Exposé", VERGLEICHSMIETE: "einem Mietspiegel", SANIERUNG: "der Zustandsprüfung", WEG_PRUEFUNG: "den WEG-Unterlagen" };

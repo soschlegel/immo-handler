@@ -7,8 +7,8 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { formatiereZeitpunkt } from "@/lib/datum";
 
-const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
 export interface MietvertragsEintrag {
   id: string;
@@ -100,7 +100,7 @@ export function MietvertraegeAmMv({
                     </Abzeichen>
                   </div>
                   <p className="mt-0.5 text-xs text-gedaempft">
-                    {e.status === "ERZEUGT" && e.erzeugtAm ? `erzeugt ${ZEIT.format(e.erzeugtAm)}` : `zuletzt geändert ${ZEIT.format(e.geaendertAm)}`}
+                    {e.status === "ERZEUGT" && e.erzeugtAm ? `erzeugt ${formatiereZeitpunkt(e.erzeugtAm)}` : `zuletzt geändert ${formatiereZeitpunkt(e.geaendertAm)}`}
                     {` · Vorlage ${e.vorlageVersion}`}
                   </p>
                 </div>

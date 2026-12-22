@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
 import { groesseText, KATEGORIE_OPTIONEN, ROLLE_FELD } from "@/components/dokumente/felder";
 import { HochladenDialog } from "@/components/eingang/hochladen-dialog";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
@@ -20,10 +20,10 @@ import { listeOrte } from "@/server/dienste/dokumente";
 import { darfEingang, listeEingang } from "@/server/dienste/eingang";
 import { legeKandidatAusExposeAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
 import { ordneZuAktion, verwerfeAktion } from "./aktionen";
+import { formatiereZeitpunkt } from "@/lib/datum";
 
 export const metadata: Metadata = { title: "Eingang" };
 
-const ZEIT = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
 function zuordnenFelder(orte: AuswahlOption[]): FeldDefinition[] {
   return [
@@ -113,7 +113,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                         {e.dateiname}
                       </a>
                       <p className="text-xs text-gedaempft">
-                        {groesseText(e.groesse)} · {ZEIT.format(e.erstelltAm)}
+                        {groesseText(e.groesse)} · {formatiereZeitpunkt(e.erstelltAm)}
                       </p>
                       {(e.titel || e.text) && (
                         <Klapptext text={[e.titel, e.text].filter(Boolean).join(" – ")} zeilenumbrueche className="mt-1 text-sm text-gedaempft" />
@@ -150,16 +150,12 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       versteckt={{ eingangId: e.id }}
                       absenden="Anlegen"
                     />
-                    <FormularDialog
-                      knopf="Verwerfen"
-                      knopfVariante="geist"
-                      titel="Eintrag verwerfen?"
+                    <LoeschenDialog
+                      art="verwerfen"
+                      was="Eintrag"
                       aktion={verwerfeAktion}
-                      felder={[]}
-                      versteckt={{ id: e.id }}
-                      absenden="Verwerfen"
-                      absendenVariante="gefahr"
-                      vorspann={<p className="text-gedaempft">„{e.dateiname}“ wird aus dem Eingang entfernt.</p>}
+                      id={e.id}
+                      text={`„${e.dateiname}“ wird aus dem Eingang entfernt.`}
                     />
                   </div>
                 </li>

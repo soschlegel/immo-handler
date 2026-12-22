@@ -36,9 +36,9 @@ const spanneText = (von: number, bis: number) => (von === bis ? formatiereCent(v
 export default async function ZustandSeite({ params }: PageProps<"/wohnobjekte/[id]/zustand">) {
   const { id } = await params;
   const akteur = await akteurFuerSeite();
-  const objekt = await oder404(holeWohnobjekt(akteur, id));
-  const s = await oder404(holeSanierung(akteur, id));
-  const rechte = await rechteAmOrt(akteur, { wohnobjektId: id });
+  const [objekt, s, rechte] = await oder404(
+    Promise.all([holeWohnobjekt(akteur, id), holeSanierung(akteur, id), rechteAmOrt(akteur, { wohnobjektId: id })]),
+  );
   const kandidat = istKandidat(objekt.status);
   const ort = { art: "wohnobjekt" as const, id };
   const [exposes, fotos, vorschlaege, ki] = await Promise.all([
