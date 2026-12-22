@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (steuer)
+## 0.2.53 – 22.12.2026
 
 - **Steuer-Report nach Anlage V:** Gliederung in Anlehnung an die Anlage V ohne Zeilennummern (Mieteinnahmen, Umlagen, sonstige Einnahmen; Abschreibung, Schuldzinsen, Erhaltungsaufwendungen, umlagefähige laufende Kosten, nicht umlagefähige Kosten und Verwaltung, sonstige Werbungskosten), je Rubrik aufklappbar bis zur Buchung mit Beleg, jede gerechnete Zahl mit „So gerechnet“; Zusammenfassung mit Einnahmen und Werbungskosten. Überschlag, keine Steuerberatung.
 - **Erhaltungsrücklage** (BFH, Urteil vom 14.01.2025, IX R 19/24): Zuführung und aus der Rücklage bezahlte Erhaltung an der Hausgeld-Abrechnung (von Hand oder als KI-Vorschlag); der Report zieht die Zuführung vom Hausgeld ab und setzt die bezahlte Erhaltung an. Ohne Abrechnung: Hinweis „Rücklagenanteil unbekannt“ und Feld für die geplante Zuführung laut Wirtschaftsplan (vorläufig).
