@@ -15,13 +15,6 @@ import { texterkennungMoeglich, type TextQuelle, type TexterkennungStatus } from
 
 export type KiGrundlage = "DATEI" | "TEXT" | "TEXTERKENNUNG";
 
-/** Kurz für Ergebnis und Schnittstellen. */
-export const KI_GRUNDLAGE_TEXT: Record<KiGrundlage, string> = {
-  DATEI: "die Datei",
-  TEXT: "der ausgelesene Text",
-  TEXTERKENNUNG: "der per Texterkennung gelesene Text",
-};
-
 /** Hinweis am Ergebnis, wenn die KI nur den erkannten Text hatte. */
 export const HINWEIS_GRUNDLAGE_TEXTERKENNUNG =
   "Grundlage war der per Texterkennung gelesene Text, nicht die Datei – Beträge und Namen bitte am Original prüfen.";

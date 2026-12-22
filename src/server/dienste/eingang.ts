@@ -4,6 +4,7 @@
 // „unbekannt“ (404). Die Datei liegt inhaltsadressiert in der Ablage wie bei Dokumenten;
 // sie wird erst entfernt, wenn weder ein Dokument noch ein Eingangs-Eintrag auf den Hash verweist.
 
+import { TAG_MS } from "@/lib/datum";
 import {
   AUFBEWAHRUNG_TAGE,
   ersatzName,
@@ -37,7 +38,6 @@ import {
 } from "./dokumente";
 
 const UNBEKANNT = "Diesen Eintrag gibt es nicht (mehr) im Eingang.";
-const TAG_MS = 24 * 60 * 60 * 1000;
 
 /** Navigation: Eingang in der Web-Oberfläche ab EDITOR. Mieter und Betrachter sehen ihn nicht. */
 export function darfEingang(akteur: Akteur): boolean {

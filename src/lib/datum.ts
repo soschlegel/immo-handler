@@ -1,6 +1,7 @@
 // Datumswerte ohne Uhrzeit. Intern als Date um 00:00 UTC (so liefert Prisma @db.Date). Reine Funktionen.
 
-const TAG_MS = 24 * 60 * 60 * 1000;
+/** Millisekunden eines Tags (Datumswerte um 00:00 UTC, ohne Sommerzeit). */
+export const TAG_MS = 24 * 60 * 60 * 1000;
 
 function utc(jahr: number, monat: number, tag: number): Date | null {
   const d = new Date(Date.UTC(jahr, monat - 1, tag));
@@ -55,4 +56,9 @@ export function plusJahre(d: Date, jahre: number): Date {
 /** Datum plus n Tage. */
 export function plusTage(d: Date, n: number): Date {
   return new Date(d.getTime() + n * TAG_MS);
+}
+
+/** Tage des Kalenderjahres: 365 bzw. 366 im Schaltjahr. */
+export function tageImJahr(jahr: number): number {
+  return (Date.UTC(jahr + 1, 0, 1) - Date.UTC(jahr, 0, 1)) / TAG_MS;
 }

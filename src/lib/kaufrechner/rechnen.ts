@@ -76,11 +76,7 @@ export function beginnAus(eingaben: Eingaben, stichtag: Date): string {
 }
 
 /** Cent → „1.234,56 €“ für Hinweise (deutsch, ohne Intl, damit Server und Browser gleich formatieren). */
-export function euro(cent: number): string {
-  const betrag = Math.abs(cent);
-  const ganz = String(Math.floor(betrag / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${cent < 0 ? "−" : ""}${ganz},${String(betrag % 100).padStart(2, "0")} €`;
-}
+export { centText as euro } from "@/lib/geld";
 
 /** bp → „3,5 %“ für Hinweise. */
 export function prozent(satzBp: number): string {

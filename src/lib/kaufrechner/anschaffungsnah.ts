@@ -1,5 +1,9 @@
 // 15-Prozent-Grenze für anschaffungsnahe Herstellungskosten (§ 6 Abs. 1 Nr. 1a EStG; Paket „kauf3“).
 //
+// STAND 22.12.2026, an der Quelle nachgelesen (§ 6 Abs. 1 Nr. 1a EStG): 15 % der Anschaffungskosten des Gebäudes,
+// innerhalb von drei Jahren nach der Anschaffung, ohne Umsatzsteuer; Erweiterungen und jährlich üblicherweise
+// anfallende Erhaltungsarbeiten zählen nicht mit.
+//
 // Regeln (Überschlag, keine Steuerberatung):
 // - Grenze = 15 % der Anschaffungskosten des Gebäudes. Anschaffungskosten des Gebäudes = (Kaufpreis +
 //   Kaufnebenkosten) × Gebäudeanteil (1 − Bodenanteil) – die Nebenkosten gehören anteilig dazu (wie die

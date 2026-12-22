@@ -3,6 +3,7 @@
 
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereAnteil } from "@/lib/eigentum";
+import { centText } from "@/lib/geld";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { STEUERERMAESSIGUNG_TEXT } from "@/lib/steuer-report";
 import { SICHT_ERKLAERUNG, SICHT_TITEL, STEUER_FILTER_TITEL, BELEG_ART_TITEL, type Jahresmappe, type MappenDokument } from "./typen";
@@ -176,9 +177,5 @@ function uebersichtZeilenRoh(m: Jahresmappe, datei: (dokumentId: string) => stri
   return zeilen;
 }
 
-/** „1.234,56 €“ ohne Abhängigkeit von Intl-Daten (gleich in Tests und Laufzeit). */
-export function centText(cent: number): string {
-  const betrag = Math.abs(cent);
-  const euro = String(Math.floor(betrag / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${cent < 0 ? "−" : ""}${euro},${String(betrag % 100).padStart(2, "0")} €`;
-}
+/** „1.234,56 €“ ohne Abhängigkeit von Intl-Daten (gleich in Tests und Laufzeit); eine Funktion mit `euro` im Kaufrechner. */
+export { centText };

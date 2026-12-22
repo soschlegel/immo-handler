@@ -2,10 +2,8 @@
 // Tage je Kalenderjahr. Mietverhältnisse und Selbstnutzungen sind Zeiträume (Beginn und Ende zählen mit, leeres
 // Ende = offen) und überschneiden sich je Einheit nicht (Prüfung in den Diensten). Reine Funktionen.
 
-import { tageImJahr } from "./grundsteuer-anteil";
+import { TAG_MS, tageImJahr } from "./datum";
 import { aktuelles, type Zeitraum } from "./zeitraum";
-
-const TAG_MS = 24 * 60 * 60 * 1000;
 
 export const EINHEIT_ARTEN = ["WOHNUNG", "HAUS", "STELLPLATZ"] as const;
 export type EinheitArt = (typeof EINHEIT_ARTEN)[number];

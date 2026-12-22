@@ -234,7 +234,6 @@ export async function schliesseGmailVerbindungAb(
   return { adresse };
 }
 
-/** Trennen: Token bei Google widerrufen (Fehler nur melden), Verbindung löschen. E-Mails und Dokumente bleiben. */
 /** Verbindung zum Pflegen: eingeschränkte Personen nur die eigene (fremde → 404). */
 async function verlangeVerbindung(akteur: Akteur, id: string) {
   await verlangeEigeneGmail(akteur);
@@ -243,6 +242,7 @@ async function verlangeVerbindung(akteur: Akteur, id: string) {
   if (eigene === 0) throw new NichtGefundenFehler(UNBEKANNT);
 }
 
+/** Trennen: Token bei Google widerrufen (Fehler nur melden), Verbindung löschen. E-Mails und Dokumente bleiben. */
 export async function trenneGmailVerbindung(akteur: Akteur, id: string): Promise<{ widerrufFehler: string | null }> {
   await verlangeVerbindung(akteur, id);
   const v = await db.gmailVerbindung.findUnique({ where: { id } });

@@ -41,7 +41,6 @@ export async function adresseFuerMieterGesperrt(tx: Tx | typeof db, email: strin
   return verwalter > 0 ? meldung : null;
 }
 
-/** Zugangsstand je Mieter eines Mietverhältnisses (für die Seite des Mietverhältnisses). */
 /** Zusatzrecht am Mietverhältnis des Mieters (uneingeschränkt: nur ADMIN über die Web-Sitzung). */
 async function verlangeMieterRecht(akteur: Akteur, mieterId: string) {
   if (!istEingeschraenkt(akteur)) return verlangeZusatzrecht(akteur, {});
@@ -87,6 +86,7 @@ export async function einladungTrifftFremdes(tx: Tx | typeof db, erstelltVonId: 
   return hatFremdeZugaenge(tx, sicht.bereich, email);
 }
 
+/** Zugangsstand je Mieter eines Mietverhältnisses (für die Seite des Mietverhältnisses). */
 export async function listeZugaenge(akteur: Akteur, mietverhaeltnisId: string): Promise<ZugangsStatus[]> {
   await verlangeZusatzrecht(akteur, { mietverhaeltnisId }, "Dieses Mietverhältnis gibt es nicht.");
   const jetzt = new Date();

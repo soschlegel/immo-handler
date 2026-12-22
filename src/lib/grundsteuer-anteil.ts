@@ -1,7 +1,8 @@
 // Grundsteuer als Posten einer Nebenkostenabrechnung (Paket „Aufgaben und Verträge“, Nacharbeit): Anteil des
 // Jahresbetrags nach Tagen des Abrechnungszeitraums im Kalenderjahr. Reine Funktionen.
 
-const TAG_MS = 24 * 60 * 60 * 1000;
+import { tageImJahr } from "./datum";
+import { anteiligCent, tageImJahrVon } from "./nutzung";
 
 export const GRUNDSTEUER_BEZEICHNUNG = "Grundsteuer";
 
@@ -16,9 +17,7 @@ export interface GrundsteuerAnteil {
   schluessel: string;
 }
 
-export function tageImJahr(jahr: number): number {
-  return (Date.UTC(jahr + 1, 0, 1) - Date.UTC(jahr, 0, 1)) / TAG_MS;
-}
+export { tageImJahr };
 
 /**
  * Anteil des Jahresbetrags für den Teil des Zeitraums, der im Kalenderjahr `jahr` liegt: Betrag × Tage / Tage des
@@ -26,12 +25,11 @@ export function tageImJahr(jahr: number): number {
  * volle Betrag. Null, wenn kein Tag des Zeitraums im Jahr liegt.
  */
 export function grundsteuerAnteil(jahresbetragCent: number, jahr: number, zeitraum: { von: Date; bis: Date }): GrundsteuerAnteil | null {
-  const von = Math.max(zeitraum.von.getTime(), Date.UTC(jahr, 0, 1));
-  const bis = Math.min(zeitraum.bis.getTime(), Date.UTC(jahr, 11, 31));
-  if (bis < von) return null;
-  const tage = Math.round((bis - von) / TAG_MS) + 1;
+  // Dieselbe Tages- und Rundungsregel wie die Selbstnutzung (`nutzung.ts`); Beträge sind hier nie negativ.
+  const tage = tageImJahrVon({ beginn: zeitraum.von, ende: zeitraum.bis }, jahr);
+  if (tage === 0) return null;
   const jahrestage = tageImJahr(jahr);
   const voll = tage >= jahrestage;
-  const betragCent = voll ? jahresbetragCent : Math.floor((2 * jahresbetragCent * tage + jahrestage) / (2 * jahrestage));
+  const betragCent = anteiligCent(jahresbetragCent, { tage, jahrestage });
   return { betragCent, tage, jahrestage, voll, schluessel: voll ? "direkt" : `anteilig ${tage}/${jahrestage} Tage` };
 }
