@@ -266,6 +266,8 @@ export async function holeDokument(akteur: Akteur, id: string) {
       select: { fehler: true },
     });
     kiFehler = job?.fehler ?? null;
+    // Alte Jobs räumt der Worker nach 30 Tagen weg (Paket „pflege3“): dann ein fester Text statt keiner Meldung.
+    if (!kiFehler && dok.kiStatus === "FEHLER") kiFehler = "Die Auswertung ist fehlgeschlagen; Einzelheiten liegen nicht mehr vor.";
   }
   return { ...dok, kiFehler };
 }

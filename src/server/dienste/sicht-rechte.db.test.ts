@@ -65,6 +65,7 @@ import * as steuerReport from "./steuer-report";
 import * as suche from "./suche";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as texterkennung from "./texterkennung";
+import * as wartung from "./wartung";
 import * as uebergabeAnsicht from "./uebergabe-ansicht";
 import * as uebergabeDateien from "./uebergabe-dateien";
 import * as uebergabePdf from "./uebergabe-pdf";
@@ -193,6 +194,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, f.dokW2.id)],
     ["pruefeDokumentZiel", (a) => dokumente.pruefeDokumentZiel(a, { kategorie: "SONSTIGES", mietverhaeltnisId: f.mv2.id })],
     ["texterkennungStand", (a) => texterkennung.texterkennungStand(a)],
+    ["ablageStand", (a) => wartung.ablageStand(a)],
     ["starteTexterkennungNachlauf", (a) => texterkennung.starteTexterkennungNachlauf(a)],
     ["starteTexterkennung", (a) => texterkennung.starteTexterkennung(a, f.dokW2.id)],
     // Abrechnungen

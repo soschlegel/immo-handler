@@ -62,6 +62,7 @@ import * as selbstnutzungen from "./selbstnutzungen";
 import * as suche from "./suche";
 import * as szenarien from "./szenarien";
 import * as texterkennung from "./texterkennung";
+import * as wartung from "./wartung";
 import * as uebergabeAnsicht from "./uebergabe-ansicht";
 import * as uebergabeDateien from "./uebergabe-dateien";
 import * as uebergabePdf from "./uebergabe-pdf";
@@ -191,6 +192,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, "x")],
       ["listeOrte", (a) => dokumente.listeOrte(a)],
       ["texterkennungStand", (a) => texterkennung.texterkennungStand(a)],
+      ["ablageStand", (a) => wartung.ablageStand(a)],
       ["starteTexterkennungNachlauf", (a) => texterkennung.starteTexterkennungNachlauf(a)],
       ["starteTexterkennung", (a) => texterkennung.starteTexterkennung(a, "x")],
       ["listeAbrechnungen", (a) => abrechnungen.listeAbrechnungen(a, { mietverhaeltnisId: b.mvA.id })],
