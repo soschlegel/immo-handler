@@ -108,6 +108,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Externe SDKs (z. B. Claude API) mit `maxRetries: 0`, wenn die Job-Schicht selbst zurückstellt und wiederholt.
 - Listen laden Verweise je Seite gesammelt in einer Abfrage (Muster `…Fuer(ids)`), nie je Eintrag.
 - Rechenfunktionen auf Kalendertagen lesen Datumswerte nur mit `getUTC…`; `plusJahre`, `TAG_MS` und `tageImJahr` kommen aus `src/lib/datum.ts`.
+- Listen in REST/MCP zählen und blättern in der Datenbank über `blatt` (`src/server/dienste/blatt.ts`); die Reihenfolge endet mit der Id.
+- Geld und Prozent in Oberfläche und PDF nur über `euroText`/`formatiereEuro` (`src/lib/geld.ts`) und `formatiereBp`; CSV mit Zahlen bzw. normalem Leerzeichen. Browser-Tests vergleichen Beträge mit `\s` statt Leerzeichen (geschütztes Leerzeichen vor „€“).
+- Neue Spalten mit Datei-Hash in `DATEI_SPALTEN` (`src/server/wartung/ablage.ts`) und in `raeumeDateiAuf` eintragen. Bausteine der Sicht nur aus `sicht.ts` importieren, nie aus `sicht-bedingungen.ts`.
+- `loading.tsx` nur bei Seiten ohne `notFound()` oder `redirect()` im Seiteninhalt (sonst gehen 404-Status und Server-Weiterleitung verloren). Kein `<script>` direkt in Server-Layouts (Muster `src/components/rahmen/thema-skript.tsx`). Rückmeldungen nach einer Aktion beim Eintreffen des Ergebnisses zeigen, nicht in einem Effekt des Formulars.
 
 ## Sparsam mit Kontext arbeiten
 
