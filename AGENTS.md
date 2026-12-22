@@ -126,6 +126,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Verarbeitet ein Dienst „ersetzt alle Felder“, gehört ein neues Feld (auch als verstecktes Feld) in jedes Formular, das ihn aufruft – sonst löscht Bearbeiten es still.
 - Gerechnete Werte, die in mehreren Ansichten erscheinen (Report, Jahresmappe, CSV, PDF), kommen aus derselben Funktion (Muster `afaImJahr`, `verteilungImJahr` in `src/lib/steuer/`).
 - Aufklappbare Bereiche (`<details>`) in Server-Komponenten tragen `suppressHydrationWarning` am Element (Aufklappen vor der Hydrierung setzt ein Attribut).
+- Dienste, die eine Datei ablegen und in derselben Aktion weitere Einträge anlegen, prüfen Ort und Recht vor `legeDateiAb` und räumen bei jedem Fehler mit `raeumeDateiAuf` auf (Muster `mitAbgelegterDatei` in `src/server/dienste/beleg-buchung.ts`).
+- Fachregeln, die in Auswertung und Filter gleich gelten müssen (z. B. „ohne Beleg“ in `src/lib/belege/ohne-beleg.ts`), stehen als reine Funktion plus Datenbank-Bedingung in einer Datei.
+- Neue „Was fehlt“-Prüfungen nur als Eintrag in `PRUEFUNGEN` (`src/lib/einrichtung/pruefungen.ts`), mit vorhandenen Fachfunktionen statt nachgebauter Logik. Persönliche Ausblend- und Lesestände ohne AuditLog, aber nur über die Web-Sitzung.
+- Hauptagent: nie in einem Befehl prüfen und zusammenführen – erst das Prüfergebnis lesen, dann zusammenführen. Einen Prüflauf erst starten, wenn der Sub-Agent des Pakets fertig gemeldet ist und kein Prozess mehr auf derselben Test-Datenbank arbeitet.
 
 ## Sparsam mit Kontext arbeiten
 
