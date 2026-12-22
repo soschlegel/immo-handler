@@ -5,7 +5,8 @@
 // selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, „Bitte prüfen“ gebündelt mit „bewusst ohne Abschreibung“, Steuer-Report nach Anlage V (Abschreibung, Rücklage, Verteilung), Belege nach Jahr (Mappe, Sicht, ZIP), lange
 // Buchungsbeschreibung auf- und zuklappen (390 px), Kandidat aus Exposé mit Vorschlag und Vergleichsmiete, Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht, Erinnerungen (Glocke, „Was steht an“, gelesen, Gerät mit nachgestelltem Abonnement, erledigte
-// Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise).
+// Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise), Kontoabgleich (CSV hochladen,
+// Vorschlag bestätigen und merken, Regel „nicht buchen“, zweiter Import ohne Doppelbuchung, Zurücknehmen).
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -1365,4 +1366,96 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
   await page.goto(`/finanzen?reiter=buchungen&ort=${encodeURIComponent(`wohnung:${wohnungId}`)}`);
   await page.getByRole("link", { name: `Baumarkt ${lauf}`, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: `Baumarkt ${lauf}` })).toBeVisible();
+});
+
+/** Paket „konto“: erfundene, je Lauf eindeutige IBAN mit gültiger Prüfziffer (BLZ 12030000). */
+function laufIban(): string {
+  const konto = String(parseInt(lauf, 36) % 10_000_000_000).padStart(10, "0");
+  const bban = `12030000${konto}`;
+  const pruef = 98n - (BigInt(`${bban}131400`) % 97n);
+  return `DE${String(pruef).padStart(2, "0")}${bban}`;
+}
+
+test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen mit Regel, zweiter Import ohne Doppelbuchung, automatische Buchung zurücknehmen", async ({ page }) => {
+  await alsAdmin(page);
+  const jetzt = new Date();
+  const z2 = (n: number) => String(n).padStart(2, "0");
+  const iso = (d: Date) => `${d.getFullYear()}-${z2(d.getMonth() + 1)}-${z2(d.getDate())}`;
+  const de = (d: Date) => `${z2(d.getDate())}.${z2(d.getMonth() + 1)}.${d.getFullYear()}`;
+  const vormonat = new Date(jetzt.getFullYear(), jetzt.getMonth() - 1, 1);
+  const monat = new Date(jetzt.getFullYear(), jetzt.getMonth(), 1);
+  const mieter = `Kim Konto${lauf}`;
+  const iban = laufIban();
+
+  // Eigene Einheit mit Mietverhältnis ab dem Vormonat (Warmmiete 600 €)
+  await page.goto("/wohnobjekte");
+  await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(page.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("ja");
+  await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: `Kontohaus ${lauf}`, "Straße und Hausnummer": "Kontoweg 1", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
+  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: `KE ${lauf}` }, "Anlegen")).toBeHidden();
+  await page.getByRole("link", { name: `KE ${lauf}`, exact: true }).click();
+  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
+  const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await feld(mvDialog, "Beginn").fill(iso(vormonat));
+  await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("500");
+  await feld(mvDialog, "Nebenkosten-Vorauszahlung (€ im Monat)").fill("100");
+  await feld(mvDialog, "Name").fill(mieter);
+  await mvDialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mvDialog).toBeHidden();
+
+  const kopf = "Buchungsdatum;Wertstellungsdatum;Empfaenger;Verwendungszweck;Buchungstext;Betrag;IBAN;BIC;Kategorie;Konto;Umbuchung;Notiz;Schlagworte;SteuerKategorie;ParentKategorie;AbweichenderEmpfaenger;Splitbuchung;Auswertungsdatum";
+  const zeile = (d: Date, name: string, zweck: string, betrag: string, gegen = "") => `${de(d)};${de(d)};${name};${zweck};;${betrag};${gegen};;Wohnen;DE02500105170137075030;;;;;Wohnen;;false;${de(d)}`;
+  const datei = (name: string, ...zeilen: string[]) => ({ name, mimeType: "text/csv", buffer: Buffer.from([kopf, ...zeilen].join("\r\n") + "\r\n", "utf8") });
+  const eins = datei(`konto-${lauf}-1.csv`, zeile(vormonat, mieter, "Miete + Nebenkosten", "600,00", iban), zeile(vormonat, "Testbank", `Kontofuehrung ${lauf}`, "-4,90"));
+  const einlesen = async (d: ReturnType<typeof datei>, erwartet: string) => {
+    await page.goto("/kontoabgleich");
+    await page.getByLabel("Kontoauszug (CSV-Datei der Bank)").setInputFiles(d);
+    await page.getByRole("button", { name: "Einlesen" }).click();
+    await expect(page).toHaveURL(/\/kontoabgleich\/import\//);
+    await expect(page.locator("[data-zusammenfassung]")).toHaveText(erwartet);
+  };
+
+  // 1. Import: unbekannte IBAN → Vorschlag über den Namen; Kontoführung ohne Bezug
+  await einlesen(eins, "2 Zeilen: 0 gebucht, 0 schon bekannt, 2 zur Prüfung, 0 übergangen");
+  await page.getByRole("link", { name: "Zur Prüfliste" }).click();
+  const karte = page.locator("[data-umsatz]").filter({ hasText: mieter });
+  await expect(karte.getByText("Name der Gegenseite passt zu einem Mieter.")).toBeVisible();
+  await karte.getByRole("button", { name: "Buchen", exact: true }).click();
+  let dialog = page.getByRole("dialog", { name: "Mietzahlung buchen" });
+  await expect(dialog.getByRole("checkbox", { name: /Zuordnung merken/ })).toBeChecked();
+  await dialog.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(karte).toHaveCount(0);
+  const gebuehr = page.locator("[data-umsatz]").filter({ hasText: `Kontofuehrung ${lauf}` });
+  await gebuehr.getByRole("button", { name: "Nicht buchen" }).click();
+  dialog = page.getByRole("dialog", { name: "Nicht buchen" });
+  await feld(dialog, "Als Regel merken").selectOption("STICHWORT");
+  await feld(dialog, "Stichwort").fill(`Kontofuehrung ${lauf}`);
+  await dialog.getByRole("button", { name: "Nicht buchen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(gebuehr).toHaveCount(0);
+
+  // 2. Dieselbe Datei noch einmal: nichts doppelt
+  await einlesen(eins, "2 Zeilen: 0 gebucht, 2 schon bekannt, 0 zur Prüfung, 0 übergangen");
+
+  // 3. Nächster Monat: gemerkte IBAN und Warmmiete → sicher gebucht; Kontoführung per Regel übergangen
+  await einlesen(
+    datei(`konto-${lauf}-2.csv`, zeile(monat, mieter, "Miete + Nebenkosten", "600,00", iban), zeile(monat, "Testbank", `Kontofuehrung ${lauf}`, "-4,90")),
+    "2 Zeilen: 1 gebucht, 0 schon bekannt, 0 zur Prüfung, 1 übergangen",
+  );
+  const auto = page.locator("[data-automatisch]");
+  await expect(auto).toHaveCount(1);
+  await expect(auto).toContainText(mieter);
+  const importPfad = new URL(page.url()).pathname;
+
+  // 4. Automatische Buchung zurücknehmen → wieder in der Prüfliste dieses Imports
+  await auto.getByRole("button", { name: "Zurücknehmen" }).click();
+  dialog = page.getByRole("dialog", { name: "Automatische Buchung zurücknehmen?" });
+  await dialog.getByRole("button", { name: "Löschen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(auto).toHaveCount(0);
+  await page.goto(`/kontoabgleich?import=${importPfad.split("/").pop()}`);
+  await expect(page.locator("[data-umsatz]").filter({ hasText: "Automatische Buchung zurückgenommen." })).toHaveCount(1);
 });

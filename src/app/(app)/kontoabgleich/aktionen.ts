@@ -43,7 +43,8 @@ export async function einlesenAktion(daten: FormData): Promise<EinleseAntwort> {
   return { status: "format", datum: e.datum, betrag: e.betrag };
 }
 
-const ja = (daten: FormData, name: string) => text(daten, name) === "ja";
+// Schalter senden ein verstecktes „nein“ vorweg und bei Haken zusätzlich „ja“.
+const ja = (daten: FormData, name: string) => daten.getAll(name).includes("ja");
 
 function ortAus(wert: string): { wohnungId?: string; wohnobjektId?: string } {
   const [art, id] = wert.split(":");
