@@ -9,6 +9,7 @@ import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { aendereBuchung, legeBuchungAn, loescheBuchung, setzeVerteilungsRest } from "@/server/dienste/buchungen";
 import { aendereAbschreibung, legeAbschreibungAn, loescheAbschreibung } from "@/server/dienste/abschreibungen";
 import { setzeRuecklagenplan } from "@/server/dienste/ruecklagenplan";
+import { setzeOhneAbschreibung } from "@/server/dienste/ohne-abschreibung";
 import { aendereDarlehen, legeDarlehenAn, loescheDarlehen } from "@/server/dienste/darlehen";
 import { aendereGrundsteuer, legeGrundsteuerAn, loescheGrundsteuer } from "@/server/dienste/grundsteuer";
 
@@ -70,6 +71,11 @@ export async function loescheAbschreibungAktion(_: AktionsErgebnis, daten: FormD
 
 export async function setzeRuecklagenplanAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => setzeRuecklagenplan(akteur, text(daten, "wohnungId"), text(daten, "baseVersion"), formularDaten(daten))));
+}
+
+// Paket „hinweise“: „Bewusst ohne Abschreibung“ an der Einheit (Abschnitt „Abschreibung (Gebäude)“ und Steuer-Report)
+export async function setzeOhneAbschreibungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => setzeOhneAbschreibung(akteur, text(daten, "wohnungId"), text(daten, "baseVersion"), formularDaten(daten))));
 }
 
 export async function setzeVerteilungsRestAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

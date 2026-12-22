@@ -23,6 +23,7 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { ladeRahmenDaten } from "@/server/kaufrechner/rahmen";
 import { pruefe, pruefeVersion } from "./gemeinsam";
+import { setzeOhneAbschreibungZurueck } from "./ohne-abschreibung";
 import { datumPflicht } from "./schemata";
 import { hundertstelQm } from "@/lib/flaeche";
 import { formatiereDatum, heute } from "@/lib/datum";
@@ -154,6 +155,8 @@ export async function uebernimmInBestand(akteur: Akteur, id: string, baseVersion
       });
       abschreibungId = a.id;
       await auditEintrag(tx, akteur, "anlegen", "Abschreibung", a.id, { ...ort, bemessungCent: a.bemessungCent, satzBp: a.satzBp, grund: "Übernahme aus dem Kaufrechner" });
+      // Paket „hinweise“: wie beim Anlegen von Hand
+      await setzeOhneAbschreibungZurueck(tx, akteur, ort.wohnungId ? { art: "wohnung", id: ort.wohnungId } : { art: "wohnobjekt", id });
     }
     await tx.szenario.update({ where: { id: szenario.id }, data: { uebernommenAm: new Date(), version: { increment: 1 } } });
     await auditEintrag(tx, akteur, "in-bestand", "Wohnobjekt", id, {

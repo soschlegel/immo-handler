@@ -77,6 +77,9 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
         bezeichnung: true,
         wohnobjektId: true,
         wohnflaecheQm: true,
+        // Paket „hinweise“
+        ohneAbschreibung: true,
+        version: true,
         ...vergleich,
         wohnobjekt: { select: { name: true, ...vergleich } },
         // Paket „steuer“: Mietverhältnisse, die das Jahr berühren, mit Mietstufen („Bitte prüfen“)
@@ -147,6 +150,8 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
       wohnobjektId: w.wohnobjektId,
       selbstnutzungen: w.selbstnutzungen,
       vermietetImJahr: w.mietverhaeltnisse.length > 0,
+      ohneAbschreibung: w.ohneAbschreibung,
+      version: w.version,
       mietvergleich: mietvergleichImJahr(
         jahr,
         w.mietverhaeltnisse.map((m) => ({ beginn: m.beginn, ende: m.ende, stufen: m.mietstufen })),

@@ -214,6 +214,9 @@ interface WohnungRoh {
   aktuellesMietverhaeltnisId?: string | null;
   /** vermietet | selbst | leer (heute) */
   nutzung?: string;
+  /** Paket „hinweise“ */
+  ohneAbschreibung?: boolean;
+  ohneAbschreibungGrund?: string | null;
 }
 
 export function wohnungAus(w: WohnungRoh & VergleichsmieteRoh) {
@@ -234,6 +237,7 @@ export function wohnungAus(w: WohnungRoh & VergleichsmieteRoh) {
     grundbuch: w.grundbuch,
     notiz: w.notiz,
     ...vergleichsmieteAus(w),
+    ...(w.ohneAbschreibung !== undefined ? { ohneAbschreibung: w.ohneAbschreibung, ohneAbschreibungGrund: w.ohneAbschreibungGrund ?? null } : {}),
     ...(w.wohnobjekt ? { wohnobjekt: { id: w.wohnobjekt.id, name: w.wohnobjekt.name } } : {}),
     ...(w.aktuellesMietverhaeltnisId !== undefined ? { aktuellesMietverhaeltnisId: w.aktuellesMietverhaeltnisId } : {}),
     ...(w.nutzung !== undefined ? { nutzung: w.nutzung } : {}),

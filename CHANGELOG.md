@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (hinweise)
+
+- **Bitte prüfen gebündelt:** Gleichartige Hinweise im Steuer-Report stehen je Art in einer Zeile, z. B. „9 vermietete Einheiten ohne Abschreibung“ mit der Fundstelle einmal und den Einheiten aufklappbar als Links direkt zum Abschnitt „Abschreibung (Gebäude)“. Hinweise mit eigener Aktion (Wirtschaftsplan, „Rest in diesem Jahr ansetzen“) bleiben je Einheit einzeln. Die Überschrift zählt Fälle, nicht Zeilen: „Bitte prüfen (12 Fälle)“.
+- **Bewusst ohne Abschreibung** an der Einheit (Abschnitt „Abschreibung (Gebäude)“, optional mit kurzem Grund) oder direkt aus dem Report („Bewusst ohne“ je Einheit): Für die Einheit entfällt der Hinweis „keine Abschreibung erfasst“, am Abschnitt steht der Vermerk. Das Anlegen einer Abschreibungsreihe an der Einheit oder am Objekt setzt ihn zurück (mit Hinweis im Dialog); solange eine Reihe besteht, lässt er sich nicht setzen. Beispieldaten: TG-Stellplatz 7 und Garage 1.
+- CSV des Reports: „Bitte prüfen“ bleibt je Einheit eine Zeile, neue Spalten am Ende: Art, Zusammenfassung (Titel der gebündelten Zeile), Einheit-Id, Objekt-Id.
+- REST/MCP: `wohnungen` liefern `ohneAbschreibung` und `ohneAbschreibungGrund`; `update_wohnung` bzw. `PATCH` setzt sie (abwärtsverträglich, fehlt = bleibt; mit Reihe `422`).
+- Migration `hinweise` (rein ergänzend): `Wohnung.ohneAbschreibung` (Standard `false`) und `Wohnung.ohneAbschreibungGrund`.
+
 ## 0.2.53 – 22.12.2026
 
 - **Steuer-Report nach Anlage V:** Gliederung in Anlehnung an die Anlage V ohne Zeilennummern (Mieteinnahmen, Umlagen, sonstige Einnahmen; Abschreibung, Schuldzinsen, Erhaltungsaufwendungen, umlagefähige laufende Kosten, nicht umlagefähige Kosten und Verwaltung, sonstige Werbungskosten), je Rubrik aufklappbar bis zur Buchung mit Beleg, jede gerechnete Zahl mit „So gerechnet“; Zusammenfassung mit Einnahmen und Werbungskosten. Überschlag, keine Steuerberatung.

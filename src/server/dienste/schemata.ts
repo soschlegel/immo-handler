@@ -241,7 +241,11 @@ export const wohnungSchema = z.object({
 });
 
 /** Ändern einer Wohnung: nur die übergebenen Felder (Stammdaten oder Kauf). */
-export const wohnungAendernSchema = wohnungSchema.partial();
+export const wohnungAendernSchema = wohnungSchema.partial().extend({
+  // Paket „hinweise“: nur beim Ändern (REST/MCP `update_wohnung`); fehlt es, bleibt der Wert.
+  ohneAbschreibung: jaNeinOpt(),
+  ohneAbschreibungGrund: optText(200).optional(),
+});
 
 export const mieterSchema = z.object({
   /** Id eines vorhandenen Mieters (beim Ändern); leer = neuer Mieter. */

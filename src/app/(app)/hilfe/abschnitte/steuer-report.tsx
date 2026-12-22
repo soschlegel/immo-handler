@@ -56,14 +56,28 @@ export const SteuerReport: HilfeAbschnitt = {
         vermietete Einheit ohne Abschreibung, Instandhaltung in den ersten drei Jahren über 15 % der Bemessungsgrundlage
         (anschaffungsnahe Herstellungskosten, § 6 Abs. 1 Nr. 1a EStG; netto mit angenommenen 19 % Umsatzsteuer, die App
         bucht nichts um), Kaltmiete unter 66 % einer erfassten Vergleichsmiete (§ 21 Abs. 2 EStG; nichts gerechnet),
-        offener Verteilungsrest bei Ende der Vermietung und eine als steuerrelevant markierte Tilgung.
+        offener Verteilungsrest bei Ende der Vermietung und eine als steuerrelevant markierte Tilgung. Gleichartige
+        Hinweise stehen <strong>gebündelt in einer Zeile</strong>, z. B. „3 vermietete Einheiten ohne Abschreibung“ –
+        aufklappbar mit den Einheiten als Links direkt zum Abschnitt „Abschreibung (Gebäude)“. Hinweise mit eigener
+        Aktion (Wirtschaftsplan eintragen, Rest ansetzen) bleiben je Einheit einzeln. Die Zahl in der Überschrift zählt
+        <strong>Fälle</strong> (jede betroffene Einheit bzw. jeden Hinweis), nicht die Zeilen.
+      </p>
+      <p>
+        <strong>Bewusst ohne Abschreibung:</strong> Hat eine vermietete Einheit keinen eigenen Gebäudeanteil (z. B. ein
+        Stellplatz, dessen Anteil in der Wohnung steckt) oder ist sie bereits voll abgeschrieben, setzen Sie im Abschnitt
+        „Abschreibung (Gebäude)“ der Einheit den Haken „Bewusst ohne Abschreibung“ mit optionalem kurzem Grund – oder
+        direkt im Report mit „Bewusst ohne“ neben der Einheit. Dann erscheint für sie kein Hinweis mehr; am Abschnitt
+        steht der Vermerk und lässt sich dort zurücknehmen. Legen Sie später doch eine Abschreibungsreihe an (an der
+        Einheit oder am Objekt, die dann für alle seine Einheiten gilt), setzt die App den Vermerk zurück und sagt es
+        beim Anlegen.
       </p>
       <p>
         <strong>Grenzen:</strong> keine Zeilennummern und kein Ausfüllen des Vordrucks; keine degressive oder Sonder-AfA,
         keine kürzere Nutzungsdauer per Gutachten (Satz von Hand ändern); die zehn Tage um den Jahreswechsel bei
         regelmäßig wiederkehrenden Zahlungen (§ 11 EStG) berücksichtigt der Report nicht – maßgeblich ist das
         Buchungsdatum. Die <strong>CSV</strong> enthält zusätzlich die Gliederung (eine Zeile je Posten mit Rubrik,
-        Betrag, Rechenweg, Buchungs- und Beleg-Id) und „Bitte prüfen“. Die Jahresmappe zeigt in der Sicht „steuerlich“
+        Betrag, Rechenweg, Buchungs- und Beleg-Id) und „Bitte prüfen“ (je Einheit eine Zeile mit Art, Zusammenfassung
+        und Id). Die Jahresmappe zeigt in der Sicht „steuerlich“
         die Abschreibung und verteilte Teile als eigene Zeilen ohne Beleg. Den Report gibt es nur in der Web-Oberfläche;
         Abschreibungsreihen lassen sich auch über REST und MCP lesen, anlegen und ändern.
       </p>

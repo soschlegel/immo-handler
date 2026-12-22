@@ -95,6 +95,37 @@ describe.skipIf(!hatTestDatenbank)("Paket „steuer“ über REST und MCP (Daten
     }
   });
 
+  it("Paket „hinweise“: ohneAbschreibung lesbar, über update_wohnung (MCP per Key) und REST setzbar; fehlt = bleibt", async () => {
+    const { wohnungA, wohnungB } = await finanzBestand(n.editor.sitzung);
+    const { key, praefix } = await neuerKey(n.editor, "WRITE");
+    const client = await verbinde(key);
+    try {
+      const vorher = daten((await client.callTool({ name: "get_wohnung", arguments: { id: wohnungA.id } })) as Inhalt);
+      expect(vorher).toMatchObject({ ohneAbschreibung: false, ohneAbschreibungGrund: null, version: 1 });
+      const gesetzt = (await client.callTool({
+        name: "update_wohnung",
+        arguments: { id: wohnungA.id, base_version: 1, ohneAbschreibung: true, ohneAbschreibungGrund: "Stellplatz ohne Gebäudeanteil" },
+      })) as Inhalt;
+      expect(gesetzt.isError).toBeFalsy();
+      expect(daten(gesetzt)).toMatchObject({ ohneAbschreibung: true, ohneAbschreibungGrund: "Stellplatz ohne Gebäudeanteil", version: 2 });
+      const notiz = (await client.callTool({ name: "update_wohnung", arguments: { id: wohnungA.id, base_version: 2, notiz: "Tiefgarage" } })) as Inhalt;
+      expect(daten(notiz)).toMatchObject({ ohneAbschreibung: true, ohneAbschreibungGrund: "Stellplatz ohne Gebäudeanteil", notiz: "Tiefgarage" });
+      const falsch = (await client.callTool({ name: "update_wohnung", arguments: { id: wohnungA.id, base_version: 3, ohneAbschreibung: "ja" } })) as Inhalt;
+      expect(falsch.isError).toBe(true);
+      const liste = daten((await client.callTool({ name: "liste_wohnungen", arguments: { wohnobjekt: wohnungA.wohnobjektId } })) as Inhalt);
+      expect(liste.eintraege?.find((x) => x.id === wohnungA.id)).toMatchObject({ ohneAbschreibung: true });
+    } finally {
+      await client.close();
+    }
+    const audit = await db.auditLog.findMany({ where: { objektArt: "Wohnung", objektId: wohnungA.id, aktion: "aendern" } });
+    expect(audit.every((x) => x.kanal === "KEY" && x.keyPraefix === praefix)).toBe(true);
+    // REST: mit Reihe am Objekt abgelehnt
+    await lege("abschreibungen", key, { wohnobjektId: wohnungB.wohnobjektId, bezeichnung: "Dach", bemessungCent: 100, satzBp: 200, beginn: "2025-01-01" });
+    const r = await aendere("wohnungen", wohnungB.id, key, { base_version: 1, ohneAbschreibung: true });
+    expect(r.status).toBe(422);
+    expect((await db.wohnung.findUnique({ where: { id: wohnungA.id } }))?.ohneAbschreibung).toBe(false);
+  });
+
   it("REST Abrechnung: Rücklage nur an Hausgeld; REST Buchung: Verteilung nur bei Instandhaltung; fehlt = bleibt", async () => {
     const { wohnungA, mvA } = await finanzBestand(n.editor.sitzung);
     const { key } = await neuerKey(n.editor, "WRITE");

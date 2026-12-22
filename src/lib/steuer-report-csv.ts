@@ -2,7 +2,9 @@
 // Abschnitte: Zusammenfassung je Bereich, Summen nach Kategorie, einzelne Buchungen mit Beleg; seit Paket „steuer“
 // dazu „Bitte prüfen“ und die Gliederung in Anlehnung an die Anlage V (je Bereich und gesamt eine Zeile je Posten mit
 // Seite, Rubrik, Betrag, Rechenweg und Beleg-Id, dazu Summen je Rubrik, Einnahmen, Werbungskosten, Überschuss).
-// Die vorhandenen Abschnitte und Spalten bleiben unverändert; neue stehen am Ende.
+// Die vorhandenen Abschnitte und Spalten bleiben unverändert; neue stehen am Ende. Paket „hinweise“: „Bitte prüfen“ bleibt
+// je Einheit bzw. Fall eine Zeile (Reihenfolge wie die gebündelte Liste, `buendleHinweise`) mit den neuen Spalten
+// „Art“ (Schlüssel, z. B. afaFehlt), „Zusammenfassung“ (Titel der gebündelten Zeile, sonst leer) und Einheit- bzw. Objekt-Id.
 // Texte aus der Datenbank werden gegen CSV-Injection entschärft (src/lib/csv.ts); Beträge sind eigene Zahlen.
 
 import { baueCsv, centZelle, type CsvZelle } from "./csv";
@@ -12,6 +14,7 @@ import { formatiereAnteil } from "./eigentum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "./finanzen";
 import { STEUERERMAESSIGUNG_TEXT, type Bereich, type SteuerReport, type Summen } from "./steuer-report";
 import type { Gliederung } from "./steuer/gliederung";
+import { buendleHinweise } from "./steuer/hinweise";
 import { SEITE_TEXT } from "./steuer/rubriken";
 
 /** Texte mit geschütztem Leerzeichen (Beträge in „So gerechnet“) für CSV mit normalem Leerzeichen. */
@@ -144,8 +147,11 @@ export function steuerReportCsv(r: SteuerReport): string {
   }
   // Paket „steuer“: Bitte prüfen und Gliederung (neue Abschnitte am Ende)
   if (r.pruefen.length > 0) {
-    zeilen.push([], ["Bitte prüfen"], ["Bereich", "Hinweis", "Fundstelle"]);
-    for (const p of r.pruefen) zeilen.push([p.titel, csvText(p.text), p.fundstelle]);
+    zeilen.push([], ["Bitte prüfen"], ["Bereich", "Hinweis", "Fundstelle", "Art", "Zusammenfassung", "Einheit-Id", "Objekt-Id"]);
+    for (const z of buendleHinweise(r.pruefen).zeilen) {
+      const [punkte, zusammen] = z.typ === "einzeln" ? [[z.punkt], null] : [z.punkte, z.titel];
+      for (const p of punkte) zeilen.push([p.titel, csvText(p.text), p.fundstelle, p.art, zusammen, p.wohnungId, p.wohnobjektId]);
+    }
   }
   zeilen.push(
     [],

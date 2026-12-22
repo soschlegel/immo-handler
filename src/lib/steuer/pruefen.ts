@@ -6,7 +6,8 @@
 //    (BFH, Urteil vom 14.01.2025, IX R 19/24). Vorläufig (nur Wirtschaftsplan): eigener, schwächerer Hinweis. Zuführung
 //    höher als das gebuchte Hausgeld: Hinweis.
 // 2. Abschreibung fehlt: Einheit mit Mietverhältnis im Jahr ohne Abschreibungsreihe an der Einheit oder ihrem Objekt
-//    (§ 9 Abs. 1 Satz 3 Nr. 7, § 7 Abs. 4 EStG).
+//    (§ 9 Abs. 1 Satz 3 Nr. 7, § 7 Abs. 4 EStG). Paket „hinweise“: entfällt, wenn an der Einheit „Bewusst ohne
+//    Abschreibung“ gesetzt ist (z. B. Stellplatz ohne Gebäudeanteil). Eine Reihe am Objekt gilt für alle seine Einheiten.
 // 3. Anschaffungsnahe Herstellungskosten (§ 6 Abs. 1 Nr. 1a EStG): Für jeden Ort mit Abschreibung gilt die früheste
 //    Reihe als Anschaffung. Liegt das Jahr in den drei Jahren ab ihrem Beginn und übersteigen die Instandhaltungen
 //    (Ausgaben, an der Einheit bzw. am Objekt und seinen Einheiten, Datum ab Beginn, vor Beginn + 3 Jahre und bis
@@ -45,6 +46,8 @@ export interface PruefPunkt extends Ort {
   plan?: { cent: number; version: number } | null;
   /** Regel 5: Aktion „Rest in diesem Jahr ansetzen“ */
   rest?: { buchungId: string; version: number; offenCent: number };
+  /** Regel 2: Version der Einheit für „Bewusst ohne Abschreibung“ (Paket „hinweise“) */
+  einheitVersion?: number;
 }
 
 export interface Mietvergleich {
@@ -62,6 +65,9 @@ export interface PruefWohnung {
   selbstnutzungen: readonly Zeitraum[];
   /** Regel 4: niedrigste Kaltmiete eines Mietverhältnisses im Jahr gegen die Vergleichsmiete; null = nichts erfasst */
   mietvergleich: Mietvergleich | null;
+  /** Regel 2 (Paket „hinweise“): bewusst ohne Abschreibung; Version der Einheit für die Aktion im Report */
+  ohneAbschreibung?: boolean;
+  version?: number;
 }
 
 export interface PruefInstandhaltung extends Ort {
@@ -139,7 +145,7 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
   // Regel 2
   const mitReihe = new Set(e.abschreibungen.map((r) => r.wohnungId ?? r.wohnobjektId));
   for (const w of e.wohnungen) {
-    if (!w.vermietetImJahr || mitReihe.has(w.id) || mitReihe.has(w.wohnobjektId)) continue;
+    if (!w.vermietetImJahr || w.ohneAbschreibung || mitReihe.has(w.id) || mitReihe.has(w.wohnobjektId)) continue;
     punkte.push({
       art: "afaFehlt",
       wohnungId: w.id,
@@ -147,6 +153,7 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
       titel: w.titel,
       text: "Vermietet, aber keine Abschreibung erfasst – bitte an der Einheit (oder am Objekt) eine Abschreibungsreihe anlegen.",
       fundstelle: FUNDSTELLE.afa,
+      ...(w.version !== undefined ? { einheitVersion: w.version } : {}),
     });
   }
 

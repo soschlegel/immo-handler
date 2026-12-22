@@ -87,6 +87,9 @@ export interface ReportWohnung {
   /** „Bitte prüfen“ (Paket „steuer“): Mietverhältnis im Jahr; Kaltmiete gegen Vergleichsmiete */
   vermietetImJahr?: boolean;
   mietvergleich?: Mietvergleich | null;
+  /** Paket „hinweise“: bewusst ohne Abschreibung; Version der Einheit für die Aktion im Report */
+  ohneAbschreibung?: boolean;
+  version?: number;
 }
 
 export const STEUERERMAESSIGUNGEN = ["HAUSHALTSNAHE_DIENSTLEISTUNG", "HANDWERKERLEISTUNG"] as const;
@@ -485,6 +488,8 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
       vermietetImJahr: w.vermietetImJahr ?? false,
       selbstnutzungen: w.selbstnutzungen ?? [],
       mietvergleich: w.mietvergleich ?? null,
+      ohneAbschreibung: w.ohneAbschreibung ?? false,
+      version: w.version,
     })),
     objekte: e.objekte.map((o) => ({ id: o.id, name: `${o.name} (am Objekt)` })),
     abschreibungen: e.abschreibungen ?? [],

@@ -36,6 +36,7 @@ import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
 import * as abschreibungen from "./abschreibungen";
 import * as ruecklagenplan from "./ruecklagenplan";
+import * as ohneAbschreibung from "./ohne-abschreibung";
 import * as dokumente from "./dokumente";
 import * as dokumentVerweise from "./dokument-verweise";
 import * as dokumentVorschau from "./dokument-vorschau";
@@ -367,6 +368,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["abschreibungVorgabe", (a) => abschreibungen.abschreibungVorgabe(a, { art: "wohnung", id: b.wohnungA.id })],
       ["setzeRuecklagenplan", (a) => ruecklagenplan.setzeRuecklagenplan(a, b.wohnungA.id, "", { jahr: "2024", betrag: "100" })],
       ["setzeVerteilungsRest", (a) => buchungen.setzeVerteilungsRest(a, bu.id, 1, null)],
+      // Paket „hinweise“
+      ["ohneAbschreibungStand", (a) => ohneAbschreibung.ohneAbschreibungStand(a, { art: "wohnung", id: b.wohnungA.id })],
+      ["setzeOhneAbschreibung", (a) => ohneAbschreibung.setzeOhneAbschreibung(a, b.wohnungA.id, 1, { ohneAbschreibung: "ja" })],
       ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a, { wohnungId: b.wohnungA.id })],
       ["holeGrundsteuer", (a) => grundsteuer.holeGrundsteuer(a, gs.id)],
       ["legeGrundsteuerAn", (a) => grundsteuer.legeGrundsteuerAn(a, { wohnungId: b.wohnungA.id, jahr: "2025", betrag: "1" })],
@@ -630,6 +634,8 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "ohne-abschreibung.ts:pruefeOhneAbschreibung": "Transaktionshilfe von setzeOhneAbschreibung und aendereWohnung (bereits geprüft)",
+  "ohne-abschreibung.ts:setzeOhneAbschreibungZurueck": "Transaktionshilfe von legeAbschreibungAn und uebernimmInBestand (bereits geprüft)",
   "belege.ts:exportUmfang": "reine Rechnung über eine bereits geladene (geprüfte) Mappe",
   "auslesevorschlaege.ts:legeKiVorschlagAn": "Transaktionshilfe der geprüften KI-Anstöße (starteKi, Sanierung/WEG-Prüfung)",
   "belegung.ts:pruefeBelegung": "Transaktionshilfe der geprüften Dienste (Mietverhältnisse, Selbstnutzungen)",

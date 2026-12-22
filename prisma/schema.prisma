@@ -374,6 +374,10 @@ model Wohnung {
   vergleichsmieteQuelle     String?
   vergleichsmieteStand      DateTime? @db.Date
   vergleichsmieteDokumentId String?
+  /// Paket „hinweise“: bewusst ohne Abschreibung (z. B. Stellplatz ohne Gebäudeanteil); unterdrückt im Steuer-Report
+  /// den Hinweis „keine Abschreibung erfasst“. Wird beim Anlegen einer Abschreibungsreihe zurückgesetzt.
+  ohneAbschreibung          Boolean   @default(false)
+  ohneAbschreibungGrund     String?
   version            Int       @default(1)
   erstelltAm         DateTime  @default(now())
   geaendertAm        DateTime  @updatedAt

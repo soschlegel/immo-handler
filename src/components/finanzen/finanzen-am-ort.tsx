@@ -11,12 +11,14 @@ import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import { finanzOrtFelder, type FinanzOrt } from "@/server/dienste/finanz-ort";
 import { listeGrundsteuer } from "@/server/dienste/grundsteuer";
 import { abschreibungVorgabe, listeAbschreibungen } from "@/server/dienste/abschreibungen";
+import { ohneAbschreibungStand } from "@/server/dienste/ohne-abschreibung";
 import { AbschreibungAnlegen, AbschreibungListe } from "./abschreibung-liste";
 import { BuchungDialog } from "./buchung-dialog";
 import { BuchungsListe, SummenLeiste } from "./buchungs-liste";
 import { DarlehenListe } from "./darlehen-liste";
 import { buchungsOptionen, darlehenFelder, grundsteuerFelder } from "./felder";
 import { GrundsteuerListe } from "./grundsteuer-liste";
+import { OhneAbschreibungAbschnitt } from "./ohne-abschreibung";
 
 /** Höchstzahl der Buchungen am Ort; mehr über /finanzen. */
 const PRO_SEITE = 50;
@@ -49,7 +51,7 @@ export async function FinanzenAmOrt({
   const schreiben = rechte.schreiben;
   const loeschen = rechte.unterangabeLoeschen;
   const istWohnung = ort.art === "wohnung";
-  const [darlehen, grundsteuer, buchungen, auswahl, abschreibungen, afaVorgabe] = await Promise.all([
+  const [darlehen, grundsteuer, buchungen, auswahl, abschreibungen, afaVorgabe, ohneAfa] = await Promise.all([
     listeDarlehen(akteur, { ort }),
     istWohnung ? listeGrundsteuer(akteur, { wohnungId: ort.id }) : Promise.resolve([]),
     listeBuchungen(akteur, { ort, proSeite: PRO_SEITE }),
@@ -57,12 +59,19 @@ export async function FinanzenAmOrt({
     // Paket „steuer“
     listeAbschreibungen(akteur, { ort }),
     abschreibungVorgabe(akteur, ort),
+    // Paket „hinweise“
+    ohneAbschreibungStand(akteur, ort),
   ]);
   const optionen = buchungsOptionen(auswahl);
   const ortWert = `${ort.art}:${ort.id}`;
   const leer = darlehen.length === 0 && grundsteuer.length === 0 && buchungen.gesamt === 0 && abschreibungen.length === 0;
   const afaAnlegen = schreiben ? (
-    <AbschreibungAnlegen ortWert={ortWert} vorgabe={afaVorgabe} knopf={istWohnung ? "Abschreibung anlegen" : "Abschreibung am Objekt"} />
+    <AbschreibungAnlegen
+      ortWert={ortWert}
+      vorgabe={afaVorgabe}
+      knopf={istWohnung ? "Abschreibung anlegen" : "Abschreibung am Objekt"}
+      ohneAbschreibung={ohneAfa.gesetzt.map((w) => w.bezeichnung)}
+    />
   ) : null;
 
   const darlehenAnlegen = schreiben ? (
@@ -162,6 +171,15 @@ export async function FinanzenAmOrt({
           {afaAnlegen}
         </div>
         <AbschreibungListe eintraege={abschreibungen} jahr={heute.getUTCFullYear()} schreiben={schreiben} loeschen={loeschen} satzHinweis={afaVorgabe.satzText} />
+        {istWohnung && ohneAfa.version !== null && abschreibungen.length === 0 && (
+          <OhneAbschreibungAbschnitt
+            wohnungId={ort.id}
+            version={ohneAfa.version}
+            gesetzt={ohneAfa.gesetzt.length > 0}
+            grund={ohneAfa.gesetzt[0]?.grund ?? null}
+            schreiben={schreiben}
+          />
+        )}
       </section>
       <section aria-labelledby={`buchungen-${ort.id}`} className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

@@ -2,7 +2,7 @@
 // Dokument hochladen und für Mieter freigeben, versehentlich doppelt Hochgeladenes unter Postfach › Bereinigen löschen,
 // Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
 // abschließen, Exposé (Foto, Angaben, Energieausweis, PDF), Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als
-// selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Steuer-Report nach Anlage V (Abschreibung, Rücklage, Verteilung), Belege nach Jahr (Mappe, Sicht, ZIP), lange
+// selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, „Bitte prüfen“ gebündelt mit „bewusst ohne Abschreibung“, Steuer-Report nach Anlage V (Abschreibung, Rücklage, Verteilung), Belege nach Jahr (Mappe, Sicht, ZIP), lange
 // Buchungsbeschreibung auf- und zuklappen (390 px), Kandidat aus Exposé mit Vorschlag und Vergleichsmiete, Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht, Erinnerungen (Glocke, „Was steht an“, gelesen, Gerät mit nachgestelltem Abonnement, erledigte
 // Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise).
@@ -798,6 +798,80 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   await page.goto(mvPfad);
   await expect(page.getByText(/Nebenkostenabrechnung 2025/).first()).toBeVisible();
   await expect(page.getByText("Betriebskosten", { exact: true }).first()).toBeVisible();
+});
+
+test("Bitte prüfen gebündelt: vermietete Einheiten ohne Abschreibung in einer Zeile mit Links; Stellplatz bewusst ohne, Vermerk an der Einheit, Reihe setzt ihn zurück", async ({ page }) => {
+  await alsAdmin(page);
+  // Zweite vermietete Einheit ohne Abschreibung im eigenen Objekt (die Wohnung hat hier noch keine Reihe)
+  const sp = `SP ${lauf}`;
+  const spBereich = `${objektName} · ${sp}`;
+  await page.goto(wohnungPfad);
+  await page.getByRole("link", { name: objektName, exact: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: objektName })).toBeVisible();
+  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  const einheit = page.getByRole("dialog", { name: "Einheit anlegen" });
+  await feld(einheit, "Art").selectOption("STELLPLATZ");
+  await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: sp }, "Anlegen");
+  await expect(einheit).toBeHidden();
+  await page.getByRole("link", { name: sp, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: sp })).toBeVisible();
+  const spPfad = new URL(page.url()).pathname;
+  const spId = spPfad.split("/").pop() as string;
+  await page.goto(`${spPfad}?reiter=mietverhaeltnisse`);
+  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
+  const mv = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await feld(mv, "Beginn").fill("2025-01-01");
+  await feld(mv, "Kaltmiete (€ im Monat)").fill("60");
+  await feld(mv, "Name").fill(`Sam Stellplatz${lauf}`);
+  await mv.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mv).toBeHidden();
+
+  // Report 2025: eine gebündelte Zeile mit Fundstelle einmal; aufgeklappt beide Einheiten als Links zum Abschnitt
+  await page.goto("/finanzen?reiter=report&rjahr=2025");
+  const pruefen = page.getByTestId("bitte-pruefen");
+  await expect(pruefen.getByRole("heading", { name: /^Bitte prüfen \(\d+ (Fall|Fälle)\)$/ })).toBeVisible();
+  const gruppe = pruefen.locator('li[data-art="afaFehlt"][data-gruppe]');
+  await expect(gruppe.locator(":scope > p").first()).toContainText(/\d+ vermietete Einheiten ohne Abschreibung: Vermietet, aber keine Abschreibung erfasst/);
+  await expect(gruppe.locator(":scope > p").first()).toContainText("(§ 9 Abs. 1 Satz 3 Nr. 7, § 7 Abs. 4 EStG)");
+  await gruppe.locator("summary").click();
+  const spEintrag = gruppe.locator("li").filter({ hasText: spBereich });
+  await expect(spEintrag.locator(`a[href="${spPfad}?reiter=finanzen#abschreibung-${spId}"]`)).toHaveText(spBereich);
+  const weId = wohnungPfad.split("/").pop() as string;
+  await expect(gruppe.locator(`a[href="${wohnungPfad}?reiter=finanzen#abschreibung-${weId}"]`)).toBeVisible();
+
+  // „Bewusst ohne“ direkt im Report (kurze Rückfrage mit Grund)
+  await spEintrag.getByRole("button", { name: "Bewusst ohne" }).click();
+  const rueckfrage = await dialogAbschicken(page, `${spBereich}: bewusst ohne Abschreibung?`, { "Grund (optional)": "Stellplatz ohne Gebäudeanteil" }, "Bewusst ohne");
+  await expect(rueckfrage).toBeHidden();
+  await page.reload();
+  await expect(pruefen.locator('li[data-art="afaFehlt"]').filter({ hasText: spBereich })).toHaveCount(0);
+  await expect(pruefen.locator('li[data-art="afaFehlt"]').filter({ hasText: `${objektName} · ${wohnungName}` }).first()).toBeAttached();
+
+  // Vermerk an der Einheit; zurücknehmen und über den Haken am Abschnitt wieder setzen
+  await page.goto(`${spPfad}?reiter=finanzen`);
+  const vermerk = page.getByTestId("ohne-abschreibung-vermerk");
+  await expect(vermerk).toContainText("Bewusst ohne Abschreibung – Stellplatz ohne Gebäudeanteil");
+  await vermerk.getByRole("button", { name: "Vermerk ändern" }).click();
+  const aendern = page.getByRole("dialog", { name: "Bewusst ohne Abschreibung" });
+  await aendern.getByRole("checkbox", { name: "Bewusst ohne Abschreibung" }).uncheck();
+  await aendern.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(aendern).toBeHidden();
+  await expect(vermerk).toHaveCount(0);
+  await page.getByRole("button", { name: "Bewusst ohne Abschreibung" }).click();
+  await aendern.getByRole("checkbox", { name: "Bewusst ohne Abschreibung" }).check();
+  await feld(aendern, "Grund (optional)").fill("Garage, voll abgeschrieben");
+  await aendern.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(aendern).toBeHidden();
+  await expect(vermerk).toContainText("Garage, voll abgeschrieben");
+
+  // Eine Reihe an der Einheit setzt den Vermerk zurück (mit Hinweis im Dialog)
+  await page.getByRole("button", { name: "Abschreibung anlegen" }).first().click();
+  const afa = page.getByRole("dialog", { name: "Abschreibung anlegen" });
+  await expect(afa).toContainText(`Der Vermerk „Bewusst ohne Abschreibung“ an „${sp}“ wird dabei zurückgesetzt.`);
+  await dialogAbschicken(page, "Abschreibung anlegen", { "Bemessungsgrundlage (€)": "5.000", Beginn: "2025-01-01" }, "Anlegen");
+  await expect(afa).toBeHidden();
+  await expect(vermerk).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Bewusst ohne Abschreibung" })).toHaveCount(0);
 });
 
 test("Steuer-Report nach Anlage V: Abschreibung anlegen, Instandhaltung auf drei Jahre verteilen, Zuführung zur Rücklage eintragen; Rubriken, Hausgeld ohne Rücklage, Drittel, Bitte prüfen", async ({ page }) => {

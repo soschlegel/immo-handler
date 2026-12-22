@@ -14,6 +14,7 @@ import { db } from "@/server/db";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, verlangeFinanzOrt, type FinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { setzeOhneAbschreibungZurueck } from "./ohne-abschreibung";
 import { abschreibungSchema } from "./steuer-schemata";
 
 const UNBEKANNT = "Diese Abschreibungsreihe gibt es nicht.";
@@ -50,6 +51,8 @@ export async function legeAbschreibungAn(akteur: Akteur, eingabe: unknown) {
     await pruefeFinanzOrt(tx, ort);
     const a = await tx.abschreibung.create({ data: { ...daten, ...finanzOrtFelder(ort) } });
     await auditEintrag(tx, akteur, "anlegen", "Abschreibung", a.id, { ...finanzOrtFelder(ort), bemessungCent: a.bemessungCent, satzBp: a.satzBp });
+    // Paket „hinweise“: „Bewusst ohne Abschreibung“ verliert mit der Reihe seine Wirkung und wird zurückgesetzt.
+    await setzeOhneAbschreibungZurueck(tx, akteur, ort);
     return a;
   });
 }

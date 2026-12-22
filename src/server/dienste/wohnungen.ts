@@ -14,6 +14,7 @@ import { aktuellBedingung, istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschb
 import { pruefeVergleichsmiete, vergleichsmieteZuPrisma } from "@/server/kaufrechner/vergleichsmiete-pruefung";
 import { wohnungAendernSchema, wohnungSchema, type WohnungDaten } from "./schemata";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
+import { pruefeOhneAbschreibung } from "./ohne-abschreibung";
 
 const UNBEKANNT = "Diese Einheit gibt es nicht.";
 const DOPPELT = new EingabeFehler({ bezeichnung: "Diese Bezeichnung gibt es in diesem Wohnobjekt schon." });
@@ -151,11 +152,12 @@ async function verlangeNeueEinheit(akteur: Akteur, wohnobjektId: string) {
 export async function aendereWohnung(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
-  const roh = pruefe(wohnungAendernSchema, eingabe);
-  const daten = zuPrisma(roh);
+  const { ohneAbschreibung, ohneAbschreibungGrund, ...roh } = pruefe(wohnungAendernSchema, eingabe);
   await verlangeOrt(akteur, { wohnungId: id }, "aendern", UNBEKANNT);
   try {
     return await db.$transaction(async (tx) => {
+      // Paket „hinweise“: „Bewusst ohne Abschreibung“ (nur übergeben über REST/MCP; die Regeln an einer Stelle)
+      const daten = { ...zuPrisma(roh), ...(await pruefeOhneAbschreibung(tx, id, { ohneAbschreibung, ohneAbschreibungGrund })) };
       await pruefeVergleichsmiete(tx, akteur, await tx.wohnung.findUnique({ where: { id } }), roh);
       const { count } = await tx.wohnung.updateMany({
         where: { id, version },

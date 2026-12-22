@@ -58,17 +58,25 @@ export function AbschreibungAnlegen({
   ortWert,
   vorgabe,
   knopf = "Abschreibung anlegen",
+  ohneAbschreibung = [],
 }: {
   ortWert: string;
   vorgabe: { satzBp: number; satzText: string; beginn: Date | null };
   knopf?: string;
+  /** Paket „hinweise“: Einheiten am Ort mit „Bewusst ohne Abschreibung“ (der Vermerk wird beim Anlegen zurückgesetzt) */
+  ohneAbschreibung?: string[];
 }) {
+  const zuruecksetzen =
+    ohneAbschreibung.length > 0
+      ? ` Der Vermerk „Bewusst ohne Abschreibung“ an ${ohneAbschreibung.length === 1 ? `„${ohneAbschreibung[0]}“` : `${ohneAbschreibung.length} Einheiten`} wird dabei zurückgesetzt.`
+      : "";
   return (
     <FormularDialog
       knopf={knopf}
       icon="plus"
       titel="Abschreibung anlegen"
-      beschreibung="Die App rechnet daraus den Jahresbetrag für den Steuer-Report (monatsgenau im ersten und letzten Jahr). Überschlag, keine Steuerberatung."
+      beschreibung={`Die App rechnet daraus den Jahresbetrag für den Steuer-Report (monatsgenau im ersten und letzten Jahr). Überschlag, keine Steuerberatung.${zuruecksetzen}`}
+      rueckmeldung={zuruecksetzen ? "Angelegt – Vermerk „Bewusst ohne Abschreibung“ zurückgesetzt" : undefined}
       aktion={legeAbschreibungAnAktion}
       felder={abschreibungFelder(vorgabe.satzText)}
       werte={{

@@ -148,6 +148,18 @@ export const KONTAKT_ANLEGEN_FELDER = {
 };
 
 export const WOHNUNG_ANLEGEN_FELDER = { wohnobjektId: id(), ...WOHNUNG_FELDER };
+/** Paket „hinweise“: nur beim Ändern; fehlt das Feld, bleibt der Wert. */
+export const WOHNUNG_AENDERN_FELDER = {
+  ...WOHNUNG_FELDER,
+  ohneAbschreibung: z
+    .boolean({ error: "Bitte true oder false angeben." })
+    .optional()
+    .describe(
+      "Bewusst ohne Abschreibung (z. B. Stellplatz ohne Gebäudeanteil, bereits voll abgeschrieben): kein Hinweis „keine Abschreibung erfasst“ im Steuer-Report. " +
+        "Nicht möglich, solange an der Einheit oder ihrem Objekt eine Abschreibungsreihe hängt; das Anlegen einer Reihe setzt ihn zurück. false entfernt auch den Grund.",
+    ),
+  ohneAbschreibungGrund: text().describe("Kurzer Grund zu ohneAbschreibung (höchstens 200 Zeichen)."),
+};
 export const MIETVERHAELTNIS_ANLEGEN_FELDER = { wohnungId: id(), ...MIETVERHAELTNIS_FELDER };
 export const SELBSTNUTZUNG_ANLEGEN_FELDER = { wohnungId: id(), ...SELBSTNUTZUNG_FELDER };
 

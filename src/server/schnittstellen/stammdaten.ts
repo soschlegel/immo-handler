@@ -51,7 +51,7 @@ import {
   SELBSTNUTZUNG_FELDER,
   WOHNOBJEKT_FELDER,
   WOHNUNG_ANLEGEN_FELDER,
-  WOHNUNG_FELDER,
+  WOHNUNG_AENDERN_FELDER,
   zuDienstEingabe,
 } from "./eingabe";
 import type { Art, Filter } from "./arten";
@@ -129,7 +129,7 @@ export const wohnungen: Art = {
   bezeichnung: "Wohnung (Einheit: Wohnung, Haus oder Stellplatz)",
   filter: [{ name: "wohnobjekt", typ: "id", beschreibung: "Nur Wohnungen dieses Wohnobjekts (Id)." }],
   anlegenFelder: WOHNUNG_ANLEGEN_FELDER,
-  aendernFelder: WOHNUNG_FELDER,
+  aendernFelder: WOHNUNG_AENDERN_FELDER,
   blaettern: true,
   liste: (a, f) =>
     seiteAusDienst(f, "Wohnungen", (b) => listeWohnungen(a, { wohnobjektId: f.wohnobjekt as string | undefined }, b), (w) => wohnungAus(w)),
@@ -143,7 +143,7 @@ export const wohnungen: Art = {
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
     verlangeBaseVersion(baseVersion);
-    const daten = pruefeEingabe(WOHNUNG_FELDER, eingabe);
+    const daten = pruefeEingabe(WOHNUNG_AENDERN_FELDER, eingabe);
     return wohnungAus(await mitAussenNamen(() => aendereWohnung(a, id, baseVersion, zuDienstEingabe(daten))));
   },
 };
