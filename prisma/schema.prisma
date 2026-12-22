@@ -334,6 +334,7 @@ model Wohnobjekt {
   unterlagen         Unterlage[]
   unterlagenHinweise UnterlagenHinweis[]
   hauskosten         Hauskosten[]
+  abschreibungen     Abschreibung[]
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -394,6 +395,8 @@ model Wohnung {
   energieausweis    Energieausweis?
   eigentumsanteile  Eigentumsanteil[]
   auslesevorschlaege Auslesevorschlag[]
+  abschreibungen     Abschreibung[]
+  ruecklagenplaene   Ruecklagenplan[]
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -660,6 +663,11 @@ model Abrechnung {
   personen              Int?
   vorauszahlungGrundlage VorauszahlungGrundlage?
   vorauszahlungStufeId  String?
+  /// Paket „steuer“ (nur HAUSGELD, CHECK ≥ 0): Zuführung zur Erhaltungsrücklage und aus der Rücklage bezahlte
+  /// Erhaltungsmaßnahmen, jeweils Anteil der Einheit laut Abrechnung; Stand der Rücklage am Jahresende (nur Anzeige)
+  ruecklageZufuehrungCent Int?
+  ruecklageEntnahmeCent   Int?
+  ruecklageStandCent      Int?
   notiz                 String?
   version               Int               @default(1)
   erstelltAm            DateTime          @default(now())
@@ -1173,6 +1181,10 @@ model Buchung {
   steuerermaessigung Steuerermaessigung?
   /// davon Arbeits-/Lohnanteil laut Rechnung (≥ 0, ≤ Betrag, nur mit Kennzeichen; CHECK)
   lohnanteilCent    Int?
+  /// Paket „steuer“: Erhaltungsaufwand verteilt auf 2–5 Jahre (§ 82b EStDV; nur AUSGABE/INSTANDHALTUNG, CHECK) und
+  /// das Jahr, in dem der noch nicht abgezogene Rest angesetzt wird (Entscheidung des Anwenders)
+  verteilungJahre   Int?
+  restAnsetzenJahr  Int?
   /// Beleg (Dokument desselben Orts); wird das Dokument gelöscht, bleibt die Buchung ohne Beleg
   dokumentId        String?
   version           Int               @default(1)
@@ -1953,4 +1965,47 @@ model PushAbo {
   nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
 
   @@index([nutzerId])
+}
+
+/// Abschreibungsreihe (Paket „steuer“, Rechnung in `src/lib/steuer/abschreibung.ts`): genau ein Ort (CHECK), Gebäudeanteil
+/// der Anschaffungs- oder Herstellungskosten als Bemessungsgrundlage, Satz in Basispunkten (200 = 2 %), Beginn (Monat
+/// zählt), optional Ende der Vermietung bzw. Veräußerung. Mehrere Reihen je Ort (Kauf, nachträgliche Herstellungskosten).
+model Abschreibung {
+  id            String    @id @default(cuid())
+  wohnobjektId  String?
+  wohnungId     String?
+  bezeichnung   String
+  bemessungCent Int
+  satzBp        Int
+  beginn        DateTime  @db.Date
+  ende          DateTime? @db.Date
+  notiz         String?
+  /// Herkunft: Szenario des Kaufrechners, aus dessen Übernahme die Reihe stammt (ohne FK)
+  szenarioId    String?
+  version       Int       @default(1)
+  erstelltAm    DateTime  @default(now())
+  geaendertAm   DateTime  @updatedAt
+
+  wohnobjekt Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung    Wohnung?    @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+
+  @@index([wohnobjektId])
+  @@index([wohnungId])
+}
+
+/// Geplante Zuführung zur Erhaltungsrücklage laut Wirtschaftsplan je Einheit und Jahr (Paket „steuer“): vorläufiger
+/// Wert für den Steuer-Report, solange die Hausgeld-Abrechnung des Jahres keine Zuführung nennt (CHECK ≥ 0).
+model Ruecklagenplan {
+  id             String   @id @default(cuid())
+  wohnungId      String
+  jahr           Int
+  zufuehrungCent Int
+  notiz          String?
+  version        Int      @default(1)
+  erstelltAm     DateTime @default(now())
+  geaendertAm    DateTime @updatedAt
+
+  wohnung Wohnung @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+
+  @@unique([wohnungId, jahr])
 }

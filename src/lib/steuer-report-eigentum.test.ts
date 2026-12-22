@@ -46,7 +46,7 @@ function gesamtReport(): SteuerReport {
   });
 }
 
-function summiere(liste: Summen[]): Omit<Summen, "einnahmen" | "ausgaben"> {
+function summiere(liste: Summen[]): Omit<Summen, "einnahmen" | "ausgaben" | "zusatz" | "gliederung"> {
   return {
     grundsteuerCent: liste.reduce((s, x) => s + x.grundsteuerCent, 0),
     einnahmenCent: liste.reduce((s, x) => s + x.einnahmenCent, 0),

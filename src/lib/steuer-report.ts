@@ -1,6 +1,8 @@
 // Steuer-Report je Jahr: steuerrelevante Einnahmen und Ausgaben nach Kategorie, Grundsteuer, Überschuss –
-// gesamt, je Wohnung und getrennt für Buchungen am Wohnobjekt. Reine Funktionen; die Daten lädt der Dienst
-// `src/server/dienste/steuer-report.ts`. Keine Steuerberechnung (AfA, Anlage V), nur Summen.
+// gesamt, je Wohnung und getrennt für Buchungen am Wohnobjekt; seit Paket „steuer“ dazu Abschreibung, Erhaltungs-
+// rücklage, verteilte Erhaltungsaufwendungen, eine Gliederung in Anlehnung an die Anlage V und „Bitte prüfen“.
+// Reine Funktionen; die Daten lädt der Dienst `src/server/dienste/steuer-report.ts`. Überschlag, keine
+// Steuerberatung.
 //
 // Regeln:
 // 1. Gezählt werden nur Buchungen mit `steuerrelevant` aus dem Jahr (Datum 1.1.–31.12.).
@@ -27,9 +29,25 @@
 //    mit dem Anteil der Einheit. Bei mehreren Einheiten werden sie nicht aufgeteilt; sie entfallen nur, wenn alle
 //    Einheiten das ganze Jahr selbst genutzt sind, und tragen sonst einen Hinweis, wenn eine Einheit des Objekts im
 //    Jahr selbst genutzt wurde.
+// 7. Paket „steuer“ – Verteilung (§ 82b EStDV, `src/lib/steuer/verteilung.ts`): Eine Instandhaltung mit „verteilen auf
+//    n Jahre“ zählt im Jahr der Zahlung nur mit Teil 1 (Buchung mit `verteilung`), Teile späterer Jahre stehen dort als
+//    zusätzliche Zeilen. Selbstnutzung wie in Regel 4 auf den Teil des Jahres.
+// 8. Paket „steuer“ – zusätzliche Zeilen (`src/lib/steuer/zusatz.ts`): AfA, Zuführung zur Erhaltungsrücklage (Abzug)
+//    und aus der Rücklage bezahlte Erhaltung, Teile verteilter Instandhaltungen aus Vorjahren. Sie zählen in den
+//    Ausgaben ihres Bereichs und gesamt, bei Selbstnutzung anteilig wie Regel 4 bzw. 6 (eine Stelle: `anteilig`). Eine
+//    Einheit bzw. ein Objekt erscheint auch, wenn es nur zusätzliche Zeilen hat.
+// 9. Paket „steuer“ – Gliederung (`src/lib/steuer/gliederung.ts`) je Bereich und gesamt, „Bitte prüfen“
+//    (`src/lib/steuer/pruefen.ts`) für den ganzen Report.
 
 import { BUCHUNGS_KATEGORIEN, type BuchungsArt, type BuchungsKategorie } from "./finanzen";
+import { euroText } from "./geld";
 import { anteiligCent, jahresAnteil, type JahresAnteil } from "./nutzung";
+import { gliedere, type Gliederung } from "./steuer/gliederung";
+import { pruefPunkte, type Mietvergleich, type PruefPunkt } from "./steuer/pruefen";
+import type { HausgeldAngabe } from "./steuer/ruecklage";
+import { rubrikVon, type Rubrik } from "./steuer/rubriken";
+import { verteilungImJahr, type VerteilungsTeil } from "./steuer/verteilung";
+import { verteilungText, zusatzZeilen, type Anteilig, type Ort, type ReportAbschreibung, type VerteilteBuchung, type ZusatzZeile } from "./steuer/zusatz";
 import type { Zeitraum } from "./zeitraum";
 
 export interface ReportBuchung {
@@ -46,6 +64,11 @@ export interface ReportBuchung {
   /** Regel 5 (Paket „steuer“): § 35a, unabhängig von `steuerrelevant`; fehlt = keines */
   steuerermaessigung?: Steuerermaessigung | null;
   lohnanteilCent?: number | null;
+  /** Regel 7 (Paket „steuer“): verteilt auf 2–5 Jahre, Rest angesetzt im Jahr; fehlt = nicht verteilt */
+  verteilungJahre?: number | null;
+  restAnsetzenJahr?: number | null;
+  /** für die Aktion „Rest in diesem Jahr ansetzen“ */
+  version?: number;
 }
 
 export interface ReportGrundsteuer {
@@ -60,6 +83,9 @@ export interface ReportWohnung {
   /** für Regel 4 (fehlt = keine Selbstnutzung) */
   wohnobjektId?: string;
   selbstnutzungen?: Zeitraum[];
+  /** „Bitte prüfen“ (Paket „steuer“): Mietverhältnis im Jahr; Kaltmiete gegen Vergleichsmiete */
+  vermietetImJahr?: boolean;
+  mietvergleich?: Mietvergleich | null;
 }
 
 export const STEUERERMAESSIGUNGEN = ["HAUSHALTSNAHE_DIENSTLEISTUNG", "HANDWERKERLEISTUNG"] as const;
@@ -114,6 +140,10 @@ export interface Summen {
   /** Ausgaben aus Buchungen plus gezählte Grundsteuer */
   ausgabenCent: number;
   ueberschussCent: number;
+  /** Regel 8: zusätzliche Zeilen (in `ausgabenCent` enthalten) */
+  zusatz: ZusatzZeile[];
+  /** Regel 9 */
+  gliederung: Gliederung;
 }
 
 export interface Bereich extends Summen {
@@ -141,6 +171,11 @@ export interface ReportZeile extends ReportBuchung {
   betragVollCent: number;
   /** Report je Eigentümer: sein Anteil am Ort der Buchung in Hundertstel-Prozent */
   anteilBasispunkte?: number;
+  /** Regel 9 */
+  rubrik: Rubrik;
+  /** Regel 7: Teil der Verteilung in diesem Jahr */
+  verteilung?: VerteilungsTeil;
+  soGerechnet?: string | null;
 }
 
 /** Regel 5: eine im Jahr selbst genutzte Einheit mit ihren gekennzeichneten Posten. */
@@ -165,6 +200,8 @@ export interface SteuerReport {
   buchungen: ReportZeile[];
   /** Regel 5 */
   selbstgenutzt: SelbstnutzungsBereich[];
+  /** Regel 9: „Bitte prüfen“ */
+  pruefen: PruefPunkt[];
   /** gesetzt, wenn der Report für einen Eigentümer gerechnet ist (src/lib/steuer-report-eigentum.ts) */
   eigentuemer?: { id: string; name: string };
 }
@@ -179,6 +216,12 @@ export interface ReportEingabe {
   objekte: ReportObjekt[];
   /** Regel 5: gekennzeichnete Posten der Hausgeldabrechnungen des Jahres */
   steuerPosten?: ReportSteuerPosten[];
+  /** Regel 8: Abschreibungsreihen (alle; die Funktion rechnet je Jahr) */
+  abschreibungen?: ReportAbschreibung[];
+  /** Regel 8: Hausgeld-Abrechnung bzw. Wirtschaftsplan des Jahres je Einheit */
+  hausgeld?: HausgeldAngabe[];
+  /** Regeln 7 und 9: Instandhaltungen (Ausgaben, auch nicht steuerrelevante) der vier Vorjahre */
+  fruehereInstandhaltung?: ReportBuchung[];
 }
 
 function imJahr(d: Date, jahr: number): boolean {
@@ -191,13 +234,50 @@ function kategorieSummen(buchungen: ReportBuchung[], art: BuchungsArt): Kategori
   return BUCHUNGS_KATEGORIEN.filter((k) => summen.has(k)).map((k) => ({ kategorie: k, cent: summen.get(k) as number }));
 }
 
-/** Summen aus gezählten Buchungen und gezählter Grundsteuer (auch für den Report je Eigentümer). */
-export function summen(buchungen: ReportBuchung[], grundsteuerCent: number): Summen {
+/**
+ * Summen aus gezählten Buchungen, gezählter Grundsteuer und zusätzlichen Zeilen (Regel 8; alle auf der Seite der
+ * Werbungskosten) – auch für den Report je Eigentümer.
+ */
+export function summen(buchungen: ReportBuchung[], grundsteuerCent: number, zusatz: ZusatzZeile[] = []): Summen {
   const einnahmen = kategorieSummen(buchungen, "EINNAHME");
   const ausgaben = kategorieSummen(buchungen, "AUSGABE");
   const einnahmenCent = einnahmen.reduce((s, k) => s + k.cent, 0);
-  const ausgabenCent = ausgaben.reduce((s, k) => s + k.cent, 0) + grundsteuerCent;
-  return { einnahmen, ausgaben, grundsteuerCent, einnahmenCent, ausgabenCent, ueberschussCent: einnahmenCent - ausgabenCent };
+  const ausgabenCent = ausgaben.reduce((s, k) => s + k.cent, 0) + grundsteuerCent + zusatz.reduce((s, z) => s + z.cent, 0);
+  return {
+    einnahmen,
+    ausgaben,
+    grundsteuerCent,
+    einnahmenCent,
+    ausgabenCent,
+    ueberschussCent: einnahmenCent - ausgabenCent,
+    zusatz,
+    gliederung: gliedere(buchungen, grundsteuerCent, zusatz),
+  };
+}
+
+/** Regel 7: Grundlage einer Buchung im Jahr (bei Verteilung der Teil des Jahres). */
+function verteilungVon(b: ReportBuchung, jahr: number): VerteilungsTeil | undefined {
+  if (!b.verteilungJahre) return undefined;
+  const t = verteilungImJahr(
+    { betragCent: b.betragCent, zahlJahr: b.datum.getUTCFullYear(), jahre: b.verteilungJahre, restAnsetzenJahr: b.restAnsetzenJahr ?? null },
+    jahr,
+  );
+  return t ?? undefined;
+}
+
+function alsVerteilt(b: ReportBuchung): VerteilteBuchung {
+  return {
+    id: b.id,
+    version: b.version ?? 1,
+    betragCent: b.betragCent,
+    datum: b.datum,
+    verteilungJahre: b.verteilungJahre as number,
+    restAnsetzenJahr: b.restAnsetzenJahr ?? null,
+    beschreibung: b.beschreibung,
+    beleg: b.beleg,
+    wohnungId: b.wohnungId,
+    wohnobjektId: b.wohnobjektId,
+  };
 }
 
 /**
@@ -252,17 +332,56 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
   /** Einheit, deren Anteil für die Buchung gilt: ihre eigene bzw. die einzige des Objekts (Regel 6). */
   const einheitVon = (b: Pick<ReportBuchung, "wohnungId" | "wohnobjektId">): string | null =>
     b.wohnungId ?? (b.wohnobjektId ? (einzigeEinheit.get(b.wohnobjektId)?.id ?? null) : null);
-  const gezaehltCent = (b: ReportBuchung): number => {
-    const einheit = einheitVon(b);
+  /** Regeln 4 und 6 an einer Stelle: gezählter Teil eines Ausgabe-Betrags am Ort. */
+  const anteilig: Anteilig = (voll: number, ort: Ort) => {
+    const einheit = einheitVon(ort);
     if (einheit) {
       const a = anteilJe.get(einheit);
-      return b.art === "AUSGABE" && a ? anteiligCent(b.betragCent, a) : b.betragCent;
+      if (!a || a.selbstTage === 0) return { cent: voll, text: null };
+      const cent = anteiligCent(voll, a);
+      return { cent, text: `anteilig ${a.tage}/${a.jahrestage} Tage ohne Selbstnutzung = ${euroText(cent)}` };
     }
-    return b.wohnobjektId && objektGanzSelbst.has(b.wohnobjektId) ? 0 : b.betragCent;
+    return ort.wohnobjektId && objektGanzSelbst.has(ort.wohnobjektId) ? { cent: 0, text: "alle Einheiten selbst genutzt" } : { cent: voll, text: null };
   };
   const gezaehlt = relevant
-    .map((b) => ({ ...b, betragVollCent: b.betragCent, betragCent: gezaehltCent(b) }))
+    .map((b) => {
+      const verteilung = b.art === "AUSGABE" ? verteilungVon(b, e.jahr) : undefined;
+      const basis = verteilung ? verteilung.cent : b.betragCent;
+      const a = b.art === "AUSGABE" ? anteilig(basis, b) : { cent: basis, text: null };
+      const teile = [verteilung && verteilungText(b.betragCent, verteilung, e.jahr), a.text].filter(Boolean);
+      return {
+        ...b,
+        betragVollCent: b.betragCent,
+        betragCent: a.cent,
+        rubrik: rubrikVon(b.kategorie, b.art),
+        ...(verteilung ? { verteilung } : {}),
+        soGerechnet: teile.length > 0 ? teile.join("; ") : null,
+      };
+    })
     .filter((b) => b.betragCent !== 0 || b.betragVollCent === 0);
+
+  // Regel 8: zusätzliche Zeilen (Hausgeld je Einheit voll, steuerrelevant, Ausgaben minus Erstattungen)
+  const hausgeldVoll = new Map<string, number>();
+  for (const b of relevant) {
+    const einheit = b.kategorie === "HAUSGELD" ? einheitVon(b) : null;
+    if (einheit) hausgeldVoll.set(einheit, (hausgeldVoll.get(einheit) ?? 0) + (b.art === "AUSGABE" ? b.betragCent : -b.betragCent));
+  }
+  const frueher = (e.fruehereInstandhaltung ?? []).filter((b) => b.art === "AUSGABE" && b.kategorie === "INSTANDHALTUNG");
+  const zusatz = zusatzZeilen({
+    jahr: e.jahr,
+    abschreibungen: e.abschreibungen ?? [],
+    hausgeld: e.hausgeld ?? [],
+    hausgeldVoll,
+    fruehereVerteilt: frueher.filter((b) => b.steuerrelevant && b.verteilungJahre).map(alsVerteilt),
+    anteilig,
+  });
+  const zusatzJeWohnung = new Map<string, ZusatzZeile[]>();
+  const zusatzJeObjekt = new Map<string, ZusatzZeile[]>();
+  for (const z of zusatz.zeilen) {
+    const m = z.wohnungId ? zusatzJeWohnung : zusatzJeObjekt;
+    const k = (z.wohnungId ?? z.wohnobjektId) as string;
+    m.set(k, [...(m.get(k) ?? []), z]);
+  }
 
   // Buchungen einmal nach Ort gruppieren (Reihenfolge bleibt), statt je Einheit bzw. Objekt alle zu durchsuchen.
   type Gezaehlt = (typeof gezaehlt)[number];
@@ -283,7 +402,8 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     const eigene = jeWohnung.get(w.id) ?? [];
     const anteil = anteilJe.get(w.id) as JahresAnteil;
     const gs = anteil.tage > 0 ? grundsteuerJe.get(w.id) : undefined;
-    if (eigene.length === 0 && gs === undefined) continue;
+    const eigeneZusatz = zusatzJeWohnung.get(w.id) ?? [];
+    if (eigene.length === 0 && gs === undefined && eigeneZusatz.length === 0) continue;
     const einzigesObjekt = w.wohnobjektId && einzigeEinheit.get(w.wohnobjektId)?.id === w.id ? w.wohnobjektId : undefined;
     const zaehlt = gs !== undefined && grundsteuerZaehlt(w.id, e.jahr, imJahrAlle, einzigesObjekt);
     const gsAnteilig = gs === undefined ? 0 : anteiligCent(gs, anteil);
@@ -293,14 +413,15 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
       titel: `${w.wohnobjektName} · ${w.bezeichnung}`,
       grundsteuer: gs === undefined ? null : { betragCent: gs, gezaehlt: zaehlt, anteiligCent: gsAnteilig },
       selbstnutzung: anteil.selbstTage > 0 ? anteil : null,
-      ...summen(eigene, zaehlt ? gsAnteilig : 0),
+      ...summen(eigene, zaehlt ? gsAnteilig : 0, eigeneZusatz),
     });
   }
 
   const objekte: Bereich[] = [];
   for (const o of e.objekte) {
     const eigene = jeObjekt.get(o.id) ?? [];
-    if (eigene.length === 0) continue;
+    const eigeneZusatz = zusatzJeObjekt.get(o.id) ?? [];
+    if (eigene.length === 0 && eigeneZusatz.length === 0) continue;
     const einzige = einzigeEinheit.get(o.id);
     const anteil = einzige ? (anteilJe.get(einzige.id) as JahresAnteil) : null;
     objekte.push({
@@ -311,7 +432,7 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
       selbstnutzung: anteil && anteil.selbstTage > 0 ? anteil : null,
       ...(objektMitSelbst.has(o.id) ? { mitSelbstnutzung: true } : {}),
       ...(einzige ? { einheitTitel: einzige.bezeichnung } : {}),
-      ...summen(eigene, 0),
+      ...summen(eigene, 0, eigeneZusatz),
     });
   }
 
@@ -320,6 +441,7 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
   // Nur Buchungen, deren Ort in den Stammdaten vorkommt (alle, solange die Daten aus einer Abfrage stammen).
   const gezaehlteBuchungen = gezaehlt.filter((b) => titel.has((b.wohnungId ?? b.wohnobjektId) as string));
   const grundsteuerGesamt = wohnungen.reduce((s, w) => s + (w.grundsteuer?.gezaehlt ? w.grundsteuer.anteiligCent : 0), 0);
+  const zusatzGesamt = [...wohnungen, ...objekte].flatMap((b) => b.zusatz);
 
   const selbstgenutzt: SelbstnutzungsBereich[] = [];
   for (const w of e.wohnungen) {
@@ -350,14 +472,35 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     });
   }
 
+  // Regel 9: „Bitte prüfen“
+  const verteiltAlle = [...relevant.filter((b) => b.art === "AUSGABE" && b.kategorie === "INSTANDHALTUNG" && b.verteilungJahre), ...frueher.filter((b) => b.steuerrelevant && b.verteilungJahre)];
+  const pruefen = pruefPunkte({
+    jahr: e.jahr,
+    wohnungen: e.wohnungen.map((w) => ({
+      id: w.id,
+      titel: `${w.wohnobjektName} · ${w.bezeichnung}`,
+      wohnobjektId: w.wohnobjektId ?? "",
+      vermietetImJahr: w.vermietetImJahr ?? false,
+      selbstnutzungen: w.selbstnutzungen ?? [],
+      mietvergleich: w.mietvergleich ?? null,
+    })),
+    objekte: e.objekte.map((o) => ({ id: o.id, name: `${o.name} (am Objekt)` })),
+    abschreibungen: e.abschreibungen ?? [],
+    ruecklage: zusatz.ruecklage,
+    instandhaltung: [...imJahrAlle, ...frueher].filter((b) => b.art === "AUSGABE" && b.kategorie === "INSTANDHALTUNG" && b.datum.getUTCFullYear() >= e.jahr - 3),
+    verteilt: verteiltAlle.map(alsVerteilt),
+    tilgung: gezaehlteBuchungen.filter((b) => b.kategorie === "TILGUNG").map((b) => ({ titel: titel.get((b.wohnungId ?? b.wohnobjektId) as string) as string, ort: b })),
+  });
+
   return {
     jahr: e.jahr,
     wohnungen,
     objekte,
-    gesamt: summen(gezaehlteBuchungen, grundsteuerGesamt),
+    gesamt: summen(gezaehlteBuchungen, grundsteuerGesamt, zusatzGesamt),
     buchungen: gezaehlteBuchungen
       .map((b) => ({ ...b, bereichTitel: titel.get((b.wohnungId ?? b.wohnobjektId) as string) as string }))
       .sort((a, b) => a.datum.getTime() - b.datum.getTime() || a.id.localeCompare(b.id)),
     selbstgenutzt,
+    pruefen,
   };
 }

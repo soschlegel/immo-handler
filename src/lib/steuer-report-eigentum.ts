@@ -11,9 +11,13 @@
 // 3. Orte ohne Eigentümer gehören niemandem: Sie stehen nur im Gesamtreport (Hinweis `ohneEigentuemer`).
 // 4. Der § 35a-Teil (selbst genutzte Einheiten) bleibt mit vollen Beträgen, nur für Einheiten mit seinem Anteil –
 //    wie im Gesamtreport bleibt die Aufteilung der Steuererklärung überlassen.
+// 5. Paket „steuer“: Zusätzliche Zeilen (AfA, Rücklage, verteilte Teile) werden wie Buchungen nach den Anteilen ihres
+//    Ortes geteilt; die Gliederung entsteht aus den geteilten Beträgen neu. „Bitte prüfen“ zeigt nur Punkte an Orten
+//    mit seinem Anteil. Auch hier ist die Summe der Teile aller Eigentümer centgenau das Ganze.
 
 import { anteilVon, centFuer, type Anteil } from "./eigentum";
 import { summen, type Bereich, type ReportZeile, type SteuerReport } from "./steuer-report";
+import type { ZusatzZeile } from "./steuer/zusatz";
 
 export interface ReportAnteile {
   /** wirksame Anteile je Einheit */
@@ -44,6 +48,13 @@ export function steuerReportFuerEigentuemer(
     buchungen.push({ ...b, betragCent: centFuer(b.betragCent, liste, eigentuemer.id), anteilBasispunkte: bp });
   }
 
+  const teileZusatz = (liste: ZusatzZeile[]): ZusatzZeile[] =>
+    liste.flatMap((z) => {
+      const a = anteileVon(z);
+      const bp = anteilVon(a, eigentuemer.id);
+      return bp === 0 ? [] : [{ ...z, cent: centFuer(z.cent, a, eigentuemer.id), anteilBasispunkte: bp }];
+    });
+
   const bereichAnteil = (bereich: Bereich) =>
     bereich.art === "wohnung" ? (anteile.einheit.get(bereich.id) ?? []) : (anteile.objekt.get(bereich.id) ?? []);
   const umrechnen = (bereich: Bereich): Bereich | null => {
@@ -52,7 +63,7 @@ export function steuerReportFuerEigentuemer(
     if (bp === 0) return null;
     const eigene = buchungen.filter((b) => (bereich.art === "wohnung" ? b.wohnungId === bereich.id : !b.wohnungId && b.wohnobjektId === bereich.id));
     const gs = bereich.grundsteuer && { ...bereich.grundsteuer, anteiligCent: centFuer(bereich.grundsteuer.anteiligCent, liste, eigentuemer.id) };
-    return { ...bereich, ...summen(eigene, gs?.gezaehlt ? gs.anteiligCent : 0), grundsteuer: gs, anteilBasispunkte: bp };
+    return { ...bereich, ...summen(eigene, gs?.gezaehlt ? gs.anteiligCent : 0, teileZusatz(bereich.zusatz)), grundsteuer: gs, anteilBasispunkte: bp };
   };
   const wohnungen = gesamt.wohnungen.map(umrechnen).filter((b): b is Bereich => b !== null);
   const objekte = gesamt.objekte.map(umrechnen).filter((b): b is Bereich => b !== null);
@@ -63,7 +74,8 @@ export function steuerReportFuerEigentuemer(
     wohnungen,
     objekte,
     buchungen,
-    gesamt: summen(buchungen, grundsteuer),
+    gesamt: summen(buchungen, grundsteuer, [...wohnungen, ...objekte].flatMap((b) => b.zusatz)),
+    pruefen: gesamt.pruefen.filter((p) => anteilVon(anteileVon(p), eigentuemer.id) > 0),
     selbstgenutzt: gesamt.selbstgenutzt.filter((s) => anteilVon(anteile.einheit.get(s.id) ?? [], eigentuemer.id) > 0),
     eigentuemer,
     ohneEigentuemer: [...gesamt.wohnungen, ...gesamt.objekte].filter((b) => bereichAnteil(b).length === 0).map((b) => b.titel),

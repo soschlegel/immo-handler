@@ -53,15 +53,25 @@ export function bruttoAusNetto(nettoCent: number): number {
   return anteil(nettoCent, 119, 100);
 }
 
+/** Grenze = 15 % der Anschaffungskosten des Gebäudes (gerundet; nur Anzeige). Auch für den Steuer-Report. */
+export function anschaffungsnaheGrenzeCent(akGebaeudeCent: number): number {
+  return anteil(akGebaeudeCent, 15, 100);
+}
+
+/** Über der Grenze: netto > 15 % der Anschaffungskosten des Gebäudes, exakt ohne Rundung (Kaufrechner und Steuer-Report). */
+export function ueberAnschaffungsnaherGrenze(nettoCent: number, akGebaeudeCent: number): boolean {
+  // netto > 15 % von ak  ⇔  netto × 100 > ak × 15
+  return nettoCent > 0 && nettoCent * 100 > akGebaeudeCent * 15;
+}
+
 export function rechneAnschaffungsnah(eingaben: Eingaben, kosten: Gesamtkosten): Anschaffungsnah {
   const gebaeudeBp = 10_000 - eingaben.kauf.bodenanteilBp;
   const ak = bpVon(kosten.kaufpreisCent + kosten.nebenkosten.summeCent, gebaeudeBp);
   const san = eingaben.sanierung;
   const geplant = kosten.investitionCent + san.weitereDreiJahreCent;
   const netto = san.betraegeNetto ? geplant : nettoAusBrutto(geplant);
-  // exakt ohne Rundung: netto > 15 % von ak  ⇔  netto × 100 > ak × 15
-  const ueberschritten = netto > 0 && netto * 100 > ak * 15;
-  const grenze = anteil(ak, 15, 100);
+  const ueberschritten = ueberAnschaffungsnaherGrenze(netto, ak);
+  const grenze = anschaffungsnaheGrenzeCent(ak);
   const knapp = netto * 1000 >= ak * 135; // ≥ 90 % der Grenze
   const abstandNetto = grenze - netto;
   return {
