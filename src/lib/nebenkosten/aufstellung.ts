@@ -54,7 +54,7 @@ export function zeitText(aufteilung: Aufteilung | null, zeit: Bruch | null): str
       // „Promille“ ausgeschrieben: die Schrift der PDFs enthält das Zeichen ‰ nicht.
       return `Gradtage ${gradtagPromilleText(zeit.zaehler)} von ${gradtagPromilleText(zeit.nenner)} Promille`;
     case "ZAEHLER":
-      return `Zählerstände ${bruchProzentText(zeit)}`;
+      return `Verbrauch ${bruchProzentText(zeit)}`;
     case "GANZ":
       return "ganz";
   }
@@ -69,7 +69,11 @@ export function aufstellungsZeile(p: AufstellungsPosten): AufstellungsZeile {
     ? [
         euroText(p.gesamtbetragCent!),
         p.anteil && p.anteil.zaehler !== p.anteil.nenner ? `× ${anteil} (${bruchProzentText(p.anteil)})` : null,
-        p.zeit && p.zeit.zaehler !== p.zeit.nenner ? `× ${zeit} (${bruchProzentText(p.zeit)}, ${AUFTEILUNG_TEXT[p.aufteilung ?? "TAGE"]})` : null,
+        p.zeit && p.zeit.zaehler !== p.zeit.nenner
+          ? p.aufteilung === "ZAEHLER"
+            ? `× ${zeit} (${AUFTEILUNG_TEXT.ZAEHLER})`
+            : `× ${zeit} (${bruchProzentText(p.zeit)}, ${AUFTEILUNG_TEXT[p.aufteilung ?? "TAGE"]})`
+          : null,
       ].filter(Boolean)
     : [];
   return {

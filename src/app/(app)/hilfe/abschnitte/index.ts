@@ -24,6 +24,7 @@ import { Kurzanleitung } from "./kurzanleitung";
 import { MieterZugang } from "./mieter-zugang";
 import { MieteMietkonto } from "./miete-mietkonto";
 import { Mietvertrag } from "./mietvertrag";
+import { Nebenkostenabrechnung } from "./nebenkostenabrechnung";
 import { Personen } from "./personen";
 import { Rechtliches } from "./rechtliches";
 import { Suche } from "./suche";
@@ -51,6 +52,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   SanierungBesichtigung,
   AufgabenVertraege,
   MieteMietkonto,
+  Nebenkostenabrechnung,
   MieterZugang,
   ZaehlerUebergabe,
   Mietvertrag,

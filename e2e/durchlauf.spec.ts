@@ -714,6 +714,85 @@ test("Miete ändern, Mietzahlung: Teilzahlung → Rückstand (Übersicht), Restz
   await expect(page.locator("a[href$=\"#mietkonto-titel\"]").filter({ hasText: mieterName })).toHaveCount(0);
 });
 
+test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Verteilung prüfen, PDF, versendet ins Mietkonto, neue Vorauszahlung als Stufe", async ({ page }) => {
+  await alsAdmin(page);
+  const haus = `Haus Nebenkosten ${lauf}`;
+  const neuName = `Nina Neu${lauf}`;
+  await page.goto("/wohnobjekte");
+  await page.getByRole("button", { name: "Haus anlegen" }).first().click();
+  await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: haus, "Straße und Hausnummer": "Lindenweg 3", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
+  const hausPfad = new URL(page.url()).pathname;
+
+  // Mieterwechsel zum 30.06.2025
+  for (const [beginn, ende, name, nk] of [["2024-01-01", "2025-06-30", `Otto Alt${lauf}`, "100"], ["2025-07-01", "", neuName, "120"]]) {
+    await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
+    await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
+    const mv = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+    await feld(mv, "Beginn").fill(beginn);
+    if (ende) await feld(mv, "Ende").fill(ende);
+    await feld(mv, "Kaltmiete (€ im Monat)").fill("900");
+    await feld(mv, "Nebenkosten-Vorauszahlung (€ im Monat)").fill(nk);
+    await feld(mv, "Name").fill(name);
+    await mv.getByRole("button", { name: "Anlegen", exact: true }).click();
+    await expect(mv).toBeHidden();
+  }
+
+  // Ausgabe: Gebäudeversicherung 365 € im Jahr
+  await page.goto(`${hausPfad}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+  const buchung = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await buchung.getByRole("radio", { name: "Ausgabe" }).check();
+  await feld(buchung, "Kategorie").selectOption("VERSICHERUNG");
+  await feld(buchung, "Datum").fill("2025-02-01");
+  await feld(buchung, "Betrag").fill("365");
+  await feld(buchung, "Beschreibung").fill("Gebäudeversicherung");
+  await buchung.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(buchung).toBeHidden();
+
+  // Erstellen am Mietverhältnis der neuen Mieterin
+  await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
+  await page.getByRole("link", { name: neuName }).first().click();
+  await expect(page).toHaveURL(/\/mietverhaeltnisse\//);
+  const mvPfad = new URL(page.url()).pathname;
+  await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
+  const erstellen = page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" });
+  await expect(feld(erstellen, "Abrechnungsjahr")).toHaveValue("2025");
+  await erstellen.getByRole("button", { name: "Erstellen", exact: true }).click();
+  await expect(page).toHaveURL(/\/abrechnungen\/[^/]+\/nebenkosten/);
+  const wegPfad = new URL(page.url()).pathname;
+  await expect(page.getByText(/Otto Alt/).first()).toBeVisible();
+
+  // Kosten: Versicherung vorgeschlagen (Kostenart 13), übernehmen
+  await page.locator(`a[href*="schritt=kosten"]`).first().click();
+  await expect(page.getByText("Gebäudeversicherung").first()).toBeVisible();
+  await page.getByRole("button", { name: "Ausgewählte übernehmen", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Übernommen" })).toBeVisible();
+
+  // Verteilung: 365 € × 184/365 Tage = 184,00 €
+  await page.goto(`${wegPfad}?schritt=verteilung`);
+  await expect(page.getByText(/So gerechnet: 365,00\s€ × 184\/365 Tage/)).toBeVisible();
+
+  // Ergebnis: neue Vorauszahlung übernehmen, PDF erzeugen, versenden
+  await page.goto(`${wegPfad}?schritt=ergebnis`);
+  await page.getByRole("button", { name: "Als neue Vorauszahlung übernehmen" }).click();
+  await page.getByRole("dialog", { name: "Neue Vorauszahlung als Mietstufe" }).getByRole("button", { name: "Übernehmen", exact: true }).click();
+  await expect(page.getByText(/^ab \d\d\.\d\d\.\d{4}: /)).toBeVisible();
+  await page.getByRole("button", { name: "Schreiben erzeugen (PDF)" }).click();
+  const pdf = page.getByRole("dialog", { name: "Schreiben an den Mieter erzeugen" });
+  await pdf.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(pdf).toBeHidden();
+  await expect(page.locator('a[href^="/api/dokumente/"]').filter({ hasText: "Betriebskostenabrechnung 2025" })).toBeVisible();
+  await page.getByRole("button", { name: "Als versendet markieren" }).click();
+  await page.getByRole("dialog", { name: "Abrechnung versendet?" }).getByRole("button", { name: "Versendet", exact: true }).click();
+  await expect(page.getByText("Versendete Abrechnungen bleiben unverändert.", { exact: false }).first()).toBeVisible();
+
+  // Mietkonto zeigt das Ergebnis, Mietverlauf die Stufe „Betriebskosten“
+  await page.goto(mvPfad);
+  await expect(page.getByText(/Nebenkostenabrechnung 2025/).first()).toBeVisible();
+  await expect(page.getByText("Betriebskosten", { exact: true }).first()).toBeVisible();
+});
+
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {
   await alsAdmin(page);
   await page.goto(mietverhaeltnisPfad);

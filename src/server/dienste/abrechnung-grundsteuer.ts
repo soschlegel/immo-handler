@@ -133,6 +133,8 @@ export async function uebernimmGrundsteuer(akteur: Akteur, abrechnungId: string,
           schluessel: anteil.schluessel,
           reihenfolge: (letzte._max.reihenfolge ?? -1) + 1,
           grundsteuerId: vorschlag.grundsteuerId,
+          // Paket „nebenkosten“: Kostenart nach § 2 Nr. 1 BetrKV
+          kostenart: 1,
         },
       });
     }

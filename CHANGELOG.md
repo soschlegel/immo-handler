@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (nebenkosten)
+
+- **Nebenkostenabrechnung erstellen:** geführter Weg am Mietverhältnis in fünf Schritten (Zeitraum, Kosten, Verteilung, Vorauszahlungen, Ergebnis und Schreiben), jederzeit unterbrechbar. Kosten aus der Hausgeldabrechnung (Eigentumswohnung in einer WEG), aus den Ausgaben-Buchungen (Haus, Stellplatz) oder aus den neuen **Hauskosten** eines Mehrparteienhauses ohne WEG; Kostenarten nach § 2 Betriebskostenverordnung, Schlüssel Wohnfläche, Personen, Einheiten, Verbrauch, Miteigentum, laut Hausverwaltung, direkt, eigener Anteil; jede Zahl mit „So gerechnet“.
+- **Mieterwechsel:** Kosten der Einheit auf alle Zeiträume (Leerstand und Selbstnutzung trägt der Vermieter), verbrauchsabhängige nach Zählerständen, ersatzweise Heizkosten nach Gradtagen, sonst nach Tagen – mit Vermerk.
+- **Schreiben als PDF** mit eigenem Mustertext (Version 1.0, ohne Rechtsberatung): Anschreiben, Aufstellung, Erläuterung der Schlüssel, Vorauszahlungen, Ergebnis, CO2-Aufteilung, Anlage § 35a; abgelegt an der Abrechnung, nicht freigegeben. Nur in der Web-Oberfläche.
+- **Vorauszahlungen:** Soll und gezahlt nebeneinander, Vorgabe begründet, eigener Betrag möglich; **neue Vorauszahlung** als Vorschlag, auf Knopfdruck als Mietstufe „Betriebskosten“.
+- **Frist** (§ 556 Abs. 3 BGB) auf der Übersicht und unter Abrechnungen: „Abrechnung JJJJ für … noch nicht versendet – Frist …“.
+- Personenzahl am Mietverhältnis; Grundsteuer wird nicht doppelt vorgeschlagen, wenn sie schon aus Buchung, Hauskosten oder Hausgeldabrechnung kommt.
+- REST/MCP: Posten und Abrechnungen mit Kostenart, Schlüssel, Anteilen und Aufteilung (abwärtsverträglich), neue Art `hauskosten` (`liste_hauskosten`, `get_hauskosten`, `create_hauskosten`, `update_hauskosten`); `personen` am Mietverhältnis. KI-Auswertung schlägt je Posten die Kostenart vor.
+- Migration `nebenkosten` (rein ergänzend): Spalten an Posten, Abrechnung und Mietverhältnis, Tabellen `Hauskosten` und `Hauskostenposten`, Grund `BETRIEBSKOSTEN`. Vorhandene Abrechnungen bleiben unverändert gültig.
+- Datenschutzerklärung unverändert: Der KI-Auftrag liefert nur ein Feld mehr zurück, es gehen keine neuen Daten hinaus und es kommt kein Empfänger dazu.
+
 ## 0.2.50 – 22.12.2026
 
 Mietverlauf und Mietkonto: Die App beantwortet jetzt „Hat Mieter X gezahlt?“, und eine Mieterhöhung überschreibt die

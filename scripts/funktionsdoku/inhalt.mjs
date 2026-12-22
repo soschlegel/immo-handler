@@ -78,6 +78,9 @@ export function schreibeInhalt(s, { version, stand }) {
       "Die CO2-Kosten werden mit dem Anteil des Vermieters geführt; dieser Anteil wird in der Nebenkostenabrechnung abgezogen.",
       "Eine KI kann die Posten aus dem PDF vorschlagen; übernommen wird erst nach Bestätigung. Die Grundsteuer schlägt die App als Posten vor.",
       "Welche KI auswertet, legt ein Administrator fest: Anthropic oder ein anderes bzw. lokales Modell über eine OpenAI-kompatible Adresse (z. B. Ollama, LM Studio).",
+      "Nebenkostenabrechnung für Mieter als geführter Weg in fünf Schritten: Kosten aus der Hausgeldabrechnung (Eigentumswohnung), aus den Buchungen (Haus, Stellplatz) oder aus den Hauskosten eines Mehrparteienhauses; Kostenarten nach Betriebskostenverordnung, Schlüssel wie Wohnfläche, Personen oder Verbrauch, jede Zahl mit „So gerechnet“.",
+      "Mieterwechsel im Jahr: verbrauchsabhängige Kosten nach Zählerständen, ersatzweise Heizkosten nach Gradtagen, feste Kosten nach Tagen; Leerstand trägt der Vermieter.",
+      "Das Schreiben an den Mieter als PDF (eigener Mustertext, ohne Rechtsberatung) mit Aufstellung, CO2-Aufteilung und Anlage zu § 35a; die Frist steht auf der Startseite, die neue Vorauszahlung übernimmt ein Knopf als Mietstufe.",
     ]);
     s.bild("abrechnung", 400);
   });

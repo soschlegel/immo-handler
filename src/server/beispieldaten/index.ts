@@ -1,6 +1,6 @@
 // Beispieldaten für eine Entwicklungs-Datenbank (Funktionsdoku, Vorführen). Alles läuft über die Dienste mit dem
 // Test-Admin als Akteur, damit Prüfungen und AuditLog wie in der App greifen. Mehrfach aufrufbar: Gibt es das
-// Kenn-Wohnobjekt schon, werden nur die Teile „Häuser“, „Exposé“, „Belege“ und „Eigentümer“ ergänzt, falls sie fehlen. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
+// Kenn-Wohnobjekt schon, werden nur die Teile „Häuser“, „Exposé“, „Belege“, „Eigentümer“ und „Nebenkosten“ ergänzt, falls sie fehlen. Aufruf: `npm run beispieldaten` (scripts/beispieldaten.ts).
 
 import { KENN_KANDIDAT_ETW, legeKaufkandidatenAn } from "./kaufrechner";
 import type { Akteur } from "@/server/access/regeln";
@@ -21,6 +21,7 @@ import { beispieldatenErlaubt } from "./schranke";
 import { legeUebergabenAn, MIETERIN } from "./uebergaben";
 import { legeVorgaengeAn } from "./vorgaenge";
 import { legeMietkontoBeispieleAn } from "./mietkonto";
+import { legeNebenkostenBeispieleAn } from "./nebenkosten";
 
 /** Seiten mit Beispielinhalt (Ids der angelegten Datensätze) und die Anmeldung der Beispiel-Mieterin. */
 export interface BeispielStand {
@@ -95,6 +96,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeKauf2BeispieleAn(a);
     await legeKauf3BeispieleAn(a);
     await legeMietkontoBeispieleAn(a);
+    await legeNebenkostenBeispieleAn(a, new Date().getFullYear() - 1);
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
@@ -110,6 +112,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeKauf2BeispieleAn(a);
   await legeKauf3BeispieleAn(a);
   await legeMietkontoBeispieleAn(a);
+  await legeNebenkostenBeispieleAn(a, new Date().getFullYear() - 1);
   await arbeiteJobsAb();
   return leseStand(true);
 }

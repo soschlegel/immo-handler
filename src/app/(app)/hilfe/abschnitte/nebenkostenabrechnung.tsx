@@ -1,0 +1,81 @@
+// Hilfe-Abschnitt „Nebenkostenabrechnung erstellen“ (Paket „nebenkosten“; Liste und Reihenfolge: ./index.ts).
+
+import type { HilfeAbschnitt } from "./typ";
+
+export const Nebenkostenabrechnung: HilfeAbschnitt = {
+  id: "nebenkostenabrechnung",
+  gruppe: "mieter",
+  titel: "Nebenkostenabrechnung erstellen",
+  kurz: "Geführter Weg von den Kosten über die Verteilung bis zum Schreiben an den Mieter; Mieterwechsel, Frist, neue Vorauszahlung.",
+  klasse: "space-y-3 text-sm leading-relaxed",
+  inhalt: (
+    <>
+      <p>
+        <strong>Ablauf.</strong> Am Mietverhältnis <strong>Nebenkostenabrechnung erstellen</strong> wählen und das Jahr
+        angeben. Die App legt einen Entwurf an und führt in fünf Schritten weiter: <strong>Zeitraum</strong> (Abrechnungszeitraum,
+        Mietzeit darin, alle Zeiträume der Einheit mit Leerstand, Frist), <strong>Kosten</strong> (Vorschläge zum Ankreuzen),
+        <strong> Verteilung</strong> (je Posten Gesamtbetrag, Schlüssel, Anteil, Zeitanteil und „So gerechnet“),
+        <strong> Vorauszahlungen</strong> und <strong>Ergebnis und Schreiben</strong>. Jeder Schritt speichert sofort; Sie können
+        jederzeit aufhören und über die Abrechnung („Verteilung und Schreiben“) weitermachen.
+      </p>
+      <p>
+        <strong>Woher die Kosten kommen.</strong> Bei einer <strong>Eigentumswohnung in einer WEG</strong> ist die
+        Hausgeldabrechnung des Jahres die Grundlage: Ihre umlagefähigen Posten werden mit dem Schlüssel „laut Abrechnung der
+        Hausverwaltung“ übernommen; eigene Kosten wie die Grundsteuer kommen dazu. Bei einem <strong>einzeln vermieteten Haus
+        oder Stellplatz</strong> schlägt die App die Ausgaben des Jahres aus den Finanzen vor (Grundsteuer, Versicherung,
+        Sonstiges mit Kostenart aus der Beschreibung). Instandhaltung, Verwaltung, Darlehenszinsen und Tilgung sind keine
+        Betriebskosten und werden nicht vorgeschlagen. Übernommene Buchungen bleiben verknüpft; ist ein gleichartiger Posten
+        schon da (etwa die Grundsteuer), wird er verknüpft statt doppelt gezählt. Bei einem <strong>Mehrparteienhaus ohne
+        WEG</strong> erfassen Sie am Wohnobjekt die <strong>Hauskosten</strong> des Jahres (Betrag des ganzen Hauses,
+        Kostenart, Schlüssel) und wählen <strong>Abrechnungen erzeugen</strong>: Für jedes Mietverhältnis entsteht ein Entwurf.
+        Ändern Sie später die Hauskosten, aktualisiert derselbe Knopf die Entwürfe; versendete Abrechnungen bleiben
+        unverändert und sind als „weicht ab“ markiert.
+      </p>
+      <p>
+        <strong>Schlüssel.</strong> Wohnfläche, Personen (Personen × Tage; Leerstand zählt mit einer Person und trägt der
+        Vermieter), Einheiten, Verbrauch (Zählerstände), Miteigentumsanteil, „laut Abrechnung der Hausverwaltung“, direkt
+        zugeordnet und ein eigener Anteil als Bruch. Ohne Angabe gilt gesetzlich die Wohnfläche (§ 556a BGB). Die Kostenarten
+        folgen § 2 der Betriebskostenverordnung (Nr. 1 Grundsteuer bis Nr. 17 sonstige Betriebskosten; bei Nr. 17 die Kosten
+        genau bezeichnen). Rundung: Die Teile ergeben zusammen immer genau den Gesamtbetrag.
+      </p>
+      <p>
+        <strong>Mieterwechsel.</strong> Ziehen Mieter im Jahr ein oder aus, teilt die App die Kosten der Einheit auf alle
+        Zeiträume: verbrauchsabhängige Kosten (Wasser, Heizung, Warmwasser) nach den Zählerständen zu Beginn und Ende der
+        Mietzeit (z. B. aus dem Übergabeprotokoll; ein Stand bis 14 Tage daneben zählt mit Vermerk), feste Kosten nach Tagen.
+        Fehlt eine Zwischenablesung, gilt ersatzweise für Heizkosten die Gradtagszahl (Monatswerte von Januar 170 bis
+        Dezember 160 Promille), für alles andere die Tage – mit Vermerk im Schreiben. Leerstand und Selbstnutzung trägt der
+        Vermieter.
+      </p>
+      <p>
+        <strong>Vorauszahlungen.</strong> Sie sehen das Soll aus den Mietstufen und die tatsächlich gezahlten
+        Vorauszahlungen. Vorgabe sind die gezahlten, wenn das Mietkonto für die ganze Mietzeit geführt wird und dort Zahlungen
+        gebucht sind; sonst das Soll. Sie können auch einen eigenen Betrag eintragen.
+      </p>
+      <p>
+        <strong>Frist.</strong> Die Abrechnung muss spätestens zwölf Monate nach dem Ende des Abrechnungszeitraums beim Mieter
+        sein; danach ist eine Nachforderung in der Regel ausgeschlossen (§ 556 Abs. 3 BGB). Offene Abrechnungen des Vorjahres
+        stehen mit Frist auf der Übersicht und unter Abrechnungen.
+      </p>
+      <p>
+        <strong>Schreiben.</strong> <strong>Schreiben erzeugen (PDF)</strong> setzt ein Anschreiben (Ergebnis, Zahlungsziel
+        bzw. Erstattung, Bankverbindung des Eigentümers, Hinweis auf Belegeinsicht und Einwendungsfrist) und die Aufstellung
+        je Kostenart mit Erläuterung der Schlüssel, Vorauszahlungen, Ergebnis und CO2-Aufteilung; bei Posten mit Kennzeichen
+        § 35a eine Anlage mit den Arbeitskosten des Mieters. Das PDF liegt an der Abrechnung und ist erst nach Ihrer Freigabe
+        für den Mieter sichtbar. <strong>Der Text ist ein Muster der App ohne Rechtsberatung</strong>; prüfen Sie ihn vor dem
+        Versand. Mit <strong>Als versendet markieren</strong> steht das Ergebnis im Mietkonto.
+      </p>
+      <p>
+        <strong>Neue Vorauszahlung.</strong> Die App schlägt eine neue monatliche Vorauszahlung vor: die Kosten des Mieters auf
+        ein Jahr hochgerechnet, davon ein Zwölftel, auf volle Euro gerundet (§ 560 Abs. 4 BGB). Erst
+        <strong> Als neue Vorauszahlung übernehmen</strong> legt eine Mietstufe „Betriebskosten“ ab dem gewählten Tag an
+        (Kaltmiete unverändert); auf Wunsch nennt das Schreiben sie.
+      </p>
+      <p>
+        <strong>Grenzen.</strong> Die Heizkosten eines Hauses verteilt die App nicht selbst (50–70 % nach Verbrauch, § 7
+        Heizkostenverordnung – das macht der Messdienst): Tragen Sie die Beträge der Messdienst-Abrechnung je Einheit ein
+        (Schlüssel „direkt“). Keine Einzelabrechnung von Wasserzählern eines ganzen Hauses ohne Zählerstände, kein Versand per
+        E-Mail.
+      </p>
+    </>
+  ),
+};
