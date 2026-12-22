@@ -102,7 +102,6 @@ export function BetraegeKarte({
             co2AnteilVermieterCent={a.co2AnteilVermieterCent}
             vorauszahlungenCent={a.vorauszahlungenCent}
             ergebnisCent={a.ergebnisCent}
-            vermieter="Eigentümer"
           />
         )}
       </KarteInhalt>

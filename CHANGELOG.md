@@ -2,6 +2,54 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (schnell)
+
+Fehler und kleine Verbesserungen aus der Bewertung aus Anwendersicht (Version 0.2.47).
+
+### Behoben
+
+- **Grundsteuer nicht mehr doppelt in der Nebenkostenabrechnung.** Steht schon ein von Hand angelegter Posten, dessen
+  Bezeichnung „Grundsteuer“ enthält (ohne Herkunft), bietet die Seite statt „Als Posten übernehmen“ nun „Vorhandenen
+  Posten mit der Grundsteuer verknüpfen“ an: Der Posten bekommt die Herkunft und den Betrag aus der Grundsteuer
+  (Bezeichnung und „umlagefähig“ bleiben). Übernehmen, Verknüpfen und Aktualisieren fragen vorher mit den Beträgen
+  nach; AuditLog `grundsteuer_verknuepfen`.
+- **Keine Nebenkostenabrechnung für einen Zeitraum ohne Mietverhältnis.** Der Dienst lehnt einen Zeitraum ohne
+  Überschneidung mit dem Mietverhältnis ab (Meldung am Jahr bzw. am Zeitraum, mit der Laufzeit). Am Mietverhältnis
+  ist das letzte abgeschlossene Jahr vorgeschlagen, in dem es lief (sonst das laufende).
+- **Kartenköpfe:** Passen Titel und Knöpfe nicht nebeneinander, rutschen die Knöpfe unter den Titel (vorher lag
+  „Vergleichsmiete eintragen“ über der Überschrift).
+- **Keine React-Meldung „Encountered a script tag …“ auf „Nicht gefunden“.** Ursache: Bricht eine Seite mit
+  `notFound()` vor dem ersten Senden ab, schickt Next.js nur eine Fehlerhülle und React baut die Seite im Browser auf;
+  das Farbschema-Skript im Kopf wäre dort nie gelaufen (auf solchen Seiten fehlte auch das dunkle Schema). Das Skript
+  ist jetzt eine Client-Komponente: im Server-HTML unverändert (mit Nonce, ohne Aufblitzen), im Browser ein
+  Datenblock, und ein Layout-Effekt setzt das Schema vor dem ersten Zeichnen. CSP unverändert.
+
+### Verbessert
+
+- **Buchungen:** Beim Anlegen steht das Datum auf heute. Bei „Miete“ und „Nebenkosten-Vorauszahlung“ an einer Einheit
+  ist das am Buchungsdatum einzige laufende Mietverhältnis vorbelegt (änderbar). Entspricht eine „Miete“ genau
+  Kaltmiete plus Vorauszahlung, weist der Dialog darauf hin, Miete und Vorauszahlung getrennt zu buchen.
+- **Mietverhältnis:** Knopf „Zahlung erfassen“ (Buchungsdialog mit Einheit, Mietverhältnis, Kategorie „Miete“ und der
+  Kaltmiete); im Dialog „Nebenkostenabrechnung anlegen“ steht die Laufzeit.
+- **Leere Einheit:** Im Überblick „Jetzt vermieten“ und „Selbst genutzt eintragen“. Der Reiter heißt kurz
+  „Vermietung“ (vorher „Mietverhältnisse und Nutzung“, am Handy abgeschnitten).
+- **Seitenleiste:** Suche fest oben, Einstellungen und Hilfe fest unten; nur die Gruppen dazwischen scrollen, mit
+  Verlauf und „Weitere Einträge“, solange unten etwas verborgen ist. „Eingang“ steht immer im Menü (Zähler nur bei
+  Inhalt); der leere Eingang erklärt, wie etwas hineinkommt und dass nach 30 Tagen entfernt wird.
+- **Wohnobjekt im Bestand:** Kaufrechner, Vorschläge, Besichtigung und Unterlagen erscheinen als Reiter nur, wenn es
+  dazu Inhalt gibt (z. B. aus der Zeit als Kandidat); „Zustand“ bleibt, die Adressen bleiben erreichbar (Unterlagen im
+  Bestand nur mit Inhalt). Neue Dienstfunktion `kaufInhaltAmObjekt`.
+- **Wohnobjekt anlegen:** „Eigentümergemeinschaft (WEG)“ als bewusste Auswahl ohne Vorgabe; bei gleichem Namen wie
+  ein vorhandenes Objekt ein Hinweis, erneutes „Anlegen“ legt trotzdem an. Das Bundesland steht in den Stammdaten.
+- **Eingeschränkte Person:** Hinweis auf der Übersicht „Sie sehen Ihre eigenen und die für Sie freigegebenen
+  Objekte“, einmal wegklickbar (localStorage; Datenschutzerklärung ergänzt, Fassung 11).
+- **Begriff:** „Anteil Vermieter“ (CO2-Kosten) überall statt teils „Anteil Eigentümer“.
+- **PDF für die Bank:** Nach dem Erzeugen bietet die Dokumentseite „PDF öffnen“ an.
+- **Vergleich der Kaufkandidaten:** kein ★ mehr beim Eigenkapital; stehen Vermietung und Eigennutzung nebeneinander,
+  weist ein Hinweis darauf hin, dass die Kennzahlen nicht vergleichbar sind; die Nutzung steht in jedem Kopf.
+- **Filter am Handy:** Auf Finanzen, Einheiten, Mieter, Verträge, Aufgaben und Postfach sind die Filter in Handybreite
+  eingeklappt („Filter (2 aktiv)“), die Ergebnisse kommen zuerst.
+
 ## 0.2.47 – 22.12.2026
 
 ### Neu

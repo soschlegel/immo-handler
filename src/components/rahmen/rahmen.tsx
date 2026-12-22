@@ -112,7 +112,7 @@ function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: numbe
             tabIndex={-1}
             aria-hidden
             onClick={() => bereich.current?.scrollBy({ top: 160, behavior: "smooth" })}
-            className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-rand bg-flaeche px-2.5 py-0.5 text-xs text-gedaempft shadow-karte hover:text-text"
+            className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-rand bg-flaeche px-2.5 py-0.5 text-xs text-gedaempft shadow-karte hover:text-text"
           >
             <ChevronDown className="size-3.5" aria-hidden />
             Weitere Einträge

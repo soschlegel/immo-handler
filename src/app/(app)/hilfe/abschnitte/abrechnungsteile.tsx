@@ -55,8 +55,11 @@ export const Abrechnungsteile: HilfeAbschnitt = {
         <strong>Grundsteuer:</strong> Ist für die Wohnung unter Finanzen die
         Grundsteuer des Abrechnungsjahres erfasst, bietet eine
         Nebenkostenabrechnung sie als Posten an („Grundsteuer JJJJ: … – als
-        Posten übernehmen“). Übernommen wird erst auf Knopfdruck, als
-        umlagefähiger Posten „Grundsteuer“; umfasst der Abrechnungszeitraum
+        Posten übernehmen“). Übernommen wird erst nach einer Rückfrage mit dem
+        Betrag, als umlagefähiger Posten „Grundsteuer“. Steht schon ein von Hand
+        angelegter Posten mit „Grundsteuer“ in der Bezeichnung darin, wird er
+        stattdessen verknüpft („Vorhandenen Posten mit der Grundsteuer
+        verknüpfen“), damit sie nicht doppelt zählt; umfasst der Abrechnungszeitraum
         nicht das ganze Jahr, wird taggenau anteilig gerechnet (z. B. 184/365
         Tage, im Schaltjahr /366). Ändert sich später die Grundsteuer, zeigt
         die Abrechnung „Aktualisieren“. Die Grundsteuer zählt zu den

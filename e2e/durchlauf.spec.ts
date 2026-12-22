@@ -56,6 +56,8 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
 
   await page.goto("/wohnobjekte");
   await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
+  // Paket „schnell“: WEG ohne Vorgabe – bewusst wählen
+  await feld(page.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("ja");
   await dialogAbschicken(
     page,
     "Wohnobjekt anlegen",
@@ -71,7 +73,7 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: wohnungName })).toBeVisible();
   wohnungPfad = new URL(page.url()).pathname;
 
-  await page.getByRole("tab", { name: "Mietverhältnisse" }).click();
+  await page.getByRole("tab", { name: "Vermietung" }).click();
   // Der Reiter steht in der Adresse (Links und „Zurück“ landen dort).
   await expect(page).toHaveURL(/[?&]reiter=mietverhaeltnisse/);
   await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
@@ -88,6 +90,57 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
   await page.getByRole("link", { name: mieterName }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: mieterName })).toBeVisible();
   mietverhaeltnisPfad = new URL(page.url()).pathname;
+});
+
+test("Zahlung am Mietverhältnis erfassen (vorbelegt, Hinweis bei Warmmiete); Grundsteuer mit vorhandenem Posten verknüpfen statt verdoppeln", async ({ page }) => {
+  await alsAdmin(page);
+
+  // „Zahlung erfassen“: Einheit, Mietverhältnis, Kategorie „Miete“ und Kaltmiete sind vorbelegt.
+  await page.goto(mietverhaeltnisPfad);
+  await page.getByRole("button", { name: "Zahlung erfassen" }).click();
+  const zahlung = page.getByRole("dialog", { name: "Zahlung erfassen" });
+  await expect(feld(zahlung, "Kategorie")).toHaveValue("MIETE");
+  await expect(feld(zahlung, "Betrag")).toHaveValue("820,00");
+  await expect(feld(zahlung, "Mietverhältnis")).not.toHaveValue("");
+  await expect(feld(zahlung, "Datum")).not.toHaveValue("");
+  // Warmmiete (820 + 160) in einer Buchung: nur ein Hinweis
+  await feld(zahlung, "Betrag").fill("980");
+  await expect(zahlung.getByText(/Das ist die Warmmiete/)).toBeVisible();
+  await feld(zahlung, "Betrag").fill("820");
+  await expect(zahlung.getByText(/Das ist die Warmmiete/)).toHaveCount(0);
+  await feld(zahlung, "Datum").fill("2025-04-01");
+  await zahlung.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(zahlung).toBeHidden();
+  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await expect(page.getByRole("row").filter({ hasText: "820,00" }).filter({ hasText: "Miete" }).first()).toBeVisible();
+
+  // Grundsteuer 2025 erfassen, Nebenkostenabrechnung 2025 mit einem von Hand angelegten Posten „Grundsteuer“
+  await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
+  await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: "2025", Jahresbetrag: "240" }, "Anlegen");
+  await expect(page.getByRole("dialog", { name: "Grundsteuer anlegen" })).toBeHidden();
+  await page.goto(mietverhaeltnisPfad);
+  await page.getByRole("button", { name: "Nebenkostenabrechnung anlegen" }).first().click();
+  const nk = page.getByRole("dialog", { name: "Nebenkostenabrechnung anlegen" });
+  // Vorschlag: das letzte abgeschlossene Jahr, in dem das Mietverhältnis lief (Beginn 01.03.2025)
+  await expect(feld(nk, "Jahr")).toHaveValue("2025");
+  await nk.getByRole("button", { name: "Posten hinzufügen" }).click();
+  await feld(nk, "Bezeichnung").fill("Grundsteuer");
+  await feld(nk, "Betrag (€)").fill("200");
+  await nk.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(page).toHaveURL(/\/abrechnungen\//);
+
+  const hinweis = page.getByRole("region", { name: "Grundsteuer" });
+  await expect(hinweis.getByRole("button", { name: "Als Posten übernehmen" })).toHaveCount(0);
+  await hinweis.getByRole("button", { name: "Vorhandenen Posten mit der Grundsteuer verknüpfen" }).click();
+  const rueckfrage = page.getByRole("dialog", { name: "Posten mit der Grundsteuer verknüpfen?" });
+  await expect(rueckfrage.getByText(/ändert sich von 200,00 € auf 240,00 €/)).toBeVisible();
+  await rueckfrage.getByRole("button", { name: "Verknüpfen", exact: true }).click();
+  await expect(rueckfrage).toBeHidden();
+  await expect(page.getByRole("region", { name: "Grundsteuer" })).toHaveCount(0);
+  // genau ein Posten „Grundsteuer“, Betrag aus der Grundsteuer (Zeitraum ganzes Jahr: 240 €)
+  const posten = page.getByRole("row").filter({ hasText: "Grundsteuer" });
+  await expect(posten).toHaveCount(1);
+  await expect(posten).toContainText("240,00");
 });
 
 test("Admin lädt ein Dokument hoch und gibt es für den Mieter frei", async ({ page }) => {

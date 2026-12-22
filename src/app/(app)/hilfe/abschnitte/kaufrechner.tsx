@@ -31,7 +31,8 @@ export const Kaufrechner: HilfeAbschnitt = {
         </li>
         <li>
           <strong>Kaufrechner:</strong> Reiter am Wohnobjekt – auch für Objekte im Bestand, z. B. für eine
-          Anschlussfinanzierung (die Kaltmiete wird dann aus den laufenden Mietverhältnissen vorbelegt). Links bzw. oben
+          Anschlussfinanzierung (die Kaltmiete wird dann aus den laufenden Mietverhältnissen vorbelegt). Im Bestand
+          erscheinen Kaufrechner, Vorschläge, Besichtigung und Unterlagen als Reiter nur, wenn es dazu schon etwas gibt. Links bzw. oben
           die Annahmen, rechts bzw. unten das Ergebnis; es rechnet beim Tippen mit, gespeichert wird mit „Speichern“.
           Mehrere Szenarien je Objekt, kopierbar; das <strong>Hauptszenario</strong> erscheint in der Liste und im
           Vergleich.
@@ -65,7 +66,9 @@ export const Kaufrechner: HilfeAbschnitt = {
         </li>
         <li>
           <strong>Vergleich:</strong> die Hauptszenarien aller Kandidaten (oder alle Szenarien eines Objekts)
-          nebeneinander; der beste Wert je Zeile ist mit ★ markiert. Am Handy zum Wischen.
+          nebeneinander; der beste Wert je Zeile ist mit ★ markiert (beim Eigenkapital nicht – weniger ist dort nicht
+          einfach besser). Stehen Vermietung und Eigennutzung nebeneinander, weist ein Hinweis darauf hin, dass die
+          Kennzahlen nicht vergleichbar sind. Am Handy zum Wischen.
         </li>
         <li>
           <strong>Gekauft – in den Bestand übernehmen:</strong> nur Administratoren bzw. wer das Objekt ändern darf, nur in

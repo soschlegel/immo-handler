@@ -16,7 +16,8 @@ export const Kurzanleitung: HilfeAbschnitt = {
       </p>
       <p>
         Links in der Seitenleiste finden Sie alle Bereiche, gruppiert nach Bestand (Wohnobjekte, Hausverwaltungen),
-        Vorgänge (Aufgaben, Verträge), Geld (Abrechnungen, Finanzen) und Ablage (Postfach, Eingang, Suche).
+        Vorgänge (Aufgaben, Verträge), Geld (Abrechnungen, Finanzen) und Ablage (Postfach, Eingang). Die Suche steht
+        fest oben, Einstellungen und Hilfe fest unten; ist der Bildschirm niedrig, scrollt die Leiste dazwischen für sich.
       </p>
       <p>
         Lange Beschreibungen und Notizen in Listen (Buchungen, Dokumente, Abrechnungsposten, Aufgaben, Verträge,

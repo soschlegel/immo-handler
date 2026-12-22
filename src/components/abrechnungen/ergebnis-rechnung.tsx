@@ -11,21 +11,18 @@ export function ErgebnisRechnung({
   co2AnteilVermieterCent,
   vorauszahlungenCent,
   ergebnisCent,
-  vermieter = "Vermieter",
 }: {
   umlagefaehigCent: number | null;
   co2AnteilVermieterCent: number | null;
   vorauszahlungenCent: number | null;
   ergebnisCent: number | null;
-  /** Bezeichnung des Vermieters in der Zeile zum CO2-Anteil („Eigentümer“ in der Verwaltung). */
-  vermieter?: string;
 }) {
   if (umlagefaehigCent === null || vorauszahlungenCent === null) return null;
   const berechnet = ergebnisVorschlag("NEBENKOSTEN", { gesamtCent: null, umlagefaehigCent, vorauszahlungenCent, co2AnteilVermieterCent });
   const zeilen: [string, string, number][] = [
     ["", "Umlagefähige Kosten", umlagefaehigCent],
     ...(co2AnteilVermieterCent !== null && co2AnteilVermieterCent !== 0
-      ? ([["−", `Anteil ${vermieter} an den CO2-Kosten`, co2AnteilVermieterCent]] as [string, string, number][])
+      ? ([["−", "Anteil Vermieter an den CO2-Kosten", co2AnteilVermieterCent]] as [string, string, number][])
       : []),
     ["−", "Vorauszahlungen", vorauszahlungenCent],
   ];

@@ -19,7 +19,7 @@ export async function legeWohnobjektAnAktion(vorher: AktionsErgebnis, daten: For
   if (name && !bestaetigt) {
     const vorhanden = await fuehreAus((akteur) => listeWohnobjekte(akteur, "alle"));
     if (vorhanden.ok && vorhanden.wert.some((o) => o.name.trim().toLowerCase() === name.toLowerCase())) {
-      return { status: "fehler", meldung: "Hinweis zum Namen", feldFehler: { name: gleicherName(name) } };
+      return { status: "fehler", meldung: "Bitte prüfen: Den Namen gibt es schon (kein Fehler, nur ein Hinweis).", feldFehler: { name: gleicherName(name) } };
     }
   }
   const a = await fuehreAus((akteur) => legeWohnobjektAn(akteur, formularDaten(daten)));
