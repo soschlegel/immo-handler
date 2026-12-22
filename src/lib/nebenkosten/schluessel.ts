@@ -106,6 +106,6 @@ export function anteilText(schluessel: Umlageschluessel, b: Bruch | null): strin
       return `${zahl(b.zaehler, 0)}/${zahl(b.nenner, 0)}`;
     case "HAUSVERWALTUNG":
     case "DIREKT":
-      return b.zaehler === b.nenner ? "ganz" : `${zahl(b.zaehler, 0)}/${zahl(b.nenner, 0)}`;
+      return b.zaehler === b.nenner ? "" : `${zahl(b.zaehler, 0)}/${zahl(b.nenner, 0)}`;
   }
 }

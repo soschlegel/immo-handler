@@ -15,6 +15,8 @@ export interface PostenVorschlag {
   /** § 35a EStG als Vorschlag der KI (Paket „Häuser“); null = keine Angabe */
   steuerermaessigung?: "HAUSHALTSNAHE_DIENSTLEISTUNG" | "HANDWERKERLEISTUNG" | null;
   lohnanteilCent?: number | null;
+  /** Kostenart nach § 2 BetrKV als Vorschlag der KI (Paket „nebenkosten“); null = keine Angabe */
+  kostenart?: number | null;
 }
 
 export interface AbrechnungsVorschlag {
@@ -85,6 +87,7 @@ export function kiErgebnisZuVorschlag(e: KiErgebnis): AbrechnungsVorschlag {
       umlagefaehig: p.umlagefaehig ?? false,
       schluessel: p.schluessel?.trim().slice(0, 100) || null,
       ...steuerAngaben(p.steuerermaessigung ?? null, euroZuCent(p.lohnanteil ?? null), betragCent),
+      ...(p.umlagefaehig && p.kostenart ? { kostenart: p.kostenart } : {}),
     });
   }
   const co2KostenCent = euroZuCent(e.co2KostenGesamt);

@@ -79,6 +79,8 @@ export function leseKiAntwortNachsichtig(roh: unknown): KiErgebnis | null {
       schluessel: text("posten.schluessel", p.schluessel, KI_GRENZEN.schluessel),
       steuerermaessigung: wahl("posten.steuerermaessigung", STEUER, p.steuerermaessigung),
       lohnanteil: zahl("posten.lohnanteil", p.lohnanteil),
+      // Paket „nebenkosten“: nur übernehmen, wenn gültig (1–17); sonst keine Angabe
+      ...(p.kostenart !== undefined ? { kostenart: typeof p.kostenart === "number" && Number.isInteger(p.kostenart) && p.kostenart >= 1 && p.kostenart <= 17 ? p.kostenart : null } : {}),
     });
   }
   if (ohneBezeichnung > 0) weggelassen.push(`${ohneBezeichnung} Posten ohne Bezeichnung`);

@@ -62,6 +62,7 @@ import * as mietstufen from "./mietstufen";
 import * as hauskosten from "./hauskosten";
 import * as nebenkosten from "./nebenkosten";
 import * as nebenkostenFristen from "./nebenkosten-fristen";
+import * as nebenkostenPdf from "./nebenkosten-pdf";
 import * as nebenkostenStand from "./nebenkosten-stand";
 import * as nebenkostenVorauszahlung from "./nebenkosten-vorauszahlung";
 import * as mietkonto from "./mietkonto";
@@ -209,6 +210,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     // Paket „nebenkosten“
     ["erstelleNebenkostenabrechnung", (a) => nebenkosten.erstelleNebenkostenabrechnung(a, f.mv2.id, { jahr: "2023" })],
     ["holeNebenkostenStand", (a) => nebenkostenStand.holeNebenkostenStand(a, f.nebenkosten.id)],
+    ["erzeugeNebenkostenPdf", (a) => nebenkostenPdf.erzeugeNebenkostenPdf(a, f.nebenkosten.id, {})],
     ["uebernimmKosten", (a) => nebenkosten.uebernimmKosten(a, f.nebenkosten.id, 1, { buchungen: [{ id: f.bu.id, an: "on", kostenart: "13" }] })],
     ["aktualisiereNebenkosten", (a) => nebenkosten.aktualisiereNebenkosten(a, f.nebenkosten.id, 1)],
     ["setzeNebenkostenPosten", (a) => nebenkosten.setzeNebenkostenPosten(a, f.nebenkosten.id, 1, { bezeichnung: "X", kostenart: "13", umlageschluessel: "DIREKT", gesamtbetrag: "1" })],
@@ -629,6 +631,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "mietstufen.ts:legeStufeInTx": "Transaktionshilfe von legeMietstufeAn und uebernimmNeueVorauszahlung (geprüft)",
   "nebenkosten-stand.ts:kostenVorschlaege": "Ladehilfe von holeNebenkostenStand/uebernimmKosten nach der Bereichsprüfung",
   "hauskosten.ts:hauskostenAusFormular": "reine Umformung der Formulardaten",
+  "nebenkosten-pdf.ts:aufstellungAus": "reine Umformung eines bereits geprüft geladenen Stands",
   "api-keys.ts:legeApiKeyAn": "eigener Key ohne Ort; der Key erbt die Einschränkung (Test in sicht-positiv.db.test.ts)",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt den Akteur (Einschränkung aus der Einladung, Test sicht-positiv)",
   "api-keys.ts:akteurAusApiKeyId": "erzeugt den Akteur aus dem Key der Upload-Adresse (wie pruefeApiKey)",

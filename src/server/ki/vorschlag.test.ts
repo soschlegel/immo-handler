@@ -131,3 +131,18 @@ describe("leseKiErgebnis", () => {
     expect(leseKiErgebnis(null)).toBeNull();
   });
 });
+
+describe("Kostenart als Vorschlag (Paket „nebenkosten“)", () => {
+  it("nur bei umlagefähigen Posten und nur 1–17", () => {
+    const v = kiErgebnisZuVorschlag({
+      ...ergebnis,
+      posten: [
+        { bezeichnung: "Grundsteuer", betrag: 300, umlagefaehig: true, schluessel: null, kostenart: 1 },
+        { bezeichnung: "Verwaltung", betrag: 400, umlagefaehig: false, schluessel: null, kostenart: 17 },
+        { bezeichnung: "Wasser", betrag: 100, umlagefaehig: true, schluessel: null, kostenart: null },
+      ],
+    });
+    expect(v.posten.map((p) => p.kostenart)).toEqual([1, undefined, undefined]);
+    expect(leseKiErgebnis({ ...ergebnis, posten: [{ bezeichnung: "X", betrag: 1, umlagefaehig: true, schluessel: null, kostenart: 99 }] })?.posten[0].kostenart).toBeNull();
+  });
+});

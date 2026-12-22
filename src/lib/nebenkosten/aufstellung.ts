@@ -51,7 +51,8 @@ export function zeitText(aufteilung: Aufteilung | null, zeit: Bruch | null): str
       return `${zeit.zaehler}/${zeit.nenner} Tage`;
     case "GRADTAGE":
       // Gewichte sind Gradtag-Einheiten (`zeit.ts`), gespeichert ungekürzt.
-      return `Gradtage ${gradtagPromilleText(zeit.zaehler)}\u00a0‰ von ${gradtagPromilleText(zeit.nenner)}\u00a0‰`;
+      // „Promille“ ausgeschrieben: die Schrift der PDFs enthält das Zeichen ‰ nicht.
+      return `Gradtage ${gradtagPromilleText(zeit.zaehler)} von ${gradtagPromilleText(zeit.nenner)} Promille`;
     case "ZAEHLER":
       return `Zählerstände ${bruchProzentText(zeit)}`;
     case "GANZ":

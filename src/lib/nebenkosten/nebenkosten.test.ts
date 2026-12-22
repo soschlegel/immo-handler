@@ -361,7 +361,7 @@ describe("Kostenarten und Schlüssel", () => {
     expect(z.soGerechnet).toContain("60,00 m² von 200,00 m²");
     expect(z.soGerechnet).toContain("275/365 Tage");
     expect(z.soGerechnet).toMatch(/= 271,23\s€$/);
-    expect(zeitText("GRADTAGE", { zaehler: 550 * GRADTAG_EINHEITEN_JE_PROMILLE, nenner: GRADTAG_EINHEITEN_JAHR })).toBe("Gradtage 550,0\u00a0‰ von 1.000,0\u00a0‰");
+    expect(zeitText("GRADTAGE", { zaehler: 550 * GRADTAG_EINHEITEN_JE_PROMILLE, nenner: GRADTAG_EINHEITEN_JAHR })).toBe("Gradtage 550,0 von 1.000,0 Promille");
     expect(
       aufstellung([
         { ...{ bezeichnung: "x", betragCent: 1, umlagefaehig: false, schluessel: "direkt" }, kostenart: null, umlageschluessel: null, gesamtbetragCent: null, anteil: null, aufteilung: null, zeit: null, aufteilungVermerk: null },

@@ -62,6 +62,7 @@ import * as mietstufen from "./mietstufen";
 import * as hauskosten from "./hauskosten";
 import * as nebenkosten from "./nebenkosten";
 import * as nebenkostenFristen from "./nebenkosten-fristen";
+import * as nebenkostenPdf from "./nebenkosten-pdf";
 import * as nebenkostenStand from "./nebenkosten-stand";
 import * as nebenkostenVorauszahlung from "./nebenkosten-vorauszahlung";
 import * as mietkonto from "./mietkonto";
@@ -217,6 +218,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       // Paket „nebenkosten“
       ["erstelleNebenkostenabrechnung", (a) => nebenkosten.erstelleNebenkostenabrechnung(a, b.mvA.id, { jahr: "2024" })],
       ["holeNebenkostenStand", (a) => nebenkostenStand.holeNebenkostenStand(a, nk.id)],
+      ["erzeugeNebenkostenPdf", (a) => nebenkostenPdf.erzeugeNebenkostenPdf(a, nk.id, {})],
       ["uebernimmKosten", (a) => nebenkosten.uebernimmKosten(a, nk.id, 1, { buchungen: [] })],
       ["aktualisiereNebenkosten", (a) => nebenkosten.aktualisiereNebenkosten(a, nk.id, 1)],
       ["setzeNebenkostenPosten", (a) => nebenkosten.setzeNebenkostenPosten(a, nk.id, 1, { bezeichnung: "X", kostenart: "13", umlageschluessel: "DIREKT", gesamtbetrag: "1" })],
@@ -604,6 +606,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "mietstufen.ts:legeStufeInTx": "Transaktionshilfe von legeMietstufeAn und uebernimmNeueVorauszahlung (geprüft)",
   "nebenkosten-stand.ts:kostenVorschlaege": "Ladehilfe von holeNebenkostenStand/uebernimmKosten (geprüft)",
   "hauskosten.ts:hauskostenAusFormular": "reine Umformung der Formulardaten",
+  "nebenkosten-pdf.ts:aufstellungAus": "reine Umformung eines bereits geprüft geladenen Stands",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt erst den Akteur",
   "api-keys.ts:akteurAusApiKeyId": "Einlösen einer Upload-Adresse: erzeugt erst den Akteur aus dem Key der Anforderung",
   "upload-adressen.ts:loeseUploadAdresseEin":

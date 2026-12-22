@@ -28,7 +28,7 @@ export const VORAUSZAHLUNG_GRUNDLAGEN = ["SOLL", "GEZAHLT", "EIGEN"] as const;
 export type VorauszahlungGrundlage = (typeof VORAUSZAHLUNG_GRUNDLAGEN)[number];
 
 export const VORAUSZAHLUNG_GRUNDLAGE_TEXT: Record<VorauszahlungGrundlage, string> = {
-  SOLL: "laut Mietvereinbarung (Soll)",
+  SOLL: "Soll laut Mietvereinbarung",
   GEZAHLT: "tatsächlich gezahlt",
   EIGEN: "eigener Betrag",
 };
