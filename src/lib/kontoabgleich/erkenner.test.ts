@@ -146,6 +146,11 @@ describe("Darlehensrate", () => {
     expect(v.ziel.zinsCent).toBeUndefined();
     expect(v.gruende.map((g) => g.code)).toContain("summe_stimmt_nicht");
   });
+  it("erfasste Nummer mit Buchstaben im Zweck (DL-4471-0815) → sicher", () => {
+    const c = { ...ctx, darlehen: [{ id: "dl2", nummer: "DL44710815", ibans: ["h-bank"], nummernGemerkt: [], restschuldStand: null }] };
+    const v = erkenne(umsatz({ betragCent: -72000, zweck: "Darl-Leist. DL-4471-0815 Saldo: 131.931,40 Tilg.: 518,60 Zins/Entg: 201,40", ibanHash: "h-bank" }), c);
+    expect(v).toMatchObject({ art: "DARLEHEN", sicher: true, ziel: { darlehenId: "dl2", vertragsnummer: "DL44710815" } });
+  });
   it("unbekannte IBAN → Vorschlag (Darlehen über die Nummer)", () => {
     const v = erkenne(umsatz({ betragCent: -38665, zweck: RATE, ibanHash: "h-neu" }), ctx);
     expect(v).toMatchObject({ art: "DARLEHEN", sicher: false, ziel: { darlehenId: "dl1" } });

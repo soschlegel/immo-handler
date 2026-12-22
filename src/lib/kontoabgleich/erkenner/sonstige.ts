@@ -2,7 +2,8 @@
 //
 // Regeln:
 // - Darlehensrate (nur Ausgänge): Darlehensnummer, Tilgung und Zins aus dem Verwendungszweck (Muster in
-//   `../muster.ts`). Das Darlehen über die Nummer (erfasst oder gemerkt), sonst über eine gemerkte IBAN. Sicher, wenn
+//   `../muster.ts`). Das Darlehen über die Nummer (erfasst oder gemerkt; eine erfasste Nummer wie „DL-4471-0815“ zählt
+//   auch, wenn sie ohne Leer- und Satzzeichen im Zweck steht), sonst über eine gemerkte IBAN. Sicher, wenn
 //   die IBAN diesem Darlehen bestätigt zugeordnet ist, die Nummer (falls am Darlehen erfasst) passt und
 //   Tilgung + Zins genau den Betrag ergeben. Beispiel: Tilgung 116,48 € + Zins 270,17 € = 386,65 € → sicher.
 //   Stimmt die Summe nicht oder fehlt eine Angabe → Vorschlag.
@@ -20,12 +21,16 @@ import { nameNormal } from "../umsatz";
 export function erkenneDarlehen(u: ErkennUmsatz, ctx: Kontext): Vorschlag | null {
   if (u.betragCent >= 0 || !istDarlehensrate(u.zweck)) return null;
   const a = leseDarlehen(u.zweck);
-  const nummer = a.nummer ? schluesselNormal(a.nummer) : null;
+  // Nummer aus dem Muster; sonst eine erfasste Darlehensnummer (z. B. „DL-4471-0815“), die im Zweck vorkommt
+  const zweckSchluessel = schluesselNormal(u.zweck);
+  const genannt = a.nummer ? null : ctx.darlehen.find((d) => d.nummer && d.nummer.length >= 6 && zweckSchluessel.includes(d.nummer));
+  const nummer = a.nummer ? schluesselNormal(a.nummer) : (genannt?.nummer ?? null);
   const perNummer = nummer ? ctx.darlehen.filter((d) => d.nummer === nummer || d.nummernGemerkt.includes(nummer)) : [];
   const perIban = u.ibanHash ? ctx.darlehen.filter((d) => d.ibans.includes(u.ibanHash!)) : [];
   const d = perNummer.length === 1 ? perNummer[0] : perNummer.length === 0 && perIban.length === 1 ? perIban[0] : null;
   const gruende: Grund[] = [];
   gruende.push(d ? { code: "darlehen_nummer", wert: a.nummer ?? undefined } : { code: "darlehen_unbekannt", wert: a.nummer ?? undefined });
+  // (Nummer aus den Stammdaten erkannt: kein Wert aus dem Zweck nötig)
   const betrag = -u.betragCent;
   const vollstaendig = a.tilgungCent !== null && a.zinsCent !== null;
   const summeOk = vollstaendig && a.tilgungCent! + a.zinsCent! === betrag;

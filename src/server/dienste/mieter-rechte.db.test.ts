@@ -592,6 +592,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeKontoZuordnungAn", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "HAUSGELD", wohnungId: b.wohnungA.id, schluessel: "2" })],
       ["loescheKontoZuordnung", (a) => kontoabgleichZuordnungen.loescheKontoZuordnung(a, kZuordnung.id)],
       ["listeKontoRegeln", (a) => kontoabgleichZuordnungen.listeKontoRegeln(a)],
+      ["legeKontoRegelAn", (a) => kontoabgleichZuordnungen.legeKontoRegelAn(a, { art: "STICHWORT", wert: "Habenzins" })],
       ["loescheKontoRegel", (a) => kontoabgleichZuordnungen.loescheKontoRegel(a, kRegel.id)],
     ];
     return { m, aufrufe };

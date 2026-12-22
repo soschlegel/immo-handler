@@ -1,0 +1,13 @@
+Buchungsdatum;Wertstellungsdatum;Empfaenger;Verwendungszweck;Buchungstext;Betrag;IBAN;BIC;Kategorie;Konto;Umbuchung;Notiz;Schlagworte;SteuerKategorie;ParentKategorie;AbweichenderEmpfaenger;Splitbuchung;Auswertungsdatum
+02.12.2026;02.12.2026;Erika Mustermann;Miete + Nebenkosten;;1030,00;DE02700100800030876808;;Nebenkosten;DE02500105170137075030;;;;;Wohnen;;false;02.12.2026
+01.12.2026;01.12.2026;Aylin Demir;Miete Lindenallee 12 WE 2;;1250,00;DE02120300000000202051;;Nebenkosten;DE02500105170137075030;;;;;Wohnen;;false;01.12.2026
+30.11.2026;30.11.2026;Musterbank AG;Rechnung                           Darl-Leist. DL-4471-0815 01.11.2026-  30.11.20 Saldo: 131.931,40 Tilg.: 518,60 Zins/Entg: 201,40;;-720,00;DE02300209000106531065;;Sonstige Finanzierung;DE02500105170137075030;;;;;Sonstige Ausgaben;Musterbank AG;false;30.11.2026
+30.11.2026;30.11.2026;Musterbank AG;Habenzins;;3,12;;;Sonstige Einnahmen;DE02500105170137075030;;;;;Sonstige Einnahmen;;false;30.11.2026
+30.11.2026;30.11.2026;Musterbank AG;Abgeltungsteuer;;-0,78;;;Steuern;DE02500105170137075030;;;;;Sonstige Ausgaben;;false;30.11.2026
+24.11.2026;24.11.2026;Beispiel Baumarkt;Kartenzahlung Beispiel Baumarkt;;-45,90;;;Einkaeufe;DE02500105170137075030;;;;;Sonstige Ausgaben;;false;24.11.2026
+20.11.2026;20.11.2026;Paul Zahler;Musterstr. 5 Whg 1;;660,00;DE02200505501015871393;;Nebenkosten;DE02500105170137075030;;;;;Wohnen;;false;20.11.2026
+16.11.2026;16.11.2026;Stadtkasse Musterstadt;22/123/45678/Grundsteuer Rate 2026;;-78,10;DE02370502990000684712;;Grundsteuer (Eigengenutzte);DE02500105170137075030;;;;;Wohnen;;false;16.11.2026
+15.11.2026;15.11.2026;Hausverwaltung Nordlicht GmbH;33.40000001-11.26 Hausgeld 240,00 Ruecklage 70,00 2 TEILBETRAEGE;;-310,00;DE02100500000054540402;;Wohnen;DE02500105170137075030;;;;;Wohnen;;false;15.11.2026
+05.11.2026;05.11.2026;Lena Probst;Kaution Lindenallee 12 WE 3;;192,00;;;Sonstige Einnahmen;DE02500105170137075030;;;;;Sonstige Einnahmen;;false;05.11.2026
+03.11.2026;03.11.2026;Hausverwaltung Nordlicht GmbH;33.40000001-Sonderumlage - Fassade Sonderumlage;;-1250,00;DE02100500000054540402;;Renovierung & Reparaturen;DE02500105170137075030;;;;;Wohnen;;false;03.11.2026
+11.08.2026;11.08.2026;Hausverwaltung Nordlicht GmbH;33.40000001-WEG Abrechnung 2025 Abrechnungsergebnis;;84,20;DE02100500000054540402;;Sonstige Einnahmen;DE02500105170137075030;;;;;Sonstige Einnahmen;;false;11.08.2026

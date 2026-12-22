@@ -1,0 +1,104 @@
+// Felder der Dialoge im Kontoabgleich (Paket „konto“). Keine Client-Datei: Server-Komponenten bauen damit die
+// Formulare.
+
+import type { FeldDefinition } from "@/components/formular/typen";
+import type { AuswahlOption } from "@/components/ui/auswahl";
+import { BUCHUNGS_KATEGORIEN, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
+
+export const MERKEN_FELD: FeldDefinition = {
+  name: "merken",
+  beschriftung: "Zuordnung merken",
+  typ: "schalter",
+  hinweis: "IBAN bzw. Vertragsnummer oder Kassenzeichen merken – gleichartige Umsätze bucht die App künftig ohne Rückfrage.",
+  breit: true,
+};
+
+export const ARTEN_ANDERS: AuswahlOption[] = [
+  { wert: "MIETE", text: "Mietzahlung (Monat für Monat)" },
+  { wert: "MIETE_MIT_NACHZAHLUNG", text: "Miete mit Nachzahlung" },
+  { wert: "NK_ABRECHNUNG", text: "Nebenkostenabrechnung (Nachzahlung/Erstattung)" },
+  { wert: "DARLEHEN", text: "Darlehensrate (Zins und Tilgung)" },
+  { wert: "HAUSGELD", text: "Hausgeld" },
+  { wert: "SONDERUMLAGE", text: "Sonderumlage" },
+  { wert: "WEG_ERGEBNIS", text: "Abrechnungsergebnis der Hausverwaltung" },
+  { wert: "GRUNDSTEUER", text: "Grundsteuer" },
+  { wert: "BUCHUNG", text: "Andere Buchung (Kategorie wählen)" },
+];
+
+const MIT_MV = ["MIETE", "MIETE_MIT_NACHZAHLUNG", "NK_ABRECHNUNG"];
+const MIT_ORT = ["HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "BUCHUNG"];
+
+export function andereZuordnungFelder(o: { mvs: AuswahlOption[]; darlehen: AuswahlOption[]; orte: AuswahlOption[]; art: string }): FeldDefinition[] {
+  return [
+    { name: "art", beschriftung: "Art", typ: "auswahl", optionen: ARTEN_ANDERS, pflicht: true, breit: true },
+    { name: "mietverhaeltnisId", beschriftung: "Mietverhältnis", typ: "auswahl", optionen: o.mvs, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: MIT_MV } },
+    { name: "nachzahlung", beschriftung: "davon Nachzahlung", typ: "euro", nurWenn: { feld: "art", werte: ["MIETE_MIT_NACHZAHLUNG"] }, hinweis: "Der Rest ist Miete." },
+    { name: "darlehenId", beschriftung: "Darlehen", typ: "auswahl", optionen: o.darlehen, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: ["DARLEHEN"] } },
+    { name: "zins", beschriftung: "Zins", typ: "euro", nurWenn: { feld: "art", werte: ["DARLEHEN"] } },
+    { name: "tilgung", beschriftung: "Tilgung", typ: "euro", nurWenn: { feld: "art", werte: ["DARLEHEN"] } },
+    { name: "ort", beschriftung: "Einheit bzw. Ort", typ: "auswahl", optionen: o.orte, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: MIT_ORT }, hinweis: "Hausgeld, Sonderumlage, Abrechnungsergebnis und Grundsteuer an einer Einheit." },
+    {
+      name: "kategorie",
+      beschriftung: "Kategorie",
+      typ: "auswahl",
+      optionen: BUCHUNGS_KATEGORIEN.map((k) => ({ wert: k, text: KATEGORIE_BEZEICHNUNG[k] })),
+      leer: "– bitte wählen –",
+      nurWenn: { feld: "art", werte: ["BUCHUNG", "SONDERUMLAGE"] },
+      hinweis: o.art === "SONDERUMLAGE" ? "Sonderumlage: Instandhaltung oder Hausgeld." : undefined,
+    },
+    MERKEN_FELD,
+  ];
+}
+
+export const UEBERGEHEN_FELDER: FeldDefinition[] = [
+  {
+    name: "regel",
+    beschriftung: "Als Regel merken",
+    typ: "auswahl",
+    leer: "Nein, nur diesen Umsatz",
+    optionen: [
+      { wert: "GEGENSEITE", text: "Diese Gegenseite nie mehr vorschlagen" },
+      { wert: "IBAN", text: "Diese IBAN nie mehr vorschlagen" },
+      { wert: "STICHWORT", text: "Stichwort im Verwendungszweck" },
+    ],
+    breit: true,
+  },
+  { name: "stichwort", beschriftung: "Stichwort", platzhalter: "z. B. Habenzins", breit: true, nurWenn: { feld: "regel", werte: ["STICHWORT"] } },
+];
+
+export function hinterlegenFelder(ziele: AuswahlOption[]): FeldDefinition[] {
+  return [
+    {
+      name: "art",
+      beschriftung: "Art",
+      typ: "auswahl",
+      pflicht: true,
+      optionen: [
+        { wert: "MIETVERHAELTNIS", text: "IBAN eines Mieters bzw. Zahlers" },
+        { wert: "DARLEHEN", text: "IBAN eines Darlehens" },
+        { wert: "HAUSGELD", text: "Vertragsnummer der Hausverwaltung" },
+        { wert: "GRUNDSTEUER", text: "Kassenzeichen der Grundsteuer" },
+      ],
+      breit: true,
+    },
+    { name: "ziel", beschriftung: "Gehört zu", typ: "auswahl", optionen: ziele, leer: "– bitte wählen –", pflicht: true, breit: true, hinweis: "Mietverhältnis, Darlehen bzw. Einheit passend zur Art." },
+    { name: "iban", beschriftung: "IBAN", platzhalter: "DE…", hinweis: "Gespeichert wird nur ein Schlüssel, angezeigt Länderkennung und die letzten vier Stellen." },
+    { name: "schluessel", beschriftung: "Vertragsnummer bzw. Kassenzeichen", nurWenn: { feld: "art", werte: ["HAUSGELD", "GRUNDSTEUER"] } },
+    { name: "betrag", beschriftung: "Bisheriges Hausgeld", typ: "euro", nurWenn: { feld: "art", werte: ["HAUSGELD"] }, hinweis: "Hausgeld und Rücklage zusammen, wie überwiesen." },
+  ];
+}
+
+export const REGEL_FELDER: FeldDefinition[] = [
+  {
+    name: "art",
+    beschriftung: "Art",
+    typ: "auswahl",
+    pflicht: true,
+    optionen: [
+      { wert: "STICHWORT", text: "Stichwort im Verwendungszweck" },
+      { wert: "IBAN", text: "IBAN der Gegenseite" },
+    ],
+    breit: true,
+  },
+  { name: "wert", beschriftung: "Stichwort bzw. IBAN", pflicht: true, breit: true, platzhalter: "z. B. Abgeltungsteuer" },
+];

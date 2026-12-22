@@ -1,0 +1,237 @@
+// Prüfliste des Kontoabgleichs (Paket „konto“): offene Umsätze als Karten (am Handy bedienbar), gruppiert nach Art
+// des Vorschlags, je Umsatz Vorschlag mit Begründung und die Aktionen „Buchen“, „Mit vorhandener Buchung
+// verknüpfen“, „Andere Zuordnung wählen“, „Nicht buchen“; je Gruppe gesammeltes Buchen. Server-Komponente.
+
+import { ArrowLeftRight } from "lucide-react";
+import Link from "next/link";
+import { FormularDialog } from "@/components/formular/formular-dialog";
+import type { AuswahlOption } from "@/components/ui/auswahl";
+import { Abzeichen } from "@/components/ui/abzeichen";
+import { Karte } from "@/components/ui/karte";
+import { Klapptext } from "@/components/ui/klapptext";
+import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { formatiereDatum } from "@/lib/datum";
+import { euroText } from "@/lib/geld";
+import { grundText } from "@/lib/kontoabgleich/texte";
+import { VORSCHLAG_ART_TEXT, type Vorschlag, type VorschlagArt } from "@/lib/kontoabgleich/typen";
+import type { ZielAnzeige } from "@/server/kontoabgleich/anzeige";
+import { bucheAktion, bucheAndersAktion, bucheGesammeltAktion, uebergeheAktion, verknuepfeAktion } from "@/app/(app)/kontoabgleich/aktionen";
+import { andereZuordnungFelder, MERKEN_FELD, UEBERGEHEN_FELDER } from "./felder";
+
+export interface PruefUmsatz {
+  id: string;
+  datum: Date;
+  betragCent: number;
+  gegenseite: string | null;
+  verwendungszweck: string | null;
+  ibanMaske: string | null;
+  vorschlag: Vorschlag;
+  ziele: ZielAnzeige;
+}
+
+/** Hat der Vorschlag alles, was das Buchen braucht? */
+export function buchbar(v: Vorschlag): boolean {
+  const z = v.ziel;
+  switch (v.art) {
+    case "MIETE":
+    case "NK_ABRECHNUNG":
+      return !!z.mietverhaeltnisId;
+    case "MIETE_MIT_NACHZAHLUNG":
+      return !!z.mietverhaeltnisId && z.mieteCent !== undefined && z.nachzahlungCent !== undefined;
+    case "DARLEHEN":
+      return !!z.darlehenId && z.zinsCent !== undefined && z.tilgungCent !== undefined;
+    case "HAUSGELD":
+    case "SONDERUMLAGE":
+    case "WEG_ERGEBNIS":
+    case "GRUNDSTEUER":
+      return !!z.wohnungId;
+    case "BUCHUNG":
+      return !!z.kategorie && (!!z.wohnungId || !!z.wohnobjektId);
+    default:
+      return false;
+  }
+}
+
+const REIHENFOLGE: VorschlagArt[] = ["MIETE", "MIETE_MIT_NACHZAHLUNG", "NK_ABRECHNUNG", "DARLEHEN", "HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "KAUTION", "BUCHUNG", "OHNE_BEZUG", "UNBEKANNT"];
+
+function zahlen(v: Vorschlag): string[] {
+  const z = v.ziel;
+  const e = (c: number | undefined) => (c === undefined ? "" : euroText(c));
+  const aus: string[] = [];
+  if (z.zinsCent !== undefined && z.tilgungCent !== undefined) aus.push(`Zins ${e(z.zinsCent)}, Tilgung ${e(z.tilgungCent)}`);
+  if (z.saldoCent !== undefined) aus.push(`neuer Saldo ${e(z.saldoCent)}`);
+  if (z.ruecklageCent !== undefined && v.art === "HAUSGELD") aus.push(`davon Rücklage ${e(z.ruecklageCent)} (vorläufige Zuführung)`);
+  if (z.mieteCent !== undefined && z.nachzahlungCent !== undefined) aus.push(`Miete ${e(z.mieteCent)} + Nachzahlung ${e(z.nachzahlungCent)}`);
+  return aus;
+}
+
+function ZielZeile({ ziele }: { ziele: ZielAnzeige }) {
+  const verweise = [ziele.mietverhaeltnis, ziele.darlehen, ziele.mietverhaeltnis ? undefined : ziele.wohnung, ziele.wohnobjekt, ziele.abrechnung].filter((x) => !!x);
+  if (verweise.length === 0) return <span className="text-gedaempft">Ziel noch nicht gewählt</span>;
+  return (
+    <>
+      {verweise.map((x, i) => (
+        <span key={x!.id}>
+          {i > 0 && " · "}
+          <Link href={x!.href} className="underline-offset-2 hover:underline">
+            {x!.text}
+          </Link>
+        </span>
+      ))}
+    </>
+  );
+}
+
+function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswahl; schreiben: boolean }) {
+  const v = u.vorschlag;
+  const eingang = u.betragCent > 0;
+  return (
+    <Karte className="p-4" data-umsatz={u.id}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <span className="text-sm text-gedaempft tabular-nums">{formatiereDatum(u.datum)}</span>
+          <span className="truncate font-medium">{u.gegenseite ?? "Angaben aus der Datei gelöscht"}</span>
+          {u.ibanMaske && <span className="text-xs text-gedaempft">IBAN {u.ibanMaske}</span>}
+        </div>
+        <span className={eingang ? "font-semibold text-erfolg tabular-nums" : "font-semibold tabular-nums"}>{euroText(u.betragCent)}</span>
+      </div>
+      {u.verwendungszweck && <Klapptext text={u.verwendungszweck} className="mt-1 text-sm text-gedaempft" />}
+      <div className="mt-3 rounded-lg bg-flaeche-2 px-3 py-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <Abzeichen ton={v.art === "UNBEKANNT" || v.art === "OHNE_BEZUG" ? "neutral" : v.art === "KAUTION" ? "warnung" : "akzent"}>{VORSCHLAG_ART_TEXT[v.art]}</Abzeichen>
+          <ZielZeile ziele={u.ziele} />
+        </div>
+        {zahlen(v).length > 0 && <p className="mt-1 tabular-nums">{zahlen(v).join(" · ")}</p>}
+        {u.ziele.vorhandene.length > 0 && (
+          <p className="mt-1">
+            Vorhandene Buchung:{" "}
+            {u.ziele.vorhandene.map((b, i) => (
+              <span key={b.id}>
+                {i > 0 && ", "}
+                <Link href={b.href} className="underline-offset-2 hover:underline">
+                  {formatiereDatum(b.datum)} {b.text} {euroText(b.betragCent)}
+                </Link>
+              </span>
+            ))}
+          </p>
+        )}
+        {v.gruende.length > 0 && (
+          <ul className="mt-1 list-disc pl-5 text-xs text-gedaempft">
+            {v.gruende.map((g, i) => (
+              <li key={i}>{grundText(g)}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {schreiben && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {u.ziele.vorhandene.length > 0 && (
+            <FormularDialog
+              knopf="Mit vorhandener Buchung verknüpfen"
+              knopfVariante="primaer"
+              titel="Mit vorhandener Buchung verknüpfen"
+              beschreibung="Der Umsatz gilt als erledigt; es wird nichts neu gebucht."
+              aktion={verknuepfeAktion}
+              felder={[MERKEN_FELD]}
+              werte={{ merken: "ja" }}
+              versteckt={{ id: u.id }}
+              absenden="Verknüpfen"
+              rueckmeldung={false}
+            />
+          )}
+          {buchbar(v) && (
+            <FormularDialog
+              knopf="Buchen"
+              knopfVariante={u.ziele.vorhandene.length > 0 ? "sekundaer" : "primaer"}
+              titel={`${VORSCHLAG_ART_TEXT[v.art]} buchen`}
+              beschreibung={u.ziele.vorhandene.length > 0 ? "Achtung: Es gibt schon eine passende Buchung – Buchen legt eine weitere an." : "Bucht den Umsatz wie vorgeschlagen."}
+              aktion={bucheAktion}
+              felder={[MERKEN_FELD]}
+              werte={{ merken: "ja" }}
+              versteckt={{ id: u.id }}
+              absenden="Buchen"
+            />
+          )}
+          {v.art !== "KAUTION" && (
+            <FormularDialog
+              knopf="Andere Zuordnung wählen"
+              titel="Andere Zuordnung wählen"
+              beschreibung={`${formatiereDatum(u.datum)} · ${euroText(u.betragCent)}`}
+              aktion={bucheAndersAktion}
+              felder={andereZuordnungFelder({ ...auswahl, art: v.art })}
+              werte={{
+                art: v.art === "UNBEKANNT" || v.art === "OHNE_BEZUG" ? "BUCHUNG" : v.art,
+                mietverhaeltnisId: v.ziel.mietverhaeltnisId ?? "",
+                darlehenId: v.ziel.darlehenId ?? "",
+                ort: v.ziel.wohnungId ? `wohnung:${v.ziel.wohnungId}` : v.ziel.wohnobjektId ? `wohnobjekt:${v.ziel.wohnobjektId}` : "",
+                kategorie: v.ziel.kategorie ?? "",
+                zins: v.ziel.zinsCent !== undefined ? (v.ziel.zinsCent / 100).toFixed(2).replace(".", ",") : "",
+                tilgung: v.ziel.tilgungCent !== undefined ? (v.ziel.tilgungCent / 100).toFixed(2).replace(".", ",") : "",
+                nachzahlung: v.ziel.nachzahlungCent !== undefined ? (v.ziel.nachzahlungCent / 100).toFixed(2).replace(".", ",") : "",
+                merken: "ja",
+              }}
+              versteckt={{ id: u.id }}
+              absenden="Buchen"
+            />
+          )}
+          <FormularDialog
+            knopf="Nicht buchen"
+            knopfVariante="geist"
+            titel="Nicht buchen"
+            beschreibung="Für Umsätze ohne Bezug zur Vermietung (z. B. Zinsen der Bank, private Zahlungen). Gespeichert bleibt nur ein Fingerabdruck."
+            aktion={uebergeheAktion}
+            felder={UEBERGEHEN_FELDER}
+            versteckt={{ id: u.id }}
+            absenden="Nicht buchen"
+            rueckmeldung={false}
+          />
+        </div>
+      )}
+    </Karte>
+  );
+}
+
+export interface Auswahl {
+  mvs: AuswahlOption[];
+  darlehen: AuswahlOption[];
+  orte: AuswahlOption[];
+}
+
+export function Pruefliste({ umsaetze, auswahl, schreiben }: { umsaetze: PruefUmsatz[]; auswahl: Auswahl; schreiben: boolean }) {
+  if (umsaetze.length === 0) {
+    return <LeererZustand icon={ArrowLeftRight} kompakt titel="Nichts zu prüfen." text="Neue Umsätze kommen mit dem nächsten Kontoauszug." />;
+  }
+  const gruppen = REIHENFOLGE.map((art) => ({ art, liste: umsaetze.filter((u) => u.vorschlag.art === art) })).filter((g) => g.liste.length > 0);
+  return (
+    <div className="flex flex-col gap-6">
+      {gruppen.map((g) => {
+        const sammel = g.liste.filter((u) => buchbar(u.vorschlag) && u.ziele.vorhandene.length === 0);
+        return (
+          <section key={g.art} aria-labelledby={`gruppe-${g.art}`} className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 id={`gruppe-${g.art}`} className="text-sm font-semibold">
+                {VORSCHLAG_ART_TEXT[g.art]} ({g.liste.length})
+              </h3>
+              {schreiben && sammel.length > 1 && (
+                <FormularDialog
+                  knopf={`Alle ${sammel.length} buchen`}
+                  titel={`${sammel.length} Vorschläge „${VORSCHLAG_ART_TEXT[g.art]}“ buchen`}
+                  beschreibung="Bucht jeden dieser Vorschläge wie angezeigt (ohne die mit vorhandener Buchung)."
+                  aktion={bucheGesammeltAktion}
+                  felder={[MERKEN_FELD]}
+                  werte={{ merken: "ja" }}
+                  versteckt={{ ids: sammel.map((u) => u.id).join(",") }}
+                  absenden="Buchen"
+                  rueckmeldung={false}
+                />
+              )}
+            </div>
+            {g.liste.map((u) => (
+              <UmsatzKarte key={u.id} u={u} auswahl={auswahl} schreiben={schreiben} />
+            ))}
+          </section>
+        );
+      })}
+    </div>
+  );
+}

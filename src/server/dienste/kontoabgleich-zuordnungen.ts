@@ -12,10 +12,11 @@ import type { Akteur } from "@/server/access/regeln";
 import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
+import { zieleFuer } from "@/server/kontoabgleich/anzeige";
 import { ibanHash, maskiereIban } from "@/server/kontoabgleich/schluessel";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { pruefe } from "./gemeinsam";
-import { optText } from "./schemata";
+import { euroOpt, optText } from "./schemata";
 
 const ZUORDNUNG_UNBEKANNT = "Diese Zuordnung gibt es nicht.";
 const REGEL_UNBEKANNT = "Diese Regel gibt es nicht.";
@@ -39,7 +40,21 @@ export async function listeKontoZuordnungen(akteur: Akteur, blatt?: Blatt) {
   verlangeLesen(akteur);
   const where = undBereich({}, objektOderWohnungBedingung(await ladeSicht(akteur)));
   await zaehleFuerBlatt(blatt, () => db.kontoZuordnung.count({ where }));
-  return db.kontoZuordnung.findMany({ where, select: ZUORDNUNG_FELDER, orderBy: [{ art: "asc" }, { erstelltAm: "asc" }, { id: "asc" }], ...blattAbfrage(blatt) });
+  const liste = await db.kontoZuordnung.findMany({ where, select: ZUORDNUNG_FELDER, orderBy: [{ art: "asc" }, { erstelltAm: "asc" }, { id: "asc" }], ...blattAbfrage(blatt) });
+  // Anzeige des Ziels (nur im Bereich) über dieselbe Hilfe wie die Prüfliste
+  const anzeige = await zieleFuer(
+    akteur,
+    liste.map((z) => ({
+      art: "UNBEKANNT" as const,
+      sicher: false,
+      gruende: [],
+      ziel: { mietverhaeltnisId: z.mietverhaeltnisId ?? undefined, darlehenId: z.darlehenId ?? undefined, wohnungId: z.mietverhaeltnisId || z.darlehenId ? undefined : (z.wohnungId ?? undefined) },
+    })),
+  );
+  return liste.map((z, i) => {
+    const a = anzeige[i].ziele;
+    return { ...z, ziel: a.mietverhaeltnis ?? a.darlehen ?? a.wohnung ?? null };
+  });
 }
 
 export async function loescheKontoZuordnung(akteur: Akteur, id: string) {
@@ -61,6 +76,8 @@ export const zuordnungHinterlegenSchema = z.object({
   mietverhaeltnisId: optText(50),
   darlehenId: optText(50),
   wohnungId: optText(50),
+  /** Hausgeld: bisheriger Betrag (Hausgeld + Rücklage) – dann bucht schon der erste Import sicher */
+  betrag: euroOpt(),
 });
 
 /**
@@ -112,12 +129,39 @@ export async function legeKontoZuordnungAn(akteur: Akteur, eingabe: unknown) {
         schluessel,
         ...ort,
         ...ziel,
+        betragCent: e.art === "HAUSGELD" ? e.betrag : null,
         erstelltVon: akteur.nutzer.id,
       },
       select: ZUORDNUNG_FELDER,
     });
     await auditEintrag(tx, akteur, "anlegen", "KontoZuordnung", z.id, { art: z.art, ...(z.wohnungId ? { wohnungId: z.wohnungId } : { wohnobjektId: z.wohnobjektId }), ...(z.ibanMaske ? { iban: z.ibanMaske } : {}) });
     return z;
+  });
+}
+
+export const regelSchema = z.object({
+  art: z.enum(["IBAN", "STICHWORT"], { error: "Bitte IBAN oder Stichwort wählen." }),
+  wert: optText(60),
+});
+
+/** Regel „nicht buchen“ von Hand: IBAN (gespeichert als Schlüssel) oder Stichwort im Verwendungszweck. */
+export async function legeKontoRegelAn(akteur: Akteur, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  const e = pruefe(regelSchema, eingabe);
+  const wert = e.wert?.trim() ?? "";
+  let daten: { art: "IBAN" | "STICHWORT"; wertHash: string | null; stichwort: string | null; anzeige: string };
+  if (e.art === "IBAN") {
+    const r = leseIban(wert);
+    if (!r.ok) throw new EingabeFehler({ wert: r.meldung });
+    daten = { art: "IBAN", wertHash: ibanHash(r.iban), stichwort: null, anzeige: `IBAN ${maskiereIban(r.iban)}` };
+  } else {
+    if (wert.replace(/[^\p{L}\p{N}]/gu, "").length < 3) throw new EingabeFehler({ wert: "Das Stichwort braucht mindestens drei Buchstaben oder Ziffern." });
+    daten = { art: "STICHWORT", wertHash: null, stichwort: wert, anzeige: `Stichwort „${wert}“` };
+  }
+  return db.$transaction(async (tx) => {
+    const r = await tx.kontoRegel.create({ data: { nutzerId: akteur.nutzer.id, ...daten }, select: { id: true, art: true, anzeige: true, erstelltAm: true } });
+    await auditEintrag(tx, akteur, "anlegen", "KontoRegel", r.id, { art: r.art });
+    return r;
   });
 }
 

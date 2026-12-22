@@ -406,7 +406,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
     nutzen: "Aus einem Kontoauszug (CSV der Bank) bucht die App Mieten, Darlehensraten, Hausgeld und Grundsteuer und legt den Rest zur Prüfung vor.",
     finde: (d) =>
       d.kontoauszug && d.kontoauszug.importe === 0 && d.einheiten.length > 0
-        ? [einstellung("kontoauszug", "Finanzen › Kontoabgleich", "/finanzen/kontoabgleich")]
+        ? [einstellung("kontoauszug", "Geld › Kontoabgleich", "/kontoabgleich")]
         : [],
   },
 ];

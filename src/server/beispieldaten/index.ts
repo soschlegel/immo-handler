@@ -25,6 +25,7 @@ import { legeUebergabenAn, MIETERIN } from "./uebergaben";
 import { legeVorgaengeAn } from "./vorgaenge";
 import { legeMietkontoBeispieleAn } from "./mietkonto";
 import { legeNebenkostenBeispieleAn } from "./nebenkosten";
+import { legeKontoabgleichBeispieleAn } from "./kontoabgleich";
 
 /** Seiten mit Beispielinhalt (Ids der angelegten Datensätze) und die Anmeldung der Beispiel-Mieterin. */
 export interface BeispielStand {
@@ -103,6 +104,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeAnlageVBeispieleAn(a, new Date().getFullYear());
     await legeHinweisBeispieleAn(a);
     await legeErinnerungsBeispieleAn(a);
+    await legeKontoabgleichBeispieleAn(a);
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
@@ -123,5 +125,6 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeHinweisBeispieleAn(a);
   await arbeiteJobsAb();
   await legeErinnerungsBeispieleAn(a);
+  await legeKontoabgleichBeispieleAn(a);
   return leseStand(true);
 }

@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Building2,
   Calculator,
   ClipboardCheck,
@@ -67,6 +68,7 @@ export const NAVIGATION: NavGruppe[] = [
     eintraege: [
       { href: "/abrechnungen", titel: "Abrechnungen", icon: Receipt },
       { href: "/finanzen", titel: "Finanzen", icon: Wallet },
+      { href: "/kontoabgleich", titel: "Kontoabgleich", icon: ArrowLeftRight },
       { href: "/belege", titel: "Belege", icon: FolderArchive },
     ],
   },
