@@ -189,6 +189,49 @@ export async function aendereWohnobjekt(akteur: Akteur, id: string, baseVersion:
   });
 }
 
+/** Arten, die beim Löschen eines Wohnobjekts per Cascade mitgehen (Einzahl, Mehrzahl). */
+const MITGELOESCHT = {
+  szenarien: ["Szenario im Kaufrechner", "Szenarien im Kaufrechner"],
+  besichtigungen: ["Besichtigung", "Besichtigungen"],
+  bauteilZustaende: ["Bauteil-Zustand", "Bauteil-Zustände"],
+  unterlagen: ["Unterlage", "Unterlagen"],
+  unterlagenHinweise: ["Hinweis zu den Unterlagen", "Hinweise zu den Unterlagen"],
+  auslesevorschlaege: ["Vorschlag aus Dokumenten", "Vorschläge aus Dokumenten"],
+  eigentumsanteile: ["Eigentumsanteil", "Eigentumsanteile"],
+  freigaben: ["Freigabe für eine Person", "Freigaben für Personen"],
+} as const;
+
+/** Je Art „3 Szenarien“ usw., nur Arten mit Einträgen; dazu Energieausweis und Vermieterangaben (je höchstens einer). */
+async function zaehleMitgeloescht(tx: Tx | typeof db, id: string): Promise<string[] | null> {
+  const w = await tx.wohnobjekt.findUnique({
+    where: { id },
+    select: {
+      _count: { select: Object.fromEntries(Object.keys(MITGELOESCHT).map((k) => [k, true])) as Record<keyof typeof MITGELOESCHT, true> },
+      energieausweis: { select: { id: true } },
+      vermieterangaben: { select: { id: true } },
+    },
+  });
+  if (!w) return null;
+  const zeilen = (Object.keys(MITGELOESCHT) as (keyof typeof MITGELOESCHT)[]).flatMap((k) => {
+    const n = w._count[k];
+    return n > 0 ? [`${n} ${MITGELOESCHT[k][n === 1 ? 0 : 1]}`] : [];
+  });
+  if (w.energieausweis) zeilen.push("Energieausweis-Angaben");
+  if (w.vermieterangaben) zeilen.push("Vermieterangaben für Mietverträge");
+  return zeilen;
+}
+
+/**
+ * Was beim Löschen des Wohnobjekts mitgelöscht wird (für die Rückfrage), je Art mit Anzahl; leer, wenn nichts.
+ * Nur für Administratoren wie das Löschen selbst (sie sehen alle Einträge, die Zahlen verraten nichts Fremdes).
+ */
+export async function mitgeloeschtMitWohnobjekt(akteur: Akteur, id: string): Promise<string[]> {
+  verlangeVerwalten(akteur);
+  const zeilen = await zaehleMitgeloescht(db, id);
+  if (!zeilen) throw new NichtGefundenFehler(UNBEKANNT);
+  return zeilen;
+}
+
 export async function loescheWohnobjekt(akteur: Akteur, id: string) {
   verlangeVerwalten(akteur);
   await db.$transaction(async (tx) => {
@@ -224,7 +267,12 @@ export async function loescheWohnobjekt(akteur: Akteur, id: string) {
       [w._count.vertraege, "Vertrag", "Verträge"],
       [w._count.zaehler, "Zähler", "Zähler"],
     ]);
+    // Was per Cascade mitgeht, steht im AuditLog (Zahlen je Art).
+    const mitgeloescht = (await zaehleMitgeloescht(tx, id)) ?? [];
     await tx.wohnobjekt.delete({ where: { id } });
-    await auditEintrag(tx, akteur, "loeschen", "Wohnobjekt", id, { name: w.name });
+    await auditEintrag(tx, akteur, "loeschen", "Wohnobjekt", id, {
+      name: w.name,
+      ...(mitgeloescht.length > 0 ? { mitgeloescht: mitgeloescht.join(", ") } : {}),
+    });
   });
 }

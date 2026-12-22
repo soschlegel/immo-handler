@@ -34,6 +34,7 @@ import * as belege from "./belege";
 import * as buchungen from "./buchungen";
 import * as darlehen from "./darlehen";
 import * as dokumente from "./dokumente";
+import * as dokumentVerweise from "./dokument-verweise";
 import * as dokumentVorschau from "./dokument-vorschau";
 import * as eigentum from "./eigentum";
 import * as eigentuemer from "./eigentuemer";
@@ -156,6 +157,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeWohnobjektAn", (a) => wohnobjekte.legeWohnobjektAn(a, { name: "X", strasse: "X", plz: "1", ort: "X" })],
       ["aendereWohnobjekt", (a) => wohnobjekte.aendereWohnobjekt(a, b.objekt.id, 1, { name: "X" })],
       ["loescheWohnobjekt", (a) => wohnobjekte.loescheWohnobjekt(a, b.objekt.id)],
+      ["mitgeloeschtMitWohnobjekt", (a) => wohnobjekte.mitgeloeschtMitWohnobjekt(a, b.objekt.id)],
       ["listeWohnungen", (a) => wohnungen.listeWohnungen(a)],
       ["listeWohnungenMitMietern", (a) => wohnungen.listeWohnungenMitMietern(a)],
       ["holeWohnung", (a) => wohnungen.holeWohnung(a, b.wohnungA.id)],
@@ -185,6 +187,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeDokumentAn", (a) => dokumente.legeDokumentAn(a, { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id }, datei)],
       ["aendereDokument", (a) => dokumente.aendereDokument(a, "x", 1, { titel: "x", kategorie: "SONSTIGES" })],
       ["loescheDokument", (a) => dokumente.loescheDokument(a, "x")],
+      ["belegVerweiseAufDokument", (a) => dokumentVerweise.belegVerweiseAufDokument(a, "x")],
       ["ladeDokumentDatei", (a) => dokumente.ladeDokumentDatei(a, "x")],
       ["ladeDokumentVorschau", (a) => dokumentVorschau.ladeDokumentVorschau(a, "x")],
       ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, "x")],
@@ -366,6 +369,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeEigentuemerAn", (a) => eigentuemer.legeEigentuemerAn(a, { name: "X", anschrift: "X" })],
       ["aendereEigentuemer", (a) => eigentuemer.aendereEigentuemer(a, eig.id, 1, { name: "X", anschrift: "X" })],
       ["loescheEigentuemer", (a) => eigentuemer.loescheEigentuemer(a, eig.id)],
+      ["zugaengeZumEigentuemer", (a) => eigentuemer.zugaengeZumEigentuemer(a, eig.id)],
       ["eigentuemerFilter", (a) => eigentum.eigentuemerFilter(a, eig.id)],
       ["holeEigentumAmOrt", (a) => eigentum.holeEigentumAmOrt(a, { wohnobjektId: b.objekt.id })],
       ["setzeEigentumsanteile", (a) => eigentum.setzeEigentumsanteile(a, { wohnobjektId: b.objekt.id }, "", [{ eigentuemerId: eig.id, anteil: "100" }])],
@@ -535,6 +539,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "dokumente.ts:erzeugeDokument": "Transaktionshilfe der geprüften Dienste (legeDokumentAn, Eingang, E-Mail)",
   "dokumente.ts:raeumeDateiAuf": "Aufräumen verwaister Dateien, kein Akteur",
   "dokumente.ts:loescheDokumentInTx": "Transaktionshilfe von loescheDokument (bereits geprüft)",
+  "dokument-verweise.ts:belegVerweisText": "reine Textbildung aus bereits geprüften Zahlen",
   "dokumente.ts:legeEmailAnhangAb": "nur aus ordneEmailZu bzw. dem E-Mail-Abruf des Workers",
   "eingang.ts:darfEingang": "reine Rechte-Abfrage für die Navigation",
   "eingang.ts:zaehleEingang": "liefert für Unberechtigte null statt 403 (Zähler in der Navigation)",
