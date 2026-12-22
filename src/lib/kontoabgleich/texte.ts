@@ -1,0 +1,109 @@
+// Texte des Kontoabgleichs (Paket „konto“): Begründungen aus festen Codes und kurze, bereinigte Beschreibungen für
+// Buchungen. Buchungen bekommen keine Freitexte aus der Datei – nur diese Beschreibungen.
+
+import { euroText } from "@/lib/geld";
+import { monatText } from "@/lib/mietkonto/stufen";
+import type { Grund, VorschlagArt } from "./typen";
+
+const e = (c: number | undefined) => (c === undefined ? "" : euroText(Math.abs(c)));
+
+export function grundText(g: Grund): string {
+  switch (g.code) {
+    case "iban_bekannt":
+      return "IBAN ist bekannt (gemerkte Zuordnung).";
+    case "iban_unbekannt":
+      return "IBAN ist noch keiner Zuordnung bestätigt.";
+    case "iban_abgelaufen":
+      return "IBAN gehörte zu einem beendeten Mietverhältnis.";
+    case "betrag_passt":
+      return `Betrag ${e(g.cent)} passt.`;
+    case "betrag_weicht_ab":
+      return g.cent2 === undefined ? `Betrag ${e(g.cent)} passt nicht.` : `Betrag ${e(g.cent)} weicht ab (erwartet ${e(g.cent2)}).`;
+    case "name_passt":
+      return "Name der Gegenseite passt zu einem Mieter.";
+    case "warmmiete_passt":
+      return `Betrag ${e(g.cent)} entspricht der Warmmiete eines Mietverhältnisses.`;
+    case "mehrere_kandidaten":
+      return "Mehrere Mietverhältnisse kommen in Frage – bitte wählen.";
+    case "nachzahlung_im_zweck":
+      return "Verwendungszweck nennt Miete und Nebenkostenabrechnung – bitte die Aufteilung prüfen.";
+    case "nachzahlung_offen":
+      return `Rest ${e(g.cent)} entspricht der offenen Nachzahlung${g.jahr ? ` der Abrechnung ${g.jahr}` : ""}.`;
+    case "abrechnung_passt":
+      return `Betrag passt zum offenen Ergebnis der Abrechnung ${g.jahr ?? ""} (${e(g.cent)}).`.replace("  ", " ");
+    case "abrechnung_fehlt":
+      return `Keine versendete Abrechnung${g.jahr ? ` ${g.jahr}` : ""} mit genau diesem offenen Ergebnis.`;
+    case "darlehen_nummer":
+      return `Darlehen über die Nummer${g.wert ? ` ${g.wert}` : ""} erkannt.`;
+    case "darlehen_unbekannt":
+      return `Darlehen${g.wert ? ` mit Nummer ${g.wert}` : ""} nicht gefunden – bitte wählen.`;
+    case "summe_passt":
+      return `Summe der Angaben im Verwendungszweck ergibt den Betrag ${e(g.cent)}.`;
+    case "summe_stimmt_nicht":
+      return `Summe laut Verwendungszweck ${e(g.cent)} ergibt nicht den Betrag ${e(g.cent2)}.`;
+    case "angaben_fehlen":
+      return "Beträge bzw. Nummer im Verwendungszweck nicht vollständig lesbar.";
+    case "vertrag_bekannt":
+      return `Vertragsnummer ${g.wert ?? ""} ist einer Einheit zugeordnet.`;
+    case "vertrag_unbekannt":
+      return `Vertragsnummer ${g.wert ?? ""} ist noch keiner Einheit zugeordnet – bitte wählen.`;
+    case "hausgeld_neu":
+      return `Hausgeld ${e(g.cent)} weicht vom bisher bestätigten ${e(g.cent2)} ab (neuer Wirtschaftsplan?).`;
+    case "sonderumlage":
+      return "Sonderumlage der Gemeinschaft – nie automatisch gebucht.";
+    case "sonderumlage_steuer":
+      return "Steuerlich hängt die Einordnung vom Zweck ab (Erhaltung, Modernisierung, Zuführung zur Rücklage).";
+    case "weg_ergebnis":
+      return `Abrechnungsergebnis${g.jahr ? ` ${g.jahr}` : ""}: ${(g.cent ?? 0) > 0 ? "Erstattung" : "Nachzahlung"} Hausgeld – bitte mit der Hausgeld-Abrechnung abgleichen.`;
+    case "grundsteuer_kassenzeichen":
+      return `Kassenzeichen ${g.wert ?? ""} ist einer Einheit zugeordnet.`;
+    case "grundsteuer_unbekannt":
+      return `Kassenzeichen ${g.wert ?? ""} ist noch keiner Einheit zugeordnet – bitte wählen.`;
+    case "grundsteuer_fehlt":
+      return `Für ${g.jahr} ist an der Einheit keine Grundsteuer erfasst.`;
+    case "kaution":
+      return "Kaution – bitte am Mietverhältnis eintragen. Wird hier nicht gebucht.";
+    case "bankzins":
+      return "Zinsen, Steuern oder Entgelte der Bank gehören nicht zur Vermietung.";
+    case "kein_treffer":
+      return "Kein passender Vorschlag.";
+    case "vorhandene_buchung":
+      return "Es gibt schon eine passende Buchung (gleicher Ort, gleicher Betrag, Datum ± 3 Tage) – verknüpfen statt neu buchen.";
+    case "zurueckgenommen":
+      return "Automatische Buchung zurückgenommen.";
+    case "inhalt_geloescht":
+      return "Angaben aus der Datei nach 90 Tagen gelöscht.";
+    case "hinweis_kategorie":
+      return "Hinweis der Banking-App (unzuverlässig).";
+  }
+}
+
+const mm = (monat: string | undefined) => (monat ? `${monat.slice(5, 7)}/${monat.slice(0, 4)}` : "");
+
+/** Kurze Beschreibung einer Buchung aus dem Kontoabgleich (ohne Freitext der Datei). */
+export function buchungsText(art: VorschlagArt, p: { datum: Date; monat?: string; jahr?: number; betragCent: number; teil?: "zins" | "tilgung" | "miete" | "nachzahlung" }): string {
+  const monat = p.monat && /^\d{4}-\d{2}$/.test(p.monat) ? p.monat : `${p.datum.getUTCFullYear()}-${String(p.datum.getUTCMonth() + 1).padStart(2, "0")}`;
+  const mieteMonat = monatText(Number(monat.slice(0, 4)), Number(monat.slice(5, 7)) - 1);
+  switch (art) {
+    case "MIETE":
+      return `Miete ${mieteMonat} (Kontoabgleich)`;
+    case "MIETE_MIT_NACHZAHLUNG":
+      return p.teil === "nachzahlung"
+        ? `Nachzahlung Nebenkostenabrechnung${p.jahr ? ` ${p.jahr}` : ""} (Kontoabgleich)`
+        : `Miete ${mieteMonat} (Kontoabgleich)`;
+    case "NK_ABRECHNUNG":
+      return `${p.betragCent > 0 ? "Nachzahlung" : "Erstattung"} Nebenkostenabrechnung${p.jahr ? ` ${p.jahr}` : ""} (Kontoabgleich)`;
+    case "DARLEHEN":
+      return `Darlehensrate ${mm(monat)}${p.teil === "zins" ? " – Zins" : p.teil === "tilgung" ? " – Tilgung" : ""} (Kontoabgleich)`;
+    case "HAUSGELD":
+      return `Hausgeld ${mm(monat)} (Kontoabgleich)`;
+    case "SONDERUMLAGE":
+      return "Sonderumlage (Kontoabgleich)";
+    case "WEG_ERGEBNIS":
+      return `Hausgeld-Abrechnung${p.jahr ? ` ${p.jahr}` : ""} – ${p.betragCent > 0 ? "Erstattung" : "Nachzahlung"} (Kontoabgleich)`;
+    case "GRUNDSTEUER":
+      return `Grundsteuer ${p.jahr ?? p.datum.getUTCFullYear()} (Kontoabgleich)`;
+    default:
+      return "Buchung aus dem Kontoabgleich";
+  }
+}

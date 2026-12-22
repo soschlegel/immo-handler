@@ -1,0 +1,182 @@
+// Typen des Kontoabgleichs (Paket „konto“): was die Erkenner bekommen (Umsatz mit Schlüsseln, Kontext aus den
+// Stammdaten im Bereich der Person) und was sie liefern (Vorschlag mit Begründung). Gespeichert wird ein Vorschlag
+// nur mit Ids, Zahlen und festen Codes – Namen und Titel kommen beim Anzeigen aus den Verweisen.
+
+import type { BuchungsKategorie } from "@/lib/finanzen";
+import type { Laufzeit, Stufe } from "@/lib/mietkonto/stufen";
+import type { Anpassung } from "@/lib/mietkonto/forderungen";
+import type { Umsatz } from "./umsatz";
+
+/** Umsatz mit den Schlüsseln, die der Dienst (HMAC) bildet. */
+export interface ErkennUmsatz extends Umsatz {
+  ibanHash: string | null;
+}
+
+export interface KontextMietverhaeltnis extends Laufzeit {
+  id: string;
+  wohnungId: string;
+  stufen: readonly Stufe[];
+  anpassungen: readonly Anpassung[];
+  /** offener Betrag der ältesten offenen Monatsforderung (null = nichts offen) */
+  aeltesteOffeneCent: number | null;
+  /** offene Ergebnisse versendeter Nebenkostenabrechnungen (positiv = Nachzahlung, negativ = Guthaben) */
+  offeneAbrechnungen: { id: string; jahr: number; offenCent: number }[];
+  /** gemerkte IBANs (Hash) mit „gültig bis“ */
+  ibans: { hash: string; gueltigBis: Date | null }[];
+  /** Mieternamen (Normalform `nameNormal`) – nur zum Vorschlagen, nie für sichere Treffer */
+  mieterNamen: string[];
+}
+
+export interface KontextDarlehen {
+  id: string;
+  /** Darlehensnummer nur Ziffern und Buchstaben (null = nicht erfasst) */
+  nummer: string | null;
+  ibans: string[];
+  /** gemerkte Darlehensnummern aus bestätigten Zuordnungen */
+  nummernGemerkt: string[];
+  restschuldStand: Date | null;
+}
+
+export interface KontextHausgeld {
+  /** Vertragsnummer der Hausverwaltung (Normalform) → Einheit */
+  vertragsnummer: string;
+  wohnungId: string;
+  ibanHash: string | null;
+  /** zuletzt bestätigtes Hausgeld (Hausgeld + Rücklage) */
+  betragCent: number | null;
+}
+
+export interface KontextGrundsteuer {
+  wohnungId: string;
+  jahr: number;
+  betragCent: number;
+  /** Aktenzeichen des Bescheids (Normalform) */
+  aktenzeichen: string | null;
+}
+
+export interface KontextGrundsteuerZuordnung {
+  kassenzeichen: string;
+  wohnungId: string;
+  ibanHash: string | null;
+}
+
+export interface Kontext {
+  mietverhaeltnisse: readonly KontextMietverhaeltnis[];
+  darlehen: readonly KontextDarlehen[];
+  hausgeld: readonly KontextHausgeld[];
+  grundsteuern: readonly KontextGrundsteuer[];
+  grundsteuerZuordnungen: readonly KontextGrundsteuerZuordnung[];
+}
+
+export const VORSCHLAG_ARTEN = [
+  "MIETE",
+  "NK_ABRECHNUNG",
+  "MIETE_MIT_NACHZAHLUNG",
+  "DARLEHEN",
+  "HAUSGELD",
+  "SONDERUMLAGE",
+  "WEG_ERGEBNIS",
+  "GRUNDSTEUER",
+  "KAUTION",
+  "OHNE_BEZUG",
+  "BUCHUNG",
+  "UNBEKANNT",
+] as const;
+export type VorschlagArt = (typeof VORSCHLAG_ARTEN)[number];
+
+export const VORSCHLAG_ART_TEXT: Record<VorschlagArt, string> = {
+  MIETE: "Mietzahlung",
+  NK_ABRECHNUNG: "Zahlung zur Nebenkostenabrechnung",
+  MIETE_MIT_NACHZAHLUNG: "Miete mit Nachzahlung",
+  DARLEHEN: "Darlehensrate",
+  HAUSGELD: "Hausgeld",
+  SONDERUMLAGE: "Sonderumlage",
+  WEG_ERGEBNIS: "Abrechnungsergebnis der Hausverwaltung",
+  GRUNDSTEUER: "Grundsteuer",
+  KAUTION: "Kaution",
+  OHNE_BEZUG: "Ohne Bezug zur Vermietung",
+  BUCHUNG: "Buchung",
+  UNBEKANNT: "Unbekannt",
+};
+
+/** Ziel eines Vorschlags (nur Ids und Zahlen). */
+export interface Ziel {
+  mietverhaeltnisId?: string;
+  darlehenId?: string;
+  wohnungId?: string;
+  wohnobjektId?: string;
+  abrechnungId?: string;
+  /** Darlehen: Zins, Tilgung, neuer Saldo laut Verwendungszweck */
+  zinsCent?: number;
+  tilgungCent?: number;
+  saldoCent?: number;
+  /** Hausgeld: Anteil Rücklage laut Verwendungszweck, Vertragsnummer (Normalform) */
+  ruecklageCent?: number;
+  hausgeldCent?: number;
+  vertragsnummer?: string;
+  /** Grundsteuer: Kassenzeichen (Normalform) */
+  kassenzeichen?: string;
+  /** Jahr (Abrechnung, Grundsteuer) bzw. Monat „JJJJ-MM“ (Hausgeld) */
+  jahr?: number;
+  monat?: string;
+  /** kombinierte Zahlung: Teil Miete und Teil Nachzahlung */
+  mieteCent?: number;
+  nachzahlungCent?: number;
+  /** freie Buchung: Kategorie */
+  kategorie?: BuchungsKategorie;
+}
+
+/** Begründung als fester Code mit Zahlen (Texte: `grundText`). */
+export interface Grund {
+  code: GrundCode;
+  cent?: number;
+  cent2?: number;
+  jahr?: number;
+  /** nur Werte aus dem Verwendungszweck (Vertragsnummer, Kassenzeichen, Darlehensnummer) */
+  wert?: string;
+}
+
+export type GrundCode =
+  | "iban_bekannt"
+  | "iban_unbekannt"
+  | "iban_abgelaufen"
+  | "betrag_passt"
+  | "betrag_weicht_ab"
+  | "name_passt"
+  | "warmmiete_passt"
+  | "mehrere_kandidaten"
+  | "nachzahlung_im_zweck"
+  | "nachzahlung_offen"
+  | "abrechnung_passt"
+  | "abrechnung_fehlt"
+  | "darlehen_nummer"
+  | "darlehen_unbekannt"
+  | "summe_passt"
+  | "summe_stimmt_nicht"
+  | "angaben_fehlen"
+  | "vertrag_bekannt"
+  | "vertrag_unbekannt"
+  | "hausgeld_neu"
+  | "sonderumlage"
+  | "sonderumlage_steuer"
+  | "weg_ergebnis"
+  | "grundsteuer_kassenzeichen"
+  | "grundsteuer_unbekannt"
+  | "grundsteuer_fehlt"
+  | "kaution"
+  | "bankzins"
+  | "kein_treffer"
+  | "vorhandene_buchung"
+  | "zurueckgenommen"
+  | "inhalt_geloescht"
+  | "hinweis_kategorie";
+
+export interface Vorschlag {
+  art: VorschlagArt;
+  /** sicherer Treffer: wird beim Einlesen ohne Rückfrage gebucht */
+  sicher: boolean;
+  ziel: Ziel;
+  gruende: Grund[];
+  /** vorhandene Buchungen, mit denen der Umsatz verknüpft werden kann */
+  vorhandene?: string[];
+}
