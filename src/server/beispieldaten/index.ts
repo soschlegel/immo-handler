@@ -17,6 +17,7 @@ import { legeBeispielEigentuemerAn } from "./eigentuemer";
 import { legeBeispielZugangAn } from "./zugang";
 import { legeExposeAn } from "./expose";
 import { legeFinanzenAn } from "./finanzen";
+import { legeAnlageVBeispieleAn } from "./steuer-anlage";
 import { legeHaeuserAn } from "./haeuser";
 import { beispieldatenErlaubt } from "./schranke";
 import { legeUebergabenAn, MIETERIN } from "./uebergaben";
@@ -98,6 +99,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeKauf3BeispieleAn(a);
     await legeMietkontoBeispieleAn(a);
     await legeNebenkostenBeispieleAn(a, new Date().getFullYear() - 1);
+    await legeAnlageVBeispieleAn(a, new Date().getFullYear());
     await legeErinnerungsBeispieleAn(a);
     return leseStand(false);
   }
@@ -115,6 +117,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeKauf3BeispieleAn(a);
   await legeMietkontoBeispieleAn(a);
   await legeNebenkostenBeispieleAn(a, new Date().getFullYear() - 1);
+  await legeAnlageVBeispieleAn(a, new Date().getFullYear());
   await arbeiteJobsAb();
   await legeErinnerungsBeispieleAn(a);
   return leseStand(true);
