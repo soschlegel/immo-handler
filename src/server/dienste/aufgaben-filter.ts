@@ -26,6 +26,8 @@ export interface AufgabenFilter {
   faellig?: FaelligFilter;
   seite?: number;
   proSeite?: number;
+  /** statt `seite`: ab diesem Eintrag (REST/MCP, Paket „pflege3“) */
+  offset?: number;
 }
 
 export function aufgabenBedingung(f: AufgabenFilter, heute: Date): Prisma.AufgabeWhereInput {

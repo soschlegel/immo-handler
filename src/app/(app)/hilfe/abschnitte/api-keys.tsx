@@ -42,7 +42,7 @@ export const ApiKeys: HilfeAbschnitt = {
         MCP-Werkzeug <code className="font-mono text-xs">suche</code> bereit.
       </p>
       <p>
-        <strong>Lange Listen</strong>: Dokumente und E-Mails kommen seitenweise (höchstens 200 je Seite) mit{" "}
+        <strong>Listen</strong> (jetzt alle, früher nur Dokumente und E-Mails) kommen seitenweise (höchstens 200 je Seite) mit{" "}
         <code className="font-mono text-xs">gesamt</code>, <code className="font-mono text-xs">weiter</code> und einem{" "}
         <code className="font-mono text-xs">hinweis</code>, wenn es mehr gibt; die nächste Seite holt{" "}
         <code className="font-mono text-xs">offset</code> (Wert aus <code className="font-mono text-xs">weiter</code>), die
@@ -50,8 +50,9 @@ export const ApiKeys: HilfeAbschnitt = {
         durchzublättern, lässt sich eingrenzen: Dokumente nach Ort, Kategorie, Zeitraum (<code className="font-mono text-xs">von</code>/
         <code className="font-mono text-xs">bis</code>), <code className="font-mono text-xs">ohneText</code>,{" "}
         <code className="font-mono text-xs">ausEmail</code> und <code className="font-mono text-xs">suche</code> im Titel; E-Mails
-        nach Ort, Zeitraum, Absender und Suchbegriff. Buchungen, Aufgaben und Verträge blättern wie bisher mit{" "}
-        <code className="font-mono text-xs">seite</code>.
+        nach Ort, Zeitraum, Absender und Suchbegriff. Buchungen, Aufgaben und Verträge verstehen zusätzlich wie bisher{" "}
+        <code className="font-mono text-xs">seite</code>. Der Text einer E-Mail kommt wie bei Dokumenten abschnittsweise (
+        <code className="font-mono text-xs">textAb</code>, <code className="font-mono text-xs">textLaenge</code>).
       </p>
       <p>
         <strong>Dokumente vom Assistenten zuordnen lassen</strong> (ab 0.2.22): Mit einem Schreib-Key kann ein

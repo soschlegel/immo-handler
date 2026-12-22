@@ -39,19 +39,22 @@ import {
 } from "./uebergabe-schemata";
 import { legeProtokollPdfAb, setzeProtokollPdf, type ProtokollPdf } from "./uebergabe-pdf";
 import { sperreZaehler } from "./zaehlerstaende";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 export { darfProtokollAufnehmen, MELDUNG_ABGESCHLOSSEN, MELDUNG_NUR_WEB } from "./uebergabe-gemeinsam";
 
 const MV_UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
 
 /** Protokolle eines Mietverhältnisses (Entwürfe und abgeschlossene), ohne Inhalte. */
-export async function listeUebergabeprotokolle(akteur: Akteur, mietverhaeltnisId: string) {
+export async function listeUebergabeprotokolle(akteur: Akteur, mietverhaeltnisId: string, blatt?: Blatt) {
   verlangeLesen(akteur);
   const mv = await db.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: { id: true } });
   if (!mv) throw new NichtGefundenFehler(MV_UNBEKANNT);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "lesen", MV_UNBEKANNT);
+  await zaehleFuerBlatt(blatt, () => db.uebergabeprotokoll.count({ where: { mietverhaeltnisId } }));
   const liste = await db.uebergabeprotokoll.findMany({
     where: { mietverhaeltnisId },
+    ...blattAbfrage(blatt),
     select: {
       id: true,
       mietverhaeltnisId: true,
@@ -64,7 +67,7 @@ export async function listeUebergabeprotokolle(akteur: Akteur, mietverhaeltnisId
       geaendertAm: true,
       _count: { select: { fotos: true, staende: true } },
     },
-    orderBy: [{ art: "asc" }, { status: "desc" }, { erstelltAm: "desc" }],
+    orderBy: [{ art: "asc" }, { status: "desc" }, { erstelltAm: "desc" }, { id: "asc" }],
   });
   const perKey = await perKeyEingetragen(liste.map((p) => p.id));
   return liste.map((p) => ({ ...p, perKey: perKey.get(p.id) ?? null }));

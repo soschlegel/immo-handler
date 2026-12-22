@@ -11,6 +11,7 @@ import { db } from "@/server/db";
 import { darlehenSchema } from "./finanz-schemata";
 import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Dieses Darlehen gibt es nicht.";
 
@@ -20,17 +21,20 @@ const MIT_ORT = {
 } as const;
 
 /** Darlehen, optional nur eines Orts (genau dieser Ort, ohne die Wohnungen eines Wohnobjekts); nach Bank. */
-export async function listeDarlehen(akteur: Akteur, filter: { ort?: FinanzOrt } = {}) {
+export async function listeDarlehen(akteur: Akteur, filter: { ort?: FinanzOrt } = {}, blatt?: Blatt) {
   verlangeLesen(akteur);
   if (filter.ort) {
     await pruefeFinanzOrt(db, filter.ort);
     await verlangeOrt(akteur, finanzOrtFelder(filter.ort), "lesen", filter.ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
   }
+  // Ohne Ort nur Bestand (Paket „kaufrechner“).
+  const where = undBereich(filter.ort ? finanzOrtFelder(filter.ort) : BESTAND_OBJEKT_ODER_WOHNUNG, objektOderWohnungBedingung(await ladeSicht(akteur)));
+  await zaehleFuerBlatt(blatt, () => db.darlehen.count({ where }));
   return db.darlehen.findMany({
-    // Ohne Ort nur Bestand (Paket „kaufrechner“).
-    where: undBereich(filter.ort ? finanzOrtFelder(filter.ort) : BESTAND_OBJEKT_ODER_WOHNUNG, objektOderWohnungBedingung(await ladeSicht(akteur))),
+    where,
     include: MIT_ORT,
-    orderBy: [{ bank: "asc" }, { erstelltAm: "asc" }],
+    orderBy: [{ bank: "asc" }, { erstelltAm: "asc" }, { id: "asc" }],
+    ...blattAbfrage(blatt),
   });
 }
 

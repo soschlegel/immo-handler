@@ -8,6 +8,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { db } from "@/server/db";
+import type { Blatt } from "./blatt";
 import { holeBestandSummen } from "./bestand-wirkung";
 import { listeUnterlagenlisten } from "./unterlagen";
 import { suchAdressen } from "@/server/gmail/adressen";
@@ -94,6 +95,18 @@ describe.skipIf(!hatTestDatenbank)("Kaufkandidaten bleiben aus den Auswertungen 
     expect((await listeBuchungen(viewer, { ort: { art: "wohnung", id: kandidat.wohnung.id } })).eintraege).toHaveLength(1);
     expect((await listeDarlehen(viewer)).map((d) => d.bank)).toEqual(["Bank Lindenhof"]);
     expect((await listeGrundsteuer(viewer)).map((g) => g.wohnungId)).toEqual([bestand.wohnung.id]);
+    // Seitenweise (REST/MCP, Paket „pflege3“): gezählt mit derselben Bedingung, Kandidaten zählen nicht mit.
+    for (const [name, lade] of [
+      ["Wohnungen", (bl: Blatt) => listeWohnungen(viewer, {}, bl)],
+      ["Mietverhältnisse", (bl: Blatt) => listeMietverhaeltnisse(viewer, {}, bl)],
+      ["Darlehen", (bl: Blatt) => listeDarlehen(viewer, {}, bl)],
+      ["Grundsteuer", (bl: Blatt) => listeGrundsteuer(viewer, {}, bl)],
+    ] as const) {
+      const blatt: Blatt = { offset: 0, anzahl: 1 };
+      const seite = await lade(blatt);
+      expect([name, blatt.gesamt, seite.length]).toEqual([name, 1, 1]);
+      expect(ohneFremde(json(seite))).toBe(true);
+    }
 
     // Steuer-Report und Jahresmappe
     const report = json(await ladeSteuerReport(admin, 2025));

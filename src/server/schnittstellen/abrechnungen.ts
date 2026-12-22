@@ -19,6 +19,7 @@ import { ABRECHNUNGS_ARTEN, ABRECHNUNGS_STATUS } from "@/server/dienste/dokument
 import type { Art, Filter } from "./arten";
 import { centZuText, ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
+import { seiteAusDienst } from "./seiten";
 
 // ---------------------------------------------------------------------------
 // Ausgabe
@@ -302,7 +303,8 @@ export const abrechnungen: Art = {
   ],
   anlegenFelder: ABRECHNUNG_ANLEGEN_FELDER,
   aendernFelder: ABRECHNUNG_FELDER,
-  liste: async (a, f) => (await listeAbrechnungen(a, filterAus(f))).map(abrechnungListeAus),
+  blaettern: true,
+  liste: (a, f) => seiteAusDienst(f, "Abrechnungen", (b) => listeAbrechnungen(a, filterAus(f), b), abrechnungListeAus),
   hole: async (a, id) => abrechnungDetailAus(await holeAbrechnung(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
@@ -320,15 +322,25 @@ export const abrechnungen: Art = {
     const { status, ...daten } = pruefeEingabe(ABRECHNUNG_FELDER, eingabe);
     const gespeichert = abrechnungDetailAus(await holeAbrechnung(a, id));
     let version: unknown = baseVersion;
+    let felderGespeichert = false;
     if (Object.keys(daten).length > 0 || status === undefined) {
       const { status: _ohne, ...felder } = ABRECHNUNG_FELDER;
       void _ohne;
       const alles = ergaenze(felder, gespeichert, daten);
       const neu = await mitAussenNamen(() => aendereAbrechnung(a, id, baseVersion, abrechnungZuDienst(alles)));
       version = neu.version;
+      felderGespeichert = true;
     }
     if (status !== undefined && status !== gespeichert.status) {
-      await mitAussenNamen(() => setzeAbrechnungsStatus(a, id, version, { status }));
+      try {
+        await mitAussenNamen(() => setzeAbrechnungsStatus(a, id, version, { status }));
+      } catch (fehler) {
+        // Zwei Schritte: Die Felder sind schon gespeichert – das muss die Meldung sagen, samt neuer Version.
+        if (felderGespeichert && fehler instanceof Error) {
+          fehler.message = `Felder gespeichert (neue version ${version}), Status nicht: ${fehler.message}`;
+        }
+        throw fehler;
+      }
     } else if (status !== undefined && Object.keys(daten).length === 0 && (await mitAussenNamen(async () => pruefeVersion(baseVersion))) !== gespeichert.version) {
       throw new KonfliktFehler();
     }

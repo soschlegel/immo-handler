@@ -33,7 +33,7 @@ async function hole(art: string, id: string, key: string | null) {
 async function aendere(art: string, id: string, key: string, body: unknown) {
   return einzel.PATCH(anfrage(`${art}/${id}`, key, { method: "PATCH", body: JSON.stringify(body) }), ctx({ art, id }));
 }
-const json = async (r: Response) => (await r.json()) as { daten: Record<string, unknown> & Record<string, unknown>[]; fehler?: string; felder?: Record<string, string> };
+const json = async (r: Response) => (await r.json()) as { daten: Record<string, unknown> & Record<string, unknown>[] & { eintraege: Record<string, unknown>[] }; fehler?: string; felder?: Record<string, string> };
 
 describe.skipIf(!hatTestDatenbank)("REST /api/v1 (Datenbank)", () => {
   const n = mitNutzern();
@@ -67,10 +67,10 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1 (Datenbank)", () => {
     expect(mv).toMatchObject({ beginn: "2020-01-01", ende: null, kaltmieteCent: 85000, aktuell: true });
 
     // Lesen und Filter
-    expect((await json(await holeListe("wohnungen", key, `?wohnobjekt=${objekt.id}`))).daten).toHaveLength(1);
-    expect((await json(await holeListe("wohnungen", key, "?wohnobjekt=unbekannt"))).daten).toHaveLength(0);
-    expect((await json(await holeListe("mietverhaeltnisse", key, `?wohnung=${wohnung.id}&aktuell=true`))).daten).toHaveLength(1);
-    expect((await json(await holeListe("mietverhaeltnisse", key, "?aktuell=false"))).daten).toHaveLength(0);
+    expect((await json(await holeListe("wohnungen", key, `?wohnobjekt=${objekt.id}`))).daten.eintraege).toHaveLength(1);
+    expect((await json(await holeListe("wohnungen", key, "?wohnobjekt=unbekannt"))).daten).toMatchObject({ eintraege: [], gesamt: 0, weiter: null });
+    expect((await json(await holeListe("mietverhaeltnisse", key, `?wohnung=${wohnung.id}&aktuell=true`))).daten.eintraege).toHaveLength(1);
+    expect((await json(await holeListe("mietverhaeltnisse", key, "?aktuell=false"))).daten.eintraege).toHaveLength(0);
     const objektDetail = (await json(await hole("wohnobjekte", objekt.id as string, key))).daten;
     expect((objektDetail.wohnungen as { aktuellesMietverhaeltnis: { kaltmieteCent: number } }[])[0].aktuellesMietverhaeltnis.kaltmieteCent).toBe(85000);
     const ue = (await json(await uebersicht.GET(anfrage("uebersicht", key), ctx({})))).daten;

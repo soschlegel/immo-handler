@@ -157,6 +157,40 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
 
   type Inhalt = { content: { type: string; text: string }[]; isError?: boolean };
 
+  it("REST: jede Liste blättert einheitlich (Paket „pflege3“); gesamt zählt nur Sichtbares, auch seitenweise", async () => {
+    const { b, key } = await aufbau();
+    const e = b.eigen;
+    const ohneBlaettern = ARTEN.filter((a) => !a.blaettern).map((a) => a.name);
+    expect(ohneBlaettern).toEqual([]);
+    const fehler: string[] = [];
+    const lies = async (pfad: string) => {
+      const r = await liste.GET(anfrage(pfad, key), ctx({ art: pfad.split("?")[0] }));
+      return { status: r.status, daten: r.status === 200 ? ((await r.json()) as { daten: Record<string, unknown> }).daten : null };
+    };
+    for (const art of ARTEN) {
+      const standard = art.name === "belege" ? "jahr=2024&" : "";
+      // Ohne Filter, sonst je Id-Filter mit eigenen Orten (Pflichtfilter wie bei Kontakten und Zählern).
+      const ids = art.filter.filter((x) => x.typ === "id").map((x) => x.name);
+      const abfragen = [`?${standard}`, ...ids.flatMap((name) => [e.o1.id, e.w1.id, e.mv1.id].map((id) => `?${standard}${name}=${id}&`))];
+      for (const q of abfragen) {
+        const ganz = await lies(`${art.name}${q}`);
+        if (ganz.status !== 200 || !ganz.daten) continue;
+        const d = ganz.daten;
+        if (!Array.isArray(d.eintraege) || typeof d.gesamt !== "number" || !("weiter" in d) || !("hinweis" in d)) {
+          fehler.push(`${art.name}${q}: Antwortform`);
+          continue;
+        }
+        if (d.weiter === null && d.gesamt !== d.eintraege.length) fehler.push(`${art.name}${q}: gesamt ${d.gesamt} ≠ ${d.eintraege.length}`);
+        const erste = await lies(`${art.name}${q}anzahl=1`);
+        const e1 = erste.daten as { eintraege: unknown[]; gesamt: number; weiter: number | null } | null;
+        if (!e1 || e1.gesamt !== d.gesamt || e1.eintraege.length > 1 || (d.gesamt > 1 && e1.weiter !== 1)) {
+          fehler.push(`${art.name}${q}anzahl=1: ${JSON.stringify(e1 && { gesamt: e1.gesamt, n: e1.eintraege.length, weiter: e1.weiter })}`);
+        }
+      }
+    }
+    expect(fehler).toEqual([]);
+  });
+
   it("MCP: jedes Werkzeug – Listen ohne Fremdes, get_/update_/create_ mit fremden Ids abgelehnt", async () => {
     const { b, key } = await aufbau();
     const f = b.fremd;

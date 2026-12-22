@@ -11,6 +11,7 @@ import { db } from "@/server/db";
 import { pruefeBelegung } from "./belegung";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { selbstnutzungSchema } from "./schemata";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Diesen Zeitraum der Selbstnutzung gibt es nicht.";
 
@@ -19,11 +20,14 @@ const MIT_EINHEIT = {
 } as const;
 
 /** Selbstnutzungen (optional einer Einheit), neueste zuerst. */
-export async function listeSelbstnutzungen(akteur: Akteur, filter: { wohnungId?: string } = {}) {
+export async function listeSelbstnutzungen(akteur: Akteur, filter: { wohnungId?: string } = {}, blatt?: Blatt) {
   verlangeLesen(akteur);
+  const where = undBereich(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}, anWohnungBedingung(await ladeSicht(akteur)));
+  await zaehleFuerBlatt(blatt, () => db.selbstnutzung.count({ where }));
   return db.selbstnutzung.findMany({
-    where: undBereich(filter.wohnungId ? { wohnungId: filter.wohnungId } : {}, anWohnungBedingung(await ladeSicht(akteur))),
-    orderBy: [{ beginn: "desc" }, { erstelltAm: "desc" }],
+    where,
+    orderBy: [{ beginn: "desc" }, { erstelltAm: "desc" }, { id: "asc" }],
+    ...blattAbfrage(blatt),
     include: MIT_EINHEIT,
   });
 }

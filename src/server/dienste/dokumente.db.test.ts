@@ -219,11 +219,11 @@ describe.skipIf(!hatTestDatenbank)("Dokumente (Datenbank)", () => {
       expect(d.kiFehler).toMatch(/401/);
     });
 
-    it("Antwort im falschen Format → FEHLER", async () => {
+    it("Antwort im falschen Format (Pflichtangabe art fehlt bzw. unbekannt) → FEHLER", async () => {
       const { wohnung } = await bestand();
       const dok = await legeDokumentAn(editor, { kategorie: "ABRECHNUNG", wohnungId: wohnung.id }, { name: "a.pdf", inhalt: pdf });
       await alleJobs();
-      setzeKiAufruf(async () => ({ art: "HAUSGELD" }));
+      setzeKiAufruf(async () => ({ art: "KAUFVERTRAG", titel: "x" }));
       await sendeDokumentAnKi(editor, dok.id);
       expect(await alleJobs()).toEqual(["fehler"]);
       expect((await holeDokument(viewer, dok.id)).kiStatus).toBe("FEHLER");

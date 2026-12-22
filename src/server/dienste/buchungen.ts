@@ -16,6 +16,7 @@ import { type BuchungFilter, buchungBedingung } from "./buchung-filter";
 import { buchungSchema, type BuchungDaten } from "./finanz-schemata";
 import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { seitenLage } from "./blatt";
 
 export type { BuchungFilter } from "./buchung-filter";
 
@@ -51,18 +52,18 @@ export async function listeBuchungen(akteur: Akteur, f: BuchungFilter = {}) {
     db.buchung.groupBy({ by: ["art"], where, _sum: { betragCent: true } }),
   ]);
   const seiten = Math.max(1, Math.ceil(gesamt / proSeite));
-  const seite = Math.min(Math.max(Math.floor(f.seite ?? 1), 1), seiten);
+  const { seite, ab } = seitenLage(f, proSeite, seiten);
   const eintraege = await db.buchung.findMany({
     where,
     include: MIT_BEZUG,
-    orderBy: [{ datum: "desc" }, { erstelltAm: "desc" }],
-    skip: (seite - 1) * proSeite,
+    orderBy: [{ datum: "desc" }, { erstelltAm: "desc" }, { id: "asc" }],
+    skip: ab,
     take: proSeite,
   });
   const summe = (art: "EINNAHME" | "AUSGABE") => Number(gruppen.find((g) => g.art === art)?._sum.betragCent ?? 0);
   const einnahmenCent = summe("EINNAHME");
   const ausgabenCent = summe("AUSGABE");
-  return { eintraege, gesamt, seite, seiten, summen: { einnahmenCent, ausgabenCent, saldoCent: einnahmenCent - ausgabenCent } };
+  return { eintraege, gesamt, seite, seiten, ab, proSeite, summen: { einnahmenCent, ausgabenCent, saldoCent: einnahmenCent - ausgabenCent } };
 }
 
 export async function holeBuchung(akteur: Akteur, id: string) {

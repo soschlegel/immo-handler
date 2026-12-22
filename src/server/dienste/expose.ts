@@ -43,6 +43,7 @@ import {
 } from "./dokumente";
 import { exposeSchema, type ExposeDaten } from "./expose-schemata";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Diese Einheit gibt es nicht.";
 export const MELDUNG_NUR_WEB = "Das Exposé erzeugt ein Mensch in der Web-Oberfläche, nicht ein API-Key oder Assistent.";
@@ -184,10 +185,13 @@ async function ansichtAus(akteur: Akteur, w: Awaited<ReturnType<typeof ladeRoh>>
 export type ExposeAnsicht = Awaited<ReturnType<typeof holeExpose>>;
 
 /** Alle gespeicherten Exposé-Angaben (für REST/MCP), mit Einheit und Wohnobjekt. */
-export async function listeExposes(akteur: Akteur) {
+export async function listeExposes(akteur: Akteur, blatt?: Blatt) {
   verlangeLesen(akteur);
+  const where = anWohnungBedingung(await ladeSicht(akteur));
+  await zaehleFuerBlatt(blatt, () => db.expose.count({ where }));
   return db.expose.findMany({
-    where: anWohnungBedingung(await ladeSicht(akteur)),
+    where,
+    ...blattAbfrage(blatt),
     select: {
       wohnungId: true,
       version: true,
@@ -195,7 +199,7 @@ export async function listeExposes(akteur: Akteur) {
       geaendertAm: true,
       wohnung: { select: { art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
     },
-    orderBy: [{ wohnung: { wohnobjekt: { name: "asc" } } }, { wohnung: { bezeichnung: "asc" } }],
+    orderBy: [{ wohnung: { wohnobjekt: { name: "asc" } } }, { wohnung: { bezeichnung: "asc" } }, { wohnungId: "asc" }],
   });
 }
 

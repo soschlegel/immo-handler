@@ -284,7 +284,7 @@ describe.skipIf(!hatTestDatenbank)("Dokumente, Abrechnungen und Suche über REST
     expect((await patch(key, { base_version: 5, posten: [{ id: "fremd", bezeichnung: "x", betragCent: 1 }] })).status).toBe(422);
     expect((await patch(lese, { base_version: 5, notiz: "x" })).status).toBe(403);
 
-    const l = async (q: string) => (await json(await liste.GET(anfrage(`abrechnungen${q}`, lese), ctx({ art: "abrechnungen" })))).daten as { id: string }[];
+    const l = async (q: string) => (await json(await liste.GET(anfrage(`abrechnungen${q}`, lese), ctx({ art: "abrechnungen" })))).daten.eintraege as { id: string }[];
     expect((await l(`?wohnung=${b.wohnung.id}&jahr=2025&art=NEBENKOSTEN&status=ERLEDIGT`)).map((x) => x.id)).toEqual([a.id]);
     expect(await l(`?mietverhaeltnis=${b.mv.id}&status=ENTWURF`)).toEqual([]);
     expect((await liste.GET(anfrage("abrechnungen?status=QUATSCH", lese), ctx({ art: "abrechnungen" }))).status).toBe(400);

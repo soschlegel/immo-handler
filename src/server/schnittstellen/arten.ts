@@ -41,7 +41,6 @@ import {
 } from "./ausgabe";
 import {
   ergaenze,
-  feldnamenNachAussen,
   HAUSVERWALTUNG_FELDER,
   KONTAKT_ANLEGEN_FELDER,
   KONTAKT_FELDER,
@@ -67,9 +66,10 @@ import { energieausweise, exposes } from "./expose";
 import { exposevorschlaege } from "./exposevorschlaege";
 import { besichtigungen, sanierungen, sanierungsvorschlaege, unterlagenhinweise, unterlagenlisten } from "./sanierung";
 import { FINANZ_ARTEN } from "./finanzen";
-import { SEITEN_FILTER } from "./seiten";
+import { SEITEN_FILTER, seiteAusDienst, seiteAusListe } from "./seiten";
 import { szenarien } from "./szenarien";
 import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
+import { mitAussenNamen, verlangeBaseVersion } from "./gemeinsam";
 
 export type Filter = Record<string, string | boolean | number>;
 
@@ -122,15 +122,6 @@ export interface Art {
   hinweisSchreiben?: string;
 }
 
-/** Ruft einen Dienst und setzt Feldnamen in dessen Eingabefehlern nach außen um. */
-async function mitAussenNamen<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (fehler) {
-    throw feldnamenNachAussen(fehler);
-  }
-}
-
 /**
  * Wirksame Eigentümer mit Anteil (Paket „eigentuemer“) für get_wohnobjekt und get_wohnung; `herkunft`: eigene der
  * Einheit, vom Wohnobjekt geerbt oder keine (dann gilt der Betreiber der Installation).
@@ -140,13 +131,6 @@ async function eigentumAus(a: Akteur, ort: { wohnobjektId: string } | { wohnungI
   return { herkunft: e.herkunft, anteile: e.wirksam.map((x) => ({ eigentuemerId: x.eigentuemerId, name: x.name, anteilProzent: x.basispunkte / 100 })) };
 }
 
-/** base_version muss beim Ändern dabei sein (Konflikterkennung). */
-function verlangeBaseVersion(baseVersion: unknown) {
-  if (baseVersion === undefined || baseVersion === null) {
-    throw new EingabeFehler({ base_version: "Pflichtfeld: die zuletzt gelesene Version." });
-  }
-}
-
 const hausverwaltungen: Art = {
   name: "hausverwaltungen",
   einzahl: "hausverwaltung",
@@ -154,7 +138,8 @@ const hausverwaltungen: Art = {
   filter: [],
   anlegenFelder: HAUSVERWALTUNG_FELDER,
   aendernFelder: HAUSVERWALTUNG_FELDER,
-  liste: async (a) => (await listeHausverwaltungen(a)).map((h) => hausverwaltungAus(h)),
+  blaettern: true,
+  liste: (a, f) => seiteAusDienst(f, "Hausverwaltungen", (b) => listeHausverwaltungen(a, b), (h) => hausverwaltungAus(h)),
   hole: async (a, id) => hausverwaltungDetailAus(await holeHausverwaltung(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
@@ -180,7 +165,8 @@ const wohnobjekte: Art = {
   filter: [{ name: "status", typ: "text", beschreibung: "bestand (Vorgabe), kandidaten, verworfen oder alle." }],
   anlegenFelder: WOHNOBJEKT_FELDER,
   aendernFelder: WOHNOBJEKT_FELDER,
-  liste: async (a, f) => (await listeWohnobjekte(a, leseStatusFilter(f.status))).map((w) => wohnobjektAus(w)),
+  blaettern: true,
+  liste: async (a, f) => seiteAusListe(f, "Wohnobjekten", await listeWohnobjekte(a, leseStatusFilter(f.status)), (w) => wohnobjektAus(w)),
   hole: async (a, id) => ({ ...wohnobjektDetailAus(await holeWohnobjekt(a, id)), eigentuemer: await eigentumAus(a, { wohnobjektId: id }) }),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
@@ -204,8 +190,9 @@ const wohnungen: Art = {
   filter: [{ name: "wohnobjekt", typ: "id", beschreibung: "Nur Wohnungen dieses Wohnobjekts (Id)." }],
   anlegenFelder: WOHNUNG_ANLEGEN_FELDER,
   aendernFelder: WOHNUNG_FELDER,
-  liste: async (a, f) =>
-    (await listeWohnungen(a, { wohnobjektId: f.wohnobjekt as string | undefined })).map((w) => wohnungAus(w)),
+  blaettern: true,
+  liste: (a, f) =>
+    seiteAusDienst(f, "Wohnungen", (b) => listeWohnungen(a, { wohnobjektId: f.wohnobjekt as string | undefined }, b), (w) => wohnungAus(w)),
   hole: async (a, id) => ({ ...wohnungDetailAus(await holeWohnung(a, id)), eigentuemer: await eigentumAus(a, { wohnungId: id }) }),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
@@ -236,13 +223,14 @@ const mietverhaeltnisse: Art = {
   ],
   anlegenFelder: MIETVERHAELTNIS_ANLEGEN_FELDER,
   aendernFelder: MIETVERHAELTNIS_FELDER,
-  liste: async (a, f) =>
-    (
-      await listeMietverhaeltnisse(a, {
-        wohnungId: f.wohnung as string | undefined,
-        aktuell: f.aktuell as boolean | undefined,
-      })
-    ).map((m) => mietverhaeltnisAus(m)),
+  blaettern: true,
+  liste: (a, f) =>
+    seiteAusDienst(
+      f,
+      "Mietverhältnissen",
+      (b) => listeMietverhaeltnisse(a, { wohnungId: f.wohnung as string | undefined, aktuell: f.aktuell as boolean | undefined }, b),
+      (m) => mietverhaeltnisAus(m),
+    ),
   hole: async (a, id) => mietverhaeltnisAus(await holeMietverhaeltnis(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
@@ -271,8 +259,9 @@ const selbstnutzungen: Art = {
   filter: [{ name: "wohnung", typ: "id", beschreibung: "Nur Selbstnutzungen dieser Einheit (Id)." }],
   anlegenFelder: SELBSTNUTZUNG_ANLEGEN_FELDER,
   aendernFelder: SELBSTNUTZUNG_FELDER,
-  liste: async (a, f) =>
-    (await listeSelbstnutzungen(a, { wohnungId: f.wohnung as string | undefined })).map((s) => selbstnutzungAus(s)),
+  blaettern: true,
+  liste: (a, f) =>
+    seiteAusDienst(f, "Selbstnutzungen", (b) => listeSelbstnutzungen(a, { wohnungId: f.wohnung as string | undefined }, b), (s) => selbstnutzungAus(s)),
   hole: async (a, id) => selbstnutzungAus(await holeSelbstnutzung(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
@@ -312,7 +301,8 @@ const kontakte: Art = {
   ],
   anlegenFelder: KONTAKT_ANLEGEN_FELDER,
   aendernFelder: KONTAKT_FELDER,
-  liste: async (a, f) => (await listeKontakte(a, kontaktOrtAusFilter(f))).map((k) => kontaktAus(k)),
+  blaettern: true,
+  liste: async (a, f) => seiteAusListe(f, "Kontakten", await listeKontakte(a, kontaktOrtAusFilter(f)), (k) => kontaktAus(k)),
   hole: async (a, id) => kontaktAus(await holeKontakt(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);

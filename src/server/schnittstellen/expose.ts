@@ -13,6 +13,7 @@ import { aendereEnergieausweis, holeEnergieausweis, legeEnergieausweisAn, listeE
 import { holeExpose, listeExposes, speichereExpose, type ExposeAnsicht } from "@/server/dienste/expose";
 import type { Art } from "./arten";
 import { centZuText, ergaenze, pruefeEingabe, zuDienstEingabe, type Felder } from "./eingabe";
+import { seiteAusDienst } from "./seiten";
 
 const MELDUNG_CENT = "Bitte einen Betrag in Cent als ganze Zahl ≥ 0 angeben, z. B. 85000 für 850,00 €.";
 const MELDUNG_DATUM = "Bitte ein Datum als JJJJ-MM-TT angeben.";
@@ -128,8 +129,9 @@ export const exposes: Art = {
   filter: [],
   anlegenFelder: EXPOSE_ANLEGEN_FELDER,
   aendernFelder: EXPOSE_FELDER,
-  liste: async (a) =>
-    (await listeExposes(a)).map((e) => ({
+  blaettern: true,
+  liste: (a, f) =>
+    seiteAusDienst(f, "Exposés", (b) => listeExposes(a, b), (e) => ({
       id: e.wohnungId,
       wohnungId: e.wohnungId,
       version: e.version,
@@ -230,8 +232,14 @@ export const energieausweise: Art = {
   ],
   anlegenFelder: AUSWEIS_ANLEGEN_FELDER,
   aendernFelder: AUSWEIS_FELDER,
-  liste: async (a, f) =>
-    (await listeEnergieausweise(a, { wohnobjektId: f.wohnobjekt as string | undefined, wohnungId: f.wohnung as string | undefined })).map(energieausweisAus),
+  blaettern: true,
+  liste: (a, f) =>
+    seiteAusDienst(
+      f,
+      "Energieausweisen",
+      (b) => listeEnergieausweise(a, { wohnobjektId: f.wohnobjekt as string | undefined, wohnungId: f.wohnung as string | undefined }, b),
+      energieausweisAus,
+    ),
   hole: async (a, id) => energieausweisAus(await holeEnergieausweis(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);

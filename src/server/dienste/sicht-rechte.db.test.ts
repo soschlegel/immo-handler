@@ -543,6 +543,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "buchung-filter.ts": "reine Filterfunktionen; den Bereich hängt buchungen.ts an",
   "finanz-ort.ts": "Ort lesen/prüfen innerhalb der Finanz-Dienste, die vorher den Bereich prüfen",
   "gemeinsam.ts": "allgemeine Prüfhilfen (Version, Löschbarkeit)",
+  "blatt.ts": "reine Hilfen zum Blättern (skip/take, Zählung, Seitenlage); den Zugriff prüfen die Dienste",
   "nutzer-regeln.ts": "reine Regeln",
   "uebergabe-gemeinsam.ts": "Hilfen der Übergabe-Dienste (Bereichsprüfung verlangeProtokollOrt), die oben über die Dienste geprüft werden",
   "konto.ts": "eigenes Konto (Passwort, zweiter Faktor): ohne Ort",

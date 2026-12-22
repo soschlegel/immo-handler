@@ -23,7 +23,7 @@ function anfrage(pfad: string, key: string, init: RequestInit = {}) {
   return new Request(`${BASIS}/${pfad}`, { ...init, headers });
 }
 const ctx = <P,>(params: P) => ({ params: Promise.resolve(params) });
-type Antwort = { daten: Record<string, unknown> & Record<string, unknown>[]; fehler?: string; felder?: Record<string, string> };
+type Antwort = { daten: Record<string, unknown> & Record<string, unknown>[] & { eintraege: Record<string, unknown>[] }; fehler?: string; felder?: Record<string, string> };
 const json = async (r: Response) => (await r.json()) as Antwort;
 const holeListe = (art: string, key: string, abfrage = "") => liste.GET(anfrage(`${art}${abfrage}`, key), ctx({ art }));
 const lege = (art: string, key: string, body: unknown) => liste.POST(anfrage(art, key, { method: "POST", body: JSON.stringify(body) }), ctx({ art }));
@@ -79,13 +79,13 @@ describe.skipIf(!hatTestDatenbank)("Zähler und Übergabeprotokolle über REST u
     expect((await json(niedriger)).felder?.notiz).toMatch(/niedriger/);
     expect((await lege("zaehlerstaende", key, { zaehlerId: z.id, datum: "2024-10-01", stand: "30", quelle: "UEBERGABE" })).status).toBe(400);
 
-    const staende = (await json(await holeListe("zaehlerstaende", key, `?zaehler=${z.id}`))).daten as unknown as Record<string, unknown>[];
+    const staende = (await json(await holeListe("zaehlerstaende", key, `?zaehler=${z.id}`))).daten.eintraege as unknown as Record<string, unknown>[];
     expect(staende.map((s) => [s.stand, s.verbrauchSeitVorher])).toEqual([
       ["20.25", "7.75"],
       ["12.5", null],
     ]);
     expect((await holeListe("zaehlerstaende", key)).status).toBe(400);
-    const zl = (await json(await holeListe("zaehler", lesen.key, `?wohnung=${wohnung.id}`))).daten as unknown as Record<string, unknown>[];
+    const zl = (await json(await holeListe("zaehler", lesen.key, `?wohnung=${wohnung.id}`))).daten.eintraege as unknown as Record<string, unknown>[];
     expect(zl[0]).toMatchObject({ nummer: "WW-7", letzterStand: { stand: "20.25", datum: "2024-07-01" } });
     expect((await holeListe("zaehler", key)).status).toBe(400);
     const einzelZ = (await json(await hole("zaehler", z.id as string, lesen.key))).daten;
@@ -110,7 +110,7 @@ describe.skipIf(!hatTestDatenbank)("Zähler und Übergabeprotokolle über REST u
     const { mv } = await bestand();
     const { key } = await neuerKey(n.editor, "WRITE");
     const p = await legeUebergabeprotokollAn(n.editor.sitzung, mv.id, { art: "EINZUG", datum: "2024-01-01" });
-    const l = (await json(await holeListe("uebergabeprotokolle", key, `?mietverhaeltnis=${mv.id}`))).daten as unknown as Record<string, unknown>[];
+    const l = (await json(await holeListe("uebergabeprotokolle", key, `?mietverhaeltnis=${mv.id}`))).daten.eintraege as unknown as Record<string, unknown>[];
     expect(l).toEqual([expect.objectContaining({ id: p.id, art: "EINZUG", status: "ENTWURF", datum: "2024-01-01", fotos: 0 })]);
     expect((await holeListe("uebergabeprotokolle", key)).status).toBe(400);
     const e = (await json(await hole("uebergabeprotokolle", p.id, key))).daten;

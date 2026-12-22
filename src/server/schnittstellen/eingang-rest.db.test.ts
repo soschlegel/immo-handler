@@ -62,9 +62,11 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1/eingang (Datenbank)", () => {
     expect(neu).toMatchObject({ dateiname: "Grundsteuer.pdf", titel: "Bescheid", textLesbar: true });
 
     const l = await liste.GET(anfrage("eingang", key), ctx({ art: "eingang" }));
-    expect((await json(l)).daten.map((e: { id: string }) => e.id)).toEqual([neu.id]);
+    const seite = (await json(l)).daten;
+    expect(seite).toMatchObject({ gesamt: 1, weiter: null, hinweis: null });
+    expect(seite.eintraege.map((e: { id: string }) => e.id)).toEqual([neu.id]);
     expect((await liste.GET(anfrage("eingang", lesen.key), ctx({ art: "eingang" }))).status).toBe(403);
-    expect((await json(await liste.GET(anfrage("eingang", fremd.key), ctx({ art: "eingang" })))).daten).toEqual([]);
+    expect((await json(await liste.GET(anfrage("eingang", fremd.key), ctx({ art: "eingang" })))).daten.eintraege).toEqual([]);
 
     const e = await einzel.GET(anfrage(`eingang/${neu.id}?text=true`, key), ctx({ art: "eingang", id: neu.id }));
     expect((await json(e)).daten.text).toContain("Grundsteuerbescheid 2025");

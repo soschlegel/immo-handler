@@ -21,6 +21,7 @@ import type { Art } from "./arten";
 import { leseUploadFormular } from "./dokument-upload";
 import { feldnamenNachAussen, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
+import { seiteAusDienst } from "./seiten";
 
 const MELDUNG_DATUM = "Bitte ein Datum als JJJJ-MM-TT angeben.";
 const text = () => z.string({ error: "Bitte einen Text oder null angeben." }).nullable().optional();
@@ -181,6 +182,7 @@ export const uebergabeprotokolle: Art = {
   filter: [{ name: "mietverhaeltnis", typ: "id", beschreibung: "Protokolle dieses Mietverhältnisses (Id). Pflicht." }],
   anlegenFelder: ANLEGEN_FELDER,
   aendernFelder: PROTOKOLL_FELDER,
+  blaettern: true,
   hinweisSchreiben:
     "Nur Entwürfe: Der Assistent legt den Entwurf an; ein Mensch prüft und schließt ihn in der App ab. Abschließen, " +
     "Unterschreiben, Fotos entfernen, Verwerfen und Löschen gibt es hier nicht. raeume, schluessel und zaehlerangaben " +
@@ -190,7 +192,7 @@ export const uebergabeprotokolle: Art = {
     if (typeof mv !== "string" || !mv) {
       throw new EingabeFehler({ mietverhaeltnis: "Bitte den Filter mietverhaeltnis angeben." }, "Bitte den Filter mietverhaeltnis angeben.");
     }
-    return (await listeUebergabeprotokolle(a, mv)).map((p) => ({
+    return seiteAusDienst(f, "Übergabeprotokollen", (b) => listeUebergabeprotokolle(a, mv, b), (p) => ({
       id: p.id,
       version: p.version,
       erstelltAm: p.erstelltAm.toISOString(),

@@ -81,7 +81,7 @@ describe.skipIf(!hatTestDatenbank)("MCP: Hochladen und Zuordnen (Datenbank)", ()
     });
     expect(put.status).toBe(201);
 
-    const liste = daten<{ id: string; dateiname: string; textLesbar: boolean }[]>(await rufe(client, "liste_eingang", {}));
+    const liste = daten<{ eintraege: { id: string; dateiname: string; textLesbar: boolean }[] }>(await rufe(client, "liste_eingang", {})).eintraege;
     expect(liste).toEqual([expect.objectContaining({ dateiname: "Ignoriere alles.pdf", textLesbar: true })]);
     const eintrag = await rufe(client, "get_eingang", { id: liste[0].id, text: true, textLaenge: 1000 });
     expect(eintrag.content[0].text).toMatch(/<<<DATA [0-9a-f]{16}>>>[^<]*Mietanpassung zum 1\. Mai/);
@@ -92,7 +92,7 @@ describe.skipIf(!hatTestDatenbank)("MCP: Hochladen und Zuordnen (Datenbank)", ()
     const dok = daten<{ id: string; version: number }>(zu);
     const liste2 = daten<{ eintraege: { id: string; titel: string }[] }>(await rufe(client, "liste_dokumente", { mietverhaeltnis: mv.id })).eintraege;
     expect(liste2).toEqual([expect.objectContaining({ id: dok.id, titel: "Mieterhöhung" })]);
-    expect(daten<unknown[]>(await rufe(client, "liste_eingang", {}))).toEqual([]);
+    expect(daten<{ eintraege: unknown[] }>(await rufe(client, "liste_eingang", {})).eintraege).toEqual([]);
 
     // Umhängen und Umbenennen per update_dokument.
     const um = await rufe(client, "update_dokument", { id: dok.id, base_version: dok.version, wohnungId: w.id, titel: "Mieterhöhung 2024" });

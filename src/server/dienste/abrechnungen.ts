@@ -14,6 +14,7 @@ import { db, type Tx } from "@/server/db";
 import { gleichePostenAb, MELDUNG_HERKUNFT } from "./abrechnungs-posten";
 import { ABRECHNUNGS_ARTEN, ABRECHNUNGS_STATUS, abrechnungSchema, statusSchema, type AbrechnungDaten } from "./dokument-schemata";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Diese Abrechnung gibt es nicht.";
 
@@ -31,11 +32,10 @@ const LISTEN_INCLUDE = {
   _count: { select: { posten: true, dokumente: true } },
 } as const;
 
-export async function listeAbrechnungen(akteur: Akteur, filter: AbrechnungsFilter = {}) {
+export async function listeAbrechnungen(akteur: Akteur, filter: AbrechnungsFilter = {}, blatt?: Blatt) {
   verlangeLesen(akteur);
   const bereich = anWohnungBedingung(await ladeSicht(akteur));
-  return db.abrechnung.findMany({
-    where: undBereich({
+  const where = undBereich({
       art: (ABRECHNUNGS_ARTEN as readonly string[]).includes(filter.art ?? "")
         ? (filter.art as (typeof ABRECHNUNGS_ARTEN)[number])
         : undefined,
@@ -45,9 +45,13 @@ export async function listeAbrechnungen(akteur: Akteur, filter: AbrechnungsFilte
       jahr: filter.jahr,
       wohnungId: filter.wohnungId,
       mietverhaeltnisId: filter.mietverhaeltnisId,
-    }, bereich),
+    }, bereich);
+  await zaehleFuerBlatt(blatt, () => db.abrechnung.count({ where }));
+  return db.abrechnung.findMany({
+    where,
     include: LISTEN_INCLUDE,
-    orderBy: [{ jahr: "desc" }, { art: "asc" }, { wohnung: { bezeichnung: "asc" } }],
+    orderBy: [{ jahr: "desc" }, { art: "asc" }, { wohnung: { bezeichnung: "asc" } }, { id: "asc" }],
+    ...blattAbfrage(blatt),
   });
 }
 

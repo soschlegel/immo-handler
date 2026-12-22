@@ -16,6 +16,8 @@ import { ZIEL_FELDER } from "./dokument-ziel";
 import { dokumentDetailAus, TEXT_STANDARD, textAusschnitt, textOptionen } from "./dokumente";
 import { feldnamenNachAussen, pruefeEingabe } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
+import { leseJsonRumpf } from "./json-rumpf";
+import { seiteAusDienst } from "./seiten";
 
 interface EingangRoh {
   id: string;
@@ -61,13 +63,7 @@ export async function eingangZuordnen(akteur: Akteur, id: string, eingabe: unkno
 const MAX_JSON = 100_000;
 
 async function leseJsonObjekt(request: Request): Promise<unknown> {
-  const text = await request.text();
-  if (text.length > MAX_JSON) throw new EingabeFehler({ _: "Die Anfrage ist zu groß." }, "Die Anfrage ist zu groß.");
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new EingabeFehler({ _: "Ungültiges JSON." }, "Ungültiges JSON.");
-  }
+  return leseJsonRumpf(request, MAX_JSON);
 }
 
 export const eingang: Art = {
@@ -81,7 +77,8 @@ export const eingang: Art = {
     { name: "textAb", typ: "zahl", beschreibung: "Text ab diesem Zeichen (Standard 0; Fortsetzung steht in textNaechsterAb)." },
     { name: "textLaenge", typ: "zahl", beschreibung: `Höchstens so viele Zeichen Text (Standard ${TEXT_STANDARD}).` },
   ],
-  liste: async (a) => (await listeEingang(a)).map(eingangAus),
+  blaettern: true,
+  liste: (a, f) => seiteAusDienst(f, "Einträgen im Eingang", (b) => listeEingang(a, b), eingangAus),
   hole: async (a, id, o) => {
     const t = textOptionen(o);
     const e = await holeEingang(a, id, t.text === true);

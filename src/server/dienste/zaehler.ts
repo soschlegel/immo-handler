@@ -13,6 +13,7 @@ import { db } from "@/server/db";
 import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt } from "./finanz-ort";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { zaehlerSchema, type ZaehlerDaten } from "./zaehler-schemata";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Diesen Zähler gibt es nicht.";
 export const MELDUNG_DOPPELT = "Diese Zählernummer gibt es an diesem Ort für diese Art schon.";
@@ -25,14 +26,16 @@ function mitDaten(daten: ZaehlerDaten) {
 }
 
 /** Zähler eines Orts (Wohnung bzw. Allgemeinzähler am Wohnobjekt) mit allen Ständen samt Verbrauch. */
-export async function listeZaehler(akteur: Akteur, ort: FinanzOrt) {
+export async function listeZaehler(akteur: Akteur, ort: FinanzOrt, blatt?: Blatt) {
   verlangeLesen(akteur);
   await pruefeFinanzOrt(db, ort);
   await verlangeOrt(akteur, finanzOrtFelder(ort), "lesen", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.");
+  await zaehleFuerBlatt(blatt, () => db.zaehler.count({ where: finanzOrtFelder(ort) }));
   const liste = await db.zaehler.findMany({
     where: finanzOrtFelder(ort),
     include: { staende: STAENDE },
-    orderBy: [{ ausgebautAm: { sort: "desc", nulls: "first" } }, { art: "asc" }, { nummer: "asc" }],
+    orderBy: [{ ausgebautAm: { sort: "desc", nulls: "first" } }, { art: "asc" }, { nummer: "asc" }, { id: "asc" }],
+    ...blattAbfrage(blatt),
   });
   return liste.map((z) => {
     const staende = mitVerbrauch(z.staende);

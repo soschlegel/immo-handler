@@ -7,6 +7,7 @@ import { db } from "@/server/db";
 import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
 import { pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { hausverwaltungSchema } from "./schemata";
+import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Diese Hausverwaltung gibt es nicht.";
 
@@ -14,13 +15,16 @@ const UNBEKANNT = "Diese Hausverwaltung gibt es nicht.";
 // angelegt und noch ohne Objekt); ändern nur, wenn alle ihre Wohnobjekte im Bereich mit Änderungsrecht liegen;
 // fremde Objekte werden weder genannt noch gezählt.
 
-export async function listeHausverwaltungen(akteur: Akteur) {
+export async function listeHausverwaltungen(akteur: Akteur, blatt?: Blatt) {
   verlangeLesen(akteur);
   const sicht = await ladeSicht(akteur);
   const objekte = wohnobjektBedingung(sicht);
+  const where = hausverwaltungBedingung(sicht);
+  await zaehleFuerBlatt(blatt, () => db.hausverwaltung.count({ where }));
   return db.hausverwaltung.findMany({
-    where: hausverwaltungBedingung(sicht),
-    orderBy: { name: "asc" },
+    where,
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    ...blattAbfrage(blatt),
     include: { _count: { select: { wohnobjekte: objekte ? { where: objekte } : true } } },
   });
 }

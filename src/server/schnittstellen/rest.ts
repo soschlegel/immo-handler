@@ -4,6 +4,8 @@
 import { fehlerAntwort } from "@/server/access/antwort";
 import { EingabeFehler, NichtAngemeldetFehler, NichtGefundenFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeKeyAkteur } from "@/server/access/key-akteur";
+import { leseFilterWerte } from "./filter-werte";
+import { leseJsonRumpf } from "./json-rumpf";
 import type { Akteur } from "@/server/access/regeln";
 import { filterDefs, findeArt, type Art, type Filter, type FilterDef, type Unterpfad } from "./arten";
 
@@ -56,34 +58,13 @@ export function leseFilter(art: Art, parameter: URLSearchParams): Filter {
   return leseParameter(filterDefs(art), parameter);
 }
 
-/** Abfrageparameter → Werte nach den Definitionen (boolean: true/false/1/0, zahl: ganze Zahl ≥ 0). */
+/** Abfrageparameter → Werte nach den Definitionen (boolean: true/false/1/0, zahl: ganze Zahl ≥ 0); wie bei MCP. */
 export function leseParameter(defs: FilterDef[], parameter: URLSearchParams): Filter {
-  const filter: Filter = {};
-  const fehler: Record<string, string> = {};
-  for (const [name, wert] of parameter) {
-    const def = defs.find((f) => f.name === name);
-    if (!def) fehler[name] = "Unbekannter Filter.";
-    else if (def.typ === "boolean") {
-      if (["true", "false", "1", "0"].includes(wert)) filter[name] = wert === "true" || wert === "1";
-      else fehler[name] = "Bitte true oder false angeben.";
-    } else if (def.typ === "zahl") {
-      if (/^\d{1,9}$/.test(wert.trim())) filter[name] = Number(wert.trim());
-      else fehler[name] = "Bitte eine ganze Zahl ≥ 0 angeben.";
-    } else if (wert.trim()) filter[name] = wert.trim();
-    else fehler[name] = def.typ === "id" ? "Bitte eine Id angeben." : "Bitte einen Wert angeben.";
-  }
-  if (Object.keys(fehler).length > 0) throw new EingabeFehler(fehler);
-  return filter;
+  return leseFilterWerte(defs, parameter);
 }
 
 async function leseJson(request: Request): Promise<unknown> {
-  const text = await request.text();
-  if (text.length > MAX_KOERPER_BYTES) throw new EingabeFehler({ _: "Die Anfrage ist zu groß." }, "Die Anfrage ist zu groß.");
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new EingabeFehler({ _: "Ungültiges JSON." }, "Ungültiges JSON.");
-  }
+  return leseJsonRumpf(request, MAX_KOERPER_BYTES);
 }
 
 /** 403 für Arten, die nur lesbar sind (z. B. E-Mails). */

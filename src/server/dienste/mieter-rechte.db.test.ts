@@ -515,6 +515,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "buchung-filter.ts": "reine Filterfunktionen, Zugriff prüft buchungen.ts",
   "finanz-ort.ts": "Ort lesen/prüfen innerhalb der Finanz-Dienste, die vorher den Zugriff prüfen",
   "gemeinsam.ts": "allgemeine Prüfhilfen (Version, Löschbarkeit) für die Dienste",
+  "blatt.ts": "reine Hilfen zum Blättern (skip/take, Zählung, Seitenlage); den Zugriff prüfen die Dienste",
   "nutzer-regeln.ts": "reine Regeln, Zugriff prüft nutzer.ts",
   "uebergabe-gemeinsam.ts": "Hilfen innerhalb der Übergabe-Dienste (Sperre, Entwurf, Aufräumen), die vorher den Zugriff prüfen",
   "mieterportal.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal.db.test.ts",
