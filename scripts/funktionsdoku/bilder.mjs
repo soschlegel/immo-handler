@@ -78,6 +78,7 @@ export async function macheBilder({ repo, port, ziel, stand, log }) {
     ["finanzen", "/finanzen?reiter=report", 1440],
     ["belege", "/belege", 1440],
     ["aufgaben", "/aufgaben", 1440],
+    ["was-steht-an", "/was-steht-an", 1440],
     // Schritt 4 „Räume“ der Aufnahme („Weiter“ speichert die unveränderten Schritte davor).
     [
       "uebergabe-handy",

@@ -41,6 +41,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/mietstufen?mietverhaeltnis={id}` | Mietstufen (Mietverlauf) eines Mietverhältnisses, älteste zuerst (Filter Pflicht) |
 | GET | `/api/v1/mietkonten/{id}` | Mietkonto eines Mietverhältnisses (Id = Mietverhältnis): Saldo, Rückstand, offene Forderungen |
 | GET | `/api/v1/mietkonten?mietverhaeltnis={id}&inhalt=forderungen` | Forderungen (Monate und Abrechnungsergebnisse, neueste zuerst) bzw. mit `inhalt=zahlungen` die gezählten Buchungen; blättert |
+| GET | `/api/v1/erinnerungen?ungelesen=true` | Eigene Hinweise „Was steht an“ der Person, der der Key gehört (Paket „erinnerungen“; nur lesen, blättert) |
+| GET | `/api/v1/erinnerungen/{id}` | Ein eigener Hinweis (auch erledigt); fremde → `404` |
 | GET | `/api/v1/kontakte?wohnobjekt={id}` bzw. `?mietverhaeltnis={id}` | Kontakte eines Orts, nach Rolle und Name sortiert (genau ein Filter ist Pflicht) |
 | GET | `/api/v1/kontakte/{id}` | Einzeln |
 | GET | `/api/v1/emails?wohnobjekt={id}` bzw. `?wohnung={id}`, `?mietverhaeltnis={id}`, `?zugeordnet=false` | E-Mails, neueste zuerst, ohne Text; höchstens ein Ort-Filter. `wohnung` umfasst die Mails ihrer Mietverhältnisse, nicht die des Wohnobjekts. Weitere Filter (ab mailimport): `von`, `bis` (JJJJ-MM-TT), `absender`, `suche` (Betreff oder Absender). Seitenweise wie unten unter „Blättern“ |
@@ -105,6 +107,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `mietverhaeltnisse`
 - `mietstufen` (`POST`, `PATCH`; Löschen nur in der Web-Oberfläche)
 - `mietkonten` (nur lesen)
+- `erinnerungen` (nur lesen, nur die eigenen)
 - `selbstnutzungen`
 - `kontakte`
 - `darlehen`
@@ -144,6 +147,9 @@ Miete und Mietkonto (Paket „mietkonto“):
 - Mietzahlung: der Unterpfad oben bzw. `erfasse_mietzahlung`. Die App verteilt Monat für Monat ab dem ältesten offenen Monat (je Monat erst Kaltmiete, dann Vorauszahlung), danach auf bis zu 12 kommende Monate nach der dann gültigen Stufe bzw. Monats-Anpassung; ein Rest zählt als Miete. Gebucht werden höchstens zwei Buchungen (Summe `MIETE`, Summe `NEBENKOSTEN_VORAUSZAHLUNG`). Eine offene Nachzahlung aus einer Abrechnung bedient sie nicht.
 - Abrechnungsergebnisse: Buchungen `NEBENKOSTEN_ABRECHNUNG` am Mietverhältnis werden zuerst mit den Abrechnungen verrechnet (älteste zuerst); was übrig bleibt, zählt wie andere Zahlungen. Status `ERLEDIGT` gilt als ausgeglichen: Die Forderung erscheint mit `erledigt: true` und `zustand: "bezahlt"` und wirkt nicht auf Saldo oder Rückstand, gleich ob Zahlungen dazu gebucht sind.
 - Mietbuchungen ohne Mietverhältnis (Einnahmen Miete/Vorauszahlung an der Einheit in der Laufzeit) ordnet nur die Web-Oberfläche zu („Zuordnen“ am Mietkonto). Monats-Anpassungen, „Konto geführt ab“ und die Freigabe für Mieter gibt es ebenfalls nur in der Web-Oberfläche.
+
+Erinnerungen (Paket „erinnerungen“):
+- `erinnerungen` (nur lesen, auch mit Lese-Key): die eigenen Hinweise der Person, der der Key gehört – nie die anderer Personen, nur zu Objekten im eigenen Bereich, nie zu Kaufkandidaten. Je Eintrag `id`, `anlass` (`aufgabe`, `vertrag`, `rueckstand`, `ausgeglichen`, `zinsbindung`, `energieausweis`, `befristung`, `nebenkosten`, `woche`), `gruppe` (`neu`, `ueberfaellig`, `woche` = bis Sonntag, `spaeter`), `titel`, `text`, `ziel` (Pfad in der Web-Oberfläche), `datum` (Stichtag), `gelesen`; Einzelabruf zusätzlich `erledigt`. Titel und Texte entstehen beim Abruf aus den verknüpften Einträgen. Gelesen markieren, Einstellungen und Geräte nur in der Web-Oberfläche.
 
 `eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
@@ -330,6 +336,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_mietkonto` (Id = Mietverhältnis)
   - `liste_hauskosten` (Filter `wohnobjekt`, `jahr`; blättert)
   - `get_hauskosten` (mit Verteilung und Stand der Abrechnungen)
+  - `liste_erinnerungen` (Filter `ungelesen`; blättert; nur die eigenen Hinweise)
+  - `get_erinnerung`
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.

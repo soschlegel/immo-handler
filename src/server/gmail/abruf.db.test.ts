@@ -208,7 +208,7 @@ describe.skipIf(!hatTestDatenbank)("Gmail-Abruf (Datenbank, Schein-Server)", () 
     const z = g.s.zustand;
     z.nachrichten.push(
       nachricht("neu1", "info@hv-eins.de", { datum: vorTagen(1) }),
-      nachricht("weg", "info@hv-eins.de", { datum: vorTagen(2) }),
+      nachricht("weg", "info@hv-eins.de", { datum: vorTagen(1.5) }), // eindeutig im Überlappungsfenster von zwei Tagen (genau 2 Tage lag auf der Grenze und machte den Test wackelig),
       nachricht("alt1", "info@hv-eins.de", { datum: vorTagen(3) }),
       nachricht("anh404", "info@hv-eins.de", { datum: vorTagen(4), anhaenge: [{ name: "Beleg.pdf", mime: "application/pdf", inhalt: pdf }] }),
     );

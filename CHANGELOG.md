@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (nebenkosten)
+## 0.2.52 – 22.12.2026
 
 - **Nebenkostenabrechnung erstellen:** geführter Weg am Mietverhältnis in fünf Schritten (Zeitraum, Kosten, Verteilung, Vorauszahlungen, Ergebnis und Schreiben), jederzeit unterbrechbar. Kosten aus der Hausgeldabrechnung (Eigentumswohnung in einer WEG), aus den Ausgaben-Buchungen (Haus, Stellplatz) oder aus den neuen **Hauskosten** eines Mehrparteienhauses ohne WEG; Kostenarten nach § 2 Betriebskostenverordnung, Schlüssel Wohnfläche, Personen, Einheiten, Verbrauch, Miteigentum, laut Hausverwaltung, direkt, eigener Anteil; jede Zahl mit „So gerechnet“.
 - **Mieterwechsel:** Kosten der Einheit auf alle Zeiträume (Leerstand und Selbstnutzung trägt der Vermieter), verbrauchsabhängige nach Zählerständen, ersatzweise Heizkosten nach Gradtagen, sonst nach Tagen – mit Vermerk.
@@ -13,6 +13,46 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - REST/MCP: Posten und Abrechnungen mit Kostenart, Schlüssel, Anteilen und Aufteilung (abwärtsverträglich), neue Art `hauskosten` (`liste_hauskosten`, `get_hauskosten`, `create_hauskosten`, `update_hauskosten`); `personen` am Mietverhältnis. KI-Auswertung schlägt je Posten die Kostenart vor.
 - Migration `nebenkosten` (rein ergänzend): Spalten an Posten, Abrechnung und Mietverhältnis, Tabellen `Hauskosten` und `Hauskostenposten`, Grund `BETRIEBSKOSTEN`. Vorhandene Abrechnungen bleiben unverändert gültig.
 - Datenschutzerklärung unverändert: Der KI-Auftrag liefert nur ein Feld mehr zurück, es gehen keine neuen Daten hinaus und es kommt kein Empfänger dazu.
+## 0.2.51 – 22.12.2026
+
+Erinnerungen: Die App meldet sich von selbst, statt dass man Fälliges nur beim Öffnen der Übersicht sieht.
+Entscheidungen des Eigentümers (Formular vom 22.12.2026): Mitteilung am Gerät und in der App, jede Person für ihre
+Objekte, Anlässe Aufgaben und Verträge, Mietrückstände, Fristen, Wochenübersicht.
+
+### Neu
+
+- **Glocke und „Was steht an“.** Glocke mit Zähler der ungelesenen Hinweise oben in der Seitenleiste bzw. in der
+  Kopfzeile am Handy; Seite `/was-steht-an` mit den Gruppen Neu, Überfällig, Diese Woche (bis Sonntag) und Später, je
+  Hinweis Sprung zum Ziel (markiert gelesen) und „Gelesen“, dazu „Alle gelesen“ und „Jetzt prüfen“. Die Karten der
+  Übersicht bleiben.
+- **Anlässe:** fällige und überfällige Aufgaben; Kündigungstermine von Verträgen (Vorlauf 30 Tage, je Person 1–90);
+  Mietrückstände nach der Schonfrist und einmal „ausgeglichen“; Ende der Zinsbindung (ab zwölf Monate vorher),
+  Ablauf des Energieausweises (ab 90 Tage vorher und danach, bis ein gültiger eingetragen ist), Ende befristeter Mietverhältnisse (ab 90 Tage vorher), Frist der
+  Nebenkostenabrechnung (31.12. des Folgejahres, Hinweise 90, 30 und 7 Tage vorher; eigene kleine Regel, nach dem
+  Zusammenführen mit „nebenkosten“ umzustellen); Wochenübersicht montags ab 7 Uhr. Je Person nur Objekte im eigenen
+  Bereich, nie Kaufkandidaten; Mieter bekommen nichts.
+- **Mitteilung am Gerät (Web Push).** Unter **Einstellungen › Erinnerungen** (neuer Bereich, alle Rollen) je Person:
+  Anlässe an/aus, Vorlauf, Wochenübersicht, Ruhezeit (Vorgabe 21–7 Uhr, danach gebündelt), Mitteilungen an/aus und
+  „mit Einzelheiten“ (sonst neutrale Texte ohne Namen und Beträge), Mitteilungen auf diesem Gerät einschalten mit
+  klarem Hinweis, wenn das Gerät es nicht kann (iPhone nur als installierte App, Erlaubnis verweigert), Liste der
+  Geräte mit „Entfernen“ und „Probemitteilung senden“. Administratoren schalten Mitteilungen für die ganze
+  Installation ab.
+- **Worker:** Job `erinnerungen` alle 15 Minuten (Abgleich je Person, Versand); die tägliche Wartung löscht alte
+  Hinweise nach 90 Tagen.
+- **REST/MCP:** lesende Art `erinnerungen` (`GET /api/v1/erinnerungen`, `liste_erinnerungen`, `get_erinnerung`) mit
+  den eigenen Hinweisen – „Was steht an?“ für Assistenten.
+
+### Technik
+
+- Migration `erinnerungen` (rein ergänzend): Tabellen `Erinnerung` und `PushAbo`, Feld `User.erinnerungsEinstellungen`.
+- Web Push ohne Bibliothek: Verschlüsselung nach RFC 8291 (aes128gcm) und VAPID (RFC 8292) mit `node:crypto`,
+  geprüft gegen RFC 8291 Anhang A; keine neue Abhängigkeit. Versand nur über `src/server/abruf/` an die Push-Dienste
+  von Google, Mozilla, Apple und Microsoft (feste Liste, geprüfte öffentliche Adresse, keine Weiterleitungen);
+  der Transport kann dafür POST mit Rumpf. Abonnements und der private VAPID-Schlüssel liegen verschlüsselt.
+- Service Worker Fassung 2: `push` und `notificationclick` (nur Pfade der eigenen App), nichts im Cache.
+- Rechtstexte Fassung 13: Push-Dienste der Browser-Hersteller als Empfänger, gespeicherte Abonnements, Abschalten.
+- Neue Dienste in `mieter-rechte.db.test.ts` und `sicht-rechte.db.test.ts`; je Anlass ein Test, dass eine
+  eingeschränkte Person keine Hinweise zu fremden Objekten bekommt (`src/server/erinnerungen/erinnerungen.db.test.ts`).
 
 ## 0.2.50 – 22.12.2026
 

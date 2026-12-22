@@ -163,6 +163,20 @@ export function schreibeInhalt(s, { version, stand }) {
     s.bild("aufgaben", 400);
   });
 
+  // ── Erinnerungen ──────────────────────────────────────────────────────────
+  s.block(() => {
+    s.titel("7a  Erinnerungen: die App meldet sich");
+    s.absatz(
+      "Was ansteht, muss man nicht suchen: Eine Glocke zeigt die Zahl neuer Hinweise, die Seite „Was steht an“ ordnet sie nach überfällig, diese Woche und später. Jede Person stellt selbst ein, woran sie erinnert werden will, und bekommt nur Hinweise zu den Objekten, die sie sieht.",
+    );
+    s.punkte([
+      "Anlässe: fällige und überfällige Aufgaben, Kündigungstermine von Verträgen (Vorlauf einstellbar), Mietrückstände nach der Schonfrist und wann sie ausgeglichen sind, Ende der Zinsbindung, Ablauf des Energieausweises, Ende befristeter Mietverhältnisse, Frist der Nebenkostenabrechnung, montags eine Wochenübersicht.",
+      "Auf Wunsch als Mitteilung am Handy oder Computer – auch auf dem iPhone, wenn die App installiert ist. Nachts ist Ruhe, danach kommen die Hinweise gebündelt. Die Texte nennen weder Mieter noch Beträge; Einzelheiten stehen in der App.",
+      "Ein KI-Assistent kann fragen „Was steht an?“ und bekommt dieselbe Liste.",
+    ]);
+    s.bild("was-steht-an", 400);
+  });
+
   // ── Mietvertrag, Übergabe ─────────────────────────────────────────────────
   s.block(() => {
     s.titel("8  Mietvertrag und Übergabeprotokoll");

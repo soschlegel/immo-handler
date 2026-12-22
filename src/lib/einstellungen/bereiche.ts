@@ -16,6 +16,7 @@ export const EINSTELLUNGS_BEREICHE = [
   { id: "zugang", titel: "Zugang", href: "/einstellungen/zugang", nurVerwalten: true },
   { id: "automatik", titel: "Automatik", href: "/einstellungen/automatik", nurVerwalten: true },
   { id: "schnittstellen", titel: "Schnittstellen", href: "/einstellungen/schnittstellen", nurVerwalten: false },
+  { id: "erinnerungen", titel: "Erinnerungen", href: "/einstellungen/erinnerungen", nurVerwalten: false },
   { id: "kaufrechner", titel: "Kaufrechner", href: "/einstellungen/kaufrechner", nurVerwalten: true },
   { id: "audit", titel: "AuditLog", href: "/einstellungen/audit", nurVerwalten: true },
 ] as const satisfies readonly EinstellungsBereich[];

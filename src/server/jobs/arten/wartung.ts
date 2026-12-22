@@ -4,6 +4,7 @@
 import { db } from "@/server/db";
 import { pruefeAblage } from "@/server/wartung/ablage";
 import { raeumeJobsAuf } from "@/server/wartung/jobs";
+import { raeumeErinnerungenAuf } from "@/server/erinnerungen/aufraeumen";
 import type { JobArt } from "../registry";
 import { legeJobAn } from "../warteschlange";
 
@@ -15,8 +16,9 @@ export const wartung: JobArt = {
   async ausfuehren() {
     const jobs = await raeumeJobsAuf();
     const a = await pruefeAblage();
+    const erinnerungen = await raeumeErinnerungenAuf();
     console.log(
-      `Wartung: ${jobs} alte Jobs gelöscht, ${a.tmpGeloescht} .tmp-Reste entfernt; Ablage: ${a.ohneVerweis.anzahl} Dateien ohne Verweis, ${a.ohneDatei.anzahl} Einträge ohne Datei.`,
+      `Wartung: ${jobs} alte Jobs gelöscht, ${a.tmpGeloescht} .tmp-Reste entfernt; Ablage: ${a.ohneVerweis.anzahl} Dateien ohne Verweis, ${a.ohneDatei.anzahl} Einträge ohne Datei; ${erinnerungen} alte Erinnerungen gelöscht.`,
     );
   },
 };

@@ -1,0 +1,113 @@
+// Anlässe der Erinnerungen und ihre neutralen Texte für Mitteilungen am Gerät (Paket „erinnerungen“). Reine Daten.
+//
+// Datenschutz der Mitteilung (Vorgabe): Der Text läuft verschlüsselt über den Push-Dienst des Browser-Herstellers
+// und erscheint auf dem Sperrbildschirm. Deshalb hier nur neutrale Texte ohne Namen von Mietern, ohne Beträge und
+// ohne Titel; Einzelheiten nur in der App oder, wenn die Person es einschaltet, „mit Einzelheiten“.
+
+/** Schalter in den Einstellungen; ein Schalter kann mehrere Anlässe umfassen (Rückstand und „ausgeglichen“). */
+export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "woche"] as const;
+export type AnlassSchalter = (typeof ANLASS_SCHALTER)[number];
+
+export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: string }> = {
+  aufgaben: { titel: "Fällige und überfällige Aufgaben", hinweis: "Ab dem Fälligkeitstag, bis die Aufgabe erledigt ist." },
+  vertraege: { titel: "Kündigungstermine von Verträgen", hinweis: "Vorlauf unten einstellbar." },
+  rueckstaende: { titel: "Mietrückstände", hinweis: "Nach der Schonfrist des Mietkontos; dazu ein Hinweis, wenn der Rückstand ausgeglichen ist." },
+  zinsbindung: { titel: "Ende der Zinsbindung", hinweis: "Ab zwölf Monate vorher." },
+  energieausweis: { titel: "Ablauf des Energieausweises", hinweis: "Ab 90 Tage vorher, danach bis ein gültiger Ausweis eingetragen ist." },
+  befristung: { titel: "Ende befristeter Mietverhältnisse", hinweis: "Ab 90 Tage vor dem Ende." },
+  nebenkosten: { titel: "Frist der Nebenkostenabrechnung", hinweis: "90, 30 und 7 Tage vor dem 31.12. des Folgejahres." },
+  woche: { titel: "Wochenübersicht", hinweis: "Montags ab 7 Uhr: was diese Woche ansteht, offene Rückstände, neue Dateien im Eingang." },
+};
+
+export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "woche"] as const;
+export type Anlass = (typeof ANLAESSE)[number];
+
+export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
+  aufgabe: "aufgaben",
+  vertrag: "vertraege",
+  rueckstand: "rueckstaende",
+  ausgeglichen: "rueckstaende",
+  zinsbindung: "zinsbindung",
+  energieausweis: "energieausweis",
+  befristung: "befristung",
+  nebenkosten: "nebenkosten",
+  woche: "woche",
+};
+
+/** Ereignisse: bleiben, bis sie gelesen sind (werden nicht zurückgezogen). Alle anderen gelten, solange der Anlass besteht. */
+export const EREIGNISSE: readonly Anlass[] = ["ausgeglichen", "woche"];
+
+export function istEreignis(anlass: string): boolean {
+  return (EREIGNISSE as readonly string[]).includes(anlass);
+}
+
+/** Neutraler Text für einen Hinweis bzw. für n Hinweise desselben Anlasses. */
+export function neutralerText(anlass: string, n = 1, daten?: { anzahl?: number } | null): string {
+  const mehr = n > 1;
+  switch (anlass) {
+    case "aufgabe":
+      return mehr ? `${n} Aufgaben sind fällig` : "Eine Aufgabe ist fällig";
+    case "vertrag":
+      return mehr ? `${n} Verträge können bald gekündigt werden` : "Ein Vertrag kann bald gekündigt werden";
+    case "rueckstand":
+      return mehr ? `${n} Mietverhältnisse sind im Rückstand` : "Ein Mietverhältnis ist im Rückstand";
+    case "ausgeglichen":
+      return mehr ? `${n} Mietrückstände sind ausgeglichen` : "Ein Mietrückstand ist ausgeglichen";
+    case "zinsbindung":
+      return mehr ? `Bei ${n} Darlehen endet bald die Zinsbindung` : "Bei einem Darlehen endet bald die Zinsbindung";
+    case "energieausweis":
+      return mehr ? `${n} Energieausweise laufen ab` : "Ein Energieausweis läuft ab";
+    case "befristung":
+      return mehr ? `${n} befristete Mietverhältnisse enden bald` : "Ein befristetes Mietverhältnis endet bald";
+    case "nebenkosten":
+      return mehr ? `Für ${n} Mietverhältnisse läuft die Abrechnungsfrist` : "Die Frist für eine Nebenkostenabrechnung läuft";
+    case "woche": {
+      const a = daten?.anzahl ?? 0;
+      return a > 0 ? `Wochenübersicht: ${a} ${a === 1 ? "Hinweis" : "Hinweise"}` : "Wochenübersicht";
+    }
+    default:
+      return mehr ? `${n} neue Hinweise` : "Ein neuer Hinweis";
+  }
+}
+
+export interface MitteilungsEintrag {
+  anlass: string;
+  daten?: { anzahl?: number } | null;
+  /** nur „mit Einzelheiten“ */
+  titel?: string;
+  text?: string;
+  ziel: string;
+}
+
+export interface Mitteilung {
+  titel: string;
+  text: string;
+  ziel: string;
+}
+
+const APP = "Immobilienverwaltung";
+export const ZIEL_LISTE = "/was-steht-an";
+
+/**
+ * Eine Mitteilung für alle neuen Hinweise einer Person (gebündelt, z. B. nach der Ruhezeit). Ein Hinweis: sein Text
+ * (neutral bzw. mit Einzelheiten), Klick öffnet sein Ziel; mehrere: „3 neue Hinweise“ mit den neutralen Zeilen je
+ * Anlass, Klick öffnet „Was steht an“.
+ */
+export function baueMitteilung(eintraege: readonly MitteilungsEintrag[], einzelheiten: boolean): Mitteilung | null {
+  if (eintraege.length === 0) return null;
+  if (eintraege.length === 1) {
+    const e = eintraege[0];
+    if (einzelheiten && e.titel) return { titel: e.titel, text: e.text ?? "", ziel: e.ziel };
+    return { titel: APP, text: neutralerText(e.anlass, 1, e.daten), ziel: e.ziel };
+  }
+  const zeilen: string[] = [];
+  if (einzelheiten && eintraege.every((e) => e.titel)) {
+    for (const e of eintraege.slice(0, 5)) zeilen.push(e.titel!);
+    if (eintraege.length > 5) zeilen.push(`… und ${eintraege.length - 5} weitere`);
+  } else {
+    const je = new Map<string, MitteilungsEintrag[]>();
+    for (const e of eintraege) je.set(e.anlass, [...(je.get(e.anlass) ?? []), e]);
+    for (const [anlass, liste] of je) zeilen.push(neutralerText(anlass, liste.length, liste[0].daten));
+  }
+  return { titel: `${APP}: ${eintraege.length} neue Hinweise`, text: zeilen.join("\n"), ziel: ZIEL_LISTE };
+}

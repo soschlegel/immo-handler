@@ -83,6 +83,9 @@ const LESEN = [
   // Paket „nebenkosten“
   "liste_hauskosten",
   "get_hauskosten",
+  // Paket „erinnerungen“
+  "liste_erinnerungen",
+  "get_erinnerung",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -305,6 +308,26 @@ describe.skipIf(!hatTestDatenbank)("MCP /api/mcp (Datenbank)", () => {
     expect(an.structuredContent).toMatchObject({ daten: { sicht: "angefallen", luecken: { belegeOhneZahlung: null } } });
     const l = (await client.callTool({ name: "liste_belege", arguments: { jahr: "2025", anzahl: 1 } })) as Inhalt;
     expect(l.structuredContent).toMatchObject({ daten: { gesamt: 1, weiter: null, eintraege: [{ typ: "buchung", betragCent: 5000 }] } });
+    await client.close();
+  });
+
+  it("Was steht an (Paket „erinnerungen“): liste_erinnerungen und get_erinnerung nur mit den eigenen Hinweisen", async () => {
+    const { key } = await neuerKey(n.viewer, "READ");
+    const o = await db.wohnobjekt.create({ data: { name: "Objekt E", strasse: "S", plz: "1", ort: "O" } });
+    const a = await db.aufgabe.create({ data: { wohnobjektId: o.id, titel: "Heizung warten", faelligAm: new Date("2026-01-05") } });
+    const eigen = await db.erinnerung.create({ data: { nutzerId: n.viewer.id, schluessel: "aufgabe:a", anlass: "aufgabe", bezugId: a.id, datum: new Date("2026-01-05") } });
+    const fremd = await db.erinnerung.create({ data: { nutzerId: n.admin.id, schluessel: "aufgabe:a", anlass: "aufgabe", bezugId: a.id, datum: new Date("2026-01-05") } });
+    const client = await verbinde(key);
+    const l = (await client.callTool({ name: "liste_erinnerungen", arguments: { ungelesen: true } })) as Inhalt;
+    expect(l.isError).toBeFalsy();
+    expect(l.structuredContent).toMatchObject({
+      daten: { gesamt: 1, weiter: null, eintraege: [{ id: eigen.id, anlass: "aufgabe", gruppe: "ueberfaellig", ziel: `/wohnobjekte/${o.id}`, gelesen: false }] },
+    });
+    expect(JSON.stringify(l.content)).toContain("Heizung warten");
+    const g = (await client.callTool({ name: "get_erinnerung", arguments: { id: eigen.id } })) as Inhalt;
+    expect(g.structuredContent).toMatchObject({ daten: { id: eigen.id, erledigt: false } });
+    const f = (await client.callTool({ name: "get_erinnerung", arguments: { id: fremd.id } })) as Inhalt;
+    expect(f.isError).toBe(true);
     await client.close();
   });
 });

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import manifest from "@/app/manifest";
-import { cacheName, serviceWorkerQuelltext, swEntscheidung, VORAB_DATEIEN, type SwAnfrage } from "./service-worker";
+import { cacheName, mitteilungsZiel, serviceWorkerQuelltext, swEntscheidung, VORAB_DATEIEN, type SwAnfrage } from "./service-worker";
 
 const get = (pfad: string, mehr: Partial<SwAnfrage> = {}): SwAnfrage => ({
   method: "GET",
@@ -97,5 +97,27 @@ describe("Service Worker: was zwischengespeichert wird", () => {
     expect(cacheName("0.2.11", "abc123")).toBe("immo-statisch-0.2.11-abc123");
     expect(cacheName("0.2.11", undefined)).toBe("immo-statisch-0.2.11-lokal");
     expect(cacheName('1"; alert(1); "', "x</script>")).toBe("immo-statisch-1alert1-xscript");
+  });
+});
+
+describe("Service Worker: Mitteilungen (Paket „erinnerungen“)", () => {
+  it("Ziel nur als Pfad der eigenen App, sonst „Was steht an“", () => {
+    expect(mitteilungsZiel("/mietverhaeltnisse/abc")).toBe("/mietverhaeltnisse/abc");
+    expect(mitteilungsZiel("/vertraege?handeln=ja")).toBe("/vertraege?handeln=ja");
+    for (const boese of ["https://evil.example/x", "//evil.example/x", "/\\evil.example", "javascript:alert(1)", "", "x", "/a\nb", null, 5, "/" + "a".repeat(400)]) {
+      expect(mitteilungsZiel(boese), String(boese)).toBe("/was-steht-an");
+    }
+    const imWorker = new Function(`return (${mitteilungsZiel.toString()})`)() as typeof mitteilungsZiel;
+    expect(imWorker("//evil.example")).toBe("/was-steht-an");
+    expect(imWorker("/aufgaben")).toBe("/aufgaben");
+  });
+
+  it("der Worker zeigt Mitteilungen und öffnet beim Klick das Ziel; nichts davon kommt in den Cache", () => {
+    const q = serviceWorkerQuelltext("0.2.51", "b");
+    expect(q).toContain('addEventListener("push"');
+    expect(q).toContain('addEventListener("notificationclick"');
+    expect(q).toContain("const mitteilungsZiel = ");
+    const pushTeil = q.slice(q.indexOf('addEventListener("push"'));
+    expect(pushTeil).not.toMatch(/cache\.put|caches\.open/);
   });
 });

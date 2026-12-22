@@ -44,6 +44,8 @@ import * as eingang from "./eingang";
 import * as emailBestaetigung from "./email-bestaetigung";
 import * as emailRegeln from "./email-regeln";
 import * as emails from "./emails";
+import * as erinnerungen from "./erinnerungen";
+import * as erinnerungenGeraete from "./erinnerungen-geraete";
 import * as energieausweise from "./energieausweise";
 import * as expose from "./expose";
 import * as finanzAuswahl from "./finanz-auswahl";
@@ -102,6 +104,9 @@ const txt = (name: string, text = "x") => ({ name, inhalt: new TextEncoder().enc
 const bild = { name: "f.jpg", inhalt: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1]) };
 const mappe = (bereich: { art: "gesamt" } | { art: "wohnobjekt" | "wohnung"; id: string }, sicht: "steuerlich" | "angefallen" = "steuerlich") =>
   ({ jahr: 2024, sicht, bereich, steuer: "alle", art: null }) as const;
+
+/** Paket „erinnerungen“: Hinweis und Gerät des Admins (im Aufbau angelegt). */
+const fremdeErinnerung = { erinnerungId: "", geraetId: "" };
 
 /** Zugriffe auf Fremdes: müssen abgelehnt werden (404, 403 oder 400). */
 function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
@@ -433,6 +438,11 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["holeMeineUebergabe", (a) => mieterportalUebergaben.holeMeineUebergabe(a, f.mv2.id, f.up.id)],
     ["ladeMeinUebergabeFoto", (a) => mieterportalUebergaben.ladeMeinUebergabeFoto(a, f.up.id, f.foto.id)],
     ["ladeMeineUebergabeUnterschrift", (a) => mieterportalUebergaben.ladeMeineUebergabeUnterschrift(a, f.up.id, "mieter")],
+    // Paket „erinnerungen“: Hinweis und Gerät einer anderen Person (des Admins), Schalter der Installation
+    ["holeMeineErinnerung (fremde Person)", (a) => erinnerungen.holeMeineErinnerung(a, fremdeErinnerung.erinnerungId)],
+    ["markiereErinnerungGelesen (fremde Person)", (a) => erinnerungen.markiereErinnerungGelesen(a, fremdeErinnerung.erinnerungId)],
+    ["entferneGeraet (fremde Person)", (a) => erinnerungenGeraete.entferneGeraet(a, fremdeErinnerung.geraetId)],
+    ["setzeMitteilungenErlaubt", (a) => erinnerungenGeraete.setzeMitteilungenErlaubt(a, false)],
   ];
 }
 
@@ -517,6 +527,11 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["meinZugang", (a) => zugang.meinZugang(a)],
     // Eigenes Gmail-Postfach (Zusatzrecht): nur die eigene Verbindung, nur Adressen des Bereichs
     ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
+    // Paket „erinnerungen“: erst die eigenen Hinweise abgleichen, dann lesen – keine Hinweise zu fremden Objekten
+    ["aktualisiereMeineErinnerungen", (a) => erinnerungen.aktualisiereMeineErinnerungen(a)],
+    ["listeMeineErinnerungen", (a) => erinnerungen.listeMeineErinnerungen(a)],
+    ["zaehleMeineErinnerungen", (a) => erinnerungen.zaehleMeineErinnerungen(a)],
+    ["holeMitteilungsZustand", (a) => erinnerungenGeraete.holeMitteilungsZustand(a)],
   ];
 }
 
@@ -536,6 +551,11 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht in den Diensten (Daten
     // Ein eigener Eintrag im Eingang (zum Zuordnen an ein fremdes Ziel) und ein fremder API-Key.
     await eingang.legeInEingangAb(b.erna, [txt("eigen.txt", "eigen")], { titel: "Eigener Eingang" });
     await apiKeys.legeApiKeyAn(n.admin.sitzung, { name: "Admin-Key", scope: "READ" });
+    // Paket „erinnerungen“: Hinweis (zum fremden Mietverhältnis) und Gerät des Admins
+    fremdeErinnerung.erinnerungId = (
+      await db.erinnerung.create({ data: { nutzerId: n.admin.id, schluessel: `rueckstand:${b.fremd.mv2.id}:2024-01-04`, anlass: "rueckstand", bezugId: b.fremd.mv2.id, datum: new Date("2024-01-04") } })
+    ).id;
+    fremdeErinnerung.geraetId = (await db.pushAbo.create({ data: { nutzerId: n.admin.id, endpunktHash: "h-admin", abo: "x", host: "fcm.googleapis.com", geraet: "Admin" } })).id;
     return b;
   }
 
@@ -675,6 +695,13 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "vertraege.ts:leseVertragsFilter": "reine Eingabeprüfung",
   "zaehlerstaende.ts:sperreZaehler": "Transaktionshilfe",
   "zugang.ts:schreibeZugang": "Transaktionshilfe von setzeZugang und ladeEin (nur ADMIN, geprüft)",
+  // Paket „erinnerungen“: nur die eigene Person, ohne Ort (je Anlass mit fremden Objekten geprüft in
+  // src/server/erinnerungen/erinnerungen.db.test.ts)
+  "erinnerungen.ts:markiereAlleGelesen": "eigene Hinweise, ohne Ort",
+  "erinnerungen.ts:holeErinnerungsEinstellungen": "eigene Einstellungen, ohne Ort",
+  "erinnerungen.ts:speichereErinnerungsEinstellungen": "eigene Einstellungen, ohne Ort",
+  "erinnerungen-geraete.ts:meldeGeraetAn": "eigenes Gerät, ohne Ort",
+  "erinnerungen-geraete.ts:sendeProbemitteilung": "an die eigenen Geräte, fester neutraler Text",
 };
 
 function exportierteFunktionen(quelltext: string): string[] {

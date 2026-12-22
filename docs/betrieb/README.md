@@ -18,6 +18,7 @@ gibt es die Hilfe in der App (`/hilfe`), für Entwickler [../entwurf.md](../entw
 | einen Fehler beheben, Logs finden, die Gesundheit prüfen | [fehlersuche.md](fehlersuche.md) |
 | mit den Pull Requests von Dependabot umgehen (Abhängigkeiten aktualisieren) | [abhaengigkeiten.md](abhaengigkeiten.md) |
 | Datenschutz, Nutzungsbedingungen und Impressum einrichten (Google-Zustimmungsbildschirm) | [rechtliches.md](rechtliches.md) |
+| wissen, was für Mitteilungen am Gerät hinausgeht, und sie abschalten | [unten](#erinnerungen-und-mitteilungen-am-gerät) |
 | vom alten Stand (`immo-handler-backend` …) umsteigen | [../../README.md](../../README.md#umstieg-vom-alten-stand) |
 
 ## Die Dateien
@@ -80,3 +81,27 @@ Grundregeln:
 - **Gesichert** werden `DATA_ROOT/backups`, `DATA_ROOT/app` und `AUTH_SECRET`.
 - **`main` ist Produktion**: Jeder Push auf `main` baut ein neues Image; mit dem Branch `deploy` und GitOps
   updates spielt Portainer es von selbst ein.
+
+## Erinnerungen und Mitteilungen am Gerät
+
+Seit dem Paket „erinnerungen“ gleicht der **worker** alle 15 Minuten die Hinweise jeder Person ab (Job
+`erinnerungen`, im Log nur mit Zahlen) und sendet neue als Mitteilung an die Geräte, auf denen jemand sie unter
+**Einstellungen › Erinnerungen** eingeschaltet hat. Keine neue Variable, keine Änderung am Stack.
+
+- **Was hinausgeht:** Nur der worker (und die app bei „Probemitteilung senden“) verbindet sich per HTTPS (Port 443)
+  mit den Push-Diensten der Browser-Hersteller: `fcm.googleapis.com` (Google), `updates.push.services.mozilla.com`
+  (Mozilla), `*.push.apple.com` (Apple), `*.notify.windows.com` (Microsoft). Andere Ziele lehnt die App ab, auch
+  wenn ein Browser sie angibt. Der Inhalt (Titel, kurzer Text, Seite der App) ist Ende-zu-Ende verschlüsselt
+  (RFC 8291) und neutral formuliert (keine Namen von Mietern, keine Beträge), außer eine Person schaltet für sich
+  „mit Einzelheiten“ ein. Dazu kommen die Anmeldung der Installation beim Dienst (VAPID: Adresse aus `AUTH_URL`) und
+  Ablaufzeit.
+- **Netz:** Der worker erreicht Gmail und die KI schon heute über das Standardnetz des Stacks; dieselbe Verbindung
+  reicht. Die Härtung (`read_only`, `cap_drop: ALL`, `no-new-privileges`) bleibt unverändert. Wer ausgehende
+  Verbindungen am Host filtert, gibt die vier Ziele oben auf Port 443 frei.
+- **Schlüssel:** Das VAPID-Schlüsselpaar entsteht beim ersten Bedarf und liegt in der Datenbank (privater Teil
+  verschlüsselt mit `GEHEIMNIS_SCHLUESSEL` bzw. `AUTH_SECRET`). Geht er verloren (neue Datenbank ohne Sicherung),
+  schalten die Personen Mitteilungen auf ihren Geräten einfach neu ein.
+- **Ganz abschalten:** **Einstellungen › Erinnerungen › Für die ganze Installation** (nur Administratoren). Dann geht
+  keine Mitteilung mehr hinaus und kein Gerät lässt sich anmelden; die Glocke und „Was steht an“ bleiben.
+- **Aufräumen:** Die tägliche Wartung löscht Hinweise, deren Anlass seit 90 Tagen entfallen ist, und gelesene
+  Wochenübersichten nach 90 Tagen; abgelaufene Abonnements (Antwort 404/410 des Dienstes) entfernt der Versand sofort.

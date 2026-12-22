@@ -22,6 +22,14 @@ beforeAll(async () => {
       res.writeHead(200, { "content-type": "text/html", "transfer-encoding": "chunked" });
       for (let i = 0; i < 10; i++) res.write("y".repeat(1_000));
       res.end();
+    } else if (req.url === "/push" && req.method === "POST") {
+      // Paket „erinnerungen“: Rumpf lesen und mit Länge zurückmelden
+      const teile: Buffer[] = [];
+      req.on("data", (c: Buffer) => teile.push(c));
+      req.on("end", () => {
+        res.writeHead(201, { "content-type": "text/plain" });
+        res.end(`erhalten ${Buffer.concat(teile).length} ${req.headers["content-encoding"]}`);
+      });
     } else if (req.url === "/haengt") {
       // antwortet nie
     } else {
@@ -58,6 +66,15 @@ describe("Transport (lokaler Server)", () => {
       expect(e).toBeInstanceOf(TransportFehler);
       expect((e as TransportFehler).grund).toBe("gross");
     }
+  });
+
+  it("POST mit Rumpf (Paket „erinnerungen“, Web Push)", async () => {
+    const a = await transport(
+      { ip: "127.0.0.1", familie: 4, host: "fcm.example.invalid", port, pfad: "/push" },
+      { ...optionen, methode: "POST", rumpf: Buffer.alloc(123, 1), kopf: { "content-encoding": "aes128gcm", "content-length": "123" } },
+    );
+    expect(a.status).toBe(201);
+    expect(a.inhalt.toString()).toBe("erhalten 123 aes128gcm");
   });
 
   it("hält das Zeitlimit ein", async () => {

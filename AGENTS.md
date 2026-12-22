@@ -116,6 +116,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Wer die Miete oder Vorauszahlung für einen früheren Zeitraum braucht, liest die Mietstufen (`src/lib/mietkonto/`), nie die Felder am Mietverhältnis. Forderungen des Mietkontos werden gerechnet, nicht gespeichert.
 - Jedes neue MCP-Werkzeug bekommt mindestens einen Test, der es mit einem Key wirklich aufruft (nicht nur Name oder Ablehnung).
 - In Browser-Tests Links über ihre Adresse (`href`) suchen, nicht über den Namen allein.
+- Mitteilungen nach außen (Push) nur über `src/server/abruf/push.ts` mit der festen Liste der Dienste und mit neutralem Text aus `src/lib/erinnerungen/anlaesse.ts`; Einzelheiten nur, wenn die Person es selbst einschaltet.
+- Neue Erinnerungs-Anlässe als Eintrag in der Registry `src/server/erinnerungen/anlaesse/index.ts` plus Text in der Anzeige; Hinweise speichern nur Bezug, Stichtag und Zahlen, nie Titel.
+- In einer Datenbank-Transaktion (`db.$transaction`) Abfragen nacheinander stellen, kein `Promise.all` über `tx`.
 
 ## Sparsam mit Kontext arbeiten
 

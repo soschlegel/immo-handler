@@ -95,6 +95,13 @@ describe("Datenschutzerklärung", () => {
       expect(t, teil).toContain(teil);
     }
   });
+
+  it("Mitteilungen am Gerät (Paket „erinnerungen“): Push-Dienste als Empfänger, was hinausgeht, Speicherung, Abschalten", () => {
+    const t = ds({});
+    for (const teil of ["Push-Dienste der Browser-Hersteller", "Ende-zu-Ende verschlüsselt", "weder Mieter noch Beträge", "mit Einzelheiten", "Einstellungen › Erinnerungen", "nach 90 Tagen", "Mieter bekommen keine Erinnerungen"]) {
+      expect(t, teil).toContain(teil);
+    }
+  });
 });
 
 describe("Nutzungsbedingungen", () => {
