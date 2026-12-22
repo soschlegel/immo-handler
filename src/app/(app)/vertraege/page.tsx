@@ -19,6 +19,7 @@ import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import { leseVertragsFilter, listeVertraege, type VertragsFilter } from "@/server/dienste/vertraege";
 import { legeVertragAnAktion } from "./aktionen";
+import { FilterKlappe } from "@/components/ui/filter-klappe";
 
 export const metadata: Metadata = { title: "Verträge" };
 
@@ -79,6 +80,7 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
       <KandidatenUmschalter pfad="/vertraege" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       <div className="max-w-5xl">
         <Karte className="mb-4 p-4">
+        <FilterKlappe aktiv={Object.values(werte).filter(Boolean).length}>
           <form method="get" action="/vertraege" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
             <KandidatenFeld aktiv={kandidaten} />
             <label className={feld}>
@@ -105,6 +107,7 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
               </button>
             </div>
           </form>
+        </FilterKlappe>
         </Karte>
         {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}
         <p className="mb-3 text-sm text-gedaempft">

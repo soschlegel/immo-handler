@@ -126,7 +126,7 @@ export function datenschutzAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] 
         "beim Verbinden von Gmail ein verschlüsseltes Cookie für höchstens 10 Minuten.",
       ],
       danach: [
-        "Im Speicher des Browsers (localStorage) merkt sich die App nur das gewählte Farbschema (hell, dunkel, System) und ob Sie den Hinweis „Als App installieren“ ausgeblendet haben. Als installierbare App legt der Browser über einen Service Worker nur Programmdateien, Symbole und eine Offline-Seite ab – keine Seiten, keine Dokumente, keine Daten. Es gibt keine Analyse- oder Werbe-Cookies und kein Tracking.",
+        "Im Speicher des Browsers (localStorage) merkt sich die App nur das gewählte Farbschema (hell, dunkel, System) und ob Sie die Hinweise „Als App installieren“ bzw. zur eingeschränkten Sicht ausgeblendet haben. Als installierbare App legt der Browser über einen Service Worker nur Programmdateien, Symbole und eine Offline-Seite ab – keine Seiten, keine Dokumente, keine Daten. Es gibt keine Analyse- oder Werbe-Cookies und kein Tracking.",
       ],
     },
     {

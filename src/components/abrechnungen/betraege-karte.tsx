@@ -69,9 +69,9 @@ export function BetraegeKarte({
               eintraege={[
                 { titel: "CO2-Kosten gesamt", wert: formatiereEuro(a.co2KostenCent) },
                 { titel: "Messdienst", wert: a.messdienst },
-                { titel: "Anteil Eigentümer", wert: prozent !== null ? `${prozentZuEingabe(a.co2AnteilVermieterProzent)} %` : "" },
+                { titel: "Anteil Vermieter", wert: prozent !== null ? `${prozentZuEingabe(a.co2AnteilVermieterProzent)} %` : "" },
                 {
-                  titel: "Anteil Eigentümer (€)",
+                  titel: "Anteil Vermieter (€)",
                   wert: a.co2AnteilVermieterCent !== null && (
                     <span>
                       {formatiereEuro(a.co2AnteilVermieterCent)}
@@ -90,7 +90,7 @@ export function BetraegeKarte({
         )}
         {!hatCo2(a) && grundlageCo2 && (
           <p className="rounded-lg border border-rand p-3 text-xs text-gedaempft">
-            {grundlageCo2.titel} enthält CO2-Kosten ({formatiereEuro(grundlageCo2.co2KostenCent) || "–"}, Anteil Eigentümer{" "}
+            {grundlageCo2.titel} enthält CO2-Kosten ({formatiereEuro(grundlageCo2.co2KostenCent) || "–"}, Anteil Vermieter{" "}
             {formatiereEuro(grundlageCo2.co2AnteilVermieterCent) || "–"}).
             {schreiben && " Über „Bearbeiten“ lassen sie sich übernehmen."}
           </p>

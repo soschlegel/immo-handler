@@ -13,8 +13,8 @@ const FELD: Record<KopfFeld, string> = {
   ergebnisCent: "Ergebnis",
   messdienst: "Messdienst",
   co2KostenCent: "CO2-Kosten gesamt",
-  co2AnteilVermieterProzent: "Anteil Eigentümer CO2 (%)",
-  co2AnteilVermieterCent: "Anteil Eigentümer CO2 (€)",
+  co2AnteilVermieterProzent: "Anteil Vermieter CO2 (%)",
+  co2AnteilVermieterCent: "Anteil Vermieter CO2 (€)",
 };
 
 const UEBERNAHME_TEXT: Record<UebernahmeArt, string> = {

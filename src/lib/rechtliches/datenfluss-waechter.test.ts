@@ -25,6 +25,8 @@ const BEKANNT: Record<string, number> = {
   // Farbschema „thema“ und „Ausblenden“ des Installationshinweises.
   "speicher src/components/rahmen/thema-umschalter.tsx": 1,
   "speicher src/components/pwa/install-hinweis.tsx": 1,
+  // „Ausblenden“ des Hinweises zur eingeschränkten Sicht auf der Übersicht (Paket „schnell“).
+  "speicher src/components/rahmen/sicht-hinweis.tsx": 1,
   // Service Worker: nur Abrufe zum eigenen Ursprung (Navigation, Build-Dateien).
   "abruf src/lib/pwa/service-worker.ts": 2,
   // Gmail-API und Google-OAuth (nur wenn verbunden).

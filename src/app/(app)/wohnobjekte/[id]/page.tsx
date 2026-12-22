@@ -39,6 +39,7 @@ import { listeSzenarien } from "@/server/dienste/szenarien";
 import { KandidatLeiste } from "@/components/kaufrechner/kandidat-leiste";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
 import { StatusAbzeichen } from "@/components/ui/status-filter";
+import { BUNDESLAENDER } from "@/lib/kaufrechner/grunderwerbsteuer";
 import { istKandidat } from "@/lib/objekt-status";
 import { legeWohnungAnAktion } from "../../wohnungen/aktionen";
 import { aendereWohnobjektAktion, loescheWohnobjektAktion } from "../aktionen";
@@ -150,6 +151,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                   },
                   { titel: "Anschrift", wert: `${objekt.strasse}\n${objekt.plz} ${objekt.ort}` },
                   { titel: "Baujahr", wert: objekt.baujahr },
+                  // Paket „schnell“: auch im Bestand sichtbar (bearbeitbar unter „Bearbeiten“)
+                  { titel: "Bundesland", wert: BUNDESLAENDER.find((b) => b.kuerzel === objekt.bundesland)?.name ?? null },
                   { titel: "WEG", wert: objekt.weg ? "ja" : "nein (ohne Wohnungseigentümergemeinschaft)" },
                   { titel: "Notiz", wert: objekt.notiz, aufklappbar: true },
                 ]}

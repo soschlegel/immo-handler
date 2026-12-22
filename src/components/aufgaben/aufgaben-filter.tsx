@@ -5,6 +5,7 @@ import { buttonKlassen } from "@/components/ui/button";
 import { KandidatenFeld } from "@/components/ui/kandidaten-umschalter";
 import { Karte } from "@/components/ui/karte";
 import { PRIORITAET_OPTIONEN, STATUS_OPTIONEN } from "./felder";
+import { FilterKlappe } from "@/components/ui/filter-klappe";
 
 export interface AufgabenFilterWerte {
   /** „offen“ (Standard), „alle“ oder ein Status */
@@ -31,6 +32,7 @@ export function AufgabenFilterFormular({
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   return (
     <Karte className="mb-4 p-4">
+    <FilterKlappe aktiv={[werte.status !== "offen", werte.prioritaet, werte.ort, werte.faellig].filter(Boolean).length}>
       <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
         <KandidatenFeld aktiv={kandidaten} />
         <label className={feld}>
@@ -73,6 +75,7 @@ export function AufgabenFilterFormular({
           </button>
         </div>
       </form>
+    </FilterKlappe>
     </Karte>
   );
 }

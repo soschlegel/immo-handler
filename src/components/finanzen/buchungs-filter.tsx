@@ -6,6 +6,7 @@ import { KandidatenFeld } from "@/components/ui/kandidaten-umschalter";
 import { Karte } from "@/components/ui/karte";
 import { cn } from "@/lib/cn";
 import { ART_BEZEICHNUNG, BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
+import { FilterKlappe } from "@/components/ui/filter-klappe";
 
 export interface FilterWerte {
   jahr: string;
@@ -37,6 +38,7 @@ export function BuchungsFilter({
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   return (
     <Karte className="mb-4 p-4">
+    <FilterKlappe aktiv={Object.values(werte).filter(Boolean).length}>
       <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:items-end">
         <input type="hidden" name="reiter" value="buchungen" />
         {eigentuemer && <input type="hidden" name="eigentuemer" value={eigentuemer} />}
@@ -89,6 +91,7 @@ export function BuchungsFilter({
           </button>
         </div>
       </form>
+    </FilterKlappe>
     </Karte>
   );
 }

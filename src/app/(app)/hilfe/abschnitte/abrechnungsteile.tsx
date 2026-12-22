@@ -39,7 +39,7 @@ export const Abrechnungsteile: HilfeAbschnitt = {
       </p>
       <p>
         <strong>CO2-Kosten:</strong> Im Bereich <strong>Beträge</strong> stehen
-        CO2-Kosten gesamt, der Anteil des Eigentümers (Vermieters) in Prozent
+        CO2-Kosten gesamt, der Anteil des Vermieters in Prozent
         und Euro und der Messdienst. Bleibt der Euro-Betrag leer, wird er aus
         Kosten × Prozent berechnet (kaufmännisch gerundet); ein eingegebener
         Betrag hat Vorrang. Bei einer <em>Nebenkostenabrechnung</em> gilt:

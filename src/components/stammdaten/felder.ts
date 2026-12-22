@@ -37,11 +37,18 @@ export function wohnobjektFelder(hausverwaltungen: AuswahlOption[]): FeldDefinit
       optionen: hausverwaltungen,
       leer: "Keine",
     },
+    // Paket „schnell“: bewusste Auswahl ohne Vorgabe statt eines vorbelegten Hakens.
     {
       name: "weg",
-      beschriftung: "Wohnungseigentümergemeinschaft (WEG)",
-      typ: "schalter",
-      hinweis: "Ohne WEG entfallen Miteigentumsanteil, Nummer laut Teilungserklärung und Hausgeld-Abrechnung.",
+      beschriftung: "Eigentümergemeinschaft (WEG)",
+      typ: "auswahl",
+      optionen: [
+        { wert: "ja", text: "ja – Eigentumswohnung(en) in einer WEG" },
+        { wert: "nein", text: "nein – das Gebäude gehört ganz Ihnen" },
+      ],
+      leer: "Bitte wählen",
+      pflicht: true,
+      hinweis: "Davon hängen Hausgeld-Abrechnung, Miteigentumsanteil und Nummer laut Teilungserklärung ab; ohne WEG entfallen sie.",
       breit: true,
     },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },

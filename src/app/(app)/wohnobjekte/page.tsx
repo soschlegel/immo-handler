@@ -64,7 +64,6 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
         titel="Wohnobjekt anlegen"
         aktion={legeWohnobjektAnAktion}
         felder={[...wohnobjektFelder(hausverwaltungen.map((h) => ({ wert: h.id, text: h.name }))), ...eigentuemerFeld]}
-        werte={{ weg: "ja" }}
         absenden="Anlegen"
       />
     </div>

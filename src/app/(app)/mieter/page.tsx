@@ -26,6 +26,7 @@ import { listeMietverhaeltnisse } from "@/server/dienste/mietverhaeltnisse";
 import { eigentuemerFilter } from "@/server/dienste/eigentum";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
+import { FilterKlappe } from "@/components/ui/filter-klappe";
 
 export const metadata: Metadata = { title: "Mieter" };
 
@@ -99,6 +100,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
       <StatusFilterLeiste pfad="/mieter" suche={sp} aktiv={objektStatus} name="objektstatus" />
       <div className="max-w-6xl">
         <Karte className="mb-4 p-4">
+        <FilterKlappe aktiv={[params.status !== MIETER_STANDARD_STATUS, params.objekt, params.name, filter].filter(Boolean).length}>
           <form method="get" action="/mieter" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">
             <StatusFilterFeld aktiv={objektStatus} name="objektstatus" />
             <label className={feld}>
@@ -130,6 +132,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
               </button>
             </div>
           </form>
+        </FilterKlappe>
         </Karte>
         <p className="mb-3 text-sm text-gedaempft">
           <span className="font-medium text-text">

@@ -87,5 +87,5 @@ export async function erzeugeFinanzierungsuebersichtAktion(_: AktionsErgebnis, d
     }),
   );
   if (!a.ok) return a.ergebnis;
-  redirect(`/dokumente/${a.wert.dokumentId}`);
+  redirect(`/dokumente/${a.wert.dokumentId}?erzeugt=1`);
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { abrechnungTitel, STATUS } from "@/components/abrechnungen/felder";
 import { absenderAnzeige, emailZuordnung, ZEITPUNKT } from "@/components/emails/anzeige";
 import { InstallHinweis } from "@/components/pwa/install-hinweis";
+import { SichtHinweis } from "@/components/rahmen/sicht-hinweis";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -73,6 +74,7 @@ export default async function UebersichtSeite() {
         beschreibung="Ihr Bestand auf einen Blick."
       />
       <InstallHinweis hilfe="/hilfe#app-installieren" className="-mt-2 mb-6" />
+      {istEingeschraenkt(akteur) && <SichtHinweis className="-mt-2 mb-6" />}
       {bestaetigung && (
         <Meldung ton="hinweis" className="mb-6">
           {bestaetigung}{" "}

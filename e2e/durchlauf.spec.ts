@@ -565,8 +565,10 @@ test("Zustand setzen, Schätzung in den Rechner übernehmen, 15-Prozent-Zeile; B
   await page.getByRole("button", { name: "PDF für die Bank" }).click();
   const pdf = page.getByRole("dialog", { name: "Finanzierungsübersicht für die Bank" });
   await pdf.getByRole("button", { name: "PDF erzeugen" }).click();
-  await expect(page).toHaveURL(/\/dokumente\/[^/]+$/);
+  await expect(page).toHaveURL(/\/dokumente\/[^/?]+\?erzeugt=1$/);
   await expect(page.getByText(/Finanzierungsübersicht Angebot/).first()).toBeVisible();
+  // Paket „schnell“: das PDF gleich öffnen
+  await expect(page.getByRole("link", { name: "PDF öffnen" })).toHaveAttribute("href", /\/api\/dokumente\/[^/]+\/datei$/);
 
   // Besichtigung am Handy: Heizung fällig mit Foto, abschließen
   await page.setViewportSize({ width: 390, height: 844 });

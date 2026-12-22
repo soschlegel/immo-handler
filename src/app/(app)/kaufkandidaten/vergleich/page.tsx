@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { cn } from "@/lib/cn";
 import type { Ergebnis } from "@/lib/kaufrechner";
@@ -18,8 +19,8 @@ interface Kennzahl {
   name: string;
   wert: (e: Ergebnis) => number | null;
   format: (n: number | null) => string;
-  /** welcher Wert besser ist (für die Markierung) */
-  besser: "hoch" | "niedrig";
+  /** welcher Wert besser ist (für die Markierung); null = ohne Markierung (Paket „schnell“: weniger Eigenkapital ist nicht „besser“) */
+  besser: "hoch" | "niedrig" | null;
 }
 
 const laufzeit = (e: Ergebnis) => (e.finanzierung.laufzeit.status === "getilgt" ? e.finanzierung.laufzeit.monate : null);
@@ -27,7 +28,7 @@ const umkehr = (u: { status: string; wertCent?: number } | undefined) => (u?.sta
 
 const KENNZAHLEN: Kennzahl[] = [
   { name: "Gesamtkosten", wert: (e) => e.kosten.gesamtCent, format: formatiereCent, besser: "niedrig" },
-  { name: "Eigenkapital", wert: (e) => e.kosten.eigenkapitalCent, format: formatiereCent, besser: "niedrig" },
+  { name: "Eigenkapital", wert: (e) => e.kosten.eigenkapitalCent, format: formatiereCent, besser: null },
   { name: "Monatsrate", wert: (e) => e.finanzierung.rateGesamtCent, format: formatiereCent, besser: "niedrig" },
   { name: "Schuldenfrei nach", wert: laufzeit, format: (n) => (n === null ? "nie / über 100 Jahre" : formatiereDauer(n)), besser: "niedrig" },
   { name: "Zinsen gesamt", wert: (e) => e.finanzierung.zinsenGesamtCent, format: formatiereCent, besser: "niedrig" },
@@ -47,7 +48,7 @@ const KENNZAHLEN: Kennzahl[] = [
 function beste(k: Kennzahl, ergebnisse: Ergebnis[]): Set<number> {
   const werte = ergebnisse.map((e) => k.wert(e));
   const da = werte.filter((w): w is number => w !== null);
-  if (da.length < 2 || new Set(da).size < 2) return new Set();
+  if (!k.besser || da.length < 2 || new Set(da).size < 2) return new Set();
   const ziel = k.besser === "hoch" ? Math.max(...da) : Math.min(...da);
   return new Set(werte.flatMap((w, i) => (w === ziel ? [i] : [])));
 }
@@ -61,6 +62,9 @@ export default async function VergleichSeite({ searchParams }: PageProps<"/kaufk
   const liste = await ladeVergleich(akteur, ids);
   const kennzahlen = KENNZAHLEN.filter((k) => liste.some((x) => k.wert(x.ergebnis) !== null));
   const markiert = kennzahlen.map((k) => beste(k, liste.map((x) => x.ergebnis)));
+  // Paket „schnell“: Vermietung neben Eigennutzung – Kennzahlen nur bedingt vergleichbar.
+  const gemischt = new Set(liste.map((x) => x.szenario.nutzung)).size > 1;
+  const nutzungText = (n: string) => (n === "VERMIETUNG" ? "Vermietung" : "Eigennutzung");
 
   return (
     <>
@@ -73,6 +77,13 @@ export default async function VergleichSeite({ searchParams }: PageProps<"/kaufk
         <LeererZustand icon={GitCompareArrows} titel="Nichts zu vergleichen" text="Legen Sie Kaufkandidaten oder Szenarien an; ihre Hauptszenarien erscheinen hier." />
       ) : (
         <>
+          {gemischt && (
+            <Meldung ton="hinweis" className="mb-4">
+              Hier stehen Szenarien mit Vermietung neben solchen mit Eigennutzung. Ihre Kennzahlen sind dann nicht
+              vergleichbar (Mieteinnahmen und Steuerwirkung gibt es nur bei Vermietung) – am besten nur Szenarien derselben
+              Nutzung nebeneinanderstellen.
+            </Meldung>
+          )}
           <p className="mb-3 text-xs text-gedaempft md:hidden">Zum Blättern wischen · ★ = bester Wert</p>
           <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:hidden" aria-label="Szenarien">
             {liste.map((x, i) => (
@@ -81,7 +92,7 @@ export default async function VergleichSeite({ searchParams }: PageProps<"/kaufk
                   {x.objekt.name}
                 </Link>
                 <p className="text-xs text-gedaempft">
-                  {x.szenario.name} · {x.szenario.nutzung === "VERMIETUNG" ? "Vermietung" : "Eigennutzung"}
+                  {x.szenario.name} · {nutzungText(x.szenario.nutzung)}
                 </p>
                 <dl className="mt-3 flex flex-col divide-y divide-rand text-sm">
                   {kennzahlen.map((k, z) => (
@@ -107,7 +118,9 @@ export default async function VergleichSeite({ searchParams }: PageProps<"/kaufk
                       <Link href={`/wohnobjekte/${x.objekt.id}/rechner?szenario=${x.szenario.id}`} className="font-semibold text-akzent underline-offset-4 hover:underline">
                         {x.objekt.name}
                       </Link>
-                      <div className="text-xs font-normal text-gedaempft">{x.szenario.name}</div>
+                      <div className="text-xs font-normal text-gedaempft">
+                        {x.szenario.name} · {nutzungText(x.szenario.nutzung)}
+                      </div>
                     </th>
                   ))}
                 </tr>

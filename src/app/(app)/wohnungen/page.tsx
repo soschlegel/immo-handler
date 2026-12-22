@@ -8,6 +8,7 @@ import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { FilterKlappe } from "@/components/ui/filter-klappe";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
 import { listenHref, naechsteSortierung, parameter, sortierungText, type Suchparameter } from "@/lib/listen";
@@ -102,6 +103,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
       <StatusFilterLeiste pfad="/wohnungen" suche={sp} aktiv={objektStatus} name="status" />
       <div className="max-w-6xl">
         <Karte className="mb-4 p-4">
+          <FilterKlappe aktiv={[params.objekt, params.art, params.belegung !== "alle", filter].filter(Boolean).length}>
           <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">
             <StatusFilterFeld aktiv={objektStatus} name="status" />
             <label className={feld}>
@@ -133,6 +135,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
               </button>
             </div>
           </form>
+          </FilterKlappe>
         </Karte>
         <p className="mb-3 text-sm text-gedaempft" aria-live="polite">
           <span className="font-medium text-text">

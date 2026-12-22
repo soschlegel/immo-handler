@@ -17,6 +17,7 @@ import { darfVerwalten } from "@/server/access/regeln";
 import { istEingeschraenkt } from "@/server/access/sicht";
 import { listeOrte } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
+import { FilterKlappe } from "@/components/ui/filter-klappe";
 
 export const metadata: Metadata = { title: "Postfach" };
 
@@ -82,6 +83,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
       <KandidatenUmschalter pfad="/postfach" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
 
       <Karte className="mb-6 p-4">
+      <FilterKlappe aktiv={[nicht, ort, absender, von, bis, q].filter(Boolean).length}>
         <form method="get" action="/postfach" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
           <KandidatenFeld aktiv={kandidaten} />
           <label className="flex flex-col gap-1.5 text-sm font-medium lg:col-span-2">
@@ -121,6 +123,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
             </button>
           </div>
         </form>
+      </FilterKlappe>
       </Karte>
 
       <EmailListe

@@ -11,6 +11,7 @@ import { dokumentBearbeitenFelder, dokumentWerte, groesseText, KATEGORIE_BEZEICH
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { Meldung } from "@/components/ui/meldung";
 import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -132,6 +133,18 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
         }
       />
       {schreiben && <KandidatenUmschalter pfad={`/dokumente/${id}`} suche={suche} className="-mt-2 mb-4" />}
+      {/* Paket „schnell“: nach „PDF für die Bank“ das PDF gleich anbieten */}
+      {suche.erzeugt === "1" && (
+        <Meldung ton="hinweis" className="mb-6">
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span>Das PDF ist erzeugt und hier am Objekt abgelegt.</span>
+            <a href={inline ? datei : `${datei}?download=1`} target={inline ? "_blank" : undefined} rel="noopener" className={buttonKlassen("primaer", "klein")}>
+              <ExternalLink aria-hidden />
+              PDF öffnen
+            </a>
+          </span>
+        </Meldung>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         {tiff && (
           <Karte className="lg:col-span-2">

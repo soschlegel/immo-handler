@@ -59,7 +59,7 @@ export const SanierungBesichtigung: HilfeAbschnitt = {
         <li>
           <strong>PDF für die Bank:</strong> „PDF für die Bank“ erzeugt aus dem gespeicherten Szenario eine
           Finanzierungsübersicht (Objekt, Kosten, Investition, Darlehen, Kennzahlen, Tilgungsverlauf), als eigene
-          Überschlagsrechnung gekennzeichnet und am Objekt abgelegt. Bestandsübersicht und Steuerwirkung nur, wenn Sie sie
+          Überschlagsrechnung gekennzeichnet und am Objekt abgelegt; danach öffnet „PDF öffnen“ es direkt. Bestandsübersicht und Steuerwirkung nur, wenn Sie sie
           ankreuzen.
         </li>
       </ul>

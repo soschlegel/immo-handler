@@ -4,9 +4,24 @@ import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
-import { aendereWohnobjekt, legeHausAn, legeWohnobjektAn, loescheWohnobjekt } from "@/server/dienste/wohnobjekte";
+import { aendereWohnobjekt, legeHausAn, legeWohnobjektAn, listeWohnobjekte, loescheWohnobjekt } from "@/server/dienste/wohnobjekte";
 
-export async function legeWohnobjektAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+/** Hinweis bei gleichem Namen (Paket „schnell“); wer danach erneut „Anlegen“ wählt, legt trotzdem an. */
+const gleicherName = (name: string) => `Es gibt schon ein Wohnobjekt „${name}“. Noch einmal „Anlegen“ wählen, um trotzdem ein weiteres anzulegen.`;
+
+export async function legeWohnobjektAnAktion(vorher: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  // Paket „schnell“: WEG bewusst wählen (im Formular ohne Vorgabe); REST und MCP bleiben unverändert.
+  if (text(daten, "weg") === "") {
+    return { status: "fehler", meldung: "Bitte die markierten Felder prüfen.", feldFehler: { weg: "Bitte „ja“ oder „nein“ wählen." } };
+  }
+  const name = text(daten, "name").trim();
+  const bestaetigt = vorher.status === "fehler" && vorher.feldFehler?.name === gleicherName(name);
+  if (name && !bestaetigt) {
+    const vorhanden = await fuehreAus((akteur) => listeWohnobjekte(akteur, "alle"));
+    if (vorhanden.ok && vorhanden.wert.some((o) => o.name.trim().toLowerCase() === name.toLowerCase())) {
+      return { status: "fehler", meldung: "Hinweis zum Namen", feldFehler: { name: gleicherName(name) } };
+    }
+  }
   const a = await fuehreAus((akteur) => legeWohnobjektAn(akteur, formularDaten(daten)));
   if (!a.ok) return a.ergebnis;
   redirect(`/wohnobjekte/${a.wert.id}`);
