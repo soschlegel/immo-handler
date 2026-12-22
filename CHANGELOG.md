@@ -2,10 +2,11 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (pflege)
+## 0.2.46 – 22.12.2026
 
 ### Behoben
 
+- Abhängigkeit `mysql2` (kommt mit dem Prisma-Werkzeug, wird von der App nicht ausgeführt) per `overrides` auf 3.27.0 angehoben; `npm audit` meldete seit dem 22.12.2026 einen Sicherheitshinweis (GHSA-f763-mv98-7rv9).
 - MCP: `update_sanierung` und `update_unterlagenliste` nehmen `base_version` 0 für den ersten Eintrag (vorher abgelehnt).
 - KI-Anstöße (Zustand, WEG-Prüfung, Exposé auslesen, Vergleichsmiete): Doppelklick legt nur noch einen Auftrag an.
 - „PDF für die Bank“ gibt den Platz für Exporte auch bei einem Fehler frei (vorher bis zum Neustart belegt).

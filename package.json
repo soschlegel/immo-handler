@@ -1,6 +1,6 @@
 {
   "name": "immo-handler",
-  "version": "0.2.45",
+  "version": "0.2.46",
   "private": true,
   "type": "module",
   "scripts": {
@@ -36,7 +36,8 @@
     "zod": "^4.6.7"
   },
   "overrides": {
-    "effect": "^3.22.6"
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
