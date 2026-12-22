@@ -112,6 +112,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Geld und Prozent in Oberfläche und PDF nur über `euroText`/`formatiereEuro` (`src/lib/geld.ts`) und `formatiereBp`; CSV mit Zahlen bzw. normalem Leerzeichen. Browser-Tests vergleichen Beträge mit `\s` statt Leerzeichen (geschütztes Leerzeichen vor „€“).
 - Neue Spalten mit Datei-Hash in `DATEI_SPALTEN` (`src/server/wartung/ablage.ts`) und in `raeumeDateiAuf` eintragen. Bausteine der Sicht nur aus `sicht.ts` importieren, nie aus `sicht-bedingungen.ts`.
 - `loading.tsx` nur bei Seiten ohne `notFound()` oder `redirect()` im Seiteninhalt (sonst gehen 404-Status und Server-Weiterleitung verloren). Kein `<script>` direkt in Server-Layouts (Muster `src/components/rahmen/thema-skript.tsx`). Rückmeldungen nach einer Aktion beim Eintreffen des Ergebnisses zeigen, nicht in einem Effekt des Formulars.
+- Felder, die „heute gültig“ aus einem Verlauf abbilden (z. B. `Mietverhaeltnis.kaltmieteCent` aus den Mietstufen), werden an genau einer Stelle nachgeführt (`fuehreMieteNach`); künftige Werte führt der Worker nach.
+- Wer die Miete oder Vorauszahlung für einen früheren Zeitraum braucht, liest die Mietstufen (`src/lib/mietkonto/`), nie die Felder am Mietverhältnis. Forderungen des Mietkontos werden gerechnet, nicht gespeichert.
+- Jedes neue MCP-Werkzeug bekommt mindestens einen Test, der es mit einem Key wirklich aufruft (nicht nur Name oder Ablehnung).
+- In Browser-Tests Links über ihre Adresse (`href`) suchen, nicht über den Namen allein.
 
 ## Sparsam mit Kontext arbeiten
 
