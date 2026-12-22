@@ -193,7 +193,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
         <h2 id="report-gliederung" className="mb-1 text-base font-semibold tracking-tight">
           Gliederung in Anlehnung an die Anlage V
         </h2>
-        <p className="mb-3 text-sm text-gedaempft">Je Rubrik aufklappbar bis zur einzelnen Buchung; „So gerechnet“ nennt den Rechenweg.</p>
+        <p className="mb-3 text-sm text-gedaempft">Je Rubrik aufklappbar bis zur einzelnen Buchung; „So gerechnet“ nennt den Rechenweg. Je Bereich nur Rubriken mit Beträgen, „Gesamt“ mit allen Rubriken.</p>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {bereiche.map((b) => (
             <Karte key={b.id} data-testid="gliederung-bereich">
@@ -207,7 +207,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
           <Karte data-testid="gliederung-gesamt">
             <KarteKopf titel="Gesamt" />
             <KarteInhalt>
-              <GliederungAnsicht g={report.gesamt.gliederung} />
+              <GliederungAnsicht g={report.gesamt.gliederung} alle />
             </KarteInhalt>
           </Karte>
         </div>

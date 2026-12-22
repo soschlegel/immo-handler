@@ -74,8 +74,9 @@ function Rubrik({ r }: { r: RubrikBlock }) {
   );
 }
 
-function SeitenBlock({ g, seite }: { g: Gliederung; seite: Seite }) {
-  const rubriken = g.rubriken.filter((r) => r.seite === seite);
+function SeitenBlock({ g, seite, alle }: { g: Gliederung; seite: Seite; alle: boolean }) {
+  // Bereiche zeigen nur Rubriken mit Posten (kürzer); „Gesamt“ alle Rubriken der Anlage V
+  const rubriken = g.rubriken.filter((r) => r.seite === seite && (alle || r.posten.length > 0));
   return (
     <div>
       <h4 className="text-xs font-semibold tracking-wide text-gedaempft uppercase">{SEITE_TEXT[seite]}</h4>
@@ -93,11 +94,11 @@ function SeitenBlock({ g, seite }: { g: Gliederung; seite: Seite }) {
 }
 
 /** Gliederung eines Bereichs: Einnahmen, Werbungskosten, Überschuss. */
-export function GliederungAnsicht({ g }: { g: Gliederung }) {
+export function GliederungAnsicht({ g, alle = false }: { g: Gliederung; alle?: boolean }) {
   return (
     <div className="flex flex-col gap-4">
-      <SeitenBlock g={g} seite="einnahmen" />
-      <SeitenBlock g={g} seite="werbungskosten" />
+      <SeitenBlock g={g} seite="einnahmen" alle={alle} />
+      <SeitenBlock g={g} seite="werbungskosten" alle={alle} />
       <p className="flex justify-between rounded-lg bg-flaeche-2/60 px-2 py-1.5 text-sm font-semibold">
         <span>Überschuss</span>
         <Betrag cent={g.ueberschussCent} />

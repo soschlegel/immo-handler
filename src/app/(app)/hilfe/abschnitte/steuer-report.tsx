@@ -1,0 +1,72 @@
+// Hilfe-Abschnitt „Steuer-Report nach Anlage V“ (Paket „steuer“; Liste und Reihenfolge: ./index.ts).
+
+import type { HilfeAbschnitt } from "./typ";
+
+export const SteuerReport: HilfeAbschnitt = {
+  id: "steuer-report",
+  gruppe: "finanzen",
+  titel: "Steuer-Report: Anlage V, Rücklage, Abschreibung, Verteilung",
+  kurz: "Gliederung in Anlehnung an die Anlage V, Erhaltungsrücklage, Abschreibung, verteilte Erhaltungsaufwendungen und „Bitte prüfen“.",
+  klasse: "space-y-3 text-sm leading-relaxed",
+  inhalt: (
+    <>
+      <p>
+        Der Steuer-Report unter <strong>Finanzen › Steuer-Report</strong> ist eine <strong>Zusammenstellung für die
+        Steuererklärung – ein Überschlag, keine Steuerberatung</strong>. Er rechnet nach Zu- und Abfluss aus Ihren
+        Buchungen (Jahr der Zahlung), zieht selbst genutzte Zeiträume taggenau heraus und rechnet je Eigentümer nach
+        Anteilen. Seit dieser Version gliedert er <strong>in Anlehnung an die Anlage V</strong> – bewusst ohne
+        Zeilennummern, weil die sich jährlich ändern: Einnahmen (Mieteinnahmen, Umlagen, sonstige Einnahmen) und
+        Werbungskosten (Abschreibung, Schuldzinsen, Erhaltungsaufwendungen, umlagefähige laufende Kosten, nicht
+        umlagefähige Kosten und Verwaltung, sonstige Werbungskosten), darunter Summen und Überschuss. Jede Rubrik lässt
+        sich aufklappen bis zur einzelnen Buchung mit Beleg; „So gerechnet“ zeigt den Rechenweg. Erstattungen an Mieter
+        mindern die Umlagen, Erstattungen aus der Hausgeld-Abrechnung die laufenden Kosten.
+      </p>
+      <p>
+        <strong>Erhaltungsrücklage (Eigentumswohnungen):</strong> Nach dem Urteil des Bundesfinanzhofs vom 14.01.2025
+        (IX R 19/24) ist das Geld, das in die Erhaltungsrücklage der Gemeinschaft fließt, im Jahr der Zahlung noch keine
+        Werbungskost; abziehbar wird es erst, wenn die Gemeinschaft es für Erhaltungsmaßnahmen ausgibt. Tragen Sie darum
+        an der <strong>Hausgeld-Abrechnung</strong> die <em>Zuführung zur Erhaltungsrücklage</em> und die <em>aus der
+        Rücklage bezahlte Erhaltung</em> ein (jeweils Anteil Ihrer Einheit; die KI-Auswertung schlägt beides vor, wenn
+        die Abrechnung es ausdrücklich nennt). Der Report zieht die Zuführung vom gebuchten Hausgeld ab und setzt die
+        bezahlte Erhaltung als Erhaltungsaufwand an. Beispiel: Hausgeld 12 × 310 € = 3.720 €, Zuführung 780 € → 2.940 €
+        als laufende Kosten. Fehlt die Abrechnung noch, rechnet der Report nicht still mit null: Das Hausgeld steht
+        vorläufig voll da, und unter „Bitte prüfen“ können Sie die geplante Zuführung laut <strong>Wirtschaftsplan</strong>
+        eintragen – sie gilt vorläufig, bis die Abrechnung vorliegt.
+      </p>
+      <p>
+        <strong>Abschreibung (AfA):</strong> Im Reiter <strong>Finanzen</strong> einer Einheit (oder am Objekt) legen Sie
+        eine Abschreibungsreihe an: Bemessungsgrundlage (Gebäudeanteil der Anschaffungskosten samt Nebenkosten, ohne
+        Boden), Satz und Beginn, optional ein Ende (Ende der Vermietung oder Verkauf). Der Satz ist aus dem Baujahr
+        vorbelegt (§ 7 Abs. 4 EStG: 3 % ab Fertigstellung 2023, 2 % für 1925 bis 2022, 2,5 % davor) und überschreibbar.
+        Die App rechnet den Jahresbetrag, im ersten und letzten Jahr monatsgenau (ein Zwölftel je Monat, der Monat des
+        Beginns zählt mit), nie über die Bemessungsgrundlage hinaus. Beispiel: 300.000 € zu 2 % ab 15.04. → 9/12 von
+        6.000 € = 4.500 €. Mehrere Reihen sind möglich, etwa für nachträgliche Herstellungskosten. Wird ein Kaufkandidat
+        übernommen, schlägt die Übernahme eine Reihe aus dem Szenario vor (abwählbar).
+      </p>
+      <p>
+        <strong>Größere Erhaltungsaufwendungen verteilen (§ 82b EStDV):</strong> Bei einer Ausgabe der Kategorie
+        Instandhaltung können Sie „steuerlich verteilen auf 2 bis 5 Jahre“ wählen. Der Report setzt dann je Jahr den
+        gleichen Teil an (Restcent im letzten Jahr), beginnend im Jahr der Zahlung; die Teile späterer Jahre stehen dort
+        als eigene Zeile mit Verweis auf Buchung und Beleg. Endet die Vermietung im Verteilungszeitraum (Ende der
+        Abschreibung oder Beginn einer Selbstnutzung), ist der Rest in diesem Jahr abzusetzen – der Report setzt das nicht
+        selbst um, sondern weist darauf hin und bietet <strong>„Rest in diesem Jahr ansetzen“</strong> an.
+      </p>
+      <p>
+        <strong>Bitte prüfen</strong> oben im Report sammelt Hinweise mit Fundstelle: fehlende Rücklagen-Angabe,
+        vermietete Einheit ohne Abschreibung, Instandhaltung in den ersten drei Jahren über 15 % der Bemessungsgrundlage
+        (anschaffungsnahe Herstellungskosten, § 6 Abs. 1 Nr. 1a EStG; netto mit angenommenen 19 % Umsatzsteuer, die App
+        bucht nichts um), Kaltmiete unter 66 % einer erfassten Vergleichsmiete (§ 21 Abs. 2 EStG; nichts gerechnet),
+        offener Verteilungsrest bei Ende der Vermietung und eine als steuerrelevant markierte Tilgung.
+      </p>
+      <p>
+        <strong>Grenzen:</strong> keine Zeilennummern und kein Ausfüllen des Vordrucks; keine degressive oder Sonder-AfA,
+        keine kürzere Nutzungsdauer per Gutachten (Satz von Hand ändern); die zehn Tage um den Jahreswechsel bei
+        regelmäßig wiederkehrenden Zahlungen (§ 11 EStG) berücksichtigt der Report nicht – maßgeblich ist das
+        Buchungsdatum. Die <strong>CSV</strong> enthält zusätzlich die Gliederung (eine Zeile je Posten mit Rubrik,
+        Betrag, Rechenweg, Buchungs- und Beleg-Id) und „Bitte prüfen“. Die Jahresmappe zeigt in der Sicht „steuerlich“
+        die Abschreibung und verteilte Teile als eigene Zeilen ohne Beleg. Den Report gibt es nur in der Web-Oberfläche;
+        Abschreibungsreihen lassen sich auch über REST und MCP lesen, anlegen und ändern.
+      </p>
+    </>
+  ),
+};

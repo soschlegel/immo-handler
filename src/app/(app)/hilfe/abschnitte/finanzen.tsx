@@ -32,7 +32,12 @@ export const Finanzen: HilfeAbschnitt = {
         (sie werden nicht auf die Wohnungen verteilt). Die erfasste Grundsteuer zählt nur, wenn es für die Wohnung im
         selben Jahr keine Buchung der Kategorie Grundsteuer gibt – so wird nichts doppelt gezählt. Darunter stehen die
         einzelnen Buchungen mit Beleg. Mit <strong>CSV herunterladen</strong> erhalten Sie den Report für Excel oder
-        LibreOffice (Semikolon, deutsches Zahlenformat). Der Report rechnet keine Steuer aus (keine AfA, keine Anlage V).
+        LibreOffice (Semikolon, deutsches Zahlenformat). Gliederung in Anlehnung an die Anlage V, Erhaltungsrücklage,
+        Abschreibung und verteilte Erhaltungsaufwendungen beschreibt{" "}
+        <a href="#steuer-report" className="text-akzent underline-offset-4 hover:underline">
+          Steuer-Report: Anlage V, Rücklage, Abschreibung, Verteilung
+        </a>
+        . Der Report rechnet keine Steuer aus – er ist ein Überschlag, keine Steuerberatung.
       </p>
       <p>
         <strong>Selbst genutzte Einheiten</strong> (siehe{" "}

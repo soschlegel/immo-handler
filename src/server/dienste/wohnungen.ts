@@ -191,6 +191,7 @@ export async function loescheWohnung(akteur: Akteur, id: string) {
             vertraege: true,
             zaehler: true,
             selbstnutzungen: true,
+            abschreibungen: true,
           },
         },
       },
@@ -209,7 +210,10 @@ export async function loescheWohnung(akteur: Akteur, id: string) {
       [w._count.vertraege, "Vertrag", "Verträge"],
       [w._count.zaehler, "Zähler", "Zähler"],
       [w._count.selbstnutzungen, "Zeitraum der Selbstnutzung", "Zeiträume der Selbstnutzung"],
+      [w._count.abschreibungen, "Abschreibungsreihe", "Abschreibungsreihen"],
     ]);
+    // Paket „steuer“: geplante Zuführungen laut Wirtschaftsplan sind nur Hilfswerte des Steuer-Reports und gehen mit.
+    await tx.ruecklagenplan.deleteMany({ where: { wohnungId: id } });
     await tx.wohnung.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Wohnung", id, { bezeichnung: w.bezeichnung });
     return { wohnobjektId: w.wohnobjektId };

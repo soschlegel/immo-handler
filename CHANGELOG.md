@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (steuer)
+
+- **Steuer-Report nach Anlage V:** Gliederung in Anlehnung an die Anlage V ohne Zeilennummern (Mieteinnahmen, Umlagen, sonstige Einnahmen; Abschreibung, Schuldzinsen, Erhaltungsaufwendungen, umlagefähige laufende Kosten, nicht umlagefähige Kosten und Verwaltung, sonstige Werbungskosten), je Rubrik aufklappbar bis zur Buchung mit Beleg, jede gerechnete Zahl mit „So gerechnet“; Zusammenfassung mit Einnahmen und Werbungskosten. Überschlag, keine Steuerberatung.
+- **Erhaltungsrücklage** (BFH, Urteil vom 14.01.2025, IX R 19/24): Zuführung und aus der Rücklage bezahlte Erhaltung an der Hausgeld-Abrechnung (von Hand oder als KI-Vorschlag); der Report zieht die Zuführung vom Hausgeld ab und setzt die bezahlte Erhaltung an. Ohne Abrechnung: Hinweis „Rücklagenanteil unbekannt“ und Feld für die geplante Zuführung laut Wirtschaftsplan (vorläufig).
+- **Abschreibung:** Abschreibungsreihen an Einheit oder Objekt (Bemessung, Satz aus dem Baujahr vorbelegt, Beginn, Ende); die App rechnet den Jahresbetrag monatsgenau im ersten und letzten Jahr, bei Selbstnutzung anteilig. „In den Bestand übernehmen“ schlägt eine Reihe aus dem Kaufszenario vor (abwählbar).
+- **Verteilung** größerer Erhaltungsaufwendungen auf 2–5 Jahre (§ 82b EStDV) je Instandhaltungs-Buchung; „Rest in diesem Jahr ansetzen“ bei Ende der Vermietung auf Knopfdruck.
+- **Bitte prüfen** oben im Report: fehlende Rücklagen-Angabe, vermietete Einheit ohne Abschreibung, Instandhaltung über der 15-Prozent-Grenze in den ersten drei Jahren, Miete unter 66 % der Vergleichsmiete, offener Verteilungsrest, Tilgung als steuerrelevant.
+- CSV des Reports um „Bitte prüfen“ und die Gliederung ergänzt (neue Abschnitte am Ende, vorhandene Spalten unverändert). Jahresmappe (Sicht „steuerlich“) zeigt Abschreibung und verteilte Teile als eigene Zeilen ohne Beleg.
+- REST/MCP: neue Art `abschreibungen` (`liste_abschreibungen`, `get_abschreibung`, `create_abschreibung`, `update_abschreibung`); Abrechnung mit `ruecklageZufuehrungCent`, `ruecklageEntnahmeCent`, `ruecklageStandCent`; Buchung mit `verteilungJahre`, `restAnsetzenJahr` (abwärtsverträglich, fehlt = bleibt).
+- Das erzeugte Schreiben der Nebenkostenabrechnung steht zusätzlich in der Dokumentenliste des Mietverhältnisses unter „Vertrag und Korrespondenz“ (dasselbe Dokument). Die Abrechnungsfrist wird an einer Stelle gerechnet; die Erinnerung nutzt die Fristen der Nebenkostenabrechnung (auch abweichende Abrechnungszeiträume), Stufen und Schlüssel bleiben.
+- Migration `steuer` (rein ergänzend): Felder an Abrechnung und Buchung mit CHECK, Tabellen `Abschreibung` und `Ruecklagenplan`. Vorhandene Daten bleiben gültig; ohne neue Angaben rechnet der Report wie bisher, nur mit Hinweisen.
+- Datenschutzerklärung unverändert: Der KI-Auftrag liefert zwei Felder mehr zurück; es gehen keine neuen Daten hinaus und es kommt kein Empfänger dazu.
+
 ## 0.2.52 – 22.12.2026
 
 - **Nebenkostenabrechnung erstellen:** geführter Weg am Mietverhältnis in fünf Schritten (Zeitraum, Kosten, Verteilung, Vorauszahlungen, Ergebnis und Schreiben), jederzeit unterbrechbar. Kosten aus der Hausgeldabrechnung (Eigentumswohnung in einer WEG), aus den Ausgaben-Buchungen (Haus, Stellplatz) oder aus den neuen **Hauskosten** eines Mehrparteienhauses ohne WEG; Kostenarten nach § 2 Betriebskostenverordnung, Schlüssel Wohnfläche, Personen, Einheiten, Verbrauch, Miteigentum, laut Hausverwaltung, direkt, eigener Anteil; jede Zahl mit „So gerechnet“.

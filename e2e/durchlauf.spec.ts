@@ -2,7 +2,7 @@
 // Dokument hochladen und für Mieter freigeben, versehentlich doppelt Hochgeladenes unter Postfach › Bereinigen löschen,
 // Übergabeprotokoll aufnehmen und mit Unterschriften auf Papier
 // abschließen, Exposé (Foto, Angaben, Energieausweis, PDF), Listen „Einheiten“ und „Mieter“, selbstständiges Haus anlegen und als
-// selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Belege nach Jahr (Mappe, Sicht, ZIP), lange
+// selbst genutzt kennzeichnen, zwei Eigentümer zu 50/50 am Objekt und Filter der Objektliste, § 35a-Buchung am selbst genutzten Haus im Steuer-Report, Steuer-Report nach Anlage V (Abschreibung, Rücklage, Verteilung), Belege nach Jahr (Mappe, Sicht, ZIP), lange
 // Buchungsbeschreibung auf- und zuklappen (390 px), Kandidat aus Exposé mit Vorschlag und Vergleichsmiete, Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht, Erinnerungen (Glocke, „Was steht an“, gelesen, Gerät mit nachgestelltem Abonnement, erledigte
 // Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise).
@@ -798,6 +798,73 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   await page.goto(mvPfad);
   await expect(page.getByText(/Nebenkostenabrechnung 2025/).first()).toBeVisible();
   await expect(page.getByText("Betriebskosten", { exact: true }).first()).toBeVisible();
+});
+
+test("Steuer-Report nach Anlage V: Abschreibung anlegen, Instandhaltung auf drei Jahre verteilen, Zuführung zur Rücklage eintragen; Rubriken, Hausgeld ohne Rücklage, Drittel, Bitte prüfen", async ({ page }) => {
+  await alsAdmin(page);
+  const bereich = `${objektName} · ${wohnungName}`;
+  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Abschreibung anlegen" }).first().click();
+  const afa = await dialogAbschicken(
+    page,
+    "Abschreibung anlegen",
+    { Bezeichnung: `Kauf ${lauf}`, "Bemessungsgrundlage (€)": "200.000", "Satz in %": "2", Beginn: "2025-03-01" },
+    "Anlegen",
+  );
+  await expect(afa).toBeHidden();
+  await expect(page.getByRole("row").filter({ hasText: `Kauf ${lauf}` })).toContainText(/4\.000,00\s€/);
+
+  const buche = async (kategorie: string, betrag: string, datum: string, beschreibung: string, verteilen?: string) => {
+    await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
+    await dialog.getByRole("radio", { name: "Ausgabe" }).check();
+    await feld(dialog, "Kategorie").selectOption({ label: kategorie });
+    await feld(dialog, "Betrag").fill(betrag);
+    await feld(dialog, "Datum").fill(datum);
+    await feld(dialog, "Beschreibung").fill(beschreibung);
+    if (verteilen) await feld(dialog, "Steuerlich verteilen (§ 82b EStDV)").selectOption({ label: verteilen });
+    await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await buche("Hausgeld", "3600", "2025-06-01", `Hausgeld ${lauf}`);
+  await buche("Instandhaltung", "9000", "2025-08-01", `Fenster ${lauf}`, "auf 3 Jahre");
+  await expect(page.getByRole("row").filter({ hasText: `Fenster ${lauf}` }).getByText("verteilt auf 3 Jahre")).toBeVisible();
+
+  // Ohne Hausgeld-Abrechnung: „Bitte prüfen“ nennt die Einheit (vollständige Liste, nach Namen gefiltert)
+  await page.goto("/finanzen?reiter=report&rjahr=2025");
+  const pruefen = page.getByTestId("bitte-pruefen");
+  await expect(pruefen.locator('li[data-art="ruecklageUnbekannt"]').filter({ hasText: bereich })).toContainText("Rücklagenanteil unbekannt");
+
+  // Zuführung laut Hausgeld-Abrechnung 2025 eintragen
+  await page.goto("/abrechnungen");
+  await page.getByRole("button", { name: "Abrechnung anlegen" }).click();
+  const ab = page.getByRole("dialog", { name: "Abrechnung anlegen" });
+  await feld(ab, "Wohnung").selectOption({ label: bereich });
+  await feld(ab, "Art").selectOption("HAUSGELD");
+  await feld(ab, "Jahr").fill("2025");
+  await feld(ab, "Zuführung zur Erhaltungsrücklage (€)").fill("600");
+  await ab.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(ab).toBeHidden();
+
+  await page.goto("/finanzen?reiter=report&rjahr=2025");
+  await expect(page.getByText("Gliederung in Anlehnung an die Anlage V").first()).toBeVisible();
+  await expect(page.getByTestId("bitte-pruefen").locator('li[data-art="ruecklageUnbekannt"]').filter({ hasText: bereich })).toHaveCount(0);
+  const karte = page.getByTestId("gliederung-bereich").filter({ has: page.getByRole("heading", { name: bereich, exact: true }) });
+  // AfA ab März: 200.000 € × 2 % × 10/12
+  const afaRubrik = karte.getByTestId("rubrik-AFA");
+  await expect(afaRubrik).toContainText(/3\.333,33\s€/);
+  await afaRubrik.locator("summary").click();
+  await expect(afaRubrik).toContainText("So gerechnet: 200.000,00");
+  // Hausgeld ohne Rücklage: 3.600 € − 600 €
+  const laufend = karte.getByTestId("rubrik-LAUFENDE_KOSTEN");
+  await expect(laufend).toContainText(/3\.000,00\s€/);
+  await laufend.locator("summary").click();
+  await expect(laufend).toContainText("abzüglich Zuführung zur Erhaltungsrücklage");
+  // Verteilte Instandhaltung: im Jahr der Zahlung ein Drittel
+  const erhaltung = karte.getByTestId("rubrik-ERHALTUNG");
+  await erhaltung.locator("summary").click();
+  await expect(erhaltung.getByTestId("gliederung-posten").filter({ hasText: `Fenster ${lauf}` })).toContainText(/3\.000,00\s€/);
+  await expect(erhaltung).toContainText("Teil 1 von 3");
 });
 
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {

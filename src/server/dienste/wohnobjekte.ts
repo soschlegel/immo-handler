@@ -251,12 +251,14 @@ export async function loescheWohnobjekt(akteur: Akteur, id: string) {
             vertraege: true,
             zaehler: true,
             hauskosten: true,
+            abschreibungen: true,
           },
         },
       },
     });
     if (!w) throw new NichtGefundenFehler(UNBEKANNT);
     pruefeLoeschbar("Das Wohnobjekt", [
+      [w._count.abschreibungen, "Abschreibungsreihe", "Abschreibungsreihen"],
       [w._count.wohnungen, "Einheit", "Einheiten"],
       [w._count.dokumente, "Dokument", "Dokumente"],
       [w._count.emails, "E-Mail", "E-Mails"],

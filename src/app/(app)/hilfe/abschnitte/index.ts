@@ -19,6 +19,7 @@ import { SanierungBesichtigung } from "./sanierung-besichtigung";
 import { Kaufrechner } from "./kaufrechner";
 import { Finanzen } from "./finanzen";
 import { Haeuser } from "./haeuser";
+import { SteuerReport } from "./steuer-report";
 import { KiEinrichten } from "./ki-einrichten";
 import { Kontakte } from "./kontakte";
 import { Kurzanleitung } from "./kurzanleitung";
@@ -47,6 +48,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Abrechnungsteile,
   EmailsGmail,
   Finanzen,
+  SteuerReport,
   Belege,
   Kaufrechner,
   ExposeVergleichsmiete,
