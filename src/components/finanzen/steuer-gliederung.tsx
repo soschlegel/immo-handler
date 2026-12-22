@@ -52,7 +52,8 @@ function Posten({ p }: { p: GliederungPosten }) {
 
 function Rubrik({ r }: { r: RubrikBlock }) {
   return (
-    <details className="group border-b border-rand/60 last:border-b-0" data-testid={`rubrik-${r.rubrik}`}>
+    // `open` setzt der Browser beim Aufklappen; geschieht das vor der Hydrierung, ist das kein Fehler.
+    <details className="group border-b border-rand/60 last:border-b-0" data-testid={`rubrik-${r.rubrik}`} suppressHydrationWarning>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-1.5 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 items-center gap-1.5">
           <ChevronRight className="size-4 shrink-0 text-gedaempft transition-transform group-open:rotate-90" aria-hidden />
