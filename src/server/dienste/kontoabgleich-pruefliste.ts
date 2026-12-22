@@ -70,6 +70,18 @@ export async function listeKontoVorschlaege(akteur: Akteur, f: PruefFilter = {},
   return liste.map((u, i) => ({ ...u, vorschlag: anzeige[i].vorschlag ?? leer, ziele: anzeige[i].ziele }));
 }
 
+/** Ein eigener Umsatz (offen oder erledigt) mit Anzeige der Ziele im Bereich. */
+export async function holeKontoumsatz(akteur: Akteur, id: string) {
+  verlangeLesen(akteur);
+  const u = await db.kontoumsatz.findFirst({
+    where: { id, nutzerId: akteur.nutzer.id },
+    select: { id: true, importId: true, datum: true, betragCent: true, status: true, automatisch: true, gegenseite: true, verwendungszweck: true, ibanMaske: true, vorschlag: true, buchungIds: true, erstelltAm: true },
+  });
+  if (!u) throw new NichtGefundenFehler(UMSATZ_UNBEKANNT);
+  const [anzeige] = await zieleFuer(akteur, [u.vorschlag as unknown as Vorschlag | null]);
+  return { ...u, vorschlag: anzeige.vorschlag, ziele: anzeige.ziele };
+}
+
 // ---------------------------------------------------------------------------
 // Buchen
 // ---------------------------------------------------------------------------

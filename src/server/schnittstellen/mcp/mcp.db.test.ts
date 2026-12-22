@@ -92,6 +92,11 @@ const LESEN = [
   // Paket „einstieg“
   "liste_einrichtung",
   "get_einrichtungspunkt",
+  // Paket „konto“
+  "liste_kontoimporte",
+  "get_kontoimport",
+  "liste_kontoumsaetze",
+  "get_kontoumsatz",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -142,6 +147,11 @@ const SCHREIBEN = [
     "create_sanierungsvorschlag",
     // Paket „mietkonto“: Mietzahlung aus dem Kontoauszug eintragen.
     "erfasse_mietzahlung",
+    // Paket „konto“: Kontoauszug einlesen, Vorschläge buchen, verknüpfen, übergehen.
+    "lese_kontoauszug_ein",
+    "bestaetige_kontoumsatz",
+    "verknuepfe_kontoumsatz",
+    "uebergehe_kontoumsatz",
   );
 
 /** Fetch, das direkt den Route-Handler aufruft. */

@@ -481,6 +481,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["setzeMitteilungenErlaubt", (a) => erinnerungenGeraete.setzeMitteilungenErlaubt(a, false)],
     // Paket „konto“: fremde Importe, Umsätze, Regeln gibt es nicht; fremde Ziele lassen sich nicht wählen
     ["holeKontoimport", (a) => kontoabgleich.holeKontoimport(a, konto.importId)],
+    ["holeKontoumsatz", (a) => kontoabgleichPruefliste.holeKontoumsatz(a, konto.umsatzId)],
     ["bestaetigeKontoVorschlag", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.umsatzId, {})],
     ["bestaetigeKontoVorschlag (eigener Umsatz, fremdes Mietverhältnis)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaUmsatzId, {})],
     ["bestaetigeKontoVorschlag (andere Zuordnung an fremder Einheit)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaUmsatzId, { zuordnung: { art: "BUCHUNG", wohnungId: f.w2.id, kategorie: "SONSTIGE" } })],

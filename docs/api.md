@@ -45,6 +45,12 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/erinnerungen/{id}` | Ein eigener Hinweis (auch erledigt); fremde → `404` |
 | GET | `/api/v1/einrichtung?wichtigkeit=noetig` | Offene Punkte „Was noch fehlt“ für die Person, der der Key gehört (Paket „einstieg“; nur lesen, blättert, Antwort mit `fortschritt`) |
 | GET | `/api/v1/einrichtung/{id}` | Ein offener Punkt (Id = `pruefung:eintragId`); behoben oder fremd → `404` |
+| POST | `/api/v1/kontoimporte` | Kontoauszug einlesen (Schreib-Key; Paket „konto“): `multipart/form-data` mit der CSV-Datei im Feld `datei` (bis 5 MB; optional `zuordnung` als JSON, `datumsformat`, `betragsformat`) oder JSON `{ "dateiname": "…", "csv": "…" }` (bis 1 MB) → `201` mit `zahlen` (`umsaetze`, `gebucht`, `bekannt`, `pruefung`, `uebergangen`, `fehlerhaft`) und `fehler` je Zeile; unbekannte Spalten bzw. mehrdeutiges Format → `400` mit den Spalten bzw. Formaten |
+| GET | `/api/v1/kontoimporte` bzw. `/{id}` | Eigene Importe (blättert); einzeln mit den automatisch gebuchten Umsätzen |
+| GET | `/api/v1/kontoumsaetze?art=MIETE&import={id}` | Offene Vorschläge der Prüfliste (eigene; blättert): Datum, Betrag, Gegenseite, Verwendungszweck, IBAN maskiert, `vorschlag` (`art`, `sicher`, `begruendung`, `ziel`, `zielText`, `vorhandeneBuchungen`) |
+| POST | `/api/v1/kontoumsaetze/{id}/buchen` | Vorschlag buchen (Schreib-Key): `{ "merken": true }`, optional `zuordnung` `{ "art": "BUCHUNG", "wohnobjektId": "…", "kategorie": "SONSTIGE" }` (bzw. `mietverhaeltnisId`, `darlehenId` mit `zinsCent`/`tilgungCent`, `wohnungId`, `nachzahlungCent`) |
+| POST | `/api/v1/kontoumsaetze/{id}/verknuepfen` | Mit der vorhandenen Buchung aus `vorhandeneBuchungen` verknüpfen (bucht nichts neu); optional `{ "merken": true }` |
+| POST | `/api/v1/kontoumsaetze/{id}/uebergehen` | Nicht buchen; optional `{ "regel": "STICHWORT", "stichwort": "Habenzins" }` (bzw. `GEGENSEITE`, `IBAN`) für künftige Importe |
 | GET | `/api/v1/kontakte?wohnobjekt={id}` bzw. `?mietverhaeltnis={id}` | Kontakte eines Orts, nach Rolle und Name sortiert (genau ein Filter ist Pflicht) |
 | GET | `/api/v1/kontakte/{id}` | Einzeln |
 | GET | `/api/v1/emails?wohnobjekt={id}` bzw. `?wohnung={id}`, `?mietverhaeltnis={id}`, `?zugeordnet=false` | E-Mails, neueste zuerst, ohne Text; höchstens ein Ort-Filter. `wohnung` umfasst die Mails ihrer Mietverhältnisse, nicht die des Wohnobjekts. Weitere Filter (ab mailimport): `von`, `bis` (JJJJ-MM-TT), `absender`, `suche` (Betreff oder Absender). Seitenweise wie unten unter „Blättern“ |
@@ -111,6 +117,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `mietkonten` (nur lesen)
 - `erinnerungen` (nur lesen, nur die eigenen)
 - `einrichtung` (nur lesen, gerechnet)
+- `kontoimporte` (nur lesen und einlesen, nur die eigenen)
+- `kontoumsaetze` (nur lesen, nur die eigenen; Aktionen über Unterpfade)
 - `selbstnutzungen`
 - `kontakte`
 - `darlehen`
@@ -157,6 +165,9 @@ Erinnerungen (Paket „erinnerungen“):
 
 Einrichten (Paket „einstieg“):
 - `einrichtung` (nur lesen, auch mit Lese-Key): die offenen Punkte der Liste „Was noch fehlt“ – fehlende Angaben, keine Fristen (die stehen unter `erinnerungen`). Ein Eintrag je Fund mit `id` (`pruefung:eintragId`), `pruefung` (z. B. `wohnflaeche`, `objekt-angaben`, `energieausweis`, `mieter-email`, `kaution`, `personen`, `mietkonto-alt`, `mietbuchungen-ohne-mv`, `abschreibung`, `ruecklage`, `zaehler`, `zaehlerstand`, `mitteilungen`), `bereich`, `wichtigkeit` (`noetig`, `empfohlen`, `moeglich`), `aussage`, `nutzen`, `eintrag` (`art`, `id`, `titel`, `zusatz`, `wohnobjektId`), `ziel` (Pfad in der Web-Oberfläche) und `ausgeblendet`. Filter `pruefung`, `wichtigkeit`, `ausgeblendete` (Standard: ausgeblendete Prüfungen fehlen). Die Liste liefert zusätzlich `fortschritt` (`erledigt`, `gesamt` der nötigen Prüfungen). Nur Funde im Bereich der Person, nie zu Kaufkandidaten; Betreiber, Eigentum und Automatik gibt es nur für Administratoren in der Web-Sitzung und fehlen daher über Keys. Ausblenden nur in der Web-Oberfläche. Gerechnet, nicht gespeichert: geblättert wird über die gerechnete Liste.
+
+Kontoabgleich (Paket „konto“):
+- `kontoimporte`, `kontoumsaetze`: Importe und offene Vorschläge gehören der Person, die eingelesen hat; gebucht wird nur an Orten in ihrem Bereich. Sicher (sofort gebucht) ist ein Umsatz nur mit bekannter IBAN (gemerkte Zuordnung) und passendem Betrag (Warmmiete laut Mietkonto, Tilgung + Zins = Betrag, Hausgeld + Rücklage = bisheriges Hausgeld, Grundsteuer-Rate); alles andere ist ein Vorschlag mit Begründung. Dieselbe Datei erneut einlesen bucht nichts doppelt (Fingerabdruck je Umsatz). Kaution wird nicht gebucht. IBANs erscheinen nur maskiert (`DE…2051`); Gegenseite und Verwendungszweck stammen von Dritten. Zurücknehmen automatischer Buchungen, gemerkte Zuordnungen und Regeln löschen nur in der Web-Oberfläche.
 
 `eingang` (ab 0.2.22) gibt es nur mit Schreib-Key; Anlegen ist der Upload oben, Zuordnen der Unterpfad `zuordnen`, `PATCH` → `403`.
 
@@ -350,6 +361,10 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_erinnerung`
   - `liste_einrichtung` (Filter `pruefung`, `wichtigkeit`, `ausgeblendete`; blättert; offene Punkte „Was noch fehlt“)
   - `get_einrichtungspunkt`
+  - `liste_kontoimporte` (blättert; eigene Importe)
+  - `get_kontoimport`
+  - `liste_kontoumsaetze` (Filter `art`, `import`; blättert; offene Vorschläge der Prüfliste)
+  - `get_kontoumsatz`
   - `suche` (Parameter wie REST)
 
   `get_wohnobjekt` und `get_mietverhaeltnis` liefern die Kontakte mit.
@@ -376,6 +391,10 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `hauskosten` (Paket „nebenkosten“)
   - `abschreibung` (Paket „steuer“)
   - dazu `erfasse_mietzahlung` (Paket „mietkonto“: `mietverhaeltnisId`, `datum`, `betragCent`, optional `beschreibung`; z. B. aus einem Kontoauszug)
+  - dazu `lese_kontoauszug_ein` (Paket „konto“: `csv` als Text bis 1 MB, optional `dateiname`, `zuordnung`, `datumsformat`, `betragsformat`)
+  - dazu `bestaetige_kontoumsatz` (Paket „konto“: `id`, optional `merken`, `zuordnung`)
+  - dazu `verknuepfe_kontoumsatz` (Paket „konto“: `id`, optional `merken`)
+  - dazu `uebergehe_kontoumsatz` (Paket „konto“: `id`, optional `regel`, `stichwort`)
   - dazu `create_exposevorschlag` (Paket „kauf2“, nur anlegen)
   - dazu `update_sanierung` (Paket „kauf3“, ein Bauteil)
   - dazu `update_unterlagenliste` (Paket „kauf3“, ein Punkt)

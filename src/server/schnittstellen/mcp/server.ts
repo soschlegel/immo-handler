@@ -16,6 +16,7 @@ import { uebersichtAus } from "../ausgabe";
 import { QUELLEN_NAMEN, sucheUeberApi } from "../suche";
 import { ausfuehren, LESEN, SCHREIBEN } from "./ergebnis";
 import { registriereMietzahlungWerkzeug } from "./mietzahlung-werkzeug";
+import { ANWEISUNGEN_KONTO, registriereKontoabgleichWerkzeuge } from "./kontoabgleich-werkzeuge";
 import { registriereTexterkennungWerkzeug } from "./texterkennung-werkzeug";
 import { registriereUploadWerkzeuge } from "./upload-werkzeuge";
 
@@ -146,7 +147,7 @@ function registriereArt(server: McpServer, akteur: Akteur, art: Art) {
 export function baueMcpServer(akteur: Akteur, basis = ""): McpServer {
   const server = new McpServer(
     { name: "immo-handler", version: VERSION },
-    { instructions: darfSchreiben(akteur) ? `${ANWEISUNGEN} ${ANWEISUNGEN_UPLOAD} ${ANWEISUNGEN_PROTOKOLL}` : ANWEISUNGEN },
+    { instructions: darfSchreiben(akteur) ? `${ANWEISUNGEN} ${ANWEISUNGEN_UPLOAD} ${ANWEISUNGEN_PROTOKOLL} ${ANWEISUNGEN_KONTO}` : ANWEISUNGEN },
   );
   server.registerTool(
     "uebersicht",
@@ -182,6 +183,7 @@ export function baueMcpServer(akteur: Akteur, basis = ""): McpServer {
     registriereUploadWerkzeuge(server, akteur, basis);
     registriereTexterkennungWerkzeug(server, akteur);
     registriereMietzahlungWerkzeug(server, akteur);
+    registriereKontoabgleichWerkzeuge(server, akteur);
   }
   return server;
 }

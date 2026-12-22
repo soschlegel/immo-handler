@@ -582,6 +582,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeKontoimporte", (a) => kontoabgleich.listeKontoimporte(a)],
       ["holeKontoimport", (a) => kontoabgleich.holeKontoimport(a, kImport.id)],
       ["listeKontoVorschlaege", (a) => kontoabgleichPruefliste.listeKontoVorschlaege(a)],
+      ["holeKontoumsatz", (a) => kontoabgleichPruefliste.holeKontoumsatz(a, kUmsatz.id)],
       ["bestaetigeKontoVorschlag", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, kUmsatz.id, {})],
       ["bestaetigeKontoVorschlaege", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlaege(a, [kUmsatz.id], false)],
       ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, kUmsatz.id, {})],

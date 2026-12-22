@@ -1,0 +1,67 @@
+// MCP-Werkzeuge des Kontoabgleichs (Paket „konto“, nur mit Schreib-Key): Kontoauszug als CSV-Text einlesen, offene
+// Vorschläge buchen (auch mit anderer Zuordnung), mit vorhandener Buchung verknüpfen oder nicht buchen. Dieselben
+// Dienste wie Web-Oberfläche und REST; Lesen über liste_kontoumsaetze, get_kontoumsatz, liste_kontoimporte.
+
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import type { Akteur } from "@/server/access/regeln";
+import {
+  BESTAETIGEN_FELDER,
+  bestaetigeKontoumsatzAussen,
+  EINLESEN_FELDER,
+  leseKontoauszugEin,
+  UEBERGEHEN_FELDER,
+  uebergeheKontoumsatzAussen,
+  VERKNUEPFEN_FELDER,
+  verknuepfeKontoumsatzAussen,
+} from "../kontoabgleich";
+import { ausfuehren, SCHREIBEN } from "./ergebnis";
+
+const umsatzId = z.string().min(1).max(50).describe("Id des offenen Umsatzes (liste_kontoumsaetze)");
+
+export const ANWEISUNGEN_KONTO =
+  "Kontoabgleich: lese_kontoauszug_ein mit dem Text der CSV-Datei der Bank (kein Bankzugang); die App bucht sichere Treffer (bekannte IBAN und passender Betrag) sofort und legt den Rest als Vorschläge mit Begründung in die Prüfliste (liste_kontoumsaetze). Fragt die App nach Spalten oder Format, mit zuordnung bzw. datumsformat erneut einlesen. Dieselbe Datei erneut einlesen bucht nichts doppelt. Je Vorschlag: bestaetige_kontoumsatz (optional zuordnung für eine andere Zuordnung, merken=true merkt IBAN bzw. Vertragsnummer für künftige sichere Treffer), verknuepfe_kontoumsatz, wenn es schon eine passende Buchung gibt (vorhandeneBuchungen), uebergehe_kontoumsatz für Umsätze ohne Bezug zur Vermietung (optional als Regel). Kaution wird nicht gebucht. Im Zweifel den Nutzer fragen; Zurücknehmen geht nur in der Web-Oberfläche.";
+
+export function registriereKontoabgleichWerkzeuge(server: McpServer, akteur: Akteur) {
+  server.registerTool(
+    "lese_kontoauszug_ein",
+    {
+      title: "Kontoabgleich: Kontoauszug einlesen",
+      description:
+        "Liest einen Kontoauszug (CSV-Text der Bank, bis 1 MB) ein. Antwort: zahlen (umsaetze, gebucht, bekannt, pruefung, uebergangen, fehlerhaft) oder ergebnis spalten_zuordnen bzw. format_waehlen mit dem, was zu wählen ist.",
+      inputSchema: z.strictObject(EINLESEN_FELDER),
+      annotations: SCHREIBEN,
+    },
+    async (eingabe) => ausfuehren(() => leseKontoauszugEin(akteur, eingabe)),
+  );
+  server.registerTool(
+    "bestaetige_kontoumsatz",
+    {
+      title: "Kontoabgleich: Vorschlag buchen",
+      description: "Bucht einen offenen Umsatz nach dem Vorschlag der App oder mit einer anderen Zuordnung; mit merken=true merkt sich die App die Zuordnung.",
+      inputSchema: z.strictObject({ id: umsatzId, ...BESTAETIGEN_FELDER }),
+      annotations: SCHREIBEN,
+    },
+    async ({ id, ...eingabe }) => ausfuehren(() => bestaetigeKontoumsatzAussen(akteur, id as string, eingabe)),
+  );
+  server.registerTool(
+    "verknuepfe_kontoumsatz",
+    {
+      title: "Kontoabgleich: mit vorhandener Buchung verknüpfen",
+      description: "Verknüpft einen offenen Umsatz mit der vorhandenen, schon erfassten Buchung aus dem Vorschlag (vorhandeneBuchungen); bucht nichts neu.",
+      inputSchema: z.strictObject({ id: umsatzId, ...VERKNUEPFEN_FELDER }),
+      annotations: SCHREIBEN,
+    },
+    async ({ id, ...eingabe }) => ausfuehren(() => verknuepfeKontoumsatzAussen(akteur, id as string, eingabe)),
+  );
+  server.registerTool(
+    "uebergehe_kontoumsatz",
+    {
+      title: "Kontoabgleich: nicht buchen",
+      description: "Markiert einen offenen Umsatz als „nicht buchen“ (ohne Bezug zur Vermietung); mit regel künftig auch gleichartige Umsätze. Es bleibt nur ein Fingerabdruck.",
+      inputSchema: z.strictObject({ id: umsatzId, ...UEBERGEHEN_FELDER }),
+      annotations: SCHREIBEN,
+    },
+    async ({ id, ...eingabe }) => ausfuehren(() => uebergeheKontoumsatzAussen(akteur, id as string, eingabe)),
+  );
+}

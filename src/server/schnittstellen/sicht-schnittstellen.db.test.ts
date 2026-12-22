@@ -35,6 +35,7 @@ function anlegenFremd(b: Pruefbestand): Record<string, unknown> {
   const f = b.fremd;
   return {
     hausverwaltungen: null, // Anlegen ohne Ort ist erlaubt
+    kontoimporte: null, // Einlesen ohne Ort; gebucht wird nur im Bereich (sicht-rechte.db.test.ts, MCP lese_kontoauszug_ein unten)
     wohnobjekte: null, // eigenes neues Objekt ist erlaubt (gehört dann dem eigenen Eigentümer)
     wohnungen: { wohnobjektId: f.o2.id, bezeichnung: "X" },
     mietverhaeltnisse: { wohnungId: f.w2.id, beginn: "2030-01-01", kaltmieteCent: 100, mieter: [{ name: "A" }] },
@@ -200,15 +201,26 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
     const f = b.fremd;
     const client = await verbinde(key);
     const { tools } = await client.listTools();
-    const vorher = { audit: await db.auditLog.count(), stand: await fingerabdruck() };
+    // Paket „konto“: lese_kontoauszug_ein liest einen eigenen Auszug ein (Vermerk im AuditLog, keine Buchung)
+    const ohneEinlesen = { where: { aktion: { not: "kontoauszug_einlesen" } } };
+    const vorher = { audit: await db.auditLog.count(ohneEinlesen), stand: await fingerabdruck() };
     const fehler: string[] = [];
     const fremdeIds = [...b.fremdeIds];
     const ortArgumente = { wohnungId: f.w2.id, wohnobjektId: f.o2.id, mietverhaeltnisId: f.mv2.id, zaehlerId: f.za.id };
     for (const t of tools) {
       const props = Object.keys((t.inputSchema as { properties?: Record<string, unknown> }).properties ?? {});
       const aufrufe: Record<string, unknown>[] = [];
-      if (t.name.startsWith("liste_") || t.name === "uebersicht" || t.name === "suche") {
-        aufrufe.push(t.name === "suche" ? { q: MARKE } : t.name === "liste_belege" ? { jahr: "2024" } : {});
+      // Paket „konto“: Bestätigen, Verknüpfen, Übergehen mit fremden Ids abgelehnt
+      if (["bestaetige_kontoumsatz", "verknuepfe_kontoumsatz", "uebergehe_kontoumsatz"].includes(t.name)) {
+        for (const id of fremdeIds) {
+          const r = (await client.callTool({ name: t.name, arguments: { id } })) as Inhalt;
+          if (!r.isError) fehler.push(`${t.name} ${id}: gelang`);
+          else if (r.content.some((c) => c.text.includes(MARKE))) fehler.push(`${t.name} ${id}: Meldung verrät Fremdes`);
+        }
+        continue;
+      }
+      if (t.name.startsWith("liste_") || t.name === "uebersicht" || t.name === "suche" || t.name === "lese_kontoauszug_ein") {
+        aufrufe.push(t.name === "suche" ? { q: MARKE } : t.name === "liste_belege" ? { jahr: "2024" } : t.name === "lese_kontoauszug_ein" ? { csv: "Datum;Empfaenger;Verwendungszweck;Betrag\n01.12.2026;Paul Zahler;Miete;900,00\n" } : {});
         for (const p of props.filter((x) => ["wohnung", "wohnobjekt", "mietverhaeltnis", "zaehler"].includes(x))) {
           for (const id of [f.w2.id, f.o2.id, f.mv2.id, f.za.id]) aufrufe.push({ ...(t.name === "liste_belege" ? { jahr: "2024" } : {}), [p]: id });
         }
@@ -251,7 +263,7 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
     }
     expect(fehler).toEqual([]);
     expect(tools.length).toBeGreaterThan(60);
-    expect(await db.auditLog.count()).toBe(vorher.audit);
+    expect(await db.auditLog.count(ohneEinlesen)).toBe(vorher.audit);
     expect(await fingerabdruck()).toBe(vorher.stand);
   }, 300_000);
 });
