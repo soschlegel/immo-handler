@@ -570,7 +570,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     // ein Key selbst darf das nie — deshalb nur für den READ-Key geprüft.
     // Paket „erinnerungen“: Eigene Einstellungen, Geräte und Probemitteilung darf jede Sitzung der Verwaltung (auch
     // Betrachter, nur für sich selbst); ein Key nie.
-    const eigeneKeys = new Set(["legeApiKeyAn", "widerrufeApiKey", "speichereErinnerungsEinstellungen", "entferneGeraet", "sendeProbemitteilung"]);
+    const eigeneKeys = new Set(["legeApiKeyAn", "widerrufeApiKey", "speichereErinnerungsEinstellungen", "entferneGeraet", "sendeProbemitteilung", "aktualisiereMeineErinnerungen"]);
     const vorher = await db.auditLog.count();
     expect(await durchgelassen(n.viewer.sitzung, schreibend.filter(([name]) => !eigeneKeys.has(name)))).toEqual([]);
     expect(await durchgelassen(readKey, schreibend)).toEqual([]);

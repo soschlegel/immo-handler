@@ -698,7 +698,10 @@ test("Miete ändern, Mietzahlung: Teilzahlung → Rückstand (Übersicht), Restz
   await expect(page.locator("[data-monat]").filter({ hasText: "teilweise" }).or(page.locator("[data-monat]").filter({ hasText: "Rest rückständig" })).first()).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Mietrückstände" })).toBeVisible();
-  await expect(page.locator("a[href$=\"#mietkonto-titel\"]").filter({ hasText: mieterName })).toHaveCount(1);
+  // Die Karte zeigt nur die größten Rückstände; die Test-Datenbank sammelt Mietverhältnisse aus früheren Läufen.
+  // Vollständig ist die Mieterliste mit dem Filter „mit Rückstand“ (Ziel von „Alle“ auf der Karte).
+  await page.goto("/mieter?konto=rueckstand&status=alle");
+  await expect(page.getByText(mieterName).first()).toBeVisible();
 
   // Restzahlung: Rest des Vormonats und der laufende Monat → ausgeglichen
   await page.goto(mietverhaeltnisPfad);
@@ -713,7 +716,9 @@ test("Miete ändern, Mietzahlung: Teilzahlung → Rückstand (Übersicht), Restz
   await expect(page.getByText("ausgeglichen", { exact: true })).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Mietrückstände" })).toBeVisible();
-  await expect(page.locator("a[href$=\"#mietkonto-titel\"]").filter({ hasText: mieterName })).toHaveCount(0);
+  await page.goto("/mieter?konto=rueckstand&status=alle");
+  await expect(page.getByRole("heading", { name: "Mieter", exact: true })).toBeVisible();
+  await expect(page.getByText(mieterName)).toHaveCount(0);
 });
 
 test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Verteilung prüfen, PDF, versendet ins Mietkonto, neue Vorauszahlung als Stufe", async ({ page }) => {
