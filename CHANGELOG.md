@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (beleg)
+## 0.2.55 – 22.12.2026
 
 - **Beleg beim Buchen hochladen:** Im Buchungsdialog (Anlegen und Bearbeiten) neben „vorhandenes Dokument“ das Feld „Oder neuen Beleg hochladen“ – am Handy auch Foto mit der Kamera. Die Datei wird als Dokument der Kategorie Rechnung am Ort der Buchung abgelegt (Titel aus der Beschreibung, sonst „Kategorie vom Datum“; Belegdatum = Datum der Buchung), in derselben Transaktion als Beleg verknüpft, der Text wie bei jedem Upload ausgelesen. Gleiche Datei schon am Ort (auch an einem Mietverhältnis oder einer Abrechnung der Wohnung): das vorhandene Dokument wird verknüpft, mit Hinweis. Fehler: Datei unpassend (Typ, 25 MB, Foto über 250 Megapixel) → Meldung am Dateifeld, Eingaben bleiben, keine Buchung; Buchung scheitert → kein Dokument, keine Datei. Rechte wie Buchung ändern und Dokument anlegen am Ort (auch eingeschränkte Sicht).
 - **Eingang „Als Beleg buchen“:** Ort und Buchungsangaben (Art, Kategorie, Betrag, Datum, Beschreibung, § 35a wie im Buchungsdialog) – Dokument und Buchung entstehen in einem Schritt, der Eintrag ist erledigt. Die Felder werden nicht aus der Datei geraten; kein KI-Aufruf.
