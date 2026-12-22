@@ -1,7 +1,8 @@
 // Ist die Texterkennung auf diesem Rechner nutzbar? Eingeschaltet (OCR_ENABLED), tesseract mit deutschen
 // Sprachdaten und pdftoppm/pdfinfo (poppler-utils) vorhanden; tiffcp (tiff-tools) ist optional. Unter Windows in der Entwicklung, in Tests und in
 // älteren Images fehlen die Programme – dann heißt es „nicht verfügbar“, und nichts anderes ändert sich.
-// Das Ergebnis wird je Prozess gemerkt (die Programme kommen zur Laufzeit nicht hinzu).
+// „Verfügbar“ und „ausgeschaltet“ werden je Prozess gemerkt; ein negatives Ergebnis (Programm fehlt, keine Sprachdaten,
+// Zeitlimit beim Prüfen) nur 5 Minuten, damit ein einmal langsamer Start die Texterkennung nicht bis zum Neustart sperrt.
 
 import { aufrufer } from "./aufrufer";
 import { ocrEinstellungen } from "./einstellungen";
@@ -16,7 +17,10 @@ export const MELDUNG_SPRACHE = "Die Texterkennung hat keine deutschen Sprachdate
 
 const PRUEF_MS = 10_000;
 
-let gemerkt: Promise<Verfuegbarkeit> | null = null;
+/** So lange gilt ein negatives Ergebnis, dann wird neu geprüft. */
+export const NEGATIV_MERKEN_MS = 5 * 60 * 1000;
+
+let gemerkt: { ergebnis: Promise<Verfuegbarkeit>; bis: number } | null = null;
 
 async function pruefe(): Promise<Verfuegbarkeit> {
   if (!ocrEinstellungen().eingeschaltet) return { verfuegbar: false, grund: "ausgeschaltet", meldung: MELDUNG_AUSGESCHALTET };
@@ -37,10 +41,16 @@ async function pruefe(): Promise<Verfuegbarkeit> {
   return { verfuegbar: true, version: erste.trim().slice(0, 100), osd: liste.includes("osd"), nice: nice.code === 0, tiffcp: !tiffcp.fehlt && tiffcp.code !== null };
 }
 
-/** Verfügbarkeit (je Prozess einmal geprüft). */
+/** Verfügbarkeit (positiv und „ausgeschaltet“ je Prozess einmal geprüft, negativ höchstens 5 Minuten gemerkt). */
 export function texterkennungVerfuegbar(): Promise<Verfuegbarkeit> {
-  gemerkt ??= pruefe().catch(() => ({ verfuegbar: false, grund: "fehlt", meldung: MELDUNG_FEHLT }) as const);
-  return gemerkt;
+  if (gemerkt && Date.now() < gemerkt.bis) return gemerkt.ergebnis;
+  const ergebnis = pruefe().catch((): Verfuegbarkeit => ({ verfuegbar: false, grund: "fehlt", meldung: MELDUNG_FEHLT }));
+  const eintrag = { ergebnis, bis: Number.POSITIVE_INFINITY };
+  gemerkt = eintrag;
+  void ergebnis.then((v) => {
+    if (!v.verfuegbar && v.grund !== "ausgeschaltet") eintrag.bis = Date.now() + NEGATIV_MERKEN_MS;
+  });
+  return ergebnis;
 }
 
 /** Nur für Tests: gemerktes Ergebnis vergessen (z. B. nach `setzeAufrufer`). */

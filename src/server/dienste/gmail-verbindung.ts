@@ -30,7 +30,7 @@ import { aktuelleZiele } from "@/server/gmail/ziele";
 import { JOB_GMAIL_ABRUF } from "@/server/jobs/arten/gmail";
 import { legeJobAn } from "@/server/jobs/warteschlange";
 import { entschluesseln, verschluesseln } from "@/server/secret-box";
-import { pruefeVersion } from "./gemeinsam";
+import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 
 const UNBEKANNT = "Diese Gmail-Verbindung gibt es nicht.";
 
@@ -277,12 +277,7 @@ export async function setzeImportzeitraum(akteur: Akteur, id: string, baseVersio
       // Neuer Zeitraum: beim nächsten Lauf für alle Adressen erneut suchen (Vorhandenes wird übersprungen).
       data: { importMonate: auswahl.monate, erledigteAdressen: [], version: { increment: 1 } },
     });
-    if (count === 0) {
-      if (await tx.gmailVerbindung.findUnique({ where: { id }, select: { id: true } })) {
-        throw new RegelFehler("Wurde inzwischen geändert. Bitte die Seite neu laden.");
-      }
-      throw new NichtGefundenFehler(UNBEKANNT);
-    }
+    await pruefeAktualisiert(count, () => tx.gmailVerbindung.findUnique({ where: { id }, select: { id: true } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "GmailVerbindung", id, { importzeitraum: auswahl.text });
   });
 }

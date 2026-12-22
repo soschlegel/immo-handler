@@ -53,12 +53,16 @@ export async function holeVergleichsmietePruefung(akteur: Akteur, vorschlagId: s
   };
 }
 
+const VERSION_FEHLT = "Die Version fehlt. Bitte die Seite neu laden.";
 const uebernahmeSchema = z.object({
   felder: z
     .union([z.array(z.string().max(20)).max(10), z.string().max(20)])
     .optional()
     .transform((w) => (w === undefined ? [] : Array.isArray(w) ? w : [w])),
-  zielVersion: z.union([z.number(), z.string()]).transform((w) => Number(w)),
+  zielVersion: z
+    .union([z.number(), z.string()], { error: VERSION_FEHLT })
+    .transform((w) => Number(w))
+    .pipe(z.number({ error: VERSION_FEHLT }).int(VERSION_FEHLT).min(1, VERSION_FEHLT)),
 });
 
 export async function uebernimmVergleichsmieteVorschlag(akteur: Akteur, vorschlagId: string, baseVersion: unknown, eingabe: unknown) {

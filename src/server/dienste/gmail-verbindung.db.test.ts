@@ -1,7 +1,7 @@
 // Datenbank-Tests: Gmail verbinden, trennen, Importzeitraum, Abruf anstoßen – Rechte und Rückweg (Schein-Server).
 
 import { describe, expect, it } from "vitest";
-import { VerbotenFehler } from "@/server/access/fehler";
+import { KonfliktFehler, VerbotenFehler } from "@/server/access/fehler";
 import { db } from "@/server/db";
 import { entpackeCookie } from "@/server/gmail/oauth";
 import { APP, mitScheinGoogle, verbinde } from "@/server/gmail/test-verbinden";
@@ -131,7 +131,7 @@ describe.skipIf(!hatTestDatenbank)("Gmail-Verbindung (Datenbank, Schein-Server)"
     await setzeImportzeitraum(admin, verbindung.id, verbindung.version, "alles");
     const v = await db.gmailVerbindung.findUniqueOrThrow({ where: { id: verbindung.id } });
     expect(v).toMatchObject({ importMonate: null, erledigteAdressen: [], version: verbindung.version + 1 });
-    await expect(setzeImportzeitraum(admin, verbindung.id, verbindung.version, "3")).rejects.toThrow(/geändert/);
+    await expect(setzeImportzeitraum(admin, verbindung.id, verbindung.version, "3")).rejects.toBeInstanceOf(KonfliktFehler);
   });
 
   it("Jetzt abrufen: höchstens ein offener Job je Verbindung", async () => {

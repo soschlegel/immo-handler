@@ -54,6 +54,8 @@ async function starte(akteur: Akteur, dokumentId: string, art: "SANIERUNG" | "WE
   const plan = planeKiSenden(dok, endpunktFaehigkeit(ki.wirksam));
   if (!plan.ok) throw new RegelFehler(plan.meldung);
   return db.$transaction(async (tx) => {
+    // Sperre je Dokument und Art: zwei gleichzeitige Anstöße (Doppelklick) sehen sonst beide keinen laufenden Vorschlag.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`auslesevorschlag:${dokumentId}:${art}`}))`;
     const laufend = await tx.auslesevorschlag.findFirst({ where: { dokumentId, art, status: "LAEUFT" }, select: { id: true } });
     if (laufend) return { vorschlagId: laufend.id, neu: false };
     const v = await tx.auslesevorschlag.create({

@@ -58,7 +58,7 @@ describe.skipIf(!hatTestDatenbank)("Paket kauf3: Sanierung, Unterlagen, Vorschl�
     expect(await fehlerVon(setzeBauteilZustand(editor, k.id, "boeden", 1, { zustand: "GUT" }))).toBeInstanceOf(KonfliktFehler);
     expect(await fehlerVon(setzeBauteilZustand(editor, k.id, "unbekannt", 0, { zustand: "GUT" }))).toBeInstanceOf(EingabeFehler);
     expect(await fehlerVon(setzeBauteilZustand(viewer, k.id, "dach", 0, { zustand: "GUT" }))).toBeInstanceOf(VerbotenFehler);
-    const s = await holeSanierung(viewer, k.id, new Date(2026, 11, 21));
+    const s = await holeSanierung(viewer, k.id, new Date(Date.UTC(2026, 11, 21)));
     // Böden 40–120 €/m² × 50 m² = 2 000 – 6 000 €, ohne WEG Sondereigentum
     expect(s.schaetzung.sofort.sonder).toEqual({ vonCent: 200_000, bisCent: 600_000, ansatzCent: 400_000 });
     expect(s.haus).toBe(true);

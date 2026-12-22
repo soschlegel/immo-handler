@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { leseIban } from "@/lib/iban";
 import { leseAngaben, werteAus, type Angaben } from "./angaben";
-import { fehlerJeFeld, plusJahre, pruefeAngaben } from "./pruefung";
+import { fehlerJeFeld, pruefeAngaben } from "./pruefung";
 import { HEUTE, MODELL, vollstaendig } from "./test-daten";
 import { vorbelegung, vorgabeKleinreparaturJahr } from "./vorbelegung";
-import { leseDatum } from "@/lib/datum";
+import { leseDatum, plusJahre } from "@/lib/datum";
 
 const pruefe = (a: Angaben, vollstaendigPruefen = true) => pruefeAngaben(werteAus(a), { heute: HEUTE, vollstaendig: vollstaendigPruefen });
 const an = (a: Angaben, feld: string) => pruefe(a).filter((h) => h.feld === feld);

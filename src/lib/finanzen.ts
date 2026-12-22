@@ -1,6 +1,8 @@
 // Finanzen: Arten und Kategorien der Buchungen, welche Kategorie zu welcher Art passt, Vorgabe „steuerrelevant“
 // und Hinweis zur Zinsbindung. Reine Funktionen (Server und Browser).
 
+import { plusJahre } from "@/lib/datum";
+
 export const BUCHUNGS_ARTEN = ["EINNAHME", "AUSGABE"] as const;
 export type BuchungsArt = (typeof BUCHUNGS_ARTEN)[number];
 
@@ -89,7 +91,7 @@ export function steuerrelevantVorgabe(kategorie: BuchungsKategorie): boolean {
 /** true, wenn die Zinsbindung heute oder in den nächsten 12 Monaten endet (bis einschließlich heute in einem Jahr). */
 export function zinsbindungEndetBald(zinsbindungBis: Date | null | undefined, heute: Date): boolean {
   if (!zinsbindungBis) return false;
-  const grenze = Date.UTC(heute.getUTCFullYear() + 1, heute.getUTCMonth(), heute.getUTCDate());
+  const grenze = plusJahre(heute, 1).getTime();
   return zinsbindungBis.getTime() >= heute.getTime() && zinsbindungBis.getTime() <= grenze;
 }
 

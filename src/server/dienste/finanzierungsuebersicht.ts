@@ -82,134 +82,127 @@ export async function erzeugeFinanzierungsuebersicht(akteur: Akteur, szenarioId:
   const stichtag = heute();
   const flaeche = s.rahmen.wohnflaecheHundertstelQm;
   const bestand = o.bestand ? rechneBestandWirkung(await holeBestandSummen(akteur, o.eigentuemerId ?? null), ein, s.szenario.nutzung, e) : null;
-  // Bildumwandlung und PDF sind teuer: über die Plätze für Exporte (429, wenn schon zwei laufen)
-  const freigeben = plaetze.export.belege();
-  let b: Awaited<ReturnType<typeof bilder>>;
-  try {
-    b = await bilder(wohnobjektId);
-  } catch (fehler) {
-    freigeben();
-    throw fehler;
-  }
-  const aufstellung = ein.sanierung.aufstellung.filter((z) => z.ziel === "investition");
-  const ohneAufstellung = k.investitionCent - aufstellung.reduce((a, z) => a + z.betragCent, 0);
-  const vermietet = e.vermietung;
+  // Bildumwandlung und PDF sind teuer: über die Plätze für Exporte (429, wenn schon zwei laufen); der Platz wird in
+  // jedem Fall freigegeben, auch wenn zwischen Bildern und PDF etwas scheitert.
+  const pdf = await plaetze.export.mit(async () => {
+    const b = await bilder(wohnobjektId);
+    const aufstellung = ein.sanierung.aufstellung.filter((z) => z.ziel === "investition");
+    const ohneAufstellung = k.investitionCent - aufstellung.reduce((a, z) => a + z.betragCent, 0);
+    const vermietet = e.vermietung;
 
-  const daten: BankPdfDaten = {
-    titel: objekt.name,
-    unterzeile: `${objekt.strasse}, ${objekt.plz} ${objekt.ort}`,
-    stand: formatiereDatum(stichtag),
-    foto: b.foto.daten,
-    fotoHinweis: b.foto.hinweis ? `Foto: ${b.foto.hinweis}.` : null,
-    grundriss: b.grundriss.daten,
-    grundrissHinweis: b.grundriss.hinweis ? `Grundriss: ${b.grundriss.hinweis}.` : null,
-    objekt: [
-      ["Anschrift", `${objekt.strasse}, ${objekt.plz} ${objekt.ort}`],
-      ["Art", [...new Set(objekt.wohnungen.map((w) => ART_TEXT[w.art]))].join(", ") || "–"],
-      ["Wohnfläche", flaeche ? `${(flaeche / 100).toLocaleString("de-DE")} m²` : "–"],
-      ["Baujahr", objekt.baujahr ? String(objekt.baujahr) : "–"],
-      ["Szenario", `${s.szenario.name} (${s.szenario.nutzung === "VERMIETUNG" ? "Vermietung" : "Eigennutzung"})`],
-    ],
-    kosten: [
-      ["Kaufpreis", formatiereCent(k.kaufpreisCent)],
-      [`Grunderwerbsteuer (${formatiereProzent(k.nebenkosten.grunderwerbsteuerBp)})`, formatiereCent(k.nebenkosten.grunderwerbsteuerCent)],
-      ["Notar und Grundbuch", formatiereCent(k.nebenkosten.notarGrundbuchCent)],
-      ...(k.nebenkosten.maklerCent > 0 ? [["Makler", formatiereCent(k.nebenkosten.maklerCent)] as [string, string]] : []),
-      ...(k.nebenkosten.sonstigeCent > 0 ? [["Sonstige Kosten", formatiereCent(k.nebenkosten.sonstigeCent)] as [string, string]] : []),
-      ["Nebenkosten gesamt", formatiereCent(k.nebenkosten.summeCent)],
-    ],
-    investition:
-      k.investitionCent > 0
+    const daten: BankPdfDaten = {
+      titel: objekt.name,
+      unterzeile: `${objekt.strasse}, ${objekt.plz} ${objekt.ort}`,
+      stand: formatiereDatum(stichtag),
+      foto: b.foto.daten,
+      fotoHinweis: b.foto.hinweis ? `Foto: ${b.foto.hinweis}.` : null,
+      grundriss: b.grundriss.daten,
+      grundrissHinweis: b.grundriss.hinweis ? `Grundriss: ${b.grundriss.hinweis}.` : null,
+      objekt: [
+        ["Anschrift", `${objekt.strasse}, ${objekt.plz} ${objekt.ort}`],
+        ["Art", [...new Set(objekt.wohnungen.map((w) => ART_TEXT[w.art]))].join(", ") || "–"],
+        ["Wohnfläche", flaeche ? `${(flaeche / 100).toLocaleString("de-DE")} m²` : "–"],
+        ["Baujahr", objekt.baujahr ? String(objekt.baujahr) : "–"],
+        ["Szenario", `${s.szenario.name} (${s.szenario.nutzung === "VERMIETUNG" ? "Vermietung" : "Eigennutzung"})`],
+      ],
+      kosten: [
+        ["Kaufpreis", formatiereCent(k.kaufpreisCent)],
+        [`Grunderwerbsteuer (${formatiereProzent(k.nebenkosten.grunderwerbsteuerBp)})`, formatiereCent(k.nebenkosten.grunderwerbsteuerCent)],
+        ["Notar und Grundbuch", formatiereCent(k.nebenkosten.notarGrundbuchCent)],
+        ...(k.nebenkosten.maklerCent > 0 ? [["Makler", formatiereCent(k.nebenkosten.maklerCent)] as [string, string]] : []),
+        ...(k.nebenkosten.sonstigeCent > 0 ? [["Sonstige Kosten", formatiereCent(k.nebenkosten.sonstigeCent)] as [string, string]] : []),
+        ["Nebenkosten gesamt", formatiereCent(k.nebenkosten.summeCent)],
+      ],
+      investition:
+        k.investitionCent > 0
+          ? {
+              zeilen: [
+                ...aufstellung.map((z) => [z.bezeichnung, formatiereCent(z.betragCent)] as [string, string]),
+                ...(ohneAufstellung > 0 ? [["Weitere Investition", formatiereCent(ohneAufstellung)] as [string, string]] : []),
+              ],
+              summe: formatiereCent(k.investitionCent),
+            }
+          : null,
+      finanzierung: [
+        ["Gesamtkosten (Kaufpreis + Nebenkosten + Investition)", formatiereCent(k.gesamtCent)],
+        ["Eigenkapital", formatiereCent(k.eigenkapitalCent)],
+        ["Eigenkapitalquote", formatiereProzent(k.eigenkapitalquoteBp)],
+        ["Darlehen gesamt", formatiereCent(k.darlehenSummeCent)],
+        ...(k.differenzCent !== 0 ? [[k.differenzCent < 0 ? "Finanzierungslücke" : "Überdeckung", formatiereCent(Math.abs(k.differenzCent))] as [string, string]] : []),
+      ],
+      darlehen: ein.finanzierung.darlehen.map((d, i) => {
+        const r = e.finanzierung.darlehen[i];
+        return [
+          d.name,
+          formatiereCent(d.betragCent),
+          formatiereProzent(d.sollzinsBp),
+          d.tilgungsart === "rate" ? `Rate ${formatiereCent(d.rateCent)}` : `${formatiereProzent(d.anfTilgungBp)} anf. Tilgung`,
+          `${d.zinsbindungJahre} Jahre`,
+          formatiereCent(r?.rateCent ?? null),
+        ];
+      }),
+      nutzung: vermietet
+        ? {
+            titel: "Mieteinnahmen",
+            zeilen: [
+              ["Kaltmiete im Monat", formatiereCent(ein.vermietung.kaltmieteMonatCent)],
+              ["Jahreskaltmiete", formatiereCent(vermietet.jahresmieteSollCent)],
+              ["Nicht umlagefähige Kosten im Monat", formatiereCent(ein.vermietung.nichtUmlagefaehigMonatCent)],
+              ["Instandhaltungsrücklage im Jahr", formatiereCent(vermietet.ruecklageJahrCent)],
+            ],
+          }
+        : {
+            titel: "Eigennutzung",
+            zeilen: [
+              ["Bisherige Kaltmiete im Monat", formatiereCent(ein.eigennutzung.ersparteMieteMonatCent)],
+              ["Laufende Kosten im Monat", formatiereCent(ein.eigennutzung.kostenMonatCent)],
+            ],
+          },
+      kennzahlen: vermietet
+        ? [
+            ["Kaufpreisfaktor", formatiereFaktor(vermietet.kaufpreisfaktorHundertstel)],
+            ["Bruttomietrendite", formatiereProzent(vermietet.bruttoRenditeBp)],
+            ["Nettomietrendite", formatiereProzent(vermietet.nettoRenditeBp)],
+            ["Monatsrate gesamt", formatiereCent(e.finanzierung.rateGesamtCent)],
+            ["Überschuss vor Steuern im Monat", formatiereCent(vermietet.ueberschussVorSteuernMonatCent)],
+          ]
+        : [
+            ["Monatsrate gesamt", formatiereCent(e.finanzierung.rateGesamtCent)],
+            ["Monatliche Belastung (Rate + Kosten)", formatiereCent(e.eigennutzung?.belastungMonatCent ?? null)],
+          ],
+      tilgung: tilgungZeilen(e),
+      bestand: bestand
         ? {
             zeilen: [
-              ...aufstellung.map((z) => [z.bezeichnung, formatiereCent(z.betragCent)] as [string, string]),
-              ...(ohneAufstellung > 0 ? [["Weitere Investition", formatiereCent(ohneAufstellung)] as [string, string]] : []),
+              ["Kaltmiete im Monat", formatiereCent(bestand.heute.kaltmieteMonatCent), formatiereCent(bestand.mitKauf.kaltmieteMonatCent)],
+              ["Darlehensraten im Monat", formatiereCent(bestand.heute.rateMonatCent), formatiereCent(bestand.mitKauf.rateMonatCent)],
+              ["Überschuss vor Steuern im Monat", formatiereCent(bestand.heute.ueberschussMonatCent), formatiereCent(bestand.mitKauf.ueberschussMonatCent)],
+              ["Verschuldung", formatiereCent(bestand.heute.schuldenCent), formatiereCent(bestand.mitKauf.schuldenCent)],
+              ["Schulden / Jahreskaltmiete", formatiereFaktor(bestand.heute.schuldenFaktorHundertstel), formatiereFaktor(bestand.mitKauf.schuldenFaktorHundertstel)],
             ],
-            summe: formatiereCent(k.investitionCent),
+            annahme: `So gerechnet: ${bestand.annahme}`,
           }
         : null,
-    finanzierung: [
-      ["Gesamtkosten (Kaufpreis + Nebenkosten + Investition)", formatiereCent(k.gesamtCent)],
-      ["Eigenkapital", formatiereCent(k.eigenkapitalCent)],
-      ["Eigenkapitalquote", formatiereProzent(k.eigenkapitalquoteBp)],
-      ["Darlehen gesamt", formatiereCent(k.darlehenSummeCent)],
-      ...(k.differenzCent !== 0 ? [[k.differenzCent < 0 ? "Finanzierungslücke" : "Überdeckung", formatiereCent(Math.abs(k.differenzCent))] as [string, string]] : []),
-    ],
-    darlehen: ein.finanzierung.darlehen.map((d, i) => {
-      const r = e.finanzierung.darlehen[i];
-      return [
-        d.name,
-        formatiereCent(d.betragCent),
-        formatiereProzent(d.sollzinsBp),
-        d.tilgungsart === "rate" ? `Rate ${formatiereCent(d.rateCent)}` : `${formatiereProzent(d.anfTilgungBp)} anf. Tilgung`,
-        `${d.zinsbindungJahre} Jahre`,
-        formatiereCent(r?.rateCent ?? null),
-      ];
-    }),
-    nutzung: vermietet
-      ? {
-          titel: "Mieteinnahmen",
-          zeilen: [
-            ["Kaltmiete im Monat", formatiereCent(ein.vermietung.kaltmieteMonatCent)],
-            ["Jahreskaltmiete", formatiereCent(vermietet.jahresmieteSollCent)],
-            ["Nicht umlagefähige Kosten im Monat", formatiereCent(ein.vermietung.nichtUmlagefaehigMonatCent)],
-            ["Instandhaltungsrücklage im Jahr", formatiereCent(vermietet.ruecklageJahrCent)],
-          ],
-        }
-      : {
-          titel: "Eigennutzung",
-          zeilen: [
-            ["Bisherige Kaltmiete im Monat", formatiereCent(ein.eigennutzung.ersparteMieteMonatCent)],
-            ["Laufende Kosten im Monat", formatiereCent(ein.eigennutzung.kostenMonatCent)],
-          ],
-        },
-    kennzahlen: vermietet
-      ? [
-          ["Kaufpreisfaktor", formatiereFaktor(vermietet.kaufpreisfaktorHundertstel)],
-          ["Bruttomietrendite", formatiereProzent(vermietet.bruttoRenditeBp)],
-          ["Nettomietrendite", formatiereProzent(vermietet.nettoRenditeBp)],
-          ["Monatsrate gesamt", formatiereCent(e.finanzierung.rateGesamtCent)],
-          ["Überschuss vor Steuern im Monat", formatiereCent(vermietet.ueberschussVorSteuernMonatCent)],
-        ]
-      : [
-          ["Monatsrate gesamt", formatiereCent(e.finanzierung.rateGesamtCent)],
-          ["Monatliche Belastung (Rate + Kosten)", formatiereCent(e.eigennutzung?.belastungMonatCent ?? null)],
-        ],
-    tilgung: tilgungZeilen(e),
-    bestand: bestand
-      ? {
-          zeilen: [
-            ["Kaltmiete im Monat", formatiereCent(bestand.heute.kaltmieteMonatCent), formatiereCent(bestand.mitKauf.kaltmieteMonatCent)],
-            ["Darlehensraten im Monat", formatiereCent(bestand.heute.rateMonatCent), formatiereCent(bestand.mitKauf.rateMonatCent)],
-            ["Überschuss vor Steuern im Monat", formatiereCent(bestand.heute.ueberschussMonatCent), formatiereCent(bestand.mitKauf.ueberschussMonatCent)],
-            ["Verschuldung", formatiereCent(bestand.heute.schuldenCent), formatiereCent(bestand.mitKauf.schuldenCent)],
-            ["Schulden / Jahreskaltmiete", formatiereFaktor(bestand.heute.schuldenFaktorHundertstel), formatiereFaktor(bestand.mitKauf.schuldenFaktorHundertstel)],
-          ],
-          annahme: `So gerechnet: ${bestand.annahme}`,
-        }
-      : null,
-    steuer:
-      o.steuer && vermietet
-        ? [
-            ["Abschreibung im Jahr", `${formatiereCent(vermietet.afaJahrCent)} (${formatiereProzent(vermietet.afaBp)})`],
-            ["Steuerliches Ergebnis im 1. Jahr", formatiereCent(vermietet.steuerErgebnisJahr1Cent)],
-            ["Angenommener Grenzsteuersatz", formatiereProzent(ein.vermietung.grenzsteuersatzBp)],
-            ["Steuerwirkung im Jahr", formatiereCent(vermietet.steuerwirkungJahrCent)],
-            ["Überschuss nach Steuern im Monat", formatiereCent(vermietet.ueberschussNachSteuernMonatCent)],
-          ]
-        : null,
-    annahmen: [e.annahmen.kosten, e.annahmen.finanzierung, ...(vermietet ? [e.annahmen.vermietung.split(";")[0] + "."] : [e.annahmen.eigennutzung.split(";")[0] + "."])],
-  };
+      steuer:
+        o.steuer && vermietet
+          ? [
+              ["Abschreibung im Jahr", `${formatiereCent(vermietet.afaJahrCent)} (${formatiereProzent(vermietet.afaBp)})`],
+              ["Steuerliches Ergebnis im 1. Jahr", formatiereCent(vermietet.steuerErgebnisJahr1Cent)],
+              ["Angenommener Grenzsteuersatz", formatiereProzent(ein.vermietung.grenzsteuersatzBp)],
+              ["Steuerwirkung im Jahr", formatiereCent(vermietet.steuerwirkungJahrCent)],
+              ["Überschuss nach Steuern im Monat", formatiereCent(vermietet.ueberschussNachSteuernMonatCent)],
+            ]
+          : null,
+      annahmen: [e.annahmen.kosten, e.annahmen.finanzierung, ...(vermietet ? [e.annahmen.vermietung.split(";")[0] + "."] : [e.annahmen.eigennutzung.split(";")[0] + "."])],
+    };
 
-  let pdf: Buffer;
-  try {
-    pdf = await bankPdf(daten);
-  } catch (fehler) {
-    if (fehler instanceof RegelFehler) throw new RegelFehler(`Die Übersicht ließ sich nicht erzeugen: ${fehler.message}`);
-    throw fehler;
-  } finally {
-    freigeben();
-  }
+    try {
+      return await bankPdf(daten);
+    } catch (fehler) {
+      if (fehler instanceof RegelFehler) throw new RegelFehler(`Die Übersicht ließ sich nicht erzeugen: ${fehler.message}`);
+      throw fehler;
+    }
+  });
   const hash = sha256(pdf);
   const datum = datumZuEingabe(stichtag);
   const neu = pruefeNeuesDokument({ titel: `Finanzierungsübersicht ${s.szenario.name} ${formatiereDatum(stichtag)}`.slice(0, 200), kategorie: "SONSTIGES", datum, wohnobjektId });

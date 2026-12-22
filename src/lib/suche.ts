@@ -26,7 +26,7 @@ export const MELDUNG_LANG = `Bitte höchstens ${MAX_LAENGE} Zeichen eingeben.`;
  * Anführungszeichen, ohne führendes Minus, ohne „or“).
  */
 export function bereiteSuchanfrageAuf(roh: unknown): Aufbereitet {
-  const text = typeof roh === "string" ? roh.normalize("NFC").replace(/[\p{Cc}\p{Cf}-]/gu, " ").replace(/\s+/g, " ").trim() : "";
+  const text = typeof roh === "string" ? roh.normalize("NFC").replace(/[\p{Cc}\p{Cf}\uE000-\uF8FF]/gu, " ").replace(/\s+/g, " ").trim() : "";
   if (text.length === 0) return { ok: false, grund: "leer", meldung: MELDUNG_KURZ };
   if (text.length > MAX_LAENGE) return { ok: false, grund: "lang", meldung: MELDUNG_LANG };
   if (text.length < MIN_LAENGE) return { ok: false, grund: "kurz", meldung: MELDUNG_KURZ };

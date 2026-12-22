@@ -2,12 +2,13 @@
 // geprüften Diensten aufrufen (Zustand und Sanierung, Besichtigung, Übernahme eines Vorschlags).
 
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import { ZUSTAENDE } from "@/lib/sanierung/schaetzung";
 import { KonfliktFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { pruefeAktualisiert } from "@/server/dienste/gemeinsam";
+import { istDoppelt, pruefeAktualisiert } from "@/server/dienste/gemeinsam";
 
 const OBJEKT_UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 const UNBEKANNT = "Diese Angabe gibt es nicht.";
@@ -27,12 +28,30 @@ export const zustandEingabeSchema = z
   .strict();
 
 /** Objektdaten für Schätzung und Pflichten (ohne Rechteprüfung, nur aus geprüften Diensten). */
+const RAHMEN_AUSWAHL = {
+  id: true,
+  name: true,
+  status: true,
+  baujahr: true,
+  weg: true,
+  wohnungen: { select: { art: true, wohnflaecheQm: true } },
+} as const;
+
 export async function ladeSanierungsRahmen(c: Tx | typeof db, wohnobjektId: string) {
-  const o = await c.wohnobjekt.findUnique({
-    where: { id: wohnobjektId },
-    select: { id: true, name: true, status: true, baujahr: true, weg: true, wohnungen: { select: { art: true, wohnflaecheQm: true } } },
-  });
+  const o = await c.wohnobjekt.findUnique({ where: { id: wohnobjektId }, select: RAHMEN_AUSWAHL });
   if (!o) throw new NichtGefundenFehler(OBJEKT_UNBEKANNT);
+  return rahmenAus(o);
+}
+
+/** Rahmen mehrerer Objekte in einer Abfrage (Listen); fehlende Objekte fehlen in der Map. */
+export async function ladeSanierungsRahmenFuer(c: Tx | typeof db, wohnobjektIds: readonly string[]) {
+  const objekte = await c.wohnobjekt.findMany({ where: { id: { in: [...wohnobjektIds] } }, select: RAHMEN_AUSWAHL });
+  return new Map(objekte.map((o) => [o.id, rahmenAus(o)]));
+}
+
+type RahmenZeile = Prisma.WohnobjektGetPayload<{ select: typeof RAHMEN_AUSWAHL }>;
+
+function rahmenAus(o: RahmenZeile) {
   const flaechen = o.wohnungen.map((w) => (w.wohnflaecheQm === null ? null : Math.round(w.wohnflaecheQm.toNumber() * 100)));
   const wohnflaeche = flaechen.some((f) => f !== null) ? flaechen.reduce<number>((a, f) => a + (f ?? 0), 0) : null;
   const haus = !o.weg && o.wohnungen.some((w) => w.art === "HAUS");
@@ -58,7 +77,12 @@ export async function setzeZustandInTx(
   if (baseVersion === 0) {
     const vorhanden = await tx.bauteilZustand.findUnique({ where: { wohnobjektId_bauteil: { wohnobjektId, bauteil } }, select: { id: true } });
     if (vorhanden) throw new KonfliktFehler();
-    const z = await tx.bauteilZustand.create({ data: { wohnobjektId, bauteil, zustand: d.zustand ?? "UNBEKANNT", ...ohneZustand(d) } });
+    // Gleichzeitig angelegt (die Zeile fehlte beim Lesen noch): Eindeutigkeit verletzt → Konflikt statt 500.
+    const z = await tx.bauteilZustand
+      .create({ data: { wohnobjektId, bauteil, zustand: d.zustand ?? "UNBEKANNT", ...ohneZustand(d) } })
+      .catch((fehler: unknown) => {
+        throw istDoppelt(fehler) ? new KonfliktFehler() : fehler;
+      });
     await auditEintrag(tx, akteur, "anlegen", "BauteilZustand", z.id, { wohnobjektId, bauteil, zustand: z.zustand, ...herkunft });
     return z;
   }

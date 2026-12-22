@@ -47,13 +47,26 @@ async function namen(ids: (string | null)[]) {
   return new Map(nutzer.map((n) => [n.id, n.name || n.email]));
 }
 
-/** Plain für Listen und Seiten (Daten geprüft gelesen). */
+/** Namen und Dokumente (nur im Bereich) für mehrere Vorschläge in je einer Abfrage. */
+async function verweise(liste: readonly VorschlagZeile[], akteur: Akteur) {
+  const dokIds = [...new Set(liste.map((v) => v.dokumentId).filter((x): x is string => !!x))];
+  const [n, doks] = await Promise.all([
+    namen(liste.flatMap((v) => [v.erstelltVonId, v.erledigtVonId])),
+    // Titel des Dokuments nur, wenn es im Bereich liegt (Verweise nur im Bereich).
+    dokIds.length > 0
+      ? ladeSicht(akteur).then((sicht) => db.dokument.findMany({ where: undBereich({ id: { in: dokIds } }, dokumentBedingung(sicht)), select: { id: true, titel: true } }))
+      : Promise.resolve([]),
+  ]);
+  return { n, doks: new Map(doks.map((d) => [d.id, d])) };
+}
+
 async function ausgabe(v: VorschlagZeile, akteur: Akteur, mitDaten: boolean) {
-  const n = await namen([v.erstelltVonId, v.erledigtVonId]);
-  // Titel des Dokuments nur, wenn es im Bereich liegt (Verweise nur im Bereich).
-  const dok = v.dokumentId
-    ? await db.dokument.findFirst({ where: undBereich({ id: v.dokumentId }, dokumentBedingung(await ladeSicht(akteur))), select: { id: true, titel: true } })
-    : null;
+  return ausgabeMit(v, await verweise([v], akteur), mitDaten);
+}
+
+/** Plain für Listen und Seiten (Daten geprüft gelesen). */
+function ausgabeMit(v: VorschlagZeile, { n, doks }: Awaited<ReturnType<typeof verweise>>, mitDaten: boolean) {
+  const dok = v.dokumentId ? (doks.get(v.dokumentId) ?? null) : null;
   const expose = v.art === "EXPOSE" ? leseExposeDaten(v.daten) : null;
   // Paket „kauf3“: Zustand der Bauteile bzw. Warnzeichen aus WEG-Unterlagen
   const sanierung = v.art === "SANIERUNG" ? leseSanierungVorschlag(v.daten) : null;
@@ -80,7 +93,7 @@ async function ausgabe(v: VorschlagZeile, akteur: Akteur, mitDaten: boolean) {
   };
 }
 
-export type AuslesevorschlagAusgabe = Awaited<ReturnType<typeof ausgabe>>;
+export type AuslesevorschlagAusgabe = ReturnType<typeof ausgabeMit>;
 
 /** Vorschläge, optional eines Objekts und nur offene/laufende; neueste zuerst. Seite für REST/MCP. */
 export async function listeAuslesevorschlaege(
@@ -99,9 +112,8 @@ export async function listeAuslesevorschlaege(
     db.auslesevorschlag.count({ where }),
     db.auslesevorschlag.findMany({ where, orderBy: [{ erstelltAm: "desc" }, { id: "asc" }], skip: filter.offset ?? 0, take: filter.anzahl ?? 100 }),
   ]);
-  const eintraege = [];
-  for (const v of liste) eintraege.push(await ausgabe(v, akteur, false));
-  return { eintraege, gesamt };
+  const v = await verweise(liste, akteur);
+  return { eintraege: liste.map((z) => ausgabeMit(z, v, false)), gesamt };
 }
 
 export async function holeAuslesevorschlag(akteur: Akteur, id: string) {
@@ -234,6 +246,8 @@ async function starteKi(akteur: Akteur, dokumentId: string, art: "EXPOSE" | "VER
   if (!plan.ok) throw new RegelFehler(plan.meldung);
   wohnungId = wohnungId ?? null;
   return db.$transaction(async (tx) => {
+    // Sperre je Dokument und Art: zwei gleichzeitige Anstöße (Doppelklick) sehen sonst beide keinen laufenden Vorschlag.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`auslesevorschlag:${dokumentId}:${art}`}))`;
     const laufend = await tx.auslesevorschlag.findFirst({ where: { dokumentId, art, status: "LAEUFT" }, select: { id: true } });
     if (laufend) return { vorschlagId: laufend.id, neu: false };
     const v = await tx.auslesevorschlag.create({

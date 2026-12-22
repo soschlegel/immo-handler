@@ -4,7 +4,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { ortVon } from "@/lib/dokument-ort";
-import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { EingabeFehler, KonfliktFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import { verlangeUneingeschraenkt } from "@/server/access/sicht";
 import type { Akteur } from "@/server/access/regeln";
@@ -165,7 +165,7 @@ export async function aendereRegel(akteur: Akteur, id: string, baseVersion: unkn
         where: { id, version },
         data: { muster, ...zielDaten(ziel), version: { increment: 1 } },
       });
-      if (count === 0) throw new RegelFehler("Wurde inzwischen geändert. Bitte die Seite neu laden.");
+      if (count === 0) throw new KonfliktFehler();
       const zugeordnet = mitZuordnen ? await ordneVorhandeneZu(tx, muster, ziel) : 0;
       await auditEintrag(tx, akteur, "aendern", "EmailRegel", id, {
         ...(alt.muster !== muster ? { musterVorher: alt.muster } : {}),

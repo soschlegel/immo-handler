@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { ABRECHNUNGS_ROLLEN } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe } from "@/lib/datum";
-import { ORT_ARTEN, type Ort } from "@/lib/dokument-ort";
+import { ORT_ARTEN } from "@/lib/dokument-ort";
 import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG, type KiGrundlage } from "@/lib/ki-grundlage";
 import { HINWEIS_TEXTERKENNUNG, seitenText } from "@/lib/texterkennung";
 import { EingabeFehler, ZugriffsFehler } from "@/server/access/fehler";
@@ -306,7 +306,16 @@ export const dokumente: Art = {
     },
     "vergleichsmiete-vorschlagen": {
       POST: async (a, id, request) => {
-        const rumpf = request.headers.get("content-length") === "0" ? {} : await request.json().catch(() => ({}));
+        // Ohne Rumpf: keine Einheit gewählt; ein Rumpf, der kein JSON ist, ist ein Fehler (400) wie auf den anderen Wegen.
+        const text = await request.text();
+        let rumpf: unknown = {};
+        if (text.trim()) {
+          try {
+            rumpf = JSON.parse(text);
+          } catch {
+            throw new EingabeFehler({ _: "Ungültiges JSON." }, "Ungültiges JSON.");
+          }
+        }
         return vorschlagStarten(() => starteVergleichsmieteVorschlag(a, id, rumpf), id);
       },
     },

@@ -33,15 +33,23 @@ export function datumZuEingabe(d: Date | null | undefined): string {
   return `${d.getUTCFullYear()}-${zwei(d.getUTCMonth() + 1)}-${zwei(d.getUTCDate())}`;
 }
 
+const BERLIN_TAG = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Berlin",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 /** Heutiges Datum (Kalendertag in Deutschland) als Date um 00:00 UTC. */
 export function heute(jetzt: Date = new Date()): Date {
-  const teile = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Berlin",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(jetzt);
-  return leseDatum(teile)!;
+  return leseDatum(BERLIN_TAG.format(jetzt))!;
+}
+
+/** Datum plus volle Jahre (29. Februar → 28. Februar, wenn das Zieljahr keinen 29. hat). */
+export function plusJahre(d: Date, jahre: number): Date {
+  const z = new Date(Date.UTC(d.getUTCFullYear() + jahre, d.getUTCMonth(), d.getUTCDate()));
+  if (z.getUTCDate() !== d.getUTCDate()) return new Date(Date.UTC(d.getUTCFullYear() + jahre, d.getUTCMonth() + 1, 0));
+  return z;
 }
 
 /** Datum plus n Tage. */

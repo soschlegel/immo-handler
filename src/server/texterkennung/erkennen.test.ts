@@ -1,14 +1,14 @@
 // Texterkennung mit nachgestellten Programmen: Seitenlimit, Zeitlimit, Fehler, fehlendes Programm, Aufräumen.
 
 import { existsSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { testPdf } from "@/server/dienste/test-pdf";
 import { setzeAufrufer } from "./aufrufer";
 import { bildMasse, tiffSeiten } from "@/server/bildmasse";
 import { ocrEinstellungen } from "./einstellungen";
 import { erkenneText, OcrFehler, OcrNichtVerfuegbarFehler } from "./erkennen";
 import { pngKopf, testAufrufer, tiffKopf, type TestProgramme } from "./test-aufrufer";
-import { texterkennungVerfuegbar, vergissVerfuegbarkeit } from "./verfuegbar";
+import { NEGATIV_MERKEN_MS, texterkennungVerfuegbar, vergissVerfuegbarkeit } from "./verfuegbar";
 
 const pdf = testPdf(" ");
 const grenzen = { ...ocrEinstellungen({}), maxSeiten: 3 };
@@ -80,6 +80,23 @@ describe("Texterkennung", () => {
     const t = mit();
     expect(await texterkennungVerfuegbar()).toMatchObject({ verfuegbar: false, grund: "ausgeschaltet" });
     expect(t.aufrufe).toHaveLength(0);
+  });
+
+  it("nicht verfügbar höchstens 5 Minuten gemerkt, verfügbar bis zum Neustart", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      mit({ vorhanden: false });
+      expect(await texterkennungVerfuegbar()).toMatchObject({ verfuegbar: false, grund: "fehlt" });
+      setzeAufrufer(testAufrufer().aufrufer); // Programme jetzt da (z. B. erster Test lief ins Zeitlimit)
+      expect(await texterkennungVerfuegbar()).toMatchObject({ verfuegbar: false }); // noch gemerkt
+      vi.advanceTimersByTime(NEGATIV_MERKEN_MS + 1);
+      expect(await texterkennungVerfuegbar()).toMatchObject({ verfuegbar: true });
+      setzeAufrufer(testAufrufer({ vorhanden: false }).aufrufer);
+      vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+      expect(await texterkennungVerfuegbar()).toMatchObject({ verfuegbar: true });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("Größenlimit und Bildmaße", async () => {

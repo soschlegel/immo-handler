@@ -358,6 +358,8 @@ export async function legeDokumentAn(
   if (!datei || datei.inhalt.length === 0) throw new EingabeFehler({ datei: "Bitte eine Datei auswählen." });
   const geprueft = pruefeDatei(datei.inhalt, datei.name);
   if (!geprueft.ok) throw new EingabeFehler({ datei: geprueft.meldung });
+  // Ziel im Bereich prüfen, bevor die Datei abgelegt wird (erzeugeDokument prüft es für andere Aufrufer erneut).
+  await verlangeZielOrt(akteur, neu.ort);
   const dateiname = bereinigeDateiname(datei.name);
   const hash = sha256(datei.inhalt);
 

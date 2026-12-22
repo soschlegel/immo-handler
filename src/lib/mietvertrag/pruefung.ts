@@ -3,7 +3,7 @@
 // Stufen: „fehler“ verhindert das Erzeugen (unlesbare Eingaben, fehlende Pflichtangaben, Vereinbarungen, die das
 // Gesetz nicht zulässt); „warnung“ ist ein Hinweis zur Plausibilität, das Erzeugen bleibt möglich.
 
-import { formatiereDatum } from "@/lib/datum";
+import { formatiereDatum, plusJahre } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import type { Gelesen } from "./angaben";
 
@@ -18,13 +18,6 @@ export interface Hinweis {
 
 /** Richtwerte für Kleinreparaturen (Rechtsprechung, keine feste Grenze). */
 export const KLEINREPARATUR_RICHTWERT = { einzelCent: 12_000, jahrProzent: 8 } as const;
-
-/** Datum plus volle Jahre (29. Februar → 28. Februar). */
-export function plusJahre(d: Date, jahre: number): Date {
-  const z = new Date(Date.UTC(d.getUTCFullYear() + jahre, d.getUTCMonth(), d.getUTCDate()));
-  if (z.getUTCDate() !== d.getUTCDate()) return new Date(Date.UTC(d.getUTCFullYear() + jahre, d.getUTCMonth() + 1, 0));
-  return z;
-}
 
 export interface PruefOptionen {
   /** Heutiger Kalendertag (Stichtag für den Vertragsschluss, wenn kein Datum angegeben ist). */

@@ -48,9 +48,18 @@ describe("Monate", () => {
 
   it("beginnAus: Eingabe oder Monat des Stichtags", () => {
     const ohne = leseEingaben({});
-    expect(beginnAus(ohne, new Date(2026, 11, 21))).toBe("2026-12");
+    expect(beginnAus(ohne, new Date(Date.UTC(2026, 11, 21)))).toBe("2026-12");
     const mit = leseEingaben({ finanzierung: { beginn: "2027-03" } });
-    expect(beginnAus(mit, new Date(2026, 11, 21))).toBe("2027-03");
+    expect(beginnAus(mit, new Date(Date.UTC(2026, 11, 21)))).toBe("2027-03");
+    // Stichtag als Kalendertag um 00:00 UTC (heute()): unabhängig von der Zeitzone des Prozesses
+    const tz = process.env.TZ;
+    try {
+      process.env.TZ = "America/New_York";
+      expect(beginnAus(ohne, new Date(Date.UTC(2027, 0, 1)))).toBe("2027-01");
+    } finally {
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
   });
 });
 

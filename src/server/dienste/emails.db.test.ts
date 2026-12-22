@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { RegelFehler, VerbotenFehler } from "@/server/access/fehler";
+import { KonfliktFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { db } from "@/server/db";
 import { dateiVorhanden, legeDateiAb, sha256 } from "@/server/speicher";
 import { aendereRegel, legeRegelAn, listeRegeln, loescheRegel } from "./email-regeln";
@@ -183,7 +183,7 @@ describe.skipIf(!hatTestDatenbank)("E-Mails und Regeln (Datenbank)", () => {
     // genau ein Ziel: das alte Feld ist leer
     expect(r.regel).toMatchObject({ muster: "@firma.de", mietverhaeltnisId: b.mv.id, wohnobjektId: null, version: regel.version + 1 });
     // veraltete Version → verständliche Meldung, nichts geändert
-    await expect(aendereRegel(editor, regel.id, regel.version, { muster: "x@y.de", ziel: neu.ziel })).rejects.toThrow(/inzwischen geändert/);
+    await expect(aendereRegel(editor, regel.id, regel.version, { muster: "x@y.de", ziel: neu.ziel })).rejects.toBeInstanceOf(KonfliktFehler);
     expect((await db.emailRegel.findUniqueOrThrow({ where: { id: regel.id } })).muster).toBe("@firma.de");
     const audit = await db.auditLog.findMany({ where: { objektArt: "EmailRegel", objektId: regel.id } });
     expect(audit.map((a) => a.aktion).sort()).toEqual(["aendern", "anlegen"]);

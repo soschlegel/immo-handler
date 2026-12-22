@@ -123,7 +123,11 @@ function registriereArt(server: McpServer, akteur: Akteur, art: Art) {
       description: `Ändert ${art.bezeichnung}; nur übergebene Felder ändern sich. base_version = zuletzt gelesene version.${art.hinweisSchreiben ? ` ${art.hinweisSchreiben}` : ""}`,
       inputSchema: z.strictObject({
         id: z.string().min(1).describe("Id"),
-        base_version: z.number().int().min(1).describe("Zuletzt gelesene version (Konflikterkennung)."),
+        base_version: z
+          .number()
+          .int()
+          .min(art.baseVersionAbNull ? 0 : 1)
+          .describe(art.baseVersionAbNull ? "Zuletzt gelesene version (Konflikterkennung); 0 ohne gespeicherte Angabe." : "Zuletzt gelesene version (Konflikterkennung)."),
         ...art.aendernFelder,
       }),
       annotations: { ...SCHREIBEN, idempotentHint: true },
