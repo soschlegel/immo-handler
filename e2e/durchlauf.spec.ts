@@ -691,7 +691,7 @@ test("Miete ändern, Mietzahlung: Teilzahlung → Rückstand (Übersicht), Restz
   await expect(page.locator("[data-monat]").filter({ hasText: "teilweise" }).or(page.locator("[data-monat]").filter({ hasText: "Rest rückständig" })).first()).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Mietrückstände" })).toBeVisible();
-  await expect(page.getByRole("link").filter({ hasText: mieterName })).toHaveCount(1);
+  await expect(page.locator("a[href$=\"#mietkonto-titel\"]").filter({ hasText: mieterName })).toHaveCount(1);
 
   // Restzahlung: Rest des Vormonats und der laufende Monat → ausgeglichen
   await page.goto(mietverhaeltnisPfad);
@@ -704,7 +704,7 @@ test("Miete ändern, Mietzahlung: Teilzahlung → Rückstand (Übersicht), Restz
   await expect(page.getByText("ausgeglichen", { exact: true })).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Mietrückstände" })).toBeVisible();
-  await expect(page.getByRole("link").filter({ hasText: mieterName })).toHaveCount(0);
+  await expect(page.locator("a[href$=\"#mietkonto-titel\"]").filter({ hasText: mieterName })).toHaveCount(0);
 });
 
 test("Admin erzeugt den Einladungslink für den Mieter", async ({ page }) => {
