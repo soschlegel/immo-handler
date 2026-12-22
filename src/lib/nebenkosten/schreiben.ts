@@ -93,7 +93,7 @@ export function baueSchreiben(e: SchreibenEingabe): Schreiben {
   absaetze.push("Welche Kosten angefallen sind und nach welchem Maßstab sie verteilt wurden, zeigt die beigefügte Aufstellung.");
   if (e.ersatzAufteilung) {
     absaetze.push(
-      "Für einen Teil der verbrauchsabhängigen Kosten lag zum Wechsel der Mieter keine verwertbare Zwischenablesung vor. Diese Kosten sind deshalb, wie in der Aufstellung vermerkt, ersatzweise nach Gradtagen bzw. nach Tagen aufgeteilt.",
+      "Für einen Teil der verbrauchsabhängigen Kosten lag zu Beginn bzw. Ende Ihrer Mietzeit keine verwertbare Zwischenablesung vor. Diese Kosten sind deshalb, wie in der Aufstellung vermerkt, ersatzweise nach Gradtagen bzw. nach Tagen aufgeteilt.",
     );
   }
   absaetze.push(

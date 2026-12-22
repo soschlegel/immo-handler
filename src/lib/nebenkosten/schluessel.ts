@@ -13,6 +13,8 @@
 //
 // Beispiel: 65,40 m² von 245,00 m² → 6540/24500 = 26,69 %; Miteigentum „125/10.000“ → 125/10000 = 1,25 %.
 
+import { euroText } from "@/lib/geld";
+
 export const UMLAGESCHLUESSEL = [
   "WOHNFLAECHE",
   "PERSONEN",
@@ -104,8 +106,10 @@ export function anteilText(schluessel: Umlageschluessel, b: Bruch | null): strin
     case "MITEIGENTUM":
     case "ANTEIL":
       return `${zahl(b.zaehler, 0)}/${zahl(b.nenner, 0)}`;
-    case "HAUSVERWALTUNG":
     case "DIREKT":
+      // Im Haus: Gewichte sind die Beträge je Einheit in Cent.
+      return b.zaehler === b.nenner ? "" : `${euroText(b.zaehler)} von ${euroText(b.nenner)}`;
+    case "HAUSVERWALTUNG":
       return b.zaehler === b.nenner ? "" : `${zahl(b.zaehler, 0)}/${zahl(b.nenner, 0)}`;
   }
 }
