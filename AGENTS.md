@@ -141,6 +141,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Neue Seite braucht einen Menüpunkt:** Jede Seite unter `src/app/(app)` gehört in `src/components/rahmen/navigation.ts` zu genau einem Menüpunkt (als Reiter oder Unterseite); der Test `navigation.test.ts` prüft das.
 - **Reiter-Ids nie umbenennen:** Werden Reiter zusammengefasst, bleibt die alte Id als Eintrag mit Sprungmarke in einer Tabelle wie `FRUEHERE_REITER` (`src/lib/einheit-reiter.ts`) – eine Weiterleitung, keine Kette.
 - **Ausblenden über eine Hülle:** `cn` führt Klassen nicht zusammen; `hidden` nie an eine Komponente mit eigener `display`-Klasse hängen, sondern an ein umschließendes Element.
+- **Abhängige Formularfelder:** Hängt ein Feld von einem anderen ab, nutzt das Formular `useFeldWert` (`src/components/formular/feld-wert.ts`) statt eigener Ereignislogik.
+- **Leere Listen einheitlich:** Leere Listen-Seiten zeigen den Baustein `LeereListe` (`src/components/einrichtung/leere-liste.tsx`) mit der Voraussetzung der Seite (z. B. „erst ein Wohnobjekt“).
+- **Neue Vorgaben im Durchlauf prüfen:** Setzt eine neue Frage in einem Anlege-Dialog eine Vorgabe, werden die bestehenden Schritte des Browser-Durchlaufs auf stille Verhaltensänderung geprüft; die Vorgabe darf bei üblichen Eingaben nichts still weglassen.
 
 ## Sparsam mit Kontext arbeiten
 
