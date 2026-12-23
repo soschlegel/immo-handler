@@ -19,7 +19,7 @@ import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { zieleFuer } from "@/server/kontoabgleich/anzeige";
-import { bucheVorschlagInTx } from "@/server/kontoabgleich/buchen";
+import { bucheVorschlagInTx, fuehreRestschuldNachInTx, pruefeSchonGebucht } from "@/server/kontoabgleich/buchen";
 import { loescheKautionsbewegungInTx } from "./kaution";
 import { ladeKontext } from "@/server/kontoabgleich/kontext";
 import { merkeZuordnungInTx } from "@/server/kontoabgleich/merken";
@@ -107,7 +107,12 @@ export const zuordnungSchema = z.object({
 export const bestaetigenSchema = z.object({
   zuordnung: zuordnungSchema.nullish(),
   merken: z.boolean().nullish(),
+  /** Paket „konto2“: „möglicherweise schon gebucht“ geprüft – trotzdem buchen */
+  trotzdem: z.boolean().nullish(),
 });
+
+export const MELDUNG_SCHON_GEBUCHT =
+  "Möglicherweise schon gebucht (Buchung derselben Art im selben Monat, Jahresbetrag erfasst bzw. Monat schon bezahlt). Bitte verknüpfen oder nach Prüfung „trotzdem buchen“ bestätigen.";
 
 function zielAus(alt: Vorschlag, betragCent: number, w: z.output<typeof zuordnungSchema>): Vorschlag {
   const b = alt.ziel;
@@ -157,6 +162,9 @@ export async function bestaetigeKontoVorschlag(akteur: Akteur, id: string, einga
   if (u.status !== "OFFEN") throw new RegelFehler(MELDUNG_ERLEDIGT);
   const alt = u.vorschlag as unknown as Vorschlag;
   const v = e.zuordnung ? zielAus(alt, u.betragCent, e.zuordnung) : alt;
+  // Paket „konto2“: vor dem Buchen frisch prüfen, ob es schon gebucht ist; dann nur mit ausdrücklicher Bestätigung
+  const schon = await pruefeSchonGebucht(u, v);
+  if (schon?.befund && e.trotzdem !== true) throw new RegelFehler(MELDUNG_SCHON_GEBUCHT);
   const herkunft = { herkunft: "kontoabgleich", importId: u.importId };
   const ergebnis = await db.$transaction(async (tx) => {
     const { count } = await tx.kontoumsatz.updateMany({ where: { id, status: "OFFEN" }, data: { status: "GEBUCHT", erledigtAm: new Date() } });
@@ -173,7 +181,7 @@ export async function bestaetigeKontoVorschlag(akteur: Akteur, id: string, einga
         ruecklageCent: g.ruecklageCent,
       },
     });
-    await auditEintrag(tx, akteur, "buchen", "Kontoumsatz", id, { art: v.art, buchungen: g.buchungIds, gemerkt, ...herkunft });
+    await auditEintrag(tx, akteur, "buchen", "Kontoumsatz", id, { art: v.art, buchungen: g.buchungIds, gemerkt, ...(schon?.befund ? { trotzdem: schon.befund } : {}), ...herkunft });
     return { buchungIds: g.buchungIds, hinweise: g.hinweise, gemerkt };
   });
   if (ergebnis.gemerkt) await bewerteOffeneNeu(akteur);
@@ -225,8 +233,14 @@ export async function verknuepfeKontoumsatz(akteur: Akteur, id: string, eingabe:
         ruecklageCent: hausgeld ? (v.ziel.ruecklageCent ?? null) : null,
       },
     });
+    // Paket „konto2“: Darlehensrate verknüpft → Restschuld trotzdem nachführen
+    const hinweise: string[] = [];
+    if (v.art === "DARLEHEN" && v.ziel.darlehenId) {
+      const h = await fuehreRestschuldNachInTx(tx, akteur, v.ziel.darlehenId, v.ziel.saldoCent, u.datum, { herkunft: "kontoabgleich", importId: u.importId });
+      if (h) hinweise.push(h);
+    }
     await auditEintrag(tx, akteur, "verknuepfen", "Kontoumsatz", id, { art: v.art, buchungen: ids, gemerkt, importId: u.importId });
-    return { buchungIds: ids, hinweise: [], gemerkt };
+    return { buchungIds: ids, hinweise, gemerkt };
   });
   if (ergebnis.gemerkt) await bewerteOffeneNeu(akteur);
   return ergebnis;
@@ -351,10 +365,11 @@ async function bewerteOffeneNeu(akteur: Akteur): Promise<void> {
       { nr: 0, datum: o.datum, wertstellung: null, betragCent: o.betragCent, gegenseite: o.gegenseite ?? "", zweck: o.verwendungszweck ?? "", buchungstext: "", iban: o.ibanMaske, konto: null, kategorie: null, ibanHash: o.ibanHash },
       ctx,
     );
-    if (alt?.vorhandene?.length) {
+    if (alt?.vorhandene?.length || alt?.befund) {
       v.vorhandene = alt.vorhandene;
+      v.befund = alt.befund;
       v.sicher = false;
-      v.gruende = [{ code: "vorhandene_buchung" }, ...v.gruende];
+      v.gruende = [...alt.gruende.filter((g) => g.code === "vorhandene_buchung" || g.code === "schon_gebucht_monat" || g.code === "jahresbetrag" || g.code === "doppelzahlung"), ...v.gruende];
     }
     await db.kontoumsatz.updateMany({ where: { id: o.id, status: "OFFEN" }, data: { vorschlag: v as unknown as Prisma.InputJsonObject } });
   }

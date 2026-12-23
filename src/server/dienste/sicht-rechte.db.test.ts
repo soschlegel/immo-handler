@@ -109,6 +109,7 @@ import * as zugang from "./zugang";
 import * as kontoabgleich from "./kontoabgleich";
 import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
+import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
@@ -504,6 +505,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     // Paket „konto“: fremde Importe, Umsätze, Regeln gibt es nicht; fremde Ziele lassen sich nicht wählen
     ["holeKontoimport", (a) => kontoabgleich.holeKontoimport(a, konto.importId)],
     ["holeKontoumsatz", (a) => kontoabgleichPruefliste.holeKontoumsatz(a, konto.umsatzId)],
+    ["fuehreRestschuldOhneBuchungNach", (a) => kontoabgleichRestschuld.fuehreRestschuldOhneBuchungNach(a, konto.umsatzId)],
     ["bestaetigeKontoVorschlag", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.umsatzId, {})],
     ["bestaetigeKontoVorschlag (eigener Umsatz, fremdes Mietverhältnis)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaUmsatzId, {})],
     ["bestaetigeKontoVorschlag (andere Zuordnung an fremder Einheit)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaUmsatzId, { zuordnung: { art: "BUCHUNG", wohnungId: f.w2.id, kategorie: "SONSTIGE" } })],

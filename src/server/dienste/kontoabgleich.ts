@@ -6,8 +6,9 @@
 // - Die Datei wird nicht abgelegt; gespeichert werden nur Dateiname, Zeitpunkt, Zahlen, Zeitraum und SHA-256.
 // - Je Umsatz ein Fingerabdruck (HMAC, `src/server/kontoabgleich/schluessel.ts`). Bekannte Umsätze (auch aus anderen
 //   Importen, auch anderer Personen) werden übersprungen und gezählt – nichts wird doppelt gebucht.
-// - Reihenfolge: Regeln „nicht buchen“ der Person → Erkenner (`src/lib/kontoabgleich/erkenner/`) → passende
-//   Handbuchung (dann nur Vorschlag „verknüpfen“) → sicherer Treffer wird gebucht, sonst Vorschlag. Umsätze werden
+// - Reihenfolge: Regeln „nicht buchen“ der Person → Erkenner (`src/lib/kontoabgleich/erkenner/`) → schon gebucht?
+//   (Paket „konto2“: selber Monat, Jahresbetrag, Doppelzahlung – dann nur Vorschlag mit „verknüpfen“) → sicherer
+//   Treffer wird gebucht, sonst Vorschlag. Umsätze werden
 //   nach Datum aufsteigend verarbeitet (Mietzahlungen füllen das Mietkonto Monat für Monat).
 // - Gespeichert für erledigte Umsätze nur Fingerabdruck, Datum, Betrag, Status, Buchungen (Hausgeld: Einheit und
 //   Rücklagenanteil); für offene zusätzlich Vorschlag, Gegenseite, Verwendungszweck, IBAN als Hash und Maske.
@@ -28,7 +29,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { zieleFuer } from "@/server/kontoabgleich/anzeige";
-import { bucheVorschlagInTx, findeVorhandene } from "@/server/kontoabgleich/buchen";
+import { bucheVorschlagInTx, mitBefund, pruefeSchonGebucht } from "@/server/kontoabgleich/buchen";
 import { ladeKontext } from "@/server/kontoabgleich/kontext";
 import { regelTrifft, ladeRegeln } from "@/server/kontoabgleich/regeln";
 import { fingerabdruck, ibanHash, maskiereIban, nameHash } from "@/server/kontoabgleich/schluessel";
@@ -179,13 +180,9 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
         zahlen.uebergangen++;
         continue;
       }
-      const v: Vorschlag = erkenne(u, ctx);
-      const vorhandene = await findeVorhandene(roh, v);
-      if (vorhandene.length > 0) {
-        v.vorhandene = vorhandene;
-        v.sicher = false;
-        v.gruende = [{ code: "vorhandene_buchung" }, ...v.gruende];
-      }
+      // Paket „konto2“: sofort gebucht nur, wenn am selben Ort für denselben Zeitraum nichts derselben Art gebucht ist
+      const erkannt = erkenne(u, ctx);
+      const v: Vorschlag = mitBefund(erkannt, await pruefeSchonGebucht(roh, erkannt), roh.datum);
       if (v.sicher) {
         const ok = await db
           .$transaction(async (tx) => {
@@ -275,5 +272,11 @@ export async function holeKontoimport(akteur: Akteur, id: string) {
     orderBy: [{ datum: "asc" }, { id: "asc" }],
   });
   const anzeige = await zieleFuer(akteur, automatisch.map((a) => a.vorschlag as unknown as Vorschlag | null));
-  return { ...imp, automatisch: automatisch.map((a, i) => ({ ...a, vorschlag: anzeige[i].vorschlag, ziele: anzeige[i].ziele })) };
+  // Paket „konto2“: Zahl der Umsätze mit „möglicherweise schon gebucht“, „Jahresbetrag erfasst“ bzw. „Doppelzahlung?“
+  const befunde = { monat: 0, jahresbetrag: 0, doppelzahlung: 0 };
+  for (const x of await db.kontoumsatz.findMany({ where: { importId: id }, select: { vorschlag: true } })) {
+    const b = (x.vorschlag as unknown as Vorschlag | null)?.befund;
+    if (b) befunde[b]++;
+  }
+  return { ...imp, befunde, automatisch: automatisch.map((a, i) => ({ ...a, vorschlag: anzeige[i].vorschlag, ziele: anzeige[i].ziele })) };
 }

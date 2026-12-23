@@ -15,8 +15,15 @@ import { euroText } from "@/lib/geld";
 import { grundText } from "@/lib/kontoabgleich/texte";
 import { VORSCHLAG_ART_TEXT, type Vorschlag, type VorschlagArt } from "@/lib/kontoabgleich/typen";
 import type { ZielAnzeige } from "@/server/kontoabgleich/anzeige";
-import { bucheAktion, bucheAndersAktion, bucheGesammeltAktion, uebergeheAktion, verknuepfeAktion } from "@/app/(app)/kontoabgleich/aktionen";
-import { andereZuordnungFelder, MERKEN_FELD, UEBERGEHEN_FELDER } from "./felder";
+import { bucheAktion, bucheAndersAktion, bucheGesammeltAktion, restschuldAktion, uebergeheAktion, verknuepfeAktion } from "@/app/(app)/kontoabgleich/aktionen";
+import { andereZuordnungFelder, MERKEN_FELD, SONDERUMLAGE_KATEGORIE, TROTZDEM_FELD, UEBERGEHEN_FELDER } from "./felder";
+
+const BEFUND_KURZ = { monat: "möglicherweise schon gebucht", jahresbetrag: "Jahresbetrag erfasst", doppelzahlung: "Doppelzahlung?" } as const;
+const BEFUND_TEXT = {
+  monat: "Für diesen Monat gibt es am selben Ort schon eine Buchung derselben Art",
+  jahresbetrag: "Für dieses Jahr ist schon ein Jahresbetrag erfasst",
+  doppelzahlung: "Der Monat ist schon bezahlt; die Zahlung liefe als Vorauszahlung in künftige Monate",
+} as const;
 
 export interface PruefUmsatz {
   id: string;
@@ -100,6 +107,11 @@ function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswa
       <div className="mt-3 rounded-lg bg-flaeche-2 px-3 py-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <Abzeichen ton={v.art === "UNBEKANNT" || v.art === "OHNE_BEZUG" || v.art === "KAUTION_WEITERLEITUNG" ? "neutral" : v.art === "KAUTION" ? "warnung" : "akzent"}>{VORSCHLAG_ART_TEXT[v.art]}</Abzeichen>
+          {v.befund && (
+            <Abzeichen ton="warnung" data-befund={v.befund}>
+              {BEFUND_KURZ[v.befund]}
+            </Abzeichen>
+          )}
           <ZielZeile ziele={u.ziele} />
         </div>
         {zahlen(v).length > 0 && <p className="mt-1 tabular-nums">{zahlen(v).join(" · ")}</p>}
@@ -140,22 +152,36 @@ function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswa
               rueckmeldung={false}
             />
           )}
+          {v.befund && v.art === "DARLEHEN" && v.ziel.darlehenId && v.ziel.saldoCent !== undefined && (
+            <FormularDialog
+              knopf="Nur Restschuld nachführen"
+              titel="Nur Restschuld nachführen, nichts buchen"
+              beschreibung={`Setzt die Restschuld des Darlehens auf ${euroText(v.ziel.saldoCent)} (wenn dieser Stand neuer ist) und erledigt den Umsatz ohne Buchung.`}
+              aktion={restschuldAktion}
+              felder={[]}
+              versteckt={{ id: u.id }}
+              absenden="Nachführen"
+              rueckmeldung={false}
+            />
+          )}
           {buchbar(v) && (
             <FormularDialog
-              knopf="Buchen"
-              knopfVariante={u.ziele.vorhandene.length > 0 ? "sekundaer" : "primaer"}
-              titel={`${VORSCHLAG_ART_TEXT[v.art]} buchen`}
+              knopf={v.befund ? "Trotzdem buchen" : "Buchen"}
+              knopfVariante={u.ziele.vorhandene.length > 0 || v.befund ? "sekundaer" : "primaer"}
+              titel={v.befund ? "Trotzdem buchen" : `${VORSCHLAG_ART_TEXT[v.art]} buchen`}
               beschreibung={
                 v.art === "KAUTION"
                   ? `Erfasst eine ${u.betragCent > 0 ? "Einzahlung" : "Rückzahlung"} der Kaution am Mietverhältnis (keine Buchung, kein Mietkonto).`
-                  : u.ziele.vorhandene.length > 0
-                    ? "Achtung: Es gibt schon eine passende Buchung – Buchen legt eine weitere an."
-                    : "Bucht den Umsatz wie vorgeschlagen."
+                  : v.befund
+                    ? `${BEFUND_TEXT[v.befund]} – Buchen legt eine weitere Buchung an. Nur nach Prüfung.`
+                    : u.ziele.vorhandene.length > 0
+                      ? "Achtung: Es gibt schon eine passende Buchung – Buchen legt eine weitere an."
+                      : "Bucht den Umsatz wie vorgeschlagen."
               }
               aktion={bucheAktion}
-              felder={[MERKEN_FELD]}
-              werte={{ merken: "ja" }}
-              versteckt={{ id: u.id }}
+              felder={[...(v.art === "SONDERUMLAGE" ? [SONDERUMLAGE_KATEGORIE] : []), MERKEN_FELD, ...(v.befund ? [TROTZDEM_FELD] : [])]}
+              werte={{ merken: "ja", ...(v.art === "SONDERUMLAGE" ? { kategorie: v.ziel.kategorie ?? "INSTANDHALTUNG" } : {}) }}
+              versteckt={{ id: u.id, ...(v.art === "SONDERUMLAGE" && v.ziel.wohnungId ? { wohnungId: v.ziel.wohnungId } : {}) }}
               absenden="Buchen"
             />
           )}
@@ -212,7 +238,8 @@ export function Pruefliste({ umsaetze, auswahl, schreiben }: { umsaetze: PruefUm
   return (
     <div className="flex flex-col gap-6">
       {gruppen.map((g) => {
-        const sammel = g.liste.filter((u) => buchbar(u.vorschlag) && u.ziele.vorhandene.length === 0);
+        // Paket „konto2“: „möglicherweise schon gebucht“, „Jahresbetrag“ und „Doppelzahlung?“ nie gesammelt
+        const sammel = g.liste.filter((u) => buchbar(u.vorschlag) && u.ziele.vorhandene.length === 0 && !u.vorschlag.befund);
         return (
           <section key={g.art} aria-labelledby={`gruppe-${g.art}`} className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -105,12 +105,13 @@ import * as zugang from "./zugang";
 import * as kontoabgleich from "./kontoabgleich";
 import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
+import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
 /** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
 const SCHREIBEND =
-  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere|buche|importiere|verknuepfe|uebergehe|nimm)/;
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere|buche|importiere|verknuepfe|uebergehe|nimm|fuehre)/;
 
 // Eigenes Zeitlimit: Diese Tests rufen jeden Dienst der App auf und wachsen mit jedem Paket; unter Last reichten die
 // allgemeinen 5 Sekunden nicht mehr (Fehlschlag am 23.12.2026 nur durch das Zeitlimit).
@@ -611,6 +612,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeKontoimport", (a) => kontoabgleich.holeKontoimport(a, kImport.id)],
       ["listeKontoVorschlaege", (a) => kontoabgleichPruefliste.listeKontoVorschlaege(a)],
       ["holeKontoumsatz", (a) => kontoabgleichPruefliste.holeKontoumsatz(a, kUmsatz.id)],
+      ["fuehreRestschuldOhneBuchungNach", (a) => kontoabgleichRestschuld.fuehreRestschuldOhneBuchungNach(a, kUmsatz.id)],
       ["bestaetigeKontoVorschlag", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, kUmsatz.id, {})],
       ["bestaetigeKontoVorschlaege", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlaege(a, [kUmsatz.id], false)],
       ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, kUmsatz.id, {})],

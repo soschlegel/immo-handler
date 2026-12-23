@@ -177,6 +177,9 @@ export type GrundCode =
   | "bankzins"
   | "kein_treffer"
   | "vorhandene_buchung"
+  | "schon_gebucht_monat"
+  | "jahresbetrag"
+  | "doppelzahlung"
   | "zurueckgenommen"
   | "inhalt_geloescht"
   | "hinweis_kategorie";
@@ -189,4 +192,6 @@ export interface Vorschlag {
   gruende: Grund[];
   /** vorhandene Buchungen, mit denen der Umsatz verknüpft werden kann */
   vorhandene?: string[];
+  /** Paket „konto2“: möglicherweise schon gebucht (`src/lib/kontoabgleich/vorhanden.ts`); nie sicher, nie gesammelt */
+  befund?: "doppelzahlung" | "monat" | "jahresbetrag";
 }

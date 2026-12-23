@@ -10,7 +10,7 @@ const IDS: (keyof Ziel)[] = ["mietverhaeltnisId", "darlehenId", "wohnungId", "wo
 export function gekuerzterVorschlag(v: Vorschlag): Vorschlag {
   const ziel: Ziel = {};
   for (const k of [...IDS, ...ZAHLEN]) if (v.ziel[k] !== undefined) (ziel as Record<string, unknown>)[k] = v.ziel[k];
-  return { art: v.art, sicher: v.sicher, ziel, gruende: [] };
+  return { art: v.art, sicher: v.sicher, ziel, gruende: [], ...(v.befund ? { befund: v.befund } : {}) };
 }
 
 /** Offener Vorschlag nach Ablauf der Frist: gekürzt, Begründung „Angaben gelöscht“. */

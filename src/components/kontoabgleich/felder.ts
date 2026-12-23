@@ -13,6 +13,28 @@ export const MERKEN_FELD: FeldDefinition = {
   breit: true,
 };
 
+/** Paket „konto2“: bei „möglicherweise schon gebucht“ nur mit ausdrücklicher Bestätigung buchen. */
+export const TROTZDEM_FELD: FeldDefinition = {
+  name: "trotzdem",
+  beschriftung: "Geprüft: trotzdem buchen",
+  typ: "schalter",
+  hinweis: "Nur ankreuzen, wenn die vorhandene Buchung bzw. der Jahresbetrag etwas anderes ist – sonst lieber verknüpfen.",
+  breit: true,
+};
+
+export const SONDERUMLAGE_KATEGORIE: FeldDefinition = {
+  name: "kategorie",
+  beschriftung: "Kategorie",
+  typ: "auswahl",
+  optionen: [
+    { wert: "INSTANDHALTUNG", text: "Instandhaltung (Erhaltungsaufwand)" },
+    { wert: "HAUSGELD", text: "Hausgeld" },
+  ],
+  pflicht: true,
+  breit: true,
+  hinweis: "Steuerlich hängt die Einordnung vom Zweck ab (Erhaltung, Modernisierung, Zuführung zur Rücklage).",
+};
+
 export const ARTEN_ANDERS: AuswahlOption[] = [
   { wert: "MIETE", text: "Mietzahlung (Monat für Monat)" },
   { wert: "MIETE_MIT_NACHZAHLUNG", text: "Miete mit Nachzahlung" },
@@ -48,6 +70,7 @@ export function andereZuordnungFelder(o: { mvs: AuswahlOption[]; darlehen: Auswa
       hinweis: o.art === "SONDERUMLAGE" ? "Sonderumlage: Instandhaltung oder Hausgeld." : undefined,
     },
     MERKEN_FELD,
+    { ...TROTZDEM_FELD, hinweis: "Nur nötig, wenn die App für dieses Ziel „möglicherweise schon gebucht“ meldet." },
   ];
 }
 
