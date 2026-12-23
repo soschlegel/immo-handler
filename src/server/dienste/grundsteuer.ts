@@ -1,6 +1,7 @@
 // Grundsteuer je Wohnung und Jahr (eindeutig). Lesen ab VIEWER, Anlegen und Ändern ab EDITOR, Löschen als
 // Unterangabe (ab EDITOR über die Web-Sitzung, nie über Keys). Die Wohnung ist nach dem Anlegen fest.
 
+import { ortGibtEsNicht } from "@/lib/dokument-ort";
 import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
@@ -13,7 +14,7 @@ import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeins
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Diesen Grundsteuer-Eintrag gibt es nicht.";
-export const MELDUNG_GRUNDSTEUER_DOPPELT = "Für diese Wohnung ist die Grundsteuer dieses Jahres schon erfasst.";
+export const MELDUNG_GRUNDSTEUER_DOPPELT = "Für diese Einheit ist die Grundsteuer dieses Jahres schon erfasst.";
 const DOPPELT = () => new EingabeFehler({ jahr: MELDUNG_GRUNDSTEUER_DOPPELT });
 
 const MIT_WOHNUNG = {
@@ -25,8 +26,8 @@ export async function listeGrundsteuer(akteur: Akteur, filter: { wohnungId?: str
   verlangeLesen(akteur);
   if (filter.wohnungId) {
     const w = await db.wohnung.findUnique({ where: { id: filter.wohnungId }, select: { id: true } });
-    if (!w) throw new NichtGefundenFehler("Diese Wohnung gibt es nicht.");
-    await verlangeOrt(akteur, { wohnungId: filter.wohnungId }, "lesen", "Diese Wohnung gibt es nicht.");
+    if (!w) throw new NichtGefundenFehler(ortGibtEsNicht("wohnung"));
+    await verlangeOrt(akteur, { wohnungId: filter.wohnungId }, "lesen", ortGibtEsNicht("wohnung"));
   }
   // Ohne Einheit nur Bestand (Paket „kaufrechner“).
   const where = undBereich({ wohnungId: filter.wohnungId, jahr: filter.jahr, ...(filter.wohnungId ? {} : BESTAND_AN_WOHNUNG) }, anWohnungBedingung(await ladeSicht(akteur)));
@@ -50,7 +51,7 @@ export async function holeGrundsteuer(akteur: Akteur, id: string) {
 function leseWohnungId(eingabe: unknown): string {
   const w = typeof eingabe === "object" && eingabe !== null ? (eingabe as Record<string, unknown>).wohnungId : undefined;
   if (typeof w !== "string" || !/^[A-Za-z0-9_-]{1,50}$/.test(w.trim())) {
-    throw new EingabeFehler({ wohnungId: "Bitte eine Wohnung wählen." });
+    throw new EingabeFehler({ wohnungId: "Bitte eine Einheit wählen." });
   }
   return w.trim();
 }
@@ -60,11 +61,11 @@ export async function legeGrundsteuerAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const wohnungId = leseWohnungId(eingabe);
   const daten = pruefe(grundsteuerSchema, eingabe);
-  await verlangeOrt(akteur, { wohnungId }, "aendern", "Diese Wohnung gibt es nicht.");
+  await verlangeOrt(akteur, { wohnungId }, "aendern", ortGibtEsNicht("wohnung"));
   try {
     return await db.$transaction(async (tx) => {
       const w = await tx.wohnung.findUnique({ where: { id: wohnungId }, select: { id: true } });
-      if (!w) throw new NichtGefundenFehler("Diese Wohnung gibt es nicht.");
+      if (!w) throw new NichtGefundenFehler(ortGibtEsNicht("wohnung"));
       const g = await tx.grundsteuer.create({ data: { ...daten, wohnungId } });
       await auditEintrag(tx, akteur, "anlegen", "Grundsteuer", g.id, { wohnungId, jahr: g.jahr, betragCent: g.betragCent });
       return g;

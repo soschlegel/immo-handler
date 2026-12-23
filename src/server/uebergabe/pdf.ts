@@ -58,7 +58,7 @@ export async function uebergabeprotokollAlsPdf(a: ProtokollAnsicht, bilder: Prot
       { anteil: 4.6 },
     ],
     zeilen: [
-      ["Wohnung", `${wohnung}${a.wohnung.lage ? ` (${a.wohnung.lage})` : ""}\n${a.objekt.anschrift}`],
+      ["Einheit", `${wohnung}${a.wohnung.lage ? ` (${a.wohnung.lage})` : ""}\n${a.objekt.anschrift}`],
       ...(a.vermieter ? [["Vermieter", a.vermieter]] : []),
       ["Mieter", a.mieter.join(", ") || "–"],
       ["Datum der Übergabe", a.datum],
@@ -70,7 +70,7 @@ export async function uebergabeprotokollAlsPdf(a: ProtokollAnsicht, bilder: Prot
   // Zählerstände
   satz.ueberschrift("Zählerstände", { folgeZeilen: Math.min(a.zaehler.length + 1, 4) });
   if (a.zaehler.length === 0) {
-    satz.absatz(a.keineZaehler ? "Keine Zähler in dieser Wohnung." : "Keine Zählerstände erfasst.", { ausrichtung: "left" });
+    satz.absatz(a.keineZaehler ? "Keine Zähler in dieser Einheit." : "Keine Zählerstände erfasst.", { ausrichtung: "left" });
   } else {
     const mitNotiz = a.zaehler.some((z) => z.notiz);
     satz.tabelle({

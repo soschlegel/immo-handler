@@ -8,7 +8,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
-import { ORT_BEZEICHNUNG, type Ort } from "@/lib/dokument-ort";
+import { anOrtText, type Ort } from "@/lib/dokument-ort";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { listeBereinigungsKandidaten } from "@/server/dienste/mail-bereinigung";
@@ -17,9 +17,7 @@ import { bereinigeAktion } from "./aktionen";
 export const metadata: Metadata = { title: "Bereinigen · Postfach" };
 
 function ortText(ort: Ort | null): string {
-  // „an der Einheit“, „am Wohnobjekt“: Artikel nach dem Geschlecht der Bezeichnung
-  const weiblich = ort?.art === "wohnung" || ort?.art === "abrechnung";
-  return ort ? `${weiblich ? "an der" : "am"} ${ORT_BEZEICHNUNG[ort.art]}` : "nur an der E-Mail";
+  return ort ? anOrtText(ort.art) : "nur an der E-Mail";
 }
 
 function umfang(anzeige: number, gesamt: number): string {

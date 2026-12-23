@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN     "hinweiseVorgemerktAm" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP;

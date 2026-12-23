@@ -13,7 +13,7 @@ import { legeAbrechnungAn } from "./abrechnungen";
 import { holeEigentumAmOrt, setzeEigentumsanteile } from "./eigentum";
 import { legeEigentuemerAn } from "./eigentuemer";
 import { holeEinrichtung, ladeErsteSchritte } from "./einrichtung";
-import { aktualisiereMeineErinnerungenErstmals, listeMeineErinnerungen } from "./erinnerungen";
+import { aktualisiereMeineErinnerungenVorgemerkt, listeMeineErinnerungen } from "./erinnerungen";
 import { holeMahnStand } from "./mahnwesen";
 import { holeMietkonto, listeMietrueckstaende } from "./mietkonto";
 import { setzeKontoAb } from "./mietkonto-altbestand";
@@ -69,7 +69,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „einstieg2“ (Datenbank)", () => {
     expect(audit.details).toMatchObject({ kontoAb: expect.stringMatching(/^01\./), anfangssaldoCent: 0 });
 
     // Erinnerung zum Rückstand nennt höchstens den laufenden Monat
-    await aktualisiereMeineErinnerungenErstmals(n.editor.sitzung);
+    await aktualisiereMeineErinnerungenVorgemerkt(n.editor.sitzung);
     const rueck = (await listeMeineErinnerungen(n.editor.sitzung)).filter((h) => h.anlass === "rueckstand");
     for (const h of rueck) expect(h.text ?? "").not.toMatch(new RegExp(`${monatsErsterVor(24).slice(0, 4)}`));
   });
@@ -107,20 +107,20 @@ describe.skipIf(!hatTestDatenbank)("Paket „einstieg2“ (Datenbank)", () => {
     await expect(legeMietverhaeltnisAn(n.viewer.sitzung, w2.id, { beginn: monatsErsterVor(40), kaltmiete: "1", mieter: MIETER, kontoAb: monatsErsterVor(0) })).rejects.toBeInstanceOf(VerbotenFehler);
   });
 
-  it("„Was steht an“: beim ersten Aufruf einmal abgleichen (ohne Mitteilung), danach nicht mehr; nur eigene Web-Sitzung", async () => {
+  it("„Was steht an“: beim ersten Aufruf (neues Konto trägt den Merker) einmal abgleichen (ohne Mitteilung), danach nicht mehr; nur eigene Web-Sitzung", async () => {
     const { w } = await einheit();
     await db.aufgabe.create({ data: { wohnungId: w.id, titel: "Rauchmelder prüfen", faelligAm: plusTage(heute(), -1) } });
     expect(await db.erinnerung.count({ where: { nutzerId: n.editor.id } })).toBe(0);
-    expect(await aktualisiereMeineErinnerungenErstmals(n.editor.sitzung)).toBe(true);
+    expect(await aktualisiereMeineErinnerungenVorgemerkt(n.editor.sitzung)).toBe(true);
     const liste = await listeMeineErinnerungen(n.editor.sitzung);
     expect(liste.some((h) => h.anlass === "aufgabe")).toBe(true);
     expect(await db.erinnerung.count({ where: { nutzerId: n.editor.id, gesendetAm: { not: null } } })).toBe(0);
-    // zweiter Aufruf: nichts mehr (den Rest macht der Lauf im Worker)
+    // zweiter Aufruf: nichts mehr (den Rest macht der Lauf im Worker; Paket „nachzug“: Merker ist gelöscht)
     await db.aufgabe.create({ data: { wohnungId: w.id, titel: "Dachrinne", faelligAm: plusTage(heute(), -1) } });
-    expect(await aktualisiereMeineErinnerungenErstmals(n.editor.sitzung)).toBe(false);
+    expect(await aktualisiereMeineErinnerungenVorgemerkt(n.editor.sitzung)).toBe(false);
     expect((await listeMeineErinnerungen(n.editor.sitzung)).filter((h) => h.anlass === "aufgabe")).toHaveLength(1);
     const key: Akteur = { art: "key", nutzer: n.editor.sitzung.nutzer, scope: "WRITE", keyPraefix: "t" };
-    await expect(aktualisiereMeineErinnerungenErstmals(key)).rejects.toBeInstanceOf(VerbotenFehler);
+    await expect(aktualisiereMeineErinnerungenVorgemerkt(key)).rejects.toBeInstanceOf(VerbotenFehler);
   });
 
   it("Einladen mit Zuordnung: Eigentümer und Freigabe gelten ab der ersten Anmeldung; ohne Zuordnung markiert", async () => {

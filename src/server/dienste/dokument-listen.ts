@@ -2,7 +2,7 @@
 // Bestand nur über bestand.ts.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { ORT_BEZEICHNUNG, ORT_FELD, ortFelder, type Ort } from "@/lib/dokument-ort";
+import { ORT_FELD, ortGibtEsNicht, ortFelder, type Ort } from "@/lib/dokument-ort";
 import { auswahlObjektBedingung, auswahlWohnungBedingung } from "@/server/access/bestand";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -44,7 +44,7 @@ const LISTEN_FELDER = {
  */
 export async function listeDokumente(akteur: Akteur, ort: Ort, optionen: { mitSchreiben?: boolean } = {}) {
   verlangeLesen(akteur);
-  await verlangeOrt(akteur, ortFelder(ort), "lesen", `Diese(s) ${ORT_BEZEICHNUNG[ort.art]} gibt es nicht.`);
+  await verlangeOrt(akteur, ortFelder(ort), "lesen", ortGibtEsNicht(ort.art));
   const schreiben: Prisma.DokumentWhereInput | null =
     optionen.mitSchreiben && ort.art === "mietverhaeltnis"
       ? { abrechnungsRolle: "ANSCHREIBEN", abrechnung: { art: "NEBENKOSTEN", mietverhaeltnisId: ort.id } }

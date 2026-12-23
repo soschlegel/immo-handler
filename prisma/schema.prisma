@@ -57,6 +57,9 @@ model User {
   uploadAdressen          UploadAdresse[]
   /// Paket „erinnerungen“: eigene Einstellungen (Zod-Schema src/lib/erinnerungen/einstellungen.ts, jedes Feld mit Vorgabe)
   erinnerungsEinstellungen Json?
+  /// Paket „nachzug“: Hinweise („Was steht an“) beim nächsten Aufruf einmal neu bestimmen – gesetzt bei neuer oder
+  /// geänderter Zuordnung (Eigentümer, Freigaben, Rolle) und für neue Konten; null = nichts vorgemerkt
+  hinweiseVorgemerktAm    DateTime? @default(now())
   erinnerungen            Erinnerung[]
   pushAbos                PushAbo[]
   /// Paket „einstieg“: ausgeblendete Prüfungen der Liste „Was noch fehlt“ und die weggeklickte Karte der Übersicht

@@ -243,7 +243,7 @@ async function pruefeZaehlerangaben(tx: Tx, wohnungId: string, datum: Date, roh:
   roh.forEach((a, i) => {
     if (a.stand === null) return;
     const z = nachId.get(a.zaehlerId);
-    if (!z) fehler[`zaehlerangaben.${i}.zaehlerId`] = "Dieser Zähler gehört nicht zu dieser Wohnung.";
+    if (!z) fehler[`zaehlerangaben.${i}.zaehlerId`] = "Dieser Zähler gehört nicht zu dieser Einheit.";
     else if (!a.notiz && brauchtNotiz(z.staende, datum, a.stand)) fehler[`zaehlerangaben.${i}.notiz`] = MELDUNG_NIEDRIGER;
   });
   if (Object.keys(fehler).length > 0) throw new EingabeFehler(fehler);

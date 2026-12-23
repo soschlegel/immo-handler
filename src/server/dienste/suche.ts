@@ -3,6 +3,7 @@
 // src/server/suche/quellen.ts.
 
 import { datumZuEingabe } from "@/lib/datum";
+import { ortGibtEsNicht } from "@/lib/dokument-ort";
 import { bereiteSuchanfrageAuf, gruppiere, zerlegeAuszug, type Abschnitt } from "@/lib/suche";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
@@ -90,7 +91,7 @@ async function suchSicht(akteur: Akteur): Promise<SuchSicht | null> {
 /** Ein Ort-Filter außerhalb der eingeschränkten Sicht verhält sich wie ein unbekannter Ort (404). */
 async function verlangeSuchOrt(akteur: Akteur, ort: SuchOrt) {
   if (ort.art === "wohnobjekt") return verlangeWohnobjekt(akteur, ort.id, "lesen");
-  const meldung = ort.art === "wohnung" ? "Diese Wohnung gibt es nicht." : "Dieses Mietverhältnis gibt es nicht.";
+  const meldung = ortGibtEsNicht(ort.art);
   return verlangeOrt(akteur, ort.art === "wohnung" ? { wohnungId: ort.id } : { mietverhaeltnisId: ort.id }, "lesen", meldung);
 }
 

@@ -1,11 +1,11 @@
-// Hilfe-Abschnitt „Belege nach Jahr“ (Pakete „belege“ und „sichten“; Liste und Reihenfolge: ./index.ts).
+// Hilfe-Abschnitt „Jahresmappe“ (Belege nach Jahr; Pakete „belege“ und „sichten“; Liste und Reihenfolge: ./index.ts).
 
 import type { HilfeAbschnitt } from "./typ";
 
 export const Belege: HilfeAbschnitt = {
   id: "belege",
   gruppe: "finanzen",
-  titel: "Belege nach Jahr (Jahresmappe)",
+  titel: "Jahresmappe (Belege nach Jahr)",
   kurz: "Buchungen und Dokumente eines Jahres je Einheit, Objekt oder gesamt – steuerlich (nach Zahlung) oder nach Anfall, als ZIP oder PDF für den Steuerberater.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
@@ -16,7 +16,7 @@ export const Belege: HilfeAbschnitt = {
         <strong>Abrechnungen</strong> (mit ihren Dokumenten), <strong>Bescheide und Korrespondenz</strong> und{" "}
         <strong>Sonstiges</strong> wie Kauf- oder Mietverträge. Wählen Sie das Jahr und den Bereich: alle Objekte, ein
         Wohnobjekt (mit allen Einheiten) oder eine Einheit (mit ihren Mietverhältnissen und Abrechnungen). Auf der Seite
-        eines Wohnobjekts und einer Einheit führt <strong>Belege nach Jahr</strong> direkt dorthin. Die Jahresliste
+        eines Wohnobjekts und einer Einheit führt <strong>Jahresmappe</strong> direkt dorthin. Die Jahresliste
         enthält nur Jahre, in denen es Einträge gibt.
       </p>
       <p>

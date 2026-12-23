@@ -43,7 +43,8 @@ export const Erinnerungen: HilfeAbschnitt = {
       </ul>
       <p>
         Jede Person bekommt nur Hinweise zu den Objekten, die sie sieht; Kaufkandidaten zählen nicht, Mieter bekommen
-        nichts. Die App prüft alle 15 Minuten; „Jetzt prüfen“ auf der Seite gleicht sofort ab. Fällt der Anlass weg
+        nichts. Die App prüft alle 15 Minuten; „Jetzt prüfen“ auf der Seite gleicht sofort ab, nach einer
+        neuen Zuordnung durch einen Administrator geschieht das beim nächsten Seitenaufruf von selbst. Fällt der Anlass weg
         (Aufgabe erledigt, Miete bezahlt), verschwindet der Hinweis beim nächsten Prüfen.
       </p>
       <p>

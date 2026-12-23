@@ -37,10 +37,11 @@ export const ErsterTagNachtragen: HilfeAbschnitt = {
         Startpunkt mit einem erklärenden Satz.
       </p>
       <p>
-        <strong>Was steht an beim ersten Aufruf.</strong> Hatte eine Person noch nie einen Hinweis, prüft die Seite „Was steht
-        an“ ihre Objekte beim ersten Aufruf sofort, statt bis zum nächsten Lauf (alle 15 Minuten) leer zu bleiben – ohne
-        Mitteilung ans Gerät. Danach prüft die App wie gewohnt alle 15 Minuten; „Jetzt prüfen“ geht jederzeit, etwa nachdem
-        ein Administrator neue Objekte zugeordnet hat.
+        <strong>Was steht an beim ersten Aufruf und nach neuer Zuordnung.</strong> Bei einem neuen Konto und sobald ein
+        Administrator einer Person Eigentümer oder Freigaben zuordnet, entzieht oder ihre Rolle ändert, prüft die App ihre
+        Objekte beim nächsten Seitenaufruf einmal sofort (Glocke und „Was steht an“), statt bis zum nächsten Lauf (alle 15
+        Minuten) zu warten – ohne Mitteilung ans Gerät. Hinweise zu Objekten, die sie nicht mehr sieht, verschwinden damit
+        auch aus dem Zähler der Glocke. Danach prüft die App wie gewohnt alle 15 Minuten; „Jetzt prüfen“ geht jederzeit.
       </p>
       <p>
         <strong>Neue Punkte unter Einrichten</strong> (für Administratoren): Wohnobjekte ohne Eigentümer (Schreiben nennen

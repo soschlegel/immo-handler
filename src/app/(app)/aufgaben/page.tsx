@@ -62,7 +62,7 @@ export default async function AufgabenSeite({ searchParams }: PageProps<"/aufgab
     <>
       <Seitenkopf
         titel="Aufgaben"
-        beschreibung="Was an Wohnobjekten und Wohnungen zu tun ist: mit Status, Priorität und Fälligkeit."
+        beschreibung="Was an Wohnobjekten und Einheiten zu tun ist: mit Status, Priorität und Fälligkeit."
         aktionen={
           schreiben && (
             <AufgabeDialog

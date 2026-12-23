@@ -56,7 +56,7 @@ export const ApiKeys: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Dokumente vom Assistenten zuordnen lassen</strong> (ab 0.2.22): Mit einem Schreib-Key kann ein
-        KI-Assistent Dateien selbst hochladen, lesen und dem richtigen Wohnobjekt, der Wohnung, dem Mietverhältnis oder
+        KI-Assistent Dateien selbst hochladen, lesen und dem richtigen Wohnobjekt, der Einheit, dem Mietverhältnis oder
         der Abrechnung zuordnen. Hat er Zugriff auf Ihre Dateien und eine Shell (z. B. Claude Code), fordert er mit{" "}
         <code className="font-mono text-xs">anfordern_dokument_upload</code> eine einmalige Upload-Adresse an (10
         Minuten gültig, genau einmal) und lädt die Datei mit <code className="font-mono text-xs">curl</code> direkt hoch;
@@ -94,7 +94,7 @@ export const ApiKeys: HilfeAbschnitt = {
       <ol className="list-decimal space-y-1 pl-5">
         <li>Sie: „Trag das Einzugsprotokoll aus C:\Scans\Einzug-2019.pdf für Frau Müller ein.“</li>
         <li>
-          Assistent: Scan als Dokument am Mietverhältnis hochladen (Kategorie Protokoll), Zähler der Wohnung mit{" "}
+          Assistent: Scan als Dokument am Mietverhältnis hochladen (Kategorie Protokoll), Zähler der Einheit mit{" "}
           <code className="font-mono text-xs">liste_zaehler</code> suchen, fehlende mit{" "}
           <code className="font-mono text-xs">create_zaehler</code> anlegen.
         </li>

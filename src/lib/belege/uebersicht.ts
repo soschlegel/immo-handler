@@ -65,7 +65,7 @@ export function uebersichtKopf(m: Jahresmappe): { titel: string; filter: string;
     );
     if (m.ohneEigentuemer && m.ohneEigentuemer.length > 0) hinweise.push(`Ohne zugeordnete Eigentümer (bei niemandem gezählt): ${m.ohneEigentuemer.join(", ")}.`);
   }
-  return { titel: `Belege ${m.jahr} – ${m.bereichTitel}${m.eigentuemer ? ` – Eigentümer: ${m.eigentuemer.name}` : ""}`, filter, hinweise };
+  return { titel: `Jahresmappe ${m.jahr} – ${m.bereichTitel}${m.eigentuemer ? ` – Eigentümer: ${m.eigentuemer.name}` : ""}`, filter, hinweise };
 }
 
 /** Summen als Paare Bezeichnung → Cent. */

@@ -91,7 +91,7 @@ export function pruefeAngaben({ werte: w, fehler }: Gelesen, o: PruefOptionen): 
   if (a.schoenheitsreparaturen === "MIETER" && a.zustand.art !== "RENOVIERT") {
     fehlerAn(
       "schoenheitsreparaturen",
-      "Laufende Schönheitsreparaturen kann der Mieter nur übernehmen, wenn die Wohnung renoviert übergeben wird.",
+      "Laufende Schönheitsreparaturen kann der Mieter nur übernehmen, wenn die Einheit renoviert übergeben wird.",
     );
   }
 

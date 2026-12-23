@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (nachzug)
+
+### Geändert
+
+- **„Was steht an“ nach neuer Zuordnung sofort:** Ordnet ein Administrator einer Person Eigentümer oder Freigaben zu (Seite „Zugriff“, Einladen mit Zuordnung), entzieht sie oder ändert ihre Rolle, setzt dieselbe Transaktion einen Merker an der Person (`User.hinweiseVorgemerktAm`, Migration `nachzug`, eine ergänzende Spalte; neue Konten tragen ihn von Anfang an, bestehende einmalig). Beim nächsten Seitenaufruf bestimmen Glocke und „Was steht an“ ihre Hinweise einmal mit dem Lauf des Workers für diese Person (ohne Mitteilung ans Gerät) und löschen den Merker. Ohne Merker kein Abgleich beim Aufruf – auch nicht mehr bei jeder Ansicht für Personen ohne Hinweis (Schwäche aus „einstieg2“). Der Merker kommt aus der Abfrage der Sitzung, ohne Merker braucht die Glocke keine zusätzliche Abfrage. Hinweise zu entzogenen Objekten fehlten in der Liste schon bisher (Sicht beim Lesen); jetzt stimmt auch der Zähler der Glocke sofort.
+- **„Einheit“ statt „Wohnung“** auch im Übergabeprotokoll (PDF: „Einheit“, „Keine Zähler in dieser Einheit.“), in der Hilfe, in Meldungen (Grundsteuer, Abrechnungen, Buchungen, Aufgaben, Dokumente, Übergabe, Hauskosten), im Änderungsprotokoll und in der Beschreibung der App. „Wohnung“ bleibt, wo die Art gemeint ist, in festen Fachwörtern, in Rechtstexten und in den Schreiben an Mieter.
+- **Meldung „gibt es nicht“** für jede Ortsart grammatisch richtig („Dieses Wohnobjekt …“, „Diese Einheit …“, „Dieses Mietverhältnis …“, „Diese Abrechnung …“) aus einer Stelle (`ortGibtEsNicht` in `src/lib/dokument-ort.ts`), statt „Diese(s) Einheit gibt es nicht.“.
+- **Jahresmappe:** Überschrift, Knöpfe an Einheit und Wohnobjekt, Hilfe und PDF heißen „Jahresmappe“ (Untertitel „Belege nach Jahr …“); Adresse `/belege` und Dateinamen der Exporte bleiben.
+- **Einheit, Reiter „Geld“ und „Zähler & Dokumente“:** Abrechnungen bzw. Dokumente so breit wie die übrigen Tabellen des Reiters; im „Überblick“ Aufgaben so breit wie die Verträge, die Kaufdaten so breit wie die Karten darüber.
+
 ## 0.2.64 – 23.12.2026
 
 ### Behoben

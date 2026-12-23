@@ -613,8 +613,8 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
     // Paket „erinnerungen“: erst die eigenen Hinweise abgleichen, dann lesen – keine Hinweise zu fremden Objekten
     ["aktualisiereMeineErinnerungen", (a) => erinnerungen.aktualisiereMeineErinnerungen(a)],
-    // Paket „einstieg2“: beim ersten Aufruf derselbe Abgleich – keine Hinweise zu fremden Objekten
-    ["aktualisiereMeineErinnerungenErstmals", (a) => erinnerungen.aktualisiereMeineErinnerungenErstmals(a)],
+    // Paket „nachzug“: mit Merker derselbe Lauf für die Person – keine Hinweise zu fremden Objekten
+    ["aktualisiereMeineErinnerungenVorgemerkt", (a) => erinnerungen.aktualisiereMeineErinnerungenVorgemerkt(a)],
     ["listeMeineErinnerungen", (a) => erinnerungen.listeMeineErinnerungen(a)],
     ["zaehleMeineErinnerungen", (a) => erinnerungen.zaehleMeineErinnerungen(a)],
     ["holeMitteilungsZustand", (a) => erinnerungenGeraete.holeMitteilungsZustand(a)],

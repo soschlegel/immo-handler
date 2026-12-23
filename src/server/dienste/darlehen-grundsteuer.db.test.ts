@@ -148,7 +148,7 @@ describe.skipIf(!hatTestDatenbank)("Grundsteuer-Dienst (Datenbank)", () => {
   it("Eingaben, Rechte, Löschen, Löschsperre der Wohnung, AuditLog", async () => {
     const { wohnungA, wohnungB } = await finanzBestand(editor);
     const e = await legeGrundsteuerAn(editor, { jahr: "25", betrag: "0" }).catch((x) => x);
-    expect(e.feldFehler).toEqual({ wohnungId: "Bitte eine Wohnung wählen." });
+    expect(e.feldFehler).toEqual({ wohnungId: "Bitte eine Einheit wählen." });
     const e2 = await legeGrundsteuerAn(editor, { wohnungId: wohnungA.id, jahr: "25", betrag: "0" }).catch((x) => x);
     expect(Object.keys(e2.feldFehler).sort()).toEqual(["betrag", "jahr"]);
     await expect(legeGrundsteuerAn(editor, { wohnungId: "gibt-es-nicht", jahr: "2025", betrag: "1" })).rejects.toBeInstanceOf(NichtGefundenFehler);

@@ -30,7 +30,7 @@ export function AbschnittZustand() {
           {
             wert: "MIETER",
             text: "Der Mieter übernimmt laufende Schönheitsreparaturen",
-            hinweis: renoviert ? "ohne feste Fristen, keine Endrenovierung" : "nur möglich, wenn die Wohnung renoviert übergeben wird",
+            hinweis: renoviert ? "ohne feste Fristen, keine Endrenovierung" : "nur möglich, wenn die Einheit renoviert übergeben wird",
             deaktiviert: !renoviert && a.schoenheitsreparaturen !== "MIETER",
           },
         ]}
