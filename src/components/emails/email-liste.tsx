@@ -50,9 +50,9 @@ export function EmailListe({
           <TabellenKopf>
             <tr>
               <KopfZelle className="hidden w-44 @2xl:table-cell">Datum</KopfZelle>
-              <KopfZelle className="hidden w-48 @4xl:table-cell">Absender</KopfZelle>
+              <KopfZelle className="hidden w-48 @4xl:table-cell @7xl:w-80">Absender</KopfZelle>
               <KopfZelle>Betreff</KopfZelle>
-              {!ohneOrt && <KopfZelle className="hidden w-56 @lg:table-cell">Zuordnung</KopfZelle>}
+              {!ohneOrt && <KopfZelle className="hidden w-56 @lg:table-cell @7xl:w-96">Zuordnung</KopfZelle>}
               <KopfZelle className="w-10">
                 <span className="sr-only">Anhänge</span>
               </KopfZelle>

@@ -96,7 +96,7 @@ function HinweisEintrag({ z, jahr, schreiben }: { z: HinweisZeile; jahr: number;
         {z.fundstelle && <span className="text-gedaempft"> ({z.fundstelle})</span>}
       </p>
       {z.art === "afaFehlt" && (
-        <p className="text-xs text-gedaempft">
+        <p className="lesebreite text-xs text-gedaempft">
           Ohne Gebäudeanteil (z. B. Stellplatz) oder bereits voll abgeschrieben? Dann je Einheit „Bewusst ohne“ – der Vermerk steht an der Einheit.
         </p>
       )}

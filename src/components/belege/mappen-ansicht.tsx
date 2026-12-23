@@ -54,7 +54,7 @@ export function MappenAnsicht({ m }: { m: Jahresmappe }) {
   return (
     <div className="flex flex-col gap-5">
       <Summen m={m} />
-      <p className="text-xs text-gedaempft">
+      <p className="lesebreite text-xs text-gedaempft">
         {m.summen.anzahlBuchungen} Buchungen · {m.summen.anzahlAbrechnungen} Abrechnungen · {m.summen.anzahlDokumente} Dokumente.{" "}
         {m.eigentuemer
           ? `Einträge mit vollem Betrag, Summen mit dem Anteil von ${m.eigentuemer.name} am jeweiligen Ort.`

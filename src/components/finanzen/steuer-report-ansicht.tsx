@@ -31,26 +31,26 @@ function BereichHinweise({ s }: { s: Partial<Pick<Bereich, "grundsteuer" | "selb
   return (
     <>
       {s.selbstnutzung && s.einheitTitel && (
-        <p className="mt-3 text-xs text-gedaempft">
+        <p className="lesebreite mt-3 text-xs text-gedaempft">
           Buchungen am Objekt gelten für die einzige Einheit „{s.einheitTitel}“, selbst genutzt an {s.selbstnutzung.selbstTage} von{" "}
           {s.selbstnutzung.jahrestage} Tagen: Ausgaben zählen anteilig für {s.selbstnutzung.tage}/{s.selbstnutzung.jahrestage} Tage, Einnahmen voll.
         </p>
       )}
       {s.selbstnutzung && !s.einheitTitel && (
-        <p className="mt-3 text-xs text-gedaempft">
+        <p className="lesebreite mt-3 text-xs text-gedaempft">
           Selbst genutzt an {s.selbstnutzung.selbstTage} von {s.selbstnutzung.jahrestage} Tagen: Ausgaben
           {s.grundsteuer?.gezaehlt ? ", Grundsteuer" : ""} und Abschreibung zählen anteilig für {s.selbstnutzung.tage}/{s.selbstnutzung.jahrestage} Tage,
           Einnahmen voll.
         </p>
       )}
       {s.mitSelbstnutzung && (
-        <p className="mt-3 text-xs text-gedaempft">
+        <p className="lesebreite mt-3 text-xs text-gedaempft">
           Eine Einheit dieses Objekts wurde im Jahr selbst genutzt. Buchungen und Abschreibung am Objekt sind nicht aufgeteilt – bitte den Anteil für die
           Steuererklärung selbst prüfen.
         </p>
       )}
       {s.grundsteuer && !s.grundsteuer.gezaehlt && (
-        <p className="mt-3 text-xs text-gedaempft">
+        <p className="lesebreite mt-3 text-xs text-gedaempft">
           Erfasste Grundsteuer {euro(s.grundsteuer.betragCent)} zählt nicht zusätzlich: Sie ist bereits als Buchung (Kategorie Grundsteuer) erfasst.
         </p>
       )}
@@ -102,7 +102,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
   const bereiche = [...report.wohnungen, ...report.objekte];
   const ohneBeleg = report.buchungen.filter((b) => !b.beleg).length;
   const hinweis = (
-    <p className="text-xs text-gedaempft">
+    <p className="lesebreite text-xs text-gedaempft">
       Gliederung in Anlehnung an die Anlage V (ohne Zeilennummern, sie wechseln jährlich). Zu- und Abfluss nach den Buchungen; Abschreibung, Rücklage
       und verteilte Erhaltungsaufwendungen gerechnet. Überschlag – keine Steuerberatung; die Zahlen sind eine Zusammenstellung für die Steuererklärung.
     </p>
@@ -181,7 +181,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
             </Zeile>
           </TabellenRumpf>
         </Tabelle>
-        <p className="mt-2 text-xs text-gedaempft">
+        <p className="lesebreite mt-2 text-xs text-gedaempft">
           Nur steuerrelevante Buchungen. Werbungskosten enthalten die erfasste Grundsteuer, sofern sie nicht schon als Buchung erfasst ist, die Abschreibung,
           Hausgeld ohne die Zuführung zur Erhaltungsrücklage und die aus der Rücklage bezahlte Erhaltung. Selbst genutzte Zeiträume zählen nicht: Kosten und
           Abschreibung einer Einheit zählen taggenau anteilig für die Tage ohne Selbstnutzung (Betrag × Tage / Tage des Jahres), Einnahmen voll; ebenso

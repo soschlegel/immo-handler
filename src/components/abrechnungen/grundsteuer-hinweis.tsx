@@ -64,7 +64,7 @@ export function GrundsteuerHinweis({ daten, versteckt }: { daten: GrundsteuerHin
           <p className="mt-0.5 text-xs text-gedaempft">{erklaerung}</p>
         </div>
       </div>
-      <div className="shrink-0">
+      <div className="max-w-full min-w-0 [&>button]:h-auto [&>button]:min-h-8 [&>button]:py-1">
         <FormularDialog
           knopf={k.knopf}
           titel={k.titel}
