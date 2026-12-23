@@ -367,9 +367,11 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
 
   // Regel 8: zusätzliche Zeilen (Hausgeld je Einheit voll, steuerrelevant, Ausgaben minus Erstattungen)
   const hausgeldVoll = new Map<string, number>();
+  const hausgeldZahlungen = new Map<string, number>();
   for (const b of relevant) {
     const einheit = b.kategorie === "HAUSGELD" ? einheitVon(b) : null;
     if (einheit) hausgeldVoll.set(einheit, (hausgeldVoll.get(einheit) ?? 0) + (b.art === "AUSGABE" ? b.betragCent : -b.betragCent));
+    if (einheit && b.art === "AUSGABE") hausgeldZahlungen.set(einheit, (hausgeldZahlungen.get(einheit) ?? 0) + 1);
   }
   const frueher = (e.fruehereInstandhaltung ?? []).filter((b) => b.art === "AUSGABE" && b.kategorie === "INSTANDHALTUNG");
   const zusatz = zusatzZeilen({
@@ -377,6 +379,7 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     abschreibungen: e.abschreibungen ?? [],
     hausgeld: e.hausgeld ?? [],
     hausgeldVoll,
+    hausgeldZahlungen,
     fruehereVerteilt: frueher.filter((b) => b.steuerrelevant && b.verteilungJahre).map(alsVerteilt),
     anteilig,
   });
@@ -403,6 +406,8 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
   }
 
   const wohnungen: Bereich[] = [];
+  /** Regel 9/7 von „Bitte prüfen“ (Paket „konto2“): erfasste Grundsteuer neben Grundsteuer-Buchungen */
+  const grundsteuerPruefen: { wohnungId: string; erfasstCent: number; anteiligCent: number; gebuchtCent: number }[] = [];
   for (const w of e.wohnungen) {
     const eigene = jeWohnung.get(w.id) ?? [];
     const anteil = anteilJe.get(w.id) as JahresAnteil;
@@ -412,6 +417,12 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     const einzigesObjekt = w.wohnobjektId && einzigeEinheit.get(w.wohnobjektId)?.id === w.id ? w.wohnobjektId : undefined;
     const zaehlt = gs !== undefined && grundsteuerZaehlt(w.id, e.jahr, imJahrAlle, einzigesObjekt);
     const gsAnteilig = gs === undefined ? 0 : anteiligCent(gs, anteil);
+    if (gs !== undefined && !zaehlt) {
+      const gebucht = imJahrAlle
+        .filter((b) => b.kategorie === "GRUNDSTEUER" && (b.wohnungId === w.id || (einzigesObjekt !== undefined && !b.wohnungId && b.wohnobjektId === einzigesObjekt)))
+        .reduce((s, b) => s + (b.art === "AUSGABE" ? b.betragCent : -b.betragCent), 0);
+      grundsteuerPruefen.push({ wohnungId: w.id, erfasstCent: gs, anteiligCent: gsAnteilig, gebuchtCent: gebucht });
+    }
     wohnungen.push({
       art: "wohnung",
       id: w.id,
@@ -498,6 +509,7 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     instandhaltung: [...imJahrAlle, ...frueher].filter((b) => b.art === "AUSGABE" && b.kategorie === "INSTANDHALTUNG" && jahrVon(b.datum) >= e.jahr - 3),
     verteilt: verteiltAlle.map(alsVerteilt),
     tilgung: gezaehlteBuchungen.filter((b) => b.kategorie === "TILGUNG").map((b) => ({ titel: titel.get((b.wohnungId ?? b.wohnobjektId) as string) as string, ort: b })),
+    grundsteuer: grundsteuerPruefen,
   });
 
   return {

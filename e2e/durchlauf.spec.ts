@@ -1378,7 +1378,7 @@ function laufIban(): string {
   return `DE${String(pruef).padStart(2, "0")}${bban}`;
 }
 
-test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen mit Regel, zweiter Import ohne Doppelbuchung, automatische Buchung zurücknehmen, Kautions-Eingang erfassen", async ({ page }) => {
+test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen mit Regel, zweiter Import ohne Doppelbuchung, automatische Buchung zurücknehmen, Kautions-Eingang erfassen, schon von Hand gebuchte Miete verknüpfen", async ({ page }) => {
   await alsAdmin(page);
   const jetzt = new Date();
   const z2 = (n: number) => String(n).padStart(2, "0");
@@ -1479,6 +1479,27 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
   await expect(kaution).toHaveCount(0);
   await page.goto(mvPfad!);
   await expect(page.locator('[data-bewegung="EINZAHLUNG"]').filter({ hasText: "Einzahlung laut Kontoauszug" })).toHaveCount(1);
+
+  // 6. Paket „konto2“: Miete des Monats von Hand erfasst → dieselbe Zahlung aus dem Kontoauszug wird nicht gebucht,
+  //    sondern als „möglicherweise schon gebucht“ vorgeschlagen und verknüpft
+  await page.getByRole("button", { name: "Mietzahlung erfassen" }).click();
+  const hand = page.getByRole("dialog", { name: "Mietzahlung erfassen" });
+  await expect(feld(hand, "Betrag")).toHaveValue("600,00");
+  await hand.getByRole("button", { name: "Weiter", exact: true }).click();
+  await hand.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(hand).toBeHidden();
+  const tag3 = new Date(jetzt.getFullYear(), jetzt.getMonth(), 3);
+  await einlesen(datei(`konto-${lauf}-3.csv`, zeile(tag3, mieter, `Miete Dauerauftrag ${lauf}`, "600,00", iban)), "1 Zeile: 0 gebucht, 0 schon bekannt, 1 zur Prüfung, 0 übergangen");
+  await expect(page.locator("[data-befunde]")).toContainText("möglicherweise schon gebucht");
+  await page.getByRole("link", { name: "Zur Prüfliste" }).click();
+  const doppelt = page.locator("[data-umsatz]").filter({ hasText: `Miete Dauerauftrag ${lauf}` });
+  await expect(doppelt.locator("[data-befund]")).toBeVisible();
+  await expect(doppelt.getByRole("button", { name: "Trotzdem buchen" })).toBeVisible();
+  await doppelt.getByRole("button", { name: "Mit vorhandener Buchung verknüpfen" }).click();
+  dialog = page.getByRole("dialog", { name: "Mit vorhandener Buchung verknüpfen" });
+  await dialog.getByRole("button", { name: "Verknüpfen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(doppelt).toHaveCount(0);
 });
 
 test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung und Mahnung mit Verlauf, nach Zahlung erledigt; Auszug: Kaution abrechnen mit Einbehalt, PDF, Rückzahlung; Zählerstand mit Foto", async ({ page }) => {

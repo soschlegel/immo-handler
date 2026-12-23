@@ -17,6 +17,7 @@ import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { holeKontoimport, importiereKontoauszug, listeKontoimporte, type ImportErgebnis } from "@/server/dienste/kontoabgleich";
 import { bestaetigeKontoVorschlag, holeKontoumsatz, listeKontoVorschlaege, uebergeheKontoumsatz, verknuepfeKontoumsatz } from "@/server/dienste/kontoabgleich-pruefliste";
+import { fuehreRestschuldOhneBuchungNach } from "@/server/dienste/kontoabgleich-restschuld";
 import type { ZielAnzeige } from "@/server/kontoabgleich/anzeige";
 import type { Art } from "./arten";
 import { leseUploadFormular } from "./dokument-upload";
@@ -39,6 +40,7 @@ function vorschlagAus(v: Vorschlag | null, ziele: ZielAnzeige) {
     art: v.art,
     artText: VORSCHLAG_ART_TEXT[v.art],
     sicher: v.sicher,
+    befund: v.befund ?? null,
     begruendung: v.gruende.map(grundText),
     ziel: {
       mietverhaeltnisId: v.ziel.mietverhaeltnisId ?? null,
@@ -189,6 +191,7 @@ async function einlesenAusAnfrage(a: Akteur, request: Request) {
 }
 
 export const BESTAETIGEN_FELDER = {
+  trotzdem: z.boolean().optional().describe("Nur nach Prüfung: trotzdem buchen, obwohl der Vorschlag „möglicherweise schon gebucht“, „Jahresbetrag erfasst“ oder „Doppelzahlung?“ meldet (befund)."),
   merken: z.boolean().optional().describe("true = die Zuordnung merken (IBAN → Mietverhältnis, Vertragsnummer → Einheit …); künftig sicher."),
   zuordnung: z
     .strictObject({
@@ -210,14 +213,14 @@ export const BESTAETIGEN_FELDER = {
 
 export async function bestaetigeKontoumsatzAussen(a: Akteur, id: string, eingabe: unknown) {
   verlangeSchreiben(a);
-  const d = pruefeEingabe(BESTAETIGEN_FELDER, eingabe ?? {}) as { merken?: boolean; zuordnung?: Record<string, unknown> };
+  const d = pruefeEingabe(BESTAETIGEN_FELDER, eingabe ?? {}) as { merken?: boolean; trotzdem?: boolean; zuordnung?: Record<string, unknown> };
   let zuordnung: Record<string, unknown> | undefined;
   if (d.zuordnung) {
     const { zinsCent, tilgungCent, nachzahlungCent, ...rest } = d.zuordnung;
     const euro = (c: unknown) => (typeof c === "number" ? centZuText(c) : undefined);
     zuordnung = { ...rest, zins: euro(zinsCent), tilgung: euro(tilgungCent), nachzahlung: euro(nachzahlungCent) };
   }
-  const r = await bestaetigeKontoVorschlag(a, id, { merken: d.merken ?? false, zuordnung });
+  const r = await bestaetigeKontoVorschlag(a, id, { merken: d.merken ?? false, trotzdem: d.trotzdem ?? false, zuordnung });
   return { id, status: "GEBUCHT", ...r };
 }
 
@@ -295,5 +298,7 @@ export const kontoumsaetze: Art = {
     buchen: { POST: async (a, id, request) => jsonAntwort(await bestaetigeKontoumsatzAussen(a, id, await jsonObjekt(request))) },
     verknuepfen: { POST: async (a, id, request) => jsonAntwort(await verknuepfeKontoumsatzAussen(a, id, await jsonObjekt(request))) },
     uebergehen: { POST: async (a, id, request) => jsonAntwort(await uebergeheKontoumsatzAussen(a, id, await jsonObjekt(request))) },
+    // Paket „konto2“: Darlehensrate ohne Buchung erledigen, nur die Restschuld nachführen
+    restschuld: { POST: async (a, id) => jsonAntwort({ id, status: "VERKNUEPFT", ...(await fuehreRestschuldOhneBuchungNach(a, id)) }) },
   },
 };

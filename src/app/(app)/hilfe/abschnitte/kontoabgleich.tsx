@@ -25,8 +25,9 @@ export const Kontoabgleich: HilfeAbschnitt = {
         <strong>Sofort gebucht</strong> wird nur bei <strong>bekannter IBAN und passendem Betrag</strong>: Miete in Höhe der
         Warmmiete des Monats laut Mietkonto (auch des Folgemonats, wenn am Monatsende gezahlt wird), Darlehensrate mit
         Tilgung + Zins = Betrag laut Verwendungszweck, Hausgeld in Höhe des bisherigen Hausgelds (Hausgeld + Rücklage),
-        Grundsteuer in Höhe der Jahres- bzw. Vierteljahresrate der erfassten Grundsteuer. Eine Mietzahlung wird wie
-        „Mietzahlung erfassen“ Monat für Monat verteilt.
+        Grundsteuer in Höhe der Jahres- bzw. Vierteljahresrate der erfassten Grundsteuer – und nur, wenn es am selben Ort
+        für denselben Monat noch <strong>keine Buchung derselben Art</strong> gibt und im Jahr kein Jahresbetrag erfasst
+        ist (siehe „Schon gebucht?“). Eine Mietzahlung wird wie „Mietzahlung erfassen“ Monat für Monat verteilt.
       </p>
       <p>
         <strong>In die Prüfliste</strong> kommt alles andere – mit Vorschlag und Begründung: unbekannte IBAN, abweichender
@@ -46,10 +47,15 @@ export const Kontoabgleich: HilfeAbschnitt = {
         erscheinen künftig nicht mehr.
       </p>
       <p>
-        <strong>Verknüpfen statt doppelt buchen.</strong> Gibt es schon eine von Hand erfasste Buchung (gleicher Ort, gleicher
-        Betrag, Datum ± 3 Tage), schlägt die App <strong>Mit vorhandener Buchung verknüpfen</strong> vor und bucht nie von
-        selbst. Dieselbe oder eine überlappende Datei erneut einlesen ist unbedenklich: bekannte Umsätze werden übersprungen
-        und gezählt.
+        <strong>Schon gebucht? Verknüpfen statt doppelt buchen.</strong> Die App bucht nicht von selbst, wenn am selben Ort
+        (Einheit bzw. Objekt; bei Mieten dasselbe Mietverhältnis; bei Darlehen der Ort des Darlehens; Buchungen am Wohnobjekt ohne Einheit zählen für jede seiner Einheiten mit) schon eine noch nicht
+        verknüpfte Buchung derselben Art besteht – <strong>im selben Monat</strong> (z. B. Hausgeld von Hand am 01.11.,
+        Überweisung am 15.11.) oder <strong>als Jahresbetrag</strong> (eine Buchung im Jahr mit mindestens dem Dreifachen,
+        z. B. „Zinsen laut Jahreskontoauszug“). Bei Mieten zusätzlich, wenn der Monat schon bezahlt ist und die Zahlung als
+        Vorauszahlung in künftige Monate liefe (<strong>Doppelzahlung?</strong>). Solche Umsätze stehen in der Prüfliste mit
+        <strong>Mit vorhandener Buchung verknüpfen</strong>; <strong>Trotzdem buchen</strong> geht nur mit ausdrücklichem
+        Haken, gesammelt gebucht werden sie nie. Die Zusammenfassung eines Imports nennt ihre Zahl. Dieselbe oder eine
+        überlappende Datei erneut einlesen ist unbedenklich: bekannte Umsätze werden übersprungen und gezählt.
       </p>
       <p>
         <strong>Zurücknehmen.</strong> Die Zusammenfassung eines Imports nennt, was gebucht, schon bekannt, zur Prüfung und
@@ -59,13 +65,17 @@ export const Kontoabgleich: HilfeAbschnitt = {
       <p>
         <strong>Darlehensrate.</strong> Die Rate wird in Zins und Tilgung geteilt (beide am Ort des Darlehens), die Restschuld
         auf den im Verwendungszweck genannten Saldo gesetzt – nur, wenn der Umsatz neuer ist als der bisherige Stand. Beim
-        Zurücknehmen bleibt die Restschuld; ändern Sie sie bei Bedarf am Darlehen.
+        Zurücknehmen bleibt die Restschuld; ändern Sie sie bei Bedarf am Darlehen. Sind die Zinsen des Jahres schon als
+        Jahresbetrag erfasst, wählen Sie in der Prüfliste <strong>Nur Restschuld nachführen</strong> (nichts wird gebucht)
+        oder verknüpfen.
       </p>
       <p>
         <strong>Hausgeld und Rücklage.</strong> Gebucht wird das volle Hausgeld an der Einheit. Nennt die Hausverwaltung im
         Verwendungszweck den Rücklagenanteil („Hausgeld 686,56 Ruecklage 203,44“), gilt die Summe des Jahres im Steuer-Report
         als <strong>vorläufige Zuführung</strong> zur Rücklage, bis die Hausgeld-Abrechnung erfasst ist. Ein von Hand
-        eingetragener Wert laut Wirtschaftsplan hat Vorrang.
+        eingetragener Wert laut Wirtschaftsplan hat Vorrang. Trägt nicht jede Hausgeld-Zahlung des Jahres einen Anteil aus
+        dem Kontoauszug (z. B. nur eine von 13 eingelesen), zieht der Report den bekannten Teil ab, kennzeichnet ihn als
+        „unvollständig“ und nennt die Einheit unter „Bitte prüfen“.
       </p>
       <p>
         <strong>Was gespeichert wird.</strong> Die Datei selbst nicht (nur Dateiname, Zeitpunkt, Zahlen, Zeitraum und eine

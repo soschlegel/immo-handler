@@ -43,6 +43,20 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
             {zahl(gesamt, "Zeile", "Zeilen")}: {i.gebucht} gebucht, {i.bekannt} schon bekannt, {i.pruefung} zur Prüfung, {i.uebergangen} übergangen
             {i.fehlerhaft > 0 ? `, ${i.fehlerhaft} nicht lesbar` : ""}
           </p>
+          {/* Paket „konto2“: Fälle, die nicht gebucht wurden, weil sie möglicherweise schon gebucht sind */}
+          {i.befunde.monat + i.befunde.jahresbetrag + i.befunde.doppelzahlung > 0 && (
+            <p className="mt-1 text-sm text-warnung" data-befunde>
+              Davon nicht automatisch gebucht, weil möglicherweise schon gebucht:{" "}
+              {[
+                i.befunde.monat > 0 && `${i.befunde.monat} mit Buchung im selben Monat`,
+                i.befunde.jahresbetrag > 0 && `${i.befunde.jahresbetrag} mit erfasstem Jahresbetrag`,
+                i.befunde.doppelzahlung > 0 && `${i.befunde.doppelzahlung} mögliche Doppelzahlung${i.befunde.doppelzahlung === 1 ? "" : "en"}`,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              {"."}
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             {i.pruefung > 0 && (
               <Link href={`/kontoabgleich?import=${i.id}`} className={buttonKlassen("primaer", "klein")}>
@@ -56,7 +70,7 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
         </KarteInhalt>
       </Karte>
       <Karte>
-        <KarteKopf titel={`Automatisch gebucht (${i.automatisch.filter((u) => u.status === "GEBUCHT").length})`} beschreibung="Sichere Treffer: bekannte IBAN und passender Betrag. Einzeln zurücknehmen löscht die dabei angelegten Buchungen." />
+        <KarteKopf titel={`Automatisch gebucht (${i.automatisch.filter((u) => u.status === "GEBUCHT").length})`} beschreibung="Sichere Treffer: bekannte IBAN und passender Betrag, im selben Monat nichts derselben Art schon gebucht. Einzeln zurücknehmen löscht die dabei angelegten Buchungen." />
         <KarteInhalt>
           {i.automatisch.length === 0 ? (
             <p className="text-sm text-gedaempft">Keine automatischen Buchungen.</p>

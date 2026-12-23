@@ -7,7 +7,7 @@ const angabe = (p: Partial<HausgeldAngabe>): HausgeldAngabe => ({ wohnungId: "w1
 
 describe("Rücklage laut Kontoauszug", () => {
   it("gilt vorläufig, wenn weder Abrechnung noch Wirtschaftsplan etwas nennen", () => {
-    expect(ruecklageFuer(1_068_000, angabe({ kontoauszugCent: 244_128 }))).toEqual({ quelle: "kontoauszug", abzugCent: 244_128, entnahmeCent: null, hoeherAlsHausgeld: false });
+    expect(ruecklageFuer(1_068_000, angabe({ kontoauszugCent: 244_128 }))).toEqual({ quelle: "kontoauszug", abzugCent: 244_128, entnahmeCent: null, hoeherAlsHausgeld: false, unvollstaendig: null });
   });
   it("Wirtschaftsplan von Hand und Abrechnung haben Vorrang", () => {
     expect(ruecklageFuer(1_068_000, angabe({ kontoauszugCent: 244_128, planCent: 240_000 })).quelle).toBe("plan");

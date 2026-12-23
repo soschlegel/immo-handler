@@ -121,7 +121,8 @@ describe.skipIf(!hatTestDatenbank)("Paket „konto“ (Datenbank)", () => {
     const e = await importiere(editor, MIETE);
     expect(e.zahlen).toMatchObject({ gebucht: 0, pruefung: 1 });
     const [u] = await listeKontoVorschlaege(editor);
-    expect(u.vorschlag.gruende[0].code).toBe("vorhandene_buchung");
+    expect(u.vorschlag.gruende[0].code).toBe("schon_gebucht_monat");
+    expect(u.vorschlag.befund).toBe("monat");
     expect(u.vorschlag.vorhandene).toHaveLength(1);
     await verknuepfeKontoumsatz(editor, u.id, {});
     expect(await db.buchung.count()).toBe(1);
@@ -142,11 +143,11 @@ describe.skipIf(!hatTestDatenbank)("Paket „konto“ (Datenbank)", () => {
     expect(JSON.stringify(nach.vorschlag)).not.toContain("3310000001");
     const e = await importiere(editor, HAUSGELD_NOV);
     expect(e.zahlen.gebucht).toBe(1);
-    expect((await ruecklageAusKontoauszug([b.wohnungA.id], 2026)).get(b.wohnungA.id)).toBe(40688);
+    expect((await ruecklageAusKontoauszug([b.wohnungA.id], 2026)).get(b.wohnungA.id)).toEqual({ cent: 40688, zahlungen: 2 });
     // Buchung gelöscht → zählt nicht mehr
     const hausgeld = await db.buchung.findFirstOrThrow({ where: { kategorie: "HAUSGELD", datum: new Date("2026-10-15") } });
     await db.buchung.delete({ where: { id: hausgeld.id } });
-    expect((await ruecklageAusKontoauszug([b.wohnungA.id], 2026)).get(b.wohnungA.id)).toBe(20344);
+    expect((await ruecklageAusKontoauszug([b.wohnungA.id], 2026)).get(b.wohnungA.id)).toEqual({ cent: 20344, zahlungen: 1 });
   });
 
   it("unbekannte IBAN bestätigen und merken → beim nächsten Mal sicher; andere Zuordnung wählen", async () => {

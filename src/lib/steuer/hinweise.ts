@@ -52,6 +52,8 @@ export function gruppenTitel(art: PruefArt, n: number): string {
       return `${anzahl(n, "Einheit", "Einheiten")} mit Zuführung zur Rücklage höher als das Hausgeld`;
     case "tilgung":
       return `${anzahl(n, "Tilgung", "Tilgungen")} als steuerrelevant markiert`;
+    case "grundsteuerAbweichung":
+      return `${anzahl(n, "Einheit", "Einheiten")}, deren Grundsteuer-Buchungen vom erfassten Jahresbetrag abweichen`;
     default:
       return anzahl(n, "Hinweis", "Hinweise");
   }

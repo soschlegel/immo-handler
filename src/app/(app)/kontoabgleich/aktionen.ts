@@ -14,6 +14,7 @@ import {
   uebergeheKontoumsatz,
   verknuepfeKontoumsatz,
 } from "@/server/dienste/kontoabgleich-pruefliste";
+import { fuehreRestschuldOhneBuchungNach } from "@/server/dienste/kontoabgleich-restschuld";
 import { legeKontoRegelAn, legeKontoZuordnungAn, loescheKontoRegel, loescheKontoZuordnung } from "@/server/dienste/kontoabgleich-zuordnungen";
 
 /** Datei einlesen (mit Spaltenzuordnung bzw. Format, falls die App danach gefragt hat). */
@@ -56,7 +57,14 @@ function ortAus(wert: string): { wohnungId?: string; wohnobjektId?: string } {
 /** Vorschlag buchen (Haken „merken“). */
 export async function bucheAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnisMitHinweis(
-    await fuehreAus((akteur) => bestaetigeKontoVorschlag(akteur, text(daten, "id"), { merken: ja(daten, "merken") })),
+    await fuehreAus((akteur) =>
+      bestaetigeKontoVorschlag(akteur, text(daten, "id"), {
+        merken: ja(daten, "merken"),
+        trotzdem: ja(daten, "trotzdem"),
+        // Paket „konto2“: Sonderumlage mit gewählter Kategorie (Instandhaltung oder Hausgeld)
+        ...(text(daten, "kategorie") ? { zuordnung: { art: "SONDERUMLAGE", wohnungId: text(daten, "wohnungId") || null, kategorie: text(daten, "kategorie") } } : {}),
+      }),
+    ),
     (w) => (w.hinweise.length ? `Gebucht. ${w.hinweise.join(" ")}` : undefined),
   );
 }
@@ -74,7 +82,7 @@ export async function bucheAndersAktion(_: AktionsErgebnis, daten: FormData): Pr
     nachzahlung: text(daten, "nachzahlung") || null,
   };
   return ergebnisMitHinweis(
-    await fuehreAus((akteur) => bestaetigeKontoVorschlag(akteur, text(daten, "id"), { zuordnung, merken: ja(daten, "merken") })),
+    await fuehreAus((akteur) => bestaetigeKontoVorschlag(akteur, text(daten, "id"), { zuordnung, merken: ja(daten, "merken"), trotzdem: ja(daten, "trotzdem") })),
     (w) => (w.hinweise.length ? `Gebucht. ${w.hinweise.join(" ")}` : undefined),
   );
 }
@@ -90,6 +98,11 @@ export async function bucheGesammeltAktion(_: AktionsErgebnis, daten: FormData):
       return `${ok} gebucht${fehler.length ? `, ${fehler.length} nicht gebucht (${fehler[0].meldung})` : ""}.`;
     },
   );
+}
+
+/** Paket „konto2“: Darlehensrate ohne Buchung erledigen, nur die Restschuld nachführen. */
+export async function restschuldAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnisMitHinweis(await fuehreAus((akteur) => fuehreRestschuldOhneBuchungNach(akteur, text(daten, "id"))), (w) => w.hinweise[0] ?? "Erledigt, nichts gebucht.");
 }
 
 export async function verknuepfeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

@@ -77,6 +77,14 @@ export function grundText(g: Grund): string {
       return "Kein passender Vorschlag.";
     case "vorhandene_buchung":
       return "Es gibt schon eine passende Buchung (gleicher Ort, gleicher Betrag, Datum ± 3 Tage) – verknüpfen statt neu buchen.";
+    case "schon_gebucht_monat":
+      return `Möglicherweise schon gebucht: Für ${g.wert ?? "diesen Monat"} gibt es am selben Ort schon eine Buchung derselben Art${g.cent !== undefined ? ` (${e(g.cent)})` : ""} – bitte verknüpfen oder nach Prüfung trotzdem buchen.`;
+    case "jahresbetrag":
+      return `Für ${g.jahr ?? "dieses Jahr"} ist schon ein Jahresbetrag erfasst (${g.wert ?? "Buchung"} ${e(g.cent)}) – nicht zusätzlich buchen?`;
+    case "doppelzahlung": {
+      const [bezahlt, auf] = (g.wert ?? "|").split("|");
+      return `${bezahlt} ist schon bezahlt; diese Zahlung liefe auf ${auf} – Doppelzahlung?`;
+    }
     case "zurueckgenommen":
       return "Automatische Buchung zurückgenommen.";
     case "inhalt_geloescht":

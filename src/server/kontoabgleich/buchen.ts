@@ -8,15 +8,17 @@
 // - Darlehen: Zins und Tilgung als zwei Ausgaben am Ort des Darlehens. Die Restschuld wird auf den Saldo laut
 //   Verwendungszweck gesetzt, wenn der Umsatz neuer ist als der bisherige Stand (Stand = Buchungsdatum); eine ältere
 //   Zeile überschreibt nie.
-// - Vorhandene Buchung: gleicher Ort bzw. gleiches Mietverhältnis, passende Kategorie, gleicher Betrag (einzeln oder als
-//   Summe aller Buchungen eines Tages), Datum ± 3 Tage, noch mit keinem anderen Umsatz verknüpft.
+// - Schon gebucht? (Paket „konto2“): Regeln in `src/lib/kontoabgleich/vorhanden.ts` (selber Monat, Jahresbetrag,
+//   Doppelzahlung der Miete); `pruefeSchonGebucht` lädt dafür die noch nicht verknüpften Buchungen am fachlichen Ort.
 
 import type { BuchungsKategorie } from "@/lib/finanzen";
 import { kategoriePasstZuArt, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { formatiereDatum, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { buchungsText } from "@/lib/kontoabgleich/texte";
-import type { Vorschlag } from "@/lib/kontoabgleich/typen";
+import type { Grund, Vorschlag } from "@/lib/kontoabgleich/typen";
+import { pruefeVorhanden, type Teil, type VorhErgebnis } from "@/lib/kontoabgleich/vorhanden";
+import { monatText } from "@/lib/mietkonto/stufen";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
@@ -152,15 +154,8 @@ export async function bucheVorschlagInTx(tx: Tx, akteur: Akteur, u: UmsatzKern, 
       const ort: FinanzOrt = d.wohnungId ? { art: "wohnung", id: d.wohnungId } : { art: "wohnobjekt", id: d.wohnobjektId! };
       if (z.zinsCent > 0) ergebnis.buchungIds.push((await einzelBuchung(tx, akteur, ort, u, "DARLEHENSZINSEN", text("zins"), herkunft, { betragCent: z.zinsCent })).id);
       if (z.tilgungCent > 0) ergebnis.buchungIds.push((await einzelBuchung(tx, akteur, ort, u, "TILGUNG", text("tilgung"), herkunft, { betragCent: z.tilgungCent })).id);
-      if (z.saldoCent !== undefined && z.saldoCent >= 0) {
-        if (!d.restschuldStand || u.datum.getTime() > d.restschuldStand.getTime()) {
-          await tx.darlehen.update({ where: { id: d.id }, data: { restschuldCent: z.saldoCent, restschuldStand: u.datum, version: { increment: 1 } } });
-          await auditEintrag(tx, akteur, "aendern", "Darlehen", d.id, { felder: ["restschuldCent", "restschuldStand"], restschuldCent: z.saldoCent, ...herkunft });
-          ergebnis.hinweise.push(`Restschuld auf ${euroText(z.saldoCent)} (Stand ${formatiereDatum(u.datum)}) gesetzt.`);
-        } else {
-          ergebnis.hinweise.push(`Restschuld nicht geändert: Der Stand vom ${formatiereDatum(d.restschuldStand)} ist neuer.`);
-        }
-      }
+      const hinweis = await fuehreRestschuldNachInTx(tx, akteur, d.id, z.saldoCent, u.datum, herkunft);
+      if (hinweis) ergebnis.hinweise.push(hinweis);
       return ergebnis;
     }
     case "HAUSGELD": {
@@ -210,62 +205,147 @@ export async function bucheVorschlagInTx(tx: Tx, akteur: Akteur, u: UmsatzKern, 
   }
 }
 
-/** Ort und Kategorien, unter denen eine Handbuchung zum Vorschlag passen würde. */
-async function suchBedingung(v: Vorschlag): Promise<{ where: object; kategorien: BuchungsKategorie[] } | null> {
+/**
+ * Einheit samt ihrem Wohnobjekt (Entscheidung des Eigentümers vom 23.12.2026): Buchungen, die am Objekt selbst stehen
+ * (ohne Einheit), zählen für jede Einheit des Objekts mit – z. B. Jahreszinsen am Objekt, Rate an der Einheit.
+ */
+async function einheitMitObjekt(wohnungId: string): Promise<object> {
+  const w = await db.wohnung.findUnique({ where: { id: wohnungId }, select: { wohnobjektId: true } });
+  return w ? { OR: [{ wohnungId }, { wohnungId: null, wohnobjektId: w.wohnobjektId }] } : { wohnungId };
+}
+
+/** Ort einer Handbuchung, die zum Vorschlag passen würde (Paket „konto2“: fachlicher Ort, siehe vorhanden.ts). */
+async function suchOrt(v: Vorschlag): Promise<object | null> {
   const z = v.ziel;
   switch (v.art) {
     case "MIETE":
     case "MIETE_MIT_NACHZAHLUNG":
     case "NK_ABRECHNUNG": {
       if (!z.mietverhaeltnisId) return null;
-      const kategorien: BuchungsKategorie[] =
-        v.art === "NK_ABRECHNUNG" ? ["NEBENKOSTEN_ABRECHNUNG"] : v.art === "MIETE" ? ["MIETE", "NEBENKOSTEN_VORAUSZAHLUNG"] : ["MIETE", "NEBENKOSTEN_VORAUSZAHLUNG", "NEBENKOSTEN_ABRECHNUNG"];
       const wohnungId = z.wohnungId ?? (await db.mietverhaeltnis.findUnique({ where: { id: z.mietverhaeltnisId }, select: { wohnungId: true } }))?.wohnungId;
       if (!wohnungId) return null;
-      // auch Handbuchungen an der Einheit ohne Mietverhältnis
-      return { where: { wohnungId, OR: [{ mietverhaeltnisId: z.mietverhaeltnisId }, { mietverhaeltnisId: null }] }, kategorien };
+      // dasselbe Mietverhältnis bzw. Handbuchungen an der Einheit ohne Mietverhältnis
+      return { wohnungId, OR: [{ mietverhaeltnisId: z.mietverhaeltnisId }, { mietverhaeltnisId: null }] };
     }
     case "DARLEHEN": {
       if (!z.darlehenId) return null;
       const d = await db.darlehen.findUnique({ where: { id: z.darlehenId }, select: { wohnobjektId: true, wohnungId: true } });
       if (!d) return null;
-      return { where: d.wohnungId ? { wohnungId: d.wohnungId } : { wohnobjektId: d.wohnobjektId }, kategorien: ["DARLEHENSZINSEN", "TILGUNG"] };
+      return d.wohnungId ? einheitMitObjekt(d.wohnungId) : { wohnobjektId: d.wohnobjektId };
     }
     case "HAUSGELD":
     case "SONDERUMLAGE":
     case "WEG_ERGEBNIS":
-      return z.wohnungId ? { where: { wohnungId: z.wohnungId }, kategorien: ["HAUSGELD", "INSTANDHALTUNG"] } : null;
     case "GRUNDSTEUER":
-      return z.wohnungId ? { where: { wohnungId: z.wohnungId }, kategorien: ["GRUNDSTEUER"] } : null;
+      return z.wohnungId ? einheitMitObjekt(z.wohnungId) : null;
+    case "BUCHUNG":
+      return z.wohnungId ? einheitMitObjekt(z.wohnungId) : z.wohnobjektId ? { wohnobjektId: z.wohnobjektId } : null;
     default:
       return null;
   }
 }
 
-/** Vorhandene, noch nicht verknüpfte Buchungen, die zum Umsatz passen (siehe Dateikopf); leer = keine. */
-export async function findeVorhandene(u: UmsatzKern, v: Vorschlag): Promise<string[]> {
-  const b = await suchBedingung(v);
-  if (!b) return [];
-  const kandidaten = await db.buchung.findMany({
+/** Teile des Umsatzes je Kategorie (vorhanden.ts). */
+export function teileVon(u: UmsatzKern, v: Vorschlag): Teil[] {
+  const z = v.ziel;
+  const betrag = Math.abs(u.betragCent);
+  switch (v.art) {
+    case "MIETE":
+      return [{ kategorie: "MIETE", betragCent: betrag }, { kategorie: "NEBENKOSTEN_VORAUSZAHLUNG", betragCent: 0 }];
+    case "MIETE_MIT_NACHZAHLUNG":
+      return [
+        { kategorie: "MIETE", betragCent: z.mieteCent ?? betrag },
+        { kategorie: "NEBENKOSTEN_VORAUSZAHLUNG", betragCent: 0 },
+        { kategorie: "NEBENKOSTEN_ABRECHNUNG", betragCent: z.nachzahlungCent ?? 0 },
+      ];
+    case "NK_ABRECHNUNG":
+      return [{ kategorie: "NEBENKOSTEN_ABRECHNUNG", betragCent: betrag }];
+    case "DARLEHEN":
+      return z.zinsCent !== undefined && z.tilgungCent !== undefined
+        ? [{ kategorie: "DARLEHENSZINSEN", betragCent: z.zinsCent }, { kategorie: "TILGUNG", betragCent: z.tilgungCent }]
+        : [{ kategorie: "DARLEHENSZINSEN", betragCent: betrag }, { kategorie: "TILGUNG", betragCent: betrag }];
+    case "HAUSGELD":
+    case "WEG_ERGEBNIS":
+      return [{ kategorie: "HAUSGELD", betragCent: betrag }];
+    case "SONDERUMLAGE":
+      return [{ kategorie: z.kategorie === "HAUSGELD" ? "HAUSGELD" : "INSTANDHALTUNG", betragCent: betrag }];
+    case "GRUNDSTEUER":
+      return [{ kategorie: "GRUNDSTEUER", betragCent: betrag }];
+    case "BUCHUNG":
+      return z.kategorie ? [{ kategorie: z.kategorie, betragCent: betrag }] : [];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Schon gebucht? (Paket „konto2“; Regeln in `src/lib/kontoabgleich/vorhanden.ts`): lädt die noch nicht verknüpften
+ * Buchungen am fachlichen Ort im Kalenderjahr des Umsatzes und – bei Miete – den Monat, auf den die Zahlung nach dem
+ * Mietkonto fiele. Null, wenn der Vorschlag kein Ziel hat.
+ */
+export async function pruefeSchonGebucht(u: UmsatzKern, v: Vorschlag): Promise<VorhErgebnis | null> {
+  const ort = await suchOrt(v);
+  const teile = teileVon(u, v);
+  if (!ort || teile.length === 0) return null;
+  const jahr = u.datum.getUTCFullYear();
+  const roh = await db.buchung.findMany({
     where: {
-      ...b.where,
-      kategorie: { in: b.kategorien },
+      ...ort,
+      kategorie: { in: teile.map((t) => t.kategorie) as BuchungsKategorie[] },
       art: art(u.betragCent),
-      datum: { gte: plusTage(u.datum, -3), lte: plusTage(u.datum, 3) },
+      // Kalenderjahr plus ±3 Tage über den Jahreswechsel
+      datum: { gte: plusTage(new Date(Date.UTC(jahr, 0, 1)), -3), lte: plusTage(new Date(Date.UTC(jahr, 11, 31)), 3) },
     },
-    select: { id: true, betragCent: true, datum: true },
+    select: { id: true, betragCent: true, datum: true, kategorie: true, beschreibung: true },
     orderBy: [{ datum: "asc" }, { id: "asc" }],
   });
-  if (kandidaten.length === 0) return [];
   const verknuepft = new Set(
-    (await db.kontoumsatz.findMany({ where: { buchungIds: { hasSome: kandidaten.map((k) => k.id) } }, select: { buchungIds: true } })).flatMap((x) => x.buchungIds),
+    roh.length === 0 ? [] : (await db.kontoumsatz.findMany({ where: { buchungIds: { hasSome: roh.map((k) => k.id) } }, select: { buchungIds: true } })).flatMap((x) => x.buchungIds),
   );
-  const frei = kandidaten.filter((k) => !verknuepft.has(k.id));
-  const betrag = Math.abs(u.betragCent);
-  const einzeln = frei.find((k) => k.betragCent === betrag);
-  if (einzeln) return [einzeln.id];
-  const jeTag = new Map<number, typeof frei>();
-  for (const k of frei) jeTag.set(k.datum.getTime(), [...(jeTag.get(k.datum.getTime()) ?? []), k]);
-  for (const liste of jeTag.values()) if (liste.length > 1 && liste.reduce((s, k) => s + k.betragCent, 0) === betrag) return liste.map((k) => k.id);
-  return [];
+  const frei = roh.filter((k) => !verknuepft.has(k.id) && (k.datum.getUTCFullYear() === jahr || Math.abs(k.datum.getTime() - u.datum.getTime()) <= 3 * 86_400_000));
+  let miete: { ersterMonat: string | null } | undefined;
+  const mvId = v.ziel.mietverhaeltnisId;
+  if ((v.art === "MIETE" || v.art === "MIETE_MIT_NACHZAHLUNG") && mvId && u.betragCent > 0) {
+    try {
+      const t = await aufteilungFuerMietzahlung(mvId, v.art === "MIETE" ? u.betragCent : (v.ziel.mieteCent ?? u.betragCent));
+      miete = { ersterMonat: t.monate.find((m) => m.schluessel !== "anfang")?.schluessel ?? null };
+    } catch {
+      miete = undefined;
+    }
+  }
+  return pruefeVorhanden(u, teile, frei, miete);
+}
+
+/** Vorschlag um den Befund ergänzen: nie sicher, Begründung vorn, Kandidaten zum Verknüpfen. */
+export function mitBefund(v: Vorschlag, r: VorhErgebnis | null, datum: Date): Vorschlag {
+  if (!r || (!r.befund && r.kandidaten.length === 0)) return v;
+  const gruende: Grund[] = [];
+  const mm = (d: Date) => `${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  const monatName = (k: string) => monatText(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1);
+  if (r.doppelzahlung) gruende.push({ code: "doppelzahlung", wert: `${monatName(r.doppelzahlung.grenzMonat)}|${monatName(r.doppelzahlung.ersterMonat)}` });
+  if (r.monat) gruende.push({ code: "schon_gebucht_monat", wert: mm(datum), cent: r.monat.betragCent });
+  if (r.jahresbetrag) {
+    gruende.push({ code: "jahresbetrag", jahr: datum.getUTCFullYear(), cent: r.jahresbetrag.betragCent, wert: KATEGORIE_BEZEICHNUNG[r.jahresbetrag.kategorie as BuchungsKategorie] ?? r.jahresbetrag.kategorie });
+  }
+  return {
+    ...v,
+    sicher: r.befund ? false : v.sicher,
+    ...(r.befund ? { befund: r.befund } : {}),
+    vorhandene: r.kandidaten.length > 0 ? r.kandidaten : v.vorhandene,
+    gruende: [...gruende, ...v.gruende],
+  };
+}
+
+/** Darlehen: Restschuld auf den Saldo laut Kontoauszug setzen, wenn der Umsatz neuer ist als der bisherige Stand. */
+export async function fuehreRestschuldNachInTx(tx: Tx, akteur: Akteur, darlehenId: string, saldoCent: number | undefined, datum: Date, herkunft: Record<string, string>): Promise<string | null> {
+  if (saldoCent === undefined || saldoCent < 0) return null;
+  const d = await tx.darlehen.findUnique({ where: { id: darlehenId }, select: { id: true, wohnobjektId: true, wohnungId: true, restschuldStand: true } });
+  if (!d) throw new NichtGefundenFehler(DARLEHEN_UNBEKANNT);
+  await verlangeOrt(akteur, d, "aendern", DARLEHEN_UNBEKANNT);
+  if (d.restschuldStand && datum.getTime() <= d.restschuldStand.getTime()) {
+    return `Restschuld nicht geändert: Der Stand vom ${formatiereDatum(d.restschuldStand)} ist neuer.`;
+  }
+  await tx.darlehen.update({ where: { id: d.id }, data: { restschuldCent: saldoCent, restschuldStand: datum, version: { increment: 1 } } });
+  await auditEintrag(tx, akteur, "aendern", "Darlehen", d.id, { felder: ["restschuldCent", "restschuldStand"], restschuldCent: saldoCent, ...herkunft });
+  return `Restschuld auf ${euroText(saldoCent)} (Stand ${formatiereDatum(datum)}) gesetzt.`;
 }

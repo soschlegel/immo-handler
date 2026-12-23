@@ -22,6 +22,10 @@
 //    beginnt eine Selbstnutzung, und läuft die Verteilung einer Instandhaltung über das Jahr hinaus ohne angesetzten
 //    Rest, weist der Report den offenen Rest aus und bietet „Rest in diesem Jahr ansetzen“ an.
 // 6. Tilgung als steuerrelevant markiert: Hinweis (Tilgung ist keine Werbungskost).
+// 7. Grundsteuer weicht ab (Paket „konto2“, Entscheidung des Eigentümers vom 23.12.2026: Buchungen zählen, Abweichung
+//    melden): Gibt es im Jahr Grundsteuer-Buchungen an der Einheit, zählt der Report deren Summe (Zu- und Abfluss).
+//    Weicht sie vom erfassten Jahresbetrag ab (weder voll noch anteilig bei Selbstnutzung gleich), gibt es einen
+//    Hinweis. Beispiel: erfasst 312,40 €, gebucht eine Rate 78,10 € → „78,10 € gebucht, 312,40 € erfasst – fehlen Raten?“.
 
 import { jahrVon } from "@/lib/belege/jahr";
 import { formatiereDatum, plusJahre } from "@/lib/datum";
@@ -33,7 +37,16 @@ import { MELDUNG_RUECKLAGE_UNBEKANNT, type HausgeldAngabe, type RuecklageErgebni
 import { letztesJahr, offenNach } from "./verteilung";
 import type { Ort, ReportAbschreibung, VerteilteBuchung } from "./zusatz";
 
-export type PruefArt = "ruecklageUnbekannt" | "ruecklageVorlaeufig" | "ruecklageHoeher" | "afaFehlt" | "anschaffungsnah" | "verbilligt" | "verteilungsrest" | "tilgung";
+export type PruefArt =
+  | "ruecklageUnbekannt"
+  | "ruecklageVorlaeufig"
+  | "ruecklageHoeher"
+  | "afaFehlt"
+  | "anschaffungsnah"
+  | "verbilligt"
+  | "verteilungsrest"
+  | "tilgung"
+  | "grundsteuerAbweichung";
 
 export interface PruefPunkt extends Ort {
   art: PruefArt;
@@ -89,6 +102,8 @@ export interface PruefEingabe {
   verteilt: readonly VerteilteBuchung[];
   /** Regel 6: Zahl der gezählten Tilgungs-Buchungen je Bereich-Titel */
   tilgung: readonly { titel: string; ort: Ort }[];
+  /** Regel 7: je Einheit mit erfasster Grundsteuer und Grundsteuer-Buchungen im Jahr */
+  grundsteuer?: readonly { wohnungId: string; erfasstCent: number; anteiligCent: number; gebuchtCent: number }[];
 }
 
 export const FUNDSTELLE = {
@@ -128,7 +143,9 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
         text:
           r.quelle === "plan"
             ? "Zuführung zur Rücklage vorläufig laut Wirtschaftsplan abgezogen – sobald die Hausgeld-Abrechnung vorliegt, bitte ihre Zahlen eintragen."
-            : "Zuführung zur Rücklage vorläufig aus den Hausgeld-Zahlungen laut Kontoauszug abgezogen – sobald die Hausgeld-Abrechnung vorliegt, bitte ihre Zahlen eintragen.",
+            : r.unvollstaendig
+              ? `Rücklagenanteil nur für ${r.unvollstaendig.mit} von ${r.unvollstaendig.von} Hausgeld-Zahlungen bekannt (${euroText(r.abzugCent)}) – Abrechnung der Hausverwaltung erfassen oder Wert laut Wirtschaftsplan eintragen.`
+              : "Zuführung zur Rücklage vorläufig aus den Hausgeld-Zahlungen laut Kontoauszug abgezogen – sobald die Hausgeld-Abrechnung vorliegt, bitte ihre Zahlen eintragen.",
         fundstelle: FUNDSTELLE.ruecklage,
         jahr: e.jahr,
         plan: planJe.get(wohnungId) ?? null,
@@ -253,6 +270,18 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
       ...t.ort,
       titel: t.titel,
       text: "Eine Tilgung ist als steuerrelevant markiert und steht unter „Sonstige Werbungskosten“ – Tilgung ist keine Werbungskost; bitte den Haken prüfen.",
+      fundstelle: null,
+    });
+  }
+  // Regel 7
+  for (const g of e.grundsteuer ?? []) {
+    if (g.gebuchtCent === g.erfasstCent || g.gebuchtCent === g.anteiligCent) continue;
+    punkte.push({
+      art: "grundsteuerAbweichung",
+      wohnungId: g.wohnungId,
+      wohnobjektId: null,
+      titel: titelWohnung.get(g.wohnungId) ?? "",
+      text: `${euroText(g.gebuchtCent)} gebucht, ${euroText(g.erfasstCent)} erfasst – fehlen Raten? Gezählt werden die Buchungen; bitte die Grundsteuer-Buchungen der Einheit prüfen.`,
       fundstelle: null,
     });
   }
