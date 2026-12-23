@@ -8,6 +8,9 @@
 //   bei Rückständen, deren Mietverhältnis geprüft wurde, zusätzlich „ausgeglichen“.
 // - Wochenübersicht (montags ab 7 Uhr, einmal je Woche): danach, aus den aktiven Hinweisen (`woche.ts`).
 // Alles für eine Person in einer Transaktion unter einer Sperre je Person (Lauf im Worker und „Jetzt prüfen“).
+// - Ohne Versand (`k.ohneVersand`: Seitenaufruf, „Jetzt prüfen“): Neues entsteht als zugestellt (`gesendetAm`), der
+//   Worker sendet dafür nichts nach. Dringender wird ein Hinweis nur als neuer Schlüssel (Nebenkosten-Stufe 90/30/7,
+//   „ausgeglichen“); entsteht der im Worker, geht er wie bisher hinaus.
 
 import type { Prisma } from "@/generated/prisma/client";
 import type { Anlass } from "@/lib/erinnerungen/anlaesse";
@@ -64,6 +67,8 @@ export async function gleicheAb(k: Kontext): Promise<AbgleichErgebnis> {
         neu.push({ nutzerId, schluessel: `ausgeglichen:${e.schluessel}`, anlass: "ausgeglichen", bezugId: e.bezugId, datum: k.heute });
       }
     }
+    // ohne Versand Entstandenes gilt als zugestellt (Paket „nachzug2“); eine spätere Stufe ist ein neuer Hinweis
+    if (k.ohneVersand) for (const h of neu) h.gesendetAm = k.jetzt;
     const angelegt = neu.length > 0 ? (await tx.erinnerung.createMany({ data: neu, skipDuplicates: true })).count : 0;
     const woche = await wochenuebersicht(tx, k);
     return { neu: angelegt + woche, zurueckgezogen: weg.length };

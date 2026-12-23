@@ -54,7 +54,10 @@ export const Erinnerungen: HilfeAbschnitt = {
         der installierten App (siehe „Als App installieren“). Zwischen 21 und 7 Uhr
         (Ruhezeit, einstellbar) kommt nichts; danach gebündelt, etwa „3 neue Hinweise“. Die Texte sind neutral („Ein
         Mietverhältnis ist im Rückstand“) und nennen weder Mieter noch Beträge, weil sie über den Push-Dienst des
-        Browser-Herstellers laufen und auf dem Sperrbildschirm stehen; Einzelheiten stehen in der App. Wer es anders
+        Browser-Herstellers laufen und auf dem Sperrbildschirm stehen; Einzelheiten stehen in der App. Hinweise, die
+        beim Öffnen von „Was steht an“ oder mit „Jetzt prüfen“ entstehen, sehen Sie gerade selbst – dafür kommt keine
+        Mitteilung mehr nach. Wird ein Hinweis später dringender (etwa die Nebenkostenfrist 30 statt 90 Tage vorher),
+        kommt dafür wie gewohnt eine Mitteilung. Wer es anders
         möchte, schaltet für sich „Mitteilungen mit Einzelheiten“ ein. Administratoren können Mitteilungen am Gerät für
         die ganze Installation abschalten.
       </p>

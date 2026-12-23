@@ -32,6 +32,12 @@ export interface Kontext {
   jetzt: Date;
   einstellungen: ErinnerungsEinstellungen;
   lauf: LaufZwischenspeicher;
+  /**
+   * Paket „nachzug2“: Abgleich ohne Versand (Aufruf von „Was steht an“/Glocke, „Jetzt prüfen“, Beispieldaten). Was
+   * dabei neu entsteht, sieht die Person gerade selbst – es gilt als zugestellt (`gesendetAm` = `jetzt`), der Lauf im
+   * Worker schickt dafür keine Mitteilung mehr.
+   */
+  ohneVersand?: boolean;
 }
 
 export interface AnlassErgebnis {

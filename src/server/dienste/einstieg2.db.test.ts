@@ -114,7 +114,8 @@ describe.skipIf(!hatTestDatenbank)("Paket „einstieg2“ (Datenbank)", () => {
     expect(await aktualisiereMeineErinnerungenVorgemerkt(n.editor.sitzung)).toBe(true);
     const liste = await listeMeineErinnerungen(n.editor.sitzung);
     expect(liste.some((h) => h.anlass === "aufgabe")).toBe(true);
-    expect(await db.erinnerung.count({ where: { nutzerId: n.editor.id, gesendetAm: { not: null } } })).toBe(0);
+    // Paket „nachzug2“: ohne Mitteilung entstanden, gilt als zugestellt (der Worker sendet nichts nach)
+    expect(await db.erinnerung.count({ where: { nutzerId: n.editor.id, gesendetAm: null } })).toBe(0);
     // zweiter Aufruf: nichts mehr (den Rest macht der Lauf im Worker; Paket „nachzug“: Merker ist gelöscht)
     await db.aufgabe.create({ data: { wohnungId: w.id, titel: "Dachrinne", faelligAm: plusTage(heute(), -1) } });
     expect(await aktualisiereMeineErinnerungenVorgemerkt(n.editor.sitzung)).toBe(false);

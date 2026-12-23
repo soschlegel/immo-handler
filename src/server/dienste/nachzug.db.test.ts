@@ -63,7 +63,8 @@ describe.skipIf(!hatTestDatenbank)("Paket „nachzug“: Hinweise nach neuer Zuo
     const liste = await listeMeineErinnerungen(paula());
     expect(liste.filter((h) => h.anlass === "aufgabe").map((h) => h.titel).join(" ")).toMatch(/Rauchmelder prüfen/);
     expect(await zaehleMeineErinnerungen(paula())).toBe(liste.filter((h) => !h.gelesen).length);
-    expect(await db.erinnerung.count({ where: { nutzerId: u.id, gesendetAm: { not: null } } })).toBe(0);
+    // Paket „nachzug2“: ohne Mitteilung entstanden, gilt als zugestellt (der Worker sendet nichts nach)
+    expect(await db.erinnerung.count({ where: { nutzerId: u.id, gesendetAm: null } })).toBe(0);
     expect(await merker(u.id)).toBeNull();
     expect(await bestimme(paula())).toBe(false);
   });

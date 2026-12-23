@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (nachzug2)
+
+### Geändert
+
+- **Keine nachträgliche Mitteilung für schon Gesehenes** (Entscheidung des Eigentümers „Keine Mitteilung mehr“): Hinweise, die beim Aufruf von „Was steht an“ bzw. der Glocke (Merker „Hinweise neu bestimmen“) oder mit „Jetzt prüfen“ entstehen, gelten als zugestellt (`gesendetAm` beim Anlegen, auch für „ausgeglichen“ und die Wochenübersicht); der nächste Lauf des Workers schickt dafür keine Mitteilung mehr aufs Gerät. Eine Stelle: `gleicheAb` mit `ohneVersand` (`src/server/erinnerungen/abgleich.ts`). Was im Worker entsteht, geht wie bisher hinaus – auch eine spätere, dringendere Stufe (Nebenkostenfrist 90 → 30 → 7 Tage ist je Stufe ein neuer Hinweis). Keine Migration.
+- **Nebenkostenabrechnung je Art der Einheit:** Die Aufstellung nennt die Mietsache nach ihrer Art – „Wohnfläche Ihres Hauses“, „Miteigentumsanteil des Hauses“, „Anteil des Stellplatzes laut Jahresabrechnung“, „CO2-Kosten Ihres Hauses“; beim Stellplatz „Wohnfläche der Mietsache“. Für Wohnungen bleibt der Wortlaut gleich. Eine Stelle für das Wort je Art und Fall: `mietsacheWort` (`src/lib/nutzung.ts`), genutzt auch von `mietsacheText` (Zahlungserinnerung, Mahnung, Kaution) und dem Schreiben zur Nebenkostenabrechnung (beide doppelten Tabellen entfallen). Mustertext der Nebenkostenabrechnung 1.2 (Fußzeile). Erinnerung, Mahnung, Kaution, Übergabe und Exposé nannten die Art schon richtig (unverändert, Vorlagen-Versionen bleiben); der Mietvertrag bleibt unverändert.
+- **Dateinamen der Jahresmappe:** Exporte heißen `Jahresmappe_2025_steuerlich_….zip` bzw. `.pdf` statt `Belege_2025_…`; Adresse `/belege`, Feld- und Werkzeugnamen bleiben.
+- **Datenschutz und Impressum:** „Einheit“ bzw. „Ihre Mietsache“/„die gemietete Einheit“ statt „Wohnung“, wo der Oberbegriff gemeint ist (Datenschutz: vier Stellen, Impressum: „Verwaltung von Einheiten (Wohnungen, Häuser, Stellplätze) und Mietverhältnissen“); inhaltlich unverändert. Rechtstexte Fassung 16.
+
 ## 0.2.66 – 23.12.2026
 
 ### Geändert

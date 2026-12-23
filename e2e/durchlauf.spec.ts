@@ -464,7 +464,7 @@ test("Belege nach Jahr: Mappe des Hauses öffnen, Jahr wählen, Summe sehen, Sic
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Als ZIP herunterladen" }).click();
   const datei = await download;
-  expect(datei.suggestedFilename()).toMatch(/^Belege_2025_steuerlich_.+\.zip$/);
+  expect(datei.suggestedFilename()).toMatch(/^Jahresmappe_2025_steuerlich_.+\.zip$/);
   const { readFile } = await import("node:fs/promises");
   expect((await readFile(await datei.path())).subarray(0, 2).toString()).toBe("PK");
 });

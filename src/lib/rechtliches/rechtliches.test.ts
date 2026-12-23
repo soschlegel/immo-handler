@@ -155,3 +155,15 @@ describe("Art des KI-Endpunkts", () => {
     expect(RECHTLICHES_FASSUNG).toMatch(/^\d{2}\.\d{2}\.\d{4}, Fassung \d+$/);
   });
 });
+
+describe("Paket „nachzug2“: Oberbegriff „Einheit“ statt „Wohnung“", () => {
+  it("Datenschutz nennt Einheiten bzw. die Mietsache, „Wohnung“ nur als Beispiel einer Art", () => {
+    const t = ds({ betreiber });
+    expect(t).toContain("seine Einheiten (Wohnungen, Häuser, Stellplätze), Mietverhältnisse");
+    expect(t).toContain("Wohnobjekte und Einheiten (Lage,");
+    expect(t).toContain("zum Zustand der gemieteten Einheit bei Übergabe");
+    expect(t).toContain("wenn Ihre Mietsache zu ihren Objekten gehört");
+    expect(t.replace("(Wohnungen, Häuser, Stellplätze)", "")).not.toMatch(/Wohnung(en)?\b/);
+    expect(RECHTLICHES_FASSUNG).toBe("23.12.2026, Fassung 16");
+  });
+});

@@ -70,7 +70,8 @@ export const Belege: HilfeAbschnitt = {
       <p>
         <strong>Als ZIP herunterladen</strong> liefert die Dateien der aktuellen Auswahl in Ordnern je Art (Dateinamen
         „Datum_Titel“), dazu <em>Uebersicht.pdf</em> und <em>Uebersicht.csv</em> (für Excel oder LibreOffice); die
-        gewählte Sicht steht im Dateinamen und auf dem Deckblatt.{" "}
+        gewählte Sicht steht im Dateinamen (etwa <em>Jahresmappe_2025_steuerlich_gesamt.zip</em>) und auf dem
+        Deckblatt.{" "}
         <strong>Als PDF herunterladen</strong> setzt alles in ein Sammel-PDF: Deckblatt und Übersicht mit Seitenangaben,
         danach die Belege; Bilder werden als Seiten eingefügt. Was sich nicht einfügen lässt (z. B. Textdateien oder
         verschlüsselte PDFs), steht in der Übersicht mit „nicht im PDF enthalten, siehe ZIP“. Sehr große Auswahlen

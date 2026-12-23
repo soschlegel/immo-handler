@@ -4,6 +4,7 @@
 
 import { formatiereDatum } from "@/lib/datum";
 import { namenListe } from "@/lib/nebenkosten/schreiben";
+import { mietsacheWort } from "@/lib/nutzung";
 import { anschriftZeilen, type Anschrift } from "./empfaenger";
 
 export interface BriefVermieter {
@@ -49,11 +50,9 @@ export interface Brief {
   fusszeile: string;
 }
 
-const ART: Record<Mietsache["art"], string> = { WOHNUNG: "die Wohnung", HAUS: "das Haus", STELLPLATZ: "den Stellplatz" };
-
-/** „die Wohnung „WE 3““ */
+/** „die Wohnung „WE 3““, „das Haus „…““, „den Stellplatz „…““ (Wort je Art aus `mietsacheWort`) */
 export function mietsacheText(m: Mietsache): string {
-  return `${ART[m.art]} „${m.bezeichnung}“`;
+  return `${mietsacheWort(m.art, "akkusativ")} „${m.bezeichnung}“`;
 }
 
 export function adresseText(m: Mietsache): string {
