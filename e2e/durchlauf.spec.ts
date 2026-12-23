@@ -1357,11 +1357,15 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
   const ablegen = page.getByRole("dialog", { name: "Dateien in den Eingang legen" });
   await ablegen.locator('input[type="file"]').setInputFiles(datei(`quittung-${lauf}.txt`));
   await ablegen.getByRole("button", { name: "In den Eingang legen" }).click();
-  // erst wenn der Ablage-Dialog zu ist: sonst kann das Neuladen der Liste den gerade geöffneten Buchungsdialog wieder schließen
+  // Das Formular lädt die Seite neu; erst danach ist der Ablage-Dialog weg
   await expect(ablegen).toBeHidden();
   const eintrag = page.getByRole("listitem").filter({ hasText: `quittung-${lauf}.txt` });
-  await eintrag.getByRole("button", { name: "Als Beleg buchen" }).click();
   dialog = page.getByRole("dialog", { name: "Als Beleg buchen" });
+  // Die Seite wurde nach dem Ablegen neu geladen: Der Knopf wirkt erst, wenn sein Handler hydriert ist.
+  await expect(async () => {
+    await eintrag.getByRole("button", { name: "Als Beleg buchen" }).click();
+    await expect(dialog).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
   await feld(dialog, "Ort").selectOption(`wohnung:${wohnungId}`);
   await buchungAusgabe(dialog, `Baumarkt ${lauf}`, "23,90");
   await dialog.getByRole("button", { name: "Buchen", exact: true }).click();
