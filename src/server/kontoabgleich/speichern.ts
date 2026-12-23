@@ -5,7 +5,7 @@
 import type { Vorschlag, Ziel } from "@/lib/kontoabgleich/typen";
 
 const ZAHLEN: (keyof Ziel)[] = ["zinsCent", "tilgungCent", "saldoCent", "ruecklageCent", "hausgeldCent", "jahr", "monat", "mieteCent", "nachzahlungCent", "kategorie"];
-const IDS: (keyof Ziel)[] = ["mietverhaeltnisId", "darlehenId", "wohnungId", "wohnobjektId", "abrechnungId"];
+const IDS: (keyof Ziel)[] = ["mietverhaeltnisId", "darlehenId", "wohnungId", "wohnobjektId", "abrechnungId", "kautionsbewegungId"];
 
 export function gekuerzterVorschlag(v: Vorschlag): Vorschlag {
   const ziel: Ziel = {};

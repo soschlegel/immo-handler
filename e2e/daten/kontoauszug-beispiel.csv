@@ -8,6 +8,7 @@ Buchungsdatum;Wertstellungsdatum;Empfaenger;Verwendungszweck;Buchungstext;Betrag
 20.11.2026;20.11.2026;Paul Zahler;Musterstr. 5 Whg 1;;660,00;DE02200505501015871393;;Nebenkosten;DE02500105170137075030;;;;;Wohnen;;false;20.11.2026
 16.11.2026;16.11.2026;Stadtkasse Musterstadt;22/123/45678/Grundsteuer Rate 2026;;-78,10;DE02370502990000684712;;Grundsteuer (Eigengenutzte);DE02500105170137075030;;;;;Wohnen;;false;16.11.2026
 15.11.2026;15.11.2026;Hausverwaltung Nordlicht GmbH;33.40000001-11.26 Hausgeld 240,00 Ruecklage 70,00 2 TEILBETRAEGE;;-310,00;DE02100500000054540402;;Wohnen;DE02500105170137075030;;;;;Wohnen;;false;15.11.2026
+06.11.2026;06.11.2026;Musterbank AG;Kaution Lena Probst Weiterleitung Kautionskonto;;-192,00;DE02200505501015871393;;Wohnen;DE02500105170137075030;;;;;Wohnen;;false;06.11.2026
 05.11.2026;05.11.2026;Lena Probst;Kaution Lindenallee 12 WE 3;;192,00;;;Sonstige Einnahmen;DE02500105170137075030;;;;;Sonstige Einnahmen;;false;05.11.2026
 03.11.2026;03.11.2026;Hausverwaltung Nordlicht GmbH;33.40000001-Sonderumlage - Fassade Sonderumlage;;-1250,00;DE02100500000054540402;;Renovierung & Reparaturen;DE02500105170137075030;;;;;Wohnen;;false;03.11.2026
 11.08.2026;11.08.2026;Hausverwaltung Nordlicht GmbH;33.40000001-WEG Abrechnung 2025 Abrechnungsergebnis;;84,20;DE02100500000054540402;;Sonstige Einnahmen;DE02500105170137075030;;;;;Sonstige Einnahmen;;false;11.08.2026

@@ -13,6 +13,7 @@ import {
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
+import { Klapptext } from "@/components/ui/klapptext";
 import { Meldung } from "@/components/ui/meldung";
 import { cn } from "@/lib/cn";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
@@ -226,14 +227,17 @@ export function KautionBereich({
           {[...k.bewegungen].reverse().map((b) => {
             const mindert = b.art === "EINBEHALT" || b.art === "RUECKZAHLUNG";
             return (
-              <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-bewegung={b.art}>
-                <span className="min-w-0">
-                  <span className="text-gedaempft tabular-nums">{formatiereDatum(b.datum)}</span> · {BEWEGUNG_TEXT[b.art]}
-                  {b.grund && ` – ${GRUND_TEXT[b.grund]}`}
-                  {b.text && <span className="text-gedaempft"> · {b.text}</span>}
-                  {b.buchungId && <span className="text-gedaempft"> · gebucht</span>}
-                </span>
-                <span className="flex items-center gap-1">
+              <li key={b.id} className="flex items-start justify-between gap-3 px-4 py-2.5" data-bewegung={b.art}>
+                {/* Paket „konto“: langer Text als Klapptext unter der Zeile, Betrag und Knöpfe bleiben rechts oben */}
+                <div className="min-w-0 flex-1 pt-1.5">
+                  <p>
+                    <span className="text-gedaempft tabular-nums">{formatiereDatum(b.datum)}</span> · {BEWEGUNG_TEXT[b.art]}
+                    {b.grund && ` – ${GRUND_TEXT[b.grund]}`}
+                    {b.buchungId && <span className="text-gedaempft"> · gebucht</span>}
+                  </p>
+                  {b.text && <Klapptext text={b.text} className="text-xs text-gedaempft" />}
+                </div>
+                <span className="flex shrink-0 items-center gap-1">
                   <span className={cn("tabular-nums", mindert && "text-gedaempft")}>{euroText(mindert ? -b.betragCent : b.betragCent)}</span>
                   {schreiben && (
                     <FormularDialog

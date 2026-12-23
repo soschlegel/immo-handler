@@ -239,4 +239,25 @@ describe.skipIf(!hatTestDatenbank)("Paket „konto“ (Datenbank)", () => {
     const e3 = await importiereKontoauszug(editor, { dateiname: "x.csv", inhalt: new TextEncoder().encode("Tag;Text;Summe\n02.12.2026;Habenzins;1,00\n") });
     expect(e3.art).toBe("ok");
   });
+
+  it("Kaution: Eingang bekannter IBAN mit offener Rate → Kautionsbewegung (keine Buchung), zurücknehmen löscht sie; Weiterleitung nie gebucht", async () => {
+    const b = await bestand();
+    await db.mietverhaeltnis.update({ where: { id: b.mvA.id }, data: { kautionCent: 255000 } });
+    const e = await importiere(
+      editor,
+      zeile("05.12.2026", "Erika Beispiel", "Kaution 1. Rate", "850,00", IBAN_MIETER),
+      zeile("06.12.2026", "Max Inhaber", "Kaution Beispiel Weiterleitung", "-850,00", IBAN_FREMD),
+    );
+    expect(e.zahlen).toMatchObject({ gebucht: 1, pruefung: 1 });
+    expect(await db.buchung.count()).toBe(0);
+    const bew = await db.kautionsbewegung.findMany({ where: { mietverhaeltnisId: b.mvA.id } });
+    expect(bew.map((x) => [x.art, x.betragCent])).toEqual([["EINZAHLUNG", 85000]]);
+    const [weiter] = await listeKontoVorschlaege(editor);
+    expect(weiter.vorschlag.art).toBe("KAUTION_WEITERLEITUNG");
+    await expect(bestaetigeKontoVorschlag(editor, weiter.id, {})).rejects.toBeInstanceOf(RegelFehler);
+    const imp = await holeKontoimport(editor, e.importId);
+    await nimmKontoumsatzZurueck(editor, imp.automatisch[0].id);
+    expect(await db.kautionsbewegung.count({ where: { mietverhaeltnisId: b.mvA.id } })).toBe(0);
+    expect(await db.auditLog.count({ where: { objektArt: "Kautionsbewegung", aktion: "loeschen" } })).toBe(1);
+  });
 });

@@ -25,6 +25,8 @@ export interface KontextMietverhaeltnis extends Laufzeit {
   ibans: { hash: string; gueltigBis: Date | null }[];
   /** Mieternamen (Normalform `nameNormal`) – nur zum Vorschlagen, nie für sichere Treffer */
   mieterNamen: string[];
+  /** Kaution (Paket „kaution“): passende Beträge einer Einzahlung und Guthaben; fehlt = keine Angaben geladen */
+  kaution?: { passend: number[]; guthabenCent: number };
 }
 
 export interface KontextDarlehen {
@@ -78,6 +80,7 @@ export const VORSCHLAG_ARTEN = [
   "WEG_ERGEBNIS",
   "GRUNDSTEUER",
   "KAUTION",
+  "KAUTION_WEITERLEITUNG",
   "OHNE_BEZUG",
   "BUCHUNG",
   "UNBEKANNT",
@@ -94,6 +97,7 @@ export const VORSCHLAG_ART_TEXT: Record<VorschlagArt, string> = {
   WEG_ERGEBNIS: "Abrechnungsergebnis der Hausverwaltung",
   GRUNDSTEUER: "Grundsteuer",
   KAUTION: "Kaution",
+  KAUTION_WEITERLEITUNG: "Weiterleitung auf das Kautionskonto",
   OHNE_BEZUG: "Ohne Bezug zur Vermietung",
   BUCHUNG: "Buchung",
   UNBEKANNT: "Unbekannt",
@@ -124,6 +128,8 @@ export interface Ziel {
   nachzahlungCent?: number;
   /** freie Buchung: Kategorie */
   kategorie?: BuchungsKategorie;
+  /** Kaution: erfasste Kautionsbewegung (nach dem Buchen; für das Zurücknehmen) */
+  kautionsbewegungId?: string;
 }
 
 /** Begründung als fester Code mit Zahlen (Texte: `grundText`). */
@@ -164,6 +170,10 @@ export type GrundCode =
   | "grundsteuer_unbekannt"
   | "grundsteuer_fehlt"
   | "kaution"
+  | "kaution_passt"
+  | "kaution_weicht_ab"
+  | "kaution_rueckzahlung"
+  | "kaution_weiterleitung"
   | "bankzins"
   | "kein_treffer"
   | "vorhandene_buchung"

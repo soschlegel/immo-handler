@@ -6,7 +6,7 @@
 // Buchungsbeschreibung auf- und zuklappen (390 px), Kandidat aus Exposé mit Vorschlag und Vergleichsmiete, Einladungslink für den Mieter, Anmeldung als
 // Mieter und Mieteransicht, Erinnerungen (Glocke, „Was steht an“, gelesen, Gerät mit nachgestelltem Abonnement, erledigte
 // Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise), Kontoabgleich (CSV hochladen,
-// Vorschlag bestätigen und merken, Regel „nicht buchen“, zweiter Import ohne Doppelbuchung, Zurücknehmen).
+// Vorschlag bestätigen und merken, Regel „nicht buchen“, zweiter Import ohne Doppelbuchung, Zurücknehmen, Kautions-Eingang).
 // Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise), Kaution in Raten mit
 // Abrechnung beim Auszug, Zahlungserinnerung und Mahnung mit Verlauf, Zählerstand mit Foto (Paket „kaution“).
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
@@ -1378,7 +1378,7 @@ function laufIban(): string {
   return `DE${String(pruef).padStart(2, "0")}${bban}`;
 }
 
-test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen mit Regel, zweiter Import ohne Doppelbuchung, automatische Buchung zurücknehmen", async ({ page }) => {
+test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen mit Regel, zweiter Import ohne Doppelbuchung, automatische Buchung zurücknehmen, Kautions-Eingang erfassen", async ({ page }) => {
   await alsAdmin(page);
   const jetzt = new Date();
   const z2 = (n: number) => String(n).padStart(2, "0");
@@ -1444,8 +1444,13 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
 
   // 3. Nächster Monat: gemerkte IBAN und Warmmiete → sicher gebucht; Kontoführung per Regel übergangen
   await einlesen(
-    datei(`konto-${lauf}-2.csv`, zeile(monat, mieter, "Miete + Nebenkosten", "600,00", iban), zeile(monat, "Testbank", `Kontofuehrung ${lauf}`, "-4,90")),
-    "2 Zeilen: 1 gebucht, 0 schon bekannt, 0 zur Prüfung, 1 übergangen",
+    datei(
+      `konto-${lauf}-2.csv`,
+      zeile(monat, mieter, "Miete + Nebenkosten", "600,00", iban),
+      zeile(monat, "Testbank", `Kontofuehrung ${lauf}`, "-4,90"),
+      zeile(monat, mieter, `Kaution ${lauf}`, "250,00", iban),
+    ),
+    "3 Zeilen: 1 gebucht, 0 schon bekannt, 1 zur Prüfung, 1 übergangen",
   );
   const auto = page.locator("[data-automatisch]");
   await expect(auto).toHaveCount(1);
@@ -1460,6 +1465,20 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
   await expect(auto).toHaveCount(0);
   await page.goto(`/kontoabgleich?import=${importPfad.split("/").pop()}`);
   await expect(page.locator("[data-umsatz]").filter({ hasText: "Automatische Buchung zurückgenommen." })).toHaveCount(1);
+
+  // 5. Kautions-Eingang (ohne vereinbarte Kaution nur Vorschlag): als Kautionsbewegung erfassen, keine Buchung
+  const kaution = page.locator("[data-umsatz]").filter({ hasText: `Kaution ${lauf}` });
+  await expect(kaution.getByText("Kaution", { exact: true })).toBeVisible();
+  const mvLink = kaution.getByRole("link", { name: new RegExp(mieter) });
+  const mvPfad = await mvLink.getAttribute("href");
+  await kaution.getByRole("button", { name: "Buchen", exact: true }).click();
+  dialog = page.getByRole("dialog", { name: "Kaution buchen" });
+  await expect(dialog.getByText(/Einzahlung der Kaution am Mietverhältnis/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(kaution).toHaveCount(0);
+  await page.goto(mvPfad!);
+  await expect(page.locator('[data-bewegung="EINZAHLUNG"]').filter({ hasText: "Einzahlung laut Kontoauszug" })).toHaveCount(1);
 });
 
 test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung und Mahnung mit Verlauf, nach Zahlung erledigt; Auszug: Kaution abrechnen mit Einbehalt, PDF, Rückzahlung; Zählerstand mit Foto", async ({ page }) => {

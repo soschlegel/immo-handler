@@ -831,6 +831,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "erinnerungen.ts:speichereErinnerungsEinstellungen": "eigene Einstellungen, ohne Ort",
   "erinnerungen-geraete.ts:meldeGeraetAn": "eigenes Gerät, ohne Ort",
   "erinnerungen-geraete.ts:sendeProbemitteilung": "an die eigenen Geräte, fester neutraler Text",
+  "kaution.ts:erfasseKautionszahlungInTx": "Transaktionshilfe von erfasseKautionszahlung und dem Kontoabgleich (beide prüfen vorher den Ort)",
+  "kaution.ts:loescheKautionsbewegungInTx": "Transaktionshilfe von loescheKautionsbewegung und dem Zurücknehmen im Kontoabgleich (beide prüfen vorher)",
   "mietkonto-schreiben.ts:bucheMietzahlungInTx": "Transaktionshilfe von erfasseMietzahlung und dem Kontoabgleich (beide prüfen vorher den Ort)",
   "kontoabgleich-zuordnungen.ts:legeKontoRegelAn": "eigene Regel ohne Ort (gilt nur für die eigenen Importe)",
   "kontoabgleich-pruefliste.ts:bestaetigeKontoVorschlaege": "ruft bestaetigeKontoVorschlag je Umsatz (oben mit fremden Daten geprüft) und meldet Fehler je Id",

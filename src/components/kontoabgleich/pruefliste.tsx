@@ -35,6 +35,7 @@ export function buchbar(v: Vorschlag): boolean {
   switch (v.art) {
     case "MIETE":
     case "NK_ABRECHNUNG":
+    case "KAUTION":
       return !!z.mietverhaeltnisId;
     case "MIETE_MIT_NACHZAHLUNG":
       return !!z.mietverhaeltnisId && z.mieteCent !== undefined && z.nachzahlungCent !== undefined;
@@ -52,7 +53,7 @@ export function buchbar(v: Vorschlag): boolean {
   }
 }
 
-const REIHENFOLGE: VorschlagArt[] = ["MIETE", "MIETE_MIT_NACHZAHLUNG", "NK_ABRECHNUNG", "DARLEHEN", "HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "KAUTION", "BUCHUNG", "OHNE_BEZUG", "UNBEKANNT"];
+const REIHENFOLGE: VorschlagArt[] = ["MIETE", "MIETE_MIT_NACHZAHLUNG", "NK_ABRECHNUNG", "DARLEHEN", "HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "KAUTION", "KAUTION_WEITERLEITUNG", "BUCHUNG", "OHNE_BEZUG", "UNBEKANNT"];
 
 function zahlen(v: Vorschlag): string[] {
   const z = v.ziel;
@@ -98,7 +99,7 @@ function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswa
       {u.verwendungszweck && <Klapptext text={u.verwendungszweck} className="mt-1 text-sm text-gedaempft" />}
       <div className="mt-3 rounded-lg bg-flaeche-2 px-3 py-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <Abzeichen ton={v.art === "UNBEKANNT" || v.art === "OHNE_BEZUG" ? "neutral" : v.art === "KAUTION" ? "warnung" : "akzent"}>{VORSCHLAG_ART_TEXT[v.art]}</Abzeichen>
+          <Abzeichen ton={v.art === "UNBEKANNT" || v.art === "OHNE_BEZUG" || v.art === "KAUTION_WEITERLEITUNG" ? "neutral" : v.art === "KAUTION" ? "warnung" : "akzent"}>{VORSCHLAG_ART_TEXT[v.art]}</Abzeichen>
           <ZielZeile ziele={u.ziele} />
         </div>
         {zahlen(v).length > 0 && <p className="mt-1 tabular-nums">{zahlen(v).join(" · ")}</p>}
@@ -144,7 +145,13 @@ function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswa
               knopf="Buchen"
               knopfVariante={u.ziele.vorhandene.length > 0 ? "sekundaer" : "primaer"}
               titel={`${VORSCHLAG_ART_TEXT[v.art]} buchen`}
-              beschreibung={u.ziele.vorhandene.length > 0 ? "Achtung: Es gibt schon eine passende Buchung – Buchen legt eine weitere an." : "Bucht den Umsatz wie vorgeschlagen."}
+              beschreibung={
+                v.art === "KAUTION"
+                  ? `Erfasst eine ${u.betragCent > 0 ? "Einzahlung" : "Rückzahlung"} der Kaution am Mietverhältnis (keine Buchung, kein Mietkonto).`
+                  : u.ziele.vorhandene.length > 0
+                    ? "Achtung: Es gibt schon eine passende Buchung – Buchen legt eine weitere an."
+                    : "Bucht den Umsatz wie vorgeschlagen."
+              }
               aktion={bucheAktion}
               felder={[MERKEN_FELD]}
               werte={{ merken: "ja" }}
@@ -152,7 +159,7 @@ function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswa
               absenden="Buchen"
             />
           )}
-          {v.art !== "KAUTION" && (
+          {v.art !== "KAUTION_WEITERLEITUNG" && (
             <FormularDialog
               knopf="Andere Zuordnung wählen"
               titel="Andere Zuordnung wählen"

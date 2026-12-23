@@ -37,7 +37,8 @@ async function datenFuer(tx: Tx, v: Vorschlag, u: MerkUmsatz): Promise<Daten | n
   switch (v.art) {
     case "MIETE":
     case "MIETE_MIT_NACHZAHLUNG":
-    case "NK_ABRECHNUNG": {
+    case "NK_ABRECHNUNG":
+    case "KAUTION": {
       if (!z.mietverhaeltnisId || !u.ibanHash) return null;
       const mv = await tx.mietverhaeltnis.findUnique({ where: { id: z.mietverhaeltnisId }, select: { wohnungId: true, ende: true } });
       if (!mv) return null;

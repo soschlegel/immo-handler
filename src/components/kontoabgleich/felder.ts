@@ -22,10 +22,11 @@ export const ARTEN_ANDERS: AuswahlOption[] = [
   { wert: "SONDERUMLAGE", text: "Sonderumlage" },
   { wert: "WEG_ERGEBNIS", text: "Abrechnungsergebnis der Hausverwaltung" },
   { wert: "GRUNDSTEUER", text: "Grundsteuer" },
+  { wert: "KAUTION", text: "Kaution (Einzahlung bzw. Rückzahlung, keine Buchung)" },
   { wert: "BUCHUNG", text: "Andere Buchung (Kategorie wählen)" },
 ];
 
-const MIT_MV = ["MIETE", "MIETE_MIT_NACHZAHLUNG", "NK_ABRECHNUNG"];
+const MIT_MV = ["MIETE", "MIETE_MIT_NACHZAHLUNG", "NK_ABRECHNUNG", "KAUTION"];
 const MIT_ORT = ["HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "BUCHUNG"];
 
 export function andereZuordnungFelder(o: { mvs: AuswahlOption[]; darlehen: AuswahlOption[]; orte: AuswahlOption[]; art: string }): FeldDefinition[] {

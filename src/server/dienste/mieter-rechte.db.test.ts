@@ -764,6 +764,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "vertraege.ts:leseVertragsFilter": "reine Eingabeprüfung",
   "zaehlerstaende.ts:sperreZaehler": "Transaktionshilfe",
   "zugang.ts:schreibeZugang": "Transaktionshilfe von setzeZugang und ladeEin (nur ADMIN, geprüft)",
+  "kaution.ts:erfasseKautionszahlungInTx": "Transaktionshilfe von erfasseKautionszahlung und dem Kontoabgleich (beide prüfen vorher den Ort)",
+  "kaution.ts:loescheKautionsbewegungInTx": "Transaktionshilfe von loescheKautionsbewegung und dem Zurücknehmen im Kontoabgleich (beide prüfen vorher)",
   "mietkonto-schreiben.ts:bucheMietzahlungInTx": "Transaktionshilfe von erfasseMietzahlung und dem Kontoabgleich (beide prüfen vorher)",
 };
 

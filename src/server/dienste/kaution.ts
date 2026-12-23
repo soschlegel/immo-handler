@@ -303,9 +303,17 @@ export interface KautionszahlungEingabe {
  */
 export async function erfasseKautionszahlung(akteur: Akteur, e: KautionszahlungEingabe) {
   verlangeSchreiben(akteur);
+  await verlangeOrt(akteur, { mietverhaeltnisId: e.mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
+  return db.$transaction((tx) => erfasseKautionszahlungInTx(tx, akteur, e));
+}
+
+/**
+ * Wie `erfasseKautionszahlung` in der Transaktion des Aufrufers (Paket „konto“: Kontoumsatz und Bewegung in einem
+ * Schritt). Rechte und Ort prüft der Aufrufer vorher.
+ */
+export async function erfasseKautionszahlungInTx(tx: Tx, akteur: Akteur, e: KautionszahlungEingabe) {
   if (!Number.isInteger(e.betragCent) || e.betragCent <= 0) throw new EingabeFehler({ betrag: "Der Betrag muss größer als 0 sein." });
   if (!(e.datum instanceof Date) || Number.isNaN(e.datum.getTime())) throw new EingabeFehler({ datum: "Bitte das Datum angeben." });
-  await verlangeOrt(akteur, { mietverhaeltnisId: e.mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
   const d: BewegungDaten = {
     datum: new Date(Date.UTC(e.datum.getUTCFullYear(), e.datum.getUTCMonth(), e.datum.getUTCDate())),
     art: e.richtung === "EINGANG" ? "EINZAHLUNG" : "RUECKZAHLUNG",
@@ -314,11 +322,9 @@ export async function erfasseKautionszahlung(akteur: Akteur, e: KautionszahlungE
     text: e.text?.trim().slice(0, 500) || null,
     buchungAnlegen: false,
   };
-  return db.$transaction(async (tx) => {
-    const mv = await ladeMvImBestand(tx, e.mietverhaeltnisId);
-    await sperreMv(tx, e.mietverhaeltnisId);
-    return legeBewegungAnInTx(tx, akteur, mv, d, e.quelle ?? "kautionszahlung");
-  });
+  const mv = await ladeMvImBestand(tx, e.mietverhaeltnisId);
+  await sperreMv(tx, e.mietverhaeltnisId);
+  return legeBewegungAnInTx(tx, akteur, mv, d, e.quelle ?? "kautionszahlung");
 }
 
 export const bewegungAendernSchema = z.object({
@@ -357,17 +363,25 @@ export async function loescheKautionsbewegung(akteur: Akteur, id: string) {
   const alt = await db.kautionsbewegung.findUnique({ where: { id }, select: { mietverhaeltnisId: true } });
   if (!alt) throw new NichtGefundenFehler(BEWEGUNG_UNBEKANNT);
   await verlangeOrt(akteur, { mietverhaeltnisId: alt.mietverhaeltnisId }, "aendern", BEWEGUNG_UNBEKANNT);
-  return db.$transaction(async (tx) => {
-    await sperreMv(tx, alt.mietverhaeltnisId);
-    const b = await tx.kautionsbewegung.findUnique({ where: { id }, select: { art: true, betragCent: true, buchungId: true, datum: true } });
-    if (!b) throw new NichtGefundenFehler(BEWEGUNG_UNBEKANNT);
-    if (!MINDERT.includes(b.art) && (await guthaben(tx, alt.mietverhaeltnisId)) - b.betragCent < 0) {
-      throw new RegelFehler("Ohne diese Bewegung würden Einbehalte und Rückzahlungen das Guthaben übersteigen. Bitte zuerst diese entfernen.");
-    }
-    await tx.kautionsbewegung.delete({ where: { id } });
-    await auditEintrag(tx, akteur, "loeschen", "Kautionsbewegung", id, { mietverhaeltnisId: alt.mietverhaeltnisId, art: b.art, betragCent: b.betragCent, datum: datumZuEingabe(b.datum) });
-    return { mietverhaeltnisId: alt.mietverhaeltnisId, buchungBleibt: b.buchungId };
-  });
+  return db.$transaction((tx) => loescheKautionsbewegungInTx(tx, akteur, id));
+}
+
+/**
+ * Löscht eine Bewegung in der Transaktion des Aufrufers (Paket „konto“: Zurücknehmen einer automatisch erfassten
+ * Kautionszahlung). Rechte prüft der Aufrufer vorher; `herkunft` geht ins AuditLog.
+ */
+export async function loescheKautionsbewegungInTx(tx: Tx, akteur: Akteur, id: string, herkunft?: Record<string, string>) {
+  const alt = await tx.kautionsbewegung.findUnique({ where: { id }, select: { mietverhaeltnisId: true } });
+  if (!alt) throw new NichtGefundenFehler(BEWEGUNG_UNBEKANNT);
+  await sperreMv(tx, alt.mietverhaeltnisId);
+  const b = await tx.kautionsbewegung.findUnique({ where: { id }, select: { art: true, betragCent: true, buchungId: true, datum: true } });
+  if (!b) throw new NichtGefundenFehler(BEWEGUNG_UNBEKANNT);
+  if (!MINDERT.includes(b.art) && (await guthaben(tx, alt.mietverhaeltnisId)) - b.betragCent < 0) {
+    throw new RegelFehler("Ohne diese Bewegung würden Einbehalte und Rückzahlungen das Guthaben übersteigen. Bitte zuerst diese entfernen.");
+  }
+  await tx.kautionsbewegung.delete({ where: { id } });
+  await auditEintrag(tx, akteur, "loeschen", "Kautionsbewegung", id, { mietverhaeltnisId: alt.mietverhaeltnisId, art: b.art, betragCent: b.betragCent, datum: datumZuEingabe(b.datum), ...herkunft });
+  return { mietverhaeltnisId: alt.mietverhaeltnisId, buchungBleibt: b.buchungId };
 }
 
 /**

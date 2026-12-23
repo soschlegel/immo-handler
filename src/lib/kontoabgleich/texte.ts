@@ -62,7 +62,15 @@ export function grundText(g: Grund): string {
     case "grundsteuer_fehlt":
       return `Für ${g.jahr} ist an der Einheit keine Grundsteuer erfasst.`;
     case "kaution":
-      return "Kaution – bitte am Mietverhältnis eintragen. Wird hier nicht gebucht.";
+      return "Kaution – wird als Kautionsbewegung am Mietverhältnis erfasst (keine Buchung, kein Mietkonto).";
+    case "kaution_passt":
+      return `Betrag ${e(g.cent)} entspricht einer offenen Rate bzw. dem offenen Rest der Kaution.`;
+    case "kaution_weicht_ab":
+      return `Betrag ${e(g.cent)} entspricht keiner offenen Rate der vereinbarten Kaution.`;
+    case "kaution_rueckzahlung":
+      return "Rückzahlung der Kaution an den Mieter – nie automatisch; bitte prüfen (Abrechnung der Kaution).";
+    case "kaution_weiterleitung":
+      return "Weiterleitung auf das Kautionskonto – nicht buchen (die Kaution bleibt beim Vermieter angelegt). Auf Wunsch als Regel merken.";
     case "bankzins":
       return "Zinsen, Steuern oder Entgelte der Bank gehören nicht zur Vermietung.";
     case "kein_treffer":

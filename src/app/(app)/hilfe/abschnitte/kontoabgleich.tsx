@@ -31,7 +31,7 @@ export const Kontoabgleich: HilfeAbschnitt = {
       <p>
         <strong>In die Prüfliste</strong> kommt alles andere – mit Vorschlag und Begründung: unbekannte IBAN, abweichender
         Betrag, Miete mit Nachzahlung (mit Aufteilung), Sonderumlage (steuerlich je nach Zweck), Abrechnungsergebnis der
-        Hausverwaltung, Kaution. Je Umsatz: <strong>Buchen</strong>, <strong>Andere Zuordnung wählen</strong> oder{" "}
+        Hausverwaltung, Kaution (siehe unten). Je Umsatz: <strong>Buchen</strong>, <strong>Andere Zuordnung wählen</strong> oder{" "}
         <strong>Nicht buchen</strong>; gleichartige Vorschläge lassen sich gesammelt buchen.
       </p>
       <p>
@@ -77,7 +77,15 @@ export const Kontoabgleich: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Grenzen.</strong> Die App hat keinen Zugang zu Ihrem Bankkonto; Umsätze kommen nur über die hochgeladene
-        Datei. Eine Kaution erkennt der Kontoabgleich, bucht sie aber nicht – tragen Sie sie am Mietverhältnis ein.
+        Datei.
+      </p>
+      <p>
+        <strong>Kaution.</strong> Umsätze mit dem Stichwort „Kaution“ werden nicht gebucht, sondern als{" "}
+        <strong>Kautionsbewegung</strong> am Mietverhältnis erfasst (ohne Wirkung auf Mietkonto und Steuer-Report). Eine
+        Einzahlung von der gemerkten IBAN des Mieters in Höhe einer offenen Rate bzw. des offenen Rests der vereinbarten
+        Kaution erfasst die App sofort; sonst schlägt sie sie vor. Eine Überweisung an eine andere IBAN gilt als
+        Weiterleitung auf das Kautionskonto und wird nicht gebucht (auf Wunsch als Regel merken); eine Überweisung an den
+        Mieter bzw. nach dem Mietende in Höhe des Guthabens schlägt sie als Rückzahlung vor – nie automatisch.
       </p>
     </>
   ),

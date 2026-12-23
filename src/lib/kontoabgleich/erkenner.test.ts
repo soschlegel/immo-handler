@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { erkenne } from "./erkenner";
 import { grundsteuerPasst } from "./erkenner/sonstige";
+import { passendeKautionsBetraege } from "./kaution";
 import { leseDarlehen, leseGrundsteuer, leseHausgeld, leseNkAbrechnung } from "./muster";
 import { grundText } from "./texte";
 import type { ErkennUmsatz, Kontext, KontextMietverhaeltnis } from "./typen";
@@ -194,9 +195,25 @@ describe("Grundsteuer, Kaution, Bankzins, unbekannt", () => {
     expect(erkenne(umsatz({ betragCent: -5000, zweck: "501000000001/Grundsteuer Rate 2026", ibanHash: "h-gem" }), ctx).sicher).toBe(false);
     expect(erkenne(umsatz({ betragCent: -4236, zweck: "501000000001/Grundsteuer Rate 2026", ibanHash: "h-x" }), ctx).sicher).toBe(false);
   });
-  it("Kaution: nur Hinweis, nie Buchung", () => {
+  it("Kaution: Eingang ohne passende offene Rate → Vorschlag", () => {
     const v = erkenne(umsatz({ betragCent: 150000, zweck: "Kaution Musterstr. 2", ibanHash: "h-erika" }), ctx);
     expect(v).toMatchObject({ art: "KAUTION", sicher: false, ziel: { mietverhaeltnisId: "mv1" } });
+  });
+  it("Kaution: bekannte IBAN und Betrag einer offenen Rate → sicher; über den Namen nie", () => {
+    const passend = passendeKautionsBetraege({ vereinbartCent: 150000, beginn: d("2024-01-01"), anlage: null, bewegungen: [] });
+    expect(passend.sort((a, b) => a - b)).toEqual([50000, 100000, 150000]);
+    const c = { ...ctx, mietverhaeltnisse: [{ ...mvErika, kaution: { passend, guthabenCent: 0 } }, mvHans] };
+    expect(erkenne(umsatz({ betragCent: 50000, zweck: "Kaution 1. Rate", ibanHash: "h-erika" }), c)).toMatchObject({ art: "KAUTION", sicher: true });
+    expect(erkenne(umsatz({ betragCent: 50000, zweck: "Kaution 1. Rate", gegenseite: "Erika Beispiel", ibanHash: "h-neu" }), c)).toMatchObject({ art: "KAUTION", sicher: false });
+    const teil = passendeKautionsBetraege({ vereinbartCent: 150000, beginn: d("2024-01-01"), anlage: null, bewegungen: [{ datum: d("2024-01-01"), art: "EINZAHLUNG", betragCent: 50000 }] });
+    expect(teil.sort((a, b) => a - b)).toEqual([50000, 100000]);
+    expect(passendeKautionsBetraege({ vereinbartCent: 150000, beginn: d("2024-01-01"), anlage: "BUERGSCHAFT", bewegungen: [] })).toEqual([]);
+  });
+  it("Kaution: Ausgang an eine unbekannte IBAN → Weiterleitung (nicht buchen); an den Mieter → Rückzahlung, nie automatisch", () => {
+    expect(erkenne(umsatz({ betragCent: -150000, zweck: "Kaution Beispiel", ibanHash: "h-kautionskonto" }), ctx)).toMatchObject({ art: "KAUTION_WEITERLEITUNG", sicher: false, ziel: {} });
+    expect(erkenne(umsatz({ betragCent: -150000, zweck: "Rueckzahlung Kaution", ibanHash: "h-erika" }), ctx)).toMatchObject({ art: "KAUTION", sicher: false, ziel: { mietverhaeltnisId: "mv1" } });
+    const c = { ...ctx, mietverhaeltnisse: [mvErika, { ...mvHans, kaution: { passend: [], guthabenCent: 120000 } }] };
+    expect(erkenne(umsatz({ betragCent: -120000, zweck: "Kaution zurueck", gegenseite: "Hans Vormieter", ibanHash: "h-neu", datum: d("2024-02-01") }), c)).toMatchObject({ art: "KAUTION", ziel: { mietverhaeltnisId: "mv0" } });
   });
   it("Habenzins ohne IBAN → ohne Bezug; Sonstiges → unbekannt", () => {
     expect(erkenne(umsatz({ betragCent: 847, zweck: "Habenzins", iban: null }), ctx).art).toBe("OHNE_BEZUG");

@@ -20,6 +20,7 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { zieleFuer } from "@/server/kontoabgleich/anzeige";
 import { bucheVorschlagInTx } from "@/server/kontoabgleich/buchen";
+import { loescheKautionsbewegungInTx } from "./kaution";
 import { ladeKontext } from "@/server/kontoabgleich/kontext";
 import { merkeZuordnungInTx } from "@/server/kontoabgleich/merken";
 import { regelTrifft } from "@/server/kontoabgleich/regeln";
@@ -86,7 +87,7 @@ export async function holeKontoumsatz(akteur: Akteur, id: string) {
 // Buchen
 // ---------------------------------------------------------------------------
 
-const BUCHBAR = VORSCHLAG_ARTEN.filter((a) => a !== "KAUTION" && a !== "OHNE_BEZUG" && a !== "UNBEKANNT") as [VorschlagArt, ...VorschlagArt[]];
+const BUCHBAR = VORSCHLAG_ARTEN.filter((a) => a !== "KAUTION_WEITERLEITUNG" && a !== "OHNE_BEZUG" && a !== "UNBEKANNT") as [VorschlagArt, ...VorschlagArt[]];
 
 /** Andere Zuordnung: Art und Ziel; Beträge in Euro (Aufteilung). Fehlende Zahlen kommen aus dem Vorschlag. */
 export const zuordnungSchema = z.object({
@@ -164,7 +165,13 @@ export async function bestaetigeKontoVorschlag(akteur: Akteur, id: string, einga
     const gemerkt = e.merken ? (await merkeZuordnungInTx(tx, akteur, v, u)) !== null : false;
     await tx.kontoumsatz.update({
       where: { id },
-      data: { ...INHALT_LEER, buchungIds: g.buchungIds, vorschlag: gekuerzterVorschlag(v) as unknown as Prisma.InputJsonObject, wohnungId: g.wohnungId, ruecklageCent: g.ruecklageCent },
+      data: {
+        ...INHALT_LEER,
+        buchungIds: g.buchungIds,
+        vorschlag: gekuerzterVorschlag({ ...v, ziel: { ...v.ziel, kautionsbewegungId: g.kautionsbewegungId } }) as unknown as Prisma.InputJsonObject,
+        wohnungId: g.wohnungId,
+        ruecklageCent: g.ruecklageCent,
+      },
     });
     await auditEintrag(tx, akteur, "buchen", "Kontoumsatz", id, { art: v.art, buchungen: g.buchungIds, gemerkt, ...herkunft });
     return { buchungIds: g.buchungIds, hinweise: g.hinweise, gemerkt };
@@ -295,6 +302,15 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string): Promis
   return db.$transaction(async (tx) => {
     const buchungen = await tx.buchung.findMany({ where: { id: { in: u.buchungIds } } });
     for (const b of buchungen) await verlangeOrt(akteur, b, "aendern", "Diese Buchung gibt es nicht.");
+    // Paket „kaution“: eine automatisch erfasste Kautionszahlung wird wieder gelöscht
+    const kautionId = v?.ziel.kautionsbewegungId;
+    if (kautionId) {
+      const kb = await tx.kautionsbewegung.findUnique({ where: { id: kautionId }, select: { mietverhaeltnisId: true } });
+      if (kb) {
+        await verlangeOrt(akteur, { mietverhaeltnisId: kb.mietverhaeltnisId }, "aendern", "Diese Kautionsbewegung gibt es nicht.");
+        await loescheKautionsbewegungInTx(tx, akteur, kautionId, { herkunft: "kontoabgleich", importId: u.importId });
+      }
+    }
     const { count } = await tx.kontoumsatz.updateMany({ where: { id, status: "GEBUCHT", automatisch: true }, data: { status: "OFFEN", automatisch: false, erledigtAm: null } });
     if (count !== 1) throw new RegelFehler("Dieser Umsatz wurde schon zurückgenommen.");
     for (const b of buchungen) {
@@ -307,7 +323,7 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string): Promis
         importId: u.importId,
       });
     }
-    const neu: Vorschlag = v ? { ...v, sicher: false, gruende: [{ code: "zurueckgenommen" }] } : { art: "UNBEKANNT", sicher: false, ziel: {}, gruende: [{ code: "zurueckgenommen" }] };
+    const neu: Vorschlag = v ? { ...v, ziel: { ...v.ziel, kautionsbewegungId: undefined }, sicher: false, gruende: [{ code: "zurueckgenommen" }] } : { art: "UNBEKANNT", sicher: false, ziel: {}, gruende: [{ code: "zurueckgenommen" }] };
     await tx.kontoumsatz.update({ where: { id }, data: { buchungIds: [], wohnungId: null, ruecklageCent: null, vorschlag: neu as unknown as Prisma.InputJsonObject } });
     await auditEintrag(tx, akteur, "zuruecknehmen", "Kontoumsatz", id, { buchungen: buchungen.map((b) => b.id), importId: u.importId });
     const hinweise = v?.art === "DARLEHEN" ? ["Die Restschuld des Darlehens bleibt auf dem Stand laut Kontoauszug. Bitte bei Bedarf am Darlehen ändern."] : [];

@@ -2,7 +2,8 @@
 // Datei `e2e/daten/kontoauszug-beispiel.csv` (Umsätze November/Dezember 2026). Ein Import dieser Datei zeigt dann
 // sichere Treffer (Miete Aylin Demir, Darlehensrate, Hausgeld mit Rücklage, Grundsteuer-Rate), Vorschläge (Miete
 // Erika Mustermann mit vorhandener Buchung zum Verknüpfen, fremder Zahler mit Warmmiete, Sonderumlage,
-// Abrechnungsergebnis, Kaution als Hinweis, Habenzins) und Übergangenes (Abgeltungsteuer per Regel).
+// Abrechnungsergebnis, Kautionseingang über den Namen, Weiterleitung auf das Kautionskonto, Habenzins) und
+// Übergangenes (Abgeltungsteuer per Regel).
 // Alle Namen und IBANs sind erfunden (Test-IBANs mit gültiger Prüfziffer). Mehrfach aufrufbar.
 
 import type { Akteur } from "@/server/access/regeln";

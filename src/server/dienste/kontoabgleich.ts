@@ -196,7 +196,7 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
                 status: "GEBUCHT",
                 automatisch: true,
                 buchungIds: g.buchungIds,
-                vorschlag: gekuerzterVorschlag(v) as unknown as Prisma.InputJsonObject,
+                vorschlag: gekuerzterVorschlag({ ...v, ziel: { ...v.ziel, kautionsbewegungId: g.kautionsbewegungId } }) as unknown as Prisma.InputJsonObject,
                 wohnungId: g.wohnungId,
                 ruecklageCent: g.ruecklageCent,
                 erledigtAm: new Date(),

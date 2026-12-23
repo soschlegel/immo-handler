@@ -24,11 +24,12 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { legeBuchungAnInTx } from "@/server/dienste/buchungen";
 import type { FinanzOrt } from "@/server/dienste/finanz-ort";
+import { erfasseKautionszahlungInTx } from "@/server/dienste/kaution";
 import { aufteilungFuerMietzahlung, bucheMietzahlungInTx } from "@/server/dienste/mietkonto-schreiben";
 import { ladeMvImBestand, MV_UNBEKANNT } from "@/server/mietkonto/mv";
 
 export const MELDUNG_KEINE_BUCHUNG = "Für diesen Vorschlag gibt es keine Buchung. Bitte eine andere Zuordnung wählen oder „Nicht buchen“.";
-export const MELDUNG_KAUTION = "Kaution – bitte am Mietverhältnis eintragen. Der Kontoabgleich bucht keine Kaution.";
+export const MELDUNG_WEITERLEITUNG = "Eine Weiterleitung auf das Kautionskonto wird nicht gebucht – bitte „Nicht buchen“ wählen (auf Wunsch als Regel).";
 const MELDUNG_ZIEL_FEHLT = "Bitte zuerst das Ziel wählen (Mietverhältnis, Darlehen bzw. Einheit).";
 const DARLEHEN_UNBEKANNT = "Dieses Darlehen gibt es nicht.";
 
@@ -43,6 +44,8 @@ export interface Gebucht {
   /** Hausgeld: Einheit und Rücklagenanteil für den Steuer-Report */
   wohnungId: string | null;
   ruecklageCent: number | null;
+  /** Kaution: erfasste Kautionsbewegung */
+  kautionsbewegungId?: string;
 }
 
 const art = (betragCent: number) => (betragCent > 0 ? ("EINNAHME" as const) : ("AUSGABE" as const));
@@ -185,8 +188,23 @@ export async function bucheVorschlagInTx(tx: Tx, akteur: Akteur, u: UmsatzKern, 
       ergebnis.buchungIds = [b.id];
       return ergebnis;
     }
-    case "KAUTION":
-      throw new RegelFehler(MELDUNG_KAUTION);
+    case "KAUTION": {
+      // Paket „kaution“: Kautionsbewegung statt Buchung (kein Mietkonto, kein Steuer-Report)
+      if (!z.mietverhaeltnisId) throw new RegelFehler(MELDUNG_ZIEL_FEHLT);
+      await verlangeOrt(akteur, { mietverhaeltnisId: z.mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
+      const b = await erfasseKautionszahlungInTx(tx, akteur, {
+        mietverhaeltnisId: z.mietverhaeltnisId,
+        datum: u.datum,
+        betragCent: Math.abs(u.betragCent),
+        richtung: u.betragCent > 0 ? "EINGANG" : "AUSGANG",
+        text: u.betragCent > 0 ? "Einzahlung laut Kontoauszug" : "Rückzahlung laut Kontoauszug",
+        quelle: "kontoabgleich",
+      });
+      ergebnis.kautionsbewegungId = b.id;
+      return ergebnis;
+    }
+    case "KAUTION_WEITERLEITUNG":
+      throw new RegelFehler(MELDUNG_WEITERLEITUNG);
     default:
       throw new RegelFehler(MELDUNG_KEINE_BUCHUNG);
   }

@@ -2,6 +2,7 @@
 // Person bekommt nur Vorschläge zu Orten, an denen sie buchen darf), nur Bestand. Gesammelt geladen (eine Abfrage je
 // Tabelle). Ohne Akteur-Prüfung: Die Dienste prüfen vorher.
 
+import { kautionsGuthaben, passendeKautionsBetraege } from "@/lib/kontoabgleich/kaution";
 import { nameNormal } from "@/lib/kontoabgleich/umsatz";
 import { schluesselNormal } from "@/lib/kontoabgleich/muster";
 import type { Kontext, KontextMietverhaeltnis } from "@/lib/kontoabgleich/typen";
@@ -21,10 +22,10 @@ export async function ladeKontext(akteur: Akteur): Promise<Kontext> {
   const s = await ladeSicht(akteur);
   const mvs = await db.mietverhaeltnis.findMany({
     where: undBereich(BESTAND_AN_WOHNUNG, anWohnungBedingung(s, "aendern")),
-    select: { id: true, wohnungId: true, beginn: true, ende: true, mieter: { select: { name: true } } },
+    select: { id: true, wohnungId: true, beginn: true, ende: true, kautionCent: true, kaution: { select: { anlage: true } }, mieter: { select: { name: true } } },
   });
   const ids = mvs.map((m) => m.id);
-  const [konten, zuordnungen, darlehen, grundsteuern, guthaben, erstattungen] = await Promise.all([
+  const [konten, zuordnungen, darlehen, grundsteuern, guthaben, erstattungen, kautionsbewegungen] = await Promise.all([
     ladeMietkonten(ids),
     zuordnungenImBereich(akteur),
     db.darlehen.findMany({
@@ -43,6 +44,8 @@ export async function ladeKontext(akteur: Akteur): Promise<Kontext> {
       where: { mietverhaeltnisId: { in: ids }, kategorie: "NEBENKOSTEN_ABRECHNUNG", art: "AUSGABE" },
       select: { mietverhaeltnisId: true, betragCent: true },
     }),
+    // Paket „kaution“: Bewegungen gesammelt (Stand und offene Raten rechnen die Regeln des Kautions-Pakets)
+    db.kautionsbewegung.findMany({ where: { mietverhaeltnisId: { in: ids } }, select: { mietverhaeltnisId: true, datum: true, art: true, betragCent: true, grund: true } }),
   ]);
   // Einheiten der Zuordnungen, die es (im Bestand) noch gibt
   const zuWohnung = [...new Set(zuordnungen.map((z) => z.wohnungId).filter((x): x is string => !!x))];
@@ -77,6 +80,13 @@ export async function ladeKontext(akteur: Akteur): Promise<Kontext> {
       offeneAbrechnungen: [...nachzahlungen, ...offeneGuthaben],
       ibans: zuMv.get(mv.id) ?? [],
       mieterNamen: mv.mieter.map((m) => nameNormal(m.name)).filter((n) => n.length >= 3),
+      kaution: (() => {
+        const bew = kautionsbewegungen.filter((b) => b.mietverhaeltnisId === mv.id);
+        return {
+          passend: passendeKautionsBetraege({ vereinbartCent: mv.kautionCent, beginn: mv.beginn, anlage: mv.kaution?.anlage ?? null, bewegungen: bew }),
+          guthabenCent: kautionsGuthaben(bew),
+        };
+      })(),
     });
   }
   return {

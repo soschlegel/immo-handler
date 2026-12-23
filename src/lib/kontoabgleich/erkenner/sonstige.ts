@@ -11,7 +11,12 @@
 //   Aktenzeichen der erfassten Grundsteuer. Passend ist der Betrag, wenn er dem Jahresbetrag oder einer
 //   Vierteljahresrate (Jahresbetrag / 4, auf den Cent gerundet) der erfassten Grundsteuer des Jahres entspricht.
 //   Sicher nur mit gemerkter Zuordnung von Kassenzeichen und IBAN. Beispiel: Jahresbetrag 169,44 €, Rate 42,36 €.
-// - Kaution: nur ein Hinweis-Vorschlag ohne Buchung („bitte am Mietverhältnis eintragen“).
+// - Kaution (Stichwort „Kaution“; erfasst als Kautionsbewegung, keine Buchung):
+//   * Eingang: Mietverhältnis über die gemerkte IBAN (sonst über den Namen, dann nur Vorschlag). Sicher nur mit
+//     bekannter IBAN und einem Betrag, der einer offenen Rate bzw. dem offenen Rest entspricht
+//     (`passendeKautionsBetraege`). Beispiel: vereinbart 1.500 €, nichts eingezahlt, Eingang 500 € → sicher.
+//   * Ausgang an die IBAN des Mieters bzw. nach Mietende in Höhe des Guthabens (Name passt): Vorschlag „Rückzahlung“,
+//     nie automatisch. Jeder andere Ausgang: „Weiterleitung auf das Kautionskonto – nicht buchen“ (keine Bewegung).
 // - Zinsen, Steuern und Entgelte der Bank (ohne IBAN der Gegenseite): Vorschlag „ohne Bezug zur Vermietung“.
 
 import { istBankzins, istDarlehensrate, istKaution, leseDarlehen, leseGrundsteuer, schluesselNormal } from "../muster";
@@ -88,13 +93,32 @@ export function erkenneKaution(u: ErkennUmsatz, ctx: Kontext): Vorschlag | null 
   const perIban = u.ibanHash ? ctx.mietverhaeltnisse.filter((mv) => mv.ibans.some((i) => i.hash === u.ibanHash)) : [];
   const g = nameNormal(u.gegenseite);
   const perName = g.length >= 3 ? ctx.mietverhaeltnisse.filter((mv) => mv.mieterNamen.some((n) => n.length >= 3 && (g.includes(n) || n.includes(g)))) : [];
-  const mv = perIban.length === 1 ? perIban[0] : perIban.length === 0 && perName.length === 1 ? perName[0] : undefined;
-  return {
-    art: "KAUTION",
-    sicher: false,
-    ziel: mv ? { mietverhaeltnisId: mv.id, wohnungId: mv.wohnungId } : {},
-    gruende: [{ code: "kaution", cent: u.betragCent }, ...(mv ? [{ code: perIban.length === 1 ? "iban_bekannt" : "name_passt" } as Grund] : [])],
-  };
+  const betrag = Math.abs(u.betragCent);
+  if (u.betragCent > 0) {
+    const mv = perIban.length === 1 ? perIban[0] : perIban.length === 0 && perName.length === 1 ? perName[0] : undefined;
+    const gruende: Grund[] = [{ code: "kaution", cent: u.betragCent }];
+    if (mv) gruende.push({ code: perIban.length === 1 ? "iban_bekannt" : "name_passt" });
+    else gruende.push({ code: "iban_unbekannt" });
+    const passt = !!mv?.kaution && mv.kaution.passend.includes(betrag);
+    if (mv) gruende.push(passt ? { code: "kaution_passt", cent: betrag } : { code: "kaution_weicht_ab", cent: betrag });
+    return { art: "KAUTION", sicher: !!mv && perIban.length === 1 && passt, ziel: mv ? { mietverhaeltnisId: mv.id, wohnungId: mv.wohnungId } : {}, gruende };
+  }
+  // Ausgang: an die IBAN des Mieters bzw. nach Mietende in Höhe des Guthabens → Rückzahlung; sonst Weiterleitung
+  const rueck =
+    perIban.length === 1
+      ? perIban[0]
+      : perName.filter((mv) => mv.ende && mv.ende.getTime() <= u.datum.getTime() && mv.kaution?.guthabenCent === betrag).length === 1
+        ? perName.find((mv) => mv.ende && mv.ende.getTime() <= u.datum.getTime() && mv.kaution?.guthabenCent === betrag)
+        : undefined;
+  if (rueck) {
+    return {
+      art: "KAUTION",
+      sicher: false,
+      ziel: { mietverhaeltnisId: rueck.id, wohnungId: rueck.wohnungId },
+      gruende: [{ code: "kaution_rueckzahlung" }, { code: perIban.length === 1 ? "iban_bekannt" : "name_passt" }],
+    };
+  }
+  return { art: "KAUTION_WEITERLEITUNG", sicher: false, ziel: {}, gruende: [{ code: "kaution_weiterleitung" }] };
 }
 
 export function erkenneBankzins(u: ErkennUmsatz): Vorschlag | null {
