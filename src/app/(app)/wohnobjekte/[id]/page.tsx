@@ -172,6 +172,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           </Karte>
 
           <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
+
+          <WerSiehtKarte akteur={akteur} wohnobjektId={objekt.id} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
@@ -254,10 +256,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
       </div>
 
       {/* Wunsch des Eigentümers (23.12.2026): Die linke Spalte trug sechs Karten, die rechte nur die Einheiten. Links bleiben
-          Stammdaten und Eigentümer; die übrigen Karten stehen als Reihe über die volle Breite. */}
+          Stammdaten, Eigentümer und „Wer sieht“; Vergleichsmiete, Energieausweis und Kontakte stehen als Reihe über die volle Breite. */}
       <div className="mt-6 grid min-w-0 items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <WerSiehtKarte akteur={akteur} wohnobjektId={objekt.id} />
-
         {eintraegeLesbar && (
           <VergleichsmieteObjektKarte
             objekt={{
