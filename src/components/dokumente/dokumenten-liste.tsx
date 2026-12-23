@@ -73,7 +73,7 @@ export function DokumentenListe({
             <tr>
               <KopfZelle>Dokument</KopfZelle>
               <KopfZelle className="hidden @md:table-cell">Kategorie</KopfZelle>
-              <KopfZelle className="hidden @xl:table-cell">Datum</KopfZelle>
+              <KopfZelle className="hidden @2xl:table-cell">Datum</KopfZelle>
               <KopfZelle className="hidden @3xl:table-cell">KI</KopfZelle>
               <KopfZelle rechts>
                 <span className="sr-only">Herunterladen</span>
@@ -116,7 +116,7 @@ export function DokumentenListe({
                     </div>
                   </Zelle>
                   <Zelle className="hidden text-gedaempft @md:table-cell">{KATEGORIE_BEZEICHNUNG[d.kategorie]}</Zelle>
-                  <Zelle className="hidden text-gedaempft tabular-nums @xl:table-cell">
+                  <Zelle className="hidden text-gedaempft tabular-nums @2xl:table-cell">
                     {formatiereDatum(d.datum) || "–"}
                   </Zelle>
                   <Zelle className="hidden @3xl:table-cell">

@@ -127,7 +127,7 @@ export default async function ZustandSeite({ params }: PageProps<"/wohnobjekte/[
 
         <section aria-label="Bauteile">
           <h2 className="mb-3 text-base font-semibold tracking-tight">Bauteile</h2>
-          <ul className="grid gap-3 xl:grid-cols-2">
+          <ul className="raster-karte items-stretch">
             {karten.map((k) => (
               <ZustandKarte key={`${k.bauteil}-${k.version}`} d={k} wohnobjektId={id} schreiben={rechte.schreiben} />
             ))}

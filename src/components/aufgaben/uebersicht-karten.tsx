@@ -24,7 +24,7 @@ export function AufgabenVertraegeKarten({
 }) {
   if (aufgaben.gesamt === 0 && vertraege.gesamt === 0) return null;
   return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-2">
+    <>
       {aufgaben.gesamt > 0 && (
         <Karte className="min-w-0">
           <KarteKopf
@@ -89,6 +89,6 @@ export function AufgabenVertraegeKarten({
           </ul>
         </Karte>
       )}
-    </div>
+    </>
   );
 }

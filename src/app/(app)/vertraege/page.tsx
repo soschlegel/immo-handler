@@ -78,7 +78,7 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
         }
       />
       <KandidatenUmschalter pfad="/vertraege" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
-      <div className="max-w-5xl">
+      <div>
         <Karte className="mb-4 p-4">
         <FilterKlappe aktiv={Object.values(werte).filter(Boolean).length}>
           <form method="get" action="/vertraege" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">

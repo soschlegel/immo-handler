@@ -147,7 +147,7 @@ export default async function EinrichtenSeite() {
         </Karte>
       )}
 
-      <div className="flex flex-col gap-4">
+      <div className="spalten-breit">
         {e.bereiche.map((b) => (
           <Karte key={b.id} data-bereich={b.id}>
             <KarteKopf titel={b.titel} />

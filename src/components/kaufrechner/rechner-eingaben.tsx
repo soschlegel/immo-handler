@@ -59,7 +59,7 @@ export function RechnerEingaben({
   const z = (v: number | null) => v ?? 0;
 
   return (
-    <fieldset disabled={nurLesen} className="flex min-w-0 flex-col gap-4">
+    <fieldset disabled={nurLesen} className="spalten-karte min-w-0 [--luecke:1rem]">
       <Abschnitt titel="Kauf">
         <Zahlfeld beschriftung="Kaufpreis" art="euro" wert={kauf.kaufpreisCent} onWert={(v) => setKauf({ kaufpreisCent: z(v) })} />
         <Zahlfeld

@@ -1,6 +1,7 @@
 // Eine Zeile der Jahresmappe als Karte (mobil zuerst): Datum und Art, Titel einzeilig, Ort, Kennzeichen, Verweise,
 // Betrag rechts. Titel und Ort einzeilig gekürzt (voller Text im title); die Beschreibung einer Buchung (Freitext)
-// über Klapptext. Vermerke zur Sicht (Paket „sichten“) als Abzeichen.
+// über Klapptext. Paket „breitbild“: In breiten Karten stehen Kennzeichen und Verweise neben dem Titel statt darunter.
+// Vermerke zur Sicht (Paket „sichten“) als Abzeichen.
 
 import { formatiereAnteil } from "@/lib/eigentum";
 import { Download, ExternalLink, FileText } from "lucide-react";
@@ -8,6 +9,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
+import { cn } from "@/lib/cn";
 import type { Sicht } from "@/lib/belege/jahr";
 import { ABRECHNUNG_ART_TEXT, centText, DOKUMENT_KATEGORIE_TEXT } from "@/lib/belege/uebersicht";
 import type { MappenAbrechnung, MappenBuchung, MappenDokument, MappenOrt } from "@/lib/belege/typen";
@@ -53,8 +55,13 @@ function Rahmen({
   eingerueckt?: boolean;
 }) {
   return (
-    <li className={eingerueckt ? "border-l-2 border-rand py-2.5 pr-4 pl-4 ml-4" : "px-4 py-3"}>
-      <div className="flex items-start gap-3">
+    <li
+      className={cn(
+        eingerueckt ? "border-l-2 border-rand py-2.5 pr-4 pl-4 ml-4" : "px-4 py-3",
+        "@5xl:grid @5xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)_7rem] @5xl:items-start @5xl:gap-x-6",
+      )}
+    >
+      <div className="flex items-start gap-3 @5xl:contents">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap gap-x-2 text-xs text-gedaempft">
             <span className="tabular-nums">{formatiereDatum(datum)}</span>
@@ -71,10 +78,10 @@ function Rahmen({
             {ort.titel}
           </Link>
         </div>
-        {betrag && <div className="shrink-0 text-right text-sm font-semibold tabular-nums">{betrag}</div>}
+        {betrag && <div className="shrink-0 text-right text-sm font-semibold tabular-nums @5xl:col-start-4 @5xl:row-start-1">{betrag}</div>}
       </div>
-      {kennzeichen.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{kennzeichen}</div>}
-      {verweise.length > 0 && <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">{verweise}</div>}
+      {kennzeichen.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1 @5xl:col-start-2 @5xl:row-start-1 @5xl:mt-0">{kennzeichen}</div>}
+      {verweise.length > 0 && <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm @5xl:col-start-3 @5xl:row-start-1 @5xl:mt-0">{verweise}</div>}
     </li>
   );
 }

@@ -56,15 +56,15 @@ export function GrundsteuerHinweis({ daten, versteckt }: { daten: GrundsteuerHin
   const k = KNOPF[daten.aktion];
 
   return (
-    <div role="region" aria-label="Grundsteuer" className="flex flex-col gap-3 rounded-xl border border-akzent/30 bg-akzent-weich/40 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
+    <div role="region" aria-label="Grundsteuer" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-akzent/30 bg-akzent-weich/40 px-4 py-3 text-sm">
+      <div className="lesebreite flex min-w-0 flex-[1_1_20rem] items-start gap-3">
         <Landmark className="mt-0.5 size-4 shrink-0 text-akzent" aria-hidden />
         <div className="min-w-0">
           <p className="font-medium break-words">{text}</p>
           <p className="mt-0.5 text-xs text-gedaempft">{erklaerung}</p>
         </div>
       </div>
-      <div className="shrink-0 self-start sm:self-center">
+      <div className="shrink-0">
         <FormularDialog
           knopf={k.knopf}
           titel={k.titel}

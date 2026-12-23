@@ -10,6 +10,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { LinkReiter } from "@/components/ui/link-reiter";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
 import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { EINHEIT_ART_TEXT, istEinheitArt } from "@/lib/nutzung";
@@ -47,16 +48,21 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
   switch (reiter) {
     case "ueberblick":
       return (
-        <div className="flex flex-col gap-8">
-          <ReiterUeberblick {...angaben} />
-          {!kauf.reiter && (
-            <Abschnitt id="kauf" className="grid gap-6 lg:grid-cols-2">
-              <ReiterKauf w={w} rechte={rechte} />
-            </Abschnitt>
-          )}
+        <div className="flex flex-col gap-6">
+          <div className="spalten-karte">
+            <ReiterUeberblick {...angaben} />
+            {!kauf.reiter && (
+              <Abschnitt id="kauf">
+                <ReiterKauf w={w} rechte={rechte} />
+              </Abschnitt>
+            )}
+          </div>
+          <div className="spalten-liste">
+          <VertraegeAmOrt akteur={akteur} ort={ort} rechte={rechte} />
           <Abschnitt id="aufgaben">
             <AufgabenAmOrt akteur={akteur} ort={ort} rechte={rechte} ueberschrift="Aufgaben" />
           </Abschnitt>
+          </div>
         </div>
       );
     case "kauf":
@@ -68,9 +74,9 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
       );
     case "mietverhaeltnisse":
       return (
-        <div className="flex flex-col gap-8">
+        <div className="raster-breit">
           <ReiterNutzung {...angaben} />
-          <Abschnitt id="uebergaben" className="max-w-3xl">
+          <Abschnitt id="uebergaben">
             <UebergabenDerEinheit akteur={akteur} w={w} heute={angaben.heute} />
           </Abschnitt>
         </div>
@@ -89,15 +95,17 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
     case "dokumente":
       return (
         <div className="flex flex-col gap-8">
-          <Abschnitt id="zaehler" className="max-w-5xl">
+          <Abschnitt id="zaehler">
             <ZaehlerAmOrt akteur={akteur} ort={ort} rechte={rechte} />
           </Abschnitt>
+          <div className="spalten-liste">
           <Abschnitt id="dokumente">
             <ReiterDokumente akteur={akteur} w={w} rechte={rechte} />
           </Abschnitt>
           <Abschnitt id="emails">
             <ReiterEmails akteur={akteur} w={w} />
           </Abschnitt>
+          </div>
         </div>
       );
     case "expose":

@@ -127,6 +127,8 @@ export async function FinanzenAmOrt({
 
   const inhalt = (
     <div className="flex flex-col gap-6">
+      {/* Paket „breitbild“: die kurzen Listen nebeneinander, die Buchungen darunter über die volle Breite. */}
+      <div className={istWohnung ? "spalten-liste" : "spalten-karte"}>
       <section aria-labelledby={`darlehen-${ort.id}`} className="min-w-0">
         <div className="mb-3 flex items-center justify-between gap-4">
           <h3 id={`darlehen-${ort.id}`} className="text-sm font-semibold tracking-tight">
@@ -181,6 +183,7 @@ export async function FinanzenAmOrt({
           />
         )}
       </section>
+      </div>
       <section aria-labelledby={`buchungen-${ort.id}`} className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h3 id={`buchungen-${ort.id}`} className="text-sm font-semibold tracking-tight">
@@ -197,7 +200,7 @@ export async function FinanzenAmOrt({
     </div>
   );
 
-  if (istWohnung) return <div className="max-w-5xl">{inhalt}</div>;
+  if (istWohnung) return inhalt;
   return (
     <Karte aria-label="Darlehen und Buchungen am Objekt" role="region">
       <KarteKopf titel="Darlehen und Buchungen am Objekt" beschreibung="Nicht einer Einheit zugeordnet; im Steuer-Report getrennt ausgewiesen – hat das Objekt nur eine Einheit, anteilig wie deren Buchungen." />

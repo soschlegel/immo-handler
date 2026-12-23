@@ -257,7 +257,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
 
       {/* Wunsch des Eigentümers (23.12.2026): Die linke Spalte trug sechs Karten, die rechte nur die Einheiten. Links bleiben
           Stammdaten, Eigentümer und „Wer sieht“; Vergleichsmiete, Energieausweis und Kontakte stehen als Reihe über die volle Breite. */}
-      <div className="spalten-karte mt-6">
+      <div className="raster-karte mt-6">
         {eintraegeLesbar && (
           <VergleichsmieteObjektKarte
             objekt={{

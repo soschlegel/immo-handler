@@ -44,7 +44,7 @@ export function RechnerErgebnis({ ergebnis, onDarlehenAnpassen, bestand }: { erg
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="spalten-karte [--luecke:1rem]">
         <Gruppe titel="Kosten" annahme={annahmen.kosten}>
           <Wert name="Kaufpreis" wert={formatiereCent(k.kaufpreisCent)} />
           <Wert name={`Grunderwerbsteuer (${formatiereProzent(k.nebenkosten.grunderwerbsteuerBp)})`} wert={formatiereCent(k.nebenkosten.grunderwerbsteuerCent)} />

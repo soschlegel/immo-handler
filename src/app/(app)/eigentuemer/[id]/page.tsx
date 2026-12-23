@@ -65,7 +65,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
           )
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="detail">
         <Karte className="self-start">
           <KarteKopf titel="Angaben" />
           <KarteInhalt>

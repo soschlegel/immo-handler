@@ -118,7 +118,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   };
 
   const buchungenInhalt = buchungen && optionen && (
-    <div className="max-w-5xl">
+    <div>
       <BuchungsFilter werte={filterWerte} jahre={jahre} orte={orte} basis="/finanzen" eigentuemer={eigId} kandidaten={kandidaten} standardJahr={standardJahr} />
       {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -147,7 +147,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   );
 
   const darlehenInhalt = (
-    <div className="max-w-5xl">
+    <div>
       {schreiben && (
         <div className="mb-4 flex justify-end">
           <FormularDialog
@@ -166,7 +166,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   );
 
   const grundsteuerInhalt = (
-    <div className="max-w-4xl">
+    <div>
       {schreiben && (
         <div className="mb-4 flex justify-end">
           <FormularDialog
@@ -187,7 +187,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   );
 
   const reportInhalt = report && (
-    <div className="max-w-6xl">
+    <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <form method="get" action="/finanzen" className="flex items-end gap-2">
           <input type="hidden" name="reiter" value="report" />

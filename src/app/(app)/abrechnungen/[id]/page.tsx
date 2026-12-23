@@ -133,8 +133,8 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Ohne self-start: die Karte wird so hoch wie „Beträge“ daneben, statt eine Lücke zu lassen. */}
+      <div className="detail">
+        <div className="spalten-karte">
         <Karte>
           <KarteKopf titel="Angaben" />
           <KarteInhalt>
@@ -250,7 +250,10 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           }
         />
 
-        <section aria-labelledby="posten-titel" className="min-w-0 lg:col-span-2">
+        </div>
+
+        <div className="spalten-liste">
+        <section aria-labelledby="posten-titel" className="min-w-0">
           <h2 id="posten-titel" className="mb-3 text-base font-semibold tracking-tight">
             Posten
           </h2>
@@ -283,7 +286,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           )}
         </section>
 
-        <div className="min-w-0 lg:col-span-2">
+        <div className="min-w-0">
           <DokumentenListe
             dokumente={dokumente}
             ort={{ art: "abrechnung", id: a.id }}
@@ -300,6 +303,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           schreiben={schreiben}
           kiVerfuegbar={kiVerfuegbar}
         />
+        </div>
       </div>
     </>
   );

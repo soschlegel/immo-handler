@@ -103,11 +103,12 @@
   --seiten-rand: clamp(2.5rem, 2.5vw, 5rem);
   /* Stufe „standard“: lesbare Breite ohne Rand. */
   --breite-standard: 67rem;
-  /* Höchstbreite für Fließtext, etwa 80 Zeichen. */
-  --breite-lesen: 70ch;
+  /* Höchstbreite für Fließtext, etwa 85 bis 90 Zeichen. */
+  --breite-lesen: 75ch;
   /* Mindestbreite je Kartenart; daraus ergibt sich die Zahl der Spalten. */
   --min-kennzahl: 13rem;
-  --min-karte: 22rem;
+  --min-karte: 21rem;
+  --min-breit: 30rem;
   --min-liste: 38rem;
 }
 
@@ -148,8 +149,10 @@
    */
   .raster-kennzahl,
   .raster-karte,
+  .raster-breit,
   .raster-liste,
   .spalten-karte,
+  .spalten-breit,
   .spalten-liste {
     --anzahl: 1;
     --luecke: 1.5rem;
@@ -183,6 +186,10 @@
   .spalten-karte {
     --min: var(--min-karte);
   }
+  .raster-breit,
+  .spalten-breit {
+    --min: var(--min-breit);
+  }
   .raster-liste,
   .spalten-liste {
     --min: var(--min-liste);
@@ -190,6 +197,7 @@
 
   .raster-kennzahl,
   .raster-karte,
+  .raster-breit,
   .raster-liste {
     display: grid;
     gap: var(--luecke);
@@ -203,8 +211,25 @@
     }
   }
 
+  /*
+   * Ab vier Karten weniger Spalten als Karten: Der Browser füllt Spalte für Spalte, bis alle etwa gleich hoch sind; bei
+   * so vielen Spalten wie Karten bliebe sonst oft die letzte leer.
+   */
   .spalten-karte,
+  .spalten-breit,
   .spalten-liste {
+    &:has(> :nth-child(4)) {
+      --anzahl: 3;
+    }
+    &:has(> :nth-child(5)) {
+      --anzahl: 4;
+    }
+    &:has(> :nth-child(7)) {
+      --anzahl: 5;
+    }
+    &:has(> :nth-child(9)) {
+      --anzahl: 6;
+    }
     columns: var(--anzahl) var(--min);
     column-gap: var(--luecke);
     > * {

@@ -114,7 +114,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
           </Link>
         </p>
       )}
-      <div className="max-w-6xl">
+      <div>
         <Karte className="mb-4 p-4">
         <FilterKlappe aktiv={[params.status !== MIETER_STANDARD_STATUS, params.objekt, params.name, filter, params.konto !== "alle"].filter(Boolean).length}>
           <form method="get" action="/mieter" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto] lg:items-end">

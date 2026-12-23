@@ -95,6 +95,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
           {stand.hinweise.map((t) => (
             <Meldung key={t}>{t}</Meldung>
           ))}
+          <div className="spalten-liste">
           <Karte>
             <KarteKopf
               titel={`Posten ${stand.h.jahr}`}
@@ -239,6 +240,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
               </TabellenRumpf>
             </Tabelle>
           </section>
+          </div>
         </div>
       )}
     </>

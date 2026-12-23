@@ -105,7 +105,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
         beschreibung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte, mit dem aktuellen Mieter oder der Selbstnutzung. Neue Einheiten legen Sie im Wohnobjekt an."
       />
       <StatusFilterLeiste pfad="/wohnungen" suche={sp} aktiv={objektStatus} name="status" />
-      <div className="max-w-6xl">
+      <div>
         <Karte className="mb-4 p-4">
           <FilterKlappe aktiv={[params.objekt, params.art, params.belegung !== "alle", filter].filter(Boolean).length}>
           <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">

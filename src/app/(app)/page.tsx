@@ -8,6 +8,7 @@ import { SichtHinweis } from "@/components/rahmen/sicht-hinweis";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { cn } from "@/lib/cn";
 import { formatiereEuro } from "@/lib/geld";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { istEingeschraenkt } from "@/server/access/sicht";
@@ -101,8 +102,10 @@ export default async function UebersichtSeite() {
         <ErsterTag daten={erste} />
       ) : (
         <>
-      {einrichtung && <EinrichtungsKarte karte={einrichtung} wegklicken={akteur.art === "sitzung"} className="mb-6" />}
-      <section aria-label="Kennzahlen" className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      {/* Paket „breitbild“: „Einrichten“ und die Kennzahlen nebeneinander, darunter alle Karten in ausgeglichenen Spalten. */}
+      <div className={cn("mb-6 grid gap-6", einrichtung && "xl:grid-cols-2")}>
+      {einrichtung && <EinrichtungsKarte karte={einrichtung} wegklicken={akteur.art === "sitzung"} />}
+      <section aria-label="Kennzahlen" className={cn("grid grid-cols-2 gap-3 sm:gap-4", !einrichtung && "xl:grid-cols-4")}>
         {kennzahlen.map(({ titel, icon: Icon, wert, href }) => {
           const inhalt = (
             <Karte className="h-full p-3.5 transition-colors sm:p-5">
@@ -122,11 +125,11 @@ export default async function UebersichtSeite() {
           );
         })}
       </section>
+      </div>
 
-      <RueckstaendeKarte eintraege={rueckstaende} className="mb-4" />
-      <FristenKarte fristen={fristen} schreiben={darfSchreiben(akteur)} className="mb-4" />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="spalten-breit">
+      <RueckstaendeKarte eintraege={rueckstaende} />
+      <FristenKarte fristen={fristen} schreiben={darfSchreiben(akteur)} />
         <Karte>
           <KarteKopf
             titel="Offene Abrechnungen"
@@ -207,9 +210,8 @@ export default async function UebersichtSeite() {
             </ul>
           )}
         </Karte>
-      </div>
-
       <AufgabenVertraegeKarten aufgaben={aufgaben} vertraege={vertraege} heute={heute} />
+      </div>
         </>
       )}
 

@@ -94,7 +94,7 @@ export function ReiterNutzung({ akteur, w, rechte, heute }: ReiterAngaben) {
   );
 
   return (
-    <div className="max-w-3xl">
+    <div className="min-w-0">
       {w.mietverhaeltnisse.length === 0 && w.selbstnutzungen.length === 0 ? (
         <LeererZustand
           icon={KeyRound}

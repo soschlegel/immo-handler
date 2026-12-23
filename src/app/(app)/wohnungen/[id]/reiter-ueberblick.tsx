@@ -9,7 +9,6 @@ import { dezimal, kaufWerte, wohnungWerte } from "@/components/stammdaten/werte"
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
-import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { istEinheitArt, nutzungAm } from "@/lib/nutzung";
@@ -20,6 +19,7 @@ import { aendereWohnungAktion } from "../aktionen";
 import { einheitSatzanfang, wasText, type ReiterAngaben } from "./einheit";
 import { MietverhaeltnisAnlegen, SelbstnutzungEintragen } from "./reiter-nutzung";
 
+/** Karten des Überblicks; die Seite legt sie in ausgeglichene Spalten. */
 export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngaben) {
   const schreiben = rechte.schreiben;
   const was = wasText(w);
@@ -36,8 +36,8 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
   const mietspiegelDoks = mietspiegelListe?.eintraege.map((d) => ({ id: d.id, titel: d.titel })) ?? [];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <Karte className="self-start">
+    <>
+      <Karte>
         <KarteKopf
           titel="Stammdaten"
           aktionen={
@@ -72,7 +72,7 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
           />
         </KarteInhalt>
       </Karte>
-      <Karte className="self-start">
+      <Karte>
         <KarteKopf titel="Nutzung heute" />
         <KarteInhalt>
           {aktuell ? (
@@ -114,10 +114,7 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
       </Karte>
       <EigentumKarte akteur={akteur} ort={{ wohnungId: w.id }} />
       {mieteVergleich && <MieteImVergleichKarte m={mieteVergleich} schreiben={schreiben} mietspiegel={mietspiegelDoks} />}
-      <div className="min-w-0 lg:col-span-2">
-        <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnung", id: w.id }} rechte={rechte} />
-      </div>
-    </div>
+    </>
   );
 }
 

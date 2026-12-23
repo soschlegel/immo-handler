@@ -32,12 +32,12 @@ export function SelbstGenutzt({ report }: { report: SteuerReport }) {
       <h2 id="report-selbst" className="mb-1 text-base font-semibold tracking-tight">
         Selbst genutzt: haushaltsnahe Dienstleistungen und Handwerkerleistungen (§ 35a EStG)
       </h2>
-      <p className="mb-3 text-sm text-gedaempft">
+      <p className="lesebreite mb-3 text-sm text-gedaempft">
         Posten der Hausgeldabrechnungen {report.jahr} und Ausgabe-Buchungen aus {report.jahr}, die als haushaltsnahe
         Dienstleistung oder Handwerkerleistung gekennzeichnet sind – gleich ob „steuerrelevant“. Die Beträge stehen voll da; bei gemischter Nutzung im Jahr ist der Anteil für die
         Steuererklärung selbst zu bestimmen. Keine Berechnung der Steuerermäßigung.
       </p>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="raster-karte items-stretch [--luecke:1rem]">
         {report.selbstgenutzt.map((s) => (
           <Karte key={s.id}>
             <KarteKopf

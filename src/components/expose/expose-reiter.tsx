@@ -63,15 +63,16 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
     ));
 
   return (
-    <div className="grid max-w-6xl gap-6 lg:grid-cols-2">
-      <Karte className="min-w-0 lg:col-span-2">
+    <div className="flex flex-col gap-6">
+      <Karte className="min-w-0">
         <KarteKopf titel="Fotos" beschreibung="Reihenfolge wie im Exposé; das Titelbild steht auf der ersten Seite." />
         <KarteInhalt>
           <Galerie wohnungId={x.wohnung.id} version={e.version} fotos={x.fotos} schreiben={schreiben} loeschen={loeschen} />
         </KarteInhalt>
       </Karte>
 
-      <Karte className="min-w-0 self-start">
+      <div className="spalten-karte">
+      <Karte className="min-w-0">
         <KarteKopf
           titel="Angaben fürs Exposé"
           aktionen={
@@ -101,7 +102,7 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
         </KarteInhalt>
       </Karte>
 
-      <Karte className="min-w-0 self-start">
+      <Karte className="min-w-0">
         <KarteKopf
           titel="Angebot und Kontakt"
           aktionen={
@@ -143,7 +144,7 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
         </KarteInhalt>
       </Karte>
 
-      <Karte className="min-w-0 self-start">
+      <Karte className="min-w-0">
         <KarteKopf titel="Grundriss" beschreibung="Der gewählte Grundriss erscheint im Exposé (nur als Bild)." />
         <KarteInhalt>
           <Grundrisse wohnungId={x.wohnung.id} version={e.version} grundrisse={x.grundrisse} schreiben={schreiben} loeschen={loeschen} />
@@ -151,7 +152,7 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
       </Karte>
 
       {ea.noetig ? (
-        <Karte className="min-w-0 self-start">
+        <Karte className="min-w-0">
           <KarteKopf
             titel="Energieausweis"
             beschreibung={ea.ort === "wohnung" ? "Gilt für dieses Haus." : `Gilt für das Gebäude: ${x.wohnung.wohnobjekt.name}.`}
@@ -176,15 +177,16 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
           </KarteInhalt>
         </Karte>
       ) : (
-        <Karte className="min-w-0 self-start">
+        <Karte className="min-w-0">
           <KarteKopf titel="Energieausweis" />
           <KarteInhalt>
             <p className="text-sm text-gedaempft">Für einen Stellplatz oder eine Garage braucht das Exposé keine Energieausweis-Angaben.</p>
           </KarteInhalt>
         </Karte>
       )}
+      </div>
 
-      <Karte className="min-w-0 lg:col-span-2">
+      <Karte className="min-w-0">
         <KarteKopf titel="Exposé als PDF" beschreibung="Ohne Angaben zu Mietern. Das PDF wird heruntergeladen und als Dokument an der Einheit abgelegt (nicht für Mieter freigegeben)." />
         <KarteInhalt className="flex flex-col gap-4">
           {schreiben ? (

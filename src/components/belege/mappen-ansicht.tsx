@@ -73,7 +73,7 @@ export function MappenAnsicht({ m }: { m: Jahresmappe }) {
       {m.gruppen.map((g) => (
         <Karte key={g.art} className="min-w-0 overflow-hidden">
           <KarteKopf titel={g.titel} beschreibung={`${g.eintraege.length} ${g.eintraege.length === 1 ? "Eintrag" : "Einträge"}`} />
-          <ul className="divide-y divide-rand">
+          <ul className="@container divide-y divide-rand">
             {g.eintraege.map((e) =>
               e.typ === "buchung" ? (
                 <BuchungZeile key={e.id} b={e} sicht={m.sicht} />

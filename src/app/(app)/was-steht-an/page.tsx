@@ -56,7 +56,7 @@ export default async function WasStehtAnSeite() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="spalten-breit">
           {GRUPPEN.map((g) => {
             const hinweise = liste.filter((h) => h.gruppe === g);
             if (hinweise.length === 0) return null;

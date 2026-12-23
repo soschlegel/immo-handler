@@ -223,7 +223,7 @@ export async function ZaehlerAmOrt({
           }
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="spalten-liste">
           {zaehler.map((z) => (
             <ZaehlerKarte key={z.id} z={z} schreiben={schreiben} loeschen={rechte.unterangabeLoeschen} />
           ))}
