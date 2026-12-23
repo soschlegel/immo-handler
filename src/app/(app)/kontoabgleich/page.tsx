@@ -124,11 +124,11 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
             ) : (
               <ul className="divide-y divide-rand">
                 {zuordnungen.map((z) => (
-                  <li key={z.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                  <li key={z.id} className="flex items-start justify-between gap-2 py-2 text-sm">
                     <div className="min-w-0">
                       <Abzeichen>{ZUORDNUNG_ART[z.art]}</Abzeichen>{" "}
-                      {z.ibanMaske && <span className="tabular-nums">IBAN {z.ibanMaske}</span>}
-                      {z.schluessel && <span className="ml-2 tabular-nums">Nr. {z.schluessel}</span>}
+                      {z.ibanMaske && <span className="whitespace-nowrap tabular-nums">IBAN {z.ibanMaske}</span>}
+                      {z.schluessel && <span className="ml-2 whitespace-nowrap tabular-nums">Nr. {z.schluessel}</span>}
                       {z.betragCent !== null && <span className="ml-2 text-gedaempft">zuletzt {euroText(z.betragCent)}</span>}
                       {z.gueltigBis && <span className="ml-2 text-gedaempft">gültig bis {formatiereDatum(z.gueltigBis)}</span>}
                       <div className="text-gedaempft">

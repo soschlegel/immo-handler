@@ -215,6 +215,17 @@ PushAbo          nutzerId (CASCADE), endpunktHash (SHA-256, eindeutig), abo (End
                  geraet, erstelltAm, zuletztAm?   (Paket „erinnerungen“)
 EinrichtungAusblendung nutzerId (CASCADE), schluessel (Id einer Prüfung oder „karte“; eindeutig je Person), funde Json?
                  (nur bei „karte“: Schlüssel der nötigen Funde beim Wegklicken), erstelltAm   (Paket „einstieg“; ohne Titel)
+Kontoimport      nutzerId (ohne FK), dateiname, dateiSha256, kontoMaske?, zeilen, vonDatum?, bisDatum?, gebucht, bekannt,
+                 pruefung, uebergangen, fehlerhaft   (Paket „konto“; die Datei selbst wird nicht gespeichert)
+Kontoumsatz      importId (CASCADE), nutzerId, fingerabdruck (HMAC, eindeutig), datum, betragCent (≠ 0), status OFFEN|GEBUCHT|
+                 VERKNUEPFT|UEBERGANGEN, automatisch, buchungIds[] (ohne FK), vorschlag Json? (Art, Ziel-Ids, Zahlen, Codes);
+                 nur offen: gegenseite?, verwendungszweck?, ibanHash?, ibanMaske?, gegenseiteHash? (gelöscht bei Erledigung,
+                 spätestens nach 90 Tagen); Hausgeld: wohnungId?, ruecklageCent? (vorläufige Zuführung)   (Paket „konto“)
+KontoZuordnung   art MIETVERHAELTNIS|DARLEHEN|HAUSGELD|GRUNDSTEUER, ibanHash?, ibanMaske?, schluessel? (Vertragsnummer,
+                 Kassenzeichen, Darlehensnummer), genau ein Ort wohnobjektId|wohnungId (CHECK), mietverhaeltnisId?,
+                 darlehenId?, betragCent? (Hausgeld), gueltigBis?, erstelltVon   (Paket „konto“; ohne FK, Wartung räumt auf)
+KontoRegel       nutzerId, art GEGENSEITE|IBAN|STICHWORT, wertHash?, stichwort?, anzeige   (Paket „konto“)
+KontoProfil      nutzerId, signatur der Kopfzeile (eindeutig je Person), zuordnung Json, formate Json?   (Paket „konto“)
 Mietvertragsentwurf mietverhaeltnisId, angaben Json (Zod-Schema mit Feld version, src/lib/mietvertrag/angaben.ts),
                  vorlageVersion, status ENTWURF|ERZEUGT, dokumentId? (das erzeugte PDF, SET NULL), erzeugtAm?
 ```
@@ -254,6 +265,17 @@ Regeln:
 - Kontakte: mindestens Name oder Firma; der Ort ist nach dem Anlegen fest. Kontakte zählen zur Löschsperre von Wohnobjekt und Mietverhältnis. Einen Kontakt löschen darf ab `EDITOR` jede Person über die Web-Sitzung (Unterangabe wie ein Mieter), nie ein Key.
 - Einrichten (Paket „einstieg“): Liste **Was noch fehlt** als Registry reiner Prüfungen (`src/lib/einrichtung/pruefungen.ts`, Regeln mit Beispielen im Dateikopf) über gesammelt geladene Angaben (`src/server/einrichtung/daten.ts`: feste Zahl von Abfragen, unabhängig von der Zahl der Einheiten – 45 laut Test; nur Bestand, Sicht über sicht.ts, Eigentum über `eigentumDerEinheiten`, Mietkonten über `ladeMietkonten`). Je Prüfung Bereich, Aussage, Wichtigkeit (nötig/empfohlen/möglich), Nutzen in einem Satz und Funde mit Link zur Stelle, an der man es behebt. Abschreibung und Rücklage über dieselbe Regel wie „Bitte prüfen“ (`pruefPunkte`, `ruecklageFuer`), Mietbuchungen ohne Mietverhältnis wie „Zuordnen“. Betreiber, Eigentum (Anteile setzt nur ADMIN) und Automatik nur für Administratoren in der Web-Sitzung. Abgrenzung: Fristen bleiben bei den Erinnerungen. Fortschritt zählt nötige, nicht ausgeblendete Prüfungen ohne Fund (`auswertung.ts`). Ausblenden je Person und Prüfung, Karte der Übersicht wegklickbar mit den Schlüsseln der nötigen Funde (kommt mit neuen zurück) – Tabelle `EinrichtungAusblendung` (eigene kleine Tabelle statt `erinnerungsEinstellungen`, weil dessen Schema unbekannte Felder beim Speichern verwirft); nur Web-Sitzung, ohne AuditLog (persönlicher Stand, keine Fachdaten). Erster Tag: ohne Wohnobjekt zeigt die Übersicht fünf Schritte (`erste-schritte.ts`), die nur zu den vorhandenen Seiten und Dialogen führen; eingeschränkte Bearbeiter ohne Eigentümer und Betrachter bekommen einen passenden Text. Kein fester Menüpunkt: Einstieg über die Karte der Übersicht, den Link unter der Übersicht, Einstellungen › Allgemein und Hilfe › Erste Schritte. REST/MCP-Art `einrichtung` (nur lesen, blättert über die gerechnete Liste). Nachzug „Rückgängig machen“: nach „Gelesen“ und „Alle gelesen“ (Was steht an) 10 Sekunden in der Rückmeldung; die Dienste liefern die wirklich geänderten Ids, `markiereUngelesen` setzt nur eigene, nicht zurückgezogene zurück.
 
+- Kontoabgleich (Paket „konto“, Entscheidungen des Eigentümers vom 22.12.2026): kein Bankzugang, Umsätze als CSV-Datei
+  (eigener Leser `src/lib/kontoabgleich/csv-leser.ts`, Spalten über bekannte Kopfzeilen oder ein Profil je Kopfzeile).
+  Erkenner als Registry reiner Funktionen (`src/lib/kontoabgleich/erkenner/`, Regeln mit Beispielen im Dateikopf).
+  Sicher und sofort gebucht nur bei bekannter IBAN (gemerkte Zuordnung) und passendem Betrag; sonst Vorschlag mit
+  Begründung in der Prüfliste, bei passender Handbuchung (±3 Tage) nur „verknüpfen“. Gebucht wird über die vorhandenen
+  Dienste (Mietzahlung Monat für Monat, `legeBuchungAnInTx`); AuditLog mit `herkunft: kontoabgleich` und Import-Id.
+  Darlehensrate: Zins und Tilgung, Restschuld auf den Saldo nur vorwärts. Hausgeld: Rücklagenanteil als vorläufige
+  Zuführung (Quelle „kontoauszug“ in `src/lib/steuer/ruecklage.ts`, nach Abrechnung und Wirtschaftsplan). IBANs und
+  Namen nur als HMAC (Schlüssel per HKDF aus der Schlüsselbasis der Installation) plus Maske. Importe, Vorschläge und
+  Regeln je Person; Zuordnungen am fachlichen Ort. Kaution nur als Hinweis-Vorschlag.
+
 ## 6. Oberfläche
 
 Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seitenleiste links (Gruppen ohne Überschrift „Übersicht“, dann „Bestand“: Wohnobjekte, Einheiten (bis 0.2.28 „Wohnungen“), Mieter, Hausverwaltungen; „Vorgänge“: Aufgaben, Verträge; „Geld“: Abrechnungen, Finanzen, Belege; „Ablage“: Postfach, Eingang, Suche; unten Einstellungen, Hilfe), auf dem Handy als ausklappbares Menü. Schrift Inter, eine Akzentfarbe, Karten mit feinen Rändern, viel Weißraum.
@@ -283,6 +305,7 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/wohnobjekte/[id]/zustand`, `/besichtigung`, `/unterlagen` | Paket „kauf3“: Zustand und Sanierung (Summen, Pflichten, Bauteil-Karten, KI-Vorschlag); bei Kandidaten Besichtigungen (Aufnahme `/besichtigungen/[id]` fürs Handy in vier Schritten) und Unterlagenliste mit „Hinweise aus den Unterlagen“ |
 | `/wohnobjekte/[id]/rechner` | Kaufrechner (Reiter „Übersicht | Kaufrechner“ am Wohnobjekt): Szenarien (Hauptszenario ★, neu, kopieren, löschen), Eingaben links/oben, Ergebnis rechts/unten (rechnet im Browser mit, Speichern ausdrücklich), bei Kandidaten Leiste mit Status, Link zur Anzeige, „Verwerfen“ und „Gekauft – in den Bestand übernehmen“ (auch auf der Seite des Objekts) |
 | `/einrichten` | Paket „einstieg“: Fortschritt der nötigen Punkte, „Erste Schritte“ (solange offen), Liste „Was noch fehlt“ nach Bereichen (je Prüfung Wichtigkeit, Nutzen, betroffene Einträge mit Link; mehr als drei unter „Alle … anzeigen“), „Brauche ich nicht“ und „Ausgeblendet“ mit „Wieder einblenden“ |
+| `/kontoabgleich` | Paket „konto“ (Navigation „Geld“): Kontoauszug hochladen, Prüfliste als Karten nach Art (Buchen, Verknüpfen, Andere Zuordnung, Nicht buchen, gesammelt buchen), Importe, Zuordnungen und Regeln; `/kontoabgleich/import/[id]` Zusammenfassung mit Zurücknehmen der automatischen Buchungen |
 | `/hausverwaltungen` | Liste und Detail |
 | `/eigentuemer` | Eigentümer (Paket „eigentuemer“, Navigation „Bestand“): Liste, Detail mit Objekten und Einheiten samt Anteil, Steuer-ID nur für ADMIN; Karte „Eigentümer“ mit Anteils-Dialog an Wohnobjekt und Einheit |
 | `/postfach` | E-Mails, Filter „ohne Ort“ (Mails nur mit erkannter Hausverwaltung zeigen „Hausverwaltung · Name“, sonst „nicht zugeordnet“), Zuordnen, Regeln; an der E-Mail „Aufgabe aus dieser E-Mail“ |

@@ -192,6 +192,20 @@ export function schreibeInhalt(s, { version, stand }) {
     ]);
   });
 
+  // ── Kontoabgleich (Paket „konto“) ─────────────────────────────────────────────
+  s.block(() => {
+    s.titel("7c  Kontoabgleich");
+    s.absatz(
+      "Statt jede Zahlung von Hand zu erfassen, lädt man den Kontoauszug als CSV-Datei aus dem Online-Banking hoch – die App hat keinen Zugang zum Konto. Sie erkennt Mieten, Darlehensraten, Hausgeld und Grundsteuer und bucht sichere Treffer sofort; alles andere legt sie mit Vorschlag und Begründung zur Prüfung vor.",
+    );
+    s.punkte([
+      "Sicher ist nur, was zu einer bestätigten IBAN gehört und dessen Betrag passt: Warmmiete laut Mietkonto, Zins plus Tilgung der Rate, bisheriges Hausgeld, Grundsteuer-Rate.",
+      "Einmal bestätigen und „Zuordnung merken“ – ab dann geht es von selbst, auch wenn eine andere Person für den Mieter zahlt. Private Umsätze blendet eine Regel aus.",
+      "Nichts doppelt: dieselbe Datei erneut einlesen ist unbedenklich, schon von Hand erfasste Zahlungen werden verknüpft statt neu gebucht, jede automatische Buchung lässt sich zurücknehmen.",
+      "Darlehensraten führen die Restschuld nach; der Rücklagenanteil im Hausgeld fließt vorläufig in den Steuer-Report.",
+    ]);
+  });
+
   // ── Mietvertrag, Übergabe ─────────────────────────────────────────────────
   s.block(() => {
     s.titel("8  Mietvertrag und Übergabeprotokoll");

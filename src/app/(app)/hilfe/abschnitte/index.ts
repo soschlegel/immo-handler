@@ -23,6 +23,7 @@ import { Haeuser } from "./haeuser";
 import { SteuerReport } from "./steuer-report";
 import { KiEinrichten } from "./ki-einrichten";
 import { Kontakte } from "./kontakte";
+import { Kontoabgleich } from "./kontoabgleich";
 import { Kurzanleitung } from "./kurzanleitung";
 import { MieterZugang } from "./mieter-zugang";
 import { MieteMietkonto } from "./miete-mietkonto";
@@ -67,6 +68,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   ApiKeys,
   Rechtliches,
   Erinnerungen,
+  Kontoabgleich,
 ];
 
 /** Beim ersten Aufruf geöffnet (ohne Anker in der Adresse). */

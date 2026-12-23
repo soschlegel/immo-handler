@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (konto)
+
+- **Kontoabgleich** (neue Seite unter Geld › Kontoabgleich): Kontoauszug als CSV-Datei der Bank hochladen (kein Bankzugang; die Datei wird nicht gespeichert). Die App erkennt Mietzahlungen, Zahlungen zur Nebenkostenabrechnung, Miete mit Nachzahlung, Darlehensraten, Hausgeld, Sonderumlagen, Abrechnungsergebnisse der Hausverwaltung, Grundsteuer und Kautionen.
+- **Sichere Treffer** (bekannte IBAN und passender Betrag) werden sofort gebucht: Miete Monat für Monat, Darlehensrate in Zins und Tilgung mit nachgeführter Restschuld (nie durch eine ältere Zeile), Hausgeld an der Einheit, Grundsteuer. Alles andere kommt mit Begründung in die **Prüfliste**: Buchen, Andere Zuordnung wählen, Mit vorhandener Buchung verknüpfen (statt doppelt), Nicht buchen (auf Wunsch als Regel), gleichartige gesammelt buchen. Kaution nur als Hinweis.
+- **Zuordnung merken** beim Bestätigen (IBAN → Mietverhältnis oder Darlehen, Vertragsnummer bzw. Kassenzeichen → Einheit); Zuordnungen und Regeln ansehen, von Hand hinterlegen und löschen. Dieselbe Datei erneut einlesen bucht nichts doppelt (Fingerabdruck je Umsatz). Zusammenfassung je Import mit **Zurücknehmen** der automatischen Buchungen.
+- **Steuer-Report:** Rücklagenanteil aus den Hausgeld-Zahlungen laut Kontoauszug als vorläufige Zuführung (nach Hausgeld-Abrechnung und Wirtschaftsplan).
+- Gespeichert: IBANs nie im Klartext (Schlüssel und Maske); Name, Verwendungszweck und IBAN nur bei offenen Vorschlägen, gelöscht bei Erledigung, spätestens nach 90 Tagen (tägliche Wartung).
+- Einrichten: neue Prüfung „Noch kein Kontoauszug eingelesen“ (möglich). Hilfe: neuer Abschnitt „Kontoabgleich“.
+- REST/MCP: `kontoimporte` (einlesen per Datei oder JSON), `kontoumsaetze` mit `buchen`, `verknuepfen`, `uebergehen`; MCP `lese_kontoauszug_ein`, `bestaetige_kontoumsatz`, `verknuepfe_kontoumsatz`, `uebergehe_kontoumsatz`.
+- Migration `konto` (rein ergänzend): Tabellen `Kontoimport`, `Kontoumsatz`, `KontoZuordnung`, `KontoRegel`, `KontoProfil`.
+
 ## 0.2.56 – 22.12.2026
 
 - **Einrichten** (neue Seite `/einrichten`): Fortschritt („7 von 10 nötigen Punkten erledigt“) und die Liste **Was noch fehlt** nach Bereichen – je Punkt Wichtigkeit (nötig, empfohlen, möglich), Nutzen in einem Satz und die betroffenen Einträge mit Link direkt zur Stelle, an der man es nachträgt. Geprüft werden u. a. Betreiber-Angaben, Wohnobjekte ohne Einheit, Einheiten ohne Wohnfläche, Wohnobjekte ohne Bundesland oder Baujahr, Gebäude ohne Energieausweis-Angabe, vermietete Einheiten ohne Eigentümer, Mietverhältnisse ohne E-Mail eines Mieters, ohne Kaution oder ohne Personenzahl (wenn nach Personen umgelegt wird), alte Mietkonten ohne „Konto geführt ab“, Mietbuchungen ohne Mietverhältnis, vermietete Einheiten ohne Abschreibung, Hausgeld des Vorjahres ohne Angabe zur Rücklage, Einheiten ohne Zähler, Zähler ohne Stand im letzten Jahr, Automatik (Texterkennung, KI, Gmail) und Mitteilungen am Gerät. Fristen bleiben unter „Was steht an“.
