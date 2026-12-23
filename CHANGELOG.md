@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (konto2)
+
+**Behoben**
+- **Kontoabgleich buchte doppelt:** Bisher galt eine von Hand erfasste Buchung nur als „schon gebucht“, wenn sie denselben Betrag hatte und höchstens drei Tage entfernt lag. So wurde z. B. das Hausgeld vom 15.11. sofort gebucht, obwohl es am 01.11. schon von Hand gebucht war (13 Monatsbeträge im Jahr), und die Zinsen einer Darlehensrate, obwohl die Jahreszinsen laut Jahreskontoauszug schon erfasst waren. Jetzt wird nur noch sofort gebucht, wenn es am selben Ort für denselben Monat keine noch nicht verknüpfte Buchung derselben Art gibt, im Jahr kein Jahresbetrag erfasst ist (mindestens das Dreifache) und – bei Mieten – der Monat nicht schon bezahlt ist (sonst „Doppelzahlung?“). Diese Fälle stehen in der Prüfliste mit „Mit vorhandener Buchung verknüpfen“; „Trotzdem buchen“ nur mit ausdrücklichem Haken, nie gesammelt. Darlehensraten: neu „Nur Restschuld nachführen“; beim Verknüpfen wird die Restschuld ebenfalls nachgeführt. Die Zusammenfassung eines Imports nennt die Zahl dieser Fälle.
+- **Steuer-Report – Grundsteuer:** Lag im Jahr nur eine Grundsteuer-Rate als Buchung vor, fiel die erfasste Jahres-Grundsteuer still weg (z. B. 78,10 € statt 312,40 €). Es zählen weiter die Buchungen (Entscheidung des Eigentümers), aber „Bitte prüfen“ meldet jetzt die Abweichung („78,10 € gebucht, 312,40 € erfasst – fehlen Raten?“), auch in der CSV.
+- **Steuer-Report – Rücklage laut Kontoauszug:** Abgezogen wurde nur der Anteil der eingelesenen Hausgeld-Zahlungen, ohne Hinweis, dass von Hand gebuchte Zahlungen fehlen (z. B. 70 € statt 840 €). Jetzt ist der Abzug als „unvollständig“ gekennzeichnet und „Bitte prüfen“ nennt „Rücklagenanteil nur für 1 von 13 Hausgeld-Zahlungen bekannt“.
+- Sonderumlage: Kategorie (Instandhaltung oder Hausgeld) beim Buchen wählbar statt still Instandhaltung.
+- Beispiel-Installation: Der Import der Beispiel-CSV bucht nichts mehr doppelt und zeigt die neuen Fälle (Hausgeld schon gebucht, Jahreszinsen erfasst, Doppelzahlung).
+
 ## 0.2.60 – 23.12.2026
 
 ### Behoben
