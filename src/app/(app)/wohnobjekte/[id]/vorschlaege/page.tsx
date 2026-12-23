@@ -67,7 +67,8 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
       />
       <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="vorschlaege" kandidat={kandidat} />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="flex flex-col gap-6">
+        <div className="spalten-karte">
         {kandidat && (
           <Karte className="self-start">
             <KarteKopf
@@ -146,7 +147,8 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
             <p className="text-xs text-gedaempft">Die KI bekommt den Mietspiegel und Ort, Baujahr, Fläche, Zimmer und Lage der Einheit – keine Angaben zu Personen. Für eine einzelne Einheit am Dokument die Einheit wählen.</p>
           </KarteInhalt>
         </Karte>
-        <Karte className="lg:col-span-2">
+        </div>
+        <Karte>
           <KarteKopf titel="Vorschläge" />
           <KarteInhalt>
             <VorschlagListe vorschlaege={vorschlaege.eintraege} wohnobjektId={id} schreiben={rechte.schreiben && akteur.art === "sitzung"} />

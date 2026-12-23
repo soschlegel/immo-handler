@@ -140,8 +140,9 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           szenarien={szenarien.map((s) => ({ id: s.id, name: s.name, hauptszenario: s.hauptszenario, darlehen: s.eingaben.finanzierung.darlehen.map((d) => ({ name: d.name, betragCent: d.betragCent })), abschreibung: (afaVorschlaege as Awaited<ReturnType<typeof abschreibungsVorschlaege>>)[s.id] ?? null }))}
         />
       )}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-6 self-start">
+      {/* Paket „breitbild“: links Steckbrief, rechts Einheiten und Finanzen; Karten und Listen darunter über die volle Breite. */}
+      <div className="detail detail-schmal">
+        <div className="spalten-karte">
           <Karte>
             <KarteKopf titel="Stammdaten" />
             <KarteInhalt>
@@ -166,7 +167,6 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                   { titel: "WEG", wert: objekt.weg ? "ja" : "nein (ohne Wohnungseigentümergemeinschaft)" },
                   { titel: "Notiz", wert: objekt.notiz, aufklappbar: true },
                 ]}
-                className="sm:grid-cols-2 lg:grid-cols-1"
               />
             </KarteInhalt>
           </Karte>
@@ -191,9 +191,9 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                 <TabellenKopf>
                   <tr>
                     <KopfZelle>Einheit</KopfZelle>
-                    <KopfZelle className="hidden md:table-cell">Fläche</KopfZelle>
+                    <KopfZelle className="hidden @2xl:table-cell">Fläche</KopfZelle>
                     <KopfZelle>Mieter</KopfZelle>
-                    <KopfZelle rechts className="hidden sm:table-cell">
+                    <KopfZelle rechts className="hidden @lg:table-cell">
                       Kaltmiete
                     </KopfZelle>
                   </tr>
@@ -215,7 +215,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                             {w.lage && ` · ${w.lage}`}
                           </span>
                         </Zelle>
-                        <Zelle className="hidden text-gedaempft md:table-cell">
+                        <Zelle className="hidden text-gedaempft @2xl:table-cell">
                           {w.wohnflaecheQm ? `${dezimal(w.wohnflaecheQm)} m²` : "–"}
                         </Zelle>
                         <Zelle>
@@ -229,12 +229,12 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                             <Abzeichen ton="warnung">leer</Abzeichen>
                           )}
                           {mv && (
-                            <span className="block text-xs text-gedaempft tabular-nums sm:hidden">
+                            <span className="block text-xs text-gedaempft tabular-nums @lg:hidden">
                               {formatiereEuro(mv.kaltmieteCent)}
                             </span>
                           )}
                         </Zelle>
-                        <Zelle rechts className="hidden sm:table-cell">
+                        <Zelle rechts className="hidden @lg:table-cell">
                           {mv ? formatiereEuro(mv.kaltmieteCent) : "–"}
                         </Zelle>
                       </Zeile>
@@ -257,7 +257,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
 
       {/* Wunsch des Eigentümers (23.12.2026): Die linke Spalte trug sechs Karten, die rechte nur die Einheiten. Links bleiben
           Stammdaten, Eigentümer und „Wer sieht“; Vergleichsmiete, Energieausweis und Kontakte stehen als Reihe über die volle Breite. */}
-      <div className="mt-6 grid min-w-0 items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+      <div className="raster-karte mt-6">
         {eintraegeLesbar && (
           <VergleichsmieteObjektKarte
             objekt={{
@@ -290,8 +290,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
         />
       </div>
 
-      {/* Listen über die volle Breite: keine Lücke unter der kürzeren Spalte (wie am Mietverhältnis). */}
-      <div className="mt-6 flex min-w-0 flex-col gap-6">
+      {/* Listen: eine Spalte am Laptop, auf breiten Monitoren mehrere ausgeglichene. */}
+      <div className="spalten-liste mt-6">
         <AufgabenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Aufgaben am Objekt" rechte={rechte} />
 
         <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Verträge am Objekt" rechte={rechte} />

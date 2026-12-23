@@ -22,7 +22,7 @@ export function KarteKopf({
     <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-rand px-5 py-4", className)}>
       <div className="min-w-0 flex-[1_1_8rem]">
         <h2 className="text-base font-semibold tracking-tight">{titel}</h2>
-        {beschreibung && <p className="mt-0.5 text-sm text-gedaempft">{beschreibung}</p>}
+        {beschreibung && <p className="lesebreite mt-0.5 text-sm text-gedaempft">{beschreibung}</p>}
       </div>
       {aktionen && <div className="flex shrink-0 items-center gap-2">{aktionen}</div>}
     </div>

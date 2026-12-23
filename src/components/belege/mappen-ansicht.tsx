@@ -54,7 +54,7 @@ export function MappenAnsicht({ m }: { m: Jahresmappe }) {
   return (
     <div className="flex flex-col gap-5">
       <Summen m={m} />
-      <p className="text-xs text-gedaempft">
+      <p className="lesebreite text-xs text-gedaempft">
         {m.summen.anzahlBuchungen} Buchungen · {m.summen.anzahlAbrechnungen} Abrechnungen · {m.summen.anzahlDokumente} Dokumente.{" "}
         {m.eigentuemer
           ? `Einträge mit vollem Betrag, Summen mit dem Anteil von ${m.eigentuemer.name} am jeweiligen Ort.`
@@ -73,7 +73,7 @@ export function MappenAnsicht({ m }: { m: Jahresmappe }) {
       {m.gruppen.map((g) => (
         <Karte key={g.art} className="min-w-0 overflow-hidden">
           <KarteKopf titel={g.titel} beschreibung={`${g.eintraege.length} ${g.eintraege.length === 1 ? "Eintrag" : "Einträge"}`} />
-          <ul className="divide-y divide-rand">
+          <ul className="@container divide-y divide-rand">
             {g.eintraege.map((e) =>
               e.typ === "buchung" ? (
                 <BuchungZeile key={e.id} b={e} sicht={m.sicht} />

@@ -1,10 +1,14 @@
 import type { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-/** Tabelle mit Rahmen und horizontalem Scrollen auf schmalen Bildschirmen. */
+/**
+ * Tabelle mit Rahmen und horizontalem Scrollen, wenn sie nicht passt. Der Rahmen ist ein Container: Spalten blenden sich
+ * nach der Breite der Tabelle ein (`hidden @2xl:table-cell`), nicht nach der des Fensters – in einer schmalen Spalte
+ * einer Detailseite zeigt sie weniger, über die ganze Breite mehr (Paket „breitbild“).
+ */
 export function Tabelle({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="relative overflow-x-auto rounded-xl border border-rand bg-flaeche shadow-karte">
+    <div className="@container relative overflow-x-auto rounded-xl border border-rand bg-flaeche shadow-karte">
       <table className={cn("w-full border-collapse text-sm", className)} {...rest} />
     </div>
   );

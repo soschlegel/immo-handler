@@ -66,16 +66,16 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
     // Paket „aufteilen“: Orte mit Änderungsrecht samt Wohnfläche und Grundsteuer der Jahre der offenen Umsätze
     const aufteilOrte = schreiben && umsaetze.length > 0 ? await ladeAufteilGrundlagen(akteur, umsaetze.map((u) => u.vorschlag.ziel.jahr ?? u.datum.getUTCFullYear())) : [];
     inhalt = (
-      <div className="flex flex-col gap-6">
+      <div className={schreiben ? "grid items-start gap-6 min-[100rem]:grid-cols-[24rem_minmax(0,1fr)]" : undefined}>
         {schreiben && (
-          <Karte>
+          <Karte className="min-w-0">
             <KarteKopf titel="Kontoauszug hochladen" beschreibung="Gleiche oder überlappende Dateien erneut einlesen ist unbedenklich: Bekannte Umsätze werden übersprungen." />
             <KarteInhalt>
               <EinlesenFormular aktion={einlesenAktion} />
             </KarteInhalt>
           </Karte>
         )}
-        <div>
+        <div className="min-w-0">
           <h2 className="mb-3 text-base font-semibold">
             Zur Prüfung ({umsaetze.length}){importId && <span className="ml-2 text-sm font-normal text-gedaempft">aus einem Import · <Link href="/kontoabgleich" className="underline">alle zeigen</Link></span>}
           </h2>
@@ -89,7 +89,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
       importe.length === 0 ? (
         <LeererZustand icon={ArrowLeftRight} kompakt titel="Noch kein Kontoauszug eingelesen." />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="raster-breit">
           {importe.map((i) => (
             <li key={i.id}>
               <Karte className="p-4">
@@ -113,7 +113,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
   } else {
     const [zuordnungen, regeln, auswahl] = await Promise.all([listeKontoZuordnungen(akteur), listeKontoRegeln(akteur), schreiben ? kontoAuswahl(akteur) : Promise.resolve(null)]);
     inhalt = (
-      <div className="flex flex-col gap-6">
+      <div className="raster-liste">
         <Karte>
           <KarteKopf
             titel="Gemerkte Zuordnungen"

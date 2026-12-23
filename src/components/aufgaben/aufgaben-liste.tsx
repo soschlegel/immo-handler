@@ -78,7 +78,10 @@ export function AufgabenListe({
       <TabellenKopf>
         <tr>
           <KopfZelle>Aufgabe</KopfZelle>
-          <KopfZelle className="hidden md:table-cell">Fällig</KopfZelle>
+          {mitOrt && <KopfZelle className="hidden @6xl:table-cell">Ort</KopfZelle>}
+          <KopfZelle className="hidden @6xl:table-cell">Kategorie</KopfZelle>
+          <KopfZelle className="hidden @6xl:table-cell">Zuständig</KopfZelle>
+          <KopfZelle className="hidden @2xl:table-cell">Fällig</KopfZelle>
           <KopfZelle>Status</KopfZelle>
           {(schreiben || loeschen) && (
             <KopfZelle className="w-0">
@@ -90,10 +93,11 @@ export function AufgabenListe({
       <TabellenRumpf>
         {aufgaben.map((a) => {
           const erledigt = a.status === "ERLEDIGT";
+          const mieter = a.mietverhaeltnis && `Mietverhältnis ${a.mietverhaeltnis.mieter.map((m) => m.name).join(", ")}`;
           const bezuege = [
             a.kategorie,
             a.kontakt && `zuständig: ${kontaktAnzeigeName(a.kontakt)}`,
-            a.mietverhaeltnis && `Mietverhältnis ${a.mietverhaeltnis.mieter.map((m) => m.name).join(", ")}`,
+            mieter,
           ].filter(Boolean);
           return (
             <Zeile key={a.id}>
@@ -102,15 +106,16 @@ export function AufgabenListe({
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   <AufgabenAbzeichen a={a} heute={heute} />
                   {a.faelligAm && (
-                    <span className="text-xs text-gedaempft tabular-nums md:hidden">fällig {formatiereDatum(a.faelligAm)}</span>
+                    <span className="text-xs text-gedaempft tabular-nums @2xl:hidden">fällig {formatiereDatum(a.faelligAm)}</span>
                   )}
                 </span>
                 {mitOrt && (
-                  <Link href={ortHref(a)} className="mt-1 block text-xs text-gedaempft underline-offset-4 hover:underline">
+                  <Link href={ortHref(a)} className="mt-1 block text-xs text-gedaempft underline-offset-4 hover:underline @6xl:hidden">
                     {ortText(a)}
                   </Link>
                 )}
-                {bezuege.length > 0 && <span className="mt-0.5 block text-xs break-words text-gedaempft">{bezuege.join(" · ")}</span>}
+                {bezuege.length > 0 && <span className="mt-0.5 block text-xs break-words text-gedaempft @6xl:hidden">{bezuege.join(" · ")}</span>}
+                {mieter && <span className="mt-0.5 hidden text-xs break-words text-gedaempft @6xl:block">{mieter}</span>}
                 {a.email && (
                   <Link
                     href={`/postfach/${a.email.id}`}
@@ -122,7 +127,16 @@ export function AufgabenListe({
                 )}
                 {a.beschreibung && <Klapptext text={a.beschreibung} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>
-              <Zelle className="hidden align-top whitespace-nowrap tabular-nums md:table-cell">
+              {mitOrt && (
+                <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">
+                  <Link href={ortHref(a)} className="underline-offset-4 hover:underline">
+                    {ortText(a)}
+                  </Link>
+                </Zelle>
+              )}
+              <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">{a.kategorie || "–"}</Zelle>
+              <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">{a.kontakt ? kontaktAnzeigeName(a.kontakt) : "–"}</Zelle>
+              <Zelle className="hidden align-top whitespace-nowrap tabular-nums @2xl:table-cell">
                 {formatiereDatum(a.faelligAm) || "–"}
                 {erledigt && a.erledigtAm && <span className="block text-xs text-gedaempft">erledigt {formatiereDatum(a.erledigtAm)}</span>}
               </Zelle>

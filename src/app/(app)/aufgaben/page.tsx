@@ -78,7 +78,7 @@ export default async function AufgabenSeite({ searchParams }: PageProps<"/aufgab
         }
       />
       <KandidatenUmschalter pfad="/aufgaben" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
-      <div className="max-w-5xl">
+      <div>
         <AufgabenFilterFormular werte={werte} orte={optionen.orte} basis="/aufgaben" kandidaten={kandidaten} />
         {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}
         <p className="mb-3 text-sm text-gedaempft">

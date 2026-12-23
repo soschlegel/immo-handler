@@ -42,7 +42,7 @@ export function GrundsteuerListe({
         <tr>
           <KopfZelle className="w-20">Jahr</KopfZelle>
           {mitWohnung && <KopfZelle>Einheit</KopfZelle>}
-          <KopfZelle className="hidden sm:table-cell">Aktenzeichen</KopfZelle>
+          <KopfZelle className="hidden @lg:table-cell">Aktenzeichen</KopfZelle>
           <KopfZelle rechts>Betrag</KopfZelle>
           {(schreiben || loeschen) && (
             <KopfZelle className="w-0">
@@ -62,10 +62,10 @@ export function GrundsteuerListe({
                   <Link href={`/wohnungen/${g.wohnungId}?reiter=finanzen`} className="underline-offset-4 hover:underline">
                     {g.wohnung.wohnobjekt.name} · {g.wohnung.bezeichnung}
                   </Link>
-                  {g.aktenzeichen && <span className="block text-xs text-gedaempft sm:hidden">AZ {g.aktenzeichen}</span>}
+                  {g.aktenzeichen && <span className="block text-xs text-gedaempft @lg:hidden">AZ {g.aktenzeichen}</span>}
                 </Zelle>
               )}
-              <Zelle className="hidden align-top text-gedaempft sm:table-cell">
+              <Zelle className="hidden align-top text-gedaempft @lg:table-cell">
                 {g.aktenzeichen ?? "–"}
                 {g.notiz && <Klapptext text={g.notiz} zeilenumbrueche className="text-xs" />}
               </Zelle>

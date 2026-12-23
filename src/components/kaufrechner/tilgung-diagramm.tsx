@@ -24,7 +24,7 @@ export function TilgungDiagramm({ jahre, startSchuldCent }: { jahre: PlanJahr[];
   const ende = jahre[jahre.length - 1];
   return (
     <figure className="flex flex-col gap-2">
-      <svg viewBox={`0 0 ${B} ${H}`} className="h-auto w-full" role="img" aria-label={`Restschuld von ${formatiereCent(startSchuldCent)} bis ${formatiereCent(ende.restschuldCent)} nach ${jahre.length} Jahren`}>
+      <svg viewBox={`0 0 ${B} ${H}`} className="h-auto w-full max-w-4xl" role="img" aria-label={`Restschuld von ${formatiereCent(startSchuldCent)} bis ${formatiereCent(ende.restschuldCent)} nach ${jahre.length} Jahren`}>
         {jahre.map((j, i) => {
           const zh = (j.zinsenCent / zahlungMax) * sh;
           const th = ((j.tilgungCent + j.sondertilgungCent) / zahlungMax) * sh;

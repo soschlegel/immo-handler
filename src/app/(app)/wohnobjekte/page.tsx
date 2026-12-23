@@ -117,7 +117,7 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
           aktion={anlegen}
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="raster-karte items-stretch [--luecke:1rem]">
           {liste.map((w) => {
             const leer = w.anzahlWohnungen - w.anzahlVermietet - w.anzahlSelbstGenutzt;
             const nurHaus = w.arten.length === 1 && w.arten[0] === "HAUS";

@@ -2276,6 +2276,33 @@ test("Admin ordnet einer Person ein Objekt zu → sie sieht sofort ihren Hinweis
   await kontext.close();
 });
 
+// Paket „breitbild“: Detailseiten nutzen einen breiten Monitor, ohne dass die Seite waagerecht scrollt; am Handy bleibt
+// alles einspaltig in der bisherigen Reihenfolge.
+test("Mietverhältnis nutzt einen breiten Monitor und bleibt am Handy einspaltig", async ({ page }) => {
+  await alsAdmin(page);
+  const ohneQuerScrollen = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  const kasten = async (name: string) => (await page.getByRole("heading", { level: 2, name, exact: true }).boundingBox())!;
+
+  await page.setViewportSize({ width: 2560, height: 1300 });
+  await page.goto(mietverhaeltnisPfad);
+  await expect(page.getByRole("heading", { level: 2, name: "Mietkonto", exact: true })).toBeVisible();
+  expect((await page.locator("#inhalt .detail").boundingBox())!.width).toBeGreaterThan(1152);
+  expect((await kasten("Mietkonto")).x).toBeGreaterThan((await kasten("Vertrag")).x + 300);
+  expect(await ohneQuerScrollen()).toBe(true);
+  // Der Seitenkopf beginnt auf breiten und schmalen Seiten an derselben Kante.
+  const links = (await page.getByRole("heading", { level: 1 }).boundingBox())!.x;
+  await page.goto("/hilfe");
+  expect((await page.getByRole("heading", { level: 1 }).boundingBox())!.x).toBeCloseTo(links, 0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(mietverhaeltnisPfad);
+  await expect(page.getByRole("heading", { level: 2, name: "Mietkonto", exact: true })).toBeVisible();
+  const [vertrag, konto] = [await kasten("Vertrag"), await kasten("Mietkonto")];
+  expect(konto.y).toBeGreaterThan(vertrag.y + 300);
+  expect(Math.abs(konto.x - vertrag.x)).toBeLessThan(40);
+  expect(await ohneQuerScrollen()).toBe(true);
+});
+
 // Paket „sperre“: Eine Buchung, aus der ein Posten einer versendeten Nebenkostenabrechnung stammt, lässt sich nicht
 // löschen (Schloss mit Grund statt Papierkorb) und nicht im Betrag ändern (Meldung mit Grund und Weg).
 let sperrHausPfad = "";

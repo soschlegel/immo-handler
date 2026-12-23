@@ -32,8 +32,8 @@ export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
       <TabellenKopf>
         <tr>
           <KopfZelle>Bezeichnung</KopfZelle>
-          <KopfZelle className="hidden sm:table-cell">Schlüssel</KopfZelle>
-          <KopfZelle className="hidden sm:table-cell">Umlagefähig</KopfZelle>
+          <KopfZelle className="hidden @lg:table-cell">Schlüssel</KopfZelle>
+          <KopfZelle className="hidden @lg:table-cell">Umlagefähig</KopfZelle>
           <KopfZelle rechts>Betrag</KopfZelle>
         </tr>
       </TabellenKopf>
@@ -57,12 +57,12 @@ export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
                   {p.lohnanteilCent !== null && p.lohnanteilCent !== undefined && ` · Lohnanteil ${formatiereEuro(p.lohnanteilCent)}`}
                 </span>
               )}
-              <span className="block text-xs text-gedaempft sm:hidden">
+              <span className="block text-xs text-gedaempft @lg:hidden">
                 {[p.schluessel, p.umlagefaehig ? "umlagefähig" : "nicht umlagefähig"].filter(Boolean).join(" · ")}
               </span>
             </Zelle>
-            <Zelle className="hidden text-gedaempft sm:table-cell">{p.schluessel ?? "–"}</Zelle>
-            <Zelle className="hidden sm:table-cell">{p.umlagefaehig ? "ja" : "nein"}</Zelle>
+            <Zelle className="hidden text-gedaempft @lg:table-cell">{p.schluessel ?? "–"}</Zelle>
+            <Zelle className="hidden @lg:table-cell">{p.umlagefaehig ? "ja" : "nein"}</Zelle>
             <Zelle rechts>{formatiereEuro(p.betragCent)}</Zelle>
           </Zeile>
         ))}
@@ -77,8 +77,8 @@ export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
         ).map(([titel, cent, fett]) => (
           <tr key={titel}>
             {/* schmal sind nur zwei Spalten sichtbar */}
-            <td className={`px-4 py-2 sm:hidden ${fett ? "font-semibold" : "text-gedaempft"}`}>{titel}</td>
-            <td colSpan={3} className={`hidden px-4 py-2 sm:table-cell ${fett ? "font-semibold" : "text-gedaempft"}`}>
+            <td className={`px-4 py-2 @lg:hidden ${fett ? "font-semibold" : "text-gedaempft"}`}>{titel}</td>
+            <td colSpan={3} className={`hidden px-4 py-2 @lg:table-cell ${fett ? "font-semibold" : "text-gedaempft"}`}>
               {titel}
             </td>
             <td className={`px-4 py-2 text-right tabular-nums ${fett ? "font-semibold" : ""}`}>{formatiereEuro(cent)}</td>

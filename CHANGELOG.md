@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (sperre2)
+## 0.2.72 – 23.12.2026
 
 ### Neu
 
@@ -17,6 +17,20 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Gleichzeitigkeit:** Löschen, Ändern und Zurücknehmen von Buchungen sperren in ihrer Transaktion erst die betroffenen Abrechnungen (`FOR UPDATE`) und prüfen dann; ein gleichzeitiger Versand wartet. Verliert eine Abrechnung im Entwurf dabei eine Buchung, steigt ihre Version: Wer sie mit dem Stand davor versendet, bekommt „inzwischen geändert“.
 - **Angesetzten Rest zurücknehmen:** Haken „Rest der Verteilung in … angesetzt“ im Buchungsdialog – die App verwies bisher auf den Steuer-Report, wo es das nicht gab; „nicht verteilen“ scheiterte an einem angesetzten Rest.
 - Keine Migration.
+
+## 0.2.71 – 23.12.2026
+
+### Geändert
+
+- **Breite Monitore werden genutzt** (Richtlinie des Eigentümers): Übersichten, Listen und Detailseiten nehmen das ganze Fenster ein, der Rand wächst mit; die feste Obergrenze von 1152 px entfällt. Formulare, Einstellungen, Hilfe, Suche und E-Mail-Text bleiben in lesbarer Breite. Reiterleiste und Seitenkopf stehen auf jeder Seite an derselben linken Kante, der Inhalt ist nicht mehr mittig.
+- **Mietverhältnis:** links Vertrag, Miete, Mieter, Kontakte, Übergaben und Kaution, rechts Mietkonto und Listen; das Mietkonto zeigt ab mittlerer Breite eine Zeile statt einer Karte je Monat, auf breiten Monitoren stehen Saldo und Zahlungen daneben. Am Handy bleibt die Reihenfolge.
+- **Spalten nach Platz:** Übersicht, Wohnobjekt, Einheit, Abrechnung, Kaufrechner, Zustand, „Was steht an“, „Einrichten“, Steuer-Report und Hauskosten legen ihre Karten in so viele Spalten, wie hineinpassen, möglichst gleich lang.
+- **Tabellen zeigen mehr:** In breiten Tabellen kommen Spalten dazu, die bisher fehlten oder klein unter dem Titel standen: Einheiten (Art, Nutzung), Mieter (Kontakt, Vorauszahlung, Warmmiete), Abrechnungen (Mieter, Zeitraum, Vorauszahlungen), Aufgaben (Ort, Kategorie, Zuständig), Verträge (Art, Anbieter, Ort), Darlehen (Betrag, Zinssatz, Rate, Laufzeit), Eigentümer und Hausverwaltungen (Anschrift). Die Jahresmappe zeigt Kennzeichen und Verweise neben dem Titel. Welche Spalten erscheinen, richtet sich nach der Breite der Tabelle, nicht nach der des Fensters.
+- Beschreibungen, Notizen und Hinweise haben auch auf breiten Seiten eine Höchstbreite (etwa 90 Zeichen).
+
+### Behoben
+
+- Seite eines Eigentümers ließ sich am Handy waagerecht verschieben (lange E-Mail-Adresse).
 
 ## 0.2.70 – 23.12.2026
 

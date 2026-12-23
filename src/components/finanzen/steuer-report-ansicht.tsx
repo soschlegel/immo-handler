@@ -31,26 +31,26 @@ function BereichHinweise({ s }: { s: Partial<Pick<Bereich, "grundsteuer" | "selb
   return (
     <>
       {s.selbstnutzung && s.einheitTitel && (
-        <p className="mt-3 text-xs text-gedaempft">
+        <p className="lesebreite mt-3 text-xs text-gedaempft">
           Buchungen am Objekt gelten für die einzige Einheit „{s.einheitTitel}“, selbst genutzt an {s.selbstnutzung.selbstTage} von{" "}
           {s.selbstnutzung.jahrestage} Tagen: Ausgaben zählen anteilig für {s.selbstnutzung.tage}/{s.selbstnutzung.jahrestage} Tage, Einnahmen voll.
         </p>
       )}
       {s.selbstnutzung && !s.einheitTitel && (
-        <p className="mt-3 text-xs text-gedaempft">
+        <p className="lesebreite mt-3 text-xs text-gedaempft">
           Selbst genutzt an {s.selbstnutzung.selbstTage} von {s.selbstnutzung.jahrestage} Tagen: Ausgaben
           {s.grundsteuer?.gezaehlt ? ", Grundsteuer" : ""} und Abschreibung zählen anteilig für {s.selbstnutzung.tage}/{s.selbstnutzung.jahrestage} Tage,
           Einnahmen voll.
         </p>
       )}
       {s.mitSelbstnutzung && (
-        <p className="mt-3 text-xs text-gedaempft">
+        <p className="lesebreite mt-3 text-xs text-gedaempft">
           Eine Einheit dieses Objekts wurde im Jahr selbst genutzt. Buchungen und Abschreibung am Objekt sind nicht aufgeteilt – bitte den Anteil für die
           Steuererklärung selbst prüfen.
         </p>
       )}
       {s.grundsteuer && !s.grundsteuer.gezaehlt && (
-        <p className="mt-3 text-xs text-gedaempft">
+        <p className="lesebreite mt-3 text-xs text-gedaempft">
           Erfasste Grundsteuer {euro(s.grundsteuer.betragCent)} zählt nicht zusätzlich: Sie ist bereits als Buchung (Kategorie Grundsteuer) erfasst.
         </p>
       )}
@@ -102,7 +102,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
   const bereiche = [...report.wohnungen, ...report.objekte];
   const ohneBeleg = report.buchungen.filter((b) => !b.beleg).length;
   const hinweis = (
-    <p className="text-xs text-gedaempft">
+    <p className="lesebreite text-xs text-gedaempft">
       Gliederung in Anlehnung an die Anlage V (ohne Zeilennummern, sie wechseln jährlich). Zu- und Abfluss nach den Buchungen; Abschreibung, Rücklage
       und verteilte Erhaltungsaufwendungen gerechnet. Überschlag – keine Steuerberatung; die Zahlen sind eine Zusammenstellung für die Steuererklärung.
     </p>
@@ -133,10 +133,10 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
           <TabellenKopf>
             <tr>
               <KopfZelle>Bereich</KopfZelle>
-              <KopfZelle rechts className="hidden sm:table-cell">
+              <KopfZelle rechts className="hidden @lg:table-cell">
                 Einnahmen
               </KopfZelle>
-              <KopfZelle rechts className="hidden sm:table-cell">
+              <KopfZelle rechts className="hidden @lg:table-cell">
                 Werbungskosten
               </KopfZelle>
               <KopfZelle rechts>Überschuss</KopfZelle>
@@ -147,14 +147,14 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
               <Zeile key={b.id}>
                 <Zelle>
                   <BereichTitel b={b} />
-                  <span className="block text-xs text-gedaempft tabular-nums sm:hidden">
+                  <span className="block text-xs text-gedaempft tabular-nums @lg:hidden">
                     {euro(b.gliederung.einnahmenCent)} Einnahmen · {euro(b.gliederung.werbungskostenCent)} Werbungskosten
                   </span>
                 </Zelle>
-                <Zelle rechts className="hidden sm:table-cell">
+                <Zelle rechts className="hidden @lg:table-cell">
                   <Betrag cent={b.gliederung.einnahmenCent} />
                 </Zelle>
-                <Zelle rechts className="hidden sm:table-cell">
+                <Zelle rechts className="hidden @lg:table-cell">
                   <Betrag cent={b.gliederung.werbungskostenCent} />
                 </Zelle>
                 <Zelle rechts>
@@ -165,14 +165,14 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
             <Zeile className="bg-flaeche-2/60 font-semibold">
               <Zelle>
                 Gesamt
-                <span className="block text-xs font-normal text-gedaempft tabular-nums sm:hidden">
+                <span className="block text-xs font-normal text-gedaempft tabular-nums @lg:hidden">
                   {euro(report.gesamt.gliederung.einnahmenCent)} Einnahmen · {euro(report.gesamt.gliederung.werbungskostenCent)} Werbungskosten
                 </span>
               </Zelle>
-              <Zelle rechts className="hidden sm:table-cell">
+              <Zelle rechts className="hidden @lg:table-cell">
                 <Betrag cent={report.gesamt.gliederung.einnahmenCent} />
               </Zelle>
-              <Zelle rechts className="hidden sm:table-cell">
+              <Zelle rechts className="hidden @lg:table-cell">
                 <Betrag cent={report.gesamt.gliederung.werbungskostenCent} />
               </Zelle>
               <Zelle rechts>
@@ -181,7 +181,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
             </Zeile>
           </TabellenRumpf>
         </Tabelle>
-        <p className="mt-2 text-xs text-gedaempft">
+        <p className="lesebreite mt-2 text-xs text-gedaempft">
           Nur steuerrelevante Buchungen. Werbungskosten enthalten die erfasste Grundsteuer, sofern sie nicht schon als Buchung erfasst ist, die Abschreibung,
           Hausgeld ohne die Zuführung zur Erhaltungsrücklage und die aus der Rücklage bezahlte Erhaltung. Selbst genutzte Zeiträume zählen nicht: Kosten und
           Abschreibung einer Einheit zählen taggenau anteilig für die Tage ohne Selbstnutzung (Betrag × Tage / Tage des Jahres), Einnahmen voll; ebenso
@@ -193,8 +193,8 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
         <h2 id="report-gliederung" className="mb-1 text-base font-semibold tracking-tight">
           Gliederung in Anlehnung an die Anlage V
         </h2>
-        <p className="mb-3 text-sm text-gedaempft">Je Rubrik aufklappbar bis zur einzelnen Buchung; „So gerechnet“ nennt den Rechenweg. Je Bereich nur Rubriken mit Beträgen, „Gesamt“ mit allen Rubriken.</p>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <p className="lesebreite mb-3 text-sm text-gedaempft">Je Rubrik aufklappbar bis zur einzelnen Buchung; „So gerechnet“ nennt den Rechenweg. Je Bereich nur Rubriken mit Beträgen, „Gesamt“ mit allen Rubriken.</p>
+        <div className="raster-karte items-stretch [--luecke:1rem]">
           {bereiche.map((b) => (
             <Karte key={b.id} data-testid="gliederung-bereich">
               <KarteKopf titel={b.titel} beschreibung={b.anteilBasispunkte !== undefined ? `Anteil ${formatiereAnteil(b.anteilBasispunkte)}` : undefined} />
@@ -233,23 +233,23 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
           <Tabelle>
             <TabellenKopf>
               <tr>
-                <KopfZelle className="hidden w-28 sm:table-cell">Datum</KopfZelle>
+                <KopfZelle className="hidden w-28 @lg:table-cell">Datum</KopfZelle>
                 <KopfZelle>Buchung</KopfZelle>
-                <KopfZelle className="hidden md:table-cell">Bereich</KopfZelle>
+                <KopfZelle className="hidden @2xl:table-cell">Bereich</KopfZelle>
                 <KopfZelle rechts>Betrag</KopfZelle>
               </tr>
             </TabellenKopf>
             <TabellenRumpf>
               {report.buchungen.map((b) => (
                 <Zeile key={b.id}>
-                  <Zelle className="hidden align-top text-gedaempft tabular-nums sm:table-cell">{formatiereDatum(b.datum)}</Zelle>
+                  <Zelle className="hidden align-top text-gedaempft tabular-nums @lg:table-cell">{formatiereDatum(b.datum)}</Zelle>
                   <Zelle className="align-top">
                     <span className="block font-medium">{KATEGORIE_BEZEICHNUNG[b.kategorie]}</span>
                     <span className="block text-xs text-gedaempft">{RUBRIK_TEXT[b.rubrik]}</span>
                     {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
                     {b.verteilung && <span className="block text-xs text-gedaempft">So gerechnet: {b.soGerechnet}</span>}
-                    <span className="block text-xs text-gedaempft md:hidden">
-                      <span className="sm:hidden">{formatiereDatum(b.datum)} · </span>
+                    <span className="block text-xs text-gedaempft @2xl:hidden">
+                      <span className="@lg:hidden">{formatiereDatum(b.datum)} · </span>
                       {b.bereichTitel}
                     </span>
                     {b.beleg && (
@@ -262,7 +262,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
                       </Link>
                     )}
                   </Zelle>
-                  <Zelle className="hidden align-top text-gedaempft md:table-cell">{b.bereichTitel}</Zelle>
+                  <Zelle className="hidden align-top text-gedaempft @2xl:table-cell">{b.bereichTitel}</Zelle>
                   <Zelle rechts className={cn("align-top whitespace-nowrap", b.art === "EINNAHME" && "text-erfolg")}>
                     <span className="sr-only">{ART_BEZEICHNUNG[b.art]}: </span>
                     {b.art === "AUSGABE" ? "−" : "+"}

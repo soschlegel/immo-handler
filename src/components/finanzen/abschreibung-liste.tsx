@@ -111,7 +111,7 @@ export function AbschreibungListe({
       <TabellenKopf>
         <tr>
           <KopfZelle>Reihe</KopfZelle>
-          <KopfZelle className="hidden sm:table-cell">Grundlage</KopfZelle>
+          <KopfZelle className="hidden @lg:table-cell">Grundlage</KopfZelle>
           <KopfZelle rechts>AfA {jahr}</KopfZelle>
           {(schreiben || loeschen) && (
             <KopfZelle className="w-0">
@@ -134,7 +134,7 @@ export function AbschreibungListe({
                 </span>
                 {a.notiz && <Klapptext text={a.notiz} className="text-xs text-gedaempft" />}
               </Zelle>
-              <Zelle className="hidden align-top text-gedaempft tabular-nums sm:table-cell">
+              <Zelle className="hidden align-top text-gedaempft tabular-nums @lg:table-cell">
                 {euroText(a.bemessungCent)} × {formatiereBp(a.satzBp, "ohneNullen")}
               </Zelle>
               <Zelle rechts className="align-top tabular-nums">

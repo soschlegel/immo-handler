@@ -108,7 +108,11 @@ export default async function VergleichSeite({ searchParams }: PageProps<"/kaufk
               </li>
             ))}
           </ul>
-          <div className="hidden overflow-x-auto rounded-xl border border-rand bg-flaeche shadow-karte md:block">
+          {/* Höchstbreite je Zahl der Kandidaten: wenige Spalten nicht über den ganzen Monitor strecken. */}
+          <div
+            className="hidden overflow-x-auto rounded-xl border border-rand bg-flaeche shadow-karte md:block"
+            style={{ maxWidth: `${24 + liste.length * 22}rem` }}
+          >
             <table className="w-full text-sm">
               <thead className="bg-flaeche-2/60">
                 <tr>

@@ -93,3 +93,182 @@
     color: var(--akzent-weich-text);
   }
 }
+
+/*
+ * Breite Monitore (Paket „breitbild“). Maße und Raster stehen nur hier; welche Seite welche Stufe hat, steht in
+ * src/components/rahmen/seitenbreite.ts. Beschreibung: docs/entwurf.md, Abschnitt 6 „Breite und Spalten“.
+ */
+:root {
+  /* Rand der Seite ab 1024 px; wächst mit und ist auf jeder Seite gleich, damit nichts springt. */
+  --seiten-rand: clamp(2.5rem, 2.5vw, 5rem);
+  /* Stufe „standard“: lesbare Breite ohne Rand. */
+  --breite-standard: 67rem;
+  /* Höchstbreite für Fließtext, etwa 85 bis 90 Zeichen. */
+  --breite-lesen: 75ch;
+  /* Mindestbreite je Kartenart; daraus ergibt sich die Zahl der Spalten. */
+  --min-kennzahl: 10rem;
+  --min-karte: 21rem;
+  --min-breit: 30rem;
+  --min-liste: 38rem;
+}
+
+@layer components {
+  .seite {
+    width: 100%;
+    padding: 2rem 1rem;
+  }
+  @media (width >= 40rem) {
+    .seite {
+      padding-inline: 1.5rem;
+    }
+  }
+  @media (width >= 64rem) {
+    .seite {
+      padding: 2.5rem var(--seiten-rand);
+    }
+  }
+  .seite-standard {
+    max-width: calc(var(--breite-standard) + 2 * var(--seiten-rand));
+  }
+  .seite-breit {
+    max-width: none;
+  }
+  .seite-voll {
+    max-width: none;
+    padding-right: 1.5rem;
+  }
+
+  .lesebreite {
+    max-width: var(--breite-lesen);
+  }
+
+  /*
+   * raster-*: gleich breite Spalten nebeneinander, Zeile für Zeile. spalten-*: Karten verschiedener Höhe laufen Spalte für
+   * Spalte und gleichen die Längen aus (Lese- und Tabulator-Reihenfolge: erste Spalte von oben nach unten, dann die
+   * nächste). Beide zeigen höchstens so viele Spalten, wie es Kinder gibt (--anzahl, unten gezählt).
+   */
+  .raster-kennzahl,
+  .raster-karte,
+  .raster-breit,
+  .raster-liste,
+  .spalten-karte,
+  .spalten-breit,
+  .spalten-liste {
+    --anzahl: 1;
+    --luecke: 1.5rem;
+    &:has(> :nth-child(2)) {
+      --anzahl: 2;
+    }
+    &:has(> :nth-child(3)) {
+      --anzahl: 3;
+    }
+    &:has(> :nth-child(4)) {
+      --anzahl: 4;
+    }
+    &:has(> :nth-child(5)) {
+      --anzahl: 5;
+    }
+    &:has(> :nth-child(6)) {
+      --anzahl: 6;
+    }
+    &:has(> :nth-child(7)) {
+      --anzahl: 7;
+    }
+    &:has(> :nth-child(8)) {
+      --anzahl: 8;
+    }
+  }
+  .raster-kennzahl {
+    --min: var(--min-kennzahl);
+    --luecke: 1rem;
+  }
+  .raster-karte,
+  .spalten-karte {
+    --min: var(--min-karte);
+  }
+  .raster-breit,
+  .spalten-breit {
+    --min: var(--min-breit);
+  }
+  .raster-liste,
+  .spalten-liste {
+    --min: var(--min-liste);
+  }
+
+  .raster-kennzahl,
+  .raster-karte,
+  .raster-breit,
+  .raster-liste {
+    display: grid;
+    gap: var(--luecke);
+    /* 1px Luft: Rundung darf die letzte Spalte nicht in die nächste Zeile schieben. */
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, max(var(--min), (100% - (var(--anzahl) - 1) * var(--luecke)) / var(--anzahl) - 1px)), 1fr)
+    );
+    > * {
+      min-width: 0;
+    }
+  }
+
+  /*
+   * Ab vier Karten weniger Spalten als Karten: Der Browser füllt Spalte für Spalte, bis alle etwa gleich hoch sind; bei
+   * so vielen Spalten wie Karten bliebe sonst oft die letzte leer.
+   */
+  .spalten-karte,
+  .spalten-breit,
+  .spalten-liste {
+    &:has(> :nth-child(4)) {
+      --anzahl: 3;
+    }
+    &:has(> :nth-child(5)) {
+      --anzahl: 4;
+    }
+    &:has(> :nth-child(7)) {
+      --anzahl: 5;
+    }
+    &:has(> :nth-child(9)) {
+      --anzahl: 6;
+    }
+    columns: var(--anzahl) var(--min);
+    column-gap: var(--luecke);
+    > * {
+      break-inside: avoid;
+      margin-bottom: var(--luecke);
+    }
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  /*
+   * Detailseite: links der Steckbrief (Stammdaten, Kennzahlen; Kinder in `spalten-karte`), rechts Hauptteil und Listen.
+   * Beide Teile füllen sich selbst mit so vielen Spalten, wie hineinpassen; so bleiben sie etwa gleich lang. Am Handy
+   * steht der Steckbrief zuerst.
+   */
+  .detail {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    > * {
+      min-width: 0;
+    }
+  }
+  @media (width >= 64rem) {
+    .detail {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (width >= 80rem) {
+    .detail {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+  }
+  /* Kurzer Steckbrief (wenige Karten), viel daneben. */
+  @media (width >= 64rem) {
+    .detail-schmal {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+  }
+}

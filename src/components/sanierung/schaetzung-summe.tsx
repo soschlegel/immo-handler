@@ -47,7 +47,7 @@ export function SchaetzungSumme({
   );
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="raster-karte items-stretch">
         {gruppe("Sofort fällig", sofort)}
         {gruppe("Mittelfristig (in den nächsten Jahren)", mittelfristig)}
       </div>

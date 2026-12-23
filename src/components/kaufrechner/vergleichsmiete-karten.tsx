@@ -106,7 +106,6 @@ export function VergleichsmieteObjektKarte({
             { titel: "Mietpreisbremse", wert: objekt.mietpreisbremse ? "gilt hier" : "nicht eingetragen" },
             { titel: "Kappungsgrenze", wert: objekt.kappungsgrenze15 ? "15 % (abgesenkt)" : "20 %" },
           ]}
-          className="sm:grid-cols-2 lg:grid-cols-1"
         />
         {offeneVorschlaege > 0 && (
           <p>

@@ -302,7 +302,7 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/was-steht-an` | Was steht an (Paket „erinnerungen“; Glocke mit Zähler oben in der Seitenleiste bzw. in der Kopfzeile am Handy): Gruppen Neu, Überfällig, Diese Woche, Später; je Hinweis Link zum Ziel (markiert gelesen) und „Gelesen“, oben „Alle gelesen“, „Jetzt prüfen“, Einstellungen; leerer Zustand „Nichts steht an“ |
 | `/aufgaben` | Liste mit Filtern (Status, Standard „offen“; Priorität, Ort, überfällig/bald fällig), seitenweise, Status in der Zeile änderbar, Anlegen-Dialog |
 | `/vertraege` | Liste mit Filtern (Kategorie, Ort, Handlungsbedarf), Summe der Jahreskosten, Abzeichen „Kündigung bis …“, Anlegen und Bearbeiten |
-| `/mietverhaeltnisse/[id]` | „Mietzahlung erfassen“ (Paket „mietkonto“), Vertrag, Karte „Miete“ (Stufen), Mieter, weitere Kontakte, Übergaben (Einzug, Auszug); rechts „Mietkonto“ (Saldo, Monate als Karten `?konto=`, Monat anpassen, Konto führen ab, Freigabe für Mieter, letzte Zahlungen), Abrechnungen an den Mieter, Vertrag, Korrespondenz (Dokumente und E-Mails) |
+| `/mietverhaeltnisse/[id]` | „Mietzahlung erfassen“ (Paket „mietkonto“), Vertrag, Karte „Miete“ (Stufen), Mieter, weitere Kontakte, Übergaben (Einzug, Auszug); rechts „Mietkonto“ (Saldo, Monate `?konto=` als Karten, ab mittlerer Breite als Zeilen, Monat anpassen, Konto führen ab, Freigabe für Mieter, letzte Zahlungen), Abrechnungen an den Mieter, Vertrag, Korrespondenz (Dokumente und E-Mails) |
 | `/uebergaben/[id]` | Entwurf: Hinweis „von einem Assistenten oder Programm eingetragen – bitte prüfen“, wenn per Key angelegt/geändert; Aufnahme fürs Handy in sechs Schritten (Angaben, Zähler, Schlüssel, Räume mit Kamera-Fotos, Zusammenfassung, Unterschriften im Zeichenfeld oder „Unterschriften liegen auf Papier vor“ mit Hinweis, Datum, Scan), jeder Schritt speichert sofort, „Abschließen“ mit Rückfrage; abgeschlossen: Ansicht, „PDF öffnen“ (bzw. „PDF erzeugen“ ab EDITOR, wenn es fehlt), „Druckansicht“, Löschen (ADMIN). Dateien über `/api/uebergaben/[id]/fotos/[fotoId]` und `/unterschrift/[rolle]` |
 | `/uebergaben/[id]/drucken` | Druckansicht ohne Navigation (A4, Räume nicht geteilt), „Über den Browser drucken oder als PDF speichern“ |
 | `/mietvertraege/[id]` | Mietvertragsformular (ab EDITOR): Hinweis „Muster, keine Rechtsberatung“, neun Abschnitte, Fehler und Warnungen am Feld, Zwischenspeichern, Vorschau (HTML), „Vertrag erzeugen“ mit Rückfrage; erzeugt: Link zum PDF, Vertragstext, „Als neuen Entwurf kopieren“ |
@@ -330,6 +330,26 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/einladung/[token]` | Einladungslink für Mieter: zeigt die Adresse, nimmt das neue Passwort entgegen (ohne Anmeldung, begrenzt) |
 | `/anmelden/zweiter-faktor` | Code aus der App oder Wiederherstellungscode |
 | `/mein` (Mieter) | Eigenes Layout mit kleiner Navigation (Übersicht, Konto, Hilfe). Auswahl, wenn mehrere Mietverhältnisse; `/mein/[mv]` mit Reitern Übersicht, Mietkonto (nur mit Freigabe, Paket „mietkonto“), Dokumente, Abrechnungen, Ansprechpartner, Übergaben; `/mein/[mv]/uebergaben/[id]` (abgeschlossene Protokolle, Dateien über `/api/mein/uebergaben/…`, „PDF öffnen“ über die freigegebenen Dokumente); `/mein/[mv]/abrechnungen/[id]`; `/mein/konto` (Passwort, zweiter Faktor); `/mein/hilfe`. Dateien über `/api/mein/dokumente/[id]/datei`. Nie: Notizen, Kaufdaten, ausgelesener Text, KI-Felder, andere Mietverhältnisse, AuditLog |
+
+### Breite und Spalten (Paket „breitbild“)
+
+Umsetzung der übergreifenden Vorgabe „Breite Monitore“. Zwei Stellen, sonst nirgends Seitenbreiten oder Spaltenstufen:
+
+- **Stufe je Seite:** `src/components/rahmen/seitenbreite.ts` ordnet jedem Ordner unter `src/app/(app)` eine Stufe zu, der Rahmen wendet sie an. `standard`: höchstens 67 rem Inhalt (Fließtext, Formulare, Einstellungen, Hilfe, Suche); `breit`: ganzes Fenster (Übersichten, Listen, Detailseiten); `voll`: ganzes Fenster mit kleinstem rechtem Rand (Karten, Bäume, Pläne; noch keine Seite). Linke Kante und Rand (`--seiten-rand`, 2,5 bis 5 rem) sind auf allen Stufen gleich. **Neue Seite:** eine Zeile dort eintragen; der Test `seitenbreite.test.ts` schlägt sonst fehl. Adressen ohne Eintrag (nicht gefunden, Fehler) sind `standard`.
+- **Raster und Spalten:** Klassen in `src/app/globals.css`. Die Spaltenzahl folgt aus der Mindestbreite je Kartenart und der Zahl der Kinder (gezählt mit `:has`), nie aus festen Stufen je Seite.
+
+| Kartenart | Mindestbreite | gleich hohe Zeilen | ausgeglichene Spalten |
+|---|---|---|---|
+| Kennzahl | 10 rem | `raster-kennzahl` | – |
+| Karte (Steckbrief, kurze Angaben) | 21 rem | `raster-karte` | `spalten-karte` |
+| breite Karte (Zeilen mit Betrag oder Knopf) | 30 rem | `raster-breit` | `spalten-breit` |
+| Liste oder Tabelle | 38 rem | `raster-liste` | `spalten-liste` |
+
+`raster-*` (Grid) für gleichartige Karten und wenn die Reihenfolge zeilenweise gelesen wird; `spalten-*` (CSS-Spalten, Karten werden nicht geteilt) für Karten verschiedener Höhe. In `spalten-*` laufen Lese- und Tabulator-Reihenfolge die Spalten hinunter; klappt jemand eine Karte auf, kann eine andere die Spalte wechseln. Wo viele Karten einzeln aufklappen (Steuer-Report), deshalb `raster-*`.
+
+`detail` (mit `detail-schmal` für kurze Steckbriefe) teilt Detailseiten in Steckbrief links und Hauptteil rechts, ab 1024 px; beide Teile füllen sich selbst mit den Klassen oben. `lesebreite` begrenzt Fließtext auf 75 ch; `KarteKopf`, `Klapptext`, `Datenliste` und `Meldung` bringen sie mit.
+
+Der Rahmen von `Tabelle` ist ein Container: Spalten blenden sich mit `hidden @2xl:table-cell` nach der Breite der Tabelle ein, zusätzliche ab `@6xl` (72 rem) bzw. `@7xl`; was dann eine eigene Spalte hat, wird unter dem Titel ausgeblendet (`@6xl:hidden`). Neue Spalten zeigen nur Daten, die die Liste schon lädt.
 
 ### PDF-Grundlage (`src/server/pdf/`, ab 0.2.17)
 

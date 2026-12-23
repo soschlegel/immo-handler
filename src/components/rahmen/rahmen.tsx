@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { aktiverPunkt, reiterHref, sichtbareNavigation, SUCHE, type NavPunkt } from "./navigation";
 import { NutzerMenue, type NutzerAnzeige } from "./nutzer-menue";
 import { Reiterleiste } from "./reiterleiste";
+import { SEITEN_KLASSE, seitenbreite } from "./seitenbreite";
 import { ThemaUmschalter } from "./thema-umschalter";
 
 function Marke() {
@@ -193,6 +194,7 @@ export function Rahmen({
   ungelesen?: number;
   children: ReactNode;
 }) {
+  const pfad = usePathname();
   const [menueOffen, setMenueOffen] = useState(false);
   const oeffnenKnopf = useRef<HTMLButtonElement>(null);
   const schliessenKnopf = useRef<HTMLButtonElement>(null);
@@ -281,7 +283,7 @@ export function Rahmen({
       </div>
 
       <main id="inhalt" className="min-w-0">
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+        <div className={SEITEN_KLASSE[seitenbreite(pfad)]} data-seitenbreite={seitenbreite(pfad)}>
           <Reiterleiste eingang={eingang} />
           {children}
         </div>

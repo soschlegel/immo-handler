@@ -55,7 +55,7 @@ export default async function BereinigenSeite() {
         titel="Bereinigen"
         beschreibung="Altbestand aus dem E-Mail-Abruf aufräumen. Nichts geschieht automatisch: Sie wählen aus und bestätigen. Verwendete oder bearbeitete Dokumente (Beleg, Vertrag, Abrechnung, Freigabe, Exposé, KI, Notiz, umbenannt, umgehängt) erscheinen hier nie."
       />
-      <div className="flex flex-col gap-6">
+      <div className="raster-liste">
         <Karte>
           <KarteKopf
             titel="Eingebettete Bilder"

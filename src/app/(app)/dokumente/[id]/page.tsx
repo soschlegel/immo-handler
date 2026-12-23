@@ -145,9 +145,9 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
           </span>
         </Meldung>
       )}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="flex flex-col gap-6">
         {tiff && (
-          <Karte className="lg:col-span-2">
+          <Karte>
             <KarteKopf titel="Vorschau" />
             <KarteInhalt className="space-y-3 text-sm">
               <p className="text-gedaempft">
@@ -171,6 +171,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
             </KarteInhalt>
           </Karte>
         )}
+        <div className="spalten-karte">
         <Karte className="self-start">
           <KarteKopf titel="Angaben" />
           <KarteInhalt>
@@ -268,7 +269,8 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
           </KarteInhalt>
         </Karte>
         )}
-        <Karte className="lg:col-span-2">
+        </div>
+        <Karte>
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-semibold tracking-tight">
               <span className="flex flex-wrap items-center gap-2">
@@ -280,7 +282,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
             <div className="border-t border-rand px-5 py-4">
               <TexterkennungTeil d={d} schreiben={schreiben} verfuegbar={ocr.verfuegbar} />
               {d.text ? (
-                <pre className="max-h-[32rem] overflow-auto font-sans text-sm leading-relaxed break-words whitespace-pre-wrap">
+                <pre className="max-h-[32rem] overflow-auto max-w-[90ch] font-sans text-sm leading-relaxed break-words whitespace-pre-wrap">
                   {d.text}
                 </pre>
               ) : (
