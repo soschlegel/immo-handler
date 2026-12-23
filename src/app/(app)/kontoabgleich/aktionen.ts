@@ -3,7 +3,9 @@
 // Server Actions des Kontoabgleichs (Paket „konto“). Nur Umsetzung der Formulare; Rechte und Regeln prüfen die Dienste.
 
 import type { AktionsErgebnis } from "@/components/formular/typen";
-import type { EinleseAntwort } from "@/components/kontoabgleich/typen";
+import type { AufteilAntwort, AufteilEingabe, EinleseAntwort } from "@/components/kontoabgleich/typen";
+import { formatiereDatum } from "@/lib/datum";
+import { euroText } from "@/lib/geld";
 import { FELDER } from "@/lib/kontoabgleich/spalten";
 import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
 import { importiereKontoauszug } from "@/server/dienste/kontoabgleich";
@@ -15,6 +17,7 @@ import {
   verknuepfeKontoumsatz,
 } from "@/server/dienste/kontoabgleich-pruefliste";
 import { fuehreRestschuldOhneBuchungNach } from "@/server/dienste/kontoabgleich-restschuld";
+import { aendereKontoAufteilung, pruefeKontoAufteilung, teileKontoumsatzAuf } from "@/server/dienste/kontoabgleich-aufteilen";
 import { legeKontoRegelAn, legeKontoZuordnungAn, loescheKontoRegel, loescheKontoZuordnung } from "@/server/dienste/kontoabgleich-zuordnungen";
 
 /** Datei einlesen (mit Spaltenzuordnung bzw. Format, falls die App danach gefragt hat). */
@@ -150,4 +153,54 @@ export async function hinterlegeZuordnungAktion(_: AktionsErgebnis, daten: FormD
 
 export async function legeRegelAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => legeKontoRegelAn(akteur, { art: text(daten, "art"), wert: text(daten, "wert") })));
+}
+
+/**
+ * Paket „aufteilen“: erst „schon gebucht?“ je Zeile prüfen; hat eine Zeile einen Befund ohne Entscheidung, gehen die
+ * Befunde zurück an den Dialog, sonst wird aufgeteilt.
+ */
+export async function aufteilenAktion(id: string, e: AufteilEingabe): Promise<AufteilAntwort> {
+  const eingabe = {
+    kategorie: e.kategorie,
+    beschreibung: e.beschreibung,
+    merken: e.merken,
+    regel: e.regel,
+    schluessel: e.schluessel,
+    zeilen: e.zeilen.map((z) => ({ ...ortAus(z.ort), betrag: z.betrag, entscheidung: z.entscheidung })),
+  };
+  const fehler = (r: { ok: false; ergebnis: AktionsErgebnis }): AufteilAntwort =>
+    r.ergebnis.status === "fehler" ? { status: "fehler", meldung: r.ergebnis.meldung, feldFehler: r.ergebnis.feldFehler ?? {} } : { status: "fehler", meldung: "Das hat nicht geklappt.", feldFehler: {} };
+  const p = await fuehreAus((akteur) => pruefeKontoAufteilung(akteur, id, eingabe));
+  if (!p.ok) return fehler(p);
+  if (p.wert.zeilen.some((z, i) => z.befund && !e.zeilen[i]?.entscheidung)) {
+    return {
+      status: "befunde",
+      zeilen: p.wert.zeilen.map((z) =>
+        z.befund ? { befund: z.befund, vorhandene: z.vorhandene.map((b) => ({ text: `${formatiereDatum(b.datum)} ${b.text} ${euroText(b.betragCent)}`, href: b.href })) } : null,
+      ),
+    };
+  }
+  const r = await fuehreAus((akteur) => teileKontoumsatzAuf(akteur, id, eingabe));
+  if (!r.ok) return fehler(r);
+  const w = r.wert;
+  return {
+    status: "ok",
+    hinweis: `Aufgeteilt: ${w.neu} ${w.neu === 1 ? "Buchung" : "Buchungen"} angelegt${w.verknuepft ? `, ${w.verknuepft} mit vorhandener Buchung verknüpft` : ""}${w.gemerkt ? "; Aufteilung gemerkt" : ""}.`,
+  };
+}
+
+/** Paket „aufteilen“: gemerkte Aufteilung bearbeiten (feste Anteile als Felder „promille.0“, „promille.1“ …). */
+export async function aendereAufteilungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const promille: string[] = [];
+  for (let i = 0; daten.has(`promille.${i}`); i++) promille.push(text(daten, `promille.${i}`));
+  return ergebnis(
+    await fuehreAus((akteur) =>
+      aendereKontoAufteilung(akteur, text(daten, "id"), {
+        kategorie: text(daten, "kategorie"),
+        regel: text(daten, "regel"),
+        schluessel: text(daten, "schluessel"),
+        promille: text(daten, "regel") === "FEST" ? promille : null,
+      }),
+    ),
+  );
 }

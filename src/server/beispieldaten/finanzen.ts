@@ -21,6 +21,8 @@ export async function legeFinanzenAn(a: Akteur, b: Bestand, jahr: number) {
   });
   for (const j of [jahr - 1, jahr]) await legeGrundsteuerAn(a, { wohnungId: b.we1.id, jahr: String(j), betrag: "312,40", aktenzeichen: "22/123/45678" });
   await legeGrundsteuerAn(a, { wohnungId: b.we2.id, jahr: String(jahr), betrag: "384,10" });
+  // Paket „aufteilen“: WE 2 und WE 3 bucht die Stadtkasse in einer Lastschrift ab (Beispiel-CSV, Kassenzeichen 22/123/99001)
+  await legeGrundsteuerAn(a, { wohnungId: b.we3.id, jahr: String(jahr), betrag: "186,40" });
 
   const monat = (m: number) => `${jahr}-${String(m).padStart(2, "0")}`;
   for (let m = 1; m <= 12; m++) {

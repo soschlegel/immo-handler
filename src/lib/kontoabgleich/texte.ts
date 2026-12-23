@@ -1,8 +1,10 @@
 // Texte des Kontoabgleichs (Paket „konto“): Begründungen aus festen Codes und kurze, bereinigte Beschreibungen für
 // Buchungen. Buchungen bekommen keine Freitexte aus der Datei – nur diese Beschreibungen.
 
+import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
 import { euroText } from "@/lib/geld";
 import { monatText } from "@/lib/mietkonto/stufen";
+import { AUFTEIL_HINWEIS_TEXT, AUFTEIL_REGEL_TEXT, type AufteilHinweis, type AufteilRegel } from "./aufteilung";
 import type { Grund, VorschlagArt } from "./typen";
 
 const e = (c: number | undefined) => (c === undefined ? "" : euroText(Math.abs(c)));
@@ -91,6 +93,14 @@ export function grundText(g: Grund): string {
       return "Angaben aus der Datei nach 90 Tagen gelöscht.";
     case "hinweis_kategorie":
       return "Hinweis der Banking-App (unzuverlässig).";
+    case "aufteilung_gemerkt":
+      return `Gegenkonto gehört zu einer gemerkten Aufteilung (${AUFTEIL_REGEL_TEXT[g.wert as AufteilRegel] ?? "Aufteilung"}).`;
+    case "aufteilung_offene_rate":
+      return `Betrag ${e(g.cent)} entspricht der offenen Rate der erfassten Grundsteuer ${g.jahr ?? ""}.`.replace(" .", ".");
+    case "aufteilung_von_hand":
+      return "Kein Vorschlag für die Beträge – bitte von Hand aufteilen.";
+    case "aufteilung_hinweis":
+      return AUFTEIL_HINWEIS_TEXT[g.wert as AufteilHinweis] ?? "Bitte die Aufteilung prüfen.";
   }
 }
 
@@ -122,4 +132,9 @@ export function buchungsText(art: VorschlagArt, p: { datum: Date; monat?: string
     default:
       return "Buchung aus dem Kontoabgleich";
   }
+}
+
+/** Paket „aufteilen“: Beschreibung jeder Zeile einer Aufteilung ohne eigene Beschreibung, z. B. „Grundsteuer 2026 (Kontoabgleich, aufgeteilt)“. */
+export function aufteilText(kategorie: BuchungsKategorie, p: { datum: Date; jahr?: number }): string {
+  return `${KATEGORIE_BEZEICHNUNG[kategorie]} ${kategorie === "GRUNDSTEUER" ? (p.jahr ?? p.datum.getUTCFullYear()) : mm(`${p.datum.getUTCFullYear()}-${String(p.datum.getUTCMonth() + 1).padStart(2, "0")}`)} (Kontoabgleich, aufgeteilt)`;
 }

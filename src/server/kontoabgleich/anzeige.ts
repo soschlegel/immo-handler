@@ -22,6 +22,8 @@ export interface ZielAnzeige {
   wohnobjekt?: Verweis;
   abrechnung?: Verweis;
   vorhandene: (Verweis & { datum: Date; betragCent: number; kategorie: string })[];
+  /** Paket „aufteilen“: je Zeile bzw. Ort der Aufteilung (nur, wenn alle Orte im Bereich liegen) */
+  zeilen?: { ort: Verweis; betragCent: number | null; befund?: "monat" | "jahresbetrag"; vorhandene: (Verweis & { datum: Date; betragCent: number; kategorie: string })[] }[];
 }
 
 const ids = (liste: (string | undefined)[]) => [...new Set(liste.filter((x): x is string => !!x))];
@@ -30,7 +32,9 @@ const ids = (liste: (string | undefined)[]) => [...new Set(liste.filter((x): x i
 export async function zieleFuer(akteur: Akteur, vorschlaege: readonly (Vorschlag | null)[]): Promise<{ vorschlag: Vorschlag | null; ziele: ZielAnzeige }[]> {
   const s = await ladeSicht(akteur);
   const v = vorschlaege.filter((x): x is Vorschlag => !!x);
-  const z = (k: keyof Ziel) => ids(v.map((x) => x.ziel[k] as string | undefined));
+  // Paket „aufteilen“: Orte und vorhandene Buchungen der Zeilen
+  const aufOrte = v.flatMap((x) => [...(x.aufteilung?.zeilen ?? []), ...(x.aufteilung?.orte ?? [])]);
+  const z = (k: keyof Ziel) => ids([...v.map((x) => x.ziel[k] as string | undefined), ...(k === "wohnungId" || k === "wohnobjektId" ? aufOrte.map((o) => o[k]) : [])]);
   const [mvs, dls, ws, os, abrs, bus] = await Promise.all([
     db.mietverhaeltnis.findMany({
       where: undBereich({ id: { in: z("mietverhaeltnisId") } }, anWohnungBedingung(s)),
@@ -41,7 +45,7 @@ export async function zieleFuer(akteur: Akteur, vorschlaege: readonly (Vorschlag
     db.wohnobjekt.findMany({ where: undBereich({ id: { in: z("wohnobjektId") } }, objektEintraegeBedingung(s)), select: { id: true, name: true } }),
     db.abrechnung.findMany({ where: undBereich({ id: { in: z("abrechnungId") } }, anWohnungBedingung(s)), select: { id: true, art: true, jahr: true } }),
     db.buchung.findMany({
-      where: undBereich({ id: { in: ids(v.flatMap((x) => x.vorhandene ?? [])) } }, objektOderWohnungBedingung(s)),
+      where: undBereich({ id: { in: ids(v.flatMap((x) => [...(x.vorhandene ?? []), ...(x.aufteilung?.zeilen ?? []).flatMap((z) => z.vorhandene ?? [])])) } }, objektOderWohnungBedingung(s)),
       select: { id: true, datum: true, betragCent: true, kategorie: true, wohnungId: true, wohnobjektId: true },
     }),
   ]);
@@ -75,8 +79,28 @@ export async function zieleFuer(akteur: Akteur, vorschlaege: readonly (Vorschlag
     pruefe("wohnobjektId", o);
     pruefe("abrechnungId", ab);
     const vorhandene = (x.vorhandene ?? []).filter((id) => bu.has(id));
+    // Paket „aufteilen“: Orte außerhalb des Bereichs → Aufteilung ohne Orte (von Hand neu wählen)
+    let aufteilung = x.aufteilung;
+    let zeilenAnzeige: ZielAnzeige["zeilen"];
+    if (aufteilung) {
+      const sichtbar = (p: { wohnungId?: string; wohnobjektId?: string }) => (p.wohnungId ? w.has(p.wohnungId) : !!p.wohnobjektId && o.has(p.wohnobjektId));
+      const alle = [...(aufteilung.zeilen ?? []), ...(aufteilung.orte ?? [])];
+      if (!alle.every(sichtbar)) {
+        aufteilung = { ...aufteilung, zeilen: null, orte: [] };
+      } else {
+        const verweis = (p: { wohnungId?: string; wohnobjektId?: string }) => (p.wohnungId ? w.get(p.wohnungId)! : o.get(p.wohnobjektId!)!);
+        zeilenAnzeige = aufteilung.zeilen
+          ? aufteilung.zeilen.map((zl) => ({
+              ort: verweis(zl),
+              betragCent: zl.betragCent,
+              ...(zl.befund ? { befund: zl.befund } : {}),
+              vorhandene: (zl.vorhandene ?? []).filter((id) => bu.has(id)).map((id) => bu.get(id)!),
+            }))
+          : (aufteilung.orte ?? []).map((ort) => ({ ort: verweis(ort), betragCent: null, vorhandene: [] }));
+      }
+    }
     return {
-      vorschlag: { ...x, ziel, ...(x.vorhandene ? { vorhandene } : {}) },
+      vorschlag: { ...x, ziel, ...(x.vorhandene ? { vorhandene } : {}), ...(aufteilung ? { aufteilung } : {}) },
       ziele: {
         mietverhaeltnis: ziel.mietverhaeltnisId ? mv.get(ziel.mietverhaeltnisId) : undefined,
         darlehen: ziel.darlehenId ? dl.get(ziel.darlehenId) : undefined,
@@ -84,6 +108,7 @@ export async function zieleFuer(akteur: Akteur, vorschlaege: readonly (Vorschlag
         wohnobjekt: ziel.wohnobjektId ? o.get(ziel.wohnobjektId) : undefined,
         abrechnung: ziel.abrechnungId ? ab.get(ziel.abrechnungId) : undefined,
         vorhandene: vorhandene.map((id) => bu.get(id)!),
+        ...(zeilenAnzeige ? { zeilen: zeilenAnzeige } : {}),
       },
     };
   });

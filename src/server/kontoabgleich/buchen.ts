@@ -15,8 +15,8 @@ import type { BuchungsKategorie } from "@/lib/finanzen";
 import { kategoriePasstZuArt, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { formatiereDatum, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
-import { buchungsText } from "@/lib/kontoabgleich/texte";
-import type { Grund, Vorschlag } from "@/lib/kontoabgleich/typen";
+import { aufteilText, buchungsText } from "@/lib/kontoabgleich/texte";
+import type { AufteilZeile, Grund, Vorschlag } from "@/lib/kontoabgleich/typen";
 import { pruefeVorhanden, type Teil, type VorhErgebnis } from "@/lib/kontoabgleich/vorhanden";
 import { monatText } from "@/lib/mietkonto/stufen";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -48,11 +48,14 @@ export interface Gebucht {
   ruecklageCent: number | null;
   /** Kaution: erfasste Kautionsbewegung */
   kautionsbewegungId?: string;
+  /** Paket „aufteilen“: gebuchte Zeilen (mit ihren Buchungen) */
+  zeilen?: AufteilZeile[];
 }
 
 const art = (betragCent: number) => (betragCent > 0 ? ("EINNAHME" as const) : ("AUSGABE" as const));
 
-async function einzelBuchung(
+/** Eine Buchung am Ort (Kategorie passend zur Richtung, Recht „ändern“ am Ort); auch für die Aufteilung. */
+export async function einzelBuchung(
   tx: Tx,
   akteur: Akteur,
   ort: FinanzOrt,
@@ -196,6 +199,23 @@ export async function bucheVorschlagInTx(tx: Tx, akteur: Akteur, u: UmsatzKern, 
         quelle: "kontoabgleich",
       });
       ergebnis.kautionsbewegungId = b.id;
+      return ergebnis;
+    }
+    case "AUFTEILUNG": {
+      // Paket „aufteilen“: gemerkte Aufteilung mit ausgerechneten Zeilen (alle neu; verknüpfen nur über den Dienst)
+      const a = v.aufteilung;
+      if (!a?.zeilen || a.zeilen.length < 2) throw new RegelFehler("Bitte die Aufteilung prüfen und die Beträge angeben.");
+      if (a.zeilen.some((x) => x.betragCent <= 0) || a.zeilen.reduce((s, x) => s + x.betragCent, 0) !== Math.abs(u.betragCent)) {
+        throw new EingabeFehler({ zeilen: "Die Zeilen müssen zusammen genau den Betrag des Umsatzes ergeben." });
+      }
+      const zeilen: AufteilZeile[] = [];
+      for (const x of a.zeilen) {
+        const ort: FinanzOrt = x.wohnungId ? { art: "wohnung", id: x.wohnungId } : { art: "wohnobjekt", id: x.wohnobjektId! };
+        const b = await einzelBuchung(tx, akteur, ort, u, a.kategorie, aufteilText(a.kategorie, { datum: u.datum, jahr: z.jahr }), herkunft, { betragCent: x.betragCent });
+        ergebnis.buchungIds.push(b.id);
+        zeilen.push({ ...(x.wohnungId ? { wohnungId: x.wohnungId } : { wohnobjektId: x.wohnobjektId }), betragCent: x.betragCent, buchungIds: [b.id] });
+      }
+      ergebnis.zeilen = zeilen;
       return ergebnis;
     }
     case "KAUTION_WEITERLEITUNG":

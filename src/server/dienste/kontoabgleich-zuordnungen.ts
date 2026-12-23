@@ -4,12 +4,13 @@
 // Hash oder Klartext.
 
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import { leseIban } from "@/lib/iban";
 import { schluesselNormal } from "@/lib/kontoabgleich/muster";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
-import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
+import { ladeSicht, objektOderWohnungBedingung, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { zieleFuer } from "@/server/kontoabgleich/anzeige";
@@ -32,13 +33,16 @@ const ZUORDNUNG_FELDER = {
   darlehenId: true,
   betragCent: true,
   gueltigBis: true,
+  kategorie: true,
+  regel: true,
   erstelltAm: true,
 } as const;
 
-/** Gemerkte Zuordnungen im Bereich (lesen), nach Art und Datum. */
+/** Gemerkte Zuordnungen im Bereich (lesen), nach Art und Datum; Aufteilungen nur, wenn alle Teile lesbar sind. */
 export async function listeKontoZuordnungen(akteur: Akteur, blatt?: Blatt) {
   verlangeLesen(akteur);
-  const where = undBereich({}, objektOderWohnungBedingung(await ladeSicht(akteur)));
+  const bedingung = objektOderWohnungBedingung(await ladeSicht(akteur));
+  const where: Prisma.KontoZuordnungWhereInput = bedingung ? { AND: [bedingung, { OR: [{ art: { not: "AUFGETEILT" } }, { teile: { every: bedingung } }] }] } : {};
   await zaehleFuerBlatt(blatt, () => db.kontoZuordnung.count({ where }));
   const liste = await db.kontoZuordnung.findMany({ where, select: ZUORDNUNG_FELDER, orderBy: [{ art: "asc" }, { erstelltAm: "asc" }, { id: "asc" }], ...blattAbfrage(blatt) });
   // Anzeige des Ziels (nur im Bereich) über dieselbe Hilfe wie die Prüfliste
@@ -51,9 +55,16 @@ export async function listeKontoZuordnungen(akteur: Akteur, blatt?: Blatt) {
       ziel: { mietverhaeltnisId: z.mietverhaeltnisId ?? undefined, darlehenId: z.darlehenId ?? undefined, wohnungId: z.mietverhaeltnisId || z.darlehenId ? undefined : (z.wohnungId ?? undefined) },
     })),
   );
+  // Paket „aufteilen“: Teile mit Ort (gesammelt) und Anteil
+  const teile = await db.kontoZuordnungTeil.findMany({ where: { zuordnungId: { in: liste.filter((z) => z.art === "AUFGETEILT").map((z) => z.id) } }, orderBy: [{ zuordnungId: "asc" }, { reihenfolge: "asc" }] });
+  const teilAnzeige = await zieleFuer(
+    akteur,
+    teile.map((t) => ({ art: "UNBEKANNT" as const, sicher: false, gruende: [], ziel: t.wohnungId ? { wohnungId: t.wohnungId } : { wohnobjektId: t.wohnobjektId ?? undefined } })),
+  );
   return liste.map((z, i) => {
     const a = anzeige[i].ziele;
-    return { ...z, ziel: a.mietverhaeltnis ?? a.darlehen ?? a.wohnung ?? null };
+    const eigene = teile.flatMap((t, j) => (t.zuordnungId === z.id ? [{ id: t.id, promille: t.promille, ort: teilAnzeige[j].ziele.wohnung ?? teilAnzeige[j].ziele.wohnobjekt ?? null }] : []));
+    return { ...z, ziel: a.mietverhaeltnis ?? a.darlehen ?? a.wohnung ?? null, teile: eigene };
   });
 }
 
@@ -63,6 +74,10 @@ export async function loescheKontoZuordnung(akteur: Akteur, id: string) {
     const z = await tx.kontoZuordnung.findUnique({ where: { id }, select: { id: true, art: true, wohnobjektId: true, wohnungId: true } });
     if (!z) throw new NichtGefundenFehler(ZUORDNUNG_UNBEKANNT);
     await verlangeOrt(akteur, z, "aendern", ZUORDNUNG_UNBEKANNT);
+    // Paket „aufteilen“: eine Aufteilung nur mit Recht an allen Teilen
+    for (const t of await tx.kontoZuordnungTeil.findMany({ where: { zuordnungId: id }, select: { wohnobjektId: true, wohnungId: true } })) {
+      await verlangeOrt(akteur, t, "aendern", ZUORDNUNG_UNBEKANNT);
+    }
     await tx.kontoZuordnung.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "KontoZuordnung", id, { art: z.art, ...(z.wohnungId ? { wohnungId: z.wohnungId } : { wohnobjektId: z.wohnobjektId }) });
     return { id };

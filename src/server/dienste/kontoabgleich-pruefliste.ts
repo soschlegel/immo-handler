@@ -9,7 +9,6 @@
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { BUCHUNGS_KATEGORIEN } from "@/lib/finanzen";
-import { erkenne } from "@/lib/kontoabgleich/erkenner";
 import { VORSCHLAG_ARTEN, type Vorschlag, type VorschlagArt, type Ziel } from "@/lib/kontoabgleich/typen";
 import { schluesselNormal } from "@/lib/kontoabgleich/muster";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -21,8 +20,8 @@ import { db } from "@/server/db";
 import { zieleFuer } from "@/server/kontoabgleich/anzeige";
 import { bucheVorschlagInTx, fuehreRestschuldNachInTx, pruefeSchonGebucht } from "@/server/kontoabgleich/buchen";
 import { loescheKautionsbewegungInTx } from "./kaution";
-import { ladeKontext } from "@/server/kontoabgleich/kontext";
 import { merkeZuordnungInTx } from "@/server/kontoabgleich/merken";
+import { bewerteOffeneNeu } from "@/server/kontoabgleich/neu-bewerten";
 import { regelTrifft } from "@/server/kontoabgleich/regeln";
 import { gekuerzterVorschlag } from "@/server/kontoabgleich/speichern";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
@@ -87,7 +86,11 @@ export async function holeKontoumsatz(akteur: Akteur, id: string) {
 // Buchen
 // ---------------------------------------------------------------------------
 
-const BUCHBAR = VORSCHLAG_ARTEN.filter((a) => a !== "KAUTION_WEITERLEITUNG" && a !== "OHNE_BEZUG" && a !== "UNBEKANNT") as [VorschlagArt, ...VorschlagArt[]];
+const BUCHBAR = VORSCHLAG_ARTEN.filter((a) => a !== "KAUTION_WEITERLEITUNG" && a !== "OHNE_BEZUG" && a !== "UNBEKANNT" && a !== "AUFTEILUNG") as [VorschlagArt, ...VorschlagArt[]];
+
+/** Paket „aufteilen“: eine Aufteilung bucht nur `teileKontoumsatzAuf` (Zeilen, „schon gebucht?“ je Zeile). */
+export const MELDUNG_AUFTEILEN =
+  "Dieser Umsatz wird auf mehrere Orte aufgeteilt – bitte „Aufteilen“ verwenden (die vorgeschlagenen Zeilen stehen in der Aufteilung des Vorschlags).";
 
 /** Andere Zuordnung: Art und Ziel; Beträge in Euro (Aufteilung). Fehlende Zahlen kommen aus dem Vorschlag. */
 export const zuordnungSchema = z.object({
@@ -162,6 +165,7 @@ export async function bestaetigeKontoVorschlag(akteur: Akteur, id: string, einga
   if (u.status !== "OFFEN") throw new RegelFehler(MELDUNG_ERLEDIGT);
   const alt = u.vorschlag as unknown as Vorschlag;
   const v = e.zuordnung ? zielAus(alt, u.betragCent, e.zuordnung) : alt;
+  if (v.art === "AUFTEILUNG") throw new RegelFehler(MELDUNG_AUFTEILEN);
   // Paket „konto2“: vor dem Buchen frisch prüfen, ob es schon gebucht ist; dann nur mit ausdrücklicher Bestätigung
   const schon = await pruefeSchonGebucht(u, v);
   if (schon?.befund && e.trotzdem !== true) throw new RegelFehler(MELDUNG_SCHON_GEBUCHT);
@@ -314,7 +318,9 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string): Promis
   if (!u.automatisch || u.status !== "GEBUCHT") throw new RegelFehler("Zurücknehmen lässt sich nur eine automatische Buchung.");
   const v = u.vorschlag as unknown as Vorschlag | null;
   return db.$transaction(async (tx) => {
-    const buchungen = await tx.buchung.findMany({ where: { id: { in: u.buchungIds } } });
+    // Paket „aufteilen“: Zeilen, die eine vorhandene Buchung übernommen haben, bleiben (nur Neues wird gelöscht)
+    const uebernommen = new Set((v?.aufteilung?.zeilen ?? []).filter((z) => z.verknuepft).flatMap((z) => z.buchungIds ?? []));
+    const buchungen = await tx.buchung.findMany({ where: { id: { in: u.buchungIds.filter((b) => !uebernommen.has(b)) } } });
     for (const b of buchungen) await verlangeOrt(akteur, b, "aendern", "Diese Buchung gibt es nicht.");
     // Paket „kaution“: eine automatisch erfasste Kautionszahlung wird wieder gelöscht
     const kautionId = v?.ziel.kautionsbewegungId;
@@ -337,40 +343,12 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string): Promis
         importId: u.importId,
       });
     }
-    const neu: Vorschlag = v ? { ...v, ziel: { ...v.ziel, kautionsbewegungId: undefined }, sicher: false, gruende: [{ code: "zurueckgenommen" }] } : { art: "UNBEKANNT", sicher: false, ziel: {}, gruende: [{ code: "zurueckgenommen" }] };
+    const aufteilung = v?.aufteilung ? { ...v.aufteilung, zeilen: v.aufteilung.zeilen?.map((z) => ({ ...z, buchungIds: undefined, verknuepft: undefined })) ?? null } : undefined;
+    const neu: Vorschlag = v
+      ? { ...v, ziel: { ...v.ziel, kautionsbewegungId: undefined }, sicher: false, gruende: [{ code: "zurueckgenommen" }], ...(aufteilung ? { aufteilung } : {}) } : { art: "UNBEKANNT", sicher: false, ziel: {}, gruende: [{ code: "zurueckgenommen" }] };
     await tx.kontoumsatz.update({ where: { id }, data: { buchungIds: [], wohnungId: null, ruecklageCent: null, vorschlag: neu as unknown as Prisma.InputJsonObject } });
     await auditEintrag(tx, akteur, "zuruecknehmen", "Kontoumsatz", id, { buchungen: buchungen.map((b) => b.id), importId: u.importId });
     const hinweise = v?.art === "DARLEHEN" ? ["Die Restschuld des Darlehens bleibt auf dem Stand laut Kontoauszug. Bitte bei Bedarf am Darlehen ändern."] : [];
     return { hinweise };
   });
-}
-
-// ---------------------------------------------------------------------------
-// Neu bewerten (nach dem Merken einer Zuordnung)
-// ---------------------------------------------------------------------------
-
-/** Bewertet die offenen Umsätze der Person mit den gemerkten Zuordnungen neu (bucht nichts). */
-async function bewerteOffeneNeu(akteur: Akteur): Promise<void> {
-  const offen = await db.kontoumsatz.findMany({
-    where: { nutzerId: akteur.nutzer.id, status: "OFFEN", inhaltGeloeschtAm: null, verwendungszweck: { not: null } },
-    select: { id: true, datum: true, betragCent: true, gegenseite: true, verwendungszweck: true, ibanHash: true, ibanMaske: true, vorschlag: true },
-    take: 500,
-  });
-  if (offen.length === 0) return;
-  const ctx = await ladeKontext(akteur);
-  for (const o of offen) {
-    const alt = o.vorschlag as unknown as Vorschlag | null;
-    if (alt?.gruende.some((g) => g.code === "zurueckgenommen")) continue;
-    const v = erkenne(
-      { nr: 0, datum: o.datum, wertstellung: null, betragCent: o.betragCent, gegenseite: o.gegenseite ?? "", zweck: o.verwendungszweck ?? "", buchungstext: "", iban: o.ibanMaske, konto: null, kategorie: null, ibanHash: o.ibanHash },
-      ctx,
-    );
-    if (alt?.vorhandene?.length || alt?.befund) {
-      v.vorhandene = alt.vorhandene;
-      v.befund = alt.befund;
-      v.sicher = false;
-      v.gruende = [...alt.gruende.filter((g) => g.code === "vorhandene_buchung" || g.code === "schon_gebucht_monat" || g.code === "jahresbetrag" || g.code === "doppelzahlung"), ...v.gruende];
-    }
-    await db.kontoumsatz.updateMany({ where: { id: o.id, status: "OFFEN" }, data: { vorschlag: v as unknown as Prisma.InputJsonObject } });
-  }
 }

@@ -11,6 +11,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, ladeSicht, objektOderWohnungBedingung, undBereich, wohnungBedingung } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
+import { grundsteuerGebuchtFuer, ladeAufteilungen } from "./aufteilen";
 
 /** Gemerkte Zuordnungen im Bereich (Recht „ändern“), nur zu Zielen, die es noch gibt. */
 export async function zuordnungenImBereich(akteur: Akteur) {
@@ -89,7 +90,12 @@ export async function ladeKontext(akteur: Akteur): Promise<Kontext> {
       })(),
     });
   }
+  // Paket „aufteilen“: gemerkte Aufteilungen (alle Teile im Bereich) und die im Jahr gebuchte Grundsteuer ihrer Einheiten
+  const aufteilungen = await ladeAufteilungen(akteur, zuordnungen);
+  const grundsteuerGebucht = await grundsteuerGebuchtFuer(aufteilungen.flatMap((a) => a.teile.flatMap((t) => (t.wohnungId ? [t.wohnungId] : []))));
   return {
+    aufteilungen,
+    grundsteuerGebucht,
     mietverhaeltnisse,
     darlehen: darlehen.map((d) => ({
       id: d.id,

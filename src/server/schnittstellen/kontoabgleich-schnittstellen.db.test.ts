@@ -11,6 +11,7 @@ import * as liste from "@/app/api/v1/[art]/route";
 import { db } from "@/server/db";
 import { legeBuchungAn } from "@/server/dienste/buchungen";
 import { finanzBestand } from "@/server/dienste/finanz-test-hilfe";
+import { legeGrundsteuerAn } from "@/server/dienste/grundsteuer";
 import { legeKontoZuordnungAn } from "@/server/dienste/kontoabgleich-zuordnungen";
 import { hatTestDatenbank } from "@/server/dienste/test-hilfe";
 import { mitNutzern, neuerKey } from "./test-hilfe";
@@ -136,7 +137,60 @@ describe.skipIf(!hatTestDatenbank)("REST und MCP – Kontoabgleich (Datenbank)",
     const lesen = await verbinde(leseKey);
     const namen = (await lesen.listTools()).tools.map((t) => t.name);
     expect(namen).toContain("liste_kontoumsaetze");
-    for (const w of ["lese_kontoauszug_ein", "bestaetige_kontoumsatz", "verknuepfe_kontoumsatz", "uebergehe_kontoumsatz"]) expect(namen).not.toContain(w);
+    for (const w of ["lese_kontoauszug_ein", "bestaetige_kontoumsatz", "verknuepfe_kontoumsatz", "uebergehe_kontoumsatz", "teile_kontoumsatz_auf"]) expect(namen).not.toContain(w);
     await lesen.close();
+  });
+
+  it("Paket „aufteilen“: REST aufteilen (nur prüfen, dann buchen und merken), nächste Rate mit Aufteilung in der Prüfliste; MCP teile_kontoumsatz_auf", async () => {
+    const b = await finanzBestand(n.editor.sitzung);
+    await legeGrundsteuerAn(n.editor.sitzung, { wohnungId: b.wohnungA.id, jahr: "2026", betrag: "72,95" });
+    await legeGrundsteuerAn(n.editor.sitzung, { wohnungId: b.wohnungB.id, jahr: "2026", betrag: "72,97" });
+    const { key } = await neuerKey(n.editor, "WRITE");
+    const { key: leseKey } = await neuerKey(n.editor, "READ");
+    const rate = (d: string, betrag: string) => `${d};Gemeinde Musterdorf;501000000099/Grundsteuer Rate 2026;-${betrag};DE02370502990000684712;DE02500105170137075030`;
+    await post("kontoimporte", key, { csv: csv(rate("15.02.2026", "36,47")) });
+    let [u] = (await json(await holeListe("kontoumsaetze", key))).daten.eintraege;
+    const zeilen = [
+      { wohnungId: b.wohnungA.id, betragCent: 1823 },
+      { wohnungId: b.wohnungB.id, betragCent: 1824 },
+    ];
+    expect((await unter("kontoumsaetze", u.id as string, "aufteilen", leseKey, { kategorie: "GRUNDSTEUER", zeilen })).status).toBe(403);
+    let r = await unter("kontoumsaetze", u.id as string, "aufteilen", key, { kategorie: "GRUNDSTEUER", zeilen, nurPruefen: true });
+    expect((await json(r)).daten).toMatchObject({ status: "OFFEN", zeilen: [{ zeile: 1, befund: null }, { zeile: 2, befund: null }] });
+    expect(await db.buchung.count()).toBe(0);
+    r = await unter("kontoumsaetze", u.id as string, "aufteilen", key, { kategorie: "GRUNDSTEUER", zeilen: [zeilen[0], { ...zeilen[1], betragCent: 1 }] });
+    expect(r.status).toBe(400);
+    r = await unter("kontoumsaetze", u.id as string, "aufteilen", key, { kategorie: "GRUNDSTEUER", zeilen, merken: true, schluessel: "501000000099" });
+    expect(r.status).toBe(200);
+    expect((await json(r)).daten).toMatchObject({ status: "GEBUCHT", neu: 2, gemerkt: true });
+    expect(await db.buchung.count()).toBe(2);
+
+    // nächste Rate mit Handbuchung an B im selben Monat → Prüfliste mit Aufteilung und Befund in Zeile 2
+    await legeBuchungAn(n.editor.sitzung, { wohnungId: b.wohnungB.id, art: "AUSGABE", kategorie: "GRUNDSTEUER", betrag: "18,24", datum: "2026-05-02" });
+    await post("kontoimporte", key, { csv: csv(rate("15.05.2026", "36,47")) });
+    [u] = (await json(await holeListe("kontoumsaetze", leseKey, "?art=AUFTEILUNG"))).daten.eintraege;
+    const v = u.vorschlag as { art: string; sicher: boolean; aufteilung: { regel: string; zeilen: { wohnungId: string; betragCent: number; befund: string | null; vorhandeneBuchungen: unknown[] }[] } };
+    expect(v).toMatchObject({ art: "AUFTEILUNG", sicher: false, aufteilung: { regel: "GRUNDSTEUER" } });
+    expect(v.aufteilung.zeilen.map((z) => [z.wohnungId, z.betragCent, z.befund])).toEqual([
+      [b.wohnungA.id, 1824, null],
+      [b.wohnungB.id, 1823, "monat"],
+    ]);
+    expect(v.aufteilung.zeilen[1].vorhandeneBuchungen).toHaveLength(1);
+    // „buchen“ verweist auf „aufteilen“
+    expect((await unter("kontoumsaetze", u.id as string, "buchen", key, {})).status).toBe(422);
+
+    // MCP: ohne Entscheidung abgelehnt, mit Verknüpfen in Zeile 2 gebucht
+    const client = await verbinde(key);
+    const ruf = async (args: Record<string, unknown>) => (await client.callTool({ name: "teile_kontoumsatz_auf", arguments: args })) as Inhalt;
+    const z2 = v.aufteilung.zeilen.map((z) => ({ wohnungId: z.wohnungId, betragCent: z.betragCent }));
+    let m = await ruf({ id: u.id, kategorie: "GRUNDSTEUER", zeilen: z2 });
+    expect(m.isError).toBe(true);
+    expect(m.content.map((c) => c.text).join(" ")).toMatch(/Zeile 2/);
+    m = await ruf({ id: u.id, kategorie: "GRUNDSTEUER", zeilen: [z2[0], { ...z2[1], entscheidung: "verknuepfen" }] });
+    expect(m.isError).toBeFalsy();
+    expect(m.structuredContent?.daten).toMatchObject({ status: "GEBUCHT", neu: 1, verknuepft: 1 });
+    expect(await db.buchung.count()).toBe(4);
+    expect(await db.auditLog.count({ where: { objektArt: "Kontoumsatz", aktion: "aufteilen", kanal: "KEY" } })).toBe(2);
+    await client.close();
   });
 });

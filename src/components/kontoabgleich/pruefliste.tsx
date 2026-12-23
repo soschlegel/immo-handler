@@ -1,6 +1,8 @@
 // Prüfliste des Kontoabgleichs (Paket „konto“): offene Umsätze als Karten (am Handy bedienbar), gruppiert nach Art
 // des Vorschlags, je Umsatz Vorschlag mit Begründung und die Aktionen „Buchen“, „Mit vorhandener Buchung
 // verknüpfen“, „Andere Zuordnung wählen“, „Nicht buchen“; je Gruppe gesammeltes Buchen. Server-Komponente.
+// Paket „aufteilen“: „Auf mehrere Einheiten aufteilen“ (nicht bei Miete, Darlehen und Kaution) und die Zeilen einer
+// gemerkten Aufteilung.
 
 import { ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
@@ -16,7 +18,10 @@ import { grundText } from "@/lib/kontoabgleich/texte";
 import { VORSCHLAG_ART_TEXT, type Vorschlag, type VorschlagArt } from "@/lib/kontoabgleich/typen";
 import type { ZielAnzeige } from "@/server/kontoabgleich/anzeige";
 import { bucheAktion, bucheAndersAktion, bucheGesammeltAktion, restschuldAktion, uebergeheAktion, verknuepfeAktion } from "@/app/(app)/kontoabgleich/aktionen";
+import { AUFTEIL_REGEL_TEXT, istAufteilbar, monatVon } from "@/lib/kontoabgleich/aufteilung";
+import { AufteilenDialog, type AufteilenDialogProps } from "./aufteilen-dialog";
 import { andereZuordnungFelder, MERKEN_FELD, SONDERUMLAGE_KATEGORIE, TROTZDEM_FELD, UEBERGEHEN_FELDER } from "./felder";
+import type { AufteilOrtOption } from "./typen";
 
 const BEFUND_KURZ = { monat: "möglicherweise schon gebucht", jahresbetrag: "Jahresbetrag erfasst", doppelzahlung: "Doppelzahlung?" } as const;
 const BEFUND_TEXT = {
@@ -60,7 +65,49 @@ export function buchbar(v: Vorschlag): boolean {
   }
 }
 
-const REIHENFOLGE: VorschlagArt[] = ["MIETE", "MIETE_MIT_NACHZAHLUNG", "NK_ABRECHNUNG", "DARLEHEN", "HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "KAUTION", "KAUTION_WEITERLEITUNG", "BUCHUNG", "OHNE_BEZUG", "UNBEKANNT"];
+const REIHENFOLGE: VorschlagArt[] = ["MIETE", "MIETE_MIT_NACHZAHLUNG", "NK_ABRECHNUNG", "DARLEHEN", "HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "AUFTEILUNG", "KAUTION", "KAUTION_WEITERLEITUNG", "BUCHUNG", "OHNE_BEZUG", "UNBEKANNT"];
+
+/**
+ * Paket „aufteilen“: Aufteilen gibt es nicht für Mietzahlungen und Nebenkostenabrechnung (das Mietkonto verteilt je
+ * Mietverhältnis), nicht für Darlehensraten (ein Darlehen, Restschuld) und nicht für Kaution.
+ */
+const AUFTEILBAR: VorschlagArt[] = ["HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "AUFTEILUNG", "BUCHUNG", "OHNE_BEZUG", "UNBEKANNT"];
+
+function aufteilProps(u: PruefUmsatz): Omit<AufteilenDialogProps, "orte" | "knopf" | "knopfVariante"> {
+  const v = u.vorschlag;
+  const z = v.ziel;
+  const a = v.aufteilung;
+  const jahr = z.jahr ?? u.datum.getUTCFullYear();
+  const kategorie = a
+    ? a.kategorie
+    : v.art === "GRUNDSTEUER"
+      ? "GRUNDSTEUER"
+      : v.art === "HAUSGELD" || v.art === "WEG_ERGEBNIS"
+        ? "HAUSGELD"
+        : v.art === "SONDERUMLAGE"
+          ? (z.kategorie ?? "INSTANDHALTUNG")
+          : istAufteilbar(z.kategorie)
+            ? z.kategorie
+            : "SONSTIGE";
+  const ort = (o: { wohnungId?: string; wohnobjektId?: string }) => (o.wohnungId ? `wohnung:${o.wohnungId}` : o.wohnobjektId ? `wohnobjekt:${o.wohnobjektId}` : "");
+  const zeilen = a?.zeilen
+    ? a.zeilen.map((x) => ({ ort: ort(x), cent: x.betragCent }))
+    : a?.orte?.length
+      ? a.orte.map((x) => ({ ort: ort(x), cent: null }))
+      : z.wohnungId
+        ? [{ ort: `wohnung:${z.wohnungId}`, cent: null }]
+        : [];
+  return {
+    umsatz: { id: u.id, betragCent: u.betragCent, jahr, monat: monatVon(u.datum), text: `${formatiereDatum(u.datum)} · ${euroText(u.betragCent)}` },
+    kategorie,
+    zeilen,
+    regel: a?.regel,
+    schluessel: z.kassenzeichen ?? z.vertragsnummer ?? "",
+    ibanBekannt: !!u.ibanMaske,
+    schonGemerkt: !!a?.zuordnungId,
+    vorbelegung: a?.zeilen && a.regel ? `Vorschlag aus der gemerkten Aufteilung (${AUFTEIL_REGEL_TEXT[a.regel]}) – bitte prüfen.` : undefined,
+  };
+}
 
 function zahlen(v: Vorschlag): string[] {
   const z = v.ziel;
@@ -90,7 +137,7 @@ function ZielZeile({ ziele }: { ziele: ZielAnzeige }) {
   );
 }
 
-function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswahl; schreiben: boolean }) {
+function UmsatzKarte({ u, auswahl, schreiben, aufteilOrte }: { u: PruefUmsatz; auswahl: Auswahl; schreiben: boolean; aufteilOrte: AufteilOrtOption[] }) {
   const v = u.vorschlag;
   const eingang = u.betragCent > 0;
   return (
@@ -112,7 +159,7 @@ function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswa
               {BEFUND_KURZ[v.befund]}
             </Abzeichen>
           )}
-          <ZielZeile ziele={u.ziele} />
+          {!u.ziele.zeilen && <ZielZeile ziele={u.ziele} />}
         </div>
         {zahlen(v).length > 0 && <p className="mt-1 tabular-nums">{zahlen(v).join(" · ")}</p>}
         {u.ziele.vorhandene.length > 0 && (
@@ -127,6 +174,25 @@ function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswa
               </span>
             ))}
           </p>
+        )}
+        {u.ziele.zeilen && (
+          <ul className="mt-2 flex flex-col gap-1" aria-label="Aufteilung" data-aufteilung-zeilen>
+            {u.ziele.zeilen.map((zl, i) => (
+              <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <Link href={zl.ort.href} className="min-w-0 underline-offset-2 hover:underline">
+                  {zl.ort.text}
+                </Link>
+                <span className="flex items-center gap-2 tabular-nums">
+                  {zl.befund && (
+                    <Abzeichen ton="warnung" data-befund={zl.befund}>
+                      {BEFUND_KURZ[zl.befund]}
+                    </Abzeichen>
+                  )}
+                  {zl.betragCent === null ? <span className="text-gedaempft">Betrag von Hand</span> : euroText(zl.betragCent)}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
         {v.gruende.length > 0 && (
           <ul className="mt-1 list-disc pl-5 text-xs text-gedaempft">
@@ -185,6 +251,7 @@ function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswa
               absenden="Buchen"
             />
           )}
+          {v.art === "AUFTEILUNG" && <AufteilenDialog {...aufteilProps(u)} orte={aufteilOrte} knopf="Aufteilung prüfen und buchen" knopfVariante="primaer" />}
           {v.art !== "KAUTION_WEITERLEITUNG" && (
             <FormularDialog
               knopf="Andere Zuordnung wählen"
@@ -193,7 +260,7 @@ function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswa
               aktion={bucheAndersAktion}
               felder={andereZuordnungFelder({ ...auswahl, art: v.art })}
               werte={{
-                art: v.art === "UNBEKANNT" || v.art === "OHNE_BEZUG" ? "BUCHUNG" : v.art,
+                art: v.art === "UNBEKANNT" || v.art === "OHNE_BEZUG" ? "BUCHUNG" : v.art === "AUFTEILUNG" ? (v.aufteilung?.kategorie === "GRUNDSTEUER" ? "GRUNDSTEUER" : "BUCHUNG") : v.art,
                 mietverhaeltnisId: v.ziel.mietverhaeltnisId ?? "",
                 darlehenId: v.ziel.darlehenId ?? "",
                 ort: v.ziel.wohnungId ? `wohnung:${v.ziel.wohnungId}` : v.ziel.wohnobjektId ? `wohnobjekt:${v.ziel.wohnobjektId}` : "",
@@ -207,6 +274,7 @@ function UmsatzKarte({ u, auswahl, schreiben }: { u: PruefUmsatz; auswahl: Auswa
               absenden="Buchen"
             />
           )}
+          {AUFTEILBAR.includes(v.art) && v.art !== "AUFTEILUNG" && <AufteilenDialog {...aufteilProps(u)} orte={aufteilOrte} knopf="Auf mehrere Einheiten aufteilen" />}
           <FormularDialog
             knopf="Nicht buchen"
             knopfVariante="geist"
@@ -230,7 +298,7 @@ export interface Auswahl {
   orte: AuswahlOption[];
 }
 
-export function Pruefliste({ umsaetze, auswahl, schreiben }: { umsaetze: PruefUmsatz[]; auswahl: Auswahl; schreiben: boolean }) {
+export function Pruefliste({ umsaetze, auswahl, schreiben, aufteilOrte = [] }: { umsaetze: PruefUmsatz[]; auswahl: Auswahl; schreiben: boolean; aufteilOrte?: AufteilOrtOption[] }) {
   if (umsaetze.length === 0) {
     return <LeererZustand icon={ArrowLeftRight} kompakt titel="Nichts zu prüfen." text="Neue Umsätze kommen mit dem nächsten Kontoauszug." />;
   }
@@ -261,7 +329,7 @@ export function Pruefliste({ umsaetze, auswahl, schreiben }: { umsaetze: PruefUm
               )}
             </div>
             {g.liste.map((u) => (
-              <UmsatzKarte key={u.id} u={u} auswahl={auswahl} schreiben={schreiben} />
+              <UmsatzKarte key={u.id} u={u} auswahl={auswahl} schreiben={schreiben} aufteilOrte={aufteilOrte} />
             ))}
           </section>
         );

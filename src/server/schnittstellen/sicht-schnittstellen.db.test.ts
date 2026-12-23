@@ -223,6 +223,16 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
         }
         continue;
       }
+      // Paket „aufteilen“: fremde Umsätze bzw. eigene Ids mit fremden Einheiten als Zeilen abgelehnt
+      if (t.name === "teile_kontoumsatz_auf") {
+        for (const id of fremdeIds) {
+          const args = { id, kategorie: "SONSTIGE", zeilen: [{ wohnungId: f.w2.id, betragCent: 1 }, { wohnungId: f.w3b.id, betragCent: 1 }] };
+          const r = (await client.callTool({ name: t.name, arguments: args })) as Inhalt;
+          if (!r.isError) fehler.push(`${t.name} ${id}: gelang`);
+          else if (r.content.some((c) => c.text.includes(MARKE))) fehler.push(`${t.name} ${id}: Meldung verrät Fremdes`);
+        }
+        continue;
+      }
       if (t.name.startsWith("liste_") || t.name === "uebersicht" || t.name === "suche" || t.name === "lese_kontoauszug_ein") {
         aufrufe.push(t.name === "suche" ? { q: MARKE } : t.name === "liste_belege" ? { jahr: "2024" } : t.name === "lese_kontoauszug_ein" ? { csv: "Datum;Empfaenger;Verwendungszweck;Betrag\n01.12.2026;Paul Zahler;Miete;900,00\n" } : {});
         for (const p of props.filter((x) => ["wohnung", "wohnobjekt", "mietverhaeltnis", "zaehler"].includes(x))) {

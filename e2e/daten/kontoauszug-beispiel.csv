@@ -12,3 +12,4 @@ Buchungsdatum;Wertstellungsdatum;Empfaenger;Verwendungszweck;Buchungstext;Betrag
 05.11.2026;05.11.2026;Lena Probst;Kaution Lindenallee 12 WE 3;;192,00;;;Sonstige Einnahmen;DE02500105170137075030;;;;;Sonstige Einnahmen;;false;05.11.2026
 03.11.2026;03.11.2026;Hausverwaltung Nordlicht GmbH;33.40000001-Sonderumlage - Fassade Sonderumlage;;-1250,00;DE02100500000054540402;;Renovierung & Reparaturen;DE02500105170137075030;;;;;Wohnen;;false;03.11.2026
 11.08.2026;11.08.2026;Hausverwaltung Nordlicht GmbH;33.40000001-WEG Abrechnung 2025 Abrechnungsergebnis;;84,20;DE02100500000054540402;;Sonstige Einnahmen;DE02500105170137075030;;;;;Sonstige Einnahmen;;false;11.08.2026
+16.11.2026;16.11.2026;Stadtkasse Musterstadt;22/123/99001/Grundsteuer Rate 2026;;-142,62;DE02370502990000684712;;Grundsteuer (Eigengenutzte);DE02500105170137075030;;;;;Wohnen;;false;16.11.2026

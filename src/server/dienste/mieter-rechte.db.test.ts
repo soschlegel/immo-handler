@@ -106,6 +106,7 @@ import * as kontoabgleich from "./kontoabgleich";
 import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
 import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
+import * as kontoabgleichAufteilen from "./kontoabgleich-aufteilen";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
@@ -624,6 +625,11 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeKontoRegeln", (a) => kontoabgleichZuordnungen.listeKontoRegeln(a)],
       ["legeKontoRegelAn", (a) => kontoabgleichZuordnungen.legeKontoRegelAn(a, { art: "STICHWORT", wert: "Habenzins" })],
       ["loescheKontoRegel", (a) => kontoabgleichZuordnungen.loescheKontoRegel(a, kRegel.id)],
+      // Paket „aufteilen“
+      ["pruefeKontoAufteilung", (a) => kontoabgleichAufteilen.pruefeKontoAufteilung(a, kUmsatz.id, { kategorie: "SONSTIGE", zeilen: [{ wohnungId: b.wohnungA.id, betrag: "1" }, { wohnungId: b.wohnungB.id, betrag: "1" }] })],
+      ["teileKontoumsatzAuf", (a) => kontoabgleichAufteilen.teileKontoumsatzAuf(a, kUmsatz.id, { kategorie: "SONSTIGE", zeilen: [{ wohnungId: b.wohnungA.id, betrag: "1" }, { wohnungId: b.wohnungB.id, betrag: "1" }] })],
+      ["ladeAufteilGrundlagen", (a) => kontoabgleichAufteilen.ladeAufteilGrundlagen(a, [2026])],
+      ["aendereKontoAufteilung", (a) => kontoabgleichAufteilen.aendereKontoAufteilung(a, kZuordnung.id, { kategorie: "GRUNDSTEUER", regel: "GLEICH" })],
     ];
     return { m, aufrufe };
   }

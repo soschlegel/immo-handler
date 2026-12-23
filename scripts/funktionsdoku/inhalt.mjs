@@ -206,6 +206,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Einmal bestätigen und „Zuordnung merken“ – ab dann geht es von selbst, auch wenn eine andere Person für den Mieter zahlt. Private Umsätze blendet eine Regel aus.",
       "Nichts doppelt: dieselbe Datei erneut einlesen ist unbedenklich, schon von Hand erfasste Zahlungen werden verknüpft statt neu gebucht, jede automatische Buchung lässt sich zurücknehmen.",
       "Darlehensraten führen die Restschuld nach; der Rücklagenanteil im Hausgeld fließt vorläufig in den Steuer-Report.",
+      "Eine Lastschrift für mehrere Einheiten (z. B. die Grundsteuer zweier Wohnungen) lässt sich aufteilen – auf Wunsch nach der erfassten Jahres-Grundsteuer, sodass über das Jahr jede Einheit genau ihren Betrag trägt; gemerkt kommt die nächste Rate schon ausgerechnet.",
     ]);
   });
 

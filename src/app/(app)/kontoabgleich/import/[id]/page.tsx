@@ -83,6 +83,12 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
                     <span className="font-medium tabular-nums">{euroText(u.betragCent)}</span>{" "}
                     {u.vorschlag && <Abzeichen ton="akzent">{VORSCHLAG_ART_TEXT[u.vorschlag.art]}</Abzeichen>}{" "}
                     <span className="text-gedaempft">{[u.ziele.mietverhaeltnis, u.ziele.darlehen, u.ziele.mietverhaeltnis ? undefined : u.ziele.wohnung].filter(Boolean).map((x) => x!.text).join(" · ")}</span>
+                    {/* Paket „aufteilen“: Orte und Beträge der aufgeteilten Buchung */}
+                    {u.ziele.zeilen && (
+                      <span className="block text-gedaempft tabular-nums" data-aufteilung-zeilen>
+                        {u.ziele.zeilen.map((z) => `${z.ort.text}: ${z.betragCent === null ? "–" : euroText(z.betragCent)}`).join(" · ")}
+                      </span>
+                    )}
                     {u.status !== "GEBUCHT" && <Abzeichen className="ml-2">zurückgenommen</Abzeichen>}
                   </div>
                   {zuruecknehmen && u.status === "GEBUCHT" && (
@@ -92,7 +98,7 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
                       was="Buchung"
                       knopf="Zurücknehmen"
                       titel="Automatische Buchung zurücknehmen?"
-                      text={u.vorschlag?.art === "DARLEHEN" ? "Die dabei angelegten Buchungen werden gelöscht; der Umsatz kommt wieder in die Prüfliste. Die Restschuld des Darlehens bleibt auf dem Stand laut Kontoauszug." : "Die dabei angelegten Buchungen werden gelöscht; der Umsatz kommt wieder in die Prüfliste."}
+                      text={u.vorschlag?.art === "AUFTEILUNG" ? `Alle ${u.ziele.zeilen?.length ?? ""} dabei angelegten Buchungen werden gelöscht; der Umsatz kommt wieder in die Prüfliste.` : u.vorschlag?.art === "DARLEHEN" ? "Die dabei angelegten Buchungen werden gelöscht; der Umsatz kommt wieder in die Prüfliste. Die Restschuld des Darlehens bleibt auf dem Stand laut Kontoauszug." : "Die dabei angelegten Buchungen werden gelöscht; der Umsatz kommt wieder in die Prüfliste."}
                     />
                   )}
                 </li>

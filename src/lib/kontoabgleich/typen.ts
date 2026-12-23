@@ -5,6 +5,7 @@
 import type { BuchungsKategorie } from "@/lib/finanzen";
 import type { Laufzeit, Stufe } from "@/lib/mietkonto/stufen";
 import type { Anpassung } from "@/lib/mietkonto/forderungen";
+import type { AufteilHinweis, AufteilRegel, GebuchtEintrag } from "./aufteilung";
 import type { Umsatz } from "./umsatz";
 
 /** Umsatz mit den Schlüsseln, die der Dienst (HMAC) bildet. */
@@ -62,12 +63,27 @@ export interface KontextGrundsteuerZuordnung {
   ibanHash: string | null;
 }
 
+/** Paket „aufteilen“: gemerkte Aufteilung (Gegenkonto als Hash, optional Schlüssel aus dem Verwendungszweck). */
+export interface KontextAufteilung {
+  id: string;
+  ibanHash: string;
+  /** Normalform (`schluesselNormal`), muss im Verwendungszweck vorkommen; null = jede Zahlung dieses Gegenkontos */
+  schluessel: string | null;
+  kategorie: BuchungsKategorie;
+  regel: AufteilRegel;
+  teile: { wohnungId?: string; wohnobjektId?: string; promille: number | null; flaecheHundertstel: number | null }[];
+}
+
 export interface Kontext {
   mietverhaeltnisse: readonly KontextMietverhaeltnis[];
   darlehen: readonly KontextDarlehen[];
   hausgeld: readonly KontextHausgeld[];
   grundsteuern: readonly KontextGrundsteuer[];
   grundsteuerZuordnungen: readonly KontextGrundsteuerZuordnung[];
+  /** Paket „aufteilen“ (fehlt = keine geladen) */
+  aufteilungen?: readonly KontextAufteilung[];
+  /** Paket „aufteilen“: gebuchte Grundsteuer je Einheit und Monat; der Import lädt sie nach jeder Buchung neu */
+  grundsteuerGebucht?: GebuchtEintrag[];
 }
 
 export const VORSCHLAG_ARTEN = [
@@ -82,6 +98,7 @@ export const VORSCHLAG_ARTEN = [
   "KAUTION",
   "KAUTION_WEITERLEITUNG",
   "OHNE_BEZUG",
+  "AUFTEILUNG",
   "BUCHUNG",
   "UNBEKANNT",
 ] as const;
@@ -99,6 +116,7 @@ export const VORSCHLAG_ART_TEXT: Record<VorschlagArt, string> = {
   KAUTION: "Kaution",
   KAUTION_WEITERLEITUNG: "Weiterleitung auf das Kautionskonto",
   OHNE_BEZUG: "Ohne Bezug zur Vermietung",
+  AUFTEILUNG: "Aufteilung auf mehrere Einheiten",
   BUCHUNG: "Buchung",
   UNBEKANNT: "Unbekannt",
 };
@@ -130,6 +148,32 @@ export interface Ziel {
   kategorie?: BuchungsKategorie;
   /** Kaution: erfasste Kautionsbewegung (nach dem Buchen; für das Zurücknehmen) */
   kautionsbewegungId?: string;
+}
+
+/** Paket „aufteilen“: eine Zeile einer Aufteilung (genau ein Ort). */
+export interface AufteilZeile {
+  wohnungId?: string;
+  wohnobjektId?: string;
+  betragCent: number;
+  /** schon gebucht? je Zeile (vorhanden.ts) und Kandidaten zum Verknüpfen */
+  befund?: "monat" | "jahresbetrag";
+  vorhandene?: string[];
+  /** nach dem Buchen: mit einer vorhandenen Buchung verknüpft statt neu gebucht (Zurücknehmen löscht sie nicht) */
+  verknuepft?: boolean;
+  /** nach dem Buchen: die Buchungen dieser Zeile */
+  buchungIds?: string[];
+}
+
+/** Paket „aufteilen“: Aufteilung eines Umsatzes auf mehrere Orte mit gemeinsamer Kategorie. */
+export interface Aufteilung {
+  kategorie: BuchungsKategorie;
+  /** gemerkte Zuordnung und ihre Regel (fehlt = von Hand) */
+  zuordnungId?: string;
+  regel?: AufteilRegel;
+  /** ausgerechnete Zeilen; null = kein Vorschlag (z. B. Jahresbetrag fehlt), Orte ohne Beträge in `orte` */
+  zeilen: AufteilZeile[] | null;
+  orte?: { wohnungId?: string; wohnobjektId?: string }[];
+  hinweise: AufteilHinweis[];
 }
 
 /** Begründung als fester Code mit Zahlen (Texte: `grundText`). */
@@ -182,7 +226,11 @@ export type GrundCode =
   | "doppelzahlung"
   | "zurueckgenommen"
   | "inhalt_geloescht"
-  | "hinweis_kategorie";
+  | "hinweis_kategorie"
+  | "aufteilung_gemerkt"
+  | "aufteilung_offene_rate"
+  | "aufteilung_von_hand"
+  | "aufteilung_hinweis";
 
 export interface Vorschlag {
   art: VorschlagArt;
@@ -194,4 +242,6 @@ export interface Vorschlag {
   vorhandene?: string[];
   /** Paket „konto2“: möglicherweise schon gebucht (`src/lib/kontoabgleich/vorhanden.ts`); nie sicher, nie gesammelt */
   befund?: "doppelzahlung" | "monat" | "jahresbetrag";
+  /** Paket „aufteilen“: nur bei art AUFTEILUNG */
+  aufteilung?: Aufteilung;
 }
