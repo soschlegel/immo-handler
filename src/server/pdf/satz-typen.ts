@@ -68,6 +68,27 @@ export interface UnterschriftsFeld {
   bild?: Uint8Array;
 }
 
+export interface AbsatzOptionen {
+  /** Randmarke links, z. B. „(1)“ oder „•“; der Text steht hängend eingerückt daneben. */
+  marke?: string;
+  einzug?: number;
+  fett?: boolean;
+  groesse?: number;
+  farbe?: string;
+  ausrichtung?: "left" | "justify" | "center" | "right";
+  abstandDanach?: number;
+}
+
+/**
+ * Ein Teil eines Blocks, der zusammengehalten wird (`PdfSatz.zusammenhalten`, Paket „umbruch“): z. B. letzter
+ * Absatz, Grußformel und Namen, oder Überschrift, Satz davor und Unterschriftsfelder.
+ */
+export type BlockTeil =
+  | { art: "absatz"; text: string; optionen?: AbsatzOptionen }
+  | { art: "ueberschrift"; text: string; ebene?: 1 | 2 }
+  | { art: "abstand"; pt: number }
+  | { art: "unterschriften"; felder: UnterschriftsFeld[]; spalten?: number; hoehe?: number };
+
 /** Ein Bild in einer Bilderreihe; ohne lesbare `daten` erscheint ein Kasten mit `platzhalter`. */
 export interface BildKachel {
   daten?: Uint8Array;

@@ -4,6 +4,7 @@
 
 import type { AufstellungsZeile } from "@/lib/nebenkosten/aufstellung";
 import type { Schreiben } from "@/lib/nebenkosten/schreiben";
+import { setzeBriefSchluss } from "@/server/pdf/brief";
 import { FARBE, PdfSatz } from "@/server/pdf/satz";
 
 export interface AufstellungsDaten {
@@ -36,10 +37,9 @@ export async function nebenkostenAlsPdf(s: Schreiben, a: AufstellungsDaten, o: {
   satz.absatz(s.datum, { ausrichtung: "right", abstandDanach: 12 });
   satz.ueberschrift(s.betreff, { folgeZeilen: 4 });
   satz.absatz(s.anrede, { ausrichtung: "left" });
-  for (const absatz of s.absaetze) satz.absatz(absatz);
-  satz.stelleSicher(satz.textzeile * (3 + s.unterschrift.length));
-  satz.absatz(s.gruss, { ausrichtung: "left", abstandDanach: 18 });
-  satz.absatz(s.unterschrift.join("\n"), { ausrichtung: "left" });
+  for (const absatz of s.absaetze.slice(0, -1)) satz.absatz(absatz);
+  // Letzter Absatz, Gruß und Namen bleiben zusammen (Paket „umbruch“).
+  setzeBriefSchluss(satz, { letzterAbsatz: s.absaetze.at(-1), gruss: s.gruss, unterschrift: s.unterschrift });
 
   // Aufstellung
   satz.beginneAbschnitt({ kopfzeile: a.titel, fusszeile: s.fusszeile, nummeriert: true });

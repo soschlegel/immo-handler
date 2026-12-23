@@ -32,4 +32,20 @@ describe("Mietvertrag als PDF", () => {
     expect(text).toContain("<script>alert('x')</script> & <b>fett</b>");
     expect(text).not.toMatch(/undefined|null|NaN|\[fehlt/);
   });
+
+  it("hält Überschrift, „Ort, Datum“ und alle Unterschriftsfelder zusammen, auch bei drei Vermietern und vier Mietern", async () => {
+    for (const n of [0, 10, 20, 30, 40]) {
+      const w = werte(
+        vollstaendig((a) => {
+          a.weitereVermieter = [{ name: "Petra Beispiel", anschrift: "Ahornallee 1, 12345 Musterstadt" }, { name: "Grundbesitz Muster GbR", anschrift: "Birkenstraße 9, 54321 Beispielhausen" }];
+          a.mieter = [...a.mieter, { name: "Hans Probe", geburtsdatum: "", anschrift: "" }, { name: "Lena Probe", geburtsdatum: "", anschrift: "" }];
+          a.sondervereinbarungen = "Der Mieter darf im Hof ein Fahrrad abstellen. ".repeat(n);
+        }),
+      );
+      const { seiten } = await lesePdf(await mietvertragAlsPdf(setzeVertrag(w), { mietsache: mietsacheKurz(w), erstelltAm: HEUTE }));
+      const mitUnterschriften = seiten.map(normal).filter((s) => s.includes("Ort, Datum:"));
+      expect(mitUnterschriften).toHaveLength(1);
+      for (const name of ["Unterschriften", "Max Mustermann", "Grundbesitz Muster GbR", "Anna Müller", "Lena Probe"]) expect(mitUnterschriften[0]).toContain(name);
+    }
+  });
 });

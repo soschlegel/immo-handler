@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (umbruch)
+
+- **Seitenumbruch in PDFs:** Grußformel und Unterschrift bleiben in allen Schreiben (Zahlungserinnerung, Mahnung, Abrechnung der Mietkaution, Anschreiben der Nebenkostenabrechnung) mit dem letzten Absatz davor auf einer Seite, im Mietvertrag Überschrift „Unterschriften“, Ort/Datum und alle Unterschriftsfelder (neuer Baustein `zusammenhalten` im PDF-Satz).
+
 ## 0.2.58 – 23.12.2026
 
 - **Kontoabgleich** (neue Seite unter Geld › Kontoabgleich): Kontoauszug als CSV-Datei der Bank hochladen (kein Bankzugang; die Datei wird nicht gespeichert). Die App erkennt Mietzahlungen, Zahlungen zur Nebenkostenabrechnung, Miete mit Nachzahlung, Darlehensraten, Hausgeld, Sonderumlagen, Abrechnungsergebnisse der Hausverwaltung, Grundsteuer und Kautionen.

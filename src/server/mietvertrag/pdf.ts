@@ -87,8 +87,11 @@ export async function mietvertragAlsPdf(v: Vertrag, o: PdfOptionen): Promise<Buf
     satz.ueberschrift("Anlagen", { ebene: 2, folgeZeilen: v.anlagen.length });
     satz.liste(v.anlagen, { nummeriert: true, einzug: 0 });
   }
-  satz.ueberschrift("Unterschriften", { ebene: 2, folgeZeilen: 1 });
-  satz.absatz(`Ort, Datum: ${ortDatum || "______________________________"}`, { ausrichtung: "left", abstandDanach: 4 });
-  satz.unterschriften(felder, { spalten: 2 });
+  // Überschrift, Satz „Ort, Datum“ und Unterschriftsfelder bleiben auch bei vielen Parteien zusammen (Paket „umbruch“).
+  satz.zusammenhalten([
+    { art: "ueberschrift", text: "Unterschriften", ebene: 2 },
+    { art: "absatz", text: `Ort, Datum: ${ortDatum || "______________________________"}`, optionen: { ausrichtung: "left", abstandDanach: 4 } },
+    { art: "unterschriften", felder, spalten: 2 },
+  ]);
   return satz.alsBuffer();
 }

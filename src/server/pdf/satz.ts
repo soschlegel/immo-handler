@@ -1,10 +1,12 @@
 // Seitensatz für PDFs mit pdfkit: wiederverwendbare Bausteine (Seitenrahmen A4, Kopf- und Fußzeile mit
 // „Seite x von y“, Titel, Überschriften, Absätze mit Randmarke, Listen, Tabellen, Hinweiskasten, Bilder,
-// Bilderreihen, Unterschriftsfelder mit oder ohne gezeichnete Unterschrift). Genutzt vom Mietvertrag und vom Übergabeprotokoll.
+// Bilderreihen, Unterschriftsfelder mit oder ohne gezeichnete Unterschrift). Genutzt von allen PDFs (Schreiben, Mietvertrag, Übergabeprotokoll, Exposé, Bank, Belege).
 //
 // Regeln: Eine Überschrift steht nie allein am Seitenende (Platz für die Überschrift und die ersten Zeilen danach
 // wird vorher geprüft); ein Absatz beginnt nur, wenn mindestens zwei Zeilen passen; Tabellenzeilen und
-// Unterschriftszeilen werden nicht geteilt, der Tabellenkopf wiederholt sich auf jeder Seite.
+// Unterschriftszeilen werden nicht geteilt, der Tabellenkopf wiederholt sich auf jeder Seite und steht nie ohne die
+// erste Zeile darunter; ein Block aus mehreren Teilen (z. B. letzter Absatz, Gruß und Namen) bleibt mit
+// `zusammenhalten` auf einer Seite, solange er auf eine passt.
 // Texte werden als Text gesetzt (kein Markup) – Eingaben von Nutzern erscheinen so, wie sie eingegeben wurden.
 
 import PDFDocument from "pdfkit";
@@ -18,6 +20,8 @@ export * from "./satz-typen";
 import {
   FARBE,
   GROESSE,
+  type AbsatzOptionen,
+  type BlockTeil,
   RAND,
   ZEILENABSTAND,
   type BilderReiheOptionen,
@@ -29,6 +33,7 @@ import {
   type UnterschriftsFeld,
 } from "./satz-typen";
 import { setzeBild, setzeBilder } from "./satz-bilder";
+import { blockHoehe, setzeBlock } from "./satz-block";
 import { zeichneTabelle } from "./satz-tabelle";
 import { setzeUnterschriften } from "./satz-unterschriften";
 
@@ -167,10 +172,9 @@ export class PdfSatz {
     const groesse = ebene === 1 ? GROESSE.ueberschrift1 : GROESSE.ueberschrift2;
     this.schrift();
     const folge = this.zeilenhoehe() * (o.folgeZeilen ?? 3);
-    this.schrift(true, groesse);
     const vorher = this.seiteHatInhalt ? (ebene === 1 ? 9 : 6) : 0;
-    const hoehe = vorher + this.doc.heightOfString(text, { width: this.breite, lineGap: ZEILENABSTAND }) + 4 + folge;
-    this.stelleSicher(hoehe);
+    this.stelleSicher(this.ueberschriftHoehe(text, { ebene }) + folge);
+    this.schrift(true, groesse);
     if (this.seiteHatInhalt) this.abstand(vorher);
     this.doc.text(text, this.links, this.doc.y, { width: this.breite, lineGap: ZEILENABSTAND });
     this.abstand(4);
@@ -178,29 +182,24 @@ export class PdfSatz {
     this.schrift();
   }
 
+  /** Höhe, die `ueberschrift` ohne Folgezeilen braucht (mit dem Abstand davor, wenn die Seite schon Inhalt hat). */
+  ueberschriftHoehe(text: string, o: { ebene?: 1 | 2 } = {}): number {
+    const ebene = o.ebene ?? 1;
+    this.schrift(true, ebene === 1 ? GROESSE.ueberschrift1 : GROESSE.ueberschrift2);
+    const vorher = this.seiteHatInhalt ? (ebene === 1 ? 9 : 6) : 0;
+    const hoehe = vorher + this.doc.heightOfString(text, { width: this.breite, lineGap: ZEILENABSTAND }) + 4;
+    this.schrift();
+    return hoehe;
+  }
+
   /**
    * Absatz im Blocksatz. Mit `marke` (z. B. „(1)“ oder „•“) hängend eingerückt: die Marke steht links, der Text
    * daneben. Lange Absätze laufen über die Seite weiter.
    */
-  absatz(
-    text: string,
-    o: {
-      marke?: string;
-      einzug?: number;
-      fett?: boolean;
-      groesse?: number;
-      farbe?: string;
-      ausrichtung?: "left" | "justify" | "center" | "right";
-      abstandDanach?: number;
-    } = {},
-  ): void {
-    const einzug = o.marke !== undefined ? (o.einzug ?? 22) : (o.einzug ?? 0);
+  absatz(text: string, o: AbsatzOptionen = {}): void {
+    const { einzug, optionen, hoehe } = this.absatzMass(text, o);
     const x = this.links + einzug;
-    const breite = this.breite - einzug;
-    const optionen = { width: breite, align: o.ausrichtung ?? "justify", lineGap: ZEILENABSTAND } as const;
-    this.schrift(o.fett, o.groesse, o.farbe);
     const zeile = this.zeilenhoehe();
-    const hoehe = this.doc.heightOfString(text || " ", optionen);
     this.stelleSicher(Math.min(hoehe, zeile * 2));
     const y = this.doc.y;
     if (o.marke) {
@@ -213,11 +212,37 @@ export class PdfSatz {
     this.schrift();
   }
 
-  /** Höhe, die `absatz` für diesen Text braucht (Fließtextgröße, mit Abstand danach). */
-  absatzHoehe(text: string, o: { marke?: boolean; abstandDanach?: number } = {}): number {
+  /**
+   * Höhe, die `absatz` mit denselben Angaben braucht (mit Abstand danach). `marke: true` steht für „irgendeine
+   * Randmarke“ (nur der Einzug zählt).
+   */
+  absatzHoehe(text: string, o: Omit<AbsatzOptionen, "marke"> & { marke?: string | boolean } = {}): number {
+    const marke = o.marke === true ? "" : o.marke === false ? undefined : o.marke;
+    const { hoehe } = this.absatzMass(text, { ...o, marke });
     this.schrift();
-    const breite = this.breite - (o.marke ? 22 : 0);
-    return this.doc.heightOfString(text || " ", { width: breite, align: "justify", lineGap: ZEILENABSTAND }) + (o.abstandDanach ?? 5);
+    return hoehe + (o.abstandDanach ?? 5);
+  }
+
+  /** Einzug, Satzangaben und Höhe eines Absatzes; setzt die Schrift des Absatzes. */
+  private absatzMass(text: string, o: AbsatzOptionen) {
+    const einzug = o.marke !== undefined ? (o.einzug ?? 22) : (o.einzug ?? 0);
+    const optionen = { width: this.breite - einzug, align: o.ausrichtung ?? "justify", lineGap: ZEILENABSTAND } as const;
+    this.schrift(o.fett, o.groesse, o.farbe);
+    return { einzug, optionen, hoehe: this.doc.heightOfString(text || " ", optionen) };
+  }
+
+  /**
+   * Setzt die Teile als Block, der zusammenbleibt: Passt er nicht mehr ganz auf die Restseite, beginnt er auf der
+   * nächsten. Ist er höher als eine Seite, wird er wie sonst umbrochen. Für Schlussblöcke wie „letzter Absatz, Gruß,
+   * Namen“ in allen Schreiben.
+   */
+  zusammenhalten(teile: readonly BlockTeil[]): void {
+    setzeBlock(this, teile);
+  }
+
+  /** Höhe, die `zusammenhalten` für diese Teile braucht. */
+  blockHoehe(teile: readonly BlockTeil[]): number {
+    return blockHoehe(this, teile);
   }
 
   /** Nutzbare Höhe einer Seite zwischen den Rändern. */
