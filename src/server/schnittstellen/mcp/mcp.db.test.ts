@@ -159,6 +159,8 @@ const SCHREIBEN = [
     "bestaetige_kontoumsatz",
     "verknuepfe_kontoumsatz",
     "uebergehe_kontoumsatz",
+    // Paket „aufteilen“: einen Umsatz auf mehrere Einheiten aufteilen.
+    "teile_kontoumsatz_auf",
     // Paket „kaution“: Kautionsbewegung erfassen (kein update_; Ändern nur in der Web-Oberfläche).
     "create_kautionsbewegung",
   );

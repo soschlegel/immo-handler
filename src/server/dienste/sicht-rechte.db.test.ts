@@ -110,6 +110,8 @@ import * as kontoabgleich from "./kontoabgleich";
 import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
 import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
+import * as kontoabgleichAufteilen from "./kontoabgleich-aufteilen";
+import { ibanHash as kontoIbanHash } from "@/server/kontoabgleich/schluessel";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
@@ -122,7 +124,7 @@ const mappe = (bereich: { art: "gesamt" } | { art: "wohnobjekt" | "wohnung"; id:
 const fremdeErinnerung = { erinnerungId: "", geraetId: "" };
 
 /** Paket „konto“: Import, Umsatz, Zuordnung und Regel des Admins; ein eigener Umsatz Ernas mit fremdem Ziel. */
-const konto = { importId: "", umsatzId: "", zuordnungId: "", regelId: "", ernaUmsatzId: "", ernaAusgangId: "" };
+const konto = { importId: "", umsatzId: "", zuordnungId: "", regelId: "", ernaUmsatzId: "", ernaAusgangId: "", aufteilungId: "" };
 const KONTO_IBAN_FREMD = "DE02120300000000202051";
 const kontoDatei = () =>
   new TextEncoder().encode(
@@ -518,6 +520,15 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeKontoZuordnungAn (fremde Einheit)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "HAUSGELD", wohnungId: f.w2.id, schluessel: "1" })],
     ["loescheKontoZuordnung", (a) => kontoabgleichZuordnungen.loescheKontoZuordnung(a, konto.zuordnungId)],
     ["loescheKontoRegel", (a) => kontoabgleichZuordnungen.loescheKontoRegel(a, konto.regelId)],
+    // Paket „aufteilen“: fremder Umsatz; eigener Umsatz mit einer fremden Einheit bzw. dem Objekt der Hülle; fremde
+    // gemerkte Aufteilung
+    ["pruefeKontoAufteilung", (a) => kontoabgleichAufteilen.pruefeKontoAufteilung(a, konto.umsatzId, { kategorie: "SONSTIGE", zeilen: [{ wohnungId: b.eigen.w1.id, betrag: "450" }, { wohnungId: f.w2.id, betrag: "450" }] })],
+    ["pruefeKontoAufteilung (eigener Umsatz, fremde Einheit)", (a) => kontoabgleichAufteilen.pruefeKontoAufteilung(a, konto.ernaUmsatzId, { kategorie: "SONSTIGE", zeilen: [{ wohnungId: b.eigen.w1.id, betrag: "4,99" }, { wohnungId: f.w2.id, betrag: "5" }] })],
+    ["teileKontoumsatzAuf (fremder Umsatz)", (a) => kontoabgleichAufteilen.teileKontoumsatzAuf(a, konto.umsatzId, { kategorie: "SONSTIGE", zeilen: [{ wohnungId: b.eigen.w1.id, betrag: "450" }, { wohnungId: b.eigen.w3a.id, betrag: "450" }] })],
+    ["teileKontoumsatzAuf (eigener Umsatz, fremde Einheit)", (a) => kontoabgleichAufteilen.teileKontoumsatzAuf(a, konto.ernaUmsatzId, { kategorie: "SONSTIGE", zeilen: [{ wohnungId: b.eigen.w1.id, betrag: "4,99" }, { wohnungId: f.w2.id, betrag: "5" }] })],
+    ["teileKontoumsatzAuf (eigener Umsatz, Objekt der Hülle)", (a) => kontoabgleichAufteilen.teileKontoumsatzAuf(a, konto.ernaUmsatzId, { kategorie: "SONSTIGE", zeilen: [{ wohnungId: b.eigen.w1.id, betrag: "4,99" }, { wohnobjektId: b.eigen.o3.id, betrag: "5" }] })],
+    ["aendereKontoAufteilung", (a) => kontoabgleichAufteilen.aendereKontoAufteilung(a, konto.aufteilungId, { kategorie: "GRUNDSTEUER", regel: "GLEICH" })],
+    ["loescheKontoZuordnung (fremde Aufteilung)", (a) => kontoabgleichZuordnungen.loescheKontoZuordnung(a, konto.aufteilungId)],
   ];
 }
 
@@ -532,6 +543,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeKontoimporte", (a) => kontoabgleich.listeKontoimporte(a)],
     ["listeKontoZuordnungen", (a) => kontoabgleichZuordnungen.listeKontoZuordnungen(a)],
     ["listeKontoRegeln", (a) => kontoabgleichZuordnungen.listeKontoRegeln(a)],
+    ["ladeAufteilGrundlagen", (a) => kontoabgleichAufteilen.ladeAufteilGrundlagen(a, [2024, 2026])],
     ["listeHausverwaltungen", (a) => hausverwaltungen.listeHausverwaltungen(a)],
     ["holeHausverwaltung (Hülle: fremde Objekte nicht genannt)", (a) => hausverwaltungen.holeHausverwaltung(a, e.hvMisch.id)],
     ["darfHausverwaltungAendern (Hülle: nur lesbar)", (a) => hausverwaltungen.darfHausverwaltungAendern(a, e.hvMisch.id)],
@@ -672,6 +684,22 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht in den Diensten (Daten
     konto.zuordnungId = (await kontoabgleichZuordnungen.legeKontoZuordnungAn(n.admin.sitzung, { art: "MIETVERHAELTNIS", mietverhaeltnisId: b.fremd.mv2.id, iban: KONTO_IBAN_FREMD })).id;
     await kontoabgleichZuordnungen.legeKontoZuordnungAn(n.admin.sitzung, { art: "HAUSGELD", wohnungId: b.fremd.w2.id, schluessel: "99.1", iban: "DE02100500000054540402" });
     konto.regelId = (await db.kontoRegel.create({ data: { nutzerId: n.admin.id, art: "STICHWORT", stichwort: "Zins", anzeige: "Zins" } })).id;
+    // Paket „aufteilen“: gemerkte Aufteilung des Admins, erster Teil an Ernas Einheit, zweiter an einer fremden
+    // (Gegenkonto wie die Hausgeld-Zeile der Datei: Ernas Import darf sie nicht anwenden, die Liste nicht zeigen)
+    konto.aufteilungId = (
+      await db.kontoZuordnung.create({
+        data: {
+          art: "AUFGETEILT",
+          ibanHash: kontoIbanHash("DE02100500000054540402"),
+          ibanMaske: "DE…0402",
+          wohnungId: b.eigen.w1.id,
+          kategorie: "HAUSGELD",
+          regel: "GLEICH",
+          erstelltVon: n.admin.id,
+          teile: { create: [{ reihenfolge: 0, wohnungId: b.eigen.w1.id }, { reihenfolge: 1, wohnungId: b.fremd.w2.id }] },
+        },
+      })
+    ).id;
     return b;
   }
 

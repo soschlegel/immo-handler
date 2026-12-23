@@ -3,7 +3,7 @@
 //    gelöscht, der Vorschlag auf Art und Ziel gekürzt (Code „inhalt_geloescht“); der Umsatz bleibt in der Prüfliste.
 // 2. Erledigte Umsätze mit Resten dieser Angaben (sollte nicht vorkommen) werden ebenso gekürzt.
 // 3. Verwaiste Einträge: Importe, Umsätze, Regeln und Profile gelöschter Personen; gemerkte Zuordnungen, deren
-//    Mietverhältnis, Darlehen bzw. Einheit es nicht mehr gibt.
+//    Mietverhältnis, Darlehen bzw. Einheit es nicht mehr gibt (Paket „aufteilen“: auch die Orte jedes Teils).
 
 import { Prisma } from "@/generated/prisma/client";
 import type { Vorschlag } from "@/lib/kontoabgleich/typen";
@@ -51,6 +51,9 @@ export async function raeumeKontoabgleichAuf(jetzt: Date = new Date()): Promise<
   verwaist += (await db.kontoRegel.deleteMany({ where: { nutzerId: { notIn: nutzer } } })).count;
   verwaist += (await db.kontoProfil.deleteMany({ where: { nutzerId: { notIn: nutzer } } })).count;
   const z = await db.kontoZuordnung.findMany({ select: { id: true, mietverhaeltnisId: true, darlehenId: true, wohnungId: true, wohnobjektId: true } });
+  // Paket „aufteilen“: auch die Orte der Teile einer Aufteilung
+  const teile = await db.kontoZuordnungTeil.findMany({ select: { zuordnungId: true, wohnungId: true, wohnobjektId: true } });
+  for (const t of teile) z.push({ id: t.zuordnungId, mietverhaeltnisId: null, darlehenId: null, wohnungId: t.wohnungId, wohnobjektId: t.wohnobjektId });
   if (z.length > 0) {
     const [mvs, dls, ws, os] = await Promise.all([
       db.mietverhaeltnis.findMany({ where: { id: { in: z.flatMap((x) => (x.mietverhaeltnisId ? [x.mietverhaeltnisId] : [])) } }, select: { id: true } }),
@@ -62,6 +65,7 @@ export async function raeumeKontoabgleichAuf(jetzt: Date = new Date()): Promise<
     const weg = z
       .filter((x) => [x.mietverhaeltnisId, x.darlehenId, x.wohnungId, x.wohnobjektId].some((id) => id !== null && !da.has(id)))
       .map((x) => x.id);
+    if (weg.length > 0) weg.splice(0, weg.length, ...new Set(weg));
     if (weg.length > 0) verwaist += (await db.kontoZuordnung.deleteMany({ where: { id: { in: weg } } })).count;
   }
   return { gekuerzt, verwaist };

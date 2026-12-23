@@ -6,7 +6,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { EinlesenFormular } from "@/components/kontoabgleich/einlesen-formular";
-import { hinterlegenFelder, REGEL_FELDER } from "@/components/kontoabgleich/felder";
+import { aufteilungFelder, hinterlegenFelder, REGEL_FELDER } from "@/components/kontoabgleich/felder";
+import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
+import { AUFTEIL_REGEL_TEXT } from "@/lib/kontoabgleich/aufteilung";
 import { Pruefliste } from "@/components/kontoabgleich/pruefliste";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
@@ -22,7 +24,8 @@ import { darfSchreiben } from "@/server/access/regeln";
 import { listeKontoimporte } from "@/server/dienste/kontoabgleich";
 import { listeKontoVorschlaege } from "@/server/dienste/kontoabgleich-pruefliste";
 import { listeKontoRegeln, listeKontoZuordnungen } from "@/server/dienste/kontoabgleich-zuordnungen";
-import { einlesenAktion, hinterlegeZuordnungAktion, legeRegelAnAktion, loescheRegelAktion, loescheZuordnungAktion } from "./aktionen";
+import { ladeAufteilGrundlagen } from "@/server/dienste/kontoabgleich-aufteilen";
+import { aendereAufteilungAktion, einlesenAktion, hinterlegeZuordnungAktion, legeRegelAnAktion, loescheRegelAktion, loescheZuordnungAktion } from "./aktionen";
 import { kontoAuswahl } from "./auswahl";
 
 export const metadata: Metadata = { title: "Kontoabgleich" };
@@ -34,6 +37,7 @@ const ZUORDNUNG_ART: Record<string, string> = {
   DARLEHEN: "Darlehen",
   HAUSGELD: "Hausgeld (Vertragsnummer)",
   GRUNDSTEUER: "Grundsteuer (Kassenzeichen)",
+  AUFGETEILT: "Aufteilung",
 };
 
 export default async function KontoabgleichSeite({ searchParams }: PageProps<"/kontoabgleich">) {
@@ -59,6 +63,8 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
   let inhalt: React.ReactNode;
   if (reiter === "pruefliste") {
     const [umsaetze, auswahl] = await Promise.all([listeKontoVorschlaege(akteur, { importId }), schreiben ? kontoAuswahl(akteur) : Promise.resolve(null)]);
+    // Paket „aufteilen“: Orte mit Änderungsrecht samt Wohnfläche und Grundsteuer der Jahre der offenen Umsätze
+    const aufteilOrte = schreiben && umsaetze.length > 0 ? await ladeAufteilGrundlagen(akteur, umsaetze.map((u) => u.vorschlag.ziel.jahr ?? u.datum.getUTCFullYear())) : [];
     inhalt = (
       <div className="flex flex-col gap-6">
         {schreiben && (
@@ -73,7 +79,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
           <h2 className="mb-3 text-base font-semibold">
             Zur Prüfung ({umsaetze.length}){importId && <span className="ml-2 text-sm font-normal text-gedaempft">aus einem Import · <Link href="/kontoabgleich" className="underline">alle zeigen</Link></span>}
           </h2>
-          <Pruefliste umsaetze={umsaetze} auswahl={auswahl ?? { mvs: [], darlehen: [], orte: [] }} schreiben={schreiben} />
+          <Pruefliste umsaetze={umsaetze} auswahl={auswahl ?? { mvs: [], darlehen: [], orte: [] }} schreiben={schreiben} aufteilOrte={aufteilOrte} />
         </div>
       </div>
     );
@@ -131,6 +137,28 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
                       {z.schluessel && <span className="ml-2 whitespace-nowrap tabular-nums">Nr. {z.schluessel}</span>}
                       {z.betragCent !== null && <span className="ml-2 text-gedaempft">zuletzt {euroText(z.betragCent)}</span>}
                       {z.gueltigBis && <span className="ml-2 text-gedaempft">gültig bis {formatiereDatum(z.gueltigBis)}</span>}
+                      {z.art === "AUFGETEILT" ? (
+                        <div data-aufteilung={z.id}>
+                          <p className="text-gedaempft">
+                            {z.kategorie ? KATEGORIE_BEZEICHNUNG[z.kategorie] : ""} · {z.regel ? AUFTEIL_REGEL_TEXT[z.regel] : ""}
+                          </p>
+                          <ul className="mt-1 flex flex-col gap-0.5">
+                            {z.teile.map((t) => (
+                              <li key={t.id} className="flex flex-wrap gap-x-2">
+                                <span aria-hidden>→</span>
+                                {t.ort ? (
+                                  <Link href={t.ort.href} className="underline-offset-2 hover:underline">
+                                    {t.ort.text}
+                                  </Link>
+                                ) : (
+                                  "Ort nicht mehr vorhanden"
+                                )}
+                                {z.regel === "FEST" && t.promille !== null && <span className="text-gedaempft tabular-nums">{(t.promille / 10).toLocaleString("de-DE")} %</span>}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : (
                       <div className="text-gedaempft">
                         →{" "}
                         {z.ziel ? (
@@ -141,7 +169,26 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
                           "Ziel nicht mehr vorhanden"
                         )}
                       </div>
+                      )}
                     </div>
+                    {schreiben && z.art === "AUFGETEILT" && (
+                      <FormularDialog
+                        knopf="Bearbeiten"
+                        knopfVariante="geist"
+                        titel="Aufteilung bearbeiten"
+                        beschreibung="Die Orte bleiben; für andere Orte die Aufteilung löschen und beim nächsten Umsatz neu aufteilen."
+                        aktion={aendereAufteilungAktion}
+                        felder={aufteilungFelder(z.teile.map((t) => t.ort?.text ?? "Ort"))}
+                        werte={{
+                          kategorie: z.kategorie ?? "GRUNDSTEUER",
+                          regel: z.regel ?? "FEST",
+                          schluessel: z.schluessel ?? "",
+                          ...Object.fromEntries(z.teile.map((t, i) => [`promille.${i}`, String(t.promille ?? Math.round(1000 / z.teile.length))])),
+                        }}
+                        versteckt={{ id: z.id }}
+                        absenden="Speichern"
+                      />
+                    )}
                     {schreiben && <LoeschenDialog aktion={loescheZuordnungAktion} id={z.id} was="Zuordnung" art="entfernen" nurIcon text="Gleichartige Umsätze kommen dann wieder als Vorschlag in die Prüfliste." />}
                   </li>
                 ))}

@@ -4,6 +4,7 @@
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { BUCHUNGS_KATEGORIEN, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
+import { AUFTEIL_REGEL_TEXT, AUFTEIL_REGELN, AUFTEILBARE_KATEGORIEN } from "@/lib/kontoabgleich/aufteilung";
 
 export const MERKEN_FELD: FeldDefinition = {
   name: "merken",
@@ -126,3 +127,20 @@ export const REGEL_FELDER: FeldDefinition[] = [
   },
   { name: "wert", beschriftung: "Stichwort bzw. IBAN", pflicht: true, breit: true, platzhalter: "z. B. Abgeltungsteuer" },
 ];
+
+/** Paket „aufteilen“: gemerkte Aufteilung bearbeiten; feste Anteile je Teil in Promille (nur bei Regel „feste Anteile“). */
+export function aufteilungFelder(orte: string[]): FeldDefinition[] {
+  return [
+    { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: AUFTEILBARE_KATEGORIEN.map((k) => ({ wert: k, text: KATEGORIE_BEZEICHNUNG[k] })), pflicht: true },
+    {
+      name: "regel",
+      beschriftung: "Regel",
+      typ: "auswahl",
+      optionen: AUFTEIL_REGELN.map((r) => ({ wert: r, text: AUFTEIL_REGEL_TEXT[r] })),
+      pflicht: true,
+      hinweis: "Nach Jahres-Grundsteuer bucht die App die offene Rate sofort, wenn alles passt; sonst immer Vorschlag.",
+    },
+    { name: "schluessel", beschriftung: "Nur mit diesem Wert im Verwendungszweck", breit: true, hinweis: "Optional, z. B. das Kassenzeichen." },
+    ...orte.map((o, i): FeldDefinition => ({ name: `promille.${i}`, beschriftung: `Anteil ${o} (Promille)`, typ: "zahl", nurWenn: { feld: "regel", werte: ["FEST"] } })),
+  ];
+}

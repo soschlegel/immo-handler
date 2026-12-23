@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (nachzug)
+## 0.2.66 – 23.12.2026
 
 ### Geändert
 
@@ -11,6 +11,17 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Meldung „gibt es nicht“** für jede Ortsart grammatisch richtig („Dieses Wohnobjekt …“, „Diese Einheit …“, „Dieses Mietverhältnis …“, „Diese Abrechnung …“) aus einer Stelle (`ortGibtEsNicht` in `src/lib/dokument-ort.ts`), statt „Diese(s) Einheit gibt es nicht.“.
 - **Jahresmappe:** Überschrift, Knöpfe an Einheit und Wohnobjekt, Hilfe und PDF heißen „Jahresmappe“ (Untertitel „Belege nach Jahr …“); Adresse `/belege` und Dateinamen der Exporte bleiben.
 - **Einheit, Reiter „Geld“ und „Zähler & Dokumente“:** Abrechnungen bzw. Dokumente so breit wie die übrigen Tabellen des Reiters; im „Überblick“ Aufgaben so breit wie die Verträge, die Kaufdaten so breit wie die Karten darüber.
+
+## 0.2.65 – 23.12.2026
+
+### Neu
+
+- **Kontoabgleich: Auf mehrere Einheiten aufteilen** (Entscheidung des Eigentümers „Ja, mit gemerkter Aufteilung“): Ein offener Umsatz – etwa die Grundsteuer zweier Wohnungen in einer Lastschrift – lässt sich in der Prüfliste auf Einheiten bzw. Wohnobjekte aufteilen (Zeilen aus Ort und Betrag, gemeinsam Kategorie und Beschreibung, Restanzeige mit „Rest übernehmen“). Je Zeile eine Buchung, alle mit dem einen Umsatz verknüpft; „Schon gebucht?“ je Zeile mit „verknüpfen“ bzw. „trotzdem buchen“. Nicht für Miete/Nebenkosten (Mietkonto) und Darlehensraten (ein Darlehen, Restschuld).
+- **Vorschlag nach erfasster Jahres-Grundsteuer** (`src/lib/kontoabgleich/aufteilung.ts`): kumuliert gerundet, sodass die Zeilen die Rate und über das Jahr je Einheit genau den Jahresbetrag ergeben (Beispiel 72,95 € / 72,97 € aus 3 × 36,47 € und 36,51 €); Ersatz gleichmäßig oder nach Wohnfläche, deutlich als Vorschlag.
+- **Aufteilung merken:** gemerkte Zuordnung der Art „Aufteilung“ (Gegenkonto als keyed Hash, optional Schlüssel aus dem Verwendungszweck) mit Regel nach Jahres-Grundsteuer, festen Anteilen (Promille), gleichmäßig oder nach Wohnfläche. Künftige Umsätze kommen als Vorschlag mit ausgerechneter Aufteilung; sofort gebucht nur nach Jahres-Grundsteuer, wenn alle Jahresbeträge erfasst sind, die Rate offen ist und keine Zeile schon gebucht ist. Zuordnungen zeigen die Teile; Bearbeiten (Kategorie, Regel, Schlüssel, feste Anteile) und Löschen. Zurücknehmen löscht alle Buchungen einer automatisch gebuchten Aufteilung.
+- REST `POST /api/v1/kontoumsaetze/{id}/aufteilen` (mit `nurPruefen`), MCP `teile_kontoumsatz_auf`; `vorschlag.aufteilung` in der Prüfliste.
+- Beispieldaten: Grundsteuer für Lindenhof WE 3 und eine gemeinsame Abbuchung WE 2 + WE 3 in `e2e/daten/kontoauszug-beispiel.csv`.
+- Migration `aufteilen` (rein ergänzend): Wert `AUFGETEILT` in `KontoZuordnungArt`, Enum `KontoAufteilRegel`, Spalten `KontoZuordnung.kategorie` und `regel`, Tabelle `KontoZuordnungTeil` (Ort je Teil, Promille; CHECK genau ein Ort, 0–1000).
 
 ## 0.2.64 – 23.12.2026
 

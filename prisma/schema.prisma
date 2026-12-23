@@ -2070,6 +2070,18 @@ enum KontoZuordnungArt {
   DARLEHEN
   HAUSGELD
   GRUNDSTEUER
+  /// Paket „aufteilen“: ein Umsatz auf mehrere Einheiten bzw. Objekte (Teile in KontoZuordnungTeil)
+  AUFGETEILT
+}
+
+/// Paket „aufteilen“: Regel einer gemerkten Aufteilung (Rechenregeln in src/lib/kontoabgleich/aufteilung.ts)
+enum KontoAufteilRegel {
+  /// nach der erfassten Jahres-Grundsteuer der Einheiten (Rest des Jahres, letzte Rate gleicht aus)
+  GRUNDSTEUER
+  /// feste Anteile in Promille (KontoZuordnungTeil.promille)
+  FEST
+  GLEICH
+  WOHNFLAECHE
 }
 
 enum KontoRegelArt {
@@ -2156,9 +2168,14 @@ model KontoZuordnung {
   /// Hausgeld: zuletzt bestätigter Betrag (Hausgeld + Rücklage)
   betragCent        Int?
   gueltigBis        DateTime?         @db.Date
+  /// Paket „aufteilen“ (nur Art AUFGETEILT): Kategorie aller Teile und Regel der Aufteilung
+  kategorie         BuchungsKategorie?
+  regel             KontoAufteilRegel?
   erstelltVon       String
   erstelltAm        DateTime          @default(now())
   geaendertAm       DateTime          @updatedAt
+
+  teile KontoZuordnungTeil[]
 
   @@index([ibanHash])
   @@index([art, schluessel])
@@ -2166,6 +2183,24 @@ model KontoZuordnung {
   @@index([wohnungId])
   @@index([mietverhaeltnisId])
   @@index([darlehenId])
+}
+
+/// Paket „aufteilen“: ein Teil einer gemerkten Aufteilung – genau ein Ort (wohnobjektId | wohnungId, CHECK), bei der
+/// Regel FEST der Anteil in Promille (0–1000, CHECK). Die Zuordnung selbst hängt am Ort des ersten Teils; sichtbar und
+/// wirksam ist sie nur, wenn die Person an allen Teilen ändern darf.
+model KontoZuordnungTeil {
+  id           String  @id @default(cuid())
+  zuordnungId  String
+  reihenfolge  Int
+  wohnobjektId String?
+  wohnungId    String?
+  promille     Int?
+
+  zuordnung KontoZuordnung @relation(fields: [zuordnungId], references: [id], onDelete: Cascade)
+
+  @@unique([zuordnungId, reihenfolge])
+  @@index([wohnobjektId])
+  @@index([wohnungId])
 }
 
 /// Regel „nicht buchen“ einer Person: Gegenseite (Hash), IBAN (Hash) oder Stichwort im Verwendungszweck.

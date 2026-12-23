@@ -1708,6 +1708,119 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   await expect(mahnungen.locator('[data-mahnschreiben="ERINNERUNG"]')).toHaveCount(2);
 });
 
+// Paket „aufteilen“: eine Lastschrift der Gemeinde für zwei Einheiten
+test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteilen, merken, nächste Rate kommt mit Vorschlag", async ({ page }) => {
+  await alsAdmin(page);
+  const jahr = new Date().getFullYear();
+  const kz = `5${String(parseInt(lauf, 36) % 1_000_000_000).padStart(9, "0")}`;
+  // erfundene Gemeinde-IBAN je Lauf (BLZ 37050299, gültige Prüfziffer)
+  const bban = `37050299${String(parseInt(lauf, 36) % 10_000_000_000).padStart(10, "0")}`;
+  const gemeinde = `DE${String(BigInt(98) - (BigInt(`${bban}131400`) % BigInt(97))).padStart(2, "0")}${bban}`;
+  const objekt = `Grundhaus ${lauf}`;
+  const [ga, gb] = [`GA ${lauf}`, `GB ${lauf}`];
+
+  // Objekt mit zwei Einheiten und erfasster Grundsteuer des Jahres (72,95 € und 72,97 €)
+  await page.goto("/wohnobjekte");
+  await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(page.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: objekt, "Straße und Hausnummer": "Steuerweg 4", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
+  const einheiten: Record<string, string> = {};
+  for (const [name, betrag] of [
+    [ga, "72,95"],
+    [gb, "72,97"],
+  ]) {
+    await page.getByRole("button", { name: "Einheit anlegen" }).click();
+    await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: name }, "Anlegen")).toBeHidden();
+    const objektPfad = new URL(page.url()).pathname;
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    einheiten[name] = new URL(page.url()).pathname;
+    await page.goto(`${einheiten[name]}?reiter=finanzen`);
+    await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
+    await expect(await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: String(jahr), Jahresbetrag: betrag }, "Anlegen")).toBeHidden();
+    await page.goto(objektPfad);
+  }
+
+  const kopf = "Buchungsdatum;Empfaenger;Verwendungszweck;Betrag;IBAN";
+  const rate = (tag: string, betrag: string) => `${tag}.${jahr};Gemeinde Musterdorf;${kz}/Grundsteuer Rate ${jahr};-${betrag};${gemeinde}`;
+  const datei = (name: string, ...zeilen: string[]) => ({ name, mimeType: "text/csv", buffer: Buffer.from([kopf, ...zeilen].join("\r\n") + "\r\n", "utf8") });
+  const einlesen = async (d: ReturnType<typeof datei>, erwartet: string) => {
+    await page.goto("/kontoabgleich");
+    await page.getByLabel("Kontoauszug (CSV-Datei der Bank)").setInputFiles(d);
+    await page.getByRole("button", { name: "Einlesen" }).click();
+    await expect(page).toHaveURL(/\/kontoabgleich\/import\//);
+    await expect(page.locator("[data-zusammenfassung]")).toHaveText(erwartet);
+  };
+
+  // 1. Erste Rate: Kassenzeichen unbekannt → von Hand aufteilen (Vorschlag nach Jahres-Grundsteuer) und merken
+  await einlesen(datei(`grund-${lauf}-1.csv`, rate("15.02", "36,47")), "1 Zeile: 0 gebucht, 0 schon bekannt, 1 zur Prüfung, 0 übergangen");
+  await page.getByRole("link", { name: "Zur Prüfliste" }).click();
+  const erste = page.locator("[data-umsatz]").filter({ hasText: kz });
+  await erste.getByRole("button", { name: "Auf mehrere Einheiten aufteilen" }).click();
+  let dialog = page.getByRole("dialog", { name: "Auf mehrere Einheiten aufteilen" });
+  await expect(feld(dialog, "Kategorie")).toHaveValue("GRUNDSTEUER");
+  await feld(dialog, "Ort 1").selectOption({ label: `${objekt} / ${ga}` });
+  await feld(dialog, "Ort 2").selectOption({ label: `${objekt} / ${gb}` });
+  await expect(dialog.locator("[data-rest]")).toHaveText(/Rest: 36,47\s€/);
+  await dialog.getByRole("button", { name: "nach Jahres-Grundsteuer" }).click();
+  await expect(dialog.locator("[data-vorschlag]")).toContainText("Vorschlag nach erfasster Jahres-Grundsteuer");
+  await expect(feld(dialog, "Betrag 1")).toHaveValue("18,23");
+  await expect(feld(dialog, "Betrag 2")).toHaveValue("18,24");
+  await expect(dialog.locator("[data-rest]")).toHaveText(/Summe passt/);
+  // von Hand ändern und mit „Rest übernehmen“ ausgleichen
+  await feld(dialog, "Betrag 2").fill("10");
+  await expect(dialog.locator("[data-rest]")).toHaveText(/Rest: 8,24\s€/);
+  await dialog.getByRole("button", { name: "Rest in Zeile 2 übernehmen" }).click();
+  await expect(feld(dialog, "Betrag 2")).toHaveValue("18,24");
+  await expect(dialog.getByRole("checkbox", { name: /Aufteilung merken/ })).toBeChecked();
+  await dialog.getByRole("button", { name: "Prüfen und buchen" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(erste).toHaveCount(0);
+  await page.goto("/kontoabgleich?reiter=zuordnungen");
+  const gemerkt = page.locator("[data-aufteilung]").filter({ hasText: ga });
+  await expect(gemerkt).toContainText(gb);
+  await expect(gemerkt).toContainText("nach erfasster Jahres-Grundsteuer");
+
+  // 2. Handbuchung bei GB im August (Grundsteuer 18,24 €)
+  await page.goto(`${einheiten[gb]}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+  dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await dialog.getByRole("radio", { name: "Ausgabe" }).check();
+  await feld(dialog, "Kategorie").selectOption({ label: "Grundsteuer" });
+  await feld(dialog, "Betrag").fill("18,24");
+  await feld(dialog, "Datum").fill(`${jahr}-08-01`);
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  // 3. Mai sofort aufgeteilt gebucht (offene Rate); August mit Vorschlag und Befund in Zeile 2 → verknüpfen
+  const zwei = datei(`grund-${lauf}-2.csv`, rate("15.05", "36,47"), rate("15.08", "36,47"));
+  await einlesen(zwei, "2 Zeilen: 1 gebucht, 0 schon bekannt, 1 zur Prüfung, 0 übergangen");
+  await expect(page.locator("[data-befunde]")).toContainText("möglicherweise schon gebucht");
+  const auto = page.locator("[data-automatisch]");
+  await expect(auto).toHaveCount(1);
+  await expect(auto.locator("[data-aufteilung-zeilen]")).toContainText(ga);
+  await page.getByRole("link", { name: "Zur Prüfliste" }).click();
+  const aug = page.locator("[data-umsatz]").filter({ hasText: kz });
+  await expect(aug.locator("[data-aufteilung-zeilen]")).toContainText(gb);
+  await expect(aug.locator("[data-befund]").first()).toBeVisible();
+  await aug.getByRole("button", { name: "Aufteilung prüfen und buchen" }).click();
+  dialog = page.getByRole("dialog", { name: "Auf mehrere Einheiten aufteilen" });
+  await expect(dialog.locator("[data-vorschlag]")).toContainText("gemerkten Aufteilung");
+  await expect(dialog.locator("[data-rest]")).toHaveText(/Summe passt/);
+  await dialog.getByRole("button", { name: "Prüfen und buchen" }).click();
+  const befund = dialog.locator('[data-zeile="2"] [data-befund-zeile]');
+  await expect(befund).toBeVisible();
+  await expect(dialog.locator('[data-zeile="1"] [data-befund-zeile]')).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Buchen", exact: true })).toBeDisabled();
+  await befund.getByRole("radio", { name: /Mit vorhandener Buchung verknüpfen/ }).check();
+  await dialog.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(aug).toHaveCount(0);
+
+  // 4. Dieselbe Datei noch einmal: nichts doppelt
+  await einlesen(zwei, "2 Zeilen: 0 gebucht, 2 schon bekannt, 0 zur Prüfung, 0 übergangen");
+});
+
 // Paket „einstieg2“: Einladen mit Zuordnung (Eigentümer und Freigabe gleich im Dialog), die Person sieht ihr Objekt und
 // trägt ein altes Mietverhältnis nach: Beginn vor zwei Jahren, „Mietkonto führen ab“ laufender Monat → kein Rückstand
 // aus alten Monaten. Geprüft am eigenen Mietverhältnis dieses Laufs (Saldo und Monate), nicht an Listen.

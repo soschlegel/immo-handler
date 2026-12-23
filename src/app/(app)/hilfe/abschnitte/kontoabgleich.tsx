@@ -58,6 +58,32 @@ export const Kontoabgleich: HilfeAbschnitt = {
         überlappende Datei erneut einlesen ist unbedenklich: bekannte Umsätze werden übersprungen und gezählt.
       </p>
       <p>
+        <strong>Auf mehrere Einheiten aufteilen.</strong> Bucht die Gemeinde die Grundsteuer zweier Wohnungen in{" "}
+        <strong>einer</strong> Lastschrift ab (oder zahlen Sie eine Rechnung für mehrere Einheiten), wählen Sie in der
+        Prüfliste <strong>Auf mehrere Einheiten aufteilen</strong>: je Zeile ein Ort (Einheit oder Wohnobjekt, an dem Sie
+        buchen dürfen) und ein Betrag, dazu eine gemeinsame Kategorie und Beschreibung. Die Zeilen müssen zusammen genau den
+        Betrag ergeben; der Rest steht unter den Zeilen, <strong>Rest übernehmen</strong> trägt ihn in eine Zeile ein. Als
+        Vorschlag (bitte prüfen) teilt die App <strong>nach der erfassten Jahres-Grundsteuer</strong> der Einheiten,{" "}
+        <strong>gleichmäßig</strong> oder <strong>nach Wohnfläche</strong>. Nach Grundsteuer rechnet sie über das Jahr: Was
+        bei einer Einheit schon gebucht ist, zählt mit, und die letzte Rate gleicht Rundungen aus – zusammen ergeben die
+        Raten je Einheit genau ihren Jahresbetrag (z. B. 72,95 € und 72,97 € aus Raten zu 36,47 € und 36,51 €). Fehlt für
+        eine Einheit die Grundsteuer des Jahres, teilen Sie von Hand. Je Zeile prüft die App „Schon gebucht?“: Eine Zeile
+        mit Befund übernimmt auf Wunsch die vorhandene Buchung (<strong>verknüpfen</strong>) oder wird nach ausdrücklicher
+        Bestätigung <strong>trotzdem gebucht</strong>. Ergebnis: je Zeile eine Buchung, alle mit dem einen Umsatz
+        verknüpft. Nicht aufteilen lassen sich Mieten und Nebenkosten (das Mietkonto verteilt sie je Mietverhältnis) und
+        Darlehensraten (sie gehören zu genau einem Darlehen und führen dessen Restschuld nach).
+      </p>
+      <p>
+        <strong>Aufteilung merken.</strong> Mit <strong>Aufteilung merken</strong> erkennt die App künftige Umsätze
+        desselben Gegenkontos (auf Wunsch nur mit einem Wert im Verwendungszweck, etwa dem Kassenzeichen) und legt sie mit
+        ausgerechneter Aufteilung in die Prüfliste – nach Jahres-Grundsteuer, festen Anteilen, gleichmäßig oder nach
+        Wohnfläche. Sofort gebucht wird nur nach Jahres-Grundsteuer, wenn für alle Einheiten die Grundsteuer des Jahres
+        erfasst ist, der Betrag der offenen Rate entspricht (ein Viertel der Jahressumme bzw. der Rest des Jahres) und in
+        keiner Zeile schon etwas gebucht ist. Unter <strong>Zuordnungen und Regeln</strong> sehen Sie die Orte der
+        Aufteilung und können Kategorie, Regel, Schlüssel und feste Anteile ändern oder die Aufteilung löschen.
+        Zurücknehmen einer automatisch gebuchten Aufteilung löscht alle ihre Buchungen.
+      </p>
+      <p>
         <strong>Zurücknehmen.</strong> Die Zusammenfassung eines Imports nennt, was gebucht, schon bekannt, zur Prüfung und
         übergangen ist. Jede automatische Buchung lässt sich dort einzeln zurücknehmen: die Buchungen werden gelöscht, der
         Umsatz kommt wieder in die Prüfliste.

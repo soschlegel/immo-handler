@@ -6,7 +6,8 @@
 // - Die Datei wird nicht abgelegt; gespeichert werden nur Dateiname, Zeitpunkt, Zahlen, Zeitraum und SHA-256.
 // - Je Umsatz ein Fingerabdruck (HMAC, `src/server/kontoabgleich/schluessel.ts`). Bekannte Umsätze (auch aus anderen
 //   Importen, auch anderer Personen) werden übersprungen und gezählt – nichts wird doppelt gebucht.
-// - Reihenfolge: Regeln „nicht buchen“ der Person → Erkenner (`src/lib/kontoabgleich/erkenner/`) → schon gebucht?
+// - Reihenfolge: Regeln „nicht buchen“ der Person → Erkenner (Paket „aufteilen“: gemerkte Aufteilung mit „schon
+//   gebucht?“ je Zeile) (`src/lib/kontoabgleich/erkenner/`) → schon gebucht?
 //   (Paket „konto2“: selber Monat, Jahresbetrag, Doppelzahlung – dann nur Vorschlag mit „verknüpfen“) → sicherer
 //   Treffer wird gebucht, sonst Vorschlag. Umsätze werden
 //   nach Datum aufsteigend verarbeitet (Mietzahlungen füllen das Mietkonto Monat für Monat).
@@ -30,6 +31,7 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { zieleFuer } from "@/server/kontoabgleich/anzeige";
 import { bucheVorschlagInTx, mitBefund, pruefeSchonGebucht } from "@/server/kontoabgleich/buchen";
+import { grundsteuerGebuchtFuer, mitAufteilBefund } from "@/server/kontoabgleich/aufteilen";
 import { ladeKontext } from "@/server/kontoabgleich/kontext";
 import { regelTrifft, ladeRegeln } from "@/server/kontoabgleich/regeln";
 import { fingerabdruck, ibanHash, maskiereIban, nameHash } from "@/server/kontoabgleich/schluessel";
@@ -182,7 +184,8 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
       }
       // Paket „konto2“: sofort gebucht nur, wenn am selben Ort für denselben Zeitraum nichts derselben Art gebucht ist
       const erkannt = erkenne(u, ctx);
-      const v: Vorschlag = mitBefund(erkannt, await pruefeSchonGebucht(roh, erkannt), roh.datum);
+      // Paket „aufteilen“: bei einer gemerkten Aufteilung gilt „schon gebucht?“ je Zeile
+      const v: Vorschlag = erkannt.art === "AUFTEILUNG" ? await mitAufteilBefund(roh, erkannt) : mitBefund(erkannt, await pruefeSchonGebucht(roh, erkannt), roh.datum);
       if (v.sicher) {
         const ok = await db
           .$transaction(async (tx) => {
@@ -193,7 +196,11 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
                 status: "GEBUCHT",
                 automatisch: true,
                 buchungIds: g.buchungIds,
-                vorschlag: gekuerzterVorschlag({ ...v, ziel: { ...v.ziel, kautionsbewegungId: g.kautionsbewegungId } }) as unknown as Prisma.InputJsonObject,
+                vorschlag: gekuerzterVorschlag({
+                  ...v,
+                  ziel: { ...v.ziel, kautionsbewegungId: g.kautionsbewegungId },
+                  ...(v.aufteilung && g.zeilen ? { aufteilung: { ...v.aufteilung, zeilen: g.zeilen } } : {}),
+                }) as unknown as Prisma.InputJsonObject,
                 wohnungId: g.wohnungId,
                 ruecklageCent: g.ruecklageCent,
                 erledigtAm: new Date(),
@@ -205,6 +212,10 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
           .catch(() => false);
         if (ok) {
           zahlen.gebucht++;
+          // Paket „aufteilen“: die nächste Rate rechnet mit dem, was jetzt gebucht ist
+          if (ctx.aufteilungen?.length && (v.art === "GRUNDSTEUER" || v.aufteilung?.kategorie === "GRUNDSTEUER")) {
+            ctx.grundsteuerGebucht = await grundsteuerGebuchtFuer(ctx.aufteilungen.flatMap((a) => a.teile.flatMap((t) => (t.wohnungId ? [t.wohnungId] : []))));
+          }
           continue;
         }
         v.sicher = false;
