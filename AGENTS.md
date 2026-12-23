@@ -158,6 +158,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Neue Seite bekommt eine Breiten-Stufe:** Jede Seite steht in `src/components/rahmen/seitenbreite.ts` (`standard`, `breit`, `voll`; der Test prüft das). Keine eigenen `max-w-*`-Hüllen und keine festen Spaltenstufen (`xl:grid-cols-*`) in Seiten; Spalten kommen aus den Rasterklassen in `src/app/globals.css` (`raster-*`, `spalten-*`, `detail`).
 - **Tabellenspalten über Container:** Zusätzliche Tabellenspalten erscheinen nach der Breite der Tabelle (Container-Klassen wie `@2xl:`, `@6xl:`), nicht nach der Fensterbreite.
 - **Aufklappbare Karten ins Raster:** Karten, die einzeln aufklappen oder wachsen, stehen in `raster-*`, nicht in `spalten-*` – sonst wechselt beim Aufklappen eine andere Karte die Spalte.
+- **Feste Abrechnungen an einer Stelle:** Neue Wege, die Abrechnungen, ihre Posten oder Hauskosten schreiben, prüfen über `src/server/dienste/abrechnung-fest.ts` (Regeln in `src/lib/abrechnung-sperre.ts`).
+- **Erst sperren, dann prüfen:** Wer Buchungen oder Hauskosten löscht oder löst, nimmt in der Transaktion zuerst die Zeilensperren (Abrechnungen nach Id, dann die Quelle) und prüft danach.
+- **Sperrmeldungen nennen nur echte Wege:** Der in einer Sperrmeldung genannte Weg zum Entsperren wird in einem Test wirklich gegangen.
 
 ## Sparsam mit Kontext arbeiten
 
