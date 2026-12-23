@@ -70,7 +70,7 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
         </KarteInhalt>
       </Karte>
       <Karte>
-        <KarteKopf titel={`Automatisch gebucht (${i.automatisch.filter((u) => u.status === "GEBUCHT").length})`} beschreibung="Sichere Treffer: bekannte IBAN und passender Betrag. Einzeln zurücknehmen löscht die dabei angelegten Buchungen." />
+        <KarteKopf titel={`Automatisch gebucht (${i.automatisch.filter((u) => u.status === "GEBUCHT").length})`} beschreibung="Sichere Treffer: bekannte IBAN und passender Betrag, im selben Monat nichts derselben Art schon gebucht. Einzeln zurücknehmen löscht die dabei angelegten Buchungen." />
         <KarteInhalt>
           {i.automatisch.length === 0 ? (
             <p className="text-sm text-gedaempft">Keine automatischen Buchungen.</p>
