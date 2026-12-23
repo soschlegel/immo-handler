@@ -67,7 +67,7 @@ describe.skipIf(!hatTestDatenbank)("Jahresmappe je Eigentümer (Datenbank)", () 
     expect([...new Set(ms.gruppen.flatMap((g) => g.eintraege).map((e) => e.ort.wohnobjektId))]).toEqual([b.haus.id]);
 
     const exp = await bereiteBelegExportVor(viewer, { ...wahl, eigentuemer: x.id }, "zip");
-    expect(exp.dateiname).toBe("Belege_2025_steuerlich_gesamt_Xaver_Halb.zip");
+    expect(exp.dateiname).toBe("Jahresmappe_2025_steuerlich_gesamt_Xaver_Halb.zip");
     const csv = leseZip(await stromZuBytes(await belegZip(exp))).get("Uebersicht.csv")!.toString("utf8");
     expect(csv).toContain("Eigentümer: Xaver Halb");
     expect(csv).toContain("Anteil 50 %");

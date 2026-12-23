@@ -46,6 +46,10 @@
 //     IBAN finden (dieselbe Regel: `vermieterAus` + `bankFuerSchreiben`) und darum „auf das Ihnen bekannte Konto“
 //     schreiben. Ein Fund je zu behebender Stelle: je wirksamem Eigentümer ohne IBAN bzw. einmal für die
 //     Betreiber-Angaben, mit der Zahl der betroffenen Einheiten (empfohlen, nur Administratoren).
+// 23. mietvertrag-unterschrift (Paket „vertrag“): erzeugter Mietvertrag ohne vollständig unterschriebenes Exemplar –
+//     dieselbe Regel wie „Was steht an“ (`unterschriftErinnerung`: ab 14 Tage nach dem Erzeugen, nicht beendet, nicht
+//     abgeschaltet); liegt ein später abgelegtes Dokument „Mietvertrag“ am Mietverhältnis, lautet der Zusatz
+//     „Unterschriebenes Exemplar verknüpfen?“ (empfohlen).
 // 22. zugang-ohne-zuordnung (Paket „einstieg2“): Person mit eingeschränktem Zugriff ohne Eigentümer und ohne Freigabe –
 //     sie sieht nichts und kann kein Wohnobjekt anlegen (nötig, nur Administratoren).
 
@@ -54,6 +58,7 @@ import { GANZ } from "@/lib/eigentum";
 import { pruefPunkte, type PruefWohnung } from "@/lib/steuer/pruefen";
 import { ruecklageFuer, type RuecklageErgebnis } from "@/lib/steuer/ruecklage";
 import { ZAEHLER_ART_BEZEICHNUNG, type ZaehlerArt } from "@/lib/zaehler";
+import { unterschriftErinnerung } from "@/lib/mietvertrag/unterschrift";
 import type { EEinheit, EinrichtungsDaten, EMietverhaeltnis, Eintrag, Fund, Wichtigkeit } from "./typen";
 
 export const BEREICHE = [
@@ -290,6 +295,23 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
         return o ? [{ art: "wohnobjekt", id: o.id, titel: o.name, href: `/finanzen?ort=wohnobjekt:${o.id}&kategorie=SONSTIGE`, wohnobjektId: o.id, zusatz }] : [];
       });
     },
+  },
+  {
+    id: "mietvertrag-unterschrift",
+    bereich: "vermietung",
+    titel: "Mietvertrag erzeugt, aber nicht unterschrieben",
+    erledigt: "Zu allen erzeugten Mietverträgen ist das unterschriebene Exemplar angehängt",
+    wichtigkeit: "empfohlen",
+    nutzen: "Mit dem Scan des unterschriebenen Vertrags ist erkennbar, welcher Vertrag gilt; das erzeugte PDF ist nur die Fassung ohne Unterschrift.",
+    finde: (d) =>
+      d.unterschriften
+        ? mitEinheit(d).flatMap(({ mv, w }) => {
+            const stand = d.unterschriften!.get(mv.id);
+            const e = stand ? unterschriftErinnerung(stand, d.heute) : null;
+            if (!e) return [];
+            return [mvEintrag(mv, w, "#mietvertrag-titel", e.art === "verknuepfen" ? "Unterschriebenes Exemplar verknüpfen?" : "unterschriebenes Exemplar fehlt")];
+          })
+        : [],
   },
   {
     id: "personen",

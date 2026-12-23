@@ -174,37 +174,6 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
 
           <WerSiehtKarte akteur={akteur} wohnobjektId={objekt.id} />
-
-          {eintraegeLesbar && (
-            <VergleichsmieteObjektKarte
-              objekt={{
-                id: objekt.id,
-                version: objekt.version,
-                vergleichsmieteVonCent: objekt.vergleichsmieteVonCent,
-                vergleichsmieteBisCent: objekt.vergleichsmieteBisCent,
-                vergleichsmieteMittelCent: objekt.vergleichsmieteMittelCent,
-                vergleichsmieteQuelle: objekt.vergleichsmieteQuelle,
-                vergleichsmieteStand: objekt.vergleichsmieteStand,
-                vergleichsmieteDokumentId: objekt.vergleichsmieteDokumentId,
-                mietpreisbremse: objekt.mietpreisbremse,
-                kappungsgrenze15: objekt.kappungsgrenze15,
-              }}
-              mietspiegel={(mietspiegel?.eintraege ?? []).map((d) => ({ id: d.id, titel: d.titel }))}
-              schreiben={schreiben}
-              offeneVorschlaege={offeneVorschlaege?.gesamt ?? 0}
-            />
-          )}
-
-          <EnergieausweisAmObjekt akteur={akteur} wohnobjektId={objekt.id} baujahr={objekt.baujahr} />
-
-          <KontaktListe
-            kontakte={objekt.kontakte}
-            ort="wohnobjekt"
-            ortId={objekt.id}
-            ueberschrift="Kontakte"
-            schreiben={schreiben}
-            loeschen={rechte.unterangabeLoeschen}
-          />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
@@ -284,6 +253,41 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
             rechnerHref={!kandidat && eintraegeLesbar ? `/wohnobjekte/${objekt.id}/rechner` : undefined}
           />
         </div>
+      </div>
+
+      {/* Wunsch des Eigentümers (23.12.2026): Die linke Spalte trug sechs Karten, die rechte nur die Einheiten. Links bleiben
+          Stammdaten, Eigentümer und „Wer sieht“; Vergleichsmiete, Energieausweis und Kontakte stehen als Reihe über die volle Breite. */}
+      <div className="mt-6 grid min-w-0 items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {eintraegeLesbar && (
+          <VergleichsmieteObjektKarte
+            objekt={{
+              id: objekt.id,
+              version: objekt.version,
+              vergleichsmieteVonCent: objekt.vergleichsmieteVonCent,
+              vergleichsmieteBisCent: objekt.vergleichsmieteBisCent,
+              vergleichsmieteMittelCent: objekt.vergleichsmieteMittelCent,
+              vergleichsmieteQuelle: objekt.vergleichsmieteQuelle,
+              vergleichsmieteStand: objekt.vergleichsmieteStand,
+              vergleichsmieteDokumentId: objekt.vergleichsmieteDokumentId,
+              mietpreisbremse: objekt.mietpreisbremse,
+              kappungsgrenze15: objekt.kappungsgrenze15,
+            }}
+            mietspiegel={(mietspiegel?.eintraege ?? []).map((d) => ({ id: d.id, titel: d.titel }))}
+            schreiben={schreiben}
+            offeneVorschlaege={offeneVorschlaege?.gesamt ?? 0}
+          />
+        )}
+
+        <EnergieausweisAmObjekt akteur={akteur} wohnobjektId={objekt.id} baujahr={objekt.baujahr} />
+
+        <KontaktListe
+          kontakte={objekt.kontakte}
+          ort="wohnobjekt"
+          ortId={objekt.id}
+          ueberschrift="Kontakte"
+          schreiben={schreiben}
+          loeschen={rechte.unterangabeLoeschen}
+        />
       </div>
 
       {/* Listen über die volle Breite: keine Lücke unter der kürzeren Spalte (wie am Mietverhältnis). */}

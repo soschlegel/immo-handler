@@ -25,6 +25,17 @@ import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 
 const UNBEKANNT = "Diesen Mietvertragsentwurf gibt es nicht.";
 const ERZEUGT = "Dieser Vertrag ist schon erzeugt und lässt sich nicht mehr ändern. Bitte als neuen Entwurf kopieren.";
+/** Paket „vertrag“: Neu erzeugen, obwohl es am Mietverhältnis schon einen unterschriebenen Vertrag gibt, nur nach Rückfrage. */
+export const MELDUNG_SCHON_UNTERSCHRIEBEN =
+  "Für dieses Mietverhältnis gibt es schon einen unterschriebenen Mietvertrag. Ein neu erzeugter Vertrag ersetzt ihn nicht von selbst und gilt erst, wenn er erneut unterschrieben ist. Bitte bestätigen.";
+
+/** Paket „vertrag“: Gibt es am Mietverhältnis ein vollständig unterschriebenes Exemplar (mit Dokument)? */
+async function hatUnterschriebenenVertrag(client: Tx | typeof db, mietverhaeltnisId: string): Promise<boolean> {
+  const n = await client.vertragsunterschrift.count({
+    where: { mietverhaeltnisId, art: "VERTRAG", dokumentId: { not: null }, vermieterUnterschrieben: true, mieterUnterschrieben: true },
+  });
+  return n > 0;
+}
 
 /** Eingeschränkte Sicht (Paket „zugang“): Entwürfe folgen dem Ort ihres Mietverhältnisses. */
 async function verlangeEntwurfOrt(akteur: Akteur, id: string, recht: "lesen" | "aendern") {
@@ -97,6 +108,8 @@ export async function listeMietvertraege(akteur: Akteur, mietverhaeltnisId: stri
       erstelltAm: true,
       geaendertAm: true,
       dokument: { select: { id: true, titel: true } },
+      // Paket „vertrag“: Zustand (unterschrieben) je erzeugtem Vertrag
+      unterschriften: { where: { art: "VERTRAG" }, select: { dokumentId: true, vermieterUnterschrieben: true, mieterUnterschrieben: true, unterschriebenAm: true } },
     },
     orderBy: [{ erstelltAm: "desc" }, { id: "asc" }],
   });
@@ -252,7 +265,7 @@ export async function kopiereMietvertragsentwurf(akteur: Akteur, id: string) {
  * Kategorie MIETVERTRAG am Mietverhältnis ab, verknüpft und sperrt den Entwurf – Dokument, Entwurf und AuditLog
  * in einer Transaktion.
  */
-export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion: unknown) {
+export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion: unknown, optionen: { trotzUnterschrift?: boolean } = {}) {
   verlangeBearbeiten(akteur);
   await verlangeEntwurfOrt(akteur, id, "aendern");
   const version = pruefeVersion(baseVersion);
@@ -260,6 +273,7 @@ export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
   if (e.status !== "ENTWURF") throw new RegelFehler(ERZEUGT);
   if (e.version !== version) throw new KonfliktFehler();
+  if (!optionen.trotzUnterschrift && (await hatUnterschriebenenVertrag(db, e.mietverhaeltnisId))) throw new RegelFehler(MELDUNG_SCHON_UNTERSCHRIEBEN);
 
   const stichtag = heute();
   const gelesen = werteAus(leseAngaben(e.angaben));

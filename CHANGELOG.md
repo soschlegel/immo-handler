@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (sperre)
+## 0.2.70 – 23.12.2026
 
 ### Neu
 
@@ -14,6 +14,29 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 - **Jahresbetrag-Schutz auch bei einzelnen Grundsteuer-Umsätzen** (`vorhanden.ts` Regel 3, `pruefeSchonGebucht`): Ein nicht aufgeteilter Grundsteuer-Umsatz an einer Einheit mit erfasster Jahres-Grundsteuer des Umsatzjahres vergleicht wie die Aufteilungs-Zeilen mit der Viertelrate (Befund erst ab 75 % des Jahresbetrags). Beispiel: Jahresbetrag 186,40 €, Quartalsrate von Hand 46,60 €, Umsatz 15,22 € → kein Befund; Jahresbuchung 186,40 € → Befund. Ohne erfasste Jahres-Grundsteuer und für andere Kategorien unverändert.
 - Keine Migration.
+
+## 0.2.69 – 23.12.2026
+
+### Geändert
+
+- Wohnobjekt-Seite neu aufgeteilt: links nur noch Stammdaten, Eigentümer und „Wer sieht dieses Objekt“ neben den Einheiten; Vergleichsmiete, Energieausweis und Kontakte stehen als Reihe über die volle Breite darunter (vorher eine lange linke Spalte neben einer kurzen rechten).
+- Nebenkostenabrechnung für einen Stellplatz: „Fläche der Mietsache“ statt „Wohnfläche der Mietsache“.
+- **Keine nachträgliche Mitteilung für schon Gesehenes** (Entscheidung des Eigentümers „Keine Mitteilung mehr“): Hinweise, die beim Aufruf von „Was steht an“ bzw. der Glocke (Merker „Hinweise neu bestimmen“) oder mit „Jetzt prüfen“ entstehen, gelten als zugestellt (`gesendetAm` beim Anlegen, auch für „ausgeglichen“ und die Wochenübersicht); der nächste Lauf des Workers schickt dafür keine Mitteilung mehr aufs Gerät. Eine Stelle: `gleicheAb` mit `ohneVersand` (`src/server/erinnerungen/abgleich.ts`). Was im Worker entsteht, geht wie bisher hinaus – auch eine spätere, dringendere Stufe (Nebenkostenfrist 90 → 30 → 7 Tage ist je Stufe ein neuer Hinweis). Keine Migration.
+- **Nebenkostenabrechnung je Art der Einheit:** Die Aufstellung nennt die Mietsache nach ihrer Art – „Wohnfläche Ihres Hauses“, „Miteigentumsanteil des Hauses“, „Anteil des Stellplatzes laut Jahresabrechnung“, „CO2-Kosten Ihres Hauses“; beim Stellplatz „Wohnfläche der Mietsache“. Für Wohnungen bleibt der Wortlaut gleich. Eine Stelle für das Wort je Art und Fall: `mietsacheWort` (`src/lib/nutzung.ts`), genutzt auch von `mietsacheText` (Zahlungserinnerung, Mahnung, Kaution) und dem Schreiben zur Nebenkostenabrechnung (beide doppelten Tabellen entfallen). Mustertext der Nebenkostenabrechnung 1.2 (Fußzeile). Erinnerung, Mahnung, Kaution, Übergabe und Exposé nannten die Art schon richtig (unverändert, Vorlagen-Versionen bleiben); der Mietvertrag bleibt unverändert.
+- **Dateinamen der Jahresmappe:** Exporte heißen `Jahresmappe_2025_steuerlich_….zip` bzw. `.pdf` statt `Belege_2025_…`; Adresse `/belege`, Feld- und Werkzeugnamen bleiben.
+- **Datenschutz und Impressum:** „Einheit“ bzw. „Ihre Mietsache“/„die gemietete Einheit“ statt „Wohnung“, wo der Oberbegriff gemeint ist (Datenschutz: vier Stellen, Impressum: „Verwaltung von Einheiten (Wohnungen, Häuser, Stellplätze) und Mietverhältnissen“); inhaltlich unverändert. Rechtstexte Fassung 16.
+
+## 0.2.68 – 23.12.2026
+
+### Neu
+
+- **Unterschriebenes Exemplar am erzeugten Mietvertrag** (Entscheidung des Eigentümers „Ja, mit Zustand Unterschrieben“): Auf der Vertragsseite und in der Liste am Mietverhältnis „Unterschriebenes Exemplar anhängen“ – Datei hochladen bzw. am Handy fotografieren (eine Datei je Dokument) oder ein abgelegtes Dokument des Mietverhältnisses bzw. der Einheit wählen (Kategorie Mietvertrag zuerst; das erzeugte PDF und schon verknüpfte Dokumente nicht). Datum der Unterschrift (Pflicht, nicht in der Zukunft; bewusst keine Untergrenze, nur ein Hinweis, wenn es vor dem Erzeugen liegt), Unterzeichner (Vermieter, Mieter, beide vorbelegt, mindestens eine Seite), Notiz. Zustand gerechnet, nie gespeichert (`src/lib/mietvertrag/unterschrift.ts`): „unterschrieben“ (beide Seiten mit Dokument), „teilweise unterschrieben“ (eine Seite), sonst „erzeugt“; wird das Dokument gelöscht, fällt der Vertrag sichtbar zurück. Das erzeugte PDF heißt „Fassung ohne Unterschrift“. Ändern, Lösen (Dokument bleibt). Kopieren eines unterschriebenen Vertrags warnt; Erzeugen eines neuen Vertrags an einem Mietverhältnis mit unterschriebenem Vertrag verlangt eine ausdrückliche Bestätigung (auch im Dienst).
+- **Nachträge und Anlagen** je Vertrag (Art, Bezeichnung, Datum, Unterzeichner, „gilt ab“), nach Datum; Hinweis „Miete geändert? Mietstufe anpassen“ – der Nachtrag ändert nichts von selbst.
+- **Extern erstellte Verträge:** Ein Dokument am Mietverhältnis bzw. an der Einheit lässt sich als geltenden, unterschriebenen Vertrag kennzeichnen (dieselbe Datenstruktur, ohne erzeugten Vertrag, je Mietverhältnis einer); am Mietverhältnis steht „Geltender Vertrag: unterschrieben am … von …“.
+- **Erinnerung „Mietvertrag noch nicht unterschrieben“** unter „Was steht an“ (neuer Schalter in den Einstellungen, Push über den vorhandenen Weg mit neutralem Text) und auf „Einrichten“ (empfohlen): 14 Tage nach dem Erzeugen, solange nicht vollständig unterschrieben; nicht für beendete Mietverhältnisse, nicht abgeschaltet („wird nicht unterschrieben / anderer Vertrag gilt“), nicht bei gekennzeichnetem externem Vertrag. Liegt ein später abgelegtes Dokument „Mietvertrag“ am Mietverhältnis, kommt der mildere Hinweis „Unterschriebenes Exemplar verknüpfen?“ mit diesem Dokument als Vorschlag.
+- **Für Mieter freigeben** über denselben Schalter wie am Dokument, nur in der Web-Oberfläche, nie von selbst; im Mieterbereich als „Mietvertrag (unterschrieben)“ bzw. mit Art und Datum, das erzeugte PDF als „Fassung ohne Unterschrift“.
+- REST `/api/v1/vertragsdokumente` und MCP `liste_vertragsdokumente`, `get_vertragsdokument`, `create_vertragsdokument`, `update_vertragsdokument` (nur Verknüpfen schon hochgeladener Dokumente, keine Freigabe); `get_mietverhaeltnis` liefert `mietvertrag` (Zustand je Vertrag, geltender Vertrag, Erinnerung).
+- Migration `vertrag` (rein ergänzend): Enum `VertragsdokumentArt`, Tabelle `Vertragsunterschrift` (Teil-Indizes: ein Exemplar je Vertrag bzw. ein externer Vertrag je Mietverhältnis; CHECK mindestens eine Seite, Bezeichnung außer beim Vertrag), Spalte `Mietvertragsentwurf.unterschriftErinnerungAus`.
 
 ## 0.2.67 – 23.12.2026
 

@@ -16,9 +16,11 @@ client.$on("query", () => {
 
 /**
  * Obergrenze (Stand Paket „einstieg“: 45 SQL-Abfragen, davon Prisma je Ebene verschachtelter Beziehungen eine; Paket
- * „einstieg2“: +2 feste Abfragen für eigene Anteile der Objekte und eingeschränkte Zugänge, unabhängig von der Zahl).
+ * „einstieg2“: +2 feste Abfragen für eigene Anteile der Objekte und eingeschränkte Zugänge, unabhängig von der Zahl;
+ * Paket „vertrag“: +5 feste Abfragen für den Stand der Unterschriften – Mietverhältnisse, erzeugte Verträge, deren
+ * Exemplare, externe Verträge, freie Dokumente „Mietvertrag“ –, je Ebene eine).
  */
-const HOECHSTENS = 52;
+const HOECHSTENS = 57;
 
 describe.skipIf(!hatTestDatenbank)("Paket „einstieg“: Abfragen der Seite „Einrichten“ (Datenbank)", () => {
   afterAll(async () => {

@@ -148,6 +148,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Eindeutige Ids in Dialogen je Listeneintrag:** Client-Dialoge und Formulare, die je Karte oder Zeile gerendert werden, vergeben Feld-Ids mit `useId`; sonst zeigt `for=` auf das Feld eines anderen Eintrags.
 - **Prüfläufe mit eigener frischer Datenbank:** Braucht ein Paket eine frische Datenbank oder liest sein Browser-Durchlauf mehrfach ein (Importgrenze 20 je Stunde), legt man eine eigene Datenbank `<praefix>_<paket>_…` an (`paket-abschliessen` räumt sie mit auf); nie `prisma migrate reset`.
 - **„Unbekannt“ ist nicht „unverändert“:** Fehlt bei alten Datensätzen ein neu eingeführter Vermerk, wird das als unbekannt behandelt (Hinweis oder Ablehnung, nie raten) und eigens mitgetestet.
+- **Was Buchungen löscht, folgt der Lösch-Regel:** Aktionen, die Buchungen löschen (auch mittelbar, z. B. „Zurücknehmen“ im Kontoabgleich), gehen nur in der Web-Oberfläche ab Bearbeiter (`verlangeUnterangabeLoeschen`), nie über REST oder MCP.
+- **Gerechnete Zustände:** Zustände wie „unterschrieben“ werden als reine Funktion aus den Daten gerechnet (Verweis mit `SET NULL`), nicht als Status gespeichert; so fallen sie beim Löschen eines Dokuments von selbst und sichtbar zurück.
+- **Keine Dialoge in Absätzen:** Knöpfe und Dialoge nie in ein `<p>` schachteln (Hydrierungsfehler), sondern in ein `<div>`.
+- **Breite Monitore:** Es gelten die übergreifenden Vorgaben im Brain, Abschnitt 9 (Seiten nutzen die Fensterbreite, Spalten aus Mindestbreiten je Kartenart, ausgewogene Spalten, ansehen auch bei 1920 und 2560 px).
 
 ## Sparsam mit Kontext arbeiten
 

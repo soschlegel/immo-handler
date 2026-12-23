@@ -41,8 +41,8 @@ export default async function ImpressumSeite() {
             {i.hinweis && <Meldung ton="hinweis" className="mt-2">{i.hinweis}</Meldung>}
           </div>
           <p className="text-gedaempft">
-            Diese Installation ist ein privat betriebenes, nicht öffentliches Werkzeug zur Verwaltung von Wohnungen und
-            Mietverhältnissen. Anmelden kann sich nur, wer eingeladen wurde.
+            Diese Installation ist ein privat betriebenes, nicht öffentliches Werkzeug zur Verwaltung von Einheiten (Wohnungen,
+            Häuser, Stellplätze) und Mietverhältnissen. Anmelden kann sich nur, wer eingeladen wurde.
           </p>
         </section>
       )}

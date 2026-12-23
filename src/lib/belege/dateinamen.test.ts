@@ -27,8 +27,8 @@ describe("Dateinamen im Export", () => {
   });
 
   it("Name der Exportdatei", () => {
-    expect(exportDateiname(2025, "steuerlich", { art: "gesamt" }, "Alle Objekte", "zip")).toBe("Belege_2025_steuerlich_gesamt.zip");
-    expect(exportDateiname(2025, "angefallen", { art: "wohnung", id: "x" }, "Lindenhof · WE 1", "pdf")).toBe("Belege_2025_angefallen_Lindenhof_·_WE_1.pdf");
+    expect(exportDateiname(2025, "steuerlich", { art: "gesamt" }, "Alle Objekte", "zip")).toBe("Jahresmappe_2025_steuerlich_gesamt.zip");
+    expect(exportDateiname(2025, "angefallen", { art: "wohnung", id: "x" }, "Lindenhof · WE 1", "pdf")).toBe("Jahresmappe_2025_angefallen_Lindenhof_·_WE_1.pdf");
   });
 });
 

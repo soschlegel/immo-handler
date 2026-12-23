@@ -5,7 +5,7 @@
 // ohne Titel; Einzelheiten nur in der App oder, wenn die Person es einschaltet, „mit Einzelheiten“.
 
 /** Schalter in den Einstellungen; ein Schalter kann mehrere Anlässe umfassen (Rückstand und „ausgeglichen“). */
-export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "woche"] as const;
+export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "woche"] as const;
 export type AnlassSchalter = (typeof ANLASS_SCHALTER)[number];
 
 export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: string }> = {
@@ -19,10 +19,12 @@ export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: str
   // Paket „kaution“
   kaution: { titel: "Kaution", hinweis: "Wenn eine Rate nach der Schonfrist fehlt, und nach dem Auszug, bis die Kaution abgerechnet ist." },
   mahnfristen: { titel: "Frist einer Zahlungserinnerung oder Mahnung", hinweis: "Wenn die Frist abgelaufen ist und der Rückstand noch besteht." },
+  // Paket „vertrag“
+  mietvertrag: { titel: "Mietvertrag noch nicht unterschrieben", hinweis: "14 Tage nach dem Erzeugen, bis das unterschriebene Exemplar angehängt ist." },
   woche: { titel: "Wochenübersicht", hinweis: "Montags ab 7 Uhr: was diese Woche ansteht, offene Rückstände, neue Dateien im Eingang." },
 };
 
-export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "woche"] as const;
+export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "woche"] as const;
 export type Anlass = (typeof ANLAESSE)[number];
 
 export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
@@ -37,6 +39,8 @@ export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
   "kaution-offen": "kaution",
   "kaution-abrechnen": "kaution",
   mahnfrist: "mahnfristen",
+  "unterschrift-fehlt": "mietvertrag",
+  "unterschrift-verknuepfen": "mietvertrag",
   woche: "woche",
 };
 
@@ -73,6 +77,10 @@ export function neutralerText(anlass: string, n = 1, daten?: { anzahl?: number }
       return mehr ? `${n} Kautionen sind noch abzurechnen` : "Eine Kaution ist noch abzurechnen";
     case "mahnfrist":
       return mehr ? `${n} Zahlungsfristen sind abgelaufen` : "Eine Zahlungsfrist ist abgelaufen";
+    case "unterschrift-fehlt":
+      return mehr ? `${n} Mietverträge sind noch nicht unterschrieben` : "Ein Mietvertrag ist noch nicht unterschrieben";
+    case "unterschrift-verknuepfen":
+      return mehr ? `${n} unterschriebene Mietverträge verknüpfen?` : "Unterschriebenen Mietvertrag verknüpfen?";
     case "woche": {
       const a = daten?.anzahl ?? 0;
       return a > 0 ? `Wochenübersicht: ${a} ${a === 1 ? "Hinweis" : "Hinweise"}` : "Wochenübersicht";

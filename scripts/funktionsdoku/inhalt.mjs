@@ -222,6 +222,7 @@ export function schreibeInhalt(s, { version, stand }) {
     s.titel("8  Mietvertrag und Übergabeprotokoll");
     s.punkte([
       "Mietvertrag erstellen: Ein Formular wird aus den vorhandenen Daten vorbelegt, die App prüft die Angaben und erzeugt den Wohnraummietvertrag als PDF – für Häuser mit Grundstück und wählbaren Regelungen zu Garten, Winterdienst und Wartung.",
+      "Unterschriebenes Exemplar: Scan oder Foto des unterschriebenen Vertrags anhängen (mit Datum und wer unterschrieben hat), dazu Nachträge und Anlagen; am Mietverhältnis steht, welcher Vertrag gilt – auch für ältere, außerhalb der App erstellte Verträge. Fehlt das Exemplar 14 Tage nach dem Erzeugen, erinnert die App.",
       "Übergabeprotokoll bei Ein- und Auszug am Handy: Zustand je Raum, Mängel mit Fotos, Schlüssel, Zählerstände und Unterschriften mit dem Finger. Abgeschlossen wird daraus ein unveränderliches PDF.",
       "Alte Papierprotokolle lassen sich nachtragen – auch durch einen KI-Assistenten als Entwurf – und mit dem Vermerk „auf Papier unterschrieben“ abschließen. Abschließen bleibt Sache des Menschen.",
     ]);

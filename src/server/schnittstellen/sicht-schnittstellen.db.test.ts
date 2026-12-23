@@ -65,6 +65,8 @@ function anlegenFremd(b: Pruefbestand): Record<string, unknown> {
     kautionen: null, // nur lesen
     kautionsbewegungen: { mietverhaeltnisId: f.mv2.id, datum: "2024-02-01", art: "EINZAHLUNG", betragCent: 100 },
     mahnschreiben: null, // nur lesen
+    // Paket „vertrag“
+    vertragsdokumente: { mietverhaeltnisId: f.mv2.id, dokumentId: "fremd", unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true, mieterUnterschrieben: true },
   };
 }
 
@@ -266,6 +268,8 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
         if (t.name === "create_kontakt") delete args.mietverhaeltnisId;
         const pflicht = { name: "X", bezeichnung: "X", titel: "X", bank: "X", betragCent: 100, jahr: 2026, art: t.name === "create_abrechnung" ? "HAUSGELD" : t.name === "create_wohnung" ? "WOHNUNG" : t.name.includes("zaehler") ? "GAS" : t.name === "create_uebergabeprotokoll" ? "AUSZUG" : t.name === "create_buchung" ? "EINNAHME" : t.name === "create_kautionsbewegung" ? "EINZAHLUNG" : "BEDARF", kategorie: t.name === "create_buchung" ? "MIETE" : t.name === "create_vertrag" ? "WARTUNG" : "SONSTIGES", nummer: "X", rolle: "HAUSMEISTER", beginn: "2031-01-01", gueltigAb: "2031-01-01", kaltmieteCent: 1, mieter: [{ name: "A" }], datum: "2024-02-01", stand: 2, quelle: "ABLESUNG", bemessungCent: 100, satzBp: 200, dateiname: "x.txt", text: "x", daten: t.name === "create_sanierungsvorschlag" ? { bauteile: [{ bauteil: "bad", zustand: "GUT", begruendung: "x", fundstelle: "x" }], hinweis: null } : { kaufpreisCent: 1 } };
         for (const p of props) if (p in pflicht && !(p in args)) args[p] = pflicht[p as keyof typeof pflicht];
+        // Paket „vertrag“: gültige Art und ein (beliebiges) Dokument, damit die Ablehnung am Bereich liegt
+        if (t.name === "create_vertragsdokument") Object.assign(args, { art: "VERTRAG", dokumentId: "x", unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true });
         const r = (await client.callTool({ name: t.name, arguments: args })) as Inhalt;
         if (!r.isError) fehler.push(`${t.name}: gelang mit ${JSON.stringify(args)}`);
         else if (!/nicht\.|gibt es nicht|Nicht gefunden|nur lesbar|eigenen Objekten|eingeschränkt/.test(r.content.map((c) => c.text).join(" "))) {

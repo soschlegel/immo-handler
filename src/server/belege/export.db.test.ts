@@ -45,7 +45,7 @@ describe.skipIf(!hatTestDatenbank)("Export der Jahresmappe (Datenbank)", () => {
 
   it("ZIP in der Sicht angefallen: Rechnung vom Dezember samt Buchung im Jahr des Belegs; Sicht auf Deckblatt und CSV", async () => {
     const { exp } = await vorbereitet({ jahr: 2024, sicht: "angefallen" });
-    expect(exp.dateiname).toBe("Belege_2024_angefallen_Haus_am_See_·_WE_1.zip");
+    expect(exp.dateiname).toBe("Jahresmappe_2024_angefallen_Haus_am_See_·_WE_1.zip");
     const dateien = leseZip(await stromZuBytes(await belegZip(exp)));
     expect([...dateien.keys()]).toEqual(["Uebersicht.pdf", "Uebersicht.csv", "Rechnungen/2024-12-20_Rechnung_Heizung.pdf"]);
     const csv = dateien.get("Uebersicht.csv")!.toString("utf8");

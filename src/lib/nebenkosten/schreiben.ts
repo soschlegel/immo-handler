@@ -17,9 +17,11 @@
 
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
+import { mietsacheWort } from "@/lib/nutzung";
 import { anschriftZeilen, type Anschrift } from "@/lib/schreiben/empfaenger";
 
-export const SCHREIBEN_VORLAGE = { version: "1.1", stand: "23.12.2026" } as const;
+// 1.2 (Paket „nachzug2“): Aufstellung nennt die Mietsache je Art („Ihres Hauses“ statt „Ihrer Wohnung“); sonst gleich.
+export const SCHREIBEN_VORLAGE = { version: "1.2", stand: "23.12.2026" } as const;
 
 export interface SchreibenEingabe {
   vermieter: { name: string; anschrift: string; vertretenDurch: string | null; email: string | null; telefon: string | null }[];
@@ -52,8 +54,6 @@ export interface Schreiben {
   fusszeile: string;
 }
 
-const ART: Record<SchreibenEingabe["mietsache"]["art"], string> = { WOHNUNG: "Wohnung", HAUS: "das Haus", STELLPLATZ: "den Stellplatz" };
-
 export function namenListe(namen: readonly string[]): string {
   const l = namen.map((n) => n.trim()).filter(Boolean);
   if (l.length <= 1) return l[0] ?? "";
@@ -67,8 +67,7 @@ function iban(text: string): string {
 /** Baut das Schreiben (Regeln 1–4). */
 export function baueSchreiben(e: SchreibenEingabe): Schreiben {
   const zeitraum = `${formatiereDatum(e.zeitraum.von)} bis ${formatiereDatum(e.zeitraum.bis)}`;
-  const mietsache =
-    e.mietsache.art === "WOHNUNG" ? `die Wohnung „${e.mietsache.bezeichnung}“` : `${ART[e.mietsache.art]} „${e.mietsache.bezeichnung}“`;
+  const mietsache = `${mietsacheWort(e.mietsache.art, "akkusativ")} „${e.mietsache.bezeichnung}“`;
   const adresse = `${e.mietsache.strasse}, ${e.mietsache.plz} ${e.mietsache.ort}`;
   const teilweise =
     e.mietzeit && (e.mietzeit.von.getTime() !== e.zeitraum.von.getTime() || e.mietzeit.bis.getTime() !== e.zeitraum.bis.getTime())

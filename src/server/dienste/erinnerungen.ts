@@ -142,18 +142,21 @@ async function eigeneEinstellungen(nutzerId: string): Promise<ErinnerungsEinstel
   return leseEinstellungen(u?.erinnerungsEinstellungen);
 }
 
-/** „Jetzt prüfen“: eigene Hinweise sofort abgleichen (ohne Mitteilung; die sendet der nächste Lauf im Worker). */
+/**
+ * „Jetzt prüfen“: eigene Hinweise sofort abgleichen, ohne Mitteilung. Was dabei neu entsteht, gilt als zugestellt
+ * (Paket „nachzug2“: die Person sieht es gerade); der Worker sendet dafür nichts nach.
+ */
 export async function aktualisiereMeineErinnerungen(akteur: Akteur): Promise<{ neu: number; zurueckgezogen: number }> {
   verlangeEigeneSitzung(akteur);
   const jetzt = new Date();
-  return gleicheAb({ akteur, sicht: await ladeSicht(akteur), heute: heuteBerechnen(jetzt), jetzt, einstellungen: await eigeneEinstellungen(akteur.nutzer.id), lauf: {} });
+  return gleicheAb({ akteur, sicht: await ladeSicht(akteur), heute: heuteBerechnen(jetzt), jetzt, einstellungen: await eigeneEinstellungen(akteur.nutzer.id), lauf: {}, ohneVersand: true });
 }
 
 /**
  * Paket „nachzug“ (löst „einstieg2“ ab): Ist der Merker „Hinweise neu bestimmen“ gesetzt (neues Konto, neue oder
  * geänderte Zuordnung, `src/server/erinnerungen/vormerken.ts`), bestimmt „Was steht an“ bzw. die Glocke die Hinweise
- * der Person einmal mit dem Lauf des Workers für diese Person – ohne Mitteilung ans Gerät (die sendet wie immer erst der
- * Lauf im Worker) – und löscht den Merker. Ohne Merker geschieht nichts (keine Abfrage, wenn der Merker aus der Sitzung
+ * der Person einmal mit dem Lauf des Workers für diese Person – ohne Mitteilung ans Gerät; was dabei entsteht, gilt als
+ * zugestellt (Paket „nachzug2“), der Worker sendet dafür nichts nach – und löscht den Merker. Ohne Merker geschieht nichts (keine Abfrage, wenn der Merker aus der Sitzung
  * bekannt ist). Liefert, ob bestimmt wurde. Nur die eigene Web-Sitzung (wie „Jetzt prüfen“).
  *
  * Wer den Merker löscht, bestimmt: So rechnen Layout und Seite derselben Anfrage, zwei Tabs oder ein Doppelklick nicht

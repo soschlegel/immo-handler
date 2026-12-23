@@ -23,7 +23,7 @@ export async function wochenuebersicht(tx: Tx, k: Kontext): Promise<number> {
   if (faellig + eingang === 0) return 0;
   await tx.erinnerung.updateMany({ where: { nutzerId, anlass: "woche", erledigtAm: null }, data: { erledigtAm: k.jetzt } });
   await tx.erinnerung.create({
-    data: { nutzerId, schluessel, anlass: "woche", datum: k.heute, daten: { anzahl: faellig + eingang, faellig, rueckstaende, eingang } },
+    data: { nutzerId, schluessel, anlass: "woche", datum: k.heute, daten: { anzahl: faellig + eingang, faellig, rueckstaende, eingang }, ...(k.ohneVersand ? { gesendetAm: k.jetzt } : {}) },
   });
   return 1;
 }

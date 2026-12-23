@@ -5,7 +5,8 @@
 // Versand je Person: nur mit „Mitteilungen am Gerät“ (Installation und Person) und mindestens einem Gerät; nicht in
 // der Ruhezeit (Vorgabe 21–7 Uhr deutscher Zeit) – die Hinweise warten und gehen danach gebündelt („3 neue Hinweise“)
 // hinaus. Gesendet werden ungelesene, aktive Hinweise der letzten 48 Stunden, die noch nicht gesendet sind. Scheitert
-// der Versand an allen Geräten nur vorübergehend (429, 5xx, Netz), folgt der nächste Lauf.
+// der Versand an allen Geräten nur vorübergehend (429, 5xx, Netz), folgt der nächste Lauf. Ein Lauf ohne Versand
+// (`ohneVersand`) legt Neues als zugestellt an (Paket „nachzug2“) – der nächste Lauf sendet dafür nichts nach.
 // Leerlauf: je Person eine Abfrage je eingeschaltetem Anlass (keine Abfragen je Objekt), Mietkonten einmal je Lauf.
 
 import { heute as heuteBerechnen } from "@/lib/datum";
@@ -35,7 +36,7 @@ export async function fuehreErinnerungslaufAus(p: { jetzt?: Date; nurNutzerId?: 
   const lauf: LaufZwischenspeicher = {};
   const e: LaufErgebnis = { personen: personen.length, neu: 0, zurueckgezogen: 0, gesendet: 0 };
   for (const person of personen) {
-    const r = await gleicheAb({ akteur: person.akteur, sicht: await ladeSicht(person.akteur), heute, jetzt, einstellungen: person.einstellungen, lauf });
+    const r = await gleicheAb({ akteur: person.akteur, sicht: await ladeSicht(person.akteur), heute, jetzt, einstellungen: person.einstellungen, lauf, ohneVersand: p.ohneVersand });
     e.neu += r.neu;
     e.zurueckgezogen += r.zurueckgezogen;
   }

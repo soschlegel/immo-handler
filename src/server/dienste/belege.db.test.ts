@@ -83,7 +83,7 @@ describe.skipIf(!hatTestDatenbank)("Belege nach Jahr (Datenbank)", () => {
     await expect(ladeJahresmappe(viewer, wahl({ art: "wohnung", id: "gibtsnicht" }))).rejects.toMatchObject({ status: 404 });
 
     const exp = await bereiteBelegExportVor(viewer, w, "zip");
-    expect(exp.dateiname).toBe("Belege_2025_steuerlich_Haus_am_See_·_WE_1.zip");
+    expect(exp.dateiname).toBe("Jahresmappe_2025_steuerlich_Haus_am_See_·_WE_1.zip");
     expect(exp.dateien.every((d) => d.vorhanden)).toBe(true);
     const log = await db.auditLog.findMany({ where: { objektArt: "Belegmappe" } });
     expect(log).toEqual([expect.objectContaining({ aktion: "exportieren", objektId: b.wohnungA.id, kanal: "WEB" })]);

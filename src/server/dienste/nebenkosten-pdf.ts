@@ -9,7 +9,8 @@ import { datumZuEingabe, formatiereDatum, heute, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import type { Aufteilung } from "@/lib/nebenkosten/kostenarten";
 import { VORAUSZAHLUNG_GRUNDLAGE_TEXT, type VorauszahlungGrundlage } from "@/lib/nebenkosten/ergebnis";
-import { SCHLUESSEL_ERLAEUTERUNG, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
+import { schluesselErlaeuterung, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
+import { mietsacheWort } from "@/lib/nutzung";
 import { baueSchreiben, SCHREIBEN_VORLAGE } from "@/lib/nebenkosten/schreiben";
 import { stufeAm } from "@/lib/mietkonto/stufen";
 import { empfaengerAnschrift } from "@/lib/schreiben/empfaenger";
@@ -74,7 +75,7 @@ export function aufstellungAus(stand: NebenkostenStand): AufstellungsDaten {
   const schluessel = [...new Set(posten.map((p) => p.umlageschluessel).filter((x): x is Umlageschluessel => !!x))];
   const aufteilungen = [...new Set(posten.filter((p) => p.zeile?.zeit && p.zeile.zeit !== "ganzer Zeitraum").map((p) => p.aufteilung).filter((x): x is Aufteilung => !!x))];
   const erlaeuterungen = [
-    ...schluessel.map((x) => SCHLUESSEL_ERLAEUTERUNG[x]),
+    ...schluessel.map((x) => schluesselErlaeuterung(x, stand.wohnung.art)),
     ...aufteilungen.map((x) => AUFTEILUNG_ERKLAERUNG[x]),
     "Rundung: Die Beträge sind auf ganze Cent gerundet; Restcent werden so verteilt, dass die Teile zusammen genau die Gesamtkosten ergeben.",
   ];
@@ -82,7 +83,7 @@ export function aufstellungAus(stand: NebenkostenStand): AufstellungsDaten {
   const co2Zeilen =
     a.co2KostenCent !== null && a.co2KostenCent !== undefined
       ? [
-          `CO2-Kosten Ihrer Wohnung laut Heizkostenabrechnung${a.messdienst ? ` (${a.messdienst})` : ""}: ${euroText(a.co2KostenCent)}.`,
+          `CO2-Kosten ${mietsacheWort(stand.wohnung.art, "ihr")} laut Heizkostenabrechnung${a.messdienst ? ` (${a.messdienst})` : ""}: ${euroText(a.co2KostenCent)}.`,
           co2
             ? `Davon trägt der Vermieter ${a.co2AnteilVermieterProzent ? `${String(a.co2AnteilVermieterProzent).replace(".", ",")} % = ` : ""}${euroText(co2)}; dieser Betrag ist oben von Ihren Kosten abgezogen.`
             : "Ein Anteil des Vermieters ist nicht abgezogen.",

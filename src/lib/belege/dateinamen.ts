@@ -62,8 +62,9 @@ export class PfadVergabe {
 }
 
 /**
- * Name der Exportdatei, z. B. „Belege_2025_steuerlich_Lindenhof.zip“ bzw. „Belege_2025_angefallen_gesamt.pdf“; mit
- * Eigentümer (Paket „eigentuemer“) zusätzlich dessen Name, z. B. „Belege_2025_steuerlich_gesamt_Anna_Beispiel.zip“.
+ * Name der Exportdatei, z. B. „Jahresmappe_2025_steuerlich_Lindenhof.zip“ bzw. „Jahresmappe_2025_angefallen_gesamt.pdf“;
+ * mit Eigentümer (Paket „eigentuemer“) zusätzlich dessen Name, z. B. „Jahresmappe_2025_steuerlich_gesamt_Anna_Beispiel.zip“.
+ * Paket „nachzug2“: „Jahresmappe_“ statt „Belege_“ (wie die Seite); Adresse `/belege` und Feldnamen bleiben.
  */
 export function exportDateiname(
   jahr: number,
@@ -74,5 +75,5 @@ export function exportDateiname(
   eigentuemer?: string,
 ): string {
   const teil = bereich.art === "gesamt" ? "gesamt" : sichererTeil(bereichTitel, 60);
-  return `Belege_${jahr}_${sicht}_${teil}${eigentuemer ? `_${sichererTeil(eigentuemer, 40)}` : ""}.${format}`;
+  return `Jahresmappe_${jahr}_${sicht}_${teil}${eigentuemer ? `_${sichererTeil(eigentuemer, 40)}` : ""}.${format}`;
 }

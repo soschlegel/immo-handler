@@ -28,6 +28,7 @@ export function MietvertragFormular({
   angaben: start,
   heute,
   konten = [],
+  schonUnterschrieben = false,
 }: {
   id: string;
   version: number;
@@ -36,6 +37,8 @@ export function MietvertragFormular({
   heute: string;
   /** Konten der Vermieter mit IBAN (Paket „eigentuemer“) */
   konten?: KontoVorschlag[];
+  /** Paket „vertrag“: Am Mietverhältnis gibt es schon einen unterschriebenen Vertrag (Rückfrage warnt ausdrücklich). */
+  schonUnterschrieben?: boolean;
 }) {
   const router = useRouter();
   const [a, setA] = useState(start);
@@ -112,7 +115,7 @@ export function MietvertragFormular({
     starte(async () => {
       const v = geaendert ? await speichern() : version;
       if (v === null) return;
-      const r = await erzeugeMietvertragAktion(id, v);
+      const r = await erzeugeMietvertragAktion(id, v, schonUnterschrieben);
       if (r.status === "fehler") {
         setServerFehler(r.feldFehler ?? {});
         setMeldung({ ton: "fehler", text: r.meldung });
@@ -201,6 +204,12 @@ export function MietvertragFormular({
             Der Vertrag wird als PDF erzeugt und als Dokument „Mietvertrag“ am Mietverhältnis abgelegt. Danach lässt sich
             dieser Entwurf nicht mehr ändern; für Änderungen kopieren Sie ihn als neuen Entwurf.
           </p>
+          {schonUnterschrieben && (
+            <Meldung>
+              Für dieses Mietverhältnis gibt es schon einen unterschriebenen Mietvertrag. Er bleibt unverändert; der neue
+              Vertrag ersetzt ihn nicht von selbst und gilt erst, wenn er erneut unterschrieben ist.
+            </Meldung>
+          )}
           <p className="font-medium">Muster der App, keine Rechtsberatung: Bitte das PDF vor der Verwendung prüfen.</p>
           <div className="flex flex-wrap justify-end gap-2 pt-1">
             <Button variante="sekundaer" onClick={() => setRueckfrage(false)}>Abbrechen</Button>

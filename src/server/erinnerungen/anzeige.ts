@@ -12,6 +12,8 @@ import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, energieausweisBedingung, ladeSicht, objektOderWohnungBedingung, undBereich } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
+import { tagVon } from "@/lib/mietvertrag/unterschrift";
+import { darfSchreiben } from "@/server/access/regeln";
 
 export interface GespeicherterHinweis {
   id: string;
@@ -58,6 +60,14 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
   const vertragIds = ids(["vertrag"]);
   const darlehenIds = ids(["zinsbindung"]);
   const ausweisIds = ids(["energieausweis"]);
+  // Paket „vertrag“: Bezug ist der erzeugte Mietvertrag (Entwurf)
+  const vertragsIds = ids(["unterschrift-fehlt", "unterschrift-verknuepfen"]);
+  const mietvertraege = vertragsIds.length
+    ? await db.mietvertragsentwurf.findMany({
+        where: { id: { in: vertragsIds }, mietverhaeltnis: undBereich({ ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)) },
+        select: { id: true, erzeugtAm: true, mietverhaeltnis: { select: MV_AUSWAHL } },
+      })
+    : [];
   const mvIds = ids(["rueckstand", "ausgeglichen", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist"]);
   const [aufgaben, vertraege, darlehen, ausweise, mvs] = await Promise.all([
     aufgabenIds.length
@@ -155,6 +165,17 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
           const jahr = zahl(h.daten, "jahr");
           t = { titel: `Nebenkostenabrechnung ${jahr}: Frist ${datum}`, text: verbinde(mieterText(x.mieter), ort), ziel };
         }
+        break;
+      }
+      case "unterschrift-fehlt":
+      case "unterschrift-verknuepfen": {
+        const x = mietvertraege.find((v) => v.id === b);
+        if (!x) break;
+        const erzeugt = x.erzeugtAm ? `erzeugt am ${formatiereDatum(tagVon(x.erzeugtAm))}` : null;
+        t =
+          h.anlass === "unterschrift-fehlt"
+            ? { titel: `Mietvertrag noch nicht unterschrieben: ${mieterText(x.mietverhaeltnis.mieter)}`, text: verbinde(ortText(x.mietverhaeltnis), erzeugt, "unterschriebenes Exemplar anhängen"), ziel: darfSchreiben(akteur) ? `/mietvertraege/${x.id}` : `/mietverhaeltnisse/${x.mietverhaeltnis.id}#mietvertrag-titel` }
+            : { titel: `Unterschriebenes Exemplar verknüpfen? ${mieterText(x.mietverhaeltnis.mieter)}`, text: verbinde(ortText(x.mietverhaeltnis), erzeugt, "später abgelegtes Dokument „Mietvertrag“ gefunden"), ziel: darfSchreiben(akteur) ? `/mietvertraege/${x.id}` : `/mietverhaeltnisse/${x.mietverhaeltnis.id}#mietvertrag-titel` };
         break;
       }
       case "woche": {

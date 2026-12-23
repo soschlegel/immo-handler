@@ -14,6 +14,7 @@
 // Beispiel: 65,40 m² von 245,00 m² → 6540/24500 = 26,69 %; Miteigentum „125/10.000“ → 125/10000 = 1,25 %.
 
 import { euroText } from "@/lib/geld";
+import { mietsacheWort } from "@/lib/nutzung";
 
 export const UMLAGESCHLUESSEL = [
   "WOHNFLAECHE",
@@ -38,18 +39,33 @@ export const SCHLUESSEL_TEXT: Record<Umlageschluessel, string> = {
   ANTEIL: "eigener Anteil",
 };
 
-/** Erläuterung je Schlüssel für Aufstellung und Hilfe (eigener Text). */
-export const SCHLUESSEL_ERLAEUTERUNG: Record<Umlageschluessel, string> = {
-  WOHNFLAECHE: "Die Kosten werden im Verhältnis der Wohnfläche Ihrer Wohnung zur Wohnfläche aller beteiligten Einheiten verteilt.",
-  PERSONEN: "Die Kosten werden nach der Zahl der Bewohner und der Tage im Abrechnungszeitraum verteilt (Personentage).",
-  EINHEITEN: "Jede beteiligte Einheit trägt den gleichen Teil.",
-  VERBRAUCH: "Die Kosten werden nach dem gemessenen Verbrauch (Zählerstände) verteilt.",
-  MITEIGENTUM: "Die Kosten werden nach dem Miteigentumsanteil der Wohnung verteilt, wie in der Gemeinschaft der Wohnungseigentümer.",
-  HAUSVERWALTUNG:
-    "Der Betrag ist der Anteil der Wohnung laut Jahresabrechnung der Hausverwaltung; diese verteilt nach den Maßstäben der Wohnungseigentümergemeinschaft.",
-  DIREKT: "Die Kosten betreffen nur die gemietete Einheit und werden ihr ganz zugeordnet.",
-  ANTEIL: "Die Kosten werden mit dem angegebenen Bruchteil umgelegt.",
-};
+/**
+ * Erläuterung je Schlüssel für die Aufstellung (eigener Text). Paket „nachzug2“: das Wort für die Mietsache je Art der
+ * Einheit (`mietsacheWort`), sonst unverändert.
+ */
+export function schluesselErlaeuterung(schluessel: Umlageschluessel, art: string | null | undefined): string {
+  switch (schluessel) {
+    case "WOHNFLAECHE":
+      // Entscheidung des Eigentümers (23.12.2026): Ein Stellplatz hat keine Wohnfläche – dort „Fläche der Mietsache“.
+      return art === "STELLPLATZ"
+        ? `Die Kosten werden im Verhältnis der Fläche ${mietsacheWort(art, "wohnflaeche")} zur Fläche aller beteiligten Einheiten verteilt.`
+        : `Die Kosten werden im Verhältnis der Wohnfläche ${mietsacheWort(art, "wohnflaeche")} zur Wohnfläche aller beteiligten Einheiten verteilt.`;
+    case "PERSONEN":
+      return "Die Kosten werden nach der Zahl der Bewohner und der Tage im Abrechnungszeitraum verteilt (Personentage).";
+    case "EINHEITEN":
+      return "Jede beteiligte Einheit trägt den gleichen Teil.";
+    case "VERBRAUCH":
+      return "Die Kosten werden nach dem gemessenen Verbrauch (Zählerstände) verteilt.";
+    case "MITEIGENTUM":
+      return `Die Kosten werden nach dem Miteigentumsanteil ${mietsacheWort(art, "genitiv")} verteilt, wie in der Gemeinschaft der Wohnungseigentümer.`;
+    case "HAUSVERWALTUNG":
+      return `Der Betrag ist der Anteil ${mietsacheWort(art, "genitiv")} laut Jahresabrechnung der Hausverwaltung; diese verteilt nach den Maßstäben der Wohnungseigentümergemeinschaft.`;
+    case "DIREKT":
+      return "Die Kosten betreffen nur die gemietete Einheit und werden ihr ganz zugeordnet.";
+    case "ANTEIL":
+      return "Die Kosten werden mit dem angegebenen Bruchteil umgelegt.";
+  }
+}
 
 export function istSchluessel(w: unknown): w is Umlageschluessel {
   return typeof w === "string" && (UMLAGESCHLUESSEL as readonly string[]).includes(w);

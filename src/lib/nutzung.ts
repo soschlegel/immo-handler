@@ -29,6 +29,27 @@ export const EINHEIT_ART_ARTIKEL: Record<EinheitArt, string> = {
   STELLPLATZ: "der Stellplatz",
 };
 
+/**
+ * Wort für die Mietsache in Schreiben an Mieter (Paket „nachzug2“), je Art in der nötigen Form. Eine Stelle für alle
+ * Schreiben (Nebenkosten, Zahlungserinnerung, Mahnung, Kaution); der Mietvertrag hat seinen eigenen Wortlaut.
+ * - `akkusativ`: „die Wohnung“, „das Haus“, „den Stellplatz“
+ * - `genitiv`: „der Wohnung“, „des Hauses“, „des Stellplatzes“
+ * - `ihr`: „Ihrer Wohnung“, „Ihres Hauses“, „Ihres Stellplatzes“ (Genitiv/Dativ mit „Ihr“)
+ * - `wohnflaeche` (Bezug von „Wohnfläche …“): „Ihrer Wohnung“, „Ihres Hauses“; beim Stellplatz, der keine Wohnfläche
+ *   hat, neutral „der Mietsache“
+ * Unbekannte Werte (sollte es nicht geben) gelten als Wohnung.
+ */
+const MIETSACHE_WORT: Record<EinheitArt, Record<"akkusativ" | "genitiv" | "ihr" | "wohnflaeche", string>> = {
+  WOHNUNG: { akkusativ: "die Wohnung", genitiv: "der Wohnung", ihr: "Ihrer Wohnung", wohnflaeche: "Ihrer Wohnung" },
+  HAUS: { akkusativ: "das Haus", genitiv: "des Hauses", ihr: "Ihres Hauses", wohnflaeche: "Ihres Hauses" },
+  STELLPLATZ: { akkusativ: "den Stellplatz", genitiv: "des Stellplatzes", ihr: "Ihres Stellplatzes", wohnflaeche: "der Mietsache" },
+};
+export type MietsachenForm = keyof (typeof MIETSACHE_WORT)["WOHNUNG"];
+
+export function mietsacheWort(art: string | null | undefined, form: MietsachenForm): string {
+  return MIETSACHE_WORT[istEinheitArt(art) ? art : "WOHNUNG"][form];
+}
+
 export function istEinheitArt(wert: unknown): wert is EinheitArt {
   return typeof wert === "string" && (EINHEIT_ARTEN as readonly string[]).includes(wert);
 }
