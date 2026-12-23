@@ -7,7 +7,8 @@
 // Zähler mit letztem Stand, Abschreibungen, Hausgeld des Vorjahres (gruppiert), Hausgeld-Abrechnungen und
 // Wirtschaftspläne des Vorjahres, Mietbuchungen ohne Mietverhältnis, Mitteilungen der Person; zweite Runde: Umlage nach
 // Personen (zwei Abfragen), wirksames Eigentum (`eigentumDerEinheiten`, nur Administratoren) und Mietkonten alter
-// Mietverhältnisse (`ladeMietkonten`, feste Zahl). Die Zahl hängt nicht von der Zahl der Einheiten ab (Test in
+// Mietverhältnisse (`ladeMietkonten`, feste Zahl); dritte Runde (Paket „einstieg2“, nur Administratoren): eigene Anteile
+// der Objekte und eingeschränkte Zugänge. Die Zahl hängt nicht von der Zahl der Einheiten ab (Test in
 // einrichtung.db.test.ts).
 
 import { leseEinstellungen } from "@/lib/erinnerungen/einstellungen";
@@ -29,7 +30,11 @@ import {
   wohnungBedingung,
 } from "@/server/access/sicht";
 import { db } from "@/server/db";
-import { eigentumDerEinheiten } from "@/server/eigentum/wirksam";
+import type { WirksameAnteile } from "@/lib/eigentum";
+import { bankFuerSchreiben } from "@/lib/schreiben/bankverbindung";
+import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
+import { adminEmails } from "@/server/umgebung";
+import { anteileDerObjekte, betreiberAngaben, eigentumDerEinheiten, vermieterAus, type EigentuemerAngaben, type WirksamerAnteil } from "@/server/eigentum/wirksam";
 import { pushErlaubt } from "@/server/erinnerungen/push";
 import { wirksamerEndpunkt } from "@/server/ki/wirksam";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
@@ -130,7 +135,7 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
       db.user.findUnique({ where: { id: nutzerId }, select: { erinnerungsEinstellungen: true } }),
     ]),
     verwalten ? Promise.all([texterkennungVerfuegbar(), wirksamerEndpunkt(), db.gmailVerbindung.count()]) : null,
-    verwalten ? db.vermieterangaben.findFirst({ where: { wohnobjektId: null }, select: { id: true } }) : null,
+    verwalten ? betreiberAngaben(db) : null,
   ]);
 
   const objektIds = objekte.map((o) => o.id);
@@ -151,9 +156,11 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
           distinct: ["abrechnungId"],
         })
       : [],
-    verwalten ? eigentumDerEinheiten(db, einheiten.map((w) => w.id)) : new Map(),
+    verwalten ? eigentumDerEinheiten(db, einheiten.map((w) => w.id)) : new Map<string, WirksameAnteile<WirksamerAnteil>>(),
     ladeMietkonten(alteMvIds, { stichtag: heute }),
   ]);
+  // Paket „einstieg2“: eigene Anteile der Objekte und eingeschränkte Zugänge (zwei Abfragen, nur Administratoren)
+  const [objektAnteile, zugaenge] = verwalten ? await Promise.all([anteileDerObjekte(db, objektIds), ladeZugaenge()]) : [null, undefined];
   const personen = new Set([...hkPersonen.map((p) => p.hauskosten.wohnobjektId), ...abrPersonen.map((p) => p.abrechnung.wohnung.wohnobjektId)]);
 
   const hausgeldVorjahr = new Map<string, number>();
@@ -186,6 +193,7 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
       arten: o.wohnungen.map((w) => w.art as EinheitArt),
       energieausweis: o.energieausweis !== null,
       personenUmlage: personen.has(o.id),
+      ...(objektAnteile ? { eigeneAnteile: (objektAnteile.get(o.id) ?? []).length > 0 } : {}),
     })),
     einheiten: einheiten.map((w) => ({
       id: w.id,
@@ -201,6 +209,7 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
       version: w.version,
       anteile: (eigentum.get(w.id)?.anteile ?? []).map((a: { basispunkte: number }) => a.basispunkte),
       selbstnutzungen: w.selbstnutzungen,
+      ...(verwalten ? { bank: bankAngabe(eigentum.get(w.id)?.anteile ?? [], betreiber) } : {}),
     })),
     mietverhaeltnisse: einheiten.flatMap((w) =>
       w.mietverhaeltnisse.map((m) => ({
@@ -221,12 +230,36 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
     hausgeldVorjahr,
     hausgeldAngaben: [...angaben.values()],
     betreiber: verwalten ? { vorhanden: betreiber !== null } : null,
+    ...(zugaenge ? { zugaenge } : {}),
     automatik: automatik ? { texterkennung: automatik[0].verfuegbar, ki: automatik[1].quelle !== "keine", gmail: automatik[2] > 0 } : null,
     mitteilungen: erlaubt ? { geraete, eingeschaltet: leseEinstellungen(nutzer?.erinnerungsEinstellungen).mitteilungen } : null,
     // Paket „konto“
     kontoauszug: darfSchreiben(akteur) ? { importe: await db.kontoimport.count({ where: { nutzerId } }) } : null,
     kaution,
   };
+}
+
+/** Paket „einstieg2“: Bankverbindung einer Einheit nach der Regel der Schreiben (`vermieterAus` + `bankFuerSchreiben`). */
+function bankAngabe(anteile: readonly WirksamerAnteil[], betreiber: Omit<EigentuemerAngaben, "id"> | null) {
+  const v = vermieterAus(anteile, betreiber);
+  return {
+    hinterlegt: bankFuerSchreiben(v.vermieter) !== null,
+    quelle: v.quelle,
+    eigentuemer: v.quelle === "eigentuemer" ? v.vermieter.map((e) => ({ id: e.id, name: e.name })) : [],
+  };
+}
+
+/** Paket „einstieg2“: Einladungen mit eingeschränkter Sicht (ohne Administratoren) mit der Zahl ihrer Zuordnungen. */
+async function ladeZugaenge(): Promise<NonNullable<EinrichtungsDaten["zugaenge"]>> {
+  const admins = new Set(adminEmails());
+  const zeilen = await db.einladung.findMany({
+    where: { eingeschraenkt: true, rolle: { notIn: ["ADMIN", "MIETER"] } },
+    select: { id: true, email: true, _count: { select: { eigentuemer: true, freigaben: true } } },
+    orderBy: [{ email: "asc" }, { id: "asc" }],
+  });
+  return zeilen
+    .filter((z) => !admins.has(normalisiereEmail(z.email)))
+    .map((z) => ({ id: z.id, email: z.email, eigentuemer: z._count.eigentuemer, freigaben: z._count.freigaben }));
 }
 
 /** Paket „kaution“: drei gesammelte Abfragen (Einzahlungen, Bürgschaften, Buchungen „Kaution“), unabhängig von der Zahl der Einheiten. */

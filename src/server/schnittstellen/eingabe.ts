@@ -113,6 +113,15 @@ export const MIETVERHAELTNIS_FELDER = {
   anschriftNachAuszugStrasse: text().describe("Anschrift nach Auszug: Straße und Hausnummer. Schreiben nach Mietende gehen dorthin."),
   anschriftNachAuszugPlz: text().describe("Anschrift nach Auszug: Postleitzahl."),
   anschriftNachAuszugOrt: text().describe("Anschrift nach Auszug: Ort."),
+  kontoAb: datum().describe(
+    "„Konto geführt ab“ (JJJJ-MM-TT; zählt ab dem Monatsersten): Monate davor gelten als ausgeglichen – kein Rückstand, keine Erinnerung, kein Mahnwesen. null = ab Mietbeginn. Für nachgetragene alte Mietverhältnisse, z. B. der Erste des laufenden Monats. Nebenkostenabrechnung und Steuer bleiben unberührt.",
+  ),
+  kontoAnfangssaldoCent: z
+    .number({ error: MELDUNG_GANZ })
+    .int(MELDUNG_GANZ)
+    .nullable()
+    .optional()
+    .describe("Anfangsstand des Mietkontos zum Startpunkt in Cent: positiv = Rückstand des Mieters, negativ = Guthaben; nur mit kontoAb (sonst 0)."),
   mieter: z.array(mieter, { error: "Bitte eine Liste von Mietern angeben." }).optional(),
 };
 
@@ -179,8 +188,13 @@ const CENT_FELDER: Record<string, string> = {
   vergleichsmieteBisCent: "vergleichsmieteBis",
   vergleichsmieteMittelCent: "vergleichsmieteMittel",
 };
+/** Paket „einstieg2“: Außen Cent mit Vorzeichen, im Dienst Euro-Text mit „-“ (Anfangsstand des Mietkontos). */
+const SALDO_FELDER: Record<string, string> = {
+  kontoAnfangssaldoCent: "kontoAnfangssaldo",
+};
 const DIENST_ZU_AUSSEN: Record<string, string> = {
   ...Object.fromEntries(Object.entries(CENT_FELDER).map(([aussen, innen]) => [innen, aussen])),
+  ...Object.fromEntries(Object.entries(SALDO_FELDER).map(([aussen, innen]) => [innen, aussen])),
   baseVersion: "base_version",
 };
 
@@ -213,6 +227,8 @@ export function zuDienstEingabe(daten: Record<string, unknown>): Record<string, 
     if (wert === undefined) continue;
     if (schluessel in CENT_FELDER) {
       aus[CENT_FELDER[schluessel]] = typeof wert === "number" ? centZuText(wert) : null;
+    } else if (schluessel in SALDO_FELDER) {
+      aus[SALDO_FELDER[schluessel]] = typeof wert === "number" ? `${wert < 0 ? "-" : ""}${centZuText(Math.abs(wert))}` : null;
     } else if (typeof wert === "number") {
       aus[schluessel] = String(wert);
     } else {

@@ -178,12 +178,19 @@ export interface VermieterDerEinheit {
   vermieter: EigentuemerAngaben[];
 }
 
+/**
+ * Regel „wer ist Vermieter“ aus geladenen Angaben (Paket „einstieg2“: auch für die Prüfung „Vermieter ohne
+ * Bankverbindung“, gesammelt geladen): wirksame Eigentümer, sonst der Betreiber, sonst keiner.
+ */
+export function vermieterAus(anteile: readonly WirksamerAnteil[], betreiber: Omit<EigentuemerAngaben, "id"> | null): VermieterDerEinheit {
+  if (anteile.length > 0) return { quelle: "eigentuemer", vermieter: anteile.map((a) => a.eigentuemer) };
+  return betreiber ? { quelle: "betreiber", vermieter: [{ id: "", ...betreiber }] } : { quelle: "keine", vermieter: [] };
+}
+
 /** Vermieter einer Einheit für Dokumente: wirksame Eigentümer, sonst der Betreiber. */
 export async function vermieterDerEinheit(client: Client, wohnungId: string): Promise<VermieterDerEinheit> {
   const eigentum = await eigentumDerEinheit(client, wohnungId);
-  if (eigentum.anteile.length > 0) return { quelle: "eigentuemer", vermieter: eigentum.anteile.map((a) => a.eigentuemer) };
-  const betreiber = await betreiberAngaben(client);
-  return betreiber ? { quelle: "betreiber", vermieter: [{ id: "", ...betreiber }] } : { quelle: "keine", vermieter: [] };
+  return vermieterAus(eigentum.anteile, eigentum.anteile.length > 0 ? null : await betreiberAngaben(client));
 }
 
 export interface AuswertungsAnteile {

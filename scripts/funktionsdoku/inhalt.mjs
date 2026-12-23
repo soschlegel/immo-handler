@@ -192,6 +192,9 @@ export function schreibeInhalt(s, { version, stand }) {
     s.punkte([
       "Fortschritt der nötigen Punkte; was man nicht braucht, blendet jede Person für sich aus. Eine Karte auf der Übersicht erinnert, solange Nötiges fehlt.",
       "Jede Person sieht nur Punkte zu ihren Objekten; ein KI-Assistent kann fragen „Was fehlt noch?“ und gezielt nachpflegen.",
+      // Paket „einstieg2“
+      "Personen mit eingeschränktem Zugriff bekommen beim Einladen gleich ihren Eigentümer bzw. freigegebene Objekte; leere Seiten sagen, was dorthin gehört, in welcher Reihenfolge es angelegt wird und wer fehlende Rechte einrichtet.",
+      "Alte Mietverhältnisse nachtragen: Liegt der Beginn länger zurück, fragt das Formular „Mietkonto führen ab …“ (Vorgabe laufender Monat, optional ein Anfangsstand) – frühere Monate erscheinen dann nicht als Rückstand.",
     ]);
   });
 

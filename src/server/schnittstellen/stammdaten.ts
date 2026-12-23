@@ -183,7 +183,7 @@ export const mietverhaeltnisse: Art = {
   },
   hole: (a, id) => mvMitKonto(a, id),
   hinweisSchreiben:
-    "kaltmieteCent und nebenkostenVorauszahlungCent ändern die heute gültige Mietstufe (Korrektur); eine Mieterhöhung ab einem Datum ist create_mietstufe. Zahlungen: erfasse_mietzahlung.",
+    "kaltmieteCent und nebenkostenVorauszahlungCent ändern die heute gültige Mietstufe (Korrektur); eine Mieterhöhung ab einem Datum ist create_mietstufe. Zahlungen: erfasse_mietzahlung. Ein altes Mietverhältnis nachtragen: kontoAb (z. B. der Erste des laufenden Monats) und optional kontoAnfangssaldoCent setzen, sonst zählen alle Monate seit Beginn als offen.",
   unterpfade: {
     // POST /api/v1/mietverhaeltnisse/{id}/mietzahlung: Mietzahlung in einer Eingabe (wie das MCP-Werkzeug).
     mietzahlung: {

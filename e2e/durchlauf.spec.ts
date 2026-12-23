@@ -1524,6 +1524,7 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
   const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
   await feld(mvDialog, "Beginn").fill(tag(beginn));
+  await abMietbeginn(mvDialog); // Paket „einstieg2“: Rückstand seit Beginn gewollt
   await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("600");
   await feld(mvDialog, "Nebenkosten-Vorauszahlung (€ im Monat)").fill("100");
   await feld(mvDialog, "Kaution (€)").fill("1.800");
@@ -1647,6 +1648,7 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
   const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
   await feld(mvDialog, "Beginn").fill(tag(new Date(jetzt.getFullYear(), jetzt.getMonth() - 3, 1)));
+  await abMietbeginn(mvDialog); // Paket „einstieg2“: Rückstand seit Beginn gewollt
   await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("450");
   await feld(mvDialog, "Name").fill(mieter);
   await mvDialog.getByRole("button", { name: "Anlegen", exact: true }).click();
@@ -1692,3 +1694,95 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   await expect(d).toBeHidden();
   await expect(mahnungen.locator('[data-mahnschreiben="ERINNERUNG"]')).toHaveCount(2);
 });
+
+// Paket „einstieg2“: Einladen mit Zuordnung (Eigentümer und Freigabe gleich im Dialog), die Person sieht ihr Objekt und
+// trägt ein altes Mietverhältnis nach: Beginn vor zwei Jahren, „Mietkonto führen ab“ laufender Monat → kein Rückstand
+// aus alten Monaten. Geprüft am eigenen Mietverhältnis dieses Laufs (Saldo und Monate), nicht an Listen.
+test("Erster Tag und Nachtragen: eingeladene Person mit Zuordnung sieht ihr Objekt; Mietverhältnis vor zwei Jahren, Konto ab laufendem Monat ohne alten Rückstand", async ({ page, browser, baseURL }) => {
+  await alsAdmin(page);
+  const eigentuemer = `Ida Eigen ${lauf}`;
+  await page.goto("/eigentuemer");
+  await page.getByRole("button", { name: "Eigentümer anlegen" }).first().click();
+  await dialogAbschicken(page, "Eigentümer anlegen", { "Name oder Firma": eigentuemer, Anschrift: "Idaweg 1, 10115 Berlin" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: eigentuemer })).toBeVisible();
+
+  // Einladen: „eingeschränkt“ zeigt die Zuordnung; ohne Wahl ein Hinweis, mit Eigentümer und Freigabe keiner
+  const ida = `ida-${lauf}@example.com`;
+  await page.goto("/einstellungen/zugang");
+  await page.getByRole("button", { name: "Person einladen" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Person einladen" });
+  await feld(dialog, "E-Mail-Adresse").fill(ida);
+  await feld(dialog, "Rolle").selectOption({ label: "Bearbeiter" });
+  await expect(dialog.locator("[data-einladen-zuordnung]")).toHaveCount(0);
+  await feld(dialog, "Zugriff").selectOption({ value: "ja" });
+  await expect(dialog.locator("[data-einladen-ohne-zuordnung]")).toBeVisible();
+  await dialog.getByLabel(eigentuemer, { exact: true }).check();
+  await dialog.getByText("Einzelne Wohnobjekte freigeben (optional)").click();
+  await dialog.getByLabel(objektName, { exact: true }).selectOption("LESEN");
+  await expect(dialog.locator("[data-einladen-ohne-zuordnung]")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Freischalten", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const zeile = page.getByRole("row").filter({ hasText: ida });
+  await expect(zeile).toContainText("eingeschränkt");
+  await expect(zeile).not.toContainText("ohne Zuordnung");
+  // sichtbarer Knopf (schmal steht er unter der Person, breit in der eigenen Spalte); Ziel über die Adresse geprüft
+  const zugriff = zeile.getByRole("link", { name: "Zugriff" }).first();
+  await expect(zugriff).toHaveAttribute("href", /^\/einstellungen\/zugang\//);
+  await zugriff.click();
+  await expect(page.getByText(new RegExp(`${objektName} \\(freigegeben, nur lesen\\)`)).first()).toBeVisible();
+  await expect(page.locator("[data-zugriff-ohne-zuordnung]")).toHaveCount(0);
+
+  // Erste Anmeldung: das freigegebene Objekt ist sichtbar, ein eigenes lässt sich anlegen
+  const kontext = await browser.newContext({ baseURL });
+  const person = await kontext.newPage();
+  await person.goto("/anmelden");
+  await person.getByLabel("Test-Adresse").fill(ida);
+  await person.getByRole("button", { name: "Als Testperson anmelden" }).click();
+  await expect(person).toHaveURL((u) => u.pathname === "/");
+  await person.goto("/wohnobjekte");
+  await expect(person.getByRole("link", { name: new RegExp(objektName) }).first()).toBeVisible();
+  const haus = `Idas Haus ${lauf}`;
+  await person.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(person.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await dialogAbschicken(person, "Wohnobjekt anlegen", { Name: haus, "Straße und Hausnummer": "Idaweg 3", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
+  await expect(person.getByRole("heading", { level: 1, name: haus })).toBeVisible();
+  await person.getByRole("button", { name: "Einheit anlegen" }).click();
+  await expect(await dialogAbschicken(person, "Einheit anlegen", { Bezeichnung: `WE Ida ${lauf}`, "Wohnfläche (m²)": "55" }, "Anlegen")).toBeHidden();
+  const einheitPfad = await person.getByRole("link", { name: `WE Ida ${lauf}`, exact: true }).getAttribute("href");
+  expect(einheitPfad).toMatch(/^\/wohnungen\//);
+
+  // Mietverhältnis nachtragen: Beginn vor zwei Jahren → Rückfrage mit Vorgabe „laufender Monat“
+  const jetzt = new Date();
+  const zweiStellen = (z: number) => String(z).padStart(2, "0");
+  const beginn = `${jetzt.getFullYear() - 2}-${zweiStellen(jetzt.getMonth() + 1)}-01`;
+  const vorgabe = `${jetzt.getFullYear()}-${zweiStellen(jetzt.getMonth() + 1)}-01`;
+  await person.goto(`${einheitPfad}?reiter=mietverhaeltnisse`);
+  await person.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
+  const mvDialog = person.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await feld(mvDialog, "Beginn").fill(`${jetzt.getFullYear()}-${zweiStellen(jetzt.getMonth() + 1)}-01`);
+  await expect(mvDialog.locator("[data-konto-ab-frage]")).toHaveCount(0);
+  await feld(mvDialog, "Beginn").fill(beginn);
+  await expect(mvDialog.locator("[data-konto-ab-frage]")).toBeVisible();
+  await expect(feld(mvDialog, "Konto führen ab")).toHaveValue(vorgabe);
+  await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("500");
+  const mieter = `Nils Nachtrag${lauf}`;
+  await feld(mvDialog, "Name").fill(mieter);
+  await mvDialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mvDialog).toBeHidden();
+  await person.getByRole("link", { name: mieter }).first().click();
+  await expect(person.getByRole("heading", { level: 1, name: mieter })).toBeVisible();
+  const konto = person.locator('section[aria-labelledby="mietkonto-titel"]');
+  await expect(konto.locator("[data-konto-ab]")).toContainText(/ab dem 01\.\d{2}\.\d{4} geführt/);
+  // nur der laufende Monat zählt: 500 €, nicht 25 Monate
+  await expect(konto.locator("[data-saldo]")).toHaveText(/^[−-]?500,00\s€$/);
+  const alterMonat = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" }).format(new Date(jetzt.getFullYear() - 2, jetzt.getMonth(), 1));
+  await expect(konto.getByText(alterMonat)).toHaveCount(0);
+  await kontext.close();
+});
+
+/** Paket „einstieg2“: In der Rückfrage „Mietkonto führen ab“ (Beginn vor dem Vormonat) „ab Mietbeginn“ wählen. */
+async function abMietbeginn(dialog: Locator) {
+  const frage = dialog.locator("[data-konto-ab-frage]");
+  await expect(frage).toBeVisible();
+  await frage.getByLabel(/ab Mietbeginn/).check();
+}

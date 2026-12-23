@@ -18,11 +18,15 @@
 // 3. Der Anteil des Vermieters an den CO2-Kosten wird im Verhältnis der Heizkosten (Kostenart 4–6) der Einheit zu
 //    denen des Mieters hochgerechnet und abgezogen; ohne Heizkosten-Posten unverändert.
 // 4. Vorschlag = Jahreskosten ÷ 12, kaufmännisch auf volle Euro (wie bisher). Keine Kosten → kein Vorschlag.
-// 5. Kein Vorschlag für ein beendetes Mietverhältnis: Ende liegt im Abrechnungszeitraum oder vor heute.
+// 5. Kein Vorschlag, sobald am Mietverhältnis ein Ende eingetragen ist (Entscheidung des Eigentümers, Paket
+//    „einstieg2“): beendet (Ende im Abrechnungszeitraum oder vor heute) ebenso wie gekündigt mit Ende in der Zukunft.
+//    Beispiel heute 23.12.2026: Ende 30.04.2025 → „beendet“; Ende 31.03.2027 → „endet am 31.03.2027“; ohne Ende →
+//    Vorschlag.
 //
 // Beispiel (Ulmenstraße OG, Mieterin ab 01.05.): Einheit 284,80 + 273,33 + 240,00 + 307,20 + 67,20 + 640,00 =
 // 1.812,53 € → ÷ 12 = 151,04 € → Vorschlag 151 € (die Hochrechnung nach Tagen ergab 135 €).
 
+import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { istHeizOderWarmwasser } from "./kostenarten";
 import type { Bruch } from "./schluessel";
@@ -112,8 +116,13 @@ export function neueVorauszahlung(e: VorschlagsEingabe): NeueVorauszahlung | nul
 
 export const MELDUNG_VORSCHLAG_BEENDET = "Das Mietverhältnis ist beendet; eine neue Vorauszahlung gibt es nicht.";
 
-/** Regel 5: Grund, warum es keinen Vorschlag gibt (beendet), sonst null. */
+/** Grund bei eingetragenem Ende in der Zukunft (gekündigt). */
+export function meldungVorschlagEndet(ende: Date): string {
+  return `Das Mietverhältnis endet am ${formatiereDatum(ende)}; eine neue Vorauszahlung schlägt die App nicht mehr vor.`;
+}
+
+/** Regel 5: Grund, warum es keinen Vorschlag gibt (Ende eingetragen), sonst null. */
 export function vorschlagEntfaellt(ende: Date | null, zeitraumBis: Date, heute: Date): string | null {
   if (ende === null) return null;
-  return ende.getTime() <= zeitraumBis.getTime() || ende.getTime() < heute.getTime() ? MELDUNG_VORSCHLAG_BEENDET : null;
+  return ende.getTime() <= zeitraumBis.getTime() || ende.getTime() < heute.getTime() ? MELDUNG_VORSCHLAG_BEENDET : meldungVorschlagEndet(ende);
 }

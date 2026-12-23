@@ -9,6 +9,8 @@ import { buttonKlassen } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { LeereListe } from "@/components/einrichtung/leere-liste";
+import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
@@ -82,10 +84,12 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
     return (
       <>
         <Seitenkopf titel="Mieter" beschreibung="Alle Mietverhältnisse über alle Einheiten." />
-        <LeererZustand
+        <LeereListe
+          lage={await ladeErsteSchritte(akteur)}
+          voraussetzung="einheit"
           icon={Users}
           titel="Noch kein Mietverhältnis"
-          text="Mietverhältnisse legen Sie in der jeweiligen Einheit im Reiter Vermietung an."
+          text="Hierhin gehören die Mietverhältnisse mit ihren Mietern und dem Stand des Mietkontos. Sie entstehen in der jeweiligen Einheit im Reiter Vermietung."
           aktion={
             <Link href="/wohnungen" className={buttonKlassen("primaer")}>
               Zu den Einheiten

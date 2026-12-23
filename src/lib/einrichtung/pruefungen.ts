@@ -40,6 +40,14 @@
 //     Installation Mitteilungen ausgeschaltet hat).
 // 18. kontoauszug (Paket „konto“): Die Person darf buchen, es gibt Einheiten im Bestand, aber sie hat noch keinen
 //     Kontoauszug eingelesen (möglich, nicht nötig).
+// 20. objekt-eigentuemer (Paket „einstieg2“): Wohnobjekt ohne eigene Eigentumsanteile, bei dem auch keine Einheit
+//     wirksame Anteile hat – Schreiben nennen dann den Betreiber als Vermieter (empfohlen, nur Administratoren).
+// 21. bankverbindung (Paket „einstieg2“): Einheit mit laufendem oder künftigem Mietverhältnis, für die Schreiben keine
+//     IBAN finden (dieselbe Regel: `vermieterAus` + `bankFuerSchreiben`) und darum „auf das Ihnen bekannte Konto“
+//     schreiben. Ein Fund je zu behebender Stelle: je wirksamem Eigentümer ohne IBAN bzw. einmal für die
+//     Betreiber-Angaben, mit der Zahl der betroffenen Einheiten (empfohlen, nur Administratoren).
+// 22. zugang-ohne-zuordnung (Paket „einstieg2“): Person mit eingeschränktem Zugriff ohne Eigentümer und ohne Freigabe –
+//     sie sieht nichts und kann kein Wohnobjekt anlegen (nötig, nur Administratoren).
 
 import { plusJahre } from "@/lib/datum";
 import { GANZ } from "@/lib/eigentum";
@@ -446,6 +454,74 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
       d.kontoauszug && d.kontoauszug.importe === 0 && d.einheiten.length > 0
         ? [einstellung("kontoauszug", "Geld › Kontoabgleich", "/kontoabgleich")]
         : [],
+  },
+  {
+    id: "objekt-eigentuemer",
+    bereich: "eigentum",
+    titel: "Wohnobjekte ohne Eigentümer",
+    erledigt: "Eigentümer bei allen Wohnobjekten",
+    wichtigkeit: "empfohlen",
+    nutzen: "Ohne Eigentümer nennen Schreiben und Mietvertrag den Betreiber als Vermieter, und Steuer-Report und Jahresmappe je Eigentümer lassen das Objekt aus.",
+    nurVerwalten: true,
+    finde: (d) => {
+      const mitAnteil = new Set(d.einheiten.filter((w) => w.anteile.length > 0).map((w) => w.wohnobjektId));
+      return d.objekte
+        .filter((o) => o.eigeneAnteile === false && !mitAnteil.has(o.id))
+        .map((o) => ({ art: "wohnobjekt" as const, id: o.id, titel: o.name, href: `/wohnobjekte/${o.id}`, wohnobjektId: o.id, zusatz: "Eigentümer am Objekt zuordnen" }));
+    },
+  },
+  {
+    id: "bankverbindung",
+    bereich: "eigentum",
+    titel: "Vermieter ohne Bankverbindung",
+    erledigt: "Bankverbindung für alle vermieteten Einheiten hinterlegt",
+    wichtigkeit: "empfohlen",
+    nutzen: "Ohne IBAN bitten Mahnung, Nebenkostenabrechnung und Kautionsabrechnung um Zahlung „auf das Ihnen bekannte Konto“.",
+    nurVerwalten: true,
+    finde: (d) => {
+      const vermietet = new Set(d.mietverhaeltnisse.filter((m) => m.ende === null || m.ende.getTime() >= d.heute.getTime()).map((m) => m.wohnungId));
+      const eigentuemer = new Map<string, { name: string; einheiten: number }>();
+      let betreiber = 0;
+      let betreiberFehlt = false;
+      for (const w of d.einheiten) {
+        if (!vermietet.has(w.id) || !w.bank || w.bank.hinterlegt) continue;
+        if (w.bank.quelle === "eigentuemer") {
+          for (const e of w.bank.eigentuemer) eigentuemer.set(e.id, { name: e.name, einheiten: (eigentuemer.get(e.id)?.einheiten ?? 0) + 1 });
+        } else {
+          betreiber++;
+          if (w.bank.quelle === "keine") betreiberFehlt = true;
+        }
+      }
+      const zahl = (n: number) => (n === 1 ? "1 vermietete Einheit" : `${n} vermietete Einheiten`);
+      const funde: Eintrag[] = [...eigentuemer].map(([id, e]) => ({
+        art: "eigentuemer",
+        id,
+        titel: e.name,
+        href: `/eigentuemer/${id}`,
+        wohnobjektId: null,
+        zusatz: `keine IBAN – betrifft ${zahl(e.einheiten)}`,
+      }));
+      if (betreiber > 0) {
+        funde.push({
+          ...einstellung("betreiber-bank", "Einstellungen › Betreiber", "/einstellungen#vermieter"),
+          zusatz: `${betreiberFehlt ? "Betreiber-Angaben fehlen" : "keine IBAN"} – gilt für ${zahl(betreiber)} ohne Eigentümer`,
+        });
+      }
+      return funde;
+    },
+  },
+  {
+    id: "zugang-ohne-zuordnung",
+    bereich: "betrieb",
+    titel: "Personen mit eingeschränktem Zugriff ohne Zuordnung",
+    erledigt: "Jede eingeschränkte Person hat einen Eigentümer oder eine Freigabe",
+    wichtigkeit: "noetig",
+    nutzen: "Ohne Eigentümer oder Freigabe sieht die Person kein Objekt und kann keines anlegen; unter „Zugriff“ beides wählen.",
+    nurVerwalten: true,
+    finde: (d) =>
+      (d.zugaenge ?? [])
+        .filter((z) => z.eigentuemer === 0 && z.freigaben === 0)
+        .map((z) => ({ ...einstellung(`zugang-${z.id}`, z.email, `/einstellungen/zugang/${z.id}`), zusatz: "weder Eigentümer noch Freigabe gewählt" })),
   },
 ];
 

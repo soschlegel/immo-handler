@@ -7,7 +7,7 @@ import { Karte, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { GRUPPEN, listeMeineErinnerungen, type ErinnerungsGruppe } from "@/server/dienste/erinnerungen";
+import { aktualisiereMeineErinnerungenErstmals, GRUPPEN, listeMeineErinnerungen, type ErinnerungsGruppe } from "@/server/dienste/erinnerungen";
 
 export const metadata: Metadata = { title: "Was steht an" };
 
@@ -21,6 +21,9 @@ const GRUPPEN_TITEL: Record<ErinnerungsGruppe, { titel: string; beschreibung?: s
 /** „Was steht an“ (Paket „erinnerungen“): eigene Hinweise nach Gruppen, mit Sprung zum Ziel. */
 export default async function WasStehtAnSeite() {
   const akteur = await akteurFuerSeite();
+  // Paket „einstieg2“: Beim ersten Aufruf (noch nie ein Hinweis) einmal sofort abgleichen, statt bis zum nächsten Lauf
+  // des Workers leer zu bleiben. Nur in der eigenen Web-Sitzung; ohne Mitteilung ans Gerät.
+  const geradeGeprueft = akteur.art === "sitzung" ? await aktualisiereMeineErinnerungenErstmals(akteur) : false;
   const liste = await listeMeineErinnerungen(akteur);
   const ungelesen = liste.filter((h) => !h.gelesen).length;
   return (
@@ -39,7 +42,18 @@ export default async function WasStehtAnSeite() {
         }
       />
       {liste.length === 0 ? (
-        <LeererZustand icon={BellOff} titel="Nichts steht an" text="Sobald eine Aufgabe fällig wird, eine Frist näher rückt oder eine Miete ausbleibt, erscheint es hier." />
+        <LeererZustand
+          icon={BellOff}
+          titel="Nichts steht an"
+          text={
+            <>
+              Sobald eine Aufgabe fällig wird, eine Frist näher rückt oder eine Miete ausbleibt, erscheint es hier.{" "}
+              {geradeGeprueft
+                ? "Eben für Ihre Objekte geprüft; danach prüft die App alle 15 Minuten, sofort mit „Jetzt prüfen“."
+                : "Die App prüft alle 15 Minuten; sofort mit „Jetzt prüfen“ – etwa nachdem Ihnen ein Administrator neue Objekte zugeordnet hat."}
+            </>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {GRUPPEN.map((g) => {

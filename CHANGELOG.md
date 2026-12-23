@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (einstieg2)
+
+### Behoben
+
+- **Erster Tag ohne Sackgasse:** Eine eingeladene Person mit eingeschränktem Zugriff, aber ohne Eigentümer, sah unter Wohnobjekte „Legen Sie zuerst das Wohnobjekt an …“ ohne Knopf, und Einrichten meldete „7 von 7 nötigen Punkten erledigt“. Jetzt wählt der Administrator Eigentümer und Freigaben gleich im Dialog „Person einladen“ (Hinweis, wenn beides fehlt); die Personenliste zeigt „ohne Zuordnung – sieht nichts“ und „Zugriff“ als Knopf, die Seite „Zugriff“ erklärt, was fehlt, und Einrichten führt die Person als nötigen Punkt. Leere Seiten (Wohnobjekte, Einheiten, Mieter, Abrechnungen) sagen über einen gemeinsamen Baustein (`LeereListe`, Regeln in `src/lib/einrichtung/leere-seite.ts`), was dorthin gehört, nennen die Reihenfolge („Erst ein Wohnobjekt anlegen“) und ohne Recht zum Anlegen denselben Text wie die Übersicht. Einrichten meldet ohne Wohnobjekt nicht mehr „alles erledigt“.
+- **Nachgetragene alte Mietverhältnisse ohne Scheinrückstand:** Ein Mietverhältnis mit Beginn 01.01.2024 zeigte sofort alle Monate als Rückstand (z. B. 10.400 €). Liegt der Beginn vor dem Vormonat (mehr als einen Kalendermonat zurück), fragt „Mietverhältnis anlegen“ jetzt „Mietkonto führen ab“ (Vorgabe: Erster des laufenden Monats, Alternative „ab Mietbeginn“) und optional nach einem Anfangsstand (Rückstand oder Guthaben). Monate davor gelten als ausgeglichen – kein Rückstand, keine Erinnerung, kein Mahnwesen. Regeln an einer Stelle: `src/lib/mietkonto/konto-ab.ts`. Über REST und MCP pflegbar (`kontoAb`, `kontoAnfangssaldoCent`); keine Migration (die Spalten gab es schon). Im Mieterbereich erklärt ein Satz den Startpunkt.
+- **„Was steht an“ bei der ersten Anmeldung leer:** Hinweise entstanden erst mit dem Lauf des Workers. Hatte eine Person noch nie einen Hinweis, gleicht die Seite jetzt beim ersten Aufruf einmal sofort ab (dieselbe Funktion wie „Jetzt prüfen“, ohne Mitteilung ans Gerät); der leere Zustand sagt, wann wieder geprüft wird.
+
+### Geändert
+
+- **Neue Vorauszahlung:** Kein Vorschlag mehr, sobald am Mietverhältnis ein Ende eingetragen ist, auch wenn es in der Zukunft liegt (Entscheidung des Eigentümers); der Grund nennt das Datum.
+- **Einrichten:** neue Prüfungen „Wohnobjekte ohne Eigentümer“, „Vermieter ohne Bankverbindung“ (je Eigentümer bzw. Betreiber-Angaben, nach derselben Regel wie die Schreiben: `bankFuerSchreiben` in `src/lib/schreiben/bankverbindung.ts`) und „Personen mit eingeschränktem Zugriff ohne Zuordnung“.
+- **Beispieldaten:** Clara Beispiel und die Betreiber-Angaben haben eine (erfundene) Bankverbindung, jedes Beispiel-Objekt im Bestand einen Eigentümer; ältere Beispieldaten werden beim nächsten `npm run beispieldaten` ergänzt.
+- Hilfe: neuer Abschnitt „Erster Tag und alte Mietverhältnisse nachtragen“.
+
 ## 0.2.62 – 23.12.2026
 
 ### Behoben

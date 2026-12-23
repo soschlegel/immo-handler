@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
+import { KontoAbFrage } from "@/components/mietkonto/konto-ab-frage";
 import { FormularDialog, type FormularDialogProps } from "./formular-dialog";
 
 export interface MieterWerte {
@@ -74,10 +75,26 @@ function MieterListe({ start, fehler }: { start: MieterWerte[]; fehler: Record<s
   );
 }
 
-/** Dialog zum Anlegen oder Bearbeiten eines Mietverhältnisses samt Mietern. */
+/**
+ * Dialog zum Anlegen oder Bearbeiten eines Mietverhältnisses samt Mietern. `kontoAbFrage` (Paket „einstieg2“): Rückfrage
+ * „Mietkonto führen ab“ bei einem Beginn vor mehr als einem Monat; Vorgabe beim Anlegen (ohne `baseVersion`), beim
+ * Bearbeiten nicht (dort gilt „Konto führen ab …“ am Mietkonto).
+ */
 export function MietverhaeltnisDialog({
   mieter,
+  kontoAbFrage,
   ...props
-}: Omit<FormularDialogProps, "zusatz"> & { mieter: MieterWerte[] }) {
-  return <FormularDialog {...props} zusatz={(fehler) => <MieterListe start={mieter} fehler={fehler} />} />;
+}: Omit<FormularDialogProps, "zusatz"> & { mieter: MieterWerte[]; kontoAbFrage?: boolean }) {
+  const frage = kontoAbFrage ?? props.versteckt?.baseVersion === undefined;
+  return (
+    <FormularDialog
+      {...props}
+      zusatz={(fehler) => (
+        <>
+          {frage && <KontoAbFrage fehler={fehler} />}
+          <MieterListe start={mieter} fehler={fehler} />
+        </>
+      )}
+    />
+  );
 }

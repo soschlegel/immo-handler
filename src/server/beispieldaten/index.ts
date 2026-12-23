@@ -13,7 +13,7 @@ import { legeBelegeAn } from "./belege";
 import { legeKauf2BeispieleAn } from "./kauf2";
 import { legeKauf3BeispieleAn } from "./kauf3";
 import { KENN_OBJEKT, legeBestandAn } from "./bestand";
-import { legeBeispielEigentuemerAn } from "./eigentuemer";
+import { ergaenzeBeispielEigentum, legeBeispielEigentuemerAn } from "./eigentuemer";
 import { legeBeispielZugangAn } from "./zugang";
 import { legeExposeAn } from "./expose";
 import { legeFinanzenAn } from "./finanzen";
@@ -109,6 +109,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeErinnerungsBeispieleAn(a);
     await legeKontoabgleichBeispieleAn(a);
     await legeSchreibenBeispieleAn(a);
+    await ergaenzeBeispielEigentum(a);
     return leseStand(false);
   }
   const bestand = await legeBestandAn(a);
@@ -132,5 +133,6 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeErinnerungsBeispieleAn(a);
   await legeKontoabgleichBeispieleAn(a);
   await legeSchreibenBeispieleAn(a);
+  await ergaenzeBeispielEigentum(a);
   return leseStand(true);
 }

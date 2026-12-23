@@ -14,8 +14,11 @@ client.$on("query", () => {
 });
 (globalThis as unknown as { prisma?: PrismaClient }).prisma = client;
 
-/** Obergrenze (Stand Paket „einstieg“: 45 SQL-Abfragen, davon Prisma je Ebene verschachtelter Beziehungen eine). */
-const HOECHSTENS = 50;
+/**
+ * Obergrenze (Stand Paket „einstieg“: 45 SQL-Abfragen, davon Prisma je Ebene verschachtelter Beziehungen eine; Paket
+ * „einstieg2“: +2 feste Abfragen für eigene Anteile der Objekte und eingeschränkte Zugänge, unabhängig von der Zahl).
+ */
+const HOECHSTENS = 52;
 
 describe.skipIf(!hatTestDatenbank)("Paket „einstieg“: Abfragen der Seite „Einrichten“ (Datenbank)", () => {
   afterAll(async () => {

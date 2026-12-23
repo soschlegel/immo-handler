@@ -12,6 +12,7 @@ import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
 import { Eigentuemer } from "./eigentuemer";
 import { EingeschraenkterZugang } from "./eingeschraenkter-zugang";
 import { EmailsGmail } from "./emails-gmail";
+import { ErsterTagNachtragen } from "./erster-tag-nachtragen";
 import { Erinnerungen } from "./erinnerungen";
 import { ErsteSchritte } from "./erste-schritte";
 import { Expose } from "./expose";
@@ -75,6 +76,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Erinnerungen,
   Kontoabgleich,
   SchreibenAnMieter,
+  ErsterTagNachtragen,
 ];
 
 /** Beim ersten Aufruf geöffnet (ohne Anker in der Adresse). */

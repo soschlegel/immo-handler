@@ -5,9 +5,7 @@
 
 import { z } from "zod";
 import { formatiereDatum } from "@/lib/datum";
-import { leseEuro } from "@/lib/geld";
-import { kontoBeginn } from "@/lib/mietkonto/forderungen";
-import { monatsErster } from "@/lib/mietkonto/stufen";
+import { kontoStartFuerSpeichern } from "@/lib/mietkonto/konto-ab";
 import { VerbotenFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -17,7 +15,7 @@ import { db } from "@/server/db";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { ladeMvImBestand, MV_UNBEKANNT } from "@/server/mietkonto/mv";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
-import { datumOpt } from "./schemata";
+import { datumOpt, saldoOpt } from "./schemata";
 
 export const MELDUNG_NUR_MENSCH = "Die Freigabe für Mieter setzt nur ein Mensch in der Web-Oberfläche.";
 
@@ -25,29 +23,8 @@ export const kontoAbSchema = z.object({
   /** leer = ab Mietbeginn (alles zählt) */
   kontoAb: datumOpt(),
   /** positiv = Rückstand zu Beginn, negativ = Guthaben; leer = 0 */
-  anfangssaldo: z
-    .string()
-    .trim()
-    .max(30)
-    .nullish()
-    .transform((s, ctx) => {
-      if (!s) return 0;
-      const negativ = /^[-−]/.test(s);
-      const cent = leseEuro(s.replace(/^[-−+]\s*/, ""));
-      if (cent === null) {
-        ctx.addIssue({ code: "custom", message: "Bitte einen Betrag wie 120 oder −50,00 angeben." });
-        return z.NEVER;
-      }
-      return negativ ? -cent : cent;
-    }),
+  anfangssaldo: saldoOpt(),
 });
-
-/** Monatserster des Kontobeginns, nie vor dem Monat des Mietbeginns. */
-function normalisiereKontoAb(mv: { beginn: Date }, kontoAb: Date | null): Date | null {
-  if (!kontoAb) return null;
-  const ab = kontoBeginn({ beginn: mv.beginn, kontoAb });
-  return ab.getTime() <= monatsErster(mv.beginn).getTime() ? null : ab;
-}
 
 /**
  * Was sich am Saldo ändert, wenn das Konto ab dem Datum geführt wird (für die Rückfrage). Ändert nichts.
@@ -58,8 +35,7 @@ export async function vorschauKontoAb(akteur: Akteur, mietverhaeltnisId: string,
   const d = pruefe(kontoAbSchema, eingabe);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
   const mv = await ladeMvImBestand(db, mietverhaeltnisId);
-  const kontoAb = normalisiereKontoAb(mv, d.kontoAb);
-  const anfangssaldoCent = kontoAb ? d.anfangssaldo : 0;
+  const { kontoAb, anfangssaldoCent } = kontoStartFuerSpeichern(mv.beginn, d.kontoAb, d.anfangssaldo);
   const [vorher, nachher] = await Promise.all([
     ladeMietkonten([mietverhaeltnisId]).then((m) => m.get(mietverhaeltnisId)!),
     ladeMietkonten([mietverhaeltnisId], { abweichend: { kontoAb, anfangssaldoCent } }).then((m) => m.get(mietverhaeltnisId)!),
@@ -82,8 +58,7 @@ export async function setzeKontoAb(akteur: Akteur, mietverhaeltnisId: string, ba
   const vorher = (await ladeMietkonten([mietverhaeltnisId])).get(mietverhaeltnisId);
   return db.$transaction(async (tx) => {
     const mv = await ladeMvImBestand(tx, mietverhaeltnisId);
-    const kontoAb = normalisiereKontoAb(mv, d.kontoAb);
-    const anfang = kontoAb ? d.anfangssaldo : 0;
+    const { kontoAb, anfangssaldoCent: anfang } = kontoStartFuerSpeichern(mv.beginn, d.kontoAb, d.anfangssaldo);
     const { count } = await tx.mietverhaeltnis.updateMany({
       where: { id: mietverhaeltnisId, version },
       data: { kontoAb, kontoAnfangssaldoCent: anfang, version: { increment: 1 } },

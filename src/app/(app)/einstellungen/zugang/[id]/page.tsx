@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ZugangFormular } from "@/components/einstellungen/zugang-formular";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -31,6 +32,27 @@ export default async function ZugriffSeite({ params }: PageProps<"/einstellungen
         titel={z.email}
         beschreibung={`${istRolle(z.rolle) ? ROLLEN_BEZEICHNUNG[z.rolle] : z.rolle} · ${z.zusammenfassung}`}
       />
+      {/* Paket „einstieg2“: fehlt die Zuordnung, sagt die Seite, was fehlt und was die Person sonst sieht */}
+      {z.eingeschraenkt && z.eigentuemer.length === 0 && z.freigaben.length === 0 && (
+        <div className="mb-6 rounded-xl border border-warnung/30 bg-warnung-weich px-4 py-3 text-sm" data-zugriff-ohne-zuordnung>
+          <p className="font-medium">Diese Person sieht derzeit nichts und kann kein Wohnobjekt anlegen.</p>
+          <p className="mt-1">
+            Wählen Sie unten einen Eigentümer, für den sie handelt (dann gehören ihre neuen Wohnobjekte ihm), oder geben Sie
+            einzelne Wohnobjekte frei. Bis dahin zeigt ihr die App auf jeder Seite, dass ein Administrator das hier einrichten
+            muss.
+            {eigentuemer.length === 0 && (
+              <>
+                {" "}
+                Es gibt noch keinen Eigentümer –{" "}
+                <Link href="/eigentuemer" className="font-medium text-akzent underline-offset-4 hover:underline">
+                  Eigentümer anlegen
+                </Link>
+                .
+              </>
+            )}
+          </p>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Karte>
           <KarteKopf titel="Zugriff" beschreibung="Änderungen gelten ab der nächsten Anfrage der Person, auch für ihre API-Keys." />

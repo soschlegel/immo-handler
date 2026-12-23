@@ -6,6 +6,8 @@ import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
 import { abrechnungFelder, abrechnungTitel, ART_OPTIONEN, mvText, STATUS_OPTIONEN } from "@/components/abrechnungen/felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { LeereListe } from "@/components/einrichtung/leere-liste";
+import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { cn } from "@/lib/cn";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -108,11 +110,16 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
         <Filter titel="Art" name="art" optionen={ART_OPTIONEN} aktiv={art} andere={status ? { status } : {}} />
         <Filter titel="Status" name="status" optionen={STATUS_OPTIONEN} aktiv={status} andere={art ? { art } : {}} />
       </div>
-      {abrechnungen.length === 0 ? (
-        <LeererZustand
+      {abrechnungen.length === 0 && gefiltert ? (
+        <LeererZustand icon={Receipt} titel="Keine Abrechnung passt zum Filter" />
+      ) : abrechnungen.length === 0 ? (
+        <LeereListe
+          lage={await ladeErsteSchritte(akteur)}
+          voraussetzung="einheit"
           icon={Receipt}
-          titel={gefiltert ? "Keine Abrechnung passt zum Filter" : "Noch keine Abrechnung"}
-          text={gefiltert ? undefined : "Abrechnungen entstehen hier oder an der Einheit im Reiter Abrechnungen."}
+          titel="Noch keine Abrechnung"
+          text="Hierhin gehören das Hausgeld von der Hausverwaltung und die Nebenkostenabrechnungen an die Mieter, nach Jahr. Sie entstehen hier oder an der Einheit im Reiter Abrechnungen."
+          aktion={anlegen}
         />
       ) : (
         <div className="space-y-8">

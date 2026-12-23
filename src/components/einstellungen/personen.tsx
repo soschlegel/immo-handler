@@ -1,6 +1,9 @@
+import { KeyRound } from "lucide-react";
 import Link from "next/link";
 import { aendereRolleAktion, ladeEinAktion, sperreAusAktion } from "@/app/(app)/einstellungen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { EinladenDialog, type EinladenAuswahl } from "@/components/einstellungen/einladen-dialog";
+import { buttonKlassen } from "@/components/ui/button";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
@@ -32,26 +35,20 @@ const ZUGRIFF_FELD: FeldDefinition = {
     { wert: "ja", text: "eingeschränkt (nur eigene und freigegebene Objekte)" },
   ],
   breit: true,
-  hinweis: "Bei „eingeschränkt“ danach unter „Zugriff“ die Eigentümer und Freigaben wählen. Für Administratoren gilt immer „alles“.",
+  hinweis: "Bei „eingeschränkt“ gleich hier oder später unter „Zugriff“ die Eigentümer und Freigaben wählen. Für Administratoren gilt immer „alles“.",
 };
 
-/** Knopf „Person einladen“: Adresse und Rolle freischalten. */
-export function PersonEinladen() {
+/** Knopf „Person einladen“: Adresse, Rolle, Zugriff und (Paket „einstieg2“) bei „eingeschränkt“ gleich die Zuordnung. */
+export function PersonEinladen(auswahl: EinladenAuswahl) {
   return (
-    <FormularDialog
-      knopf="Person einladen"
-      icon="plus"
-      titel="Person einladen"
-      beschreibung="Schaltet eine E-Mail-Adresse frei. Die Person meldet sich danach selbst mit GitHub oder Google an; es wird keine E-Mail verschickt."
-      aktion={ladeEinAktion}
+    <EinladenDialog
+      {...auswahl}
       felder={[
         { name: "email", beschriftung: "E-Mail-Adresse", typ: "email", pflicht: true, breit: true,
           hinweis: "Die beim Anbieter bestätigte Adresse, mit der sich die Person anmeldet." },
         ROLLE_FELD,
         ZUGRIFF_FELD,
       ]}
-      werte={{ rolle: "VIEWER", eingeschraenkt: "nein" }}
-      absenden="Freischalten"
     />
   );
 }
@@ -78,10 +75,9 @@ function Aktionen({ p }: { p: Person }) {
   return (
     <div className="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
       {p.einladungId && (
-        <Link
-          href={`/einstellungen/zugang/${p.einladungId}`}
-          className="inline-flex h-8 items-center rounded-md px-2.5 text-sm font-medium hover:bg-flaeche-2"
-        >
+        // Paket „einstieg2“: als Knopf wie „Rolle ändern“ (Bewertung: der Link war leicht zu übersehen)
+        <Link href={`/einstellungen/zugang/${p.einladungId}`} className={buttonKlassen(p.ohneZuordnung ? "sekundaer" : "geist", "klein")}>
+          <KeyRound aria-hidden />
           Zugriff
         </Link>
       )}
@@ -161,6 +157,7 @@ export function PersonenTabelle({ personen }: { personen: Person[] }) {
                 </span>
                 {p.quelle === "admin-emails" && <Abzeichen>aus ADMIN_EMAILS</Abzeichen>}
                 {p.eingeschraenkt && <Abzeichen ton="warnung">eingeschränkt</Abzeichen>}
+                {p.ohneZuordnung && <Abzeichen ton="warnung">ohne Zuordnung – sieht nichts</Abzeichen>}
               </div>
               {/* Schmal: Knöpfe unter der Person statt in einer eigenen Spalte (mehr Platz für die Adresse). */}
               <div className="mt-2 flex justify-start sm:hidden [&>div]:flex-row [&>div]:items-start">

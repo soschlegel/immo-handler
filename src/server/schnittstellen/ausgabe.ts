@@ -374,6 +374,8 @@ export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute(),
     anschriftNachAuszugStrasse: m.anschriftNachAuszugStrasse ?? null,
     anschriftNachAuszugPlz: m.anschriftNachAuszugPlz ?? null,
     anschriftNachAuszugOrt: m.anschriftNachAuszugOrt ?? null,
+    // Paket „einstieg2“: gespeicherter Startpunkt des Mietkontos (null = ab Mietbeginn) und Anfangsstand
+    ...(m.kontoAb !== undefined ? { kontoAb: tag(m.kontoAb), kontoAnfangssaldoCent: m.kontoAnfangssaldoCent ?? 0 } : {}),
     ...(m.mietkontoFuerMieter !== undefined ? { mietkontoFuerMieter: m.mietkontoFuerMieter } : {}),
     ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon })) } : {}),
     ...(m.kontakte ? { kontakte: m.kontakte.map((k) => kontaktAus(k)) } : {}),

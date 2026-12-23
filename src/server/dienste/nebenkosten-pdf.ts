@@ -3,6 +3,7 @@
 // Abrechnung abgelegt (Kategorie ABRECHNUNG, Rolle ANSCHREIBEN, nicht für Mieter freigegeben – die Freigabe setzt
 // ein Mensch); Datei, Dokument und AuditLog („exportieren“) in einer Transaktion.
 
+import { bankFuerSchreiben } from "@/lib/schreiben/bankverbindung";
 import { z } from "zod";
 import { datumZuEingabe, formatiereDatum, heute, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
@@ -116,7 +117,6 @@ export async function erzeugeNebenkostenPdf(akteur: Akteur, abrechnungId: string
   }
   const datum = d.datum ?? heute();
   const vermieter = (await vermieterDerEinheit(db, stand.wohnung.id)).vermieter;
-  const konto = vermieter.find((v) => v.iban);
   let neue: { ab: Date; betragCent: number; bisherCent: number | null } | null = null;
   if (d.neueVorauszahlung && stand.vorschlagEntfaellt) throw new RegelFehler(stand.vorschlagEntfaellt);
   if (d.neueVorauszahlung) {
@@ -134,7 +134,7 @@ export async function erzeugeNebenkostenPdf(akteur: Akteur, abrechnungId: string
   const schreiben = baueSchreiben({
     empfaenger: empfaenger.anschrift,
     vermieter,
-    bank: konto ? { iban: konto.iban!, kontoinhaber: konto.kontoinhaber, bank: konto.bank } : null,
+    bank: bankFuerSchreiben(vermieter),
     mieter: stand.mietverhaeltnis?.mieter ?? [],
     mietsache,
     zeitraum: stand.kostenzeitraum,

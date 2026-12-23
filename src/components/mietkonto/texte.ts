@@ -43,3 +43,12 @@ export function saldoAnzeige(k: { saldoCent: number; rueckstandCent: number; rue
   if (k.nichtFaelligCent >= -k.saldoCent) return { text: `${euroText(-k.saldoCent)} noch nicht fällig`, ton: "neutral" };
   return { text: `offen ${euroText(-k.saldoCent)}`, ton: "warnung" };
 }
+
+/**
+ * Paket „einstieg2“: erklärender Satz zum Startpunkt des Mietkontos („Konto geführt ab“), gleich für Verwaltung und
+ * Mieterbereich. Leer ohne Startpunkt (dann zählt alles ab Mietbeginn).
+ */
+export function kontoAbSatz(kontoAb: Date | null): string {
+  if (!kontoAb) return "";
+  return `Das Mietkonto wird hier ab dem ${formatiereDatum(kontoAb)} geführt; Monate davor gelten als ausgeglichen und erscheinen nicht.`;
+}
