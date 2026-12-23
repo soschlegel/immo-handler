@@ -5,6 +5,7 @@ import { vertragsOrtText } from "@/components/vertraege/felder";
 import { VertragsAbzeichen, type VertragZeile } from "@/components/vertraege/vertrags-liste";
 import { formatiereDatum } from "@/lib/datum";
 import { AufgabenAbzeichen, type AufgabeZeile } from "./aufgaben-liste";
+import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 const LINK = "text-sm font-medium text-akzent underline-offset-4 hover:underline";
 
@@ -39,7 +40,7 @@ export function AufgabenVertraegeKarten({
             {aufgaben.eintraege.map((a) => (
               <li key={a.id}>
                 <Link
-                  href={a.wohnungId ? `/wohnungen/${a.wohnungId}?reiter=aufgaben` : `/wohnobjekte/${a.wohnobjektId}`}
+                  href={a.wohnungId ? einheitAbschnittHref(a.wohnungId, "aufgaben") : `/wohnobjekte/${a.wohnobjektId}`}
                   className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-flaeche-2/50"
                 >
                   <span className="min-w-0">

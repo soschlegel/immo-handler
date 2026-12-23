@@ -55,7 +55,8 @@ export const AppInstallieren: HilfeAbschnitt = {
         ).
         <strong> Verwerfen</strong> entfernt einen Eintrag. Den Eingang sieht nur, wer die Dateien geteilt hat; Einträge,
         die 30 Tage liegen bleiben, werden automatisch entfernt. Höchstens 50 Einträge können offen sein. Die
-        Seitenleiste zeigt den Eingang immer, mit der Zahl der offenen Einträge, sobald etwas darin liegt.
+        Seitenleiste zeigt den Eingang als Reiter unter <strong>Post</strong>, mit der Zahl der offenen Einträge am
+        Menüpunkt und am Reiter, sobald etwas darin liegt.
       </p>
       <p>
         Waren Sie beim Teilen nicht angemeldet, führt die App zur Anmeldung – das Geteilte ist dann verloren. Bitte

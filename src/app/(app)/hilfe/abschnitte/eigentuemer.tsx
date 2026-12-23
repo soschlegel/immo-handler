@@ -11,7 +11,7 @@ export const Eigentuemer: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Unter <strong>Eigentümer</strong> (Navigation, Bestand) stehen die Personen oder Gesellschaften, denen Objekte
+        Unter <strong>Kontakte › Eigentümer</strong> (Navigation, Bestand) stehen die Personen oder Gesellschaften, denen Objekte
         gehören – auch Dritte, etwa Angehörige, deren Immobilien Sie mitverwalten. Erfasst werden Name oder Firma,
         Anschrift, vertreten durch, E-Mail, Telefon, Bankverbindung, optional die Steuer-ID bzw. Steuernummer und eine
         Notiz. Die Steuer-ID wird verschlüsselt gespeichert und nur Administratoren auf der Seite des Eigentümers

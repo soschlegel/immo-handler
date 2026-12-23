@@ -32,7 +32,7 @@ function ZaehlerAnlegen({ wohnungId, onAngelegt }: { wohnungId: string; onAngele
   }
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-rand bg-flaeche p-4">
-      <p className="font-medium">Neuer Zähler in dieser Wohnung</p>
+      <p className="font-medium">Neuer Zähler in dieser Einheit</p>
       {fehler && <Meldung>{fehler.meldung}</Meldung>}
       <GrossesFeld id={`${id}-art`} beschriftung="Art" fehler={fehler?.felder.art}>
         <select id={`${id}-art`} value={art} onChange={(e) => setArt(e.target.value)} className={cn(FELD_KLASSEN, GROSS)}>
@@ -153,11 +153,11 @@ export function SchrittZaehler({
             </div>
           );
         })}
-        {zaehler.length === 0 && <p className="text-sm text-gedaempft">Für diese Wohnung ist noch kein Zähler angelegt.</p>}
+        {zaehler.length === 0 && <p className="text-sm text-gedaempft">Für diese Einheit ist noch kein Zähler angelegt.</p>}
         <ZaehlerAnlegen wohnungId={wohnungId} onAngelegt={onZaehlerAngelegt} />
         <label className="flex min-h-12 items-center gap-3 rounded-xl border border-rand bg-flaeche px-4 text-base">
           <input type="checkbox" className="size-5 accent-akzent" checked={keineZaehler} onChange={(e) => setKeineZaehler(e.target.checked)} />
-          Keine Zähler in dieser Wohnung
+          Keine Zähler in dieser Einheit
         </label>
       </div>
     </div>

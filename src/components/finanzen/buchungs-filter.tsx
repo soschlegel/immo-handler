@@ -4,6 +4,7 @@ import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { KandidatenFeld } from "@/components/ui/kandidaten-umschalter";
 import { Karte } from "@/components/ui/karte";
+import { ALLE_JAHRE, jahrAuswahlWert } from "@/lib/buchungs-jahr";
 import { cn } from "@/lib/cn";
 import { ART_BEZEICHNUNG, BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
@@ -26,6 +27,7 @@ export function BuchungsFilter({
   basis,
   eigentuemer,
   kandidaten = false,
+  standardJahr = "",
 }: {
   werte: FilterWerte;
   jahre: number[];
@@ -35,19 +37,26 @@ export function BuchungsFilter({
   eigentuemer?: string;
   /** Umschalter „auch Kaufkandidaten“ bleibt beim Filtern erhalten */
   kandidaten?: boolean;
+  /** Vorgabe des Jahresfilters (laufendes Jahr, Paket „navigation“); zählt nicht als gesetzter Filter */
+  standardJahr?: string;
 }) {
-  const gefiltert = Object.values(werte).some(Boolean);
+  const gesetzt = Object.entries(werte).filter(([k, v]) => (k === "jahr" ? v !== standardJahr : Boolean(v)));
+  const gefiltert = gesetzt.length > 0;
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   return (
     <Karte className="mb-4 p-4">
-    <FilterKlappe aktiv={Object.values(werte).filter(Boolean).length}>
+    <FilterKlappe aktiv={gesetzt.length}>
       <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-6 lg:items-end">
         <input type="hidden" name="reiter" value="buchungen" />
         {eigentuemer && <input type="hidden" name="eigentuemer" value={eigentuemer} />}
         <KandidatenFeld aktiv={kandidaten} />
         <label className={feld}>
           Jahr
-          <Auswahl name="jahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} leer="alle" defaultValue={werte.jahr} />
+          <Auswahl
+            name="jahr"
+            optionen={[{ wert: ALLE_JAHRE, text: "alle Jahre" }, ...[...new Set([...(standardJahr ? [Number(standardJahr)] : []), ...jahre])].sort((a, b) => b - a).map((j) => ({ wert: String(j), text: String(j) }))]}
+            defaultValue={jahrAuswahlWert(werte.jahr)}
+          />
         </label>
         <label className={cn(feld, "col-span-2 lg:col-span-1")}>
           Ort

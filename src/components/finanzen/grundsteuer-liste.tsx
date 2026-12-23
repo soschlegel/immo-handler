@@ -41,7 +41,7 @@ export function GrundsteuerListe({
       <TabellenKopf>
         <tr>
           <KopfZelle className="w-20">Jahr</KopfZelle>
-          {mitWohnung && <KopfZelle>Wohnung</KopfZelle>}
+          {mitWohnung && <KopfZelle>Einheit</KopfZelle>}
           <KopfZelle className="hidden sm:table-cell">Aktenzeichen</KopfZelle>
           <KopfZelle rechts>Betrag</KopfZelle>
           {(schreiben || loeschen) && (

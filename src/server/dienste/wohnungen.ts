@@ -102,7 +102,7 @@ export async function holeWohnung(akteur: Akteur, id: string) {
   const w = await db.wohnung.findUnique({
     where: { id },
     include: {
-      wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true, weg: true } },
+      wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true, weg: true, status: true } },
       mietverhaeltnisse: {
         orderBy: { beginn: "desc" },
         include: { mieter: { orderBy: { erstelltAm: "asc" } } },

@@ -80,7 +80,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
   const buchungsAuswahl = { ...buchungsOptionen(auswahl), belege: [] };
   const orte: AuswahlOption[] = [
     ...o.objekte.map((x) => ({ wert: `wohnobjekt:${x.id}`, text: `Wohnobjekt · ${x.name}` })),
-    ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Wohnung · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
+    ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Einheit · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
     ...o.mvs.map((x) => ({ wert: `mietverhaeltnis:${x.id}`, text: `Mietverhältnis · ${x.wohnung.bezeichnung} – ${mvText(x)}` })),
     ...o.abrechnungen.map((x) => ({ wert: `abrechnung:${x.id}`, text: `Abrechnung · ${abrechnungTitel(x)} – ${x.wohnung.bezeichnung}` })),
   ];

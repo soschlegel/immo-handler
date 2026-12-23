@@ -11,7 +11,7 @@ export const Belege: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Unter <strong>Belege</strong> (bei „Geld“) sehen Sie für ein Jahr alles beisammen, was für die Steuererklärung
+        Unter <strong>Steuer › Jahresmappe</strong> sehen Sie für ein Jahr alles beisammen, was für die Steuererklärung
         oder den Steuerberater zählt: <strong>Buchungen</strong>, <strong>Rechnungen</strong>,{" "}
         <strong>Abrechnungen</strong> (mit ihren Dokumenten), <strong>Bescheide und Korrespondenz</strong> und{" "}
         <strong>Sonstiges</strong> wie Kauf- oder Mietverträge. Wählen Sie das Jahr und den Bereich: alle Objekte, ein

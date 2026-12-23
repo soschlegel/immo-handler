@@ -12,7 +12,7 @@ export const BestandErfassen: HilfeAbschnitt = {
     <>
       <ol className="list-decimal space-y-2 pl-5">
         <li>
-          Unter <strong>Hausverwaltungen</strong> die Hausverwaltung mit Ansprechpartner und Kontaktdaten
+          Unter <strong>Kontakte › Hausverwaltungen</strong> die Hausverwaltung mit Ansprechpartner und Kontaktdaten
           anlegen.
         </li>
         <li>
@@ -26,8 +26,8 @@ export const BestandErfassen: HilfeAbschnitt = {
         </li>
         <li>
           Auf der Seite des Wohnobjekts mit <strong>Einheit anlegen</strong> jede eigene Wohnung, jedes Haus und jeden
-          Stellplatz erfassen. Kaufdatum, Kaufpreis, Notar und Grundbuch stehen auf der Einheit im Reiter{" "}
-          <strong>Kauf</strong>.
+          Stellplatz erfassen. Kaufdatum, Kaufpreis, Notar und Grundbuch stehen auf der Einheit im{" "}
+          <strong>Überblick</strong> (bei Kaufkandidaten und mit Kaufrechnung im Reiter <strong>Kauf</strong>).
         </li>
         <li>
           Im Reiter <strong>Vermietung</strong> der Einheit (bei leerer Einheit auch im Überblick mit <strong>Jetzt vermieten</strong>) jedes Mietverhältnis mit Beginn, Miete

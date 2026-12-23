@@ -52,7 +52,7 @@ export const Abrechnungsteile: HilfeAbschnitt = {
         Programm nicht; den Prozentsatz entnehmen Sie der Heizkostenabrechnung.
       </p>
       <p>
-        <strong>Grundsteuer:</strong> Ist für die Wohnung unter Finanzen die
+        <strong>Grundsteuer:</strong> Ist für die Einheit unter Buchungen › Grundsteuer die
         Grundsteuer des Abrechnungsjahres erfasst, bietet eine
         Nebenkostenabrechnung sie als Posten an („Grundsteuer JJJJ: … – als
         Posten übernehmen“). Übernommen wird erst nach einer Rückfrage mit dem

@@ -27,7 +27,7 @@ export const ABRECHNUNG_ART_TEXT: Record<string, string> = {
 };
 
 export const HINWEIS_STEUER_REPORT =
-  "Beträge vollständig, nicht anteilig gekürzt. Die steuerliche Rechnung (Selbstnutzung taggenau, Buchungen am Objekt) zeigt der Steuer-Report unter Finanzen.";
+  "Beträge vollständig, nicht anteilig gekürzt. Die steuerliche Rechnung (Selbstnutzung taggenau, Buchungen am Objekt) zeigt der Steuer-Report unter Steuer.";
 
 export const GERECHNET_TITEL = "Steuerlich gerechnet (ohne Beleg)";
 

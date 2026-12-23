@@ -28,7 +28,7 @@ export function HochladenDialog() {
         offen={offen}
         onSchliessen={() => setOffen(false)}
         titel="Dateien in den Eingang legen"
-        beschreibung="Später einem Wohnobjekt, einer Wohnung, einem Mietverhältnis oder einer Abrechnung zuordnen."
+        beschreibung="Später einem Wohnobjekt, einer Einheit, einem Mietverhältnis oder einer Abrechnung zuordnen."
         className="max-w-lg"
       >
         <form

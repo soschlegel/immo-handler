@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState, type ReactNode } from "react";
 import {
   entferneUebergabeFotoAktion,
@@ -17,7 +17,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Meldung } from "@/components/ui/meldung";
 import { cn } from "@/lib/cn";
 import { leseDatum } from "@/lib/datum";
-import { fehltZumAbschluss } from "@/lib/uebergabe";
+import { AUFNAHME_SCHRITTE, fehltZumAbschluss, schluesselMitVorgabe, schrittAusAdresse } from "@/lib/uebergabe";
 import { leseStand, standZuEingabe } from "@/lib/zaehler";
 import { GROSS, GrosseEingabe, GrosserText, GrossesFeld, SchrittTitel } from "./aufnahme-teile";
 import { PapierAngaben, PapierUmschalter, type PapierWerte } from "./schritt-papier";
@@ -40,7 +40,15 @@ type Fehler = { meldung: string; feldFehler: Record<string, string> } | null;
 export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zusammenfassung: ReactNode }) {
   const id = useId();
   const router = useRouter();
-  const [schritt, setSchritt] = useState(0);
+  // Paket „navigation“: Der Schritt steht in der Adresse (`?schritt=`), Neuladen bleibt im Schritt.
+  const suche = useSearchParams();
+  const [schritt, setSchrittRoh] = useState(() => schrittAusAdresse(suche.get("schritt")));
+  const setSchritt = (s: number) => {
+    setSchrittRoh(s);
+    const url = new URL(window.location.href);
+    url.searchParams.set("schritt", AUFNAHME_SCHRITTE[s]);
+    window.history.replaceState(null, "", url);
+  };
   const [datum, setDatum] = useState(daten.datum);
   const [anwesende, setAnwesende] = useState(daten.anwesende);
   const [bemerkungen, setBemerkungen] = useState(daten.bemerkungen);
@@ -49,7 +57,8 @@ export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zus
     Object.fromEntries(daten.zaehlerangaben.map((a) => [a.zaehlerId, { stand: standZuEingabe(a.stand), notiz: a.notiz ?? "" }])),
   );
   const [keineZaehler, setKeineZaehler] = useState(daten.keineZaehler);
-  const [schluessel, setSchluessel] = useState<SchluesselZeile[]>(daten.schluessel.map((s) => ({ ...s, notiz: s.notiz ?? "" })));
+  // Die üblichen Schlüsselarten bleiben auch nach dem Neuladen sichtbar (gespeichert werden nur Arten mit Anzahl > 0).
+  const [schluessel, setSchluessel] = useState<SchluesselZeile[]>(schluesselMitVorgabe(daten.schluessel).map((s) => ({ ...s, notiz: s.notiz ?? "" })));
   const [raeume, setRaeume] = useState<RaumZeile[]>(daten.raeume.map((r, i) => ({ ...r, beschreibung: r.beschreibung ?? "", herkunft: i })));
   const [fotos, setFotos] = useState<AufnahmeFoto[]>(daten.fotos);
   const [unterschriften, setUnterschriften] = useState(daten.unterschriften);
@@ -304,7 +313,14 @@ export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zus
         </div>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex gap-3 border-t border-rand bg-grund/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+      {/* Beim Unterschreiben steht die Leiste nicht fest unten, damit sie das Unterschriftsfeld nicht überdeckt. */}
+      <div
+        className={cn(
+          "z-10 -mx-4 mt-6 flex gap-3 border-t border-rand bg-grund/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border",
+          !letzter && "sticky bottom-0",
+        )}
+        data-testid="aufnahme-leiste"
+      >
         <Button variante="sekundaer" className={cn(GROSS, "flex-1")} disabled={schritt === 0 || laeuft} onClick={() => gehe(schritt - 1)}>
           <ChevronLeft aria-hidden /> Zurück
         </Button>

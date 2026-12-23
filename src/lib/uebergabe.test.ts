@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { anzahlMaengel, fehltZumAbschluss, raumVorschlag, raumZuordnung, schluesselVorschlag } from "./uebergabe";
+import {
+  anzahlMaengel,
+  AUFNAHME_SCHRITTE,
+  fehltZumAbschluss,
+  MAX_SCHLUESSEL,
+  raumVorschlag,
+  raumZuordnung,
+  schluesselMitVorgabe,
+  schluesselVorschlag,
+  schrittAusAdresse,
+} from "./uebergabe";
 
 describe("Vorschläge", () => {
   it("Räume aus der Zimmerzahl", () => {
@@ -70,5 +80,40 @@ describe("Räume umordnen", () => {
     const { neu, entfallen } = raumZuordnung(2, [1, 1, 7, -1]);
     expect([...neu.entries()]).toEqual([[1, 0]]);
     expect(entfallen).toEqual([0]);
+  });
+});
+
+describe("Aufnahme am Handy (Paket „navigation“)", () => {
+  it("zeigt die üblichen Schlüsselarten auch nach dem Neuladen, mit gespeicherter Anzahl", () => {
+    // gespeichert werden nur Arten mit Anzahl > 0
+    const s = schluesselMitVorgabe([
+      { art: "Wohnungstür", anzahl: 2, notiz: "Sicherheitsschloss" },
+      { art: "Fahrradraum", anzahl: 1, notiz: null },
+    ]);
+    expect(s.map((x) => [x.art, x.anzahl])).toEqual([
+      ["Haustür", 0],
+      ["Wohnungstür", 2],
+      ["Briefkasten", 0],
+      ["Keller", 0],
+      ["Garage / Stellplatz", 0],
+      ["Fahrradraum", 1],
+    ]);
+    expect(s[1].notiz).toBe("Sicherheitsschloss");
+    expect(schluesselMitVorgabe([])).toEqual(schluesselVorschlag());
+  });
+
+  it("bleibt bei vielen eigenen Arten in der Höchstzahl und behält alle gespeicherten", () => {
+    const eigene = Array.from({ length: MAX_SCHLUESSEL - 1 }, (_, i) => ({ art: `Tür ${i}`, anzahl: 1, notiz: null }));
+    const s = schluesselMitVorgabe(eigene);
+    expect(s).toHaveLength(MAX_SCHLUESSEL);
+    expect(eigene.every((e) => s.includes(e))).toBe(true);
+  });
+
+  it("liest den Schritt aus der Adresse", () => {
+    expect(AUFNAHME_SCHRITTE).toHaveLength(6);
+    expect(schrittAusAdresse("unterschriften")).toBe(5);
+    expect(schrittAusAdresse("schluessel")).toBe(2);
+    expect(schrittAusAdresse(null)).toBe(0);
+    expect(schrittAusAdresse("unsinn")).toBe(0);
   });
 });

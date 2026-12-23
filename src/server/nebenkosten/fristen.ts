@@ -11,7 +11,7 @@ import { db } from "@/server/db";
 export interface GeladeneFrist extends OffeneFrist {
   mietverhaeltnisId: string;
   mieter: string[];
-  wohnung: { id: string; bezeichnung: string; wohnobjekt: string };
+  wohnung: { id: string; bezeichnung: string; wohnobjekt: string; wohnobjektId: string };
 }
 
 export async function ladeOffeneFristen(sicht: Sicht, stichtag: Date): Promise<GeladeneFrist[]> {
@@ -30,7 +30,7 @@ export async function ladeOffeneFristen(sicht: Sicht, stichtag: Date): Promise<G
       mietstufen: { select: { gueltigAb: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true } },
       mietkontoAnpassungen: { select: { monat: true, nebenkostenVorauszahlungCent: true } },
       mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
-      wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } } },
+      wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
       abrechnungen: { where: { art: "NEBENKOSTEN", jahr }, select: { id: true, jahr: true, status: true, zeitraumVon: true, zeitraumBis: true, grundlage: { select: { zeitraumVon: true, zeitraumBis: true } } }, orderBy: { id: "asc" } },
     },
     orderBy: [{ beginn: "asc" }, { id: "asc" }],
@@ -43,7 +43,7 @@ export async function ladeOffeneFristen(sicht: Sicht, stichtag: Date): Promise<G
       ...f,
       mietverhaeltnisId: mv.id,
       mieter: mv.mieter.map((m) => m.name),
-      wohnung: { id: mv.wohnung.id, bezeichnung: mv.wohnung.bezeichnung, wohnobjekt: mv.wohnung.wohnobjekt.name },
+      wohnung: { id: mv.wohnung.id, bezeichnung: mv.wohnung.bezeichnung, wohnobjekt: mv.wohnung.wohnobjekt.name, wohnobjektId: mv.wohnung.wohnobjekt.id },
     });
   }
   return aus;

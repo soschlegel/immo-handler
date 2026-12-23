@@ -267,7 +267,7 @@ export function KautionBereich({
                       was="Kautionsbewegung"
                       nurIcon
                       knopf="Bewegung löschen"
-                      text={b.buchungId ? "Die dazu angelegte Buchung bleibt stehen; löschen Sie sie bei Bedarf unter Finanzen." : undefined}
+                      text={b.buchungId ? "Die dazu angelegte Buchung bleibt stehen; löschen Sie sie bei Bedarf unter Buchungen." : undefined}
                     />
                   )}
                 </span>

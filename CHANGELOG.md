@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (navigation)
+
+### Geändert
+
+- **Menü mit zehn Punkten** statt achtzehn (Entscheidung des Eigentümers): Übersicht; Bestand: Objekte (Reiter Wohnobjekte | Einheiten), Mieter, Kontakte (Hausverwaltungen | Eigentümer); Geld: Buchungen (Buchungen | Darlehen | Grundsteuer | Kontoabgleich), Abrechnungen (Alle | Nebenkosten | Hausgeld), Steuer (Steuer-Report | Jahresmappe); Vorgänge: Aufgaben (Aufgaben | Verträge), Post (Postfach | Eingang); Kauf: Kaufkandidaten; Suche oben, Einstellungen · Hilfe unten. Alle Adressen bleiben; eine Reiterleiste über der Seite wechselt zwischen ihnen, der Menüpunkt ist auch auf Unterseiten aktiv. Der Eingang (ab Bearbeiter) zeigt seinen Zähler am Menüpunkt „Post“ und am Reiter. Abweichend von der Skizze: Darlehen und Grundsteuer sind eigene Reiter unter Buchungen (es gab sie schon als Reiter der Finanzen), „Belege“ ist die Jahresmappe und steht nur unter Steuer, Abrechnungen hat zusätzlich „Alle“ (die Liste trennte Nebenkosten und Hausgeld bisher nur per Filter).
+- **Einheit mit fünf Reitern** statt zehn: Überblick (mit Aufgaben), Vermietung (mit Übergaben), Geld (mit Abrechnungen), Zähler & Dokumente (mit E-Mails), Exposé; „Kauf“ nur bei Kaufkandidaten und bei gekauften Einheiten mit Kaufrechnung, sonst stehen die Kaufdaten im Überblick. Frühere Adressen (`?reiter=zaehler`, `aufgaben`, `abrechnungen`, `emails`, `kauf`) leiten einmal auf den neuen Reiter mit Sprung zum Abschnitt.
+- **Übersicht:** offene Nebenkostenabrechnungen gebündelt – eine Zeile je Wohnobjekt mit Anzahl, aufklappbar; der Knopf heißt „Erstellen“ ohne und „Weiter“ mit Entwurf (eine Regel, `src/lib/fristen-buendel.ts`, auch am Mietverhältnis).
+- **Buchungen starten im laufenden Jahr** statt „alle Jahre“; „alle Jahre“ bleibt wählbar, Links mit anderem Filter (z. B. „Alle … unter Buchungen“ von der Einheit) zeigen weiter alle Jahre.
+- **Am Mietverhältnis ein Knopf** für die Nebenkostenabrechnung („erstellen“ bzw. „… weiter“ zum Entwurf); von Hand anlegen geht an der Einheit im Reiter „Geld“ und unter Abrechnungen.
+- Begriffe: in Listen, Feldern und Ortsauswahl „Einheit“ statt „Wohnung“ (Adressen, Datenmodell, API- und MCP-Namen bleiben); bei Mietern kein Filter Bestand/Kandidaten/Verworfen mehr (alte Adressen mit `?objektstatus=` gelten weiter).
+
+### Behoben
+
+- **Menü bei geringer Höhe:** Vorher überdeckte die Leiste „Weitere Einträge“ Menüpunkte (bei 900 px Höhe z. B. „Verträge“); jetzt gibt es sie nicht mehr, und die zehn Punkte passen bei 1280×720 ohne Scrollen.
+- **Übergabe am Handy:** Vorher überdeckte die feste Leiste „Zurück / Abschließen“ das Unterschriftsfeld, die üblichen Schlüsselarten waren nach dem Neuladen verschwunden und Neuladen führte auf Schritt 1; jetzt steht die Leiste im Schritt „Unterschriften“ unter den Feldern, die Schlüsselarten bleiben (Anzahl 0 wird weiter nicht gespeichert) und der Schritt steht in der Adresse (`?schritt=`).
+- **Handy-Menü:** Die Glocke lag im aufgeklappten Menü über dem Schließen-Knopf (das Ausblenden am Link griff nicht); jetzt ist sie dort ausgeblendet wie vorgesehen.
+
 ## 0.2.62 – 23.12.2026
 
 ### Behoben

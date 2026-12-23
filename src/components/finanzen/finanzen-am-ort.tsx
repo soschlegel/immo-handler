@@ -121,7 +121,7 @@ export async function FinanzenAmOrt({
   const alleLink =
     buchungen.gesamt > buchungen.eintraege.length ? (
       <Link href={`/finanzen?reiter=buchungen&ort=${ortWert}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-        Alle {buchungen.gesamt} unter Finanzen
+        Alle {buchungen.gesamt} unter Buchungen
       </Link>
     ) : null;
 

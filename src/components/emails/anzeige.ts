@@ -1,6 +1,7 @@
 // Anzeige-Helfer für E-Mails (ohne Abhängigkeit zum Server).
 
 import { abrechnungTitel } from "@/components/abrechnungen/felder";
+import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 export const ZEITPUNKT = new Intl.DateTimeFormat("de-DE", {
   timeZone: "Europe/Berlin",
@@ -31,7 +32,7 @@ export function emailOrt(e: OrtAngaben): { text: string; href: string; schluesse
   if (e.wohnung) {
     return {
       text: `${e.wohnung.wohnobjekt.name} · ${e.wohnung.bezeichnung}`,
-      href: `/wohnungen/${e.wohnung.id}?reiter=emails`,
+      href: einheitAbschnittHref(e.wohnung.id, "emails"),
       schluessel: `wohnung:${e.wohnung.id}`,
     };
   }

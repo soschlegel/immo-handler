@@ -73,7 +73,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
         beschreibung="Kosten des ganzen Hauses je Jahr; daraus entstehen die Nebenkostenabrechnungen aller Mieter. Heizkosten eines Hauses verteilt die App nicht selbst (Messdienst)."
         aktionen={anlegen}
       />
-      {objekt.weg && <Meldung ton="hinweis" className="mb-4">Dieses Wohnobjekt hat eine WEG; dort ist die Hausgeldabrechnung je Wohnung die Grundlage.</Meldung>}
+      {objekt.weg && <Meldung ton="hinweis" className="mb-4">Dieses Wohnobjekt hat eine WEG; dort ist die Hausgeldabrechnung je Einheit die Grundlage.</Meldung>}
       {liste.length > 0 && (
         <nav aria-label="Jahre" className="mb-4 flex flex-wrap gap-1.5">
           {liste.map((h) => (
