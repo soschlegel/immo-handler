@@ -12,10 +12,20 @@
 // 2. Fest sind alle Angaben, aus denen das Schreiben an den Mieter besteht (`ABRECHNUNG_FELDER`, `fest: true`), und das
 //    Löschen. Frei bleiben Status, Notiz, Versanddatum und Fälligkeit, Dokumente, E-Mails, die Freigabe für Mieter und die
 //    neue Vorauszahlung als Mietstufe (sie ändert das Mietverhältnis, nicht die Abrechnung).
-// 3. Hauskosten (Kopf ohne Notiz, alle Posten, Löschen) sind fest, solange ein Posten einer festen Abrechnung aus ihnen
-//    stammt.
+// 3. Hauskosten (geändert im Paket „sperre3“, Entscheidung des Eigentümers: „neue Posten erlauben“): Stammt ein Posten
+//    einer festen Abrechnung aus ihnen, sind Jahr und Zeitraum fest, und das Löschen der ganzen Hauskosten ist gesperrt.
+//    Je Posten: Fest (Betrag, Schlüssel, Kostenart, beteiligte Einheiten, Herkunft … und Löschen) ist nur ein Posten, aus
+//    dem ein Posten einer festen Abrechnung stammt; seine Reihenfolge ist frei. Neue Posten und Posten, die in keiner
+//    festen Abrechnung stecken, lassen sich anlegen, ändern und löschen. Sie gehen nur noch in Abrechnungen ein, die nicht
+//    fest sind; die feste bleibt, wie sie ist. Verteilt wird weiter über ALLE beteiligten Einheiten (`nebenkosten/haus.ts`
+//    kennt den Status der Abrechnungen nicht): Der Anteil des schon abgerechneten Mieters bleibt beim Vermieter.
+//    Beispiel: EG und OG je 80 m², Abrechnung EG versendet, danach Winterdienst 100,00 € nach Wohnfläche ergänzt → OG
+//    trägt 50,00 €, die 50,00 € des EG trägt der Vermieter; die Abrechnung EG bleibt unverändert („weicht ab“).
 // 4. Weg zum Ändern: „Status ändern“ auf „Entwurf“ (oder „erhalten“). Versandtag und Fälligkeit entfallen, das Ergebnis
 //    steht nicht mehr im Mietkonto, der Mieter sieht die Abrechnung nicht mehr – bis sie wieder versendet ist.
+// 5. Erfasste Grundsteuer (Paket „sperre3“): Jahr und Jahresbetrag einer Einheit sind fest und das Löschen ist gesperrt,
+//    solange ein Posten einer festen Abrechnung aus ihr stammt (`Abrechnungsposten.grundsteuerId`). Frei bleiben
+//    Aktenzeichen und Notiz. Weg wie Regel 4.
 
 import { BINDENDE_STATUS } from "./buchung-sperre";
 
@@ -103,13 +113,71 @@ function aufzaehlung(abrechnungen: readonly FesteAbrechnung[]): string {
   return `${abrechnungen.length} versendete bzw. erledigte Nebenkostenabrechnungen${namen.length > 0 ? ` (für ${namen.join("; ")})` : ""}`;
 }
 
-/** Regel 3: Grund und Weg bei festen Hauskosten. */
-export function hauskostenMeldung(jahr: number, abrechnungen: readonly FesteAbrechnung[]): string {
+const beruht = (abrechnungen: readonly FesteAbrechnung[]) => `${abrechnungen.length > 1 ? "beruhen" : "beruht"} ${aufzaehlung(abrechnungen)}`;
+
+/** Weg nach Regel 4 für Quellen (Hauskosten, Grundsteuer): zurückgesetzt wird an der Abrechnung, nicht hier. */
+function wegDort(was: string, abrechnungen: readonly FesteAbrechnung[]): string {
   const viele = abrechnungen.length > 1;
+  return `Zum ${was} dort zuerst „Status ändern“ auf Entwurf – ${viele ? "die Ergebnisse verschwinden" : "das Ergebnis verschwindet"} dann aus dem Mietkonto, bis ${viele ? "sie wieder versendet sind" : "sie wieder versendet ist"}.`;
+}
+
+/** Regel 3: Grund und Weg für Jahr, Zeitraum und Löschen der ganzen Hauskosten. */
+export function hauskostenMeldung(jahr: number, abrechnungen: readonly FesteAbrechnung[]): string {
   return (
-    `Die Hauskosten ${jahr} stehen fest: Auf ihnen ${viele ? "beruhen" : "beruht"} ${aufzaehlung(abrechnungen)}. ` +
-    `Zum Ändern dort zuerst „Status ändern“ auf Entwurf – ${viele ? "die Ergebnisse verschwinden" : "das Ergebnis verschwindet"} dann aus dem Mietkonto, bis ${viele ? "sie wieder versendet sind" : "sie wieder versendet ist"}.`
+    `Auf den Hauskosten ${jahr} ${beruht(abrechnungen)}: Jahr, Zeitraum und die schon abgerechneten Posten sind fest, und die Hauskosten lassen sich nicht löschen; neue Posten lassen sich ergänzen. ` +
+    wegDort("Ändern", abrechnungen)
   );
+}
+
+/** Regel 3: Grund und Weg für einen einzelnen festen Posten der Hauskosten. */
+export function hauspostenMeldung(bezeichnung: string, abrechnungen: readonly FesteAbrechnung[]): string {
+  return `Der Posten „${bezeichnung}“ steht fest: Auf ihm ${beruht(abrechnungen)}. ${wegDort("Ändern oder Entfernen", abrechnungen)}`;
+}
+
+/** Regel 5: Grund und Weg bei einer festen Grundsteuer. */
+export function grundsteuerMeldung(jahr: number, abrechnungen: readonly FesteAbrechnung[]): string {
+  return `Die Grundsteuer ${jahr} steht fest: Auf ihr ${beruht(abrechnungen)}. ${wegDort("Ändern oder Löschen", abrechnungen)}`;
+}
+
+/** Regel 3: Was ein neuer oder geänderter Posten bewirkt, wenn Abrechnungen des Hauses schon fest sind (keine = null). */
+export function nachtragHinweis(abrechnungen: readonly FesteAbrechnung[]): string | null {
+  if (abrechnungen.length === 0) return null;
+  const viele = abrechnungen.length > 1;
+  const alleNamen = abrechnungen.every((a) => a.fuer);
+  const namen = abrechnungen.map((a) => a.fuer).join("; ");
+  const wer = viele
+    ? `Die Abrechnungen für ${alleNamen ? namen : `${abrechnungen.length} Mieter`} sind schon versendet.`
+    : `Die Abrechnung für ${alleNamen ? namen : "einen Mieter"} ist schon ${zustand(abrechnungen[0].status)}.`;
+  const anteil = alleNamen ? `der Anteil von ${namen}` : viele ? "der Anteil dieser Mieter" : "der Anteil dieses Mieters";
+  return `${wer} Ein neuer oder geänderter Posten wird ${viele ? "ihnen" : "ihr"} nicht mehr zugerechnet; die übrigen Mieter tragen nur ihren eigenen Anteil, ${anteil} bleibt beim Vermieter.`;
+}
+
+/** Ein Posten der Hauskosten im Vergleich; `werte` ohne die Reihenfolge. */
+export interface HauspostenStand {
+  id: string | null;
+  bezeichnung: string;
+  werte: Record<string, unknown>;
+}
+
+const alsText = (w: unknown): string => {
+  if (w instanceof Date) return String(w.getTime());
+  if (Array.isArray(w)) return JSON.stringify([...w].sort());
+  if (w && typeof w === "object") return JSON.stringify(Object.entries(w).sort(([a], [b]) => a.localeCompare(b)));
+  return String(w ?? "");
+};
+
+/** Regel 3: Welche festen Posten (Ids) fehlen in der Eingabe oder ändern sich dort? Neue und freie Posten zählen nicht. */
+export function geaenderteFestePosten(feste: ReadonlySet<string>, alt: readonly HauspostenStand[], neu: readonly HauspostenStand[]): HauspostenStand[] {
+  return alt.filter((a) => {
+    if (!a.id || !feste.has(a.id)) return false;
+    const n = neu.find((x) => x.id === a.id);
+    return !n || Object.keys(n.werte).some((k) => alsText(a.werte[k]) !== alsText(n.werte[k]));
+  });
+}
+
+/** Regel 5: Welche festen Angaben der Grundsteuer ändert die Eingabe (Bezeichnungen, leer = keine)? */
+export function geaenderteGrundsteuerFelder(alt: { jahr: number; betragCent: number }, neu: { jahr: number; betragCent: number }): string[] {
+  return [...(alt.jahr !== neu.jahr ? ["Jahr"] : []), ...(alt.betragCent !== neu.betragCent ? ["Jahresbetrag"] : [])];
 }
 
 /** Regel 1, letzter Satz: Hausgeld-Abrechnung als Grundlage einer festen Abrechnung löschen. */

@@ -10,7 +10,7 @@ import { buchungsSperrenFuer, herkunftHinweiseFuer } from "@/server/dienste/buch
 import { listeDarlehen } from "@/server/dienste/darlehen";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import { finanzOrtFelder, type FinanzOrt } from "@/server/dienste/finanz-ort";
-import { listeGrundsteuer } from "@/server/dienste/grundsteuer";
+import { grundsteuerSperrenFuer, listeGrundsteuer } from "@/server/dienste/grundsteuer";
 import { abschreibungVorgabe, listeAbschreibungen } from "@/server/dienste/abschreibungen";
 import { ohneAbschreibungStand } from "@/server/dienste/ohne-abschreibung";
 import { AbschreibungAnlegen, AbschreibungListe } from "./abschreibung-liste";
@@ -66,9 +66,10 @@ export async function FinanzenAmOrt({
   const optionen = buchungsOptionen(auswahl);
   // Paket „sperre“: gebündelt je Seite, nur wenn geändert oder gelöscht werden darf
   const buchungIds = buchungen.eintraege.map((b) => b.id);
-  const [sperren, hinweise] = await Promise.all([
+  const [sperren, hinweise, grundsteuerSperren] = await Promise.all([
     schreiben || loeschen ? buchungsSperrenFuer(akteur, buchungIds) : {},
     loeschen ? herkunftHinweiseFuer(akteur, buchungIds) : {},
+    schreiben || loeschen ? grundsteuerSperrenFuer(akteur, grundsteuer.map((g) => g.id)) : {},
   ]);
   const ortWert = `${ort.art}:${ort.id}`;
   const leer = darlehen.length === 0 && grundsteuer.length === 0 && buchungen.gesamt === 0 && abschreibungen.length === 0;
@@ -168,7 +169,7 @@ export async function FinanzenAmOrt({
               />
             )}
           </div>
-          <GrundsteuerListe eintraege={grundsteuer} schreiben={schreiben} loeschen={loeschen} />
+          <GrundsteuerListe eintraege={grundsteuer} schreiben={schreiben} loeschen={loeschen} sperren={grundsteuerSperren} />
         </section>
       )}
       {/* Paket „steuer“: Abschreibung (Stammdaten; den Jahresbetrag rechnet die App) */}

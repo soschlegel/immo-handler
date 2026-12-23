@@ -1,7 +1,21 @@
 // Regeln fester Abrechnungen (Paket „sperre2“): Feld × Status × Art, Vergleich, Meldungen mit Grund und Weg.
 
 import { describe, expect, it } from "vitest";
-import { ABRECHNUNG_FELDER, festMeldung, geaenderteFesteFelder, grundlageMeldung, hauskostenMeldung, istFeldFest, istFesteAbrechnung, type AbrechnungFeld } from "./abrechnung-sperre";
+import {
+  ABRECHNUNG_FELDER,
+  festMeldung,
+  geaenderteFesteFelder,
+  geaenderteFestePosten,
+  geaenderteGrundsteuerFelder,
+  grundlageMeldung,
+  grundsteuerMeldung,
+  hauskostenMeldung,
+  hauspostenMeldung,
+  istFeldFest,
+  istFesteAbrechnung,
+  nachtragHinweis,
+  type AbrechnungFeld,
+} from "./abrechnung-sperre";
 import { bindendeAbrechnungBedingung } from "./buchung-sperre";
 
 const STATUS = ["ENTWURF", "ERHALTEN", "VERSENDET", "ERLEDIGT"];
@@ -39,9 +53,55 @@ describe("feste Abrechnung", () => {
     expect(festMeldung("ERLEDIGT", "Löschen")).toMatch(/^Die Abrechnung ist erledigt\. Zum Löschen zuerst/);
     const eine = { jahr: 2025, status: "VERSENDET", fuer: "Erika Muster" };
     expect(hauskostenMeldung(2025, [eine])).toBe(
-      "Die Hauskosten 2025 stehen fest: Auf ihnen beruht die versendete Nebenkostenabrechnung 2025 für Erika Muster. Zum Ändern dort zuerst „Status ändern“ auf Entwurf – das Ergebnis verschwindet dann aus dem Mietkonto, bis sie wieder versendet ist.",
+      "Auf den Hauskosten 2025 beruht die versendete Nebenkostenabrechnung 2025 für Erika Muster: Jahr, Zeitraum und die schon abgerechneten Posten sind fest, und die Hauskosten lassen sich nicht löschen; neue Posten lassen sich ergänzen. Zum Ändern dort zuerst „Status ändern“ auf Entwurf – das Ergebnis verschwindet dann aus dem Mietkonto, bis sie wieder versendet ist.",
     );
-    expect(hauskostenMeldung(2025, [eine, { ...eine, status: "ERLEDIGT", fuer: null }])).toMatch(/Auf ihnen beruhen 2 versendete bzw\. erledigte Nebenkostenabrechnungen \(für Erika Muster\)\./);
+    expect(hauskostenMeldung(2025, [eine, { ...eine, status: "ERLEDIGT", fuer: null }])).toMatch(/^Auf den Hauskosten 2025 beruhen 2 versendete bzw\. erledigte Nebenkostenabrechnungen \(für Erika Muster\): /);
     expect(grundlageMeldung([{ ...eine, fuer: null }])).toBe("Diese Hausgeld-Abrechnung ist die Grundlage für die versendete Nebenkostenabrechnung 2025. Zum Löschen dort zuerst „Status ändern“ auf Entwurf.");
+  });
+});
+
+describe("Quellen einer festen Abrechnung (Paket „sperre3“)", () => {
+  const eva = { jahr: 2025, status: "VERSENDET", fuer: "Eva Erd" };
+  const feste = new Set(["a"]);
+  const werte = { betragCent: 100, umlageschluessel: "WOHNFLAECHE", einheitIds: ["x", "y"], einzelbetraege: null, buchungId: null };
+  const alt = [
+    { id: "a", bezeichnung: "Versicherung", werte },
+    { id: "b", bezeichnung: "Winterdienst", werte },
+  ];
+  const namen = (neu: Parameters<typeof geaenderteFestePosten>[2]) => geaenderteFestePosten(feste, alt, neu).map((p) => p.bezeichnung);
+
+  it("frei: neue Posten, andere Reihenfolge, Ändern und Entfernen nicht abgerechneter Posten, gleiche Einheiten anders sortiert", () => {
+    expect(namen(alt)).toEqual([]);
+    expect(namen([{ id: null, bezeichnung: "Neu", werte }, ...[...alt].reverse()])).toEqual([]);
+    expect(namen([alt[0], { ...alt[1], werte: { ...werte, betragCent: 1 } }])).toEqual([]);
+    expect(namen([alt[0]])).toEqual([]);
+    expect(namen([{ ...alt[0], werte: { ...werte, einheitIds: ["y", "x"], einzelbetraege: undefined } }])).toEqual([]);
+    expect(geaenderteFestePosten(new Set(), alt, [])).toEqual([]);
+  });
+
+  it("fest: Entfernen und jede Änderung eines abgerechneten Postens", () => {
+    expect(namen([alt[1]])).toEqual(["Versicherung"]);
+    expect(namen([{ ...alt[0], id: null }, alt[1]])).toEqual(["Versicherung"]);
+    for (const teil of [{ betragCent: 101 }, { umlageschluessel: "PERSONEN" }, { einheitIds: ["x"] }, { einzelbetraege: { x: 100 } }, { buchungId: "bu" }]) {
+      expect(namen([{ ...alt[0], werte: { ...werte, ...teil } }]), JSON.stringify(teil)).toEqual(["Versicherung"]);
+    }
+  });
+
+  it("Grundsteuer: nur Jahr und Betrag sind fest", () => {
+    expect(geaenderteGrundsteuerFelder({ jahr: 2025, betragCent: 1 }, { jahr: 2025, betragCent: 1 })).toEqual([]);
+    expect(geaenderteGrundsteuerFelder({ jahr: 2025, betragCent: 1 }, { jahr: 2024, betragCent: 2 })).toEqual(["Jahr", "Jahresbetrag"]);
+  });
+
+  it("Meldungen nennen Grund und Weg; der Nachtrag sagt, wer den Anteil trägt", () => {
+    const weg = "zuerst „Status ändern“ auf Entwurf – das Ergebnis verschwindet dann aus dem Mietkonto, bis sie wieder versendet ist.";
+    expect(hauspostenMeldung("Versicherung", [eva])).toBe(`Der Posten „Versicherung“ steht fest: Auf ihm beruht die versendete Nebenkostenabrechnung 2025 für Eva Erd. Zum Ändern oder Entfernen dort ${weg}`);
+    expect(grundsteuerMeldung(2025, [{ ...eva, status: "ERLEDIGT", fuer: null }])).toBe(`Die Grundsteuer 2025 steht fest: Auf ihr beruht die erledigte Nebenkostenabrechnung 2025. Zum Ändern oder Löschen dort ${weg}`);
+    expect(nachtragHinweis([])).toBeNull();
+    expect(nachtragHinweis([eva])).toBe(
+      "Die Abrechnung für Eva Erd ist schon versendet. Ein neuer oder geänderter Posten wird ihr nicht mehr zugerechnet; die übrigen Mieter tragen nur ihren eigenen Anteil, der Anteil von Eva Erd bleibt beim Vermieter.",
+    );
+    expect(nachtragHinweis([{ ...eva, fuer: null }])).toMatch(/^Die Abrechnung für einen Mieter ist schon versendet\..* der Anteil dieses Mieters bleibt beim Vermieter\.$/);
+    expect(nachtragHinweis([eva, { ...eva, fuer: "Otto Ober" }])).toMatch(/^Die Abrechnungen für Eva Erd; Otto Ober sind schon versendet\..* ihnen nicht mehr .*Anteil von Eva Erd; Otto Ober bleibt/);
+    expect(nachtragHinweis([eva, { ...eva, fuer: null }])).toMatch(/^Die Abrechnungen für 2 Mieter .*der Anteil dieser Mieter bleibt/);
   });
 });

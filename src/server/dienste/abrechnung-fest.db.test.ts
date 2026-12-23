@@ -165,7 +165,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre2“: versendete Abrechnung i
     expect(await db.abrechnung.findUniqueOrThrow({ where: { id: nk.id } })).toMatchObject({ grundlageId: null });
   });
 
-  it("Hauskosten: Posten, Zeitraum, Übernahme und Löschen abgelehnt, Notiz frei; im Entwurf wieder frei; „erzeugen“ geht weiter", async () => {
+  it("Hauskosten: abgerechnete Posten, Zeitraum und Löschen abgelehnt, Notiz frei; im Entwurf wieder frei; „erzeugen“ geht weiter", async () => {
     const objekt = await legeWohnobjektAn(editor, { name: "Mehrhaus", strasse: "Weg 3", plz: "12345", ort: "Berlin", weg: "nein" });
     const eg = await legeWohnungAn(editor, objekt.id, { bezeichnung: "EG", wohnflaecheQm: "80" });
     const og = await legeWohnungAn(editor, objekt.id, { bezeichnung: "OG", wohnflaecheQm: "80" });
@@ -191,13 +191,12 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre2“: versendete Abrechnung i
     const a1 = await db.abrechnung.findFirstOrThrow({ where: { mietverhaeltnisId: m1.id } });
     await setze(a1.id, "VERSENDET");
 
-    const GRUND = `Die Hauskosten ${V} stehen fest: Auf ihnen beruht die versendete Nebenkostenabrechnung ${V} für Eva Erd.`;
+    const GRUND = `Auf den Hauskosten ${V} beruht die versendete Nebenkostenabrechnung ${V} für Eva Erd: Jahr, Zeitraum`;
     expect((await holeHauskostenStand(viewer, h.id)).sperre).toMatchObject({ meldung: expect.stringContaining(GRUND), abrechnungen: [{ href: `/abrechnungen/${a1.id}` }] });
     const e = await eingabe();
-    await expect(aendereHauskosten(editor, h.id, await hv(), { ...e, posten: e.posten.slice(0, 1) })).rejects.toThrow(`Nicht mehr änderbar: Posten. ${GRUND}`);
-    await expect(aendereHauskosten(editor, h.id, await hv(), { ...e, posten: e.posten.map((p) => ({ ...p, bezeichnung: `${p.bezeichnung}!` })) })).rejects.toThrow(/Posten\./);
+    await expect(aendereHauskosten(editor, h.id, await hv(), { ...e, posten: e.posten.slice(0, 1) })).rejects.toThrow(`Der Posten „Heizung“ steht fest: Auf ihm beruht die versendete Nebenkostenabrechnung ${V} für Eva Erd.`);
+    await expect(aendereHauskosten(editor, h.id, await hv(), { ...e, posten: e.posten.map((p) => ({ ...p, bezeichnung: `${p.bezeichnung}!` })) })).rejects.toThrow(`Nicht mehr änderbar: Posten „Versicherung“, Posten „Heizung“. ${GRUND}`);
     await expect(aendereHauskosten(editor, h.id, await hv(), { ...e, zeitraumBis: `${V}-11-30` })).rejects.toThrow(/Zeitraum\./);
-    await expect(uebernimmHauskostenBuchungen(editor, h.id, await hv(), { buchungen: [{ id: weitere.id, an: "on" }] })).rejects.toThrow(GRUND);
     await expect(loescheHauskosten(admin, h.id)).rejects.toThrow(GRUND);
     expect(await db.hauskostenposten.count()).toBe(2);
     expect((await aendereHauskosten(editor, h.id, await hv(), { ...e, notiz: "Beleg fehlt" })).notiz).toBe("Beleg fehlt");

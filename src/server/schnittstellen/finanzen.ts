@@ -257,6 +257,7 @@ export const grundsteuer: Art = {
     { name: "wohnung", typ: "id", beschreibung: "Nur Grundsteuer dieser Wohnung (Id)." },
     { name: "jahr", typ: "text", beschreibung: "Nur dieses Jahr, z. B. 2025." },
   ],
+  hinweisSchreiben: "Steckt die Grundsteuer in einer versendeten oder erledigten Nebenkostenabrechnung, sind jahr und betragCent fest (Fehler 422 mit Grund und Weg); aktenzeichen und notiz bleiben änderbar.",
   anlegenFelder: GRUNDSTEUER_ANLEGEN_FELDER,
   aendernFelder: GRUNDSTEUER_FELDER,
   blaettern: true,

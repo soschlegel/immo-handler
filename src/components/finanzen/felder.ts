@@ -160,14 +160,14 @@ export function zinssatzText(z: { toString(): string }): string {
   return Number(z.toString()).toLocaleString("de-DE", { maximumFractionDigits: 3 });
 }
 
-/** Grundsteuer; `wohnungen` nur beim Anlegen ohne feste Wohnung (Seite /finanzen). */
-export function grundsteuerFelder(wohnungen?: AuswahlOption[]): FeldDefinition[] {
+/** Grundsteuer; `wohnungen` nur beim Anlegen ohne feste Wohnung (Seite /finanzen), `fest`: Jahr und Betrag ausgegraut. */
+export function grundsteuerFelder(wohnungen?: AuswahlOption[], fest = false): FeldDefinition[] {
   return [
     ...(wohnungen
       ? [{ name: "wohnungId", beschriftung: "Einheit", typ: "auswahl", optionen: wohnungen, leer: "Bitte wählen", pflicht: true, breit: true } satisfies FeldDefinition]
       : []),
-    { name: "jahr", beschriftung: "Jahr", typ: "zahl", pflicht: true },
-    { name: "betrag", beschriftung: "Jahresbetrag", typ: "euro", pflicht: true },
+    { name: "jahr", beschriftung: "Jahr", typ: "zahl", pflicht: true, gesperrt: fest },
+    { name: "betrag", beschriftung: "Jahresbetrag", typ: "euro", pflicht: true, gesperrt: fest },
     { name: "aktenzeichen", beschriftung: "Aktenzeichen", breit: true },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
   ];

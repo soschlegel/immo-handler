@@ -28,7 +28,7 @@ import { listeDarlehen } from "@/server/dienste/darlehen";
 import { eigentuemerFilter } from "@/server/dienste/eigentum";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
-import { listeGrundsteuer } from "@/server/dienste/grundsteuer";
+import { grundsteuerSperrenFuer, listeGrundsteuer } from "@/server/dienste/grundsteuer";
 import { finanzJahre, ladeSteuerReport } from "@/server/dienste/steuer-report";
 import { legeBuchungAnAktion, legeDarlehenAnAktion, legeGrundsteuerAnAktion } from "./aktionen";
 
@@ -104,9 +104,10 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   ]);
   // Paket „sperre“: gebündelt je Seite, nur wenn geändert oder gelöscht werden darf
   const buchungIds = (buchungen?.eintraege ?? []).map((b) => b.id);
-  const [sperren, hinweise] = await Promise.all([
+  const [sperren, hinweise, grundsteuerSperren] = await Promise.all([
     schreiben || loeschen ? buchungsSperrenFuer(akteur, buchungIds) : {},
     loeschen ? herkunftHinweiseFuer(akteur, buchungIds) : {},
+    schreiben || loeschen ? grundsteuerSperrenFuer(akteur, (grundsteuerAlle ?? []).map((g) => g.id)) : {},
   ]);
   const darlehen = darlehenAlle.filter(zumEigentuemer);
   const grundsteuer = (grundsteuerAlle ?? []).filter(zumEigentuemer);
@@ -189,7 +190,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
           />
         </div>
       )}
-      <GrundsteuerListe eintraege={grundsteuer} schreiben={schreiben} loeschen={loeschen} mitWohnung />
+      <GrundsteuerListe eintraege={grundsteuer} schreiben={schreiben} loeschen={loeschen} mitWohnung sperren={grundsteuerSperren} />
     </div>
   );
 

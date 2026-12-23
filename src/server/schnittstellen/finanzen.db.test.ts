@@ -342,7 +342,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre2“: feste Abrechnung über 
 
     r = await aendere("hauskosten", hk.id, key, { base_version: hk.version, posten: [] });
     expect(r.status).toBe(422);
-    expect((await json(r)).fehler).toMatch(/^Nicht mehr änderbar: Posten\. Die Hauskosten 2025 stehen fest/);
+    expect((await json(r)).fehler).toMatch(/^Der Posten „Versicherung“ steht fest: Auf ihm beruht die versendete Nebenkostenabrechnung 2025[\s\S]*„Status ändern“ auf Entwurf/);
 
     const client = await verbinde(key);
     const m = (await client.callTool({ name: "update_abrechnung", arguments: { id: a.id, base_version: a.version + 1, vorauszahlungenCent: 5 } })) as Inhalt;
@@ -350,7 +350,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre2“: feste Abrechnung über 
     expect(m.content[0].text).toMatch(/Fehler 422[\s\S]*Vorauszahlungen\. Die Abrechnung ist versendet/);
     const h = (await client.callTool({ name: "update_hauskosten", arguments: { id: hk.id, base_version: hk.version, zeitraumBis: "2025-11-30" } })) as Inhalt;
     expect(h.isError).toBe(true);
-    expect(h.content[0].text).toMatch(/Fehler 422[\s\S]*Zeitraum\. Die Hauskosten 2025 stehen fest/);
+    expect(h.content[0].text).toMatch(/Fehler 422[\s\S]*Zeitraum\. Auf den Hauskosten 2025 beruht/);
     const hn = (await client.callTool({ name: "update_hauskosten", arguments: { id: hk.id, base_version: hk.version, notiz: "geprüft" } })) as Inhalt;
     expect(hn.structuredContent?.daten).toMatchObject({ notiz: "geprüft" });
 
@@ -360,6 +360,52 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre2“: feste Abrechnung über 
     expect(r.status).toBe(200);
     r = await aendere("hauskosten", hk.id, key, { base_version: hk.version + 1, posten: [] });
     expect(r.status).toBe(200);
+    await client.close();
+  });
+
+  it("Paket „sperre3“: Hauskosten mit neuem Posten neben dem festen gehen; Grundsteuer fest, Notiz frei, im Entwurf wieder änderbar", async () => {
+    const { wohnungA, objekt, mvA } = await finanzBestand(n.editor.sitzung);
+    await db.wohnobjekt.update({ where: { id: objekt.id }, data: { weg: false } });
+    const { key } = await neuerKey(n.editor, "WRITE");
+    let r = await lege("hauskosten", key, { wohnobjektId: objekt.id, jahr: 2025, posten: [{ kostenart: 13, bezeichnung: "Versicherung", betragCent: 48_000, umlageschluessel: "EINHEITEN" }] });
+    type Haus = { id: string; version: number; hinweise: string[]; posten: Record<string, unknown>[] };
+    const hk = (await json(r)).daten as unknown as Haus;
+    r = await lege("grundsteuer", key, { wohnungId: wohnungA.id, jahr: 2025, betragCent: 36_500 });
+    expect(r.status).toBe(201);
+    const gs = (await json(r)).daten as unknown as { id: string };
+    const a = await db.abrechnung.create({
+      data: { art: "NEBENKOSTEN", jahr: 2025, zeitraumVon: new Date("2025-01-01T00:00:00Z"), zeitraumBis: new Date("2025-12-31T00:00:00Z"), wohnungId: wohnungA.id, mietverhaeltnisId: mvA.id, status: "VERSENDET" },
+    });
+    await db.abrechnungsposten.createMany({
+      data: [
+        { abrechnungId: a.id, bezeichnung: "Versicherung", betragCent: 24_000, umlagefaehig: true, reihenfolge: 0, hauskostenpostenId: hk.posten[0].id as string },
+        { abrechnungId: a.id, bezeichnung: "Grundsteuer", betragCent: 36_500, umlagefaehig: true, reihenfolge: 1, grundsteuerId: gs.id },
+      ],
+    });
+    const alt = { id: hk.posten[0].id, kostenart: 13, bezeichnung: "Versicherung", betragCent: 48_000, umlageschluessel: "EINHEITEN" };
+    const neu = { kostenart: 17, bezeichnung: "Winterdienst", betragCent: 10_000, umlageschluessel: "EINHEITEN" };
+    r = await aendere("hauskosten", hk.id, key, { base_version: 1, posten: [{ ...alt, betragCent: 1 }, neu] });
+    expect(r.status).toBe(422);
+    r = await aendere("hauskosten", hk.id, key, { base_version: 1, posten: [alt, neu] });
+    expect(r.status).toBe(200);
+    const stand = (await json(r)).daten as unknown as Haus;
+    expect(stand.posten.map((p) => [p.bezeichnung, p.fest])).toEqual([["Versicherung", true], ["Winterdienst", false]]);
+    expect(stand.hinweise.some((h) => /schon versendet\. Ein neuer oder geänderter Posten/.test(h))).toBe(true);
+
+    r = await aendere("grundsteuer", gs.id, key, { base_version: 1, betragCent: 40_000 });
+    expect(r.status).toBe(422);
+    expect((await json(r)).fehler).toMatch(/^Nicht mehr änderbar: Jahresbetrag\. Die Grundsteuer 2025 steht fest: Auf ihr beruht die versendete Nebenkostenabrechnung 2025/);
+    const client = await verbinde(key);
+    const h = (await client.callTool({ name: "update_hauskosten", arguments: { id: hk.id, base_version: 2, posten: [neu] } })) as Inhalt;
+    expect(h.content[0].text).toMatch(/Fehler 422[\s\S]*Der Posten „Versicherung“ steht fest/);
+    const g = (await client.callTool({ name: "update_grundsteuer", arguments: { id: gs.id, base_version: 1, jahr: 2024 } })) as Inhalt;
+    expect(g.isError).toBe(true);
+    expect(g.content[0].text).toMatch(/Fehler 422[\s\S]*Nicht mehr änderbar: Jahr\./);
+    const notiz = (await client.callTool({ name: "update_grundsteuer", arguments: { id: gs.id, base_version: 1, notiz: "geprüft", aktenzeichen: "AZ 1" } })) as Inhalt;
+    expect(notiz.structuredContent?.daten).toMatchObject({ notiz: "geprüft", aktenzeichen: "AZ 1", betragCent: 36_500, version: 2 });
+    await client.callTool({ name: "update_abrechnung", arguments: { id: a.id, base_version: 1, status: "ENTWURF" } });
+    const frei = (await client.callTool({ name: "update_grundsteuer", arguments: { id: gs.id, base_version: 2, betragCent: 40_000 } })) as Inhalt;
+    expect(frei.structuredContent?.daten).toMatchObject({ betragCent: 40_000 });
     await client.close();
   });
 

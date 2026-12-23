@@ -12,19 +12,29 @@ import { cn } from "@/lib/cn";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { START, type Aktion, type AktionsErgebnis, type FeldDefinition } from "./typen";
 
-/** Eingabeelement zu einer Felddefinition. `verknuepfung` (id, aria-…) kommt vom Formularfeld. */
-function Eingabe({
-  def,
-  wert,
-  ...verknuepfung
-}: {
+interface EingabeProps {
   def: FeldDefinition;
   wert: string;
   id?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
   required?: boolean;
-}) {
+}
+
+/** Eingabeelement zu einer Felddefinition. `verknuepfung` (id, aria-…) kommt vom Formularfeld. */
+function Eingabe(props: EingabeProps) {
+  if (!props.def.gesperrt) return <EingabeElement {...props} />;
+  // Ausgegraute Felder schickt der Browser nicht mit; der gespeicherte Wert steht deshalb versteckt daneben.
+  return (
+    <>
+      <input type="hidden" name={props.def.name} value={props.wert} />
+      <EingabeElement {...props} />
+    </>
+  );
+}
+
+function EingabeElement({ def, wert, ...rest }: EingabeProps) {
+  const verknuepfung = { ...rest, disabled: def.gesperrt };
   const gemeinsam = { ...verknuepfung, name: def.name, defaultValue: wert, placeholder: def.platzhalter };
   switch (def.typ) {
     case "textbereich":
