@@ -631,7 +631,9 @@ async function ergebnisVon(aufruf: () => Promise<unknown>): Promise<{ ok: true; 
   }
 }
 
-describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht in den Diensten (Datenbank)", () => {
+// Eigenes Zeitlimit: Diese Tests rufen jeden Dienst der App auf und wachsen mit jedem Paket; unter Last reichten die
+// allgemeinen 5 Sekunden nicht mehr (Fehlschlag am 23.12.2026 nur durch das Zeitlimit).
+describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht in den Diensten (Datenbank)", { timeout: 60_000 }, () => {
   const n = mitNutzern();
 
   async function aufbau() {

@@ -112,7 +112,9 @@ type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 const SCHREIBEND =
   /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere|buche|importiere|verknuepfe|uebergehe|nimm)/;
 
-describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", () => {
+// Eigenes Zeitlimit: Diese Tests rufen jeden Dienst der App auf und wachsen mit jedem Paket; unter Last reichten die
+// allgemeinen 5 Sekunden nicht mehr (Fehlschlag am 23.12.2026 nur durch das Zeitlimit).
+describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Datenbank)", { timeout: 60_000 }, () => {
   const n = mitNutzern();
   mitFrischenBegrenzungen();
 
