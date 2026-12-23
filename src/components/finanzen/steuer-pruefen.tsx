@@ -8,6 +8,8 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { setzeRuecklagenplanAktion, setzeVerteilungsRestAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { verteilungsRueckfrageText } from "@/lib/buchung-sperre";
+import { heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { buendleHinweise, pruefenUeberschrift, type HinweisZeile } from "@/lib/steuer/hinweise";
 import type { PruefPunkt } from "@/lib/steuer/pruefen";
@@ -50,14 +52,17 @@ function Aktionen({ p, jahr, schreiben }: { p: PruefPunkt; jahr: number; schreib
     );
   }
   if (p.rest) {
+    // Paket „sperre2“: Das Jahr der Zahlung kann schon erklärt sein – dann nur mit Haken (prüft der Dienst)
+    const abgelaufen = p.rest.zahlJahr < heute().getUTCFullYear();
     return (
       <div className="flex flex-wrap gap-2">
         <FormularDialog
           knopf="Rest in diesem Jahr ansetzen"
           titel={`Rest von ${euroText(p.rest.offenCent)} in ${jahr} ansetzen?`}
-          beschreibung={`Der noch nicht abgezogene Teil der verteilten Instandhaltung zählt dann vollständig in ${jahr}, in späteren Jahren nichts mehr (§ 82b EStDV). Rücknehmen lässt es sich an der Buchung. Überschlag, keine Steuerberatung.`}
+          beschreibung={`Der noch nicht abgezogene Teil der verteilten Instandhaltung zählt dann vollständig in ${jahr}, in späteren Jahren nichts mehr (§ 82b EStDV). Zurücknehmen lässt es sich an der Buchung (Haken „Rest … angesetzt“). Überschlag, keine Steuerberatung.`}
           aktion={setzeVerteilungsRestAktion}
-          felder={[]}
+          felder={abgelaufen ? [{ name: "verteilungBestaetigt", beschriftung: "Rest trotzdem ansetzen", typ: "schalter", breit: true }] : []}
+          vorspann={abgelaufen ? <p className="text-warnung">{verteilungsRueckfrageText(p.rest.zahlJahr, false)}</p> : undefined}
           versteckt={{ id: p.rest.buchungId, baseVersion: String(p.rest.version), jahr: String(jahr) }}
           absenden="Ansetzen"
           rueckmeldung="Angesetzt"

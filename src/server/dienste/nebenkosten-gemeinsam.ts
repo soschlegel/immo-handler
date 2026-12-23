@@ -6,12 +6,12 @@ import { vorauszahlungNach } from "@/lib/nebenkosten/ergebnis";
 import { anteilCent } from "@/lib/nebenkosten/teilen";
 import { RegelFehler } from "@/server/access/fehler";
 import { type Tx } from "@/server/db";
+import { verlangeNichtFest } from "./abrechnung-fest";
 import { pruefeAktualisiert } from "./gemeinsam";
 import { ladeNebenkostenKontext } from "./nebenkosten-kontext";
 import { postenZuDaten, type GeplanterPosten } from "./nebenkosten-plan";
 export const UNBEKANNT = "Diese Abrechnung gibt es nicht.";
 export const MV_UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
-export const MELDUNG_VERSENDET = "Versendete und erledigte Abrechnungen bleiben unverändert. Für Änderungen den Status zurücksetzen.";
 export const MELDUNG_NUR_NEBENKOSTEN = "Das gibt es nur bei Nebenkostenabrechnungen an einen Mieter.";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -20,7 +20,7 @@ export const MELDUNG_NUR_NEBENKOSTEN = "Das gibt es nur bei Nebenkostenabrechnun
 
 export function pruefeBearbeitbar(a: { art: string; status: string; mietverhaeltnisId: string | null }) {
   if (a.art !== "NEBENKOSTEN" || !a.mietverhaeltnisId) throw new RegelFehler(MELDUNG_NUR_NEBENKOSTEN);
-  if (a.status === "VERSENDET" || a.status === "ERLEDIGT") throw new RegelFehler(MELDUNG_VERSENDET);
+  verlangeNichtFest(a);
 }
 
 /** Erhöht die Version der Abrechnung (Konflikt → 409), bevor Posten geändert werden. */

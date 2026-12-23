@@ -27,11 +27,18 @@
 // 3. Was gesperrt ist: Löschen, Zurücknehmen (eine vom Umsatz angelegte Buchung) und Ändern von Art, Kategorie, Betrag,
 //    Datum, Mietverhältnis und „steuerrelevant“ (der Ort ist ohnehin fest). Frei bleiben Beschreibung, Beleg,
 //    § 35a-Kennzeichen mit Lohnanteil (der Posten hat seine eigene Angabe), die Verteilung selbst (Weg zum Entsperren
-//    nach Regel 2) und „Rest ansetzen“.
+//    nach Regel 2) und „Rest ansetzen“ – beide nach Ablauf des ersten Jahres nur mit Bestätigung (Regel 5).
 // 4. Weg zum Entsperren (so gibt es ihn): Regel 1 – an der Abrechnung „Status ändern“ auf „Entwurf“ (oder „erhalten“):
 //    Der Versandtag entfällt, ihr Ergebnis steht nicht mehr im Mietkonto, Posten und Vorauszahlungen sind wieder
-//    bearbeitbar (`setzeAbrechnungsStatus`). Regel 2 – an der Buchung „Steuerlich verteilen“ auf „nicht verteilen“;
-//    ist ein Rest angesetzt, erst diesen im Steuer-Report zurücknehmen.
+//    bearbeitbar (`setzeAbrechnungsStatus`). Regel 2 – an der Buchung „Steuerlich verteilen“ auf „nicht verteilen“
+//    (ein angesetzter Rest entfällt damit).
+// 5. Bestätigung (Paket „sperre2“): Ist das Jahr der Zahlung abgelaufen, verlangt jede Änderung einer bestehenden
+//    Verteilung (aufheben, andere Zahl der Jahre, Rest ansetzen oder zurücknehmen) eine ausdrückliche Bestätigung
+//    (`verteilungBestaetigt`) – das erste Jahr kann schon erklärt sein. Im laufenden Jahr und beim erstmaligen Verteilen
+//    nicht.
+// 6. Hinweis statt Sperre (Paket „sperre2“): Stammt aus der Buchung ein Posten einer Abrechnung, die nicht fest ist, oder
+//    ein Posten der Hauskosten, nennt die Rückfrage beim Löschen ihn; er bleibt mit Betrag stehen und verliert die
+//    Herkunft.
 
 import { jahrVon } from "@/lib/belege/jahr";
 
@@ -116,11 +123,8 @@ export function abrechnungsMeldung(a: Pick<BindendeAbrechnung, "jahr" | "status"
 }
 
 /** Text Regel 2 (Grund und Weg). */
-export function verteilungsMeldung(v: { von: number; bis: number }, restAngesetzt: boolean): string {
-  const weg = restAngesetzt
-    ? "erst den angesetzten Rest im Steuer-Report zurücknehmen und dann die Verteilung aufheben"
-    : "erst die Verteilung aufheben (Buchung bearbeiten, „Steuerlich verteilen“ auf „nicht verteilen“)";
-  return `Diese Buchung ist steuerlich auf ${v.von}–${v.bis} verteilt, ${v.von} ist abgelaufen – ${weg}.`;
+export function verteilungsMeldung(v: { von: number; bis: number }): string {
+  return `Diese Buchung ist steuerlich auf ${v.von}–${v.bis} verteilt, ${v.von} ist abgelaufen – erst die Verteilung aufheben (Buchung bearbeiten, „Steuerlich verteilen“ auf „nicht verteilen“).`;
 }
 
 /** Regeln 1 und 2: die Sperre der Buchung (Abrechnung zuerst) oder null. */
@@ -128,7 +132,7 @@ export function sperreVon(b: SperrBuchung, abrechnungen: readonly BindendeAbrech
   const a = abrechnungsBindung(b, abrechnungen);
   if (a) return { grund: "abrechnung", meldung: abrechnungsMeldung(a), abrechnungId: a.id, href: a.href };
   const v = verteilungsSperre(b, laufendesJahr);
-  if (v) return { grund: "verteilung", meldung: verteilungsMeldung(v, b.restAnsetzenJahr !== null), ...v };
+  if (v) return { grund: "verteilung", meldung: verteilungsMeldung(v), ...v };
   return null;
 }
 
@@ -154,4 +158,34 @@ export function geaenderteGesperrteFelder(alt: GesperrteWerte, neu: GesperrteWer
 export function aenderungsMeldung(felder: readonly string[], s: Sperre): string {
   const liste = felder.length === 1 ? felder[0] : `${felder.slice(0, -1).join(", ")} und ${felder[felder.length - 1]}`;
   return `${liste} ${felder.length === 1 ? "lässt" : "lassen"} sich nicht mehr ändern. ${s.meldung}`;
+}
+
+export type VerteilungsWerte = { verteilungJahre: number | null; restAnsetzenJahr: number | null };
+
+/** Regel 5: Text der Rückfrage, wenn die Änderung der Verteilung eine Bestätigung braucht (sonst null). */
+export function verteilungsRueckfrage(alt: VerteilungsWerte & { datum: Date }, neu: VerteilungsWerte, laufendesJahr: number): string | null {
+  const seit = jahrVon(alt.datum);
+  if (!alt.verteilungJahre || seit >= laufendesJahr) return null;
+  if (alt.verteilungJahre === neu.verteilungJahre && alt.restAnsetzenJahr === neu.restAnsetzenJahr) return null;
+  return verteilungsRueckfrageText(seit, neu.verteilungJahre === null);
+}
+
+/** Regel 5: der Text allein (auch für Dialoge, die nur ändern können, z. B. „Rest ansetzen“ im Steuer-Report). */
+export function verteilungsRueckfrageText(seit: number, aufheben: boolean): string {
+  return `Die Verteilung läuft seit ${seit}. Ist ${seit} schon erklärt? Dann ändert ${aufheben ? "das Aufheben" : "das"} die Zahlen der Folgejahre.`;
+}
+
+/** Regel 6: Herkunft, die beim Löschen verloren geht (`posten` null: außerhalb des Bereichs, dann ohne Bezeichnung). */
+export type VerloreneHerkunft = { art: "abrechnung"; posten: string | null; jahr: number; status: string } | { art: "hauskosten"; posten: string | null; jahr: number };
+
+/** Regel 6: Satz für die Rückfrage beim Löschen (nichts verloren = null). */
+export function herkunftHinweis(liste: readonly VerloreneHerkunft[]): string | null {
+  const teile = liste.map((h) => {
+    const posten = h.posten === null ? "ein Posten" : `der Posten „${h.posten}“`;
+    return h.art === "hauskosten" ? `${posten} der Hauskosten ${h.jahr}` : `${posten} der Nebenkostenabrechnung ${h.jahr} (${h.status === "ERHALTEN" ? "erhalten" : "Entwurf"})`;
+  });
+  if (teile.length === 0) return null;
+  return teile.length === 1
+    ? `Daraus stammt ${teile[0]}; er bleibt mit seinem Betrag stehen und verliert die Herkunft.`
+    : `Daraus stammen ${teile.slice(0, -1).join(", ")} und ${teile[teile.length - 1]}; sie bleiben mit ihrem Betrag stehen und verlieren die Herkunft.`;
 }

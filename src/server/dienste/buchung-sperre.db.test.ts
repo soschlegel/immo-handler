@@ -126,7 +126,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre“: gebundene Buchungen (Dat
     await expect(loescheBuchung(editor, alt.id)).rejects.toThrow(`Diese Buchung ist steuerlich auf ${V}–${V + 2} verteilt, ${V} ist abgelaufen – erst die Verteilung aufheben`);
     await expect(aendereBuchung(editor, alt.id, 1, { ...felder(alt), verteilungJahre: "3", betrag: "2500,00" })).rejects.toThrow(/^Betrag lässt sich nicht mehr ändern/);
     // Weg: Verteilung aufheben (gesperrte Felder unverändert) → danach löschbar
-    await aendereBuchung(editor, alt.id, 1, { ...felder(alt), verteilungJahre: "" });
+    await aendereBuchung(editor, alt.id, 1, { ...felder(alt), verteilungJahre: "", verteilungBestaetigt: "ja" });
     await loescheBuchung(editor, alt.id);
     // laufendes Jahr: Ändern und Löschen gehen
     await aendereBuchung(editor, jetzt.id, 1, { ...felder(jetzt), verteilungJahre: "3", betrag: "2500,00" });

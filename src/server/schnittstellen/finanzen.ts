@@ -100,6 +100,18 @@ export const BUCHUNG_FELDER: Felder = {
     .describe("Nur mit verteilungJahre: Jahr (nach dem Jahr der Zahlung), in dem der noch offene Rest angesetzt wird, z. B. bei Ende der Vermietung."),
 };
 
+/** Paket „sperre2“: nur beim Ändern; Rückfrage wie `bestaetigt` beim Kontoabgleich, wird nicht gespeichert. */
+const BUCHUNG_AENDERN_FELDER: Felder = {
+  ...BUCHUNG_FELDER,
+  verteilungBestaetigt: z
+    .boolean({ error: "Bitte true oder false angeben." })
+    .optional()
+    .describe(
+      "Nur nach Rückfrage beim Nutzer true: Ist das Jahr der Zahlung abgelaufen, verlangt jede Änderung einer bestehenden Verteilung " +
+        "(verteilungJahre, restAnsetzenJahr; auch das Aufheben) diese Bestätigung, sonst 422 – das erste Jahr kann schon erklärt sein.",
+    ),
+};
+
 /** Paket „steuer“: Abschreibungsreihe (die App rechnet den Jahresbetrag; Satz in Basispunkten, 200 = 2 %). */
 export const ABSCHREIBUNG_FELDER: Felder = {
   bezeichnung: text().describe("z. B. „Kauf 2024“ oder „Dachausbau (nachträgliche Herstellungskosten)“."),
@@ -286,7 +298,7 @@ export const buchungen: Art = {
   ],
   blaettern: true,
   anlegenFelder: BUCHUNG_ANLEGEN_FELDER,
-  aendernFelder: BUCHUNG_FELDER,
+  aendernFelder: BUCHUNG_AENDERN_FELDER,
   // Liefert eine Seite (eintraege, gesamt, offset, anzahl, weiter, hinweis), dazu seite, seiten und summen über alle Treffer.
   liste: async (a, f) => {
     const filter = leseBuchungFilter(f);
@@ -302,7 +314,7 @@ export const buchungen: Art = {
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
     verlangeBaseVersion(baseVersion);
-    const daten = pruefeEingabe(BUCHUNG_FELDER, eingabe);
+    const daten = pruefeEingabe(BUCHUNG_AENDERN_FELDER, eingabe);
     const alles = ergaenze(BUCHUNG_FELDER, buchungAus(await holeBuchung(a, id)), daten);
     return buchungAus(await mitAussenNamen(() => aendereBuchung(a, id, baseVersion, zuDienst(alles))));
   },

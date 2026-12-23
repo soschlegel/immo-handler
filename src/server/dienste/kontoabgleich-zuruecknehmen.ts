@@ -41,7 +41,7 @@ import { db, type Tx } from "@/server/db";
 import { zieleFuer } from "@/server/kontoabgleich/anzeige";
 import { mitAufteilBefund } from "@/server/kontoabgleich/aufteilen";
 import { mitBefund, pruefeSchonGebucht } from "@/server/kontoabgleich/buchen";
-import { ladeBuchungsSperren, SPERR_AUSWAHL } from "./buchung-sperre";
+import { ladeBuchungsSperren, sperreAbrechnungenZuBuchungen, SPERR_AUSWAHL, vermerkeHerkunftsverlust } from "./buchung-sperre";
 import { loescheKautionsbewegungInTx } from "./kaution";
 import { pruefe } from "./gemeinsam";
 
@@ -263,6 +263,7 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string, eingabe
     const { count } = await tx.kontoumsatz.updateMany({ where: { id, status: u.status, erledigtAm: u.erledigtAm }, data: { status: "OFFEN", automatisch: false, erledigtAm: null } });
     if (count !== 1) throw new RegelFehler("Dieser Umsatz wurde inzwischen geändert bzw. schon zurückgenommen. Bitte neu laden.");
     // Stand der Buchungen in derselben Transaktion erneut prüfen (gleichzeitige Änderung)
+    const abrechnungen = await sperreAbrechnungenZuBuchungen(tx, p.loeschen.map((b) => b.id));
     const jetzt = await buchungsGruende(tx, akteur, p.loeschen.map((b) => b.id));
     if (jetzt.sperren.size > 0) throw new RegelFehler("Eine Buchung ist inzwischen gesperrt (Abrechnung versendet bzw. Verteilung). Bitte neu laden.");
     if (e.bestaetigt !== true && [...jetzt.gruende.values()].some((g) => g.length > 0)) throw new RegelFehler("Eine Buchung wurde inzwischen geändert. Bitte neu laden.");
@@ -278,6 +279,7 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string, eingabe
         ...herkunft,
       });
     }
+    await vermerkeHerkunftsverlust(tx, abrechnungen);
     const gesetzt = typeof v?.ziel.restschuld === "object" ? v.ziel.restschuld : null;
     if (p.restschuld?.art === "zuruecksetzen" && v?.ziel.darlehenId && gesetzt) {
       // nur, wenn der Stand in dieser Transaktion noch der von diesem Umsatz gesetzte ist

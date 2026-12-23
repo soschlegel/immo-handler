@@ -19,6 +19,7 @@ import {
 import { GrundsteuerHinweis } from "@/components/abrechnungen/grundsteuer-hinweis";
 import { KiVorschlagKarte } from "@/components/abrechnungen/ki-vorschlag-karte";
 import { PostenTabelle } from "@/components/abrechnungen/posten-tabelle";
+import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -26,8 +27,11 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Klapptext } from "@/components/ui/klapptext";
+import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { vorauszahlungenVorschlag } from "@/lib/abrechnung";
+import { festMeldung, grundlageMeldung, istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { formatiereDatum } from "@/lib/datum";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -38,7 +42,7 @@ import { kiVorschlaegeFuerAbrechnung } from "@/server/dienste/abrechnung-ki";
 import { abrechnungsAuswahl, holeAbrechnung } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { kiVerfuegbar as kiVerfuegbarPruefen } from "@/server/ki/aufruf";
-import { aendereAbrechnungAktion, loescheAbrechnungAktion, setzeStatusAktion, setzeVersandAktion } from "../aktionen";
+import { aendereAbrechnungAktion, loescheAbrechnungAktion, setzeAbrechnungsNotizAktion, setzeStatusAktion, setzeVersandAktion } from "../aktionen";
 import { datumZuEingabe, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
@@ -59,11 +63,24 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
   ]);
   const versteckt = { id: a.id, baseVersion: String(a.version) };
   const status = STATUS[a.status];
-  const versandt = a.art === "NEBENKOSTEN" && (a.status === "VERSENDET" || a.status === "ERLEDIGT");
+  // Paket „sperre2“: versendet bzw. erledigt = fest (Regeln in `src/lib/abrechnung-sperre.ts`)
+  const fest = istFesteAbrechnung(a);
+  const gesperrt = fest ? festMeldung(a.status) : undefined;
+  const darauf = a.abgeleitete.filter(istFesteAbrechnung).map((x) => ({ jahr: x.jahr, status: x.status, fuer: null }));
+  const loeschSperre = fest ? festMeldung(a.status, "Löschen") : darauf.length > 0 ? grundlageMeldung(darauf) : null;
   const mieter = a.mietverhaeltnis?.mieter.map((m) => m.name).join(", ");
 
   let bearbeiten = null;
-  if (schreiben) {
+  if (schreiben && gesperrt) {
+    bearbeiten = (
+      <GesperrtKnopf
+        knopf="Bearbeiten"
+        titel="Abrechnung lässt sich nicht bearbeiten"
+        meldung={gesperrt}
+        zusatz="Notiz, Versanddatum, Fälligkeit, Dokumente und deren Freigabe für den Mieter bleiben bearbeitbar."
+      />
+    );
+  } else if (schreiben) {
     const auswahl = await abrechnungsAuswahl(akteur, a.wohnung.id);
     const vorschlagVorauszahlungen = a.mietverhaeltnis
       ? vorauszahlungenVorschlag(a.mietverhaeltnis, { von: a.zeitraumVon, bis: a.zeitraumBis })
@@ -122,17 +139,28 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
               <FormularDialog
                 knopf="Status ändern"
                 titel="Status ändern"
+                beschreibung={
+                  fest
+                    ? "Auf „Entwurf“ oder „Erhalten“ ist die Abrechnung wieder bearbeitbar. Versanddatum und Fälligkeit entfallen, ihr Ergebnis steht nicht mehr im Mietkonto und der Mieter sieht sie nicht mehr – bis sie wieder versendet ist."
+                    : undefined
+                }
                 aktion={setzeStatusAktion}
                 felder={[{ name: "status", beschriftung: "Status", typ: "auswahl", optionen: STATUS_OPTIONEN, breit: true }]}
                 werte={{ status: a.status }}
                 versteckt={versteckt}
               />
             )}
-            {rechte.verwalten && <LoeschenDialog aktion={loescheAbrechnungAktion} id={a.id} was="Abrechnung" sperre />}
+            {rechte.verwalten && loeschSperre && <GesperrtKnopf knopf="Löschen" variante="geist" titel="Abrechnung lässt sich nicht löschen" meldung={loeschSperre} />}
+            {rechte.verwalten && !loeschSperre && <LoeschenDialog aktion={loescheAbrechnungAktion} id={a.id} was="Abrechnung" sperre />}
           </>
         }
       />
 
+      {schreiben && gesperrt && (
+        <Meldung ton="hinweis" className="mb-4">
+          {gesperrt}
+        </Meldung>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Ohne self-start: die Karte wird so hoch wie „Beträge“ daneben, statt eine Lücke zu lassen. */}
         <Karte>
@@ -204,7 +232,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                       },
                     ]
                   : []),
-                ...(versandt
+                ...(fest
                   ? [
                       {
                         titel: "Versendet am",
@@ -237,14 +265,35 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                       },
                     ]
                   : []),
-                { titel: "Notiz", wert: a.notiz, aufklappbar: true },
+                fest && schreiben
+                  ? {
+                      titel: "Notiz",
+                      breit: true,
+                      wert: (
+                        <div className="flex items-start gap-2">
+                          {a.notiz ? <Klapptext text={a.notiz} zeilenumbrueche /> : "–"}
+                          <FormularDialog
+                            knopf="Notiz ändern"
+                            nurIcon
+                            icon="stift"
+                            knopfVariante="geist"
+                            titel="Notiz ändern"
+                            aktion={setzeAbrechnungsNotizAktion}
+                            felder={[{ name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true }]}
+                            werte={{ notiz: a.notiz ?? "" }}
+                            versteckt={versteckt}
+                          />
+                        </div>
+                      ),
+                    }
+                  : { titel: "Notiz", wert: a.notiz, aufklappbar: true },
               ]}
             />
           </KarteInhalt>
         </Karte>
         <BetraegeKarte
           a={a}
-          schreiben={schreiben}
+          schreiben={schreiben && !fest}
           grundlageCo2={
             a.grundlage && hatCo2(a.grundlage) ? { titel: `Hausgeld ${a.grundlage.jahr}`, ...a.grundlage } : null
           }
@@ -257,6 +306,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           {grundsteuer?.aktion && (
             <div className="mb-3">
               <GrundsteuerHinweis
+                gesperrt={gesperrt}
                 versteckt={versteckt}
                 daten={{
                   jahr: grundsteuer.jahr,
@@ -275,7 +325,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
             <LeererZustand
               icon={ListOrdered}
               titel="Noch keine Posten"
-              text={schreiben ? "Posten über „Bearbeiten“ erfassen oder aus einem KI-Vorschlag übernehmen." : undefined}
+              text={schreiben && !fest ? "Posten über „Bearbeiten“ erfassen oder aus einem KI-Vorschlag übernehmen." : undefined}
               className="py-8"
             />
           ) : (
@@ -298,6 +348,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           offeneDokumente={offeneDokumente}
           versteckt={versteckt}
           schreiben={schreiben}
+          gesperrt={gesperrt}
           kiVerfuegbar={kiVerfuegbar}
         />
       </div>

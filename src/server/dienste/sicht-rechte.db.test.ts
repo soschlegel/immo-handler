@@ -76,6 +76,7 @@ import * as nebenkostenVorauszahlung from "./nebenkosten-vorauszahlung";
 import * as mietkonto from "./mietkonto";
 import * as mietkontoSchreiben from "./mietkonto-schreiben";
 import * as mietkontoAltbestand from "./mietkonto-altbestand";
+import * as abrechnungFest from "./abrechnung-fest";
 import * as abrechnungVersand from "./abrechnung-versand";
 import * as mietkontoZuordnen from "./mietkonto-zuordnen";
 import * as mieterZugang from "./mieter-zugang";
@@ -240,6 +241,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["setzeKontoAb", (a) => mietkontoAltbestand.setzeKontoAb(a, f.mv2.id, 1, { kontoAb: "2024-06-01" })],
     ["setzeMietkontoFuerMieter", (a) => mietkontoAltbestand.setzeMietkontoFuerMieter(a, f.mv2.id, 1, true)],
     ["setzeAbrechnungsVersand", (a) => abrechnungVersand.setzeAbrechnungsVersand(a, f.nebenkosten.id, 1, { versendetAm: "2025-01-01" })],
+    ["setzeAbrechnungsNotiz", (a) => abrechnungFest.setzeAbrechnungsNotiz(a, f.nebenkosten.id, 1, { notiz: "x" })],
     // Paket „nebenkosten“
     ["erstelleNebenkostenabrechnung", (a) => nebenkosten.erstelleNebenkostenabrechnung(a, f.mv2.id, { jahr: "2023" })],
     ["holeNebenkostenStand", (a) => nebenkostenStand.holeNebenkostenStand(a, f.nebenkosten.id)],
@@ -607,6 +609,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeBuchungen", (a) => buchungen.listeBuchungen(a)],
     // Paket „sperre“: Sperren nur für Buchungen im Bereich (die fremde verteilte Buchung ist für ADMIN gesperrt)
     ["buchungsSperrenFuer", (a) => buchungSperre.buchungsSperrenFuer(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
+    ["herkunftHinweiseFuer", (a) => buchungSperre.herkunftHinweiseFuer(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
     ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
     ["finanzAuswahl (fremder Ort: leer)", (a) => finanzAuswahl.finanzAuswahl(a, { art: "wohnung", id: b.fremd.w2.id })],
     ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
@@ -830,6 +833,14 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "auslesevorschlaege.ts:legeKiVorschlagAn": "Transaktionshilfe der geprüften KI-Anstöße (Bereich prüfen die Aufrufer)",
   "dokument-ablage.ts:sperreDatei": "Transaktionshilfe",
   "buchung-sperre.ts:ladeBuchungsSperren": "Ladehilfe (ohne eigene Prüfung) von loescheBuchung, aendereBuchungInTx, dem Zurücknehmen und buchungsSperrenFuer (alle geprüft)",
+  "buchung-sperre.ts:sperreAbrechnungenZuBuchungen": "Transaktionshilfe (Zeilensperren) von loescheBuchung, aendereBuchungInTx und dem Zurücknehmen (alle geprüft)",
+  "buchung-sperre.ts:vermerkeHerkunftsverlust": "Transaktionshilfe von loescheBuchung und dem Zurücknehmen (geprüft)",
+  "abrechnung-fest.ts:verlangeNichtFest": "reine Prüfung des Status in geprüften Diensten",
+  "abrechnung-fest.ts:aendereFesteInTx": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
+  "abrechnung-fest.ts:verlangeAbrechnungLoeschbar": "läuft in der Transaktion von loescheAbrechnung (bereits geprüft)",
+  "abrechnung-fest.ts:ladeHauskostenSperre": "Ladehilfe von holeHauskostenStand und den schreibenden Hauskosten-Diensten (alle geprüft)",
+  "abrechnung-fest.ts:sperreUndPruefeHauskosten": "Transaktionshilfe der schreibenden Hauskosten-Dienste (alle geprüft)",
+  "abrechnungs-posten.ts:postenGeaendert": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
   "buchungen.ts:legeBuchungAnInTx": "Transaktionshilfe von legeBuchungAn und dem Paket „beleg“ (geprüft)",
   "buchungen.ts:aendereBuchungInTx": "Transaktionshilfe von aendereBuchung und aendereBuchungMitBeleg (geprüft)",
   "eingang.ts:verlangeEingang": "die Rechteprüfung des Eingangs selbst (ohne Ort; über die Eingangs-Dienste oben geprüft)",

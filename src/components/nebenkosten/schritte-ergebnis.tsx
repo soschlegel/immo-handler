@@ -3,20 +3,22 @@
 import Link from "next/link";
 import { setzeStatusAktion } from "@/app/(app)/abrechnungen/aktionen";
 import { erzeugeNebenkostenPdfAktion, setzeVorauszahlungenAktion, uebernimmNeueVorauszahlungAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
+import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
 import { Meldung } from "@/components/ui/meldung";
+import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { VORAUSZAHLUNG_GRUNDLAGE_TEXT, VORAUSZAHLUNG_GRUNDLAGEN, type VorauszahlungGrundlage } from "@/lib/nebenkosten/ergebnis";
 import type { NebenkostenStand } from "@/server/dienste/nebenkosten";
 
-type Props = { s: NebenkostenStand; schreiben: boolean; dokumente: { id: string; titel: string }[] };
+type Props = { s: NebenkostenStand; schreiben: boolean; /** Grund und Weg an einer versendeten Abrechnung (Paket „sperre2“) */ gesperrt?: string; dokumente: { id: string; titel: string }[] };
 const versteckt = (s: NebenkostenStand) => ({ id: s.abrechnung.id, baseVersion: String(s.abrechnung.version) });
-const gesperrt = (s: NebenkostenStand) => s.abrechnung.status === "VERSENDET" || s.abrechnung.status === "ERLEDIGT";
+const istFest = (s: NebenkostenStand) => istFesteAbrechnung({ art: "NEBENKOSTEN", status: s.abrechnung.status });
 
-export function SchrittVorauszahlungen({ s, schreiben }: Omit<Props, "dokumente">) {
+export function SchrittVorauszahlungen({ s, schreiben, gesperrt }: Omit<Props, "dokumente">) {
   const v = s.vorauszahlung;
   const a = s.abrechnung;
   return (
@@ -36,7 +38,12 @@ export function SchrittVorauszahlungen({ s, schreiben }: Omit<Props, "dokumente"
         />
         <Wert name="Personen" wert={s.personen ?? "nicht angegeben"} />
       </Gruppe>
-      {schreiben && !gesperrt(s) && (
+      {gesperrt && (
+        <div>
+          <GesperrtKnopf knopf="Vorauszahlungen wählen" titel="Vorauszahlungen lassen sich nicht ändern" meldung={gesperrt} />
+        </div>
+      )}
+      {schreiben && !istFest(s) && (
         <div>
           <FormularDialog
             knopf="Vorauszahlungen wählen"
@@ -151,7 +158,7 @@ export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
             versteckt={versteckt(s)}
             absenden="PDF erzeugen"
           />
-          {!gesperrt(s) && (
+          {!istFest(s) && (
             <FormularDialog
               knopf="Als versendet markieren"
               titel="Abrechnung versendet?"

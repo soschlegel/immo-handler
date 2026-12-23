@@ -45,15 +45,13 @@ export function angabenAus(p: Angaben, alt: AngabenAlt | null) {
 }
 
 /**
- * Gleicht die Posten per Id ab (Entwurf Abschnitt 5, wie Mieter): vorhandene aktualisieren, neue anlegen,
- * entfernte löschen. Die Herkunft (`dokumentId`) bleibt, wenn die Eingabe keine nennt; eine genannte Herkunft
- * muss ein Dokument dieser Abrechnung sein.
+ * Plan des Abgleichs (schreibt nichts): je Eingabe-Posten die neuen Daten und ob sich etwas ändert, dazu die entfernten.
+ * `inhaltGeaendert` lässt die Reihenfolge-Nummer außen vor (ältere Posten sind nicht lückenlos nummeriert); feste
+ * Abrechnungen vergleichen damit (Paket „sperre2“).
  */
-export async function gleichePostenAb(tx: Tx, abrechnungId: string, eingabe: AbrechnungDaten["posten"]) {
-  const [vorhandene, dokumente] = await Promise.all([
-    tx.abrechnungsposten.findMany({ where: { abrechnungId } }),
-    tx.dokument.findMany({ where: { abrechnungId }, select: { id: true } }),
-  ]);
+async function planePosten(tx: Tx, abrechnungId: string, eingabe: AbrechnungDaten["posten"]) {
+  const vorhandene = await tx.abrechnungsposten.findMany({ where: { abrechnungId }, orderBy: [{ reihenfolge: "asc" }, { erstelltAm: "asc" }] });
+  const dokumente = await tx.dokument.findMany({ where: { abrechnungId }, select: { id: true } });
   const nachId = new Map(vorhandene.map((p) => [p.id, p]));
   const eigeneDokumente = new Set(dokumente.map((d) => d.id));
   const behalten = new Set<string>();
@@ -73,31 +71,44 @@ export async function gleichePostenAb(tx: Tx, abrechnungId: string, eingabe: Abr
     const alt = p.id ? nachId.get(p.id)! : null;
     const steuerermaessigung = p.steuerermaessigung === undefined ? (alt?.steuerermaessigung ?? null) : p.steuerermaessigung;
     const lohn = p.lohnanteil === undefined ? (alt?.lohnanteilCent ?? null) : p.lohnanteil;
-    return {
-      id: p.id,
-      daten: {
-        bezeichnung: p.bezeichnung,
-        betragCent: p.betrag!,
-        umlagefaehig: p.umlagefaehig,
-        schluessel: p.schluessel,
-        reihenfolge: i,
-        dokumentId,
-        steuerermaessigung,
-        lohnanteilCent: steuerermaessigung ? lohn : null,
-        ...angabenAus(p, alt),
-      },
+    const daten = {
+      bezeichnung: p.bezeichnung,
+      betragCent: p.betrag!,
+      umlagefaehig: p.umlagefaehig,
+      schluessel: p.schluessel,
+      reihenfolge: i,
+      dokumentId,
+      steuerermaessigung,
+      lohnanteilCent: steuerermaessigung ? lohn : null,
+      ...angabenAus(p, alt),
     };
+    const anders = (k: keyof typeof daten) => String(alt?.[k] ?? "") !== String(daten[k] ?? "");
+    const felder = Object.keys(daten) as (keyof typeof daten)[];
+    return { id: p.id, daten, geaendert: felder.some(anders), inhaltGeaendert: felder.some((k) => k !== "reihenfolge" && anders(k)) };
   });
+  return { vorhandene, behalten, plan };
+}
 
+/** Paket „sperre2“: Ändert die Eingabe die gespeicherten Posten (Inhalt, Anzahl oder Reihenfolge)? */
+export async function postenGeaendert(tx: Tx, abrechnungId: string, eingabe: AbrechnungDaten["posten"]): Promise<boolean> {
+  const { vorhandene, plan } = await planePosten(tx, abrechnungId, eingabe);
+  return plan.length !== vorhandene.length || plan.some((p, i) => p.id !== vorhandene[i].id || p.inhaltGeaendert);
+}
+
+/**
+ * Gleicht die Posten per Id ab (Entwurf Abschnitt 5, wie Mieter): vorhandene aktualisieren, neue anlegen,
+ * entfernte löschen. Die Herkunft (`dokumentId`) bleibt, wenn die Eingabe keine nennt; eine genannte Herkunft
+ * muss ein Dokument dieser Abrechnung sein.
+ */
+export async function gleichePostenAb(tx: Tx, abrechnungId: string, eingabe: AbrechnungDaten["posten"]) {
+  const { vorhandene, behalten, plan } = await planePosten(tx, abrechnungId, eingabe);
   const entfernt = vorhandene.filter((p) => !behalten.has(p.id)).map((p) => p.id);
   if (entfernt.length > 0) await tx.abrechnungsposten.deleteMany({ where: { id: { in: entfernt } } });
-  for (const { id, daten } of plan) {
+  for (const { id, daten, geaendert } of plan) {
     if (!id) {
       await tx.abrechnungsposten.create({ data: { ...daten, abrechnungId } });
       continue;
     }
-    const alt = nachId.get(id)!;
-    const geaendert = (Object.keys(daten) as (keyof typeof daten)[]).some((k) => String(alt[k] ?? "") !== String(daten[k] ?? ""));
     if (geaendert) await tx.abrechnungsposten.update({ where: { id }, data: { ...daten, version: { increment: 1 } } });
   }
   return { anzahl: plan.length, entfernt: entfernt.length };

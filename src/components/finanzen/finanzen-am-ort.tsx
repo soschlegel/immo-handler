@@ -6,7 +6,7 @@ import { heute as heuteBerechnen } from "@/lib/datum";
 import type { Akteur } from "@/server/access/regeln";
 import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { listeBuchungen } from "@/server/dienste/buchungen";
-import { buchungsSperrenFuer } from "@/server/dienste/buchung-sperre";
+import { buchungsSperrenFuer, herkunftHinweiseFuer } from "@/server/dienste/buchung-sperre";
 import { listeDarlehen } from "@/server/dienste/darlehen";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import { finanzOrtFelder, type FinanzOrt } from "@/server/dienste/finanz-ort";
@@ -64,8 +64,12 @@ export async function FinanzenAmOrt({
     ohneAbschreibungStand(akteur, ort),
   ]);
   const optionen = buchungsOptionen(auswahl);
-  // Paket „sperre“: gebündelt je Seite, nur wenn gelöscht werden darf
-  const sperren = loeschen ? await buchungsSperrenFuer(akteur, buchungen.eintraege.map((b) => b.id)) : {};
+  // Paket „sperre“: gebündelt je Seite, nur wenn geändert oder gelöscht werden darf
+  const buchungIds = buchungen.eintraege.map((b) => b.id);
+  const [sperren, hinweise] = await Promise.all([
+    schreiben || loeschen ? buchungsSperrenFuer(akteur, buchungIds) : {},
+    loeschen ? herkunftHinweiseFuer(akteur, buchungIds) : {},
+  ]);
   const ortWert = `${ort.art}:${ort.id}`;
   const leer = darlehen.length === 0 && grundsteuer.length === 0 && buchungen.gesamt === 0 && abschreibungen.length === 0;
   const afaAnlegen = schreiben ? (
@@ -195,7 +199,7 @@ export async function FinanzenAmOrt({
           </div>
         </div>
         {buchungen.gesamt > 0 && <SummenLeiste summen={buchungen.summen} className="mb-3" />}
-        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} />
+        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} />
       </section>
     </div>
   );

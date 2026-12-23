@@ -9,6 +9,8 @@ import {
   verteilungsSperre,
   type BindendeAbrechnung,
   type SperrBuchung,
+  herkunftHinweis,
+  verteilungsRueckfrage,
 } from "./buchung-sperre";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -82,13 +84,13 @@ describe("Regel 2: steuerlich verteilt, erstes Jahr abgelaufen", () => {
     expect(sperreVon(buchung({ datum: d("2020-01-01") }), [], 2026)).toBeNull();
   });
 
-  it("Meldung mit Zeitraum und Weg; mit angesetztem Rest endet er im Jahr des Rests und der Weg nennt ihn", () => {
+  it("Meldung mit Zeitraum und Weg; mit angesetztem Rest endet er im Jahr des Rests, der Weg ist derselbe", () => {
     expect(sperreVon(verteilt("2025-05-10", 3), [], 2026)?.meldung).toBe(
       "Diese Buchung ist steuerlich auf 2025–2027 verteilt, 2025 ist abgelaufen – erst die Verteilung aufheben (Buchung bearbeiten, „Steuerlich verteilen“ auf „nicht verteilen“).",
     );
     const mitRest = sperreVon(verteilt("2024-05-10", 5, 2026), [], 2026);
     expect(mitRest).toMatchObject({ grund: "verteilung", von: 2024, bis: 2026 });
-    expect(mitRest?.meldung).toMatch(/erst den angesetzten Rest im Steuer-Report zurücknehmen/);
+    expect(mitRest?.meldung).toMatch(/2024–2026 verteilt.*erst die Verteilung aufheben/);
   });
 
   it("Abrechnung geht vor Verteilung", () => {
@@ -110,5 +112,37 @@ describe("Regel 3: gesperrte Felder beim Ändern", () => {
     const s = sperreVon(buchung(), [abrechnung({ herkunft: ["b1"] })], 2026)!;
     expect(aenderungsMeldung(["Betrag"], s)).toMatch(/^Betrag lässt sich nicht mehr ändern\. Diese Buchung steht/);
     expect(aenderungsMeldung(["Art", "Betrag", "Datum"], s)).toMatch(/^Art, Betrag und Datum lassen sich nicht mehr ändern\./);
+  });
+});
+
+describe("Regel 5: Verteilung mit abgelaufenem ersten Jahr nur mit Bestätigung ändern", () => {
+  const alt = { datum: d("2025-05-10"), verteilungJahre: 3, restAnsetzenJahr: null };
+
+  it("aufheben, Jahre ändern, Rest ansetzen bzw. zurücknehmen → Text; unverändert → keine", () => {
+    expect(verteilungsRueckfrage(alt, { verteilungJahre: null, restAnsetzenJahr: null }, 2026)).toBe(
+      "Die Verteilung läuft seit 2025. Ist 2025 schon erklärt? Dann ändert das Aufheben die Zahlen der Folgejahre.",
+    );
+    expect(verteilungsRueckfrage(alt, { verteilungJahre: 4, restAnsetzenJahr: null }, 2026)).toMatch(/Dann ändert das die Zahlen/);
+    expect(verteilungsRueckfrage(alt, { verteilungJahre: 3, restAnsetzenJahr: 2026 }, 2026)).not.toBeNull();
+    expect(verteilungsRueckfrage({ ...alt, restAnsetzenJahr: 2026 }, { verteilungJahre: 3, restAnsetzenJahr: null }, 2026)).not.toBeNull();
+    expect(verteilungsRueckfrage(alt, { verteilungJahre: 3, restAnsetzenJahr: null }, 2026)).toBeNull();
+  });
+
+  it("Jahr der Zahlung läuft noch oder vorher nicht verteilt → keine", () => {
+    expect(verteilungsRueckfrage(alt, { verteilungJahre: null, restAnsetzenJahr: null }, 2025)).toBeNull();
+    expect(verteilungsRueckfrage({ ...alt, verteilungJahre: null }, { verteilungJahre: 3, restAnsetzenJahr: null }, 2026)).toBeNull();
+  });
+});
+
+describe("Regel 6: Hinweis beim Löschen, welche Posten die Herkunft verlieren", () => {
+  it("ein bzw. mehrere Posten; außerhalb des Bereichs ohne Bezeichnung; keiner → null", () => {
+    const entwurf = { art: "abrechnung" as const, posten: "Versicherung", jahr: 2025, status: "ENTWURF" };
+    expect(herkunftHinweis([])).toBeNull();
+    expect(herkunftHinweis([entwurf])).toBe(
+      "Daraus stammt der Posten „Versicherung“ der Nebenkostenabrechnung 2025 (Entwurf); er bleibt mit seinem Betrag stehen und verliert die Herkunft.",
+    );
+    expect(herkunftHinweis([{ ...entwurf, posten: null, status: "ERHALTEN" }, { art: "hauskosten", posten: "Müll", jahr: 2025 }])).toBe(
+      "Daraus stammen ein Posten der Nebenkostenabrechnung 2025 (erhalten) und der Posten „Müll“ der Hauskosten 2025; sie bleiben mit ihrem Betrag stehen und verlieren die Herkunft.",
+    );
   });
 });

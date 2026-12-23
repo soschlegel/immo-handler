@@ -58,7 +58,7 @@ export interface PruefPunkt extends Ort {
   jahr?: number;
   plan?: { cent: number; version: number } | null;
   /** Regel 5: Aktion „Rest in diesem Jahr ansetzen“ */
-  rest?: { buchungId: string; version: number; offenCent: number };
+  rest?: { buchungId: string; version: number; offenCent: number; /** Jahr der Zahlung (Rückfrage „schon erklärt?“) */ zahlJahr: number };
   /** Regel 2: Version der Einheit für „Bewusst ohne Abschreibung“ (Paket „hinweise“) */
   einheitVersion?: number;
 }
@@ -259,7 +259,7 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
         `${anlass}: Von „${b.beschreibung ?? "Instandhaltung"}“ (${euroText(b.betragCent)} aus ${v.zahlJahr}, verteilt auf ${v.jahre} Jahre) ` +
         `sind nach ${e.jahr} noch ${euroText(offen)} offen. Endet die Vermietung, ist der Rest in diesem Jahr abzusetzen – die App setzt ihn nur auf Ihre Entscheidung an.`,
       fundstelle: FUNDSTELLE.verteilung,
-      rest: { buchungId: b.id, version: b.version, offenCent: offen },
+      rest: { buchungId: b.id, version: b.version, offenCent: offen, zahlJahr: v.zahlJahr },
     });
   }
 

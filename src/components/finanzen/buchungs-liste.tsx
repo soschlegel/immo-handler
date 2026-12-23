@@ -2,6 +2,7 @@ import { FileText, Wallet } from "lucide-react";
 import Link from "next/link";
 import { aendereBuchungAktion, loescheBuchungAktion } from "@/app/(app)/finanzen/aktionen";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
+import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
@@ -11,7 +12,6 @@ import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG, type BuchungsArt, type Buchungs
 import { formatiereEuro } from "@/lib/geld";
 import { STEUERERMAESSIGUNG_TEXT, type Steuerermaessigung } from "@/lib/steuer-report";
 import { BuchungDialog } from "./buchung-dialog";
-import { LoeschenGesperrt } from "./loeschen-gesperrt";
 import { buchungWerte, ortHref, ortText, type BuchungsOptionen } from "./felder";
 import { istOhneBeleg } from "@/lib/belege/ohne-beleg";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
@@ -82,7 +82,9 @@ export function SummenLeiste({ summen, className }: { summen: Summen; className?
 
 /**
  * Buchungen als Tabelle; auf schmalen Bildschirmen gestapelt. `mitOrt` zeigt den Ort (Listen über alle Orte).
- * `sperren` (Paket „sperre“, gebündelt je Seite über `buchungsSperrenFuer`): statt „Löschen“ ein Schloss mit Grund.
+ * `sperren` (Paket „sperre“, gebündelt je Seite über `buchungsSperrenFuer`): statt „Löschen“ ein Schloss mit Grund, im
+ * Bearbeiten-Dialog sind die gesperrten Felder ausgegraut. `hinweise` (Paket „sperre2“, `herkunftHinweiseFuer`): Satz für
+ * die Rückfrage beim Löschen, welche Posten ihre Herkunft verlieren.
  */
 export function BuchungsListe({
   buchungen,
@@ -90,6 +92,7 @@ export function BuchungsListe({
   schreiben,
   loeschen,
   sperren = {},
+  hinweise = {},
   mitOrt = false,
 }: {
   buchungen: BuchungsZeile[];
@@ -97,6 +100,7 @@ export function BuchungsListe({
   schreiben: boolean;
   loeschen: boolean;
   sperren?: Record<string, { meldung: string; href: string | null }>;
+  hinweise?: Record<string, string>;
   mitOrt?: boolean;
 }) {
   if (buchungen.length === 0) {
@@ -175,6 +179,7 @@ export function BuchungsListe({
                       optionen={optionenFuer(optionen, ort)}
                       ortFest={ort}
                       werte={buchungWerte(b)}
+                      sperre={sperren[b.id]?.meldung}
                       versteckt={{ id: b.id, baseVersion: String(b.version) }}
                       belegFokus
                     />
@@ -217,10 +222,21 @@ export function BuchungsListe({
                         optionen={optionenFuer(optionen, ort)}
                         ortFest={ort}
                         werte={buchungWerte(b)}
+                        sperre={sperren[b.id]?.meldung}
                         versteckt={{ id: b.id, baseVersion: String(b.version) }}
                       />
                     )}
-                    {loeschen && sperren[b.id] && <LoeschenGesperrt knopf={`${titel} löschen`} meldung={sperren[b.id].meldung} href={sperren[b.id].href} />}
+                    {loeschen && sperren[b.id] && (
+                      <GesperrtKnopf
+                        knopf={`${titel} löschen`}
+                        nurIcon
+                        variante="geist"
+                        titel="Buchung lässt sich nicht löschen"
+                        meldung={sperren[b.id].meldung}
+                        zusatz="Beschreibung und Beleg lassen sich weiter bearbeiten."
+                        href={sperren[b.id].href}
+                      />
+                    )}
                     {loeschen && !sperren[b.id] && (
                       <LoeschenDialog
                         knopf={`${titel} löschen`}
@@ -228,7 +244,7 @@ export function BuchungsListe({
                         was="Buchung"
                         aktion={loescheBuchungAktion}
                         id={b.id}
-                        text={`${titel} über ${formatiereEuro(b.betragCent)} wird gelöscht. Das lässt sich nicht rückgängig machen.`}
+                        text={`${titel} über ${formatiereEuro(b.betragCent)} wird gelöscht.${hinweise[b.id] ? ` ${hinweise[b.id]}` : ""} Das lässt sich nicht rückgängig machen.`}
                       />
                     )}
                   </div>

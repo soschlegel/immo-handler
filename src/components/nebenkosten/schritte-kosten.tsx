@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { aktualisiereNebenkostenAktion, entferneNebenkostenPostenAktion, setzeNebenkostenPostenAktion, uebernimmKostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -17,7 +18,8 @@ import { FALL_TEXT } from "@/server/dienste/nebenkosten-kontext";
 import { NEBENKOSTEN_POSTEN_FELDER } from "./felder";
 import { KostenAuswahl, type KostenZeile } from "./kosten-auswahl";
 
-type Props = { s: NebenkostenStand; schreiben: boolean };
+/** `gesperrt`: Grund und Weg an einer versendeten Abrechnung (Paket „sperre2“), nur für Personen mit Schreibrecht */
+type Props = { s: NebenkostenStand; schreiben: boolean; gesperrt?: string };
 const versteckt = (s: NebenkostenStand) => ({ id: s.abrechnung.id, baseVersion: String(s.abrechnung.version) });
 const PERIODE: Record<string, string> = { MIETE: "Mietverhältnis", LEER: "Leerstand (trägt der Vermieter)", SELBST: "Selbstnutzung (trägt der Vermieter)" };
 
@@ -73,7 +75,7 @@ export function SchrittZeitraum({ s }: Props) {
   );
 }
 
-export function SchrittKosten({ s, schreiben }: Props) {
+export function SchrittKosten({ s, schreiben, gesperrt }: Props) {
   const zeilen: KostenZeile[] = [
     ...s.vorschlaege.grundlage.map((g) => ({
       id: g.id,
@@ -118,10 +120,18 @@ export function SchrittKosten({ s, schreiben }: Props) {
           ) : schreiben ? (
             <KostenAuswahl zeilen={zeilen} aktion={uebernimmKostenAktion} versteckt={versteckt(s)} />
           ) : (
-            <ul className="text-sm">{zeilen.map((z) => <li key={z.id}>{z.titel} · {z.betrag}</li>)}</ul>
+            <div className="flex flex-col items-start gap-3">
+              <ul className="text-sm">{zeilen.map((z) => <li key={z.id}>{z.titel} · {z.betrag}</li>)}</ul>
+              {gesperrt && <GesperrtKnopf knopf="Kosten übernehmen" titel="Kosten lassen sich nicht übernehmen" meldung={gesperrt} />}
+            </div>
           )}
         </KarteInhalt>
       </Karte>
+      {gesperrt && (
+        <div>
+          <GesperrtKnopf knopf="Eigenen Posten hinzufügen" titel="Posten lassen sich nicht ändern" meldung={gesperrt} />
+        </div>
+      )}
       {schreiben && (
         <div>
           <FormularDialog
@@ -141,7 +151,7 @@ export function SchrittKosten({ s, schreiben }: Props) {
   );
 }
 
-export function SchrittVerteilung({ s, schreiben }: Props) {
+export function SchrittVerteilung({ s, schreiben, gesperrt }: Props) {
   const umlage = s.posten.filter((p) => p.umlagefaehig);
   const andere = s.posten.filter((p) => !p.umlagefaehig);
   return (
@@ -151,6 +161,7 @@ export function SchrittVerteilung({ s, schreiben }: Props) {
           <p className="text-warnung">
             Die Quellen haben sich geändert ({s.abweichungen.map((a) => `${a.bezeichnung}: ${a.bisherCent === null ? "neu" : euroText(a.bisherCent)} → ${euroText(a.neuCent)}`).join("; ")}).
           </p>
+          {gesperrt && <GesperrtKnopf knopf="Verteilung aktualisieren" titel="Verteilung lässt sich nicht aktualisieren" meldung={gesperrt} />}
           {schreiben && (
             <FormularDialog knopf="Verteilung aktualisieren" titel="Verteilung aktualisieren?" beschreibung="Die Posten werden aus ihren Quellen neu gerechnet; Summen und Ergebnis danach neu." aktion={aktualisiereNebenkostenAktion} felder={[]} versteckt={versteckt(s)} absenden="Aktualisieren" />
           )}
@@ -169,6 +180,7 @@ export function SchrittVerteilung({ s, schreiben }: Props) {
               </div>
               <div className="flex items-center gap-1">
                 <span className="text-base font-semibold tabular-nums">{euroText(p.betragCent)}</span>
+                {gesperrt && <GesperrtKnopf knopf={`Posten „${p.bezeichnung}“ ändern`} nurIcon variante="geist" titel="Posten lassen sich nicht ändern" meldung={gesperrt} />}
                 {schreiben && (
                   <>
                     <FormularDialog
