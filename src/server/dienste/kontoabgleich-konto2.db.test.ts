@@ -69,6 +69,19 @@ describe.skipIf(!hatTestDatenbank)("Paket „konto2“: schon gebucht? (Datenban
     expect((await db.kontoumsatz.findUniqueOrThrow({ where: { id: u.id } })).status).toBe("VERKNUEPFT");
   });
 
+  it("Jahresbetrag am Wohnobjekt (ohne Einheit) zählt für die Einheit mit: Rate an der Einheit nicht gebucht; anderes Objekt bleibt unberührt", async () => {
+    const b = await finanzBestand(editor);
+    const dl = await legeDarlehenAn(editor, { wohnungId: b.wohnungA.id, bank: "Musterbank", darlehensnummer: "DL-4471-0815", betrag: "180.000", restschuld: "132.450", restschuldStand: "2026-06-30" });
+    await legeKontoZuordnungAn(editor, { art: "DARLEHEN", darlehenId: dl.id, iban: IBAN_BANK });
+    await legeBuchungAn(editor, { wohnobjektId: b.objekt.id, art: "AUSGABE", kategorie: "DARLEHENSZINSEN", betrag: "2.468,12", datum: "2026-12-30", beschreibung: "Zinsen laut Jahreskontoauszug" });
+    const vorher = await db.buchung.count();
+    const e = await importiere(`30.11.2026;Musterbank;Darl-Leist. DL-4471-0815 Saldo: 131.931,40 Tilg.: 518,60 Zins/Entg: 201,40;-720,00;${IBAN_BANK}`);
+    expect(e.zahlen).toMatchObject({ gebucht: 0, pruefung: 1 });
+    expect(await db.buchung.count()).toBe(vorher);
+    const [u] = await listeKontoVorschlaege(editor);
+    expect(u.vorschlag).toMatchObject({ art: "DARLEHEN", befund: "jahresbetrag" });
+  });
+
   it("Doppelzahlung: November und Dezember schon bezahlt → Zahlung vom 20.11. nie sicher; trotzdem buchen nur mit Bestätigung", async () => {
     const b = await finanzBestand(editor);
     const mv = await legeMietverhaeltnisAn(editor, b.wohnungB.id, { beginn: "2026-11-01", kaltmiete: "500", nebenkostenVorauszahlung: "100", mieter: mieterEingabe });

@@ -3,7 +3,8 @@
 // und kein Jahresbetrag erfasst ist; sonst kommt der Umsatz mit „verknüpfen“ in die Prüfliste.
 //
 // Eingabe: Buchungen am selben fachlichen Ort (Einheit bzw. Objekt; bei Miete und Nebenkosten dasselbe
-// Mietverhältnis bzw. die Einheit ohne Mietverhältnis; beim Darlehen der Ort des Darlehens), derselben Richtung, im
+// Mietverhältnis bzw. die Einheit ohne Mietverhältnis; beim Darlehen der Ort des Darlehens; außer bei der Miete zählen
+// Buchungen am Wohnobjekt ohne Einheit für jede Einheit des Objekts mit), derselben Richtung, im
 // Kalenderjahr des Umsatzes, der Kategorien des Vorschlags und noch mit keinem Kontoumsatz verknüpft. Die Teile
 // nennen je Kategorie den Betrag des Umsatzes (Darlehen: Zins und Tilgung; sonst ein Teil mit dem ganzen Betrag).
 //

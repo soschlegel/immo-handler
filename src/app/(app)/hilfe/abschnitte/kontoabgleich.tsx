@@ -48,7 +48,7 @@ export const Kontoabgleich: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Schon gebucht? Verknüpfen statt doppelt buchen.</strong> Die App bucht nicht von selbst, wenn am selben Ort
-        (Einheit bzw. Objekt; bei Mieten dasselbe Mietverhältnis; bei Darlehen der Ort des Darlehens) schon eine noch nicht
+        (Einheit bzw. Objekt; bei Mieten dasselbe Mietverhältnis; bei Darlehen der Ort des Darlehens; Buchungen am Wohnobjekt ohne Einheit zählen für jede seiner Einheiten mit) schon eine noch nicht
         verknüpfte Buchung derselben Art besteht – <strong>im selben Monat</strong> (z. B. Hausgeld von Hand am 01.11.,
         Überweisung am 15.11.) oder <strong>als Jahresbetrag</strong> (eine Buchung im Jahr mit mindestens dem Dreifachen,
         z. B. „Zinsen laut Jahreskontoauszug“). Bei Mieten zusätzlich, wenn der Monat schon bezahlt ist und die Zahlung als

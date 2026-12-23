@@ -205,6 +205,15 @@ export async function bucheVorschlagInTx(tx: Tx, akteur: Akteur, u: UmsatzKern, 
   }
 }
 
+/**
+ * Einheit samt ihrem Wohnobjekt (Entscheidung des Eigentümers vom 23.12.2026): Buchungen, die am Objekt selbst stehen
+ * (ohne Einheit), zählen für jede Einheit des Objekts mit – z. B. Jahreszinsen am Objekt, Rate an der Einheit.
+ */
+async function einheitMitObjekt(wohnungId: string): Promise<object> {
+  const w = await db.wohnung.findUnique({ where: { id: wohnungId }, select: { wohnobjektId: true } });
+  return w ? { OR: [{ wohnungId }, { wohnungId: null, wohnobjektId: w.wohnobjektId }] } : { wohnungId };
+}
+
 /** Ort einer Handbuchung, die zum Vorschlag passen würde (Paket „konto2“: fachlicher Ort, siehe vorhanden.ts). */
 async function suchOrt(v: Vorschlag): Promise<object | null> {
   const z = v.ziel;
@@ -222,15 +231,15 @@ async function suchOrt(v: Vorschlag): Promise<object | null> {
       if (!z.darlehenId) return null;
       const d = await db.darlehen.findUnique({ where: { id: z.darlehenId }, select: { wohnobjektId: true, wohnungId: true } });
       if (!d) return null;
-      return d.wohnungId ? { wohnungId: d.wohnungId } : { wohnobjektId: d.wohnobjektId };
+      return d.wohnungId ? einheitMitObjekt(d.wohnungId) : { wohnobjektId: d.wohnobjektId };
     }
     case "HAUSGELD":
     case "SONDERUMLAGE":
     case "WEG_ERGEBNIS":
     case "GRUNDSTEUER":
-      return z.wohnungId ? { wohnungId: z.wohnungId } : null;
+      return z.wohnungId ? einheitMitObjekt(z.wohnungId) : null;
     case "BUCHUNG":
-      return z.wohnungId ? { wohnungId: z.wohnungId } : z.wohnobjektId ? { wohnobjektId: z.wohnobjektId } : null;
+      return z.wohnungId ? einheitMitObjekt(z.wohnungId) : z.wohnobjektId ? { wohnobjektId: z.wohnobjektId } : null;
     default:
       return null;
   }
