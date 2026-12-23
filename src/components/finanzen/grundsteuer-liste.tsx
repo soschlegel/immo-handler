@@ -2,7 +2,9 @@ import { Landmark } from "lucide-react";
 import Link from "next/link";
 import { aendereGrundsteuerAktion, loescheGrundsteuerAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Klapptext } from "@/components/ui/klapptext";
+import { Meldung } from "@/components/ui/meldung";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { formatiereEuro } from "@/lib/geld";
 import { grundsteuerFelder, grundsteuerWerte } from "./felder";
@@ -19,17 +21,22 @@ export interface GrundsteuerZeile {
   wohnung: { bezeichnung: string; wohnobjekt: { name: string } };
 }
 
-/** Grundsteuer je Wohnung und Jahr; `mitWohnung` zeigt die Wohnung (Liste über alle Wohnungen). */
+/**
+ * Grundsteuer je Wohnung und Jahr; `mitWohnung` zeigt die Wohnung (Liste über alle Wohnungen). `sperren` (Paket „sperre3“,
+ * gebündelt über `grundsteuerSperrenFuer`): Grund, warum Jahr und Betrag fest sind und statt „Löschen“ ein Schloss steht.
+ */
 export function GrundsteuerListe({
   eintraege,
   schreiben,
   loeschen,
   mitWohnung = false,
+  sperren = {},
 }: {
   eintraege: GrundsteuerZeile[];
   schreiben: boolean;
   loeschen: boolean;
   mitWohnung?: boolean;
+  sperren?: Record<string, { meldung: string; href: string | null }>;
 }) {
   if (eintraege.length === 0) {
     return (
@@ -54,6 +61,7 @@ export function GrundsteuerListe({
       <TabellenRumpf>
         {eintraege.map((g) => {
           const name = `Grundsteuer ${g.jahr} ${g.wohnung.bezeichnung}`;
+          const sperre = sperren[g.id];
           return (
             <Zeile key={g.id}>
               <Zelle className="align-top font-medium tabular-nums">{g.jahr}</Zelle>
@@ -84,12 +92,30 @@ export function GrundsteuerListe({
                         titel="Grundsteuer bearbeiten"
                         beschreibung={`${g.wohnung.wohnobjekt.name} · ${g.wohnung.bezeichnung}`}
                         aktion={aendereGrundsteuerAktion}
-                        felder={grundsteuerFelder()}
+                        felder={grundsteuerFelder(undefined, Boolean(sperre))}
+                        vorspann={
+                          sperre && (
+                            <div data-sperre-grund>
+                              <Meldung ton="hinweis">{sperre.meldung} Aktenzeichen und Notiz bleiben bearbeitbar.</Meldung>
+                            </div>
+                          )
+                        }
                         werte={grundsteuerWerte(g)}
                         versteckt={{ id: g.id, baseVersion: String(g.version) }}
                       />
                     )}
-                    {loeschen && (
+                    {loeschen && sperre && (
+                      <GesperrtKnopf
+                        knopf={`${name} löschen`}
+                        nurIcon
+                        variante="geist"
+                        titel="Grundsteuer lässt sich nicht löschen"
+                        meldung={sperre.meldung}
+                        zusatz="Aktenzeichen und Notiz lassen sich weiter bearbeiten."
+                        href={sperre.href}
+                      />
+                    )}
+                    {loeschen && !sperre && (
                       <LoeschenDialog
                         knopf={`${name} löschen`}
                         nurIcon

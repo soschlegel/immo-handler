@@ -87,6 +87,8 @@ export function hauskostenAus(s: Stand) {
         buchungId: p.buchungId,
         steuerermaessigung: p.steuerermaessigung,
         lohnanteilCent: p.lohnanteilCent,
+        // Paket „sperre3“: steckt in einer versendeten bzw. erledigten Abrechnung (nur lesen)
+        fest: Boolean(s.sperre?.posten[p.id]),
         verteilung: v?.ok
           ? v.zeilen.map((z) => ({ wohnungId: z.einheitId, art: z.periode.art, mietverhaeltnisId: z.periode.mietverhaeltnisId, von: tag(z.periode.von), bis: tag(z.periode.bis), betragCent: z.betragCent }))
           : null,
@@ -101,7 +103,7 @@ export function hauskostenAus(s: Stand) {
       status: a.abrechnung?.status ?? null,
       weichtAb: a.abweichend > 0,
     })),
-    hinweise: s.hinweise,
+    hinweise: [...(s.sperre ? [s.sperre.meldung] : []), ...(s.nachtrag ? [s.nachtrag] : []), ...s.hinweise],
   };
 }
 
@@ -128,7 +130,7 @@ export const hauskosten: Art = {
   aendernFelder: FELDER,
   blaettern: true,
   hinweisSchreiben:
-    "Die Nebenkostenabrechnungen der Mieter entstehen daraus erst, wenn ein Mensch in der Web-Oberfläche „Abrechnungen erzeugen“ wählt. Heiz- und Warmwasserkosten nur mit Schlüssel DIREKT (Beträge laut Messdienst je Einheit).",
+    "Die Nebenkostenabrechnungen der Mieter entstehen daraus erst, wenn ein Mensch in der Web-Oberfläche „Abrechnungen erzeugen“ wählt. Heiz- und Warmwasserkosten nur mit Schlüssel DIREKT (Beträge laut Messdienst je Einheit). Posten mit fest = true stecken in einer versendeten Abrechnung: sie bleiben unverändert in der Liste (sonst Fehler 422); neue Posten lassen sich ergänzen und gelten nur für noch nicht versendete Abrechnungen.",
   liste: (a, f) => seiteAusDienst(f, "Hauskosten", (b) => listeHauskosten(a, filterAus(f), b), listeAus),
   hole: async (a, id) => hauskostenAus(await holeHauskostenStand(a, id)),
   anlegen: async (a, eingabe) => {
@@ -144,9 +146,10 @@ export const hauskosten: Art = {
     const alles = ergaenze(FELDER, hauskostenAus(await holeHauskostenStand(a, id)), daten);
     const posten = Array.isArray(alles.posten)
       ? (alles.posten as Record<string, unknown>[]).map((p) => {
-          const { verteilung: _v, fehler: _f, ...rest } = p;
+          const { verteilung: _v, fehler: _f, fest: _fest, ...rest } = p;
           void _v;
           void _f;
+          void _fest;
           return rest;
         })
       : alles.posten;

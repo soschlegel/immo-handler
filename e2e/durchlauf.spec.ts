@@ -2416,3 +2416,146 @@ test("Versendete Abrechnung ist fest; zurück auf Entwurf wieder bearbeitbar", a
   await expect(loeschen.getByText(/Daraus stammt der Posten „[^“]+“ der Nebenkostenabrechnung 2025 \(Entwurf\)/)).toBeVisible();
   await loeschen.getByRole("button", { name: "Abbrechen", exact: true }).click();
 });
+
+// Paket „sperre3“: Erfasste Grundsteuer, die als Posten in einer versendeten Abrechnung steckt, ist fest (Schloss, ausgegraute
+// Felder); Aktenzeichen bleibt frei. Baut auf dem Haus der Blöcke „sperre“ auf (Abrechnung steht dort auf Entwurf).
+test("Grundsteuer in versendeter Abrechnung: Löschen erklärt, Jahr und Betrag ausgegraut, Aktenzeichen frei", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(`${sperrHausPfad}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: "2025", Jahresbetrag: "300" }, "Anlegen")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Grundsteuer 2025 Haus löschen", exact: true })).toBeVisible();
+  await page.goto(sperrAbrechnungPfad);
+  await page.getByRole("button", { name: "Als Posten übernehmen" }).click();
+  const uebernehmen = page.getByRole("dialog", { name: "Grundsteuer als Posten übernehmen?" });
+  await uebernehmen.getByRole("button", { name: "Übernehmen", exact: true }).click();
+  await expect(uebernehmen).toBeHidden();
+  await page.getByRole("button", { name: "Status ändern" }).click();
+  const status = page.getByRole("dialog", { name: "Status ändern" });
+  await feld(status, "Status").selectOption("VERSENDET");
+  await status.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(status).toBeHidden();
+
+  await page.goto(`${sperrHausPfad}?reiter=finanzen`);
+  await expect(page.getByRole("button", { name: "Grundsteuer 2025 Haus löschen", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Grundsteuer 2025 Haus löschen – gesperrt" }).click();
+  const gesperrt = page.getByRole("dialog", { name: "Grundsteuer lässt sich nicht löschen" });
+  await expect(gesperrt.locator("[data-sperre-grund]")).toContainText("Die Grundsteuer 2025 steht fest: Auf ihr beruht die versendete Nebenkostenabrechnung 2025");
+  await gesperrt.getByRole("button", { name: "Verstanden", exact: true }).click();
+  await page.getByRole("button", { name: "Grundsteuer 2025 Haus bearbeiten" }).click();
+  const bearbeiten = page.getByRole("dialog", { name: "Grundsteuer bearbeiten" });
+  await expect(bearbeiten.locator("[data-sperre-grund]")).toContainText("Aktenzeichen und Notiz bleiben bearbeitbar");
+  await expect(feld(bearbeiten, "Jahr")).toBeDisabled();
+  await expect(feld(bearbeiten, "Jahresbetrag")).toBeDisabled();
+  await feld(bearbeiten, "Aktenzeichen").fill(`AZ ${lauf}`);
+  await bearbeiten.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(bearbeiten).toBeHidden();
+  await expect(page.getByText(`AZ ${lauf}`).filter({ visible: true }).first()).toBeVisible();
+});
+
+// Paket „sperre3“: Hauskosten eines Hauses ohne WEG – Abrechnung EG versendet, danach ein neuer Posten: Der abgerechnete
+// Posten ist fest, der neue geht nur in die Abrechnung OG ein (halber Betrag), die andere Hälfte bleibt beim Vermieter.
+test("Hauskosten nach dem Versand: neuer Posten erlaubt, abgerechneter fest; der andere Mieter trägt nur seinen Anteil", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/wohnobjekte");
+  await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(page.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  const objekt = `Mehrhaus ${lauf}`;
+  await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: objekt, "Straße und Hausnummer": "Hausweg 4", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: objekt })).toBeVisible();
+  const objektPfad = new URL(page.url()).pathname;
+  for (const [einheit, mieter] of [["EG", `Eva Erd${lauf}`], ["OG", `Otto Ober${lauf}`]]) {
+    await page.goto(objektPfad);
+    await page.getByRole("button", { name: "Einheit anlegen" }).first().click();
+    await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "80" }, "Anlegen")).toBeHidden();
+    await page.getByRole("link", { name: einheit, exact: true }).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: einheit })).toBeVisible();
+    await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
+    await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
+    await expect(await dialogAbschicken(page, "Mietverhältnis anlegen", { Beginn: "2024-01-01", "Kaltmiete (€ im Monat)": "800", Name: mieter }, "Anlegen")).toBeHidden();
+  }
+
+  await page.goto(`${objektPfad}/hauskosten`);
+  await page.getByRole("button", { name: "Hauskosten anlegen" }).first().click();
+  await dialogAbschicken(page, "Hauskosten für ein Jahr anlegen", { Jahr: "2025" }, "Anlegen");
+  await expect(page).toHaveURL(/jahr=2025/);
+  const posten = async (bezeichnung: string, kostenart: string, betrag: string) => {
+    await page.getByRole("button", { name: "Posten hinzufügen" }).click();
+    const dialog = page.getByRole("dialog", { name: "Posten der Hauskosten" });
+    await feld(dialog, "Kostenart (§ 2 BetrKV)").selectOption(kostenart);
+    if (kostenart === "17") await expect(dialog.getByText("bleibt beim Vermieter", { exact: false })).toBeVisible();
+    await dialogAbschicken(page, "Posten der Hauskosten", { Bezeichnung: bezeichnung, "Betrag des ganzen Hauses": betrag }, "Hinzufügen");
+    await expect(dialog).toBeHidden();
+  };
+  const erzeugen = async () => {
+    await page.getByRole("button", { name: "Abrechnungen erzeugen bzw. aktualisieren" }).click();
+    const dialog = page.getByRole("dialog", { name: "Abrechnungen erzeugen?" });
+    await dialog.getByRole("button", { name: "Erzeugen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await posten("Versicherung", "13", "480");
+  await erzeugen();
+  const zeile = (einheit: string) => page.getByRole("row").filter({ has: page.getByRole("cell", { name: einheit, exact: true }) });
+  const link = async (einheit: string) => (await zeile(einheit).getByRole("link").getAttribute("href"))!.split("?")[0];
+  const [eg, og] = [await link("EG"), await link("OG")];
+  await page.goto(`${eg}?schritt=ergebnis`);
+  await page.getByRole("button", { name: "Als versendet markieren" }).click();
+  await page.getByRole("dialog", { name: "Abrechnung versendet?" }).getByRole("button", { name: "Versendet", exact: true }).click();
+  await expect(page.getByText("Die Abrechnung ist versendet.", { exact: false }).first()).toBeVisible();
+
+  await page.goto(`${objektPfad}/hauskosten?jahr=2025`);
+  await expect(page.getByText(`Die Abrechnung für Eva Erd${lauf} ist schon versendet.`, { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hauskosten löschen – gesperrt" })).toBeVisible();
+  await posten("Winterdienst", "17", "100");
+  await page.locator("summary").filter({ hasText: "Versicherung" }).click();
+  await page.getByRole("button", { name: "Posten ändern – gesperrt" }).click();
+  const fest = page.getByRole("dialog", { name: "Posten lässt sich nicht ändern" });
+  await expect(fest.locator("[data-sperre-grund]")).toContainText("Der Posten „Versicherung“ steht fest");
+  await fest.getByRole("button", { name: "Verstanden", exact: true }).click();
+  await page.locator("summary").filter({ hasText: "Winterdienst" }).click();
+  await expect(page.getByRole("button", { name: "Posten ändern", exact: true })).toBeVisible();
+  await erzeugen();
+  await expect(zeile("EG").getByText("weicht ab")).toBeVisible();
+  await expect(zeile("OG").getByText("weicht ab")).toHaveCount(0);
+  await page.goto(`${og}?schritt=ergebnis`);
+  await expect(page.getByText(/290,00\s€/).first()).toBeVisible();
+  await page.goto(`${eg}?schritt=ergebnis`);
+  await expect(page.getByText(/240,00\s€/).first()).toBeVisible();
+});
+
+// Paket „breitbild2“: Am Wohnobjekt stehen nur die acht neuesten Buchungen da; der Rest klappt an Ort und Stelle auf.
+test("Objekt mit mehr als acht Buchungen: Rest klappt auf und zu, Summe gilt für alle", async ({ page }) => {
+  await alsAdmin(page);
+  const name = `Klapphaus ${lauf}`;
+  await page.goto("/wohnobjekte");
+  await page.getByRole("button", { name: "Haus anlegen" }).first().click();
+  await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: name, "Straße und Hausnummer": "Klappweg 1", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
+  await page.getByRole("link", { name, exact: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  for (let i = 1; i <= 10; i++) {
+    await page.getByRole("button", { name: "Buchung am Objekt" }).click();
+    const dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
+    await dialog.getByRole("radio", { name: "Ausgabe" }).check();
+    await feld(dialog, "Kategorie").selectOption({ label: "Versicherung" });
+    await feld(dialog, "Betrag").fill("10");
+    await feld(dialog, "Datum").fill(`2025-03-${String(i).padStart(2, "0")}`);
+    await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+  await expect(page.getByRole("heading", { name: "Buchungen (10)" })).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: /^−100,00/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Alle 10 unter Buchungen" })).toBeVisible();
+  const zeilen = page.getByRole("row").filter({ hasText: "Versicherung" });
+  await expect(zeilen).toHaveCount(8);
+  await expect(zeilen.first()).toContainText("10.03.2025");
+  const mehr = page.getByRole("button", { name: "Weitere 2 anzeigen" });
+  await expect(mehr).toHaveAttribute("aria-expanded", "false");
+  await mehr.press("Enter");
+  await expect(zeilen).toHaveCount(10);
+  const weniger = page.getByRole("button", { name: "Weniger anzeigen" });
+  await expect(weniger).toHaveAttribute("aria-expanded", "true");
+  await expect(weniger).toBeFocused();
+  await weniger.press("Enter");
+  await expect(zeilen).toHaveCount(8);
+});

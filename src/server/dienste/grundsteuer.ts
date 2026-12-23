@@ -1,14 +1,19 @@
 // Grundsteuer je Wohnung und Jahr (eindeutig). Lesen ab VIEWER, Anlegen und Ändern ab EDITOR, Löschen als
 // Unterangabe (ab EDITOR über die Web-Sitzung, nie über Keys). Die Wohnung ist nach dem Anlegen fest.
+// Paket „sperre3“: Steckt die Grundsteuer als Posten in einer versendeten oder erledigten Nebenkostenabrechnung, sind Jahr
+// und Betrag fest und das Löschen ist gesperrt (`src/lib/abrechnung-sperre.ts` Regel 5).
 
+import { festeFelderMeldung, geaenderteGrundsteuerFelder } from "@/lib/abrechnung-sperre";
 import { ortGibtEsNicht } from "@/lib/dokument-ort";
 import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
-import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
+import { ladeGrundsteuerSperren, sperreUndPruefeGrundsteuer, type GrundsteuerSperre } from "./abrechnung-fest";
+import { vermerkeHerkunftsverlust } from "./buchung-sperre";
 import { grundsteuerSchema } from "./finanz-schemata";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
@@ -46,6 +51,14 @@ export async function holeGrundsteuer(akteur: Akteur, id: string) {
   if (!g) throw new NichtGefundenFehler(UNBEKANNT);
   await verlangeOrt(akteur, g, "lesen", UNBEKANNT);
   return g;
+}
+
+/** Paket „sperre3“: für die Listen – Sperren der Einträge einer Seite (nur im Bereich), gebündelt. */
+export async function grundsteuerSperrenFuer(akteur: Akteur, ids: string[]): Promise<Record<string, GrundsteuerSperre>> {
+  verlangeLesen(akteur);
+  if (ids.length === 0) return {};
+  const eintraege = await db.grundsteuer.findMany({ where: undBereich({ id: { in: ids } }, anWohnungBedingung(await ladeSicht(akteur))), select: { id: true, jahr: true } });
+  return ladeGrundsteuerSperren(db, akteur, eintraege);
 }
 
 function leseWohnungId(eingabe: unknown): string {
@@ -86,6 +99,12 @@ export async function aendereGrundsteuer(akteur: Akteur, id: string, baseVersion
       const alt = await tx.grundsteuer.findUnique({ where: { id }, select: { wohnungId: true } });
       if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
       await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
+      const stand = await sperreUndPruefeGrundsteuer(tx, akteur, id);
+      if (!stand) throw new NichtGefundenFehler(UNBEKANNT);
+      if (stand.sperre) {
+        const felder = geaenderteGrundsteuerFelder(stand.g, daten);
+        if (felder.length > 0) throw new RegelFehler(festeFelderMeldung(felder, stand.sperre.meldung));
+      }
       const { count } = await tx.grundsteuer.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
       await pruefeAktualisiert(count, () => tx.grundsteuer.findUnique({ where: { id } }), UNBEKANNT);
       await auditEintrag(tx, akteur, "aendern", "Grundsteuer", id, { felder: Object.keys(daten), jahr: daten.jahr });
@@ -103,7 +122,12 @@ export async function loescheGrundsteuer(akteur: Akteur, id: string): Promise<{ 
     const g = await tx.grundsteuer.findUnique({ where: { id } });
     if (!g) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, g, "aendern", UNBEKANNT);
+    const stand = await sperreUndPruefeGrundsteuer(tx, akteur, id);
+    if (!stand) throw new NichtGefundenFehler(UNBEKANNT);
+    if (stand.sperre) throw new RegelFehler(stand.sperre.meldung);
     await tx.grundsteuer.delete({ where: { id } });
+    // Posten im Entwurf verlieren die Herkunft: Wer mit dem Stand davor versendet, bekommt „inzwischen geändert“.
+    await vermerkeHerkunftsverlust(tx, stand.abrechnungIds);
     await auditEintrag(tx, akteur, "loeschen", "Grundsteuer", id, { wohnungId: g.wohnungId, jahr: g.jahr });
     return { wohnungId: g.wohnungId };
   });

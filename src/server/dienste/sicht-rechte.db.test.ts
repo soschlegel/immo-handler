@@ -606,6 +606,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeDarlehen", (a) => darlehen.listeDarlehen(a)],
     ["listeAbschreibungen", (a) => abschreibungen.listeAbschreibungen(a)],
     ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a)],
+    ["grundsteuerSperrenFuer", (a) => grundsteuer.grundsteuerSperrenFuer(a, [b.fremd.gs.id])],
     ["listeBuchungen", (a) => buchungen.listeBuchungen(a)],
     // Paket „sperre“: Sperren nur für Buchungen im Bereich (die fremde verteilte Buchung ist für ADMIN gesperrt)
     ["buchungsSperrenFuer", (a) => buchungSperre.buchungsSperrenFuer(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
@@ -840,6 +841,9 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "abrechnung-fest.ts:verlangeAbrechnungLoeschbar": "läuft in der Transaktion von loescheAbrechnung (bereits geprüft)",
   "abrechnung-fest.ts:ladeHauskostenSperre": "Ladehilfe von holeHauskostenStand und den schreibenden Hauskosten-Diensten (alle geprüft)",
   "abrechnung-fest.ts:sperreUndPruefeHauskosten": "Transaktionshilfe der schreibenden Hauskosten-Dienste (alle geprüft)",
+  "abrechnung-fest.ts:ladeNachtragHinweis": "Ladehilfe von holeHauskostenStand (geprüft)",
+  "abrechnung-fest.ts:ladeGrundsteuerSperren": "Ladehilfe von grundsteuerSperrenFuer und sperreUndPruefeGrundsteuer (geprüft)",
+  "abrechnung-fest.ts:sperreUndPruefeGrundsteuer": "Transaktionshilfe von aendereGrundsteuer und loescheGrundsteuer (geprüft)",
   "abrechnungs-posten.ts:postenGeaendert": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
   "buchungen.ts:legeBuchungAnInTx": "Transaktionshilfe von legeBuchungAn und dem Paket „beleg“ (geprüft)",
   "buchungen.ts:aendereBuchungInTx": "Transaktionshilfe von aendereBuchung und aendereBuchungMitBeleg (geprüft)",

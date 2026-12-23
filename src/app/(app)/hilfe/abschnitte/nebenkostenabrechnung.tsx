@@ -29,7 +29,16 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         WEG</strong> erfassen Sie am Wohnobjekt die <strong>Hauskosten</strong> des Jahres (Betrag des ganzen Hauses,
         Kostenart, Schlüssel) und wählen <strong>Abrechnungen erzeugen</strong>: Für jedes Mietverhältnis entsteht ein Entwurf.
         Ändern Sie später die Hauskosten, aktualisiert derselbe Knopf die Entwürfe. Sobald eine Abrechnung daraus versendet
-        ist, sind auch die Hauskosten fest (siehe „Versendet ist fest“).
+        ist, sind die darin abgerechneten Posten der Hauskosten fest (siehe „Versendet ist fest“).
+      </p>
+      <p>
+        <strong>Hauskosten nachtragen.</strong> Kommt nach dem Versand einer Abrechnung noch eine Rechnung, ergänzen Sie sie in
+        den Hauskosten als neuen Posten (von Hand oder aus den Buchungen) und wählen wieder „Abrechnungen erzeugen bzw.
+        aktualisieren“. Der Posten geht nur in Abrechnungen ein, die noch nicht versendet sind. Verteilt wird weiter über alle
+        Einheiten: Kostet der Winterdienst 100 € und sind zwei gleich große Wohnungen vermietet, eine davon schon abgerechnet,
+        trägt der andere Mieter 50 € und Sie als Vermieter die übrigen 50 €. Nehmen Sie die schon abgerechnete Einheit deshalb
+        nicht von der Beteiligung aus, sonst zahlen die übrigen Mieter ihren Anteil mit. An der versendeten Abrechnung steht
+        danach „weicht ab“; soll der Mieter den Posten doch tragen, setzen Sie sie auf „Entwurf“ zurück und versenden sie neu.
       </p>
       <p>
         <strong>Schlüssel.</strong> Wohnfläche, Personen (Personen × Tage; Leerstand zählt mit einer Person und trägt der
@@ -67,7 +76,8 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
       <p>
         <strong>Versendet ist fest.</strong> Eine versendete oder erledigte Nebenkostenabrechnung lässt sich weder ändern noch
         löschen – Posten, Beträge, Zeitraum, Grundlage, Vorauszahlungen, CO2-Angaben und Mietverhältnis bleiben, wie der Mieter
-        sie bekommen hat; ebenso die Hauskosten, aus denen ihre Posten stammen. Knöpfe mit Schloss nennen den Grund. Weiter
+        sie bekommen hat; ebenso die Posten der Hauskosten und die erfasste Grundsteuer, aus denen ihre Posten stammen, sowie
+        Jahr und Zeitraum der Hauskosten. Knöpfe mit Schloss nennen den Grund. Weiter
         möglich: Notiz, Versanddatum und Fälligkeit, Dokumente und deren Freigabe, „erledigt“. Zum Berichtigen in der
         Abrechnung <strong>Status ändern</strong> auf „Entwurf“: Versanddatum und Fälligkeit entfallen, das Ergebnis steht nicht
         mehr im Mietkonto und der Mieter sieht die Abrechnung nicht mehr, bis Sie sie wieder als versendet markieren.

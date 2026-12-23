@@ -38,4 +38,9 @@ export interface FeldDefinition {
    * der Art „Haus“. Verborgene Felder fehlen in den Formulardaten; beim Ändern bleibt der gespeicherte Wert.
    */
   nurWenn?: { feld: string; werte: string[] };
+  /**
+   * Paket „sperre3“: ausgegraut (fester Wert, Projektregel „Sperren erklären“); der gespeicherte Wert geht versteckt mit.
+   * Grund und Weg stehen im `vorspann`. Nicht für „schalter“ und „datei“.
+   */
+  gesperrt?: boolean;
 }

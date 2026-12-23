@@ -1,14 +1,26 @@
-// Feste Abrechnungen prüfen und laden (Paket „sperre2“; Regeln in `src/lib/abrechnung-sperre.ts`): eine versendete oder
-// erledigte Nebenkostenabrechnung und die Hauskosten, auf denen sie beruht, ändern sich nicht mehr.
+// Feste Abrechnungen prüfen und laden (Pakete „sperre2“ und „sperre3“; Regeln in `src/lib/abrechnung-sperre.ts`): eine
+// versendete oder erledigte Nebenkostenabrechnung ändert sich nicht mehr, ebenso die Posten der Hauskosten und die
+// erfasste Grundsteuer, auf denen sie beruht.
 //
 // Gleichzeitigkeit: Wer etwas löst oder löscht, nimmt erst Zeilensperren (`FOR UPDATE`) auf die betroffenen
 // Abrechnungen und prüft danach. „Versenden“ (Status) ändert dieselbe Zeile und wartet so lange – oder war schneller,
 // dann sieht die Prüfung den neuen Status. Reihenfolge überall gleich (kein Deadlock): erst Abrechnungen nach Id, dann die
-// Zeile der Quelle (Buchung, Hauskosten-Posten).
+// Zeile der Quelle (Buchung, Hauskosten-Posten, Grundsteuer).
 
 import { z } from "zod";
 import { kalenderjahr } from "@/lib/abrechnung";
-import { festeFelderMeldung, festMeldung, geaenderteFesteFelder, grundlageMeldung, hauskostenMeldung, istFesteAbrechnung, type FesteAbrechnung } from "@/lib/abrechnung-sperre";
+import {
+  festeFelderMeldung,
+  festMeldung,
+  geaenderteFesteFelder,
+  grundlageMeldung,
+  grundsteuerMeldung,
+  hauskostenMeldung,
+  hauspostenMeldung,
+  istFesteAbrechnung,
+  nachtragHinweis,
+  type FesteAbrechnung,
+} from "@/lib/abrechnung-sperre";
 import { bindendeAbrechnungBedingung } from "@/lib/buchung-sperre";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
@@ -124,19 +136,47 @@ export async function verlangeAbrechnungLoeschbar(tx: Tx, akteur: Akteur, id: st
 // ---------------------------------------------------------------------------------------------------------------
 
 export interface HauskostenSperre {
+  /** Jahr, Zeitraum und Löschen der ganzen Hauskosten */
   meldung: string;
+  /** feste Posten: Id → Grund und Weg; alle anderen sind frei */
+  posten: Record<string, string>;
   /** Verweise auf die festen Abrechnungen (nur im Bereich) */
   abrechnungen: { href: string; text: string }[];
 }
 
 /** Sperre der Hauskosten (oder null). Den Zugriff auf die Hauskosten prüft der Aufrufer. */
 export async function ladeHauskostenSperre(client: Tx | typeof db, akteur: Akteur, hauskosten: { id: string; jahr: number }): Promise<HauskostenSperre | null> {
-  const feste = await ladeFeste(client, akteur, { posten: { some: { hauskostenposten: { hauskostenId: hauskosten.id } } } });
-  if (feste.length === 0) return null;
+  const herkunft = await client.abrechnungsposten.findMany({
+    where: { hauskostenposten: { hauskostenId: hauskosten.id }, abrechnung: bindendeAbrechnungBedingung() },
+    select: { abrechnungId: true, hauskostenposten: { select: { id: true, bezeichnung: true } } },
+  });
+  if (herkunft.length === 0) return null;
+  const feste = await ladeFeste(client, akteur, { id: { in: [...new Set(herkunft.map((p) => p.abrechnungId))] } });
+  const posten: Record<string, string> = {};
+  for (const { hauskostenposten: hp } of herkunft) {
+    if (!hp || posten[hp.id]) continue;
+    const darauf = new Set(herkunft.filter((x) => x.hauskostenposten?.id === hp.id).map((x) => x.abrechnungId));
+    posten[hp.id] = hauspostenMeldung(hp.bezeichnung, feste.filter((a) => darauf.has(a.id)));
+  }
   return {
     meldung: hauskostenMeldung(hauskosten.jahr, feste),
+    posten,
     abrechnungen: feste.flatMap((a) => (a.href ? [{ href: a.href, text: a.fuer ? `Abrechnung für ${a.fuer}` : `Abrechnung ${a.jahr}` }] : [])),
   };
+}
+
+/**
+ * Hinweis an den Hauskosten (Regel 3), wenn Abrechnungen des Hauses in diesem Jahr schon fest sind – auch solche ohne
+ * Posten aus den Hauskosten. Stellplätze nur, wenn sie daran beteiligt waren. Den Zugriff prüft der Aufrufer.
+ */
+export async function ladeNachtragHinweis(client: Tx | typeof db, akteur: Akteur, h: { id: string; jahr: number; wohnobjektId: string }): Promise<string | null> {
+  return nachtragHinweis(
+    await ladeFeste(client, akteur, {
+      jahr: h.jahr,
+      wohnung: { wohnobjektId: h.wohnobjektId },
+      OR: [{ wohnung: { art: { not: "STELLPLATZ" } } }, { posten: { some: { hauskostenposten: { hauskostenId: h.id } } } }],
+    }),
+  );
 }
 
 /** Vor dem Ändern oder Löschen von Hauskosten in der Transaktion: Zeilen sperren, dann die Sperre laden. */
@@ -148,4 +188,47 @@ export async function sperreUndPruefeHauskosten(tx: Tx, akteur: Akteur, hauskost
     ) ORDER BY a.id FOR UPDATE`;
   await tx.$queryRaw`SELECT id FROM "Hauskostenposten" WHERE "hauskostenId" = ${hauskosten.id} ORDER BY id FOR UPDATE`;
   return ladeHauskostenSperre(tx, akteur, hauskosten);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Erfasste Grundsteuer (Regel 5)
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface GrundsteuerSperre {
+  meldung: string;
+  /** Verweis auf die (erste) feste Abrechnung, nur im Bereich */
+  href: string | null;
+}
+
+/** Sperren erfasster Grundsteuer (Id → Sperre; freie fehlen), gebündelt. Den Zugriff prüft der Aufrufer. */
+export async function ladeGrundsteuerSperren(client: Tx | typeof db, akteur: Akteur, eintraege: readonly { id: string; jahr: number }[]): Promise<Record<string, GrundsteuerSperre>> {
+  if (eintraege.length === 0) return {};
+  const herkunft = await client.abrechnungsposten.findMany({
+    where: { grundsteuerId: { in: eintraege.map((g) => g.id) }, abrechnung: bindendeAbrechnungBedingung() },
+    select: { abrechnungId: true, grundsteuerId: true },
+  });
+  if (herkunft.length === 0) return {};
+  const feste = await ladeFeste(client, akteur, { id: { in: [...new Set(herkunft.map((p) => p.abrechnungId))] } });
+  const aus: Record<string, GrundsteuerSperre> = {};
+  for (const g of eintraege) {
+    const ids = new Set(herkunft.filter((p) => p.grundsteuerId === g.id).map((p) => p.abrechnungId));
+    const darauf = feste.filter((a) => ids.has(a.id));
+    if (darauf.length > 0) aus[g.id] = { meldung: grundsteuerMeldung(g.jahr, darauf), href: darauf.find((a) => a.href)?.href ?? null };
+  }
+  return aus;
+}
+
+/**
+ * Vor dem Ändern oder Löschen einer Grundsteuer in der Transaktion: erst die Abrechnungen mit einem Posten daraus, dann die
+ * Grundsteuer sperren, danach prüfen. Liefert den gesperrt gelesenen Stand (null = gibt es nicht mehr).
+ */
+export async function sperreUndPruefeGrundsteuer(tx: Tx, akteur: Akteur, id: string) {
+  const zeilen = await tx.$queryRaw<{ id: string }[]>`
+    SELECT a.id FROM "Abrechnung" a WHERE EXISTS (
+      SELECT 1 FROM "Abrechnungsposten" p WHERE p."abrechnungId" = a.id AND p."grundsteuerId" = ${id}
+    ) ORDER BY a.id FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Grundsteuer" WHERE id = ${id} FOR UPDATE`;
+  const g = await tx.grundsteuer.findUnique({ where: { id }, select: { id: true, jahr: true, betragCent: true, wohnungId: true } });
+  if (!g) return null;
+  return { g, sperre: (await ladeGrundsteuerSperren(tx, akteur, [g]))[id] ?? null, abrechnungIds: zeilen.map((z) => z.id) };
 }

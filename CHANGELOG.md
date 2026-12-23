@@ -2,17 +2,33 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.74 – 23.12.2026
+
+### Geändert
+
+- **Hauskosten: neue Posten nach dem Versand erlaubt** (Entscheidung des Eigentümers): Ist die Abrechnung eines Mieters versendet oder erledigt, sind nur noch die darin abgerechneten Posten fest (Ändern, Entfernen), dazu Jahr, Zeitraum und das Löschen der ganzen Hauskosten. Neue Posten (von Hand oder aus Buchungen) lassen sich ergänzen, noch nicht abgerechnete ändern und entfernen. Sie gehen in die noch nicht versendeten Abrechnungen ein; die versendete bleibt unverändert. Verteilt wird weiter über alle beteiligten Einheiten: Der Anteil des schon abgerechneten Mieters bleibt beim Vermieter (Beispiel: Winterdienst 100,00 € bei zwei gleich großen Wohnungen, eine schon abgerechnet → der andere Mieter trägt 50,00 €, der Vermieter 50,00 €). Die Seite weist darauf hin. REST und MCP (`update_hauskosten`) folgen derselben Regel; Posten tragen dort `fest` (nur lesen).
+
+### Neu
+
+- **Erfasste Grundsteuer in versendeter Abrechnung ist fest** (Entscheidung des Eigentümers): Steckt die Jahres-Grundsteuer einer Einheit als Posten in einer versendeten oder erledigten Nebenkostenabrechnung, lassen sich Jahr und Betrag nicht ändern und der Eintrag nicht löschen; Aktenzeichen und Notiz bleiben frei. In der Liste steht ein Schloss mit Grund und Weg, im Dialog sind die festen Felder ausgegraut. Gilt für Web, REST und MCP (`update_grundsteuer`, `422`). Beim Löschen einer Grundsteuer, die nur in einem Entwurf steckt, erhöht sich dessen Version (kein stiller Versand mit dem Stand davor).
+- Keine Migration.
+
 ## 0.2.73 – 23.12.2026
+
+### Neu
+
+- **Buchungen an Objekt und Einheit gekürzt** (Entscheidung des Eigentümers: „Erste Buchungen anzeigen, Rest nach Ausklappen“): Es stehen die acht neuesten da, „Weitere … anzeigen“ klappt den Rest an Ort und Stelle auf; daneben „Alle … unter Buchungen“. Zahl und Summen gelten für alle Buchungen, gedruckt wird alles. Unter „Buchungen“ unverändert.
 
 ### Geändert
 
 - **Objektseite:** Steht rechts viel (Einheiten, Buchungen und Darlehen am Objekt), stehen Vergleichsmiete, Energieausweis und Kontakte links unter Stammdaten, Eigentümer und „Wer sieht“; bei wenig Inhalt bleiben sie als Reihe darunter. Am Handy unverändert. Der Server entscheidet aus der Zahl der Einträge (`src/lib/objekt-aufteilung.ts`), nichts springt beim Laden.
 - **Buchungsliste:** In breiten Tabellen (ab 80 rem) haben Beschreibung, Mieter, Beleg und Steuer (steuerrelevant, § 35a, verteilt) eigene Spalten; der Ort bricht nicht mehr um. Gilt unter „Buchungen“, an Einheit und Objekt.
-- **Steuer-Report:** „Bitte prüfen“ und Zusammenfassung stehen auf breiten Monitoren nebeneinander, die Zusammenfassung hat eine Höchstbreite; die Buchungen zeigen Beschreibung und Beleg als Spalten. Grundsteuer-Liste mit Höchstbreite.
+- **Steuer-Report:** „Bitte prüfen“ mit den Erläuterungen und die Zusammenfassung stehen auf breiten Monitoren nebeneinander; die Buchungen zeigen Beschreibung und Beleg als Spalten. Grundsteuer-Liste mit Höchstbreite.
 - **Einrichten:** nicht mehr Spalten, als sich gut füllen lassen (`src/lib/ausgewogene-spalten.ts`). **Kaufrechner:** auf sehr breiten Fenstern (ab 3200 px) Eingaben ein Drittel, Ergebnis zwei Drittel.
 - **Mieterbereich:** Mietvertrag, Vermieter und Wohnung bzw. die Karten unter „Konto“ stehen in einer Reihe; Höchstbreite 72 statt 64 rem.
-- **Geführte Nebenkostenabrechnung** nutzt die Fensterbreite: Kosten mit Beträgen in Spalten, Verteilung mit dem Rechenweg neben dem Posten, Ergebnis in bis zu drei Karten. Die Knöpfe eines Schritts stehen immer oben links unter der Schrittleiste.
-- Listen mit Text links und Knopf rechts (offene Nebenkostenabrechnungen, Vorschläge der KI) haben eine Höchstbreite.
+- **Geführte Nebenkostenabrechnung:** Jeder Schritt ist so breit wie sein Inhalt: Kosten mit Beträgen in Spalten, Verteilung mit dem Rechenweg neben dem Posten, Ergebnis in bis zu drei Karten. Die Knöpfe eines Schritts stehen immer oben links unter der Schrittleiste.
+- **Meldungen** (Fristen, Hinweise, Sperren) sind überall höchstens so breit, wie ihr Text lesbar ist (44 rem). Leere Listen, Tabellen mit wenigen Spalten (Eigentümer, Hausverwaltungen, Grundsteuer) und Karten mit Text links und Knopf rechts (offene Nebenkostenabrechnungen, Vorschläge der KI, „Bitte prüfen“) haben eine Höchstbreite.
+- **Was steht an:** Gruppen untereinander, die Hinweise darin in Spalten. **Übersicht:** nur so viele Spalten, wie sich gut füllen lassen. **Jahresmappe:** auf sehr breiten Monitoren eine Zeile je Eintrag.
 
 ## 0.2.72 – 23.12.2026
 

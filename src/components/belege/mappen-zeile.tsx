@@ -64,7 +64,7 @@ function Rahmen({
       )}
     >
       <div className="flex items-start gap-3 @5xl:contents">
-        <div className="min-w-0 flex-1 @7xl:grid @7xl:grid-cols-[16rem_minmax(0,1fr)_minmax(0,1fr)] @7xl:items-baseline @7xl:gap-x-6">
+        <div className="min-w-0 flex-1 @7xl:grid @7xl:grid-cols-[20rem_minmax(0,1fr)_minmax(0,1fr)] @7xl:items-baseline @7xl:gap-x-6">
           <p className="flex flex-wrap gap-x-2 text-xs text-gedaempft">
             <span className="tabular-nums">{formatiereDatum(datum)}</span>
             <span>{art}</span>

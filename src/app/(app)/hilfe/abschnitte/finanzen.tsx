@@ -113,6 +113,11 @@ export const Finanzen: HilfeAbschnitt = {
         Beleg lassen sich immer ändern.
       </p>
       <p>
+        <strong>Gesperrte Grundsteuer.</strong> Steckt die erfasste Grundsteuer eines Jahres als Posten in einer versendeten
+        oder erledigten Nebenkostenabrechnung, sind Jahr und Jahresbetrag fest und der Eintrag lässt sich nicht löschen;
+        Aktenzeichen und Notiz bleiben änderbar. Weg: an der Abrechnung <strong>Status ändern</strong> auf „Entwurf“.
+      </p>
+      <p>
         <strong>Verteilung nachträglich ändern.</strong> Ist das Jahr der Zahlung vorbei, fragt die App nach, bevor Sie eine
         Verteilung aufheben, die Zahl der Jahre ändern oder den Rest ansetzen bzw. zurücknehmen: Ist das erste Jahr schon
         erklärt, ändern sich sonst die Zahlen der Folgejahre. Erst der Haken „Verteilung trotzdem ändern“ speichert.
