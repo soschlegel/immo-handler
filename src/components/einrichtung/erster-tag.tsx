@@ -4,6 +4,7 @@
 import { BookOpen, Building2 } from "lucide-react";
 import Link from "next/link";
 import type { Schritt } from "@/lib/einrichtung/erste-schritte";
+import { ohneAnlegenText } from "@/lib/einrichtung/leere-seite";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { ErsteSchritteListe } from "./erste-schritte";
 
@@ -22,20 +23,8 @@ export function ErsterTag({ daten }: { daten: ErsterTagDaten }) {
         <div className="flex items-start gap-3 px-5 py-4 text-sm">
           <Building2 className="mt-0.5 size-5 shrink-0 text-gedaempft" aria-hidden />
           <div className="space-y-2">
-            {daten.anlegen === "ohne-eigentuemer" ? (
-              <p>
-                Neue Wohnobjekte legen Personen an, die für einen Eigentümer handeln – sie gehören dann diesem Eigentümer.
-                Bitten Sie einen Administrator, Ihren Zugang mit einem Eigentümer zu verknüpfen oder Ihnen ein Wohnobjekt
-                freizugeben.
-              </p>
-            ) : (
-              <p>
-                Sie können lesen, aber nichts anlegen.{" "}
-                {daten.eingeschraenkt
-                  ? "Sobald ein Administrator Ihnen Wohnobjekte freigibt, erscheinen sie hier."
-                  : "Sobald jemand mit Schreibrecht den Bestand erfasst, erscheint er hier."}
-              </p>
-            )}
+            {/* Paket „einstieg2“: derselbe Text wie auf leeren Listen-Seiten (ohneAnlegenText) */}
+            <p>{ohneAnlegenText(daten)}</p>
             <p>
               <Link href="/hilfe#erste-schritte" className="font-medium text-akzent underline-offset-4 hover:underline">
                 Erste Schritte in der Hilfe

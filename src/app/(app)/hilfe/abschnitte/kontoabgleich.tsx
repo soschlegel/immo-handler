@@ -17,7 +17,7 @@ export const Kontoabgleich: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Datei hochladen.</strong> Exportieren Sie im Online-Banking die Umsätze als <strong>CSV-Datei</strong> und
-        laden Sie sie unter <strong>Geld › Kontoabgleich</strong> hoch (bis 5 MB). Spalten wie Buchungsdatum, Empfänger,
+        laden Sie sie unter <strong>Buchungen › Kontoabgleich</strong> hoch (bis 5 MB). Spalten wie Buchungsdatum, Empfänger,
         Verwendungszweck, Betrag und IBAN erkennt die App bei gängigen Exporten selbst; sonst ordnen Sie die Spalten einmal
         zu, und die App merkt sich das für diese Kopfzeile. Ist das Datum mehrdeutig (z. B. 01/02/2026), fragt sie nach.
       </p>

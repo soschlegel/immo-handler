@@ -8,6 +8,8 @@ import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { LeereListe } from "@/components/einrichtung/leere-liste";
+import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
@@ -80,10 +82,12 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
     return (
       <>
         <Seitenkopf titel="Einheiten" beschreibung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte." />
-        <LeererZustand
+        <LeereListe
+          lage={await ladeErsteSchritte(akteur)}
+          voraussetzung="objekt"
           icon={DoorOpen}
           titel="Noch keine Einheit"
-          text="Einheiten legen Sie im jeweiligen Wohnobjekt an, ein selbstständiges Haus direkt unter Wohnobjekte."
+          text="Hierhin gehören alle Wohnungen, Häuser und Stellplätze. Einheiten legen Sie im jeweiligen Wohnobjekt an, ein selbstständiges Haus direkt unter Wohnobjekte."
           aktion={
             <Link href="/wohnobjekte" className={buttonKlassen("primaer")}>
               Zu den Wohnobjekten

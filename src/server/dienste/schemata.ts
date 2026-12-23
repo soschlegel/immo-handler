@@ -64,6 +64,27 @@ export function euroOpt() {
   });
 }
 
+export const MELDUNG_SALDO = "Bitte einen Betrag wie 120 oder −50,00 angeben.";
+
+/** Betrag mit Vorzeichen (Anfangsstand des Mietkontos): positiv = Rückstand, „−“ = Guthaben; leer = 0. */
+export function saldoOpt() {
+  return z
+    .string()
+    .trim()
+    .max(30)
+    .nullish()
+    .transform((s, ctx) => {
+      if (!s) return 0;
+      const negativ = /^[-−]/.test(s);
+      const cent = leseEuro(s.replace(/^[-−+]\s*/, ""));
+      if (cent === null) {
+        ctx.addIssue({ code: "custom", message: MELDUNG_SALDO });
+        return z.NEVER;
+      }
+      return negativ ? -cent : cent;
+    });
+}
+
 export function datumPflicht(meldung: string) {
   return pflichtText(meldung, 20).transform((s, ctx) => {
     const d = leseDatum(s);
@@ -280,6 +301,10 @@ const mietverhaeltnisFelder = z.object({
   anschriftNachAuszugStrasse: optText(200).optional(),
   anschriftNachAuszugPlz: optText(10).optional(),
   anschriftNachAuszugOrt: optText(100).optional(),
+  /** Paket „einstieg2“: „Konto geführt ab“ (Regeln in src/lib/mietkonto/konto-ab.ts); fehlt = bleibt, leer = ab Mietbeginn */
+  kontoAb: datumOpt().optional(),
+  /** Paket „einstieg2“: Anfangsstand zum Startpunkt (positiv = Rückstand, negativ = Guthaben); fehlt = bleibt, leer = 0 */
+  kontoAnfangssaldo: saldoOpt().optional(),
   mieter: z.array(mieterSchema, { error: "Mindestens ein Mieter ist nötig." }).min(1, "Mindestens ein Mieter ist nötig."),
 });
 

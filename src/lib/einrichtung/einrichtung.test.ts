@@ -130,3 +130,56 @@ describe("Erster Tag", () => {
     expect(selbst.schritte.map((s) => s.stand)).toEqual(["erledigt", "erledigt", "erledigt", "entfaellt", "entfaellt"]);
   });
 });
+
+// Paket „einstieg2“: Wohnobjekt ohne Eigentümer, Vermieter ohne Bankverbindung, eingeschränkter Zugang ohne Zuordnung.
+describe("Prüfungen (Paket „einstieg2“)", () => {
+  const bankDa = { hinterlegt: true, quelle: "eigentuemer" as const, eigentuemer: [{ id: "e1", name: "Anna" }] };
+  const objekt = (p: Partial<EinrichtungsDaten["objekte"][number]> = {}) => ({ ...daten().objekte[0], eigeneAnteile: false, ...p });
+
+  it("vollständige Angaben (mit den neuen Feldern): kein Fund", () => {
+    const d = daten({ objekte: [objekt({ eigeneAnteile: true })], einheiten: [einheit({ bank: bankDa })], zugaenge: [{ id: "z1", email: "a@example.com", eigentuemer: 1, freigaben: 0 }] });
+    expect([...findeAlles(d)].filter(([, f]) => f.length > 0).map(([id]) => id)).toEqual([]);
+  });
+
+  it("Wohnobjekt ohne Eigentümer: weder am Objekt noch an einer Einheit; Anteil an einer Einheit genügt", () => {
+    expect(ids(daten({ objekte: [objekt()], einheiten: [einheit({ anteile: [] })] }), "objekt-eigentuemer")).toEqual(["o1"]);
+    expect(ids(daten({ objekte: [objekt()], einheiten: [] }), "objekt-eigentuemer")).toEqual(["o1"]);
+    expect(ids(daten({ objekte: [objekt()], einheiten: [einheit({ anteile: [5_000] })] }), "objekt-eigentuemer")).toEqual([]);
+    expect(ids(daten({ objekte: [objekt({ eigeneAnteile: true })], einheiten: [einheit({ anteile: [] })] }), "objekt-eigentuemer")).toEqual([]);
+    // nicht geladen (keine Administratoren): kein Fund
+    expect(ids(daten({ objekte: [objekt({ eigeneAnteile: undefined })], einheiten: [einheit({ anteile: [] })] }), "objekt-eigentuemer")).toEqual([]);
+  });
+
+  it("Bankverbindung: ein Fund je Eigentümer ohne IBAN bzw. einmal für den Betreiber, nur bei vermieteten Einheiten", () => {
+    const ohne = { hinterlegt: false, quelle: "eigentuemer" as const, eigentuemer: [{ id: "e1", name: "Anna" }, { id: "e2", name: "Bert" }] };
+    const zwei = daten({
+      einheiten: [einheit({ bank: ohne }), einheit({ id: "w2", bank: ohne }), einheit({ id: "w3", bank: { hinterlegt: false, quelle: "betreiber", eigentuemer: [] } })],
+      mietverhaeltnisse: [mv(), mv({ id: "m2", wohnungId: "w2" }), mv({ id: "m3", wohnungId: "w3", beginn: tag("2027-02-01") })],
+    });
+    const f = findeAlles(zwei).get("bankverbindung")!;
+    expect(f.map((x) => [x.eintrag.art, x.eintrag.id, x.eintrag.href, x.eintrag.zusatz])).toEqual([
+      ["eigentuemer", "e1", "/eigentuemer/e1", "keine IBAN – betrifft 2 vermietete Einheiten"],
+      ["eigentuemer", "e2", "/eigentuemer/e2", "keine IBAN – betrifft 2 vermietete Einheiten"],
+      ["einstellung", "betreiber-bank", "/einstellungen#vermieter", "keine IBAN – gilt für 1 vermietete Einheit ohne Eigentümer"],
+    ]);
+    // beendet vermietet oder leer: kein Fund; IBAN da: kein Fund
+    expect(ids(daten({ einheiten: [einheit({ bank: ohne })], mietverhaeltnisse: [mv({ ende: tag("2026-06-30") })] }), "bankverbindung")).toEqual([]);
+    expect(ids(daten({ einheiten: [einheit({ bank: ohne })], mietverhaeltnisse: [] }), "bankverbindung")).toEqual([]);
+    expect(ids(daten({ einheiten: [einheit({ bank: bankDa })] }), "bankverbindung")).toEqual([]);
+    // Mietende in der Zukunft (gekündigt) zählt noch
+    expect(ids(daten({ einheiten: [einheit({ bank: ohne })], mietverhaeltnisse: [mv({ ende: tag("2027-03-31") })] }), "bankverbindung")).toEqual(["e1", "e2"]);
+    const keine = findeAlles(daten({ einheiten: [einheit({ bank: { hinterlegt: false, quelle: "keine", eigentuemer: [] } })] })).get("bankverbindung")!;
+    expect(keine[0].eintrag.zusatz).toBe("Betreiber-Angaben fehlen – gilt für 1 vermietete Einheit ohne Eigentümer");
+  });
+
+  it("eingeschränkter Zugang ohne Zuordnung ist nötig; mit Eigentümer oder Freigabe kein Fund", () => {
+    const z = (eigentuemer: number, freigaben: number) => ({ id: `z${eigentuemer}${freigaben}`, email: "x@example.com", eigentuemer, freigaben });
+    expect(ids(daten({ zugaenge: [z(0, 0), z(1, 0), z(0, 2)] }), "zugang-ohne-zuordnung")).toEqual(["zugang-z00"]);
+    expect(PRUEFUNGEN.find((p) => p.id === "zugang-ohne-zuordnung")?.wichtigkeit).toBe("noetig");
+  });
+
+  it("nur Administratoren", () => {
+    const f = findeAlles(daten({ verwalten: false, objekte: [objekt()], einheiten: [einheit({ anteile: [] })], zugaenge: [{ id: "z", email: "x@example.com", eigentuemer: 0, freigaben: 0 }] }));
+    for (const id of ["objekt-eigentuemer", "bankverbindung", "zugang-ohne-zuordnung"]) expect(f.has(id), id).toBe(false);
+  });
+});

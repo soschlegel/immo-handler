@@ -23,7 +23,7 @@ import { monatText } from "@/lib/mietkonto/stufen";
 import type { holeMietkonto } from "@/server/dienste/mietkonto";
 import { ANPASSUNG_FELDER } from "./felder";
 import { KontoAbDialog } from "./konto-ab-dialog";
-import { postenTitel, saldoAnzeige, zustandAnzeige } from "./texte";
+import { kontoAbSatz, postenTitel, saldoAnzeige, zustandAnzeige } from "./texte";
 
 export const MONATE_JE_SEITE = 12;
 
@@ -108,10 +108,16 @@ export function MietkontoBereich({
           </p>
           <p className="text-xs text-gedaempft">
             Fällig am dritten Werktag des Monats; als Rückstand zählt ein Betrag {konto.schonfristTage} Tage danach.
-            {mv.kontoAb && ` Konto geführt ab ${formatiereDatum(mv.kontoAb)}`}
-            {mv.kontoAb && mv.kontoAnfangssaldoCent !== 0 && ` (Anfangssaldo ${euroText(-mv.kontoAnfangssaldoCent)})`}
-            {mv.kontoAb && "."}
           </p>
+          {mv.kontoAb && (
+            <p className="text-xs text-gedaempft" data-konto-ab={formatiereDatum(mv.kontoAb)}>
+              {kontoAbSatz(mv.kontoAb)}
+              {mv.kontoAnfangssaldoCent !== 0 &&
+                (mv.kontoAnfangssaldoCent > 0
+                  ? ` Rückstand zum Startpunkt: ${euroText(mv.kontoAnfangssaldoCent)}.`
+                  : ` Guthaben zum Startpunkt: ${euroText(-mv.kontoAnfangssaldoCent)}.`)}
+            </p>
+          )}
           {schreiben && mensch && (
             <div className="mt-1 flex flex-wrap items-center gap-2 border-t border-rand pt-3 text-sm">
               <span className="text-gedaempft">Im Mieterbereich:</span>

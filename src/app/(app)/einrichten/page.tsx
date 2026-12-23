@@ -10,7 +10,8 @@ import { fortschrittText, type PruefungsStand } from "@/lib/einrichtung/auswertu
 import { WICHTIGKEIT_TEXT } from "@/lib/einrichtung/pruefungen";
 import type { Fund, Wichtigkeit } from "@/lib/einrichtung/typen";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { holeEinrichtung } from "@/server/dienste/einrichtung";
+import { holeEinrichtung, ladeErsteSchritte } from "@/server/dienste/einrichtung";
+import { ohneAnlegenText } from "@/lib/einrichtung/leere-seite";
 import { blendePruefungAusAktion, blendePruefungEinAktion } from "./aktionen";
 
 export const metadata: Metadata = { title: "Einrichten" };
@@ -82,7 +83,10 @@ function PruefungBlock({ p, schreiben }: { p: PruefungsStand; schreiben: boolean
 /** Einrichten (Paket „einstieg“): Fortschritt, erster Tag und die Liste „Was noch fehlt“ nach Bereichen. */
 export default async function EinrichtenSeite() {
   const akteur = await akteurFuerSeite();
-  const e = await holeEinrichtung(akteur);
+  const [e, start] = await Promise.all([holeEinrichtung(akteur), ladeErsteSchritte(akteur)]);
+  // Paket „einstieg2“: ohne Wohnobjekt nicht „7 von 7 erledigt“ melden; ohne Recht zum Anlegen erklären statt der Schritte.
+  const ohneObjekt = e.ersteSchritte.schritte.find((x) => x.id === "objekt")?.stand !== "erledigt";
+  const ohneAnlegen = ohneAnlegenText(start);
   // Ausblenden ist der eigene Stand der Person (Web-Sitzung, jede Rolle der Verwaltung)
   const ausblenden = akteur.art === "sitzung";
   const anteil = e.fortschritt.gesamt > 0 ? Math.round((e.fortschritt.erledigt / e.fortschritt.gesamt) * 100) : 100;
@@ -105,24 +109,36 @@ export default async function EinrichtenSeite() {
 
       <Karte className="mb-6 p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-base font-semibold" data-fortschritt={`${e.fortschritt.erledigt}/${e.fortschritt.gesamt}`}>
-            {fortschrittText(e.fortschritt)}
+          <p className="text-base font-semibold" data-fortschritt={`${e.fortschritt.erledigt}/${e.fortschritt.gesamt}`} data-ohne-objekt={ohneObjekt ? "ja" : undefined}>
+            {ohneObjekt ? "Noch kein Wohnobjekt in Ihrer Sicht" : fortschrittText(e.fortschritt)}
           </p>
           <p className="text-sm text-gedaempft">{e.offen.length === 1 ? "1 offener Eintrag" : `${e.offen.length} offene Einträge`}</p>
         </div>
-        <div
-          className="mt-3 h-2 overflow-hidden rounded-full bg-flaeche-2"
-          role="progressbar"
-          aria-label="Nötige Punkte erledigt"
-          aria-valuemin={0}
-          aria-valuemax={e.fortschritt.gesamt}
-          aria-valuenow={e.fortschritt.erledigt}
-        >
-          <div className="h-full rounded-full bg-akzent" style={{ width: `${anteil}%` }} />
-        </div>
+        {!ohneObjekt && (
+          <div
+            className="mt-3 h-2 overflow-hidden rounded-full bg-flaeche-2"
+            role="progressbar"
+            aria-label="Nötige Punkte erledigt"
+            aria-valuemin={0}
+            aria-valuemax={e.fortschritt.gesamt}
+            aria-valuenow={e.fortschritt.erledigt}
+          >
+            <div className="h-full rounded-full bg-akzent" style={{ width: `${anteil}%` }} />
+          </div>
+        )}
+        {ohneObjekt && (
+          <p className="mt-2 text-sm text-gedaempft">
+            Die meisten Prüfungen beginnen mit dem ersten Wohnobjekt – bis dahin ist hier wenig zu prüfen ({fortschrittText(e.fortschritt)}).
+          </p>
+        )}
       </Karte>
 
-      {!e.ersteSchritte.fertig && (
+      {!e.ersteSchritte.fertig && ohneAnlegen && ohneObjekt ? (
+        <Karte className="mb-6" data-einrichten-ohne-anlegen>
+          <KarteKopf titel="Erste Schritte" beschreibung="Bevor es losgeht, fehlt Ihrem Zugang noch etwas." />
+          <p className="px-5 py-4 text-sm">{ohneAnlegen}</p>
+        </Karte>
+      ) : !e.ersteSchritte.fertig && (
         <Karte className="mb-6">
           <KarteKopf titel="Erste Schritte" beschreibung="Der Weg zum ersten Mietkonto – jeder Schritt führt zum passenden Knopf und zurück hierher über „Einrichten“." />
           <div className="p-2 sm:p-3">

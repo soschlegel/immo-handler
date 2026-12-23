@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { anteilCent } from "./teilen";
-import { MELDUNG_VORSCHLAG_BEENDET, neueVorauszahlung, vorschlagEntfaellt, type VorschlagsPosten } from "./vorauszahlung-vorschlag";
+import { MELDUNG_VORSCHLAG_BEENDET, meldungVorschlagEndet, neueVorauszahlung, vorschlagEntfaellt, type VorschlagsPosten } from "./vorauszahlung-vorschlag";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 
@@ -79,9 +79,13 @@ describe("kein Vorschlag für beendete Mietverhältnisse", () => {
     expect(vorschlagEntfaellt(d("2025-04-30"), bis, d("2026-12-23"))).toBe(MELDUNG_VORSCHLAG_BEENDET);
     expect(vorschlagEntfaellt(d("2026-06-30"), bis, d("2026-12-23"))).toBe(MELDUNG_VORSCHLAG_BEENDET);
   });
-  it("unbefristet oder Ende in der Zukunft → Vorschlag bleibt", () => {
+  it("unbefristet → Vorschlag bleibt", () => {
     expect(vorschlagEntfaellt(null, bis, d("2026-12-23"))).toBeNull();
-    expect(vorschlagEntfaellt(d("2027-06-30"), bis, d("2026-12-23"))).toBeNull();
-    expect(vorschlagEntfaellt(d("2026-12-23"), bis, d("2026-12-23"))).toBeNull();
+  });
+  // Paket „einstieg2“ (Entscheidung des Eigentümers): entfällt, sobald ein Ende eingetragen ist – auch in der Zukunft.
+  it("Ende in der Zukunft (gekündigt) oder heute → entfällt mit Datum im Grund", () => {
+    expect(vorschlagEntfaellt(d("2027-06-30"), bis, d("2026-12-23"))).toBe(meldungVorschlagEndet(d("2027-06-30")));
+    expect(vorschlagEntfaellt(d("2027-06-30"), bis, d("2026-12-23"))).toContain("endet am 30.06.2027");
+    expect(vorschlagEntfaellt(d("2026-12-23"), bis, d("2026-12-23"))).toContain("endet am 23.12.2026");
   });
 });

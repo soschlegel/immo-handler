@@ -14,34 +14,8 @@ export interface ReiterAngaben {
   heute: Date;
 }
 
-export const EINHEIT_REITER = [
-  // Ein Reiter je Zeile, damit Pakete sich nicht in die Quere kommen (AGENTS.md, Projektregeln).
-  "ueberblick",
-  "kauf",
-  "mietverhaeltnisse",
-  "abrechnungen",
-  "finanzen",
-  "aufgaben",
-  "zaehler",
-  "dokumente",
-  "emails",
-  "expose",
-] as const;
-
-export type EinheitReiter = (typeof EINHEIT_REITER)[number];
-
-export const EINHEIT_REITER_TITEL: Record<EinheitReiter, string> = {
-  ueberblick: "Überblick",
-  kauf: "Kauf",
-  mietverhaeltnisse: "Vermietung",
-  abrechnungen: "Abrechnungen",
-  finanzen: "Finanzen",
-  aufgaben: "Aufgaben",
-  zaehler: "Zähler",
-  dokumente: "Dokumente",
-  emails: "E-Mails",
-  expose: "Exposé",
-};
+// Reiter der Einheit und frühere Reiter-Adressen: `src/lib/einheit-reiter.ts` (reine Funktionen, auch für Links).
+export { EINHEIT_REITER, EINHEIT_REITER_TITEL, sichtbareEinheitReiter, waehleEinheitReiter, zeigtKaufReiter, type EinheitReiter } from "@/lib/einheit-reiter";
 
 /** „Wohnung“, „Haus“, „Stellplatz“ (Paket „Häuser“). */
 export function wasText(w: Einheit): string {

@@ -65,6 +65,33 @@ export function schluesselVorschlag(): Schluessel[] {
   return SCHLUESSEL_ARTEN.map((art) => ({ art, anzahl: 0, notiz: null }));
 }
 
+/**
+ * Schlüssel für die Aufnahme (Paket „navigation“): die üblichen Arten in fester Reihenfolge, mit gespeicherter Anzahl
+ * und Notiz, dahinter eigene Arten. Gespeichert werden nur Arten mit Anzahl > 0; ohne diese Ergänzung wären die
+ * Vorgaben nach dem Neuladen verschwunden. Höchstens `MAX_SCHLUESSEL` Zeilen; gespeicherte gehen vor.
+ */
+export function schluesselMitVorgabe<T extends Schluessel>(gespeichert: readonly T[]): Schluessel[] {
+  const schluessel = (art: string) => art.trim().toLocaleLowerCase("de");
+  const vorgabe = SCHLUESSEL_ARTEN.map((art) => gespeichert.find((g) => schluessel(g.art) === schluessel(art)) ?? { art, anzahl: 0, notiz: null });
+  const eigene = gespeichert.filter((g) => !SCHLUESSEL_ARTEN.some((art) => schluessel(art) === schluessel(g.art)));
+  const alle: Schluessel[] = [...vorgabe, ...eigene];
+  while (alle.length > MAX_SCHLUESSEL) {
+    const leer = alle.findLastIndex((z) => z.anzahl === 0 && !gespeichert.includes(z as T));
+    if (leer < 0) break;
+    alle.splice(leer, 1);
+  }
+  return alle;
+}
+
+/** Schritte der Aufnahme in der Adresse (`?schritt=schluessel`), damit Neuladen im Schritt bleibt. */
+export const AUFNAHME_SCHRITTE = ["angaben", "zaehler", "schluessel", "raeume", "zusammenfassung", "unterschriften"] as const;
+
+/** Index des Schritts aus der Adresse; Unbekanntes führt auf den ersten Schritt. */
+export function schrittAusAdresse(wert: string | null | undefined): number {
+  const i = AUFNAHME_SCHRITTE.findIndex((s) => s === wert);
+  return i < 0 ? 0 : i;
+}
+
 export interface AbschlussStand {
   datum: Date | null;
   zaehlerangaben: readonly Zaehlerangabe[];

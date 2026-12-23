@@ -14,7 +14,7 @@ export interface NebenkostenFrist extends Frist {
   mietverhaeltnisId: string;
   jahr: number;
   mieter: string[];
-  wohnung: { id: string; bezeichnung: string; wohnobjekt: string };
+  wohnung: { id: string; bezeichnung: string; wohnobjekt: string; wohnobjektId: string };
   /** vorhandener Entwurf (nicht versendet) */
   abrechnungId: string | null;
 }

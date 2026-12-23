@@ -4,6 +4,7 @@
 // Aufrufers und der AuditLog-Eintrag „exportieren“ entstehen in einer Transaktion unter der Sperre auf den Datei-Hash;
 // bei jedem Fehler wird die Datei aufgeräumt.
 
+import { bankFuerSchreiben } from "@/lib/schreiben/bankverbindung";
 import { datumZuEingabe } from "@/lib/datum";
 import { empfaengerAnschrift } from "@/lib/schreiben/empfaenger";
 import type { Akteur } from "@/server/access/regeln";
@@ -57,7 +58,6 @@ export async function briefDaten(mietverhaeltnisId: string, datum: Date) {
     },
   });
   const vermieter = (await vermieterDerEinheit(db, mv.wohnungId)).vermieter;
-  const konto = vermieter.find((v) => v.iban);
   const mietsache = { art: mv.wohnung.art, bezeichnung: mv.wohnung.bezeichnung, strasse: mv.wohnung.wohnobjekt.strasse, plz: mv.wohnung.wohnobjekt.plz, ort: mv.wohnung.wohnobjekt.ort };
   const empfaenger = empfaengerAnschrift(
     { mietsache, ende: mv.ende, neu: { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt } },
@@ -69,6 +69,6 @@ export async function briefDaten(mietverhaeltnisId: string, datum: Date) {
     empfaenger: empfaenger.anschrift,
     empfaengerQuelle: empfaenger.quelle,
     vermieter: vermieter.map((v) => ({ name: v.name, anschrift: v.anschrift, vertretenDurch: v.vertretenDurch, email: v.email, telefon: v.telefon })),
-    bank: konto ? { iban: konto.iban!, kontoinhaber: konto.kontoinhaber, bank: konto.bank } : null,
+    bank: bankFuerSchreiben(vermieter),
   };
 }

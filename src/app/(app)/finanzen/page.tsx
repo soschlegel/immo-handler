@@ -13,10 +13,10 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
-import { LinkReiter } from "@/components/ui/link-reiter";
 import { reiterAusSuche } from "@/components/ui/reiter-stil";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Seitenwahl } from "@/components/ui/seitenwahl";
+import { buchungsJahr } from "@/lib/buchungs-jahr";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { EingabeFehler } from "@/server/access/fehler";
@@ -33,7 +33,15 @@ import { legeBuchungAnAktion, legeDarlehenAnAktion, legeGrundsteuerAnAktion } fr
 
 export const metadata: Metadata = { title: "Finanzen" };
 
+// Paket „navigation“: Die Reiter stehen in der Reiterleiste der Hauptnavigation (Buchungen | Darlehen | Grundsteuer |
+// Kontoabgleich bzw. Steuer-Report | Jahresmappe); die Adressen `?reiter=` bleiben.
 const REITER = ["buchungen", "darlehen", "grundsteuer", "report"] as const;
+const KOPF: Record<(typeof REITER)[number], { titel: string; beschreibung: string }> = {
+  buchungen: { titel: "Buchungen", beschreibung: "Einnahmen und Ausgaben je Einheit oder Wohnobjekt." },
+  darlehen: { titel: "Darlehen", beschreibung: "Darlehen je Einheit oder Wohnobjekt mit Zinsen und Tilgung." },
+  grundsteuer: { titel: "Grundsteuer", beschreibung: "Jahresbetrag laut Bescheid je Einheit und Jahr." },
+  report: { titel: "Steuer-Report", beschreibung: "Einnahmen und Werbungskosten je Jahr, Objekt und Einheit (Anlage V)." },
+};
 type Suche = Record<string, string | string[] | undefined>;
 
 function wert(s: Suche, name: string): string {
@@ -50,8 +58,14 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   const schreiben = darfSchreiben(akteur);
   const loeschen = darfUnterangabeLoeschen(akteur);
 
+  // Paket „navigation“: ohne Angabe im laufenden Jahr, „alle“ bleibt wählbar.
+  const jahrWahl = buchungsJahr(
+    Object.fromEntries(Object.keys(s).map((k) => [k, wert(s, k)])),
+    heute,
+  );
+  const standardJahr = String(heute.getUTCFullYear());
   const filterWerte: FilterWerte = {
-    jahr: wert(s, "jahr"),
+    jahr: jahrWahl,
     ort: wert(s, "ort"),
     art: wert(s, "art"),
     kategorie: wert(s, "kategorie"),
@@ -78,11 +92,11 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   const zumEigentuemer = (x: { wohnungId: string | null; wohnobjektId?: string | null }) =>
     !eigFilter || (x.wohnungId ? eigFilter.wohnungIds.has(x.wohnungId) : !!x.wohnobjektId && eigFilter.objektEintraegeIds.has(x.wohnobjektId));
 
-  // Nur der geöffnete Reiter wird geladen; die Darlehen immer (Anzahl im Reiter).
+  // Nur der geöffnete Reiter wird geladen.
   const leer = Promise.resolve(null);
   const [buchungen, darlehenAlle, grundsteuerAlle, auswahl, report] = await Promise.all([
     reiter === "buchungen" ? listeBuchungen(akteur, filter) : leer,
-    listeDarlehen(akteur),
+    reiter === "darlehen" ? listeDarlehen(akteur) : Promise.resolve([]),
     reiter === "grundsteuer" ? listeGrundsteuer(akteur) : leer,
     reiter !== "report" ? finanzAuswahl(akteur, undefined, { auchKandidaten: kandidaten }) : leer,
     reiter === "report" ? ladeSteuerReport(akteur, reportJahr, eigId || undefined) : leer,
@@ -96,6 +110,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   const seitenLink = (seite: number) => {
     const p = new URLSearchParams({ reiter: "buchungen" });
     for (const [k, v] of Object.entries(filterWerte)) if (v) p.set(k, v);
+    if (!filterWerte.jahr) p.set("jahr", "alle");
     if (eigId) p.set("eigentuemer", eigId);
     if (kandidaten) p.set("kandidaten", "1");
     if (seite > 1) p.set("seite", String(seite));
@@ -104,12 +119,13 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
 
   const buchungenInhalt = buchungen && optionen && (
     <div className="max-w-5xl">
-      <BuchungsFilter werte={filterWerte} jahre={jahre} orte={orte} basis="/finanzen" eigentuemer={eigId} kandidaten={kandidaten} />
+      <BuchungsFilter werte={filterWerte} jahre={jahre} orte={orte} basis="/finanzen" eigentuemer={eigId} kandidaten={kandidaten} standardJahr={standardJahr} />
       {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-gedaempft">
           {buchungen.gesamt} {buchungen.gesamt === 1 ? "Buchung" : "Buchungen"}
-          {(Object.values(filterWerte).some(Boolean) || eigFilter) && " (gefiltert)"}
+          {filterWerte.jahr && ` im Jahr ${filterWerte.jahr}`}
+          {(Object.entries(filterWerte).some(([k, v]) => k !== "jahr" && v) || eigFilter) && " (gefiltert)"}
         </p>
         {schreiben && (
           <BuchungDialog
@@ -196,10 +212,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
 
   return (
     <>
-      <Seitenkopf
-        titel="Finanzen"
-        beschreibung="Buchungen, Darlehen und Grundsteuer je Einheit oder Wohnobjekt; Steuer-Report je Jahr."
-      />
+      <Seitenkopf titel={KOPF[reiter].titel} beschreibung={KOPF[reiter].beschreibung} />
       <KandidatenUmschalter pfad="/finanzen" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       {eigentuemer.length > 0 && (
         <form method="get" action="/finanzen" className="mb-4 flex flex-wrap items-end gap-3" data-testid="finanzen-eigentuemer">
@@ -215,17 +228,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
           )}
         </form>
       )}
-      <LinkReiter
-        aktiv={reiter}
-        reiter={[
-          { id: "buchungen", titel: "Buchungen" },
-          { id: "darlehen", titel: `Darlehen${darlehen.length ? ` (${darlehen.length})` : ""}` },
-          { id: "grundsteuer", titel: "Grundsteuer" },
-          { id: "report", titel: "Steuer-Report" },
-        ]}
-      >
-        {{ buchungen: buchungenInhalt, darlehen: darlehenInhalt, grundsteuer: grundsteuerInhalt, report: reportInhalt }[reiter]}
-      </LinkReiter>
+      {{ buchungen: buchungenInhalt, darlehen: darlehenInhalt, grundsteuer: grundsteuerInhalt, report: reportInhalt }[reiter]}
     </>
   );
 }

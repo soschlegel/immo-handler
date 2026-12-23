@@ -1,12 +1,7 @@
 import {
-  ArrowLeftRight,
   Building2,
   Calculator,
   ClipboardCheck,
-  DoorOpen,
-  FileSignature,
-  FolderArchive,
-  FolderInput,
   Inbox,
   Landmark,
   LayoutDashboard,
@@ -20,85 +15,264 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export interface NavEintrag {
-  href: string;
+// Hauptnavigation (Paket „navigation“, Entscheidung des Eigentümers): zehn Menüpunkte in vier Gruppen, verwandte Seiten
+// als Reiter eines Menüpunkts. Die Adressen der Seiten bleiben unverändert; ein Reiter ist eine bestehende Adresse
+// (Pfad, bei Seiten mit mehreren Reitern ein Suchparameter). Reine Funktionen, damit Tests prüfen können, wer was sieht
+// und welcher Punkt für welche Adresse aktiv ist.
+
+/** Rechte, die einzelne Reiter brauchen (alles andere sieht jede Rolle der Verwaltung). */
+export interface NavRechte {
+  /** Eingang: ab EDITOR in der Web-Sitzung (`darfEingang`). */
+  eingang: boolean;
+}
+
+export interface NavReiter {
+  id: string;
+  titel: string;
+  pfad: string;
+  /** Reiter innerhalb einer Seite: Suchparameter mit Wert (`/finanzen?reiter=darlehen`). */
+  abfrage?: { name: string; wert: string };
+  /** Gilt auch, wenn der Parameter fehlt oder keinem anderen Reiter derselben Seite gehört (Vorgabe der Seite). */
+  standard?: boolean;
+  recht?: keyof NavRechte;
+  /** Suchparameter, die beim Wechsel zu einem Reiter derselben Seite erhalten bleiben (z. B. Eigentümer-Filter). */
+  behalte?: string[];
+}
+
+export interface NavPunkt {
+  id: string;
   titel: string;
   icon: LucideIcon;
+  reiter: NavReiter[];
+  /** Weitere Pfade (mit Unterseiten), bei denen der Punkt aktiv ist, ohne eigenen Reiter (z. B. /mietverhaeltnisse). */
+  auch?: string[];
+  /** Zähler am Menüpunkt (Eingang). */
+  zaehler?: "eingang";
 }
 
 export interface NavGruppe {
   /** Dezente Zwischenüberschrift; ohne Titel keine Überschrift. */
   titel?: string;
-  eintraege: NavEintrag[];
-  /** Gruppe am unteren Ende (Einstellungen, Hilfe), mit etwas mehr Abstand. */
+  punkte: NavPunkt[];
+  /** Gruppe am unteren Ende (Einstellungen, Hilfe). */
   unten?: boolean;
 }
 
-/**
- * Einträge der Seitenleiste in Gruppen (Entwurf Abschnitt 6). Adressen bleiben unverändert. Paket „schnell“: Die Suche
- * steht fest oben (`SUCHE`), die Gruppe `unten` (Einstellungen, Hilfe) fest unten; nur die Gruppen dazwischen scrollen.
- */
-export const SUCHE: NavEintrag = { href: "/suche", titel: "Suche", icon: Search };
+const einfach = (id: string, titel: string, pfad: string): NavReiter => ({ id, titel, pfad });
+const FINANZ_BEHALTE = ["eigentuemer", "kandidaten"];
+const finanzReiter = (id: string, titel: string, standard = false): NavReiter => ({
+  id,
+  titel,
+  pfad: "/finanzen",
+  abfrage: { name: "reiter", wert: id },
+  standard,
+  behalte: FINANZ_BEHALTE,
+});
+
+export const SUCHE: NavPunkt = { id: "suche", titel: "Suche", icon: Search, reiter: [einfach("suche", "Suche", "/suche")] };
 
 export const NAVIGATION: NavGruppe[] = [
-  { eintraege: [{ href: "/", titel: "Übersicht", icon: LayoutDashboard }] },
   {
-    titel: "Bestand",
-    eintraege: [
-      { href: "/wohnobjekte", titel: "Wohnobjekte", icon: Building2 },
-      { href: "/wohnungen", titel: "Einheiten", icon: DoorOpen },
-      { href: "/mieter", titel: "Mieter", icon: UserRound },
-      { href: "/hausverwaltungen", titel: "Hausverwaltungen", icon: Users },
-      { href: "/eigentuemer", titel: "Eigentümer", icon: Landmark },
+    punkte: [
+      { id: "uebersicht", titel: "Übersicht", icon: LayoutDashboard, reiter: [einfach("uebersicht", "Übersicht", "/")], auch: ["/was-steht-an", "/einrichten"] },
     ],
   },
   {
-    titel: "Kauf",
-    eintraege: [{ href: "/kaufkandidaten", titel: "Kaufkandidaten", icon: Calculator }],
-  },
-  {
-    titel: "Vorgänge",
-    eintraege: [
-      { href: "/aufgaben", titel: "Aufgaben", icon: ClipboardCheck },
-      { href: "/vertraege", titel: "Verträge", icon: FileSignature },
+    titel: "Bestand",
+    punkte: [
+      {
+        id: "objekte",
+        titel: "Objekte",
+        icon: Building2,
+        reiter: [einfach("wohnobjekte", "Wohnobjekte", "/wohnobjekte"), einfach("einheiten", "Einheiten", "/wohnungen")],
+        auch: ["/dokumente"],
+      },
+      {
+        id: "mieter",
+        titel: "Mieter",
+        icon: UserRound,
+        reiter: [einfach("mieter", "Mieter", "/mieter")],
+        auch: ["/mietverhaeltnisse", "/mietvertraege", "/uebergaben"],
+      },
+      {
+        id: "kontakte",
+        titel: "Kontakte",
+        icon: Users,
+        reiter: [einfach("hausverwaltungen", "Hausverwaltungen", "/hausverwaltungen"), einfach("eigentuemer", "Eigentümer", "/eigentuemer")],
+      },
     ],
   },
   {
     titel: "Geld",
-    eintraege: [
-      { href: "/abrechnungen", titel: "Abrechnungen", icon: Receipt },
-      { href: "/finanzen", titel: "Finanzen", icon: Wallet },
-      { href: "/kontoabgleich", titel: "Kontoabgleich", icon: ArrowLeftRight },
-      { href: "/belege", titel: "Belege", icon: FolderArchive },
+    punkte: [
+      {
+        id: "buchungen",
+        titel: "Buchungen",
+        icon: Wallet,
+        reiter: [
+          finanzReiter("buchungen", "Buchungen", true),
+          finanzReiter("darlehen", "Darlehen"),
+          finanzReiter("grundsteuer", "Grundsteuer"),
+          einfach("kontoabgleich", "Kontoabgleich", "/kontoabgleich"),
+        ],
+      },
+      {
+        id: "abrechnungen",
+        titel: "Abrechnungen",
+        icon: Receipt,
+        reiter: [
+          { id: "alle", titel: "Alle", pfad: "/abrechnungen", abfrage: { name: "art", wert: "" }, standard: true },
+          { id: "nebenkosten", titel: "Nebenkosten", pfad: "/abrechnungen", abfrage: { name: "art", wert: "NEBENKOSTEN" } },
+          { id: "hausgeld", titel: "Hausgeld", pfad: "/abrechnungen", abfrage: { name: "art", wert: "HAUSGELD" } },
+        ],
+      },
+      {
+        id: "steuer",
+        titel: "Steuer",
+        icon: Landmark,
+        reiter: [finanzReiter("report", "Steuer-Report"), einfach("jahresmappe", "Jahresmappe", "/belege")],
+      },
     ],
   },
   {
-    titel: "Ablage",
-    eintraege: [
-      { href: "/postfach", titel: "Postfach", icon: Inbox },
+    titel: "Vorgänge",
+    punkte: [
+      {
+        id: "aufgaben",
+        titel: "Aufgaben",
+        icon: ClipboardCheck,
+        reiter: [einfach("aufgaben", "Aufgaben", "/aufgaben"), einfach("vertraege", "Verträge", "/vertraege")],
+      },
+      {
+        id: "post",
+        titel: "Post",
+        icon: Inbox,
+        reiter: [einfach("postfach", "Postfach", "/postfach"), { ...einfach("eingang", "Eingang", "/eingang"), recht: "eingang" }],
+        zaehler: "eingang",
+      },
+    ],
+  },
+  {
+    titel: "Kauf",
+    punkte: [
+      { id: "kauf", titel: "Kaufkandidaten", icon: Calculator, reiter: [einfach("kaufkandidaten", "Kaufkandidaten", "/kaufkandidaten")], auch: ["/besichtigungen"] },
     ],
   },
   {
     unten: true,
-    eintraege: [
-      { href: "/einstellungen", titel: "Einstellungen", icon: Settings },
-      { href: "/hilfe", titel: "Hilfe", icon: LifeBuoy },
+    punkte: [
+      { id: "einstellungen", titel: "Einstellungen", icon: Settings, reiter: [einfach("einstellungen", "Einstellungen", "/einstellungen")], auch: ["/konto"] },
+      { id: "hilfe", titel: "Hilfe", icon: LifeBuoy, reiter: [einfach("hilfe", "Hilfe", "/hilfe")] },
     ],
   },
 ];
 
-/** Eingang (Paket „App-Installation“): nur ab EDITOR; seit Paket „schnell“ immer, mit Zähler nur bei Inhalt. */
-export const EINGANG: NavEintrag = { href: "/eingang", titel: "Eingang", icon: FolderInput };
+const ALLE_PUNKTE: NavPunkt[] = [SUCHE, ...NAVIGATION.flatMap((g) => g.punkte)];
+const ALLE_REITER: NavReiter[] = ALLE_PUNKTE.flatMap((p) => p.reiter);
 
-/** Navigation mit dem Eingang hinter dem Postfach. `eingang` = Anzahl eigener Einträge, null = kein Eingang. */
-export function navigationMitEingang(eingang: number | null): NavGruppe[] {
-  if (eingang === null) return NAVIGATION;
-  return NAVIGATION.map((gruppe) => ({
-    ...gruppe,
-    eintraege: gruppe.eintraege.flatMap((e) => (e.href === "/postfach" ? [e, EINGANG] : [e])),
-  }));
+/** Suchparameter als `URLSearchParams` oder als Objekt wie `searchParams` einer Seite. */
+export type NavSuche = URLSearchParams | Record<string, string | string[] | undefined>;
+
+function parameter(suche: NavSuche, name: string): string | null {
+  if (suche instanceof URLSearchParams) return suche.get(name);
+  const w = suche[name];
+  return (Array.isArray(w) ? w[0] : w) ?? null;
 }
 
+/** Adresse eines Reiters: Vorgabe-Reiter ohne Parameter, sonst mit. */
+export function reiterHref(r: NavReiter): string {
+  return r.abfrage && !r.standard && r.abfrage.wert ? `${r.pfad}?${r.abfrage.name}=${encodeURIComponent(r.abfrage.wert)}` : r.pfad;
+}
+
+function pfadPasst(pfad: string, basis: string, exakt: boolean): boolean {
+  if (basis === "/") return pfad === "/";
+  return pfad === basis || (!exakt && pfad.startsWith(`${basis}/`));
+}
+
+/** Gehört die Adresse zu diesem Reiter? `exakt`: nur die Seite selbst, keine Unterseiten. */
+export function passtReiter(r: NavReiter, pfad: string, suche: NavSuche, exakt = false): boolean {
+  if (!pfadPasst(pfad, r.pfad, exakt)) return false;
+  if (!r.abfrage) return true;
+  // Auf Unterseiten zählt der Parameter der Liste nicht (z. B. /abrechnungen/x → „Alle“).
+  if (pfad !== r.pfad) return !!r.standard;
+  const wert = parameter(suche, r.abfrage.name) ?? "";
+  if (wert === r.abfrage.wert) return true;
+  if (!r.standard) return false;
+  const name = r.abfrage.name;
+  return !ALLE_REITER.some((x) => x !== r && x.pfad === r.pfad && x.abfrage?.name === name && x.abfrage.wert === wert);
+}
+
+/** Alle Menüpunkte, zu denen die Adresse gehört (soll genau einer sein; der Test prüft jede Seite). */
+export function punkteFuer(pfad: string, suche: NavSuche = {}): NavPunkt[] {
+  return ALLE_PUNKTE.filter((p) => p.reiter.some((r) => passtReiter(r, pfad, suche)) || (p.auch ?? []).some((a) => pfadPasst(pfad, a, false)));
+}
+
+/** Id des aktiven Menüpunkts oder null. */
+export function aktiverPunkt(pfad: string, suche: NavSuche = {}): string | null {
+  return punkteFuer(pfad, suche)[0]?.id ?? null;
+}
+
+/** Reiter eines Punkts, die die Person sehen darf. */
+export function sichtbareReiter(p: NavPunkt, rechte: NavRechte): NavReiter[] {
+  return p.reiter.filter((r) => !r.recht || rechte[r.recht]);
+}
+
+export interface SichtbarerPunkt extends NavPunkt {
+  /** Ziel des Menüpunkts: der erste erlaubte Reiter. */
+  href: string;
+}
+
+export interface SichtbareGruppe extends Omit<NavGruppe, "punkte"> {
+  punkte: SichtbarerPunkt[];
+}
+
+/** Navigation für eine Person: gesperrte Reiter fallen weg, Punkte ohne erlaubten Reiter ebenso. */
+export function sichtbareNavigation(rechte: NavRechte): SichtbareGruppe[] {
+  return NAVIGATION.map((g) => ({
+    ...g,
+    punkte: g.punkte.flatMap((p) => {
+      const r = sichtbareReiter(p, rechte);
+      return r.length ? [{ ...p, reiter: r, href: reiterHref(r[0]) }] : [];
+    }),
+  })).filter((g) => g.punkte.length > 0);
+}
+
+export interface Reiterleiste {
+  punkt: NavPunkt;
+  reiter: { id: string; titel: string; href: string; zaehler?: "eingang" }[];
+  aktiv: string;
+}
+
+/**
+ * Reiterleiste über einer Seite: nur auf der Seite eines Reiters selbst (nicht auf Unterseiten) und nur, wenn der
+ * Punkt für die Person mehr als einen Reiter hat. Parameter aus `behalte` bleiben beim Wechsel auf derselben Seite.
+ */
+export function reiterleisteFuer(pfad: string, suche: NavSuche, rechte: NavRechte): Reiterleiste | null {
+  for (const p of ALLE_PUNKTE) {
+    const aktiv = p.reiter.find((r) => passtReiter(r, pfad, suche, true));
+    if (!aktiv) continue;
+    const reiter = sichtbareReiter(p, rechte);
+    if (reiter.length < 2 || !reiter.includes(aktiv)) return null;
+    return {
+      punkt: p,
+      aktiv: aktiv.id,
+      reiter: reiter.map((r) => {
+        let href = reiterHref(r);
+        if (r.pfad === pfad && r.behalte) {
+          const extra = r.behalte.flatMap((n) => {
+            const w = parameter(suche, n);
+            return w ? [`${n}=${encodeURIComponent(w)}`] : [];
+          });
+          if (extra.length) href += `${href.includes("?") ? "&" : "?"}${extra.join("&")}`;
+        }
+        return { id: r.id, titel: r.titel, href, ...(r.recht === "eingang" ? { zaehler: "eingang" as const } : {}) };
+      }),
+    };
+  }
+  return null;
+}
+
+/** Aktiv-Prüfung einfacher Pfade (Einstellungs-Bereiche). */
 export function istAktiv(pfad: string, href: string): boolean {
   return href === "/" ? pfad === "/" : pfad === href || pfad.startsWith(`${href}/`);
 }

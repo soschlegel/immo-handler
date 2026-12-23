@@ -23,6 +23,8 @@ export interface EObjekt {
   energieausweis: boolean;
   /** Nebenkosten bzw. Hauskosten dieses Objekts verteilen etwas nach Personen */
   personenUmlage: boolean;
+  /** Paket „einstieg2“: eigene Eigentumsanteile am Objekt (nur Administratoren geladen, sonst undefined) */
+  eigeneAnteile?: boolean;
 }
 
 export interface EEinheit {
@@ -41,6 +43,11 @@ export interface EEinheit {
   /** wirksame Anteile in Basispunkten (über `eigentumDerEinheiten`); leer = keine Eigentümer */
   anteile: number[];
   selbstnutzungen: Zeitraum[];
+  /**
+   * Paket „einstieg2“: Bankverbindung, wie Schreiben sie nehmen (`bankFuerSchreiben` über `vermieterAus`); nur
+   * Administratoren geladen. `eigentuemer`: die wirksamen Eigentümer (bei Quelle „eigentuemer“).
+   */
+  bank?: { hinterlegt: boolean; quelle: "eigentuemer" | "betreiber" | "keine"; eigentuemer: { id: string; name: string }[] };
 }
 
 export interface EMietverhaeltnis {
@@ -82,6 +89,8 @@ export interface EinrichtungsDaten {
   hausgeldAngaben: HausgeldAngabe[];
   /** nur bei `verwalten` */
   betreiber: { vorhanden: boolean } | null;
+  /** Paket „einstieg2“: Einladungen mit eingeschränkter Sicht und Zahl ihrer Zuordnungen (nur Administratoren) */
+  zugaenge?: { id: string; email: string; eigentuemer: number; freigaben: number }[];
   automatik: { texterkennung: boolean; ki: boolean; gmail: boolean } | null;
   /** Mitteilungen der Person; null, wenn die Installation sie ausgeschaltet hat */
   mitteilungen: { geraete: number; eingeschaltet: boolean } | null;
@@ -96,7 +105,7 @@ export interface EinrichtungsDaten {
   };
 }
 
-export type EintragArt = "wohnobjekt" | "wohnung" | "mietverhaeltnis" | "zaehler" | "einstellung";
+export type EintragArt = "wohnobjekt" | "wohnung" | "mietverhaeltnis" | "zaehler" | "einstellung" | "eigentuemer";
 
 /** Ein betroffener Eintrag mit Link zur Stelle, an der man es behebt. */
 export interface Eintrag {

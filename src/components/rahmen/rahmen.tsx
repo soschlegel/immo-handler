@@ -1,14 +1,15 @@
 "use client";
 
-import { Building, ChevronDown, Menu, X } from "lucide-react";
+import { Building, Menu, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Glocke } from "@/components/erinnerungen/glocke";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { cn } from "@/lib/cn";
-import { EINGANG, istAktiv, navigationMitEingang, SUCHE, type NavEintrag } from "./navigation";
+import { aktiverPunkt, reiterHref, sichtbareNavigation, SUCHE, type NavPunkt } from "./navigation";
 import { NutzerMenue, type NutzerAnzeige } from "./nutzer-menue";
+import { Reiterleiste } from "./reiterleiste";
 import { ThemaUmschalter } from "./thema-umschalter";
 
 function Marke() {
@@ -22,44 +23,64 @@ function Marke() {
   );
 }
 
-function NavLink({ eintrag, beiKlick, eingang }: { eintrag: NavEintrag; beiKlick?: () => void; eingang: number | null }) {
+function Zaehler({ anzahl }: { anzahl: number }) {
+  return (
+    <span
+      className="ml-auto min-w-5 rounded-full bg-akzent px-1.5 text-center text-xs leading-5 font-semibold text-akzent-text"
+      aria-label={`${anzahl} Einträge`}
+    >
+      {anzahl}
+    </span>
+  );
+}
+
+function NavLink({
+  punkt,
+  href,
+  beiKlick,
+  eingang,
+  kompakt = false,
+}: {
+  punkt: NavPunkt;
+  href: string;
+  beiKlick?: () => void;
+  eingang: number | null;
+  kompakt?: boolean;
+}) {
   const pfad = usePathname();
-  const { href, titel, icon: Icon } = eintrag;
-  const aktiv = istAktiv(pfad, href);
+  const suche = useSearchParams();
+  const { titel, icon: Icon } = punkt;
+  // Aktiv, wenn irgendeine Adresse seiner Reiter (auch Unterseiten) offen ist (Paket „navigation“).
+  const aktiv = aktiverPunkt(pfad, suche) === punkt.id;
   return (
     <Link
       href={href}
       onClick={beiKlick}
       aria-current={aktiv ? "page" : undefined}
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+        // Am Rechner etwas dichter, damit zehn Punkte auch bei 720 px Höhe ohne Scrollen passen; im Handy-Menü höher.
+        "flex min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:py-1",
+        kompakt && "gap-2 px-2",
         aktiv ? "bg-akzent-weich text-akzent-weich-text" : "text-gedaempft hover:bg-flaeche-2 hover:text-text",
       )}
     >
       <Icon className="size-4 shrink-0" aria-hidden />
-      {titel}
-      {href === EINGANG.href && !!eingang && (
-        <span
-          className="ml-auto min-w-5 rounded-full bg-akzent px-1.5 text-center text-xs leading-5 font-semibold text-akzent-text"
-          aria-label={`${eingang} Einträge`}
-        >
-          {eingang}
-        </span>
-      )}
+      <span className="truncate">{titel}</span>
+      {punkt.zaehler === "eingang" && !!eingang && <Zaehler anzahl={eingang} />}
     </Link>
   );
 }
 
 /**
  * Seitenleiste in drei Teilen (Paket „schnell“): oben fest die Suche, in der Mitte die Gruppen (scrollt für sich, mit
- * Verlauf und „Weitere Einträge“, solange unten etwas verborgen ist), unten fest Einstellungen und Hilfe. So bleiben
- * Suche und Hilfe auch bei geringer Bildschirmhöhe sichtbar; die Einträge sind dieselben.
+ * Verlauf am Rand, solange etwas verborgen ist), unten fest Einstellungen und Hilfe nebeneinander. Paket „navigation“:
+ * zehn Menüpunkte, die bei 1280×720 ohne Scrollen passen; keine Leiste mehr, die Einträge überdeckt.
  */
 function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: number | null }) {
   // Die Navigation steht zweimal im Dokument (Seitenleiste und Handy-Menü): Ids je Vorkommen.
   const idBasis = useId();
-  const gruppen = navigationMitEingang(eingang);
-  const unten = gruppen.filter((g) => g.unten).flatMap((g) => g.eintraege);
+  const gruppen = sichtbareNavigation({ eingang: eingang !== null });
+  const unten = gruppen.filter((g) => g.unten).flatMap((g) => g.punkte);
   const bereich = useRef<HTMLDivElement>(null);
   const [rand, setRand] = useState({ oben: false, unten: false });
 
@@ -79,51 +100,36 @@ function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: numbe
 
   const maske =
     rand.oben || rand.unten
-      ? `linear-gradient(to bottom, ${rand.oben ? "transparent, black 1.5rem" : "black"}, ${rand.unten ? "black calc(100% - 3rem), transparent" : "black"})`
+      ? `linear-gradient(to bottom, ${rand.oben ? "transparent, black 1rem" : "black"}, ${rand.unten ? "black calc(100% - 1.25rem), transparent" : "black"})`
       : undefined;
 
   return (
-    <nav aria-label="Hauptnavigation" className="flex min-h-0 flex-1 flex-col gap-3">
-      <NavLink eintrag={SUCHE} beiKlick={beiKlick} eingang={eingang} />
-      <div className="relative min-h-0 flex-1">
-        <div ref={bereich} className="flex h-full flex-col gap-4 overflow-y-auto" style={{ maskImage: maske }}>
-          {gruppen
-            .filter((g) => !g.unten)
-            .map((gruppe, i) => (
-              <div key={gruppe.titel ?? i}>
-                {gruppe.titel && (
-                  <p id={`${idBasis}-nav-${i}`} className="mb-1 px-3 text-[0.6875rem] font-medium tracking-wide text-gedaempft uppercase">
-                    {gruppe.titel}
-                  </p>
-                )}
-                <ul className="flex flex-col gap-0.5" aria-labelledby={gruppe.titel ? `${idBasis}-nav-${i}` : undefined}>
-                  {gruppe.eintraege.map((e) => (
-                    <li key={e.href}>
-                      <NavLink eintrag={e} beiKlick={beiKlick} eingang={eingang} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-        </div>
-        {rand.unten && (
-          // Nur ein Hinweis für die Maus; mit der Tastatur erreicht man die Einträge ohnehin.
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden
-            onClick={() => bereich.current?.scrollBy({ top: 160, behavior: "smooth" })}
-            className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-rand bg-flaeche px-2.5 py-0.5 text-xs text-gedaempft shadow-karte hover:text-text"
-          >
-            <ChevronDown className="size-3.5" aria-hidden />
-            Weitere Einträge
-          </button>
-        )}
+    <nav aria-label="Hauptnavigation" className="flex min-h-0 flex-1 flex-col gap-2">
+      <NavLink punkt={SUCHE} href={reiterHref(SUCHE.reiter[0])} beiKlick={beiKlick} eingang={eingang} />
+      <div ref={bereich} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto" style={{ maskImage: maske }} data-testid="nav-mitte">
+        {gruppen
+          .filter((g) => !g.unten)
+          .map((gruppe, i) => (
+            <div key={gruppe.titel ?? i}>
+              {gruppe.titel && (
+                <p id={`${idBasis}-nav-${i}`} className="mb-0.5 px-3 text-[0.6875rem] font-medium tracking-wide text-gedaempft uppercase">
+                  {gruppe.titel}
+                </p>
+              )}
+              <ul className="flex flex-col gap-0.5" aria-labelledby={gruppe.titel ? `${idBasis}-nav-${i}` : undefined}>
+                {gruppe.punkte.map((p) => (
+                  <li key={p.id}>
+                    <NavLink punkt={p} href={p.href} beiKlick={beiKlick} eingang={eingang} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
       </div>
-      <ul className="flex flex-col gap-0.5 border-t border-rand pt-3">
-        {unten.map((e) => (
-          <li key={e.href}>
-            <NavLink eintrag={e} beiKlick={beiKlick} eingang={eingang} />
+      <ul className="grid grid-cols-[minmax(0,1fr)_auto] gap-0.5 border-t border-rand pt-2">
+        {unten.map((p) => (
+          <li key={p.id} className="min-w-0">
+            <NavLink punkt={p} href={p.href} beiKlick={beiKlick} eingang={eingang} kompakt />
           </li>
         ))}
       </ul>
@@ -147,14 +153,17 @@ function Leiste({
   beiKlick?: () => void;
 }) {
   return (
-    <div className="flex h-full flex-col gap-4 px-3 py-4">
+    <div className="flex h-full flex-col gap-2 px-3 py-2.5">
       <div className="flex items-center justify-between gap-1">
         <Marke />
         {/* Am Handy steht die Glocke in der Kopfzeile; im Menü rechts oben liegt der Schließen-Knopf. */}
-        <Glocke anzahl={ungelesen} beiKlick={beiKlick} className="hidden lg:inline-flex" />
+        {/* Paket „navigation“: als Hülle ausgeblendet – `hidden` am Link verlor gegen dessen `inline-flex`, die Glocke lag im Handy-Menü über dem Schließen-Knopf. */}
+        <span className="hidden lg:block">
+          <Glocke anzahl={ungelesen} beiKlick={beiKlick} />
+        </span>
       </div>
       <NavListe beiKlick={beiKlick} eingang={eingang} />
-      <div className="flex flex-col gap-3 border-t border-rand pt-3">
+      <div className="flex flex-col gap-2 border-t border-rand pt-2">
         <div className="flex items-center justify-between px-2">
           <span className="text-xs text-gedaempft">Version {version}</span>
           <ThemaUmschalter />
@@ -272,7 +281,10 @@ export function Rahmen({
       </div>
 
       <main id="inhalt" className="min-w-0">
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</div>
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+          <Reiterleiste eingang={eingang} />
+          {children}
+        </div>
       </main>
     </div>
   );

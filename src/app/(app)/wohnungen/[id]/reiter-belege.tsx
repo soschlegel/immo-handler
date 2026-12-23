@@ -1,4 +1,4 @@
-// Reiter „Abrechnungen“, „Dokumente“ und „E-Mails“ der Einheit.
+// Abschnitte „Abrechnungen“ (Reiter „Geld“), „Dokumente“ und „E-Mails“ (Reiter „Zähler & Dokumente“) der Einheit.
 
 import { Receipt } from "lucide-react";
 import Link from "next/link";
@@ -58,7 +58,12 @@ export async function ReiterDokumente({ akteur, w, rechte }: Omit<ReiterAngaben,
   return (
     <div className="max-w-4xl">
       {/* Fotos (Paket „Exposé“) stehen im Reiter „Exposé“, nicht in der Dokumentenliste. */}
-      <DokumentenListe dokumente={dokumente.filter((d) => d.kategorie !== "FOTO")} ort={{ art: "wohnung", id: w.id }} schreiben={rechte.schreiben} />
+      <DokumentenListe
+        ueberschrift="Dokumente"
+        dokumente={dokumente.filter((d) => d.kategorie !== "FOTO")}
+        ort={{ art: "wohnung", id: w.id }}
+        schreiben={rechte.schreiben}
+      />
       {dokumente.some((d) => d.kategorie === "FOTO") && (
         <p className="mt-3 text-sm text-gedaempft">
           Fotos der Einheit stehen im Reiter{" "}
@@ -77,6 +82,7 @@ export async function ReiterEmails({ akteur, w }: Pick<ReiterAngaben, "akteur" |
   return (
     <div className="max-w-5xl">
       <EmailListe
+        ueberschrift="E-Mails"
         emails={emails.eintraege}
         leerText="E-Mails, die dieser Einheit oder einem ihrer Mietverhältnisse zugeordnet sind, erscheinen hier. Mails des Wohnobjekts stehen auf dessen Seite."
         aktionen={

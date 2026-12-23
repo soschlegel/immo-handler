@@ -1,7 +1,5 @@
 import { Mail, Phone, Receipt, UserRound } from "lucide-react";
-import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
-import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
 import type { Metadata } from "next";
@@ -26,6 +24,7 @@ import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { UebergabenAmMietverhaeltnis } from "@/components/uebergabe/uebergaben-am-mietverhaeltnis";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
@@ -51,7 +50,6 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 
 import { oder404 } from "@/server/aktion";
 import {
-  abrechnungsAuswahl,
   listeAbrechnungen,
 } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
@@ -59,8 +57,8 @@ import { listeEmails } from "@/server/dienste/emails";
 import { listeZugaenge } from "@/server/dienste/mieter-zugang";
 import { listeMietvertraege } from "@/server/dienste/mietvertraege";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
-import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
 import { erstelleNebenkostenAktion } from "../../abrechnungen/nebenkosten-aktionen";
+import { nebenkostenKnopf } from "@/lib/fristen-buendel";
 import {
   aendereMietverhaeltnisAktion,
   beendeMietverhaeltnisAktion,
@@ -97,11 +95,10 @@ export default async function MietverhaeltnisSeite({
     holeMahnStand(akteur, mv.id),
     schreiben && mensch && mv.ende ? vorschlaegeKautionsabrechnung(akteur, mv.id) : null,
   ]);
-  const [abrechnungen, dokumente, auswahl, emails, zugaenge, mietvertraege, mietkonto] =
+  const [abrechnungen, dokumente, emails, zugaenge, mietvertraege, mietkonto] =
     await Promise.all([
       listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id }),
       listeDokumente(akteur, { art: "mietverhaeltnis", id: mv.id }, { mitSchreiben: true }),
-      schreiben ? abrechnungsAuswahl(akteur, mv.wohnung.id) : null,
       listeEmails(akteur, {
         ort: { art: "mietverhaeltnis", id: mv.id },
         proSeite: 20,
@@ -117,50 +114,31 @@ export default async function MietverhaeltnisSeite({
     mietkonto.konto?.posten.find((p) => !p.erledigt && p.art !== "ABRECHNUNG" && p.offenCent > 0)?.offenCent ??
     (heutigeStufe ? heutigeStufe.kaltmieteCent + (heutigeStufe.nebenkostenVorauszahlungCent ?? 0) : warmmiete);
   const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
-  const abrechnungAnlegen = auswahl ? (
-    <AbrechnungDialog
-      knopf="Nebenkostenabrechnung anlegen"
-      icon="plus"
-      titel="Nebenkostenabrechnung anlegen"
-      beschreibung={`an ${mv.mieter.map((m) => m.name).join(", ")} · Mietverhältnis ${zeitraum}`}
-      aktion={legeAbrechnungAnAktion}
-      felder={abrechnungFelder({
-        artFest: true,
-        mietverhaeltnisse: [{ wert: mv.id, text: mvText(mv) }],
-        hausgeld: auswahl.hausgeld.map((h) => ({
-          wert: h.id,
-          text: `Hausgeld ${h.jahr}`,
-        })),
-      })}
-      werte={{
-        jahr: String(abrechnungsjahrVorschlag(mv, heute)),
-        mietverhaeltnisId: mv.id,
-      }}
-      versteckt={{ wohnungId: mv.wohnung.id, art: "NEBENKOSTEN" }}
-      posten={[]}
-      co2Vorlagen={co2Vorlagen(auswahl.hausgeld)}
-      absenden="Anlegen"
-    />
-  ) : null;
-  // Paket „nebenkosten“: geführter Weg (Kosten aus Grundlage, Buchungen oder Hauskosten, Verteilung, Schreiben)
-  const abrechnungErstellen = auswahl ? (
-    <FormularDialog
-      knopf="Nebenkostenabrechnung erstellen"
-      knopfVariante="primaer"
-      icon="plus"
-      titel="Nebenkostenabrechnung erstellen"
-      beschreibung="Geführt in fünf Schritten: Zeitraum, Kosten, Verteilung, Vorauszahlungen, Ergebnis und Schreiben. Gibt es für das Jahr schon eine, öffnet sie sich."
-      aktion={erstelleNebenkostenAktion}
-      felder={[{ name: "jahr", beschriftung: "Abrechnungsjahr", typ: "zahl", pflicht: true }]}
-      werte={{ jahr: String(abrechnungsjahrVorschlag(mv, heute)) }}
-      versteckt={{ mietverhaeltnisId: mv.id }}
-      absenden="Erstellen"
-    />
-  ) : null;
-  const abrechnungKnoepfe = (
+  // Paket „nebenkosten“: geführter Weg (Kosten aus Grundlage, Buchungen oder Hauskosten, Verteilung, Schreiben).
+  // Paket „navigation“: ein Knopf – „erstellen“ bzw. „weiter“, wenn für das vorgeschlagene Jahr ein Entwurf besteht
+  // (Regel `nebenkostenKnopf`); von Hand anlegen geht an der Einheit im Reiter „Geld“ und unter Abrechnungen.
+  const nkJahr = abrechnungsjahrVorschlag(mv, heute);
+  const nkKnopf = nebenkostenKnopf(abrechnungen.find((a) => a.art === "NEBENKOSTEN" && a.jahr === nkJahr && a.status === "ENTWURF")?.id ?? null);
+  const abrechnungKnoepfe = !schreiben ? null : nkKnopf.art === "weiter" ? (
     <div className="flex flex-wrap gap-2">
-      {abrechnungErstellen}
-      {abrechnungAnlegen}
+      <Link href={nkKnopf.href} className={buttonKlassen("primaer", "normal")}>
+        Nebenkostenabrechnung {nkJahr} weiter
+      </Link>
+    </div>
+  ) : (
+    <div className="flex flex-wrap gap-2">
+      <FormularDialog
+        knopf="Nebenkostenabrechnung erstellen"
+        knopfVariante="primaer"
+        icon="plus"
+        titel="Nebenkostenabrechnung erstellen"
+        beschreibung="Geführt in fünf Schritten: Zeitraum, Kosten, Verteilung, Vorauszahlungen, Ergebnis und Schreiben. Gibt es für das Jahr schon eine, öffnet sie sich."
+        aktion={erstelleNebenkostenAktion}
+        felder={[{ name: "jahr", beschriftung: "Abrechnungsjahr", typ: "zahl", pflicht: true }]}
+        werte={{ jahr: String(nkJahr) }}
+        versteckt={{ mietverhaeltnisId: mv.id }}
+        absenden="Erstellen"
+      />
     </div>
   );
 
@@ -383,7 +361,7 @@ export default async function MietverhaeltnisSeite({
               <LeererZustand
                 icon={Receipt}
                 titel="Noch keine Nebenkostenabrechnung"
-                aktion={auswahl ? abrechnungKnoepfe : null}
+                aktion={abrechnungKnoepfe}
                 className="py-10"
               />
             ) : (

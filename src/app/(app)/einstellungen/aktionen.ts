@@ -36,7 +36,9 @@ export async function widerrufeApiKeyAktion(_: AktionsErgebnis, daten: FormData)
 // Personen und Einladungen (nur ADMIN; die Rechte prüft der Dienst).
 
 export async function ladeEinAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => ladeEin(akteur, formularDaten(daten))));
+  // Paket „einstieg2“: Zuordnung gleich beim Einladen (mehrere Eigentümer, Freigaben je Wohnobjekt wie bei „Zugriff“)
+  const eingabe = { ...formularDaten(daten), ...zuordnungAus(daten) };
+  return ergebnis(await fuehreAus((akteur) => ladeEin(akteur, eingabe)));
 }
 
 export async function aendereRolleAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
@@ -123,18 +125,22 @@ export async function starteTexterkennungNachlaufAktion(): Promise<AktionsErgebn
   return ergebnis(await fuehreAus((akteur) => starteTexterkennungNachlauf(akteur)));
 }
 
+/** Eigentümer (mehrfach) und Freigaben je Wohnobjekt („freigabe:<id>“) aus dem Formular. */
+function zuordnungAus(daten: FormData) {
+  const freigaben = [...daten.entries()]
+    .filter(([name, wert]) => name.startsWith("freigabe:") && typeof wert === "string" && wert)
+    .map(([name, wert]) => ({ wohnobjektId: name.slice("freigabe:".length), recht: wert as string }));
+  return { eigentuemerIds: daten.getAll("eigentuemerIds").filter((x): x is string => typeof x === "string"), freigaben };
+}
+
 /**
  * Zugriff einer Person (Paket „zugang“): „alles“ oder „eingeschränkt“, Eigentümer (Ankreuzfelder `eigentuemerIds`)
  * und Freigaben je Wohnobjekt (`freigabe:<Id>` = LESEN | BEARBEITEN, leer = keine).
  */
 export async function setzeZugangAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  const freigaben = [...daten.entries()]
-    .filter(([name, wert]) => name.startsWith("freigabe:") && typeof wert === "string" && wert)
-    .map(([name, wert]) => ({ wohnobjektId: name.slice("freigabe:".length), recht: wert as string }));
   const eingabe = {
     eingeschraenkt: text(daten, "zugriff") === "eingeschraenkt",
-    eigentuemerIds: daten.getAll("eigentuemerIds").filter((x): x is string => typeof x === "string"),
-    freigaben,
+    ...zuordnungAus(daten),
   };
   return ergebnis(await fuehreAus((akteur) => setzeZugang(akteur, text(daten, "id"), text(daten, "version"), eingabe)));
 }

@@ -41,6 +41,7 @@ import { kiVerfuegbar as kiVerfuegbarPruefen } from "@/server/ki/aufruf";
 import { aendereAbrechnungAktion, loescheAbrechnungAktion, setzeStatusAktion, setzeVersandAktion } from "../aktionen";
 import { datumZuEingabe, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
+import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 export const metadata: Metadata = { title: "Abrechnung" };
 
@@ -96,7 +97,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           <Brotkrumen
             pfad={[
               { text: "Abrechnungen", href: "/abrechnungen" },
-              { text: `${a.wohnung.wohnobjekt.name} · ${a.wohnung.bezeichnung}`, href: `/wohnungen/${a.wohnung.id}?reiter=abrechnungen` },
+              { text: `${a.wohnung.wohnobjekt.name} · ${a.wohnung.bezeichnung}`, href: einheitAbschnittHref(a.wohnung.id, "abrechnungen") },
               { text: abrechnungTitel(a) },
             ]}
           />

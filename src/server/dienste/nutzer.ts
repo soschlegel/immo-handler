@@ -48,6 +48,8 @@ export interface Person {
   eingeschraenkt: boolean;
   /** Id der Einladung (Seite „Zugriff“ der Person); null ohne Einladung */
   einladungId: string | null;
+  /** Paket „einstieg2“: eingeschränkt, aber weder Eigentümer noch Freigabe gewählt (sieht nichts) */
+  ohneZuordnung: boolean;
 }
 
 /**
@@ -73,7 +75,7 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
         },
       },
     }),
-    db.einladung.findMany({ select: { id: true, email: true, rolle: true, eingeschraenkt: true } }),
+    db.einladung.findMany({ select: { id: true, email: true, rolle: true, eingeschraenkt: true, _count: { select: { eigentuemer: true, freigaben: true } } } }),
   ]);
   const admins = adminEmails();
   const einladungNach = new Map(einladungen.map((e) => [normalisiereEmail(e.email), e.rolle]));
@@ -103,6 +105,10 @@ export async function listePersonen(akteur: Akteur): Promise<Person[]> {
       aktiveKeys: n?._count.apiKeys ?? 0,
       istSelbst: email === selbst,
       eingeschraenkt: quelle === "einladung" && einladungDaten.get(email)?.rolle !== "ADMIN" && einladungDaten.get(email)?.eingeschraenkt === true,
+      ohneZuordnung: (() => {
+        const e = einladungDaten.get(email);
+        return quelle === "einladung" && !!e && e.rolle !== "ADMIN" && e.eingeschraenkt && e._count.eigentuemer === 0 && e._count.freigaben === 0;
+      })(),
       einladungId: quelle === "einladung" ? (einladungDaten.get(email)?.id ?? null) : null,
     };
   });

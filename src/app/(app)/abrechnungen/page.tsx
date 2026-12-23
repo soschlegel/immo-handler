@@ -6,6 +6,8 @@ import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
 import { abrechnungFelder, abrechnungTitel, ART_OPTIONEN, mvText, STATUS_OPTIONEN } from "@/components/abrechnungen/felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { LeereListe } from "@/components/einrichtung/leere-liste";
+import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { cn } from "@/lib/cn";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -103,16 +105,21 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
         aktionen={anlegen}
       />
       <KandidatenUmschalter pfad="/abrechnungen" suche={sp as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
-      <FristenKarte fristen={fristen} schreiben={schreiben} className="mb-6" />
+      {art !== "HAUSGELD" && <FristenKarte fristen={fristen} schreiben={schreiben} className="mb-6" />}
+      {/* Paket „navigation“: Die Art (Alle | Nebenkosten | Hausgeld) wählt die Reiterleiste über der Seite (`?art=`). */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
-        <Filter titel="Art" name="art" optionen={ART_OPTIONEN} aktiv={art} andere={status ? { status } : {}} />
         <Filter titel="Status" name="status" optionen={STATUS_OPTIONEN} aktiv={status} andere={art ? { art } : {}} />
       </div>
-      {abrechnungen.length === 0 ? (
-        <LeererZustand
+      {abrechnungen.length === 0 && gefiltert ? (
+        <LeererZustand icon={Receipt} titel="Keine Abrechnung passt zum Filter" />
+      ) : abrechnungen.length === 0 ? (
+        <LeereListe
+          lage={await ladeErsteSchritte(akteur)}
+          voraussetzung="einheit"
           icon={Receipt}
-          titel={gefiltert ? "Keine Abrechnung passt zum Filter" : "Noch keine Abrechnung"}
-          text={gefiltert ? undefined : "Abrechnungen entstehen hier oder an der Einheit im Reiter Abrechnungen."}
+          titel="Noch keine Abrechnung"
+          text="Hierhin gehören das Hausgeld von der Hausverwaltung und die Nebenkostenabrechnungen an die Mieter, nach Jahr. Sie entstehen hier oder an der Einheit im Reiter Geld."
+          aktion={anlegen}
         />
       ) : (
         <div className="space-y-8">

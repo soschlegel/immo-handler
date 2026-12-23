@@ -11,10 +11,12 @@ export const Finanzen: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Unter <strong>Finanzen</strong> erfassen Sie <strong>Buchungen</strong> (Einnahmen und Ausgaben),{" "}
-        <strong>Darlehen</strong> und die <strong>Grundsteuer</strong>. Jede Buchung und jedes Darlehen gehört entweder zu
-        einer Wohnung oder zum Wohnobjekt selbst – etwa die Gebäudeversicherung, die nicht einer Wohnung zugeordnet ist.
-        Dieselben Angaben finden Sie im Reiter <strong>Finanzen</strong> einer Wohnung und auf der Seite des Wohnobjekts.
+        Unter <strong>Buchungen</strong> (Reiter Buchungen, Darlehen, Grundsteuer) erfassen Sie{" "}
+        <strong>Buchungen</strong> (Einnahmen und Ausgaben), <strong>Darlehen</strong> und die{" "}
+        <strong>Grundsteuer</strong>. Die Liste der Buchungen startet im laufenden Jahr; „alle Jahre“ wählen Sie im
+        Filter. Jede Buchung und jedes Darlehen gehört entweder zu einer Einheit oder zum Wohnobjekt selbst – etwa die
+        Gebäudeversicherung, die nicht einer Einheit zugeordnet ist. Dieselben Angaben finden Sie im Reiter{" "}
+        <strong>Geld</strong> einer Einheit und auf der Seite des Wohnobjekts.
       </p>
       <p>
         Eine Buchung hat Art, Kategorie, Betrag (immer positiv), Datum und optional eine Beschreibung, das Mietverhältnis

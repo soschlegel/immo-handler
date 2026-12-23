@@ -8,7 +8,7 @@ import { formatiereDatum } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { euroText } from "@/lib/geld";
 import type { holeMeinMietkonto } from "@/server/dienste/mieterportal-mietkonto";
-import { postenTitel, saldoAnzeige, zustandAnzeige } from "./texte";
+import { kontoAbSatz, postenTitel, saldoAnzeige, zustandAnzeige } from "./texte";
 
 const HOECHSTENS = 24;
 
@@ -30,6 +30,11 @@ export function MeinMietkonto({ konto }: { konto: Awaited<ReturnType<typeof hole
             Negativ = noch zu zahlen, positiv = Guthaben. Die Miete ist zum dritten Werktag des Monats fällig. Stand heute;
             Zahlungen erscheinen, sobald die Verwaltung sie eingetragen hat.
           </p>
+          {konto.kontoGefuehrtAb && (
+            <p className="text-xs text-gedaempft" data-konto-ab={formatiereDatum(konto.kontoGefuehrtAb)}>
+              {kontoAbSatz(konto.kontoGefuehrtAb)} Ein offener Betrag aus der Zeit davor steht als „Übertrag aus der Zeit davor“ in der Liste.
+            </p>
+          )}
         </KarteInhalt>
       </Karte>
       <ul className="grid gap-3 sm:grid-cols-2" aria-label="Monate">

@@ -24,6 +24,8 @@ export async function holeMeinMietkonto(akteur: Akteur, mietverhaeltnisId: strin
     rueckstandSeit: konto.rueckstandSeit,
     nichtFaelligCent: konto.nichtFaelligCent,
     kontoAb: konto.kontoAb,
+    /** Paket „einstieg2“: gesetzter Startpunkt („Konto geführt ab“); null = ab Mietbeginn */
+    kontoGefuehrtAb: konto.grundlage.kontoAb ? konto.kontoAb : null,
     posten: konto.posten.map((p) => ({
       schluessel: p.schluessel,
       art: p.art,

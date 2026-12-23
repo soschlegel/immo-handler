@@ -59,7 +59,7 @@ export function ortOptionen(a: {
   wohnungen: { id: string; bezeichnung: string; wohnobjekt: { name: string } }[];
 }): AuswahlOption[] {
   return [
-    ...a.wohnungen.map((w) => ({ wert: `wohnung:${w.id}`, text: `Wohnung · ${w.wohnobjekt.name} / ${w.bezeichnung}` })),
+    ...a.wohnungen.map((w) => ({ wert: `wohnung:${w.id}`, text: `Einheit · ${w.wohnobjekt.name} / ${w.bezeichnung}` })),
     ...a.objekte.map((o) => ({ wert: `wohnobjekt:${o.id}`, text: `Wohnobjekt · ${o.name} (am Objekt)` })),
   ];
 }
@@ -164,7 +164,7 @@ export function zinssatzText(z: { toString(): string }): string {
 export function grundsteuerFelder(wohnungen?: AuswahlOption[]): FeldDefinition[] {
   return [
     ...(wohnungen
-      ? [{ name: "wohnungId", beschriftung: "Wohnung", typ: "auswahl", optionen: wohnungen, leer: "Bitte wählen", pflicht: true, breit: true } satisfies FeldDefinition]
+      ? [{ name: "wohnungId", beschriftung: "Einheit", typ: "auswahl", optionen: wohnungen, leer: "Bitte wählen", pflicht: true, breit: true } satisfies FeldDefinition]
       : []),
     { name: "jahr", beschriftung: "Jahr", typ: "zahl", pflicht: true },
     { name: "betrag", beschriftung: "Jahresbetrag", typ: "euro", pflicht: true },

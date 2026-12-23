@@ -2,6 +2,7 @@ import type { StatusFilter } from "@/lib/objekt-status";
 import { anWohnungStatusBedingung } from "@/server/access/bestand";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { sortiereKontakte } from "@/lib/kontakt-rolle";
+import { kontoStartFuerSpeichern } from "@/lib/mietkonto/konto-ab";
 import { endeVorBeginn, type Zeitraum } from "@/lib/zeitraum";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
@@ -89,6 +90,18 @@ function zuPrisma(d: MietverhaeltnisDaten) {
   };
 }
 
+/**
+ * Paket „einstieg2“: „Konto geführt ab“ und Anfangsstand (Regeln in src/lib/mietkonto/konto-ab.ts). Fehlen beide
+ * Angaben, bleibt der gespeicherte Stand (Formulare ohne die Felder löschen nichts); fehlt eine, gilt die gespeicherte.
+ */
+function kontoStart(d: MietverhaeltnisDaten, alt: { kontoAb: Date | null; kontoAnfangssaldoCent: number } | null) {
+  if (d.kontoAb === undefined && d.kontoAnfangssaldo === undefined) return {};
+  const ab = d.kontoAb === undefined ? (alt?.kontoAb ?? null) : d.kontoAb;
+  const saldo = d.kontoAnfangssaldo === undefined ? (alt?.kontoAnfangssaldoCent ?? 0) : d.kontoAnfangssaldo;
+  const start = kontoStartFuerSpeichern(d.beginn, ab, saldo);
+  return { kontoAb: start.kontoAb, kontoAnfangssaldoCent: start.anfangssaldoCent };
+}
+
 /** Mieter-Felder ohne Id. */
 function mieterFelder(m: MietverhaeltnisDaten["mieter"][number]) {
   return { name: m.name, email: m.email, telefon: m.telefon };
@@ -161,13 +174,14 @@ export async function legeMietverhaeltnisAn(akteur: Akteur, wohnungId: string, e
   return db.$transaction(async (tx) => {
     await pruefeUeberschneidung(tx, wohnungId, daten);
     const mv = await tx.mietverhaeltnis.create({
-      data: { ...zuPrisma(daten), wohnungId, mieter: { create: daten.mieter.map((m) => ({ ...mieterFelder(m), ...markiereEmailHerkunft(akteur, undefined, m.email) })) } },
+      data: { ...zuPrisma(daten), ...kontoStart(daten, null), wohnungId, mieter: { create: daten.mieter.map((m) => ({ ...mieterFelder(m), ...markiereEmailHerkunft(akteur, undefined, m.email) })) } },
     });
     // Paket „mietkonto“: die Miete wird zur ersten Stufe ab Mietbeginn.
     await gleicheStufenMitMietverhaeltnisAb(tx, mv, { kaltmieteCent: mv.kaltmieteCent, nebenkostenVorauszahlungCent: mv.nebenkostenVorauszahlungCent }, null);
     await auditEintrag(tx, akteur, "anlegen", "Mietverhaeltnis", mv.id, {
       wohnungId,
       mieter: daten.mieter.map((m) => m.name),
+      ...(mv.kontoAb ? { kontoAb: formatiereDatum(mv.kontoAb), anfangssaldoCent: mv.kontoAnfangssaldoCent } : {}),
     });
     return mv;
   });
@@ -182,13 +196,14 @@ export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVer
   return db.$transaction(async (tx) => {
     const alt = await tx.mietverhaeltnis.findUnique({
       where: { id },
-      select: { wohnungId: true, beginn: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true },
+      select: { wohnungId: true, beginn: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true, kontoAb: true, kontoAnfangssaldoCent: true },
     });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await pruefeUeberschneidung(tx, alt.wohnungId, daten, id);
+    const konto = kontoStart(daten, alt);
     const { count } = await tx.mietverhaeltnis.updateMany({
       where: { id, version },
-      data: { ...zuPrisma(daten), version: { increment: 1 } },
+      data: { ...zuPrisma(daten), ...konto, version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.mietverhaeltnis.findUnique({ where: { id } }), UNBEKANNT);
     // Paket „mietkonto“: Beträge ändern die heute gültige Stufe, der Beginn das Datum der ersten Stufe.
@@ -199,7 +214,14 @@ export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVer
       alt,
     );
     await gleicheMieterAb(tx, akteur, id, daten.mieter);
-    await auditEintrag(tx, akteur, "aendern", "Mietverhaeltnis", id, { mieter: daten.mieter.map((m) => m.name) });
+    const kontoGeaendert =
+      konto.kontoAb !== undefined && (konto.kontoAb?.getTime() !== alt.kontoAb?.getTime() || konto.kontoAnfangssaldoCent !== alt.kontoAnfangssaldoCent);
+    await auditEintrag(tx, akteur, "aendern", "Mietverhaeltnis", id, {
+      mieter: daten.mieter.map((m) => m.name),
+      ...(kontoGeaendert
+        ? { kontoAb: konto.kontoAb ? formatiereDatum(konto.kontoAb) : null, vorherKontoAb: alt.kontoAb ? formatiereDatum(alt.kontoAb) : null, anfangssaldoCent: konto.kontoAnfangssaldoCent }
+        : {}),
+    });
     return tx.mietverhaeltnis.findUniqueOrThrow({ where: { id } });
   });
 }

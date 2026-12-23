@@ -147,6 +147,19 @@ export async function aktualisiereMeineErinnerungen(akteur: Akteur): Promise<{ n
   return gleicheAb({ akteur, sicht: await ladeSicht(akteur), heute: heuteBerechnen(jetzt), jetzt, einstellungen: await eigeneEinstellungen(akteur.nutzer.id), lauf: {} });
 }
 
+/**
+ * Paket „einstieg2“: „Was steht an“ beim ersten Aufruf. Hatte die Person noch nie einen Hinweis (auch keinen gelesenen
+ * oder erledigten), gleicht die Seite ihre Hinweise einmal sofort ab – dieselbe Funktion wie „Jetzt prüfen“, ohne
+ * Mitteilung ans Gerät (die sendet wie immer erst der Lauf im Worker). Sonst geschieht nichts. Liefert, ob abgeglichen
+ * wurde. Nur die eigene Web-Sitzung (wie „Jetzt prüfen“).
+ */
+export async function aktualisiereMeineErinnerungenErstmals(akteur: Akteur): Promise<boolean> {
+  verlangeEigeneSitzung(akteur);
+  if (await db.erinnerung.findFirst({ where: { nutzerId: akteur.nutzer.id }, select: { id: true } })) return false;
+  await aktualisiereMeineErinnerungen(akteur);
+  return true;
+}
+
 export async function holeErinnerungsEinstellungen(akteur: Akteur): Promise<ErinnerungsEinstellungen> {
   verlangeLesen(akteur);
   return eigeneEinstellungen(akteur.nutzer.id);

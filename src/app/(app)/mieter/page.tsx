@@ -1,5 +1,4 @@
-import { StatusFilterFeld, StatusFilterLeiste } from "@/components/ui/status-filter";
-import { leseStatusFilter } from "@/lib/objekt-status";
+import { leseStatusFilter, STATUS_FILTER_BEZEICHNUNG } from "@/lib/objekt-status";
 import { ListFilter, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,6 +8,8 @@ import { buttonKlassen } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { LeereListe } from "@/components/einrichtung/leere-liste";
+import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
@@ -82,10 +83,12 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
     return (
       <>
         <Seitenkopf titel="Mieter" beschreibung="Alle Mietverhältnisse über alle Einheiten." />
-        <LeererZustand
+        <LeereListe
+          lage={await ladeErsteSchritte(akteur)}
+          voraussetzung="einheit"
           icon={Users}
           titel="Noch kein Mietverhältnis"
-          text="Mietverhältnisse legen Sie in der jeweiligen Einheit im Reiter Vermietung an."
+          text="Hierhin gehören die Mietverhältnisse mit ihren Mietern und dem Stand des Mietkontos. Sie entstehen in der jeweiligen Einheit im Reiter Vermietung."
           aktion={
             <Link href="/wohnungen" className={buttonKlassen("primaer")}>
               Zu den Einheiten
@@ -102,12 +105,20 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
         titel="Mieter"
         beschreibung="Wer wann in welcher Einheit gewohnt hat: eine Zeile je Mietverhältnis. Neue Mietverhältnisse legen Sie in der Einheit an."
       />
-      <StatusFilterLeiste pfad="/mieter" suche={sp} aktiv={objektStatus} name="objektstatus" />
+      {/* Paket „navigation“: kein Filter Bestand/Kandidaten/Verworfen bei Mietern; ältere Adressen mit `?objektstatus=` gelten weiter. */}
+      {objektStatus !== "bestand" && (
+        <p className="-mt-2 mb-4 text-sm text-gedaempft">
+          Gezeigt: {STATUS_FILTER_BEZEICHNUNG[objektStatus]} ·{" "}
+          <Link href="/mieter" className="font-medium text-akzent underline-offset-4 hover:underline">
+            nur Bestand zeigen
+          </Link>
+        </p>
+      )}
       <div className="max-w-6xl">
         <Karte className="mb-4 p-4">
         <FilterKlappe aktiv={[params.status !== MIETER_STANDARD_STATUS, params.objekt, params.name, filter, params.konto !== "alle"].filter(Boolean).length}>
           <form method="get" action="/mieter" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto] lg:items-end">
-            <StatusFilterFeld aktiv={objektStatus} name="objektstatus" />
+            {objektStatus !== "bestand" && <input type="hidden" name="objektstatus" value={objektStatus} />}
             <label className={feld}>
               Status
               <Auswahl name="status" optionen={statusOptionen} defaultValue={params.status} />

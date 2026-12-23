@@ -14,7 +14,7 @@ export interface OrtListen {
 export function ortOptionen(o: OrtListen, mitAbrechnungen = true): AuswahlOption[] {
   return [
     ...o.objekte.map((x) => ({ wert: `wohnobjekt:${x.id}`, text: `Wohnobjekt · ${x.name}` })),
-    ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Wohnung · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
+    ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Einheit · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
     ...o.mvs.map((x) => ({ wert: `mietverhaeltnis:${x.id}`, text: `Mietverhältnis · ${x.wohnung.bezeichnung} – ${mvText(x)}` })),
     ...(mitAbrechnungen ? (o.abrechnungen ?? []) : []).map((x) => ({
       wert: `abrechnung:${x.id}`,

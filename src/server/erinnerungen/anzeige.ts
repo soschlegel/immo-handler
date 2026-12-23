@@ -11,6 +11,7 @@ import { BESTAND_AN_WOHNUNG, BESTAND_OBJEKT, BESTAND_OBJEKT_ODER_WOHNUNG, BESTAN
 import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, energieausweisBedingung, ladeSicht, objektOderWohnungBedingung, undBereich } from "@/server/access/sicht";
 import { db } from "@/server/db";
+import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 export interface GespeicherterHinweis {
   id: string;
@@ -106,7 +107,7 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
           t = {
             titel: x.titel,
             text: verbinde(`fällig am ${datum}`, ortText(x)),
-            ziel: x.wohnungId ? `/wohnungen/${x.wohnungId}?reiter=aufgaben` : `/wohnobjekte/${x.wohnobjektId}`,
+            ziel: x.wohnungId ? einheitAbschnittHref(x.wohnungId, "aufgaben") : `/wohnobjekte/${x.wohnobjektId}`,
           };
         break;
       }

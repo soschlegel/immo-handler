@@ -34,6 +34,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Neben Wohnungen auch Häuser (in einer WEG oder selbstständig, in einem Schritt angelegt) und Stellplätze; selbst genutzte Zeiträume werden getrennt von Mietverhältnissen erfasst und zählen nicht zum Steuer-Report für Vermietung.",
       "Mehrere Eigentümer, auch für Immobilien Dritter (etwa der Eltern): Anteile in Prozent je Haus oder je Wohnung, die Eigentümer stehen als Vermieter in Mietvertrag, Exposé und Mieterbereich; Listen, Finanzen und Steuer-Report lassen sich je Eigentümer filtern und anteilig rechnen.",
       "Eigener Zugang für Eigentümer und Miteigentümer: Sie sehen und pflegen nur ihre eigenen Objekte und einzeln freigegebene (je Objekt nur lesen oder auch bearbeiten); an eigenen Objekten dürfen sie auch löschen, Mieter-Zugänge einrichten, die KI-Auswertung nutzen und ihr eigenes Gmail-Postfach verbinden. Alles andere bleibt für sie unsichtbar – auch in Suche, Summen und Exporten.",
+      "Ein schlankes Menü mit zehn Punkten (Objekte, Mieter, Kontakte, Buchungen, Abrechnungen, Steuer, Aufgaben, Post, Kaufkandidaten und die Übersicht); Verwandtes wie Wohnobjekte und Einheiten oder Postfach und Eingang liegt als Reiter nebeneinander. Jede Wohnung hat fünf Reiter: Überblick, Vermietung, Geld, Zähler & Dokumente, Exposé.",
     ]);
     s.bild("wohnobjekt", 430);
   });
@@ -192,6 +193,9 @@ export function schreibeInhalt(s, { version, stand }) {
     s.punkte([
       "Fortschritt der nötigen Punkte; was man nicht braucht, blendet jede Person für sich aus. Eine Karte auf der Übersicht erinnert, solange Nötiges fehlt.",
       "Jede Person sieht nur Punkte zu ihren Objekten; ein KI-Assistent kann fragen „Was fehlt noch?“ und gezielt nachpflegen.",
+      // Paket „einstieg2“
+      "Personen mit eingeschränktem Zugriff bekommen beim Einladen gleich ihren Eigentümer bzw. freigegebene Objekte; leere Seiten sagen, was dorthin gehört, in welcher Reihenfolge es angelegt wird und wer fehlende Rechte einrichtet.",
+      "Alte Mietverhältnisse nachtragen: Liegt der Beginn länger zurück, fragt das Formular „Mietkonto führen ab …“ (Vorgabe laufender Monat, optional ein Anfangsstand) – frühere Monate erscheinen dann nicht als Rückstand.",
     ]);
   });
 

@@ -10,6 +10,8 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { LeereListe } from "@/components/einrichtung/leere-liste";
+import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben } from "@/server/access/regeln";
@@ -107,10 +109,11 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
           }
         />
       ) : liste.length === 0 ? (
-        <LeererZustand
+        <LeereListe
+          lage={await ladeErsteSchritte(akteur)}
           icon={Building2}
           titel="Noch kein Wohnobjekt"
-          text="Legen Sie zuerst das Wohnobjekt an, danach darin die Einheiten (Wohnungen, Häuser, Stellplätze) – oder ein selbstständiges Haus in einem Schritt."
+          text="Hierhin gehören die Häuser und Anlagen Ihres Bestands. Legen Sie zuerst das Wohnobjekt an, danach darin die Einheiten (Wohnungen, Häuser, Stellplätze) – oder ein selbstständiges Haus in einem Schritt."
           aktion={anlegen}
         />
       ) : (

@@ -1,6 +1,7 @@
 // Stand der Nebenkostenabrechnung für den geführten Weg (Paket „nebenkosten“): Aufstellung, Zeiträume, Kostenvorschläge,
 // Abweichungen, Vorauszahlungen, neue Vorauszahlung, Frist und Hinweise. Nur lesen.
 
+import { bankFuerSchreiben } from "@/lib/schreiben/bankverbindung";
 import { co2AnteilWirksam } from "@/lib/abrechnung";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { aufstellung } from "@/lib/nebenkosten/aufstellung";
@@ -127,7 +128,7 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
       });
   const neueAnschrift = mv ? { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt } : null;
   const mietsache = { strasse: k.a.wohnung.wohnobjekt.strasse, plz: k.a.wohnung.wohnobjekt.plz, ort: k.a.wohnung.wohnobjekt.ort };
-  const bankHinterlegt = (await vermieterDerEinheit(db, k.a.wohnungId)).vermieter.some((v) => v.iban);
+  const bankHinterlegt = bankFuerSchreiben((await vermieterDerEinheit(db, k.a.wohnungId)).vermieter) !== null;
   const stufe = k.a.vorauszahlungStufeId ? await db.mietstufe.findUnique({ where: { id: k.a.vorauszahlungStufeId }, select: { id: true, gueltigAb: true, nebenkostenVorauszahlungCent: true } }) : null;
   return {
     abrechnung: {

@@ -60,7 +60,7 @@ export interface AbrechnungFelderOptionen {
 export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] {
   const felder: FeldDefinition[] = [];
   if (o.wohnungen) {
-    felder.push({ name: "wohnungId", beschriftung: "Wohnung", typ: "auswahl", optionen: o.wohnungen, pflicht: true, breit: true });
+    felder.push({ name: "wohnungId", beschriftung: "Einheit", typ: "auswahl", optionen: o.wohnungen, pflicht: true, breit: true });
   }
   if (!o.artFest) {
     const optionen = o.ohneHausgeld ? ART_OPTIONEN.filter((a) => a.wert !== "HAUSGELD") : ART_OPTIONEN;
