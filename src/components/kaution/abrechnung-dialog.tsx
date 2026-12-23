@@ -19,6 +19,7 @@ import { Meldung } from "@/components/ui/meldung";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { centZuEingabe, euroText, leseEuro } from "@/lib/geld";
 import { EINBEHALT_GRUENDE, GRUND_TEXT, type EinbehaltGrund } from "@/lib/kaution/regeln";
+import { vorDemAuszug } from "@/lib/kaution/zeitpunkt";
 import { monatText } from "@/lib/mietkonto/stufen";
 
 const MIT_BUCHUNG: Partial<Record<EinbehaltGrund, string>> = { MIETE: "Miete", NEBENKOSTEN: "Nebenkosten-Abrechnung", SCHADEN: "Sonstige (steuerrelevant; bitte prüfen)" };
@@ -38,7 +39,16 @@ export interface AbrechnungsVorschlaege {
   nachzahlungen: { abrechnungId: string; jahr: number | null; offenCent: number }[];
   maengel: { raum: string; beschreibung: string | null }[];
   auszugAbgeschlossen: boolean;
+  /** Paket „schreiben“: Ende und Rückgabe („JJJJ-MM-TT“) für den Hinweis „vor dem Auszug“ */
+  ende: string | null;
+  rueckgabe: string | null;
+  /** Kaution auf einem Sparbuch/Kautionskonto, aber noch keine Zinsgutschrift erfasst */
+  zinsenFehlen: boolean;
+  /** Hinweis zur Anschrift nach Auszug (`empfaengerAnschrift`) */
+  anschriftHinweis: string | null;
 }
+
+const alsTag = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T00:00:00Z`) : null);
 
 const monatAus = (s: string) => (/^\d{4}-\d{2}$/.test(s) ? monatText(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1) : "Übertrag");
 
@@ -79,6 +89,7 @@ export function KautionsabrechnungDialog({
   const [mieterKonto, setMieterKonto] = useState("");
   const [rueckzahlungAm, setRueckzahlungAm] = useState(heute);
   const [erfassen, setErfassen] = useState(true);
+  const [vorAuszugOk, setVorAuszugOk] = useState(false);
   const [fehler, setFehler] = useState<{ meldung: string; felder: Record<string, string> } | null>(null);
   const [laeuft, starte] = useTransition();
 
@@ -90,6 +101,7 @@ export function KautionsabrechnungDialog({
     setMieterKonto("");
     setRueckzahlungAm(heute);
     setErfassen(true);
+    setVorAuszugOk(false);
     setFehler(null);
     setOffen(true);
   };
@@ -100,6 +112,8 @@ export function KautionsabrechnungDialog({
   const einbehaltCent = aktive.reduce((s, z) => s + (leseEuro(z.betrag) ?? 0), 0);
   const auszahlungCent = guthabenCent + zinsenCent - einbehaltCent;
   const buchungen = aktive.filter((z) => z.buchung && MIT_BUCHUNG[z.grund]);
+  const datumTag = alsTag(datum);
+  const vorAuszug = datumTag ? vorDemAuszug({ datum: datumTag, ende: alsTag(vorschlaege.ende), rueckgabe: alsTag(vorschlaege.rueckgabe) }) : false;
 
   const weiter = () => {
     const felder: Record<string, string> = {};
@@ -109,6 +123,7 @@ export function KautionsabrechnungDialog({
       if (c === null || c <= 0) felder[`zeile-${z.schluessel}`] = "Bitte den Betrag angeben oder den Einbehalt abwählen.";
     });
     if (auszahlungCent < 0) felder.summe = "Die Einbehalte sind höher als das Guthaben der Kaution samt Zinsen.";
+    if (vorAuszug && !vorAuszugOk) felder.vorAuszug = "Bitte bestätigen oder ein Datum nach dem Auszug wählen.";
     if (Object.keys(felder).length) {
       setFehler({ meldung: "Bitte die markierten Angaben prüfen.", felder });
       return;
@@ -127,6 +142,7 @@ export function KautionsabrechnungDialog({
         mieterKonto,
         rueckzahlungAm: auszahlungCent > 0 ? rueckzahlungAm : "",
         rueckzahlungErfassen: erfassen && auszahlungCent > 0 ? "ja" : "nein",
+        vorAuszug: vorAuszug && vorAuszugOk ? "ja" : "nein",
       });
       if (!r.ok) {
         setFehler({ meldung: r.meldung || "Bitte die Angaben prüfen.", felder: r.feldFehler });
@@ -162,11 +178,35 @@ export function KautionsabrechnungDialog({
             <p>
               Guthaben der Kaution bisher: <strong className="tabular-nums">{euroText(guthabenCent)}</strong>
             </p>
+            {vorschlaege.anschriftHinweis && <Meldung ton="hinweis">{vorschlaege.anschriftHinweis}</Meldung>}
+            {vorAuszug && (
+              <div className="flex flex-col gap-2" data-vor-auszug>
+                <Meldung ton="hinweis">
+                  Am Datum des Schreibens ist die Mietsache noch nicht zurückgegeben
+                  {vorschlaege.ende ? ` (Mietende ${vorschlaege.ende.split("-").reverse().join(".")})` : ""}. Schäden, die sich erst bei der Rückgabe zeigen, kann diese
+                  Abrechnung nicht berücksichtigen; das Schreiben nennt Ende und Rückgabe als bevorstehend und behält Ansprüche aus der Rückgabe vor.
+                </Meldung>
+                <label className="flex items-start gap-2.5">
+                  <input type="checkbox" className="mt-0.5 size-4 accent-akzent" checked={vorAuszugOk} onChange={(e) => setVorAuszugOk(e.target.checked)} />
+                  <span>Trotzdem schon vor dem Auszug abrechnen</span>
+                </label>
+                {fehler?.felder.vorAuszug && <p className="text-xs text-fehler">{fehler.felder.vorAuszug}</p>}
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <Formularfeld id="ka-datum" beschriftung="Datum des Schreibens" pflicht>
                 <Eingabefeld id="ka-datum" type="date" value={datum} onChange={(e) => setDatum(e.target.value)} />
               </Formularfeld>
-              <Formularfeld id="ka-zinsen" beschriftung="Zinsen bis heute (noch nicht erfasst)" hinweis="Stehen dem Mieter zu und erhöhen die Kaution." fehler={fehler?.felder.zinsen}>
+              <Formularfeld
+                id="ka-zinsen"
+                beschriftung="Zinsen bis heute (noch nicht erfasst)"
+                hinweis={
+                  vorschlaege.zinsenFehlen
+                    ? "Die Kaution liegt auf einem Sparbuch oder Kautionskonto, Zinsen sind noch nicht erfasst. Sie stehen dem Mieter zu und erhöhen die Kaution."
+                    : "Stehen dem Mieter zu und erhöhen die Kaution."
+                }
+                fehler={fehler?.felder.zinsen}
+              >
                 <Eingabefeld id="ka-zinsen" inputMode="decimal" placeholder="0,00" value={zinsen} onChange={(e) => setZinsen(e.target.value)} />
               </Formularfeld>
             </div>

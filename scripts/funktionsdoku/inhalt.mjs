@@ -50,6 +50,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Rückstände nach einer einstellbaren Schonfrist erscheinen auf der Startseite und in der Mieterliste; für Altbestand „Konto führen ab …“.",
       "Kaution: vereinbarter Betrag, die drei Raten mit Fälligkeit, Anlage bei der Bank, Zinsen, Einbehalte und Rückzahlung; ein Hinweis, wenn eine Rate fehlt. Beim Auszug führt „Kaution abrechnen“ durch die Abrechnung (Vorschläge aus dem Mietkonto, Mängel aus dem Auszugsprotokoll als Erinnerung) und erzeugt das Schreiben als PDF. Die Kaution ist kein Mietertrag und bleibt aus Mietkonto und Steuer-Report heraus.",
       "Zahlungserinnerung und Mahnung: bei einem Rückstand eine freundliche Erinnerung und danach eine Mahnung mit Frist als PDF, mit Verlauf und „erledigt durch Zahlung am …“. Die App verschickt nichts, rechnet keine Gebühren und keine Zinsen; Muster ohne Rechtsberatung.",
+      "Schreiben nach dem Auszug gehen an die „Anschrift nach Auszug“ des Mietverhältnisses (Hinweis, wenn sie fehlt). Eine Mahnung folgt erst nach der Frist der Erinnerung (früher nur mit Bestätigung); die Kautionsabrechnung vor dem Auszug nennt Rückgabe und Überweisung als bevorstehend.",
     ]);
     s.bild("mietverhaeltnis", 430);
   });

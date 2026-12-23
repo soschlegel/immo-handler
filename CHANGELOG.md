@@ -2,6 +2,25 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (schreiben)
+
+### Behoben
+
+- **Vorschlag neue Vorauszahlung:** Vorher wurden die Kosten des Mieters nach Tagen aufs Jahr hochgerechnet, obwohl Heizkosten nach Gradtagen oder Verbrauch geteilt sind (Mietzeit nur im Winter → zu hoch, nur im Sommer → zu niedrig); jetzt sind die Jahreskosten der Einheit ÷ 12 die Grundlage, „So gerechnet“ zeigt die Rechnung (Beispiel Ulmenstraße OG: 151 € statt 135 €).
+- **Beendete Mietverhältnisse:** Vorher bot die Nebenkostenabrechnung auch nach dem Auszug eine neue Vorauszahlung samt Knopf „Übernehmen“ an, der erst beim Speichern scheiterte; jetzt gibt es dort keinen Vorschlag, keinen Knopf und keinen Absatz im Schreiben.
+- **Kautionsabrechnung vor dem Auszug:** Vorher schrieb das Schreiben „haben wir zurückerhalten“ und „haben überwiesen“, auch wenn Rückgabe und Überweisung erst bevorstanden; jetzt passt die Zeitform zum Datum des Schreibens, vor dem Auszug weist der Dialog darauf hin und erzeugt die Abrechnung nur nach Bestätigung (mit Vorbehalt für Ansprüche aus der Rückgabe).
+- **Mahnung während der Frist der Erinnerung:** Vorher ließ sich eine Mahnung am Tag der Erinnerung erzeugen, mit einer Frist vor der Frist der Erinnerung; jetzt nur nach ausdrücklicher Bestätigung und immer mit einer Frist nach der der Erinnerung (Regel in `src/lib/mahnwesen/reihenfolge.ts`); „Stand“ liegt nie in der Zukunft.
+- **Mahnung, Einwände:** Der Satz „… bis zu diesem Datum mit“ nennt jetzt das Datum.
+- **Anzeige der Vorauszahlungen:** „16 Mietzahlung(en)“ zählte jede Mietzahlung doppelt (Miete und Vorauszahlung); jetzt steht dort die Zahl der Buchungen „Nebenkosten-Vorauszahlung“. Beim Schlüssel „Personen“ heißt der Zeitanteil „Personentage“ statt „Tage“.
+
+### Neu
+
+- **Anschrift nach Auszug** am Mietverhältnis (Straße, PLZ, Ort; Formular, REST, MCP): Schreiben mit einem Datum nach dem Mietende (Nebenkostenabrechnung, Zahlungserinnerung, Mahnung, Kautionsabrechnung) gehen dorthin; fehlt sie, sagt der Dialog „Neue Anschrift fehlt – das Schreiben geht an die alte Anschrift“. Eine Stelle bestimmt den Empfänger: `src/lib/schreiben/empfaenger.ts`. Migration `schreiben` (rein ergänzend, drei optionale Spalten).
+- **Bankverbindung** des Vermieters auch bei Guthaben und Kautionsauszahlung; Hinweis im Dialog der Nebenkostenabrechnung, wenn keine IBAN hinterlegt ist.
+- Verlauf der Zahlungserinnerungen und Mahnungen zeigt bei Teilzahlung „davon noch offen …“; vor einer neuen Erinnerung trotz offener Mahnung ein Hinweis.
+- Kautionsabrechnung: Hinweis „Zinsen noch nicht erfasst“, wenn die Kaution auf einem Sparbuch oder Kautionskonto liegt.
+- Mustertexte: Nebenkosten-Schreiben, Zahlungserinnerung/Mahnung und Kautionsabrechnung in Fassung 1.1 (Stand 23.12.2026). Hilfe: neuer Abschnitt „Schreiben an Mieter: Anschrift, Daten, Reihenfolge“.
+
 ## 0.2.60 – 23.12.2026
 
 ### Behoben

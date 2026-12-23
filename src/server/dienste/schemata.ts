@@ -276,12 +276,24 @@ const mietverhaeltnisFelder = z.object({
       }
       return n;
     }),
+  /** Paket „schreiben“: Anschrift nach Auszug; fehlt = bleibt, leer = keine Angabe */
+  anschriftNachAuszugStrasse: optText(200).optional(),
+  anschriftNachAuszugPlz: optText(10).optional(),
+  anschriftNachAuszugOrt: optText(100).optional(),
   mieter: z.array(mieterSchema, { error: "Mindestens ein Mieter ist nötig." }).min(1, "Mindestens ein Mieter ist nötig."),
 });
+
+export const MELDUNG_ANSCHRIFT_UNVOLLSTAENDIG = "Für die Anschrift nach Auszug bitte Straße und Ort angeben (oder alle Felder leer lassen).";
 
 export const mietverhaeltnisSchema = mietverhaeltnisFelder.superRefine((w, ctx) => {
   if (endeVorBeginn(w)) {
     ctx.addIssue({ code: "custom", path: ["ende"], message: "Das Ende darf nicht vor dem Beginn liegen." });
+  }
+  // Paket „schreiben“: Anschrift nach Auszug ganz oder gar nicht (nur geprüft, wenn mitgegeben).
+  const teile = [w.anschriftNachAuszugStrasse, w.anschriftNachAuszugPlz, w.anschriftNachAuszugOrt];
+  if (teile.some((t) => typeof t === "string" && t)) {
+    if (!w.anschriftNachAuszugStrasse) ctx.addIssue({ code: "custom", path: ["anschriftNachAuszugStrasse"], message: MELDUNG_ANSCHRIFT_UNVOLLSTAENDIG });
+    if (!w.anschriftNachAuszugOrt) ctx.addIssue({ code: "custom", path: ["anschriftNachAuszugOrt"], message: MELDUNG_ANSCHRIFT_UNVOLLSTAENDIG });
   }
 });
 

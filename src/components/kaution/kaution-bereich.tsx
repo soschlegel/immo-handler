@@ -34,8 +34,11 @@ export function KautionBereich({
   schreiben,
   loeschen,
   mensch,
+  anschriftHinweis = null,
 }: {
   k: KautionAnsicht;
+  /** Paket „schreiben“: Hinweis zur Anschrift nach Auszug */
+  anschriftHinweis?: string | null;
   /** nur bei Mietverhältnissen mit Ende und Schreibrecht in der Web-Sitzung */
   vorschlaege: Awaited<ReturnType<typeof vorschlaegeKautionsabrechnung>> | null;
   mieter: string;
@@ -196,6 +199,10 @@ export function KautionBereich({
                   nachzahlungen: vorschlaege.nachzahlungen,
                   maengel: vorschlaege.maengel,
                   auszugAbgeschlossen: vorschlaege.auszugAbgeschlossen,
+                  ende: vorschlaege.ende ? datumZuEingabe(vorschlaege.ende) : null,
+                  rueckgabe: vorschlaege.rueckgabe ? datumZuEingabe(vorschlaege.rueckgabe) : null,
+                  zinsenFehlen: k.angaben?.anlage === "KAUTIONSKONTO" && !k.bewegungen.some((b) => b.art === "ZINSEN"),
+                  anschriftHinweis,
                 }}
               />
               {k.status === "abgerechnet" && s.guthabenCent > 0 && (

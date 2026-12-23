@@ -79,6 +79,8 @@ export async function uebernimmNeueVorauszahlung(akteur: Akteur, abrechnungId: s
   const d = pruefe(neueVorauszahlungSchema, eingabe);
   await verlangeOrt(akteur, { abrechnungId }, "aendern", UNBEKANNT);
   const stand = await holeNebenkostenStand(akteur, abrechnungId);
+  // Paket „schreiben“: kein Vorschlag und keine neue Vorauszahlung für ein beendetes Mietverhältnis.
+  if (stand.vorschlagEntfaellt) throw new RegelFehler(stand.vorschlagEntfaellt);
   const betrag = d.betrag ?? stand.neueVorauszahlung?.monatCent ?? null;
   if (betrag === null) throw new EingabeFehler({ betrag: "Es gibt keinen Vorschlag; bitte den Betrag angeben." });
   return db.$transaction(async (tx) => {

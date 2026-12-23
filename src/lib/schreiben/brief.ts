@@ -4,6 +4,7 @@
 
 import { formatiereDatum } from "@/lib/datum";
 import { namenListe } from "@/lib/nebenkosten/schreiben";
+import { anschriftZeilen, type Anschrift } from "./empfaenger";
 
 export interface BriefVermieter {
   name: string;
@@ -63,21 +64,29 @@ export function ibanText(text: string): string {
   return text.replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim();
 }
 
+/** „X, IBAN … (Bank)“ */
+export function bankText(bank: BriefBank): string {
+  return `${bank.kontoinhaber ? `${bank.kontoinhaber}, ` : ""}IBAN ${ibanText(bank.iban)}${bank.bank ? ` (${bank.bank})` : ""}`;
+}
+
 /** „auf das Konto von X, IBAN …“ bzw. „auf das Ihnen bekannte Konto“ */
 export function kontoText(bank: BriefBank | null): string {
   if (!bank) return "auf das Ihnen bekannte Konto";
   return `auf das Konto ${bank.kontoinhaber ? `von ${bank.kontoinhaber}, ` : ""}IBAN ${ibanText(bank.iban)}${bank.bank ? ` (${bank.bank})` : ""}`;
 }
 
-/** Kopf, Anrede, Gruß und Unterschrift eines Schreibens. */
-export function briefRahmen(e: { vermieter: readonly BriefVermieter[]; mieter: readonly string[]; mietsache: Mietsache; datum: Date }) {
+/**
+ * Kopf, Anrede, Gruß und Unterschrift eines Schreibens. `empfaenger`: Anschrift laut `empfaengerAnschrift`
+ * (./empfaenger.ts); ohne Angabe die Mietsache.
+ */
+export function briefRahmen(e: { vermieter: readonly BriefVermieter[]; mieter: readonly string[]; mietsache: Mietsache; datum: Date; empfaenger?: Anschrift }) {
   const v = e.vermieter;
   const absender = v.length ? [namenListe(v.map((x) => x.name)), ...new Set(v.map((x) => x.anschrift.replace(/\n+/g, ", ")))] : [];
   const kontakt = v.find((x) => x.email || x.telefon);
   if (kontakt) absender.push([kontakt.telefon, kontakt.email].filter(Boolean).join(" · "));
   return {
     absender,
-    empfaenger: [namenListe(e.mieter), e.mietsache.strasse, `${e.mietsache.plz} ${e.mietsache.ort}`],
+    empfaenger: anschriftZeilen(namenListe(e.mieter), e.empfaenger ?? e.mietsache),
     datum: formatiereDatum(e.datum),
     anrede: e.mieter.length ? `Guten Tag ${namenListe(e.mieter)},` : "Guten Tag,",
     gruss: "Mit freundlichen Grüßen",

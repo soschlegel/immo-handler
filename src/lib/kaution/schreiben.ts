@@ -3,22 +3,27 @@
 // übernommen. Rechtsstand und Rechenregeln: ./regeln.ts. Eine feste Frist für die Rückzahlung nennt der Text nicht.
 //
 // Regeln des Texts:
-// 1. Einleitung mit Ende des Mietverhältnisses („hat geendet“ bzw. „endet“) und, wenn bekannt, dem Tag der Rückgabe.
+// 1. Einleitung mit Ende des Mietverhältnisses („hat geendet“ bzw. „endet“) und, wenn bekannt, dem Tag der Rückgabe –
+//    in der Zeitform passend zum Datum des Schreibens (Paket „schreiben“, ./zeitpunkt.ts); vor dem Auszug mit dem
+//    Vorbehalt für Ansprüche aus dem Zustand bei der Rückgabe.
 // 2. Vereinbarter Betrag, eingegangene Zahlungen, Zinsen (stehen dem Mieter zu, erhöhen die Kaution), Anlage bei einer
 //    Bank, wenn angegeben.
 // 3. Einbehalte je mit Grund und Text; ein vorläufiger Einbehalt für die noch ausstehende Nebenkostenabrechnung wird
 //    als solcher erklärt (Abrechnung folgt, Rest wird ausgezahlt). Ohne Einbehalt: „Wir behalten nichts ein.“
 // 4. Ergebnis: Auszahlungsbetrag (Guthaben nach Einbehalten und bereits geleisteten Rückzahlungen) mit Bankverbindung
-//    des Mieters (Freitext im Dialog, nicht gespeichert) und Datum der Überweisung, wenn angegeben; ohne Bankverbindung
-//    die Bitte, sie mitzuteilen. Ist nichts auszuzahlen: „vollständig verrechnet“.
+//    des Mieters (Freitext im Dialog, nicht gespeichert) und Datum der Überweisung, wenn angegeben (Zeitform wie Regel 1);
+//    ohne Bankverbindung die Bitte, sie mitzuteilen. Ist nichts auszuzahlen: „vollständig verrechnet“. Ist eine
+//    Bankverbindung des Vermieters hinterlegt, nennt das Schreiben sie bei einer Auszahlung (Paket „schreiben“).
 // 5. Aufstellung aller Bewegungen mit Datum und Summen.
 
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
-import { adresseText, briefRahmen, ibanText, mietsacheText, type Brief, type BriefVermieter, type Mietsache } from "@/lib/schreiben/brief";
+import { adresseText, bankText, briefRahmen, ibanText, mietsacheText, type Brief, type BriefBank, type BriefVermieter, type Mietsache } from "@/lib/schreiben/brief";
+import type { Anschrift } from "@/lib/schreiben/empfaenger";
+import { vorDemAuszug, zeitform } from "./zeitpunkt";
 import { ANLAGE_TEXT, BEWEGUNG_TEXT, GRUND_TEXT, kautionsStand, type Bewegung, type KautionAnlage } from "./regeln";
 
-export const KAUTION_VORLAGE = { version: "1.0", stand: "22.12.2026" } as const;
+export const KAUTION_VORLAGE = { version: "1.1", stand: "23.12.2026" } as const;
 
 export interface KautionsBewegungText extends Bewegung {
   text: string | null;
@@ -39,6 +44,10 @@ export interface KautionsSchreibenEingabe {
   mieterKonto: string | null;
   /** Tag der Überweisung (geplant oder erfolgt) */
   rueckzahlungAm: Date | null;
+  /** Anschriftfeld (`empfaengerAnschrift`); ohne Angabe die Mietsache */
+  empfaenger?: Anschrift;
+  /** Bankverbindung des Vermieters (nur genannt, wenn etwas ausgezahlt wird) */
+  vermieterBank?: BriefBank | null;
 }
 
 const einbehaltText = (b: KautionsBewegungText) => [b.grund ? GRUND_TEXT[b.grund] : "Einbehalt", b.text?.trim()].filter(Boolean).join(": ");
@@ -65,8 +74,15 @@ export function baueKautionsSchreiben(e: KautionsSchreibenEingabe): Brief {
       ? `Ihr Mietverhältnis über ${ort} hat am ${formatiereDatum(e.ende)} geendet`
       : `Ihr Mietverhältnis über ${ort} endet am ${formatiereDatum(e.ende)}`
     : `Ihr Mietverhältnis über ${ort} endet`;
-  const rueckgabe = e.rueckgabe ? `; die Mietsache haben wir am ${formatiereDatum(e.rueckgabe)} zurückerhalten` : "";
-  const vor: string[] = [`${endeText}${rueckgabe}. Mit diesem Schreiben rechnen wir die Mietkaution ab.`];
+  const rueckgabe = e.rueckgabe
+    ? zeitform(e.rueckgabe, e.datum) === "kuenftig"
+      ? `; die Rückgabe der Mietsache ist für den ${formatiereDatum(e.rueckgabe)} vorgesehen`
+      : `; die Mietsache haben wir am ${formatiereDatum(e.rueckgabe)} zurückerhalten`
+    : "";
+  const vorAuszug = vorDemAuszug({ datum: e.datum, ende: e.ende, rueckgabe: e.rueckgabe });
+  const vor: string[] = [
+    `${endeText}${rueckgabe}. Mit diesem Schreiben rechnen wir die Mietkaution ab.${vorAuszug ? " Wir rechnen vor der Rückgabe der Mietsache ab; Ansprüche aus ihrem Zustand bei der Rückgabe bleiben vorbehalten." : ""}`,
+  ];
 
   const teile = [
     e.vereinbartCent ? `Vereinbart war eine Kaution von ${euroText(e.vereinbartCent)}.` : null,
@@ -94,14 +110,17 @@ export function baueKautionsSchreiben(e: KautionsSchreibenEingabe): Brief {
   const auszahlung = stand.guthabenCent;
   if (auszahlung > 0) {
     const konto = e.mieterKonto?.trim() ? ` auf Ihr Konto ${mieterKontoText(e.mieterKonto)}` : "";
+    const form = e.rueckzahlungAm ? zeitform(e.rueckzahlungAm, e.datum) : null;
     const wann = e.rueckzahlungAm
-      ? e.rueckzahlungAm.getTime() <= e.datum.getTime()
+      ? form === "vergangen"
         ? `Wir haben ihn am ${formatiereDatum(e.rueckzahlungAm)}${konto} überwiesen.`
-        : `Wir überweisen ihn am ${formatiereDatum(e.rueckzahlungAm)}${konto}.`
+        : form === "heute"
+          ? `Wir überweisen ihn heute${konto}.`
+          : `Wir überweisen ihn am ${formatiereDatum(e.rueckzahlungAm)}${konto}.`
       : konto
         ? `Wir überweisen ihn${konto}.`
         : "Bitte teilen Sie uns die Bankverbindung mit, auf die wir ihn überweisen sollen.";
-    nach.push(`Es ergibt sich ein Betrag von ${euroText(auszahlung)} zu Ihren Gunsten. ${wann}`);
+    nach.push(`Es ergibt sich ein Betrag von ${euroText(auszahlung)} zu Ihren Gunsten. ${wann}${e.vermieterBank ? ` Unsere Bankverbindung: ${bankText(e.vermieterBank)}.` : ""}`);
   } else {
     nach.push("Die Kaution ist damit vollständig verrechnet; es ist nichts mehr auszuzahlen.");
   }

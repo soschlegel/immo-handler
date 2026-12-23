@@ -19,7 +19,7 @@ import { monatText } from "@/lib/mietkonto/stufen";
 import { adresseText, briefRahmen, kontoText, mietsacheText, type Brief, type BriefBank, type BriefVermieter, type Mietsache } from "@/lib/schreiben/brief";
 import type { MahnArt, OffenerPosten } from "./regeln";
 
-export const MAHN_VORLAGE = { version: "1.0", stand: "22.12.2026" } as const;
+export const MAHN_VORLAGE = { version: "1.1", stand: "23.12.2026" } as const;
 
 export interface MahnEingabe {
   art: MahnArt;
@@ -28,6 +28,8 @@ export interface MahnEingabe {
   mieter: string[];
   mietsache: Mietsache;
   datum: Date;
+  /** Tag, zu dem das Mietkonto gerechnet ist (Paket „schreiben“; ohne Angabe das Datum) */
+  standAm?: Date;
   fristBis: Date;
   posten: (OffenerPosten & { abrechnungsJahr?: number | null })[];
   /** Datum der vorangegangenen Zahlungserinnerung (nur Mahnung) */
@@ -49,7 +51,7 @@ export function baueMahnschreiben(e: MahnEingabe): Brief {
   const rahmen = briefRahmen(e);
   const summe = e.posten.reduce((s, p) => s + p.offenCent, 0);
   const frist = formatiereDatum(e.fristBis);
-  const stand = formatiereDatum(e.datum);
+  const stand = formatiereDatum(e.standAm ?? e.datum);
   const ort = `${mietsacheText(e.mietsache)} in ${adresseText(e.mietsache)}`;
   const monate = e.posten.filter((p) => /^\d{4}-\d{2}$/.test(p.schluessel)).map((p) => postenText(p, null).replace("Miete ", ""));
   // Verwendungszweck kurz: bis drei Monate einzeln, sonst „von … bis …“
@@ -91,7 +93,7 @@ export function baueMahnschreiben(e: MahnEingabe): Brief {
     nachTabelle: [
       `Die Miete ist jeweils bis zum dritten Werktag des Monats zu zahlen. Bitte zahlen Sie den offenen Betrag von ${euroText(summe)} spätestens bis zum ${frist} ${kontoText(e.bank)} und geben Sie als Verwendungszweck ${zweck} an.`,
       gekreuzt,
-      "Halten Sie einen der aufgeführten Beträge nicht für geschuldet, teilen Sie uns das bitte bis zu diesem Datum mit.",
+      `Halten Sie einen der aufgeführten Beträge nicht für geschuldet, teilen Sie uns das bitte bis zum ${frist} mit.`,
       ...zusatz,
       "Weitere Rechte aus dem Mietverhältnis bleiben vorbehalten.",
     ],

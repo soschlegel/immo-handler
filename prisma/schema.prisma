@@ -425,6 +425,10 @@ model Mietverhaeltnis {
   mietkontoFuerMieter          Boolean   @default(false)
   /// Paket „nebenkosten“: Zahl der Bewohner für den Schlüssel „Personen“ (1–99, CHECK; je Abrechnung überschreibbar)
   personen                     Int?
+  /// Paket „schreiben“: Anschrift nach dem Auszug (für Schreiben nach Mietende; leer = Anschrift der Mietsache)
+  anschriftNachAuszugStrasse   String?
+  anschriftNachAuszugPlz       String?
+  anschriftNachAuszugOrt       String?
   version                      Int       @default(1)
   erstelltAm                   DateTime  @default(now())
   geaendertAm                  DateTime  @updatedAt

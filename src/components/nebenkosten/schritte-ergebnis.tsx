@@ -4,6 +4,7 @@ import Link from "next/link";
 import { setzeStatusAktion } from "@/app/(app)/abrechnungen/aktionen";
 import { erzeugeNebenkostenPdfAktion, setzeVorauszahlungenAktion, uebernimmNeueVorauszahlungAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import type { FeldDefinition } from "@/components/formular/typen";
 import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
 import { Meldung } from "@/components/ui/meldung";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
@@ -25,7 +26,7 @@ export function SchrittVorauszahlungen({ s, schreiben }: Omit<Props, "dokumente"
         annahme={`Soll taggenau aus den Mietstufen; gezahlt = Buchungen „Nebenkosten-Vorauszahlung“ am Mietverhältnis in der Mietzeit. ${v?.begruendung ?? ""}`}
       >
         <Wert name="Soll laut Mietvereinbarung" wert={v ? euroText(v.sollCent) : "–"} />
-        <Wert name="Tatsächlich gezahlt" wert={v ? euroText(v.gezahltCent) : "–"} erklaerung={v ? `${v.zahlungen} Mietzahlung(en) in der Mietzeit` : undefined} />
+        <Wert name="Tatsächlich gezahlt" wert={v ? euroText(v.gezahltCent) : "–"} erklaerung={v ? `${v.vorauszahlungsBuchungen} ${v.vorauszahlungsBuchungen === 1 ? "Buchung" : "Buchungen"} „Nebenkosten-Vorauszahlung“ in der Mietzeit` : undefined} />
         <Wert name="Vorgabe" wert={v ? VORAUSZAHLUNG_GRUNDLAGE_TEXT[v.grundlage] : "–"} />
         <Wert
           name="Abgerechnet wird gegen"
@@ -60,6 +61,24 @@ export function SchrittVorauszahlungen({ s, schreiben }: Omit<Props, "dokumente"
   );
 }
 
+/** Hinweise vor dem Erzeugen (Paket „schreiben“): Anschrift nach Auszug, Bankverbindung. */
+function SchreibenHinweise({ s }: { s: NebenkostenStand }) {
+  const e = s.empfaenger;
+  const ohneBank = !s.bankHinterlegt && (s.abrechnung.ergebnisCent ?? 0) > 0;
+  if (!e.hinweis && e.quelle !== "nach_auszug" && !ohneBank) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {e.hinweis && <Meldung ton="hinweis">{e.hinweis}</Meldung>}
+      {e.quelle === "nach_auszug" && (
+        <p className="text-sm text-gedaempft">
+          Das Mietverhältnis ist beendet; das Schreiben geht an die Anschrift nach Auszug: {e.anschrift.strasse}, {[e.anschrift.plz, e.anschrift.ort].filter(Boolean).join(" ")}.
+        </p>
+      )}
+      {ohneBank && <Meldung ton="hinweis">Für den Vermieter ist keine Bankverbindung hinterlegt; das Schreiben bittet um Zahlung „auf das Ihnen bekannte Konto“.</Meldung>}
+    </div>
+  );
+}
+
 export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
   const a = s.abrechnung;
   const co2 = a.co2AnteilVermieterCent ?? 0;
@@ -83,14 +102,14 @@ export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
       </Gruppe>
       <Gruppe
         titel="Neue Vorauszahlung (Vorschlag)"
-        annahme={nv ? `Kosten nach CO2-Abzug für ${nv.tage} Tage auf ${nv.jahrestage} Tage hochgerechnet: ${euroText(nv.jahrCent)} im Jahr, davon ein Zwölftel, auf volle Euro gerundet (§ 560 Abs. 4 BGB).` : undefined}
+        annahme={nv ? `${nv.soGerechnet} Nur ein Vorschlag (§ 560 Abs. 4 BGB: Anpassung auf eine angemessene Höhe).` : undefined}
       >
-        <Wert name="Vorschlag monatlich" wert={nv ? euroText(nv.monatCent) : "kein Vorschlag"} stark />
+        <Wert name="Vorschlag monatlich" wert={nv ? euroText(nv.monatCent) : "kein Vorschlag"} stark erklaerung={s.vorschlagEntfaellt ?? undefined} />
         {stufe && <Wert name="Übernommen" wert={`ab ${formatiereDatum(stufe.gueltigAb)}: ${euroText(stufe.nebenkostenVorauszahlungCent ?? 0)}`} />}
       </Gruppe>
       {schreiben && (
         <div className="flex flex-wrap gap-2 lg:col-span-2">
-          {nv && !stufe && s.mietverhaeltnis && (
+          {nv && !stufe && s.mietverhaeltnis && !s.vorschlagEntfaellt && (
             <FormularDialog
               knopf="Als neue Vorauszahlung übernehmen"
               titel="Neue Vorauszahlung als Mietstufe"
@@ -110,13 +129,18 @@ export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
             knopfVariante="primaer"
             titel="Schreiben an den Mieter erzeugen"
             beschreibung="Anschreiben und Aufstellung als PDF, abgelegt an dieser Abrechnung (nicht für Mieter freigegeben). Der Text ist ein Muster ohne Rechtsberatung."
+            vorspann={<SchreibenHinweise s={s} />}
             aktion={erzeugeNebenkostenPdfAktion}
             felder={[
               { name: "datum", beschriftung: "Datum des Schreibens", typ: "datum" },
               { name: "faelligAm", beschriftung: "Zahlbar bzw. Erstattung bis", typ: "datum", hinweis: "leer = 30 Tage nach dem Datum" },
-              { name: "neueVorauszahlung", beschriftung: "Absatz zur neuen Vorauszahlung aufnehmen", typ: "schalter" },
-              { name: "neueVorauszahlungAb", beschriftung: "Neue Vorauszahlung ab", typ: "datum", nurWenn: { feld: "neueVorauszahlung", werte: ["ja"] } },
-              { name: "neueVorauszahlungBetrag", beschriftung: "Neue Vorauszahlung monatlich", typ: "euro", nurWenn: { feld: "neueVorauszahlung", werte: ["ja"] } },
+              ...(s.vorschlagEntfaellt
+                ? []
+                : ([
+                    { name: "neueVorauszahlung", beschriftung: "Absatz zur neuen Vorauszahlung aufnehmen", typ: "schalter" },
+                    { name: "neueVorauszahlungAb", beschriftung: "Neue Vorauszahlung ab", typ: "datum", nurWenn: { feld: "neueVorauszahlung", werte: ["ja"] } },
+                    { name: "neueVorauszahlungBetrag", beschriftung: "Neue Vorauszahlung monatlich", typ: "euro", nurWenn: { feld: "neueVorauszahlung", werte: ["ja"] } },
+                  ] satisfies FeldDefinition[])),
             ]}
             werte={{
               datum: datumZuEingabe(heute()),

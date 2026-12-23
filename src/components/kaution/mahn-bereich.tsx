@@ -11,14 +11,25 @@ import { Meldung } from "@/components/ui/meldung";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { FRIST_VORGABE, MAHN_ART_TEXT, VERSAND_TEXT, type MahnArt } from "@/lib/mahnwesen/regeln";
+import { fristLaeuftText, mindestTage } from "@/lib/mahnwesen/reihenfolge";
 import { postenText } from "@/lib/mahnwesen/schreiben";
 import type { holeMahnStand } from "@/server/dienste/mahnwesen";
 import { MAHN_FELDER, VERSAND_FELDER } from "./felder";
 
 type Stand = Awaited<ReturnType<typeof holeMahnStand>>;
 
-function ErstellenDialog({ art, stand, mietverhaeltnisId, heute }: { art: MahnArt; stand: Stand; mietverhaeltnisId: string; heute: Date }) {
+function ErstellenDialog({ art, stand, mietverhaeltnisId, heute, hinweis }: { art: MahnArt; stand: Stand; mietverhaeltnisId: string; heute: Date; hinweis: string | null }) {
   const summe = stand.offen.reduce((s, p) => s + p.offenCent, 0);
+  // Paket „schreiben“: Mahnung während der Frist der Erinnerung nur mit Bestätigung; Frist immer danach.
+  const e = art === "MAHNUNG" ? stand.erinnerung : null;
+  const fristTage = e ? Math.max(FRIST_VORGABE.MAHNUNG, mindestTage(heute, e.fristBis)) : FRIST_VORGABE[art];
+  const felder = [
+    ...MAHN_FELDER(FRIST_VORGABE[art]),
+    ...(e?.fristLaeuft
+      ? [{ name: "trotzFrist", beschriftung: "Ich mahne trotzdem schon jetzt, obwohl die Frist der Zahlungserinnerung noch läuft", typ: "schalter" as const, breit: true }]
+      : []),
+  ];
+  const vorErinnerung = art === "ERINNERUNG" ? stand.erinnerungHinweis : null;
   return (
     <FormularDialog
       knopf={`${MAHN_ART_TEXT[art]} erstellen`}
@@ -28,6 +39,13 @@ function ErstellenDialog({ art, stand, mietverhaeltnisId, heute }: { art: MahnAr
       beschreibung="Muster ohne Rechtsberatung. Die App verschickt nichts und rechnet keine Mahngebühren und keine Verzugszinsen; das PDF liegt danach als Dokument am Mietverhältnis."
       vorspann={
         <div className="flex flex-col gap-2 text-sm">
+          {hinweis && <Meldung ton="hinweis">{hinweis}</Meldung>}
+          {e?.fristLaeuft && (
+            <Meldung ton="hinweis">
+              {fristLaeuftText(e)} Ohne Bestätigung wird keine Mahnung erzeugt.
+            </Meldung>
+          )}
+          {vorErinnerung && <Meldung ton="hinweis">{vorErinnerung}</Meldung>}
           <p className="font-medium">Offene Beträge laut Mietkonto (nach der Schonfrist)</p>
           <ul className="divide-y divide-rand rounded-lg border border-rand" aria-label="Offene Beträge">
             {stand.offen.map((p) => (
@@ -43,8 +61,8 @@ function ErstellenDialog({ art, stand, mietverhaeltnisId, heute }: { art: MahnAr
         </div>
       }
       aktion={erstelleMahnschreibenAktion}
-      felder={MAHN_FELDER(FRIST_VORGABE[art])}
-      werte={{ datum: datumZuEingabe(heute), fristTage: String(FRIST_VORGABE[art]) }}
+      felder={felder}
+      werte={{ datum: datumZuEingabe(heute), fristTage: String(fristTage), ...(e?.fristLaeuft ? { trotzFrist: "nein" } : {}) }}
       versteckt={{ mietverhaeltnisId, art }}
       absenden="PDF erzeugen"
     />
@@ -57,12 +75,15 @@ export function MahnBereich({
   heute,
   schreiben,
   mensch,
+  anschriftHinweis = null,
 }: {
   stand: Stand;
   mietverhaeltnisId: string;
   heute: Date;
   schreiben: boolean;
   mensch: boolean;
+  /** Paket „schreiben“: Hinweis zur Anschrift nach Auszug (`empfaengerAnschrift`) */
+  anschriftHinweis?: string | null;
 }) {
   if (!stand.konto) return null;
   const rueckstand = stand.offen.length > 0;
@@ -76,8 +97,8 @@ export function MahnBereich({
         </h2>
         {erstellen && (
           <div className="flex flex-wrap items-center gap-2">
-            <ErstellenDialog art="ERINNERUNG" stand={stand} mietverhaeltnisId={mietverhaeltnisId} heute={heute} />
-            {stand.mahnungMoeglich && <ErstellenDialog art="MAHNUNG" stand={stand} mietverhaeltnisId={mietverhaeltnisId} heute={heute} />}
+            <ErstellenDialog art="ERINNERUNG" stand={stand} mietverhaeltnisId={mietverhaeltnisId} heute={heute} hinweis={anschriftHinweis} />
+            {stand.mahnungMoeglich && <ErstellenDialog art="MAHNUNG" stand={stand} mietverhaeltnisId={mietverhaeltnisId} heute={heute} hinweis={anschriftHinweis} />}
           </div>
         )}
       </div>
@@ -106,7 +127,9 @@ export function MahnBereich({
                 )}
               </div>
               <p className="text-gedaempft tabular-nums">
-                Rückstand {euroText(m.rueckstandCent)} · Frist {formatiereDatum(m.fristBis)}
+                Rückstand {euroText(m.rueckstandCent)}
+                {!m.erledigtAm && m.nochOffenCent !== null && m.nochOffenCent < m.rueckstandCent && ` · davon noch offen ${euroText(m.nochOffenCent)}`} · Frist{" "}
+                {formatiereDatum(m.fristBis)}
                 {m.versendetAm && m.versandWeg && ` · versendet am ${formatiereDatum(m.versendetAm)} (${VERSAND_TEXT[m.versandWeg]})`}
               </p>
               <div className="flex flex-wrap items-center gap-3">

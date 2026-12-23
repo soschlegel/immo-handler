@@ -8,15 +8,18 @@
 //
 // Regeln:
 // 1. Ergebnis > 0: Nachzahlung, zahlbar bis zum Fälligkeitstag (Vorgabe Datum des Schreibens + 30 Tage), mit
-//    Bankverbindung, wenn hinterlegt; < 0: Guthaben, Erstattung bis zum Fälligkeitstag; = 0: nichts zu zahlen.
+//    Bankverbindung, wenn hinterlegt; < 0: Guthaben, Erstattung bis zum Fälligkeitstag, mit der Bankverbindung des
+//    Vermieters, wenn hinterlegt (Paket „schreiben“); = 0: nichts zu zahlen.
+// 5. Nach Mietende geht das Schreiben an die Anschrift nach Auszug (`empfaengerAnschrift`, Paket „schreiben“).
 // 2. Wurde bei einem Mieterwechsel ersatzweise nach Gradtagen oder Tagen geteilt, sagt das Schreiben es.
 // 3. Der Absatz zur neuen Vorauszahlung erscheint nur, wenn der Anwender ihn mit Datum und Betrag wählt.
 // 4. Mehrere Mieter und mehrere Vermieter werden alle genannt.
 
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
+import { anschriftZeilen, type Anschrift } from "@/lib/schreiben/empfaenger";
 
-export const SCHREIBEN_VORLAGE = { version: "1.0", stand: "22.12.2026" } as const;
+export const SCHREIBEN_VORLAGE = { version: "1.1", stand: "23.12.2026" } as const;
 
 export interface SchreibenEingabe {
   vermieter: { name: string; anschrift: string; vertretenDurch: string | null; email: string | null; telefon: string | null }[];
@@ -33,6 +36,8 @@ export interface SchreibenEingabe {
   faelligAm: Date;
   ersatzAufteilung: boolean;
   neueVorauszahlung: { ab: Date; betragCent: number; bisherCent: number | null } | null;
+  /** Anschrift im Anschriftfeld laut `empfaengerAnschrift` (src/lib/schreiben/empfaenger.ts); ohne Angabe die Mietsache */
+  empfaenger?: Anschrift;
 }
 
 export interface Schreiben {
@@ -85,7 +90,7 @@ export function baueSchreiben(e: SchreibenEingabe): Schreiben {
     );
   } else if (e.ergebnisCent < 0) {
     absaetze.push(
-      `${kosten} Ihre Vorauszahlungen für diesen Zeitraum betragen ${euroText(e.vorauszahlungenCent)}. Es ergibt sich ein Guthaben von ${euroText(-e.ergebnisCent)} zu Ihren Gunsten. Wir erstatten es Ihnen bis zum ${faellig}. Hat sich Ihre Bankverbindung geändert, geben Sie uns bitte Bescheid.`,
+      `${kosten} Ihre Vorauszahlungen für diesen Zeitraum betragen ${euroText(e.vorauszahlungenCent)}. Es ergibt sich ein Guthaben von ${euroText(-e.ergebnisCent)} zu Ihren Gunsten. Wir erstatten es Ihnen bis zum ${faellig}. Hat sich Ihre Bankverbindung geändert, geben Sie uns bitte Bescheid.${e.bank ? ` Unsere Bankverbindung: ${e.bank.kontoinhaber ? `${e.bank.kontoinhaber}, ` : ""}IBAN ${iban(e.bank.iban)}${e.bank.bank ? ` (${e.bank.bank})` : ""}.` : ""}`,
     );
   } else {
     absaetze.push(`${kosten} Ihre Vorauszahlungen für diesen Zeitraum betragen ebenfalls ${euroText(e.vorauszahlungenCent)}. Es ist nichts nachzuzahlen und nichts zu erstatten.`);
@@ -116,7 +121,7 @@ export function baueSchreiben(e: SchreibenEingabe): Schreiben {
   if (kontakt) absender.push([kontakt.telefon, kontakt.email].filter(Boolean).join(" · "));
   return {
     absender,
-    empfaenger: [namenListe(e.mieter), e.mietsache.strasse, `${e.mietsache.plz} ${e.mietsache.ort}`],
+    empfaenger: anschriftZeilen(namenListe(e.mieter), e.empfaenger ?? e.mietsache),
     datum: formatiereDatum(e.datum),
     betreff: `Betriebskostenabrechnung ${zeitraum} – ${e.mietsache.bezeichnung}, ${e.mietsache.strasse}`,
     anrede: e.mieter.length ? `Guten Tag ${namenListe(e.mieter)},` : "Guten Tag,",

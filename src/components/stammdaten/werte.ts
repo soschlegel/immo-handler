@@ -107,6 +107,9 @@ export function mietverhaeltnisWerte(mv: {
   kautionCent: number | null;
   notiz: Text;
   personen?: number | null;
+  anschriftNachAuszugStrasse?: string | null;
+  anschriftNachAuszugPlz?: string | null;
+  anschriftNachAuszugOrt?: string | null;
 }): Record<string, string> {
   return {
     beginn: datumZuEingabe(mv.beginn),
@@ -115,6 +118,9 @@ export function mietverhaeltnisWerte(mv: {
     nebenkostenVorauszahlung: centZuEingabe(mv.nebenkostenVorauszahlungCent),
     kaution: centZuEingabe(mv.kautionCent),
     personen: mv.personen ? String(mv.personen) : "",
+    anschriftNachAuszugStrasse: mv.anschriftNachAuszugStrasse ?? "",
+    anschriftNachAuszugPlz: mv.anschriftNachAuszugPlz ?? "",
+    anschriftNachAuszugOrt: mv.anschriftNachAuszugOrt ?? "",
     notiz: mv.notiz ?? "",
   };
 }

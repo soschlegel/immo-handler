@@ -124,6 +124,14 @@ export const MIETVERHAELTNIS_FELDER: FeldDefinition[] = [
   { name: "nebenkostenVorauszahlung", beschriftung: "Nebenkosten-Vorauszahlung (€ im Monat)", typ: "euro" },
   { name: "kaution", beschriftung: "Kaution (€)", typ: "euro" },
   { name: "personen", beschriftung: "Personen im Haushalt", typ: "zahl", hinweis: "für die Nebenkostenabrechnung (Schlüssel „Personen“)" },
+  {
+    name: "anschriftNachAuszugStrasse",
+    beschriftung: "Anschrift nach Auszug: Straße",
+    hinweis: "Schreiben und Abrechnungen nach dem Mietende gehen an diese Anschrift.",
+    breit: true,
+  },
+  { name: "anschriftNachAuszugPlz", beschriftung: "PLZ (nach Auszug)" },
+  { name: "anschriftNachAuszugOrt", beschriftung: "Ort (nach Auszug)" },
   { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
 ];
 

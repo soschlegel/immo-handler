@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { teileCent } from "@/lib/eigentum";
 import { aufstellung, aufstellungsZeile, zeitText } from "./aufstellung";
-import { abrechnungsFrist, neueVorauszahlung, vorauszahlungNach, vorauszahlungVorgabe, zeitraumZuLang } from "./ergebnis";
+import { abrechnungsFrist, vorauszahlungNach, vorauszahlungVorgabe, zeitraumZuLang } from "./ergebnis";
 import { verteileHausposten, type HausEinheit, type HausPosten } from "./haus";
 import { aufteilungVorgabe, kostenartAusBuchung, kostenartAusText, kostenartText, rueckfallOhneZaehler } from "./kostenarten";
 import { anteilText, bruchProzentText, flaecheHundertstel, leseMiteigentum } from "./schluessel";
@@ -285,12 +285,6 @@ describe("Hauskosten verteilen (Mehrparteienhaus)", () => {
 });
 
 describe("Ergebnis, Vorauszahlungen, Frist", () => {
-  it("neue Vorauszahlung: Beispiel im Dateikopf", () => {
-    expect(neueVorauszahlung(187340, 275, 2025)).toEqual({ monatCent: 20700, jahrCent: 248651, tage: 275, jahrestage: 365 });
-    expect(neueVorauszahlung(0, 275, 2025)).toBeNull();
-    expect(neueVorauszahlung(120000, 365, 2025)!.monatCent).toBe(10000);
-  });
-
   it("Vorgabe gezahlt nur mit geführtem Konto und Zahlungen", () => {
     const basis = { sollCent: 150000, gezahltCent: 140000, kontoAb: null, mietzeitVon: d("2025-01-01"), zahlungen: 12 };
     expect(vorauszahlungVorgabe(basis).grundlage).toBe("GEZAHLT");

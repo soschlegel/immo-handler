@@ -45,6 +45,7 @@ import { holeKaution } from "@/server/dienste/kaution";
 import { vorschlaegeKautionsabrechnung } from "@/server/dienste/kaution-abrechnung";
 import { holeMahnStand } from "@/server/dienste/mahnwesen";
 import { istAktuell } from "@/lib/zeitraum";
+import { empfaengerAnschrift, neueAnschriftVorhanden } from "@/lib/schreiben/empfaenger";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
 
@@ -84,6 +85,12 @@ export default async function MietverhaeltnisSeite({
   const warmmiete = mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0);
   const zeitraum = zeitraumText(mv.beginn, mv.ende);
   const mensch = akteur.art === "sitzung";
+  // Paket „schreiben“: Schreiben nach Mietende gehen an die Anschrift nach Auszug (Hinweis, wenn sie fehlt).
+  const neueAnschrift = { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt };
+  const anschriftHinweis = empfaengerAnschrift(
+    { mietsache: { strasse: mv.wohnung.wohnobjekt.strasse, plz: mv.wohnung.wohnobjekt.plz, ort: mv.wohnung.wohnobjekt.ort }, ende: mv.ende, neu: neueAnschrift },
+    heute,
+  ).hinweis;
   // Paket „kaution“: Kaution (mit Vorschlägen zur Abrechnung, wenn ein Ende eingetragen ist) und Mahnwesen
   const [kaution, mahnStand, kautionVorschlaege] = await Promise.all([
     holeKaution(akteur, mv.id),
@@ -246,6 +253,17 @@ export default async function MietverhaeltnisSeite({
                   },
                   { titel: "Warmmiete (heute)", wert: formatiereEuro(warmmiete) },
                   { titel: "Kaution", wert: formatiereEuro(mv.kautionCent) },
+                  ...(mv.ende || neueAnschriftVorhanden(neueAnschrift)
+                    ? [
+                        {
+                          titel: "Anschrift nach Auszug",
+                          wert: neueAnschriftVorhanden(neueAnschrift)
+                            ? `${neueAnschrift.strasse}, ${[neueAnschrift.plz, neueAnschrift.ort].filter(Boolean).join(" ")}`
+                            : "nicht eingetragen",
+                          breit: true,
+                        },
+                      ]
+                    : []),
                   { titel: "Notiz", wert: mv.notiz, aufklappbar: true },
                 ]}
               />
@@ -336,6 +354,7 @@ export default async function MietverhaeltnisSeite({
             schreiben={schreiben}
             loeschen={rechte.unterangabeLoeschen}
             mensch={mensch}
+            anschriftHinweis={anschriftHinweis}
           />
         </div>
 
@@ -349,7 +368,7 @@ export default async function MietverhaeltnisSeite({
             loeschen={rechte.unterangabeLoeschen}
             mensch={akteur.art === "sitzung"}
           />
-          <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={schreiben} mensch={mensch} />
+          <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={schreiben} mensch={mensch} anschriftHinweis={anschriftHinweis} />
           <section aria-labelledby="abrechnungen-titel" className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2

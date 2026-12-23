@@ -87,8 +87,12 @@ describe.skipIf(!hatTestDatenbank)("Nebenkostenabrechnung (Datenbank)", () => {
     expect(stand.zeitraeume.map((p) => p.art)).toEqual(["MIETE", "MIETE"]);
     expect(stand.vorschlaege.grundlage).toEqual([]);
     expect(stand.abweichungen).toEqual([]);
-    // 750 € für 275 Tage → 995,45 € im Jahr → 82,95 € → 83 €
-    expect(stand.neueVorauszahlung).toMatchObject({ monatCent: 8_300 });
+    // Paket „schreiben“: Jahreskosten der Einheit 600 € + 365 € = 965 € → 80,42 € → 80 € (vorher nach Tagen hochgerechnet: 83 €)
+    expect(stand.neueVorauszahlung).toMatchObject({ monatCent: 8_000, einheitCent: 96_500, nachTagen: [] });
+    // beendetes Mietverhältnis: kein Vorschlag
+    const standAlt = await holeNebenkostenStand(n.viewer.sitzung, ra.id);
+    expect(standAlt.neueVorauszahlung).toBeNull();
+    expect(standAlt.vorschlagEntfaellt).toMatch(/beendet/);
     expect(stand.posten.find((p) => p.bezeichnung === "Hausmeister")!.zeile!.soGerechnet).toMatch(/275\/365 Tage/);
   });
 

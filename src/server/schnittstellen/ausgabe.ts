@@ -343,6 +343,9 @@ interface MietverhaeltnisRoh {
   kautionCent: number | null;
   notiz: string | null;
   personen?: number | null;
+  anschriftNachAuszugStrasse?: string | null;
+  anschriftNachAuszugPlz?: string | null;
+  anschriftNachAuszugOrt?: string | null;
   kontoAb?: Date | null;
   kontoAnfangssaldoCent?: number;
   mietkontoFuerMieter?: boolean;
@@ -368,12 +371,16 @@ export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute(),
     kautionCent: m.kautionCent,
     notiz: m.notiz,
     personen: m.personen ?? null,
+    anschriftNachAuszugStrasse: m.anschriftNachAuszugStrasse ?? null,
+    anschriftNachAuszugPlz: m.anschriftNachAuszugPlz ?? null,
+    anschriftNachAuszugOrt: m.anschriftNachAuszugOrt ?? null,
     ...(m.mietkontoFuerMieter !== undefined ? { mietkontoFuerMieter: m.mietkontoFuerMieter } : {}),
     ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon })) } : {}),
     ...(m.kontakte ? { kontakte: m.kontakte.map((k) => kontaktAus(k)) } : {}),
     ...(m.mietstufen ? { mietstufen: m.mietstufen.map(mietstufeAus) } : {}),
     ...(konto !== undefined ? { konto: kontoKurzAus(konto) } : {}),
-    ...(m.wohnung ? { wohnung: m.wohnung } : {}),
+    // Nur Id und Name des Wohnobjekts (die Seite lädt die Anschrift für Schreiben mit).
+    ...(m.wohnung ? { wohnung: { ...m.wohnung, wohnobjekt: { id: m.wohnung.wohnobjekt.id, name: m.wohnung.wohnobjekt.name } } } : {}),
   };
 }
 

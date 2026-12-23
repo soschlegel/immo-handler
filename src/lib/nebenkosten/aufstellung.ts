@@ -42,13 +42,16 @@ export interface AufstellungsZeile {
   vermerk: string | null;
 }
 
-/** Zeitanteil als Text, z. B. „275/365 Tage“, „Gradtage 550,0 ‰ von 1.000,0 ‰“, „Verbrauch 47,500 von 60,000“. */
-export function zeitText(aufteilung: Aufteilung | null, zeit: Bruch | null): string {
+/**
+ * Zeitanteil als Text, z. B. „275/365 Tage“, „Gradtage 550,0 ‰ von 1.000,0 ‰“, „Verbrauch 47,500 von 60,000“. Beim
+ * Schlüssel „Personen“ sind die Gewichte Personentage (Paket „schreiben“: vorher stand dort „Tage“).
+ */
+export function zeitText(aufteilung: Aufteilung | null, zeit: Bruch | null, schluessel?: Umlageschluessel | null): string {
   if (!aufteilung || !zeit) return "";
   if (zeit.zaehler === zeit.nenner) return "ganzer Zeitraum";
   switch (aufteilung) {
     case "TAGE":
-      return `${zeit.zaehler}/${zeit.nenner} Tage`;
+      return `${zeit.zaehler}/${zeit.nenner} ${schluessel === "PERSONEN" ? "Personentage" : "Tage"}`;
     case "GRADTAGE":
       // Gewichte sind Gradtag-Einheiten (`zeit.ts`), gespeichert ungekürzt.
       // „Promille“ ausgeschrieben: die Schrift der PDFs enthält das Zeichen ‰ nicht.
@@ -64,7 +67,7 @@ export function aufstellungsZeile(p: AufstellungsPosten): AufstellungsZeile {
   const strukturiert = p.umlageschluessel !== null && p.gesamtbetragCent !== null;
   const schluessel = p.umlageschluessel ? SCHLUESSEL_TEXT[p.umlageschluessel] : (p.schluessel ?? "");
   const anteil = p.umlageschluessel ? anteilText(p.umlageschluessel, p.anteil) : "";
-  const zeit = zeitText(p.aufteilung, p.zeit);
+  const zeit = zeitText(p.aufteilung, p.zeit, p.umlageschluessel);
   const teile = strukturiert
     ? [
         euroText(p.gesamtbetragCent!),
@@ -72,7 +75,7 @@ export function aufstellungsZeile(p: AufstellungsPosten): AufstellungsZeile {
         p.zeit && p.zeit.zaehler !== p.zeit.nenner
           ? p.aufteilung === "ZAEHLER"
             ? `× ${zeit} (${AUFTEILUNG_TEXT.ZAEHLER})`
-            : `× ${zeit} (${bruchProzentText(p.zeit)}, ${AUFTEILUNG_TEXT[p.aufteilung ?? "TAGE"]})`
+            : `× ${zeit} (${bruchProzentText(p.zeit)}, ${p.umlageschluessel === "PERSONEN" && p.aufteilung === "TAGE" ? "nach Personentagen" : AUFTEILUNG_TEXT[p.aufteilung ?? "TAGE"]})`
           : null,
       ].filter(Boolean)
     : [];

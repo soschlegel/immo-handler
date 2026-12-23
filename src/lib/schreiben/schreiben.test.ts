@@ -47,7 +47,7 @@ describe("Zahlungserinnerung und Mahnung", () => {
     expect(t).toContain("bis zum 30.11.2026 auf das Konto von Petra Eigen, IBAN DE89 3704 0044 0532 0130 00 (Testbank)");
     expect(t).toContain("Sollte sich Ihre Zahlung mit diesem Schreiben gekreuzt haben, betrachten Sie es bitte als gegenstandslos.");
     expect(t).toContain("„Miete Oktober 2026“");
-    expect(t).toContain("Mustertext Zahlungserinnerung 1.0");
+    expect(t).toContain("Mustertext Zahlungserinnerung 1.1");
     expect(t).not.toMatch(/vorbehalten/);
   });
 

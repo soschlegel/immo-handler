@@ -10,19 +10,16 @@
 //    Soll, gezahlt oder einen eigenen Betrag wählen.
 // 2. Ergebnis = Kosten des Mieters − Anteil des Vermieters an den CO2-Kosten − Vorauszahlungen; positiv =
 //    Nachzahlung, negativ = Guthaben (`ergebnisVorschlag` in `src/lib/abrechnung.ts`).
-// 3. Neue Vorauszahlung (Vorschlag, § 560 Abs. 4 BGB, nachgelesen am 22.12.2026): Kosten des Mieters (nach CO2-Abzug)
-//    auf ein volles Jahr hochgerechnet (× Tage des Jahres / Tage der Mietzeit im Zeitraum), davon ein Zwölftel,
-//    kaufmännisch auf volle Euro. Nur Vorschlag; eine Mietstufe entsteht erst auf Knopfdruck.
+// 3. Neue Vorauszahlung (Vorschlag, § 560 Abs. 4 BGB): seit Paket „schreiben“ aus den Jahreskosten der Einheit,
+//    Regeln in `./vorauszahlung-vorschlag.ts`.
 // 4. Frist (§ 556 Abs. 3 BGB, nachgelesen am 22.12.2026): Mitteilung spätestens bis zum Ablauf des zwölften Monats
 //    nach Ende des Abrechnungszeitraums (Ende + 1 Jahr, z. B. 31.12.2025 → 31.12.2026). Ampel: grün mehr als 90 Tage,
 //    gelb bis 90 Tage, rot ab dem Tag nach der Frist (eine Nachforderung ist dann in der Regel ausgeschlossen).
 //    Einwendungen des Mieters bis zum Ablauf des zwölften Monats nach Zugang.
 //
-// Beispiele: Kosten 1.873,40 € für 275 Tage im Jahr 2025 → 1.873,40 × 365 / 275 = 2.486,51 € → / 12 = 207,21 € →
-// Vorschlag 207 €. Zeitraum bis 31.12.2025 → Frist 31.12.2026; am 15.10.2026 gelb (77 Tage).
+// Beispiel: Zeitraum bis 31.12.2025 → Frist 31.12.2026; am 15.10.2026 gelb (77 Tage).
 
-import { plusJahre, TAG_MS, tageImJahr } from "@/lib/datum";
-import { anteilCent } from "./teilen";
+import { plusJahre, TAG_MS } from "@/lib/datum";
 
 export const VORAUSZAHLUNG_GRUNDLAGEN = ["SOLL", "GEZAHLT", "EIGEN"] as const;
 export type VorauszahlungGrundlage = (typeof VORAUSZAHLUNG_GRUNDLAGEN)[number];
@@ -62,24 +59,6 @@ export function vorauszahlungNach(grundlage: VorauszahlungGrundlage, l: Pick<Vor
   if (grundlage === "SOLL") return l.sollCent;
   if (grundlage === "GEZAHLT") return l.gezahltCent;
   return eigenCent;
-}
-
-export interface NeueVorauszahlung {
-  /** Monatsbetrag in Cent, auf volle Euro */
-  monatCent: number;
-  /** hochgerechnete Jahreskosten in Cent */
-  jahrCent: number;
-  tage: number;
-  jahrestage: number;
-}
-
-/** Vorschlag der neuen monatlichen Vorauszahlung (Regel 3); null ohne Kosten oder Mietzeit. */
-export function neueVorauszahlung(kostenMieterCent: number, mietzeitTage: number, jahr: number): NeueVorauszahlung | null {
-  if (mietzeitTage <= 0 || kostenMieterCent <= 0) return null;
-  const jahrestage = tageImJahr(jahr);
-  const jahrCent = anteilCent(kostenMieterCent, jahrestage, mietzeitTage);
-  const monatEuro = anteilCent(jahrCent, 1, 1200);
-  return { monatCent: monatEuro * 100, jahrCent, tage: mietzeitTage, jahrestage };
 }
 
 export type Ampel = "gruen" | "gelb" | "rot";

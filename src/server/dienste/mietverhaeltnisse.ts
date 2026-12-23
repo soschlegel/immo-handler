@@ -58,7 +58,7 @@ export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
   const mv = await db.mietverhaeltnis.findUnique({
     where: { id },
     include: {
-      wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
+      wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },
       kontakte: true,
       mietstufen: { orderBy: { gueltigAb: "asc" } },
@@ -82,6 +82,10 @@ function zuPrisma(d: MietverhaeltnisDaten) {
     kautionCent: d.kaution,
     notiz: d.notiz,
     ...(d.personen !== undefined ? { personen: d.personen } : {}),
+    // Paket „schreiben“: fehlt = bleibt (wie `personen`), leer = keine Angabe
+    ...(d.anschriftNachAuszugStrasse !== undefined ? { anschriftNachAuszugStrasse: d.anschriftNachAuszugStrasse } : {}),
+    ...(d.anschriftNachAuszugPlz !== undefined ? { anschriftNachAuszugPlz: d.anschriftNachAuszugPlz } : {}),
+    ...(d.anschriftNachAuszugOrt !== undefined ? { anschriftNachAuszugOrt: d.anschriftNachAuszugOrt } : {}),
   };
 }
 

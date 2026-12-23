@@ -22,6 +22,7 @@ import { z } from "zod";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { EINBEHALT_GRUENDE, kautionsStand, type Bewegung } from "@/lib/kaution/regeln";
 import { baueKautionsSchreiben, KAUTION_VORLAGE } from "@/lib/kaution/schreiben";
+import { MELDUNG_VOR_AUSZUG, vorDemAuszug } from "@/lib/kaution/zeitpunkt";
 import { EingabeFehler, KonfliktFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -78,6 +79,8 @@ export const kautionsabrechnungSchema = z.object({
   mieterKonto: optText(200),
   rueckzahlungAm: datumOpt(),
   rueckzahlungErfassen: jaNeinOpt(),
+  /** Paket „schreiben“: vor der Rückgabe bzw. dem Mietende abrechnen (ausdrücklich bestätigt) */
+  vorAuszug: jaNeinOpt(),
 });
 
 /**
@@ -93,6 +96,9 @@ export async function rechneKautionAb(akteur: Akteur, mietverhaeltnisId: string,
   const daten = await ladeKautionsDaten(db, mietverhaeltnisId);
   if (!daten.mv.ende) throw new RegelFehler(MELDUNG_OHNE_ENDE);
   const datum = d.datum ?? heute();
+  // Paket „schreiben“: vor dem Auszug nur mit Bestätigung (Regeln in src/lib/kaution/zeitpunkt.ts).
+  const rueckgabe = daten.auszug?.status === "ABGESCHLOSSEN" ? daten.auszug.datum : null;
+  if (vorDemAuszug({ datum, ende: daten.mv.ende, rueckgabe }) && d.vorAuszug !== true) throw new EingabeFehler({ vorAuszug: MELDUNG_VOR_AUSZUG }, MELDUNG_VOR_AUSZUG);
 
   const fehler: Record<string, string> = {};
   d.einbehalte.forEach((e, i) => {
@@ -110,10 +116,10 @@ export async function rechneKautionAb(akteur: Akteur, mietverhaeltnisId: string,
   const stand = kautionsStand(daten.mv.kautionCent, alle);
   if (stand.guthabenCent < 0) throw new EingabeFehler({ einbehalte: MELDUNG_UEBER_GUTHABEN });
 
-  const brief = await briefDaten(mietverhaeltnisId);
-  const rueckgabe = daten.auszug?.status === "ABGESCHLOSSEN" ? daten.auszug.datum : null;
+  const brief = await briefDaten(mietverhaeltnisId, datum);
   const schreiben = baueKautionsSchreiben({
     ...brief,
+    vermieterBank: brief.bank,
     datum,
     ende: daten.mv.ende,
     rueckgabe,

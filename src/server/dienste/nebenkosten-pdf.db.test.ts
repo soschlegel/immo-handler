@@ -73,7 +73,7 @@ describe.skipIf(!hatTestDatenbank)("Schreiben zur Nebenkostenabrechnung (Datenba
     expect(text).toContain("Aufstellung der Betriebskosten 01.01.2025 – 31.12.2025");
     expect(text).toContain("Gradtage");
     expect(text).toContain("Haushaltsnahe Dienstleistungen und Handwerkerleistungen");
-    expect(text).toContain("Mustertext 1.0");
+    expect(text).toContain("Mustertext 1.1");
     expect(pdf.seiten.length).toBeGreaterThanOrEqual(3);
 
     // Assistenten (Key) erzeugen kein Schreiben

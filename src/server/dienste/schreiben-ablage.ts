@@ -5,6 +5,7 @@
 // bei jedem Fehler wird die Datei aufgeräumt.
 
 import { datumZuEingabe } from "@/lib/datum";
+import { empfaengerAnschrift } from "@/lib/schreiben/empfaenger";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
@@ -38,21 +39,35 @@ export async function mitSchreibenAmMv<T>(
   }
 }
 
-/** Empfänger, Mietsache und Vermieter eines Schreibens am Mietverhältnis (Vermieter nur über `vermieterDerEinheit`). */
-export async function briefDaten(mietverhaeltnisId: string) {
+/**
+ * Empfänger, Mietsache und Vermieter eines Schreibens am Mietverhältnis (Vermieter nur über `vermieterDerEinheit`).
+ * Die Anschrift im Anschriftfeld bestimmt `empfaengerAnschrift` zum Datum des Schreibens (Paket „schreiben“).
+ */
+export async function briefDaten(mietverhaeltnisId: string, datum: Date) {
   const mv = await db.mietverhaeltnis.findUniqueOrThrow({
     where: { id: mietverhaeltnisId },
     select: {
       wohnungId: true,
+      ende: true,
+      anschriftNachAuszugStrasse: true,
+      anschriftNachAuszugPlz: true,
+      anschriftNachAuszugOrt: true,
       mieter: { select: { name: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] },
       wohnung: { select: { art: true, bezeichnung: true, wohnobjekt: { select: { strasse: true, plz: true, ort: true } } } },
     },
   });
   const vermieter = (await vermieterDerEinheit(db, mv.wohnungId)).vermieter;
   const konto = vermieter.find((v) => v.iban);
+  const mietsache = { art: mv.wohnung.art, bezeichnung: mv.wohnung.bezeichnung, strasse: mv.wohnung.wohnobjekt.strasse, plz: mv.wohnung.wohnobjekt.plz, ort: mv.wohnung.wohnobjekt.ort };
+  const empfaenger = empfaengerAnschrift(
+    { mietsache, ende: mv.ende, neu: { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt } },
+    datum,
+  );
   return {
     mieter: mv.mieter.map((m) => m.name),
-    mietsache: { art: mv.wohnung.art, bezeichnung: mv.wohnung.bezeichnung, strasse: mv.wohnung.wohnobjekt.strasse, plz: mv.wohnung.wohnobjekt.plz, ort: mv.wohnung.wohnobjekt.ort },
+    mietsache,
+    empfaenger: empfaenger.anschrift,
+    empfaengerQuelle: empfaenger.quelle,
     vermieter: vermieter.map((v) => ({ name: v.name, anschrift: v.anschrift, vertretenDurch: v.vertretenDurch, email: v.email, telefon: v.telefon })),
     bank: konto ? { iban: konto.iban!, kontoinhaber: konto.kontoinhaber, bank: konto.bank } : null,
   };

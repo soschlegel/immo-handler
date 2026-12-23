@@ -110,6 +110,9 @@ export const MIETVERHAELTNIS_FELDER = {
   kautionCent: cent(),
   notiz: text(),
   personen: z.number({ error: "Bitte eine Personenzahl von 1 bis 99 angeben." }).int().min(1).max(99).nullable().optional().describe("Zahl der Bewohner (Schlüssel „Personen“ der Nebenkostenabrechnung)."),
+  anschriftNachAuszugStrasse: text().describe("Anschrift nach Auszug: Straße und Hausnummer. Schreiben nach Mietende gehen dorthin."),
+  anschriftNachAuszugPlz: text().describe("Anschrift nach Auszug: Postleitzahl."),
+  anschriftNachAuszugOrt: text().describe("Anschrift nach Auszug: Ort."),
   mieter: z.array(mieter, { error: "Bitte eine Liste von Mietern angeben." }).optional(),
 };
 

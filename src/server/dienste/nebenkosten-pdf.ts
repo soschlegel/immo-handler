@@ -11,6 +11,7 @@ import { VORAUSZAHLUNG_GRUNDLAGE_TEXT, type VorauszahlungGrundlage } from "@/lib
 import { SCHLUESSEL_ERLAEUTERUNG, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
 import { baueSchreiben, SCHREIBEN_VORLAGE } from "@/lib/nebenkosten/schreiben";
 import { stufeAm } from "@/lib/mietkonto/stufen";
+import { empfaengerAnschrift } from "@/lib/schreiben/empfaenger";
 import { RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -117,6 +118,7 @@ export async function erzeugeNebenkostenPdf(akteur: Akteur, abrechnungId: string
   const vermieter = (await vermieterDerEinheit(db, stand.wohnung.id)).vermieter;
   const konto = vermieter.find((v) => v.iban);
   let neue: { ab: Date; betragCent: number; bisherCent: number | null } | null = null;
+  if (d.neueVorauszahlung && stand.vorschlagEntfaellt) throw new RegelFehler(stand.vorschlagEntfaellt);
   if (d.neueVorauszahlung) {
     const stufe = stand.neueVorauszahlungStufe;
     const ab = stufe?.gueltigAb ?? d.neueVorauszahlungAb;
@@ -126,11 +128,15 @@ export async function erzeugeNebenkostenPdf(akteur: Akteur, abrechnungId: string
     const vorher = stufeAm(stufen.filter((s) => s.id !== stufe?.id), new Date(ab.getTime() - 1));
     neue = { ab, betragCent: betrag, bisherCent: vorher?.nebenkostenVorauszahlungCent ?? null };
   }
+  const mietsache = { art: stand.wohnung.art, bezeichnung: stand.wohnung.bezeichnung, strasse: stand.wohnung.wohnobjekt.strasse, plz: stand.wohnung.wohnobjekt.plz, ort: stand.wohnung.wohnobjekt.ort };
+  // Paket „schreiben“: nach Mietende an die Anschrift nach Auszug (zum Datum des Schreibens).
+  const empfaenger = empfaengerAnschrift({ mietsache, ende: stand.mietverhaeltnis?.ende ?? null, neu: stand.mietverhaeltnis?.anschriftNachAuszug ?? null }, datum);
   const schreiben = baueSchreiben({
+    empfaenger: empfaenger.anschrift,
     vermieter,
     bank: konto ? { iban: konto.iban!, kontoinhaber: konto.kontoinhaber, bank: konto.bank } : null,
     mieter: stand.mietverhaeltnis?.mieter ?? [],
-    mietsache: { art: stand.wohnung.art, bezeichnung: stand.wohnung.bezeichnung, strasse: stand.wohnung.wohnobjekt.strasse, plz: stand.wohnung.wohnobjekt.plz, ort: stand.wohnung.wohnobjekt.ort },
+    mietsache,
     zeitraum: stand.kostenzeitraum,
     mietzeit: stand.mietzeit,
     kostenCent: (a.umlagefaehigCent ?? 0) - (a.co2AnteilVermieterCent ?? 0),

@@ -123,7 +123,7 @@ export async function ladeNebenkostenKontext(client: Client, abrechnungId: strin
   const mv = a.mietverhaeltnis;
   const mietzeit = mv ? schnitt(zeitraum, mv) : null;
 
-  let vorauszahlung: (VorauszahlungsLage & ReturnType<typeof vorauszahlungVorgabe>) | null = null;
+  let vorauszahlung: (VorauszahlungsLage & ReturnType<typeof vorauszahlungVorgabe> & { vorauszahlungsBuchungen: number }) | null = null;
   if (mv && mietzeit) {
     // Nacheinander: in einer Transaktion teilen sich die Abfragen eine Verbindung.
     const gezahlt = await client.buchung.aggregate({
@@ -140,7 +140,11 @@ export async function ladeNebenkostenKontext(client: Client, abrechnungId: strin
       mietzeitVon: mietzeit.von,
       zahlungen,
     };
-    vorauszahlung = { ...lage, ...vorauszahlungVorgabe(lage) };
+    // Paket „schreiben“: für die Anzeige nur die Buchungen „Nebenkosten-Vorauszahlung“ (eine Mietzahlung ergibt zwei Buchungen).
+    const vorauszahlungsBuchungen = await client.buchung.count({
+      where: { mietverhaeltnisId: mv.id, art: "EINNAHME", kategorie: "NEBENKOSTEN_VORAUSZAHLUNG", datum: { gte: mietzeit.von, lte: mietzeit.bis } },
+    });
+    vorauszahlung = { ...lage, ...vorauszahlungVorgabe(lage), vorauszahlungsBuchungen };
   }
   return {
     a,

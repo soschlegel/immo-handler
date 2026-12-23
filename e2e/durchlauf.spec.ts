@@ -1532,6 +1532,8 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   let d = page.getByRole("dialog", { name: "Zahlungserinnerung erstellen" });
   await expect(d.getByRole("list", { name: "Offene Beträge" }).getByRole("listitem").first()).toBeVisible();
   await expect(feld(d, "Zahlungsfrist in Tagen")).toHaveValue("10");
+  // Paket „schreiben“: Erinnerung vor 20 Tagen, damit ihre Frist abgelaufen ist und die Mahnung ohne Bestätigung passt
+  await feld(d, "Datum des Schreibens").fill(tag(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - 20)));
   await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
   await expect(d).toBeHidden();
   await expect(mahnungen.locator('[data-mahnschreiben="ERINNERUNG"]')).toHaveCount(1);
@@ -1604,4 +1606,68 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   const foto = page.getByRole("img", { name: /^Foto der Ablesung vom / });
   await expect(foto).toBeVisible();
   await expect(foto).toHaveAttribute("src", /\/api\/dokumente\/[^/]+\/datei\?klein=1$/);
+});
+
+test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Bestätigung; nach dem Auszug an die neue Anschrift", async ({ page }) => {
+  await alsAdmin(page);
+  const jetzt = new Date();
+  const tag = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const mieter = `Sina Schreiben${lauf}`;
+  const einheit = `Schreiben ${lauf}`;
+
+  // Eigene Einheit, Mietverhältnis seit drei Monaten, nichts gezahlt → Rückstand
+  await page.goto(wohnungPfad);
+  await page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().click();
+  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "40" }, "Anlegen");
+  await page.getByRole("link", { name: einheit, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: einheit })).toBeVisible();
+  await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
+  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
+  const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await feld(mvDialog, "Beginn").fill(tag(new Date(jetzt.getFullYear(), jetzt.getMonth() - 3, 1)));
+  await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("450");
+  await feld(mvDialog, "Name").fill(mieter);
+  await mvDialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mvDialog).toBeHidden();
+  await page.getByRole("link", { name: mieter }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: mieter })).toBeVisible();
+
+  // Erinnerung heute; die Mahnung danach warnt, verlangt die Bestätigung und schlägt eine Frist nach der Erinnerung vor
+  const mahnungen = page.locator("section", { has: page.getByRole("heading", { name: "Zahlungserinnerungen und Mahnungen" }) });
+  await mahnungen.getByRole("button", { name: "Zahlungserinnerung erstellen" }).click();
+  let d = page.getByRole("dialog", { name: "Zahlungserinnerung erstellen" });
+  await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(d).toBeHidden();
+  await mahnungen.getByRole("button", { name: "Mahnung erstellen" }).click();
+  d = page.getByRole("dialog", { name: "Mahnung erstellen" });
+  await expect(d.getByText(/Die Frist der Zahlungserinnerung vom .* läuft noch bis/)).toBeVisible();
+  await expect(feld(d, "Zahlungsfrist in Tagen")).toHaveValue("11");
+  await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(d.getByText(/Wenn Sie trotzdem jetzt mahnen wollen/).first()).toBeVisible();
+  await expect(mahnungen.locator('[data-mahnschreiben="MAHNUNG"]')).toHaveCount(0);
+  await d.getByRole("checkbox", { name: /Ich mahne trotzdem schon jetzt/ }).check();
+  await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(d).toBeHidden();
+  await expect(mahnungen.locator('[data-mahnschreiben="MAHNUNG"]')).toHaveCount(1);
+
+  // Auszug zum Ende des Vormonats: ohne neue Anschrift ein Hinweis vor dem Erzeugen
+  await page.getByRole("button", { name: "Beenden", exact: true }).click();
+  await dialogAbschicken(page, "Mietverhältnis beenden", { "Letzter Tag des Mietverhältnisses": tag(new Date(jetzt.getFullYear(), jetzt.getMonth(), 0)) }, "Beenden");
+  await expect(page.getByText("Anschrift nach Auszug", { exact: true })).toBeVisible();
+  await mahnungen.getByRole("button", { name: "Zahlungserinnerung erstellen" }).click();
+  d = page.getByRole("dialog", { name: "Zahlungserinnerung erstellen" });
+  await expect(d.getByText(/Neue Anschrift fehlt – das Schreiben geht an die alte Anschrift/)).toBeVisible();
+  await d.getByRole("button", { name: "Abbrechen", exact: true }).click();
+
+  // Neue Anschrift eintragen → angezeigt, kein Hinweis mehr, Schreiben entsteht
+  await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+  await dialogAbschicken(page, "Mietverhältnis bearbeiten", { "Anschrift nach Auszug: Straße": "Birkenstraße 4", "PLZ (nach Auszug)": "09112", "Ort (nach Auszug)": "Chemnitz" }, "Speichern");
+  await expect(page.getByText("Birkenstraße 4, 09112 Chemnitz")).toBeVisible();
+  await mahnungen.getByRole("button", { name: "Zahlungserinnerung erstellen" }).click();
+  d = page.getByRole("dialog", { name: "Zahlungserinnerung erstellen" });
+  await expect(d.getByText(/Neue Anschrift fehlt/)).toHaveCount(0);
+  await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(d).toBeHidden();
+  await expect(mahnungen.locator('[data-mahnschreiben="ERINNERUNG"]')).toHaveCount(2);
 });

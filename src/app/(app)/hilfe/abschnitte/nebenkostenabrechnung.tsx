@@ -65,8 +65,10 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         Versand. Mit <strong>Als versendet markieren</strong> steht das Ergebnis im Mietkonto.
       </p>
       <p>
-        <strong>Neue Vorauszahlung.</strong> Die App schlägt eine neue monatliche Vorauszahlung vor: die Kosten des Mieters auf
-        ein Jahr hochgerechnet, davon ein Zwölftel, auf volle Euro gerundet (§ 560 Abs. 4 BGB). Erst
+        <strong>Neue Vorauszahlung.</strong> Die App schlägt eine neue monatliche Vorauszahlung vor: die Jahreskosten der
+        Einheit (Kosten im ganzen Abrechnungszeitraum, vor der Aufteilung auf Mietzeiten), davon ein Zwölftel, auf volle Euro
+        gerundet; „So gerechnet“ zeigt die Rechnung (§ 560 Abs. 4 BGB). Für ein beendetes Mietverhältnis gibt es keinen
+        Vorschlag. Erst
         <strong> Als neue Vorauszahlung übernehmen</strong> legt eine Mietstufe „Betriebskosten“ ab dem gewählten Tag an
         (Kaltmiete unverändert); auf Wunsch nennt das Schreiben sie.
       </p>

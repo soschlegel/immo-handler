@@ -33,6 +33,7 @@ import { Mietvertrag } from "./mietvertrag";
 import { Nebenkostenabrechnung } from "./nebenkostenabrechnung";
 import { Personen } from "./personen";
 import { Rechtliches } from "./rechtliches";
+import { SchreibenAnMieter } from "./schreiben-an-mieter";
 import { Suche } from "./suche";
 import { Texterkennung } from "./texterkennung";
 import type { HilfeAbschnitt } from "./typ";
@@ -73,6 +74,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Rechtliches,
   Erinnerungen,
   Kontoabgleich,
+  SchreibenAnMieter,
 ];
 
 /** Beim ersten Aufruf geöffnet (ohne Anker in der Adresse). */

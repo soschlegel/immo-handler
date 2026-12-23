@@ -2,9 +2,11 @@
 // Abweichungen, Vorauszahlungen, neue Vorauszahlung, Frist und Hinweise. Nur lesen.
 
 import { co2AnteilWirksam } from "@/lib/abrechnung";
-import { formatiereDatum } from "@/lib/datum";
+import { formatiereDatum, heute } from "@/lib/datum";
 import { aufstellung } from "@/lib/nebenkosten/aufstellung";
-import { neueVorauszahlung, zeitraumZuLang } from "@/lib/nebenkosten/ergebnis";
+import { zeitraumZuLang } from "@/lib/nebenkosten/ergebnis";
+import { neueVorauszahlung, vorschlagEntfaellt } from "@/lib/nebenkosten/vorauszahlung-vorschlag";
+import { empfaengerAnschrift } from "@/lib/schreiben/empfaenger";
 import { istHeizOderWarmwasser, KOSTENART_SONSTIGE } from "@/lib/nebenkosten/kostenarten";
 import { tage } from "@/lib/nebenkosten/zeit";
 import { RegelFehler } from "@/server/access/fehler";
@@ -12,6 +14,7 @@ import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { db, type Tx } from "@/server/db";
+import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { kostenBuchungen, ladeNebenkostenKontext, type NebenkostenKontext } from "./nebenkosten-kontext";
 import { abweichungen, buchungQuelle, grundlageQuelle, mieterTeil, planeVerteilung } from "./nebenkosten-plan";
 import { MELDUNG_NUR_NEBENKOSTEN, UNBEKANNT } from "./nebenkosten-gemeinsam";
@@ -103,7 +106,28 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
   );
   const mietzeitTage = k.mietzeit ? tage(k.mietzeit) : 0;
   const co2 = co2AnteilWirksam({ ...k.a, co2AnteilVermieterProzent: k.a.co2AnteilVermieterProzent?.toString() ?? null }) ?? 0;
-  const kostenMieter = (k.a.umlagefaehigCent ?? 0) - co2;
+  const mv = k.a.mietverhaeltnis;
+  // Paket „schreiben“: Vorschlag aus den Jahreskosten der Einheit, nicht für beendete Mietverhältnisse.
+  const entfaellt = mv ? vorschlagEntfaellt(mv.ende, k.kostenzeitraum.bis, heute()) : null;
+  const vorschlag = entfaellt
+    ? null
+    : neueVorauszahlung({
+        posten: k.a.posten.map((p) => ({
+          bezeichnung: p.bezeichnung,
+          umlagefaehig: p.umlagefaehig,
+          kostenart: p.kostenart,
+          betragCent: p.betragCent,
+          gesamtbetragCent: p.gesamtbetragCent,
+          anteil: p.anteilZaehler !== null && p.anteilNenner !== null ? { zaehler: Number(p.anteilZaehler), nenner: Number(p.anteilNenner) } : null,
+          zeit: p.zeitZaehler !== null && p.zeitNenner !== null ? { zaehler: Number(p.zeitZaehler), nenner: Number(p.zeitNenner) } : null,
+        })),
+        co2AnteilCent: co2,
+        zeitraumTage: tage(k.kostenzeitraum),
+        mietzeitTage,
+      });
+  const neueAnschrift = mv ? { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt } : null;
+  const mietsache = { strasse: k.a.wohnung.wohnobjekt.strasse, plz: k.a.wohnung.wohnobjekt.plz, ort: k.a.wohnung.wohnobjekt.ort };
+  const bankHinterlegt = (await vermieterDerEinheit(db, k.a.wohnungId)).vermieter.some((v) => v.iban);
   const stufe = k.a.vorauszahlungStufeId ? await db.mietstufe.findUnique({ where: { id: k.a.vorauszahlungStufeId }, select: { id: true, gueltigAb: true, nebenkostenVorauszahlungCent: true } }) : null;
   return {
     abrechnung: {
@@ -128,7 +152,14 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
       grundlage: k.a.grundlage ? { id: k.a.grundlage.id, jahr: k.a.grundlage.jahr } : null,
     },
     mietverhaeltnis: k.a.mietverhaeltnis
-      ? { id: k.a.mietverhaeltnis.id, mieter: k.a.mietverhaeltnis.mieter.map((m) => m.name), personen: k.a.mietverhaeltnis.personen, beginn: k.a.mietverhaeltnis.beginn, ende: k.a.mietverhaeltnis.ende }
+      ? {
+          id: k.a.mietverhaeltnis.id,
+          mieter: k.a.mietverhaeltnis.mieter.map((m) => m.name),
+          personen: k.a.mietverhaeltnis.personen,
+          beginn: k.a.mietverhaeltnis.beginn,
+          ende: k.a.mietverhaeltnis.ende,
+          anschriftNachAuszug: neueAnschrift,
+        }
       : null,
     wohnung: {
       id: k.a.wohnung.id,
@@ -167,7 +198,13 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
     vorschlaege,
     abweichungen: abweichungen(k, plan).map((x) => ({ postenId: x.postenId, bezeichnung: x.daten.bezeichnung, bisherCent: x.bisherCent, neuCent: x.daten.betragCent })),
     vorauszahlung: k.vorauszahlung,
-    neueVorauszahlung: neueVorauszahlung(kostenMieter, mietzeitTage, k.kostenzeitraum.bis.getUTCFullYear()),
+    neueVorauszahlung: vorschlag,
+    /** Grund, warum es keinen Vorschlag gibt (beendetes Mietverhältnis) */
+    vorschlagEntfaellt: entfaellt,
+    /** Anschriftfeld eines heute erzeugten Schreibens (`empfaengerAnschrift`); das PDF rechnet mit seinem Datum neu */
+    /** ob ein Vermieter der Einheit eine Bankverbindung hat (nur ja/nein, ohne IBAN) */
+    bankHinterlegt,
+    empfaenger: empfaengerAnschrift({ mietsache, ende: mv?.ende ?? null, neu: neueAnschrift }, heute()),
     neueVorauszahlungStufe: stufe,
     frist: k.frist,
     hinweise: hinweiseZu(k),
