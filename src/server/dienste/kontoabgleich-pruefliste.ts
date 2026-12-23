@@ -1,7 +1,7 @@
 // Prüfliste des Kontoabgleichs (Paket „konto“): offene Vorschläge der Person ansehen, buchen (einzeln oder
-// gesammelt), mit vorhandener Buchung verknüpfen, anders zuordnen, nicht buchen (auf Wunsch als Regel) und
-// automatische Buchungen zurücknehmen. Rechte wie Buchungen (ab EDITOR, auch per Schreib-Key; Zurücknehmen löscht
-// Buchungen und geht deshalb nur über die Web-Sitzung). Nur eigene Umsätze; fremde gelten als nicht vorhanden.
+// gesammelt), mit vorhandener Buchung verknüpfen, anders zuordnen und nicht buchen (auf Wunsch als Regel). Rechte wie
+// Buchungen (ab EDITOR, auch per Schreib-Key). Nur eigene Umsätze; fremde gelten als nicht vorhanden. Zurücknehmen
+// bestätigter Umsätze: `kontoabgleich-zuruecknehmen.ts` (Paket „konto3“).
 //
 // Nach der Erledigung bleiben nur Fingerabdruck, Datum, Betrag, Status, Buchungen und (Hausgeld) Einheit und
 // Rücklagenanteil; Gegenseite, Verwendungszweck und IBAN werden im selben Schritt gelöscht.
@@ -12,15 +12,14 @@ import { BUCHUNGS_KATEGORIEN } from "@/lib/finanzen";
 import { VORSCHLAG_ARTEN, type Vorschlag, type VorschlagArt, type Ziel } from "@/lib/kontoabgleich/typen";
 import { schluesselNormal } from "@/lib/kontoabgleich/muster";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
+import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { zieleFuer } from "@/server/kontoabgleich/anzeige";
 import { bucheVorschlagInTx, fuehreRestschuldNachInTx, pruefeSchonGebucht } from "@/server/kontoabgleich/buchen";
-import { loescheKautionsbewegungInTx } from "./kaution";
-import { merkeZuordnungInTx } from "@/server/kontoabgleich/merken";
+import { merkeZuordnungInTx, type Gemerkt } from "@/server/kontoabgleich/merken";
 import { bewerteOffeneNeu } from "@/server/kontoabgleich/neu-bewerten";
 import { regelTrifft } from "@/server/kontoabgleich/regeln";
 import { gekuerzterVorschlag } from "@/server/kontoabgleich/speichern";
@@ -33,6 +32,9 @@ export const MELDUNG_ERLEDIGT = "Dieser Umsatz ist schon erledigt.";
 
 /** Felder, die nach der Erledigung gelöscht werden. */
 const INHALT_LEER = { gegenseite: null, verwendungszweck: null, ibanHash: null, ibanMaske: null, gegenseiteHash: null } as const;
+
+/** Paket „konto3“: beim Bestätigen gemerkte Zuordnung am Vorschlag festhalten (Zurücknehmen bietet das Löschen an). */
+const gemerktFelder = (m: Gemerkt | null): Pick<Ziel, "gemerktZuordnungId" | "gemerktNeu"> => (m ? { gemerktZuordnungId: m.id, gemerktNeu: m.neu } : {});
 
 async function ladeEigenen(akteur: Akteur, id: string) {
   const u = await db.kontoumsatz.findFirst({ where: { id, nutzerId: akteur.nutzer.id } });
@@ -174,13 +176,15 @@ export async function bestaetigeKontoVorschlag(akteur: Akteur, id: string, einga
     const { count } = await tx.kontoumsatz.updateMany({ where: { id, status: "OFFEN" }, data: { status: "GEBUCHT", erledigtAm: new Date() } });
     if (count !== 1) throw new RegelFehler(MELDUNG_ERLEDIGT);
     const g = await bucheVorschlagInTx(tx, akteur, u, v, herkunft);
-    const gemerkt = e.merken ? (await merkeZuordnungInTx(tx, akteur, v, u)) !== null : false;
+    const m = e.merken ? await merkeZuordnungInTx(tx, akteur, v, u) : null;
+    const gemerkt = m !== null;
     await tx.kontoumsatz.update({
       where: { id },
       data: {
         ...INHALT_LEER,
         buchungIds: g.buchungIds,
-        vorschlag: gekuerzterVorschlag({ ...v, ziel: { ...v.ziel, kautionsbewegungId: g.kautionsbewegungId } }) as unknown as Prisma.InputJsonObject,
+        // Paket „konto3“: gesetzte Restschuld und beim Bestätigen gemerkte Zuordnung (für das Zurücknehmen)
+        vorschlag: gekuerzterVorschlag({ ...v, ziel: { ...v.ziel, kautionsbewegungId: g.kautionsbewegungId, restschuld: g.restschuld, ...gemerktFelder(m) } }) as unknown as Prisma.InputJsonObject,
         wohnungId: g.wohnungId,
         ruecklageCent: g.ruecklageCent,
       },
@@ -225,24 +229,27 @@ export async function verknuepfeKontoumsatz(akteur: Akteur, id: string, eingabe:
     if (schon > 0) throw new RegelFehler("Diese Buchung ist schon mit einem anderen Umsatz verknüpft.");
     const { count } = await tx.kontoumsatz.updateMany({ where: { id, status: "OFFEN" }, data: { status: "VERKNUEPFT", erledigtAm: new Date() } });
     if (count !== 1) throw new RegelFehler(MELDUNG_ERLEDIGT);
-    const gemerkt = e.merken ? (await merkeZuordnungInTx(tx, akteur, v, u)) !== null : false;
+    const m = e.merken ? await merkeZuordnungInTx(tx, akteur, v, u) : null;
+    const gemerkt = m !== null;
     const hausgeld = v.art === "HAUSGELD" && v.ziel.wohnungId && buchungen.every((b) => b.kategorie === "HAUSGELD");
+    // Paket „konto2“: Darlehensrate verknüpft → Restschuld trotzdem nachführen
+    const hinweise: string[] = [];
+    let restschuld: Ziel["restschuld"];
+    if (v.art === "DARLEHEN" && v.ziel.darlehenId) {
+      const r = await fuehreRestschuldNachInTx(tx, akteur, v.ziel.darlehenId, v.ziel.saldoCent, u.datum, { herkunft: "kontoabgleich", importId: u.importId });
+      if (r.hinweis) hinweise.push(r.hinweis);
+      restschuld = r.gesetzt ?? "unveraendert";
+    }
     await tx.kontoumsatz.update({
       where: { id },
       data: {
         ...INHALT_LEER,
         buchungIds: ids,
-        vorschlag: gekuerzterVorschlag(v) as unknown as Prisma.InputJsonObject,
+        vorschlag: gekuerzterVorschlag({ ...v, ziel: { ...v.ziel, restschuld, ...gemerktFelder(m) } }) as unknown as Prisma.InputJsonObject,
         wohnungId: hausgeld ? v.ziel.wohnungId! : null,
         ruecklageCent: hausgeld ? (v.ziel.ruecklageCent ?? null) : null,
       },
     });
-    // Paket „konto2“: Darlehensrate verknüpft → Restschuld trotzdem nachführen
-    const hinweise: string[] = [];
-    if (v.art === "DARLEHEN" && v.ziel.darlehenId) {
-      const h = await fuehreRestschuldNachInTx(tx, akteur, v.ziel.darlehenId, v.ziel.saldoCent, u.datum, { herkunft: "kontoabgleich", importId: u.importId });
-      if (h) hinweise.push(h);
-    }
     await auditEintrag(tx, akteur, "verknuepfen", "Kontoumsatz", id, { art: v.art, buchungen: ids, gemerkt, importId: u.importId });
     return { buchungIds: ids, hinweise, gemerkt };
   });
@@ -302,53 +309,4 @@ export async function uebergeheKontoumsatz(akteur: Akteur, id: string, eingabe: 
     return { weitere: treffer.length };
   }
   return { weitere: 0 };
-}
-
-// ---------------------------------------------------------------------------
-// Zurücknehmen
-// ---------------------------------------------------------------------------
-
-/**
- * Nimmt eine automatische Buchung zurück: löscht die dabei angelegten Buchungen und legt den Umsatz wieder in die
- * Prüfliste (ohne die gelöschten Angaben aus der Datei). Die Restschuld eines Darlehens bleibt (Hinweis).
- */
-export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string): Promise<{ hinweise: string[] }> {
-  verlangeUnterangabeLoeschen(akteur);
-  const u = await ladeEigenen(akteur, id);
-  if (!u.automatisch || u.status !== "GEBUCHT") throw new RegelFehler("Zurücknehmen lässt sich nur eine automatische Buchung.");
-  const v = u.vorschlag as unknown as Vorschlag | null;
-  return db.$transaction(async (tx) => {
-    // Paket „aufteilen“: Zeilen, die eine vorhandene Buchung übernommen haben, bleiben (nur Neues wird gelöscht)
-    const uebernommen = new Set((v?.aufteilung?.zeilen ?? []).filter((z) => z.verknuepft).flatMap((z) => z.buchungIds ?? []));
-    const buchungen = await tx.buchung.findMany({ where: { id: { in: u.buchungIds.filter((b) => !uebernommen.has(b)) } } });
-    for (const b of buchungen) await verlangeOrt(akteur, b, "aendern", "Diese Buchung gibt es nicht.");
-    // Paket „kaution“: eine automatisch erfasste Kautionszahlung wird wieder gelöscht
-    const kautionId = v?.ziel.kautionsbewegungId;
-    if (kautionId) {
-      const kb = await tx.kautionsbewegung.findUnique({ where: { id: kautionId }, select: { mietverhaeltnisId: true } });
-      if (kb) {
-        await verlangeOrt(akteur, { mietverhaeltnisId: kb.mietverhaeltnisId }, "aendern", "Diese Kautionsbewegung gibt es nicht.");
-        await loescheKautionsbewegungInTx(tx, akteur, kautionId, { herkunft: "kontoabgleich", importId: u.importId });
-      }
-    }
-    const { count } = await tx.kontoumsatz.updateMany({ where: { id, status: "GEBUCHT", automatisch: true }, data: { status: "OFFEN", automatisch: false, erledigtAm: null } });
-    if (count !== 1) throw new RegelFehler("Dieser Umsatz wurde schon zurückgenommen.");
-    for (const b of buchungen) {
-      await tx.buchung.delete({ where: { id: b.id } });
-      await auditEintrag(tx, akteur, "loeschen", "Buchung", b.id, {
-        ...(b.wohnungId ? { wohnungId: b.wohnungId } : { wohnobjektId: b.wohnobjektId }),
-        kategorie: b.kategorie,
-        betragCent: b.betragCent,
-        herkunft: "kontoabgleich",
-        importId: u.importId,
-      });
-    }
-    const aufteilung = v?.aufteilung ? { ...v.aufteilung, zeilen: v.aufteilung.zeilen?.map((z) => ({ ...z, buchungIds: undefined, verknuepft: undefined })) ?? null } : undefined;
-    const neu: Vorschlag = v
-      ? { ...v, ziel: { ...v.ziel, kautionsbewegungId: undefined }, sicher: false, gruende: [{ code: "zurueckgenommen" }], ...(aufteilung ? { aufteilung } : {}) } : { art: "UNBEKANNT", sicher: false, ziel: {}, gruende: [{ code: "zurueckgenommen" }] };
-    await tx.kontoumsatz.update({ where: { id }, data: { buchungIds: [], wohnungId: null, ruecklageCent: null, vorschlag: neu as unknown as Prisma.InputJsonObject } });
-    await auditEintrag(tx, akteur, "zuruecknehmen", "Kontoumsatz", id, { buchungen: buchungen.map((b) => b.id), importId: u.importId });
-    const hinweise = v?.art === "DARLEHEN" ? ["Die Restschuld des Darlehens bleibt auf dem Stand laut Kontoauszug. Bitte bei Bedarf am Darlehen ändern."] : [];
-    return { hinweise };
-  });
 }

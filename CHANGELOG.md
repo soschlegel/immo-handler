@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (nachzug2)
+## 0.2.69 – 23.12.2026
 
 ### Geändert
 
@@ -10,6 +10,30 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Nebenkostenabrechnung je Art der Einheit:** Die Aufstellung nennt die Mietsache nach ihrer Art – „Wohnfläche Ihres Hauses“, „Miteigentumsanteil des Hauses“, „Anteil des Stellplatzes laut Jahresabrechnung“, „CO2-Kosten Ihres Hauses“; beim Stellplatz „Wohnfläche der Mietsache“. Für Wohnungen bleibt der Wortlaut gleich. Eine Stelle für das Wort je Art und Fall: `mietsacheWort` (`src/lib/nutzung.ts`), genutzt auch von `mietsacheText` (Zahlungserinnerung, Mahnung, Kaution) und dem Schreiben zur Nebenkostenabrechnung (beide doppelten Tabellen entfallen). Mustertext der Nebenkostenabrechnung 1.2 (Fußzeile). Erinnerung, Mahnung, Kaution, Übergabe und Exposé nannten die Art schon richtig (unverändert, Vorlagen-Versionen bleiben); der Mietvertrag bleibt unverändert.
 - **Dateinamen der Jahresmappe:** Exporte heißen `Jahresmappe_2025_steuerlich_….zip` bzw. `.pdf` statt `Belege_2025_…`; Adresse `/belege`, Feld- und Werkzeugnamen bleiben.
 - **Datenschutz und Impressum:** „Einheit“ bzw. „Ihre Mietsache“/„die gemietete Einheit“ statt „Wohnung“, wo der Oberbegriff gemeint ist (Datenschutz: vier Stellen, Impressum: „Verwaltung von Einheiten (Wohnungen, Häuser, Stellplätze) und Mietverhältnissen“); inhaltlich unverändert. Rechtstexte Fassung 16.
+
+## 0.2.68 – 23.12.2026
+
+### Neu
+
+- **Unterschriebenes Exemplar am erzeugten Mietvertrag** (Entscheidung des Eigentümers „Ja, mit Zustand Unterschrieben“): Auf der Vertragsseite und in der Liste am Mietverhältnis „Unterschriebenes Exemplar anhängen“ – Datei hochladen bzw. am Handy fotografieren (eine Datei je Dokument) oder ein abgelegtes Dokument des Mietverhältnisses bzw. der Einheit wählen (Kategorie Mietvertrag zuerst; das erzeugte PDF und schon verknüpfte Dokumente nicht). Datum der Unterschrift (Pflicht, nicht in der Zukunft; bewusst keine Untergrenze, nur ein Hinweis, wenn es vor dem Erzeugen liegt), Unterzeichner (Vermieter, Mieter, beide vorbelegt, mindestens eine Seite), Notiz. Zustand gerechnet, nie gespeichert (`src/lib/mietvertrag/unterschrift.ts`): „unterschrieben“ (beide Seiten mit Dokument), „teilweise unterschrieben“ (eine Seite), sonst „erzeugt“; wird das Dokument gelöscht, fällt der Vertrag sichtbar zurück. Das erzeugte PDF heißt „Fassung ohne Unterschrift“. Ändern, Lösen (Dokument bleibt). Kopieren eines unterschriebenen Vertrags warnt; Erzeugen eines neuen Vertrags an einem Mietverhältnis mit unterschriebenem Vertrag verlangt eine ausdrückliche Bestätigung (auch im Dienst).
+- **Nachträge und Anlagen** je Vertrag (Art, Bezeichnung, Datum, Unterzeichner, „gilt ab“), nach Datum; Hinweis „Miete geändert? Mietstufe anpassen“ – der Nachtrag ändert nichts von selbst.
+- **Extern erstellte Verträge:** Ein Dokument am Mietverhältnis bzw. an der Einheit lässt sich als geltenden, unterschriebenen Vertrag kennzeichnen (dieselbe Datenstruktur, ohne erzeugten Vertrag, je Mietverhältnis einer); am Mietverhältnis steht „Geltender Vertrag: unterschrieben am … von …“.
+- **Erinnerung „Mietvertrag noch nicht unterschrieben“** unter „Was steht an“ (neuer Schalter in den Einstellungen, Push über den vorhandenen Weg mit neutralem Text) und auf „Einrichten“ (empfohlen): 14 Tage nach dem Erzeugen, solange nicht vollständig unterschrieben; nicht für beendete Mietverhältnisse, nicht abgeschaltet („wird nicht unterschrieben / anderer Vertrag gilt“), nicht bei gekennzeichnetem externem Vertrag. Liegt ein später abgelegtes Dokument „Mietvertrag“ am Mietverhältnis, kommt der mildere Hinweis „Unterschriebenes Exemplar verknüpfen?“ mit diesem Dokument als Vorschlag.
+- **Für Mieter freigeben** über denselben Schalter wie am Dokument, nur in der Web-Oberfläche, nie von selbst; im Mieterbereich als „Mietvertrag (unterschrieben)“ bzw. mit Art und Datum, das erzeugte PDF als „Fassung ohne Unterschrift“.
+- REST `/api/v1/vertragsdokumente` und MCP `liste_vertragsdokumente`, `get_vertragsdokument`, `create_vertragsdokument`, `update_vertragsdokument` (nur Verknüpfen schon hochgeladener Dokumente, keine Freigabe); `get_mietverhaeltnis` liefert `mietvertrag` (Zustand je Vertrag, geltender Vertrag, Erinnerung).
+- Migration `vertrag` (rein ergänzend): Enum `VertragsdokumentArt`, Tabelle `Vertragsunterschrift` (Teil-Indizes: ein Exemplar je Vertrag bzw. ein externer Vertrag je Mietverhältnis; CHECK mindestens eine Seite, Bezeichnung außer beim Vertrag), Spalte `Mietvertragsentwurf.unterschriftErinnerungAus`.
+
+## 0.2.67 – 23.12.2026
+
+### Neu
+
+- **Kontoabgleich: Zurücknehmen für alle bestätigten Umsätze** (Entscheidung des Eigentümers; nur in der Web-Oberfläche ab Bearbeiter, über REST nur das Vorab-Prüfen): nicht mehr nur automatisch Gebuchtes, sondern auch von Hand bestätigte, verknüpfte, aufgeteilte und „nur Restschuld nachgeführt“-Umsätze. Gelöscht werden nur Buchungen, die der Umsatz angelegt hat (Status GEBUCHT bzw. Aufteilungszeile ohne „verknüpft“); vorher vorhandene, nur verknüpfte bleiben und sind wieder frei. Kaution: die Bewegung wird gelöscht; Mietkonto rechnet neu. Darlehen: Restschuld zurück auf den Stand davor, wenn dieser Umsatz sie gesetzt hat und sie unverändert ist (der vorherige Stand wird ab jetzt am erledigten Umsatz vermerkt), sonst „Restschuld bitte prüfen“. Geänderte Buchungen (Version, Beleg, Abrechnung, Hauskosten, Steuer-Verteilung, Kautions-Einbehalt) nur mit ausdrücklicher Bestätigung, die Rückfrage nennt sie. Eine beim Bestätigen neu gemerkte Zuordnung lässt sich mit löschen. Danach liegt der Umsatz offen in der Prüfliste und wird neu bewertet („schon gebucht?“ mit dem bisherigen Vorschlag). Rechte wie Bestätigen (ab Bearbeiter, auch per Schreib-Key) – bisher nur Web-Sitzung. Dienst `src/server/dienste/kontoabgleich-zuruecknehmen.ts`; Import-Seite listet alle erledigten Umsätze; REST `POST /api/v1/kontoumsaetze/{id}/zuruecknehmen` (mit `nurPruefen`), `get_kontoimport`/REST nennen `erledigt`. Kein MCP-Werkzeug (das bisherige Zurücknehmen gab es dort nicht).
+- **Gemeinsame Grundsteuer-Lastschrift von selbst erkennen** (nur Vorschlag, nie sofort): Ein Ausgang ohne gemerkte Zuordnung, dessen Betrag den Raten (Viertel, offener Rest bzw. Jahresbetrag) genau einer Teilmenge von mindestens zwei Einheiten desselben Wohnobjekts oder derselben Eigentümer entspricht, kommt mit fertiger Aufteilung in die Prüfliste („Betrag entspricht den Raten von WE 2 und WE 3“); „Aufteilung merken“ wird angeboten. Gesucht je Wohnobjekt bzw. Eigentümer-Gruppe mit höchstens 12 Einheiten (größere Gruppen: kein Versuch); ohne Anhaltspunkt (Grundsteuer, Gemeinde, Stadt, Kasse, Aktenzeichen) nur bei Betrag auf den Cent; mehrere passende Kombinationen → Hinweis „mehrere Aufteilungen möglich“. Regeln: `src/lib/kontoabgleich/gemeinsam.ts`.
+
+### Geändert
+
+- **Jahresbetrag-Schutz bei aufgeteilten Grundsteuer-Zeilen entschärft** (`vorhanden.ts` Regel 3): Für eine Zeile an einer Einheit mit erfasster Jahres-Grundsteuer gilt die Viertelrate als Maßstab – Befund erst ab 75 % des Jahresbetrags (Beispiel: Quartalsrate 46,60 € neben Zeile 15,22 € kein Befund; Jahresbuchung 186,40 € weiter Befund). Sonst unverändert.
+- Keine Migration (die Unterscheidung „angelegt/verknüpft“ ergibt sich aus Status und Aufteilungszeilen; Restschuld-Vermerk und gemerkte Zuordnung stehen im gekürzten Vorschlag).
 
 ## 0.2.66 – 23.12.2026
 

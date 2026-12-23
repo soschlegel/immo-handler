@@ -56,6 +56,10 @@ import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 import { listeZugaenge } from "@/server/dienste/mieter-zugang";
 import { listeMietvertraege } from "@/server/dienste/mietvertraege";
+import { VertragsakteAmMv } from "@/components/mietvertrag/vertragsakte-am-mv";
+import { Vertragsdokumente } from "@/components/mietvertrag/vertragsdokumente";
+import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
+import { waehlbareVertragsdokumente } from "@/server/dienste/vertragsdokumente";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { erstelleNebenkostenAktion } from "../../abrechnungen/nebenkosten-aktionen";
 import { nebenkostenKnopf } from "@/lib/fristen-buendel";
@@ -113,6 +117,23 @@ export default async function MietverhaeltnisSeite({
   const vorbelegung =
     mietkonto.konto?.posten.find((p) => !p.erledigt && p.art !== "ABRECHNUNG" && p.offenCent > 0)?.offenCent ??
     (heutigeStufe ? heutigeStufe.kaltmieteCent + (heutigeStufe.nebenkostenVorauszahlungCent ?? 0) : warmmiete);
+  // Paket „vertrag“: unterschriebene Exemplare, geltender Vertrag (Anhängen nur in der Web-Oberfläche ab EDITOR)
+  const vertragSchreiben = schreiben && mensch;
+  const [vertragsakte, waehlbar] = await Promise.all([
+    ladeVertragsakte(akteur, mv.id),
+    vertragSchreiben ? waehlbareVertragsdokumente(akteur, mv.id) : [],
+  ]);
+  const heuteText = datumZuEingabe(heute);
+  const vertragsEintraege = mietvertraege.map((m) => {
+    const v = vertragsakte.vertraege.find((x) => x.id === m.id);
+    if (!v) return m;
+    const vorschlag = vertragsakte.erinnerung?.art === "verknuepfen" && vertragsakte.erinnerung.vertragId === m.id ? vertragsakte.erinnerung.dokumentId : null;
+    return {
+      ...m,
+      zustand: v.zustand,
+      exemplar: <Vertragsdokumente vertrag={v} mietverhaeltnisId={mv.id} schreiben={vertragSchreiben} waehlbar={waehlbar} heute={heuteText} vorschlagId={vorschlag} kompakt />,
+    };
+  });
   const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
   // Paket „nebenkosten“: geführter Weg (Kosten aus Grundlage, Buchungen oder Hauskosten, Verteilung, Schreiben).
   // Paket „navigation“: ein Knopf – „erstellen“ bzw. „weiter“, wenn für das vorgeschlagene Jahr ein Entwurf besteht
@@ -371,9 +392,10 @@ export default async function MietverhaeltnisSeite({
 
           <MietvertraegeAmMv
             mietverhaeltnisId={mv.id}
-            eintraege={mietvertraege}
+            eintraege={vertragsEintraege}
             schreiben={schreiben && akteur.art === "sitzung"}
             stellplatz={mv.wohnung.art === "STELLPLATZ"}
+            zusatz={<VertragsakteAmMv akte={vertragsakte} mietverhaeltnisId={mv.id} schreiben={vertragSchreiben} waehlbar={waehlbar} heute={heuteText} />}
           />
 
           <DokumentenListe

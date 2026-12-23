@@ -5,11 +5,13 @@
 import type { Aufteilung, Vorschlag, Ziel } from "@/lib/kontoabgleich/typen";
 
 const ZAHLEN: (keyof Ziel)[] = ["zinsCent", "tilgungCent", "saldoCent", "ruecklageCent", "hausgeldCent", "jahr", "monat", "mieteCent", "nachzahlungCent", "kategorie"];
-const IDS: (keyof Ziel)[] = ["mietverhaeltnisId", "darlehenId", "wohnungId", "wohnobjektId", "abrechnungId", "kautionsbewegungId"];
+const IDS: (keyof Ziel)[] = ["mietverhaeltnisId", "darlehenId", "wohnungId", "wohnobjektId", "abrechnungId", "kautionsbewegungId", "gemerktZuordnungId"];
+/** Paket „konto3“: was das Zurücknehmen braucht (gesetzte Restschuld, beim Bestätigen neu gemerkte Zuordnung) */
+const ZURUECK: (keyof Ziel)[] = ["restschuld", "gemerktNeu"];
 
 export function gekuerzterVorschlag(v: Vorschlag): Vorschlag {
   const ziel: Ziel = {};
-  for (const k of [...IDS, ...ZAHLEN]) if (v.ziel[k] !== undefined) (ziel as Record<string, unknown>)[k] = v.ziel[k];
+  for (const k of [...IDS, ...ZAHLEN, ...ZURUECK]) if (v.ziel[k] !== undefined) (ziel as Record<string, unknown>)[k] = v.ziel[k];
   return { art: v.art, sicher: v.sicher, ziel, gruende: [], ...(v.befund ? { befund: v.befund } : {}), ...(v.aufteilung ? { aufteilung: gekuerzteAufteilung(v.aufteilung) } : {}) };
 }
 

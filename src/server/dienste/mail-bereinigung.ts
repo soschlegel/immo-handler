@@ -47,6 +47,8 @@ const DOK_FELDER = {
   abrechnungId: true,
   email: { select: { id: true, betreff: true, datum: true, wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, abrechnungId: true } },
   _count: { select: { posten: true, buchungen: true, vertraege: true, mietvertragsentwuerfe: true, uebergabeprotokolle: true } },
+  // Paket „vertrag“: als unterschriebenes Exemplar, Nachtrag oder Anlage verknüpft
+  vertragsunterschrift: { select: { id: true } },
 } as const satisfies Prisma.DokumentSelect;
 
 type Dok = Prisma.DokumentGetPayload<{ select: typeof DOK_FELDER }>;
@@ -102,6 +104,7 @@ function unbenutzt(d: Dok, verwiesen: Set<string>): boolean {
   const c = d._count;
   return (
     c.posten + c.buchungen + c.vertraege + c.mietvertragsentwuerfe + c.uebergabeprotokolle === 0 &&
+    !d.vertragsunterschrift &&
     !d.fuerMieter &&
     d.abrechnungsRolle === null &&
     d.kiStatus === "KEINE" &&

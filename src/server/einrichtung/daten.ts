@@ -40,6 +40,7 @@ import { wirksamerEndpunkt } from "@/server/ki/wirksam";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { texterkennungVerfuegbar } from "@/server/texterkennung/verfuegbar";
 import { ruecklageAusKontoauszug } from "@/server/kontoabgleich/ruecklage";
+import { ladeUnterschriftStaende } from "@/server/mietvertrag/unterschrift-stand";
 
 const MIET_KATEGORIEN = ["MIETE", "NEBENKOSTEN_VORAUSZAHLUNG"] as const;
 
@@ -179,6 +180,9 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
   for (const [wohnungId, k] of await ruecklageAusKontoauszug([...hausgeldVorjahr.keys()], vorjahr)) Object.assign(angabe(wohnungId), { kontoauszugCent: k.cent, kontoauszugZahlungen: k.zahlungen });
 
   const kaution = await ladeKautionsAngaben(s, einheiten.flatMap((w) => w.mietverhaeltnisse.map((m) => m.id)));
+  // Paket „vertrag“: Stand der Unterschriften (eine Abfrage mit festen Ebenen, Regel wie „Was steht an“)
+  const mvIdsAlle = einheiten.flatMap((w) => w.mietverhaeltnisse.map((m) => m.id));
+  const unterschriften = mvIdsAlle.length > 0 ? await ladeUnterschriftStaende({ id: { in: mvIdsAlle } }) : new Map();
   const [erlaubt, geraete, nutzer] = mitteilungen;
   return {
     heute,
@@ -236,6 +240,7 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
     // Paket „konto“
     kontoauszug: darfSchreiben(akteur) ? { importe: await db.kontoimport.count({ where: { nutzerId } }) } : null,
     kaution,
+    unterschriften,
   };
 }
 

@@ -21,6 +21,7 @@ import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { einzelBuchung, pruefeSchonGebucht, type UmsatzKern } from "./buchen";
+import type { Gemerkt } from "./merken";
 
 export interface ZeilenOrt {
   wohnungId?: string;
@@ -96,13 +97,29 @@ export async function grundsteuerGebuchtFuer(wohnungIds: readonly string[]): Pro
   return [...je.values()];
 }
 
-/** Schon gebucht? je Zeile (wie eine einzelne Buchung derselben Kategorie am Ort der Zeile). */
-export async function pruefeZeilenSchonGebucht(u: UmsatzKern, kategorie: BuchungsKategorie, zeilen: readonly (ZeilenOrt & { betragCent: number })[]): Promise<(VorhErgebnis | null)[]> {
+/**
+ * Schon gebucht? je Zeile (wie eine einzelne Buchung derselben Kategorie am Ort der Zeile). Paket „konto3“: Bei
+ * Grundsteuer an einer Einheit mit erfasster Jahres-Grundsteuer des Jahres vergleicht Regel 3 mit deren Viertelrate
+ * (`src/lib/kontoabgleich/vorhanden.ts`); Jahr = Jahr der Aufteilung, sonst des Umsatzes.
+ */
+export async function pruefeZeilenSchonGebucht(
+  u: UmsatzKern,
+  kategorie: BuchungsKategorie,
+  zeilen: readonly (ZeilenOrt & { betragCent: number })[],
+  jahr: number = u.datum.getUTCFullYear(),
+): Promise<(VorhErgebnis | null)[]> {
   const vorzeichen = u.betragCent < 0 ? -1 : 1;
+  const wIds = zeilen.flatMap((z) => (z.wohnungId ? [z.wohnungId] : []));
+  const jahres = new Map(
+    kategorie === "GRUNDSTEUER" && wIds.length > 0
+      ? (await db.grundsteuer.findMany({ where: { wohnungId: { in: wIds }, jahr }, select: { wohnungId: true, betragCent: true } })).map((g) => [g.wohnungId, g.betragCent] as const)
+      : [],
+  );
   const aus: (VorhErgebnis | null)[] = [];
   for (const z of zeilen) {
     const v: Vorschlag = { art: "BUCHUNG", sicher: false, gruende: [], ziel: { kategorie, ...(z.wohnungId ? { wohnungId: z.wohnungId } : { wohnobjektId: z.wohnobjektId }) } };
-    aus.push(await pruefeSchonGebucht({ datum: u.datum, betragCent: vorzeichen * z.betragCent }, v));
+    const jahresCent = z.wohnungId ? jahres.get(z.wohnungId) : undefined;
+    aus.push(await pruefeSchonGebucht({ datum: u.datum, betragCent: vorzeichen * z.betragCent }, v, jahresCent && jahresCent > 0 ? { jahresCent } : {}));
   }
   return aus;
 }
@@ -111,7 +128,7 @@ export async function pruefeZeilenSchonGebucht(u: UmsatzKern, kategorie: Buchung
 export async function mitAufteilBefund(u: UmsatzKern, v: Vorschlag): Promise<Vorschlag> {
   const a = v.aufteilung;
   if (v.art !== "AUFTEILUNG" || !a?.zeilen) return v;
-  const r = await pruefeZeilenSchonGebucht(u, a.kategorie, a.zeilen);
+  const r = await pruefeZeilenSchonGebucht(u, a.kategorie, a.zeilen, v.ziel.jahr);
   const zeilen: AufteilZeile[] = a.zeilen.map((z, i) => {
     const b = r[i];
     if (!b?.befund || b.befund === "doppelzahlung") return z;
@@ -179,7 +196,7 @@ export async function merkeAufteilungInTx(
   u: { ibanHash: string | null; ibanMaske: string | null },
   p: { kategorie: BuchungsKategorie; regel: AufteilRegel; schluessel: string | null },
   zeilen: readonly (ZeilenOrt & { betragCent: number })[],
-): Promise<string | null> {
+): Promise<Gemerkt | null> {
   if (!u.ibanHash) return null;
   const bereich = objektOderWohnungBedingung(await ladeSicht(akteur), "aendern");
   const vorhanden = await tx.kontoZuordnung.findFirst({ where: undBereich({ art: "AUFGETEILT" as const, ibanHash: u.ibanHash, schluessel: p.schluessel }, bereich), select: { id: true } });
@@ -216,5 +233,5 @@ export async function merkeAufteilungInTx(
     teile: zeilen.map(ortSchluessel),
     ...(u.ibanMaske ? { iban: u.ibanMaske } : {}),
   });
-  return id;
+  return { id, neu: !vorhanden };
 }

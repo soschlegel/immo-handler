@@ -146,6 +146,8 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Neue Vorgaben im Durchlauf prüfen:** Setzt eine neue Frage in einem Anlege-Dialog eine Vorgabe, werden die bestehenden Schritte des Browser-Durchlaufs auf stille Verhaltensänderung geprüft; die Vorgabe darf bei üblichen Eingaben nichts still weglassen.
 - **Worktree-Befehle nur mit Ordnerwechsel:** Sub-Agenten starten Befehle und Skills für ihren Worktree nur mit ausdrücklichem Ordner (Git Bash: `cd <worktree> && …`; PowerShell: `Set-Location <worktree>; …` im selben Aufruf). Der Arbeitsordner der Werkzeuge ist sonst das Hauptrepo. Logdateien und Hilfsskripte liegen im Scratchpad oder im ignorierten Ordner des Worktrees, nie über `../`.
 - **Eindeutige Ids in Dialogen je Listeneintrag:** Client-Dialoge und Formulare, die je Karte oder Zeile gerendert werden, vergeben Feld-Ids mit `useId`; sonst zeigt `for=` auf das Feld eines anderen Eintrags.
+- **Prüfläufe mit eigener frischer Datenbank:** Braucht ein Paket eine frische Datenbank oder liest sein Browser-Durchlauf mehrfach ein (Importgrenze 20 je Stunde), legt man eine eigene Datenbank `<praefix>_<paket>_…` an (`paket-abschliessen` räumt sie mit auf); nie `prisma migrate reset`.
+- **„Unbekannt“ ist nicht „unverändert“:** Fehlt bei alten Datensätzen ein neu eingeführter Vermerk, wird das als unbekannt behandelt (Hinweis oder Ablehnung, nie raten) und eigens mitgetestet.
 
 ## Sparsam mit Kontext arbeiten
 

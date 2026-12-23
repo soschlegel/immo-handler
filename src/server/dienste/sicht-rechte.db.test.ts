@@ -80,6 +80,8 @@ import * as mietkontoZuordnen from "./mietkonto-zuordnen";
 import * as mieterZugang from "./mieter-zugang";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietvertraege from "./mietvertraege";
+import * as vertragsakte from "./vertragsakte";
+import * as vertragsdokumente from "./vertragsdokumente";
 import * as nutzer from "./nutzer";
 import * as selbstnutzungen from "./selbstnutzungen";
 import { bauePruefbestand, ernaAkteur, fingerabdruck, fremdesIn, MARKE, type Pruefbestand } from "./sicht-test-hilfe";
@@ -111,6 +113,7 @@ import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
 import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
 import * as kontoabgleichAufteilen from "./kontoabgleich-aufteilen";
+import * as kontoabgleichZuruecknehmen from "./kontoabgleich-zuruecknehmen";
 import { ibanHash as kontoIbanHash } from "@/server/kontoabgleich/schluessel";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
@@ -461,6 +464,16 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["verwerfeMietvertragsentwurf", (a) => mietvertraege.verwerfeMietvertragsentwurf(a, f.mve.id)],
     ["kopiereMietvertragsentwurf", (a) => mietvertraege.kopiereMietvertragsentwurf(a, f.mve.id)],
     ["erzeugeMietvertrag", (a) => mietvertraege.erzeugeMietvertrag(a, f.mve.id, 1)],
+    // Paket „vertrag“
+    ["haengeVertragsdokumentAn", (a) => vertragsdokumente.haengeVertragsdokumentAn(a, { mietverhaeltnisId: f.mv2.id, dokumentId: f.dokMv.id, unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true, art: "ANLAGE", bezeichnung: "X" })],
+    ["haengeVertragsdokumentAn (Entwurf)", (a) => vertragsdokumente.haengeVertragsdokumentAn(a, { mietvertragsentwurfId: f.mve.id, dokumentId: f.dokMv.id, unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true })],
+    ["aendereVertragsdokument", (a) => vertragsdokumente.aendereVertragsdokument(a, f.vertragsdokument.id, 1, { unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true })],
+    ["loeseVertragsdokument", (a) => vertragsdokumente.loeseVertragsdokument(a, f.vertragsdokument.id)],
+    ["setzeUnterschriftErinnerung", (a) => vertragsdokumente.setzeUnterschriftErinnerung(a, f.mve.id, true)],
+    ["listeVertragsdokumente", (a) => vertragsdokumente.listeVertragsdokumente(a, f.mv2.id)],
+    ["holeVertragsdokument", (a) => vertragsdokumente.holeVertragsdokument(a, f.vertragsdokument.id)],
+    ["waehlbareVertragsdokumente", (a) => vertragsdokumente.waehlbareVertragsdokumente(a, f.mv2.id)],
+    ["ladeVertragsakte", (a) => vertragsakte.ladeVertragsakte(a, f.mv2.id)],
     // Eigentümer
     ["holeEigentuemer", (a) => eigentuemer.holeEigentuemer(a, f.F.id)],
     ["holeEigentuemerSteuerId", (a) => eigentuemer.holeEigentuemerSteuerId(a, b.eigen.E.id)],
@@ -514,7 +527,9 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["bestaetigeKontoVorschlag (fremdes Darlehen)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaAusgangId, { zuordnung: { art: "DARLEHEN", darlehenId: f.dl.id, zins: "1", tilgung: "8,99" } })],
     ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, konto.umsatzId, {})],
     ["uebergeheKontoumsatz", (a) => kontoabgleichPruefliste.uebergeheKontoumsatz(a, konto.umsatzId, {})],
-    ["nimmKontoumsatzZurueck", (a) => kontoabgleichPruefliste.nimmKontoumsatzZurueck(a, konto.umsatzId)],
+    // Paket „konto3“: Zurücknehmen bestätigter Umsätze (eigener Dienst)
+    ["nimmKontoumsatzZurueck", (a) => kontoabgleichZuruecknehmen.nimmKontoumsatzZurueck(a, konto.umsatzId)],
+    ["planeKontoumsatzZuruecknehmen", (a) => kontoabgleichZuruecknehmen.planeKontoumsatzZuruecknehmen(a, konto.umsatzId)],
     ["legeKontoZuordnungAn (fremdes Mietverhältnis)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "MIETVERHAELTNIS", mietverhaeltnisId: f.mv2.id, iban: KONTO_IBAN_FREMD })],
     ["legeKontoZuordnungAn (fremdes Darlehen)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "DARLEHEN", darlehenId: f.dl.id, iban: KONTO_IBAN_FREMD })],
     ["legeKontoZuordnungAn (fremde Einheit)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "HAUSGELD", wohnungId: f.w2.id, schluessel: "1" })],

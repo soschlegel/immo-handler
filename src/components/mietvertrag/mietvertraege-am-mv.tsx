@@ -8,6 +8,9 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { formatiereZeitpunkt } from "@/lib/datum";
+import type { ReactNode } from "react";
+import { ZustandAbzeichen } from "./vertragsdokumente";
+import type { VertragsZustand } from "@/lib/mietvertrag/unterschrift";
 
 
 export interface MietvertragsEintrag {
@@ -17,6 +20,9 @@ export interface MietvertragsEintrag {
   erzeugtAm: Date | null;
   geaendertAm: Date;
   dokument: { id: string; titel: string } | null;
+  /** Paket „vertrag“: Zustand mit unterschriebenem Exemplar und Anzeige bzw. Knöpfe dazu */
+  zustand?: VertragsZustand;
+  exemplar?: ReactNode;
 }
 
 function Erstellen({ mietverhaeltnisId, primaer }: { mietverhaeltnisId: string; primaer?: boolean }) {
@@ -50,12 +56,15 @@ export function MietvertraegeAmMv({
   eintraege,
   schreiben: darfSchreiben,
   stellplatz = false,
+  zusatz,
 }: {
   mietverhaeltnisId: string;
   eintraege: MietvertragsEintrag[];
   schreiben: boolean;
   /** Stellplatz/Garage (Paket „Häuser“): kein Wohnraummietvertrag aus dem Mustertext. */
   stellplatz?: boolean;
+  /** Paket „vertrag“: geltender Vertrag und extern erstellter Vertrag unter der Liste */
+  zusatz?: ReactNode;
 }) {
   const sichtbar = darfSchreiben ? eintraege : eintraege.filter((e) => e.status === "ERZEUGT");
   const schreiben = darfSchreiben && !stellplatz;
@@ -98,11 +107,13 @@ export function MietvertraegeAmMv({
                     <Abzeichen ton={e.status === "ERZEUGT" ? "erfolg" : "warnung"}>
                       {e.status === "ERZEUGT" ? "erzeugt" : "Entwurf"}
                     </Abzeichen>
+                    {e.zustand && <ZustandAbzeichen zustand={e.zustand} />}
                   </div>
                   <p className="mt-0.5 text-xs text-gedaempft">
                     {e.status === "ERZEUGT" && e.erzeugtAm ? `erzeugt ${formatiereZeitpunkt(e.erzeugtAm)}` : `zuletzt geändert ${formatiereZeitpunkt(e.geaendertAm)}`}
                     {` · Vorlage ${e.vorlageVersion}`}
                   </p>
+                  {e.exemplar && <div className="mt-2">{e.exemplar}</div>}
                 </div>
                 {e.dokument ? (
                   <Link
@@ -120,6 +131,7 @@ export function MietvertraegeAmMv({
           </ul>
         </Karte>
       )}
+      {zusatz}
     </section>
   );
 }

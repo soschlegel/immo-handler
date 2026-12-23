@@ -19,12 +19,16 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { holeMietvertragsentwurf } from "@/server/dienste/mietvertraege";
-import { kopiereMietvertragsentwurfAktion, verwerfeMietvertragsentwurfAktion } from "../aktionen";
+import { kopiereMietvertragsentwurfAktion, setzeUnterschriftErinnerungAktion, verwerfeMietvertragsentwurfAktion } from "../aktionen";
+import { Vertragsdokumente, ZustandAbzeichen } from "@/components/mietvertrag/vertragsdokumente";
+import { ZUSTAND_TEXT } from "@/lib/mietvertrag/unterschrift";
+import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
+import { waehlbareVertragsdokumente } from "@/server/dienste/vertragsdokumente";
 
 export const metadata: Metadata = { title: "Mietvertrag" };
 
 
-function Kopieren({ id, primaer }: { id: string; primaer?: boolean }) {
+function Kopieren({ id, primaer, unterschrieben }: { id: string; primaer?: boolean; unterschrieben?: boolean }) {
   return (
     <FormularDialog
       knopf="Als neuen Entwurf kopieren"
@@ -35,7 +39,17 @@ function Kopieren({ id, primaer }: { id: string; primaer?: boolean }) {
       felder={[]}
       versteckt={{ id }}
       absenden="Kopieren"
-      vorspann={<p className="text-gedaempft">Der neue Entwurf übernimmt alle Angaben und nutzt die aktuelle Vorlage {VORLAGE.version}.</p>}
+      vorspann={
+        <div className="space-y-2 text-sm">
+          <p className="text-gedaempft">Der neue Entwurf übernimmt alle Angaben und nutzt die aktuelle Vorlage {VORLAGE.version}.</p>
+          {unterschrieben && (
+            <Meldung>
+              Dieser Vertrag ist unterschrieben. Er bleibt unverändert; ein daraus neu erzeugter Vertrag ersetzt ihn nicht
+              und gilt erst, wenn er erneut von beiden Seiten unterschrieben ist.
+            </Meldung>
+          )}
+        </div>
+      }
     />
   );
 }
@@ -55,6 +69,13 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
   const mv = e.mietverhaeltnis;
   const erzeugt = e.status === "ERZEUGT";
   const mieter = mv.mieter.map((m) => m.name).join(", ");
+  // Paket „vertrag“: Zustand, Exemplar, Nachträge; für Entwürfe die Warnung beim Erzeugen
+  const [akte, waehlbar] = await Promise.all([ladeVertragsakte(akteur, mv.id), waehlbareVertragsdokumente(akteur, mv.id)]);
+  const schonUnterschrieben = !erzeugt && akte.geltend !== null;
+  const vertrag = akte.vertraege.find((v) => v.id === e.id) ?? null;
+  const zustand = vertrag?.zustand ?? (erzeugt ? "erzeugt" : "entwurf");
+  const vorschlag = akte.erinnerung?.art === "verknuepfen" && akte.erinnerung.vertragId === e.id ? akte.erinnerung.dokumentId : null;
+  const heuteText = datumZuEingabe(heute());
 
   return (
     <>
@@ -73,6 +94,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             Mietvertrag
             <Abzeichen ton={erzeugt ? "erfolg" : "warnung"}>{erzeugt ? "erzeugt" : "Entwurf"}</Abzeichen>
+            <ZustandAbzeichen zustand={zustand} />
           </span>
         }
         beschreibung={`${mieter} · ${mv.wohnung.bezeichnung}, ${mv.wohnung.wohnobjekt.name}`}
@@ -127,7 +149,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
                 <>
                   <a href={`/api/dokumente/${e.dokument.id}/datei`} target="_blank" rel="noopener" className={buttonKlassen("primaer", "klein")}>
                     <FileText aria-hidden />
-                    PDF öffnen
+                    PDF öffnen (Fassung ohne Unterschrift)
                   </a>
                   <Link href={`/dokumente/${e.dokument.id}`} className={buttonKlassen("sekundaer", "klein")}>
                     Dokument ansehen
@@ -136,9 +158,58 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
               ) : (
                 <p className="text-sm text-gedaempft">Das erzeugte Dokument wurde gelöscht.</p>
               )}
-              <Kopieren id={e.id} />
+              <Kopieren id={e.id} unterschrieben={zustand === "unterschrieben"} />
             </KarteInhalt>
           </Karte>
+          {vertrag && (
+            <Karte data-testid="exemplar-karte">
+              <KarteKopf
+                titel={`Unterschriebenes Exemplar · ${ZUSTAND_TEXT[zustand]}`}
+                beschreibung="Scan oder Foto des unterschriebenen Vertrags. Das erzeugte PDF oben bleibt als Fassung ohne Unterschrift erhalten."
+              />
+              <KarteInhalt className="flex flex-col gap-4">
+                {vorschlag && !vertrag.exemplar && (
+                  <Meldung ton="hinweis">
+                    Am Mietverhältnis liegt ein später abgelegtes Dokument der Kategorie Mietvertrag. Unterschriebenes
+                    Exemplar verknüpfen? Es ist im Dialog schon gewählt.
+                  </Meldung>
+                )}
+                <Vertragsdokumente vertrag={vertrag} mietverhaeltnisId={mv.id} schreiben waehlbar={waehlbar} heute={heuteText} vorschlagId={vorschlag} />
+                {zustand !== "unterschrieben" && (
+                  <div className="border-t border-rand pt-3 text-sm">
+                    {vertrag.erinnerungAus ? (
+                      <div className="flex flex-wrap items-center gap-2 text-gedaempft">
+                        Keine Erinnerung „noch nicht unterschrieben“ (abgeschaltet).
+                        <FormularDialog
+                          knopf="Wieder erinnern"
+                          titel="Wieder erinnern?"
+                          aktion={setzeUnterschriftErinnerungAktion}
+                          felder={[]}
+                          versteckt={{ id: e.id, aus: "nein" }}
+                          absenden="Einschalten"
+                          rueckmeldung="Eingeschaltet"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2 text-gedaempft">
+                        Ohne vollständig unterschriebenes Exemplar erinnert „Was steht an“ 14 Tage nach dem Erzeugen.
+                        <FormularDialog
+                          knopf="Erinnerung abschalten"
+                          titel="Erinnerung abschalten?"
+                          beschreibung="Für Verträge, die nicht unterschrieben werden oder durch einen anderen Vertrag ersetzt sind."
+                          aktion={setzeUnterschriftErinnerungAktion}
+                          felder={[]}
+                          versteckt={{ id: e.id, aus: "ja" }}
+                          absenden="Abschalten"
+                          vorspann={<p className="text-sm text-gedaempft">Wird nicht unterschrieben / anderer Vertrag gilt. Lässt sich hier wieder einschalten.</p>}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </KarteInhalt>
+            </Karte>
+          )}
           <Karte>
             <KarteKopf titel="Vertragstext" beschreibung="Zusammengesetzt aus den gespeicherten Angaben; maßgeblich ist das PDF." />
             <KarteInhalt>
@@ -147,7 +218,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
           </Karte>
         </div>
       ) : (
-        <MietvertragFormular id={e.id} version={e.version} angaben={e.angaben} heute={datumZuEingabe(heute())} konten={e.konten} />
+        <MietvertragFormular id={e.id} version={e.version} angaben={e.angaben} heute={datumZuEingabe(heute())} konten={e.konten} schonUnterschrieben={schonUnterschrieben} />
       )}
     </>
   );

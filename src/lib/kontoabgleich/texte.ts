@@ -88,7 +88,7 @@ export function grundText(g: Grund): string {
       return `${bezahlt} ist schon bezahlt; diese Zahlung liefe auf ${auf} – Doppelzahlung?`;
     }
     case "zurueckgenommen":
-      return "Automatische Buchung zurückgenommen.";
+      return "Buchung zurückgenommen – bitte neu entscheiden.";
     case "inhalt_geloescht":
       return "Angaben aus der Datei nach 90 Tagen gelöscht.";
     case "hinweis_kategorie":
@@ -101,7 +101,22 @@ export function grundText(g: Grund): string {
       return "Kein Vorschlag für die Beträge – bitte von Hand aufteilen.";
     case "aufteilung_hinweis":
       return AUFTEIL_HINWEIS_TEXT[g.wert as AufteilHinweis] ?? "Bitte die Aufteilung prüfen.";
+    case "aufteilung_erkannt":
+      return erkanntText(g, []);
+    case "aufteilung_mehrdeutig":
+      return `Mehrere Aufteilungen möglich: Der Betrag passt zu ${g.wert ?? "mehreren"} verschiedenen Kombinationen von Einheiten mit erfasster Grundsteuer – bitte von Hand aufteilen.`;
   }
+}
+
+const WEISE_TEXT: Record<string, string> = { rate: "den Raten", rest: "dem offenen Rest", jahr: "den Jahresbeträgen" };
+
+/**
+ * Paket „konto3“: Begründung der erkannten gemeinsamen Lastschrift mit den Einheiten (Namen erst beim Anzeigen aus den
+ * Verweisen), z. B. „Betrag 36,47 € entspricht den Raten von WE 2 und WE 3 (Grundsteuer 2026).“
+ */
+export function erkanntText(g: Grund, orte: readonly string[]): string {
+  const wer = orte.length === 0 ? "der Einheiten der Aufteilung" : orte.length === 1 ? orte[0] : `${orte.slice(0, -1).join(", ")} und ${orte[orte.length - 1]}`;
+  return `Betrag ${e(g.cent)} entspricht ${WEISE_TEXT[g.wert ?? "rate"] ?? "den Raten"} von ${wer}${g.jahr ? ` (Grundsteuer ${g.jahr})` : ""} – erkannt, nicht gemerkt; bitte prüfen.`;
 }
 
 const mm = (monat: string | undefined) => (monat ? `${monat.slice(5, 7)}/${monat.slice(0, 4)}` : "");

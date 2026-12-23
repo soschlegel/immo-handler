@@ -104,6 +104,9 @@ const LESEN = [
   "get_kautionsbewegung",
   "liste_mahnschreiben",
   "get_mahnschreiben",
+  // Paket „vertrag“
+  "liste_vertragsdokumente",
+  "get_vertragsdokument",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -134,6 +137,8 @@ const SCHREIBEN = [
   "hauskosten",
   // Paket „steuer“
   "abschreibung",
+  // Paket „vertrag“
+  "vertragsdokument",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(

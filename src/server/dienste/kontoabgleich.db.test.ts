@@ -16,10 +16,10 @@ import {
   bestaetigeKontoVorschlaege,
   bestaetigeKontoVorschlag,
   listeKontoVorschlaege,
-  nimmKontoumsatzZurueck,
   uebergeheKontoumsatz,
   verknuepfeKontoumsatz,
 } from "./kontoabgleich-pruefliste";
+import { nimmKontoumsatzZurueck } from "./kontoabgleich-zuruecknehmen";
 import { legeKontoZuordnungAn, listeKontoRegeln, listeKontoZuordnungen, loescheKontoRegel, loescheKontoZuordnung } from "./kontoabgleich-zuordnungen";
 import { admin, akteur, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
 
@@ -184,16 +184,20 @@ describe.skipIf(!hatTestDatenbank)("Paket „konto“ (Datenbank)", () => {
     expect(await listeKontoRegeln(editor)).toEqual([]);
   });
 
-  it("automatische Buchung zurücknehmen: Buchungen gelöscht, Umsatz wieder in der Prüfliste, Restschuld bleibt (Hinweis)", async () => {
+  it("automatische Buchung zurücknehmen: Buchungen gelöscht, Umsatz wieder in der Prüfliste, Restschuld auf den Stand davor", async () => {
     const b = await bestand();
     const e = await importiere(editor, RATE_NOV);
     const imp = await holeKontoimport(editor, e.importId);
     expect(imp.automatisch).toHaveLength(1);
+    // Zurücknehmen löscht Buchungen: ab Bearbeiter und nur in der Web-Oberfläche – kein Key, auch kein Schreib-Key
+    await expect(nimmKontoumsatzZurueck(akteur("VIEWER", "key"), imp.automatisch[0].id)).rejects.toBeInstanceOf(VerbotenFehler);
+    expect((await db.darlehen.findUniqueOrThrow({ where: { id: b.dl.id } })).restschuldCent).toBe(7914995);
     await expect(nimmKontoumsatzZurueck(akteur("EDITOR", "key"), imp.automatisch[0].id)).rejects.toBeInstanceOf(VerbotenFehler);
     const r = await nimmKontoumsatzZurueck(editor, imp.automatisch[0].id);
-    expect(r.hinweise[0]).toMatch(/Restschuld/);
+    expect(r.hinweise[0]).toMatch(/Restschuld auf 80\.000,00/);
     expect(await db.buchung.count()).toBe(0);
-    expect((await db.darlehen.findUniqueOrThrow({ where: { id: b.dl.id } })).restschuldCent).toBe(7914995);
+    const d = await db.darlehen.findUniqueOrThrow({ where: { id: b.dl.id } });
+    expect([d.restschuldCent, d.restschuldStand?.toISOString().slice(0, 10)]).toEqual([8000000, "2026-01-01"]);
     const [u] = await listeKontoVorschlaege(editor);
     expect(u.vorschlag.gruende[0].code).toBe("zurueckgenommen");
     // erneut buchen geht (gesammelt)

@@ -13,8 +13,8 @@
 // - Schon gebucht? je Zeile (`pruefeZeilenSchonGebucht`): Eine Zeile mit Befund braucht eine Entscheidung –
 //   „verknuepfen“ (übernimmt die vorhandene Buchung, bucht nichts neu) oder „trotzdem“ (ausdrücklich). Ohne
 //   Entscheidung wird nichts gebucht (422 mit den Zeilen).
-// - Ergebnis: je Zeile eine Buchung (bzw. die verknüpfte), alle Ids am einen Umsatz. Zurücknehmen einer automatisch
-//   gebuchten Aufteilung löscht alle ihre Buchungen (`nimmKontoumsatzZurueck`), verknüpfte nie.
+// - Ergebnis: je Zeile eine Buchung (bzw. die verknüpfte), alle Ids am einen Umsatz. Zurücknehmen
+//   (`kontoabgleich-zuruecknehmen.ts`) löscht die neu angelegten Buchungen der Zeilen, verknüpfte nie.
 // - Merken (nur mit IBAN der Gegenseite): Regel „nach erfasster Jahres-Grundsteuer“ (nur Kategorie Grundsteuer, nur
 //   Einheiten), „feste Anteile“ (Promille aus den Beträgen), „gleichmäßig“ oder „nach Wohnfläche“ (nur Einheiten);
 //   optional ein Schlüssel aus dem Verwendungszweck (z. B. das Kassenzeichen), dann nur Umsätze mit diesem Schlüssel.
@@ -97,7 +97,8 @@ async function plane(akteur: Akteur, id: string, eingabe: unknown) {
     zeilen.map((z) => ({ ort: ortSchluessel(z), cent: z.betragCent })),
   );
   if (fehler) throw new EingabeFehler({ zeilen: ZEILEN_FEHLER_TEXT[fehler] });
-  const befunde = await pruefeZeilenSchonGebucht(u, e.kategorie, zeilen);
+  const jahr = (e.kategorie === "GRUNDSTEUER" ? leseGrundsteuer(u.verwendungszweck ?? "").jahr : null) ?? u.datum.getUTCFullYear();
+  const befunde = await pruefeZeilenSchonGebucht(u, e.kategorie, zeilen, jahr);
   return { e, u, alt, zeilen, befunde: befunde.map((b) => (b?.befund && b.befund !== "doppelzahlung" ? { befund: b.befund, kandidaten: b.kandidaten } : null)) };
 }
 
@@ -165,9 +166,10 @@ export async function teileKontoumsatzAuf(akteur: Akteur, id: string, eingabe: u
     const v: Vorschlag = {
       art: "AUFTEILUNG",
       sicher: false,
-      ziel: { kategorie, jahr },
+      // Paket „konto3“: beim Bestätigen gemerkte Aufteilung (für das Zurücknehmen)
+      ziel: { kategorie, jahr, ...(gemerkt ? { gemerktZuordnungId: gemerkt.id, gemerktNeu: gemerkt.neu } : {}) },
       gruende: [],
-      aufteilung: { kategorie, zuordnungId: gemerkt ?? alt?.aufteilung?.zuordnungId, regel: regel ?? alt?.aufteilung?.regel, zeilen: g.zeilen, hinweise: [] },
+      aufteilung: { kategorie, zuordnungId: gemerkt?.id ?? alt?.aufteilung?.zuordnungId, regel: regel ?? alt?.aufteilung?.regel, zeilen: g.zeilen, hinweise: [] },
     };
     await tx.kontoumsatz.update({
       where: { id },

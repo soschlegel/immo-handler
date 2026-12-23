@@ -14,7 +14,7 @@ import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
-import { grundText } from "@/lib/kontoabgleich/texte";
+import { erkanntText, grundText } from "@/lib/kontoabgleich/texte";
 import { VORSCHLAG_ART_TEXT, type Vorschlag, type VorschlagArt } from "@/lib/kontoabgleich/typen";
 import type { ZielAnzeige } from "@/server/kontoabgleich/anzeige";
 import { bucheAktion, bucheAndersAktion, bucheGesammeltAktion, restschuldAktion, uebergeheAktion, verknuepfeAktion } from "@/app/(app)/kontoabgleich/aktionen";
@@ -105,7 +105,12 @@ function aufteilProps(u: PruefUmsatz): Omit<AufteilenDialogProps, "orte" | "knop
     schluessel: z.kassenzeichen ?? z.vertragsnummer ?? "",
     ibanBekannt: !!u.ibanMaske,
     schonGemerkt: !!a?.zuordnungId,
-    vorbelegung: a?.zeilen && a.regel ? `Vorschlag aus der gemerkten Aufteilung (${AUFTEIL_REGEL_TEXT[a.regel]}) – bitte prüfen.` : undefined,
+    // Paket „konto3“: von selbst erkannte gemeinsame Lastschrift (nicht gemerkt; „Aufteilung merken“ wird angeboten)
+    vorbelegung: a?.zeilen && a.erkannt
+      ? `Vorschlag: ${erkanntText(v.gruende.find((g) => g.code === "aufteilung_erkannt") ?? { code: "aufteilung_erkannt" }, (u.ziele.zeilen ?? []).map((z) => z.ort.text))}`
+      : a?.zeilen && a.regel
+        ? `Vorschlag aus der gemerkten Aufteilung (${AUFTEIL_REGEL_TEXT[a.regel]}) – bitte prüfen.`
+        : undefined,
   };
 }
 
@@ -197,7 +202,7 @@ function UmsatzKarte({ u, auswahl, schreiben, aufteilOrte }: { u: PruefUmsatz; a
         {v.gruende.length > 0 && (
           <ul className="mt-1 list-disc pl-5 text-xs text-gedaempft">
             {v.gruende.map((g, i) => (
-              <li key={i}>{grundText(g)}</li>
+              <li key={i}>{g.code === "aufteilung_erkannt" ? erkanntText(g, (u.ziele.zeilen ?? []).map((z) => z.ort.text)) : grundText(g)}</li>
             ))}
           </ul>
         )}

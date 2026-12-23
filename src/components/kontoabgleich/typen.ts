@@ -30,6 +30,20 @@ export interface AufteilEingabe {
   schluessel: string;
 }
 
+/** Paket „konto3“: Rückfrage „Zurücknehmen“ (nur einfache Werte). */
+export type ZuruecknehmAnsicht =
+  | { status: "fehler"; meldung: string }
+  | {
+      status: "ok";
+      loeschen: { text: string; href: string | null; gruende: string[] }[];
+      loesen: { text: string; href: string | null; gruende: string[] }[];
+      fehlen: number;
+      kaution: { text: string; gruende: string[] } | null;
+      restschuld: string | null;
+      zuordnung: boolean;
+      bestaetigen: boolean;
+    };
+
 /** Paket „aufteilen“: Antwort der Server Action. */
 export type AufteilAntwort =
   | { status: "ok"; hinweis: string }

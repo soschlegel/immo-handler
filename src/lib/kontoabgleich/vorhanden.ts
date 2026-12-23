@@ -18,6 +18,12 @@
 // 3. Jahresbetrag: Je Teil gibt es im Jahr eine Buchung dieser Kategorie, deren Betrag mindestens das Dreifache des
 //    Teils ist oder deren Beschreibung „Jahr…“ bzw. „jährlich“ nennt (nur zusätzlich zur Betragsregel). Beispiel: Zins
 //    201,40 € einer Rate, im Jahr schon „Zinsen laut Jahreskontoauszug“ 2.468,12 € → „Jahresbetrag erfasst“.
+//    Paket „konto3“: Für eine Zeile einer Grundsteuer-Aufteilung an einer Einheit mit erfasster Jahres-Grundsteuer
+//    (`Teil.jahresCent`) ist die Zeile oft nur ein Bruchteil einer Rate; verglichen wird dann mit einem Viertel des
+//    Jahresbetrags: Befund erst ab dem Dreifachen dieser Viertelrate (4 × Buchung ≥ 3 × Jahresbetrag, also ≥ 75 %),
+//    mit „Jahr…“/„jährlich“ in der Beschreibung ab mehr als der Viertelrate. Beispiel: Jahresbetrag 186,40 €
+//    (Viertelrate 46,60 €), Zeile 15,22 €: eine Quartalsrate von Hand 46,60 € → kein Befund; die Jahresbuchung
+//    186,40 € → „Jahresbetrag erfasst“. Ohne erfassten Jahresbetrag gilt die Regel wie oben.
 // Verknüpfungs-Kandidaten, die erste passende Gruppe: (a) gleicher Betrag in ±3 Tagen (eine Buchung oder alle eines
 // Tages zusammen), (b) gleicher Betrag im Monat (eine Buchung oder alle des Monats zusammen), (c) der Jahresbetrag,
 // (d) die Buchungen des Monats.
@@ -37,6 +43,15 @@ export interface VorhBuchung {
 export interface Teil {
   kategorie: string;
   betragCent: number;
+  /** Paket „konto3“: Zeile einer Grundsteuer-Aufteilung – erfasste Jahres-Grundsteuer der Einheit (Regel 3) */
+  jahresCent?: number;
+}
+
+/** Regel 3: ist die Buchung ein erfasster Jahresbetrag zu diesem Teil? */
+export function istJahresbetrag(b: Pick<VorhBuchung, "betragCent" | "beschreibung">, t: Teil): boolean {
+  const text = b.beschreibung !== null && JAHRESTEXT.test(b.beschreibung);
+  if (t.jahresCent !== undefined && t.jahresCent > 0) return 4 * b.betragCent >= 3 * t.jahresCent || (text && 4 * b.betragCent > t.jahresCent);
+  return b.betragCent >= 3 * t.betragCent || (text && b.betragCent > t.betragCent);
 }
 
 export interface VorhErgebnis {
@@ -90,7 +105,7 @@ export function pruefeVorhanden(u: { datum: Date; betragCent: number }, teile: r
   let jahresbetrag: VorhBuchung | null = null;
   for (const t of teile) {
     if (t.betragCent <= 0) continue;
-    const j = eigene.find((b) => b.kategorie === t.kategorie && (b.betragCent >= 3 * t.betragCent || (b.beschreibung !== null && JAHRESTEXT.test(b.beschreibung) && b.betragCent > t.betragCent)));
+    const j = eigene.find((b) => b.kategorie === t.kategorie && istJahresbetrag(b, t));
     if (j) {
       jahresbetrag = j;
       break;

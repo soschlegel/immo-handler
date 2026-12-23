@@ -268,6 +268,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
             mietvertragsentwuerfe: true,
             kautionsbewegungen: true,
             mahnschreiben: true,
+            vertragsunterschriften: true,
           },
         },
       },
@@ -287,6 +288,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       [mv._count.mietvertragsentwuerfe, "Mietvertragsentwurf", "Mietvertragsentwürfe"],
       [mv._count.kautionsbewegungen, "Kautionsbewegung", "Kautionsbewegungen"],
       [mv._count.mahnschreiben, "Zahlungserinnerung bzw. Mahnung", "Zahlungserinnerungen bzw. Mahnungen"],
+      [mv._count.vertragsunterschriften, "unterschriebenes Dokument zum Mietvertrag", "unterschriebene Dokumente zum Mietvertrag"],
     ]);
     await tx.mietverhaeltnis.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Mietverhaeltnis", id, { wohnungId: mv.wohnungId });

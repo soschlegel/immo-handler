@@ -11,6 +11,8 @@ import { db } from "@/server/db";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
+import * as vertragsakte from "./vertragsakte";
+import * as vertragsdokumente from "./vertragsdokumente";
 import * as abrechnungen from "./abrechnungen";
 import * as anzeigeAbruf from "./anzeige-abruf";
 import * as besichtigungAbschluss from "./besichtigung-abschluss";
@@ -107,6 +109,7 @@ import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
 import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
 import * as kontoabgleichAufteilen from "./kontoabgleich-aufteilen";
+import * as kontoabgleichZuruecknehmen from "./kontoabgleich-zuruecknehmen";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
@@ -497,6 +500,15 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["verwerfeMietvertragsentwurf", (a) => mietvertraege.verwerfeMietvertragsentwurf(a, mvEntwurf.id)],
       ["kopiereMietvertragsentwurf", (a) => mietvertraege.kopiereMietvertragsentwurf(a, mvEntwurf.id)],
       ["erzeugeMietvertrag", (a) => mietvertraege.erzeugeMietvertrag(a, mvEntwurf.id, 1)],
+      // Paket „vertrag“
+      ["haengeVertragsdokumentAn", (a) => vertragsdokumente.haengeVertragsdokumentAn(a, { mietverhaeltnisId: b.mvA.id, dokumentId: "x", unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true })],
+      ["aendereVertragsdokument", (a) => vertragsdokumente.aendereVertragsdokument(a, "x", 1, { unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true })],
+      ["loeseVertragsdokument", (a) => vertragsdokumente.loeseVertragsdokument(a, "x")],
+      ["setzeUnterschriftErinnerung", (a) => vertragsdokumente.setzeUnterschriftErinnerung(a, mvEntwurf.id, true)],
+      ["listeVertragsdokumente (eigenes)", (a) => vertragsdokumente.listeVertragsdokumente(a, b.mvA.id)],
+      ["holeVertragsdokument", (a) => vertragsdokumente.holeVertragsdokument(a, "x")],
+      ["waehlbareVertragsdokumente (eigenes)", (a) => vertragsdokumente.waehlbareVertragsdokumente(a, b.mvA.id)],
+      ["ladeVertragsakte (eigenes)", (a) => vertragsakte.ladeVertragsakte(a, b.mvA.id)],
       // Paket „eigentuemer“
       ["listeEigentuemer", (a) => eigentuemer.listeEigentuemer(a)],
       ["holeEigentuemer", (a) => eigentuemer.holeEigentuemer(a, eig.id)],
@@ -620,7 +632,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["bestaetigeKontoVorschlaege", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlaege(a, [kUmsatz.id], false)],
       ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, kUmsatz.id, {})],
       ["uebergeheKontoumsatz", (a) => kontoabgleichPruefliste.uebergeheKontoumsatz(a, kUmsatz.id, {})],
-      ["nimmKontoumsatzZurueck", (a) => kontoabgleichPruefliste.nimmKontoumsatzZurueck(a, kUmsatz.id)],
+      // Paket „konto3“
+      ["nimmKontoumsatzZurueck", (a) => kontoabgleichZuruecknehmen.nimmKontoumsatzZurueck(a, kUmsatz.id)],
+      ["planeKontoumsatzZuruecknehmen", (a) => kontoabgleichZuruecknehmen.planeKontoumsatzZuruecknehmen(a, kUmsatz.id)],
       ["listeKontoZuordnungen", (a) => kontoabgleichZuordnungen.listeKontoZuordnungen(a)],
       ["legeKontoZuordnungAn", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "HAUSGELD", wohnungId: b.wohnungA.id, schluessel: "2" })],
       ["loescheKontoZuordnung", (a) => kontoabgleichZuordnungen.loescheKontoZuordnung(a, kZuordnung.id)],

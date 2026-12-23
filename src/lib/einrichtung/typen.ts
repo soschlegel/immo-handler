@@ -4,6 +4,7 @@
 import type { ReportAbschreibung } from "@/lib/steuer/zusatz";
 import type { HausgeldAngabe } from "@/lib/steuer/ruecklage";
 import type { Zeitraum } from "@/lib/zeitraum";
+import type { ErinnerungsMietverhaeltnis } from "@/lib/mietvertrag/unterschrift";
 
 /** nötig = ohne die Angabe rechnet oder zeigt die App etwas falsch; empfohlen = hilft; möglich = Komfort, nicht nötig. */
 export type Wichtigkeit = "noetig" | "empfohlen" | "moeglich";
@@ -103,6 +104,8 @@ export interface EinrichtungsDaten {
     buergschaft: Set<string>;
     buchungen: { wohnungId: string | null; wohnobjektId: string | null; anzahl: number }[];
   };
+  /** Paket „vertrag“: Stand der Unterschriften je Mietverhältnis mit erzeugtem Mietvertrag */
+  unterschriften?: Map<string, ErinnerungsMietverhaeltnis>;
 }
 
 export type EintragArt = "wohnobjekt" | "wohnung" | "mietverhaeltnis" | "zaehler" | "einstellung" | "eigentuemer";
