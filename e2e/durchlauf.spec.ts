@@ -1357,6 +1357,8 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
   const ablegen = page.getByRole("dialog", { name: "Dateien in den Eingang legen" });
   await ablegen.locator('input[type="file"]').setInputFiles(datei(`quittung-${lauf}.txt`));
   await ablegen.getByRole("button", { name: "In den Eingang legen" }).click();
+  // erst wenn der Ablage-Dialog zu ist: sonst kann das Neuladen der Liste den gerade geöffneten Buchungsdialog wieder schließen
+  await expect(ablegen).toBeHidden();
   const eintrag = page.getByRole("listitem").filter({ hasText: `quittung-${lauf}.txt` });
   await eintrag.getByRole("button", { name: "Als Beleg buchen" }).click();
   dialog = page.getByRole("dialog", { name: "Als Beleg buchen" });
