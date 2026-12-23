@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { STATUS } from "@/components/abrechnungen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { hauspostenFelder } from "@/components/nebenkosten/felder";
 import { KostenAuswahl } from "@/components/nebenkosten/kosten-auswahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -62,6 +63,8 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
       absenden="Anlegen"
     />
   ) : null;
+  // Paket „sperre2“: Beruht eine versendete Abrechnung auf den Hauskosten, sind sie fest (Knöpfe erklären Grund und Weg)
+  const sperre = stand?.sperre ?? null;
   const einheiten = stand?.einheiten.map((e) => ({ id: e.id, bezeichnung: e.bezeichnung })) ?? [];
   const versteckt: Record<string, string> = stand ? { id: stand.h.id, baseVersion: String(stand.h.version) } : {};
 
@@ -92,6 +95,19 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
         <LeererZustand icon={Calculator} titel="Noch keine Hauskosten" text="Kosten des Hauses für ein Jahr erfassen, dann die Abrechnungen erzeugen." aktion={anlegen} />
       ) : (
         <div className="flex flex-col gap-6">
+          {sperre && (
+            <Meldung ton="hinweis">
+              {sperre.meldung}{" "}
+              {sperre.abrechnungen.map((x, i) => (
+                <span key={x.href}>
+                  {i > 0 && ", "}
+                  <Link className="underline underline-offset-4" href={x.href}>
+                    {x.text}
+                  </Link>
+                </span>
+              ))}
+            </Meldung>
+          )}
           {stand.hinweise.map((t) => (
             <Meldung key={t}>{t}</Meldung>
           ))}
@@ -101,7 +117,12 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
               titel={`Posten ${stand.h.jahr}`}
               beschreibung={`${formatiereDatum(stand.zeitraum.von)} – ${formatiereDatum(stand.zeitraum.bis)} · Summe ${euroText(stand.h.posten.reduce((s, p) => s + p.betragCent, 0))}`}
               aktionen={
-                schreiben && (
+                schreiben && sperre ? (
+                  <>
+                    <GesperrtKnopf knopf="Posten hinzufügen" titel="Hauskosten lassen sich nicht ändern" meldung={sperre.meldung} />
+                    {rechte.verwalten && <GesperrtKnopf knopf="Löschen" nurIcon variante="geist" titel="Hauskosten lassen sich nicht löschen" meldung={sperre.meldung} />}
+                  </>
+                ) : schreiben && (
                   <>
                     <FormularDialog knopf="Posten hinzufügen" icon="plus" titel="Posten der Hauskosten" aktion={setzeHauspostenAktion} felder={hauspostenFelder(einheiten)} werte={{ umlageschluessel: "WOHNFLAECHE" }} versteckt={versteckt} absenden="Hinzufügen" />
                     {rechte.verwalten && <LoeschenDialog aktion={loescheHauskostenAktion} id={stand.h.id} was="Hauskosten" nurIcon text="Die Hauskosten dieses Jahres werden gelöscht; erzeugte Abrechnungen bleiben (ohne Herkunft)." />}
@@ -140,7 +161,12 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                         ))}
                       </ul>
                     )}
-                    {schreiben && (
+                    {schreiben && sperre && (
+                      <div className="mt-2">
+                        <GesperrtKnopf knopf="Posten ändern" variante="geist" titel="Hauskosten lassen sich nicht ändern" meldung={sperre.meldung} />
+                      </div>
+                    )}
+                    {schreiben && !sperre && (
                       <div className="mt-2 flex gap-1">
                         <FormularDialog
                           knopf="Posten ändern"
@@ -173,20 +199,33 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
             <Karte>
               <KarteKopf titel="Ausgaben des Jahres am Objekt" beschreibung="Vorschläge aus den Buchungen (ohne Instandhaltung, Verwaltung, Zinsen, Tilgung); Schlüssel zunächst Wohnfläche." />
               <KarteInhalt>
-                <KostenAuswahl
-                  zeilen={stand.buchungen.map((b) => ({
-                    id: b.id,
-                    liste: "buchungen",
-                    titel: b.bezeichnung,
-                    unter: `Buchung ${formatiereDatum(b.datum)} · ${KATEGORIE_BEZEICHNUNG[b.kategorie as BuchungsKategorie]}`,
-                    betrag: euroText(b.betragCent),
-                    anteil: null,
-                    kostenart: b.kostenart,
-                    verknuepfen: false,
-                  }))}
-                  aktion={uebernimmHauskostenBuchungenAktion}
-                  versteckt={versteckt}
-                />
+                {sperre ? (
+                  <div className="flex flex-col items-start gap-3">
+                    <ul className="text-sm">
+                      {stand.buchungen.map((b) => (
+                        <li key={b.id}>
+                          {b.bezeichnung} · {euroText(b.betragCent)}
+                        </li>
+                      ))}
+                    </ul>
+                    <GesperrtKnopf knopf="Kosten übernehmen" titel="Hauskosten lassen sich nicht ändern" meldung={sperre.meldung} />
+                  </div>
+                ) : (
+                  <KostenAuswahl
+                    zeilen={stand.buchungen.map((b) => ({
+                      id: b.id,
+                      liste: "buchungen",
+                      titel: b.bezeichnung,
+                      unter: `Buchung ${formatiereDatum(b.datum)} · ${KATEGORIE_BEZEICHNUNG[b.kategorie as BuchungsKategorie]}`,
+                      betrag: euroText(b.betragCent),
+                      anteil: null,
+                      kostenart: b.kostenart,
+                      verknuepfen: false,
+                    }))}
+                    aktion={uebernimmHauskostenBuchungenAktion}
+                    versteckt={versteckt}
+                  />
+                )}
               </KarteInhalt>
             </Karte>
           )}
@@ -201,7 +240,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                   knopf="Abrechnungen erzeugen bzw. aktualisieren"
                   knopfVariante="primaer"
                   titel="Abrechnungen erzeugen?"
-                  beschreibung="Für jedes Mietverhältnis im Zeitraum entsteht ein Entwurf bzw. ein Entwurf wird aus den Hauskosten neu gerechnet. Versendete Abrechnungen bleiben unverändert und werden nur als „weicht ab“ gezeigt."
+                  beschreibung="Für jedes Mietverhältnis im Zeitraum entsteht ein Entwurf bzw. ein Entwurf wird aus den Hauskosten neu gerechnet. Versendete Abrechnungen bleiben unverändert; weichen sie ab, steht es dabei."
                   aktion={erzeugeAbrechnungenAktion}
                   felder={[]}
                   versteckt={{ id: stand.h.id }}

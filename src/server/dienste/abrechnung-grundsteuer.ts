@@ -12,6 +12,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { verlangeNichtFest } from "./abrechnung-fest";
 import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 
 const UNBEKANNT = "Diese Abrechnung gibt es nicht.";
@@ -40,6 +41,7 @@ async function ermittle(tx: Tx | typeof db, abrechnungId: string) {
     where: { id: abrechnungId },
     select: {
       art: true,
+      status: true,
       jahr: true,
       wohnungId: true,
       zeitraumVon: true,
@@ -104,6 +106,7 @@ export async function uebernimmGrundsteuer(akteur: Akteur, abrechnungId: string,
   return db.$transaction(async (tx) => {
     const { a, vorschlag } = await ermittle(tx, abrechnungId);
     if (a.art !== "NEBENKOSTEN") throw new RegelFehler("Die Grundsteuer lässt sich nur in eine Nebenkostenabrechnung übernehmen.");
+    verlangeNichtFest(a);
     if (!vorschlag) throw new RegelFehler(`Für diese Einheit ist für ${a.jahr} keine Grundsteuer erfasst, die in den Abrechnungszeitraum fällt.`);
     if (!vorschlag.aktion) throw new RegelFehler("Der Posten „Grundsteuer“ ist schon aktuell.");
 

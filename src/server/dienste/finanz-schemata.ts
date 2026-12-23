@@ -124,6 +124,14 @@ export const buchungSchema = z
      */
     verteilungJahre: ganzzahlOpt(MELDUNG_VERTEILUNG),
     restAnsetzenJahr: ganzzahlOpt(MELDUNG_JAHR),
+    /**
+     * Paket „sperre2“: ausdrückliche Bestätigung beim Ändern einer Verteilung, deren erstes Jahr abgelaufen ist
+     * (`verteilungsRueckfrage`); wird nicht gespeichert.
+     */
+    verteilungBestaetigt: z
+      .union([z.boolean(), z.string()])
+      .nullish()
+      .transform((w): boolean | undefined => w === true || w === "ja" || w === "true" || w === "on"),
   })
   .superRefine((b, ctx) => {
     if (b.steuerermaessigung && b.art !== "AUSGABE") {
@@ -167,4 +175,4 @@ export const buchungSchema = z
 
 export type DarlehenDaten = z.output<typeof darlehenSchema>;
 export type GrundsteuerDaten = z.output<typeof grundsteuerSchema>;
-export type BuchungDaten = z.output<typeof buchungSchema>;
+export type BuchungDaten = Omit<z.output<typeof buchungSchema>, "verteilungBestaetigt"> & { verteilungBestaetigt?: boolean };

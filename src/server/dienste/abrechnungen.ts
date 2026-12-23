@@ -5,12 +5,14 @@ import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { findeUeberschneidung, ueberschneiden } from "@/lib/zeitraum";
 import { co2AnteilVorschlag, ergaenzeVorschlaege, kalenderjahr, pruefeCo2Anteil, vorauszahlungenVorschlag } from "@/lib/abrechnung";
+import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt, verlangeZusatzrecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { aendereFesteInTx, verlangeAbrechnungLoeschbar } from "./abrechnung-fest";
 import { angabenAus, gleichePostenAb, MELDUNG_HERKUNFT } from "./abrechnungs-posten";
 import { ABRECHNUNGS_ARTEN, ABRECHNUNGS_STATUS, abrechnungSchema, statusSchema, type AbrechnungDaten } from "./dokument-schemata";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
@@ -99,7 +101,7 @@ export async function holeAbrechnung(akteur: Akteur, id: string) {
           co2AnteilVermieterCent: true,
         },
       },
-      abgeleitete: { select: { id: true, jahr: true, art: true } },
+      abgeleitete: { select: { id: true, jahr: true, art: true, status: true } },
       posten: {
         orderBy: [{ reihenfolge: "asc" }, { erstelltAm: "asc" }],
         include: { dokument: { select: { id: true, titel: true } }, grundsteuer: { select: { jahr: true } } },
@@ -274,11 +276,12 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
 /**
  * Paket „mietkonto“: Wird eine Abrechnung versendet (oder gleich erledigt), merkt sie sich den Tag (Vorgabe heute,
  * änderbar über `setzeAbrechnungsVersand`); zurück auf Entwurf/Erhalten entfällt er – das Ergebnis steht dann nicht
- * mehr im Mietkonto.
+ * mehr im Mietkonto. Paket „sperre2“: Auch die eingetragene Fälligkeit entfällt dann; sie gehört zum alten Versand und
+ * könnte sonst nach dem erneuten Versand vor diesem liegen.
  */
-function versandBeiStatus(status: string, versendetAm: Date | null): { versendetAm?: Date | null } {
+function versandBeiStatus(status: string, versendetAm: Date | null): { versendetAm?: Date | null; ergebnisFaelligAm?: null } {
   if (status === "VERSENDET" || status === "ERLEDIGT") return versendetAm ? {} : { versendetAm: heute() };
-  return { versendetAm: null };
+  return { versendetAm: null, ergebnisFaelligAm: null };
 }
 
 function doppeltFehler(art: string): EingabeFehler {
@@ -313,7 +316,10 @@ export async function legeAbrechnungAn(akteur: Akteur, wohnungId: string, eingab
   }
 }
 
-/** Ändert Kopf, Beträge und Posten (Abgleich per Id, Herkunft bleibt). Status bleibt. */
+/**
+ * Ändert Kopf, Beträge und Posten (Abgleich per Id, Herkunft bleibt). Status bleibt. Paket „sperre2“: An einer
+ * versendeten bzw. erledigten Nebenkostenabrechnung nur die Notiz, sonst 422 (Regeln in `src/lib/abrechnung-sperre.ts`).
+ */
 export async function aendereAbrechnung(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
@@ -321,11 +327,9 @@ export async function aendereAbrechnung(akteur: Akteur, id: string, baseVersion:
   await verlangeOrt(akteur, { abrechnungId: id }, "aendern", UNBEKANNT);
   try {
     return await db.$transaction(async (tx) => {
-      const alt = await tx.abrechnung.findUnique({
-        where: { id },
-        select: { wohnungId: true, art: true, _count: { select: { abgeleitete: true } } },
-      });
+      const alt = await tx.abrechnung.findUnique({ where: { id }, include: { _count: { select: { abgeleitete: true } } } });
       if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+      if (istFesteAbrechnung(alt)) return aendereFesteInTx(tx, akteur, alt, version, daten);
       const { felder, posten } = await bereiteVor(tx, alt.wohnungId, daten, id, alt.art);
       if (felder.art !== "HAUSGELD" && alt._count.abgeleitete > 0) {
         throw new RegelFehler("Andere Abrechnungen bauen auf dieser Hausgeld-Abrechnung auf; die Art kann nicht geändert werden.", "art");
@@ -371,6 +375,7 @@ export async function setzeAbrechnungsStatus(akteur: Akteur, id: string, baseVer
 export async function loescheAbrechnung(akteur: Akteur, id: string) {
   await verlangeZusatzrecht(akteur, { abrechnungId: id }, UNBEKANNT);
   return db.$transaction(async (tx) => {
+    await verlangeAbrechnungLoeschbar(tx, akteur, id);
     const a = await tx.abrechnung.findUnique({
       where: { id },
       include: { _count: { select: { dokumente: true, emails: true } } },

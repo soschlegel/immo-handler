@@ -78,6 +78,7 @@ import * as nebenkostenVorauszahlung from "./nebenkosten-vorauszahlung";
 import * as mietkonto from "./mietkonto";
 import * as mietkontoSchreiben from "./mietkonto-schreiben";
 import * as mietkontoAltbestand from "./mietkonto-altbestand";
+import * as abrechnungFest from "./abrechnung-fest";
 import * as abrechnungVersand from "./abrechnung-versand";
 import * as mietkontoZuordnen from "./mietkonto-zuordnen";
 import * as nutzer from "./nutzer";
@@ -252,6 +253,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["setzeKontoAb", (a) => mietkontoAltbestand.setzeKontoAb(a, b.mvA.id, 1, { kontoAb: "2024-06-01" })],
       ["setzeMietkontoFuerMieter", (a) => mietkontoAltbestand.setzeMietkontoFuerMieter(a, b.mvA.id, 1, true)],
       ["setzeAbrechnungsVersand", (a) => abrechnungVersand.setzeAbrechnungsVersand(a, nk.id, 1, { versendetAm: "2025-01-01" })],
+      ["setzeAbrechnungsNotiz", (a) => abrechnungFest.setzeAbrechnungsNotiz(a, nk.id, 1, { notiz: "x" })],
       // Paket „nebenkosten“
       ["erstelleNebenkostenabrechnung", (a) => nebenkosten.erstelleNebenkostenabrechnung(a, b.mvA.id, { jahr: "2024" })],
       ["holeNebenkostenStand", (a) => nebenkostenStand.holeNebenkostenStand(a, nk.id)],
@@ -419,6 +421,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeBuchungAn", (a) => buchungen.legeBuchungAn(a, { ...buchungDaten, wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id })],
       ["aendereBuchung", (a) => buchungen.aendereBuchung(a, bu.id, 1, buchungDaten)],
       ["buchungsSperrenFuer", (a) => buchungSperre.buchungsSperrenFuer(a, [bu.id])],
+      ["herkunftHinweiseFuer", (a) => buchungSperre.herkunftHinweiseFuer(a, [bu.id])],
       ["loescheBuchung", (a) => buchungen.loescheBuchung(a, bu.id)],
       ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
       ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
@@ -760,6 +763,14 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "audit-ansicht.ts:vergissFilterAuswahl": "nur für Tests (vergisst die gemerkte Filterauswahl), kein Akteur",
   "dokument-ablage.ts:sperreDatei": "Transaktionshilfe",
   "buchung-sperre.ts:ladeBuchungsSperren": "Ladehilfe (ohne eigene Prüfung) von loescheBuchung, aendereBuchungInTx, dem Zurücknehmen und buchungsSperrenFuer (alle geprüft)",
+  "buchung-sperre.ts:sperreAbrechnungenZuBuchungen": "Transaktionshilfe (Zeilensperren) von loescheBuchung, aendereBuchungInTx und dem Zurücknehmen (alle geprüft)",
+  "buchung-sperre.ts:vermerkeHerkunftsverlust": "Transaktionshilfe von loescheBuchung und dem Zurücknehmen (geprüft)",
+  "abrechnung-fest.ts:verlangeNichtFest": "reine Prüfung des Status in geprüften Diensten",
+  "abrechnung-fest.ts:aendereFesteInTx": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
+  "abrechnung-fest.ts:verlangeAbrechnungLoeschbar": "läuft in der Transaktion von loescheAbrechnung (bereits geprüft)",
+  "abrechnung-fest.ts:ladeHauskostenSperre": "Ladehilfe von holeHauskostenStand und den schreibenden Hauskosten-Diensten (alle geprüft)",
+  "abrechnung-fest.ts:sperreUndPruefeHauskosten": "Transaktionshilfe der schreibenden Hauskosten-Dienste (alle geprüft)",
+  "abrechnungs-posten.ts:postenGeaendert": "läuft in der Transaktion von aendereAbrechnung (bereits geprüft)",
   "buchungen.ts:legeBuchungAnInTx": "Transaktionshilfe von legeBuchungAn und dem Paket „beleg“ (geprüft)",
   "buchungen.ts:aendereBuchungInTx": "Transaktionshilfe von aendereBuchung und aendereBuchungMitBeleg (geprüft)",
   "eingang.ts:verlangeEingang": "die Rechteprüfung des Eingangs selbst (über die Eingangs-Dienste oben geprüft)",

@@ -20,7 +20,7 @@ function anfrage(pfad: string, key: string, init: RequestInit = {}) {
   return new Request(`${BASIS}/${pfad}`, { ...init, headers });
 }
 const ctx = <P,>(params: P) => ({ params: Promise.resolve(params) });
-type Antwort = { daten: Record<string, unknown> & { eintraege: Record<string, unknown>[] }; felder?: Record<string, string> };
+type Antwort = { daten: Record<string, unknown> & { eintraege: Record<string, unknown>[] }; fehler?: string; felder?: Record<string, string> };
 const json = async (r: Response) => (await r.json()) as Antwort;
 const holeListe = (art: string, key: string, abfrage = "") => liste.GET(anfrage(`${art}${abfrage}`, key), ctx({ art }));
 const lege = (art: string, key: string, body: unknown) => liste.POST(anfrage(art, key, { method: "POST", body: JSON.stringify(body) }), ctx({ art }));
@@ -147,7 +147,11 @@ describe.skipIf(!hatTestDatenbank)("Paket „steuer“ über REST und MCP (Daten
     expect((await json(r)).daten).toMatchObject({ verteilungJahre: 3, beschreibung: "Dach" });
     r = await aendere("buchungen", b.id as string, key, { base_version: 2, restAnsetzenJahr: 2025 });
     expect((await json(r)).felder).toHaveProperty("restAnsetzenJahr");
+    // Paket „sperre2“: Jahr der Zahlung abgelaufen → nur mit Bestätigung
     r = await aendere("buchungen", b.id as string, key, { base_version: 2, restAnsetzenJahr: 2026 });
+    expect(r.status).toBe(422);
+    expect((await json(r)).fehler).toMatch(/Bitte ausdrücklich bestätigen: Die Verteilung läuft seit 2025/);
+    r = await aendere("buchungen", b.id as string, key, { base_version: 2, restAnsetzenJahr: 2026, verteilungBestaetigt: true });
     expect((await json(r)).daten).toMatchObject({ restAnsetzenJahr: 2026 });
     r = await lege("buchungen", key, { wohnungId: wohnungA.id, art: "AUSGABE", kategorie: "VERWALTUNG", betragCent: 100, datum: "2025-06-01", verteilungJahre: 2 });
     expect((await json(r)).felder).toHaveProperty("verteilungJahre");

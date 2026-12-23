@@ -26,7 +26,7 @@ import { euroOpt, ganzzahlOpt, optText } from "./schemata";
 import { lohnTeil, MV_UNBEKANNT, naechsteReihenfolge, nimmVersion, pruefeBearbeitbar, rechneErgebnisNeu, UNBEKANNT, wendePlanAn } from "./nebenkosten-gemeinsam";
 import { kostenVorschlaege } from "./nebenkosten-stand";
 
-export { MELDUNG_NUR_NEBENKOSTEN, MELDUNG_VERSENDET, rechneErgebnisNeu } from "./nebenkosten-gemeinsam";
+export { MELDUNG_NUR_NEBENKOSTEN, rechneErgebnisNeu } from "./nebenkosten-gemeinsam";
 export { holeNebenkostenStand, type NebenkostenStand } from "./nebenkosten-stand";
 export { setzeNebenkostenVorauszahlungen, uebernimmNeueVorauszahlung } from "./nebenkosten-vorauszahlung";
 

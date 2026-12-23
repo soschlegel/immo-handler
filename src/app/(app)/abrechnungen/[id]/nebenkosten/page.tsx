@@ -2,6 +2,7 @@
 // Vorauszahlungen → Ergebnis und Schreiben. Jeder Schritt speichert sofort (Entwurf); jederzeit unterbrechbar.
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Hinweise, SchrittKosten, SchrittVerteilung, SchrittZeitraum } from "@/components/nebenkosten/schritte-kosten";
 import { SchrittErgebnis, SchrittVorauszahlungen } from "@/components/nebenkosten/schritte-ergebnis";
@@ -11,6 +12,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { LinkReiter } from "@/components/ui/link-reiter";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { festMeldung, istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { formatiereDatum } from "@/lib/datum";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { RegelFehler } from "@/server/access/fehler";
@@ -39,8 +41,10 @@ export default async function NebenkostenSeite({ params, searchParams }: PagePro
     throw e;
   }));
   const rechte = await rechteAmOrt(akteur, { abrechnungId: id });
-  const versendet = s.abrechnung.status === "VERSENDET" || s.abrechnung.status === "ERLEDIGT";
-  const schreiben = rechte.schreiben && !versendet;
+  // Paket „sperre2“: versendet bzw. erledigt = fest; die Knöpfe bleiben und erklären Grund und Weg
+  const fest = istFesteAbrechnung({ art: "NEBENKOSTEN", status: s.abrechnung.status });
+  const schreiben = rechte.schreiben && !fest;
+  const gesperrt = fest && rechte.schreiben ? festMeldung(s.abrechnung.status) : undefined;
   const dokumente =
     schritt === "ergebnis"
       ? (await listeDokumente(akteur, { art: "abrechnung", id })).filter((d) => d.abrechnungsRolle === "ANSCHREIBEN").map((d) => ({ id: d.id, titel: d.titel }))
@@ -69,15 +73,22 @@ export default async function NebenkostenSeite({ params, searchParams }: PagePro
         beschreibung={`${s.wohnung.wohnobjekt.name} · ${s.wohnung.bezeichnung} · an ${mieter} · ${formatiereDatum(s.kostenzeitraum.von)} – ${formatiereDatum(s.kostenzeitraum.bis)}`}
       />
       <div className="mb-4 flex flex-col gap-3">
-        {versendet && <Meldung ton="hinweis">Versendete Abrechnungen bleiben unverändert. Für Änderungen den Status in der Abrechnung zurücksetzen.</Meldung>}
+        {fest && (
+          <Meldung ton="hinweis">
+            {festMeldung(s.abrechnung.status)}{" "}
+            <Link className="underline underline-offset-4" href={`/abrechnungen/${id}`}>
+              Zur Abrechnung
+            </Link>
+          </Meldung>
+        )}
         <Hinweise s={s} />
       </div>
       <LinkReiter reiter={SCHRITTE} aktiv={schritt} param="schritt">
         <div className="pt-4">
           {schritt === "zeitraum" && <SchrittZeitraum s={s} schreiben={schreiben} />}
-          {schritt === "kosten" && <SchrittKosten s={s} schreiben={schreiben} />}
-          {schritt === "verteilung" && <SchrittVerteilung s={s} schreiben={schreiben} />}
-          {schritt === "vorauszahlungen" && <SchrittVorauszahlungen s={s} schreiben={schreiben} />}
+          {schritt === "kosten" && <SchrittKosten s={s} schreiben={schreiben} gesperrt={gesperrt} />}
+          {schritt === "verteilung" && <SchrittVerteilung s={s} schreiben={schreiben} gesperrt={gesperrt} />}
+          {schritt === "vorauszahlungen" && <SchrittVorauszahlungen s={s} schreiben={schreiben} gesperrt={gesperrt} />}
           {schritt === "ergebnis" && <SchrittErgebnis s={s} schreiben={rechte.schreiben} dokumente={dokumente} />}
         </div>
       </LinkReiter>

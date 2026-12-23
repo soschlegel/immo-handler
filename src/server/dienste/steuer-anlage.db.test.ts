@@ -78,11 +78,11 @@ describe.skipIf(!hatTestDatenbank)("Paket „steuer“: Anlage-V-Gliederung (Dat
     let r26 = (await ladeSteuerReport(admin, 2026)) as SteuerReport;
     expect(zeile(r26, wohnung.id).zusatz.find((z) => z.art === "verteilt")).toMatchObject({ cent: 300_000, verweis: { art: "buchung", id: b.id } });
     expect(await setzeVerteilungsRest(editor, b.id, 1, 2025).catch((e) => e)).toBeInstanceOf(EingabeFehler);
-    await setzeVerteilungsRest(editor, b.id, 1, 2026);
+    await setzeVerteilungsRest(editor, b.id, 1, 2026, true);
     r26 = (await ladeSteuerReport(admin, 2026)) as SteuerReport;
     expect(zeile(r26, wohnung.id).zusatz.find((z) => z.art === "verteilt")).toMatchObject({ cent: 600_000 });
     expect(((await ladeSteuerReport(admin, 2027)) as SteuerReport).wohnungen.find((w) => w.id === wohnung.id)?.zusatz.some((z) => z.art === "verteilt")).toBeFalsy();
-    expect(await setzeVerteilungsRest(editor, b.id, 1, null).catch((e) => e)).toBeInstanceOf(KonfliktFehler);
+    expect(await setzeVerteilungsRest(editor, b.id, 1, null, true).catch((e) => e)).toBeInstanceOf(KonfliktFehler);
     // CHECK: Verteilung nur bei Instandhaltung, Rest nur im Zeitraum (an Dienst und Schema vorbei)
     await expect(db.buchung.update({ where: { id: b.id }, data: { kategorie: "VERWALTUNG" } })).rejects.toThrow();
     await expect(db.buchung.update({ where: { id: b.id }, data: { restAnsetzenJahr: 2028 } })).rejects.toThrow();

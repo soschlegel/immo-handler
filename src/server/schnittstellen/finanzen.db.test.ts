@@ -301,3 +301,79 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre“: gebundene Buchung über 
     await client.close();
   });
 });
+
+// Paket „sperre2“: versendete Abrechnung und ihre Hauskosten über REST und MCP → 422 mit Grund und Weg; Notiz und Status
+// bleiben frei; Verteilung mit abgelaufenem ersten Jahr nur mit `verteilungBestaetigt`.
+describe.skipIf(!hatTestDatenbank)("Paket „sperre2“: feste Abrechnung über REST und MCP (Datenbank)", () => {
+  const n = mitNutzern();
+
+  it("Abrechnung: Posten und Betrag → 422, Notiz geht, Status auf ENTWURF entsperrt; Hauskosten ebenso", async () => {
+    const { wohnungA, objekt, mvA } = await finanzBestand(n.editor.sitzung);
+    await db.wohnobjekt.update({ where: { id: objekt.id }, data: { weg: false } });
+    const { key } = await neuerKey(n.editor, "WRITE");
+    let r = await lege("hauskosten", key, { wohnobjektId: objekt.id, jahr: 2025, posten: [{ kostenart: 13, bezeichnung: "Versicherung", betragCent: 48_000, umlageschluessel: "EINHEITEN" }] });
+    expect(r.status).toBe(201);
+    const hk = (await json(r)).daten as unknown as { id: string; version: number; posten: { id: string }[] };
+    r = await lege("abrechnungen", key, {
+      wohnungId: wohnungA.id,
+      art: "NEBENKOSTEN",
+      jahr: 2025,
+      mietverhaeltnisId: mvA.id,
+      status: "VERSENDET",
+      co2KostenCent: 1_000,
+      co2AnteilVermieterProzent: 12.5,
+      posten: [
+        { bezeichnung: "Versicherung", betragCent: 24_000, umlagefaehig: true, kostenart: 13, anteilZaehler: 1, anteilNenner: 2 },
+        { bezeichnung: "Gutschrift", betragCent: -500, umlagefaehig: true },
+      ],
+    });
+    expect(r.status).toBe(201);
+    const a = (await json(r)).daten as unknown as { id: string; version: number; posten: { id: string; bezeichnung: string; betragCent: number }[] };
+    await db.abrechnungsposten.update({ where: { id: a.posten[0].id }, data: { hauskostenpostenId: hk.posten[0].id } });
+
+    r = await aendere("abrechnungen", a.id, key, { base_version: a.version, gesamtCent: 1 });
+    expect(r.status).toBe(422);
+    expect((await json(r)).fehler).toMatch(/^Nicht mehr änderbar: Gesamtkosten\. Die Abrechnung ist versendet\. Zum Ändern zuerst „Status ändern“ auf Entwurf/);
+    r = await aendere("abrechnungen", a.id, key, { base_version: a.version, posten: [] });
+    expect(r.status).toBe(422);
+    r = await aendere("abrechnungen", a.id, key, { base_version: a.version, notiz: "per Post" });
+    expect(r.status).toBe(200);
+    expect((await json(r)).daten).toMatchObject({ notiz: "per Post", gesamtCent: 23_500, version: a.version + 1 });
+
+    r = await aendere("hauskosten", hk.id, key, { base_version: hk.version, posten: [] });
+    expect(r.status).toBe(422);
+    expect((await json(r)).fehler).toMatch(/^Nicht mehr änderbar: Posten\. Die Hauskosten 2025 stehen fest/);
+
+    const client = await verbinde(key);
+    const m = (await client.callTool({ name: "update_abrechnung", arguments: { id: a.id, base_version: a.version + 1, vorauszahlungenCent: 5 } })) as Inhalt;
+    expect(m.isError).toBe(true);
+    expect(m.content[0].text).toMatch(/Fehler 422[\s\S]*Vorauszahlungen\. Die Abrechnung ist versendet/);
+    const h = (await client.callTool({ name: "update_hauskosten", arguments: { id: hk.id, base_version: hk.version, zeitraumBis: "2025-11-30" } })) as Inhalt;
+    expect(h.isError).toBe(true);
+    expect(h.content[0].text).toMatch(/Fehler 422[\s\S]*Zeitraum\. Die Hauskosten 2025 stehen fest/);
+    const hn = (await client.callTool({ name: "update_hauskosten", arguments: { id: hk.id, base_version: hk.version, notiz: "geprüft" } })) as Inhalt;
+    expect(hn.structuredContent?.daten).toMatchObject({ notiz: "geprüft" });
+
+    const frei = (await client.callTool({ name: "update_abrechnung", arguments: { id: a.id, base_version: a.version + 1, status: "ENTWURF" } })) as Inhalt;
+    expect(frei.structuredContent?.daten).toMatchObject({ status: "ENTWURF" });
+    r = await aendere("abrechnungen", a.id, key, { base_version: a.version + 2, posten: [] });
+    expect(r.status).toBe(200);
+    r = await aendere("hauskosten", hk.id, key, { base_version: hk.version + 1, posten: [] });
+    expect(r.status).toBe(200);
+    await client.close();
+  });
+
+  it("update_buchung: Verteilung aufheben ohne Bestätigung → 422, mit verteilungBestaetigt geht es", async () => {
+    const { wohnungA } = await finanzBestand(n.editor.sitzung);
+    const bu = await legeBuchungAn(n.editor.sitzung, { wohnungId: wohnungA.id, art: "AUSGABE", kategorie: "INSTANDHALTUNG", betrag: "3000", datum: "2025-05-10", verteilungJahre: "3" });
+    const { key } = await neuerKey(n.editor, "WRITE");
+    const client = await verbinde(key);
+    const ohne = (await client.callTool({ name: "update_buchung", arguments: { id: bu.id, base_version: 1, verteilungJahre: null } })) as Inhalt;
+    expect(ohne.isError).toBe(true);
+    expect(ohne.content[0].text).toMatch(/Fehler 422[\s\S]*Die Verteilung läuft seit 2025\. Ist 2025 schon erklärt\?/);
+    const mit = (await client.callTool({ name: "update_buchung", arguments: { id: bu.id, base_version: 1, verteilungJahre: null, verteilungBestaetigt: true } })) as Inhalt;
+    expect(mit.structuredContent?.daten).toMatchObject({ verteilungJahre: null, version: 2 });
+    expect(mit.structuredContent?.daten).not.toHaveProperty("verteilungBestaetigt");
+    await client.close();
+  });
+});

@@ -92,5 +92,6 @@ export async function setzeOhneAbschreibungAktion(_: AktionsErgebnis, daten: For
 
 export async function setzeVerteilungsRestAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const jahr = text(daten, "jahr");
-  return ergebnis(await fuehreAus((akteur) => setzeVerteilungsRest(akteur, text(daten, "id"), text(daten, "baseVersion"), jahr ? Number(jahr) : null)));
+  const bestaetigt = daten.getAll("verteilungBestaetigt").includes("ja");
+  return ergebnis(await fuehreAus((akteur) => setzeVerteilungsRest(akteur, text(daten, "id"), text(daten, "baseVersion"), jahr ? Number(jahr) : null, bestaetigt)));
 }

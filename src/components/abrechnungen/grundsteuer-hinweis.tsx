@@ -6,6 +6,7 @@
 
 import { Landmark } from "lucide-react";
 import { uebernimmGrundsteuerAktion } from "@/app/(app)/abrechnungen/aktionen";
+import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { formatiereEuro } from "@/lib/geld";
 
@@ -32,7 +33,16 @@ const KNOPF = {
   aktualisieren: { knopf: "Aktualisieren", absenden: "Aktualisieren", titel: "Posten „Grundsteuer“ aktualisieren?" },
 } as const;
 
-export function GrundsteuerHinweis({ daten, versteckt }: { daten: GrundsteuerHinweisDaten; versteckt: { id: string; baseVersion: string } }) {
+export function GrundsteuerHinweis({
+  daten,
+  versteckt,
+  gesperrt,
+}: {
+  daten: GrundsteuerHinweisDaten;
+  versteckt: { id: string; baseVersion: string };
+  /** Paket „sperre2“: Grund und Weg an einer versendeten Abrechnung */
+  gesperrt?: string;
+}) {
   const anteil = daten.voll ? "" : ` – ${daten.schluessel}: ${formatiereEuro(daten.betragCent)}`;
   const neu = `${formatiereEuro(daten.betragCent)}${daten.voll ? "" : ` (${daten.schluessel})`}`;
   const text = {
@@ -65,21 +75,25 @@ export function GrundsteuerHinweis({ daten, versteckt }: { daten: GrundsteuerHin
         </div>
       </div>
       <div className="max-w-full min-w-0 [&>button]:h-auto [&>button]:min-h-8 [&>button]:py-1">
-        <FormularDialog
-          knopf={k.knopf}
-          titel={k.titel}
-          aktion={uebernimmGrundsteuerAktion}
-          felder={[]}
-          versteckt={versteckt}
-          absenden={k.absenden}
-          rueckmeldung={daten.aktion === "verknuepfen" ? "Verknüpft" : undefined}
-          vorspann={
-            <div className="flex flex-col gap-2">
-              <p>{rueckfrage}</p>
-              <p className="text-gedaempft">Summen und Ergebnis der Abrechnung werden danach aus den Posten neu berechnet.</p>
-            </div>
-          }
-        />
+        {gesperrt ? (
+          <GesperrtKnopf knopf={k.knopf} titel="Posten lassen sich nicht ändern" meldung={gesperrt} />
+        ) : (
+          <FormularDialog
+            knopf={k.knopf}
+            titel={k.titel}
+            aktion={uebernimmGrundsteuerAktion}
+            felder={[]}
+            versteckt={versteckt}
+            absenden={k.absenden}
+            rueckmeldung={daten.aktion === "verknuepfen" ? "Verknüpft" : undefined}
+            vorspann={
+              <div className="flex flex-col gap-2">
+                <p>{rueckfrage}</p>
+                <p className="text-gedaempft">Summen und Ergebnis der Abrechnung werden danach aus den Posten neu berechnet.</p>
+              </div>
+            }
+          />
+        )}
       </div>
     </div>
   );

@@ -9,8 +9,12 @@
 // Paket „schnell“: Beim Anlegen steht das Datum auf heute; bei „Miete“ und „Nebenkosten-Vorauszahlung“ an einer Einheit
 // ist das am Datum einzige laufende Mietverhältnis vorbelegt (änderbar), und eine „Miete“ in Höhe der Warmmiete
 // bekommt einen Hinweis (kein Verbot).
+// Paket „sperre2“: Bei einer gesperrten Buchung (`sperre`, Text aus dem gebündelten Laden der Liste) sind Art, Kategorie,
+// Betrag, Datum, Mietverhältnis und „steuerrelevant“ ausgegraut; versteckte Felder tragen die gespeicherten Werte mit.
+// Eine Verteilung mit abgelaufenem ersten Jahr ändert sich nur mit Haken (`verteilungsRueckfrage`).
 
 import { useId, useState } from "react";
+import { verteilungsRueckfrage } from "@/lib/buchung-sperre";
 import { datumZuEingabe, heute } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
 import { STEUERERMAESSIGUNG_OPTIONEN } from "@/components/abrechnungen/felder";
@@ -19,6 +23,7 @@ import type { AuswahlOption } from "@/components/ui/auswahl";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
+import { Meldung } from "@/components/ui/meldung";
 import {
   ART_BEZEICHNUNG,
   BUCHUNGS_ARTEN,
@@ -52,9 +57,11 @@ interface Props {
   belegFokus?: boolean;
   /** Paket „beleg“: Beleg steht fest (Dateiname eines Eingangs-Eintrags) */
   belegFest?: string;
+  /** Paket „sperre2“: Grund und Weg, wenn die Buchung gebunden ist (Regel 3 in `src/lib/buchung-sperre.ts`) */
+  sperre?: string;
 }
 
-function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, belegFest }: Props) {
+function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, belegFest, sperre }: Props) {
   const basis = useId();
   const [ort, setOrt] = useState(ortFest ?? start.ort ?? "");
   const [art, setArt] = useState<BuchungsArt>(istBuchungsArt(start.art) ? start.art : "EINNAHME");
@@ -65,6 +72,11 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
   // null = nicht von Hand gewählt; dann gilt die Vorbelegung bzw. der Startwert.
   const [mvGewaehlt, setMvGewaehlt] = useState<string | null>(null);
   const [ermaessigung, setErmaessigung] = useState(start.steuerermaessigung ?? "");
+  const [verteilung, setVerteilung] = useState(start.verteilungJahre ?? "");
+  const [restBleibt, setRestBleibt] = useState(true);
+  const fest = Boolean(sperre);
+  /** Ausgegraut (ohne Namen, der Wert kommt aus `Fest`), solange die Buchung gesperrt ist. */
+  const festProps = (name: string) => (fest ? { disabled: true } : { name });
 
   const kategorien: AuswahlOption[] = kategorienFuerArt(art).map((k) => ({ wert: k, text: KATEGORIE_BEZEICHNUNG[k] }));
   const kategoriePasst = kategorien.some((k) => k.wert === kategorie);
@@ -78,10 +90,30 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
   const vorgabe = selbstGenutztAm(optionen.selbstnutzung?.[ort], datum) ? false : istBuchungsKategorie(kategorie) ? steuerrelevantVorgabe(kategorie) : true;
   const steuerrelevant = steuer ?? vorgabe;
   const mit35a = art === "AUSGABE" && (Boolean(start.steuerermaessigung) || selbstGenutztImJahr(optionen.selbstnutzung?.[ort], datum));
+  // § 82b: Ein angesetzter Rest bleibt nur bei derselben Zahl der Jahre und solange er angehakt ist.
+  const instandhaltung = art === "AUSGABE" && kategorie === "INSTANDHALTUNG";
+  const mitRest = instandhaltung && Boolean(start.restAnsetzenJahr) && verteilung !== "" && verteilung === start.verteilungJahre;
+  const rest = mitRest && restBleibt ? start.restAnsetzenJahr : "";
+  const zahlOder = (w: string | undefined) => (w ? Number(w) : null);
+  const rueckfrage =
+    neu || !start.datum || !instandhaltung
+      ? null
+      : verteilungsRueckfrage(
+          { datum: new Date(`${start.datum}T00:00:00Z`), verteilungJahre: zahlOder(start.verteilungJahre), restAnsetzenJahr: zahlOder(start.restAnsetzenJahr) },
+          { verteilungJahre: zahlOder(verteilung), restAnsetzenJahr: zahlOder(rest) },
+          heute().getUTCFullYear(),
+        );
   const feld = (name: string) => ({ id: `${basis}-${name}`, fehler: fehler[name] });
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      {sperre && (
+        <div className="sm:col-span-2" data-sperre-grund>
+          <Meldung ton="hinweis">{sperre} Bis dahin sind die ausgegrauten Felder fest; Beschreibung und Beleg bleiben bearbeitbar.</Meldung>
+        </div>
+      )}
+      {sperre &&
+        ["art", "kategorie", "betrag", "datum", "mietverhaeltnisId", "steuerrelevant"].map((name) => <input key={name} type="hidden" name={name} value={start[name] ?? ""} />)}
       {ortFest ? (
         <input type="hidden" name="ort" value={ortFest} />
       ) : (
@@ -99,7 +131,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
             <label key={a} className="inline-flex items-center gap-2 text-sm">
               <input
                 type="radio"
-                name="art"
+                {...festProps("art")}
                 value={a}
                 checked={art === a}
                 onChange={() => setArt(a)}
@@ -117,7 +149,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
       </fieldset>
       <Formularfeld {...feld("kategorie")} beschriftung="Kategorie" pflicht>
         <Auswahl
-          name="kategorie"
+          {...festProps("kategorie")}
           optionen={kategorien}
           leer="Bitte wählen"
           value={kategoriePasst ? kategorie : ""}
@@ -125,10 +157,10 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
         />
       </Formularfeld>
       <Formularfeld {...feld("betrag")} beschriftung="Betrag" pflicht hinweis="immer positiv; die Richtung steht in „Art“">
-        <Eingabefeld name="betrag" inputMode="decimal" autoComplete="off" placeholder="0,00" value={betrag} onChange={(e) => setBetrag(e.target.value)} />
+        <Eingabefeld {...festProps("betrag")} inputMode="decimal" autoComplete="off" placeholder="0,00" value={betrag} onChange={(e) => setBetrag(e.target.value)} />
       </Formularfeld>
       <Formularfeld {...feld("datum")} beschriftung="Datum" pflicht>
-        <Eingabefeld type="date" name="datum" value={datum} onChange={(e) => setDatum(e.target.value)} />
+        <Eingabefeld type="date" {...festProps("datum")} value={datum} onChange={(e) => setDatum(e.target.value)} />
       </Formularfeld>
       <Formularfeld {...feld("beschreibung")} beschriftung="Beschreibung">
         <Eingabefeld name="beschreibung" autoComplete="off" defaultValue={start.beschreibung} />
@@ -136,7 +168,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
       {wohnungId && (
         <Formularfeld {...feld("mietverhaeltnisId")} beschriftung="Mietverhältnis" className="sm:col-span-2">
           <Auswahl
-            name="mietverhaeltnisId"
+            {...festProps("mietverhaeltnisId")}
             optionen={mvs.map((m) => ({ wert: m.id, text: m.text }))}
             leer={mvs.length ? "keines" : "keine Mietverhältnisse"}
             value={mvs.some((m) => m.id === mvId) ? mvId : ""}
@@ -165,11 +197,12 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
         festeDatei={belegFest}
       />
       <div className="flex flex-col gap-1.5 sm:col-span-2">
-        <input type="hidden" name="steuerrelevant" value={steuerrelevant ? "ja" : "nein"} />
+        {!fest && <input type="hidden" name="steuerrelevant" value={steuerrelevant ? "ja" : "nein"} />}
         <label className="flex items-start gap-2.5 text-sm">
           <input
             type="checkbox"
             checked={steuerrelevant}
+            disabled={fest}
             onChange={(e) => setSteuer(e.target.checked)}
             className="mt-0.5 size-4 shrink-0 accent-akzent"
           />
@@ -188,18 +221,36 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
         )}
       </div>
       {/* Paket „steuer“: § 82b EStDV – nur Instandhaltung; der angesetzte Rest kommt aus dem Steuer-Report und bleibt. */}
-      {art === "AUSGABE" && kategorie === "INSTANDHALTUNG" ? (
+      {instandhaltung ? (
         <Formularfeld
           {...feld("verteilungJahre")}
           beschriftung="Steuerlich verteilen (§ 82b EStDV)"
           hinweis="Größeren Erhaltungsaufwand gleichmäßig auf 2 bis 5 Jahre verteilen; das Jahr der Zahlung ist das erste. Überschlag, keine Steuerberatung."
         >
-          <Auswahl name="verteilungJahre" optionen={VERTEILUNG_OPTIONEN} leer="nicht verteilen" defaultValue={start.verteilungJahre ?? ""} />
+          <Auswahl name="verteilungJahre" optionen={VERTEILUNG_OPTIONEN} leer="nicht verteilen" value={verteilung} onChange={(e) => setVerteilung(e.target.value)} />
         </Formularfeld>
       ) : (
         <input type="hidden" name="verteilungJahre" value="" />
       )}
-      <input type="hidden" name="restAnsetzenJahr" value={art === "AUSGABE" && kategorie === "INSTANDHALTUNG" ? (start.restAnsetzenJahr ?? "") : ""} />
+      <input type="hidden" name="restAnsetzenJahr" value={rest} />
+      {mitRest && (
+        <label className="flex items-start gap-2.5 self-center text-sm">
+          <input type="checkbox" checked={restBleibt} onChange={(e) => setRestBleibt(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-akzent" />
+          <span className="font-medium">Rest der Verteilung in {start.restAnsetzenJahr} angesetzt</span>
+        </label>
+      )}
+      {rueckfrage && (
+        <div className="flex flex-col gap-2 rounded-lg border border-warnung/40 bg-warnung-weich px-3.5 py-3 text-sm sm:col-span-2" data-verteilung-rueckfrage>
+          <p className="text-warnung">
+            {rueckfrage}
+            {start.restAnsetzenJahr && verteilung !== "" && !mitRest && ` Der in ${start.restAnsetzenJahr} angesetzte Rest entfällt.`}
+          </p>
+          <label className="flex items-start gap-2.5">
+            <input type="checkbox" name="verteilungBestaetigt" value="ja" className="mt-0.5 size-4 shrink-0 accent-akzent" />
+            <span className="font-medium">Verteilung trotzdem ändern</span>
+          </label>
+        </div>
+      )}
       {mit35a ? (
         <>
           <Formularfeld
@@ -241,6 +292,7 @@ export function BuchungDialog({
   belegFokus,
   belegFest,
   neu,
+  sperre,
   ...props
 }: Omit<FormularDialogProps, "zusatz" | "felder" | "werte"> & {
   optionen: BuchungsOptionen;
@@ -250,6 +302,8 @@ export function BuchungDialog({
   belegFest?: string;
   /** Anlegen statt Bearbeiten; Vorgabe: ohne versteckte `id` */
   neu?: boolean;
+  /** Paket „sperre2“: Grund und Weg einer gesperrten Buchung (graut die gebundenen Felder aus) */
+  sperre?: string;
 }) {
   return (
     <FormularDialog
@@ -264,6 +318,7 @@ export function BuchungDialog({
           neu={neu ?? !props.versteckt?.id}
           belegFokus={belegFokus}
           belegFest={belegFest}
+          sperre={sperre}
         />
       )}
     />

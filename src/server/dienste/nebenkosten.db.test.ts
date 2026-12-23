@@ -182,9 +182,9 @@ describe.skipIf(!hatTestDatenbank)("Nebenkostenabrechnung (Datenbank)", () => {
     expect(a2.posten.find((p) => p.bezeichnung === "Heizung")).toMatchObject({ aufteilung: "GRADTAGE" });
     expect(a2.posten.find((p) => p.bezeichnung === "Heizung")!.aufteilungVermerk).toContain("Gradtagen");
 
-    // Erste Abrechnung versenden, Hauskosten ändern → weicht ab; Entwürfe werden aktualisiert
+    // Erste Abrechnung versendet und danach geänderte Hauskosten (nur noch bei älteren Daten: seit „sperre2“ sind sie dann
+    // fest, siehe abrechnung-fest.db.test.ts) → weicht ab; Entwürfe werden aktualisiert
     const a1 = await db.abrechnung.findFirstOrThrow({ where: { mietverhaeltnisId: m1.id, jahr: 2025 } });
-    await setzeAbrechnungsStatus(ed, a1.id, a1.version, { status: "VERSENDET" });
     const hk = await holeHauskosten(ed, h.id);
     await aendereHauskosten(ed, h.id, hk.version, {
       jahr: "2025",
@@ -198,6 +198,7 @@ describe.skipIf(!hatTestDatenbank)("Nebenkostenabrechnung (Datenbank)", () => {
         buchungId: p.buchungId,
       })),
     });
+    await setzeAbrechnungsStatus(ed, a1.id, a1.version, { status: "VERSENDET" });
     const e2 = await erzeugeAbrechnungenAusHauskosten(ed, h.id);
     expect(e2).toMatchObject({ angelegt: 0, aktualisiert: 2, weichtAb: ["EG"] });
     const versendet = await holeAbrechnung(ed, a1.id);

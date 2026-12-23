@@ -28,8 +28,8 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         schon da (etwa die Grundsteuer), wird er verknüpft statt doppelt gezählt. Bei einem <strong>Mehrparteienhaus ohne
         WEG</strong> erfassen Sie am Wohnobjekt die <strong>Hauskosten</strong> des Jahres (Betrag des ganzen Hauses,
         Kostenart, Schlüssel) und wählen <strong>Abrechnungen erzeugen</strong>: Für jedes Mietverhältnis entsteht ein Entwurf.
-        Ändern Sie später die Hauskosten, aktualisiert derselbe Knopf die Entwürfe; versendete Abrechnungen bleiben
-        unverändert und sind als „weicht ab“ markiert.
+        Ändern Sie später die Hauskosten, aktualisiert derselbe Knopf die Entwürfe. Sobald eine Abrechnung daraus versendet
+        ist, sind auch die Hauskosten fest (siehe „Versendet ist fest“).
       </p>
       <p>
         <strong>Schlüssel.</strong> Wohnfläche, Personen (Personen × Tage; Leerstand zählt mit einer Person und trägt der
@@ -63,6 +63,16 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         § 35a eine Anlage mit den Arbeitskosten des Mieters. Das PDF liegt an der Abrechnung und ist erst nach Ihrer Freigabe
         für den Mieter sichtbar. <strong>Der Text ist ein Muster der App ohne Rechtsberatung</strong>; prüfen Sie ihn vor dem
         Versand. Mit <strong>Als versendet markieren</strong> steht das Ergebnis im Mietkonto.
+      </p>
+      <p>
+        <strong>Versendet ist fest.</strong> Eine versendete oder erledigte Nebenkostenabrechnung lässt sich weder ändern noch
+        löschen – Posten, Beträge, Zeitraum, Grundlage, Vorauszahlungen, CO2-Angaben und Mietverhältnis bleiben, wie der Mieter
+        sie bekommen hat; ebenso die Hauskosten, aus denen ihre Posten stammen. Knöpfe mit Schloss nennen den Grund. Weiter
+        möglich: Notiz, Versanddatum und Fälligkeit, Dokumente und deren Freigabe, „erledigt“. Zum Berichtigen in der
+        Abrechnung <strong>Status ändern</strong> auf „Entwurf“: Versanddatum und Fälligkeit entfallen, das Ergebnis steht nicht
+        mehr im Mietkonto und der Mieter sieht die Abrechnung nicht mehr, bis Sie sie wieder als versendet markieren.
+        Hausgeld-Abrechnungen der Hausverwaltung bleiben in jedem Status änderbar; löschen lassen sie sich nicht, solange eine
+        versendete Nebenkostenabrechnung darauf aufbaut.
       </p>
       <p>
         <strong>Neue Vorauszahlung.</strong> Die App schlägt eine neue monatliche Vorauszahlung vor: die Jahreskosten der

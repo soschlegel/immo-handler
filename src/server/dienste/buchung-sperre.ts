@@ -6,6 +6,7 @@ import { heute } from "@/lib/datum";
 import { jahrVon } from "@/lib/belege/jahr";
 import {
   bindendeAbrechnungBedingung,
+  herkunftHinweis,
   istVorauszahlung,
   sperreVon,
   vorauszahlungsAbrechnungBedingung,
@@ -13,6 +14,7 @@ import {
   type BindenderStatus,
   type Sperre,
   type SperrBuchung,
+  type VerloreneHerkunft,
 } from "@/lib/buchung-sperre";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -100,4 +102,66 @@ export async function buchungsSperrenFuer(akteur: Akteur, ids: string[]): Promis
   });
   const sperren = await ladeBuchungsSperren(db, akteur, buchungen);
   return Object.fromEntries([...sperren].map(([id, s]) => [id, { meldung: s.meldung, href: s.grund === "abrechnung" ? s.href : null }]));
+}
+
+/**
+ * Paket „sperre2“ (Gleichzeitigkeit): Zeilensperren vor dem Prüfen und Löschen bzw. Ändern von Buchungen – auf alle
+ * Nebenkostenabrechnungen, die aus ihnen einen Posten haben (auch über die Hauskosten) oder sie als gezahlte Vorauszahlung
+ * zählen, dann auf die Buchungen selbst. Ein gleichzeitiges „versendet“ wartet oder ist danach in der Prüfung sichtbar.
+ * Liefert die Ids der Abrechnungen.
+ */
+export async function sperreAbrechnungenZuBuchungen(tx: Tx, ids: readonly string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const liste = [...ids];
+  const zeilen = await tx.$queryRaw<{ id: string }[]>`
+    SELECT a.id FROM "Abrechnung" a WHERE a.art = 'NEBENKOSTEN' AND (
+      EXISTS (SELECT 1 FROM "Abrechnungsposten" p LEFT JOIN "Hauskostenposten" h ON h.id = p."hauskostenpostenId"
+              WHERE p."abrechnungId" = a.id AND (p."buchungId" = ANY(${liste}) OR h."buchungId" = ANY(${liste})))
+      OR (a."vorauszahlungGrundlage" = 'GEZAHLT' AND EXISTS (
+              SELECT 1 FROM "Buchung" b WHERE b.id = ANY(${liste}) AND b."mietverhaeltnisId" = a."mietverhaeltnisId"
+                AND b.kategorie = 'NEBENKOSTEN_VORAUSZAHLUNG' AND b.datum BETWEEN a."zeitraumVon" AND a."zeitraumBis"))
+    ) ORDER BY a.id FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Buchung" WHERE id = ANY(${liste}) ORDER BY id FOR UPDATE`;
+  return zeilen.map((z) => z.id);
+}
+
+/**
+ * Paket „sperre2“: Nach dem Löschen einer Buchung die Version der betroffenen, nicht festen Abrechnungen erhöhen (ein
+ * Posten hat seine Herkunft bzw. die Abrechnung eine gezahlte Vorauszahlung verloren). Wer die Abrechnung mit dem Stand
+ * davor versendet, bekommt so den Hinweis „inzwischen geändert“ statt eines stillen Versands.
+ */
+export async function vermerkeHerkunftsverlust(tx: Tx, abrechnungIds: readonly string[]): Promise<void> {
+  if (abrechnungIds.length === 0) return;
+  await tx.abrechnung.updateMany({ where: { id: { in: [...abrechnungIds] }, NOT: bindendeAbrechnungBedingung() }, data: { version: { increment: 1 } } });
+}
+
+/**
+ * Paket „sperre2“ (Regel 6): Hinweise für die Rückfrage beim Löschen (Id → Satz) – Posten von Abrechnungen, die nicht fest
+ * sind, und von Hauskosten, die aus der Buchung stammen. Gebündelt: zwei Abfragen je Seite.
+ */
+export async function herkunftHinweiseFuer(akteur: Akteur, ids: string[]): Promise<Record<string, string>> {
+  verlangeLesen(akteur);
+  if (ids.length === 0) return {};
+  const imBereich = undBereich({ id: { in: ids.slice(0, 500) } }, objektOderWohnungBedingung(await ladeSicht(akteur)));
+  const posten = await db.abrechnungsposten.findMany({
+    where: { buchung: imBereich, abrechnung: { art: "NEBENKOSTEN", NOT: bindendeAbrechnungBedingung() } },
+    select: { buchungId: true, bezeichnung: true, abrechnung: { select: { jahr: true, status: true, wohnungId: true } } },
+    orderBy: [{ abrechnung: { jahr: "asc" } }, { reihenfolge: "asc" }, { id: "asc" }],
+  });
+  const haus = await db.hauskostenposten.findMany({
+    where: { buchung: imBereich },
+    select: { buchungId: true, bezeichnung: true, hauskosten: { select: { jahr: true, wohnobjektId: true } } },
+    orderBy: [{ hauskosten: { jahr: "asc" } }, { reihenfolge: "asc" }, { id: "asc" }],
+  });
+  const je = new Map<string, VerloreneHerkunft[]>();
+  const merke = (id: string | null, h: VerloreneHerkunft) => id && je.set(id, [...(je.get(id) ?? []), h]);
+  for (const p of posten) {
+    const lesbar = await darfAmOrt(akteur, { wohnungId: p.abrechnung.wohnungId }, "lesen");
+    merke(p.buchungId, { art: "abrechnung", posten: lesbar ? p.bezeichnung : null, jahr: p.abrechnung.jahr, status: p.abrechnung.status });
+  }
+  for (const p of haus) {
+    const lesbar = await darfAmOrt(akteur, { wohnobjektId: p.hauskosten.wohnobjektId }, "lesen");
+    merke(p.buchungId, { art: "hauskosten", posten: lesbar ? p.bezeichnung : null, jahr: p.hauskosten.jahr });
+  }
+  return Object.fromEntries([...je].flatMap(([id, liste]) => { const t = herkunftHinweis(liste); return t ? [[id, t]] : []; }));
 }

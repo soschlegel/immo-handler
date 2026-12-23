@@ -4,6 +4,7 @@ import { sendeAnKiAktion } from "@/app/(app)/dokumente/aktionen";
 import { uebernimmKiVorschlagAktion } from "@/app/(app)/abrechnungen/aktionen";
 import { KI_STATUS } from "@/components/dokumente/felder";
 import { KiSendenKnopf } from "@/components/dokumente/ki-senden-knopf";
+import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -55,7 +56,7 @@ function ErkannteWerte({ v }: { v: AbrechnungsVorschlag }) {
   );
 }
 
-function VorschlagBlock({ e, versteckt, schreiben }: { e: KiVorschlagEintrag; versteckt: Record<string, string>; schreiben: boolean }) {
+function VorschlagBlock({ e, versteckt, schreiben, gesperrt }: { e: KiVorschlagEintrag; versteckt: Record<string, string>; schreiben: boolean; gesperrt?: string }) {
   const aenderbar = !e.plan.bereitsUebernommen && (e.plan.aenderungen.length > 0 || e.plan.neu.length > 0);
   return (
     <section aria-label={`Vorschlag aus ${e.titel}`} className="space-y-3 rounded-lg border border-rand p-4">
@@ -71,7 +72,10 @@ function VorschlagBlock({ e, versteckt, schreiben }: { e: KiVorschlagEintrag; ve
           {e.zusammenfassung && <p className="mt-2 text-gedaempft">{e.zusammenfassung}</p>}
           {e.grundlage === "TEXTERKENNUNG" && <p className="mt-2 text-xs text-gedaempft">{HINWEIS_GRUNDLAGE_TEXTERKENNUNG}</p>}
         </div>
-        {schreiben && aenderbar && !e.plan.co2Fehler && (
+        {schreiben && aenderbar && !e.plan.co2Fehler && gesperrt && (
+          <GesperrtKnopf knopf="Übernehmen" titel="Vorschlag lässt sich nicht übernehmen" meldung={gesperrt} />
+        )}
+        {schreiben && aenderbar && !e.plan.co2Fehler && !gesperrt && (
           <KiUebernehmenDialog
             aktion={uebernimmKiVorschlagAktion}
             versteckt={{ ...versteckt, dokumentId: e.dokumentId }}
@@ -95,12 +99,15 @@ export function KiVorschlagKarte({
   offeneDokumente,
   versteckt,
   schreiben,
+  gesperrt,
   kiVerfuegbar,
 }: {
   vorschlaege: KiVorschlagEintrag[];
   offeneDokumente: { id: string; titel: string; kiStatus: string }[];
   versteckt: Record<string, string>;
   schreiben: boolean;
+  /** Paket „sperre2“: Grund und Weg an einer versendeten Abrechnung */
+  gesperrt?: string;
   kiVerfuegbar: boolean;
 }) {
   return (
@@ -116,7 +123,7 @@ export function KiVorschlagKarte({
       />
       <KarteInhalt className="space-y-4 text-sm">
         {vorschlaege.map((e) => (
-          <VorschlagBlock key={e.dokumentId} e={e} versteckt={versteckt} schreiben={schreiben} />
+          <VorschlagBlock key={e.dokumentId} e={e} versteckt={versteckt} schreiben={schreiben} gesperrt={gesperrt} />
         ))}
         {offeneDokumente.length > 0 && (
           <ul className="divide-y divide-rand rounded-lg border border-rand">

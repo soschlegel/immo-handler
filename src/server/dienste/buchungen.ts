@@ -6,10 +6,12 @@
 // Paket „sperre“: Eine Buchung in einer versendeten bzw. erledigten Nebenkostenabrechnung oder mit steuerlicher
 // Verteilung, deren erstes Jahr abgelaufen ist, lässt sich nicht löschen; Art, Kategorie, Betrag, Datum,
 // Mietverhältnis und „steuerrelevant“ bleiben fest (422 mit Grund und Weg; Regeln in `src/lib/buchung-sperre.ts`).
+// Paket „sperre2“: Eine Verteilung mit abgelaufenem ersten Jahr ändert sich nur mit `verteilungBestaetigt`.
 
 import type { Prisma } from "@/generated/prisma/client";
 import { jahrVon } from "@/lib/belege/jahr";
-import { aenderungsMeldung, geaenderteGesperrteFelder } from "@/lib/buchung-sperre";
+import { aenderungsMeldung, geaenderteGesperrteFelder, verteilungsRueckfrage, type VerteilungsWerte } from "@/lib/buchung-sperre";
+import { heute } from "@/lib/datum";
 import { steuerrelevantVorgabe } from "@/lib/finanzen";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
@@ -18,7 +20,7 @@ import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { type BuchungFilter, buchungBedingung } from "./buchung-filter";
-import { ladeBuchungsSperren, SPERR_AUSWAHL } from "./buchung-sperre";
+import { ladeBuchungsSperren, sperreAbrechnungenZuBuchungen, SPERR_AUSWAHL, vermerkeHerkunftsverlust } from "./buchung-sperre";
 import { buchungSchema, type BuchungDaten } from "./finanz-schemata";
 import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -98,8 +100,19 @@ async function pruefeBezuege(tx: Tx, ort: FinanzOrt, daten: BuchungDaten) {
   }
 }
 
-function zuPrisma(daten: BuchungDaten) {
+function zuPrisma({ verteilungBestaetigt: _bestaetigt, ...daten }: BuchungDaten) {
+  void _bestaetigt; // nur Eingabe, wird nicht gespeichert
   return { ...daten, steuerrelevant: daten.steuerrelevant ?? steuerrelevantVorgabe(daten.kategorie) };
+}
+
+/**
+ * Paket „sperre2“ (Regel 5 in `src/lib/buchung-sperre.ts`): Aufheben oder Ändern einer Verteilung, deren erstes Jahr
+ * abgelaufen ist, nur mit ausdrücklicher Bestätigung. Liefert, ob eine nötig war (fürs AuditLog).
+ */
+function verlangeVerteilungsBestaetigung(alt: VerteilungsWerte & { datum: Date }, neu: VerteilungsWerte, bestaetigt: boolean | undefined): boolean {
+  const frage = verteilungsRueckfrage(alt, neu, jahrVon(heute()));
+  if (frage && bestaetigt !== true) throw new RegelFehler(`Bitte ausdrücklich bestätigen: ${frage}`, "verteilungBestaetigt");
+  return frage !== null;
 }
 
 /**
@@ -135,6 +148,7 @@ export async function legeBuchungAn(akteur: Akteur, eingabe: unknown) {
  * gespeicherten Ort geprüft (Paket „beleg“: auch mit einem eben abgelegten Beleg).
  */
 export async function aendereBuchungInTx(tx: Tx, akteur: Akteur, id: string, version: number, daten: BuchungDaten) {
+  await sperreAbrechnungenZuBuchungen(tx, [id]);
   const alt = await tx.buchung.findUnique({ where: { id }, select: { ...SPERR_AUSWAHL, wohnobjektId: true, wohnungId: true, betragCent: true, steuerrelevant: true } });
   if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
   await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
@@ -146,9 +160,10 @@ export async function aendereBuchungInTx(tx: Tx, akteur: Akteur, id: string, ver
     const sperre = (await ladeBuchungsSperren(tx, akteur, [alt])).get(id);
     if (sperre) throw new RegelFehler(aenderungsMeldung(felder, sperre));
   }
+  const bestaetigt = verlangeVerteilungsBestaetigung(alt, neu, daten.verteilungBestaetigt);
   const { count } = await tx.buchung.updateMany({ where: { id, version }, data: { ...neu, version: { increment: 1 } } });
   await pruefeAktualisiert(count, () => tx.buchung.findUnique({ where: { id } }), UNBEKANNT);
-  await auditEintrag(tx, akteur, "aendern", "Buchung", id, { felder: Object.keys(daten), betragCent: daten.betragCent });
+  await auditEintrag(tx, akteur, "aendern", "Buchung", id, { felder: Object.keys(neu), betragCent: daten.betragCent, ...(bestaetigt ? { verteilungBestaetigt: true } : {}) });
   return tx.buchung.findUniqueOrThrow({ where: { id } });
 }
 
@@ -163,22 +178,24 @@ export async function aendereBuchung(akteur: Akteur, id: string, baseVersion: un
 /**
  * Paket „steuer“ (§ 82b EStDV): „Rest in diesem Jahr ansetzen“ aus dem Steuer-Report (bzw. `null` = zurücknehmen).
  * Nur eine verteilte Instandhaltung, nur ein späteres Jahr im Verteilungszeitraum; mit `baseVersion` und AuditLog.
+ * Ist das Jahr der Zahlung abgelaufen, nur mit `bestaetigt` (Paket „sperre2“).
  */
-export async function setzeVerteilungsRest(akteur: Akteur, id: string, baseVersion: unknown, jahr: number | null) {
+export async function setzeVerteilungsRest(akteur: Akteur, id: string, baseVersion: unknown, jahr: number | null, bestaetigt = false) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   if (jahr !== null && (!Number.isInteger(jahr) || jahr < 1900 || jahr > 2200)) throw new EingabeFehler({ restAnsetzenJahr: "Bitte ein Jahr wie 2025 angeben." });
   return db.$transaction(async (tx) => {
-    const b = await tx.buchung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, datum: true, verteilungJahre: true } });
+    const b = await tx.buchung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, datum: true, verteilungJahre: true, restAnsetzenJahr: true } });
     if (!b) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, b, "aendern", UNBEKANNT);
     const zahlJahr = jahrVon(b.datum);
     if (jahr !== null && (!b.verteilungJahre || jahr <= zahlJahr || jahr >= zahlJahr + b.verteilungJahre)) {
       throw new EingabeFehler({ restAnsetzenJahr: "Den Rest gibt es nur in einem späteren Jahr des Verteilungszeitraums." });
     }
+    const noetig = verlangeVerteilungsBestaetigung(b, { verteilungJahre: b.verteilungJahre, restAnsetzenJahr: jahr }, bestaetigt);
     const { count } = await tx.buchung.updateMany({ where: { id, version }, data: { restAnsetzenJahr: jahr, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.buchung.findUnique({ where: { id } }), UNBEKANNT);
-    await auditEintrag(tx, akteur, "aendern", "Buchung", id, { felder: ["restAnsetzenJahr"], restAnsetzenJahr: jahr });
+    await auditEintrag(tx, akteur, "aendern", "Buchung", id, { felder: ["restAnsetzenJahr"], restAnsetzenJahr: jahr, ...(noetig ? { verteilungBestaetigt: true } : {}) });
     return tx.buchung.findUniqueOrThrow({ where: { id } });
   });
 }
@@ -186,6 +203,7 @@ export async function setzeVerteilungsRest(akteur: Akteur, id: string, baseVersi
 export async function loescheBuchung(akteur: Akteur, id: string): Promise<FinanzOrt> {
   verlangeUnterangabeLoeschen(akteur);
   return db.$transaction(async (tx) => {
+    const abrechnungen = await sperreAbrechnungenZuBuchungen(tx, [id]);
     const b = await tx.buchung.findUnique({ where: { id } });
     if (!b) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, b, "aendern", UNBEKANNT);
@@ -193,6 +211,7 @@ export async function loescheBuchung(akteur: Akteur, id: string): Promise<Finanz
     const sperre = (await ladeBuchungsSperren(tx, akteur, [b])).get(id);
     if (sperre) throw new RegelFehler(sperre.meldung);
     await tx.buchung.delete({ where: { id } });
+    await vermerkeHerkunftsverlust(tx, abrechnungen);
     const ort = finanzOrtVon(b);
     await auditEintrag(tx, akteur, "loeschen", "Buchung", id, {
       ...finanzOrtFelder(ort),

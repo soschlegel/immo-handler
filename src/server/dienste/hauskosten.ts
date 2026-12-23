@@ -1,13 +1,16 @@
 // Hauskosten am Wohnobjekt je Jahr (Paket „nebenkosten“, Fall Mehrparteienhaus im Alleineigentum): Posten mit
 // Kostenart, Betrag des ganzen Hauses und Schlüssel, Herkunft Buchung. Daraus erzeugt die App auf Knopfdruck die
 // Nebenkostenabrechnungen aller Mietverhältnisse des Hauses als Entwürfe und aktualisiert Entwürfe; versendete
-// Abrechnungen bleiben unverändert und werden nur als „weicht ab“ gemeldet (nie stillschweigend).
+// Abrechnungen bleiben unverändert und werden nur als „weicht ab“ gemeldet (nie stillschweigend). Paket „sperre2“: Beruht
+// eine versendete oder erledigte Abrechnung auf den Hauskosten, sind Kopf (außer der Notiz) und Posten fest
+// (`src/lib/abrechnung-sperre.ts` Regel 3).
 //
 // Rechte wie andere Einträge am Objekt (`verlangeOrt` mit `wohnobjektId`, Liste über `amObjektBedingung`): bei
 // gemischtem Eigentum nur lesend. Löschen nur mit Zusatzrecht über die Web-Sitzung.
 
 import { z } from "zod";
 import { kalenderjahr, leseEuroMitVorzeichen } from "@/lib/abrechnung";
+import { festeFelderMeldung, istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { formatiereDatum } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
 import { istHeizOderWarmwasser, KOSTENARTEN } from "@/lib/nebenkosten/kostenarten";
@@ -21,6 +24,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { amObjektBedingung, darfAmOrt, ladeSicht, undBereich, verlangeOrt, verlangeZusatzrecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { ladeHauskostenSperre, sperreUndPruefeHauskosten } from "./abrechnung-fest";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { kostenBuchungen, ladeHausverteilung, ladeNebenkostenKontext } from "./nebenkosten-kontext";
@@ -241,6 +245,8 @@ export async function holeHauskostenStand(akteur: Akteur, id: string) {
   }
   return {
     h,
+    // Paket „sperre2“: Grund und Weg, wenn eine versendete Abrechnung darauf beruht
+    sperre: await ladeHauskostenSperre(db, akteur, h),
     zeitraum,
     einheiten: einheiten.map((e) => ({ id: e.id, bezeichnung: e.bezeichnung, art: e.art, flaecheHundertstel: e.flaecheHundertstel, perioden: e.perioden })),
     verteilung: Object.fromEntries([...verteilung.entries()]),
@@ -275,6 +281,28 @@ export async function legeHauskostenAn(akteur: Akteur, wohnobjektId: string, ein
   }
 }
 
+const alsText = (w: unknown): string => {
+  if (w instanceof Date) return String(w.getTime());
+  if (Array.isArray(w)) return JSON.stringify([...w].sort());
+  if (w && typeof w === "object") return JSON.stringify(Object.entries(w).sort(([a], [b]) => a.localeCompare(b)));
+  return String(w ?? "");
+};
+
+/** Paket „sperre2“: Was ändert die Eingabe an festen Angaben (Kopf ohne Notiz, Posten samt Reihenfolge)? */
+async function geaenderteHauskosten(tx: Tx, id: string, { felder, posten }: Awaited<ReturnType<typeof bereiteVor>>): Promise<string[]> {
+  const alt = await tx.hauskosten.findUnique({ where: { id }, include: { posten: { orderBy: [{ reihenfolge: "asc" }, { erstelltAm: "asc" }] } } });
+  if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+  const aus: string[] = [];
+  if (alt.jahr !== felder.jahr) aus.push("Jahr");
+  if (alsText(alt.zeitraumVon) !== alsText(felder.zeitraumVon) || alsText(alt.zeitraumBis) !== alsText(felder.zeitraumBis)) aus.push("Zeitraum");
+  const anders = (p: (typeof posten)[number], i: number) => {
+    const vorher = alt.posten[i];
+    return p.id !== vorher.id || (Object.keys(p.daten) as (keyof typeof p.daten)[]).some((k) => k !== "reihenfolge" && alsText(vorher[k]) !== alsText(p.daten[k]));
+  };
+  if (posten.length !== alt.posten.length || posten.some(anders)) aus.push("Posten");
+  return aus;
+}
+
 /** Ändert Kopf und Posten (Abgleich per Id: vorhandene ändern, neue anlegen, fehlende entfernen). */
 export async function aendereHauskosten(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
@@ -284,7 +312,14 @@ export async function aendereHauskosten(akteur: Akteur, id: string, baseVersion:
   await verlangeOrt(akteur, { wohnobjektId }, "aendern", UNBEKANNT);
   try {
     return await db.$transaction(async (tx) => {
-      const { felder, posten } = await bereiteVor(tx, wohnobjektId, d);
+      const jahr = (await tx.hauskosten.findUnique({ where: { id }, select: { jahr: true } }))?.jahr ?? d.jahr;
+      const sperre = await sperreUndPruefeHauskosten(tx, akteur, { id, jahr });
+      const neu = await bereiteVor(tx, wohnobjektId, d);
+      const { felder, posten } = neu;
+      if (sperre) {
+        const geaendert = await geaenderteHauskosten(tx, id, neu);
+        if (geaendert.length > 0) throw new RegelFehler(festeFelderMeldung(geaendert, sperre.meldung));
+      }
       const { count } = await tx.hauskosten.updateMany({ where: { id, version }, data: { ...felder, version: { increment: 1 } } });
       await pruefeAktualisiert(count, () => tx.hauskosten.findUnique({ where: { id } }), UNBEKANNT);
       const vorhandene = await tx.hauskostenposten.findMany({ where: { hauskostenId: id }, select: { id: true } });
@@ -315,6 +350,8 @@ export async function loescheHauskosten(akteur: Akteur, id: string) {
   return db.$transaction(async (tx) => {
     const h = await tx.hauskosten.findUnique({ where: { id }, select: { jahr: true, _count: { select: { posten: true } } } });
     if (!h) throw new NichtGefundenFehler(UNBEKANNT);
+    const sperre = await sperreUndPruefeHauskosten(tx, akteur, { id, jahr: h.jahr });
+    if (sperre) throw new RegelFehler(sperre.meldung);
     await tx.hauskosten.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Hauskosten", id, { wohnobjektId, jahr: h.jahr, posten: h._count.posten });
     return { wohnobjektId };
@@ -347,6 +384,8 @@ export async function uebernimmHauskostenBuchungen(akteur: Akteur, id: string, b
   await verlangeOrt(akteur, { wohnobjektId }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
     const h = await tx.hauskosten.findUniqueOrThrow({ where: { id }, include: { posten: { select: { buchungId: true, reihenfolge: true } } } });
+    const sperre = await sperreUndPruefeHauskosten(tx, akteur, h);
+    if (sperre) throw new RegelFehler(sperre.meldung);
     const { count } = await tx.hauskosten.updateMany({ where: { id, version }, data: { version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.hauskosten.findUnique({ where: { id } }), UNBEKANNT);
     const verknuepft = new Set(h.posten.map((p) => p.buchungId).filter(Boolean));
@@ -410,7 +449,7 @@ export async function erzeugeAbrechnungenAusHauskosten(akteur: Akteur, id: strin
       const k = await ladeNebenkostenKontext(db, a.id);
       const abw = abweichungen(k, await planeVerteilung(db, k));
       if (abw.length === 0) ergebnis.unveraendert++;
-      else if (a.status === "VERSENDET" || a.status === "ERLEDIGT") ergebnis.weichtAb.push(e.bezeichnung);
+      else if (istFesteAbrechnung({ art: "NEBENKOSTEN", status: a.status })) ergebnis.weichtAb.push(e.bezeichnung);
       else {
         await aktualisiereNebenkosten(akteur, a.id, a.version);
         ergebnis.aktualisiert++;

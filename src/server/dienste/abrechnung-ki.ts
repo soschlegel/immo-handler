@@ -13,6 +13,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { planeUebernahme, type AbrechnungsKopf, type UebernahmePlan, type VorhandenerPosten } from "@/server/ki/uebernahme";
 import { kiErgebnisZuVorschlag, leseKiErgebnis, type AbrechnungsVorschlag } from "@/server/ki/vorschlag";
+import { verlangeNichtFest } from "./abrechnung-fest";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 
 const UNBEKANNT = "Diese Abrechnung gibt es nicht.";
@@ -34,6 +35,7 @@ export interface KiVorschlagEintrag {
 
 const ABRECHNUNG_AUSWAHL = {
   art: true,
+  status: true,
   version: true,
   zeitraumVon: true,
   zeitraumBis: true,
@@ -72,7 +74,7 @@ async function ladeStand(tx: Tx, id: string) {
     ruecklageZufuehrungCent: a.ruecklageZufuehrungCent,
     ruecklageEntnahmeCent: a.ruecklageEntnahmeCent,
   };
-  return { art: a.art, kopf, posten: a.posten satisfies VorhandenerPosten[] };
+  return { art: a.art, status: a.status, kopf, posten: a.posten satisfies VorhandenerPosten[] };
 }
 
 /** Je fertig ausgewertetem Dokument der Abrechnung ein Vorschlag mit Vorschau der Änderungen (nach Rolle sortiert). */
@@ -119,7 +121,7 @@ const uebernehmenSchema = z.object({
 /**
  * Übernimmt den KI-Vorschlag eines Dokuments: nur die Kopf-Felder seiner Rolle und seine eigenen Posten.
  * Posten anderer Dokumente und von Hand angelegte bleiben; eigene Posten werden erst nach Bestätigung
- * (`postenErsetzen`) ersetzt. Summen und Ergebnis werden danach aus allen Posten neu vorgeschlagen.
+ * (`postenErsetzen`) ersetzt. An einer versendeten Nebenkostenabrechnung abgelehnt (Paket „sperre2“). Summen und Ergebnis werden danach aus allen Posten neu vorgeschlagen.
  */
 export async function uebernimmKiVorschlag(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
@@ -128,6 +130,7 @@ export async function uebernimmKiVorschlag(akteur: Akteur, id: string, baseVersi
   await verlangeOrt(akteur, { abrechnungId: id }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
     const stand = await ladeStand(tx, id);
+    verlangeNichtFest(stand);
     const dok = await tx.dokument.findUnique({
       where: { id: dokumentId },
       select: { abrechnungId: true, kiStatus: true, kiErgebnis: true, abrechnungsRolle: true },
