@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (breitbild2)
+
+### Geändert
+
+- **Objektseite:** Steht rechts viel (Einheiten, Buchungen und Darlehen am Objekt), stehen Vergleichsmiete, Energieausweis und Kontakte links unter Stammdaten, Eigentümer und „Wer sieht“; bei wenig Inhalt bleiben sie als Reihe darunter. Am Handy unverändert. Der Server entscheidet aus der Zahl der Einträge (`src/lib/objekt-aufteilung.ts`), nichts springt beim Laden.
+- **Buchungsliste:** In breiten Tabellen (ab 80 rem) haben Beschreibung, Mieter, Beleg und Steuer (steuerrelevant, § 35a, verteilt) eigene Spalten; der Ort bricht nicht mehr um. Gilt unter „Buchungen“, an Einheit und Objekt.
+- **Steuer-Report:** „Bitte prüfen“ und Zusammenfassung stehen auf breiten Monitoren nebeneinander, die Zusammenfassung hat eine Höchstbreite; die Buchungen zeigen Beschreibung und Beleg als Spalten. Grundsteuer-Liste mit Höchstbreite.
+- **Einrichten:** nicht mehr Spalten, als sich gut füllen lassen (`src/lib/ausgewogene-spalten.ts`). **Kaufrechner:** auf sehr breiten Fenstern (ab 3200 px) Eingaben ein Drittel, Ergebnis zwei Drittel.
+- **Mieterbereich:** Mietvertrag, Vermieter und Wohnung bzw. die Karten unter „Konto“ stehen in einer Reihe; Höchstbreite 72 statt 64 rem.
+- **Geführte Nebenkostenabrechnung** nutzt die Fensterbreite: Kosten mit Beträgen in Spalten, Verteilung mit dem Rechenweg neben dem Posten, Ergebnis in bis zu drei Karten. Die Knöpfe eines Schritts stehen immer oben links unter der Schrittleiste.
+- Listen mit Text links und Knopf rechts (offene Nebenkostenabrechnungen, Vorschläge der KI) haben eine Höchstbreite.
+- Keine Migration.
+
 ## 0.2.71 – 23.12.2026
 
 ### Geändert

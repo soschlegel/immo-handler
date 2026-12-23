@@ -349,6 +349,15 @@ Umsetzung der übergreifenden Vorgabe „Breite Monitore“. Zwei Stellen, sonst
 
 `detail` (mit `detail-schmal` für kurze Steckbriefe) teilt Detailseiten in Steckbrief links und Hauptteil rechts, ab 1024 px; beide Teile füllen sich selbst mit den Klassen oben. `lesebreite` begrenzt Fließtext auf 75 ch; `KarteKopf`, `Klapptext`, `Datenliste` und `Meldung` bringen sie mit.
 
+Ergänzt im Paket „breitbild2“:
+
+- `tabellenbreite` (64 rem) für Tabellen mit zwei bis vier Spalten, Karten mit Name-Wert-Zeilen und Listen „Text links, Knopf rechts“. `tabelle-notiz` stellt die Erläuterung neben eine solche Tabelle, wenn Platz ist.
+- `detail-karten-links`: drittes Kind von `detail` unter dem Steckbrief statt unter beiden Spalten (reines CSS-Raster; im Dokument bleibt es hinter dem Hauptteil, am Handy ändert sich nichts). Ob es gilt, rechnet auf der Objektseite `kartenNachLinks` (`src/lib/objekt-aufteilung.ts`) auf dem Server aus der Zahl der Einträge mit geschätzten Höhen – kein Messen im Browser, kein Springen.
+- `ausgewogeneSpalten` (`src/lib/ausgewogene-spalten.ts`): Höchstzahl der Spalten für `spalten-*` bei sehr verschieden hohen Karten, gesetzt als `style={{ "--anzahl": n }}` („Einrichten“).
+- Buchungsliste: ab `@7xl` eigene Spalten für Beschreibung, Mieter, Beleg und Steuer; darunter stehen dieselben Angaben unter dem Titel.
+- Geführte Nebenkostenabrechnung ist `breit`; Schritte ohne Tabelle begrenzen sich selbst (`tabellenbreite`, `lesebreite`). Knöpfe eines Schritts stehen über `SchrittKnoepfe` immer direkt unter der Schrittleiste.
+- Der Mieterbereich bleibt schmaler (72 rem im `MieterRahmen`): Platz für drei Karten, mehr Inhalt gibt es dort nicht.
+
 Der Rahmen von `Tabelle` ist ein Container: Spalten blenden sich mit `hidden @2xl:table-cell` nach der Breite der Tabelle ein, zusätzliche ab `@6xl` (72 rem) bzw. `@7xl`; was dann eine eigene Spalte hat, wird unter dem Titel ausgeblendet (`@6xl:hidden`). Neue Spalten zeigen nur Daten, die die Liste schon lädt.
 
 ### PDF-Grundlage (`src/server/pdf/`, ab 0.2.17)

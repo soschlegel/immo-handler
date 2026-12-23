@@ -487,7 +487,8 @@ test("Lange Beschreibung einer Buchung ist gekürzt und lässt sich auf- und zuk
   await expect(dialog).toBeHidden();
 
   const zeile = page.getByRole("row").filter({ hasText: `Lange Beschreibung ${lauf}` });
-  const text = zeile.getByText(`Lange Beschreibung ${lauf}`);
+  // Die Beschreibung steht zweimal im Dokument (eigene Spalte in breiten Tabellen, sonst unter dem Titel); eine ist sichtbar.
+  const text = zeile.getByText(`Lange Beschreibung ${lauf}`).filter({ visible: true });
   const knopf = zeile.getByRole("button", { name: "mehr anzeigen" });
   const abgeschnitten = () => text.evaluate((el) => el.scrollHeight - el.clientHeight > 1);
   await expect(knopf).toBeVisible();
@@ -912,7 +913,7 @@ test("Steuer-Report nach Anlage V: Abschreibung anlegen, Instandhaltung auf drei
   };
   await buche("Hausgeld", "3600", "2025-06-01", `Hausgeld ${lauf}`);
   await buche("Instandhaltung", "9000", "2025-08-01", `Fenster ${lauf}`, "auf 3 Jahre");
-  await expect(page.getByRole("row").filter({ hasText: `Fenster ${lauf}` }).getByText("verteilt auf 3 Jahre")).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: `Fenster ${lauf}` }).getByText("verteilt auf 3 Jahre").filter({ visible: true })).toBeVisible();
 
   // Ohne Hausgeld-Abrechnung: „Bitte prüfen“ nennt die Einheit (vollständige Liste, nach Namen gefiltert)
   await page.goto("/finanzen?reiter=report&rjahr=2025");
@@ -1346,7 +1347,7 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
   await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
   await expect(dialog).toBeHidden();
   await page.goto(`/finanzen?reiter=buchungen&ort=${encodeURIComponent(`wohnung:${wohnungId}`)}&beleg=ohne`);
-  await expect(page.getByText(`Dachrinne ${lauf}`)).toBeVisible();
+  await expect(page.getByText(`Dachrinne ${lauf}`).filter({ visible: true })).toBeVisible();
   await expect(page.getByText(`Maler ${lauf}`)).toHaveCount(0);
   await page.getByRole("row").filter({ hasText: `Dachrinne ${lauf}` }).getByRole("button", { name: "Beleg hinzufügen" }).click();
   dialog = page.getByRole("dialog", { name: "Beleg hinzufügen" });

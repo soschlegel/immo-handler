@@ -52,7 +52,7 @@ export function KostenAuswahl({
                 <input type="hidden" name={`${name}.an`} value="nein" />
                 <label className="flex min-w-0 flex-1 items-start gap-2.5 text-sm">
                   <input type="checkbox" name={`${name}.an`} value="on" defaultChecked className="mt-0.5 size-4 shrink-0 accent-akzent" />
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1 @7xl:grid @7xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @7xl:items-baseline @7xl:gap-x-6">
                     <span className="font-medium">{z.titel}</span>
                     <span className="block text-xs text-gedaempft">
                       {z.unter}
@@ -64,7 +64,7 @@ export function KostenAuswahl({
                       {z.verknuepfen && " · gleichartiger Posten vorhanden: wird verknüpft, nicht doppelt"}
                     </span>
                     {fehlerText && (
-                      <span role="alert" className="block text-xs font-medium text-fehler">
+                      <span role="alert" className="col-span-2 block text-xs font-medium text-fehler">
                         {fehlerText}
                       </span>
                     )}

@@ -140,7 +140,7 @@ export default async function ZustandSeite({ params }: PageProps<"/wohnobjekte/[
             {dokumente.length === 0 ? (
               <p className="text-gedaempft">Aus einem Verkaufs-Exposé oder einem Foto (Reiter „Exposé“, Besichtigung) kann die KI den Zustand vorschlagen.</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-rand">
+              <ul className="tabellenbreite flex flex-col divide-y divide-rand">
                 {dokumente.map((d) => (
                   <li key={d.id} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-start sm:justify-between">
                     <Link href={`/dokumente/${d.id}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">

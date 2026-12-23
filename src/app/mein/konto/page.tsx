@@ -14,7 +14,7 @@ export default async function MeinKontoSeite() {
   return (
     <>
       <Seitenkopf titel="Konto" beschreibung={`Anmeldung mit ${akteur.nutzer.email}`} />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="raster-karte items-start">
         <PasswortKarte />
         <ZweiterFaktorKarte stand={stand} />
         <Karte id="app" className="scroll-mt-6 self-start">
