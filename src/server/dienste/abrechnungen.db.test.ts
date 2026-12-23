@@ -94,7 +94,7 @@ describe.skipIf(!hatTestDatenbank)("Abrechnungen (Datenbank)", () => {
     const e1 = await legeAbrechnungAn(editor, wohnung.id, { art: "NEBENKOSTEN", jahr: "2025" }).catch((x) => x);
     expect(e1.feldFehler.mietverhaeltnisId).toMatch(/braucht ein Mietverhältnis/);
     const e2 = await legeAbrechnungAn(editor, wohnung.id, { art: "NEBENKOSTEN", jahr: "2025", mietverhaeltnisId: mvAndere.id }).catch((x) => x);
-    expect(e2.feldFehler.mietverhaeltnisId).toMatch(/nicht zu dieser Wohnung/);
+    expect(e2.feldFehler.mietverhaeltnisId).toMatch(/nicht zu dieser Einheit/);
     const e3 = await legeAbrechnungAn(editor, wohnung.id, { art: "HAUSGELD", jahr: "2025", mietverhaeltnisId: mv.id }).catch((x) => x);
     expect(e3).toBeInstanceOf(EingabeFehler);
     const nk = await legeAbrechnungAn(editor, wohnung.id, {
@@ -143,7 +143,7 @@ describe.skipIf(!hatTestDatenbank)("Abrechnungen (Datenbank)", () => {
       mietverhaeltnisId: mv.id,
       grundlageId: hgAndere.id,
     }).catch((x) => x);
-    expect(e.feldFehler.grundlageId).toMatch(/derselben Wohnung/);
+    expect(e.feldFehler.grundlageId).toMatch(/derselben Einheit/);
     const nk = await legeAbrechnungAn(editor, wohnung.id, { art: "NEBENKOSTEN", jahr: "2025", mietverhaeltnisId: mv.id, grundlageId: hg.id });
     expect(nk.grundlageId).toBe(hg.id);
     const e2 = await legeAbrechnungAn(editor, wohnung.id, { art: "NEBENKOSTEN", jahr: "2024", mietverhaeltnisId: mv.id, grundlageId: nk.id }).catch(

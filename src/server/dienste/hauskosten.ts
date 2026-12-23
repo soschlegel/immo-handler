@@ -112,7 +112,7 @@ type HauskostenDaten = z.output<typeof hauskostenSchema>;
 async function bereiteVor(tx: Tx, wohnobjektId: string, d: HauskostenDaten) {
   const objekt = await tx.wohnobjekt.findUnique({ where: { id: wohnobjektId }, select: { weg: true, status: true, wohnungen: { select: { id: true } } } });
   if (!objekt) throw new NichtGefundenFehler(OBJEKT_UNBEKANNT);
-  if (objekt.weg) throw new RegelFehler("Bei einer WEG ist die Hausgeldabrechnung je Wohnung die Grundlage; Hauskosten gibt es für Häuser ohne WEG.");
+  if (objekt.weg) throw new RegelFehler("Bei einer WEG ist die Hausgeldabrechnung je Einheit die Grundlage; Hauskosten gibt es für Häuser ohne WEG.");
   if (objekt.status !== "BESTAND") throw new RegelFehler("Kaufkandidaten haben keine Hauskosten.");
   const standard = kalenderjahr(d.jahr);
   const von = d.zeitraumVon ?? standard.von;

@@ -16,7 +16,7 @@ const inter = localFont({
 
 export const metadata: Metadata = {
   title: { default: "Immobilienverwaltung", template: "%s · Immobilienverwaltung" },
-  description: "Verwaltung eigener Wohnungen, Mietverhältnisse und Abrechnungen.",
+  description: "Verwaltung eigener Wohnobjekte, Einheiten, Mietverhältnisse und Abrechnungen.",
   // Installierbare App (Paket „App-Installation“): Manifest aus src/app/manifest.ts, Icon für iPhone/iPad aus apple-icon.png.
   appleWebApp: { capable: true, title: "Immobilien", statusBarStyle: "default" },
 };

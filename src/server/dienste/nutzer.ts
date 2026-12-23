@@ -9,6 +9,7 @@ import { istMieterKonto } from "@/server/anmeldung/abgleich";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { merkeHinweiseVor } from "@/server/erinnerungen/vormerken";
 import { adminEmails } from "@/server/umgebung";
 import { istDoppelt, pruefe } from "./gemeinsam";
 import { MELDUNG_ADMIN_EMAILS, pruefeAenderung, zaehleAdmins } from "./nutzer-regeln";
@@ -150,6 +151,7 @@ export async function ladeEin(akteur: Akteur, eingabe: unknown) {
       await sperreEinladungen(tx);
       const einladung = await tx.einladung.create({ data: { email: daten.email, rolle: daten.rolle } });
       await tx.user.updateMany({ where: nutzerMitEmail(daten.email), data: { rolle: daten.rolle } });
+      await merkeHinweiseVor(tx, daten.email);
       await auditEintrag(tx, akteur, "einladen", "Einladung", einladung.id, { email: daten.email, rolle: daten.rolle });
       if (zugang.eingeschraenkt || zugang.eigentuemerIds.length > 0 || zugang.freigaben.length > 0) {
         await schreibeZugang(tx, akteur, einladung, zugang);
@@ -189,6 +191,7 @@ export async function aendereRolle(akteur: Akteur, eingabe: unknown) {
       data: { rolle: daten.rolle, ...(daten.rolle === "ADMIN" ? { eingeschraenkt: false } : {}), version: { increment: 1 } },
     });
     await tx.user.updateMany({ where: nutzerMitEmail(daten.email), data: { rolle: daten.rolle } });
+    await merkeHinweiseVor(tx, daten.email);
     await auditEintrag(tx, akteur, "rolle-aendern", "Einladung", einladung.id, {
       email: daten.email,
       vorher: einladung.rolle,

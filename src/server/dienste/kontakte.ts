@@ -8,6 +8,7 @@ import {
   type KontaktOrt,
   type KontaktRolle,
 } from "@/lib/kontakt-rolle";
+import { ortGibtEsNicht } from "@/lib/dokument-ort";
 import { kontaktFreigabeErlaubt, MELDUNG_FREIGABE_KONTAKT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
@@ -65,9 +66,7 @@ export function leseKontaktOrt(eingabe: unknown): KontaktOrtAngabe {
 /** Prüft, dass der Ort existiert; wirft NichtGefundenFehler. */
 async function pruefeOrt(tx: Tx | typeof db, ort: KontaktOrtAngabe) {
   if (!(await ortExistiert(tx, ort.art, ort.id))) {
-    throw new NichtGefundenFehler(
-      ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Dieses Mietverhältnis gibt es nicht.",
-    );
+    throw new NichtGefundenFehler(ortGibtEsNicht(ort.art));
   }
 }
 
@@ -87,7 +86,7 @@ function pruefeRolle(rolle: KontaktRolle, ort: KontaktOrt) {
 export async function listeKontakte(akteur: Akteur, ort: KontaktOrtAngabe) {
   verlangeLesen(akteur);
   await pruefeOrt(db, ort);
-  await verlangeKontaktOrt(akteur, ort, "lesen", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Dieses Mietverhältnis gibt es nicht.");
+  await verlangeKontaktOrt(akteur, ort, "lesen", ortGibtEsNicht(ort.art));
   return sortiereKontakte(await db.kontakt.findMany({ where: ortFelder(ort) }));
 }
 
@@ -106,7 +105,7 @@ export async function legeKontaktAn(akteur: Akteur, eingabe: unknown) {
   const daten = pruefe(kontaktSchema, eingabe);
   pruefeRolle(daten.rolle, ort.art);
   pruefeFreigabe(daten.fuerMieter, ort.art);
-  await verlangeKontaktOrt(akteur, ort, "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Dieses Mietverhältnis gibt es nicht.");
+  await verlangeKontaktOrt(akteur, ort, "aendern", ortGibtEsNicht(ort.art));
   return db.$transaction(async (tx) => {
     await pruefeOrt(tx, ort);
     const k = await tx.kontakt.create({

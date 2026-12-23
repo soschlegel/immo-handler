@@ -34,8 +34,8 @@ export type { AufgabenFilter } from "./aufgaben-filter";
 
 const UNBEKANNT = "Diese Aufgabe gibt es nicht.";
 export const PRO_SEITE = 50;
-export const MELDUNG_MV_FREMD = "Dieses Mietverhältnis gehört nicht zu dieser Wohnung.";
-export const MELDUNG_MV_OBJEKT = "Ein Mietverhältnis lässt sich nur bei Aufgaben an einer Wohnung angeben.";
+export const MELDUNG_MV_FREMD = "Dieses Mietverhältnis gehört nicht zu dieser Einheit.";
+export const MELDUNG_MV_OBJEKT = "Ein Mietverhältnis lässt sich nur bei Aufgaben an einer Einheit angeben.";
 export const MELDUNG_KONTAKT_FREMD = "Zuständig kann nur ein Kontakt dieses Wohnobjekts sein.";
 export const MELDUNG_EMAIL_UNBEKANNT = "Diese E-Mail gibt es nicht.";
 

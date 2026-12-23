@@ -81,7 +81,7 @@ describe("Jahresmappe bauen", () => {
       ALLE,
     );
     const csv = mappenCsv(m, (id) => `Ordner/${id}.pdf`);
-    expect(csv.startsWith("\ufeffBelege 2025 – Lindenhof · WE 1\r\nFilter: Sicht Steuerlich · Alle Einträge · alle Arten\r\n")).toBe(true);
+    expect(csv.startsWith("\ufeffJahresmappe 2025 – Lindenhof · WE 1\r\nFilter: Sicht Steuerlich · Alle Einträge · alle Arten\r\n")).toBe(true);
     expect(csv).toContain("Einnahmen;850,00\r\n");
     expect(csv).toContain("10.01.2025;Ausgabe · Instandhaltung;Buchung b2;Lindenhof · WE 1;;238,50;ja;;;Ordner/r1.pdf;");
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`);

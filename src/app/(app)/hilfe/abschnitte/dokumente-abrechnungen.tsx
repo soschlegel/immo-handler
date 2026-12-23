@@ -20,7 +20,7 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Abrechnungen</strong> gibt es als <em>Hausgeld</em> (Jahresabrechnung der Hausverwaltung, eine je
-        Wohnung und Jahr) und als <em>Nebenkosten</em> (Abrechnung an den Mieter, eine je Mietverhältnis und Jahr).
+        Einheit und Jahr) und als <em>Nebenkosten</em> (Abrechnung an den Mieter, eine je Mietverhältnis und Jahr).
         Anlegen unter <strong>Abrechnungen</strong> (Reiter Alle, Nebenkosten, Hausgeld), im Reiter{" "}
         <strong>Geld</strong> der Einheit oder am Mietverhältnis (dort geführt mit{" "}
         <strong>Nebenkostenabrechnung erstellen</strong> bzw. <strong>weiter</strong>, wenn ein Entwurf besteht). Tragen Sie die Posten ein; bleiben Gesamtkosten, umlagefähiger Anteil, Vorauszahlungen

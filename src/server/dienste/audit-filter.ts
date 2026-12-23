@@ -116,7 +116,7 @@ const SCHLUESSEL_TEXTE: Record<string, string> = {
   warAktiv: "War aktiv",
   jobId: "Job",
   wohnobjektId: "Wohnobjekt",
-  wohnungId: "Wohnung",
+  wohnungId: "Einheit",
   mietverhaeltnisId: "Mietverhältnis",
   praefix: "Präfix",
   keyPraefix: "Key-Präfix",

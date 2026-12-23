@@ -3,7 +3,7 @@
 // umfasst seine Abrechnungen) und Bezeichnungen der Orte von Treffern. Rechte prüft der Dienst `suche`.
 
 import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
-import { ortPfad } from "@/lib/dokument-ort";
+import { ortGibtEsNicht, ortPfad } from "@/lib/dokument-ort";
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import { db } from "@/server/db";
 
@@ -35,9 +35,9 @@ export interface SuchSicht extends Bereich {
 }
 
 const UNBEKANNT: Record<SuchOrtArt, string> = {
-  wohnobjekt: "Dieses Wohnobjekt gibt es nicht.",
-  wohnung: "Diese Wohnung gibt es nicht.",
-  mietverhaeltnis: "Dieses Mietverhältnis gibt es nicht.",
+  wohnobjekt: ortGibtEsNicht("wohnobjekt"),
+  wohnung: ortGibtEsNicht("wohnung"),
+  mietverhaeltnis: ortGibtEsNicht("mietverhaeltnis"),
 };
 
 /** Ids im Bereich eines Orts. Unbekannter Ort → NichtGefundenFehler. */

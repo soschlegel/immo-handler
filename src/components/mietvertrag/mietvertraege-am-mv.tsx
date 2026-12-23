@@ -33,7 +33,7 @@ function Erstellen({ mietverhaeltnisId, primaer }: { mietverhaeltnisId: string; 
       vorspann={
         <div className="space-y-2 text-sm text-gedaempft">
           <p>
-            Ein neuer Entwurf wird mit Vermieter, Wohnung, Mietern, Miete, Vorauszahlung, Kaution und Beginn vorbelegt.
+            Ein neuer Entwurf wird mit Vermieter, Einheit, Mietern, Miete, Vorauszahlung, Kaution und Beginn vorbelegt.
             Alles Weitere wählen Sie im Formular; erzeugt wird ein PDF, das hier als Dokument abgelegt wird.
           </p>
           <p className="font-medium text-text">

@@ -20,7 +20,7 @@ export const Finanzen: HilfeAbschnitt = {
       </p>
       <p>
         Eine Buchung hat Art, Kategorie, Betrag (immer positiv), Datum und optional eine Beschreibung, das Mietverhältnis
-        (bei Mieteinnahmen) und einen <strong>Beleg</strong> aus den Dokumenten desselben Orts – bei einer Wohnung auch
+        (bei Mieteinnahmen) und einen <strong>Beleg</strong> aus den Dokumenten desselben Orts – bei einer Einheit auch
         aus den Dokumenten ihrer Mietverhältnisse und Abrechnungen. Welche Kategorien möglich sind, hängt von der Art ab
         (Miete nur als Einnahme, Instandhaltung nur als Ausgabe). Der Haken <strong>steuerrelevant</strong> ist
         vorbelegt: Nur die Tilgung zählt nicht, alles andere schon – auch die Nebenkosten-Vorauszahlungen der Mieter,
@@ -38,7 +38,7 @@ export const Finanzen: HilfeAbschnitt = {
         am Dateifeld und Ihre Eingaben bleiben stehen; scheitert die Buchung, bleibt auch kein Dokument zurück. Ausgaben
         ohne Beleg zeigt der Filter <strong>Beleg: ohne Beleg</strong> (nur Ausgaben) – dieselbe Regel wie die Lücken der{" "}
         <a href="#belege" className="text-akzent underline-offset-4 hover:underline">
-          Belege nach Jahr
+          Jahresmappe
         </a>
         ; an solchen Buchungen öffnet <strong>Beleg hinzufügen</strong> den Dialog direkt am Dateifeld. Fotos und Scans
         von unterwegs, die im <strong>Eingang</strong> liegen, buchen Sie dort mit <strong>Als Beleg buchen</strong>:
@@ -47,8 +47,8 @@ export const Finanzen: HilfeAbschnitt = {
       </p>
       <p>
         Der <strong>Steuer-Report</strong> fasst ein Jahr zusammen: steuerrelevante Einnahmen und Ausgaben nach
-        Kategorie, die Grundsteuer und den Überschuss – gesamt, je Wohnung und getrennt für Buchungen am Wohnobjekt
-        (sie werden nicht auf die Wohnungen verteilt). Die erfasste Grundsteuer zählt nur, wenn es für die Wohnung im
+        Kategorie, die Grundsteuer und den Überschuss – gesamt, je Einheit und getrennt für Buchungen am Wohnobjekt
+        (sie werden nicht auf die Einheiten verteilt). Die erfasste Grundsteuer zählt nur, wenn es für die Einheit im
         selben Jahr keine Buchung der Kategorie Grundsteuer gibt – so wird nichts doppelt gezählt. Darunter stehen die
         einzelnen Buchungen mit Beleg. Mit <strong>CSV herunterladen</strong> erhalten Sie den Report für Excel oder
         LibreOffice (Semikolon, deutsches Zahlenformat). Gliederung in Anlehnung an die Anlage V, Erhaltungsrücklage,
@@ -96,7 +96,7 @@ export const Finanzen: HilfeAbschnitt = {
         Lesen dürfen alle Personen der Verwaltung, anlegen und ändern Bearbeiter und Administratoren, löschen ebenfalls
         Bearbeiter und Administratoren über die Web-Oberfläche. Über API-Keys gibt es Darlehen, Grundsteuer und
         Buchungen zum Lesen und Schreiben, aber weder Löschen noch Steuer-Report. Mieter sehen nichts davon. Eine
-        Wohnung, ein Wohnobjekt oder ein Mietverhältnis mit Finanzdaten lässt sich erst löschen, wenn diese entfernt
+        Einheit, ein Wohnobjekt oder ein Mietverhältnis mit Finanzdaten lässt sich erst löschen, wenn diese entfernt
         sind.
       </p>
     </>

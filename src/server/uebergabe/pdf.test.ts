@@ -95,7 +95,7 @@ describe("Übergabeprotokoll als PDF", () => {
   it("ohne Zähler: Hinweis statt Tabelle", async () => {
     const a = ansicht({ zaehler: false });
     const { text } = await lesePdf(await uebergabeprotokollAlsPdf(a, bilder(a)));
-    expect(normal(text)).toContain("Keine Zähler in dieser Wohnung.");
+    expect(normal(text)).toContain("Keine Zähler in dieser Einheit.");
     expect(normal(text)).not.toContain("kWh");
   });
 

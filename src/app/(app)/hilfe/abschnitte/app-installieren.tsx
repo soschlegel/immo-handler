@@ -45,7 +45,7 @@ export const AppInstallieren: HilfeAbschnitt = {
       </p>
       <p>
         Im <strong>Eingang</strong> ordnen Sie jeden Eintrag mit <strong>Zuordnen</strong> einem Wohnobjekt, einer
-        Wohnung, einem Mietverhältnis oder einer Abrechnung zu (mit Titel, Kategorie, Datum und bei einer Abrechnung
+        Einheit, einem Mietverhältnis oder einer Abrechnung zu (mit Titel, Kategorie, Datum und bei einer Abrechnung
         der Rolle). Daraus wird ein gewöhnliches Dokument am gewählten Ort; der Eintrag verschwindet aus dem Eingang.
         Eine Rechnung oder Quittung buchen Sie mit <strong>Als Beleg buchen</strong> direkt: Ort und Buchungsangaben
         eintragen, dann entstehen Dokument und Buchung zusammen (siehe{" "}

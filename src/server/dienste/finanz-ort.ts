@@ -1,6 +1,7 @@
 // Ort von Darlehen und Buchungen: genau eines von Wohnobjekt oder Wohnung. Wird beim Anlegen gelesen
 // (Formular: `ort` = „wohnung:id“; REST/MCP: `wohnobjektId` oder `wohnungId`) und ist danach fest.
 
+import { ortGibtEsNicht } from "@/lib/dokument-ort";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
@@ -13,7 +14,7 @@ export interface FinanzOrt {
   id: string;
 }
 
-export const MELDUNG_FINANZ_ORT = "Bitte genau einen Ort angeben: Wohnobjekt oder Wohnung.";
+export const MELDUNG_FINANZ_ORT = "Bitte genau einen Ort angeben: Wohnobjekt oder Einheit.";
 
 function gueltigeId(wert: unknown): string | null {
   return typeof wert === "string" && /^[A-Za-z0-9_-]{1,50}$/.test(wert.trim()) ? wert.trim() : null;
@@ -47,7 +48,7 @@ export function finanzOrtVon(x: { wohnobjektId: string | null; wohnungId: string
 
 /** Meldung, wenn der Ort fehlt oder außerhalb des Bereichs liegt (404). */
 export function ortFehltMeldung(ort: FinanzOrt): string {
-  return ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Wohnung gibt es nicht.";
+  return ortGibtEsNicht(ort.art);
 }
 
 /** Arten von Orten bzw. Zielen, deren Existenz die Dienste vor dem Anlegen oder Umhängen prüfen. */

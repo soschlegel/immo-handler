@@ -35,11 +35,11 @@ describe.skipIf(!hatTestDatenbank)("Export der Jahresmappe (Datenbank)", () => {
       "Bescheide_und_Korrespondenz/2025-02-01_Grundsteuerbescheid.png",
     ]);
     const csv = dateien.get("Uebersicht.csv")!.toString("utf8");
-    expect(csv.startsWith("\ufeffBelege 2025 – Haus am See · WE 1")).toBe(true);
+    expect(csv.startsWith("\ufeffJahresmappe 2025 – Haus am See · WE 1")).toBe(true);
     expect(csv).toContain(";Heizung;Haus am See · WE 1;;238,50;ja;;;Rechnungen/2024-12-20_Rechnung_Heizung.pdf;");
     expect(csv).toContain("ohne Beleg");
     const uebersicht = await lesePdf(dateien.get("Uebersicht.pdf")!);
-    expect(uebersicht.text).toContain("Belege 2025 – Haus am See · WE 1");
+    expect(uebersicht.text).toContain("Jahresmappe 2025 – Haus am See · WE 1");
     expect(uebersicht.text).toContain("Grundsteuerbescheid");
   });
 

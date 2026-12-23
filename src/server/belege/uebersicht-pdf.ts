@@ -14,7 +14,7 @@ export async function uebersichtPdf(m: Jahresmappe, datei: (id: string) => strin
     titel: kopf.titel,
     kopfzeile: kopf.titel,
     fusszeile: `Stand ${formatiereDatum(heute(erstellt))} · Immobilienverwaltung`,
-    thema: "Belege nach Jahr",
+    thema: "Jahresmappe",
     erstelltAm: erstellt,
   });
   satz.titel(kopf.titel, kopf.filter);

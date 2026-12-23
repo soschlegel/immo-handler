@@ -151,7 +151,7 @@ export function AbschnittBetriebskosten() {
         optionen={[
           { wert: "IN_BETRIEBSKOSTEN", text: "in den Betriebskosten enthalten" },
           { wert: "GETRENNT", text: "getrennte Vorauszahlung" },
-          { wert: "MIETER_DIREKT", text: "Anlage in der Wohnung, Mieter zahlt direkt an den Versorger" },
+          { wert: "MIETER_DIREKT", text: "Anlage in der Einheit, Mieter zahlt direkt an den Versorger" },
         ]}
       />
       {b.heizung === "GETRENNT" && <Feld pfad="betriebskosten.heizBetrag" beschriftung="Vorauszahlung Heizung/Warmwasser monatlich" typ="betrag" pflicht />}

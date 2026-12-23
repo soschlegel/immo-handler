@@ -20,7 +20,7 @@ import { NichtGefundenFehler } from "@/server/access/fehler";
 import { belegBereiche, belegJahre, exportUmfang, ladeJahresmappe } from "@/server/dienste/belege";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 
-export const metadata: Metadata = { title: "Belege nach Jahr" };
+export const metadata: Metadata = { title: "Jahresmappe" };
 
 function bereichWert(b: MappenBereich): string {
   return b.art === "gesamt" ? "gesamt" : `${b.art}:${b.id}`;
@@ -70,8 +70,8 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
   return (
     <>
       <Seitenkopf
-        titel="Belege nach Jahr"
-        beschreibung="Jahresmappe je Einheit, Objekt oder gesamt: Buchungen, Rechnungen, Abrechnungen und Bescheide eines Jahres – für die Steuererklärung oder den Steuerberater."
+        titel="Jahresmappe"
+        beschreibung="Belege nach Jahr je Einheit, Objekt oder gesamt: Buchungen, Rechnungen, Abrechnungen und Bescheide eines Jahres – für die Steuererklärung oder den Steuerberater."
       />
       <SichtUmschalter sicht={wahl.sicht} link={sichtLink} />
       <form method="get" action="/belege" className={`mb-5 grid grid-cols-2 gap-3 sm:items-end ${eigentuemer.length > 0 ? "sm:grid-cols-[8rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]" : "sm:grid-cols-[8rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"}`}>

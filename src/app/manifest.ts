@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Immobilienverwaltung",
     short_name: "Immobilien",
-    description: "Verwaltung eigener Wohnungen, Mietverhältnisse und Abrechnungen.",
+    description: "Verwaltung eigener Wohnobjekte, Einheiten, Mietverhältnisse und Abrechnungen.",
     lang: "de",
     dir: "ltr",
     start_url: "/",

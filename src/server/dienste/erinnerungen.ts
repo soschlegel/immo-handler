@@ -6,6 +6,7 @@
 // AuditLog: Einstellungen ja; Lesestand („gelesen“, „alle gelesen“) und „Jetzt prüfen“ nicht – sie ändern keine
 // Fachdaten, nur den persönlichen Stand der Hinweise (Agent).
 
+import { cache } from "react";
 import { z } from "zod";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { ANLASS_SCHALTER, EREIGNISSE, istEreignis } from "@/lib/erinnerungen/anlaesse";
@@ -19,6 +20,7 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { gleicheAb } from "@/server/erinnerungen/abgleich";
 import { beschreibe } from "@/server/erinnerungen/anzeige";
+import { fuehreErinnerungslaufAus } from "@/server/erinnerungen/lauf";
 import { pruefe } from "./gemeinsam";
 
 export const MELDUNG_NUR_WEB = "Erinnerungen ändert jede Person selbst in der Web-Oberfläche.";
@@ -148,17 +150,36 @@ export async function aktualisiereMeineErinnerungen(akteur: Akteur): Promise<{ n
 }
 
 /**
- * Paket „einstieg2“: „Was steht an“ beim ersten Aufruf. Hatte die Person noch nie einen Hinweis (auch keinen gelesenen
- * oder erledigten), gleicht die Seite ihre Hinweise einmal sofort ab – dieselbe Funktion wie „Jetzt prüfen“, ohne
- * Mitteilung ans Gerät (die sendet wie immer erst der Lauf im Worker). Sonst geschieht nichts. Liefert, ob abgeglichen
- * wurde. Nur die eigene Web-Sitzung (wie „Jetzt prüfen“).
+ * Paket „nachzug“ (löst „einstieg2“ ab): Ist der Merker „Hinweise neu bestimmen“ gesetzt (neues Konto, neue oder
+ * geänderte Zuordnung, `src/server/erinnerungen/vormerken.ts`), bestimmt „Was steht an“ bzw. die Glocke die Hinweise
+ * der Person einmal mit dem Lauf des Workers für diese Person – ohne Mitteilung ans Gerät (die sendet wie immer erst der
+ * Lauf im Worker) – und löscht den Merker. Ohne Merker geschieht nichts (keine Abfrage, wenn der Merker aus der Sitzung
+ * bekannt ist). Liefert, ob bestimmt wurde. Nur die eigene Web-Sitzung (wie „Jetzt prüfen“).
+ *
+ * Wer den Merker löscht, bestimmt: So rechnen Layout und Seite derselben Anfrage, zwei Tabs oder ein Doppelklick nicht
+ * doppelt. Ein Merker, der nach dem Lesen neu gesetzt wurde (jüngerer Zeitpunkt), bleibt für den nächsten Aufruf
+ * stehen. Scheitert der Lauf, kommt der Merker zurück. Je Anfrage einmal (`cache`: Glocke und Seite teilen das Ergebnis).
  */
-export async function aktualisiereMeineErinnerungenErstmals(akteur: Akteur): Promise<boolean> {
+async function bestimmeVorgemerkte(akteur: Akteur): Promise<boolean> {
   verlangeEigeneSitzung(akteur);
-  if (await db.erinnerung.findFirst({ where: { nutzerId: akteur.nutzer.id }, select: { id: true } })) return false;
-  await aktualisiereMeineErinnerungen(akteur);
+  const nutzerId = akteur.nutzer.id;
+  const seit =
+    akteur.nutzer.hinweiseVorgemerktAm !== undefined
+      ? akteur.nutzer.hinweiseVorgemerktAm
+      : ((await db.user.findUnique({ where: { id: nutzerId }, select: { hinweiseVorgemerktAm: true } }))?.hinweiseVorgemerktAm ?? null);
+  if (!seit) return false;
+  const { count } = await db.user.updateMany({ where: { id: nutzerId, hinweiseVorgemerktAm: { lte: seit } }, data: { hinweiseVorgemerktAm: null } });
+  if (count === 0) return false;
+  try {
+    await fuehreErinnerungslaufAus({ nurNutzerId: nutzerId, ohneVersand: true });
+  } catch (fehler) {
+    await db.user.updateMany({ where: { id: nutzerId, hinweiseVorgemerktAm: null }, data: { hinweiseVorgemerktAm: seit } });
+    throw fehler;
+  }
   return true;
 }
+
+export const aktualisiereMeineErinnerungenVorgemerkt = cache(bestimmeVorgemerkte);
 
 export async function holeErinnerungsEinstellungen(akteur: Akteur): Promise<ErinnerungsEinstellungen> {
   verlangeLesen(akteur);

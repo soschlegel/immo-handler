@@ -24,8 +24,8 @@ export type { BuchungFilter } from "./buchung-filter";
 export const MELDUNG_BUCHUNG_UNBEKANNT = "Diese Buchung gibt es nicht.";
 const UNBEKANNT = MELDUNG_BUCHUNG_UNBEKANNT;
 export const PRO_SEITE = 50;
-export const MELDUNG_MV_FREMD = "Dieses Mietverhältnis gehört nicht zu dieser Wohnung.";
-export const MELDUNG_MV_OBJEKT = "Ein Mietverhältnis lässt sich nur bei Buchungen an einer Wohnung angeben.";
+export const MELDUNG_MV_FREMD = "Dieses Mietverhältnis gehört nicht zu dieser Einheit.";
+export const MELDUNG_MV_OBJEKT = "Ein Mietverhältnis lässt sich nur bei Buchungen an einer Einheit angeben.";
 export const MELDUNG_BELEG_FREMD = "Dieser Beleg gehört nicht zu diesem Ort.";
 export const MELDUNG_35A_OBJEKT =
   "Ein Kennzeichen nach § 35a geht am Wohnobjekt nur, wenn es genau eine Einheit hat. Bitte an der Einheit buchen.";

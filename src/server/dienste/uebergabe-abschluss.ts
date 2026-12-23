@@ -83,7 +83,7 @@ export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersi
           where: { id: a.zaehlerId, wohnungId: p.mietverhaeltnis.wohnungId },
           include: { staende: { select: { datum: true, stand: true } } },
         });
-        if (!z) throw new RegelFehler("Ein erfasster Zähler gehört nicht (mehr) zu dieser Wohnung. Bitte den Schritt „Zähler“ prüfen.");
+        if (!z) throw new RegelFehler("Ein erfasster Zähler gehört nicht (mehr) zu dieser Einheit. Bitte den Schritt „Zähler“ prüfen.");
         const name = `${ZAEHLER_ART_BEZEICHNUNG[z.art as ZaehlerArt]} ${z.nummer}`;
         if (!a.notiz && brauchtNotiz(z.staende, p.datum, a.stand)) throw new RegelFehler(`${name}: ${MELDUNG_NIEDRIGER}`);
         if (z.staende.some((s) => s.datum.getTime() === p.datum.getTime())) {

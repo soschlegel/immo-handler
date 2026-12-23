@@ -440,7 +440,7 @@ test("Belege nach Jahr: Mappe des Hauses öffnen, Jahr wählen, Summe sehen, Sic
   await alsAdmin(page);
   await page.goto("/wohnungen?belegung=selbst&art=HAUS");
   await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
-  await page.getByRole("link", { name: "Belege nach Jahr" }).click();
+  await page.locator('a[href^="/belege?wohnung="]').filter({ hasText: "Jahresmappe" }).click();
   await expect(page).toHaveURL(/\/belege\?wohnung=/);
   await page.getByLabel("Jahr").selectOption("2025");
   await page.getByRole("button", { name: "Anzeigen" }).click();
@@ -2131,4 +2131,50 @@ test("Kontoabgleich: gemeinsame Lastschrift kommt mit Vorschlag, aufteilen, zur�
   await expect(page.getByRole("main")).toContainText(new RegExp(`${euro(viertelB)}\\s€`));
   await page.goto("/kontoabgleich?reiter=zuordnungen");
   await expect(page.locator("[data-aufteilung]").filter({ hasText: wa })).toHaveCount(0);
+});
+
+// Paket „nachzug“: Ordnet ein Administrator einer Person ein Objekt zu, sieht sie den Hinweis dazu beim nächsten Aufruf
+// von „Was steht an“ – ohne Lauf des Workers (`erinnerungslauf()` wird hier bewusst nicht aufgerufen).
+test("Admin ordnet einer Person ein Objekt zu → sie sieht sofort ihren Hinweis unter „Was steht an“", async ({ page, browser, baseURL }) => {
+  const titel = `Nachzug-Aufgabe ${lauf}`;
+  const gestern = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const email = `nachzug-${lauf}@example.com`;
+  await alsAdmin(page);
+  await page.goto(`${wohnungPfad}?reiter=ueberblick`);
+  await page.getByRole("button", { name: "Aufgabe anlegen" }).first().click();
+  const aufgabe = page.getByRole("dialog", { name: "Aufgabe anlegen" });
+  await feld(aufgabe, "Titel").fill(titel);
+  await feld(aufgabe, "Fällig am").fill(gestern);
+  await aufgabe.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(aufgabe).toBeHidden();
+
+  // eingeladen ohne Zuordnung: erste Anmeldung, nichts zu sehen
+  await page.goto("/einstellungen/zugang");
+  await page.getByRole("button", { name: "Person einladen" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Person einladen" });
+  await feld(dialog, "E-Mail-Adresse").fill(email);
+  await feld(dialog, "Rolle").selectOption({ label: "Betrachter" });
+  await feld(dialog, "Zugriff").selectOption({ value: "ja" });
+  await dialog.getByRole("button", { name: "Freischalten", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const kontext = await browser.newContext({ baseURL });
+  const person = await kontext.newPage();
+  await person.goto("/anmelden");
+  await person.getByLabel("Test-Adresse").fill(email);
+  await person.getByRole("button", { name: "Als Testperson anmelden" }).click();
+  await expect(person).toHaveURL((u) => u.pathname === "/");
+  await person.goto("/was-steht-an");
+  await expect(person.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
+  await expect(person.getByText(titel)).toHaveCount(0);
+
+  // Admin gibt das Objekt frei → beim nächsten Aufruf ist der Hinweis da
+  await page.getByRole("row").filter({ hasText: email }).getByRole("link", { name: "Zugriff" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: email })).toBeVisible();
+  await page.getByLabel(`Freigabe ${objektName}`).selectOption("LESEN");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await person.goto("/was-steht-an");
+  await expect(person.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel })).toBeVisible();
+  await expect(person.locator('a[href="/was-steht-an"] [data-zaehler]').first()).toBeVisible();
+  await kontext.close();
 });
