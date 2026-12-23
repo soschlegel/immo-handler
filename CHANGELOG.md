@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (kaution)
+## 0.2.57 – 23.12.2026
 
 - **Kaution** am Mietverhältnis (neuer Bereich): Art (Sparbuch/Kautionskonto, Bürgschaft, bar/sonstige) mit Bank und Konto, Bewegungen (Einzahlung des Mieters, Zinsgutschrift, Einbehalt mit Grund und Text, Rückzahlung) und der gerechnete Stand (eingegangen, Zinsen, einbehalten, zurückgezahlt, Guthaben, offen gegenüber dem vereinbarten Betrag). Die drei Raten nach § 551 Abs. 2 BGB mit Fälligkeit (Regel des Mietkontos), Hinweis „nicht vollständig eingegangen“ nach der Schonfrist, Hinweise bei mehr als drei Kaltmieten (§ 551 Abs. 1) und bei erreichter Schwelle des § 569 Abs. 2a BGB – nur Hinweise. Kautionsbewegungen sind keine Buchungen und zählen weder im Mietkonto noch im Steuer-Report.
 - **Kaution abrechnen** (geführter Weg am Mietverhältnis mit Ende): Zinsen, Einbehalte – vorgeschlagen aus offener Miete und offenen Nachzahlungen laut Mietkonto, Mängel des Auszugsprotokolls als Erinnerung ohne Betrag, vorläufiger Einbehalt für die ausstehende Nebenkostenabrechnung –, Bankverbindung des Mieters (nur fürs Schreiben, nicht gespeichert), Rückzahlung. Auf Rückfrage entsteht die passende Einnahme am Mietverhältnis (Miete bzw. Nebenkosten-Abrechnung gleichen das Mietkonto aus; Schäden als „Sonstige“, steuerrelevant – bitte prüfen). Schreiben **Abrechnung der Mietkaution** als PDF (eigener Mustertext 1.0) als Dokument am Mietverhältnis, nicht für Mieter freigegeben. Status offen / abgerechnet / zurückgezahlt.
