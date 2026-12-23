@@ -141,7 +141,7 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
   for (const a of hausgeld) Object.assign(angabe(a.wohnungId), { abrechnungId: a.id, zufuehrungCent: a.ruecklageZufuehrungCent, entnahmeCent: a.ruecklageEntnahmeCent });
   for (const p of plaene) Object.assign(angabe(p.wohnungId), { planId: p.id, planCent: p.zufuehrungCent, planVersion: p.version });
   // Paket „konto“: Rücklagenanteile aus den Hausgeld-Zahlungen laut Kontoauszug (vorläufig, nach dem Wirtschaftsplan)
-  for (const [wohnungId, cent] of await ruecklageAusKontoauszug(wohnungen.map((w) => w.id), jahr)) angabe(wohnungId).kontoauszugCent = cent;
+  for (const [wohnungId, k] of await ruecklageAusKontoauszug(wohnungen.map((w) => w.id), jahr)) Object.assign(angabe(wohnungId), { kontoauszugCent: k.cent, kontoauszugZahlungen: k.zahlungen });
   return berechneSteuerReport({
     jahr,
     buchungen: buchungen.map(({ dokument, ...b }) => ({ ...b, beleg: dokument })),

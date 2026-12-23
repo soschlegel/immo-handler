@@ -65,6 +65,8 @@ export interface ZusatzEingabe {
   hausgeld: readonly HausgeldAngabe[];
   /** Regel 2: Hausgeld je Einheit (voll, steuerrelevant, Ausgaben minus Erstattungen) */
   hausgeldVoll: ReadonlyMap<string, number>;
+  /** Paket „konto2“: Zahl der steuerrelevanten Hausgeld-Ausgaben je Einheit (Rücklage laut Kontoauszug vollständig?) */
+  hausgeldZahlungen?: ReadonlyMap<string, number>;
   /** Regel 3: steuerrelevante Instandhaltungen mit Verteilung aus den Vorjahren */
   fruehereVerteilt: readonly VerteilteBuchung[];
   anteilig: Anteilig;
@@ -118,7 +120,7 @@ export function zusatzZeilen(e: ZusatzEingabe): ZusatzErgebnis {
   for (const wohnungId of new Set([...e.hausgeldVoll.keys(), ...angaben.keys()])) {
     const hausgeld = e.hausgeldVoll.get(wohnungId) ?? 0;
     const a = angaben.get(wohnungId);
-    const r = ruecklageFuer(hausgeld, a);
+    const r = ruecklageFuer(hausgeld, a, e.hausgeldZahlungen?.get(wohnungId) ?? undefined);
     ruecklage.set(wohnungId, r);
     const ort = { wohnungId, wohnobjektId: null };
     if ((r.quelle === "abrechnung" || r.quelle === "plan" || r.quelle === "kontoauszug") && r.abzugCent !== 0) {
@@ -131,7 +133,9 @@ export function zusatzZeilen(e: ZusatzEingabe): ZusatzErgebnis {
         text: plan
           ? "abzüglich Zuführung zur Erhaltungsrücklage (vorläufig laut Wirtschaftsplan)"
           : konto
-            ? "abzüglich Zuführung zur Erhaltungsrücklage (vorläufig aus den Hausgeld-Zahlungen laut Kontoauszug)"
+            ? r.unvollstaendig
+              ? `abzüglich Zuführung zur Erhaltungsrücklage (vorläufig laut Kontoauszug, unvollständig: ${r.unvollstaendig.mit} von ${r.unvollstaendig.von} Zahlungen)`
+              : "abzüglich Zuführung zur Erhaltungsrücklage (vorläufig aus den Hausgeld-Zahlungen laut Kontoauszug)"
             : "abzüglich Zuführung zur Erhaltungsrücklage",
         vollCent: -r.abzugCent,
         soGerechnet: `Hausgeld ${euroText(hausgeld)} − Zuführung ${euroText(r.abzugCent)} ${plan ? "laut Wirtschaftsplan" : konto ? "aus den Hausgeld-Zahlungen laut Kontoauszug" : "laut Hausgeld-Abrechnung"} = ${euroText(hausgeld - r.abzugCent)} (BFH, Urteil vom 14.01.2025, IX R 19/24)`,

@@ -15,6 +15,10 @@
 //    „kontoauszug“, ebenfalls vorläufig; ein von Hand eingetragener Wirtschaftsplan-Wert hat Vorrang). Fehlt alles,
 //    rechnet der Report **nicht** mit 0: Quelle „unbekannt“, das Hausgeld steht vorläufig voll als Ausgabe, der Report
 //    zeigt einen deutlichen Hinweis. Beispiel Kontoauszug: zwölf Zahlungen mit „Ruecklage 203,44“ → 2.441,28 €.
+//    Paket „konto2“: Die Quelle „kontoauszug“ ist nur vollständig, wenn jede steuerrelevante Hausgeld-Zahlung des
+//    Jahres (Ausgabe) einen Rücklagenanteil aus dem Kontoauszug trägt. Sonst wird der bekannte Teil trotzdem
+//    abgezogen, das Ergebnis aber als „unvollständig“ gekennzeichnet (Hinweis unter „Bitte prüfen“). Beispiel: 13
+//    Hausgeld-Zahlungen, nur eine eingelesen (Anteil 70,00 €) → Abzug 70,00 €, unvollständig 1 von 13.
 //    Beispiel: Hausgeld 12 × 310,00 € = 3.720,00 €, Zuführung laut Abrechnung 780,00 € → Hausgeld ohne Rücklage
 //    2.940,00 €.
 // 3. Aus der Rücklage bezahlte Erhaltungsmaßnahmen (Anteil der Einheit laut Abrechnung dieses Jahres) werden im Jahr
@@ -35,6 +39,8 @@ export interface HausgeldAngabe {
   planVersion?: number | null;
   /** Paket „konto“: Summe der Rücklagenanteile aus den Hausgeld-Zahlungen laut Kontoauszug im Jahr (null = keine) */
   kontoauszugCent?: number | null;
+  /** Paket „konto2“: Zahl der Hausgeld-Zahlungen mit Rücklagenanteil laut Kontoauszug */
+  kontoauszugZahlungen?: number | null;
 }
 
 export type RuecklageQuelle = "abrechnung" | "plan" | "kontoauszug" | "unbekannt" | "ohne";
@@ -52,10 +58,15 @@ export interface RuecklageErgebnis {
   entnahmeCent: number | null;
   /** Regel 4 */
   hoeherAlsHausgeld: boolean;
+  /** Paket „konto2“: Quelle „kontoauszug“, aber nicht für jede Hausgeld-Zahlung ein Anteil bekannt */
+  unvollstaendig?: { mit: number; von: number } | null;
 }
 
-/** Regeln 1–4. `hausgeldCent`: Ausgaben minus Erstattungen der Kategorie Hausgeld (voll, steuerrelevant). */
-export function ruecklageFuer(hausgeldCent: number, a: HausgeldAngabe | undefined): RuecklageErgebnis {
+/**
+ * Regeln 1–4. `hausgeldCent`: Ausgaben minus Erstattungen der Kategorie Hausgeld (voll, steuerrelevant);
+ * `hausgeldZahlungen`: Zahl der steuerrelevanten Hausgeld-Ausgaben des Jahres (für „unvollständig“, Paket „konto2“).
+ */
+export function ruecklageFuer(hausgeldCent: number, a: HausgeldAngabe | undefined, hausgeldZahlungen?: number): RuecklageErgebnis {
   const entnahmeCent = a?.entnahmeCent ?? null;
   if (hausgeldCent <= 0) return { quelle: "ohne", abzugCent: 0, entnahmeCent, hoeherAlsHausgeld: false };
   if (a && a.zufuehrungCent !== null) {
@@ -65,7 +76,9 @@ export function ruecklageFuer(hausgeldCent: number, a: HausgeldAngabe | undefine
     return { quelle: "plan", abzugCent: a.planCent, entnahmeCent, hoeherAlsHausgeld: a.planCent > hausgeldCent };
   }
   if (a && a.kontoauszugCent !== null && a.kontoauszugCent !== undefined) {
-    return { quelle: "kontoauszug", abzugCent: a.kontoauszugCent, entnahmeCent, hoeherAlsHausgeld: a.kontoauszugCent > hausgeldCent };
+    const mit = a.kontoauszugZahlungen ?? 0;
+    const unvollstaendig = hausgeldZahlungen !== undefined && mit < hausgeldZahlungen ? { mit, von: hausgeldZahlungen } : null;
+    return { quelle: "kontoauszug", abzugCent: a.kontoauszugCent, entnahmeCent, hoeherAlsHausgeld: a.kontoauszugCent > hausgeldCent, unvollstaendig };
   }
   return { quelle: "unbekannt", abzugCent: 0, entnahmeCent, hoeherAlsHausgeld: false };
 }
