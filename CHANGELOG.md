@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (navigation)
+## 0.2.63 – 23.12.2026
 
 ### Geändert
 
