@@ -1,13 +1,16 @@
 // Reiter „Vermietung“ (bis 0.2.47 „Mietverhältnisse und Nutzung“) der Einheit: Zeitstrahl mit Mietverhältnissen und Selbstnutzungen.
 
 import { KeyRound } from "lucide-react";
+import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
 import { MIETVERHAELTNIS_FELDER, SELBSTNUTZUNG_FELDER } from "@/components/stammdaten/felder";
 import { selbstnutzungWerte } from "@/components/stammdaten/werte";
 import { Zeitstrahl, zeitraumText } from "@/components/stammdaten/zeitstrahl";
+import { UebergabenAmMietverhaeltnis } from "@/components/uebergabe/uebergaben-am-mietverhaeltnis";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { darfUnterangabeLoeschen } from "@/server/access/regeln";
+import { aktuelles } from "@/lib/zeitraum";
+import { darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
 import { legeMietverhaeltnisAnAktion } from "../../mietverhaeltnisse/aktionen";
 import { aendereSelbstnutzungAktion, legeSelbstnutzungAnAktion, loescheSelbstnutzungAktion } from "../aktionen";
 import { wasText, type Einheit, type ReiterAngaben } from "./einheit";
@@ -111,6 +114,28 @@ export function ReiterNutzung({ akteur, w, rechte, heute }: ReiterAngaben) {
           />
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * Abschnitt „Übergaben“ im Reiter „Vermietung“ (Paket „navigation“): Protokolle des laufenden Mietverhältnisses, sonst
+ * des nächsten bzw. zuletzt beendeten; die übrigen am jeweiligen Mietverhältnis.
+ */
+export async function UebergabenDerEinheit({ akteur, w, heute }: { akteur: Akteur; w: Einheit; heute: Date }) {
+  const liste = w.mietverhaeltnisse;
+  const mv = aktuelles(liste, heute) ?? [...liste].reverse().find((m) => m.beginn.getTime() > heute.getTime()) ?? liste[0];
+  if (!mv) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-gedaempft">
+        Mietverhältnis{" "}
+        <Link href={`/mietverhaeltnisse/${mv.id}`} className="font-medium text-akzent underline-offset-4 hover:underline">
+          {mv.mieter.map((m) => m.name).join(", ") || "ohne Mieter"} ({zeitraumText(mv.beginn, mv.ende)})
+        </Link>
+        {liste.length > 1 && " · Übergaben früherer Mietverhältnisse stehen am jeweiligen Mietverhältnis."}
+      </p>
+      <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} />
     </div>
   );
 }

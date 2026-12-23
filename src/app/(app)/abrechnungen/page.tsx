@@ -105,9 +105,9 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
         aktionen={anlegen}
       />
       <KandidatenUmschalter pfad="/abrechnungen" suche={sp as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
-      <FristenKarte fristen={fristen} schreiben={schreiben} className="mb-6" />
+      {art !== "HAUSGELD" && <FristenKarte fristen={fristen} schreiben={schreiben} className="mb-6" />}
+      {/* Paket „navigation“: Die Art (Alle | Nebenkosten | Hausgeld) wählt die Reiterleiste über der Seite (`?art=`). */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
-        <Filter titel="Art" name="art" optionen={ART_OPTIONEN} aktiv={art} andere={status ? { status } : {}} />
         <Filter titel="Status" name="status" optionen={STATUS_OPTIONEN} aktiv={status} andere={art ? { art } : {}} />
       </div>
       {abrechnungen.length === 0 && gefiltert ? (
@@ -118,7 +118,7 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
           voraussetzung="einheit"
           icon={Receipt}
           titel="Noch keine Abrechnung"
-          text="Hierhin gehören das Hausgeld von der Hausverwaltung und die Nebenkostenabrechnungen an die Mieter, nach Jahr. Sie entstehen hier oder an der Einheit im Reiter Abrechnungen."
+          text="Hierhin gehören das Hausgeld von der Hausverwaltung und die Nebenkostenabrechnungen an die Mieter, nach Jahr. Sie entstehen hier oder an der Einheit im Reiter Geld."
           aktion={anlegen}
         />
       ) : (

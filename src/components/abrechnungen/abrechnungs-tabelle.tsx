@@ -3,6 +3,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { formatiereEuro } from "@/lib/geld";
 import { abrechnungTitel, STATUS } from "./felder";
+import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 export interface AbrechnungsZeile {
   id: string;
@@ -22,7 +23,7 @@ export function AbrechnungsTabelle({ abrechnungen, mitWohnung = false }: { abrec
       <TabellenKopf>
         <tr>
           <KopfZelle>Abrechnung</KopfZelle>
-          {mitWohnung && <KopfZelle className="hidden md:table-cell">Wohnung</KopfZelle>}
+          {mitWohnung && <KopfZelle className="hidden md:table-cell">Einheit</KopfZelle>}
           <KopfZelle className="hidden sm:table-cell">Status</KopfZelle>
           <KopfZelle rechts className="hidden lg:table-cell">
             Gesamt
@@ -52,7 +53,7 @@ export function AbrechnungsTabelle({ abrechnungen, mitWohnung = false }: { abrec
               </Zelle>
               {mitWohnung && (
                 <Zelle className="hidden text-gedaempft md:table-cell">
-                  <Link href={`/wohnungen/${a.wohnung.id}?reiter=abrechnungen`} className="underline-offset-4 hover:underline">
+                  <Link href={einheitAbschnittHref(a.wohnung.id, "abrechnungen")} className="underline-offset-4 hover:underline">
                     {a.wohnung.wohnobjekt.name} · {a.wohnung.bezeichnung}
                   </Link>
                 </Zelle>

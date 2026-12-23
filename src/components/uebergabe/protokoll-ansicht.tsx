@@ -67,7 +67,7 @@ export function ProtokollAnsicht({
         </div>
         <dl className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
           <div>
-            <dt className="text-xs font-medium text-gedaempft">Wohnung</dt>
+            <dt className="text-xs font-medium text-gedaempft">Einheit</dt>
             <dd>
               {a.objekt.name} · {a.wohnung.bezeichnung}
               {a.wohnung.lage ? ` (${a.wohnung.lage})` : ""}
@@ -92,7 +92,7 @@ export function ProtokollAnsicht({
 
       <Abschnitt titel="Zählerstände" className="break-inside-avoid">
         {a.zaehler.length === 0 ? (
-          <p className="text-gedaempft">{a.keineZaehler ? "Keine Zähler in dieser Wohnung." : "Keine Zählerstände erfasst."}</p>
+          <p className="text-gedaempft">{a.keineZaehler ? "Keine Zähler in dieser Einheit." : "Keine Zählerstände erfasst."}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">

@@ -17,7 +17,7 @@ export const ORT_FELD: Record<OrtArt, "wohnobjektId" | "wohnungId" | "mietverhae
 
 export const ORT_BEZEICHNUNG: Record<OrtArt, string> = {
   wohnobjekt: "Wohnobjekt",
-  wohnung: "Wohnung",
+  wohnung: "Einheit",
   mietverhaeltnis: "Mietverhältnis",
   abrechnung: "Abrechnung",
 };

@@ -13,6 +13,7 @@ import {
   loescheAbrechnung,
   setzeAbrechnungsStatus,
 } from "@/server/dienste/abrechnungen";
+import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 /** Legt eine Abrechnung für die Wohnung `wohnungId` an (verstecktes Feld oder Auswahl). */
 export async function legeAbrechnungAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
@@ -56,5 +57,5 @@ export async function uebernimmGrundsteuerAktion(_: AktionsErgebnis, daten: Form
 export async function loescheAbrechnungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => loescheAbrechnung(akteur, text(daten, "id")));
   if (!a.ok) return a.ergebnis;
-  redirect(`/wohnungen/${a.wert.wohnungId}?reiter=abrechnungen`);
+  redirect(einheitAbschnittHref(a.wert.wohnungId, "abrechnungen"));
 }

@@ -88,7 +88,7 @@ export default async function HausverwaltungSeite({ params }: PageProps<"/hausve
                       </span>
                     </span>
                     <span className="shrink-0 text-gedaempft">
-                      {w._count.wohnungen} {w._count.wohnungen === 1 ? "Wohnung" : "Wohnungen"}
+                      {w._count.wohnungen} {w._count.wohnungen === 1 ? "Einheit" : "Einheiten"}
                     </span>
                   </Link>
                 </li>

@@ -11,7 +11,7 @@ export const ZaehlerUebergabe: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Im Reiter <strong>Zähler</strong> einer Wohnung legen Sie Strom-, Gas-, Wasser- und Wärmezähler sowie
+        Im Reiter <strong>Zähler &amp; Dokumente</strong> einer Einheit legen Sie Strom-, Gas-, Wasser- und Wärmezähler sowie
         Heizkostenverteiler mit Zählernummer an; die Einheit (kWh, m³, Einheiten) ist je Art vorgegeben und änderbar.
         Zähler fürs ganze Haus (z. B. Treppenhauslicht) stehen als <strong>Allgemeinzähler</strong> auf der Seite des
         Wohnobjekts. Mit <strong>Stand erfassen</strong> tragen Sie Ablesungen mit Datum ein; die Liste zeigt die Stände

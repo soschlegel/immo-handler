@@ -11,7 +11,7 @@ export const SteuerReport: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Der Steuer-Report unter <strong>Finanzen › Steuer-Report</strong> ist eine <strong>Zusammenstellung für die
+        Der Steuer-Report unter <strong>Steuer › Steuer-Report</strong> ist eine <strong>Zusammenstellung für die
         Steuererklärung – ein Überschlag, keine Steuerberatung</strong>. Er rechnet nach Zu- und Abfluss aus Ihren
         Buchungen (Jahr der Zahlung), zieht selbst genutzte Zeiträume taggenau heraus und rechnet je Eigentümer nach
         Anteilen. Seit dieser Version gliedert er <strong>in Anlehnung an die Anlage V</strong> – bewusst ohne
@@ -34,7 +34,7 @@ export const SteuerReport: HilfeAbschnitt = {
         eintragen – sie gilt vorläufig, bis die Abrechnung vorliegt.
       </p>
       <p>
-        <strong>Abschreibung (AfA):</strong> Im Reiter <strong>Finanzen</strong> einer Einheit (oder am Objekt) legen Sie
+        <strong>Abschreibung (AfA):</strong> Im Reiter <strong>Geld</strong> einer Einheit (oder am Objekt) legen Sie
         eine Abschreibungsreihe an: Bemessungsgrundlage (Gebäudeanteil der Anschaffungskosten samt Nebenkosten, ohne
         Boden), Satz und Beginn, optional ein Ende (Ende der Vermietung oder Verkauf). Der Satz ist aus dem Baujahr
         vorbelegt (§ 7 Abs. 4 EStG: 3 % ab Fertigstellung 2023, 2 % für 1925 bis 2022, 2,5 % davor) und überschreibbar.

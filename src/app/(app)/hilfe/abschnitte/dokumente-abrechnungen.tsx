@@ -11,8 +11,8 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        <strong>Dokumente</strong> laden Sie dort hoch, wo sie hingehören: am Wohnobjekt, an der Wohnung (Reiter{" "}
-        <strong>Dokumente</strong>), am Mietverhältnis oder an einer Abrechnung. Erlaubt sind PDF, JPEG, PNG, WebP,
+        <strong>Dokumente</strong> laden Sie dort hoch, wo sie hingehören: am Wohnobjekt, an der Einheit (Reiter{" "}
+        <strong>Zähler &amp; Dokumente</strong>), am Mietverhältnis oder an einer Abrechnung. Erlaubt sind PDF, JPEG, PNG, WebP,
         TIFF (auch mehrseitig, vom Scanner) und Textdateien bis 25 MB. TIFF zeigen Browser nicht an: Die Seite des
         Dokuments zeigt dafür eine Vorschau der ersten Seite, die Datei selbst gibt es zum Herunterladen. Auf der Seite eines Dokuments können Sie es ansehen, herunterladen, umbenennen
         und über <strong>Bearbeiten → Gehört zu</strong> an einen anderen Ort hängen. Den Text von PDFs liest das
@@ -21,8 +21,9 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
       <p>
         <strong>Abrechnungen</strong> gibt es als <em>Hausgeld</em> (Jahresabrechnung der Hausverwaltung, eine je
         Wohnung und Jahr) und als <em>Nebenkosten</em> (Abrechnung an den Mieter, eine je Mietverhältnis und Jahr).
-        Anlegen unter <strong>Abrechnungen</strong>, im Reiter <strong>Abrechnungen</strong> der Wohnung oder am
-        Mietverhältnis. Tragen Sie die Posten ein; bleiben Gesamtkosten, umlagefähiger Anteil, Vorauszahlungen
+        Anlegen unter <strong>Abrechnungen</strong> (Reiter Alle, Nebenkosten, Hausgeld), im Reiter{" "}
+        <strong>Geld</strong> der Einheit oder am Mietverhältnis (dort geführt mit{" "}
+        <strong>Nebenkostenabrechnung erstellen</strong> bzw. <strong>weiter</strong>, wenn ein Entwurf besteht). Tragen Sie die Posten ein; bleiben Gesamtkosten, umlagefähiger Anteil, Vorauszahlungen
         oder Ergebnis leer, werden sie aus den Posten bzw. der Nebenkosten-Vorauszahlung des Mietvertrags
         berechnet. Eingegebene Werte haben Vorrang. Ein positives Ergebnis ist eine Nachzahlung, ein negatives ein
         Guthaben. Den Stand halten Sie über <strong>Status ändern</strong> fest.

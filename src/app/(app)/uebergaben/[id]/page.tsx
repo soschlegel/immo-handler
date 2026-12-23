@@ -21,6 +21,7 @@ import { listeDokumente } from "@/server/dienste/dokumente";
 import { protokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
 import { darfProtokollAufnehmen, holeUebergabeprotokoll, type ProtokollRoh } from "@/server/dienste/uebergabeprotokolle";
 import { erzeugeUebergabePdfAktion, loescheUebergabeAktion } from "../aktionen";
+import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 export const metadata: Metadata = { title: "Übergabeprotokoll" };
 
@@ -87,7 +88,7 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
     <Brotkrumen
       pfad={[
         { text: w.wohnobjekt.name, href: `/wohnobjekte/${w.wohnobjekt.id}` },
-        { text: w.bezeichnung, href: `/wohnungen/${w.id}?reiter=zaehler` },
+        { text: w.bezeichnung, href: einheitAbschnittHref(w.id, "zaehler") },
         { text: "Mietverhältnis", href: `/mietverhaeltnisse/${p.mietverhaeltnisId}` },
         { text: "Übergabe" },
       ]}

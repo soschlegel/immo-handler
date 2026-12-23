@@ -15,6 +15,7 @@ import { listeOrte } from "@/server/dienste/dokumente";
 import { listeRegeln } from "@/server/dienste/email-regeln";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { aendereRegelAktion, legeRegelAnAktion, loescheRegelAktion } from "../aktionen";
+import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 export const metadata: Metadata = { title: "E-Mail-Regeln" };
 
@@ -23,7 +24,7 @@ type Regel = Awaited<ReturnType<typeof listeRegeln>>[number];
 function ziel(r: Regel): { text: string; href: string } {
   if (r.hausverwaltung) return { text: `Hausverwaltung · ${r.hausverwaltung.name}`, href: `/hausverwaltungen/${r.hausverwaltung.id}` };
   if (r.wohnobjekt) return { text: `Wohnobjekt · ${r.wohnobjekt.name}`, href: `/wohnobjekte/${r.wohnobjekt.id}` };
-  if (r.wohnung) return { text: `Wohnung · ${r.wohnung.wohnobjekt.name} / ${r.wohnung.bezeichnung}`, href: `/wohnungen/${r.wohnung.id}?reiter=emails` };
+  if (r.wohnung) return { text: `Einheit · ${r.wohnung.wohnobjekt.name} / ${r.wohnung.bezeichnung}`, href: einheitAbschnittHref(r.wohnung.id, "emails") };
   if (r.mietverhaeltnis) {
     return {
       text: `Mietverhältnis · ${r.mietverhaeltnis.wohnung.bezeichnung} – ${r.mietverhaeltnis.mieter.map((m) => m.name).join(", ")}`,

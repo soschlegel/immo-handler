@@ -133,10 +133,17 @@ test("Mietzahlung am Mietverhältnis erfassen (vorbelegt, aufgeteilt); Hinweis b
   await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: "2025", Jahresbetrag: "240" }, "Anlegen");
   await expect(page.getByRole("dialog", { name: "Grundsteuer anlegen" })).toBeHidden();
   await page.goto(mietverhaeltnisPfad);
-  await page.getByRole("button", { name: "Nebenkostenabrechnung anlegen" }).first().click();
-  const nk = page.getByRole("dialog", { name: "Nebenkostenabrechnung anlegen" });
+  // Paket „navigation“: am Mietverhältnis nur noch ein Knopf (geführt); von Hand an der Einheit im Reiter „Geld“
+  await expect(page.getByRole("button", { name: "Nebenkostenabrechnung anlegen" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
   // Vorschlag: das letzte abgeschlossene Jahr, in dem das Mietverhältnis lief (Beginn 01.03.2025)
+  await expect(feld(page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" }), "Abrechnungsjahr")).toHaveValue("2025");
+  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Abrechnung anlegen" }).click();
+  const nk = page.getByRole("dialog", { name: "Abrechnung anlegen" });
+  await feld(nk, "Art").selectOption("NEBENKOSTEN");
   await expect(feld(nk, "Jahr")).toHaveValue("2025");
+  await feld(nk, "Mietverhältnis").selectOption({ index: 1 });
   await nk.getByRole("button", { name: "Posten hinzufügen" }).click();
   await feld(nk, "Bezeichnung").fill("Grundsteuer");
   await feld(nk, "Betrag (€)").fill("200");
@@ -241,7 +248,7 @@ test("Admin nimmt ein Übergabeprotokoll auf und schließt es mit Unterschriften
   await feld(page, "Anwesende").fill(`Test-Admin, ${mieterName}`);
   await weiter.click();
   await schritt(2, "Zähler");
-  await page.getByRole("checkbox", { name: "Keine Zähler in dieser Wohnung" }).check();
+  await page.getByRole("checkbox", { name: "Keine Zähler in dieser Einheit" }).check();
   await weiter.click();
   await schritt(3, "Schlüssel");
   await weiter.click();
@@ -372,7 +379,7 @@ test("Admin lädt ein Foto hoch, trägt Angaben und Energieausweis ein und erzeu
   await expect(page.getByRole("img", { name: "wohnzimmer" })).toHaveAttribute("src", /\/datei\?klein=1$/);
 
   // Link auf einen Reiter derselben Seite: Dokumente → „Exposé“.
-  await page.getByRole("tab", { name: "Dokumente" }).click();
+  await page.getByRole("tab", { name: "Zähler & Dokumente" }).click();
   await page.getByRole("link", { name: "Exposé", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Exposé" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("img", { name: "wohnzimmer" })).toBeVisible();
@@ -407,7 +414,7 @@ test("§ 35a-Buchung am selbst genutzten Haus erscheint im Steuer-Report", async
   await alsAdmin(page);
   await page.goto("/wohnungen?belegung=selbst&art=HAUS");
   await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
-  await page.getByRole("tab", { name: "Finanzen" }).click();
+  await page.getByRole("tab", { name: "Geld" }).click();
   await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
   await dialog.getByRole("radio", { name: "Ausgabe" }).check();
@@ -468,7 +475,7 @@ test("Lange Beschreibung einer Buchung ist gekürzt und lässt sich auf- und zuk
   const lang = `Lange Beschreibung ${lauf}: ${"Gerüst, Dachrinne und Fallrohr erneuert, Material und Arbeitszeit laut Angebot. ".repeat(5)}`.trim();
   await page.goto("/wohnungen?belegung=selbst&art=HAUS");
   await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
-  await page.getByRole("tab", { name: "Finanzen" }).click();
+  await page.getByRole("tab", { name: "Geld" }).click();
   await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
   await dialog.getByRole("radio", { name: "Ausgabe" }).check();
@@ -916,7 +923,7 @@ test("Steuer-Report nach Anlage V: Abschreibung anlegen, Instandhaltung auf drei
   await page.goto("/abrechnungen");
   await page.getByRole("button", { name: "Abrechnung anlegen" }).click();
   const ab = page.getByRole("dialog", { name: "Abrechnung anlegen" });
-  await feld(ab, "Wohnung").selectOption({ label: bereich });
+  await feld(ab, "Einheit").selectOption({ label: bereich });
   await feld(ab, "Art").selectOption("HAUSGELD");
   await feld(ab, "Jahr").fill("2025");
   await feld(ab, "Zuführung zur Erhaltungsrücklage (€)").fill("600");
@@ -1140,7 +1147,7 @@ test("Erinnerungen: Glocke mit Zähler, „Was steht an“, gelesen, Gerät anme
   await glocke.click();
   await expect(page.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
   const eintrag = page.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel });
-  await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", `${wohnungPfad}?reiter=aufgaben`);
+  await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", `${wohnungPfad}?reiter=ueberblick#aufgaben`);
   await eintrag.getByRole("button", { name: "Gelesen" }).click();
   await expect(eintrag.getByRole("button", { name: "Gelesen" })).toHaveCount(0);
   // Paket „einstieg“: „Rückgängig machen“ in der Rückmeldung setzt den Hinweis wieder auf ungelesen
@@ -1357,9 +1364,15 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
   const ablegen = page.getByRole("dialog", { name: "Dateien in den Eingang legen" });
   await ablegen.locator('input[type="file"]').setInputFiles(datei(`quittung-${lauf}.txt`));
   await ablegen.getByRole("button", { name: "In den Eingang legen" }).click();
+  // Das Formular lädt die Seite neu; erst danach ist der Ablage-Dialog weg
+  await expect(ablegen).toBeHidden();
   const eintrag = page.getByRole("listitem").filter({ hasText: `quittung-${lauf}.txt` });
-  await eintrag.getByRole("button", { name: "Als Beleg buchen" }).click();
   dialog = page.getByRole("dialog", { name: "Als Beleg buchen" });
+  // Die Seite wurde nach dem Ablegen neu geladen: Der Knopf wirkt erst, wenn sein Handler hydriert ist.
+  await expect(async () => {
+    await eintrag.getByRole("button", { name: "Als Beleg buchen" }).click();
+    await expect(dialog).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
   await feld(dialog, "Ort").selectOption(`wohnung:${wohnungId}`);
   await buchungAusgabe(dialog, `Baumarkt ${lauf}`, "23,90");
   await dialog.getByRole("button", { name: "Buchen", exact: true }).click();
@@ -1786,3 +1799,111 @@ async function abMietbeginn(dialog: Locator) {
   await expect(frage).toBeVisible();
   await frage.getByLabel(/ab Mietbeginn/).check();
 }
+// Paket „navigation“: zehn Menüpunkte (passen bei 1280×720 ohne Scrollen), Reiter über den Seiten wechseln zwischen
+// den bisherigen Adressen, frühere Reiter der Einheit führen auf den neuen Reiter mit Abschnitt, Übergabe am Handy.
+test("Navigation: zehn Menüpunkte, Reiter, frühere Reiter-Adressen der Einheit, Übergabe am Handy bleibt im Schritt", async ({ page }) => {
+  await alsAdmin(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const nav = page.locator("aside").getByRole("navigation", { name: "Hauptnavigation" });
+  const mitte = nav.getByTestId("nav-mitte");
+  const punkte: [string, string][] = [
+    ["Übersicht", "/"],
+    ["Objekte", "/wohnobjekte"],
+    ["Mieter", "/mieter"],
+    ["Kontakte", "/hausverwaltungen"],
+    ["Buchungen", "/finanzen"],
+    ["Abrechnungen", "/abrechnungen"],
+    ["Steuer", "/finanzen?reiter=report"],
+    ["Aufgaben", "/aufgaben"],
+    ["Post", "/postfach"],
+    ["Kaufkandidaten", "/kaufkandidaten"],
+  ];
+  await expect(mitte.getByRole("link")).toHaveCount(punkte.length);
+  for (const [titel, href] of punkte) await expect(mitte.locator(`a[href="${href}"]`)).toHaveText(new RegExp(`^${titel}`));
+  await expect(nav.locator('a[href="/suche"]')).toBeVisible();
+  await expect(nav.locator('a[href="/hilfe"]')).toBeVisible();
+  await expect(page.getByText("Weitere Einträge")).toHaveCount(0);
+  // ohne Scrollen: der Bereich ist nicht höher als sein Platz
+  expect(await mitte.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+
+  // Reiter: Objekte → Einheiten, Buchungen → Darlehen, Steuer → Jahresmappe; der Menüpunkt bleibt aktiv
+  const reiter = page.getByTestId("reiterleiste");
+  await mitte.locator('a[href="/wohnobjekte"]').click();
+  await expect(page).toHaveURL(/\/wohnobjekte$/);
+  await reiter.locator('a[href="/wohnungen"]').click();
+  await expect(page).toHaveURL(/\/wohnungen$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Einheiten" })).toBeVisible();
+  await expect(mitte.locator('a[href="/wohnobjekte"]')).toHaveAttribute("aria-current", "page");
+  await mitte.locator('a[href="/finanzen"]').click();
+  await expect(page.getByRole("heading", { level: 1, name: "Buchungen" })).toBeVisible();
+  await reiter.locator('a[href="/finanzen?reiter=darlehen"]').click();
+  await expect(page.getByRole("heading", { level: 1, name: "Darlehen" })).toBeVisible();
+  await expect(mitte.locator('a[href="/finanzen"]')).toHaveAttribute("aria-current", "page");
+  await mitte.locator('a[href="/finanzen?reiter=report"]').click();
+  await expect(page.getByRole("heading", { level: 1, name: "Steuer-Report" })).toBeVisible();
+  await expect(mitte.locator('a[href="/finanzen?reiter=report"]')).toHaveAttribute("aria-current", "page");
+  await expect(mitte.locator('a[href="/finanzen"]')).not.toHaveAttribute("aria-current", "page");
+  await reiter.locator('a[href="/belege"]').click();
+  await expect(page).toHaveURL(/\/belege/);
+  await expect(mitte.locator('a[href="/finanzen?reiter=report"]')).toHaveAttribute("aria-current", "page");
+  await mitte.locator('a[href="/postfach"]').click();
+  await expect(reiter.locator('a[href="/eingang"]')).toBeVisible();
+
+  // Einheit: fünf Reiter; frühere Reiter-Adressen führen auf den neuen Reiter und springen zum Abschnitt
+  await page.goto(`${wohnungPfad}?reiter=zaehler`);
+  await expect(page).toHaveURL(/[?&]reiter=dokumente#zaehler$/);
+  await expect(page.getByRole("tab", { name: "Zähler & Dokumente" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#zaehler")).toBeInViewport();
+  await expect(page.getByRole("tablist").getByRole("tab")).toHaveCount(5);
+  await page.goto(`${wohnungPfad}?reiter=emails`);
+  await expect(page).toHaveURL(/[?&]reiter=dokumente#emails$/);
+  await page.goto(`${wohnungPfad}?reiter=abrechnungen`);
+  await expect(page).toHaveURL(/[?&]reiter=finanzen#abrechnungen$/);
+  await expect(page.getByRole("tab", { name: "Geld" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "Abrechnungen", exact: true })).toBeVisible();
+  // Bestand ohne Kaufrechnung: kein Reiter „Kauf“, die Kaufdaten stehen im Überblick
+  await page.goto(`${wohnungPfad}?reiter=kauf`);
+  await expect(page).toHaveURL(/[?&]reiter=ueberblick#kauf$/);
+  await expect(page.getByRole("tab", { name: "Kauf" })).toHaveCount(0);
+  await expect(page.locator("#kauf").getByText("Kaufpreis")).toBeVisible();
+  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await expect(page.getByRole("heading", { name: "Übergaben" })).toBeVisible();
+
+  // Übergabe am Handy: Schritt in der Adresse, Schlüsselarten bleiben nach dem Neuladen, Leiste überdeckt die Unterschrift nicht
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(mietverhaeltnisPfad);
+  await page.getByRole("button", { name: "Protokoll aufnehmen" }).first().click();
+  // Einzug ist im Durchlauf schon abgeschlossen, dann ist es der Auszug.
+  const start = page.getByRole("dialog", { name: /^Übergabeprotokoll / });
+  await feld(start, "Datum der Übergabe").fill("2026-12-31");
+  await start.getByRole("button", { name: "Aufnahme beginnen" }).click();
+  await expect(page).toHaveURL(/\/uebergaben\/[^/?]+/);
+  const weiter = page.getByRole("button", { name: "Weiter", exact: true });
+  await weiter.click();
+  await expect(page.getByText("Schritt 2 von 6")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Keine Zähler in dieser Einheit" }).check();
+  await weiter.click();
+  await expect(page.getByText("Schritt 3 von 6")).toBeVisible();
+  await expect(page).toHaveURL(/[?&]schritt=schluessel/);
+  await page.getByRole("button", { name: "Wohnungstür: einen mehr" }).click();
+  await weiter.click();
+  await expect(page.getByText("Schritt 4 von 6")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Schritt 4 von 6")).toBeVisible();
+  await page.getByRole("button", { name: "Zurück" }).click();
+  await expect(page.getByText("Schritt 3 von 6")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Haustür: einen mehr" })).toBeVisible();
+  await expect(page.getByLabel("Anzahl Wohnungstür")).toHaveText("1");
+  for (const n of [4, 5, 6]) {
+    await weiter.click();
+    await expect(page.getByText(`Schritt ${n} von 6`)).toBeVisible();
+  }
+  await page.reload();
+  await expect(page.getByText("Schritt 6 von 6")).toBeVisible();
+  const leiste = page.getByTestId("aufnahme-leiste");
+  expect(await leiste.evaluate((el) => getComputedStyle(el).position)).not.toBe("sticky");
+  const feldMieter = page.locator("canvas").last();
+  await feldMieter.scrollIntoViewIfNeeded();
+  const [f, l] = [await feldMieter.boundingBox(), await leiste.boundingBox()];
+  expect(f && l && f.y + f.height <= l.y).toBe(true);
+});

@@ -107,7 +107,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                 was="E-Mail"
                 aktion={loescheEmailAktion}
                 id={e.id}
-                text="Die E-Mail wird hier gelöscht (nicht in Gmail). Anhänge, die nur an der E-Mail hängen, werden mitgelöscht; Anhänge an einem Wohnobjekt, einer Wohnung oder einem Mietverhältnis bleiben. Wird die Mail später erneut gefunden, kann ein Abruf sie wieder holen."
+                text="Die E-Mail wird hier gelöscht (nicht in Gmail). Anhänge, die nur an der E-Mail hängen, werden mitgelöscht; Anhänge an einem Wohnobjekt, einer Einheit oder einem Mietverhältnis bleiben. Wird die Mail später erneut gefunden, kann ein Abruf sie wieder holen."
               />
             )}
           </>

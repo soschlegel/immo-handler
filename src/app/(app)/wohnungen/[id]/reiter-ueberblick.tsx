@@ -1,4 +1,4 @@
-// Reiter „Überblick“ und „Kauf“ der Einheit.
+// Reiter „Überblick“ und „Kauf“ der Einheit (Paket „navigation“: ohne Reiter „Kauf“ steht die Kaufkarte im Überblick).
 
 import Link from "next/link";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
@@ -151,5 +151,16 @@ export function ReiterKauf({ w, rechte }: Pick<ReiterAngaben, "w" | "rechte">) {
         />
       </KarteInhalt>
     </Karte>
+  );
+}
+
+/** Link auf die Kaufrechnung (Kaufrechner) am Wohnobjekt, im Reiter „Kauf“. */
+export function KaufrechnungLink({ wohnobjektId }: { wohnobjektId: string }) {
+  return (
+    <p className="text-sm">
+      <Link href={`/wohnobjekte/${wohnobjektId}/rechner`} className="font-medium text-akzent underline-offset-4 hover:underline">
+        Kaufrechnung am Wohnobjekt öffnen
+      </Link>
+    </p>
   );
 }
