@@ -181,7 +181,7 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
   let vorauszahlungen: number | null = null;
   if (d.art === "HAUSGELD") {
     if (d.mietverhaeltnisId) {
-      throw new EingabeFehler({ mietverhaeltnisId: "Eine Hausgeld-Abrechnung gehört zur Wohnung, nicht zu einem Mietverhältnis." });
+      throw new EingabeFehler({ mietverhaeltnisId: "Eine Hausgeld-Abrechnung gehört zur Einheit, nicht zu einem Mietverhältnis." });
     }
     if (d.grundlageId) throw new EingabeFehler({ grundlageId: "Nur Nebenkostenabrechnungen haben eine Grundlage." });
   } else {
@@ -193,7 +193,7 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
       include: { mietstufen: true, mietkontoAnpassungen: true },
     });
     if (!mv || mv.wohnungId !== wohnungId) {
-      throw new EingabeFehler({ mietverhaeltnisId: "Das Mietverhältnis gehört nicht zu dieser Wohnung." });
+      throw new EingabeFehler({ mietverhaeltnisId: "Das Mietverhältnis gehört nicht zu dieser Einheit." });
     }
     // Paket „schnell“: kein Zeitraum, in dem das Mietverhältnis gar nicht lief (sonst Vorauszahlungen 0 ohne Warnung).
     if (!ueberschneiden({ beginn: zeitraumVon, ende: zeitraumBis }, mv)) {
@@ -217,7 +217,7 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
     if (d.grundlageId) {
       const g = await tx.abrechnung.findUnique({ where: { id: d.grundlageId }, select: { art: true, wohnungId: true } });
       if (!g || g.art !== "HAUSGELD" || g.wohnungId !== wohnungId || d.grundlageId === ohneId) {
-        throw new EingabeFehler({ grundlageId: "Grundlage muss eine Hausgeld-Abrechnung derselben Wohnung sein." });
+        throw new EingabeFehler({ grundlageId: "Grundlage muss eine Hausgeld-Abrechnung derselben Einheit sein." });
       }
     }
   }
@@ -285,7 +285,7 @@ function doppeltFehler(art: string): EingabeFehler {
   return new EingabeFehler({
     jahr:
       art === "HAUSGELD"
-        ? "Für diese Wohnung gibt es in diesem Jahr schon eine Hausgeld-Abrechnung."
+        ? "Für diese Einheit gibt es in diesem Jahr schon eine Hausgeld-Abrechnung."
         : "Für dieses Mietverhältnis gibt es in diesem Jahr schon eine Nebenkostenabrechnung.",
   });
 }

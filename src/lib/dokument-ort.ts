@@ -22,6 +22,30 @@ export const ORT_BEZEICHNUNG: Record<OrtArt, string> = {
   abrechnung: "Abrechnung",
 };
 
+/** Arten, deren Meldungen hier gebildet werden (Orte von Dokumenten und dazu die Hausverwaltung). */
+export type OrtArtMitHv = OrtArt | "hausverwaltung";
+
+const BEZEICHNUNG_MIT_HV: Record<OrtArtMitHv, string> = { ...ORT_BEZEICHNUNG, hausverwaltung: "Hausverwaltung" };
+
+/** Grammatisches Geschlecht der Bezeichnung (für Artikel und Demonstrativ). */
+const WEIBLICH: Record<OrtArtMitHv, boolean> = {
+  wohnobjekt: false,
+  wohnung: true,
+  mietverhaeltnis: false,
+  abrechnung: true,
+  hausverwaltung: true,
+};
+
+/** 404-Meldung für jede Ortsart: „Dieses Wohnobjekt gibt es nicht.“, „Diese Einheit gibt es nicht.“ … */
+export function ortGibtEsNicht(art: OrtArtMitHv): string {
+  return `${WEIBLICH[art] ? "Diese" : "Dieses"} ${BEZEICHNUNG_MIT_HV[art]} gibt es nicht.`;
+}
+
+/** „am Wohnobjekt“, „an der Einheit“, „am Mietverhältnis“, „an der Abrechnung“. */
+export function anOrtText(art: OrtArtMitHv): string {
+  return `${WEIBLICH[art] ? "an der" : "am"} ${BEZEICHNUNG_MIT_HV[art]}`;
+}
+
 export type OrtFelder = Record<(typeof ORT_FELD)[OrtArt], string | null>;
 
 /** Wert für ein Auswahlfeld, z. B. „wohnung:abc123“. */

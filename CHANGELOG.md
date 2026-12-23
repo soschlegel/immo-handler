@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (vertrag)
+## 0.2.68 – 23.12.2026
 
 ### Neu
 
@@ -13,6 +13,28 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Für Mieter freigeben** über denselben Schalter wie am Dokument, nur in der Web-Oberfläche, nie von selbst; im Mieterbereich als „Mietvertrag (unterschrieben)“ bzw. mit Art und Datum, das erzeugte PDF als „Fassung ohne Unterschrift“.
 - REST `/api/v1/vertragsdokumente` und MCP `liste_vertragsdokumente`, `get_vertragsdokument`, `create_vertragsdokument`, `update_vertragsdokument` (nur Verknüpfen schon hochgeladener Dokumente, keine Freigabe); `get_mietverhaeltnis` liefert `mietvertrag` (Zustand je Vertrag, geltender Vertrag, Erinnerung).
 - Migration `vertrag` (rein ergänzend): Enum `VertragsdokumentArt`, Tabelle `Vertragsunterschrift` (Teil-Indizes: ein Exemplar je Vertrag bzw. ein externer Vertrag je Mietverhältnis; CHECK mindestens eine Seite, Bezeichnung außer beim Vertrag), Spalte `Mietvertragsentwurf.unterschriftErinnerungAus`.
+
+## 0.2.67 – 23.12.2026
+
+### Neu
+
+- **Kontoabgleich: Zurücknehmen für alle bestätigten Umsätze** (Entscheidung des Eigentümers; nur in der Web-Oberfläche ab Bearbeiter, über REST nur das Vorab-Prüfen): nicht mehr nur automatisch Gebuchtes, sondern auch von Hand bestätigte, verknüpfte, aufgeteilte und „nur Restschuld nachgeführt“-Umsätze. Gelöscht werden nur Buchungen, die der Umsatz angelegt hat (Status GEBUCHT bzw. Aufteilungszeile ohne „verknüpft“); vorher vorhandene, nur verknüpfte bleiben und sind wieder frei. Kaution: die Bewegung wird gelöscht; Mietkonto rechnet neu. Darlehen: Restschuld zurück auf den Stand davor, wenn dieser Umsatz sie gesetzt hat und sie unverändert ist (der vorherige Stand wird ab jetzt am erledigten Umsatz vermerkt), sonst „Restschuld bitte prüfen“. Geänderte Buchungen (Version, Beleg, Abrechnung, Hauskosten, Steuer-Verteilung, Kautions-Einbehalt) nur mit ausdrücklicher Bestätigung, die Rückfrage nennt sie. Eine beim Bestätigen neu gemerkte Zuordnung lässt sich mit löschen. Danach liegt der Umsatz offen in der Prüfliste und wird neu bewertet („schon gebucht?“ mit dem bisherigen Vorschlag). Rechte wie Bestätigen (ab Bearbeiter, auch per Schreib-Key) – bisher nur Web-Sitzung. Dienst `src/server/dienste/kontoabgleich-zuruecknehmen.ts`; Import-Seite listet alle erledigten Umsätze; REST `POST /api/v1/kontoumsaetze/{id}/zuruecknehmen` (mit `nurPruefen`), `get_kontoimport`/REST nennen `erledigt`. Kein MCP-Werkzeug (das bisherige Zurücknehmen gab es dort nicht).
+- **Gemeinsame Grundsteuer-Lastschrift von selbst erkennen** (nur Vorschlag, nie sofort): Ein Ausgang ohne gemerkte Zuordnung, dessen Betrag den Raten (Viertel, offener Rest bzw. Jahresbetrag) genau einer Teilmenge von mindestens zwei Einheiten desselben Wohnobjekts oder derselben Eigentümer entspricht, kommt mit fertiger Aufteilung in die Prüfliste („Betrag entspricht den Raten von WE 2 und WE 3“); „Aufteilung merken“ wird angeboten. Gesucht je Wohnobjekt bzw. Eigentümer-Gruppe mit höchstens 12 Einheiten (größere Gruppen: kein Versuch); ohne Anhaltspunkt (Grundsteuer, Gemeinde, Stadt, Kasse, Aktenzeichen) nur bei Betrag auf den Cent; mehrere passende Kombinationen → Hinweis „mehrere Aufteilungen möglich“. Regeln: `src/lib/kontoabgleich/gemeinsam.ts`.
+
+### Geändert
+
+- **Jahresbetrag-Schutz bei aufgeteilten Grundsteuer-Zeilen entschärft** (`vorhanden.ts` Regel 3): Für eine Zeile an einer Einheit mit erfasster Jahres-Grundsteuer gilt die Viertelrate als Maßstab – Befund erst ab 75 % des Jahresbetrags (Beispiel: Quartalsrate 46,60 € neben Zeile 15,22 € kein Befund; Jahresbuchung 186,40 € weiter Befund). Sonst unverändert.
+- Keine Migration (die Unterscheidung „angelegt/verknüpft“ ergibt sich aus Status und Aufteilungszeilen; Restschuld-Vermerk und gemerkte Zuordnung stehen im gekürzten Vorschlag).
+
+## 0.2.66 – 23.12.2026
+
+### Geändert
+
+- **„Was steht an“ nach neuer Zuordnung sofort:** Ordnet ein Administrator einer Person Eigentümer oder Freigaben zu (Seite „Zugriff“, Einladen mit Zuordnung), entzieht sie oder ändert ihre Rolle, setzt dieselbe Transaktion einen Merker an der Person (`User.hinweiseVorgemerktAm`, Migration `nachzug`, eine ergänzende Spalte; neue Konten tragen ihn von Anfang an, bestehende einmalig). Beim nächsten Seitenaufruf bestimmen Glocke und „Was steht an“ ihre Hinweise einmal mit dem Lauf des Workers für diese Person (ohne Mitteilung ans Gerät) und löschen den Merker. Ohne Merker kein Abgleich beim Aufruf – auch nicht mehr bei jeder Ansicht für Personen ohne Hinweis (Schwäche aus „einstieg2“). Der Merker kommt aus der Abfrage der Sitzung, ohne Merker braucht die Glocke keine zusätzliche Abfrage. Hinweise zu entzogenen Objekten fehlten in der Liste schon bisher (Sicht beim Lesen); jetzt stimmt auch der Zähler der Glocke sofort.
+- **„Einheit“ statt „Wohnung“** auch im Übergabeprotokoll (PDF: „Einheit“, „Keine Zähler in dieser Einheit.“), in der Hilfe, in Meldungen (Grundsteuer, Abrechnungen, Buchungen, Aufgaben, Dokumente, Übergabe, Hauskosten), im Änderungsprotokoll und in der Beschreibung der App. „Wohnung“ bleibt, wo die Art gemeint ist, in festen Fachwörtern, in Rechtstexten und in den Schreiben an Mieter.
+- **Meldung „gibt es nicht“** für jede Ortsart grammatisch richtig („Dieses Wohnobjekt …“, „Diese Einheit …“, „Dieses Mietverhältnis …“, „Diese Abrechnung …“) aus einer Stelle (`ortGibtEsNicht` in `src/lib/dokument-ort.ts`), statt „Diese(s) Einheit gibt es nicht.“.
+- **Jahresmappe:** Überschrift, Knöpfe an Einheit und Wohnobjekt, Hilfe und PDF heißen „Jahresmappe“ (Untertitel „Belege nach Jahr …“); Adresse `/belege` und Dateinamen der Exporte bleiben.
+- **Einheit, Reiter „Geld“ und „Zähler & Dokumente“:** Abrechnungen bzw. Dokumente so breit wie die übrigen Tabellen des Reiters; im „Überblick“ Aufgaben so breit wie die Verträge, die Kaufdaten so breit wie die Karten darüber.
 
 ## 0.2.65 – 23.12.2026
 

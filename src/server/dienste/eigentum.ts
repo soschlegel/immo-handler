@@ -3,6 +3,7 @@
 // am Ort prüft `stand` (Fingerabdruck der gelesenen Anteile), dass niemand inzwischen geändert hat.
 
 import { z } from "zod";
+import { ortGibtEsNicht } from "@/lib/dokument-ort";
 import { anteilsStand, basispunkteAus, leseProzent, pruefeAnteile, prozentText, type Anteil } from "@/lib/eigentum";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
@@ -113,7 +114,7 @@ export async function setzeEigentumsanteile(akteur: Akteur, ort: unknown, stand:
     const ortDa = o.wohnobjektId
       ? await tx.wohnobjekt.findUnique({ where: { id: o.wohnobjektId }, select: { id: true } })
       : await tx.wohnung.findUnique({ where: { id: o.wohnungId }, select: { id: true } });
-    if (!ortDa) throw new NichtGefundenFehler(o.wohnobjektId ? "Dieses Wohnobjekt gibt es nicht." : "Diese Einheit gibt es nicht.");
+    if (!ortDa) throw new NichtGefundenFehler(ortGibtEsNicht(o.wohnobjektId ? "wohnobjekt" : "wohnung"));
     const bisher = await tx.eigentumsanteil.findMany({ where: o.wohnobjektId ? { wohnobjektId: o.wohnobjektId } : { wohnungId: o.wohnungId }, select: { eigentuemerId: true, anteilProzent: true } });
     const bisherStand = anteilsStand(bisher.map((b) => ({ eigentuemerId: b.eigentuemerId, basispunkte: basispunkteAus(b.anteilProzent) })));
     if (bisherStand !== stand) throw new KonfliktFehler();

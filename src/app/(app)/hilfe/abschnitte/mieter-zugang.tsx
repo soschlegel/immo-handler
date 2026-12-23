@@ -42,7 +42,7 @@ export const MieterZugang: HilfeAbschnitt = {
         <strong>Freigeben:</strong> Im Dialog <strong>Bearbeiten</strong> eines Dokuments den Schalter{" "}
         <strong>Für Mieter freigeben</strong> setzen (ab Rolle Bearbeiter). Das geht für Dokumente am
         Mietverhältnis, an einer Nebenkostenabrechnung und am Wohnobjekt (dort für alle Mieter des Objekts), nicht an
-        der Wohnung oder an einer Hausgeld-Abrechnung. Kontakte am Wohnobjekt geben Sie mit dem Schalter{" "}
+        der Einheit oder an einer Hausgeld-Abrechnung. Kontakte am Wohnobjekt geben Sie mit dem Schalter{" "}
         <strong>Für alle Mieter des Objekts sichtbar</strong> frei. Freigegebenes trägt in den Listen das Abzeichen
         „für Mieter“.
       </p>

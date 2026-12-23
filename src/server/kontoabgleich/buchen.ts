@@ -16,7 +16,7 @@ import { kategoriePasstZuArt, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { formatiereDatum, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { aufteilText, buchungsText } from "@/lib/kontoabgleich/texte";
-import type { AufteilZeile, Grund, Vorschlag } from "@/lib/kontoabgleich/typen";
+import type { AufteilZeile, Grund, RestschuldGesetzt, Vorschlag } from "@/lib/kontoabgleich/typen";
 import { pruefeVorhanden, type Teil, type VorhErgebnis } from "@/lib/kontoabgleich/vorhanden";
 import { monatText } from "@/lib/mietkonto/stufen";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -50,6 +50,8 @@ export interface Gebucht {
   kautionsbewegungId?: string;
   /** Paket „aufteilen“: gebuchte Zeilen (mit ihren Buchungen) */
   zeilen?: AufteilZeile[];
+  /** Paket „konto3“: Darlehen – gesetzte Restschuld mit vorherigem Stand bzw. „unveraendert“ (für das Zurücknehmen) */
+  restschuld?: RestschuldGesetzt | "unveraendert";
 }
 
 const art = (betragCent: number) => (betragCent > 0 ? ("EINNAHME" as const) : ("AUSGABE" as const));
@@ -157,8 +159,9 @@ export async function bucheVorschlagInTx(tx: Tx, akteur: Akteur, u: UmsatzKern, 
       const ort: FinanzOrt = d.wohnungId ? { art: "wohnung", id: d.wohnungId } : { art: "wohnobjekt", id: d.wohnobjektId! };
       if (z.zinsCent > 0) ergebnis.buchungIds.push((await einzelBuchung(tx, akteur, ort, u, "DARLEHENSZINSEN", text("zins"), herkunft, { betragCent: z.zinsCent })).id);
       if (z.tilgungCent > 0) ergebnis.buchungIds.push((await einzelBuchung(tx, akteur, ort, u, "TILGUNG", text("tilgung"), herkunft, { betragCent: z.tilgungCent })).id);
-      const hinweis = await fuehreRestschuldNachInTx(tx, akteur, d.id, z.saldoCent, u.datum, herkunft);
-      if (hinweis) ergebnis.hinweise.push(hinweis);
+      const r = await fuehreRestschuldNachInTx(tx, akteur, d.id, z.saldoCent, u.datum, herkunft);
+      if (r.hinweis) ergebnis.hinweise.push(r.hinweis);
+      ergebnis.restschuld = r.gesetzt ?? "unveraendert";
       return ergebnis;
     }
     case "HAUSGELD": {
@@ -303,9 +306,10 @@ export function teileVon(u: UmsatzKern, v: Vorschlag): Teil[] {
  * Buchungen am fachlichen Ort im Kalenderjahr des Umsatzes und – bei Miete – den Monat, auf den die Zahlung nach dem
  * Mietkonto fiele. Null, wenn der Vorschlag kein Ziel hat.
  */
-export async function pruefeSchonGebucht(u: UmsatzKern, v: Vorschlag): Promise<VorhErgebnis | null> {
+export async function pruefeSchonGebucht(u: UmsatzKern, v: Vorschlag, p: { jahresCent?: number } = {}): Promise<VorhErgebnis | null> {
   const ort = await suchOrt(v);
-  const teile = teileVon(u, v);
+  // Paket „konto3“: Zeile einer Grundsteuer-Aufteilung – Regel 3 vergleicht mit der Viertelrate des Jahresbetrags
+  const teile = teileVon(u, v).map((t) => (p.jahresCent !== undefined ? { ...t, jahresCent: p.jahresCent } : t));
   if (!ort || teile.length === 0) return null;
   const jahr = u.datum.getUTCFullYear();
   const roh = await db.buchung.findMany({
@@ -356,16 +360,31 @@ export function mitBefund(v: Vorschlag, r: VorhErgebnis | null, datum: Date): Vo
   };
 }
 
-/** Darlehen: Restschuld auf den Saldo laut Kontoauszug setzen, wenn der Umsatz neuer ist als der bisherige Stand. */
-export async function fuehreRestschuldNachInTx(tx: Tx, akteur: Akteur, darlehenId: string, saldoCent: number | undefined, datum: Date, herkunft: Record<string, string>): Promise<string | null> {
-  if (saldoCent === undefined || saldoCent < 0) return null;
-  const d = await tx.darlehen.findUnique({ where: { id: darlehenId }, select: { id: true, wohnobjektId: true, wohnungId: true, restschuldStand: true } });
+const isoTag = (d: Date) => d.toISOString().slice(0, 10);
+
+/**
+ * Darlehen: Restschuld auf den Saldo laut Kontoauszug setzen, wenn der Umsatz neuer ist als der bisherige Stand.
+ * Paket „konto3“: liefert den gesetzten Stand mit dem vorherigen (für das Zurücknehmen); ohne Änderung kein `gesetzt`.
+ */
+export async function fuehreRestschuldNachInTx(
+  tx: Tx,
+  akteur: Akteur,
+  darlehenId: string,
+  saldoCent: number | undefined,
+  datum: Date,
+  herkunft: Record<string, string>,
+): Promise<{ hinweis: string | null; gesetzt?: RestschuldGesetzt }> {
+  if (saldoCent === undefined || saldoCent < 0) return { hinweis: null };
+  const d = await tx.darlehen.findUnique({ where: { id: darlehenId }, select: { id: true, wohnobjektId: true, wohnungId: true, restschuldCent: true, restschuldStand: true } });
   if (!d) throw new NichtGefundenFehler(DARLEHEN_UNBEKANNT);
   await verlangeOrt(akteur, d, "aendern", DARLEHEN_UNBEKANNT);
   if (d.restschuldStand && datum.getTime() <= d.restschuldStand.getTime()) {
-    return `Restschuld nicht geändert: Der Stand vom ${formatiereDatum(d.restschuldStand)} ist neuer.`;
+    return { hinweis: `Restschuld nicht geändert: Der Stand vom ${formatiereDatum(d.restschuldStand)} ist neuer.` };
   }
   await tx.darlehen.update({ where: { id: d.id }, data: { restschuldCent: saldoCent, restschuldStand: datum, version: { increment: 1 } } });
   await auditEintrag(tx, akteur, "aendern", "Darlehen", d.id, { felder: ["restschuldCent", "restschuldStand"], restschuldCent: saldoCent, ...herkunft });
-  return `Restschuld auf ${euroText(saldoCent)} (Stand ${formatiereDatum(datum)}) gesetzt.`;
+  return {
+    hinweis: `Restschuld auf ${euroText(saldoCent)} (Stand ${formatiereDatum(datum)}) gesetzt.`,
+    gesetzt: { cent: saldoCent, stand: isoTag(datum), vorherCent: d.restschuldCent, vorherStand: d.restschuldStand ? isoTag(d.restschuldStand) : null },
+  };
 }

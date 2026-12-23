@@ -166,8 +166,8 @@ export async function belegSammelPdf(
   const deckKopien = await ziel.copyPages(deck!, deck!.getPageIndices());
   deckKopien.forEach((s, i) => ziel.insertPage(i, s));
 
-  ziel.setTitle(`${exp.mappe.bereichTitel}: Belege ${exp.mappe.jahr}`);
-  ziel.setSubject("Belege nach Jahr");
+  ziel.setTitle(`${exp.mappe.bereichTitel}: Jahresmappe ${exp.mappe.jahr}`);
+  ziel.setSubject("Jahresmappe");
   ziel.setLanguage("de-DE");
   ziel.setCreator("Immobilienverwaltung");
   ziel.setProducer("Immobilienverwaltung (pdfkit, pdf-lib)");

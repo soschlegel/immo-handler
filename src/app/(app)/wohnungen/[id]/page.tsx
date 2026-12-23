@@ -50,11 +50,11 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
         <div className="flex flex-col gap-8">
           <ReiterUeberblick {...angaben} />
           {!kauf.reiter && (
-            <Abschnitt id="kauf">
+            <Abschnitt id="kauf" className="grid gap-6 lg:grid-cols-2">
               <ReiterKauf w={w} rechte={rechte} />
             </Abschnitt>
           )}
-          <Abschnitt id="aufgaben" className="max-w-5xl">
+          <Abschnitt id="aufgaben">
             <AufgabenAmOrt akteur={akteur} ort={ort} rechte={rechte} ueberschrift="Aufgaben" />
           </Abschnitt>
         </div>
@@ -152,7 +152,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
           <>
             <Link href={`/belege?wohnung=${w.id}`} className={buttonKlassen("sekundaer", "normal")}>
               <FolderArchive aria-hidden />
-              Belege nach Jahr
+              Jahresmappe
             </Link>
             {rechte.verwalten && <LoeschenDialog aktion={loescheWohnungAktion} id={w.id} was={wasText(w)} sperre />}
           </>

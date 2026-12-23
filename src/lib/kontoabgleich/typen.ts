@@ -55,6 +55,9 @@ export interface KontextGrundsteuer {
   betragCent: number;
   /** Aktenzeichen des Bescheids (Normalform) */
   aktenzeichen: string | null;
+  /** Paket „konto3“ (gemeinsame Lastschrift): Wohnobjekt der Einheit und ihre Eigentümer (sortierte Ids, null = keine) */
+  wohnobjektId?: string;
+  eigentuemer?: string | null;
 }
 
 export interface KontextGrundsteuerZuordnung {
@@ -148,6 +151,22 @@ export interface Ziel {
   kategorie?: BuchungsKategorie;
   /** Kaution: erfasste Kautionsbewegung (nach dem Buchen; für das Zurücknehmen) */
   kautionsbewegungId?: string;
+  /**
+   * Paket „konto3“ (nach dem Erledigen, für das Zurücknehmen): Restschuld, die dieser Umsatz gesetzt hat, mit dem
+   * vorherigen Stand; „unveraendert“ = der Umsatz hat die Restschuld nicht geändert; fehlt = unbekannt (ältere Umsätze).
+   */
+  restschuld?: RestschuldGesetzt | "unveraendert";
+  /** Paket „konto3“: beim Bestätigen gemerkte Zuordnung und ob sie dabei neu angelegt wurde */
+  gemerktZuordnungId?: string;
+  gemerktNeu?: boolean;
+}
+
+/** Paket „konto3“: Restschuld, die ein Umsatz gesetzt hat (Datum „JJJJ-MM-TT“), und der Stand davor. */
+export interface RestschuldGesetzt {
+  cent: number;
+  stand: string;
+  vorherCent: number | null;
+  vorherStand: string | null;
 }
 
 /** Paket „aufteilen“: eine Zeile einer Aufteilung (genau ein Ort). */
@@ -174,6 +193,8 @@ export interface Aufteilung {
   zeilen: AufteilZeile[] | null;
   orte?: { wohnungId?: string; wohnobjektId?: string }[];
   hinweise: AufteilHinweis[];
+  /** Paket „konto3“: von selbst erkannte gemeinsame Lastschrift (keine gemerkte Aufteilung; nur Vorschlag) */
+  erkannt?: boolean;
 }
 
 /** Begründung als fester Code mit Zahlen (Texte: `grundText`). */
@@ -230,7 +251,9 @@ export type GrundCode =
   | "aufteilung_gemerkt"
   | "aufteilung_offene_rate"
   | "aufteilung_von_hand"
-  | "aufteilung_hinweis";
+  | "aufteilung_hinweis"
+  | "aufteilung_erkannt"
+  | "aufteilung_mehrdeutig";
 
 export interface Vorschlag {
   art: VorschlagArt;

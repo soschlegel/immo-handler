@@ -104,7 +104,7 @@ export async function uebernimmGrundsteuer(akteur: Akteur, abrechnungId: string,
   return db.$transaction(async (tx) => {
     const { a, vorschlag } = await ermittle(tx, abrechnungId);
     if (a.art !== "NEBENKOSTEN") throw new RegelFehler("Die Grundsteuer lässt sich nur in eine Nebenkostenabrechnung übernehmen.");
-    if (!vorschlag) throw new RegelFehler(`Für diese Wohnung ist für ${a.jahr} keine Grundsteuer erfasst, die in den Abrechnungszeitraum fällt.`);
+    if (!vorschlag) throw new RegelFehler(`Für diese Einheit ist für ${a.jahr} keine Grundsteuer erfasst, die in den Abrechnungszeitraum fällt.`);
     if (!vorschlag.aktion) throw new RegelFehler("Der Posten „Grundsteuer“ ist schon aktuell.");
 
     // Erst die Version der Abrechnung prüfen und erhöhen, dann die Posten ändern.

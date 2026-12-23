@@ -29,12 +29,14 @@ export async function fuehreRestschuldOhneBuchungNach(akteur: Akteur, id: string
     const { count } = await tx.kontoumsatz.updateMany({ where: { id, status: "OFFEN" }, data: { status: "VERKNUEPFT", erledigtAm: new Date() } });
     if (count !== 1) throw new RegelFehler(MELDUNG_ERLEDIGT);
     const herkunft = { herkunft: "kontoabgleich", importId: u.importId };
-    const hinweis = await fuehreRestschuldNachInTx(tx, akteur, darlehenId, v.ziel.saldoCent, u.datum, herkunft);
+    const r = await fuehreRestschuldNachInTx(tx, akteur, darlehenId, v.ziel.saldoCent, u.datum, herkunft);
+    // Paket „konto3“: gesetzte Restschuld mit vorherigem Stand (für das Zurücknehmen)
+    const vorschlag = gekuerzterVorschlag({ ...v, ziel: { ...v.ziel, restschuld: r.gesetzt ?? "unveraendert" } });
     await tx.kontoumsatz.update({
       where: { id },
-      data: { gegenseite: null, verwendungszweck: null, ibanHash: null, ibanMaske: null, gegenseiteHash: null, buchungIds: [], vorschlag: gekuerzterVorschlag(v) as unknown as Prisma.InputJsonObject },
+      data: { gegenseite: null, verwendungszweck: null, ibanHash: null, ibanMaske: null, gegenseiteHash: null, buchungIds: [], vorschlag: vorschlag as unknown as Prisma.InputJsonObject },
     });
     await auditEintrag(tx, akteur, "restschuld", "Kontoumsatz", id, herkunft);
-    return { hinweise: hinweis ? [hinweis] : [] };
+    return { hinweise: r.hinweis ? [r.hinweis] : [] };
   });
 }

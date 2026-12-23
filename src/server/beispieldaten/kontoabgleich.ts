@@ -4,8 +4,9 @@
 // Erika Mustermann mit vorhandener Buchung zum Verknüpfen, fremder Zahler mit Warmmiete, Sonderumlage,
 // Abrechnungsergebnis, Kautionseingang über den Namen, Weiterleitung auf das Kautionskonto, Habenzins) und
 // Übergangenes (Abgeltungsteuer per Regel). Paket „aufteilen“: eine gemeinsame Grundsteuer-Lastschrift für WE 2 und WE 3
-// (Kassenzeichen 22/123/99001, 142,62 € = ein Viertel von 384,10 € + 186,40 €) kommt als „Grundsteuer, Kassenzeichen
-// unbekannt“ in die Prüfliste und lässt sich dort aufteilen und merken; ein zweiter Import bucht nichts doppelt.
+// (Kassenzeichen 22/123/99001, 142,62 € = ein Viertel von 384,10 € + 186,40 €) kommt – Paket „konto3“ – als erkannte
+// gemeinsame Lastschrift mit fertigem Aufteilungs-Vorschlag in die Prüfliste und lässt sich dort prüfen und merken; ein
+// zweiter Import bucht nichts doppelt.
 // Alle Namen und IBANs sind erfunden (Test-IBANs mit gültiger Prüfziffer). Mehrfach aufrufbar.
 
 import type { Akteur } from "@/server/access/regeln";

@@ -47,3 +47,25 @@ describe("Schon gebucht?", () => {
     expect(r).toMatchObject({ befund: "monat", kandidaten: [m.id, v.id] });
   });
 });
+
+describe("Paket „konto3“: Jahresbetrag-Schutz bei Zeilen einer Grundsteuer-Aufteilung", () => {
+  const zeile = { kategorie: "GRUNDSTEUER", betragCent: 1_522, jahresCent: 18_640 };
+  it("Quartalsrate von Hand 46,60 € (Viertel von 186,40 €) neben einer Zeile 15,22 € → kein Jahresbetrag", () => {
+    const r = pruefeVorhanden({ datum: d("2026-08-15"), betragCent: -1_522 }, [zeile], [b("2026-02-15", 4_660, "GRUNDSTEUER")]);
+    expect(r.befund).toBeNull();
+    expect(r.jahresbetrag).toBeNull();
+  });
+  it("Gegenbeispiel: echte Jahresbuchung 186,40 € → weiter „Jahresbetrag erfasst“", () => {
+    const jahr = b("2026-02-15", 18_640, "GRUNDSTEUER");
+    expect(pruefeVorhanden({ datum: d("2026-08-15"), betragCent: -1_522 }, [zeile], [jahr])).toMatchObject({ befund: "jahresbetrag", jahresbetrag: jahr });
+  });
+  it("Grenze: ab 75 % des Jahresbetrags (139,80 €) Befund, 139,79 € nicht; „jährlich“ ab mehr als der Viertelrate", () => {
+    expect(pruefeVorhanden({ datum: d("2026-08-15"), betragCent: -1_522 }, [zeile], [b("2026-02-15", 13_980, "GRUNDSTEUER")]).befund).toBe("jahresbetrag");
+    expect(pruefeVorhanden({ datum: d("2026-08-15"), betragCent: -1_522 }, [zeile], [b("2026-02-15", 13_979, "GRUNDSTEUER")]).befund).toBeNull();
+    expect(pruefeVorhanden({ datum: d("2026-08-15"), betragCent: -1_522 }, [zeile], [b("2026-02-15", 4_661, "GRUNDSTEUER", "Grundsteuer jährlich")]).befund).toBe("jahresbetrag");
+    expect(pruefeVorhanden({ datum: d("2026-08-15"), betragCent: -1_522 }, [zeile], [b("2026-02-15", 4_660, "GRUNDSTEUER", "Grundsteuer jährlich")]).befund).toBeNull();
+  });
+  it("ohne erfassten Jahresbetrag bleibt die alte Regel (Dreifaches der Zeile)", () => {
+    expect(pruefeVorhanden({ datum: d("2026-08-15"), betragCent: -1_522 }, [{ kategorie: "GRUNDSTEUER", betragCent: 1_522 }], [b("2026-02-15", 4_660, "GRUNDSTEUER")]).befund).toBe("jahresbetrag");
+  });
+});

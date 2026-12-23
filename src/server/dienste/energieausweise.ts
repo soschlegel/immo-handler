@@ -3,6 +3,7 @@
 // je Ort höchstens ein Datensatz). Lesen ab VIEWER, Anlegen und Ändern ab EDITOR (auch per Schreib-Key), Löschen als
 // Unterangabe (ab EDITOR über die Web-Sitzung).
 
+import { ortGibtEsNicht } from "@/lib/dokument-ort";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -71,7 +72,7 @@ export async function legeEnergieausweisAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseOrt(eingabe);
   const daten = pruefe(energieausweisSchema, eingabe);
-  await verlangeHuellenOrt(akteur, ort.art === "wohnobjekt" ? { wohnobjektId: ort.id } : { wohnungId: ort.id }, "aendern", ort.art === "wohnobjekt" ? "Dieses Wohnobjekt gibt es nicht." : "Diese Einheit gibt es nicht.");
+  await verlangeHuellenOrt(akteur, ort.art === "wohnobjekt" ? { wohnobjektId: ort.id } : { wohnungId: ort.id }, "aendern", ortGibtEsNicht(ort.art));
   try {
     return await db.$transaction(async (tx) => {
       await pruefeOrt(tx, ort);

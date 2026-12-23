@@ -11,10 +11,10 @@ export const AufgabenVertraege: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Unter <strong>Aufgaben</strong> halten Sie fest, was an einem Wohnobjekt oder einer Wohnung zu tun ist – etwa
+        Unter <strong>Aufgaben</strong> halten Sie fest, was an einem Wohnobjekt oder einer Einheit zu tun ist – etwa
         „Heizung entlüften“ oder „Rauchmelder prüfen“. Jede Aufgabe hat einen Titel, einen Status (offen, in Arbeit,
         wartet, erledigt), eine Priorität, optional ein Fälligkeitsdatum, eine Kategorie, das betroffene Mietverhältnis
-        (bei Wohnungen) und einen <strong>zuständigen Kontakt</strong> aus den Kontakten des Wohnobjekts, z. B. den
+        (bei Einheiten) und einen <strong>zuständigen Kontakt</strong> aus den Kontakten des Wohnobjekts, z. B. den
         Hausmeister. Die Liste zeigt zunächst die offenen Aufgaben, die fälligsten zuerst; Abzeichen markieren hohe
         Priorität, <strong>überfällige</strong> und <strong>bald fällige</strong> Aufgaben (in den nächsten sieben
         Tagen). Den Status ändern Sie direkt in der Zeile; beim Wechsel auf „erledigt“ wird das Datum festgehalten. Im
@@ -25,7 +25,7 @@ export const AufgabenVertraege: HilfeAbschnitt = {
       </p>
       <p>
         Unter <strong>Verträge</strong> erfassen Sie Versicherungen, Versorger, Wartungs- und Verwaltungsverträge mit
-        Anbieter, Laufzeit, Kündigungsfrist in Monaten, automatischer Verlängerung und Jahreskosten – an einer Wohnung,
+        Anbieter, Laufzeit, Kündigungsfrist in Monaten, automatischer Verlängerung und Jahreskosten – an einer Einheit,
         am Wohnobjekt oder übergreifend (z. B. Rechtsschutz). Als Beleg wählen Sie ein Dokument desselben Orts. Aus Ende
         und Frist ergibt sich der späteste Kündigungstermin; verlängert sich ein Vertrag automatisch, rechnet das
         Programm mit dem nächsten Ende. Liegt der Kündigungstermin in den nächsten 90 Tagen, erscheint das Abzeichen{" "}
@@ -36,7 +36,7 @@ export const AufgabenVertraege: HilfeAbschnitt = {
       <p>
         Lesen dürfen alle Personen der Verwaltung, anlegen und ändern Bearbeiter und Administratoren, löschen ebenfalls
         Bearbeiter und Administratoren über die Web-Oberfläche. Über API-Keys gibt es Aufgaben und Verträge zum Lesen
-        und Schreiben, aber nicht zum Löschen. Mieter sehen weder Aufgaben noch Verträge. Eine Wohnung, ein Wohnobjekt
+        und Schreiben, aber nicht zum Löschen. Mieter sehen weder Aufgaben noch Verträge. Eine Einheit, ein Wohnobjekt
         oder ein Mietverhältnis mit Aufgaben oder Verträgen lässt sich erst löschen, wenn diese entfernt sind.
       </p>
     </>

@@ -74,6 +74,17 @@ export const Kontoabgleich: HilfeAbschnitt = {
         Darlehensraten (sie gehören zu genau einem Darlehen und führen dessen Restschuld nach).
       </p>
       <p>
+        <strong>Gemeinsame Lastschrift erkennen.</strong> Auch ohne gemerkte Aufteilung erkennt die App eine Abbuchung,
+        deren Betrag genau den Grundsteuer-Raten mehrerer Einheiten entspricht (ein Viertel der erfassten Jahresbeträge,
+        der offene Rest des Jahres oder – bei Jahreszahlern – der ganze Jahresbetrag), und legt sie mit fertig
+        ausgerechneter Aufteilung in die Prüfliste, z. B. „Betrag 36,47 € entspricht den Raten von WE 2 und WE 3“. In
+        Frage kommen nur Einheiten desselben Wohnobjekts oder derselben Eigentümer mit erfasster Grundsteuer des Jahres.
+        Gebucht wird so ein Vorschlag nie von selbst: Sie prüfen ihn mit <strong>Aufteilung prüfen und buchen</strong> und
+        können ihn dabei merken. Nennt der Umsatz weder Grundsteuer, Gemeinde, Stadt oder Kasse noch ein Aktenzeichen,
+        muss der Betrag auf den Cent passen. Passen mehrere Kombinationen, steht beim Umsatz „Mehrere Aufteilungen
+        möglich“ und Sie teilen von Hand.
+      </p>
+      <p>
         <strong>Aufteilung merken.</strong> Mit <strong>Aufteilung merken</strong> erkennt die App künftige Umsätze
         desselben Gegenkontos (auf Wunsch nur mit einem Wert im Verwendungszweck, etwa dem Kassenzeichen) und legt sie mit
         ausgerechneter Aufteilung in die Prüfliste – nach Jahres-Grundsteuer, festen Anteilen, gleichmäßig oder nach
@@ -81,17 +92,25 @@ export const Kontoabgleich: HilfeAbschnitt = {
         erfasst ist, der Betrag der offenen Rate entspricht (ein Viertel der Jahressumme bzw. der Rest des Jahres) und in
         keiner Zeile schon etwas gebucht ist. Unter <strong>Zuordnungen und Regeln</strong> sehen Sie die Orte der
         Aufteilung und können Kategorie, Regel, Schlüssel und feste Anteile ändern oder die Aufteilung löschen.
-        Zurücknehmen einer automatisch gebuchten Aufteilung löscht alle ihre Buchungen.
+        Bei einer Zeile einer Grundsteuer-Aufteilung vergleicht „Jahresbetrag erfasst“ mit einem Viertel der erfassten
+        Jahres-Grundsteuer der Einheit: Eine von Hand gebuchte Quartalsrate löst keinen Hinweis aus, erst eine Buchung ab
+        drei Vierteln des Jahresbetrags.
       </p>
       <p>
         <strong>Zurücknehmen.</strong> Die Zusammenfassung eines Imports nennt, was gebucht, schon bekannt, zur Prüfung und
-        übergangen ist. Jede automatische Buchung lässt sich dort einzeln zurücknehmen: die Buchungen werden gelöscht, der
-        Umsatz kommt wieder in die Prüfliste.
+        übergangen ist, und listet alle erledigten Umsätze – automatisch gebucht, in der Prüfliste bestätigt, verknüpft,
+        aufgeteilt oder „nur Restschuld nachgeführt“. Jeder lässt sich dort einzeln <strong>zurücknehmen</strong>: Die
+        Rückfrage nennt, welche Buchungen gelöscht werden (die dieser Umsatz angelegt hat) und welche nur gelöst werden
+        (vorher vorhandene, nur verknüpfte – sie bleiben). Eine Kautionsbewegung aus dem Umsatz wird gelöscht; das
+        Mietkonto rechnet danach von selbst neu. Wurde eine Buchung seitdem geändert, hat sie einen Beleg oder steht sie in
+        einer Abrechnung, wird sie nur nach eigenem Haken gelöscht. Gemerkte Zuordnungen bleiben; eine beim Bestätigen neu
+        gemerkte können Sie im selben Schritt mit löschen. Danach liegt der Umsatz wieder offen in der Prüfliste.
       </p>
       <p>
         <strong>Darlehensrate.</strong> Die Rate wird in Zins und Tilgung geteilt (beide am Ort des Darlehens), die Restschuld
         auf den im Verwendungszweck genannten Saldo gesetzt – nur, wenn der Umsatz neuer ist als der bisherige Stand. Beim
-        Zurücknehmen bleibt die Restschuld; ändern Sie sie bei Bedarf am Darlehen. Sind die Zinsen des Jahres schon als
+        Zurücknehmen setzt die App die Restschuld auf den Stand davor zurück, wenn dieser Umsatz sie gesetzt hat und sie
+        seitdem nicht geändert wurde; sonst steht dort „Restschuld bitte prüfen“. Sind die Zinsen des Jahres schon als
         Jahresbetrag erfasst, wählen Sie in der Prüfliste <strong>Nur Restschuld nachführen</strong> (nichts wird gebucht)
         oder verknüpfen.
       </p>

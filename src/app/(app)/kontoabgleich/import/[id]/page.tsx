@@ -1,22 +1,20 @@
-// Zusammenfassung eines Imports (Paket „konto“): Zahlen, automatisch gebuchte Umsätze mit „Zurücknehmen“ und der
-// Weg zur Prüfliste dieses Imports.
+// Zusammenfassung eines Imports (Paket „konto“): Zahlen, erledigte Umsätze (Paket „konto3“: automatisch und von Hand
+// bestätigt, verknüpft, aufgeteilt) mit „Zurücknehmen“ und der Weg zur Prüfliste dieses Imports.
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LoeschenDialog } from "@/components/formular/formular-dialog";
+import { ZuruecknehmenDialog } from "@/components/kontoabgleich/zuruecknehmen-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
-import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { VORSCHLAG_ART_TEXT } from "@/lib/kontoabgleich/typen";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfUnterangabeLoeschen } from "@/server/access/regeln";
+import { darfSchreiben } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { holeKontoimport } from "@/server/dienste/kontoabgleich";
-import { zuruecknehmenAktion } from "../../aktionen";
 
 export const metadata: Metadata = { title: "Kontoauszug eingelesen" };
 
@@ -28,7 +26,8 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
   const akteur = await akteurFuerSeite();
   const { id } = await params;
   const i = await oder404(holeKontoimport(akteur, id));
-  const zuruecknehmen = darfUnterangabeLoeschen(akteur);
+  // Paket „konto3“: Zurücknehmen mit denselben Rechten wie Bestätigen
+  const schreiben = darfSchreiben(akteur);
   const gesamt = i.zeilen;
   return (
     <>
@@ -70,18 +69,22 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
         </KarteInhalt>
       </Karte>
       <Karte>
-        <KarteKopf titel={`Automatisch gebucht (${i.automatisch.filter((u) => u.status === "GEBUCHT").length})`} beschreibung="Sichere Treffer: bekannte IBAN und passender Betrag, im selben Monat nichts derselben Art schon gebucht. Einzeln zurücknehmen löscht die dabei angelegten Buchungen." />
+        <KarteKopf
+          titel={`Erledigt (${i.erledigt.length})`}
+          beschreibung="Gebuchte und verknüpfte Umsätze dieses Imports – automatisch (sichere Treffer) oder in der Prüfliste bestätigt. Zurücknehmen löscht die Buchungen, die der Umsatz angelegt hat; vorher vorhandene, nur verknüpfte bleiben."
+        />
         <KarteInhalt>
-          {i.automatisch.length === 0 ? (
-            <p className="text-sm text-gedaempft">Keine automatischen Buchungen.</p>
+          {i.erledigt.length === 0 ? (
+            <p className="text-sm text-gedaempft">Noch nichts gebucht oder verknüpft.</p>
           ) : (
             <ul className="divide-y divide-rand">
-              {i.automatisch.map((u) => (
-                <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" data-automatisch={u.id}>
+              {i.erledigt.map((u) => (
+                <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" data-erledigt={u.id} {...(u.automatisch ? { "data-automatisch": u.id } : {})}>
                   <div className="min-w-0">
                     <span className="tabular-nums text-gedaempft">{formatiereDatum(u.datum)}</span>{" "}
                     <span className="font-medium tabular-nums">{euroText(u.betragCent)}</span>{" "}
                     {u.vorschlag && <Abzeichen ton="akzent">{VORSCHLAG_ART_TEXT[u.vorschlag.art]}</Abzeichen>}{" "}
+                    <Abzeichen>{u.status === "VERKNUEPFT" ? "verknüpft" : u.automatisch ? "automatisch" : "bestätigt"}</Abzeichen>{" "}
                     <span className="text-gedaempft">{[u.ziele.mietverhaeltnis, u.ziele.darlehen, u.ziele.mietverhaeltnis ? undefined : u.ziele.wohnung].filter(Boolean).map((x) => x!.text).join(" · ")}</span>
                     {/* Paket „aufteilen“: Orte und Beträge der aufgeteilten Buchung */}
                     {u.ziele.zeilen && (
@@ -89,23 +92,12 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
                         {u.ziele.zeilen.map((z) => `${z.ort.text}: ${z.betragCent === null ? "–" : euroText(z.betragCent)}`).join(" · ")}
                       </span>
                     )}
-                    {u.status !== "GEBUCHT" && <Abzeichen className="ml-2">zurückgenommen</Abzeichen>}
                   </div>
-                  {zuruecknehmen && u.status === "GEBUCHT" && (
-                    <LoeschenDialog
-                      aktion={zuruecknehmenAktion}
-                      id={u.id}
-                      was="Buchung"
-                      knopf="Zurücknehmen"
-                      titel="Automatische Buchung zurücknehmen?"
-                      text={u.vorschlag?.art === "AUFTEILUNG" ? `Alle ${u.ziele.zeilen?.length ?? ""} dabei angelegten Buchungen werden gelöscht; der Umsatz kommt wieder in die Prüfliste.` : u.vorschlag?.art === "DARLEHEN" ? "Die dabei angelegten Buchungen werden gelöscht; der Umsatz kommt wieder in die Prüfliste. Die Restschuld des Darlehens bleibt auf dem Stand laut Kontoauszug." : "Die dabei angelegten Buchungen werden gelöscht; der Umsatz kommt wieder in die Prüfliste."}
-                    />
-                  )}
+                  {schreiben && <ZuruecknehmenDialog id={u.id} beschreibung={`${formatiereDatum(u.datum)} · ${euroText(u.betragCent)}${u.vorschlag ? ` · ${VORSCHLAG_ART_TEXT[u.vorschlag.art]}` : ""}`} />}
                 </li>
               ))}
             </ul>
           )}
-          {!zuruecknehmen && i.automatisch.length > 0 && <Meldung ton="hinweis" className="mt-3">Zurücknehmen geht nur in der Web-Oberfläche mit Bearbeitungsrecht.</Meldung>}
         </KarteInhalt>
       </Karte>
     </>

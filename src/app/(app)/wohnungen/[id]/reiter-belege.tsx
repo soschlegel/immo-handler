@@ -40,7 +40,7 @@ export async function ReiterAbrechnungen({ akteur, w, rechte, heute }: ReiterAng
   ) : null;
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-5xl">
       {abrechnungen.length === 0 ? (
         <LeererZustand icon={Receipt} titel="Noch keine Abrechnung" aktion={abrechnungAnlegen} className="py-10" />
       ) : (
@@ -56,7 +56,7 @@ export async function ReiterAbrechnungen({ akteur, w, rechte, heute }: ReiterAng
 export async function ReiterDokumente({ akteur, w, rechte }: Omit<ReiterAngaben, "heute">) {
   const dokumente = await listeDokumente(akteur, { art: "wohnung", id: w.id });
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-5xl">
       {/* Fotos (Paket „Exposé“) stehen im Reiter „Exposé“, nicht in der Dokumentenliste. */}
       <DokumentenListe
         ueberschrift="Dokumente"

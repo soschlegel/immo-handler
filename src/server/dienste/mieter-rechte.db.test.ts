@@ -109,6 +109,7 @@ import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
 import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
 import * as kontoabgleichAufteilen from "./kontoabgleich-aufteilen";
+import * as kontoabgleichZuruecknehmen from "./kontoabgleich-zuruecknehmen";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
@@ -287,8 +288,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["blendePruefungEin", (a) => einrichtung.blendePruefungEin(a, { pruefung: "kaution" })],
       ["blendeKarteAus", (a) => einrichtung.blendeKarteAus(a)],
       ["aktualisiereMeineErinnerungen", (a) => erinnerungen.aktualisiereMeineErinnerungen(a)],
-      // Paket „einstieg2“: „Was steht an“ beim ersten Aufruf (wie „Jetzt prüfen“, nur eigene Web-Sitzung)
-      ["aktualisiereMeineErinnerungenErstmals", (a) => erinnerungen.aktualisiereMeineErinnerungenErstmals(a)],
+      // Paket „nachzug“: „Was steht an“ mit Merker (wie „Jetzt prüfen“, nur eigene Web-Sitzung)
+      ["aktualisiereMeineErinnerungenVorgemerkt", (a) => erinnerungen.aktualisiereMeineErinnerungenVorgemerkt(a)],
       ["holeErinnerungsEinstellungen", (a) => erinnerungen.holeErinnerungsEinstellungen(a)],
       ["speichereErinnerungsEinstellungen", (a) => erinnerungen.speichereErinnerungsEinstellungen(a, {})],
       ["holeMitteilungsZustand", (a) => erinnerungenGeraete.holeMitteilungsZustand(a)],
@@ -631,7 +632,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["bestaetigeKontoVorschlaege", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlaege(a, [kUmsatz.id], false)],
       ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, kUmsatz.id, {})],
       ["uebergeheKontoumsatz", (a) => kontoabgleichPruefliste.uebergeheKontoumsatz(a, kUmsatz.id, {})],
-      ["nimmKontoumsatzZurueck", (a) => kontoabgleichPruefliste.nimmKontoumsatzZurueck(a, kUmsatz.id)],
+      // Paket „konto3“
+      ["nimmKontoumsatzZurueck", (a) => kontoabgleichZuruecknehmen.nimmKontoumsatzZurueck(a, kUmsatz.id)],
+      ["planeKontoumsatzZuruecknehmen", (a) => kontoabgleichZuruecknehmen.planeKontoumsatzZuruecknehmen(a, kUmsatz.id)],
       ["listeKontoZuordnungen", (a) => kontoabgleichZuordnungen.listeKontoZuordnungen(a)],
       ["legeKontoZuordnungAn", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "HAUSGELD", wohnungId: b.wohnungA.id, schluessel: "2" })],
       ["loescheKontoZuordnung", (a) => kontoabgleichZuordnungen.loescheKontoZuordnung(a, kZuordnung.id)],
@@ -677,7 +680,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     // ein Key selbst darf das nie — deshalb nur für den READ-Key geprüft.
     // Paket „erinnerungen“: Eigene Einstellungen, Geräte und Probemitteilung darf jede Sitzung der Verwaltung (auch
     // Betrachter, nur für sich selbst); ein Key nie.
-    const eigeneKeys = new Set(["legeApiKeyAn", "widerrufeApiKey", "speichereErinnerungsEinstellungen", "entferneGeraet", "sendeProbemitteilung", "aktualisiereMeineErinnerungen", "aktualisiereMeineErinnerungenErstmals"]);
+    const eigeneKeys = new Set(["legeApiKeyAn", "widerrufeApiKey", "speichereErinnerungsEinstellungen", "entferneGeraet", "sendeProbemitteilung", "aktualisiereMeineErinnerungen", "aktualisiereMeineErinnerungenVorgemerkt"]);
     const vorher = await db.auditLog.count();
     expect(await durchgelassen(n.viewer.sitzung, schreibend.filter(([name]) => !eigeneKeys.has(name)))).toEqual([]);
     expect(await durchgelassen(readKey, schreibend)).toEqual([]);

@@ -3,7 +3,7 @@
 // Server Actions des Kontoabgleichs (Paket „konto“). Nur Umsetzung der Formulare; Rechte und Regeln prüfen die Dienste.
 
 import type { AktionsErgebnis } from "@/components/formular/typen";
-import type { AufteilAntwort, AufteilEingabe, EinleseAntwort } from "@/components/kontoabgleich/typen";
+import type { AufteilAntwort, AufteilEingabe, EinleseAntwort, ZuruecknehmAnsicht } from "@/components/kontoabgleich/typen";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { FELDER } from "@/lib/kontoabgleich/spalten";
@@ -12,11 +12,11 @@ import { importiereKontoauszug } from "@/server/dienste/kontoabgleich";
 import {
   bestaetigeKontoVorschlaege,
   bestaetigeKontoVorschlag,
-  nimmKontoumsatzZurueck,
   uebergeheKontoumsatz,
   verknuepfeKontoumsatz,
 } from "@/server/dienste/kontoabgleich-pruefliste";
 import { fuehreRestschuldOhneBuchungNach } from "@/server/dienste/kontoabgleich-restschuld";
+import { nimmKontoumsatzZurueck, planeKontoumsatzZuruecknehmen } from "@/server/dienste/kontoabgleich-zuruecknehmen";
 import { aendereKontoAufteilung, pruefeKontoAufteilung, teileKontoumsatzAuf } from "@/server/dienste/kontoabgleich-aufteilen";
 import { legeKontoRegelAn, legeKontoZuordnungAn, loescheKontoRegel, loescheKontoZuordnung } from "@/server/dienste/kontoabgleich-zuordnungen";
 
@@ -119,9 +119,38 @@ export async function uebergeheAktion(_: AktionsErgebnis, daten: FormData): Prom
   );
 }
 
+/** Paket „konto3“: was Zurücknehmen löschen, lösen bzw. zurücksetzen würde (für die Rückfrage; schreibt nichts). */
+export async function planeZuruecknehmenAktion(id: string): Promise<ZuruecknehmAnsicht> {
+  const r = await fuehreAus((akteur) => planeKontoumsatzZuruecknehmen(akteur, id));
+  if (!r.ok) return { status: "fehler", meldung: r.ergebnis.status === "fehler" ? r.ergebnis.meldung : "Das hat nicht geklappt." };
+  const p = r.wert;
+  const zeile = (b: (typeof p.loeschen)[number]) => ({ text: `${formatiereDatum(b.datum)} ${b.text} ${euroText(b.betragCent)}`, href: b.href, gruende: b.gruende });
+  return {
+    status: "ok",
+    loeschen: p.loeschen.map(zeile),
+    loesen: p.loesen.map(zeile),
+    fehlen: p.fehlen,
+    kaution: p.kaution ? { text: `Kautionsbewegung ${euroText(p.kaution.betragCent)}`, gruende: p.kaution.gruende } : null,
+    restschuld:
+      p.restschuld?.art === "zuruecksetzen"
+        ? `Die Restschuld des Darlehens wird auf den Stand davor zurückgesetzt (${p.restschuld.cent === null ? "nicht erfasst" : euroText(p.restschuld.cent)}${p.restschuld.stand ? `, Stand ${formatiereDatum(new Date(`${p.restschuld.stand}T00:00:00Z`))}` : ""}).`
+        : p.restschuld?.art === "pruefen"
+          ? "Die Restschuld des Darlehens lässt sich nicht sicher zurücksetzen – bitte danach am Darlehen prüfen."
+          : null,
+    zuordnung: p.zuordnung !== null,
+    bestaetigen: p.bestaetigen,
+  };
+}
+
+/** Paket „konto3“: bestätigten Umsatz zurücknehmen (Haken „bestaetigt“, „zuordnungLoeschen“). */
 export async function zuruecknehmenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnisMitHinweis(await fuehreAus((akteur) => nimmKontoumsatzZurueck(akteur, text(daten, "id"))), (w) =>
-    w.hinweise.length ? `Zurückgenommen. ${w.hinweise.join(" ")}` : "Zurückgenommen – der Umsatz liegt wieder in der Prüfliste.",
+  return ergebnisMitHinweis(
+    await fuehreAus((akteur) => nimmKontoumsatzZurueck(akteur, text(daten, "id"), { bestaetigt: ja(daten, "bestaetigt"), zuordnungLoeschen: ja(daten, "zuordnungLoeschen") })),
+    (w) =>
+      [
+        `Zurückgenommen: ${w.geloescht} ${w.geloescht === 1 ? "Buchung" : "Buchungen"} gelöscht${w.geloest ? `, ${w.geloest} verknüpfte wieder frei` : ""}${w.zuordnungGeloescht ? ", gemerkte Zuordnung gelöscht" : ""} – der Umsatz liegt wieder in der Prüfliste.`,
+        ...w.hinweise,
+      ].join(" "),
   );
 }
 

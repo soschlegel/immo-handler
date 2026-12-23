@@ -26,6 +26,7 @@ const AKTIONEN: Record<string, { text: string; ton: AbzeichenTon }> = {
 };
 
 const OBJEKTARTEN: Record<string, string> = {
+  Wohnung: "Einheit",
   Mietverhaeltnis: "Mietverhältnis",
   ApiKey: "API-Key",
   User: "Person",

@@ -198,7 +198,7 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
                 buchungIds: g.buchungIds,
                 vorschlag: gekuerzterVorschlag({
                   ...v,
-                  ziel: { ...v.ziel, kautionsbewegungId: g.kautionsbewegungId },
+                  ziel: { ...v.ziel, kautionsbewegungId: g.kautionsbewegungId, restschuld: g.restschuld },
                   ...(v.aufteilung && g.zeilen ? { aufteilung: { ...v.aufteilung, zeilen: g.zeilen } } : {}),
                 }) as unknown as Prisma.InputJsonObject,
                 wohnungId: g.wohnungId,
@@ -213,8 +213,12 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
         if (ok) {
           zahlen.gebucht++;
           // Paket „aufteilen“: die nächste Rate rechnet mit dem, was jetzt gebucht ist
-          if (ctx.aufteilungen?.length && (v.art === "GRUNDSTEUER" || v.aufteilung?.kategorie === "GRUNDSTEUER")) {
-            ctx.grundsteuerGebucht = await grundsteuerGebuchtFuer(ctx.aufteilungen.flatMap((a) => a.teile.flatMap((t) => (t.wohnungId ? [t.wohnungId] : []))));
+          // Paket „konto3“: ebenso die gemeinsame Lastschrift (alle Einheiten mit erfasster Grundsteuer)
+          if (v.art === "GRUNDSTEUER" || v.aufteilung?.kategorie === "GRUNDSTEUER") {
+            ctx.grundsteuerGebucht = await grundsteuerGebuchtFuer([
+              ...(ctx.aufteilungen ?? []).flatMap((a) => a.teile.flatMap((t) => (t.wohnungId ? [t.wohnungId] : []))),
+              ...ctx.grundsteuern.map((g) => g.wohnungId),
+            ]);
           }
           continue;
         }
@@ -272,22 +276,33 @@ export async function listeKontoimporte(akteur: Akteur, blatt?: Blatt) {
   return db.kontoimport.findMany({ where, select: IMPORT_FELDER, orderBy: [{ erstelltAm: "desc" }, { id: "asc" }], ...blattAbfrage(blatt) });
 }
 
-/** Ein eigener Import mit seinen automatisch gebuchten Umsätzen (zum Ansehen und Zurücknehmen). */
+/**
+ * Ein eigener Import mit seinen automatisch gebuchten Umsätzen und (Paket „konto3“) allen erledigten – gebucht bzw.
+ * verknüpft, automatisch oder von Hand – zum Ansehen und Zurücknehmen.
+ */
 export async function holeKontoimport(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const imp = await db.kontoimport.findFirst({ where: { id, nutzerId: akteur.nutzer.id }, select: IMPORT_FELDER });
   if (!imp) throw new NichtGefundenFehler(IMPORT_UNBEKANNT);
-  const automatisch = await db.kontoumsatz.findMany({
-    where: { importId: id, automatisch: true },
-    select: { id: true, datum: true, betragCent: true, status: true, vorschlag: true, buchungIds: true },
+  const alle = await db.kontoumsatz.findMany({
+    where: { importId: id, OR: [{ automatisch: true }, { status: { in: ["GEBUCHT", "VERKNUEPFT"] } }] },
+    select: { id: true, datum: true, betragCent: true, status: true, automatisch: true, vorschlag: true, buchungIds: true },
     orderBy: [{ datum: "asc" }, { id: "asc" }],
   });
-  const anzeige = await zieleFuer(akteur, automatisch.map((a) => a.vorschlag as unknown as Vorschlag | null));
+  const anzeigeAlle = await zieleFuer(akteur, alle.map((a) => a.vorschlag as unknown as Vorschlag | null));
+  const erledigt = alle.flatMap((a, i) => (a.status === "GEBUCHT" || a.status === "VERKNUEPFT" ? [{ ...a, vorschlag: anzeigeAlle[i].vorschlag, ziele: anzeigeAlle[i].ziele }] : []));
+  const automatisch = alle.filter((a) => a.automatisch);
+  const anzeige = anzeigeAlle.filter((_, i) => alle[i].automatisch);
   // Paket „konto2“: Zahl der Umsätze mit „möglicherweise schon gebucht“, „Jahresbetrag erfasst“ bzw. „Doppelzahlung?“
   const befunde = { monat: 0, jahresbetrag: 0, doppelzahlung: 0 };
   for (const x of await db.kontoumsatz.findMany({ where: { importId: id }, select: { vorschlag: true } })) {
     const b = (x.vorschlag as unknown as Vorschlag | null)?.befund;
     if (b) befunde[b]++;
   }
-  return { ...imp, befunde, automatisch: automatisch.map((a, i) => ({ ...a, vorschlag: anzeige[i].vorschlag, ziele: anzeige[i].ziele })) };
+  return {
+    ...imp,
+    befunde,
+    automatisch: automatisch.map((a, i) => ({ ...a, vorschlag: anzeige[i].vorschlag, ziele: anzeige[i].ziele })),
+    erledigt,
+  };
 }

@@ -12,6 +12,7 @@ import { istEingeschraenkt, ladeBereichFuer, ladeSicht, type Sicht } from "@/ser
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { merkeHinweiseVor } from "@/server/erinnerungen/vormerken";
 import { adminEmails } from "@/server/umgebung";
 import { pruefe, pruefeVersion } from "./gemeinsam";
 
@@ -126,6 +127,8 @@ export async function schreibeZugang(tx: Tx, akteur: Akteur, einladung: { id: st
   if (freigaben.size > 0) {
     await tx.objektFreigabe.createMany({ data: [...freigaben].map(([wohnobjektId, recht]) => ({ einladungId: einladung.id, wohnobjektId, recht })) });
   }
+  // Paket „nachzug“: ihre Hinweise beim nächsten Aufruf neu bestimmen (neue Objekte sofort, entzogene ziehen zurück)
+  await merkeHinweiseVor(tx, einladung.email);
   const namen = new Map(objekte.map((o) => [o.id, o.name]));
   await auditEintrag(tx, akteur, "zugang-setzen", "Einladung", einladung.id, {
     email: einladung.email,

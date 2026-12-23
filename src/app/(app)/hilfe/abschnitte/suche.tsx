@@ -12,7 +12,7 @@ export const Suche: HilfeAbschnitt = {
     <>
       <p>
         Die Seite <strong>Suche</strong> findet Wörter in Dokumenten – auch im ausgelesenen Text von PDFs und
-        Textdateien und im erkannten Text von Scans –, in E-Mails (Betreff, Absender, Text), bei Mietern, Kontakten, Wohnobjekten, Wohnungen,
+        Textdateien und im erkannten Text von Scans –, in E-Mails (Betreff, Absender, Text), bei Mietern, Kontakten, Wohnobjekten, Einheiten,
         Hausverwaltungen, in Abrechnungen (Art, Jahr, Posten), in den Beschreibungen von Buchungen sowie in Aufgaben
         (Titel, Beschreibung, Kategorie; erledigte nach den offenen) und Verträgen (Name, Anbieter, Vertragsnummer,
         Notiz). Die Treffer
@@ -25,7 +25,7 @@ export const Suche: HilfeAbschnitt = {
         <em>-wort</em> schließt ein Wort aus. Mindestens zwei Zeichen.
       </p>
       <p>
-        Mit <strong>Quelle</strong> und <strong>Ort</strong> grenzen Sie ein: Ein Wohnobjekt umfasst seine Wohnungen,
+        Mit <strong>Quelle</strong> und <strong>Ort</strong> grenzen Sie ein: Ein Wohnobjekt umfasst seine Einheiten,
         deren Mietverhältnisse und Abrechnungen. Ein Link wie <code className="font-mono text-xs">/suche?q=Wärmezähler</code>{" "}
         lässt sich speichern und weitergeben.
       </p>

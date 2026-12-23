@@ -84,7 +84,7 @@ describe.skipIf(!hatTestDatenbank)("Server Actions der Finanzen (Datenbank)", ()
 
     expect(await aktionen.legeBuchungAnAktion(START, formular({ ...basis, mietverhaeltnisId: mvB.id }))).toMatchObject({
       status: "fehler",
-      feldFehler: { mietverhaeltnisId: expect.stringMatching(/gehört nicht zu dieser Wohnung/) },
+      feldFehler: { mietverhaeltnisId: expect.stringMatching(/gehört nicht zu dieser Einheit/) },
     });
     expect(await aktionen.legeBuchungAnAktion(START, formular({ ...basis, dokumentId: belegB.id }))).toMatchObject({
       status: "fehler",

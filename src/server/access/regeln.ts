@@ -20,6 +20,12 @@ export interface AkteurNutzer {
    * Je Anfrage frisch aus der Freischaltung (Einladung) bestimmt, nie aus dem Sitzungs-Cookie; nie bei ADMIN.
    */
   eingeschraenkt: boolean;
+  /**
+   * Paket „nachzug“: seit wann die Hinweise („Was steht an“) neu zu bestimmen sind (`User.hinweiseVorgemerktAm`),
+   * aus derselben Abfrage wie die Web-Sitzung (keine Mehrkosten je Seitenaufruf). null = nichts vorgemerkt;
+   * fehlt das Feld (Keys, Worker, Tests), liest der Dienst es nach.
+   */
+  hinweiseVorgemerktAm?: Date | null;
 }
 
 /** Wer handelt: angemeldete Person in der Web-Sitzung oder ein API-Key (ab Paket 3). */

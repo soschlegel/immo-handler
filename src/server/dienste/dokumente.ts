@@ -5,7 +5,7 @@
 import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
 import { kategorieTypFehler } from "@/lib/expose";
 import { textJobNoetig } from "@/lib/texterkennung";
-import { hatOrtAngabe, leseOrt, ORT_BEZEICHNUNG, ortFelder, ortVon, type Ort } from "@/lib/dokument-ort";
+import { hatOrtAngabe, leseOrt, ortFelder, ortGibtEsNicht, ortVon, type Ort } from "@/lib/dokument-ort";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
@@ -44,7 +44,7 @@ export { listeDokumente, listeDokumenteGefiltert, listeOrte, type DokumentFilter
 const UNBEKANNT = "Dieses Dokument gibt es nicht.";
 /** Große Felder, die beim Ändern und Löschen nicht gebraucht werden. */
 const OHNE_GROSSE_FELDER = { text: true, kiErgebnis: true } as const;
-const MELDUNG_ORT = "Bitte genau einen Ort angeben (Wohnobjekt, Wohnung, Mietverhältnis oder Abrechnung).";
+const MELDUNG_ORT = "Bitte genau einen Ort angeben (Wohnobjekt, Einheit, Mietverhältnis oder Abrechnung).";
 export const MELDUNG_FREIGABE_NUR_MENSCH =
   "Die Freigabe für Mieter ändert nur ein Mensch in der Web-Oberfläche, nicht ein API-Key oder Assistent.";
 
@@ -71,7 +71,7 @@ async function pruefeOrt(tx: Tx, ort: Ort): Promise<{ freigabeErlaubt: boolean }
   } else {
     gefunden = await ortExistiert(tx, ort.art, ort.id);
   }
-  if (!gefunden) throw new NichtGefundenFehler(`Diese(s) ${ORT_BEZEICHNUNG[ort.art]} gibt es nicht.`);
+  if (!gefunden) throw new NichtGefundenFehler(ortGibtEsNicht(ort.art));
   return { freigabeErlaubt: dokumentFreigabeErlaubt(ort.art, abrechnungsArt) };
 }
 
@@ -85,7 +85,7 @@ export function verlangeDokumentImBereich(akteur: Akteur, id: string, recht: Ort
 
 /** Ziel eines Dokuments (Anlegen, Umhängen, Zuordnen) muss im Bereich mit Änderungsrecht liegen. */
 function verlangeZielOrt(akteur: Akteur, ort: Ort) {
-  return verlangeOrt(akteur, ortFelder(ort), "aendern", `Diese(s) ${ORT_BEZEICHNUNG[ort.art]} gibt es nicht.`);
+  return verlangeOrt(akteur, ortFelder(ort), "aendern", ortGibtEsNicht(ort.art));
 }
 
 function alsObjekt(eingabe: unknown): Record<string, unknown> {

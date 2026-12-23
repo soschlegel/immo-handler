@@ -10,7 +10,8 @@ import { finanzBestand } from "./finanz-test-hilfe";
 import { legeGrundsteuerAn } from "./grundsteuer";
 import { holeKontoimport, importiereKontoauszug } from "./kontoabgleich";
 import { aendereKontoAufteilung, ladeAufteilGrundlagen, pruefeKontoAufteilung, teileKontoumsatzAuf } from "./kontoabgleich-aufteilen";
-import { bestaetigeKontoVorschlag, listeKontoVorschlaege, nimmKontoumsatzZurueck } from "./kontoabgleich-pruefliste";
+import { bestaetigeKontoVorschlag, listeKontoVorschlaege } from "./kontoabgleich-pruefliste";
+import { nimmKontoumsatzZurueck } from "./kontoabgleich-zuruecknehmen";
 import { listeKontoZuordnungen, loescheKontoZuordnung } from "./kontoabgleich-zuordnungen";
 import { bauePruefbestand } from "./sicht-test-hilfe";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
@@ -43,7 +44,9 @@ async function bestand() {
 async function ersteRateAufteilen(b: Awaited<ReturnType<typeof bestand>>, merken = true) {
   await importiere(editor, rate("15.02.2026", "36,47"));
   const [u] = await listeKontoVorschlaege(editor);
-  expect(u.vorschlag.art).toBe("GRUNDSTEUER");
+  // Paket „konto3“: die gemeinsame Lastschrift wird schon beim ersten Mal erkannt (nur Vorschlag)
+  expect(u.vorschlag).toMatchObject({ art: "AUFTEILUNG", sicher: false, aufteilung: { erkannt: true } });
+  expect(u.ziele.zeilen?.map((x) => x.betragCent)).toEqual([1823, 1824]);
   const r = await teileKontoumsatzAuf(editor, u.id, {
     kategorie: "GRUNDSTEUER",
     merken,

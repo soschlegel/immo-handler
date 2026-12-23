@@ -104,7 +104,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           <>
             <Link href={`/belege?wohnobjekt=${objekt.id}`} className={buttonKlassen("sekundaer", "normal")}>
               <FolderArchive aria-hidden />
-              Belege nach Jahr
+              Jahresmappe
             </Link>
             {/* Paket „nebenkosten“: Kosten des ganzen Hauses (ohne WEG, mehrere Einheiten) */}
             {!kandidat && !objekt.weg && objekt.wohnungen.length > 1 && eintraegeLesbar && (

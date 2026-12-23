@@ -68,7 +68,7 @@ function hinweiseZu(k: NebenkostenKontext): Hinweis[] {
   }
   if (zeitraumZuLang(k.kostenzeitraum.von, k.kostenzeitraum.bis)) h.push({ ton: "fehler", text: "Der Abrechnungszeitraum ist länger als zwölf Monate; abzurechnen ist jährlich." });
   if (w.art !== "STELLPLATZ" && !w.wohnflaecheQm) h.push({ ton: "warnung", text: "Für diese Einheit ist keine Wohnfläche eingetragen." });
-  if (k.fall === "WEG" && !k.a.grundlage) h.push({ ton: "warnung", text: `Für ${k.a.jahr} ist keine Hausgeldabrechnung dieser Wohnung erfasst. Sie ist die Grundlage im Fall einer Eigentumswohnung.` });
+  if (k.fall === "WEG" && !k.a.grundlage) h.push({ ton: "warnung", text: `Für ${k.a.jahr} ist keine Hausgeldabrechnung dieser Einheit erfasst. Sie ist die Grundlage im Fall einer Eigentumswohnung.` });
   if (k.fall === "MEHRPARTEIEN" && !k.hauskosten) h.push({ ton: "warnung", text: `Für ${k.a.jahr} sind am Wohnobjekt keine Hauskosten erfasst.` });
   const wechsel = k.zeitraeume.length > 1;
   for (const p of k.a.posten) {
