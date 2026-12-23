@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (sperre3)
+
+### Geändert
+
+- **Hauskosten: neue Posten nach dem Versand erlaubt** (Entscheidung des Eigentümers): Ist die Abrechnung eines Mieters versendet oder erledigt, sind nur noch die darin abgerechneten Posten fest (Ändern, Entfernen), dazu Jahr, Zeitraum und das Löschen der ganzen Hauskosten. Neue Posten (von Hand oder aus Buchungen) lassen sich ergänzen, noch nicht abgerechnete ändern und entfernen. Sie gehen in die noch nicht versendeten Abrechnungen ein; die versendete bleibt unverändert. Verteilt wird weiter über alle beteiligten Einheiten: Der Anteil des schon abgerechneten Mieters bleibt beim Vermieter (Beispiel: Winterdienst 100,00 € bei zwei gleich großen Wohnungen, eine schon abgerechnet → der andere Mieter trägt 50,00 €, der Vermieter 50,00 €). Die Seite weist darauf hin. REST und MCP (`update_hauskosten`) folgen derselben Regel; Posten tragen dort `fest` (nur lesen).
+
+### Neu
+
+- **Erfasste Grundsteuer in versendeter Abrechnung ist fest** (Entscheidung des Eigentümers): Steckt die Jahres-Grundsteuer einer Einheit als Posten in einer versendeten oder erledigten Nebenkostenabrechnung, lassen sich Jahr und Betrag nicht ändern und der Eintrag nicht löschen; Aktenzeichen und Notiz bleiben frei. In der Liste steht ein Schloss mit Grund und Weg, im Dialog sind die festen Felder ausgegraut. Gilt für Web, REST und MCP (`update_grundsteuer`, `422`). Beim Löschen einer Grundsteuer, die nur in einem Entwurf steckt, erhöht sich dessen Version (kein stiller Versand mit dem Stand davor).
+- Keine Migration.
+
 ## 0.2.72 – 23.12.2026
 
 ### Neu
