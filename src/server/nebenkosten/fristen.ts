@@ -31,7 +31,7 @@ export async function ladeOffeneFristen(sicht: Sicht, stichtag: Date): Promise<G
       mietkontoAnpassungen: { select: { monat: true, nebenkostenVorauszahlungCent: true } },
       mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
       wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } } },
-      abrechnungen: { where: { art: "NEBENKOSTEN", jahr }, select: { id: true, jahr: true, status: true, zeitraumVon: true, zeitraumBis: true }, orderBy: { id: "asc" } },
+      abrechnungen: { where: { art: "NEBENKOSTEN", jahr }, select: { id: true, jahr: true, status: true, zeitraumVon: true, zeitraumBis: true, grundlage: { select: { zeitraumVon: true, zeitraumBis: true } } }, orderBy: { id: "asc" } },
     },
     orderBy: [{ beginn: "asc" }, { id: "asc" }],
   });

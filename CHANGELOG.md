@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.60 – 23.12.2026
+
+### Behoben
+
+- **Abrechnungsfrist bei ausgezogenen Mietern.** Die Liste „Nebenkostenabrechnungen offen“ und die Erinnerung rechneten die Frist bei einem vorhandenen Entwurf ab dem Ende der Mietzeit (Auszug 31.03.2025 → „Frist 31.03.2026, abgelaufen“). Maßgeblich ist das Ende des Abrechnungszeitraums (§ 556 Abs. 3 Satz 2 BGB): Frist 31.12.2026. Die Seite der Abrechnung selbst rechnete schon richtig.
+
 ## 0.2.59 – 23.12.2026
 
 - **Seitenumbruch in PDFs:** Grußformel und Unterschrift bleiben in allen Schreiben (Zahlungserinnerung, Mahnung, Abrechnung der Mietkaution, Anschreiben der Nebenkostenabrechnung) mit dem letzten Absatz davor auf einer Seite, im Mietvertrag Überschrift „Unterschriften“, Ort/Datum und alle Unterschriftsfelder (neuer Baustein `zusammenhalten` im PDF-Satz).
