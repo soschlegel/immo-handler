@@ -2360,7 +2360,7 @@ test("Buchung in versendeter Abrechnung: Löschen erklärt und abgelehnt", async
 test("Versendete Abrechnung ist fest; zurück auf Entwurf wieder bearbeitbar", async ({ page }) => {
   await alsAdmin(page);
   await page.goto(sperrAbrechnungPfad);
-  await expect(page.getByText("Die Abrechnung ist versendet. Zum Ändern zuerst „Status ändern“ auf Entwurf", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Die Abrechnung ist versendet. Zum Ändern zuerst „Status ändern“ auf Entwurf" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Bearbeiten", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Löschen – gesperrt" })).toBeVisible();
   await page.getByRole("button", { name: "Bearbeiten – gesperrt" }).click();
