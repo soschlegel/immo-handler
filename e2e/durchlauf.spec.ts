@@ -2237,7 +2237,7 @@ test("Buchung in versendeter Abrechnung: Löschen erklärt und abgelehnt", async
   await expect(gesperrt.getByText(`Diese Buchung steht in der versendeten Nebenkostenabrechnung 2025 für ${mieterin}`, { exact: false })).toBeVisible();
   await expect(gesperrt.getByText("erst die Abrechnung auf „Entwurf“ zurücksetzen", { exact: false })).toBeVisible();
   await expect(gesperrt.locator('a[href^="/abrechnungen/"]')).toBeVisible();
-  await gesperrt.getByRole("button", { name: "Schließen", exact: true }).click();
+  await gesperrt.getByRole("button", { name: "Verstanden", exact: true }).click();
   await expect(gesperrt).toBeHidden();
 
   // Betrag ändern → abgelehnt mit Grund

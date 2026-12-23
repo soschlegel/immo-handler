@@ -29,7 +29,7 @@ export function LoeschenGesperrt({ knopf, meldung, href }: { knopf: string; meld
               </Link>
             )}
             <Button variante="primaer" onClick={() => setOffen(false)}>
-              Schließen
+              Verstanden
             </Button>
           </>
         }
