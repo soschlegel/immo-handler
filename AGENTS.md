@@ -152,6 +152,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Gerechnete Zustände:** Zustände wie „unterschrieben“ werden als reine Funktion aus den Daten gerechnet (Verweis mit `SET NULL`), nicht als Status gespeichert; so fallen sie beim Löschen eines Dokuments von selbst und sichtbar zurück.
 - **Keine Dialoge in Absätzen:** Knöpfe und Dialoge nie in ein `<p>` schachteln (Hydrierungsfehler), sondern in ein `<div>`.
 - **Breite Monitore:** Es gelten die übergreifenden Vorgaben im Brain, Abschnitt 9 (Seiten nutzen die Fensterbreite, Spalten aus Mindestbreiten je Kartenart, ausgewogene Spalten, ansehen auch bei 1920 und 2560 px).
+- **Sperren an einer Stelle:** Neue Wege, die Buchungen löschen oder ändern, prüfen über `ladeBuchungsSperren` (`src/server/dienste/buchung-sperre.ts`; Regeln in `src/lib/buchung-sperre.ts`).
+- **Sperren erklären:** Eine gesperrte Aktion verschwindet nicht, sondern nennt den Grund und den Weg zum Entsperren.
+- **Eindeutige Knopfnamen im Dialog:** Kein eigener Knopf „Schließen“ neben dem Kreuz des Dialogs (zwei gleich benannte Knöpfe verwirren Menschen, Vorleseprogramme und Tests).
 
 ## Sparsam mit Kontext arbeiten
 
