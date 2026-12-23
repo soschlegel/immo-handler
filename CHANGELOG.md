@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (konto3)
+
+### Neu
+
+- **Kontoabgleich: Zurücknehmen für alle bestätigten Umsätze** (Entscheidung des Eigentümers): nicht mehr nur automatisch Gebuchtes, sondern auch von Hand bestätigte, verknüpfte, aufgeteilte und „nur Restschuld nachgeführt“-Umsätze. Gelöscht werden nur Buchungen, die der Umsatz angelegt hat (Status GEBUCHT bzw. Aufteilungszeile ohne „verknüpft“); vorher vorhandene, nur verknüpfte bleiben und sind wieder frei. Kaution: die Bewegung wird gelöscht; Mietkonto rechnet neu. Darlehen: Restschuld zurück auf den Stand davor, wenn dieser Umsatz sie gesetzt hat und sie unverändert ist (der vorherige Stand wird ab jetzt am erledigten Umsatz vermerkt), sonst „Restschuld bitte prüfen“. Geänderte Buchungen (Version, Beleg, Abrechnung, Hauskosten, Steuer-Verteilung, Kautions-Einbehalt) nur mit ausdrücklicher Bestätigung, die Rückfrage nennt sie. Eine beim Bestätigen neu gemerkte Zuordnung lässt sich mit löschen. Danach liegt der Umsatz offen in der Prüfliste und wird neu bewertet („schon gebucht?“ mit dem bisherigen Vorschlag). Rechte wie Bestätigen (ab Bearbeiter, auch per Schreib-Key) – bisher nur Web-Sitzung. Dienst `src/server/dienste/kontoabgleich-zuruecknehmen.ts`; Import-Seite listet alle erledigten Umsätze; REST `POST /api/v1/kontoumsaetze/{id}/zuruecknehmen` (mit `nurPruefen`), `get_kontoimport`/REST nennen `erledigt`. Kein MCP-Werkzeug (das bisherige Zurücknehmen gab es dort nicht).
+- **Gemeinsame Grundsteuer-Lastschrift von selbst erkennen** (nur Vorschlag, nie sofort): Ein Ausgang ohne gemerkte Zuordnung, dessen Betrag den Raten (Viertel, offener Rest bzw. Jahresbetrag) genau einer Teilmenge von mindestens zwei Einheiten desselben Wohnobjekts oder derselben Eigentümer entspricht, kommt mit fertiger Aufteilung in die Prüfliste („Betrag entspricht den Raten von WE 2 und WE 3“); „Aufteilung merken“ wird angeboten. Gesucht je Wohnobjekt bzw. Eigentümer-Gruppe mit höchstens 12 Einheiten (größere Gruppen: kein Versuch); ohne Anhaltspunkt (Grundsteuer, Gemeinde, Stadt, Kasse, Aktenzeichen) nur bei Betrag auf den Cent; mehrere passende Kombinationen → Hinweis „mehrere Aufteilungen möglich“. Regeln: `src/lib/kontoabgleich/gemeinsam.ts`.
+
+### Geändert
+
+- **Jahresbetrag-Schutz bei aufgeteilten Grundsteuer-Zeilen entschärft** (`vorhanden.ts` Regel 3): Für eine Zeile an einer Einheit mit erfasster Jahres-Grundsteuer gilt die Viertelrate als Maßstab – Befund erst ab 75 % des Jahresbetrags (Beispiel: Quartalsrate 46,60 € neben Zeile 15,22 € kein Befund; Jahresbuchung 186,40 € weiter Befund). Sonst unverändert.
+- Keine Migration (die Unterscheidung „angelegt/verknüpft“ ergibt sich aus Status und Aufteilungszeilen; Restschuld-Vermerk und gemerkte Zuordnung stehen im gekürzten Vorschlag).
+
 ## 0.2.65 – 23.12.2026
 
 ### Neu

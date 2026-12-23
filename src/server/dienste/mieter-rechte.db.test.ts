@@ -107,6 +107,7 @@ import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
 import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
 import * as kontoabgleichAufteilen from "./kontoabgleich-aufteilen";
+import * as kontoabgleichZuruecknehmen from "./kontoabgleich-zuruecknehmen";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
@@ -620,7 +621,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["bestaetigeKontoVorschlaege", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlaege(a, [kUmsatz.id], false)],
       ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, kUmsatz.id, {})],
       ["uebergeheKontoumsatz", (a) => kontoabgleichPruefliste.uebergeheKontoumsatz(a, kUmsatz.id, {})],
-      ["nimmKontoumsatzZurueck", (a) => kontoabgleichPruefliste.nimmKontoumsatzZurueck(a, kUmsatz.id)],
+      // Paket „konto3“
+      ["nimmKontoumsatzZurueck", (a) => kontoabgleichZuruecknehmen.nimmKontoumsatzZurueck(a, kUmsatz.id)],
+      ["planeKontoumsatzZuruecknehmen", (a) => kontoabgleichZuruecknehmen.planeKontoumsatzZuruecknehmen(a, kUmsatz.id)],
       ["listeKontoZuordnungen", (a) => kontoabgleichZuordnungen.listeKontoZuordnungen(a)],
       ["legeKontoZuordnungAn", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "HAUSGELD", wohnungId: b.wohnungA.id, schluessel: "2" })],
       ["loescheKontoZuordnung", (a) => kontoabgleichZuordnungen.loescheKontoZuordnung(a, kZuordnung.id)],

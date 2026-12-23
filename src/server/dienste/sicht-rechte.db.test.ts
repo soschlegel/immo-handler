@@ -111,6 +111,7 @@ import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
 import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
 import * as kontoabgleichAufteilen from "./kontoabgleich-aufteilen";
+import * as kontoabgleichZuruecknehmen from "./kontoabgleich-zuruecknehmen";
 import { ibanHash as kontoIbanHash } from "@/server/kontoabgleich/schluessel";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
@@ -514,7 +515,9 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["bestaetigeKontoVorschlag (fremdes Darlehen)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaAusgangId, { zuordnung: { art: "DARLEHEN", darlehenId: f.dl.id, zins: "1", tilgung: "8,99" } })],
     ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, konto.umsatzId, {})],
     ["uebergeheKontoumsatz", (a) => kontoabgleichPruefliste.uebergeheKontoumsatz(a, konto.umsatzId, {})],
-    ["nimmKontoumsatzZurueck", (a) => kontoabgleichPruefliste.nimmKontoumsatzZurueck(a, konto.umsatzId)],
+    // Paket „konto3“: Zurücknehmen bestätigter Umsätze (eigener Dienst)
+    ["nimmKontoumsatzZurueck", (a) => kontoabgleichZuruecknehmen.nimmKontoumsatzZurueck(a, konto.umsatzId)],
+    ["planeKontoumsatzZuruecknehmen", (a) => kontoabgleichZuruecknehmen.planeKontoumsatzZuruecknehmen(a, konto.umsatzId)],
     ["legeKontoZuordnungAn (fremdes Mietverhältnis)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "MIETVERHAELTNIS", mietverhaeltnisId: f.mv2.id, iban: KONTO_IBAN_FREMD })],
     ["legeKontoZuordnungAn (fremdes Darlehen)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "DARLEHEN", darlehenId: f.dl.id, iban: KONTO_IBAN_FREMD })],
     ["legeKontoZuordnungAn (fremde Einheit)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "HAUSGELD", wohnungId: f.w2.id, schluessel: "1" })],

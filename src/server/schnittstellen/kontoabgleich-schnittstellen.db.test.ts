@@ -192,5 +192,18 @@ describe.skipIf(!hatTestDatenbank)("REST und MCP – Kontoabgleich (Datenbank)",
     expect(await db.buchung.count()).toBe(4);
     expect(await db.auditLog.count({ where: { objektArt: "Kontoumsatz", aktion: "aufteilen", kanal: "KEY" } })).toBe(2);
     await client.close();
+
+    // Paket „konto3“: REST zurücknehmen – nur prüfen nennt 1 angelegte und 1 verknüpfte; danach wieder offen
+    expect((await unter("kontoumsaetze", u.id as string, "zuruecknehmen", leseKey, { nurPruefen: true })).status).toBe(403);
+    r = await unter("kontoumsaetze", u.id as string, "zuruecknehmen", key, { nurPruefen: true });
+    const plan = (await json(r)).daten as unknown as { loeschen: { betragCent: number }[]; loesen: { betragCent: number }[]; bestaetigungNoetig: boolean };
+    expect([plan.loeschen.map((x) => x.betragCent), plan.loesen.map((x) => x.betragCent), plan.bestaetigungNoetig]).toEqual([[1824], [1824], false]);
+    expect(await db.buchung.count()).toBe(4);
+    r = await unter("kontoumsaetze", u.id as string, "zuruecknehmen", key, {});
+    expect(r.status).toBe(200);
+    expect((await json(r)).daten).toMatchObject({ status: "OFFEN", geloescht: 1, geloest: 1 });
+    expect(await db.buchung.count()).toBe(3);
+    expect((await db.kontoumsatz.findUniqueOrThrow({ where: { id: u.id as string } })).status).toBe("OFFEN");
+    expect(await db.auditLog.count({ where: { objektArt: "Kontoumsatz", aktion: "zuruecknehmen", kanal: "KEY" } })).toBe(1);
   });
 });

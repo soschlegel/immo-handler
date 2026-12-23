@@ -63,8 +63,14 @@ async function datenFuer(tx: Tx, v: Vorschlag, u: MerkUmsatz): Promise<Daten | n
   }
 }
 
-/** Merkt die Zuordnung zum bestätigten Vorschlag; liefert die Id oder null (nichts zu merken). */
-export async function merkeZuordnungInTx(tx: Tx, akteur: Akteur, v: Vorschlag, u: MerkUmsatz): Promise<string | null> {
+/** Ergebnis des Merkens: Id und ob die Zuordnung dabei neu angelegt wurde (Paket „konto3“, für das Zurücknehmen). */
+export interface Gemerkt {
+  id: string;
+  neu: boolean;
+}
+
+/** Merkt die Zuordnung zum bestätigten Vorschlag; liefert Id und „neu“ oder null (nichts zu merken). */
+export async function merkeZuordnungInTx(tx: Tx, akteur: Akteur, v: Vorschlag, u: MerkUmsatz): Promise<Gemerkt | null> {
   const d = await datenFuer(tx, v, u);
   if (!d) return null;
   const eindeutig = d.art === "HAUSGELD" || d.art === "GRUNDSTEUER";
@@ -89,5 +95,5 @@ export async function merkeZuordnungInTx(tx: Tx, akteur: Akteur, v: Vorschlag, u
     ...(z.wohnungId ? { wohnungId: z.wohnungId } : { wohnobjektId: z.wohnobjektId }),
     ...(z.ibanMaske ? { iban: z.ibanMaske } : {}),
   });
-  return z.id;
+  return { id: z.id, neu: !vorhanden };
 }

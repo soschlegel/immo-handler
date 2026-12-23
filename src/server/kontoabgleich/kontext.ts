@@ -11,6 +11,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, ladeSicht, objektOderWohnungBedingung, undBereich, wohnungBedingung } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
+import { eigentumDerEinheiten } from "@/server/eigentum/wirksam";
 import { grundsteuerGebuchtFuer, ladeAufteilungen } from "./aufteilen";
 
 /** Gemerkte Zuordnungen im Bereich (Recht „ändern“), nur zu Zielen, die es noch gibt. */
@@ -35,7 +36,7 @@ export async function ladeKontext(akteur: Akteur): Promise<Kontext> {
     }),
     db.grundsteuer.findMany({
       where: { wohnung: undBereich(BESTAND_WOHNUNG, wohnungBedingung(s, "aendern")) },
-      select: { wohnungId: true, jahr: true, betragCent: true, aktenzeichen: true },
+      select: { wohnungId: true, jahr: true, betragCent: true, aktenzeichen: true, wohnung: { select: { wohnobjektId: true } } },
     }),
     db.abrechnung.findMany({
       where: { art: "NEBENKOSTEN", mietverhaeltnisId: { in: ids }, status: "VERSENDET", ergebnisCent: { lt: 0 } },
@@ -92,7 +93,14 @@ export async function ladeKontext(akteur: Akteur): Promise<Kontext> {
   }
   // Paket „aufteilen“: gemerkte Aufteilungen (alle Teile im Bereich) und die im Jahr gebuchte Grundsteuer ihrer Einheiten
   const aufteilungen = await ladeAufteilungen(akteur, zuordnungen);
-  const grundsteuerGebucht = await grundsteuerGebuchtFuer(aufteilungen.flatMap((a) => a.teile.flatMap((t) => (t.wohnungId ? [t.wohnungId] : []))));
+  // Paket „konto3“: auch für alle Einheiten mit erfasster Grundsteuer (gemeinsame Lastschrift erkennen)
+  const gsEinheiten = [...new Set(grundsteuern.map((g) => g.wohnungId))];
+  const grundsteuerGebucht = await grundsteuerGebuchtFuer([...aufteilungen.flatMap((a) => a.teile.flatMap((t) => (t.wohnungId ? [t.wohnungId] : []))), ...gsEinheiten]);
+  const eigentum = await eigentumDerEinheiten(db, gsEinheiten);
+  const eigentuemerVon = (wohnungId: string) => {
+    const ids = (eigentum.get(wohnungId)?.anteile ?? []).map((a) => a.eigentuemerId).sort();
+    return ids.length ? ids.join(",") : null;
+  };
   return {
     aufteilungen,
     grundsteuerGebucht,
@@ -107,7 +115,12 @@ export async function ladeKontext(akteur: Akteur): Promise<Kontext> {
     hausgeld: zuordnungen
       .filter((z) => z.art === "HAUSGELD" && z.wohnungId && lebend.has(z.wohnungId) && z.schluessel)
       .map((z) => ({ vertragsnummer: z.schluessel!, wohnungId: z.wohnungId!, ibanHash: z.ibanHash, betragCent: z.betragCent })),
-    grundsteuern: grundsteuern.map((g) => ({ ...g, aktenzeichen: g.aktenzeichen ? schluesselNormal(g.aktenzeichen) || null : null })),
+    grundsteuern: grundsteuern.map(({ wohnung, ...g }) => ({
+      ...g,
+      aktenzeichen: g.aktenzeichen ? schluesselNormal(g.aktenzeichen) || null : null,
+      wohnobjektId: wohnung.wohnobjektId,
+      eigentuemer: eigentuemerVon(g.wohnungId),
+    })),
     grundsteuerZuordnungen: zuordnungen
       .filter((z) => z.art === "GRUNDSTEUER" && z.wohnungId && lebend.has(z.wohnungId) && z.schluessel)
       .map((z) => ({ kassenzeichen: z.schluessel!, wohnungId: z.wohnungId!, ibanHash: z.ibanHash })),

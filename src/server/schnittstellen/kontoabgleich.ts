@@ -3,7 +3,9 @@
 // Feld „datei“, bis 5 MB, oder JSON mit `csv` als Text, bis 1 MB); MCP `lese_kontoauszug_ein` mit dem Text der CSV
 // (bis 1 MB). Offene Vorschläge: liste_kontoumsaetze (blättert in der Datenbank). Bestätigen, verknüpfen, nicht
 // buchen: REST POST /api/v1/kontoumsaetze/{id}/buchen|verknuepfen|uebergehen, MCP bestaetige_kontoumsatz,
-// verknuepfe_kontoumsatz, uebergehe_kontoumsatz. Zurücknehmen nur in der Web-Oberfläche (löscht Buchungen).
+// verknuepfe_kontoumsatz, uebergehe_kontoumsatz. Paket „konto3“: Zurücknehmen bestätigter Umsätze über REST POST
+// /api/v1/kontoumsaetze/{id}/zuruecknehmen (Rechte wie Bestätigen; `nurPruefen` zeigt, was gelöscht bzw. gelöst
+// würde); kein MCP-Werkzeug (das bisherige Zurücknehmen gab es dort nicht).
 // Paket „aufteilen“: REST POST /api/v1/kontoumsaetze/{id}/aufteilen, MCP teile_kontoumsatz_auf (Zeilen mit Ort und
 // betragCent, gemeinsame Kategorie; optional merken mit Regel und Schlüssel; nurPruefen = nur „schon gebucht?“ je Zeile).
 // Ausgegeben werden IBANs nur maskiert; Namen und Verwendungszweck offener Umsätze stammen von Dritten.
@@ -12,7 +14,7 @@ import { z } from "zod";
 import { MAX_BYTES } from "@/lib/kontoabgleich/csv-leser";
 import { FELDER } from "@/lib/kontoabgleich/spalten";
 import { AUFTEIL_REGELN, AUFTEILBARE_KATEGORIEN } from "@/lib/kontoabgleich/aufteilung";
-import { grundText } from "@/lib/kontoabgleich/texte";
+import { erkanntText, grundText } from "@/lib/kontoabgleich/texte";
 import { VORSCHLAG_ART_TEXT, VORSCHLAG_ARTEN, type Vorschlag, type VorschlagArt } from "@/lib/kontoabgleich/typen";
 import { BETRAGS_FORMATE, DATUMS_FORMATE } from "@/lib/kontoabgleich/werte";
 import { AnfrageZuGrossFehler, EingabeFehler } from "@/server/access/fehler";
@@ -21,6 +23,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { holeKontoimport, importiereKontoauszug, listeKontoimporte, type ImportErgebnis } from "@/server/dienste/kontoabgleich";
 import { bestaetigeKontoVorschlag, holeKontoumsatz, listeKontoVorschlaege, uebergeheKontoumsatz, verknuepfeKontoumsatz } from "@/server/dienste/kontoabgleich-pruefliste";
 import { fuehreRestschuldOhneBuchungNach } from "@/server/dienste/kontoabgleich-restschuld";
+import { nimmKontoumsatzZurueck, planeKontoumsatzZuruecknehmen } from "@/server/dienste/kontoabgleich-zuruecknehmen";
 import { pruefeKontoAufteilung, teileKontoumsatzAuf } from "@/server/dienste/kontoabgleich-aufteilen";
 import type { ZielAnzeige } from "@/server/kontoabgleich/anzeige";
 import type { Art } from "./arten";
@@ -45,7 +48,7 @@ function vorschlagAus(v: Vorschlag | null, ziele: ZielAnzeige) {
     artText: VORSCHLAG_ART_TEXT[v.art],
     sicher: v.sicher,
     befund: v.befund ?? null,
-    begruendung: v.gruende.map(grundText),
+    begruendung: v.gruende.map((g) => (g.code === "aufteilung_erkannt" ? erkanntText(g, (ziele.zeilen ?? []).map((z) => z.ort.text)) : grundText(g))),
     ziel: {
       mietverhaeltnisId: v.ziel.mietverhaeltnisId ?? null,
       darlehenId: v.ziel.darlehenId ?? null,
@@ -71,6 +74,7 @@ function vorschlagAus(v: Vorschlag | null, ziele: ZielAnzeige) {
       ? {
           kategorie: v.aufteilung.kategorie,
           regel: v.aufteilung.regel ?? null,
+          erkannt: v.aufteilung.erkannt ?? false,
           hinweise: v.aufteilung.hinweise,
           zeilen: (v.aufteilung.zeilen ?? v.aufteilung.orte ?? []).map((z, i) => ({
             wohnungId: z.wohnungId ?? null,
@@ -288,6 +292,33 @@ export const UEBERGEHEN_FELDER = {
   stichwort: z.string().max(60).optional().describe("Bei regel=STICHWORT: Wort im Verwendungszweck, z. B. Habenzins."),
 };
 
+export const ZURUECKNEHMEN_FELDER = {
+  nurPruefen: z.boolean().optional().describe("true = nichts ändern, nur melden, was gelöscht (angelegt), gelöst (nur verknüpft) bzw. zurückgesetzt würde."),
+  bestaetigt: z.boolean().optional().describe("Nur nach Rückfrage beim Nutzer: auch seitdem geänderte Buchungen (Beleg, Abrechnung, Bearbeitung) löschen."),
+  zuordnungLoeschen: z.boolean().optional().describe("true = die beim Bestätigen neu gemerkte Zuordnung mit löschen."),
+};
+
+export async function nimmKontoumsatzZurueckAussen(a: Akteur, id: string, eingabe: unknown) {
+  verlangeSchreiben(a);
+  const d = pruefeEingabe(ZURUECKNEHMEN_FELDER, eingabe ?? {}) as { nurPruefen?: boolean; bestaetigt?: boolean; zuordnungLoeschen?: boolean };
+  if (d.nurPruefen) {
+    const p = await planeKontoumsatzZuruecknehmen(a, id);
+    const b = (x: (typeof p.loeschen)[number]) => ({ id: x.id, datum: tag(x.datum), betragCent: x.betragCent, kategorie: x.kategorie, ort: x.text, geaendert: x.gruende });
+    return {
+      id,
+      status: p.status,
+      loeschen: p.loeschen.map(b),
+      loesen: p.loesen.map(b),
+      fehlen: p.fehlen,
+      kautionsbewegung: p.kaution ? { id: p.kaution.id, betragCent: p.kaution.betragCent, geaendert: p.kaution.gruende } : null,
+      restschuld: p.restschuld ? (p.restschuld.art === "zuruecksetzen" ? { art: "zuruecksetzen", restschuldCent: p.restschuld.cent, stand: p.restschuld.stand } : { art: "pruefen" }) : null,
+      zuordnungLoeschbar: p.zuordnung !== null,
+      bestaetigungNoetig: p.bestaetigen,
+    };
+  }
+  return { id, status: "OFFEN", ...(await nimmKontoumsatzZurueck(a, id, { bestaetigt: d.bestaetigt ?? false, zuordnungLoeschen: d.zuordnungLoeschen ?? false })) };
+}
+
 export async function verknuepfeKontoumsatzAussen(a: Akteur, id: string, eingabe: unknown) {
   verlangeSchreiben(a);
   const d = pruefeEingabe(VERKNUEPFEN_FELDER, eingabe ?? {}) as { merken?: boolean };
@@ -324,7 +355,12 @@ export const kontoimporte: Art = {
   liste: (a, f) => seiteAusDienst(f, "Importe", (b) => listeKontoimporte(a, b), importAus),
   hole: async (a, id) => {
     const i = await holeKontoimport(a, id);
-    return { ...importAus(i), automatisch: i.automatisch.map((u) => umsatzAus({ ...u, importId: i.id, gegenseite: null, verwendungszweck: null, ibanMaske: null, automatisch: true })) };
+    return {
+      ...importAus(i),
+      automatisch: i.automatisch.map((u) => umsatzAus({ ...u, importId: i.id, gegenseite: null, verwendungszweck: null, ibanMaske: null, automatisch: true })),
+      // Paket „konto3“: alle erledigten Umsätze (gebucht bzw. verknüpft) – zurücknehmen über …/zuruecknehmen
+      erledigt: i.erledigt.map((u) => umsatzAus({ ...u, importId: i.id, gegenseite: null, verwendungszweck: null, ibanMaske: null })),
+    };
   },
   anlegenAusAnfrage: async (a, request) => {
     const r = await einlesenAusAnfrage(a, request);
@@ -360,5 +396,7 @@ export const kontoumsaetze: Art = {
     restschuld: { POST: async (a, id) => jsonAntwort({ id, status: "VERKNUEPFT", ...(await fuehreRestschuldOhneBuchungNach(a, id)) }) },
     // Paket „aufteilen“: auf mehrere Einheiten bzw. Objekte aufteilen
     aufteilen: { POST: async (a, id, request) => jsonAntwort(await teileKontoumsatzAufAussen(a, id, await jsonObjekt(request))) },
+    // Paket „konto3“: bestätigten Umsatz zurücknehmen (angelegte Buchungen löschen, verknüpfte lösen)
+    zuruecknehmen: { POST: async (a, id, request) => jsonAntwort(await nimmKontoumsatzZurueckAussen(a, id, await jsonObjekt(request))) },
   },
 };

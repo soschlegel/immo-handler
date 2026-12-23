@@ -211,6 +211,8 @@ export function schreibeInhalt(s, { version, stand }) {
       "Nichts doppelt: dieselbe Datei erneut einlesen ist unbedenklich, schon von Hand erfasste Zahlungen werden verknüpft statt neu gebucht, jede automatische Buchung lässt sich zurücknehmen.",
       "Darlehensraten führen die Restschuld nach; der Rücklagenanteil im Hausgeld fließt vorläufig in den Steuer-Report.",
       "Eine Lastschrift für mehrere Einheiten (z. B. die Grundsteuer zweier Wohnungen) lässt sich aufteilen – auf Wunsch nach der erfassten Jahres-Grundsteuer, sodass über das Jahr jede Einheit genau ihren Betrag trägt; gemerkt kommt die nächste Rate schon ausgerechnet.",
+      "Eine gemeinsame Grundsteuer-Lastschrift erkennt die App schon beim ersten Mal und schlägt die Aufteilung vor („Betrag entspricht den Raten von WE 2 und WE 3“) – gebucht wird erst nach Prüfung.",
+      "Jeder bestätigte Umsatz lässt sich zurücknehmen: Was er angelegt hat, wird gelöscht, vorher vorhandene Buchungen bleiben; die Rückfrage nennt beides, die Restschuld eines Darlehens geht auf den Stand davor.",
     ]);
   });
 

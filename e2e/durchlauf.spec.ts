@@ -1471,13 +1471,15 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
   const importPfad = new URL(page.url()).pathname;
 
   // 4. Automatische Buchung zurücknehmen → wieder in der Prüfliste dieses Imports
+  // Paket „konto3“: Rückfrage nennt die zu löschende Buchung
   await auto.getByRole("button", { name: "Zurücknehmen" }).click();
-  dialog = page.getByRole("dialog", { name: "Automatische Buchung zurücknehmen?" });
-  await dialog.getByRole("button", { name: "Löschen", exact: true }).click();
+  dialog = page.getByRole("dialog", { name: "Umsatz zurücknehmen?" });
+  await expect(dialog).toContainText("Wird gelöscht (von diesem Umsatz angelegt)");
+  await dialog.getByRole("button", { name: "Zurücknehmen", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(auto).toHaveCount(0);
   await page.goto(`/kontoabgleich?import=${importPfad.split("/").pop()}`);
-  await expect(page.locator("[data-umsatz]").filter({ hasText: "Automatische Buchung zurückgenommen." })).toHaveCount(1);
+  await expect(page.locator("[data-umsatz]").filter({ hasText: "Buchung zurückgenommen – bitte neu entscheiden." })).toHaveCount(1);
 
   // 5. Kautions-Eingang (ohne vereinbarte Kaution nur Vorschlag): als Kautionsbewegung erfassen, keine Buchung
   const kaution = page.locator("[data-umsatz]").filter({ hasText: `Kaution ${lauf}` });
@@ -1756,9 +1758,13 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
   await einlesen(datei(`grund-${lauf}-1.csv`, rate("15.02", "36,47")), "1 Zeile: 0 gebucht, 0 schon bekannt, 1 zur Prüfung, 0 übergangen");
   await page.getByRole("link", { name: "Zur Prüfliste" }).click();
   const erste = page.locator("[data-umsatz]").filter({ hasText: kz });
-  await erste.getByRole("button", { name: "Auf mehrere Einheiten aufteilen" }).click();
+  // Paket „konto3“: je nach Bestand der Test-Datenbank ist die Lastschrift schon als gemeinsame erkannt (Vorschlag)
+  // oder mehrdeutig (gleiche Beträge aus früheren Läufen) – beide Wege öffnen denselben Dialog; Beträge leeren
+  await erste.getByRole("button", { name: /^(Auf mehrere Einheiten aufteilen|Aufteilung prüfen und buchen)$/ }).click();
   let dialog = page.getByRole("dialog", { name: "Auf mehrere Einheiten aufteilen" });
   await expect(feld(dialog, "Kategorie")).toHaveValue("GRUNDSTEUER");
+  await feld(dialog, "Betrag 1").fill("");
+  await feld(dialog, "Betrag 2").fill("");
   await feld(dialog, "Ort 1").selectOption({ label: `${objekt} / ${ga}` });
   await feld(dialog, "Ort 2").selectOption({ label: `${objekt} / ${gb}` });
   await expect(dialog.locator("[data-rest]")).toHaveText(/Rest: 36,47\s€/);
@@ -2019,4 +2025,110 @@ test("Navigation: zehn Menüpunkte, Reiter, frühere Reiter-Adressen der Einheit
   await feldMieter.scrollIntoViewIfNeeded();
   const [f, l] = [await feldMieter.boundingBox(), await leiste.boundingBox()];
   expect(f && l && f.y + f.height <= l.y).toBe(true);
+});
+
+// Paket „konto3“: gemeinsame Lastschrift ohne gemerkte Aufteilung kommt mit Vorschlag; aufteilen (eine Zeile verknüpft
+// eine Handbuchung), zurücknehmen → wieder offen, die neue Buchung weg, die verknüpfte bleibt. Beträge je Lauf
+// eindeutig (die Test-Datenbank sammelt Einheiten mit Grundsteuer aus früheren Läufen).
+test("Kontoabgleich: gemeinsame Lastschrift kommt mit Vorschlag, aufteilen, zurücknehmen → wieder offen, Buchungen weg, verknüpfte bleibt", async ({ page }) => {
+  await alsAdmin(page);
+  const jahr = new Date().getFullYear();
+  const n = parseInt(lauf, 36) % 40_000;
+  const [centA, centB] = [60_000 + 8 * n, 60_004 + 8 * n];
+  const euro = (c: number) => `${Math.floor(c / 100).toLocaleString("de-DE")},${String(c % 100).padStart(2, "0")}`;
+  const [viertelA, viertelB] = [centA / 4, centB / 4];
+  const rateCent = viertelA + viertelB;
+  const bban = `37050299${String((parseInt(lauf, 36) + 7) % 10_000_000_000).padStart(10, "0")}`;
+  const gemeinde = `DE${String(BigInt(98) - (BigInt(`${bban}131400`) % BigInt(97))).padStart(2, "0")}${bban}`;
+  const objekt = `Gemeinsam ${lauf}`;
+  const [wa, wb] = [`KA ${lauf}`, `KB ${lauf}`];
+
+  await page.goto("/wohnobjekte");
+  await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(page.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: objekt, "Straße und Hausnummer": "Kassenweg 3", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
+  const einheiten: Record<string, string> = {};
+  for (const [name, cent] of [
+    [wa, centA],
+    [wb, centB],
+  ] as const) {
+    await page.getByRole("button", { name: "Einheit anlegen" }).click();
+    await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: name }, "Anlegen")).toBeHidden();
+    const objektPfad = new URL(page.url()).pathname;
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    einheiten[name] = new URL(page.url()).pathname;
+    await page.goto(`${einheiten[name]}?reiter=finanzen`);
+    await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
+    await expect(await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: String(jahr), Jahresbetrag: euro(cent) }, "Anlegen")).toBeHidden();
+    await page.goto(objektPfad);
+  }
+  // Handbuchung der Rate von KB im Februar (wird beim Aufteilen verknüpft)
+  await page.goto(`${einheiten[wb]}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+  let dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await dialog.getByRole("radio", { name: "Ausgabe" }).check();
+  await feld(dialog, "Kategorie").selectOption({ label: "Grundsteuer" });
+  await feld(dialog, "Betrag").fill(euro(viertelB));
+  await feld(dialog, "Datum").fill(`${jahr}-02-03`);
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  // Einlesen: kommt mit fertigem Vorschlag in die Prüfliste (nicht sofort gebucht)
+  const kopf = "Buchungsdatum;Empfaenger;Verwendungszweck;Betrag;IBAN";
+  await page.goto("/kontoabgleich");
+  await page.getByLabel("Kontoauszug (CSV-Datei der Bank)").setInputFiles({
+    name: `gemeinsam-${lauf}.csv`,
+    mimeType: "text/csv",
+    buffer: Buffer.from(`${kopf}\r\n15.02.${jahr};Stadtkasse Musterstadt;Grundsteuer ${jahr} ${lauf};-${euro(rateCent)};${gemeinde}\r\n`, "utf8"),
+  });
+  await page.getByRole("button", { name: "Einlesen" }).click();
+  await expect(page).toHaveURL(/\/kontoabgleich\/import\//);
+  const importSeite = new URL(page.url()).pathname;
+  await expect(page.locator("[data-zusammenfassung]")).toHaveText("1 Zeile: 0 gebucht, 0 schon bekannt, 1 zur Prüfung, 0 übergangen");
+  await page.getByRole("link", { name: "Zur Prüfliste" }).click();
+  const karte = page.locator("[data-umsatz]").filter({ hasText: `${objekt} · ${wa}` });
+  await expect(karte).toHaveCount(1);
+  await expect(karte).toContainText(`entspricht den Raten von ${objekt} · ${wa} und ${objekt} · ${wb}`);
+  await expect(karte.locator("[data-aufteilung-zeilen]")).toContainText(new RegExp(`${euro(viertelA)}\\s€`));
+  await karte.getByRole("button", { name: "Aufteilung prüfen und buchen" }).click();
+  dialog = page.getByRole("dialog", { name: "Auf mehrere Einheiten aufteilen" });
+  await expect(dialog.locator("[data-vorschlag]")).toContainText("Vorschlag: Betrag");
+  await expect(feld(dialog, "Betrag 1")).toHaveValue(euro(viertelA));
+  await expect(feld(dialog, "Betrag 2")).toHaveValue(euro(viertelB));
+  await expect(dialog.getByRole("checkbox", { name: /Aufteilung merken/ })).toBeChecked();
+  await dialog.getByRole("button", { name: "Prüfen und buchen" }).click();
+  const befund = dialog.locator('[data-zeile="2"] [data-befund-zeile]');
+  await expect(befund).toBeVisible();
+  await befund.getByRole("radio", { name: /Mit vorhandener Buchung verknüpfen/ }).check();
+  await dialog.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(karte).toHaveCount(0);
+
+  // Zurücknehmen in der Liste der erledigten Umsätze: Rückfrage nennt Gelöschtes und Gelöstes
+  await page.goto(importSeite);
+  const erledigt = page.locator("[data-erledigt]").filter({ hasText: wa });
+  await expect(erledigt).toHaveCount(1);
+  await erledigt.getByRole("button", { name: "Zurücknehmen" }).click();
+  dialog = page.getByRole("dialog", { name: "Umsatz zurücknehmen?" });
+  await expect(dialog).toContainText("Wird gelöscht (von diesem Umsatz angelegt)");
+  await expect(dialog).toContainText("Bleibt und wird nur gelöst (war vorher vorhanden)");
+  await expect(dialog).toContainText(wa);
+  await expect(dialog).toContainText(wb);
+  await dialog.getByRole("checkbox", { name: /gemerkte Zuordnung löschen/ }).check();
+  await dialog.getByRole("button", { name: "Zurücknehmen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("[data-erledigt]").filter({ hasText: wa })).toHaveCount(0);
+
+  // wieder offen; die neue Buchung bei KA weg, die Handbuchung bei KB bleibt; keine gemerkte Aufteilung
+  await page.goto("/kontoabgleich");
+  const wieder = page.locator("[data-umsatz]").filter({ hasText: `${objekt} · ${wa}` });
+  await expect(wieder).toHaveCount(1);
+  await expect(wieder).toContainText("Buchung zurückgenommen");
+  await page.goto(`${einheiten[wa]}?reiter=finanzen`);
+  await expect(page.getByRole("main")).not.toContainText(new RegExp(`${euro(viertelA)}\\s€`));
+  await page.goto(`${einheiten[wb]}?reiter=finanzen`);
+  await expect(page.getByRole("main")).toContainText(new RegExp(`${euro(viertelB)}\\s€`));
+  await page.goto("/kontoabgleich?reiter=zuordnungen");
+  await expect(page.locator("[data-aufteilung]").filter({ hasText: wa })).toHaveCount(0);
 });
