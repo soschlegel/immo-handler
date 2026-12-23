@@ -120,7 +120,7 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
 
 export function ReiterKauf({ w, rechte }: Pick<ReiterAngaben, "w" | "rechte">) {
   return (
-    <Karte className="max-w-2xl">
+    <Karte>
       <KarteKopf
         titel="Kauf"
         aktionen={

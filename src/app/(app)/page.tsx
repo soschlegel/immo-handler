@@ -105,7 +105,7 @@ export default async function UebersichtSeite() {
       {/* Paket „breitbild“: „Einrichten“ und die Kennzahlen nebeneinander, darunter alle Karten in ausgeglichenen Spalten. */}
       <div className={cn("mb-6 grid gap-6", einrichtung && "xl:grid-cols-2")}>
       {einrichtung && <EinrichtungsKarte karte={einrichtung} wegklicken={akteur.art === "sitzung"} />}
-      <section aria-label="Kennzahlen" className={cn("grid grid-cols-2 gap-3 sm:gap-4", !einrichtung && "xl:grid-cols-4")}>
+      <section aria-label="Kennzahlen" className={einrichtung ? "grid grid-cols-2 gap-3 sm:gap-4" : "raster-kennzahl"}>
         {kennzahlen.map(({ titel, icon: Icon, wert, href }) => {
           const inhalt = (
             <Karte className="h-full p-3.5 transition-colors sm:p-5">

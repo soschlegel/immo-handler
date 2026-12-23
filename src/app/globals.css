@@ -106,7 +106,7 @@
   /* Höchstbreite für Fließtext, etwa 85 bis 90 Zeichen. */
   --breite-lesen: 75ch;
   /* Mindestbreite je Kartenart; daraus ergibt sich die Zahl der Spalten. */
-  --min-kennzahl: 13rem;
+  --min-kennzahl: 10rem;
   --min-karte: 21rem;
   --min-breit: 30rem;
   --min-liste: 38rem;

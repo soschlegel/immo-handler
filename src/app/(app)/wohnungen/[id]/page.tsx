@@ -67,7 +67,7 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
       );
     case "kauf":
       return (
-        <div className="flex flex-col gap-4">
+        <div className="flex max-w-2xl flex-col gap-4">
           <ReiterKauf w={w} rechte={rechte} />
           {kauf.rechner && <KaufrechnungLink wohnobjektId={w.wohnobjekt.id} />}
         </div>

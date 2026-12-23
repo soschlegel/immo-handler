@@ -340,7 +340,7 @@ Umsetzung der übergreifenden Vorgabe „Breite Monitore“. Zwei Stellen, sonst
 
 | Kartenart | Mindestbreite | gleich hohe Zeilen | ausgeglichene Spalten |
 |---|---|---|---|
-| Kennzahl | 13 rem | `raster-kennzahl` | – |
+| Kennzahl | 10 rem | `raster-kennzahl` | – |
 | Karte (Steckbrief, kurze Angaben) | 21 rem | `raster-karte` | `spalten-karte` |
 | breite Karte (Zeilen mit Betrag oder Knopf) | 30 rem | `raster-breit` | `spalten-breit` |
 | Liste oder Tabelle | 38 rem | `raster-liste` | `spalten-liste` |
