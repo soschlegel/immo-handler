@@ -42,7 +42,7 @@ export function Klapptext({
         id={id}
         ref={ref}
         className={cn(
-          "break-words",
+          "lesebreite break-words",
           zeilenumbrueche && "whitespace-pre-line",
           !offen && "line-clamp-3 print:line-clamp-none",
           className,

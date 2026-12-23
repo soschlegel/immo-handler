@@ -48,8 +48,9 @@ export default async function HausverwaltungenSeite() {
           <TabellenKopf>
             <tr>
               <KopfZelle>Name</KopfZelle>
-              <KopfZelle className="hidden sm:table-cell">Ansprechpartner</KopfZelle>
-              <KopfZelle className="hidden md:table-cell">Kontakt</KopfZelle>
+              <KopfZelle className="hidden @lg:table-cell">Ansprechpartner</KopfZelle>
+              <KopfZelle className="hidden @2xl:table-cell">Kontakt</KopfZelle>
+              <KopfZelle className="hidden @6xl:table-cell">Anschrift</KopfZelle>
               <KopfZelle rechts>Wohnobjekte</KopfZelle>
             </tr>
           </TabellenKopf>
@@ -64,10 +65,11 @@ export default async function HausverwaltungenSeite() {
                     {hv.name}
                   </Link>
                 </Zelle>
-                <Zelle className="hidden text-gedaempft sm:table-cell">{hv.ansprechpartner ?? "–"}</Zelle>
-                <Zelle className="hidden text-gedaempft md:table-cell">
+                <Zelle className="hidden text-gedaempft @lg:table-cell">{hv.ansprechpartner ?? "–"}</Zelle>
+                <Zelle className="hidden text-gedaempft @2xl:table-cell">
                   {[hv.email, hv.telefon].filter(Boolean).join(" · ") || "–"}
                 </Zelle>
+                <Zelle className="hidden text-gedaempft @6xl:table-cell">{hv.anschrift?.replace(/\s*\n\s*/g, ", ") || "–"}</Zelle>
                 <Zelle rechts>{hv._count.wohnobjekte}</Zelle>
               </Zeile>
             ))}

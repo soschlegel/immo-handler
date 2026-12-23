@@ -16,7 +16,13 @@ export const MIET_STATUS: Record<MietStatus, { text: string; ton: AbzeichenTon }
   kuenftig: { text: "künftig", ton: "akzent" },
 };
 
-export type MieterTabellenZeile = MieterListenEintrag<MietverhaeltnisZeile & { kaltmieteCent: number }> & {
+interface MietAngaben {
+  kaltmieteCent: number;
+  nebenkostenVorauszahlungCent: number | null;
+  mieter: { name: string; email: string | null; telefon: string | null }[];
+}
+
+export type MieterTabellenZeile = MieterListenEintrag<Omit<MietverhaeltnisZeile, "mieter"> & MietAngaben> & {
   /** Paket „mietkonto“: Kurzfassung; null = kein Konto (Kaufkandidat) */
   konto?: Pick<KontoKurz, "saldoCent" | "rueckstandCent" | "rueckstandSeit" | "nichtFaelligCent"> | null;
 };
@@ -35,7 +41,8 @@ export function zeitraumText(mv: { beginn: Date; ende: Date | null; status: Miet
 
 /**
  * Eine Zeile je Mietverhältnis: Mieter, Wohnung, Zeitraum mit Abzeichen, Kaltmiete. Die Zeile führt zum
- * Mietverhältnis, die Wohnung zur Wohnung. Auf schmalen Bildschirmen stehen Wohnung und Zeitraum unter den Namen.
+ * Mietverhältnis, die Wohnung zur Wohnung. In schmalen Tabellen stehen Wohnung und Zeitraum unter den Namen, in breiten
+ * kommen Kontakt, Vorauszahlung und Warmmiete dazu.
  */
 export function MieterTabelle({
   eintraege,
@@ -54,12 +61,19 @@ export function MieterTabelle({
       <TabellenKopf>
         <tr>
           {kopf("Mieter", "mieter")}
-          {kopf("Einheit", "wohnung", "hidden md:table-cell")}
-          {kopf("Zeitraum", "beginn", "hidden sm:table-cell")}
-          <KopfZelle className="hidden lg:table-cell">Mietkonto</KopfZelle>
+          {kopf("Einheit", "wohnung", "hidden @2xl:table-cell")}
+          {kopf("Zeitraum", "beginn", "hidden @lg:table-cell")}
+          <KopfZelle className="hidden @3xl:table-cell">Mietkonto</KopfZelle>
+          <KopfZelle className="hidden @7xl:table-cell">Kontakt</KopfZelle>
           <KopfZelle rechts className="px-2 sm:px-4">
-            <span className="sm:hidden">€/Monat</span>
-            <span className="hidden sm:inline">Kaltmiete</span>
+            <span className="@lg:hidden">€/Monat</span>
+            <span className="hidden @lg:inline">Kaltmiete</span>
+          </KopfZelle>
+          <KopfZelle rechts className="hidden @6xl:table-cell">
+            Vorauszahlung
+          </KopfZelle>
+          <KopfZelle rechts className="hidden @6xl:table-cell">
+            Warmmiete
           </KopfZelle>
         </tr>
       </TabellenKopf>
@@ -81,29 +95,45 @@ export function MieterTabelle({
                 >
                   {mv.mieter.map((m) => m.name).join(", ") || "ohne Namen"}
                 </Link>
-                <span className="block text-xs text-gedaempft md:hidden">{wohnungsLink}</span>
-                <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gedaempft sm:hidden">
+                <span className="block text-xs text-gedaempft @2xl:hidden">{wohnungsLink}</span>
+                <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gedaempft @lg:hidden">
                   <Abzeichen ton={status.ton}>{status.text}</Abzeichen>
                   <span className="tabular-nums">{zeitraumText(mv)}</span>
                 </span>
                 {mv.konto && (
-                  <span className="mt-1 block lg:hidden">
+                  <span className="mt-1 block @3xl:hidden">
                     <KontoAbzeichen konto={mv.konto} />
                   </span>
                 )}
               </Zelle>
-              <Zelle className="hidden align-top text-gedaempft md:table-cell">{wohnungsLink}</Zelle>
-              <Zelle className="hidden align-top sm:table-cell">
+              <Zelle className="hidden align-top text-gedaempft @2xl:table-cell">{wohnungsLink}</Zelle>
+              <Zelle className="hidden align-top @lg:table-cell">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="tabular-nums whitespace-nowrap">{zeitraumText(mv)}</span>
                   <Abzeichen ton={status.ton}>{status.text}</Abzeichen>
                 </span>
               </Zelle>
-              <Zelle className="hidden align-top lg:table-cell">
+              <Zelle className="hidden align-top @3xl:table-cell">
                 <KontoAbzeichen konto={mv.konto} />
+              </Zelle>
+              <Zelle className="hidden align-top text-gedaempft @7xl:table-cell">
+                {mv.mieter
+                  .map((m) => [m.email, m.telefon].filter(Boolean).join(" · "))
+                  .filter(Boolean)
+                  .map((text, i) => (
+                    <span key={i} className="block break-words">
+                      {text}
+                    </span>
+                  ))}
               </Zelle>
               <Zelle rechts className="px-2 align-top whitespace-nowrap sm:px-4">
                 {formatiereEuro(mv.kaltmieteCent)}
+              </Zelle>
+              <Zelle rechts className="hidden align-top whitespace-nowrap text-gedaempft @6xl:table-cell">
+                {formatiereEuro(mv.nebenkostenVorauszahlungCent) || "–"}
+              </Zelle>
+              <Zelle rechts className="hidden align-top whitespace-nowrap @6xl:table-cell">
+                {formatiereEuro(mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0))}
               </Zelle>
             </Zeile>
           );

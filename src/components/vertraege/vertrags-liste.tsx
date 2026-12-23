@@ -85,10 +85,13 @@ export function VertragsListe({
       <TabellenKopf>
         <tr>
           <KopfZelle>Vertrag</KopfZelle>
-          <KopfZelle className="hidden md:table-cell">Laufzeit</KopfZelle>
+          <KopfZelle className="hidden @6xl:table-cell">Art</KopfZelle>
+          <KopfZelle className="hidden @6xl:table-cell">Anbieter</KopfZelle>
+          {mitOrt && <KopfZelle className="hidden @6xl:table-cell">Ort</KopfZelle>}
+          <KopfZelle className="hidden @2xl:table-cell">Laufzeit</KopfZelle>
           <KopfZelle rechts className="px-2 sm:px-4">
-            <span className="sm:hidden">€/Jahr</span>
-            <span className="hidden sm:inline">Jahreskosten</span>
+            <span className="@lg:hidden">€/Jahr</span>
+            <span className="hidden @lg:inline">Jahreskosten</span>
           </KopfZelle>
           {aktionen && (
             <KopfZelle className="w-0">
@@ -102,20 +105,20 @@ export function VertragsListe({
           const href = vertragsOrtHref(v);
           const details = [VERTRAGS_KATEGORIE_BEZEICHNUNG[v.kategorie], v.anbieter, v.vertragsnummer && `Nr. ${v.vertragsnummer}`].filter(Boolean);
           const laufzeit = laufzeitText(v);
+          const ort = href ? (
+            <Link href={href} className="underline-offset-4 hover:underline">
+              {vertragsOrtText(v)}
+            </Link>
+          ) : (
+            vertragsOrtText(v)
+          );
           return (
             <Zeile key={v.id}>
               <Zelle className="align-top">
                 <span className="block font-medium break-words">{v.name}</span>
-                <span className="block text-xs break-words text-gedaempft">{details.join(" · ")}</span>
-                {mitOrt &&
-                  (href ? (
-                    <Link href={href} className="block text-xs text-gedaempft underline-offset-4 hover:underline">
-                      {vertragsOrtText(v)}
-                    </Link>
-                  ) : (
-                    <span className="block text-xs text-gedaempft">{vertragsOrtText(v)}</span>
-                  ))}
-                {laufzeit && <span className="block text-xs text-gedaempft md:hidden">{laufzeit}</span>}
+                <span className="block text-xs break-words text-gedaempft @6xl:hidden">{details.join(" · ")}</span>
+                {mitOrt && <span className="block text-xs text-gedaempft @6xl:hidden">{ort}</span>}
+                {laufzeit && <span className="block text-xs text-gedaempft @2xl:hidden">{laufzeit}</span>}
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   <VertragsAbzeichen stand={v.stand} />
                   {v.umlagefaehig && <Abzeichen>umlagefähig</Abzeichen>}
@@ -131,7 +134,13 @@ export function VertragsListe({
                 )}
                 {v.notiz && <Klapptext text={v.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>
-              <Zelle className="hidden align-top text-gedaempft md:table-cell">
+              <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">{VERTRAGS_KATEGORIE_BEZEICHNUNG[v.kategorie]}</Zelle>
+              <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">
+                {v.anbieter ?? "–"}
+                {v.vertragsnummer && <span className="block text-xs">Nr. {v.vertragsnummer}</span>}
+              </Zelle>
+              {mitOrt && <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">{ort}</Zelle>}
+              <Zelle className="hidden align-top text-gedaempft @2xl:table-cell">
                 <span className="block tabular-nums">{laufzeit || "–"}</span>
                 {v.stand.kuendigungBis && !v.stand.handeln && !v.stand.beendet && (
                   <span className="block text-xs">kündbar bis {formatiereDatum(v.stand.kuendigungBis)}</span>
@@ -178,10 +187,11 @@ export function VertragsListe({
       {summeCent !== undefined && (
         <tfoot className="border-t border-rand-stark bg-flaeche-2/60 text-sm">
           <tr>
-            <td className="px-4 py-2 font-semibold md:hidden">Summe Jahreskosten</td>
-            <td colSpan={2} className="hidden px-4 py-2 font-semibold md:table-cell">
+            <td className="px-4 py-2 font-semibold @2xl:hidden">Summe Jahreskosten</td>
+            <td colSpan={2} className="hidden px-4 py-2 font-semibold @2xl:table-cell">
               Summe Jahreskosten
             </td>
+            <td colSpan={mitOrt ? 3 : 2} className="hidden @6xl:table-cell" />
             <td className="px-4 py-2 text-right font-semibold whitespace-nowrap tabular-nums">{formatiereEuro(summeCent)}</td>
             {aktionen && <td />}
           </tr>

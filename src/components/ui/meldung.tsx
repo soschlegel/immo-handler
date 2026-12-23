@@ -25,7 +25,7 @@ export function Meldung({
       )}
     >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div className="min-w-0 font-medium">{children}</div>
+      <div className="lesebreite min-w-0 font-medium">{children}</div>
     </div>
   );
 }

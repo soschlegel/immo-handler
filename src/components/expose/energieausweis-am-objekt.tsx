@@ -46,7 +46,7 @@ export async function EnergieausweisAmObjekt({ akteur, wohnobjektId, baujahr }: 
         }
       />
       <KarteInhalt>
-        <Datenliste eintraege={energieausweisZeilen(a).map(([titel, wert]) => ({ titel, wert }))} className="sm:grid-cols-2 lg:grid-cols-1" />
+        <Datenliste eintraege={energieausweisZeilen(a).map(([titel, wert]) => ({ titel, wert }))} />
       </KarteInhalt>
     </Karte>
   );

@@ -61,8 +61,18 @@ export function DarlehenListe({
       <TabellenKopf>
         <tr>
           <KopfZelle>Darlehen</KopfZelle>
-          {mitOrt && <KopfZelle className="hidden lg:table-cell">Ort</KopfZelle>}
-          <KopfZelle className="hidden md:table-cell">Zinsbindung</KopfZelle>
+          {mitOrt && <KopfZelle className="hidden @3xl:table-cell">Ort</KopfZelle>}
+          <KopfZelle rechts className="hidden @6xl:table-cell">
+            Betrag
+          </KopfZelle>
+          <KopfZelle rechts className="hidden @6xl:table-cell">
+            Zinssatz
+          </KopfZelle>
+          <KopfZelle rechts className="hidden @6xl:table-cell">
+            Rate im Monat
+          </KopfZelle>
+          <KopfZelle className="hidden @6xl:table-cell">Laufzeit</KopfZelle>
+          <KopfZelle className="hidden @2xl:table-cell">Zinsbindung</KopfZelle>
           <KopfZelle rechts>Restschuld</KopfZelle>
           {(schreiben || loeschen) && (
             <KopfZelle className="w-0">
@@ -86,26 +96,38 @@ export function DarlehenListe({
                   {d.bank}
                   {d.darlehensnummer && <span className="font-normal text-gedaempft"> · {d.darlehensnummer}</span>}
                 </span>
-                <span className="block text-xs text-gedaempft">{details.join(" · ")}</span>
+                <span className="block text-xs text-gedaempft @6xl:hidden">{details.join(" · ")}</span>
                 {mitOrt && (
-                  <Link href={ortHref(d)} className="block text-xs text-gedaempft underline-offset-4 hover:underline lg:hidden">
+                  <Link href={ortHref(d)} className="block text-xs text-gedaempft underline-offset-4 hover:underline @3xl:hidden">
                     {ortText(d)}
                   </Link>
                 )}
-                <span className="mt-1 block md:hidden">
+                <span className="mt-1 block @2xl:hidden">
                   {d.zinsbindungBis && <span className="mr-2 text-xs text-gedaempft">Zinsbindung bis {formatiereDatum(d.zinsbindungBis)}</span>}
                   <ZinsbindungHinweis bis={d.zinsbindungBis} heute={heute} />
                 </span>
                 {d.notiz && <Klapptext text={d.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>
               {mitOrt && (
-                <Zelle className="hidden align-top text-gedaempft lg:table-cell">
+                <Zelle className="hidden align-top text-gedaempft @3xl:table-cell">
                   <Link href={ortHref(d)} className="underline-offset-4 hover:underline">
                     {ortText(d)}
                   </Link>
                 </Zelle>
               )}
-              <Zelle className="hidden align-top md:table-cell">
+              <Zelle rechts className="hidden align-top @6xl:table-cell">
+                {formatiereEuro(d.betragCent)}
+              </Zelle>
+              <Zelle rechts className="hidden align-top @6xl:table-cell">
+                {d.zinssatzProzent !== null ? `${zinssatzText(d.zinssatzProzent)} %` : "–"}
+              </Zelle>
+              <Zelle rechts className="hidden align-top @6xl:table-cell">
+                {formatiereEuro(d.rateCent) || "–"}
+              </Zelle>
+              <Zelle className="hidden align-top text-gedaempft tabular-nums @6xl:table-cell">
+                {d.beginn || d.ende ? `${formatiereDatum(d.beginn) || "…"} – ${formatiereDatum(d.ende) || "offen"}` : "–"}
+              </Zelle>
+              <Zelle className="hidden align-top @2xl:table-cell">
                 <span className="block tabular-nums">{formatiereDatum(d.zinsbindungBis) || "–"}</span>
                 <ZinsbindungHinweis bis={d.zinsbindungBis} heute={heute} />
               </Zelle>

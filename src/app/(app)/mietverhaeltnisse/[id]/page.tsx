@@ -233,9 +233,9 @@ export default async function MietverhaeltnisSeite({
           </>
         }
       />
-      {/* Zwei unabhängige Spalten, damit eine kurze Karte keine Lücke unter sich lässt. */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-6 self-start">
+      {/* Paket „breitbild“: links Steckbrief, rechts Mietkonto und Listen (globals.css, „.detail“). Am Handy in dieser Reihenfolge untereinander. */}
+      <div className="detail">
+        <div className="spalten-karte">
           <Karte>
             <KarteKopf titel="Vertrag" />
             <KarteInhalt>
@@ -357,7 +357,7 @@ export default async function MietverhaeltnisSeite({
           />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 self-start">
+        <div className="flex min-w-0 flex-col gap-6">
           <MietkontoBereich
             daten={mietkonto}
             wohnungId={mv.wohnung.id}
@@ -368,6 +368,7 @@ export default async function MietverhaeltnisSeite({
             mensch={akteur.art === "sitzung"}
           />
           <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={schreiben} mensch={mensch} anschriftHinweis={anschriftHinweis} />
+          <div className="spalten-liste">
           <section aria-labelledby="abrechnungen-titel" className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2
@@ -405,10 +406,7 @@ export default async function MietverhaeltnisSeite({
             standardKategorie="MIETVERTRAG"
             ueberschrift="Vertrag und Korrespondenz"
           />
-        </div>
-      </div>
 
-      <div className="mt-6">
         <EmailListe
           emails={emails.eintraege}
           ohneOrt
@@ -425,6 +423,8 @@ export default async function MietverhaeltnisSeite({
             )
           }
         />
+          </div>
+        </div>
       </div>
     </>
   );
