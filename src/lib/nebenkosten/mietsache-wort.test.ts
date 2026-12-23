@@ -48,7 +48,7 @@ describe("Wort für die Mietsache je Art", () => {
     expect(schluesselErlaeuterung("WOHNFLAECHE", "HAUS")).toContain("der Wohnfläche Ihres Hauses zur Wohnfläche");
     expect(schluesselErlaeuterung("MITEIGENTUM", "HAUS")).toContain("Miteigentumsanteil des Hauses verteilt");
     expect(schluesselErlaeuterung("HAUSVERWALTUNG", "HAUS")).toContain("der Anteil des Hauses laut");
-    expect(schluesselErlaeuterung("WOHNFLAECHE", "STELLPLATZ")).toContain("der Wohnfläche der Mietsache zur Wohnfläche");
+    expect(schluesselErlaeuterung("WOHNFLAECHE", "STELLPLATZ")).toContain("der Fläche der Mietsache zur Fläche aller");
     expect(schluesselErlaeuterung("MITEIGENTUM", "STELLPLATZ")).toContain("Miteigentumsanteil des Stellplatzes");
     for (const art of EINHEIT_ARTEN) {
       for (const s of UMLAGESCHLUESSEL) {

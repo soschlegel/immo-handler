@@ -36,7 +36,7 @@ describe("Aufstellung je Art der Einheit", () => {
     expect(h.erlaeuterungen.join(" ")).toContain("Miteigentumsanteil des Hauses");
     const s = aufstellungAus(stand("STELLPLATZ"));
     expect(s.co2![0]).toMatch(/^CO2-Kosten Ihres Stellplatzes/);
-    expect(s.erlaeuterungen.join(" ")).toContain("Wohnfläche der Mietsache");
+    expect(s.erlaeuterungen.join(" ")).toContain("im Verhältnis der Fläche der Mietsache");
     for (const a of [h, s]) expect([...a.erlaeuterungen, ...a.co2!].join(" ")).not.toMatch(/Wohnung\b/);
   });
 });

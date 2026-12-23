@@ -46,7 +46,10 @@ export const SCHLUESSEL_TEXT: Record<Umlageschluessel, string> = {
 export function schluesselErlaeuterung(schluessel: Umlageschluessel, art: string | null | undefined): string {
   switch (schluessel) {
     case "WOHNFLAECHE":
-      return `Die Kosten werden im Verhältnis der Wohnfläche ${mietsacheWort(art, "wohnflaeche")} zur Wohnfläche aller beteiligten Einheiten verteilt.`;
+      // Entscheidung des Eigentümers (23.12.2026): Ein Stellplatz hat keine Wohnfläche – dort „Fläche der Mietsache“.
+      return art === "STELLPLATZ"
+        ? `Die Kosten werden im Verhältnis der Fläche ${mietsacheWort(art, "wohnflaeche")} zur Fläche aller beteiligten Einheiten verteilt.`
+        : `Die Kosten werden im Verhältnis der Wohnfläche ${mietsacheWort(art, "wohnflaeche")} zur Wohnfläche aller beteiligten Einheiten verteilt.`;
     case "PERSONEN":
       return "Die Kosten werden nach der Zahl der Bewohner und der Tage im Abrechnungszeitraum verteilt (Personentage).";
     case "EINHEITEN":
