@@ -130,6 +130,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Fachregeln, die in Auswertung und Filter gleich gelten müssen (z. B. „ohne Beleg“ in `src/lib/belege/ohne-beleg.ts`), stehen als reine Funktion plus Datenbank-Bedingung in einer Datei.
 - Neue „Was fehlt“-Prüfungen nur als Eintrag in `PRUEFUNGEN` (`src/lib/einrichtung/pruefungen.ts`), mit vorhandenen Fachfunktionen statt nachgebauter Logik. Persönliche Ausblend- und Lesestände ohne AuditLog, aber nur über die Web-Sitzung.
 - Hauptagent: nie in einem Befehl prüfen und zusammenführen – erst das Prüfergebnis lesen, dann zusammenführen. Einen Prüflauf erst starten, wenn der Sub-Agent des Pakets fertig gemeldet ist und kein Prozess mehr auf derselben Test-Datenbank arbeitet.
+- Braucht ein anderes Paket eine Dienstfunktion in seiner eigenen Transaktion, gibt es eine `…InTx`-Variante; die öffentliche Funktion prüft die Rechte und ruft sie auf (Muster `erfasseKautionszahlungInTx`).
+- Ankreuzfelder in Server Actions über alle Werte lesen (`daten.getAll(name).includes("ja")`), nicht nur den ersten: Das versteckte „nein“ steht vorweg.
+- Kontodaten: IBANs und Namen aus Kontoauszügen nur als keyed Hash mit Maske speichern (`src/server/kontoabgleich/schluessel.ts`), Inhalte offener Umsätze nach Erledigung löschen. Echte Bankdaten, Namen oder Exportdateien nie ins Repository und nie in Aufträge an Sub-Agenten; Tests und Beispiele nur mit erfundenen Zeilen.
+- Kein `prisma format`: Das Schema wird nur ergänzt, nie umformatiert.
 
 ## Sparsam mit Kontext arbeiten
 
