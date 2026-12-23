@@ -276,3 +276,28 @@ describe.skipIf(!hatTestDatenbank)("Finanzen über REST und MCP (Datenbank)", ()
     await client.close();
   });
 });
+
+// Paket „sperre“: Ändern einer gebundenen Buchung über REST und MCP → 422 mit Grund und Weg; Beschreibung bleibt frei.
+describe.skipIf(!hatTestDatenbank)("Paket „sperre“: gebundene Buchung über REST und MCP (Datenbank)", () => {
+  const n = mitNutzern();
+
+  it("Betrag ändern → 422 mit Grund (REST und update_buchung); Beschreibung ändern geht", async () => {
+    const { wohnungA, mvA } = await finanzBestand(n.editor.sitzung);
+    const bu = await legeBuchungAn(n.editor.sitzung, { wohnungId: wohnungA.id, art: "AUSGABE", kategorie: "VERSICHERUNG", betrag: "120,00", datum: "2025-03-03" });
+    const a = await db.abrechnung.create({
+      data: { art: "NEBENKOSTEN", jahr: 2025, zeitraumVon: new Date("2025-01-01T00:00:00Z"), zeitraumBis: new Date("2025-12-31T00:00:00Z"), wohnungId: wohnungA.id, mietverhaeltnisId: mvA.id, status: "VERSENDET" },
+    });
+    await db.abrechnungsposten.create({ data: { abrechnungId: a.id, bezeichnung: "Versicherung", betragCent: 12_000, umlagefaehig: true, reihenfolge: 0, buchungId: bu.id } });
+    const { key } = await neuerKey(n.editor, "WRITE");
+    const r = await aendere("buchungen", bu.id, key, { base_version: 1, betragCent: 13_000 });
+    expect(r.status).toBe(422);
+    expect((await json(r)).fehler).toMatch(/^Betrag lässt sich nicht mehr ändern\. Diese Buchung steht in der versendeten Nebenkostenabrechnung 2025/);
+    const client = await verbinde(key);
+    const m = (await client.callTool({ name: "update_buchung", arguments: { id: bu.id, base_version: 1, datum: "2025-03-04" } })) as Inhalt;
+    expect(m.isError).toBe(true);
+    expect(m.content[0].text).toMatch(/Datum lässt sich nicht mehr ändern[\s\S]*auf „Entwurf“ zurücksetzen/);
+    const frei = (await client.callTool({ name: "update_buchung", arguments: { id: bu.id, base_version: 1, beschreibung: "Police 12" } })) as Inhalt;
+    expect(frei.structuredContent?.daten).toMatchObject({ beschreibung: "Police 12", betragCent: 12_000, version: 2 });
+    await client.close();
+  });
+});

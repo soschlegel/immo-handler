@@ -35,6 +35,7 @@ import * as auditAnsicht from "./audit-ansicht";
 import * as aufgaben from "./aufgaben";
 import * as belege from "./belege";
 import * as buchungen from "./buchungen";
+import * as buchungSperre from "./buchung-sperre";
 import * as belegBuchung from "./beleg-buchung";
 import * as darlehen from "./darlehen";
 import * as abschreibungen from "./abschreibungen";
@@ -417,6 +418,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeBuchung", (a) => buchungen.holeBuchung(a, bu.id)],
       ["legeBuchungAn", (a) => buchungen.legeBuchungAn(a, { ...buchungDaten, wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id })],
       ["aendereBuchung", (a) => buchungen.aendereBuchung(a, bu.id, 1, buchungDaten)],
+      ["buchungsSperrenFuer", (a) => buchungSperre.buchungsSperrenFuer(a, [bu.id])],
       ["loescheBuchung", (a) => buchungen.loescheBuchung(a, bu.id)],
       ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
       ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
@@ -757,6 +759,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "anzeige-abruf.ts:setzeAnzeigeAbrufer": "nur für Tests (ersetzt den Abruf), kein Akteur",
   "audit-ansicht.ts:vergissFilterAuswahl": "nur für Tests (vergisst die gemerkte Filterauswahl), kein Akteur",
   "dokument-ablage.ts:sperreDatei": "Transaktionshilfe",
+  "buchung-sperre.ts:ladeBuchungsSperren": "Ladehilfe (ohne eigene Prüfung) von loescheBuchung, aendereBuchungInTx, dem Zurücknehmen und buchungsSperrenFuer (alle geprüft)",
   "buchungen.ts:legeBuchungAnInTx": "Transaktionshilfe von legeBuchungAn und dem Paket „beleg“ (geprüft)",
   "buchungen.ts:aendereBuchungInTx": "Transaktionshilfe von aendereBuchung und aendereBuchungMitBeleg (geprüft)",
   "eingang.ts:verlangeEingang": "die Rechteprüfung des Eingangs selbst (über die Eingangs-Dienste oben geprüft)",

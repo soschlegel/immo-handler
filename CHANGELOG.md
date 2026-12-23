@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (breitbild)
+## 0.2.71 – 23.12.2026
 
 ### Geändert
 
@@ -15,6 +15,19 @@ Alle nennenswerten Änderungen, neueste zuerst.
 ### Behoben
 
 - Seite eines Eigentümers ließ sich am Handy waagerecht verschieben (lange E-Mail-Adresse).
+
+## 0.2.70 – 23.12.2026
+
+### Neu
+
+- **Gebundene Buchungen gesperrt** (Entscheidung des Eigentümers: „sperren mit Erklärung“): Eine Buchung in einer versendeten bzw. erledigten Nebenkostenabrechnung (Posten mit Herkunft aus ihr, über einen Hauskosten-Posten, oder Vorauszahlung der Mietzeit bei Grundlage „tatsächlich gezahlt“) oder mit steuerlicher Verteilung, deren erstes Jahr abgelaufen ist, lässt sich weder löschen noch im Kontoabgleich zurücknehmen (auch nicht mit Bestätigung); Art, Kategorie, Betrag, Datum, Mietverhältnis und „steuerrelevant“ bleiben fest (`422`, auch über REST `PATCH /api/v1/buchungen/{id}` und MCP `update_buchung`). Die Meldung nennt Grund und Weg („erst die Abrechnung auf „Entwurf“ zurücksetzen“ bzw. „erst die Verteilung aufheben“). Beschreibung, Beleg, § 35a und die Verteilung selbst bleiben änderbar. Nicht gebunden: Entwurf/„erhalten“, Hausgeld-Abrechnungen, Vorauszahlungen bei Soll oder eigenem Betrag, Zahlungen einer Nachzahlung. Regeln als reine Funktionen mit Datenbank-Bedingung in `src/lib/buchung-sperre.ts`, gebündelt geladen in `src/server/dienste/buchung-sperre.ts` (drei Abfragen je Seite).
+- **Buchungsliste:** Bei gesperrten Buchungen steht statt „Löschen“ ein Schloss; es erklärt den Grund im Tooltip und in einem Dialog (mit Verweis auf die Abrechnung).
+- **Zurücknehmen-Dialog:** gesperrte Buchungen stehen mit Grund und Weg da, der Knopf ist nicht bedienbar; REST `nurPruefen` nennt `gesperrt` (gesamt und je Buchung). Übrige Rückfragen (geändert, Beleg, Abrechnung im Entwurf, Hauskosten, Kautions-Einbehalt, Verteilung im laufenden Jahr) bleiben „nur mit Bestätigung“.
+
+### Geändert
+
+- **Jahresbetrag-Schutz auch bei einzelnen Grundsteuer-Umsätzen** (`vorhanden.ts` Regel 3, `pruefeSchonGebucht`): Ein nicht aufgeteilter Grundsteuer-Umsatz an einer Einheit mit erfasster Jahres-Grundsteuer des Umsatzjahres vergleicht wie die Aufteilungs-Zeilen mit der Viertelrate (Befund erst ab 75 % des Jahresbetrags). Beispiel: Jahresbetrag 186,40 €, Quartalsrate von Hand 46,60 €, Umsatz 15,22 € → kein Befund; Jahresbuchung 186,40 € → Befund. Ohne erfasste Jahres-Grundsteuer und für andere Kategorien unverändert.
+- Keine Migration.
 
 ## 0.2.69 – 23.12.2026
 

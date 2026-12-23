@@ -23,6 +23,7 @@ import { EingabeFehler } from "@/server/access/fehler";
 import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { leseBuchungFilter, type BuchungFilter } from "@/server/dienste/buchung-filter";
 import { listeBuchungen } from "@/server/dienste/buchungen";
+import { buchungsSperrenFuer } from "@/server/dienste/buchung-sperre";
 import { listeDarlehen } from "@/server/dienste/darlehen";
 import { eigentuemerFilter } from "@/server/dienste/eigentum";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
@@ -101,6 +102,8 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
     reiter !== "report" ? finanzAuswahl(akteur, undefined, { auchKandidaten: kandidaten }) : leer,
     reiter === "report" ? ladeSteuerReport(akteur, reportJahr, eigId || undefined) : leer,
   ]);
+  // Paket „sperre“: gebündelt je Seite, nur wenn gelöscht werden darf
+  const sperren = buchungen && loeschen ? await buchungsSperrenFuer(akteur, buchungen.eintraege.map((b) => b.id)) : {};
   const darlehen = darlehenAlle.filter(zumEigentuemer);
   const grundsteuer = (grundsteuerAlle ?? []).filter(zumEigentuemer);
   const orte = auswahl ? ortOptionen(auswahl) : [];
@@ -141,7 +144,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
         )}
       </div>
       <SummenLeiste summen={buchungen.summen} className="mb-4" />
-      <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} mitOrt />
+      <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} mitOrt />
       <Seitenwahl seite={buchungen.seite} seiten={buchungen.seiten} href={seitenLink} zeitlich />
     </div>
   );

@@ -9,10 +9,14 @@
 //   verknüpft (vorher vorhanden), Aufteilung = je Zeile (`verknuepft`). Gelöscht werden nur angelegte Buchungen;
 //   verknüpfte bleiben und sind danach wieder frei. Passt eine Aufteilung nicht zu den Buchungen des Umsatzes (ältere
 //   Daten), wird abgelehnt.
+// - Gesperrt (Paket „sperre“, Entscheidung des Eigentümers vom 23.12.2026, Regeln in `src/lib/buchung-sperre.ts`): Steht
+//   eine angelegte Buchung in einer versendeten bzw. erledigten Nebenkostenabrechnung oder ist sie steuerlich verteilt
+//   und das erste Jahr abgelaufen, wird abgelehnt – auch mit Bestätigung (wie beim Löschen einer Buchung). Der Plan
+//   nennt die Sperre je Buchung (`sperre`) und insgesamt (`gesperrt`).
 // - Nicht still löschen: Eine angelegte Buchung, die seitdem geändert wurde (Version > 1), einen Beleg hat, in einer
-//   Abrechnung oder in Hauskosten steht, auf Jahre verteilt ist oder an einem Kautions-Einbehalt hängt, wird nur nach
-//   ausdrücklicher Bestätigung (`bestaetigt`) gelöscht; die Rückfrage nennt jede mit Grund. Sperren beim Löschen
-//   einer Buchung kennt der Bestand nicht (`loescheBuchung`), deshalb gibt es keine weitere Ablehnung.
+//   nicht versendeten Abrechnung oder in Hauskosten steht, im laufenden Jahr auf Jahre verteilt ist oder an einem
+//   Kautions-Einbehalt hängt, wird nur nach ausdrücklicher Bestätigung (`bestaetigt`) gelöscht; die Rückfrage nennt
+//   jede mit Grund.
 // - Mietzahlung: Die Buchungen (Miete, Vorauszahlung, Nachzahlung) werden gelöscht; das Mietkonto rechnet seine
 //   Forderungen neu (nie gespeichert). Kaution: Die erfasste Kautionsbewegung wird gelöscht (geändert → Bestätigung).
 // - Darlehen: Die Restschuld wird nur zurückgesetzt, wenn dieser Umsatz den aktuellen Stand gesetzt hat (Betrag und
@@ -37,6 +41,7 @@ import { db, type Tx } from "@/server/db";
 import { zieleFuer } from "@/server/kontoabgleich/anzeige";
 import { mitAufteilBefund } from "@/server/kontoabgleich/aufteilen";
 import { mitBefund, pruefeSchonGebucht } from "@/server/kontoabgleich/buchen";
+import { ladeBuchungsSperren, SPERR_AUSWAHL } from "./buchung-sperre";
 import { loescheKautionsbewegungInTx } from "./kaution";
 import { pruefe } from "./gemeinsam";
 
@@ -63,6 +68,8 @@ export interface PlanBuchung {
   href: string | null;
   /** Gründe, warum das Löschen bestätigt werden muss (leer = unverändert) */
   gruende: string[];
+  /** Paket „sperre“: Grund und Weg, wenn die Buchung nicht gelöscht werden darf (nur bei `loeschen`) */
+  sperre: string | null;
 }
 
 export interface ZuruecknehmPlan {
@@ -81,6 +88,8 @@ export interface ZuruecknehmPlan {
   zuordnung: { id: string } | null;
   /** ausdrückliche Bestätigung nötig */
   bestaetigen: boolean;
+  /** Paket „sperre“: mindestens eine angelegte Buchung ist gesperrt → Zurücknehmen geht nicht */
+  gesperrt: boolean;
 }
 
 type Umsatz = NonNullable<Awaited<ReturnType<typeof db.kontoumsatz.findFirst>>>;
@@ -108,26 +117,30 @@ function angelegtUndVerknuepft(u: { status: string; buchungIds: string[]; vorsch
 
 const tag = (d: Date) => d.toISOString().slice(0, 10);
 
-async function buchungsGruende(tx: Tx | typeof db, ids: string[]) {
-  if (ids.length === 0) return new Map<string, string[]>();
-  const bs = await tx.buchung.findMany({ where: { id: { in: ids } }, select: { id: true, version: true, dokumentId: true, verteilungJahre: true } });
-  const posten = await tx.abrechnungsposten.findMany({ where: { buchungId: { in: ids } }, select: { buchungId: true, abrechnung: { select: { status: true, art: true } } } });
+/** Gründe für die Rückfrage und Sperren (Paket „sperre“) der angelegten Buchungen. */
+async function buchungsGruende(tx: Tx | typeof db, akteur: Akteur, ids: string[]) {
+  if (ids.length === 0) return { gruende: new Map<string, string[]>(), sperren: new Map<string, string>() };
+  const bs = await tx.buchung.findMany({ where: { id: { in: ids } }, select: { ...SPERR_AUSWAHL, version: true, dokumentId: true } });
+  const gesperrt = await ladeBuchungsSperren(tx, akteur, bs);
+  const posten = await tx.abrechnungsposten.findMany({ where: { buchungId: { in: ids } }, select: { buchungId: true } });
   const hk = await tx.hauskostenposten.findMany({ where: { buchungId: { in: ids } }, select: { buchungId: true } });
   const kb = await tx.kautionsbewegung.findMany({ where: { buchungId: { in: ids } }, select: { buchungId: true } });
   const aus = new Map<string, string[]>();
+  const sperren = new Map<string, string>();
   for (const b of bs) {
     const g: string[] = [];
+    const sperre = gesperrt.get(b.id);
+    if (sperre) sperren.set(b.id, sperre.meldung);
     if (b.version > 1) g.push("seitdem geändert");
     if (b.dokumentId) g.push("hat einen Beleg");
-    if (b.verteilungJahre) g.push(`steuerlich auf ${b.verteilungJahre} Jahre verteilt`);
-    const p = posten.filter((x) => x.buchungId === b.id);
-    if (p.some((x) => x.abrechnung.status === "VERSENDET" || x.abrechnung.status === "ERLEDIGT")) g.push("steht in einer versendeten Abrechnung");
-    else if (p.length > 0) g.push("steht in einer Abrechnung");
-    if (hk.some((x) => x.buchungId === b.id)) g.push("steht in den Hauskosten");
+    if (b.verteilungJahre && sperre?.grund !== "verteilung") g.push(`steuerlich auf ${b.verteilungJahre} Jahre verteilt`);
+    // versendete bzw. erledigte Nebenkostenabrechnung → Sperre; sonst (Entwurf, Hausgeld) nur Rückfrage
+    if (sperre?.grund !== "abrechnung" && posten.some((x) => x.buchungId === b.id)) g.push("steht in einer Abrechnung");
+    if (sperre?.grund !== "abrechnung" && hk.some((x) => x.buchungId === b.id)) g.push("steht in den Hauskosten");
     if (kb.some((x) => x.buchungId === b.id)) g.push("gehört zu einem Kautions-Einbehalt");
     aus.set(b.id, g);
   }
-  return aus;
+  return { gruende: aus, sperren };
 }
 
 async function plane(akteur: Akteur, u: Umsatz): Promise<ZuruecknehmPlan> {
@@ -140,7 +153,7 @@ async function plane(akteur: Akteur, u: Umsatz): Promise<ZuruecknehmPlan> {
   });
   // Recht „ändern“ an jedem Ort (auch bei nur verknüpften: nichts über fremde Buchungen verraten)
   for (const b of roh) await verlangeOrt(akteur, b, "aendern", BUCHUNG_UNBEKANNT);
-  const gruende = await buchungsGruende(db, angelegt);
+  const { gruende, sperren } = await buchungsGruende(db, akteur, angelegt);
   const anzeige = await zieleFuer(
     akteur,
     roh.map((b): Vorschlag => ({ art: "BUCHUNG", sicher: false, gruende: [], ziel: b.wohnungId ? { wohnungId: b.wohnungId } : { wohnobjektId: b.wohnobjektId ?? undefined }, vorhandene: [b.id] })),
@@ -157,11 +170,12 @@ async function plane(akteur: Akteur, u: Umsatz): Promise<ZuruecknehmPlan> {
       text: [verweis?.text ?? b.kategorie, ort?.text].filter(Boolean).join(" · "),
       href: verweis?.href ?? null,
       gruende: gruende.get(b.id) ?? [],
+      sperre: sperren.get(b.id) ?? null,
     };
   };
   const liste = roh.map(eintrag);
   const loeschen = liste.filter((b) => angelegt.includes(b.id));
-  const loesen = liste.filter((b) => verknuepft.includes(b.id));
+  const loesen = liste.filter((b) => verknuepft.includes(b.id)).map((b) => ({ ...b, sperre: null }));
 
   let kaution: ZuruecknehmPlan["kaution"] = null;
   const kbId = v?.ziel.kautionsbewegungId;
@@ -202,6 +216,7 @@ async function plane(akteur: Akteur, u: Umsatz): Promise<ZuruecknehmPlan> {
     restschuld,
     zuordnung,
     bestaetigen: loeschen.some((b) => b.gruende.length > 0) || (kaution?.gruende.length ?? 0) > 0,
+    gesperrt: loeschen.some((b) => b.sperre !== null),
   };
 }
 
@@ -209,6 +224,12 @@ async function plane(akteur: Akteur, u: Umsatz): Promise<ZuruecknehmPlan> {
 export async function planeKontoumsatzZuruecknehmen(akteur: Akteur, id: string): Promise<ZuruecknehmPlan> {
   verlangeSchreiben(akteur);
   return plane(akteur, await ladeEigenen(akteur, id));
+}
+
+/** Paket „sperre“: Text der Ablehnung (nennt jede gesperrte Buchung mit Grund und Weg). */
+function sperrText(p: ZuruecknehmPlan): string {
+  const teile = p.loeschen.filter((b) => b.sperre).map((b) => `${formatiereDatum(b.datum)} ${b.text} ${euroText(b.betragCent)}: ${b.sperre}`);
+  return `Zurücknehmen geht nicht – ${teile.length === 1 ? "eine angelegte Buchung ist" : "angelegte Buchungen sind"} gesperrt. ${teile.join(" ")}`;
 }
 
 /** Text der Rückfrage bzw. der Ablehnung ohne Bestätigung (nennt jede betroffene Buchung). */
@@ -233,6 +254,7 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string, eingabe
   const e = pruefe(zuruecknehmenSchema, eingabe ?? {});
   const u = await ladeEigenen(akteur, id);
   const p = await plane(akteur, u);
+  if (p.gesperrt) throw new RegelFehler(sperrText(p));
   if (p.bestaetigen && e.bestaetigt !== true) throw new RegelFehler(bestaetigungsText(p));
   const v = u.vorschlag as unknown as Vorschlag | null;
   const herkunft = { herkunft: "kontoabgleich", importId: u.importId };
@@ -241,8 +263,9 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string, eingabe
     const { count } = await tx.kontoumsatz.updateMany({ where: { id, status: u.status, erledigtAm: u.erledigtAm }, data: { status: "OFFEN", automatisch: false, erledigtAm: null } });
     if (count !== 1) throw new RegelFehler("Dieser Umsatz wurde inzwischen geändert bzw. schon zurückgenommen. Bitte neu laden.");
     // Stand der Buchungen in derselben Transaktion erneut prüfen (gleichzeitige Änderung)
-    const jetzt = await buchungsGruende(tx, p.loeschen.map((b) => b.id));
-    if (e.bestaetigt !== true && [...jetzt.values()].some((g) => g.length > 0)) throw new RegelFehler("Eine Buchung wurde inzwischen geändert. Bitte neu laden.");
+    const jetzt = await buchungsGruende(tx, akteur, p.loeschen.map((b) => b.id));
+    if (jetzt.sperren.size > 0) throw new RegelFehler("Eine Buchung ist inzwischen gesperrt (Abrechnung versendet bzw. Verteilung). Bitte neu laden.");
+    if (e.bestaetigt !== true && [...jetzt.gruende.values()].some((g) => g.length > 0)) throw new RegelFehler("Eine Buchung wurde inzwischen geändert. Bitte neu laden.");
     if (p.kaution) await loescheKautionsbewegungInTx(tx, akteur, p.kaution.id, herkunft);
     for (const b of p.loeschen) {
       const alt = await tx.buchung.findUnique({ where: { id: b.id } });

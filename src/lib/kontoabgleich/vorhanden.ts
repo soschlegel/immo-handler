@@ -23,7 +23,11 @@
 //    Jahresbetrags: Befund erst ab dem Dreifachen dieser Viertelrate (4 × Buchung ≥ 3 × Jahresbetrag, also ≥ 75 %),
 //    mit „Jahr…“/„jährlich“ in der Beschreibung ab mehr als der Viertelrate. Beispiel: Jahresbetrag 186,40 €
 //    (Viertelrate 46,60 €), Zeile 15,22 €: eine Quartalsrate von Hand 46,60 € → kein Befund; die Jahresbuchung
-//    186,40 € → „Jahresbetrag erfasst“. Ohne erfassten Jahresbetrag gilt die Regel wie oben.
+//    186,40 € → „Jahresbetrag erfasst“. Paket „sperre“: Dasselbe gilt für einen nicht aufgeteilten Grundsteuer-Umsatz
+//    an einer Einheit mit erfasster Jahres-Grundsteuer des Umsatzjahres (`pruefeSchonGebucht`). Beispiel: Jahresbetrag
+//    186,40 €, von Hand gebuchte Quartalsrate 46,60 €, Umsatz 15,22 € (Teilbetrag) → kein Befund (nach der Betragsregel
+//    allein wäre 46,60 € ≥ 3 × 15,22 € ein „Jahresbetrag“); die Jahresbuchung 186,40 € → Befund. Ohne erfassten
+//    Jahresbetrag und für alle anderen Kategorien gilt die Regel wie oben.
 // Verknüpfungs-Kandidaten, die erste passende Gruppe: (a) gleicher Betrag in ±3 Tagen (eine Buchung oder alle eines
 // Tages zusammen), (b) gleicher Betrag im Monat (eine Buchung oder alle des Monats zusammen), (c) der Jahresbetrag,
 // (d) die Buchungen des Monats.
@@ -43,7 +47,7 @@ export interface VorhBuchung {
 export interface Teil {
   kategorie: string;
   betragCent: number;
-  /** Paket „konto3“: Zeile einer Grundsteuer-Aufteilung – erfasste Jahres-Grundsteuer der Einheit (Regel 3) */
+  /** Grundsteuer an einer Einheit (Aufteilungs-Zeile „konto3“ bzw. einzelner Umsatz „sperre“): erfasste Jahres-Grundsteuer (Regel 3) */
   jahresCent?: number;
 }
 

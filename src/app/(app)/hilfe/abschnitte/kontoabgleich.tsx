@@ -94,7 +94,10 @@ export const Kontoabgleich: HilfeAbschnitt = {
         Aufteilung und können Kategorie, Regel, Schlüssel und feste Anteile ändern oder die Aufteilung löschen.
         Bei einer Zeile einer Grundsteuer-Aufteilung vergleicht „Jahresbetrag erfasst“ mit einem Viertel der erfassten
         Jahres-Grundsteuer der Einheit: Eine von Hand gebuchte Quartalsrate löst keinen Hinweis aus, erst eine Buchung ab
-        drei Vierteln des Jahresbetrags.
+        drei Vierteln des Jahresbetrags. Dasselbe gilt für einen einzelnen Grundsteuer-Umsatz an einer Einheit mit
+        erfasster Jahres-Grundsteuer: Eine von Hand gebuchte Quartalsrate hält die nächste Zahlung nicht als
+        „Jahresbetrag erfasst“ auf. Ohne erfasste Jahres-Grundsteuer und bei anderen Kategorien bleibt es beim
+        Dreifachen des Betrags.
       </p>
       <p>
         <strong>Zurücknehmen.</strong> Die Zusammenfassung eines Imports nennt, was gebucht, schon bekannt, zur Prüfung und
@@ -103,7 +106,9 @@ export const Kontoabgleich: HilfeAbschnitt = {
         Rückfrage nennt, welche Buchungen gelöscht werden (die dieser Umsatz angelegt hat) und welche nur gelöst werden
         (vorher vorhandene, nur verknüpfte – sie bleiben). Eine Kautionsbewegung aus dem Umsatz wird gelöscht; das
         Mietkonto rechnet danach von selbst neu. Wurde eine Buchung seitdem geändert, hat sie einen Beleg oder steht sie in
-        einer Abrechnung, wird sie nur nach eigenem Haken gelöscht. Gemerkte Zuordnungen bleiben; eine beim Bestätigen neu
+        einer Abrechnung im Entwurf, wird sie nur nach eigenem Haken gelöscht. Steht sie in einer versendeten oder
+        erledigten Nebenkostenabrechnung oder ist sie steuerlich verteilt und das erste Jahr vorbei, ist sie gesperrt: Die
+        Rückfrage nennt Grund und Weg, Zurücknehmen geht dann nicht (wie beim Löschen einer Buchung, siehe Finanzen). Gemerkte Zuordnungen bleiben; eine beim Bestätigen neu
         gemerkte können Sie im selben Schritt mit löschen. Danach liegt der Umsatz wieder offen in der Prüfliste.
       </p>
       <p>

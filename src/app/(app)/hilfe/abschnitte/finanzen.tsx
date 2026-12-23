@@ -99,6 +99,19 @@ export const Finanzen: HilfeAbschnitt = {
         Einheit, ein Wohnobjekt oder ein Mietverhältnis mit Finanzdaten lässt sich erst löschen, wenn diese entfernt
         sind.
       </p>
+      <p>
+        <strong>Gesperrte Buchungen.</strong> Eine Buchung, die in einer <strong>versendeten oder erledigten
+        Nebenkostenabrechnung</strong> steht (ein Posten wurde aus ihr übernommen, auch über die Hauskosten, oder sie ist
+        eine Vorauszahlung, gegen die die Abrechnung „tatsächlich gezahlt“ rechnet), lässt sich nicht löschen; Art,
+        Kategorie, Betrag, Datum, Mietverhältnis und „steuerrelevant“ bleiben fest. In der Liste steht statt des
+        Papierkorbs ein Schloss, das den Grund nennt. Weg: an der Abrechnung <strong>Status ändern</strong> auf
+        „Entwurf“ – dann steht ihr Ergebnis nicht mehr im Mietkonto, und Posten und Vorauszahlungen lassen sich wieder
+        bearbeiten. Ebenso gesperrt ist Erhaltungsaufwand, der <strong>steuerlich auf mehrere Jahre verteilt</strong> ist,
+        sobald das erste Jahr vorbei ist (der Teil dieses Jahres kann schon in einer Steuererklärung stehen); beginnt die
+        Verteilung im laufenden Jahr, sperrt nichts. Weg: an der Buchung „Steuerlich verteilen“ auf „nicht verteilen“
+        (ein angesetzter Rest wird vorher im Steuer-Report zurückgenommen). Beschreibung und Beleg lassen sich immer
+        ändern.
+      </p>
     </>
   ),
 };

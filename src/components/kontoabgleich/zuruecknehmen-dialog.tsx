@@ -2,8 +2,9 @@
 
 // Rückfrage „Zurücknehmen“ eines bestätigten Umsatzes (Paket „konto3“): lädt beim Öffnen, was gelöscht (von diesem
 // Umsatz angelegt), was nur gelöst (vorher vorhanden, verknüpft) und was zurückgesetzt wird; geänderte Buchungen
-// brauchen einen eigenen Haken, die beim Bestätigen neu gemerkte Zuordnung lässt sich mit löschen. Regeln im Dienst
-// `src/server/dienste/kontoabgleich-zuruecknehmen.ts`.
+// brauchen einen eigenen Haken, die beim Bestätigen neu gemerkte Zuordnung lässt sich mit löschen. Paket „sperre“:
+// gesperrte Buchungen (versendete Abrechnung, Verteilung) stehen mit Grund und Weg da, der Knopf ist dann nicht
+// bedienbar. Regeln im Dienst `src/server/dienste/kontoabgleich-zuruecknehmen.ts`.
 
 import { Undo2 } from "lucide-react";
 import Link from "next/link";
@@ -37,6 +38,11 @@ function Liste({ titel, eintraege, leer }: { titel: string; eintraege: Plan["loe
                 b.text
               )}
               {b.gruende.length > 0 && <span className="ml-1 font-medium text-warnung">({b.gruende.join(", ")})</span>}
+              {b.sperre && (
+                <span className="mt-0.5 block font-sans text-xs font-medium text-fehler" data-sperre>
+                  Gesperrt: {b.sperre}
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -98,7 +104,8 @@ export function ZuruecknehmenDialog({ id, beschreibung }: { id: string; beschrei
               {p.fehlen > 0 && <p className="text-sm text-gedaempft">{p.fehlen === 1 ? "Eine angelegte Buchung gibt es schon nicht mehr." : `${p.fehlen} angelegte Buchungen gibt es schon nicht mehr.`}</p>}
               {p.restschuld && <p className="text-sm">{p.restschuld}</p>}
               <p className="text-sm text-gedaempft">Der Umsatz liegt danach wieder offen in der Prüfliste. Gemerkte Zuordnungen bleiben.</p>
-              {p.bestaetigen && (
+              {p.gesperrt && <Meldung>Zurücknehmen geht nicht: Eine angelegte Buchung ist gesperrt (Grund und Weg stehen oben an der Buchung).</Meldung>}
+              {p.bestaetigen && !p.gesperrt && (
                 <label className="flex items-start gap-2.5 rounded-lg border border-warnung/30 bg-warnung-weich px-3 py-2 text-sm" htmlFor={`${basis}-bestaetigt`}>
                   <input id={`${basis}-bestaetigt`} type="checkbox" checked={bestaetigt} onChange={(e) => setBestaetigt(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-akzent" />
                   <span>Geprüft: auch die markierten (geänderten) Einträge löschen</span>
@@ -120,7 +127,7 @@ export function ZuruecknehmenDialog({ id, beschreibung }: { id: string; beschrei
             <Button variante="geist" onClick={() => setOffen(false)}>
               Abbrechen
             </Button>
-            <Button variante="gefahr" onClick={absenden} disabled={!p || laeuft || (p.bestaetigen && !bestaetigt)}>
+            <Button variante="gefahr" onClick={absenden} disabled={!p || laeuft || p.gesperrt || (p.bestaetigen && !bestaetigt)}>
               Zurücknehmen
             </Button>
           </div>

@@ -11,6 +11,7 @@ import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG, type BuchungsArt, type Buchungs
 import { formatiereEuro } from "@/lib/geld";
 import { STEUERERMAESSIGUNG_TEXT, type Steuerermaessigung } from "@/lib/steuer-report";
 import { BuchungDialog } from "./buchung-dialog";
+import { LoeschenGesperrt } from "./loeschen-gesperrt";
 import { buchungWerte, ortHref, ortText, type BuchungsOptionen } from "./felder";
 import { istOhneBeleg } from "@/lib/belege/ohne-beleg";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
@@ -79,18 +80,23 @@ export function SummenLeiste({ summen, className }: { summen: Summen; className?
   );
 }
 
-/** Buchungen als Tabelle; auf schmalen Bildschirmen gestapelt. `mitOrt` zeigt den Ort (Listen über alle Orte). */
+/**
+ * Buchungen als Tabelle; auf schmalen Bildschirmen gestapelt. `mitOrt` zeigt den Ort (Listen über alle Orte).
+ * `sperren` (Paket „sperre“, gebündelt je Seite über `buchungsSperrenFuer`): statt „Löschen“ ein Schloss mit Grund.
+ */
 export function BuchungsListe({
   buchungen,
   optionen,
   schreiben,
   loeschen,
+  sperren = {},
   mitOrt = false,
 }: {
   buchungen: BuchungsZeile[];
   optionen: BuchungsOptionen | null;
   schreiben: boolean;
   loeschen: boolean;
+  sperren?: Record<string, { meldung: string; href: string | null }>;
   mitOrt?: boolean;
 }) {
   if (buchungen.length === 0) {
@@ -214,7 +220,8 @@ export function BuchungsListe({
                         versteckt={{ id: b.id, baseVersion: String(b.version) }}
                       />
                     )}
-                    {loeschen && (
+                    {loeschen && sperren[b.id] && <LoeschenGesperrt knopf={`${titel} löschen`} meldung={sperren[b.id].meldung} href={sperren[b.id].href} />}
+                    {loeschen && !sperren[b.id] && (
                       <LoeschenDialog
                         knopf={`${titel} löschen`}
                         nurIcon

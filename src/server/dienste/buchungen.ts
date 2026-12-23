@@ -3,17 +3,22 @@
 // desselben Orts – bei einer Wohnung auch Dokumente ihrer Mietverhältnisse und Abrechnungen.
 // Lesen ab VIEWER, Anlegen und Ändern ab EDITOR, Löschen als Unterangabe (Web-Sitzung ab EDITOR, nie über Keys).
 // § 35a (Paket „steuer“): Kennzeichen und Lohnanteil nur bei Ausgaben, am Wohnobjekt nur bei genau einer Einheit.
+// Paket „sperre“: Eine Buchung in einer versendeten bzw. erledigten Nebenkostenabrechnung oder mit steuerlicher
+// Verteilung, deren erstes Jahr abgelaufen ist, lässt sich nicht löschen; Art, Kategorie, Betrag, Datum,
+// Mietverhältnis und „steuerrelevant“ bleiben fest (422 mit Grund und Weg; Regeln in `src/lib/buchung-sperre.ts`).
 
 import type { Prisma } from "@/generated/prisma/client";
 import { jahrVon } from "@/lib/belege/jahr";
+import { aenderungsMeldung, geaenderteGesperrteFelder } from "@/lib/buchung-sperre";
 import { steuerrelevantVorgabe } from "@/lib/finanzen";
-import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { type BuchungFilter, buchungBedingung } from "./buchung-filter";
+import { ladeBuchungsSperren, SPERR_AUSWAHL } from "./buchung-sperre";
 import { buchungSchema, type BuchungDaten } from "./finanz-schemata";
 import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -130,11 +135,18 @@ export async function legeBuchungAn(akteur: Akteur, eingabe: unknown) {
  * gespeicherten Ort geprüft (Paket „beleg“: auch mit einem eben abgelegten Beleg).
  */
 export async function aendereBuchungInTx(tx: Tx, akteur: Akteur, id: string, version: number, daten: BuchungDaten) {
-  const alt = await tx.buchung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
+  const alt = await tx.buchung.findUnique({ where: { id }, select: { ...SPERR_AUSWAHL, wohnobjektId: true, wohnungId: true, betragCent: true, steuerrelevant: true } });
   if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
   await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
   await pruefeBezuege(tx, finanzOrtVon(alt), daten);
-  const { count } = await tx.buchung.updateMany({ where: { id, version }, data: { ...zuPrisma(daten), version: { increment: 1 } } });
+  const neu = zuPrisma(daten);
+  // Paket „sperre“ (Regel 3): gesperrte Felder einer gebundenen Buchung bleiben fest
+  const felder = geaenderteGesperrteFelder(alt, { ...neu, mietverhaeltnisId: neu.mietverhaeltnisId ?? null });
+  if (felder.length > 0) {
+    const sperre = (await ladeBuchungsSperren(tx, akteur, [alt])).get(id);
+    if (sperre) throw new RegelFehler(aenderungsMeldung(felder, sperre));
+  }
+  const { count } = await tx.buchung.updateMany({ where: { id, version }, data: { ...neu, version: { increment: 1 } } });
   await pruefeAktualisiert(count, () => tx.buchung.findUnique({ where: { id } }), UNBEKANNT);
   await auditEintrag(tx, akteur, "aendern", "Buchung", id, { felder: Object.keys(daten), betragCent: daten.betragCent });
   return tx.buchung.findUniqueOrThrow({ where: { id } });
@@ -177,6 +189,9 @@ export async function loescheBuchung(akteur: Akteur, id: string): Promise<Finanz
     const b = await tx.buchung.findUnique({ where: { id } });
     if (!b) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, b, "aendern", UNBEKANNT);
+    // Paket „sperre“: gebundene Buchungen nicht löschen (Meldung nennt Grund und Weg)
+    const sperre = (await ladeBuchungsSperren(tx, akteur, [b])).get(id);
+    if (sperre) throw new RegelFehler(sperre.meldung);
     await tx.buchung.delete({ where: { id } });
     const ort = finanzOrtVon(b);
     await auditEintrag(tx, akteur, "loeschen", "Buchung", id, {

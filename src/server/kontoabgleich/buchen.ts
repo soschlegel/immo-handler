@@ -308,10 +308,18 @@ export function teileVon(u: UmsatzKern, v: Vorschlag): Teil[] {
  */
 export async function pruefeSchonGebucht(u: UmsatzKern, v: Vorschlag, p: { jahresCent?: number } = {}): Promise<VorhErgebnis | null> {
   const ort = await suchOrt(v);
-  // Paket „konto3“: Zeile einer Grundsteuer-Aufteilung – Regel 3 vergleicht mit der Viertelrate des Jahresbetrags
-  const teile = teileVon(u, v).map((t) => (p.jahresCent !== undefined ? { ...t, jahresCent: p.jahresCent } : t));
-  if (!ort || teile.length === 0) return null;
   const jahr = u.datum.getUTCFullYear();
+  // Regel 3 mit der Viertelrate des Jahresbetrags: Paket „konto3“ für eine Zeile einer Grundsteuer-Aufteilung
+  // (`p.jahresCent`), Paket „sperre“ auch für einen nicht aufgeteilten Grundsteuer-Umsatz an einer Einheit mit erfasster
+  // Jahres-Grundsteuer des Umsatzjahres. Ohne erfassten Jahresbetrag und für andere Kategorien bleibt die Regel.
+  let jahresCent = p.jahresCent;
+  const ohneJahr = teileVon(u, v);
+  if (jahresCent === undefined && v.ziel.wohnungId && ohneJahr.some((t) => t.kategorie === "GRUNDSTEUER")) {
+    const g = await db.grundsteuer.findUnique({ where: { wohnungId_jahr: { wohnungId: v.ziel.wohnungId, jahr } }, select: { betragCent: true } });
+    if (g && g.betragCent > 0) jahresCent = g.betragCent;
+  }
+  const teile = ohneJahr.map((t) => (jahresCent !== undefined && t.kategorie === "GRUNDSTEUER" ? { ...t, jahresCent } : t));
+  if (!ort || teile.length === 0) return null;
   const roh = await db.buchung.findMany({
     where: {
       ...ort,
