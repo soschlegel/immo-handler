@@ -155,6 +155,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Sperren an einer Stelle:** Neue Wege, die Buchungen löschen oder ändern, prüfen über `ladeBuchungsSperren` (`src/server/dienste/buchung-sperre.ts`; Regeln in `src/lib/buchung-sperre.ts`).
 - **Sperren erklären:** Eine gesperrte Aktion verschwindet nicht, sondern nennt den Grund und den Weg zum Entsperren.
 - **Eindeutige Knopfnamen im Dialog:** Kein eigener Knopf „Schließen“ neben dem Kreuz des Dialogs (zwei gleich benannte Knöpfe verwirren Menschen, Vorleseprogramme und Tests).
+- **Neue Seite bekommt eine Breiten-Stufe:** Jede Seite steht in `src/components/rahmen/seitenbreite.ts` (`standard`, `breit`, `voll`; der Test prüft das). Keine eigenen `max-w-*`-Hüllen und keine festen Spaltenstufen (`xl:grid-cols-*`) in Seiten; Spalten kommen aus den Rasterklassen in `src/app/globals.css` (`raster-*`, `spalten-*`, `detail`).
+- **Tabellenspalten über Container:** Zusätzliche Tabellenspalten erscheinen nach der Breite der Tabelle (Container-Klassen wie `@2xl:`, `@6xl:`), nicht nach der Fensterbreite.
+- **Aufklappbare Karten ins Raster:** Karten, die einzeln aufklappen oder wachsen, stehen in `raster-*`, nicht in `spalten-*` – sonst wechselt beim Aufklappen eine andere Karte die Spalte.
 
 ## Sparsam mit Kontext arbeiten
 
