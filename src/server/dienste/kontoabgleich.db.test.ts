@@ -189,10 +189,11 @@ describe.skipIf(!hatTestDatenbank)("Paket „konto“ (Datenbank)", () => {
     const e = await importiere(editor, RATE_NOV);
     const imp = await holeKontoimport(editor, e.importId);
     expect(imp.automatisch).toHaveLength(1);
-    // Paket „konto3“: Rechte wie beim Bestätigen – Leser nein, Schreib-Key ja
+    // Zurücknehmen löscht Buchungen: ab Bearbeiter und nur in der Web-Oberfläche – kein Key, auch kein Schreib-Key
     await expect(nimmKontoumsatzZurueck(akteur("VIEWER", "key"), imp.automatisch[0].id)).rejects.toBeInstanceOf(VerbotenFehler);
     expect((await db.darlehen.findUniqueOrThrow({ where: { id: b.dl.id } })).restschuldCent).toBe(7914995);
-    const r = await nimmKontoumsatzZurueck(akteur("EDITOR", "key"), imp.automatisch[0].id);
+    await expect(nimmKontoumsatzZurueck(akteur("EDITOR", "key"), imp.automatisch[0].id)).rejects.toBeInstanceOf(VerbotenFehler);
+    const r = await nimmKontoumsatzZurueck(editor, imp.automatisch[0].id);
     expect(r.hinweise[0]).toMatch(/Restschuld auf 80\.000,00/);
     expect(await db.buchung.count()).toBe(0);
     const d = await db.darlehen.findUniqueOrThrow({ where: { id: b.dl.id } });

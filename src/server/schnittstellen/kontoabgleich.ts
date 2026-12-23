@@ -4,7 +4,7 @@
 // (bis 1 MB). Offene Vorschläge: liste_kontoumsaetze (blättert in der Datenbank). Bestätigen, verknüpfen, nicht
 // buchen: REST POST /api/v1/kontoumsaetze/{id}/buchen|verknuepfen|uebergehen, MCP bestaetige_kontoumsatz,
 // verknuepfe_kontoumsatz, uebergehe_kontoumsatz. Paket „konto3“: Zurücknehmen bestätigter Umsätze über REST POST
-// /api/v1/kontoumsaetze/{id}/zuruecknehmen (Rechte wie Bestätigen; `nurPruefen` zeigt, was gelöscht bzw. gelöst
+// /api/v1/kontoumsaetze/{id}/zuruecknehmen (nur `nurPruefen` – das Zurücknehmen selbst löscht Buchungen und geht nur in der Web-Oberfläche, sonst 403; `nurPruefen` zeigt, was gelöscht bzw. gelöst
 // würde); kein MCP-Werkzeug (das bisherige Zurücknehmen gab es dort nicht).
 // Paket „aufteilen“: REST POST /api/v1/kontoumsaetze/{id}/aufteilen, MCP teile_kontoumsatz_auf (Zeilen mit Ort und
 // betragCent, gemeinsame Kategorie; optional merken mit Regel und Schlüssel; nurPruefen = nur „schon gebucht?“ je Zeile).

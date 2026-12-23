@@ -29,7 +29,7 @@ import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import type { Vorschlag } from "@/lib/kontoabgleich/typen";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeSchreiben } from "@/server/access/pruefen";
+import { verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
@@ -227,7 +227,9 @@ export interface ZuruecknehmErgebnis {
 
 /** Nimmt einen bestätigten Umsatz zurück (siehe Dateikopf). */
 export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string, eingabe?: unknown): Promise<ZuruecknehmErgebnis> {
-  verlangeSchreiben(akteur);
+  // Entscheidung des Eigentümers vom 23.12.2026: Zurücknehmen löscht Buchungen und folgt deshalb der Regel fürs Löschen –
+  // ab Bearbeiter und nur in der Web-Oberfläche, nie über REST oder MCP (dort nur `nurPruefen`).
+  verlangeUnterangabeLoeschen(akteur);
   const e = pruefe(zuruecknehmenSchema, eingabe ?? {});
   const u = await ladeEigenen(akteur, id);
   const p = await plane(akteur, u);
