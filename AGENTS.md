@@ -134,6 +134,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Ankreuzfelder in Server Actions über alle Werte lesen (`daten.getAll(name).includes("ja")`), nicht nur den ersten: Das versteckte „nein“ steht vorweg.
 - Kontodaten: IBANs und Namen aus Kontoauszügen nur als keyed Hash mit Maske speichern (`src/server/kontoabgleich/schluessel.ts`), Inhalte offener Umsätze nach Erledigung löschen. Echte Bankdaten, Namen oder Exportdateien nie ins Repository und nie in Aufträge an Sub-Agenten; Tests und Beispiele nur mit erfundenen Zeilen.
 - Kein `prisma format`: Das Schema wird nur ergänzt, nie umformatiert.
+- **„Schon vorhanden?“ fachlich prüfen:** Ein Schutz vor doppelter Erfassung (Kontoabgleich, Import, Übernahme) prüft je Ort, Art und Zeitraum und kennt Jahresbeträge; Betrag und Tagesabstand allein genügen nie. Die Regel wird mit Gegenbeispielen aus den Beispieldaten getestet (von Hand erfasste Monats- und Jahresbuchung).
+- **Fristen und Zeiträume mit Teil-Mietzeit testen:** Jede Frist- und Zeitraumregel hat einen Test für ein Mietverhältnis, das mitten im Zeitraum beginnt oder endet.
+- **Empfänger-Anschrift aus einer Stelle:** Alle Schreiben an Mieter nehmen die Anschrift aus `empfaengerAnschrift` (`src/lib/schreiben/empfaenger.ts`); nach Mietende gilt die Anschrift nach Auszug, fehlt sie, gibt es einen sichtbaren Hinweis.
+- **Zeitform in Mustertexten zentral:** Mustertexte beschreiben Ereignisse (geschehen, heute, geplant) über eine gemeinsame Funktion nach dem Datum des Schreibens, nie fest in der Vergangenheit.
 
 ## Sparsam mit Kontext arbeiten
 
