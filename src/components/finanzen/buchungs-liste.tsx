@@ -5,11 +5,13 @@ import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KlappTabelle } from "@/components/ui/klapp-tabelle";
+import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, WEITERE_ZEILEN, Zeile, Zelle } from "@/components/ui/tabelle";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG, type BuchungsArt, type BuchungsKategorie } from "@/lib/finanzen";
 import { formatiereEuro } from "@/lib/geld";
+import { kuerze } from "@/lib/kurzliste";
 import { STEUERERMAESSIGUNG_TEXT, type Steuerermaessigung } from "@/lib/steuer-report";
 import { BuchungDialog } from "./buchung-dialog";
 import { buchungWerte, ortHref, ortText, type BuchungsOptionen } from "./felder";
@@ -120,7 +122,8 @@ function SteuerAbzeichen({ b, breit = false }: { b: BuchungsZeile; breit?: boole
  * In breiten Tabellen haben Beschreibung, Mieter, Beleg und Steuer eigene Spalten (Paket „breitbild2“).
  * `sperren` (Paket „sperre“, gebündelt je Seite über `buchungsSperrenFuer`): statt „Löschen“ ein Schloss mit Grund, im
  * Bearbeiten-Dialog sind die gesperrten Felder ausgegraut. `hinweise` (Paket „sperre2“, `herkunftHinweiseFuer`): Satz für
- * die Rückfrage beim Löschen, welche Posten ihre Herkunft verlieren.
+ * die Rückfrage beim Löschen, welche Posten ihre Herkunft verlieren. `grenze` (Paket „breitbild2“): nur die ersten Zeilen
+ * offen, der Rest klappt auf; `id` macht den eingeklappten Teil auf der Seite eindeutig.
  */
 export function BuchungsListe({
   buchungen,
@@ -130,6 +133,8 @@ export function BuchungsListe({
   sperren = {},
   hinweise = {},
   mitOrt = false,
+  grenze,
+  id = "buchungen",
 }: {
   buchungen: BuchungsZeile[];
   optionen: BuchungsOptionen | null;
@@ -138,6 +143,8 @@ export function BuchungsListe({
   sperren?: Record<string, { meldung: string; href: string | null }>;
   hinweise?: Record<string, string>;
   mitOrt?: boolean;
+  grenze?: number;
+  id?: string;
 }) {
   if (buchungen.length === 0) {
     return (
@@ -145,7 +152,132 @@ export function BuchungsListe({
     );
   }
   const mitMieter = buchungen.some((b) => b.mietverhaeltnis);
-  return (
+  const { sichtbar, weitere } = kuerze(buchungen.length, grenze);
+  const rumpfId = `${id}-weitere`;
+  const zeilen = buchungen.map((b) => {
+    const ort = b.wohnungId ? `wohnung:${b.wohnungId}` : `wohnobjekt:${b.wohnobjektId}`;
+    const titel = `${KATEGORIE_BEZEICHNUNG[b.kategorie]} vom ${formatiereDatum(b.datum)}`;
+    const mieter = b.mietverhaeltnis?.mieter.map((m) => m.name).join(", ");
+    const eigene = schreiben && optionen ? optionenFuer(optionen, ort) : null;
+    // Paket „beleg“: Ausgabe ohne Beleg (Regel der Jahresmappe) → Dialog direkt am Beleg öffnen
+    const belegKnopf = !b.dokument && eigene && istOhneBeleg({ art: b.art, hatBeleg: b.dokumentId !== null }) && (
+      <BuchungDialog
+        knopf="Beleg hinzufügen"
+        knopfVariante="geist"
+        icon="plus"
+        titel="Beleg hinzufügen"
+        beschreibung={`${titel} · ${ortText(b)}`}
+        aktion={aendereBuchungAktion}
+        optionen={eigene}
+        ortFest={ort}
+        werte={buchungWerte(b)}
+        sperre={sperren[b.id]?.meldung}
+        versteckt={{ id: b.id, baseVersion: String(b.version) }}
+        belegFokus
+      />
+    );
+    const belegLink = b.dokument && (
+      <Link
+        href={`/dokumente/${b.dokument.id}`}
+        className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline @7xl:max-w-72"
+      >
+        <FileText className="size-3.5 shrink-0" aria-hidden />
+        <span className="truncate">{b.dokument.titel}</span>
+      </Link>
+    );
+    return (
+      <Zeile key={b.id}>
+        <Zelle className="hidden align-top text-gedaempft tabular-nums sm:table-cell">{formatiereDatum(b.datum)}</Zelle>
+        <Zelle className="w-full max-w-0 align-top sm:max-w-none @7xl:w-auto">
+          <span className="block font-medium @7xl:whitespace-nowrap">
+            {KATEGORIE_BEZEICHNUNG[b.kategorie]}
+            <span className={NUR_SCHMAL}>
+              <SteuerAbzeichen b={b} />
+            </span>
+          </span>
+          <div className={NUR_SCHMAL}>
+            {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
+            <span className="block text-xs text-gedaempft sm:hidden">{formatiereDatum(b.datum)}</span>
+            {mitOrt && (
+              <Link href={ortHref(b)} className="block text-xs text-gedaempft underline-offset-4 hover:underline @2xl:hidden">
+                {ortText(b)}
+              </Link>
+            )}
+            {mieter && <span className="block text-xs text-gedaempft">Mieter: {mieter}</span>}
+            {belegKnopf && <div className="mt-1">{belegKnopf}</div>}
+            {belegLink}
+          </div>
+        </Zelle>
+        <Zelle className={NUR_BREIT}>{b.beschreibung && <Klapptext text={b.beschreibung} className="max-w-[60ch] text-gedaempft" />}</Zelle>
+        {mitOrt && (
+          <Zelle className="hidden align-top text-gedaempft @2xl:table-cell @5xl:whitespace-nowrap">
+            <Link href={ortHref(b)} className="underline-offset-4 hover:underline">
+              {ortText(b)}
+            </Link>
+          </Zelle>
+        )}
+        {mitMieter && <Zelle className={cn(NUR_BREIT, "text-gedaempft")}>{mieter}</Zelle>}
+        <Zelle className={NUR_BREIT}>
+          {belegKnopf && <div className="-my-1.5 -ml-3 whitespace-nowrap">{belegKnopf}</div>}
+          {belegLink}
+        </Zelle>
+        <Zelle className={NUR_BREIT}>
+          <span className="flex flex-wrap gap-1">
+            <SteuerAbzeichen b={b} breit />
+          </span>
+        </Zelle>
+        <Zelle rechts className={cn("align-top font-medium whitespace-nowrap", b.art === "EINNAHME" ? "text-erfolg" : "text-text")}>
+          <span className="sr-only">{ART_BEZEICHNUNG[b.art]}: </span>
+          {b.art === "AUSGABE" ? "−" : "+"}
+          {formatiereEuro(b.betragCent)}
+        </Zelle>
+        {(schreiben || loeschen) && (
+          <Zelle className="pr-1 pl-0 align-top sm:px-2">
+            <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
+              {eigene && (
+                <BuchungDialog
+                  knopf={`${titel} bearbeiten`}
+                  knopfVariante="geist"
+                  icon="stift"
+                  nurIcon
+                  titel="Buchung bearbeiten"
+                  beschreibung={ortText(b)}
+                  aktion={aendereBuchungAktion}
+                  optionen={eigene}
+                  ortFest={ort}
+                  werte={buchungWerte(b)}
+                  sperre={sperren[b.id]?.meldung}
+                  versteckt={{ id: b.id, baseVersion: String(b.version) }}
+                />
+              )}
+              {loeschen && sperren[b.id] && (
+                <GesperrtKnopf
+                  knopf={`${titel} löschen`}
+                  nurIcon
+                  variante="geist"
+                  titel="Buchung lässt sich nicht löschen"
+                  meldung={sperren[b.id].meldung}
+                  zusatz="Beschreibung und Beleg lassen sich weiter bearbeiten."
+                  href={sperren[b.id].href}
+                />
+              )}
+              {loeschen && !sperren[b.id] && (
+                <LoeschenDialog
+                  knopf={`${titel} löschen`}
+                  nurIcon
+                  was="Buchung"
+                  aktion={loescheBuchungAktion}
+                  id={b.id}
+                  text={`${titel} über ${formatiereEuro(b.betragCent)} wird gelöscht.${hinweise[b.id] ? ` ${hinweise[b.id]}` : ""} Das lässt sich nicht rückgängig machen.`}
+                />
+              )}
+            </div>
+          </Zelle>
+        )}
+      </Zeile>
+    );
+  });
+  const tabelle = (
     <Tabelle>
       <TabellenKopf>
         <tr>
@@ -165,130 +297,19 @@ export function BuchungsListe({
         </tr>
       </TabellenKopf>
       <TabellenRumpf>
-        {buchungen.map((b) => {
-          const ort = b.wohnungId ? `wohnung:${b.wohnungId}` : `wohnobjekt:${b.wohnobjektId}`;
-          const titel = `${KATEGORIE_BEZEICHNUNG[b.kategorie]} vom ${formatiereDatum(b.datum)}`;
-          const mieter = b.mietverhaeltnis?.mieter.map((m) => m.name).join(", ");
-          const eigene = schreiben && optionen ? optionenFuer(optionen, ort) : null;
-          // Paket „beleg“: Ausgabe ohne Beleg (Regel der Jahresmappe) → Dialog direkt am Beleg öffnen
-          const belegKnopf = !b.dokument && eigene && istOhneBeleg({ art: b.art, hatBeleg: b.dokumentId !== null }) && (
-            <BuchungDialog
-              knopf="Beleg hinzufügen"
-              knopfVariante="geist"
-              icon="plus"
-              titel="Beleg hinzufügen"
-              beschreibung={`${titel} · ${ortText(b)}`}
-              aktion={aendereBuchungAktion}
-              optionen={eigene}
-              ortFest={ort}
-              werte={buchungWerte(b)}
-              sperre={sperren[b.id]?.meldung}
-              versteckt={{ id: b.id, baseVersion: String(b.version) }}
-              belegFokus
-            />
-          );
-          const belegLink = b.dokument && (
-            <Link
-              href={`/dokumente/${b.dokument.id}`}
-              className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline @7xl:max-w-72"
-            >
-              <FileText className="size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">{b.dokument.titel}</span>
-            </Link>
-          );
-          return (
-            <Zeile key={b.id}>
-              <Zelle className="hidden align-top text-gedaempft tabular-nums sm:table-cell">{formatiereDatum(b.datum)}</Zelle>
-              <Zelle className="w-full max-w-0 align-top sm:max-w-none @7xl:w-auto">
-                <span className="block font-medium @7xl:whitespace-nowrap">
-                  {KATEGORIE_BEZEICHNUNG[b.kategorie]}
-                  <span className={NUR_SCHMAL}>
-                    <SteuerAbzeichen b={b} />
-                  </span>
-                </span>
-                <div className={NUR_SCHMAL}>
-                  {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
-                  <span className="block text-xs text-gedaempft sm:hidden">{formatiereDatum(b.datum)}</span>
-                  {mitOrt && (
-                    <Link href={ortHref(b)} className="block text-xs text-gedaempft underline-offset-4 hover:underline @2xl:hidden">
-                      {ortText(b)}
-                    </Link>
-                  )}
-                  {mieter && <span className="block text-xs text-gedaempft">Mieter: {mieter}</span>}
-                  {belegKnopf && <div className="mt-1">{belegKnopf}</div>}
-                  {belegLink}
-                </div>
-              </Zelle>
-              <Zelle className={NUR_BREIT}>{b.beschreibung && <Klapptext text={b.beschreibung} className="max-w-[60ch] text-gedaempft" />}</Zelle>
-              {mitOrt && (
-                <Zelle className="hidden align-top text-gedaempft @2xl:table-cell @5xl:whitespace-nowrap">
-                  <Link href={ortHref(b)} className="underline-offset-4 hover:underline">
-                    {ortText(b)}
-                  </Link>
-                </Zelle>
-              )}
-              {mitMieter && <Zelle className={cn(NUR_BREIT, "text-gedaempft")}>{mieter}</Zelle>}
-              <Zelle className={NUR_BREIT}>
-                {belegKnopf && <div className="-my-1.5 -ml-3 whitespace-nowrap">{belegKnopf}</div>}
-                {belegLink}
-              </Zelle>
-              <Zelle className={NUR_BREIT}>
-                <span className="flex flex-wrap gap-1">
-                  <SteuerAbzeichen b={b} breit />
-                </span>
-              </Zelle>
-              <Zelle rechts className={cn("align-top font-medium whitespace-nowrap", b.art === "EINNAHME" ? "text-erfolg" : "text-text")}>
-                <span className="sr-only">{ART_BEZEICHNUNG[b.art]}: </span>
-                {b.art === "AUSGABE" ? "−" : "+"}
-                {formatiereEuro(b.betragCent)}
-              </Zelle>
-              {(schreiben || loeschen) && (
-                <Zelle className="pr-1 pl-0 align-top sm:px-2">
-                  <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
-                    {eigene && (
-                      <BuchungDialog
-                        knopf={`${titel} bearbeiten`}
-                        knopfVariante="geist"
-                        icon="stift"
-                        nurIcon
-                        titel="Buchung bearbeiten"
-                        beschreibung={ortText(b)}
-                        aktion={aendereBuchungAktion}
-                        optionen={eigene}
-                        ortFest={ort}
-                        werte={buchungWerte(b)}
-                        sperre={sperren[b.id]?.meldung}
-                        versteckt={{ id: b.id, baseVersion: String(b.version) }}
-                      />
-                    )}
-                    {loeschen && sperren[b.id] && (
-                      <GesperrtKnopf
-                        knopf={`${titel} löschen`}
-                        nurIcon
-                        variante="geist"
-                        titel="Buchung lässt sich nicht löschen"
-                        meldung={sperren[b.id].meldung}
-                        zusatz="Beschreibung und Beleg lassen sich weiter bearbeiten."
-                        href={sperren[b.id].href}
-                      />
-                    )}
-                    {loeschen && !sperren[b.id] && (
-                      <LoeschenDialog
-                        knopf={`${titel} löschen`}
-                        nurIcon
-                        was="Buchung"
-                        aktion={loescheBuchungAktion}
-                        id={b.id}
-                        text={`${titel} über ${formatiereEuro(b.betragCent)} wird gelöscht.${hinweise[b.id] ? ` ${hinweise[b.id]}` : ""} Das lässt sich nicht rückgängig machen.`}
-                      />
-                    )}
-                  </div>
-                </Zelle>
-              )}
-            </Zeile>
-          );
-        })}
+        {zeilen.slice(0, sichtbar)}
       </TabellenRumpf>
+      {weitere > 0 && (
+        <TabellenRumpf id={rumpfId} className={WEITERE_ZEILEN}>
+          {zeilen.slice(sichtbar)}
+        </TabellenRumpf>
+      )}
     </Tabelle>
+  );
+  if (weitere === 0) return tabelle;
+  return (
+    <KlappTabelle rumpfId={rumpfId} weitere={weitere}>
+      {tabelle}
+    </KlappTabelle>
   );
 }

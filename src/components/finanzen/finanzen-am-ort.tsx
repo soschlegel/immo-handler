@@ -3,6 +3,7 @@ import { legeBuchungAnAktion, legeDarlehenAnAktion, legeGrundsteuerAnAktion } fr
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { heute as heuteBerechnen } from "@/lib/datum";
+import { SICHTBARE_BUCHUNGEN } from "@/lib/kurzliste";
 import type { Akteur } from "@/server/access/regeln";
 import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { listeBuchungen } from "@/server/dienste/buchungen";
@@ -137,7 +138,7 @@ export async function FinanzenAmOrt({
   }
 
   const alleLink =
-    buchungen.gesamt > buchungen.eintraege.length ? (
+    buchungen.gesamt > SICHTBARE_BUCHUNGEN ? (
       <Link href={`/finanzen?reiter=buchungen&ort=${ortWert}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
         Alle {buchungen.gesamt} unter Buchungen
       </Link>
@@ -213,7 +214,7 @@ export async function FinanzenAmOrt({
           </div>
         </div>
         {buchungen.gesamt > 0 && <SummenLeiste summen={buchungen.summen} className="mb-3" />}
-        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} />
+        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} grenze={SICHTBARE_BUCHUNGEN} id={`buchungen-${ort.id}`} />
       </section>
     </div>
   );

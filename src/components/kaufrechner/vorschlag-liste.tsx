@@ -31,7 +31,7 @@ export function VorschlagListe({ vorschlaege, wohnobjektId, schreiben }: { vorsc
     return <p className="text-sm text-gedaempft">Noch keine Vorschläge. „Exposé auslesen“ bzw. „Vergleichsmiete vorschlagen“ an einem Dokument legt einen an; ein Assistent kann über MCP einen eintragen.</p>;
   }
   return (
-    <ul className="tabellenbreite flex flex-col divide-y divide-rand">
+    <ul className="flex flex-col divide-y divide-rand">
       {vorschlaege.map((v) => {
         const s = STATUS[v.status];
         const offen = v.status === "OFFEN";

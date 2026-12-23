@@ -1,9 +1,9 @@
 // Höchstzahl der Spalten für `spalten-*` (globals.css), wenn die Karten sehr verschieden hoch sind (Paket „breitbild2“).
 // Der Browser füllt Spalte für Spalte bis zur kleinsten möglichen Höhe; die bestimmt oft eine einzige lange Karte, und die
 // letzte Spalte bleibt fast leer. Diese Funktion rechnet das mit geschätzten Höhen nach und nimmt die größte Spaltenzahl,
-// bei der die letzte Spalte gut gefüllt ist. Ergebnis als `style={{ "--anzahl": n }}` am Element.
+// bei der jede Spalte gut gefüllt ist, sonst die ausgewogenste (mindestens zwei). Ergebnis als `style={{ "--anzahl": n }}` am Element.
 
-/** Füllung der letzten Spalte, ab der sie als ausgewogen gilt (Anteil an der höchsten). */
+/** Füllung der kürzesten Spalte, ab der die Aufteilung als ausgewogen gilt (Anteil an der höchsten). */
 const FUELLUNG = 0.6;
 
 /** Höhen der Spalten, wie `column-fill: balance` sie füllt: der Reihe nach bis zur kleinsten Höhe, bei der alles passt. */
@@ -32,9 +32,13 @@ export function fuelleSpalten(hoehen: readonly number[], spalten: number): numbe
 }
 
 export function ausgewogeneSpalten(hoehen: readonly number[], hoechstens = 6): number {
+  let beste = { n: Math.min(2, Math.max(1, hoehen.length)), anteil: 0 };
   for (let n = Math.min(hoechstens, hoehen.length); n > 1; n--) {
     const s = fuelleSpalten(hoehen, n);
-    if (s.length === n && s[n - 1] >= FUELLUNG * Math.max(...s)) return n;
+    if (s.length !== n) continue;
+    const anteil = Math.min(...s) / Math.max(...s);
+    if (anteil >= FUELLUNG) return n;
+    if (anteil > beste.anteil) beste = { n, anteil };
   }
-  return 1;
+  return beste.n;
 }

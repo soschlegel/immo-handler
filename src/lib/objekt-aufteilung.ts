@@ -6,6 +6,8 @@
 // der Hälfte ihrer eigenen Höhe. Die Höhen sind Schätzwerte in px (abgelesen bei 1440 bis 1920 px Fensterbreite); sie
 // müssen nicht genau sein, nur die Größenordnung treffen.
 
+import { kuerze, SICHTBARE_BUCHUNGEN } from "./kurzliste";
+
 /** Stammdaten, Eigentümer und „Wer sieht dieses Objekt“ untereinander */
 const STECKBRIEF = 560;
 const EINHEITEN_RAHMEN = 90;
@@ -15,6 +17,8 @@ const FINANZEN_LEER = 60;
 /** Kopf der Karte, Darlehen und Abschreibung (leer), Summen, Tabellenkopf */
 const FINANZEN_RAHMEN = 440;
 const BUCHUNG = 95;
+/** Knopf „Weitere … anzeigen“ */
+const AUFKLAPPEN = 40;
 const DARLEHEN = 80;
 /** Vergleichsmiete, Energieausweis und leere Kontaktkarte untereinander */
 const KARTEN = 760;
@@ -22,7 +26,7 @@ const KONTAKT = 90;
 
 export interface ObjektInhalt {
   einheiten: number;
-  /** gezeigte Buchungen am Objekt (höchstens eine Seite) */
+  /** Buchungen am Objekt; gerechnet wird mit der eingeklappten Liste (`kuerze`) */
   buchungen: number;
   darlehen: number;
   abschreibungen: number;
@@ -32,7 +36,9 @@ export interface ObjektInhalt {
 export function kartenNachLinks(o: ObjektInhalt): boolean {
   // Darlehen und Abschreibung stehen nebeneinander: Es zählt die längere der beiden Listen.
   const daneben = Math.max(o.darlehen, o.abschreibungen);
-  const finanzen = o.buchungen + daneben === 0 ? FINANZEN_LEER : FINANZEN_RAHMEN + o.buchungen * BUCHUNG + daneben * DARLEHEN;
+  const { sichtbar, weitere } = kuerze(o.buchungen, SICHTBARE_BUCHUNGEN);
+  const liste = sichtbar * BUCHUNG + (weitere > 0 ? AUFKLAPPEN : 0);
+  const finanzen = o.buchungen + daneben === 0 ? FINANZEN_LEER : FINANZEN_RAHMEN + liste + daneben * DARLEHEN;
   const rechts = EINHEITEN_RAHMEN + o.einheiten * EINHEIT + finanzen;
   return rechts - STECKBRIEF > (KARTEN + o.kontakte * KONTAKT) / 2;
 }

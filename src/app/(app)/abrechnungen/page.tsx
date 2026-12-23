@@ -105,7 +105,7 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
         aktionen={anlegen}
       />
       <KandidatenUmschalter pfad="/abrechnungen" suche={sp as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
-      {art !== "HAUSGELD" && <FristenKarte fristen={fristen} schreiben={schreiben} className="mb-6" />}
+      {art !== "HAUSGELD" && <FristenKarte fristen={fristen} schreiben={schreiben} className="tabellenbreite mb-6" />}
       {/* Paket „navigation“: Die Art (Alle | Nebenkosten | Hausgeld) wählt die Reiterleiste über der Seite (`?art=`). */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
         <Filter titel="Status" name="status" optionen={STATUS_OPTIONEN} aktiv={status} andere={art ? { art } : {}} />

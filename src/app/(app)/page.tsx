@@ -1,6 +1,8 @@
 import { Building2, DoorOpen, Inbox, KeyRound, Receipt, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import { ausgewogeneSpalten } from "@/lib/ausgewogene-spalten";
 import { abrechnungTitel, STATUS } from "@/components/abrechnungen/felder";
 import { absenderAnzeige, emailZuordnung, ZEITPUNKT } from "@/components/emails/anzeige";
 import { InstallHinweis } from "@/components/pwa/install-hinweis";
@@ -81,6 +83,19 @@ export default async function UebersichtSeite() {
     { titel: "Kaltmiete im Monat", icon: Wallet, wert: formatiereEuro(zahlen.kaltmieteCent) },
   ];
 
+  // Paket „breitbild2“: geschätzte Höhen der Karten (px) in ihrer Reihenfolge, damit keine kurze Karte allein in einer Spalte steht.
+  const zeilen = (anzahl: number) => 80 + Math.max(1, anzahl) * 60;
+  const spalten = ausgewogeneSpalten(
+    [
+      zeilen(Math.min(rueckstaende.length, 6)),
+      fristen.length > 0 ? 40 + zeilen(new Set(fristen.map((f) => f.wohnung.wohnobjekt)).size) : 0,
+      zeilen(offen.liste.length),
+      zeilen(mails.eintraege.length),
+      aufgaben.eintraege.length > 0 ? zeilen(aufgaben.eintraege.length) : 0,
+      vertraege.eintraege.length > 0 ? zeilen(vertraege.eintraege.length) : 0,
+    ].filter((h) => h > 0),
+  );
+
   return (
     <>
       <Seitenkopf
@@ -127,7 +142,7 @@ export default async function UebersichtSeite() {
       </section>
       </div>
 
-      <div className="spalten-breit">
+      <div className="spalten-breit" style={{ "--anzahl": spalten } as CSSProperties}>
       <RueckstaendeKarte eintraege={rueckstaende} />
       <FristenKarte fristen={fristen} schreiben={darfSchreiben(akteur)} />
         <Karte>

@@ -21,11 +21,18 @@ describe("Ausgewogene Spalten", () => {
     const s = fuelleSpalten(hoehen, n);
     expect(n).toBeLessThan(5);
     expect(s).toHaveLength(n);
-    expect(s[n - 1]).toBeGreaterThanOrEqual(0.6 * Math.max(...s));
+    expect(Math.min(...s)).toBeGreaterThanOrEqual(0.6 * Math.max(...s));
   });
 
-  it("eine lange und eine kurze Karte bleiben untereinander; ohne Karten eine Spalte", () => {
-    expect(ausgewogeneSpalten([10, 1])).toBe(1);
+  it("achtet auch auf die erste Spalte: eine kurze Karte vor einer langen steht nicht allein", () => {
+    // Übersicht: Rückstände, Fristen, Abrechnungen, E-Mails, Aufgaben, Verträge
+    const hoehen = [200, 750, 430, 350, 320, 250];
+    expect(fuelleSpalten(hoehen, 4)[0]).toBe(200);
+    expect(ausgewogeneSpalten(hoehen)).toBe(3);
+  });
+
+  it("geht es nicht ausgewogen, die beste Aufteilung mit mindestens zwei Spalten; eine Karte oder keine: eine Spalte", () => {
+    expect(ausgewogeneSpalten([10, 1])).toBe(2);
     expect(ausgewogeneSpalten([7])).toBe(1);
     expect(ausgewogeneSpalten([])).toBe(1);
   });

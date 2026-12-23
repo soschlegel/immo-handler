@@ -16,6 +16,14 @@ describe("Aufteilung der Objektseite", () => {
     expect(kartenNachLinks({ ...leer, einheiten: 20 })).toBe(true);
   });
 
+  it("rechnet mit der eingeklappten Buchungsliste: Mehr als acht Buchungen zählen nicht weiter", () => {
+    // Links so viele Kontakte, dass acht Buchungen gerade nicht mehr reichen – 50 dann auch nicht.
+    const o = { ...leer, einheiten: 1, kontakte: 14 };
+    expect(kartenNachLinks({ ...o, buchungen: 9 })).toBe(false);
+    expect(kartenNachLinks({ ...o, buchungen: 50 })).toBe(false);
+    expect(kartenNachLinks({ ...o, kontakte: 0, buchungen: 50 })).toBe(true);
+  });
+
   it("viele Kontakte machen die Karten selbst lang; dann braucht es rechts mehr", () => {
     const o = { ...leer, einheiten: 2, buchungen: 5 };
     expect(kartenNachLinks(o)).toBe(true);

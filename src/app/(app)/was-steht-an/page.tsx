@@ -56,12 +56,14 @@ export default async function WasStehtAnSeite() {
           }
         />
       ) : (
-        <div className="spalten-breit">
+        // Paket „breitbild2“: Gruppen untereinander, die Hinweise darin in Spalten – so bleibt neben einer kurzen Gruppe nichts leer.
+        <div className="flex flex-col gap-6">
           {GRUPPEN.map((g) => {
             const hinweise = liste.filter((h) => h.gruppe === g);
             if (hinweise.length === 0) return null;
             return (
-              <Karte key={g}>
+              // höchstens so breit, wie die Hinweise der Gruppe Spalten füllen
+              <Karte key={g} className="overflow-hidden" style={{ maxWidth: `${hinweise.length * 44}rem` }}>
                 <KarteKopf titel={`${GRUPPEN_TITEL[g].titel} (${hinweise.length})`} beschreibung={GRUPPEN_TITEL[g].beschreibung} />
                 <HinweisListe hinweise={hinweise.map(({ id, anlass, titel, text, ziel, gelesen }) => ({ id, anlass, titel, text, ziel, gelesen }))} />
               </Karte>

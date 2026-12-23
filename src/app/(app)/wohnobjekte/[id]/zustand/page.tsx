@@ -101,7 +101,7 @@ export default async function ZustandSeite({ params }: PageProps<"/wohnobjekte/[
         <SchaetzungSumme sofort={s.schaetzung.sofort} mittelfristig={s.schaetzung.mittelfristig} weg={s.wohnobjekt.weg} unbekannt={s.schaetzung.unbekannt} rechnerHref={`/wohnobjekte/${id}/rechner`} />
 
         {(s.pflichten.length > 0 || s.pflichtenHinweis) && (
-          <Karte>
+          <Karte className="tabellenbreite">
             <KarteKopf titel="Pflichten beim Eigentümerwechsel" />
             <KarteInhalt className="space-y-3 text-sm">
               {s.pflichten.length > 0 ? (
@@ -134,13 +134,13 @@ export default async function ZustandSeite({ params }: PageProps<"/wohnobjekte/[
           </ul>
         </section>
 
-        <Karte>
+        <Karte className="tabellenbreite">
           <KarteKopf titel="Vorschlag der KI oder eines Assistenten" />
           <KarteInhalt className="space-y-4 text-sm">
             {dokumente.length === 0 ? (
               <p className="text-gedaempft">Aus einem Verkaufs-Exposé oder einem Foto (Reiter „Exposé“, Besichtigung) kann die KI den Zustand vorschlagen.</p>
             ) : (
-              <ul className="tabellenbreite flex flex-col divide-y divide-rand">
+              <ul className="flex flex-col divide-y divide-rand">
                 {dokumente.map((d) => (
                   <li key={d.id} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-start sm:justify-between">
                     <Link href={`/dokumente/${d.id}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">

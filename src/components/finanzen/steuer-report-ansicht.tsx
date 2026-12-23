@@ -135,74 +135,74 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
   return (
     <div className="flex flex-col gap-6">
       <EigentuemerKopf report={report} />
-      {hinweis}
-      {/* Paket „breitbild2“: nebeneinander, wenn Platz ist – beide sind über die ganze Breite nur gestreckt. */}
+      {/* Paket „breitbild2“: nebeneinander, wenn Platz ist; die Erläuterungen stehen links, damit dort nichts leer bleibt. */}
       <div className="raster-liste items-start">
-        <BittePruefen punkte={report.pruefen} jahr={report.jahr} schreiben={schreiben} />
-        <section aria-labelledby="report-zusammenfassung">
+        <div className="flex flex-col gap-4">
+          <BittePruefen punkte={report.pruefen} jahr={report.jahr} schreiben={schreiben} />
+          {hinweis}
+          <p className="lesebreite text-xs text-gedaempft">
+            Nur steuerrelevante Buchungen. Werbungskosten enthalten die erfasste Grundsteuer, sofern sie nicht schon als Buchung erfasst ist, die Abschreibung,
+            Hausgeld ohne die Zuführung zur Erhaltungsrücklage und die aus der Rücklage bezahlte Erhaltung. Selbst genutzte Zeiträume zählen nicht: Kosten und
+            Abschreibung einer Einheit zählen taggenau anteilig für die Tage ohne Selbstnutzung (Betrag × Tage / Tage des Jahres), Einnahmen voll; ebenso
+            Buchungen am Objekt, wenn es nur eine Einheit hat. Erstattungen stehen als Minderung in ihrer Rubrik.
+          </p>
+        </div>
+        <section aria-labelledby="report-zusammenfassung" className="tabellenbreite">
           <h2 id="report-zusammenfassung" className="mb-3 text-base font-semibold tracking-tight">
             Zusammenfassung {report.jahr}
           </h2>
-          <div className="tabelle-notiz">
-            <Tabelle>
-              <TabellenKopf>
-                <tr>
-                  <KopfZelle>Bereich</KopfZelle>
-                  <KopfZelle rechts className="hidden @lg:table-cell">
-                    Einnahmen
-                  </KopfZelle>
-                  <KopfZelle rechts className="hidden @lg:table-cell">
-                    Werbungskosten
-                  </KopfZelle>
-                  <KopfZelle rechts>Überschuss</KopfZelle>
-                </tr>
-              </TabellenKopf>
-              <TabellenRumpf>
-                {bereiche.map((b) => (
-                  <Zeile key={b.id}>
-                    <Zelle>
-                      <BereichTitel b={b} />
-                      <span className="block text-xs text-gedaempft tabular-nums @lg:hidden">
-                        {euro(b.gliederung.einnahmenCent)} Einnahmen · {euro(b.gliederung.werbungskostenCent)} Werbungskosten
-                      </span>
-                    </Zelle>
-                    <Zelle rechts className="hidden @lg:table-cell">
-                      <Betrag cent={b.gliederung.einnahmenCent} />
-                    </Zelle>
-                    <Zelle rechts className="hidden @lg:table-cell">
-                      <Betrag cent={b.gliederung.werbungskostenCent} />
-                    </Zelle>
-                    <Zelle rechts>
-                      <Betrag cent={b.ueberschussCent} className="font-medium" />
-                    </Zelle>
-                  </Zeile>
-                ))}
-                <Zeile className="bg-flaeche-2/60 font-semibold">
+          <Tabelle>
+            <TabellenKopf>
+              <tr>
+                <KopfZelle>Bereich</KopfZelle>
+                <KopfZelle rechts className="hidden @lg:table-cell">
+                  Einnahmen
+                </KopfZelle>
+                <KopfZelle rechts className="hidden @lg:table-cell">
+                  Werbungskosten
+                </KopfZelle>
+                <KopfZelle rechts>Überschuss</KopfZelle>
+              </tr>
+            </TabellenKopf>
+            <TabellenRumpf>
+              {bereiche.map((b) => (
+                <Zeile key={b.id}>
                   <Zelle>
-                    Gesamt
-                    <span className="block text-xs font-normal text-gedaempft tabular-nums @lg:hidden">
-                      {euro(report.gesamt.gliederung.einnahmenCent)} Einnahmen · {euro(report.gesamt.gliederung.werbungskostenCent)} Werbungskosten
+                    <BereichTitel b={b} />
+                    <span className="block text-xs text-gedaempft tabular-nums @lg:hidden">
+                      {euro(b.gliederung.einnahmenCent)} Einnahmen · {euro(b.gliederung.werbungskostenCent)} Werbungskosten
                     </span>
                   </Zelle>
                   <Zelle rechts className="hidden @lg:table-cell">
-                    <Betrag cent={report.gesamt.gliederung.einnahmenCent} />
+                    <Betrag cent={b.gliederung.einnahmenCent} />
                   </Zelle>
                   <Zelle rechts className="hidden @lg:table-cell">
-                    <Betrag cent={report.gesamt.gliederung.werbungskostenCent} />
+                    <Betrag cent={b.gliederung.werbungskostenCent} />
                   </Zelle>
                   <Zelle rechts>
-                    <Betrag cent={report.gesamt.ueberschussCent} />
+                    <Betrag cent={b.ueberschussCent} className="font-medium" />
                   </Zelle>
                 </Zeile>
-              </TabellenRumpf>
-            </Tabelle>
-            <p className="text-xs text-gedaempft">
-              Nur steuerrelevante Buchungen. Werbungskosten enthalten die erfasste Grundsteuer, sofern sie nicht schon als Buchung erfasst ist, die Abschreibung,
-              Hausgeld ohne die Zuführung zur Erhaltungsrücklage und die aus der Rücklage bezahlte Erhaltung. Selbst genutzte Zeiträume zählen nicht: Kosten und
-              Abschreibung einer Einheit zählen taggenau anteilig für die Tage ohne Selbstnutzung (Betrag × Tage / Tage des Jahres), Einnahmen voll; ebenso
-              Buchungen am Objekt, wenn es nur eine Einheit hat. Erstattungen stehen als Minderung in ihrer Rubrik.
-            </p>
-          </div>
+              ))}
+              <Zeile className="bg-flaeche-2/60 font-semibold">
+                <Zelle>
+                  Gesamt
+                  <span className="block text-xs font-normal text-gedaempft tabular-nums @lg:hidden">
+                    {euro(report.gesamt.gliederung.einnahmenCent)} Einnahmen · {euro(report.gesamt.gliederung.werbungskostenCent)} Werbungskosten
+                  </span>
+                </Zelle>
+                <Zelle rechts className="hidden @lg:table-cell">
+                  <Betrag cent={report.gesamt.gliederung.einnahmenCent} />
+                </Zelle>
+                <Zelle rechts className="hidden @lg:table-cell">
+                  <Betrag cent={report.gesamt.gliederung.werbungskostenCent} />
+                </Zelle>
+                <Zelle rechts>
+                  <Betrag cent={report.gesamt.ueberschussCent} />
+                </Zelle>
+              </Zeile>
+            </TabellenRumpf>
+          </Tabelle>
         </section>
       </div>
 

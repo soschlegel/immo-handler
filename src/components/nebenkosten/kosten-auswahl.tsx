@@ -52,7 +52,7 @@ export function KostenAuswahl({
                 <input type="hidden" name={`${name}.an`} value="nein" />
                 <label className="flex min-w-0 flex-1 items-start gap-2.5 text-sm">
                   <input type="checkbox" name={`${name}.an`} value="on" defaultChecked className="mt-0.5 size-4 shrink-0 accent-akzent" />
-                  <span className="min-w-0 flex-1 @7xl:grid @7xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @7xl:items-baseline @7xl:gap-x-6">
+                  <span className="min-w-0 flex-1 @6xl:grid @6xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @6xl:items-baseline @6xl:gap-x-6">
                     <span className="font-medium">{z.titel}</span>
                     <span className="block text-xs text-gedaempft">
                       {z.unter}
@@ -79,7 +79,7 @@ export function KostenAuswahl({
                   optionen={KOSTENART_OPTIONEN}
                   leer="Kostenart wählen"
                   defaultValue={z.kostenart ? String(z.kostenart) : ""}
-                  className="sm:w-56 @7xl:w-80"
+                  className="sm:w-56 @6xl:w-80"
                 />
               </li>
             );

@@ -59,10 +59,12 @@ function Rahmen({
       className={cn(
         eingerueckt ? "border-l-2 border-rand py-2.5 pr-4 pl-4 ml-4" : "px-4 py-3",
         "@5xl:grid @5xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)_7rem] @5xl:items-start @5xl:gap-x-6",
+        // Sehr breit eine Zeile: Datum und Art, Titel, Ort, Kennzeichen, Verweise, Betrag
+        "@7xl:grid-cols-[minmax(0,10fr)_minmax(0,4fr)_minmax(0,3fr)_7rem]",
       )}
     >
       <div className="flex items-start gap-3 @5xl:contents">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 @7xl:grid @7xl:grid-cols-[16rem_minmax(0,1fr)_minmax(0,1fr)] @7xl:items-baseline @7xl:gap-x-6">
           <p className="flex flex-wrap gap-x-2 text-xs text-gedaempft">
             <span className="tabular-nums">{formatiereDatum(datum)}</span>
             <span>{art}</span>

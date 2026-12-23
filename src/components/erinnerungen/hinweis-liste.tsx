@@ -56,14 +56,14 @@ function GelesenKnopf({ id }: { id: string }) {
   );
 }
 
-/** Hinweise einer Gruppe: Sprung zum Ziel (markiert als gelesen), „Gelesen“ für ungelesene. */
+/** Hinweise einer Gruppe (so viele Spalten, wie in die Karte passen, zeilenweise zu lesen): Sprung zum Ziel (markiert als gelesen), „Gelesen“ für ungelesene. */
 export function HinweisListe({ hinweise }: { hinweise: HinweisZeile[] }) {
   return (
-    <ul className="divide-y divide-rand">
+    <ul className="-mb-px grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--min-breit)),1fr))]">
       {hinweise.map((h) => {
         const Icon = SYMBOL[h.anlass] ?? Bell;
         return (
-          <li key={h.id} data-hinweis={h.anlass} className="flex items-start gap-3 px-4 py-3 sm:px-5">
+          <li key={h.id} data-hinweis={h.anlass} className="flex items-start gap-3 border-b border-rand px-4 py-3 sm:px-5">
             <Icon className={cn("mt-0.5 size-4 shrink-0", h.gelesen ? "text-gedaempft" : "text-akzent")} aria-hidden />
             <div className="min-w-0 flex-1">
               <Link

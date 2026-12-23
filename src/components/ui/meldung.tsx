@@ -2,7 +2,7 @@ import { AlertCircle, Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-/** Deutlich sichtbare Meldung, z. B. für Konflikt- oder Löschfehler. */
+/** Deutlich sichtbare Meldung, z. B. für Konflikt- oder Löschfehler; nie breiter, als der Text lesbar ist. */
 export function Meldung({
   ton = "fehler",
   children,
@@ -17,7 +17,7 @@ export function Meldung({
     <div
       role={ton === "fehler" ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm",
+        "hinweisbreite flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm",
         ton === "fehler"
           ? "border-fehler/30 bg-fehler-weich text-fehler"
           : "border-akzent/20 bg-akzent-weich text-akzent-weich-text",

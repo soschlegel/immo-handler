@@ -106,7 +106,11 @@
   /* Höchstbreite für Fließtext, etwa 85 bis 90 Zeichen. */
   --breite-lesen: 75ch;
   /* Höchstbreite für Tabellen mit wenigen Spalten und Karten mit Name-Wert-Zeilen: Name und Betrag bleiben beieinander. */
-  --breite-tabelle: 64rem;
+  --breite-tabelle: 66rem;
+  /* Tabellen mit fünf bis sieben schmalen Spalten. */
+  --breite-tabelle-weit: 80rem;
+  /* Meldungen und Karten mit einem kurzen Text oder wenigen Angaben: Text in Lesebreite samt Symbol und Rand. */
+  --breite-hinweis: 44rem;
   /* Mindestbreite je Kartenart; daraus ergibt sich die Zahl der Spalten. */
   --min-kennzahl: 10rem;
   --min-karte: 21rem;
@@ -143,24 +147,14 @@
   .lesebreite {
     max-width: var(--breite-lesen);
   }
+  .hinweisbreite {
+    max-width: var(--breite-hinweis);
+  }
   .tabellenbreite {
     max-width: var(--breite-tabelle);
   }
-  /* Tabelle mit wenigen Spalten, Erläuterung (zweites Kind) daneben, wenn Platz ist, sonst darunter. */
-  .tabelle-notiz {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 0.5rem 1.5rem;
-    > :first-child {
-      flex: 2 1 var(--min-liste);
-      min-width: 0;
-      max-width: var(--breite-tabelle);
-    }
-    > :last-child {
-      flex: 1 1 var(--min-karte);
-      max-width: var(--breite-lesen);
-    }
+  .tabellenbreite-weit {
+    max-width: var(--breite-tabelle-weit);
   }
 
   /*

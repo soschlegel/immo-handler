@@ -148,7 +148,7 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
           </KarteInhalt>
         </Karte>
         </div>
-        <Karte>
+        <Karte className="tabellenbreite">
           <KarteKopf titel="Vorschläge" />
           <KarteInhalt>
             <VorschlagListe vorschlaege={vorschlaege.eintraege} wohnobjektId={id} schreiben={rechte.schreiben && akteur.art === "sitzung"} />

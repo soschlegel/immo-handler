@@ -139,7 +139,7 @@ export function SchrittKosten({ s, schreiben, gesperrt }: Props) {
             ; von dort entstehen die Posten aller Mieter. Hier kommen nur Kosten dazu, die allein diese Einheit betreffen.
           </Meldung>
         )}
-        <Karte>
+        <Karte className={zeilen.length === 0 ? "hinweisbreite" : "tabellenbreite-weit"}>
           <KarteKopf
             titel="Vorgeschlagene Kosten"
             beschreibung="Umlagefähige Posten der Hausgeldabrechnung und Ausgaben des Zeitraums (ohne Instandhaltung, Verwaltung, Zinsen, Tilgung). Übernommen wird nur, was angekreuzt ist."
@@ -166,7 +166,7 @@ export function SchrittVerteilung({ s, schreiben, gesperrt }: Props) {
   const umlage = s.posten.filter((p) => p.umlagefaehig);
   const andere = s.posten.filter((p) => !p.umlagefaehig);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="tabellenbreite-weit flex flex-col gap-4">
       {s.abweichungen.length > 0 && (
         <div className="flex flex-col gap-3 rounded-xl border border-warnung/30 bg-warnung-weich px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p className="text-warnung">

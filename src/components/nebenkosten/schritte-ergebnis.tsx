@@ -51,7 +51,7 @@ export function SchrittVorauszahlungen({ s, schreiben, gesperrt }: Omit<Props, "
           />
         </SchrittKnoepfe>
       )}
-      <div className="lesebreite">
+      <div className="hinweisbreite">
         <Gruppe
           titel="Vorauszahlungen"
           annahme={`Soll taggenau aus den Mietstufen; gezahlt = Buchungen „Nebenkosten-Vorauszahlung“ am Mietverhältnis in der Mietzeit. ${v?.begruendung ?? ""}`}
@@ -159,7 +159,7 @@ export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
           )}
         </SchrittKnoepfe>
       )}
-      <div className="spalten-breit">
+      <div className="spalten-karte tabellenbreite-weit">
         <Gruppe
           titel="Ergebnis"
           annahme={`Kosten des Mieters ${euroText(a.umlagefaehigCent ?? 0)}${co2 ? ` − CO2-Anteil Vermieter ${euroText(co2)}` : ""} − Vorauszahlungen ${euroText(a.vorauszahlungenCent ?? 0)} = ${e === null ? "–" : euroText(e)} (positiv = Nachzahlung).`}

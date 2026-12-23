@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 
 /**
  * Leerer Zustand einer Liste oder Seite: groß mit Symbol, Titel, Text und Aktion; `kompakt` als ruhige Zeile (Symbol
- * und Text, z. B. „Keine Buchungen.“) innerhalb von Reitern und Abschnitten.
+ * und Text, z. B. „Keine Buchungen.“) innerhalb von Reitern und Abschnitten. Nie über die ganze Breite eines großen Monitors.
  */
 export function LeererZustand({
   icon: Icon,
@@ -23,7 +23,7 @@ export function LeererZustand({
 }) {
   if (kompakt) {
     return (
-      <div className={cn("flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft", className)}>
+      <div className={cn("tabellenbreite-weit flex items-center gap-3 rounded-xl border border-dashed border-rand-stark px-5 py-6 text-sm text-gedaempft", className)}>
         {Icon && <Icon className="size-4 shrink-0" aria-hidden />}
         <p>
           {titel}
@@ -36,7 +36,7 @@ export function LeererZustand({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-rand-stark px-6 py-14 text-center",
+        "tabellenbreite-weit flex flex-col items-center justify-center rounded-xl border border-dashed border-rand-stark px-6 py-14 text-center",
         className,
       )}
     >

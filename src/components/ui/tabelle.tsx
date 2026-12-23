@@ -22,6 +22,9 @@ export function TabellenRumpf({ className, ...rest }: HTMLAttributes<HTMLTableSe
   return <tbody className={cn("divide-y divide-rand", className)} {...rest} />;
 }
 
+/** Klasse eines zweiten `TabellenRumpf` mit den eingeklappten Zeilen einer `KlappTabelle`. */
+export const WEITERE_ZEILEN = "border-t border-rand group-data-[offen=nein]/klapp:hidden print:table-row-group!";
+
 export function Zeile({ className, ...rest }: HTMLAttributes<HTMLTableRowElement>) {
   return <tr className={cn("transition-colors hover:bg-flaeche-2/50", className)} {...rest} />;
 }

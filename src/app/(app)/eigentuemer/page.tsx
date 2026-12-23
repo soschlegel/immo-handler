@@ -45,31 +45,33 @@ export default async function EigentuemerSeite() {
           aktion={anlegen}
         />
       ) : (
-        <Tabelle>
-          <TabellenKopf>
-            <tr>
-              <KopfZelle>Name</KopfZelle>
-              <KopfZelle className="hidden @6xl:table-cell">Anschrift</KopfZelle>
-              <KopfZelle className="hidden @lg:table-cell">Kontakt</KopfZelle>
-              <KopfZelle rechts>Anteile</KopfZelle>
-            </tr>
-          </TabellenKopf>
-          <TabellenRumpf>
-            {liste.map((e) => (
-              <Zeile key={e.id}>
-                <Zelle>
-                  <Link href={`/eigentuemer/${e.id}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">
-                    {e.name}
-                  </Link>
-                  <span className="block truncate text-xs text-gedaempft @6xl:hidden">{e.anschrift.replace(/\s*\n\s*/g, ", ")}</span>
-                </Zelle>
-                <Zelle className="hidden text-gedaempft @6xl:table-cell">{e.anschrift.replace(/\s*\n\s*/g, ", ") || "–"}</Zelle>
-                <Zelle className="hidden text-gedaempft @lg:table-cell">{[e.email, e.telefon].filter(Boolean).join(" · ") || "–"}</Zelle>
-                <Zelle rechts>{e.anteile}</Zelle>
-              </Zeile>
-            ))}
-          </TabellenRumpf>
-        </Tabelle>
+        <div className="tabellenbreite-weit">
+          <Tabelle>
+            <TabellenKopf>
+              <tr>
+                <KopfZelle>Name</KopfZelle>
+                <KopfZelle className="hidden @6xl:table-cell">Anschrift</KopfZelle>
+                <KopfZelle className="hidden @lg:table-cell">Kontakt</KopfZelle>
+                <KopfZelle rechts>Anteile</KopfZelle>
+              </tr>
+            </TabellenKopf>
+            <TabellenRumpf>
+              {liste.map((e) => (
+                <Zeile key={e.id}>
+                  <Zelle>
+                    <Link href={`/eigentuemer/${e.id}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">
+                      {e.name}
+                    </Link>
+                    <span className="block truncate text-xs text-gedaempft @6xl:hidden">{e.anschrift.replace(/\s*\n\s*/g, ", ")}</span>
+                  </Zelle>
+                  <Zelle className="hidden text-gedaempft @6xl:table-cell">{e.anschrift.replace(/\s*\n\s*/g, ", ") || "–"}</Zelle>
+                  <Zelle className="hidden text-gedaempft @lg:table-cell">{[e.email, e.telefon].filter(Boolean).join(" · ") || "–"}</Zelle>
+                  <Zelle rechts>{e.anteile}</Zelle>
+                </Zeile>
+              ))}
+            </TabellenRumpf>
+          </Tabelle>
+        </div>
       )}
     </>
   );

@@ -70,7 +70,7 @@ export function FristenKarte({ fristen, schreiben, className }: { fristen: Neben
         beschreibung="Noch nicht versendet; danach ist eine Nachforderung in der Regel ausgeschlossen (§ 556 Abs. 3 BGB)."
       />
       <KarteInhalt className="py-2">
-        <ul className="tabellenbreite flex flex-col divide-y divide-rand text-sm" data-testid="fristen-liste">
+        <ul className="flex flex-col divide-y divide-rand text-sm" data-testid="fristen-liste">
           {gruppen.map((g) =>
             g.eintraege.length === 1 ? (
               <Zeile key={g.wohnobjektId} f={g.naechste} schreiben={schreiben} mitObjekt />
