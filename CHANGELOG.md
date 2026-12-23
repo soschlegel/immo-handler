@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (konto)
+## 0.2.58 – 23.12.2026
 
 - **Kontoabgleich** (neue Seite unter Geld › Kontoabgleich): Kontoauszug als CSV-Datei der Bank hochladen (kein Bankzugang; die Datei wird nicht gespeichert). Die App erkennt Mietzahlungen, Zahlungen zur Nebenkostenabrechnung, Miete mit Nachzahlung, Darlehensraten, Hausgeld, Sonderumlagen, Abrechnungsergebnisse der Hausverwaltung, Grundsteuer und Kautionen.
 - **Sichere Treffer** (bekannte IBAN und passender Betrag) werden sofort gebucht: Miete Monat für Monat, Darlehensrate in Zins und Tilgung mit nachgeführter Restschuld (nie durch eine ältere Zeile), Hausgeld an der Einheit, Grundsteuer. Alles andere kommt mit Begründung in die **Prüfliste**: Buchen, Andere Zuordnung wählen, Mit vorhandener Buchung verknüpfen (statt doppelt), Nicht buchen (auf Wunsch als Regel), gleichartige gesammelt buchen.
