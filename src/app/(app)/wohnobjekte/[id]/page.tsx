@@ -7,7 +7,7 @@ import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
 import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
 import { EnergieausweisAmObjekt } from "@/components/expose/energieausweis-am-objekt";
 import { EmailListe } from "@/components/emails/email-liste";
-import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
+import { FinanzenAmOrt, ladeFinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { WerSiehtKarte } from "@/components/einstellungen/zugriff-karten";
@@ -22,8 +22,10 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
+import { kartenNachLinks } from "@/lib/objekt-aufteilung";
 import { einheitText } from "@/lib/nutzung";
 import { darfAmOrt, istEingeschraenkt, rechteAmOrt } from "@/server/access/sicht";
 import { listeAuslesevorschlaege } from "@/server/dienste/auslesevorschlaege";
@@ -60,7 +62,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
   const schreiben = rechte.schreiben;
   // Paket „kaufrechner“: Kaufkandidat oder verworfen – Leiste mit Status und Übernahme in den Bestand.
   const kandidat = objekt.status !== "BESTAND";
-  const [mietspiegel, offeneVorschlaege, szenarien, hausverwaltungen, dokumente, emails, mitgeloescht, afaVorschlaege] = await Promise.all([
+  const [mietspiegel, offeneVorschlaege, szenarien, hausverwaltungen, dokumente, emails, mitgeloescht, afaVorschlaege, finanzen] = await Promise.all([
     eintraegeLesbar
       ? listeDokumenteGefiltert(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, mitUntergeordneten: true, kategorie: "MIETSPIEGEL" })
       : null,
@@ -73,6 +75,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
     darfVerwalten(akteur) ? mitgeloeschtMitWohnobjekt(akteur, objekt.id) : null,
     // Paket „steuer“: Abschreibung als Vorschlag der Übernahme
     kandidat ? abschreibungsVorschlaege(akteur, objekt.id).catch(() => ({})) : ({} as Awaited<ReturnType<typeof abschreibungsVorschlaege>>),
+    ladeFinanzenAmOrt(akteur, { art: "wohnobjekt", id: objekt.id }),
   ]);
 
   // Neutraler Begriff „Einheit“: Wohnung, Haus oder Stellplatz (Paket „Häuser“).
@@ -89,6 +92,50 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
       absenden="Anlegen"
     />
   ) : null;
+
+  // Wunsch des Eigentümers (23.12.2026): Links stehen Stammdaten, Eigentümer und „Wer sieht“; Vergleichsmiete, Energieausweis
+  // und Kontakte als Reihe über die volle Breite darunter – oder unter dem Steckbrief, wenn rechts viel steht (Paket „breitbild2“).
+  const kartenLinks = kartenNachLinks({
+    einheiten: objekt.wohnungen.length,
+    buchungen: finanzen.buchungen.eintraege.length,
+    darlehen: finanzen.darlehen.length,
+    abschreibungen: finanzen.abschreibungen.length,
+    kontakte: objekt.kontakte.length,
+  });
+  const karten = (
+    <>
+      {eintraegeLesbar && (
+        <VergleichsmieteObjektKarte
+          objekt={{
+            id: objekt.id,
+            version: objekt.version,
+            vergleichsmieteVonCent: objekt.vergleichsmieteVonCent,
+            vergleichsmieteBisCent: objekt.vergleichsmieteBisCent,
+            vergleichsmieteMittelCent: objekt.vergleichsmieteMittelCent,
+            vergleichsmieteQuelle: objekt.vergleichsmieteQuelle,
+            vergleichsmieteStand: objekt.vergleichsmieteStand,
+            vergleichsmieteDokumentId: objekt.vergleichsmieteDokumentId,
+            mietpreisbremse: objekt.mietpreisbremse,
+            kappungsgrenze15: objekt.kappungsgrenze15,
+          }}
+          mietspiegel={(mietspiegel?.eintraege ?? []).map((d) => ({ id: d.id, titel: d.titel }))}
+          schreiben={schreiben}
+          offeneVorschlaege={offeneVorschlaege?.gesamt ?? 0}
+        />
+      )}
+
+      <EnergieausweisAmObjekt akteur={akteur} wohnobjektId={objekt.id} baujahr={objekt.baujahr} />
+
+      <KontaktListe
+        kontakte={objekt.kontakte}
+        ort="wohnobjekt"
+        ortId={objekt.id}
+        ueberschrift="Kontakte"
+        schreiben={schreiben}
+        loeschen={rechte.unterangabeLoeschen}
+      />
+    </>
+  );
 
   return (
     <>
@@ -141,7 +188,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
         />
       )}
       {/* Paket „breitbild“: links Steckbrief, rechts Einheiten und Finanzen; Karten und Listen darunter über die volle Breite. */}
-      <div className="detail detail-schmal">
+      <div className={cn("detail detail-schmal", kartenLinks && "detail-karten-links")}>
         <div className="spalten-karte">
           <Karte>
             <KarteKopf titel="Stammdaten" />
@@ -250,45 +297,15 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
             ort={{ art: "wohnobjekt", id: objekt.id }}
             rechte={rechte}
             nurWennVorhanden
+            daten={finanzen}
             rechnerHref={!kandidat && eintraegeLesbar ? `/wohnobjekte/${objekt.id}/rechner` : undefined}
           />
         </div>
+
+        {kartenLinks && <div className="spalten-karte">{karten}</div>}
       </div>
 
-      {/* Wunsch des Eigentümers (23.12.2026): Die linke Spalte trug sechs Karten, die rechte nur die Einheiten. Links bleiben
-          Stammdaten, Eigentümer und „Wer sieht“; Vergleichsmiete, Energieausweis und Kontakte stehen als Reihe über die volle Breite. */}
-      <div className="raster-karte mt-6">
-        {eintraegeLesbar && (
-          <VergleichsmieteObjektKarte
-            objekt={{
-              id: objekt.id,
-              version: objekt.version,
-              vergleichsmieteVonCent: objekt.vergleichsmieteVonCent,
-              vergleichsmieteBisCent: objekt.vergleichsmieteBisCent,
-              vergleichsmieteMittelCent: objekt.vergleichsmieteMittelCent,
-              vergleichsmieteQuelle: objekt.vergleichsmieteQuelle,
-              vergleichsmieteStand: objekt.vergleichsmieteStand,
-              vergleichsmieteDokumentId: objekt.vergleichsmieteDokumentId,
-              mietpreisbremse: objekt.mietpreisbremse,
-              kappungsgrenze15: objekt.kappungsgrenze15,
-            }}
-            mietspiegel={(mietspiegel?.eintraege ?? []).map((d) => ({ id: d.id, titel: d.titel }))}
-            schreiben={schreiben}
-            offeneVorschlaege={offeneVorschlaege?.gesamt ?? 0}
-          />
-        )}
-
-        <EnergieausweisAmObjekt akteur={akteur} wohnobjektId={objekt.id} baujahr={objekt.baujahr} />
-
-        <KontaktListe
-          kontakte={objekt.kontakte}
-          ort="wohnobjekt"
-          ortId={objekt.id}
-          ueberschrift="Kontakte"
-          schreiben={schreiben}
-          loeschen={rechte.unterangabeLoeschen}
-        />
-      </div>
+      {!kartenLinks && <div className="raster-karte mt-6">{karten}</div>}
 
       {/* Listen: eine Spalte am Laptop, auf breiten Monitoren mehrere ausgeglichene. */}
       <div className="spalten-liste mt-6">

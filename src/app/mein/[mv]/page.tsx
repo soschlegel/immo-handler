@@ -76,8 +76,8 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
             id: "uebersicht",
             titel: "Übersicht",
             inhalt: (
-              <div className="grid gap-6 lg:grid-cols-2">
-                <Karte className="self-start">
+              <div className="spalten-karte">
+                <Karte>
                   <KarteKopf titel="Mietvertrag" />
                   <KarteInhalt>
                     <Datenliste
@@ -92,10 +92,10 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
                   </KarteInhalt>
                 </Karte>
                 {vermieter.length > 0 && (
-                  <Karte className="self-start lg:col-span-2" data-testid="meine-vermieter">
+                  <Karte data-testid="meine-vermieter">
                     <KarteKopf titel={vermieter.length > 1 ? "Ihre Vermieter" : "Ihr Vermieter"} />
                     <KarteInhalt>
-                      <ul className="grid gap-4 sm:grid-cols-2">
+                      <ul className="flex flex-col gap-4">
                         {vermieter.map((v, i) => (
                           <li key={i} className="text-sm">
                             <span className="block font-medium">{v.name}</span>
@@ -112,7 +112,7 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
                     </KarteInhalt>
                   </Karte>
                 )}
-                <Karte className="self-start">
+                <Karte>
                   <KarteKopf titel={einheitText(mv.wohnung.art)} />
                   <KarteInhalt>
                     <Datenliste

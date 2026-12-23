@@ -80,8 +80,44 @@ export function SummenLeiste({ summen, className }: { summen: Summen; className?
   );
 }
 
+/** Spalten, die erst eine breite Tabelle zeigt (ab 80 rem); darunter stehen die Angaben unter dem Titel der Buchung. */
+const NUR_BREIT = "hidden align-top @7xl:table-cell";
+const NUR_SCHMAL = "@7xl:hidden";
+
+function SteuerAbzeichen({ b, breit = false }: { b: BuchungsZeile; breit?: boolean }) {
+  const klasse = breit ? undefined : "ml-2 align-middle";
+  return (
+    <>
+      {!b.steuerrelevant && (
+        <Abzeichen className={klasse} title="Zählt nicht im Steuer-Report">
+          nicht steuerrelevant
+        </Abzeichen>
+      )}
+      {breit && b.steuerrelevant && <span className="text-gedaempft">steuerrelevant</span>}
+      {b.steuerermaessigung && (
+        <Abzeichen
+          ton="akzent"
+          className={klasse}
+          title={`§ 35a EStG: ${STEUERERMAESSIGUNG_TEXT[b.steuerermaessigung]}${b.lohnanteilCent != null ? `, Lohnanteil ${formatiereEuro(b.lohnanteilCent)}` : ""}`}
+        >
+          § 35a
+        </Abzeichen>
+      )}
+      {b.verteilungJahre && (
+        <Abzeichen
+          className={klasse}
+          title={`Steuerlich verteilt auf ${b.verteilungJahre} Jahre (§ 82b EStDV)${b.restAnsetzenJahr ? `, Rest angesetzt in ${b.restAnsetzenJahr}` : ""}`}
+        >
+          verteilt auf {b.verteilungJahre} Jahre
+        </Abzeichen>
+      )}
+    </>
+  );
+}
+
 /**
  * Buchungen als Tabelle; auf schmalen Bildschirmen gestapelt. `mitOrt` zeigt den Ort (Listen über alle Orte).
+ * In breiten Tabellen haben Beschreibung, Mieter, Beleg und Steuer eigene Spalten (Paket „breitbild2“).
  * `sperren` (Paket „sperre“, gebündelt je Seite über `buchungsSperrenFuer`): statt „Löschen“ ein Schloss mit Grund.
  */
 export function BuchungsListe({
@@ -104,13 +140,18 @@ export function BuchungsListe({
       <LeererZustand kompakt icon={Wallet} titel="Keine Buchungen." />
     );
   }
+  const mitMieter = buchungen.some((b) => b.mietverhaeltnis);
   return (
     <Tabelle>
       <TabellenKopf>
         <tr>
           <KopfZelle className="hidden w-28 sm:table-cell">Datum</KopfZelle>
           <KopfZelle>Buchung</KopfZelle>
-          {mitOrt && <KopfZelle className="hidden lg:table-cell">Ort</KopfZelle>}
+          <KopfZelle className={NUR_BREIT}>Beschreibung</KopfZelle>
+          {mitOrt && <KopfZelle className="hidden @2xl:table-cell">Ort</KopfZelle>}
+          {mitMieter && <KopfZelle className={NUR_BREIT}>Mieter</KopfZelle>}
+          <KopfZelle className={NUR_BREIT}>Beleg</KopfZelle>
+          <KopfZelle className={NUR_BREIT}>Steuer</KopfZelle>
           <KopfZelle rechts>Betrag</KopfZelle>
           {(schreiben || loeschen) && (
             <KopfZelle className="w-0">
@@ -123,80 +164,74 @@ export function BuchungsListe({
         {buchungen.map((b) => {
           const ort = b.wohnungId ? `wohnung:${b.wohnungId}` : `wohnobjekt:${b.wohnobjektId}`;
           const titel = `${KATEGORIE_BEZEICHNUNG[b.kategorie]} vom ${formatiereDatum(b.datum)}`;
+          const mieter = b.mietverhaeltnis?.mieter.map((m) => m.name).join(", ");
+          const eigene = schreiben && optionen ? optionenFuer(optionen, ort) : null;
+          // Paket „beleg“: Ausgabe ohne Beleg (Regel der Jahresmappe) → Dialog direkt am Beleg öffnen
+          const belegKnopf = !b.dokument && eigene && istOhneBeleg({ art: b.art, hatBeleg: b.dokumentId !== null }) && (
+            <BuchungDialog
+              knopf="Beleg hinzufügen"
+              knopfVariante="geist"
+              icon="plus"
+              titel="Beleg hinzufügen"
+              beschreibung={`${titel} · ${ortText(b)}`}
+              aktion={aendereBuchungAktion}
+              optionen={eigene}
+              ortFest={ort}
+              werte={buchungWerte(b)}
+              versteckt={{ id: b.id, baseVersion: String(b.version) }}
+              belegFokus
+            />
+          );
+          const belegLink = b.dokument && (
+            <Link
+              href={`/dokumente/${b.dokument.id}`}
+              className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline @7xl:max-w-72"
+            >
+              <FileText className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{b.dokument.titel}</span>
+            </Link>
+          );
           return (
             <Zeile key={b.id}>
               <Zelle className="hidden align-top text-gedaempft tabular-nums sm:table-cell">{formatiereDatum(b.datum)}</Zelle>
-              <Zelle className="w-full max-w-0 align-top sm:max-w-none">
-                <span className="block font-medium">
+              <Zelle className="w-full max-w-0 align-top sm:max-w-none @7xl:w-auto">
+                <span className="block font-medium @7xl:whitespace-nowrap">
                   {KATEGORIE_BEZEICHNUNG[b.kategorie]}
-                  {!b.steuerrelevant && (
-                    <Abzeichen className="ml-2 align-middle" title="Zählt nicht im Steuer-Report">
-                      nicht steuerrelevant
-                    </Abzeichen>
-                  )}
-                  {b.steuerermaessigung && (
-                    <Abzeichen
-                      ton="akzent"
-                      className="ml-2 align-middle"
-                      title={`§ 35a EStG: ${STEUERERMAESSIGUNG_TEXT[b.steuerermaessigung]}${b.lohnanteilCent != null ? `, Lohnanteil ${formatiereEuro(b.lohnanteilCent)}` : ""}`}
-                    >
-                      § 35a
-                    </Abzeichen>
-                  )}
-                  {b.verteilungJahre && (
-                    <Abzeichen
-                      className="ml-2 align-middle"
-                      title={`Steuerlich verteilt auf ${b.verteilungJahre} Jahre (§ 82b EStDV)${b.restAnsetzenJahr ? `, Rest angesetzt in ${b.restAnsetzenJahr}` : ""}`}
-                    >
-                      verteilt auf {b.verteilungJahre} Jahre
-                    </Abzeichen>
-                  )}
+                  <span className={NUR_SCHMAL}>
+                    <SteuerAbzeichen b={b} />
+                  </span>
                 </span>
-                {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
-                <span className="block text-xs text-gedaempft sm:hidden">{formatiereDatum(b.datum)}</span>
-                {mitOrt && (
-                  <Link href={ortHref(b)} className={cn("block text-xs text-gedaempft underline-offset-4 hover:underline", "lg:hidden")}>
-                    {ortText(b)}
-                  </Link>
-                )}
-                {b.mietverhaeltnis && (
-                  <span className="block text-xs text-gedaempft">Mieter: {b.mietverhaeltnis.mieter.map((m) => m.name).join(", ")}</span>
-                )}
-                {/* Paket „beleg“: Ausgabe ohne Beleg (Regel der Jahresmappe) → Dialog direkt am Beleg öffnen */}
-                {!b.dokument && schreiben && optionen && istOhneBeleg({ art: b.art, hatBeleg: b.dokumentId !== null }) && (
-                  <div className="mt-1">
-                    <BuchungDialog
-                      knopf="Beleg hinzufügen"
-                      knopfVariante="geist"
-                      icon="plus"
-                      titel="Beleg hinzufügen"
-                      beschreibung={`${titel} · ${ortText(b)}`}
-                      aktion={aendereBuchungAktion}
-                      optionen={optionenFuer(optionen, ort)}
-                      ortFest={ort}
-                      werte={buchungWerte(b)}
-                      versteckt={{ id: b.id, baseVersion: String(b.version) }}
-                      belegFokus
-                    />
-                  </div>
-                )}
-                {b.dokument && (
-                  <Link
-                    href={`/dokumente/${b.dokument.id}`}
-                    className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline"
-                  >
-                    <FileText className="size-3.5 shrink-0" aria-hidden />
-                    <span className="truncate">{b.dokument.titel}</span>
-                  </Link>
-                )}
+                <div className={NUR_SCHMAL}>
+                  {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
+                  <span className="block text-xs text-gedaempft sm:hidden">{formatiereDatum(b.datum)}</span>
+                  {mitOrt && (
+                    <Link href={ortHref(b)} className="block text-xs text-gedaempft underline-offset-4 hover:underline @2xl:hidden">
+                      {ortText(b)}
+                    </Link>
+                  )}
+                  {mieter && <span className="block text-xs text-gedaempft">Mieter: {mieter}</span>}
+                  {belegKnopf && <div className="mt-1">{belegKnopf}</div>}
+                  {belegLink}
+                </div>
               </Zelle>
+              <Zelle className={NUR_BREIT}>{b.beschreibung && <Klapptext text={b.beschreibung} className="max-w-[60ch] text-gedaempft" />}</Zelle>
               {mitOrt && (
-                <Zelle className="hidden align-top text-gedaempft lg:table-cell">
+                <Zelle className="hidden align-top text-gedaempft @2xl:table-cell @5xl:whitespace-nowrap">
                   <Link href={ortHref(b)} className="underline-offset-4 hover:underline">
                     {ortText(b)}
                   </Link>
                 </Zelle>
               )}
+              {mitMieter && <Zelle className={cn(NUR_BREIT, "text-gedaempft")}>{mieter}</Zelle>}
+              <Zelle className={NUR_BREIT}>
+                {belegKnopf && <div className="-my-1.5 -ml-3 whitespace-nowrap">{belegKnopf}</div>}
+                {belegLink}
+              </Zelle>
+              <Zelle className={NUR_BREIT}>
+                <span className="flex flex-wrap gap-1">
+                  <SteuerAbzeichen b={b} breit />
+                </span>
+              </Zelle>
               <Zelle rechts className={cn("align-top font-medium whitespace-nowrap", b.art === "EINNAHME" ? "text-erfolg" : "text-text")}>
                 <span className="sr-only">{ART_BEZEICHNUNG[b.art]}: </span>
                 {b.art === "AUSGABE" ? "−" : "+"}
@@ -205,7 +240,7 @@ export function BuchungsListe({
               {(schreiben || loeschen) && (
                 <Zelle className="pr-1 pl-0 align-top sm:px-2">
                   <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
-                    {schreiben && optionen && (
+                    {eigene && (
                       <BuchungDialog
                         knopf={`${titel} bearbeiten`}
                         knopfVariante="geist"
@@ -214,7 +249,7 @@ export function BuchungsListe({
                         titel="Buchung bearbeiten"
                         beschreibung={ortText(b)}
                         aktion={aendereBuchungAktion}
-                        optionen={optionenFuer(optionen, ort)}
+                        optionen={eigene}
                         ortFest={ort}
                         werte={buchungWerte(b)}
                         versteckt={{ id: b.id, baseVersion: String(b.version) }}

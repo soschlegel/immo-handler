@@ -1,11 +1,13 @@
 import { CheckCircle2, ChevronRight, ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { AktionsKnopf } from "@/components/einrichtung/aktions-knopf";
 import { ErsteSchritteListe } from "@/components/einrichtung/erste-schritte";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { ausgewogeneSpalten } from "@/lib/ausgewogene-spalten";
 import { fortschrittText, type PruefungsStand } from "@/lib/einrichtung/auswertung";
 import { WICHTIGKEIT_TEXT } from "@/lib/einrichtung/pruefungen";
 import type { Fund, Wichtigkeit } from "@/lib/einrichtung/typen";
@@ -80,6 +82,11 @@ function PruefungBlock({ p, schreiben }: { p: PruefungsStand; schreiben: boolean
   );
 }
 
+/** Geschätzte Höhe einer Karte (px): erledigte Prüfung eine Zeile, offene mit Erklärung und den ersten Einträgen. */
+function kartenHoehe(pruefungen: PruefungsStand[]): number {
+  return pruefungen.reduce((summe, p) => summe + (p.funde.length === 0 ? 44 : 110 + Math.min(p.funde.length, SICHTBAR) * 44 + (p.funde.length > SICHTBAR ? 36 : 0)), 80);
+}
+
 /** Einrichten (Paket „einstieg“): Fortschritt, erster Tag und die Liste „Was noch fehlt“ nach Bereichen. */
 export default async function EinrichtenSeite() {
   const akteur = await akteurFuerSeite();
@@ -90,6 +97,12 @@ export default async function EinrichtenSeite() {
   // Ausblenden ist der eigene Stand der Person (Web-Sitzung, jede Rolle der Verwaltung)
   const ausblenden = akteur.art === "sitzung";
   const anteil = e.fortschritt.gesamt > 0 ? Math.round((e.fortschritt.erledigt / e.fortschritt.gesamt) * 100) : 100;
+
+  // Paket „breitbild2“: auf sehr breiten Monitoren nicht mehr Spalten, als sich gut füllen lassen.
+  const spalten = ausgewogeneSpalten([
+    ...e.bereiche.map((b) => kartenHoehe(b.pruefungen)),
+    ...(e.ausgeblendet.length > 0 ? [100 + e.ausgeblendet.length * 50] : []),
+  ]);
 
   return (
     <>
@@ -147,7 +160,7 @@ export default async function EinrichtenSeite() {
         </Karte>
       )}
 
-      <div className="spalten-breit">
+      <div className="spalten-breit" style={{ "--anzahl": spalten } as CSSProperties}>
         {e.bereiche.map((b) => (
           <Karte key={b.id} data-bereich={b.id}>
             <KarteKopf titel={b.titel} />

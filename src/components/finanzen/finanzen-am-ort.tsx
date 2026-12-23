@@ -24,6 +24,18 @@ import { OhneAbschreibungAbschnitt } from "./ohne-abschreibung";
 /** Höchstzahl der Buchungen am Ort; mehr über /finanzen. */
 const PRO_SEITE = 50;
 
+/** Einträge des Abschnitts; eigene Funktion, damit eine Seite sie vorab laden und ihre Aufteilung danach wählen kann. */
+export async function ladeFinanzenAmOrt(akteur: Akteur, ort: FinanzOrt) {
+  const [darlehen, grundsteuer, buchungen, abschreibungen] = await Promise.all([
+    listeDarlehen(akteur, { ort }),
+    ort.art === "wohnung" ? listeGrundsteuer(akteur, { wohnungId: ort.id }) : Promise.resolve([]),
+    listeBuchungen(akteur, { ort, proSeite: PRO_SEITE }),
+    // Paket „steuer“
+    listeAbschreibungen(akteur, { ort }),
+  ]);
+  return { darlehen, grundsteuer, buchungen, abschreibungen };
+}
+
 /**
  * Darlehen, Grundsteuer (nur Wohnung) und Buchungen eines Orts. Am Wohnobjekt (`nurWennVorhanden`) erscheint der
  * Abschnitt nur, wenn es dort schon etwas gibt; sonst nur die Knöpfe zum Anlegen.
@@ -34,6 +46,7 @@ export async function FinanzenAmOrt({
   nurWennVorhanden = false,
   rechte: rechteVorab,
   rechnerHref,
+  daten,
 }: {
   akteur: Akteur;
   ort: FinanzOrt;
@@ -45,6 +58,8 @@ export async function FinanzenAmOrt({
   rechnerHref?: string;
   /** Rechte am Ort, wenn die Seite sie schon kennt (spart die Abfrage). */
   rechte?: OrtRechte;
+  /** Schon geladene Einträge (`ladeFinanzenAmOrt`) */
+  daten?: Awaited<ReturnType<typeof ladeFinanzenAmOrt>>;
 }) {
   const heute = heuteBerechnen();
   // Eingeschränkte Sicht (Paket „zugang“): Knöpfe nach dem Recht an diesem Ort.
@@ -52,13 +67,9 @@ export async function FinanzenAmOrt({
   const schreiben = rechte.schreiben;
   const loeschen = rechte.unterangabeLoeschen;
   const istWohnung = ort.art === "wohnung";
-  const [darlehen, grundsteuer, buchungen, auswahl, abschreibungen, afaVorgabe, ohneAfa] = await Promise.all([
-    listeDarlehen(akteur, { ort }),
-    istWohnung ? listeGrundsteuer(akteur, { wohnungId: ort.id }) : Promise.resolve([]),
-    listeBuchungen(akteur, { ort, proSeite: PRO_SEITE }),
+  const [{ darlehen, grundsteuer, buchungen, abschreibungen }, auswahl, afaVorgabe, ohneAfa] = await Promise.all([
+    daten ?? ladeFinanzenAmOrt(akteur, ort),
     finanzAuswahl(akteur, ort),
-    // Paket „steuer“
-    listeAbschreibungen(akteur, { ort }),
     abschreibungVorgabe(akteur, ort),
     // Paket „hinweise“
     ohneAbschreibungStand(akteur, ort),

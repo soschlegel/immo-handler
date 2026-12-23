@@ -169,7 +169,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   );
 
   const grundsteuerInhalt = (
-    <div>
+    <div className="tabellenbreite">
       {schreiben && (
         <div className="mb-4 flex justify-end">
           <FormularDialog

@@ -128,7 +128,7 @@ export function Rechner({
       {meldung && <Meldung ton={meldung.ton}>{meldung.text}</Meldung>}
       {geaendert && !meldung && schreiben && <p className="text-xs text-gedaempft">Ungespeicherte Änderungen – das Ergebnis rechnet schon mit.</p>}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start min-[144rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start min-[144rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[200rem]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <RechnerEingaben eingaben={eingaben} setEingaben={setEingaben} nutzung={nutzung} rahmen={rahmen} nurLesen={!schreiben} />
           <SanierungEingaben eingaben={eingaben} setEingaben={setEingaben} nutzung={nutzung} uebernahme={sanierung} stichtag={stichtag} nurLesen={!schreiben} />

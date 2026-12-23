@@ -105,6 +105,8 @@
   --breite-standard: 67rem;
   /* Höchstbreite für Fließtext, etwa 85 bis 90 Zeichen. */
   --breite-lesen: 75ch;
+  /* Höchstbreite für Tabellen mit wenigen Spalten und Karten mit Name-Wert-Zeilen: Name und Betrag bleiben beieinander. */
+  --breite-tabelle: 64rem;
   /* Mindestbreite je Kartenart; daraus ergibt sich die Zahl der Spalten. */
   --min-kennzahl: 10rem;
   --min-karte: 21rem;
@@ -140,6 +142,25 @@
 
   .lesebreite {
     max-width: var(--breite-lesen);
+  }
+  .tabellenbreite {
+    max-width: var(--breite-tabelle);
+  }
+  /* Tabelle mit wenigen Spalten, Erläuterung (zweites Kind) daneben, wenn Platz ist, sonst darunter. */
+  .tabelle-notiz {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem 1.5rem;
+    > :first-child {
+      flex: 2 1 var(--min-liste);
+      min-width: 0;
+      max-width: var(--breite-tabelle);
+    }
+    > :last-child {
+      flex: 1 1 var(--min-karte);
+      max-width: var(--breite-lesen);
+    }
   }
 
   /*
@@ -263,6 +284,24 @@
   @media (width >= 80rem) {
     .detail {
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+  }
+  /*
+   * Drittes Kind (weitere Karten) unter dem Steckbrief, wenn rechts viel steht (src/lib/objekt-aufteilung.ts). Im Dokument
+   * steht es nach dem Hauptteil: Am Handy bleibt die Reihenfolge. Die zweite Zeile nimmt den Rest auf, damit zwischen
+   * Steckbrief und Karten keine Lücke entsteht.
+   */
+  @media (width >= 64rem) {
+    .detail-karten-links {
+      grid-template-rows: auto 1fr;
+      > :nth-child(2) {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+      > :nth-child(3) {
+        grid-column: 1;
+        grid-row: 2;
+      }
     }
   }
   /* Kurzer Steckbrief (wenige Karten), viel daneben. */

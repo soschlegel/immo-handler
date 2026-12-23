@@ -26,6 +26,18 @@ function Betrag({ cent, className }: { cent: number; className?: string }) {
   );
 }
 
+function BelegLink({ beleg, className }: { beleg: { id: string; titel: string }; className?: string }) {
+  return (
+    <Link
+      href={`/dokumente/${beleg.id}`}
+      className={cn("mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline", className)}
+    >
+      <FileText className="size-3.5 shrink-0" aria-hidden />
+      <span className="truncate">{beleg.titel}</span>
+    </Link>
+  );
+}
+
 /** Hinweise eines Bereichs (Selbstnutzung, Buchungen am Objekt, Grundsteuer nicht doppelt). */
 function BereichHinweise({ s }: { s: Partial<Pick<Bereich, "grundsteuer" | "selbstnutzung" | "mitSelbstnutzung" | "einheitTitel">> }) {
   return (
@@ -124,70 +136,75 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
     <div className="flex flex-col gap-6">
       <EigentuemerKopf report={report} />
       {hinweis}
-      <BittePruefen punkte={report.pruefen} jahr={report.jahr} schreiben={schreiben} />
-      <section aria-labelledby="report-zusammenfassung">
-        <h2 id="report-zusammenfassung" className="mb-3 text-base font-semibold tracking-tight">
-          Zusammenfassung {report.jahr}
-        </h2>
-        <Tabelle>
-          <TabellenKopf>
-            <tr>
-              <KopfZelle>Bereich</KopfZelle>
-              <KopfZelle rechts className="hidden @lg:table-cell">
-                Einnahmen
-              </KopfZelle>
-              <KopfZelle rechts className="hidden @lg:table-cell">
-                Werbungskosten
-              </KopfZelle>
-              <KopfZelle rechts>Überschuss</KopfZelle>
-            </tr>
-          </TabellenKopf>
-          <TabellenRumpf>
-            {bereiche.map((b) => (
-              <Zeile key={b.id}>
-                <Zelle>
-                  <BereichTitel b={b} />
-                  <span className="block text-xs text-gedaempft tabular-nums @lg:hidden">
-                    {euro(b.gliederung.einnahmenCent)} Einnahmen · {euro(b.gliederung.werbungskostenCent)} Werbungskosten
-                  </span>
-                </Zelle>
-                <Zelle rechts className="hidden @lg:table-cell">
-                  <Betrag cent={b.gliederung.einnahmenCent} />
-                </Zelle>
-                <Zelle rechts className="hidden @lg:table-cell">
-                  <Betrag cent={b.gliederung.werbungskostenCent} />
-                </Zelle>
-                <Zelle rechts>
-                  <Betrag cent={b.ueberschussCent} className="font-medium" />
-                </Zelle>
-              </Zeile>
-            ))}
-            <Zeile className="bg-flaeche-2/60 font-semibold">
-              <Zelle>
-                Gesamt
-                <span className="block text-xs font-normal text-gedaempft tabular-nums @lg:hidden">
-                  {euro(report.gesamt.gliederung.einnahmenCent)} Einnahmen · {euro(report.gesamt.gliederung.werbungskostenCent)} Werbungskosten
-                </span>
-              </Zelle>
-              <Zelle rechts className="hidden @lg:table-cell">
-                <Betrag cent={report.gesamt.gliederung.einnahmenCent} />
-              </Zelle>
-              <Zelle rechts className="hidden @lg:table-cell">
-                <Betrag cent={report.gesamt.gliederung.werbungskostenCent} />
-              </Zelle>
-              <Zelle rechts>
-                <Betrag cent={report.gesamt.ueberschussCent} />
-              </Zelle>
-            </Zeile>
-          </TabellenRumpf>
-        </Tabelle>
-        <p className="lesebreite mt-2 text-xs text-gedaempft">
-          Nur steuerrelevante Buchungen. Werbungskosten enthalten die erfasste Grundsteuer, sofern sie nicht schon als Buchung erfasst ist, die Abschreibung,
-          Hausgeld ohne die Zuführung zur Erhaltungsrücklage und die aus der Rücklage bezahlte Erhaltung. Selbst genutzte Zeiträume zählen nicht: Kosten und
-          Abschreibung einer Einheit zählen taggenau anteilig für die Tage ohne Selbstnutzung (Betrag × Tage / Tage des Jahres), Einnahmen voll; ebenso
-          Buchungen am Objekt, wenn es nur eine Einheit hat. Erstattungen stehen als Minderung in ihrer Rubrik.
-        </p>
-      </section>
+      {/* Paket „breitbild2“: nebeneinander, wenn Platz ist – beide sind über die ganze Breite nur gestreckt. */}
+      <div className="raster-liste items-start">
+        <BittePruefen punkte={report.pruefen} jahr={report.jahr} schreiben={schreiben} />
+        <section aria-labelledby="report-zusammenfassung">
+          <h2 id="report-zusammenfassung" className="mb-3 text-base font-semibold tracking-tight">
+            Zusammenfassung {report.jahr}
+          </h2>
+          <div className="tabelle-notiz">
+            <Tabelle>
+              <TabellenKopf>
+                <tr>
+                  <KopfZelle>Bereich</KopfZelle>
+                  <KopfZelle rechts className="hidden @lg:table-cell">
+                    Einnahmen
+                  </KopfZelle>
+                  <KopfZelle rechts className="hidden @lg:table-cell">
+                    Werbungskosten
+                  </KopfZelle>
+                  <KopfZelle rechts>Überschuss</KopfZelle>
+                </tr>
+              </TabellenKopf>
+              <TabellenRumpf>
+                {bereiche.map((b) => (
+                  <Zeile key={b.id}>
+                    <Zelle>
+                      <BereichTitel b={b} />
+                      <span className="block text-xs text-gedaempft tabular-nums @lg:hidden">
+                        {euro(b.gliederung.einnahmenCent)} Einnahmen · {euro(b.gliederung.werbungskostenCent)} Werbungskosten
+                      </span>
+                    </Zelle>
+                    <Zelle rechts className="hidden @lg:table-cell">
+                      <Betrag cent={b.gliederung.einnahmenCent} />
+                    </Zelle>
+                    <Zelle rechts className="hidden @lg:table-cell">
+                      <Betrag cent={b.gliederung.werbungskostenCent} />
+                    </Zelle>
+                    <Zelle rechts>
+                      <Betrag cent={b.ueberschussCent} className="font-medium" />
+                    </Zelle>
+                  </Zeile>
+                ))}
+                <Zeile className="bg-flaeche-2/60 font-semibold">
+                  <Zelle>
+                    Gesamt
+                    <span className="block text-xs font-normal text-gedaempft tabular-nums @lg:hidden">
+                      {euro(report.gesamt.gliederung.einnahmenCent)} Einnahmen · {euro(report.gesamt.gliederung.werbungskostenCent)} Werbungskosten
+                    </span>
+                  </Zelle>
+                  <Zelle rechts className="hidden @lg:table-cell">
+                    <Betrag cent={report.gesamt.gliederung.einnahmenCent} />
+                  </Zelle>
+                  <Zelle rechts className="hidden @lg:table-cell">
+                    <Betrag cent={report.gesamt.gliederung.werbungskostenCent} />
+                  </Zelle>
+                  <Zelle rechts>
+                    <Betrag cent={report.gesamt.ueberschussCent} />
+                  </Zelle>
+                </Zeile>
+              </TabellenRumpf>
+            </Tabelle>
+            <p className="text-xs text-gedaempft">
+              Nur steuerrelevante Buchungen. Werbungskosten enthalten die erfasste Grundsteuer, sofern sie nicht schon als Buchung erfasst ist, die Abschreibung,
+              Hausgeld ohne die Zuführung zur Erhaltungsrücklage und die aus der Rücklage bezahlte Erhaltung. Selbst genutzte Zeiträume zählen nicht: Kosten und
+              Abschreibung einer Einheit zählen taggenau anteilig für die Tage ohne Selbstnutzung (Betrag × Tage / Tage des Jahres), Einnahmen voll; ebenso
+              Buchungen am Objekt, wenn es nur eine Einheit hat. Erstattungen stehen als Minderung in ihrer Rubrik.
+            </p>
+          </div>
+        </section>
+      </div>
 
       <section aria-labelledby="report-gliederung">
         <h2 id="report-gliederung" className="mb-1 text-base font-semibold tracking-tight">
@@ -235,7 +252,9 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
               <tr>
                 <KopfZelle className="hidden w-28 @lg:table-cell">Datum</KopfZelle>
                 <KopfZelle>Buchung</KopfZelle>
+                <KopfZelle className="hidden @7xl:table-cell">Beschreibung</KopfZelle>
                 <KopfZelle className="hidden @2xl:table-cell">Bereich</KopfZelle>
+                <KopfZelle className="hidden @7xl:table-cell">Beleg</KopfZelle>
                 <KopfZelle rechts>Betrag</KopfZelle>
               </tr>
             </TabellenKopf>
@@ -246,23 +265,24 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
                   <Zelle className="align-top">
                     <span className="block font-medium">{KATEGORIE_BEZEICHNUNG[b.kategorie]}</span>
                     <span className="block text-xs text-gedaempft">{RUBRIK_TEXT[b.rubrik]}</span>
-                    {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
-                    {b.verteilung && <span className="block text-xs text-gedaempft">So gerechnet: {b.soGerechnet}</span>}
+                    <div className="@7xl:hidden">
+                      {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
+                      {b.verteilung && <span className="block text-xs text-gedaempft">So gerechnet: {b.soGerechnet}</span>}
+                    </div>
                     <span className="block text-xs text-gedaempft @2xl:hidden">
                       <span className="@lg:hidden">{formatiereDatum(b.datum)} · </span>
                       {b.bereichTitel}
                     </span>
-                    {b.beleg && (
-                      <Link
-                        href={`/dokumente/${b.beleg.id}`}
-                        className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline"
-                      >
-                        <FileText className="size-3.5 shrink-0" aria-hidden />
-                        <span className="truncate">{b.beleg.titel}</span>
-                      </Link>
-                    )}
+                    {b.beleg && <BelegLink beleg={b.beleg} className="@7xl:hidden" />}
+                  </Zelle>
+                  <Zelle className="hidden align-top @7xl:table-cell">
+                    {b.beschreibung && <Klapptext text={b.beschreibung} className="max-w-[60ch] text-gedaempft" />}
+                    {b.verteilung && <span className="block max-w-[60ch] text-xs text-gedaempft">So gerechnet: {b.soGerechnet}</span>}
                   </Zelle>
                   <Zelle className="hidden align-top text-gedaempft @2xl:table-cell">{b.bereichTitel}</Zelle>
+                  <Zelle className="hidden align-top @7xl:table-cell">
+                    {b.beleg ? <BelegLink beleg={b.beleg} className="max-w-72" /> : <span className="text-gedaempft">–</span>}
+                  </Zelle>
                   <Zelle rechts className={cn("align-top whitespace-nowrap", b.art === "EINNAHME" && "text-erfolg")}>
                     <span className="sr-only">{ART_BEZEICHNUNG[b.art]}: </span>
                     {b.art === "AUSGABE" ? "−" : "+"}

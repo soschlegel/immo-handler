@@ -19,7 +19,10 @@ function aktiv(pfad: string, href: string): boolean {
   return pfad === href || pfad.startsWith(`${href}/`);
 }
 
-/** Rahmen des Mieter-Bereichs: kleine Kopfleiste, keine Verbindung in den Verwaltungsbereich. */
+/**
+ * Rahmen des Mieter-Bereichs: kleine Kopfleiste, keine Verbindung in den Verwaltungsbereich. Bewusst schmaler als die
+ * Verwaltung (wenig Inhalt, lesbar); 72 rem reichen für drei Karten nebeneinander (`spalten-karte`).
+ */
 export function MieterRahmen({
   name,
   abmelden,
@@ -33,7 +36,7 @@ export function MieterRahmen({
   return (
     <div className="min-h-screen">
       <header className="border-b border-rand bg-flaeche">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link href="/mein" className="flex items-center gap-2.5">
             <span className="flex size-8 items-center justify-center rounded-lg bg-akzent text-akzent-text shadow-karte">
               <Building className="size-4" aria-hidden />
@@ -74,8 +77,8 @@ export function MieterRahmen({
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:py-8">{children}</main>
-      <footer className="mx-auto max-w-5xl px-4 pb-8">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">{children}</main>
+      <footer className="mx-auto max-w-6xl px-4 pb-8">
         <RechtlicheLinks className="border-t border-rand pt-4" />
       </footer>
     </div>

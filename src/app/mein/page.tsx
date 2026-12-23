@@ -22,7 +22,7 @@ export default async function MeinSeite() {
       {mvs.length === 0 ? (
         <LeererZustand icon={Home} titel="Kein Mietverhältnis freigegeben" />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="raster-karte [--luecke:1rem]">
           {mvs.map((mv) => (
             <li key={mv.id}>
               <Link href={`/mein/${mv.id}`} className="block">

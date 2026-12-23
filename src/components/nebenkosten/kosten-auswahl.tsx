@@ -42,12 +42,12 @@ export function KostenAuswahl({
       absenden={absenden}
       rueckmeldung="Übernommen"
       zusatz={(fehler) => (
-        <ul className="flex flex-col divide-y divide-rand rounded-lg border border-rand sm:col-span-2" aria-label="Kosten zur Auswahl">
+        <ul className="@container flex flex-col divide-y divide-rand rounded-lg border border-rand sm:col-span-2" aria-label="Kosten zur Auswahl">
           {mitIndex.map((z) => {
             const name = `${z.liste}.${z.i}`;
             const fehlerText = fehler[`${name}.kostenart`] ?? fehler[`${name}.id`];
             return (
-              <li key={`${z.liste}-${z.id}`} className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center">
+              <li key={`${z.liste}-${z.id}`} className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center @4xl:gap-4">
                 <input type="hidden" name={`${name}.id`} value={z.id} />
                 <input type="hidden" name={`${name}.an`} value="nein" />
                 <label className="flex min-w-0 flex-1 items-start gap-2.5 text-sm">
@@ -55,8 +55,12 @@ export function KostenAuswahl({
                   <span className="min-w-0">
                     <span className="font-medium">{z.titel}</span>
                     <span className="block text-xs text-gedaempft">
-                      {z.unter} · {z.betrag}
-                      {z.anteil && ` · Anteil Mieter ${z.anteil}`}
+                      {z.unter}
+                      <span className="@4xl:hidden">
+                        {" "}
+                        · {z.betrag}
+                        {z.anteil && ` · Anteil Mieter ${z.anteil}`}
+                      </span>
                       {z.verknuepfen && " · gleichartiger Posten vorhanden: wird verknüpft, nicht doppelt"}
                     </span>
                     {fehlerText && (
@@ -66,13 +70,16 @@ export function KostenAuswahl({
                     )}
                   </span>
                 </label>
+                {/* Breit: Beträge untereinander in eigenen Spalten */}
+                <span className="hidden w-44 text-right text-sm text-gedaempft tabular-nums @4xl:block">{z.anteil && `Anteil Mieter ${z.anteil}`}</span>
+                <span className="hidden w-28 text-right text-sm font-medium tabular-nums @4xl:block">{z.betrag}</span>
                 <Auswahl
                   aria-label={`Kostenart für ${z.titel}`}
                   name={`${name}.kostenart`}
                   optionen={KOSTENART_OPTIONEN}
                   leer="Kostenart wählen"
                   defaultValue={z.kostenart ? String(z.kostenart) : ""}
-                  className="sm:w-56"
+                  className="sm:w-56 @7xl:w-80"
                 />
               </li>
             );

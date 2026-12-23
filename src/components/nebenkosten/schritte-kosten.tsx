@@ -2,6 +2,7 @@
 // Formulare sind Client-Komponenten (FormularDialog, KostenAuswahl) mit einfachen Werten.
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { aktualisiereNebenkostenAktion, entferneNebenkostenPostenAktion, setzeNebenkostenPostenAktion, uebernimmKostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
@@ -21,6 +22,14 @@ type Props = { s: NebenkostenStand; schreiben: boolean };
 const versteckt = (s: NebenkostenStand) => ({ id: s.abrechnung.id, baseVersion: String(s.abrechnung.version) });
 const PERIODE: Record<string, string> = { MIETE: "Mietverhältnis", LEER: "Leerstand (trägt der Vermieter)", SELBST: "Selbstnutzung (trägt der Vermieter)" };
 
+/**
+ * Knöpfe eines Schritts (Paket „breitbild2“): in allen Schritten oben links unter der Schrittleiste. Unter dem Inhalt
+ * stünden sie je nach Länge der Listen an einer anderen Stelle.
+ */
+export function SchrittKnoepfe({ children }: { children: ReactNode }) {
+  return <div className="mb-4 flex flex-wrap gap-2">{children}</div>;
+}
+
 export function Hinweise({ s }: { s: NebenkostenStand }) {
   if (s.hinweise.length === 0) return null;
   return (
@@ -37,7 +46,7 @@ export function Hinweise({ s }: { s: NebenkostenStand }) {
 export function SchrittZeitraum({ s }: Props) {
   const z = s.kostenzeitraum;
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="raster-breit tabellenbreite items-start">
       <Gruppe titel="Abrechnungszeitraum" annahme={`${FALL_TEXT[s.fall]}. Die Frist ist das Ende des Abrechnungszeitraums plus zwölf Monate (§ 556 Abs. 3 BGB).`}>
         <Wert name="Zeitraum der Kosten" wert={`${formatiereDatum(z.von)} – ${formatiereDatum(z.bis)}`} />
         <Wert name="Mietzeit darin" wert={s.mietzeit ? `${formatiereDatum(s.mietzeit.von)} – ${formatiereDatum(s.mietzeit.bis)} (${s.mietzeitTage} Tage)` : "–"} />
@@ -97,33 +106,9 @@ export function SchrittKosten({ s, schreiben }: Props) {
     })),
   ];
   return (
-    <div className="flex flex-col gap-6">
-      {s.fall === "MEHRPARTEIEN" && (
-        <Meldung ton="hinweis">
-          Die Kosten des ganzen Hauses stehen in den{" "}
-          <Link className="underline underline-offset-4" href={`/wohnobjekte/${s.wohnung.wohnobjekt.id}/hauskosten?jahr=${s.abrechnung.jahr}`}>
-            Hauskosten {s.abrechnung.jahr}
-          </Link>
-          ; von dort entstehen die Posten aller Mieter. Hier kommen nur Kosten dazu, die allein diese Einheit betreffen.
-        </Meldung>
-      )}
-      <Karte>
-        <KarteKopf
-          titel="Vorgeschlagene Kosten"
-          beschreibung="Umlagefähige Posten der Hausgeldabrechnung und Ausgaben des Zeitraums (ohne Instandhaltung, Verwaltung, Zinsen, Tilgung). Übernommen wird nur, was angekreuzt ist."
-        />
-        <KarteInhalt>
-          {zeilen.length === 0 ? (
-            <p className="text-sm text-gedaempft">Keine weiteren Kosten vorgeschlagen.</p>
-          ) : schreiben ? (
-            <KostenAuswahl zeilen={zeilen} aktion={uebernimmKostenAktion} versteckt={versteckt(s)} />
-          ) : (
-            <ul className="text-sm">{zeilen.map((z) => <li key={z.id}>{z.titel} · {z.betrag}</li>)}</ul>
-          )}
-        </KarteInhalt>
-      </Karte>
+    <>
       {schreiben && (
-        <div>
+        <SchrittKnoepfe>
           <FormularDialog
             knopf="Eigenen Posten hinzufügen"
             icon="plus"
@@ -135,9 +120,35 @@ export function SchrittKosten({ s, schreiben }: Props) {
             versteckt={versteckt(s)}
             absenden="Hinzufügen"
           />
-        </div>
+        </SchrittKnoepfe>
       )}
-    </div>
+      <div className="flex flex-col gap-6">
+        {s.fall === "MEHRPARTEIEN" && (
+          <Meldung ton="hinweis">
+            Die Kosten des ganzen Hauses stehen in den{" "}
+            <Link className="underline underline-offset-4" href={`/wohnobjekte/${s.wohnung.wohnobjekt.id}/hauskosten?jahr=${s.abrechnung.jahr}`}>
+              Hauskosten {s.abrechnung.jahr}
+            </Link>
+            ; von dort entstehen die Posten aller Mieter. Hier kommen nur Kosten dazu, die allein diese Einheit betreffen.
+          </Meldung>
+        )}
+        <Karte>
+          <KarteKopf
+            titel="Vorgeschlagene Kosten"
+            beschreibung="Umlagefähige Posten der Hausgeldabrechnung und Ausgaben des Zeitraums (ohne Instandhaltung, Verwaltung, Zinsen, Tilgung). Übernommen wird nur, was angekreuzt ist."
+          />
+          <KarteInhalt>
+            {zeilen.length === 0 ? (
+              <p className="text-sm text-gedaempft">Keine weiteren Kosten vorgeschlagen.</p>
+            ) : schreiben ? (
+              <KostenAuswahl zeilen={zeilen} aktion={uebernimmKostenAktion} versteckt={versteckt(s)} />
+            ) : (
+              <ul className="text-sm">{zeilen.map((z) => <li key={z.id}>{z.titel} · {z.betrag}</li>)}</ul>
+            )}
+          </KarteInhalt>
+        </Karte>
+      </div>
+    </>
   );
 }
 
@@ -157,46 +168,48 @@ export function SchrittVerteilung({ s, schreiben }: Props) {
         </div>
       )}
       {umlage.length === 0 && <p className="text-sm text-gedaempft">Noch keine umlagefähigen Posten.</p>}
-      <ul className="flex flex-col gap-3" aria-label="Verteilung je Posten">
+      <ul className="@container flex flex-col gap-3" aria-label="Verteilung je Posten">
         {umlage.map((p) => (
-          <li key={p.id} className="rounded-xl border border-rand bg-flaeche p-4 shadow-karte">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="font-medium">{p.bezeichnung}</p>
-                <p className="text-xs text-gedaempft">
-                  {[kostenartText(p.kostenart) || "ohne Kostenart", p.zeile?.schluessel, p.herkunft && `aus ${p.herkunft}`].filter(Boolean).join(" · ")}
-                </p>
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-base font-semibold tabular-nums">{euroText(p.betragCent)}</span>
-                {schreiben && (
-                  <>
-                    <FormularDialog
-                      knopf="Posten ändern"
-                      nurIcon
-                      icon="stift"
-                      knopfVariante="geist"
-                      titel="Posten ändern"
-                      aktion={setzeNebenkostenPostenAktion}
-                      felder={NEBENKOSTEN_POSTEN_FELDER}
-                      werte={{
-                        bezeichnung: p.bezeichnung,
-                        kostenart: p.kostenart ? String(p.kostenart) : "",
-                        umlageschluessel: p.umlageschluessel ?? "DIREKT",
-                        gesamtbetrag: centZuEingabe(p.gesamtbetragCent ?? p.betragCent),
-                        anteilZaehler: p.anteilZaehler === null ? "" : String(p.anteilZaehler).replace(".", ","),
-                        anteilNenner: p.anteilNenner === null ? "" : String(p.anteilNenner).replace(".", ","),
-                        aufteilung: p.aufteilung ?? "",
-                      }}
-                      versteckt={{ ...versteckt(s), postenId: p.id }}
-                    />
-                    <LoeschenDialog aktion={entferneNebenkostenPostenAktion} id={p.id} versteckt={{ abrechnungId: s.abrechnung.id, baseVersion: String(s.abrechnung.version) }} was="Posten" art="entfernen" nurIcon />
-                  </>
-                )}
-              </div>
+          <li
+            key={p.id}
+            // Breit eine Zeile: Posten, Rechenweg, Betrag und Knöpfe; sonst der Rechenweg darunter.
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 rounded-xl border border-rand bg-flaeche p-4 shadow-karte @5xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_13rem]"
+          >
+            <div className="min-w-0">
+              <p className="font-medium">{p.bezeichnung}</p>
+              <p className="text-xs text-gedaempft">
+                {[kostenartText(p.kostenart) || "ohne Kostenart", p.zeile?.schluessel, p.herkunft && `aus ${p.herkunft}`].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-1 @5xl:col-start-3 @5xl:row-start-1">
+              <span className="text-base font-semibold tabular-nums">{euroText(p.betragCent)}</span>
+              {schreiben && (
+                <>
+                  <FormularDialog
+                    knopf="Posten ändern"
+                    nurIcon
+                    icon="stift"
+                    knopfVariante="geist"
+                    titel="Posten ändern"
+                    aktion={setzeNebenkostenPostenAktion}
+                    felder={NEBENKOSTEN_POSTEN_FELDER}
+                    werte={{
+                      bezeichnung: p.bezeichnung,
+                      kostenart: p.kostenart ? String(p.kostenart) : "",
+                      umlageschluessel: p.umlageschluessel ?? "DIREKT",
+                      gesamtbetrag: centZuEingabe(p.gesamtbetragCent ?? p.betragCent),
+                      anteilZaehler: p.anteilZaehler === null ? "" : String(p.anteilZaehler).replace(".", ","),
+                      anteilNenner: p.anteilNenner === null ? "" : String(p.anteilNenner).replace(".", ","),
+                      aufteilung: p.aufteilung ?? "",
+                    }}
+                    versteckt={{ ...versteckt(s), postenId: p.id }}
+                  />
+                  <LoeschenDialog aktion={entferneNebenkostenPostenAktion} id={p.id} versteckt={{ abrechnungId: s.abrechnung.id, baseVersion: String(s.abrechnung.version) }} was="Posten" art="entfernen" nurIcon />
+                </>
+              )}
             </div>
             {p.zeile && (
-              <p className="mt-2 text-xs text-gedaempft">
+              <p className="lesebreite col-span-2 mt-2 text-xs text-gedaempft @5xl:col-span-1 @5xl:col-start-2 @5xl:row-start-1 @5xl:mt-0.5">
                 So gerechnet: {p.zeile.soGerechnet}
                 {p.zeile.vermerk && <span className="mt-1 block text-warnung">Vermerk: {p.zeile.vermerk}</span>}
               </p>
