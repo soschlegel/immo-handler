@@ -124,7 +124,7 @@ export async function planeZuruecknehmenAktion(id: string): Promise<ZuruecknehmA
   const r = await fuehreAus((akteur) => planeKontoumsatzZuruecknehmen(akteur, id));
   if (!r.ok) return { status: "fehler", meldung: r.ergebnis.status === "fehler" ? r.ergebnis.meldung : "Das hat nicht geklappt." };
   const p = r.wert;
-  const zeile = (b: (typeof p.loeschen)[number]) => ({ text: `${formatiereDatum(b.datum)} ${b.text} ${euroText(b.betragCent)}`, href: b.href, gruende: b.gruende });
+  const zeile = (b: (typeof p.loeschen)[number]) => ({ text: `${formatiereDatum(b.datum)} ${b.text} ${euroText(b.betragCent)}`, href: b.href, gruende: b.gruende, sperre: b.sperre });
   return {
     status: "ok",
     loeschen: p.loeschen.map(zeile),
@@ -139,6 +139,7 @@ export async function planeZuruecknehmenAktion(id: string): Promise<ZuruecknehmA
           : null,
     zuordnung: p.zuordnung !== null,
     bestaetigen: p.bestaetigen,
+    gesperrt: p.gesperrt,
   };
 }
 

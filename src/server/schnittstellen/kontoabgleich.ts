@@ -294,7 +294,7 @@ export const UEBERGEHEN_FELDER = {
 
 export const ZURUECKNEHMEN_FELDER = {
   nurPruefen: z.boolean().optional().describe("true = nichts ändern, nur melden, was gelöscht (angelegt), gelöst (nur verknüpft) bzw. zurückgesetzt würde."),
-  bestaetigt: z.boolean().optional().describe("Nur nach Rückfrage beim Nutzer: auch seitdem geänderte Buchungen (Beleg, Abrechnung, Bearbeitung) löschen."),
+  bestaetigt: z.boolean().optional().describe("Nur nach Rückfrage beim Nutzer: auch seitdem geänderte Buchungen (Beleg, nicht versendete Abrechnung, Bearbeitung) löschen. Gesperrte Buchungen (versendete Nebenkostenabrechnung, Verteilung mit abgelaufenem Jahr) nie."),
   zuordnungLoeschen: z.boolean().optional().describe("true = die beim Bestätigen neu gemerkte Zuordnung mit löschen."),
 };
 
@@ -303,7 +303,7 @@ export async function nimmKontoumsatzZurueckAussen(a: Akteur, id: string, eingab
   const d = pruefeEingabe(ZURUECKNEHMEN_FELDER, eingabe ?? {}) as { nurPruefen?: boolean; bestaetigt?: boolean; zuordnungLoeschen?: boolean };
   if (d.nurPruefen) {
     const p = await planeKontoumsatzZuruecknehmen(a, id);
-    const b = (x: (typeof p.loeschen)[number]) => ({ id: x.id, datum: tag(x.datum), betragCent: x.betragCent, kategorie: x.kategorie, ort: x.text, geaendert: x.gruende });
+    const b = (x: (typeof p.loeschen)[number]) => ({ id: x.id, datum: tag(x.datum), betragCent: x.betragCent, kategorie: x.kategorie, ort: x.text, geaendert: x.gruende, gesperrt: x.sperre });
     return {
       id,
       status: p.status,
@@ -314,6 +314,7 @@ export async function nimmKontoumsatzZurueckAussen(a: Akteur, id: string, eingab
       restschuld: p.restschuld ? (p.restschuld.art === "zuruecksetzen" ? { art: "zuruecksetzen", restschuldCent: p.restschuld.cent, stand: p.restschuld.stand } : { art: "pruefen" }) : null,
       zuordnungLoeschbar: p.zuordnung !== null,
       bestaetigungNoetig: p.bestaetigen,
+      gesperrt: p.gesperrt,
     };
   }
   return { id, status: "OFFEN", ...(await nimmKontoumsatzZurueck(a, id, { bestaetigt: d.bestaetigt ?? false, zuordnungLoeschen: d.zuordnungLoeschen ?? false })) };

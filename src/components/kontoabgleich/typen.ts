@@ -35,13 +35,15 @@ export type ZuruecknehmAnsicht =
   | { status: "fehler"; meldung: string }
   | {
       status: "ok";
-      loeschen: { text: string; href: string | null; gruende: string[] }[];
-      loesen: { text: string; href: string | null; gruende: string[] }[];
+      loeschen: { text: string; href: string | null; gruende: string[]; sperre?: string | null }[];
+      loesen: { text: string; href: string | null; gruende: string[]; sperre?: string | null }[];
       fehlen: number;
       kaution: { text: string; gruende: string[] } | null;
       restschuld: string | null;
       zuordnung: boolean;
       bestaetigen: boolean;
+      /** Paket „sperre“: eine angelegte Buchung ist gesperrt → Zurücknehmen nicht bedienbar */
+      gesperrt: boolean;
     };
 
 /** Paket „aufteilen“: Antwort der Server Action. */

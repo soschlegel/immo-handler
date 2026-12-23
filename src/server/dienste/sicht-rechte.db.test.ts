@@ -34,6 +34,7 @@ import * as auditAnsicht from "./audit-ansicht";
 import * as aufgaben from "./aufgaben";
 import * as belege from "./belege";
 import * as buchungen from "./buchungen";
+import * as buchungSperre from "./buchung-sperre";
 import * as belegBuchung from "./beleg-buchung";
 import * as darlehen from "./darlehen";
 import * as abschreibungen from "./abschreibungen";
@@ -592,6 +593,8 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeAbschreibungen", (a) => abschreibungen.listeAbschreibungen(a)],
     ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a)],
     ["listeBuchungen", (a) => buchungen.listeBuchungen(a)],
+    // Paket „sperre“: Sperren nur für Buchungen im Bereich (die fremde verteilte Buchung ist für ADMIN gesperrt)
+    ["buchungsSperrenFuer", (a) => buchungSperre.buchungsSperrenFuer(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
     ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
     ["finanzAuswahl (fremder Ort: leer)", (a) => finanzAuswahl.finanzAuswahl(a, { art: "wohnung", id: b.fremd.w2.id })],
     ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
@@ -814,6 +817,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "upload-adressen.ts:loeseUploadAdresseEin": "Einlösen per Token: Akteur aus dem Key neu, dann legeHochgeladeneDateiAb (oben geprüft)",
   "auslesevorschlaege.ts:legeKiVorschlagAn": "Transaktionshilfe der geprüften KI-Anstöße (Bereich prüfen die Aufrufer)",
   "dokument-ablage.ts:sperreDatei": "Transaktionshilfe",
+  "buchung-sperre.ts:ladeBuchungsSperren": "Ladehilfe (ohne eigene Prüfung) von loescheBuchung, aendereBuchungInTx, dem Zurücknehmen und buchungsSperrenFuer (alle geprüft)",
   "buchungen.ts:legeBuchungAnInTx": "Transaktionshilfe von legeBuchungAn und dem Paket „beleg“ (geprüft)",
   "buchungen.ts:aendereBuchungInTx": "Transaktionshilfe von aendereBuchung und aendereBuchungMitBeleg (geprüft)",
   "eingang.ts:verlangeEingang": "die Rechteprüfung des Eingangs selbst (ohne Ort; über die Eingangs-Dienste oben geprüft)",
