@@ -802,7 +802,7 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   await expect(page.locator('a[href^="/api/dokumente/"]').filter({ hasText: "Betriebskostenabrechnung 2025" })).toBeVisible();
   await page.getByRole("button", { name: "Als versendet markieren" }).click();
   await page.getByRole("dialog", { name: "Abrechnung versendet?" }).getByRole("button", { name: "Versendet", exact: true }).click();
-  await expect(page.getByText("Versendete Abrechnungen bleiben unverändert.", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("Die Abrechnung ist versendet. Zum Ändern zuerst „Status ändern“ auf Entwurf", { exact: false }).first()).toBeVisible();
 
   // Mietkonto zeigt das Ergebnis, Mietverlauf die Stufe „Betriebskosten“
   await page.goto(mvPfad);
@@ -2278,6 +2278,8 @@ test("Admin ordnet einer Person ein Objekt zu → sie sieht sofort ihren Hinweis
 
 // Paket „sperre“: Eine Buchung, aus der ein Posten einer versendeten Nebenkostenabrechnung stammt, lässt sich nicht
 // löschen (Schloss mit Grund statt Papierkorb) und nicht im Betrag ändern (Meldung mit Grund und Weg).
+let sperrHausPfad = "";
+let sperrAbrechnungPfad = "";
 test("Buchung in versendeter Abrechnung: Löschen erklärt und abgelehnt", async ({ page }) => {
   await alsAdmin(page);
   const haus = `Haus Sperre ${lauf}`;
@@ -2286,6 +2288,7 @@ test("Buchung in versendeter Abrechnung: Löschen erklärt und abgelehnt", async
   await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: haus, "Straße und Hausnummer": "Sperrweg 1", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
   await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
   const hausPfad = new URL(page.url()).pathname;
+  sperrHausPfad = hausPfad;
   const mieterin = `Sina Sperre${lauf}`;
   await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
   await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
@@ -2318,13 +2321,14 @@ test("Buchung in versendeter Abrechnung: Löschen erklärt und abgelehnt", async
   await erstellen.getByRole("button", { name: "Erstellen", exact: true }).click();
   await expect(page).toHaveURL(/\/abrechnungen\/[^/]+\/nebenkosten/);
   const wegPfad = new URL(page.url()).pathname;
+  sperrAbrechnungPfad = wegPfad.replace(/\/nebenkosten$/, "");
   await page.goto(`${wegPfad}?schritt=kosten`);
   await page.getByRole("button", { name: "Ausgewählte übernehmen", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Übernommen" })).toBeVisible();
   await page.goto(`${wegPfad}?schritt=ergebnis`);
   await page.getByRole("button", { name: "Als versendet markieren" }).click();
   await page.getByRole("dialog", { name: "Abrechnung versendet?" }).getByRole("button", { name: "Versendet", exact: true }).click();
-  await expect(page.getByText("Versendete Abrechnungen bleiben unverändert.", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("Die Abrechnung ist versendet. Zum Ändern zuerst „Status ändern“ auf Entwurf", { exact: false }).first()).toBeVisible();
 
   // Liste: Schloss statt Papierkorb, Dialog nennt Grund und Weg
   await page.goto(`${hausPfad}?reiter=finanzen`);
@@ -2337,10 +2341,50 @@ test("Buchung in versendeter Abrechnung: Löschen erklärt und abgelehnt", async
   await gesperrt.getByRole("button", { name: "Verstanden", exact: true }).click();
   await expect(gesperrt).toBeHidden();
 
-  // Betrag ändern → abgelehnt mit Grund
+  // Bearbeiten: gebundene Felder von Anfang an ausgegraut, mit Grund (Paket „sperre2“)
   await page.getByRole("button", { name: "Versicherung vom 01.02.2025 bearbeiten" }).click();
   const bearbeiten = page.getByRole("dialog", { name: "Buchung bearbeiten" });
-  await feld(bearbeiten, "Betrag").fill("400");
+  await expect(bearbeiten.locator("[data-sperre-grund]")).toContainText("Diese Buchung steht in der versendeten Nebenkostenabrechnung 2025");
+  for (const name of ["Kategorie", "Betrag", "Datum", "Mietverhältnis"]) await expect(feld(bearbeiten, name)).toBeDisabled();
+  await expect(bearbeiten.getByRole("radio", { name: "Ausgabe" })).toBeDisabled();
+  await expect(bearbeiten.getByRole("checkbox", { name: /^Steuerrelevant/ })).toBeDisabled();
+  await feld(bearbeiten, "Beschreibung").fill("Gebäudeversicherung laut Police");
   await bearbeiten.getByRole("button", { name: "Speichern", exact: true }).click();
-  await expect(bearbeiten.getByText("Betrag lässt sich nicht mehr ändern.", { exact: false })).toBeVisible();
+  await expect(bearbeiten).toBeHidden();
+  const zeile = page.getByRole("row").filter({ hasText: "Gebäudeversicherung laut Police" });
+  await expect(zeile).toContainText(/365,00/);
+});
+
+// Paket „sperre2“: Die versendete Abrechnung selbst ist fest (Hinweis, Knöpfe mit Schloss, Notiz frei); zurück auf Entwurf
+// ist sie bearbeitbar, und die Rückfrage beim Löschen der Buchung nennt den Posten, der seine Herkunft verliert.
+test("Versendete Abrechnung ist fest; zurück auf Entwurf wieder bearbeitbar", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(sperrAbrechnungPfad);
+  await expect(page.getByText("Die Abrechnung ist versendet. Zum Ändern zuerst „Status ändern“ auf Entwurf", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bearbeiten", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Löschen – gesperrt" })).toBeVisible();
+  await page.getByRole("button", { name: "Bearbeiten – gesperrt" }).click();
+  const grund = page.getByRole("dialog", { name: "Abrechnung lässt sich nicht bearbeiten" });
+  await expect(grund.locator("[data-sperre-grund]")).toContainText("das Ergebnis verschwindet dann aus dem Mietkonto");
+  await grund.getByRole("button", { name: "Verstanden", exact: true }).click();
+  await page.getByRole("button", { name: "Notiz ändern" }).click();
+  await dialogAbschicken(page, "Notiz ändern", { Notiz: `Per Post ${lauf}` }, "Speichern");
+  await expect(page.getByText(`Per Post ${lauf}`).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Status ändern" }).click();
+  const status = page.getByRole("dialog", { name: "Status ändern" });
+  await expect(status.getByText("ihr Ergebnis steht nicht mehr im Mietkonto", { exact: false })).toBeVisible();
+  await feld(status, "Status").selectOption("ENTWURF");
+  await status.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(status).toBeHidden();
+  await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+  const bearbeiten = page.getByRole("dialog", { name: "Abrechnung bearbeiten" });
+  await expect(bearbeiten.getByRole("button", { name: "Posten hinzufügen" })).toBeVisible();
+  await bearbeiten.getByRole("button", { name: "Abbrechen", exact: true }).click();
+
+  await page.goto(`${sperrHausPfad}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Versicherung vom 01.02.2025 löschen", exact: true }).click();
+  const loeschen = page.getByRole("dialog", { name: "Buchung löschen?" });
+  await expect(loeschen.getByText(/Daraus stammt der Posten „[^“]+“ der Nebenkostenabrechnung 2025 \(Entwurf\)/)).toBeVisible();
+  await loeschen.getByRole("button", { name: "Abbrechen", exact: true }).click();
 });

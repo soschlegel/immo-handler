@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (sperre2)
+
+### Neu
+
+- **Versendete Nebenkostenabrechnung ist fest** (Entscheidung des Eigentümers): Im Status „versendet“ oder „erledigt“ lassen sich Posten, Beträge, Zeitraum, Grundlage, Vorauszahlungen, CO2-Angaben und Mietverhältnis nicht mehr ändern und die Abrechnung nicht löschen; ebenso die Hauskosten, aus denen einer ihrer Posten stammt (Kopf außer der Notiz, Posten, Übernahme aus Buchungen, Löschen). Damit ist der Umweg um die Sperre gebundener Buchungen geschlossen. Frei bleiben Status, Notiz (eigener Knopf), Versanddatum und Fälligkeit, Dokumente und ihre Freigabe, die neue Vorauszahlung als Mietstufe. Gilt auf allen Wegen: Web, geführter Weg, Grundsteuer übernehmen, KI-Vorschlag, REST `PATCH` und MCP `update_abrechnung`/`update_hauskosten` (`422` mit Feldern, Grund und Weg). Regeln in `src/lib/abrechnung-sperre.ts`, Datenbank-Seite in `src/server/dienste/abrechnung-fest.ts`. Hausgeld-Abrechnungen bleiben in jedem Status änderbar; löschen lassen sie sich nicht, solange sie Grundlage einer versendeten Nebenkostenabrechnung sind.
+- **Oberfläche:** Hinweis oben mit dem Weg, gesperrte Knöpfe tragen ein Schloss und erklären sich (`GesperrtKnopf`, ersetzt `LoeschenGesperrt`). Im Dialog einer gesperrten Buchung sind Art, Kategorie, Betrag, Datum, Mietverhältnis und „steuerrelevant“ von Anfang an ausgegraut.
+- **Rückfrage beim Löschen einer Buchung** nennt Posten von Abrechnungen im Entwurf (bzw. „erhalten“) und von Hauskosten, die ihre Herkunft verlieren (gebündelt je Seite).
+- **Verteilung (§ 82b EStDV) nur mit Bestätigung ändern**, wenn das Jahr der Zahlung abgelaufen ist: aufheben, andere Zahl der Jahre, Rest ansetzen oder zurücknehmen (Haken im Dialog; REST/MCP `verteilungBestaetigt`, sonst `422`). Im laufenden Jahr und beim erstmaligen Verteilen ohne Rückfrage.
+
+### Geändert
+
+- **Zurück auf Entwurf** entfernt neben dem Versanddatum auch die eingetragene Fälligkeit (sie konnte sonst nach dem erneuten Versand vor diesem liegen).
+- **Gleichzeitigkeit:** Löschen, Ändern und Zurücknehmen von Buchungen sperren in ihrer Transaktion erst die betroffenen Abrechnungen (`FOR UPDATE`) und prüfen dann; ein gleichzeitiger Versand wartet. Verliert eine Abrechnung im Entwurf dabei eine Buchung, steigt ihre Version: Wer sie mit dem Stand davor versendet, bekommt „inzwischen geändert“.
+- **Angesetzten Rest zurücknehmen:** Haken „Rest der Verteilung in … angesetzt“ im Buchungsdialog – die App verwies bisher auf den Steuer-Report, wo es das nicht gab; „nicht verteilen“ scheiterte an einem angesetzten Rest.
+- Keine Migration.
+
 ## 0.2.70 – 23.12.2026
 
 ### Neu

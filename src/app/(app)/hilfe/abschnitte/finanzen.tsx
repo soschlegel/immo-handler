@@ -109,8 +109,18 @@ export const Finanzen: HilfeAbschnitt = {
         bearbeiten. Ebenso gesperrt ist Erhaltungsaufwand, der <strong>steuerlich auf mehrere Jahre verteilt</strong> ist,
         sobald das erste Jahr vorbei ist (der Teil dieses Jahres kann schon in einer Steuererklärung stehen); beginnt die
         Verteilung im laufenden Jahr, sperrt nichts. Weg: an der Buchung „Steuerlich verteilen“ auf „nicht verteilen“
-        (ein angesetzter Rest wird vorher im Steuer-Report zurückgenommen). Beschreibung und Beleg lassen sich immer
-        ändern.
+        (ein angesetzter Rest entfällt damit). Im Bearbeiten-Dialog sind die festen Felder ausgegraut; Beschreibung und
+        Beleg lassen sich immer ändern.
+      </p>
+      <p>
+        <strong>Verteilung nachträglich ändern.</strong> Ist das Jahr der Zahlung vorbei, fragt die App nach, bevor Sie eine
+        Verteilung aufheben, die Zahl der Jahre ändern oder den Rest ansetzen bzw. zurücknehmen: Ist das erste Jahr schon
+        erklärt, ändern sich sonst die Zahlen der Folgejahre. Erst der Haken „Verteilung trotzdem ändern“ speichert.
+      </p>
+      <p>
+        <strong>Buchung aus einem Entwurf löschen.</strong> Stammt aus der Buchung ein Posten einer Nebenkostenabrechnung im
+        Entwurf oder der Hauskosten, nennt die Rückfrage ihn: Der Posten bleibt mit seinem Betrag stehen und verliert nur die
+        Herkunft.
       </p>
     </>
   ),
