@@ -14,7 +14,7 @@ import { db } from "@/server/db";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import type { AnlassDefinition, Fund, LaufZwischenspeicher } from "../typen";
 
-async function alleKonten(lauf: LaufZwischenspeicher, heute: Date) {
+export async function alleKonten(lauf: LaufZwischenspeicher, heute: Date) {
   if (!lauf.mietkonten) {
     lauf.mietkonten = db.mietverhaeltnis
       .findMany({ where: { ...BESTAND_AN_WOHNUNG, beginn: { lte: heute } }, select: { id: true } })

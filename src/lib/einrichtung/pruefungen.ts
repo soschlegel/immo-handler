@@ -32,6 +32,10 @@
 // 14. zaehler: Wohnung oder Haus ohne eigenen Zähler (empfohlen).
 // 15. zaehlerstand: eingebauter Zähler ohne Stand in den letzten zwölf Monaten (empfohlen).
 // 16. texterkennung, ki, gmail: Automatik nicht eingerichtet (möglich, nicht nötig). Nur Administratoren.
+// 18. kaution-eingang (Paket „kaution“): laufendes Mietverhältnis mit vereinbarter Kaution (> 0), aber ohne erfasste
+//     Einzahlung, außer bei einer Bürgschaft (empfohlen).
+// 19. kaution-buchungen (Paket „kaution“): Buchungen der Kategorie „Sonstige“ mit „Kaution“ in der Beschreibung – die
+//     Kaution ist kein Mietertrag; nur ein Hinweis zum Prüfen, nichts wird umgebucht (empfohlen, ein Fund je Ort).
 // 17. mitteilungen: Die Person hat auf keinem Gerät Mitteilungen eingeschaltet (empfohlen; entfällt, wenn die
 //     Installation Mitteilungen ausgeschaltet hat).
 // 18. kontoauszug (Paket „konto“): Die Person darf buchen, es gibt Einheiten im Bestand, aber sie hat noch keinen
@@ -244,6 +248,40 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
       mitEinheit(d)
         .filter(({ mv, w }) => laufend(mv, d.heute) && w.art !== "STELLPLATZ" && mv.kautionCent === null)
         .map(({ mv, w }) => mvEintrag(mv, w)),
+  },
+  {
+    id: "kaution-eingang",
+    bereich: "vermietung",
+    titel: "Kaution vereinbart, aber kein Eingang erfasst",
+    erledigt: "Eingang der Kaution bei allen Mietverhältnissen erfasst",
+    wichtigkeit: "empfohlen",
+    nutzen: "Mit den erfassten Einzahlungen zeigt die App, ob die Kaution vollständig ist, und rechnet sie beim Auszug ab.",
+    finde: (d) =>
+      d.kaution
+        ? mitEinheit(d)
+            .filter(({ mv }) => laufend(mv, d.heute) && (mv.kautionCent ?? 0) > 0 && !d.kaution!.buergschaft.has(mv.id) && !(d.kaution!.eingezahlt.get(mv.id) ?? 0))
+            .map(({ mv, w }) => mvEintrag(mv, w, "#kaution-titel"))
+        : [],
+  },
+  {
+    id: "kaution-buchungen",
+    bereich: "vermietung",
+    titel: "Kaution als Buchung erfasst",
+    erledigt: "Keine Kaution unter den Buchungen",
+    wichtigkeit: "empfohlen",
+    nutzen: "Die Kaution ist kein Mietertrag und gehört nicht in den Steuer-Report; bitte prüfen und als Kautionsbewegung am Mietverhältnis erfassen.",
+    finde: (d) => {
+      if (!d.kaution) return [];
+      const einheit = new Map(d.einheiten.map((w) => [w.id, w]));
+      const objekt = new Map(d.objekte.map((o) => [o.id, o]));
+      return d.kaution.buchungen.flatMap((b): Eintrag[] => {
+        const zusatz = b.anzahl === 1 ? "1 Buchung „Sonstige“" : `${b.anzahl} Buchungen „Sonstige“`;
+        const w = b.wohnungId ? einheit.get(b.wohnungId) : undefined;
+        if (w) return [einheitEintrag(w, `/finanzen?ort=wohnung:${w.id}&kategorie=SONSTIGE`, zusatz)];
+        const o = b.wohnobjektId ? objekt.get(b.wohnobjektId) : undefined;
+        return o ? [{ art: "wohnobjekt", id: o.id, titel: o.name, href: `/finanzen?ort=wohnobjekt:${o.id}&kategorie=SONSTIGE`, wohnobjektId: o.id, zusatz }] : [];
+      });
+    },
   },
   {
     id: "personen",

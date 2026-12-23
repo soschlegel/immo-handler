@@ -87,6 +87,13 @@ export interface EinrichtungsDaten {
   mitteilungen: { geraete: number; eingeschaltet: boolean } | null;
   /** Paket „konto“: eigene Kontoauszug-Importe (null = die Person darf nicht buchen) */
   kontoauszug?: { importe: number } | null;
+  /** Paket „kaution“: erfasste Einzahlungen je Mietverhältnis (Cent), Mietverhältnisse mit Bürgschaft, Buchungen der
+   * Kategorie „Sonstige“ mit „Kaution“ in der Beschreibung je Ort (Anzahl) */
+  kaution?: {
+    eingezahlt: Map<string, number>;
+    buergschaft: Set<string>;
+    buchungen: { wohnungId: string | null; wohnobjektId: string | null; anzahl: number }[];
+  };
 }
 
 export type EintragArt = "wohnobjekt" | "wohnung" | "mietverhaeltnis" | "zaehler" | "einstellung";

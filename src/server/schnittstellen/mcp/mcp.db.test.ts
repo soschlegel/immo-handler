@@ -97,6 +97,13 @@ const LESEN = [
   "get_kontoimport",
   "liste_kontoumsaetze",
   "get_kontoumsatz",
+  // Paket „kaution“
+  "liste_kautionen",
+  "get_kaution",
+  "liste_kautionsbewegungen",
+  "get_kautionsbewegung",
+  "liste_mahnschreiben",
+  "get_mahnschreiben",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -152,6 +159,8 @@ const SCHREIBEN = [
     "bestaetige_kontoumsatz",
     "verknuepfe_kontoumsatz",
     "uebergehe_kontoumsatz",
+    // Paket „kaution“: Kautionsbewegung erfassen (kein update_; Ändern nur in der Web-Oberfläche).
+    "create_kautionsbewegung",
   );
 
 /** Fetch, das direkt den Route-Handler aufruft. */

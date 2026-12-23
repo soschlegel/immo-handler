@@ -97,6 +97,10 @@ import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
 import * as zaehler from "./zaehler";
 import * as zaehlerstaende from "./zaehlerstaende";
+import * as kaution from "./kaution";
+import * as kautionAbrechnung from "./kaution-abrechnung";
+import * as mahnwesen from "./mahnwesen";
+import * as zaehlerstandFoto from "./zaehlerstand-foto";
 import * as zugang from "./zugang";
 import * as kontoabgleich from "./kontoabgleich";
 import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
@@ -183,6 +187,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const kZuordnung = await db.kontoZuordnung.create({ data: { art: "HAUSGELD", schluessel: "1", wohnungId: b.wohnungA.id, erstelltVon: n.admin.id } });
     const kRegel = await db.kontoRegel.create({ data: { nutzerId: n.admin.id, art: "STICHWORT", stichwort: "Zins", anzeige: "Zins" } });
     const kDatei = new TextEncoder().encode("Datum;Betrag\n01.01.2026;1,00\n");
+    // Paket „kaution“: Bewegung und Schreiben direkt anlegen (geprüft wird nur, dass Mieter abgelehnt werden)
+    const kb = await db.kautionsbewegung.create({ data: { mietverhaeltnisId: b.mvA.id, datum: new Date("2024-01-01"), art: "EINZAHLUNG", betragCent: 100 } });
+    const ms = await db.mahnschreiben.create({ data: { mietverhaeltnisId: b.mvA.id, art: "ERINNERUNG", datum: new Date("2024-02-10"), fristBis: new Date("2024-02-20"), rueckstandCent: 100 } });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
     const datei = { name: "x.txt", inhalt: new TextEncoder().encode("hallo") };
@@ -553,6 +560,25 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeRichtwerte", (a) => richtwerte.listeRichtwerte(a)],
       ["setzeRichtwert", (a) => richtwerte.setzeRichtwert(a, { bauteil: "bad", von: "1", bis: "2" })],
       ["holeUnterlagen", (a) => unterlagen.holeUnterlagen(a, kid)],
+      // Paket „kaution“
+      ["holeKaution", (a) => kaution.holeKaution(a, b.mvA.id)],
+      ["holeKautionsbewegung", (a) => kaution.holeKautionsbewegung(a, kb.id)],
+      ["listeKautionen", (a) => kaution.listeKautionen(a, {})],
+      ["listeKautionsbewegungen", (a) => kaution.listeKautionsbewegungen(a, b.mvA.id)],
+      ["setzeKautionsangaben", (a) => kaution.setzeKautionsangaben(a, b.mvA.id, "0", { anlage: "KAUTIONSKONTO" })],
+      ["legeKautionsbewegungAn", (a) => kaution.legeKautionsbewegungAn(a, b.mvA.id, { art: "EINZAHLUNG", datum: "2024-01-02", betrag: "1" })],
+      ["erfasseKautionszahlung", (a) => kaution.erfasseKautionszahlung(a, { mietverhaeltnisId: b.mvA.id, datum: new Date("2024-01-03"), betragCent: 1, richtung: "EINGANG" })],
+      ["aendereKautionsbewegung", (a) => kaution.aendereKautionsbewegung(a, kb.id, 1, { datum: "2024-01-01", betrag: "2" })],
+      ["loescheKautionsbewegung", (a) => kaution.loescheKautionsbewegung(a, kb.id)],
+      ["vorschlaegeKautionsabrechnung", (a) => kautionAbrechnung.vorschlaegeKautionsabrechnung(a, b.mvA.id)],
+      ["rechneKautionAb", (a) => kautionAbrechnung.rechneKautionAb(a, b.mvA.id, {})],
+      ["listeMahnschreiben", (a) => mahnwesen.listeMahnschreiben(a, b.mvA.id)],
+      ["holeMahnschreiben", (a) => mahnwesen.holeMahnschreiben(a, ms.id)],
+      ["holeMahnStand", (a) => mahnwesen.holeMahnStand(a, b.mvA.id)],
+      ["erstelleMahnschreiben", (a) => mahnwesen.erstelleMahnschreiben(a, b.mvA.id, { art: "ERINNERUNG" })],
+      ["vermerkeVersand", (a) => mahnwesen.vermerkeVersand(a, ms.id, 1, { versendetAm: "2024-02-11", versandWeg: "POST" })],
+      ["legeZaehlerstandMitFotoAn", (a) => zaehlerstandFoto.legeZaehlerstandMitFotoAn(a, za.id, { datum: "2024-01-05", stand: "2" }, bild)],
+      ["aendereZaehlerstandMitFoto", (a) => zaehlerstandFoto.aendereZaehlerstandMitFoto(a, zs.id, 1, { datum: "2024-01-01", stand: "1" }, bild)],
       // Paket „schnell“
       ["kaufInhaltAmObjekt", (a) => kaufReiter.kaufInhaltAmObjekt(a, kid)],
       ["listeUnterlagenlisten", (a) => unterlagen.listeUnterlagenlisten(a)],
@@ -671,10 +697,19 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "nebenkosten-gemeinsam.ts": "Hilfen innerhalb der Nebenkosten-Dienste (Version, Ergebnis, Plan), die vorher die Rechte prüfen",
   "nebenkosten-kontext.ts": "Ladehilfen der Nebenkosten-Dienste (ohne Akteur), nach der Rechteprüfung aufgerufen",
   "nebenkosten-plan.ts": "Rechenhilfen der Nebenkosten-Dienste (ohne Akteur), nach der Rechteprüfung aufgerufen",
+  "schreiben-ablage.ts": "Paket „kaution“: Ablage eines Schreibens und Briefdaten, nur aus den geprüften Diensten (rechneKautionAb, erstelleMahnschreiben)",
 };
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "kaution.ts:ladeKautionsDaten": "Ladehilfe (ohne Akteur) der geprüften Kautions-Dienste",
+  "kaution.ts:rechneKaution": "reine Umformung bereits geladener (geprüfter) Daten",
+  "kaution.ts:legeBewegungAnInTx": "Transaktionshilfe von legeKautionsbewegungAn, erfasseKautionszahlung und rechneKautionAb (bereits geprüft)",
+  "zaehlerstaende.ts:leseFotoVerweis": "reine Eingabeprüfung (dokumentId)",
+  "zaehlerstaende.ts:pruefeFoto": "Transaktionshilfe der geprüften Zählerstand-Dienste",
+  "zaehlerstaende.ts:legeZaehlerstandAnInTx": "Transaktionshilfe von legeZaehlerstandAn und legeZaehlerstandMitFotoAn (bereits geprüft)",
+  "zaehlerstaende.ts:aendereZaehlerstandInTx": "Transaktionshilfe von aendereZaehlerstand und aendereZaehlerstandMitFoto (prüft Ort und Recht selbst)",
+  "beleg-buchung.ts:mitAbgelegterDatei": "Ablagehilfe (Paket „kaution“ exportiert) der geprüften Dienste mit Datei",
   "ohne-abschreibung.ts:pruefeOhneAbschreibung": "Transaktionshilfe von setzeOhneAbschreibung und aendereWohnung (bereits geprüft)",
   "ohne-abschreibung.ts:setzeOhneAbschreibungZurueck": "Transaktionshilfe von legeAbschreibungAn und uebernimmInBestand (bereits geprüft)",
   "belege.ts:exportUmfang": "reine Rechnung über eine bereits geladene (geprüfte) Mappe",

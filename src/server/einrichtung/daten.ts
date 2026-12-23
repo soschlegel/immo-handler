@@ -23,6 +23,7 @@ import {
   ladeSicht,
   objektEintraegeBedingung,
   objektOderWohnungBedingung,
+  type Sicht,
   undBereich,
   wohnobjektBedingung,
   wohnungBedingung,
@@ -170,6 +171,7 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
   // Paket „konto“: Rücklagenanteile aus den Hausgeld-Zahlungen laut Kontoauszug (vorläufig, nach dem Wirtschaftsplan)
   for (const [wohnungId, cent] of await ruecklageAusKontoauszug([...hausgeldVorjahr.keys()], vorjahr)) angabe(wohnungId).kontoauszugCent = cent;
 
+  const kaution = await ladeKautionsAngaben(s, einheiten.flatMap((w) => w.mietverhaeltnisse.map((m) => m.id)));
   const [erlaubt, geraete, nutzer] = mitteilungen;
   return {
     heute,
@@ -223,6 +225,27 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
     mitteilungen: erlaubt ? { geraete, eingeschaltet: leseEinstellungen(nutzer?.erinnerungsEinstellungen).mitteilungen } : null,
     // Paket „konto“
     kontoauszug: darfSchreiben(akteur) ? { importe: await db.kontoimport.count({ where: { nutzerId } }) } : null,
+    kaution,
+  };
+}
+
+/** Paket „kaution“: drei gesammelte Abfragen (Einzahlungen, Bürgschaften, Buchungen „Kaution“), unabhängig von der Zahl der Einheiten. */
+async function ladeKautionsAngaben(s: Sicht, mvIds: string[]): Promise<NonNullable<EinrichtungsDaten["kaution"]>> {
+  const [einzahlungen, buergschaften, buchungen] = await Promise.all([
+    mvIds.length
+      ? db.kautionsbewegung.groupBy({ by: ["mietverhaeltnisId"], where: { mietverhaeltnisId: { in: mvIds }, art: "EINZAHLUNG" }, _sum: { betragCent: true } })
+      : [],
+    mvIds.length ? db.kaution.findMany({ where: { mietverhaeltnisId: { in: mvIds }, anlage: "BUERGSCHAFT" }, select: { mietverhaeltnisId: true } }) : [],
+    db.buchung.groupBy({
+      by: ["wohnungId", "wohnobjektId"],
+      where: undBereich({ kategorie: "SONSTIGE" as const, beschreibung: { contains: "kaution", mode: "insensitive" as const }, ...BESTAND_OBJEKT_ODER_WOHNUNG }, objektOderWohnungBedingung(s)),
+      _count: { _all: true },
+    }),
+  ]);
+  return {
+    eingezahlt: new Map(einzahlungen.map((e) => [e.mietverhaeltnisId, e._sum.betragCent ?? 0])),
+    buergschaft: new Set(buergschaften.map((b) => b.mietverhaeltnisId)),
+    buchungen: buchungen.map((b) => ({ wohnungId: b.wohnungId, wohnobjektId: b.wohnobjektId, anzahl: b._count._all })),
   };
 }
 

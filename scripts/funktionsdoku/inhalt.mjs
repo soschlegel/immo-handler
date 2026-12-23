@@ -30,7 +30,7 @@ export function schreibeInhalt(s, { version, stand }) {
     s.punkte([
       "Ansprechpartner je Haus und je Mietverhältnis: WEG-Verwaltung, Hausmeister, Beirat, Handwerker, Bürgen.",
       "Eigene Listen über alle Häuser hinweg: alle Wohnungen mit aktuellem Mieter und Wohnfläche, alle Mieter mit Zeitraum und Kaltmiete – sortier- und filterbar.",
-      "Zähler je Wohnung mit Ständen und berechnetem Verbrauch.",
+      "Zähler je Wohnung mit Ständen und berechnetem Verbrauch; zu jedem Stand auf Wunsch ein Foto der Ablesung, am Handy direkt mit der Kamera.",
       "Neben Wohnungen auch Häuser (in einer WEG oder selbstständig, in einem Schritt angelegt) und Stellplätze; selbst genutzte Zeiträume werden getrennt von Mietverhältnissen erfasst und zählen nicht zum Steuer-Report für Vermietung.",
       "Mehrere Eigentümer, auch für Immobilien Dritter (etwa der Eltern): Anteile in Prozent je Haus oder je Wohnung, die Eigentümer stehen als Vermieter in Mietvertrag, Exposé und Mieterbereich; Listen, Finanzen und Steuer-Report lassen sich je Eigentümer filtern und anteilig rechnen.",
       "Eigener Zugang für Eigentümer und Miteigentümer: Sie sehen und pflegen nur ihre eigenen Objekte und einzeln freigegebene (je Objekt nur lesen oder auch bearbeiten); an eigenen Objekten dürfen sie auch löschen, Mieter-Zugänge einrichten, die KI-Auswertung nutzen und ihr eigenes Gmail-Postfach verbinden. Alles andere bleibt für sie unsichtbar – auch in Suche, Summen und Exporten.",
@@ -48,6 +48,8 @@ export function schreibeInhalt(s, { version, stand }) {
       "Mietkonto: je Monat die fällige Miete (am dritten Werktag, Ein- und Auszug taggenau), was bezahlt ist, und der Saldo. Zahlungen werden automatisch mit dem ältesten offenen Monat verrechnet; Nachzahlungen und Guthaben versendeter Nebenkostenabrechnungen stehen mit darin.",
       "„Mietzahlung erfassen“: Datum und Betrag genügen, die App teilt die Überweisung in Miete und Nebenkosten-Vorauszahlung. Ein KI-Assistent kann Zahlungen aus einem Kontoauszug eintragen.",
       "Rückstände nach einer einstellbaren Schonfrist erscheinen auf der Startseite und in der Mieterliste; für Altbestand „Konto führen ab …“.",
+      "Kaution: vereinbarter Betrag, die drei Raten mit Fälligkeit, Anlage bei der Bank, Zinsen, Einbehalte und Rückzahlung; ein Hinweis, wenn eine Rate fehlt. Beim Auszug führt „Kaution abrechnen“ durch die Abrechnung (Vorschläge aus dem Mietkonto, Mängel aus dem Auszugsprotokoll als Erinnerung) und erzeugt das Schreiben als PDF. Die Kaution ist kein Mietertrag und bleibt aus Mietkonto und Steuer-Report heraus.",
+      "Zahlungserinnerung und Mahnung: bei einem Rückstand eine freundliche Erinnerung und danach eine Mahnung mit Frist als PDF, mit Verlauf und „erledigt durch Zahlung am …“. Die App verschickt nichts, rechnet keine Gebühren und keine Zinsen; Muster ohne Rechtsberatung.",
     ]);
     s.bild("mietverhaeltnis", 430);
   });

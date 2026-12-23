@@ -240,6 +240,8 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
             aufgaben: true,
             uebergabeprotokolle: true,
             mietvertragsentwuerfe: true,
+            kautionsbewegungen: true,
+            mahnschreiben: true,
           },
         },
       },
@@ -257,6 +259,8 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       [mv._count.aufgaben, "Aufgabe", "Aufgaben"],
       [mv._count.uebergabeprotokolle, "Übergabeprotokoll", "Übergabeprotokolle"],
       [mv._count.mietvertragsentwuerfe, "Mietvertragsentwurf", "Mietvertragsentwürfe"],
+      [mv._count.kautionsbewegungen, "Kautionsbewegung", "Kautionsbewegungen"],
+      [mv._count.mahnschreiben, "Zahlungserinnerung bzw. Mahnung", "Zahlungserinnerungen bzw. Mahnungen"],
     ]);
     await tx.mietverhaeltnis.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Mietverhaeltnis", id, { wohnungId: mv.wohnungId });

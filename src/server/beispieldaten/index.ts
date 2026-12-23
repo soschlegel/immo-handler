@@ -24,6 +24,7 @@ import { beispieldatenErlaubt } from "./schranke";
 import { legeUebergabenAn, MIETERIN } from "./uebergaben";
 import { legeVorgaengeAn } from "./vorgaenge";
 import { legeMietkontoBeispieleAn } from "./mietkonto";
+import { legeKautionsBeispieleAn } from "./kaution";
 import { legeNebenkostenBeispieleAn } from "./nebenkosten";
 import { legeKontoabgleichBeispieleAn } from "./kontoabgleich";
 
@@ -103,6 +104,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeNebenkostenBeispieleAn(a, new Date().getFullYear() - 1);
     await legeAnlageVBeispieleAn(a, new Date().getFullYear());
     await legeHinweisBeispieleAn(a);
+    await legeKautionsBeispieleAn(a);
     await legeErinnerungsBeispieleAn(a);
     await legeKontoabgleichBeispieleAn(a);
     return leseStand(false);
@@ -123,6 +125,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeNebenkostenBeispieleAn(a, new Date().getFullYear() - 1);
   await legeAnlageVBeispieleAn(a, new Date().getFullYear());
   await legeHinweisBeispieleAn(a);
+  await legeKautionsBeispieleAn(a);
   await arbeiteJobsAb();
   await legeErinnerungsBeispieleAn(a);
   await legeKontoabgleichBeispieleAn(a);

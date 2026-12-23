@@ -18,6 +18,9 @@ export const ZaehlerUebergabe: HilfeAbschnitt = {
         neueste zuerst mit dem Verbrauch seit dem vorherigen Stand. Ist ein Stand niedriger als der letzte frühere (etwa
         nach einem Zählertausch oder Überlauf), ist das erlaubt, verlangt aber eine Notiz und wird gekennzeichnet. Einen
         Zähler mit Ständen löschen Sie nicht, sondern setzen „ausgebaut am“.
+        Zu einem Stand können Sie ein <strong>Foto der Ablesung</strong> hochladen (am Handy auch mit der Kamera; JPEG, PNG
+        oder WebP). Es liegt als Dokument „Protokoll“ am Ort des Zählers, erscheint als kleines Bild in der Liste und öffnet
+        sich mit einem Klick; beim Löschen des Stands bleibt das Dokument erhalten.
       </p>
       <p>
         Bei Ein- und Auszug nehmen Sie am Mietverhältnis unter <strong>Übergaben</strong> ein Protokoll auf – gedacht

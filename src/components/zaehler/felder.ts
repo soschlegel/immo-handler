@@ -42,6 +42,27 @@ export const STAND_FELDER: FeldDefinition[] = [
   },
 ];
 
+/** Paket „kaution“: Foto der Ablesung beim Erfassen (am Handy mit der Kamera). */
+export const FOTO_FELD_DEF: FeldDefinition = {
+  name: "foto",
+  beschriftung: "Foto der Ablesung",
+  typ: "datei",
+  accept: "image/jpeg,image/png,image/webp",
+  breit: true,
+  hinweis: "Optional; am Handy auch mit der Kamera. Liegt danach unter den Dokumenten dieses Orts.",
+};
+
+export const STAND_ERFASSEN_FELDER: FeldDefinition[] = [...STAND_FELDER, FOTO_FELD_DEF];
+
+/** Bearbeiten: neues Foto ersetzt das bisherige; „Foto entfernen“ nur, wenn eins am Stand hängt. */
+export function standBearbeitenFelder(mitFoto: boolean): FeldDefinition[] {
+  return [
+    ...STAND_FELDER,
+    { ...FOTO_FELD_DEF, beschriftung: mitFoto ? "Neues Foto der Ablesung" : "Foto der Ablesung" },
+    ...(mitFoto ? [{ name: "fotoEntfernen", beschriftung: "Foto vom Stand entfernen (das Dokument bleibt)", typ: "schalter" as const, breit: true }] : []),
+  ];
+}
+
 export function zaehlerWerte(z: {
   art: string;
   nummer: string;

@@ -47,18 +47,18 @@ model User {
   /// Zeitpunkt der letzten erfolgreichen Anmeldung (OAuth, Passwort, Test-Anmeldung)
   letzteAnmeldungAm           DateTime?
 
-  accounts        Account[]
-  sessions        Session[]
-  apiKeys         ApiKey[]
-  gmailVerbindung GmailVerbindung?
-  wiederherstellungsCodes WiederherstellungsCode[]
-  mieterZugaenge          MieterZugang[]
-  eingangsDateien         EingangsDatei[]
-  uploadAdressen          UploadAdresse[]
+  accounts                 Account[]
+  sessions                 Session[]
+  apiKeys                  ApiKey[]
+  gmailVerbindung          GmailVerbindung?
+  wiederherstellungsCodes  WiederherstellungsCode[]
+  mieterZugaenge           MieterZugang[]
+  eingangsDateien          EingangsDatei[]
+  uploadAdressen           UploadAdresse[]
   /// Paket „erinnerungen“: eigene Einstellungen (Zod-Schema src/lib/erinnerungen/einstellungen.ts, jedes Feld mit Vorgabe)
   erinnerungsEinstellungen Json?
-  erinnerungen            Erinnerung[]
-  pushAbos                PushAbo[]
+  erinnerungen             Erinnerung[]
+  pushAbos                 PushAbo[]
   /// Paket „einstieg“: ausgeblendete Prüfungen der Liste „Was noch fehlt“ und die weggeklickte Karte der Übersicht
   einrichtungAusblendungen EinrichtungAusblendung[]
 }
@@ -85,11 +85,11 @@ model Account {
 }
 
 model Session {
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  sessionToken              String    @unique
+  userId                    String
+  expires                   DateTime
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
   /// gesetzt, wenn bei aktivem TOTP der zweite Faktor in dieser Sitzung bestätigt wurde
   zweiterFaktorBestaetigtAm DateTime?
 
@@ -108,14 +108,14 @@ model VerificationToken {
 
 /// Freischaltung einer E-Mail-Adresse mit Rolle. ADMIN_EMAILS gilt zusätzlich immer als ADMIN.
 model Einladung {
-  id          String   @id @default(cuid())
-  email       String   @unique
-  rolle       Rolle    @default(VIEWER)
+  id             String   @id @default(cuid())
+  email          String   @unique
+  rolle          Rolle    @default(VIEWER)
   /// eingeschränkte Sicht (Paket „zugang“): nur Orte der verknüpften Eigentümer und Freigaben; gilt nie für ADMIN
-  eingeschraenkt Boolean @default(false)
-  version     Int      @default(1)
-  erstelltAm  DateTime @default(now())
-  geaendertAm DateTime @updatedAt
+  eingeschraenkt Boolean  @default(false)
+  version        Int      @default(1)
+  erstelltAm     DateTime @default(now())
+  geaendertAm    DateTime @updatedAt
 
   eigentuemer EinladungEigentuemer[]
   freigaben   ObjektFreigabe[]
@@ -257,18 +257,18 @@ model Systemzustand {
 // ---------------------------------------------------------------------------
 
 model Hausverwaltung {
-  id              String   @id @default(cuid())
-  name            String
-  ansprechpartner String?
-  email           String?
-  telefon         String?
-  anschrift       String?
-  notiz           String?
+  id                   String   @id @default(cuid())
+  name                 String
+  ansprechpartner      String?
+  email                String?
+  telefon              String?
+  anschrift            String?
+  notiz                String?
   /// Nutzer-Id der Person mit eingeschränkter Sicht, die die E-Mail-Adresse gesetzt hat, solange ein Administrator sie nicht bestätigt hat (ohne Fremdschlüssel; null = bestätigt). Siehe src/server/gmail/adressen.ts.
   emailUnbestaetigtVon String?
-  version         Int      @default(1)
-  erstelltAm      DateTime @default(now())
-  geaendertAm     DateTime @updatedAt
+  version              Int      @default(1)
+  erstelltAm           DateTime @default(now())
+  geaendertAm          DateTime @updatedAt
 
   wohnobjekte Wohnobjekt[]
   emails      Email[]
@@ -279,57 +279,57 @@ model Hausverwaltung {
 }
 
 model Wohnobjekt {
-  id               String   @id @default(cuid())
-  name             String
-  strasse          String
-  plz              String
-  ort              String
-  baujahr          Int?
-  hausverwaltungId String?
+  id                        String       @id @default(cuid())
+  name                      String
+  strasse                   String
+  plz                       String
+  ort                       String
+  baujahr                   Int?
+  hausverwaltungId          String?
   /// Gibt es eine Wohnungseigentümergemeinschaft? Ohne WEG entfallen Miteigentumsanteil, WEG-Nummer und Hausgeld.
-  weg              Boolean  @default(true)
-  notiz            String?
+  weg                       Boolean      @default(true)
+  notiz                     String?
   /// Bestand oder Kaufkandidat (Paket „kaufrechner“); Kandidaten und verworfene zählen in keiner Auswertung.
-  status            ObjektStatus @default(BESTAND)
+  status                    ObjektStatus @default(BESTAND)
   /// Kürzel des Bundeslands (BW, BY, …) für die Grunderwerbsteuer im Kaufrechner
-  bundesland        String?
+  bundesland                String?
   /// Angebotspreis eines Kandidaten
-  angebotspreisCent Int?
+  angebotspreisCent         Int?
   /// Link zur Anzeige (nur https; abgerufen nur auf Knopfdruck eines Menschen, Paket „kauf2“, `src/server/abruf/`)
-  anzeigeUrl        String?
+  anzeigeUrl                String?
   /// Ortsübliche Vergleichsmiete je m² als Spanne in Cent (Paket „kauf2“; Vorgabe für die Einheiten; CHECK)
   vergleichsmieteVonCent    Int?
   vergleichsmieteBisCent    Int?
   vergleichsmieteMittelCent Int?
   /// Quelle als Text, z. B. „Mietspiegel Leipzig 2025, Baualter 1991–2002, 60–80 m², mittlere Lage“
   vergleichsmieteQuelle     String?
-  vergleichsmieteStand      DateTime? @db.Date
+  vergleichsmieteStand      DateTime?    @db.Date
   /// Dokument der Kategorie MIETSPIEGEL (ohne Fremdschlüssel; gelöschte fallen beim Lesen weg)
   vergleichsmieteDokumentId String?
   /// Mietpreisbremse gilt hier (§ 556d BGB, Gebiet laut Landesverordnung; die App kann es nicht wissen)
-  mietpreisbremse           Boolean   @default(false)
+  mietpreisbremse           Boolean      @default(false)
   /// abgesenkte Kappungsgrenze 15 % (§ 558 Abs. 3 Satz 2 BGB)
-  kappungsgrenze15          Boolean   @default(false)
-  version          Int      @default(1)
-  erstelltAm       DateTime @default(now())
-  geaendertAm      DateTime @updatedAt
+  kappungsgrenze15          Boolean      @default(false)
+  version                   Int          @default(1)
+  erstelltAm                DateTime     @default(now())
+  geaendertAm               DateTime     @updatedAt
 
-  szenarien      Szenario[]
-  hausverwaltung Hausverwaltung? @relation(fields: [hausverwaltungId], references: [id], onDelete: SetNull)
-  wohnungen      Wohnung[]
-  dokumente      Dokument[]
-  energieausweis Energieausweis?
-  emails         Email[]
-  emailRegeln    EmailRegel[]
-  kontakte       Kontakt[]
-  zaehler        Zaehler[]
-  darlehen       Darlehen[]
-  buchungen      Buchung[]
-  aufgaben       Aufgabe[]
-  vertraege      Vertrag[]
-  vermieterangaben Vermieterangaben?
-  eigentumsanteile Eigentumsanteil[]
-  freigaben        ObjektFreigabe[]
+  szenarien          Szenario[]
+  hausverwaltung     Hausverwaltung?     @relation(fields: [hausverwaltungId], references: [id], onDelete: SetNull)
+  wohnungen          Wohnung[]
+  dokumente          Dokument[]
+  energieausweis     Energieausweis?
+  emails             Email[]
+  emailRegeln        EmailRegel[]
+  kontakte           Kontakt[]
+  zaehler            Zaehler[]
+  darlehen           Darlehen[]
+  buchungen          Buchung[]
+  aufgaben           Aufgabe[]
+  vertraege          Vertrag[]
+  vermieterangaben   Vermieterangaben?
+  eigentumsanteile   Eigentumsanteil[]
+  freigaben          ObjektFreigabe[]
   auslesevorschlaege Auslesevorschlag[]
   bauteilZustaende   BauteilZustand[]
   besichtigungen     Besichtigung[]
@@ -352,54 +352,54 @@ enum EinheitArt {
 
 /// Eine Einheit: Wohnung, Haus oder Stellplatz/Garage (technisch weiter `Wohnung`).
 model Wohnung {
-  id                 String    @id @default(cuid())
-  wohnobjektId       String
-  art                EinheitArt @default(WOHNUNG)
-  bezeichnung        String
-  lage               String?
-  wegNummer          String?
+  id                        String     @id @default(cuid())
+  wohnobjektId              String
+  art                       EinheitArt @default(WOHNUNG)
+  bezeichnung               String
+  lage                      String?
+  wegNummer                 String?
   /// z. B. „125/10.000“
-  miteigentumsanteil String?
-  wohnflaecheQm      Decimal?  @db.Decimal(8, 2)
-  zimmer             Decimal?  @db.Decimal(4, 1)
+  miteigentumsanteil        String?
+  wohnflaecheQm             Decimal?   @db.Decimal(8, 2)
+  zimmer                    Decimal?   @db.Decimal(4, 1)
   /// nur bei Häusern
-  grundstuecksflaecheQm Decimal? @db.Decimal(10, 2)
-  kaufdatum          DateTime? @db.Date
-  kaufpreisCent      Int?
-  notar              String?
-  grundbuch          String?
-  notiz              String?
+  grundstuecksflaecheQm     Decimal?   @db.Decimal(10, 2)
+  kaufdatum                 DateTime?  @db.Date
+  kaufpreisCent             Int?
+  notar                     String?
+  grundbuch                 String?
+  notiz                     String?
   /// Ortsübliche Vergleichsmiete je m², abweichend vom Wohnobjekt (Paket „kauf2“; CHECK)
   vergleichsmieteVonCent    Int?
   vergleichsmieteBisCent    Int?
   vergleichsmieteMittelCent Int?
   vergleichsmieteQuelle     String?
-  vergleichsmieteStand      DateTime? @db.Date
+  vergleichsmieteStand      DateTime?  @db.Date
   vergleichsmieteDokumentId String?
   /// Paket „hinweise“: bewusst ohne Abschreibung (z. B. Stellplatz ohne Gebäudeanteil); unterdrückt im Steuer-Report
   /// den Hinweis „keine Abschreibung erfasst“. Wird beim Anlegen einer Abschreibungsreihe zurückgesetzt.
-  ohneAbschreibung          Boolean   @default(false)
+  ohneAbschreibung          Boolean    @default(false)
   ohneAbschreibungGrund     String?
-  version            Int       @default(1)
-  erstelltAm         DateTime  @default(now())
-  geaendertAm        DateTime  @updatedAt
+  version                   Int        @default(1)
+  erstelltAm                DateTime   @default(now())
+  geaendertAm               DateTime   @updatedAt
 
-  wohnobjekt        Wohnobjekt        @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
-  mietverhaeltnisse Mietverhaeltnis[]
-  zaehler           Zaehler[]
-  abrechnungen      Abrechnung[]
-  dokumente         Dokument[]
-  emails            Email[]
-  emailRegeln       EmailRegel[]
-  darlehen          Darlehen[]
-  grundsteuern      Grundsteuer[]
-  buchungen         Buchung[]
-  aufgaben          Aufgabe[]
-  vertraege         Vertrag[]
-  selbstnutzungen   Selbstnutzung[]
-  expose            Expose?
-  energieausweis    Energieausweis?
-  eigentumsanteile  Eigentumsanteil[]
+  wohnobjekt         Wohnobjekt         @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  mietverhaeltnisse  Mietverhaeltnis[]
+  zaehler            Zaehler[]
+  abrechnungen       Abrechnung[]
+  dokumente          Dokument[]
+  emails             Email[]
+  emailRegeln        EmailRegel[]
+  darlehen           Darlehen[]
+  grundsteuern       Grundsteuer[]
+  buchungen          Buchung[]
+  aufgaben           Aufgabe[]
+  vertraege          Vertrag[]
+  selbstnutzungen    Selbstnutzung[]
+  expose             Expose?
+  energieausweis     Energieausweis?
+  eigentumsanteile   Eigentumsanteil[]
   auslesevorschlaege Auslesevorschlag[]
   abschreibungen     Abschreibung[]
   ruecklagenplaene   Ruecklagenplan[]
@@ -429,19 +429,23 @@ model Mietverhaeltnis {
   erstelltAm                   DateTime  @default(now())
   geaendertAm                  DateTime  @updatedAt
 
-  wohnung      Wohnung      @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
-  mieter       Mieter[]
-  mietstufen   Mietstufe[]
-  mietkontoAnpassungen MietkontoAnpassung[]
-  uebergabeprotokolle Uebergabeprotokoll[]
-  abrechnungen Abrechnung[]
-  dokumente    Dokument[]
-  emails       Email[]
-  emailRegeln  EmailRegel[]
-  kontakte     Kontakt[]
-  buchungen    Buchung[]
-  aufgaben     Aufgabe[]
+  wohnung               Wohnung               @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mieter                Mieter[]
+  mietstufen            Mietstufe[]
+  mietkontoAnpassungen  MietkontoAnpassung[]
+  uebergabeprotokolle   Uebergabeprotokoll[]
+  abrechnungen          Abrechnung[]
+  dokumente             Dokument[]
+  emails                Email[]
+  emailRegeln           EmailRegel[]
+  kontakte              Kontakt[]
+  buchungen             Buchung[]
+  aufgaben              Aufgabe[]
   mietvertragsentwuerfe Mietvertragsentwurf[]
+  /// Paket „kaution“
+  kaution               Kaution?
+  kautionsbewegungen    Kautionsbewegung[]
+  mahnschreiben         Mahnschreiben[]
 
   @@index([wohnungId, beginn])
   @@index([ende])
@@ -514,18 +518,18 @@ model Selbstnutzung {
 }
 
 model Mieter {
-  id                String   @id @default(cuid())
-  mietverhaeltnisId String
-  name              String
-  email             String?
-  telefon           String?
+  id                   String   @id @default(cuid())
+  mietverhaeltnisId    String
+  name                 String
+  email                String?
+  telefon              String?
   /// Nutzer-Id der Person mit eingeschränkter Sicht, die die E-Mail-Adresse gesetzt hat, solange ein Administrator sie nicht bestätigt hat (ohne Fremdschlüssel; null = bestätigt). Siehe src/server/gmail/adressen.ts.
   emailUnbestaetigtVon String?
-  version           Int      @default(1)
-  erstelltAm        DateTime @default(now())
-  geaendertAm       DateTime @updatedAt
+  version              Int      @default(1)
+  erstelltAm           DateTime @default(now())
+  geaendertAm          DateTime @updatedAt
 
-  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+  mietverhaeltnis Mietverhaeltnis   @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
   zugang          MieterZugang?
   einladungen     MieterEinladung[]
 
@@ -588,26 +592,26 @@ enum KontaktRolle {
 
 /// Genau ein Ort (wohnobjektId | mietverhaeltnisId); prüft der Dienst, zusätzlich CHECK in der Migration.
 model Kontakt {
-  id                String       @id @default(cuid())
-  rolle             KontaktRolle
+  id                   String       @id @default(cuid())
+  rolle                KontaktRolle
   /// freie Zusatzangabe, z. B. „Vorsitzender Beirat“
-  bezeichnung       String?
-  name              String
-  firma             String?
-  email             String?
-  telefon           String?
-  mobil             String?
-  anschrift         String?
-  notiz             String?
-  wohnobjektId      String?
-  mietverhaeltnisId String?
+  bezeichnung          String?
+  name                 String
+  firma                String?
+  email                String?
+  telefon              String?
+  mobil                String?
+  anschrift            String?
+  notiz                String?
+  wohnobjektId         String?
+  mietverhaeltnisId    String?
   /// für die Mieter des Wohnobjekts sichtbar (nur Kontakte am Wohnobjekt)
-  fuerMieter        Boolean      @default(false)
+  fuerMieter           Boolean      @default(false)
   /// Nutzer-Id der Person mit eingeschränkter Sicht, die die E-Mail-Adresse gesetzt hat, solange ein Administrator sie nicht bestätigt hat (ohne Fremdschlüssel; null = bestätigt). Siehe src/server/gmail/adressen.ts.
   emailUnbestaetigtVon String?
-  version           Int          @default(1)
-  erstelltAm        DateTime     @default(now())
-  geaendertAm       DateTime     @updatedAt
+  version              Int          @default(1)
+  erstelltAm           DateTime     @default(now())
+  geaendertAm          DateTime     @updatedAt
 
   wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
@@ -637,47 +641,47 @@ enum AbrechnungsStatus {
 
 /// HAUSGELD: eine je Wohnung und Jahr. NEBENKOSTEN: eine je Mietverhältnis und Jahr (mietverhaeltnisId Pflicht).
 model Abrechnung {
-  id                    String            @id @default(cuid())
-  art                   AbrechnungsArt
-  jahr                  Int
-  zeitraumVon           DateTime          @db.Date
-  zeitraumBis           DateTime          @db.Date
-  wohnungId             String
-  mietverhaeltnisId     String?
+  id                        String                  @id @default(cuid())
+  art                       AbrechnungsArt
+  jahr                      Int
+  zeitraumVon               DateTime                @db.Date
+  zeitraumBis               DateTime                @db.Date
+  wohnungId                 String
+  mietverhaeltnisId         String?
   /// NEBENKOSTEN → zugrunde liegende HAUSGELD-Abrechnung
-  grundlageId           String?
-  status                AbrechnungsStatus @default(ENTWURF)
-  gesamtCent            Int?
-  umlagefaehigCent      Int?
-  nichtUmlagefaehigCent Int?
-  vorauszahlungenCent   Int?
+  grundlageId               String?
+  status                    AbrechnungsStatus       @default(ENTWURF)
+  gesamtCent                Int?
+  umlagefaehigCent          Int?
+  nichtUmlagefaehigCent     Int?
+  vorauszahlungenCent       Int?
   /// positiv = Nachzahlung
-  ergebnisCent          Int?
+  ergebnisCent              Int?
   /// Messdienst der Heizkostenabrechnung, z. B. „Metrona“
-  messdienst            String?
+  messdienst                String?
   /// CO2-Kosten laut Heizkostenabrechnung (eigene Wohnung)
-  co2KostenCent         Int?
+  co2KostenCent             Int?
   /// Anteil des Vermieters an den CO2-Kosten in Prozent (0–100, CHECK in der Datenbank)
-  co2AnteilVermieterProzent Decimal? @db.Decimal(5, 2)
+  co2AnteilVermieterProzent Decimal?                @db.Decimal(5, 2)
   /// Anteil des Vermieters an den CO2-Kosten; bei NEBENKOSTEN vom Ergebnis abgezogen
-  co2AnteilVermieterCent Int?
+  co2AnteilVermieterCent    Int?
   /// Paket „mietkonto“: Versand an den Mieter und Fälligkeit des Ergebnisses (leer = Versand + 30 Tage)
-  versendetAm           DateTime?         @db.Date
-  ergebnisFaelligAm     DateTime?         @db.Date
+  versendetAm               DateTime?               @db.Date
+  ergebnisFaelligAm         DateTime?               @db.Date
   /// Paket „nebenkosten“: Personenzahl für diese Abrechnung (leer = vom Mietverhältnis), Grundlage der Vorauszahlungen
   /// (leer = ältere Abrechnung, Betrag wie eingetragen) und die aus dem Vorschlag angelegte Mietstufe (ohne FK)
-  personen              Int?
-  vorauszahlungGrundlage VorauszahlungGrundlage?
-  vorauszahlungStufeId  String?
+  personen                  Int?
+  vorauszahlungGrundlage    VorauszahlungGrundlage?
+  vorauszahlungStufeId      String?
   /// Paket „steuer“ (nur HAUSGELD, CHECK ≥ 0): Zuführung zur Erhaltungsrücklage und aus der Rücklage bezahlte
   /// Erhaltungsmaßnahmen, jeweils Anteil der Einheit laut Abrechnung; Stand der Rücklage am Jahresende (nur Anzeige)
-  ruecklageZufuehrungCent Int?
-  ruecklageEntnahmeCent   Int?
-  ruecklageStandCent      Int?
-  notiz                 String?
-  version               Int               @default(1)
-  erstelltAm            DateTime          @default(now())
-  geaendertAm           DateTime          @updatedAt
+  ruecklageZufuehrungCent   Int?
+  ruecklageEntnahmeCent     Int?
+  ruecklageStandCent        Int?
+  notiz                     String?
+  version                   Int                     @default(1)
+  erstelltAm                DateTime                @default(now())
+  geaendertAm               DateTime                @updatedAt
 
   wohnung         Wohnung             @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis?    @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
@@ -730,45 +734,45 @@ enum Steuerermaessigung {
 }
 
 model Abrechnungsposten {
-  id           String   @id @default(cuid())
-  abrechnungId String
-  bezeichnung  String
-  betragCent   Int
-  umlagefaehig Boolean
-  schluessel   String?
-  reihenfolge  Int
+  id                 String              @id @default(cuid())
+  abrechnungId       String
+  bezeichnung        String
+  betragCent         Int
+  umlagefaehig       Boolean
+  schluessel         String?
+  reihenfolge        Int
   /// Herkunft: Dokument derselben Abrechnung, aus dessen KI-Vorschlag der Posten stammt
-  dokumentId   String?
+  dokumentId         String?
   /// Herkunft: Grundsteuer der Wohnung, aus der der Posten übernommen wurde (nur NEBENKOSTEN)
-  grundsteuerId String?
+  grundsteuerId      String?
   /// § 35a EStG: haushaltsnahe Dienstleistung oder Handwerkerleistung (nur Angabe)
   steuerermaessigung Steuerermaessigung?
   /// davon Arbeits-/Lohnanteil laut Abrechnung (≥ 0, nur mit Kennzeichen; CHECK)
-  lohnanteilCent Int?
+  lohnanteilCent     Int?
   /// Paket „nebenkosten“ (alle optional; ältere Posten bleiben ohne): Kostenart nach § 2 BetrKV (1–17, CHECK),
   /// Schlüssel, Gesamtbetrag der Abrechnungseinheit, Anteil der Einheit (Zähler/Nenner als Mengen), Aufteilung bei
   /// Mieterwechsel mit Zeitanteil (Zähler/Nenner: Tage, Gradtag-Einheiten oder Verbrauch) und Vermerk
   kostenart          Int?
   umlageschluessel   Umlageschluessel?
   gesamtbetragCent   Int?
-  anteilZaehler      Decimal?          @db.Decimal(18, 3)
-  anteilNenner       Decimal?          @db.Decimal(18, 3)
+  anteilZaehler      Decimal?            @db.Decimal(18, 3)
+  anteilNenner       Decimal?            @db.Decimal(18, 3)
   aufteilung         Kostenaufteilung?
-  zeitZaehler        Decimal?          @db.Decimal(18, 3)
-  zeitNenner         Decimal?          @db.Decimal(18, 3)
+  zeitZaehler        Decimal?            @db.Decimal(18, 3)
+  zeitNenner         Decimal?            @db.Decimal(18, 3)
   aufteilungVermerk  String?
   /// Herkunft: Ausgabe-Buchung (SET NULL), Posten der Hauskosten (SET NULL) oder Posten der Grundlage (ohne FK)
   buchungId          String?
   hauskostenpostenId String?
   grundlagePostenId  String?
-  version      Int      @default(1)
-  erstelltAm   DateTime @default(now())
-  geaendertAm  DateTime @updatedAt
+  version            Int                 @default(1)
+  erstelltAm         DateTime            @default(now())
+  geaendertAm        DateTime            @updatedAt
 
-  abrechnung Abrechnung @relation(fields: [abrechnungId], references: [id], onDelete: Cascade)
-  dokument   Dokument?  @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
-  grundsteuer Grundsteuer? @relation(fields: [grundsteuerId], references: [id], onDelete: SetNull)
-  buchung     Buchung?     @relation(fields: [buchungId], references: [id], onDelete: SetNull)
+  abrechnung       Abrechnung        @relation(fields: [abrechnungId], references: [id], onDelete: Cascade)
+  dokument         Dokument?         @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+  grundsteuer      Grundsteuer?      @relation(fields: [grundsteuerId], references: [id], onDelete: SetNull)
+  buchung          Buchung?          @relation(fields: [buchungId], references: [id], onDelete: SetNull)
   hauskostenposten Hauskostenposten? @relation(fields: [hauskostenpostenId], references: [id], onDelete: SetNull)
 
   @@index([abrechnungId, reihenfolge])
@@ -887,10 +891,10 @@ enum AbrechnungsRolle {
 
 /// Genau ein Ort (wohnobjektId | wohnungId | mietverhaeltnisId | abrechnungId); prüft der Dienst.
 model Dokument {
-  id                String            @id @default(cuid())
+  id                String              @id @default(cuid())
   titel             String
   kategorie         DokumentKategorie
-  datum             DateTime?         @db.Date
+  datum             DateTime?           @db.Date
   dateiname         String
   mimeTyp           String
   groesse           Int
@@ -898,7 +902,7 @@ model Dokument {
   /// extrahierter Text
   text              String?
   notiz             String?
-  kiStatus          KiStatus          @default(KEINE)
+  kiStatus          KiStatus            @default(KEINE)
   kiErgebnis        Json?
   kiZusammenfassung String?
   /// Meldung, wenn die KI-Auswertung gescheitert ist
@@ -925,24 +929,28 @@ model Dokument {
   /// gesetzt, wenn das Dokument ein E-Mail-Anhang ist
   emailId           String?
   /// für Mieter freigegeben (nur am Mietverhältnis, an NEBENKOSTEN-Abrechnungen und am Wohnobjekt)
-  fuerMieter        Boolean           @default(false)
+  fuerMieter        Boolean             @default(false)
   /// Rolle in der Abrechnung (nur mit abrechnungId; CHECK in der Datenbank)
   abrechnungsRolle  AbrechnungsRolle?
-  version           Int               @default(1)
-  erstelltAm        DateTime          @default(now())
-  geaendertAm       DateTime          @updatedAt
+  version           Int                 @default(1)
+  erstelltAm        DateTime            @default(now())
+  geaendertAm       DateTime            @updatedAt
 
   /// Posten, die aus dem KI-Vorschlag dieses Dokuments stammen
-  posten          Abrechnungsposten[]
-  wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
-  wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
-  mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
-  abrechnung      Abrechnung?      @relation(fields: [abrechnungId], references: [id], onDelete: Restrict)
-  email           Email?           @relation(fields: [emailId], references: [id], onDelete: SetNull)
-  buchungen       Buchung[]
-  vertraege       Vertrag[]
+  posten                Abrechnungsposten[]
+  wohnobjekt            Wohnobjekt?           @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung               Wohnung?              @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mietverhaeltnis       Mietverhaeltnis?      @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  abrechnung            Abrechnung?           @relation(fields: [abrechnungId], references: [id], onDelete: Restrict)
+  email                 Email?                @relation(fields: [emailId], references: [id], onDelete: SetNull)
+  buchungen             Buchung[]
+  vertraege             Vertrag[]
   mietvertragsentwuerfe Mietvertragsentwurf[]
   uebergabeprotokolle   Uebergabeprotokoll[]
+  /// Paket „kaution“: Foto an Zählerständen, Abrechnung der Kaution, Zahlungserinnerungen und Mahnungen
+  zaehlerstaende        Zaehlerstand[]
+  kautionen             Kaution[]
+  mahnschreiben         Mahnschreiben[]
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -1162,7 +1170,7 @@ model Grundsteuer {
   erstelltAm   DateTime @default(now())
   geaendertAm  DateTime @updatedAt
 
-  wohnung Wohnung @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  wohnung Wohnung             @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
   /// Posten von Nebenkostenabrechnungen, die aus diesem Eintrag übernommen wurden
   posten  Abrechnungsposten[]
 
@@ -1173,37 +1181,39 @@ model Grundsteuer {
 /// Genau ein Ort (wohnobjektId | wohnungId); mietverhaeltnisId nur bei Wohnung und nur ein Mietverhältnis dieser
 /// Wohnung (prüft der Dienst). betragCent immer > 0, die Richtung steht in `art`.
 model Buchung {
-  id                String            @id @default(cuid())
-  wohnobjektId      String?
-  wohnungId         String?
-  mietverhaeltnisId String?
-  art               BuchungsArt
-  kategorie         BuchungsKategorie
-  betragCent        Int
-  datum             DateTime          @db.Date
-  beschreibung      String?
-  steuerrelevant    Boolean
+  id                 String              @id @default(cuid())
+  wohnobjektId       String?
+  wohnungId          String?
+  mietverhaeltnisId  String?
+  art                BuchungsArt
+  kategorie          BuchungsKategorie
+  betragCent         Int
+  datum              DateTime            @db.Date
+  beschreibung       String?
+  steuerrelevant     Boolean
   /// § 35a EStG (Paket „steuer“): nur bei Ausgaben, unabhängig von „steuerrelevant“; Teil „Selbst genutzt“ im Steuer-Report
   steuerermaessigung Steuerermaessigung?
   /// davon Arbeits-/Lohnanteil laut Rechnung (≥ 0, ≤ Betrag, nur mit Kennzeichen; CHECK)
-  lohnanteilCent    Int?
+  lohnanteilCent     Int?
   /// Paket „steuer“: Erhaltungsaufwand verteilt auf 2–5 Jahre (§ 82b EStDV; nur AUSGABE/INSTANDHALTUNG, CHECK) und
   /// das Jahr, in dem der noch nicht abgezogene Rest angesetzt wird (Entscheidung des Anwenders)
-  verteilungJahre   Int?
-  restAnsetzenJahr  Int?
+  verteilungJahre    Int?
+  restAnsetzenJahr   Int?
   /// Beleg (Dokument desselben Orts); wird das Dokument gelöscht, bleibt die Buchung ohne Beleg
-  dokumentId        String?
-  version           Int               @default(1)
-  erstelltAm        DateTime          @default(now())
-  geaendertAm       DateTime          @updatedAt
+  dokumentId         String?
+  version            Int                 @default(1)
+  erstelltAm         DateTime            @default(now())
+  geaendertAm        DateTime            @updatedAt
 
-  wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
-  wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
-  mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
-  dokument        Dokument?        @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+  wohnobjekt         Wohnobjekt?         @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung            Wohnung?            @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mietverhaeltnis    Mietverhaeltnis?    @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  dokument           Dokument?           @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
   /// Paket „nebenkosten“: Posten, die aus dieser Buchung stammen
-  abrechnungsposten Abrechnungsposten[]
-  hauskostenposten  Hauskostenposten[]
+  abrechnungsposten  Abrechnungsposten[]
+  hauskostenposten   Hauskostenposten[]
+  /// Paket „kaution“: Einbehalt aus der Kaution, der diese Buchung erzeugt hat
+  kautionsbewegungen Kautionsbewegung[]
 
   @@index([datum])
   @@index([wohnobjektId, datum])
@@ -1212,6 +1222,7 @@ model Buchung {
   @@index([dokumentId])
   @@index([kategorie])
 }
+
 // Eingang (Paket „App-Installation“): geteilte oder hochgeladene Dateien, noch keinem Ort zugeordnet.
 // Persönlich je Nutzer; Datei inhaltsadressiert in der Ablage wie bei Dokument.
 // ---------------------------------------------------------------------------
@@ -1365,7 +1376,9 @@ model Vertrag {
 // src/lib/uebergabe.ts.
 // ---------------------------------------------------------------------------
 
-/** Reihenfolge = Anzeige-Reihenfolge; Vorgabe der Einheit je Art: src/lib/zaehler.ts. */
+/**
+ * Reihenfolge = Anzeige-Reihenfolge; Vorgabe der Einheit je Art: src/lib/zaehler.ts.
+ */
 enum ZaehlerArt {
   STROM
   GAS
@@ -1393,7 +1406,9 @@ enum UebergabeStatus {
   ABGESCHLOSSEN
 }
 
-/** Genau ein Ort (wohnungId | wohnobjektId = Allgemeinzähler); prüft der Dienst, zusätzlich CHECK in der Migration. */
+/**
+ * Genau ein Ort (wohnungId | wohnobjektId = Allgemeinzähler); prüft der Dienst, zusätzlich CHECK in der Migration.
+ */
 model Zaehler {
   id           String     @id @default(cuid())
   wohnungId    String?
@@ -1411,8 +1426,8 @@ model Zaehler {
   erstelltAm   DateTime   @default(now())
   geaendertAm  DateTime   @updatedAt
 
-  wohnung    Wohnung?      @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
-  wohnobjekt Wohnobjekt?   @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung    Wohnung?       @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  wohnobjekt Wohnobjekt?    @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
   staende    Zaehlerstand[]
 
   @@unique([wohnungId, art, nummer])
@@ -1420,7 +1435,9 @@ model Zaehler {
   @@index([wohnobjektId])
 }
 
-/** Je Zähler, Datum und Quelle höchstens ein Stand. Ein niedrigerer Stand als zuvor verlangt eine Notiz (Dienst). */
+/**
+ * Je Zähler, Datum und Quelle höchstens ein Stand. Ein niedrigerer Stand als zuvor verlangt eine Notiz (Dienst).
+ */
 model Zaehlerstand {
   id                   String             @id @default(cuid())
   zaehlerId            String
@@ -1430,15 +1447,19 @@ model Zaehlerstand {
   /// gesetzt bei Quelle UEBERGABE: das abgeschlossene Protokoll, aus dem der Stand stammt
   uebergabeprotokollId String?
   notiz                String?
+  /// Paket „kaution“: Foto der Ablesung (Dokument am Ort des Zählers); wird das Dokument gelöscht, bleibt der Stand
+  dokumentId           String?
   version              Int                @default(1)
   erstelltAm           DateTime           @default(now())
   geaendertAm          DateTime           @updatedAt
 
   zaehler            Zaehler             @relation(fields: [zaehlerId], references: [id], onDelete: Restrict)
   uebergabeprotokoll Uebergabeprotokoll? @relation(fields: [uebergabeprotokollId], references: [id], onDelete: Restrict)
+  dokument           Dokument?           @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
 
   @@unique([zaehlerId, datum, quelle])
   @@index([uebergabeprotokollId])
+  @@index([dokumentId])
 }
 
 /**
@@ -1446,39 +1467,39 @@ model Zaehlerstand {
  * Entwürfe beliebig. Abgeschlossen unveränderlich (Dienst). Json-Felder: Form in src/lib/uebergabe.ts.
  */
 model Uebergabeprotokoll {
-  id                        String          @id @default(cuid())
-  mietverhaeltnisId         String
-  art                       UebergabeArt
-  datum                     DateTime        @db.Date
-  status                    UebergabeStatus @default(ENTWURF)
-  anwesende                 String?
+  id                           String          @id @default(cuid())
+  mietverhaeltnisId            String
+  art                          UebergabeArt
+  datum                        DateTime        @db.Date
+  status                       UebergabeStatus @default(ENTWURF)
+  anwesende                    String?
   /// [{ art, anzahl, notiz? }]
-  schluessel                Json            @default("[]")
+  schluessel                   Json            @default("[]")
   /// [{ name, zustand IN_ORDNUNG|GEBRAUCHSSPUREN|MANGEL, beschreibung? }]
-  raeume                    Json            @default("[]")
+  raeume                       Json            @default("[]")
   /// erfasste Zählerstände [{ zaehlerId, stand, notiz? }]; beim Abschluss mit Zähler-Angaben festgehalten
-  zaehlerangaben            Json            @default("[]")
+  zaehlerangaben               Json            @default("[]")
   /// ausdrücklich „keine Zähler“ (statt mindestens eines Stands)
-  keineZaehler              Boolean         @default(false)
-  bemerkungen               String?
-  unterschriftVermieterSha  String?
-  unterschriftVermieterName String?
-  unterschriftMieterSha     String?
-  unterschriftMieterName    String?
-  abgeschlossenAm           DateTime?
+  keineZaehler                 Boolean         @default(false)
+  bemerkungen                  String?
+  unterschriftVermieterSha     String?
+  unterschriftVermieterName    String?
+  unterschriftMieterSha        String?
+  unterschriftMieterName       String?
+  abgeschlossenAm              DateTime?
   /// Nutzer-Id (ohne Fremdschlüssel, wie im AuditLog)
-  abgeschlossenVonId        String?
+  abgeschlossenVonId           String?
   /// das PDF des abgeschlossenen Protokolls; wird das Dokument gelöscht, lässt es sich neu erzeugen
-  dokumentId                String?
+  dokumentId                   String?
   /// Abschluss ohne gezeichnete Unterschriften: Unterschriften liegen auf Papier vor (Hinweis Pflicht, Datum, optional
   /// Verweis auf den Scan als Dokument am Mietverhältnis; ohne Fremdschlüssel, wie abgeschlossenVonId)
-  papierUnterschriftAm      DateTime?       @db.Date
-  papierUnterschriftHinweis String?
+  papierUnterschriftAm         DateTime?       @db.Date
+  papierUnterschriftHinweis    String?
   /// Dokument-Id des Scans
   papierUnterschriftDokumentId String?
-  version                   Int             @default(1)
-  erstelltAm                DateTime        @default(now())
-  geaendertAm               DateTime        @updatedAt
+  version                      Int             @default(1)
+  erstelltAm                   DateTime        @default(now())
+  geaendertAm                  DateTime        @updatedAt
 
   mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   fotos           ProtokollFoto[]
@@ -1492,7 +1513,9 @@ model Uebergabeprotokoll {
   @@index([dokumentId])
 }
 
-/** Foto zu einem Protokoll (raumIndex = Index in raeume, ohne = allgemein); Datei in der Ablage wie bei Dokument. */
+/**
+ * Foto zu einem Protokoll (raumIndex = Index in raeume, ohne = allgemein); Datei in der Ablage wie bei Dokument.
+ */
 model ProtokollFoto {
   id           String   @id @default(cuid())
   protokollId  String
@@ -1565,7 +1588,7 @@ model Eigentuemer {
   erstelltAm             DateTime @default(now())
   geaendertAm            DateTime @updatedAt
 
-  anteile Eigentumsanteil[]
+  anteile  Eigentumsanteil[]
   zugaenge EinladungEigentuemer[]
 
   @@index([name])
@@ -1629,23 +1652,23 @@ enum EnergieausweisArt {
 /// Angaben aus dem Energieausweis eines Gebäudes (Paket „Exposé“): am Wohnobjekt, bei einem Haus an der Einheit.
 /// Genau ein Ort (CHECK in der Migration).
 model Energieausweis {
-  id               String             @id @default(cuid())
-  wohnobjektId     String?            @unique
-  wohnungId        String?            @unique
+  id              String             @id @default(cuid())
+  wohnobjektId    String?            @unique
+  wohnungId       String?            @unique
   /// false = „Energieausweis liegt noch nicht vor“ (dann keine weiteren Angaben)
-  liegtVor         Boolean            @default(true)
-  art              EnergieausweisArt?
+  liegtVor        Boolean            @default(true)
+  art             EnergieausweisArt?
   /// Endenergiebedarf bzw. -verbrauch in kWh/(m²·a)
-  kennwert         Decimal?           @db.Decimal(7, 1)
-  energietraeger   String?
-  baujahr          Int?
+  kennwert        Decimal?           @db.Decimal(7, 1)
+  energietraeger  String?
+  baujahr         Int?
   /// A+, A, B … H (ältere Ausweise haben keine Klasse)
-  effizienzklasse  String?
-  gueltigBis       DateTime?          @db.Date
-  notiz            String?
-  version          Int                @default(1)
-  erstelltAm       DateTime           @default(now())
-  geaendertAm      DateTime           @updatedAt
+  effizienzklasse String?
+  gueltigBis      DateTime?          @db.Date
+  notiz           String?
+  version         Int                @default(1)
+  erstelltAm      DateTime           @default(now())
+  geaendertAm     DateTime           @updatedAt
 
   wohnobjekt Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
   wohnung    Wohnung?    @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
@@ -1655,30 +1678,30 @@ model Energieausweis {
 /// der Grundriss ein Dokument der Kategorie GRUNDRISS; Reihenfolge, Titelbild und Grundriss als Dokument-Ids ohne
 /// Fremdschlüssel (gelöschte Dokumente fallen beim Lesen weg).
 model Expose {
-  id               String    @id @default(cuid())
-  wohnungId        String    @unique
-  ueberschrift     String?
-  beschreibung     String?
-  ausstattungText  String?
-  lageText         String?
-  sonstiges        String?
+  id              String    @id @default(cuid())
+  wohnungId       String    @unique
+  ueberschrift    String?
+  beschreibung    String?
+  ausstattungText String?
+  lageText        String?
+  sonstiges       String?
   /// feste Merkmale (Schlüssel aus src/lib/expose.ts)
-  merkmale         String[]
-  freieMerkmale    String[]
-  kaltmieteCent    Int?
-  nebenkostenCent  Int?
-  kautionCent      Int?
-  freiAb           DateTime? @db.Date
-  kontaktName      String?
-  kontaktEmail     String?
-  kontaktTelefon   String?
-  rundgangUrl      String?
-  fotoReihenfolge  String[]
-  titelbildId      String?
-  grundrissId      String?
-  version          Int       @default(1)
-  erstelltAm       DateTime  @default(now())
-  geaendertAm      DateTime  @updatedAt
+  merkmale        String[]
+  freieMerkmale   String[]
+  kaltmieteCent   Int?
+  nebenkostenCent Int?
+  kautionCent     Int?
+  freiAb          DateTime? @db.Date
+  kontaktName     String?
+  kontaktEmail    String?
+  kontaktTelefon  String?
+  rundgangUrl     String?
+  fotoReihenfolge String[]
+  titelbildId     String?
+  grundrissId     String?
+  version         Int       @default(1)
+  erstelltAm      DateTime  @default(now())
+  geaendertAm     DateTime  @updatedAt
 
   wohnung Wohnung @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
 }
@@ -1701,23 +1724,23 @@ enum SzenarioNutzung {
 /// Rechenszenario des Kaufrechners an einem Wohnobjekt (Kandidat oder Bestand). Eingaben als geprüftes JSON
 /// (`src/lib/kaufrechner/eingaben.ts`, mit Versionsfeld und Vorgaben); Ergebnisse werden nie gespeichert.
 model Szenario {
-  id             String          @id @default(cuid())
-  wohnobjektId   String
-  name           String
-  nutzung        SzenarioNutzung @default(VERMIETUNG)
+  id            String          @id @default(cuid())
+  wohnobjektId  String
+  name          String
+  nutzung       SzenarioNutzung @default(VERMIETUNG)
   /// höchstens eines je Wohnobjekt (Teil-Eindeutigkeit in der Migration)
-  hauptszenario  Boolean         @default(false)
-  eingaben       Json
+  hauptszenario Boolean         @default(false)
+  eingaben      Json
   /// gesetzt, wenn das Szenario beim Kauf in den Bestand übernommen wurde
-  uebernommenAm  DateTime?
-  version        Int             @default(1)
-  erstelltAm     DateTime        @default(now())
-  geaendertAm    DateTime        @updatedAt
+  uebernommenAm DateTime?
+  version       Int             @default(1)
+  erstelltAm    DateTime        @default(now())
+  geaendertAm   DateTime        @updatedAt
 
   wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
 
-  @@index([wohnobjektId])
   @@unique([wohnobjektId], map: "Szenario_hauptszenario_key", where: raw("hauptszenario"))
+  @@index([wohnobjektId])
 }
 
 /// Art eines Vorschlags zum Übernehmen (Paket „kauf2“)
@@ -1922,7 +1945,6 @@ model UnterlagenHinweis {
   @@index([wohnobjektId])
 }
 
-
 // ---------------------------------------------------------------------------
 // Erinnerungen (Paket „erinnerungen“)
 // ---------------------------------------------------------------------------
@@ -1931,22 +1953,22 @@ model UnterlagenHinweis {
 /// genau einmal. Gespeichert wird nur der Bezug (Art und Id), nie ein Titel: Texte entstehen beim Anzeigen aus dem
 /// Verweis und nur, wenn er im Bereich der Person liegt. `erledigtAm`: Anlass weggefallen (zurückgezogen).
 model Erinnerung {
-  id            String    @id @default(cuid())
-  nutzerId      String
-  schluessel    String
+  id         String    @id @default(cuid())
+  nutzerId   String
+  schluessel String
   /// Folge desselben Anlasses (z. B. derselbe Rückstand mit wanderndem Beginn): solange ein Hinweis der Kette aktiv
   /// ist, entsteht kein neuer
-  kette         String?
-  anlass        String
-  bezugId       String?
+  kette      String?
+  anlass     String
+  bezugId    String?
   /// Stichtag des Anlasses (Fälligkeit, Frist, Ende)
-  datum         DateTime  @db.Date
+  datum      DateTime  @db.Date
   /// Zahlen ohne Personendaten (z. B. offener Betrag in Cent, Zahl der Hinweise der Woche)
-  daten         Json?
-  erzeugtAm     DateTime  @default(now())
-  gelesenAm     DateTime?
-  erledigtAm    DateTime?
-  gesendetAm    DateTime?
+  daten      Json?
+  erzeugtAm  DateTime  @default(now())
+  gelesenAm  DateTime?
+  erledigtAm DateTime?
+  gesendetAm DateTime?
 
   nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
 
@@ -1957,16 +1979,16 @@ model Erinnerung {
 /// Mitteilungen am Gerät (Web Push): Abonnement je Person und Gerät. Endpunkt und Schlüssel liegen verschlüsselt
 /// (secret-box, Zweck „push-abo“); eindeutig über den SHA-256 des Endpunkts.
 model PushAbo {
-  id            String    @id @default(cuid())
-  nutzerId      String
-  endpunktHash  String    @unique
-  abo           String
+  id           String    @id @default(cuid())
+  nutzerId     String
+  endpunktHash String    @unique
+  abo          String
   /// Host des Push-Dienstes (zur Anzeige, z. B. fcm.googleapis.com)
-  host          String
+  host         String
   /// Name aus dem Browser (gekürzt), z. B. „Chrome auf Android“
-  geraet        String
-  erstelltAm    DateTime  @default(now())
-  zuletztAm     DateTime?
+  geraet       String
+  erstelltAm   DateTime  @default(now())
+  zuletztAm    DateTime?
 
   nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
 
@@ -2084,32 +2106,32 @@ model Kontoimport {
 /// Buchungen (bei Hausgeld zusätzlich Einheit und Rücklagenanteil für den Steuer-Report). Offen zusätzlich Vorschlag,
 /// Gegenseite, Verwendungszweck und IBAN (Hash, Maske) – gelöscht bei Erledigung, spätestens nach 90 Tagen.
 model Kontoumsatz {
-  id               String            @id @default(cuid())
-  importId         String
-  nutzerId         String
+  id                String            @id @default(cuid())
+  importId          String
+  nutzerId          String
   /// HMAC über Konto, Datum, Betrag, Gegen-IBAN, Verwendungszweck und laufende Nummer gleicher Zeilen
-  fingerabdruck    String            @unique
-  datum            DateTime          @db.Date
+  fingerabdruck     String            @unique
+  datum             DateTime          @db.Date
   /// positiv = Eingang, negativ = Ausgang
-  betragCent       Int
-  status           KontoumsatzStatus
+  betragCent        Int
+  status            KontoumsatzStatus
   /// beim Einlesen ohne Rückfrage gebucht (sicherer Treffer)
-  automatisch      Boolean           @default(false)
+  automatisch       Boolean           @default(false)
   /// angelegte bzw. verknüpfte Buchungen (ohne Fremdschlüssel)
-  buchungIds       String[]
+  buchungIds        String[]
   /// Vorschlag (Art, Ziel-Ids, Zahlen, Codes der Begründung); bei Erledigung auf Art und Ziel gekürzt
-  vorschlag        Json?
-  gegenseite       String?
-  verwendungszweck String?
-  ibanHash         String?
-  ibanMaske        String?
-  gegenseiteHash   String?
+  vorschlag         Json?
+  gegenseite        String?
+  verwendungszweck  String?
+  ibanHash          String?
+  ibanMaske         String?
+  gegenseiteHash    String?
   /// Hausgeld laut Kontoauszug: Einheit und Rücklagenanteil (vorläufige Zuführung im Steuer-Report)
-  wohnungId        String?
-  ruecklageCent    Int?
-  erledigtAm       DateTime?
+  wohnungId         String?
+  ruecklageCent     Int?
+  erledigtAm        DateTime?
   inhaltGeloeschtAm DateTime?
-  erstelltAm       DateTime          @default(now())
+  erstelltAm        DateTime          @default(now())
 
   import Kontoimport @relation(fields: [importId], references: [id], onDelete: Cascade)
 
@@ -2172,4 +2194,115 @@ model KontoProfil {
   geaendertAm DateTime @updatedAt
 
   @@unique([nutzerId, signatur])
+}
+
+// ---------------------------------------------------------------------------
+// Kaution und Mahnwesen (Paket „kaution“). Rechenregeln in src/lib/kaution/ und src/lib/mahnwesen/; Stand der
+// Kaution und „erledigt durch Zahlung“ werden gerechnet, nie gespeichert.
+// ---------------------------------------------------------------------------
+
+enum KautionAnlage {
+  /// Sparbuch oder Kautionskonto (Geld bei einem Kreditinstitut)
+  KAUTIONSKONTO
+  BUERGSCHAFT
+  /// bar oder sonstige Anlage
+  SONSTIGE
+}
+
+enum KautionsbewegungArt {
+  EINZAHLUNG
+  ZINSEN
+  EINBEHALT
+  RUECKZAHLUNG
+}
+
+enum EinbehaltGrund {
+  MIETE
+  NEBENKOSTEN
+  SCHADEN
+  /// vorläufiger Einbehalt für die noch ausstehende Nebenkostenabrechnung
+  NK_AUSSTEHEND
+  SONSTIGES
+}
+
+enum MahnArt {
+  ERINNERUNG
+  MAHNUNG
+}
+
+enum VersandWeg {
+  POST
+  EMAIL
+  PERSOENLICH
+}
+
+/// Angaben zur Kaution eines Mietverhältnisses (höchstens eine). Der vereinbarte Betrag bleibt
+/// `Mietverhaeltnis.kautionCent`. Bank und Konto (Bezeichnung oder Nummer) stehen wie die Bankverbindung der Eigentümer
+/// im Klartext, nie im AuditLog und nicht in der Suche. `abgerechnetAm`: Tag der Kautionsabrechnung (Schreiben).
+model Kaution {
+  id                   String        @id @default(cuid())
+  mietverhaeltnisId    String        @unique
+  anlage               KautionAnlage @default(KAUTIONSKONTO)
+  bank                 String?
+  konto                String?
+  notiz                String?
+  abgerechnetAm        DateTime?     @db.Date
+  /// das zuletzt erzeugte Schreiben „Abrechnung der Mietkaution“
+  abrechnungDokumentId String?
+  version              Int           @default(1)
+  erstelltAm           DateTime      @default(now())
+  geaendertAm          DateTime      @updatedAt
+
+  mietverhaeltnis    Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+  abrechnungDokument Dokument?       @relation(fields: [abrechnungDokumentId], references: [id], onDelete: SetNull)
+
+  @@index([abrechnungDokumentId])
+}
+
+/// Bewegung der Kaution: Einzahlung des Mieters, Zinsgutschrift, Einbehalt (mit Grund), Rückzahlung. Betrag > 0 (CHECK),
+/// Grund nur und immer beim Einbehalt (CHECK). Keine Buchung im Steuer-Report und kein Teil des Mietkontos; ein Einbehalt
+/// für Miete, Nebenkosten oder Schäden kann eine Buchung am Mietverhältnis erzeugen (`buchungId`).
+model Kautionsbewegung {
+  id                String              @id @default(cuid())
+  mietverhaeltnisId String
+  datum             DateTime            @db.Date
+  art               KautionsbewegungArt
+  betragCent        Int
+  grund             EinbehaltGrund?
+  text              String?
+  buchungId         String?
+  version           Int                 @default(1)
+  erstelltAm        DateTime            @default(now())
+  geaendertAm       DateTime            @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  buchung         Buchung?        @relation(fields: [buchungId], references: [id], onDelete: SetNull)
+
+  @@index([mietverhaeltnisId, datum])
+  @@index([buchungId])
+}
+
+/// Zahlungserinnerung oder Mahnung (Verlauf am Mietkonto). `posten`: offene Forderungen zum Zeitpunkt
+/// [{ schluessel, offenCent, faelligAm }] (Zahlen ohne Titel); Rückstand > 0 (CHECK). Nichts wird versendet; „versendet“
+/// vermerkt ein Mensch mit Datum und Weg.
+model Mahnschreiben {
+  id                String      @id @default(cuid())
+  mietverhaeltnisId String
+  art               MahnArt
+  datum             DateTime    @db.Date
+  fristBis          DateTime    @db.Date
+  rueckstandCent    Int
+  posten            Json        @default("[]")
+  dokumentId        String?
+  versendetAm       DateTime?   @db.Date
+  versandWeg        VersandWeg?
+  version           Int         @default(1)
+  erstelltAm        DateTime    @default(now())
+  geaendertAm       DateTime    @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  dokument        Dokument?       @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+
+  @@index([mietverhaeltnisId, datum])
+  @@index([dokumentId])
 }

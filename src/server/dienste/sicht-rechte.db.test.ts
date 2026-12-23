@@ -101,6 +101,10 @@ import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
 import * as zaehler from "./zaehler";
 import * as zaehlerstaende from "./zaehlerstaende";
+import * as kaution from "./kaution";
+import * as kautionAbrechnung from "./kaution-abrechnung";
+import * as mahnwesen from "./mahnwesen";
+import * as zaehlerstandFoto from "./zaehlerstand-foto";
 import * as zugang from "./zugang";
 import * as kontoabgleich from "./kontoabgleich";
 import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
@@ -414,6 +418,24 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeZaehlerstandAn", (a) => zaehlerstaende.legeZaehlerstandAn(a, f.za.id, { datum: "2024-02-01", stand: "2" })],
     ["aendereZaehlerstand", (a) => zaehlerstaende.aendereZaehlerstand(a, f.zs.id, 1, { datum: "2024-01-01", stand: "2" })],
     ["loescheZaehlerstand", (a) => zaehlerstaende.loescheZaehlerstand(a, f.zs.id)],
+    // Paket „kaution“
+    ["holeKaution", (a) => kaution.holeKaution(a, f.mv2.id)],
+    ["holeKautionsbewegung", (a) => kaution.holeKautionsbewegung(a, f.kautionsbewegung.id)],
+    ["listeKautionsbewegungen", (a) => kaution.listeKautionsbewegungen(a, f.mv2.id)],
+    ["setzeKautionsangaben", (a) => kaution.setzeKautionsangaben(a, f.mv2.id, "1", { anlage: "KAUTIONSKONTO" })],
+    ["legeKautionsbewegungAn", (a) => kaution.legeKautionsbewegungAn(a, f.mv2.id, { art: "EINZAHLUNG", datum: "2024-01-02", betrag: "1" })],
+    ["erfasseKautionszahlung", (a) => kaution.erfasseKautionszahlung(a, { mietverhaeltnisId: f.mv2.id, datum: new Date("2024-01-03"), betragCent: 1, richtung: "EINGANG" })],
+    ["aendereKautionsbewegung", (a) => kaution.aendereKautionsbewegung(a, f.kautionsbewegung.id, 1, { datum: "2024-01-01", betrag: "2" })],
+    ["loescheKautionsbewegung", (a) => kaution.loescheKautionsbewegung(a, f.kautionsbewegung.id)],
+    ["vorschlaegeKautionsabrechnung", (a) => kautionAbrechnung.vorschlaegeKautionsabrechnung(a, f.mv2.id)],
+    ["rechneKautionAb", (a) => kautionAbrechnung.rechneKautionAb(a, f.mv2.id, {})],
+    ["listeMahnschreiben", (a) => mahnwesen.listeMahnschreiben(a, f.mv2.id)],
+    ["holeMahnschreiben", (a) => mahnwesen.holeMahnschreiben(a, f.mahnschreiben.id)],
+    ["holeMahnStand", (a) => mahnwesen.holeMahnStand(a, f.mv2.id)],
+    ["erstelleMahnschreiben", (a) => mahnwesen.erstelleMahnschreiben(a, f.mv2.id, { art: "ERINNERUNG" })],
+    ["vermerkeVersand", (a) => mahnwesen.vermerkeVersand(a, f.mahnschreiben.id, 1, { versendetAm: "2024-02-11", versandWeg: "POST" })],
+    ["legeZaehlerstandMitFotoAn", (a) => zaehlerstandFoto.legeZaehlerstandMitFotoAn(a, f.za.id, { datum: "2024-02-02", stand: "2" }, { name: "f.png", inhalt: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) })],
+    ["aendereZaehlerstandMitFoto", (a) => zaehlerstandFoto.aendereZaehlerstandMitFoto(a, f.zs.id, 1, { datum: "2024-01-01", stand: "2" }, null)],
     ["listeUebergabeprotokolle", (a) => uebergabeprotokolle.listeUebergabeprotokolle(a, f.mv2.id)],
     ["holeUebergabeprotokoll", (a) => uebergabeprotokolle.holeUebergabeprotokoll(a, f.up.id)],
     ["ladeUebergabeAnsicht", (a) => uebergabeAnsicht.ladeUebergabeAnsicht(a, f.up.id)],
@@ -534,6 +556,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["nebenkostenFristen", (a) => nebenkostenFristen.nebenkostenFristen(a, new Date("2025-06-01"))],
     ["listeHauskosten", (a) => hauskosten.listeHauskosten(a)],
     ["listeHauskosten (fremdes Objekt: leer)", (a) => hauskosten.listeHauskosten(a, { wohnobjektId: b.fremd.o2.id })],
+    ["listeKautionen", (a) => kaution.listeKautionen(a, {})],
     ["mietkontenKurz (fremde Ids: leer)", (a) => mietkonto.mietkontenKurz(a, [b.fremd.mv2.id, b.eigen.mv1.id]).then((m) => [...m])],
     ["holeMietkontoEinstellungen", (a) => mietkonto.holeMietkontoEinstellungen(a)],
     ["listeSelbstnutzungen (fremde Einheit: leer)", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.fremd.w3b.id })],
@@ -723,11 +746,20 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "nebenkosten-gemeinsam.ts": "Hilfen innerhalb der Nebenkosten-Dienste (Version, Ergebnis, Plan), die vorher den Bereich prüfen",
   "nebenkosten-kontext.ts": "Ladehilfen der Nebenkosten-Dienste nach der Bereichsprüfung",
   "nebenkosten-plan.ts": "Rechenhilfen der Nebenkosten-Dienste nach der Bereichsprüfung",
+  "schreiben-ablage.ts": "Paket „kaution“: Ablage eines Schreibens und Briefdaten, nur aus geprüften Diensten (Ort vorher über verlangeOrt)",
   "rechtliches.ts": "öffentliche Rechtsseiten: nur Betreiber-Angaben, ohne Ort",
 };
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind oder nichts Ortsbezogenes liefern. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "kaution.ts:ladeKautionsDaten": "Ladehilfe (ohne Akteur) der geprüften Kautions-Dienste",
+  "kaution.ts:rechneKaution": "reine Umformung bereits geladener (geprüfter) Daten",
+  "kaution.ts:legeBewegungAnInTx": "Transaktionshilfe (bereits geprüft)",
+  "zaehlerstaende.ts:leseFotoVerweis": "reine Eingabeprüfung",
+  "zaehlerstaende.ts:pruefeFoto": "Transaktionshilfe (prüft, dass das Foto am Ort des Zählers liegt)",
+  "zaehlerstaende.ts:legeZaehlerstandAnInTx": "Transaktionshilfe (bereits geprüft)",
+  "zaehlerstaende.ts:aendereZaehlerstandInTx": "Transaktionshilfe von aendereZaehlerstand (oben mit fremden Daten aufgerufen)",
+  "beleg-buchung.ts:mitAbgelegterDatei": "Ablagehilfe der geprüften Dienste mit Datei",
   "belege.ts:exportUmfang": "reine Rechnung über eine bereits geladene (geprüfte) Mappe",
   "belegung.ts:pruefeBelegung": "Transaktionshilfe nach der Bereichsprüfung (Mietverhältnisse, Selbstnutzungen)",
   "mietstufen.ts:fuehreMieteNach": "Transaktionshilfe nach der Bereichsprüfung (Stufen, Mietverhältnis)",
