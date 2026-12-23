@@ -138,6 +138,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Fristen und Zeiträume mit Teil-Mietzeit testen:** Jede Frist- und Zeitraumregel hat einen Test für ein Mietverhältnis, das mitten im Zeitraum beginnt oder endet.
 - **Empfänger-Anschrift aus einer Stelle:** Alle Schreiben an Mieter nehmen die Anschrift aus `empfaengerAnschrift` (`src/lib/schreiben/empfaenger.ts`); nach Mietende gilt die Anschrift nach Auszug, fehlt sie, gibt es einen sichtbaren Hinweis.
 - **Zeitform in Mustertexten zentral:** Mustertexte beschreiben Ereignisse (geschehen, heute, geplant) über eine gemeinsame Funktion nach dem Datum des Schreibens, nie fest in der Vergangenheit.
+- **Neue Seite braucht einen Menüpunkt:** Jede Seite unter `src/app/(app)` gehört in `src/components/rahmen/navigation.ts` zu genau einem Menüpunkt (als Reiter oder Unterseite); der Test `navigation.test.ts` prüft das.
+- **Reiter-Ids nie umbenennen:** Werden Reiter zusammengefasst, bleibt die alte Id als Eintrag mit Sprungmarke in einer Tabelle wie `FRUEHERE_REITER` (`src/lib/einheit-reiter.ts`) – eine Weiterleitung, keine Kette.
+- **Ausblenden über eine Hülle:** `cn` führt Klassen nicht zusammen; `hidden` nie an eine Komponente mit eigener `display`-Klasse hängen, sondern an ein umschließendes Element.
 
 ## Sparsam mit Kontext arbeiten
 
