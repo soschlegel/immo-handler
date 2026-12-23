@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (umbruch)
+## 0.2.59 – 23.12.2026
 
 - **Seitenumbruch in PDFs:** Grußformel und Unterschrift bleiben in allen Schreiben (Zahlungserinnerung, Mahnung, Abrechnung der Mietkaution, Anschreiben der Nebenkostenabrechnung) mit dem letzten Absatz davor auf einer Seite, im Mietvertrag Überschrift „Unterschriften“, Ort/Datum und alle Unterschriftsfelder (neuer Baustein `zusammenhalten` im PDF-Satz).
 
