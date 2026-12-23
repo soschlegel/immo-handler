@@ -7,6 +7,7 @@ import type { AnlassDefinition } from "../typen";
 import { nebenkostenfristAnlass } from "./nebenkostenfrist";
 import { rueckstaendeAnlass } from "./rueckstaende";
 import { kautionAnlass, mahnfristAnlass } from "./kaution";
+import { unterschriftAnlass } from "./unterschrift";
 import { aufgabenAnlass, befristungAnlass, energieausweisAnlass, vertraegeAnlass, zinsbindungAnlass } from "./vorgaenge";
 
 export const ANLASS_REGISTRY: readonly { schalter: Exclude<AnlassSchalter, "woche">; definition: AnlassDefinition }[] = [
@@ -19,4 +20,5 @@ export const ANLASS_REGISTRY: readonly { schalter: Exclude<AnlassSchalter, "woch
   { schalter: "nebenkosten", definition: nebenkostenfristAnlass },
   { schalter: "kaution", definition: kautionAnlass },
   { schalter: "mahnfristen", definition: mahnfristAnlass },
+  { schalter: "mietvertrag", definition: unterschriftAnlass },
 ];

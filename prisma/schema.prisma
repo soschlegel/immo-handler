@@ -450,6 +450,8 @@ model Mietverhaeltnis {
   kaution            Kaution?
   kautionsbewegungen Kautionsbewegung[]
   mahnschreiben      Mahnschreiben[]
+  /// Paket „vertrag“: unterschriebene Exemplare, Nachträge und Anlagen
+  vertragsunterschriften Vertragsunterschrift[]
 
   @@index([wohnungId, beginn])
   @@index([ende])
@@ -955,6 +957,8 @@ model Dokument {
   zaehlerstaende        Zaehlerstand[]
   kautionen             Kaution[]
   mahnschreiben         Mahnschreiben[]
+  /// Paket „vertrag“: als unterschriebenes Exemplar, Nachtrag oder Anlage eines Mietvertrags verknüpft
+  vertragsunterschrift  Vertragsunterschrift?
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -1627,15 +1631,59 @@ model Mietvertragsentwurf {
   /// das erzeugte PDF; wird das Dokument gelöscht, bleibt der Entwurf ohne Verweis
   dokumentId        String?
   erzeugtAm         DateTime?
+  /// Paket „vertrag“: Erinnerung „noch nicht unterschrieben“ abgeschaltet (wird nicht unterschrieben / anderer Vertrag gilt)
+  unterschriftErinnerungAus Boolean     @default(false)
   version           Int               @default(1)
   erstelltAm        DateTime          @default(now())
   geaendertAm       DateTime          @updatedAt
 
   mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   dokument        Dokument?       @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+  /// Paket „vertrag“
+  unterschriften  Vertragsunterschrift[]
 
   @@index([mietverhaeltnisId])
   @@index([dokumentId])
+}
+
+/// Art eines unterschriebenen Dokuments zum Mietvertrag (Paket „vertrag“).
+enum VertragsdokumentArt {
+  /// das unterschriebene Exemplar des Vertrags selbst
+  VERTRAG
+  NACHTRAG
+  ANLAGE
+  SONSTIGES
+}
+
+/// Unterschriebenes Dokument zu einem Mietvertrag (Paket „vertrag“): das Exemplar des von der App erzeugten Vertrags
+/// (`mietvertragsentwurfId` gesetzt) bzw. eines extern erstellten Vertrags (`mietvertragsentwurfId` leer), dazu
+/// Nachträge und Anlagen. Zustand „unterschrieben“ wird gerechnet (src/lib/mietvertrag/unterschrift.ts), nie gespeichert.
+/// Je Vertrag höchstens ein Exemplar der Art VERTRAG (Teil-Indizes und CHECK in der Migration).
+model Vertragsunterschrift {
+  id                      String              @id @default(cuid())
+  mietverhaeltnisId       String
+  mietvertragsentwurfId   String?
+  art                     VertragsdokumentArt
+  /// Pflicht bei Nachtrag, Anlage und Sonstigem; beim Vertrag leer
+  bezeichnung             String?
+  /// das unterschriebene Dokument (am Mietverhältnis oder an der Einheit); gelöscht → leer, der Zustand fällt sichtbar zurück
+  dokumentId              String?             @unique
+  unterschriebenAm        DateTime            @db.Date
+  vermieterUnterschrieben Boolean
+  mieterUnterschrieben    Boolean
+  /// nur Nachtrag, Anlage, Sonstiges
+  gueltigAb               DateTime?           @db.Date
+  notiz                   String?
+  version                 Int                 @default(1)
+  erstelltAm              DateTime            @default(now())
+  geaendertAm             DateTime            @updatedAt
+
+  mietverhaeltnis     Mietverhaeltnis      @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  mietvertragsentwurf Mietvertragsentwurf? @relation(fields: [mietvertragsentwurfId], references: [id], onDelete: Restrict)
+  dokument            Dokument?            @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+
+  @@index([mietverhaeltnisId])
+  @@index([mietvertragsentwurfId])
 }
 
 /// Art des Energieausweises (Paket „Exposé“): Bedarfs- (§ 81 GEG) oder Verbrauchsausweis (§ 82 GEG).

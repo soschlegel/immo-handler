@@ -61,6 +61,8 @@ import { mietkontenKurz } from "@/server/dienste/mietkonto";
 import { erfasseMietzahlungAussen } from "./mietkonto";
 import { jsonAntwort } from "./json-antwort";
 import { leseJsonRumpf } from "./json-rumpf";
+import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
+import { mietvertragAus } from "./vertragsdokumente";
 
 /**
  * Wirksame Eigentümer mit Anteil (Paket „eigentuemer“) für get_wohnobjekt und get_wohnung; `herkunft`: eigene der
@@ -181,7 +183,8 @@ export const mietverhaeltnisse: Art = {
     const konten = await mietkontenKurz(a, seite.eintraege.map((m) => m.id));
     return { ...seite, eintraege: seite.eintraege.map((m) => mietverhaeltnisAus(m, undefined, konten.get(m.id) ?? null)) };
   },
-  hole: (a, id) => mvMitKonto(a, id),
+  // Paket „vertrag“: Zustand der Mietverträge, unterschriebene Exemplare, Nachträge, geltender Vertrag
+  hole: async (a, id) => ({ ...(await mvMitKonto(a, id)), mietvertrag: mietvertragAus(await ladeVertragsakte(a, id)) }),
   hinweisSchreiben:
     "kaltmieteCent und nebenkostenVorauszahlungCent ändern die heute gültige Mietstufe (Korrektur); eine Mieterhöhung ab einem Datum ist create_mietstufe. Zahlungen: erfasse_mietzahlung. Ein altes Mietverhältnis nachtragen: kontoAb (z. B. der Erste des laufenden Monats) und optional kontoAnfangssaldoCent setzen, sonst zählen alle Monate seit Beginn als offen.",
   unterpfade: {

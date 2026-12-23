@@ -47,6 +47,36 @@ export const Mietvertrag: HilfeAbschnitt = {
         mehr ändern; <strong>Als neuen Entwurf kopieren</strong> übernimmt die Angaben in einen neuen Entwurf. Für
         Mieter sichtbar ist das PDF erst, wenn Sie das Dokument freigeben.
       </p>
+      <p id="mietvertrag-unterschrieben">
+        <strong>Unterschriebenes Exemplar</strong> (ab Bearbeiter): Am erzeugten Vertrag – auf seiner Seite und in der
+        Liste am Mietverhältnis – hängt <strong>Unterschriebenes Exemplar anhängen</strong> den Scan an: Datei hochladen,
+        am Handy fotografieren (je Dokument eine Datei; mehrere Seiten am besten als ein PDF aus einer Scan-App) oder ein
+        schon abgelegtes Dokument des Mietverhältnisses bzw. der Einheit wählen (Kategorie Mietvertrag zuerst). Dazu
+        gehören das Datum der Unterschrift (nicht in der Zukunft), wer unterschrieben hat (Vermieter, Mieter – beide
+        sind vorbelegt) und optional eine Notiz wie „Original liegt im Ordner“. Mit beiden Seiten heißt der Vertrag
+        <strong> unterschrieben</strong>, mit einer Seite <strong>teilweise unterschrieben</strong>. Das erzeugte PDF
+        bleibt als <strong>Fassung ohne Unterschrift</strong> erhalten. Ändern und Lösen der Verknüpfung sind jederzeit
+        möglich; das Dokument selbst bleibt. Wird das verknüpfte Dokument gelöscht, gilt der Vertrag sichtbar wieder als
+        „erzeugt“. Wer einen schon unterschriebenen Vertrag kopiert und neu erzeugt, bekommt vorher eine ausdrückliche
+        Rückfrage: Der neue Vertrag ersetzt den alten nicht von selbst.
+      </p>
+      <p>
+        <strong>Nachträge und Anlagen</strong> hängen Sie genauso an, mit Art, Bezeichnung, Datum, Unterzeichnern und
+        optional „gilt ab“. Die App erzeugt Nachträge nicht selbst und ändert durch sie nichts am Mietverhältnis – eine
+        Mieterhöhung tragen Sie als Mietstufe ein. <strong>Ältere Verträge</strong>, die außerhalb der App erstellt
+        wurden, kennzeichnen Sie am Mietverhältnis mit <strong>Unterschriebenen Vertrag kennzeichnen</strong> als
+        geltenden Vertrag. Dort steht immer, welcher Vertrag gilt: das zuletzt von beiden Seiten unterschriebene Exemplar.
+      </p>
+      <p>
+        <strong>Erinnerung:</strong> Fehlt 14 Tage nach dem Erzeugen das vollständig unterschriebene Exemplar, erscheint
+        der Vertrag unter <strong>Was steht an</strong> und auf <strong>Einrichten</strong> – nicht für beendete
+        Mietverhältnisse. Liegt am Mietverhältnis schon ein später abgelegtes Dokument „Mietvertrag“, lautet der Hinweis
+        milder „Unterschriebenes Exemplar verknüpfen?“ und das Dokument ist im Dialog vorgewählt. Am Vertrag lässt sich
+        die Erinnerung abschalten („wird nicht unterschrieben / anderer Vertrag gilt“). <strong>Für Mieter
+        freigeben</strong> lassen sich Exemplar, Nachträge und Anlagen mit demselben Schalter wie andere Dokumente, nur
+        in der Web-Oberfläche und nie von selbst; im Mieterbereich erscheinen sie als „Mietvertrag (unterschrieben)“ bzw.
+        mit Art und Datum.
+      </p>
       <p className="text-gedaempft">
         Vermieter und Bankverbindung kommen aus den <strong>Eigentümern</strong> der Einheit (mehrere gemeinsam als
         Vermieter, Konto wählbar), ohne Eigentümer aus den Angaben des Betreibers unter{" "}

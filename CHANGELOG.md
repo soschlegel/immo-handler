@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (vertrag)
+
+### Neu
+
+- **Unterschriebenes Exemplar am erzeugten Mietvertrag** (Entscheidung des Eigentümers „Ja, mit Zustand Unterschrieben“): Auf der Vertragsseite und in der Liste am Mietverhältnis „Unterschriebenes Exemplar anhängen“ – Datei hochladen bzw. am Handy fotografieren (eine Datei je Dokument) oder ein abgelegtes Dokument des Mietverhältnisses bzw. der Einheit wählen (Kategorie Mietvertrag zuerst; das erzeugte PDF und schon verknüpfte Dokumente nicht). Datum der Unterschrift (Pflicht, nicht in der Zukunft; bewusst keine Untergrenze, nur ein Hinweis, wenn es vor dem Erzeugen liegt), Unterzeichner (Vermieter, Mieter, beide vorbelegt, mindestens eine Seite), Notiz. Zustand gerechnet, nie gespeichert (`src/lib/mietvertrag/unterschrift.ts`): „unterschrieben“ (beide Seiten mit Dokument), „teilweise unterschrieben“ (eine Seite), sonst „erzeugt“; wird das Dokument gelöscht, fällt der Vertrag sichtbar zurück. Das erzeugte PDF heißt „Fassung ohne Unterschrift“. Ändern, Lösen (Dokument bleibt). Kopieren eines unterschriebenen Vertrags warnt; Erzeugen eines neuen Vertrags an einem Mietverhältnis mit unterschriebenem Vertrag verlangt eine ausdrückliche Bestätigung (auch im Dienst).
+- **Nachträge und Anlagen** je Vertrag (Art, Bezeichnung, Datum, Unterzeichner, „gilt ab“), nach Datum; Hinweis „Miete geändert? Mietstufe anpassen“ – der Nachtrag ändert nichts von selbst.
+- **Extern erstellte Verträge:** Ein Dokument am Mietverhältnis bzw. an der Einheit lässt sich als geltenden, unterschriebenen Vertrag kennzeichnen (dieselbe Datenstruktur, ohne erzeugten Vertrag, je Mietverhältnis einer); am Mietverhältnis steht „Geltender Vertrag: unterschrieben am … von …“.
+- **Erinnerung „Mietvertrag noch nicht unterschrieben“** unter „Was steht an“ (neuer Schalter in den Einstellungen, Push über den vorhandenen Weg mit neutralem Text) und auf „Einrichten“ (empfohlen): 14 Tage nach dem Erzeugen, solange nicht vollständig unterschrieben; nicht für beendete Mietverhältnisse, nicht abgeschaltet („wird nicht unterschrieben / anderer Vertrag gilt“), nicht bei gekennzeichnetem externem Vertrag. Liegt ein später abgelegtes Dokument „Mietvertrag“ am Mietverhältnis, kommt der mildere Hinweis „Unterschriebenes Exemplar verknüpfen?“ mit diesem Dokument als Vorschlag.
+- **Für Mieter freigeben** über denselben Schalter wie am Dokument, nur in der Web-Oberfläche, nie von selbst; im Mieterbereich als „Mietvertrag (unterschrieben)“ bzw. mit Art und Datum, das erzeugte PDF als „Fassung ohne Unterschrift“.
+- REST `/api/v1/vertragsdokumente` und MCP `liste_vertragsdokumente`, `get_vertragsdokument`, `create_vertragsdokument`, `update_vertragsdokument` (nur Verknüpfen schon hochgeladener Dokumente, keine Freigabe); `get_mietverhaeltnis` liefert `mietvertrag` (Zustand je Vertrag, geltender Vertrag, Erinnerung).
+- Migration `vertrag` (rein ergänzend): Enum `VertragsdokumentArt`, Tabelle `Vertragsunterschrift` (Teil-Indizes: ein Exemplar je Vertrag bzw. ein externer Vertrag je Mietverhältnis; CHECK mindestens eine Seite, Bezeichnung außer beim Vertrag), Spalte `Mietvertragsentwurf.unterschriftErinnerungAus`.
+
 ## 0.2.65 – 23.12.2026
 
 ### Neu

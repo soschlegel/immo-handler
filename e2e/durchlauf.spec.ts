@@ -2020,3 +2020,100 @@ test("Navigation: zehn Menüpunkte, Reiter, frühere Reiter-Adressen der Einheit
   const [f, l] = [await feldMieter.boundingBox(), await leiste.boundingBox()];
   expect(f && l && f.y + f.height <= l.y).toBe(true);
 });
+
+// Paket „vertrag“: Vertrag erzeugen, unterschriebenes Exemplar anhängen (Datei) → „unterschrieben“; Nachtrag anhängen;
+// für Mieter freigeben (derselbe Schalter wie am Dokument); der Mieter sieht beides unter „Dokumente“.
+test("Mietvertrag: erzeugen, unterschriebenes Exemplar anhängen, Nachtrag, für Mieter freigeben; Mieter sieht es", async ({ page, browser, baseURL }) => {
+  await alsAdmin(page);
+  await page.goto(mietverhaeltnisPfad);
+  const abschnitt = page.locator("section", { has: page.locator("#mietvertrag-titel") });
+  await abschnitt.getByRole("button", { name: "Mietvertrag erstellen" }).first().click();
+  await page.getByRole("dialog", { name: "Mietvertrag erstellen" }).getByRole("button", { name: "Entwurf anlegen" }).click();
+  await expect(page).toHaveURL(/\/mietvertraege\/[^/]+$/);
+  const vertragPfad = new URL(page.url()).pathname;
+  await page.waitForLoadState("networkidle");
+
+  // Pflichtangaben, die der Bestand nicht vorbelegt
+  await page.getByRole("button", { name: "Vertrag erzeugen" }).click();
+  await fuelleMietvertrag(page);
+  await page.getByRole("button", { name: "Vertrag erzeugen" }).click();
+  await page.getByRole("dialog", { name: "Vertrag erzeugen?" }).getByRole("button", { name: "Vertrag erzeugen" }).click();
+  await expect(page.getByText("Vertrag erzeugt")).toBeVisible();
+  await expect(page.getByRole("link", { name: "PDF öffnen (Fassung ohne Unterschrift)" })).toBeVisible();
+
+  // Unterschriebenes Exemplar als Datei
+  const karte = page.getByTestId("exemplar-karte");
+  await karte.getByRole("button", { name: "Unterschriebenes Exemplar anhängen" }).click();
+  const anhaengen = page.getByRole("dialog", { name: "Unterschriebenes Exemplar anhängen" });
+  await expect(anhaengen.getByRole("checkbox", { name: /^Vermieter hat unterschrieben/ })).toBeChecked();
+  await expect(anhaengen.getByRole("checkbox", { name: /^Mieter hat unterschrieben/ })).toBeChecked();
+  await feld(anhaengen, "Datei oder Foto").setInputFiles({ name: "vertrag-unterschrieben.png", mimeType: "image/png", buffer: PNG });
+  await feld(anhaengen, "Notiz").fill("Original im Ordner Mietverträge");
+  await anhaengen.getByRole("button", { name: "Anhängen", exact: true }).click();
+  await expect(anhaengen).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 }).getByText("unterschrieben", { exact: true })).toBeVisible();
+  await expect(karte.getByText(/^Unterschrieben am \d\d\.\d\d\.\d{4} von Vermieter/)).toBeVisible();
+
+  // Nachtrag
+  await karte.getByRole("button", { name: "Nachtrag oder Anlage anhängen" }).click();
+  const nachtrag = page.getByRole("dialog", { name: "Nachtrag oder Anlage anhängen" });
+  await feld(nachtrag, "Bezeichnung").fill(`Mieterhöhung ${lauf}`);
+  await feld(nachtrag, "Datei oder Foto").setInputFiles({ name: "nachtrag.png", mimeType: "image/png", buffer: PNG });
+  await nachtrag.getByRole("button", { name: "Anhängen", exact: true }).click();
+  await expect(nachtrag).toBeHidden();
+  const zeile = karte.getByTestId("vertragsdokument").filter({ hasText: `Mieterhöhung ${lauf}` });
+  await expect(zeile).toBeVisible();
+  await expect(zeile.getByRole("link", { name: "Mietstufe am Mietverhältnis anpassen" })).toBeVisible();
+
+  // Für Mieter freigeben: Exemplar und Nachtrag
+  for (const bereich of [karte.locator("div").filter({ has: page.getByText(/^Unterschrieben am/) }).first(), zeile]) {
+    await bereich.getByRole("button", { name: "Für Mieter freigeben" }).first().click();
+    const freigabe = page.getByRole("dialog", { name: "Für Mieter freigeben" });
+    await freigabe.getByRole("checkbox", { name: /Für Mieter freigeben/ }).check();
+    await freigabe.getByRole("button", { name: "Speichern" }).click();
+    await expect(freigabe).toBeHidden();
+  }
+  await expect(karte.getByText("für Mieter", { exact: true })).toHaveCount(2);
+
+  // Liste am Mietverhältnis: Zustand und geltender Vertrag
+  await page.goto(mietverhaeltnisPfad);
+  const liste = page.locator("section", { has: page.locator("#mietvertrag-titel") });
+  await expect(liste.locator(`a[href="${vertragPfad}"]`)).toBeVisible();
+  await expect(liste.getByText("unterschrieben", { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId("geltender-vertrag").getByText(/unterschrieben am \d\d\.\d\d\.\d{4}/)).toBeVisible();
+
+  // Mieter sieht beides
+  const ctx = await browser.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin" });
+  const meldungen: string[] = [];
+  await beobachte(ctx, meldungen);
+  const mieter = await ctx.newPage();
+  try {
+    await mieter.goto("/anmelden");
+    await feld(mieter, "E-Mail-Adresse").fill(mieterEmail);
+    await feld(mieter, "Passwort").fill(mieterPasswort);
+    await mieter.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect(mieter).toHaveURL(/\/mein\/[^/]+$/);
+    await mieter.goto(`${new URL(mieter.url()).pathname}?reiter=dokumente`);
+    const tab = mieter.getByRole("tabpanel");
+    await expect(tab.getByText(/Mietvertrag \(unterschrieben\) · unterschrieben am/)).toBeVisible();
+    await expect(tab.getByText(/Nachtrag zum Mietvertrag · unterschrieben am/)).toBeVisible();
+    expect(meldungen, "CSP-Verstöße oder Konsolenfehler (Mieter)").toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});
+
+/** Füllt die Pflichtangaben des Mietvertrags, die aus dem Bestand nicht vorbelegt sind (Paket „vertrag“). */
+async function fuelleMietvertrag(page: Page) {
+  // Felder tragen die Id „<useId>-<pfad>“; nur leere füllen
+  const leer = async (pfad: string, wert: string) => {
+    const f = page.locator(`[id$="-${pfad}"]`);
+    for (let i = 0; i < (await f.count()); i++) if (!(await f.nth(i).inputValue())) await f.nth(i).fill(wert);
+  };
+  await leer("vermieter.name", `Vera Eigen ${lauf}`);
+  await leer("vermieter.anschrift", "Eigenweg 1, 10115 Berlin");
+  for (let i = 0; i < 5; i++) await leer(`mietsache.schluessel.${i}.anzahl`, "1");
+  await leer("zahlung.iban", "DE89 3704 0044 0532 0130 00");
+  await leer("zahlung.inhaber", `Vera Eigen ${lauf}`);
+  await page.getByRole("group", { name: "Zustand bei Übergabe" }).getByRole("radio", { name: "unrenoviert" }).check();
+}

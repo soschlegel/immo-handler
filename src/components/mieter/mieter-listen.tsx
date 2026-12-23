@@ -8,6 +8,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { imBrowserAnzeigbar } from "@/lib/dateitypen";
 import { formatiereDatum } from "@/lib/datum";
+import { ART_BEZEICHNUNG, type VertragsdokumentArt } from "@/lib/mietvertrag/unterschrift";
 import { kontaktAnzeigeName, KONTAKT_ROLLE_BEZEICHNUNG, type KontaktRolle } from "@/lib/kontakt-rolle";
 
 export interface MeinDokument {
@@ -20,6 +21,17 @@ export interface MeinDokument {
   groesse: number;
   wohnobjektId: string | null;
   abrechnung: { id: string; jahr: number } | null;
+  /** Paket „vertrag“ */
+  vertragsunterschrift?: { art: VertragsdokumentArt; unterschriebenAm: Date } | null;
+  mietvertragsentwuerfe?: { id: string }[];
+}
+
+/** Paket „vertrag“: „Mietvertrag (unterschrieben) · unterschrieben am …“ bzw. Art und Datum; sonst die Kategorie. */
+function artText(d: MeinDokument): string {
+  const u = d.vertragsunterschrift;
+  if (u) return `${ART_BEZEICHNUNG[u.art]} · unterschrieben am ${formatiereDatum(u.unterschriebenAm)}`;
+  if (d.mietvertragsentwuerfe && d.mietvertragsentwuerfe.length > 0) return "Mietvertrag (Fassung ohne Unterschrift)";
+  return KATEGORIE_BEZEICHNUNG[d.kategorie];
 }
 
 export function dateiPfad(id: string): string {
@@ -60,7 +72,7 @@ export function MeineDokumente({ dokumente }: { dokumente: MeinDokument[] }) {
                     {/* Am Handy umbrechen statt abschneiden: Titel und Datum sollen ganz lesbar sein. */}
                     <span className="block font-medium break-words sm:truncate">{d.titel}</span>
                     <span className="block text-xs text-gedaempft sm:truncate">
-                      {KATEGORIE_BEZEICHNUNG[d.kategorie]} · {herkunft(d)} · {groesseText(d.groesse)}
+                      {artText(d)} · {herkunft(d)} · {groesseText(d.groesse)}
                       <span className="sm:hidden">{d.datum ? ` · ${formatiereDatum(d.datum)}` : ""}</span>
                     </span>
                   </div>
