@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (schreiben2)
+
+### Neu
+
+- **Schreiben zur Nebenkostenabrechnung neu aufgebaut** (Mustertext 2.0): kurze Rechnung im Anschreiben, Verwendungszweck, Kontaktzeile, Anlagen. Die Aufstellung nennt je Kostenart die Kosten des Hauses, die Verteilung mit Mengen und Einheit (m², m³, kWh), „Wohnung im Jahr“, „Ihre Mietzeit“ und den Anteil. Bei Teil-Mietzeit stehen Betreff, Kopfzeile, Titel und Verwendungszweck auf der Mietzeit; bei ganzer Mietzeit entfallen die doppelten Spalten.
+- **Abrechnung des Messdienstes anhängen:** Im Dialog des Schreibens ein Dokument der Abrechnung (oder der Hausgeldabrechnung) und den Seitenbereich wählen, z. B. „1–8“. Verschlüsselte und beschädigte PDFs lehnt die App mit klarer Meldung ab.
+- **Anrede je Mieter:** Herr, Frau, eigene Anredezeile oder keine Angabe (dann wie bisher „Guten Tag …“), mit Vorschau im Formular. Gilt für alle Schreiben; im Anschriftfeld steht „Herrn“ bzw. „Frau“.
+- **Anschrift der Einheit:** eigene Hausnummer und Zusatz („Lindenallee 12, App. 3“ statt „Lindenallee 12 + 14“) in allen Schreiben.
+- **Abweichendes Konto für Mietzahlungen** je Wohnobjekt und je Einheit (Reihenfolge: Einheit, Wohnobjekt, Eigentümer, Betreiber). Ändern nur Administratoren in der Web-Oberfläche. „Einrichten“ berücksichtigt die Reihenfolge.
+- **REST und MCP:** Anrede, Anschrift der Einheit, `mengenEinheit` je Posten; nur lesen: `bankverbindung`, `versendetAm`, `ergebnisFaelligAm`, `einheitBetragCent`, `zeitEinheit`.
+
+### Geändert
+
+- **„ich“ statt „wir“**, wenn der Vermieter eine einzelne Person ist – in allen Schreiben an Mieter (Zahlungserinnerung und Mahnung 1.2, Kautionsabrechnung 1.2). Absender in einer Zeile, Ort vor dem Datum, Name am Ende einmal. Version und Stand des Mustertexts stehen nicht mehr auf dem Papier, sondern im Dialog und in den Angaben der PDF-Datei.
+- **Verteilung mit Zählerständen:** Kamen die Stände eines Mieterwechsels erst nach dem Anlegen der Abrechnung dazu, blieb „Verteilung aktualisieren“ bei Tagen bzw. Gradtagen, weil der Ersatz als Wahl gespeichert war. Jetzt gelten die Zählerstände. Strom der Wohnung wird nach dem Stromzähler geteilt, Gerätekosten immer nach Tagen, Grundkosten der Heizung nach Gradtagen. Zähler mit verschiedenen Einheiten werden nicht mehr zusammengezählt.
+- **Fälligkeit im Mietkonto** ist das Zahlungsziel des Schreibens (vorher fest 30 Tage nach dem Versand). An einer versendeten Abrechnung gilt die Fälligkeit des Mietkontos.
+- Von Hand eingetragene Anteile (z. B. 65,4 von 245 m²) erscheinen in ihrer Menge; vorher zeigte die Aufstellung ein Hundertstel davon. Schlüssel und Anteile einer Hausgeldabrechnung bleiben beim Übernehmen erhalten.
+- Datenschutzerklärung: Anrede und abweichende Bankverbindung ergänzt (Fassung 17).
+- Migration `schreiben2` (rein ergänzend): `Mieter.anrede`, `anredeNachname`, `anredeFrei`; `Wohnung.anschriftStrasse`, `anschriftZusatz`; Tabelle `Bankverbindung`; `Abrechnungsposten.einheitBetragCent`, `mengenEinheit`, `zeitEinheit`.
+
 ## 0.2.78 – 24.12.2026
 
 ### Neu

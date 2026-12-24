@@ -51,7 +51,9 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         <strong>Mieterwechsel.</strong> Ziehen Mieter im Jahr ein oder aus, teilt die App die Kosten der Einheit auf alle
         Zeiträume: verbrauchsabhängige Kosten (Wasser, Heizung, Warmwasser) nach den Zählerständen zu Beginn und Ende der
         Mietzeit (z. B. aus dem Übergabeprotokoll; ein Stand bis 14 Tage daneben zählt mit Vermerk), feste Kosten nach Tagen.
-        Fehlt eine Zwischenablesung, gilt ersatzweise für Heizkosten die Gradtagszahl (Monatswerte von Januar 170 bis
+        Strom der Wohnung teilt die App nach dem Stromzähler, Gerätekosten immer nach Tagen, Grundkosten der Heizung nach
+        Gradtagen. Kommen Zählerstände erst später dazu, bietet der Schritt „Verteilung“ <strong>Verteilung aktualisieren</strong> an und
+        rechnet dann nach Zählern. Zähler mit verschiedenen Einheiten zählt sie nicht zusammen. Fehlt eine Zwischenablesung, gilt ersatzweise für Heizkosten die Gradtagszahl (Monatswerte von Januar 170 bis
         Dezember 160 Promille), für alles andere die Tage – mit Vermerk im Schreiben. Leerstand und Selbstnutzung trägt der
         Vermieter.
       </p>
@@ -66,11 +68,16 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         stehen mit Frist auf der Übersicht und unter Abrechnungen.
       </p>
       <p>
-        <strong>Schreiben.</strong> <strong>Schreiben erzeugen (PDF)</strong> setzt ein Anschreiben (Ergebnis, Zahlungsziel
-        bzw. Erstattung, Bankverbindung des Eigentümers, Hinweis auf Belegeinsicht und Einwendungsfrist) und die Aufstellung
-        je Kostenart mit Erläuterung der Schlüssel, Vorauszahlungen, Ergebnis und CO2-Aufteilung; bei Posten mit Kennzeichen
+        <strong>Schreiben.</strong> <strong>Schreiben erzeugen (PDF)</strong> setzt ein Anschreiben (kurze Rechnung,
+        Zahlungsziel bzw. Erstattung mit Verwendungszweck, Bankverbindung, Hinweis auf Belegeinsicht und Einwendungsfrist) und die
+        Aufstellung: je Kostenart die Kosten des Hauses, die Verteilung mit Mengen (m², m³, kWh), den Betrag der Wohnung im Jahr, die
+        Mietzeit und den Anteil des Mieters. Wohnte der Mieter nicht das ganze Jahr dort, nennen Betreff, Titel und Verwendungszweck die
+        Mietzeit; sonst entfallen die beiden Spalten. Bei Posten mit Kennzeichen
         § 35a eine Anlage mit den Arbeitskosten des Mieters. Das PDF liegt an der Abrechnung und ist erst nach Ihrer Freigabe
-        für den Mieter sichtbar. <strong>Der Text ist ein Muster der App ohne Rechtsberatung</strong>; prüfen Sie ihn vor dem
+        für den Mieter sichtbar. Die <strong>Abrechnung des Messdienstes</strong> hängen Sie im selben Dialog an: Dokument der
+        Abrechnung (oder der Hausgeldabrechnung) wählen und bei Bedarf den Seitenbereich angeben, z. B. „1–8“; geschützte oder
+        beschädigte PDFs lehnt die App ab. Das <strong>Zahlungsziel</strong> des Schreibens (Vorgabe 30 Tage) gilt nach dem Versand auch
+        als Fälligkeit im Mietkonto. <strong>Der Text ist ein Muster der App ohne Rechtsberatung</strong>; prüfen Sie ihn vor dem
         Versand. Mit <strong>Als versendet markieren</strong> steht das Ergebnis im Mietkonto.
       </p>
       <p>

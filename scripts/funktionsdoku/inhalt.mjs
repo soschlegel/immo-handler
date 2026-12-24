@@ -51,6 +51,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Rückstände nach einer einstellbaren Schonfrist erscheinen auf der Startseite und in der Mieterliste; für Altbestand „Konto führen ab …“.",
       "Kaution: vereinbarter Betrag, die drei Raten mit Fälligkeit, Anlage bei der Bank, Zinsen, Einbehalte und Rückzahlung; ein Hinweis, wenn eine Rate fehlt. Beim Auszug führt „Kaution abrechnen“ durch die Abrechnung (Vorschläge aus dem Mietkonto, Mängel aus dem Auszugsprotokoll als Erinnerung) und erzeugt das Schreiben als PDF. Die Kaution ist kein Mietertrag und bleibt aus Mietkonto und Steuer-Report heraus.",
       "Zahlungserinnerung und Mahnung: bei einem Rückstand eine freundliche Erinnerung und danach eine Mahnung mit Frist als PDF, mit Verlauf und „erledigt durch Zahlung am …“. Die App verschickt nichts, rechnet keine Gebühren und keine Zinsen; Muster ohne Rechtsberatung.",
+      "Schreiben sprechen den Mieter mit „Sehr geehrte Frau …“ bzw. „Sehr geehrter Herr …“ an (oder mit einer eigenen Zeile), in der Ich-Form bei einer einzelnen Person als Vermieter; Hausnummer, Appartement und ein abweichendes Konto lassen sich je Einheit hinterlegen.",
       "Schreiben nach dem Auszug gehen an die „Anschrift nach Auszug“ des Mietverhältnisses (Hinweis, wenn sie fehlt). Eine Mahnung folgt erst nach der Frist der Erinnerung (früher nur mit Bestätigung); die Kautionsabrechnung vor dem Auszug nennt Rückgabe und Überweisung als bevorstehend.",
     ]);
     s.bild("mietverhaeltnis", 430);
@@ -84,7 +85,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Welche KI auswertet, legt ein Administrator fest: Anthropic oder ein anderes bzw. lokales Modell über eine OpenAI-kompatible Adresse (z. B. Ollama, LM Studio).",
       "Nebenkostenabrechnung für Mieter als geführter Weg in fünf Schritten: Kosten aus der Hausgeldabrechnung (Eigentumswohnung), aus den Buchungen (Haus, Stellplatz) oder aus den Hauskosten eines Mehrparteienhauses; Kostenarten nach Betriebskostenverordnung, Schlüssel wie Wohnfläche, Personen oder Verbrauch, jede Zahl mit „So gerechnet“.",
       "Mieterwechsel im Jahr: verbrauchsabhängige Kosten nach Zählerständen, ersatzweise Heizkosten nach Gradtagen, feste Kosten nach Tagen; Leerstand trägt der Vermieter.",
-      "Das Schreiben an den Mieter als PDF (eigener Mustertext, ohne Rechtsberatung) mit Aufstellung, CO2-Aufteilung und Anlage zu § 35a; die Frist steht auf der Startseite, die neue Vorauszahlung übernimmt ein Knopf als Mietstufe.",
+      "Das Schreiben an den Mieter als PDF (eigener Mustertext, ohne Rechtsberatung) mit Aufstellung, CO2-Aufteilung und Anlage zu § 35a, auf Wunsch mit den gewählten Seiten der Messdienst-Abrechnung; das Zahlungsziel gilt auch im Mietkonto; die Frist steht auf der Startseite, die neue Vorauszahlung übernimmt ein Knopf als Mietstufe.",
     ]);
     s.bild("abrechnung", 400);
   });

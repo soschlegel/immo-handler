@@ -10,12 +10,13 @@
 // Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise), Kaution in Raten mit
 // Abrechnung beim Auszug, Zahlungserinnerung und Mahnung mit Verlauf, Zählerstand mit Foto (Paket „kaution“).
 // Paket „steuer2“: bewegliches Wirtschaftsgut in eigener Rubrik, Anfahrt auf zwei Einheiten, PDF für den Steuerberater.
+// Paket „schreiben2“: Anrede, Anschrift und Konto der Einheit, Schreiben mit Messdienst-Anlage, Zahlungsziel im Mietkonto.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import type { Locator, Page } from "@playwright/test";
-import { testPng } from "../src/server/pdf/test-hilfe";
+import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test } from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
@@ -840,7 +841,7 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   const pdf = page.getByRole("dialog", { name: "Schreiben an den Mieter erzeugen" });
   await pdf.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
   await expect(pdf).toBeHidden();
-  await expect(page.locator('a[href^="/api/dokumente/"]').filter({ hasText: "Betriebskostenabrechnung 2025" })).toBeVisible();
+  await expect(page.locator('a[href^="/api/dokumente/"]').filter({ hasText: "Betriebskostenabrechnung 01.07. bis 31.12.2025" })).toBeVisible();
   await page.getByRole("button", { name: "Als versendet markieren" }).click();
   await page.getByRole("dialog", { name: "Abrechnung versendet?" }).getByRole("button", { name: "Versendet", exact: true }).click();
   await expect(page.getByText("Die Abrechnung ist versendet. Zum Ändern zuerst „Status ändern“ auf Entwurf", { exact: false }).first()).toBeVisible();
@@ -3175,4 +3176,127 @@ test("PDF für den Steuerberater: herunterladen für ein Objekt, am Objekt ableg
   await page.goto(steuer2.pfadObjekt);
   await page.getByRole("link", { name: `Für den Steuerberater 2026 – ${steuer2.objekt}` }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: `Für den Steuerberater 2026 – ${steuer2.objekt}` })).toBeVisible();
+});
+
+/** Text eines PDFs, das unter `href` liegt (mit der Anmeldung der Seite geladen). */
+async function pdfUnter(page: Page, href: string) {
+  const antwort = await page.request.get(href);
+  expect(antwort.ok()).toBe(true);
+  const daten = await antwort.body();
+  const pdf = await lesePdf(daten);
+  return { seiten: pdf.seiten.map((x) => x.replace(/\s+/g, " ")), text: pdf.text.replace(/\s+/g, " ") };
+}
+
+// Paket „schreiben2“
+test("Schreiben: Anrede setzen → „Sehr geehrter Herr …“; Anschrift und abweichendes Konto der Einheit; Messdienst-Anlage mit Seitenbereich; Zahlungsziel im Mietkonto", async ({ page }) => {
+  await alsAdmin(page);
+  const haus = `Haus Anrede ${lauf}`;
+  const mieter = `Max Anrede${lauf}`;
+  await page.goto("/wohnobjekte");
+  await page.getByRole("link", { name: "Haus anlegen" }).first().click();
+  await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: haus, "Straße und Hausnummer": "Lindenallee 12 + 14", PLZ: "22041", Ort: "Hamburg" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
+  const einheit = new URL(page.url()).pathname;
+
+  // Anschrift der Einheit
+  await page.locator(`a[href^="${einheit}/bearbeiten"]`).first().click();
+  await dialogAbschicken(page, "Haus bearbeiten", { "Straße und Hausnummer der Einheit": "Lindenallee 12", "Zusatz zur Anschrift": "App. 3" }, "Speichern");
+  await expect(page.getByText("Lindenallee 12, App. 3")).toBeVisible();
+
+  // Abweichendes Konto: falsche Prüfziffer am Feld, dann gespeichert
+  const konto = page.getByTestId("bankverbindung-karte");
+  await konto.getByRole("button", { name: "Abweichend festlegen" }).click();
+  const kontoDialog = page.getByRole("dialog", { name: "Abweichendes Konto für Mietzahlungen" });
+  await feld(kontoDialog, "IBAN").fill("DE88 3704 0044 0532 0130 00");
+  await feld(kontoDialog, "Kontoinhaber").fill("Mietkonto Lindenallee");
+  await kontoDialog.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(kontoDialog.getByText(/Die Prüfziffer der IBAN stimmt nicht/).first()).toBeVisible();
+  await feld(kontoDialog, "IBAN").fill("DE89 3704 0044 0532 0130 00");
+  await kontoDialog.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(kontoDialog).toBeHidden();
+  await expect(konto.getByText("DE89 3704 0044 0532 0130 00")).toBeVisible();
+
+  // Mietverhältnis mit Anrede: Vorschau im Formular
+  await page.goto(`${einheit}?reiter=mietverhaeltnisse`);
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
+  const mv = formular(page, "Mietverhältnis anlegen");
+  await feld(mv, "Beginn").fill("2025-03-01");
+  await feld(mv, "Kaltmiete (€ im Monat)").fill("900");
+  await feld(mv, "Nebenkosten-Vorauszahlung (€ im Monat)").fill("10");
+  await feld(mv, "Name").fill(mieter);
+  await expect(mv.getByTestId("anrede-vorschau")).toContainText(`Guten Tag ${mieter},`);
+  await feld(mv, "Anrede in Schreiben").selectOption("HERR");
+  await expect(mv.getByTestId("anrede-vorschau")).toContainText(`Sehr geehrter Herr Anrede${lauf},`);
+  await mv.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mv).toBeHidden();
+  await page.getByRole("link", { name: mieter }).first().click();
+  await expect(page.getByText(`Anrede in Schreiben: „Sehr geehrter Herr Anrede${lauf},“`)).toBeVisible();
+  const mvPfad = new URL(page.url()).pathname;
+
+  // Abrechnung mit einem Posten und der Abrechnung des Messdienstes (vier Seiten)
+  await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
+  const erstellen = page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" });
+  await feld(erstellen, "Abrechnungsjahr").fill("2025");
+  await erstellen.getByRole("button", { name: "Erstellen", exact: true }).click();
+  await expect(page).toHaveURL(/\/abrechnungen\/[^/]+\/nebenkosten/);
+  const wegPfad = new URL(page.url()).pathname;
+  await page.goto(`${wegPfad}?schritt=kosten`);
+  await page.getByRole("button", { name: "Eigenen Posten hinzufügen" }).click();
+  const posten = page.getByRole("dialog", { name: "Posten mit Angaben" });
+  await feld(posten, "Bezeichnung").fill("Frischwasser");
+  await feld(posten, "Kostenart (§ 2 BetrKV)").selectOption("2");
+  await feld(posten, "Schlüssel").selectOption("VERBRAUCH");
+  await feld(posten, "Gesamtbetrag").fill("6000");
+  await feld(posten, "Anteil der Einheit: Zähler").fill("73");
+  await feld(posten, "Anteil: Nenner").fill("600");
+  await feld(posten, "Einheit der Mengen").selectOption("m³");
+  await posten.getByRole("button", { name: "Hinzufügen", exact: true }).click();
+  await expect(posten).toBeHidden();
+
+  const messdienst = await PDFDocument.create();
+  for (let i = 1; i <= 4; i++) messdienst.addPage([595, 842]).drawText(`Messdienst Blatt ${i}`, { x: 60, y: 700, size: 18 });
+  await page.goto(wegPfad.replace("/nebenkosten", ""));
+  await page.getByRole("button", { name: "Dokument hochladen" }).first().click();
+  const hochladen = page.getByRole("dialog", { name: "Dokument hochladen" });
+  await hochladen.locator('input[type="file"]').first().setInputFiles({ name: "messdienst.pdf", mimeType: "application/pdf", buffer: Buffer.from(await messdienst.save()) });
+  await feld(hochladen, "Titel").fill(`Messdienst ${lauf}`);
+  await feld(hochladen, "Rolle in der Abrechnung").selectOption("HEIZKOSTENABRECHNUNG");
+  await hochladen.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(hochladen).toBeHidden();
+
+  // Schreiben: Seitenbereich außerhalb → Fehler am Feld; 1–2 → Anlage hinten, Anrede, Anschrift, Konto, Einheit des Verbrauchs
+  await page.goto(`${wegPfad}?schritt=ergebnis`);
+  await page.getByRole("button", { name: "Schreiben erzeugen (PDF)" }).click();
+  const d = page.getByRole("dialog", { name: "Schreiben an den Mieter erzeugen" });
+  await expect(d.getByText(/Anrede: „Sehr geehrter Herr Anrede/)).toBeVisible();
+  await feld(d, "Datum des Schreibens").fill("2026-12-01");
+  await feld(d, "Zahlbar bzw. Erstattung bis").fill("2027-01-15");
+  await feld(d, "Dokument als Anlage anhängen").selectOption({ label: `Messdienst ${lauf} (Heizkostenabrechnung)` });
+  await feld(d, "Seiten der Anlage").fill("1–9");
+  await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(d.getByText("Das Dokument hat nur 4 Seiten.").first()).toBeVisible();
+  await feld(d, "Seiten der Anlage").fill("1–2");
+  await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(d).toBeHidden();
+  const link = page.locator('a[href^="/api/dokumente/"]').filter({ hasText: "Betriebskostenabrechnung 01.03. bis 31.12.2025" });
+  await expect(link).toBeVisible();
+  const pdf = await pdfUnter(page, (await link.getAttribute("href"))!);
+  expect(pdf.text).toContain(`Sehr geehrter Herr Anrede${lauf},`);
+  expect(pdf.text).toContain(`Herrn ${mieter} Lindenallee 12, App. 3 22041 Hamburg`);
+  expect(pdf.text).toContain("auf das Konto von Mietkonto Lindenallee, IBAN DE89 3704 0044 0532 0130 00");
+  expect(pdf.text).toContain("Verbrauch 73 von 600 m³");
+  expect(pdf.seiten.at(-1)).toContain("Messdienst Blatt 2");
+  expect(pdf.text).not.toContain("Messdienst Blatt 3");
+  expect(pdf.text).not.toContain("Mustertext");
+
+  // Versenden: das Zahlungsziel steht im Mietkonto
+  await page.getByRole("button", { name: "Als versendet markieren" }).click();
+  const versand = page.getByRole("dialog", { name: "Abrechnung versendet?" });
+  await expect(versand.getByText(/Fällig laut Schreiben am 15\.01\.2027/)).toBeVisible();
+  await versand.getByRole("button", { name: "Versendet", exact: true }).click();
+  await expect(versand).toBeHidden();
+  await page.goto(wegPfad.replace("/nebenkosten", ""));
+  await expect(page.getByText("15.01.2027").first()).toBeVisible();
+  await page.goto(mvPfad);
+  await expect(page.getByText(/Nebenkostenabrechnung 2025/).first()).toBeVisible();
 });
