@@ -23,7 +23,7 @@ export interface FormularKontext {
   setze: (pfad: string, wert: unknown) => void;
   meldungen: (pfad: string) => FeldMeldungen;
   gesperrt: boolean;
-  /** Konten der Vermieter mit IBAN zur Wahl für die Mietzahlung (Paket „eigentuemer“) */
+  /** Konten der Einheit, des Wohnobjekts und der Vermieter mit IBAN zur Wahl für die Mietzahlung (Paket „eigentuemer“) */
   konten?: KontoVorschlag[];
 }
 
@@ -32,6 +32,8 @@ export interface KontoVorschlag {
   iban: string;
   inhaber: string;
   bank: string;
+  /** Paket „nacharbeit3“: das Konto, das alle Schreiben an diese Mieter nennen (steht vorn) */
+  gilt: boolean;
 }
 
 export const Kontext = createContext<FormularKontext | null>(null);

@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ausgenommeneFeste,
+  begruendungFehler,
   beteiligungMeldung,
   type BeteiligungsEinheit,
   ABRECHNUNG_FELDER,
@@ -113,7 +114,8 @@ describe("Regel 3, Beteiligung (Paket „kaution2“): schon abgerechnete Einhei
   const eva = { jahr: 2025, status: "VERSENDET", fuer: "Eva Erd" };
   const e = (id: string, art = "WOHNUNG", feste: BeteiligungsEinheit["feste"] = []): BeteiligungsEinheit => ({ id, bezeichnung: id.toUpperCase(), art, feste });
   const haus = [e("eg", "WOHNUNG", [eva]), e("og"), e("dg"), e("garage", "STELLPLATZ")];
-  const aus = (vorher: string[] | null, nachher: string[], einheiten = haus) => ausgenommeneFeste(einheiten, vorher, nachher).map((x) => x.id);
+  const wahl = (einheitIds: string[], einzelbetraege: Record<string, number> | null = null) => ({ einheitIds, einzelbetraege });
+  const aus = (vorher: string[] | null, nachher: string[], einheiten = haus) => ausgenommeneFeste(einheiten, vorher && wahl(vorher), wahl(nachher)).map((x) => x.id);
 
   it("neuer Posten: ohne EG abgelehnt; alle, mit EG und nur Stellplatz erlaubt", () => {
     expect(aus(null, ["og", "dg"])).toEqual(["eg"]);
@@ -127,6 +129,30 @@ describe("Regel 3, Beteiligung (Paket „kaution2“): schon abgerechnete Einhei
     expect(aus([], ["og", "dg"])).toEqual(["eg"]);
     expect(aus(["eg", "og"], ["og"])).toEqual(["eg"]);
     expect(aus(["og", "dg"], ["og"])).toEqual([]);
+    // Paket „nacharbeit3“: Ein Posten nur für Stellplätze hat die Wohnung nicht ausgenommen; der Wechsel auf „nur OG“ tut es.
+    expect(aus(["garage"], ["og"])).toEqual(["eg"]);
+  });
+
+  it("Paket „nacharbeit3“: bei „direkt“ sind 0 € und ein fehlender Betrag wie Ausnehmen, jeder andere Betrag nicht", () => {
+    const direkt = (einzel: Record<string, number>, ids: string[] = [], vorher: Parameters<typeof ausgenommeneFeste>[1] = null) => ausgenommeneFeste(haus, vorher, wahl(ids, einzel)).map((x) => x.id);
+    expect(direkt({ eg: 0, og: 5_000, dg: 5_000 })).toEqual(["eg"]);
+    expect(direkt({ og: 5_000, dg: 5_000 })).toEqual(["eg"]);
+    expect(direkt({ eg: 100, og: 5_000, dg: 0 })).toEqual([]);
+    expect(direkt({ eg: -100, og: 5_000 })).toEqual([]);
+    // niemand trägt etwas bzw. nur der Stellplatz: niemand ist ausgenommen
+    expect(direkt({ eg: 0, og: 0, dg: 0 })).toEqual([]);
+    expect(direkt({ garage: 5_000 }, ["garage"])).toEqual([]);
+    // schon bisher 0 €: bleibt möglich; bisher nach Fläche beteiligt: abgelehnt
+    expect(direkt({ eg: 0, og: 6_000 }, [], wahl([], { eg: 0, og: 5_000 }))).toEqual([]);
+    expect(direkt({ eg: 0, og: 6_000 }, [], wahl([]))).toEqual(["eg"]);
+  });
+
+  it("Paket „nacharbeit3“: Begründung 10 bis 300 Zeichen; leer ist kein Formfehler", () => {
+    expect(begruendungFehler(null)).toBeNull();
+    expect(begruendungFehler("Aufzug")).toMatch(/mindestens 10 Zeichen/);
+    expect(begruendungFehler("Aufzug nur für OG und DG")).toBeNull();
+    expect(begruendungFehler("x".repeat(300))).toBeNull();
+    expect(begruendungFehler("x".repeat(301))).toBe("Höchstens 300 Zeichen.");
   });
 
   it("Stellplatz mit fester Abrechnung zählt nur unter Stellplätzen; ohne feste Abrechnung nie", () => {
@@ -139,7 +165,8 @@ describe("Regel 3, Beteiligung (Paket „kaution2“): schon abgerechnete Einhei
   it("Meldung nennt Einheit, Posten, Abrechnung, Folge und Weg", () => {
     expect(beteiligungMeldung("Winterdienst", haus[0])).toBe(
       "„EG“ lässt sich beim Posten „Winterdienst“ nicht ausnehmen, denn die versendete Nebenkostenabrechnung 2025 für Eva Erd besteht schon: Sonst trügen die übrigen Mieter den Anteil mit. " +
-        "Bleibt die Einheit beteiligt, trägt der Vermieter ihn. Zum Ausnehmen dort zuerst „Status ändern“ auf Entwurf – das Ergebnis verschwindet dann aus dem Mietkonto, bis sie wieder versendet ist.",
+        "Bleibt die Einheit beteiligt, trägt der Vermieter ihn. Zum Ausnehmen dort zuerst „Status ändern“ auf Entwurf – das Ergebnis verschwindet dann aus dem Mietkonto, bis sie wieder versendet ist. " +
+        "Betrifft der Posten die Einheit nicht (z. B. „Aufzug nur für OG und DG“), lässt sie sich mit einer Begründung ausnehmen; bei „direkt“ gilt das auch für 0 €.",
     );
   });
 });

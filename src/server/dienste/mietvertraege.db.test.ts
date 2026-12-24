@@ -29,6 +29,7 @@ import {
   loescheVermieterangaben,
   vermieterZustand,
 } from "./vermieterangaben";
+import { setzeBankverbindungAmOrt } from "./bankverbindung";
 import { legeEigentuemerAn } from "./eigentuemer";
 import { setzeEigentumsanteile } from "./eigentum";
 import { legeWohnobjektAn } from "./wohnobjekte";
@@ -164,6 +165,44 @@ describe.skipIf(!hatTestDatenbank)("Mietvertragsentwürfe (Datenbank)", () => {
       const { writeFile } = await import("node:fs/promises");
       await writeFile(process.env.MIETVERTRAG_PDF_ZIEL, await leseAbgelegteDatei(dok.sha256));
     }
+  });
+
+  it("Paket „nacharbeit3“: Anschrift und Konto der Einheit im Vertrag (Einheit → Objekt → Vermieter); erzeugter Vertrag bleibt, älterer Entwurf bekommt Hinweise", async () => {
+    const { objekt, wohnung, mv } = await bestand();
+    await legeVermieterangabenAn(admin, VERMIETER);
+    const erna = await legeEigentuemerAn(admin, { name: "Erna Erst", anschrift: "Weg 1, 10115 Berlin" });
+    await setzeEigentumsanteile(admin, { wohnobjektId: objekt.id }, "", [{ eigentuemerId: erna.id, anteil: "100" }]);
+    const neuerEntwurf = async () => holeMietvertragsentwurf(editor, (await legeMietvertragsentwurfAn(editor, mv.id)).id);
+    // Eigentümerin ohne IBAN: Das Konto des Betreibers springt nicht ein
+    const leer = await neuerEntwurf();
+    expect(leer.angaben.zahlung).toMatchObject({ iban: "", inhaber: "Erna Erst" });
+    expect([leer.konten, leer.kontoVerborgen]).toEqual([[], false]);
+    // Konto des Wohnobjekts ohne Kontoinhaber: Die App rät ihn nicht
+    await setzeBankverbindungAmOrt(admin, { wohnobjektId: objekt.id }, "0", { iban: "DE89370400440532013000" });
+    expect((await neuerEntwurf()).angaben.zahlung).toMatchObject({ iban: "DE89 3704 0044 0532 0130 00", inhaber: "" });
+    // Konto und Anschrift der Einheit gehen vor
+    await setzeBankverbindungAmOrt(admin, { wohnungId: wohnung.id }, "0", { iban: "DE02120300000000202051", kontoinhaber: "Mietkonto WE 3", bank: "Beispielbank" });
+    await db.wohnung.update({ where: { id: wohnung.id }, data: { anschriftStrasse: "Seeweg 1a", anschriftZusatz: "App. 3" } });
+    const e = await neuerEntwurf();
+    expect(e.angaben.mietsache).toMatchObject({ strasse: "Seeweg 1a, App. 3", plz: "12345", ort: "Berlin" });
+    expect(e.angaben.zahlung).toMatchObject({ iban: "DE02 1203 0000 0000 2020 51", inhaber: "Mietkonto WE 3", bank: "Beispielbank" });
+    expect(e.konten).toMatchObject([{ name: "Einheit WE 3", gilt: true }]);
+    // der ältere Entwurf behält seine Angaben, liefert aber die heutigen dazu
+    const alt = await holeMietvertragsentwurf(editor, leer.id);
+    expect([alt.angaben.mietsache.strasse, alt.mietsacheHeute.strasse, alt.konten[0].gilt]).toEqual(["Seeweg 1", "Seeweg 1a, App. 3", true]);
+
+    await speichere(e.id, 1, vollstaendig);
+    const { dokumentId } = await erzeugeMietvertrag(editor, e.id, 2);
+    const dok = await db.dokument.findUniqueOrThrow({ where: { id: dokumentId } });
+    const { text } = await lesePdf(await leseAbgelegteDatei(dok.sha256));
+    expect(text).toContain("Seeweg 1a, App. 3, 12345 Berlin");
+    expect(text).toContain("DE02 1203 0000 0000 2020 51");
+    expect(text).toContain("Mietkonto WE 3");
+    expect(text).not.toContain("DE89");
+    // spätere Änderungen an der Einheit ändern den erzeugten Vertrag nicht
+    await db.wohnung.update({ where: { id: wohnung.id }, data: { anschriftStrasse: null, anschriftZusatz: null } });
+    expect((await holeMietvertragsentwurf(editor, e.id)).angaben.mietsache.strasse).toBe("Seeweg 1a, App. 3");
+    expect((await db.dokument.findUniqueOrThrow({ where: { id: dokumentId } })).sha256).toBe(dok.sha256);
   });
 
   it("ändern mit baseVersion, Konflikt, ungültige Angaben", async () => {

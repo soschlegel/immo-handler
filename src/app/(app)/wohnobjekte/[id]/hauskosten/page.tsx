@@ -17,6 +17,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ausgenommeneEinheiten } from "@/lib/abrechnung-sperre";
 import { cn } from "@/lib/cn";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
@@ -26,7 +27,7 @@ import { SCHLUESSEL_TEXT, type Umlageschluessel } from "@/lib/nebenkosten/schlue
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
-import { holeHauskostenStand, listeHauskosten } from "@/server/dienste/hauskosten";
+import { holeHauskostenStand, listeHauskosten, postenBeteiligung } from "@/server/dienste/hauskosten";
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
 import {
   entferneHauspostenAktion,
@@ -38,6 +39,8 @@ import {
 } from "./aktionen";
 
 export const metadata: Metadata = { title: "Hauskosten" };
+
+type HauspostenZeile = Awaited<ReturnType<typeof holeHauskostenStand>>["h"]["posten"][number];
 
 const ART: Record<string, string> = { MIETE: "", LEER: "Leerstand (Vermieter)", SELBST: "Selbstnutzung (Vermieter)" };
 
@@ -68,14 +71,13 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
   // Posten gehen, mit Hinweis, wer den Anteil des schon abgerechneten Mieters trägt.
   const sperre = stand?.sperre ?? null;
   const nachtrag = stand?.nachtrag ?? undefined;
-  // Paket „kaution2“: schon abgerechnete Einheiten bleiben beteiligt – bei vorhandenen Posten nur, wenn sie es bisher sind.
-  const einheiten = (bisher: string[] | null) =>
-    stand?.einheiten.map((e) => ({
-      id: e.id,
-      bezeichnung: e.bezeichnung,
-      stellplatz: e.art === "STELLPLATZ",
-      fest: stand.festeEinheiten.includes(e.id) && (bisher === null || (bisher.length > 0 ? bisher.includes(e.id) : e.art !== "STELLPLATZ")),
-    })) ?? [];
+  // Pakete „kaution2“ und „nacharbeit3“: schon abgerechnete Einheiten nur mit Begründung ausnehmen – bei vorhandenen Posten
+  // nicht, wenn sie schon bisher ohne Begründung ausgenommen sind.
+  const ohneAnteil = (p: HauspostenZeile) => ausgenommeneEinheiten(stand?.einheiten ?? [], postenBeteiligung(p));
+  const einheiten = (p: HauspostenZeile | null) => {
+    const bisher = new Set(p && !p.ausnahmeBegruendung ? ohneAnteil(p).map((e) => e.id) : []);
+    return stand?.einheiten.map((e) => ({ id: e.id, bezeichnung: e.bezeichnung, art: e.art, fest: stand.festeEinheiten.includes(e.id) && !bisher.has(e.id) })) ?? [];
+  };
   const versteckt: Record<string, string> = stand ? { id: stand.h.id, baseVersion: String(stand.h.version) } : {};
 
   return (
@@ -152,6 +154,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                           {kostenartText(p.kostenart)} · {SCHLUESSEL_TEXT[p.umlageschluessel as Umlageschluessel]}
                           {p.buchungId && " · aus Buchung"}
                           {!v?.ok && " · nicht verteilt"}
+                          {p.ausnahmeBegruendung && " · Ausnahme mit Begründung"}
                         </span>
                       </span>
                       <span className="font-semibold tabular-nums">{euroText(p.betragCent)}</span>
@@ -169,6 +172,12 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                         ))}
                       </ul>
                     )}
+                    {p.ausnahmeBegruendung && (
+                      <p className="mt-2 text-sm break-words" data-ausnahme>
+                        <span className="text-gedaempft">Ohne Anteil: {ohneAnteil(p).map((e) => e.bezeichnung).join(", ")} – </span>
+                        {p.ausnahmeBegruendung}
+                      </p>
+                    )}
                     {schreiben && postenSperre && (
                       <div className="mt-2">
                         <GesperrtKnopf knopf="Posten ändern" variante="geist" titel="Posten lässt sich nicht ändern" meldung={postenSperre} />
@@ -184,8 +193,9 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                           titel="Posten ändern"
                           beschreibung={nachtrag}
                           aktion={setzeHauspostenAktion}
-                          einheiten={einheiten(p.einheitIds)}
+                          einheiten={einheiten(p)}
                           start={p.einheitIds}
+                          begruendung={p.ausnahmeBegruendung ?? undefined}
                           werte={{
                             bezeichnung: p.bezeichnung,
                             kostenart: String(p.kostenart),

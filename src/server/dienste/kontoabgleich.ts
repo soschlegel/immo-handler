@@ -13,6 +13,8 @@
 //   nach Datum aufsteigend verarbeitet (Mietzahlungen füllen das Mietkonto Monat für Monat).
 // - Gespeichert für erledigte Umsätze nur Fingerabdruck, Datum, Betrag, Status, Buchungen (Hausgeld: Einheit und
 //   Rücklagenanteil); für offene zusätzlich Vorschlag, Gegenseite, Verwendungszweck, IBAN als Hash und Maske.
+// - Paket „nacharbeit3“: Das Ergebnis nennt je versendeter Abrechnung (Grundlage „gezahlt“), deren Vorauszahlungen durch die
+//   automatisch gebuchten Umsätze abweichen, einen Hinweis (Regel 9 in `src/lib/buchung-sperre.ts`).
 // - Begrenzung: höchstens 20 Importe je Stunde und Person (AuditLog, Advisory-Lock).
 
 import { createHash } from "node:crypto";
@@ -37,6 +39,7 @@ import { regelTrifft, ladeRegeln } from "@/server/kontoabgleich/regeln";
 import { fingerabdruck, ibanHash, maskiereIban, nameHash } from "@/server/kontoabgleich/schluessel";
 import { gekuerzterVorschlag } from "@/server/kontoabgleich/speichern";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
+import { vorauszahlungsHinweiseZumImport, type ImportHinweis } from "./versand-mietzeit";
 
 export const IMPORTE_JE_STUNDE = 20;
 const AKTION_IMPORT = "kontoauszug_einlesen";
@@ -52,7 +55,7 @@ export interface ImportEingabe {
 }
 
 export type ImportErgebnis =
-  | { art: "ok"; importId: string; zahlen: ImportZahlen; fehler: { nr: number; meldung: string }[] }
+  | { art: "ok"; importId: string; zahlen: ImportZahlen; fehler: { nr: number; meldung: string }[]; hinweise: ImportHinweis[] }
   | Exclude<EinleseErgebnis, { art: "ok" }>;
 
 export interface ImportZahlen {
@@ -163,6 +166,7 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
   const fps = grundlagen.map((g) => fingerabdruck(g));
   const bekannt = new Set((await db.kontoumsatz.findMany({ where: { fingerabdruck: { in: fps } }, select: { fingerabdruck: true } })).map((x) => x.fingerabdruck));
   const [ctx, regeln] = await Promise.all([ladeKontext(akteur), ladeRegeln(akteur)]);
+  const gebuchteIds: string[] = [];
   const reihenfolge = umsaetze.map((_, i) => i).sort((a, b) => daten[a] - daten[b] || a - b);
 
   for (const i of reihenfolge) {
@@ -187,7 +191,7 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
       // Paket „aufteilen“: bei einer gemerkten Aufteilung gilt „schon gebucht?“ je Zeile
       const v: Vorschlag = erkannt.art === "AUFTEILUNG" ? await mitAufteilBefund(roh, erkannt) : mitBefund(erkannt, await pruefeSchonGebucht(roh, erkannt), roh.datum);
       if (v.sicher) {
-        const ok = await db
+        const gebucht = await db
           .$transaction(async (tx) => {
             const g = await bucheVorschlagInTx(tx, akteur, roh, v, herkunft);
             const um = await tx.kontoumsatz.create({
@@ -207,11 +211,12 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
               },
             });
             await auditEintrag(tx, akteur, "buchen", "Kontoumsatz", um.id, { art: v.art, automatisch: true, buchungen: g.buchungIds, ...herkunft });
-            return true;
+            return g.buchungIds;
           })
-          .catch(() => false);
-        if (ok) {
+          .catch(() => null);
+        if (gebucht) {
           zahlen.gebucht++;
+          gebuchteIds.push(...gebucht);
           // Paket „aufteilen“: die nächste Rate rechnet mit dem, was jetzt gebucht ist
           // Paket „konto3“: ebenso die gemeinsame Lastschrift (alle Einheiten mit erfasster Grundsteuer)
           if (v.art === "GRUNDSTEUER" || v.aufteilung?.kategorie === "GRUNDSTEUER") {
@@ -250,7 +255,7 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
     where: { id: imp.id },
     data: { gebucht: zahlen.gebucht, bekannt: zahlen.bekannt, pruefung: zahlen.pruefung, uebergangen: zahlen.uebergangen },
   });
-  return { art: "ok", importId: imp.id, zahlen, fehler: gelesen.fehler.slice(0, 50) };
+  return { art: "ok", importId: imp.id, zahlen, fehler: gelesen.fehler.slice(0, 50), hinweise: await vorauszahlungsHinweiseZumImport(akteur, gebuchteIds) };
 }
 
 const IMPORT_FELDER = {
@@ -302,6 +307,8 @@ export async function holeKontoimport(akteur: Akteur, id: string) {
   return {
     ...imp,
     befunde,
+    // Paket „nacharbeit3“: versendete Abrechnungen, zu denen die gebuchten Vorauszahlungen (noch) nicht passen
+    hinweise: await vorauszahlungsHinweiseZumImport(akteur, erledigt.flatMap((u) => u.buchungIds)),
     automatisch: automatisch.map((a, i) => ({ ...a, vorschlag: anzeige[i].vorschlag, ziele: anzeige[i].ziele })),
     erledigt,
   };

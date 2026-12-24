@@ -63,7 +63,7 @@ describe.skipIf(!hatTestDatenbank)("REST und MCP – Kontoabgleich (Datenbank)",
     let r = await post("kontoimporte", key, { dateiname: "Buchungsliste.csv", csv: csv(MIETE, FREMD, ZINS) });
     expect(r.status).toBe(201);
     const imp = (await json(r)).daten;
-    expect(imp).toMatchObject({ ergebnis: "eingelesen", zahlen: { umsaetze: 3, gebucht: 1, pruefung: 2 } });
+    expect(imp).toMatchObject({ ergebnis: "eingelesen", zahlen: { umsaetze: 3, gebucht: 1, pruefung: 2 }, hinweise: [] });
     expect((await post("kontoimporte", leseKey, { csv: csv(MIETE) })).status).toBe(403);
     // unbekannte Spalten → 400 mit den Spalten
     r = await post("kontoimporte", key, { csv: "A;B\n01.01.2026;1,00\n" });
@@ -113,7 +113,7 @@ describe.skipIf(!hatTestDatenbank)("REST und MCP – Kontoabgleich (Datenbank)",
 
     let r = await ruf("lese_kontoauszug_ein", { dateiname: "k.csv", csv: csv(HAND, ZINS, FREMD) });
     expect(r.isError).toBeFalsy();
-    expect(r.structuredContent?.daten).toMatchObject({ ergebnis: "eingelesen", zahlen: { umsaetze: 3, pruefung: 3 } });
+    expect(r.structuredContent?.daten).toMatchObject({ ergebnis: "eingelesen", zahlen: { umsaetze: 3, pruefung: 3 }, hinweise: [] });
     r = await ruf("liste_kontoumsaetze", {});
     const eintraege = (r.structuredContent?.daten as { eintraege: { id: string; vorschlag: { art: string; vorhandeneBuchungen: unknown[] } }[] }).eintraege;
     const hand = eintraege.find((e) => e.vorschlag.vorhandeneBuchungen.length > 0)!;

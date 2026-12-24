@@ -92,15 +92,23 @@ describe.skipIf(!hatTestDatenbank)("MCP hauskosten und Posten-Angaben (Datenbank
     await db.abrechnung.update({ where: { id: a.id as string }, data: { status: "VERSENDET" } });
     const vorher = gelesen.posten as Record<string, unknown>[];
     const bisher = vorher.map(({ id, kostenart, bezeichnung, betragCent, umlageschluessel, einheitIds }) => ({ id, kostenart, bezeichnung, betragCent, umlageschluessel, einheitIds }));
-    const nachtrag = async (einheitIds: string[]) =>
+    const nachtrag = async (einheitIds: string[], x: Record<string, unknown> = {}) =>
       (await client.callTool({
         name: "update_hauskosten",
-        arguments: { id: h.id, base_version: 2, posten: [...bisher, { kostenart: 17, bezeichnung: "Winterdienst", betragCent: 10_000, umlageschluessel: "EINHEITEN", einheitIds }] },
+        arguments: { id: h.id, base_version: 2, posten: [...bisher, { kostenart: 17, bezeichnung: "Winterdienst", betragCent: 10_000, umlageschluessel: "EINHEITEN", einheitIds, ...x }] },
       })) as Inhalt;
     const abgelehnt = await nachtrag([og.id]);
     expect(abgelehnt.isError).toBe(true);
     expect(abgelehnt.content.map((c) => c.text).join()).toMatch(/„EG“ lässt sich beim Posten „Winterdienst“ nicht ausnehmen.*„Status ändern“/);
-    expect((await nachtrag([])).isError).toBeFalsy();
+    // Paket „nacharbeit3“: mit Begründung geht es, auch bei 0 über DIREKT; die Antwort nennt sie
+    const nullEuro = { umlageschluessel: "DIREKT", einzelbetraegeCent: { [eg.id]: 0, [og.id]: 10_000 } };
+    expect((await nachtrag([], nullEuro)).isError).toBe(true);
+    const mitGrund = await nachtrag([], { ...nullEuro, ausnahmeBegruendung: "Winterdienst nur für das OG" });
+    expect(mitGrund.isError).toBeFalsy();
+    expect(daten(mitGrund).posten).toMatchObject([{ ausnahmeBegruendung: null }, { ausnahmeBegruendung: "Winterdienst nur für das OG" }]);
+    // PATCH ohne Posten lässt die Begründung stehen
+    const notiz = (await client.callTool({ name: "update_hauskosten", arguments: { id: h.id, base_version: 3, notiz: "geprüft" } })) as Inhalt;
+    expect(daten(notiz).posten).toMatchObject([{ ausnahmeBegruendung: null }, { ausnahmeBegruendung: "Winterdienst nur für das OG" }]);
     await client.close();
 
     const { key: leseKey } = await neuerKey(n.viewer, "READ");

@@ -11,9 +11,6 @@ export interface VermieterPartei {
   vertretenDurch: string | null;
   email: string | null;
   telefon: string | null;
-  iban: string | null;
-  kontoinhaber: string | null;
-  bank: string | null;
 }
 
 export interface VorbelegungsModell {
@@ -22,7 +19,10 @@ export interface VorbelegungsModell {
    * „eigentuemer“); leer = keine Angaben. Ein einzelnes Objekt wie früher geht weiter.
    */
   vermieter: VermieterPartei[] | VermieterPartei | null;
-  wohnobjekt: { strasse: string; plz: string; ort: string };
+  /** Anschrift der Mietsache laut `mietsacheAnschrift` (Straße der Einheit, Zusatz; PLZ und Ort vom Wohnobjekt) */
+  mietsache: { strasse: string; plz: string; ort: string };
+  /** Konto für die Miete laut `geltendeBank` (Einheit → Wohnobjekt → Vermieter); leere IBAN bzw. leerer Inhaber = selbst eintragen */
+  konto: { iban: string; inhaber: string; bank: string };
   wohnung: {
     /** Art der Einheit (Paket „Häuser“); fehlt = Wohnung */
     art?: string;
@@ -69,15 +69,8 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
       telefon: v.telefon ?? "",
     };
     a.weitereVermieter = weitere.map((x) => ({ name: x.name, anschrift: x.anschrift }));
-    // Bankverbindung: Vorgabe der erste Vermieter mit IBAN (im Formular unter den Eigentümern wählbar).
-    const konto = liste.find((x) => x.iban) ?? v;
-    a.zahlung = {
-      iban: konto.iban ? formatiereIban(konto.iban) : "",
-      inhaber: konto.kontoinhaber ?? konto.name,
-      bank: konto.bank ?? "",
-      lastschrift: false,
-    };
   }
+  a.zahlung = { iban: m.konto.iban ? formatiereIban(m.konto.iban) : "", inhaber: m.konto.inhaber, bank: m.konto.bank, lastschrift: false };
   a.mieter = m.mieter.map((x) => ({ name: x.name, geburtsdatum: "", anschrift: "" }));
   const etw = Boolean(m.wohnung.wegNummer || m.wohnung.miteigentumsanteil);
   // Ein Haus (auch in einer WEG) ist keine (Eigentums-)Wohnung: Mietsache „Haus“ mit Grundstück (Vorlage 1.1).
@@ -87,9 +80,9 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
     art: haus ? "HAUS" : etw ? "EIGENTUMSWOHNUNG" : "WOHNUNG",
     bezeichnung: m.wohnung.bezeichnung,
     lage: m.wohnung.lage ?? "",
-    strasse: m.wohnobjekt.strasse,
-    plz: m.wohnobjekt.plz,
-    ort: m.wohnobjekt.ort,
+    strasse: m.mietsache.strasse,
+    plz: m.mietsache.plz,
+    ort: m.mietsache.ort,
     wohnflaeche: dezimal(m.wohnung.wohnflaecheQm),
     zimmer: dezimal(m.wohnung.zimmer),
     raeume: ["KUECHE", "BAD"],
@@ -114,6 +107,6 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
     einzel: centZuEingabe(VORGABE_KLEINREPARATUR_EINZEL_CENT),
     jahr: centZuEingabe(vorgabeKleinreparaturJahr(m.mietverhaeltnis.kaltmieteCent)),
   };
-  a.abschluss = { ort: m.wohnobjekt.ort, datum: "" };
+  a.abschluss = { ort: m.mietsache.ort, datum: "" };
   return a;
 }

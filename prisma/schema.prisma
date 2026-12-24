@@ -856,6 +856,8 @@ model Hauskostenposten {
   zaehlerArt         ZaehlerArt?
   einzelbetraege     Json?
   einheitIds         String[]
+  /// Paket „nacharbeit3“: warum eine schon abgerechnete Einheit ausgenommen ist bzw. bei DIREKT 0 € trägt
+  ausnahmeBegruendung String?
   buchungId          String?
   steuerermaessigung Steuerermaessigung?
   lohnanteilCent     Int?
@@ -1575,6 +1577,12 @@ model ProtokollFoto {
 // Mietvertrag erstellen (Paket „Mietvertrag erstellen“, 0.2.17)
 // ---------------------------------------------------------------------------
 
+/// Paket „nacharbeit3“: „ich“ oder „wir“ in Schreiben; leer = nicht angegeben (Erkennung am Namen, src/lib/schreiben/form.ts)
+enum Personenart {
+  PERSON
+  GESELLSCHAFT
+}
+
 /// Angaben zum Vermieter für erzeugte Verträge: ein Datensatz für die Instanz (ohne Wohnobjekt), optional je
 /// Wohnobjekt ein abweichender. Ändern nur ADMIN über die Web-Sitzung; den Datensatz ohne Wohnobjekt gibt es
 /// höchstens einmal (Dienst, Sperre beim Anlegen).
@@ -1583,6 +1591,8 @@ model Vermieterangaben {
   wohnobjektId   String?  @unique
   /// Name oder Firma
   name           String
+  /// Paket „nacharbeit3“
+  personenart    Personenart?
   anschrift      String
   vertretenDurch String?
   email          String?
@@ -1629,6 +1639,8 @@ model Eigentuemer {
   id                     String   @id @default(cuid())
   /// Name oder Firma
   name                   String
+  /// Paket „nacharbeit3“: natürliche Person oder Gesellschaft; leer = nicht angegeben
+  personenart            Personenart?
   anschrift              String
   vertretenDurch         String?
   email                  String?

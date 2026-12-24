@@ -10,7 +10,17 @@
 
 import { z } from "zod";
 import { kalenderjahr, leseEuroMitVorzeichen } from "@/lib/abrechnung";
-import { ausgenommeneFeste, beteiligungMeldung, festeFelderMeldung, geaenderteFestePosten, istFesteAbrechnung, type BeteiligungsEinheit } from "@/lib/abrechnung-sperre";
+import {
+  ausgenommeneEinheiten,
+  ausgenommeneFeste,
+  begruendungFehler,
+  beteiligungMeldung,
+  festeFelderMeldung,
+  geaenderteFestePosten,
+  istFesteAbrechnung,
+  type BeteiligungsEinheit,
+  type PostenBeteiligung,
+} from "@/lib/abrechnung-sperre";
 import { formatiereDatum } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
 import { istHeizOderWarmwasser, KOSTENARTEN } from "@/lib/nebenkosten/kostenarten";
@@ -72,6 +82,15 @@ const hauspostenSchema = z
     buchungId: optText(50),
     steuerermaessigung: z.union([z.enum(STEUERERMAESSIGUNGEN), z.literal("")]).nullish().transform((w) => w || null),
     lohnanteil: z.union([z.string(), z.number()]).nullish(),
+    /** Paket „nacharbeit3“: warum eine schon abgerechnete Einheit nichts trägt; fehlt die Angabe, bleibt die gespeicherte */
+    ausnahmeBegruendung: z
+      .string()
+      .trim()
+      .nullish()
+      .superRefine((w, ctx) => {
+        const fehler = begruendungFehler(w ?? null);
+        if (fehler) ctx.addIssue({ code: "custom", message: fehler });
+      }),
   })
   .superRefine((p, ctx) => {
     if (p.umlageschluessel === "HAUSVERWALTUNG" || p.umlageschluessel === "ANTEIL") {
@@ -151,6 +170,7 @@ async function bereiteVor(tx: Tx, wohnobjektId: string, d: HauskostenDaten) {
     if (p.lohnanteil && lohn === null) throw new EingabeFehler({ [`posten.${i}.lohnanteil`]: "Bitte einen Betrag wie 120 oder 1.234,56 angeben." });
     return {
       id: p.id,
+      begruendung: p.ausnahmeBegruendung,
       daten: {
         kostenart: p.kostenart,
         bezeichnung: p.bezeichnung,
@@ -249,7 +269,8 @@ export async function holeHauskostenStand(akteur: Akteur, id: string) {
     sperre: await ladeHauskostenSperre(db, akteur, h),
     // Paket „sperre3“: Was ein neuer Posten bewirkt, wenn Abrechnungen des Hauses schon versendet sind
     nachtrag: await ladeNachtragHinweis(db, akteur, h),
-    // Paket „kaution2“: Einheiten mit fester Abrechnung im Jahr – sie bleiben an neuen und geänderten Posten beteiligt
+    // Paket „kaution2“: Einheiten mit fester Abrechnung im Jahr – sie bleiben an neuen und geänderten Posten beteiligt, wenn
+    // keine Begründung für die Ausnahme eingetragen ist (Paket „nacharbeit3“)
     festeEinheiten: (await ladeBeteiligung(db, akteur, h)).filter((e) => e.feste.length > 0).map((e) => e.id),
     zeitraum,
     einheiten: einheiten.map((e) => ({ id: e.id, bezeichnung: e.bezeichnung, art: e.art, flaecheHundertstel: e.flaecheHundertstel, perioden: e.perioden })),
@@ -268,13 +289,41 @@ function doppelt(): EingabeFehler {
   return new EingabeFehler({ jahr: "Für dieses Wohnobjekt gibt es in diesem Jahr schon Hauskosten." });
 }
 
-/** Paket „kaution2“ (Regel 3, Beteiligung): eine schon abgerechnete Einheit bleibt an neuen und geänderten Posten beteiligt. */
-function verlangeBeteiligung(einheiten: readonly BeteiligungsEinheit[], alt: ReadonlyMap<string, readonly string[]>, posten: Awaited<ReturnType<typeof bereiteVor>>["posten"]) {
-  if (einheiten.every((e) => e.feste.length === 0)) return;
-  for (const p of posten) {
-    const [aus] = ausgenommeneFeste(einheiten, p.id ? (alt.get(p.id) ?? null) : null, p.daten.einheitIds);
-    if (aus) throw new RegelFehler(beteiligungMeldung(p.daten.bezeichnung, aus));
-  }
+interface AlterPosten {
+  id: string;
+  umlageschluessel: string;
+  einheitIds: string[];
+  einzelbetraege: unknown;
+  ausnahmeBegruendung: string | null;
+}
+
+/** Wer den Posten trägt (Regel 3, Beteiligung); Beträge je Einheit zählen nur beim Schlüssel „direkt“. */
+export function postenBeteiligung(p: { umlageschluessel: string; einheitIds: string[]; einzelbetraege?: unknown }): PostenBeteiligung {
+  return { einheitIds: p.einheitIds, einzelbetraege: p.umlageschluessel === "DIREKT" ? ((p.einzelbetraege as Record<string, number> | null | undefined) ?? {}) : null };
+}
+
+/**
+ * Regel 3, Beteiligung (Pakete „kaution2“ und „nacharbeit3“): Eine schon abgerechnete Einheit bleibt an neuen und geänderten
+ * Posten beteiligt, außer mit Begründung. Liefert die Posten mit der zu speichernden Begründung und die neuen oder
+ * geänderten Ausnahmen fürs AuditLog.
+ */
+function pruefeAusnahmen(einheiten: readonly BeteiligungsEinheit[], vorhandene: readonly AlterPosten[], posten: Awaited<ReturnType<typeof bereiteVor>>["posten"]) {
+  const alt = new Map(vorhandene.map((p) => [p.id, p]));
+  const ausnahmen: { posten: string; einheitIds: string[]; begruendung: string }[] = [];
+  const fertig = posten.map((p) => {
+    const bisher = p.id ? alt.get(p.id) : undefined;
+    const nachher = postenBeteiligung(p.daten);
+    const ohne = ausgenommeneEinheiten(einheiten, nachher);
+    const angegeben = p.begruendung === undefined ? bisher?.ausnahmeBegruendung : p.begruendung;
+    const begruendung = ohne.length > 0 ? angegeben || null : null;
+    const [aus] = ausgenommeneFeste(einheiten, bisher && !bisher.ausnahmeBegruendung ? postenBeteiligung(bisher) : null, nachher);
+    if (aus && !begruendung) throw new RegelFehler(beteiligungMeldung(p.daten.bezeichnung, aus), "ausnahmeBegruendung");
+    const ids = ohne.map((e) => e.id);
+    const vorherIds = bisher ? ausgenommeneEinheiten(einheiten, postenBeteiligung(bisher)).map((e) => e.id) : [];
+    if (begruendung && (begruendung !== bisher?.ausnahmeBegruendung || ids.join() !== vorherIds.join())) ausnahmen.push({ posten: p.daten.bezeichnung, einheitIds: ids, begruendung });
+    return { id: p.id, daten: { ...p.daten, ausnahmeBegruendung: begruendung } };
+  });
+  return { posten: fertig, audit: ausnahmen.length > 0 ? { ausnahmen } : {} };
 }
 
 export async function legeHauskostenAn(akteur: Akteur, wohnobjektId: string, eingabe: unknown) {
@@ -284,10 +333,10 @@ export async function legeHauskostenAn(akteur: Akteur, wohnobjektId: string, ein
   try {
     return await db.$transaction(async (tx) => {
       const beteiligung = await sperreUndLadeBeteiligung(tx, akteur, { jahr: d.jahr, wohnobjektId });
-      const { felder, posten } = await bereiteVor(tx, wohnobjektId, d);
-      verlangeBeteiligung(beteiligung, new Map(), posten);
+      const { felder, posten: roh } = await bereiteVor(tx, wohnobjektId, d);
+      const { posten, audit } = pruefeAusnahmen(beteiligung, [], roh);
       const h = await tx.hauskosten.create({ data: { ...felder, wohnobjektId, posten: { create: posten.map((p) => p.daten) } } });
-      await auditEintrag(tx, akteur, "anlegen", "Hauskosten", h.id, { wohnobjektId, jahr: h.jahr, posten: posten.length });
+      await auditEintrag(tx, akteur, "anlegen", "Hauskosten", h.id, { wohnobjektId, jahr: h.jahr, posten: posten.length, ...audit });
       return h;
     });
   } catch (fehler) {
@@ -329,13 +378,13 @@ export async function aendereHauskosten(akteur: Akteur, id: string, baseVersion:
       const beteiligung = await sperreUndLadeBeteiligung(tx, akteur, { jahr: d.jahr, wohnobjektId });
       const sperre = await sperreUndPruefeHauskosten(tx, akteur, { id, jahr });
       const neu = await bereiteVor(tx, wohnobjektId, d);
-      const { felder, posten } = neu;
+      const { felder } = neu;
       if (sperre) await verlangeFestesUnveraendert(tx, id, sperre, neu);
       const { count } = await tx.hauskosten.updateMany({ where: { id, version }, data: { ...felder, version: { increment: 1 } } });
       await pruefeAktualisiert(count, () => tx.hauskosten.findUnique({ where: { id } }), UNBEKANNT);
-      const vorhandene = await tx.hauskostenposten.findMany({ where: { hauskostenId: id }, select: { id: true, einheitIds: true } });
+      const vorhandene = await tx.hauskostenposten.findMany({ where: { hauskostenId: id }, select: { id: true, umlageschluessel: true, einheitIds: true, einzelbetraege: true, ausnahmeBegruendung: true } });
       const ids = new Set(vorhandene.map((p) => p.id));
-      verlangeBeteiligung(beteiligung, new Map(vorhandene.map((p) => [p.id, p.einheitIds])), posten);
+      const { posten, audit } = pruefeAusnahmen(beteiligung, vorhandene, neu.posten);
       const behalten = new Set<string>();
       for (const p of posten) {
         if (p.id && (!ids.has(p.id) || behalten.has(p.id))) throw new RegelFehler("Ein Posten gehört nicht zu diesen Hauskosten. Bitte die Seite neu laden.");
@@ -347,7 +396,7 @@ export async function aendereHauskosten(akteur: Akteur, id: string, baseVersion:
         if (p.id) await tx.hauskostenposten.update({ where: { id: p.id }, data: { ...p.daten, version: { increment: 1 } } });
         else await tx.hauskostenposten.create({ data: { ...p.daten, hauskostenId: id } });
       }
-      await auditEintrag(tx, akteur, "aendern", "Hauskosten", id, { jahr: felder.jahr, posten: posten.length, postenEntfernt: entfernt.length });
+      await auditEintrag(tx, akteur, "aendern", "Hauskosten", id, { jahr: felder.jahr, posten: posten.length, postenEntfernt: entfernt.length, ...audit });
       return tx.hauskosten.findUniqueOrThrow({ where: { id } });
     });
   } catch (fehler) {

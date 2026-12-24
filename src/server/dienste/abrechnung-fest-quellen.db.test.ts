@@ -118,6 +118,58 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre3“: Hauskosten nach dem Ver
     await legeHauskostenAn(editor, x.objekt.id, { jahr: String(V - 1), posten: [winterdienst] });
   });
 
+  it("Paket „nacharbeit3“: Ausnehmen mit Begründung – gespeichert, im AuditLog, Otto trägt 66,67 €; ohne, zu kurz und nachträglich gelöscht abgelehnt", async () => {
+    const x = await haus();
+    const e = await x.eingabe();
+    const GRUND = "Aufzug nur für OG und DG";
+    const aufzug = { ...winterdienst, kostenart: "7", bezeichnung: "Aufzug", einheitIds: [x.og.id, x.dg.id] };
+    const ohne = await x.aendere({ ...e, posten: [...e.posten, { ...aufzug, ausnahmeBegruendung: "  " }] }).catch((f) => f);
+    expect(ohne).toBeInstanceOf(RegelFehler);
+    expect([ohne.feld, ohne.message]).toEqual(["ausnahmeBegruendung", expect.stringMatching(/„EG“ lässt sich beim Posten „Aufzug“ nicht ausnehmen.*mit einer Begründung ausnehmen/)]);
+    const kurz = await x.aendere({ ...e, posten: [...e.posten, { ...aufzug, ausnahmeBegruendung: "Aufzug" }] }).catch((f) => f);
+    expect(kurz.feldFehler["posten.1.ausnahmeBegruendung"]).toMatch(/mindestens 10 Zeichen/);
+    await x.aendere({ ...e, posten: [...e.posten, { ...aufzug, ausnahmeBegruendung: ` ${GRUND} ` }] });
+    await erzeugeAbrechnungenAusHauskosten(editor, x.h.id);
+    expect((await x.abrechnung(x.otto.id)).umlagefaehigCent).toBe(19_200 + 6_667);
+    const stand = await x.eingabe();
+    expect(stand.posten[1].ausnahmeBegruendung).toBe(GRUND);
+    const eintraege = async () => (await db.auditLog.findMany({ where: { objektArt: "Hauskosten", aktion: "aendern" } })).flatMap((l) => (l.details as { ausnahmen?: unknown[] }).ausnahmen ?? []);
+    expect(await eintraege()).toEqual([{ posten: "Aufzug", einheitIds: [x.eg.id], begruendung: GRUND }]);
+
+    // fehlt die Angabe (Schnittstelle), bleibt sie; löschen geht nicht, solange die Einheit ausgenommen ist
+    await x.aendere({ ...stand, posten: [stand.posten[0], { ...stand.posten[1], betrag: "200", ausnahmeBegruendung: undefined }] });
+    expect((await x.eingabe()).posten[1].ausnahmeBegruendung).toBe(GRUND);
+    expect(await eintraege()).toHaveLength(1);
+    await expect(x.aendere({ ...stand, posten: [stand.posten[0], { ...stand.posten[1], ausnahmeBegruendung: "" }] })).rejects.toBeInstanceOf(RegelFehler);
+    // wieder alle beteiligt: die Begründung entfällt
+    await x.aendere({ ...stand, posten: [stand.posten[0], { ...stand.posten[1], einheitIds: [] }] });
+    expect((await x.eingabe()).posten[1].ausnahmeBegruendung).toBeNull();
+  });
+
+  it("Paket „nacharbeit3“: 0 € bei „direkt“ für die schon abgerechnete Einheit nur mit Begründung (neu und geändert)", async () => {
+    const x = await haus();
+    const e = await x.eingabe();
+    const direkt = (eg: number, begruendung?: string) => ({
+      ...winterdienst,
+      bezeichnung: "Aufzug",
+      umlageschluessel: "DIREKT",
+      einzelbetraege: { [x.eg.id]: eg, [x.og.id]: 10_000 - eg, [x.dg.id]: 0 },
+      ausnahmeBegruendung: begruendung,
+    });
+    await expect(x.aendere({ ...e, posten: [...e.posten, direkt(0)] })).rejects.toThrow(/„EG“ lässt sich beim Posten „Aufzug“ nicht ausnehmen/);
+    await x.aendere({ ...e, posten: [...e.posten, direkt(3_000)] });
+    const { id } = (await x.eingabe()).posten[1];
+    await expect(x.aendere({ ...e, posten: [...e.posten, { ...direkt(0), id }] })).rejects.toBeInstanceOf(RegelFehler);
+    await x.aendere({ ...e, posten: [...e.posten, { ...direkt(0, "Aufzug nur für das OG"), id }] });
+    expect((await x.eingabe()).posten[1].ausnahmeBegruendung).toBe("Aufzug nur für das OG");
+    await erzeugeAbrechnungenAusHauskosten(editor, x.h.id);
+    expect((await x.abrechnung(x.otto.id)).umlagefaehigCent).toBe(19_200 + 10_000);
+    // auch beim Anlegen neuer Hauskosten für ein abgerechnetes Jahr
+    await legeAbrechnungAn(editor, x.eg.id, { art: "NEBENKOSTEN", jahr: V - 1, mietverhaeltnisId: x.eva.id, status: "ERLEDIGT" });
+    await expect(legeHauskostenAn(editor, x.objekt.id, { jahr: String(V - 1), posten: [direkt(0)] })).rejects.toBeInstanceOf(RegelFehler);
+    await legeHauskostenAn(editor, x.objekt.id, { jahr: String(V - 1), posten: [direkt(0, "Aufzug nur für das OG")] });
+  });
+
   it("Schlüssel Personen: auch hier zählt der schon abgerechnete Mieter mit", async () => {
     const x = await haus();
     await db.mietverhaeltnis.update({ where: { id: x.eva.id }, data: { personen: 3 } });

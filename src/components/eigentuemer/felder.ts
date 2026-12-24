@@ -2,10 +2,26 @@
 
 import type { FeldDefinition } from "@/components/formular/typen";
 import { formatiereIban } from "@/lib/iban";
+import { geltendePersonenart, PERSONENART_TEXT, PERSONENARTEN } from "@/lib/schreiben/form";
 
-export function eigentuemerFelder(steuerIdHinterlegt: boolean): FeldDefinition[] {
+/** Paket „nacharbeit3“: Person oder Gesellschaft, mit der Annahme der App zum gespeicherten Namen; auch für den Betreiber. */
+export function personenartFeld(name?: string): FeldDefinition {
+  const annahme = name ? ` Beim Namen „${name}“ nimmt sie an: ${PERSONENART_TEXT[geltendePersonenart({ name })]}.` : "";
+  return {
+    name: "personenart",
+    beschriftung: "Person oder Gesellschaft",
+    typ: "auswahl",
+    optionen: PERSONENARTEN.map((p) => ({ wert: p, text: PERSONENART_TEXT[p] })),
+    leer: "nicht angegeben",
+    breit: true,
+    hinweis: `Bestimmt „ich“ oder „wir“ in Schreiben an Mieter: „ich“ nur bei genau einem Vermieter, der eine natürliche Person ist. Ohne Angabe entscheidet die App nach dem Namen.${annahme}`,
+  };
+}
+
+export function eigentuemerFelder(steuerIdHinterlegt: boolean, name?: string): FeldDefinition[] {
   return [
     { name: "name", beschriftung: "Name oder Firma", pflicht: true, breit: true },
+    personenartFeld(name),
     { name: "anschrift", beschriftung: "Anschrift", typ: "textbereich", pflicht: true, breit: true, platzhalter: "Straße Nr., PLZ Ort" },
     { name: "vertretenDurch", beschriftung: "Vertreten durch", hinweis: "z. B. Geschäftsführer oder Bevollmächtigte", breit: true },
     { name: "email", beschriftung: "E-Mail", typ: "email" },
@@ -36,6 +52,7 @@ type Text = string | null;
 
 export function eigentuemerWerte(e: {
   name: string;
+  personenart: Text;
   anschrift: string;
   vertretenDurch: Text;
   email: Text;
@@ -47,6 +64,7 @@ export function eigentuemerWerte(e: {
 }): Record<string, string> {
   return {
     name: e.name,
+    personenart: e.personenart ?? "",
     anschrift: e.anschrift,
     vertretenDurch: e.vertretenDurch ?? "",
     email: e.email ?? "",

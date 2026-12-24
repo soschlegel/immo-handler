@@ -76,6 +76,10 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
   const zustand = vertrag?.zustand ?? (erzeugt ? "erzeugt" : "entwurf");
   const vorschlag = akte.erinnerung?.art === "verknuepfen" && akte.erinnerung.vertragId === e.id ? akte.erinnerung.dokumentId : null;
   const heuteText = datumZuEingabe(heute());
+  // Paket „nacharbeit3“: ältere oder kopierte Entwürfe können noch die Anschrift des Wohnobjekts tragen
+  const anschriftZeile = (a: { strasse: string; plz: string; ort: string }) => `${a.strasse.trim()}, ${a.plz.trim()} ${a.ort.trim()}`;
+  const heutigeAnschrift = anschriftZeile(e.mietsacheHeute);
+  const anschriftAbweichend = anschriftZeile(e.angaben.mietsache) !== heutigeAnschrift;
 
   return (
     <>
@@ -134,6 +138,20 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
           ) : (
             "Ein Administrator kann Eigentümer am Objekt oder an der Einheit zuordnen."
           )}
+        </Meldung>
+      )}
+
+      {!erzeugt && e.kontoVerborgen && !e.angaben.zahlung.iban.trim() && (
+        <Meldung ton="hinweis" className="mb-6">
+          Für diese Einheit ist ein Konto für die Miete hinterlegt, das Sie nicht sehen dürfen. Bitte einen
+          Administrator, es im Abschnitt „Zahlung und Kaution“ einzutragen.
+        </Meldung>
+      )}
+
+      {!erzeugt && anschriftAbweichend && (
+        <Meldung ton="hinweis" className="mb-6">
+          Die Anschrift der Mietsache im Entwurf weicht von der Einheit ab: dort steht {heutigeAnschrift}. Soll sie in den
+          Vertrag, bitte im Abschnitt „Mietsache“ ändern.
         </Meldung>
       )}
 

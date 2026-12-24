@@ -625,6 +625,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["nimmKautionErledigtZurueck", (a) => kautionErledigung.nimmKautionErledigtZurueck(a, b.mvA.id)],
       ["abrechnungenZurMietzeit", (a) => versandMietzeit.abrechnungenZurMietzeit(a, b.mvA.id)],
       ["vorauszahlungsHinweise", (a) => versandMietzeit.vorauszahlungsHinweise(a, ["x"])],
+      ["vorauszahlungsHinweiseMitBezug", (a) => versandMietzeit.vorauszahlungsHinweiseMitBezug(a, ["x"])],
+      ["vorauszahlungsHinweiseZumImport", (a) => versandMietzeit.vorauszahlungsHinweiseZumImport(a, ["x"])],
       ["listeMahnschreiben", (a) => mahnwesen.listeMahnschreiben(a, b.mvA.id)],
       ["holeMahnschreiben", (a) => mahnwesen.holeMahnschreiben(a, ms.id)],
       ["holeMahnStand", (a) => mahnwesen.holeMahnStand(a, b.mvA.id)],
