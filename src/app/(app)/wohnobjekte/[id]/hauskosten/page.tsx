@@ -17,7 +17,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
-import { ausgenommeneEinheiten } from "@/lib/abrechnung-sperre";
+import { ausgenommeneEinheiten, postenBeteiligung } from "@/lib/abrechnung-sperre";
 import { cn } from "@/lib/cn";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
@@ -27,7 +27,7 @@ import { SCHLUESSEL_TEXT, type Umlageschluessel } from "@/lib/nebenkosten/schlue
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
-import { holeHauskostenStand, listeHauskosten, postenBeteiligung } from "@/server/dienste/hauskosten";
+import { holeHauskostenStand, listeHauskosten } from "@/server/dienste/hauskosten";
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
 import {
   entferneHauspostenAktion,

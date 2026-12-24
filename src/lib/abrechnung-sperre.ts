@@ -181,6 +181,11 @@ export interface PostenBeteiligung {
   einzelbetraege: Readonly<Record<string, number>> | null;
 }
 
+/** Wer den Posten trägt (Regel 3, Beteiligung); Beträge je Einheit zählen nur beim Schlüssel „direkt“. */
+export function postenBeteiligung(p: { umlageschluessel: string; einheitIds: string[]; einzelbetraege?: unknown }): PostenBeteiligung {
+  return { einheitIds: p.einheitIds, einzelbetraege: p.umlageschluessel === "DIREKT" ? ((p.einzelbetraege as Record<string, number> | null | undefined) ?? {}) : null };
+}
+
 const istStellplatz = (e: Pick<BeteiligungsEinheit, "art">) => e.art === "STELLPLATZ";
 /** Beteiligt nach der Auswahl eines Postens (leer = alle Wohnungen und Häuser, wie `beteiligte` in nebenkosten/haus.ts). */
 const istBeteiligt = (p: PostenBeteiligung, e: EinheitMitArt) => (p.einheitIds.length > 0 ? p.einheitIds.includes(e.id) : !istStellplatz(e));

@@ -18,8 +18,8 @@ import {
   festeFelderMeldung,
   geaenderteFestePosten,
   istFesteAbrechnung,
+  postenBeteiligung,
   type BeteiligungsEinheit,
-  type PostenBeteiligung,
 } from "@/lib/abrechnung-sperre";
 import { formatiereDatum } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
@@ -295,11 +295,6 @@ interface AlterPosten {
   einheitIds: string[];
   einzelbetraege: unknown;
   ausnahmeBegruendung: string | null;
-}
-
-/** Wer den Posten trägt (Regel 3, Beteiligung); Beträge je Einheit zählen nur beim Schlüssel „direkt“. */
-export function postenBeteiligung(p: { umlageschluessel: string; einheitIds: string[]; einzelbetraege?: unknown }): PostenBeteiligung {
-  return { einheitIds: p.einheitIds, einzelbetraege: p.umlageschluessel === "DIREKT" ? ((p.einzelbetraege as Record<string, number> | null | undefined) ?? {}) : null };
 }
 
 /**
