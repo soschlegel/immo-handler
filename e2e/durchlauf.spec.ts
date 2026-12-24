@@ -2881,6 +2881,10 @@ test("Eingang: Fotos als ein PDF ablegen; einzeln abgelegte Fotos nachträglich 
   }).toPass({ timeout: 20_000 });
   // Vorgewählt in der Reihenfolge, in der sie kamen
   await expect(zusammen.getByRole("list", { name: "Seiten" }).getByRole("listitem")).toHaveText([/quer-/, /hoch-/]);
+  // Erst die Vorschaubilder abwarten: Nach dem Zusammenfügen gibt es die einzelnen Fotos nicht mehr (404)
+  for (const bild of await zusammen.getByRole("list", { name: "Seiten" }).locator("img").all()) {
+    await expect.poll(() => bild.evaluate((b: HTMLImageElement) => b.complete && b.naturalWidth > 0)).toBe(true);
+  }
   await feld(zusammen, "Titel (optional)").fill(`Bescheid ${lauf}`);
   await zusammen.getByRole("button", { name: "Zusammenfügen", exact: true }).click();
   await expect(zusammen).toBeHidden();
