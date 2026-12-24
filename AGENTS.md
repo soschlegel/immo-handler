@@ -164,6 +164,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Datei-Felder über einen Baustein:** Datei-Felder für Dokumente nur über `DateiOderFotos` (`src/components/dokumente/datei-oder-fotos.tsx`; in Formular-Definitionen `fotosAlsPdf: true`); auf dem Server nimmt die Aktion die Dateien über `dateienAus` und `alsEineDatei` (`src/server/dienste/fotos-dokument.ts`).
 - **Bilder ohne Metadaten ins PDF:** Bilder für PDFs über `bildFuerPdf` mit `immerNeu` neu kodieren, wenn keine Metadaten (Ort, Gerät) ins PDF dürfen; nie das Original einbetten.
 - **Große Uploads am Proxy vorbei:** Routen, die mehr als 26 MB annehmen, stehen nicht im `matcher` von `src/proxy.ts` und setzen die Sicherheits-Kopfzeilen selbst; Herkunft, Sitzung, Rechte und Größe prüft die Route.
+- **Neues Formular bekommt eine Stufe:** Popup, Detailfeld oder eigene Seite entscheidet `formularStufe` (`src/lib/formular/stufe.ts`) nach dem größten Zustand; ab sechs Feldern braucht das Formular eine Adresse, Formulare mit Foto-Feld sind mindestens „mittel“. Jedes Formular steht in `docs/dialoge.md` (der Test verlangt die Datei).
+- **Navigation nur über den Wächter:** `router.push` aus Code auf Seiten mit Formularen nur über `useWaechter().frage`, damit ungespeicherte Eingaben nicht still verloren gehen.
+- **Browser-Durchlauf nur auf freiem Port:** Den Durchlauf erst starten, wenn auf dem eigenen Port kein Server läuft; sonst nutzt er still dessen Datenbank.
 
 ## Sparsam mit Kontext arbeiten
 
