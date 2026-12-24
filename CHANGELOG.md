@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (mieterhoehung)
+## 0.2.83 – 24.12.2026
 
 ### Neu
 
