@@ -55,6 +55,11 @@ import { listeMietvertraege } from "@/server/dienste/mietvertraege";
 import { VertragsakteAmMv } from "@/components/mietvertrag/vertragsakte-am-mv";
 import { Vertragsdokumente } from "@/components/mietvertrag/vertragsdokumente";
 import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
+import { AufhebungAmMv } from "@/components/aufhebung/aufhebung-am-mv";
+import { KuendigungBereich } from "@/components/kuendigung/kuendigung-bereich";
+import { listeAufhebungsvertraege } from "@/server/dienste/aufhebungsvertraege";
+import { holeAuszugAufgaben } from "@/server/dienste/auszug-aufgaben";
+import { listeKuendigungen, waehlbareKuendigungsDokumente } from "@/server/dienste/kuendigungen";
 import { waehlbareVertragsdokumente } from "@/server/dienste/vertragsdokumente";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { erstelleNebenkostenAktion } from "../../abrechnungen/nebenkosten-aktionen";
@@ -117,6 +122,15 @@ export default async function MietverhaeltnisSeite({
     ladeVertragsakte(akteur, mv.id),
     vertragSchreiben ? waehlbareVertragsdokumente(akteur, mv.id) : [],
   ]);
+  // Paket „kuendigung“: Kündigung, Aufgaben zum Auszug, Aufhebungsverträge; Rückfrage zu versendeten Abrechnungen wie beim Beenden
+  const [kuendigungen, auszug, aufhebungen, waehlbareSchreiben, abrechnungenZeit] = await Promise.all([
+    listeKuendigungen(akteur, mv.id),
+    holeAuszugAufgaben(akteur, mv.id),
+    listeAufhebungsvertraege(akteur, mv.id),
+    schreiben ? waehlbareKuendigungsDokumente(akteur, mv.id) : [],
+    abrechnungenZurMietzeit(akteur, mv.id),
+  ]);
+  const mietzeit = mietzeitFrageDaten(mv, abrechnungenZeit);
   const heuteText = datumZuEingabe(heute);
   const vertragsEintraege = mietvertraege.map((m) => {
     const v = vertragsakte.vertraege.find((x) => x.id === m.id);
@@ -199,7 +213,7 @@ export default async function MietverhaeltnisSeite({
             )}
             {schreiben && !mv.ende && (
               <BeendenDialog
-                mietzeit={mietzeitFrageDaten(mv, await abrechnungenZurMietzeit(akteur, mv.id))}
+                mietzeit={mietzeit}
                 knopf="Beenden"
                 icon="ende"
                 titel="Mietverhältnis beenden"
@@ -256,6 +270,18 @@ export default async function MietverhaeltnisSeite({
               />
             </KarteInhalt>
           </Karte>
+          <KuendigungBereich
+            mv={{ ...mv, einheitArt: mv.wohnung.art, anzahlMieter: mv.mieter.length }}
+            kuendigungen={kuendigungen}
+            auszug={auszug}
+            waehlbar={waehlbareSchreiben}
+            mietzeit={mietzeit}
+            heute={heute}
+            schreiben={schreiben}
+            mensch={mensch}
+            anschriftHinweis={anschriftHinweis}
+            aufhebung={<AufhebungAmMv mietverhaeltnisId={mv.id} eintraege={aufhebungen} schreiben={vertragSchreiben} />}
+          />
           <MietstufenKarte
             mietverhaeltnisId={mv.id}
             beginn={mv.beginn}

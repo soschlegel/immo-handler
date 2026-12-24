@@ -15,13 +15,14 @@ export interface MietzeitFrageDaten {
   abrechnungen: { jahr: number; status: string; zeitraumVon: string; zeitraumBis: string; versandMietzeitVon: string; versandMietzeitBis: string; vorauszahlungGrundlage: string | null }[];
 }
 
-export function MietzeitFrage({ daten, mitBeginn }: { daten: MietzeitFrageDaten; mitBeginn: boolean }) {
+/** `offenErlaubt` (Paket „kuendigung“): Ein leeres Feld „ende“ heißt „kein Ende mehr“, nicht „noch nicht ausgefüllt“. */
+export function MietzeitFrage({ daten, mitBeginn, offenErlaubt = mitBeginn }: { daten: MietzeitFrageDaten; mitBeginn: boolean; offenErlaubt?: boolean }) {
   const [ref, endeText] = useFeldWert<HTMLDivElement>("ende");
   const [beginnRef, beginnFeld] = useFeldWert<HTMLSpanElement>("beginn");
   const beginn = leseDatum(mitBeginn ? beginnFeld : daten.beginn);
   const altBeginn = leseDatum(daten.beginn);
   const ende = endeText ? leseDatum(endeText) : null;
-  const unvollstaendig = !beginn || !altBeginn || (endeText !== "" && !ende) || (!mitBeginn && !ende);
+  const unvollstaendig = !beginn || !altBeginn || (endeText !== "" && !ende) || (!offenErlaubt && !ende);
   const frage = unvollstaendig
     ? null
     : mietzeitRueckfrage(

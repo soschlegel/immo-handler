@@ -92,7 +92,7 @@ export const NAVIGATION: NavGruppe[] = [
         titel: "Mieter",
         icon: UserRound,
         reiter: [einfach("mieter", "Mieter", "/mieter")],
-        auch: ["/mietverhaeltnisse", "/mietvertraege", "/uebergaben"],
+        auch: ["/mietverhaeltnisse", "/mietvertraege", "/aufhebungsvertraege", "/uebergaben"],
       },
       {
         id: "kontakte",

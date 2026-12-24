@@ -25,6 +25,7 @@ import { SteuerReport } from "./steuer-report";
 import { KiEinrichten } from "./ki-einrichten";
 import { Kontakte } from "./kontakte";
 import { Kontoabgleich } from "./kontoabgleich";
+import { Kuendigung } from "./kuendigung";
 import { Kurzanleitung } from "./kurzanleitung";
 import { MieterZugang } from "./mieter-zugang";
 import { MieteMietkonto } from "./miete-mietkonto";
@@ -68,6 +69,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   MieterZugang,
   ZaehlerUebergabe,
   Mietvertrag,
+  Kuendigung,
   Personen,
   EingeschraenkterZugang,
   KiEinrichten,

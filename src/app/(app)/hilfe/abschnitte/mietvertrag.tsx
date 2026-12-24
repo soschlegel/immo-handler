@@ -27,7 +27,7 @@ export const Mietvertrag: HilfeAbschnitt = {
         <strong>Anschrift und Konto</strong> (ab Vorlage 1.2): Der Vertrag nennt die Anschrift der Einheit, wenn dort eine eigene
         Hausnummer oder ein Zusatz eingetragen ist, und das Konto, das auch alle Schreiben an diese Mieter nennen: das der Einheit,
         sonst das des Wohnobjekts, sonst das des Vermieters. Hat ein zugeordneter Eigentümer keine IBAN, bleibt das Feld leer.
-        Weicht ein älterer oder kopierter Entwurf davon ab, weist die App darauf hin. Erzeugte Verträge ändern sich nicht.
+        Beim Kopieren kommen beide neu aus der Einheit. Weicht ein älterer Entwurf davon ab, weist die App darauf hin. Erzeugte Verträge ändern sich nicht.
       </p>
       <p>
         <strong>Haus</strong> (ab Vorlage 1.1): Ist die Einheit ein Haus, ist die Mietsache „das Haus“ auf dem
@@ -50,7 +50,8 @@ export const Mietvertrag: HilfeAbschnitt = {
       <p>
         <strong>Vertrag erzeugen</strong> legt das PDF als Dokument der Kategorie „Mietvertrag“ am Mietverhältnis ab.
         Vor dem Vertrag steht ein Hinweisblatt, das nicht zum Vertrag gehört. Ein erzeugter Vertrag lässt sich nicht
-        mehr ändern; <strong>Als neuen Entwurf kopieren</strong> übernimmt die Angaben in einen neuen Entwurf. Für
+        mehr ändern; <strong>Als neuen Entwurf kopieren</strong> übernimmt die Angaben in einen neuen Entwurf
+        (Anschrift und Konto neu aus der Einheit). Für
         Mieter sichtbar ist das PDF erst, wenn Sie das Dokument freigeben.
       </p>
       <p id="mietvertrag-unterschrieben">

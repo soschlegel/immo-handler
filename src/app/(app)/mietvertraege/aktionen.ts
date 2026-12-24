@@ -68,7 +68,7 @@ function vertragsdokumentEingabe(daten: FormData) {
 /** Die Datei aus „datei“; mehrere Fotos werden zu einem PDF (Paket „fotos“). */
 async function dateiAus(akteur: Akteur, daten: FormData) {
   if (text(daten, "quelle") !== "datei") return null;
-  return alsEineDatei(akteur, dateienAus(daten, "datei"), { titel: text(daten, "bezeichnung") || "Mietvertrag unterschrieben" });
+  return alsEineDatei(akteur, dateienAus(daten, "datei"), { titel: text(daten, "bezeichnung") || `${text(daten, "aufhebungsvertragId") ? "Aufhebungsvertrag" : "Mietvertrag"} unterschrieben` });
 }
 
 export async function haengeVertragsdokumentAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

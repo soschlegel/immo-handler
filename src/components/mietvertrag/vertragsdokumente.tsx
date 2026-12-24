@@ -104,8 +104,8 @@ export function AnhaengenDialog({
   knopf,
   primaer,
 }: {
-  /** Vertrag: Id des Entwurfs; ohne Entwurf das Mietverhältnis (extern erstellter Vertrag) */
-  ziel: { mietvertragsentwurfId: string } | { mietverhaeltnisId: string };
+  /** Vertrag: Id des Entwurfs; ohne Entwurf das Mietverhältnis (extern erstellter Vertrag); Paket „kuendigung“: Aufhebungsvertrag */
+  ziel: { mietvertragsentwurfId: string } | { mietverhaeltnisId: string } | { aufhebungsvertragId: string };
   weitere?: boolean;
   namen: Namen;
   waehlbar: WaehlbaresDokument[];
@@ -259,6 +259,7 @@ export function Vertragsdokumente({
   heute,
   vorschlagId,
   kompakt = false,
+  aufhebung = false,
 }: {
   vertrag: AkteVertrag;
   mietverhaeltnisId: string;
@@ -267,9 +268,11 @@ export function Vertragsdokumente({
   heute: string;
   vorschlagId?: string | null;
   kompakt?: boolean;
+  /** Paket „kuendigung“: `vertrag` ist ein Aufhebungsvertrag (keine Nachträge) */
+  aufhebung?: boolean;
 }) {
   const ex = vertrag.exemplar;
-  const ziel = vertrag.id ? { mietvertragsentwurfId: vertrag.id } : { mietverhaeltnisId };
+  const ziel = !vertrag.id ? { mietverhaeltnisId } : aufhebung ? { aufhebungsvertragId: vertrag.id } : { mietvertragsentwurfId: vertrag.id };
   return (
     <div className="flex flex-col gap-3" data-testid="vertrags-exemplar">
       {vertrag.dokumentGeloescht && (
@@ -306,7 +309,7 @@ export function Vertragsdokumente({
       ) : (
         schreiben && (
           <div>
-            <AnhaengenDialog ziel={ziel} namen={vertrag.namen} waehlbar={waehlbar} heute={heute} vorschlagId={vorschlagId} primaer={!kompakt} />
+            <AnhaengenDialog ziel={ziel} namen={vertrag.namen} waehlbar={waehlbar} heute={heute} vorschlagId={vorschlagId} primaer={!kompakt || aufhebung} />
           </div>
         )
       )}

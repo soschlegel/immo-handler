@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (kuendigung)
+
+### Neu
+
+- **Kündigung erfassen** am Mietverhältnis (Karte „Kündigung und Auszug“): wer, Art, Form, Zugang, Dokument. Bei ordentlicher Kündigung rechnet die App das Mietende mit Rechenweg und Vorschrift (dritter Werktag, § 573c und § 193 BGB; Verlängerung für den Vermieter; kürzere Frist des Mieters und Kündigungsausschluss laut Vertrag). Bestätigen setzt das Mietende, Zurücknehmen stellt das vorige wieder her. Ein Kündigungsschreiben erzeugt die App nicht.
+- **Schreiben „Bestätigung Ihrer Kündigung“** (Mustertext 1.0) bei Kündigung durch den Mieter.
+- **Aufgaben zum Auszug:** sieben Vorschläge mit Fälligkeit aus dem Mietende, einzeln abwählbar, nie doppelt.
+- **Aufhebungsvertrag** (Vorlage 1.0) als Entwurf mit Vorschau, PDF und unterschriebenem Exemplar; das Mietende lässt sich übernehmen, sobald beide Seiten unterschrieben haben.
+- **REST und MCP:** `kuendigungen` (erfassen, lesen, ändern) und `pruefe_kuendigungsfrist` bzw. `GET …/kuendigungsfrist`; bestätigen und zurücknehmen nur in der Web-Oberfläche.
+- **Hauskosten:** Die Begründung einer Ausnahme lässt sich auch an einem schon abgerechneten Posten ändern (nicht löschen).
+
+### Geändert
+
+- **Mietvertrag kopieren:** Anschrift der Mietsache und Konto kommen neu aus der Einheit, alles Übrige bleibt.
+- **Schlüssel „direkt“:** Ein Betrag unter 1,00 € für eine schon abgerechnete Einheit zählt wie Ausnehmen und braucht eine Begründung (bisher nur 0 €).
+- Datenschutzerklärung: Kündigung und Aufhebungsvertrag ergänzt (Fassung 20).
+- Migration `kuendigung` (rein ergänzend): `Kuendigung`, `Aufhebungsvertrag`, Felder an `Mietverhaeltnis`, `Aufgabe` und `Vertragsunterschrift`.
+
 ## 0.2.82 – 24.12.2026
 
 ### Geändert (nur Entwicklung)

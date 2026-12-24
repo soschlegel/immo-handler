@@ -78,7 +78,7 @@ describe.skipIf(!hatTestDatenbank)("MCP und REST – Paket „kuendigung“ (Dat
     expect((await ruf("get_kuendigung", { id }, lese)).structuredContent?.daten).toMatchObject({ status: "BESTAETIGT", notiz: "Original im Ordner", mietende: "2026-09-30" });
 
     const namen = (await client.listTools()).tools.map((t) => t.name);
-    expect(namen.filter((x) => /kuendigung|aufhebung|auszug_/.test(x)).sort()).toEqual(["create_kuendigung", "get_kuendigung", "liste_kuendigungen", "pruefe_kuendigungsfrist", "update_kuendigung"]);
+    expect(namen.filter((x) => /kuendigung|aufhebung|auszug/.test(x) && x !== "lese_kontoauszug_ein").sort()).toEqual(["create_kuendigung", "get_kuendigung", "liste_kuendigungen", "pruefe_kuendigungsfrist", "update_kuendigung"]);
     expect((await lese.listTools()).tools.map((t) => t.name)).not.toContain("create_kuendigung");
   });
 });

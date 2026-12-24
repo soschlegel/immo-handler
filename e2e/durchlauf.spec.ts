@@ -11,6 +11,7 @@
 // Abrechnung beim Auszug, Zahlungserinnerung und Mahnung mit Verlauf, Zählerstand mit Foto (Paket „kaution“).
 // Paket „steuer2“: bewegliches Wirtschaftsgut in eigener Rubrik, Anfahrt auf zwei Einheiten, PDF für den Steuerberater.
 // Paket „schreiben2“: Anrede, Anschrift und Konto der Einheit, Schreiben mit Messdienst-Anlage, Zahlungsziel im Mietkonto.
+// Paket „kuendigung“: Kündigung mit Schreiben und Aufgaben, Aufhebungsvertrag mit Unterschrift und Mietende.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -3508,6 +3509,9 @@ test("Hauskosten: abgerechnete Einheit nur mit Begründung ausnehmen, ebenso 0 �
   await feld(aendern, "Betrag EG").fill("0");
   await feld(aendern, "Betrag OG").fill("60");
   await expect(feld(aendern, "Begründung der Ausnahme")).toBeVisible();
+  // Paket „kuendigung“: ein Kleinstbetrag unter 1,00 € zählt genauso
+  await feld(aendern, "Betrag EG").fill("0,50");
+  await expect(feld(aendern, "Begründung der Ausnahme")).toBeVisible();
   await feld(aendern, "Betrag EG").fill("20");
   await feld(aendern, "Betrag OG").fill("40");
   await expect(feld(aendern, "Begründung der Ausnahme")).toHaveCount(0);
@@ -3585,4 +3589,110 @@ test("Kontoauszug: automatisch gebuchte Miete passt nicht zur versendeten Abrech
   await expect(hinweise).toContainText(/abgerechnet gegen 200,00\s€, gezahlt sind jetzt 400,00\s€/);
   await hinweise.locator(`a[href="${kaution2.abrechnung}"]`).click();
   await expect(page.getByText(/Gezahlt sind 400,00\s€, abgerechnet wurde gegen 200,00\s€/)).toBeVisible();
+});
+
+// Paket „kuendigung“: eigenes Haus mit einem Mietverhältnis, damit andere Schritte unberührt bleiben
+test("Kündigung erfassen, bestätigen, Schreiben und Aufgaben, zurücknehmen; Aufhebungsvertrag bis zum übernommenen Mietende", async ({ page }) => {
+  await alsAdmin(page);
+  const haus = `Haus Auszug ${lauf}`;
+  const mieter = `Karla Auszug${lauf}`;
+  await page.goto("/wohnobjekte");
+  await page.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: haus, "Straße und Hausnummer": "Auszugweg 3", PLZ: "20095", Ort: "Hamburg" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: haus, exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: "Whg. links" }, "Anlegen")).toBeHidden();
+  await page.getByRole("link", { name: "Whg. links", exact: true }).click();
+  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
+  const anlegen = await dialogAbschicken(page, "Mietverhältnis anlegen", { Beginn: "2026-01-01", "Kaltmiete (€ im Monat)": "700", "Kaution (€)": "2100", Name: mieter }, "Anlegen");
+  await expect(anlegen).toBeHidden();
+  await page.getByRole("link", { name: mieter }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: mieter })).toBeVisible();
+  const mvPfad = new URL(page.url()).pathname;
+
+  // Erfassen: Zugang Montag, 03.08.2026 → Ende 31.10.2026; Abweichung verlangt eine Begründung
+  await page.getByRole("button", { name: "Kündigung erfassen" }).click();
+  const erfassen = page.getByRole("dialog", { name: "Kündigung erfassen" });
+  await feld(erfassen, "Zugang am").fill("2026-08-03");
+  await expect(erfassen.locator("[data-frist]")).toContainText("Berechnetes Mietende: 31.10.2026");
+  await feld(erfassen, "Gekündigt hat").selectOption("VERMIETER");
+  await expect(erfassen.locator("[data-frist]")).toContainText("noch keine fünf Jahre");
+  await feld(erfassen, "Gekündigt hat").selectOption("MIETER");
+  await feld(erfassen, "Mietende festlegen").fill("2026-09-30");
+  await feld(erfassen, "Dokument der Kündigung").selectOption("kein");
+  await erfassen.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(erfassen.getByText(/Bitte kurz begründen/)).toBeVisible();
+  await feld(erfassen, "Mietende festlegen").fill("");
+  await expect(feld(erfassen, "Begründung für das abweichende Mietende")).toHaveCount(0);
+  await erfassen.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(erfassen).toBeHidden();
+  await expect(page.locator('[data-kuendigung="ERFASST"]')).toContainText("31.10.2026");
+
+  await page.getByRole("button", { name: "Bestätigen", exact: true }).click();
+  await page.getByRole("dialog", { name: "Kündigung bestätigen?" }).getByRole("button", { name: "Bestätigen", exact: true }).click();
+  const fest = page.locator('[data-kuendigung="BESTAETIGT"]');
+  await expect(fest).toBeVisible();
+
+  await fest.getByRole("button", { name: "Bestätigung schreiben" }).click();
+  const schreiben = page.getByRole("dialog", { name: "Bestätigung Ihrer Kündigung" });
+  await expect(schreiben.getByText(/Muster ohne Rechtsberatung/)).toBeVisible();
+  await feld(schreiben, "Datum des Schreibens").fill("2026-08-05");
+  await schreiben.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(schreiben).toBeHidden();
+  const dokument = (await fest.locator('a[href^="/dokumente/"]').first().getAttribute("href"))!.split("/").pop();
+  const pdf = await pdfUnter(page, `/api/dokumente/${dokument}/datei`);
+  expect(pdf.text).toContain("Bestätigung Ihrer Kündigung");
+  expect(pdf.text).toContain("31.10.2026");
+
+  // Aufgaben: eine abgewählt, danach nicht noch einmal angeboten
+  await fest.getByRole("button", { name: "Aufgaben zum Auszug" }).click();
+  const aufgaben = page.getByRole("dialog", { name: "Aufgaben zum Auszug anlegen" });
+  await aufgaben.getByRole("checkbox", { name: /^Neuvermietung vorbereiten/ }).uncheck();
+  await aufgaben.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(page.getByText("6 Aufgaben angelegt")).toBeVisible();
+  await fest.getByRole("button", { name: "Aufgaben zum Auszug" }).click();
+  await expect(aufgaben.getByRole("link", { name: "schon angelegt" })).toHaveCount(6);
+  await aufgaben.getByRole("button", { name: "Abbrechen", exact: true }).click();
+
+  await fest.getByRole("button", { name: "Zurücknehmen", exact: true }).click();
+  const zurueck = page.getByRole("dialog", { name: "Kündigung zurücknehmen?" });
+  await expect(zurueck).toContainText("Das Mietende am 31.10.2026 entfällt");
+  await zurueck.getByRole("button", { name: "Zurücknehmen", exact: true }).click();
+  await expect(page.getByText(/6 offene Aufgaben zum Auszug bleiben bestehen/)).toBeVisible();
+  await expect(page.getByText("seit 01.01.2026").first()).toBeVisible();
+
+  // Aufhebungsvertrag
+  await page.getByRole("button", { name: "Aufhebungsvertrag erstellen" }).click();
+  await page.getByRole("dialog", { name: "Aufhebungsvertrag erstellen" }).getByRole("button", { name: "Entwurf anlegen" }).click();
+  await expect(page).toHaveURL(/\/aufhebungsvertraege\/[^/]+$/);
+  await page.waitForLoadState("networkidle");
+  const vertrag = page.getByRole("form", { name: "Aufhebungsvertrag" });
+  await expect(page.getByText(/Zum Erzeugen fehlt noch:.*Ende des Mietverhältnisses/)).toBeVisible();
+  await feld(vertrag, "Ende des Mietverhältnisses").fill("2027-03-31");
+  await feld(vertrag, "Rückgabe spätestens am").fill("2027-03-31");
+  await feld(vertrag, "Vermieter").fill("Vera Beispiel");
+  await feld(vertrag, "Anschrift des Vermieters").fill("Beispielweg 1, 20095 Hamburg");
+  await feld(vertrag, "Ausgleichszahlung").selectOption("MIETER");
+  await feld(vertrag, "Betrag").fill("1500");
+  await feld(vertrag, "Fällig am").fill("2027-04-05");
+  await expect(page.getByText(/zuerst zwischenspeichern/)).toBeVisible();
+  await vertrag.getByRole("button", { name: "Zwischenspeichern" }).click();
+  await expect(page.getByRole("article")).toContainText(/Der Vermieter zahlt an den Mieter einmalig 1\.500,00\s€/);
+  await page.getByRole("button", { name: "Vertrag erzeugen", exact: true }).click();
+  await page.getByRole("dialog", { name: "Aufhebungsvertrag erzeugen?" }).getByRole("button", { name: "Vertrag erzeugen", exact: true }).click();
+  await expect(page.getByRole("link", { name: "PDF öffnen (Fassung ohne Unterschrift)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mietende übernehmen" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Unterschriebenes Exemplar anhängen" }).click();
+  const exemplar = page.getByRole("dialog", { name: "Unterschriebenes Exemplar anhängen" });
+  await feld(exemplar, "Datei oder Foto").setInputFiles({ name: "aufhebung.png", mimeType: "image/png", buffer: testPng(40, 60) });
+  await exemplar.getByRole("button", { name: "Anhängen", exact: true }).click();
+  await expect(exemplar).toBeHidden();
+  await page.getByRole("button", { name: "Mietende übernehmen" }).click();
+  await page.getByRole("dialog", { name: "Mietende übernehmen?" }).getByRole("button", { name: "Übernehmen", exact: true }).click();
+  await expect(page.getByText("Das Mietende am 31.03.2027 ist am Mietverhältnis eingetragen.")).toBeVisible();
+  await page.goto(mvPfad);
+  await expect(page.getByText("01.01.2026 – 31.03.2027").first()).toBeVisible();
 });
