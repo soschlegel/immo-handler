@@ -5,6 +5,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PDFDocument } from "@cantoo/pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { VerbotenFehler } from "@/server/access/fehler";
 import { db } from "@/server/db";
@@ -70,10 +71,12 @@ describe.skipIf(!hatTestDatenbank)("Schreiben zur Nebenkostenabrechnung (Datenba
     expect(text).toContain("§ 556 Abs. 4 BGB");
     expect(text).toContain("zwölften Monats nach Zugang");
     expect(text).toContain("§ 560 Abs. 4 BGB");
-    expect(text).toContain("Aufstellung der Betriebskosten 01.01.2025 – 31.12.2025");
+    expect(text).toContain("Aufstellung der Betriebskosten 01.04.2025 bis 31.12.2025");
     expect(text).toContain("Gradtage");
     expect(text).toContain("Haushaltsnahe Dienstleistungen und Handwerkerleistungen");
-    expect(text).toContain("Mustertext 1.2");
+    // Version und Stand des Mustertexts nur in den Angaben des Dokuments, nicht auf dem Papier
+    expect(text).not.toContain("Mustertext");
+    expect((await PDFDocument.load(datei)).getKeywords()).toContain("Mustertext Betriebskostenabrechnung 2.0");
     expect(pdf.seiten.length).toBeGreaterThanOrEqual(3);
 
     // Assistenten (Key) erzeugen kein Schreiben

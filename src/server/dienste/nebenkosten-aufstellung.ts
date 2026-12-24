@@ -6,7 +6,7 @@ import { euroText } from "@/lib/geld";
 import { aufstellungsTabelle } from "@/lib/nebenkosten/aufstellung-spalten";
 import { istHeizOderWarmwasser, type Aufteilung } from "@/lib/nebenkosten/kostenarten";
 import { VORAUSZAHLUNG_GRUNDLAGE_TEXT, type VorauszahlungGrundlage } from "@/lib/nebenkosten/ergebnis";
-import { schluesselErlaeuterung, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
+import { SCHLUESSEL_TEXT, schluesselErlaeuterung, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
 import { ganzesJahr, genannterZeitraum, istTeilMietzeit, mietsacheZeile, vonBis } from "@/lib/nebenkosten/schreiben";
 import { mietsacheWort } from "@/lib/nutzung";
 import type { AufstellungsDaten } from "@/server/nebenkosten/pdf";
@@ -21,6 +21,9 @@ const AUFTEILUNG_ERKLAERUNG: Record<Aufteilung, string> = {
   TAGE: "nach Tagen Ihrer Mietzeit",
   GANZ: "ganz, weil die Kosten nur Ihre Mietzeit betreffen",
 };
+
+/** Titel der Erläuterung, wo der Name des Schlüssels allein nicht genügt. */
+const SCHLUESSEL_TITEL: Partial<Record<Umlageschluessel, string>> = { HAUSVERWALTUNG: "Hausverwaltung", DIREKT: "Direkt zugeordnet", ANTEIL: "Anteil" };
 
 /** Angaben aus dem Dialog, die nur im Schreiben stehen. */
 export interface AufstellungsAngaben {
@@ -37,23 +40,27 @@ function erlaeuterungen(stand: NebenkostenStand, posten: NebenkostenStand["poste
   const art = stand.wohnung.art;
   const aus: { titel: string; text: string }[] = [];
   const schluessel = [...new Set(posten.map((p) => p.umlageschluessel).filter((x): x is Umlageschluessel => !!x))];
-  if (schluessel.length) aus.push({ titel: "Verteilung", text: schluessel.map((x) => schluesselErlaeuterung(x, art)).join(" ") });
-
   const eigene = stand.wohnung.wohnflaecheQm ? Math.round(stand.wohnung.wohnflaecheQm * 100) : null;
+  const flaechen = schluessel.includes("WOHNFLAECHE");
   const abweichend = angaben.messdienstFlaeche && angaben.messdienstFlaeche !== eigene ? angaben.messdienstFlaeche : null;
-  if (eigene && (schluessel.includes("WOHNFLAECHE") || abweichend)) {
+  if (flaechen || abweichend) {
     aus.push({
-      titel: "Wohnfläche",
-      text: `${qm(eigene)}.${abweichend ? ` Der Messdienst rechnet in seiner Abrechnung mit ${qm(abweichend)}; für die Kosten aus seiner Abrechnung gilt diese Fläche.` : ""}`,
+      titel: art === "STELLPLATZ" ? "Fläche" : "Wohnfläche",
+      text: [
+        flaechen ? schluesselErlaeuterung("WOHNFLAECHE", art) : null,
+        eigene ? `Angesetzt sind ${qm(eigene)}.` : null,
+        abweichend ? `Der Messdienst rechnet in seiner Abrechnung mit ${qm(abweichend)}; für die Kosten aus seiner Abrechnung gilt diese Fläche.` : null,
+      ].filter(Boolean).join(" "),
     });
-  } else if (abweichend) aus.push({ titel: "Wohnfläche", text: `Der Messdienst rechnet in seiner Abrechnung mit ${qm(abweichend)}.` });
+  }
+  for (const x of schluessel) if (x !== "WOHNFLAECHE") aus.push({ titel: SCHLUESSEL_TITEL[x] ?? SCHLUESSEL_TEXT[x], text: schluesselErlaeuterung(x, art) });
 
   if (istTeilMietzeit(stand.kostenzeitraum, stand.mietzeit)) {
     const teile = (["ZAEHLER", "GRADTAGE", "GANZ", "TAGE"] as const).flatMap((x) => {
       const namen = posten.filter((p) => (p.aufteilungImSchreiben ?? "TAGE") === x).map((p) => p.bezeichnung);
-      return namen.length ? [`${AUFTEILUNG_ERKLAERUNG[x]}: ${namen.join(", ")}`] : [];
+      return namen.length ? [{ titel: "Mieterwechsel", text: `Aufgeteilt ${AUFTEILUNG_ERKLAERUNG[x]}: ${namen.join(", ")}.` }] : [];
     });
-    if (teile.length) aus.push({ titel: "Mieterwechsel", text: `Ihre Mietzeit umfasst ${stand.mietzeitTage} Tage des Abrechnungszeitraums vom ${vonBis(stand.kostenzeitraum)}. Die Kosten sind aufgeteilt ${teile.join("; ")}.` });
+    aus.push(...teile);
   }
 
   const heiz = posten.filter((p) => istHeizOderWarmwasser(p.kostenart));

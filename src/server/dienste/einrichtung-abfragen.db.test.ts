@@ -19,8 +19,9 @@ client.$on("query", () => {
  * „einstieg2“: +2 feste Abfragen für eigene Anteile der Objekte und eingeschränkte Zugänge, unabhängig von der Zahl;
  * Paket „vertrag“: +5 feste Abfragen für den Stand der Unterschriften – Mietverhältnisse, erzeugte Verträge, deren
  * Exemplare, externe Verträge, freie Dokumente „Mietvertrag“ –, je Ebene eine).
+ * Paket „schreiben2“: +1 feste Abfrage für die abweichenden Bankverbindungen (nur Administratoren).
  */
-const HOECHSTENS = 57;
+const HOECHSTENS = 58;
 
 describe.skipIf(!hatTestDatenbank)("Paket „einstieg“: Abfragen der Seite „Einrichten“ (Datenbank)", () => {
   afterAll(async () => {

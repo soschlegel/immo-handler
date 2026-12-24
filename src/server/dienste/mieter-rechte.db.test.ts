@@ -14,6 +14,7 @@ import * as abrechnungKi from "./abrechnung-ki";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
 import * as abrechnungen from "./abrechnungen";
+import * as bankverbindung from "./bankverbindung";
 import * as anzeigeAbruf from "./anzeige-abruf";
 import * as besichtigungAbschluss from "./besichtigung-abschluss";
 import * as besichtigungen from "./besichtigungen";
@@ -543,6 +544,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["eigentuemerFilter", (a) => eigentum.eigentuemerFilter(a, eig.id)],
       ["holeEigentumAmOrt", (a) => eigentum.holeEigentumAmOrt(a, { wohnobjektId: b.objekt.id })],
       ["setzeEigentumsanteile", (a) => eigentum.setzeEigentumsanteile(a, { wohnobjektId: b.objekt.id }, "", [{ eigentuemerId: eig.id, anteil: "100" }])],
+      // Paket „schreiben2“
+      ["holeBankverbindungAmOrt", (a) => bankverbindung.holeBankverbindungAmOrt(a, { wohnobjektId: b.objekt.id })],
+      ["setzeBankverbindungAmOrt", (a) => bankverbindung.setzeBankverbindungAmOrt(a, { wohnobjektId: b.objekt.id }, "0", { iban: "DE89370400440532013000" })],
       // Paket „Exposé“
       ["holeExpose", (a) => expose.holeExpose(a, b.wohnungA.id)],
       ["listeExposes", (a) => expose.listeExposes(a)],
@@ -746,6 +750,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "nebenkosten-gemeinsam.ts": "Hilfen innerhalb der Nebenkosten-Dienste (Version, Ergebnis, Plan), die vorher die Rechte prüfen",
   "nebenkosten-kontext.ts": "Ladehilfen der Nebenkosten-Dienste (ohne Akteur), nach der Rechteprüfung aufgerufen",
   "nebenkosten-plan.ts": "Rechenhilfen der Nebenkosten-Dienste (ohne Akteur), nach der Rechteprüfung aufgerufen",
+  "nebenkosten-aufstellung.ts": "Paket „schreiben2“: reine Umformung des geprüft geladenen Stands (holeNebenkostenStand)",
   "schreiben-ablage.ts": "Paket „kaution“: Ablage eines Schreibens und Briefdaten, nur aus den geprüften Diensten (rechneKautionAb, erstelleMahnschreiben)",
 };
 
@@ -772,7 +777,6 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "mietstufen.ts:legeStufeInTx": "Transaktionshilfe von legeMietstufeAn und uebernimmNeueVorauszahlung (geprüft)",
   "nebenkosten-stand.ts:kostenVorschlaege": "Ladehilfe von holeNebenkostenStand/uebernimmKosten (geprüft)",
   "hauskosten.ts:hauskostenAusFormular": "reine Umformung der Formulardaten",
-  "nebenkosten-pdf.ts:aufstellungAus": "reine Umformung eines bereits geprüft geladenen Stands",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt erst den Akteur",
   "api-keys.ts:akteurAusApiKeyId": "Einlösen einer Upload-Adresse: erzeugt erst den Akteur aus dem Key der Anforderung",
   "upload-adressen.ts:loeseUploadAdresseEin":

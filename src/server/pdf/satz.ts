@@ -272,20 +272,20 @@ export class PdfSatz {
   }
 
   /** Aufzählung; `nummeriert` setzt „1.“, „2.“ …, sonst Spiegelstriche. */
-  liste(punkte: string[], o: { nummeriert?: boolean; einzug?: number; abstandDanach?: number } = {}): void {
+  liste(punkte: string[], o: { nummeriert?: boolean; einzug?: number; abstandDanach?: number; groesse?: number; ausrichtung?: "left" | "justify" } = {}): void {
     const basis = o.einzug ?? 22;
     punkte.forEach((p, i) => {
       const marke = o.nummeriert ? `${i + 1}.` : "–";
-      this.absatzMitVersatz(p, marke, basis, i === punkte.length - 1 ? (o.abstandDanach ?? 5) : 2);
+      this.absatzMitVersatz(p, marke, basis, i === punkte.length - 1 ? (o.abstandDanach ?? 5) : 2, o);
     });
   }
 
-  private absatzMitVersatz(text: string, marke: string, versatz: number, abstandDanach: number): void {
+  private absatzMitVersatz(text: string, marke: string, versatz: number, abstandDanach: number, o: { groesse?: number; ausrichtung?: "left" | "justify" }): void {
     const markenBreite = 16;
     const x = this.links + versatz + markenBreite;
     const breite = this.breite - versatz - markenBreite;
-    const optionen = { width: breite, align: "justify", lineGap: ZEILENABSTAND } as const;
-    this.schrift();
+    const optionen = { width: breite, align: o.ausrichtung ?? "justify", lineGap: ZEILENABSTAND } as const;
+    this.schrift(false, o.groesse);
     this.stelleSicher(Math.min(this.doc.heightOfString(text, optionen), this.zeilenhoehe() * 2));
     const y = this.doc.y;
     this.doc.text(marke, this.links + versatz, y, { width: markenBreite, lineBreak: false });

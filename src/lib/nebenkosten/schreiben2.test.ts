@@ -150,6 +150,8 @@ describe("Spalten der Aufstellung", () => {
   });
 
   it("Haus, Stellplatz, abweichender Zeitraum", () => {
+    const direkt = aufstellungsZeile(posten({ umlageschluessel: "DIREKT", gesamtbetragCent: 50_000, anteil: { zaehler: 1, nenner: 1 } }));
+    expect(titel(aufstellungsTabelle([direkt], { art: "HAUS", teil: true, jahr: 2025 }))).toEqual(["Kostenart", "Kosten 2025", "Verteilung", "Ihre Mietzeit", "Ihr Anteil"]);
     expect(titel(aufstellungsTabelle([z], { art: "HAUS", teil: true, jahr: 2025 })).slice(1, 4)).toEqual(["Kosten 2025", "Verteilung", "Haus im Jahr"]);
     expect(titel(aufstellungsTabelle([z], { art: "STELLPLATZ", teil: true, jahr: null })).slice(1, 4)).toEqual(["Haus gesamt im Zeitraum", "Verteilung", "Stellplatz im Zeitraum"]);
   });

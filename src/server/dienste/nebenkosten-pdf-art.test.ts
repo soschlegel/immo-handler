@@ -49,8 +49,8 @@ describe("Aufstellung je Art der Einheit", () => {
     expect(a.unterzeilen).toEqual(["Ulmenstraße 8 (E), 09111 Chemnitz · Mieter: Peter Garbe", "Abrechnungszeitraum 01.01.2025 bis 31.12.2025 · Ihre Mietzeit darin: 306 Tage"]);
     expect(a.tabelle.spalten).toHaveLength(6);
     const t = text(a);
-    expect(t).toMatch(/nach Gradtagen.*§ 9b Heizkostenverordnung.*: Heizung; nach Tagen Ihrer Mietzeit: Grundsteuer\./);
-    expect(t).toContain("Wohnfläche: 100,00 m². Der Messdienst rechnet in seiner Abrechnung mit 98,00 m²");
+    expect(t).toMatch(/Mieterwechsel: Aufgeteilt nach Gradtagen.*§ 9b Heizkostenverordnung.*: Heizung\.\nMieterwechsel: Aufgeteilt nach Tagen Ihrer Mietzeit: Grundsteuer\./);
+    expect(t).toContain("Angesetzt sind 100,00 m². Der Messdienst rechnet in seiner Abrechnung mit 98,00 m²");
     expect(t).toContain("Stufe 4 von 10");
     expect(t).toContain("Für die Wohnung sind es im ganzen Abrechnungszeitraum 300,00\u00A0€; auf Ihre Mietzeit entfallen davon 250,00\u00A0€.");
   });

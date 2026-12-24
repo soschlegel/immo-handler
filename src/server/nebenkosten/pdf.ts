@@ -23,6 +23,8 @@ export interface AufstellungsDaten {
   anlage35a: [string, string, string][];
 }
 
+const LISTE = { groesse: 8.8, einzug: 0, ausrichtung: "left" } as const;
+
 function setzeAufstellung(satz: PdfSatz, a: AufstellungsDaten): void {
   satz.titel(a.titel, a.unterzeilen.join("\n"));
   const n = a.tabelle.spalten.length;
@@ -37,10 +39,10 @@ function setzeAufstellung(satz: PdfSatz, a: AufstellungsDaten): void {
   satz.tabelle({ spalten: [{ anteil: 4.5 }, { anteil: 1.5, ausrichtung: "right" }], zeilen: rechnung, rahmen: false, fettZeilen: [rechnung.length - 1] });
   if (a.vermerke.length) {
     satz.ueberschrift("Vermerke zur Aufteilung", { ebene: 2, folgeZeilen: 2 });
-    satz.liste(a.vermerke);
+    satz.liste(a.vermerke, LISTE);
   }
   satz.ueberschrift("Erläuterungen", { ebene: 2, folgeZeilen: 2 });
-  satz.liste(a.erlaeuterungen.map((e) => `${e.titel}: ${e.text}`));
+  satz.liste(a.erlaeuterungen.map((e) => `${e.titel}: ${e.text}`), LISTE);
 }
 
 export async function nebenkostenAlsPdf(s: Brief, a: AufstellungsDaten, o: { erstelltAm?: Date } = {}): Promise<Buffer> {

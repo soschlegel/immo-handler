@@ -93,9 +93,9 @@ describe.skipIf(!hatTestDatenbank)("Schreiben stimmig (Datenbank)", () => {
     expect(mahnung.fristBis.getTime()).toBe(plusTage(h, 11).getTime());
     const text = await pdfText(mahnung.dokumentId, "mahnung-mit-bestaetigung.pdf");
     const d = (x: Date) => x.toISOString().slice(0, 10).split("-").reverse().join(".");
-    expect(text).toContain(`trotz unserer Zahlungserinnerung vom ${d(h)}`);
+    expect(text).toContain(`trotz meiner Zahlungserinnerung vom ${d(h)}`);
     expect(text).toContain(`spätestens bis zum ${d(plusTage(h, 11))}`);
-    expect(text).toContain(`teilen Sie uns das bitte bis zum ${d(plusTage(h, 11))} mit`);
+    expect(text).toContain(`teilen Sie mir das bitte bis zum ${d(plusTage(h, 11))} mit`);
     expect(text).toContain("IBAN DE02 1203 0000 0000 2020 51");
     await pdfText(erinnerung.dokumentId, "zahlungserinnerung.pdf");
 
@@ -193,7 +193,7 @@ describe.skipIf(!hatTestDatenbank)("Schreiben stimmig (Datenbank)", () => {
     expect(text).toContain(`endet am ${d(ende)}`);
     expect(text).not.toContain("zurückerhalten");
     expect(text).not.toContain("geendet");
-    expect(text).toContain("Wir überweisen ihn heute.");
+    expect(text).toContain("Ich überweise ihn heute.");
     expect(text).toContain("bleiben vorbehalten");
     expect(text).toContain("ist vorläufig");
   });

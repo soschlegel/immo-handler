@@ -135,7 +135,7 @@ describe.skipIf(!hatTestDatenbank)("Kaution und Mahnwesen (Datenbank)", () => {
     expect(text).toContain("Sparkasse Leipzig");
     expect(text).toContain("ist vorläufig");
     expect(text).toContain("IBAN DE12 5001 0517 0648 4898 90");
-    expect(text).toContain("Mustertext Kautionsabrechnung 1.1");
+    expect(text).not.toContain("Mustertext");
     expect(pdf.seiten.length).toBeGreaterThanOrEqual(2);
 
     // NK-Abrechnung liegt vor: vorläufigen Einbehalt entfernen, Rest zurückzahlen → zurückgezahlt

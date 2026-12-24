@@ -13,6 +13,7 @@ import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as abrechnungen from "./abrechnungen";
+import * as bankverbindung from "./bankverbindung";
 import * as anzeigeAbruf from "./anzeige-abruf";
 import * as besichtigungAbschluss from "./besichtigung-abschluss";
 import * as besichtigungen from "./besichtigungen";
@@ -504,6 +505,9 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["zugaengeZumEigentuemer", (a) => eigentuemer.zugaengeZumEigentuemer(a, f.F.id)],
     ["holeEigentumAmOrt", (a) => eigentum.holeEigentumAmOrt(a, { wohnungId: f.w2.id })],
     ["setzeEigentumsanteile", (a) => eigentum.setzeEigentumsanteile(a, { wohnobjektId: b.eigen.o1.id }, "", [{ eigentuemerId: b.eigen.E.id, anteil: "100" }])],
+    // Paket „schreiben2“: Ändern nur Administratoren
+    ["holeBankverbindungAmOrt", (a) => bankverbindung.holeBankverbindungAmOrt(a, { wohnungId: f.w2.id })],
+    ["setzeBankverbindungAmOrt", (a) => bankverbindung.setzeBankverbindungAmOrt(a, { wohnobjektId: b.eigen.o1.id }, "0", { iban: "DE89370400440532013000" })],
     // Exposé und Energieausweis
     ["holeExpose", (a) => expose.holeExpose(a, f.w2.id)],
     ["speichereExpose", (a) => expose.speichereExpose(a, f.w2.id, 1, { ueberschrift: "X" })],
@@ -663,6 +667,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["eigentuemerFilter (fremder)", (a) => eigentum.eigentuemerFilter(a, b.fremd.F.id)],
     ["holeEigentumAmOrt (Hülle)", (a) => eigentum.holeEigentumAmOrt(a, { wohnobjektId: e.o3.id })],
     ["holeEigentumAmOrt (eigene Einheit in der Hülle)", (a) => eigentum.holeEigentumAmOrt(a, { wohnungId: e.w3a.id })],
+    ["holeBankverbindungAmOrt (Hülle)", (a) => bankverbindung.holeBankverbindungAmOrt(a, { wohnobjektId: e.o3.id })],
     ["listeExposes", (a) => expose.listeExposes(a)],
     ["listeEnergieausweise", (a) => energieausweise.listeEnergieausweise(a)],
     ["vermieterZustand", (a) => vermieterangaben.vermieterZustand(a)],
@@ -813,6 +818,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "zaehler-schemata.ts": "reine Eingabeprüfung (zod)",
   "uebergabe-schemata.ts": "reine Eingabeprüfung (zod)",
   "expose-schemata.ts": "reine Eingabeprüfung (zod)",
+  "nebenkosten-aufstellung.ts": "Paket „schreiben2“: reine Umformung des geprüft geladenen Stands",
   "audit-filter.ts": "reine Filter-/Anzeigefunktionen; die AuditLog-Ansicht ist nur ADMIN (oben geprüft)",
   "aufgaben-filter.ts": "reine Filterfunktionen; den Bereich hängt aufgaben.ts an",
   "buchung-filter.ts": "reine Filterfunktionen; den Bereich hängt buchungen.ts an",
@@ -850,7 +856,6 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "mietstufen.ts:legeStufeInTx": "Transaktionshilfe von legeMietstufeAn und uebernimmNeueVorauszahlung (geprüft)",
   "nebenkosten-stand.ts:kostenVorschlaege": "Ladehilfe von holeNebenkostenStand/uebernimmKosten nach der Bereichsprüfung",
   "hauskosten.ts:hauskostenAusFormular": "reine Umformung der Formulardaten",
-  "nebenkosten-pdf.ts:aufstellungAus": "reine Umformung eines bereits geprüft geladenen Stands",
   "api-keys.ts:legeApiKeyAn": "eigener Key ohne Ort; der Key erbt die Einschränkung (Test in sicht-positiv.db.test.ts)",
   "api-keys.ts:pruefeApiKey": "Anmeldung per Key: erzeugt den Akteur (Einschränkung aus der Einladung, Test sicht-positiv)",
   "api-keys.ts:akteurAusApiKeyId": "erzeugt den Akteur aus dem Key der Upload-Adresse (wie pruefeApiKey)",
