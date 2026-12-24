@@ -41,7 +41,7 @@ export function regelFelder(ziele: OrtsOption[], musterOptionen?: AuswahlOption[
           breit: true,
           hinweis: "Mails dieser Adresse (bzw. aller Adressen der Domain) werden abgerufen und hierher zugeordnet.",
         },
-    { name: "ziel", beschriftung: "Zuordnen zu", typ: "ort", optionen: ziele, leer: "Bitte wählen", pflicht: true, breit: true },
+    { name: "ziel", beschriftung: "Zuordnen zu", typ: "ort", optionen: ziele, auswahlTitel: "Zuordnen zu …", pflicht: true, breit: true },
     ...(mitZuordnenOption
       ? [
           {

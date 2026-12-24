@@ -58,6 +58,7 @@ import type { Art, Filter } from "./arten";
 import { mitAussenNamen, verlangeBaseVersion } from "./gemeinsam";
 import { seiteAusDienst, seiteAusListe } from "./seiten";
 import { mietkontenKurz } from "@/server/dienste/mietkonto";
+import { erfasseAnfahrtAussen } from "./anfahrt";
 import { erfasseMietzahlungAussen } from "./mietkonto";
 import { jsonAntwort } from "./json-antwort";
 import { leseJsonRumpf } from "./json-rumpf";
@@ -136,6 +137,12 @@ export const wohnungen: Art = {
   liste: (a, f) =>
     seiteAusDienst(f, "Wohnungen", (b) => listeWohnungen(a, { wohnobjektId: f.wohnobjekt as string | undefined }, b), (w) => wohnungAus(w)),
   hole: async (a, id) => ({ ...wohnungDetailAus(await holeWohnung(a, id)), eigentuemer: await eigentumAus(a, { wohnungId: id }) }),
+  unterpfade: {
+    // POST /api/v1/wohnungen/{id}/anfahrt (Paket „steuer2“, wie das MCP-Werkzeug erfasse_anfahrt)
+    anfahrt: {
+      POST: async (a, id, request) => jsonAntwort(await erfasseAnfahrtAussen(a, id, () => leseJsonRumpf(request, 16 * 1024)), 201),
+    },
+  },
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const { wohnobjektId, ...daten } = pruefeEingabe(WOHNUNG_ANLEGEN_FELDER, eingabe);

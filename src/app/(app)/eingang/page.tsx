@@ -33,7 +33,7 @@ export const metadata: Metadata = { title: "Eingang" };
 
 function zuordnenFelder(orte: OrtsOption[]): FeldDefinition[] {
   return [
-    { name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: orte, leer: "– bitte wählen –", pflicht: true, breit: true },
+    { name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: orte, auswahlTitel: "Zuordnen zu …", pflicht: true, breit: true },
     { name: "titel", beschriftung: "Titel", hinweis: "Leer lassen, um den Dateinamen zu übernehmen", breit: true },
     { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: KATEGORIE_OPTIONEN, pflicht: true },
     { name: "datum", beschriftung: "Datum", typ: "datum", hinweis: "Datum des Schreibens" },

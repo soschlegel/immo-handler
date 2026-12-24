@@ -14,6 +14,8 @@
 // 5. Paket „steuer“: Zusätzliche Zeilen (AfA, Rücklage, verteilte Teile) werden wie Buchungen nach den Anteilen ihres
 //    Ortes geteilt; die Gliederung entsteht aus den geteilten Beträgen neu. „Bitte prüfen“ zeigt nur Punkte an Orten
 //    mit seinem Anteil. Auch hier ist die Summe der Teile aller Eigentümer centgenau das Ganze.
+// 6. Paket „steuer2“: Die Schritte je Buchung (`ansatz`) werden jeder für sich geteilt; so geht die Überleitung zu seiner
+//    Jahresmappe (Summen ebenfalls mit `centFuer` je Buchung) centgenau auf.
 
 import { anteilVon, centFuer, type Anteil } from "./eigentum";
 import { summen, type Bereich, type ReportZeile, type SteuerReport } from "./steuer-report";
@@ -75,6 +77,12 @@ export function steuerReportFuerEigentuemer(
     objekte,
     buchungen,
     gesamt: summen(buchungen, grundsteuer, [...wohnungen, ...objekte].flatMap((b) => b.zusatz)),
+    ansatz: gesamt.ansatz.flatMap((z) => {
+      const a = anteileVon(z);
+      if (anteilVon(a, eigentuemer.id) === 0) return [];
+      const teil = (cent: number) => centFuer(cent, a, eigentuemer.id);
+      return [{ ...z, vollCent: teil(z.vollCent), teilCent: teil(z.teilCent), gezaehltCent: teil(z.gezaehltCent) }];
+    }),
     pruefen: gesamt.pruefen.filter((p) => anteilVon(anteileVon(p), eigentuemer.id) > 0),
     selbstgenutzt: gesamt.selbstgenutzt.filter((s) => anteilVon(anteile.einheit.get(s.id) ?? [], eigentuemer.id) > 0),
     eigentuemer,

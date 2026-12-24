@@ -49,7 +49,7 @@ export function AufgabenFilterFormular({
           Priorität
           <Auswahl name="prioritaet" optionen={PRIORITAET_OPTIONEN} leer="alle" defaultValue={werte.prioritaet} />
         </label>
-        <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="alle" defaultValue={werte.ort} />
+        <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="Alle Objekte" defaultValue={werte.ort} />
         <label className={feld}>
           Fälligkeit
           <Auswahl

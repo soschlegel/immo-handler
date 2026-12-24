@@ -4,7 +4,7 @@ import { CalendarX, Pencil, Plus, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button, type ButtonVariante } from "@/components/ui/button";
 import { formularStufe } from "@/lib/formular/stufe";
-import { weitererFelder } from "@/lib/formular/weiterer";
+import { leereFelder, weitererFelder } from "@/lib/formular/weiterer";
 import { DatenFormular, type DatenFormularProps } from "./daten-formular";
 import { FormularFenster, useFormularFenster } from "./detailfeld";
 
@@ -96,7 +96,7 @@ export function FormularDialog({
             // Nach „… und weiterer Eintrag“ entsteht das Formular neu: leer bis auf die Werte, die stehen bleiben.
             key={fenster.weiter?.nr ?? 0}
             {...formular}
-            werte={{ ...formular.werte, ...fenster.weiter?.werte }}
+            werte={{ ...formular.werte, ...(fenster.weiter && { ...leereFelder(adresse), ...fenster.weiter.werte }) }}
             weiterer={mittel && fenster.detail ? weitererFelder(adresse) : null}
             rueckmeldung={meldung || undefined}
             onGespeichert={fenster.gespeichert}

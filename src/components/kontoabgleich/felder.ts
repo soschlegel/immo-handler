@@ -56,12 +56,12 @@ const MIT_ORT = ["HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "BUC
 export function andereZuordnungFelder(o: { mvs: OrtsOption[]; darlehen: AuswahlOption[]; orte: OrtsOption[]; art: string }): FeldDefinition[] {
   return [
     { name: "art", beschriftung: "Art", typ: "auswahl", optionen: ARTEN_ANDERS, pflicht: true, breit: true },
-    { name: "mietverhaeltnisId", beschriftung: "Mietverhältnis", typ: "ort", optionen: o.mvs, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: MIT_MV } },
+    { name: "mietverhaeltnisId", beschriftung: "Mietverhältnis", typ: "ort", optionen: o.mvs, auswahlTitel: "Mietverhältnis wählen", breit: true, nurWenn: { feld: "art", werte: MIT_MV } },
     { name: "nachzahlung", beschriftung: "davon Nachzahlung", typ: "euro", nurWenn: { feld: "art", werte: ["MIETE_MIT_NACHZAHLUNG"] }, hinweis: "Der Rest ist Miete." },
     { name: "darlehenId", beschriftung: "Darlehen", typ: "auswahl", optionen: o.darlehen, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: ["DARLEHEN"] } },
     { name: "zins", beschriftung: "Zins", typ: "euro", nurWenn: { feld: "art", werte: ["DARLEHEN"] } },
     { name: "tilgung", beschriftung: "Tilgung", typ: "euro", nurWenn: { feld: "art", werte: ["DARLEHEN"] } },
-    { name: "ort", beschriftung: "Einheit bzw. Ort", typ: "ort", optionen: o.orte, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: MIT_ORT }, hinweis: "Hausgeld, Sonderumlage, Abrechnungsergebnis und Grundsteuer an einer Einheit." },
+    { name: "ort", beschriftung: "Einheit bzw. Ort", typ: "ort", optionen: o.orte, breit: true, nurWenn: { feld: "art", werte: MIT_ORT }, hinweis: "Hausgeld, Sonderumlage, Abrechnungsergebnis und Grundsteuer an einer Einheit." },
     {
       name: "kategorie",
       beschriftung: "Kategorie",
@@ -107,7 +107,7 @@ export function hinterlegenFelder(ziele: OrtsOption[]): FeldDefinition[] {
       ],
       breit: true,
     },
-    { name: "ziel", beschriftung: "Gehört zu", typ: "ort", optionen: ziele, leer: "– bitte wählen –", pflicht: true, breit: true, hinweis: "Mietverhältnis, Darlehen bzw. Einheit passend zur Art." },
+    { name: "ziel", beschriftung: "Gehört zu", typ: "ort", optionen: ziele, auswahlTitel: "Zuordnen zu …", pflicht: true, breit: true, hinweis: "Mietverhältnis, Darlehen bzw. Einheit passend zur Art." },
     { name: "iban", beschriftung: "IBAN", platzhalter: "DE…", hinweis: "Gespeichert wird nur ein Schlüssel, angezeigt Länderkennung und die letzten vier Stellen." },
     { name: "schluessel", beschriftung: "Vertragsnummer bzw. Kassenzeichen", nurWenn: { feld: "art", werte: ["HAUSGELD", "GRUNDSTEUER"] } },
     { name: "betrag", beschriftung: "Bisheriges Hausgeld", typ: "euro", nurWenn: { feld: "art", werte: ["HAUSGELD"] }, hinweis: "Hausgeld und Rücklage zusammen, wie überwiesen." },

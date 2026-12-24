@@ -19,7 +19,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/uebersicht` | Kennzahlen: `wohnobjekte`, `wohnungen` (alle Einheiten), `vermietet`, `selbstGenutzt` (ab 0.2.29), `leer`, `kaltmieteCentJeMonat` |
 | GET | `/api/v1/hausverwaltungen` | Liste |
 | GET | `/api/v1/hausverwaltungen/{id}` | Einzeln, mit betreuten Wohnobjekten |
-| GET | `/api/v1/wohnobjekte?status=bestand` | Liste mit Hausverwaltung, `weg`, Zahl der Einheiten (`anzahlWohnungen`), vermieteten und selbst genutzten (`anzahlSelbstGenutzt`), `status`, `bundesland`, `angebotspreisCent`, `anzeigeUrl`. Filter `status` (Paket „kaufrechner“): `bestand` (Vorgabe), `kandidaten`, `verworfen`, `alle` |
+| GET | `/api/v1/wohnobjekte?status=bestand` | Liste mit Hausverwaltung, `weg`, Zahl der Einheiten (`anzahlWohnungen`), vermieteten und selbst genutzten (`anzahlSelbstGenutzt`), `status`, `bundesland`, `angebotspreisCent`, `anzeigeUrl`, `entfernungKm` (Paket „steuer2“: einfache Entfernung, Vorgabe für Anfahrten; auch bei `POST` und `PATCH`). Filter `status` (Paket „kaufrechner“): `bestand` (Vorgabe), `kandidaten`, `verworfen`, `alle` |
 | GET | `/api/v1/wohnobjekte/{id}` | Einzeln, mit Kontakten (`kontakte`), Wohnungen und deren aktuellem Mietverhältnis; `eigentuemer` (Paket „eigentuemer“): `herkunft` (`objekt` oder `keine`) und `anteile` (`eigentuemerId`, `name`, `anteilProzent`) |
 | GET | `/api/v1/wohnungen?wohnobjekt={id}` | Liste der Einheiten (Wohnung, Haus, Stellplatz; Filter optional) mit `art` und `nutzung` heute (`vermietet`, `selbst`, `leer`) |
 | GET | `/api/v1/wohnungen/{id}` | Einzeln, mit allen Mietverhältnissen, `selbstnutzungen` und `nutzung`; `eigentuemer`: wirksame Eigentümer mit Anteil, `herkunft` `einheit` (eigene), `objekt` (vom Objekt) oder `keine` (dann gilt der Betreiber) |
@@ -38,6 +38,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/mietverhaeltnisse?wohnung={id}&aktuell=true` | Liste (Filter optional; `aktuell=false` = frühere und künftige) |
 | GET | `/api/v1/mietverhaeltnisse/{id}` | Einzeln, mit Mietern und weiteren Kontakten (`kontakte`); Liste und Einzelabruf mit `mietstufen` und `konto` (Paket „mietkonto“, siehe unten) |
 | POST | `/api/v1/mietverhaeltnisse/{id}/mietzahlung` | Mietzahlung in einer Eingabe (Schreib-Key): `{ "datum": "JJJJ-MM-TT", "betragCent": 95000, "beschreibung": null }` → `201` mit `mieteCent`, `vorauszahlungCent`, `monate` (je bedientem Monat `monat`, `mieteCent`, `vorauszahlungCent`), `ueberschussCent` und den angelegten `buchungen` (höchstens zwei; Paket „mietkonto“) |
+| POST | `/api/v1/wohnungen/{id}/anfahrt` | Anfahrt erfassen (Schreib-Key; Paket „steuer2“): `{ "datum": "JJJJ-MM-TT", "grund": "HANDWERKER", "naeheres": "Heizung", "entfernungKm": 23, "hinUndZurueck": true, "entfernungSpeichern": false, "weitereWohnungIds": [] }` → `201` mit `betragCent`, `rechenweg`, `entfernungGespeichert` und den angelegten `buchungen` (`AUSGABE`, `FAHRTKOSTEN`; eine je Einheit). `grund`: `BESICHTIGUNG`, `UEBERGABE`, `HANDWERKER`, `EIGENTUEMERVERSAMMLUNG`, `ZAEHLERABLESUNG`, `SONSTIGES` (dann `naeheres` Pflicht). Der Betrag ergibt sich immer aus Strecke und Kilometersatz des Jahres (nur in der Web-Oberfläche einstellbar); ohne Satz oder ohne Entfernung `400`. Weitere Einheiten nur desselben Wohnobjekts |
 | GET | `/api/v1/mietstufen?mietverhaeltnis={id}` | Mietstufen (Mietverlauf) eines Mietverhältnisses, älteste zuerst (Filter Pflicht) |
 | GET | `/api/v1/mietkonten/{id}` | Mietkonto eines Mietverhältnisses (Id = Mietverhältnis): Saldo, Rückstand, offene Forderungen |
 | GET | `/api/v1/mietkonten?mietverhaeltnis={id}&inhalt=forderungen` | Forderungen (Monate und Abrechnungsergebnisse, neueste zuerst) bzw. mit `inhalt=zahlungen` die gezählten Buchungen; blättert |
@@ -140,7 +141,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `darlehen`
 - `grundsteuer`
 - `buchungen`
-- `abschreibungen` (Paket „steuer“; `POST`, `PATCH`; Löschen nur in der Web-Oberfläche)
+- `abschreibungen` (Paket „steuer“; `POST`, `PATCH`; Löschen nur in der Web-Oberfläche; Paket „steuer2“: `art` `GEBAEUDE` (Vorgabe, mit `satzBp`) oder `BEWEGLICH` (Einbauküche, Möbel; mit `nutzungsdauerJahre` 1–50, `satzBp` ist dann `null`), nach dem Anlegen fest; `dokumentId` als Beleg desselben Orts; bei `BEWEGLICH` ist `ende` „abgegangen am“)
 - `aufgaben`
 - `vertraege`
 - `abrechnungen`
@@ -424,6 +425,7 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `abschreibung` (Paket „steuer“)
   - `kautionsbewegung` (Paket „kaution“, nur anlegen)
   - `vertragsdokument` (Paket „vertrag“: schon hochgeladenes Dokument als unterschriebenes Exemplar, Nachtrag oder Anlage verknüpfen; Lösen und Freigabe für Mieter nur in der Web-Oberfläche)
+  - dazu `erfasse_anfahrt` (Paket „steuer2“: `wohnungId` und die Felder von `POST wohnungen/{id}/anfahrt`)
   - dazu `erfasse_mietzahlung` (Paket „mietkonto“: `mietverhaeltnisId`, `datum`, `betragCent`, optional `beschreibung`; z. B. aus einem Kontoauszug)
   - dazu `lese_kontoauszug_ein` (Paket „konto“: `csv` als Text bis 1 MB, optional `dateiname`, `zuordnung`, `datumsformat`, `betragsformat`)
   - dazu `bestaetige_kontoumsatz` (Paket „konto“: `id`, optional `merken`, `zuordnung`)

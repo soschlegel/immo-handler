@@ -43,6 +43,7 @@ import { abschreibungsVorschlaege } from "@/server/dienste/kaufkandidaten-uebern
 import { KandidatLeiste } from "@/components/kaufrechner/kandidat-leiste";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
 import { StatusAbzeichen } from "@/components/ui/status-filter";
+import { kilometerText } from "@/lib/fahrten/anfahrt";
 import { BUNDESLAENDER } from "@/lib/kaufrechner/grunderwerbsteuer";
 import { istKandidat } from "@/lib/objekt-status";
 import { loescheWohnobjektAktion } from "../aktionen";
@@ -197,6 +198,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                   // Paket „schnell“: auch im Bestand sichtbar (bearbeitbar unter „Bearbeiten“)
                   { titel: "Bundesland", wert: BUNDESLAENDER.find((b) => b.kuerzel === objekt.bundesland)?.name ?? null },
                   { titel: "WEG", wert: objekt.weg ? "ja" : "nein (ohne Wohnungseigentümergemeinschaft)" },
+                  // Paket „steuer2“: Vorgabe für „Anfahrt erfassen“
+                  { titel: "Entfernung (einfach)", wert: objekt.entfernungZehntelKm ? `${kilometerText(objekt.entfernungZehntelKm)} km` : null },
                   { titel: "Notiz", wert: objekt.notiz, aufklappbar: true },
                 ]}
               />

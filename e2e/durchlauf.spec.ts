@@ -9,6 +9,7 @@
 // Vorschlag bestätigen und merken, Regel „nicht buchen“, zweiter Import ohne Doppelbuchung, Zurücknehmen, Kautions-Eingang).
 // Aufgabe verschwindet nach dem nächsten Lauf, eingeschränkte Person sieht nur ihre Hinweise), Kaution in Raten mit
 // Abrechnung beim Auszug, Zahlungserinnerung und Mahnung mit Verlauf, Zählerstand mit Foto (Paket „kaution“).
+// Paket „steuer2“: bewegliches Wirtschaftsgut in eigener Rubrik, Anfahrt auf zwei Einheiten, PDF für den Steuerberater.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -61,9 +62,9 @@ async function verwerfen(page: Page) {
 
 /**
  * Ortsauswahl (Paket „optik“): öffnet das Feld und wählt einen Eintrag – über seinen Wert oder über Wohnobjekt und Einheit;
- * ohne `einheit` das Wohnobjekt selbst. Gilt für Aufklappfeld und Blatt am Handy.
+ * ohne `einheit` das Wohnobjekt selbst, mit `eintrag` ein Eintrag ohne Gruppe. Gilt für Aufklappfeld und Blatt am Handy.
  */
-async function waehleOrt(bereich: Page | Locator, beschriftung: string, wahl: { wert: string } | { objekt: string; einheit?: string }) {
+async function waehleOrt(bereich: Page | Locator, beschriftung: string, wahl: { wert: string } | { eintrag: string } | { objekt: string; einheit?: string }) {
   const auswahl = feld(bereich, beschriftung);
   const liste = auswahl.locator("xpath=..").locator("[data-ortsliste]");
   // Direkt nach dem Laden wirkt der Klick erst, wenn das Feld bereit ist.
@@ -75,9 +76,11 @@ async function waehleOrt(bereich: Page | Locator, beschriftung: string, wahl: { 
   const eintrag =
     "wert" in wahl
       ? liste.locator(`[data-wert="${wahl.wert}"]`)
-      : wahl.einheit
-        ? gruppe!.getByRole("option", { name: wahl.einheit, exact: true })
-        : gruppe!.locator('[data-wert^="wohnobjekt:"]');
+      : "eintrag" in wahl
+        ? liste.getByRole("option", { name: wahl.eintrag, exact: true })
+        : wahl.einheit
+          ? gruppe!.getByRole("option", { name: wahl.einheit, exact: true })
+          : gruppe!.locator('[data-wert^="wohnobjekt:"]');
   await eintrag.click();
   await expect(liste).toHaveCount(0);
 }
@@ -2921,6 +2924,10 @@ test("Ortsauswahl am Handy: Blatt von unten, Objekt und Einheit wählen, Suche; 
   expect(maße.x).toBe(0);
   expect(maße.width).toBe(390);
   expect(Math.round(maße.y + maße.height)).toBe(844);
+  // Linksbündig, Einheiten sichtbar unter ihrem Objekt eingerückt
+  const linksVom = async (wo: Locator) => await wo.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects()[0].left; });
+  const objektZeile = blatt.getByRole("group", { name: objektName, exact: true });
+  expect(await linksVom(objektZeile.getByRole("option", { name: wohnungName, exact: true }).locator("span").first())).toBeGreaterThan((await linksVom(objektZeile.locator('[data-wert^="wohnobjekt:"] span').first())) + 12);
   // Einheiten nur mit Kurznamen unter ihrem Objekt
   await expect(blatt.getByRole("group", { name: objektName, exact: true }).getByRole("option", { name: wohnungName, exact: true })).toHaveText(wohnungName);
   // Escape schließt, der Fokus ist wieder am Feld; nichts gewählt.
@@ -3038,4 +3045,134 @@ test("„Abbrechen“ verwirft ohne Rückfrage, das Kreuz fragt; „Anlegen und 
   // Neu geöffnet beginnt das Formular wieder leer.
   await oeffnen.click();
   await expect(feld(buchung, "Ort")).toHaveText("Bitte wählen");
+});
+
+// Paket „steuer2“: eigenes Objekt mit zwei Einheiten; feste Daten 2026, damit der mitgelieferte Kilometersatz gilt.
+const steuer2 = { objekt: `Steuerhaus ${lauf}`, a: `ST-A ${lauf}`, b: `ST-B ${lauf}`, pfadA: "", pfadObjekt: "" };
+
+test("Bewegliches Wirtschaftsgut anlegen: Vorschlag für die Nutzungsdauer, Hinweis Sofortabzug, im Steuer-Report in eigener Rubrik", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/wohnobjekte/neu");
+  await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("ja");
+  await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: steuer2.objekt, "Straße und Hausnummer": "Steuerweg 1", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: steuer2.objekt })).toBeVisible();
+  steuer2.pfadObjekt = new URL(page.url()).pathname;
+  for (const name of [steuer2.a, steuer2.b]) {
+    await page.goto(steuer2.pfadObjekt);
+    await page.getByRole("link", { name: "Einheit anlegen" }).click();
+    await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: name }, "Anlegen")).toBeHidden();
+  }
+  await page.getByRole("link", { name: steuer2.a, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: steuer2.a })).toBeVisible();
+  steuer2.pfadA = new URL(page.url()).pathname;
+
+  await page.goto(`${steuer2.pfadA}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Wirtschaftsgut anlegen" }).click();
+  const gut = page.getByRole("dialog", { name: "Wirtschaftsgut anlegen" });
+  await expect(gut).toHaveAttribute("data-detailfeld", "neben");
+  await feld(gut, "Bezeichnung").fill("Einbauküche");
+  await feld(gut, "Angeschafft am").fill("2023-10-15");
+  await feld(gut, "Anschaffungskosten (€)").fill("952");
+  await expect(gut.getByTestId("gwg-hinweis")).toContainText("Sofortabzug möglich");
+  await feld(gut, "Anschaffungskosten (€)").fill("2.000");
+  await expect(gut.getByTestId("gwg-hinweis")).toHaveCount(0);
+  await gut.getByRole("button", { name: "Einbauküche mit Geräten: 10" }).click();
+  await expect(feld(gut, "Nutzungsdauer in Jahren")).toHaveValue("10");
+  await gut.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(gut).toBeHidden();
+  await expect(page.getByRole("region", { name: "Bewegliche Wirtschaftsgüter" })).toContainText(/2\.000,00\s€ über 10 Jahre/);
+  // Am Handy eine Karte ohne waagerechtes Scrollen (Paket „optik“)
+  await page.setViewportSize({ width: 390, height: 844 });
+  const gueter = page.getByRole("region", { name: "Bewegliche Wirtschaftsgüter" }).locator("table");
+  await expect(gueter.getByRole("button", { name: "Aktionen zu Wirtschaftsgut Einbauküche" })).toBeVisible();
+  expect(await gueter.evaluate((t) => t.parentElement!.scrollWidth <= t.parentElement!.clientWidth)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  {
+    await page.goto(`/finanzen?reiter=report&rjahr=2026`);
+    const karte = page.getByTestId("gliederung-bereich").filter({ hasText: `${steuer2.objekt} · ${steuer2.a}` });
+    const rubrik = karte.getByTestId("rubrik-AFA_BEWEGLICH");
+    await expect(rubrik.locator("summary")).toContainText("Absetzung für Abnutzung (bewegliche Wirtschaftsgüter)");
+    await expect(rubrik.locator("summary")).toContainText(/200,00\s€/);
+    await rubrik.locator("summary").click();
+    await expect(rubrik.getByTestId("gliederung-posten")).toContainText(/So gerechnet: 2\.000,00\s€ \/ 10 Jahre = 200,00\s€/);
+    await expect(karte.getByTestId("rubrik-AFA")).toHaveCount(0);
+  }
+});
+
+test("Anfahrt erfassen an der Einheit: Entfernung am Objekt speichern, Buchung unter Buchungen, Aufteilung auf zwei Einheiten", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(steuer2.pfadA);
+  const dialog = page.getByRole("dialog", { name: "Anfahrt erfassen" });
+  await page.getByRole("button", { name: "Anfahrt erfassen" }).click();
+  await feld(dialog, "Tag der Fahrt").fill("2026-03-10");
+  await feld(dialog, "Grund").selectOption({ label: "Handwerker" });
+  await feld(dialog, "Näheres").fill(`Heizung ${lauf}`);
+  await feld(dialog, "Entfernung (einfach, km)").fill("23");
+  await expect(dialog.getByTestId("anfahrt-rechnung")).toContainText(/2 × 23 km × 0,30\s€ = 13,80\s€/);
+  await expect(dialog.getByRole("checkbox", { name: /Entfernung am Objekt speichern/ })).toBeChecked();
+  // „weiterer Eintrag“: Grund und Strecke bleiben, der Tag ist leer (sonst stünde dieselbe Fahrt schnell doppelt da).
+  await dialog.getByRole("button", { name: "Buchen und weiterer Eintrag", exact: true }).click();
+  await expect(feld(dialog, "Tag der Fahrt")).toHaveValue("");
+  await expect(feld(dialog, "Näheres")).toHaveValue("");
+  await expect(feld(dialog, "Grund").locator("option:checked")).toHaveText("Handwerker");
+  await expect(feld(dialog, "Entfernung (einfach, km)")).toHaveValue("23");
+  await dialog.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  // Zweite Fahrt: Entfernung kommt vom Objekt, Betrag auf beide Einheiten geteilt
+  await page.reload();
+  await page.getByRole("button", { name: "Anfahrt erfassen" }).click();
+  await expect(feld(dialog, "Entfernung (einfach, km)")).toHaveValue("23");
+  await expect(feld(dialog, "Tag der Fahrt")).not.toHaveValue("");
+  await feld(dialog, "Tag der Fahrt").fill("2026-04-02");
+  await feld(dialog, "Grund").selectOption({ label: "Zählerablesung" });
+  await dialog.getByRole("checkbox", { name: steuer2.b }).check();
+  await expect(dialog.getByTestId("anfahrt-rechnung")).toContainText(new RegExp(`${steuer2.a}: 6,90\\s€ · ${steuer2.b}: 6,90\\s€`));
+  await dialog.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  // Normale Buchungen: an der vollständigen Liste mit Ort-Filter prüfen
+  const idA = steuer2.pfadA.split("/").pop();
+  await page.goto(`/finanzen?reiter=buchungen&jahr=2026&kategorie=FAHRTKOSTEN&ort=wohnung:${idA}`);
+  const zeilen = page.getByRole("main").getByRole("row");
+  await expect(zeilen.filter({ hasText: `Anfahrt: Handwerker – Heizung ${lauf}` })).toContainText(/13,80\s€/);
+  await expect(zeilen.filter({ hasText: "aufgeteilt auf 2 Einheiten" })).toContainText(/6,90\s€/);
+  await page.goto(steuer2.pfadObjekt);
+  await page.getByRole("link", { name: steuer2.b, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: steuer2.b })).toBeVisible();
+  await page.goto(`${new URL(page.url()).pathname}?reiter=finanzen`);
+  await expect(page.getByRole("main").getByRole("row").filter({ hasText: "Anfahrt: Zählerablesung" })).toContainText(/6,90\s€/);
+});
+
+test("PDF für den Steuerberater: herunterladen für ein Objekt, am Objekt ablegen und öffnen", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/finanzen?reiter=report&rjahr=2026");
+  const dialog = page.getByRole("dialog", { name: "PDF für den Steuerberater 2026" });
+  const oeffne = () =>
+    expect(async () => {
+      await page.getByRole("button", { name: "PDF für den Steuerberater" }).click();
+      await expect(dialog).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
+  await oeffne();
+  await waehleOrt(dialog, "Umfang", { eintrag: steuer2.objekt });
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  const datei = await download;
+  expect(datei.suggestedFilename()).toMatch(/^Steuerberater_2026_Steuerhaus_.*\.pdf$/);
+  expect(await datei.failure()).toBeNull();
+  await expect(dialog).toBeHidden();
+
+  // Ablegen: ohne Objekt ein Fehler am Feld, mit Objekt als Dokument
+  await oeffne();
+  await feld(dialog, "Ausgabe").selectOption("ablegen");
+  await dialog.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(dialog.getByText("Ablegen geht nur für ein einzelnes Objekt.").first()).toBeVisible();
+  await expect(feld(dialog, "Umfang")).toHaveAttribute("aria-invalid", "true");
+  await waehleOrt(dialog, "Umfang", { eintrag: steuer2.objekt });
+  await dialog.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto(steuer2.pfadObjekt);
+  await page.getByRole("link", { name: `Für den Steuerberater 2026 – ${steuer2.objekt}` }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: `Für den Steuerberater 2026 – ${steuer2.objekt}` })).toBeVisible();
 });

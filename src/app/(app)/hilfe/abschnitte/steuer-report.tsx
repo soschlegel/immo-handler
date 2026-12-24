@@ -16,7 +16,7 @@ export const SteuerReport: HilfeAbschnitt = {
         Buchungen (Jahr der Zahlung), zieht selbst genutzte Zeiträume taggenau heraus und rechnet je Eigentümer nach
         Anteilen. Seit dieser Version gliedert er <strong>in Anlehnung an die Anlage V</strong> – bewusst ohne
         Zeilennummern, weil die sich jährlich ändern: Einnahmen (Mieteinnahmen, Umlagen, sonstige Einnahmen) und
-        Werbungskosten (Abschreibung, Schuldzinsen, Erhaltungsaufwendungen, umlagefähige laufende Kosten, nicht
+        Werbungskosten (Abschreibung getrennt nach Gebäude und beweglichen Wirtschaftsgütern, Schuldzinsen, Erhaltungsaufwendungen, umlagefähige laufende Kosten, nicht
         umlagefähige Kosten und Verwaltung, sonstige Werbungskosten), darunter Summen und Überschuss. Jede Rubrik lässt
         sich aufklappen bis zur einzelnen Buchung mit Beleg; „So gerechnet“ zeigt den Rechenweg. Erstattungen an Mieter
         mindern die Umlagen, Erstattungen aus der Hausgeld-Abrechnung die laufenden Kosten.
@@ -43,6 +43,25 @@ export const SteuerReport: HilfeAbschnitt = {
         6.000 € = 4.500 €. Mehrere Reihen sind möglich, etwa für nachträgliche Herstellungskosten. Wird ein Kaufkandidat
         übernommen, schlägt die Übernahme eine Reihe aus dem Szenario vor (abwählbar).
       </p>
+      <p id="bewegliche-wirtschaftsgueter">
+        <strong>Bewegliche Wirtschaftsgüter:</strong> Möbel, eine Einbauküche oder Geräte schreiben Sie getrennt vom
+        Gebäude ab. Im selben Reiter legen Sie unter „Bewegliche Wirtschaftsgüter“ Bezeichnung, Kaufpreis (mit
+        Umsatzsteuer, Lieferung und Aufbau), Datum und <strong>Nutzungsdauer in Jahren</strong> an, optional mit Beleg. Die
+        App verteilt den Preis gleichmäßig (§ 7 Abs. 1 EStG); im ersten Jahr zählt ab dem Monat der Anschaffung je Monat
+        ein Zwölftel, im letzten der Rest. Beispiel: 2.000 € über 10 Jahre ab Oktober 2023 → 2023: 50 €, 2024 bis 2032: je
+        200 €, 2033: 150 €. Die Vorschläge für die Nutzungsdauer stammen aus den AfA-Tabellen des
+        Bundesfinanzministeriums und sind ein Anhaltspunkt; eine eigene Tabelle für vermietete Wohnungen gibt es nicht.
+        Eine <strong>Einbauküche</strong> gilt samt Spüle, Herd und eingebauten Geräten als ein Wirtschaftsgut mit zehn
+        Jahren (Bundesfinanzhof, Urteil vom 03.08.2016, IX R 14/15); frei stehende Geräte legen Sie einzeln an. Ist ein
+        Gegenstand verkauft oder entsorgt, tragen Sie „Abgegangen am“ ein: Die Abschreibung endet mit diesem Monat, der
+        Restwert erscheint unter „Bitte prüfen“ und wird nicht von selbst abgesetzt.
+      </p>
+      <p>
+        <strong>Geringwertige Wirtschaftsgüter:</strong> Kostet ein selbstständig nutzbarer Gegenstand höchstens 800 €
+        netto (bei 19 % Umsatzsteuer 952 € brutto), dürfen Sie ihn im Jahr der Anschaffung ganz absetzen (§ 9 Abs. 1 Satz 3
+        Nr. 7 mit § 6 Abs. 2 EStG). Der Nettopreis zählt auch ohne Vorsteuerabzug (R 9b Abs. 2 EStR). Das Formular weist
+        darauf hin; Sie entscheiden und buchen dann statt der Abschreibung eine normale Ausgabe.
+      </p>
       <p>
         <strong>Größere Erhaltungsaufwendungen verteilen (§ 82b EStDV):</strong> Bei einer Ausgabe der Kategorie
         Instandhaltung können Sie „steuerlich verteilen auf 2 bis 5 Jahre“ wählen. Der Report setzt dann je Jahr den
@@ -56,7 +75,8 @@ export const SteuerReport: HilfeAbschnitt = {
         vermietete Einheit ohne Abschreibung, Instandhaltung in den ersten drei Jahren über 15 % der Bemessungsgrundlage
         (anschaffungsnahe Herstellungskosten, § 6 Abs. 1 Nr. 1a EStG; netto mit angenommenen 19 % Umsatzsteuer, die App
         bucht nichts um), Kaltmiete unter 66 % einer erfassten Vergleichsmiete (§ 21 Abs. 2 EStG; nichts gerechnet),
-        offener Verteilungsrest bei Ende der Vermietung und eine als steuerrelevant markierte Tilgung. Gleichartige
+        offener Verteilungsrest bei Ende der Vermietung, der Restwert eines abgegangenen Wirtschaftsguts und eine als
+        steuerrelevant markierte Tilgung. Gleichartige
         Hinweise stehen <strong>gebündelt in einer Zeile</strong>, z. B. „3 vermietete Einheiten ohne Abschreibung“ –
         aufklappbar mit den Einheiten als Links direkt zum Abschnitt „Abschreibung (Gebäude)“. Hinweise mit eigener
         Aktion (Wirtschaftsplan eintragen, Rest ansetzen) bleiben je Einheit einzeln. Die Zahl in der Überschrift zählt
@@ -71,8 +91,18 @@ export const SteuerReport: HilfeAbschnitt = {
         Einheit oder am Objekt, die dann für alle seine Einheiten gilt), setzt die App den Vermerk zurück und sagt es
         beim Anlegen.
       </p>
+      <p id="steuerberater-pdf">
+        <strong>PDF für den Steuerberater:</strong> Der Knopf oben im Report erzeugt für das gewählte Jahr ein Dokument –
+        für alle Objekte oder eines, beim Filter „Eigentümer“ mit dessen Anteil. Es enthält das Ergebnis je Bereich, die
+        Gliederung je Einheit mit den Abschreibungen, „Bitte prüfen“ und im Anhang alle Buchungen je Rubrik mit
+        Beleg-Kennung (B1, B2 …). Es gilt <strong>eine Summe: die des Reports</strong>. Die Jahresmappe nennt andere
+        Summen, weil sie jede Buchung mit vollem Betrag zählt; die <strong>Überleitung</strong> im PDF zeigt Schritt für
+        Schritt, was dazwischen liegt (nicht steuerrelevante Buchungen, Selbstnutzung, verteilte Teile, Erstattungen,
+        Rücklage, Abschreibungen). Sie laden das PDF herunter, bekommen es als ZIP zusammen mit allen Belegen des Jahres
+        oder legen es als Dokument am Objekt ab (nur für ein einzelnes Objekt, nicht für Mieter sichtbar).
+      </p>
       <p>
-        <strong>Grenzen:</strong> keine Zeilennummern und kein Ausfüllen des Vordrucks; keine degressive oder Sonder-AfA,
+        <strong>Grenzen:</strong> keine Steuerberatung; keine Zeilennummern und kein Ausfüllen des Vordrucks; keine degressive oder Sonder-AfA,
         keine kürzere Nutzungsdauer per Gutachten (Satz von Hand ändern); die zehn Tage um den Jahreswechsel bei
         regelmäßig wiederkehrenden Zahlungen (§ 11 EStG) berücksichtigt der Report nicht – maßgeblich ist das
         Buchungsdatum. Die <strong>CSV</strong> enthält zusätzlich die Gliederung (eine Zeile je Posten mit Rubrik,

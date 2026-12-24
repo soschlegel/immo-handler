@@ -28,6 +28,9 @@ export const LISTEN = {
   dokumente: { kategorie: 32, datum: 48, ki: 48 },
   eigentuemer: { kontakt: 48, anschrift: 72 },
   hausverwaltungen: { ansprechpartner: 48, kontakt: 56, anschrift: 72 },
+  abschreibungen: { grundlage: 32 },
+  wirtschaftsgueter: { grundlage: 32 },
+  kilometersaetze: { mitgeliefert: 32 },
   einheitenAmObjekt: { kaltmiete: 32, flaeche: 48 },
 } as const satisfies Record<string, Record<string, SpaltenStufe>>;
 

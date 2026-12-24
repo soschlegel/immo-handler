@@ -76,7 +76,7 @@ export function dokumentBearbeitenFelder(orte: OrtsOption[], mitRolle = false): 
     { name: "titel", beschriftung: "Titel", pflicht: true, breit: true },
     { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: KATEGORIE_OPTIONEN, pflicht: true },
     { name: "datum", beschriftung: "Datum", typ: "datum" },
-    { name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: orte, pflicht: true, breit: true },
+    { name: "ort", beschriftung: "Gehört zu", typ: "ort", auswahlTitel: "Zuordnen zu …", optionen: orte, pflicht: true, breit: true },
     ...(mitRolle ? [{ ...ROLLE_FELD, hinweis: "Fällt weg, wenn das Dokument woandershin umgehängt wird", breit: true }] : []),
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
     {

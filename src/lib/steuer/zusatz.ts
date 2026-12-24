@@ -6,6 +6,7 @@
 // Regeln:
 // 1. Je Abschreibungsreihe mit Betrag im Jahr eine Zeile „AfA“ am Ort der Reihe (Einheit oder Objekt).
 //    Beispiel: Kauf 2024, 300.000,00 € zu 2 % → 2026: 6.000,00 €; mit 73 Tagen Selbstnutzung 2026 → 4.800,00 €.
+//    Paket „steuer2“: Bewegliche Wirtschaftsgüter ebenso, in der eigenen Rubrik AFA_BEWEGLICH, mit ihrem Beleg.
 // 2. Je Einheit mit Hausgeld im Jahr die Rücklage nach `ruecklageFuer`: Quelle „abrechnung“ oder „plan“ → Zeile
 //    „abzüglich Zuführung zur Erhaltungsrücklage“ (negativ, umlagefähige laufende Kosten; „plan“ als vorläufig).
 //    Eine angegebene Entnahme > 0 → Zeile „aus der Rücklage bezahlte Erhaltungsmaßnahmen“ (Erhaltungsaufwendungen).
@@ -14,12 +15,12 @@
 
 import { jahrVon } from "@/lib/belege/jahr";
 import { euroText } from "@/lib/geld";
-import { afaImJahr, afaText, type Abschreibungsreihe } from "./abschreibung";
+import { afaImJahr, afaText, istBeweglich, type Abschreibungsreihe } from "./abschreibung";
 import { ruecklageFuer, type HausgeldAngabe, type RuecklageErgebnis } from "./ruecklage";
 import type { Rubrik } from "./rubriken";
 import { verteilungImJahr, type VerteilungsTeil } from "./verteilung";
 
-export type ZusatzArt = "afa" | "ruecklageZufuehrung" | "ruecklageEntnahme" | "verteilt";
+export type ZusatzArt = "afa" | "afaBeweglich" | "ruecklageZufuehrung" | "ruecklageEntnahme" | "verteilt";
 
 export interface Ort {
   wohnungId: string | null;
@@ -39,11 +40,16 @@ export interface ZusatzZeile extends Ort {
   verweis: { art: "abschreibung" | "abrechnung" | "ruecklagenplan" | "buchung"; id: string } | null;
   beleg: { id: string; titel: string } | null;
   vorlaeufig: boolean;
+  /** Paket „steuer2“: Stammdaten der Abschreibungsreihe (Tabelle im PDF für den Steuerberater) */
+  reihe?: Abschreibungsreihe;
   /** Report je Eigentümer: sein Anteil am Ort in Hundertstel-Prozent */
   anteilBasispunkte?: number;
 }
 
-export interface ReportAbschreibung extends Abschreibungsreihe, Ort {}
+export interface ReportAbschreibung extends Abschreibungsreihe, Ort {
+  /** Paket „steuer2“ */
+  beleg?: { id: string; titel: string } | null;
+}
 
 export interface VerteilteBuchung extends Ort {
   id: string;
@@ -102,16 +108,17 @@ export function zusatzZeilen(e: ZusatzEingabe): ZusatzErgebnis {
     if (!a) continue;
     zeile({
       id: `afa:${r.id}`,
-      art: "afa",
-      rubrik: "AFA",
+      art: istBeweglich(r) ? "afaBeweglich" : "afa",
+      rubrik: istBeweglich(r) ? "AFA_BEWEGLICH" : "AFA",
       text: `AfA ${r.bezeichnung}`,
       vollCent: a.cent,
       soGerechnet: afaText(r, a),
       wohnungId: r.wohnungId,
       wohnobjektId: r.wohnobjektId,
       verweis: { art: "abschreibung", id: r.id },
-      beleg: null,
+      beleg: r.beleg ?? null,
       vorlaeufig: false,
+      reihe: { id: r.id, bezeichnung: r.bezeichnung, bemessungCent: r.bemessungCent, satzBp: r.satzBp, beginn: r.beginn, ende: r.ende, art: r.art, nutzungsdauerJahre: r.nutzungsdauerJahre },
     });
   }
 

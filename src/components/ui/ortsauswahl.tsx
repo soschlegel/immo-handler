@@ -22,14 +22,16 @@ const HANDY = "(width < 40rem)";
 export interface OrtsauswahlProps {
   optionen: OrtsOption[];
   name?: string;
-  /** Eintrag ohne Wert am Anfang, z. B. „alle“ oder „Bitte wählen“ */
+  /** Benannte erste Zeile ohne Wert, nur wo „nichts“ eine gültige Wahl ist, z. B. „Alle Objekte“ oder „Keine Zuordnung“ */
   leer?: string;
+  /** Text im geschlossenen Feld, solange nichts gewählt ist (Pflichtfelder); steht nie als Zeile in der Liste */
+  platzhalter?: string;
   value?: string;
   defaultValue?: string;
   onWahl?: (wert: string) => void;
   /** Filter: Die Wahl gilt sofort, ohne Neuladen; alle anderen Felder des Formulars gehen unverändert mit. */
   sofort?: boolean;
-  /** Überschrift des Blatts am Handy */
+  /** Überschrift des Blatts am Handy, je Verwendung ausgeschrieben („Bereich wählen“), nie aus der Beschriftung gebaut */
   titel?: string;
   disabled?: boolean;
   required?: boolean;
@@ -44,6 +46,7 @@ export function Ortsauswahl({
   optionen,
   name,
   leer,
+  platzhalter = "Bitte wählen",
   value,
   defaultValue = "",
   onWahl,
@@ -71,7 +74,7 @@ export function Ortsauswahl({
   const knopf = useRef<HTMLButtonElement>(null);
   const alle = useMemo(() => (leer === undefined ? optionen : [{ wert: "", text: leer }, ...optionen]), [optionen, leer]);
   const gruppen = useMemo(() => gruppiere(alle), [alle]);
-  const gewaehlt = alle.find((o) => o.wert === wert) ?? alle[0];
+  const gewaehlt = alle.find((o) => o.wert === wert);
 
   const oeffne = () => {
     if (!disabled) setOffen(window.matchMedia(HANDY).matches ? "blatt" : "klappe");
@@ -121,7 +124,7 @@ export function Ortsauswahl({
         className={cn(FELD_KLASSEN, "flex h-10 items-center pr-9 text-left", className)}
         {...aria}
       >
-        <Gewaehlt option={gewaehlt} />
+        {gewaehlt ? <Gewaehlt option={gewaehlt} /> : <span className="truncate text-gedaempft">{platzhalter}</span>}
       </button>
       <ChevronDown aria-hidden className={cn("pointer-events-none absolute top-5 right-3 size-4 -translate-y-1/2 text-gedaempft transition-transform", offen && "rotate-180")} />
       {offen && (
@@ -142,9 +145,9 @@ export function Ortsauswahl({
 }
 
 /** Text im geschlossenen Feld: Der Kurzname steht immer ganz da, gekürzt wird der Name des Wohnobjekts. */
-function Gewaehlt({ option }: { option?: OrtsOption }) {
-  const ort = option?.ort;
-  if (!ort || ort.kopf) return <span className="truncate">{ort?.titel ?? option?.text ?? ""}</span>;
+function Gewaehlt({ option }: { option: OrtsOption }) {
+  const ort = option.ort;
+  if (!ort || ort.kopf) return <span className="truncate">{ort?.titel ?? option.text}</span>;
   return (
     <span className="flex min-w-0 items-baseline">
       <span className="max-w-full shrink-0 truncate">{ort.kurz}</span>
@@ -380,7 +383,7 @@ function Liste({
                   {g.titel}
                 </div>
               )}
-              {g.eintraege.map((o) => eintrag(o, "pl-7"))}
+              {g.eintraege.map((o) => eintrag(o, "pl-8"))}
             </div>
           ),
         )}
@@ -441,7 +444,7 @@ export function OrtsFeld({ beschriftung, className, ...rest }: Omit<OrtsauswahlP
       <label htmlFor={id} className="text-sm font-medium">
         {beschriftung}
       </label>
-      <Ortsauswahl id={id} titel={`${beschriftung} wählen`} {...rest} />
+      <Ortsauswahl id={id} {...rest} />
     </div>
   );
 }

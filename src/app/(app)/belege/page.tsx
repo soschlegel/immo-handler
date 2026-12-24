@@ -81,7 +81,7 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
         <Feld titel="Jahr">
           <Auswahl name="jahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} defaultValue={jahr !== null ? String(jahr) : undefined} />
         </Feld>
-        <OrtsFeld beschriftung="Bereich" name="bereich" optionen={bereichOptionen} defaultValue={bereichWert(wahl.bereich)} sofort className="-order-1 col-span-2 sm:order-none sm:col-span-1" />
+        <OrtsFeld beschriftung="Bereich" name="bereich" titel="Bereich wählen" optionen={bereichOptionen} defaultValue={bereichWert(wahl.bereich)} sofort className="-order-1 col-span-2 sm:order-none sm:col-span-1" />
         <Feld titel="Steuer">
           <Auswahl name="steuer" optionen={STEUER_FILTER.map((f) => ({ wert: f, text: STEUER_FILTER_TITEL[f] }))} defaultValue={wahl.steuer} />
         </Feld>

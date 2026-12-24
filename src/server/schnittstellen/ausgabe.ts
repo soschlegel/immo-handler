@@ -111,6 +111,7 @@ interface WohnobjektRoh {
   plz: string;
   ort: string;
   baujahr: number | null;
+  entfernungZehntelKm?: number | null;
   hausverwaltungId: string | null;
   weg: boolean;
   notiz: string | null;
@@ -162,6 +163,7 @@ export function wohnobjektAus(
     bundesland: w.bundesland,
     angebotspreisCent: w.angebotspreisCent,
     anzeigeUrl: w.anzeigeUrl,
+    entfernungKm: w.entfernungZehntelKm ? w.entfernungZehntelKm / 10 : null,
     ...vergleichsmieteAus(w),
     ...(w.mietpreisbremse !== undefined ? { mietpreisbremse: w.mietpreisbremse, kappungsgrenze15: w.kappungsgrenze15 ?? false } : {}),
     ...(w.hausverwaltung !== undefined ? { hausverwaltung: w.hausverwaltung } : {}),

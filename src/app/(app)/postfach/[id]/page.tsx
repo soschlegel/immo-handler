@@ -73,7 +73,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                 titel="E-Mail zuordnen"
                 beschreibung="Von Hand gesetzt: Spätere Abrufe und Regeln ändern diese Zuordnung nicht. Anhänge am bisherigen Ort gehen mit."
                 aktion={ordneEmailZuAktion}
-                felder={[{ name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: ortOptionen(orte), leer: "nicht zugeordnet", breit: true }]}
+                felder={[{ name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: ortOptionen(orte), leer: "Keine Zuordnung", auswahlTitel: "Zuordnen zu …", breit: true }]}
                 werte={{ ort: ort?.schluessel ?? "" }}
                 versteckt={{ id: e.id, baseVersion: String(e.version) }}
               />

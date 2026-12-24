@@ -3,6 +3,7 @@
 
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
+import * as unterpfad from "@/app/api/v1/[art]/[id]/[unterpfad]/route";
 import * as einzel from "@/app/api/v1/[art]/[id]/route";
 import * as liste from "@/app/api/v1/[art]/route";
 import * as mcp from "@/app/api/mcp/route";
@@ -45,6 +46,56 @@ const daten = (r: Inhalt) => r.structuredContent?.daten as Record<string, unknow
 
 describe.skipIf(!hatTestDatenbank)("Paket „steuer“ über REST und MCP (Datenbank)", () => {
   const n = mitNutzern();
+
+  it("Paket „steuer2“ – REST: bewegliches Wirtschaftsgut (Art fest, satzBp null), Entfernung am Wohnobjekt, Anfahrt", async () => {
+    const { objekt, wohnungA, wohnungB } = await finanzBestand(n.editor.sitzung);
+    const { key } = await neuerKey(n.editor, "WRITE");
+    let r = await lege("abschreibungen", key, { wohnungId: wohnungA.id, art: "BEWEGLICH", bezeichnung: "Einbauküche", bemessungCent: 200_000, nutzungsdauerJahre: 10, beginn: "2023-10-15" });
+    expect(r.status).toBe(201);
+    const a = (await json(r)).daten;
+    expect(a).toMatchObject({ art: "BEWEGLICH", nutzungsdauerJahre: 10, satzBp: null, dokumentId: null });
+    r = await aendere("abschreibungen", a.id as string, key, { base_version: 1, ende: "2026-06-30" });
+    expect((await json(r)).daten).toMatchObject({ art: "BEWEGLICH", nutzungsdauerJahre: 10, ende: "2026-06-30", version: 2 });
+    r = await aendere("abschreibungen", a.id as string, key, { base_version: 2, art: "GEBAEUDE", satzBp: 200, nutzungsdauerJahre: null });
+    expect((await json(r)).felder).toHaveProperty("art");
+    r = await lege("abschreibungen", key, { wohnungId: wohnungA.id, art: "BEWEGLICH", bezeichnung: "x", bemessungCent: 100, satzBp: 200, beginn: "2024-01-01" });
+    expect(Object.keys((await json(r)).felder!).sort()).toEqual(["nutzungsdauerJahre", "satzBp"]);
+
+    r = await aendere("wohnobjekte", objekt.id, key, { base_version: 1, entfernungKm: 23.4 });
+    expect((await json(r)).daten).toMatchObject({ entfernungKm: 23.4 });
+    r = await aendere("wohnobjekte", objekt.id, key, { base_version: 2, notiz: "x" });
+    expect((await json(r)).daten).toMatchObject({ entfernungKm: 23.4 });
+    r = await aendere("wohnobjekte", objekt.id, key, { base_version: 3, entfernungKm: 23.45 });
+    expect((await json(r)).felder).toHaveProperty("entfernungKm");
+
+    const fahrt = (k: string, id: string, body: unknown) =>
+      unterpfad.POST(anfrage(`wohnungen/${id}/anfahrt`, k, { method: "POST", body: JSON.stringify(body) }), ctx({ art: "wohnungen", id, unterpfad: "anfahrt" }));
+    r = await fahrt(key, wohnungA.id, { datum: "2026-03-10", grund: "BESICHTIGUNG", entfernungKm: 10, weitereWohnungIds: [wohnungB.id] });
+    expect(r.status).toBe(201);
+    expect((await json(r)).daten).toMatchObject({ betragCent: 600, buchungen: [{ wohnungId: wohnungA.id, betragCent: 300 }, { wohnungId: wohnungB.id, betragCent: 300 }] });
+    r = await fahrt(key, wohnungA.id, { datum: "2026-03-10", grund: "BESICHTIGUNG", entfernungKm: 0 });
+    expect((await json(r)).felder).toHaveProperty("entfernungKm");
+    const { key: lesen } = await neuerKey(n.editor, "READ");
+    expect((await fahrt(lesen, wohnungA.id, { datum: "2026-03-10", grund: "BESICHTIGUNG" })).status).toBe(403);
+    expect((await fahrt(key, "gibtsnicht", { datum: "2026-03-10", grund: "BESICHTIGUNG" })).status).toBe(404);
+  });
+
+  it("Paket „steuer2“ – MCP: erfasse_anfahrt und create_abschreibung mit echtem Key; Lese-Key sieht das Werkzeug nicht", async () => {
+    const { wohnungA } = await finanzBestand(n.editor.sitzung);
+    const { key } = await neuerKey(n.editor, "WRITE");
+    const client = await verbinde(key);
+    const r = (await client.callTool({ name: "erfasse_anfahrt", arguments: { wohnungId: wohnungA.id, datum: "2026-03-10", grund: "UEBERGABE", entfernungKm: 23, entfernungSpeichern: true } })) as Inhalt;
+    expect(r.isError).toBeFalsy();
+    expect(daten(r)).toMatchObject({ betragCent: 1_380, entfernungGespeichert: true });
+    expect(await db.buchung.findFirstOrThrow({ where: { wohnungId: wohnungA.id } })).toMatchObject({ kategorie: "FAHRTKOSTEN", betragCent: 1_380 });
+    const k = (await client.callTool({ name: "create_abschreibung", arguments: { wohnungId: wohnungA.id, art: "BEWEGLICH", bezeichnung: "Möbel", bemessungCent: 130_000, nutzungsdauerJahre: 13, beginn: "2024-01-01" } })) as Inhalt;
+    expect(daten(k)).toMatchObject({ art: "BEWEGLICH", nutzungsdauerJahre: 13 });
+    await client.close();
+    const { key: lesen } = await neuerKey(n.editor, "READ");
+    const leser = await verbinde(lesen);
+    expect((await leser.listTools()).tools.map((t) => t.name)).not.toContain("erfasse_anfahrt");
+    await leser.close();
+  });
 
   it("REST Abschreibungen: anlegen in Cent und Basispunkten, Liste mit Ortsfilter, Teiländerung, Ort fest", async () => {
     const { objekt, wohnungA } = await finanzBestand(n.editor.sitzung);

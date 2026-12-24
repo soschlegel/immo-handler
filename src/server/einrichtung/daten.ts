@@ -109,7 +109,7 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
     }),
     db.abschreibung.findMany({
       where: undBereich({ AND: [BESTAND_OBJEKT_ODER_WOHNUNG] }, objektOderWohnungBedingung(s)),
-      select: { id: true, bezeichnung: true, bemessungCent: true, satzBp: true, beginn: true, ende: true, wohnungId: true, wohnobjektId: true },
+      select: { id: true, bezeichnung: true, bemessungCent: true, satzBp: true, beginn: true, ende: true, art: true, nutzungsdauerJahre: true, wohnungId: true, wohnobjektId: true },
       orderBy: [{ beginn: "asc" }, { id: "asc" }],
     }),
     // Regel des Steuer-Reports: steuerrelevantes Hausgeld je Einheit, Ausgaben minus Erstattungen

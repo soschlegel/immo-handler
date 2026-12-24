@@ -54,6 +54,8 @@ export function gruppenTitel(art: PruefArt, n: number): string {
       return `${anzahl(n, "Tilgung", "Tilgungen")} als steuerrelevant markiert`;
     case "grundsteuerAbweichung":
       return `${anzahl(n, "Einheit", "Einheiten")}, deren Grundsteuer-Buchungen vom erfassten Jahresbetrag abweichen`;
+    case "abgangRestwert":
+      return `${anzahl(n, "Wirtschaftsgut", "Wirtschaftsgüter")} abgegangen mit Restwert`;
     default:
       return anzahl(n, "Hinweis", "Hinweise");
   }

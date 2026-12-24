@@ -20,7 +20,12 @@ export function zipPfade(exp: BelegExport): Map<string, string> {
   return pfade;
 }
 
-export async function belegZip(exp: BelegExport, lese: (sha256: string) => Promise<Uint8Array> = leseAbgelegteDatei): Promise<ReadableStream<Uint8Array>> {
+/** `vorweg`: weitere fertige Dateien am Anfang (Paket „steuer2“: das PDF für den Steuerberater). */
+export async function belegZip(
+  exp: BelegExport,
+  lese: (sha256: string) => Promise<Uint8Array> = leseAbgelegteDatei,
+  vorweg: readonly { name: string; daten: Uint8Array }[] = [],
+): Promise<ReadableStream<Uint8Array>> {
   const pfade = zipPfade(exp);
   const verweis = (id: string) => pfade.get(id) ?? "";
   const jetzt = new Date();
@@ -28,6 +33,7 @@ export async function belegZip(exp: BelegExport, lese: (sha256: string) => Promi
   const pdf = await uebersichtPdf(exp.mappe, verweis, { erstelltAm: jetzt });
   const csv = new TextEncoder().encode(mappenCsv(exp.mappe, verweis));
   const eintraege: ZipEintrag[] = [
+    ...vorweg.map((v) => ({ name: v.name, inhalt: async () => v.daten, geaendert: jetzt })),
     { name: "Uebersicht.pdf", inhalt: async () => pdf, geaendert: jetzt },
     { name: "Uebersicht.csv", inhalt: async () => csv, geaendert: jetzt },
     ...exp.dateien

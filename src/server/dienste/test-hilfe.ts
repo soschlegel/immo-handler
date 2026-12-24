@@ -43,6 +43,7 @@ const TABELLEN = [
   "KontoZuordnung",
   "KontoRegel",
   "KontoProfil",
+  "KilometersatzAnpassung",
 ];
 
 /** Leert die Fachtabellen vor jedem Test und trennt am Ende die Verbindung. */

@@ -120,7 +120,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
         <input type="hidden" name="ort" value={ortFest} />
       ) : (
         <Formularfeld {...feld("ort")} beschriftung="Ort" pflicht className="sm:col-span-2">
-          <Ortsauswahl name="ort" optionen={optionen.orte} leer="Bitte wählen" value={ort} onWahl={(neu) => {
+          <Ortsauswahl name="ort" optionen={optionen.orte} value={ort} onWahl={(neu) => {
             setOrt(neu);
             setMvGewaehlt(null);
           }} />

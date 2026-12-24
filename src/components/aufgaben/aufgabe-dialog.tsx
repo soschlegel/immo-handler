@@ -37,7 +37,7 @@ function AufgabeFelder({ optionen, ortFest, start, fehler }: Props) {
         <input type="hidden" name="ort" value={ortFest} />
       ) : (
         <Formularfeld {...feld("ort")} beschriftung="Ort" pflicht className="sm:col-span-2">
-          <Ortsauswahl name="ort" optionen={optionen.orte} leer="Bitte wählen" value={ort} onWahl={setOrt} />
+          <Ortsauswahl name="ort" optionen={optionen.orte} value={ort} onWahl={setOrt} />
         </Formularfeld>
       )}
       <Formularfeld {...feld("titel")} beschriftung="Titel" pflicht className="sm:col-span-2">

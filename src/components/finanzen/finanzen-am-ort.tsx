@@ -21,6 +21,8 @@ import { DarlehenListe } from "./darlehen-liste";
 import { buchungsOptionen, darlehenFelder, grundsteuerFelder } from "./felder";
 import { GrundsteuerListe } from "./grundsteuer-liste";
 import { OhneAbschreibungAbschnitt } from "./ohne-abschreibung";
+import { WirtschaftsgutAnlegen } from "./wirtschaftsgut-dialog";
+import { WirtschaftsgutListe } from "./wirtschaftsgut-liste";
 
 /** Höchstzahl der Buchungen am Ort; mehr über /finanzen. */
 const PRO_SEITE = 50;
@@ -84,11 +86,17 @@ export async function FinanzenAmOrt({
     schreiben || loeschen ? grundsteuerSperrenFuer(akteur, grundsteuer.map((g) => g.id)) : {},
   ]);
   const ortWert = `${ort.art}:${ort.id}`;
+  // Paket „steuer2“: Gebäude-Reihen und bewegliche Wirtschaftsgüter getrennt
+  const gebaeude = abschreibungen.filter((a) => a.art !== "BEWEGLICH");
+  const bewegliche = abschreibungen.filter((a) => a.art === "BEWEGLICH");
+  const belegOptionen = optionen.belege.filter((b) => b.orte.includes(ortWert)).map((b) => ({ wert: b.id, text: b.text }));
+  const gutAnlegen = schreiben ? <WirtschaftsgutAnlegen ortWert={ortWert} belege={belegOptionen} knopf={istWohnung ? "Wirtschaftsgut anlegen" : "Wirtschaftsgut am Objekt"} /> : null;
   const leer = darlehen.length === 0 && grundsteuer.length === 0 && buchungen.gesamt === 0 && abschreibungen.length === 0;
   const afaAnlegen = schreiben ? (
     <AbschreibungAnlegen
       ortWert={ortWert}
       vorgabe={afaVorgabe}
+      belege={belegOptionen}
       knopf={istWohnung ? "Abschreibung anlegen" : "Abschreibung am Objekt"}
       ohneAbschreibung={ohneAfa.gesetzt.map((w) => w.bezeichnung)}
     />
@@ -134,6 +142,7 @@ export async function FinanzenAmOrt({
         {darlehenAnlegen}
         {buchungAnlegen}
         {afaAnlegen}
+        {gutAnlegen}
         {rechnerLink}
       </div>
     );
@@ -194,8 +203,8 @@ export async function FinanzenAmOrt({
           </h3>
           {afaAnlegen}
         </div>
-        <AbschreibungListe eintraege={abschreibungen} jahr={heute.getUTCFullYear()} schreiben={schreiben} loeschen={loeschen} satzHinweis={afaVorgabe.satzText} />
-        {istWohnung && ohneAfa.version !== null && abschreibungen.length === 0 && (
+        <AbschreibungListe eintraege={gebaeude} jahr={heute.getUTCFullYear()} schreiben={schreiben} loeschen={loeschen} satzHinweis={afaVorgabe.satzText} belege={belegOptionen} />
+        {istWohnung && ohneAfa.version !== null && gebaeude.length === 0 && (
           <OhneAbschreibungAbschnitt
             wohnungId={ort.id}
             version={ohneAfa.version}
@@ -204,6 +213,15 @@ export async function FinanzenAmOrt({
             schreiben={schreiben}
           />
         )}
+      </section>
+      <section aria-labelledby={`wirtschaftsgueter-${ort.id}`} className="min-w-0">
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h3 id={`wirtschaftsgueter-${ort.id}`} className="text-sm font-semibold tracking-tight">
+            Bewegliche Wirtschaftsgüter
+          </h3>
+          {gutAnlegen}
+        </div>
+        <WirtschaftsgutListe eintraege={bewegliche} jahr={heute.getUTCFullYear()} schreiben={schreiben} loeschen={loeschen} belege={belegOptionen} />
       </section>
       </div>
       <section aria-labelledby={`buchungen-${ort.id}`} className="min-w-0">

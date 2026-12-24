@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NIE_UEBERNEHMEN, WEITERER, weitererFelder, weitererWerte } from "./weiterer";
+import { leereFelder, NIE_UEBERNEHMEN, WEITERER, weitererFelder, weitererWerte } from "./weiterer";
 
 describe("„Anlegen und weiterer Eintrag“", () => {
   it("nur beim Anlegen von Listen-Einträgen, nicht beim Bearbeiten und nicht bei anderen Formularen", () => {
@@ -7,6 +7,12 @@ describe("„Anlegen und weiterer Eintrag“", () => {
     expect(weitererFelder("zaehlerstand-neu.cabc123")).toEqual(["quelle"]);
     expect(weitererFelder("kontakt-neu")).toEqual([]);
     for (const a of ["buchung:cabc", "mietstufe-neu", "abschreibung-neu", "eigentuemer-neu", "dokument-mietspiegel-neu", "", null, undefined]) expect(weitererFelder(a), String(a)).toBeNull();
+  });
+  it("Anfahrt: Grund und Strecke bleiben, der Tag ist trotz Vorgabe leer", () => {
+    expect(weitererFelder("anfahrt-neu")).toEqual(["grund", "entfernung", "hinUndZurueck"]);
+    expect(leereFelder("anfahrt-neu")).toEqual({ datum: "" });
+    expect(leereFelder("buchung-neu")).toEqual({});
+    expect(weitererFelder("wirtschaftsgut-neu")).toEqual([]);
   });
   it("übernimmt nie Betrag, Beleg oder Freitext", () => {
     for (const [art, felder] of Object.entries(WEITERER)) for (const f of felder) expect(NIE_UEBERNEHMEN, `${art}.${f}`).not.toContain(f);

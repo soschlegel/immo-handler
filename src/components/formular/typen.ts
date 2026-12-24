@@ -32,7 +32,9 @@ export interface FeldDefinition {
   platzhalter?: string;
   /** bei `typ: "ort"` mit Gruppen (`ortsOptionen`), angezeigt über `Ortsauswahl` (Paket „optik“) */
   optionen?: OrtsOption[];
-  /** Eintrag ohne Wert am Anfang einer Auswahl. */
+  /** bei `typ: "ort"`: Überschrift des Blatts am Handy (Vorgabe „Ort wählen“) */
+  auswahlTitel?: string;
+  /** Eintrag ohne Wert am Anfang einer Auswahl; bei `typ: "ort"` nur, wenn „nichts“ gültig ist (sonst `platzhalter`). */
   leer?: string;
   /** über die ganze Breite */
   breit?: boolean;

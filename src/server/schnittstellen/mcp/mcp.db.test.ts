@@ -159,6 +159,8 @@ const SCHREIBEN = [
     "create_sanierungsvorschlag",
     // Paket „mietkonto“: Mietzahlung aus dem Kontoauszug eintragen.
     "erfasse_mietzahlung",
+    // Paket „steuer2“: Anfahrt als Buchung der Kategorie Fahrtkosten.
+    "erfasse_anfahrt",
     // Paket „konto“: Kontoauszug einlesen, Vorschläge buchen, verknüpfen, übergehen.
     "lese_kontoauszug_ein",
     "bestaetige_kontoumsatz",

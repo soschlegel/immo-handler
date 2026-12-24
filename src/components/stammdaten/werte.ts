@@ -1,5 +1,6 @@
 // Vorbelegung der Formulare aus gespeicherten Daten (alles als Text, leer statt null).
 
+import { kilometerText } from "@/lib/fahrten/anfahrt";
 import { datumZuEingabe } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
 
@@ -40,8 +41,10 @@ export function wohnobjektWerte(w: {
   bundesland?: Text;
   angebotspreisCent?: number | null;
   anzeigeUrl?: Text;
+  entfernungZehntelKm?: number | null;
 }): Record<string, string> {
   return {
+    entfernung: w.entfernungZehntelKm ? kilometerText(w.entfernungZehntelKm) : "",
     name: w.name,
     strasse: w.strasse,
     plz: w.plz,

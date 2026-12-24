@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
 import { ExposeReiter } from "@/components/expose/expose-reiter";
+import { AnfahrtDialog } from "@/components/finanzen/anfahrt-dialog";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -12,13 +13,14 @@ import { LinkReiter } from "@/components/ui/link-reiter";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
 import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
-import { heute as heuteBerechnen } from "@/lib/datum";
+import { datumZuEingabe, heute as heuteBerechnen } from "@/lib/datum";
 import { EINHEIT_ART_TEXT, istEinheitArt } from "@/lib/nutzung";
 import { istKandidat } from "@/lib/objekt-status";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
+import { anfahrtVorgabe } from "@/server/dienste/anfahrten";
 import { kaufInhaltAmObjekt } from "@/server/dienste/kauf-reiter";
 import { holeWohnung } from "@/server/dienste/wohnungen";
 import { loescheWohnungAktion } from "../aktionen";
@@ -141,6 +143,8 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
   }
   const reiter = wahl.reiter;
   const angaben: ReiterAngaben = { akteur, w, rechte, heute: heuteBerechnen() };
+  // Paket „steuer2“: „Anfahrt erfassen“ direkt an der Einheit, auf jedem Reiter
+  const anfahrt = rechte.schreiben ? await anfahrtVorgabe(akteur, w.id) : null;
 
   return (
     <>
@@ -158,6 +162,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
         beschreibung={`${EINHEIT_ART_TEXT[istEinheitArt(w.art) ? w.art : "WOHNUNG"]} · ${w.wohnobjekt.strasse}, ${w.wohnobjekt.plz} ${w.wohnobjekt.ort}`}
         aktionen={
           <>
+            {anfahrt && <AnfahrtDialog wohnungId={w.id} einheit={w.bezeichnung} heute={datumZuEingabe(angaben.heute)} vorgabe={anfahrt} />}
             <Link href={`/belege?wohnung=${w.id}`} className={buttonKlassen("sekundaer", "normal")}>
               <FolderArchive aria-hidden />
               Jahresmappe

@@ -19,8 +19,8 @@ import { legeWohnungAn } from "./wohnungen";
 
 describe("Text zu Beleg-Verweisen", () => {
   it("nennt nur Arten mit Verweisen", () => {
-    expect(belegVerweisText({ buchungen: 0, vertraege: 0, abrechnungsposten: 0 })).toBeNull();
-    expect(belegVerweisText({ buchungen: 2, vertraege: 1, abrechnungsposten: 0 })).toBe(
+    expect(belegVerweisText({ buchungen: 0, vertraege: 0, abrechnungsposten: 0, abschreibungen: 0 })).toBeNull();
+    expect(belegVerweisText({ buchungen: 2, vertraege: 1, abrechnungsposten: 0, abschreibungen: 0 })).toBe(
       "Es ist Beleg zu 2 Buchungen und 1 Vertrag; dort entfällt der Verweis (die Einträge selbst bleiben).",
     );
   });
@@ -63,8 +63,8 @@ describe.skipIf(!hatTestDatenbank)("Löschen nennt, was mitgeht (Datenbank)", ()
     const o = await legeWohnobjektAn(n.admin.sitzung, { name: "Belegweg", strasse: "Weg 2", plz: "12345", ort: "Berlin" });
     const w = await legeWohnungAn(n.admin.sitzung, o.id, { bezeichnung: "WE 1" });
     const d = await legeDokumentAn(ed, { titel: "Rechnung", kategorie: "RECHNUNG", wohnungId: w.id }, { name: "r.txt", inhalt: new TextEncoder().encode("Rechnung") });
-    expect(await belegVerweiseAufDokument(ed, d.id)).toEqual({ buchungen: 0, vertraege: 0, abrechnungsposten: 0 });
+    expect(await belegVerweiseAufDokument(ed, d.id)).toEqual({ buchungen: 0, vertraege: 0, abrechnungsposten: 0, abschreibungen: 0 });
     await legeBuchungAn(ed, { wohnungId: w.id, art: "AUSGABE", kategorie: "INSTANDHALTUNG", betrag: "10", datum: "2025-01-02", dokumentId: d.id });
-    expect(await belegVerweiseAufDokument(ed, d.id)).toEqual({ buchungen: 1, vertraege: 0, abrechnungsposten: 0 });
+    expect(await belegVerweiseAufDokument(ed, d.id)).toEqual({ buchungen: 1, vertraege: 0, abrechnungsposten: 0, abschreibungen: 0 });
   });
 });

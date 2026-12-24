@@ -38,6 +38,9 @@ import * as buchungSperre from "./buchung-sperre";
 import * as belegBuchung from "./beleg-buchung";
 import * as darlehen from "./darlehen";
 import * as abschreibungen from "./abschreibungen";
+import * as anfahrten from "./anfahrten";
+import * as kilometersatz from "./kilometersatz";
+import * as steuerberater from "./steuerberater";
 import * as ruecklagenplan from "./ruecklagenplan";
 import * as ohneAbschreibung from "./ohne-abschreibung";
 import * as dokumentVerweise from "./dokument-verweise";
@@ -358,6 +361,18 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeAbschreibungAn", (a) => abschreibungen.legeAbschreibungAn(a, { wohnungId: f.w2.id, bezeichnung: "X", bemessung: "1", satz: "2", beginn: "2024-01-01" })],
     ["aendereAbschreibung", (a) => abschreibungen.aendereAbschreibung(a, f.afa.id, 1, { bezeichnung: "X", bemessung: "1", satz: "2", beginn: "2024-01-01" })],
     ["loescheAbschreibung", (a) => abschreibungen.loescheAbschreibung(a, f.afa.id)],
+    // Paket „steuer2“: auch das Aufteilen einer eigenen Fahrt auf eine fremde Einheit und fremde Belege
+    ["anfahrtVorgabe", (a) => anfahrten.anfahrtVorgabe(a, f.w2.id)],
+    ["erfasseAnfahrt", (a) => anfahrten.erfasseAnfahrt(a, f.w2.id, { datum: "2024-05-01", grund: "BESICHTIGUNG", entfernung: "10" })],
+    ["erfasseAnfahrt (fremde Einheit im Mischhaus mit aufgeteilt)", (a) => anfahrten.erfasseAnfahrt(a, b.eigen.w3a.id, { datum: "2024-05-01", grund: "BESICHTIGUNG", entfernung: "10", weitereEinheiten: [f.w3b.id] })],
+    ["erfasseAnfahrt (Entfernung am Objekt der Hülle speichern)", (a) => anfahrten.erfasseAnfahrt(a, b.eigen.w3a.id, { datum: "2024-05-01", grund: "BESICHTIGUNG", entfernung: "10", entfernungSpeichern: "ja" })],
+    ["legeAbschreibungAn (fremder Beleg)", (a) => abschreibungen.legeAbschreibungAn(a, { wohnungId: b.eigen.w1.id, art: "BEWEGLICH", bezeichnung: "X", bemessung: "1", nutzungsdauer: "10", beginn: "2024-01-01", dokumentId: f.dokW2.id })],
+    ["setzeKilometersatz (nur ADMIN)", (a) => kilometersatz.setzeKilometersatz(a, { jahr: "2026", satz: "0,35" })],
+    ["ladeSteuerberaterDaten (fremdes Objekt)", (a) => steuerberater.ladeSteuerberaterDaten(a, { jahr: 2024, wohnobjektId: f.o2.id })],
+    ["erzeugeSteuerberaterPdf (fremder Eigentümer)", (a) => steuerberater.erzeugeSteuerberaterPdf(a, { jahr: 2024, eigentuemerId: f.F.id })],
+    ["bereiteSteuerberaterZipVor (fremdes Objekt)", (a) => steuerberater.bereiteSteuerberaterZipVor(a, { jahr: 2024, wohnobjektId: f.o2.id })],
+    ["legeSteuerberaterPdfAb (fremdes Objekt)", (a) => steuerberater.legeSteuerberaterPdfAb(a, { jahr: 2024, wohnobjektId: f.o2.id })],
+    ["legeSteuerberaterPdfAb (Hülle)", (a) => steuerberater.legeSteuerberaterPdfAb(a, { jahr: 2024, wohnobjektId: b.eigen.o3.id })],
     ["abschreibungVorgabe", (a) => abschreibungen.abschreibungVorgabe(a, { art: "wohnung", id: f.w2.id })],
     ["setzeRuecklagenplan", (a) => ruecklagenplan.setzeRuecklagenplan(a, f.w2.id, 1, { jahr: "2025", betrag: "5" })],
     ["setzeVerteilungsRest", (a) => buchungen.setzeVerteilungsRest(a, f.buVerteilt.id, 1, 2024)],
@@ -617,6 +632,12 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
     ["finanzAuswahl (fremder Ort: leer)", (a) => finanzAuswahl.finanzAuswahl(a, { art: "wohnung", id: b.fremd.w2.id })],
     ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
+    // Paket „steuer2“
+    ["ladeSteuerberaterDaten", (a) => steuerberater.ladeSteuerberaterDaten(a, { jahr: 2024 })],
+    ["ladeSteuerberaterDaten (Hülle)", (a) => steuerberater.ladeSteuerberaterDaten(a, { jahr: 2024, wohnobjektId: e.o3.id })],
+    ["anfahrtVorgabe (eigene Einheit in der Hülle)", (a) => anfahrten.anfahrtVorgabe(a, e.w3a.id)],
+    ["eigeneKilometersaetze", (a) => kilometersatz.eigeneKilometersaetze(a)],
+    ["listeKilometersaetze", (a) => kilometersatz.listeKilometersaetze(a, 2026)],
     ["ladeSteuerReport (eigener Eigentümer)", (a) => steuerReport.ladeSteuerReport(a, 2024, e.E.id)],
     ["finanzJahre", (a) => steuerReport.finanzJahre(a, new Date("2026-06-01"))],
     ["belegJahre", (a) => belege.belegJahre(a, { art: "gesamt" }, "angefallen")],

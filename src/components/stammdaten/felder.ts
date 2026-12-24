@@ -51,7 +51,15 @@ export function wohnobjektFelder(hausverwaltungen: AuswahlOption[]): FeldDefinit
       hinweis: "Davon hängen Hausgeld-Abrechnung, Miteigentumsanteil und Nummer laut Teilungserklärung ab; ohne WEG entfallen sie.",
       breit: true,
     },
-    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, abschnitt: "Weiteres" },
+    {
+      name: "entfernung",
+      beschriftung: "Entfernung (einfach, km)",
+      typ: "zahl",
+      platzhalter: "z. B. 23",
+      hinweis: "Von Ihrer Wohnung zum Objekt; Vorgabe für „Anfahrt erfassen“ an den Einheiten.",
+      abschnitt: "Weiteres",
+    },
+    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
   ];
 }
 

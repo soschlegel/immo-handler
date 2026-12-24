@@ -68,6 +68,12 @@ export const WOHNOBJEKT_FELDER = {
     .optional()
     .describe("Mietpreisbremse gilt hier (§ 556d BGB, Gebiet laut Landesverordnung)."),
   kappungsgrenze15: z.boolean({ error: "Bitte true oder false angeben." }).optional().describe("Abgesenkte Kappungsgrenze 15 % (§ 558 Abs. 3 BGB)."),
+  entfernungKm: z
+    .number({ error: MELDUNG_ZAHL })
+    .min(0, MELDUNG_ZAHL)
+    .nullable()
+    .optional()
+    .describe("Einfache Entfernung von der Wohnung des Vermieters zum Objekt in Kilometern (höchstens eine Nachkommastelle); Vorgabe für erfasse_anfahrt."),
 };
 
 /** Ortsübliche Vergleichsmiete je m² (Paket „kauf2“): am Wohnobjekt als Vorgabe, an der Einheit abweichend. */
@@ -192,7 +198,12 @@ const CENT_FELDER: Record<string, string> = {
 const SALDO_FELDER: Record<string, string> = {
   kontoAnfangssaldoCent: "kontoAnfangssaldo",
 };
+/** Paket „steuer2“: Zahl außen, Text unter anderem Namen im Dienst. */
+const ZAHL_FELDER: Record<string, string> = {
+  entfernungKm: "entfernung",
+};
 const DIENST_ZU_AUSSEN: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(ZAHL_FELDER).map(([aussen, innen]) => [innen, aussen])),
   ...Object.fromEntries(Object.entries(CENT_FELDER).map(([aussen, innen]) => [innen, aussen])),
   ...Object.fromEntries(Object.entries(SALDO_FELDER).map(([aussen, innen]) => [innen, aussen])),
   baseVersion: "base_version",
@@ -229,6 +240,8 @@ export function zuDienstEingabe(daten: Record<string, unknown>): Record<string, 
       aus[CENT_FELDER[schluessel]] = typeof wert === "number" ? centZuText(wert) : null;
     } else if (schluessel in SALDO_FELDER) {
       aus[SALDO_FELDER[schluessel]] = typeof wert === "number" ? `${wert < 0 ? "-" : ""}${centZuText(Math.abs(wert))}` : null;
+    } else if (schluessel in ZAHL_FELDER) {
+      aus[ZAHL_FELDER[schluessel]] = typeof wert === "number" ? String(wert) : wert;
     } else if (typeof wert === "number") {
       aus[schluessel] = String(wert);
     } else {
