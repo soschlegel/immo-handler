@@ -18,8 +18,7 @@ import { db } from "@/server/db";
 import { eigentumDesObjekts, vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { ladeOrtsBank } from "@/server/schreiben/bank";
 import { pruefe } from "./gemeinsam";
-import { optText } from "./schemata";
-import { ibanOpt } from "./vermieterangaben";
+import { ibanOpt, optText } from "./schemata";
 
 export type BankOrt = { wohnobjektId: string; wohnungId?: undefined } | { wohnungId: string; wohnobjektId?: undefined };
 

@@ -24,6 +24,7 @@ import { holeAbrechnung, legeAbrechnungAn, setzeAbrechnungsStatus } from "./abre
 import { holeBankverbindungAmOrt, setzeBankverbindungAmOrt } from "./bankverbindung";
 import { legeBuchungAn } from "./buchungen";
 import { legeDokumentAn } from "./dokumente";
+import { holeEinrichtung } from "./einrichtung";
 import { legeGrundsteuerAn } from "./grundsteuer";
 import { erzeugeAbrechnungenAusHauskosten, legeHauskostenAn } from "./hauskosten";
 import { rechneKautionAb } from "./kaution-abrechnung";
@@ -333,6 +334,18 @@ describe.skipIf(!hatTestDatenbank)("Schreiben 2 (Datenbank)", { timeout: 60_000 
     // Entfernen: es gilt wieder das Konto des Eigentümers
     expect(await setzeBankverbindungAmOrt(ad, ort, "1", { iban: "" })).toMatchObject({ hinterlegt: false, version: "0", quelle: "vermieter" });
     expect(await db.bankverbindung.count()).toBe(0);
+  });
+
+  it("„Einrichten“: Vermieter ohne Bankverbindung ist erledigt, sobald Einheit oder Wohnobjekt ein eigenes Konto haben", async () => {
+    const { ad, objekt, wohnung, vera } = await haus();
+    await db.eigentuemer.update({ where: { id: vera.id }, data: { iban: null } });
+    await legeMietverhaeltnisAn(ad, wohnung.id, { beginn: "2025-03-01", kaltmiete: "650", mieter: [{ name: "Max Muster" }] });
+    const offen = async () => (await holeEinrichtung({ ...ad })).offen.some((p) => p.id === "bankverbindung");
+    expect(await offen()).toBe(true);
+    await setzeBankverbindungAmOrt(ad, { wohnobjektId: objekt.id }, "0", { iban: "DE89370400440532013000" });
+    expect(await offen()).toBe(false);
+    await setzeBankverbindungAmOrt(ad, { wohnobjektId: objekt.id }, "1", { iban: "" });
+    expect(await offen()).toBe(true);
   });
 
   it("Anrede: fehlt = bleibt, Wechsel leert die eigene Zeile, „frei“ braucht Text; REST pflegt Anrede und Anschrift, zeigt die Bankverbindung nur an", async () => {

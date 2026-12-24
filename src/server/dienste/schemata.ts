@@ -8,6 +8,7 @@ import { z } from "zod";
 import { leseDatum } from "@/lib/datum";
 import { leseKilometer } from "@/lib/fahrten/anfahrt";
 import { leseEuro } from "@/lib/geld";
+import { leseIban } from "@/lib/iban";
 import { EINHEIT_ARTEN } from "@/lib/nutzung";
 import { MIETER_ANREDEN } from "@/lib/schreiben/anrede";
 import { endeVorBeginn } from "@/lib/zeitraum";
@@ -34,6 +35,19 @@ export function optText(max = 200) {
     .max(max, `Höchstens ${max} Zeichen.`)
     .nullish()
     .transform((s) => (s ? s : null));
+}
+
+/** IBAN mit geprüfter Prüfziffer, ohne Leerzeichen (Eigentümer, Betreiber, Bankverbindung je Ort); leer = null. */
+export function ibanOpt() {
+  return optText(50).transform((s, ctx) => {
+    if (s === null) return null;
+    const g = leseIban(s);
+    if (!g.ok) {
+      ctx.addIssue({ code: "custom", message: g.meldung });
+      return z.NEVER;
+    }
+    return g.iban;
+  });
 }
 
 export function optEmail() {

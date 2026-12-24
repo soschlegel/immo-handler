@@ -5,27 +5,15 @@
 // alles andere nur ADMIN über die Web-Sitzung. Die IBAN geht nie ins AuditLog.
 
 import { z } from "zod";
-import { leseIban } from "@/lib/iban";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
-import { optEmail, optText, pflichtText } from "./schemata";
+import { ibanOpt, optEmail, optText, pflichtText } from "./schemata";
 
 const UNBEKANNT = "Diese Vermieter-Angaben gibt es nicht.";
-
-export const ibanOpt = () =>
-  optText(50).transform((s, ctx) => {
-    if (s === null) return null;
-    const g = leseIban(s);
-    if (!g.ok) {
-      ctx.addIssue({ code: "custom", message: g.meldung });
-      return z.NEVER;
-    }
-    return g.iban;
-  });
 
 export const vermieterSchema = z.object({
   name: pflichtText("Bitte Name oder Firma angeben."),
