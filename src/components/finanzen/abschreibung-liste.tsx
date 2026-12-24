@@ -148,7 +148,7 @@ export function AbschreibungListe({
                   {a.ende ? ` bis ${formatiereDatum(a.ende)}` : ""}
                   {a.szenarioId ? " · aus dem Kaufrechner" : ""}
                 </span>
-                {/* Karte am Handy: Rechenweg unter dem Titel, damit rechts nur der Betrag steht. */}
+                {/* Karte am Handy und neben dem Detailfeld: Rechenweg unter dem Titel, damit rechts nur der Betrag steht. */}
                 <span className={cn(stattSpalte("abschreibungen", "grundlage"), "block text-xs text-gedaempft tabular-nums")}>{imJahr ? afaText(a, imJahr) : `${euroText(a.bemessungCent)} × ${formatiereBp(a.satzBp, "ohneNullen")}`}</span>
                 {a.notiz && <Klapptext text={a.notiz} className="text-xs text-gedaempft" />}
               </Zelle>
@@ -157,7 +157,7 @@ export function AbschreibungListe({
               </Zelle>
               <Zelle rechts className="align-top tabular-nums">
                 {imJahr ? euroText(imJahr.cent) : "–"}
-                {imJahr && <span className="hidden text-xs text-gedaempft @lg:block">{afaText(a, imJahr)}</span>}
+                {imJahr && <span className="hidden text-xs text-gedaempft @3xl:block">{afaText(a, imJahr)}</span>}
               </Zelle>
               {(schreiben || loeschen) && (
                 <Zelle className={AKTIONS_ZELLE}>

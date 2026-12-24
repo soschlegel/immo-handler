@@ -67,7 +67,7 @@ export function WirtschaftsgutListe({
                   {a.ende ? ` · abgegangen ${formatiereDatum(a.ende)}` : ""}
                   {rest ? ` · Restwert ${euroText(rest)} nicht abgesetzt` : ""}
                 </span>
-                {/* Karte am Handy: Rechenweg unter dem Titel, damit rechts nur der Betrag steht. */}
+                {/* Karte am Handy und neben dem Detailfeld: Rechenweg unter dem Titel, damit rechts nur der Betrag steht. */}
                 <span className={cn(stattSpalte("wirtschaftsgueter", "grundlage"), "block text-xs text-gedaempft tabular-nums")}>{imJahr ? afaText(a, imJahr) : `${euroText(a.bemessungCent)} über ${satzText(a)}`}</span>
                 {a.dokument && (
                   <Link href={`/dokumente/${a.dokument.id}`} className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline">
@@ -82,7 +82,7 @@ export function WirtschaftsgutListe({
               </Zelle>
               <Zelle rechts className="align-top tabular-nums">
                 {imJahr ? euroText(imJahr.cent) : "–"}
-                {imJahr && <span className="hidden text-xs text-gedaempft @lg:block">{afaText(a, imJahr)}</span>}
+                {imJahr && <span className="hidden text-xs text-gedaempft @3xl:block">{afaText(a, imJahr)}</span>}
               </Zelle>
               {(schreiben || loeschen) && (
                 <Zelle className={AKTIONS_ZELLE}>

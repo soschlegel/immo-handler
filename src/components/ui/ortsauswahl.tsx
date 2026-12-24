@@ -379,7 +379,7 @@ function Liste({
               {g.kopf ? (
                 eintrag(g.kopf, "font-semibold")
               ) : (
-                <div role="presentation" className="px-3 py-1.5 text-xs font-semibold break-words text-gedaempft">
+                <div role="presentation" className="px-3 py-1.5 text-sm font-semibold break-words text-gedaempft">
                   {g.titel}
                 </div>
               )}
