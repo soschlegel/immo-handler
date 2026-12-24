@@ -3623,11 +3623,11 @@ test("Kündigung erfassen, bestätigen, Schreiben und Aufgaben, zurücknehmen; A
   await feld(erfassen, "Mietende festlegen").fill("2026-09-30");
   await feld(erfassen, "Dokument der Kündigung").selectOption("datei");
   await erfassen.getByRole("button", { name: "Erfassen", exact: true }).click();
-  await expect(erfassen.getByText(/Bitte kurz begründen/)).toBeVisible();
-  await feld(erfassen, "Mietende festlegen").fill("");
-  await erfassen.getByRole("button", { name: "Erfassen", exact: true }).click();
   await expect(erfassen.getByText(/Bitte eine Datei wählen/)).toBeVisible();
   await feld(erfassen, "Dokument der Kündigung").selectOption("kein");
+  await erfassen.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(erfassen.getByText(/Bitte kurz begründen/)).toBeVisible();
+  await feld(erfassen, "Mietende festlegen").fill("");
   await expect(feld(erfassen, "Begründung für das abweichende Mietende")).toHaveCount(0);
   await erfassen.getByRole("button", { name: "Erfassen", exact: true }).click();
   await expect(erfassen).toBeHidden();
