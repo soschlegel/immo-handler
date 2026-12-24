@@ -87,9 +87,10 @@ export function MietverhaeltnisFormular({ mieter, kontoAbFrage, mietzeit, ...pro
   return (
     <FormularSeite
       {...props}
+      // Paket „kaution2“: über den Feldern, also direkt bei Beginn und Ende (erster Abschnitt)
+      vorspann={mietzeit && mietzeit.abrechnungen.length > 0 ? <MietzeitFrage daten={mietzeit} mitBeginn /> : undefined}
       zusatz={(fehler) => (
         <>
-          {mietzeit && mietzeit.abrechnungen.length > 0 && <MietzeitFrage daten={mietzeit} mitBeginn />}
           {frage && <KontoAbFrage fehler={fehler} />}
           <FormularAbschnitt titel="Mieter">
             <MieterListe start={mieter} fehler={fehler} />

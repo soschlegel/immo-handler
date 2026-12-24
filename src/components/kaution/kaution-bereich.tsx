@@ -184,7 +184,7 @@ export function KautionBereich({
               </>
             )}
           </p>
-          {geld && k.raten.length > 0 && !k.angaben?.abgerechnetAm && (
+          {geld && k.raten.length > 0 && k.status === "offen" && (
             <div className="border-t border-rand pt-3">
               <p className="text-xs font-medium text-gedaempft">Raten nach § 551 Abs. 2 BGB (höchstens drei, wenn der Mieter in Raten zahlt)</p>
               <ul className="mt-1 grid gap-1 sm:grid-cols-3">

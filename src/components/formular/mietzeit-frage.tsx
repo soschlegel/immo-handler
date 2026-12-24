@@ -36,7 +36,7 @@ export function MietzeitFrage({ daten, mitBeginn }: { daten: MietzeitFrageDaten;
         { beginn, ende },
       );
   return (
-    <div ref={ref}>
+    <div ref={ref} className={frage ? undefined : "hidden"}>
       <span ref={beginnRef} hidden />
       {frage && (
         <div className="flex flex-col gap-2 rounded-lg border border-warnung/40 bg-warnung-weich px-3.5 py-3 text-sm" data-mietzeit-rueckfrage>
