@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (kaution2)
+## 0.2.79 – 24.12.2026
 
 ### Neu
 
