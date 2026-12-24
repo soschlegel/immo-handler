@@ -167,6 +167,12 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Neues Formular bekommt eine Stufe:** Popup, Detailfeld oder eigene Seite entscheidet `formularStufe` (`src/lib/formular/stufe.ts`) nach dem größten Zustand; ab sechs Feldern braucht das Formular eine Adresse, Formulare mit Foto-Feld sind mindestens „mittel“. Jedes Formular steht in `docs/dialoge.md` (der Test verlangt die Datei).
 - **Navigation nur über den Wächter:** `router.push` aus Code auf Seiten mit Formularen nur über `useWaechter().frage`, damit ungespeicherte Eingaben nicht still verloren gehen.
 - **Browser-Durchlauf nur auf freiem Port:** Den Durchlauf erst starten, wenn auf dem eigenen Port kein Server läuft; sonst nutzt er still dessen Datenbank.
+- **Ort nur über die Ortsauswahl:** Objekt oder Einheit wählt man über `Ortsauswahl` (`src/components/ui/ortsauswahl.tsx`) mit Einträgen aus `ortsOptionen` (`src/lib/orts-optionen.ts`), nie über ein natives Auswahlmenü; die Überschrift des Blatts wird je Verwendung ausgeschrieben.
+- **Neue Listen mit Karten:** Tabellen bekommen `karten` (unter der Mindestbreite Kartenliste), `ZeilenAktionen` für mehrere Aktionen und einen Eintrag in `src/lib/tabellen-spalten.ts` (welche Spalten bei welcher Breite); bei 390 px scrollt nichts waagerecht.
+- **„Weiterer Eintrag“ nur über `weiterer.ts`:** Was nach „… und weiterer Eintrag“ stehen bleibt, steht mit Begründung in `src/lib/formular/weiterer.ts`; nie Betrag, Beleg, Mietverhältnis oder Freitext.
+- **Migration gegenlesen:** Nach `prisma migrate dev` jede `DROP`-Zeile prüfen und entfernen, wenn sie Teil-Indizes oder CHECK-Bedingungen löscht, die nur in einer früheren Migration stehen (nicht im Schema).
+- **Abschreibungen mit Art laden:** Wer `abschreibungen` lädt, wählt `art` mit aus; ohne das Feld gälte eine Reihe still als Gebäude.
+- **Summenzeilen im PDF:** Tabellen mit Summe über `fettZeilen` setzen, damit die Summenzeile nie allein auf einer neuen Seite steht.
 
 ## Sparsam mit Kontext arbeiten
 
