@@ -110,11 +110,11 @@ export interface AufhebungVorbelegung {
   ende: Date | null;
 }
 
-/** Neuer Entwurf aus dem Bestand; das Ende wählt der Anwender. */
+/** Neuer Entwurf aus dem Bestand; das Ende wählt der Anwender. Ohne Vermieter bzw. Mieter steht je eine leere Zeile zum Ausfüllen. */
 export function aufhebungVorbelegen(m: AufhebungVorbelegung): Aufhebungsangaben {
   return aufhebungSchema.parse({
-    vermieter: m.vermieter.map((v) => ({ name: v.name, anschrift: v.anschrift, vertreter: v.vertretenDurch ?? "" })),
-    mieter: m.mieter.map((x) => ({ name: x.name })),
+    vermieter: m.vermieter.length > 0 ? m.vermieter.map((v) => ({ name: v.name, anschrift: v.anschrift, vertreter: v.vertretenDurch ?? "" })) : [{}],
+    mieter: m.mieter.length > 0 ? m.mieter.map((x) => ({ name: x.name })) : [{}],
     ...m.mietsache,
     mietvertragVom: datumZuEingabe(m.mietvertragVom),
     mietbeginn: datumZuEingabe(m.mietbeginn),

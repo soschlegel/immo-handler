@@ -43,6 +43,12 @@ describe("Aufhebungsvertrag", () => {
     expect(text(beispiel({ einbauten: "Die Küche bleibt.\n\nDie Markise nimmt der Mieter mit." }))).toContain("Die Küche bleibt.\nDie Markise nimmt der Mieter mit.");
   });
 
+  it("ohne hinterlegten Vermieter bleibt eine leere Zeile zum Ausfüllen", () => {
+    const a = aufhebungVorbelegen({ vermieter: [], mieter: [], mietsache: { art: "WOHNUNG", bezeichnung: "WE", strasse: "Weg 1", plz: "12345", ort: "Berlin" }, mietvertragVom: null, mietbeginn: tag("2020-03-01"), ende: tag("2027-06-30") });
+    expect([a.vermieter, a.mieter]).toEqual([[{ name: "", anschrift: "", vertreter: "" }], [{ name: "" }]]);
+    expect(Object.keys(pruefeAufhebung(a))).toEqual(["vermieter.0.name", "vermieter.0.anschrift", "mieter.0.name"]);
+  });
+
   it("Stellplatz ohne Zähler", () => {
     const t = text(beispiel({ art: "STELLPLATZ" }));
     expect(t).toContain("den Stellplatz");

@@ -49,7 +49,7 @@ export function baueBestaetigung(e: BestaetigungEingabe): Brief {
   ];
   if (!zurueck) {
     absaetze.push(
-      `Für die Übergabe ${genitiv} ${f("möchte ich", "möchten wir")} gern rechtzeitig einen Termin mit Ihnen abstimmen. Bitte nennen Sie ${f("mir", "uns")} ein bis zwei Tage, die Ihnen passen${vorbei ? "" : `, spätestens für den ${formatiereDatum(e.ende)}`}.`,
+      `Für die Übergabe ${genitiv} ${f("möchte ich", "möchten wir")} gern rechtzeitig einen Termin mit Ihnen abstimmen. Bitte nennen Sie ${f("mir", "uns")} ein bis zwei Tage${vorbei ? "" : ` bis zum ${formatiereDatum(e.ende)}`}, die Ihnen passen.`,
       e.mietsache.art === "STELLPLATZ"
         ? "Bitte bringen Sie zur Übergabe alle Schlüssel und Handsender mit, auch nachgemachte."
         : "Bitte bringen Sie zur Übergabe alle Schlüssel mit, auch nachgemachte und die für Briefkasten und Keller. Die Zählerstände lesen wir bei der Übergabe gemeinsam ab und halten sie im Protokoll fest.",

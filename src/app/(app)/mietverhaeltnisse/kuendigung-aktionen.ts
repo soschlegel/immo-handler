@@ -4,6 +4,7 @@
 
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
+import { EingabeFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
 import { legeAuszugAufgabenAn } from "@/server/dienste/auszug-aufgaben";
@@ -16,12 +17,18 @@ import { dateienAus } from "@/server/formular-dateien";
 function eingabeAus(daten: FormData): Record<string, unknown> {
   const { dokumentId, ...rest } = formularDaten(daten);
   const quelle = text(daten, "quelle");
-  if (quelle === "dokument") return { ...rest, dokumentId };
+  if (quelle === "dokument") {
+    if (!dokumentId) throw new EingabeFehler({ dokumentId: "Bitte ein Dokument wählen." });
+    return { ...rest, dokumentId };
+  }
   return quelle === "kein" ? { ...rest, dokumentId: "" } : rest;
 }
 
 async function dateiAus(akteur: Akteur, daten: FormData) {
-  return text(daten, "quelle") === "datei" ? alsEineDatei(akteur, dateienAus(daten, "datei"), { titel: "Kündigung" }) : null;
+  if (text(daten, "quelle") !== "datei") return null;
+  const datei = await alsEineDatei(akteur, dateienAus(daten, "datei"), { titel: "Kündigung" });
+  if (!datei) throw new EingabeFehler({ datei: "Bitte eine Datei wählen oder oben „Kein Dokument“ einstellen." });
+  return datei;
 }
 
 export async function legeKuendigungAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

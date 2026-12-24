@@ -128,6 +128,8 @@ function Offene({ k, p, frist }: { k: KuendigungAnsicht; p: Props; frist: FristD
   const danach = endeNachRuecknahme(k, mv.ende);
   const { quelle, notiz, ...fest } = werteAus(k);
   const offen = p.auszug?.schritte.some((s) => !s.vorhanden) ?? false;
+  // Der Hinweis drängt nur, bis die ersten Aufgaben angelegt sind; danach bleibt der Knopf für den Rest.
+  const nochKeine = p.auszug?.schritte.every((s) => !s.vorhanden) ?? false;
   return (
     <div className="flex flex-col gap-4" data-kuendigung={k.status}>
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
@@ -143,7 +145,7 @@ function Offene({ k, p, frist }: { k: KuendigungAnsicht; p: Props; frist: FristD
           ))}
         </ul>
       )}
-      {!erfasst && offen && schreiben && (
+      {!erfasst && nochKeine && schreiben && (
         <Meldung ton="hinweis">Nächster Schritt: Die App schlägt Aufgaben zum Auszug vor – Übergabe, Zähler, Kaution, Nebenkosten und Neuvermietung.</Meldung>
       )}
       {schreiben && (
@@ -167,7 +169,7 @@ function Offene({ k, p, frist }: { k: KuendigungAnsicht; p: Props; frist: FristD
               }
             />
           )}
-          {!erfasst && offen && p.auszug && <Aufgaben p={p} primaer />}
+          {!erfasst && offen && p.auszug && <Aufgaben p={p} primaer={nochKeine} />}
           {!erfasst && mensch && k.von === "MIETER" && (
             <FormularDialog
               knopf="Bestätigung schreiben"
@@ -297,7 +299,7 @@ export function KuendigungBereich(p: Props) {
                 beschreibung="Eingegangene Kündigung des Mieters oder ausgesprochene des Vermieters festhalten. Die App erzeugt kein Kündigungsschreiben und prüft nicht, ob eine Kündigung wirksam ist – keine Rechtsberatung."
                 aktion={legeKuendigungAnAktion}
                 felder={kuendigungFelder(p.waehlbar, false)}
-                werte={{ von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", quelle: "datei" }}
+                werte={{ von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", quelle: "kein" }}
                 versteckt={{ mietverhaeltnisId: mv.id }}
                 frist={frist}
                 absenden="Erfassen"

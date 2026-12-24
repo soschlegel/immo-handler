@@ -73,7 +73,7 @@ describe("Schreiben „Bestätigung Ihrer Kündigung“", () => {
     expect(t).toContain("wir haben Ihre Kündigung");
     expect(t).toContain("hat am 31.05.2027 geendet");
     expect(t).not.toMatch(/\b(ich|mir|mich)\b/);
-    expect(t).not.toContain("spätestens für den");
+    expect(t).not.toContain("bis zum");
   });
 
   it("ohne Datum des Schreibens, ohne Kaution und Vorauszahlung, schon zurückgegeben: Sätze entfallen", () => {

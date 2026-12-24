@@ -3621,10 +3621,13 @@ test("Kündigung erfassen, bestätigen, Schreiben und Aufgaben, zurücknehmen; A
   await expect(erfassen.locator("[data-frist]")).toContainText("noch keine fünf Jahre");
   await feld(erfassen, "Gekündigt hat").selectOption("MIETER");
   await feld(erfassen, "Mietende festlegen").fill("2026-09-30");
-  await feld(erfassen, "Dokument der Kündigung").selectOption("kein");
+  await feld(erfassen, "Dokument der Kündigung").selectOption("datei");
   await erfassen.getByRole("button", { name: "Erfassen", exact: true }).click();
   await expect(erfassen.getByText(/Bitte kurz begründen/)).toBeVisible();
   await feld(erfassen, "Mietende festlegen").fill("");
+  await erfassen.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(erfassen.getByText(/Bitte eine Datei wählen/)).toBeVisible();
+  await feld(erfassen, "Dokument der Kündigung").selectOption("kein");
   await expect(feld(erfassen, "Begründung für das abweichende Mietende")).toHaveCount(0);
   await erfassen.getByRole("button", { name: "Erfassen", exact: true }).click();
   await expect(erfassen).toBeHidden();
@@ -3652,6 +3655,7 @@ test("Kündigung erfassen, bestätigen, Schreiben und Aufgaben, zurücknehmen; A
   await aufgaben.getByRole("checkbox", { name: /^Neuvermietung vorbereiten/ }).uncheck();
   await aufgaben.getByRole("button", { name: "Anlegen", exact: true }).click();
   await expect(page.getByText("6 Aufgaben angelegt")).toBeVisible();
+  await expect(aufgaben).toBeHidden();
   await fest.getByRole("button", { name: "Aufgaben zum Auszug" }).click();
   await expect(aufgaben.getByRole("link", { name: "schon angelegt" })).toHaveCount(6);
   await aufgaben.getByRole("button", { name: "Abbrechen", exact: true }).click();
