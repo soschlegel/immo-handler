@@ -242,15 +242,11 @@ export function DatenFormular({
         : sichtbar.length > 0 && <div className="felder-raster">{sichtbar.map(eingabe)}</div>}
       {zusatz?.(feldFehler, werte)}
       <div className="formular-knoepfe flex flex-wrap justify-end gap-2 pt-1">
-        {onAbbrechen && (
-          <Button variante="sekundaer" onClick={onAbbrechen} disabled={laeuft}>
-            Abbrechen
-          </Button>
-        )}
         {weiterer && (
           // Kein zweiter Absende-Knopf: Die Eingabetaste in einem Feld soll „Anlegen“ auslösen.
           <Button
             variante="sekundaer"
+            className="basis-full @min-[29rem]:mr-auto @min-[29rem]:basis-auto"
             disabled={laeuft}
             onClick={() => {
               weitererGedrueckt.current = true;
@@ -258,6 +254,11 @@ export function DatenFormular({
             }}
           >
             {absenden} und weiterer Eintrag
+          </Button>
+        )}
+        {onAbbrechen && (
+          <Button variante="sekundaer" onClick={onAbbrechen} disabled={laeuft}>
+            Abbrechen
           </Button>
         )}
         <Button type="submit" variante={absendenVariante} disabled={laeuft}>

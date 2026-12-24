@@ -328,10 +328,15 @@
     }
     .karten > tbody > tr {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(0, 1fr) auto;
+      /* Der Betrag rückt neben die erste Zelle, auch wenn eine Zelle `karte-unten` dazwischen steht. */
+      grid-auto-flow: dense;
       column-gap: 0.75rem;
       row-gap: 0.25rem;
       align-items: start;
+    }
+    .karten > tbody > tr:has(> .karte-aktionen) {
+      grid-template-columns: minmax(0, 1fr) auto auto;
     }
     .karten > tbody > tr > td {
       display: block;
@@ -433,7 +438,7 @@
     width: auto;
     max-width: none;
   }
-  .karten > tbody > tr > .karte-aktionen {
+  .karten > tbody > tr > .karte-aktionen:has([data-aktionsmenue], > a) {
     margin-right: -0.75rem;
   }
   /* Verweise im Text: Tippfläche mindestens 24 px hoch */

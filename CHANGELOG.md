@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (optik)
+
+### Neu
+
+- **Ortsauswahl im App-Design** statt des nativen Menüs: Einheiten stehen eingerückt mit Kurznamen („WE 2514“) unter ihrem Wohnobjekt, das selbst wählbar ist; Suche ab acht Einträgen. Am Handy ein Blatt von unten, am Rechner ein Aufklappfeld, ganz mit der Tastatur bedienbar. Gilt in Jahresmappe (die Wahl wirkt sofort, ohne Neuladen; andere Filter bleiben), Buchungen, Darlehen, Grundsteuer, Aufgaben, Verträgen, Abrechnungen, Dokumenten, Eingang, Postfach, Suche, Kontoabgleich, Einheiten und Mietern.
+- **„Anlegen und weiterer Eintrag“** beim Anlegen im Detailfeld (Buchung, Aufgabe, Vertrag, Darlehen, Grundsteuer, Kautionsbewegung, Kontakt, Zähler, Zählerstand, Dokument, Hauskosten- und Abrechnungsposten): Das Feld bleibt offen, der neue Eintrag ist markiert. Stehen bleibt nur, was sich wiederholt (Buchung: Ort, Datum, Art), nie Betrag oder Beleg.
+
+### Geändert
+
+- **Tabellen am Handy sind Karten:** Nichts wird mehr abgeschnitten oder scrollt waagerecht (zuerst Grundsteuer; auch Buchungen, Aufgaben, Mieter, Verträge, Darlehen, Richtwerte und weitere). Bearbeiten und Löschen liegen hinter drei Punkten; Gesperrtes bleibt mit Schloss und Erklärung.
+- **Listen neben dem Detailfeld** (Fenster von 1280 bis 1536 px) zeigen nur die wichtigsten Spalten, der Rest steht unter dem Titel; Filterleisten klappen ein. Bei langen Orten wird der Name des Wohnobjekts gekürzt, die Einheit bleibt lesbar.
+- **„steuerrelevant“** ist überall gefüllt in Petrol, „nicht steuerrelevant“ grau.
+- **Eigentümer einer Einheit:** Das Kennzeichen „geerbt“ entfällt (der Hinweis „Vom Wohnobjekt übernommen.“ steht schon darüber); eigene Anteile tragen „abweichend“. In Texten heißt es „vom Objekt“. Feldnamen in REST und MCP bleiben.
+- **„Abbrechen“ verwirft sofort**, im Detailfeld und auf Formularseiten. Die Rückfrage kommt weiter bei anderem Eintrag, Link, „Zurück“, Kreuz, Escape, Reiterwechsel und beim Neuladen.
+- Nach „Dokument hochladen“ und „Kautionsbewegung erfassen“ ist der neue Eintrag markiert. Ein Link auf einen Eintrag, den die Ansicht nicht zeigt, meldet das sofort statt nach vier Sekunden.
+- Keine Migration, keine neuen Abhängigkeiten.
+
 ## 0.2.76 – 24.12.2026
 
 ### Geändert

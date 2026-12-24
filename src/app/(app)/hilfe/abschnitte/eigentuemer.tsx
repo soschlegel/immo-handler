@@ -24,7 +24,8 @@ export const Eigentuemer: HilfeAbschnitt = {
         zusammen genau 100 % ergeben müssen – bei drei Miteigentümern z. B. 33,33 + 33,33 + 33,34. Die Anteile des
         Wohnobjekts gelten für alle Einheiten ohne eigene; eine Einheit kann mit <strong>Abweichend festlegen</strong>{" "}
         eigene Anteile bekommen, die dann die des Objekts vollständig ersetzen, und mit{" "}
-        <strong>Auf Objekt zurücksetzen</strong> wieder erben. Ein Zeitbezug (Kauf, Verkauf) ist noch nicht vorgesehen.
+        <strong>Auf Objekt zurücksetzen</strong> wieder die Anteile vom Objekt übernehmen; eigene Anteile einer Einheit tragen das
+        Kennzeichen „abweichend“. Ein Zeitbezug (Kauf, Verkauf) ist noch nicht vorgesehen.
       </p>
       <p>
         <strong>Vermieter in Dokumenten:</strong> Neue Mietverträge, der Kontakt-Vorschlag im Exposé, das

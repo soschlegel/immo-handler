@@ -193,7 +193,23 @@ function Liste({
       blatt.current?.showModal();
       // Nicht das Suchfeld: Sonst verdeckt die Bildschirmtastatur gleich das halbe Blatt.
       liste.current?.focus({ preventScroll: true });
-      return;
+      // Die Bildschirmtastatur verkleinert nur den sichtbaren Ausschnitt: Das Blatt sitzt an dessen Unterkante, nicht dahinter.
+      const sicht = window.visualViewport;
+      const lege = () => {
+        const el = blatt.current;
+        if (!el || !sicht) return;
+        el.style.bottom = `${Math.max(0, innerHeight - sicht.offsetTop - sicht.height)}px`;
+        el.style.maxHeight = `${Math.round(sicht.height * 0.85)}px`;
+        // Beim Suchen soll das Blatt nicht mit jedem Buchstaben springen.
+        if (sucheRef.current) el.style.minHeight = `${Math.round(sicht.height * 0.6)}px`;
+      };
+      lege();
+      sicht?.addEventListener("resize", lege);
+      sicht?.addEventListener("scroll", lege);
+      return () => {
+        sicht?.removeEventListener("resize", lege);
+        sicht?.removeEventListener("scroll", lege);
+      };
     }
     const el = huelle.current;
     if (!el) return;
@@ -296,8 +312,8 @@ function Liste({
         className={cn(
           "flex cursor-pointer items-center gap-2 rounded-lg px-3 text-sm select-none",
           art === "blatt" ? "min-h-12 py-2" : "min-h-9 py-1.5",
-          o === aktiver && "bg-flaeche-2",
-          ist && "bg-akzent-weich text-akzent-weich-text",
+          ist ? "bg-akzent-weich text-akzent-weich-text" : o === aktiver && "bg-flaeche-2",
+          o === aktiver && "ring-1 ring-rand-stark ring-inset",
           klasse,
         )}
       >

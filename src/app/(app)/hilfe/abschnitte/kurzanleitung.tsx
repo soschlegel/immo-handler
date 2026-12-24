@@ -51,11 +51,29 @@ export const Kurzanleitung: HilfeAbschnitt = {
         <strong>Speichern:</strong> Nach dem Speichern erscheint unten kurz eine Rückmeldung (z. B. „Gespeichert“), und der
         Eintrag ist in der Liste einen Moment markiert. Haben Sie etwas eingegeben und verlassen das Formular ohne zu
         speichern, fragt die App <strong>Änderungen verwerfen?</strong>; beim Neuladen oder Schließen des Fensters fragt der
-        Browser. Kleine Fenster mit Eingaben schließen nur über „Abbrechen“ oder das Kreuz. Hat inzwischen jemand anderes
+        Browser. <strong>Abbrechen</strong> verwirft die Eingaben sofort, ohne Rückfrage. Kleine Fenster mit Eingaben schließen
+        nur über „Abbrechen“ oder das Kreuz. Hat inzwischen jemand anderes
         denselben Eintrag geändert, bleiben Ihre Eingaben stehen, das Formular zeigt den neuen Stand mit einem Hinweis, und
         Sie speichern nach dem Prüfen erneut. Beim{" "}
         <strong>Löschen</strong> nennt die Rückfrage, was mitgeht (z. B. Szenarien und Besichtigungen eines
         Wohnobjekts, Zugänge zu einem Eigentümer oder Verweise auf ein Dokument als Beleg).
+      </p>
+      <p>
+        <strong>Mehrere Einträge nacheinander:</strong> Beim Anlegen neben der Liste gibt es auch{" "}
+        <strong>Anlegen und weiterer Eintrag</strong>. Der Eintrag wird gespeichert und in der Liste markiert, das Formular
+        bleibt offen. Stehen bleibt nur, was sich wiederholt (bei Buchungen Ort, Datum und Art, bei der Grundsteuer das Jahr);
+        Betrag, Kategorie und Beleg sind wieder leer.
+      </p>
+      <p>
+        <strong>Ort wählen:</strong> Wo Sie ein Objekt oder eine Einheit auswählen, stehen die Einheiten eingerückt unter ihrem
+        Wohnobjekt; auch das Wohnobjekt selbst lässt sich antippen, wo das vorgesehen ist. Bei vielen Einträgen hilft das
+        Suchfeld (z. B. „Linden 4“). Am Handy kommt die Auswahl als Blatt von unten. Mit der Tastatur: Pfeiltasten, Eingabe,
+        Escape.
+      </p>
+      <p>
+        <strong>Listen am Handy</strong> zeigen Karten statt breiter Tabellen; Bearbeiten und Löschen stecken hinter den drei
+        Punkten. Am Rechner blenden Listen neben einem offenen Formular weniger wichtige Spalten aus und die Filter klappen ein;
+        die Angaben stehen dann unter dem Titel.
       </p>
       <p>
         Unten in der Seitenleiste, neben der Versionsnummer, wählen Sie helles oder dunkles Erscheinungsbild;

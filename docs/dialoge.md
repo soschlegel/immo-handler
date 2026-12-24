@@ -112,6 +112,12 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Schonfrist, Richtwert | `app/einstellungen/page.tsx`, `app/einstellungen/kaufrechner/page.tsx` | 1–2 |
 | Zweiten Faktor abschalten (auch im Mieterbereich) | `konto/konto-karten.tsx` | 1 |
 
+## Verhalten (Paket „optik“)
+
+- **Abbrechen** verwirft sofort, im Popup, im Detailfeld und auf der Formularseite. Kreuz, Escape, „Zurück“, Links, Reiter und andere Einträge fragen bei geänderten Feldern.
+- **„… und weiterer Eintrag“** beim Anlegen im Detailfeld, Tabelle in `src/lib/formular/weiterer.ts`. Stehen bleibt: `buchung-neu` Ort, Datum, Art · `aufgabe-neu`, `vertrag-neu`, `darlehen-neu` Ort · `grundsteuer-neu` Jahr · `zaehlerstand-neu.<Zähler>` Quelle · `dokument-neu` Kategorie · `kautionsbewegung-neu`, `kontakt-neu`, `zaehler-neu`, `hauskosten-neu`, `posten-neu` nichts. Alle anderen Formulare haben den Knopf nicht.
+- **Ort** in Formularen ist `typ: "ort"` bzw. `Ortsauswahl` (`ui/ortsauswahl.tsx`), kein natives Menü. Das Blatt am Handy ist ein `<dialog>`, aber kein Formular.
+
 ## Mieterbereich
 
 Unter `/mein` gibt es nur zwei Dialoge: „Zweiten Faktor abschalten“ (ein Feld) unter „Konto“ und das Handy-Menü. Alles kurz, nichts umzustellen. Der Mieterbereich hat kein Detailfeld; Formulare fielen dort auf das Popup zurück.

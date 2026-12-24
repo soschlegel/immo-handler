@@ -59,6 +59,29 @@ async function verwerfen(page: Page) {
   await page.getByRole("dialog", { name: "Änderungen verwerfen?" }).getByRole("button", { name: "Änderungen verwerfen", exact: true }).click();
 }
 
+/**
+ * Ortsauswahl (Paket „optik“): öffnet das Feld und wählt einen Eintrag – über seinen Wert oder über Wohnobjekt und Einheit;
+ * ohne `einheit` das Wohnobjekt selbst. Gilt für Aufklappfeld und Blatt am Handy.
+ */
+async function waehleOrt(bereich: Page | Locator, beschriftung: string, wahl: { wert: string } | { objekt: string; einheit?: string }) {
+  const auswahl = feld(bereich, beschriftung);
+  const liste = auswahl.locator("xpath=..").locator("[data-ortsliste]");
+  // Direkt nach dem Laden wirkt der Klick erst, wenn das Feld bereit ist.
+  await expect(async () => {
+    if (!(await liste.isVisible())) await auswahl.click();
+    await expect(liste).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  const gruppe = "objekt" in wahl ? liste.getByRole("group", { name: wahl.objekt, exact: true }) : null;
+  const eintrag =
+    "wert" in wahl
+      ? liste.locator(`[data-wert="${wahl.wert}"]`)
+      : wahl.einheit
+        ? gruppe!.getByRole("option", { name: wahl.einheit, exact: true })
+        : gruppe!.locator('[data-wert^="wohnobjekt:"]');
+  await eintrag.click();
+  await expect(liste).toHaveCount(0);
+}
+
 /** Füllt das offene Formular (Popup, Detailfeld oder Formularseite) und schickt es ab. */
 async function dialogAbschicken(page: Page, titel: string, felder: Record<string, string>, knopf: string) {
   const dialog = formular(page, titel);
@@ -138,9 +161,8 @@ test("Mietzahlung am Mietverhältnis erfassen (vorbelegt, aufgeteilt); Hinweis b
   await feld(buchung, "Betrag").fill("980");
   await expect(buchung.getByText(/Das ist die Warmmiete/)).toBeVisible();
   await expect(buchung.getByRole("link", { name: /Mietzahlung erfassen/ })).toBeVisible();
-  // Paket „detailfeld“: geänderte Felder nie still verlieren
+  // Paket „optik“: „Abbrechen“ verwirft ohne Rückfrage
   await buchung.getByRole("button", { name: "Abbrechen", exact: true }).click();
-  await verwerfen(page);
   await expect(buchung).toBeHidden();
 
   // Grundsteuer 2025 erfassen, Nebenkostenabrechnung 2025 mit einem von Hand angelegten Posten „Grundsteuer“
@@ -939,7 +961,7 @@ test("Steuer-Report nach Anlage V: Abschreibung anlegen, Instandhaltung auf drei
   await page.goto("/abrechnungen");
   await page.getByRole("link", { name: "Abrechnung anlegen" }).click();
   const ab = formular(page, "Abrechnung anlegen");
-  await feld(ab, "Einheit").selectOption({ label: bereich });
+  await waehleOrt(ab, "Einheit", { objekt: objektName, einheit: wohnungName });
   await feld(ab, "Art").selectOption("HAUSGELD");
   await feld(ab, "Jahr").fill("2025");
   await feld(ab, "Zuführung zur Erhaltungsrücklage (€)").fill("600");
@@ -1389,7 +1411,7 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
     await eintrag.getByRole("button", { name: "Als Beleg buchen" }).click();
     await expect(dialog).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 20_000 });
-  await feld(dialog, "Ort").selectOption(`wohnung:${wohnungId}`);
+  await waehleOrt(dialog, "Ort", { wert: `wohnung:${wohnungId}` });
   await buchungAusgabe(dialog, `Baumarkt ${lauf}`, "23,90");
   await dialog.getByRole("button", { name: "Buchen", exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -1781,8 +1803,8 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
   await expect(feld(dialog, "Kategorie")).toHaveValue("GRUNDSTEUER");
   await feld(dialog, "Betrag 1").fill("");
   await feld(dialog, "Betrag 2").fill("");
-  await feld(dialog, "Ort 1").selectOption({ label: `${objekt} / ${ga}` });
-  await feld(dialog, "Ort 2").selectOption({ label: `${objekt} / ${gb}` });
+  await waehleOrt(dialog, "Ort 1", { objekt, einheit: ga });
+  await waehleOrt(dialog, "Ort 2", { objekt, einheit: gb });
   await expect(dialog.locator("[data-rest]")).toHaveText(/Rest: 36,47\s€/);
   await dialog.getByRole("button", { name: "nach Jahres-Grundsteuer" }).click();
   await expect(dialog.locator("[data-vorschlag]")).toContainText("Vorschlag nach erfasster Jahres-Grundsteuer");
@@ -2589,7 +2611,7 @@ test("Detailfeld neben der Liste: Adresse, Neuladen, Zurück, Rückfrage bei Än
     const neu = page.getByRole("dialog", { name: "Aufgabe anlegen" });
     // Der Filter bleibt in der Adresse.
     await expect(page).toHaveURL(/\?prioritaet=DRINGEND&formular=aufgabe-neu$/);
-    await feld(neu, "Ort").selectOption({ label: `Einheit · ${objektName} / ${wohnungName}` });
+    await waehleOrt(neu, "Ort", { objekt: objektName, einheit: wohnungName });
     await feld(neu, "Titel").fill(titel);
     await feld(neu, "Priorität").selectOption("DRINGEND");
     await neu.getByRole("button", { name: "Anlegen", exact: true }).click();
@@ -2654,7 +2676,7 @@ test("Detailfeld neben der Liste: Adresse, Neuladen, Zurück, Rückfrage bei Än
 
   // Eintrag, den die Ansicht nicht (mehr) zeigt: Hinweis statt leerem Feld
   await page.goto("/aufgaben?prioritaet=NIEDRIG&formular=" + new URL(adresse).searchParams.get("formular"));
-  await expect(page.getByText("Der Eintrag steht nicht (mehr) in dieser Ansicht.")).toBeVisible();
+  await expect(page.getByText(/^Der Eintrag steht nicht in dieser Ansicht/)).toBeVisible();
   await expect(page).toHaveURL(/\?prioritaet=NIEDRIG$/);
 
   // Handy: dieselbe Adresse füllt den Bildschirm, Knöpfe ohne Scrollen erreichbar, „Zurück“ führt zur Liste.
@@ -2667,7 +2689,9 @@ test("Detailfeld neben der Liste: Adresse, Neuladen, Zurück, Rückfrage bei Än
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await detail.getByRole("button", { name: "Zurück", exact: true }).click();
   await expect(detail).toBeHidden();
-  await expect(stift(a)).toBeVisible();
+  // In der Karte am Handy stecken Bearbeiten und Löschen im Drei-Punkte-Menü.
+  await expect(stift(a)).toBeHidden();
+  await expect(page.getByRole("button", { name: `Aktionen zu Aufgabe „${a}“` })).toBeVisible();
 });
 
 test("Formularseite: eigene Adresse mit Abschnitten, Fehler am Feld, Rückfrage beim Verlassen, danach zurück zum Eintrag", async ({ page }) => {
@@ -2853,7 +2877,7 @@ test("Buchung mit Beleg aus drei Fotos im Detailfeld: Auswahl geht nicht still v
   await feld(buchung, "Oder neuen Beleg hochladen").setInputFiles([FOTO_QUER, FOTO_HOCH, FOTO_KLEIN]);
   const fertig = buchung.getByText("3 Fotos werden zu einem PDF mit 3 Seiten.", { exact: false });
   await expect(fertig).toBeVisible();
-  await buchung.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await buchung.getByRole("button", { name: "Schließen", exact: true }).click();
   await page.getByRole("dialog", { name: "Änderungen verwerfen?" }).getByRole("button", { name: "Weiter bearbeiten" }).click();
   await expect(fertig).toBeVisible();
 
@@ -2876,4 +2900,138 @@ test("Buchung mit Beleg aus drei Fotos im Detailfeld: Auswahl geht nicht still v
   await page.getByRole("region", { name: "Dokumente" }).getByRole("link", { name: new RegExp(`Police aus Fotos ${lauf}`) }).first().click();
   await expect(page).toHaveURL(/\/dokumente\/[^/]+$/);
   expect(await pdfSeiten(page)).toEqual(["quer", "quer", "hoch"]);
+});
+
+// Paket „optik“: Ortsauswahl, Karten am Handy, „Abbrechen“ und „weiterer Eintrag“. Die Buchungen und die Grundsteuer liegen
+// an einem eigenen Objekt, damit die Schritte nicht vom Bestand der Datenbank abhängen.
+test("Ortsauswahl am Handy: Blatt von unten, Objekt und Einheit wählen, Suche; andere Filter bleiben, ohne Neuladen", async ({ page }) => {
+  await alsAdmin(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/belege?steuer=steuerrelevant&sicht=angefallen");
+  const bereich = page.getByRole("combobox", { name: "Bereich", exact: true });
+  await expect(bereich).toHaveText("Alle Objekte");
+  await page.evaluate(() => ((window as unknown as { nichtNeuGeladen?: boolean }).nichtNeuGeladen = true));
+
+  const blatt = page.getByRole("dialog", { name: "Bereich wählen" });
+  await expect(async () => {
+    await bereich.click();
+    await expect(blatt).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  const maße = (await blatt.boundingBox())!;
+  expect(maße.x).toBe(0);
+  expect(maße.width).toBe(390);
+  expect(Math.round(maße.y + maße.height)).toBe(844);
+  // Einheiten nur mit Kurznamen unter ihrem Objekt
+  await expect(blatt.getByRole("group", { name: objektName, exact: true }).getByRole("option", { name: wohnungName, exact: true })).toHaveText(wohnungName);
+  // Escape schließt, der Fokus ist wieder am Feld; nichts gewählt.
+  await page.keyboard.press("Escape");
+  await expect(blatt).toHaveCount(0);
+  await expect(bereich).toBeFocused();
+
+  await waehleOrt(page, "Bereich", { objekt: objektName });
+  await expect(page).toHaveURL(/bereich=wohnobjekt%3A/);
+  await expect(bereich).toHaveText(objektName);
+  await bereich.click();
+  await blatt.getByRole("combobox", { name: "Objekt oder Einheit suchen" }).fill(`${objektName} ${wohnungName}`);
+  await blatt.getByRole("option", { name: wohnungName, exact: true }).click();
+  await expect(page).toHaveURL(/bereich=wohnung%3A/);
+  expect(new URL(page.url()).searchParams.get("steuer")).toBe("steuerrelevant");
+  expect(new URL(page.url()).searchParams.get("sicht")).toBe("angefallen");
+  await expect(bereich).toContainText(wohnungName);
+  expect(await page.evaluate(() => (window as unknown as { nichtNeuGeladen?: boolean }).nichtNeuGeladen)).toBe(true);
+});
+
+test("Grundsteuer am Handy als Karten ohne waagerechtes Scrollen, Bearbeiten im Drei-Punkte-Menü", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/finanzen?reiter=grundsteuer");
+  await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
+  const neu = page.getByRole("dialog", { name: "Grundsteuer anlegen" });
+  await waehleOrt(neu, "Einheit", { objekt: objektName, einheit: wohnungName });
+  await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: "2019", Jahresbetrag: "1234,56", Aktenzeichen: `5.0123.004567.8-${lauf}` }, "Anlegen");
+  await expect(neu).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  const karte = page.getByRole("row").filter({ hasText: `5.0123.004567.8-${lauf}` });
+  await expect(karte).toBeVisible();
+  const tabelle = page.locator("main table").first();
+  expect(await tabelle.evaluate((t) => t.parentElement!.scrollWidth <= t.parentElement!.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  // Oben Jahr und Betrag, darunter die Einheit
+  const oben = async (text: string | RegExp) => (await karte.getByText(text).first().boundingBox())!;
+  const jahr = await oben("2019");
+  const betrag = await oben(/1\.234,56/);
+  expect(jahr.x).toBeGreaterThanOrEqual(16);
+  expect(Math.abs(jahr.y - betrag.y)).toBeLessThan(8);
+  expect((await karte.getByRole("link").boundingBox())!.y).toBeGreaterThan(jahr.y + 10);
+
+  const name = `Grundsteuer 2019 ${wohnungName}`;
+  const punkte = karte.getByRole("button", { name: `Aktionen zu ${name}` });
+  expect((await punkte.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await punkte.click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Bearbeiten", "Löschen"]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(punkte).toBeFocused();
+  await punkte.click();
+  await page.getByRole("menuitem", { name: `${name} bearbeiten` }).click();
+  const bearbeiten = page.getByRole("dialog", { name: "Grundsteuer bearbeiten" });
+  await expect(feld(bearbeiten, "Jahr")).toHaveValue("2019");
+  await bearbeiten.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(bearbeiten).toBeHidden();
+  await expect(punkte).toBeFocused();
+  await punkte.click();
+  await page.getByRole("menuitem", { name: `${name} löschen` }).click();
+  await page.getByRole("dialog", { name: "Grundsteuer löschen?" }).getByRole("button", { name: "Löschen", exact: true }).click();
+  await expect(karte).toHaveCount(0);
+});
+
+test("„Abbrechen“ verwirft ohne Rückfrage, das Kreuz fragt; „Anlegen und weiterer Eintrag“ behält Ort, Datum und Art", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/finanzen?reiter=buchungen&jahr=alle&kategorie=VERSICHERUNG");
+  const oeffnen = page.getByRole("button", { name: "Buchung anlegen" });
+  await oeffnen.click();
+  const buchung = page.getByRole("dialog", { name: "Buchung anlegen" });
+  const frage = page.getByRole("dialog", { name: "Änderungen verwerfen?" });
+  // Schon die Wahl des Orts ist eine Eingabe.
+  await waehleOrt(buchung, "Ort", { objekt: objektName, einheit: wohnungName });
+  await buchung.getByRole("button", { name: "Schließen", exact: true }).click();
+  await expect(frage).toBeVisible();
+  await frage.getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(feld(buchung, "Ort")).toContainText(wohnungName);
+  await buchung.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await expect(buchung).toBeHidden();
+  await expect(frage).toBeHidden();
+
+  await oeffnen.click();
+  await expect(feld(buchung, "Ort")).toHaveText("Bitte wählen");
+  await waehleOrt(buchung, "Ort", { objekt: objektName, einheit: wohnungName });
+  await buchung.getByRole("radio", { name: "Ausgabe" }).check();
+  await feld(buchung, "Kategorie").selectOption("VERSICHERUNG");
+  await feld(buchung, "Betrag").fill("31,10");
+  await feld(buchung, "Datum").fill("2032-03-04");
+  await feld(buchung, "Beschreibung").fill(`Stapel eins ${lauf}`);
+  await buchung.getByRole("button", { name: "Anlegen und weiterer Eintrag", exact: true }).click();
+  // Das Feld bleibt offen: Ort, Datum und Art stehen noch, Betrag, Kategorie und Beschreibung nicht.
+  await expect(feld(buchung, "Betrag")).toHaveValue("");
+  await expect(page.getByText("Angelegt", { exact: true })).toBeVisible();
+  await expect(buchung).toBeVisible();
+  await expect(feld(buchung, "Ort")).toContainText(wohnungName);
+  await expect(feld(buchung, "Datum")).toHaveValue("2032-03-04");
+  await expect(buchung.getByRole("radio", { name: "Ausgabe" })).toBeChecked();
+  await expect(feld(buchung, "Kategorie")).toHaveValue("");
+  await expect(feld(buchung, "Beschreibung")).toHaveValue("");
+  await expect(page.locator("[data-gewaehlt]")).toContainText(`Stapel eins ${lauf}`);
+
+  await feld(buchung, "Kategorie").selectOption("VERSICHERUNG");
+  await feld(buchung, "Betrag").fill("32,20");
+  await feld(buchung, "Beschreibung").fill(`Stapel zwei ${lauf}`);
+  await buchung.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(buchung).toBeHidden();
+  await expect(page.locator("[data-gewaehlt]")).toContainText(`Stapel zwei ${lauf}`);
+  // je genau eine Buchung
+  for (const n of ["eins", "zwei"]) await expect(page.getByRole("row").filter({ hasText: `Stapel ${n} ${lauf}` })).toHaveCount(1);
+  // Neu geöffnet beginnt das Formular wieder leer.
+  await oeffnen.click();
+  await expect(feld(buchung, "Ort")).toHaveText("Bitte wählen");
 });

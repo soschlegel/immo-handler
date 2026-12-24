@@ -268,6 +268,7 @@ export function schreibeInhalt(s, { version, stand }) {
             "Übergabeprotokoll vor Ort aufnehmen, mit Kamera und Unterschrift.",
             "Lange Beschreibungen und Notizen in Listen sind auf drei Zeilen gekürzt und lassen sich mit „mehr anzeigen“ aufklappen.",
             "Formulare füllen am Handy den Bildschirm; am Rechner stehen sie neben der Liste, große auf einer eigenen Seite.",
+            "Listen erscheinen am Handy als Karten; Objekte und Einheiten wählt man in einem Blatt von unten, mit Suche.",
             "Helles und dunkles Erscheinungsbild.",
           ],
           textBreite,
