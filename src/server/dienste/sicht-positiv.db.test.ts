@@ -239,6 +239,8 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht: was erlaubt ist (Date
     expect(JSON.stringify([e.angaben.vermieter, e.angaben.weitereVermieter])).toContain(MARKE);
     expect(JSON.stringify(e.angaben.vermieter)).toMatch(/erna@eigen\.test|Fritz/);
     expect(e.konten).toEqual([]);
+    // Paket „nacharbeit3“: Es gilt das Konto des fremden Miteigentümers – nur der Hinweis, nie die Bankverbindung
+    expect([e.kontoVerborgen, e.angaben.zahlung.iban, e.angaben.zahlung.inhaber]).toEqual([true, "", ""]);
     // Uneingeschränkt: alles wie bisher
     const vomAdmin = await mietvertraege.legeMietvertragsentwurfAn(n.admin.sitzung, b.eigen.mv1.id);
     const alsAdmin = await mietvertraege.holeMietvertragsentwurf(n.admin.sitzung, vomAdmin.id);

@@ -24,8 +24,13 @@
 //    Beteiligung (Paket „kaution2“, Entscheidung des Eigentümers: „Ausnehmen sperren“): Eine Einheit, für die im Jahr der
 //    Hauskosten eine feste Abrechnung besteht, bleibt an neuen Posten beteiligt und lässt sich bei geänderten nicht
 //    ausnehmen – sonst trügen die übrigen Mieter ihren Anteil mit. Wohnungen/Häuser und Stellplätze werden getrennt
-//    betrachtet: Ein Posten nur für Stellplätze (z. B. Grundsteuer der Garage) nimmt keine Wohnung aus. War die Einheit an
-//    einem vorhandenen Posten schon bisher nicht beteiligt, bleibt das so.
+//    betrachtet: Ein Posten nur für Stellplätze (z. B. Grundsteuer der Garage) nimmt keine Wohnung aus. War die Einheit bei
+//    einem vorhandenen Posten schon bisher ausgenommen, bleibt das so.
+//    Ausnahme (Paket „nacharbeit3“, Entscheidung des Eigentümers: „ja, mit Begründung“): Betrifft der Posten die Einheit
+//    wirklich nicht, lässt sie sich mit einer Begründung ausnehmen (`ausnahmeBegruendung`, 10 bis 300 Zeichen). Beim
+//    Schlüssel „direkt“ gilt 0 € (oder kein Betrag) für die Einheit als Ausnehmen. Eine gespeicherte Begründung lässt sich
+//    ändern, aber nicht löschen, solange die Einheit ausgenommen ist; nimmt der Posten keine Einheit mehr aus, entfällt sie.
+//    Beispiel: Aufzug 100,00 € nur für OG und DG, Begründung „Aufzug nur für OG und DG“ → OG 66,67 €, DG 33,33 €.
 //    Beispiel: EG, OG je 80 m² und DG 40 m², Abrechnung EG versendet, Winterdienst 100,00 €: mit EG trägt OG 40,00 €; ohne
 //    EG wären es 66,67 € – abgelehnt.
 // 4. Weg zum Ändern: „Status ändern“ auf „Entwurf“ (oder „erhalten“). Versandtag und Fälligkeit entfallen, das Ergebnis
@@ -167,24 +172,55 @@ export interface BeteiligungsEinheit {
   feste: readonly FesteAbrechnung[];
 }
 
-const istStellplatz = (e: Pick<BeteiligungsEinheit, "art">) => e.art === "STELLPLATZ";
-/** Beteiligt nach der Auswahl eines Postens (leer = alle Wohnungen und Häuser, wie `beteiligte` in nebenkosten/haus.ts). */
-const istBeteiligt = (auswahl: readonly string[], e: BeteiligungsEinheit) => (auswahl.length > 0 ? auswahl.includes(e.id) : !istStellplatz(e));
+type EinheitMitArt = Pick<BeteiligungsEinheit, "id" | "art">;
 
-/** Regel 3 (Beteiligung): Einheiten, die `nachher` unzulässig ausnimmt. `vorher`: bisherige Auswahl, null = neuer Posten. */
-export function ausgenommeneFeste(einheiten: readonly BeteiligungsEinheit[], vorher: readonly string[] | null, nachher: readonly string[]): BeteiligungsEinheit[] {
-  return einheiten.filter((e) => {
-    if (e.feste.length === 0 || istBeteiligt(nachher, e)) return false;
-    if (vorher !== null && !istBeteiligt(vorher, e)) return false;
-    return einheiten.some((x) => istStellplatz(x) === istStellplatz(e) && istBeteiligt(nachher, x));
-  });
+/** Wer einen Posten trägt: gewählte Einheiten (leer = alle Wohnungen und Häuser), bei „direkt“ dazu die Cent je Einheit. */
+export interface PostenBeteiligung {
+  einheitIds: readonly string[];
+  /** nur Schlüssel „direkt“, sonst null */
+  einzelbetraege: Readonly<Record<string, number>> | null;
 }
 
-/** Regel 3 (Beteiligung): Grund und Weg. */
+/** Wer den Posten trägt (Regel 3, Beteiligung); Beträge je Einheit zählen nur beim Schlüssel „direkt“. */
+export function postenBeteiligung(p: { umlageschluessel: string; einheitIds: string[]; einzelbetraege?: unknown }): PostenBeteiligung {
+  return { einheitIds: p.einheitIds, einzelbetraege: p.umlageschluessel === "DIREKT" ? ((p.einzelbetraege as Record<string, number> | null | undefined) ?? {}) : null };
+}
+
+const istStellplatz = (e: Pick<BeteiligungsEinheit, "art">) => e.art === "STELLPLATZ";
+/** Beteiligt nach der Auswahl eines Postens (leer = alle Wohnungen und Häuser, wie `beteiligte` in nebenkosten/haus.ts). */
+const istBeteiligt = (p: PostenBeteiligung, e: EinheitMitArt) => (p.einheitIds.length > 0 ? p.einheitIds.includes(e.id) : !istStellplatz(e));
+const traegtMit = (p: PostenBeteiligung, e: EinheitMitArt) => istBeteiligt(p, e) && (p.einzelbetraege === null || (p.einzelbetraege[e.id] ?? 0) !== 0);
+
+/** Regel 3 (Beteiligung): Einheiten, die nichts tragen, während eine andere derselben Art den Posten trägt. */
+export function ausgenommeneEinheiten<E extends EinheitMitArt>(einheiten: readonly E[], p: PostenBeteiligung): E[] {
+  return einheiten.filter((e) => !traegtMit(p, e) && einheiten.some((x) => istStellplatz(x) === istStellplatz(e) && traegtMit(p, x)));
+}
+
+/**
+ * Regel 3 (Beteiligung): schon abgerechnete Einheiten, die `nachher` neu ausnimmt – nur mit Begründung erlaubt. `vorher`:
+ * bisherige Beteiligung, null = neuer Posten oder Posten mit Begründung (sie muss bleiben).
+ */
+export function ausgenommeneFeste(einheiten: readonly BeteiligungsEinheit[], vorher: PostenBeteiligung | null, nachher: PostenBeteiligung): BeteiligungsEinheit[] {
+  const schonBisher = new Set(vorher ? ausgenommeneEinheiten(einheiten, vorher).map((e) => e.id) : []);
+  return ausgenommeneEinheiten(einheiten, nachher).filter((e) => e.feste.length > 0 && !schonBisher.has(e.id));
+}
+
+export const BEGRUENDUNG_MIN = 10;
+export const BEGRUENDUNG_MAX = 300;
+
+/** Regel 3 (Beteiligung): Fehler einer eingetragenen Begründung, sonst null (leer ist kein Formfehler). */
+export function begruendungFehler(text: string | null): string | null {
+  if (!text) return null;
+  if (text.length < BEGRUENDUNG_MIN) return `Bitte etwas genauer begründen (mindestens ${BEGRUENDUNG_MIN} Zeichen), z. B. „Aufzug nur für OG und DG“.`;
+  return text.length > BEGRUENDUNG_MAX ? `Höchstens ${BEGRUENDUNG_MAX} Zeichen.` : null;
+}
+
+/** Regel 3 (Beteiligung): Grund und Weg, wenn die Begründung fehlt. */
 export function beteiligungMeldung(posten: string, e: BeteiligungsEinheit): string {
   return (
     `„${e.bezeichnung}“ lässt sich beim Posten „${posten}“ nicht ausnehmen, denn ${aufzaehlung(e.feste)} ${e.feste.length > 1 ? "bestehen" : "besteht"} schon: Sonst trügen die übrigen Mieter den Anteil mit. ` +
-    `Bleibt die Einheit beteiligt, trägt der Vermieter ihn. ${wegDort("Ausnehmen", e.feste)}`
+    `Bleibt die Einheit beteiligt, trägt der Vermieter ihn. ${wegDort("Ausnehmen", e.feste)} ` +
+    `Betrifft der Posten die Einheit nicht (z. B. „Aufzug nur für OG und DG“), lässt sie sich mit einer Begründung ausnehmen; bei „direkt“ gilt das auch für 0 €.`
   );
 }
 

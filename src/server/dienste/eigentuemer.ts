@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import { basispunkteAus } from "@/lib/eigentum";
+import type { Personenart } from "@/lib/schreiben/form";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
 import { darfVerwalten, type Akteur } from "@/server/access/regeln";
@@ -31,6 +32,7 @@ const AUSWAHL = {
   id: true,
   version: true,
   name: true,
+  personenart: true,
   anschrift: true,
   vertretenDurch: true,
   email: true,
@@ -53,9 +55,9 @@ function auditDetails(d: { name: string; iban: string | null }, steuerId: string
  * Orten des Bereichs) – Anschrift, Kontakt, Bankverbindung und Notiz bleiben leer. Die Notiz liest nur ADMIN über die
  * Web-Sitzung (Paket „sicher“; über Keys, REST und MCP nie), wie die Steuer-ID.
  */
-function nurName<T extends { id: string; anschrift: string; vertretenDurch: string | null; email: string | null; telefon: string | null; iban: string | null; kontoinhaber: string | null; bank: string | null; notiz: string | null }>(akteur: Akteur, s: Sicht, e: T): T & { nurName: boolean } {
+function nurName<T extends { id: string; personenart: Personenart | null; anschrift: string; vertretenDurch: string | null; email: string | null; telefon: string | null; iban: string | null; kontoinhaber: string | null; bank: string | null; notiz: string | null }>(akteur: Akteur, s: Sicht, e: T): T & { nurName: boolean } {
   if (handeltFuer(s, e.id)) return { ...e, notiz: darfVerwalten(akteur) ? e.notiz : null, nurName: false };
-  return { ...e, anschrift: "", vertretenDurch: null, email: null, telefon: null, iban: null, kontoinhaber: null, bank: null, notiz: null, nurName: true };
+  return { ...e, personenart: null, anschrift: "", vertretenDurch: null, email: null, telefon: null, iban: null, kontoinhaber: null, bank: null, notiz: null, nurName: true };
 }
 
 /** Liste für Seite, Auswahlfelder und Schnittstellen: ohne Steuer-ID, mit Zahl der Anteile (im Bereich). */

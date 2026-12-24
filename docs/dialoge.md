@@ -51,7 +51,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Energieausweis eintragen, bearbeiten | `expose/energieausweis-am-objekt.tsx`, `expose/expose-reiter.tsx` | Objekt, Einheit (Exposé) | 8 | `energieausweis-neu`, `energieausweis:<id>` | umgestellt |
 | Vergleichsmiete am Objekt, an der Einheit | `kaufrechner/vergleichsmiete-karten.tsx` | Objekt, Einheit | 8 | `vergleichsmiete`, `vergleichsmiete:<Einheit>` | umgestellt |
 | In den Bestand übernehmen | `kaufrechner/kandidat-leiste.tsx` | Kaufkandidat | 3 + Darlehen (`mindestens`) | `bestand:<Objekt>` | umgestellt |
-| Eigentümer anlegen, bearbeiten | `app/eigentuemer/page.tsx`, `app/eigentuemer/[id]/page.tsx` | dort | 11 | `eigentuemer-neu`, `eigentuemer:<id>` | umgestellt |
+| Eigentümer anlegen, bearbeiten | `app/eigentuemer/page.tsx`, `app/eigentuemer/[id]/page.tsx` | dort | 12 | `eigentuemer-neu`, `eigentuemer:<id>` | umgestellt |
 | Eigentümer und Anteile | `eigentuemer/anteile-dialog.tsx` | `eigentuemer/eigentum-karte.tsx` (Objekt, Einheit) | 2 je Zeile | `anteile:<Ort>` | umgestellt |
 | Hausverwaltung anlegen, bearbeiten | `app/hausverwaltungen/page.tsx`, `app/hausverwaltungen/[id]/page.tsx` | dort | 6 | `hausverwaltung-neu`, `hausverwaltung:<id>` | umgestellt |
 | Dokument bearbeiten | `app/dokumente/[id]/page.tsx` | dort | 7 | `dokument:<id>` | umgestellt |
@@ -62,12 +62,12 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Kaufkandidat aus Exposé | `kaufrechner/aus-expose-dialog.tsx` | `app/kaufkandidaten/page.tsx` | 3 + 1 Zeile je Foto (`mindestens`) | `kandidat-aus-expose` | umgestellt |
 | Andere Zuordnung wählen | `kontoabgleich/pruefliste.tsx` | Kontoabgleich | 10 (gleichzeitig höchstens 6) | `umsatz:<id>` | umgestellt |
 | Gemerkte Aufteilung bearbeiten | `app/kontoabgleich/page.tsx` | Zuordnungen und Regeln | 3 + 1 je Ort (`mindestens`) | `aufteilung:<id>` | umgestellt |
-| Posten der Hauskosten hinzufügen, ändern | `nebenkosten/hausposten-dialog.tsx` | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 5 + 2 je Einheit (`mindestens`) | `hauskosten-neu`, `hauskosten:<id>` | umgestellt |
+| Posten der Hauskosten hinzufügen, ändern | `nebenkosten/hausposten-dialog.tsx` | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 6 + 2 je Einheit (`mindestens`; Begründung nur bei Ausnahme) | `hauskosten-neu`, `hauskosten:<id>` | umgestellt |
 | Posten der Nebenkostenabrechnung hinzufügen, ändern | `nebenkosten/schritte-kosten.tsx` | geführte Abrechnung | 8 | `posten-neu`, `posten:<id>` | umgestellt |
 | Schreiben zur Nebenkostenabrechnung erzeugen (Paket „schreiben2“, vorher Popup) | `nebenkosten/schritte-ergebnis.tsx` | geführte Abrechnung | 9 (ohne Anlagen, CO2 und neue Vorauszahlung 3: Popup) | `schreiben-neu` | umgestellt |
 | Unterschriebenes Exemplar, Nachtrag oder Anlage anhängen | `mietvertrag/vertragsdokumente.tsx` | `mietvertrag/vertragsakte-am-mv.tsx`, Mietvertrag | 10 | `vertragsexemplar-neu`, `vertragsanlage-neu` | umgestellt |
 | Exemplar bzw. Nachtrag ändern | `mietvertrag/vertragsdokumente.tsx` | Mietvertrag, Mietverhältnis | 10 | `vertragsdokument:<id>` | umgestellt |
-| Angaben des Betreibers | `einstellungen/vermieter-abschnitt.tsx` | Einstellungen | 8 | `betreiber-neu`, `betreiber:<id>` | umgestellt |
+| Angaben des Betreibers | `einstellungen/vermieter-abschnitt.tsx` | Einstellungen | 9 | `betreiber-neu`, `betreiber:<id>` | umgestellt |
 | KI-Endpunkt anlegen, bearbeiten | `einstellungen/ki-endpunkte.tsx` | `einstellungen/ki-abschnitt.tsx`, `app/einstellungen/automatik/page.tsx` | 7 | `ki-endpunkt-neu`, `ki-endpunkt:<id>` | umgestellt |
 | Vorschau des Vertragstexts (nur lesen) | `mietvertrag/mietvertrag-formular.tsx` | Mietvertrags-Entwurf | langer Text | `vertragsvorschau` | umgestellt |
 

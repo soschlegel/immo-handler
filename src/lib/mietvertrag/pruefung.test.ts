@@ -26,7 +26,7 @@ describe("Vorbelegung", () => {
   });
 
   it("erkennt eine Eigentumswohnung und kommt ohne Vermieter-Angaben aus", () => {
-    const a = vorbelegung({ ...MODELL, vermieter: null, wohnung: { ...MODELL.wohnung, wegNummer: "7" } });
+    const a = vorbelegung({ ...MODELL, vermieter: null, konto: { iban: "", inhaber: "", bank: "" }, wohnung: { ...MODELL.wohnung, wegNummer: "7" } });
     expect(a.mietsache.art).toBe("EIGENTUMSWOHNUNG");
     expect(a.vermieter.name).toBe("");
     expect(a.zahlung.iban).toBe("");

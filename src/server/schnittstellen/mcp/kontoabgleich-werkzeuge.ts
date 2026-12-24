@@ -30,7 +30,7 @@ export function registriereKontoabgleichWerkzeuge(server: McpServer, akteur: Akt
     {
       title: "Kontoabgleich: Kontoauszug einlesen",
       description:
-        "Liest einen Kontoauszug (CSV-Text der Bank, bis 1 MB) ein. Antwort: zahlen (umsaetze, gebucht, bekannt, pruefung, uebergangen, fehlerhaft) oder ergebnis spalten_zuordnen bzw. format_waehlen mit dem, was zu wählen ist.",
+        "Liest einen Kontoauszug (CSV-Text der Bank, bis 1 MB) ein. Antwort: zahlen (umsaetze, gebucht, bekannt, pruefung, uebergangen, fehlerhaft) und hinweise (je versendeter Nebenkostenabrechnung, zu der gebuchte Vorauszahlungen nicht mehr passen; bitte dem Nutzer nennen) oder ergebnis spalten_zuordnen bzw. format_waehlen mit dem, was zu wählen ist.",
       inputSchema: z.strictObject(EINLESEN_FELDER),
       annotations: SCHREIBEN,
     },

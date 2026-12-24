@@ -640,6 +640,8 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["buchungsSperrenFuer", (a) => buchungSperre.buchungsSperrenFuer(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
     ["herkunftHinweiseFuer", (a) => buchungSperre.herkunftHinweiseFuer(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
     ["vorauszahlungsHinweise", (a) => versandMietzeit.vorauszahlungsHinweise(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
+    ["vorauszahlungsHinweiseMitBezug", (a) => versandMietzeit.vorauszahlungsHinweiseMitBezug(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
+    ["vorauszahlungsHinweiseZumImport", (a) => versandMietzeit.vorauszahlungsHinweiseZumImport(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
     ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
     ["finanzAuswahl (fremder Ort: leer)", (a) => finanzAuswahl.finanzAuswahl(a, { art: "wohnung", id: b.fremd.w2.id })],
     ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],

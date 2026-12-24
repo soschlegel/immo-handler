@@ -17,6 +17,8 @@ function eigentuemerAus(e: Omit<Grund, "anteile">) {
     id: e.id,
     version: e.version,
     name: e.name,
+    // Paket „nacharbeit3“: PERSON, GESELLSCHAFT oder null (nicht angegeben, dann entscheidet der Name über „ich“/„wir“)
+    personenart: e.personenart,
     anschrift: e.anschrift,
     vertretenDurch: e.vertretenDurch,
     email: e.email,

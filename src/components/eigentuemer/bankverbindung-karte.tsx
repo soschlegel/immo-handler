@@ -39,7 +39,7 @@ export async function BankverbindungKarte({ akteur, ort }: { akteur: Akteur; ort
               knopf={b.hinterlegt ? "Bearbeiten" : "Abweichend festlegen"}
               icon="stift"
               titel="Abweichendes Konto für Mietzahlungen"
-              beschreibung="Steht in Mahnung, Zahlungserinnerung, Nebenkosten- und Kautionsabrechnung statt des Kontos des Eigentümers."
+              beschreibung="Steht in Mahnung, Zahlungserinnerung, Nebenkosten- und Kautionsabrechnung und in neuen Mietverträgen statt des Kontos des Eigentümers."
               aktion={setzeBankverbindungAktion}
               felder={FELDER}
               werte={{ iban: e?.iban ? formatiereIban(e.iban) : "", kontoinhaber: e?.kontoinhaber ?? "", bank: e?.bank ?? "" }}

@@ -42,12 +42,19 @@ async function gespeichertePosten(akteur: Akteur, id: string) {
       buchungId: p.buchungId,
       steuerermaessigung: p.steuerermaessigung,
       lohnanteil: p.lohnanteilCent,
+      ausnahmeBegruendung: p.ausnahmeBegruendung,
     })),
   };
 }
 
+/** Der Dialog zeigt einen Posten, der Dienst nennt Felder je Zeile der Liste („posten.2.betrag“ → „betrag“). */
+function feldnamenDesDialogs(e: AktionsErgebnis): AktionsErgebnis {
+  if (e.status !== "fehler" || !e.feldFehler) return e;
+  return { ...e, feldFehler: Object.fromEntries(Object.entries(e.feldFehler).map(([k, w]) => [k.replace(/^posten\.\d+\./, ""), w])) };
+}
+
 export async function setzeHauspostenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(
+  const aus = ergebnis(
     await fuehreAus(async (akteur) => {
       const id = text(daten, "id");
       const postenId = text(daten, "postenId");
@@ -60,6 +67,7 @@ export async function setzeHauspostenAktion(_: AktionsErgebnis, daten: FormData)
       return aendereHauskosten(akteur, id, text(daten, "baseVersion"), { jahr: h.jahr, zeitraumVon: datumZuEingabe(h.zeitraumVon), zeitraumBis: datumZuEingabe(h.zeitraumBis), notiz: h.notiz, posten: liste });
     }),
   );
+  return feldnamenDesDialogs(aus);
 }
 
 export async function entferneHauspostenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

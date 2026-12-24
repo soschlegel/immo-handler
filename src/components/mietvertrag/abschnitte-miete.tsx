@@ -179,12 +179,13 @@ export function AbschnittBetriebskosten() {
   );
 }
 
-/** Paket „eigentuemer“: Konto eines Vermieters übernehmen (nur wenn es mehr als eines gibt oder es abweicht). */
+/** Konto übernehmen, das geltende zuerst (nur wenn es mehr als eines gibt oder der Entwurf abweicht). */
 function KontoWahl() {
   const { a, setze, gesperrt, konten = [] } = useFormular();
   const id = useId();
   const passend = konten.findIndex((k) => k.iban === a.zahlung.iban.trim());
   if (konten.length === 0 || (konten.length === 1 && passend === 0)) return null;
+  const abweichend = konten[0].gilt && passend !== 0;
   return (
     <div className="flex flex-col gap-1.5 sm:col-span-2">
       <label htmlFor={id} className="text-sm font-medium">
@@ -195,7 +196,7 @@ function KontoWahl() {
         value={passend < 0 ? "" : String(passend)}
         disabled={gesperrt}
         leer={passend < 0 ? "eigene Angabe (unten)" : "Bitte wählen"}
-        optionen={konten.map((k, i) => ({ wert: String(i), text: `${k.name} · ${k.iban}` }))}
+        optionen={konten.map((k, i) => ({ wert: String(i), text: `${k.name} · ${k.iban}${k.gilt ? " (gilt für diese Einheit)" : ""}` }))}
         onChange={(e) => {
           const k = konten[Number(e.target.value)];
           if (!k) return;
@@ -204,7 +205,9 @@ function KontoWahl() {
           setze("zahlung.bank", k.bank);
         }}
       />
-      <p className="text-xs text-gedaempft">Übernimmt Kontoinhaber, IBAN und Bank eines Vermieters.</p>
+      <p className={abweichend ? "text-xs text-warnung" : "text-xs text-gedaempft"}>
+        {abweichend ? "Der Entwurf nennt ein anderes Konto als Mahnungen und Abrechnungen für diese Einheit. " : ""}Die Auswahl übernimmt Kontoinhaber, IBAN und Bank.
+      </p>
     </div>
   );
 }

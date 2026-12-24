@@ -100,6 +100,11 @@ export const Kontoabgleich: HilfeAbschnitt = {
         Dreifachen des Betrags.
       </p>
       <p>
+        <strong>Schon versendete Abrechnung.</strong> Bucht das Einlesen eine Vorauszahlung, die in den Zeitraum einer schon
+        versendeten Nebenkostenabrechnung fällt, und rechnet diese gegen die gezahlten Vorauszahlungen, nennt die Zusammenfassung
+        des Imports die Abrechnung mit beiden Beträgen und einem Link.
+      </p>
+      <p>
         <strong>Zurücknehmen.</strong> Die Zusammenfassung eines Imports nennt, was gebucht, schon bekannt, zur Prüfung und
         übergangen ist, und listet alle erledigten Umsätze – automatisch gebucht, in der Prüfliste bestätigt, verknüpft,
         aufgeteilt oder „nur Restschuld nachgeführt“. Jeder lässt sich dort einzeln <strong>zurücknehmen</strong>: Die

@@ -36,8 +36,10 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         den Hauskosten als neuen Posten (von Hand oder aus den Buchungen) und wählen wieder „Abrechnungen erzeugen bzw.
         aktualisieren“. Der Posten geht nur in Abrechnungen ein, die noch nicht versendet sind. Verteilt wird weiter über alle
         Einheiten: Kostet der Winterdienst 100 € und sind zwei gleich große Wohnungen vermietet, eine davon schon abgerechnet,
-        trägt der andere Mieter 50 € und Sie als Vermieter die übrigen 50 €. Die schon abgerechnete Einheit ist deshalb fest
-        angekreuzt und lässt sich nicht ausnehmen; ein Posten nur für Stellplätze bleibt möglich. An der versendeten Abrechnung steht
+        trägt der andere Mieter 50 € und Sie als Vermieter die übrigen 50 €. Die schon abgerechnete Einheit bleibt deshalb
+        beteiligt. Betrifft der Posten sie wirklich nicht (etwa ein Aufzug nur für OG und DG), nehmen Sie den Haken weg und tragen
+        eine kurze Begründung ein; dasselbe gilt für 0 € beim Schlüssel „direkt“. Die Begründung steht danach beim Posten und im
+        Protokoll. Ein Posten nur für Stellplätze braucht keine. An der versendeten Abrechnung steht
         danach „weicht ab“; soll der Mieter den Posten doch tragen, setzen Sie sie auf „Entwurf“ zurück und versenden sie neu.
       </p>
       <p>

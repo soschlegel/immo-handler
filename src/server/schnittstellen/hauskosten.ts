@@ -31,6 +31,11 @@ const posten = z.strictObject({
   buchungId: text().describe("Herkunft: Ausgabe-Buchung am Wohnobjekt oder einer seiner Einheiten."),
   steuerermaessigung: z.enum(["HAUSHALTSNAHE_DIENSTLEISTUNG", "HANDWERKERLEISTUNG"]).nullable().optional(),
   lohnanteilCent: z.number({ error: MELDUNG_CENT }).int().min(0).nullable().optional(),
+  ausnahmeBegruendung: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Pflicht (10 bis 300 Zeichen), wenn der Posten eine schon abgerechnete Einheit ausnimmt (nicht in einheitIds oder 0 bei DIREKT), z. B. „Aufzug nur für OG und DG“. Fehlt die Angabe bei einem vorhandenen Posten, bleibt die gespeicherte."),
 });
 
 const FELDER: Felder = {
@@ -87,6 +92,8 @@ export function hauskostenAus(s: Stand) {
         buchungId: p.buchungId,
         steuerermaessigung: p.steuerermaessigung,
         lohnanteilCent: p.lohnanteilCent,
+        // Paket „nacharbeit3“: warum eine schon abgerechnete Einheit nichts trägt
+        ausnahmeBegruendung: p.ausnahmeBegruendung,
         // Paket „sperre3“: steckt in einer versendeten bzw. erledigten Abrechnung (nur lesen)
         fest: Boolean(s.sperre?.posten[p.id]),
         verteilung: v?.ok
@@ -130,7 +137,7 @@ export const hauskosten: Art = {
   aendernFelder: FELDER,
   blaettern: true,
   hinweisSchreiben:
-    "Die Nebenkostenabrechnungen der Mieter entstehen daraus erst, wenn ein Mensch in der Web-Oberfläche „Abrechnungen erzeugen“ wählt. Heiz- und Warmwasserkosten nur mit Schlüssel DIREKT (Beträge laut Messdienst je Einheit). Posten mit fest = true stecken in einer versendeten Abrechnung: sie bleiben unverändert in der Liste (sonst Fehler 422); neue Posten lassen sich ergänzen und gelten nur für noch nicht versendete Abrechnungen. Eine Einheit, für die im Jahr schon eine Abrechnung versendet oder erledigt ist, lässt sich bei neuen und geänderten Posten nicht über einheitIds ausnehmen (422 mit Grund und Weg): Ihr Anteil bleibt beim Vermieter.",
+    "Die Nebenkostenabrechnungen der Mieter entstehen daraus erst, wenn ein Mensch in der Web-Oberfläche „Abrechnungen erzeugen“ wählt. Heiz- und Warmwasserkosten nur mit Schlüssel DIREKT (Beträge laut Messdienst je Einheit). Posten mit fest = true stecken in einer versendeten Abrechnung: sie bleiben unverändert in der Liste (sonst Fehler 422); neue Posten lassen sich ergänzen und gelten nur für noch nicht versendete Abrechnungen. Eine Einheit, für die im Jahr schon eine Abrechnung versendet oder erledigt ist, lässt sich bei neuen und geänderten Posten nur mit ausnahmeBegruendung am Posten ausnehmen (über einheitIds oder mit 0 bei DIREKT), sonst 422 mit Grund und Weg: Ihr Anteil bleibt beim Vermieter. Die Begründung nie erfinden, sondern beim Nutzer erfragen.",
   liste: (a, f) => seiteAusDienst(f, "Hauskosten", (b) => listeHauskosten(a, filterAus(f), b), listeAus),
   hole: async (a, id) => hauskostenAus(await holeHauskostenStand(a, id)),
   anlegen: async (a, eingabe) => {

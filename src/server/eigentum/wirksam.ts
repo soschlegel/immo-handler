@@ -4,6 +4,7 @@
 // Regeln in `src/lib/eigentum.ts`.
 
 import { basispunkteAus, wirksameAnteile, type Anteil, type WirksameAnteile } from "@/lib/eigentum";
+import type { Personenart } from "@/lib/schreiben/form";
 import { db, type Tx } from "@/server/db";
 
 type Client = Tx | typeof db;
@@ -12,6 +13,8 @@ type Client = Tx | typeof db;
 export interface EigentuemerAngaben {
   id: string;
   name: string;
+  /** „ich“ oder „wir“ in Schreiben (src/lib/schreiben/form.ts); null = nicht angegeben */
+  personenart: Personenart | null;
   anschrift: string;
   vertretenDurch: string | null;
   email: string | null;
@@ -28,6 +31,7 @@ export interface WirksamerAnteil extends Anteil {
 export const EIGENTUEMER_ANGABEN = {
   id: true,
   name: true,
+  personenart: true,
   anschrift: true,
   vertretenDurch: true,
   email: true,
@@ -167,7 +171,7 @@ async function gemischteObjekte(client: Client, wohnobjektIds: string[]): Promis
 export async function betreiberAngaben(client: Client): Promise<Omit<EigentuemerAngaben, "id"> | null> {
   return client.vermieterangaben.findFirst({
     where: { wohnobjektId: null },
-    select: { name: true, anschrift: true, vertretenDurch: true, email: true, telefon: true, iban: true, kontoinhaber: true, bank: true },
+    select: { name: true, personenart: true, anschrift: true, vertretenDurch: true, email: true, telefon: true, iban: true, kontoinhaber: true, bank: true },
   });
 }
 

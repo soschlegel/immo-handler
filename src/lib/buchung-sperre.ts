@@ -285,10 +285,10 @@ export function abweichungsMeldung({ gezahltCent, abgerechnetCent }: Vorauszahlu
     : `${zahlen}${euroText(abgerechnetCent - gezahltCent)} davon sind nicht (mehr) als Vorauszahlung in der Mietzeit gebucht. Bitte die Buchungen prüfen; stimmt die Abrechnung nicht, ${weg}.`;
 }
 
-/** Regel 9: kurzer Hinweis nach dem Buchen oder Zuordnen einer Vorauszahlung. */
-export function nachgetrageneVorauszahlungMeldung(a: { jahr: number; status: string }, w: VorauszahlungsAbweichung): string {
+/** Regel 9: kurzer Hinweis nach dem Buchen, Zuordnen oder Einlesen einer Vorauszahlung (`fuer`: Mieter, wenn mehrere möglich sind). */
+export function nachgetrageneVorauszahlungMeldung(a: { jahr: number; status: string; fuer?: string | null }, w: VorauszahlungsAbweichung): string {
   return (
-    `Die Nebenkostenabrechnung ${a.jahr} ist schon ${a.status === "ERLEDIGT" ? "erledigt" : "versendet"}: abgerechnet gegen ${euroText(w.abgerechnetCent)}, gezahlt sind jetzt ${euroText(w.gezahltCent)}. ` +
+    `Die Nebenkostenabrechnung ${a.jahr}${a.fuer ? ` für ${a.fuer}` : ""} ist schon ${a.status === "ERLEDIGT" ? "erledigt" : "versendet"}: abgerechnet gegen ${euroText(w.abgerechnetCent)}, gezahlt sind jetzt ${euroText(w.gezahltCent)}. ` +
     "Bitte zurücksetzen und neu versenden oder als Guthaben im Mietkonto stehen lassen."
   );
 }

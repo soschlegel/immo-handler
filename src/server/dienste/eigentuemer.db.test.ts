@@ -60,6 +60,20 @@ describe.skipIf(!hatTestDatenbank)("Eigentümer (Datenbank)", () => {
     expect(JSON.stringify(await suche(admin, { q: "GEHEIMNOTIZ" }))).not.toContain(vater.id);
   });
 
+  it("Paket „nacharbeit3“: Person oder Gesellschaft – Vorgabe leer, setzen, ungültig, Vermieter der Einheit und Betreiber liefern es mit", async () => {
+    const { w1, objekt, vater } = await bestand();
+    expect(vater.personenart).toBeNull();
+    await legeVermieterangabenAn(admin, { name: "Hausverwaltung Muster", anschrift: "Am Tor 1", personenart: "PERSON" });
+    expect((await vermieterDerEinheit(db, w1.id)).vermieter).toMatchObject([{ name: "Hausverwaltung Muster", personenart: "PERSON" }]);
+    const neu = await aendereEigentuemer(admin, vater.id, vater.version, { name: "Vater", anschrift: "Altweg 1", personenart: "GESELLSCHAFT" });
+    expect(neu.personenart).toBe("GESELLSCHAFT");
+    await expect(aendereEigentuemer(admin, vater.id, neu.version, { name: "Vater", anschrift: "Altweg 1", personenart: "VEREIN" })).rejects.toThrow(/markierten Felder/);
+    await setzeEigentumsanteile(admin, { wohnobjektId: objekt.id }, "", [{ eigentuemerId: vater.id, anteil: "100" }]);
+    expect((await vermieterDerEinheit(db, w1.id)).vermieter).toMatchObject([{ name: "Vater", personenart: "GESELLSCHAFT" }]);
+    expect((await holeEigentuemer(viewer, vater.id)).personenart).toBe("GESELLSCHAFT");
+    expect((await aendereEigentuemer(admin, vater.id, neu.version, { name: "Vater", anschrift: "Altweg 1", personenart: "" })).personenart).toBeNull();
+  });
+
   it("ändern: leeres Feld behält die Steuer-ID, entfernen löscht sie; baseVersion", async () => {
     const { vater } = await bestand();
     await aendereEigentuemer(admin, vater.id, 1, { name: "Vater Senior", anschrift: "Altweg 1" });

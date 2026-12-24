@@ -15,11 +15,14 @@ import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
+import { personenartFeld } from "@/components/eigentuemer/felder";
 import { formatiereIban } from "@/lib/iban";
+import { personenartAnzeige } from "@/lib/schreiben/form";
 import type { VermieterangabenAnsicht } from "@/server/dienste/vermieterangaben";
 
-const FELDER: FeldDefinition[] = [
+const felder = (name?: string): FeldDefinition[] => [
   { name: "name", beschriftung: "Name oder Firma", pflicht: true, breit: true },
+  personenartFeld(name),
   { name: "anschrift", beschriftung: "Anschrift", typ: "textbereich", pflicht: true, breit: true, platzhalter: "Straße Nr., PLZ Ort" },
   { name: "vertretenDurch", beschriftung: "Vertreten durch", hinweis: "z. B. Geschäftsführer oder Hausverwaltung", breit: true },
   { name: "email", beschriftung: "E-Mail", typ: "email" },
@@ -32,6 +35,7 @@ const FELDER: FeldDefinition[] = [
 function werte(v: VermieterangabenAnsicht): Record<string, string> {
   return {
     name: v.name,
+    personenart: v.personenart ?? "",
     anschrift: v.anschrift,
     vertretenDurch: v.vertretenDurch ?? "",
     email: v.email ?? "",
@@ -102,6 +106,7 @@ export function VermieterListe({ angaben }: { angaben: VermieterangabenAnsicht[]
               </div>
               <p className="mt-0.5 whitespace-pre-line text-gedaempft">{v.anschrift}</p>
               {v.vertretenDurch && <p className="text-gedaempft">vertreten durch {v.vertretenDurch}</p>}
+              <p className="text-gedaempft">Person oder Gesellschaft: {personenartAnzeige(v)}</p>
               <p className="mt-1 text-gedaempft">
                 {v.iban ? <span className="font-mono text-xs">{formatiereIban(v.iban)}</span> : "keine Bankverbindung"}
                 {v.bank && ` · ${v.bank}`}
@@ -114,7 +119,7 @@ export function VermieterListe({ angaben }: { angaben: VermieterangabenAnsicht[]
                 icon="stift"
                 titel="Angaben des Betreibers"
                 aktion={aendereVermieterangabenAktion}
-                felder={FELDER}
+                felder={felder(v.name)}
                 werte={werte(v)}
                 versteckt={{ id: v.id, baseVersion: String(v.version) }}
               />
@@ -139,7 +144,7 @@ export function VermieterListe({ angaben }: { angaben: VermieterangabenAnsicht[]
             titel="Angaben des Betreibers"
             beschreibung="Erscheint im Impressum und in der Datenschutzerklärung und als Vermieter in Dokumenten für Objekte ohne Eigentümer."
             aktion={legeVermieterangabenAnAktion}
-            felder={FELDER}
+            felder={felder()}
             absenden="Speichern"
           />
         </div>

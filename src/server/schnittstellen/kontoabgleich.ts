@@ -140,7 +140,7 @@ function importAus(i: Import) {
 }
 
 function importErgebnisAus(e: ImportErgebnis) {
-  if (e.art === "ok") return { id: e.importId, ergebnis: "eingelesen", zahlen: e.zahlen, fehler: e.fehler };
+  if (e.art === "ok") return { id: e.importId, ergebnis: "eingelesen", zahlen: e.zahlen, fehler: e.fehler, hinweise: e.hinweise };
   if (e.art === "spalten") {
     return {
       id: null,
@@ -358,6 +358,7 @@ export const kontoimporte: Art = {
     const i = await holeKontoimport(a, id);
     return {
       ...importAus(i),
+      hinweise: i.hinweise,
       automatisch: i.automatisch.map((u) => umsatzAus({ ...u, importId: i.id, gegenseite: null, verwendungszweck: null, ibanMaske: null, automatisch: true })),
       // Paket „konto3“: alle erledigten Umsätze (gebucht bzw. verknüpft) – zurücknehmen über …/zuruecknehmen
       erledigt: i.erledigt.map((u) => umsatzAus({ ...u, importId: i.id, gegenseite: null, verwendungszweck: null, ibanMaske: null })),

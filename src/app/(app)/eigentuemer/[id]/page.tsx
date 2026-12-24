@@ -12,6 +12,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { ZugaengeKarte } from "@/components/einstellungen/zugriff-karten";
 import { formatiereAnteil } from "@/lib/eigentum";
 import { formatiereIban } from "@/lib/iban";
+import { personenartAnzeige } from "@/lib/schreiben/form";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
@@ -49,7 +50,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
                 icon="stift"
                 titel="Eigentümer bearbeiten"
                 aktion={aendereEigentuemerAktion}
-                felder={eigentuemerFelder(e.steuerIdHinterlegt)}
+                felder={eigentuemerFelder(e.steuerIdHinterlegt, e.name)}
                 werte={eigentuemerWerte(e)}
                 versteckt={{ id: e.id, baseVersion: String(e.version) }}
               />
@@ -75,6 +76,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
               eintraege={[
                 { titel: "Anschrift", wert: e.anschrift, breit: true },
                 { titel: "Vertreten durch", wert: e.vertretenDurch, breit: true },
+                ...(e.nurName ? [] : [{ titel: "Person oder Gesellschaft", wert: personenartAnzeige(e), breit: true }]),
                 { titel: "E-Mail", wert: e.email && <a href={`mailto:${e.email}`} className="text-akzent underline-offset-4 hover:underline">{e.email}</a> },
                 { titel: "Telefon", wert: e.telefon },
                 { titel: "IBAN", wert: e.iban && <span className="font-mono text-xs">{formatiereIban(e.iban)}</span>, breit: true },

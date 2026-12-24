@@ -62,6 +62,7 @@ export async function ergaenzeBeispielEigentum(a: Akteur): Promise<void> {
   if (clara && !clara.iban) {
     await aendereEigentuemer(a, clara.id, clara.version, {
       name: clara.name,
+      personenart: clara.personenart,
       anschrift: clara.anschrift,
       vertretenDurch: clara.vertretenDurch,
       email: clara.email,
@@ -74,6 +75,7 @@ export async function ergaenzeBeispielEigentum(a: Akteur): Promise<void> {
   if (betreiber && !betreiber.iban) {
     await aendereVermieterangaben(a, betreiber.id, betreiber.version, {
       name: betreiber.name,
+      personenart: betreiber.personenart,
       anschrift: betreiber.anschrift,
       vertretenDurch: betreiber.vertretenDurch,
       email: betreiber.email,

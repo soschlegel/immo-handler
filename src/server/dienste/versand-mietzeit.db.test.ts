@@ -10,8 +10,9 @@ import { mitNutzern, neuerKey } from "@/server/schnittstellen/test-hilfe";
 import { holeAbrechnung, legeAbrechnungAn, setzeAbrechnungsStatus } from "./abrechnungen";
 import { legeBuchungAn, loescheBuchung } from "./buchungen";
 import { finanzBestand } from "./finanz-test-hilfe";
-import { importiereKontoauszug } from "./kontoabgleich";
+import { holeKontoimport, importiereKontoauszug } from "./kontoabgleich";
 import { bestaetigeKontoVorschlag, listeKontoVorschlaege } from "./kontoabgleich-pruefliste";
+import { legeKontoZuordnungAn } from "./kontoabgleich-zuordnungen";
 import { ordneMietbuchungenZu } from "./mietkonto-zuordnen";
 import { aendereMietverhaeltnis, beendeMietverhaeltnis } from "./mietverhaeltnisse";
 import { holeNebenkostenStand } from "./nebenkosten-stand";
@@ -136,6 +137,35 @@ describe.skipIf(!hatTestDatenbank)("Paket „kaution2“: Mietzeit beim Versand 
     const [u] = await listeKontoVorschlaege(ed);
     const r = await bestaetigeKontoVorschlag(ed, u.id, { trotzdem: true, zuordnung: { art: "MIETE", mietverhaeltnisId: b.mvA.id } });
     expect(r.hinweise.map(glatt).join()).toContain("gezahlt sind jetzt 350,00 €");
+  });
+
+  it("Paket „nacharbeit3“: automatisch gebuchter Umsatz beim Einlesen – Hinweis je Abrechnung im Ergebnis, am Import und über REST; bei „Soll“ keiner", async () => {
+    const { ed, b, a } = await anlage();
+    await db.mietstufe.updateMany({ where: { mietverhaeltnisId: b.mvA.id }, data: { nebenkostenVorauszahlungCent: 10_000 } });
+    await db.mietverhaeltnis.update({ where: { id: b.mvA.id }, data: { kontoAb: new Date("2025-11-01") } });
+    await legeKontoZuordnungAn(ed, { art: "MIETVERHAELTNIS", mietverhaeltnisId: b.mvA.id, iban: "DE02120300000000202051" });
+    const csv = (tag: string) => `Buchungsdatum;Empfaenger;Verwendungszweck;Betrag;IBAN\n${tag};Erika Muster;Miete;950,00;DE02120300000000202051\n`;
+    const r = await importiereKontoauszug(ed, { dateiname: "k.csv", inhalt: new TextEncoder().encode(csv("05.11.2025")) });
+    if (r.art !== "ok") throw new Error(r.art);
+    expect(r.zahlen).toMatchObject({ gebucht: 1, pruefung: 0 });
+    expect(r.hinweise).toMatchObject([{ abrechnungId: a.id, jahr: 2025, gezahltCent: 30_000, abgerechnetCent: 20_000 }]);
+    expect(r.hinweise[0].fuer).toBeTruthy();
+    expect(glatt(r.hinweise[0].text)).toContain(`Die Nebenkostenabrechnung 2025 für ${r.hinweise[0].fuer} ist schon versendet: abgerechnet gegen 200,00 €, gezahlt sind jetzt 300,00 €.`);
+    expect((await holeKontoimport(ed, r.importId)).hinweise).toEqual(r.hinweise);
+
+    const { key } = await neuerKey(n.editor, "WRITE");
+    const rest = async (tag: string) => {
+      const antwort = await sammel.POST(
+        new Request("http://localhost/api/v1/kontoimporte", { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify({ csv: csv(tag) }) }),
+        { params: Promise.resolve({ art: "kontoimporte" }) },
+      );
+      return ((await antwort.json()) as { daten: { zahlen: { gebucht: number }; hinweise: { abrechnungId: string; gezahltCent: number }[] } }).daten;
+    };
+    expect(await rest("04.12.2025")).toMatchObject({ zahlen: { gebucht: 1 }, hinweise: [{ abrechnungId: a.id, gezahltCent: 40_000 }] });
+    // außerhalb des Abrechnungsjahrs kein Hinweis; mit Grundlage „Soll“ verschwindet er auch am Import
+    expect(await rest("05.01.2026")).toMatchObject({ zahlen: { gebucht: 1 }, hinweise: [] });
+    await db.abrechnung.update({ where: { id: a.id }, data: { vorauszahlungGrundlage: "SOLL" } });
+    expect((await holeKontoimport(ed, r.importId)).hinweise).toEqual([]);
   });
 
   it("REST: PATCH ohne Bestätigung 422 mit Grund, mit Bestätigung 200; create_buchung liefert hinweise", async () => {

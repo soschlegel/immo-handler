@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (pruefzeit)
+## 0.2.82 – 24.12.2026
 
 ### Geändert (nur Entwicklung)
 
@@ -10,6 +10,21 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Browser-Durchlauf ohne Wackler:** Die Laufkennung kann keine Kurznamen wie „EG“ mehr enthalten, Überschriften werden genau gesucht, und der Durchlauf verlässt eine Seite erst, wenn laufende Antworten fertig sind.
 - **Abfragen in Transaktionen** laufen an vier Stellen nacheinander statt gleichzeitig (Vorbereitung auf `pg` 9).
 - Kommentare zum Kontoauszug nennen das Format richtig: Export aus Finanzblick.
+
+## 0.2.81 – 24.12.2026
+
+### Neu
+
+- **Hauskosten nachtragen, Ausnahme mit Begründung:** Betrifft ein nachgetragener oder geänderter Posten eine schon abgerechnete Einheit nicht („Aufzug nur für OG und DG“), lässt sie sich mit einer Begründung (10 bis 300 Zeichen) ausnehmen. Die Begründung steht beim Posten und im Protokoll. REST/MCP: `ausnahmeBegruendung` je Posten.
+- **Person oder Gesellschaft** am Eigentümer und beim Betreiber: bestimmt „ich“ oder „wir“ in Schreiben. Ohne Angabe gilt wie bisher die Erkennung am Namen; die Seite des Eigentümers zeigt, was die App annimmt. REST/MCP: `personenart` (nur lesen).
+- **Hinweis beim Einlesen eines Kontoauszugs:** Passen automatisch gebuchte Vorauszahlungen nicht mehr zu einer versendeten Nebenkostenabrechnung (Grundlage „gezahlt“), nennt die Zusammenfassung des Imports die Abrechnung mit beiden Beträgen und Link; REST/MCP: `hinweise`.
+
+### Geändert
+
+- **0 € beim Schlüssel „direkt“** (oder kein Betrag) für eine schon abgerechnete Einheit zählt wie Ausnehmen und braucht dieselbe Begründung. Ebenso der Wechsel eines Postens von „nur Stellplätze“ auf einzelne Wohnungen.
+- **Mietvertrag, Vorlage 1.2:** Neue Entwürfe nennen die Anschrift der Einheit (Hausnummer, Zusatz) und das Konto nach der Regel aller Schreiben (Einheit, Wohnobjekt, Vermieter); der Wortlaut ist unverändert. Ältere und kopierte Entwürfe behalten ihre Angaben und bekommen einen Hinweis, erzeugte Verträge ändern sich nicht.
+- Datenschutzerklärung: Angabe „Person oder Gesellschaft“ ergänzt (Fassung 19).
+- Migration `nacharbeit3` (rein ergänzend): `Eigentuemer.personenart`, `Vermieterangaben.personenart`, `Hauskostenposten.ausnahmeBegruendung`.
 
 ## 0.2.80 – 24.12.2026
 

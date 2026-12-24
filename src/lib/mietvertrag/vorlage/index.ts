@@ -3,7 +3,9 @@
 // Entwurf merkt sich die Version, mit der er angelegt bzw. erzeugt wurde.
 //
 // Fassungen: 1.0 (19.12.2026) Wohnung; 1.1 (20.12.2026) zusätzlich Mietsache „Haus“ mit Grundstück und dem
-// Paragraphen „Garten, Wege und Wartung“ – der Text für Wohnungen ist bis auf die Neubau-Ausnahme gleich.
+// Paragraphen „Garten, Wege und Wartung“ – der Text für Wohnungen ist bis auf die Neubau-Ausnahme gleich;
+// 1.2 (24.12.2026) Mietsache mit der Anschrift der Einheit, Konto für die Miete nach der Regel aller Schreiben (Einheit,
+// Wohnobjekt, Vermieter) – der Wortlaut ist gleich, nur die vorbelegten Angaben sind andere.
 
 import type { Baustein, Kontext } from "../vertrag";
 import { hausUndGrundstueck } from "./bausteine-haus";
@@ -23,7 +25,7 @@ import {
   zustand,
 } from "./bausteine-nutzung";
 
-export const VORLAGE = { version: "1.1", stand: "20.12.2026" } as const;
+export const VORLAGE = { version: "1.2", stand: "24.12.2026" } as const;
 
 /** Reihenfolge der Paragraphen; ein Baustein liefert null, wenn er nach den Angaben entfällt. */
 export const BAUSTEINE: ((k: Kontext) => Baustein | null)[] = [

@@ -20,7 +20,7 @@ export const SchreibenAnMieter: HilfeAbschnitt = {
       </p>
       <p>
         <strong>„ich“ oder „wir“.</strong> Gehört die Wohnung einer einzelnen Person, schreibt sie in der Ich-Form; bei mehreren
-        Eigentümern oder einer Gesellschaft heißt es „wir“. Die App erkennt das am Namen des Eigentümers. Telefon und E-Mail stehen
+        Eigentümern oder einer Gesellschaft heißt es „wir“. Maßgeblich ist die Angabe „Person oder Gesellschaft“ am Eigentümer; fehlt sie, erkennt die App es am Namen. Telefon und E-Mail stehen
         am Ende des Schreibens, wenn sie beim Eigentümer hinterlegt sind.
       </p>
       <p>

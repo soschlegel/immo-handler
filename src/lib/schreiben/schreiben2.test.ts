@@ -9,7 +9,7 @@ import { anredeZeile, anschriftNamen, nachnameAus } from "./anrede";
 import { bankFuerSchreiben, geltendeBank } from "./bankverbindung";
 import { absenderFassungen, kontaktSatz, ortAus, PDF_ZEICHEN, waehleZeile, type Brief, type BriefVermieter } from "./brief";
 import { empfaengerAnschrift, mietsacheAnschrift } from "./empfaenger";
-import { istNatuerlichePerson, schreibForm } from "./form";
+import { istNatuerlichePerson, personenartAnzeige, schreibForm } from "./form";
 import { leseSeitenbereich } from "./seitenbereich";
 
 const tag = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -60,6 +60,13 @@ describe("ich oder wir", () => {
     expect(schreibForm([{ name: "Vera Vermieter" }])).toBe("ich");
     expect(schreibForm([{ name: "Vera Vermieter" }, { name: "Karl Vermieter" }])).toBe("wir");
     expect(schreibForm([])).toBe("wir");
+    // Paket „nacharbeit3“: Die Angabe geht vor; mehrere Vermieter bleiben „wir“
+    expect(schreibForm([{ name: "Muster Bau", personenart: "PERSON" }])).toBe("ich");
+    expect(schreibForm([{ name: "Vera Vermieter", personenart: "GESELLSCHAFT" }])).toBe("wir");
+    expect(schreibForm([{ name: "Vera Vermieter", personenart: null }])).toBe("ich");
+    expect(schreibForm([{ name: "Vera Vermieter", personenart: "PERSON" }, { name: "Karl Vermieter", personenart: "PERSON" }])).toBe("wir");
+    expect(personenartAnzeige({ name: "Muster Bau" })).toBe("nicht angegeben – nach dem Namen angenommen: Gesellschaft oder Gemeinschaft, Schreiben mit „wir“");
+    expect(personenartAnzeige({ name: "Muster Bau", personenart: "PERSON" })).toBe("natürliche Person – Schreiben als alleiniger Vermieter mit „ich“");
   });
 });
 

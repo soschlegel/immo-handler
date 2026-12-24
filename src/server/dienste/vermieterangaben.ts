@@ -6,6 +6,7 @@
 
 import { z } from "zod";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { PERSONENARTEN, type Personenart } from "@/lib/schreiben/form";
 import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
@@ -17,6 +18,8 @@ const UNBEKANNT = "Diese Vermieter-Angaben gibt es nicht.";
 
 export const vermieterSchema = z.object({
   name: pflichtText("Bitte Name oder Firma angeben."),
+  /** Paket „nacharbeit3“: leer = nicht angegeben */
+  personenart: z.union([z.enum(PERSONENARTEN), z.literal("")], { error: "Bitte „Person“, „Gesellschaft“ oder „nicht angegeben“ wählen." }).nullish().transform((w) => w || null),
   anschrift: pflichtText("Bitte die Anschrift angeben.", 500),
   vertretenDurch: optText(200),
   email: optEmail(),
@@ -32,6 +35,7 @@ export interface VermieterangabenAnsicht {
   wohnobjektId: string | null;
   wohnobjekt: { id: string; name: string } | null;
   name: string;
+  personenart: Personenart | null;
   anschrift: string;
   vertretenDurch: string | null;
   email: string | null;
@@ -48,6 +52,7 @@ const AUSWAHL = {
   wohnobjektId: true,
   wohnobjekt: { select: { id: true, name: true } },
   name: true,
+  personenart: true,
   anschrift: true,
   vertretenDurch: true,
   email: true,

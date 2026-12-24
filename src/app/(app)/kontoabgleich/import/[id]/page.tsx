@@ -7,6 +7,7 @@ import { ZuruecknehmenDialog } from "@/components/kontoabgleich/zuruecknehmen-di
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
@@ -55,6 +56,20 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
                 .join(", ")}
               {"."}
             </p>
+          )}
+          {i.hinweise.length > 0 && (
+            <Meldung ton="hinweis" className="mt-3">
+              <ul className="flex flex-col gap-2" data-vorauszahlungs-hinweise>
+                {i.hinweise.map((h) => (
+                  <li key={h.abrechnungId}>
+                    {h.text}{" "}
+                    <Link href={`/abrechnungen/${h.abrechnungId}`} className="underline underline-offset-4">
+                      Zur Abrechnung {h.jahr}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Meldung>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             {i.pruefung > 0 && (

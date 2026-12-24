@@ -24,6 +24,12 @@ export const Mietvertrag: HilfeAbschnitt = {
         Sondervereinbarungen.
       </p>
       <p>
+        <strong>Anschrift und Konto</strong> (ab Vorlage 1.2): Der Vertrag nennt die Anschrift der Einheit, wenn dort eine eigene
+        Hausnummer oder ein Zusatz eingetragen ist, und das Konto, das auch alle Schreiben an diese Mieter nennen: das der Einheit,
+        sonst das des Wohnobjekts, sonst das des Vermieters. Hat ein zugeordneter Eigentümer keine IBAN, bleibt das Feld leer.
+        Weicht ein älterer oder kopierter Entwurf davon ab, weist die App darauf hin. Erzeugte Verträge ändern sich nicht.
+      </p>
+      <p>
         <strong>Haus</strong> (ab Vorlage 1.1): Ist die Einheit ein Haus, ist die Mietsache „das Haus“ auf dem
         Grundstück, und im Abschnitt Mietsache wählen Sie, ob das ganze Grundstück oder nur ein beschriebener Teil
         mitvermietet ist (mit Grundstücksfläche). Für <strong>Gartenpflege</strong>, <strong>Reinigung und

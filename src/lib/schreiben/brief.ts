@@ -15,13 +15,15 @@ import { formatiereDatum } from "@/lib/datum";
 import { mietsacheWort } from "@/lib/nutzung";
 import { anredeZeile, anschriftNamen, type BriefMieter } from "./anrede";
 import { anschriftZeilen, type Anschrift } from "./empfaenger";
-import { formWahl, schreibForm, type SchreibForm } from "./form";
+import { formWahl, schreibForm, type Personenart, type SchreibForm } from "./form";
 import { namenListe } from "./namen";
 
 export type { BriefMieter } from "./anrede";
 
 export interface BriefVermieter {
   name: string;
+  /** Person oder Gesellschaft; leer = nicht angegeben (./form.ts Regel 1) */
+  personenart?: Personenart | null;
   anschrift: string;
   vertretenDurch: string | null;
   email: string | null;

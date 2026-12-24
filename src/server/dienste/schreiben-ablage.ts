@@ -70,7 +70,7 @@ export async function briefDaten(mietverhaeltnisId: string, datum: Date) {
     mietsache,
     empfaenger: empfaenger.anschrift,
     empfaengerQuelle: empfaenger.quelle,
-    vermieter: vermieter.map((v) => ({ name: v.name, anschrift: v.anschrift, vertretenDurch: v.vertretenDurch, email: v.email, telefon: v.telefon })),
+    vermieter: vermieter.map((v) => ({ name: v.name, personenart: v.personenart, anschrift: v.anschrift, vertretenDurch: v.vertretenDurch, email: v.email, telefon: v.telefon })),
     bank: bankFuerSchreiben(await ladeOrtsBank(db, mv.wohnungId), vermieter),
   };
 }

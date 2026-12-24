@@ -2536,11 +2536,13 @@ test("Hauskosten nach dem Versand: neuer Posten erlaubt, abgerechneter fest; der
     await feld(dialog, "Kostenart (§ 2 BetrKV)").selectOption(kostenart);
     if (kostenart === "17") {
       await expect(dialog.getByText("bleibt beim Vermieter, statt die übrigen Mieter zu belasten", { exact: false })).toBeVisible();
-      // Paket „kaution2“: die schon abgerechnete Einheit ist fest angekreuzt, die andere frei
-      const eg = dialog.getByRole("checkbox", { name: /^beteiligt: EG\b/ });
+      // Pakete „kaution2“ und „nacharbeit3“: die schon abgerechnete Einheit ist angekreuzt; ohne Haken fragt der Dialog nach
+      const eg = dialog.getByRole("checkbox", { name: /^beteiligt: EG/ });
       await expect(eg).toBeChecked();
-      await expect(eg).toBeDisabled();
-      await expect(dialog.getByRole("checkbox", { name: /^beteiligt: OG\b/ })).toBeEnabled();
+      await eg.uncheck();
+      await expect(feld(dialog, "Begründung der Ausnahme")).toBeVisible();
+      await eg.check();
+      await expect(feld(dialog, "Begründung der Ausnahme")).toHaveCount(0);
     }
     await dialogAbschicken(page, "Posten der Hauskosten", { Bezeichnung: bezeichnung, "Betrag des ganzen Hauses": betrag }, "Hinzufügen");
     await expect(dialog).toBeHidden();
@@ -3467,4 +3469,120 @@ test("Ortsfilter der Buchungen wirkt sofort; ungespeicherte Eingaben im Detailfe
   await verwerfen(page);
   await expect(neu).toBeHidden();
   await expect(page).toHaveURL((u) => !u.searchParams.get("ort") && u.searchParams.get("kategorie") === "FAHRTKOSTEN");
+});
+
+// Paket „nacharbeit3“: am Haus aus „Hauskosten nach dem Versand“ (EG versendet, OG im Entwurf)
+test("Hauskosten: abgerechnete Einheit nur mit Begründung ausnehmen, ebenso 0 € bei „direkt“; die Begründung steht beim Posten", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/wohnobjekte");
+  await page.getByRole("link", { name: `Mehrhaus ${lauf}` }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: `Mehrhaus ${lauf}` })).toBeVisible();
+  await page.goto(`${new URL(page.url()).pathname}/hauskosten?jahr=2025`);
+
+  await page.getByRole("button", { name: "Posten hinzufügen" }).click();
+  const neu = page.getByRole("dialog", { name: "Posten der Hauskosten" });
+  await feld(neu, "Bezeichnung").fill("Aufzug");
+  await feld(neu, "Kostenart (§ 2 BetrKV)").selectOption("7");
+  await feld(neu, "Betrag des ganzen Hauses").fill("60");
+  await neu.getByRole("checkbox", { name: /^beteiligt: EG/ }).uncheck();
+  await neu.getByRole("button", { name: "Hinzufügen", exact: true }).click();
+  await expect(neu.getByRole("alert").filter({ hasText: "„EG“ lässt sich beim Posten „Aufzug“ nicht ausnehmen" })).toBeVisible();
+  await feld(neu, "Begründung der Ausnahme").fill("kurz");
+  await neu.getByRole("button", { name: "Hinzufügen", exact: true }).click();
+  await expect(neu.getByText(/mindestens 10 Zeichen/)).toBeVisible();
+  await feld(neu, "Begründung der Ausnahme").fill("Aufzug nur für das OG");
+  await neu.getByRole("button", { name: "Hinzufügen", exact: true }).click();
+  await expect(neu).toBeHidden();
+  const aufzug = page.locator("details").filter({ has: page.locator("summary").filter({ hasText: "Aufzug" }) });
+  await expect(aufzug.locator("summary")).toContainText("Ausnahme mit Begründung");
+  await aufzug.locator("summary").click();
+  await expect(aufzug.locator("[data-ausnahme]")).toHaveText("Ohne Anteil: EG – Aufzug nur für das OG");
+
+  // Schlüssel „direkt“: 0 € für EG ist dasselbe; mit einem Betrag entfällt die Frage und die Begründung
+  await aufzug.getByRole("button", { name: "Posten ändern", exact: true }).click();
+  const aendern = page.getByRole("dialog", { name: "Posten ändern" });
+  await expect(feld(aendern, "Begründung der Ausnahme")).toHaveValue("Aufzug nur für das OG");
+  await aendern.getByRole("checkbox", { name: /^beteiligt: EG/ }).check();
+  await expect(feld(aendern, "Begründung der Ausnahme")).toHaveCount(0);
+  await feld(aendern, "Schlüssel").selectOption("DIREKT");
+  await feld(aendern, "Betrag EG").fill("0");
+  await feld(aendern, "Betrag OG").fill("60");
+  await expect(feld(aendern, "Begründung der Ausnahme")).toBeVisible();
+  await feld(aendern, "Betrag EG").fill("20");
+  await feld(aendern, "Betrag OG").fill("40");
+  await expect(feld(aendern, "Begründung der Ausnahme")).toHaveCount(0);
+  await aendern.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(aendern).toBeHidden();
+  await expect(aufzug.locator("summary")).not.toContainText("Ausnahme mit Begründung");
+});
+
+// Paket „nacharbeit3“: am Haus aus „Schreiben: Anrede setzen“ (eigene Anschrift und eigenes Konto der Einheit)
+test("Eigentümer als Person kennzeichnen; Mietvertrag übernimmt Anschrift und Konto der Einheit", async ({ page }) => {
+  await alsAdmin(page);
+  const name = `Muster Bau ${lauf}`;
+  await page.goto("/eigentuemer");
+  await page.getByRole("button", { name: "Eigentümer anlegen" }).first().click();
+  await dialogAbschicken(page, "Eigentümer anlegen", { "Name oder Firma": name, Anschrift: "Eigenweg 2, 10115 Berlin" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByText(/nach dem Namen angenommen: Gesellschaft oder Gemeinschaft, Schreiben mit „wir“/)).toBeVisible();
+  await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+  const bearbeiten = page.getByRole("dialog", { name: "Eigentümer bearbeiten" });
+  await feld(bearbeiten, "Person oder Gesellschaft").selectOption("PERSON");
+  await bearbeiten.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(bearbeiten).toBeHidden();
+  await expect(page.getByText("natürliche Person – Schreiben als alleiniger Vermieter mit „ich“")).toBeVisible();
+
+  await page.goto("/mieter");
+  await page.getByRole("link", { name: `Max Anrede${lauf}` }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: new RegExp(`Max Anrede${lauf}`) })).toBeVisible();
+  await page.getByRole("button", { name: "Mietvertrag erstellen" }).first().click();
+  await page.getByRole("dialog", { name: "Mietvertrag erstellen" }).getByRole("button", { name: "Entwurf anlegen" }).click();
+  await expect(page).toHaveURL(/\/mietvertraege\/[^/]+$/);
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator('[id$="-mietsache.strasse"]')).toHaveValue("Lindenallee 12, App. 3");
+  await expect(page.locator('[id$="-zahlung.iban"]')).toHaveValue("DE89 3704 0044 0532 0130 00");
+  await expect(page.locator('[id$="-zahlung.inhaber"]')).toHaveValue("Mietkonto Lindenallee");
+  await fuelleMietvertrag(page);
+  await page.getByRole("button", { name: "Vertrag erzeugen" }).click();
+  await page.getByRole("dialog", { name: "Vertrag erzeugen?" }).getByRole("button", { name: "Vertrag erzeugen" }).click();
+  await expect(page.getByText("Vertrag erzeugt")).toBeVisible();
+  const pdf = await pdfUnter(page, (await page.getByRole("link", { name: "PDF öffnen (Fassung ohne Unterschrift)" }).getAttribute("href"))!);
+  expect(pdf.text).toContain("Lindenallee 12, App. 3, 22041 Hamburg");
+  expect(pdf.text).toContain("Mietkonto Lindenallee");
+  expect(pdf.text).toContain("DE89 3704 0044 0532 0130 00");
+});
+
+// Paket „nacharbeit3“: am Haus aus „Kaution eines beendeten Mietverhältnisses“ (Abrechnung 2025 gegen 200 € versendet)
+test("Kontoauszug: automatisch gebuchte Miete passt nicht zur versendeten Abrechnung – Hinweis mit Link in der Zusammenfassung", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(`${kaution2.pfadHaus}?reiter=mietverhaeltnisse`);
+  await page.getByRole("link", { name: kaution2.neu }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: new RegExp(kaution2.neu) })).toBeVisible();
+  const mvId = new URL(page.url()).pathname.split("/").pop();
+  const bban = `10010010${String(parseInt(lauf, 36) % 10_000_000_000).padStart(10, "0")}`;
+  const iban = `DE${String(BigInt(98) - (BigInt(`${bban}131400`) % BigInt(97))).padStart(2, "0")}${bban}`;
+
+  await page.goto("/kontoabgleich?reiter=zuordnungen");
+  await page.getByRole("button", { name: "Hinterlegen" }).click();
+  const hinterlegen = page.getByRole("dialog", { name: "Zuordnung hinterlegen" });
+  await feld(hinterlegen, "Art").selectOption("MIETVERHAELTNIS");
+  await waehleOrt(hinterlegen, "Gehört zu", { wert: `mv:${mvId}` });
+  await feld(hinterlegen, "IBAN").fill(iban);
+  await hinterlegen.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(hinterlegen).toBeHidden();
+
+  await page.goto("/kontoabgleich");
+  await page.getByLabel("Kontoauszug (CSV-Datei der Bank)").setInputFiles({
+    name: `nachtrag-${lauf}.csv`,
+    mimeType: "text/csv",
+    buffer: Buffer.from(`Buchungsdatum;Empfaenger;Verwendungszweck;Betrag;IBAN\n05.08.2025;${kaution2.neu};Miete August;1.000,00;${iban}\n`, "utf8"),
+  });
+  await page.getByRole("button", { name: "Einlesen" }).click();
+  await expect(page).toHaveURL(/\/kontoabgleich\/import\//);
+  await expect(page.locator("[data-zusammenfassung]")).toHaveText("1 Zeile: 1 gebucht, 0 schon bekannt, 0 zur Prüfung, 0 übergangen");
+  const hinweise = page.locator("[data-vorauszahlungs-hinweise]");
+  await expect(hinweise).toContainText(`Die Nebenkostenabrechnung 2025 für ${kaution2.neu} ist schon versendet`);
+  await expect(hinweise).toContainText(/abgerechnet gegen 200,00\s€, gezahlt sind jetzt 400,00\s€/);
+  await hinweise.locator(`a[href="${kaution2.abrechnung}"]`).click();
+  await expect(page.getByText(/Gezahlt sind 400,00\s€, abgerechnet wurde gegen 200,00\s€/)).toBeVisible();
 });

@@ -7,6 +7,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, heute } from "@/lib/datum";
 import { formatiereIban } from "@/lib/iban";
 import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
+import { geltendeBank } from "@/lib/schreiben/bankverbindung";
+import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { fehlerJeFeld, pruefeAngaben } from "@/lib/mietvertrag/pruefung";
 import { vorbelegung } from "@/lib/mietvertrag/vorbelegung";
 import { VORLAGE } from "@/lib/mietvertrag/vorlage";
@@ -17,8 +19,9 @@ import { handeltFuer, ladeSicht, verlangeOrt, type Sicht } from "@/server/access
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { vermieterDerEinheit, type VermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { mietvertragAlsPdf } from "@/server/mietvertrag/pdf";
+import { ladeOrtsBank } from "@/server/schreiben/bank";
 import { bereinigeDateiname, legeDateiAb, sha256 } from "@/server/speicher";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
 import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -70,6 +73,8 @@ const MV_AUSWAHL = {
       grundstuecksflaecheQm: true,
       wegNummer: true,
       miteigentumsanteil: true,
+      anschriftStrasse: true,
+      anschriftZusatz: true,
       wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } },
     },
   },
@@ -92,6 +97,38 @@ function nurErlaubteVermieterAngaben<T extends { id: string; name: string; ansch
       ? v
       : { ...v, vertretenDurch: null, email: null, telefon: null, iban: null, kontoinhaber: null, bank: null },
   );
+}
+
+/** Anschrift der Mietsache wie in allen Schreiben (Paket „nacharbeit3“): Straße und Zusatz der Einheit, PLZ und Ort vom Wohnobjekt. */
+function mietsacheVon(w: Prisma.MietverhaeltnisGetPayload<{ select: typeof MV_AUSWAHL }>["wohnung"]) {
+  const a = mietsacheAnschrift(w, w.wohnobjekt);
+  return { ...a, strasse: a.strasse.slice(0, 200) };
+}
+
+interface Kontowahl {
+  /** Konto für die Miete laut `geltendeBank`; null = keins hinterlegt oder nicht sichtbar */
+  gilt: { herkunft: string; iban: string; inhaber: string; bank: string } | null;
+  /** Es gilt ein Konto, das diese Person nicht sehen darf. */
+  verborgen: boolean;
+}
+
+/**
+ * Konto für die Miete (Paket „nacharbeit3“): dieselbe Regel wie in allen Schreiben (`geltendeBank`: Einheit → Wohnobjekt →
+ * Vermieter; der Betreiber nur, wenn kein Eigentümer zugeordnet ist). Sicht wie an der Karte „Konto für Mietzahlungen“ bzw.
+ * am Eigentümer. Fehlt am Ort der Kontoinhaber, bleibt er leer (Pflichtfeld im Vertrag) – die App rät ihn nicht.
+ */
+async function kontoFuer(client: Tx | typeof db, sicht: Sicht, w: { id: string; bezeichnung: string; wohnobjekt: { name: string } }, v: VermieterDerEinheit): Promise<Kontowahl> {
+  const g = geltendeBank(await ladeOrtsBank(client, w.id), v.vermieter);
+  if (!g) return { gilt: null, verborgen: false };
+  const angaben = { iban: g.iban, bank: g.bank ?? "" };
+  if (g.quelle === "vermieter") {
+    const geber = v.vermieter.find((x) => x.iban)!;
+    if (v.quelle === "eigentuemer" && !handeltFuer(sicht, geber.id)) return { gilt: null, verborgen: true };
+    return { gilt: { ...angaben, herkunft: geber.name, inhaber: g.kontoinhaber ?? geber.name }, verborgen: false };
+  }
+  if (sicht.bereich && !v.vermieter.some((x) => x.id && handeltFuer(sicht, x.id))) return { gilt: null, verborgen: true };
+  const herkunft = g.quelle === "einheit" ? `Einheit ${w.bezeichnung}` : `Wohnobjekt ${w.wohnobjekt.name}`;
+  return { gilt: { ...angaben, herkunft, inhaber: g.kontoinhaber ?? "" }, verborgen: false };
 }
 
 /** Entwürfe und erzeugte Verträge eines Mietverhältnisses, neueste zuerst (ohne Angaben). */
@@ -135,13 +172,27 @@ export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
   });
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
   const vermieter = await vermieterFuer(db, e.mietverhaeltnis.wohnung.id);
-  // Konten zur Wahl im Formular: Vermieter mit IBAN (Eigentümer bzw. Betreiber), ohne weitere Angaben.
+  // Konten zur Wahl im Formular: zuerst das geltende (Einheit, Wohnobjekt oder Vermieter), dann die übrigen Vermieter mit IBAN.
   // Eingeschränkte Sicht: Bankverbindungen nur der Eigentümer, für die die Person handelt.
   const sicht = await ladeSicht(akteur);
-  const konten = vermieter.vermieter
-    .filter((v) => v.iban && (vermieter.quelle !== "eigentuemer" || handeltFuer(sicht, v.id)))
-    .map((v) => ({ name: v.name, iban: formatiereIban(v.iban as string), inhaber: v.kontoinhaber ?? v.name, bank: v.bank ?? "" }));
-  return { ...e, angaben: leseAngaben(e.angaben), vermieterVorhanden: vermieter.quelle !== "keine", vermieterQuelle: vermieter.quelle, konten };
+  const { gilt, verborgen } = await kontoFuer(db, sicht, e.mietverhaeltnis.wohnung, vermieter);
+  const konten = [
+    ...(gilt ? [{ name: gilt.herkunft, iban: formatiereIban(gilt.iban), inhaber: gilt.inhaber, bank: gilt.bank, gilt: true }] : []),
+    ...vermieter.vermieter
+      .filter((v) => v.iban && v.iban !== gilt?.iban && (vermieter.quelle !== "eigentuemer" || handeltFuer(sicht, v.id)))
+      .map((v) => ({ name: v.name, iban: formatiereIban(v.iban as string), inhaber: v.kontoinhaber ?? v.name, bank: v.bank ?? "", gilt: false })),
+  ];
+  return {
+    ...e,
+    angaben: leseAngaben(e.angaben),
+    vermieterVorhanden: vermieter.quelle !== "keine",
+    vermieterQuelle: vermieter.quelle,
+    konten,
+    /** Es gilt ein Konto, das diese Person nicht sehen darf (Hinweis im Formular) */
+    kontoVerborgen: verborgen,
+    /** heutige Anschrift der Mietsache: Hinweis, wenn ein Entwurf (älter oder kopiert) davon abweicht */
+    mietsacheHeute: mietsacheVon(e.mietverhaeltnis.wohnung),
+  };
 }
 
 /** Paket „Häuser“: Der Mustertext ist ein Wohnraummietvertrag. */
@@ -158,9 +209,11 @@ export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisI
     if (!mv) throw new NichtGefundenFehler("Dieses Mietverhältnis gibt es nicht.");
     if (mv.wohnung.art === "STELLPLATZ") throw new RegelFehler(MELDUNG_STELLPLATZ);
     const v = await vermieterFuer(tx, mv.wohnung.id);
+    const konto = await kontoFuer(tx, sicht, mv.wohnung, v);
     const angaben = vorbelegung({
       vermieter: nurErlaubteVermieterAngaben(sicht, v.quelle, v.vermieter),
-      wohnobjekt: mv.wohnung.wohnobjekt,
+      mietsache: mietsacheVon(mv.wohnung),
+      konto: konto.gilt ?? { iban: "", inhaber: konto.verborgen ? "" : (v.vermieter[0]?.name ?? ""), bank: "" },
       wohnung: {
         art: mv.wohnung.art,
         bezeichnung: mv.wohnung.bezeichnung,
@@ -178,7 +231,7 @@ export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisI
       data: { mietverhaeltnisId, angaben: angaben as Prisma.InputJsonValue, vorlageVersion: VORLAGE.version },
       select: { id: true, version: true },
     });
-    await auditEintrag(tx, akteur, "anlegen", "Mietvertragsentwurf", e.id, { mietverhaeltnisId, vermieterAngaben: v.quelle !== "keine", vermieterQuelle: v.quelle, vermieterAnzahl: v.vermieter.length });
+    await auditEintrag(tx, akteur, "anlegen", "Mietvertragsentwurf", e.id, { mietverhaeltnisId, vermieterAngaben: v.quelle !== "keine", vermieterQuelle: v.quelle, vermieterAnzahl: v.vermieter.length, kontoVorbelegt: konto.gilt !== null });
     return e;
   });
 }
