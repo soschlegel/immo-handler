@@ -7,6 +7,10 @@
 // Anlehnung an die Anlage V“. Werbungskosten nach § 9 Abs. 1 Satz 3 EStG (gesetze-im-internet.de, Stand 22.12.2026):
 // Nr. 1 Schuldzinsen, Nr. 2 Steuern vom Grundbesitz, öffentliche Abgaben, Versicherungsbeiträge, Nr. 7 AfA.
 //
+// Paket „steuer2“ (24.12.2026 am Vordruck Anlage V 2025 nachgelesen): Er führt „Absetzung für Abnutzung für Gebäude“ und
+// „Absetzung für Abnutzung für Wirtschaftsgüter, die keine Gebäude sind (z. B. bewegliche Wirtschaftsgüter)“ getrennt –
+// darum die eigene Rubrik AFA_BEWEGLICH.
+//
 // Regeln:
 // 1. Jede Buchung gehört nach Kategorie und Art zu genau einer Rubrik (`rubrikVon`):
 //    Miete → Mieteinnahmen; Nebenkosten-Vorauszahlung und Nebenkosten-Abrechnung (Nachzahlung wie Erstattung) →
@@ -27,6 +31,7 @@ export const RUBRIKEN = [
   "UMLAGEN",
   "SONSTIGE_EINNAHMEN",
   "AFA",
+  "AFA_BEWEGLICH",
   "SCHULDZINSEN",
   "ERHALTUNG",
   "LAUFENDE_KOSTEN",
@@ -42,6 +47,7 @@ export const RUBRIK_SEITE: Record<Rubrik, Seite> = {
   UMLAGEN: "einnahmen",
   SONSTIGE_EINNAHMEN: "einnahmen",
   AFA: "werbungskosten",
+  AFA_BEWEGLICH: "werbungskosten",
   SCHULDZINSEN: "werbungskosten",
   ERHALTUNG: "werbungskosten",
   LAUFENDE_KOSTEN: "werbungskosten",
@@ -54,6 +60,7 @@ export const RUBRIK_TEXT: Record<Rubrik, string> = {
   UMLAGEN: "Umlagen (Vorauszahlungen und Abrechnungen der Mieter)",
   SONSTIGE_EINNAHMEN: "Sonstige Einnahmen",
   AFA: "Absetzung für Abnutzung (Gebäude)",
+  AFA_BEWEGLICH: "Absetzung für Abnutzung (bewegliche Wirtschaftsgüter)",
   SCHULDZINSEN: "Schuldzinsen",
   ERHALTUNG: "Erhaltungsaufwendungen",
   LAUFENDE_KOSTEN: "Umlagefähige laufende Kosten",

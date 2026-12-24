@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { setzeKilometersatzAktion } from "@/app/(app)/finanzen/aktionen";
+import { FormularDialog } from "@/components/formular/formular-dialog";
+import { Abzeichen } from "@/components/ui/abzeichen";
+import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { heute } from "@/lib/datum";
+import { HINWEIS_KILOMETERSATZ } from "@/lib/fahrten/kilometersatz";
+import { centZuEingabe, euroText } from "@/lib/geld";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { darfVerwalten } from "@/server/access/regeln";
+import { istEingeschraenkt } from "@/server/access/sicht";
+import { listeKilometersaetze } from "@/server/dienste/kilometersatz";
+
+export const metadata: Metadata = { title: "Steuer · Einstellungen" };
+
+/** Bereich „Steuer“ (Paket „steuer2“, nur ADMIN): Kilometersatz je Jahr für „Anfahrt erfassen“. */
+export default async function SteuerEinstellungen() {
+  const akteur = await akteurFuerSeite();
+  if (!darfVerwalten(akteur) || istEingeschraenkt(akteur)) notFound();
+  const { stand, jahre } = await listeKilometersaetze(akteur, heute().getUTCFullYear());
+  return (
+    <section className="flex flex-col gap-3">
+      <div>
+        <h2 className="text-base font-semibold tracking-tight">Kilometersatz je Jahr</h2>
+        <p className="mt-0.5 max-w-3xl text-sm text-gedaempft">
+          Für „Anfahrt erfassen“ an der Einheit, je gefahrenem Kilometer. Mitgeliefert sind 0,30 € für Kraftwagen (§ 5 Abs. 2 Bundesreisekostengesetz, Stand {stand}). Ein eigener Satz gilt für neue Anfahrten; schon gebuchte ändern sich nicht. {HINWEIS_KILOMETERSATZ}
+        </p>
+      </div>
+      <Tabelle>
+        <TabellenKopf>
+          <Zeile>
+            <KopfZelle>Jahr</KopfZelle>
+            <KopfZelle rechts>Mitgeliefert</KopfZelle>
+            <KopfZelle rechts>Wirksam</KopfZelle>
+            <KopfZelle className="w-0">
+              <span className="sr-only">Aktionen</span>
+            </KopfZelle>
+          </Zeile>
+        </TabellenKopf>
+        <TabellenRumpf>
+          {jahre.map((j) => (
+            <Zeile key={j.jahr}>
+              <Zelle className="font-medium">{j.jahr}</Zelle>
+              <Zelle rechts>{j.mitgeliefertCent === null ? "–" : euroText(j.mitgeliefertCent)}</Zelle>
+              <Zelle rechts>
+                {j.eigenerCent !== null && <Abzeichen ton="akzent">angepasst</Abzeichen>} {j.wirksamCent === null ? "fehlt – bitte eintragen" : euroText(j.wirksamCent)}
+              </Zelle>
+              <Zelle>
+                <FormularDialog
+                  knopf={`Satz ${j.jahr} anpassen`}
+                  titel={`Kilometersatz ${j.jahr}`}
+                  beschreibung="Euro je gefahrenem Kilometer. Leer lassen setzt auf den mitgelieferten Satz zurück."
+                  aktion={setzeKilometersatzAktion}
+                  felder={[{ name: "satz", beschriftung: "Satz je Kilometer (€)", typ: "euro", platzhalter: "0,30" }]}
+                  werte={{ satz: centZuEingabe(j.eigenerCent) }}
+                  versteckt={{ jahr: String(j.jahr) }}
+                />
+              </Zelle>
+            </Zeile>
+          ))}
+        </TabellenRumpf>
+      </Tabelle>
+    </section>
+  );
+}

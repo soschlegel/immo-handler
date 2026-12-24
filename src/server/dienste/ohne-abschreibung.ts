@@ -8,6 +8,7 @@
 //    diese zwei Felder. `aendereWohnung` ändert ohnehin nur übergebene Felder (REST/MCP `update_wohnung`); beide
 //    prüfen über `pruefeOhneAbschreibung`.
 // 3. Setzen geht nicht, solange an der Einheit oder ihrem Objekt eine Abschreibungsreihe hängt (sie gilt dann ja).
+//    Paket „steuer2“: Gemeint sind hier und in Regel 4 nur Gebäude-Reihen; bewegliche Wirtschaftsgüter stören nicht.
 //    Ohne Haken entfällt der Grund.
 // 4. Wird eine Abschreibungsreihe angelegt, setzt `legeAbschreibungAn` den Haken zurück: an der Einheit bzw. – bei
 //    einer Reihe am Objekt, die für alle Einheiten gilt – an allen Einheiten des Objekts (je ein AuditLog-Eintrag).
@@ -42,7 +43,7 @@ export async function pruefeOhneAbschreibung(
   if (!daten.ohneAbschreibung) return { ohneAbschreibung: false, ohneAbschreibungGrund: null };
   const w = await tx.wohnung.findUnique({ where: { id: wohnungId }, select: { wohnobjektId: true } });
   if (!w) throw new NichtGefundenFehler(UNBEKANNT);
-  const reihen = await tx.abschreibung.count({ where: { OR: [{ wohnungId }, { wohnobjektId: w.wohnobjektId }] } });
+  const reihen = await tx.abschreibung.count({ where: { art: "GEBAEUDE", OR: [{ wohnungId }, { wohnobjektId: w.wohnobjektId }] } });
   if (reihen > 0) throw new RegelFehler(MELDUNG_REIHE_VORHANDEN);
   return { ohneAbschreibung: true, ...(daten.ohneAbschreibungGrund !== undefined ? { ohneAbschreibungGrund: daten.ohneAbschreibungGrund } : {}) };
 }

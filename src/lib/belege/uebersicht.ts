@@ -181,7 +181,7 @@ function uebersichtZeilenRoh(m: Jahresmappe, datei: (dokumentId: string) => stri
     zeilen.push({
       gruppe: GERECHNET_TITEL,
       datum: `31.12.${m.jahr}`,
-      art: z.art === "afa" ? "Abschreibung" : "Verteilter Erhaltungsaufwand",
+      art: z.art === "afa" ? "Abschreibung" : z.art === "afaBeweglich" ? "Abschreibung (bewegliches Wirtschaftsgut)" : "Verteilter Erhaltungsaufwand",
       titel: z.titel,
       ort: z.ort.titel,
       einnahmeCent: null,

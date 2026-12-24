@@ -104,6 +104,14 @@ export function buchungsOptionen(a: {
   };
 }
 
+/**
+ * Paket „steuer2“: Der gespeicherte Beleg bleibt wählbar, auch wenn die Auswahl (nur die neuesten Dokumente) ihn nicht
+ * mehr nennt – sonst ginge er beim Speichern still verloren.
+ */
+export function mitEigenemBeleg(belege: AuswahlOption[], eigener: { id: string; titel: string } | null | undefined): AuswahlOption[] {
+  return eigener && !belege.some((b) => b.wert === eigener.id) ? [{ wert: eigener.id, text: eigener.titel }, ...belege] : belege;
+}
+
 /** Paket „steuer“: Auswahl „verteilen auf … Jahre“ (§ 82b EStDV). */
 export const VERTEILUNG_OPTIONEN: AuswahlOption[] = [2, 3, 4, 5].map((n) => ({ wert: String(n), text: `auf ${n} Jahre` }));
 

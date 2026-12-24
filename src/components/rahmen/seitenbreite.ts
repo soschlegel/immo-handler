@@ -34,6 +34,7 @@ export const SEITENBREITEN: Record<string, Seitenbreite> = {
   "/einstellungen/erinnerungen": "standard",
   "/einstellungen/kaufrechner": "standard",
   "/einstellungen/schnittstellen": "standard",
+  "/einstellungen/steuer": "standard",
   "/einstellungen/zugang": "standard",
   "/einstellungen/zugang/[id]": "standard",
   "/einstellungen/zugang/einladen": "standard",

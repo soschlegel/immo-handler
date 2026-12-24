@@ -10,6 +10,9 @@ import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
 import { BELEG_DATEI_FELD, MELDUNG_BELEG_VORHANDEN, aendereBuchungMitBeleg, legeBuchungMitBelegAn } from "@/server/dienste/beleg-buchung";
 import { loescheBuchung, setzeVerteilungsRest } from "@/server/dienste/buchungen";
 import { aendereAbschreibung, legeAbschreibungAn, loescheAbschreibung } from "@/server/dienste/abschreibungen";
+import { erfasseAnfahrt } from "@/server/dienste/anfahrten";
+import { setzeKilometersatz } from "@/server/dienste/kilometersatz";
+import { legeSteuerberaterPdfAb } from "@/server/dienste/steuerberater";
 import { setzeRuecklagenplan } from "@/server/dienste/ruecklagenplan";
 import { setzeOhneAbschreibung } from "@/server/dienste/ohne-abschreibung";
 import { aendereDarlehen, legeDarlehenAn, loescheDarlehen } from "@/server/dienste/darlehen";
@@ -84,6 +87,43 @@ export async function aendereAbschreibungAktion(_: AktionsErgebnis, daten: FormD
 
 export async function loescheAbschreibungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => loescheAbschreibung(akteur, text(daten, "id"))));
+}
+
+// Paket „steuer2“: Anfahrt an der Einheit, Kilometersatz je Jahr (Einstellungen › Steuer)
+
+export async function erfasseAnfahrtAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const weitereEinheiten = daten.getAll("weitereEinheiten").filter((w): w is string => typeof w === "string" && w !== "");
+  return ergebnisMitHinweis(
+    await fuehreAus((akteur) =>
+      erfasseAnfahrt(akteur, text(daten, "wohnungId"), {
+        datum: text(daten, "datum"),
+        grund: text(daten, "grund"),
+        naeheres: text(daten, "naeheres"),
+        entfernung: text(daten, "entfernung"),
+        hinUndZurueck: text(daten, "hinUndZurueck"),
+        entfernungSpeichern: daten.getAll("entfernungSpeichern").includes("ja"),
+        weitereEinheiten,
+      }),
+    ),
+    (r) =>
+      `Gebucht: ${r.rechenweg}${r.buchungen.length > 1 ? `, aufgeteilt auf ${r.buchungen.length} Einheiten` : ""}${r.buchungen.some((b) => !b.steuerrelevant) ? " – selbst genutzt, daher nicht steuerrelevant" : ""}`,
+  );
+}
+
+/** PDF „Für den Steuerberater“ am gewählten Wohnobjekt ablegen (nur Web-Sitzung, prüft der Dienst). */
+export async function legeSteuerberaterPdfAbAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const wohnobjektId = text(daten, "wohnobjektId");
+  if (!wohnobjektId) return { status: "fehler", meldung: "Bitte ein Objekt wählen.", feldFehler: { wohnobjektId: "Ablegen geht nur für ein einzelnes Objekt." } };
+  const jahr = Number(text(daten, "jahr"));
+  if (!Number.isInteger(jahr) || jahr < 1900 || jahr > 2200) return { status: "fehler", meldung: "Bitte ein Jahr wie 2025 angeben." };
+  return ergebnisMitHinweis(
+    await fuehreAus((akteur) => legeSteuerberaterPdfAb(akteur, { jahr, wohnobjektId, eigentuemerId: text(daten, "eigentuemerId") || null })),
+    () => "Abgelegt unter Dokumente am Objekt",
+  );
+}
+
+export async function setzeKilometersatzAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => setzeKilometersatz(akteur, formularDaten(daten))));
 }
 
 export async function setzeRuecklagenplanAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

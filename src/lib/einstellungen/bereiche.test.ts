@@ -12,7 +12,7 @@ import {
 
 describe("Einstellungen: Bereiche", () => {
   it("Admin sieht alle Bereiche, andere Rollen nur Allgemein, Schnittstellen und Erinnerungen", () => {
-    expect(sichtbareBereiche(true).map((b) => b.id)).toEqual(["allgemein", "zugang", "automatik", "schnittstellen", "erinnerungen", "kaufrechner", "audit"]);
+    expect(sichtbareBereiche(true).map((b) => b.id)).toEqual(["allgemein", "zugang", "automatik", "schnittstellen", "erinnerungen", "kaufrechner", "steuer", "audit"]);
     expect(sichtbareBereiche(false).map((b) => b.id)).toEqual(["allgemein", "schnittstellen", "erinnerungen"]);
     expect(darfBereich("zugang", false)).toBe(false);
     expect(darfBereich("automatik", false)).toBe(false);

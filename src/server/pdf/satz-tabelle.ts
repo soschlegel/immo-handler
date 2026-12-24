@@ -22,7 +22,7 @@ export function zeichneTabelle(satz: PdfSatz, t: TabellenDefinition): void {
     ) +
     2 * polster;
 
-  const zeichneZeile = (zellen: string[], hoehe: number, kopf: boolean) => {
+  const zeichneZeile = (zellen: string[], hoehe: number, kopf: boolean, fett = false) => {
     const y = satz.doc.y;
     let x = links;
     zellen.forEach((z, i) => {
@@ -32,7 +32,7 @@ export function zeichneTabelle(satz: PdfSatz, t: TabellenDefinition): void {
         else r.stroke(FARBE.linie);
         satz.doc.restore();
       }
-      satz.schrift(kopf || !!t.spalten[i].fett, groesse);
+      satz.schrift(kopf || fett || !!t.spalten[i].fett, groesse);
       satz.doc.text(z || "", x + polster, y + polster, {
         width: breiten[i] - 2 * polster,
         align: t.spalten[i].ausrichtung ?? "left",
@@ -53,13 +53,17 @@ export function zeichneTabelle(satz: PdfSatz, t: TabellenDefinition): void {
   const ersteHoehe = t.zeilen.length > 0 ? hoeheVon(t.zeilen[0], (i) => !!t.spalten[i].fett) : 0;
   satz.stelleSicher(kopfHoehe + ersteHoehe);
   zeichneKopf();
-  for (const zeile of t.zeilen) {
-    const h = hoeheVon(zeile, (i) => !!t.spalten[i].fett);
-    if (satz.doc.y + h > satz.unten) {
+  const istFett = (n: number) => t.fettZeilen?.includes(n) ?? false;
+  const zeilenHoehe = (n: number) => hoeheVon(t.zeilen[n], (i) => istFett(n) || !!t.spalten[i].fett);
+  const letzte = t.zeilen.length - 1;
+  for (const [n, zeile] of t.zeilen.entries()) {
+    const h = zeilenHoehe(n);
+    const mitSumme = n === letzte - 1 && istFett(letzte) ? h + zeilenHoehe(letzte) : h;
+    if (satz.doc.y + mitSumme > satz.unten) {
       satz.neueSeite();
       zeichneKopf();
     }
-    zeichneZeile(zeile, h, false);
+    zeichneZeile(zeile, h, false, istFett(n));
     satz.markiereInhalt();
   }
   satz.abstand(7);

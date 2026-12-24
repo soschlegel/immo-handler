@@ -53,6 +53,11 @@ export interface TabellenDefinition {
   /** Linien um die Zellen (Standard: ja). Ohne Rahmen eignet sich die Tabelle für Angaben „Bezeichnung: Wert“. */
   rahmen?: boolean;
   groesse?: number;
+  /**
+   * Nummern (ab 0) der Zeilen in fetter Schrift, z. B. Summen (Paket „steuer2“). Ist die letzte Zeile fett, steht sie nie
+   * allein auf einer neuen Seite.
+   */
+  fettZeilen?: readonly number[];
   /** Einzug links in Punkt (z. B. bündig mit dem Text eines Absatzes mit Randmarke). */
   einzug?: number;
 }

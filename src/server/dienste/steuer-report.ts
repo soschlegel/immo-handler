@@ -113,7 +113,7 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
     // Paket „steuer“: Abschreibungsreihen mit Beginn bis Jahresende
     db.abschreibung.findMany({
       where: undBereich({ beginn: { lte: jahresende }, AND: [BESTAND_OBJEKT_ODER_WOHNUNG] }, objektOderWohnungBedingung(sicht)),
-      select: { id: true, bezeichnung: true, bemessungCent: true, satzBp: true, beginn: true, ende: true, wohnungId: true, wohnobjektId: true },
+      select: { id: true, bezeichnung: true, bemessungCent: true, satzBp: true, beginn: true, ende: true, art: true, nutzungsdauerJahre: true, dokument: { select: { id: true, titel: true } }, wohnungId: true, wohnobjektId: true },
       orderBy: [{ beginn: "asc" }, { id: "asc" }],
     }),
     db.abrechnung.findMany({
@@ -162,7 +162,7 @@ async function ladeGesamtReport(jahr: number, sicht: Sicht): Promise<SteuerRepor
         hundertstelQm(w.wohnflaecheQm),
       ),
     })),
-    abschreibungen,
+    abschreibungen: abschreibungen.map(({ dokument, ...r }) => ({ ...r, beleg: dokument })),
     hausgeld: [...angaben.values()],
     fruehereInstandhaltung: frueher.map(({ dokument, ...b }) => ({ ...b, beleg: dokument })),
     objekte,

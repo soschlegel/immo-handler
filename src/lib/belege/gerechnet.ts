@@ -9,7 +9,7 @@
 // 3. Die Zeilen zählen nicht in die Summen der Mappe (die gelten Buchungen); sie tragen den Vermerk „gerechnet, ohne
 //    Beleg“. Beispiel: Reihe 150.000,00 € zu 2 % ab 01.04.2024 → Mappe 2025: „AfA Kauf“ 3.000,00 €.
 
-import { afaImJahr, afaText, type Abschreibungsreihe } from "@/lib/steuer/abschreibung";
+import { afaImJahr, afaText, istBeweglich, type Abschreibungsreihe } from "@/lib/steuer/abschreibung";
 import { verteilungImJahr } from "@/lib/steuer/verteilung";
 import { verteilungText } from "@/lib/steuer/zusatz";
 import { jahrVon } from "./jahr";
@@ -17,7 +17,7 @@ import type { MappenOrt } from "./typen";
 
 export interface GerechneteZeile {
   id: string;
-  art: "afa" | "verteilt";
+  art: "afa" | "afaBeweglich" | "verteilt";
   titel: string;
   ort: MappenOrt;
   cent: number;
@@ -45,7 +45,7 @@ export function gerechneteZeilen(jahr: number, reihen: readonly RohReihe[], vert
   for (const r of reihen) {
     const a = afaImJahr(r, jahr);
     if (!a || a.cent <= 0) continue;
-    zeilen.push({ id: `afa:${r.id}`, art: "afa", titel: `AfA ${r.bezeichnung}`, ort: r.ort, cent: a.cent, vermerk: `${VERMERK_GERECHNET}: ${afaText(r, a)}` });
+    zeilen.push({ id: `afa:${r.id}`, art: istBeweglich(r) ? "afaBeweglich" : "afa", titel: `AfA ${r.bezeichnung}`, ort: r.ort, cent: a.cent, vermerk: `${VERMERK_GERECHNET}: ${afaText(r, a)}` });
   }
   for (const b of verteilte) {
     const zahlJahr = jahrVon(b.datum);

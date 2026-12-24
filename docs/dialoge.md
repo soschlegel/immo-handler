@@ -41,6 +41,8 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Darlehen anlegen, bearbeiten | `finanzen/darlehen-liste.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx`, Liste | 12 | `darlehen-neu`, `darlehen:<id>` | umgestellt |
 | Grundsteuer anlegen, bearbeiten | `finanzen/grundsteuer-liste.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx`, Liste | 5 (`mindestens`) | `grundsteuer-neu`, `grundsteuer:<id>` | umgestellt |
 | Abschreibung anlegen, bearbeiten | `finanzen/abschreibung-liste.tsx` | Einheit, Objekt | 6 | `abschreibung-neu`, `abschreibung:<id>` | umgestellt |
+| Bewegliches Wirtschaftsgut anlegen, bearbeiten (Paket „steuer2“) | `finanzen/wirtschaftsgut-dialog.tsx`, Löschen in `finanzen/wirtschaftsgut-liste.tsx` | Einheit, Objekt | 7 + Vorschläge | `wirtschaftsgut-neu`, `wirtschaftsgut:<id>` | neu |
+| Anfahrt erfassen (Paket „steuer2“) | `finanzen/anfahrt-dialog.tsx` | Einheit (Kopf, jeder Reiter) | 6 + 1 je weitere Einheit (`mindestens`) | `anfahrt-neu` | neu |
 | Miete ändern ab …, Stufe korrigieren | `mietkonto/mietstufen-karte.tsx` | Mietverhältnis | 5 (`mindestens`) | `mietstufe-neu`, `mietstufe:<id>` | umgestellt |
 | Kautionsbewegung erfassen | `kaution/kaution-bereich.tsx` | Mietverhältnis | 6 | `kautionsbewegung-neu` | umgestellt |
 | Kontakt anlegen, bearbeiten | `kontakte/kontakt-liste.tsx` | Objekt, Mietverhältnis | 10 | `kontakt-neu`, `kontakt:<id>` | umgestellt |
@@ -110,6 +112,8 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Gmail: Importzeitraum, trennen | `einstellungen/gmail-abschnitt.tsx` | 0–1 |
 | API-Key anlegen, widerrufen | `einstellungen/api-keys.tsx` | 0–3 |
 | Schonfrist, Richtwert | `app/einstellungen/page.tsx`, `app/einstellungen/kaufrechner/page.tsx` | 1–2 |
+| PDF für den Steuerberater: Umfang und Ausgabe (Paket „steuer2“) | `finanzen/steuerberater-dialog.tsx` | 2 |
+| Kilometersatz je Jahr (Paket „steuer2“) | `app/einstellungen/steuer/page.tsx` | 1 |
 | Zweiten Faktor abschalten (auch im Mieterbereich) | `konto/konto-karten.tsx` | 1 |
 
 ## Mieterbereich

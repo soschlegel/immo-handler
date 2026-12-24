@@ -27,11 +27,20 @@
 //    Weicht sie vom erfassten Jahresbetrag ab (weder voll noch anteilig bei Selbstnutzung gleich), gibt es einen
 //    Hinweis. Beispiel: erfasst 312,40 €, gebucht eine Rate 78,10 € → „78,10 € gebucht, 312,40 € erfasst – fehlen Raten?“.
 
+// 8. Restwert nach Abgang (Paket „steuer2“): Ist ein bewegliches Wirtschaftsgut im Jahr abgegangen und noch nicht voll
+//    abgeschrieben, nennt der Hinweis den Restwert; abgesetzt wird er nicht (§ 7 Abs. 1 Satz 7 EStG lässt Absetzungen für
+//    außergewöhnliche Abnutzung zu – ob das passt, z. B. bei Verkauf oder Entnahme, entscheidet die App nicht).
+//    Beispiel: 2.000,00 € über 10 Jahre ab Oktober 2023, abgegangen 30.06.2026 → Restwert 1.450,00 €.
+// Die Regeln 2, 3 und 5 gelten nur für Gebäude-Reihen; eine Küche ersetzt weder die Gebäude-Abschreibung noch setzt sie
+// die Dreijahresfrist in Gang.
+
 import { jahrVon } from "@/lib/belege/jahr";
 import { formatiereDatum, plusJahre } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { nettoAusBrutto, ueberAnschaffungsnaherGrenze } from "@/lib/kaufrechner/anschaffungsnah";
 import { formatiereBp } from "@/lib/prozent";
+import { istBeweglich } from "./abschreibung";
+import { restwertNachAbgang } from "./bewegliche";
 import type { Zeitraum } from "@/lib/zeitraum";
 import { MELDUNG_RUECKLAGE_UNBEKANNT, type HausgeldAngabe, type RuecklageErgebnis } from "./ruecklage";
 import { letztesJahr, offenNach } from "./verteilung";
@@ -46,7 +55,8 @@ export type PruefArt =
   | "verbilligt"
   | "verteilungsrest"
   | "tilgung"
-  | "grundsteuerAbweichung";
+  | "grundsteuerAbweichung"
+  | "abgangRestwert";
 
 export interface PruefPunkt extends Ort {
   art: PruefArt;
@@ -112,6 +122,7 @@ export const FUNDSTELLE = {
   anschaffungsnah: "§ 6 Abs. 1 Nr. 1a EStG",
   verbilligt: "§ 21 Abs. 2 EStG",
   verteilung: "§ 82b EStDV",
+  abgang: "§ 7 Abs. 1 Satz 7 EStG",
 } as const;
 
 /** Regel 4: Kaltmiete unter 66 % der Vergleichsmiete (exakt ohne Rundung). */
@@ -121,6 +132,7 @@ export function unter66Prozent(m: Mietvergleich): boolean {
 
 export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
   const punkte: PruefPunkt[] = [];
+  const gebaeude = e.abschreibungen.filter((r) => !istBeweglich(r));
   const titelWohnung = new Map(e.wohnungen.map((w) => [w.id, w.titel]));
   const titelObjekt = new Map(e.objekte.map((o) => [o.id, o.name]));
   const titelVon = (o: Ort) => (o.wohnungId ? titelWohnung.get(o.wohnungId) : o.wohnobjektId ? titelObjekt.get(o.wohnobjektId) : undefined) ?? "";
@@ -163,7 +175,7 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
   }
 
   // Regel 2
-  const mitReihe = new Set(e.abschreibungen.map((r) => r.wohnungId ?? r.wohnobjektId));
+  const mitReihe = new Set(gebaeude.map((r) => r.wohnungId ?? r.wohnobjektId));
   for (const w of e.wohnungen) {
     if (!w.vermietetImJahr || w.ohneAbschreibung || mitReihe.has(w.id) || mitReihe.has(w.wohnobjektId)) continue;
     punkte.push({
@@ -179,7 +191,7 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
 
   // Regel 3
   const fruehesteJe = new Map<string, ReportAbschreibung>();
-  for (const r of e.abschreibungen) {
+  for (const r of gebaeude) {
     const k = (r.wohnungId ?? r.wohnobjektId) as string;
     const bisher = fruehesteJe.get(k);
     if (!bisher || r.beginn.getTime() < bisher.beginn.getTime()) fruehesteJe.set(k, r);
@@ -235,7 +247,7 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
   // Regel 5
   const endeImJahr = (o: Ort): string | null => {
     const objekt = o.wohnungId ? objektVon.get(o.wohnungId) : o.wohnobjektId;
-    for (const r of e.abschreibungen) {
+    for (const r of gebaeude) {
       const passt = r.wohnungId ? r.wohnungId === o.wohnungId : r.wohnobjektId === objekt;
       if (passt && r.ende && r.ende.getUTCFullYear() === e.jahr) return `Ende der Abschreibung „${r.bezeichnung}“ am ${formatiereDatum(r.ende)}`;
     }
@@ -283,6 +295,22 @@ export function pruefPunkte(e: PruefEingabe): PruefPunkt[] {
       titel: titelWohnung.get(g.wohnungId) ?? "",
       text: `${euroText(g.gebuchtCent)} gebucht, ${euroText(g.erfasstCent)} erfasst – fehlen Raten? Gezählt werden die Buchungen; bitte die Grundsteuer-Buchungen der Einheit prüfen.`,
       fundstelle: null,
+    });
+  }
+  // Regel 8
+  for (const r of e.abschreibungen) {
+    if (r.ende?.getUTCFullYear() !== e.jahr) continue;
+    const rest = restwertNachAbgang(r);
+    if (!rest) continue;
+    punkte.push({
+      art: "abgangRestwert",
+      wohnungId: r.wohnungId,
+      wohnobjektId: r.wohnobjektId,
+      titel: titelVon(r),
+      text:
+        `„${r.bezeichnung}“ ist am ${formatiereDatum(r.ende)} abgegangen und noch nicht voll abgeschrieben: Restwert ${euroText(rest)}. ` +
+        `Die App setzt ihn nicht ab – ob er abziehbar ist (z. B. weil der Gegenstand unbrauchbar wurde), bitte klären.`,
+      fundstelle: FUNDSTELLE.abgang,
     });
   }
   return punkte;

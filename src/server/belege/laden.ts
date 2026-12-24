@@ -197,7 +197,7 @@ export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<Map
     ladeHinweise(b, jahr),
     db.abschreibung.findMany({
       where: { AND: [ortBedingung, { beginn: { lte: new Date(Date.UTC(jahr, 11, 31)) } }] },
-      select: { id: true, bezeichnung: true, bemessungCent: true, satzBp: true, beginn: true, ende: true, wohnobjekt: ORT_OBJEKT, wohnung: ORT_WOHNUNG },
+      select: { id: true, bezeichnung: true, bemessungCent: true, satzBp: true, beginn: true, ende: true, art: true, nutzungsdauerJahre: true, wohnobjekt: ORT_OBJEKT, wohnung: ORT_WOHNUNG },
       orderBy: [{ beginn: "asc" }, { id: "asc" }],
     }),
     db.buchung.findMany({

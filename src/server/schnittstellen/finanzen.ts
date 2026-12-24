@@ -14,6 +14,7 @@ import { leseFinanzOrt } from "@/server/dienste/finanz-ort";
 import { aendereGrundsteuer, holeGrundsteuer, legeGrundsteuerAn, listeGrundsteuer } from "@/server/dienste/grundsteuer";
 import { aendereAbschreibung, holeAbschreibung, legeAbschreibungAn, listeAbschreibungen } from "@/server/dienste/abschreibungen";
 import { formatiereBp } from "@/lib/prozent";
+import { MAX_NUTZUNGSDAUER } from "@/lib/steuer/bewegliche";
 import type { Art, Filter } from "./arten";
 import { leseSeitenNummerWahl, seiteAusDienst, seiteMitNummer } from "./seiten";
 import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
@@ -114,8 +115,16 @@ const BUCHUNG_AENDERN_FELDER: Felder = {
 
 /** Paket „steuer“: Abschreibungsreihe (die App rechnet den Jahresbetrag; Satz in Basispunkten, 200 = 2 %). */
 export const ABSCHREIBUNG_FELDER: Felder = {
-  bezeichnung: text().describe("z. B. „Kauf 2024“ oder „Dachausbau (nachträgliche Herstellungskosten)“."),
-  bemessungCent: cent().describe("Bemessungsgrundlage in Cent: Gebäudeanteil der Anschaffungs- bzw. Herstellungskosten (ohne Boden)."),
+  art: z
+    .enum(["GEBAEUDE", "BEWEGLICH"], { error: "Bitte GEBAEUDE oder BEWEGLICH angeben." })
+    .nullable()
+    .optional()
+    .describe(
+      "GEBAEUDE (Vorgabe, mit satzBp) oder BEWEGLICH: bewegliches Wirtschaftsgut wie Einbauküche oder Möbel (mit nutzungsdauerJahre; im " +
+        "Steuer-Report eigene Rubrik). Nach dem Anlegen fest.",
+    ),
+  bezeichnung: text().describe("z. B. „Kauf 2024“, „Dachausbau (nachträgliche Herstellungskosten)“ oder „Einbauküche“."),
+  bemessungCent: cent().describe("Bemessungsgrundlage in Cent: bei GEBAEUDE der Gebäudeanteil der Anschaffungs- bzw. Herstellungskosten (ohne Boden), bei BEWEGLICH der Kaufpreis einschließlich Umsatzsteuer."),
   satzBp: z
     .number({ error: "Bitte einen Satz in Basispunkten angeben, z. B. 200 für 2 %." })
     .int()
@@ -123,9 +132,21 @@ export const ABSCHREIBUNG_FELDER: Felder = {
     .max(10_000)
     .nullable()
     .optional()
-    .describe("Satz in Basispunkten: 200 = 2 %, 250 = 2,5 %, 300 = 3 % (§ 7 Abs. 4 EStG)."),
+    .describe("Nur GEBAEUDE: Satz in Basispunkten, 200 = 2 %, 250 = 2,5 %, 300 = 3 % (§ 7 Abs. 4 EStG). Bei BEWEGLICH null."),
+  nutzungsdauerJahre: z
+    .number({ error: "Bitte die Nutzungsdauer in ganzen Jahren angeben." })
+    .int("Bitte die Nutzungsdauer in ganzen Jahren angeben.")
+    .min(1)
+    .max(MAX_NUTZUNGSDAUER)
+    .nullable()
+    .optional()
+    .describe(
+      "Nur BEWEGLICH: betriebsgewöhnliche Nutzungsdauer in Jahren (Einbauküche 10, Möbel 13 laut AfA-Tabelle). Gleiche Jahresbeträge ab dem " +
+        "Monat der Anschaffung, im letzten Jahr der Rest (§ 7 Abs. 1 EStG).",
+    ),
   beginn: datum().describe("Beginn (Monat der Anschaffung bzw. Fertigstellung zählt voll)."),
-  ende: datum().describe("Optional: Ende der Vermietung bzw. Veräußerung (Monat zählt noch)."),
+  ende: datum().describe("Optional: Ende der Vermietung bzw. Veräußerung, bei BEWEGLICH „abgegangen am“ (Monat zählt noch; der Restwert wird nicht abgesetzt)."),
+  dokumentId: text().describe("Optional: Beleg, Dokument desselben Orts (Regel wie bei Buchungen)."),
   notiz: text(),
 };
 const ABSCHREIBUNG_ANLEGEN_FELDER: Felder = { ...ORT_FELDER, ...ABSCHREIBUNG_FELDER };
@@ -143,6 +164,7 @@ const UMBENANNT: Record<string, string> = {
   lohnanteilCent: "lohnanteil",
   bemessungCent: "bemessung",
   satzBp: "satz",
+  nutzungsdauerJahre: "nutzungsdauer",
 };
 const NACH_AUSSEN = nachAussen(Object.fromEntries(Object.entries(UMBENANNT).map(([a, i]) => [i, a])));
 const zuDienst = (daten: Record<string, unknown>) => zuDienstMitCent(daten, UMBENANNT);
@@ -330,7 +352,10 @@ export function abschreibungAus(a: AbschreibungRoh) {
     wohnungId: a.wohnungId,
     bezeichnung: a.bezeichnung,
     bemessungCent: a.bemessungCent,
-    satzBp: a.satzBp,
+    art: a.art,
+    satzBp: a.art === "BEWEGLICH" ? null : a.satzBp,
+    nutzungsdauerJahre: a.nutzungsdauerJahre,
+    dokumentId: a.dokumentId,
     beginn: tag(a.beginn),
     ende: tag(a.ende),
     notiz: a.notiz,
@@ -347,7 +372,8 @@ function abschreibungZuDienst(daten: Record<string, unknown>) {
 export const abschreibungen: Art = {
   name: "abschreibungen",
   einzahl: "abschreibung",
-  bezeichnung: "Abschreibungsreihe",
+  bezeichnung: "Abschreibungsreihe (Gebäude oder bewegliches Wirtschaftsgut)",
+  hinweisSchreiben: "Die App rechnet den Jahresbetrag und gibt ihn nur im Steuer-Report und in der Jahresmappe aus; sie ist keine Steuerberatung. Nutzungsdauer und Aufteilung (Einbauküche samt Geräten ist ein Wirtschaftsgut, BFH IX R 14/15) mit dem Nutzer klären.",
   filter: [
     { name: "wohnobjekt", typ: "id", beschreibung: "Nur Reihen am Wohnobjekt selbst (Id)." },
     { name: "wohnung", typ: "id", beschreibung: "Nur Reihen dieser Einheit (Id)." },

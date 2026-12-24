@@ -15,6 +15,7 @@ import { SEITEN_BESCHREIBUNG } from "../seiten";
 import { uebersichtAus } from "../ausgabe";
 import { QUELLEN_NAMEN, sucheUeberApi } from "../suche";
 import { ausfuehren, LESEN, SCHREIBEN } from "./ergebnis";
+import { registriereAnfahrtWerkzeug } from "./anfahrt-werkzeug";
 import { registriereMietzahlungWerkzeug } from "./mietzahlung-werkzeug";
 import { ANWEISUNGEN_KONTO, registriereKontoabgleichWerkzeuge } from "./kontoabgleich-werkzeuge";
 import { registriereTexterkennungWerkzeug } from "./texterkennung-werkzeug";
@@ -22,7 +23,7 @@ import { registriereUploadWerkzeuge } from "./upload-werkzeuge";
 
 export const ANWEISUNGEN = [
   "Immobilienverwaltung: Hausverwaltungen, Wohnobjekte, Wohnungen, Mietverhältnisse und Kontakte.",
-  "Finanzen: Darlehen, Grundsteuer (je Wohnung und Jahr) und Buchungen (Einnahmen/Ausgaben) am Wohnobjekt oder an einer Wohnung; liste_buchungen liefert eine Seite mit Summen. Ausgaben können das Kennzeichen steuerermaessigung (§ 35a EStG: haushaltsnahe Dienstleistung, Handwerkerleistung) mit lohnanteilCent tragen, unabhängig von steuerrelevant (das gilt der Vermietung), z. B. Handwerkerrechnungen an einer selbst genutzten Einheit. Den Steuer-Report gibt es nur in der Web-Oberfläche.",
+  "Finanzen: Darlehen, Grundsteuer (je Wohnung und Jahr) und Buchungen (Einnahmen/Ausgaben) am Wohnobjekt oder an einer Wohnung; liste_buchungen liefert eine Seite mit Summen. Ausgaben können das Kennzeichen steuerermaessigung (§ 35a EStG: haushaltsnahe Dienstleistung, Handwerkerleistung) mit lohnanteilCent tragen, unabhängig von steuerrelevant (das gilt der Vermietung), z. B. Handwerkerrechnungen an einer selbst genutzten Einheit. Den Steuer-Report und das PDF für den Steuerberater gibt es nur in der Web-Oberfläche. Eine Fahrt zur Einheit trägt erfasse_anfahrt ein (Buchung FAHRTKOSTEN, Betrag aus Strecke und Kilometersatz). Abschreibungsreihen: art GEBAEUDE mit satzBp oder BEWEGLICH (z. B. Einbauküche) mit nutzungsdauerJahre.",
   "Belege nach Jahr (Jahresmappe): get_belegmappe mit dem Jahr als id (z. B. \"2025\") liefert Summen, Lücken (Ausgaben ohne Beleg, Dokumente ohne Belegdatum) und Anzahl je Art; liste_belege mit jahr listet Buchungen, Rechnungen, Abrechnungen, Bescheide/Korrespondenz und Sonstiges seitenweise. Sicht über sicht: steuerlich (Standard; Buchungen und Belege im Jahr der Zahlung, Abrechnungen zusätzlich im Jahr der Nachzahlung) oder angefallen (Belegdatum bzw. Abrechnungsjahr). Bereich über wohnobjekt oder wohnung, Filter steuer (steuerrelevant, 35a). Beträge voll, nicht anteilig. Export als ZIP oder Sammel-PDF nur in der Web-Oberfläche.",
   "Aufgaben (Status, Priorität, Fälligkeit; Statuswechsel über update_aufgabe) und Verträge (Laufzeit, Kündigungsfrist, Jahreskosten; liste_vertraege mit handeln=true zeigt Kündigungstermine der nächsten 90 Tage) am Wohnobjekt oder an einer Wohnung.",
   "Listen sind nie still gekürzt: Jede liste_… liefert eine Seite mit eintraege, gesamt, weiter (offset der nächsten Seite oder null) und hinweis; die Seite wählen offset und anzahl (höchstens 200). liste_buchungen, liste_aufgaben und liste_vertraege verstehen zusätzlich seite und liefern Summen. Lieber mit Filtern eingrenzen (z. B. Ort, kategorie, von/bis, suche) als alles abzurufen. Lange Texte (get_dokument, get_email, get_eingang) kommen abschnittsweise: textAb, textLaenge, Fortsetzung in textNaechsterAb.",
@@ -185,6 +186,7 @@ export function baueMcpServer(akteur: Akteur, basis = ""): McpServer {
     registriereUploadWerkzeuge(server, akteur, basis);
     registriereTexterkennungWerkzeug(server, akteur);
     registriereMietzahlungWerkzeug(server, akteur);
+    registriereAnfahrtWerkzeug(server, akteur);
     registriereKontoabgleichWerkzeuge(server, akteur);
   }
   return server;

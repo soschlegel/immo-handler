@@ -3,7 +3,7 @@ import { BUCHUNGS_KATEGORIEN, kategoriePasstZuArt } from "@/lib/finanzen";
 import { afaImJahr, afaMonate, afaText } from "./abschreibung";
 import { gliedere } from "./gliederung";
 import { ruecklageFuer, type HausgeldAngabe } from "./ruecklage";
-import { RUBRIK_SEITE, rubrikVon, vorzeichenInRubrik } from "./rubriken";
+import { RUBRIK_SEITE, RUBRIKEN, rubrikVon, vorzeichenInRubrik } from "./rubriken";
 import { letztesJahr, offenNach, verteilungImJahr } from "./verteilung";
 import { zusatzZeilen } from "./zusatz";
 
@@ -110,6 +110,6 @@ describe("Rubriken (Anlage V, ohne Zeilennummern)", () => {
     const r = Object.fromEntries(g.rubriken.map((x) => [x.rubrik, x.cent]));
     expect(r).toMatchObject({ MIETEINNAHMEN: 960_000, UMLAGEN: 144_000, AFA: 450_000, LAUFENDE_KOSTEN: 294_000, SCHULDZINSEN: 0 });
     expect(g).toMatchObject({ einnahmenCent: 1_104_000, werbungskostenCent: 744_000, ueberschussCent: 360_000 });
-    expect(g.rubriken).toHaveLength(9);
+    expect(g.rubriken).toHaveLength(RUBRIKEN.length);
   });
 });

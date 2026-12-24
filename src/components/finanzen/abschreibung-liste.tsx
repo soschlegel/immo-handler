@@ -6,10 +6,12 @@ import { aendereAbschreibungAktion, legeAbschreibungAnAktion, loescheAbschreibun
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
+import type { AuswahlOption } from "@/components/ui/auswahl";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
+import { mitEigenemBeleg } from "./felder";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { formatiereBp } from "@/lib/prozent";
 import { afaImJahr, afaText } from "@/lib/steuer/abschreibung";
@@ -24,10 +26,13 @@ export interface AbschreibungZeile {
   ende: Date | null;
   notiz: string | null;
   szenarioId: string | null;
+  /** Paket „steuer2“ */
+  dokumentId: string | null;
+  dokument?: { id: string; titel: string } | null;
 }
 
 /** Formularfelder (Namen wie in steuer-schemata.ts); `satzHinweis` nennt die Vorgabe aus dem Baujahr. */
-export function abschreibungFelder(satzHinweis: string): FeldDefinition[] {
+export function abschreibungFelder(satzHinweis: string, belege: AuswahlOption[]): FeldDefinition[] {
   return [
     { name: "bezeichnung", beschriftung: "Bezeichnung", pflicht: true, platzhalter: "z. B. Kauf 2024", breit: true },
     {
@@ -40,6 +45,7 @@ export function abschreibungFelder(satzHinweis: string): FeldDefinition[] {
     { name: "satz", beschriftung: "Satz in %", typ: "zahl", pflicht: true, hinweis: satzHinweis },
     { name: "beginn", beschriftung: "Beginn", typ: "datum", pflicht: true, hinweis: "Monat der Anschaffung bzw. Fertigstellung (zählt voll)." },
     { name: "ende", beschriftung: "Ende (optional)", typ: "datum", hinweis: "Ende der Vermietung oder Verkauf (Monat zählt noch)." },
+    { name: "dokumentId", beschriftung: "Beleg", typ: "auswahl", optionen: belege, leer: "Kein Beleg", breit: true },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
   ];
 }
@@ -51,6 +57,7 @@ function werte(a: AbschreibungZeile): Record<string, string> {
     satz: formatiereBp(a.satzBp, "ohneNullen").replace("\u00a0%", ""),
     beginn: datumZuEingabe(a.beginn),
     ende: datumZuEingabe(a.ende),
+    dokumentId: a.dokumentId ?? "",
     notiz: a.notiz ?? "",
   };
 }
@@ -60,8 +67,10 @@ export function AbschreibungAnlegen({
   vorgabe,
   knopf = "Abschreibung anlegen",
   ohneAbschreibung = [],
+  belege,
 }: {
   ortWert: string;
+  belege: AuswahlOption[];
   vorgabe: { satzBp: number; satzText: string; beginn: Date | null };
   knopf?: string;
   /** Paket „hinweise“: Einheiten am Ort mit „Bewusst ohne Abschreibung“ (der Vermerk wird beim Anlegen zurückgesetzt) */
@@ -80,13 +89,13 @@ export function AbschreibungAnlegen({
       beschreibung={`Die App rechnet daraus den Jahresbetrag für den Steuer-Report (monatsgenau im ersten und letzten Jahr). Überschlag, keine Steuerberatung.${zuruecksetzen}`}
       rueckmeldung={zuruecksetzen ? "Angelegt – Vermerk „Bewusst ohne Abschreibung“ zurückgesetzt" : undefined}
       aktion={legeAbschreibungAnAktion}
-      felder={abschreibungFelder(vorgabe.satzText)}
+      felder={abschreibungFelder(vorgabe.satzText, belege)}
       werte={{
         bezeichnung: vorgabe.beginn ? `Kauf ${vorgabe.beginn.getUTCFullYear()}` : "Kauf",
         satz: formatiereBp(vorgabe.satzBp, "ohneNullen").replace("\u00a0%", ""),
         beginn: datumZuEingabe(vorgabe.beginn),
       }}
-      versteckt={{ ort: ortWert }}
+      versteckt={{ ort: ortWert, art: "GEBAEUDE" }}
       absenden="Anlegen"
     />
   );
@@ -98,12 +107,14 @@ export function AbschreibungListe({
   schreiben,
   loeschen,
   satzHinweis,
+  belege,
 }: {
   eintraege: AbschreibungZeile[];
   jahr: number;
   schreiben: boolean;
   loeschen: boolean;
   satzHinweis: string;
+  belege: AuswahlOption[];
 }) {
   if (eintraege.length === 0) {
     return <LeererZustand kompakt icon={Building2} titel="Keine Abschreibung erfasst." />;
@@ -155,9 +166,9 @@ export function AbschreibungListe({
                         nurIcon
                         titel="Abschreibung bearbeiten"
                         aktion={aendereAbschreibungAktion}
-                        felder={abschreibungFelder(satzHinweis)}
+                        felder={abschreibungFelder(satzHinweis, mitEigenemBeleg(belege, a.dokument))}
                         werte={werte(a)}
-                        versteckt={{ id: a.id, baseVersion: String(a.version) }}
+                        versteckt={{ id: a.id, baseVersion: String(a.version), art: "GEBAEUDE" }}
                       />
                     )}
                     {loeschen && (

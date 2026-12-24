@@ -3,23 +3,37 @@
 // Unterangabe (ab EDITOR über die Web-Sitzung, nie über Keys). Die Rechnung je Jahr steht in
 // `src/lib/steuer/abschreibung.ts`; gespeichert werden nur die Stammdaten. Sicht wie bei Darlehen und Buchungen.
 
+// Paket „steuer2“: Eine Reihe ist ein Gebäude oder ein bewegliches Wirtschaftsgut (`art`, nach dem Anlegen fest), optional
+// mit Beleg (Dokument desselben Orts, Regel wie bei Buchungen).
+
 import { afaRegel, afaVorgabeBp, AFA_STAND } from "@/lib/kaufrechner/afa";
 import { BESTAND_OBJEKT_ODER_WOHNUNG } from "@/server/access/bestand";
-import { NichtGefundenFehler } from "@/server/access/fehler";
+import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
-import { db } from "@/server/db";
+import { db, type Tx } from "@/server/db";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
-import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, verlangeFinanzOrt, type FinanzOrt } from "./finanz-ort";
+import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, verlangeFinanzOrt, type FinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { setzeOhneAbschreibungZurueck } from "./ohne-abschreibung";
 import { abschreibungSchema } from "./steuer-schemata";
 
 const UNBEKANNT = "Diese Abschreibungsreihe gibt es nicht.";
 
+export const MELDUNG_ART_FEST = "Die Art (Gebäude oder bewegliches Wirtschaftsgut) steht nach dem Anlegen fest. Bitte löschen und neu anlegen.";
+const MELDUNG_BELEG = "Dieser Beleg gehört nicht zu diesem Ort.";
+
+/** Beleg am selben Ort (unbekannte Ids gelten als „gehört nicht dazu“). */
+async function pruefeBeleg(tx: Tx, ort: FinanzOrt, dokumentId: string | null | undefined) {
+  if (!dokumentId) return;
+  const dok = await tx.dokument.findFirst({ where: { id: dokumentId, ...belegBedingung(ort) }, select: { id: true } });
+  if (!dok) throw new EingabeFehler({ dokumentId: MELDUNG_BELEG });
+}
+
 const MIT_ORT = {
+  dokument: { select: { id: true, titel: true } },
   wohnobjekt: { select: { id: true, name: true } },
   wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
 } as const;
@@ -32,6 +46,9 @@ export async function listeAbschreibungen(akteur: Akteur, filter: { ort?: Finanz
   await zaehleFuerBlatt(blatt, () => db.abschreibung.count({ where }));
   return db.abschreibung.findMany({ where, include: MIT_ORT, orderBy: [{ beginn: "asc" }, { erstelltAm: "asc" }, { id: "asc" }], ...blattAbfrage(blatt) });
 }
+
+/** AuditLog: Satz bzw. Nutzungsdauer. */
+const grundlage = (a: { satzBp: number; nutzungsdauerJahre: number | null }) => (a.nutzungsdauerJahre !== null ? { nutzungsdauerJahre: a.nutzungsdauerJahre } : { satzBp: a.satzBp });
 
 export async function holeAbschreibung(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
@@ -49,10 +66,11 @@ export async function legeAbschreibungAn(akteur: Akteur, eingabe: unknown) {
   await verlangeFinanzOrt(akteur, ort, "aendern");
   return db.$transaction(async (tx) => {
     await pruefeFinanzOrt(tx, ort);
+    await pruefeBeleg(tx, ort, daten.dokumentId);
     const a = await tx.abschreibung.create({ data: { ...daten, ...finanzOrtFelder(ort) } });
-    await auditEintrag(tx, akteur, "anlegen", "Abschreibung", a.id, { ...finanzOrtFelder(ort), bemessungCent: a.bemessungCent, satzBp: a.satzBp });
-    // Paket „hinweise“: „Bewusst ohne Abschreibung“ verliert mit der Reihe seine Wirkung und wird zurückgesetzt.
-    await setzeOhneAbschreibungZurueck(tx, akteur, ort);
+    await auditEintrag(tx, akteur, "anlegen", "Abschreibung", a.id, { ...finanzOrtFelder(ort), art: a.art, bemessungCent: a.bemessungCent, ...grundlage(a) });
+    // Paket „hinweise“: „Bewusst ohne Abschreibung“ verliert mit der Gebäude-Reihe seine Wirkung und wird zurückgesetzt.
+    if (a.art === "GEBAEUDE") await setzeOhneAbschreibungZurueck(tx, akteur, ort);
     return a;
   });
 }
@@ -63,12 +81,14 @@ export async function aendereAbschreibung(akteur: Akteur, id: string, baseVersio
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(abschreibungSchema, eingabe);
   return db.$transaction(async (tx) => {
-    const alt = await tx.abschreibung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
+    const alt = await tx.abschreibung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, art: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
+    if (alt.art !== daten.art) throw new EingabeFehler({ art: MELDUNG_ART_FEST }, MELDUNG_ART_FEST);
+    await pruefeBeleg(tx, finanzOrtVon(alt), daten.dokumentId);
     const { count } = await tx.abschreibung.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.abschreibung.findUnique({ where: { id } }), UNBEKANNT);
-    await auditEintrag(tx, akteur, "aendern", "Abschreibung", id, { felder: Object.keys(daten), bemessungCent: daten.bemessungCent, satzBp: daten.satzBp });
+    await auditEintrag(tx, akteur, "aendern", "Abschreibung", id, { felder: Object.keys(daten), bemessungCent: daten.bemessungCent, ...grundlage(daten) });
     return tx.abschreibung.findUniqueOrThrow({ where: { id } });
   });
 }

@@ -8,6 +8,7 @@ import { BuchungsListe, SummenLeiste } from "@/components/finanzen/buchungs-list
 import { DarlehenListe } from "@/components/finanzen/darlehen-liste";
 import { buchungsOptionen, darlehenFelder, grundsteuerFelder, ortOptionen } from "@/components/finanzen/felder";
 import { GrundsteuerListe } from "@/components/finanzen/grundsteuer-liste";
+import { SteuerberaterDialog } from "@/components/finanzen/steuerberater-dialog";
 import { SteuerReportAnsicht } from "@/components/finanzen/steuer-report-ansicht";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Auswahl } from "@/components/ui/auswahl";
@@ -22,6 +23,7 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 import { EingabeFehler } from "@/server/access/fehler";
 import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { leseBuchungFilter, type BuchungFilter } from "@/server/dienste/buchung-filter";
+import { belegBereiche } from "@/server/dienste/belege";
 import { listeBuchungen } from "@/server/dienste/buchungen";
 import { buchungsSperrenFuer, herkunftHinweiseFuer } from "@/server/dienste/buchung-sperre";
 import { listeDarlehen } from "@/server/dienste/darlehen";
@@ -95,12 +97,14 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
 
   // Nur der geöffnete Reiter wird geladen.
   const leer = Promise.resolve(null);
-  const [buchungen, darlehenAlle, grundsteuerAlle, auswahl, report] = await Promise.all([
+  const [buchungen, darlehenAlle, grundsteuerAlle, auswahl, report, bereiche] = await Promise.all([
     reiter === "buchungen" ? listeBuchungen(akteur, filter) : leer,
     reiter === "darlehen" ? listeDarlehen(akteur) : Promise.resolve([]),
     reiter === "grundsteuer" ? listeGrundsteuer(akteur) : leer,
     reiter !== "report" ? finanzAuswahl(akteur, undefined, { auchKandidaten: kandidaten }) : leer,
     reiter === "report" ? ladeSteuerReport(akteur, reportJahr, eigId || undefined) : leer,
+    // Paket „steuer2“: Objekte für das PDF für den Steuerberater
+    reiter === "report" ? belegBereiche(akteur) : leer,
   ]);
   // Paket „sperre“: gebündelt je Seite, nur wenn geändert oder gelöscht werden darf
   const buchungIds = (buchungen?.eintraege ?? []).map((b) => b.id);
@@ -211,10 +215,19 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
             Anzeigen
           </button>
         </form>
+        <div className="flex flex-wrap items-center gap-2">
+        <SteuerberaterDialog
+          key={`${reportJahr}:${eigId}`}
+          jahr={reportJahr}
+          eigentuemer={eigFilter ? { id: eigFilter.eigentuemer.id, name: eigFilter.eigentuemer.name } : null}
+          objekte={(bereiche ?? []).map((o) => ({ wert: o.id, text: o.name }))}
+          ablegen={schreiben}
+        />
         <a href={`/api/finanzen/steuer-report?jahr=${reportJahr}${eigId ? `&eigentuemer=${encodeURIComponent(eigId)}` : ""}`} className={buttonKlassen("primaer", "normal")} download>
           <Download aria-hidden />
           CSV herunterladen
         </a>
+        </div>
       </div>
       <SteuerReportAnsicht report={report} schreiben={schreiben} />
     </div>

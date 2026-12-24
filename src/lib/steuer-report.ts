@@ -38,6 +38,9 @@
 //    Einheit bzw. ein Objekt erscheint auch, wenn es nur zusätzliche Zeilen hat.
 // 9. Paket „steuer“ – Gliederung (`src/lib/steuer/gliederung.ts`) je Bereich und gesamt, „Bitte prüfen“
 //    (`src/lib/steuer/pruefen.ts`) für den ganzen Report.
+// 10. Paket „steuer2“ – `ansatz`: je steuerrelevanter Buchung des Jahres der Weg vom vollen Betrag über den Teil einer
+//    Verteilung (Regel 7) zum gezählten Betrag (Regeln 4 und 6), auch für Buchungen, die ganz entfallen. Daraus rechnet
+//    die Überleitung von der Jahresmappe zum Report (`src/lib/steuer/ueberleitung.ts`).
 
 import { jahrVon } from "./belege/jahr";
 import { BUCHUNGS_KATEGORIEN, type BuchungsArt, type BuchungsKategorie } from "./finanzen";
@@ -194,6 +197,21 @@ export interface SelbstnutzungsBereich {
   summen: { steuerermaessigung: Steuerermaessigung; betragCent: number; lohnanteilCent: number }[];
 }
 
+/** Regel 10: eine steuerrelevante Buchung auf dem Weg vom vollen zum gezählten Betrag (Cent, ohne Vorzeichen). */
+export interface AnsatzZeile {
+  id: string;
+  wohnungId: string | null;
+  wohnobjektId: string | null;
+  art: BuchungsArt;
+  kategorie: BuchungsKategorie;
+  /** laut Buchung */
+  vollCent: number;
+  /** nach der Verteilung (ohne Verteilung gleich `vollCent`) */
+  teilCent: number;
+  /** nach der Kürzung bei Selbstnutzung */
+  gezaehltCent: number;
+}
+
 export interface SteuerReport {
   jahr: number;
   wohnungen: Bereich[];
@@ -206,6 +224,8 @@ export interface SteuerReport {
   selbstgenutzt: SelbstnutzungsBereich[];
   /** Regel 9: „Bitte prüfen“ */
   pruefen: PruefPunkt[];
+  /** Regel 10 */
+  ansatz: AnsatzZeile[];
   /** gesetzt, wenn der Report für einen Eigentümer gerechnet ist (src/lib/steuer-report-eigentum.ts) */
   eigentuemer?: { id: string; name: string };
 }
@@ -348,11 +368,13 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
     }
     return ort.wohnobjektId && objektGanzSelbst.has(ort.wohnobjektId) ? { cent: 0, text: "alle Einheiten selbst genutzt" } : { cent: voll, text: null };
   };
+  const ansatz: AnsatzZeile[] = [];
   const gezaehlt = relevant
     .map((b) => {
       const verteilung = b.art === "AUSGABE" ? verteilungVon(b, e.jahr) : undefined;
       const basis = verteilung ? verteilung.cent : b.betragCent;
       const a = b.art === "AUSGABE" ? anteilig(basis, b) : { cent: basis, text: null };
+      ansatz.push({ id: b.id, wohnungId: b.wohnungId, wohnobjektId: b.wohnobjektId, art: b.art, kategorie: b.kategorie, vollCent: b.betragCent, teilCent: basis, gezaehltCent: a.cent });
       const teile = [verteilung && verteilungText(b.betragCent, verteilung, e.jahr), a.text].filter(Boolean);
       return {
         ...b,
@@ -522,5 +544,6 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
       .sort((a, b) => a.datum.getTime() - b.datum.getTime() || a.id.localeCompare(b.id)),
     selbstgenutzt,
     pruefen,
+    ansatz,
   };
 }

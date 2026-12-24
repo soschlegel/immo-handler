@@ -21,6 +21,9 @@
 //    Beispiel Restwert: 1.000,00 € zu 50 %, Beginn 01.01.2024 → 2024: 500,00 €, 2025: 500,00 €, 2026: 0 €.
 // 4. Selbstnutzung im Jahr: Die Beträge der Vorjahre zählen für den Restwert voll (die Abnutzung läuft weiter);
 //    abziehbar ist der Betrag nur anteilig wie die übrigen Kosten (`anteiligCent`, im Steuer-Report an einer Stelle).
+// 5. Paket „steuer2“ – bewegliche Wirtschaftsgüter (`art: "BEWEGLICH"`): statt des Satzes gilt die Nutzungsdauer in
+//    Jahren, im letzten Jahr der Rest. Regeln, Beispiele und Rechtsstand: `bewegliche.ts`. Regeln 2 (Monate) und 4
+//    (Selbstnutzung) gelten gleich.
 
 import { anteil } from "@/lib/kaufrechner/rechnen";
 import { formatiereBp } from "@/lib/prozent";
@@ -33,7 +36,14 @@ export interface Abschreibungsreihe {
   satzBp: number;
   beginn: Date;
   ende: Date | null;
+  /** fehlt = Gebäude (Regel 1); BEWEGLICH: Regel 5 mit `nutzungsdauerJahre` */
+  art?: ReihenArt;
+  nutzungsdauerJahre?: number | null;
 }
+
+export type ReihenArt = "GEBAEUDE" | "BEWEGLICH";
+
+export const istBeweglich = (r: { art?: ReihenArt }): boolean => r.art === "BEWEGLICH";
 
 export interface AfaJahr {
   /** abziehbarer Betrag im Jahr vor einer Selbstnutzung (Regel 3) */
@@ -45,6 +55,8 @@ export interface AfaJahr {
   restwertCent: number;
   /** durch den Restwert begrenzt (letzter Betrag) */
   begrenzt: boolean;
+  /** Regel 5: letztes Jahr der Nutzungsdauer (Betrag = Rest) */
+  letztes?: boolean;
 }
 
 /** Regel 2: Monate der Reihe im Kalenderjahr (0 bis 12). */
@@ -62,8 +74,27 @@ function betragOhneGrenze(r: Abschreibungsreihe, monate: number): number {
   return anteil(r.bemessungCent, r.satzBp * monate, 120_000);
 }
 
+/** Regel 5: Betrag einer beweglichen Reihe; mit dem letzten Monat der Nutzungsdauer der ganze Rest. */
+function beweglichImJahr(r: Abschreibungsreihe, jahr: number): AfaJahr | null {
+  if (!r.nutzungsdauerJahre || r.nutzungsdauerJahre <= 0) throw new Error("Bewegliches Wirtschaftsgut ohne Nutzungsdauer.");
+  const gesamt = r.nutzungsdauerJahre * 12;
+  let verbraucht = 0;
+  let vorjahre = 0;
+  for (let j = r.beginn.getUTCFullYear(); j <= jahr && verbraucht < gesamt; j++) {
+    const monate = Math.min(afaMonate(r, j), gesamt - verbraucht);
+    const rest = r.bemessungCent - vorjahre;
+    verbraucht += monate;
+    const letztes = verbraucht === gesamt;
+    const cent = letztes ? rest : Math.min(anteil(r.bemessungCent, monate, gesamt), rest);
+    if (j === jahr) return monate === 0 || rest <= 0 ? null : { cent, monate, vorjahreCent: vorjahre, restwertCent: rest, begrenzt: false, letztes };
+    vorjahre += cent;
+  }
+  return null;
+}
+
 /** Regeln 1–3: Betrag der Reihe im Jahr; null vor dem Beginn, nach dem Ende oder wenn nichts mehr abzuschreiben ist. */
 export function afaImJahr(r: Abschreibungsreihe, jahr: number): AfaJahr | null {
+  if (istBeweglich(r)) return r.bemessungCent > 0 ? beweglichImJahr(r, jahr) : null;
   if (r.bemessungCent <= 0 || r.satzBp <= 0) return null;
   let vorjahre = 0;
   for (let j = r.beginn.getUTCFullYear(); j < jahr; j++) {
@@ -77,8 +108,18 @@ export function afaImJahr(r: Abschreibungsreihe, jahr: number): AfaJahr | null {
   return { cent: Math.min(voll, rest), monate, vorjahreCent: vorjahre, restwertCent: rest, begrenzt: voll > rest };
 }
 
+export const jahreText = (n: number) => `${n} ${n === 1 ? "Jahr" : "Jahre"}`;
+
+/** Grundlage einer Reihe für Listen und PDF: „2 %“ bzw. „10 Jahre“. */
+export const satzText = (r: Pick<Abschreibungsreihe, "art" | "satzBp" | "nutzungsdauerJahre">) =>
+  istBeweglich(r) ? jahreText(r.nutzungsdauerJahre ?? 0) : formatiereBp(r.satzBp, "ohneNullen");
+
 /** „So gerechnet“-Text zu einem Jahresbetrag. */
 export function afaText(r: Abschreibungsreihe, a: AfaJahr): string {
+  if (istBeweglich(r)) {
+    const teil = a.monate === 12 ? "" : ` × ${a.monate}/12 Monate`;
+    return `${euroText(r.bemessungCent)} / ${jahreText(r.nutzungsdauerJahre ?? 0)}${teil} = ${euroText(a.cent)}${a.letztes ? " (letztes Jahr: der Rest)" : ""}`;
+  }
   const grund = `${euroText(r.bemessungCent)} × ${formatiereBp(r.satzBp, "ohneNullen")}`;
   const monate = a.monate === 12 ? "" : ` × ${a.monate}/12 Monate`;
   const grenze = a.begrenzt ? ` – begrenzt auf den Restwert ${euroText(a.restwertCent)}` : "";

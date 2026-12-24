@@ -109,8 +109,13 @@ async function pruefeHausverwaltung(tx: Tx, akteur: Akteur, hausverwaltungId: st
 
 /** Formularfelder → Prisma-Felder (angebotspreis in Cent → angebotspreisCent); nicht übergebene bleiben weg. */
 function objektDaten(daten: WohnobjektDaten) {
-  const { angebotspreis, ...rest } = vergleichsmieteZuPrisma(daten);
-  return angebotspreis === undefined ? rest : { ...rest, angebotspreisCent: angebotspreis };
+  const { angebotspreis, entfernung, ...rest } = vergleichsmieteZuPrisma(daten);
+  return {
+    ...rest,
+    ...(angebotspreis === undefined ? {} : { angebotspreisCent: angebotspreis }),
+    // Paket „steuer2“
+    ...(entfernung === undefined ? {} : { entfernungZehntelKm: entfernung }),
+  };
 }
 
 const MELDUNG_STATUS_BESTAND =

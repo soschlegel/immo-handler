@@ -313,6 +313,8 @@ model Wohnobjekt {
   mietpreisbremse           Boolean   @default(false)
   /// abgesenkte Kappungsgrenze 15 % (§ 558 Abs. 3 Satz 2 BGB)
   kappungsgrenze15          Boolean   @default(false)
+  /// Einfache Entfernung zum Objekt in Zehntel-Kilometern (Paket „steuer2“, Vorgabe für „Anfahrt erfassen“; CHECK > 0)
+  entfernungZehntelKm       Int?
   version          Int      @default(1)
   erstelltAm       DateTime @default(now())
   geaendertAm      DateTime @updatedAt
@@ -962,6 +964,8 @@ model Dokument {
   mahnschreiben         Mahnschreiben[]
   /// Paket „vertrag“: als unterschriebenes Exemplar, Nachtrag oder Anlage eines Mietvertrags verknüpft
   vertragsunterschrift  Vertragsunterschrift?
+  /// Paket „steuer2“: Beleg zu Abschreibungsreihen
+  abschreibungen        Abschreibung[]
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -2057,15 +2061,40 @@ model Abschreibung {
   notiz         String?
   /// Herkunft: Szenario des Kaufrechners, aus dessen Übernahme die Reihe stammt (ohne FK)
   szenarioId    String?
+  /// Paket „steuer2“: Gebäude (Satz in %) oder bewegliches Wirtschaftsgut (Nutzungsdauer in Jahren); nach dem Anlegen fest
+  art           AbschreibungArt @default(GEBAEUDE)
+  /// nur BEWEGLICH (CHECK): 1 bis 50 Jahre; `satzBp` steht dann nur gerundet zur Auskunft, gerechnet wird hiermit
+  nutzungsdauerJahre Int?
+  /// Beleg (z. B. Rechnung der Küche), Dokument desselben Orts
+  dokumentId    String?
   version       Int       @default(1)
   erstelltAm    DateTime  @default(now())
   geaendertAm   DateTime  @updatedAt
 
   wohnobjekt Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
   wohnung    Wohnung?    @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  dokument   Dokument?   @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
 
   @@index([wohnobjektId])
   @@index([wohnungId])
+  @@index([dokumentId])
+}
+
+/// Art einer Abschreibungsreihe (Paket „steuer2“)
+enum AbschreibungArt {
+  GEBAEUDE
+  BEWEGLICH
+}
+
+/// Eigener Kilometersatz je Jahr für „Anfahrt erfassen“ (Paket „steuer2“); ohne Zeile gilt der mitgelieferte Satz
+/// (`src/lib/fahrten/kilometersatz.ts`). Cent je gefahrenem Kilometer (CHECK 1 bis 500).
+model KilometersatzAnpassung {
+  id          String   @id @default(cuid())
+  jahr        Int      @unique
+  centJeKm    Int
+  version     Int      @default(1)
+  erstelltAm  DateTime @default(now())
+  geaendertAm DateTime @updatedAt
 }
 
 /// Geplante Zuführung zur Erhaltungsrücklage laut Wirtschaftsplan je Einheit und Jahr (Paket „steuer“): vorläufiger

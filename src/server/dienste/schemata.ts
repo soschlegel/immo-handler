@@ -6,6 +6,7 @@ import { BUNDESLAND_KUERZEL } from "@/lib/kaufrechner/grunderwerbsteuer";
 import { OBJEKT_STATUS } from "@/lib/objekt-status";
 import { z } from "zod";
 import { leseDatum } from "@/lib/datum";
+import { leseKilometer } from "@/lib/fahrten/anfahrt";
 import { leseEuro } from "@/lib/geld";
 import { EINHEIT_ARTEN } from "@/lib/nutzung";
 import { endeVorBeginn } from "@/lib/zeitraum";
@@ -173,7 +174,24 @@ export const wohnobjektSchema = z.object({
   /** Paket „kauf2“: Mietpreisbremse gilt hier, abgesenkte Kappungsgrenze 15 %; fehlt = bleibt */
   mietpreisbremse: jaNeinOpt(),
   kappungsgrenze15: jaNeinOpt(),
+  /** Paket „steuer2“: einfache Entfernung in km („23“, „23,4“) → Zehntel-Kilometer; fehlt = bleibt, leer = keine */
+  entfernung: entfernungOpt().optional(),
 });
+
+export const MELDUNG_ENTFERNUNG = "Bitte eine Entfernung in Kilometern wie 23 oder 23,4 angeben (größer 0, höchstens 2.000).";
+
+/** Einfache Entfernung in Kilometern → Zehntel-Kilometer; leer = null. */
+export function entfernungOpt() {
+  return optText(20).transform((s, ctx) => {
+    if (s === null) return null;
+    const z10 = leseKilometer(s);
+    if (z10 === null) {
+      ctx.addIssue({ code: "custom", message: MELDUNG_ENTFERNUNG });
+      return z.NEVER;
+    }
+    return z10;
+  });
+}
 
 /**
  * Felder des Kaufrechners am Wohnobjekt (Paket „kaufrechner“). Fehlt eine Angabe (`undefined`), bleibt der
