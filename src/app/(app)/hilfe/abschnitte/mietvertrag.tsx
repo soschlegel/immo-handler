@@ -50,7 +50,7 @@ export const Mietvertrag: HilfeAbschnitt = {
       <p id="mietvertrag-unterschrieben">
         <strong>Unterschriebenes Exemplar</strong> (ab Bearbeiter): Am erzeugten Vertrag – auf seiner Seite und in der
         Liste am Mietverhältnis – hängt <strong>Unterschriebenes Exemplar anhängen</strong> den Scan an: Datei hochladen,
-        am Handy fotografieren (je Dokument eine Datei; mehrere Seiten am besten als ein PDF aus einer Scan-App) oder ein
+        am Handy fotografieren (mehrere Seiten nacheinander mit <strong>Seite hinzufügen</strong>; daraus wird ein PDF) oder ein
         schon abgelegtes Dokument des Mietverhältnisses bzw. der Einheit wählen (Kategorie Mietvertrag zuerst). Dazu
         gehören das Datum der Unterschrift (nicht in der Zukunft), wer unterschrieben hat (Vermieter, Mieter – beide
         sind vorbelegt) und optional eine Notiz wie „Original liegt im Ordner“. Mit beiden Seiten heißt der Vertrag

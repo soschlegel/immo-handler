@@ -97,6 +97,7 @@ export function schreibeInhalt(s, { version, stand }) {
     );
     s.punkte([
       "Eingang: Dateien, die man vom Handy an die App teilt oder die ein Assistent hochlädt, landen in einem persönlichen Eingang und werden von dort zugeordnet.",
+      "Mehrere Fotos eines Schreibens werden beim Hochladen ein PDF: Seiten am Handy nacheinander aufnehmen, Reihenfolge ändern, fertig.",
       "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Abrechnungen, Buchungen, Aufgaben und Verträge.",
       "Einzelne Dokumente lassen sich für den Mieter freigeben.",
     ]);

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { brauchtAnmeldung, erzeugeNonce, istHttps, istSeite, seitenRichtlinie, sicherheitsKopfzeilen } from "@/lib/kopfzeilen";
 
-// Läuft für alle Anfragen außer den fertigen Build-Dateien unter /_next/static und /_next/image:
+// Läuft für alle Anfragen außer den fertigen Build-Dateien unter /_next/static und /_next/image und dem Teilen-Ziel:
 //
 // 1. Schnelle Vorprüfung der Anmeldung: Seiten ohne Sitzungs-Cookie gehen direkt zur Anmeldung. Die eigentliche
 //    Prüfung (Sitzung in der Datenbank, Rolle) passiert im Layout bzw. in den Diensten; API-Routen antworten selbst.
@@ -36,5 +36,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static/|_next/image).*)"],
+  // Ohne das Teilen-Ziel: Next.js reicht Anfragen, die durch den Proxy gehen, nur bis `proxyClientMaxBodySize` (26 MB)
+  // weiter und schneidet den Rest ab; dort sind zusammen 60 MB erlaubt. Die Route prüft Herkunft, Sitzung und Größe
+  // selbst und setzt die Sicherheits-Kopfzeilen selbst (src/app/api/teilen/route.ts).
+  matcher: ["/((?!_next/static/|_next/image|api/teilen$).*)"],
 };

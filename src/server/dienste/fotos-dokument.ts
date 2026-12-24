@@ -8,7 +8,7 @@
 
 import { formatiereDatum, heute } from "@/lib/datum";
 import { kuerze, MAX_TITEL } from "@/lib/eingang";
-import { MAX_FOTOS, pdfDateiname } from "@/lib/fotos-dokument";
+import { MAX_FOTOS, MAX_FOTOS_EINGANG, pdfDateiname } from "@/lib/fotos-dokument";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -68,7 +68,7 @@ export async function fuegeEingangZusammen(akteur: Akteur, ids: readonly string[
       return new Uint8Array(await leseAbgelegteDatei(e.sha256));
     },
   }));
-  const inhalt = await plaetze.fotos.mit(() => fotosZuPdf(quellen, { feld: "ids" }));
+  const inhalt = await plaetze.fotos.mit(() => fotosZuPdf(quellen, { feld: "ids", maxEingabe: MAX_FOTOS_EINGANG }));
 
   const titel = kuerze(eingabe.titel, MAX_TITEL) ?? eintraege.find((e) => e.titel)?.titel ?? null;
   const text = eintraege.find((e) => e.text)?.text ?? null;

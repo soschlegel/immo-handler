@@ -7,6 +7,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { MAX_DATEIEN_JE_TEILEN } from "@/lib/eingang";
+import { MAX_FOTOS } from "@/lib/fotos-dokument";
 
 /**
  * „Dateien in den Eingang legen“: gewöhnliches Formular an dasselbe Ziel wie das Teilen-Menü (/api/teilen), damit
@@ -40,7 +41,7 @@ export function HochladenDialog() {
             id={id}
             beschriftung="Dateien"
             pflicht
-            hinweis={`PDF, JPEG, PNG, WebP, TIFF oder Text, je höchstens 25 MB, bis zu ${MAX_DATEIEN_JE_TEILEN} auf einmal`}
+            hinweis={`PDF, JPEG, PNG, WebP, TIFF oder Text, je höchstens 25 MB, bis zu ${MAX_DATEIEN_JE_TEILEN} auf einmal (als ein PDF bis zu ${MAX_FOTOS} Fotos)`}
           >
             <DateiOderFotos name="dateien" required wahlFeld="zusammen" />
           </Formularfeld>

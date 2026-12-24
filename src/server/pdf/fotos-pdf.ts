@@ -43,14 +43,15 @@ export const MAX_MS = 90_000;
 export const MELDUNG_OHNE_SHARP = "Auf diesem Server lassen sich Fotos nicht zu einem PDF zusammenfügen. Bitte ein fertiges PDF hochladen.";
 export const MELDUNG_DAUER = "Das Zusammenfügen hat zu lange gedauert. Bitte weniger oder kleinere Fotos wählen.";
 
-export async function fotosZuPdf(quellen: readonly DateiQuelle[], o: { feld?: string; maxMs?: number; jetzt?: () => number } = {}): Promise<Uint8Array> {
+export async function fotosZuPdf(quellen: readonly DateiQuelle[], o: { feld?: string; maxEingabe?: number; maxMs?: number; jetzt?: () => number } = {}): Promise<Uint8Array> {
   const feld = o.feld ?? "datei";
   const jetzt = o.jetzt ?? Date.now;
   const fehler = (meldung: string) => new EingabeFehler({ [feld]: meldung }, meldung);
   if (quellen.length === 0) throw fehler("Bitte mindestens ein Foto auswählen.");
   if (quellen.length > MAX_FOTOS) throw fehler(MELDUNG_ZU_VIELE);
   const summe = quellen.reduce((s, q) => s + q.groesse, 0);
-  if (summe > MAX_FOTOS_EINGABE) throw fehler(meldungFotosZuGross(summe));
+  const maxEingabe = o.maxEingabe ?? MAX_FOTOS_EINGABE;
+  if (summe > maxEingabe) throw fehler(meldungFotosZuGross(summe, maxEingabe));
   if (!(await ladeSharp())) throw fehler(MELDUNG_OHNE_SHARP);
 
   const ende = jetzt() + (o.maxMs ?? MAX_MS);

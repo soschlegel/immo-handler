@@ -20,6 +20,11 @@
 export const MAX_FOTOS = 30;
 /** Grenze eines Dokuments und aller Fotos eines Dokuments zusammen (wie `MAX_GROESSE` in src/server/speicher.ts). */
 export const MAX_FOTOS_EINGABE = 25 * 1024 * 1024;
+/**
+ * Fotos, die schon im Eingang liegen, gehen nicht durch eine Anfrage: Dort dürfen die Originale zusammen 100 MB groß
+ * sein (zehn geteilte Handyfotos sind rund 40 MB). Das fertige PDF bleibt überall unter 25 MB.
+ */
+export const MAX_FOTOS_EINGANG = 100 * 1024 * 1024;
 export const FOTO_KANTE = 2200;
 export const FOTO_QUALITAET = 78;
 
@@ -79,9 +84,9 @@ export const MELDUNG_GEMISCHT =
 export const MELDUNG_ZU_VIELE = `Höchstens ${MAX_FOTOS} Fotos je Dokument. Bitte auf mehrere Dokumente aufteilen.`;
 export const MELDUNG_DATEI_ZU_GROSS = "Die Datei ist größer als 25 MB.";
 
-export function meldungFotosZuGross(bytes: number): string {
+export function meldungFotosZuGross(bytes: number, max = MAX_FOTOS_EINGABE): string {
   const mb = (bytes / 1024 / 1024).toLocaleString("de-DE", { maximumFractionDigits: 1 });
-  return `Die Fotos sind zusammen ${mb} MB groß (höchstens 25 MB). Bitte auf mehrere Dokumente aufteilen oder verkleinern.`;
+  return `Die Fotos sind zusammen ${mb} MB groß (höchstens ${max / 1024 / 1024} MB). Bitte auf mehrere Dokumente aufteilen oder verkleinern.`;
 }
 
 export type AuswahlArt = { art: "leer" } | { art: "einzeln" } | { art: "fotos"; seiten: number } | { art: "fehler"; meldung: string };

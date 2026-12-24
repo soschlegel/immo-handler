@@ -3,7 +3,7 @@
 import { PDFDict, PDFDocument, PDFName, PDFRawStream } from "@cantoo/pdf-lib";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { A4, FOTO_KANTE, MAX_FOTOS } from "@/lib/fotos-dokument";
+import { A4, FOTO_KANTE, MAX_FOTOS, MAX_FOTOS_EINGANG } from "@/lib/fotos-dokument";
 import { brauchtTexterkennung } from "@/lib/texterkennung";
 import { EingabeFehler } from "@/server/access/fehler";
 import { leseTextMitSeiten } from "@/server/jobs/arten/dokumente";
@@ -120,6 +120,9 @@ describe("Fotos zu einem PDF", () => {
     expect(await mit(quelle("b.png", new Uint8Array(0)))).toMatch(/leer/);
     expect(await meldung(fotosZuPdf(Array.from({ length: MAX_FOTOS + 1 }, () => gut)))).toMatch(/Höchstens 30 Fotos/);
     expect(await meldung(fotosZuPdf([gut, { ...gut, groesse: 26 * 1024 * 1024 }]))).toMatch(/höchstens 25 MB/);
+    const schwer = { ...gut, groesse: 30 * 1024 * 1024 };
+    expect((await fotosZuPdf([gut, schwer], { maxEingabe: MAX_FOTOS_EINGANG })).length).toBeGreaterThan(0);
+    expect(await meldung(fotosZuPdf([schwer, schwer, schwer, schwer], { maxEingabe: MAX_FOTOS_EINGANG }))).toMatch(/höchstens 100 MB/);
     let t = 0;
     expect(await meldung(fotosZuPdf([gut, gut], { maxMs: 10, jetzt: () => (t += 8) }))).toBe(MELDUNG_DAUER);
   });

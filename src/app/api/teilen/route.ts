@@ -10,6 +10,7 @@
 //   50 offene Einträge (Dienst `eingang`).
 
 import { MAX_TEILEN_BYTES, type TeilenStatus } from "@/lib/eingang";
+import { istHttps, sicherheitsKopfzeilen } from "@/lib/kopfzeilen";
 import { ladeSitzungsStand } from "@/server/access/akteur";
 import { EingabeFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
 import { istMieter, type Akteur } from "@/server/access/regeln";
@@ -55,7 +56,14 @@ async function alsEinPdf(akteur: Akteur, dateien: HochgeladeneDatei[], titel: st
   return eine ? [eine] : [];
 }
 
+/** Die Anfrage geht nicht durch src/proxy.ts (dessen Größengrenze), also hier dieselben Sicherheits-Kopfzeilen. */
 export async function POST(request: Request): Promise<Response> {
+  const antwort = await nimmAn(request);
+  for (const [name, wert] of Object.entries(sicherheitsKopfzeilen({ https: istHttps(process.env.AUTH_URL) }))) antwort.headers.set(name, wert);
+  return antwort;
+}
+
+async function nimmAn(request: Request): Promise<Response> {
   const herkunft = pruefeTeilenHerkunft({
     secFetchSite: request.headers.get("sec-fetch-site"),
     origin: request.headers.get("origin"),
