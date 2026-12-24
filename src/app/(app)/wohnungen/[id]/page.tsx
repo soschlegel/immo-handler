@@ -2,6 +2,7 @@ import { FolderArchive } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { SchaedenAmOrt } from "@/components/schaeden/schaeden-am-ort";
 import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
 import { ExposeReiter } from "@/components/expose/expose-reiter";
 import { AnfahrtDialog } from "@/components/finanzen/anfahrt-dialog";
@@ -61,6 +62,7 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
           </div>
           <div className="spalten-liste">
           <VertraegeAmOrt akteur={akteur} ort={ort} rechte={rechte} />
+          <SchaedenAmOrt akteur={akteur} ort={ort} rechte={rechte} ueberschrift="Schäden" />
           <Abschnitt id="aufgaben">
             <AufgabenAmOrt akteur={akteur} ort={ort} rechte={rechte} ueberschrift="Aufgaben" />
           </Abschnitt>

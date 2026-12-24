@@ -3,6 +3,7 @@ import Link from "next/link";
 import { InstallHinweis } from "@/components/pwa/install-hinweis";
 import { MeineAbrechnungen, MeineDokumente, MeineKontakte } from "@/components/mieter/mieter-listen";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
+import { buttonKlassen } from "@/components/ui/button";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -22,6 +23,8 @@ import {
   holeMeineVermieter,
   listeMeineKontakte,
 } from "@/server/dienste/mieterportal";
+import { MeineSchaeden } from "@/components/schaeden/meine-schaeden";
+import { darfSchadenMelden, listeMeineSchaeden } from "@/server/dienste/mieterportal-schaeden";
 import { listeMeineUebergaben } from "@/server/dienste/mieterportal-uebergaben";
 import { holeMeinMietkonto } from "@/server/dienste/mieterportal-mietkonto";
 import { MeinMietkonto } from "@/components/mietkonto/mein-mietkonto";
@@ -31,6 +34,7 @@ export const metadata: Metadata = { title: "Mietverhältnis" };
 const REITER = [
   // Ein Reiter je Zeile (AGENTS.md, Projektregeln).
   "uebersicht",
+  "schaeden",
   "mietkonto",
   "dokumente",
   "abrechnungen",
@@ -43,12 +47,14 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
   const { reiter } = await searchParams;
   const akteur = await mieterFuerSeite();
   const mv = await oder404(holeMeinMietverhaeltnis(akteur, id));
-  const [dokumente, abrechnungen, kontakte, uebergaben, vermieter] = await Promise.all([
+  const [dokumente, abrechnungen, kontakte, uebergaben, vermieter, schaeden, darfMelden] = await Promise.all([
     listeMeineDokumente(akteur, mv.id),
     listeMeineAbrechnungen(akteur, mv.id),
     listeMeineKontakte(akteur, mv.id),
     listeMeineUebergaben(akteur, mv.id),
     holeMeineVermieter(akteur, mv.id),
+    listeMeineSchaeden(akteur, mv.id),
+    darfSchadenMelden(akteur, mv.id),
   ]);
   // Paket „mietkonto“: nur mit Freigabe der Verwaltung
   const mietkonto = mv.mietkontoFuerMieter ? await holeMeinMietkonto(akteur, mv.id) : null;
@@ -67,6 +73,13 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
           </span>
         }
         beschreibung={`${o.strasse}, ${o.plz} ${o.ort}`}
+        aktionen={
+          darfMelden && (
+            <Link href={`/mein/${mv.id}/schaeden/neu`} className={buttonKlassen("sekundaer")}>
+              Schaden melden
+            </Link>
+          )
+        }
       />
       <InstallHinweis hilfe="/mein/hilfe" className="-mt-2 mb-6" />
       <Reiter
@@ -128,6 +141,7 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
               </div>
             ),
           },
+          { id: "schaeden", titel: `Schäden (${schaeden.length})`, inhalt: <MeineSchaeden mietverhaeltnisId={mv.id} schaeden={schaeden} darfMelden={darfMelden} /> },
           ...(mietkonto ? [{ id: "mietkonto", titel: "Mietkonto", inhalt: <MeinMietkonto konto={mietkonto} /> }] : []),
           { id: "dokumente", titel: `Dokumente (${dokumente.length})`, inhalt: <MeineDokumente dokumente={dokumente} /> },
           {

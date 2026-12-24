@@ -49,8 +49,8 @@ const MIT_BEZUG = {
 } satisfies Prisma.SchadenInclude;
 type MitBezug = Prisma.SchadenGetPayload<{ include: typeof MIT_BEZUG }>;
 
-/** Dringendste zuerst, darin die neuesten. */
-const REIHENFOLGE: Prisma.SchadenOrderByWithRelationInput[] = [{ dringlichkeit: "desc" }, { gemeldetAm: "desc" }, { erstelltAm: "desc" }, { id: "asc" }];
+/** Offene vor abgeschlossenen, dringendste zuerst, darin die neuesten. */
+const REIHENFOLGE: Prisma.SchadenOrderByWithRelationInput[] = [{ abgeschlossenAm: { sort: "desc", nulls: "first" } }, { dringlichkeit: "desc" }, { gemeldetAm: "desc" }, { erstelltAm: "desc" }, { id: "asc" }];
 
 /** Handwerker und Versicherungsvertrag können außerhalb des Bereichs einer eingeschränkten Person liegen – dann ohne Verweis. */
 async function ohneFremdeBezuege<T extends MitBezug>(akteur: Akteur, liste: T[]): Promise<T[]> {

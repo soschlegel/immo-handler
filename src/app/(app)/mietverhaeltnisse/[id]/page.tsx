@@ -57,6 +57,7 @@ import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 import { listeZugaenge } from "@/server/dienste/mieter-zugang";
 import { listeMietvertraege } from "@/server/dienste/mietvertraege";
+import { SchaedenAmOrt } from "@/components/schaeden/schaeden-am-ort";
 import { VertragsakteAmMv } from "@/components/mietvertrag/vertragsakte-am-mv";
 import { Vertragsdokumente } from "@/components/mietvertrag/vertragsdokumente";
 import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
@@ -392,6 +393,7 @@ export default async function MietverhaeltnisSeite({
           <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={schreiben} mensch={mensch} anschriftHinweis={anschriftHinweis} />
           {mietkonto.konto && <MietanpassungBereich stand={mietanpassung} schreiben={mieterhoehungen} heute={heute} bearbeiten={schreiben && mensch} />}
           <div className="spalten-liste">
+          <SchaedenAmOrt akteur={akteur} ort={{ art: "wohnung", id: mv.wohnung.id }} mietverhaeltnisId={mv.id} rechte={rechte} ueberschrift="Schäden" />
           <section aria-labelledby="abrechnungen-titel" className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2

@@ -141,7 +141,7 @@ export const NAVIGATION: NavGruppe[] = [
         id: "aufgaben",
         titel: "Aufgaben",
         icon: ClipboardCheck,
-        reiter: [einfach("aufgaben", "Aufgaben", "/aufgaben"), einfach("vertraege", "Verträge", "/vertraege")],
+        reiter: [einfach("aufgaben", "Aufgaben", "/aufgaben"), einfach("schaeden", "Schäden", "/schaeden"), einfach("vertraege", "Verträge", "/vertraege")],
       },
       {
         id: "post",

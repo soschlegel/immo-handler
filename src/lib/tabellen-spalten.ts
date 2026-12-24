@@ -22,6 +22,7 @@ export type SpaltenStufe = keyof typeof KLASSEN;
 export const LISTEN = {
   buchungen: { datum: 32, ort: 56, beschreibung: 80, mieter: 80, beleg: 80, steuer: 80 },
   aufgaben: { faellig: 48, ort: 72, kategorie: 72, zustaendig: 72 },
+  schaeden: { gemeldet: 48, ort: 56, handwerker: 72, termin: 72 },
   vertraege: { laufzeit: 56, art: 72, anbieter: 72, ort: 72 },
   darlehen: { zinsbindung: 48, ort: 56, betrag: 72, zinssatz: 72, rate: 72, laufzeit: 72 },
   grundsteuer: { aktenzeichen: 48 },

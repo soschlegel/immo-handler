@@ -61,6 +61,8 @@ export const SEITENBREITEN: Record<string, Seitenbreite> = {
   "/postfach/[id]": "standard",
   "/postfach/bereinigen": "breit",
   "/postfach/regeln": "standard",
+  "/schaeden": "breit",
+  "/schaeden/[id]": "breit",
   "/suche": "standard",
   "/uebergaben/[id]": "standard",
   "/vertraege": "breit",

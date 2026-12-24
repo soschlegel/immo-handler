@@ -1,6 +1,7 @@
 import { Calculator, DoorOpen, FolderArchive } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SchaedenAmOrt } from "@/components/schaeden/schaeden-am-ort";
 import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
@@ -303,6 +304,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
 
       {/* Listen: eine Spalte am Laptop, auf breiten Monitoren mehrere ausgeglichene. */}
       <div className="spalten-liste mt-6">
+        <SchaedenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Schäden im Haus" rechte={rechte} />
+
         <AufgabenAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Aufgaben am Objekt" rechte={rechte} />
 
         <VertraegeAmOrt akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} ueberschrift="Verträge am Objekt" rechte={rechte} />
