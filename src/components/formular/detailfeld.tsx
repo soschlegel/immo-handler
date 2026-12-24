@@ -174,6 +174,12 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
     if (!offen) return;
     const kandidaten = anmeldungen.current.get(offen) ?? [];
     if (passt && kandidaten.some((k) => k.instanz === besitzer?.instanz)) return;
+    // Gespeichert, und der Knopf ist dabei verschwunden (leere Liste bekam ihren ersten Eintrag): schließen, nicht das leere
+    // Formular des gleichnamigen neuen Knopfs zeigen.
+    if (passt && gesichert.current && kandidaten.length > 0) {
+      schliesseJetzt();
+      return;
+    }
     const wahl = kandidaten.find((k) => k.knopf()?.checkVisibility()) ?? kandidaten[0];
     if (wahl) {
       const t = window.setTimeout(() => setBesitzer({ name: offen, instanz: wahl.instanz }), 0);
@@ -190,7 +196,7 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
       still ? 0 : SUCHE_MS,
     );
     return () => window.clearTimeout(t);
-  }, [offen, passt, besitzer, stand, ersetzen]);
+  }, [offen, passt, besitzer, stand, ersetzen, schliesseJetzt]);
 
   // Gewählten Eintrag markieren; beim Schließen zurück auf die auslösende Zeile.
   const aktiv = passt ? besitzer : null;
@@ -209,6 +215,7 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
       cancelAnimationFrame(bild);
       zeile?.removeAttribute("data-gewaehlt");
       if (gesichert.current) markiere(zeile);
+      gesichert.current = false;
       requestAnimationFrame(() => {
         if (offenRef.current) return;
         window.history.scrollRestoration = "auto";
