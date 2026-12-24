@@ -1,0 +1,65 @@
+// Anlässe des Pakets „schaeden“ (Regeln in src/lib/schaeden/):
+// - Schalter „Schadensmeldung eines Mieters“: „schaden-meldung“ (aus dem Mieterbereich, solange der Status „gemeldet“ ist) und
+//   „schaden-ergaenzung“ (der jüngste Eintrag im Verlauf eines offenen Schadens stammt vom Mieter).
+// - Schalter „Offene Schäden“: „schaden-notfall“ (offener Notfall) und „schaden-stillstand“ (offen, seit 14 Tagen ohne Bewegung).
+// Je Schaden entsteht höchstens ein Hinweis, in dieser Reihenfolge: Meldung, Ergänzung, Notfall, Stillstand. Ist ein Schalter
+// aus, rückt der nächste Anlass nach. Bezug ist der Schaden; Texte des Mieters stehen nie in den Daten.
+
+import { OHNE_BEWEGUNG_TAGE } from "@/lib/schaeden/arten";
+import { heute as tagVon, plusTage, TAG_MS } from "@/lib/datum";
+import { BESTAND_OBJEKT_ODER_WOHNUNG } from "@/server/access/bestand";
+import { objektOderWohnungBedingung, undBereich } from "@/server/access/sicht";
+import { db } from "@/server/db";
+import { OFFENER_SCHADEN } from "@/server/dienste/schaeden-filter";
+import type { AnlassDefinition, Fund, Kontext } from "../typen";
+
+const notfall = (d: string) => ({ notfall: d === "NOTFALL" ? 1 : 0 });
+
+/** Hinweise aus Meldungen und Ergänzungen der Mieter. */
+async function vomMieter({ sicht }: Kontext): Promise<Fund[]> {
+  const liste = await db.schaden.findMany({
+    where: undBereich({ AND: [{ ...BESTAND_OBJEKT_ODER_WOHNUNG, gemeldetVon: "MIETERBEREICH" as const }, OFFENER_SCHADEN] }, objektOderWohnungBedingung(sicht)),
+    select: {
+      id: true,
+      status: true,
+      dringlichkeit: true,
+      gemeldetAm: true,
+      verlauf: { select: { id: true, nachStatus: true, ergaenzung: true, fotos: true, erstelltAm: true }, orderBy: [{ erstelltAm: "desc" }, { id: "desc" }], take: 1 },
+    },
+  });
+  return liste.flatMap((x): Fund[] => {
+    if (x.status === "GEMELDET") return [{ anlass: "schaden-meldung", schluessel: `schaden-meldung:${x.id}`, bezugId: x.id, datum: x.gemeldetAm, daten: notfall(x.dringlichkeit) }];
+    const v = x.verlauf[0];
+    if (!v || v.nachStatus !== null || (v.ergaenzung === null && v.fotos === 0)) return [];
+    return [{ anlass: "schaden-ergaenzung", schluessel: `schaden-ergaenzung:${v.id}`, kette: `schaden-ergaenzung:${x.id}`, bezugId: x.id, datum: tagVon(v.erstelltAm), daten: notfall(x.dringlichkeit) }];
+  });
+}
+
+export const schadensmeldungAnlass: AnlassDefinition = {
+  anlaesse: ["schaden-meldung", "schaden-ergaenzung"],
+  finde: async (k) => ({ funde: await vomMieter(k) }),
+};
+
+export const schaedenAnlass: AnlassDefinition = {
+  anlaesse: ["schaden-notfall", "schaden-stillstand"],
+  async finde(k) {
+    const grenze = new Date(k.jetzt.getTime() - OHNE_BEWEGUNG_TAGE * TAG_MS);
+    const [liste, gemeldet] = await Promise.all([
+      db.schaden.findMany({
+        where: undBereich({ AND: [BESTAND_OBJEKT_ODER_WOHNUNG, OFFENER_SCHADEN, { OR: [{ dringlichkeit: "NOTFALL" as const }, { bewegtAm: { lte: grenze } }] }] }, objektOderWohnungBedingung(k.sicht)),
+        select: { id: true, dringlichkeit: true, gemeldetAm: true, bewegtAm: true },
+      }),
+      k.einstellungen.anlaesse.schadensmeldung ? vomMieter(k) : [],
+    ]);
+    const schon = new Set(gemeldet.map((f) => f.bezugId));
+    return {
+      funde: liste
+        .filter((x) => !schon.has(x.id))
+        .map((x): Fund => {
+          if (x.dringlichkeit === "NOTFALL") return { anlass: "schaden-notfall", schluessel: `schaden-notfall:${x.id}`, bezugId: x.id, datum: x.gemeldetAm };
+          const seit = tagVon(x.bewegtAm);
+          return { anlass: "schaden-stillstand", schluessel: `schaden-stillstand:${x.id}:${seit.toISOString().slice(0, 10)}`, kette: `schaden-stillstand:${x.id}`, bezugId: x.id, datum: plusTage(seit, OHNE_BEWEGUNG_TAGE) };
+        }),
+    };
+  },
+};

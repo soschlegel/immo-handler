@@ -13,6 +13,10 @@ import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as schaeden from "./schaeden";
+import * as schaedenBezuege from "./schaeden-bezuege";
+import * as schaedenFotos from "./schaeden-fotos";
+import * as schaedenSchreiben from "./schaeden-schreiben";
 import * as kuendigungen from "./kuendigungen";
 import * as kuendigungAblauf from "./kuendigung-ablauf";
 import * as auszugAufgaben from "./auszug-aufgaben";
@@ -216,6 +220,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const KUENDIGUNG = { von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: "2024-03-04" };
     const kuendigung = await db.kuendigung.create({ data: { mietverhaeltnisId: b.mvA.id, von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: new Date("2024-03-04") } });
     const aufhebung = await db.aufhebungsvertrag.create({ data: { mietverhaeltnisId: b.mvA.id, angaben: {}, vorlageVersion: "1.0" } });
+    // Paket „schaeden“: auch die eigene Meldung ist über die Dienste der Verwaltung nicht erreichbar
+    const schaden = await db.schaden.create({ data: { titel: "X", wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, gemeldetVon: "MIETERBEREICH", gemeldetAm: new Date("2024-02-10") } });
+    const schadenFoto = await db.schadenFoto.create({ data: { schadenId: schaden.id, vomMieter: true, dateiname: "foto-1.jpg", mimeTyp: "image/jpeg", groesse: 1, sha256: "7".repeat(64), reihenfolge: 1 } });
     const ms = await db.mahnschreiben.create({ data: { mietverhaeltnisId: b.mvA.id, art: "ERINNERUNG", datum: new Date("2024-02-10"), fristBis: new Date("2024-02-20"), rueckstandCent: 100 } });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
@@ -546,6 +553,27 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeVertragsdokumente (eigenes)", (a) => vertragsdokumente.listeVertragsdokumente(a, b.mvA.id)],
       ["holeVertragsdokument", (a) => vertragsdokumente.holeVertragsdokument(a, "x")],
       ["waehlbareVertragsdokumente (eigenes)", (a) => vertragsdokumente.waehlbareVertragsdokumente(a, b.mvA.id)],
+      // Paket „schaeden“
+      ["listeSchaeden", (a) => schaeden.listeSchaeden(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
+      ["holeSchaden", (a) => schaeden.holeSchaden(a, schaden.id)],
+      ["legeSchadenAn", (a) => schaeden.legeSchadenAn(a, { titel: "X", wohnungId: b.wohnungA.id })],
+      ["aendereSchaden", (a) => schaeden.aendereSchaden(a, schaden.id, 1, { verlauf: { notiz: "x" } })],
+      ["loescheSchaden", (a) => schaeden.loescheSchaden(a, schaden.id)],
+      ["holeSchadenBezuege", (a) => schaedenBezuege.holeSchadenBezuege(a, schaden.id)],
+      ["schadenAuswahl", (a) => schaedenBezuege.schadenAuswahl(a, schaden.id)],
+      ["verknuepfeSchadenDokument", (a) => schaedenBezuege.verknuepfeSchadenDokument(a, schaden.id, "x")],
+      ["loeseSchadenDokument", (a) => schaedenBezuege.loeseSchadenDokument(a, schaden.id, "x")],
+      ["legeSchadenDokumentAn", (a) => schaedenBezuege.legeSchadenDokumentAn(a, schaden.id, {}, { name: "x.txt", inhalt: new TextEncoder().encode("x") })],
+      ["verknuepfeSchadenBuchung", (a) => schaedenBezuege.verknuepfeSchadenBuchung(a, schaden.id, "x")],
+      ["loeseSchadenBuchung", (a) => schaedenBezuege.loeseSchadenBuchung(a, schaden.id, "x")],
+      ["legeSchadenBuchungAn", (a) => schaedenBezuege.legeSchadenBuchungAn(a, schaden.id, { art: "AUSGABE", kategorie: "INSTANDHALTUNG", betrag: "1", datum: "2024-01-01" }, null)],
+      ["legeSchadenAufgabeAn", (a) => schaedenBezuege.legeSchadenAufgabeAn(a, schaden.id, { titel: "X" })],
+      ["fuegeSchadenFotosHinzu", (a) => schaedenFotos.fuegeSchadenFotosHinzu(a, schaden.id, [])],
+      ["entferneSchadenFoto", (a) => schaedenFotos.entferneSchadenFoto(a, schadenFoto.id)],
+      ["ladeSchadenFoto", (a) => schaedenFotos.ladeSchadenFoto(a, schaden.id, schadenFoto.id)],
+      ["schadenSchreibenVorgaben", (a) => schaedenSchreiben.schadenSchreibenVorgaben(a, schaden.id)],
+      ["erzeugeHandwerkerauftrag", (a) => schaedenSchreiben.erzeugeHandwerkerauftrag(a, schaden.id, { beschreibung: "x" })],
+      ["erzeugeTerminankuendigung", (a) => schaedenSchreiben.erzeugeTerminankuendigung(a, schaden.id, { anlass: "x" })],
       // Paket „kuendigung“ (auch am eigenen Mietverhältnis: im Mieter-Bereich erscheint nichts davon)
       ["listeKuendigungen (eigenes)", (a) => kuendigungen.listeKuendigungen(a, b.mvA.id)],
       ["holeKuendigung", (a) => kuendigungen.holeKuendigung(a, kuendigung.id)],
@@ -794,6 +822,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "uebergabe-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "expose-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "audit-filter.ts": "reine Filter-/Anzeigefunktionen, Zugriff prüft audit-ansicht.ts",
+  "schaeden-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "schaeden-filter.ts": "reine Filterfunktionen, Zugriff prüft schaeden.ts",
+  "mieterportal-schaeden.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal-schaeden.db.test.ts",
   "aufgaben-filter.ts": "reine Filterfunktionen, Zugriff prüft aufgaben.ts",
   "buchung-filter.ts": "reine Filterfunktionen, Zugriff prüft buchungen.ts",
   "finanz-ort.ts": "Ort lesen/prüfen innerhalb der Finanz-Dienste, die vorher den Zugriff prüfen",

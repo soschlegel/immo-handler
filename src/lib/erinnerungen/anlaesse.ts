@@ -5,7 +5,7 @@
 // ohne Titel; Einzelheiten nur in der App oder, wenn die Person es einschaltet, „mit Einzelheiten“.
 
 /** Schalter in den Einstellungen; ein Schalter kann mehrere Anlässe umfassen (Rückstand und „ausgeglichen“). */
-export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "mietanpassung", "woche"] as const;
+export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "mietanpassung", "schadensmeldung", "schaeden", "woche"] as const;
 export type AnlassSchalter = (typeof ANLASS_SCHALTER)[number];
 
 export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: string }> = {
@@ -23,10 +23,13 @@ export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: str
   mietvertrag: { titel: "Mietvertrag noch nicht unterschrieben", hinweis: "14 Tage nach dem Erzeugen, bis das unterschriebene Exemplar angehängt ist." },
   // Paket „mieterhoehung“
   mietanpassung: { titel: "Mieterhöhung und Staffelmiete", hinweis: "Ab 14 Tage vor dem Ende der Zustimmungsfrist, wenn eine Indexanpassung noch nicht übernommen ist, und ab 30 Tage vor der nächsten Staffel." },
+  // Paket „schaeden“
+  schadensmeldung: { titel: "Schadensmeldung eines Mieters", hinweis: "Wenn ein Mieter im Mieterbereich einen Schaden meldet (bis Sie den Status ändern) oder etwas nachreicht (bis Sie etwas in den Verlauf eintragen)." },
+  schaeden: { titel: "Offene Schäden", hinweis: "Offene Notfälle und Schäden, an denen sich seit 14 Tagen nichts bewegt hat." },
   woche: { titel: "Wochenübersicht", hinweis: "Montags ab 7 Uhr: was diese Woche ansteht, offene Rückstände, neue Dateien im Eingang." },
 };
 
-export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "woche"] as const;
+export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "schaden-meldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand", "woche"] as const;
 export type Anlass = (typeof ANLAESSE)[number];
 
 export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
@@ -46,6 +49,10 @@ export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
   "mieterhoehung-frist": "mietanpassung",
   "index-uebernehmen": "mietanpassung",
   staffel: "mietanpassung",
+  "schaden-meldung": "schadensmeldung",
+  "schaden-ergaenzung": "schadensmeldung",
+  "schaden-notfall": "schaeden",
+  "schaden-stillstand": "schaeden",
   woche: "woche",
 };
 
@@ -92,6 +99,14 @@ export function neutralerText(anlass: string, n = 1, daten?: { anzahl?: number }
       return mehr ? `${n} Indexanpassungen sind noch zu übernehmen` : "Eine Indexanpassung ist noch zu übernehmen";
     case "staffel":
       return mehr ? `Bei ${n} Mietverhältnissen beginnt bald eine neue Staffel` : "Bei einem Mietverhältnis beginnt bald eine neue Staffel";
+    case "schaden-meldung":
+      return mehr ? `${n} Schäden wurden im Mieterbereich gemeldet` : "Im Mieterbereich wurde ein Schaden gemeldet";
+    case "schaden-ergaenzung":
+      return mehr ? `Zu ${n} Schäden gibt es neue Angaben` : "Zu einem Schaden gibt es neue Angaben";
+    case "schaden-notfall":
+      return mehr ? `${n} Notfälle sind offen` : "Ein Notfall ist offen";
+    case "schaden-stillstand":
+      return mehr ? `${n} Schäden sind seit 14 Tagen ohne Bewegung` : "Ein Schaden ist seit 14 Tagen ohne Bewegung";
     case "woche": {
       const a = daten?.anzahl ?? 0;
       return a > 0 ? `Wochenübersicht: ${a} ${a === 1 ? "Hinweis" : "Hinweise"}` : "Wochenübersicht";

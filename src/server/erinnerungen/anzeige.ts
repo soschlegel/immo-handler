@@ -68,6 +68,14 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         select: { id: true, erzeugtAm: true, mietverhaeltnis: { select: MV_AUSWAHL } },
       })
     : [];
+  // Paket „schaeden“
+  const schadenIds = ids(["schaden-meldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand"]);
+  const schaeden = schadenIds.length
+    ? await db.schaden.findMany({
+        where: undBereich({ id: { in: schadenIds }, ...BESTAND_OBJEKT_ODER_WOHNUNG }, objektOderWohnungBedingung(s)),
+        select: { id: true, titel: true, gemeldetVon: true, gemeldetAm: true, mietverhaeltnis: { select: { mieter: MV_AUSWAHL.mieter } }, ...ORT_AUSWAHL },
+      })
+    : [];
   const mvIds = ids(["rueckstand", "ausgeglichen", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "mieterhoehung-frist", "index-uebernehmen", "staffel"]);
   const [aufgaben, vertraege, darlehen, ausweise, mvs] = await Promise.all([
     aufgabenIds.length
@@ -187,6 +195,23 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
           h.anlass === "unterschrift-fehlt"
             ? { titel: `Mietvertrag noch nicht unterschrieben: ${mieterText(x.mietverhaeltnis.mieter)}`, text: verbinde(ortText(x.mietverhaeltnis), erzeugt, "unterschriebenes Exemplar anhängen"), ziel: darfSchreiben(akteur) ? `/mietvertraege/${x.id}` : `/mietverhaeltnisse/${x.mietverhaeltnis.id}#mietvertrag-titel` }
             : { titel: `Unterschriebenes Exemplar verknüpfen? ${mieterText(x.mietverhaeltnis.mieter)}`, text: verbinde(ortText(x.mietverhaeltnis), erzeugt, "später abgelegtes Dokument „Mietvertrag“ gefunden"), ziel: darfSchreiben(akteur) ? `/mietvertraege/${x.id}` : `/mietverhaeltnisse/${x.mietverhaeltnis.id}#mietvertrag-titel` };
+        break;
+      }
+      case "schaden-meldung":
+      case "schaden-ergaenzung":
+      case "schaden-notfall":
+      case "schaden-stillstand": {
+        const x = schaeden.find((v) => v.id === b);
+        if (!x) break;
+        const wort = {
+          "schaden-meldung": zahl(h.daten, "notfall") ? "Notfall vom Mieter gemeldet" : "Schaden vom Mieter gemeldet",
+          "schaden-ergaenzung": "Neue Angaben des Mieters",
+          "schaden-notfall": "Offener Notfall",
+          "schaden-stillstand": "Schaden ohne Bewegung seit 14 Tagen",
+        }[h.anlass];
+        // Freitext eines Mieters steht nie im Hinweis (er geht „mit Einzelheiten“ auch als Mitteilung ans Gerät und über MCP hinaus).
+        const was = x.gemeldetVon === "MIETERBEREICH" ? mieterText(x.mietverhaeltnis?.mieter ?? []) : x.titel;
+        t = { titel: `${wort}: ${was}`, text: verbinde(ortText(x), `gemeldet am ${formatiereDatum(x.gemeldetAm)}`), ziel: `/schaeden/${x.id}` };
         break;
       }
       case "woche": {

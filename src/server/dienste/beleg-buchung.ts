@@ -124,19 +124,23 @@ export async function mitAbgelegterDatei<T>(datei: HochgeladeneDatei, mimeTyp: s
   }
 }
 
+/** Weitere Arbeit in derselben Transaktion nach dem Anlegen (Paket „schaeden“: Buchung mit einem Schaden verknüpfen). */
+export type NachBuchung = (tx: Tx, buchung: { id: string }) => Promise<void>;
+
 /**
  * Legt eine Buchung an; mit `datei` zugleich den Beleg (Dokument am Ort der Buchung, verknüpft). Ohne Datei wie
  * `legeBuchungAn` (dann gilt `dokumentId` aus der Eingabe). Mit Datei wird `dokumentId` der Eingabe ersetzt.
  */
-export async function legeBuchungMitBelegAn(akteur: Akteur, eingabe: unknown, datei: HochgeladeneDatei | null): Promise<BuchungMitBelegErgebnis> {
+export async function legeBuchungMitBelegAn(akteur: Akteur, eingabe: unknown, datei: HochgeladeneDatei | null, danach?: NachBuchung): Promise<BuchungMitBelegErgebnis> {
   verlangeSchreiben(akteur);
-  if (!datei) return { buchung: await legeBuchungAn(akteur, eingabe), vorhanden: false };
+  if (!datei) return { buchung: await legeBuchungAn(akteur, eingabe, danach), vorhanden: false };
   const { werte, mimeTyp } = pruefeMitDatei(() => ({ ort: leseFinanzOrt(eingabe), daten: pruefe(buchungSchema, eingabe) }), datei);
   const { ort, daten } = werte;
   await verlangeFinanzOrt(akteur, ort, "aendern");
   return mitAbgelegterDatei(datei, mimeTyp, async (tx, abgelegt) => {
     const beleg = await belegDokumentInTx(tx, akteur, ort, daten, abgelegt, { herkunft: "buchung" });
     const buchung = await legeBuchungAnInTx(tx, akteur, ort, { ...daten, dokumentId: beleg.id });
+    await danach?.(tx, buchung);
     return { buchung, vorhanden: beleg.vorhanden };
   });
 }

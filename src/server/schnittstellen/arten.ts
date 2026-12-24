@@ -28,6 +28,7 @@ import { kautionen, kautionsbewegungen, mahnschreiben } from "./kaution";
 import { mieterhoehungen } from "./mieterhoehung";
 import { vertragsdokumente } from "./vertragsdokumente";
 import { kuendigungen } from "./kuendigung";
+import { schaeden } from "./schaeden";
 
 export type Filter = Record<string, string | boolean | number>;
 
@@ -118,6 +119,7 @@ export const ARTEN: readonly Art[] = [
   mieterhoehungen,
   vertragsdokumente,
   kuendigungen,
+  schaeden,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */

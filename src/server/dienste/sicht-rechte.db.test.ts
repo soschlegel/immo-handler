@@ -89,6 +89,11 @@ import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietvertraege from "./mietvertraege";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as schaeden from "./schaeden";
+import * as schaedenBezuege from "./schaeden-bezuege";
+import * as schaedenFotos from "./schaeden-fotos";
+import * as schaedenSchreiben from "./schaeden-schreiben";
+import * as mieterportalSchaeden from "./mieterportal-schaeden";
 import * as kuendigungen from "./kuendigungen";
 import * as kuendigungAblauf from "./kuendigung-ablauf";
 import * as auszugAufgaben from "./auszug-aufgaben";
@@ -523,6 +528,35 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["listeVertragsdokumente", (a) => vertragsdokumente.listeVertragsdokumente(a, f.mv2.id)],
     ["holeVertragsdokument", (a) => vertragsdokumente.holeVertragsdokument(a, f.vertragsdokument.id)],
     ["waehlbareVertragsdokumente", (a) => vertragsdokumente.waehlbareVertragsdokumente(a, f.mv2.id)],
+    // Paket „schaeden“
+    ["listeSchaeden", (a) => schaeden.listeSchaeden(a, { ort: { art: "wohnung", id: f.w2.id } })],
+    ["holeSchaden", (a) => schaeden.holeSchaden(a, f.schaden.id)],
+    ["legeSchadenAn", (a) => schaeden.legeSchadenAn(a, { titel: "X", wohnungId: f.w2.id })],
+    ["aendereSchaden", (a) => schaeden.aendereSchaden(a, f.schaden.id, 1, { verlauf: { notiz: "x" } })],
+    ["loescheSchaden", (a) => schaeden.loescheSchaden(a, f.schaden.id)],
+    ["holeSchadenBezuege", (a) => schaedenBezuege.holeSchadenBezuege(a, f.schaden.id)],
+    ["schadenAuswahl", (a) => schaedenBezuege.schadenAuswahl(a, f.schaden.id)],
+    ["verknuepfeSchadenDokument", (a) => schaedenBezuege.verknuepfeSchadenDokument(a, f.schaden.id, f.dokW2.id)],
+    ["loeseSchadenDokument", (a) => schaedenBezuege.loeseSchadenDokument(a, f.schaden.id, f.dokW2.id)],
+    ["legeSchadenDokumentAn", (a) => schaedenBezuege.legeSchadenDokumentAn(a, f.schaden.id, {}, { name: "x.txt", inhalt: new TextEncoder().encode("x") })],
+    ["verknuepfeSchadenBuchung", (a) => schaedenBezuege.verknuepfeSchadenBuchung(a, f.schaden.id, f.bu.id)],
+    ["loeseSchadenBuchung", (a) => schaedenBezuege.loeseSchadenBuchung(a, f.schaden.id, f.bu.id)],
+    ["legeSchadenBuchungAn", (a) => schaedenBezuege.legeSchadenBuchungAn(a, f.schaden.id, { art: "AUSGABE", kategorie: "INSTANDHALTUNG", betrag: "1", datum: "2024-01-01" }, null)],
+    ["legeSchadenAufgabeAn", (a) => schaedenBezuege.legeSchadenAufgabeAn(a, f.schaden.id, { titel: "X" })],
+    ["fuegeSchadenFotosHinzu", (a) => schaedenFotos.fuegeSchadenFotosHinzu(a, f.schaden.id, [])],
+    ["entferneSchadenFoto", (a) => schaedenFotos.entferneSchadenFoto(a, f.schadenFoto.id)],
+    ["ladeSchadenFoto", (a) => schaedenFotos.ladeSchadenFoto(a, f.schaden.id, f.schadenFoto.id)],
+    ["schadenSchreibenVorgaben", (a) => schaedenSchreiben.schadenSchreibenVorgaben(a, f.schaden.id)],
+    ["erzeugeHandwerkerauftrag", (a) => schaedenSchreiben.erzeugeHandwerkerauftrag(a, f.schaden.id, { beschreibung: "x" })],
+    ["erzeugeTerminankuendigung", (a) => schaedenSchreiben.erzeugeTerminankuendigung(a, f.schaden.id, { anlass: "x" })],
+    ["legeSchadenAn (Hülle)", (a) => schaeden.legeSchadenAn(a, { titel: "X", wohnobjektId: b.eigen.o3.id })],
+    ["listeSchaeden (Mietverhältnis)", (a) => schaeden.listeSchaeden(a, { mietverhaeltnisId: f.mv2.id })],
+    ["darfSchadenMelden", (a) => mieterportalSchaeden.darfSchadenMelden(a, f.mv2.id)],
+    ["meldeSchaden", (a) => mieterportalSchaeden.meldeSchaden(a, f.mv2.id, { titel: "X", beschreibung: "X" })],
+    ["ergaenzeSchaden", (a) => mieterportalSchaeden.ergaenzeSchaden(a, f.mv2.id, f.schaden.id, { text: "X" })],
+    ["listeMeineSchaeden", (a) => mieterportalSchaeden.listeMeineSchaeden(a, f.mv2.id)],
+    ["holeMeinenSchaden", (a) => mieterportalSchaeden.holeMeinenSchaden(a, f.mv2.id, f.schaden.id)],
+    ["ladeMeinSchadenFoto", (a) => mieterportalSchaeden.ladeMeinSchadenFoto(a, f.schaden.id, f.schadenFoto.id)],
     // Paket „kuendigung“
     ["haengeVertragsdokumentAn (Aufhebungsvertrag)", (a) => vertragsdokumente.haengeVertragsdokumentAn(a, { aufhebungsvertragId: f.aufhebungsvertrag.id, dokumentId: f.dokMv.id, unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true })],
     ["listeKuendigungen", (a) => kuendigungen.listeKuendigungen(a, f.mv2.id)],
@@ -876,6 +910,8 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "expose-schemata.ts": "reine Eingabeprüfung (zod)",
   "nebenkosten-aufstellung.ts": "Paket „schreiben2“: reine Umformung des geprüft geladenen Stands",
   "audit-filter.ts": "reine Filter-/Anzeigefunktionen; die AuditLog-Ansicht ist nur ADMIN (oben geprüft)",
+  "schaeden-schemata.ts": "reine Eingabeprüfung (zod)",
+  "schaeden-filter.ts": "reine Filterfunktionen; den Bereich hängt schaeden.ts an",
   "aufgaben-filter.ts": "reine Filterfunktionen; den Bereich hängt aufgaben.ts an",
   "buchung-filter.ts": "reine Filterfunktionen; den Bereich hängt buchungen.ts an",
   "finanz-ort.ts": "Ort lesen/prüfen innerhalb der Finanz-Dienste, die vorher den Bereich prüfen",

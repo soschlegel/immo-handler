@@ -62,6 +62,7 @@ model User {
   hinweiseVorgemerktAm    DateTime? @default(now())
   erinnerungen            Erinnerung[]
   pushAbos                PushAbo[]
+  schadenVerlauf          SchadenVerlauf[]
   /// Paket „einstieg“: ausgeblendete Prüfungen der Liste „Was noch fehlt“ und die weggeklickte Karte der Übersicht
   einrichtungAusblendungen EinrichtungAusblendung[]
 }
@@ -336,6 +337,7 @@ model Wohnobjekt {
   darlehen       Darlehen[]
   buchungen      Buchung[]
   aufgaben       Aufgabe[]
+  schaeden       Schaden[]
   vertraege      Vertrag[]
   vermieterangaben Vermieterangaben?
   eigentumsanteile Eigentumsanteil[]
@@ -412,6 +414,7 @@ model Wohnung {
   grundsteuern      Grundsteuer[]
   buchungen         Buchung[]
   aufgaben          Aufgabe[]
+  schaeden          Schaden[]
   vertraege         Vertrag[]
   selbstnutzungen   Selbstnutzung[]
   expose            Expose?
@@ -463,6 +466,7 @@ model Mietverhaeltnis {
   kontakte     Kontakt[]
   buchungen    Buchung[]
   aufgaben     Aufgabe[]
+  schaeden     Schaden[]
   mietvertragsentwuerfe Mietvertragsentwurf[]
   /// Paket „kaution“
   kaution            Kaution?
@@ -669,6 +673,7 @@ model Kontakt {
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   emails          Email[]
   aufgaben        Aufgabe[]
+  schaeden        Schaden[]
 
   @@index([wohnobjektId])
   @@index([mietverhaeltnisId])
@@ -1024,6 +1029,12 @@ model Dokument {
   kuendigungen          Kuendigung[]        @relation("KuendigungDokument")
   kuendigungsBestaetigungen Kuendigung[]    @relation("KuendigungBestaetigung")
   aufhebungsvertraege   Aufhebungsvertrag[]
+  /// Paket „schaeden“: Angebot, Rechnung, Schreiben … eines Schadens; die Rolle zählt nur mit schadenId
+  schadenId             String?
+  schadenRolle          SchadenDokumentRolle?
+  schaden               Schaden?            @relation(fields: [schadenId], references: [id], onDelete: SetNull)
+
+  @@index([schadenId])
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -1287,6 +1298,11 @@ model Buchung {
   hauskostenposten  Hauskostenposten[]
   /// Paket „kaution“: Einbehalt aus der Kaution, der diese Buchung erzeugt hat
   kautionsbewegungen Kautionsbewegung[]
+  /// Paket „schaeden“: Ausgabe oder Erstattung zu einem Schaden
+  schadenId         String?
+  schaden           Schaden?         @relation(fields: [schadenId], references: [id], onDelete: SetNull)
+
+  @@index([schadenId])
 
   @@index([datum])
   @@index([wohnobjektId, datum])
@@ -1406,6 +1422,12 @@ model Aufgabe {
   kuendigung          Kuendigung?        @relation(fields: [kuendigungId], references: [id], onDelete: SetNull)
   aufhebungsvertrag   Aufhebungsvertrag? @relation(fields: [aufhebungsvertragId], references: [id], onDelete: SetNull)
 
+  /// Paket „schaeden“: aus diesem Schaden angelegt
+  schadenId String?
+  schaden   Schaden? @relation(fields: [schadenId], references: [id], onDelete: SetNull)
+
+  @@index([schadenId])
+
   @@index([kuendigungId])
   @@index([aufhebungsvertragId])
   @@index([status, faelligAm])
@@ -1443,6 +1465,8 @@ model Vertrag {
   wohnobjekt Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
   wohnung    Wohnung?    @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
   dokument   Dokument?   @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+  /// Paket „schaeden“: Versicherungsfälle zu diesem Vertrag
+  schaeden   Schaden[]
 
   @@index([kategorie])
   @@index([wohnobjektId])
@@ -2720,4 +2744,168 @@ model Mieterhoehung {
 
   @@index([mietverhaeltnisId, datum])
   @@index([dokumentId])
+}
+
+/// Paket „schaeden“: Regeln in src/lib/schaeden/
+enum SchadenStatus {
+  GEMELDET
+  IN_PRUEFUNG
+  BEAUFTRAGT
+  TERMIN
+  ERLEDIGT
+  ABGELEHNT
+}
+
+enum SchadenMelder {
+  /// vom Mieter selbst im Mieterbereich gemeldet (nur dieser Weg, nie von Hand wählbar)
+  MIETERBEREICH
+  MIETER
+  VERMIETER
+  HAUSVERWALTUNG
+  DRITTE
+}
+
+enum SchadenDringlichkeit {
+  NORMAL
+  BALD
+  NOTFALL
+}
+
+enum SchadenKategorie {
+  WASSER
+  HEIZUNG
+  ELEKTRO
+  FENSTER_TUEREN
+  SCHIMMEL
+  GERAET
+  AUSSEN
+  SONSTIGES
+}
+
+enum SchadenKostentraeger {
+  OFFEN
+  VERMIETER
+  MIETER
+  VERSICHERUNG
+  WEG
+  GETEILT
+}
+
+enum VersicherungsfallStatus {
+  GEMELDET
+  IN_BEARBEITUNG
+  REGULIERT
+  ABGELEHNT
+}
+
+enum SchadenDokumentRolle {
+  ANGEBOT
+  RECHNUNG
+  SCHREIBEN
+  SONSTIGES
+}
+
+/// Schadensfall am Wohnobjekt oder an der Einheit (genau ein Ort, CHECK), optional am Mietverhältnis der Einheit.
+model Schaden {
+  id                        String                   @id @default(cuid())
+  wohnobjektId              String?
+  wohnungId                 String?
+  mietverhaeltnisId         String?
+  titel                     String
+  beschreibung              String?
+  /// Raum oder Bereich, frei
+  raum                      String?
+  gemeldetAm                DateTime                 @db.Date
+  gemeldetVon               SchadenMelder            @default(VERMIETER)
+  dringlichkeit             SchadenDringlichkeit     @default(NORMAL)
+  kategorie                 SchadenKategorie         @default(SONSTIGES)
+  status                    SchadenStatus            @default(GEMELDET)
+  /// gesetzt beim Wechsel auf ERLEDIGT oder ABGELEHNT
+  abgeschlossenAm           DateTime?                @db.Date
+  /// letzter Eintrag im Verlauf (für „ohne Bewegung“)
+  bewegtAm                  DateTime                 @default(now())
+  /// beauftragter Handwerker (Kontakt am Wohnobjekt)
+  kontaktId                 String?
+  beauftragtAm              DateTime?                @db.Date
+  terminAm                  DateTime?                @db.Date
+  /// Zeitfenster „HH:MM“
+  terminVon                 String?
+  terminBis                 String?
+  kostenschaetzungCent      Int?
+  /// vom Anwender gewählt, die App bewertet nichts
+  kostentraeger             SchadenKostentraeger     @default(OFFEN)
+  kostentraegerNotiz        String?
+  /// Vormerkung einer Forderung an den Mieter (keine Buchung)
+  forderungCent             Int?
+  forderungNotiz            String?
+  /// Versicherungsfall: Status leer = keiner erfasst
+  versicherungStatus        VersicherungsfallStatus?
+  versicherungVertragId     String?
+  versicherungName          String?
+  schadennummer             String?
+  versicherungGemeldetAm    DateTime?                @db.Date
+  erstattungErwartetCent    Int?
+  version                   Int                      @default(1)
+  erstelltAm                DateTime                 @default(now())
+  geaendertAm               DateTime                 @updatedAt
+
+  wohnobjekt          Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  wohnung             Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mietverhaeltnis     Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  kontakt             Kontakt?         @relation(fields: [kontaktId], references: [id], onDelete: SetNull)
+  versicherungVertrag Vertrag?         @relation(fields: [versicherungVertragId], references: [id], onDelete: SetNull)
+  verlauf             SchadenVerlauf[]
+  fotos               SchadenFoto[]
+  dokumente           Dokument[]
+  buchungen           Buchung[]
+  aufgaben            Aufgabe[]
+
+  @@index([status, dringlichkeit])
+  @@index([wohnobjektId])
+  @@index([wohnungId])
+  @@index([mietverhaeltnisId, erstelltAm])
+  @@index([kontaktId])
+  @@index([versicherungVertragId])
+}
+
+/// Verlauf eines Schadens; wird nur angefügt. `notiz` ist intern, `mitteilung` sieht der Mieter, `ergaenzung` stammt vom Mieter.
+model SchadenVerlauf {
+  id         String         @id @default(cuid())
+  schadenId  String
+  vonStatus  SchadenStatus?
+  nachStatus SchadenStatus?
+  notiz      String?
+  mitteilung String?
+  ergaenzung String?
+  /// Zahl der mit dieser Ergänzung nachgereichten Fotos
+  fotos      Int            @default(0)
+  nutzerId   String?
+  /// über einen API-Key (REST, MCP) eingetragen
+  ueberKey   Boolean        @default(false)
+  erstelltAm DateTime       @default(now())
+
+  schaden Schaden @relation(fields: [schadenId], references: [id], onDelete: Cascade)
+  nutzer  User?   @relation(fields: [nutzerId], references: [id], onDelete: SetNull)
+
+  @@index([schadenId, erstelltAm])
+  @@index([nutzerId])
+}
+
+/// Foto eines Schadens: immer neu kodiertes JPEG ohne Metadaten (nie das Original).
+model SchadenFoto {
+  id          String   @id @default(cuid())
+  schadenId   String
+  /// vom Mieter im Mieterbereich hochgeladen (nur diese sieht er dort wieder)
+  vomMieter   Boolean  @default(false)
+  dateiname   String
+  mimeTyp     String
+  groesse     Int
+  sha256      String
+  reihenfolge Int
+  erstelltAm  DateTime @default(now())
+
+  schaden Schaden @relation(fields: [schadenId], references: [id], onDelete: Cascade)
+
+  @@index([schadenId, reihenfolge])
+  @@index([sha256])
 }

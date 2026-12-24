@@ -135,12 +135,16 @@ export async function legeBuchungAnInTx(tx: Tx, akteur: Akteur, ort: FinanzOrt, 
 }
 
 /** `eingabe` enthält die Felder und genau einen Ort (`ort`, `wohnobjektId` oder `wohnungId`). */
-export async function legeBuchungAn(akteur: Akteur, eingabe: unknown) {
+export async function legeBuchungAn(akteur: Akteur, eingabe: unknown, danach?: (tx: Tx, buchung: { id: string }) => Promise<void>) {
   verlangeSchreiben(akteur);
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(buchungSchema, eingabe);
   await verlangeFinanzOrt(akteur, ort, "aendern");
-  return db.$transaction((tx) => legeBuchungAnInTx(tx, akteur, ort, daten));
+  return db.$transaction(async (tx) => {
+    const b = await legeBuchungAnInTx(tx, akteur, ort, daten);
+    await danach?.(tx, b);
+    return b;
+  });
 }
 
 /**

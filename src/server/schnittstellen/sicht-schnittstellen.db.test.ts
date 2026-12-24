@@ -68,6 +68,8 @@ function anlegenFremd(b: Pruefbestand): Record<string, unknown> {
     mieterhoehungen: null, // nur lesen
     // Paket „vertrag“
     vertragsdokumente: { mietverhaeltnisId: f.mv2.id, dokumentId: "fremd", unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true, mieterUnterschrieben: true },
+    // Paket „schaeden“
+    schaeden: { wohnungId: f.w2.id, titel: "X" },
     // Paket „kuendigung“
     kuendigungen: { mietverhaeltnisId: f.mv2.id, von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: "2024-01-02" },
   };

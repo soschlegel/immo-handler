@@ -23,6 +23,7 @@ export const DATEI_SPALTEN = [
   "Dokument.sha256",
   "EingangsDatei.sha256",
   "ProtokollFoto.sha256",
+  "SchadenFoto.sha256",
   "Uebergabeprotokoll.unterschriftVermieterSha",
   "Uebergabeprotokoll.unterschriftMieterSha",
 ] as const;
@@ -45,10 +46,11 @@ interface Verweis {
 
 /** Alle Verweise auf Dateien (je Zeile und Spalte). */
 async function ladeVerweise(): Promise<Verweis[]> {
-  const [dokumente, eingang, fotos, protokolle] = await Promise.all([
+  const [dokumente, eingang, fotos, schadenFotos, protokolle] = await Promise.all([
     db.dokument.findMany({ select: { id: true, sha256: true } }),
     db.eingangsDatei.findMany({ select: { id: true, sha256: true } }),
     db.protokollFoto.findMany({ select: { id: true, sha256: true } }),
+    db.schadenFoto.findMany({ select: { id: true, sha256: true } }),
     db.uebergabeprotokoll.findMany({
       where: { OR: [{ unterschriftVermieterSha: { not: null } }, { unterschriftMieterSha: { not: null } }] },
       select: { id: true, unterschriftVermieterSha: true, unterschriftMieterSha: true },
@@ -58,6 +60,7 @@ async function ladeVerweise(): Promise<Verweis[]> {
     ...dokumente.map((d) => ({ art: "Dokument", id: d.id, hash: d.sha256 })),
     ...eingang.map((d) => ({ art: "EingangsDatei", id: d.id, hash: d.sha256 })),
     ...fotos.map((d) => ({ art: "ProtokollFoto", id: d.id, hash: d.sha256 })),
+    ...schadenFotos.map((d) => ({ art: "SchadenFoto", id: d.id, hash: d.sha256 })),
     ...protokolle.flatMap((p) =>
       [p.unterschriftVermieterSha, p.unterschriftMieterSha]
         .filter((h): h is string => h !== null)

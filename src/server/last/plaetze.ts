@@ -63,11 +63,13 @@ export function strom<T>(quelle: ReadableStream<T>, freigeben: () => void): Read
   });
 }
 
-const globalFuerPlaetze = globalThis as unknown as { immoPlaetze?: { export: Plaetze; vorschau: Plaetze; fotos: Plaetze } };
+const globalFuerPlaetze = globalThis as unknown as { immoPlaetze?: { export: Plaetze; vorschau: Plaetze; fotos: Plaetze; meldungen: Plaetze } };
 
 /** Höchstens 2 Exporte (Sammel-PDF, ZIP), 4 TIFF-Vorschauen und 2 Foto-PDFs (Paket „fotos“) gleichzeitig je Prozess. */
 export const plaetze = (globalFuerPlaetze.immoPlaetze ??= {
   export: new Plaetze(2, "Gerade laufen schon zwei Exporte. Bitte in einer halben Minute erneut versuchen."),
   vorschau: new Plaetze(4, "Gerade werden viele Vorschauen erzeugt. Bitte gleich erneut versuchen.", 5),
   fotos: new Plaetze(2, "Gerade werden schon andere Fotos zu PDFs zusammengefügt. Bitte gleich erneut versuchen.", 10),
+  // Paket „schaeden“: eigene Plätze für Fotos aus dem Mieterbereich, damit sie die Verwaltung nie blockieren
+  meldungen: new Plaetze(2, "Gerade werden schon andere Fotos verarbeitet. Bitte gleich erneut versuchen.", 10),
 });

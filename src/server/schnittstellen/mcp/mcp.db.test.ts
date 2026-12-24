@@ -115,6 +115,9 @@ const LESEN = [
   "liste_kuendigungen",
   "get_kuendigung",
   "pruefe_kuendigungsfrist",
+  // Paket „schaeden“
+  "liste_schaeden",
+  "get_schaden",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -149,6 +152,8 @@ const SCHREIBEN = [
   "vertragsdokument",
   // Paket „kuendigung“
   "kuendigung",
+  // Paket „schaeden“
+  "schaden",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(

@@ -8,6 +8,7 @@ import { nebenkostenfristAnlass } from "./nebenkostenfrist";
 import { rueckstaendeAnlass } from "./rueckstaende";
 import { kautionAnlass, mahnfristAnlass } from "./kaution";
 import { mietanpassungAnlass } from "./mietanpassung";
+import { schadensmeldungAnlass, schaedenAnlass } from "./schaeden";
 import { unterschriftAnlass } from "./unterschrift";
 import { aufgabenAnlass, befristungAnlass, energieausweisAnlass, vertraegeAnlass, zinsbindungAnlass } from "./vorgaenge";
 
@@ -23,4 +24,6 @@ export const ANLASS_REGISTRY: readonly { schalter: Exclude<AnlassSchalter, "woch
   { schalter: "mahnfristen", definition: mahnfristAnlass },
   { schalter: "mietvertrag", definition: unterschriftAnlass },
   { schalter: "mietanpassung", definition: mietanpassungAnlass },
+  { schalter: "schadensmeldung", definition: schadensmeldungAnlass },
+  { schalter: "schaeden", definition: schaedenAnlass },
 ];
