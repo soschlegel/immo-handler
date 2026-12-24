@@ -39,7 +39,7 @@ export const MieterZugang: HilfeAbschnitt = {
         letzten Tag des Mietverhältnisses.
       </p>
       <p>
-        <strong>Freigeben:</strong> Im Dialog <strong>Bearbeiten</strong> eines Dokuments den Schalter{" "}
+        <strong>Freigeben:</strong> Am Dokument <strong>Bearbeiten</strong> wählen und den Schalter{" "}
         <strong>Für Mieter freigeben</strong> setzen (ab Rolle Bearbeiter). Das geht für Dokumente am
         Mietverhältnis, an einer Nebenkostenabrechnung und am Wohnobjekt (dort für alle Mieter des Objekts), nicht an
         der Einheit oder an einer Hausgeld-Abrechnung. Kontakte am Wohnobjekt geben Sie mit dem Schalter{" "}

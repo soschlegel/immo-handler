@@ -71,7 +71,7 @@ export const Mietvertrag: HilfeAbschnitt = {
         <strong>Erinnerung:</strong> Fehlt 14 Tage nach dem Erzeugen das vollständig unterschriebene Exemplar, erscheint
         der Vertrag unter <strong>Was steht an</strong> und auf <strong>Einrichten</strong> – nicht für beendete
         Mietverhältnisse. Liegt am Mietverhältnis schon ein später abgelegtes Dokument „Mietvertrag“, lautet der Hinweis
-        milder „Unterschriebenes Exemplar verknüpfen?“ und das Dokument ist im Dialog vorgewählt. Am Vertrag lässt sich
+        milder „Unterschriebenes Exemplar verknüpfen?“ und das Dokument ist im Formular vorgewählt. Am Vertrag lässt sich
         die Erinnerung abschalten („wird nicht unterschrieben / anderer Vertrag gilt“). <strong>Für Mieter
         freigeben</strong> lassen sich Exemplar, Nachträge und Anlagen mit demselben Schalter wie andere Dokumente, nur
         in der Web-Oberfläche und nie von selbst; im Mieterbereich erscheinen sie als „Mietvertrag (unterschrieben)“ bzw.

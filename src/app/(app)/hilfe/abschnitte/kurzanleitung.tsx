@@ -28,7 +28,7 @@ export const Kurzanleitung: HilfeAbschnitt = {
         Lange Beschreibungen und Notizen in Listen (Buchungen, Dokumente, Abrechnungsposten, Aufgaben, Verträge,
         Zählerstände, Kontakte) sind nach drei Zeilen gekürzt; <strong>mehr anzeigen</strong> klappt den ganzen Text
         auf, <strong>weniger</strong> wieder zu. Der vollständige Text steht außerdem auf der jeweiligen Detailseite
-        bzw. im Bearbeiten-Dialog.
+        bzw. beim Bearbeiten.
       </p>
       <p>
         <strong>Reiter</strong> (z. B. an einer Einheit oder unter Buchungen) stehen in der Adresse: Ein Lesezeichen
@@ -40,10 +40,20 @@ export const Kurzanleitung: HilfeAbschnitt = {
         <strong>Kauf</strong>. Ältere Lesezeichen auf frühere Reiter (z. B. „Zähler“) führen an die passende Stelle.
       </p>
       <p>
-        <strong>Dialoge:</strong> Nach dem Speichern erscheint unten kurz eine Rückmeldung (z. B. „Gespeichert“). Haben
-        Sie etwas eingegeben, schließen Escape und ein Klick neben den Dialog ihn nicht mehr – dafür „Abbrechen“
-        wählen. Hat inzwischen jemand anderes denselben Eintrag geändert, bleiben Ihre Eingaben stehen, der Dialog
-        zeigt den neuen Stand mit einem Hinweis, und Sie speichern nach dem Prüfen erneut. Beim{" "}
+        <strong>Anlegen und Bearbeiten:</strong> Einträge wie Buchungen, Aufgaben, Verträge oder Kontakte öffnen rechts
+        neben der Liste. Die Liste bleibt bedienbar, der gewählte Eintrag ist markiert; ein Klick auf einen anderen Eintrag
+        wechselt dorthin. Am Handy und in schmalen Fenstern füllt das Formular den Bildschirm, oben führt{" "}
+        <strong>Zurück</strong> zur Liste. Große Formulare (z. B. Mietverhältnis, Wohnobjekt, Abrechnung) haben eine eigene
+        Seite mit Abschnitten. Beides steht in der Adresse: Neu laden zeigt dasselbe Formular, „Zurück“ im Browser schließt
+        es, und die Adresse lässt sich als Lesezeichen speichern. Kurze Fragen und das Löschen bleiben kleine Fenster.
+      </p>
+      <p>
+        <strong>Speichern:</strong> Nach dem Speichern erscheint unten kurz eine Rückmeldung (z. B. „Gespeichert“), und der
+        Eintrag ist in der Liste einen Moment markiert. Haben Sie etwas eingegeben und verlassen das Formular ohne zu
+        speichern, fragt die App <strong>Änderungen verwerfen?</strong>; beim Neuladen oder Schließen des Fensters fragt der
+        Browser. Kleine Fenster mit Eingaben schließen nur über „Abbrechen“ oder das Kreuz. Hat inzwischen jemand anderes
+        denselben Eintrag geändert, bleiben Ihre Eingaben stehen, das Formular zeigt den neuen Stand mit einem Hinweis, und
+        Sie speichern nach dem Prüfen erneut. Beim{" "}
         <strong>Löschen</strong> nennt die Rückfrage, was mitgeht (z. B. Szenarien und Besichtigungen eines
         Wohnobjekts, Zugänge zu einem Eigentümer oder Verweise auf ein Dokument als Beleg).
       </p>

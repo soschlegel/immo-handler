@@ -27,7 +27,7 @@ export const SchreibenAnMieter: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Kautionsabrechnung vor dem Auszug.</strong> Ist die Mietsache am Datum des Schreibens noch nicht zurückgegeben
-        und läuft das Mietverhältnis noch, weist der Dialog darauf hin und erzeugt die Abrechnung nur nach Bestätigung. Das
+        und läuft das Mietverhältnis noch, weist das Formular darauf hin und erzeugt die Abrechnung nur nach Bestätigung. Das
         Schreiben nennt Ende und Rückgabe dann als bevorstehend, eine Überweisung am selben Tag als „heute“ und behält
         Ansprüche aus dem Zustand bei der Rückgabe vor. Liegt die Kaution auf einem Sparbuch oder Kautionskonto und sind
         noch keine Zinsen erfasst, erinnert das Feld „Zinsen“ daran.

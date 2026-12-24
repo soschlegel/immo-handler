@@ -29,7 +29,7 @@ export const Finanzen: HilfeAbschnitt = {
         Summen der Treffer. Bei Darlehen erscheint ein Hinweis, wenn die Zinsbindung in den nächsten zwölf Monaten endet.
       </p>
       <p id="beleg-buchen">
-        <strong>Beleg beim Buchen hochladen</strong>: Im Buchungsdialog wählen Sie entweder ein vorhandenes Dokument
+        <strong>Beleg beim Buchen hochladen</strong>: Im Buchungsformular wählen Sie entweder ein vorhandenes Dokument
         oder laden unter <strong>Oder neuen Beleg hochladen</strong> eine Datei hoch – am Handy auch direkt ein Foto mit
         der Kamera. Beim Speichern legt die App die Datei als Dokument der Kategorie <strong>Rechnung</strong> am Ort der
         Buchung ab (Titel aus der Beschreibung, Datum der Buchung) und verknüpft sie als Beleg; der Text wird wie bei
@@ -40,7 +40,7 @@ export const Finanzen: HilfeAbschnitt = {
         <a href="#belege" className="text-akzent underline-offset-4 hover:underline">
           Jahresmappe
         </a>
-        ; an solchen Buchungen öffnet <strong>Beleg hinzufügen</strong> den Dialog direkt am Dateifeld. Fotos und Scans
+        ; an solchen Buchungen öffnet <strong>Beleg hinzufügen</strong> das Formular direkt am Dateifeld. Fotos und Scans
         von unterwegs, die im <strong>Eingang</strong> liegen, buchen Sie dort mit <strong>Als Beleg buchen</strong>:
         Ort und Buchungsangaben eintragen, und Dokument und Buchung entstehen in einem Schritt; der Eintrag ist danach
         erledigt. Die App rät dabei keine Beträge aus der Datei – die Felder füllen Sie selbst.
@@ -79,7 +79,7 @@ export const Finanzen: HilfeAbschnitt = {
         Kennzeichen. Sie stammen aus zwei Quellen: aus <strong>Posten der Hausgeldabrechnungen</strong> (Kennzeichen je
         Posten in der Abrechnung; die KI-Auswertung schlägt es vor, wenn die Abrechnung es ausweist) und aus{" "}
         <strong>Ausgabe-Buchungen</strong>, etwa der Handwerkerrechnung für eine PV-Anlage oder einen Heizungstausch im
-        eigenen Haus. Das Feld „§ 35a EStG“ bietet der Buchungsdialog an, wenn die Einheit im Jahr der Buchung selbst
+        eigenen Haus. Das Feld „§ 35a EStG“ bietet das Buchungsformular an, wenn die Einheit im Jahr der Buchung selbst
         genutzt ist – auch am Wohnobjekt, wenn es nur diese eine Einheit hat. Tragen Sie den Lohnanteil laut Rechnung
         ein (Arbeits-, Maschinen- und Fahrtkosten ohne Material); er kann nicht größer sein als der Betrag.
       </p>
@@ -109,7 +109,7 @@ export const Finanzen: HilfeAbschnitt = {
         bearbeiten. Ebenso gesperrt ist Erhaltungsaufwand, der <strong>steuerlich auf mehrere Jahre verteilt</strong> ist,
         sobald das erste Jahr vorbei ist (der Teil dieses Jahres kann schon in einer Steuererklärung stehen); beginnt die
         Verteilung im laufenden Jahr, sperrt nichts. Weg: an der Buchung „Steuerlich verteilen“ auf „nicht verteilen“
-        (ein angesetzter Rest entfällt damit). Im Bearbeiten-Dialog sind die festen Felder ausgegraut; Beschreibung und
+        (ein angesetzter Rest entfällt damit). Beim Bearbeiten sind die festen Felder ausgegraut; Beschreibung und
         Beleg lassen sich immer ändern.
       </p>
       <p>

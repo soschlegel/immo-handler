@@ -33,7 +33,7 @@ export const Abrechnungsteile: HilfeAbschnitt = {
         angelegte bleiben stehen; stammen aus dem Dokument schon Posten, werden
         sie erst nach Bestätigung ersetzt. Summen und Ergebnis werden danach aus
         allen Posten neu berechnet. Erkennt die KI die Art des Dokuments, wird
-        sie als Rolle nur vorgeschlagen; setzen können Sie sie im Dialog mit
+        sie als Rolle nur vorgeschlagen; setzen können Sie sie beim Übernehmen mit
         einem Haken. In der Postenliste steht bei jedem übernommenen Posten, aus
         welchem Dokument er stammt.
       </p>

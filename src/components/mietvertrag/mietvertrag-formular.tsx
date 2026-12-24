@@ -18,6 +18,7 @@ import { AbschnittMiete, AbschnittBetriebskosten, AbschnittMietzeit, AbschnittZa
 import { AbschnittMietsache, AbschnittParteien } from "./abschnitte-parteien";
 import { AbschnittAbschluss, AbschnittAnlagen, AbschnittZustand } from "./abschnitte-weiteres";
 import { Kontext, mitWert, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "./formular-felder";
+import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
 import { VertragsVorschau } from "./vorschau";
 
 const ZEIT = new Intl.DateTimeFormat("de-DE", { timeStyle: "short" });
@@ -47,7 +48,7 @@ export function MietvertragFormular({
   const [serverFehler, setServerFehler] = useState<Record<string, string>>({});
   const [meldung, setMeldung] = useState<{ ton: "fehler" | "hinweis"; text: string } | null>(null);
   const [zeigePflicht, setZeigePflicht] = useState(false);
-  const [vorschau, setVorschau] = useState(false);
+  const vorschau = useFormularFenster("vertragsvorschau");
   const [rueckfrage, setRueckfrage] = useState(false);
   const [laeuft, starte] = useTransition();
   const geaendert = JSON.stringify(a) !== gespeichert;
@@ -163,7 +164,7 @@ export function MietvertragFormular({
             {offen.length > 0 && ` · ${offen.length} Angabe${offen.length === 1 ? "" : "n"} offen`}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button variante="sekundaer" groesse="klein" onClick={() => setVorschau(true)}>
+            <Button variante="sekundaer" groesse="klein" {...vorschau.knopf}>
               <Eye aria-hidden />
               Vorschau
             </Button>
@@ -180,18 +181,18 @@ export function MietvertragFormular({
         </div>
       </div>
 
-      <Dialog
-        offen={vorschau}
-        onSchliessen={() => setVorschau(false)}
+      {/* Paket „detailfeld“: neben dem Formular statt als großes Popup; ändert sich mit den Angaben. */}
+      <FormularFenster
+        fenster={vorschau}
         titel="Vorschau des Vertragstexts"
         beschreibung="So wird der Vertrag mit den aktuellen Angaben zusammengesetzt. Fehlende Angaben sind markiert."
-        className="max-h-[calc(100dvh-2rem)] max-w-4xl overflow-y-auto"
       >
-        {vorschau && <VertragsVorschau vertrag={setzeVertrag(gelesen.werte)} />}
-        <div className="mt-4 flex justify-end">
-          <Button variante="sekundaer" onClick={() => setVorschau(false)}>Schließen</Button>
-        </div>
-      </Dialog>
+        {vorschau.offen && (
+          <div className="pb-5">
+            <VertragsVorschau vertrag={setzeVertrag(gelesen.werte)} />
+          </div>
+        )}
+      </FormularFenster>
 
       <Dialog
         offen={rueckfrage}

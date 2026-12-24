@@ -1,0 +1,115 @@
+# Formulare und Dialoge: Einstufung
+
+Richtlinie des Eigentümers (Paket „detailfeld“): keine großen Popups. **Kurz** (bis fünf Felder, Bestätigungen, Löschen) bleibt ein Popup. **Mittel** (ein Eintrag mit mehr Feldern) öffnet im **Detailfeld** rechts neben der Seite, auf schmalen Flächen als ganze Seite mit „Zurück“. **Groß** (mehrere Abschnitte, Tabellen, Vorschau, mehrere Schritte) ist eine **eigene Seite**. Es zählt der größte Zustand des Formulars.
+
+Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStufe`); `FormularDialog` wendet sie auf die Zahl seiner Felder an (`feldzahl`, wenn die Felder in `zusatz` stehen; `mindestens="mittel"`, wenn Geschwister schon im Detailfeld stehen). Bausteine und Verhalten: [entwurf.md](entwurf.md), Abschnitt 6 „Popup, Detailfeld, eigene Seite“. Der Test `src/lib/formular/dialoge-liste.test.ts` verlangt, dass jede Datei mit einem Dialog, Detailfeld oder einer Formularseite hier steht.
+
+„Felder“ = größter Zustand, bedingte Felder mitgezählt. Pfade ohne Vorsatz liegen unter `src/components/`, `app/` steht für `src/app/(app)/`.
+
+## Groß: eigene Seite
+
+| Formular | Ort im Code | Vorkommen | Felder | Adresse | Stand |
+|---|---|---|---|---|---|
+| Mietverhältnis anlegen | `formular/mietverhaeltnis-formular.tsx` | Einheit (Überblick, Vermietung) | 10 + 3 je Mieter + Mietkonto-Rückfrage | `/mietverhaeltnisse/neu?wohnung=…` | umgestellt |
+| Mietverhältnis bearbeiten | `formular/mietverhaeltnis-formular.tsx` | Mietverhältnis | 10 + 3 je Mieter | `/mietverhaeltnisse/[id]/bearbeiten` | umgestellt |
+| Wohnobjekt anlegen | `app/wohnobjekte/neu/page.tsx` | Wohnobjekte (Kopf, leere Liste) | 10 | `/wohnobjekte/neu` | umgestellt |
+| Selbstständiges Haus anlegen | `app/wohnobjekte/neu/page.tsx` | Wohnobjekte (Kopf, leere Liste) | 11 | `/wohnobjekte/neu?art=haus` | umgestellt |
+| Wohnobjekt bearbeiten | `app/wohnobjekte/[id]/bearbeiten/page.tsx` | Wohnobjekt | 11 | `/wohnobjekte/[id]/bearbeiten` | umgestellt |
+| Einheit anlegen | `app/wohnungen/neu/page.tsx` | Wohnobjekt | 9 | `/wohnungen/neu?wohnobjekt=…` | umgestellt |
+| Einheit bearbeiten | `app/wohnungen/[id]/bearbeiten/page.tsx` | Einheit (Überblick) | 9 | `/wohnungen/[id]/bearbeiten` | umgestellt |
+| Abrechnung anlegen | `abrechnungen/abrechnung-formular.tsx` | Abrechnungen, Einheit (Geld) | 16 + 4 CO2 + 6 je Posten | `/abrechnungen/neu`, `…?wohnung=…` | umgestellt |
+| Abrechnung bearbeiten | `abrechnungen/abrechnung-formular.tsx` | Abrechnung | 14 + 4 CO2 + 6 je Posten | `/abrechnungen/[id]/bearbeiten` | umgestellt |
+| KI-Vorschlag übernehmen | `abrechnungen/ki-uebernehmen-formular.tsx` | Abrechnung | Vorschau als Tabelle + 2 Haken | `/abrechnungen/[id]/vorschlag/[dokumentId]` | umgestellt |
+| Kaution abrechnen (zwei Schritte) | `kaution/abrechnung-formular.tsx` | Mietverhältnis | 6 + 5 je Einbehalt | `/mietverhaeltnisse/[id]/kaution-abrechnen` | umgestellt |
+| Exposé: Beschreibung und Ausstattung | `expose/angaben-formular.tsx` | Einheit (Exposé) | 6 + Merkmale | `/wohnungen/[id]/expose` | umgestellt |
+| Exposé: Angebot und Kontakt | `expose/angaben-formular.tsx` | Einheit (Exposé) | 8 | `/wohnungen/[id]/expose?teil=angebot` | umgestellt |
+| Kaufkandidat anlegen | `app/kaufkandidaten/neu/page.tsx` | Kaufkandidaten | 14 | `/kaufkandidaten/neu` | umgestellt |
+| Umsatz auf mehrere Einheiten aufteilen | `kontoabgleich/aufteilen-formular.tsx` | Kontoabgleich (Prüfliste) | 5 + 2 je Zeile | `/kontoabgleich/umsatz/[id]/aufteilen` | umgestellt |
+| Person einladen | `einstellungen/einladen-formular.tsx` | Einstellungen › Zugang | 3 + Eigentümer + Freigaben | `/einstellungen/zugang/einladen` | umgestellt |
+
+## Mittel: Detailfeld
+
+Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
+
+| Formular | Ort im Code | Vorkommen | Felder | Name | Stand |
+|---|---|---|---|---|---|
+| Buchung anlegen, bearbeiten | `finanzen/buchung-dialog.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx` (Einheit, Objekt), `finanzen/buchungs-liste.tsx` | 12 | `buchung-neu`, `buchung:<id>` | umgestellt |
+| Beleg hinzufügen | `finanzen/buchung-dialog.tsx` | `finanzen/buchungs-liste.tsx` | 12 | `beleg:<id>` | umgestellt |
+| Als Beleg buchen | `finanzen/buchung-dialog.tsx` | `app/eingang/page.tsx` | 12 | `beleg-buchen:<id>` | umgestellt |
+| Aufgabe anlegen, bearbeiten | `aufgaben/aufgabe-dialog.tsx` | `app/aufgaben/page.tsx`, `aufgaben/aufgaben-am-ort.tsx`, `aufgaben/aufgaben-liste.tsx`, `app/postfach/[id]/page.tsx` | 9 | `aufgabe-neu`, `aufgabe:<id>` | umgestellt |
+| Vertrag anlegen, bearbeiten | `vertraege/vertrag-dialog.tsx` | `app/vertraege/page.tsx`, `vertraege/vertraege-am-ort.tsx`, `vertraege/vertrags-liste.tsx` | 13 | `vertrag-neu`, `vertrag:<id>` | umgestellt |
+| Darlehen anlegen, bearbeiten | `finanzen/darlehen-liste.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx`, Liste | 12 | `darlehen-neu`, `darlehen:<id>` | umgestellt |
+| Grundsteuer anlegen, bearbeiten | `finanzen/grundsteuer-liste.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx`, Liste | 5 (`mindestens`) | `grundsteuer-neu`, `grundsteuer:<id>` | umgestellt |
+| Abschreibung anlegen, bearbeiten | `finanzen/abschreibung-liste.tsx` | Einheit, Objekt | 6 | `abschreibung-neu`, `abschreibung:<id>` | umgestellt |
+| Miete ändern ab …, Stufe korrigieren | `mietkonto/mietstufen-karte.tsx` | Mietverhältnis | 5 (`mindestens`) | `mietstufe-neu`, `mietstufe:<id>` | umgestellt |
+| Kautionsbewegung erfassen | `kaution/kaution-bereich.tsx` | Mietverhältnis | 6 | `kautionsbewegung-neu` | umgestellt |
+| Kontakt anlegen, bearbeiten | `kontakte/kontakt-liste.tsx` | Objekt, Mietverhältnis | 10 | `kontakt-neu`, `kontakt:<id>` | umgestellt |
+| Zähler anlegen, bearbeiten | `zaehler/zaehler-am-ort.tsx` | Einheit, Objekt | 7 | `zaehler-neu`, `zaehler:<id>` | umgestellt |
+| Zählerstand erfassen, bearbeiten | `zaehler/zaehler-am-ort.tsx` | Einheit, Objekt | 6 (`mindestens`) | `zaehlerstand-neu.<Zähler>`, `zaehlerstand:<id>` | umgestellt |
+| Energieausweis eintragen, bearbeiten | `expose/energieausweis-am-objekt.tsx`, `expose/expose-reiter.tsx` | Objekt, Einheit (Exposé) | 8 | `energieausweis-neu`, `energieausweis:<id>` | umgestellt |
+| Vergleichsmiete am Objekt, an der Einheit | `kaufrechner/vergleichsmiete-karten.tsx` | Objekt, Einheit | 8 | `vergleichsmiete`, `vergleichsmiete:<Einheit>` | umgestellt |
+| In den Bestand übernehmen | `kaufrechner/kandidat-leiste.tsx` | Kaufkandidat | 3 + Darlehen (`mindestens`) | `bestand:<Objekt>` | umgestellt |
+| Eigentümer anlegen, bearbeiten | `app/eigentuemer/page.tsx`, `app/eigentuemer/[id]/page.tsx` | dort | 11 | `eigentuemer-neu`, `eigentuemer:<id>` | umgestellt |
+| Eigentümer und Anteile | `eigentuemer/anteile-dialog.tsx` | `eigentuemer/eigentum-karte.tsx` (Objekt, Einheit) | 2 je Zeile | `anteile:<Ort>` | umgestellt |
+| Hausverwaltung anlegen, bearbeiten | `app/hausverwaltungen/page.tsx`, `app/hausverwaltungen/[id]/page.tsx` | dort | 6 | `hausverwaltung-neu`, `hausverwaltung:<id>` | umgestellt |
+| Dokument bearbeiten | `app/dokumente/[id]/page.tsx` | dort | 7 | `dokument:<id>` | umgestellt |
+| Eingang zuordnen | `app/eingang/page.tsx` | dort | 6 | `zuordnen:<id>` | umgestellt |
+| Andere Zuordnung wählen | `kontoabgleich/pruefliste.tsx` | Kontoabgleich | 10 (gleichzeitig höchstens 6) | `umsatz:<id>` | umgestellt |
+| Gemerkte Aufteilung bearbeiten | `app/kontoabgleich/page.tsx` | Zuordnungen und Regeln | 3 + 1 je Ort (`mindestens`) | `aufteilung:<id>` | umgestellt |
+| Posten der Hauskosten hinzufügen, ändern | `app/wohnobjekte/[id]/hauskosten/page.tsx` | dort | 5 + 2 je Einheit (`mindestens`) | `hauskosten-neu`, `hauskosten:<id>` | umgestellt |
+| Posten der Nebenkostenabrechnung hinzufügen, ändern | `nebenkosten/schritte-kosten.tsx` | geführte Abrechnung | 7 | `posten-neu`, `posten:<id>` | umgestellt |
+| Unterschriebenes Exemplar, Nachtrag oder Anlage anhängen | `mietvertrag/vertragsdokumente.tsx` | `mietvertrag/vertragsakte-am-mv.tsx`, Mietvertrag | 10 | `vertragsexemplar-neu`, `vertragsanlage-neu` | umgestellt |
+| Exemplar bzw. Nachtrag ändern | `mietvertrag/vertragsdokumente.tsx` | Mietvertrag, Mietverhältnis | 10 | `vertragsdokument:<id>` | umgestellt |
+| Angaben des Betreibers | `einstellungen/vermieter-abschnitt.tsx` | Einstellungen | 8 | `betreiber-neu`, `betreiber:<id>` | umgestellt |
+| KI-Endpunkt anlegen, bearbeiten | `einstellungen/ki-endpunkte.tsx` | `einstellungen/ki-abschnitt.tsx`, `app/einstellungen/automatik/page.tsx` | 7 | `ki-endpunkt-neu`, `ki-endpunkt:<id>` | umgestellt |
+| Vorschau des Vertragstexts (nur lesen) | `mietvertrag/mietvertrag-formular.tsx` | Mietvertrags-Entwurf | langer Text | `vertragsvorschau` | umgestellt |
+
+## Kurz: Popup bleibt
+
+Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.tsx`).
+
+| Dialog | Ort im Code | Felder |
+|---|---|---|
+| Löschen, Entfernen, Verwerfen (`LoeschenDialog`, rund 40 Stellen) | `formular/formular-dialog.tsx`; weitere Stellen: `app/besichtigungen/[id]/page.tsx`, `app/wohnobjekte/[id]/page.tsx`, `app/wohnungen/[id]/page.tsx` | 0 |
+| Gesperrte Aktion mit Grund und Weg (`GesperrtKnopf`) | `formular/gesperrt-knopf.tsx` | 0 |
+| „Änderungen verwerfen?“ | `formular/ungespeichert.tsx` | 0 |
+| Status, Versand und Fälligkeit, Notiz einer Abrechnung | `app/abrechnungen/[id]/page.tsx` | 1–2 |
+| Grundsteuer als Posten übernehmen bzw. verknüpfen | `abrechnungen/grundsteuer-hinweis.tsx` | 0 |
+| Nebenkostenabrechnung erstellen (Jahr), Mietverhältnis beenden | `app/mietverhaeltnisse/[id]/page.tsx`, `nebenkosten/fristen-karte.tsx` | 0–1 |
+| Vorauszahlungen wählen, neue Vorauszahlung, Schreiben erzeugen, als versendet markieren | `nebenkosten/schritte-ergebnis.tsx` | 0–5 |
+| Mietzahlung erfassen (mit Aufteilung zur Bestätigung) | `mietkonto/mietzahlung-dialog.tsx` | 3 |
+| Konto führen ab … (mit Vorschau zur Bestätigung) | `mietkonto/konto-ab-dialog.tsx` | 2 |
+| Monat anpassen, Mietkonto für Mieter, Mietbuchungen zuordnen | `mietkonto/mietkonto-bereich.tsx` | 0–4 |
+| Angaben zur Kaution, Bewegung ändern, Rückzahlung | `kaution/kaution-bereich.tsx` | 3–4 |
+| Zahlungserinnerung bzw. Mahnung erstellen, Versand vermerken | `kaution/mahn-bereich.tsx` | 2–4 |
+| Selbstnutzung eintragen, bearbeiten | `app/wohnungen/[id]/reiter-nutzung.tsx` | 3 |
+| Kaufdaten der Einheit | `app/wohnungen/[id]/reiter-ueberblick.tsx` | 4 |
+| Dokument hochladen (Eingabe der Datei: Paket „fotos“) | `dokumente/upload-dialog.tsx` mit `dokumente/dokumenten-liste.tsx`, `app/wohnobjekte/[id]/unterlagen/page.tsx`, `app/wohnobjekte/[id]/vorschlaege/page.tsx` | 5, an einer Abrechnung 6 |
+| Dateien in den Eingang legen | `eingang/hochladen-dialog.tsx` | 1 |
+| Kaufkandidat aus Exposé | `kaufrechner/aus-expose-dialog.tsx` mit `app/kaufkandidaten/page.tsx`, `app/eingang/page.tsx` | 0–3 |
+| Kandidat verwerfen | `kaufrechner/kandidat-leiste.tsx` | 1 |
+| Szenario neu, kopieren, Hauptszenario, PDF für die Bank | `app/wohnobjekte/[id]/rechner/page.tsx` | 0–2 |
+| Neue Besichtigung | `app/wohnobjekte/[id]/besichtigung/page.tsx` | 2 |
+| Betrag ins Szenario übernehmen | `sanierung/hinweis-liste.tsx` | 2 |
+| Hauskosten für ein Jahr anlegen, Abrechnungen erzeugen | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 0–1 |
+| Bildunterschrift | `expose/galerie.tsx` | 1 |
+| Grundriss löschen | `expose/expose-teile.tsx` | 0 |
+| Bewusst ohne Abschreibung | `finanzen/ohne-abschreibung.tsx` | 1–2 |
+| Wirtschaftsplan, Rest der Verteilung ansetzen | `finanzen/steuer-pruefen.tsx` | 0–1 |
+| Buchen, verknüpfen, Restschuld, nicht buchen, alle buchen | `kontoabgleich/pruefliste.tsx` | 0–3 |
+| Zuordnung hinterlegen, Regel anlegen | `app/kontoabgleich/page.tsx` | 2–5 |
+| Umsatz zurücknehmen | `kontoabgleich/zuruecknehmen-dialog.tsx` mit `app/kontoabgleich/import/[id]/page.tsx` | 0 |
+| Regel für Absender, E-Mail zuordnen | `app/postfach/regeln/page.tsx`, `app/postfach/[id]/page.tsx` | 1–3 |
+| Duplikate löschen | `emails/bereinigung-auswahl.tsx` | 0 |
+| Protokoll aufnehmen, abschließen, PDF erzeugen | `uebergabe/uebergaben-am-mietverhaeltnis.tsx`, `uebergabe/aufnahme.tsx`, `app/uebergaben/[id]/page.tsx` | 0–1 |
+| Mietvertrag erstellen, kopieren, Erinnerung, „Vertrag erzeugen?“, für Mieter freigeben | `mietvertrag/mietvertraege-am-mv.tsx`, `app/mietvertraege/[id]/page.tsx`, `mietvertrag/mietvertrag-formular.tsx`, `mietvertrag/vertragsdokumente.tsx` | 0–1 |
+| Zugang des Mieters (Link, Passwort, Sperren) | `mieter-zugang/zugang-steuerung.tsx` | 0–1 |
+| Rolle ändern, freischalten, aussperren | `einstellungen/personen.tsx` | 0–1 |
+| Gmail: Importzeitraum, trennen | `einstellungen/gmail-abschnitt.tsx` | 0–1 |
+| API-Key anlegen, widerrufen | `einstellungen/api-keys.tsx` | 0–3 |
+| Schonfrist, Richtwert | `app/einstellungen/page.tsx`, `app/einstellungen/kaufrechner/page.tsx` | 1–2 |
+| Zweiten Faktor abschalten (auch im Mieterbereich) | `konto/konto-karten.tsx` | 1 |
+
+## Mieterbereich
+
+Unter `/mein` gibt es nur zwei Dialoge: „Zweiten Faktor abschalten“ (ein Feld) unter „Konto“ und das Handy-Menü. Alles kurz, nichts umzustellen. Der Mieterbereich hat kein Detailfeld; Formulare fielen dort auf das Popup zurück.

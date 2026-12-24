@@ -14,7 +14,7 @@ export const ErsterTagNachtragen: HilfeAbschnitt = {
         <strong>Einladen mit Zuordnung.</strong> Unter Einstellungen › Zugang › <strong>Person einladen</strong> wählen Sie
         bei „Zugriff: eingeschränkt“ gleich die Eigentümer, für die die Person handelt, und auf Wunsch einzelne
         freigegebene Wohnobjekte (lesen oder bearbeiten). Ohne beides sieht die Person nach der Anmeldung nichts und kann
-        kein Wohnobjekt anlegen – der Dialog weist darauf hin, die Personenliste zeigt „ohne Zuordnung – sieht nichts“, die
+        kein Wohnobjekt anlegen – das Formular weist darauf hin, die Personenliste zeigt „ohne Zuordnung – sieht nichts“, die
         Seite <strong>Zugriff</strong> erklärt, was fehlt, und unter <strong>Einrichten</strong> steht die Person als
         nötiger Punkt. Nachholen lässt sich alles unter „Zugriff“.
       </p>

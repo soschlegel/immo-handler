@@ -101,7 +101,7 @@ export function UngespeichertProvider({ children }: { children: ReactNode }) {
           </>
         }
       >
-        <p>{rueckfrage?.titel ? `Die Eingaben in „${rueckfrage.titel}“ sind noch nicht gespeichert.` : "Ihre Eingaben sind noch nicht gespeichert."}</p>
+        {rueckfrage && <p>{rueckfrage.titel ? `Die Eingaben in „${rueckfrage.titel}“ sind noch nicht gespeichert.` : "Ihre Eingaben sind noch nicht gespeichert."}</p>}
       </Dialog>
     </WaechterKontext.Provider>
   );

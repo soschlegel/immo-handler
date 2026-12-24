@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formularName, formularSeite, interneAdresse, mitFormular, nurAnker, ohneFormular, ruecksprung } from "./adresse";
+import { abschnitteAus } from "./abschnitte";
 import { formularStufe } from "./stufe";
 
 describe("formularStufe", () => {
@@ -61,5 +62,17 @@ describe("Herkunft der Formularseiten", () => {
     expect(nurAnker("/a?b=1", "/a?b=1#x")).toBe(true);
     expect(nurAnker("/a?b=1", "/a#x")).toBe(false);
     expect(nurAnker("/a", "https://anderswo.example/a")).toBe(false);
+  });
+});
+
+describe("abschnitteAus", () => {
+  it("beginnt an jedem Abschnitt eine Gruppe und lässt Felder davor ohne Titel", () => {
+    const g = abschnitteAus([{ name: "a" }, { name: "b", abschnitt: "Eins" }, { name: "c" }, { name: "d", abschnitt: "Zwei" }]);
+    expect(g.map((x) => [x.titel, x.felder.map((f) => f.name)])).toEqual([
+      [undefined, ["a"]],
+      ["Eins", ["b", "c"]],
+      ["Zwei", ["d"]],
+    ]);
+    expect(abschnitteAus([])).toEqual([]);
   });
 });

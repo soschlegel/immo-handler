@@ -343,7 +343,7 @@ test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst gen
     "Anlegen",
   );
   // Weiter zur Seite des Hauses (Einheit der Art Haus).
-  await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
   await expect(page.getByText(/^Haus · Försterweg 2/)).toBeVisible();
   await expect(page.getByText("720 m²")).toBeVisible();
 
@@ -752,7 +752,7 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   await page.goto("/wohnobjekte");
   await page.getByRole("link", { name: "Haus anlegen" }).first().click();
   await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: haus, "Straße und Hausnummer": "Lindenweg 3", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
-  await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
   const hausPfad = new URL(page.url()).pathname;
 
   // Mieterwechsel zum 30.06.2025
@@ -2327,7 +2327,7 @@ test("Buchung in versendeter Abrechnung: Löschen erklärt und abgelehnt", async
   await page.goto("/wohnobjekte");
   await page.getByRole("link", { name: "Haus anlegen" }).first().click();
   await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: haus, "Straße und Hausnummer": "Sperrweg 1", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
-  await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
   const hausPfad = new URL(page.url()).pathname;
   sperrHausPfad = hausPfad;
   const mieterin = `Sina Sperre${lauf}`;
@@ -2543,7 +2543,7 @@ test("Objekt mit mehr als acht Buchungen: Rest klappt auf und zu, Summe gilt fü
   await page.goto("/wohnobjekte");
   await page.getByRole("link", { name: "Haus anlegen" }).first().click();
   await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: name, "Straße und Hausnummer": "Klappweg 1", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
-  await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
   await page.getByRole("link", { name, exact: true }).first().click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   for (let i = 1; i <= 10; i++) {
@@ -2571,4 +2571,138 @@ test("Objekt mit mehr als acht Buchungen: Rest klappt auf und zu, Summe gilt fü
   await expect(weniger).toBeFocused();
   await weniger.press("Enter");
   await expect(zeilen).toHaveCount(8);
+});
+
+// Paket „detailfeld“: Einträge mittlerer Größe öffnen neben der Liste, das Formular steht in der Adresse, geänderte
+// Felder gehen nicht still verloren; am Handy deckt es alles ab, große Formulare haben eine eigene Seite.
+test("Detailfeld neben der Liste: Adresse, Neuladen, Zurück, Rückfrage bei Änderungen, anderer Eintrag; am Handy ganze Seite", async ({ page }) => {
+  await alsAdmin(page);
+  const [a, b] = [`Detail A ${lauf}`, `Detail B ${lauf}`];
+  await page.goto("/aufgaben?prioritaet=DRINGEND");
+  const zeile = (titel: string) => page.getByRole("row").filter({ hasText: titel });
+  const stift = (titel: string) => page.getByRole("button", { name: `Aufgabe „${titel}“ bearbeiten` });
+  const markiert = page.locator("[data-gewaehlt]");
+  for (const titel of [a, b]) {
+    await page.getByRole("button", { name: "Aufgabe anlegen" }).first().click();
+    const neu = page.getByRole("dialog", { name: "Aufgabe anlegen" });
+    // Der Filter bleibt in der Adresse.
+    await expect(page).toHaveURL(/\?prioritaet=DRINGEND&formular=aufgabe-neu$/);
+    await feld(neu, "Ort").selectOption({ label: `Einheit · ${objektName} / ${wohnungName}` });
+    await feld(neu, "Titel").fill(titel);
+    await feld(neu, "Priorität").selectOption("DRINGEND");
+    await neu.getByRole("button", { name: "Anlegen", exact: true }).click();
+    await expect(neu).toBeHidden();
+    await expect(page).toHaveURL(/\?prioritaet=DRINGEND$/);
+    // Der neue Eintrag ist in der Liste markiert.
+    await expect(markiert).toContainText(titel);
+  }
+
+  await stift(a).click();
+  const detail = page.getByRole("dialog", { name: "Aufgabe bearbeiten" });
+  await expect(detail).toHaveAttribute("data-detailfeld", "neben");
+  await expect(feld(detail, "Titel")).toHaveValue(a);
+  await expect(page.getByRole("heading", { name: "Aufgabe bearbeiten" })).toBeFocused();
+  await expect(zeile(a)).toBeVisible();
+  await expect(markiert).toContainText(a);
+  await expect(stift(a)).toHaveAttribute("aria-expanded", "true");
+  const adresse = page.url();
+  expect(adresse).toMatch(/\?prioritaet=DRINGEND&formular=aufgabe:[^&]+$/);
+
+  // Neuladen bleibt, Zurück schließt und gibt den Fokus an die Zeile zurück; der Link führt wieder hin.
+  await page.reload();
+  await expect(feld(detail, "Titel")).toHaveValue(a);
+  await page.goBack();
+  await expect(detail).toBeHidden();
+  await expect(page).toHaveURL(/\?prioritaet=DRINGEND$/);
+  await page.goto(adresse);
+  await expect(feld(detail, "Titel")).toHaveValue(a);
+  // Ohne Änderungen schließt Escape ohne Rückfrage.
+  await page.keyboard.press("Escape");
+  await expect(detail).toBeHidden();
+  await expect(stift(a)).toBeFocused();
+
+  // Geänderte Felder: Rückfrage bei anderem Eintrag, Zurück und Link; „Weiter bearbeiten“ behält die Eingabe.
+  await stift(a).click();
+  await feld(detail, "Titel").fill(`${a} geändert`);
+  const frage = page.getByRole("dialog", { name: "Änderungen verwerfen?" });
+  const weiter = async () => {
+    await expect(frage).toBeVisible();
+    await frage.getByRole("button", { name: "Weiter bearbeiten" }).click();
+    await expect(frage).toBeHidden();
+    await expect(feld(detail, "Titel")).toHaveValue(`${a} geändert`);
+    expect(page.url()).toBe(adresse);
+  };
+  await stift(b).click();
+  await weiter();
+  await page.goBack();
+  await weiter();
+  await page.locator('#inhalt a[href="/vertraege"]').first().click();
+  await weiter();
+  await stift(b).click();
+  await verwerfen(page);
+  await expect(feld(detail, "Titel")).toHaveValue(b);
+  await expect(markiert).toContainText(b);
+  await expect(zeile(`${a} geändert`)).toHaveCount(0);
+
+  // Speichern schließt und markiert den Eintrag.
+  await feld(detail, "Titel").fill(`${b} neu`);
+  await detail.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(detail).toBeHidden();
+  await expect(markiert).toContainText(`${b} neu`);
+
+  // Eintrag, den die Ansicht nicht (mehr) zeigt: Hinweis statt leerem Feld
+  await page.goto("/aufgaben?prioritaet=NIEDRIG&formular=" + new URL(adresse).searchParams.get("formular"));
+  await expect(page.getByText("Der Eintrag steht nicht (mehr) in dieser Ansicht.")).toBeVisible();
+  await expect(page).toHaveURL(/\?prioritaet=NIEDRIG$/);
+
+  // Handy: dieselbe Adresse füllt den Bildschirm, Knöpfe ohne Scrollen erreichbar, „Zurück“ führt zur Liste.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(adresse);
+  await expect(detail).toHaveAttribute("data-detailfeld", "voll");
+  expect((await detail.boundingBox())!.width).toBe(390);
+  expect((await detail.boundingBox())!.x).toBe(0);
+  await expect(detail.getByRole("button", { name: "Speichern", exact: true })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await detail.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(detail).toBeHidden();
+  await expect(stift(a)).toBeVisible();
+});
+
+test("Formularseite: eigene Adresse mit Abschnitten, Fehler am Feld, Rückfrage beim Verlassen, danach zurück zum Eintrag", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(`${wohnungPfad}?reiter=mietverhaeltnisse`);
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/mietverhaeltnisse/neu\\?wohnung=${wohnungPfad.split("/").pop()}$`));
+  await expect(page.getByRole("navigation", { name: "Abschnitte" }).getByRole("button", { name: "Mieter", exact: true })).toHaveCount(1);
+  const neu = formular(page, "Mietverhältnis anlegen");
+  await neu.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(feld(neu, "Beginn")).toHaveAttribute("aria-invalid", "true");
+  await expect(feld(neu, "Beginn")).toBeFocused();
+  await expect(neu.getByRole("button", { name: "Anlegen", exact: true })).toBeInViewport();
+  await page.reload();
+  await expect(neu).toBeVisible();
+  // Ohne Eingaben führt „Abbrechen“ ohne Rückfrage zurück.
+  await neu.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${wohnungPfad}\\?reiter=mietverhaeltnisse$`));
+
+  await page.goto(mietverhaeltnisPfad);
+  await page.getByRole("link", { name: "Bearbeiten", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${mietverhaeltnisPfad}/bearbeiten$`));
+  const bearbeiten = formular(page, "Mietverhältnis bearbeiten");
+  await feld(bearbeiten, "Notiz").fill(`Formularseite ${lauf}`);
+  await page.goBack();
+  const frage = page.getByRole("dialog", { name: "Änderungen verwerfen?" });
+  await expect(frage).toBeVisible();
+  await frage.getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(feld(bearbeiten, "Notiz")).toHaveValue(`Formularseite ${lauf}`);
+  await page.locator("[data-formularseite]").getByRole("link", { name: "Zurück", exact: true }).click();
+  await verwerfen(page);
+  await expect(page).toHaveURL(new RegExp(`${mietverhaeltnisPfad}$`));
+  await expect(page.getByText(`Formularseite ${lauf}`)).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Bearbeiten", exact: true }).click();
+  await feld(bearbeiten, "Notiz").fill(`Formularseite ${lauf}`);
+  await bearbeiten.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${mietverhaeltnisPfad}$`));
+  await expect(page.getByText(`Formularseite ${lauf}`).first()).toBeVisible();
 });

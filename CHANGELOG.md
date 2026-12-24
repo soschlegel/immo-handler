@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (detailfeld)
+
+### Geändert
+
+- **Keine großen Popups mehr** (Richtlinie des Eigentümers): Einträge wie Buchung, Aufgabe, Vertrag, Kontakt, Darlehen, Grundsteuer, Abschreibung, Zähler, Mietstufe, Eigentümer oder Dokument öffnen im **Detailfeld** rechts neben der Seite. Die Liste bleibt bedienbar, der gewählte Eintrag ist markiert. Am Handy und in schmalen Fenstern füllt das Formular den Bildschirm, oben steht „Zurück“.
+- **Große Formulare haben eine eigene Seite** mit Abschnitten und festen Knöpfen: Mietverhältnis, Wohnobjekt, Haus, Einheit, Abrechnung, Kaufkandidat, Kaution abrechnen, Exposé-Angaben, Umsatz aufteilen, Person einladen, KI-Vorschlag übernehmen. Kurze Fragen, Formulare bis fünf Felder und das Löschen bleiben Popups; sie sind nie höher als der Bildschirm.
+- **Adresse:** Offene Formulare stehen in der Adresse (`?formular=…` bzw. eigene Seite). Neu laden zeigt dasselbe, „Zurück“ im Browser schließt, Filter bleiben erhalten.
+- **Ungespeicherte Eingaben:** Wer ein Detailfeld oder eine Formularseite mit geänderten Feldern verlässt (anderer Eintrag, Link, Zurück, Schließen, Abbrechen), wird gefragt „Änderungen verwerfen?“; beim Neuladen fragt der Browser.
+- Vorschau des Mietvertrags steht neben dem Formular statt darüber.
+- Alle Formulare mit ihrer Stufe: `docs/dialoge.md`; ein Test verlangt den Eintrag für jede neue Datei mit einem Formular. Felder, Prüfungen und Rechte unverändert, keine Migration.
+
+### Behoben
+
+- Ein Popup, das direkt nach dem Schließen wieder aufging, konnte sich sofort wieder schließen (verspätetes Ereignis des Browsers).
+
 ## 0.2.74 – 23.12.2026
 
 ### Geändert
