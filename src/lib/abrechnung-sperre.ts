@@ -21,6 +21,13 @@
 //    kennt den Status der Abrechnungen nicht): Der Anteil des schon abgerechneten Mieters bleibt beim Vermieter.
 //    Beispiel: EG und OG je 80 m², Abrechnung EG versendet, danach Winterdienst 100,00 € nach Wohnfläche ergänzt → OG
 //    trägt 50,00 €, die 50,00 € des EG trägt der Vermieter; die Abrechnung EG bleibt unverändert („weicht ab“).
+//    Beteiligung (Paket „kaution2“, Entscheidung des Eigentümers: „Ausnehmen sperren“): Eine Einheit, für die im Jahr der
+//    Hauskosten eine feste Abrechnung besteht, bleibt an neuen Posten beteiligt und lässt sich bei geänderten nicht
+//    ausnehmen – sonst trügen die übrigen Mieter ihren Anteil mit. Wohnungen/Häuser und Stellplätze werden getrennt
+//    betrachtet: Ein Posten nur für Stellplätze (z. B. Grundsteuer der Garage) nimmt keine Wohnung aus. War die Einheit an
+//    einem vorhandenen Posten schon bisher nicht beteiligt, bleibt das so.
+//    Beispiel: EG, OG je 80 m² und DG 40 m², Abrechnung EG versendet, Winterdienst 100,00 €: mit EG trägt OG 40,00 €; ohne
+//    EG wären es 66,67 € – abgelehnt.
 // 4. Weg zum Ändern: „Status ändern“ auf „Entwurf“ (oder „erhalten“). Versandtag und Fälligkeit entfallen, das Ergebnis
 //    steht nicht mehr im Mietkonto, der Mieter sieht die Abrechnung nicht mehr – bis sie wieder versendet ist.
 // 5. Erfasste Grundsteuer (Paket „sperre3“): Jahr und Jahresbetrag einer Einheit sind fest und das Löschen ist gesperrt,
@@ -150,6 +157,35 @@ export function nachtragHinweis(abrechnungen: readonly FesteAbrechnung[]): strin
     : `Die Abrechnung für ${alleNamen ? namen : "einen Mieter"} ist schon ${zustand(abrechnungen[0].status)}.`;
   const anteil = alleNamen ? `der Anteil von ${namen}` : viele ? "der Anteil dieser Mieter" : "der Anteil dieses Mieters";
   return `${wer} Ein neuer oder geänderter Posten wird ${viele ? "ihnen" : "ihr"} nicht mehr zugerechnet; die übrigen Mieter tragen nur ihren eigenen Anteil, ${anteil} bleibt beim Vermieter.`;
+}
+
+/** Regel 3 (Beteiligung): Einheit des Hauses; `feste` = feste Abrechnungen dieser Einheit im Jahr der Hauskosten. */
+export interface BeteiligungsEinheit {
+  id: string;
+  bezeichnung: string;
+  art: string;
+  feste: readonly FesteAbrechnung[];
+}
+
+const istStellplatz = (e: Pick<BeteiligungsEinheit, "art">) => e.art === "STELLPLATZ";
+/** Beteiligt nach der Auswahl eines Postens (leer = alle Wohnungen und Häuser, wie `beteiligte` in nebenkosten/haus.ts). */
+const istBeteiligt = (auswahl: readonly string[], e: BeteiligungsEinheit) => (auswahl.length > 0 ? auswahl.includes(e.id) : !istStellplatz(e));
+
+/** Regel 3 (Beteiligung): Einheiten, die `nachher` unzulässig ausnimmt. `vorher`: bisherige Auswahl, null = neuer Posten. */
+export function ausgenommeneFeste(einheiten: readonly BeteiligungsEinheit[], vorher: readonly string[] | null, nachher: readonly string[]): BeteiligungsEinheit[] {
+  return einheiten.filter((e) => {
+    if (e.feste.length === 0 || istBeteiligt(nachher, e)) return false;
+    if (vorher !== null && !istBeteiligt(vorher, e)) return false;
+    return einheiten.some((x) => istStellplatz(x) === istStellplatz(e) && istBeteiligt(nachher, x));
+  });
+}
+
+/** Regel 3 (Beteiligung): Grund und Weg. */
+export function beteiligungMeldung(posten: string, e: BeteiligungsEinheit): string {
+  return (
+    `„${e.bezeichnung}“ lässt sich beim Posten „${posten}“ nicht ausnehmen, denn ${aufzaehlung(e.feste)} ${e.feste.length > 1 ? "bestehen" : "besteht"} schon: Sonst trügen die übrigen Mieter den Anteil mit. ` +
+    `Bleibt die Einheit beteiligt, trägt der Vermieter ihn. ${wegDort("Ausnehmen", e.feste)}`
+  );
 }
 
 /** Ein Posten der Hauskosten im Vergleich; `werte` ohne die Reihenfolge. */

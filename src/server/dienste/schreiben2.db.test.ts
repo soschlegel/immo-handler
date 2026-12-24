@@ -30,7 +30,7 @@ import { erzeugeAbrechnungenAusHauskosten, legeHauskostenAn } from "./hauskosten
 import { rechneKautionAb } from "./kaution-abrechnung";
 import { legeKautionsbewegungAn } from "./kaution";
 import { erstelleMahnschreiben } from "./mahnwesen";
-import { aendereMietverhaeltnis, holeMietverhaeltnis, legeMietverhaeltnisAn } from "./mietverhaeltnisse";
+import { aendereMietverhaeltnis, beendeMietverhaeltnis, holeMietverhaeltnis, legeMietverhaeltnisAn } from "./mietverhaeltnisse";
 import { aktualisiereNebenkosten, erstelleNebenkostenabrechnung, holeNebenkostenStand, setzeNebenkostenPosten, uebernimmKosten } from "./nebenkosten";
 import { erzeugeNebenkostenPdf } from "./nebenkosten-pdf";
 import { hatTestDatenbank } from "./test-hilfe";
@@ -202,6 +202,15 @@ describe.skipIf(!hatTestDatenbank)("Schreiben 2 (Datenbank)", { timeout: 60_000 
     const posten = (await ladeMietkonten([mv.id])).get(mv.id)!.posten.find((x) => x.abrechnungId === r.id)!;
     expect(datumZuEingabe(posten.faelligAm)).toBe("2027-01-15");
 
+    // Zusammen mit Paket „kaution2“: Der Versand merkt sich zugleich die Mietzeit; endet das Mietverhältnis danach rückwirkend,
+    // nennt ein neu erzeugtes Schreiben weiter die Mietzeit beim Versand.
+    a = await holeAbrechnung(ad, r.id);
+    expect([a.versandMietzeitVon, a.versandMietzeitBis, a.ergebnisFaelligAm].map((x) => datumZuEingabe(x))).toEqual(["2025-03-01", "2025-12-31", "2027-01-15"]);
+    await beendeMietverhaeltnis(ad, mv.id, (await holeMietverhaeltnis(ad, mv.id)).version, { ende: "2025-08-31", mietzeitBestaetigt: "ja" });
+    const nach = await pdf((await erzeugeNebenkostenPdf(ad, r.id, { datum: "2026-12-23" })).dokumentId, "nebenkosten-nach-mietende.pdf");
+    expect(nach.text).toContain("für Ihre Mietzeit vom 01.03.2025 bis 31.12.2025");
+    expect(nach.text).toContain("bis zum 15.01.2027");
+
     // versendet: gleiche Fälligkeit geht, eine andere wird erklärt abgelehnt; die Abrechnung bleibt unverändert
     const vorher = await holeAbrechnung(ad, r.id);
     expect((await feld({ faelligAm: "2027-02-01" })).faelligAm).toContain("im Mietkonto ist das Ergebnis am 15.01.2027 fällig");
@@ -212,7 +221,7 @@ describe.skipIf(!hatTestDatenbank)("Schreiben 2 (Datenbank)", { timeout: 60_000 
     await erzeugeNebenkostenPdf(ad, r.id, { datum: "2026-12-24", faelligAm: "2027-02-01" });
     // zurück auf Entwurf: Fälligkeit entfällt wie bisher
     await setzeAbrechnungsStatus(ad, r.id, (await holeAbrechnung(ad, r.id)).version, { status: "ENTWURF" });
-    expect((await holeAbrechnung(ad, r.id)).ergebnisFaelligAm).toBeNull();
+    expect(await holeAbrechnung(ad, r.id)).toMatchObject({ ergebnisFaelligAm: null, versandMietzeitVon: null, versandMietzeitBis: null });
     // ohne Angabe: 30 Tage nach dem Datum
     await erzeugeNebenkostenPdf(ad, r.id, { datum: "2026-12-01" });
     expect(datumZuEingabe((await holeAbrechnung(ad, r.id)).ergebnisFaelligAm)).toBe("2026-12-31");

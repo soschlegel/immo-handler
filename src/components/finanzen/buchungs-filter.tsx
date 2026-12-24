@@ -60,7 +60,7 @@ export function BuchungsFilter({
             defaultValue={jahrAuswahlWert(werte.jahr)}
           />
         </label>
-        <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="Alle Objekte" defaultValue={werte.ort} className="col-span-2 @2xl:col-span-1" />
+        <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="Alle Objekte" sofort defaultValue={werte.ort} className="col-span-2 @2xl:col-span-1" />
         <label className={feld}>
           Art
           <Auswahl name="art" optionen={BUCHUNGS_ARTEN.map((a) => ({ wert: a, text: ART_BEZEICHNUNG[a] }))} leer="alle" defaultValue={werte.art} />

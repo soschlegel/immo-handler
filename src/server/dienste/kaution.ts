@@ -29,6 +29,7 @@ import {
   kautionRueckstand,
   kautionsStand,
   kautionStatus,
+  nochAbzurechnen,
   ratenplan,
   schwelleSicherheit,
   verjaehrungNachRueckgabe,
@@ -74,6 +75,8 @@ export async function ladeKautionsDaten(tx: Pick<Tx, "mietverhaeltnis" | "kautio
       kaltmieteCent: true,
       mietstufen: { select: { gueltigAb: true, kaltmieteCent: true } },
       kaution: { select: { id: true, anlage: true, bank: true, konto: true, notiz: true, abgerechnetAm: true, abrechnungDokumentId: true, version: true } },
+      // Paket „kaution2“: ausdrücklich als erledigt markiert (./kaution-erledigung.ts)
+      kautionErledigung: { select: { datum: true, grund: true, erstelltAm: true } },
       wohnung: { select: { art: true, wohnobjekt: { select: { status: true } } } },
     },
   });
@@ -98,7 +101,9 @@ export function rechneKaution(d: Awaited<ReturnType<typeof ladeKautionsDaten>>, 
   // Nur wenn die Kaution in der App geführt wird (Angaben oder eine Einzahlung erfasst); sonst meldete jeder Altbestand
   // „nicht vollständig“ – dafür gibt es die Einrichtungs-Prüfung „kein Eingang erfasst“ (gleiche Regel wie der Anlass).
   const gefuehrt = mv.kaution !== null || stand.eingezahltCent > 0;
-  const rueckstand = geld && gefuehrt && !abgerechnet ? kautionRueckstand(raten, stand.eingezahltCent, p) : null;
+  const lage = { abgerechnetAm: abgerechnet, erledigtAm: mv.kautionErledigung?.datum ?? null, ende: mv.ende };
+  const status = kautionStatus(lage, stand, p.stichtag);
+  const rueckstand = geld && gefuehrt && status === "offen" ? kautionRueckstand(raten, stand.eingezahltCent, p) : null;
   const kalt = ersteKaltmiete(mv);
   const rueckgabe = auszug?.status === "ABGESCHLOSSEN" ? auszug.datum : null;
   const endeOderRueckgabe = rueckgabe ?? mv.ende;
@@ -109,7 +114,9 @@ export function rechneKaution(d: Awaited<ReturnType<typeof ladeKautionsDaten>>, 
     hoechstbetrag: hoechstbetrag(mv.kautionCent, kalt),
     schwelle569: schwelleSicherheit(rueckstand, kalt),
     ersteKaltmieteCent: kalt,
-    status: kautionStatus(abgerechnet, stand),
+    status,
+    /** Regel 7: beendet und noch offen – nur dann der Hinweis auf § 548 BGB */
+    nochAbzurechnen: nochAbzurechnen(lage, stand, p.stichtag),
     rueckgabe,
     /** Frist des § 548 BGB ab Rückgabe (Auszugsprotokoll), sonst ab Mietende */
     verjaehrungBis: endeOderRueckgabe ? verjaehrungNachRueckgabe(endeOderRueckgabe) : null,
@@ -131,6 +138,7 @@ export async function holeKaution(akteur: Akteur, mietverhaeltnisId: string) {
     stellplatz: daten.mv.wohnung.art === "STELLPLATZ",
     kandidat: daten.mv.wohnung.wohnobjekt.status !== "BESTAND",
     angaben: daten.mv.kaution,
+    erledigung: daten.mv.kautionErledigung,
     bewegungen: daten.bewegungen,
     schonfristTage,
     stichtag,
@@ -220,7 +228,7 @@ export const BUCHUNG_ZUM_GRUND: Partial<Record<EinbehaltGrund, BuchungDaten["kat
 };
 
 /** Sperrt das Mietverhältnis bis Transaktionsende (Prüfung gegen das Guthaben). */
-async function sperreMv(tx: Tx, id: string) {
+export async function sperreMv(tx: Tx, id: string) {
   await tx.$queryRaw`SELECT id FROM "Mietverhaeltnis" WHERE id = ${id} FOR UPDATE`;
 }
 
@@ -397,17 +405,18 @@ export async function listeKautionen(akteur: Akteur, filter: { wohnungId?: strin
   await zaehleFuerBlatt(blatt, () => db.mietverhaeltnis.count({ where: wo }));
   const mvs = await db.mietverhaeltnis.findMany({
     where: wo,
-    select: { id: true, wohnungId: true, beginn: true, ende: true, kautionCent: true, kaution: { select: { anlage: true, abgerechnetAm: true } } },
+    select: { id: true, wohnungId: true, beginn: true, ende: true, kautionCent: true, kaution: { select: { anlage: true, abgerechnetAm: true } }, kautionErledigung: { select: { datum: true, grund: true } } },
     orderBy: [{ beginn: "desc" }, { id: "asc" }],
     ...blattAbfrage(blatt),
   });
   const bewegungen = mvs.length
     ? await db.kautionsbewegung.findMany({ where: { mietverhaeltnisId: { in: mvs.map((m) => m.id) } }, select: { mietverhaeltnisId: true, art: true, betragCent: true, grund: true, datum: true } })
     : [];
+  const stichtag = heute();
   return mvs.map((mv) => {
     const eigene = bewegungen.filter((b) => b.mietverhaeltnisId === mv.id);
     const stand = kautionsStand(mv.kautionCent, eigene);
-    return { ...mv, stand, status: kautionStatus(mv.kaution?.abgerechnetAm ?? null, stand), bewegungen: eigene.length };
+    return { ...mv, stand, status: kautionStatus({ abgerechnetAm: mv.kaution?.abgerechnetAm ?? null, erledigtAm: mv.kautionErledigung?.datum ?? null, ende: mv.ende }, stand, stichtag), bewegungen: eigene.length };
   });
 }
 

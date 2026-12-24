@@ -460,6 +460,8 @@ model Mietverhaeltnis {
   /// Paket „kaution“
   kaution            Kaution?
   kautionsbewegungen Kautionsbewegung[]
+  /// Paket „kaution2“: ausdrücklich als erledigt markiert
+  kautionErledigung  KautionErledigung?
   mahnschreiben      Mahnschreiben[]
   /// Paket „vertrag“: unterschriebene Exemplare, Nachträge und Anlagen
   vertragsunterschriften Vertragsunterschrift[]
@@ -698,6 +700,10 @@ model Abrechnung {
   /// Paket „mietkonto“: Versand an den Mieter und Fälligkeit des Ergebnisses (leer = Versand + 30 Tage)
   versendetAm           DateTime?         @db.Date
   ergebnisFaelligAm     DateTime?         @db.Date
+  /// Paket „kaution2“: Mietzeit im Abrechnungszeitraum, wie sie beim Versenden galt (nur NEBENKOSTEN, beide oder keine,
+  /// CHECK); leer bei versendeten Abrechnungen = unbekannt (vor Einführung versendet), dann gilt die heutige Mietzeit
+  versandMietzeitVon    DateTime?         @db.Date
+  versandMietzeitBis    DateTime?         @db.Date
   /// Paket „nebenkosten“: Personenzahl für diese Abrechnung (leer = vom Mietverhältnis), Grundlage der Vorauszahlungen
   /// (leer = ältere Abrechnung, Betrag wie eingetragen) und die aus dem Vorschlag angelegte Mietstufe (ohne FK)
   personen              Int?
@@ -2412,6 +2418,19 @@ model Kaution {
   abrechnungDokument Dokument?       @relation(fields: [abrechnungDokumentId], references: [id], onDelete: SetNull)
 
   @@index([abrechnungDokumentId])
+}
+
+/// Paket „kaution2“: Kaution ausdrücklich als erledigt markiert, ohne das Schreiben „Abrechnung der Mietkaution“ (z. B. bar
+/// zurückgegeben, nie erfasst). Eigene Zeile statt Felder an `Kaution`, damit das Markieren keine Angaben (Art der Anlage)
+/// erfindet; Zurücknehmen löscht die Zeile. Der Status wird weiter gerechnet (`src/lib/kaution/regeln.ts`).
+model KautionErledigung {
+  id                String   @id @default(cuid())
+  mietverhaeltnisId String   @unique
+  datum             DateTime @db.Date
+  grund             String
+  erstelltAm        DateTime @default(now())
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
 }
 
 /// Bewegung der Kaution: Einzahlung des Mieters, Zinsgutschrift, Einbehalt (mit Grund), Rückzahlung. Betrag > 0 (CHECK),

@@ -352,6 +352,8 @@ const mietverhaeltnisFelder = z.object({
   kontoAb: datumOpt().optional(),
   /** Paket „einstieg2“: Anfangsstand zum Startpunkt (positiv = Rückstand, negativ = Guthaben); fehlt = bleibt, leer = 0 */
   kontoAnfangssaldo: saldoOpt().optional(),
+  /** Paket „kaution2“: Rückfrage bei geänderter Mietzeit und versendeter Abrechnung bestätigt; wird nicht gespeichert */
+  mietzeitBestaetigt: jaNeinOpt(),
   mieter: z.array(mieterSchema, { error: "Mindestens ein Mieter ist nötig." }).min(1, "Mindestens ein Mieter ist nötig."),
 });
 
@@ -397,7 +399,7 @@ export const hausSchema = z.object({
   notiz: optText(2000),
 });
 
-export const beendenSchema = z.object({ ende: datumPflicht("Bitte das Enddatum angeben.") });
+export const beendenSchema = z.object({ ende: datumPflicht("Bitte das Enddatum angeben."), mietzeitBestaetigt: jaNeinOpt() });
 
 export type HausverwaltungDaten = z.output<typeof hausverwaltungSchema>;
 export type WohnobjektDaten = z.output<typeof wohnobjektSchema>;

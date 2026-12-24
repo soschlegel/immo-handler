@@ -29,7 +29,7 @@ export const ANFAHRT_FELDER: Felder = {
 };
 
 export const ANFAHRT_BESCHREIBUNG =
-  "Erfasst EINE Fahrt zu einer Einheit als normale Buchung (AUSGABE, FAHRTKOSTEN): Strecke × Kilometersatz des Jahres (Einstellungen › Steuer, Vorgabe 0,30 € je gefahrenem Kilometer). Der Betrag ergibt sich immer aus Strecke und Satz; die Antwort nennt den Rechenweg. Bei mehreren Einheiten eine Buchung je Einheit mit ihrem Teil. Keine eigene Fahrtenliste: Vorher mit liste_buchungen (kategorie=FAHRTKOSTEN) prüfen, ob die Fahrt schon erfasst ist. Ob statt des Kilometersatzes nur die Entfernungspauschale gilt (sehr regelmäßige Fahrten), entscheidet die App nicht.";
+  "Erfasst EINE Fahrt zu einer Einheit als normale Buchung (AUSGABE, FAHRTKOSTEN): Strecke × Kilometersatz des Jahres (Einstellungen › Steuer, Vorgabe 0,30 € je gefahrenem Kilometer). Der Betrag ergibt sich immer aus Strecke und Satz; die Antwort nennt den Rechenweg. Ist für das Jahr kein Satz eingetragen, gilt der letzte bekannte, und hinweis sagt das – bitte an den Nutzer weitergeben. Bei mehreren Einheiten eine Buchung je Einheit mit ihrem Teil. Keine eigene Fahrtenliste: Vorher mit liste_buchungen (kategorie=FAHRTKOSTEN) prüfen, ob die Fahrt schon erfasst ist. Ob statt des Kilometersatzes nur die Entfernungspauschale gilt (sehr regelmäßige Fahrten), entscheidet die App nicht.";
 
 const AUSSEN = (feld: string) => ({ entfernung: "entfernungKm", weitereEinheiten: "weitereWohnungIds" })[feld] ?? feld;
 
@@ -45,6 +45,7 @@ export async function erfasseAnfahrtAussen(a: Akteur, wohnungId: string, eingabe
   return {
     betragCent: r.betragCent,
     rechenweg: r.rechenweg,
+    hinweis: r.hinweis,
     entfernungGespeichert: r.entfernungGespeichert,
     buchungen: r.buchungen.map((b) => ({
       id: b.id,

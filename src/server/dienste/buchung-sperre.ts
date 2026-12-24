@@ -6,6 +6,7 @@ import { heute } from "@/lib/datum";
 import { jahrVon } from "@/lib/belege/jahr";
 import {
   bindendeAbrechnungBedingung,
+  bindendeMietzeit,
   herkunftHinweis,
   istVorauszahlung,
   sperreVon,
@@ -24,9 +25,6 @@ import { db, type Tx } from "@/server/db";
 type Client = Tx | typeof db;
 
 export const SPERR_AUSWAHL = { id: true, art: true, kategorie: true, datum: true, mietverhaeltnisId: true, verteilungJahre: true, restAnsetzenJahr: true } as const;
-
-const spaeter = (a: Date, b: Date) => (a.getTime() >= b.getTime() ? a : b);
-const frueher = (a: Date, b: Date) => (a.getTime() <= b.getTime() ? a : b);
 
 /**
  * Sperren der Buchungen (Id → Sperre; nicht gesperrte fehlen). Den Zugriff auf die Buchungen prüft der Aufrufer.
@@ -62,6 +60,8 @@ export async function ladeBuchungsSperren(client: Client, akteur: Akteur, buchun
         wohnungId: true,
         zeitraumVon: true,
         zeitraumBis: true,
+        versandMietzeitVon: true,
+        versandMietzeitBis: true,
         mietverhaeltnisId: true,
         vorauszahlungGrundlage: true,
         mietverhaeltnis: { select: { beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } },
@@ -71,6 +71,7 @@ export async function ladeBuchungsSperren(client: Client, akteur: Akteur, buchun
     for (const a of roh) {
       const imBereich = await darfAmOrt(akteur, { wohnungId: a.wohnungId }, "lesen");
       const mv = a.mietverhaeltnis;
+      const mietzeit = mv ? bindendeMietzeit(a, mv) : null;
       abrechnungen.push({
         id: a.id,
         jahr: a.jahr,
@@ -79,8 +80,8 @@ export async function ladeBuchungsSperren(client: Client, akteur: Akteur, buchun
         href: imBereich ? `/abrechnungen/${a.id}` : null,
         herkunft: [...(herkunft.get(a.id) ?? [])],
         vorauszahlungen:
-          a.vorauszahlungGrundlage === "GEZAHLT" && a.mietverhaeltnisId && mv
-            ? { mietverhaeltnisId: a.mietverhaeltnisId, von: spaeter(a.zeitraumVon, mv.beginn), bis: mv.ende ? frueher(a.zeitraumBis, mv.ende) : a.zeitraumBis }
+          a.vorauszahlungGrundlage === "GEZAHLT" && a.mietverhaeltnisId && mietzeit
+            ? { mietverhaeltnisId: a.mietverhaeltnisId, von: mietzeit.von, bis: mietzeit.bis }
             : null,
       });
     }

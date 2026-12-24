@@ -108,7 +108,7 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
             Quelle
             <Auswahl name="quelle" optionen={QUELLEN_INFO.map((x) => ({ wert: x.name, text: x.bezeichnung }))} leer="alle" defaultValue={quelle} />
           </label>
-          <OrtsFeld beschriftung="Ort" name="ort" optionen={optionen} leer="Alle Objekte" defaultValue={ort ? ortWert : ""} className="lg:col-span-2" />
+          <OrtsFeld beschriftung="Ort" name="ort" optionen={optionen} leer="Alle Objekte" sofort defaultValue={ort ? ortWert : ""} className="lg:col-span-2" />
           <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2 lg:col-span-6">
             {(q || quelle || ort) && (
               <Link href="/suche" className={buttonKlassen("geist", "klein")}>

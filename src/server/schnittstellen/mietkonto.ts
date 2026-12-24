@@ -12,6 +12,7 @@ import { MIETSTUFE_GRUENDE } from "@/lib/mietkonto/stufen";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
+import { vorauszahlungsHinweise } from "@/server/dienste/versand-mietzeit";
 import { holeMietkonto } from "@/server/dienste/mietkonto";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { erfasseMietzahlung } from "@/server/dienste/mietkonto-schreiben";
@@ -175,5 +176,7 @@ export async function erfasseMietzahlungAussen(a: Akteur, mietverhaeltnisId: str
     monate: r.monate.map((m) => ({ monat: m.schluessel, mieteCent: m.kaltCent, vorauszahlungCent: m.nkCent })),
     ueberschussCent: r.ueberschussCent,
     buchungen: r.buchungen.map((b) => ({ id: b.id, kategorie: b.kategorie, betragCent: b.betragCent, datum: tag(b.datum) })),
+    // Paket „kaution2“: Vorauszahlung fällt in eine schon versendete Abrechnung
+    hinweise: await vorauszahlungsHinweise(a, r.buchungen.map((b) => b.id)),
   };
 }

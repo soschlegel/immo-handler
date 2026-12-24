@@ -101,6 +101,12 @@ describe("Hinweise im Formular (Regel 3)", () => {
     expect(sofortabzugMoeglich(null, 2024)).toBe(false);
     expect(sofortabzugMoeglich(0, 2024)).toBe(false);
   });
+  it("Möbel: zuerst 10 Jahre (Gastgewerbe), danach 13 Jahre (Büromöbel), beide mit Quelle", () => {
+    const m = NUTZUNGSDAUERN.filter((n) => n.text.startsWith("Möbel"));
+    expect(m.map((n) => n.jahre)).toEqual([10, 13]);
+    expect(m[0].quelle).toMatch(/Gastgewerbe.*Möbel, übrige/);
+    expect(m[1].quelle).toMatch(/Büromöbel/);
+  });
   it("jeder Vorschlag hat eine Quelle und eine erlaubte Dauer", () => {
     for (const n of NUTZUNGSDAUERN) {
       expect(n.jahre).toBeGreaterThan(0);

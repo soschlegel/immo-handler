@@ -13,6 +13,8 @@ import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt, verlangeZusatzr
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { aendereFesteInTx, verlangeAbrechnungLoeschbar } from "./abrechnung-fest";
+import { bindendeMietzeit, vorauszahlungsAbweichung } from "@/lib/buchung-sperre";
+import { gezahlteVorauszahlungen, mietzeitBeimVersand } from "./versand-mietzeit";
 import { angabenAus, gleichePostenAb, MELDUNG_HERKUNFT } from "./abrechnungs-posten";
 import { ABRECHNUNGS_ARTEN, ABRECHNUNGS_STATUS, abrechnungSchema, statusSchema, type AbrechnungDaten } from "./dokument-schemata";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
@@ -125,7 +127,15 @@ export async function holeAbrechnung(akteur: Akteur, id: string) {
         _sum: { betragCent: true },
       })
     : null;
-  return { ...a, vorauszahlungenGezahltCent: gezahlt ? (gezahlt._sum.betragCent ?? 0) : null };
+  // Paket „kaution2“: weicht das heute Gezahlte vom Abgerechneten ab (Regel 9), und welche Mietzeit zählt (Regel 7)?
+  const mv = a.mietverhaeltnis;
+  const fest = istFesteAbrechnung(a) && mv !== null && a.mietverhaeltnisId !== null;
+  return {
+    ...a,
+    vorauszahlungenGezahltCent: gezahlt ? (gezahlt._sum.betragCent ?? 0) : null,
+    versandMietzeit: fest ? bindendeMietzeit(a, mv) : null,
+    vorauszahlungAbweichung: fest ? vorauszahlungsAbweichung(a, await gezahlteVorauszahlungen(db, { ...a, mietverhaeltnisId: a.mietverhaeltnisId! }, mv)) : null,
+  };
 }
 
 /** Auswahl für das Formular: Mietverhältnisse und Hausgeld-Abrechnungen der Wohnung. */
@@ -285,6 +295,15 @@ function versandBeiStatus(status: string, versendetAm: Date | null, vorher?: str
   return versendetAm || vorher === "VERSENDET" || vorher === "ERLEDIGT" ? { versendetAm: null, ergebnisFaelligAm: null } : {};
 }
 
+/**
+ * Paket „kaution2“ (Regel 7 in `src/lib/buchung-sperre.ts`): Mietzeit beim Versand. Sie entsteht nur beim Übergang in einen
+ * festen Status; war die Abrechnung schon fest, bleibt sie – auch „unbekannt“ –, zurück auf Entwurf/Erhalten entfällt sie.
+ */
+async function mietzeitBeiStatus(tx: Tx, status: string, a: Parameters<typeof mietzeitBeimVersand>[1], vorher: string | null) {
+  if (!istFesteAbrechnung({ art: a.art, status })) return { versandMietzeitVon: null, versandMietzeitBis: null };
+  return vorher !== null && istFesteAbrechnung({ art: a.art, status: vorher }) ? {} : mietzeitBeimVersand(tx, a);
+}
+
 function doppeltFehler(art: string): EingabeFehler {
   return new EingabeFehler({
     jahr:
@@ -306,7 +325,7 @@ export async function legeAbrechnungAn(akteur: Akteur, wohnungId: string, eingab
     return await db.$transaction(async (tx) => {
       const { felder, posten } = await bereiteVor(tx, wohnungId, daten);
       const a = await tx.abrechnung.create({
-        data: { ...felder, wohnungId, status: daten.status ?? "ENTWURF", ...versandBeiStatus(daten.status ?? "ENTWURF", null), posten: { create: posten } },
+        data: { ...felder, wohnungId, status: daten.status ?? "ENTWURF", ...versandBeiStatus(daten.status ?? "ENTWURF", null), ...(await mietzeitBeiStatus(tx, daten.status ?? "ENTWURF", felder, null)), posten: { create: posten } },
       });
       await auditEintrag(tx, akteur, "anlegen", "Abrechnung", a.id, { art: a.art, jahr: a.jahr, wohnungId, posten: posten.length });
       return a;
@@ -361,11 +380,13 @@ export async function setzeAbrechnungsStatus(akteur: Akteur, id: string, baseVer
   const { status } = pruefe(statusSchema, eingabe);
   await verlangeOrt(akteur, { abrechnungId: id }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
-    const alt = await tx.abrechnung.findUnique({ where: { id }, select: { status: true, versendetAm: true } });
+    // Paket „kaution2“: erst sperren, dann die Mietzeit lesen – eine gleichzeitige Änderung der Mietzeit wartet bzw. zählt mit.
+    await tx.$queryRaw`SELECT id FROM "Abrechnung" WHERE id = ${id} FOR UPDATE`;
+    const alt = await tx.abrechnung.findUnique({ where: { id }, select: { status: true, versendetAm: true, art: true, mietverhaeltnisId: true, zeitraumVon: true, zeitraumBis: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     const { count } = await tx.abrechnung.updateMany({
       where: { id, version },
-      data: { status, ...versandBeiStatus(status, alt.versendetAm, alt.status), version: { increment: 1 } },
+      data: { status, ...versandBeiStatus(status, alt.versendetAm, alt.status), ...(await mietzeitBeiStatus(tx, status, alt, alt.status)), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.abrechnung.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "status", "Abrechnung", id, { von: alt.status, nach: status });

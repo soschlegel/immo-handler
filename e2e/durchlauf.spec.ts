@@ -16,6 +16,7 @@
 import { execFileSync } from "node:child_process";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import type { Locator, Page } from "@playwright/test";
+import { KM_SATZ_BIS_JAHR } from "../src/lib/fahrten/kilometersatz";
 import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test } from "./fixtures";
 
@@ -2510,7 +2511,8 @@ test("Hauskosten nach dem Versand: neuer Posten erlaubt, abgerechneter fest; der
     await page.getByRole("link", { name: "Einheit anlegen" }).first().click();
     await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "80" }, "Anlegen")).toBeHidden();
     await page.getByRole("link", { name: einheit, exact: true }).first().click();
-    await expect(page.getByRole("heading", { level: 1, name: einheit })).toBeVisible();
+    // genau: Die Kennung des Laufs im Namen des Objekts kann „og“ oder „eg“ enthalten
+    await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
     await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
     await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
     await expect(await dialogAbschicken(page, "Mietverhältnis anlegen", { Beginn: "2024-01-01", "Kaltmiete (€ im Monat)": "800", Name: mieter }, "Anlegen")).toBeHidden();
@@ -2524,7 +2526,14 @@ test("Hauskosten nach dem Versand: neuer Posten erlaubt, abgerechneter fest; der
     await page.getByRole("button", { name: "Posten hinzufügen" }).click();
     const dialog = page.getByRole("dialog", { name: "Posten der Hauskosten" });
     await feld(dialog, "Kostenart (§ 2 BetrKV)").selectOption(kostenart);
-    if (kostenart === "17") await expect(dialog.getByText("bleibt beim Vermieter", { exact: false })).toBeVisible();
+    if (kostenart === "17") {
+      await expect(dialog.getByText("bleibt beim Vermieter, statt die übrigen Mieter zu belasten", { exact: false })).toBeVisible();
+      // Paket „kaution2“: die schon abgerechnete Einheit ist fest angekreuzt, die andere frei
+      const eg = dialog.getByRole("checkbox", { name: /^beteiligt: EG/ });
+      await expect(eg).toBeChecked();
+      await expect(eg).toBeDisabled();
+      await expect(dialog.getByRole("checkbox", { name: /^beteiligt: OG/ })).toBeEnabled();
+    }
     await dialogAbschicken(page, "Posten der Hauskosten", { Bezeichnung: bezeichnung, "Betrag des ganzen Hauses": betrag }, "Hinzufügen");
     await expect(dialog).toBeHidden();
   };
@@ -3299,4 +3308,151 @@ test("Schreiben: Anrede setzen → „Sehr geehrter Herr …“; Anschrift und a
   await expect(page.getByText("15.01.2027").first()).toBeVisible();
   await page.goto(mvPfad);
   await expect(page.getByText(/Nebenkostenabrechnung 2025/).first()).toBeVisible();
+});
+
+// Paket „kaution2“: eigenes Haus mit einem beendeten (Kaution nie erfasst) und einem laufenden Mietverhältnis.
+const kaution2 = { pfadHaus: "", abrechnung: "", alt: `Karl Alt${lauf}`, neu: `Nora Neu${lauf}` };
+
+test("Kaution eines beendeten Mietverhältnisses als erledigt markieren und zurücknehmen", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/wohnobjekte/neu?art=haus");
+  await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: `Haus Kaution ${lauf}`, "Straße und Hausnummer": "Kautionsweg 2", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
+  kaution2.pfadHaus = new URL(page.url()).pathname;
+  for (const [name, beginn, ende] of [[kaution2.alt, "2023-01-01", "2023-12-31"], [kaution2.neu, "2024-01-01", ""]]) {
+    await page.goto(`${kaution2.pfadHaus}?reiter=mietverhaeltnisse`);
+    await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
+    const mv = formular(page, "Mietverhältnis anlegen");
+    await feld(mv, "Beginn").fill(beginn);
+    if (ende) await feld(mv, "Ende").fill(ende);
+    await feld(mv, "Kaltmiete (€ im Monat)").fill("900");
+    await feld(mv, "Nebenkosten-Vorauszahlung (€ im Monat)").fill("100");
+    await feld(mv, "Kaution (€)").fill("1800");
+    await feld(mv, "Name").fill(name);
+    await mv.getByRole("radio", { name: /^ab Mietbeginn/ }).check();
+    await mv.getByRole("button", { name: "Anlegen", exact: true }).click();
+    await expect(mv).toBeHidden();
+  }
+  await page.getByRole("link", { name: kaution2.alt }).first().click();
+  const bereich = page.getByRole("region", { name: /^Kaution/ });
+  await expect(bereich.getByText("die Kaution ist noch nicht abgerechnet", { exact: false })).toBeVisible();
+  await bereich.getByRole("button", { name: "Als erledigt markieren" }).click();
+  const dialog = page.getByRole("dialog", { name: "Kaution als erledigt markieren" });
+  await dialog.getByRole("button", { name: "Markieren", exact: true }).click();
+  await expect(feld(dialog, "Begründung")).toHaveAttribute("aria-invalid", "true");
+  await feld(dialog, "Begründung").fill("bar zurückgegeben");
+  await dialog.getByRole("button", { name: "Markieren", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(bereich.getByRole("heading", { name: /als erledigt markiert/ })).toBeVisible();
+  await expect(bereich.getByRole("list", { name: "Kautionsbewegungen" })).toContainText("bar zurückgegeben");
+  await expect(bereich.getByText("noch nicht abgerechnet", { exact: false })).toHaveCount(0);
+
+  await bereich.getByRole("button", { name: "Markierung zurücknehmen" }).click();
+  await page.getByRole("dialog", { name: "Markierung „erledigt“ zurücknehmen?" }).getByRole("button", { name: "Zurücknehmen", exact: true }).click();
+  await expect(bereich.getByText("die Kaution ist noch nicht abgerechnet", { exact: false })).toBeVisible();
+});
+
+test("Mietende ändern fragt bei versendeter Abrechnung nach; nachgetragene Vorauszahlung gibt einen Hinweis", async ({ page }) => {
+  await alsAdmin(page);
+  const vorauszahlung = async (datum: string) => {
+    await page.goto(`${kaution2.pfadHaus}?reiter=finanzen`);
+    await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+    const b = page.getByRole("dialog", { name: "Buchung anlegen" });
+    await b.getByRole("radio", { name: "Einnahme" }).check();
+    await feld(b, "Kategorie").selectOption("NEBENKOSTEN_VORAUSZAHLUNG");
+    await feld(b, "Datum").fill(datum);
+    await feld(b, "Betrag").fill("100");
+    const mieter = feld(b, "Mietverhältnis");
+    await mieter.selectOption({ label: (await mieter.locator("option").filter({ hasText: kaution2.neu }).first().textContent())! });
+    await b.getByRole("button", { name: "Anlegen", exact: true }).click();
+    await expect(b).toBeHidden();
+  };
+  await vorauszahlung("2025-05-03");
+  await vorauszahlung("2025-10-03");
+  await page.goto(`${kaution2.pfadHaus}?reiter=mietverhaeltnisse`);
+  await page.getByRole("link", { name: kaution2.neu }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: new RegExp(kaution2.neu) })).toBeVisible();
+  const mvPfad = new URL(page.url()).pathname;
+  await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
+  await dialogAbschicken(page, "Nebenkostenabrechnung erstellen", { Abrechnungsjahr: "2025" }, "Erstellen");
+  await expect(page).toHaveURL(/\/abrechnungen\/[^/]+\/nebenkosten/);
+  const weg = new URL(page.url()).pathname;
+  kaution2.abrechnung = weg.replace(/\/nebenkosten$/, "");
+  await page.goto(`${weg}?schritt=ergebnis`);
+  await page.getByRole("button", { name: "Als versendet markieren" }).click();
+  await page.getByRole("dialog", { name: "Abrechnung versendet?" }).getByRole("button", { name: "Versendet", exact: true }).click();
+  await expect(page.getByText("Die Abrechnung ist versendet.", { exact: false }).first()).toBeVisible();
+
+  await page.goto(mvPfad);
+  await page.getByRole("button", { name: "Beenden", exact: true }).click();
+  const beenden = page.getByRole("dialog", { name: "Mietverhältnis beenden" });
+  const ende = feld(beenden, "Letzter Tag des Mietverhältnisses");
+  await ende.fill("2026-03-31");
+  await expect(beenden.locator("[data-mietzeit-rueckfrage]")).toHaveCount(0);
+  await ende.fill("2025-08-31");
+  await expect(beenden.locator("[data-mietzeit-rueckfrage]")).toContainText("Die Abrechnung 2025 ist schon versendet; sie rechnet bis 31.12.2025.");
+  await beenden.getByRole("button", { name: "Beenden", exact: true }).click();
+  await expect(beenden.getByRole("alert").filter({ hasText: "Bitte ausdrücklich bestätigen" })).toBeVisible();
+  await beenden.getByRole("checkbox", { name: "Mietzeit trotzdem ändern" }).check();
+  await beenden.getByRole("button", { name: "Beenden", exact: true }).click();
+  await expect(beenden).toBeHidden();
+
+  // Die Zahlung vom Oktober bleibt gebunden, obwohl das Mietverhältnis jetzt im August endet
+  await page.goto(`${kaution2.pfadHaus}?reiter=finanzen`);
+  await expect(page.getByRole("button", { name: "Nebenkosten-Vorauszahlung vom 03.10.2025 löschen – gesperrt" })).toBeVisible();
+  await page.goto(kaution2.abrechnung);
+  await expect(page.getByText("abgerechnet wurde gegen", { exact: false })).toHaveCount(0);
+
+  await vorauszahlung("2025-11-03");
+  await expect(page.getByRole("status").filter({ hasText: /abgerechnet gegen 200,00\s€, gezahlt sind jetzt 300,00\s€/ })).toBeVisible();
+  await page.goto(kaution2.abrechnung);
+  await expect(page.getByText(/Gezahlt sind 300,00\s€, abgerechnet wurde gegen 200,00\s€/)).toBeVisible();
+});
+
+test("Anfahrt im Folgejahr übernimmt den letzten Kilometersatz mit Hinweis; Überleitung im Steuer-Report", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(steuer2.pfadA);
+  await page.getByRole("button", { name: "Anfahrt erfassen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Anfahrt erfassen" });
+  await feld(dialog, "Tag der Fahrt").fill(`${KM_SATZ_BIS_JAHR + 1}-01-04`);
+  await feld(dialog, "Grund").selectOption({ label: "Besichtigung" });
+  await expect(dialog.getByTestId("anfahrt-rechnung")).toContainText(`Satz aus ${KM_SATZ_BIS_JAHR} übernommen – bitte prüfen`);
+  await dialog.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: `Satz aus ${KM_SATZ_BIS_JAHR} übernommen – bitte prüfen` })).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await page.goto("/einstellungen/steuer");
+  await expect(page.getByRole("row").filter({ hasText: String(KM_SATZ_BIS_JAHR + 1) })).toContainText(`aus ${KM_SATZ_BIS_JAHR} übernommen`);
+
+  await page.goto("/finanzen?reiter=report&rjahr=2026");
+  const ueberleitung = page.getByTestId("ueberleitung");
+  await ueberleitung.locator("summary").click();
+  await expect(ueberleitung.locator('[data-schritt="mappe"]')).toBeVisible();
+  await expect(ueberleitung.locator('[data-schritt="report"]')).toBeVisible();
+  await expect(ueberleitung.locator('[data-schritt="unerklaert"]')).toHaveCount(0);
+});
+
+test("Ortsfilter der Buchungen wirkt sofort; ungespeicherte Eingaben im Detailfeld fragen vorher", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/finanzen?reiter=buchungen&jahr=2026&kategorie=FAHRTKOSTEN");
+  const filter = page.locator('form[action="/finanzen"]').filter({ has: page.locator('[name="kategorie"]') });
+  const klappe = page.getByRole("button", { name: /^Filter/ });
+  if (await klappe.isVisible()) await klappe.click();
+  const idA = steuer2.pfadA.split("/").pop();
+  await waehleOrt(filter, "Ort", { wert: `wohnung:${idA}` });
+  await expect(page).toHaveURL((u) => u.searchParams.get("ort") === `wohnung:${idA}` && u.searchParams.get("jahr") === "2026" && u.searchParams.get("kategorie") === "FAHRTKOSTEN");
+  await expect(page.getByRole("main").getByText("2 Buchungen im Jahr 2026 (gefiltert)")).toBeVisible();
+
+  await page.getByRole("button", { name: "Buchung anlegen" }).click();
+  const neu = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await feld(neu, "Betrag").fill("12");
+  if (await klappe.isVisible()) await klappe.click();
+  await waehleOrt(filter, "Ort", { eintrag: "Alle Objekte" });
+  const rueckfrage = page.getByRole("dialog", { name: "Änderungen verwerfen?" });
+  await rueckfrage.getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(feld(neu, "Betrag")).toHaveValue("12");
+  await expect(filter.locator('input[name="ort"]')).toHaveValue(`wohnung:${idA}`);
+  await waehleOrt(filter, "Ort", { eintrag: "Alle Objekte" });
+  await verwerfen(page);
+  await expect(neu).toBeHidden();
+  await expect(page).toHaveURL((u) => !u.searchParams.get("ort") && u.searchParams.get("kategorie") === "FAHRTKOSTEN");
 });

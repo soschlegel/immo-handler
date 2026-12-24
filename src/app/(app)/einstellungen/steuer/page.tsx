@@ -19,13 +19,16 @@ export const metadata: Metadata = { title: "Steuer · Einstellungen" };
 export default async function SteuerEinstellungen() {
   const akteur = await akteurFuerSeite();
   if (!darfVerwalten(akteur) || istEingeschraenkt(akteur)) notFound();
-  const { stand, jahre } = await listeKilometersaetze(akteur, heute().getUTCFullYear());
+  const { stand, jahre, bekanntBis } = await listeKilometersaetze(akteur, heute().getUTCFullYear());
   return (
     <section className="flex flex-col gap-3">
       <div>
         <h2 className="text-base font-semibold tracking-tight">Kilometersatz je Jahr</h2>
         <p className="mt-0.5 max-w-3xl text-sm text-gedaempft">
           Für „Anfahrt erfassen“ an der Einheit, je gefahrenem Kilometer. Mitgeliefert sind 0,30 € für Kraftwagen (§ 5 Abs. 2 Bundesreisekostengesetz, Stand {stand}). Ein eigener Satz gilt für neue Anfahrten; schon gebuchte ändern sich nicht. {HINWEIS_KILOMETERSATZ}
+        </p>
+        <p className="mt-2 max-w-3xl text-sm" data-testid="satz-bekannt-bis">
+          Sätze sind bis {bekanntBis} hinterlegt. Ab {bekanntBis + 1} übernimmt die App den Satz aus {bekanntBis} und weist beim Erfassen darauf hin, bis Sie hier einen eintragen.
         </p>
       </div>
       <Tabelle karten>
@@ -50,7 +53,8 @@ export default async function SteuerEinstellungen() {
               </Zelle>
               <Zelle rechts className={spalte("kilometersaetze", "mitgeliefert")}>{j.mitgeliefertCent === null ? "–" : euroText(j.mitgeliefertCent)}</Zelle>
               <Zelle rechts>
-                {j.eigenerCent !== null && <Abzeichen ton="akzent">angepasst</Abzeichen>} {j.wirksamCent === null ? "fehlt – bitte eintragen" : euroText(j.wirksamCent)}
+                {j.eigenerCent !== null && <Abzeichen ton="akzent">eingetragen</Abzeichen>}
+                {j.wirksam?.uebernommen && <Abzeichen ton="warnung">aus {j.wirksam.ausJahr} übernommen</Abzeichen>} {j.wirksam ? euroText(j.wirksam.cent) : "fehlt – bitte eintragen"}
               </Zelle>
               <Zelle className={AKTIONS_ZELLE}>
                 <FormularDialog
@@ -59,7 +63,7 @@ export default async function SteuerEinstellungen() {
                   icon="stift"
                   nurIcon
                   titel={`Kilometersatz ${j.jahr}`}
-                  beschreibung="Euro je gefahrenem Kilometer. Leer lassen setzt auf den mitgelieferten Satz zurück."
+                  beschreibung="Euro je gefahrenem Kilometer. Leer lassen setzt auf den mitgelieferten bzw. den aus dem Vorjahr übernommenen Satz zurück."
                   aktion={setzeKilometersatzAktion}
                   felder={[{ name: "satz", beschriftung: "Satz je Kilometer (€)", typ: "euro", platzhalter: "0,30" }]}
                   werte={{ satz: centZuEingabe(j.eigenerCent) }}

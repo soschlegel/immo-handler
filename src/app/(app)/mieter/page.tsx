@@ -135,7 +135,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
                 defaultValue={params.konto}
               />
             </label>
-            <OrtsFeld beschriftung="Wohnobjekt" name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} titel="Wohnobjekt wählen" leer="Alle Objekte" defaultValue={params.objekt} />
+            <OrtsFeld beschriftung="Wohnobjekt" name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} titel="Wohnobjekt wählen" leer="Alle Objekte" sofort defaultValue={params.objekt} />
             <EigentuemerFeld eigentuemer={eigentuemer} wert={filter?.eigentuemer.id ?? ""} className={feld} />
             <label className={feld}>
               Name

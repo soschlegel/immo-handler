@@ -22,7 +22,7 @@ import { finanzBestand, testDokument } from "./finanz-test-hilfe";
 import { listeKilometersaetze, setzeKilometersatz } from "./kilometersatz";
 import { ohneAbschreibungStand, setzeOhneAbschreibung } from "./ohne-abschreibung";
 import { legeSelbstnutzungAn } from "./selbstnutzungen";
-import { erzeugeSteuerberaterPdf, ladeSteuerberaterDaten, legeSteuerberaterPdfAb } from "./steuerberater";
+import { erzeugeSteuerberaterPdf, ladeSteuerberaterDaten, ladeUeberleitung, legeSteuerberaterPdfAb } from "./steuerberater";
 import { ladeSteuerReport } from "./steuer-report";
 import { admin, adminKey, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
 import { aendereWohnobjekt, holeWohnobjekt } from "./wohnobjekte";
@@ -134,10 +134,14 @@ describe.skipIf(!hatTestDatenbank)("Paket „steuer2“ (Datenbank)", () => {
     const { wohnungA } = await finanzBestand(editor);
     const { wohnungA: anderesHaus } = await finanzBestand(editor);
     const eingabe = { datum: "2027-01-02", grund: "BESICHTIGUNG", entfernung: "10" };
-    expect(((await fehlerVon(erfasseAnfahrt(editor, wohnungA.id, eingabe))) as Error).message).toContain("Für 2027 ist kein Kilometersatz hinterlegt");
+    expect(((await fehlerVon(erfasseAnfahrt(editor, wohnungA.id, { ...eingabe, datum: "2013-12-31" }))) as Error).message).toContain("Für 2013 und davor ist kein Kilometersatz hinterlegt");
+    // Paket „kaution2“: Folgejahr ohne eigenen Satz → Satz aus 2026 mit Hinweis
+    expect(await listeKilometersaetze(viewer, 2026)).toMatchObject({ bekanntBis: 2026, jahre: [{ jahr: 2027, wirksam: { cent: 30, ausJahr: 2026, uebernommen: true } }, { jahr: 2026, wirksam: { uebernommen: false } }, {}, {}, {}, {}, {}] });
+    const folge = await erfasseAnfahrt(editor, wohnungA.id, eingabe);
+    expect([folge.betragCent, folge.hinweis]).toEqual([600, "Satz aus 2026 übernommen – bitte prüfen"]);
     await setzeKilometersatz(admin, { jahr: "2027", satz: "0,32" });
-    expect((await erfasseAnfahrt(editor, wohnungA.id, eingabe)).betragCent).toBe(640);
-    expect((await listeKilometersaetze(viewer, 2026)).jahre[0]).toEqual({ jahr: 2027, mitgeliefertCent: null, eigenerCent: 32, wirksamCent: 32 });
+    expect(await erfasseAnfahrt(editor, wohnungA.id, eingabe)).toMatchObject({ betragCent: 640, hinweis: null });
+    expect((await listeKilometersaetze(viewer, 2026)).jahre[0]).toEqual({ jahr: 2027, mitgeliefertCent: null, eigenerCent: 32, wirksam: { cent: 32, ausJahr: 2027, uebernommen: false } });
     expect(await setzeKilometersatz(admin, { jahr: "2027", satz: "" })).toMatchObject({ angepasst: false });
     expect((await fehlerVon(setzeKilometersatz(editor, { jahr: "2027", satz: "1" }))) as Error).toBeInstanceOf(VerbotenFehler);
     expect((await fehlerVon(setzeKilometersatz(admin, { jahr: "2027", satz: "6" }))) as Error).toBeInstanceOf(EingabeFehler);
@@ -150,7 +154,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „steuer2“ (Datenbank)", () => {
     await setzeKilometersatz(admin, { jahr: "2026", satz: "0,01" });
     expect(((await fehlerVon(erfasseAnfahrt(editor, wohnungA.id, { ...gut, entfernung: "0,5", weitereEinheiten: [w3.id] }))) as EingabeFehler).feldFehler).toHaveProperty("entfernung");
     expect(await fehlerVon(erfasseAnfahrt(viewer, wohnungA.id, gut))).toBeInstanceOf(VerbotenFehler);
-    expect(await db.buchung.count()).toBe(1);
+    expect(await db.buchung.count()).toBe(2);
   });
 
   it("Entfernung am Wohnobjekt: fehlt = bleibt, leer = weg, Unsinn abgelehnt", async () => {
@@ -189,6 +193,8 @@ describe.skipIf(!hatTestDatenbank)("Paket „steuer2“ (Datenbank)", () => {
     await setzeEigentumsanteile(admin, { wohnobjektId: objekt.id }, "", [{ eigentuemerId: a.id, anteil: "33,33" }, { eigentuemerId: b.id, anteil: "66,67" }]);
     for (const wahl of [{}, { wohnobjektId: objekt.id }, { wohnobjektId: zweites.objekt.id }, { eigentuemerId: a.id }, { eigentuemerId: b.id, wohnobjektId: objekt.id }]) {
       const d = await ladeSteuerberaterDaten(viewer, { jahr: 2025, ...wahl });
+      // Paket „kaution2“: die Seite zeigt dieselben Zeilen wie das PDF
+      expect(await ladeUeberleitung(viewer, { jahr: 2025, ...wahl }, d.report)).toEqual(d.ueberleitung);
       const m = await ladeJahresmappe(viewer, {
         jahr: 2025,
         sicht: "steuerlich",

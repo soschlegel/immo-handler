@@ -10,7 +10,7 @@
 
 import { z } from "zod";
 import { kalenderjahr, leseEuroMitVorzeichen } from "@/lib/abrechnung";
-import { festeFelderMeldung, geaenderteFestePosten, istFesteAbrechnung } from "@/lib/abrechnung-sperre";
+import { ausgenommeneFeste, beteiligungMeldung, festeFelderMeldung, geaenderteFestePosten, istFesteAbrechnung, type BeteiligungsEinheit } from "@/lib/abrechnung-sperre";
 import { formatiereDatum } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
 import { istHeizOderWarmwasser, KOSTENARTEN } from "@/lib/nebenkosten/kostenarten";
@@ -24,7 +24,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { amObjektBedingung, darfAmOrt, ladeSicht, undBereich, verlangeOrt, verlangeZusatzrecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { ladeHauskostenSperre, ladeNachtragHinweis, sperreUndPruefeHauskosten, type HauskostenSperre } from "./abrechnung-fest";
+import { ladeBeteiligung, ladeHauskostenSperre, ladeNachtragHinweis, sperreUndLadeBeteiligung, sperreUndPruefeHauskosten, type HauskostenSperre } from "./abrechnung-fest";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { kostenBuchungen, ladeHausverteilung, ladeNebenkostenKontext } from "./nebenkosten-kontext";
@@ -249,6 +249,8 @@ export async function holeHauskostenStand(akteur: Akteur, id: string) {
     sperre: await ladeHauskostenSperre(db, akteur, h),
     // Paket „sperre3“: Was ein neuer Posten bewirkt, wenn Abrechnungen des Hauses schon versendet sind
     nachtrag: await ladeNachtragHinweis(db, akteur, h),
+    // Paket „kaution2“: Einheiten mit fester Abrechnung im Jahr – sie bleiben an neuen und geänderten Posten beteiligt
+    festeEinheiten: (await ladeBeteiligung(db, akteur, h)).filter((e) => e.feste.length > 0).map((e) => e.id),
     zeitraum,
     einheiten: einheiten.map((e) => ({ id: e.id, bezeichnung: e.bezeichnung, art: e.art, flaecheHundertstel: e.flaecheHundertstel, perioden: e.perioden })),
     verteilung: Object.fromEntries([...verteilung.entries()]),
@@ -266,13 +268,24 @@ function doppelt(): EingabeFehler {
   return new EingabeFehler({ jahr: "Für dieses Wohnobjekt gibt es in diesem Jahr schon Hauskosten." });
 }
 
+/** Paket „kaution2“ (Regel 3, Beteiligung): eine schon abgerechnete Einheit bleibt an neuen und geänderten Posten beteiligt. */
+function verlangeBeteiligung(einheiten: readonly BeteiligungsEinheit[], alt: ReadonlyMap<string, readonly string[]>, posten: Awaited<ReturnType<typeof bereiteVor>>["posten"]) {
+  if (einheiten.every((e) => e.feste.length === 0)) return;
+  for (const p of posten) {
+    const [aus] = ausgenommeneFeste(einheiten, p.id ? (alt.get(p.id) ?? null) : null, p.daten.einheitIds);
+    if (aus) throw new RegelFehler(beteiligungMeldung(p.daten.bezeichnung, aus));
+  }
+}
+
 export async function legeHauskostenAn(akteur: Akteur, wohnobjektId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const d = pruefe(hauskostenSchema, eingabe);
   await verlangeOrt(akteur, { wohnobjektId }, "aendern", OBJEKT_UNBEKANNT);
   try {
     return await db.$transaction(async (tx) => {
+      const beteiligung = await sperreUndLadeBeteiligung(tx, akteur, { jahr: d.jahr, wohnobjektId });
       const { felder, posten } = await bereiteVor(tx, wohnobjektId, d);
+      verlangeBeteiligung(beteiligung, new Map(), posten);
       const h = await tx.hauskosten.create({ data: { ...felder, wohnobjektId, posten: { create: posten.map((p) => p.daten) } } });
       await auditEintrag(tx, akteur, "anlegen", "Hauskosten", h.id, { wohnobjektId, jahr: h.jahr, posten: posten.length });
       return h;
@@ -313,14 +326,16 @@ export async function aendereHauskosten(akteur: Akteur, id: string, baseVersion:
   try {
     return await db.$transaction(async (tx) => {
       const jahr = (await tx.hauskosten.findUnique({ where: { id }, select: { jahr: true } }))?.jahr ?? d.jahr;
+      const beteiligung = await sperreUndLadeBeteiligung(tx, akteur, { jahr: d.jahr, wohnobjektId });
       const sperre = await sperreUndPruefeHauskosten(tx, akteur, { id, jahr });
       const neu = await bereiteVor(tx, wohnobjektId, d);
       const { felder, posten } = neu;
       if (sperre) await verlangeFestesUnveraendert(tx, id, sperre, neu);
       const { count } = await tx.hauskosten.updateMany({ where: { id, version }, data: { ...felder, version: { increment: 1 } } });
       await pruefeAktualisiert(count, () => tx.hauskosten.findUnique({ where: { id } }), UNBEKANNT);
-      const vorhandene = await tx.hauskostenposten.findMany({ where: { hauskostenId: id }, select: { id: true } });
+      const vorhandene = await tx.hauskostenposten.findMany({ where: { hauskostenId: id }, select: { id: true, einheitIds: true } });
       const ids = new Set(vorhandene.map((p) => p.id));
+      verlangeBeteiligung(beteiligung, new Map(vorhandene.map((p) => [p.id, p.einheitIds])), posten);
       const behalten = new Set<string>();
       for (const p of posten) {
         if (p.id && (!ids.has(p.id) || behalten.has(p.id))) throw new RegelFehler("Ein Posten gehört nicht zu diesen Hauskosten. Bitte die Seite neu laden.");

@@ -49,8 +49,9 @@ export const SteuerReport: HilfeAbschnitt = {
         Umsatzsteuer, Lieferung und Aufbau), Datum und <strong>Nutzungsdauer in Jahren</strong> an, optional mit Beleg. Die
         App verteilt den Preis gleichmäßig (§ 7 Abs. 1 EStG); im ersten Jahr zählt ab dem Monat der Anschaffung je Monat
         ein Zwölftel, im letzten der Rest. Beispiel: 2.000 € über 10 Jahre ab Oktober 2023 → 2023: 50 €, 2024 bis 2032: je
-        200 €, 2033: 150 €. Die Vorschläge für die Nutzungsdauer stammen aus den AfA-Tabellen des
-        Bundesfinanzministeriums und sind ein Anhaltspunkt; eine eigene Tabelle für vermietete Wohnungen gibt es nicht.
+        200 €, 2033: 150 €. Für Möbel in vermieteten Wohnungen schlägt die App zuerst 10 Jahre vor (AfA-Tabelle
+        Gastgewerbe, „Möbel, übrige“), daneben 13 Jahre wie bei Büromöbeln. Die Vorschläge für die Nutzungsdauer stammen aus
+        den AfA-Tabellen des Bundesfinanzministeriums und sind ein Anhaltspunkt; eine eigene Tabelle für vermietete Wohnungen gibt es nicht.
         Eine <strong>Einbauküche</strong> gilt samt Spüle, Herd und eingebauten Geräten als ein Wirtschaftsgut mit zehn
         Jahren (Bundesfinanzhof, Urteil vom 03.08.2016, IX R 14/15); frei stehende Geräte legen Sie einzeln an. Ist ein
         Gegenstand verkauft oder entsorgt, tragen Sie „Abgegangen am“ ein: Die Abschreibung endet mit diesem Monat, der
@@ -99,7 +100,8 @@ export const SteuerReport: HilfeAbschnitt = {
         Summen, weil sie jede Buchung mit vollem Betrag zählt; die <strong>Überleitung</strong> im PDF zeigt Schritt für
         Schritt, was dazwischen liegt (nicht steuerrelevante Buchungen, Selbstnutzung, verteilte Teile, Erstattungen,
         Rücklage, Abschreibungen). Sie laden das PDF herunter, bekommen es als ZIP zusammen mit allen Belegen des Jahres
-        oder legen es als Dokument am Objekt ab (nur für ein einzelnes Objekt, nicht für Mieter sichtbar).
+        oder legen es als Dokument am Objekt ab (nur für ein einzelnes Objekt, nicht für Mieter sichtbar). Dieselbe
+        Überleitung steht aufklappbar am Ende des Reports.
       </p>
       <p>
         <strong>Grenzen:</strong> keine Steuerberatung; keine Zeilennummern und kein Ausfüllen des Vordrucks; keine degressive oder Sonder-AfA,

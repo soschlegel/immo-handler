@@ -27,6 +27,7 @@ import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { festMeldung, grundlageMeldung, istFesteAbrechnung } from "@/lib/abrechnung-sperre";
+import { abweichungsMeldung } from "@/lib/buchung-sperre";
 import { formatiereDatum } from "@/lib/datum";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -139,6 +140,12 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           {gesperrt}
         </Meldung>
       )}
+      {/* Paket „kaution2“: gezahlte und abgerechnete Vorauszahlungen weichen ab */}
+      {a.vorauszahlungAbweichung && (
+        <Meldung ton="hinweis" className="mb-4">
+          {abweichungsMeldung(a.vorauszahlungAbweichung)}
+        </Meldung>
+      )}
       <div className="detail">
         <div className="spalten-karte">
         <Karte>
@@ -207,6 +214,17 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                       {
                         titel: "Vorauszahlungen gezahlt",
                         wert: a.vorauszahlungenGezahltCent === null ? null : `${euroText(a.vorauszahlungenGezahltCent)} (Buchungen im Zeitraum)`,
+                      },
+                    ]
+                  : []),
+                // Paket „kaution2“: Mietzeit, die für die gezahlten Vorauszahlungen zählt
+                ...(a.versandMietzeit && a.vorauszahlungGrundlage === "GEZAHLT"
+                  ? [
+                      {
+                        titel: "Mietzeit beim Versand",
+                        wert: a.versandMietzeit.bekannt
+                          ? `${formatiereDatum(a.versandMietzeit.von)} – ${formatiereDatum(a.versandMietzeit.bis)}`
+                          : "nicht gespeichert (ältere Abrechnung) – es zählt die heutige Mietzeit",
                       },
                     ]
                   : []),

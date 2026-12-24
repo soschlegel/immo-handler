@@ -47,7 +47,7 @@ export function postenFelder(mengenEinheit: string | null): FeldDefinition[] {
   return NEBENKOSTEN_POSTEN_FELDER.map((f) => (f.name === "mengenEinheit" ? { ...f, optionen: [...(f.optionen ?? []), { wert: mengenEinheit, text: mengenEinheit }] } : f));
 }
 
-/** Posten der Hauskosten; Beträge je Einheit und beteiligte Einheiten kommen je Einheit dazu. */
+/** Posten der Hauskosten; Beträge je Einheit kommen dazu, die beteiligten Einheiten wählt `HauspostenDialog`. */
 export function hauspostenFelder(einheiten: { id: string; bezeichnung: string }[]): FeldDefinition[] {
   return [
     { name: "bezeichnung", beschriftung: "Bezeichnung", pflicht: true, breit: true },
@@ -75,14 +75,6 @@ export function hauspostenFelder(einheiten: { id: string; bezeichnung: string }[
         beschriftung: `Betrag ${e.bezeichnung}`,
         typ: "euro",
         nurWenn: { feld: "umlageschluessel", werte: ["DIREKT"] },
-      }),
-    ),
-    ...einheiten.map(
-      (e): FeldDefinition => ({
-        name: `einheit_${e.id}`,
-        beschriftung: `beteiligt: ${e.bezeichnung}`,
-        typ: "schalter",
-        hinweis: "Keine Einheit angekreuzt = alle Wohnungen und Häuser (ohne Stellplätze).",
       }),
     ),
   ];

@@ -8,7 +8,7 @@ import { STATUS } from "@/components/abrechnungen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
-import { hauspostenFelder } from "@/components/nebenkosten/felder";
+import { HauspostenDialog } from "@/components/nebenkosten/hausposten-dialog";
 import { KostenAuswahl } from "@/components/nebenkosten/kosten-auswahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -67,8 +67,15 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
   // Pakete „sperre2“/„sperre3“: Was in einer versendeten Abrechnung steckt, ist fest (Knöpfe erklären Grund und Weg); neue
   // Posten gehen, mit Hinweis, wer den Anteil des schon abgerechneten Mieters trägt.
   const sperre = stand?.sperre ?? null;
-  const nachtrag = stand?.nachtrag ? `${stand.nachtrag} Einheiten schon abgerechneter Mieter bitte nicht von der Beteiligung ausnehmen.` : undefined;
-  const einheiten = stand?.einheiten.map((e) => ({ id: e.id, bezeichnung: e.bezeichnung })) ?? [];
+  const nachtrag = stand?.nachtrag ?? undefined;
+  // Paket „kaution2“: schon abgerechnete Einheiten bleiben beteiligt – bei vorhandenen Posten nur, wenn sie es bisher sind.
+  const einheiten = (bisher: string[] | null) =>
+    stand?.einheiten.map((e) => ({
+      id: e.id,
+      bezeichnung: e.bezeichnung,
+      stellplatz: e.art === "STELLPLATZ",
+      fest: stand.festeEinheiten.includes(e.id) && (bisher === null || (bisher.length > 0 ? bisher.includes(e.id) : e.art !== "STELLPLATZ")),
+    })) ?? [];
   const versteckt: Record<string, string> = stand ? { id: stand.h.id, baseVersion: String(stand.h.version) } : {};
 
   return (
@@ -123,7 +130,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
               aktionen={
                 schreiben && (
                   <>
-                    <FormularDialog adresse="hauskosten-neu" mindestens="mittel" knopf="Posten hinzufügen" icon="plus" titel="Posten der Hauskosten" beschreibung={nachtrag} aktion={setzeHauspostenAktion} felder={hauspostenFelder(einheiten)} werte={{ umlageschluessel: "WOHNFLAECHE" }} versteckt={versteckt} absenden="Hinzufügen" />
+                    <HauspostenDialog adresse="hauskosten-neu" knopf="Posten hinzufügen" icon="plus" titel="Posten der Hauskosten" beschreibung={nachtrag} aktion={setzeHauspostenAktion} einheiten={einheiten(null)} start={[]} werte={{ umlageschluessel: "WOHNFLAECHE" }} versteckt={versteckt} absenden="Hinzufügen" />
                     {rechte.verwalten && sperre && <GesperrtKnopf knopf="Hauskosten löschen" nurIcon variante="geist" titel="Hauskosten lassen sich nicht löschen" meldung={sperre.meldung} />}
                     {rechte.verwalten && !sperre && <LoeschenDialog aktion={loescheHauskostenAktion} id={stand.h.id} was="Hauskosten" nurIcon text="Die Hauskosten dieses Jahres werden gelöscht; erzeugte Abrechnungen bleiben (ohne Herkunft)." />}
                   </>
@@ -169,23 +176,23 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                     )}
                     {schreiben && !postenSperre && (
                       <div className="mt-2 flex gap-1">
-                        <FormularDialog
-                          adresse={formularName("hauskosten", p.id)} mindestens="mittel"
+                        <HauspostenDialog
+                          adresse={formularName("hauskosten", p.id)}
                           knopf="Posten ändern"
                           icon="stift"
                           knopfVariante="geist"
                           titel="Posten ändern"
                           beschreibung={nachtrag}
                           aktion={setzeHauspostenAktion}
-                          felder={hauspostenFelder(einheiten)}
+                          einheiten={einheiten(p.einheitIds)}
+                          start={p.einheitIds}
                           werte={{
                             bezeichnung: p.bezeichnung,
                             kostenart: String(p.kostenart),
                             umlageschluessel: p.umlageschluessel,
                             betrag: centZuEingabe(p.betragCent),
                             zaehlerArt: p.zaehlerArt ?? "",
-                            ...Object.fromEntries(einheiten.map((e) => [`einzel_${e.id}`, centZuEingabe(einzel[e.id] ?? null)])),
-                            ...Object.fromEntries(einheiten.map((e) => [`einheit_${e.id}`, p.einheitIds.includes(e.id) ? "ja" : "nein"])),
+                            ...Object.fromEntries(stand.einheiten.map((e) => [`einzel_${e.id}`, centZuEingabe(einzel[e.id] ?? null)])),
                           }}
                           versteckt={{ ...versteckt, postenId: p.id }}
                         />

@@ -7,6 +7,8 @@ import { BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN } from "@/lib/finanzen";
 import { STEUERERMAESSIGUNGEN } from "@/lib/steuer-report";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { vorauszahlungsHinweise } from "@/server/dienste/versand-mietzeit";
 import { leseBuchungFilter } from "@/server/dienste/buchung-filter";
 import { aendereBuchung, holeBuchung, legeBuchungAn, listeBuchungen } from "@/server/dienste/buchungen";
 import { aendereDarlehen, holeDarlehen, legeDarlehenAn, listeDarlehen } from "@/server/dienste/darlehen";
@@ -141,7 +143,7 @@ export const ABSCHREIBUNG_FELDER: Felder = {
     .nullable()
     .optional()
     .describe(
-      "Nur BEWEGLICH: betriebsgewöhnliche Nutzungsdauer in Jahren (Einbauküche 10, Möbel 13 laut AfA-Tabelle). Gleiche Jahresbeträge ab dem " +
+      "Nur BEWEGLICH: betriebsgewöhnliche Nutzungsdauer in Jahren (Einbauküche 10; Möbel in vermieteten Wohnungen 10 laut AfA-Tabelle Gastgewerbe, 13 wie Büromöbel). Gleiche Jahresbeträge ab dem " +
         "Monat der Anschaffung, im letzten Jahr der Rest (§ 7 Abs. 1 EStG).",
     ),
   beginn: datum().describe("Beginn (Monat der Anschaffung bzw. Fertigstellung zählt voll)."),
@@ -305,6 +307,12 @@ export const grundsteuer: Art = {
   },
 };
 
+/** Paket „kaution2“: `hinweise` nur, wenn die Buchung als Vorauszahlung in eine schon versendete Abrechnung fällt. */
+async function mitVorauszahlungsHinweis<T extends { id: string }>(a: Akteur, b: T): Promise<T & { hinweise?: string[] }> {
+  const hinweise = await vorauszahlungsHinweise(a, [b.id]);
+  return hinweise.length > 0 ? { ...b, hinweise } : b;
+}
+
 export const buchungen: Art = {
   name: "buchungen",
   einzahl: "buchung",
@@ -332,14 +340,14 @@ export const buchungen: Art = {
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const daten = pruefeEingabe(BUCHUNG_ANLEGEN_FELDER, eingabe);
-    return buchungAus(await mitAussenNamen(() => legeBuchungAn(a, zuDienst(daten))));
+    return mitVorauszahlungsHinweis(a, buchungAus(await mitAussenNamen(() => legeBuchungAn(a, zuDienst(daten)))));
   },
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
     verlangeBaseVersion(baseVersion);
     const daten = pruefeEingabe(BUCHUNG_AENDERN_FELDER, eingabe);
     const alles = ergaenze(BUCHUNG_FELDER, buchungAus(await holeBuchung(a, id)), daten);
-    return buchungAus(await mitAussenNamen(() => aendereBuchung(a, id, baseVersion, zuDienst(alles))));
+    return mitVorauszahlungsHinweis(a, buchungAus(await mitAussenNamen(() => aendereBuchung(a, id, baseVersion, zuDienst(alles)))));
   },
 };
 

@@ -31,6 +31,7 @@ export const LISTEN = {
   abschreibungen: { grundlage: 48 },
   wirtschaftsgueter: { grundlage: 48 },
   kilometersaetze: { mitgeliefert: 32 },
+  ueberleitung: { betraege: 32 },
   einheitenAmObjekt: { kaltmiete: 32, flaeche: 48 },
 } as const satisfies Record<string, Record<string, SpaltenStufe>>;
 

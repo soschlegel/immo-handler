@@ -2,6 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  ausgenommeneFeste,
+  beteiligungMeldung,
+  type BeteiligungsEinheit,
   ABRECHNUNG_FELDER,
   festMeldung,
   geaenderteFesteFelder,
@@ -103,5 +106,40 @@ describe("Quellen einer festen Abrechnung (Paket „sperre3“)", () => {
     expect(nachtragHinweis([{ ...eva, fuer: null }])).toMatch(/^Die Abrechnung für einen Mieter ist schon versendet\..* der Anteil dieses Mieters bleibt beim Vermieter\.$/);
     expect(nachtragHinweis([eva, { ...eva, fuer: "Otto Ober" }])).toMatch(/^Die Abrechnungen für Eva Erd; Otto Ober sind schon versendet\..* ihnen nicht mehr .*Anteil von Eva Erd; Otto Ober bleibt/);
     expect(nachtragHinweis([eva, { ...eva, fuer: null }])).toMatch(/^Die Abrechnungen für 2 Mieter .*der Anteil dieser Mieter bleibt/);
+  });
+});
+
+describe("Regel 3, Beteiligung (Paket „kaution2“): schon abgerechnete Einheit nicht ausnehmen", () => {
+  const eva = { jahr: 2025, status: "VERSENDET", fuer: "Eva Erd" };
+  const e = (id: string, art = "WOHNUNG", feste: BeteiligungsEinheit["feste"] = []): BeteiligungsEinheit => ({ id, bezeichnung: id.toUpperCase(), art, feste });
+  const haus = [e("eg", "WOHNUNG", [eva]), e("og"), e("dg"), e("garage", "STELLPLATZ")];
+  const aus = (vorher: string[] | null, nachher: string[], einheiten = haus) => ausgenommeneFeste(einheiten, vorher, nachher).map((x) => x.id);
+
+  it("neuer Posten: ohne EG abgelehnt; alle, mit EG und nur Stellplatz erlaubt", () => {
+    expect(aus(null, ["og", "dg"])).toEqual(["eg"]);
+    expect(aus(null, ["og", "garage"])).toEqual(["eg"]);
+    expect(aus(null, [])).toEqual([]);
+    expect(aus(null, ["eg", "og"])).toEqual([]);
+    expect(aus(null, ["garage"])).toEqual([]);
+  });
+
+  it("geänderter Posten: neu ausnehmen abgelehnt, bisher nicht beteiligt bleibt möglich", () => {
+    expect(aus([], ["og", "dg"])).toEqual(["eg"]);
+    expect(aus(["eg", "og"], ["og"])).toEqual(["eg"]);
+    expect(aus(["og", "dg"], ["og"])).toEqual([]);
+  });
+
+  it("Stellplatz mit fester Abrechnung zählt nur unter Stellplätzen; ohne feste Abrechnung nie", () => {
+    const mit = [e("eg"), e("og"), e("g1", "STELLPLATZ", [eva]), e("g2", "STELLPLATZ")];
+    expect(aus(null, [], mit)).toEqual([]);
+    expect(aus(null, ["g2"], mit)).toEqual(["g1"]);
+    expect(aus(null, ["og"], [e("eg"), e("og")])).toEqual([]);
+  });
+
+  it("Meldung nennt Einheit, Posten, Abrechnung, Folge und Weg", () => {
+    expect(beteiligungMeldung("Winterdienst", haus[0])).toBe(
+      "„EG“ lässt sich beim Posten „Winterdienst“ nicht ausnehmen, denn die versendete Nebenkostenabrechnung 2025 für Eva Erd besteht schon: Sonst trügen die übrigen Mieter den Anteil mit. " +
+        "Bleibt die Einheit beteiligt, trägt der Vermieter ihn. Zum Ausnehmen dort zuerst „Status ändern“ auf Entwurf – das Ergebnis verschwindet dann aus dem Mietkonto, bis sie wieder versendet ist.",
+    );
   });
 });

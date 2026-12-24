@@ -2,7 +2,8 @@
 // Ausgabe; die Regeln stehen in den Diensten (src/server/dienste/kaution.ts, mahnwesen.ts) und in src/lib/kaution/ bzw.
 // src/lib/mahnwesen/.
 //
-// - kautionen: lesen (Id = Id des Mietverhältnisses): vereinbarter Betrag, Anlage, Stand, Raten, offener Teil, Status.
+// - kautionen: lesen (Id = Id des Mietverhältnisses): vereinbarter Betrag, Anlage, Stand, Raten, offener Teil, Status;
+//   als erledigt markieren und zurücknehmen (Paket „kaution2“) über POST …/erledigt bzw. setze_kaution_erledigt.
 //   Bank und Konto der Anlage stehen wie die Bankverbindung der Eigentümer in der Antwort, nie im AuditLog.
 // - kautionsbewegungen: lesen und anlegen (Einzahlung, Zinsgutschrift, Einbehalt, Rückzahlung); Einbehalt mit Grund
 //   und – nur ausdrücklich mit buchungAnlegen=true – der passenden Buchung am Mietverhältnis. Ändern und Löschen nur in
@@ -16,7 +17,11 @@ import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { holeKaution, holeKautionsbewegung, legeKautionsbewegungAn, listeKautionen, listeKautionsbewegungen } from "@/server/dienste/kaution";
 import { holeMahnschreiben, listeMahnschreiben } from "@/server/dienste/mahnwesen";
+import type { Akteur } from "@/server/access/regeln";
+import { markiereKautionErledigt, nimmKautionErledigtZurueck } from "@/server/dienste/kaution-erledigung";
 import type { Art, Filter } from "./arten";
+import { jsonAntwort } from "./json-antwort";
+import { leseJsonRumpf } from "./json-rumpf";
 import { pruefeEingabe, type Felder } from "./eingabe";
 import { datum, mitAussenNamen, tag, text, zuDienstMitCent } from "./gemeinsam";
 import { seiteAusDienst } from "./seiten";
@@ -58,6 +63,54 @@ const BEWEGUNG_FELDER: Felder = {
     .describe("Nur beim EINBEHALT mit Grund MIETE, NEBENKOSTEN oder SCHADEN: true legt die passende Einnahme am Mietverhältnis an (Miete, Nebenkosten-Abrechnung bzw. Sonstige), damit das Mietkonto ausgeglichen ist. Standard false."),
 };
 
+/** Kaution mit allen gerechneten Angaben (Id = Mietverhältnis). */
+async function kautionAus(a: Akteur, id: string) {
+  const k = await holeKaution(a, id);
+  return {
+    mietverhaeltnisId: k.mietverhaeltnisId,
+    anlage: k.angaben?.anlage ?? null,
+    bank: k.angaben?.bank ?? null,
+    konto: k.angaben?.konto ?? null,
+    version: k.angaben?.version ?? 0,
+    ...k.stand,
+    status: k.status,
+    abgerechnetAm: tag(k.angaben?.abgerechnetAm ?? null),
+    abrechnungDokumentId: k.angaben?.abrechnungDokumentId ?? null,
+    // Paket „kaution2“: ausdrücklich als erledigt markiert (bleibt auch stehen, wenn der Status etwas anderes ergibt)
+    erledigt: k.erledigung ? { datum: tag(k.erledigung.datum), grund: k.erledigung.grund } : null,
+    raten: k.raten.map((r) => ({ nummer: r.nummer, betragCent: r.betragCent, faelligAm: tag(r.faelligAm) })),
+    rueckstand: k.rueckstand ? { offenCent: k.rueckstand.offenCent, seit: tag(k.rueckstand.seit) } : null,
+    hinweise: {
+      hoechstbetragUeberschritten: k.hoechstbetrag.ueberschritten,
+      hoechstbetragCent: k.hoechstbetrag.grenzeCent,
+      schwelleParagraph569Abs2a: k.schwelle569,
+      nochAbzurechnen: k.nochAbzurechnen,
+    },
+    rueckgabe: tag(k.rueckgabe),
+    verjaehrungBis: tag(k.verjaehrungBis),
+    bewegungen: k.bewegungen.length,
+  };
+}
+
+export const KAUTION_ERLEDIGT_FELDER: Felder = {
+  datum: datum().optional().describe("Seit wann die Kaution erledigt ist (JJJJ-MM-TT, nicht in der Zukunft). Pflicht beim Markieren."),
+  grund: text().describe("Kurze Begründung, z. B. „bar zurückgegeben bei der Übergabe“. Pflicht beim Markieren."),
+  zuruecknehmen: z.boolean({ error: "Bitte true oder false angeben." }).optional().describe("true: die Markierung zurücknehmen (datum und grund entfallen)."),
+};
+
+export const KAUTION_ERLEDIGT_BESCHREIBUNG =
+  "Markiert die Kaution eines beendeten Mietverhältnisses als erledigt, ohne das Schreiben „Abrechnung der Mietkaution“ (z. B. nie erfasst, bar zurückgegeben), oder nimmt die Markierung zurück (zuruecknehmen=true). Nur, wenn der Nutzer es ausdrücklich sagt und den Grund nennt. Ist die Rückzahlung bekannt, besser mit create_kautionsbewegung (RUECKZAHLUNG) erfassen: Bei Guthaben 0 nach dem Mietende gilt die Kaution von selbst als zurückgezahlt. Ein Guthaben bleibt sichtbar.";
+
+/** REST POST /api/v1/kautionen/{id}/erledigt und MCP setze_kaution_erledigt; antwortet mit der Kaution. */
+export async function kautionErledigtAussen(a: Akteur, id: string, eingabe: unknown | (() => Promise<unknown>)) {
+  verlangeSchreiben(a);
+  await holeKaution(a, id);
+  const { zuruecknehmen, ...daten } = pruefeEingabe(KAUTION_ERLEDIGT_FELDER, typeof eingabe === "function" ? await (eingabe as () => Promise<unknown>)() : eingabe);
+  if (zuruecknehmen === true) await nimmKautionErledigtZurueck(a, id);
+  else await markiereKautionErledigt(a, id, daten);
+  return kautionAus(a, id);
+}
+
 export const kautionen: Art = {
   name: "kautionen",
   einzahl: "kaution",
@@ -78,32 +131,16 @@ export const kautionen: Art = {
         ...k.stand,
         status: k.status,
         abgerechnetAm: tag(k.kaution?.abgerechnetAm ?? null),
+        erledigt: k.kautionErledigung ? { datum: tag(k.kautionErledigung.datum), grund: k.kautionErledigung.grund } : null,
         bewegungen: k.bewegungen,
       }),
     ),
-  hole: async (a, id) => {
-    const k = await holeKaution(a, id);
-    return {
-      mietverhaeltnisId: k.mietverhaeltnisId,
-      anlage: k.angaben?.anlage ?? null,
-      bank: k.angaben?.bank ?? null,
-      konto: k.angaben?.konto ?? null,
-      version: k.angaben?.version ?? 0,
-      ...k.stand,
-      status: k.status,
-      abgerechnetAm: tag(k.angaben?.abgerechnetAm ?? null),
-      abrechnungDokumentId: k.angaben?.abrechnungDokumentId ?? null,
-      raten: k.raten.map((r) => ({ nummer: r.nummer, betragCent: r.betragCent, faelligAm: tag(r.faelligAm) })),
-      rueckstand: k.rueckstand ? { offenCent: k.rueckstand.offenCent, seit: tag(k.rueckstand.seit) } : null,
-      hinweise: {
-        hoechstbetragUeberschritten: k.hoechstbetrag.ueberschritten,
-        hoechstbetragCent: k.hoechstbetrag.grenzeCent,
-        schwelleParagraph569Abs2a: k.schwelle569,
-      },
-      rueckgabe: tag(k.rueckgabe),
-      verjaehrungBis: tag(k.verjaehrungBis),
-      bewegungen: k.bewegungen.length,
-    };
+  hole: kautionAus,
+  unterpfade: {
+    // Paket „kaution2“: als erledigt markieren bzw. zurücknehmen (wie das MCP-Werkzeug setze_kaution_erledigt)
+    erledigt: {
+      POST: async (a, id, request) => jsonAntwort(await kautionErledigtAussen(a, id, () => leseJsonRumpf(request, 16 * 1024))),
+    },
   },
 };
 

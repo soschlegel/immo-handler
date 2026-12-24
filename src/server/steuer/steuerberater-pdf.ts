@@ -11,7 +11,7 @@ import { satzText } from "@/lib/steuer/abschreibung";
 import type { GliederungPosten, Gliederung, RubrikBlock } from "@/lib/steuer/gliederung";
 import { buendleHinweise, pruefenUeberschrift } from "@/lib/steuer/hinweise";
 import { SEITE_TEXT, type Seite } from "@/lib/steuer/rubriken";
-import { ueberleitungSatz, type UeberleitungZeile } from "@/lib/steuer/ueberleitung";
+import { ueberleitungBetrag, ueberleitungSatz, type UeberleitungZeile } from "@/lib/steuer/ueberleitung";
 import { GROESSE, PdfSatz } from "@/server/pdf/satz";
 
 export interface SteuerberaterDaten {
@@ -115,8 +115,7 @@ function setzeUeberleitung(satz: PdfSatz, zeilen: UeberleitungZeile[]) {
       { titel: "Ausgaben", anteil: 1.35, ausrichtung: "right" },
     ],
     zeilen: zeilen.map((z) => {
-      // Schritte mit Vorzeichen; eine 0 bleibt leer, damit die Änderung auffällt
-      const betrag = (c: number) => (z.art === "summe" ? euroText(c) : c === 0 ? "" : c > 0 ? `+${euroText(c)}` : euroText(c));
+      const betrag = (c: number) => ueberleitungBetrag(z, c);
       return [z.einzeln.length > 0 ? `${z.text}\n${z.einzeln.join("; ")}` : z.text, betrag(z.einnahmenCent), betrag(z.ausgabenCent)];
     }),
     fettZeilen: zeilen.flatMap((z, i) => (z.art === "summe" ? [i] : [])),

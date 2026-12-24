@@ -6,6 +6,7 @@ import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { aendereKautionsbewegung, legeKautionsbewegungAn, loescheKautionsbewegung, setzeKautionsangaben } from "@/server/dienste/kaution";
+import { markiereKautionErledigt, nimmKautionErledigtZurueck } from "@/server/dienste/kaution-erledigung";
 import { rechneKautionAb } from "@/server/dienste/kaution-abrechnung";
 import { erstelleMahnschreiben, vermerkeVersand } from "@/server/dienste/mahnwesen";
 
@@ -23,6 +24,15 @@ export async function aendereKautionsbewegungAktion(_: AktionsErgebnis, daten: F
 
 export async function loescheKautionsbewegungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((a) => loescheKautionsbewegung(a, text(daten, "id"))));
+}
+
+// Paket „kaution2“: als erledigt markieren, ohne das Schreiben, und zurücknehmen
+export async function markiereKautionErledigtAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((a) => markiereKautionErledigt(a, text(daten, "mietverhaeltnisId"), formularDaten(daten))));
+}
+
+export async function nimmKautionErledigtZurueckAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((a) => nimmKautionErledigtZurueck(a, text(daten, "mietverhaeltnisId"))));
 }
 
 /** Abrechnung der Kaution aus dem geführten Dialog (einfache Werte; Ergebnis mit Id des Dokuments). */

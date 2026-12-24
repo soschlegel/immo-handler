@@ -112,6 +112,8 @@ import * as zaehler from "./zaehler";
 import * as zaehlerstaende from "./zaehlerstaende";
 import * as kaution from "./kaution";
 import * as kautionAbrechnung from "./kaution-abrechnung";
+import * as kautionErledigung from "./kaution-erledigung";
+import * as versandMietzeit from "./versand-mietzeit";
 import * as mahnwesen from "./mahnwesen";
 import * as zaehlerstandFoto from "./zaehlerstand-foto";
 import * as zugang from "./zugang";
@@ -457,6 +459,10 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["loescheKautionsbewegung", (a) => kaution.loescheKautionsbewegung(a, f.kautionsbewegung.id)],
     ["vorschlaegeKautionsabrechnung", (a) => kautionAbrechnung.vorschlaegeKautionsabrechnung(a, f.mv2.id)],
     ["rechneKautionAb", (a) => kautionAbrechnung.rechneKautionAb(a, f.mv2.id, {})],
+    // Paket „kaution2“
+    ["markiereKautionErledigt", (a) => kautionErledigung.markiereKautionErledigt(a, f.mv2.id, { datum: "2024-02-01", grund: "bar" })],
+    ["nimmKautionErledigtZurueck", (a) => kautionErledigung.nimmKautionErledigtZurueck(a, f.mv2.id)],
+    ["abrechnungenZurMietzeit", (a) => versandMietzeit.abrechnungenZurMietzeit(a, f.mv2.id)],
     ["listeMahnschreiben", (a) => mahnwesen.listeMahnschreiben(a, f.mv2.id)],
     ["holeMahnschreiben", (a) => mahnwesen.holeMahnschreiben(a, f.mahnschreiben.id)],
     ["holeMahnStand", (a) => mahnwesen.holeMahnStand(a, f.mv2.id)],
@@ -633,11 +639,13 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     // Paket „sperre“: Sperren nur für Buchungen im Bereich (die fremde verteilte Buchung ist für ADMIN gesperrt)
     ["buchungsSperrenFuer", (a) => buchungSperre.buchungsSperrenFuer(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
     ["herkunftHinweiseFuer", (a) => buchungSperre.herkunftHinweiseFuer(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
+    ["vorauszahlungsHinweise", (a) => versandMietzeit.vorauszahlungsHinweise(a, [b.fremd.buVerteilt.id, b.fremd.bu.id])],
     ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
     ["finanzAuswahl (fremder Ort: leer)", (a) => finanzAuswahl.finanzAuswahl(a, { art: "wohnung", id: b.fremd.w2.id })],
     ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
     // Paket „steuer2“
     ["ladeSteuerberaterDaten", (a) => steuerberater.ladeSteuerberaterDaten(a, { jahr: 2024 })],
+    ["ladeUeberleitung", async (a) => steuerberater.ladeUeberleitung(a, { jahr: 2024 }, await steuerReport.ladeSteuerReport(a, 2024))],
     ["ladeSteuerberaterDaten (Hülle)", (a) => steuerberater.ladeSteuerberaterDaten(a, { jahr: 2024, wohnobjektId: e.o3.id })],
     ["anfahrtVorgabe (eigene Einheit in der Hülle)", (a) => anfahrten.anfahrtVorgabe(a, e.w3a.id)],
     ["eigeneKilometersaetze", (a) => kilometersatz.eigeneKilometersaetze(a)],
@@ -840,6 +848,10 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "kaution.ts:ladeKautionsDaten": "Ladehilfe (ohne Akteur) der geprüften Kautions-Dienste",
   "kaution.ts:rechneKaution": "reine Umformung bereits geladener (geprüfter) Daten",
+  "versand-mietzeit.ts:mietzeitBeimVersand": "Transaktionshilfe der geprüften Abrechnungs-Dienste (Status, Anlegen)",
+  "versand-mietzeit.ts:verlangeMietzeitBestaetigung": "Transaktionshilfe von aendereMietverhaeltnis und beendeMietverhaeltnis (bereits geprüft)",
+  "versand-mietzeit.ts:gezahlteVorauszahlungen": "Ladehilfe (ohne Akteur) der geprüften Abrechnungs-Dienste",
+  "kaution.ts:sperreMv": "Zeilensperre (ohne Akteur) der geprüften Kautions-Dienste",
   "kaution.ts:legeBewegungAnInTx": "Transaktionshilfe (bereits geprüft)",
   "zaehlerstaende.ts:leseFotoVerweis": "reine Eingabeprüfung",
   "zaehlerstaende.ts:pruefeFoto": "Transaktionshilfe (prüft, dass das Foto am Ort des Zählers liegt)",
@@ -870,6 +882,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "abrechnung-fest.ts:verlangeAbrechnungLoeschbar": "läuft in der Transaktion von loescheAbrechnung (bereits geprüft)",
   "abrechnung-fest.ts:ladeHauskostenSperre": "Ladehilfe von holeHauskostenStand und den schreibenden Hauskosten-Diensten (alle geprüft)",
   "abrechnung-fest.ts:sperreUndPruefeHauskosten": "Transaktionshilfe der schreibenden Hauskosten-Dienste (alle geprüft)",
+  "abrechnung-fest.ts:ladeBeteiligung": "Ladehilfe von holeHauskostenStand (geprüft)",
+  "abrechnung-fest.ts:sperreUndLadeBeteiligung": "Transaktionshilfe der schreibenden Hauskosten-Dienste (alle geprüft)",
   "abrechnung-fest.ts:ladeNachtragHinweis": "Ladehilfe von holeHauskostenStand (geprüft)",
   "abrechnung-fest.ts:ladeGrundsteuerSperren": "Ladehilfe von grundsteuerSperrenFuer und sperreUndPruefeGrundsteuer (geprüft)",
   "abrechnung-fest.ts:sperreUndPruefeGrundsteuer": "Transaktionshilfe von aendereGrundsteuer und loescheGrundsteuer (geprüft)",

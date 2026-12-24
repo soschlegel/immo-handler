@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { anfahrtBeschreibung, anfahrtBetragCent, anfahrtRechenweg, kilometerText, leseKilometer, teileAnfahrt } from "./anfahrt";
-import { KM_SATZ_BIS_JAHR, kilometersatzFuer, mitgelieferterSatz } from "./kilometersatz";
+import { hinweisUebernommen, KM_SATZ_BIS_JAHR, kilometersatzFuer, mitgelieferterSatz } from "./kilometersatz";
 
 const s = (zehntelKm: number, hinUndZurueck = true, satzCent = 30) => ({ zehntelKm, hinUndZurueck, satzCent });
 
@@ -29,11 +29,26 @@ describe("Anfahrt", () => {
 });
 
 describe("Kilometersatz je Jahr", () => {
-  it("eigener Satz geht vor, sonst der mitgelieferte; spätere Jahre ohne Satz → null, nie 0", () => {
-    expect(kilometersatzFuer(2026, { 2026: 20 })).toBe(20);
-    expect(kilometersatzFuer(2025, { 2026: 20 })).toBe(30);
-    expect(kilometersatzFuer(KM_SATZ_BIS_JAHR + 1, {})).toBeNull();
-    expect(kilometersatzFuer(KM_SATZ_BIS_JAHR + 1, { [KM_SATZ_BIS_JAHR + 1]: 35 })).toBe(35);
+  const eigen = (cent: number, ausJahr: number, uebernommen = false) => ({ cent, ausJahr, uebernommen });
+  it("eigener Satz geht vor, sonst der mitgelieferte", () => {
+    expect(kilometersatzFuer(2026, { 2026: 20 })).toEqual(eigen(20, 2026));
+    expect(kilometersatzFuer(2025, { 2026: 20 })).toEqual(eigen(30, 2025));
+    expect(kilometersatzFuer(KM_SATZ_BIS_JAHR + 1, { [KM_SATZ_BIS_JAHR + 1]: 35 })).toEqual(eigen(35, KM_SATZ_BIS_JAHR + 1));
+  });
+  it("Jahr ohne Satz: letzter bekannter Satz davor, mit Hinweis (Regel 3)", () => {
+    const s = kilometersatzFuer(2027, {})!;
+    expect(s).toEqual(eigen(30, 2026, true));
+    expect(hinweisUebernommen(s)).toBe("Satz aus 2026 übernommen – bitte prüfen");
+    expect(kilometersatzFuer(2027, { 2026: 20 })).toEqual(eigen(20, 2026, true));
+    expect(kilometersatzFuer(2029, { 2027: 35 })).toEqual(eigen(35, 2027, true));
+    // ein späterer Satz gilt nie rückwirkend
+    expect(kilometersatzFuer(2027, { 2028: 40 })).toEqual(eigen(30, 2026, true));
+    expect(hinweisUebernommen(kilometersatzFuer(2026, {})!)).toBeNull();
+  });
+  it("vor dem ersten bekannten Satz → null, nie 0 (Regel 4)", () => {
     expect(mitgelieferterSatz(2013)).toBeNull();
+    expect(kilometersatzFuer(2013, {})).toBeNull();
+    expect(kilometersatzFuer(2011, { 2012: 30 })).toBeNull();
+    expect(kilometersatzFuer(2013, { 2012: 25 })).toEqual(eigen(25, 2012, true));
   });
 });

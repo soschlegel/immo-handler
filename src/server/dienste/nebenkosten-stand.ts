@@ -4,6 +4,7 @@
 import { bankFuerSchreiben } from "@/lib/schreiben/bankverbindung";
 import { co2AnteilWirksam, summenAusPosten } from "@/lib/abrechnung";
 import { nachRolleSortiert } from "@/lib/abrechnungs-rolle";
+import { abweichungsMeldung, vorauszahlungsAbweichung } from "@/lib/buchung-sperre";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { co2Stufe } from "@/lib/nebenkosten/co2-stufe";
 import { aufstellung, bruchAus } from "@/lib/nebenkosten/aufstellung";
@@ -68,6 +69,9 @@ export async function kostenVorschlaege(client: Tx | typeof db, k: NebenkostenKo
 function hinweiseZu(k: NebenkostenKontext): Hinweis[] {
   const h: Hinweis[] = [];
   const w = k.a.wohnung;
+  // Paket „kaution2“: Vorauszahlungen nach dem Versand nachgetragen (Regel 9 in src/lib/buchung-sperre.ts)
+  const abweichung = k.vorauszahlung && vorauszahlungsAbweichung(k.a, k.vorauszahlung.gezahltCent);
+  if (abweichung) h.push({ ton: "warnung", text: abweichungsMeldung(abweichung) });
   if (k.frist.ampel !== "gruen" && k.a.status !== "VERSENDET" && k.a.status !== "ERLEDIGT") {
     h.push({
       ton: k.frist.ampel === "rot" ? "fehler" : "warnung",

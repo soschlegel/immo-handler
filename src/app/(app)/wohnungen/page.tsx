@@ -111,7 +111,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
           <FilterKlappe aktiv={[params.objekt, params.art, params.belegung !== "alle", filter].filter(Boolean).length}>
           <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">
             <StatusFilterFeld aktiv={objektStatus} name="status" />
-            <OrtsFeld beschriftung="Wohnobjekt" name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} titel="Wohnobjekt wählen" leer="Alle Objekte" defaultValue={params.objekt} />
+            <OrtsFeld beschriftung="Wohnobjekt" name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} titel="Wohnobjekt wählen" leer="Alle Objekte" sofort defaultValue={params.objekt} />
             <EigentuemerFeld eigentuemer={eigentuemer} wert={filter?.eigentuemer.id ?? ""} className={feld} />
             <label className={feld}>
               Art

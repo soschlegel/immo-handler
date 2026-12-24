@@ -2,6 +2,7 @@
 
 import { KontoAbFrage } from "@/components/mietkonto/konto-ab-frage";
 import { FormularAbschnitt } from "./formular-abschnitt";
+import { MietzeitFrage, type MietzeitFrageDaten } from "./mietzeit-frage";
 import { FormularSeite, type FormularSeiteProps } from "./formular-seite";
 import { MieterListe, type MieterWerte } from "./mieter-liste-felder";
 
@@ -12,11 +13,13 @@ export type { MieterWerte } from "./mieter-liste-felder";
  * Rückfrage „Mietkonto führen ab“ bei einem Beginn vor mehr als einem Monat; Vorgabe beim Anlegen (ohne `baseVersion`),
  * beim Bearbeiten nicht (dort gilt „Konto führen ab …“ am Mietkonto).
  */
-export function MietverhaeltnisFormular({ mieter, kontoAbFrage, ...props }: Omit<FormularSeiteProps, "zusatz"> & { mieter: MieterWerte[]; kontoAbFrage?: boolean }) {
+export function MietverhaeltnisFormular({ mieter, kontoAbFrage, mietzeit, ...props }: Omit<FormularSeiteProps, "zusatz"> & { mieter: MieterWerte[]; kontoAbFrage?: boolean; mietzeit?: MietzeitFrageDaten }) {
   const frage = kontoAbFrage ?? props.versteckt?.baseVersion === undefined;
   return (
     <FormularSeite
       {...props}
+      // Paket „kaution2“: über den Feldern, also direkt bei Beginn und Ende (erster Abschnitt)
+      vorspann={mietzeit && mietzeit.abrechnungen.length > 0 ? <MietzeitFrage daten={mietzeit} mitBeginn /> : undefined}
       zusatz={(fehler) => (
         <>
           {frage && <KontoAbFrage fehler={fehler} />}

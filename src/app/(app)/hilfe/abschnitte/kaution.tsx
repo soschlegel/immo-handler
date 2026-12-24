@@ -40,12 +40,19 @@ export const Kaution: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Status.</strong> „offen“ bis zur Abrechnung, „abgerechnet“ solange noch ein Guthaben oder ein vorläufiger
-        Einbehalt besteht, „zurückgezahlt“ danach. Liegt die Nebenkostenabrechnung vor, entfernen Sie den vorläufigen
+        Einbehalt besteht, „zurückgezahlt“ danach. Das Schreiben ist dafür nicht nötig: Ist das Mietverhältnis beendet und das
+        Guthaben nach einer Rückzahlung oder einem Einbehalt 0, gilt die Kaution von selbst als zurückgezahlt. Liegt die Nebenkostenabrechnung vor, entfernen Sie den vorläufigen
         Einbehalt, erfassen den tatsächlichen Betrag als Einbehalt „Nachzahlung“ und den Rest als Rückzahlung.
       </p>
       <p>
+        <strong>Als erledigt markieren.</strong> Für Kautionen, die nie erfasst oder bar zurückgegeben wurden, gibt es nach
+        dem Mietende den Knopf <strong>Als erledigt markieren</strong> mit Datum und kurzer Begründung. Es entsteht kein
+        Schreiben; der Hinweis auf die Abrechnung und die Erinnerung entfallen. Steht noch ein Guthaben in der App, bleibt es
+        sichtbar. Die Markierung steht im Verlauf der Bewegungen und lässt sich jederzeit zurücknehmen.
+      </p>
+      <p>
         <strong>Fristen.</strong> Nach dem Ende des Mietverhältnisses erinnert die App unter „Was steht an“, solange die
-        Kaution nicht abgerechnet ist. Ersatzansprüche wegen Veränderungen oder Verschlechterungen der Mietsache verjähren
+        Kaution weder abgerechnet noch zurückgezahlt oder als erledigt markiert ist. Ersatzansprüche wegen Veränderungen oder Verschlechterungen der Mietsache verjähren
         sechs Monate nach der Rückgabe (§ 548 BGB); als Rückgabe nimmt die App das Datum des abgeschlossenen
         Auszugsprotokolls, sonst das Mietende. Eine feste Frist für die Rückzahlung der Kaution nennt die App nicht.
       </p>

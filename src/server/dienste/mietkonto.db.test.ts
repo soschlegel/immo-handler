@@ -195,7 +195,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „mietkonto“ (Datenbank)", () => {
     expect(await mietbuchungenOhneMietverhaeltnis(viewer, mvA.id)).toMatchObject({ anzahl: 2, summeCent: 100_000 });
     const vorher = (await holeMietkonto(viewer, mvA.id)).konto!.saldoCent;
     await expect(ordneMietbuchungenZu(viewer, mvA.id)).rejects.toBeInstanceOf(VerbotenFehler);
-    expect(await ordneMietbuchungenZu(editorKey, mvA.id)).toEqual({ anzahl: 2, summeCent: 100_000 });
+    expect(await ordneMietbuchungenZu(editorKey, mvA.id)).toMatchObject({ anzahl: 2, summeCent: 100_000 });
     expect((await holeMietkonto(viewer, mvA.id)).konto!.saldoCent).toBe(vorher + 100_000);
     expect(await db.buchung.count({ where: { mietverhaeltnisId: mvA.id, version: 2 } })).toBe(2);
     expect(await db.auditLog.findFirst({ where: { aktion: "mietbuchungen-zuordnen" } })).toMatchObject({ details: expect.objectContaining({ anzahl: 2, summeCent: 100_000 }) });

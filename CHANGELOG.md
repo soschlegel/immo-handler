@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (schreiben2)
+## 0.2.80 – 24.12.2026
 
 ### Neu
 
@@ -19,8 +19,26 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Verteilung mit Zählerständen:** Kamen die Stände eines Mieterwechsels erst nach dem Anlegen der Abrechnung dazu, blieb „Verteilung aktualisieren“ bei Tagen bzw. Gradtagen, weil der Ersatz als Wahl gespeichert war. Jetzt gelten die Zählerstände. Strom der Wohnung wird nach dem Stromzähler geteilt, Gerätekosten immer nach Tagen, Grundkosten der Heizung nach Gradtagen. Zähler mit verschiedenen Einheiten werden nicht mehr zusammengezählt.
 - **Fälligkeit im Mietkonto** ist das Zahlungsziel des Schreibens (vorher fest 30 Tage nach dem Versand). An einer versendeten Abrechnung gilt die Fälligkeit des Mietkontos.
 - Von Hand eingetragene Anteile (z. B. 65,4 von 245 m²) erscheinen in ihrer Menge; vorher zeigte die Aufstellung ein Hundertstel davon. Schlüssel und Anteile einer Hausgeldabrechnung bleiben beim Übernehmen erhalten.
-- Datenschutzerklärung: Anrede und abweichende Bankverbindung ergänzt (Fassung 17).
+- Datenschutzerklärung: Anrede und abweichende Bankverbindung ergänzt (Fassung 18).
 - Migration `schreiben2` (rein ergänzend): `Mieter.anrede`, `anredeNachname`, `anredeFrei`; `Wohnung.anschriftStrasse`, `anschriftZusatz`; Tabelle `Bankverbindung`; `Abrechnungsposten.einheitBetragCent`, `mengenEinheit`, `zeitEinheit`.
+
+## 0.2.79 – 24.12.2026
+
+### Neu
+
+- **Kaution ohne Schreiben erledigt:** Ist das Mietverhältnis beendet und das Guthaben nach einer Rückzahlung oder einem Einbehalt 0, steht die Kaution als „zurückgezahlt“ da; Hinweis, Verjährung und Erinnerung entfallen. Für nie erfasste oder bar zurückgegebene Kautionen gibt es **„Als erledigt markieren“** mit Datum und Begründung, jederzeit zurücknehmbar (REST `POST /api/v1/kautionen/{id}/erledigt`, MCP `setze_kaution_erledigt`).
+- **Rückfrage beim Ändern der Mietzeit:** Betrifft ein neuer Beginn oder ein neues Ende den Zeitraum einer versendeten Nebenkostenabrechnung, verlangt die App eine Bestätigung (REST/MCP: `mietzeitBestaetigt`). Die Abrechnung merkt sich jetzt die Mietzeit beim Versand: Gezahlte Vorauszahlungen bleiben gebunden, auch wenn das Mietverhältnis nachträglich früher endet. Bei früher versendeten Abrechnungen ist sie unbekannt; dort gilt weiter die heutige.
+- **Hinweis bei abweichenden Vorauszahlungen:** Wird nach dem Versand eine Vorauszahlung nachgetragen oder zugeordnet, nennen die Rückmeldung (auch im Kontoabgleich) und die Abrechnung beide Beträge und den Weg.
+- **Überleitung im Steuer-Report:** Was zwischen Jahresmappe und Report liegt, steht aufklappbar auf der Seite, bisher nur im PDF für den Steuerberater.
+
+### Geändert
+
+- **Kilometersatz am Jahreswechsel:** Ohne eigenen Satz für ein Jahr rechnet „Anfahrt erfassen“ mit dem letzten bekannten und weist darauf hin („Satz aus 2026 übernommen – bitte prüfen“), statt abzulehnen. Einstellungen › Steuer zeigt, bis wann Sätze hinterlegt sind.
+- **Hauskosten nachtragen:** Eine schon abgerechnete Einheit bleibt an neuen und geänderten Posten beteiligt; sie ist fest angekreuzt, REST und MCP lehnen das Ausnehmen ab. Ihr Anteil bleibt beim Vermieter.
+- **Möbel in vermieteten Wohnungen:** erster Vorschlag 10 Jahre (AfA-Tabelle Gastgewerbe, „Möbel, übrige“); 13 Jahre wie bei Büromöbeln bleibt wählbar.
+- **Ortswahl in Filtern wirkt sofort**, in allen Listen wie in der Jahresmappe. Bei ungespeicherten Eingaben im Detailfeld fragt die App vorher.
+- Lange Rückmeldungen bleiben länger stehen.
+- Eine ergänzende Migration (`kaution2`), keine neuen Abhängigkeiten.
 
 ## 0.2.78 – 24.12.2026
 

@@ -112,6 +112,12 @@ export function ueberleitung(mappe: MappenSumme, report: SteuerReport): Ueberlei
   return zeilen;
 }
 
+/** Betrag einer Zeile für PDF und Seite: Schritte mit Vorzeichen; eine 0 bleibt leer, damit die Änderung auffällt. */
+export function ueberleitungBetrag(z: Pick<UeberleitungZeile, "art">, cent: number): string {
+  if (z.art === "summe") return euroText(cent);
+  return cent === 0 ? "" : cent > 0 ? `+${euroText(cent)}` : euroText(cent);
+}
+
 const summiere = (l: readonly { cent: number }[]) => l.reduce((s, x) => s + x.cent, 0);
 
 const WEG: readonly UeberleitungSchluessel[] = ["nichtSteuerrelevant", "verteilung", "selbstnutzung", "umgliederung", "ruecklageZufuehrung"];
