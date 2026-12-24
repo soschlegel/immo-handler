@@ -340,7 +340,7 @@ describe.skipIf(!hatTestDatenbank)("Schreiben 2 (Datenbank)", { timeout: 60_000 
     const { ad, objekt, wohnung, vera } = await haus();
     await db.eigentuemer.update({ where: { id: vera.id }, data: { iban: null } });
     await legeMietverhaeltnisAn(ad, wohnung.id, { beginn: "2025-03-01", kaltmiete: "650", mieter: [{ name: "Max Muster" }] });
-    const offen = async () => (await holeEinrichtung({ ...ad })).offen.some((p) => p.id === "bankverbindung");
+    const offen = async () => (await holeEinrichtung({ ...ad })).offen.some((p) => p.pruefung === "bankverbindung");
     expect(await offen()).toBe(true);
     await setzeBankverbindungAmOrt(ad, { wohnobjektId: objekt.id }, "0", { iban: "DE89370400440532013000" });
     expect(await offen()).toBe(false);
