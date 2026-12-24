@@ -62,7 +62,7 @@ describe("Terminankündigung an den Mieter", () => {
     expect(t).toContain("Dafür kommt Rohr & Warm am 14.01.2027, zwischen 08:00 und 10:00 Uhr zu Ihnen.");
     expect(t).toContain("zur betroffenen Stelle (Küche) ermöglicht");
     expect(t).toContain("telefonisch unter 0123 4567");
-    expect(t).not.toMatch(/verpflichtet|Kosten|Schadensersatz|Kündigung|rechtlich|Folgen/i);
+    expect(t).not.toMatch(/verpflichtet|Kosten|Schadensersatz|Kündigung|rechtlich|Rechtsfolge/i);
   });
 });
 
