@@ -24,8 +24,19 @@ export default async function MeinHilfeSeite() {
             Mietverhältnisses.
           </p>
           <p>
-            Der Bereich ist nur zum Lesen. Fragen, Änderungen und Mitteilungen bitte wie gewohnt direkt an Ihre
-            Vermieterin oder Ihren Vermieter.
+            Bis auf Schadensmeldungen ist der Bereich nur zum Lesen. Fragen, Änderungen und andere Mitteilungen bitte wie
+            gewohnt direkt an Ihre Vermieterin oder Ihren Vermieter.
+          </p>
+          <p>
+            <strong>Schaden melden:</strong> Solange Ihr Mietverhältnis läuft, melden Sie einen Schaden mit Beschreibung,
+            Dringlichkeit und bis zu sechs Fotos. Unter „Schäden“ sehen Sie danach den Stand und Nachrichten dazu und können
+            Text oder Fotos nachreichen. Schon Gesendetes lässt sich nicht ändern oder löschen; sehen kann es, wer Ihre
+            Wohnung verwaltet, und wer mit Ihnen im Mietvertrag steht und einen eigenen Zugang hat. Eine Benachrichtigung bei
+            Änderungen gibt es nicht, bitte schauen Sie hier nach.
+          </p>
+          <p>
+            <strong>Im Notfall</strong> (Wasser läuft, Heizung im Winter aus) rufen Sie bitte zusätzlich an: Die Meldung ist
+            kein Notruf und wird vielleicht erst später gelesen. Bei Gefahr für Menschen, Feuer oder Gasgeruch: 112.
           </p>
           <p>
             <strong>Übergaben:</strong> Unter „Übergaben“ finden Sie die abgeschlossenen Übergabeprotokolle zu Ein- und

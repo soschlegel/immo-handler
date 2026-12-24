@@ -15,7 +15,7 @@ export const MieterZugang: HilfeAbschnitt = {
         Vorauszahlung, Kaution und die Namen der Mitmieter, die für sie freigegebenen Dokumente, die
         Nebenkostenabrechnungen ab Status „Versendet“ und die freigegebenen Ansprechpartner. Notizen, Kaufdaten,
         ausgelesene Texte, KI-Ergebnisse, Hausgeld-Abrechnungen und andere Mietverhältnisse sehen sie nie. Ändern
-        können Mieter nichts.
+        können Mieter nichts; sie können aber Schäden melden und ihre Meldungen ergänzen (siehe <strong>Schäden und Reparaturen</strong>).
       </p>
       <p>
         <strong>Zugang anlegen:</strong> Als Administrator auf der Seite des Mietverhältnisses beim Mieter{" "}

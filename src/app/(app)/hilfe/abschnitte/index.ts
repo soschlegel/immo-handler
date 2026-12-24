@@ -36,6 +36,7 @@ import { Mietvertrag } from "./mietvertrag";
 import { Nebenkostenabrechnung } from "./nebenkostenabrechnung";
 import { Personen } from "./personen";
 import { Rechtliches } from "./rechtliches";
+import { Schaeden } from "./schaeden";
 import { SchreibenAnMieter } from "./schreiben-an-mieter";
 import { Suche } from "./suche";
 import { Texterkennung } from "./texterkennung";
@@ -72,6 +73,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   ZaehlerUebergabe,
   Mietvertrag,
   Kuendigung,
+  Schaeden,
   Personen,
   EingeschraenkterZugang,
   KiEinrichten,

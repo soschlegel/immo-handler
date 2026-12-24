@@ -172,6 +172,10 @@ export function schreibeInhalt(s, { version, stand }) {
     s.absatz(
       "Aufgaben mit Fälligkeit und Priorität, etwa die Wartung der Rauchmelder oder ein gemeldeter Mangel. Verträge wie Versicherungen und Wartungsverträge mit Laufzeit und Kündigungsfrist; die Übersicht warnt, bevor ein Kündigungstermin verstreicht.",
     );
+    s.punkte([
+      "Schäden und Reparaturen: Mieter melden im Mieterbereich mit Fotos und sehen den Stand; der Vermieter hält Verlauf, Handwerker, Termin, Kosten, Kostenträger und Versicherungsfall fest. Interne Notizen und Kosten sieht der Mieter nicht.",
+      "Aus dem Schaden entstehen der Auftrag an den Handwerker und die Terminankündigung an den Mieter als PDF; verschickt wird nichts von selbst.",
+    ]);
     s.bild("aufgaben", 400);
   });
 
@@ -182,7 +186,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Was ansteht, muss man nicht suchen: Eine Glocke zeigt die Zahl neuer Hinweise, die Seite „Was steht an“ ordnet sie nach überfällig, diese Woche und später. Jede Person stellt selbst ein, woran sie erinnert werden will, und bekommt nur Hinweise zu den Objekten, die sie sieht.",
     );
     s.punkte([
-      "Anlässe: fällige und überfällige Aufgaben, Kündigungstermine von Verträgen (Vorlauf einstellbar), Mietrückstände nach der Schonfrist und wann sie ausgeglichen sind, Ende der Zinsbindung, Ablauf des Energieausweises, Ende befristeter Mietverhältnisse, Frist der Nebenkostenabrechnung, montags eine Wochenübersicht.",
+      "Anlässe: fällige und überfällige Aufgaben, Kündigungstermine von Verträgen (Vorlauf einstellbar), Mietrückstände nach der Schonfrist und wann sie ausgeglichen sind, Ende der Zinsbindung, Ablauf des Energieausweises, Ende befristeter Mietverhältnisse, Frist der Nebenkostenabrechnung, Schadensmeldungen von Mietern und offene Schäden, montags eine Wochenübersicht.",
       "Auf Wunsch als Mitteilung am Handy oder Computer – auch auf dem iPhone, wenn die App installiert ist. Nachts ist Ruhe, danach kommen die Hinweise gebündelt. Die Texte nennen weder Mieter noch Beträge; Einzelheiten stehen in der App.",
       "Ein KI-Assistent kann fragen „Was steht an?“ und bekommt dieselbe Liste.",
     ]);

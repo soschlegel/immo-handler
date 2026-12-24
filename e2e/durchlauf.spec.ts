@@ -3830,3 +3830,100 @@ test("Kündigung erfassen, bestätigen, Schreiben und Aufgaben, zurücknehmen; A
   await page.goto(mvPfad);
   await expect(page.getByText("01.01.2026 – 31.03.2027").first()).toBeVisible();
 });
+
+// Paket „schaeden“: Der Mieter meldet mit Foto, die Verwaltung antwortet, der Mieter sieht Status und Mitteilung, aber nichts Internes.
+test("Mieter meldet einen Schaden mit Foto → Verwaltung setzt Status, Handwerker und Kosten → Mieter sieht Status und Mitteilung, keine Kosten", async ({ page, browser, baseURL }) => {
+  const titel = `Heizung kalt ${lauf}`;
+  const ctx = await browser.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 390, height: 844 } });
+  const meldungen: string[] = [];
+  await beobachte(ctx, meldungen);
+  const mieter = await ctx.newPage();
+  try {
+    await mieter.goto("/anmelden");
+    await feld(mieter, "E-Mail-Adresse").fill(mieterEmail);
+    await feld(mieter, "Passwort").fill(mieterPasswort);
+    await mieter.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect(mieter).toHaveURL(/\/mein\/[^/]+$/);
+    await mieter.getByRole("link", { name: "Schaden melden", exact: true }).click();
+    await expect(mieter).toHaveURL(/\/schaeden\/neu$/);
+    await mieter.waitForLoadState("networkidle");
+
+    const melden = mieter.getByRole("form", { name: "Schaden melden" });
+    await expect(melden.getByText(/kein Notruf/)).toHaveCount(0);
+    await feld(melden, "Wie eilig ist es?").selectOption("NOTFALL");
+    await expect(melden.getByText(/kein Notruf/)).toBeVisible();
+    await feld(melden, "Was ist beschädigt?").fill(titel);
+    await feld(melden, "Wo in der Wohnung?").fill("Bad");
+    await melden.getByRole("button", { name: "Meldung senden" }).click();
+    await expect(melden.getByText("Bitte beschreiben, was passiert ist oder nicht funktioniert.")).toBeVisible();
+    await feld(melden, "Beschreibung").fill("Seit gestern bleibt alles kalt.");
+    await melden.getByLabel("Fotos vom Gerät").setInputFiles({ name: "heizung.png", mimeType: "image/png", buffer: testPng(60, 40) });
+    await expect(melden.getByText("1 von höchstens 6")).toBeVisible();
+    await melden.getByRole("button", { name: "Meldung senden" }).click();
+    await expect(mieter).toHaveURL(/\/mein\/[^/]+\/schaeden\/[^/]+\?gemeldet=1$/);
+    await expect(mieter.getByText("Ihre Meldung ist angekommen.", { exact: false })).toBeVisible();
+    await expect(mieter.getByTestId("schaden-fotos").getByRole("img")).toHaveCount(1);
+    expect(await mieter.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    const meinPfad = new URL(mieter.url()).pathname;
+    const schadenId = meinPfad.split("/").pop()!;
+
+    // Verwaltung: Meldung in der Liste, Status mit Notiz und Mitteilung
+    await alsAdmin(page);
+    await page.goto("/schaeden");
+    await page.locator(`a[href="/schaeden/${schadenId}"]`).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(titel);
+    await expect(page.getByRole("heading", { level: 1 }).getByText("Notfall", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("schaden-fotos").getByRole("img")).toHaveCount(1);
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Status und Notiz" }).click();
+    const status = page.getByRole("dialog", { name: "Status und Notiz" });
+    await feld(status, "Neuer Status").selectOption("IN_PRUEFUNG");
+    await feld(status, "Interne Notiz").fill(`Nur intern ${lauf}`);
+    await feld(status, "Mitteilung an den Mieter").fill("Morgen früh kommt jemand.");
+    await status.getByRole("button", { name: "Eintragen", exact: true }).click();
+    await expect(status).toBeHidden();
+    await expect(page.getByTestId("schaden-verlauf")).toContainText("Gemeldet → In Prüfung");
+
+    // Handwerker neu anlegen, Kosten buchen
+    await page.getByTestId("schaden-vorgang").getByRole("button", { name: "Eintragen", exact: true }).click();
+    const vorgang = page.getByRole("dialog", { name: "Handwerker und Termin" });
+    await feld(vorgang, "Handwerker").selectOption("neu");
+    await feld(vorgang, "Firma").fill(`Heizungsbau ${lauf}`);
+    await feld(vorgang, "Kostenschätzung").fill("321");
+    await vorgang.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(vorgang).toBeHidden();
+    await expect(page.getByTestId("schaden-vorgang")).toContainText(`Heizungsbau ${lauf}`);
+    await page.getByRole("button", { name: "Ausgabe buchen" }).click();
+    const buchung = page.getByRole("dialog", { name: "Ausgabe zum Schaden buchen" });
+    await feld(buchung, "Betrag").fill("298");
+    await buchung.getByRole("button", { name: "Buchen", exact: true }).click();
+    await expect(buchung).toBeHidden();
+    await expect(page.getByTestId("schaden-kosten")).toContainText(/298,00\s€/);
+
+    // Mieter: Status und Mitteilung ja, Internes nein – auch nicht im Quelltext der Seite
+    await mieter.goto(meinPfad);
+    await expect(mieter.getByRole("heading", { level: 1 }).getByText("In Prüfung", { exact: true })).toBeVisible();
+    await expect(mieter.getByTestId("mein-schaden-verlauf")).toContainText("Morgen früh kommt jemand.");
+    const quelltext = await (await mieter.request.get(meinPfad)).text();
+    for (const intern of [`Nur intern ${lauf}`, `Heizungsbau ${lauf}`, "298,00", "29800", "321,00", "32100"]) expect(quelltext).not.toContain(intern);
+    // Die Verwaltungs-Adressen des Fotos und der Seite bleiben ihm verschlossen
+    const foto = await mieter.getByTestId("schaden-fotos").getByRole("link").getAttribute("href");
+    expect((await mieter.request.get(foto!)).status()).toBe(200);
+    expect((await mieter.request.get(foto!.replace("/api/mein/", "/api/"))).status()).toBe(403);
+    await mieter.goto(`/schaeden/${schadenId}`);
+    await expect(mieter).toHaveURL(/\/mein/);
+
+    // Ergänzung erscheint bei der Verwaltung
+    await mieter.goto(meinPfad);
+    await mieter.waitForLoadState("networkidle");
+    await feld(mieter, "Ergänzung").fill(`Ab acht Uhr da ${lauf}`);
+    await mieter.getByRole("button", { name: "Ergänzung senden" }).click();
+    await expect(mieter.getByTestId("mein-schaden-verlauf")).toContainText(`Ab acht Uhr da ${lauf}`);
+    await expect(feld(mieter, "Ergänzung")).toHaveValue("");
+    await page.reload();
+    await expect(page.getByTestId("schaden-verlauf")).toContainText(`Ab acht Uhr da ${lauf}`);
+    expect(meldungen, "CSP-Verstöße oder Konsolenfehler (Mieter)").toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});

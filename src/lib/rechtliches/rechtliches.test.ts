@@ -163,6 +163,13 @@ describe("Art des KI-Endpunkts", () => {
     expect(t).toContain("Endet Ihr Mietverhältnis durch Kündigung oder Aufhebungsvertrag");
   });
 
+  it("Paket „schaeden“: Schadensmeldungen mit Fotos stehen in beiden Teilen, Weitergabe der Mieterdaten nur auf Auswahl", () => {
+    const t = ds({ betreiber });
+    expect(t).toContain("Schäden an Objekten und Einheiten");
+    expect(t).toContain("Angaben zu Aufnahmeort und Gerät gehen dabei verloren");
+    expect(t).toContain("nur, wenn er das im Einzelfall ausdrücklich auswählt");
+  });
+
   it("Fassung mit Datum", () => {
     expect(RECHTLICHES_FASSUNG).toMatch(/^\d{2}\.\d{2}\.\d{4}, Fassung \d+$/);
   });
@@ -176,6 +183,6 @@ describe("Paket „nachzug2“: Oberbegriff „Einheit“ statt „Wohnung“", 
     expect(t).toContain("zum Zustand der gemieteten Einheit bei Übergabe");
     expect(t).toContain("wenn Ihre Mietsache zu ihren Objekten gehört");
     expect(t.replace("(Wohnungen, Häuser, Stellplätze)", "")).not.toMatch(/Wohnung(en)?\b/);
-    expect(RECHTLICHES_FASSUNG).toBe("24.12.2026, Fassung 21");
+    expect(RECHTLICHES_FASSUNG).toBe("25.12.2026, Fassung 22");
   });
 });

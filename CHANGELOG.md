@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (schaeden)
+
+### Neu
+
+- **Schäden** (Reiter neben Aufgaben und Verträgen) am Wohnobjekt oder an der Einheit: Dringlichkeit, Kategorie, Fotos, Status mit Verlauf, interne Notiz getrennt von der Mitteilung an den Mieter. Offene Schäden stehen auch an Objekt, Einheit und Mietverhältnis.
+- **Mieter melden Schäden selbst** im Mieterbereich, mit bis zu sechs Fotos (neu kodiert, ohne Aufnahmeort und Gerät), sehen Stand und Mitteilungen und können ergänzen. Bei „Notfall“ steht sofort der Hinweis, zusätzlich anzurufen. Begrenzt auf zehn Meldungen je Mietverhältnis und Tag.
+- **Handwerker, Termin, Kosten:** Kontakt wählen oder neu anlegen, Angebot und Rechnung, Ausgabe aus dem Schaden buchen oder vorhandene Buchung verknüpfen, Summe von Ausgaben und Erstattungen.
+- **Kostenträger** mit Vormerkung einer Forderung und Wegen zu Einbehalt und Einnahme; **Versicherungsfall** mit Vertrag, Schadennummer, Stand und Erstattung.
+- **Schreiben:** Auftrag an den Handwerker bzw. Bitte um ein Angebot und Terminankündigung an den Mieter (Mustertexte 1.0).
+- **Erinnerungen:** neue Anlässe „Schadensmeldung eines Mieters“ und „Offene Schäden“ (Notfälle, 14 Tage ohne Bewegung).
+- **REST und MCP:** `schaeden` lesen, anlegen, ändern; Texte der Mieter sind als Texte Dritter gekennzeichnet. Löschen, Mitteilungen an den Mieter und Schreiben nur in der Web-Oberfläche.
+
+### Geändert
+
+- Datenschutzerklärung (Fassung 22) und Nutzungsbedingungen: Schadensmeldungen mit Fotos.
+- Eine Einheit, ein Objekt oder ein Mietverhältnis mit Schäden lässt sich erst löschen, wenn diese gelöscht sind.
+- Migration `schaeden` (rein ergänzend): `Schaden`, `SchadenVerlauf`, `SchadenFoto`, `schadenId` an `Dokument`, `Buchung` und `Aufgabe`.
+
 ## 0.2.84 – 24.12.2026
 
 ### Neu

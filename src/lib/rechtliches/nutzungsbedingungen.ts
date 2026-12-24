@@ -23,8 +23,9 @@ export function nutzungsAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] {
     {
       titel: "Für Mieterinnen und Mieter",
       punkte: [
-        "Der Bereich „Mein Mietverhältnis“ (/mein) zeigt Ihr eigenes Mietverhältnis und die Unterlagen, die Ihr Vermieter freigibt. Er ist nur zum Lesen.",
-        "Mitteilungen, Anfragen und Erklärungen zum Mietverhältnis richten Sie weiterhin direkt an Ihren Vermieter; über die App werden keine Erklärungen abgegeben.",
+        "Der Bereich „Mein Mietverhältnis“ (/mein) zeigt Ihr eigenes Mietverhältnis und die Unterlagen, die Ihr Vermieter freigibt. Bis auf Schadensmeldungen ist er nur zum Lesen.",
+        "Schäden an der Mietsache können Sie dort mit Fotos melden. Die Meldung ist kein Notruf und wird möglicherweise erst später gelesen; in dringenden Fällen rufen Sie Ihren Vermieter zusätzlich an. Fotografieren Sie nur, was für den Schaden nötig ist, und möglichst keine Personen.",
+        "Andere Mitteilungen, Anfragen und Erklärungen zum Mietverhältnis richten Sie weiterhin direkt an Ihren Vermieter; dafür ist die App nicht gedacht.",
         "Der Zugang kann gesperrt werden, etwa nach dem Ende des Mietverhältnisses. Ihre Rechte aus dem Mietvertrag bleiben davon unberührt.",
       ],
     },

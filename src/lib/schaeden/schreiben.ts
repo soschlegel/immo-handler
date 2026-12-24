@@ -117,7 +117,7 @@ export function baueTerminankuendigung(e: TerminEingabe): Brief {
     vorTabelle: [
       `es geht um ${mietsacheText(e.mietsache)} in ${adresseText(e.mietsache)} und folgenden Schaden: ${e.anlass.trim().replace(/[.\s]+$/, "")}. ${f("Ich lasse", "Wir lassen")} ihn ansehen und beheben.`,
       `Dafür kommt ${e.firma} am ${terminText(e.termin)} zu Ihnen.`,
-      `Bitte sorgen Sie dafür, dass zu dieser Zeit jemand da ist und den Zugang zur betroffenen Stelle ermöglicht${e.raum ? ` (${e.raum})` : ""}. Stellen Sie bitte vorher beiseite, was dort im Weg steht.`,
+      `Bitte sorgen Sie dafür, dass zu dieser Zeit jemand da ist und den Zugang zur betroffenen Stelle${e.raum ? ` (${e.raum})` : ""} ermöglicht. Stellen Sie bitte vorher beiseite, was dort im Weg steht.`,
       saetze(`Passt Ihnen der Termin nicht, geben Sie ${f("mir", "uns")} bitte möglichst früh Bescheid, damit wir einen anderen finden.`, kontaktSatz(e.vermieter, form)),
       ...(e.zusatz?.trim() ? [e.zusatz.trim()] : []),
     ],

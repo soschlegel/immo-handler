@@ -74,6 +74,12 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Kündigung erfassen, bearbeiten (Paket „kuendigung“; berechnetes Ende mit Rechenweg unter den Feldern) | `kuendigung/kuendigung-dialog.tsx` | `kuendigung/kuendigung-bereich.tsx` (Mietverhältnis) | 13 + Begründung bei Abweichung | `kuendigung-neu`, `kuendigung:<id>` | neu |
 | Notiz und Dokument einer bestätigten Kündigung | `kuendigung/kuendigung-bereich.tsx` | Mietverhältnis | 4 (`mindestens`) | `kuendigung:<id>` | neu |
 | Aufgaben zum Auszug anlegen | `kuendigung/auszug-aufgaben-dialog.tsx` | Mietverhältnis | 2 je Aufgabe (7) | `auszug-aufgaben` | neu |
+| Schaden erfassen, bearbeiten (Paket „schaeden“) | `schaeden/schaden-dialog.tsx` | `app/schaeden/page.tsx`, `app/schaeden/[id]/page.tsx`, `schaeden/schaeden-am-ort.tsx` (Objekt, Einheit, Mietverhältnis) | 9 | `schaden-neu`, `schaden:<id>` | neu |
+| Status und Notiz zum Schaden | `app/schaeden/[id]/page.tsx` | Schaden | 3 (`mindestens`) | `schadenverlauf-neu` | neu |
+| Fotos zum Schaden (einzeln, kein PDF) | `schaeden/fotos-dialog.tsx`, Feld `schaeden/fotos-feld.tsx` | Schaden | 1 (`mindestens`) | `schadenfotos-neu` | neu |
+| Handwerker und Termin, Versicherungsfall, Terminankündigung, Einbehalt und Einnahme zum Schaden | `schaeden/karten.tsx` | Schaden | 11, 6, 3 (`mindestens`), Kaution 6, Buchung 12 | `schadenvorgang-neu`, `schadenversicherung-neu`, `schadentermin-neu`, `kautionsbewegung-neu`, `schadenersatz-neu`, `schadenerstattung-neu` | neu |
+| Auftrag an den Handwerker (mit Auswahl der Fotos) | `schaeden/auftrag-dialog.tsx` | Schaden | 9 | `schadenauftrag-neu` | neu |
+| Ausgabe, Dokument, Aufgabe zum Schaden | `schaeden/bezuege-karten.tsx` | Schaden | Buchung 12, 3 (`mindestens`), Aufgabe 9 | `schadenausgabe-neu`, `schadendokument-neu`, `schadenaufgabe-neu` | neu |
 | Angaben des Betreibers | `einstellungen/vermieter-abschnitt.tsx` | Einstellungen | 9 | `betreiber-neu`, `betreiber:<id>` | umgestellt |
 | KI-Endpunkt anlegen, bearbeiten | `einstellungen/ki-endpunkte.tsx` | `einstellungen/ki-abschnitt.tsx`, `app/einstellungen/automatik/page.tsx` | 7 | `ki-endpunkt-neu`, `ki-endpunkt:<id>` | umgestellt |
 | Vorschau des Vertragstexts (nur lesen) | `mietvertrag/mietvertrag-formular.tsx` | Mietvertrags-Entwurf | langer Text | `vertragsvorschau` | umgestellt |
@@ -99,6 +105,9 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Kündigung bestätigen, zurücknehmen (mit Rückfrage zu versendeten Abrechnungen), Fristen im Vertrag, Bestätigung schreiben (Paket „kuendigung“) | `kuendigung/kuendigung-bereich.tsx` | 0–2 + Haken |
 | Aufhebungsvertrag erstellen, erzeugen, kopieren, Mietende übernehmen (Paket „kuendigung“) | `aufhebung/aufhebung-am-mv.tsx`, `aufhebung/aufhebung-formular.tsx`, `app/aufhebungsvertraege/[id]/page.tsx` | 0 + Haken |
 | Begründung einer Ausnahme an einem festen Posten ändern (Paket „kuendigung“) | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 1 |
+| Schaden: Meldung einordnen, Foto oder Schaden löschen (Paket „schaeden“) | `app/schaeden/[id]/page.tsx` | 0–2 |
+| Schaden: Kostenträger festlegen | `schaeden/karten.tsx` | 4 |
+| Schaden: Buchung bzw. Dokument verknüpfen, Verknüpfung entfernen | `schaeden/bezuege-karten.tsx` | 0–2 |
 | Angaben zur Kaution, Bewegung ändern, Rückzahlung | `kaution/kaution-bereich.tsx` | 3–4 |
 | Zahlungserinnerung bzw. Mahnung erstellen, Versand vermerken | `kaution/mahn-bereich.tsx` | 2–4 |
 | Art der Mietanpassung, Versand und Zugang, Zustimmung bzw. Übernahme, abgelehnt, zurückgezogen, Ergebnis zurücknehmen (Paket „mieterhoehung“) | `mieterhoehung/mietanpassung-bereich.tsx` | 0–4 |
