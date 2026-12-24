@@ -157,6 +157,8 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre3“: Hauskosten nach dem Ver
       ausnahmeBegruendung: begruendung,
     });
     await expect(x.aendere({ ...e, posten: [...e.posten, direkt(0)] })).rejects.toThrow(/„EG“ lässt sich beim Posten „Aufzug“ nicht ausnehmen/);
+    // Paket „kuendigung“: ein Kleinstbetrag umgeht die Begründung nicht
+    await expect(x.aendere({ ...e, posten: [...e.posten, direkt(99)] })).rejects.toBeInstanceOf(RegelFehler);
     await x.aendere({ ...e, posten: [...e.posten, direkt(3_000)] });
     const { id } = (await x.eingabe()).posten[1];
     await expect(x.aendere({ ...e, posten: [...e.posten, { ...direkt(0), id }] })).rejects.toBeInstanceOf(RegelFehler);
@@ -164,6 +166,14 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre3“: Hauskosten nach dem Ver
     expect((await x.eingabe()).posten[1].ausnahmeBegruendung).toBe("Aufzug nur für das OG");
     await erzeugeAbrechnungenAusHauskosten(editor, x.h.id);
     expect((await x.abrechnung(x.otto.id)).umlagefaehigCent).toBe(19_200 + 10_000);
+    // Paket „kuendigung“: am festen Posten (Ottos Abrechnung versendet) ist nur die Begründung frei, löschen geht nicht
+    await setze(x.a.otto.id, "VERSENDET");
+    const fest = await x.eingabe();
+    const mitGrund = (g: string, rest = {}) => ({ ...fest, posten: [fest.posten[0], { ...fest.posten[1], ...rest, ausnahmeBegruendung: g }] });
+    await expect(x.aendere(mitGrund("Aufzug fährt nur ins OG", { bezeichnung: "Fahrstuhl" }))).rejects.toThrow(/steht fest/);
+    await expect(x.aendere(mitGrund(""))).rejects.toBeInstanceOf(RegelFehler);
+    await x.aendere(mitGrund("Aufzug fährt nur ins OG"));
+    expect((await x.eingabe()).posten[1].ausnahmeBegruendung).toBe("Aufzug fährt nur ins OG");
     // auch beim Anlegen neuer Hauskosten für ein abgerechnetes Jahr
     await legeAbrechnungAn(editor, x.eg.id, { art: "NEBENKOSTEN", jahr: V - 1, mietverhaeltnisId: x.eva.id, status: "ERLEDIGT" });
     await expect(legeHauskostenAn(editor, x.objekt.id, { jahr: String(V - 1), posten: [direkt(0)] })).rejects.toBeInstanceOf(RegelFehler);

@@ -202,6 +202,17 @@ describe.skipIf(!hatTestDatenbank)("Mietvertragsentwürfe (Datenbank)", () => {
     // spätere Änderungen an der Einheit ändern den erzeugten Vertrag nicht
     await db.wohnung.update({ where: { id: wohnung.id }, data: { anschriftStrasse: null, anschriftZusatz: null } });
     expect((await holeMietvertragsentwurf(editor, e.id)).angaben.mietsache.strasse).toBe("Seeweg 1a, App. 3");
+
+    // Paket „kuendigung“: Die Kopie nimmt Anschrift und Konto neu aus der Einheit, alles Übrige aus dem Original
+    await setzeBankverbindungAmOrt(admin, { wohnungId: wohnung.id }, "1", {});
+    const kopie = await holeMietvertragsentwurf(editor, (await kopiereMietvertragsentwurf(editor, e.id)).id);
+    expect(kopie.angaben.mietsache).toEqual({ ...e.angaben.mietsache, schluessel: [{ art: "Haustür", anzahl: "2" }], strasse: "Seeweg 1" });
+    expect(kopie.angaben.zahlung).toEqual({ iban: "DE89 3704 0044 0532 0130 00", inhaber: "", bank: "", lastschrift: false });
+    expect(kopie.angaben.zustand.art).toBe("UNRENOVIERT");
+    // gar kein Konto hinterlegt: das von Hand eingetragene bleibt
+    await setzeBankverbindungAmOrt(admin, { wohnobjektId: objekt.id }, "1", {});
+    const ohneKonto = await holeMietvertragsentwurf(editor, (await kopiereMietvertragsentwurf(editor, e.id)).id);
+    expect(ohneKonto.angaben.zahlung.inhaber).toBe("Mietkonto WE 3");
     expect((await db.dokument.findUniqueOrThrow({ where: { id: dokumentId } })).sha256).toBe(dok.sha256);
   });
 
