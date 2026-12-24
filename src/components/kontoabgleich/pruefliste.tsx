@@ -148,7 +148,7 @@ function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; ausw
   const v = u.vorschlag;
   const eingang = u.betragCent > 0;
   return (
-    <Karte className="p-4" data-umsatz={u.id}>
+    <Karte className="p-4" data-umsatz={u.id} data-eintrag>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
           <span className="text-sm text-gedaempft tabular-nums">{formatiereDatum(u.datum)}</span>

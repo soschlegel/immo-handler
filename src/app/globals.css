@@ -320,8 +320,8 @@
     /* Neben dem Feld ist wenig Platz: Detailseiten untereinander, erst auf breiten Monitoren wieder nebeneinander. */
     @media (width < 100rem) {
       .seitenkopf {
-        flex-direction: column;
-        align-items: flex-start;
+        flex-direction: column !important;
+        align-items: flex-start !important;
       }
       .detail {
         grid-template-columns: minmax(0, 1fr);
