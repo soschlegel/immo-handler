@@ -11,6 +11,8 @@
 //   nur in der Web-Oberfläche. Die Freigabe für Mieter bleibt allein am Dokument (Schalter in der Web-Oberfläche).
 // - Wird das Dokument gelöscht, bleibt der Eintrag ohne Verweis: Der Zustand fällt sichtbar auf „erzeugt“ zurück.
 // - Ein Nachtrag ändert keine Daten des Mietverhältnisses.
+// - Aufhebungsvertrag (Paket „kuendigung“): dieselben Wege mit `aufhebungsvertragId`; Art AUFHEBUNG, Dokument der Kategorie
+//   Korrespondenz, nur in der Web-Oberfläche. Listen zum Mietvertrag (auch REST/MCP) zeigen ihn nicht.
 
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
@@ -23,15 +25,13 @@ import {
   WEITERE_ARTEN,
   type VertragsdokumentArt,
 } from "@/lib/mietvertrag/unterschrift";
-import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
-import { bildTypAmInhalt } from "@/server/bildmasse";
 import { db, type Tx } from "@/server/db";
-import { pruefeFotoMasse } from "@/server/foto-masse";
-import { pruefeDatei } from "@/server/speicher";
+import { pruefeDokumentDatei } from "@/server/dokument-datei";
 import { mitAbgelegterDatei } from "./beleg-buchung";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { erzeugeDokument, pruefeNeuesDokument, verlangeDokumentImBereich, type HochgeladeneDatei } from "./dokumente";
@@ -41,6 +41,7 @@ import { datumOpt, datumPflicht, optText } from "./schemata";
 export const UNBEKANNT = "Dieses Dokument zum Mietvertrag gibt es nicht.";
 const MV_UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
 const ENTWURF_UNBEKANNT = "Diesen Mietvertrag gibt es nicht.";
+const AUFHEBUNG_UNBEKANNT = "Diesen Aufhebungsvertrag gibt es nicht.";
 export const MELDUNG_QUELLE = "Bitte eine Datei hochladen bzw. fotografieren oder ein abgelegtes Dokument wählen.";
 export const MELDUNG_ZWEI_QUELLEN = "Bitte entweder eine Datei hochladen oder ein abgelegtes Dokument wählen, nicht beides.";
 export const MELDUNG_ERZEUGTES_PDF =
@@ -49,6 +50,7 @@ export const MELDUNG_SCHON_VERKNUEPFT = "Dieses Dokument ist schon mit einem Mie
 export const MELDUNG_FALSCHER_ORT = "Bitte ein Dokument dieses Mietverhältnisses oder seiner Einheit wählen.";
 export const MELDUNG_EXEMPLAR_VORHANDEN = "Für diesen Vertrag ist schon ein unterschriebenes Exemplar verknüpft. Bitte dort ändern.";
 export const MELDUNG_NUR_ERZEUGT = "Ein unterschriebenes Exemplar lässt sich erst an einen erzeugten Vertrag hängen.";
+export const MELDUNG_AUFHEBUNG_NUR_WEB = "Unterschriften zum Aufhebungsvertrag trägt nur ein Mensch in der Web-Oberfläche ein, kein API-Key oder Assistent.";
 const DATEI_FELD = "datei";
 
 /** Ja/Nein aus Formular (letzter Wert, „ja“) oder JSON (true/false). */
@@ -76,6 +78,7 @@ const angabenSchema = z.object({
 const anlegenSchema = angabenSchema.extend({
   mietverhaeltnisId: optText(60),
   mietvertragsentwurfId: optText(60),
+  aufhebungsvertragId: optText(60),
 });
 
 type Angaben = z.output<typeof angabenSchema>;
@@ -86,28 +89,27 @@ function pruefeRegeln(d: Angaben, art: VertragsdokumentArt, stichtag: Date) {
   const datum = pruefeUnterschriftDatum(d.unterschriebenAm, stichtag);
   if (datum) f.unterschriebenAm = datum;
   if (!d.vermieterUnterschrieben && !d.mieterUnterschrieben) f.vermieterUnterschrieben = MELDUNG_SEITE;
-  if (art !== "VERTRAG" && !d.bezeichnung) f.bezeichnung = "Bitte eine Bezeichnung angeben, z. B. „Mieterhöhung ab 01.03.2027“.";
+  if (art !== "VERTRAG" && art !== "AUFHEBUNG" && !d.bezeichnung) f.bezeichnung = "Bitte eine Bezeichnung angeben, z. B. „Mieterhöhung ab 01.03.2027“.";
   if (Object.keys(f).length > 0) throw new EingabeFehler(f);
 }
 
 /** Datei prüfen wie jeder Upload (Typ am Inhalt, Größe; Fotos an den Maßen). */
-function pruefeExemplarDatei(datei: HochgeladeneDatei): string {
-  if (datei.inhalt.length === 0) throw new EingabeFehler({ [DATEI_FELD]: "Die Datei ist leer." });
-  const geprueft = pruefeDatei(datei.inhalt, datei.name);
-  if (!geprueft.ok) throw new EingabeFehler({ [DATEI_FELD]: geprueft.meldung });
-  if (bildTypAmInhalt(datei.inhalt)) pruefeFotoMasse(datei.inhalt, DATEI_FELD);
-  return geprueft.mimeTyp;
+const pruefeExemplarDatei = (datei: HochgeladeneDatei): string => pruefeDokumentDatei(datei, DATEI_FELD);
+
+/** Paket „kuendigung“: Unterschriften zum Aufhebungsvertrag nie über Keys. */
+function verlangeMenschBeiAufhebung(akteur: Akteur, art: VertragsdokumentArt) {
+  if (art === "AUFHEBUNG" && akteur.art !== "sitzung") throw new VerbotenFehler(MELDUNG_AUFHEBUNG_NUR_WEB);
 }
 
 /** Ein abgelegtes Dokument, das als Exemplar wählbar ist (am Mietverhältnis bzw. seiner Einheit, nicht erzeugt, frei). */
 async function pruefeWaehlbar(tx: Tx | typeof db, mv: { id: string; wohnungId: string }, dokumentId: string, eigeneId?: string) {
   const dok = await tx.dokument.findUnique({
     where: { id: dokumentId },
-    select: { id: true, mietverhaeltnisId: true, wohnungId: true, mietvertragsentwuerfe: { select: { id: true }, take: 1 }, vertragsunterschrift: { select: { id: true } } },
+    select: { id: true, mietverhaeltnisId: true, wohnungId: true, mietvertragsentwuerfe: { select: { id: true }, take: 1 }, aufhebungsvertraege: { select: { id: true }, take: 1 }, vertragsunterschrift: { select: { id: true } } },
   });
   if (!dok) throw new EingabeFehler({ dokumentId: "Dieses Dokument gibt es nicht." });
   if (dok.mietverhaeltnisId !== mv.id && dok.wohnungId !== mv.wohnungId) throw new EingabeFehler({ dokumentId: MELDUNG_FALSCHER_ORT });
-  if (dok.mietvertragsentwuerfe.length > 0) throw new EingabeFehler({ dokumentId: MELDUNG_ERZEUGTES_PDF });
+  if (dok.mietvertragsentwuerfe.length > 0 || dok.aufhebungsvertraege.length > 0) throw new EingabeFehler({ dokumentId: MELDUNG_ERZEUGTES_PDF });
   if (dok.vertragsunterschrift && dok.vertragsunterschrift.id !== eigeneId) throw new EingabeFehler({ dokumentId: MELDUNG_SCHON_VERKNUEPFT });
 }
 
@@ -119,7 +121,7 @@ async function ladeMv(tx: Tx | typeof db, id: string) {
 
 /** Neues Dokument der Kategorie Mietvertrag am Mietverhältnis aus der Datei (nie für Mieter freigegeben). */
 async function legeExemplarDokumentAn(tx: Tx, akteur: Akteur, mvId: string, art: VertragsdokumentArt, d: Angaben, abgelegt: Parameters<typeof erzeugeDokument>[3]) {
-  const neu = pruefeNeuesDokument({ titel: exemplarTitel(art, d.bezeichnung), kategorie: "MIETVERTRAG", datum: datumZuEingabe(d.unterschriebenAm), mietverhaeltnisId: mvId });
+  const neu = pruefeNeuesDokument({ titel: exemplarTitel(art, d.bezeichnung), kategorie: art === "AUFHEBUNG" ? "KORRESPONDENZ" : "MIETVERTRAG", datum: datumZuEingabe(d.unterschriebenAm), mietverhaeltnisId: mvId });
   const dok = await erzeugeDokument(tx, akteur, neu, abgelegt, { herkunft: "vertragsdokument" });
   return dok.id;
 }
@@ -129,13 +131,14 @@ function felder(d: Angaben, art: VertragsdokumentArt) {
     unterschriebenAm: d.unterschriebenAm,
     vermieterUnterschrieben: d.vermieterUnterschrieben,
     mieterUnterschrieben: d.mieterUnterschrieben,
-    bezeichnung: art === "VERTRAG" ? null : d.bezeichnung,
-    gueltigAb: art === "VERTRAG" ? null : d.gueltigAb,
+    // Die Bezeichnung ist außer beim Vertrag Pflicht (CHECK); beim Aufhebungsvertrag steht sie fest.
+    bezeichnung: art === "VERTRAG" ? null : art === "AUFHEBUNG" ? "Aufhebungsvertrag" : d.bezeichnung,
+    gueltigAb: art === "VERTRAG" || art === "AUFHEBUNG" ? null : d.gueltigAb,
     notiz: d.notiz,
   };
 }
 
-const AUSWAHL = {
+export const VERTRAGSDOKUMENT_AUSWAHL = {
   id: true,
   version: true,
   mietverhaeltnisId: true,
@@ -152,6 +155,7 @@ const AUSWAHL = {
   geaendertAm: true,
   dokument: { select: { id: true, titel: true, kategorie: true, datum: true, notiz: true, fuerMieter: true, version: true, mietverhaeltnisId: true, wohnungId: true } },
 } as const satisfies Prisma.VertragsunterschriftSelect;
+const AUSWAHL = VERTRAGSDOKUMENT_AUSWAHL;
 
 export type Vertragsdokument = Prisma.VertragsunterschriftGetPayload<{ select: typeof AUSWAHL }>;
 
@@ -172,8 +176,17 @@ const fehlerBeiDoppelt = (fehler: unknown) => {
 export async function haengeVertragsdokumentAn(akteur: Akteur, eingabe: unknown, datei: HochgeladeneDatei | null = null) {
   verlangeSchreiben(akteur);
   const d = pruefe(anlegenSchema, eingabe);
-  const art: VertragsdokumentArt = d.art ?? "VERTRAG";
+  const art: VertragsdokumentArt = d.aufhebungsvertragId ? "AUFHEBUNG" : (d.art ?? "VERTRAG");
+  verlangeMenschBeiAufhebung(akteur, art);
   let mvId = d.mietverhaeltnisId;
+  if (d.aufhebungsvertragId) {
+    if (d.mietvertragsentwurfId) throw new EingabeFehler({ mietvertragsentwurfId: "Bitte entweder einen Mietvertrag oder einen Aufhebungsvertrag angeben." });
+    const a = await db.aufhebungsvertrag.findUnique({ where: { id: d.aufhebungsvertragId }, select: { mietverhaeltnisId: true, status: true } });
+    if (!a) throw new NichtGefundenFehler(AUFHEBUNG_UNBEKANNT);
+    await verlangeOrt(akteur, { mietverhaeltnisId: a.mietverhaeltnisId }, "aendern", AUFHEBUNG_UNBEKANNT);
+    if (a.status !== "ERZEUGT") throw new RegelFehler(MELDUNG_NUR_ERZEUGT);
+    mvId = a.mietverhaeltnisId;
+  }
   if (d.mietvertragsentwurfId) {
     const e = await db.mietvertragsentwurf.findUnique({ where: { id: d.mietvertragsentwurfId }, select: { mietverhaeltnisId: true, status: true } });
     if (!e) throw new NichtGefundenFehler(ENTWURF_UNBEKANNT);
@@ -190,6 +203,7 @@ export async function haengeVertragsdokumentAn(akteur: Akteur, eingabe: unknown,
   if (d.dokumentId) await verlangeDokumentImBereich(akteur, d.dokumentId, "lesen");
   const mietverhaeltnisId = mvId;
   const entwurfId = d.mietvertragsentwurfId;
+  const { aufhebungsvertragId } = d;
 
   const arbeit = async (tx: Tx, dokumentId: string | null) => {
     const mv = await ladeMv(tx, mietverhaeltnisId);
@@ -197,14 +211,16 @@ export async function haengeVertragsdokumentAn(akteur: Akteur, eingabe: unknown,
       const schon = await tx.vertragsunterschrift.count({ where: { art: "VERTRAG", mietverhaeltnisId, mietvertragsentwurfId: entwurfId } });
       if (schon > 0) throw new RegelFehler(MELDUNG_EXEMPLAR_VORHANDEN);
     }
+    if (aufhebungsvertragId && (await tx.vertragsunterschrift.count({ where: { aufhebungsvertragId } })) > 0) throw new RegelFehler(MELDUNG_EXEMPLAR_VORHANDEN);
     if (d.dokumentId) await pruefeWaehlbar(tx, mv, d.dokumentId);
     const neu = await tx.vertragsunterschrift.create({
-      data: { mietverhaeltnisId, mietvertragsentwurfId: entwurfId, art, dokumentId: dokumentId ?? d.dokumentId, ...felder(d, art) },
+      data: { mietverhaeltnisId, mietvertragsentwurfId: entwurfId, aufhebungsvertragId, art, dokumentId: dokumentId ?? d.dokumentId, ...felder(d, art) },
       select: AUSWAHL,
     });
     await auditEintrag(tx, akteur, "anhaengen", "Vertragsunterschrift", neu.id, {
       mietverhaeltnisId,
       mietvertragsentwurfId: entwurfId,
+      ...(aufhebungsvertragId ? { aufhebungsvertragId } : {}),
       art,
       dokumentId: neu.dokumentId,
       neuesDokument: dokumentId !== null,
@@ -242,9 +258,10 @@ export async function aendereVertragsdokument(akteur: Akteur, id: string, baseVe
   const d = pruefe(angabenSchema, eingabe);
   const alt = await ladeEintrag(id);
   await verlangeOrt(akteur, { mietverhaeltnisId: alt.mietverhaeltnisId }, "aendern", UNBEKANNT);
+  verlangeMenschBeiAufhebung(akteur, alt.art);
   let art: VertragsdokumentArt = alt.art;
   if (d.art && d.art !== alt.art) {
-    if (alt.art === "VERTRAG" || !(WEITERE_ARTEN as readonly string[]).includes(d.art)) {
+    if (alt.art === "VERTRAG" || alt.art === "AUFHEBUNG" || !(WEITERE_ARTEN as readonly string[]).includes(d.art)) {
       throw new EingabeFehler({ art: "Das unterschriebene Exemplar des Vertrags bleibt ein Vertrag; Nachtrag, Anlage und Sonstiges lassen sich untereinander ändern." });
     }
     art = d.art;
@@ -314,9 +331,11 @@ export async function setzeUnterschriftErinnerung(akteur: Akteur, entwurfId: str
 export async function listeVertragsdokumente(akteur: Akteur, mietverhaeltnisId: string, blatt?: Blatt) {
   verlangeLesen(akteur);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "lesen", MV_UNBEKANNT);
-  await zaehleFuerBlatt(blatt, () => db.vertragsunterschrift.count({ where: { mietverhaeltnisId } }));
+  // Paket „kuendigung“: Exemplare von Aufhebungsverträgen gehören nicht zum Mietvertrag.
+  const where = { mietverhaeltnisId, art: { not: "AUFHEBUNG" as const } };
+  await zaehleFuerBlatt(blatt, () => db.vertragsunterschrift.count({ where }));
   return db.vertragsunterschrift.findMany({
-    where: { mietverhaeltnisId },
+    where,
     select: AUSWAHL,
     orderBy: [{ unterschriebenAm: "asc" }, { erstelltAm: "asc" }, { id: "asc" }],
     ...blattAbfrage(blatt),
@@ -326,6 +345,7 @@ export async function listeVertragsdokumente(akteur: Akteur, mietverhaeltnisId: 
 export async function holeVertragsdokument(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   const alt = await ladeEintrag(id);
+  if (alt.art === "AUFHEBUNG") throw new NichtGefundenFehler(UNBEKANNT);
   await verlangeOrt(akteur, { mietverhaeltnisId: alt.mietverhaeltnisId }, "lesen", UNBEKANNT);
   return db.vertragsunterschrift.findUniqueOrThrow({ where: { id }, select: AUSWAHL });
 }
@@ -339,7 +359,7 @@ export async function waehlbareVertragsdokumente(akteur: Akteur, mietverhaeltnis
   await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
   const mv = await ladeMv(db, mietverhaeltnisId);
   const liste = await db.dokument.findMany({
-    where: { OR: [{ mietverhaeltnisId }, { wohnungId: mv.wohnungId }], mietvertragsentwuerfe: { none: {} }, vertragsunterschrift: { is: null } },
+    where: { OR: [{ mietverhaeltnisId }, { wohnungId: mv.wohnungId }], mietvertragsentwuerfe: { none: {} }, aufhebungsvertraege: { none: {} }, vertragsunterschrift: { is: null } },
     select: { id: true, titel: true, kategorie: true, datum: true, erstelltAm: true, mietverhaeltnisId: true },
     orderBy: [{ erstelltAm: "desc" }, { id: "asc" }],
     take: 200,

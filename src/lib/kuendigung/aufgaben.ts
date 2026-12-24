@@ -57,6 +57,6 @@ export interface VorhandeneAufgabe {
 }
 
 /** Regel 3: die Aufgabe, die einen Schritt schon abdeckt, sonst null. */
-export function schonAngelegt(schritt: AuszugSchritt, vorhanden: readonly VorhandeneAufgabe[]): VorhandeneAufgabe | null {
+export function schonAngelegt<T extends VorhandeneAufgabe>(schritt: AuszugSchritt, vorhanden: readonly T[]): T | null {
   return vorhanden.find((a) => a.schritt === schritt && (a.eigene || !a.erledigt)) ?? null;
 }

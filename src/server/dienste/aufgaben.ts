@@ -135,27 +135,41 @@ export async function legeAufgabeAn(akteur: Akteur, eingabe: unknown) {
   const daten = pruefe(aufgabeSchema, eingabe);
   const status = daten.status ?? "OFFEN";
   await verlangeFinanzOrt(akteur, ort, "aendern");
-  return db.$transaction(async (tx) => {
-    await pruefeFinanzOrt(tx, ort);
-    await pruefeBezuege(tx, akteur, ort, daten);
-    const a = await tx.aufgabe.create({
-      data: {
-        ...daten,
-        status,
-        prioritaet: daten.prioritaet ?? "MITTEL",
-        erledigtAm: status === "ERLEDIGT" ? heuteBerechnen() : null,
-        ...finanzOrtFelder(ort),
-      },
-    });
-    await auditEintrag(tx, akteur, "anlegen", "Aufgabe", a.id, {
+  return db.$transaction((tx) => legeAufgabeAnInTx(tx, akteur, ort, { ...daten, status }));
+}
+
+/** Aufgabe zum Auszug (Paket „kuendigung“): Schritt und Vorgang, aus dem sie entstand. */
+export interface AuszugVerweis {
+  auszugSchritt: string;
+  kuendigungId: string | null;
+  aufhebungsvertragId: string | null;
+}
+
+/** Anlegen in der Transaktion des Aufrufers, der den Ort geprüft hat (Paket „kuendigung“: mehrere Aufgaben auf einmal). */
+export async function legeAufgabeAnInTx(tx: Tx, akteur: Akteur, ort: FinanzOrt, daten: AufgabeDaten, verweis?: AuszugVerweis) {
+  verlangeSchreiben(akteur);
+  const status = daten.status ?? "OFFEN";
+  await pruefeFinanzOrt(tx, ort);
+  await pruefeBezuege(tx, akteur, ort, daten);
+  const a = await tx.aufgabe.create({
+    data: {
+      ...daten,
+      status,
+      prioritaet: daten.prioritaet ?? "MITTEL",
+      erledigtAm: status === "ERLEDIGT" ? heuteBerechnen() : null,
       ...finanzOrtFelder(ort),
-      titel: a.titel,
-      status: a.status,
-      prioritaet: a.prioritaet,
-      ...(a.emailId ? { emailId: a.emailId } : {}),
-    });
-    return a;
+      ...verweis,
+    },
   });
+  await auditEintrag(tx, akteur, "anlegen", "Aufgabe", a.id, {
+    ...finanzOrtFelder(ort),
+    titel: a.titel,
+    status: a.status,
+    prioritaet: a.prioritaet,
+    ...(a.emailId ? { emailId: a.emailId } : {}),
+    ...verweis,
+  });
+  return a;
 }
 
 /**

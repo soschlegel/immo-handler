@@ -1,5 +1,6 @@
 // Setzt einen zusammengesetzten Mietvertrag als PDF: Hinweisblatt (nicht Teil des Vertrags, ohne Seitenzahl),
-// dann der Vertrag mit Kopfzeile, „Seite x von y“, Paragraphen, Anlagen und Unterschriftsfeldern.
+// dann der Vertrag mit Kopfzeile, „Seite x von y“, Paragraphen, Anlagen und Unterschriftsfeldern. Der Aufhebungsvertrag
+// (Paket „kuendigung“) nutzt denselben Satz mit eigenem Hinweisblatt.
 
 import type { Tabelle, Vertrag } from "@/lib/mietvertrag/vertrag";
 import { absatzMarke } from "@/lib/mietvertrag/vertrag";
@@ -10,7 +11,19 @@ export interface PdfOptionen {
   /** Kurzbezeichnung der Mietsache für Kopfzeile und Metadaten. */
   mietsache: string;
   erstelltAm?: Date;
+  /** anderer Vertrag als der Mietvertrag */
+  muster?: VertragsMuster;
 }
+
+export interface VertragsMuster {
+  /** Thema in den Angaben des Dokuments */
+  thema: string;
+  /** Name in Stichwörtern und Kopfzeile des Hinweisblatts, z. B. „Mietvertrag“ */
+  name: string;
+  hinweisblatt: { titel: string; kennzeichnung: string; absaetze: readonly string[] };
+}
+
+const MIETVERTRAG: VertragsMuster = { thema: "Wohnraummietvertrag", name: "Mietvertrag", hinweisblatt: HINWEISBLATT };
 
 function tabelle(satz: PdfSatz, t: Tabelle, einzug: number) {
   satz.tabelle({
@@ -21,19 +34,20 @@ function tabelle(satz: PdfSatz, t: Tabelle, einzug: number) {
 }
 
 export async function mietvertragAlsPdf(v: Vertrag, o: PdfOptionen): Promise<Buffer> {
+  const muster = o.muster ?? MIETVERTRAG;
   const kopf = o.mietsache ? `${v.titel} – ${o.mietsache}` : v.titel;
   const satz = new PdfSatz({
     titel: kopf,
-    thema: "Wohnraummietvertrag",
-    stichwoerter: `Mietvertrag, Vorlage ${v.vorlage.version}`,
-    kopfzeile: "Hinweisblatt – nicht Teil des Mietvertrags",
+    thema: muster.thema,
+    stichwoerter: `${muster.name}, Vorlage ${v.vorlage.version}`,
+    kopfzeile: `Hinweisblatt – nicht Teil des ${muster.name}s`,
     nummeriert: false,
     erstelltAm: o.erstelltAm,
   });
 
   // Hinweisblatt
-  satz.titel(HINWEISBLATT.titel, HINWEISBLATT.kennzeichnung);
-  satz.hinweisKasten("Muster – keine Rechtsberatung", [...HINWEISBLATT.absaetze]);
+  satz.titel(muster.hinweisblatt.titel, muster.hinweisblatt.kennzeichnung);
+  satz.hinweisKasten("Muster – keine Rechtsberatung", [...muster.hinweisblatt.absaetze]);
 
   // Vertrag
   satz.beginneAbschnitt({ kopfzeile: kopf, fusszeile: `Mustervorlage ${v.vorlage.version}, Stand ${v.vorlage.stand}`, nummeriert: true });
@@ -61,7 +75,7 @@ export async function mietvertragAlsPdf(v: Vertrag, o: PdfOptionen): Promise<Buf
     v.parteien.mieter.length > 1 ? "– nachfolgend gemeinsam „Mieter“ –" : "– nachfolgend „Mieter“ –",
     { ausrichtung: "left", farbe: FARBE.gedaempft },
   );
-  satz.absatz("schließen folgenden Mietvertrag:", { ausrichtung: "left", abstandDanach: 8 });
+  satz.absatz(v.einleitung ?? "schließen folgenden Mietvertrag:", { ausrichtung: "left", abstandDanach: 8 });
 
   // Anlagen und Unterschriften bleiben mit dem letzten Paragraphen zusammen, damit die Unterschriften nicht
   // allein auf einer Seite stehen.

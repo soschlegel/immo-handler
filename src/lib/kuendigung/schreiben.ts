@@ -59,7 +59,7 @@ export function baueBestaetigung(e: BestaetigungEingabe): Brief {
     saetze(
       e.mitKaution && `Über die Kaution ${f("rechne ich", "rechnen wir")} nach der Rückgabe ${genitiv} ab.`,
       e.mitVorauszahlung && "Die Betriebskosten für Ihre Mietzeit erhalten Sie mit der nächsten Abrechnung.",
-      `Bitte teilen Sie ${f("mir", "uns")} dafür Ihre neue Anschrift und eine Bankverbindung für mögliche Guthaben mit.`,
+      `Bitte teilen Sie ${f("mir", "uns")}${e.mitKaution || e.mitVorauszahlung ? " dafür" : ""} Ihre neue Anschrift und eine Bankverbindung für mögliche Guthaben mit.`,
     ),
   );
   if (e.zusatz?.trim()) absaetze.push(e.zusatz.trim());

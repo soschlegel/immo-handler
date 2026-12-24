@@ -190,7 +190,7 @@ export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
     konten,
     /** Es gilt ein Konto, das diese Person nicht sehen darf (Hinweis im Formular) */
     kontoVerborgen: verborgen,
-    /** heutige Anschrift der Mietsache: Hinweis, wenn ein Entwurf (älter oder kopiert) davon abweicht */
+    /** heutige Anschrift der Mietsache: Hinweis, wenn ein (älterer) Entwurf davon abweicht */
     mietsacheHeute: mietsacheVon(e.mietverhaeltnis.wohnung),
   };
 }
@@ -293,17 +293,29 @@ export async function verwerfeMietvertragsentwurf(akteur: Akteur, id: string) {
   });
 }
 
-/** Kopiert einen Entwurf oder erzeugten Vertrag als neuen Entwurf (aktuelle Vorlage). */
+/**
+ * Kopiert einen Entwurf oder erzeugten Vertrag als neuen Entwurf (aktuelle Vorlage). Paket „kuendigung“ (Entscheidung des
+ * Eigentümers): Die Anschrift der Mietsache und das Konto kommen neu aus dem Bestand (`mietsacheVon`, `kontoFuer`), alles
+ * Übrige bleibt wie im Original. Ist für die Einheit gar kein Konto hinterlegt, bleibt das von Hand eingetragene stehen;
+ * gilt eines, das diese Person nicht sehen darf, bleibt das Feld leer (Hinweis im Formular, wie beim neuen Entwurf).
+ */
 export async function kopiereMietvertragsentwurf(akteur: Akteur, id: string) {
   verlangeBearbeiten(akteur);
   await verlangeEntwurfOrt(akteur, id, "aendern");
+  const sicht = await ladeSicht(akteur);
   return db.$transaction(async (tx) => {
-    const alt = await tx.mietvertragsentwurf.findUnique({ where: { id }, select: { mietverhaeltnisId: true, angaben: true } });
+    const alt = await tx.mietvertragsentwurf.findUnique({ where: { id }, select: { mietverhaeltnisId: true, angaben: true, mietverhaeltnis: { select: MV_AUSWAHL } } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    const { wohnung } = alt.mietverhaeltnis;
+    const { gilt, verborgen } = await kontoFuer(tx, sicht, wohnung, await vermieterFuer(tx, wohnung.id));
+    const angaben = leseAngaben(alt.angaben);
+    angaben.mietsache = { ...angaben.mietsache, ...mietsacheVon(wohnung) };
+    if (gilt) angaben.zahlung = { ...angaben.zahlung, iban: formatiereIban(gilt.iban), inhaber: gilt.inhaber, bank: gilt.bank };
+    else if (verborgen) angaben.zahlung = { ...angaben.zahlung, iban: "", inhaber: "", bank: "" };
     const e = await tx.mietvertragsentwurf.create({
       data: {
         mietverhaeltnisId: alt.mietverhaeltnisId,
-        angaben: leseAngaben(alt.angaben) as Prisma.InputJsonValue,
+        angaben: angaben as Prisma.InputJsonValue,
         vorlageVersion: VORLAGE.version,
       },
       select: { id: true, version: true },

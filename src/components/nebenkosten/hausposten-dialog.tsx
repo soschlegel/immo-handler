@@ -1,7 +1,7 @@
 "use client";
 
 // Posten der Hauskosten hinzufügen oder ändern (Paket „nebenkosten“) mit der Auswahl der beteiligten Einheiten. Paket
-// „nacharbeit3“: Nimmt die Auswahl (oder 0 € beim Schlüssel „direkt“) eine Einheit aus, deren Abrechnung schon versendet oder
+// „nacharbeit3“: Nimmt die Auswahl (oder ein Betrag unter 1,00 € beim Schlüssel „direkt“) eine Einheit aus, deren Abrechnung schon versendet oder
 // erledigt ist, fragt der Dialog nach der Begründung (Regel 3 in src/lib/abrechnung-sperre.ts, dieselbe Funktion wie im
 // Dienst). Wohnungen/Häuser und Stellplätze zählen getrennt.
 //
@@ -13,7 +13,7 @@ import { FormularDialog, type FormularDialogProps } from "@/components/formular/
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Textbereich } from "@/components/ui/textbereich";
 import { leseEuroMitVorzeichen } from "@/lib/abrechnung";
-import { ausgenommeneEinheiten, BEGRUENDUNG_MAX } from "@/lib/abrechnung-sperre";
+import { ausgenommeneEinheiten, BAGATELLE_CENT, BEGRUENDUNG_MAX } from "@/lib/abrechnung-sperre";
 import { leseEuro } from "@/lib/geld";
 import { hauspostenFelder } from "./felder";
 
@@ -25,14 +25,14 @@ export interface HauspostenEinheit {
   fest: boolean;
 }
 
-/** Beträge je Einheit aus dem Formular (nur Schlüssel „direkt“): leer = 0, nicht lesbar zählt als Betrag. */
+/** Beträge je Einheit aus dem Formular (nur Schlüssel „direkt“): leer = 0; nicht lesbar zählt als Betrag (den Fehler meldet der Dienst). */
 function direktBetraege(form: HTMLFormElement, einheiten: HauspostenEinheit[]): Record<string, number> | null {
   const daten = new FormData(form);
   if (daten.get("umlageschluessel") !== "DIREKT") return null;
   return Object.fromEntries(
     einheiten.map((e) => {
       const text = String(daten.get(`einzel_${e.id}`) ?? "").trim();
-      return [e.id, text === "" ? 0 : (leseEuroMitVorzeichen(text, leseEuro) ?? 1)];
+      return [e.id, text === "" ? 0 : (leseEuroMitVorzeichen(text, leseEuro) ?? BAGATELLE_CENT)];
     }),
   );
 }
@@ -99,7 +99,7 @@ function Beteiligte({ einheiten, start, begruendung, fehler }: { einheiten: Haus
           beschriftung="Begründung der Ausnahme"
           pflicht
           fehler={fehler}
-          hinweis={`${ohne.map((e) => `„${e.bezeichnung}“`).join(", ")}: schon abgerechnet und hier ohne Anteil${einzel ? " (abgewählt oder 0 €)" : ""}. Warum betrifft der Posten die Einheit nicht? Die Begründung steht danach beim Posten.`}
+          hinweis={`${ohne.map((e) => `„${e.bezeichnung}“`).join(", ")}: schon abgerechnet und hier ohne Anteil${einzel ? " (abgewählt oder unter 1,00 €)" : ""}. Warum betrifft der Posten die Einheit nicht? Die Begründung steht danach beim Posten.`}
         >
           <Textbereich name="ausnahmeBegruendung" rows={2} maxLength={BEGRUENDUNG_MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="z. B. Aufzug nur für OG und DG" />
         </Formularfeld>

@@ -31,6 +31,8 @@ export interface Paragraph extends Baustein {
 
 export interface Vertrag {
   titel: string;
+  /** Satz nach den Parteien (Vorgabe „schließen folgenden Mietvertrag:“; Paket „kuendigung“: Aufhebungsvertrag) */
+  einleitung?: string;
   vorlage: { version: string; stand: string };
   /** Zeilen zu Vermieter und Mietern (Vorspann vor § 1). */
   parteien: { vermieter: string[]; mieter: string[][]; /** mehrere Vermieter (Paket „eigentuemer“) */ mehrereVermieter?: boolean };

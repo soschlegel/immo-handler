@@ -35,7 +35,7 @@ const posten = z.strictObject({
     .string()
     .nullable()
     .optional()
-    .describe("Pflicht (10 bis 300 Zeichen), wenn der Posten eine schon abgerechnete Einheit ausnimmt (nicht in einheitIds oder 0 bei DIREKT), z. B. „Aufzug nur für OG und DG“. Fehlt die Angabe bei einem vorhandenen Posten, bleibt die gespeicherte."),
+    .describe("Pflicht (10 bis 300 Zeichen), wenn der Posten eine schon abgerechnete Einheit ausnimmt (nicht in einheitIds oder unter 100 Cent bei DIREKT), z. B. „Aufzug nur für OG und DG“. Fehlt die Angabe bei einem vorhandenen Posten, bleibt die gespeicherte."),
 });
 
 const FELDER: Felder = {

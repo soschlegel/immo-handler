@@ -244,22 +244,36 @@ export async function beendeMietverhaeltnis(akteur: Akteur, id: string, baseVers
   const version = pruefeVersion(baseVersion);
   const { ende, mietzeitBestaetigt } = pruefe(beendenSchema, eingabe);
   await verlangeOrt(akteur, { mietverhaeltnisId: id }, "aendern", UNBEKANNT);
-  return db.$transaction(async (tx) => {
-    const alt = await tx.mietverhaeltnis.findUnique({ where: { id }, select: { wohnungId: true, beginn: true, ende: true } });
-    if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
-    if (endeVorBeginn({ beginn: alt.beginn, ende })) {
-      throw new EingabeFehler({ ende: "Das Ende darf nicht vor dem Beginn liegen." });
-    }
-    await pruefeUeberschneidung(tx, alt.wohnungId, { beginn: alt.beginn, ende }, id);
-    const mietzeit = await verlangeMietzeitBestaetigung(tx, id, alt, { beginn: alt.beginn, ende }, mietzeitBestaetigt ?? undefined);
-    const { count } = await tx.mietverhaeltnis.updateMany({
-      where: { id, version },
-      data: { ende, version: { increment: 1 } },
-    });
-    await pruefeAktualisiert(count, () => tx.mietverhaeltnis.findUnique({ where: { id } }), UNBEKANNT);
-    await auditEintrag(tx, akteur, "beenden", "Mietverhaeltnis", id, { ende: formatiereDatum(ende), ...mietzeit });
-    return tx.mietverhaeltnis.findUniqueOrThrow({ where: { id } });
+  return db.$transaction((tx) => setzeMietendeInTx(tx, akteur, id, { ende, mietzeitBestaetigt: mietzeitBestaetigt ?? undefined, version }));
+}
+
+/**
+ * Der eine Weg, das Mietende allein zu ändern (Beenden; Paket „kuendigung“: Kündigung bestätigen oder zurücknehmen,
+ * Aufhebungsvertrag): Reihenfolge, Belegung der Einheit, Rückfrage zu versendeten Abrechnungen, AuditLog. Den Ort prüft der
+ * Aufrufer. `ende` null = kein Ende mehr; ohne `version` gilt der Stand in der Transaktion. `anlass` steht im AuditLog.
+ */
+export async function setzeMietendeInTx(
+  tx: Tx,
+  akteur: Akteur,
+  id: string,
+  e: { ende: Date | null; mietzeitBestaetigt: boolean | undefined; version?: number; anlass?: Record<string, string> },
+) {
+  verlangeSchreiben(akteur);
+  const alt = await tx.mietverhaeltnis.findUnique({ where: { id }, select: { wohnungId: true, beginn: true, ende: true, version: true } });
+  if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+  const { ende } = e;
+  if (endeVorBeginn({ beginn: alt.beginn, ende })) {
+    throw new EingabeFehler({ ende: "Das Ende darf nicht vor dem Beginn liegen." });
+  }
+  await pruefeUeberschneidung(tx, alt.wohnungId, { beginn: alt.beginn, ende }, id);
+  const mietzeit = await verlangeMietzeitBestaetigung(tx, id, alt, { beginn: alt.beginn, ende }, e.mietzeitBestaetigt);
+  const { count } = await tx.mietverhaeltnis.updateMany({
+    where: { id, version: e.version ?? alt.version },
+    data: { ende, version: { increment: 1 } },
   });
+  await pruefeAktualisiert(count, () => tx.mietverhaeltnis.findUnique({ where: { id } }), UNBEKANNT);
+  await auditEintrag(tx, akteur, ende ? "beenden" : "ende-entfernen", "Mietverhaeltnis", id, { ende: ende ? formatiereDatum(ende) : null, ...mietzeit, ...e.anlass });
+  return tx.mietverhaeltnis.findUniqueOrThrow({ where: { id } });
 }
 
 export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
@@ -282,6 +296,8 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
             kautionsbewegungen: true,
             mahnschreiben: true,
             vertragsunterschriften: true,
+            kuendigungen: true,
+            aufhebungsvertraege: true,
           },
         },
       },
@@ -301,6 +317,8 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       [mv._count.mietvertragsentwuerfe, "Mietvertragsentwurf", "Mietvertragsentwürfe"],
       [mv._count.kautionsbewegungen, "Kautionsbewegung", "Kautionsbewegungen"],
       [mv._count.mahnschreiben, "Zahlungserinnerung bzw. Mahnung", "Zahlungserinnerungen bzw. Mahnungen"],
+      [mv._count.kuendigungen, "Kündigung", "Kündigungen"],
+      [mv._count.aufhebungsvertraege, "Aufhebungsvertrag", "Aufhebungsverträge"],
       [mv._count.vertragsunterschriften, "unterschriebenes Dokument zum Mietvertrag", "unterschriebene Dokumente zum Mietvertrag"],
     ]);
     await tx.mietverhaeltnis.delete({ where: { id } });

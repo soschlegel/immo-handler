@@ -139,6 +139,11 @@ describe("Regel 3, Beteiligung (Paket „kaution2“): schon abgerechnete Einhei
     expect(direkt({ og: 5_000, dg: 5_000 })).toEqual(["eg"]);
     expect(direkt({ eg: 100, og: 5_000, dg: 0 })).toEqual([]);
     expect(direkt({ eg: -100, og: 5_000 })).toEqual([]);
+    // Paket „kuendigung“: Kleinstbeträge unter 1,00 € (auch als Gutschrift) umgehen die Begründung nicht
+    expect(direkt({ eg: 1, og: 5_000 })).toEqual(["eg"]);
+    expect(direkt({ eg: 99, og: 5_000 })).toEqual(["eg"]);
+    expect(direkt({ eg: -99, og: 5_000 })).toEqual(["eg"]);
+    expect(direkt({ eg: 50, og: 50, dg: 50 })).toEqual([]);
     // niemand trägt etwas bzw. nur der Stellplatz: niemand ist ausgenommen
     expect(direkt({ eg: 0, og: 0, dg: 0 })).toEqual([]);
     expect(direkt({ garage: 5_000 }, ["garage"])).toEqual([]);
@@ -166,7 +171,7 @@ describe("Regel 3, Beteiligung (Paket „kaution2“): schon abgerechnete Einhei
     expect(beteiligungMeldung("Winterdienst", haus[0])).toBe(
       "„EG“ lässt sich beim Posten „Winterdienst“ nicht ausnehmen, denn die versendete Nebenkostenabrechnung 2025 für Eva Erd besteht schon: Sonst trügen die übrigen Mieter den Anteil mit. " +
         "Bleibt die Einheit beteiligt, trägt der Vermieter ihn. Zum Ausnehmen dort zuerst „Status ändern“ auf Entwurf – das Ergebnis verschwindet dann aus dem Mietkonto, bis sie wieder versendet ist. " +
-        "Betrifft der Posten die Einheit nicht (z. B. „Aufzug nur für OG und DG“), lässt sie sich mit einer Begründung ausnehmen; bei „direkt“ gilt das auch für 0 €.",
+        "Betrifft der Posten die Einheit nicht (z. B. „Aufzug nur für OG und DG“), lässt sie sich mit einer Begründung ausnehmen; bei „direkt“ gilt das auch für Beträge unter 1,00 €.",
     );
   });
 });

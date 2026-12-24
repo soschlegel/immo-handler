@@ -41,7 +41,10 @@ function Kopieren({ id, primaer, unterschrieben }: { id: string; primaer?: boole
       absenden="Kopieren"
       vorspann={
         <div className="space-y-2 text-sm">
-          <p className="text-gedaempft">Der neue Entwurf übernimmt alle Angaben und nutzt die aktuelle Vorlage {VORLAGE.version}.</p>
+          <p className="text-gedaempft">
+            Der neue Entwurf nutzt die aktuelle Vorlage {VORLAGE.version}. Anschrift der Mietsache und Konto kommen neu aus der Einheit, alles
+            Übrige bleibt wie hier.
+          </p>
           {unterschrieben && (
             <Meldung>
               Dieser Vertrag ist unterschrieben. Er bleibt unverändert; ein daraus neu erzeugter Vertrag ersetzt ihn nicht
@@ -76,7 +79,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
   const zustand = vertrag?.zustand ?? (erzeugt ? "erzeugt" : "entwurf");
   const vorschlag = akte.erinnerung?.art === "verknuepfen" && akte.erinnerung.vertragId === e.id ? akte.erinnerung.dokumentId : null;
   const heuteText = datumZuEingabe(heute());
-  // Paket „nacharbeit3“: ältere oder kopierte Entwürfe können noch die Anschrift des Wohnobjekts tragen
+  // Paket „nacharbeit3“: ältere Entwürfe können noch die Anschrift des Wohnobjekts tragen
   const anschriftZeile = (a: { strasse: string; plz: string; ort: string }) => `${a.strasse.trim()}, ${a.plz.trim()} ${a.ort.trim()}`;
   const heutigeAnschrift = anschriftZeile(e.mietsacheHeute);
   const anschriftAbweichend = anschriftZeile(e.angaben.mietsache) !== heutigeAnschrift;

@@ -31,7 +31,8 @@ import { TAG_MS, heute as heuteBerlin } from "@/lib/datum";
 export const ERINNERUNG_NACH_TAGEN = 14;
 
 export const VERTRAGSDOKUMENT_ARTEN = ["VERTRAG", "NACHTRAG", "ANLAGE", "SONSTIGES"] as const;
-export type VertragsdokumentArt = (typeof VERTRAGSDOKUMENT_ARTEN)[number];
+/** AUFHEBUNG (Paket „kuendigung“): Exemplar eines Aufhebungsvertrags; nicht wählbar, sondern durch den Vertrag bestimmt */
+export type VertragsdokumentArt = (typeof VERTRAGSDOKUMENT_ARTEN)[number] | "AUFHEBUNG";
 /** Arten, die neben dem Vertrag angehängt werden (Nachträge erzeugt die App nicht selbst). */
 export const WEITERE_ARTEN = ["NACHTRAG", "ANLAGE", "SONSTIGES"] as const;
 
@@ -40,6 +41,7 @@ export const ART_BEZEICHNUNG: Record<VertragsdokumentArt, string> = {
   NACHTRAG: "Nachtrag zum Mietvertrag",
   ANLAGE: "Anlage zum Mietvertrag",
   SONSTIGES: "Sonstiges zum Mietvertrag",
+  AUFHEBUNG: "Aufhebungsvertrag (unterschrieben)",
 };
 
 export type VertragsZustand = "entwurf" | "erzeugt" | "teilweise" | "unterschrieben";
@@ -176,7 +178,7 @@ export function geltenderVertrag<T extends GeltendKandidat>(eintraege: readonly 
 
 /** Titel eines neu hochgeladenen Dokuments (Kategorie Mietvertrag). */
 export function exemplarTitel(art: VertragsdokumentArt, bezeichnung: string | null): string {
-  if (art === "VERTRAG") return "Mietvertrag (unterschrieben)";
+  if (art === "VERTRAG" || art === "AUFHEBUNG") return ART_BEZEICHNUNG[art];
   const kurz = { NACHTRAG: "Nachtrag", ANLAGE: "Anlage", SONSTIGES: "Zum Mietvertrag" }[art];
   return `${kurz}: ${bezeichnung ?? ""}`.trim().slice(0, 200);
 }

@@ -70,6 +70,25 @@ export async function setzeHauspostenAktion(_: AktionsErgebnis, daten: FormData)
   return feldnamenDesDialogs(aus);
 }
 
+/** Paket „kuendigung“: nur die Begründung einer Ausnahme ändern, auch an einem festen Posten (löschen lehnt der Dienst ab). */
+export async function setzeAusnahmeBegruendungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const aus = ergebnis(
+    await fuehreAus(async (akteur) => {
+      const id = text(daten, "id");
+      const { h, posten } = await gespeichertePosten(akteur, id);
+      const ausnahmeBegruendung = text(daten, "ausnahmeBegruendung");
+      return aendereHauskosten(akteur, id, text(daten, "baseVersion"), {
+        jahr: h.jahr,
+        zeitraumVon: datumZuEingabe(h.zeitraumVon),
+        zeitraumBis: datumZuEingabe(h.zeitraumBis),
+        notiz: h.notiz,
+        posten: posten.map((p) => (p.id === text(daten, "postenId") ? { ...p, ausnahmeBegruendung } : p)),
+      });
+    }),
+  );
+  return feldnamenDesDialogs(aus);
+}
+
 export async function entferneHauspostenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(
     await fuehreAus(async (akteur) => {

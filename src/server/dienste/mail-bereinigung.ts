@@ -46,7 +46,7 @@ const DOK_FELDER = {
   mietverhaeltnisId: true,
   abrechnungId: true,
   email: { select: { id: true, betreff: true, datum: true, wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, abrechnungId: true } },
-  _count: { select: { posten: true, buchungen: true, vertraege: true, mietvertragsentwuerfe: true, uebergabeprotokolle: true } },
+  _count: { select: { posten: true, buchungen: true, vertraege: true, mietvertragsentwuerfe: true, uebergabeprotokolle: true, kuendigungen: true } },
   // Paket „vertrag“: als unterschriebenes Exemplar, Nachtrag oder Anlage verknüpft
   vertragsunterschrift: { select: { id: true } },
 } as const satisfies Prisma.DokumentSelect;
@@ -103,7 +103,7 @@ async function verwieseneIds(ids: string[]): Promise<Set<string>> {
 function unbenutzt(d: Dok, verwiesen: Set<string>): boolean {
   const c = d._count;
   return (
-    c.posten + c.buchungen + c.vertraege + c.mietvertragsentwuerfe + c.uebergabeprotokolle === 0 &&
+    c.posten + c.buchungen + c.vertraege + c.mietvertragsentwuerfe + c.uebergabeprotokolle + c.kuendigungen === 0 &&
     !d.vertragsunterschrift &&
     !d.fuerMieter &&
     d.abrechnungsRolle === null &&

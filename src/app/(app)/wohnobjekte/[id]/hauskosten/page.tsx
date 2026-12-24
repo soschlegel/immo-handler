@@ -17,7 +17,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
-import { ausgenommeneEinheiten, postenBeteiligung } from "@/lib/abrechnung-sperre";
+import { ausgenommeneEinheiten, BEGRUENDUNG_MAX, BEGRUENDUNG_MIN, postenBeteiligung } from "@/lib/abrechnung-sperre";
 import { cn } from "@/lib/cn";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
@@ -34,6 +34,7 @@ import {
   erzeugeAbrechnungenAktion,
   legeHauskostenAnAktion,
   loescheHauskostenAktion,
+  setzeAusnahmeBegruendungAktion,
   setzeHauspostenAktion,
   uebernimmHauskostenBuchungenAktion,
 } from "./aktionen";
@@ -179,8 +180,22 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                       </p>
                     )}
                     {schreiben && postenSperre && (
-                      <div className="mt-2">
+                      <div className="mt-2 flex flex-wrap gap-1">
                         <GesperrtKnopf knopf="Posten ändern" variante="geist" titel="Posten lässt sich nicht ändern" meldung={postenSperre} />
+                        {/* Paket „kuendigung“: Die Begründung ist auch an einem festen Posten frei (Zahlen ändern sich nicht). */}
+                        {p.ausnahmeBegruendung && (
+                          <FormularDialog
+                            knopf="Begründung ändern"
+                            icon="stift"
+                            knopfVariante="geist"
+                            titel="Begründung der Ausnahme ändern"
+                            beschreibung={`Ohne Anteil: ${ohneAnteil(p).map((e) => e.bezeichnung).join(", ")}. Der Posten selbst bleibt fest. Löschen lässt sich die Begründung nicht, solange die Einheit ausgenommen ist.`}
+                            aktion={setzeAusnahmeBegruendungAktion}
+                            felder={[{ name: "ausnahmeBegruendung", beschriftung: "Begründung der Ausnahme", typ: "textbereich", pflicht: true, breit: true, hinweis: `${BEGRUENDUNG_MIN} bis ${BEGRUENDUNG_MAX} Zeichen` }]}
+                            werte={{ ausnahmeBegruendung: p.ausnahmeBegruendung }}
+                            versteckt={{ ...versteckt, postenId: p.id }}
+                          />
+                        )}
                       </div>
                     )}
                     {schreiben && !postenSperre && (

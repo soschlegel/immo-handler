@@ -87,7 +87,7 @@ export function VertragsVorschau({ vertrag }: { vertrag: Vertrag }) {
         ))}
       </dl>
       <p className="text-gedaempft">{v.parteien.mieter.length > 1 ? "– nachfolgend gemeinsam „Mieter“ –" : "– nachfolgend „Mieter“ –"}</p>
-      <p className="mt-2">schließen folgenden Mietvertrag:</p>
+      <p className="mt-2">{v.einleitung ?? "schließen folgenden Mietvertrag:"}</p>
 
       {v.paragraphen.map((p) => (
         <section key={p.id} className="mt-5">
