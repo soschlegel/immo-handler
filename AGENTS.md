@@ -184,6 +184,12 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Zielbilder nur mit erfundenen Zahlen:** Zielbilder und Beispiele für Sub-Agenten werden von Grund auf mit erfundenen Namen und Beträgen geschrieben, nie aus der laufenden Installation abgeleitet.
 - **Gezielt prüfen, am Ende voll:** Sub-Agenten prüfen während der Arbeit nur die betroffenen Tests (`pruefen.mjs --nur …`) und fahren einen vollen Lauf am Ende; der volle Lauf des Hauptagenten vor dem Zusammenführen bleibt.
 - **Kurze Namen in Browser-Tests genau suchen:** Texte wie „EG“ oder „OG“ immer mit `exact: true` suchen; Laufkennungen können sie zufällig enthalten.
+- **Datenbank-Tests heißen `*.db.test.ts`:** Nur so laufen sie im Projekt „datenbank“ mit eigener Kopie je Arbeiter; anders benannt würden sie übersprungen und die Prüfkette schlägt an.
+- **Zeitgrenzen in Tests über Rechenzeit:** Tempo-Tests messen mit `process.cpuUsage`, nicht mit der Uhr; unter parallelen Arbeitern schwankt die Uhrzeit.
+- **Weitere Browser-Kontexte im Durchlauf:** Ein zusätzlicher Kontext wird immer mit `verlasseRuhig` oder `beobachte` (`e2e/fixtures.ts`) angelegt, damit keine Seite mitten im Laden verlassen wird.
+- **Reine Funktionen nach `src/lib`:** Aus `src/server/dienste` werden keine reinen Funktionen exportiert; die Wächter-Tests schlagen sonst erst im vollen Lauf an.
+- **Kein `Promise.all` mit `tx`:** Innerhalb von `$transaction` laufen Abfragen nacheinander; eine Transaktion hat nur eine Verbindung.
+- **`ansehen` liest die `.env`:** Der Skill nimmt `DATABASE_URL` aus der `.env` des Worktrees, nicht aus der Umgebung.
 
 ## Sparsam mit Kontext arbeiten
 
