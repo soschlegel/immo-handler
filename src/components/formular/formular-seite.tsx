@@ -89,12 +89,12 @@ export function FormularSeitenRahmen({ titel, beschreibung, pfad, zurueck, child
           </div>
         }
       />
-      <div className="grid gap-8 @5xl:grid-cols-[minmax(0,46rem)_12rem]">
-        <div ref={inhalt} onInput={geaendert} onChange={geaendert} className="@container min-w-0">
+      <div className={cn("grid gap-8", abschnitte.length >= 4 && "@4xl:grid-cols-[minmax(0,46rem)_12rem]")}>
+        <div ref={inhalt} onInput={geaendert} onChange={geaendert} className="@container max-w-[46rem] min-w-0">
           {children}
         </div>
         {abschnitte.length >= 4 && (
-          <nav aria-label="Abschnitte" className="hidden @5xl:block">
+          <nav aria-label="Abschnitte" className="hidden @4xl:block">
             <ul className="sticky top-10 flex flex-col gap-0.5 border-l border-rand text-sm">
               {abschnitte.map((a) => (
                 <li key={a.id}>

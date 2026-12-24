@@ -51,7 +51,7 @@ export function wohnobjektFelder(hausverwaltungen: AuswahlOption[]): FeldDefinit
       hinweis: "Davon hängen Hausgeld-Abrechnung, Miteigentumsanteil und Nummer laut Teilungserklärung ab; ohne WEG entfallen sie.",
       breit: true,
     },
-    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, abschnitt: "Notiz" },
+    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, abschnitt: "Weiteres" },
   ];
 }
 
@@ -80,7 +80,7 @@ export function einheitFelder(weg: boolean): FeldDefinition[] {
           { name: "miteigentumsanteil", beschriftung: "Miteigentumsanteil", platzhalter: "z. B. 125/10.000" },
         ] satisfies FeldDefinition[])
       : []),
-    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, abschnitt: "Notiz" },
+    { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, abschnitt: "Weiteres" },
   ];
 }
 
@@ -134,7 +134,7 @@ export const MIETVERHAELTNIS_FELDER: FeldDefinition[] = [
   },
   { name: "anschriftNachAuszugPlz", beschriftung: "PLZ (nach Auszug)" },
   { name: "anschriftNachAuszugOrt", beschriftung: "Ort (nach Auszug)" },
-  { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, abschnitt: "Notiz" },
+  { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, abschnitt: "Weiteres" },
 ];
 
 export const BEENDEN_FELDER: FeldDefinition[] = [

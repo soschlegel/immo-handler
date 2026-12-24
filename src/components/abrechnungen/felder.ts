@@ -121,7 +121,7 @@ export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] 
       { name: "ruecklageStand", beschriftung: "Stand der Rücklage am Jahresende (€)", typ: "euro", hinweis: "Nur Anzeige" },
     );
   }
-  felder.push({ name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, abschnitt: "Notiz" });
+  felder.push({ name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, abschnitt: "Weiteres" });
   felder[0] = { ...felder[0], abschnitt: "Art und Zeitraum" };
   return felder;
 }
