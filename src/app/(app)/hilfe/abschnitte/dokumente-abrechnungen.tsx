@@ -26,7 +26,7 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         Foto. Möglich sind bis zu 30 Fotos (JPEG, PNG, WebP), zusammen höchstens 25 MB; große Fotos verkleinert der
         Browser vorher. Standort und Gerät aus den Fotos kommen nicht ins PDF. Ein einzelnes Foto bleibt ein Bild. PDFs
         und Fotos lassen sich nicht mischen, und in der Kategorie „Foto“ bleibt jedes Foto ein eigenes Dokument. Dasselbe
-        Feld gibt es beim Beleg im Buchungsdialog und beim unterschriebenen Mietvertrag.
+        Feld gibt es beim Beleg im Buchungsformular und beim unterschriebenen Mietvertrag.
       </p>
       <p>
         <strong>Abrechnungen</strong> gibt es als <em>Hausgeld</em> (Jahresabrechnung der Hausverwaltung, eine je

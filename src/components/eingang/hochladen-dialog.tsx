@@ -3,8 +3,8 @@
 import { Upload } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
+import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { MAX_DATEIEN_JE_TEILEN } from "@/lib/eingang";
 import { MAX_FOTOS } from "@/lib/fotos-dokument";
@@ -14,28 +14,31 @@ import { MAX_FOTOS } from "@/lib/fotos-dokument";
  * der Eingang auch ohne Android nutzbar ist. Die Antwort leitet auf /eingang mit einer Meldung zurück.
  */
 export function HochladenDialog() {
-  const [offen, setOffen] = useState(false);
+  // Detailfeld: Mit mehreren Fotos kommt je Foto eine Zeile dazu.
+  const fenster = useFormularFenster("eingang-neu");
   const [sendet, setSendet] = useState(false);
   const id = useId();
   return (
     <>
-      <Button groesse="klein" onClick={() => setOffen(true)}>
+      <Button groesse="klein" {...fenster.knopf}>
         <Upload aria-hidden />
         Dateien in den Eingang legen
       </Button>
-      <Dialog
-        offen={offen}
-        onSchliessen={() => setOffen(false)}
+      <FormularFenster
+        fenster={fenster}
         titel="Dateien in den Eingang legen"
         beschreibung="Später einem Wohnobjekt, einer Einheit, einem Mietverhältnis oder einer Abrechnung zuordnen."
-        className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto"
       >
         <form
           method="post"
           action="/api/teilen"
           encType="multipart/form-data"
           className="flex flex-col gap-4"
-          onSubmit={() => setSendet(true)}
+          onSubmit={() => {
+            // Das Abschicken lädt die Seite neu; die Rückfrage „Seite verlassen?“ gehört nicht dazu.
+            fenster.gespeichert();
+            setSendet(true);
+          }}
         >
           <Formularfeld
             id={id}
@@ -45,8 +48,8 @@ export function HochladenDialog() {
           >
             <DateiOderFotos name="dateien" required wahlFeld="zusammen" />
           </Formularfeld>
-          <div className="flex flex-wrap justify-end gap-2 pt-1">
-            <Button variante="sekundaer" onClick={() => setOffen(false)} disabled={sendet}>
+          <div className="formular-knoepfe flex flex-wrap justify-end gap-2 pt-1">
+            <Button variante="sekundaer" onClick={fenster.schliessen} disabled={sendet}>
               Abbrechen
             </Button>
             <Button type="submit" disabled={sendet}>
@@ -54,7 +57,7 @@ export function HochladenDialog() {
             </Button>
           </div>
         </form>
-      </Dialog>
+      </FormularFenster>
     </>
   );
 }

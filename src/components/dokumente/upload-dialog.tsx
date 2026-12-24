@@ -4,6 +4,7 @@ import { useId } from "react";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { Aktion, FeldDefinition } from "@/components/formular/typen";
 import { Formularfeld } from "@/components/ui/formularfeld";
+import { formularName } from "@/lib/formular/adresse";
 import { DateiOderFotos } from "./datei-oder-fotos";
 
 function DateiFeld({ fehler }: { fehler: Record<string, string> }) {
@@ -29,7 +30,7 @@ function DateiFeld({ fehler }: { fehler: Record<string, string> }) {
 }
 
 /**
- * Knopf „Dokument hochladen“ mit Dialog; der Ort steckt in `ort` („art:id“). Mit `kategorie` ist die Kategorie fest
+ * Knopf „Dokument hochladen“ (Detailfeld: Mit mehreren Fotos kommt je Foto eine Zeile dazu); der Ort steckt in `ort` („art:id“). Mit `kategorie` ist die Kategorie fest
  * (Paket „kauf2“: Verkaufs-Exposé, Mietspiegel) und gehört nicht in `felder`.
  */
 export function UploadDialog({
@@ -51,6 +52,8 @@ export function UploadDialog({
 }) {
   return (
     <FormularDialog
+      adresse={formularName(kategorie ? `dokument-${kategorie.toLowerCase()}` : "dokument")}
+      mindestens="mittel"
       knopf={knopf}
       icon="plus"
       titel={titel}

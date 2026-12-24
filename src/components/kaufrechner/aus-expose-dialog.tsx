@@ -26,6 +26,8 @@ export function AusExposeDialog({ eingang, eigentuemerFeld }: { eingang: { id: s
   ];
   return (
     <FormularDialog
+      adresse="kandidat-aus-expose"
+      mindestens="mittel"
       knopf="Aus Exposé anlegen"
       icon="plus"
       titel="Kaufkandidat aus Exposé"

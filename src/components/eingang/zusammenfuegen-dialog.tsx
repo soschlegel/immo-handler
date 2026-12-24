@@ -4,10 +4,11 @@
 // geteilt wurden. Kamen sie gerade zusammen an, sind sie vorgewählt (Reihenfolge wie geteilt).
 
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { fuegeZusammenAktion } from "@/app/(app)/eingang/aktionen";
 import { SeitenListe } from "@/components/dokumente/seiten-liste";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { meldeAenderung } from "@/components/formular/melde-aenderung";
 import { Button } from "@/components/ui/button";
 import { ergebnisText, MAX_FOTOS, verschiebe } from "@/lib/fotos-dokument";
 
@@ -19,20 +20,25 @@ export interface EingangsFoto {
 const kachel = (id: string) => `/api/eingang/${id}/datei?klein=1`;
 
 function Auswahl({ fotos, vorgewaehlt, fehler }: { fotos: EingangsFoto[]; vorgewaehlt: string[]; fehler?: string }) {
+  const bereich = useRef<HTMLDivElement>(null);
   const [ids, setIds] = useState(vorgewaehlt);
+  const waehle = (neu: string[]) => {
+    setIds(neu);
+    meldeAenderung(bereich.current);
+  };
   const name = new Map(fotos.map((f) => [f.id, f.name]));
   const gewaehlt = ids.filter((id) => name.has(id));
   const weitere = fotos.filter((f) => !ids.includes(f.id));
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={bereich} className="flex flex-col gap-3">
       {gewaehlt.map((id) => (
         <input key={id} type="hidden" name="ids" value={id} />
       ))}
       {gewaehlt.length > 0 && (
         <SeitenListe
           seiten={gewaehlt.map((id) => ({ schluessel: id, name: name.get(id)!, bild: kachel(id) }))}
-          onVerschieben={(von, nach) => setIds(verschiebe(gewaehlt, von, nach))}
-          onEntfernen={(i) => setIds(gewaehlt.filter((_, k) => k !== i))}
+          onVerschieben={(von, nach) => waehle(verschiebe(gewaehlt, von, nach))}
+          onEntfernen={(i) => waehle(gewaehlt.filter((_, k) => k !== i))}
         />
       )}
       <p role="status">{gewaehlt.length > 1 ? ergebnisText(gewaehlt.length) : "Bitte mindestens zwei Fotos wählen, in der Reihenfolge der Seiten."}</p>
@@ -50,7 +56,7 @@ function Auswahl({ fotos, vorgewaehlt, fehler }: { fotos: EingangsFoto[]; vorgew
                 {/* eslint-disable-next-line @next/next/no-img-element -- Datei-Route mit Rechteprüfung */}
                 <img src={kachel(f.id)} alt="" loading="lazy" decoding="async" className="h-16 w-12 shrink-0 rounded border border-rand bg-flaeche-2 object-contain" />
                 <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                <Button variante="sekundaer" groesse="klein" aria-label={`${f.name} hinzufügen`} disabled={gewaehlt.length >= MAX_FOTOS} onClick={() => setIds([...gewaehlt, f.id])}>
+                <Button variante="sekundaer" groesse="klein" aria-label={`${f.name} hinzufügen`} disabled={gewaehlt.length >= MAX_FOTOS} onClick={() => waehle([...gewaehlt, f.id])}>
                   <Plus aria-hidden />
                   Hinzufügen
                 </Button>
@@ -66,6 +72,8 @@ function Auswahl({ fotos, vorgewaehlt, fehler }: { fotos: EingangsFoto[]; vorgew
 export function ZusammenfuegenDialog({ fotos, vorgewaehlt, hervorheben }: { fotos: EingangsFoto[]; vorgewaehlt: string[]; hervorheben?: boolean }) {
   return (
     <FormularDialog
+      adresse="fotos-zusammenfuegen"
+      mindestens="mittel"
       knopf="Fotos zu einem PDF zusammenfügen"
       knopfVariante={hervorheben ? "primaer" : "sekundaer"}
       titel="Fotos zu einem PDF zusammenfügen"

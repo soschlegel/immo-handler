@@ -2728,12 +2728,12 @@ async function pdfSeiten(page: Page): Promise<string[]> {
 test("Drei Fotos am Mietverhältnis als ein PDF ablegen: Reihenfolge ändern, gemischte Auswahl abgelehnt, drei Seiten", async ({ page }) => {
   await alsAdmin(page);
   await page.goto("/wohnobjekte");
-  await page.getByRole("button", { name: "Haus anlegen" }).first().click();
+  await page.getByRole("link", { name: "Haus anlegen" }).first().click();
   await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: `Haus Fotos ${lauf}`, "Straße und Hausnummer": "Fotoweg 1", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
-  await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
   await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
-  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
-  const mv = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
+  const mv = formular(page, "Mietverhältnis anlegen");
   await feld(mv, "Beginn").fill("2024-01-01");
   await feld(mv, "Kaltmiete (€ im Monat)").fill("900");
   await feld(mv, "Name").fill(`Fina Foto${lauf}`);
@@ -2746,6 +2746,7 @@ test("Drei Fotos am Mietverhältnis als ein PDF ablegen: Reihenfolge ändern, ge
   const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
   await dokumente.getByRole("button", { name: "Hochladen" }).click();
   const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
+  await expect(dialog).toHaveAttribute("data-detailfeld", "neben");
   const titel = `Brief aus Fotos ${lauf}`;
   await feld(dialog, "Titel").fill(titel);
 
@@ -2840,4 +2841,39 @@ test("Eingang: Fotos als ein PDF ablegen; einzeln abgelegte Fotos nachträglich 
   await expect(zusammen).toBeHidden();
   await expect(eintraege.filter({ hasText: `Bescheid ${lauf}.pdf` })).toHaveCount(1);
   await expect(eintraege.filter({ hasText: `quer-${lauf}.png` })).toHaveCount(0);
+});
+
+// Fotos im Detailfeld: Beleg an der Buchung. Allein gewählte Fotos (ohne andere Eingabe) zählen als Änderung.
+test("Buchung mit Beleg aus drei Fotos im Detailfeld: Auswahl geht nicht still verloren, Abschicken, drei Seiten", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+  const buchung = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await expect(buchung).toHaveAttribute("data-detailfeld", "neben");
+  await feld(buchung, "Oder neuen Beleg hochladen").setInputFiles([FOTO_QUER, FOTO_HOCH, FOTO_KLEIN]);
+  const fertig = buchung.getByText("3 Fotos werden zu einem PDF mit 3 Seiten.", { exact: false });
+  await expect(fertig).toBeVisible();
+  await buchung.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await page.getByRole("dialog", { name: "Änderungen verwerfen?" }).getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(fertig).toBeVisible();
+
+  await buchung.getByRole("button", { name: "Seite 3 nach oben" }).click();
+  const seiten = buchung.getByRole("list", { name: "Seiten" }).getByRole("listitem");
+  await expect(seiten).toHaveText([/seite-quer/, /seite-klein/, /seite-hoch/]);
+  await expect(fertig).toBeVisible();
+  // Fehler am Feld: Auswahl bleibt
+  await buchung.getByRole("radio", { name: "Ausgabe" }).check();
+  await feld(buchung, "Kategorie").selectOption({ label: "Versicherung" });
+  await buchung.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(feld(buchung, "Betrag")).toHaveAttribute("aria-invalid", "true");
+  await expect(seiten).toHaveCount(3);
+  await feld(buchung, "Betrag").fill("77,70");
+  await feld(buchung, "Beschreibung").fill(`Police aus Fotos ${lauf}`);
+  await buchung.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(buchung).toBeHidden();
+
+  await page.goto(`${wohnungPfad}?reiter=dokumente`);
+  await page.getByRole("region", { name: "Dokumente" }).getByRole("link", { name: new RegExp(`Police aus Fotos ${lauf}`) }).first().click();
+  await expect(page).toHaveURL(/\/dokumente\/[^/]+$/);
+  expect(await pdfSeiten(page)).toEqual(["quer", "quer", "hoch"]);
 });

@@ -4,7 +4,7 @@ Richtlinie des Eigentümers (Paket „detailfeld“): keine großen Popups. **Ku
 
 Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStufe`); `FormularDialog` wendet sie auf die Zahl seiner Felder an (`feldzahl`, wenn die Felder in `zusatz` stehen; `mindestens="mittel"`, wenn Geschwister schon im Detailfeld stehen). Bausteine und Verhalten: [entwurf.md](entwurf.md), Abschnitt 6 „Popup, Detailfeld, eigene Seite“. Der Test `src/lib/formular/dialoge-liste.test.ts` verlangt, dass jede Datei mit einem Dialog, Detailfeld oder einer Formularseite hier steht.
 
-„Felder“ = größter Zustand, bedingte Felder mitgezählt. Pfade ohne Vorsatz liegen unter `src/components/`, `app/` steht für `src/app/(app)/`.
+„Felder“ = größter Zustand, bedingte Felder mitgezählt. Wo mehrere Fotos zu einem PDF werden (`DateiOderFotos`), kommt je Foto eine Zeile dazu; solche Formulare sind mindestens mittel. Pfade ohne Vorsatz liegen unter `src/components/`, `app/` steht für `src/app/(app)/`.
 
 ## Groß: eigene Seite
 
@@ -54,6 +54,10 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Hausverwaltung anlegen, bearbeiten | `app/hausverwaltungen/page.tsx`, `app/hausverwaltungen/[id]/page.tsx` | dort | 6 | `hausverwaltung-neu`, `hausverwaltung:<id>` | umgestellt |
 | Dokument bearbeiten | `app/dokumente/[id]/page.tsx` | dort | 7 | `dokument:<id>` | umgestellt |
 | Eingang zuordnen | `app/eingang/page.tsx` | dort | 6 | `zuordnen:<id>` | umgestellt |
+| Dokument hochladen | `dokumente/upload-dialog.tsx` | `dokumente/dokumenten-liste.tsx` (Objekt, Einheit, Mietverhältnis, Abrechnung), `app/wohnobjekte/[id]/unterlagen/page.tsx`, `app/wohnobjekte/[id]/vorschlaege/page.tsx` | 5 + Datei + 1 Zeile je Foto (`mindestens`) | `dokument-neu`, `dokument-kaufexpose-neu`, `dokument-mietspiegel-neu`, `dokument-sonstiges-neu` | umgestellt |
+| Dateien in den Eingang legen | `eingang/hochladen-dialog.tsx` | `app/eingang/page.tsx` | 2 + 1 Zeile je Foto | `eingang-neu` | umgestellt |
+| Fotos zu einem PDF zusammenfügen | `eingang/zusammenfuegen-dialog.tsx` | `app/eingang/page.tsx` | 1 + 1 Zeile je Foto (`mindestens`) | `fotos-zusammenfuegen` | umgestellt |
+| Kaufkandidat aus Exposé | `kaufrechner/aus-expose-dialog.tsx` | `app/kaufkandidaten/page.tsx` | 3 + 1 Zeile je Foto (`mindestens`) | `kandidat-aus-expose` | umgestellt |
 | Andere Zuordnung wählen | `kontoabgleich/pruefliste.tsx` | Kontoabgleich | 10 (gleichzeitig höchstens 6) | `umsatz:<id>` | umgestellt |
 | Gemerkte Aufteilung bearbeiten | `app/kontoabgleich/page.tsx` | Zuordnungen und Regeln | 3 + 1 je Ort (`mindestens`) | `aufteilung:<id>` | umgestellt |
 | Posten der Hauskosten hinzufügen, ändern | `app/wohnobjekte/[id]/hauskosten/page.tsx` | dort | 5 + 2 je Einheit (`mindestens`) | `hauskosten-neu`, `hauskosten:<id>` | umgestellt |
@@ -84,9 +88,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Zahlungserinnerung bzw. Mahnung erstellen, Versand vermerken | `kaution/mahn-bereich.tsx` | 2–4 |
 | Selbstnutzung eintragen, bearbeiten | `app/wohnungen/[id]/reiter-nutzung.tsx` | 3 |
 | Kaufdaten der Einheit | `app/wohnungen/[id]/reiter-ueberblick.tsx` | 4 |
-| Dokument hochladen (Eingabe der Datei: Paket „fotos“) | `dokumente/upload-dialog.tsx` mit `dokumente/dokumenten-liste.tsx`, `app/wohnobjekte/[id]/unterlagen/page.tsx`, `app/wohnobjekte/[id]/vorschlaege/page.tsx` | 5, an einer Abrechnung 6 |
-| Dateien in den Eingang legen | `eingang/hochladen-dialog.tsx` | 1 |
-| Kaufkandidat aus Exposé | `kaufrechner/aus-expose-dialog.tsx` mit `app/kaufkandidaten/page.tsx`, `app/eingang/page.tsx` | 0–3 |
+| Datei im Eingang als Kaufkandidat anlegen (Bestätigung) | `app/eingang/page.tsx` | 0 |
 | Kandidat verwerfen | `kaufrechner/kandidat-leiste.tsx` | 1 |
 | Szenario neu, kopieren, Hauptszenario, PDF für die Bank | `app/wohnobjekte/[id]/rechner/page.tsx` | 0–2 |
 | Neue Besichtigung | `app/wohnobjekte/[id]/besichtigung/page.tsx` | 2 |
