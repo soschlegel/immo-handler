@@ -465,6 +465,12 @@ model Mietverhaeltnis {
   mahnschreiben      Mahnschreiben[]
   /// Paket „vertrag“: unterschriebene Exemplare, Nachträge und Anlagen
   vertragsunterschriften Vertragsunterschrift[]
+  /// Paket „kuendigung“: vereinbarte kürzere Frist des Mieters (Monate, 1–12, CHECK; leer = gesetzliche) und Tag, bis zu
+  /// dem die ordentliche Kündigung ausgeschlossen ist bzw. die Mindestmietzeit läuft
+  kuendigungsfristMieterMonate Int?
+  kuendigungsausschlussBis     DateTime?              @db.Date
+  kuendigungen                 Kuendigung[]
+  aufhebungsvertraege          Aufhebungsvertrag[]
 
   @@index([wohnungId, beginn])
   @@index([ende])
@@ -999,6 +1005,10 @@ model Dokument {
   vertragsunterschrift  Vertragsunterschrift?
   /// Paket „steuer2“: Beleg zu Abschreibungsreihen
   abschreibungen        Abschreibung[]
+  /// Paket „kuendigung“: das Kündigungsschreiben, das Schreiben „Bestätigung“, erzeugte Aufhebungsverträge
+  kuendigungen          Kuendigung[]        @relation("KuendigungDokument")
+  kuendigungsBestaetigungen Kuendigung[]    @relation("KuendigungBestaetigung")
+  aufhebungsvertraege   Aufhebungsvertrag[]
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -1374,6 +1384,15 @@ model Aufgabe {
   kontakt         Kontakt?         @relation(fields: [kontaktId], references: [id], onDelete: SetNull)
   email           Email?           @relation(fields: [emailId], references: [id], onDelete: SetNull)
 
+  /// Paket „kuendigung“: Aufgabe zum Auszug – Schritt (src/lib/kuendigung/aufgaben.ts) und Vorgang, aus dem sie entstand
+  auszugSchritt       String?
+  kuendigungId        String?
+  aufhebungsvertragId String?
+  kuendigung          Kuendigung?        @relation(fields: [kuendigungId], references: [id], onDelete: SetNull)
+  aufhebungsvertrag   Aufhebungsvertrag? @relation(fields: [aufhebungsvertragId], references: [id], onDelete: SetNull)
+
+  @@index([kuendigungId])
+  @@index([aufhebungsvertragId])
   @@index([status, faelligAm])
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -1722,6 +1741,8 @@ enum VertragsdokumentArt {
   NACHTRAG
   ANLAGE
   SONSTIGES
+  /// Paket „kuendigung“: das unterschriebene Exemplar eines Aufhebungsvertrags (nur mit `aufhebungsvertragId`, CHECK)
+  AUFHEBUNG
 }
 
 /// Unterschriebenes Dokument zu einem Mietvertrag (Paket „vertrag“): das Exemplar des von der App erzeugten Vertrags
@@ -1751,8 +1772,112 @@ model Vertragsunterschrift {
   mietvertragsentwurf Mietvertragsentwurf? @relation(fields: [mietvertragsentwurfId], references: [id], onDelete: Restrict)
   dokument            Dokument?            @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
 
+  /// Paket „kuendigung“: Exemplar eines Aufhebungsvertrags (je Vertrag höchstens eins)
+  aufhebungsvertragId String?            @unique
+  aufhebungsvertrag   Aufhebungsvertrag? @relation(fields: [aufhebungsvertragId], references: [id], onDelete: Restrict)
+
   @@index([mietverhaeltnisId])
   @@index([mietvertragsentwurfId])
+}
+
+// ---------------------------------------------------------------------------
+// Kündigung und Aufhebungsvertrag (Paket „kuendigung“)
+// ---------------------------------------------------------------------------
+
+enum KuendigungVon {
+  MIETER
+  VERMIETER
+}
+
+enum KuendigungArt {
+  ORDENTLICH
+  AUSSERORDENTLICH
+  SONDERKUENDIGUNG
+}
+
+enum KuendigungForm {
+  SCHRIFT
+  E_MAIL
+  MUENDLICH
+  ANDERE
+}
+
+enum KuendigungStatus {
+  ERFASST
+  BESTAETIGT
+  ZURUECKGENOMMEN
+}
+
+/// Eingegangene (Mieter) oder ausgesprochene (Vermieter) Kündigung eines Mietverhältnisses. Die App erfasst nur; sie
+/// erzeugt kein Kündigungsschreiben. Regeln: src/lib/kuendigung/. Höchstens eine nicht zurückgenommene je Mietverhältnis.
+model Kuendigung {
+  id                     String           @id @default(cuid())
+  mietverhaeltnisId      String
+  von                    KuendigungVon
+  art                    KuendigungArt
+  form                   KuendigungForm
+  grund                  String?
+  datumSchreiben         DateTime?        @db.Date
+  zugangAm               DateTime         @db.Date
+  /// vom Kündigenden genannter Tag
+  gekuendigtZum          DateTime?        @db.Date
+  /// Tag der Überlassung, wenn er vom Mietbeginn abweicht (nur für die Frist des Vermieters)
+  ueberlassenAm          DateTime?        @db.Date
+  /// vom Anwender festgelegtes Mietende; leer = das berechnete gilt
+  festgelegtesEnde       DateTime?        @db.Date
+  abweichungBegruendung  String?
+  status                 KuendigungStatus @default(ERFASST)
+  /// beim Bestätigen festgehalten (vorher wird gerechnet): berechnetes Ende, Rechenweg, gesetztes und voriges Mietende
+  berechnetesEnde        DateTime?        @db.Date
+  rechenweg              String?
+  gesetztesEnde          DateTime?        @db.Date
+  vorigesEnde            DateTime?        @db.Date
+  bestaetigtAm           DateTime?        @db.Date
+  zurueckgenommenAm      DateTime?        @db.Date
+  notiz                  String?
+  /// das eingegangene bzw. ausgesprochene Schreiben
+  dokumentId             String?
+  /// zuletzt erzeugtes Schreiben „Bestätigung Ihrer Kündigung“
+  bestaetigungDokumentId String?
+  version                Int              @default(1)
+  erstelltAm             DateTime         @default(now())
+  geaendertAm            DateTime         @updatedAt
+
+  mietverhaeltnis     Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  dokument            Dokument?       @relation("KuendigungDokument", fields: [dokumentId], references: [id], onDelete: SetNull)
+  bestaetigungDokument Dokument?      @relation("KuendigungBestaetigung", fields: [bestaetigungDokumentId], references: [id], onDelete: SetNull)
+  aufgaben            Aufgabe[]
+
+  @@unique([mietverhaeltnisId], map: "Kuendigung_offen_key", where: raw("status <> 'ZURUECKGENOMMEN'"))
+  @@index([mietverhaeltnisId, zugangAm])
+  @@index([dokumentId])
+  @@index([bestaetigungDokumentId])
+}
+
+/// Aufhebungsvertrag als Entwurf bzw. erzeugtes PDF, gebaut wie der Mietvertrag. Unterschriften: `Vertragsunterschrift`
+/// der Art AUFHEBUNG; der Zustand „unterschrieben“ wird gerechnet.
+model Aufhebungsvertrag {
+  id                String            @id @default(cuid())
+  mietverhaeltnisId String
+  /// Angaben des Formulars (Zod-Schema in src/lib/aufhebung/angaben.ts)
+  angaben           Json
+  vorlageVersion    String
+  status            MietvertragStatus @default(ENTWURF)
+  dokumentId        String?
+  erzeugtAm         DateTime?
+  /// gesetzt, wenn das Mietende aus dem unterschriebenen Vertrag übernommen wurde
+  gesetztesEnde     DateTime?         @db.Date
+  version           Int               @default(1)
+  erstelltAm        DateTime          @default(now())
+  geaendertAm       DateTime          @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis       @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  dokument        Dokument?             @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+  exemplar        Vertragsunterschrift?
+  aufgaben        Aufgabe[]
+
+  @@index([mietverhaeltnisId])
+  @@index([dokumentId])
 }
 
 /// Art des Energieausweises (Paket „Exposé“): Bedarfs- (§ 81 GEG) oder Verbrauchsausweis (§ 82 GEG).
