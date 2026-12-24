@@ -190,6 +190,13 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Reine Funktionen nach `src/lib`:** Aus `src/server/dienste` werden keine reinen Funktionen exportiert; die Wächter-Tests schlagen sonst erst im vollen Lauf an.
 - **Kein `Promise.all` mit `tx`:** Innerhalb von `$transaction` laufen Abfragen nacheinander; eine Transaktion hat nur eine Verbindung.
 - **`ansehen` liest die `.env`:** Der Skill nimmt `DATABASE_URL` aus der `.env` des Worktrees, nicht aus der Umgebung.
+- **Aussagen in Schreiben nur nach Prüfung:** Ein Satz wie „Diese Grenze ist eingehalten“ steht nur in einem Schreiben, wenn die App die Aussage aus den eingetragenen Werten geprüft hat; sonst entsteht das Schreiben nicht.
+- **Künftige Mietstufen tragen die Vorauszahlung:** Wer die Vorauszahlung ändert, führt später beginnende Stufen (Staffeln) nach (`mietstufen.ts`), sonst fiele sie am Tag der nächsten Staffel zurück.
+- **Beschlossenes, noch nicht geltendes Recht nur mit Datum:** Regeln aus beschlossenen, noch nicht verkündeten Gesetzen werden nur über ein Datum in den Einstellungen wirksam (leer = gilt nicht), mit Hinweis auf den Stand.
+- **Mietende nur über `setzeMietendeInTx`:** Beenden, Kündigung und Aufhebungsvertrag setzen das Mietende über diesen einen Weg (Belegungsprüfung, Rückfrage zu versendeten Abrechnungen).
+- **Zwei Werktagsregeln:** Die Kündigungsfrist zählt den Samstag mit (`dritterWerktagKuendigung`), die Fälligkeit der Miete nicht (`dritterWerktag`); nie die eine für die andere nehmen.
+- **Hilfsskripte je Paket getrennt:** Parallele Sub-Agenten legen Hilfsskripte nur in einen Scratchpad-Unterordner mit dem Paketnamen.
+- **Freie Ports mit PowerShell prüfen:** `Get-NetTCPConnection -LocalPort N -State Listen`; `netstat` gibt auf diesem Rechner „ABHÖREN“ statt „LISTEN“ aus.
 
 ## Sparsam mit Kontext arbeiten
 
