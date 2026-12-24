@@ -353,6 +353,9 @@ interface MietverhaeltnisRoh {
   anschriftNachAuszugStrasse?: string | null;
   anschriftNachAuszugPlz?: string | null;
   anschriftNachAuszugOrt?: string | null;
+  /** Paket „kuendigung“ */
+  kuendigungsfristMieterMonate?: number | null;
+  kuendigungsausschlussBis?: Datum;
   kontoAb?: Date | null;
   kontoAnfangssaldoCent?: number;
   mietkontoFuerMieter?: boolean;
@@ -381,6 +384,9 @@ export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute(),
     anschriftNachAuszugStrasse: m.anschriftNachAuszugStrasse ?? null,
     anschriftNachAuszugPlz: m.anschriftNachAuszugPlz ?? null,
     anschriftNachAuszugOrt: m.anschriftNachAuszugOrt ?? null,
+    // Paket „kuendigung“: nur lesen (Ändern in der Web-Oberfläche)
+    kuendigungsfristMieterMonate: m.kuendigungsfristMieterMonate ?? null,
+    kuendigungsausschlussBis: tag(m.kuendigungsausschlussBis ?? null),
     // Paket „einstieg2“: gespeicherter Startpunkt des Mietkontos (null = ab Mietbeginn) und Anfangsstand
     ...(m.kontoAb !== undefined ? { kontoAb: tag(m.kontoAb), kontoAnfangssaldoCent: m.kontoAnfangssaldoCent ?? 0 } : {}),
     ...(m.mietkontoFuerMieter !== undefined ? { mietkontoFuerMieter: m.mietkontoFuerMieter } : {}),

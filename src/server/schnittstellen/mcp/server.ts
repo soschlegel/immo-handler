@@ -17,6 +17,7 @@ import { QUELLEN_NAMEN, sucheUeberApi } from "../suche";
 import { ausfuehren, LESEN, SCHREIBEN } from "./ergebnis";
 import { registriereAnfahrtWerkzeug } from "./anfahrt-werkzeug";
 import { registriereKautionWerkzeug } from "./kaution-werkzeug";
+import { registriereKuendigungWerkzeug } from "./kuendigung-werkzeug";
 import { registriereMietzahlungWerkzeug } from "./mietzahlung-werkzeug";
 import { ANWEISUNGEN_KONTO, registriereKontoabgleichWerkzeuge } from "./kontoabgleich-werkzeuge";
 import { registriereTexterkennungWerkzeug } from "./texterkennung-werkzeug";
@@ -43,6 +44,7 @@ export const ANWEISUNGEN = [
   "Ortsübliche Vergleichsmiete: Felder vergleichsmieteVonCent/-BisCent/-MittelCent (Cent je m² und Monat), vergleichsmieteQuelle, vergleichsmieteStand am Wohnobjekt (Vorgabe für die Einheiten) bzw. an der Einheit (abweichend), dazu am Wohnobjekt mietpreisbremse und kappungsgrenze15 (gelten laut Landesrecht; nur eintragen, was der Nutzer weiß). get_szenario liefert dazu ergebnis.mieteVergleich (Einordnung in die Spanne, zulässige Miete nach der Mietpreisbremse, Runden der Kappungsgrenze) – Überschlag, keine Rechtsberatung.",
   "Zustand und Sanierung (get_sanierung mit der Id des Wohnobjekts): je Bauteil zustand (UNBEKANNT, GUT, MITTELFRISTIG, FAELLIG, ERNEUERT), erneuertJahr, Menge, eigener Betrag, Gemeinschaftseigentum; dazu die Schätzung als Spanne (sofort/mittelfristig, Sonder-/Gemeinschaftseigentum, aus groben Richtwerten der App) und Pflichten beim Eigentümerwechsel, die möglicherweise greifen (Hinweis, keine Rechtsberatung). update_sanierung setzt ein Bauteil (base_version = dessen version, 0 ohne Angabe). Liest du für den Nutzer ein Exposé oder siehst Fotos, trag den Zustand stattdessen als Vorschlag mit create_sanierungsvorschlag ein (je Bauteil Begründung, Fundstelle, Sicherheit; keine Kosten) – der Nutzer übernimmt ihn in der App.",
   "Kaufkandidaten: get_unterlagenliste (Id des Kandidaten) zeigt die Unterlagen mit Status (OFFEN, ANGEFORDERT, LIEGT_VOR, NICHT_NOETIG), update_unterlagenliste setzt einen Punkt (schluessel, base_version des Punkts, 0 ohne Angabe). liste_besichtigungen/get_besichtigung und liste_unterlagenhinweise/get_unterlagenhinweis nur lesen: Besichtigungen nimmt ein Mensch in der App auf, Hinweise aus WEG-Protokollen entstehen aus einer KI-Prüfung, die ein Mensch übernimmt.",
+  "Kündigung eines Mietverhältnisses: pruefe_kuendigungsfrist rechnet Mietende und Rechenweg, ohne zu speichern; create_kuendigung hält eine eingegangene (Mieter) oder ausgesprochene (Vermieter) Kündigung fest, liste_kuendigungen/get_kuendigung lesen sie. Bestätigen (setzt das Mietende), Zurücknehmen, das Schreiben an die Mieter, die Aufgaben zum Auszug und Aufhebungsverträge samt Unterschriften gibt es nur in der Web-Oberfläche. Die App erzeugt kein Kündigungsschreiben und beurteilt nicht, ob eine Kündigung wirksam ist (keine Rechtsberatung).",
   "suche: Volltext über Dokumente (auch ihren Text), E-Mails, Stammdaten, Abrechnungen und Buchungen.",
   "Beträge sind ganze Cent (85000 = 850,00 €), Datumsangaben JJJJ-MM-TT.",
   "Zum Ändern zuerst lesen und die gelesene version als base_version mitgeben; bei Konflikt neu lesen.",
@@ -183,6 +185,7 @@ export function baueMcpServer(akteur: Akteur, basis = ""): McpServer {
     },
     async (args) => ausfuehren(() => sucheUeberApi(akteur, args)),
   );
+  registriereKuendigungWerkzeug(server, akteur);
   if (darfSchreiben(akteur)) {
     registriereUploadWerkzeuge(server, akteur, basis);
     registriereTexterkennungWerkzeug(server, akteur);

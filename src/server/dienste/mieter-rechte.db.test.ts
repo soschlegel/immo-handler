@@ -13,6 +13,10 @@ import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as kuendigungen from "./kuendigungen";
+import * as kuendigungAblauf from "./kuendigung-ablauf";
+import * as auszugAufgaben from "./auszug-aufgaben";
+import * as aufhebungsvertraege from "./aufhebungsvertraege";
 import * as abrechnungen from "./abrechnungen";
 import * as bankverbindung from "./bankverbindung";
 import * as anzeigeAbruf from "./anzeige-abruf";
@@ -205,6 +209,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const kDatei = new TextEncoder().encode("Datum;Betrag\n01.01.2026;1,00\n");
     // Paket „kaution“: Bewegung und Schreiben direkt anlegen (geprüft wird nur, dass Mieter abgelehnt werden)
     const kb = await db.kautionsbewegung.create({ data: { mietverhaeltnisId: b.mvA.id, datum: new Date("2024-01-01"), art: "EINZAHLUNG", betragCent: 100 } });
+    // Paket „kuendigung“
+    const KUENDIGUNG = { von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: "2024-03-04" };
+    const kuendigung = await db.kuendigung.create({ data: { mietverhaeltnisId: b.mvA.id, von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: new Date("2024-03-04") } });
+    const aufhebung = await db.aufhebungsvertrag.create({ data: { mietverhaeltnisId: b.mvA.id, angaben: {}, vorlageVersion: "1.0" } });
     const ms = await db.mahnschreiben.create({ data: { mietverhaeltnisId: b.mvA.id, art: "ERINNERUNG", datum: new Date("2024-02-10"), fristBis: new Date("2024-02-20"), rueckstandCent: 100 } });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
@@ -535,6 +543,28 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeVertragsdokumente (eigenes)", (a) => vertragsdokumente.listeVertragsdokumente(a, b.mvA.id)],
       ["holeVertragsdokument", (a) => vertragsdokumente.holeVertragsdokument(a, "x")],
       ["waehlbareVertragsdokumente (eigenes)", (a) => vertragsdokumente.waehlbareVertragsdokumente(a, b.mvA.id)],
+      // Paket „kuendigung“ (auch am eigenen Mietverhältnis: im Mieter-Bereich erscheint nichts davon)
+      ["listeKuendigungen (eigenes)", (a) => kuendigungen.listeKuendigungen(a, b.mvA.id)],
+      ["holeKuendigung", (a) => kuendigungen.holeKuendigung(a, kuendigung.id)],
+      ["pruefeKuendigungsfrist (eigenes)", (a) => kuendigungen.pruefeKuendigungsfrist(a, b.mvA.id, KUENDIGUNG)],
+      ["legeKuendigungAn (eigenes)", (a) => kuendigungen.legeKuendigungAn(a, b.mvA.id, KUENDIGUNG)],
+      ["aendereKuendigung", (a) => kuendigungen.aendereKuendigung(a, kuendigung.id, 1, KUENDIGUNG)],
+      ["loescheKuendigung", (a) => kuendigungen.loescheKuendigung(a, kuendigung.id)],
+      ["setzeKuendigungsregeln (eigenes)", (a) => kuendigungen.setzeKuendigungsregeln(a, b.mvA.id, 1, {})],
+      ["waehlbareKuendigungsDokumente (eigenes)", (a) => kuendigungen.waehlbareKuendigungsDokumente(a, b.mvA.id)],
+      ["bestaetigeKuendigung", (a) => kuendigungAblauf.bestaetigeKuendigung(a, kuendigung.id, 1, {})],
+      ["nimmKuendigungZurueck", (a) => kuendigungAblauf.nimmKuendigungZurueck(a, kuendigung.id, 1, {})],
+      ["erzeugeKuendigungsbestaetigung", (a) => kuendigungAblauf.erzeugeKuendigungsbestaetigung(a, kuendigung.id, {})],
+      ["holeAuszugAufgaben (eigenes)", (a) => auszugAufgaben.holeAuszugAufgaben(a, b.mvA.id)],
+      ["legeAuszugAufgabenAn (eigenes)", (a) => auszugAufgaben.legeAuszugAufgabenAn(a, b.mvA.id, { aufgaben: [{ schritt: "TERMIN" }] })],
+      ["listeAufhebungsvertraege (eigenes)", (a) => aufhebungsvertraege.listeAufhebungsvertraege(a, b.mvA.id)],
+      ["holeAufhebungsvertrag", (a) => aufhebungsvertraege.holeAufhebungsvertrag(a, aufhebung.id)],
+      ["legeAufhebungsvertragAn (eigenes)", (a) => aufhebungsvertraege.legeAufhebungsvertragAn(a, b.mvA.id)],
+      ["aendereAufhebungsvertrag", (a) => aufhebungsvertraege.aendereAufhebungsvertrag(a, aufhebung.id, 1, {})],
+      ["verwerfeAufhebungsvertrag", (a) => aufhebungsvertraege.verwerfeAufhebungsvertrag(a, aufhebung.id)],
+      ["kopiereAufhebungsvertrag", (a) => aufhebungsvertraege.kopiereAufhebungsvertrag(a, aufhebung.id)],
+      ["erzeugeAufhebungsvertrag", (a) => aufhebungsvertraege.erzeugeAufhebungsvertrag(a, aufhebung.id, 1)],
+      ["uebernimmAufhebungsende", (a) => aufhebungsvertraege.uebernimmAufhebungsende(a, aufhebung.id, {})],
       ["ladeVertragsakte (eigenes)", (a) => vertragsakte.ladeVertragsakte(a, b.mvA.id)],
       // Paket „eigentuemer“
       ["listeEigentuemer", (a) => eigentuemer.listeEigentuemer(a)],
@@ -848,6 +878,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "kaution.ts:erfasseKautionszahlungInTx": "Transaktionshilfe von erfasseKautionszahlung und dem Kontoabgleich (beide prüfen vorher den Ort)",
   "kaution.ts:loescheKautionsbewegungInTx": "Transaktionshilfe von loescheKautionsbewegung und dem Zurücknehmen im Kontoabgleich (beide prüfen vorher)",
   "mietkonto-schreiben.ts:bucheMietzahlungInTx": "Transaktionshilfe von erfasseMietzahlung und dem Kontoabgleich (beide prüfen vorher)",
+  "mietverhaeltnisse.ts:setzeMietendeInTx": "Transaktionshilfe von beendeMietverhaeltnis, Kündigung und Aufhebungsvertrag (alle prüfen vorher den Ort)",
+  "aufgaben.ts:legeAufgabeAnInTx": "Transaktionshilfe von legeAufgabeAn und legeAuszugAufgabenAn (beide prüfen vorher den Ort)",
 };
 
 /** Exportierte Funktionen einer Datei (`export [async] function name` und `export const name = [async] (`). */

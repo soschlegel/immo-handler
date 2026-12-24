@@ -66,6 +66,7 @@ import { jsonAntwort } from "./json-antwort";
 import { leseJsonRumpf } from "./json-rumpf";
 import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
 import { mietvertragAus } from "./vertragsdokumente";
+import { kuendigungsfristAussen } from "./kuendigung";
 
 /**
  * Wirksame Eigentümer mit Anteil (Paket „eigentuemer“) für get_wohnobjekt und get_wohnung; `herkunft`: eigene der
@@ -209,6 +210,10 @@ export const mietverhaeltnisse: Art = {
     // POST /api/v1/mietverhaeltnisse/{id}/mietzahlung: Mietzahlung in einer Eingabe (wie das MCP-Werkzeug).
     mietzahlung: {
       POST: async (a, id, request) => jsonAntwort(await erfasseMietzahlungAussen(a, id, () => leseJsonRumpf(request, 16 * 1024)), 201),
+    },
+    // GET /api/v1/mietverhaeltnisse/{id}/kuendigungsfrist?von=…&zugangAm=… (Paket „kuendigung“): rechnet nur, speichert nichts.
+    kuendigungsfrist: {
+      GET: async (a, id, request) => jsonAntwort(await kuendigungsfristAussen(a, id, Object.fromEntries(new URL(request.url).searchParams))),
     },
   },
   anlegen: async (a, eingabe) => {

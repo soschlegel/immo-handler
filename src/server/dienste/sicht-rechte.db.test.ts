@@ -89,6 +89,10 @@ import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietvertraege from "./mietvertraege";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as kuendigungen from "./kuendigungen";
+import * as kuendigungAblauf from "./kuendigung-ablauf";
+import * as auszugAufgaben from "./auszug-aufgaben";
+import * as aufhebungsvertraege from "./aufhebungsvertraege";
 import * as nutzer from "./nutzer";
 import * as selbstnutzungen from "./selbstnutzungen";
 import { bauePruefbestand, ernaAkteur, fingerabdruck, fremdesIn, MARKE, type Pruefbestand } from "./sicht-test-hilfe";
@@ -127,6 +131,8 @@ import { ibanHash as kontoIbanHash } from "@/server/kontoabgleich/schluessel";
 
 type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
+/** Paket „kuendigung“: gültige Eingabe, damit die Ablehnung am Bereich liegt */
+const KUENDIGUNG = { von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: "2024-03-04" };
 const txt = (name: string, text = "x") => ({ name, inhalt: new TextEncoder().encode(text) });
 const bild = { name: "f.jpg", inhalt: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1]) };
 const mappe = (bereich: { art: "gesamt" } | { art: "wohnobjekt" | "wohnung"; id: string }, sicht: "steuerlich" | "angefallen" = "steuerlich") =>
@@ -501,6 +507,29 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["listeVertragsdokumente", (a) => vertragsdokumente.listeVertragsdokumente(a, f.mv2.id)],
     ["holeVertragsdokument", (a) => vertragsdokumente.holeVertragsdokument(a, f.vertragsdokument.id)],
     ["waehlbareVertragsdokumente", (a) => vertragsdokumente.waehlbareVertragsdokumente(a, f.mv2.id)],
+    // Paket „kuendigung“
+    ["haengeVertragsdokumentAn (Aufhebungsvertrag)", (a) => vertragsdokumente.haengeVertragsdokumentAn(a, { aufhebungsvertragId: f.aufhebungsvertrag.id, dokumentId: f.dokMv.id, unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true })],
+    ["listeKuendigungen", (a) => kuendigungen.listeKuendigungen(a, f.mv2.id)],
+    ["holeKuendigung", (a) => kuendigungen.holeKuendigung(a, f.kuendigung.id)],
+    ["pruefeKuendigungsfrist", (a) => kuendigungen.pruefeKuendigungsfrist(a, f.mv2.id, KUENDIGUNG)],
+    ["legeKuendigungAn", (a) => kuendigungen.legeKuendigungAn(a, f.mv2.id, KUENDIGUNG)],
+    ["aendereKuendigung", (a) => kuendigungen.aendereKuendigung(a, f.kuendigung.id, 1, KUENDIGUNG)],
+    ["loescheKuendigung", (a) => kuendigungen.loescheKuendigung(a, f.kuendigung.id)],
+    ["setzeKuendigungsregeln", (a) => kuendigungen.setzeKuendigungsregeln(a, f.mv2.id, 1, {})],
+    ["waehlbareKuendigungsDokumente", (a) => kuendigungen.waehlbareKuendigungsDokumente(a, f.mv2.id)],
+    ["bestaetigeKuendigung", (a) => kuendigungAblauf.bestaetigeKuendigung(a, f.kuendigung.id, 1, {})],
+    ["nimmKuendigungZurueck", (a) => kuendigungAblauf.nimmKuendigungZurueck(a, f.kuendigung.id, 1, {})],
+    ["erzeugeKuendigungsbestaetigung", (a) => kuendigungAblauf.erzeugeKuendigungsbestaetigung(a, f.kuendigung.id, {})],
+    ["holeAuszugAufgaben", (a) => auszugAufgaben.holeAuszugAufgaben(a, f.mv2.id)],
+    ["legeAuszugAufgabenAn", (a) => auszugAufgaben.legeAuszugAufgabenAn(a, f.mv2.id, { aufgaben: [{ schritt: "TERMIN" }] })],
+    ["listeAufhebungsvertraege", (a) => aufhebungsvertraege.listeAufhebungsvertraege(a, f.mv2.id)],
+    ["holeAufhebungsvertrag", (a) => aufhebungsvertraege.holeAufhebungsvertrag(a, f.aufhebungsvertrag.id)],
+    ["legeAufhebungsvertragAn", (a) => aufhebungsvertraege.legeAufhebungsvertragAn(a, f.mv2.id)],
+    ["aendereAufhebungsvertrag", (a) => aufhebungsvertraege.aendereAufhebungsvertrag(a, f.aufhebungsvertrag.id, 1, {})],
+    ["verwerfeAufhebungsvertrag", (a) => aufhebungsvertraege.verwerfeAufhebungsvertrag(a, f.aufhebungsvertrag.id)],
+    ["kopiereAufhebungsvertrag", (a) => aufhebungsvertraege.kopiereAufhebungsvertrag(a, f.aufhebungsvertrag.id)],
+    ["erzeugeAufhebungsvertrag", (a) => aufhebungsvertraege.erzeugeAufhebungsvertrag(a, f.aufhebungsvertrag.id, 1)],
+    ["uebernimmAufhebungsende", (a) => aufhebungsvertraege.uebernimmAufhebungsende(a, f.aufhebungsvertrag.id, {})],
     ["ladeVertragsakte", (a) => vertragsakte.ladeVertragsakte(a, f.mv2.id)],
     // Eigentümer
     ["holeEigentuemer", (a) => eigentuemer.holeEigentuemer(a, f.F.id)],
@@ -948,6 +977,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "kaution.ts:erfasseKautionszahlungInTx": "Transaktionshilfe von erfasseKautionszahlung und dem Kontoabgleich (beide prüfen vorher den Ort)",
   "kaution.ts:loescheKautionsbewegungInTx": "Transaktionshilfe von loescheKautionsbewegung und dem Zurücknehmen im Kontoabgleich (beide prüfen vorher)",
   "mietkonto-schreiben.ts:bucheMietzahlungInTx": "Transaktionshilfe von erfasseMietzahlung und dem Kontoabgleich (beide prüfen vorher den Ort)",
+  "mietverhaeltnisse.ts:setzeMietendeInTx": "Transaktionshilfe von beendeMietverhaeltnis, Kündigung und Aufhebungsvertrag (alle prüfen vorher den Ort)",
+  "aufgaben.ts:legeAufgabeAnInTx": "Transaktionshilfe von legeAufgabeAn und legeAuszugAufgabenAn (beide prüfen vorher den Ort)",
   "kontoabgleich-zuordnungen.ts:legeKontoRegelAn": "eigene Regel ohne Ort (gilt nur für die eigenen Importe)",
   "kontoabgleich-pruefliste.ts:bestaetigeKontoVorschlaege": "ruft bestaetigeKontoVorschlag je Umsatz (oben mit fremden Daten geprüft) und meldet Fehler je Id",
 };

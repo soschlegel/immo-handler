@@ -67,6 +67,8 @@ function anlegenFremd(b: Pruefbestand): Record<string, unknown> {
     mahnschreiben: null, // nur lesen
     // Paket „vertrag“
     vertragsdokumente: { mietverhaeltnisId: f.mv2.id, dokumentId: "fremd", unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true, mieterUnterschrieben: true },
+    // Paket „kuendigung“
+    kuendigungen: { mietverhaeltnisId: f.mv2.id, von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: "2024-01-02" },
   };
 }
 
@@ -259,7 +261,7 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
         }
         continue;
       }
-      if (t.name.startsWith("create_") || t.name === "upload_dokument" || t.name === "anfordern_dokument_upload" || t.name === "erfasse_mietzahlung" || t.name === "erfasse_anfahrt" || t.name === "setze_kaution_erledigt") {
+      if (t.name.startsWith("create_") || t.name === "upload_dokument" || t.name === "anfordern_dokument_upload" || t.name === "erfasse_mietzahlung" || t.name === "erfasse_anfahrt" || t.name === "setze_kaution_erledigt" || t.name === "pruefe_kuendigungsfrist") {
         if (t.name === "create_hausverwaltung" || t.name === "create_wohnobjekt") continue; // ohne Ort erlaubt
         const args: Record<string, unknown> = {};
         for (const p of props) if (p in ortArgumente) args[p] = ortArgumente[p as keyof typeof ortArgumente];
@@ -270,6 +272,8 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
         for (const p of props) if (p in pflicht && !(p in args)) args[p] = pflicht[p as keyof typeof pflicht];
         // Paket „vertrag“: gültige Art und ein (beliebiges) Dokument, damit die Ablehnung am Bereich liegt
         if (t.name === "create_vertragsdokument") Object.assign(args, { art: "VERTRAG", dokumentId: "x", unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true });
+        // Paket „kuendigung“: gültige Angaben, damit die Ablehnung am Bereich liegt
+        if (t.name === "create_kuendigung" || t.name === "pruefe_kuendigungsfrist") Object.assign(args, { von: "MIETER", art: "ORDENTLICH", zugangAm: "2024-03-04", ...(t.name === "create_kuendigung" ? { form: "SCHRIFT" } : {}) });
         // Paket „steuer2“: Grund ist Pflicht im Werkzeug-Schema
         if (t.name === "erfasse_anfahrt") Object.assign(args, { grund: "BESICHTIGUNG", entfernungKm: 10 });
         const r = (await client.callTool({ name: t.name, arguments: args })) as Inhalt;

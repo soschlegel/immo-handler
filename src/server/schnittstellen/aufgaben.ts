@@ -104,6 +104,9 @@ export function aufgabeAus(a: AufgabeRoh) {
     kategorie: a.kategorie,
     faelligAm: tag(a.faelligAm),
     erledigtAm: tag(a.erledigtAm),
+    // Paket „kuendigung“: Vorgang, aus dem eine Aufgabe zum Auszug entstand (nur lesen)
+    kuendigungId: a.kuendigungId,
+    aufhebungsvertragId: a.aufhebungsvertragId,
   };
 }
 

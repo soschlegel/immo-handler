@@ -26,6 +26,7 @@ import { einrichtung } from "./einrichtung";
 import { kontoimporte, kontoumsaetze } from "./kontoabgleich";
 import { kautionen, kautionsbewegungen, mahnschreiben } from "./kaution";
 import { vertragsdokumente } from "./vertragsdokumente";
+import { kuendigungen } from "./kuendigung";
 
 export type Filter = Record<string, string | boolean | number>;
 
@@ -114,6 +115,7 @@ export const ARTEN: readonly Art[] = [
   kautionsbewegungen,
   mahnschreiben,
   vertragsdokumente,
+  kuendigungen,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */
