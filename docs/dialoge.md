@@ -62,7 +62,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Kaufkandidat aus Exposé | `kaufrechner/aus-expose-dialog.tsx` | `app/kaufkandidaten/page.tsx` | 3 + 1 Zeile je Foto (`mindestens`) | `kandidat-aus-expose` | umgestellt |
 | Andere Zuordnung wählen | `kontoabgleich/pruefliste.tsx` | Kontoabgleich | 10 (gleichzeitig höchstens 6) | `umsatz:<id>` | umgestellt |
 | Gemerkte Aufteilung bearbeiten | `app/kontoabgleich/page.tsx` | Zuordnungen und Regeln | 3 + 1 je Ort (`mindestens`) | `aufteilung:<id>` | umgestellt |
-| Posten der Hauskosten hinzufügen, ändern | `app/wohnobjekte/[id]/hauskosten/page.tsx` | dort | 5 + 2 je Einheit (`mindestens`) | `hauskosten-neu`, `hauskosten:<id>` | umgestellt |
+| Posten der Hauskosten hinzufügen, ändern | `nebenkosten/hausposten-dialog.tsx` | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 5 + 2 je Einheit (`mindestens`) | `hauskosten-neu`, `hauskosten:<id>` | umgestellt |
 | Posten der Nebenkostenabrechnung hinzufügen, ändern | `nebenkosten/schritte-kosten.tsx` | geführte Abrechnung | 7 | `posten-neu`, `posten:<id>` | umgestellt |
 | Unterschriebenes Exemplar, Nachtrag oder Anlage anhängen | `mietvertrag/vertragsdokumente.tsx` | `mietvertrag/vertragsakte-am-mv.tsx`, Mietvertrag | 10 | `vertragsexemplar-neu`, `vertragsanlage-neu` | umgestellt |
 | Exemplar bzw. Nachtrag ändern | `mietvertrag/vertragsdokumente.tsx` | Mietvertrag, Mietverhältnis | 10 | `vertragsdokument:<id>` | umgestellt |
@@ -86,6 +86,8 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Mietzahlung erfassen (mit Aufteilung zur Bestätigung) | `mietkonto/mietzahlung-dialog.tsx` | 3 |
 | Konto führen ab … (mit Vorschau zur Bestätigung) | `mietkonto/konto-ab-dialog.tsx` | 2 |
 | Monat anpassen, Mietkonto für Mieter, Mietbuchungen zuordnen | `mietkonto/mietkonto-bereich.tsx` | 0–4 |
+| Kaution als erledigt markieren, Markierung zurücknehmen (Paket „kaution2“) | `kaution/kaution-bereich.tsx` | 0–2 |
+| Mietverhältnis beenden mit Rückfrage zu versendeten Abrechnungen (Paket „kaution2“; Rückfrage auch auf der Seite „Mietverhältnis bearbeiten“) | `formular/beenden-dialog.tsx`, `formular/mietzeit-frage.tsx` | 1 + Haken |
 | Angaben zur Kaution, Bewegung ändern, Rückzahlung | `kaution/kaution-bereich.tsx` | 3–4 |
 | Zahlungserinnerung bzw. Mahnung erstellen, Versand vermerken | `kaution/mahn-bereich.tsx` | 2–4 |
 | Selbstnutzung eintragen, bearbeiten | `app/wohnungen/[id]/reiter-nutzung.tsx` | 3 |

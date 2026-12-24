@@ -88,7 +88,7 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
               Kategorie
               <Auswahl name="kategorie" optionen={KATEGORIE_OPTIONEN} leer="alle" defaultValue={werte.kategorie} />
             </label>
-            <OrtsFeld beschriftung="Ort" name="ort" optionen={[...optionen.orte, { wert: "ohne", text: "übergreifend (ohne Ort)" }]} leer="Alle Objekte" defaultValue={werte.ort} />
+            <OrtsFeld beschriftung="Ort" name="ort" optionen={[...optionen.orte, { wert: "ohne", text: "übergreifend (ohne Ort)" }]} leer="Alle Objekte" sofort defaultValue={werte.ort} />
             <label className="flex items-center gap-2.5 text-sm font-medium sm:pb-2.5">
               <input type="checkbox" name="handeln" value="ja" defaultChecked={werte.handeln === "ja"} className="size-4 accent-akzent" />
               Nur mit Kündigungstermin in 90 Tagen

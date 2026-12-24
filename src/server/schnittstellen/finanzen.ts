@@ -143,7 +143,7 @@ export const ABSCHREIBUNG_FELDER: Felder = {
     .nullable()
     .optional()
     .describe(
-      "Nur BEWEGLICH: betriebsgewöhnliche Nutzungsdauer in Jahren (Einbauküche 10, Möbel 13 laut AfA-Tabelle). Gleiche Jahresbeträge ab dem " +
+      "Nur BEWEGLICH: betriebsgewöhnliche Nutzungsdauer in Jahren (Einbauküche 10; Möbel in vermieteten Wohnungen 10 laut AfA-Tabelle Gastgewerbe, 13 wie Büromöbel). Gleiche Jahresbeträge ab dem " +
         "Monat der Anschaffung, im letzten Jahr der Rest (§ 7 Abs. 1 EStG).",
     ),
   beginn: datum().describe("Beginn (Monat der Anschaffung bzw. Fertigstellung zählt voll)."),

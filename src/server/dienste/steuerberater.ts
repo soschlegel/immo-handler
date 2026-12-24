@@ -11,7 +11,7 @@ import { sichererTeil } from "@/lib/belege/dateinamen";
 import { datumZuEingabe, heute } from "@/lib/datum";
 import type { SteuerReport } from "@/lib/steuer-report";
 import { steuerReportFuerObjekt } from "@/lib/steuer/report-objekt";
-import { ueberleitung } from "@/lib/steuer/ueberleitung";
+import { ueberleitung, type UeberleitungZeile } from "@/lib/steuer/ueberleitung";
 import { BESTAND_OBJEKT } from "@/server/access/bestand";
 import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
@@ -52,6 +52,12 @@ function verlangeWeb(akteur: Akteur) {
   if (akteur.art !== "sitzung") throw new VerbotenFehler(MELDUNG_NUR_WEB_STEUERBERATER);
 }
 
+/** Überleitung Jahresmappe → Report für PDF und Seite (eine Rechnung); `report` gehört zum selben Umfang. */
+export async function ladeUeberleitung(akteur: Akteur, wahl: SteuerberaterWahl, report: SteuerReport): Promise<UeberleitungZeile[]> {
+  verlangeLesen(akteur);
+  return ueberleitung((await ladeJahresmappe(akteur, mappenWahl(wahl))).summen, report);
+}
+
 /** Alles, was das PDF zeigt (auch für Tests und Beispieldaten). Unbekanntes Objekt, Kaufkandidat oder Eigentümer → 404. */
 export async function ladeSteuerberaterDaten(akteur: Akteur, wahl: SteuerberaterWahl): Promise<SteuerberaterDaten> {
   verlangeWeb(akteur);
@@ -67,7 +73,7 @@ export async function ladeSteuerberaterDaten(akteur: Akteur, wahl: Steuerberater
     bereichTitel = o.name;
     report = steuerReportFuerObjekt(report, o.id, new Set(o.wohnungen.map((w) => w.id)));
   }
-  const mappe = await ladeJahresmappe(akteur, mappenWahl(wahl));
+  const zeilen = await ladeUeberleitung(akteur, wahl, report);
 
   const wohnungIds = report.wohnungen.map((w) => w.id);
   const objektIds = report.objekte.map((o) => o.id);
@@ -84,7 +90,7 @@ export async function ladeSteuerberaterDaten(akteur: Akteur, wahl: Steuerberater
   });
   return {
     report,
-    ueberleitung: ueberleitung(mappe.summen, report),
+    ueberleitung: zeilen,
     bereichTitel,
     vermieter: await vermieterVon(wahl.eigentuemerId || null, objekte.flatMap((o) => o.wohnungen.map((w) => w.id))),
     objekte: objekte.map((o) => ({

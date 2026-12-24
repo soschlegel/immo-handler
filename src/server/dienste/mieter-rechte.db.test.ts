@@ -418,6 +418,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeKilometersaetze", (a) => kilometersatz.listeKilometersaetze(a, 2026)],
       ["setzeKilometersatz", (a) => kilometersatz.setzeKilometersatz(a, { jahr: "2026", satz: "0,35" })],
       ["ladeSteuerberaterDaten", (a) => steuerberater.ladeSteuerberaterDaten(a, { jahr: 2024 })],
+      ["ladeUeberleitung", (a) => steuerberater.ladeUeberleitung(a, { jahr: 2024 }, {} as never)],
       ["Download: erzeugeSteuerberaterPdf (ab VIEWER)", (a) => steuerberater.erzeugeSteuerberaterPdf(a, { jahr: 2024 })],
       ["bereiteSteuerberaterZipVor", (a) => steuerberater.bereiteSteuerberaterZipVor(a, { jahr: 2024 })],
       ["legeSteuerberaterPdfAb", (a) => steuerberater.legeSteuerberaterPdfAb(a, { jahr: 2024, wohnobjektId: b.objekt.id })],

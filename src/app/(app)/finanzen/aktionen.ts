@@ -113,7 +113,7 @@ export async function erfasseAnfahrtAktion(_: AktionsErgebnis, daten: FormData):
       }),
     ),
     (r) =>
-      `Gebucht: ${r.rechenweg}${r.buchungen.length > 1 ? `, aufgeteilt auf ${r.buchungen.length} Einheiten` : ""}${r.buchungen.some((b) => !b.steuerrelevant) ? " – selbst genutzt, daher nicht steuerrelevant" : ""}`,
+      `Gebucht: ${r.rechenweg}${r.buchungen.length > 1 ? `, aufgeteilt auf ${r.buchungen.length} Einheiten` : ""}${r.buchungen.some((b) => !b.steuerrelevant) ? " – selbst genutzt, daher nicht steuerrelevant" : ""}${r.hinweis ? `. ${r.hinweis}.` : ""}`,
   );
 }
 

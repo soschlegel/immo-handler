@@ -7,12 +7,13 @@
 //    Wohnobjekt; unbekannte oder fremde → 404.
 // 2. Die Entfernung kommt aus der Eingabe, sonst vom Objekt; fehlt beides, gibt es einen Feldfehler. Mit
 //    `entfernungSpeichern` steht sie danach am Objekt (nur mit Recht, das Objekt zu ändern).
-// 3. Ohne Kilometersatz für das Jahr der Fahrt ein Fehler, nie ein Betrag von 0.
+// 3. Ohne Kilometersatz für das Jahr der Fahrt gilt der letzte bekannte davor, mit Hinweis (Paket „kaution2“); gibt es auch
+//    davor keinen, ein Fehler, nie ein Betrag von 0.
 // 4. „steuerrelevant“ wie bei Buchungen: ja, außer die Einheit ist am Tag der Fahrt selbst genutzt.
 
 import { z } from "zod";
 import { ANFAHRT_GRUENDE, anfahrtBeschreibung, anfahrtBetragCent, anfahrtRechenweg, kilometerText, teileAnfahrt } from "@/lib/fahrten/anfahrt";
-import { kilometersatzFuer, meldungOhneSatz } from "@/lib/fahrten/kilometersatz";
+import { hinweisUebernommen, kilometersatzFuer, meldungOhneSatz } from "@/lib/fahrten/kilometersatz";
 import { centZuEingabe } from "@/lib/geld";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
@@ -92,10 +93,10 @@ export async function erfasseAnfahrt(akteur: Akteur, wohnungId: string, eingabe:
 
   // Regel 3
   const jahr = d.datum.getUTCFullYear();
-  const satzCent = kilometersatzFuer(jahr, await eigeneKilometersaetze(akteur));
-  if (satzCent === null) throw new EingabeFehler({ datum: meldungOhneSatz(jahr) }, meldungOhneSatz(jahr));
+  const satz = kilometersatzFuer(jahr, await eigeneKilometersaetze(akteur));
+  if (!satz) throw new EingabeFehler({ datum: meldungOhneSatz(jahr) }, meldungOhneSatz(jahr));
 
-  const strecke = { zehntelKm, hinUndZurueck: d.hinUndZurueck, satzCent };
+  const strecke = { zehntelKm, hinUndZurueck: d.hinUndZurueck, satzCent: satz.cent };
   const betragCent = anfahrtBetragCent(strecke);
   const teile = teileAnfahrt(betragCent, ids.length);
   if (teile.some((t) => t <= 0)) throw new EingabeFehler({ entfernung: "Der Betrag ist zu klein, um ihn auf so viele Einheiten aufzuteilen." });
@@ -121,5 +122,5 @@ export async function erfasseAnfahrt(akteur: Akteur, wohnungId: string, eingabe:
     }
     return angelegt;
   });
-  return { betragCent, rechenweg: anfahrtRechenweg(strecke), entfernungGespeichert: speichern, buchungen };
+  return { betragCent, rechenweg: anfahrtRechenweg(strecke), hinweis: hinweisUebernommen(satz), entfernungGespeichert: speichern, buchungen };
 }

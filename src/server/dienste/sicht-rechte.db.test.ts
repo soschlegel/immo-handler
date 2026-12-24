@@ -641,6 +641,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
     // Paket „steuer2“
     ["ladeSteuerberaterDaten", (a) => steuerberater.ladeSteuerberaterDaten(a, { jahr: 2024 })],
+    ["ladeUeberleitung", async (a) => steuerberater.ladeUeberleitung(a, { jahr: 2024 }, await steuerReport.ladeSteuerReport(a, 2024))],
     ["ladeSteuerberaterDaten (Hülle)", (a) => steuerberater.ladeSteuerberaterDaten(a, { jahr: 2024, wohnobjektId: e.o3.id })],
     ["anfahrtVorgabe (eigene Einheit in der Hülle)", (a) => anfahrten.anfahrtVorgabe(a, e.w3a.id)],
     ["eigeneKilometersaetze", (a) => kilometersatz.eigeneKilometersaetze(a)],

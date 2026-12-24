@@ -86,8 +86,11 @@ describe.skipIf(!hatTestDatenbank)("Paket „steuer“ über REST und MCP (Daten
     const client = await verbinde(key);
     const r = (await client.callTool({ name: "erfasse_anfahrt", arguments: { wohnungId: wohnungA.id, datum: "2026-03-10", grund: "UEBERGABE", entfernungKm: 23, entfernungSpeichern: true } })) as Inhalt;
     expect(r.isError).toBeFalsy();
-    expect(daten(r)).toMatchObject({ betragCent: 1_380, entfernungGespeichert: true });
+    expect(daten(r)).toMatchObject({ betragCent: 1_380, entfernungGespeichert: true, hinweis: null });
     expect(await db.buchung.findFirstOrThrow({ where: { wohnungId: wohnungA.id } })).toMatchObject({ kategorie: "FAHRTKOSTEN", betragCent: 1_380 });
+    // Paket „kaution2“: Folgejahr ohne eingetragenen Satz → übernommen, mit Hinweis
+    const folge = (await client.callTool({ name: "erfasse_anfahrt", arguments: { wohnungId: wohnungA.id, datum: "2027-01-04", grund: "UEBERGABE" } })) as Inhalt;
+    expect(daten(folge)).toMatchObject({ betragCent: 1_380, hinweis: "Satz aus 2026 übernommen – bitte prüfen" });
     const k = (await client.callTool({ name: "create_abschreibung", arguments: { wohnungId: wohnungA.id, art: "BEWEGLICH", bezeichnung: "Möbel", bemessungCent: 130_000, nutzungsdauerJahre: 13, beginn: "2024-01-01" } })) as Inhalt;
     expect(daten(k)).toMatchObject({ art: "BEWEGLICH", nutzungsdauerJahre: 13 });
     await client.close();

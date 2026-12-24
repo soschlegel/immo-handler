@@ -4,7 +4,7 @@
 // Anfahrten sind normale Buchungen; ihr Betrag ändert sich nicht mit dem Satz.
 
 import { z } from "zod";
-import { KM_SATZ_AB_JAHR, KM_SATZ_STAND, kilometersatzFuer, mitgelieferterSatz } from "@/lib/fahrten/kilometersatz";
+import { KM_SATZ_AB_JAHR, KM_SATZ_BIS_JAHR, KM_SATZ_STAND, kilometersatzFuer, mitgelieferterSatz } from "@/lib/fahrten/kilometersatz";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -31,7 +31,9 @@ export async function listeKilometersaetze(akteur: Akteur, heuteJahr: number) {
     stand: KM_SATZ_STAND,
     jahre: [...jahre]
       .sort((a, b) => b - a)
-      .map((jahr) => ({ jahr, mitgeliefertCent: mitgelieferterSatz(jahr), eigenerCent: eigene[jahr] ?? null, wirksamCent: kilometersatzFuer(jahr, eigene) })),
+      .map((jahr) => ({ jahr, mitgeliefertCent: mitgelieferterSatz(jahr), eigenerCent: eigene[jahr] ?? null, wirksam: kilometersatzFuer(jahr, eigene) })),
+    /** letztes Jahr mit eigenem oder mitgeliefertem Satz; danach wird er nur übernommen */
+    bekanntBis: Math.max(KM_SATZ_BIS_JAHR, ...Object.keys(eigene).map(Number)),
   };
 }
 

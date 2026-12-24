@@ -11,6 +11,8 @@ import { buchungsOptionen, darlehenFelder, grundsteuerFelder, ortOptionen } from
 import { GrundsteuerListe } from "@/components/finanzen/grundsteuer-liste";
 import { SteuerberaterDialog } from "@/components/finanzen/steuerberater-dialog";
 import { SteuerReportAnsicht } from "@/components/finanzen/steuer-report-ansicht";
+import { SteuerUeberleitung } from "@/components/finanzen/steuer-ueberleitung";
+import { ladeUeberleitung } from "@/server/dienste/steuerberater";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
@@ -114,6 +116,8 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
     loeschen ? herkunftHinweiseFuer(akteur, buchungIds) : {},
     schreiben || loeschen ? grundsteuerSperrenFuer(akteur, (grundsteuerAlle ?? []).map((g) => g.id)) : {},
   ]);
+  // Paket „kaution2“: dieselbe Überleitung wie im PDF für den Steuerberater
+  const ueberleitung = report ? await ladeUeberleitung(akteur, { jahr: reportJahr, eigentuemerId: eigId || null }, report) : null;
   const darlehen = darlehenAlle.filter(zumEigentuemer);
   const grundsteuer = (grundsteuerAlle ?? []).filter(zumEigentuemer);
   const orte = auswahl ? ortOptionen(auswahl) : [];
@@ -231,6 +235,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
         </div>
       </div>
       <SteuerReportAnsicht report={report} schreiben={schreiben} />
+      {ueberleitung && <SteuerUeberleitung zeilen={ueberleitung} />}
     </div>
   );
 

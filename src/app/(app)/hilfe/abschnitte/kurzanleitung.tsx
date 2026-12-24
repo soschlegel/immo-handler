@@ -48,6 +48,10 @@ export const Kurzanleitung: HilfeAbschnitt = {
         es, und die Adresse lässt sich als Lesezeichen speichern. Kurze Fragen und das Löschen bleiben kleine Fenster.
       </p>
       <p>
+        <strong>Filter:</strong> Die Wahl eines Orts über einer Liste gilt sofort, die übrigen Filter bleiben und wirken mit
+        „Anwenden“. Ist daneben ein Formular mit ungespeicherten Eingaben offen, fragt die App vorher.
+      </p>
+      <p>
         <strong>Speichern:</strong> Nach dem Speichern erscheint unten kurz eine Rückmeldung (z. B. „Gespeichert“), und der
         Eintrag ist in der Liste einen Moment markiert. Haben Sie etwas eingegeben und verlassen das Formular ohne zu
         speichern, fragt die App <strong>Änderungen verwerfen?</strong>; beim Neuladen oder Schließen des Fensters fragt der

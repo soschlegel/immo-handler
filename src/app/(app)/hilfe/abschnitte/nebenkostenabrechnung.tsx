@@ -36,8 +36,8 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         den Hauskosten als neuen Posten (von Hand oder aus den Buchungen) und wählen wieder „Abrechnungen erzeugen bzw.
         aktualisieren“. Der Posten geht nur in Abrechnungen ein, die noch nicht versendet sind. Verteilt wird weiter über alle
         Einheiten: Kostet der Winterdienst 100 € und sind zwei gleich große Wohnungen vermietet, eine davon schon abgerechnet,
-        trägt der andere Mieter 50 € und Sie als Vermieter die übrigen 50 €. Nehmen Sie die schon abgerechnete Einheit deshalb
-        nicht von der Beteiligung aus, sonst zahlen die übrigen Mieter ihren Anteil mit. An der versendeten Abrechnung steht
+        trägt der andere Mieter 50 € und Sie als Vermieter die übrigen 50 €. Die schon abgerechnete Einheit ist deshalb fest
+        angekreuzt und lässt sich nicht ausnehmen; ein Posten nur für Stellplätze bleibt möglich. An der versendeten Abrechnung steht
         danach „weicht ab“; soll der Mieter den Posten doch tragen, setzen Sie sie auf „Entwurf“ zurück und versenden sie neu.
       </p>
       <p>
@@ -83,6 +83,13 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         mehr im Mietkonto und der Mieter sieht die Abrechnung nicht mehr, bis Sie sie wieder als versendet markieren.
         Hausgeld-Abrechnungen der Hausverwaltung bleiben in jedem Status änderbar; löschen lassen sie sich nicht, solange eine
         versendete Nebenkostenabrechnung darauf aufbaut.
+      </p>
+      <p>
+        <strong>Mietzeit nachträglich geändert.</strong> Ändern Sie Beginn oder Ende eines Mietverhältnisses oder beenden Sie es
+        und betrifft das den Zeitraum einer versendeten Abrechnung, fragt die App nach: Die Zahlen der Abrechnung bleiben
+        stehen, bitte prüfen Sie, ob sie zurückgesetzt und neu erstellt werden muss. Für die gezahlten Vorauszahlungen zählt
+        weiter die Mietzeit, wie sie beim Versand galt. Bei Abrechnungen, die vor dieser Version versendet wurden, ist sie nicht
+        gespeichert; dort gilt die heutige.
       </p>
       <p>
         <strong>Neue Vorauszahlung.</strong> Die App schlägt eine neue monatliche Vorauszahlung vor: die Jahreskosten der

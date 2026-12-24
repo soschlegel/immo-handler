@@ -87,6 +87,11 @@ export function Ortsauswahl({
   const waehle = (neu: string) => {
     schliesse();
     if (neu === wert) return;
+    // Filter: erst fragen, dann ändern – wer weiter bearbeitet, behält auch den alten Filter.
+    if (sofort) waechter.frage(() => uebernimm(neu));
+    else uebernimm(neu);
+  };
+  const uebernimm = (neu: string) => {
     flushSync(() => setEigen(neu));
     onWahl?.(neu);
     const el = feld.current;
@@ -98,7 +103,7 @@ export function Ortsauswahl({
     if (!form) return;
     const p = new URLSearchParams();
     for (const [n, w] of new FormData(form)) if (typeof w === "string") p.append(n, w);
-    waechter.frage(() => router.push(`${new URL(form.action).pathname}?${p.toString()}`, { scroll: false }));
+    router.push(`${new URL(form.action).pathname}?${p.toString()}`, { scroll: false });
   };
 
   return (

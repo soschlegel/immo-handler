@@ -70,7 +70,9 @@ export const Finanzen: HilfeAbschnitt = {
       <p>
         Der <strong>Kilometersatz</strong> steht je Jahr unter Einstellungen › Steuer. Mitgeliefert sind 0,30 € je{" "}
         <strong>gefahrenem</strong> Kilometer (Reisekosten, § 9 Abs. 1 Satz 3 Nr. 4a EStG mit § 5 Abs. 2
-        Bundesreisekostengesetz, nachgelesen am 24.12.2026); für Jahre danach tragen Sie den Satz selbst ein. Fahren Sie so
+        Bundesreisekostengesetz, nachgelesen am 24.12.2026). Ist für ein späteres Jahr kein Satz eingetragen, rechnet die App mit dem letzten
+        bekannten und zeigt „Satz aus 2026 übernommen – bitte prüfen“; die Einstellungen nennen, bis wann Sätze hinterlegt
+        sind. Fahren Sie so
         regelmäßig zum Objekt, dass es selbst der Mittelpunkt Ihrer Vermietung ist (Bundesfinanzhof, Urteil vom
         01.12.2015, IX R 18/15), gilt stattdessen nur die Entfernungspauschale für die einfache Strecke (2026: 0,38 € je
         vollem Kilometer). Welcher Fall bei Ihnen vorliegt, entscheidet die App nicht – im Zweifel fragen Sie Ihren
@@ -129,6 +131,12 @@ export const Finanzen: HilfeAbschnitt = {
         Verteilung im laufenden Jahr, sperrt nichts. Weg: an der Buchung „Steuerlich verteilen“ auf „nicht verteilen“
         (ein angesetzter Rest entfällt damit). Beim Bearbeiten sind die festen Felder ausgegraut; Beschreibung und
         Beleg lassen sich immer ändern.
+      </p>
+      <p>
+        <strong>Vorauszahlung nachgetragen.</strong> Buchen Sie eine Nebenkosten-Vorauszahlung in den Zeitraum einer schon
+        versendeten Abrechnung oder ordnen sie nachträglich zu, weist die App darauf hin, auch im Kontoabgleich. Die Abrechnung
+        zeigt dann beide Beträge (z. B. gezahlt 300 €, abgerechnet gegen 200 €): Setzen Sie sie zurück und versenden sie neu,
+        oder lassen Sie den Betrag als Guthaben im Mietkonto stehen.
       </p>
       <p>
         <strong>Gesperrte Grundsteuer.</strong> Steckt die erfasste Grundsteuer eines Jahres als Posten in einer versendeten

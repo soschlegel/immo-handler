@@ -9,7 +9,7 @@ import { useFeldWert } from "@/components/formular/feld-wert";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { ANFAHRT_GRUENDE, ANFAHRT_GRUND_TEXT, anfahrtBetragCent, anfahrtRechenweg, leseKilometer, teileAnfahrt } from "@/lib/fahrten/anfahrt";
-import { HINWEIS_KILOMETERSATZ, kilometersatzFuer, meldungOhneSatz } from "@/lib/fahrten/kilometersatz";
+import { HINWEIS_KILOMETERSATZ, hinweisUebernommen, kilometersatzFuer, meldungOhneSatz } from "@/lib/fahrten/kilometersatz";
 import { euroText } from "@/lib/geld";
 
 export interface AnfahrtVorgabe {
@@ -59,8 +59,9 @@ function Rechnung({ v, einheit, fehler }: { v: AnfahrtVorgabe; einheit: string; 
   const [gewaehlt, setGewaehlt] = useState<string[]>([]);
   const zehntelKm = leseKilometer(km);
   const jahr = /^(\d{4})-\d{2}-\d{2}$/.exec(datum)?.[1];
-  const satzCent = jahr ? kilometersatzFuer(Number(jahr), v.eigeneSaetze) : null;
-  const strecke = zehntelKm !== null && satzCent !== null ? { zehntelKm, hinUndZurueck: hin !== "nein", satzCent } : null;
+  const satz = jahr ? kilometersatzFuer(Number(jahr), v.eigeneSaetze) : null;
+  const strecke = zehntelKm !== null && satz ? { zehntelKm, hinUndZurueck: hin !== "nein", satzCent: satz.cent } : null;
+  const hinweis = satz && hinweisUebernommen(satz);
   const teile = strecke && gewaehlt.length > 0 ? teileAnfahrt(anfahrtBetragCent(strecke), gewaehlt.length + 1) : [];
   const namen = [einheit, ...gewaehlt.map((g) => v.andereEinheiten.find((e) => e.id === g)?.bezeichnung ?? "")];
   return (
@@ -99,11 +100,12 @@ function Rechnung({ v, einheit, fehler }: { v: AnfahrtVorgabe; einheit: string; 
             <p className="font-semibold tabular-nums">{anfahrtRechenweg(strecke)}</p>
             {teile.length > 0 && <p className="mt-1 tabular-nums">{teile.map((t, i) => `${namen[i]}: ${euroText(t)}`).join(" · ")}</p>}
           </>
-        ) : jahr && satzCent === null ? (
+        ) : jahr && !satz ? (
           <p className="text-fehler">{meldungOhneSatz(Number(jahr))}</p>
         ) : (
           <p className="text-gedaempft">Tag und Entfernung angeben, dann steht hier der Betrag.</p>
         )}
+        {hinweis && <p className="mt-1 font-medium text-warnung">{hinweis} (Einstellungen › Steuer).</p>}
         <p className="mt-1.5 text-xs text-gedaempft">{HINWEIS_KILOMETERSATZ}</p>
       </div>
     </div>

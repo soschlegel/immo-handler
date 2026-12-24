@@ -94,7 +94,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
             Absender
             <Eingabefeld type="text" name="absender" defaultValue={absender} placeholder="Name oder Adresse" />
           </label>
-          <OrtsFeld beschriftung="Ort" name="ort" optionen={optionen} leer="Alle Objekte" defaultValue={ortWert} />
+          <OrtsFeld beschriftung="Ort" name="ort" optionen={optionen} leer="Alle Objekte" sofort defaultValue={ortWert} />
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Von
             <Eingabefeld type="date" name="von" defaultValue={wert(s, "von")} />
