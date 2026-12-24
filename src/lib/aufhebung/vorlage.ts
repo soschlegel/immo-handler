@@ -7,6 +7,8 @@
 // 2. Ausgleichszahlung, Einbauten/Renovierung und sonstige Vereinbarungen erscheinen nur, wenn sie ausgefüllt sind; Freitext
 //    wird unverändert übernommen.
 // 3. Fehlende Pflichtangaben stehen als „[fehlt: …]“ im Text (nur Vorschau).
+// 4. Seit Fassung 1.1: Der Vertrag schließt die stillschweigende Verlängerung nach § 545 BGB aus (Vorgabe des Eigentümers;
+//    Vorschrift nachgelesen am 24.12.2026 unter https://www.gesetze-im-internet.de/bgb/__545.html).
 
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
@@ -14,7 +16,7 @@ import { freitextAbsaetze, nummeriere, type Baustein, type Vertrag } from "@/lib
 import { mietsacheWort } from "@/lib/nutzung";
 import { aufhebungWerte, type Aufhebungsangaben } from "./angaben";
 
-export const AUFHEBUNG_VORLAGE = { version: "1.0", stand: "24.12.2026" } as const;
+export const AUFHEBUNG_VORLAGE = { version: "1.1", stand: "24.12.2026" } as const;
 export const AUFHEBUNG_TITEL = "Aufhebungsvertrag zum Mietverhältnis";
 
 export const AUFHEBUNG_HINWEISBLATT = {
@@ -59,6 +61,7 @@ export function setzeAufhebungsvertrag(a: Aufhebungsangaben): Vertrag {
       absaetze: [
         { text: `Die Parteien beenden das Mietverhältnis im Einvernehmen mit Ablauf des ${tag(w.ende, "Ende des Mietverhältnisses")}. Eine Kündigung ist dafür nicht nötig.` },
         { text: "Bis zu diesem Tag gelten die Vereinbarungen des Mietvertrags weiter, auch die Pflicht zur Zahlung der Miete." },
+        { text: "Setzt der Mieter den Gebrauch der Mietsache nach dem Ende des Mietverhältnisses fort, verlängert sich das Mietverhältnis dadurch nicht. § 545 BGB findet keine Anwendung." },
       ],
     },
     {

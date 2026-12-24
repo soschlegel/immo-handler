@@ -12,6 +12,7 @@
 // Paket „steuer2“: bewegliches Wirtschaftsgut in eigener Rubrik, Anfahrt auf zwei Einheiten, PDF für den Steuerberater.
 // Paket „schreiben2“: Anrede, Anschrift und Konto der Einheit, Schreiben mit Messdienst-Anlage, Zahlungsziel im Mietkonto.
 // Paket „kuendigung“: Kündigung mit Schreiben und Aufgaben, Aufhebungsvertrag mit Unterschrift und Mietende.
+// Paket „nacharbeit5“: Kündigungen beider Seiten, das frühere Ende gilt.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -3829,4 +3830,102 @@ test("Kündigung erfassen, bestätigen, Schreiben und Aufgaben, zurücknehmen; A
   await expect(page.getByText("Das Mietende am 31.03.2027 ist am Mietverhältnis eingetragen.")).toBeVisible();
   await page.goto(mvPfad);
   await expect(page.getByText("01.01.2026 – 31.03.2027").first()).toBeVisible();
+});
+
+// Paket „nacharbeit5“: eigenes Haus; der Vermieter kündigt zuerst, der Mieter danach zu einem späteren und dann zu einem früheren Tag
+test("Kündigungen beider Seiten: das frühere Ende gilt, beim Zurücknehmen das der anderen", async ({ page }) => {
+  await alsAdmin(page);
+  const haus = `Haus Zweiseitig ${lauf}`;
+  const mieter = `Zoe Zweiseitig${lauf}`;
+  await page.goto("/wohnobjekte");
+  await page.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: haus, "Straße und Hausnummer": "Doppelweg 2", PLZ: "20095", Ort: "Hamburg" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: haus, exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: "Whg. rechts" }, "Anlegen")).toBeHidden();
+  await page.getByRole("link", { name: "Whg. rechts", exact: true }).click();
+  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Mietverhältnis anlegen", { Beginn: "2026-01-01", "Kaltmiete (€ im Monat)": "700", Name: mieter }, "Anlegen")).toBeHidden();
+  await page.getByRole("link", { name: mieter }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: mieter })).toBeVisible();
+
+  const karte = page.locator("#kuendigung");
+  const seite = (von: "Mieters" | "Vermieters") => karte.getByRole("region", { name: `Kündigung des ${von}`, exact: true });
+  const bestaetigen = async (von: "Mieters" | "Vermieters", text: RegExp) => {
+    await seite(von).getByRole("button", { name: "Bestätigen", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Kündigung bestätigen?" });
+    await expect(dialog).toContainText(text);
+    await dialog.getByRole("button", { name: "Bestätigen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  const zuruecknehmen = async (von: "Mieters" | "Vermieters", text: RegExp) => {
+    await seite(von).getByRole("button", { name: "Zurücknehmen", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Kündigung zurücknehmen?" });
+    await expect(dialog).toContainText(text);
+    await dialog.getByRole("button", { name: "Zurücknehmen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  // Vermieter: Zugang 03.08.2026 → Ende 31.10.2026
+  await karte.getByRole("button", { name: "Kündigung erfassen", exact: true }).click();
+  const erste = page.getByRole("dialog", { name: "Kündigung erfassen", exact: true });
+  await feld(erste, "Gekündigt hat").selectOption("VERMIETER");
+  await feld(erste, "Zugang am").fill("2026-08-03");
+  await erste.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(erste).toBeHidden();
+  await bestaetigen("Vermieters", /auf den 31\.10\.2026 gesetzt/);
+  await seite("Vermieters").getByRole("button", { name: "Aufgaben zum Auszug" }).click();
+  const aufgaben = page.getByRole("dialog", { name: "Aufgaben zum Auszug anlegen" });
+  await expect(aufgaben.getByLabel("Fällig: Nebenkosten für die Mietzeit abrechnen")).toHaveValue("2027-12-31");
+  await aufgaben.getByLabel("Fällig: Zähler ablesen").fill("2099-10-31");
+  await aufgaben.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(aufgaben).toBeHidden();
+
+  // Mieter: nur diese Seite steht zur Wahl; ein späteres Ende ändert nichts
+  const erfasseMieter = async (ende: string, hinweis: string) => {
+    await karte.getByRole("button", { name: "Kündigung des Mieters erfassen", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Kündigung des Mieters erfassen" });
+    await expect(feld(dialog, "Gekündigt hat").getByRole("option")).toHaveText(["Mieter"]);
+    await feld(dialog, "Art der Kündigung").selectOption("SONDERKUENDIGUNG");
+    await feld(dialog, "Zugang am").fill("2026-08-10");
+    await feld(dialog, "Mietende festlegen").fill(ende);
+    await expect(dialog.locator("[data-frist]")).toContainText(hinweis);
+    await dialog.getByRole("button", { name: "Erfassen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await erfasseMieter("2026-12-31", "Bestätigen ändert es nicht");
+  await expect(karte.getByRole("button", { name: /^Kündigung .*erfassen$/ })).toHaveCount(0);
+  await bestaetigen("Mieters", /Das Mietende bleibt der 31\.10\.2026; nach dieser Kündigung wäre es der 31\.12\.2026/);
+  await expect(page.getByText(/Bestätigt\. Das Mietende bleibt der 31\.10\.2026/)).toBeVisible();
+  await expect(seite("Vermieters")).toContainText("bestimmt das Mietende");
+  await expect(seite("Mieters")).not.toContainText("bestimmt das Mietende");
+  await expect(karte.getByRole("button", { name: "Aufgaben zum Auszug" })).toHaveCount(0);
+
+  await seite("Mieters").getByRole("button", { name: "Bestätigung schreiben" }).click();
+  const schreiben = page.getByRole("dialog", { name: "Bestätigung Ihrer Kündigung" });
+  await expect(schreiben).toContainText("ergibt sich aus der Kündigung des Vermieters");
+  await feld(schreiben, "Datum des Schreibens").fill("2026-08-12");
+  await schreiben.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(schreiben).toBeHidden();
+  const dokument = (await seite("Mieters").locator('a[href^="/dokumente/"]').first().getAttribute("href"))!.split("/").pop();
+  expect((await pdfUnter(page, `/api/dokumente/${dokument}/datei`)).text.replace(/\s+/g, " ")).toContain("vom früheren Ende am 31.10.2026 aus");
+
+  // Mieter kündigt neu zu einem früheren Tag: das Ende rückt vor, die zu spät fällige Aufgabe wird genannt
+  await zuruecknehmen("Mieters", /Das Mietende am 31\.10\.2026 bleibt/);
+  await erfasseMieter("2026-09-30", "Bestätigen setzt es auf den 30.09.2026");
+  await bestaetigen("Mieters", /auf den 30\.09\.2026 gesetzt \(bisher 31\.10\.2026\)/);
+  await expect(seite("Mieters")).toContainText("bestimmt das Mietende");
+  await expect(page.getByText("01.01.2026 – 30.09.2026").first()).toBeVisible();
+  await expect(karte.getByRole("list", { name: "Zu spät fällige Aufgaben" })).toContainText("Zähler ablesen – fällig 31.10.2099");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await zuruecknehmen("Mieters", /auf den 31\.10\.2026 gesetzt \(Kündigung des Vermieters\)/);
+  await expect(page.getByText("01.01.2026 – 31.10.2026").first()).toBeVisible();
+  await zuruecknehmen("Vermieters", /Das Mietende am 31\.10\.2026 entfällt/);
+  await expect(page.getByText("seit 01.01.2026").first()).toBeVisible();
 });

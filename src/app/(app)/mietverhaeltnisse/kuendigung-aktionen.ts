@@ -48,7 +48,11 @@ export async function setzeKuendigungsregelnAktion(_: AktionsErgebnis, daten: Fo
 }
 
 export async function bestaetigeKuendigungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((a) => bestaetigeKuendigung(a, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))));
+  return ergebnisMitHinweis(await fuehreAus((a) => bestaetigeKuendigung(a, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))), (r) => {
+    if (!r.hinweis) return undefined;
+    const spaet = r.aufgabenZuSpaet === 1 ? " Eine offene Aufgabe zum Auszug ist dafür zu spät fällig – bitte prüfen." : r.aufgabenZuSpaet > 1 ? ` ${r.aufgabenZuSpaet} offene Aufgaben zum Auszug sind dafür zu spät fällig – bitte prüfen.` : "";
+    return `Bestätigt. ${r.hinweis}${spaet}`;
+  });
 }
 
 export async function nimmKuendigungZurueckAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

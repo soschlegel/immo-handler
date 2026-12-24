@@ -9,7 +9,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { berechneKuendigung, type FristErgebnis } from "@/lib/kuendigung/frist";
-import { begruendungFehlt, geltendesEnde, KUENDIGUNG_ARTEN, KUENDIGUNG_FORMEN, KUENDIGUNG_VON, kuendigungHinweise, weichtAb } from "@/lib/kuendigung/regeln";
+import { begruendungFehlt, geltendesEnde, KUENDIGUNG_ARTEN, KUENDIGUNG_FORMEN, KUENDIGUNG_VON, kuendigungHinweise, VON_GENITIV, weichtAb } from "@/lib/kuendigung/regeln";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -17,6 +17,7 @@ import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { pruefeDokumentDatei } from "@/server/dokument-datei";
+import { andereOffene, ladeOffeneKuendigungen, type OffeneKuendigung } from "@/server/kuendigung/offene";
 import { mitAbgelegterDatei } from "./beleg-buchung";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { erzeugeDokument, pruefeNeuesDokument, verlangeDokumentImBereich, type AbgelegteDatei, type HochgeladeneDatei } from "./dokumente";
@@ -25,7 +26,7 @@ import { datumOpt, datumPflicht, ganzzahlOpt, optText } from "./schemata";
 
 export const UNBEKANNT_KUENDIGUNG = "Diese Kündigung gibt es nicht.";
 const MV_UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
-export const MELDUNG_SCHON_OFFEN = "An diesem Mietverhältnis ist schon eine Kündigung erfasst. Bitte sie ändern oder zuerst zurücknehmen.";
+export const MELDUNG_SCHON_OFFEN = "Von dieser Seite ist an diesem Mietverhältnis schon eine Kündigung erfasst. Bitte sie ändern oder zuerst zurücknehmen.";
 export const MELDUNG_NUR_NOTIZ = "Nach dem Bestätigen oder Zurücknehmen lassen sich nur noch Notiz und Dokument ändern. Für andere Angaben die Kündigung zurücknehmen und neu erfassen.";
 const MELDUNG_DOKUMENT_ORT = "Bitte ein Dokument dieses Mietverhältnisses oder seiner Einheit wählen.";
 const DATEI_FELD = "datei";
@@ -105,25 +106,41 @@ function rechne(mv: Mv, k: Pick<Angaben, "von" | "art" | "zugangAm" | "gekuendig
   return berechneKuendigung({ ...k, beginn: mv.beginn, einheitArt: mv.wohnung.art, vertragsfristMonate: mv.kuendigungsfristMieterMonate, ausschlussBis: mv.kuendigungsausschlussBis });
 }
 
-/** Kündigung mit Mietende, Rechenweg und Hinweisen: solange sie nur erfasst ist gerechnet, danach wie festgehalten. */
-function mitRechnung(k: Roh, mv: Mv) {
+/** Hinweis an einer bestätigten Kündigung, wenn am Mietverhältnis ein anderes Ende steht. */
+function endeHinweis(k: Roh, mv: Mv, andere: OffeneKuendigung | null): string[] {
+  if (k.status !== "BESTAETIGT" || mv.ende?.getTime() === k.gesetztesEnde?.getTime()) return [];
+  if (andere?.status === "BESTAETIGT" && mv.ende && andere.gesetztesEnde?.getTime() === mv.ende.getTime()) {
+    return [`Das Mietende am ${formatiereDatum(mv.ende)} ergibt sich aus der Kündigung ${VON_GENITIV[andere.von]}. Nach dieser Kündigung wäre es der ${formatiereDatum(k.gesetztesEnde)}.`];
+  }
+  return [`Am Mietverhältnis steht inzwischen ${mv.ende ? `ein anderes Ende (${formatiereDatum(mv.ende)})` : "kein Ende mehr"}; nach dieser Kündigung wäre es der ${formatiereDatum(k.gesetztesEnde)}.`];
+}
+
+/**
+ * Kündigung mit Mietende, Rechenweg und Hinweisen: solange sie nur erfasst ist gerechnet, danach wie festgehalten. `offene` =
+ * alle offenen des Mietverhältnisses (Regel 6: je Seite höchstens eine, das frühere Ende gilt).
+ */
+function mitRechnung(k: Roh, mv: Mv, offene: readonly OffeneKuendigung[]) {
   const { rechenweg, ...rest } = k;
   const offen = k.status === "ERFASST";
   const r = rechne(mv, k);
   const berechnetesEnde = offen ? r.berechnetesEnde : k.berechnetesEnde;
+  const mietende = k.gesetztesEnde ?? geltendesEnde(k, berechnetesEnde);
+  const andere = andereOffene(offene, k);
   return {
     ...rest,
     berechnetesEnde,
-    /** das Ende, das gilt bzw. mit dem Bestätigen gesetzt wird */
-    mietende: k.gesetztesEnde ?? geltendesEnde(k, berechnetesEnde),
+    /** das Ende laut dieser Kündigung; am Mietverhältnis gilt das frühere beider Seiten */
+    mietende,
+    /** Steht dieses Ende heute am Mietverhältnis? */
+    bestimmtMietende: k.status === "BESTAETIGT" && mv.ende !== null && mv.ende.getTime() === k.gesetztesEnde?.getTime(),
+    /** offene Kündigung der anderen Seite */
+    andere,
     rechenweg: offen ? r.rechenweg : (rechenweg ?? "").split("\n").filter(Boolean),
     vorschrift: r.vorschrift,
     begruendungFehlt: offen && begruendungFehlt(k.festgelegtesEnde, r.berechnetesEnde, k.abweichungBegruendung) !== null,
     hinweise: offen
-      ? [...kuendigungHinweise({ form: k.form, von: k.von, einheitArt: mv.wohnung.art, anzahlMieter: mv._count.mieter, mietende: mv.ende }), ...r.hinweise]
-      : k.status === "BESTAETIGT" && mv.ende?.getTime() !== k.gesetztesEnde?.getTime()
-        ? [`Am Mietverhältnis steht inzwischen ${mv.ende ? `ein anderes Ende (${formatiereDatum(mv.ende)})` : "kein Ende mehr"}; diese Kündigung hatte den ${formatiereDatum(k.gesetztesEnde)} gesetzt.`]
-        : [],
+      ? [...kuendigungHinweise({ form: k.form, von: k.von, einheitArt: mv.wohnung.art, anzahlMieter: mv._count.mieter, mietende: mv.ende, eigenesEnde: mietende, andere }), ...r.hinweise]
+      : endeHinweis(k, mv, andere),
   };
 }
 export type KuendigungAnsicht = ReturnType<typeof mitRechnung>;
@@ -133,11 +150,12 @@ export async function listeKuendigungen(akteur: Akteur, mietverhaeltnisId: strin
   verlangeLesen(akteur);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "lesen", MV_UNBEKANNT);
   await zaehleFuerBlatt(blatt, () => db.kuendigung.count({ where: { mietverhaeltnisId } }));
-  const [mv, liste] = await Promise.all([
+  const [mv, offene, liste] = await Promise.all([
     ladeMv(db, mietverhaeltnisId),
+    ladeOffeneKuendigungen(db, mietverhaeltnisId),
     db.kuendigung.findMany({ where: { mietverhaeltnisId }, select: AUSWAHL, orderBy: [{ zugangAm: "desc" }, { erstelltAm: "desc" }, { id: "asc" }], ...blattAbfrage(blatt) }),
   ]);
-  return liste.map((k) => mitRechnung(k, mv));
+  return liste.map((k) => mitRechnung(k, mv, offene));
 }
 
 /** Lädt eine Kündigung nach der Prüfung des Orts (404 außerhalb des Bereichs). */
@@ -146,7 +164,7 @@ export async function holeKuendigung(akteur: Akteur, id: string): Promise<Kuendi
   const k = await db.kuendigung.findUnique({ where: { id }, select: AUSWAHL });
   if (!k) throw new NichtGefundenFehler(UNBEKANNT_KUENDIGUNG);
   await verlangeOrt(akteur, { mietverhaeltnisId: k.mietverhaeltnisId }, "lesen", UNBEKANNT_KUENDIGUNG);
-  return mitRechnung(k, await ladeMv(db, k.mietverhaeltnisId));
+  return mitRechnung(k, await ladeMv(db, k.mietverhaeltnisId), await ladeOffeneKuendigungen(db, k.mietverhaeltnisId));
 }
 
 /** Frist und Mietende rechnen, ohne etwas zu speichern (auch für einen künftigen Zugang). */
@@ -201,7 +219,7 @@ async function mitDatei<T>(akteur: Akteur, mvId: string, d: Angaben, datei: Hoch
   }
 }
 
-/** Erfasst eine Kündigung (Zustand „erfasst“); das Mietende ändert sich erst mit dem Bestätigen. */
+/** Erfasst eine Kündigung (Zustand „erfasst“), je Seite höchstens eine offene; das Mietende ändert sich erst mit dem Bestätigen. */
 export async function legeKuendigungAn(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown, datei: HochgeladeneDatei | null = null) {
   verlangeSchreiben(akteur);
   const d = pruefe(angabenSchema, eingabe);
@@ -209,7 +227,7 @@ export async function legeKuendigungAn(akteur: Akteur, mietverhaeltnisId: string
   const id = await mitDatei(akteur, mietverhaeltnisId, d, datei, async (tx, neuesDokument) => {
     const mv = await ladeMv(tx, mietverhaeltnisId);
     const felder = pruefeAngaben(d, mv);
-    if ((await tx.kuendigung.count({ where: { mietverhaeltnisId, status: { not: "ZURUECKGENOMMEN" } } })) > 0) throw new RegelFehler(MELDUNG_SCHON_OFFEN);
+    if ((await tx.kuendigung.count({ where: { mietverhaeltnisId, von: d.von, status: { not: "ZURUECKGENOMMEN" } } })) > 0) throw new RegelFehler(MELDUNG_SCHON_OFFEN);
     if (d.dokumentId) await pruefeDokument(tx, mv, d.dokumentId);
     const k = await tx.kuendigung.create({ data: { ...felder, mietverhaeltnisId, dokumentId: neuesDokument ?? d.dokumentId ?? null }, select: { id: true } });
     await auditEintrag(tx, akteur, "anlegen", "Kuendigung", k.id, { mietverhaeltnisId, von: d.von, art: d.art, zugangAm: datumZuEingabe(d.zugangAm) });

@@ -39,19 +39,32 @@ export const Kuendigung: HilfeAbschnitt = {
         Mieterhöhungsverlangen nennt die App als Hinweis; zurückziehen müssen Sie es selbst. Das Ende direkt mit <strong>Beenden</strong> einzutragen bleibt möglich.
       </p>
       <p>
+        <strong>Beide Seiten kündigen.</strong> Neben der Kündigung der einen Seite lässt sich eine der anderen erfassen, zum
+        Beispiel wenn der Mieter nach Ihrer Kündigung selbst zu einem früheren Tag kündigt. Sind beide bestätigt, gilt das
+        frühere Ende: Ist das Mietende schon auf den 31.10. gesetzt und die zweite Kündigung endet am 30.09., gilt der 30.09.;
+        endet sie erst am 31.12., bleibt es beim 31.10. Die Karte zeigt beide mit ihrem eigenen Ende und kennzeichnet, welche
+        das Mietende bestimmt. Nehmen Sie eine zurück, gilt das Ende der anderen; ohne beide gilt wieder das Ende von vorher.
+      </p>
+      <p>
         <strong>Bestätigung schreiben</strong> (nur bei Kündigung durch den Mieter) erzeugt ein freundliches Schreiben mit
         Eingang, Mietende, Bitte um einen Übergabetermin, Hinweisen zu Schlüsseln, Zählern, Kaution und Betriebskosten und der
-        Bitte um neue Anschrift und Bankverbindung. Es liegt danach unter den Dokumenten, nicht für Mieter freigegeben; verschickt
+        Bitte um neue Anschrift und Bankverbindung. Endet das Mietverhältnis wegen Ihrer eigenen Kündigung früher, weist der
+        Dialog darauf hin, und das Schreiben nennt beide Tage. Es liegt danach unter den Dokumenten, nicht für Mieter freigegeben; verschickt
         wird nichts.
       </p>
       <p>
         <strong>Aufgaben zum Auszug</strong> schlägt nach dem Bestätigen sieben Aufgaben vor: Übergabetermin, Übergabeprotokoll,
-        Zähler, Kaution, Nebenkosten, Exposé und Nachmieter. Jede lässt sich abwählen, die Fälligkeit ändern. Schon angelegte legt
-        die App nicht doppelt an.
+        Zähler, Kaution, Nebenkosten, Exposé und Nachmieter. Jede lässt sich abwählen, die Fälligkeit ändern. Die Tage sind
+        Vorgaben der App; nur bei den Nebenkosten ist es der letzte Tag der gesetzlichen Abrechnungsfrist: zwölf Monate nach dem
+        Ende des Abrechnungszeitraums, bei Abrechnung nach Kalenderjahr also der 31.12. des Folgejahres. Schon angelegte legt die
+        App nicht doppelt an. Rückt das Mietende durch eine zweite Kündigung vor, nennt die Karte offene Aufgaben, die dafür zu
+        spät fällig sind; ändern müssen Sie sie selbst.
       </p>
       <p>
         <strong>Aufhebungsvertrag.</strong> Für ein Ende im Einvernehmen legt <strong>Aufhebungsvertrag erstellen</strong> einen
-        Entwurf an: Ende, Rückgabe, auf Wunsch eine Ausgleichszahlung und freie Vereinbarungen, daneben die Vorschau.{" "}
+        Entwurf an: Ende, Rückgabe, auf Wunsch eine Ausgleichszahlung und freie Vereinbarungen, daneben die Vorschau. Der
+        Text schließt aus, dass sich das Mietverhältnis stillschweigend verlängert, wenn der Mieter nach dem Ende wohnen bleibt
+        (§ 545 BGB).{" "}
         <strong>Vertrag erzeugen</strong> macht daraus ein PDF. Danach hängen Sie das unterschriebene Exemplar an wie beim
         Mietvertrag. Erst wenn Vermieter und Mieter als Unterzeichner eingetragen sind, lässt sich das Mietende übernehmen; die
         Aufgaben zum Auszug folgen wie bei der Kündigung. Muster ohne Rechtsberatung: bitte vor der Verwendung prüfen lassen.

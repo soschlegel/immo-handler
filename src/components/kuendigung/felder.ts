@@ -3,7 +3,7 @@
 import type { FeldDefinition } from "@/components/formular/typen";
 import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 import { formatiereDatum } from "@/lib/datum";
-import { ART_TEXT, FORM_TEXT, KUENDIGUNG_ARTEN, KUENDIGUNG_FORMEN, KUENDIGUNG_VON, VON_TEXT } from "@/lib/kuendigung/regeln";
+import { ART_TEXT, FORM_TEXT, KUENDIGUNG_ARTEN, KUENDIGUNG_FORMEN, KUENDIGUNG_VON, VON_TEXT, type KuendigungVon } from "@/lib/kuendigung/regeln";
 
 export interface WaehlbaresSchreiben {
   id: string;
@@ -48,9 +48,10 @@ export function dokumentFelder(waehlbar: WaehlbaresSchreiben[], vorhanden: boole
   ];
 }
 
-export function kuendigungFelder(waehlbar: WaehlbaresSchreiben[], vorhanden: boolean): FeldDefinition[] {
+/** `nurVon`: Die andere Seite hat schon eine offene Kündigung; dann steht nur diese zur Wahl. */
+export function kuendigungFelder(waehlbar: WaehlbaresSchreiben[], vorhanden: boolean, nurVon?: KuendigungVon): FeldDefinition[] {
   return [
-    { name: "von", beschriftung: "Gekündigt hat", typ: "auswahl", pflicht: true, optionen: KUENDIGUNG_VON.map((v) => ({ wert: v, text: VON_TEXT[v] })) },
+    { name: "von", beschriftung: "Gekündigt hat", typ: "auswahl", pflicht: true, optionen: KUENDIGUNG_VON.filter((v) => !nurVon || v === nurVon).map((v) => ({ wert: v, text: VON_TEXT[v] })) },
     { name: "art", beschriftung: "Art der Kündigung", typ: "auswahl", pflicht: true, optionen: KUENDIGUNG_ARTEN.map((a) => ({ wert: a, text: ART_TEXT[a] })) },
     { name: "zugangAm", beschriftung: "Zugang am", typ: "datum", pflicht: true, hinweis: "Tag, an dem die Kündigung angekommen ist; danach rechnet sich die Frist." },
     { name: "gekuendigtZum", beschriftung: "Gekündigt zum", typ: "datum", hinweis: "Im Schreiben genannter Tag, wenn vorhanden" },

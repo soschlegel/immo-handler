@@ -71,8 +71,8 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Schreiben zur Nebenkostenabrechnung erzeugen (Paket „schreiben2“, vorher Popup) | `nebenkosten/schritte-ergebnis.tsx` | geführte Abrechnung | 9 (ohne Anlagen, CO2 und neue Vorauszahlung 3: Popup) | `schreiben-neu` | umgestellt |
 | Unterschriebenes Exemplar, Nachtrag oder Anlage anhängen | `mietvertrag/vertragsdokumente.tsx` | `mietvertrag/vertragsakte-am-mv.tsx`, Mietvertrag | 10 | `vertragsexemplar-neu`, `vertragsanlage-neu` | umgestellt |
 | Exemplar bzw. Nachtrag ändern | `mietvertrag/vertragsdokumente.tsx` | Mietvertrag, Mietverhältnis | 10 | `vertragsdokument:<id>` | umgestellt |
-| Kündigung erfassen, bearbeiten (Paket „kuendigung“; berechnetes Ende mit Rechenweg unter den Feldern) | `kuendigung/kuendigung-dialog.tsx` | `kuendigung/kuendigung-bereich.tsx` (Mietverhältnis) | 13 + Begründung bei Abweichung | `kuendigung-neu`, `kuendigung:<id>` | neu |
-| Notiz und Dokument einer bestätigten Kündigung | `kuendigung/kuendigung-bereich.tsx` | Mietverhältnis | 4 (`mindestens`) | `kuendigung:<id>` | neu |
+| Kündigung erfassen (auch die der anderen Seite), bearbeiten (Paket „kuendigung“; berechnetes Ende mit Rechenweg unter den Feldern) | `kuendigung/kuendigung-dialog.tsx` | `kuendigung/kuendigung-bereich.tsx` (Mietverhältnis) | 13 + Begründung bei Abweichung | `kuendigung-neu`, `kuendigung:<id>` | neu |
+| Notiz und Dokument einer bestätigten Kündigung | `kuendigung/offene-kuendigung.tsx` | Mietverhältnis | 4 (`mindestens`) | `kuendigung:<id>` | neu |
 | Aufgaben zum Auszug anlegen | `kuendigung/auszug-aufgaben-dialog.tsx` | Mietverhältnis | 2 je Aufgabe (7) | `auszug-aufgaben` | neu |
 | Angaben des Betreibers | `einstellungen/vermieter-abschnitt.tsx` | Einstellungen | 9 | `betreiber-neu`, `betreiber:<id>` | umgestellt |
 | KI-Endpunkt anlegen, bearbeiten | `einstellungen/ki-endpunkte.tsx` | `einstellungen/ki-abschnitt.tsx`, `app/einstellungen/automatik/page.tsx` | 7 | `ki-endpunkt-neu`, `ki-endpunkt:<id>` | umgestellt |
@@ -96,7 +96,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Monat anpassen, Mietkonto für Mieter, Mietbuchungen zuordnen | `mietkonto/mietkonto-bereich.tsx` | 0–4 |
 | Kaution als erledigt markieren, Markierung zurücknehmen (Paket „kaution2“) | `kaution/kaution-bereich.tsx` | 0–2 |
 | Mietverhältnis beenden mit Rückfrage zu versendeten Abrechnungen (Paket „kaution2“; Rückfrage auch auf der Seite „Mietverhältnis bearbeiten“) | `formular/beenden-dialog.tsx`, `formular/mietzeit-frage.tsx` | 1 + Haken |
-| Kündigung bestätigen, zurücknehmen (mit Rückfrage zu versendeten Abrechnungen), Fristen im Vertrag, Bestätigung schreiben (Paket „kuendigung“) | `kuendigung/kuendigung-bereich.tsx` | 0–2 + Haken |
+| Kündigung bestätigen, zurücknehmen (mit Rückfrage zu versendeten Abrechnungen), Fristen im Vertrag, Bestätigung schreiben (Paket „kuendigung“) | `kuendigung/offene-kuendigung.tsx`, `kuendigung/kuendigung-bereich.tsx` | 0–2 + Haken |
 | Aufhebungsvertrag erstellen, erzeugen, kopieren, Mietende übernehmen (Paket „kuendigung“) | `aufhebung/aufhebung-am-mv.tsx`, `aufhebung/aufhebung-formular.tsx`, `app/aufhebungsvertraege/[id]/page.tsx` | 0 + Haken |
 | Begründung einer Ausnahme an einem festen Posten ändern (Paket „kuendigung“) | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 1 |
 | Angaben zur Kaution, Bewegung ändern, Rückzahlung | `kaution/kaution-bereich.tsx` | 3–4 |

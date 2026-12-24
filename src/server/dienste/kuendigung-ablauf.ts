@@ -1,12 +1,15 @@
 // Ablauf einer erfassten Kündigung (Paket „kuendigung“): bestätigen (setzt das Mietende), zurücknehmen (stellt das vorige
 // Ende wieder her) und das Schreiben „Bestätigung Ihrer Kündigung“ an die Mieter. Regeln: src/lib/kuendigung/regeln.ts.
 //
+// Haben beide Seiten gekündigt, gilt das frühere Ende (Regel 6). Vor jedem Ändern des Endes wird das Mietverhältnis gesperrt,
+// damit zwei gleichzeitige Bestätigungen den Stand der jeweils anderen sehen.
+//
 // Alles nur ein Mensch in der Web-Oberfläche ab EDITOR. Das Mietende ändert allein `setzeMietendeInTx`: Belegung der Einheit
 // und die Rückfrage zu versendeten Abrechnungen (`mietzeitBestaetigt`) gelten wie beim Beenden. Nichts wird verschickt.
 
 import { z } from "zod";
 import { formatiereDatum, heute } from "@/lib/datum";
-import { endeNachRuecknahme, MELDUNG_BEGRUENDUNG, MELDUNG_ENDE_FEHLT } from "@/lib/kuendigung/regeln";
+import { endeBeimBestaetigen, endeNachRuecknahme, MELDUNG_BEGRUENDUNG, MELDUNG_ENDE_FEHLT, vermieterEndeGilt, VON_GENITIV } from "@/lib/kuendigung/regeln";
 import { BESTAETIGUNG_TITEL, BESTAETIGUNG_VORLAGE, baueBestaetigung } from "@/lib/kuendigung/schreiben";
 import { stufeAm } from "@/lib/mietkonto/stufen";
 import { NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
@@ -14,8 +17,10 @@ import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
-import { db } from "@/server/db";
+import { db, type Tx } from "@/server/db";
+import { andereOffene, ladeOffeneKuendigungen } from "@/server/kuendigung/offene";
 import { briefAlsPdf } from "@/server/pdf/brief";
+import { holeAuszugAufgaben } from "./auszug-aufgaben";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { holeKuendigung, UNBEKANNT_KUENDIGUNG } from "./kuendigungen";
 import { setzeMietendeInTx } from "./mietverhaeltnisse";
@@ -25,6 +30,8 @@ import { datumOpt, jaNeinOpt, optText } from "./schemata";
 export const MELDUNG_NUR_WEB = "Kündigungen bestätigt oder nimmt nur ein Mensch in der Web-Oberfläche zurück, ebenso das Schreiben an die Mieter – kein API-Key oder Assistent.";
 export const MELDUNG_NUR_MIETER = "Das Schreiben „Bestätigung Ihrer Kündigung“ gibt es nur, wenn der Mieter gekündigt hat.";
 const MELDUNG_ERST_BESTAETIGEN = "Bitte die Kündigung zuerst bestätigen; das Schreiben nennt das Mietende.";
+
+export const MELDUNG_ENDE_FRUEHER = "Wegen der Kündigung des Vermieters gilt ein früheres Mietende. Bitte die Seite neu laden und den Hinweis im Dialog lesen.";
 
 const ablaufSchema = z.object({ mietzeitBestaetigt: jaNeinOpt() });
 
@@ -36,7 +43,18 @@ async function lade(akteur: Akteur, id: string) {
   return k;
 }
 
-/** Bestätigt die Kündigung und setzt das Mietende; hält Rechenweg, berechnetes und voriges Ende fest. */
+/** Sperrt das Mietverhältnis und liest sein Ende und die offene Kündigung der anderen Seite. */
+async function sperreStand(tx: Tx, k: { id: string; status: string; mietverhaeltnisId: string }) {
+  await tx.$queryRaw`SELECT id FROM "Mietverhaeltnis" WHERE id = ${k.mietverhaeltnisId} FOR UPDATE`;
+  const mv = await tx.mietverhaeltnis.findUnique({ where: { id: k.mietverhaeltnisId }, select: { ende: true } });
+  if (!mv) throw new NichtGefundenFehler(UNBEKANNT_KUENDIGUNG);
+  return { heutigesEnde: mv.ende, andere: andereOffene(await ladeOffeneKuendigungen(tx, k.mietverhaeltnisId), k) };
+}
+
+/**
+ * Bestätigt die Kündigung und setzt das Mietende; hält Rechenweg, berechnetes und voriges Ende fest. Ist auch die Kündigung der
+ * anderen Seite bestätigt, setzt sie das Ende nur, wenn ihres früher liegt. `hinweis` sagt, was dann gilt.
+ */
 export async function bestaetigeKuendigung(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   const k = await lade(akteur, id);
   const version = pruefeVersion(baseVersion);
@@ -44,31 +62,42 @@ export async function bestaetigeKuendigung(akteur: Akteur, id: string, baseVersi
   if (k.status !== "ERFASST") throw new RegelFehler("Diese Kündigung ist nicht mehr offen. Bitte die Seite neu laden.");
   if (!k.mietende) throw new RegelFehler(MELDUNG_ENDE_FEHLT);
   if (k.begruendungFehlt) throw new RegelFehler(MELDUNG_BEGRUENDUNG);
-  const ende = k.mietende;
-  await db.$transaction(async (tx) => {
-    const mv = await tx.mietverhaeltnis.findUnique({ where: { id: k.mietverhaeltnisId }, select: { ende: true } });
-    if (!mv) throw new NichtGefundenFehler(UNBEKANNT_KUENDIGUNG);
-    await setzeMietendeInTx(tx, akteur, k.mietverhaeltnisId, { ende, mietzeitBestaetigt, anlass: { kuendigungId: id } });
+  const eigenes = k.mietende;
+  const r = await db.$transaction(async (tx) => {
+    const { heutigesEnde, andere } = await sperreStand(tx, k);
+    const danach = endeBeimBestaetigen(eigenes, heutigesEnde, andere);
+    // Stammt das heutige Ende aus der Kündigung der anderen Seite, ist „voriges Ende“ das vor beiden: So gilt es wieder, wenn
+    // beide zurückgenommen sind, gleich in welcher Reihenfolge.
+    const ausAnderer = andere?.status === "BESTAETIGT" && andere.gesetztesEnde?.getTime() === heutigesEnde?.getTime();
+    const vorigesEnde = ausAnderer ? andere.vorigesEnde : heutigesEnde;
+    if (danach.aendern) await setzeMietendeInTx(tx, akteur, k.mietverhaeltnisId, { ende: danach.ende, mietzeitBestaetigt, anlass: { kuendigungId: id } });
     const { count } = await tx.kuendigung.updateMany({
       where: { id, version, status: "ERFASST" },
-      data: { status: "BESTAETIGT", bestaetigtAm: heute(), gesetztesEnde: ende, vorigesEnde: mv.ende, berechnetesEnde: k.berechnetesEnde, rechenweg: k.rechenweg.join("\n"), version: { increment: 1 } },
+      data: { status: "BESTAETIGT", bestaetigtAm: heute(), gesetztesEnde: eigenes, vorigesEnde, berechnetesEnde: k.berechnetesEnde, rechenweg: k.rechenweg.join("\n"), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.kuendigung.findUnique({ where: { id }, select: { id: true } }), UNBEKANNT_KUENDIGUNG);
-    await auditEintrag(tx, akteur, "bestaetigen", "Kuendigung", id, { mietverhaeltnisId: k.mietverhaeltnisId, ende: formatiereDatum(ende) });
+    await auditEintrag(tx, akteur, "bestaetigen", "Kuendigung", id, { mietverhaeltnisId: k.mietverhaeltnisId, ende: formatiereDatum(eigenes), endeGeaendert: danach.aendern });
+    return { ...danach, heutigesEnde, andere };
   });
-  return { mietverhaeltnisId: k.mietverhaeltnisId, ende };
+  const zweite = r.andere?.status === "BESTAETIGT" ? r.andere : null;
+  const hinweis = !zweite
+    ? null
+    : r.aendern
+      ? `Es gilt das frühere Ende: Das Mietende ist jetzt der ${formatiereDatum(r.ende)}${r.heutigesEnde ? ` statt ${formatiereDatum(r.heutigesEnde)}` : ""}.`
+      : `Das Mietende bleibt der ${formatiereDatum(r.ende)}${zweite.gesetztesEnde?.getTime() === r.ende.getTime() ? ` (Kündigung ${VON_GENITIV[zweite.von]})` : ""}, nach dieser Kündigung wäre es der ${formatiereDatum(eigenes)}.`;
+  const zuSpaet = zweite && r.aendern ? ((await holeAuszugAufgaben(akteur, k.mietverhaeltnisId))?.zuSpaet.length ?? 0) : 0;
+  return { mietverhaeltnisId: k.mietverhaeltnisId, ende: r.ende, endeGeaendert: r.aendern, hinweis, aufgabenZuSpaet: zuSpaet };
 }
 
-/** Nimmt die Kündigung zurück. Ein von ihr gesetztes Mietende entfällt; Aufgaben und Schreiben bleiben (Hinweis). */
+/** Nimmt die Kündigung zurück. Ein von ihr gesetztes Mietende entfällt bzw. es gilt das der anderen Seite; Aufgaben und Schreiben bleiben (Hinweis). */
 export async function nimmKuendigungZurueck(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   const k = await lade(akteur, id);
   const version = pruefeVersion(baseVersion);
   const { mietzeitBestaetigt } = pruefe(ablaufSchema, eingabe);
   if (k.status === "ZURUECKGENOMMEN") throw new RegelFehler("Diese Kündigung ist schon zurückgenommen.");
   return db.$transaction(async (tx) => {
-    const mv = await tx.mietverhaeltnis.findUnique({ where: { id: k.mietverhaeltnisId }, select: { ende: true } });
-    if (!mv) throw new NichtGefundenFehler(UNBEKANNT_KUENDIGUNG);
-    const danach = endeNachRuecknahme(k, mv.ende);
+    const { heutigesEnde, andere } = await sperreStand(tx, k);
+    const danach = endeNachRuecknahme(k, heutigesEnde, andere);
     if (danach.aendern) await setzeMietendeInTx(tx, akteur, k.mietverhaeltnisId, { ende: danach.ende, mietzeitBestaetigt, anlass: { kuendigungId: id } });
     const { count } = await tx.kuendigung.updateMany({
       where: { id, version, status: k.status },
@@ -85,9 +114,14 @@ const schreibenSchema = z.object({
   /** Datum des Schreibens (leer = heute) */
   datum: datumOpt(),
   zusatz: optText(1000),
+  /** das im Dialog genannte geltende Mietende; nötig, wenn es wegen der Kündigung des Vermieters früher liegt */
+  geltendesEnde: datumOpt(),
 });
 
-/** Erzeugt „Bestätigung Ihrer Kündigung“ als PDF am Mietverhältnis (Korrespondenz, nicht für Mieter freigegeben). */
+/**
+ * Erzeugt „Bestätigung Ihrer Kündigung“ als PDF am Mietverhältnis (Korrespondenz, nicht für Mieter freigegeben). Bestimmt die
+ * Kündigung des Vermieters das Ende, nennt der Text beide Tage – nur, wenn der Dialog das geltende Ende gezeigt hat.
+ */
 export async function erzeugeKuendigungsbestaetigung(akteur: Akteur, id: string, eingabe: unknown) {
   const k = await lade(akteur, id);
   const d = pruefe(schreibenSchema, eingabe);
@@ -106,6 +140,9 @@ export async function erzeugeKuendigungsbestaetigung(akteur: Akteur, id: string,
   });
   // Das Schreiben nennt das Ende, das am Mietverhältnis steht – ist es nach dem Bestätigen geändert, gilt das neue.
   if (!mv.ende) throw new RegelFehler("Am Mietverhältnis steht kein Ende mehr. Bitte die Kündigung zurücknehmen oder das Ende wieder eintragen.");
+  const andere = andereOffene(await ladeOffeneKuendigungen(db, k.mietverhaeltnisId), k);
+  const frueher = vermieterEndeGilt(k, mv.ende, andere);
+  if (frueher && d.geltendesEnde?.getTime() !== mv.ende.getTime()) throw new RegelFehler(MELDUNG_ENDE_FRUEHER);
   const stufe = stufeAm(mv.mietstufen, mv.ende.getTime() < datum.getTime() ? mv.ende : datum);
   const brief = await briefDaten(k.mietverhaeltnisId, datum);
   const schreiben = baueBestaetigung({
@@ -117,6 +154,7 @@ export async function erzeugeKuendigungsbestaetigung(akteur: Akteur, id: string,
     datumSchreiben: k.datumSchreiben,
     zugangAm: k.zugangAm,
     ende: mv.ende,
+    nachMieterkuendigung: frueher ? { ende: k.gesetztesEnde, vermieterSchreibenVom: andere?.datumSchreiben ?? null } : null,
     zurueckgegebenAm: mv.uebergabeprotokolle[0]?.datum ?? null,
     mitKaution: (mv.kautionCent ?? 0) > 0,
     mitVorauszahlung: (stufe?.nebenkostenVorauszahlungCent ?? 0) > 0,

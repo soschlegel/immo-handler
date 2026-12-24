@@ -31,6 +31,16 @@ describe("Aufhebungsvertrag", () => {
     expect([t, ...AUFHEBUNG_HINWEISBLATT.absaetze].join("\n").replace(/\u00a0/g, " ")).toMatch(PDF_ZEICHEN);
   });
 
+  it("Fassung 1.1 schließt die stillschweigende Verlängerung im Paragrafen zum Ende aus; die übrigen Sätze bleiben", () => {
+    const v = setzeAufhebungsvertrag(beispiel());
+    expect(v.vorlage.version).toBe("1.1");
+    expect(v.paragraphen.find((p) => p.titel === "Ende des Mietverhältnisses")?.absaetze.map((x) => x.text.replace(/\u00a0/g, " "))).toEqual([
+      "Die Parteien beenden das Mietverhältnis im Einvernehmen mit Ablauf des 30.06.2027. Eine Kündigung ist dafür nicht nötig.",
+      "Bis zu diesem Tag gelten die Vereinbarungen des Mietvertrags weiter, auch die Pflicht zur Zahlung der Miete.",
+      "Setzt der Mieter den Gebrauch der Mietsache nach dem Ende des Mietverhältnisses fort, verlängert sich das Mietverhältnis dadurch nicht. § 545 BGB findet keine Anwendung.",
+    ]);
+  });
+
   it("gibt keinen Verzicht auf Ansprüche vor", () => {
     expect(text(beispiel({ ausgleich: "MIETER", ausgleichBetrag: "1.500", ausgleichFaelligAm: "2027-07-01" }))).not.toMatch(/verzicht|abgegolten|keine Ansprüche|erledigt/i);
   });

@@ -9,7 +9,10 @@
 //    Zählerablesung.
 // 3. Kaution: „nach der Rückgabe“, ohne Frist und Betrag; ohne vereinbarte Kaution entfällt der Satz. Betriebskosten: mit der
 //    nächsten Abrechnung; ohne Vorauszahlung entfällt der Satz.
-// 4. „ich“/„wir“, Anrede, Absender und Kontakt: src/lib/schreiben/.
+// 4. Gilt wegen einer Kündigung des Vermieters ein früheres Ende (`nachMieterkuendigung`), nennt der Text beide Tage: den nach
+//    der Kündigung des Mieters und den, von dem der Vermieter ausgeht. Termin und Fristen folgen dem geltenden Ende. „Ausgehen“
+//    statt „enden“, weil die App nicht prüft, ob die Kündigung des Vermieters wirksam ist (Regel 1).
+// 5. „ich“/„wir“, Anrede, Absender und Kontakt: src/lib/schreiben/.
 
 import { formatiereDatum } from "@/lib/datum";
 import { zeitform } from "@/lib/kaution/zeitpunkt";
@@ -17,7 +20,7 @@ import { mietsacheWort } from "@/lib/nutzung";
 import { adresseText, briefForm, briefRahmen, kontaktSatz, mietsacheText, saetze, type Brief, type BriefMieter, type BriefVermieter, type Mietsache } from "@/lib/schreiben/brief";
 import type { Anschrift } from "@/lib/schreiben/empfaenger";
 
-export const BESTAETIGUNG_VORLAGE = { version: "1.0", stand: "24.12.2026" } as const;
+export const BESTAETIGUNG_VORLAGE = { version: "1.1", stand: "24.12.2026" } as const;
 export const BESTAETIGUNG_TITEL = "Bestätigung Ihrer Kündigung";
 
 export interface BestaetigungEingabe {
@@ -29,7 +32,10 @@ export interface BestaetigungEingabe {
   /** Datum des Kündigungsschreibens (leer = nicht bekannt) */
   datumSchreiben: Date | null;
   zugangAm: Date;
+  /** geltendes Mietende */
   ende: Date;
+  /** nur wenn die Kündigung des Vermieters früher wirkt: Ende nach der Kündigung des Mieters, Datum des Schreibens des Vermieters */
+  nachMieterkuendigung?: { ende: Date; vermieterSchreibenVom: Date | null } | null;
   /** Tag der Rückgabe laut abgeschlossenem Auszugsprotokoll */
   zurueckgegebenAm: Date | null;
   mitKaution: boolean;
@@ -44,9 +50,13 @@ export function baueBestaetigung(e: BestaetigungEingabe): Brief {
   const zurueck = e.zurueckgegebenAm !== null && e.zurueckgegebenAm.getTime() <= e.datum.getTime();
   const genitiv = mietsacheWort(e.mietsache.art, "genitiv");
   const vom = e.datumSchreiben ? ` vom ${formatiereDatum(e.datumSchreiben)}` : "";
-  const absaetze = [
-    `${f("ich habe", "wir haben")} Ihre Kündigung${vom} am ${formatiereDatum(e.zugangAm)} erhalten. Das Mietverhältnis über ${mietsacheText(e.mietsache)} in ${adresseText(e.mietsache)} ${vorbei ? `hat am ${formatiereDatum(e.ende)} geendet` : `endet am ${formatiereDatum(e.ende)}`}.`,
-  ];
+  const mietverhaeltnis = `das Mietverhältnis über ${mietsacheText(e.mietsache)} in ${adresseText(e.mietsache)}`;
+  const frueher = e.nachMieterkuendigung;
+  const endeSatz = frueher
+    ? `Nach Ihrer Kündigung ${zeitform(frueher.ende, e.datum) === "vergangen" ? `hätte ${mietverhaeltnis} am ${formatiereDatum(frueher.ende)} geendet` : `würde ${mietverhaeltnis} am ${formatiereDatum(frueher.ende)} enden`}. ` +
+      `Wegen ${f("meiner", "unserer")} Kündigung${frueher.vermieterSchreibenVom ? ` vom ${formatiereDatum(frueher.vermieterSchreibenVom)}` : ""} ${f("gehe ich", "gehen wir")} vom früheren Ende am ${formatiereDatum(e.ende)} aus.`
+    : `Das${mietverhaeltnis.slice(3)} ${vorbei ? `hat am ${formatiereDatum(e.ende)} geendet` : `endet am ${formatiereDatum(e.ende)}`}.`;
+  const absaetze = [`${f("ich habe", "wir haben")} Ihre Kündigung${vom} am ${formatiereDatum(e.zugangAm)} erhalten. ${endeSatz}`];
   if (!zurueck) {
     absaetze.push(
       `Für die Übergabe ${genitiv} ${f("möchte ich", "möchten wir")} gern rechtzeitig einen Termin mit Ihnen abstimmen. Bitte nennen Sie ${f("mir", "uns")} ein bis zwei Tage${vorbei ? "" : ` bis zum ${formatiereDatum(e.ende)}`}, die Ihnen passen.`,

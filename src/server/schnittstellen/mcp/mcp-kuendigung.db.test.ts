@@ -77,6 +77,13 @@ describe.skipIf(!hatTestDatenbank)("MCP und REST – Paket „kuendigung“ (Dat
     expect((await patch({ notiz: "Original im Ordner" })).status).toBe(200);
     expect((await ruf("get_kuendigung", { id }, lese)).structuredContent?.daten).toMatchObject({ status: "BESTAETIGT", notiz: "Original im Ordner", mietende: "2026-09-30" });
 
+    // zweite Kündigung der anderen Seite: erfassen wie die erste, das Mietende bleibt
+    const zweite = await ruf("create_kuendigung", { mietverhaeltnisId: mv.id, von: "VERMIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: "2026-08-03" });
+    expect(zweite.structuredContent?.daten).toMatchObject({ status: "ERFASST", mietende: "2027-04-30", bestimmtMietende: false });
+    expect((await ruf("create_kuendigung", eingabe)).isError).toBe(true);
+    const beide = (await (await liste.GET(anfrage(`kuendigungen?mietverhaeltnis=${mv.id}`, leseKey), ctx({ art: "kuendigungen" }))).json()) as { daten: { eintraege: { von: string; bestimmtMietende: boolean }[] } };
+    expect(beide.daten.eintraege.map((k) => [k.von, k.bestimmtMietende]).sort()).toEqual([["MIETER", true], ["VERMIETER", false]]);
+
     const namen = (await client.listTools()).tools.map((t) => t.name);
     expect(namen.filter((x) => /kuendigung|aufhebung|auszug/.test(x) && x !== "lese_kontoauszug_ein").sort()).toEqual(["create_kuendigung", "get_kuendigung", "liste_kuendigungen", "pruefe_kuendigungsfrist", "update_kuendigung"]);
     expect((await lese.listTools()).tools.map((t) => t.name)).not.toContain("create_kuendigung");
