@@ -115,6 +115,8 @@ import * as kautionAbrechnung from "./kaution-abrechnung";
 import * as kautionErledigung from "./kaution-erledigung";
 import * as versandMietzeit from "./versand-mietzeit";
 import * as mahnwesen from "./mahnwesen";
+import * as mieterhoehungen from "./mieterhoehungen";
+import * as mietanpassung from "./mietanpassung";
 import * as zaehlerstandFoto from "./zaehlerstand-foto";
 import * as zugang from "./zugang";
 import * as kontoabgleich from "./kontoabgleich";
@@ -463,6 +465,20 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["markiereKautionErledigt", (a) => kautionErledigung.markiereKautionErledigt(a, f.mv2.id, { datum: "2024-02-01", grund: "bar" })],
     ["nimmKautionErledigtZurueck", (a) => kautionErledigung.nimmKautionErledigtZurueck(a, f.mv2.id)],
     ["abrechnungenZurMietzeit", (a) => versandMietzeit.abrechnungenZurMietzeit(a, f.mv2.id)],
+    // Paket „mieterhoehung“
+    ["holeMietanpassung", (a) => mietanpassung.holeMietanpassung(a, f.mv2.id)],
+    ["setzeMietanpassung", (a) => mietanpassung.setzeMietanpassung(a, f.mv2.id, 0, { art: "STAFFELMIETE" })],
+    ["legeStaffelnAn", (a) => mietanpassung.legeStaffelnAn(a, f.mv2.id, { staffeln: [{ gueltigAb: "2030-01-01", kaltmiete: "900" }] })],
+    ["listeMieterhoehungen", (a) => mieterhoehungen.listeMieterhoehungen(a, f.mv2.id)],
+    ["holeMieterhoehung", (a) => mieterhoehungen.holeMieterhoehung(a, f.mieterhoehung.id)],
+    ["pruefeMieterhoehung", (a) => mieterhoehungen.pruefeMieterhoehung(a, f.mv2.id, {})],
+    ["erstelleVerlangen", (a) => mieterhoehungen.erstelleVerlangen(a, f.mv2.id, { neueMiete: "900", begruendung: "MIETSPIEGEL" })],
+    ["erstelleIndexerklaerung", (a) => mieterhoehungen.erstelleIndexerklaerung(a, f.mv2.id, { indexMonat: "2026-11", indexWert: "108", indexBasisjahr: "2020" })],
+    ["vermerkeErhoehungVersand", (a) => mieterhoehungen.vermerkeErhoehungVersand(a, f.mieterhoehung.id, 1, { versendetAm: "2024-02-11", versandWeg: "POST" })],
+    ["uebernimmMieterhoehung", (a) => mieterhoehungen.uebernimmMieterhoehung(a, f.mieterhoehung.id, 1, { zustimmungAm: "2024-03-01", gueltigAb: "2024-05-01", kaltmiete: "900" })],
+    ["setzeErhoehungErgebnis", (a) => mieterhoehungen.setzeErhoehungErgebnis(a, f.mieterhoehung.id, 1, { ergebnis: "ZURUECKGEZOGEN", datum: "2024-03-01" })],
+    ["nimmErhoehungErgebnisZurueck", (a) => mieterhoehungen.nimmErhoehungErgebnisZurueck(a, f.mieterhoehung.id, 1)],
+    ["setzeDaempfung (nur ADMIN)", (a) => mietanpassung.setzeDaempfung(a, { daempfungAb: "2027-01-01" })],
     ["listeMahnschreiben", (a) => mahnwesen.listeMahnschreiben(a, f.mv2.id)],
     ["holeMahnschreiben", (a) => mahnwesen.holeMahnschreiben(a, f.mahnschreiben.id)],
     ["holeMahnStand", (a) => mahnwesen.holeMahnStand(a, f.mv2.id)],
@@ -619,6 +635,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeKautionen", (a) => kaution.listeKautionen(a, {})],
     ["mietkontenKurz (fremde Ids: leer)", (a) => mietkonto.mietkontenKurz(a, [b.fremd.mv2.id, b.eigen.mv1.id]).then((m) => [...m])],
     ["holeMietkontoEinstellungen", (a) => mietkonto.holeMietkontoEinstellungen(a)],
+    ["holeDaempfung", (a) => mietanpassung.holeDaempfung(a)],
     ["listeSelbstnutzungen (fremde Einheit: leer)", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.fremd.w3b.id })],
     ["listeMietverhaeltnisse", (a) => mietverhaeltnisse.listeMietverhaeltnisse(a)],
     ["listeKontakte (Hülle)", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: e.o3.id })],
@@ -849,6 +866,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind oder nichts Ortsbezogenes liefern. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "kaution.ts:ladeKautionsDaten": "Ladehilfe (ohne Akteur) der geprüften Kautions-Dienste",
+  "mietanpassung.ts:verlangeWebSchreiben": "reine Rechteprüfung der Dienste mietanpassung.ts und mieterhoehungen.ts",
   "kaution.ts:rechneKaution": "reine Umformung bereits geladener (geprüfter) Daten",
   "versand-mietzeit.ts:mietzeitBeimVersand": "Transaktionshilfe der geprüften Abrechnungs-Dienste (Status, Anlegen)",
   "versand-mietzeit.ts:verlangeMietzeitBestaetigung": "Transaktionshilfe von aendereMietverhaeltnis und beendeMietverhaeltnis (bereits geprüft)",

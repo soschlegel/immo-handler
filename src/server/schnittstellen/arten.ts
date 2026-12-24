@@ -25,6 +25,7 @@ import { erinnerungen } from "./erinnerungen";
 import { einrichtung } from "./einrichtung";
 import { kontoimporte, kontoumsaetze } from "./kontoabgleich";
 import { kautionen, kautionsbewegungen, mahnschreiben } from "./kaution";
+import { mieterhoehungen } from "./mieterhoehung";
 import { vertragsdokumente } from "./vertragsdokumente";
 
 export type Filter = Record<string, string | boolean | number>;
@@ -113,6 +114,7 @@ export const ARTEN: readonly Art[] = [
   kautionen,
   kautionsbewegungen,
   mahnschreiben,
+  mieterhoehungen,
   vertragsdokumente,
 ];
 

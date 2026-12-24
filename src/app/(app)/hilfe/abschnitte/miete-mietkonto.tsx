@@ -14,7 +14,8 @@ export const MieteMietkonto: HilfeAbschnitt = {
         <strong>Mietverlauf.</strong> Die Miete eines Mietverhältnisses besteht aus <strong>Stufen</strong>: Kaltmiete und
         Nebenkosten-Vorauszahlung gelten ab einem Datum bis zur nächsten Stufe, mit Grund (Vereinbarung, Mietspiegel,
         Indexmiete, Staffelmiete, Modernisierung, Sonstiges) und Notiz. Die erste Stufe beginnt mit dem Mietverhältnis.
-        Eine Mieterhöhung tragen Sie im Mietverhältnis unter <strong>Miete › Miete ändern ab …</strong> ein; die bisherige
+        Eine Mieterhöhung prüfen und erzeugen Sie unter <strong>Mietanpassung</strong> (Abschnitt „Mieterhöhung, Index- und
+        Staffelmiete“); eine schon vereinbarte neue Miete tragen Sie unter <strong>Miete › Miete ändern ab …</strong> ein; die bisherige
         Miete bleibt für die Zeit davor erhalten. Mit dem Stift korrigieren Sie Tippfehler einer Stufe; löschen lässt sich
         jede Stufe außer der ersten. Eine Stufe, die erst in der Zukunft beginnt, gilt ab ihrem Tag (die Beträge „heute“ in
         Übersicht und Listen wechseln dann von selbst). Ändern Sie im Formular „Mietverhältnis bearbeiten“ die Beträge,

@@ -30,6 +30,7 @@ import { MieterZugang } from "./mieter-zugang";
 import { MieteMietkonto } from "./miete-mietkonto";
 import { Kaution } from "./kaution";
 import { Mahnwesen } from "./mahnwesen";
+import { Mieterhoehung } from "./mieterhoehung";
 import { Mietvertrag } from "./mietvertrag";
 import { Nebenkostenabrechnung } from "./nebenkostenabrechnung";
 import { Personen } from "./personen";
@@ -64,6 +65,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   MieteMietkonto,
   Kaution,
   Mahnwesen,
+  Mieterhoehung,
   Nebenkostenabrechnung,
   MieterZugang,
   ZaehlerUebergabe,

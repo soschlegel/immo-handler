@@ -29,6 +29,7 @@ import { legeKautionsBeispieleAn } from "./kaution";
 import { legeNebenkostenBeispieleAn } from "./nebenkosten";
 import { legeKontoabgleichBeispieleAn } from "./kontoabgleich";
 import { legeSchreibenBeispieleAn } from "./schreiben";
+import { legeMieterhoehungBeispieleAn } from "./mieterhoehung";
 
 /** Seiten mit Beispielinhalt (Ids der angelegten Datensätze) und die Anmeldung der Beispiel-Mieterin. */
 export interface BeispielStand {
@@ -111,6 +112,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeErinnerungsBeispieleAn(a);
     await legeKontoabgleichBeispieleAn(a);
     await legeSchreibenBeispieleAn(a);
+    await legeMieterhoehungBeispieleAn(a);
     await ergaenzeBeispielEigentum(a);
     return leseStand(false);
   }
@@ -136,6 +138,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeErinnerungsBeispieleAn(a);
   await legeKontoabgleichBeispieleAn(a);
   await legeSchreibenBeispieleAn(a);
+  await legeMieterhoehungBeispieleAn(a);
   await ergaenzeBeispielEigentum(a);
   return leseStand(true);
 }

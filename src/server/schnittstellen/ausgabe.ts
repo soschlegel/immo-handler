@@ -122,6 +122,8 @@ interface WohnobjektRoh {
   hausverwaltung?: { id: string; name: string } | null;
   mietpreisbremse?: boolean;
   kappungsgrenze15?: boolean;
+  kappungsgrenzeQuelle?: string | null;
+  kappungsgrenzeBis?: Date | null;
 }
 
 /** Vergleichsmiete je m² (Paket „kauf2“) an Wohnobjekt und Einheit. */
@@ -132,6 +134,7 @@ interface VergleichsmieteRoh {
   vergleichsmieteQuelle?: string | null;
   vergleichsmieteStand?: Date | null;
   vergleichsmieteDokumentId?: string | null;
+  vergleichsmieteBegruendung?: string | null;
 }
 
 function vergleichsmieteAus(w: VergleichsmieteRoh) {
@@ -143,6 +146,7 @@ function vergleichsmieteAus(w: VergleichsmieteRoh) {
     vergleichsmieteQuelle: w.vergleichsmieteQuelle ?? null,
     vergleichsmieteStand: w.vergleichsmieteStand ? w.vergleichsmieteStand.toISOString().slice(0, 10) : null,
     vergleichsmieteDokumentId: w.vergleichsmieteDokumentId ?? null,
+    vergleichsmieteBegruendung: w.vergleichsmieteBegruendung ?? null,
   };
 }
 
@@ -165,7 +169,7 @@ export function wohnobjektAus(
     anzeigeUrl: w.anzeigeUrl,
     entfernungKm: w.entfernungZehntelKm ? w.entfernungZehntelKm / 10 : null,
     ...vergleichsmieteAus(w),
-    ...(w.mietpreisbremse !== undefined ? { mietpreisbremse: w.mietpreisbremse, kappungsgrenze15: w.kappungsgrenze15 ?? false } : {}),
+    ...(w.mietpreisbremse !== undefined ? { mietpreisbremse: w.mietpreisbremse, kappungsgrenze15: w.kappungsgrenze15 ?? false, kappungsgrenzeQuelle: w.kappungsgrenzeQuelle ?? null, kappungsgrenzeBis: tag(w.kappungsgrenzeBis ?? null) } : {}),
     ...(w.hausverwaltung !== undefined ? { hausverwaltung: w.hausverwaltung } : {}),
     ...(w.anzahlWohnungen !== undefined
       ? { anzahlWohnungen: w.anzahlWohnungen, anzahlVermietet: w.anzahlVermietet, anzahlSelbstGenutzt: w.anzahlSelbstGenutzt ?? 0 }
@@ -360,6 +364,13 @@ interface MietverhaeltnisRoh {
   kontakte?: KontaktRoh[];
   wohnung?: { id: string; art?: string; bezeichnung: string; wohnobjekt: { id: string; name: string } };
   mietstufen?: MietstufeRoh[];
+  /** Paket „mieterhoehung“; null = kein Eintrag, dann gilt die Vergleichsmiete */
+  mietanpassung?: { art: string; indexMonat: Date | null; indexWertZehntel: number | null; indexBasisjahr: number | null } | null;
+}
+
+function mietanpassungAus(a: NonNullable<MietverhaeltnisRoh["mietanpassung"]> | null) {
+  const index = a?.indexMonat && a.indexWertZehntel !== null ? { monat: a.indexMonat.toISOString().slice(0, 7), wert: a.indexWertZehntel / 10, basisjahr: a.indexBasisjahr } : null;
+  return { art: a?.art ?? "VERGLEICHSMIETE", index };
 }
 
 /**
@@ -387,6 +398,7 @@ export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute(),
     ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon, anrede: x.anrede ?? null, anredeNachname: x.anredeNachname ?? null, anredeFrei: x.anredeFrei ?? null })) } : {}),
     ...(m.kontakte ? { kontakte: m.kontakte.map((k) => kontaktAus(k)) } : {}),
     ...(m.mietstufen ? { mietstufen: m.mietstufen.map(mietstufeAus) } : {}),
+    ...(m.mietanpassung !== undefined ? { mietanpassung: mietanpassungAus(m.mietanpassung) } : {}),
     ...(konto !== undefined ? { konto: kontoKurzAus(konto) } : {}),
     // Nur Id und Name des Wohnobjekts (die Seite lädt die Anschrift für Schreiben mit).
     ...(m.wohnung ? { wohnung: { id: m.wohnung.id, ...(m.wohnung.art ? { art: m.wohnung.art } : {}), bezeichnung: m.wohnung.bezeichnung, wohnobjekt: { id: m.wohnung.wohnobjekt.id, name: m.wohnung.wohnobjekt.name } } } : {}),

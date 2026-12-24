@@ -53,6 +53,7 @@ export const SEITENBREITEN: Record<string, Seitenbreite> = {
   "/mietverhaeltnisse/[id]": "breit",
   "/mietverhaeltnisse/[id]/bearbeiten": "standard",
   "/mietverhaeltnisse/[id]/kaution-abrechnen": "standard",
+  "/mietverhaeltnisse/[id]/mieterhoehung": "standard",
   "/mietverhaeltnisse/neu": "standard",
   "/mietvertraege/[id]": "standard",
   "/postfach": "breit",

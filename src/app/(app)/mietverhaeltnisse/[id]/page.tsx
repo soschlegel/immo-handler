@@ -36,6 +36,9 @@ import { stufeAm } from "@/lib/mietkonto/stufen";
 import { holeMietkonto } from "@/server/dienste/mietkonto";
 import { KautionBereich } from "@/components/kaution/kaution-bereich";
 import { MahnBereich } from "@/components/kaution/mahn-bereich";
+import { MietanpassungBereich } from "@/components/mieterhoehung/mietanpassung-bereich";
+import { holeMietanpassung } from "@/server/dienste/mietanpassung";
+import { listeMieterhoehungen } from "@/server/dienste/mieterhoehungen";
 import { holeKaution } from "@/server/dienste/kaution";
 import { holeMahnStand } from "@/server/dienste/mahnwesen";
 import { istAktuell } from "@/lib/zeitraum";
@@ -128,6 +131,8 @@ export default async function MietverhaeltnisSeite({
       exemplar: <Vertragsdokumente vertrag={v} mietverhaeltnisId={mv.id} schreiben={vertragSchreiben} waehlbar={waehlbar} heute={heuteText} vorschlagId={vorschlag} kompakt />,
     };
   });
+  // Paket „mieterhoehung“: Art der Mietanpassung, Verlangen und Indexerklärungen
+  const [mietanpassung, mieterhoehungen] = await Promise.all([holeMietanpassung(akteur, mv.id), listeMieterhoehungen(akteur, mv.id)]);
   const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
   // Paket „nebenkosten“: geführter Weg (Kosten aus Grundlage, Buchungen oder Hauskosten, Verteilung, Schreiben).
   // Paket „navigation“: ein Knopf – „erstellen“ bzw. „weiter“, wenn für das vorgeschlagene Jahr ein Entwurf besteht
@@ -355,6 +360,7 @@ export default async function MietverhaeltnisSeite({
             mensch={akteur.art === "sitzung"}
           />
           <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={schreiben} mensch={mensch} anschriftHinweis={anschriftHinweis} />
+          {mietkonto.konto && <MietanpassungBereich stand={mietanpassung} schreiben={mieterhoehungen} heute={heute} bearbeiten={schreiben && mensch} />}
           <div className="spalten-liste">
           <section aria-labelledby="abrechnungen-titel" className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

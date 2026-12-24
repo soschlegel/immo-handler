@@ -10,6 +10,11 @@ import { darfVerwalten } from "@/server/access/regeln";
 import { listeVermieterangaben, vermieterZustand } from "@/server/dienste/vermieterangaben";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { SCHONFRIST_FELDER } from "@/components/mietkonto/felder";
+import { DAEMPFUNG_FELDER } from "@/components/mieterhoehung/felder";
+import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
+import { HINWEIS_DAEMPFUNG } from "@/lib/mieterhoehung/indexmiete";
+import { holeDaempfung } from "@/server/dienste/mietanpassung";
+import { setzeDaempfungAktion } from "../mietverhaeltnisse/mieterhoehung-aktionen";
 import { holeMietkontoEinstellungen } from "@/server/dienste/mietkonto";
 import { setzeSchonfristAktion } from "../mietverhaeltnisse/mietkonto-aktionen";
 
@@ -20,10 +25,11 @@ export default async function EinstellungenAllgemeinSeite() {
   const akteur = await akteurFuerSeite();
   // Verwaltung nur in der Web-Sitzung als ADMIN (Dienste prüfen das ebenfalls).
   const istAdmin = darfVerwalten(akteur);
-  const [vermieter, vermieterStand, mietkonto] = await Promise.all([
+  const [vermieter, vermieterStand, mietkonto, indexmiete] = await Promise.all([
     istAdmin ? listeVermieterangaben(akteur) : null,
     istAdmin ? null : vermieterZustand(akteur),
     holeMietkontoEinstellungen(akteur),
+    holeDaempfung(akteur),
   ]);
 
   return (
@@ -93,6 +99,28 @@ export default async function EinstellungenAllgemeinSeite() {
                 aktion={setzeSchonfristAktion}
                 felder={SCHONFRIST_FELDER}
                 werte={{ schonfristTage: String(mietkonto.schonfristTage) }}
+              />
+            )}
+          </KarteInhalt>
+        </Karte>
+      </Abschnitt>
+
+      {/* Paket „mieterhoehung“: beschlossene, noch nicht verkündete Begrenzung; ohne Datum abgeschaltet */}
+      <Abschnitt id="indexmiete" titel="Indexmiete" beschreibung={HINWEIS_DAEMPFUNG}>
+        <Karte>
+          <KarteInhalt className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span>
+              Dämpfung der Indexmiete gilt ab: <strong>{indexmiete.daempfungAb ? formatiereDatum(indexmiete.daempfungAb) : "gilt nicht (kein Datum)"}</strong>
+            </span>
+            {istAdmin && (
+              <FormularDialog
+                knopf="Datum ändern"
+                icon="stift"
+                titel="Dämpfung der Indexmiete"
+                beschreibung="Gilt für Schreiben, die ab diesem Tag zugehen, und nur an Objekten, die als Gebiet mit abgesenkter Kappungsgrenze (15 %) eingetragen sind."
+                aktion={setzeDaempfungAktion}
+                felder={DAEMPFUNG_FELDER}
+                werte={{ daempfungAb: datumZuEingabe(indexmiete.daempfungAb) }}
               />
             )}
           </KarteInhalt>

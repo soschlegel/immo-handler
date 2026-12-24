@@ -165,6 +165,8 @@ export async function bauePruefbestand(admin: Akteur) {
     kautionsbewegung: await db.kautionsbewegung.create({ data: { mietverhaeltnisId: fremd.mv2.id, datum: new Date("2024-01-01"), art: "EINZAHLUNG", betragCent: 100, text: MARKE } }),
     mahnschreiben: await db.mahnschreiben.create({ data: { mietverhaeltnisId: fremd.mv2.id, art: "ERINNERUNG", datum: new Date("2024-02-10"), fristBis: new Date("2024-02-20"), rueckstandCent: 100 } }),
   };
+  // Paket „mieterhoehung“: Verlangen am fremden Mietverhältnis
+  const erhoehung = { mieterhoehung: await db.mieterhoehung.create({ data: { mietverhaeltnisId: fremd.mv2.id, art: "VERGLEICHSMIETE", datum: new Date("2024-02-10"), zugangAngenommen: new Date("2024-02-13"), wirksamAb: new Date("2024-05-01"), fristBis: new Date("2024-04-30"), bisherCent: 100, neuCent: 110, grundlage: { notiz: MARKE } } }) };
   // Paket „vertrag“: unterschriebenes Exemplar (extern erstellter Vertrag) am fremden Mietverhältnis
   const vertrag = {
     vertragsdokument: await db.vertragsunterschrift.create({
@@ -198,12 +200,13 @@ export async function bauePruefbestand(admin: Akteur) {
     vmVorschlag.id,
     ...Object.values(kauf3).map((x) => x.id),
     ...Object.values(kaution).map((x) => x.id),
+    erhoehung.mieterhoehung.id,
     ...Object.values(vertrag).map((x) => x.id),
     ...Object.values(fremd).map((x) => (x as { id: string }).id),
   ]);
   return {
     eigen: { E, hvEigen, o1, w1, mv1, dok1, bu1, o3, w3a, hvMisch },
-    fremd: { ...fremd, ...kaution, ...vertrag, zs, foto, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
+    fremd: { ...fremd, ...kaution, ...erhoehung, ...vertrag, zs, foto, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
     fremdeIds,
     erna: ernaAkteur(u.id),
     ernaId: u.id,
@@ -223,7 +226,7 @@ export function fremdesIn(antwort: unknown, fremdeIds: Set<string>): string[] {
 /** Fingerabdruck des Bestands (Zeilen und Versionen), um „keine Änderung“ zu prüfen. */
 export async function fingerabdruck(): Promise<string> {
   const zeilen = await db.$queryRawUnsafe<{ t: string; n: bigint; v: bigint | null }[]>(
-    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario", "Auslesevorschlag", "BauteilZustand", "Besichtigung", "Unterlage", "UnterlagenHinweis", "RichtwertAnpassung", "Mietstufe", "MietkontoAnpassung", "Vertragsunterschrift"]
+    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario", "Auslesevorschlag", "BauteilZustand", "Besichtigung", "Unterlage", "UnterlagenHinweis", "RichtwertAnpassung", "Mietstufe", "MietkontoAnpassung", "Vertragsunterschrift", "Mietanpassung", "Mieterhoehung"]
       .map((t) => `SELECT '${t}' AS t, count(*) AS n, sum(version) AS v FROM "${t}"`)
       .join(" UNION ALL "),
   );

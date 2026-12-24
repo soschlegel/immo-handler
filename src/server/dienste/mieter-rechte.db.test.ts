@@ -111,6 +111,8 @@ import * as kautionAbrechnung from "./kaution-abrechnung";
 import * as kautionErledigung from "./kaution-erledigung";
 import * as versandMietzeit from "./versand-mietzeit";
 import * as mahnwesen from "./mahnwesen";
+import * as mieterhoehungen from "./mieterhoehungen";
+import * as mietanpassung from "./mietanpassung";
 import * as zaehlerstandFoto from "./zaehlerstand-foto";
 import * as zugang from "./zugang";
 import * as kontoabgleich from "./kontoabgleich";
@@ -205,6 +207,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const kDatei = new TextEncoder().encode("Datum;Betrag\n01.01.2026;1,00\n");
     // Paket „kaution“: Bewegung und Schreiben direkt anlegen (geprüft wird nur, dass Mieter abgelehnt werden)
     const kb = await db.kautionsbewegung.create({ data: { mietverhaeltnisId: b.mvA.id, datum: new Date("2024-01-01"), art: "EINZAHLUNG", betragCent: 100 } });
+    const me = await db.mieterhoehung.create({ data: { mietverhaeltnisId: b.mvA.id, art: "VERGLEICHSMIETE", datum: new Date("2024-02-10"), zugangAngenommen: new Date("2024-02-13"), wirksamAb: new Date("2024-05-01"), fristBis: new Date("2024-04-30"), bisherCent: 100, neuCent: 110, grundlage: {} } });
     const ms = await db.mahnschreiben.create({ data: { mietverhaeltnisId: b.mvA.id, art: "ERINNERUNG", datum: new Date("2024-02-10"), fristBis: new Date("2024-02-20"), rueckstandCent: 100 } });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const eigene = { art: "mietverhaeltnis" as const, id: b.mvA.id };
@@ -627,6 +630,21 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["vorauszahlungsHinweise", (a) => versandMietzeit.vorauszahlungsHinweise(a, ["x"])],
       ["vorauszahlungsHinweiseMitBezug", (a) => versandMietzeit.vorauszahlungsHinweiseMitBezug(a, ["x"])],
       ["vorauszahlungsHinweiseZumImport", (a) => versandMietzeit.vorauszahlungsHinweiseZumImport(a, ["x"])],
+      // Paket „mieterhoehung“
+      ["holeMietanpassung", (a) => mietanpassung.holeMietanpassung(a, b.mvA.id)],
+      ["setzeMietanpassung", (a) => mietanpassung.setzeMietanpassung(a, b.mvA.id, 0, { art: "STAFFELMIETE" })],
+      ["legeStaffelnAn", (a) => mietanpassung.legeStaffelnAn(a, b.mvA.id, { staffeln: [{ gueltigAb: "2030-01-01", kaltmiete: "900" }] })],
+      ["listeMieterhoehungen", (a) => mieterhoehungen.listeMieterhoehungen(a, b.mvA.id)],
+      ["holeMieterhoehung", (a) => mieterhoehungen.holeMieterhoehung(a, me.id)],
+      ["pruefeMieterhoehung", (a) => mieterhoehungen.pruefeMieterhoehung(a, b.mvA.id, {})],
+      ["erstelleVerlangen", (a) => mieterhoehungen.erstelleVerlangen(a, b.mvA.id, { neueMiete: "900", begruendung: "MIETSPIEGEL" })],
+      ["erstelleIndexerklaerung", (a) => mieterhoehungen.erstelleIndexerklaerung(a, b.mvA.id, { indexMonat: "2026-11", indexWert: "108", indexBasisjahr: "2020" })],
+      ["vermerkeErhoehungVersand", (a) => mieterhoehungen.vermerkeErhoehungVersand(a, me.id, 1, { versendetAm: "2024-02-11", versandWeg: "POST" })],
+      ["uebernimmMieterhoehung", (a) => mieterhoehungen.uebernimmMieterhoehung(a, me.id, 1, { zustimmungAm: "2024-03-01", gueltigAb: "2024-05-01", kaltmiete: "900" })],
+      ["setzeErhoehungErgebnis", (a) => mieterhoehungen.setzeErhoehungErgebnis(a, me.id, 1, { ergebnis: "ZURUECKGEZOGEN", datum: "2024-03-01" })],
+      ["nimmErhoehungErgebnisZurueck", (a) => mieterhoehungen.nimmErhoehungErgebnisZurueck(a, me.id, 1)],
+      ["holeDaempfung", (a) => mietanpassung.holeDaempfung(a)],
+      ["setzeDaempfung", (a) => mietanpassung.setzeDaempfung(a, { daempfungAb: "2027-01-01" })],
       ["listeMahnschreiben", (a) => mahnwesen.listeMahnschreiben(a, b.mvA.id)],
       ["holeMahnschreiben", (a) => mahnwesen.holeMahnschreiben(a, ms.id)],
       ["holeMahnStand", (a) => mahnwesen.holeMahnStand(a, b.mvA.id)],
@@ -741,6 +759,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "dokument-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "finanz-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "steuer-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "mieterhoehung-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "zaehler-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "uebergabe-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "expose-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
@@ -767,6 +786,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "kaution.ts:ladeKautionsDaten": "Ladehilfe (ohne Akteur) der geprüften Kautions-Dienste",
+  "mietanpassung.ts:verlangeWebSchreiben": "reine Rechteprüfung der Dienste mietanpassung.ts und mieterhoehungen.ts",
   "kaution.ts:rechneKaution": "reine Umformung bereits geladener (geprüfter) Daten",
   "versand-mietzeit.ts:mietzeitBeimVersand": "Transaktionshilfe der geprüften Abrechnungs-Dienste (Status, Anlegen)",
   "versand-mietzeit.ts:verlangeMietzeitBestaetigung": "Transaktionshilfe von aendereMietverhaeltnis und beendeMietverhaeltnis (bereits geprüft)",

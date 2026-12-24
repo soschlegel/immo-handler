@@ -104,6 +104,10 @@ const LESEN = [
   "get_kautionsbewegung",
   "liste_mahnschreiben",
   "get_mahnschreiben",
+  // Paket „mieterhoehung“
+  "liste_mieterhoehungen",
+  "get_mieterhoehung",
+  "pruefe_mieterhoehung",
   // Paket „vertrag“
   "liste_vertragsdokumente",
   "get_vertragsdokument",

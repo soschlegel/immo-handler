@@ -151,6 +151,12 @@ describe("Art des KI-Endpunkts", () => {
     expect(kiArtVon({ art: "OPENAI_KOMPATIBEL", basisUrl: "kaputt" })).toBe("fremd");
   });
 
+  it("Paket „mieterhoehung“: Mietanpassung, Verlangen und Zustimmung stehen in beiden Teilen", () => {
+    const t = ds({ betreiber });
+    expect(t).toContain("vereinbarte Art der Mietanpassung");
+    expect(t).toContain("ob und wann Sie zugestimmt haben");
+  });
+
   it("Fassung mit Datum", () => {
     expect(RECHTLICHES_FASSUNG).toMatch(/^\d{2}\.\d{2}\.\d{4}, Fassung \d+$/);
   });
@@ -164,6 +170,6 @@ describe("Paket „nachzug2“: Oberbegriff „Einheit“ statt „Wohnung“", 
     expect(t).toContain("zum Zustand der gemieteten Einheit bei Übergabe");
     expect(t).toContain("wenn Ihre Mietsache zu ihren Objekten gehört");
     expect(t.replace("(Wohnungen, Häuser, Stellplätze)", "")).not.toMatch(/Wohnung(en)?\b/);
-    expect(RECHTLICHES_FASSUNG).toBe("24.12.2026, Fassung 19");
+    expect(RECHTLICHES_FASSUNG).toBe("24.12.2026, Fassung 20");
   });
 });

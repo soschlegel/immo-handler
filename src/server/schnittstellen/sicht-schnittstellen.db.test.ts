@@ -65,6 +65,7 @@ function anlegenFremd(b: Pruefbestand): Record<string, unknown> {
     kautionen: null, // nur lesen
     kautionsbewegungen: { mietverhaeltnisId: f.mv2.id, datum: "2024-02-01", art: "EINZAHLUNG", betragCent: 100 },
     mahnschreiben: null, // nur lesen
+    mieterhoehungen: null, // nur lesen
     // Paket „vertrag“
     vertragsdokumente: { mietverhaeltnisId: f.mv2.id, dokumentId: "fremd", unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true, mieterUnterschrieben: true },
   };
@@ -277,6 +278,12 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
         else if (!/nicht\.|gibt es nicht|Nicht gefunden|nur lesbar|eigenen Objekten|eingeschränkt/.test(r.content.map((c) => c.text).join(" "))) {
           fehler.push(`${t.name}: abgelehnt, aber nicht am Bereich: ${r.content.map((c) => c.text).join(" ").slice(0, 200)}`);
         }
+        continue;
+      }
+      // Paket „mieterhoehung“: rechnet nur, auch dafür muss das Mietverhältnis im Bereich liegen
+      if (t.name === "pruefe_mieterhoehung") {
+        const r = (await client.callTool({ name: t.name, arguments: { mietverhaeltnisId: f.mv2.id } })) as Inhalt;
+        if (!r.isError || fremdesIn(r.content, b.fremdeIds).length > 0) fehler.push(`${t.name}: ${JSON.stringify(r.content)}`);
         continue;
       }
       fehler.push(`${t.name}: Werkzeug im Test nicht berücksichtigt`);

@@ -49,6 +49,7 @@ export async function listeMietverhaeltnisse(
       wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },
       mietstufen: { orderBy: { gueltigAb: "asc" } },
+      mietanpassung: true,
     },
   });
 }
@@ -64,6 +65,7 @@ export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
       mieter: { orderBy: { erstelltAm: "asc" } },
       kontakte: true,
       mietstufen: { orderBy: { gueltigAb: "asc" } },
+      mietanpassung: true,
     },
   });
   if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
@@ -281,6 +283,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
             mietvertragsentwuerfe: true,
             kautionsbewegungen: true,
             mahnschreiben: true,
+            mieterhoehungen: true,
             vertragsunterschriften: true,
           },
         },
@@ -301,6 +304,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       [mv._count.mietvertragsentwuerfe, "Mietvertragsentwurf", "Mietvertragsentwürfe"],
       [mv._count.kautionsbewegungen, "Kautionsbewegung", "Kautionsbewegungen"],
       [mv._count.mahnschreiben, "Zahlungserinnerung bzw. Mahnung", "Zahlungserinnerungen bzw. Mahnungen"],
+      [mv._count.mieterhoehungen, "Mieterhöhungsverlangen bzw. Indexerklärung", "Mieterhöhungsverlangen bzw. Indexerklärungen"],
       [mv._count.vertragsunterschriften, "unterschriebenes Dokument zum Mietvertrag", "unterschriebene Dokumente zum Mietvertrag"],
     ]);
     await tx.mietverhaeltnis.delete({ where: { id } });

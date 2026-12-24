@@ -110,6 +110,9 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
             vergleichsmieteDokumentId: objekt.vergleichsmieteDokumentId,
             mietpreisbremse: objekt.mietpreisbremse,
             kappungsgrenze15: objekt.kappungsgrenze15,
+            kappungsgrenzeQuelle: objekt.kappungsgrenzeQuelle,
+            kappungsgrenzeBis: objekt.kappungsgrenzeBis,
+            vergleichsmieteBegruendung: objekt.vergleichsmieteBegruendung,
           }}
           mietspiegel={(mietspiegel?.eintraege ?? []).map((d) => ({ id: d.id, titel: d.titel }))}
           schreiben={schreiben}

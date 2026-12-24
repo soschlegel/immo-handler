@@ -21,6 +21,9 @@ Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStuf
 | Abrechnung bearbeiten | `abrechnungen/abrechnung-formular.tsx` | Abrechnung | 14 + 4 CO2 + 6 je Posten | `/abrechnungen/[id]/bearbeiten` | umgestellt |
 | KI-Vorschlag übernehmen | `abrechnungen/ki-uebernehmen-formular.tsx` | Abrechnung | Vorschau als Tabelle + 2 Haken | `/abrechnungen/[id]/vorschlag/[dokumentId]` | umgestellt |
 | Kaution abrechnen (zwei Schritte) | `kaution/abrechnung-formular.tsx` | Mietverhältnis | 6 + 5 je Einbehalt | `/mietverhaeltnisse/[id]/kaution-abrechnen` | umgestellt |
+| Mieterhöhung prüfen und Verlangen erzeugen (Paket „mieterhoehung“) | `mieterhoehung/verlangen-formular.tsx` | Mietverhältnis (Vergleichsmiete) | 7 + 3 je Vergleichswohnung + Rechenweg | `/mietverhaeltnisse/[id]/mieterhoehung` | neu |
+| Indexanpassung prüfen und Erklärung erzeugen (Paket „mieterhoehung“) | `mieterhoehung/index-formular.tsx` | Mietverhältnis (Indexmiete) | 6 + Bestätigung + Rechenweg | `/mietverhaeltnisse/[id]/mieterhoehung` | neu |
+| Staffeln erfassen (Paket „mieterhoehung“) | `mieterhoehung/staffel-formular.tsx` | Mietverhältnis (Staffelmiete) | 2 je Staffel (bis 10) | `/mietverhaeltnisse/[id]/mieterhoehung` | neu |
 | Exposé: Beschreibung und Ausstattung | `expose/angaben-formular.tsx` | Einheit (Exposé) | 6 + Merkmale | `/wohnungen/[id]/expose` | umgestellt |
 | Exposé: Angebot und Kontakt | `expose/angaben-formular.tsx` | Einheit (Exposé) | 8 | `/wohnungen/[id]/expose?teil=angebot` | umgestellt |
 | Kaufkandidat anlegen | `app/kaufkandidaten/neu/page.tsx` | Kaufkandidaten | 14 | `/kaufkandidaten/neu` | umgestellt |
@@ -49,7 +52,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Zähler anlegen, bearbeiten | `zaehler/zaehler-am-ort.tsx` | Einheit, Objekt | 7 | `zaehler-neu`, `zaehler:<id>` | umgestellt |
 | Zählerstand erfassen, bearbeiten | `zaehler/zaehler-am-ort.tsx` | Einheit, Objekt | 6 (`mindestens`) | `zaehlerstand-neu.<Zähler>`, `zaehlerstand:<id>` | umgestellt |
 | Energieausweis eintragen, bearbeiten | `expose/energieausweis-am-objekt.tsx`, `expose/expose-reiter.tsx` | Objekt, Einheit (Exposé) | 8 | `energieausweis-neu`, `energieausweis:<id>` | umgestellt |
-| Vergleichsmiete am Objekt, an der Einheit | `kaufrechner/vergleichsmiete-karten.tsx` | Objekt, Einheit | 8 | `vergleichsmiete`, `vergleichsmiete:<Einheit>` | umgestellt |
+| Vergleichsmiete am Objekt, an der Einheit | `kaufrechner/vergleichsmiete-karten.tsx` | Objekt, Einheit | 11 | `vergleichsmiete`, `vergleichsmiete:<Einheit>` | umgestellt |
 | In den Bestand übernehmen | `kaufrechner/kandidat-leiste.tsx` | Kaufkandidat | 3 + Darlehen (`mindestens`) | `bestand:<Objekt>` | umgestellt |
 | Eigentümer anlegen, bearbeiten | `app/eigentuemer/page.tsx`, `app/eigentuemer/[id]/page.tsx` | dort | 12 | `eigentuemer-neu`, `eigentuemer:<id>` | umgestellt |
 | Eigentümer und Anteile | `eigentuemer/anteile-dialog.tsx` | `eigentuemer/eigentum-karte.tsx` (Objekt, Einheit) | 2 je Zeile | `anteile:<Ort>` | umgestellt |
@@ -91,6 +94,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Mietverhältnis beenden mit Rückfrage zu versendeten Abrechnungen (Paket „kaution2“; Rückfrage auch auf der Seite „Mietverhältnis bearbeiten“) | `formular/beenden-dialog.tsx`, `formular/mietzeit-frage.tsx` | 1 + Haken |
 | Angaben zur Kaution, Bewegung ändern, Rückzahlung | `kaution/kaution-bereich.tsx` | 3–4 |
 | Zahlungserinnerung bzw. Mahnung erstellen, Versand vermerken | `kaution/mahn-bereich.tsx` | 2–4 |
+| Art der Mietanpassung, Versand und Zugang, Zustimmung bzw. Übernahme, abgelehnt, zurückgezogen, Ergebnis zurücknehmen (Paket „mieterhoehung“) | `mieterhoehung/mietanpassung-bereich.tsx` | 0–4 |
 | Selbstnutzung eintragen, bearbeiten | `app/wohnungen/[id]/reiter-nutzung.tsx` | 3 |
 | Abweichendes Konto für Mietzahlungen (Paket „schreiben2“) | `eigentuemer/bankverbindung-karte.tsx` (Objekt, Einheit) | 3 |
 | Kaufdaten der Einheit | `app/wohnungen/[id]/reiter-ueberblick.tsx` | 4 |
@@ -107,6 +111,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Buchen, verknüpfen, Restschuld, nicht buchen, alle buchen | `kontoabgleich/pruefliste.tsx` | 0–3 |
 | Zuordnung hinterlegen, Regel anlegen | `app/kontoabgleich/page.tsx` | 2–5 |
 | Umsatz zurücknehmen | `kontoabgleich/zuruecknehmen-dialog.tsx` mit `app/kontoabgleich/import/[id]/page.tsx` | 0 |
+| Dämpfung der Indexmiete gilt ab (Paket „mieterhoehung“) | `app/einstellungen/page.tsx` | 1 |
 | Regel für Absender, E-Mail zuordnen | `app/postfach/regeln/page.tsx`, `app/postfach/[id]/page.tsx` | 1–3 |
 | Duplikate löschen | `emails/bereinigung-auswahl.tsx` | 0 |
 | Protokoll aufnehmen, abschließen, PDF erzeugen | `uebergabe/uebergaben-am-mietverhaeltnis.tsx`, `uebergabe/aufnahme.tsx`, `app/uebergaben/[id]/page.tsx` | 0–1 |
