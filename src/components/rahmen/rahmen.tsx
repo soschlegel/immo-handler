@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Glocke } from "@/components/erinnerungen/glocke";
+import { DetailfeldProvider, useDetailfeldZustand } from "@/components/formular/detailfeld";
+import { UngespeichertProvider } from "@/components/formular/ungespeichert";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { cn } from "@/lib/cn";
 import { aktiverPunkt, reiterHref, sichtbareNavigation, SUCHE, type NavPunkt } from "./navigation";
@@ -176,15 +178,16 @@ function Leiste({
   );
 }
 
-/** Rahmen der geschützten Seiten: Seitenleiste (Desktop) bzw. ausklappbares Menü (Handy). */
-export function Rahmen({
-  nutzer,
-  abmelden,
-  version,
-  eingang = null,
-  ungelesen = 0,
-  children,
-}: {
+/** Rahmen der geschützten Seiten; darum der Schutz vor Verlust ungespeicherter Eingaben (Paket „detailfeld“). */
+export function Rahmen(props: RahmenProps) {
+  return (
+    <UngespeichertProvider>
+      <RahmenInhalt {...props} />
+    </UngespeichertProvider>
+  );
+}
+
+interface RahmenProps {
   nutzer: NutzerAnzeige;
   abmelden: () => Promise<void>;
   version: string;
@@ -193,8 +196,22 @@ export function Rahmen({
   /** Ungelesene Hinweise (Paket „erinnerungen“): Zähler an der Glocke. */
   ungelesen?: number;
   children: ReactNode;
-}) {
+}
+
+/** Seitenleiste (Desktop) bzw. ausklappbares Menü (Handy), Inhalt und rechts daneben das Detailfeld. */
+function RahmenInhalt({
+  nutzer,
+  abmelden,
+  version,
+  eingang = null,
+  ungelesen = 0,
+  children,
+}: RahmenProps) {
   const pfad = usePathname();
+  const flaeche = useRef<HTMLElement>(null);
+  const { kontext, setPlatz, sichtbar } = useDetailfeldZustand(flaeche);
+  // Deckt das Detailfeld alles ab (Handy), ist die Seite dahinter für Tastatur und Vorleseprogramme gesperrt.
+  const verdeckt = sichtbar === "voll";
   const [menueOffen, setMenueOffen] = useState(false);
   const oeffnenKnopf = useRef<HTMLButtonElement>(null);
   const schliessenKnopf = useRef<HTMLButtonElement>(null);
@@ -224,14 +241,14 @@ export function Rahmen({
       </a>
 
       {/* Desktop: Spalte über die ganze Seitenhöhe, die Leiste selbst bleibt beim Scrollen stehen. */}
-      <aside className="hidden border-r border-rand bg-flaeche lg:block">
+      <aside className="hidden border-r border-rand bg-flaeche lg:block" inert={verdeckt}>
         <div className="sticky top-0 h-screen">
           <Leiste nutzer={nutzer} abmelden={abmelden} version={version} eingang={eingang} ungelesen={ungelesen} />
         </div>
       </aside>
 
       {/* Handy: Kopfzeile */}
-      <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-rand bg-flaeche/90 px-3 backdrop-blur lg:hidden">
+      <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-rand bg-flaeche/90 px-3 backdrop-blur lg:hidden" inert={verdeckt}>
         <button
           ref={oeffnenKnopf}
           type="button"
@@ -282,11 +299,14 @@ export function Rahmen({
         </div>
       </div>
 
-      <main id="inhalt" className="min-w-0">
-        <div className={SEITEN_KLASSE[seitenbreite(pfad)]} data-seitenbreite={seitenbreite(pfad)}>
-          <Reiterleiste eingang={eingang} />
-          {children}
-        </div>
+      <main id="inhalt" ref={flaeche} className={cn("min-w-0", sichtbar === "neben" && "geteilt")}>
+        <DetailfeldProvider kontext={kontext}>
+          <div className={SEITEN_KLASSE[seitenbreite(pfad)]} data-seitenbreite={seitenbreite(pfad)} inert={verdeckt}>
+            <Reiterleiste eingang={eingang} />
+            {children}
+          </div>
+        </DetailfeldProvider>
+        <div ref={setPlatz} className={cn("detailplatz", sichtbar && `detailplatz-${sichtbar}`)} />
       </main>
     </div>
   );

@@ -5,6 +5,7 @@ import { ArrowLeftRight, LifeBuoy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { EinlesenFormular } from "@/components/kontoabgleich/einlesen-formular";
 import { aufteilungFelder, hinterlegenFelder, REGEL_FELDER } from "@/components/kontoabgleich/felder";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
@@ -173,6 +174,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
                     </div>
                     {schreiben && z.art === "AUFGETEILT" && (
                       <FormularDialog
+                        adresse={formularName("aufteilung", z.id)} mindestens="mittel"
                         knopf="Bearbeiten"
                         knopfVariante="geist"
                         titel="Aufteilung bearbeiten"

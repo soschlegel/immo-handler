@@ -3,6 +3,8 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { reiterKlassen, zielReiter } from "./reiter-stil";
+import { useWaechter } from "@/components/formular/ungespeichert";
+import { FORMULAR_PARAM } from "@/lib/formular/adresse";
 import { useLeistenRand } from "./leisten-rand";
 
 export interface Reiter {
@@ -30,6 +32,7 @@ export function Reiter({
   className?: string;
 }) {
   const suche = useSearchParams();
+  const waechter = useWaechter();
   const pfad = usePathname();
   const ausAdresse = suche.get(param);
   // Gewählter Reiter, gültig solange die Adresse (aus Sicht des Routers) dieselbe ist: Führt ein Link auf einen
@@ -42,11 +45,15 @@ export function Reiter({
   const leiste = useRef<HTMLDivElement>(null);
   const maske = useLeistenRand(leiste, aktiv, (el) => el.querySelector<HTMLElement>('[aria-selected="true"]'));
 
-  function waehle(id: string) {
+  // Ein offenes Detailfeld gehört zum bisherigen Reiter: beim Wechsel schließt es, bei geänderten Feldern nach Rückfrage.
+  const waehle = (id: string) => (id === aktiv ? undefined : waechter.frage(() => wechsle(id)));
+
+  function wechsle(id: string) {
     setGewaehlt({ fuer: ausAdresse, id });
     // Adresse ohne neuen Verlaufseintrag und ohne Server-Anfrage ersetzen (Lesezeichen, „Zurück“ aus Unterseiten).
     const p = new URLSearchParams(suche.toString());
     p.set(param, id);
+    p.delete(FORMULAR_PARAM);
     window.history.replaceState(null, "", `${pfad}?${p.toString()}${window.location.hash}`);
   }
 

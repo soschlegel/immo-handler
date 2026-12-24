@@ -12,6 +12,7 @@ import {
 import { aendereDokumentAktion } from "@/app/(app)/dokumente/aktionen";
 import { KATEGORIE_BEZEICHNUNG } from "@/components/dokumente/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Meldung } from "@/components/ui/meldung";
@@ -116,6 +117,7 @@ export function AnhaengenDialog({
   const extern = "mietverhaeltnisId" in ziel;
   return (
     <FormularDialog
+      adresse={weitere ? "vertragsanlage-neu" : "vertragsexemplar-neu"}
       knopf={knopf ?? (weitere ? "Nachtrag oder Anlage anhängen" : extern ? "Unterschriebenen Vertrag kennzeichnen" : "Unterschriebenes Exemplar anhängen")}
       knopfVariante={primaer ? "primaer" : "sekundaer"}
       icon="plus"
@@ -147,6 +149,7 @@ export function AnhaengenDialog({
 function AendernDialog({ e, namen, waehlbar }: { e: Vertragsdokument; namen: Namen; waehlbar: WaehlbaresDokument[] }) {
   return (
     <FormularDialog
+      adresse={formularName("vertragsdokument", e.id)}
       knopf="Ändern"
       icon="stift"
       titel={e.art === "VERTRAG" ? "Unterschriebenes Exemplar ändern" : "Nachtrag bzw. Anlage ändern"}

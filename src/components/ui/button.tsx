@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/cn";
 
 export type ButtonVariante = "primaer" | "sekundaer" | "geist" | "gefahr";
@@ -28,6 +28,7 @@ export function buttonKlassen(variante: ButtonVariante = "primaer", groesse: But
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: Ref<HTMLButtonElement>;
   variante?: ButtonVariante;
   groesse?: ButtonGroesse;
 }

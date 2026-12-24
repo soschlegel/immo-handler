@@ -33,6 +33,8 @@ export interface FeldDefinition {
   leer?: string;
   /** über die ganze Breite */
   breit?: boolean;
+  /** Überschrift des Abschnitts auf einer Formularseite; gilt bis zum nächsten Feld mit `abschnitt`. Popup und Detailfeld zeigen keine. */
+  abschnitt?: string;
   /**
    * Nur zeigen (und mitschicken), wenn das Feld `feld` einen der `werte` hat, z. B. Grundstücksfläche nur bei
    * der Art „Haus“. Verborgene Felder fehlen in den Formulardaten; beim Ändern bleibt der gespeicherte Wert.

@@ -2,6 +2,7 @@ import { Landmark } from "lucide-react";
 import Link from "next/link";
 import { aendereGrundsteuerAktion, loescheGrundsteuerAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Meldung } from "@/components/ui/meldung";
@@ -85,6 +86,7 @@ export function GrundsteuerListe({
                   <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
                     {schreiben && (
                       <FormularDialog
+                        adresse={formularName("grundsteuer", g.id)} mindestens="mittel"
                         knopf={`${name} bearbeiten`}
                         knopfVariante="geist"
                         icon="stift"

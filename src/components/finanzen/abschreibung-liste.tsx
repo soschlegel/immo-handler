@@ -4,6 +4,7 @@
 import { Building2 } from "lucide-react";
 import { aendereAbschreibungAktion, legeAbschreibungAnAktion, loescheAbschreibungAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
@@ -72,6 +73,7 @@ export function AbschreibungAnlegen({
       : "";
   return (
     <FormularDialog
+      adresse="abschreibung-neu"
       knopf={knopf}
       icon="plus"
       titel="Abschreibung anlegen"
@@ -146,6 +148,7 @@ export function AbschreibungListe({
                   <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
                     {schreiben && (
                       <FormularDialog
+                        adresse={formularName("abschreibung", a.id)}
                         knopf={`Abschreibung ${a.bezeichnung} bearbeiten`}
                         knopfVariante="geist"
                         icon="stift"

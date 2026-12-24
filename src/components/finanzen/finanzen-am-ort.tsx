@@ -96,6 +96,7 @@ export async function FinanzenAmOrt({
 
   const darlehenAnlegen = schreiben ? (
     <FormularDialog
+      adresse="darlehen-neu"
       knopf={istWohnung ? "Darlehen anlegen" : "Darlehen am Objekt"}
       icon="plus"
       titel="Darlehen anlegen"
@@ -169,6 +170,7 @@ export async function FinanzenAmOrt({
             </h3>
             {schreiben && (
               <FormularDialog
+                adresse="grundsteuer-neu" mindestens="mittel"
                 knopf="Grundsteuer anlegen"
                 icon="plus"
                 titel="Grundsteuer anlegen"

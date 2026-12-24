@@ -9,6 +9,7 @@ import { Auswahl } from "@/components/ui/auswahl";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Textbereich } from "@/components/ui/textbereich";
+import { formularName } from "@/lib/formular/adresse";
 import { PRIORITAET_OPTIONEN, STATUS_OPTIONEN, type AufgabenOptionen } from "./felder";
 
 interface Props {
@@ -29,7 +30,7 @@ function AufgabeFelder({ optionen, ortFest, start, fehler }: Props) {
   const feld = (name: string) => ({ id: `${basis}-${name}`, fehler: fehler[name] });
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="felder-raster">
       {start.emailId && <input type="hidden" name="emailId" value={start.emailId} />}
       {ortFest ? (
         <input type="hidden" name="ort" value={ortFest} />
@@ -90,7 +91,7 @@ function AufgabeFelder({ optionen, ortFest, start, fehler }: Props) {
   );
 }
 
-/** Knopf mit Dialog zum Anlegen oder Bearbeiten einer Aufgabe. */
+/** Knopf zum Anlegen oder Bearbeiten einer Aufgabe (Detailfeld). */
 export function AufgabeDialog({
   optionen,
   ortFest,
@@ -103,6 +104,8 @@ export function AufgabeDialog({
 }) {
   return (
     <FormularDialog
+      adresse={formularName("aufgabe", props.versteckt?.id)}
+      feldzahl={9}
       {...props}
       felder={[]}
       zusatz={(fehler) => <AufgabeFelder optionen={optionen} ortFest={ortFest} start={werte} fehler={fehler} />}

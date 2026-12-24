@@ -19,6 +19,7 @@ export default async function HausverwaltungenSeite() {
 
   const anlegen = darfSchreiben(akteur) ? (
     <FormularDialog
+      adresse="hausverwaltung-neu"
       knopf="Hausverwaltung anlegen"
       knopfVariante="primaer"
       icon="plus"

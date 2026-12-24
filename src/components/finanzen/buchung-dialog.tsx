@@ -17,6 +17,7 @@ import { useId, useState } from "react";
 import { verteilungsRueckfrage } from "@/lib/buchung-sperre";
 import { datumZuEingabe, heute } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
+import { formularName } from "@/lib/formular/adresse";
 import { STEUERERMAESSIGUNG_OPTIONEN } from "@/components/abrechnungen/felder";
 import { FormularDialog, type FormularDialogProps } from "@/components/formular/formular-dialog";
 import type { AuswahlOption } from "@/components/ui/auswahl";
@@ -106,7 +107,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
   const feld = (name: string) => ({ id: `${basis}-${name}`, fehler: fehler[name] });
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="felder-raster">
       {sperre && (
         <div className="sm:col-span-2" data-sperre-grund>
           <Meldung ton="hinweis">{sperre} Bis dahin sind die ausgegrauten Felder fest; Beschreibung und Beleg bleiben bearbeitbar.</Meldung>
@@ -284,7 +285,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
   );
 }
 
-/** Knopf mit Dialog zum Anlegen oder Bearbeiten einer Buchung. */
+/** Knopf zum Anlegen oder Bearbeiten einer Buchung (Detailfeld). */
 export function BuchungDialog({
   optionen,
   ortFest,
@@ -307,6 +308,9 @@ export function BuchungDialog({
 }) {
   return (
     <FormularDialog
+      adresse={formularName(belegFokus ? "beleg" : "buchung", props.versteckt?.id)}
+      // Ort, Art, Kategorie, Betrag, Datum, Beschreibung, Mietverhältnis, Beleg, steuerrelevant, Verteilung, § 35a, Lohnanteil
+      feldzahl={12}
       {...props}
       felder={[]}
       zusatz={(fehler) => (

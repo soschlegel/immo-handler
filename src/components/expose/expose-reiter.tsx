@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { aendereEnergieausweisAktion, legeEnergieausweisAnAktion, loescheEnergieausweisAktion } from "@/app/(app)/wohnungen/expose-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { formatiereDatum } from "@/lib/datum";
@@ -39,6 +40,7 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
     schreiben &&
     (ea.angaben ? (
       <FormularDialog
+        adresse={formularName("energieausweis", ea.angaben.id)}
         knopf="Bearbeiten"
         icon="stift"
         titel="Energieausweis bearbeiten"
@@ -50,6 +52,7 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
       />
     ) : (
       <FormularDialog
+        adresse="energieausweis-neu"
         knopf="Angaben eintragen"
         icon="plus"
         titel="Energieausweis eintragen"

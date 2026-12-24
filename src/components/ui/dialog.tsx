@@ -70,7 +70,8 @@ export function Dialog({ offen, onSchliessen, titel, beschreibung, children, akt
         if (e.target === e.currentTarget && nebenbeiSchliessen()) onSchliessen();
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-rand bg-flaeche p-0 text-text shadow-2xl",
+        // Nie höher als der Bildschirm: Der Inhalt scrollt im Dialog, die Knöpfe bleiben erreichbar.
+        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-rand bg-flaeche p-0 text-text shadow-2xl",
         "backdrop:bg-black/40 backdrop:backdrop-blur-[2px]",
         className,
       )}
@@ -101,7 +102,7 @@ export function Dialog({ offen, onSchliessen, titel, beschreibung, children, akt
           Ihre Eingaben sind noch nicht gespeichert. Zum Verwerfen „Abbrechen“ wählen.
         </p>
       )}
-      {children && <div className="px-5 py-4 text-sm">{children}</div>}
+      {children && <div className="@container px-5 py-4 text-sm">{children}</div>}
       {aktionen && (
         <div className="flex justify-end gap-2 border-t border-rand bg-flaeche-2/50 px-5 py-3">{aktionen}</div>
       )}

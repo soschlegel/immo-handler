@@ -7,6 +7,7 @@
 import { ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
@@ -259,6 +260,7 @@ function UmsatzKarte({ u, auswahl, schreiben, aufteilOrte }: { u: PruefUmsatz; a
           {v.art === "AUFTEILUNG" && <AufteilenDialog {...aufteilProps(u)} orte={aufteilOrte} knopf="Aufteilung prüfen und buchen" knopfVariante="primaer" />}
           {v.art !== "KAUTION_WEITERLEITUNG" && (
             <FormularDialog
+              adresse={formularName("umsatz", u.id)}
               knopf="Andere Zuordnung wählen"
               titel="Andere Zuordnung wählen"
               beschreibung={`${formatiereDatum(u.datum)} · ${euroText(u.betragCent)}`}

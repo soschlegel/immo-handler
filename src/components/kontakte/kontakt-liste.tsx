@@ -1,6 +1,7 @@
 import { Contact, Mail, MapPin, Phone, Smartphone } from "lucide-react";
 import { aendereKontaktAktion, legeKontaktAnAktion, loescheKontaktAktion } from "@/app/(app)/kontakte/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Karte, KarteKopf } from "@/components/ui/karte";
@@ -50,6 +51,7 @@ export function KontaktListe({
   const gruppen = gruppiereKontakte(kontakte);
   const anlegen = schreiben ? (
     <FormularDialog
+      adresse="kontakt-neu"
       knopf="Kontakt anlegen"
       icon="plus"
       titel="Kontakt anlegen"
@@ -135,6 +137,7 @@ export function KontaktListe({
                         <div className="-mt-1 -mr-2 flex shrink-0">
                           {schreiben && (
                             <FormularDialog
+                              adresse={formularName("kontakt", k.id)}
                               knopf={`${name} bearbeiten`}
                               knopfVariante="geist"
                               icon="stift"

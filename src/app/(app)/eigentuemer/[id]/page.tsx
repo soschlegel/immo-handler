@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { eigentuemerFelder, eigentuemerWerte } from "@/components/eigentuemer/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -43,6 +44,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
           admin && (
             <>
               <FormularDialog
+                adresse={formularName("eigentuemer", e.id)}
                 knopf="Bearbeiten"
                 icon="stift"
                 titel="Eigentümer bearbeiten"

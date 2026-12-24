@@ -159,6 +159,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
       {schreiben && (
         <div className="mb-4 flex justify-end">
           <FormularDialog
+            adresse="darlehen-neu"
             knopf="Darlehen anlegen"
             knopfVariante="primaer"
             icon="plus"
@@ -178,6 +179,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
       {schreiben && (
         <div className="mb-4 flex justify-end">
           <FormularDialog
+            adresse="grundsteuer-neu" mindestens="mittel"
             knopf="Grundsteuer anlegen"
             knopfVariante="primaer"
             icon="plus"

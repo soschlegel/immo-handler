@@ -2,6 +2,7 @@ import { Building2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { HAUSVERWALTUNG_FELDER } from "@/components/stammdaten/felder";
 import { hausverwaltungWerte } from "@/components/stammdaten/werte";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -31,6 +32,7 @@ export default async function HausverwaltungSeite({ params }: PageProps<"/hausve
           <>
             {aenderbar && (
               <FormularDialog
+                adresse={formularName("hausverwaltung", hv.id)}
                 knopf="Bearbeiten"
                 icon="stift"
                 titel="Hausverwaltung bearbeiten"

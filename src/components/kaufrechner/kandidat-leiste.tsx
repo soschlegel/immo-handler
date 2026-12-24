@@ -7,6 +7,7 @@ import { ExternalLink } from "lucide-react";
 import { useActionState } from "react";
 import { setzeKandidatStatusAktion, uebernimmInBestandAktion } from "@/app/(app)/kaufkandidaten/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { START } from "@/components/formular/typen";
 import { Meldung } from "@/components/ui/meldung";
 import { cn } from "@/lib/cn";
@@ -88,6 +89,7 @@ export function KandidatLeiste({
           )}
           {uebernehmen && haupt && objekt.status !== "VERWORFEN" && (
             <FormularDialog
+              adresse={formularName("bestand", objekt.id)} mindestens="mittel"
               knopf="Gekauft – in den Bestand übernehmen"
               knopfVariante="primaer"
               titel="In den Bestand übernehmen"

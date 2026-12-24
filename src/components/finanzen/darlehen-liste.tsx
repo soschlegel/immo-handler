@@ -2,6 +2,7 @@ import { Landmark } from "lucide-react";
 import Link from "next/link";
 import { aendereDarlehenAktion, loescheDarlehenAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
@@ -140,6 +141,7 @@ export function DarlehenListe({
                   <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
                     {schreiben && (
                       <FormularDialog
+                        adresse={formularName("darlehen", d.id)}
                         knopf={`${name} bearbeiten`}
                         knopfVariante="geist"
                         icon="stift"

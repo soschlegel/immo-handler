@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { STATUS } from "@/components/abrechnungen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { hauspostenFelder } from "@/components/nebenkosten/felder";
 import { KostenAuswahl } from "@/components/nebenkosten/kosten-auswahl";
@@ -122,7 +123,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
               aktionen={
                 schreiben && (
                   <>
-                    <FormularDialog knopf="Posten hinzufügen" icon="plus" titel="Posten der Hauskosten" beschreibung={nachtrag} aktion={setzeHauspostenAktion} felder={hauspostenFelder(einheiten)} werte={{ umlageschluessel: "WOHNFLAECHE" }} versteckt={versteckt} absenden="Hinzufügen" />
+                    <FormularDialog adresse="hauskosten-neu" mindestens="mittel" knopf="Posten hinzufügen" icon="plus" titel="Posten der Hauskosten" beschreibung={nachtrag} aktion={setzeHauspostenAktion} felder={hauspostenFelder(einheiten)} werte={{ umlageschluessel: "WOHNFLAECHE" }} versteckt={versteckt} absenden="Hinzufügen" />
                     {rechte.verwalten && sperre && <GesperrtKnopf knopf="Hauskosten löschen" nurIcon variante="geist" titel="Hauskosten lassen sich nicht löschen" meldung={sperre.meldung} />}
                     {rechte.verwalten && !sperre && <LoeschenDialog aktion={loescheHauskostenAktion} id={stand.h.id} was="Hauskosten" nurIcon text="Die Hauskosten dieses Jahres werden gelöscht; erzeugte Abrechnungen bleiben (ohne Herkunft)." />}
                   </>
@@ -169,6 +170,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                     {schreiben && !postenSperre && (
                       <div className="mt-2 flex gap-1">
                         <FormularDialog
+                          adresse={formularName("hauskosten", p.id)} mindestens="mittel"
                           knopf="Posten ändern"
                           icon="stift"
                           knopfVariante="geist"

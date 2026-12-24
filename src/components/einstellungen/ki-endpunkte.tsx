@@ -12,7 +12,8 @@ import {
 import { START } from "@/components/formular/typen";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
+import { formularName } from "@/lib/formular/adresse";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
@@ -36,7 +37,7 @@ function Haken({ name, beschriftung, hinweis, standard }: { name: string; beschr
   );
 }
 
-function EndpunktFormular({ endpunkt, onFertig }: { endpunkt?: KiEndpunktAnsicht; onFertig: () => void }) {
+function EndpunktFormular({ endpunkt, onFertig, onAbbrechen }: { endpunkt?: KiEndpunktAnsicht; onFertig: () => void; onAbbrechen: () => void }) {
   const [zustand, ausloesen, laeuft] = useActionState(endpunkt ? aendereKiEndpunktAktion : legeKiEndpunktAnAktion, START);
   const [art, setArt] = useState<KiEndpunktArt>(endpunkt?.art ?? "OPENAI_KOMPATIBEL");
   const basis = useId();
@@ -72,7 +73,7 @@ function EndpunktFormular({ endpunkt, onFertig }: { endpunkt?: KiEndpunktAnsicht
           <input type="hidden" name="baseVersion" value={endpunkt.version} />
         </>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="felder-raster">
         <Formularfeld id={`${basis}-name`} beschriftung="Name" pflicht fehler={fehler.name}>
           <Eingabefeld name="name" autoComplete="off" maxLength={100} defaultValue={endpunkt?.name} placeholder="z. B. Ollama im Keller" />
         </Formularfeld>
@@ -128,8 +129,8 @@ function EndpunktFormular({ endpunkt, onFertig }: { endpunkt?: KiEndpunktAnsicht
           hinweis="Nur für Modelle mit Bildverarbeitung. Ohne Haken geht ausschließlich der ausgelesene Text des Dokuments an das Modell; gescannte PDFs und Bilder lassen sich dann nicht auswerten."
         />
       )}
-      <div className="flex flex-wrap justify-end gap-2 pt-1">
-        <Button variante="sekundaer" onClick={onFertig} disabled={laeuft}>
+      <div className="formular-knoepfe flex flex-wrap justify-end gap-2 pt-1">
+        <Button variante="sekundaer" onClick={onAbbrechen} disabled={laeuft}>
           Abbrechen
         </Button>
         <Button type="submit" disabled={laeuft}>
@@ -140,29 +141,23 @@ function EndpunktFormular({ endpunkt, onFertig }: { endpunkt?: KiEndpunktAnsicht
   );
 }
 
-/** „KI-Endpunkt anlegen“ bzw. „Bearbeiten“ mit Dialog. */
+/** „KI-Endpunkt anlegen“ bzw. „Bearbeiten“ (Detailfeld). */
 export function KiEndpunktDialog({ endpunkt, primaer = false }: { endpunkt?: KiEndpunktAnsicht; primaer?: boolean }) {
-  const [offen, setOffen] = useState(false);
-  const [runde, setRunde] = useState(0);
-  const schliessen = () => {
-    setOffen(false);
-    setRunde((r) => r + 1);
-  };
+  const fenster = useFormularFenster(formularName("ki-endpunkt", endpunkt?.id));
   return (
     <>
-      <Button variante={endpunkt ? "geist" : primaer ? "primaer" : "sekundaer"} groesse="klein" onClick={() => setOffen(true)}>
+      <Button variante={endpunkt ? "geist" : primaer ? "primaer" : "sekundaer"} groesse="klein" {...fenster.knopf}>
         {endpunkt ? <Pencil aria-hidden /> : <Plus aria-hidden />}
         {endpunkt ? "Bearbeiten" : "KI-Endpunkt anlegen"}
       </Button>
-      <Dialog
-        offen={offen}
-        onSchliessen={schliessen}
+      <FormularFenster
+        fenster={fenster}
         titel={endpunkt ? `„${endpunkt.name}“ bearbeiten` : "KI-Endpunkt anlegen"}
         beschreibung="Anthropic mit API-Key oder ein lokales bzw. anderes Modell über eine OpenAI-kompatible Adresse."
-        className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto"
+        className="max-w-2xl"
       >
-        {offen && <EndpunktFormular key={runde} endpunkt={endpunkt} onFertig={schliessen} />}
-      </Dialog>
+        {fenster.offen && <EndpunktFormular endpunkt={endpunkt} onFertig={fenster.fertig} onAbbrechen={fenster.schliessen} />}
+      </FormularFenster>
     </>
   );
 }

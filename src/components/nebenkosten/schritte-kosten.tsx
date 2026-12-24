@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { aktualisiereNebenkostenAktion, entferneNebenkostenPostenAktion, setzeNebenkostenPostenAktion, uebernimmKostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -117,6 +118,7 @@ export function SchrittKosten({ s, schreiben, gesperrt }: Props) {
       {schreiben && (
         <SchrittKnoepfe>
           <FormularDialog
+            adresse="posten-neu"
             knopf="Eigenen Posten hinzufügen"
             icon="plus"
             titel="Posten mit Angaben"
@@ -198,6 +200,7 @@ export function SchrittVerteilung({ s, schreiben, gesperrt }: Props) {
               {schreiben && (
                 <>
                   <FormularDialog
+                    adresse={formularName("posten", p.id)}
                     knopf="Posten ändern"
                     nurIcon
                     icon="stift"

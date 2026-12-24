@@ -8,6 +8,7 @@ import {
   loescheVermieterangabenAktion,
 } from "@/app/(app)/einstellungen/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
@@ -108,6 +109,7 @@ export function VermieterListe({ angaben }: { angaben: VermieterangabenAnsicht[]
             </div>
             <div className="flex shrink-0 flex-wrap items-start gap-1">
               <FormularDialog
+                adresse={formularName("betreiber", v.id)}
                 knopf="Bearbeiten"
                 icon="stift"
                 titel="Angaben des Betreibers"
@@ -130,6 +132,7 @@ export function VermieterListe({ angaben }: { angaben: VermieterangabenAnsicht[]
       {!v && (
         <div className="flex flex-wrap gap-2">
           <FormularDialog
+            adresse="betreiber-neu"
             knopf="Betreiber eintragen"
             knopfVariante="primaer"
             icon="plus"

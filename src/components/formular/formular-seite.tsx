@@ -1,0 +1,144 @@
+"use client";
+
+// Formularseite (Paket „detailfeld“, Entwurf Abschnitt 6 „Popup, Detailfeld, eigene Seite“): großes Formular mit eigener
+// Adresse, Weg zurück zur Herkunft, Abschnitten und fest sichtbaren Knöpfen. Dieselbe Server-Aktion wie zuvor im Popup;
+// leitet sie selbst weiter (z. B. auf den neuen Eintrag), gilt deren Ziel, sonst geht es zurück zur Herkunft.
+
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { cn } from "@/lib/cn";
+import { DatenFormular, type DatenFormularProps } from "./daten-formular";
+import { RUECKMELDUNG } from "./formular-dialog";
+import { useWaechter } from "./ungespeichert";
+
+export interface FormularSeiteKopf {
+  titel: string;
+  beschreibung?: ReactNode;
+  /** Weg zur Seite, ohne sie selbst (der Titel kommt dazu) */
+  pfad: { text: string; href?: string }[];
+  /** Herkunft (`ruecksprung`): Ziel von „Zurück“, „Abbrechen“ und nach dem Speichern */
+  zurueck: string;
+}
+
+/** Schließen einer Formularseite: `abbrechen` fragt bei geänderten Feldern, `fertig` nach dem Speichern nicht. */
+export function useFormularSeite(zurueck: string) {
+  const router = useRouter();
+  const waechter = useWaechter();
+  // Ersetzen statt anhängen: „Zurück“ im Browser führt danach nicht wieder in das erledigte Formular.
+  const gehe = () => router.replace(zurueck);
+  return {
+    abbrechen: () => waechter.frage(gehe),
+    gespeichert: () => waechter.melde(false),
+    fertig: () => {
+      waechter.melde(false);
+      gehe();
+    },
+  };
+}
+
+/** Rahmen einer Formularseite; merkt geänderte Felder vor und zeigt bei vier oder mehr Abschnitten eine mitlaufende Navigation. */
+export function FormularSeitenRahmen({ titel, beschreibung, pfad, zurueck, children }: FormularSeiteKopf & { children: ReactNode }) {
+  const waechter = useWaechter();
+  const inhalt = useRef<HTMLDivElement>(null);
+  const [abschnitte, setAbschnitte] = useState<{ id: string; text: string }[]>([]);
+  const [aktiv, setAktiv] = useState<string | null>(null);
+
+  useEffect(() => () => waechter.melde(false), [waechter]);
+
+  useEffect(() => {
+    const el = inhalt.current;
+    if (!el) return;
+    const koepfe = () => [...el.querySelectorAll<HTMLElement>("[data-abschnitt]")];
+    const lies = () => {
+      const neu = koepfe().map((k) => ({ id: k.id, text: k.textContent ?? "" }));
+      setAbschnitte((alt) => (alt.length === neu.length && alt.every((a, i) => a.id === neu[i].id) ? alt : neu));
+    };
+    const messen = () => {
+      const alle = koepfe();
+      const oben = alle.filter((k) => k.getBoundingClientRect().top < 160).at(-1) ?? alle[0];
+      setAktiv(oben?.id ?? null);
+    };
+    lies();
+    messen();
+    const beobachter = new MutationObserver(lies);
+    beobachter.observe(el, { childList: true, subtree: true });
+    window.addEventListener("scroll", messen, { passive: true });
+    return () => {
+      beobachter.disconnect();
+      window.removeEventListener("scroll", messen);
+    };
+  }, []);
+
+  const geaendert = () => waechter.melde(true, titel);
+  return (
+    <div data-formularseite className="@container">
+      <Seitenkopf
+        titel={titel}
+        beschreibung={beschreibung}
+        vorzeile={<Brotkrumen pfad={[...pfad, { text: titel }]} />}
+        aktionen={
+          <Link href={zurueck} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-gedaempft underline-offset-4 hover:text-text hover:underline">
+            <ArrowLeft className="size-4" aria-hidden />
+            Zurück ohne Speichern
+          </Link>
+        }
+      />
+      <div className="grid gap-8 @5xl:grid-cols-[minmax(0,46rem)_12rem]">
+        <div ref={inhalt} onInput={geaendert} onChange={geaendert} className="@container min-w-0">
+          {children}
+        </div>
+        {abschnitte.length >= 4 && (
+          <nav aria-label="Abschnitte" className="hidden @5xl:block">
+            <ul className="sticky top-10 flex flex-col gap-0.5 border-l border-rand text-sm">
+              {abschnitte.map((a) => (
+                <li key={a.id}>
+                  <button
+                    type="button"
+                    aria-current={a.id === aktiv ? "true" : undefined}
+                    onClick={() => {
+                      const ziel = document.getElementById(a.id);
+                      ziel?.scrollIntoView({ block: "start" });
+                      ziel?.focus({ preventScroll: true });
+                    }}
+                    className={cn("-ml-px w-full border-l-2 px-3 py-1.5 text-left", a.id === aktiv ? "border-akzent font-medium text-text" : "border-transparent text-gedaempft hover:text-text")}
+                  >
+                    {a.text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export interface FormularSeiteProps
+  extends FormularSeiteKopf,
+    Omit<DatenFormularProps, "onErfolg" | "onAbbrechen" | "onGespeichert" | "mitAbschnitten" | "bezeichnung" | "rueckmeldung"> {
+  rueckmeldung?: string | false;
+}
+
+/** Formularseite mit Feldern aus Definitionen (`abschnitt` am Feld gliedert sie). */
+export function FormularSeite({ titel, beschreibung, pfad, zurueck, rueckmeldung, ...formular }: FormularSeiteProps) {
+  const seite = useFormularSeite(zurueck);
+  const meldung = rueckmeldung ?? RUECKMELDUNG[formular.absenden ?? ""] ?? "Gespeichert";
+  return (
+    <FormularSeitenRahmen titel={titel} beschreibung={beschreibung} pfad={pfad} zurueck={zurueck}>
+      <DatenFormular
+        {...formular}
+        mitAbschnitten
+        bezeichnung={titel}
+        rueckmeldung={meldung || undefined}
+        onGespeichert={seite.gespeichert}
+        onErfolg={seite.fertig}
+        onAbbrechen={seite.abbrechen}
+      />
+    </FormularSeitenRahmen>
+  );
+}

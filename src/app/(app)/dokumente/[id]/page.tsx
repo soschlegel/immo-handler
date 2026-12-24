@@ -9,6 +9,7 @@ import { starteExposeAuslesenAktion, starteVergleichsmieteAktion } from "@/app/(
 import { TextQuelleAbzeichen, TexterkennungTeil } from "@/components/dokumente/texterkennung-teil";
 import { dokumentBearbeitenFelder, dokumentWerte, groesseText, KATEGORIE_BEZEICHNUNG, KI_STATUS } from "@/components/dokumente/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Meldung } from "@/components/ui/meldung";
@@ -111,6 +112,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
             </a>
             {schreiben && (
               <FormularDialog
+                adresse={formularName("dokument", d.id)}
                 knopf="Bearbeiten"
                 icon="stift"
                 titel="Dokument bearbeiten"

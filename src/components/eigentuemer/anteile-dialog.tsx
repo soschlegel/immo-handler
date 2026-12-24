@@ -9,7 +9,8 @@ import { useId, useState, useTransition } from "react";
 import { setzeEigentumsanteileAktion } from "@/app/(app)/eigentuemer/aktionen";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
+import { formularName } from "@/lib/formular/adresse";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Meldung } from "@/components/ui/meldung";
 import { formatiereAnteil, GANZ, leseProzent } from "@/lib/eigentum";
@@ -37,11 +38,15 @@ function rest(zeilen: Zeile[]): string {
 
 export function AnteileDialog({ ort, stand, start, eigentuemer, zuruecksetzen, knopf = "Bearbeiten" }: AnteileDialogProps) {
   const router = useRouter();
-  const [offen, setOffen] = useState(false);
   const [zeilen, setZeilen] = useState<Zeile[]>(start);
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, starte] = useTransition();
   const id = useId();
+  // Beliebig viele Zeilen: Detailfeld (Stufe „mittel“).
+  const fenster = useFormularFenster(formularName("anteile", "wohnungId" in ort ? ort.wohnungId : ort.wohnobjektId), () => {
+    setZeilen(start);
+    setFehler(null);
+  });
 
   const gelesen = zeilen.map((z) => leseProzent(z.anteil));
   const summe = gelesen.reduce<number>((s, bp) => s + (bp ?? 0), 0);
@@ -58,7 +63,7 @@ export function AnteileDialog({ ort, stand, start, eigentuemer, zuruecksetzen, k
         setFehler(e.meldung);
         return;
       }
-      setOffen(false);
+      fenster.fertig();
       router.refresh();
     });
   }
@@ -70,24 +75,18 @@ export function AnteileDialog({ ort, stand, start, eigentuemer, zuruecksetzen, k
       <Button
         variante="sekundaer"
         groesse="klein"
-        onClick={() => {
-          setZeilen(start);
-          setFehler(null);
-          setOffen(true);
-        }}
+        {...fenster.knopf}
       >
         <Pencil aria-hidden />
         {knopf}
       </Button>
-      <Dialog
-        offen={offen}
-        onSchliessen={() => setOffen(false)}
+      <FormularFenster
+        fenster={fenster}
         titel="Eigentümer und Anteile"
         beschreibung="Alle Anteile dieses Ortes zusammen; sie müssen genau 100 % ergeben (z. B. 33,33 + 33,33 + 33,34)."
-        className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto"
         aktionen={
           <>
-            <Button variante="geist" onClick={() => setOffen(false)} disabled={laeuft}>
+            <Button variante="geist" onClick={fenster.schliessen} disabled={laeuft}>
               Abbrechen
             </Button>
             <Button onClick={() => speichere(zeilen)} disabled={laeuft || !ok}>
@@ -96,7 +95,7 @@ export function AnteileDialog({ ort, stand, start, eigentuemer, zuruecksetzen, k
           </>
         }
       >
-        <div className="flex flex-col gap-3 px-5 py-4">
+        <div className="flex flex-col gap-3 pb-5">
           {eigentuemer.length === 0 && <Meldung ton="hinweis">Bitte zuerst unter „Eigentümer“ einen Eigentümer anlegen.</Meldung>}
           {zeilen.map((z, i) => (
             <div key={i} className="grid grid-cols-[1fr_6.5rem_auto] items-end gap-2">
@@ -163,7 +162,7 @@ export function AnteileDialog({ ort, stand, start, eigentuemer, zuruecksetzen, k
             </div>
           )}
         </div>
-      </Dialog>
+      </FormularFenster>
     </>
   );
 }

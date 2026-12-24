@@ -3,6 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState, useTransition, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { LadeSkelett } from "./lade-skelett";
+import { useWaechter } from "@/components/formular/ungespeichert";
+import { FORMULAR_PARAM } from "@/lib/formular/adresse";
 import { useLeistenRand } from "./leisten-rand";
 import { reiterKlassen, zielReiter } from "./reiter-stil";
 
@@ -27,6 +29,7 @@ export function LinkReiter({
   className?: string;
 }) {
   const router = useRouter();
+  const waechter = useWaechter();
   const pfad = usePathname();
   const suche = useSearchParams();
   const [laedt, starte] = useTransition();
@@ -42,13 +45,16 @@ export function LinkReiter({
     p.set(param, id);
     // Seitenzahlen gehören zur Liste des alten Reiters.
     p.delete("seite");
+    p.delete(FORMULAR_PARAM);
     return `${pfad}?${p.toString()}`;
   };
 
   function oeffne(id: string) {
     if (id === angezeigt && !laedt) return;
-    setZiel(id);
-    starte(() => router.replace(href(id), { scroll: false }));
+    waechter.frage(() => {
+      setZiel(id);
+      starte(() => router.replace(href(id), { scroll: false }));
+    });
   }
 
   function klick(e: MouseEvent<HTMLAnchorElement>, id: string) {

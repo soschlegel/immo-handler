@@ -10,6 +10,8 @@ import { Textbereich } from "@/components/ui/textbereich";
 import { FELD_KLASSEN } from "@/components/ui/felder";
 import { cn } from "@/lib/cn";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
+import { abschnitteAus } from "@/lib/formular/abschnitte";
+import { FormularAbschnitt } from "./formular-abschnitt";
 import { START, type Aktion, type AktionsErgebnis, type FeldDefinition } from "./typen";
 
 interface EingabeProps {
@@ -111,6 +113,12 @@ export interface DatenFormularProps {
   vorspann?: ReactNode;
   /** Weitere Felder unter den Feldern (nur aus Client-Komponenten), bekommt die Feldfehler. */
   zusatz?: (feldFehler: Record<string, string>) => ReactNode;
+  /** Gespeichert: schon beim Eintreffen des Ergebnisses, bevor die Seite neu gezeichnet ist (vgl. `rueckmeldung`). */
+  onGespeichert?: () => void;
+  /** Formularseite: Felder mit `abschnitt` unter Überschriften in Karten zeigen */
+  mitAbschnitten?: boolean;
+  /** Name des Formulars für Vorleseprogramme (Formularseite) */
+  bezeichnung?: string;
   onErfolg?: () => void;
   onAbbrechen?: () => void;
   /**
@@ -135,6 +143,9 @@ export function DatenFormular({
   absendenVariante = "primaer",
   vorspann,
   zusatz,
+  onGespeichert,
+  mitAbschnitten = false,
+  bezeichnung,
   onErfolg,
   onAbbrechen,
   rueckmeldung,
@@ -142,6 +153,7 @@ export function DatenFormular({
   const [zustand, ausloesen, laeuft] = useActionState(async (vorher: AktionsErgebnis, daten: FormData) => {
     const ergebnis = await aktion(vorher, daten);
     if (ergebnis.status === "ok" && (ergebnis.hinweis || rueckmeldung)) zeigeRueckmeldung(ergebnis.hinweis ?? rueckmeldung ?? "");
+    if (ergebnis.status === "ok") onGespeichert?.();
     return ergebnis;
   }, START);
   const basis = useId();
@@ -166,12 +178,29 @@ export function DatenFormular({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zustand]);
 
+  const eingabe = (def: FeldDefinition) =>
+    def.typ === "schalter" ? (
+      <Schalter key={def.name} def={def} wert={werte[def.name] ?? ""} fehler={feldFehler[def.name]} />
+    ) : (
+      <Formularfeld
+        key={def.name}
+        id={`${basis}-${def.name}`}
+        beschriftung={def.beschriftung}
+        hinweis={def.hinweis}
+        pflicht={def.pflicht}
+        fehler={feldFehler[def.name]}
+        className={cn(def.breit && "sm:col-span-2")}
+      >
+        <Eingabe def={def} wert={werte[def.name] ?? ""} />
+      </Formularfeld>
+    );
   const feldFehler = zustand.status === "fehler" ? (zustand.feldFehler ?? {}) : {};
 
   return (
     <form
       ref={formRef}
       noValidate
+      aria-label={bezeichnung}
       onChange={(e) => {
         const ziel = e.target as unknown as HTMLInputElement;
         if (steuernd.has(ziel.name)) setSteuerWerte((alt) => ({ ...alt, [ziel.name]: ziel.value }));
@@ -181,36 +210,22 @@ export function DatenFormular({
         const daten = new FormData(e.currentTarget);
         startTransition(() => ausloesen(daten));
       }}
-      className="flex flex-col gap-4"
+      className={cn("flex flex-col", mitAbschnitten ? "gap-6" : "gap-4")}
     >
       {zustand.status === "fehler" && <Meldung>{zustand.meldung}</Meldung>}
       {vorspann}
       {Object.entries(versteckt).map(([name, wert]) => (
         <input key={name} type="hidden" name={name} value={wert} />
       ))}
-      {sichtbar.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {sichtbar.map((def) =>
-            def.typ === "schalter" ? (
-              <Schalter key={def.name} def={def} wert={werte[def.name] ?? ""} fehler={feldFehler[def.name]} />
-            ) : (
-            <Formularfeld
-              key={def.name}
-              id={`${basis}-${def.name}`}
-              beschriftung={def.beschriftung}
-              hinweis={def.hinweis}
-              pflicht={def.pflicht}
-              fehler={feldFehler[def.name]}
-              className={cn(def.breit && "sm:col-span-2")}
-            >
-              <Eingabe def={def} wert={werte[def.name] ?? ""} />
-            </Formularfeld>
-            ),
-          )}
-        </div>
-      )}
+      {mitAbschnitten
+        ? abschnitteAus(sichtbar).map((a, i) => (
+            <FormularAbschnitt key={a.titel ?? i} titel={a.titel}>
+              <div className="felder-raster">{a.felder.map(eingabe)}</div>
+            </FormularAbschnitt>
+          ))
+        : sichtbar.length > 0 && <div className="felder-raster">{sichtbar.map(eingabe)}</div>}
       {zusatz?.(feldFehler)}
-      <div className="flex flex-wrap justify-end gap-2 pt-1">
+      <div className="formular-knoepfe flex flex-wrap justify-end gap-2 pt-1">
         {onAbbrechen && (
           <Button variante="sekundaer" onClick={onAbbrechen} disabled={laeuft}>
             Abbrechen

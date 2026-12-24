@@ -19,6 +19,7 @@ export default async function EigentuemerSeite() {
 
   const anlegen = darfVerwalten(akteur) ? (
     <FormularDialog
+      adresse="eigentuemer-neu"
       knopf="Eigentümer anlegen"
       knopfVariante="primaer"
       icon="plus"

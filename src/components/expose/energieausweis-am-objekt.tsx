@@ -3,6 +3,7 @@
 
 import { aendereEnergieausweisAktion, legeEnergieausweisAnAktion } from "@/app/(app)/wohnungen/expose-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { energieausweisZeilen } from "@/lib/expose";
@@ -23,6 +24,7 @@ export async function EnergieausweisAmObjekt({ akteur, wohnobjektId, baujahr }: 
           rechte.schreiben &&
           (a ? (
             <FormularDialog
+              adresse={formularName("energieausweis", a.id)}
               knopf="Bearbeiten"
               icon="stift"
               titel="Energieausweis bearbeiten"
@@ -33,6 +35,7 @@ export async function EnergieausweisAmObjekt({ akteur, wohnobjektId, baujahr }: 
             />
           ) : (
             <FormularDialog
+              adresse="energieausweis-neu"
               knopf="Eintragen"
               icon="plus"
               titel="Energieausweis eintragen"

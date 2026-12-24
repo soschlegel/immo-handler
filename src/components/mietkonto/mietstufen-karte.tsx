@@ -3,6 +3,7 @@
 
 import { aendereMietstufeAktion, legeMietstufeAnAktion, loescheMietstufeAktion } from "@/app/(app)/mietverhaeltnisse/mietkonto-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
@@ -45,6 +46,7 @@ export function MietstufenKarte({
         aktionen={
           schreiben && (
             <FormularDialog
+              adresse="mietstufe-neu" mindestens="mittel"
               knopf="Miete ändern ab …"
               icon="plus"
               titel="Miete ändern ab …"
@@ -85,6 +87,7 @@ export function MietstufenKarte({
               {schreiben && (
                 <div className="flex shrink-0 items-center gap-1">
                   <FormularDialog
+                    adresse={formularName("mietstufe", stufe.id)} mindestens="mittel"
                     knopf="Stufe korrigieren"
                     nurIcon
                     icon="stift"

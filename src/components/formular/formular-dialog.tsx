@@ -1,15 +1,16 @@
 "use client";
 
 import { CalendarX, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Button, type ButtonVariante } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { formularStufe } from "@/lib/formular/stufe";
 import { DatenFormular, type DatenFormularProps } from "./daten-formular";
+import { FormularFenster, useFormularFenster } from "./detailfeld";
 
 const ICONS = { plus: Plus, stift: Pencil, ende: CalendarX, loeschen: Trash2 };
 
 /** Rückmeldung nach Erfolg je Beschriftung des Absende-Knopfs (sonst „Gespeichert“). */
-const RUECKMELDUNG: Record<string, string> = {
+export const RUECKMELDUNG: Record<string, string> = {
   Anlegen: "Angelegt",
   Eintragen: "Eingetragen",
   Erfassen: "Erfasst",
@@ -33,7 +34,7 @@ const RUECKMELDUNG: Record<string, string> = {
   Verwerfen: "Verworfen",
 };
 
-export interface FormularDialogProps extends Omit<DatenFormularProps, "onErfolg" | "onAbbrechen" | "rueckmeldung"> {
+export interface FormularDialogProps extends Omit<DatenFormularProps, "onErfolg" | "onAbbrechen" | "onGespeichert" | "mitAbschnitten" | "bezeichnung" | "rueckmeldung"> {
   knopf: string;
   knopfVariante?: ButtonVariante;
   icon?: keyof typeof ICONS;
@@ -43,9 +44,18 @@ export interface FormularDialogProps extends Omit<DatenFormularProps, "onErfolg"
   beschreibung?: ReactNode;
   /** Kurze Rückmeldung nach Erfolg (Vorgabe passend zum Absende-Knopf, sonst „Gespeichert“); `false` ohne. Leitet die Aktion weiter, entfällt sie. */
   rueckmeldung?: string | false;
+  /**
+   * Name in der Adresse (`formularName("buchung", id)`), Pflicht ab sechs Feldern: Das Formular öffnet dann im Detailfeld
+   * rechts neben der Seite statt als Popup. Bei bis zu fünf Feldern bleibt es ein Popup, der Name wird nicht gebraucht.
+   */
+  adresse?: string;
+  /** Zahl der Felder im größten Zustand, wenn sie nicht in `felder` stehen (`zusatz`). */
+  feldzahl?: number;
+  /** Auch mit wenigen Feldern im Detailfeld (Eintrag einer Liste neben Geschwistern im Detailfeld). */
+  mindestens?: "mittel";
 }
 
-/** Knopf, der ein Formular im Dialog öffnet; schließt nach Erfolg und meldet kurz, was geschehen ist. */
+/** Knopf, der ein Formular öffnet – als Popup oder im Detailfeld, je nach Stufe; schließt nach Erfolg und meldet kurz, was geschehen ist. */
 export function FormularDialog({
   knopf,
   knopfVariante = "sekundaer",
@@ -54,39 +64,39 @@ export function FormularDialog({
   titel,
   beschreibung,
   rueckmeldung,
+  adresse,
+  feldzahl,
+  mindestens,
   ...formular
 }: FormularDialogProps) {
-  const [offen, setOffen] = useState(false);
+  const mittel = formularStufe({ felder: feldzahl ?? formular.felder.length, mindestens }) === "mittel";
+  if (process.env.NODE_ENV !== "production" && mittel && !adresse) throw new Error(`Formular „${titel}“ hat mehr als fünf Felder und braucht \`adresse\` (Detailfeld).`);
+  const fenster = useFormularFenster(mittel && adresse ? adresse : null);
   const meldung = rueckmeldung ?? RUECKMELDUNG[formular.absenden ?? ""] ?? "Gespeichert";
   const Icon = icon ? ICONS[icon] : null;
   return (
     <>
       {nurIcon && Icon ? (
-        <Button variante={knopfVariante} groesse="icon" aria-label={knopf} title={knopf} onClick={() => setOffen(true)}>
+        <Button variante={knopfVariante} groesse="icon" aria-label={knopf} title={knopf} {...fenster.knopf}>
           <Icon aria-hidden />
         </Button>
       ) : (
-        <Button variante={knopfVariante} groesse="klein" onClick={() => setOffen(true)}>
+        <Button variante={knopfVariante} groesse="klein" {...fenster.knopf}>
           {Icon && <Icon aria-hidden />}
           {knopf}
         </Button>
       )}
-      <Dialog
-        offen={offen}
-        onSchliessen={() => setOffen(false)}
-        titel={titel}
-        beschreibung={beschreibung}
-        className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto"
-      >
-        {offen && (
+      <FormularFenster fenster={fenster} titel={titel} beschreibung={beschreibung} className="max-w-2xl">
+        {fenster.offen && (
           <DatenFormular
             {...formular}
             rueckmeldung={meldung || undefined}
-            onErfolg={() => setOffen(false)}
-            onAbbrechen={() => setOffen(false)}
+            onGespeichert={fenster.gespeichert}
+            onErfolg={fenster.fertig}
+            onAbbrechen={fenster.schliessen}
           />
         )}
-      </Dialog>
+      </FormularFenster>
     </>
   );
 }

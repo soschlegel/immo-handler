@@ -304,4 +304,103 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     }
   }
+
+  /*
+   * Detailfeld (Paket „detailfeld“, src/components/formular/detailfeld.tsx): rechts neben dem Seiteninhalt („neben“) oder
+   * über der ganzen Fläche („voll“). Die Seite scrollt wie immer; das Feld bleibt stehen und scrollt in sich.
+   */
+  .geteilt {
+    display: flex;
+    align-items: flex-start;
+    > .seite {
+      flex: 1 1 0;
+      min-width: 0;
+      padding-inline: 1.5rem;
+    }
+    /* Neben dem Feld ist wenig Platz: Detailseiten untereinander, erst auf breiten Monitoren wieder nebeneinander. */
+    @media (width < 100rem) {
+      .detail {
+        grid-template-columns: minmax(0, 1fr);
+        > * {
+          grid-column: auto !important;
+          grid-row: auto !important;
+        }
+      }
+    }
+  }
+  .detailplatz {
+    display: none;
+  }
+  .detailplatz-neben {
+    display: block;
+    position: sticky;
+    top: 3.5rem;
+    width: clamp(24rem, 38%, 36rem);
+    height: calc(100dvh - 3.5rem);
+    flex: none;
+    border-left: 1px solid var(--rand);
+    background: var(--flaeche);
+  }
+  @media (width >= 64rem) {
+    .detailplatz-neben {
+      top: 0;
+      height: 100dvh;
+    }
+  }
+  .detailplatz-voll {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--flaeche);
+  }
+
+  /* Knöpfe am Ende eines Formulars bleiben im Detailfeld und auf der Formularseite unten sichtbar. */
+  [data-detail-inhalt] .formular-knoepfe,
+  [data-formularseite] .formular-knoepfe {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--rand);
+  }
+  [data-detail-inhalt] .formular-knoepfe {
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    background: var(--flaeche);
+  }
+  [data-formularseite] .formular-knoepfe {
+    background: var(--grund);
+  }
+}
+
+/* Gewählter bzw. gerade gespeicherter Eintrag einer Liste. Ohne Ebene, damit die Hintergründe der Zeilen nachgeben. */
+[data-gewaehlt] {
+  background-color: color-mix(in oklab, var(--akzent-weich) 55%, var(--flaeche));
+}
+[data-gewaehlt]:not(tr),
+tr[data-gewaehlt] > :first-child {
+  box-shadow: inset 3px 0 0 var(--akzent);
+}
+
+/*
+ * Felder eines Formulars: zwei Spalten ab 28rem Breite des Formulars (nicht des Fensters), sonst eine. Ohne Ebene, damit
+ * `sm:col-span-2` an den Feldern in einer schmalen Spalte (Detailfeld) keine zweite Spalte erzeugt.
+ */
+.felder-raster {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.felder-raster > * {
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+@container (width >= 28rem) {
+  .felder-raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .felder-raster > :not([class*="col-span-"]) {
+    grid-column: auto;
+  }
 }

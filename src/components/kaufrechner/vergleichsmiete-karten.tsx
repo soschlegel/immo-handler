@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { setzeVergleichsmieteAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
@@ -77,6 +78,7 @@ export function VergleichsmieteObjektKarte({
         aktionen={
           schreiben && (
             <FormularDialog
+              adresse="vergleichsmiete"
               knopf="Vergleichsmiete eintragen"
               icon="stift"
               titel="Ortsübliche Vergleichsmiete"
@@ -160,6 +162,7 @@ export function MieteImVergleichKarte({ m, schreiben, mietspiegel }: { m: MieteI
         aktionen={
           schreiben && (
             <FormularDialog
+              adresse={formularName("vergleichsmiete", m.wohnungId)} mindestens="mittel"
               knopf="Abweichend eintragen"
               icon="stift"
               titel="Vergleichsmiete dieser Einheit"

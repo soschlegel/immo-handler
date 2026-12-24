@@ -97,6 +97,7 @@ export function KautionBereich({
         {schreiben && !kandidat && (
           <div className="flex flex-wrap items-center gap-2">
             <FormularDialog
+              adresse="kautionsbewegung-neu"
               knopf="Bewegung erfassen"
               icon="plus"
               titel="Kautionsbewegung erfassen"

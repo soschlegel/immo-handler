@@ -9,6 +9,7 @@ import {
   loescheZaehlerstandAktion,
 } from "@/app/(app)/zaehler/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Karte, KarteKopf } from "@/components/ui/karte";
@@ -46,6 +47,7 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
           schreiben && (
             <>
               <FormularDialog
+                adresse={formularName("zaehler", z.id)}
                 knopf="Zähler bearbeiten"
                 nurIcon
                 icon="stift"
@@ -85,6 +87,7 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
         </p>
         {schreiben && (
           <FormularDialog
+            adresse={`zaehlerstand-neu.${z.id}`} mindestens="mittel"
             knopf="Stand erfassen"
             icon="plus"
             knopfVariante="primaer"
@@ -131,6 +134,7 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
               {schreiben && s.quelle !== "UEBERGABE" && (
                 <span className="ml-auto flex items-center gap-1">
                   <FormularDialog
+                    adresse={formularName("zaehlerstand", s.id)} mindestens="mittel"
                     knopf="Stand bearbeiten"
                     nurIcon
                     icon="stift"
@@ -190,6 +194,7 @@ export async function ZaehlerAmOrt({
   if (!istWohnung && zaehler.length === 0 && !schreiben) return null;
   const anlegen = schreiben && (
     <FormularDialog
+      adresse="zaehler-neu"
       knopf="Zähler anlegen"
       icon="plus"
       titel="Zähler anlegen"

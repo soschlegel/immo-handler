@@ -7,6 +7,7 @@ import { HochladenDialog } from "@/components/eingang/hochladen-dialog";
 import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
 import { buchungsOptionen } from "@/components/finanzen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
@@ -142,6 +143,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       </span>
                     )}
                     <FormularDialog
+                      adresse={formularName("zuordnen", e.id)}
                       knopf="Zuordnen"
                       knopfVariante="primaer"
                       titel="Zuordnen"
@@ -153,6 +155,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       absenden="Zuordnen"
                     />
                     <BuchungDialog
+                      adresse={formularName("beleg-buchen", e.id)}
                       knopf="Als Beleg buchen"
                       titel="Als Beleg buchen"
                       beschreibung="Legt eine Buchung an; die Datei wird ihr Beleg (Dokument am gewählten Ort). Danach ist der Eintrag erledigt."

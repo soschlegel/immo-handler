@@ -10,6 +10,7 @@ import { Auswahl } from "@/components/ui/auswahl";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Textbereich } from "@/components/ui/textbereich";
+import { formularName } from "@/lib/formular/adresse";
 import { KATEGORIE_OPTIONEN } from "./felder";
 
 interface Props {
@@ -28,7 +29,7 @@ function VertragFelder({ optionen, ortFest, start, fehler }: Props) {
   const feld = (name: string) => ({ id: `${basis}-${name}`, fehler: fehler[name] });
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="felder-raster">
       {ortFest !== undefined ? (
         <input type="hidden" name="ort" value={ortFest} />
       ) : (
@@ -89,7 +90,7 @@ function VertragFelder({ optionen, ortFest, start, fehler }: Props) {
   );
 }
 
-/** Knopf mit Dialog zum Anlegen oder Bearbeiten eines Vertrags. */
+/** Knopf zum Anlegen oder Bearbeiten eines Vertrags (Detailfeld). */
 export function VertragDialog({
   optionen,
   ortFest,
@@ -102,6 +103,8 @@ export function VertragDialog({
 }) {
   return (
     <FormularDialog
+      adresse={formularName("vertrag", props.versteckt?.id)}
+      feldzahl={13}
       {...props}
       felder={[]}
       zusatz={(fehler) => <VertragFelder optionen={optionen} ortFest={ortFest} start={werte} fehler={fehler} />}
