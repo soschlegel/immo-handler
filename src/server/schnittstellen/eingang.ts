@@ -9,6 +9,7 @@ import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { holeEingang, listeEingang, ordneEingangZu } from "@/server/dienste/eingang";
+import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { legeHochgeladeneDateiAb } from "@/server/dienste/upload-adressen";
 import type { Art } from "./arten";
 import { formularZuDokumentEingabe, leseUploadFormular } from "./dokument-upload";
@@ -85,11 +86,13 @@ export const eingang: Art = {
   // REST: POST /api/v1/eingang (multipart, Feld „datei“, optional „titel“). Mit Ziel → POST /api/v1/dokumente.
   anlegenAusAnfrage: async (a, request) => {
     verlangeSchreiben(a);
-    const { eingabe, datei } = await formularZuDokumentEingabe(await leseUploadFormular(request));
+    const { eingabe, dateien } = formularZuDokumentEingabe(await leseUploadFormular(request));
     if (hatOrtAngabe(eingabe)) {
       const meldung = "Mit Ziel bitte POST /api/v1/dokumente verwenden; hier landet die Datei im Eingang.";
       throw new EingabeFehler({ ort: meldung }, meldung);
     }
+    const datei = await alsEineDatei(a, dateien, { titel: eingabe.titel });
+    if (!datei) throw new EingabeFehler({ datei: "Die Datei ist leer." });
     const r = await mitAussenNamen(() => legeHochgeladeneDateiAb(a, eingabe, datei));
     if (r.ziel !== "eingang") throw new Error("Unerwartetes Ziel.");
     return eingangAus(r.eingang);

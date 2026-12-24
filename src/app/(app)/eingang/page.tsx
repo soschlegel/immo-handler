@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
 import { groesseText, KATEGORIE_OPTIONEN, ROLLE_FELD } from "@/components/dokumente/felder";
 import { HochladenDialog } from "@/components/eingang/hochladen-dialog";
+import { ZusammenfuegenDialog } from "@/components/eingang/zusammenfuegen-dialog";
 import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
 import { buchungsOptionen } from "@/components/finanzen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -17,6 +18,7 @@ import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { imBrowserAnzeigbar } from "@/lib/dateitypen";
 import { AUFBEWAHRUNG_TAGE, istTeilenStatus, TEILEN_STATUS } from "@/lib/eingang";
+import { istFoto } from "@/lib/fotos-dokument";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeOrte } from "@/server/dienste/dokumente";
 import { darfEingang, listeEingang } from "@/server/dienste/eingang";
@@ -85,6 +87,9 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
     ...o.abrechnungen.map((x) => ({ wert: `abrechnung:${x.id}`, text: `Abrechnung · ${abrechnungTitel(x)} – ${x.wohnung.bezeichnung}` })),
   ];
   const felder = zuordnenFelder(orte);
+  // Paket „fotos“: Fotos des Eingangs lassen sich zu einem PDF zusammenfügen; gerade gemeinsam geteilte sind vorgewählt.
+  const fotos = eintraege.filter((e) => istFoto({ name: e.dateiname, typ: e.mimeTyp })).map((e) => ({ id: e.id, name: e.dateiname }));
+  const geteilt = (typeof parameter.zusammen === "string" ? parameter.zusammen.split(",") : []).filter((id) => fotos.some((f) => f.id === id));
 
   return (
     <>
@@ -95,6 +100,12 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
       />
       <KandidatenUmschalter pfad="/eingang" suche={parameter as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       {statusMeldung(parameter)}
+      {fotos.length > 1 && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-gedaempft">
+          <span>{geteilt.length > 1 ? "Gehören die Fotos zu einem Schreiben?" : "Mehrere Fotos sind Seiten eines Schreibens?"}</span>
+          <ZusammenfuegenDialog key={geteilt.join()} fotos={fotos} vorgewaehlt={geteilt.length > 1 ? geteilt : []} hervorheben={geteilt.length > 1} />
+        </div>
+      )}
       {eintraege.length === 0 ? (
         <LeererZustand
           icon={FolderInput}

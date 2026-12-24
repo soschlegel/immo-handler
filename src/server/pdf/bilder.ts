@@ -34,6 +34,11 @@ export interface VerkleinernOptionen {
   kante?: number;
   /** JPEG-Qualität (Standard 80). */
   qualitaet?: number;
+  /**
+   * Nie das Original zurückgeben, immer neu kodieren (Paket „fotos“): So kommen weder Metadaten (GPS, Gerät) noch
+   * eingebettete Inhalte des Bildes ins PDF. Ohne sharp oder nach einem Fehler von sharp ist `daten` dann null.
+   */
+  immerNeu?: boolean;
   /** PNG behalten (z. B. Grundrisse mit feinen Linien); sonst wird alles JPEG. */
   pngBehalten?: boolean;
 }
@@ -70,7 +75,7 @@ export async function bildFuerPdf(daten: Uint8Array, mimeTyp: string, o: Verklei
   const masse = masseAmInhalt(daten);
   if (!flaecheErlaubt(masse, FOTO_MAX_PIXEL)) return zuGross;
   const originalErlaubt = flaecheErlaubt(masse, ORIGINAL_MAX_PIXEL);
-  const unveraendert: PdfBild = NUR_GEWANDELT.has(mimeTyp)
+  const unveraendert: PdfBild = NUR_GEWANDELT.has(mimeTyp) || o.immerNeu
     ? { daten: null, bearbeitet: false }
     : originalErlaubt
       ? { daten, bearbeitet: false }
@@ -87,7 +92,7 @@ export async function bildFuerPdf(daten: Uint8Array, mimeTyp: string, o: Verklei
         ? await bild.png({ compressionLevel: 9, palette: true }).toBuffer()
         : await bild.flatten({ background: "#ffffff" }).jpeg({ quality: o.qualitaet ?? 80, mozjpeg: true }).toBuffer();
     // Nur verwenden, wenn es kleiner ist oder umgewandelt werden musste (WebP, TIFF; EXIF-Drehung bleibt sonst bei pdfkit).
-    if (!NUR_GEWANDELT.has(mimeTyp) && originalErlaubt && aus.length >= daten.length) return unveraendert;
+    if (!o.immerNeu && !NUR_GEWANDELT.has(mimeTyp) && originalErlaubt && aus.length >= daten.length) return unveraendert;
     return { daten: new Uint8Array(aus), bearbeitet: true };
   } catch {
     return unveraendert;

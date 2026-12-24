@@ -8,6 +8,8 @@ import { leseStromBegrenzt } from "@/server/http-begrenzt";
 export const FELD_DATEIEN = "dateien";
 export const FELD_TITEL = "title";
 export const FELD_TEXT = "text";
+/** „ja“: mehrere Fotos als ein PDF ablegen (Paket „fotos“; nur der Dialog im Eingang, nicht das Teilen-Menü). */
+export const FELD_ZUSAMMEN = "zusammen";
 
 export class ZuGrossFehler extends Error {
   constructor() {
@@ -39,6 +41,7 @@ export interface TeilenFormular {
   dateien: HochgeladeneDatei[];
   titel: string | null;
   text: string | null;
+  zusammen: boolean;
 }
 
 /** Liest und zerlegt das Formular. Wirft `ZuGrossFehler` bzw. `FormularFehler`. */
@@ -64,5 +67,5 @@ export async function leseTeilenFormular(request: Request, maxBytes: number): Pr
     const w = daten.get(name);
     return typeof w === "string" ? w : null;
   };
-  return { dateien, titel: feld(FELD_TITEL), text: feld(FELD_TEXT) };
+  return { dateien, titel: feld(FELD_TITEL), text: feld(FELD_TEXT), zusammen: daten.getAll(FELD_ZUSAMMEN).includes("ja") };
 }

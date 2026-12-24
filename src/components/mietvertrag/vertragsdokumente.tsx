@@ -72,7 +72,8 @@ function felder(p: { weitere: boolean; namen: Namen; waehlbar: WaehlbaresDokumen
       typ: "datei",
       accept: UPLOAD_ACCEPT,
       breit: true,
-      hinweis: "PDF oder Foto, höchstens 25 MB. Je Dokument eine Datei – mehrere Seiten bitte als ein PDF (z. B. mit einer Scan-App).",
+      fotosAlsPdf: true,
+      hinweis: "PDF oder Fotos, höchstens 25 MB. Mehrere Fotos (eins je Seite) werden zu einem PDF.",
       nurWenn: { feld: "quelle", werte: ["datei"] },
     },
     {

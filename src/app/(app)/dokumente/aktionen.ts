@@ -6,14 +6,18 @@ import { ortPfad } from "@/lib/dokument-ort";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { aendereDokument, legeDokumentAn, loescheDokument, sendeDokumentAnKi } from "@/server/dienste/dokumente";
+import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { starteTexterkennung } from "@/server/dienste/texterkennung";
+import { dateienAus } from "@/server/formular-dateien";
 
-/** Upload: Datei aus dem Feld „datei“, Metadaten und Ort aus den übrigen Feldern. */
+/** Upload: Datei (oder mehrere Fotos → ein PDF, Paket „fotos“) aus dem Feld „datei“, Metadaten und Ort aus den übrigen Feldern. */
 export async function legeDokumentAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  const feld = daten.get("datei");
-  const datei =
-    feld instanceof File && feld.size > 0 ? { name: feld.name, inhalt: new Uint8Array(await feld.arrayBuffer()) } : null;
-  return ergebnis(await fuehreAus((akteur) => legeDokumentAn(akteur, formularDaten(daten), datei)));
+  const eingabe = formularDaten(daten);
+  return ergebnis(
+    await fuehreAus(async (akteur) =>
+      legeDokumentAn(akteur, eingabe, await alsEineDatei(akteur, dateienAus(daten, "datei"), { titel: text(daten, "titel"), kategorie: eingabe.kategorie })),
+    ),
+  );
 }
 
 export async function aendereDokumentAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

@@ -21,6 +21,7 @@ import {
   sendeDokumentAnKi,
   type DokumentFilter,
 } from "@/server/dienste/dokumente";
+import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { starteExposeAuslesen, starteVergleichsmieteVorschlag } from "@/server/dienste/auslesevorschlaege";
 import { starteSanierungsVorschlag, starteWegPruefung } from "@/server/dienste/sanierung-vorschlaege";
 import { starteTexterkennung, TexterkennungNichtVerfuegbarFehler } from "@/server/dienste/texterkennung";
@@ -150,7 +151,8 @@ export const dokumente: Art = {
   hole: async (a, id, o) => dokumentDetailAus(await holeDokument(a, id), textOptionen(o)),
   anlegenAusAnfrage: async (a, request) => {
     verlangeSchreiben(a); // vor dem Lesen des Rumpfs
-    const { eingabe, datei } = await formularZuDokumentEingabe(await leseUploadFormular(request));
+    const { eingabe, dateien } = formularZuDokumentEingabe(await leseUploadFormular(request));
+    const datei = await alsEineDatei(a, dateien, { titel: eingabe.titel, kategorie: eingabe.kategorie });
     const neu = await mitAussenNamen(() => legeDokumentAn(a, eingabe, datei));
     return dokumentDetailAus({ ...neu, kiFehler: null });
   },

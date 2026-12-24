@@ -4,7 +4,9 @@
 
 import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
+import type { Akteur } from "@/server/access/regeln";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
+import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import {
   aendereMietvertragsentwurf,
   erzeugeMietvertrag,
@@ -13,6 +15,7 @@ import {
   verwerfeMietvertragsentwurf,
 } from "@/server/dienste/mietvertraege";
 import { aendereVertragsdokument, haengeVertragsdokumentAn, loeseVertragsdokument, setzeUnterschriftErinnerung } from "@/server/dienste/vertragsdokumente";
+import { dateienAus } from "@/server/formular-dateien";
 import { formularDaten } from "@/lib/formular-daten";
 
 /** Neuer Entwurf am Mietverhältnis; öffnet danach das Formular. */
@@ -62,21 +65,21 @@ function vertragsdokumentEingabe(daten: FormData) {
   };
 }
 
-async function dateiAus(daten: FormData) {
+/** Die Datei aus „datei“; mehrere Fotos werden zu einem PDF (Paket „fotos“). */
+async function dateiAus(akteur: Akteur, daten: FormData) {
   if (text(daten, "quelle") !== "datei") return null;
-  const feld = daten.get("datei");
-  return feld instanceof File && feld.size > 0 ? { name: feld.name, inhalt: new Uint8Array(await feld.arrayBuffer()) } : null;
+  return alsEineDatei(akteur, dateienAus(daten, "datei"), { titel: text(daten, "bezeichnung") || "Mietvertrag unterschrieben" });
 }
 
 export async function haengeVertragsdokumentAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  const datei = await dateiAus(daten);
-  return ergebnis(await fuehreAus((akteur) => haengeVertragsdokumentAn(akteur, vertragsdokumentEingabe(daten), datei)));
+  return ergebnis(await fuehreAus(async (akteur) => haengeVertragsdokumentAn(akteur, vertragsdokumentEingabe(daten), await dateiAus(akteur, daten))));
 }
 
 export async function aendereVertragsdokumentAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  const datei = await dateiAus(daten);
   return ergebnis(
-    await fuehreAus((akteur) => aendereVertragsdokument(akteur, text(daten, "id"), text(daten, "baseVersion"), vertragsdokumentEingabe(daten), datei)),
+    await fuehreAus(async (akteur) =>
+      aendereVertragsdokument(akteur, text(daten, "id"), text(daten, "baseVersion"), vertragsdokumentEingabe(daten), await dateiAus(akteur, daten)),
+    ),
   );
 }
 

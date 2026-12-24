@@ -72,6 +72,7 @@ export class AblageFehler extends RegelFehler {
 }
 
 export interface AblageErgebnis {
+  /** Ids der neuen Einträge in der Reihenfolge der Dateien */
   angelegt: string[];
   abgelehnt: { name: string; meldung: string }[];
 }
@@ -117,7 +118,7 @@ export async function legeInEingangAb(
       if (offen + gueltig.length > MAX_OFFENE_EINTRAEGE) {
         throw new AblageFehler("voll", `Im Eingang liegen schon ${offen} Einträge (höchstens ${MAX_OFFENE_EINTRAEGE}).`);
       }
-      const ids: string[] = [];
+      const ids = new Map<(typeof gueltig)[number], string>();
       // Sperren auf die Hashes immer in derselben Reihenfolge (keine Verklemmung mit parallelen Ablagen).
       for (const d of [...gueltig].sort((a, b) => a.hash.localeCompare(b.hash))) {
         await sperreDatei(tx, d.hash);
@@ -131,9 +132,9 @@ export async function legeInEingangAb(
           groesse: d.inhalt.length,
           ...angaben.herkunft,
         });
-        ids.push(e.id);
+        ids.set(d, e.id);
       }
-      return ids;
+      return gueltig.map((d) => ids.get(d)!);
     });
     return { angelegt, abgelehnt };
   } catch (fehler) {

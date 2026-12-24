@@ -31,6 +31,11 @@ export const TEILEN_STATUS = {
   },
   "zu-gross": { ton: "fehler", text: "Das Geteilte ist zusammen größer als 60 MB und wurde nicht angenommen." },
   ungueltig: { ton: "fehler", text: "Das Geteilte war unvollständig oder unlesbar und wurde nicht angenommen." },
+  zusammen: {
+    ton: "fehler",
+    text: "Die Fotos ließen sich nicht zu einem PDF zusammenfügen; es wurde nichts abgelegt. Möglich sind 2 bis 30 Fotos (JPEG, PNG, WebP), zusammen höchstens 25 MB.",
+  },
+  besetzt: { ton: "fehler", text: "Gerade werden schon andere Fotos zusammengefügt; es wurde nichts abgelegt. Bitte gleich noch einmal versuchen." },
   fehler: { ton: "fehler", text: "Beim Annehmen ist ein Fehler aufgetreten. Bitte noch einmal versuchen." },
 } as const;
 

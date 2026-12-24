@@ -7,16 +7,14 @@ import { useId } from "react";
 import { legeKandidatAusExposeAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
-import { FELD_KLASSEN } from "@/components/ui/felder";
+import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
 import { Formularfeld } from "@/components/ui/formularfeld";
-import { cn } from "@/lib/cn";
-import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 
 function Datei({ fehler }: { fehler?: string }) {
   const id = useId();
   return (
-    <Formularfeld id={id} beschriftung="Exposé-Datei" hinweis="PDF, Bild oder Text, höchstens 25 MB – oder oben einen Eintrag aus dem Eingang wählen" fehler={fehler}>
-      <input type="file" name="datei" accept={UPLOAD_ACCEPT} className={cn(FELD_KLASSEN, "h-auto py-2 file:mr-3 file:rounded-md file:border-0 file:bg-flaeche-2 file:px-3 file:py-1 file:text-sm file:font-medium file:text-text")} />
+    <Formularfeld id={id} beschriftung="Exposé-Datei" hinweis="PDF, Bild oder Text, höchstens 25 MB (mehrere Fotos werden ein PDF) – oder oben einen Eintrag aus dem Eingang wählen" fehler={fehler}>
+      <DateiOderFotos name="datei" />
     </Formularfeld>
   );
 }
