@@ -173,6 +173,17 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Migration gegenlesen:** Nach `prisma migrate dev` jede `DROP`-Zeile prüfen und entfernen, wenn sie Teil-Indizes oder CHECK-Bedingungen löscht, die nur in einer früheren Migration stehen (nicht im Schema).
 - **Abschreibungen mit Art laden:** Wer `abschreibungen` lädt, wählt `art` mit aus; ohne das Feld gälte eine Reihe still als Gebäude.
 - **Summenzeilen im PDF:** Tabellen mit Summe über `fettZeilen` setzen, damit die Summenzeile nie allein auf einer neuen Seite steht.
+- **Mietzeit einer versendeten Abrechnung:** Für feste Abrechnungen gilt die Mietzeit beim Versand; sie wird nur über `bindendeMietzeit` (`src/lib/buchung-sperre.ts`) gelesen, nie direkt aus dem Mietverhältnis.
+- **Hinweise zu Vorauszahlungen weitergeben:** Jeder Weg, der Vorauszahlungen bucht oder zuordnet, gibt `vorauszahlungsHinweise` an den Aufrufer weiter, damit abweichende Zahlungen zu einer versendeten Abrechnung nie still bleiben.
+- **Ortsauswahl in Filtern wirkt sofort:** In Filterleisten steht die `Ortsauswahl` immer mit `sofort`; ein eigener Knopf zum Anwenden entfällt.
+- **Keine Hilfsskripte in `.agent-bilder`:** Dort liegen nur Bilder und PDFs; Skripte zum Erzeugen gehören in den Scratch-Ordner des Agenten.
+- **Schreiben an Mieter nur über `Brief`:** Jedes Schreiben wird über `Brief`/`setzeBrief` (`src/server/pdf/brief.ts`) gesetzt; Sätze mit dem Vermieter stehen in beiden Formen und werden über `formWahl` (`src/lib/schreiben/form.ts`) gewählt.
+- **Konto in Schreiben nur über `geltendeBank`:** Die Bankverbindung eines Schreibens kommt aus `geltendeBank` (`src/lib/schreiben/bankverbindung.ts`); das Konto des Betreibers springt nicht ein, wenn ein zugeordneter Eigentümer keine IBAN hat.
+- **Ersatzwert ist keine Wahl:** Ein von der App eingesetzter Ersatzwert wird nie als Wahl des Anwenders gespeichert oder vorbelegt.
+- **Mengen in natürlichen Einheiten:** Mengen an Abrechnungsposten stehen in der Einheit des Belegs (m², m³, kWh, Tage) mit `mengenEinheit`, nicht umgerechnet.
+- **Zielbilder nur mit erfundenen Zahlen:** Zielbilder und Beispiele für Sub-Agenten werden von Grund auf mit erfundenen Namen und Beträgen geschrieben, nie aus der laufenden Installation abgeleitet.
+- **Gezielt prüfen, am Ende voll:** Sub-Agenten prüfen während der Arbeit nur die betroffenen Tests (`pruefen.mjs --nur …`) und fahren einen vollen Lauf am Ende; der volle Lauf des Hauptagenten vor dem Zusammenführen bleibt.
+- **Kurze Namen in Browser-Tests genau suchen:** Texte wie „EG“ oder „OG“ immer mit `exact: true` suchen; Laufkennungen können sie zufällig enthalten.
 
 ## Sparsam mit Kontext arbeiten
 
