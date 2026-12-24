@@ -3256,7 +3256,7 @@ test("Schreiben: Anrede setzen → „Sehr geehrter Herr …“; Anschrift und a
   const messdienst = await PDFDocument.create();
   for (let i = 1; i <= 4; i++) messdienst.addPage([595, 842]).drawText(`Messdienst Blatt ${i}`, { x: 60, y: 700, size: 18 });
   await page.goto(wegPfad.replace("/nebenkosten", ""));
-  await page.getByRole("button", { name: "Dokument hochladen" }).first().click();
+  await page.getByRole("region", { name: "Dokumente" }).getByRole("button", { name: "Hochladen" }).click();
   const hochladen = page.getByRole("dialog", { name: "Dokument hochladen" });
   await hochladen.locator('input[type="file"]').first().setInputFiles({ name: "messdienst.pdf", mimeType: "application/pdf", buffer: Buffer.from(await messdienst.save()) });
   await feld(hochladen, "Titel").fill(`Messdienst ${lauf}`);
