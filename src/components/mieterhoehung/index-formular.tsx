@@ -43,6 +43,7 @@ export function IndexFormular({ kopf, werte, heute, hinweise }: { kopf: Formular
   return (
     <FormularSeitenRahmen
       {...kopf}
+      breit
       beschreibung={`Anpassung der Miete nach dem Verbraucherpreisindex (§ 557b BGB). Den neuen Indexstand tragen Sie selbst ein; das Schreiben ist ein Muster ohne Rechtsberatung (Mustertext ${MIETERHOEHUNG_VORLAGE.version}, Stand ${MIETERHOEHUNG_VORLAGE.stand}). Die App verschickt nichts.`}
     >
       <form
@@ -63,59 +64,63 @@ export function IndexFormular({ kopf, werte, heute, hinweise }: { kopf: Formular
             {h}
           </Meldung>
         ))}
-        <FormularAbschnitt titel="Neuer Indexstand" beschreibung={`Die heutige Miete beruht auf dem Stand ${indexStandText(alt)}.`}>
-          <div className="felder-raster">
-            <Formularfeld id="ix-monat" beschriftung="Monat" pflicht fehler={falsch?.feld === "monat" ? falsch.text : fehler?.felder.indexMonat}>
-              <Eingabefeld id="ix-monat" value={monat} placeholder="z. B. 05.2026" onChange={(e) => setMonat(e.target.value)} />
-            </Formularfeld>
-            <Formularfeld id="ix-wert" beschriftung="Verbraucherpreisindex" pflicht fehler={fehler?.felder.indexWert} hinweis="Für Deutschland, Statistisches Bundesamt; eine Nachkommastelle.">
-              <Eingabefeld id="ix-wert" inputMode="decimal" value={wert} placeholder="z. B. 124,8" onChange={(e) => setWert(e.target.value)} />
-            </Formularfeld>
-            <Formularfeld id="ix-basis" beschriftung="Basisjahr (= 100)" pflicht fehler={falsch?.feld === "basisjahr" ? falsch.text : fehler?.felder.indexBasisjahr} className="col-span-full" hinweis="Beide Werte müssen aus derselben Reihe stammen; die App rechnet nicht um.">
-              <Eingabefeld id="ix-basis" inputMode="numeric" value={basisjahr} onChange={(e) => setBasisjahr(e.target.value)} />
-            </Formularfeld>
-            <DatumFelder d={d} fehler={fehler} />
-          </div>
-        </FormularAbschnitt>
-
-        <FormularAbschnitt titel="Ergebnis und Rechenweg">
-          {!r ? (
-            <p className="text-gedaempft">Nach Monat und Wert des neuen Indexstands steht hier die neue Miete.</p>
-          ) : (
-            <>
-              <p data-indexmiete>
-                Neue Kaltmiete: <strong className="tabular-nums">{euroText(r.neuCent)}</strong> statt {euroText(r.bisherCent)} (
-                {r.neuCent === r.bisherCent ? "unverändert" : `${euroText(Math.abs(r.neuCent - r.bisherCent))} ${r.neuCent > r.bisherCent ? "mehr" : "weniger"}`})
-              </p>
-              {r.neuCent < r.bisherCent && <Meldung ton="hinweis">Der Index ist gefallen: Nach der Rechnung sinkt die Miete. Auch eine Senkung wird erst mit einer Erklärung wirksam; der Mieter kann sie ebenfalls abgeben.</Meldung>}
-              {r.zuFrueh && <Meldung>{indexZuFruehText(r)}</Meldung>}
-              {ende && <Meldung>{ende}</Meldung>}
-              {r.spaetereStufe && <Meldung ton="hinweis">Ab {formatiereDatum(r.spaetereStufe)} ist schon eine Mietstufe eingetragen; bitte prüfen, ob sie danach noch stimmt.</Meldung>}
-              <RechenwegListe schritte={indexRechenweg(r, alt, neu!, d.zugangTag!)} />
-            </>
-          )}
-          <Meldung ton="hinweis">{HINWEIS_DAEMPFUNG}</Meldung>
-          {gebiet && <Meldung ton="hinweis">{gebiet}</Meldung>}
-          {zuLang && (
-            <div className="flex flex-col gap-2">
-              <Meldung ton="hinweis">{HINWEIS_ZU_LANG}</Meldung>
-              <label className="flex items-start gap-2.5">
-                <input type="checkbox" className="mt-0.5 size-4 accent-akzent" checked={bestaetigt} onChange={(e) => setBestaetigt(e.target.checked)} />
-                <span>Mir ist bekannt, dass die App diesen Fall nicht abbildet; das Schreiben soll ohne Begrenzung rechnen</span>
-              </label>
-              {fehler?.felder.ohneDaempfungBestaetigt && !bestaetigt && <p className="text-xs font-medium text-fehler">{fehler.felder.ohneDaempfungBestaetigt}</p>}
+        <div className="formular-ergebnis">
+          <FormularAbschnitt titel="Neuer Indexstand" beschreibung={`Die heutige Miete beruht auf dem Stand ${indexStandText(alt)}.`}>
+            <div className="felder-raster">
+              <Formularfeld id="ix-monat" beschriftung="Monat" pflicht fehler={falsch?.feld === "monat" ? falsch.text : fehler?.felder.indexMonat}>
+                <Eingabefeld id="ix-monat" value={monat} placeholder="z. B. 05.2026" onChange={(e) => setMonat(e.target.value)} />
+              </Formularfeld>
+              <Formularfeld id="ix-wert" beschriftung="Verbraucherpreisindex" pflicht fehler={fehler?.felder.indexWert} hinweis="Für Deutschland, Statistisches Bundesamt; eine Nachkommastelle.">
+                <Eingabefeld id="ix-wert" inputMode="decimal" value={wert} placeholder="z. B. 124,8" onChange={(e) => setWert(e.target.value)} />
+              </Formularfeld>
+              <Formularfeld id="ix-basis" beschriftung="Basisjahr (= 100)" pflicht fehler={falsch?.feld === "basisjahr" ? falsch.text : fehler?.felder.indexBasisjahr} className="col-span-full" hinweis="Beide Werte müssen aus derselben Reihe stammen; die App rechnet nicht um.">
+                <Eingabefeld id="ix-basis" inputMode="numeric" value={basisjahr} onChange={(e) => setBasisjahr(e.target.value)} />
+              </Formularfeld>
+              <DatumFelder d={d} fehler={fehler} />
             </div>
-          )}
-        </FormularAbschnitt>
+          </FormularAbschnitt>
 
-        <FormularAbschnitt titel="Schreiben">
-          <Formularfeld id="ix-zusatz" beschriftung="Zusatztext (optional)" hinweis="Erscheint als eigener Absatz vor dem Schluss.">
-            <Textbereich id="ix-zusatz" rows={2} value={zusatz} onChange={(e) => setZusatz(e.target.value)} />
-          </Formularfeld>
-          <p className="text-xs text-gedaempft">
-            Das PDF liegt danach als Dokument am Mietverhältnis (nicht für Mieter freigegeben). Eine Zustimmung ist nicht nötig. Die Miete ändert sich in der App erst, wenn Sie nach dem Versand „Neue Miete übernehmen“ wählen.
-          </p>
-        </FormularAbschnitt>
+          <div className="ergebnis-spalte">
+            <FormularAbschnitt titel="Ergebnis und Rechenweg">
+              {!r ? (
+                <p className="text-gedaempft">Nach Monat und Wert des neuen Indexstands steht hier die neue Miete.</p>
+              ) : (
+                <>
+                  <p data-indexmiete>
+                    Neue Kaltmiete: <strong className="tabular-nums">{euroText(r.neuCent)}</strong> statt {euroText(r.bisherCent)} (
+                    {r.neuCent === r.bisherCent ? "unverändert" : `${euroText(Math.abs(r.neuCent - r.bisherCent))} ${r.neuCent > r.bisherCent ? "mehr" : "weniger"}`})
+                  </p>
+                  {r.neuCent < r.bisherCent && <Meldung ton="hinweis">Der Index ist gefallen: Nach der Rechnung sinkt die Miete. Auch eine Senkung wird erst mit einer Erklärung wirksam; der Mieter kann sie ebenfalls abgeben.</Meldung>}
+                  {r.zuFrueh && <Meldung>{indexZuFruehText(r)}</Meldung>}
+                  {ende && <Meldung>{ende}</Meldung>}
+                  {r.spaetereStufe && <Meldung ton="hinweis">Ab {formatiereDatum(r.spaetereStufe)} ist schon eine Mietstufe eingetragen; bitte prüfen, ob sie danach noch stimmt.</Meldung>}
+                  <RechenwegListe schritte={indexRechenweg(r, alt, neu!, d.zugangTag!)} />
+                </>
+              )}
+              <Meldung ton="hinweis">{HINWEIS_DAEMPFUNG}</Meldung>
+              {gebiet && <Meldung ton="hinweis">{gebiet}</Meldung>}
+              {zuLang && (
+                <div className="flex flex-col gap-2">
+                  <Meldung ton="hinweis">{HINWEIS_ZU_LANG}</Meldung>
+                  <label className="flex items-start gap-2.5">
+                    <input type="checkbox" className="mt-0.5 size-4 accent-akzent" checked={bestaetigt} onChange={(e) => setBestaetigt(e.target.checked)} />
+                    <span>Mir ist bekannt, dass die App diesen Fall nicht abbildet; das Schreiben soll ohne Begrenzung rechnen</span>
+                  </label>
+                  {fehler?.felder.ohneDaempfungBestaetigt && !bestaetigt && <p className="text-xs font-medium text-fehler">{fehler.felder.ohneDaempfungBestaetigt}</p>}
+                </div>
+              )}
+            </FormularAbschnitt>
+          </div>
+
+          <FormularAbschnitt titel="Schreiben">
+            <Formularfeld id="ix-zusatz" beschriftung="Zusatztext (optional)" hinweis="Erscheint als eigener Absatz vor dem Schluss.">
+              <Textbereich id="ix-zusatz" rows={2} value={zusatz} onChange={(e) => setZusatz(e.target.value)} />
+            </Formularfeld>
+            <p className="text-xs text-gedaempft">
+              Das PDF liegt danach als Dokument am Mietverhältnis (nicht für Mieter freigegeben). Eine Zustimmung ist nicht nötig. Die Miete ändert sich in der App erst, wenn Sie nach dem Versand „Neue Miete übernehmen“ wählen.
+            </p>
+          </FormularAbschnitt>
+        </div>
         <FormularFuss abbrechen={seite.abbrechen} laeuft={laeuft} gesperrt={!r || r.zuFrueh || r.neuCent === r.bisherCent || ende !== null} text="PDF erzeugen" />
       </form>
     </FormularSeitenRahmen>

@@ -306,6 +306,40 @@
   }
 
   /*
+   * Breite Formularseite mit Ergebnis (`FormularSeitenRahmen breit`, Paket „mieterhoehung“): ab 56 rem Inhalt links die
+   * Eingaben, rechts `ergebnis-spalte`, die beim Scrollen mitläuft. Schmaler untereinander in Dokumentreihenfolge. Die
+   * Knopfleiste steht unter dem Raster und bleibt unten sichtbar, darum ist die Spalte etwas niedriger als das Fenster.
+   */
+  .formular-ergebnis {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @container (width >= 56rem) {
+    .formular-ergebnis {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: start;
+      > * {
+        grid-column: 1;
+      }
+      > .ergebnis-spalte {
+        grid-column: 2;
+        grid-row: 1;
+        position: sticky;
+        top: 1.5rem;
+        max-height: calc(100dvh - 7rem);
+        overflow-y: auto;
+      }
+      &:has(> :nth-child(3)) {
+        grid-template-rows: auto 1fr;
+        > .ergebnis-spalte {
+          grid-row: 1 / span 2;
+        }
+      }
+    }
+  }
+
+  /*
    * Tabelle als Kartenliste (Paket „optik“, `Tabelle karten` in src/components/ui/tabelle.tsx): unter 32 rem Breite der
    * Tabelle, nicht des Fensters. Kopfzeile: erste Zelle, Betrag, Aktionen; `karte-unten` in eigenen Zeilen darunter. Die
    * Spaltenköpfe hören nur noch Vorleseprogramme.

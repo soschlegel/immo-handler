@@ -39,7 +39,7 @@ export function StaffelFormular({ kopf, werte }: { kopf: FormularSeiteKopf; wert
   };
 
   return (
-    <FormularSeitenRahmen {...kopf} beschreibung="Vereinbarte Staffeln aus dem Mietvertrag (§ 557a BGB). Jede wird eine künftige Mietstufe; das Mietkonto fordert die neue Miete ab ihrem Datum. Ein Schreiben ist nicht nötig. Hinweise ohne Rechtsberatung.">
+    <FormularSeitenRahmen {...kopf} breit beschreibung="Vereinbarte Staffeln aus dem Mietvertrag (§ 557a BGB). Jede wird eine künftige Mietstufe; das Mietkonto fordert die neue Miete ab ihrem Datum. Ein Schreiben ist nicht nötig. Hinweise ohne Rechtsberatung.">
       <form
         aria-label={kopf.titel}
         className="flex flex-col gap-6 text-sm"
@@ -50,51 +50,55 @@ export function StaffelFormular({ kopf, werte }: { kopf: FormularSeiteKopf; wert
         }}
       >
         {fehler && <Meldung>{fehler.meldung}</Meldung>}
-        <FormularAbschnitt titel="Bisher eingetragen">
-          <ul className="flex flex-col gap-1 tabular-nums">
-            {stufen.map((s) => (
-              <li key={s.gueltigAb.getTime()}>
-                ab {formatiereDatum(s.gueltigAb)}: {euroText(s.kaltmieteCent)} <span className="text-gedaempft">({s.gueltigAb.getTime() === laufzeitAus(werte).beginn.getTime() ? "Mietbeginn" : grundText(s.grund)})</span>
-              </li>
-            ))}
-          </ul>
-        </FormularAbschnitt>
-        <FormularAbschnitt titel="Neue Staffeln" beschreibung="Die Vorauszahlung bleibt je Staffel, wie sie dann gilt.">
-          {zeilen.map((z, i) => (
-            <fieldset key={i} className="flex items-start gap-2" data-staffel={i + 1}>
-              <legend className="sr-only">Staffel {i + 1}</legend>
-              <div className="@container min-w-0 flex-1">
-                <div className="felder-raster">
-                  <Formularfeld id={`st-${i}-ab`} beschriftung={`Staffel ${i + 1}: gilt ab`} fehler={feld(i, "gueltigAb")}>
-                    <Eingabefeld id={`st-${i}-ab`} type="date" value={z.gueltigAb} onChange={(e) => setze(i, { gueltigAb: e.target.value })} />
-                  </Formularfeld>
-                  <Formularfeld id={`st-${i}-kalt`} beschriftung="Neue Kaltmiete im Monat" fehler={feld(i, "kaltmiete")}>
-                    <Eingabefeld id={`st-${i}-kalt`} inputMode="decimal" value={z.kaltmiete} onChange={(e) => setze(i, { kaltmiete: e.target.value })} />
-                  </Formularfeld>
+        <div className="formular-ergebnis">
+          <div className="ergebnis-spalte">
+            <FormularAbschnitt titel="Bisher eingetragen">
+              <ul className="flex flex-col gap-1 tabular-nums">
+                {stufen.map((s) => (
+                  <li key={s.gueltigAb.getTime()}>
+                    ab {formatiereDatum(s.gueltigAb)}: {euroText(s.kaltmieteCent)} <span className="text-gedaempft">({s.gueltigAb.getTime() === laufzeitAus(werte).beginn.getTime() ? "Mietbeginn" : grundText(s.grund)})</span>
+                  </li>
+                ))}
+              </ul>
+            </FormularAbschnitt>
+          </div>
+          <FormularAbschnitt titel="Neue Staffeln" beschreibung="Die Vorauszahlung bleibt je Staffel, wie sie dann gilt.">
+            {zeilen.map((z, i) => (
+              <fieldset key={i} className="flex items-start gap-2" data-staffel={i + 1}>
+                <legend className="sr-only">Staffel {i + 1}</legend>
+                <div className="@container min-w-0 flex-1">
+                  <div className="felder-raster">
+                    <Formularfeld id={`st-${i}-ab`} beschriftung={`Staffel ${i + 1}: gilt ab`} fehler={feld(i, "gueltigAb")}>
+                      <Eingabefeld id={`st-${i}-ab`} type="date" value={z.gueltigAb} onChange={(e) => setze(i, { gueltigAb: e.target.value })} />
+                    </Formularfeld>
+                    <Formularfeld id={`st-${i}-kalt`} beschriftung="Neue Kaltmiete im Monat" fehler={feld(i, "kaltmiete")}>
+                      <Eingabefeld id={`st-${i}-kalt`} inputMode="decimal" value={z.kaltmiete} onChange={(e) => setze(i, { kaltmiete: e.target.value })} />
+                    </Formularfeld>
+                  </div>
                 </div>
-              </div>
-              <div className="pt-6">
-                <Button variante="geist" groesse="icon" aria-label={`Staffel ${i + 1} entfernen`} disabled={zeilen.length === 1} onClick={() => setZeilen((alle) => alle.filter((_, j) => j !== i))}>
-                  <Trash2 aria-hidden />
-                </Button>
-              </div>
-            </fieldset>
-          ))}
-          <Button variante="geist" groesse="klein" className="self-start" disabled={zeilen.length >= MAX_STAFFELN} onClick={() => setZeilen((alle) => [...alle, { gueltigAb: "", kaltmiete: "" }])}>
-            <Plus aria-hidden />
-            Weitere Staffel
-          </Button>
-          {p.warnungen.length > 0 && (
-            <Meldung ton="hinweis">
-              {p.warnungen.map((w) => (
-                <span key={w} className="block">
-                  {w}
-                </span>
-              ))}
-              <span className="block font-normal">Speichern geht trotzdem; bitte mit dem Mietvertrag vergleichen.</span>
-            </Meldung>
-          )}
-        </FormularAbschnitt>
+                <div className="pt-6">
+                  <Button variante="geist" groesse="icon" aria-label={`Staffel ${i + 1} entfernen`} disabled={zeilen.length === 1} onClick={() => setZeilen((alle) => alle.filter((_, j) => j !== i))}>
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
+              </fieldset>
+            ))}
+            <Button variante="geist" groesse="klein" className="self-start" disabled={zeilen.length >= MAX_STAFFELN} onClick={() => setZeilen((alle) => [...alle, { gueltigAb: "", kaltmiete: "" }])}>
+              <Plus aria-hidden />
+              Weitere Staffel
+            </Button>
+            {p.warnungen.length > 0 && (
+              <Meldung ton="hinweis">
+                {p.warnungen.map((w) => (
+                  <span key={w} className="block">
+                    {w}
+                  </span>
+                ))}
+                <span className="block font-normal">Speichern geht trotzdem; bitte mit dem Mietvertrag vergleichen.</span>
+              </Meldung>
+            )}
+          </FormularAbschnitt>
+        </div>
         <FormularFuss abbrechen={seite.abbrechen} laeuft={laeuft} gesperrt={gefuellt.length === 0} text="Staffeln eintragen" />
       </form>
     </FormularSeitenRahmen>
