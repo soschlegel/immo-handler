@@ -28,9 +28,15 @@ export const Eigentuemer: HilfeAbschnitt = {
         Kennzeichen „abweichend“. Ein Zeitbezug (Kauf, Verkauf) ist noch nicht vorgesehen.
       </p>
       <p>
+        <strong>Person oder Gesellschaft:</strong> Diese Angabe bestimmt, ob Schreiben an Mieter in der Ich- oder der Wir-Form
+        stehen. „ich“ gibt es nur, wenn die Einheit genau einen Vermieter hat und er eine natürliche Person ist. Ohne Angabe
+        entscheidet die App nach dem Namen und zeigt auf der Seite des Eigentümers, was sie annimmt. Dieselbe Angabe gibt es beim
+        Betreiber.
+      </p>
+      <p>
         <strong>Vermieter in Dokumenten:</strong> Neue Mietverträge, der Kontakt-Vorschlag im Exposé, das
         Übergabeprotokoll (PDF) und der Mieterbereich nennen die Eigentümer der Einheit – mehrere gemeinsam als
-        Vermieter. Im Mietvertrag ist das Konto für die Miete unter den Eigentümern mit IBAN wählbar. Ohne Eigentümer
+        Vermieter. Im Mietvertrag steht das Konto, das auch Mahnungen und Abrechnungen nennen; ein anderes ist wählbar. Ohne Eigentümer
         gelten die Angaben des <strong>Betreibers</strong> (Einstellungen › Allgemein), die auch Impressum und
         Datenschutzerklärung tragen. Mieter sehen von den Eigentümern nur Name, Anschrift, E-Mail und Telefon.
       </p>

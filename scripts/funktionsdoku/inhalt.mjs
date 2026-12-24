@@ -219,7 +219,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Jeder bestätigte Umsatz lässt sich zurücknehmen: Was er angelegt hat, wird gelöscht, vorher vorhandene Buchungen bleiben; die Rückfrage nennt beides, die Restschuld eines Darlehens geht auf den Stand davor.",
       "Buchungen, die in einer versendeten Nebenkostenabrechnung stehen oder steuerlich verteilt sind (erstes Jahr vorbei), sind gegen Löschen und Ändern von Betrag und Datum gesperrt; die App nennt Grund und Weg (Abrechnung auf Entwurf zurücksetzen bzw. Verteilung aufheben).",
       "Eine versendete Nebenkostenabrechnung ist fest, ebenso die abgerechneten Hauskosten-Posten und die Grundsteuer dahinter: Zum Berichtigen setzt man sie auf Entwurf zurück, ihr Ergebnis verschwindet so lange aus dem Mietkonto.",
-      "Nachzügler-Rechnungen lassen sich in den Hauskosten auch nach dem Versand ergänzen: Sie zählen nur für noch offene Abrechnungen, der Anteil schon abgerechneter Mieter bleibt beim Vermieter.",
+      "Nachzügler-Rechnungen lassen sich in den Hauskosten auch nach dem Versand ergänzen: Sie zählen nur für noch offene Abrechnungen, der Anteil schon abgerechneter Mieter bleibt beim Vermieter. Betrifft ein Posten eine abgerechnete Einheit nicht, lässt sie sich mit einer Begründung ausnehmen.",
     ]);
   });
 
@@ -227,7 +227,7 @@ export function schreibeInhalt(s, { version, stand }) {
   s.block(() => {
     s.titel("8  Mietvertrag und Übergabeprotokoll");
     s.punkte([
-      "Mietvertrag erstellen: Ein Formular wird aus den vorhandenen Daten vorbelegt, die App prüft die Angaben und erzeugt den Wohnraummietvertrag als PDF – für Häuser mit Grundstück und wählbaren Regelungen zu Garten, Winterdienst und Wartung.",
+      "Mietvertrag erstellen: Ein Formular wird aus den vorhandenen Daten vorbelegt (auch Anschrift und Konto der Einheit), die App prüft die Angaben und erzeugt den Wohnraummietvertrag als PDF – für Häuser mit Grundstück und wählbaren Regelungen zu Garten, Winterdienst und Wartung.",
       "Unterschriebenes Exemplar: Scan oder Foto des unterschriebenen Vertrags anhängen (mit Datum und wer unterschrieben hat), dazu Nachträge und Anlagen; am Mietverhältnis steht, welcher Vertrag gilt – auch für ältere, außerhalb der App erstellte Verträge. Fehlt das Exemplar 14 Tage nach dem Erzeugen, erinnert die App.",
       "Übergabeprotokoll bei Ein- und Auszug am Handy: Zustand je Raum, Mängel mit Fotos, Schlüssel, Zählerstände und Unterschriften mit dem Finger. Abgeschlossen wird daraus ein unveränderliches PDF.",
       "Alte Papierprotokolle lassen sich nachtragen – auch durch einen KI-Assistenten als Entwurf – und mit dem Vermerk „auf Papier unterschrieben“ abschließen. Abschließen bleibt Sache des Menschen.",
