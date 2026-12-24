@@ -19,6 +19,7 @@ import { legeExposeAn } from "./expose";
 import { legeFinanzenAn } from "./finanzen";
 import { legeAnlageVBeispieleAn } from "./steuer-anlage";
 import { legeHinweisBeispieleAn } from "./hinweise";
+import { legeSteuer2BeispieleAn } from "./steuer2";
 import { legeHaeuserAn } from "./haeuser";
 import { beispieldatenErlaubt } from "./schranke";
 import { legeUebergabenAn, MIETERIN } from "./uebergaben";
@@ -104,6 +105,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeMietkontoBeispieleAn(a);
     await legeNebenkostenBeispieleAn(a, new Date().getFullYear() - 1);
     await legeAnlageVBeispieleAn(a, new Date().getFullYear());
+    await legeSteuer2BeispieleAn(a, new Date().getFullYear());
     await legeHinweisBeispieleAn(a);
     await legeKautionsBeispieleAn(a);
     await legeErinnerungsBeispieleAn(a);
@@ -127,6 +129,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeMietkontoBeispieleAn(a);
   await legeNebenkostenBeispieleAn(a, new Date().getFullYear() - 1);
   await legeAnlageVBeispieleAn(a, new Date().getFullYear());
+  await legeSteuer2BeispieleAn(a, new Date().getFullYear());
   await legeHinweisBeispieleAn(a);
   await legeKautionsBeispieleAn(a);
   await arbeiteJobsAb();

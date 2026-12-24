@@ -58,6 +58,24 @@ export const Finanzen: HilfeAbschnitt = {
         </a>
         . Der Report rechnet keine Steuer aus – er ist ein Überschlag, keine Steuerberatung.
       </p>
+      <p id="anfahrt">
+        <strong>Anfahrt erfassen</strong>: Der Knopf steht oben an jeder Einheit. Sie geben Tag, Grund und Strecke an; die
+        einfache Entfernung kommt vom Wohnobjekt (dort unter „Bearbeiten“ das Feld „Entfernung“, oder Sie speichern sie
+        beim ersten Mal gleich mit). Vorgewählt sind Hin- und Rückfahrt. Der Betrag ergibt sich immer aus Strecke und
+        Kilometersatz, z. B. 2 × 23 km × 0,30 € = 13,80 €. Haben Sie auf derselben Fahrt weitere Einheiten des Objekts
+        besucht, kreuzen Sie sie an: Der Betrag wird gleichmäßig aufgeteilt, nicht doppelt gezählt. Gespeichert wird eine
+        normale Buchung der Kategorie Fahrtkosten; die Beschreibung nennt Grund und Strecke. War die Einheit an dem Tag
+        selbst genutzt, ist die Buchung nicht steuerrelevant.
+      </p>
+      <p>
+        Der <strong>Kilometersatz</strong> steht je Jahr unter Einstellungen › Steuer. Mitgeliefert sind 0,30 € je{" "}
+        <strong>gefahrenem</strong> Kilometer (Reisekosten, § 9 Abs. 1 Satz 3 Nr. 4a EStG mit § 5 Abs. 2
+        Bundesreisekostengesetz, nachgelesen am 24.12.2026); für Jahre danach tragen Sie den Satz selbst ein. Fahren Sie so
+        regelmäßig zum Objekt, dass es selbst der Mittelpunkt Ihrer Vermietung ist (Bundesfinanzhof, Urteil vom
+        01.12.2015, IX R 18/15), gilt stattdessen nur die Entfernungspauschale für die einfache Strecke (2026: 0,38 € je
+        vollem Kilometer). Welcher Fall bei Ihnen vorliegt, entscheidet die App nicht – im Zweifel fragen Sie Ihren
+        Steuerberater.
+      </p>
       <p>
         <strong>Selbst genutzte Einheiten</strong> (siehe{" "}
         <a href="#haeuser" className="text-akzent underline-offset-4 hover:underline">

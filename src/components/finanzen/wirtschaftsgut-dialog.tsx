@@ -25,7 +25,7 @@ function felder(belege: AuswahlOption[]): FeldDefinition[] {
       hinweis: "Kaufpreis mit Umsatzsteuer, Lieferung und Aufbau.",
     },
     { name: "beginn", beschriftung: "Angeschafft am", typ: "datum", pflicht: true, hinweis: "Der Monat der Anschaffung zählt voll." },
-    { name: "nutzungsdauer", beschriftung: "Nutzungsdauer in Jahren", typ: "zahl", pflicht: true, platzhalter: "z. B. 10" },
+    { name: "nutzungsdauer", beschriftung: "Nutzungsdauer in Jahren", typ: "zahl", pflicht: true, platzhalter: "z. B. 10", hinweis: "Vorschläge aus den amtlichen Tabellen stehen unter den Feldern." },
     { name: "ende", beschriftung: "Abgegangen am (optional)", typ: "datum", hinweis: "Verkauft, entsorgt oder nicht mehr zur Vermietung genutzt; dieser Monat zählt noch." },
     { name: "dokumentId", beschriftung: "Beleg", typ: "auswahl", optionen: belege, leer: "Kein Beleg", breit: true },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },

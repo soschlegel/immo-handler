@@ -49,6 +49,9 @@ export default async function SteuerEinstellungen() {
               <Zelle>
                 <FormularDialog
                   knopf={`Satz ${j.jahr} anpassen`}
+                  knopfVariante="geist"
+                  icon="stift"
+                  nurIcon
                   titel={`Kilometersatz ${j.jahr}`}
                   beschreibung="Euro je gefahrenem Kilometer. Leer lassen setzt auf den mitgelieferten Satz zurück."
                   aktion={setzeKilometersatzAktion}

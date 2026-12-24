@@ -163,12 +163,12 @@ function setzeBereich(satz: PdfSatz, b: Bereich) {
   ] as const) {
     const eigene = b.zusatz.filter((z) => z.art === art && z.reihe);
     if (eigene.length === 0) continue;
-    satz.ueberschrift(titel, { ebene: 2, folgeZeilen: 4 });
+    satz.ueberschrift(titel, { ebene: 2, folgeZeilen: 8 });
     satz.tabelle({
       spalten: [
         { titel: "Bezeichnung", anteil: 1.7 },
         { titel: "Seit", anteil: 0.95 },
-        { titel: art === "afa" ? "Bemessung" : "Anschaffungskosten", anteil: 1.25, ausrichtung: "right" },
+        { titel: art === "afa" ? "Bemessung" : "Kaufpreis", anteil: 1.25, ausrichtung: "right" },
         { titel: art === "afa" ? "Satz" : "Nutzung", anteil: 0.85, ausrichtung: "right" },
         { titel: "So gerechnet", anteil: 2.5 },
         { titel: "Betrag", anteil: 1.1, ausrichtung: "right" },
@@ -185,7 +185,7 @@ function setzeBereich(satz: PdfSatz, b: Bereich) {
     ["Erhaltungsrücklage", ruecklage],
   ] as const) {
     if (posten.length === 0) continue;
-    satz.ueberschrift(titel, { ebene: 2, folgeZeilen: 4 });
+    satz.ueberschrift(titel, { ebene: 2, folgeZeilen: 8 });
     satz.tabelle({
       spalten: [{ titel: "Posten", anteil: 2.2 }, { titel: "So gerechnet", anteil: 3 }, { titel: "Betrag", anteil: 1.1, ausrichtung: "right" }],
       groesse: GROESSE.klein,
@@ -201,7 +201,7 @@ function setzeAnhang(satz: PdfSatz, report: SteuerReport, kennungen: Map<string,
   for (const r of report.gesamt.gliederung.rubriken) {
     const zeilen = anhangPosten(report, r);
     if (zeilen.length === 0) continue;
-    satz.ueberschrift(`${SEITE_TEXT[r.seite]}: ${r.text}`, { ebene: 2, folgeZeilen: 4 });
+    satz.ueberschrift(`${SEITE_TEXT[r.seite]}: ${r.text}`, { ebene: 2, folgeZeilen: 8 });
     satz.tabelle({
       spalten: [
         { titel: "Datum", anteil: 1 },
@@ -251,9 +251,10 @@ export async function steuerberaterPdf(d: SteuerberaterDaten, o: { erstelltAm?: 
   satz.neueSeite();
   setzeUeberleitung(satz, d.ueberleitung);
   setzePruefen(satz, d.report);
-  for (const b of bereicheVon(d.report)) {
-    // Jeder Bereich beginnt oben, damit sich die Blätter einzeln weitergeben lassen
-    satz.neueSeite();
+  if (bereicheVon(d.report).length > 0) satz.neueSeite();
+  for (const [i, b] of bereicheVon(d.report).entries()) {
+    // Kurze Bereiche stehen untereinander; mit weniger als einer halben Seite Platz beginnt der nächste oben
+    if (i > 0) satz.stelleSicher(satz.seitenhoehe / 2);
     setzeBereich(satz, b);
   }
   if (bereicheVon(d.report).length > 0) {

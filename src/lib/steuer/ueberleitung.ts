@@ -86,7 +86,7 @@ export function ueberleitung(mappe: MappenSumme, report: SteuerReport): Ueberlei
     mappe.steuerrelevantEinnahmenCent - mappe.einnahmenCent,
     mappe.steuerrelevantAusgabenCent - mappe.ausgabenCent,
   );
-  summe("steuerrelevant", "Steuerrelevante Buchungen laut Jahresmappe");
+  if (zeilen.length > 1) summe("steuerrelevant", "Steuerrelevante Buchungen laut Jahresmappe");
 
   const ausgaben = report.ansatz.filter((z) => z.art === "AUSGABE");
   const minus = (von: "teilCent" | "gezaehltCent", bis: "vollCent" | "teilCent") => ausgaben.map((z) => ({ ...z, cent: z[von] - z[bis] }));

@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (steuer2)
+
+### Neu
+
+- **Bewegliche Wirtschaftsgüter abschreiben** (Wunsch des Eigentümers): Möbel, Einbauküche oder Geräte bekommen an der Einheit (Reiter „Geld“) oder am Objekt eine eigene Abschreibung mit Kaufpreis, Datum und Nutzungsdauer in Jahren. Die App rechnet gleiche Jahresbeträge ab dem Monat der Anschaffung, im letzten Jahr den Rest. Beispiel: 2.000 € über 10 Jahre ab Oktober 2023 → 2023: 50 €, 2024 bis 2032: je 200 €, 2033: 150 €. Im Steuer-Report steht das in einer eigenen Rubrik, getrennt vom Gebäude. „Abgegangen am“ beendet die Abschreibung; ein Restwert steht unter „Bitte prüfen“ und wird nicht abgesetzt. Vorschläge für die Nutzungsdauer kommen aus den amtlichen AfA-Tabellen; bis 800 € netto weist das Formular auf den Sofortabzug hin.
+- **Anfahrt erfassen** (Wunsch des Eigentümers): Knopf direkt an der Einheit, mit Tag, Strecke und Grund. Die Entfernung ist am Objekt hinterlegt (neues Feld), der Betrag ergibt sich aus Strecke und Kilometersatz des Jahres (Vorgabe 0,30 € je gefahrenem Kilometer, einstellbar unter Einstellungen › Steuer). Gespeichert wird eine normale Buchung der Kategorie Fahrtkosten; gilt die Fahrt für mehrere Einheiten desselben Objekts, wird der Betrag aufgeteilt.
+- **PDF für den Steuerberater:** Der Steuer-Report erzeugt je Jahr ein Dokument mit einer Summe: Deckblatt, Gliederung je Einheit, Abschreibungen, „Bitte prüfen“, Buchungen je Rubrik mit Beleg-Kennung. Eine Überleitung erklärt in Zahlen, warum die Jahresmappe (volle Belegbeträge) andere Summen nennt. Für alle Objekte oder ein einzelnes, auch je Eigentümer; als PDF, als ZIP zusammen mit den Belegen oder als Dokument am Objekt. Nur in der Web-Oberfläche.
+- **REST und MCP:** `abschreibungen` mit `art` (`GEBAEUDE`, `BEWEGLICH`), `nutzungsdauerJahre` und `dokumentId`; `wohnobjekte` mit `entfernungKm`; Anfahrt über `POST /api/v1/wohnungen/{id}/anfahrt` bzw. `erfasse_anfahrt`.
+
+### Geändert
+
+- Gebäude-Abschreibungen können ebenfalls einen Beleg tragen; die Rückfrage beim Löschen eines Dokuments nennt Abschreibungen mit.
+- Migration `steuer2` (rein ergänzend): `Abschreibung.art`, `nutzungsdauerJahre`, `dokumentId`; `Wohnobjekt.entfernungZehntelKm`; Tabelle `KilometersatzAnpassung`. Bestehende Reihen sind Gebäude.
+
 ## 0.2.76 – 24.12.2026
 
 ### Geändert

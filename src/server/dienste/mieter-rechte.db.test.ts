@@ -39,6 +39,9 @@ import * as buchungSperre from "./buchung-sperre";
 import * as belegBuchung from "./beleg-buchung";
 import * as darlehen from "./darlehen";
 import * as abschreibungen from "./abschreibungen";
+import * as anfahrten from "./anfahrten";
+import * as kilometersatz from "./kilometersatz";
+import * as steuerberater from "./steuerberater";
 import * as ruecklagenplan from "./ruecklagenplan";
 import * as ohneAbschreibung from "./ohne-abschreibung";
 import * as dokumente from "./dokumente";
@@ -406,6 +409,16 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeAbschreibungAn", (a) => abschreibungen.legeAbschreibungAn(a, { wohnungId: b.wohnungA.id, bezeichnung: "X", bemessung: "1", satz: "2", beginn: "2024-01-01" })],
       ["aendereAbschreibung", (a) => abschreibungen.aendereAbschreibung(a, afa.id, 1, { bezeichnung: "X", bemessung: "1", satz: "2", beginn: "2024-01-01" })],
       ["loescheAbschreibung", (a) => abschreibungen.loescheAbschreibung(a, afa.id)],
+      // Paket „steuer2“
+      ["anfahrtVorgabe", (a) => anfahrten.anfahrtVorgabe(a, b.wohnungA.id)],
+      ["erfasseAnfahrt", (a) => anfahrten.erfasseAnfahrt(a, b.wohnungA.id, { datum: "2024-05-01", grund: "BESICHTIGUNG", entfernung: "10" })],
+      ["eigeneKilometersaetze", (a) => kilometersatz.eigeneKilometersaetze(a)],
+      ["listeKilometersaetze", (a) => kilometersatz.listeKilometersaetze(a, 2026)],
+      ["setzeKilometersatz", (a) => kilometersatz.setzeKilometersatz(a, { jahr: "2026", satz: "0,35" })],
+      ["ladeSteuerberaterDaten", (a) => steuerberater.ladeSteuerberaterDaten(a, { jahr: 2024 })],
+      ["Download: erzeugeSteuerberaterPdf (ab VIEWER)", (a) => steuerberater.erzeugeSteuerberaterPdf(a, { jahr: 2024 })],
+      ["bereiteSteuerberaterZipVor", (a) => steuerberater.bereiteSteuerberaterZipVor(a, { jahr: 2024 })],
+      ["legeSteuerberaterPdfAb", (a) => steuerberater.legeSteuerberaterPdfAb(a, { jahr: 2024, wohnobjektId: b.objekt.id })],
       ["abschreibungVorgabe", (a) => abschreibungen.abschreibungVorgabe(a, { art: "wohnung", id: b.wohnungA.id })],
       ["setzeRuecklagenplan", (a) => ruecklagenplan.setzeRuecklagenplan(a, b.wohnungA.id, "", { jahr: "2024", betrag: "100" })],
       ["setzeVerteilungsRest", (a) => buchungen.setzeVerteilungsRest(a, bu.id, 1, null)],
