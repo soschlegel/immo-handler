@@ -47,6 +47,7 @@ import * as dokumentVorschau from "./dokument-vorschau";
 import * as eigentum from "./eigentum";
 import * as eigentuemer from "./eigentuemer";
 import * as eingang from "./eingang";
+import * as fotosDokument from "./fotos-dokument";
 import * as emailBestaetigung from "./email-bestaetigung";
 import * as emailRegeln from "./email-regeln";
 import * as energieausweise from "./energieausweise";
@@ -444,6 +445,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, "x")],
       ["ordneEingangZu", (a) => eingang.ordneEingangZu(a, "x", { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id })],
       ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, "x")],
+      // Paket „fotos“
+      ["alsEineDatei", (a) => fotosDokument.alsEineDatei(a, [{ name: "x.txt", groesse: 5, lese: async () => datei.inhalt }])],
+      ["fuegeEingangZusammen", (a) => fotosDokument.fuegeEingangZusammen(a, ["x", "y"])],
       // Paket „beleg“
       ["legeBuchungMitBelegAn", (a) => belegBuchung.legeBuchungMitBelegAn(a, { ...buchungDaten, wohnungId: b.wohnungA.id }, datei)],
       ["aendereBuchungMitBeleg", (a) => belegBuchung.aendereBuchungMitBeleg(a, bu.id, 1, buchungDaten, datei)],

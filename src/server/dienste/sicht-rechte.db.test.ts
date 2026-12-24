@@ -46,6 +46,7 @@ import * as dokumente from "./dokumente";
 import * as eigentum from "./eigentum";
 import * as eigentuemer from "./eigentuemer";
 import * as eingang from "./eingang";
+import * as fotosDokument from "./fotos-dokument";
 import * as emailBestaetigung from "./email-bestaetigung";
 import * as emailRegeln from "./email-regeln";
 import * as emails from "./emails";
@@ -387,6 +388,8 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, b.fremd.eingangId)],
     ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, b.fremd.eingangId)],
     ["ordneEingangZu (fremdes Ziel)", async (a) => eingang.ordneEingangZu(a, (await eingang.listeEingang(a))[0].id, { kategorie: "SONSTIGES", wohnungId: f.w2.id })],
+    // Paket „fotos“
+    ["fuegeEingangZusammen (Einträge einer anderen Person)", async (a) => fotosDokument.fuegeEingangZusammen(a, [(await eingang.listeEingang(a))[0].id, b.fremd.eingangId])],
     // Paket „beleg“
     ["legeBuchungMitBelegAn (fremder Ort)", (a) => belegBuchung.legeBuchungMitBelegAn(a, { ...bu, wohnungId: f.w2.id }, txt("beleg.txt", "Beleg fremd"))],
     ["legeBuchungMitBelegAn (fremder Beleg, ohne Datei)", (a) => belegBuchung.legeBuchungMitBelegAn(a, { ...bu, wohnungId: b.eigen.w1.id, dokumentId: f.dokW2.id }, null)],
@@ -857,6 +860,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "dokument-verweise.ts:belegVerweisText": "reine Textbildung aus bereits geprüften Zahlen",
   "dokumente.ts:legeEmailAnhangAb": "nur aus dem E-Mail-Abruf des Workers (SYSTEM)",
   "eingang.ts:darfEingang": "reine Rechte-Abfrage für die Navigation",
+  "fotos-dokument.ts:alsEineDatei": "ohne Ort: formt nur die mitgeschickten Dateien; den Ort prüfen die Ablage-Dienste danach",
   "eingang.ts:legeInEingangAb": "eigener Eingang ohne Ort (im Aufbau aufgerufen)",
   "eingang.ts:raeumeEingangAuf": "Aufräumjob des Workers, kein Akteur",
   "email-regeln.ts:leseZiel": "reine Eingabeprüfung",

@@ -12,7 +12,9 @@
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
+import { PDFDocument } from "@cantoo/pdf-lib";
 import type { Locator, Page } from "@playwright/test";
+import { testPng } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test } from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
@@ -2558,4 +2560,137 @@ test("Objekt mit mehr als acht Buchungen: Rest klappt auf und zu, Summe gilt fü
   await expect(weniger).toBeFocused();
   await weniger.press("Enter");
   await expect(zeilen).toHaveCount(8);
+});
+
+// Paket „fotos“: mehrere Fotos → ein PDF. Die drei Bilder unterscheiden sich im Format, damit die Reihenfolge der
+// Seiten im PDF erkennbar ist (quer, hoch, klein und quer).
+const fotoDatei = (name: string, breite: number, hoehe: number) => ({ name, mimeType: "image/png", buffer: testPng(breite, hoehe) });
+const FOTO_QUER = fotoDatei("seite-quer.png", 900, 600);
+const FOTO_HOCH = fotoDatei("seite-hoch.png", 600, 900);
+const FOTO_KLEIN = fotoDatei("seite-klein.png", 300, 200);
+let fotosMvPfad = "";
+
+/** Seiten des Dokuments auf der offenen Dokumentseite: Ausrichtung und Breite des Bilds im PDF. */
+async function pdfSeiten(page: Page): Promise<string[]> {
+  const antwort = await page.request.get(`/api${new URL(page.url()).pathname}/datei`);
+  expect(antwort.headers()["content-type"]).toBe("application/pdf");
+  const pdf = await PDFDocument.load(await antwort.body());
+  return pdf.getPages().map((s) => (s.getWidth() > s.getHeight() ? "quer" : "hoch"));
+}
+
+test("Drei Fotos am Mietverhältnis als ein PDF ablegen: Reihenfolge ändern, gemischte Auswahl abgelehnt, drei Seiten", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/wohnobjekte");
+  await page.getByRole("button", { name: "Haus anlegen" }).first().click();
+  await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: `Haus Fotos ${lauf}`, "Straße und Hausnummer": "Fotoweg 1", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
+  await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
+  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
+  const mv = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await feld(mv, "Beginn").fill("2024-01-01");
+  await feld(mv, "Kaltmiete (€ im Monat)").fill("900");
+  await feld(mv, "Name").fill(`Fina Foto${lauf}`);
+  await mv.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mv).toBeHidden();
+  await page.getByRole("link", { name: `Fina Foto${lauf}` }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: `Fina Foto${lauf}` })).toBeVisible();
+  fotosMvPfad = new URL(page.url()).pathname;
+
+  const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
+  await dokumente.getByRole("button", { name: "Hochladen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
+  const titel = `Brief aus Fotos ${lauf}`;
+  await feld(dialog, "Titel").fill(titel);
+
+  // Foto und PDF gemischt: Meldung, nichts wird abgeschickt.
+  await feld(dialog, "Datei").setInputFiles([FOTO_QUER, { name: "brief.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") }]);
+  await expect(dialog.getByRole("alert")).toContainText("entweder eine einzelne Datei");
+  await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Auswahl entfernen" }).click();
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+
+  // Ein Foto, dann „Seite hinzufügen“ für zwei weitere.
+  await feld(dialog, "Datei").setInputFiles(FOTO_QUER);
+  await expect(dialog.getByText("Ein Foto bleibt ein Bild.", { exact: false })).toBeVisible();
+  const auswahl = page.waitForEvent("filechooser");
+  await dialog.getByRole("button", { name: "Seite hinzufügen" }).click();
+  await (await auswahl).setFiles([FOTO_HOCH, FOTO_KLEIN]);
+  await expect(dialog.getByText("3 Fotos werden zu einem PDF mit 3 Seiten.", { exact: false })).toBeVisible();
+  const seiten = dialog.getByRole("list", { name: "Seiten" }).getByRole("listitem");
+  await expect(seiten).toHaveText([/seite-quer/, /seite-hoch/, /seite-klein/]);
+
+  // Reihenfolge mit der Tastatur: die hohe Seite nach vorn; der Fokus bleibt bei ihr.
+  await dialog.getByRole("button", { name: "Seite 2 nach oben" }).press("Enter");
+  await expect(seiten).toHaveText([/seite-hoch/, /seite-quer/, /seite-klein/]);
+  await expect(dialog.getByRole("button", { name: "Seite 1 nach unten" })).toBeFocused();
+  await expect(dialog.getByText("3 Fotos werden zu einem PDF mit 3 Seiten.", { exact: false })).toBeVisible();
+  await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(dokumente.getByRole("link", { name: titel, exact: true })).toHaveCount(1);
+  await dokumente.getByRole("link", { name: titel, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: titel })).toBeVisible();
+  expect(await pdfSeiten(page)).toEqual(["hoch", "quer", "quer"]);
+});
+
+test("Unterschriebenes Exemplar aus zwei Fotos anhängen", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto(fotosMvPfad);
+  await page.getByRole("button", { name: "Unterschriebenen Vertrag kennzeichnen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Geltenden, unterschriebenen Vertrag kennzeichnen" });
+  await feld(dialog, "Dokument").selectOption("datei");
+  await feld(dialog, "Datei oder Foto").setInputFiles([FOTO_QUER, FOTO_HOCH]);
+  await expect(dialog.getByText("2 Fotos werden zu einem PDF mit 2 Seiten.", { exact: false })).toBeVisible();
+  await dialog.getByRole("button", { name: "Anhängen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const geltend = page.getByTestId("geltender-vertrag");
+  await expect(geltend.getByText(/unterschrieben am \d\d\.\d\d\.\d{4}/).first()).toBeVisible();
+  await geltend.locator('a[href^="/dokumente/"]').first().click();
+  await expect(page).toHaveURL(/\/dokumente\/[^/]+$/);
+  expect(await pdfSeiten(page)).toEqual(["quer", "hoch"]);
+});
+
+test("Eingang: Fotos als ein PDF ablegen; einzeln abgelegte Fotos nachträglich zusammenfügen", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/eingang");
+  const eintraege = page.getByRole("main").getByRole("listitem");
+  const dialog = page.getByRole("dialog", { name: "Dateien in den Eingang legen" });
+  const lege = async (alsEines: boolean) => {
+    await expect(async () => {
+      await page.getByRole("button", { name: "Dateien in den Eingang legen" }).click();
+      await expect(dialog).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
+    await feld(dialog, "Dateien").setInputFiles([
+      { ...FOTO_QUER, name: `quer-${lauf}.png` },
+      { ...FOTO_HOCH, name: `hoch-${lauf}.png` },
+    ]);
+    if (alsEines) {
+      await dialog.getByRole("checkbox", { name: /Als ein Dokument \(PDF\) ablegen/ }).check();
+      await expect(dialog.getByText("2 Fotos werden zu einem PDF mit 2 Seiten.", { exact: false })).toBeVisible();
+    }
+    await dialog.getByRole("button", { name: "In den Eingang legen" }).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  const vorher = await eintraege.filter({ hasText: /Fotos vom .+\.pdf/ }).count();
+  await lege(true);
+  await expect(page.getByText("Eine Datei im Eingang abgelegt.")).toBeVisible();
+  await expect(eintraege.filter({ hasText: /Fotos vom .+\.pdf/ })).toHaveCount(vorher + 1);
+
+  await lege(false);
+  await expect(page.getByText("2 Dateien im Eingang abgelegt.")).toBeVisible();
+  await expect(eintraege.filter({ hasText: `quer-${lauf}.png` })).toHaveCount(1);
+  const zusammen = page.getByRole("dialog", { name: "Fotos zu einem PDF zusammenfügen" });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Fotos zu einem PDF zusammenfügen" }).click();
+    await expect(zusammen).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  // Vorgewählt in der Reihenfolge, in der sie kamen
+  await expect(zusammen.getByRole("list", { name: "Seiten" }).getByRole("listitem")).toHaveText([/quer-/, /hoch-/]);
+  await feld(zusammen, "Titel (optional)").fill(`Bescheid ${lauf}`);
+  await zusammen.getByRole("button", { name: "Zusammenfügen", exact: true }).click();
+  await expect(zusammen).toBeHidden();
+  await expect(eintraege.filter({ hasText: `Bescheid ${lauf}.pdf` })).toHaveCount(1);
+  await expect(eintraege.filter({ hasText: `quer-${lauf}.png` })).toHaveCount(0);
 });
