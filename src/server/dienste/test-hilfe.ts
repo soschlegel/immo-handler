@@ -3,9 +3,10 @@
 import { afterAll, beforeEach } from "vitest";
 import type { Akteur, Rolle } from "@/server/access/regeln";
 import { db } from "@/server/db";
+import { istArbeiterDatenbank } from "@/server/testdatenbank/name";
 
-/** true, wenn eine Test-Datenbank konfiguriert ist (Name endet auf _test). */
-export const hatTestDatenbank = /_test(\?|$)/.test(process.env.DATABASE_URL_TEST ?? "");
+/** true, wenn eine Test-Datenbank konfiguriert ist; dann zeigt DATABASE_URL_TEST auf die Kopie dieses Arbeiters (…_test_w<n>_test). */
+export const hatTestDatenbank = istArbeiterDatenbank(process.env.DATABASE_URL_TEST);
 
 const TABELLEN = [
   "AuditLog",
@@ -50,7 +51,7 @@ const TABELLEN = [
 export function mitLeererDatenbank(): void {
   beforeEach(async () => {
     if (!hatTestDatenbank || process.env.DATABASE_URL !== process.env.DATABASE_URL_TEST) {
-      throw new Error("Datenbank-Tests nur gegen DATABASE_URL_TEST (Name auf _test).");
+      throw new Error("Datenbank-Tests nur gegen eine Kopie der Test-Datenbank (Name auf _test_w<n>_test).");
     }
     await db.$executeRawUnsafe(`TRUNCATE ${TABELLEN.map((t) => `"${t}"`).join(", ")} CASCADE`);
   });

@@ -22,7 +22,9 @@ export async function pruefeBelegung(
   const gesperrt = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Wohnung" WHERE id = ${wohnungId} FOR UPDATE`;
   if (gesperrt.length === 0) throw new NichtGefundenFehler("Diese Einheit gibt es nicht.");
   const auswahl = { where: { wohnungId }, select: { id: true, beginn: true, ende: true } };
-  const [mvs, selbst] = await Promise.all([tx.mietverhaeltnis.findMany(auswahl), tx.selbstnutzung.findMany(auswahl)]);
+  // nacheinander: Eine Transaktion hat nur eine Verbindung (pg 9 lehnt gleichzeitige Abfragen darauf ab)
+  const mvs = await tx.mietverhaeltnis.findMany(auswahl);
+  const selbst = await tx.selbstnutzung.findMany(auswahl);
   const mv = findeUeberschneidung(mvs, neu, ohne.mietverhaeltnisId);
   if (mv) {
     throw new RegelFehler(

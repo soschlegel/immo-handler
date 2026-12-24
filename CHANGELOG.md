@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (pruefzeit)
+
+### Geändert (nur Entwicklung)
+
+- **`npm test` läuft parallel:** gut 2 statt 9 Minuten. Jeder Arbeiter bekommt eine eigene Kopie der Test-Datenbank, die automatisch angelegt und gelöscht wird.
+- **Browser-Durchlauf ohne Wackler:** Die Laufkennung kann keine Kurznamen wie „EG“ mehr enthalten, Überschriften werden genau gesucht, und der Durchlauf verlässt eine Seite erst, wenn laufende Antworten fertig sind.
+- **Abfragen in Transaktionen** laufen an vier Stellen nacheinander statt gleichzeitig (Vorbereitung auf `pg` 9).
+- Kommentare zum Kontoauszug nennen das Format richtig: Export aus Finanzblick.
+
 ## 0.2.80 – 24.12.2026
 
 ### Neu

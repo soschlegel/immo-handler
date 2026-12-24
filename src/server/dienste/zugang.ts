@@ -114,10 +114,9 @@ export async function schreibeZugang(tx: Tx, akteur: Akteur, einladung: { id: st
   }
   const eigentuemerIds = [...new Set(d.eigentuemerIds)];
   const freigaben = new Map(d.freigaben.map((f) => [f.wohnobjektId, f.recht]));
-  const [eigentuemer, objekte] = await Promise.all([
-    tx.eigentuemer.findMany({ where: { id: { in: eigentuemerIds } }, select: { id: true, name: true } }),
-    tx.wohnobjekt.findMany({ where: { id: { in: [...freigaben.keys()] } }, select: { id: true, name: true } }),
-  ]);
+  // nacheinander: Eine Transaktion hat nur eine Verbindung (pg 9 lehnt gleichzeitige Abfragen darauf ab)
+  const eigentuemer = await tx.eigentuemer.findMany({ where: { id: { in: eigentuemerIds } }, select: { id: true, name: true } });
+  const objekte = await tx.wohnobjekt.findMany({ where: { id: { in: [...freigaben.keys()] } }, select: { id: true, name: true } });
   if (eigentuemer.length !== eigentuemerIds.length) throw new EingabeFehler({ eigentuemerIds: "Einen der gewählten Eigentümer gibt es nicht." });
   if (objekte.length !== freigaben.size) throw new EingabeFehler({ freigaben: "Eines der gewählten Wohnobjekte gibt es nicht." });
   await tx.einladung.update({ where: { id: einladung.id }, data: { eingeschraenkt: d.eingeschraenkt, version: { increment: 1 } } });

@@ -21,7 +21,7 @@ Aufbau wie das Digital Brain, damit dessen Muster übernommen werden können.
 | MCP | Streamable HTTP, zustandslos, `/api/mcp`, nur per API-Key |
 | REST | `/api/v1/…`, dieselben API-Keys |
 | KI | optional: Claude API oder OpenAI-kompatibel (Ollama, LM Studio), einstellbar unter Einstellungen › Automatik › KI; ohne KI ist alles andere voll nutzbar |
-| Tests | Vitest (reine Logik und Dienste gegen eine `_test`-Datenbank) |
+| Tests | Vitest, parallel (reine Logik; Dienste gegen Kopien einer `_test`-Datenbank, eine je Arbeiter) |
 | Betrieb | Portainer-Git-Stack `db`, `backup`, `app`, `worker` (Branch `deploy`, nur fertige Images, alle Daten unter `DATA_ROOT`); ein Image `ghcr.io/soschlegel/immo-handler` für App und Worker baut GitHub Actions bei Push auf `main` und zieht danach `deploy` nach; Migrationen beim Start der App, vorher Dump; Healthcheck `/api/health`; Anleitung `docs/betrieb/` |
 
 ## 3. Verzeichnisse

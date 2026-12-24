@@ -58,14 +58,13 @@ export async function rufeAnzeigeAb(akteur: Akteur, wohnobjektId: string): Promi
   await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('anzeige-abrufen'))`;
     const jetzt = Date.now();
-    const [kandidat, gesamt] = await Promise.all([
-      tx.auditLog.findFirst({
-        where: { aktion: AKTION, objektArt: "Wohnobjekt", objektId: wohnobjektId, zeitpunkt: { gt: new Date(jetzt - ABRUF_ABSTAND_MS) } },
-        orderBy: { zeitpunkt: "desc" },
-        select: { zeitpunkt: true },
-      }),
-      tx.auditLog.count({ where: { aktion: AKTION, zeitpunkt: { gt: new Date(jetzt - 60 * 60 * 1000) } } }),
-    ]);
+    // nacheinander: Eine Transaktion hat nur eine Verbindung (pg 9 lehnt gleichzeitige Abfragen darauf ab)
+    const kandidat = await tx.auditLog.findFirst({
+      where: { aktion: AKTION, objektArt: "Wohnobjekt", objektId: wohnobjektId, zeitpunkt: { gt: new Date(jetzt - ABRUF_ABSTAND_MS) } },
+      orderBy: { zeitpunkt: "desc" },
+      select: { zeitpunkt: true },
+    });
+    const gesamt = await tx.auditLog.count({ where: { aktion: AKTION, zeitpunkt: { gt: new Date(jetzt - 60 * 60 * 1000) } } });
     if (kandidat) {
       const warten = Math.ceil((kandidat.zeitpunkt.getTime() + ABRUF_ABSTAND_MS - jetzt) / 1000);
       throw new ZuVieleAnfragenFehler(warten, `Diese Anzeige wurde eben erst abgerufen. Ein neuer Versuch geht in ${Math.ceil(warten / 60)} Minuten.`);

@@ -15,7 +15,7 @@ const ZEILEN = [
 const utf8 = (t: string) => new TextEncoder().encode(t);
 
 describe("CSV-Leser", () => {
-  it("liest das C24-Format mit BOM und CRLF; Texte bereinigt, Beträge in Cent mit Vorzeichen", () => {
+  it("liest den Export aus Finanzblick mit BOM und CRLF; Texte bereinigt, Beträge in Cent mit Vorzeichen", () => {
     const e = leseKontoauszug(utf8("\uFEFF" + [KOPF, ...ZEILEN].join("\r\n") + "\r\n"));
     expect(e.art).toBe("ok");
     if (e.art !== "ok") return;

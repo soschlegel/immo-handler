@@ -1,8 +1,9 @@
 // Spalten eines Kontoauszugs zuordnen (Paket „konto“). Reine Funktionen.
 //
 // Regeln:
-// - Bekannte Kopfzeilen werden automatisch zugeordnet: das Format der C24-Exporte und gängige deutsche (und einige
-//   englische) Bezeichnungen. Verglichen wird ohne Groß-/Kleinschreibung, Umlaute als ae/oe/ue/ss, ohne Satzzeichen.
+// - Bekannte Kopfzeilen werden automatisch zugeordnet: das Format des Exports aus Finanzblick und gängige deutsche
+//   (und einige englische) Bezeichnungen. Verglichen wird ohne Groß-/Kleinschreibung, Umlaute als ae/oe/ue/ss, ohne
+//   Satzzeichen.
 // - Pflicht sind Buchungsdatum und Betrag – als eine Spalte „Betrag“ (mit Vorzeichen, optional mit einer Spalte
 //   „Soll/Haben“ als Kennzeichen S/H) oder als zwei Spalten „Soll“ und „Haben“.
 // - Fehlt eine Pflichtangabe oder ist eine Spalte doppelt belegt, ordnet der Anwender die Spalten einmal von Hand zu;

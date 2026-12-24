@@ -5,8 +5,9 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
+import { istArbeiterDatenbank } from "@/server/testdatenbank/name";
 
-const hatTestDatenbank = /_test(\?|$)/.test(process.env.DATABASE_URL_TEST ?? "");
+const hatTestDatenbank = istArbeiterDatenbank(process.env.DATABASE_URL_TEST);
 let abfragen = 0;
 const client = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL ?? "" }), log: [{ emit: "event", level: "query" }] });
 client.$on("query", () => {

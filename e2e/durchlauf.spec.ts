@@ -18,12 +18,16 @@ import { PDFDocument } from "@cantoo/pdf-lib";
 import type { Locator, Page } from "@playwright/test";
 import { KM_SATZ_BIS_JAHR } from "../src/lib/fahrten/kilometersatz";
 import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
-import { beobachte, expect, test } from "./fixtures";
+import { beobachte, expect, test, verlasseRuhig } from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
 
 // Eindeutige Namen: Der Durchlauf räumt nicht auf und darf mehrfach gegen dieselbe Datenbank laufen.
-const lauf = Date.now().toString(36);
+// Die Kennung besteht nur aus Ziffern und Mitlauten ohne „d“: So kann sie Kurznamen wie „EG“, „OG“, „DG“ oder „WE“ nie
+// zufällig enthalten (Playwright sucht ohne `exact` nach Teiltexten, ohne Groß-/Kleinschreibung). Bleibt mit
+// parseInt(lauf, 36) lesbar.
+const ZEICHEN = "0123456789bcfghjklmnpqrstvwxz";
+const lauf = Date.now().toString(ZEICHEN.length).replace(/./g, (z) => ZEICHEN[parseInt(z, ZEICHEN.length)]);
 const objektName = `Haus Durchlauf ${lauf}`;
 const wohnungName = `WE ${lauf}`;
 const mieterName = `Mara Durchlauf${lauf}`;
@@ -109,13 +113,13 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
     { Name: objektName, "Straße und Hausnummer": "Durchlaufweg 7", PLZ: "10115", Ort: "Berlin" },
     "Anlegen",
   );
-  await expect(page.getByRole("heading", { level: 1, name: objektName })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: objektName, exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   const wohnungDialog = await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: wohnungName, Lage: "1. OG rechts", "Wohnfläche (m²)": "62,5" }, "Anlegen");
   await expect(wohnungDialog).toBeHidden();
   await page.getByRole("link", { name: wohnungName, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: wohnungName })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: wohnungName, exact: true })).toBeVisible();
   wohnungPfad = new URL(page.url()).pathname;
 
   await page.getByRole("tab", { name: "Vermietung" }).click();
@@ -332,7 +336,7 @@ test("Admin legt zwei Eigentümer an, ordnet sie dem Objekt zu 50/50 zu und filt
     await page.goto("/eigentuemer");
     await page.getByRole("button", { name: "Eigentümer anlegen" }).first().click();
     await dialogAbschicken(page, "Eigentümer anlegen", { "Name oder Firma": name, Anschrift: "Eigenweg 1, 10115 Berlin" }, "Anlegen");
-    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
   }
 
   await page.goto("/wohnobjekte");
@@ -860,14 +864,14 @@ test("Bitte prüfen gebündelt: vermietete Einheiten ohne Abschreibung in einer 
   const spBereich = `${objektName} · ${sp}`;
   await page.goto(wohnungPfad);
   await page.getByRole("link", { name: objektName, exact: true }).first().click();
-  await expect(page.getByRole("heading", { level: 1, name: objektName })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: objektName, exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   const einheit = formular(page, "Einheit anlegen");
   await feld(einheit, "Art").selectOption("STELLPLATZ");
   await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: sp }, "Anlegen");
   await expect(einheit).toBeHidden();
   await page.getByRole("link", { name: sp, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: sp })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: sp, exact: true })).toBeVisible();
   const spPfad = new URL(page.url()).pathname;
   const spId = spPfad.split("/").pop() as string;
   await page.goto(`${spPfad}?reiter=mietverhaeltnisse`);
@@ -1112,6 +1116,7 @@ test("Admin richtet eine Person mit eingeschränkter Sicht ein; sie sieht nur ih
 
   // Die Person meldet sich an (Test-Anmeldung mit derselben Schranke) und sieht nur ihr Objekt.
   const kontext = await browser.newContext({ baseURL });
+  verlasseRuhig(kontext);
   const person = await kontext.newPage();
   await person.goto("/anmelden");
   await person.getByLabel("Test-Adresse").fill(email);
@@ -1213,6 +1218,7 @@ test("Erinnerungen: Glocke mit Zähler, „Was steht an“, gelesen, Gerät anme
 
   // Die eingeschränkte Person (aus dem Schritt davor) sieht den Hinweis zu ihrem Objekt, nichts Fremdes.
   const kontext = await browser.newContext({ baseURL });
+  verlasseRuhig(kontext);
   const person = await kontext.newPage();
   await person.goto("/anmelden");
   await person.getByLabel("Test-Adresse").fill(`eva-${lauf}@example.com`);
@@ -1261,7 +1267,7 @@ test("Einrichten: Wohnfläche über den Link nachtragen, Punkt verschwindet; Pr�
   await expect(link).toHaveCount(1);
   if (!(await link.isVisible())) await flaeche.locator("summary").click();
   await link.click();
-  await expect(page.getByRole("heading", { level: 1, name: bezeichnung })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: bezeichnung, exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Bearbeiten" }).first().click();
   await expect(await dialogAbschicken(page, "Wohnung bearbeiten", { "Wohnfläche (m²)": "48" }, "Speichern")).toBeHidden();
   await page.goto("/einrichten");
@@ -1308,6 +1314,7 @@ test("Erster Tag: eingeschränkte Person ohne Objekte sieht den geführten Einst
   };
   const anmelden = async (email: string) => {
     const kontext = await browser.newContext({ baseURL });
+    verlasseRuhig(kontext);
     const person = await kontext.newPage();
     await person.goto("/anmelden");
     await person.getByLabel("Test-Adresse").fill(email);
@@ -1331,7 +1338,7 @@ test("Erster Tag: eingeschränkte Person ohne Objekte sieht den geführten Einst
   await person.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
   await feld(formular(person, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
   await dialogAbschicken(person, "Wohnobjekt anlegen", { Name: neuesObjekt, "Straße und Hausnummer": "Neuweg 1", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
-  await expect(person.getByRole("heading", { level: 1, name: neuesObjekt })).toBeVisible();
+  await expect(person.getByRole("heading", { level: 1, name: neuesObjekt, exact: true })).toBeVisible();
   const objektPfad = new URL(person.url()).pathname;
   // Mit Objekt: kein Einstieg mehr auf der Übersicht, aber „Erste Schritte“ auf der Seite Einrichten
   await person.goto("/");
@@ -1572,11 +1579,11 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   // Objekt über die Brotkrumen der Einheit aus dem ersten Schritt (die Objektliste zeigt nicht alle Läufe)
   await page.goto(wohnungPfad);
   await page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().click();
-  await expect(page.getByRole("heading", { level: 1, name: objektName })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: objektName, exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "48" }, "Anlegen");
   await page.getByRole("link", { name: einheit, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: einheit })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
   const einheitPfad = new URL(page.url()).pathname;
   await page.goto(`${einheitPfad}?reiter=mietverhaeltnisse`);
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
@@ -1701,7 +1708,7 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "40" }, "Anlegen");
   await page.getByRole("link", { name: einheit, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: einheit })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
   await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
   const mvDialog = formular(page, "Mietverhältnis anlegen");
@@ -1778,7 +1785,7 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
     await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: name }, "Anlegen")).toBeHidden();
     const objektPfad = new URL(page.url()).pathname;
     await page.getByRole("link", { name, exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
     einheiten[name] = new URL(page.url()).pathname;
     await page.goto(`${einheiten[name]}?reiter=finanzen`);
     await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
@@ -1909,6 +1916,7 @@ test("Erster Tag und Nachtragen: eingeladene Person mit Zuordnung sieht ihr Obje
 
   // Erste Anmeldung: das freigegebene Objekt ist sichtbar, ein eigenes lässt sich anlegen
   const kontext = await browser.newContext({ baseURL });
+  verlasseRuhig(kontext);
   const person = await kontext.newPage();
   await person.goto("/anmelden");
   await person.getByLabel("Test-Adresse").fill(ida);
@@ -1920,7 +1928,7 @@ test("Erster Tag und Nachtragen: eingeladene Person mit Zuordnung sieht ihr Obje
   await person.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
   await feld(formular(person, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
   await dialogAbschicken(person, "Wohnobjekt anlegen", { Name: haus, "Straße und Hausnummer": "Idaweg 3", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
-  await expect(person.getByRole("heading", { level: 1, name: haus })).toBeVisible();
+  await expect(person.getByRole("heading", { level: 1, name: haus, exact: true })).toBeVisible();
   await person.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(person, "Einheit anlegen", { Bezeichnung: `WE Ida ${lauf}`, "Wohnfläche (m²)": "55" }, "Anlegen")).toBeHidden();
   const einheitPfad = await person.getByRole("link", { name: `WE Ida ${lauf}`, exact: true }).getAttribute("href");
@@ -2196,7 +2204,7 @@ test("Kontoabgleich: gemeinsame Lastschrift kommt mit Vorschlag, aufteilen, zur�
     await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: name }, "Anlegen")).toBeHidden();
     const objektPfad = new URL(page.url()).pathname;
     await page.getByRole("link", { name, exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
     einheiten[name] = new URL(page.url()).pathname;
     await page.goto(`${einheiten[name]}?reiter=finanzen`);
     await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
@@ -2298,6 +2306,7 @@ test("Admin ordnet einer Person ein Objekt zu → sie sieht sofort ihren Hinweis
   await dialog.getByRole("button", { name: "Freischalten", exact: true }).click();
   await expect(dialog).toBeHidden();
   const kontext = await browser.newContext({ baseURL });
+  verlasseRuhig(kontext);
   const person = await kontext.newPage();
   await person.goto("/anmelden");
   await person.getByLabel("Test-Adresse").fill(email);
@@ -2504,14 +2513,13 @@ test("Hauskosten nach dem Versand: neuer Posten erlaubt, abgerechneter fest; der
   await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
   const objekt = `Mehrhaus ${lauf}`;
   await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: objekt, "Straße und Hausnummer": "Hausweg 4", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
-  await expect(page.getByRole("heading", { level: 1, name: objekt })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: objekt, exact: true })).toBeVisible();
   const objektPfad = new URL(page.url()).pathname;
   for (const [einheit, mieter] of [["EG", `Eva Erd${lauf}`], ["OG", `Otto Ober${lauf}`]]) {
     await page.goto(objektPfad);
     await page.getByRole("link", { name: "Einheit anlegen" }).first().click();
     await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "80" }, "Anlegen")).toBeHidden();
     await page.getByRole("link", { name: einheit, exact: true }).first().click();
-    // genau: Die Kennung des Laufs im Namen des Objekts kann „og“ oder „eg“ enthalten
     await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
     await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
     await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
@@ -2529,10 +2537,10 @@ test("Hauskosten nach dem Versand: neuer Posten erlaubt, abgerechneter fest; der
     if (kostenart === "17") {
       await expect(dialog.getByText("bleibt beim Vermieter, statt die übrigen Mieter zu belasten", { exact: false })).toBeVisible();
       // Paket „kaution2“: die schon abgerechnete Einheit ist fest angekreuzt, die andere frei
-      const eg = dialog.getByRole("checkbox", { name: /^beteiligt: EG/ });
+      const eg = dialog.getByRole("checkbox", { name: /^beteiligt: EG\b/ });
       await expect(eg).toBeChecked();
       await expect(eg).toBeDisabled();
-      await expect(dialog.getByRole("checkbox", { name: /^beteiligt: OG/ })).toBeEnabled();
+      await expect(dialog.getByRole("checkbox", { name: /^beteiligt: OG\b/ })).toBeEnabled();
     }
     await dialogAbschicken(page, "Posten der Hauskosten", { Bezeichnung: bezeichnung, "Betrag des ganzen Hauses": betrag }, "Hinzufügen");
     await expect(dialog).toBeHidden();
@@ -2582,7 +2590,7 @@ test("Objekt mit mehr als acht Buchungen: Rest klappt auf und zu, Summe gilt fü
   await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: name, "Straße und Hausnummer": "Klappweg 1", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
   await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
   await page.getByRole("link", { name, exact: true }).first().click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
   for (let i = 1; i <= 10; i++) {
     await page.getByRole("button", { name: "Buchung am Objekt" }).click();
     const dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
@@ -3065,7 +3073,7 @@ test("Bewegliches Wirtschaftsgut anlegen: Vorschlag für die Nutzungsdauer, Hinw
   await page.goto("/wohnobjekte/neu");
   await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("ja");
   await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: steuer2.objekt, "Straße und Hausnummer": "Steuerweg 1", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
-  await expect(page.getByRole("heading", { level: 1, name: steuer2.objekt })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: steuer2.objekt, exact: true })).toBeVisible();
   steuer2.pfadObjekt = new URL(page.url()).pathname;
   for (const name of [steuer2.a, steuer2.b]) {
     await page.goto(steuer2.pfadObjekt);
@@ -3073,7 +3081,7 @@ test("Bewegliches Wirtschaftsgut anlegen: Vorschlag für die Nutzungsdauer, Hinw
     await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: name }, "Anlegen")).toBeHidden();
   }
   await page.getByRole("link", { name: steuer2.a, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: steuer2.a })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: steuer2.a, exact: true })).toBeVisible();
   steuer2.pfadA = new URL(page.url()).pathname;
 
   await page.goto(`${steuer2.pfadA}?reiter=finanzen`);
@@ -3150,7 +3158,7 @@ test("Anfahrt erfassen an der Einheit: Entfernung am Objekt speichern, Buchung u
   await expect(zeilen.filter({ hasText: "aufgeteilt auf 2 Einheiten" })).toContainText(/6,90\s€/);
   await page.goto(steuer2.pfadObjekt);
   await page.getByRole("link", { name: steuer2.b, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: steuer2.b })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: steuer2.b, exact: true })).toBeVisible();
   await page.goto(`${new URL(page.url()).pathname}?reiter=finanzen`);
   await expect(page.getByRole("main").getByRole("row").filter({ hasText: "Anfahrt: Zählerablesung" })).toContainText(/6,90\s€/);
 });

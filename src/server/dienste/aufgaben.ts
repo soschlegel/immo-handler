@@ -117,10 +117,9 @@ async function pruefeBezuege(tx: Tx, akteur: Akteur, ort: FinanzOrt, daten: Aufg
     if (mv?.wohnungId !== ort.id) throw new EingabeFehler({ mietverhaeltnisId: MELDUNG_MV_FREMD });
   }
   if (daten.kontaktId) {
-    const [k, objektId] = await Promise.all([
-      tx.kontakt.findFirst({ where: undBereich({ id: daten.kontaktId }, kontaktBedingung(s)), select: { wohnobjektId: true } }),
-      objektVon(tx, ort),
-    ]);
+    // nacheinander: Eine Transaktion hat nur eine Verbindung (pg 9 lehnt gleichzeitige Abfragen darauf ab)
+    const k = await tx.kontakt.findFirst({ where: undBereich({ id: daten.kontaktId }, kontaktBedingung(s)), select: { wohnobjektId: true } });
+    const objektId = await objektVon(tx, ort);
     if (!k?.wohnobjektId || k.wohnobjektId !== objektId) throw new EingabeFehler({ kontaktId: MELDUNG_KONTAKT_FREMD });
   }
   if (daten.emailId) {

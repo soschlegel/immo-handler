@@ -14,7 +14,7 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Vor jeder Arbeit le
 | Entwicklung | `npm run dev` (Web) und `npm run worker` (Hintergrund) |
 | Typprüfung | `npm run typecheck` |
 | Lint | `npm run lint` |
-| Unit-Tests | `npm test` (einzelne Datei: `npx vitest run pfad`) |
+| Unit-Tests | `npm test` (einzelne Datei: `npx vitest run pfad`; nur ohne Datenbank: `--project logik`). Läuft parallel; Datenbank-Tests heißen `*.db.test.ts` und bekommen je Arbeiter eine Kopie `<name>_w<n>_test` der Datenbank aus `DATABASE_URL_TEST` (Name auf `_test`, migriert, keine offene Verbindung; Benutzer mit `CREATEDB`). Anlegen und Löschen automatisch (`src/server/testdatenbank/`); ohne `DATABASE_URL_TEST` übersprungen |
 | Browser-Durchlauf | `npm run test:browser` (Playwright, `e2e/`; startet `npm run dev` gegen `DATABASE_URL` mit Namen auf `_dev`, legt Testdaten an; einmalig `npx playwright install chromium`) |
 | Test-Mieter (Entwicklung) | `node node_modules/tsx/dist/cli.mjs scripts/test-mieter.ts <email> <passwort>` (legt Mieter mit Zugang an oder setzt das Passwort zurück; nur mit der Schranke der Test-Anmeldung) |
 | Build | `npm run build` (Worker fürs Image gebündelt: `npm run build:worker` → `dist/worker.mjs`) |

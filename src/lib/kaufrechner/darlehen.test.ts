@@ -145,13 +145,13 @@ describe("Sonderfälle", () => {
   });
 
   it("Rate kleiner als Zins → nie, schnell und mit endlicher Tabelle", () => {
-    const start = performance.now();
+    const start = process.cpuUsage(); // Rechenzeit statt Uhrzeit: Andere Tests laufen gleichzeitig
     const lauf = rechneDarlehen(
       neuesDarlehen({ betragCent: 1_000_000, sollzinsBp: 500, tilgungsart: "rate", rateCent: 100, zinsbindungJahre: 10 }),
       0,
       BEGINN,
     );
-    expect(performance.now() - start).toBeLessThan(50);
+    expect(process.cpuUsage(start).user / 1000).toBeLessThan(50);
     expect(lauf.ergebnis.laufzeit).toEqual({ status: "nie", monate: null, ende: null });
     expect(lauf.ergebnis.jahre.length).toBeLessThanOrEqual(40); // Zinsbindung 10 + 30 Jahre
     // ungedeckter Zins erhöht die Restschuld

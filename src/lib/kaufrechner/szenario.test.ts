@@ -160,9 +160,9 @@ describe("Rechenzeit", () => {
       vermietung: { kaltmieteMonatCent: 140_000, nichtUmlagefaehigMonatCent: 9_000 },
     });
     rechneSzenario(e, "VERMIETUNG", RAHMEN, STICHTAG); // Aufwärmen
-    const start = performance.now();
+    const start = process.cpuUsage(); // Rechenzeit statt Uhrzeit: Andere Tests laufen gleichzeitig
     const erg = rechneSzenario(e, "VERMIETUNG", RAHMEN, STICHTAG);
-    expect(performance.now() - start).toBeLessThan(200);
+    expect(process.cpuUsage(start).user / 1000).toBeLessThan(200);
     expect(erg.umkehr?.noetigeMieteNachSteuern.status).toBe("ok");
   });
 });
