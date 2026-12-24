@@ -3,7 +3,7 @@
 // src/lib/mahnwesen/.
 //
 // - kautionen: lesen (Id = Id des Mietverhältnisses): vereinbarter Betrag, Anlage, Stand, Raten, offener Teil, Status;
-//   als erledigt markieren und zurücknehmen (Paket „kaution2“) über POST …/erledigt bzw. markiere_kaution_erledigt.
+//   als erledigt markieren und zurücknehmen (Paket „kaution2“) über POST …/erledigt bzw. setze_kaution_erledigt.
 //   Bank und Konto der Anlage stehen wie die Bankverbindung der Eigentümer in der Antwort, nie im AuditLog.
 // - kautionsbewegungen: lesen und anlegen (Einzahlung, Zinsgutschrift, Einbehalt, Rückzahlung); Einbehalt mit Grund
 //   und – nur ausdrücklich mit buchungAnlegen=true – der passenden Buchung am Mietverhältnis. Ändern und Löschen nur in
@@ -101,7 +101,7 @@ export const KAUTION_ERLEDIGT_FELDER: Felder = {
 export const KAUTION_ERLEDIGT_BESCHREIBUNG =
   "Markiert die Kaution eines beendeten Mietverhältnisses als erledigt, ohne das Schreiben „Abrechnung der Mietkaution“ (z. B. nie erfasst, bar zurückgegeben), oder nimmt die Markierung zurück (zuruecknehmen=true). Nur, wenn der Nutzer es ausdrücklich sagt und den Grund nennt. Ist die Rückzahlung bekannt, besser mit create_kautionsbewegung (RUECKZAHLUNG) erfassen: Bei Guthaben 0 nach dem Mietende gilt die Kaution von selbst als zurückgezahlt. Ein Guthaben bleibt sichtbar.";
 
-/** REST POST /api/v1/kautionen/{id}/erledigt und MCP markiere_kaution_erledigt; antwortet mit der Kaution. */
+/** REST POST /api/v1/kautionen/{id}/erledigt und MCP setze_kaution_erledigt; antwortet mit der Kaution. */
 export async function kautionErledigtAussen(a: Akteur, id: string, eingabe: unknown | (() => Promise<unknown>)) {
   verlangeSchreiben(a);
   await holeKaution(a, id);
@@ -137,7 +137,7 @@ export const kautionen: Art = {
     ),
   hole: kautionAus,
   unterpfade: {
-    // Paket „kaution2“: als erledigt markieren bzw. zurücknehmen (wie das MCP-Werkzeug markiere_kaution_erledigt)
+    // Paket „kaution2“: als erledigt markieren bzw. zurücknehmen (wie das MCP-Werkzeug setze_kaution_erledigt)
     erledigt: {
       POST: async (a, id, request) => jsonAntwort(await kautionErledigtAussen(a, id, () => leseJsonRumpf(request, 16 * 1024))),
     },

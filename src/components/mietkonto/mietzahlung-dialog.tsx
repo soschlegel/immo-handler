@@ -63,7 +63,7 @@ export function MietzahlungDialog({
         setFehler({ meldung: r.meldung, felder: r.feldFehler ?? {} });
         return;
       }
-      zeigeRueckmeldung("Erfasst");
+      zeigeRueckmeldung((r.status === "ok" && r.hinweis) || "Erfasst");
       schliessen();
     });
 

@@ -18,6 +18,7 @@ import { setzeOhneAbschreibung } from "@/server/dienste/ohne-abschreibung";
 import { aendereDarlehen, legeDarlehenAn, loescheDarlehen } from "@/server/dienste/darlehen";
 import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { aendereGrundsteuer, legeGrundsteuerAn, loescheGrundsteuer } from "@/server/dienste/grundsteuer";
+import { vorauszahlungsHinweise } from "@/server/dienste/versand-mietzeit";
 import { dateienAus } from "@/server/formular-dateien";
 
 export async function legeDarlehenAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
@@ -53,20 +54,26 @@ export async function loescheGrundsteuerAktion(_: AktionsErgebnis, daten: FormDa
 const belegDatei = (akteur: Akteur, daten: FormData) =>
   alsEineDatei(akteur, dateienAus(daten, BELEG_DATEI_FELD), { feld: BELEG_DATEI_FELD, titel: text(daten, "beschreibung") });
 
-const belegHinweis = (w: { vorhanden: boolean }) => (w.vorhanden ? MELDUNG_BELEG_VORHANDEN : undefined);
+// Paket „kaution2“: dazu der Hinweis, wenn eine Vorauszahlung in eine schon versendete Abrechnung fällt.
+const belegHinweis = (w: { vorhanden: boolean; hinweise: string[] }) => [...(w.vorhanden ? [MELDUNG_BELEG_VORHANDEN] : []), ...w.hinweise].join(" ") || undefined;
+async function mitHinweisen<T extends { buchung: { id: string } }>(akteur: Akteur, w: T, vorher: string[] = []) {
+  return { ...w, hinweise: (await vorauszahlungsHinweise(akteur, [w.buchung.id])).filter((h) => !vorher.includes(h)).map((h) => `Gespeichert. ${h}`) };
+}
 
 export async function legeBuchungAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnisMitHinweis(
-    await fuehreAus(async (akteur) => legeBuchungMitBelegAn(akteur, formularDaten(daten), await belegDatei(akteur, daten))),
+    await fuehreAus(async (akteur) => mitHinweisen(akteur, await legeBuchungMitBelegAn(akteur, formularDaten(daten), await belegDatei(akteur, daten)))),
     belegHinweis,
   );
 }
 
 export async function aendereBuchungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnisMitHinweis(
-    await fuehreAus(async (akteur) =>
-      aendereBuchungMitBeleg(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten), await belegDatei(akteur, daten)),
-    ),
+    await fuehreAus(async (akteur) => {
+      // nur, was durch das Ändern neu ist (eine schon bekannte Abweichung nicht bei jeder Beschreibung wiederholen)
+      const vorher = await vorauszahlungsHinweise(akteur, [text(daten, "id")]);
+      return mitHinweisen(akteur, await aendereBuchungMitBeleg(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten), await belegDatei(akteur, daten)), vorher);
+    }),
     belegHinweis,
   );
 }

@@ -24,6 +24,7 @@ import { bewerteOffeneNeu } from "@/server/kontoabgleich/neu-bewerten";
 import { regelTrifft } from "@/server/kontoabgleich/regeln";
 import { gekuerzterVorschlag } from "@/server/kontoabgleich/speichern";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
+import { vorauszahlungsHinweise } from "./versand-mietzeit";
 import { pruefe } from "./gemeinsam";
 import { euroOpt, optText } from "./schemata";
 
@@ -193,18 +194,21 @@ export async function bestaetigeKontoVorschlag(akteur: Akteur, id: string, einga
     return { buchungIds: g.buchungIds, hinweise: g.hinweise, gemerkt };
   });
   if (ergebnis.gemerkt) await bewerteOffeneNeu(akteur);
-  return ergebnis;
+  // Paket „kaution2“: Vorauszahlung im Zeitraum einer schon versendeten Abrechnung (Hinweis, kein Verbot)
+  return { ...ergebnis, hinweise: [...ergebnis.hinweise, ...(await vorauszahlungsHinweise(akteur, ergebnis.buchungIds))] };
 }
 
 /** Bucht mehrere offene Vorschläge nacheinander (je eine Transaktion); Fehler einzelner Umsätze werden gemeldet. */
 export async function bestaetigeKontoVorschlaege(akteur: Akteur, ids: unknown, merken: unknown) {
   verlangeSchreiben(akteur);
   const liste = pruefe(z.array(z.string().min(1).max(50)).min(1, "Bitte Umsätze wählen.").max(200, "Höchstens 200 auf einmal."), ids);
-  const ergebnisse: { id: string; ok: boolean; meldung?: string }[] = [];
+  const ergebnisse: { id: string; ok: boolean; meldung?: string; hinweise?: string[] }[] = [];
   for (const id of liste) {
     try {
-      await bestaetigeKontoVorschlag(akteur, id, { merken: merken === true });
-      ergebnisse.push({ id, ok: true });
+      const { buchungIds } = await bestaetigeKontoVorschlag(akteur, id, { merken: merken === true });
+      // Paket „kaution2“: nur der Hinweis zu versendeten Abrechnungen (je Umsatz der Stand nach seiner Buchung)
+      const hinweise = await vorauszahlungsHinweise(akteur, buchungIds);
+      ergebnisse.push({ id, ok: true, ...(hinweise.length > 0 ? { hinweise } : {}) });
     } catch (fehler) {
       ergebnisse.push({ id, ok: false, meldung: fehler instanceof Error ? fehler.message : "Fehler" });
     }

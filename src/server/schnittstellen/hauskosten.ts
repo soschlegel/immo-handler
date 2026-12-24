@@ -130,7 +130,7 @@ export const hauskosten: Art = {
   aendernFelder: FELDER,
   blaettern: true,
   hinweisSchreiben:
-    "Die Nebenkostenabrechnungen der Mieter entstehen daraus erst, wenn ein Mensch in der Web-Oberfläche „Abrechnungen erzeugen“ wählt. Heiz- und Warmwasserkosten nur mit Schlüssel DIREKT (Beträge laut Messdienst je Einheit). Posten mit fest = true stecken in einer versendeten Abrechnung: sie bleiben unverändert in der Liste (sonst Fehler 422); neue Posten lassen sich ergänzen und gelten nur für noch nicht versendete Abrechnungen.",
+    "Die Nebenkostenabrechnungen der Mieter entstehen daraus erst, wenn ein Mensch in der Web-Oberfläche „Abrechnungen erzeugen“ wählt. Heiz- und Warmwasserkosten nur mit Schlüssel DIREKT (Beträge laut Messdienst je Einheit). Posten mit fest = true stecken in einer versendeten Abrechnung: sie bleiben unverändert in der Liste (sonst Fehler 422); neue Posten lassen sich ergänzen und gelten nur für noch nicht versendete Abrechnungen. Eine Einheit, für die im Jahr schon eine Abrechnung versendet oder erledigt ist, lässt sich bei neuen und geänderten Posten nicht über einheitIds ausnehmen (422 mit Grund und Weg): Ihr Anteil bleibt beim Vermieter.",
   liste: (a, f) => seiteAusDienst(f, "Hauskosten", (b) => listeHauskosten(a, filterAus(f), b), listeAus),
   hole: async (a, id) => hauskostenAus(await holeHauskostenStand(a, id)),
   anlegen: async (a, eingabe) => {

@@ -11,6 +11,12 @@ import {
   type SperrBuchung,
   herkunftHinweis,
   verteilungsRueckfrage,
+  abweichungsMeldung,
+  bindendeMietzeit,
+  mietzeitRueckfrage,
+  nachgetrageneVorauszahlungMeldung,
+  vorauszahlungsAbweichung,
+  type MietzeitAbrechnung,
 } from "./buchung-sperre";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -144,5 +150,70 @@ describe("Regel 6: Hinweis beim Löschen, welche Posten die Herkunft verlieren",
     expect(herkunftHinweis([{ ...entwurf, posten: null, status: "ERHALTEN" }, { art: "hauskosten", posten: "Müll", jahr: 2025 }])).toBe(
       "Daraus stammen ein Posten der Nebenkostenabrechnung 2025 (erhalten) und der Posten „Müll“ der Hauskosten 2025; sie bleiben mit ihrem Betrag stehen und verlieren die Herkunft.",
     );
+  });
+});
+
+describe("Regeln 7 bis 9 (Paket „kaution2“): Mietzeit beim Versand, Rückfrage, Abweichung", () => {
+  const a = (x: Partial<MietzeitAbrechnung> = {}): MietzeitAbrechnung => ({
+    jahr: 2025,
+    status: "VERSENDET",
+    zeitraumVon: d("2025-01-01"),
+    zeitraumBis: d("2025-12-31"),
+    versandMietzeitVon: d("2025-01-01"),
+    versandMietzeitBis: d("2025-12-31"),
+    vorauszahlungGrundlage: "GEZAHLT",
+    ...x,
+  });
+  const unbekannt = { versandMietzeitVon: null, versandMietzeitBis: null };
+  const mv = (beginn: string, ende: string | null) => ({ beginn: d(beginn), ende: ende ? d(ende) : null });
+  const tage = (z: { von: Date; bis: Date } | null) => z && [z.von, z.bis].map((x) => x.toISOString().slice(0, 10));
+
+  it("gespeicherte Mietzeit gilt auch nach geändertem Ende; unbekannt → heutige Mietzeit", () => {
+    expect(tage(bindendeMietzeit(a(), mv("2020-01-01", "2025-08-31")))).toEqual(["2025-01-01", "2025-12-31"]);
+    expect(tage(bindendeMietzeit(a({ versandMietzeitBis: d("2025-06-30") }), mv("2020-01-01", null)))).toEqual(["2025-01-01", "2025-06-30"]);
+    const alt = bindendeMietzeit(a(unbekannt), mv("2025-03-01", "2025-08-31"));
+    expect([tage(alt), alt?.bekannt]).toEqual([["2025-03-01", "2025-08-31"], false]);
+    expect(bindendeMietzeit(a(unbekannt), mv("2026-01-01", null))).toBeNull();
+  });
+
+  it("Rückfrage: nur, wenn sich die Mietzeit im Zeitraum ändert; nennt Jahr, Zustand und bisherige Mietzeit", () => {
+    const laeuft = mv("2020-01-01", null);
+    expect(mietzeitRueckfrage([a()], laeuft, mv("2020-01-01", "2025-08-31"))).toBe(
+      "Die Abrechnung 2025 ist schon versendet; sie rechnet bis 31.12.2025. Bitte prüfen, ob sie zurückgesetzt und neu erstellt werden muss.",
+    );
+    expect(mietzeitRueckfrage([a({ status: "ERLEDIGT" })], laeuft, mv("2025-02-01", null))).toMatch(/2025 ist schon erledigt; sie rechnet ab 01\.01\.2025\./);
+    expect(mietzeitRueckfrage([a()], laeuft, mv("2025-02-01", "2025-08-31"))).toMatch(/sie rechnet vom 01\.01\.2025 bis 31\.12\.2025\./);
+    expect(mietzeitRueckfrage([a()], laeuft, mv("2020-01-01", "2024-12-31"))).toMatch(/vom 01\.01\.2025 bis 31\.12\.2025/);
+    // nicht betroffen: Ende nach dem Zeitraum oder an seinem letzten Tag, Beginn weiter davor, keine Abrechnung
+    expect(mietzeitRueckfrage([a()], laeuft, mv("2020-01-01", "2026-03-31"))).toBeNull();
+    expect(mietzeitRueckfrage([a()], laeuft, mv("2020-01-01", "2025-12-31"))).toBeNull();
+    expect(mietzeitRueckfrage([a()], laeuft, mv("2021-05-01", null))).toBeNull();
+    expect(mietzeitRueckfrage([], laeuft, mv("2020-01-01", "2025-08-31"))).toBeNull();
+  });
+
+  it("Rückfrage bei Teil-Mietzeit: Verlängern fragt; Zurückstellen auf die Mietzeit beim Versand fragt nicht", () => {
+    const teil = a({ versandMietzeitBis: d("2025-06-30") });
+    expect(mietzeitRueckfrage([teil], mv("2020-01-01", "2025-06-30"), mv("2020-01-01", null))).toMatch(/sie rechnet bis 30\.06\.2025/);
+    expect(mietzeitRueckfrage([a()], mv("2020-01-01", "2025-08-31"), mv("2020-01-01", null))).toBeNull();
+  });
+
+  it("Rückfrage zu älterer Abrechnung sagt, dass die Mietzeit beim Versand unbekannt ist (nur bei Grundlage „gezahlt“)", () => {
+    const neu = mv("2020-01-01", "2025-08-31");
+    expect(mietzeitRueckfrage([a(unbekannt)], mv("2020-01-01", null), neu)).toMatch(/nicht gespeichert/);
+    expect(mietzeitRueckfrage([a({ ...unbekannt, vorauszahlungGrundlage: "SOLL" })], mv("2020-01-01", null), neu)).not.toMatch(/nicht gespeichert/);
+  });
+
+  it("Abweichung: 300 € gezahlt, gegen 200 € abgerechnet; nicht bei gleich, Soll, Entwurf oder Hausgeld", () => {
+    const x = { art: "NEBENKOSTEN", status: "VERSENDET", vorauszahlungGrundlage: "GEZAHLT", vorauszahlungenCent: 20_000 };
+    const w = vorauszahlungsAbweichung(x, 30_000)!;
+    expect(w).toEqual({ gezahltCent: 30_000, abgerechnetCent: 20_000 });
+    const glatt = (s: string) => s.replace(/\u00a0/g, " ");
+    expect(glatt(abweichungsMeldung(w))).toMatch(/^Gezahlt sind 300,00 €, abgerechnet wurde gegen 200,00 €: 100,00 € Vorauszahlungen stehen nicht .* Guthaben im Mietkonto stehen lassen\.$/);
+    expect(glatt(abweichungsMeldung({ gezahltCent: 10_000, abgerechnetCent: 20_000 }))).toMatch(/100,00 € davon sind nicht \(mehr\)/);
+    expect(glatt(nachgetrageneVorauszahlungMeldung({ jahr: 2025, status: "VERSENDET" }, w))).toMatch(/^Die Nebenkostenabrechnung 2025 ist schon versendet: abgerechnet gegen 200,00 €, gezahlt sind jetzt 300,00 €\./);
+    expect(vorauszahlungsAbweichung(x, 20_000)).toBeNull();
+    expect(vorauszahlungsAbweichung({ ...x, vorauszahlungGrundlage: "SOLL" }, 30_000)).toBeNull();
+    expect(vorauszahlungsAbweichung({ ...x, status: "ENTWURF" }, 30_000)).toBeNull();
+    expect(vorauszahlungsAbweichung({ ...x, art: "HAUSGELD" }, 30_000)).toBeNull();
   });
 });

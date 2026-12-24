@@ -19,6 +19,7 @@ import {
   hauspostenMeldung,
   istFesteAbrechnung,
   nachtragHinweis,
+  type BeteiligungsEinheit,
   type FesteAbrechnung,
 } from "@/lib/abrechnung-sperre";
 import { bindendeAbrechnungBedingung } from "@/lib/buchung-sperre";
@@ -41,7 +42,7 @@ export function verlangeNichtFest(a: { art: string; status: string }, was: "Änd
   if (istFesteAbrechnung(a)) throw new RegelFehler(festMeldung(a.status, was));
 }
 
-type Fest = FesteAbrechnung & { id: string; href: string | null };
+type Fest = FesteAbrechnung & { id: string; href: string | null; wohnungId: string };
 
 /** Feste Abrechnungen zu einer Bedingung; Mieter und Verweis nur im Bereich des Akteurs. */
 async function ladeFeste(client: Tx | typeof db, akteur: Akteur, where: Prisma.AbrechnungWhereInput): Promise<Fest[]> {
@@ -54,7 +55,7 @@ async function ladeFeste(client: Tx | typeof db, akteur: Akteur, where: Prisma.A
   for (const a of roh) {
     const imBereich = await darfAmOrt(akteur, { wohnungId: a.wohnungId }, "lesen");
     const mieter = a.mietverhaeltnis?.mieter.map((m) => m.name).join(", ");
-    aus.push({ id: a.id, jahr: a.jahr, status: a.status, fuer: imBereich && mieter ? mieter : null, href: imBereich ? `/abrechnungen/${a.id}` : null });
+    aus.push({ id: a.id, jahr: a.jahr, status: a.status, fuer: imBereich && mieter ? mieter : null, href: imBereich ? `/abrechnungen/${a.id}` : null, wohnungId: a.wohnungId });
   }
   return aus;
 }
@@ -177,6 +178,22 @@ export async function ladeNachtragHinweis(client: Tx | typeof db, akteur: Akteur
       OR: [{ wohnung: { art: { not: "STELLPLATZ" } } }, { posten: { some: { hauskostenposten: { hauskostenId: h.id } } } }],
     }),
   );
+}
+
+/** Paket „kaution2“ (Regel 3, Beteiligung): Einheiten des Hauses mit ihren festen Abrechnungen im Jahr. Zugriff prüft der Aufrufer. */
+export async function ladeBeteiligung(client: Tx | typeof db, akteur: Akteur, h: { jahr: number; wohnobjektId: string }): Promise<BeteiligungsEinheit[]> {
+  const einheiten = await client.wohnung.findMany({ where: { wohnobjektId: h.wohnobjektId }, select: { id: true, bezeichnung: true, art: true }, orderBy: [{ bezeichnung: "asc" }, { id: "asc" }] });
+  const feste = await ladeFeste(client, akteur, { jahr: h.jahr, wohnung: { wohnobjektId: h.wohnobjektId } });
+  return einheiten.map((e) => ({ ...e, feste: feste.filter((a) => a.wohnungId === e.id).map(({ jahr, status, fuer }) => ({ jahr, status, fuer })) }));
+}
+
+/** Wie `ladeBeteiligung` vor dem Schreiben: erst alle Abrechnungen des Hauses im Jahr sperren (nach Id), dann laden. */
+export async function sperreUndLadeBeteiligung(tx: Tx, akteur: Akteur, h: { jahr: number; wohnobjektId: string }): Promise<BeteiligungsEinheit[]> {
+  await tx.$queryRaw`
+    SELECT a.id FROM "Abrechnung" a WHERE a.art = 'NEBENKOSTEN' AND a.jahr = ${h.jahr}
+      AND EXISTS (SELECT 1 FROM "Wohnung" w WHERE w.id = a."wohnungId" AND w."wohnobjektId" = ${h.wohnobjektId})
+    ORDER BY a.id FOR UPDATE`;
+  return ladeBeteiligung(tx, akteur, h);
 }
 
 /** Vor dem Ändern oder Löschen von Hauskosten in der Transaktion: Zeilen sperren, dann die Sperre laden. */

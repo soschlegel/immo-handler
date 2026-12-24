@@ -117,7 +117,7 @@ describe.skipIf(!hatTestDatenbank)("MCP und REST – Paket „kaution“ (Datenb
     const laufend = await anlegen("2024-01-01", "");
     const { key } = await neuerKey(n.editor, "WRITE");
     const client = await verbinde(key);
-    const ruf = async (args: Record<string, unknown>) => (await client.callTool({ name: "markiere_kaution_erledigt", arguments: args })) as Inhalt;
+    const ruf = async (args: Record<string, unknown>) => (await client.callTool({ name: "setze_kaution_erledigt", arguments: args })) as Inhalt;
     expect((await ruf({ mietverhaeltnisId: alt.id, datum: "2024-01-05", grund: "bar zurückgegeben" })).structuredContent?.daten).toMatchObject({
       status: "erledigt",
       erledigt: { datum: "2024-01-05", grund: "bar zurückgegeben" },

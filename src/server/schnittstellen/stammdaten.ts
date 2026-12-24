@@ -44,6 +44,7 @@ import {
   HAUSVERWALTUNG_FELDER,
   KONTAKT_ANLEGEN_FELDER,
   KONTAKT_FELDER,
+  MIETVERHAELTNIS_AENDERN_FELDER,
   MIETVERHAELTNIS_ANLEGEN_FELDER,
   MIETVERHAELTNIS_FELDER,
   pruefeEingabe,
@@ -177,7 +178,7 @@ export const mietverhaeltnisse: Art = {
     { name: "aktuell", typ: "boolean", beschreibung: "true: nur aktuelle, false: nur frühere und künftige." },
   ],
   anlegenFelder: MIETVERHAELTNIS_ANLEGEN_FELDER,
-  aendernFelder: MIETVERHAELTNIS_FELDER,
+  aendernFelder: MIETVERHAELTNIS_AENDERN_FELDER,
   blaettern: true,
   // Paket „mietkonto“: mit Mietstufen und Kurzfassung des Kontos (je Seite gesammelt geladen).
   liste: async (a, f) => {
@@ -210,7 +211,7 @@ export const mietverhaeltnisse: Art = {
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
     verlangeBaseVersion(baseVersion);
-    const daten = pruefeEingabe(MIETVERHAELTNIS_FELDER, eingabe);
+    const daten = pruefeEingabe(MIETVERHAELTNIS_AENDERN_FELDER, eingabe);
     const gespeichert = mietverhaeltnisAus(await holeMietverhaeltnis(a, id));
     const alles = ergaenze(MIETVERHAELTNIS_FELDER, { ...gespeichert, mieter: mieterMitId(gespeichert.mieter) }, daten);
     await mitAussenNamen(() => aendereMietverhaeltnis(a, id, baseVersion, zuDienstEingabe(alles)));

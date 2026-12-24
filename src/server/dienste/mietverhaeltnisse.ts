@@ -16,6 +16,7 @@ import { gleicheStufenMitMietverhaeltnisAb } from "./mietstufen";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { beendenSchema, mietverhaeltnisSchema, type MietverhaeltnisDaten } from "./schemata";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
+import { verlangeMietzeitBestaetigung } from "./versand-mietzeit";
 
 const UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
 
@@ -196,10 +197,11 @@ export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVer
   return db.$transaction(async (tx) => {
     const alt = await tx.mietverhaeltnis.findUnique({
       where: { id },
-      select: { wohnungId: true, beginn: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true, kontoAb: true, kontoAnfangssaldoCent: true },
+      select: { wohnungId: true, beginn: true, ende: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true, kontoAb: true, kontoAnfangssaldoCent: true },
     });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await pruefeUeberschneidung(tx, alt.wohnungId, daten, id);
+    const mietzeit = await verlangeMietzeitBestaetigung(tx, id, alt, daten, daten.mietzeitBestaetigt ?? undefined);
     const konto = kontoStart(daten, alt);
     const { count } = await tx.mietverhaeltnis.updateMany({
       where: { id, version },
@@ -221,6 +223,7 @@ export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVer
       ...(kontoGeaendert
         ? { kontoAb: konto.kontoAb ? formatiereDatum(konto.kontoAb) : null, vorherKontoAb: alt.kontoAb ? formatiereDatum(alt.kontoAb) : null, anfangssaldoCent: konto.kontoAnfangssaldoCent }
         : {}),
+      ...mietzeit,
     });
     return tx.mietverhaeltnis.findUniqueOrThrow({ where: { id } });
   });
@@ -230,21 +233,22 @@ export async function aendereMietverhaeltnis(akteur: Akteur, id: string, baseVer
 export async function beendeMietverhaeltnis(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
-  const { ende } = pruefe(beendenSchema, eingabe);
+  const { ende, mietzeitBestaetigt } = pruefe(beendenSchema, eingabe);
   await verlangeOrt(akteur, { mietverhaeltnisId: id }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
-    const alt = await tx.mietverhaeltnis.findUnique({ where: { id }, select: { wohnungId: true, beginn: true } });
+    const alt = await tx.mietverhaeltnis.findUnique({ where: { id }, select: { wohnungId: true, beginn: true, ende: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     if (endeVorBeginn({ beginn: alt.beginn, ende })) {
       throw new EingabeFehler({ ende: "Das Ende darf nicht vor dem Beginn liegen." });
     }
     await pruefeUeberschneidung(tx, alt.wohnungId, { beginn: alt.beginn, ende }, id);
+    const mietzeit = await verlangeMietzeitBestaetigung(tx, id, alt, { beginn: alt.beginn, ende }, mietzeitBestaetigt ?? undefined);
     const { count } = await tx.mietverhaeltnis.updateMany({
       where: { id, version },
       data: { ende, version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.mietverhaeltnis.findUnique({ where: { id } }), UNBEKANNT);
-    await auditEintrag(tx, akteur, "beenden", "Mietverhaeltnis", id, { ende: formatiereDatum(ende) });
+    await auditEintrag(tx, akteur, "beenden", "Mietverhaeltnis", id, { ende: formatiereDatum(ende), ...mietzeit });
     return tx.mietverhaeltnis.findUniqueOrThrow({ where: { id } });
   });
 }

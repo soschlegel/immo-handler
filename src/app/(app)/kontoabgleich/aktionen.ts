@@ -98,7 +98,9 @@ export async function bucheGesammeltAktion(_: AktionsErgebnis, daten: FormData):
     (liste) => {
       const ok = liste.filter((x) => x.ok).length;
       const fehler = liste.filter((x) => !x.ok);
-      return `${ok} gebucht${fehler.length ? `, ${fehler.length} nicht gebucht (${fehler[0].meldung})` : ""}.`;
+      // Paket „kaution2“: Hinweise der einzelnen Umsätze (je Text einmal, der zuletzt gerechnete Stand steht hinten)
+      const hinweise = [...new Set(liste.flatMap((x) => x.hinweise ?? []))];
+      return `${ok} gebucht${fehler.length ? `, ${fehler.length} nicht gebucht (${fehler[0].meldung})` : ""}.${hinweise.length ? ` ${hinweise.at(-1)}` : ""}`;
     },
   );
 }

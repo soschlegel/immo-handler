@@ -171,7 +171,7 @@ const SCHREIBEN = [
     // Paket „kaution“: Kautionsbewegung erfassen (kein update_; Ändern nur in der Web-Oberfläche).
     "create_kautionsbewegung",
     // Paket „kaution2“: Kaution als erledigt markieren bzw. zurücknehmen
-    "markiere_kaution_erledigt",
+    "setze_kaution_erledigt",
   );
 
 /** Fetch, das direkt den Route-Handler aufruft. */

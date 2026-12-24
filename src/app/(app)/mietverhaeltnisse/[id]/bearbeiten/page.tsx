@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MietverhaeltnisFormular } from "@/components/formular/mietverhaeltnis-formular";
 import { MIETVERHAELTNIS_FELDER } from "@/components/stammdaten/felder";
-import { mieterWerte, mietverhaeltnisWerte } from "@/components/stammdaten/werte";
+import { mieterWerte, mietverhaeltnisWerte, mietzeitFrageDaten } from "@/components/stammdaten/werte";
 import { ruecksprung } from "@/lib/formular/adresse";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
+import { abrechnungenZurMietzeit } from "@/server/dienste/versand-mietzeit";
 import { aendereMietverhaeltnisAktion } from "../../aktionen";
 
 export const metadata: Metadata = { title: "Mietverhältnis bearbeiten" };
@@ -32,6 +33,7 @@ export default async function MietverhaeltnisBearbeitenSeite({ params, searchPar
       werte={mietverhaeltnisWerte(mv)}
       versteckt={{ id: mv.id, baseVersion: String(mv.version) }}
       mieter={mieterWerte(mv.mieter)}
+      mietzeit={mietzeitFrageDaten(mv, await abrechnungenZurMietzeit(akteur, mv.id))}
     />
   );
 }

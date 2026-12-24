@@ -108,6 +108,7 @@ import * as zaehlerstaende from "./zaehlerstaende";
 import * as kaution from "./kaution";
 import * as kautionAbrechnung from "./kaution-abrechnung";
 import * as kautionErledigung from "./kaution-erledigung";
+import * as versandMietzeit from "./versand-mietzeit";
 import * as mahnwesen from "./mahnwesen";
 import * as zaehlerstandFoto from "./zaehlerstand-foto";
 import * as zugang from "./zugang";
@@ -617,6 +618,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       // Paket „kaution2“
       ["markiereKautionErledigt", (a) => kautionErledigung.markiereKautionErledigt(a, b.mvA.id, { datum: "2024-02-01", grund: "bar" })],
       ["nimmKautionErledigtZurueck", (a) => kautionErledigung.nimmKautionErledigtZurueck(a, b.mvA.id)],
+      ["abrechnungenZurMietzeit", (a) => versandMietzeit.abrechnungenZurMietzeit(a, b.mvA.id)],
+      ["vorauszahlungsHinweise", (a) => versandMietzeit.vorauszahlungsHinweise(a, ["x"])],
       ["listeMahnschreiben", (a) => mahnwesen.listeMahnschreiben(a, b.mvA.id)],
       ["holeMahnschreiben", (a) => mahnwesen.holeMahnschreiben(a, ms.id)],
       ["holeMahnStand", (a) => mahnwesen.holeMahnStand(a, b.mvA.id)],
@@ -757,6 +760,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "kaution.ts:ladeKautionsDaten": "Ladehilfe (ohne Akteur) der geprüften Kautions-Dienste",
   "kaution.ts:rechneKaution": "reine Umformung bereits geladener (geprüfter) Daten",
+  "versand-mietzeit.ts:mietzeitBeimVersand": "Transaktionshilfe der geprüften Abrechnungs-Dienste (Status, Anlegen)",
+  "versand-mietzeit.ts:verlangeMietzeitBestaetigung": "Transaktionshilfe von aendereMietverhaeltnis und beendeMietverhaeltnis (bereits geprüft)",
+  "versand-mietzeit.ts:gezahlteVorauszahlungen": "Ladehilfe (ohne Akteur) der geprüften Abrechnungs-Dienste",
   "kaution.ts:sperreMv": "Zeilensperre (ohne Akteur) der geprüften Kautions-Dienste",
   "kaution.ts:legeBewegungAnInTx": "Transaktionshilfe von legeKautionsbewegungAn, erfasseKautionszahlung und rechneKautionAb (bereits geprüft)",
   "zaehlerstaende.ts:leseFotoVerweis": "reine Eingabeprüfung (dokumentId)",
@@ -793,6 +799,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "abrechnung-fest.ts:verlangeAbrechnungLoeschbar": "läuft in der Transaktion von loescheAbrechnung (bereits geprüft)",
   "abrechnung-fest.ts:ladeHauskostenSperre": "Ladehilfe von holeHauskostenStand und den schreibenden Hauskosten-Diensten (alle geprüft)",
   "abrechnung-fest.ts:sperreUndPruefeHauskosten": "Transaktionshilfe der schreibenden Hauskosten-Dienste (alle geprüft)",
+  "abrechnung-fest.ts:ladeBeteiligung": "Ladehilfe von holeHauskostenStand (geprüft)",
+  "abrechnung-fest.ts:sperreUndLadeBeteiligung": "Transaktionshilfe der schreibenden Hauskosten-Dienste (alle geprüft)",
   "abrechnung-fest.ts:ladeNachtragHinweis": "Ladehilfe von holeHauskostenStand (geprüft)",
   "abrechnung-fest.ts:ladeGrundsteuerSperren": "Ladehilfe von grundsteuerSperrenFuer und sperreUndPruefeGrundsteuer (geprüft)",
   "abrechnung-fest.ts:sperreUndPruefeGrundsteuer": "Transaktionshilfe von aendereGrundsteuer und loescheGrundsteuer (geprüft)",

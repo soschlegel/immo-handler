@@ -131,3 +131,23 @@ export function mietverhaeltnisWerte(mv: {
 export function mieterWerte(mieter: { id: string; name: string; email: Text; telefon: Text }[]) {
   return mieter.map((m) => ({ id: m.id, name: m.name, email: m.email ?? "", telefon: m.telefon ?? "" }));
 }
+
+/** Paket „kaution2“: einfache Werte für die Rückfrage beim Ändern der Mietzeit (`MietzeitFrage`). */
+export function mietzeitFrageDaten(
+  mv: { beginn: Date; ende: Date | null },
+  abrechnungen: { jahr: number; status: string; zeitraumVon: Date; zeitraumBis: Date; versandMietzeitVon: Date | null; versandMietzeitBis: Date | null; vorauszahlungGrundlage: string | null }[],
+) {
+  return {
+    beginn: datumZuEingabe(mv.beginn),
+    ende: datumZuEingabe(mv.ende),
+    abrechnungen: abrechnungen.map((a) => ({
+      jahr: a.jahr,
+      status: a.status,
+      zeitraumVon: datumZuEingabe(a.zeitraumVon),
+      zeitraumBis: datumZuEingabe(a.zeitraumBis),
+      versandMietzeitVon: datumZuEingabe(a.versandMietzeitVon),
+      versandMietzeitBis: datumZuEingabe(a.versandMietzeitBis),
+      vorauszahlungGrundlage: a.vorauszahlungGrundlage,
+    })),
+  };
+}

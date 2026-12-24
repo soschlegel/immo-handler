@@ -82,6 +82,42 @@ describe.skipIf(!hatTestDatenbank)("Paket „sperre3“: Hauskosten nach dem Ver
     expect(64_000 - evaVorher.umlagefaehigCent! - otto.umlagefaehigCent!).toBe(19_200);
   });
 
+  it("Paket „kaution2“: EG (versendet) lässt sich nicht ausnehmen – Otto trägt 40,00 € statt 66,67 €; im Entwurf geht es wieder", async () => {
+    const x = await haus();
+    const e = await x.eingabe();
+    const ohneEg = { ...winterdienst, einheitIds: [x.og.id, x.dg.id] };
+    const GRUND = `„EG“ lässt sich beim Posten „Winterdienst“ nicht ausnehmen, denn die versendete Nebenkostenabrechnung ${V} für Eva Erd besteht schon`;
+    await expect(x.aendere({ ...e, posten: [...e.posten, ohneEg] })).rejects.toThrow(GRUND);
+    await expect(x.aendere({ ...e, posten: [...e.posten, ohneEg] })).rejects.toBeInstanceOf(RegelFehler);
+    // mit EG: neu angelegt, danach beim Ändern ebenso fest
+    await x.aendere({ ...e, posten: [...e.posten, winterdienst] });
+    const mit = await x.eingabe();
+    await expect(x.aendere({ ...mit, posten: [mit.posten[0], { ...mit.posten[1], einheitIds: [x.og.id] }] })).rejects.toThrow(GRUND);
+    await erzeugeAbrechnungenAusHauskosten(editor, x.h.id);
+    expect((await x.abrechnung(x.otto.id)).umlagefaehigCent).toBe(19_200 + 4_000);
+    expect((await holeHauskostenStand(viewer, x.h.id)).festeEinheiten).toEqual([x.eg.id]);
+    // DG (leer, keine Abrechnung) darf ausgenommen werden: 80/160 → 50,00 €
+    await x.aendere({ ...mit, posten: [mit.posten[0], { ...mit.posten[1], einheitIds: [x.eg.id, x.og.id] }] });
+    await erzeugeAbrechnungenAusHauskosten(editor, x.h.id);
+    expect((await x.abrechnung(x.otto.id)).umlagefaehigCent).toBe(19_200 + 5_000);
+    // anderes Jahr: keine feste Abrechnung → frei
+    await legeHauskostenAn(editor, x.objekt.id, { jahr: String(V - 1), posten: [ohneEg] });
+    // der genannte Weg: Evas Abrechnung auf Entwurf → Ausnehmen geht, Otto trägt 66,67 €
+    await setze(x.a.eva.id, "ENTWURF");
+    const frei = await x.eingabe();
+    await x.aendere({ ...frei, posten: [frei.posten[0], { ...frei.posten[1], einheitIds: [x.og.id, x.dg.id] }] });
+    await erzeugeAbrechnungenAusHauskosten(editor, x.h.id);
+    expect((await x.abrechnung(x.otto.id)).umlagefaehigCent).toBe(19_200 + 6_667);
+  });
+
+  it("Paket „kaution2“: neue Hauskosten für ein schon abgerechnetes Jahr – auch dort bleibt die Einheit beteiligt", async () => {
+    const x = await haus();
+    const og2 = await legeAbrechnungAn(editor, x.og.id, { art: "NEBENKOSTEN", jahr: V - 1, mietverhaeltnisId: x.otto.id, status: "ERLEDIGT" });
+    expect(og2.status).toBe("ERLEDIGT");
+    await expect(legeHauskostenAn(editor, x.objekt.id, { jahr: String(V - 1), posten: [{ ...winterdienst, einheitIds: [x.eg.id] }] })).rejects.toThrow(/^„OG“ .*erledigte Nebenkostenabrechnung/);
+    await legeHauskostenAn(editor, x.objekt.id, { jahr: String(V - 1), posten: [winterdienst] });
+  });
+
   it("Schlüssel Personen: auch hier zählt der schon abgerechnete Mieter mit", async () => {
     const x = await haus();
     await db.mietverhaeltnis.update({ where: { id: x.eva.id }, data: { personen: 3 } });

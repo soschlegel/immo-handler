@@ -8,6 +8,8 @@ const EREIGNIS = "immo-rueckmeldung";
 const DAUER_MS = 3500;
 /** Anzeigedauer mit Aktion (z. B. „Rückgängig machen“), wenn nichts anderes angegeben ist. */
 export const DAUER_MIT_AKTION_MS = 10_000;
+/** Lange Texte (Hinweise mit Zahlen und Weg) bleiben so lange stehen, dass man sie lesen kann: 60 ms je Zeichen. */
+const lesezeit = (text: string) => Math.min(20_000, Math.max(DAUER_MS, text.length * 60));
 
 export interface RueckmeldungsAktion {
   /** Beschriftung des Knopfs, z. B. „Rückgängig machen“ */
@@ -44,7 +46,7 @@ export function Rueckmeldungen() {
 
   useEffect(() => {
     if (!meldung) return;
-    const dauer = meldung.dauerMs ?? (meldung.aktion ? DAUER_MIT_AKTION_MS : DAUER_MS);
+    const dauer = meldung.dauerMs ?? (meldung.aktion ? DAUER_MIT_AKTION_MS : lesezeit(meldung.text));
     const t = window.setTimeout(() => setMeldung(null), dauer);
     return () => window.clearTimeout(t);
   }, [meldung]);
@@ -56,7 +58,7 @@ export function Rueckmeldungen() {
         <p
           key={meldung.nr}
           className={cn(
-            "flex items-center gap-2 rounded-lg border border-rand bg-flaeche px-4 py-2.5 text-sm font-medium text-text shadow-lg",
+            "flex max-w-2xl items-center gap-2 rounded-lg border border-rand bg-flaeche px-4 py-2.5 text-sm font-medium text-text shadow-lg",
             aktion && "pointer-events-auto",
           )}
         >

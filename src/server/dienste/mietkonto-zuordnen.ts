@@ -42,7 +42,7 @@ export async function ordneMietbuchungenZu(akteur: Akteur, mietverhaeltnisId: st
   return db.$transaction(async (tx) => {
     const where = await bedingung(tx, mietverhaeltnisId);
     const treffer = await tx.buchung.findMany({ where, select: { id: true, betragCent: true, datum: true } });
-    if (treffer.length === 0) return { anzahl: 0, summeCent: 0 };
+    if (treffer.length === 0) return { anzahl: 0, summeCent: 0, buchungIds: [] };
     await tx.buchung.updateMany({ where: { id: { in: treffer.map((b) => b.id) } }, data: { mietverhaeltnisId, version: { increment: 1 } } });
     const summeCent = treffer.reduce((s, b) => s + b.betragCent, 0);
     const daten = treffer.map((b) => b.datum.getTime());
@@ -53,6 +53,6 @@ export async function ordneMietbuchungenZu(akteur: Akteur, mietverhaeltnisId: st
       bis: formatiereDatum(new Date(Math.max(...daten))),
       buchungen: treffer.map((b) => b.id),
     });
-    return { anzahl: treffer.length, summeCent };
+    return { anzahl: treffer.length, summeCent, buchungIds: treffer.map((b) => b.id) };
   });
 }

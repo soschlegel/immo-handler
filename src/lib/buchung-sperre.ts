@@ -9,7 +9,8 @@
 //        `Hauskostenposten.buchungId` → `Abrechnungsposten.hauskostenpostenId`), oder
 //    (c) die Abrechnung gegen die tatsächlich gezahlten Vorauszahlungen rechnet (Grundlage „gezahlt“) und die Buchung
 //        eine davon ist: Einnahme „Nebenkosten-Vorauszahlung“ am Mietverhältnis der Abrechnung mit Datum in der
-//        Mietzeit des Abrechnungszeitraums (dieselbe Auswahl wie `ladeNebenkostenKontext`).
+//        Mietzeit des Abrechnungszeitraums (dieselbe Auswahl wie `ladeNebenkostenKontext`), und zwar der Mietzeit, wie
+//        sie beim Versenden galt (Regel 7).
 //    Nicht gebunden: Abrechnungen im Entwurf oder „erhalten“; Hausgeld-Abrechnungen (kommen von der WEG und gehen an
 //    niemanden); Vorauszahlungen bei Grundlage „Soll“, „eigener Betrag“ oder älteren Abrechnungen ohne Grundlage (der
 //    Betrag stammt nicht aus den Buchungen); Zahlungen einer Nachzahlung bzw. Erstattung (Kategorie
@@ -39,8 +40,26 @@
 // 6. Hinweis statt Sperre (Paket „sperre2“): Stammt aus der Buchung ein Posten einer Abrechnung, die nicht fest ist, oder
 //    ein Posten der Hauskosten, nennt die Rückfrage beim Löschen ihn; er bleibt mit Betrag stehen und verliert die
 //    Herkunft.
+// 7. Mietzeit beim Versand (Paket „kaution2“): Beim Versenden merkt sich die Abrechnung die Mietzeit in ihrem Zeitraum
+//    (`versandMietzeitVon/Bis`); zurück auf Entwurf entfällt sie. Danach geänderte Mietzeiten lösen keine Bindung.
+//    Beispiel: Abrechnung 2025 versendet, Zahlungen im Mai und Oktober 2025; Mietende nachträglich auf den 31.08.2025 → die
+//    Zahlung vom Oktober bleibt gebunden. Umgekehrt: Ende war beim Versand der 30.06., Zahlung im Juli → nie gebunden, auch
+//    wenn das Ende später entfällt. Fehlt die Angabe (vor Einführung versendet), ist sie unbekannt: Es gilt wie zuvor die
+//    heutige Mietzeit, und die Oberfläche sagt das.
+// 8. Rückfrage (Paket „kaution2“): Ändert sich Beginn oder Ende eines Mietverhältnisses und damit die Mietzeit im Zeitraum
+//    einer versendeten oder erledigten Abrechnung, braucht das eine ausdrückliche Bestätigung (`mietzeitBestaetigt`); ihre
+//    Zahlen bleiben stehen. Keine Rückfrage, wenn sich im Zeitraum nichts ändert oder die Änderung die Mietzeit beim Versand
+//    wiederherstellt. Beispiel: Abrechnung 2025, Ende neu 31.08.2025 → Rückfrage; Ende neu 31.03.2026 → keine.
+// 9. Abweichung (Paket „kaution2“): Rechnet eine versendete oder erledigte Abrechnung gegen die gezahlten Vorauszahlungen
+//    und weicht deren heutige Summe (Mietzeit nach Regel 7) vom abgerechneten Betrag ab, gibt es einen Hinweis mit beiden
+//    Zahlen und dem Weg – kein Verbot. Beispiel: abgerechnet gegen 200,00 €, 100,00 € vom 03.10. nachgetragen → „gezahlt
+//    300,00 €“. Bei Grundlage „Soll“, „eigener Betrag“ oder ohne Grundlage kein Hinweis: Dort ist die Abweichung gewollt
+//    bzw. steht als offene Miete im Mietkonto.
 
 import { jahrVon } from "@/lib/belege/jahr";
+import { formatiereDatum } from "@/lib/datum";
+import { euroText } from "@/lib/geld";
+import { schnitt, type Zeitraum } from "@/lib/nebenkosten/zeit";
 
 export const BINDENDE_STATUS = ["VERSENDET", "ERLEDIGT"] as const;
 export type BindenderStatus = (typeof BINDENDE_STATUS)[number];
@@ -188,4 +207,88 @@ export function herkunftHinweis(liste: readonly VerloreneHerkunft[]): string | n
   return teile.length === 1
     ? `Daraus stammt ${teile[0]}; er bleibt mit seinem Betrag stehen und verliert die Herkunft.`
     : `Daraus stammen ${teile.slice(0, -1).join(", ")} und ${teile[teile.length - 1]}; sie bleiben mit ihrem Betrag stehen und verlieren die Herkunft.`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Mietzeit beim Versand (Regeln 7 bis 9)
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface VersandLage {
+  zeitraumVon: Date;
+  zeitraumBis: Date;
+  versandMietzeitVon: Date | null;
+  versandMietzeitBis: Date | null;
+}
+export interface Laufzeit {
+  beginn: Date;
+  ende: Date | null;
+}
+
+const heutigeMietzeit = (a: VersandLage, mv: Laufzeit) => schnitt({ von: a.zeitraumVon, bis: a.zeitraumBis }, mv);
+
+/** Regel 7: Mietzeit, die für die Abrechnung zählt; `bekannt` = beim Versand gespeichert. Null: kein gemeinsamer Tag. */
+export function bindendeMietzeit(a: VersandLage, mv: Laufzeit): (Zeitraum & { bekannt: boolean }) | null {
+  if (a.versandMietzeitVon && a.versandMietzeitBis) return { von: a.versandMietzeitVon, bis: a.versandMietzeitBis, bekannt: true };
+  const z = heutigeMietzeit(a, mv);
+  return z && { ...z, bekannt: false };
+}
+
+export interface MietzeitAbrechnung extends VersandLage {
+  jahr: number;
+  status: string;
+  vorauszahlungGrundlage: string | null;
+}
+
+const gleich = (a: Zeitraum | null, b: Zeitraum | null) => a?.von.getTime() === b?.von.getTime() && a?.bis.getTime() === b?.bis.getTime();
+
+/** Regel 8: Text der Rückfrage zu den betroffenen (festen) Abrechnungen, sonst null. */
+export function mietzeitRueckfrage(abrechnungen: readonly MietzeitAbrechnung[], alt: Laufzeit, neu: Laufzeit): string | null {
+  const saetze = abrechnungen.flatMap((a) => {
+    const vorher = heutigeMietzeit(a, alt);
+    const nachher = heutigeMietzeit(a, neu);
+    if (gleich(vorher, nachher)) return [];
+    const gilt = bindendeMietzeit(a, alt);
+    if (gilt?.bekannt && gleich(gilt, nachher)) return [];
+    const bezug = gilt ?? { von: a.zeitraumVon, bis: a.zeitraumBis, bekannt: false };
+    const beginnNeu = nachher === null || nachher.von.getTime() !== bezug.von.getTime();
+    const endeNeu = nachher === null || nachher.bis.getTime() !== bezug.bis.getTime();
+    const zeit = beginnNeu && endeNeu ? `vom ${formatiereDatum(bezug.von)} bis ${formatiereDatum(bezug.bis)}` : beginnNeu ? `ab ${formatiereDatum(bezug.von)}` : `bis ${formatiereDatum(bezug.bis)}`;
+    const unbekannt =
+      !bezug.bekannt && a.vorauszahlungGrundlage === "GEZAHLT"
+        ? " Die Mietzeit beim Versand ist zu dieser älteren Abrechnung nicht gespeichert: Gezahlte Vorauszahlungen außerhalb der neuen Mietzeit sind danach nicht mehr an sie gebunden."
+        : "";
+    return [
+      `Die Abrechnung ${a.jahr} ist schon ${a.status === "ERLEDIGT" ? "erledigt" : "versendet"}; sie rechnet ${zeit}. Bitte prüfen, ob sie zurückgesetzt und neu erstellt werden muss.${unbekannt}`,
+    ];
+  });
+  return saetze.length > 0 ? saetze.join(" ") : null;
+}
+
+export interface VorauszahlungsAbweichung {
+  gezahltCent: number;
+  abgerechnetCent: number;
+}
+
+/** Regel 9: Abweichung einer festen Abrechnung mit Grundlage „gezahlt“, sonst null. */
+export function vorauszahlungsAbweichung(a: { art: string; status: string; vorauszahlungGrundlage: string | null; vorauszahlungenCent: number | null }, gezahltCent: number): VorauszahlungsAbweichung | null {
+  if (a.art !== "NEBENKOSTEN" || !(BINDENDE_STATUS as readonly string[]).includes(a.status) || a.vorauszahlungGrundlage !== "GEZAHLT") return null;
+  const abgerechnetCent = a.vorauszahlungenCent ?? 0;
+  return gezahltCent === abgerechnetCent ? null : { gezahltCent, abgerechnetCent };
+}
+
+/** Regel 9: Hinweis an der Abrechnung (beide Zahlen und der Weg). */
+export function abweichungsMeldung({ gezahltCent, abgerechnetCent }: VorauszahlungsAbweichung): string {
+  const zahlen = `Gezahlt sind ${euroText(gezahltCent)}, abgerechnet wurde gegen ${euroText(abgerechnetCent)}: `;
+  const weg = "die Abrechnung mit „Status ändern“ auf Entwurf zurücksetzen, unter „Verteilung und Schreiben“ die Vorauszahlungen neu übernehmen und sie neu versenden";
+  return gezahltCent > abgerechnetCent
+    ? `${zahlen}${euroText(gezahltCent - abgerechnetCent)} Vorauszahlungen stehen nicht in dieser Abrechnung. Entweder ${weg} – oder den Betrag als Guthaben im Mietkonto stehen lassen.`
+    : `${zahlen}${euroText(abgerechnetCent - gezahltCent)} davon sind nicht (mehr) als Vorauszahlung in der Mietzeit gebucht. Bitte die Buchungen prüfen; stimmt die Abrechnung nicht, ${weg}.`;
+}
+
+/** Regel 9: kurzer Hinweis nach dem Buchen oder Zuordnen einer Vorauszahlung. */
+export function nachgetrageneVorauszahlungMeldung(a: { jahr: number; status: string }, w: VorauszahlungsAbweichung): string {
+  return (
+    `Die Nebenkostenabrechnung ${a.jahr} ist schon ${a.status === "ERLEDIGT" ? "erledigt" : "versendet"}: abgerechnet gegen ${euroText(w.abgerechnetCent)}, gezahlt sind jetzt ${euroText(w.gezahltCent)}. ` +
+    "Bitte zurücksetzen und neu versenden oder als Guthaben im Mietkonto stehen lassen."
+  );
 }

@@ -178,6 +178,17 @@ export const WOHNUNG_AENDERN_FELDER = {
     ),
   ohneAbschreibungGrund: text().describe("Kurzer Grund zu ohneAbschreibung (höchstens 200 Zeichen)."),
 };
+/** Paket „kaution2“: nur beim Ändern; Rückfrage wie `verteilungBestaetigt` bei Buchungen, wird nicht gespeichert. */
+export const MIETVERHAELTNIS_AENDERN_FELDER = {
+  ...MIETVERHAELTNIS_FELDER,
+  mietzeitBestaetigt: z
+    .boolean({ error: "Bitte true oder false angeben." })
+    .optional()
+    .describe(
+      "Nur nach Rückfrage beim Nutzer true: Ändern sich beginn oder ende und damit die Mietzeit im Zeitraum einer versendeten oder erledigten " +
+        "Nebenkostenabrechnung, verlangt die App diese Bestätigung, sonst 422 mit den betroffenen Abrechnungen. Deren Zahlen bleiben stehen.",
+    ),
+};
 export const MIETVERHAELTNIS_ANLEGEN_FELDER = { wohnungId: id(), ...MIETVERHAELTNIS_FELDER };
 export const SELBSTNUTZUNG_ANLEGEN_FELDER = { wohnungId: id(), ...SELBSTNUTZUNG_FELDER };
 

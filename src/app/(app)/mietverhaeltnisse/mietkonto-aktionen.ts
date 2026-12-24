@@ -4,7 +4,9 @@
 
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
-import { ergebnis, fuehreAus, text } from "@/server/aktion";
+import type { Akteur } from "@/server/access/regeln";
+import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
+import { vorauszahlungsHinweise } from "@/server/dienste/versand-mietzeit";
 import { setzeSchonfrist } from "@/server/dienste/mietkonto";
 import { setzeKontoAb, setzeMietkontoFuerMieter, vorschauKontoAb } from "@/server/dienste/mietkonto-altbestand";
 import { aendereMonatsAnpassung, erfasseMietzahlung, legeMonatsAnpassungAn, loescheMonatsAnpassung } from "@/server/dienste/mietkonto-schreiben";
@@ -13,8 +15,17 @@ import { ordneMietbuchungenZu } from "@/server/dienste/mietkonto-zuordnen";
 import { vorschauMietzahlung } from "@/server/dienste/mietkonto-schreiben";
 import { monatText } from "@/lib/mietkonto/stufen";
 
+/** Paket „kaution2“: Hinweis, wenn eine Vorauszahlung in eine schon versendete Abrechnung fällt. */
+const hinweisAus = async (a: Akteur, ids: string[], getan: string) => {
+  const h = await vorauszahlungsHinweise(a, ids);
+  return h.length > 0 ? `${getan}. ${h.join(" ")}` : undefined;
+};
+
 export async function ordneMietbuchungenZuAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((a) => ordneMietbuchungenZu(a, text(daten, "mietverhaeltnisId"))));
+  return ergebnisMitHinweis(
+    await fuehreAus(async (a) => hinweisAus(a, (await ordneMietbuchungenZu(a, text(daten, "mietverhaeltnisId"))).buchungIds, "Zugeordnet")),
+    (h) => h,
+  );
 }
 
 /** Vorschau der Aufteilung einer Mietzahlung (nur einfache Werte für die Client-Komponente). */
@@ -48,7 +59,10 @@ export async function loescheMietstufeAktion(_: AktionsErgebnis, daten: FormData
 }
 
 export async function erfasseMietzahlungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((a) => erfasseMietzahlung(a, text(daten, "mietverhaeltnisId"), formularDaten(daten))));
+  return ergebnisMitHinweis(
+    await fuehreAus(async (a) => hinweisAus(a, (await erfasseMietzahlung(a, text(daten, "mietverhaeltnisId"), formularDaten(daten))).buchungen.map((b) => b.id), "Erfasst")),
+    (h) => h,
+  );
 }
 
 export async function legeMonatsAnpassungAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

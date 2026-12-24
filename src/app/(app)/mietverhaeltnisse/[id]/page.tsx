@@ -8,7 +8,10 @@ import {
   FormularDialog,
   LoeschenDialog,
 } from "@/components/formular/formular-dialog";
+import { BeendenDialog } from "@/components/formular/beenden-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
+import { mietzeitFrageDaten } from "@/components/stammdaten/werte";
+import { abrechnungenZurMietzeit } from "@/server/dienste/versand-mietzeit";
 import { MietvertraegeAmMv } from "@/components/mietvertrag/mietvertraege-am-mv";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { ZugangSteuerung } from "@/components/mieter-zugang/zugang-steuerung";
@@ -194,7 +197,8 @@ export default async function MietverhaeltnisSeite({
               </FormularLink>
             )}
             {schreiben && !mv.ende && (
-              <FormularDialog
+              <BeendenDialog
+                mietzeit={mietzeitFrageDaten(mv, await abrechnungenZurMietzeit(akteur, mv.id))}
                 knopf="Beenden"
                 icon="ende"
                 titel="Mietverhältnis beenden"

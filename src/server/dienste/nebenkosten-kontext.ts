@@ -3,6 +3,8 @@
 
 import { abrechnungsFrist, vorauszahlungVorgabe, type VorauszahlungsLage } from "@/lib/nebenkosten/ergebnis";
 import { kostenartAusBuchung, NICHT_UMLAGEFAEHIGE_KATEGORIEN } from "@/lib/nebenkosten/kostenarten";
+import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
+import { bindendeMietzeit } from "@/lib/buchung-sperre";
 import { flaecheHundertstel } from "@/lib/nebenkosten/schluessel";
 import type { ZaehlerMitStaenden } from "@/lib/nebenkosten/verbrauch";
 import { perioden, schnitt, type Periode, type Zeitraum } from "@/lib/nebenkosten/zeit";
@@ -122,27 +124,29 @@ export async function ladeNebenkostenKontext(client: Client, abrechnungId: strin
   const zaehler = (await zaehlerDerEinheiten(client, [a.wohnungId])).get(a.wohnungId) ?? [];
   const mv = a.mietverhaeltnis;
   const mietzeit = mv ? schnitt(zeitraum, mv) : null;
+  // Paket „kaution2“: Für eine versendete Abrechnung zählen die Zahlungen der Mietzeit, wie sie beim Versand galt.
+  const zahlZeit = mv && istFesteAbrechnung(a) ? bindendeMietzeit(a, mv) : mietzeit;
 
   let vorauszahlung: (VorauszahlungsLage & ReturnType<typeof vorauszahlungVorgabe> & { vorauszahlungsBuchungen: number }) | null = null;
-  if (mv && mietzeit) {
+  if (mv && zahlZeit) {
     // Nacheinander: in einer Transaktion teilen sich die Abfragen eine Verbindung.
     const gezahlt = await client.buchung.aggregate({
-        where: { mietverhaeltnisId: mv.id, art: "EINNAHME", kategorie: "NEBENKOSTEN_VORAUSZAHLUNG", datum: { gte: mietzeit.von, lte: mietzeit.bis } },
+        where: { mietverhaeltnisId: mv.id, art: "EINNAHME", kategorie: "NEBENKOSTEN_VORAUSZAHLUNG", datum: { gte: zahlZeit.von, lte: zahlZeit.bis } },
         _sum: { betragCent: true },
       });
     const zahlungen = await client.buchung.count({
-        where: { mietverhaeltnisId: mv.id, art: "EINNAHME", kategorie: { in: ["MIETE", "NEBENKOSTEN_VORAUSZAHLUNG"] }, datum: { gte: mietzeit.von, lte: mietzeit.bis } },
+        where: { mietverhaeltnisId: mv.id, art: "EINNAHME", kategorie: { in: ["MIETE", "NEBENKOSTEN_VORAUSZAHLUNG"] }, datum: { gte: zahlZeit.von, lte: zahlZeit.bis } },
       });
     const lage: VorauszahlungsLage = {
       sollCent: vorauszahlungenVorschlag(mv, zeitraum),
       gezahltCent: gezahlt._sum.betragCent ?? 0,
       kontoAb: mv.kontoAb,
-      mietzeitVon: mietzeit.von,
+      mietzeitVon: zahlZeit.von,
       zahlungen,
     };
     // Paket „schreiben“: für die Anzeige nur die Buchungen „Nebenkosten-Vorauszahlung“ (eine Mietzahlung ergibt zwei Buchungen).
     const vorauszahlungsBuchungen = await client.buchung.count({
-      where: { mietverhaeltnisId: mv.id, art: "EINNAHME", kategorie: "NEBENKOSTEN_VORAUSZAHLUNG", datum: { gte: mietzeit.von, lte: mietzeit.bis } },
+      where: { mietverhaeltnisId: mv.id, art: "EINNAHME", kategorie: "NEBENKOSTEN_VORAUSZAHLUNG", datum: { gte: zahlZeit.von, lte: zahlZeit.bis } },
     });
     vorauszahlung = { ...lage, ...vorauszahlungVorgabe(lage), vorauszahlungsBuchungen };
   }

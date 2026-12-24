@@ -1,6 +1,7 @@
 // Ausgabe der Art „abrechnungen“ für REST und MCP (Paket „pflege3“: aus abrechnungen.ts gelöst): Abrechnung, Liste,
 // Einzelheiten mit Posten und KI-Vorschläge. Reine Funktionen; nimmt die Ergebnisse der Dienste.
 
+import { abweichungsMeldung } from "@/lib/buchung-sperre";
 import { datumZuEingabe } from "@/lib/datum";
 import type { kiVorschlaegeFuerAbrechnung } from "@/server/dienste/abrechnung-ki";
 import type { holeAbrechnung, listeAbrechnungen } from "@/server/dienste/abrechnungen";
@@ -92,6 +93,10 @@ export function abrechnungDetailAus(a: DetailRoh) {
     ...abrechnungAus(a),
     wohnung: { id: a.wohnung.id, bezeichnung: a.wohnung.bezeichnung, wohnobjekt: a.wohnung.wohnobjekt },
     mieter: a.mietverhaeltnis?.mieter.map((m) => m.name) ?? [],
+    // Paket „kaution2“ (nur versendete und erledigte Nebenkostenabrechnungen): Mietzeit beim Versand (gespeichert: false =
+    // unbekannt, heutige Mietzeit) und Abweichung der heute gezahlten von den abgerechneten Vorauszahlungen
+    versandMietzeit: a.versandMietzeit ? { von: tag(a.versandMietzeit.von), bis: tag(a.versandMietzeit.bis), gespeichert: a.versandMietzeit.bekannt } : null,
+    vorauszahlungAbweichung: a.vorauszahlungAbweichung ? { ...a.vorauszahlungAbweichung, hinweis: abweichungsMeldung(a.vorauszahlungAbweichung) } : null,
     abgeleitete: a.abgeleitete.map((x) => ({ id: x.id, art: x.art, jahr: x.jahr })),
     posten: a.posten.map((p) => ({
       id: p.id,
