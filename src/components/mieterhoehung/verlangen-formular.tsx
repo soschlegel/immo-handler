@@ -158,7 +158,7 @@ export function VerlangenFormular({
               <Eingabefeld id="me-miete" inputMode="decimal" value={neueMiete} onChange={(e) => setNeueMiete(e.target.value)} />
             </Formularfeld>
             {spielraum > 0 && (
-              <div className="self-end pb-0.5">
+              <div className="self-start @min-[28rem]:pt-7">
                 <Button variante="geist" groesse="klein" onClick={() => setNeueMiete(centZuEingabe(hoechst))}>
                   Höchstbetrag {euroText(hoechst!)} einsetzen
                 </Button>
