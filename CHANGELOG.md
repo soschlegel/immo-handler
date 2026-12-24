@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (steuer2)
+## 0.2.77 – 24.12.2026
 
 ### Neu
 
