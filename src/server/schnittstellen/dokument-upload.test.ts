@@ -11,11 +11,20 @@ function formular(felder: [string, string | Blob, string?][]) {
   return f;
 }
 
+function fehlerAus(f: () => unknown): EingabeFehler {
+  try {
+    f();
+  } catch (e) {
+    return e as EingabeFehler;
+  }
+  throw new Error("kein Fehler");
+}
+
 const pdf = new Blob([new TextEncoder().encode("%PDF-1.4 x")]);
 
 describe("multipart → Eingabe von legeDokumentAn", () => {
   it("Datei und bekannte Felder", async () => {
-    const r = await formularZuDokumentEingabe(
+    const r = formularZuDokumentEingabe(
       formular([
         ["datei", pdf, "rechnung.pdf"],
         ["kategorie", "RECHNUNG"],
@@ -24,23 +33,29 @@ describe("multipart → Eingabe von legeDokumentAn", () => {
       ]),
     );
     expect(r.eingabe).toEqual({ kategorie: "RECHNUNG", titel: "Rechnung", wohnungId: "w1" });
-    expect(r.datei.name).toBe("rechnung.pdf");
-    expect(new TextDecoder().decode(r.datei.inhalt)).toBe("%PDF-1.4 x");
+    expect(r.dateien.map((d) => [d.name, d.groesse])).toEqual([["rechnung.pdf", 10]]);
+    expect(new TextDecoder().decode(await r.dateien[0].lese())).toBe("%PDF-1.4 x");
   });
 
-  it("Fehler je Feld: ohne Datei, zwei Dateien, unbekannte und doppelte Felder, Datei im Textfeld", async () => {
-    const fehler = async (f: FormData) => (await formularZuDokumentEingabe(f).catch((e) => e)) as EingabeFehler;
+  it("Fehler je Feld: ohne Datei, unbekannte und doppelte Felder, Datei im Textfeld", async () => {
+    const fehler = async (f: FormData) => fehlerAus(() => formularZuDokumentEingabe(f));
     expect((await fehler(formular([["kategorie", "SONSTIGES"]]))).feldFehler).toHaveProperty("datei");
-    expect((await fehler(formular([["datei", pdf, "a.pdf"], ["datei", pdf, "b.pdf"]]))).feldFehler.datei).toMatch(/genau eine/);
     expect((await fehler(formular([["datei", "text statt datei"]]))).feldFehler.datei).toMatch(/keinen Text/);
     const e = await fehler(formular([["datei", pdf, "a.pdf"], ["sha256", "x"], ["titel", "a"], ["titel", "b"], ["notiz", pdf, "n.pdf"]]));
     expect(e).toBeInstanceOf(EingabeFehler);
     expect(e.feldFehler).toEqual({ sha256: "Unbekanntes Feld.", titel: "Feld mehrfach angegeben.", notiz: "Bitte einen Text senden, keine Datei." });
   });
 
+  it("mehrere Dateien bleiben in der Reihenfolge des Formulars; zusammen höchstens 25 MB (Paket „fotos“)", () => {
+    const r = formularZuDokumentEingabe(formular([["datei", pdf, "b.jpg"], ["datei", pdf, "a.jpg"], ["kategorie", "SONSTIGES"]]));
+    expect(r.dateien.map((d) => d.name)).toEqual(["b.jpg", "a.jpg"]);
+    const halb = new Blob([new Uint8Array(13 * 1024 * 1024)]);
+    expect(fehlerAus(() => formularZuDokumentEingabe(formular([["datei", halb, "a.jpg"], ["datei", halb, "b.jpg"]])))).toBeInstanceOf(AnfrageZuGrossFehler);
+  });
+
   it("Freigabe für Mieter ist kein Feld des Uploads (setzt nur ein Mensch in der Web-Oberfläche)", async () => {
     for (const wert of ["true", "false"]) {
-      const e = (await formularZuDokumentEingabe(formular([["datei", pdf, "a.pdf"], ["kategorie", "SONSTIGES"], ["fuerMieter", wert]])).catch((x) => x)) as EingabeFehler;
+      const e = fehlerAus(() => formularZuDokumentEingabe(formular([["datei", pdf, "a.pdf"], ["kategorie", "SONSTIGES"], ["fuerMieter", wert]])));
       expect(e).toBeInstanceOf(EingabeFehler);
       expect(e.feldFehler).toEqual({ fuerMieter: "Unbekanntes Feld." });
     }

@@ -53,6 +53,9 @@ export const AppInstallieren: HilfeAbschnitt = {
           Beleg beim Buchen
         </a>
         ).
+        Gehören mehrere Fotos zu einem Schreiben, verbindet <strong>Fotos zu einem PDF zusammenfügen</strong> sie zu einem
+        Eintrag (gerade gemeinsam geteilte sind vorgewählt; bis zu 30 Fotos, zusammen 100 MB). Beim Ablegen über{" "}
+        <strong>Dateien in den Eingang legen</strong> geht das gleich mit <strong>Als ein Dokument (PDF) ablegen</strong>.
         <strong> Verwerfen</strong> entfernt einen Eintrag. Den Eingang sieht nur, wer die Dateien geteilt hat; Einträge,
         die 30 Tage liegen bleiben, werden automatisch entfernt. Höchstens 50 Einträge können offen sein. Die
         Seitenleiste zeigt den Eingang als Reiter unter <strong>Post</strong>, mit der Zahl der offenen Einträge am

@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button, type ButtonVariante } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
@@ -56,6 +57,7 @@ function EingabeElement({ def, wert, ...rest }: EingabeProps) {
     case "tel":
       return <Eingabefeld type="tel" autoComplete="off" {...gemeinsam} />;
     case "datei":
+      if (def.fotosAlsPdf) return <DateiOderFotos {...verknuepfung} name={def.name} accept={def.accept} />;
       // Am Handy bietet das Feld (ohne `capture`) Kamera und Dateien an.
       return (
         <input

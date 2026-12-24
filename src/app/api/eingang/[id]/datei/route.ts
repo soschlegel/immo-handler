@@ -4,6 +4,7 @@
 
 import { verlangeAkteur } from "@/server/access/akteur";
 import { mitFehlerbehandlung } from "@/server/access/antwort";
+import { vorschauAntwort, willVorschau } from "@/server/bildvorschau";
 import { ladeEingangsDatei } from "@/server/dienste/eingang";
 import { dateiAntwort } from "@/server/dokument-antwort";
 
@@ -11,5 +12,7 @@ export const GET = mitFehlerbehandlung(async (request: Request, { params }: Rout
   const akteur = await verlangeAkteur();
   const { id } = await params;
   const datei = await ladeEingangsDatei(akteur, id);
+  // Kachel beim Zusammenfügen von Fotos (Paket „fotos“)
+  if (willVorschau(request) && datei.mimeTyp.startsWith("image/")) return vorschauAntwort(request, datei);
   return dateiAntwort(datei, new URL(request.url).searchParams.has("download"));
 });

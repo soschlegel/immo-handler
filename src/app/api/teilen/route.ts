@@ -10,9 +10,13 @@
 //   50 offene Einträge (Dienst `eingang`).
 
 import { MAX_TEILEN_BYTES, type TeilenStatus } from "@/lib/eingang";
+import { istHttps, sicherheitsKopfzeilen } from "@/lib/kopfzeilen";
 import { ladeSitzungsStand } from "@/server/access/akteur";
-import { istMieter } from "@/server/access/regeln";
+import { EingabeFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
+import { istMieter, type Akteur } from "@/server/access/regeln";
+import type { HochgeladeneDatei } from "@/server/dienste/dokumente";
 import { AblageFehler, darfEingang, legeInEingangAb } from "@/server/dienste/eingang";
+import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { appBasis } from "@/server/gmail/basis";
 import { FormularFehler, leseTeilenFormular, ZuGrossFehler } from "@/server/teilen/formular";
 import { pruefeTeilenHerkunft } from "@/server/teilen/schutz";
@@ -27,7 +31,7 @@ function weiter(ziel: string, schliessen = false): Response {
   return new Response(null, { status: 303, headers });
 }
 
-function status(s: TeilenStatus, zusatz: Record<string, number> = {}, schliessen = false): Response {
+function status(s: TeilenStatus, zusatz: Record<string, number | string> = {}, schliessen = false): Response {
   const q = new URLSearchParams({ status: s });
   for (const [k, v] of Object.entries(zusatz)) q.set(k, String(v));
   return weiter(`/eingang?${q}`, schliessen);
@@ -46,7 +50,20 @@ function hinweis(code: number, titel: string, text: string, link: { href: string
   });
 }
 
+/** Mehrere Fotos als eine Datei; ohne Datei bleibt die Liste leer (der Eingang meldet „keine Datei“). */
+async function alsEinPdf(akteur: Akteur, dateien: HochgeladeneDatei[], titel: string | null): Promise<HochgeladeneDatei[]> {
+  const eine = await alsEineDatei(akteur, dateien.map((d) => ({ name: d.name, groesse: d.inhalt.length, lese: async () => d.inhalt })), { titel });
+  return eine ? [eine] : [];
+}
+
+/** Die Anfrage geht nicht durch src/proxy.ts (dessen Größengrenze), also hier dieselben Sicherheits-Kopfzeilen. */
 export async function POST(request: Request): Promise<Response> {
+  const antwort = await nimmAn(request);
+  for (const [name, wert] of Object.entries(sicherheitsKopfzeilen({ https: istHttps(process.env.AUTH_URL) }))) antwort.headers.set(name, wert);
+  return antwort;
+}
+
+async function nimmAn(request: Request): Promise<Response> {
   const herkunft = pruefeTeilenHerkunft({
     secFetchSite: request.headers.get("sec-fetch-site"),
     origin: request.headers.get("origin"),
@@ -86,12 +103,17 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const e = await legeInEingangAb(akteur, formular.dateien, { titel: formular.titel, text: formular.text });
+    // Paket „fotos“: „Als ein Dokument (PDF) ablegen“ im Dialog des Eingangs
+    const dateien = formular.zusammen ? await alsEinPdf(akteur, formular.dateien, formular.titel) : formular.dateien;
+    const e = await legeInEingangAb(akteur, dateien, { titel: formular.titel, text: formular.text });
     if (e.angelegt.length === 0) return status("abgelehnt", { abgelehnt: e.abgelehnt.length });
     if (e.abgelehnt.length > 0) return status("teilweise", { angenommen: e.angelegt.length, abgelehnt: e.abgelehnt.length });
-    return status("ok", { angenommen: e.angelegt.length });
+    // Kamen mehrere Fotos zusammen an, bietet der Eingang an, sie zu einem PDF zusammenzufügen (Reihenfolge wie geteilt).
+    return status("ok", { angenommen: e.angelegt.length, ...(e.angelegt.length > 1 ? { zusammen: e.angelegt.join(",") } : {}) });
   } catch (fehler) {
     if (fehler instanceof AblageFehler) return status(fehler.grund);
+    if (fehler instanceof ZuVieleAnfragenFehler) return status("besetzt");
+    if (fehler instanceof EingabeFehler) return status("zusammen");
     console.error("[teilen]", fehler);
     return status("fehler");
   }

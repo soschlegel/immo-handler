@@ -18,6 +18,16 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         und über <strong>Bearbeiten → Gehört zu</strong> an einen anderen Ort hängen. Den Text von PDFs liest das
         Programm kurz nach dem Hochladen im Hintergrund aus.
       </p>
+      <p id="fotos-als-pdf">
+        <strong>Mehrere Fotos, ein PDF:</strong> Haben Sie einen Brief oder Vertrag Seite für Seite fotografiert, wählen
+        Sie im Feld „Datei“ alle Fotos zusammen aus oder fügen mit <strong>Seite hinzufügen</strong> bzw. am Handy mit{" "}
+        <strong>Foto aufnehmen</strong> eine Seite nach der anderen an. Die Liste zeigt die Seiten; mit den Pfeilen ändern
+        Sie die Reihenfolge, mit dem Kreuz entfernen Sie eine Seite. Beim Hochladen entsteht ein PDF mit einer A4-Seite je
+        Foto. Möglich sind bis zu 30 Fotos (JPEG, PNG, WebP), zusammen höchstens 25 MB; große Fotos verkleinert der
+        Browser vorher. Standort und Gerät aus den Fotos kommen nicht ins PDF. Ein einzelnes Foto bleibt ein Bild. PDFs
+        und Fotos lassen sich nicht mischen, und in der Kategorie „Foto“ bleibt jedes Foto ein eigenes Dokument. Dasselbe
+        Feld gibt es beim Beleg im Buchungsdialog und beim unterschriebenen Mietvertrag.
+      </p>
       <p>
         <strong>Abrechnungen</strong> gibt es als <em>Hausgeld</em> (Jahresabrechnung der Hausverwaltung, eine je
         Einheit und Jahr) und als <em>Nebenkosten</em> (Abrechnung an den Mieter, eine je Mietverhältnis und Jahr).

@@ -3,12 +3,13 @@
 // Metadaten macht der Dienst – dieselben Regeln wie beim Upload in der Web-Oberfläche.
 
 import { AnfrageZuGrossFehler, EingabeFehler } from "@/server/access/fehler";
-import type { HochgeladeneDatei } from "@/server/dienste/dokumente";
+import { quelleAus } from "@/server/formular-dateien";
+import type { DateiQuelle } from "@/server/pdf/fotos-pdf";
 import { MAX_GROESSE } from "@/server/speicher";
 import { istMultipart, leseBegrenzt, ZuGrossFehler } from "@/server/teilen/formular";
 
 export const FELD_DATEI = "datei";
-/** Grenze für den ganzen Rumpf: Datei (25 MB) plus Platz für Metadaten und Trenner. */
+/** Grenze für den ganzen Rumpf: Datei bzw. alle Fotos zusammen (25 MB) plus Platz für Metadaten und Trenner. */
 export const MAX_UPLOAD_BYTES = MAX_GROESSE + 256 * 1024;
 
 /** Erlaubte Textfelder (wie im Upload-Formular der Oberfläche, ohne die Freigabe für Mieter: die setzt nur ein Mensch). */
@@ -25,7 +26,7 @@ export const UPLOAD_TEXTFELDER = [
 ] as const;
 
 const MELDUNG_TYP = "Bitte als multipart/form-data senden: Datei im Feld „datei“, Metadaten als Textfelder.";
-const MELDUNG_GROESSE = "Die Datei ist größer als 25 MB.";
+const MELDUNG_GROESSE = "Die Datei ist größer als 25 MB (mehrere Fotos zählen zusammen).";
 
 /** Liest den Rumpf höchstens bis `max` Bytes (Content-Length vorab, beim Lesen erzwungen) und zerlegt ihn. */
 export async function leseUploadFormular(request: Request, max = MAX_UPLOAD_BYTES): Promise<FormData> {
@@ -48,10 +49,11 @@ export async function leseUploadFormular(request: Request, max = MAX_UPLOAD_BYTE
 }
 
 /**
- * Formular → Eingabe für `legeDokumentAn`: genau eine Datei im Feld „datei“, sonst nur bekannte Textfelder, jedes
- * höchstens einmal. Wirft EingabeFehler mit Meldungen je Feld.
+ * Formular → Eingabe für `legeDokumentAn`: mindestens eine Datei im Feld „datei“ (mehrere nur als Fotos, die der
+ * Aufrufer über `alsEineDatei` zu einem PDF macht, Paket „fotos“), sonst nur bekannte Textfelder, jedes höchstens
+ * einmal. Wirft EingabeFehler mit Meldungen je Feld.
  */
-export async function formularZuDokumentEingabe(form: FormData): Promise<{ eingabe: Record<string, string>; datei: HochgeladeneDatei }> {
+export function formularZuDokumentEingabe(form: FormData): { eingabe: Record<string, string>; dateien: DateiQuelle[] } {
   const fehler: Record<string, string> = {};
   const eingabe: Record<string, string> = {};
   const dateien: File[] = [];
@@ -72,9 +74,7 @@ export async function formularZuDokumentEingabe(form: FormData): Promise<{ einga
     }
   }
   if (dateien.length === 0 && !fehler[FELD_DATEI]) fehler[FELD_DATEI] = "Bitte eine Datei im Feld „datei“ senden.";
-  if (dateien.length > 1) fehler[FELD_DATEI] = "Bitte genau eine Datei je Anfrage senden.";
   if (Object.keys(fehler).length > 0) throw new EingabeFehler(fehler);
-  const datei = dateien[0];
-  if (datei.size > MAX_GROESSE) throw new AnfrageZuGrossFehler(MELDUNG_GROESSE);
-  return { eingabe, datei: { name: datei.name ?? "", inhalt: new Uint8Array(await datei.arrayBuffer()) } };
+  if (dateien.reduce((s, d) => s + d.size, 0) > MAX_GROESSE) throw new AnfrageZuGrossFehler(MELDUNG_GROESSE);
+  return { eingabe, dateien: dateien.map(quelleAus) };
 }

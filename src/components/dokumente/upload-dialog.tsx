@@ -4,9 +4,7 @@ import { useId } from "react";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { Aktion, FeldDefinition } from "@/components/formular/typen";
 import { Formularfeld } from "@/components/ui/formularfeld";
-import { FELD_KLASSEN } from "@/components/ui/felder";
-import { cn } from "@/lib/cn";
-import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
+import { DateiOderFotos } from "./datei-oder-fotos";
 
 function DateiFeld({ fehler }: { fehler: Record<string, string> }) {
   const id = useId();
@@ -16,18 +14,10 @@ function DateiFeld({ fehler }: { fehler: Record<string, string> }) {
         id={id}
         beschriftung="Datei"
         pflicht
-        hinweis="PDF, JPEG, PNG, WebP, TIFF oder Text, höchstens 25 MB"
+        hinweis="PDF, JPEG, PNG, WebP, TIFF oder Text, höchstens 25 MB. Mehrere Fotos werden ein PDF."
         fehler={fehler.datei}
       >
-        <input
-          type="file"
-          name="datei"
-          accept={UPLOAD_ACCEPT}
-          className={cn(
-            FELD_KLASSEN,
-            "h-auto py-2 file:mr-3 file:rounded-md file:border-0 file:bg-flaeche-2 file:px-3 file:py-1 file:text-sm file:font-medium file:text-text",
-          )}
-        />
+        <DateiOderFotos name="datei" />
       </Formularfeld>
       {fehler.ort && (
         <p role="alert" className="text-xs font-medium text-fehler">

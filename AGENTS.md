@@ -161,6 +161,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Feste Abrechnungen an einer Stelle:** Neue Wege, die Abrechnungen, ihre Posten oder Hauskosten schreiben, prüfen über `src/server/dienste/abrechnung-fest.ts` (Regeln in `src/lib/abrechnung-sperre.ts`).
 - **Erst sperren, dann prüfen:** Wer Buchungen oder Hauskosten löscht oder löst, nimmt in der Transaktion zuerst die Zeilensperren (Abrechnungen nach Id, dann die Quelle) und prüft danach.
 - **Sperrmeldungen nennen nur echte Wege:** Der in einer Sperrmeldung genannte Weg zum Entsperren wird in einem Test wirklich gegangen.
+- **Datei-Felder über einen Baustein:** Datei-Felder für Dokumente nur über `DateiOderFotos` (`src/components/dokumente/datei-oder-fotos.tsx`; in Formular-Definitionen `fotosAlsPdf: true`); auf dem Server nimmt die Aktion die Dateien über `dateienAus` und `alsEineDatei` (`src/server/dienste/fotos-dokument.ts`).
+- **Bilder ohne Metadaten ins PDF:** Bilder für PDFs über `bildFuerPdf` mit `immerNeu` neu kodieren, wenn keine Metadaten (Ort, Gerät) ins PDF dürfen; nie das Original einbetten.
+- **Große Uploads am Proxy vorbei:** Routen, die mehr als 26 MB annehmen, stehen nicht im `matcher` von `src/proxy.ts` und setzen die Sicherheits-Kopfzeilen selbst; Herkunft, Sitzung, Rechte und Größe prüft die Route.
 
 ## Sparsam mit Kontext arbeiten
 

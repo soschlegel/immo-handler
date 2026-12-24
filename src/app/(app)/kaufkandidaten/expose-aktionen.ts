@@ -10,9 +10,11 @@ import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { rufeAnzeigeAb } from "@/server/dienste/anzeige-abruf";
 import { starteExposeAuslesen, starteVergleichsmieteVorschlag, verwerfeAuslesevorschlag } from "@/server/dienste/auslesevorschlaege";
 import { uebernimmExposeVorschlag } from "@/server/dienste/expose-uebernahme";
+import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { legeKandidatAusExposeAn } from "@/server/dienste/kandidat-aus-expose";
 import { setzeVergleichsmiete } from "@/server/dienste/vergleichsmiete";
 import { uebernimmVergleichsmieteVorschlag } from "@/server/dienste/vergleichsmiete-uebernahme";
+import { dateienAus } from "@/server/formular-dateien";
 
 const vorschlaegePfad = (wohnobjektId: string) => `/wohnobjekte/${wohnobjektId}/vorschlaege`;
 
@@ -58,9 +60,9 @@ export async function uebernimmVergleichsmieteAktion(_: AktionsErgebnis, daten: 
 }
 
 export async function legeKandidatAusExposeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  const feld = daten.get("datei");
-  const datei = feld instanceof File && feld.size > 0 ? { name: feld.name, inhalt: new Uint8Array(await feld.arrayBuffer()) } : null;
-  const a = await fuehreAus((akteur) => legeKandidatAusExposeAn(akteur, formularDaten(daten), datei));
+  const a = await fuehreAus(async (akteur) =>
+    legeKandidatAusExposeAn(akteur, formularDaten(daten), await alsEineDatei(akteur, dateienAus(daten, "datei"), { titel: "Exposé" })),
+  );
   if (!a.ok) return a.ergebnis;
   redirect(vorschlaegePfad(a.wert.wohnobjektId));
 }

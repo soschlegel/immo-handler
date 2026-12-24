@@ -4,11 +4,10 @@ import { Upload } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FELD_KLASSEN } from "@/components/ui/felder";
+import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
 import { Formularfeld } from "@/components/ui/formularfeld";
-import { cn } from "@/lib/cn";
-import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 import { MAX_DATEIEN_JE_TEILEN } from "@/lib/eingang";
+import { MAX_FOTOS } from "@/lib/fotos-dokument";
 
 /**
  * „Dateien in den Eingang legen“: gewöhnliches Formular an dasselbe Ziel wie das Teilen-Menü (/api/teilen), damit
@@ -29,7 +28,7 @@ export function HochladenDialog() {
         onSchliessen={() => setOffen(false)}
         titel="Dateien in den Eingang legen"
         beschreibung="Später einem Wohnobjekt, einer Einheit, einem Mietverhältnis oder einer Abrechnung zuordnen."
-        className="max-w-lg"
+        className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto"
       >
         <form
           method="post"
@@ -42,19 +41,9 @@ export function HochladenDialog() {
             id={id}
             beschriftung="Dateien"
             pflicht
-            hinweis={`PDF, JPEG, PNG, WebP, TIFF oder Text, je höchstens 25 MB, bis zu ${MAX_DATEIEN_JE_TEILEN} auf einmal`}
+            hinweis={`PDF, JPEG, PNG, WebP, TIFF oder Text, je höchstens 25 MB, bis zu ${MAX_DATEIEN_JE_TEILEN} auf einmal (als ein PDF bis zu ${MAX_FOTOS} Fotos)`}
           >
-            <input
-              type="file"
-              name="dateien"
-              multiple
-              required
-              accept={UPLOAD_ACCEPT}
-              className={cn(
-                FELD_KLASSEN,
-                "h-auto py-2 file:mr-3 file:rounded-md file:border-0 file:bg-flaeche-2 file:px-3 file:py-1 file:text-sm file:font-medium file:text-text",
-              )}
-            />
+            <DateiOderFotos name="dateien" required wahlFeld="zusammen" />
           </Formularfeld>
           <div className="flex flex-wrap justify-end gap-2 pt-1">
             <Button variante="sekundaer" onClick={() => setOffen(false)} disabled={sendet}>

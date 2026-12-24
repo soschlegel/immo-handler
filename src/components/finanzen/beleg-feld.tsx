@@ -5,14 +5,11 @@
 // Datei wird beim Speichern als Dokument am Ort der Buchung abgelegt und verknüpft (Dienst `beleg-buchung.ts`).
 // Im Eingang („Als Beleg buchen“) steht statt beidem die Datei des Eintrags fest.
 
-import { FileText, X } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Auswahl } from "@/components/ui/auswahl";
-import { Button } from "@/components/ui/button";
-import { FELD_KLASSEN } from "@/components/ui/felder";
+import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
 import { Formularfeld } from "@/components/ui/formularfeld";
-import { cn } from "@/lib/cn";
-import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 
 export function BelegFeld({
   id,
@@ -37,13 +34,12 @@ export function BelegFeld({
   festeDatei?: string;
 }) {
   const bereich = useRef<HTMLDivElement>(null);
-  const dateiFeld = useRef<HTMLInputElement>(null);
-  const [dateiName, setDateiName] = useState("");
+  const [mitDatei, setMitDatei] = useState(false);
 
   useEffect(() => {
     if (!fokus) return;
     bereich.current?.scrollIntoView({ block: "center" });
-    dateiFeld.current?.focus();
+    bereich.current?.querySelector<HTMLInputElement>("input[type='file']")?.focus();
   }, [fokus]);
 
   if (festeDatei) {
@@ -66,7 +62,7 @@ export function BelegFeld({
       <Formularfeld
         id={`${id}-dokumentId`}
         beschriftung="Beleg"
-        hinweis={ortGewaehlt ? (dateiName ? "Statt eines vorhandenen Dokuments gilt die Datei unten." : undefined) : "Erst einen Ort wählen."}
+        hinweis={ortGewaehlt ? (mitDatei ? "Statt eines vorhandenen Dokuments gilt die Datei unten." : undefined) : "Erst einen Ort wählen."}
         fehler={fehler.dokumentId}
       >
         <Auswahl
@@ -74,7 +70,7 @@ export function BelegFeld({
           optionen={belege.map((b) => ({ wert: b.id, text: b.text }))}
           leer={belege.length ? "kein Beleg" : "keine Dokumente an diesem Ort"}
           defaultValue={startId}
-          disabled={!!dateiName}
+          disabled={mitDatei}
           key={`beleg-${ortSchluessel}`}
         />
       </Formularfeld>
@@ -82,38 +78,14 @@ export function BelegFeld({
         id={`${id}-belegDatei`}
         beschriftung="Oder neuen Beleg hochladen"
         hinweis={
-          dateiName
+          mitDatei
             ? "Wird beim Speichern als Dokument (Rechnung) an diesem Ort abgelegt und verknüpft."
-            : "PDF oder Foto (am Handy auch mit der Kamera), höchstens 25 MB"
+            : "PDF oder Fotos (am Handy auch mit der Kamera), höchstens 25 MB. Mehrere Fotos werden ein PDF."
         }
         fehler={fehler.belegDatei}
       >
-        <input
-          ref={dateiFeld}
-          type="file"
-          name="belegDatei"
-          accept={UPLOAD_ACCEPT}
-          onChange={(e) => setDateiName(e.target.files?.[0]?.name ?? "")}
-          className={cn(
-            FELD_KLASSEN,
-            "h-auto min-w-0 py-2 file:mr-3 file:rounded-md file:border-0 file:bg-flaeche-2 file:px-3 file:py-1 file:text-sm file:font-medium file:text-text",
-          )}
-        />
+        <DateiOderFotos name="belegDatei" onAnzahl={(n) => setMitDatei(n > 0)} />
       </Formularfeld>
-      {dateiName && (
-        <Button
-          variante="geist"
-          groesse="klein"
-          className="self-start"
-          onClick={() => {
-            if (dateiFeld.current) dateiFeld.current.value = "";
-            setDateiName("");
-          }}
-        >
-          <X aria-hidden />
-          Datei wieder entfernen
-        </Button>
-      )}
     </div>
   );
 }

@@ -23,6 +23,8 @@ export interface FeldDefinition {
   typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "passwort" | "schalter" | "datei";
   /** Paket „kaution“: erlaubte Dateitypen bei `typ: "datei"` (z. B. „image/jpeg,image/png,image/webp“). */
   accept?: string;
+  /** Paket „fotos“: bei `typ: "datei"` eine Datei oder mehrere Fotos, die zu einem PDF werden (`DateiOderFotos`). */
+  fotosAlsPdf?: boolean;
   /** autocomplete-Wert, z. B. „current-password“ oder „one-time-code“. */
   autoVervollstaendigen?: string;
   pflicht?: boolean;

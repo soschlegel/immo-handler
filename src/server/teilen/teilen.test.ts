@@ -1,11 +1,27 @@
 // Teilen-Ziel: Schutzprüfung der Herkunft und Grenzen beim Lesen des Formulars (reine Funktionen).
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ersatzName, istTeilenStatus, kuerze, MAX_TEILEN_BYTES } from "@/lib/eingang";
 import { FormularFehler, istMultipart, leseBegrenzt, leseTeilenFormular, ZuGrossFehler } from "./formular";
 import { pruefeTeilenHerkunft } from "./schutz";
 
 const EIGEN = "https://immo.example";
+
+// Die Sitzung (Auth.js) lädt sich außerhalb von Next.js nicht; die geprüfte Antwort kommt vor der Anmeldung.
+vi.mock("@/server/access/akteur", () => ({ ladeSitzungsStand: async () => ({ stand: "keine" }) }));
+
+describe("Teilen-Ziel ohne Proxy (dessen Grenze von 26 MB schnitte größere Formulare ab)", () => {
+  it("der Proxy lässt genau /api/teilen aus; die Route setzt die Sicherheits-Kopfzeilen selbst", async () => {
+    const { config } = await import("@/proxy");
+    const muster = new RegExp(`^${config.matcher[0]}$`);
+    expect(["/api/teilen", "/_next/static/x.js"].map((p) => muster.test(p))).toEqual([false, false]);
+    expect(["/", "/eingang", "/api/teilen/x", "/api/teilenx", "/api/v1/dokumente"].map((p) => muster.test(p))).toEqual([true, true, true, true, true]);
+    const { POST } = await import("@/app/api/teilen/route");
+    const r = await POST(new Request(`${EIGEN}/api/teilen`, { method: "POST", headers: { "sec-fetch-site": "cross-site" } }));
+    expect(r.status).toBe(403);
+    expect(r.headers.get("X-Content-Type-Options")).toBe("nosniff");
+  });
+});
 
 describe("Schutz des Teilen-Handlers", () => {
   const p = (secFetchSite: string | null, origin: string | null) => pruefeTeilenHerkunft({ secFetchSite, origin, eigenerUrsprung: EIGEN });
@@ -65,7 +81,9 @@ describe("Grenzen beim Lesen", () => {
     f.set("text", "X");
     const r = await leseTeilenFormular(new Request("http://x/api/teilen", { method: "POST", body: f }), MAX_TEILEN_BYTES);
     expect(r.dateien.map((d) => d.name)).toEqual(["a.txt"]);
-    expect(r).toMatchObject({ titel: "T", text: "X" });
+    expect(r).toMatchObject({ titel: "T", text: "X", zusammen: false });
+    f.set("zusammen", "ja");
+    expect((await leseTeilenFormular(new Request("http://x/api/teilen", { method: "POST", body: f }), MAX_TEILEN_BYTES)).zusammen).toBe(true);
 
     const gross = new FormData();
     gross.append("dateien", new File([new Uint8Array(2048)], "g.pdf"));

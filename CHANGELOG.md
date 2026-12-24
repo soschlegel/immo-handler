@@ -2,11 +2,11 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (detailfeld)
+## 0.2.76 – 24.12.2026
 
 ### Geändert
 
-- **Keine großen Popups mehr** (Richtlinie des Eigentümers): Einträge wie Buchung, Aufgabe, Vertrag, Kontakt, Darlehen, Grundsteuer, Abschreibung, Zähler, Mietstufe, Eigentümer oder Dokument öffnen im **Detailfeld** rechts neben der Seite. Die Liste bleibt bedienbar, der gewählte Eintrag ist markiert. Am Handy und in schmalen Fenstern füllt das Formular den Bildschirm, oben steht „Zurück“.
+- **Keine großen Popups mehr** (Richtlinie des Eigentümers): Einträge wie Buchung, Aufgabe, Vertrag, Kontakt, Darlehen, Grundsteuer, Abschreibung, Zähler, Mietstufe, Eigentümer oder Dokument (auch Hochladen und Fotos im Eingang zusammenfügen) öffnen im **Detailfeld** rechts neben der Seite. Die Liste bleibt bedienbar, der gewählte Eintrag ist markiert. Am Handy und in schmalen Fenstern füllt das Formular den Bildschirm, oben steht „Zurück“.
 - **Große Formulare haben eine eigene Seite** mit Abschnitten und festen Knöpfen: Mietverhältnis, Wohnobjekt, Haus, Einheit, Abrechnung, Kaufkandidat, Kaution abrechnen, Exposé-Angaben, Umsatz aufteilen, Person einladen, KI-Vorschlag übernehmen. Kurze Fragen, Formulare bis fünf Felder und das Löschen bleiben Popups; sie sind nie höher als der Bildschirm.
 - **Adresse:** Offene Formulare stehen in der Adresse (`?formular=…` bzw. eigene Seite). Neu laden zeigt dasselbe, „Zurück“ im Browser schließt, Filter bleiben erhalten.
 - **Ungespeicherte Eingaben:** Wer ein Detailfeld oder eine Formularseite mit geänderten Feldern verlässt (anderer Eintrag, Link, Zurück, Schließen, Abbrechen), wird gefragt „Änderungen verwerfen?“; beim Neuladen fragt der Browser.
@@ -16,6 +16,20 @@ Alle nennenswerten Änderungen, neueste zuerst.
 ### Behoben
 
 - Ein Popup, das direkt nach dem Schließen wieder aufging, konnte sich sofort wieder schließen (verspätetes Ereignis des Browsers).
+
+## 0.2.75 – 24.12.2026
+
+### Neu
+
+- **Mehrere Fotos werden ein PDF** (Entscheidung des Eigentümers): Wer für ein Dokument mehrere Fotos wählt oder am Handy nacheinander aufnimmt, bekommt ein PDF mit einer A4-Seite je Foto. Gilt beim Hochladen an Objekt, Einheit, Mietverhältnis und Abrechnung, beim unterschriebenen Exemplar samt Nachträgen und Anlagen, beim Beleg im Buchungsdialog und bei „Aus Exposé anlegen“. Das Feld zeigt die Seiten mit kleiner Vorschau; Reihenfolge ändern, Seiten hinzufügen und entfernen geht mit Knöpfen, auch per Tastatur. Ein einzelnes Foto bleibt ein Bild. Höchstens 30 Fotos, zusammen 25 MB; der Browser verkleinert sie vor dem Hochladen. Fotos und PDFs gemischt werden mit Hinweis abgelehnt.
+- **Eingang:** „Dateien in den Eingang legen“ bietet bei mehreren Fotos „Als ein Dokument (PDF) ablegen“ an. Einzeln geteilte Fotos lassen sich im Eingang mit „Fotos zu einem PDF zusammenfügen“ nachträglich verbinden; gerade gemeinsam geteilte sind schon in der richtigen Reihenfolge vorgewählt.
+- **REST:** `POST /api/v1/dokumente` und `POST /api/v1/eingang` nehmen das Feld `datei` mehrfach an, wenn alle Dateien Fotos sind.
+- Standort und Gerät aus den Fotos kommen nicht ins PDF. Die Texterkennung liest die PDFs wie gescannte.
+
+### Behoben
+
+- **Teilen über 26 MB:** Zusammen mehr als 26 MB große Dateien (z. B. zehn Handyfotos) wurden beim Teilen und beim Ablegen in den Eingang als „unvollständig oder unlesbar“ abgelehnt, obwohl 60 MB erlaubt sind. Next.js schnitt die Anfrage im Proxy ab; das Teilen-Ziel läuft jetzt nicht mehr durch den Proxy.
+- Keine Migration, keine neuen Abhängigkeiten.
 
 ## 0.2.74 – 23.12.2026
 
