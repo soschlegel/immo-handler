@@ -56,7 +56,7 @@ const AV = "AfA-Tabelle für allgemein verwendbare Anlagegüter";
 export const NUTZUNGSDAUERN: readonly NutzungsdauerVorschlag[] = [
   { text: "Einbauküche mit Geräten", jahre: 10, quelle: "BFH, Urteil vom 03.08.2016, IX R 14/15" },
   { text: "Möbel", jahre: 13, quelle: `${AV}, Nr. 6.15 (Büromöbel)` },
-  { text: "Möbel, stark genutzt (z. B. Kurzzeitvermietung)", jahre: 10, quelle: "AfA-Tabelle „Gastgewerbe“, Nr. 30.2" },
+  { text: "Möbel, stark genutzt", jahre: 10, quelle: "AfA-Tabelle „Gastgewerbe“, Nr. 30.2" },
   { text: "Kühlschrank (frei stehend)", jahre: 10, quelle: `${AV}, Nr. 7.7` },
   { text: "Waschmaschine", jahre: 10, quelle: `${AV}, Nr. 7.2.10` },
   { text: "Wäschetrockner", jahre: 8, quelle: `${AV}, Nr. 7.3` },
