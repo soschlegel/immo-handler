@@ -5,7 +5,7 @@
 // ohne Titel; Einzelheiten nur in der App oder, wenn die Person es einschaltet, „mit Einzelheiten“.
 
 /** Schalter in den Einstellungen; ein Schalter kann mehrere Anlässe umfassen (Rückstand und „ausgeglichen“). */
-export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "woche"] as const;
+export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "mietanpassung", "woche"] as const;
 export type AnlassSchalter = (typeof ANLASS_SCHALTER)[number];
 
 export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: string }> = {
@@ -21,10 +21,12 @@ export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: str
   mahnfristen: { titel: "Frist einer Zahlungserinnerung oder Mahnung", hinweis: "Wenn die Frist abgelaufen ist und der Rückstand noch besteht." },
   // Paket „vertrag“
   mietvertrag: { titel: "Mietvertrag noch nicht unterschrieben", hinweis: "14 Tage nach dem Erzeugen, bis das unterschriebene Exemplar angehängt ist." },
+  // Paket „mieterhoehung“
+  mietanpassung: { titel: "Mieterhöhung und Staffelmiete", hinweis: "Ab 14 Tage vor dem Ende der Zustimmungsfrist, wenn eine Indexanpassung noch nicht übernommen ist, und ab 30 Tage vor der nächsten Staffel." },
   woche: { titel: "Wochenübersicht", hinweis: "Montags ab 7 Uhr: was diese Woche ansteht, offene Rückstände, neue Dateien im Eingang." },
 };
 
-export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "woche"] as const;
+export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "woche"] as const;
 export type Anlass = (typeof ANLAESSE)[number];
 
 export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
@@ -41,6 +43,9 @@ export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
   mahnfrist: "mahnfristen",
   "unterschrift-fehlt": "mietvertrag",
   "unterschrift-verknuepfen": "mietvertrag",
+  "mieterhoehung-frist": "mietanpassung",
+  "index-uebernehmen": "mietanpassung",
+  staffel: "mietanpassung",
   woche: "woche",
 };
 
@@ -81,6 +86,12 @@ export function neutralerText(anlass: string, n = 1, daten?: { anzahl?: number }
       return mehr ? `${n} Mietverträge sind noch nicht unterschrieben` : "Ein Mietvertrag ist noch nicht unterschrieben";
     case "unterschrift-verknuepfen":
       return mehr ? `${n} unterschriebene Mietverträge verknüpfen?` : "Unterschriebenen Mietvertrag verknüpfen?";
+    case "mieterhoehung-frist":
+      return mehr ? `Bei ${n} Mieterhöhungen endet die Zustimmungsfrist` : "Bei einer Mieterhöhung endet die Zustimmungsfrist";
+    case "index-uebernehmen":
+      return mehr ? `${n} Indexanpassungen sind noch zu übernehmen` : "Eine Indexanpassung ist noch zu übernehmen";
+    case "staffel":
+      return mehr ? `Bei ${n} Mietverhältnissen beginnt bald eine neue Staffel` : "Bei einem Mietverhältnis beginnt bald eine neue Staffel";
     case "woche": {
       const a = daten?.anzahl ?? 0;
       return a > 0 ? `Wochenübersicht: ${a} ${a === 1 ? "Hinweis" : "Hinweise"}` : "Wochenübersicht";

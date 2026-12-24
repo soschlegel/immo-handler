@@ -313,6 +313,11 @@ model Wohnobjekt {
   mietpreisbremse           Boolean   @default(false)
   /// abgesenkte Kappungsgrenze 15 % (§ 558 Abs. 3 Satz 2 BGB)
   kappungsgrenze15          Boolean   @default(false)
+  /// Paket „mieterhoehung“: Quelle (Verordnung) der abgesenkten Kappungsgrenze und bis wann sie laut Eintrag gilt
+  kappungsgrenzeQuelle      String?
+  kappungsgrenzeBis         DateTime? @db.Date
+  /// Paket „mieterhoehung“: womit die Vergleichsmiete begründet wird (§ 558a Abs. 2 BGB); an der Einheit abweichend
+  vergleichsmieteBegruendung VergleichsmieteBegruendung?
   /// Einfache Entfernung zum Objekt in Zehntel-Kilometern (Paket „steuer2“, Vorgabe für „Anfahrt erfassen“; CHECK > 0)
   entfernungZehntelKm       Int?
   version          Int      @default(1)
@@ -382,6 +387,8 @@ model Wohnung {
   vergleichsmieteQuelle     String?
   vergleichsmieteStand      DateTime? @db.Date
   vergleichsmieteDokumentId String?
+  /// Paket „mieterhoehung“: gilt mit der eigenen Spanne dieser Einheit
+  vergleichsmieteBegruendung VergleichsmieteBegruendung?
   /// Paket „hinweise“: bewusst ohne Abschreibung (z. B. Stellplatz ohne Gebäudeanteil); unterdrückt im Steuer-Report
   /// den Hinweis „keine Abschreibung erfasst“. Wird beim Anlegen einer Abschreibungsreihe zurückgesetzt.
   ohneAbschreibung          Boolean   @default(false)
@@ -465,6 +472,9 @@ model Mietverhaeltnis {
   mahnschreiben      Mahnschreiben[]
   /// Paket „vertrag“: unterschriebene Exemplare, Nachträge und Anlagen
   vertragsunterschriften Vertragsunterschrift[]
+  /// Paket „mieterhoehung“
+  mietanpassung      Mietanpassung?
+  mieterhoehungen    Mieterhoehung[]
   /// Paket „kuendigung“: vereinbarte kürzere Frist des Mieters (Monate, 1–12, CHECK; leer = gesetzliche) und Tag, bis zu
   /// dem die ordentliche Kündigung ausgeschlossen ist bzw. die Mindestmietzeit läuft
   kuendigungsfristMieterMonate Int?
@@ -485,6 +495,8 @@ enum MietstufeGrund {
   SONSTIGES
   /// Paket „nebenkosten“: neue Vorauszahlung nach einer Betriebskostenabrechnung (§ 560 Abs. 4 BGB)
   BETRIEBSKOSTEN
+  /// Paket „mieterhoehung“: Zustimmung zu einem Verlangen nach § 558 BGB (jede Art der Begründung)
+  VERGLEICHSMIETE
 }
 
 /// Mietstufe (Paket „mietkonto“): Kaltmiete und Vorauszahlung gelten ab `gueltigAb` bis zur nächsten Stufe. Die erste
@@ -503,6 +515,8 @@ model Mietstufe {
   geaendertAm                  DateTime       @updatedAt
 
   mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+
+  mieterhoehung   Mieterhoehung?
 
   @@unique([mietverhaeltnisId, gueltigAb])
 }
@@ -1001,6 +1015,7 @@ model Dokument {
   zaehlerstaende        Zaehlerstand[]
   kautionen             Kaution[]
   mahnschreiben         Mahnschreiben[]
+  mieterhoehungen Mieterhoehung[]
   /// Paket „vertrag“: als unterschriebenes Exemplar, Nachtrag oder Anlage eines Mietvertrags verknüpft
   vertragsunterschrift  Vertragsunterschrift?
   /// Paket „steuer2“: Beleg zu Abschreibungsreihen
@@ -2613,6 +2628,95 @@ model Mahnschreiben {
 
   mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   dokument        Dokument?       @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+
+  @@index([mietverhaeltnisId, datum])
+  @@index([dokumentId])
+}
+
+// ---------------------------------------------------------------------------
+// Mieterhöhung (Paket „mieterhoehung“). Rechenregeln und Rechtsstand in src/lib/mieterhoehung/; Grenzen, Fristen und der
+// Zustand eines Schreibens werden gerechnet.
+// ---------------------------------------------------------------------------
+
+enum MietanpassungArt {
+  /// §§ 558–558b BGB (Vorgabe, auch ohne Eintrag)
+  VERGLEICHSMIETE
+  /// § 557b BGB
+  INDEXMIETE
+  /// § 557a BGB
+  STAFFELMIETE
+}
+
+/// Begründungsmittel nach § 558a Abs. 2 BGB
+enum VergleichsmieteBegruendung {
+  MIETSPIEGEL
+  QUALIFIZIERTER_MIETSPIEGEL
+  MIETDATENBANK
+  GUTACHTEN
+  VERGLEICHSWOHNUNGEN
+}
+
+enum MieterhoehungArt {
+  VERGLEICHSMIETE
+  INDEX
+}
+
+enum MieterhoehungErgebnis {
+  /// Zustimmung erhalten (nur Vergleichsmiete)
+  ZUGESTIMMT
+  /// neue Miete und neuer Indexstand übernommen (nur Index)
+  UEBERNOMMEN
+  ABGELEHNT
+  ZURUECKGEZOGEN
+}
+
+/// Art der Mietanpassung eines Mietverhältnisses (höchstens eine Zeile; keine = Vergleichsmiete). Eigene Tabelle, weil der
+/// Dienst des Mietverhältnisses alle Felder ersetzt. Indexstand, auf dem die heutige Miete beruht: Monat (Monatserster),
+/// Wert in Zehnteln (1204 = 120,4) und Basisjahr – ganz oder gar nicht (CHECK).
+model Mietanpassung {
+  id                String           @id @default(cuid())
+  mietverhaeltnisId String           @unique
+  art               MietanpassungArt @default(VERGLEICHSMIETE)
+  indexMonat        DateTime?        @db.Date
+  indexWertZehntel  Int?
+  indexBasisjahr    Int?
+  version           Int              @default(1)
+  erstelltAm        DateTime         @default(now())
+  geaendertAm       DateTime         @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+}
+
+/// Mieterhöhungsverlangen (§ 558a BGB) oder Erklärung zur Indexmiete (§ 557b Abs. 3 BGB). `zugangAngenommen` steht hinter den
+/// Fristen im Schreiben; ist `zugangAm` eingetragen, folgen `wirksamAb` und `fristBis` dem tatsächlichen Zugang.
+/// `grundlage`: Zahlen der Rechnung ohne Namen und Anschriften. Die Miete ändert erst die Mietstufe (`mietstufeId`).
+model Mieterhoehung {
+  id                String                 @id @default(cuid())
+  mietverhaeltnisId String
+  art               MieterhoehungArt
+  datum             DateTime               @db.Date
+  zugangAngenommen  DateTime               @db.Date
+  zugangAm          DateTime?              @db.Date
+  wirksamAb         DateTime               @db.Date
+  /// Ende der Zustimmungsfrist (nur und immer bei Vergleichsmiete, CHECK)
+  fristBis          DateTime?              @db.Date
+  bisherCent        Int
+  neuCent           Int
+  grundlage         Json
+  dokumentId        String?
+  versendetAm       DateTime?              @db.Date
+  versandWeg        VersandWeg?
+  /// Ergebnis und sein Datum nur zusammen (CHECK)
+  ergebnis          MieterhoehungErgebnis?
+  ergebnisAm        DateTime?              @db.Date
+  mietstufeId       String?                @unique
+  version           Int                    @default(1)
+  erstelltAm        DateTime               @default(now())
+  geaendertAm       DateTime               @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  dokument        Dokument?       @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+  mietstufe       Mietstufe?      @relation(fields: [mietstufeId], references: [id], onDelete: SetNull)
 
   @@index([mietverhaeltnisId, datum])
   @@index([dokumentId])

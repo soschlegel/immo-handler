@@ -295,6 +295,7 @@ export async function waehlbareKuendigungsDokumente(akteur: Akteur, mietverhaelt
       // von der App erzeugte Schreiben und Verträge sind nie die Kündigung
       kuendigungsBestaetigungen: { none: {} },
       mahnschreiben: { none: {} },
+      mieterhoehungen: { none: {} },
       mietvertragsentwuerfe: { none: {} },
       aufhebungsvertraege: { none: {} },
     },

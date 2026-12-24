@@ -13,6 +13,7 @@
 
 import { z } from "zod";
 import { formatiereDatum, heute } from "@/lib/datum";
+import { stichtagBisEnde } from "@/lib/mieterhoehung/mietende";
 import { MIETSTUFE_GRUENDE, stufeAm } from "@/lib/mietkonto/stufen";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
@@ -61,20 +62,35 @@ export async function holeMietstufe(akteur: Akteur, id: string) {
 }
 
 /**
- * Setzt die Felder des Mietverhältnisses auf die am Stichtag gültige Stufe (eine Stelle, siehe Dateikopf). Erhöht die
+ * Setzt die Felder des Mietverhältnisses auf die am Stichtag gültige Stufe (eine Stelle, siehe Dateikopf); nach dem Mietende
+ * bleibt es die zuletzt geltende, spätere Staffeln wirken nicht (src/lib/mieterhoehung/mietende.ts). Erhöht die
  * Version nur bei einer Abweichung (ein offenes Formular mit alten Beträgen soll nicht still zurückschreiben).
  */
 export async function fuehreMieteNach(tx: Tx, mietverhaeltnisId: string, stichtag: Date = heute()): Promise<boolean> {
   const stufen = await tx.mietstufe.findMany({ where: { mietverhaeltnisId } });
-  const stufe = stufeAm(stufen, stichtag);
-  if (!stufe) return false;
-  const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: { kaltmieteCent: true, nebenkostenVorauszahlungCent: true } });
-  if (!mv || (mv.kaltmieteCent === stufe.kaltmieteCent && mv.nebenkostenVorauszahlungCent === stufe.nebenkostenVorauszahlungCent)) return false;
+  const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: { ende: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true } });
+  if (!mv) return false;
+  const stufe = stufeAm(stufen, stichtagBisEnde(stichtag, mv.ende));
+  if (!stufe || (mv.kaltmieteCent === stufe.kaltmieteCent && mv.nebenkostenVorauszahlungCent === stufe.nebenkostenVorauszahlungCent)) return false;
   await tx.mietverhaeltnis.update({
     where: { id: mietverhaeltnisId },
     data: { kaltmieteCent: stufe.kaltmieteCent, nebenkostenVorauszahlungCent: stufe.nebenkostenVorauszahlungCent, version: { increment: 1 } },
   });
   return true;
+}
+
+/**
+ * Paket „mieterhoehung“: Künftige Staffeln tragen neben der vereinbarten Kaltmiete auch die Vorauszahlung. Ändert sich diese ab
+ * `ab`, ziehen spätere Staffeln mit der alten Vorauszahlung mit – sonst fiele sie am Tag der Staffel still zurück. Endet an
+ * der ersten späteren Stufe, die keine Staffel ist oder eine andere Vorauszahlung hat.
+ */
+async function fuehreVorauszahlungInStaffelnNach(tx: Tx, mietverhaeltnisId: string, ab: Date, alt: number | null, neu: number | null) {
+  if (alt === neu) return;
+  const spaetere = await tx.mietstufe.findMany({ where: { mietverhaeltnisId, gueltigAb: { gt: ab } }, orderBy: { gueltigAb: "asc" }, select: { id: true, grund: true, nebenkostenVorauszahlungCent: true } });
+  for (const stufe of spaetere) {
+    if (stufe.grund !== "STAFFEL" || stufe.nebenkostenVorauszahlungCent !== alt) return;
+    await tx.mietstufe.update({ where: { id: stufe.id }, data: { nebenkostenVorauszahlungCent: neu, version: { increment: 1 } } });
+  }
 }
 
 /** Worker: alle Mietverhältnisse mit mehreren Stufen nachführen (z. B. eine Erhöhung ab dem 1. des Monats). */
@@ -121,7 +137,9 @@ const zuPrisma = (d: MietstufeDaten) => ({
  */
 export async function legeStufeInTx(tx: Tx, akteur: Akteur, mietverhaeltnisId: string, daten: MietstufeDaten) {
   pruefeDatum(await ladeMv(tx, mietverhaeltnisId), daten.gueltigAb);
+  const davor = await tx.mietstufe.findFirst({ where: { mietverhaeltnisId, gueltigAb: { lt: daten.gueltigAb } }, orderBy: { gueltigAb: "desc" }, select: { nebenkostenVorauszahlungCent: true } });
   const stufe = await tx.mietstufe.create({ data: { ...zuPrisma(daten), mietverhaeltnisId } });
+  if (davor) await fuehreVorauszahlungInStaffelnNach(tx, mietverhaeltnisId, daten.gueltigAb, davor.nebenkostenVorauszahlungCent, daten.nebenkostenVorauszahlung);
   await fuehreMieteNach(tx, mietverhaeltnisId);
   await auditEintrag(tx, akteur, "anlegen", "Mietstufe", stufe.id, {
     mietverhaeltnisId,
@@ -159,13 +177,14 @@ export async function aendereMietstufe(akteur: Akteur, id: string, baseVersion: 
   try {
     return await db.$transaction(async (tx) => {
       const mv = await ladeMv(tx, alt.mietverhaeltnisId);
-      const vorher = await tx.mietstufe.findUnique({ where: { id }, select: { gueltigAb: true } });
+      const vorher = await tx.mietstufe.findUnique({ where: { id }, select: { gueltigAb: true, nebenkostenVorauszahlungCent: true } });
       if (!vorher) throw new NichtGefundenFehler(UNBEKANNT);
       const erste = vorher.gueltigAb.getTime() === mv.beginn.getTime();
       if (erste && daten.gueltigAb.getTime() !== mv.beginn.getTime()) throw new EingabeFehler({ gueltigAb: MELDUNG_ERSTE_STUFE });
       if (!erste) pruefeDatum(mv, daten.gueltigAb);
       const { count } = await tx.mietstufe.updateMany({ where: { id, version }, data: { ...zuPrisma(daten), version: { increment: 1 } } });
       await pruefeAktualisiert(count, () => tx.mietstufe.findUnique({ where: { id } }), UNBEKANNT);
+      await fuehreVorauszahlungInStaffelnNach(tx, alt.mietverhaeltnisId, daten.gueltigAb, vorher.nebenkostenVorauszahlungCent, daten.nebenkostenVorauszahlung);
       await fuehreMieteNach(tx, alt.mietverhaeltnisId);
       await auditEintrag(tx, akteur, "aendern", "Mietstufe", id, {
         mietverhaeltnisId: alt.mietverhaeltnisId,
@@ -231,9 +250,10 @@ export async function gleicheStufenMitMietverhaeltnisAb(
   const geaendert =
     !vorher || vorher.kaltmieteCent !== betraege.kaltmieteCent || vorher.nebenkostenVorauszahlungCent !== betraege.nebenkostenVorauszahlungCent;
   if (geaendert) {
-    const heutige = stufeAm(stufen, heute())!;
+    const heutige = stufeAm(stufen, stichtagBisEnde(heute(), mv.ende))!;
     if (heutige.kaltmieteCent !== betraege.kaltmieteCent || heutige.nebenkostenVorauszahlungCent !== betraege.nebenkostenVorauszahlungCent) {
       await tx.mietstufe.update({ where: { id: heutige.id }, data: { ...betraege, version: { increment: 1 } } });
+      await fuehreVorauszahlungInStaffelnNach(tx, mv.id, heutige.gueltigAb, heutige.nebenkostenVorauszahlungCent, betraege.nebenkostenVorauszahlungCent);
     }
   }
   await fuehreMieteNach(tx, mv.id);

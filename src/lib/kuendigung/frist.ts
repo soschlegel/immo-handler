@@ -1,7 +1,9 @@
 // Frist und Mietende einer Kündigung (Paket „kuendigung“). Reine Funktionen auf Kalendertagen (00:00 UTC, nur getUTC…).
 //
-// Rechtsstand: Regeln laut Auftrag des Eigentümers vom 24.12.2026, vom bauenden Agenten NICHT an der Quelle nachgelesen
-// (kein Netzzugriff im Paket) – vor dem Ausrollen § 573c, § 580a, § 193 BGB und die BGH-Rechtsprechung zum Samstag prüfen.
+// Rechtsstand 24.12.2026 (nachgelesen vom Hauptagenten): § 573c Abs. 1 und 4, § 580a Abs. 1 Nr. 3, § 193 und § 568 BGB am
+// Wortlaut (gesetze-im-internet.de) geprüft. Der Samstag zählt bei der Frist des § 573c als Werktag (BGH, 27.04.2005,
+// VIII ZR 206/04). Dass die Frist bei einem Samstag als drittem Werktag bis zum nächsten Werktag läuft, folgt aus § 193 BGB und
+// Instanzrechtsprechung; vom BGH ist es für diesen Fall nicht sicher belegt – deshalb `HINWEIS_SAMSTAG` im Ergebnis.
 //
 // Regeln:
 // 1. Ordentliche Kündigung (§ 573c Abs. 1 BGB): Geht sie spätestens am dritten Werktag eines Monats zu, endet das
@@ -103,6 +105,7 @@ export interface FristErgebnis {
 }
 
 export const HINWEIS_FEIERTAGE = "Feiertage, die nur in einzelnen Bundesländern gelten, kennt die App nicht; an ihnen kann der dritte Werktag später liegen.";
+export const HINWEIS_SAMSTAG = "Die Frist läuft hier nach § 193 BGB bis zum nächsten Werktag; wer sichergehen will, sorgt für Zugang bis Samstag.";
 export const HINWEIS_BESONDERE = "Für möblierten Wohnraum in der Wohnung des Vermieters, Wohnraum zum vorübergehenden Gebrauch und Zeitmietverträge gelten eigene Regeln, die die App nicht rechnet.";
 
 const ZAHL: Record<number, string> = { 1: "ein Monat", 2: "zwei Monate", 3: "drei Monate", 6: "sechs Monate", 9: "neun Monate" };
@@ -172,6 +175,7 @@ export function berechneKuendigung(e: FristEingabe): FristErgebnis {
   } else if (zum && zum.getTime() < ende.getTime()) {
     hinweise.push(`Genannt ist der ${formatiereDatum(zum)}; nach der Frist endet das Mietverhältnis frühestens am ${formatiereDatum(ende)}. Ein früheres Ende lässt sich festlegen, zum Beispiel nach einer Einigung – mit Begründung.`);
   }
+  if (gezaehlt.getUTCDay() === 6) hinweise.push(HINWEIS_SAMSTAG);
   hinweise.push(HINWEIS_FEIERTAGE);
   if (stellplatz) hinweise.push("Gerechnet für einen eigenen Vertrag über den Stellplatz mit Miete nach Monaten. Gehört er zum Mietvertrag der Wohnung, gilt deren Frist.");
   else hinweise.push(HINWEIS_BESONDERE);

@@ -68,7 +68,7 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         select: { id: true, erzeugtAm: true, mietverhaeltnis: { select: MV_AUSWAHL } },
       })
     : [];
-  const mvIds = ids(["rueckstand", "ausgeglichen", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist"]);
+  const mvIds = ids(["rueckstand", "ausgeglichen", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "mieterhoehung-frist", "index-uebernehmen", "staffel"]);
   const [aufgaben, vertraege, darlehen, ausweise, mvs] = await Promise.all([
     aufgabenIds.length
       ? db.aufgabe.findMany({
@@ -142,7 +142,10 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
       case "nebenkosten":
       case "kaution-offen":
       case "kaution-abrechnen":
-      case "mahnfrist": {
+      case "mahnfrist":
+      case "mieterhoehung-frist":
+      case "index-uebernehmen":
+      case "staffel": {
         const x = m.get(b);
         if (!x) break;
         const ort = ortText(x);
@@ -161,6 +164,14 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         } else if (h.anlass === "mahnfrist") {
           const art = zahl(h.daten, "mahnung") ? "Mahnung" : "Zahlungserinnerung";
           t = { titel: `Frist der ${art} abgelaufen: ${mieterText(x.mieter)}`, text: verbinde(ort, `Frist ${datum}`, `${euroText(zahl(h.daten, "offenCent"))} noch offen`), ziel: `${ziel}#mahnungen-titel` };
+        } else if (h.anlass === "mieterhoehung-frist") {
+          // Paket „mieterhoehung“
+          const wort = zahl(h.daten, "abgelaufen") ? "abgelaufen" : "endet";
+          t = { titel: `Zustimmungsfrist ${wort} am ${datum}: ${mieterText(x.mieter)}`, text: verbinde(ort, "Mieterhöhungsverlangen, noch kein Ergebnis festgehalten"), ziel: `${ziel}#mietanpassung-titel` };
+        } else if (h.anlass === "index-uebernehmen") {
+          t = { titel: `Indexanpassung ab ${datum} übernehmen: ${mieterText(x.mieter)}`, text: verbinde(ort, `neue Kaltmiete ${euroText(zahl(h.daten, "neuCent"))}`), ziel: `${ziel}#mietanpassung-titel` };
+        } else if (h.anlass === "staffel") {
+          t = { titel: `Neue Staffel ab ${datum}: ${mieterText(x.mieter)}`, text: verbinde(ort, `Kaltmiete dann ${euroText(zahl(h.daten, "neuCent"))}`), ziel: `${ziel}#mietanpassung-titel` };
         } else {
           const jahr = zahl(h.daten, "jahr");
           t = { titel: `Nebenkostenabrechnung ${jahr}: Frist ${datum}`, text: verbinde(mieterText(x.mieter), ort), ziel };

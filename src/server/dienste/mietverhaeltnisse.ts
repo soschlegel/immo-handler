@@ -12,7 +12,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
 import { pruefeBelegung } from "./belegung";
-import { gleicheStufenMitMietverhaeltnisAb } from "./mietstufen";
+import { fuehreMieteNach, gleicheStufenMitMietverhaeltnisAb } from "./mietstufen";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { beendenSchema, mietverhaeltnisSchema, type MietverhaeltnisDaten } from "./schemata";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
@@ -49,6 +49,7 @@ export async function listeMietverhaeltnisse(
       wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },
       mietstufen: { orderBy: { gueltigAb: "asc" } },
+      mietanpassung: true,
     },
   });
 }
@@ -64,6 +65,7 @@ export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
       mieter: { orderBy: { erstelltAm: "asc" } },
       kontakte: true,
       mietstufen: { orderBy: { gueltigAb: "asc" } },
+      mietanpassung: true,
     },
   });
   if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
@@ -272,6 +274,8 @@ export async function setzeMietendeInTx(
     data: { ende, version: { increment: 1 } },
   });
   await pruefeAktualisiert(count, () => tx.mietverhaeltnis.findUnique({ where: { id } }), UNBEKANNT);
+  // Paket „kuendigung“: Liegt das neue Ende vor (oder nach) einer schon begonnenen Mietstufe, gilt sofort die passende Miete.
+  await fuehreMieteNach(tx, id);
   await auditEintrag(tx, akteur, ende ? "beenden" : "ende-entfernen", "Mietverhaeltnis", id, { ende: ende ? formatiereDatum(ende) : null, ...mietzeit, ...e.anlass });
   return tx.mietverhaeltnis.findUniqueOrThrow({ where: { id } });
 }
@@ -295,6 +299,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
             mietvertragsentwuerfe: true,
             kautionsbewegungen: true,
             mahnschreiben: true,
+            mieterhoehungen: true,
             vertragsunterschriften: true,
             kuendigungen: true,
             aufhebungsvertraege: true,
@@ -317,6 +322,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       [mv._count.mietvertragsentwuerfe, "Mietvertragsentwurf", "Mietvertragsentwürfe"],
       [mv._count.kautionsbewegungen, "Kautionsbewegung", "Kautionsbewegungen"],
       [mv._count.mahnschreiben, "Zahlungserinnerung bzw. Mahnung", "Zahlungserinnerungen bzw. Mahnungen"],
+      [mv._count.mieterhoehungen, "Mieterhöhungsverlangen bzw. Indexerklärung", "Mieterhöhungsverlangen bzw. Indexerklärungen"],
       [mv._count.kuendigungen, "Kündigung", "Kündigungen"],
       [mv._count.aufhebungsvertraege, "Aufhebungsvertrag", "Aufhebungsverträge"],
       [mv._count.vertragsunterschriften, "unterschriebenes Dokument zum Mietvertrag", "unterschriebene Dokumente zum Mietvertrag"],

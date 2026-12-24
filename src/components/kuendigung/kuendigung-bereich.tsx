@@ -55,6 +55,8 @@ interface Props {
   /** Web-Sitzung: bestätigen, zurücknehmen, Schreiben, löschen */
   mensch: boolean;
   anschriftHinweis: string | null;
+  /** offene Mieterhöhungsverlangen und Indexerklärungen bei gesetztem Mietende (`offeneErhoehungHinweise`) */
+  erhoehungHinweise: string[];
   /** Abschnitt „Aufhebungsvertrag“ */
   aufhebung: ReactNode;
 }
@@ -307,6 +309,14 @@ export function KuendigungBereich(p: Props) {
             )}
           </div>
         )}
+        {p.erhoehungHinweise.map((x) => (
+          <Meldung key={x} ton="hinweis">
+            {x}{" "}
+            <Link href="#mietanpassung-titel" className="underline underline-offset-4">
+              Zur Mietanpassung
+            </Link>
+          </Meldung>
+        ))}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rand pt-3 text-sm">
           <span className="text-gedaempft">{regeln.length > 0 ? `Laut Vertrag: ${regeln.join(" · ")}` : "Laut Vertrag: gesetzliche Fristen"}</span>
           {schreiben && (

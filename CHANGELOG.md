@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (kuendigung)
+## 0.2.84 – 24.12.2026
 
 ### Neu
 
@@ -17,8 +17,26 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 - **Mietvertrag kopieren:** Anschrift der Mietsache und Konto kommen neu aus der Einheit, alles Übrige bleibt.
 - **Schlüssel „direkt“:** Ein Betrag unter 1,00 € für eine schon abgerechnete Einheit zählt wie Ausnehmen und braucht eine Begründung (bisher nur 0 €).
-- Datenschutzerklärung: Kündigung und Aufhebungsvertrag ergänzt (Fassung 20).
+- **Mietende und Mietanpassung:** Mietstufen nach dem Mietende bleiben gespeichert, wirken aber nicht mehr (auch die „heutige Miete“ bleibt die zuletzt geltende). Ein offenes Mieterhöhungsverlangen erscheint bei feststehendem Mietende als Hinweis an beiden Stellen; zurückgezogen wird nichts von selbst.
+- Datenschutzerklärung: Kündigung und Aufhebungsvertrag ergänzt (gemeinsam mit 0.2.83 jetzt Fassung 21).
 - Migration `kuendigung` (rein ergänzend): `Kuendigung`, `Aufhebungsvertrag`, Felder an `Mietverhaeltnis`, `Aufgabe` und `Vertragsunterschrift`.
+
+## 0.2.83 – 24.12.2026
+
+### Neu
+
+- **Mieterhöhung prüfen (§ 558 BGB):** Am Mietverhältnis nennt die App nach den eingetragenen Werten die höchstmögliche neue Kaltmiete aus Kappungsgrenze (20 oder 15 %) und ortsüblicher Vergleichsmiete, den frühesten Zugang, Zustimmungsfrist und Beginn der neuen Miete, mit Rechenweg und Vorschrift. Das Mieterhöhungsverlangen kommt als PDF mit Begründung (Mietspiegel, Mietdatenbank, Gutachten oder drei Vergleichswohnungen) und vorbereiteter Zustimmungserklärung. Die neue Miete gilt erst mit „Zustimmung erhalten“.
+- **Indexmiete (§ 557b BGB):** neue Miete aus zwei Ständen des Verbraucherpreisindex mit Schreiben; nach dem Versand „Neue Miete übernehmen“. Die beschlossene, noch nicht verkündete Begrenzung über 3 % ist eingebaut, aber abgeschaltet, bis unter Einstellungen ein Datum steht.
+- **Staffelmiete (§ 557a BGB):** alle vereinbarten Staffeln auf einmal als künftige Mietstufen erfassen, mit Warnung bei weniger als einem Jahr Abstand.
+- **Kappungsgrenze und Vergleichsmiete:** dazu Verordnung, „gilt bis“ und Art der Begründung.
+- **Erinnerungen** zum Ende der Zustimmungsfrist, zu einer noch nicht übernommenen Indexanpassung und vor der nächsten Staffel.
+- REST/MCP (nur lesen): `mieterhoehungen`, `mietanpassung` am Mietverhältnis und „Mieterhöhung prüfen“ (`pruefe_mieterhoehung`), das nur rechnet.
+
+### Geändert
+
+- Mietstufen: neuer Grund „Vergleichsmiete“. Ändert sich die Vorauszahlung, ziehen schon eingetragene künftige Staffeln mit.
+- Datenschutzerklärung: Mietanpassung und Mieterhöhungsverlangen ergänzt (Fassung 20).
+- Migration `mieterhoehung` (rein ergänzend): Tabellen `Mietanpassung` und `Mieterhoehung`, Felder an `Wohnobjekt` und `Wohnung`, Grund `VERGLEICHSMIETE`.
 
 ## 0.2.82 – 24.12.2026
 

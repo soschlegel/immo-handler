@@ -35,7 +35,8 @@ export const Kuendigung: HilfeAbschnitt = {
       <p>
         <strong>Bestätigen</strong> setzt das Mietende am Mietverhältnis. Ist eine schon versendete Nebenkostenabrechnung
         berührt, fragt die App nach wie beim Beenden. <strong>Zurücknehmen</strong> stellt das vorige Ende wieder her; Aufgaben und
-        Schreiben bleiben, bitte prüfen. Das Ende direkt mit <strong>Beenden</strong> einzutragen bleibt möglich.
+        Schreiben bleiben, bitte prüfen. Künftige Mietstufen nach dem Mietende wirken nicht mehr, und ein noch offenes
+        Mieterhöhungsverlangen nennt die App als Hinweis; zurückziehen müssen Sie es selbst. Das Ende direkt mit <strong>Beenden</strong> einzutragen bleibt möglich.
       </p>
       <p>
         <strong>Bestätigung schreiben</strong> (nur bei Kündigung durch den Mieter) erzeugt ein freundliches Schreiben mit

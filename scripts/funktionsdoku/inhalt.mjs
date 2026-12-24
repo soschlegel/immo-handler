@@ -46,6 +46,7 @@ export function schreibeInhalt(s, { version, stand }) {
     );
     s.punkte([
       "Mietverlauf: Kaltmiete und Vorauszahlung gelten je Stufe ab einem Datum, mit Grund (Mietspiegel, Index, Staffel …). Eine Mieterhöhung überschreibt die alte Miete nicht.",
+      "Mieterhöhung: Die App prüft nach den eingetragenen Werten Wartefrist, Kappungsgrenze (20 oder 15 %) und ortsübliche Vergleichsmiete, zeigt den Rechenweg und erzeugt das Mieterhöhungsverlangen mit vorbereiteter Zustimmungserklärung als PDF. Bei Indexmiete rechnet sie aus zwei Ständen des Verbraucherpreisindex die neue Miete samt Schreiben; Staffeln stehen als künftige Mietstufen bereit. Die Miete ändert sich erst nach Zustimmung bzw. Übernahme; Muster ohne Rechtsberatung.",
       "Mietkonto: je Monat die fällige Miete (am dritten Werktag, Ein- und Auszug taggenau), was bezahlt ist, und der Saldo. Zahlungen werden automatisch mit dem ältesten offenen Monat verrechnet; Nachzahlungen und Guthaben versendeter Nebenkostenabrechnungen stehen mit darin.",
       "„Mietzahlung erfassen“: Datum und Betrag genügen, die App teilt die Überweisung in Miete und Nebenkosten-Vorauszahlung. Ein KI-Assistent kann Zahlungen aus einem Kontoauszug eintragen.",
       "Rückstände nach einer einstellbaren Schonfrist erscheinen auf der Startseite und in der Mieterliste; für Altbestand „Konto führen ab …“.",

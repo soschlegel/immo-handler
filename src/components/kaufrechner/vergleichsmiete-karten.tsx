@@ -10,6 +10,7 @@ import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { BEGRUENDUNG_TEXT, BEGRUENDUNGEN, type Begruendung } from "@/lib/mieterhoehung/arten";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, formatiereEuro } from "@/lib/geld";
 import { EINORDNUNG_TEXT, spanneAus, type Spanne } from "@/lib/mietrecht/vergleichsmiete";
@@ -24,6 +25,8 @@ function felder(dokumente: { id: string; titel: string }[], mitSchaltern: boolea
     { name: "vergleichsmieteMittel", beschriftung: "Mittelwert (je m², optional)", typ: "euro" },
     { name: "vergleichsmieteStand", beschriftung: "Stand", typ: "datum" },
     { name: "vergleichsmieteQuelle", beschriftung: "Quelle", breit: true, platzhalter: "z. B. Mietspiegel Leipzig 2025, Baualter 1991–2002, 60–80 m², mittlere Lage" },
+    // Paket „mieterhoehung“
+    { name: "vergleichsmieteBegruendung", beschriftung: "Art der Begründung", typ: "auswahl", leer: "nicht angegeben", optionen: BEGRUENDUNGEN.map((b) => ({ wert: b, text: BEGRUENDUNG_TEXT[b] })), breit: true, hinweis: "Womit eine Mieterhöhung begründet wird (§ 558a Abs. 2 BGB)." },
     ...(dokumente.length
       ? [{ name: "vergleichsmieteDokumentId", beschriftung: "Mietspiegel (Dokument)", typ: "auswahl" as const, leer: "keins", optionen: dokumente.map((d) => ({ wert: d.id, text: d.titel })), breit: true }]
       : []),
@@ -31,6 +34,8 @@ function felder(dokumente: { id: string; titel: string }[], mitSchaltern: boolea
       ? [
           { name: "mietpreisbremse", beschriftung: "Mietpreisbremse gilt hier", typ: "schalter" as const, hinweis: "§ 556d BGB – ob ein Gebiet dazugehört, legt die Verordnung des Landes fest.", breit: true },
           { name: "kappungsgrenze15", beschriftung: "Abgesenkte Kappungsgrenze 15 %", typ: "schalter" as const, hinweis: "§ 558 Abs. 3 BGB, ebenfalls per Landesverordnung.", breit: true },
+          { name: "kappungsgrenzeQuelle", beschriftung: "Verordnung (Quelle)", platzhalter: "z. B. Kappungsgrenzenverordnung des Landes vom …", nurWenn: { feld: "kappungsgrenze15", werte: ["ja"] } },
+          { name: "kappungsgrenzeBis", beschriftung: "Gilt bis", typ: "datum" as const, nurWenn: { feld: "kappungsgrenze15", werte: ["ja"] } },
         ]
       : []),
   ];
@@ -43,6 +48,7 @@ export interface VergleichsmieteWerte {
   vergleichsmieteQuelle: string | null;
   vergleichsmieteStand: Date | null;
   vergleichsmieteDokumentId: string | null;
+  vergleichsmieteBegruendung: Begruendung | null;
 }
 
 function werte(w: VergleichsmieteWerte, extra: Record<string, string> = {}): Record<string, string> {
@@ -53,6 +59,7 @@ function werte(w: VergleichsmieteWerte, extra: Record<string, string> = {}): Rec
     vergleichsmieteQuelle: w.vergleichsmieteQuelle ?? "",
     vergleichsmieteStand: datumZuEingabe(w.vergleichsmieteStand),
     vergleichsmieteDokumentId: w.vergleichsmieteDokumentId ?? "",
+    vergleichsmieteBegruendung: w.vergleichsmieteBegruendung ?? "",
     ...extra,
   };
 }
@@ -64,7 +71,7 @@ export function VergleichsmieteObjektKarte({
   schreiben,
   offeneVorschlaege,
 }: {
-  objekt: VergleichsmieteWerte & { id: string; version: number; mietpreisbremse: boolean; kappungsgrenze15: boolean };
+  objekt: VergleichsmieteWerte & { id: string; version: number; mietpreisbremse: boolean; kappungsgrenze15: boolean; kappungsgrenzeQuelle: string | null; kappungsgrenzeBis: Date | null };
   mietspiegel: { id: string; titel: string }[];
   schreiben: boolean;
   offeneVorschlaege: number;
@@ -85,7 +92,12 @@ export function VergleichsmieteObjektKarte({
               beschreibung="Vorgabe für alle Einheiten dieses Objekts; an einer Einheit lässt sie sich abweichend eintragen. Überschlag, keine Rechtsberatung."
               aktion={setzeVergleichsmieteAktion}
               felder={felder(mietspiegel, true)}
-              werte={werte(objekt, { mietpreisbremse: objekt.mietpreisbremse ? "ja" : "nein", kappungsgrenze15: objekt.kappungsgrenze15 ? "ja" : "nein" })}
+              werte={werte(objekt, {
+                mietpreisbremse: objekt.mietpreisbremse ? "ja" : "nein",
+                kappungsgrenze15: objekt.kappungsgrenze15 ? "ja" : "nein",
+                kappungsgrenzeQuelle: objekt.kappungsgrenzeQuelle ?? "",
+                kappungsgrenzeBis: datumZuEingabe(objekt.kappungsgrenzeBis),
+              })}
               versteckt={{ wohnobjektId: objekt.id, baseVersion: String(objekt.version) }}
             />
           )
@@ -96,6 +108,7 @@ export function VergleichsmieteObjektKarte({
           eintraege={[
             { titel: "Spanne je m²", wert: spanneText(s) ?? "nicht eingetragen", breit: true },
             { titel: "Quelle", wert: objekt.vergleichsmieteQuelle, breit: true },
+            { titel: "Begründung", wert: objekt.vergleichsmieteBegruendung ? BEGRUENDUNG_TEXT[objekt.vergleichsmieteBegruendung] : null, breit: true },
             { titel: "Stand", wert: objekt.vergleichsmieteStand ? formatiereDatum(objekt.vergleichsmieteStand) : null },
             {
               titel: "Mietspiegel",
@@ -106,7 +119,8 @@ export function VergleichsmieteObjektKarte({
               ) : null,
             },
             { titel: "Mietpreisbremse", wert: objekt.mietpreisbremse ? "gilt hier" : "nicht eingetragen" },
-            { titel: "Kappungsgrenze", wert: objekt.kappungsgrenze15 ? "15 % (abgesenkt)" : "20 %" },
+            { titel: "Kappungsgrenze", wert: objekt.kappungsgrenze15 ? `15 % (abgesenkt)${objekt.kappungsgrenzeBis ? `, gilt bis ${formatiereDatum(objekt.kappungsgrenzeBis)}` : ""}` : "20 %" },
+            ...(objekt.kappungsgrenze15 && objekt.kappungsgrenzeQuelle ? [{ titel: "Verordnung", wert: objekt.kappungsgrenzeQuelle, breit: true }] : []),
           ]}
         />
         {offeneVorschlaege > 0 && (
@@ -129,6 +143,7 @@ export interface MieteImVergleich {
   version: number;
   eigene: Spanne | null;
   eigeneQuelle: string | null;
+  eigeneBegruendung: Begruendung | null;
   eigenerStand: string | null;
   spanne: Spanne | null;
   herkunft: "einheit" | "objekt" | null;
@@ -154,6 +169,7 @@ export function MieteImVergleichKarte({ m, schreiben, mietspiegel }: { m: MieteI
     vergleichsmieteQuelle: m.eigeneQuelle,
     vergleichsmieteStand: m.eigenerStand ? new Date(`${m.eigenerStand}T00:00:00Z`) : null,
     vergleichsmieteDokumentId: null,
+    vergleichsmieteBegruendung: m.eigeneBegruendung,
   };
   return (
     <Karte>

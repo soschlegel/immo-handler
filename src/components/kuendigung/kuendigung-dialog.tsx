@@ -1,6 +1,6 @@
 "use client";
 
-// Kündigung erfassen oder bearbeiten (Paket „kuendigung“): unter den Feldern steht laufend das berechnete Mietende mit
+// Kündigung erfassen oder bearbeiten (Paket „kuendigung“): unter Art, Zugang und Ende steht laufend das berechnete Mietende mit
 // Rechenweg – dieselbe Funktion wie im Dienst (src/lib/kuendigung/frist.ts). Weicht das festgelegte Ende davon ab, erscheint
 // die Begründung als Pflichtfeld.
 
@@ -106,6 +106,7 @@ export function KuendigungDialog({ frist, begruendung = "", ...props }: Omit<For
     <FormularDialog
       {...props}
       mindestens="mittel"
+      zusatzNach="festgelegtesEnde"
       zusatz={(feldFehler) => <Vorschau frist={frist} begruendung={begruendung} fehler={feldFehler.abweichungBegruendung} />}
     />
   );

@@ -22,14 +22,14 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { pruefeVergleichsmiete, vergleichsmieteZuPrisma } from "@/server/kaufrechner/vergleichsmiete-pruefung";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
-import { jaNeinOpt, vergleichsmieteFelder } from "./schemata";
+import { jaNeinOpt, kappungsgrenzeFelder, vergleichsmieteFelder } from "./schemata";
 import { hundertstelQm } from "@/lib/flaeche";
 
 const OBJEKT_UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
 const EINHEIT_UNBEKANNT = "Diese Einheit gibt es nicht.";
 const MELDUNG_NUR_OBJEKT = "Mietpreisbremse und Kappungsgrenze gelten für das Wohnobjekt, nicht für eine einzelne Einheit.";
 
-const objektSchema = z.object({ ...vergleichsmieteFelder(), mietpreisbremse: jaNeinOpt(), kappungsgrenze15: jaNeinOpt() });
+const objektSchema = z.object({ ...vergleichsmieteFelder(), mietpreisbremse: jaNeinOpt(), kappungsgrenze15: jaNeinOpt(), ...kappungsgrenzeFelder() });
 const einheitSchema = z.object(vergleichsmieteFelder());
 
 export type VergleichsmieteOrt = { wohnobjektId: string } | { wohnungId: string };
@@ -41,7 +41,7 @@ export async function setzeVergleichsmiete(akteur: Akteur, ort: VergleichsmieteO
   const gesetzt = (d: object) => Object.keys(d).filter((k) => d[k as keyof typeof d] !== undefined);
   if ("wohnungId" in ort) {
     const roh = (typeof eingabe === "object" && eingabe !== null ? eingabe : {}) as Record<string, unknown>;
-    if (["mietpreisbremse", "kappungsgrenze15"].some((k) => roh[k] !== undefined && roh[k] !== null && roh[k] !== "")) {
+    if (["mietpreisbremse", "kappungsgrenze15", "kappungsgrenzeQuelle", "kappungsgrenzeBis"].some((k) => roh[k] !== undefined && roh[k] !== null && roh[k] !== "")) {
       throw new EingabeFehler({ mietpreisbremse: MELDUNG_NUR_OBJEKT });
     }
     const d = pruefe(einheitSchema, eingabe);
@@ -80,6 +80,7 @@ const VERGLEICH_FELDER = {
   vergleichsmieteQuelle: true,
   vergleichsmieteStand: true,
   vergleichsmieteDokumentId: true,
+  vergleichsmieteBegruendung: true,
 } as const;
 
 /**
@@ -123,11 +124,13 @@ export async function holeMieteImVergleich(akteur: Akteur, wohnungId: string) {
     objektVersion: w.wohnobjekt.version,
     eigene: spanneAus(w),
     eigeneQuelle: w.vergleichsmieteQuelle,
+    eigeneBegruendung: w.vergleichsmieteBegruendung,
     eigenerStand: w.vergleichsmieteStand?.toISOString().slice(0, 10) ?? null,
     spanne: wirksam?.spanne ?? null,
     herkunft: wirksam?.herkunft ?? null,
     quelle: wirksam ? quelleZeile.vergleichsmieteQuelle : null,
     stand: wirksam ? (quelleZeile.vergleichsmieteStand?.toISOString().slice(0, 10) ?? null) : null,
+    begruendung: wirksam ? quelleZeile.vergleichsmieteBegruendung : null,
     dokument,
     basisQmCent: basis?.qmCent ?? null,
     basisArt: basis?.art ?? null,

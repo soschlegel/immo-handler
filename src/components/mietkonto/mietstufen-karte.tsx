@@ -9,6 +9,7 @@ import { Karte, KarteKopf } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
+import { stichtagBisEnde } from "@/lib/mieterhoehung/mietende";
 import { grundText, stufeAm } from "@/lib/mietkonto/stufen";
 import { ERSTE_STUFE_FELDER, STUFE_FELDER } from "./felder";
 
@@ -25,17 +26,21 @@ export interface StufeAnzeige {
 export function MietstufenKarte({
   mietverhaeltnisId,
   beginn,
+  ende,
   stufen,
   schreiben,
   loeschen,
 }: {
   mietverhaeltnisId: string;
   beginn: Date;
+  /** Mietende; Stufen danach wirken nicht */
+  ende: Date | null;
   stufen: StufeAnzeige[];
   schreiben: boolean;
   loeschen: boolean;
 }) {
-  const heutige = stufeAm(stufen, heute());
+  const heutige = stufeAm(stufen, stichtagBisEnde(heute(), ende));
+  const beendet = ende !== null && ende.getTime() < heute().getTime();
   const neueste = [...stufen].reverse();
   const letzte = stufen.at(-1);
   return (
@@ -72,8 +77,8 @@ export function MietstufenKarte({
               <div className="min-w-0 flex-[1_1_12rem]">
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   ab {formatiereDatum(stufe.gueltigAb)}
-                  {heutige?.id === stufe.id && <Abzeichen ton="akzent">heute gültig</Abzeichen>}
-                  {stufe.gueltigAb.getTime() > heute().getTime() && <Abzeichen>künftig</Abzeichen>}
+                  {heutige?.id === stufe.id && <Abzeichen ton="akzent">{beendet ? "zuletzt gültig" : "heute gültig"}</Abzeichen>}
+                  {ende && stufe.gueltigAb.getTime() > ende.getTime() ? <Abzeichen>nach dem Mietende</Abzeichen> : stufe.gueltigAb.getTime() > heute().getTime() && <Abzeichen>künftig</Abzeichen>}
                 </p>
                 <p className="mt-0.5 tabular-nums">
                   {euroText(stufe.kaltmieteCent)} kalt

@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button, type ButtonVariante } from "@/components/ui/button";
@@ -119,6 +119,8 @@ export interface DatenFormularProps {
   vorspann?: ReactNode;
   /** Weitere Felder unter den Feldern (nur aus Client-Komponenten), bekommt die Feldfehler. */
   zusatz?: (feldFehler: Record<string, string>, werte: Record<string, string>) => ReactNode;
+  /** Paket „kuendigung“: `zusatz` direkt nach dem Feld mit diesem Namen zeigen statt unter allen Feldern (nicht auf Formularseiten) */
+  zusatzNach?: string;
   /**
    * Gespeichert: schon beim Eintreffen des Ergebnisses, bevor die Seite neu gezeichnet ist (vgl. `rueckmeldung`). Mit
    * `weiter`, wenn über „… und weiterer Eintrag“ gespeichert wurde: die Werte, die stehen bleiben.
@@ -154,6 +156,7 @@ export function DatenFormular({
   absendenVariante = "primaer",
   vorspann,
   zusatz,
+  zusatzNach,
   onGespeichert,
   mitAbschnitten = false,
   bezeichnung,
@@ -239,8 +242,17 @@ export function DatenFormular({
               <div className="felder-raster">{a.felder.map(eingabe)}</div>
             </FormularAbschnitt>
           ))
-        : sichtbar.length > 0 && <div className="felder-raster">{sichtbar.map(eingabe)}</div>}
-      {zusatz?.(feldFehler, werte)}
+        : sichtbar.length > 0 && (
+            <div className="felder-raster">
+              {sichtbar.map((f) => (
+                <Fragment key={f.name}>
+                  {eingabe(f)}
+                  {zusatzNach === f.name && <div className="sm:col-span-2">{zusatz?.(feldFehler, werte)}</div>}
+                </Fragment>
+              ))}
+            </div>
+          )}
+      {!zusatzNach && zusatz?.(feldFehler, werte)}
       <div className="formular-knoepfe flex flex-wrap justify-end gap-2 pt-1">
         {weiterer && (
           // Kein zweiter Absende-Knopf: Die Eingabetaste in einem Feld soll „Anlegen“ auslösen.

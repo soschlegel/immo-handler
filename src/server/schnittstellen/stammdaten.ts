@@ -40,6 +40,7 @@ import {
   wohnungAus,
   wohnungDetailAus,
 } from "./ausgabe";
+import { pruefenAusAbfrage, pruefeMieterhoehungAussen } from "./mieterhoehung";
 import {
   ergaenze,
   HAUSVERWALTUNG_FELDER,
@@ -207,6 +208,10 @@ export const mietverhaeltnisse: Art = {
   hinweisSchreiben:
     "kaltmieteCent und nebenkostenVorauszahlungCent ändern die heute gültige Mietstufe (Korrektur); eine Mieterhöhung ab einem Datum ist create_mietstufe. Zahlungen: erfasse_mietzahlung. Ein altes Mietverhältnis nachtragen: kontoAb (z. B. der Erste des laufenden Monats) und optional kontoAnfangssaldoCent setzen, sonst zählen alle Monate seit Beginn als offen.",
   unterpfade: {
+    // Paket „mieterhoehung“: rechnet nur (wie das MCP-Werkzeug pruefe_mieterhoehung)
+    "mieterhoehung-pruefen": {
+      GET: async (a, id, request) => jsonAntwort(await pruefeMieterhoehungAussen(a, id, pruefenAusAbfrage(new URL(request.url).searchParams))),
+    },
     // POST /api/v1/mietverhaeltnisse/{id}/mietzahlung: Mietzahlung in einer Eingabe (wie das MCP-Werkzeug).
     mietzahlung: {
       POST: async (a, id, request) => jsonAntwort(await erfasseMietzahlungAussen(a, id, () => leseJsonRumpf(request, 16 * 1024)), 201),

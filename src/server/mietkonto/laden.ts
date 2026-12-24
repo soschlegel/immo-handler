@@ -3,6 +3,7 @@
 // `berechneKonto` (`src/lib/mietkonto/`). Ohne Akteur: Die Dienste prüfen Rechte und Sicht vorher und geben nur
 // sichtbare Ids herein. Ergebnisse werden nie gespeichert.
 
+import { stufenBisEnde } from "@/lib/mieterhoehung/mietende";
 import { heute, plusTage } from "@/lib/datum";
 import type { KontoGrundlage } from "@/lib/mietkonto/forderungen";
 import { berechneKonto } from "@/lib/mietkonto/konto";
@@ -117,7 +118,8 @@ export async function ladeMietkonten(
     const grundlage: KontoGrundlage = {
         beginn: mv.beginn,
         ende: mv.ende,
-        stufen: eigene,
+        // Staffeln nach dem Mietende wirken nicht (src/lib/mieterhoehung/mietende.ts)
+        stufen: stufenBisEnde(eigene, mv.ende),
         anpassungen: anpassungenVon.get(mv.id) ?? [],
         abrechnungen: (abrechnungenVon.get(mv.id) ?? []).map((a) => ({
           id: a.id,

@@ -3591,6 +3591,136 @@ test("Kontoauszug: automatisch gebuchte Miete passt nicht zur versendeten Abrech
   await expect(page.getByText(/Gezahlt sind 400,00\s€, abgerechnet wurde gegen 200,00\s€/)).toBeVisible();
 });
 
+// Paket „mieterhoehung“: Verlangen vom Prüfen bis zur neuen Mietstufe, Wechsel auf Index- und Staffelmiete am selben Mietverhältnis
+test("Mieterhöhung prüfen, Verlangen als PDF, Zustimmung legt die Stufe an; Indexmiete rechnet mit Rechenweg; Staffeln stehen als künftige Stufen", async ({ page }) => {
+  await alsAdmin(page);
+  const mieter = `Mona Miete${lauf}`;
+  const inTagen = (n: number) => new Date(Date.now() + n * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  const deutsch = (s: string) => s.split("-").reverse().join(".");
+  /** Erster des Monats `n` Monate nach dem Monat eines Tages. */
+  const erster = (s: string, n: number) => new Date(Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1 + n, 1)).toISOString().slice(0, 10);
+
+  await page.goto("/wohnobjekte/neu?art=haus");
+  await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: `Haus Miete ${lauf}`, "Straße und Hausnummer": "Mietweg 5", PLZ: "04109", Ort: "Leipzig", "Wohnfläche (m²)": "80" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
+  const einheit = new URL(page.url()).pathname;
+  await page.goto(`${einheit}?reiter=mietverhaeltnisse`);
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
+  const anlegen = formular(page, "Mietverhältnis anlegen");
+  await feld(anlegen, "Beginn").fill("2020-01-01");
+  await feld(anlegen, "Kaltmiete (€ im Monat)").fill("800");
+  await feld(anlegen, "Nebenkosten-Vorauszahlung (€ im Monat)").fill("190");
+  await feld(anlegen, "Name").fill(mieter);
+  await anlegen.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(anlegen).toBeHidden();
+  await page.getByRole("link", { name: mieter }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: new RegExp(mieter) })).toBeVisible();
+  const mv = new URL(page.url()).pathname;
+  const bereich = page.getByRole("region", { name: "Mietanpassung" });
+
+  // Ohne Vergleichsmiete: Was fehlt, steht mit Link da; eingetragen wird es an der Einheit.
+  await bereich.getByRole("link", { name: "Mieterhöhung prüfen" }).click();
+  await expect(page.getByRole("list", { name: "Was fehlt" })).toContainText("die ortsübliche Vergleichsmiete je m²");
+  await page.goto(einheit);
+  await page.getByRole("button", { name: "Abweichend eintragen" }).click();
+  const vergleich = page.getByRole("dialog", { name: "Vergleichsmiete dieser Einheit" });
+  await feld(vergleich, "Vergleichsmiete von (je m²)").fill("9");
+  await feld(vergleich, "bis (je m²)").fill("13");
+  await feld(vergleich, "Mittelwert (je m², optional)").fill("11");
+  await feld(vergleich, "Quelle").fill("Mietspiegel Musterstadt 2026, Feld B 4");
+  await feld(vergleich, "Art der Begründung").selectOption("MIETSPIEGEL");
+  await vergleich.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(vergleich).toBeHidden();
+
+  // 80 m² × 11 € = 880 € liegt unter der Kappungsgrenze von 960 €
+  await page.goto(`${mv}/mieterhoehung`);
+  await expect(page.locator("[data-hoechstmiete]")).toHaveText(/880,00\s€ \(80,00\s€ mehr als bisher\)/);
+  const form = page.getByRole("form", { name: "Mieterhöhung prüfen" });
+  await feld(form, "Neue Kaltmiete im Monat").fill("990");
+  await expect(form.getByText(/Über der Kappungsgrenze: nach den eingetragenen Werten höchstens 960,00\s€/)).toBeVisible();
+  await expect(form.getByRole("button", { name: "PDF erzeugen", exact: true })).toBeDisabled();
+  await form.getByRole("button", { name: /^Höchstbetrag 880,00\s€ einsetzen$/ }).click();
+  await form.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(page).toHaveURL((u) => u.pathname === mv);
+  const verlangen = bereich.locator('[data-mieterhoehung="VERGLEICHSMIETE"]');
+  await expect(verlangen).toContainText("erzeugt, noch nicht versendet");
+  await verlangen.getByRole("link", { name: "PDF ansehen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Mieterhöhungsverlangen vom/ })).toBeVisible();
+  const dokumentId = new URL(page.url()).pathname.split("/").pop();
+  const pdf = await pdfUnter(page, `/api/dokumente/${dokumentId}/datei`);
+  expect(pdf.seiten.at(-1)).toContain("Zustimmung zur Mieterhöhung");
+  expect(pdf.text).toMatch(/Mietspiegel Musterstadt 2026, Feld B 4/);
+
+  // Versand, Zustimmung → neue Stufe; vorher ist die Miete unverändert
+  await page.goto(mv);
+  await verlangen.getByRole("button", { name: "Als versendet vermerken" }).click();
+  await page.getByRole("dialog", { name: "Als versendet vermerken" }).getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(verlangen).toContainText("versendet am");
+  const wirksam = deutsch(erster(inTagen(3), 3));
+  await expect(page.getByText(`ab ${wirksam}`, { exact: true })).toHaveCount(0);
+  await verlangen.getByRole("button", { name: "Zustimmung erhalten" }).click();
+  const zustimmung = page.getByRole("dialog", { name: "Zustimmung erhalten" });
+  await expect(feld(zustimmung, "Neue Kaltmiete im Monat")).toHaveValue("880,00");
+  await zustimmung.getByRole("button", { name: "Übernehmen", exact: true }).click();
+  await expect(zustimmung).toBeHidden();
+  await expect(verlangen).toContainText("Zustimmung erhalten am");
+  const stufe = page.getByRole("listitem").filter({ hasText: `ab ${wirksam}` }).filter({ hasText: "warm" });
+  await expect(stufe).toContainText("künftig");
+  await expect(stufe).toContainText(/880,00\s€ kalt · 190,00\s€ Vorauszahlung/);
+  await expect(stufe).toContainText("Vergleichsmiete");
+
+  // Indexmiete: § 558 entfällt mit Begründung; Rechnung und verschiedene Basisjahre
+  await bereich.getByRole("button", { name: "Art ändern" }).click();
+  const art = page.getByRole("dialog", { name: "Art der Mietanpassung" });
+  await feld(art, "Wie ändert sich die Miete?").selectOption("INDEXMIETE");
+  await feld(art, "Monat des Indexstands").fill("11.2025");
+  await feld(art, "Verbraucherpreisindex").fill("120,0");
+  await feld(art, "Basisjahr (= 100)").fill("2020");
+  await art.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(art).toBeHidden();
+  await expect(bereich.getByText(/ausgeschlossen \(§ 557b Abs. 2 BGB\)/)).toBeVisible();
+  await expect(bereich.getByRole("link", { name: "Mieterhöhung prüfen" })).toHaveCount(0);
+  await bereich.getByRole("link", { name: "Indexanpassung prüfen" }).click();
+  const index = page.getByRole("form", { name: "Indexanpassung prüfen" });
+  // Zugang erst zwei Jahre nach der neuen Stufe, damit die Jahresfrist passt
+  await feld(index, "Datum des Schreibens").fill(erster(inTagen(3), 24));
+  await feld(index, "Monat").fill("11.2026");
+  await feld(index, "Verbraucherpreisindex").fill("123,0");
+  await feld(index, "Basisjahr (= 100)").fill("2025");
+  await expect(index.getByText(/verschiedene Basisjahre \(2020 und 2025\)/)).toBeVisible();
+  await feld(index, "Basisjahr (= 100)").fill("2020");
+  await expect(index.locator("[data-indexmiete]")).toHaveText(/Neue Kaltmiete: 902,00\s€ statt 880,00\s€ \(22,00\s€ mehr\)/);
+  await expect(index.getByText(/noch nicht verkündet/)).toBeVisible();
+  await index.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(page).toHaveURL((u) => u.pathname === mv);
+  const erklaerung = bereich.locator('[data-mieterhoehung="INDEX"]');
+  await erklaerung.getByRole("button", { name: "Zurückziehen" }).click();
+  await page.getByRole("dialog", { name: "Als zurückgezogen vermerken" }).getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(erklaerung).toContainText("zurückgezogen am");
+
+  // Staffelmiete: zwei Staffeln, die zweite zu früh → Warnung, gespeichert wird trotzdem
+  await bereich.getByRole("button", { name: "Art ändern" }).click();
+  await feld(art, "Wie ändert sich die Miete?").selectOption("STAFFELMIETE");
+  await art.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(art).toBeHidden();
+  await bereich.getByRole("link", { name: "Staffeln erfassen" }).click();
+  const staffeln = page.getByRole("form", { name: "Staffeln erfassen" });
+  const [s1, s2] = [erster(inTagen(3), 15), erster(inTagen(3), 21)];
+  await feld(staffeln, "Staffel 1: gilt ab").fill(s1);
+  await staffeln.locator('[data-staffel="1"]').getByLabel("Neue Kaltmiete im Monat").fill("900");
+  await staffeln.getByRole("button", { name: "Weitere Staffel" }).click();
+  await feld(staffeln, "Staffel 2: gilt ab").fill(s2);
+  await staffeln.locator('[data-staffel="2"]').getByLabel("Neue Kaltmiete im Monat").fill("920");
+  await expect(staffeln.getByText(/liegt weniger als ein Jahr \(§ 557a Abs. 2 BGB\)/)).toBeVisible();
+  await staffeln.getByRole("button", { name: "Staffeln eintragen", exact: true }).click();
+  await expect(page).toHaveURL((u) => u.pathname === mv);
+  await expect(bereich.getByRole("list", { name: "Nächste Staffeln" }).getByRole("listitem")).toHaveText([new RegExp(`ab ${deutsch(s1)}: 900,00\\s€ kalt`), new RegExp(`ab ${deutsch(s2)}: 920,00\\s€ kalt`)]);
+
+  // Am Handy scrollt nichts waagerecht
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 // Paket „kuendigung“: eigenes Haus mit einem Mietverhältnis, damit andere Schritte unberührt bleiben
 test("Kündigung erfassen, bestätigen, Schreiben und Aufgaben, zurücknehmen; Aufhebungsvertrag bis zum übernommenen Mietende", async ({ page }) => {
   await alsAdmin(page);

@@ -10,6 +10,7 @@ import { leseKilometer } from "@/lib/fahrten/anfahrt";
 import { leseEuro } from "@/lib/geld";
 import { leseIban } from "@/lib/iban";
 import { EINHEIT_ARTEN } from "@/lib/nutzung";
+import { BEGRUENDUNGEN, type Begruendung } from "@/lib/mieterhoehung/arten";
 import { MIETER_ANREDEN } from "@/lib/schreiben/anrede";
 import { endeVorBeginn } from "@/lib/zeitraum";
 
@@ -189,6 +190,7 @@ export const wohnobjektSchema = z.object({
   /** Paket „kauf2“: Mietpreisbremse gilt hier, abgesenkte Kappungsgrenze 15 %; fehlt = bleibt */
   mietpreisbremse: jaNeinOpt(),
   kappungsgrenze15: jaNeinOpt(),
+  ...kappungsgrenzeFelder(),
   /** Paket „steuer2“: einfache Entfernung in km („23“, „23,4“) → Zehntel-Kilometer; fehlt = bleibt, leer = keine */
   entfernung: entfernungOpt().optional(),
 });
@@ -274,7 +276,18 @@ export function vergleichsmieteFelder() {
       return z.NEVER;
     }),
     vergleichsmieteDokumentId: behalten(50, (s) => s),
+    // Paket „mieterhoehung“: womit die Vergleichsmiete begründet wird (§ 558a Abs. 2 BGB)
+    vergleichsmieteBegruendung: behalten(50, (s, ctx) => {
+      if ((BEGRUENDUNGEN as readonly string[]).includes(s)) return s as Begruendung;
+      ctx.addIssue({ code: "custom", message: "Bitte eine Art der Begründung wählen." });
+      return z.NEVER;
+    }),
   };
+}
+
+/** Paket „mieterhoehung“: Quelle und Ende der abgesenkten Kappungsgrenze am Wohnobjekt; fehlt = bleibt, leer = keine Angabe. */
+export function kappungsgrenzeFelder() {
+  return { kappungsgrenzeQuelle: optText(300).optional(), kappungsgrenzeBis: datumOpt().optional() };
 }
 
 export const wohnungSchema = z.object({

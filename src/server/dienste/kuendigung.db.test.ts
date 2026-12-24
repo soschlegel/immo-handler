@@ -27,6 +27,10 @@ import { holeAuszugAufgaben, legeAuszugAufgabenAn, MELDUNG_KEIN_VORGANG } from "
 import { loescheDokument } from "./dokumente";
 import { bestaetigeKuendigung, erzeugeKuendigungsbestaetigung, MELDUNG_NUR_MIETER, nimmKuendigungZurueck } from "./kuendigung-ablauf";
 import { aendereKuendigung, holeKuendigung, legeKuendigungAn, listeKuendigungen, loescheKuendigung, MELDUNG_SCHON_OFFEN, pruefeKuendigungsfrist, setzeKuendigungsregeln, waehlbareKuendigungsDokumente } from "./kuendigungen";
+import { offeneErhoehungHinweise, stufenNachEndeHinweis } from "@/lib/mieterhoehung/mietende";
+import { ladeMietkonten } from "@/server/mietkonto/laden";
+import { holeMietanpassung, setzeMietanpassung } from "./mietanpassung";
+import { fuehreAlleMietenNach } from "./mietstufen";
 import { beendeMietverhaeltnis, legeMietverhaeltnisAn, loescheMietverhaeltnis } from "./mietverhaeltnisse";
 import { admin, adminKey, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
 import { legeVermieterangabenAn } from "./vermieterangaben";
@@ -153,6 +157,36 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
     // zurück auf „kein Ende“ stellt die Mietzeit beim Versand wieder her: keine Rückfrage (Regel 8)
     await nimmKuendigungZurueck(editor, k.id, k.version + 1, {});
     expect((await mvStand(mv.id)).ende).toBeNull();
+  });
+
+  it("Zusammenspiel mit „mieterhoehung“: Staffel und offenes Verlangen nach dem Mietende bewirken nichts, bleiben aber stehen", async () => {
+    const { mv } = await bestand();
+    await setzeMietanpassung(editor, mv.id, 0, { art: "STAFFELMIETE" });
+    // Staffeln vor (01.10.) und nach (01.12.) dem Mietende 31.10.2026, beide vor heute bzw. künftig je nach Testtag
+    for (const [ab, cent] of [["2026-10-01", 85_000], ["2026-12-01", 90_000]] as const) {
+      await db.mietstufe.create({ data: { mietverhaeltnisId: mv.id, gueltigAb: new Date(ab), kaltmieteCent: cent, nebenkostenVorauszahlungCent: 15_000, grund: "STAFFEL" } });
+    }
+    const verlangen = await db.mieterhoehung.create({ data: { mietverhaeltnisId: mv.id, art: "VERGLEICHSMIETE", datum: new Date("2026-09-10"), zugangAngenommen: new Date("2026-09-13"), wirksamAb: new Date("2026-12-01"), fristBis: new Date("2026-11-30"), bisherCent: 85_000, neuCent: 95_000, grundlage: {} } });
+    await fuehreAlleMietenNach(new Date("2026-12-15"));
+    expect((await mvStand(mv.id)).kaltmieteCent).toBe(90_000);
+
+    const k = await legeKuendigungAn(editor, mv.id, eingang());
+    await bestaetigeKuendigung(editor, k.id, k.version, {});
+    // Miete zurück auf die zuletzt geltende Stufe, sofort und auch nach dem Lauf des Workers
+    expect((await mvStand(mv.id)).kaltmieteCent).toBe(85_000);
+    expect(await fuehreAlleMietenNach(new Date("2027-01-15"))).toBe(0);
+    const konto = (await ladeMietkonten([mv.id], { stichtag: new Date("2027-02-15") })).get(mv.id)!;
+    expect(konto.posten.map((p) => p.schluessel).filter((x) => x > "2026-10")).toEqual([]);
+    expect(konto.grundlage.stufen.map((x) => iso(x.gueltigAb))).toEqual(["2020-03-01", "2026-10-01"]);
+    const stand = await holeMietanpassung(viewer, mv.id);
+    expect(stand.naechsteStaffeln).toEqual([]);
+    expect(stufenNachEndeHinweis(stand.stufen, stand.ende)).toContain("ab 01.12.2026");
+    expect(offeneErhoehungHinweise(stand.ende, [verlangen])[0]).toContain("bevor die neue Miete am 01.12.2026 gelten würde");
+    // nichts wird von selbst zurückgezogen oder gelöscht; entfällt das Ende, gilt wieder alles
+    expect(await db.mieterhoehung.findUniqueOrThrow({ where: { id: verlangen.id } })).toEqual(verlangen);
+    await nimmKuendigungZurueck(editor, k.id, k.version + 1, {});
+    await fuehreAlleMietenNach(new Date("2026-12-15"));
+    expect((await mvStand(mv.id)).kaltmieteCent).toBe(90_000);
   });
 
   it("Zurücknehmen scheitert mit Grund, wenn schon ein Nachmieter eingetragen ist", async () => {

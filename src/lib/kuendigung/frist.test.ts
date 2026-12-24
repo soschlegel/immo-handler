@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dritterWerktag } from "@/lib/mietkonto/werktage";
-import { berechneKuendigung, dritterWerktagKuendigung, werktagNummer, type FristEingabe } from "./frist";
+import { berechneKuendigung, HINWEIS_SAMSTAG, dritterWerktagKuendigung, werktagNummer, type FristEingabe } from "./frist";
 import { begruendungFehlt, endeNachRuecknahme, geltendesEnde, kuendigungHinweise } from "./regeln";
 
 const tag = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -56,6 +56,9 @@ describe("Kündigung durch den Mieter", () => {
     ]);
     expect(r.vorschrift).toBe("§ 573c Abs. 1 BGB");
     expect(r.hinweise.join(" ")).toContain("einzelnen Bundesländern");
+    // der Hinweis zum Samstag nur, wenn der dritte Werktag ein Samstag ist
+    expect(r.hinweise).toContain(HINWEIS_SAMSTAG);
+    expect(mieter("2027-03-03").hinweise).not.toContain(HINWEIS_SAMSTAG);
     expect([...r.rechenweg, ...r.hinweise].join(" ")).not.toMatch(/wirksam/);
   });
 
