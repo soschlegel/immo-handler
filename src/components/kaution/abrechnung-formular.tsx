@@ -7,12 +7,12 @@
 // dann „Abrechnung erstellen“ (Dienst `rechneKautionAb`: Bewegungen, Buchungen, Schreiben als PDF, Status).
 
 import { Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { rechneKautionAbAktion } from "@/app/(app)/mietverhaeltnisse/kaution-aktionen";
+import { FormularAbschnitt } from "@/components/formular/formular-abschnitt";
+import { FormularSeitenRahmen, useFormularSeite, type FormularSeiteKopf } from "@/components/formular/formular-seite";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
@@ -63,7 +63,9 @@ function startZeilen(v: AbrechnungsVorschlaege): Zeile[] {
   return z;
 }
 
-export function KautionsabrechnungDialog({
+/** Formularseite „Kaution abrechnen“ (zwei Schritte: Angaben, Übersicht). */
+export function KautionsabrechnungFormular({
+  kopf,
   mietverhaeltnisId,
   mieter,
   heute,
@@ -71,6 +73,7 @@ export function KautionsabrechnungDialog({
   abgerechnet,
   vorschlaege,
 }: {
+  kopf: FormularSeiteKopf;
   mietverhaeltnisId: string;
   mieter: string;
   /** „JJJJ-MM-TT“ */
@@ -80,8 +83,7 @@ export function KautionsabrechnungDialog({
   abgerechnet: string | null;
   vorschlaege: AbrechnungsVorschlaege;
 }) {
-  const router = useRouter();
-  const [offen, setOffen] = useState(false);
+  const seite = useFormularSeite(kopf.zurueck);
   const [schritt, setSchritt] = useState<1 | 2>(1);
   const [datum, setDatum] = useState(heute);
   const [zinsen, setZinsen] = useState("");
@@ -93,18 +95,6 @@ export function KautionsabrechnungDialog({
   const [fehler, setFehler] = useState<{ meldung: string; felder: Record<string, string> } | null>(null);
   const [laeuft, starte] = useTransition();
 
-  const oeffnen = () => {
-    setSchritt(1);
-    setDatum(heute);
-    setZinsen("");
-    setZeilen(startZeilen(vorschlaege));
-    setMieterKonto("");
-    setRueckzahlungAm(heute);
-    setErfassen(true);
-    setVorAuszugOk(false);
-    setFehler(null);
-    setOffen(true);
-  };
   const setzeZeile = (i: number, teil: Partial<Zeile>) => setZeilen((z) => z.map((x, j) => (j === i ? { ...x, ...teil } : x)));
 
   const aktive = zeilen.filter((z) => z.aktiv);
@@ -150,31 +140,26 @@ export function KautionsabrechnungDialog({
         return;
       }
       zeigeRueckmeldung("Abrechnung erstellt");
-      setOffen(false);
-      router.refresh();
+      seite.fertig();
     });
 
   return (
-    <>
-      <Button groesse="klein" variante="primaer" onClick={oeffnen}>
-        Kaution abrechnen
-      </Button>
-      <Dialog
-        offen={offen}
-        onSchliessen={() => setOffen(false)}
-        titel="Kaution abrechnen"
-        beschreibung={`für ${mieter}. Das Schreiben „Abrechnung der Mietkaution“ ist ein Muster ohne Rechtsberatung.${abgerechnet ? ` Schon abgerechnet am ${abgerechnet}; neue Einbehalte kommen dazu.` : ""}`}
-        className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto"
-      >
+    <FormularSeitenRahmen
+      {...kopf}
+      beschreibung={`für ${mieter}. Das Schreiben „Abrechnung der Mietkaution“ ist ein Muster ohne Rechtsberatung.${abgerechnet ? ` Schon abgerechnet am ${abgerechnet}; neue Einbehalte kommen dazu.` : ""}`}
+    >
         {fehler && <Meldung className="mb-3">{fehler.meldung}</Meldung>}
         {schritt === 1 ? (
           <form
-            className="flex flex-col gap-5 text-sm"
+            aria-label={kopf.titel}
+
+            className="flex flex-col gap-6 text-sm"
             onSubmit={(e) => {
               e.preventDefault();
               weiter();
             }}
           >
+            <FormularAbschnitt titel="Datum und Zinsen">
             <p>
               Guthaben der Kaution bisher: <strong className="tabular-nums">{euroText(guthabenCent)}</strong>
             </p>
@@ -211,8 +196,10 @@ export function KautionsabrechnungDialog({
               </Formularfeld>
             </div>
 
+            </FormularAbschnitt>
+            <FormularAbschnitt titel="Einbehalte">
             <fieldset className="flex flex-col gap-3">
-              <legend className="mb-1 font-semibold">Einbehalte</legend>
+              <legend className="sr-only">Einbehalte</legend>
               {vorschlaege.maengel.length > 0 && (
                 <Meldung ton="hinweis">
                   Mängel laut Auszugsprotokoll (als Erinnerung; die App schätzt keinen Betrag):{" "}
@@ -268,9 +255,10 @@ export function KautionsabrechnungDialog({
                 Weiteren Einbehalt
               </Button>
             </fieldset>
-
-            <fieldset className="grid gap-4 sm:grid-cols-2">
-              <legend className="mb-1 font-semibold">Rückzahlung</legend>
+            </FormularAbschnitt>
+            <FormularAbschnitt titel="Rückzahlung">
+            <fieldset className="felder-raster">
+              <legend className="sr-only">Rückzahlung</legend>
               <Formularfeld id="ka-konto" beschriftung="Bankverbindung des Mieters" hinweis="Nur für das Schreiben; wird nicht gespeichert." className="sm:col-span-2">
                 <Eingabefeld id="ka-konto" value={mieterKonto} placeholder="z. B. DE12 3456 …" onChange={(e) => setMieterKonto(e.target.value)} />
               </Formularfeld>
@@ -282,9 +270,10 @@ export function KautionsabrechnungDialog({
                 <span>Rückzahlung gleich als Bewegung erfassen</span>
               </label>
             </fieldset>
+            </FormularAbschnitt>
             {fehler?.felder.summe && <Meldung>{fehler.felder.summe}</Meldung>}
-            <div className="flex justify-end gap-2">
-              <Button variante="geist" onClick={() => setOffen(false)}>
+            <div className="formular-knoepfe flex justify-end gap-2">
+              <Button variante="sekundaer" onClick={seite.abbrechen}>
                 Abbrechen
               </Button>
               <Button type="submit">Weiter</Button>
@@ -292,6 +281,7 @@ export function KautionsabrechnungDialog({
           </form>
         ) : (
           <div className="flex flex-col gap-4 text-sm" data-kautionsabrechnung>
+            <FormularAbschnitt titel="Übersicht">
             <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 tabular-nums">
               <dt>Guthaben bisher</dt>
               <dd className="text-right">{euroText(guthabenCent)}</dd>
@@ -328,7 +318,8 @@ export function KautionsabrechnungDialog({
               Das Schreiben wird als Dokument am Mietverhältnis abgelegt (nicht für Mieter freigegeben).
               {auszahlungCent > 0 && erfassen && " Die Rückzahlung wird als Bewegung erfasst."}
             </p>
-            <div className="flex justify-end gap-2">
+            </FormularAbschnitt>
+            <div className="formular-knoepfe flex justify-end gap-2">
               <Button variante="geist" onClick={() => setSchritt(1)}>
                 Zurück
               </Button>
@@ -338,7 +329,6 @@ export function KautionsabrechnungDialog({
             </div>
           </div>
         )}
-      </Dialog>
-    </>
+    </FormularSeitenRahmen>
   );
 }

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularLink } from "@/components/formular/formular-link";
 import { MieteImVergleichKarte } from "@/components/kaufrechner/vergleichsmiete-karten";
-import { einheitFelder, KAUF_FELDER } from "@/components/stammdaten/felder";
-import { dezimal, kaufWerte, wohnungWerte } from "@/components/stammdaten/werte";
+import { KAUF_FELDER } from "@/components/stammdaten/felder";
+import { dezimal, kaufWerte } from "@/components/stammdaten/werte";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -42,15 +43,9 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
           titel="Stammdaten"
           aktionen={
             schreiben && (
-              <FormularDialog
-                knopf="Bearbeiten"
-                icon="stift"
-                titel={`${was} bearbeiten`}
-                aktion={aendereWohnungAktion}
-                felder={einheitFelder(w.wohnobjekt.weg)}
-                werte={wohnungWerte(w)}
-                versteckt={{ id: w.id, baseVersion: String(w.version) }}
-              />
+              <FormularLink href={`/wohnungen/${w.id}/bearbeiten`} icon="stift">
+                Bearbeiten
+              </FormularLink>
             )
           }
         />

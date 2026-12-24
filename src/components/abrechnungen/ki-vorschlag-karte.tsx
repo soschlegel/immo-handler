@@ -1,9 +1,9 @@
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { sendeAnKiAktion } from "@/app/(app)/dokumente/aktionen";
-import { uebernimmKiVorschlagAktion } from "@/app/(app)/abrechnungen/aktionen";
 import { KI_STATUS } from "@/components/dokumente/felder";
 import { KiSendenKnopf } from "@/components/dokumente/ki-senden-knopf";
+import { FormularLink } from "@/components/formular/formular-link";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
@@ -15,7 +15,6 @@ import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG } from "@/lib/ki-grundlage";
 import type { KiVorschlagEintrag } from "@/server/dienste/abrechnung-ki";
 import type { AbrechnungsVorschlag } from "@/server/ki/vorschlag";
 import { ART_BEZEICHNUNG, ergebnisText } from "./felder";
-import { KiUebernehmenDialog } from "./ki-uebernehmen-dialog";
 import { UebernahmeVorschau } from "./uebernahme-vorschau";
 
 /** Alle von der KI erkannten Werte (zum Nachsehen, eingeklappt). */
@@ -76,15 +75,9 @@ function VorschlagBlock({ e, versteckt, schreiben, gesperrt }: { e: KiVorschlagE
           <GesperrtKnopf knopf="Übernehmen" titel="Vorschlag lässt sich nicht übernehmen" meldung={gesperrt} />
         )}
         {schreiben && aenderbar && !e.plan.co2Fehler && !gesperrt && (
-          <KiUebernehmenDialog
-            aktion={uebernimmKiVorschlagAktion}
-            versteckt={{ ...versteckt, dokumentId: e.dokumentId }}
-            vorschau={<UebernahmeVorschau plan={e.plan} />}
-            ersetztePosten={e.plan.entfernt.length}
-            neuePosten={e.plan.neu.length}
-            erkannteRolle={!e.rolle && e.erkannteRolle ? ROLLE_BEZEICHNUNG[e.erkannteRolle] : undefined}
-            titel={e.titel}
-          />
+          <FormularLink href={`/abrechnungen/${versteckt.id}/vorschlag/${e.dokumentId}`} variante="primaer">
+            Vorschlag übernehmen
+          </FormularLink>
         )}
       </div>
       <UebernahmeVorschau plan={e.plan} />

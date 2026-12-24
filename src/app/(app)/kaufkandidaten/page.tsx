@@ -4,9 +4,7 @@ import Link from "next/link";
 import { AusExposeDialog } from "@/components/kaufrechner/aus-expose-dialog";
 import { darfEingang, listeEingang } from "@/server/dienste/eingang";
 import { formatiereDatum } from "@/lib/datum";
-import { FormularDialog } from "@/components/formular/formular-dialog";
-import type { FeldDefinition } from "@/components/formular/typen";
-import { KANDIDAT_FELDER } from "@/components/kaufrechner/kandidat-felder";
+import { FormularLink } from "@/components/formular/formular-link";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
@@ -19,12 +17,10 @@ import type { Ergebnis } from "@/lib/kaufrechner";
 import { formatiereCent, formatiereFaktor, formatiereProzent } from "@/lib/kaufrechner/format";
 import { parameter, type Suchparameter } from "@/lib/listen";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben } from "@/server/access/regeln";
-import { istEingeschraenkt } from "@/server/access/sicht";
+import { objektAnlegen } from "@/server/access/objekt-anlegen";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { listeKaufkandidaten } from "@/server/dienste/kaufkandidaten";
 import { listeUnterlagenlisten } from "@/server/dienste/unterlagen";
-import { legeKandidatAnAktion } from "./aktionen";
 
 export const metadata: Metadata = { title: "Kaufkandidaten" };
 
@@ -78,24 +74,11 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
   };
   const eingangEintraege = eingang.map((e) => ({ id: e.id, text: `${e.titel || e.dateiname} (${formatiereDatum(e.erstelltAm)})` }));
 
-  // Eingeschränkte Sicht: neue Kandidaten gehören dem eigenen Eigentümer (wie neue Wohnobjekte).
-  const eingeschraenkt = istEingeschraenkt(akteur);
-  const eigene = eingeschraenkt ? eigentuemer.filter((e) => !e.nurName) : [];
-  const eigentuemerFeld: FeldDefinition[] =
-    eigene.length > 1 ? [{ name: "eigentuemerId", beschriftung: "Gehört", typ: "auswahl", pflicht: true, breit: true, optionen: eigene.map((e) => ({ wert: e.id, text: e.name })) }] : [];
-  const anlegen =
-    darfSchreiben(akteur) && (!eingeschraenkt || eigene.length > 0) ? (
-      <FormularDialog
-        knopf="Kandidat anlegen"
-        knopfVariante="primaer"
-        icon="plus"
-        titel="Kaufkandidat anlegen"
-        beschreibung="Objekt, erste Einheit und Angebotsdaten in einem Schritt; daraus entsteht das Szenario „Angebot“ im Kaufrechner."
-        aktion={legeKandidatAnAktion}
-        felder={[...KANDIDAT_FELDER, ...eigentuemerFeld]}
-        werte={{ art: "WOHNUNG", status: "ZU_PRUEFEN", nutzung: "VERMIETUNG" }}
-        absenden="Anlegen"
-      />
+  const anlegenRecht = objektAnlegen(akteur, eigentuemer);
+  const anlegen = anlegenRecht.darf ? (
+      <FormularLink href={"/kaufkandidaten/neu"} variante="primaer" icon="plus">
+        Kandidat anlegen
+      </FormularLink>
     ) : null;
 
   return (
@@ -111,7 +94,7 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
                 Vergleichen
               </Link>
             )}
-            {anlegen && <AusExposeDialog eingang={eingangEintraege} eigentuemerFeld={eigentuemerFeld} />}
+            {anlegen && <AusExposeDialog eingang={eingangEintraege} eigentuemerFeld={anlegenRecht.felder} />}
             {anlegen}
           </div>
         }

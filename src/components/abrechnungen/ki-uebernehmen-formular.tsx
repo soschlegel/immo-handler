@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularAbschnitt } from "@/components/formular/formular-abschnitt";
+import { FormularSeite, type FormularSeiteKopf } from "@/components/formular/formular-seite";
 import type { Aktion } from "@/components/formular/typen";
 
 /**
@@ -9,15 +10,15 @@ import type { Aktion } from "@/components/formular/typen";
  * bevor Posten aus diesem Dokument ersetzt werden, und bietet an, die von der KI erkannte Rolle zu setzen.
  * Erst „Übernehmen“ ändert die Abrechnung.
  */
-export function KiUebernehmenDialog({
+export function KiUebernehmenFormular({
   aktion,
   versteckt,
   vorschau,
   ersetztePosten,
   neuePosten,
   erkannteRolle,
-  titel,
-}: {
+  ...kopf
+}: FormularSeiteKopf & {
   aktion: Aktion;
   versteckt: Record<string, string>;
   vorschau: ReactNode;
@@ -26,20 +27,17 @@ export function KiUebernehmenDialog({
   neuePosten: number;
   /** Bezeichnung der von der KI erkannten Rolle, wenn das Dokument noch keine hat. */
   erkannteRolle?: string;
-  titel: string;
 }) {
   const rueckfrage = ersetztePosten > 0 && neuePosten > 0;
   return (
-    <FormularDialog
-      knopf="Vorschlag übernehmen"
-      knopfVariante="primaer"
-      titel={`Vorschlag aus „${titel}“ übernehmen?`}
+    <FormularSeite
+      {...kopf}
       beschreibung="Nur diese Änderungen werden übernommen; Posten anderer Dokumente und von Hand angelegte bleiben."
       aktion={aktion}
       felder={[]}
       versteckt={versteckt}
       absenden="Übernehmen"
-      vorspann={vorschau}
+      vorspann={<FormularAbschnitt titel="Änderungen">{vorschau}</FormularAbschnitt>}
       zusatz={
         rueckfrage || erkannteRolle
           ? () => (

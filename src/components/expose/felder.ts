@@ -6,7 +6,7 @@ import { EFFIZIENZKLASSEN, ENERGIEAUSWEIS_ART_TEXT, ENERGIEAUSWEIS_ARTEN, ENERGI
 import { centZuEingabe } from "@/lib/geld";
 
 export const EXPOSE_TEXT_FELDER: FeldDefinition[] = [
-  { name: "ueberschrift", beschriftung: "Überschrift", breit: true, hinweis: "Leer = Vorschlag aus Art, Zimmern und Ort" },
+  { name: "ueberschrift", beschriftung: "Überschrift", breit: true, abschnitt: "Texte", hinweis: "Leer = Vorschlag aus Art, Zimmern und Ort" },
   { name: "beschreibung", beschriftung: "Objektbeschreibung", typ: "textbereich", breit: true, hinweis: "Leerzeile = neuer Absatz. Keine Angaben zu Mietern." },
   { name: "ausstattungText", beschriftung: "Ausstattung (Text)", typ: "textbereich", breit: true },
   { name: "lageText", beschriftung: "Lage", typ: "textbereich", breit: true },
@@ -14,15 +14,16 @@ export const EXPOSE_TEXT_FELDER: FeldDefinition[] = [
 ];
 
 export const EXPOSE_ANGEBOT_FELDER: FeldDefinition[] = [
-  { name: "kaltmiete", beschriftung: "Kaltmiete (monatlich)", typ: "euro" },
+  { name: "kaltmiete", beschriftung: "Kaltmiete (monatlich)", typ: "euro", abschnitt: "Angebot" },
   { name: "nebenkosten", beschriftung: "Nebenkosten-Vorauszahlung", typ: "euro" },
   { name: "kaution", beschriftung: "Kaution", typ: "euro" },
   { name: "freiAb", beschriftung: "Frei ab", typ: "datum", hinweis: "Leer = nach Vereinbarung" },
-  { name: "kontaktName", beschriftung: "Kontakt: Name", hinweis: "Leer = Vermieter laut Eigentümern" },
+  { name: "kontaktName", beschriftung: "Kontakt: Name", abschnitt: "Kontakt", hinweis: "Leer = Vermieter laut Eigentümern" },
   { name: "kontaktTelefon", beschriftung: "Kontakt: Telefon", typ: "tel" },
   { name: "kontaktEmail", beschriftung: "Kontakt: E-Mail", typ: "email" },
   {
     name: "rundgangUrl",
+    abschnitt: "3D-Rundgang",
     beschriftung: "Link zum 3D-Rundgang",
     platzhalter: "https://…",
     hinweis: "Nur https; erscheint im PDF als Link und QR-Code",

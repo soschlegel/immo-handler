@@ -2,19 +2,19 @@ import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten
 import { Receipt } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
+import { FormularLink } from "@/components/formular/formular-link";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
-import { abrechnungFelder, abrechnungTitel, ART_OPTIONEN, mvText, STATUS_OPTIONEN } from "@/components/abrechnungen/felder";
+import { ART_OPTIONEN, STATUS_OPTIONEN } from "@/components/abrechnungen/felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { LeereListe } from "@/components/einrichtung/leere-liste";
 import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { cn } from "@/lib/cn";
+import { formularSeite } from "@/lib/formular/adresse";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben } from "@/server/access/regeln";
 import { listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeOrte } from "@/server/dienste/dokumente";
-import { legeAbrechnungAnAktion } from "./aktionen";
 import { FristenKarte } from "@/components/nebenkosten/fristen-karte";
 import { nebenkostenFristen } from "@/server/dienste/nebenkosten-fristen";
 
@@ -67,29 +67,16 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
   const akteur = await akteurFuerSeite();
   const [abrechnungen, fristen] = await Promise.all([listeAbrechnungen(akteur, { art, status }), nebenkostenFristen(akteur)]);
   const schreiben = darfSchreiben(akteur);
+  const filter = new URLSearchParams({ ...(art ? { art } : {}), ...(status ? { status } : {}) }).toString();
 
   let anlegen = null;
   if (schreiben) {
     const o = await listeOrte(akteur, { auchKandidaten: auchKandidaten(sp) });
     if (o.wohnungen.length > 0) {
       anlegen = (
-        <AbrechnungDialog
-          knopf="Abrechnung anlegen"
-          knopfVariante="primaer"
-          icon="plus"
-          titel="Abrechnung anlegen"
-          aktion={legeAbrechnungAnAktion}
-          felder={abrechnungFelder({
-            wohnungen: o.wohnungen.map((w) => ({ wert: w.id, text: `${w.wohnobjekt.name} · ${w.bezeichnung}` })),
-            mietverhaeltnisse: o.mvs.map((m) => ({ wert: m.id, text: `${m.wohnung.bezeichnung} – ${mvText(m)}` })),
-            hausgeld: o.abrechnungen
-              .filter((a) => a.art === "HAUSGELD")
-              .map((a) => ({ wert: a.id, text: `${abrechnungTitel(a)} – ${a.wohnung.bezeichnung}` })),
-          })}
-          werte={{ jahr: String(new Date().getFullYear() - 1) }}
-          posten={[]}
-          absenden="Anlegen"
-        />
+        <FormularLink href={formularSeite("/abrechnungen/neu", { kandidaten: auchKandidaten(sp) ? "1" : null }, filter ? `/abrechnungen?${filter}` : undefined)} variante="primaer" icon="plus">
+          Abrechnung anlegen
+        </FormularLink>
       );
     }
   }

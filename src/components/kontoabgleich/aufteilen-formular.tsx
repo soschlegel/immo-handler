@@ -1,16 +1,17 @@
 "use client";
 
-// Dialog „Auf mehrere Einheiten aufteilen“ (Paket „aufteilen“): Zeilen aus Ort und Betrag, gemeinsam Kategorie und
+// Formularseite „Auf mehrere Einheiten aufteilen“ (Paket „aufteilen“): Zeilen aus Ort und Betrag, gemeinsam Kategorie und
 // Beschreibung, Restanzeige mit „Rest übernehmen“, Vorbelegung nach Jahres-Grundsteuer, gleichmäßig oder nach
 // Wohnfläche (deutlich als Vorschlag), „schon gebucht?“ je Zeile mit „verknüpfen“ bzw. „trotzdem buchen“ und
 // „Aufteilung merken“. Rechenregeln: src/lib/kontoabgleich/aufteilung.ts; Rechte und Prüfungen im Dienst.
 
-import { Plus, Split, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { aufteilenAktion } from "@/app/(app)/kontoabgleich/aktionen";
+import { FormularAbschnitt } from "@/components/formular/formular-abschnitt";
+import { FormularSeitenRahmen, useFormularSeite, type FormularSeiteKopf } from "@/components/formular/formular-seite";
 import { Auswahl } from "@/components/ui/auswahl";
-import { Button, type ButtonVariante } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
@@ -34,7 +35,7 @@ import type { AufteilAntwort, AufteilOrtOption } from "./typen";
 type Befunde = Extract<AufteilAntwort, { status: "befunde" }>["zeilen"];
 type Zeile = { schluessel: number; ort: string; betrag: string; entscheidung: "verknuepfen" | "trotzdem" | null };
 
-export interface AufteilenDialogProps {
+export interface AufteilenProps {
   /** `monat` „JJJJ-MM“ des Umsatzes (Buchungen ohne Verknüpfung in diesem Monat zählen nicht als schon gebucht) */
   umsatz: { id: string; betragCent: number; jahr: number; monat: string; text: string };
   orte: AufteilOrtOption[];
@@ -49,8 +50,6 @@ export interface AufteilenDialogProps {
   schonGemerkt?: boolean;
   /** Herkunft der Vorbelegung, z. B. „gemerkte Aufteilung (nach erfasster Jahres-Grundsteuer)“ */
   vorbelegung?: string;
-  knopf: string;
-  knopfVariante?: ButtonVariante;
 }
 
 const BEFUND_TEXT = {
@@ -58,16 +57,15 @@ const BEFUND_TEXT = {
   jahresbetrag: "Für dieses Jahr ist an diesem Ort schon ein Jahresbetrag dieser Kategorie erfasst.",
 } as const;
 
-export function AufteilenDialog(p: AufteilenDialogProps) {
+export function AufteilenFormular({ kopf, ...p }: AufteilenProps & { kopf: FormularSeiteKopf }) {
+  const seite = useFormularSeite(kopf.zurueck);
   const richtung = p.umsatz.betragCent > 0 ? "EINNAHME" : "AUSGABE";
   const kategorien = AUFTEILBARE_KATEGORIEN.filter((k) => kategoriePasstZuArt(k, richtung));
   const start = (): Zeile[] => {
     const z = p.zeilen.length >= 2 ? p.zeilen : [...p.zeilen, ...Array.from({ length: 2 - p.zeilen.length }, () => ({ ort: "", cent: null }))];
     return z.map((x, i) => ({ schluessel: i, ort: x.ort, betrag: x.cent === null ? "" : centZuEingabe(x.cent), entscheidung: null }));
   };
-  // eindeutige Ids je Dialog (die Prüfliste hat je Umsatz einen)
   const basis = useId();
-  const [offen, setOffen] = useState(false);
   const [zeilen, setZeilen] = useState<Zeile[]>(start);
   const [kategorie, setKategorie] = useState(p.kategorie);
   const [beschreibung, setBeschreibung] = useState("");
@@ -81,18 +79,6 @@ export function AufteilenDialog(p: AufteilenDialogProps) {
   const [laeuft, starte] = useTransition();
   const naechster = () => Math.max(-1, ...zeilen.map((z) => z.schluessel)) + 1;
 
-  const oeffnen = () => {
-    setZeilen(start());
-    setKategorie(p.kategorie);
-    setBeschreibung("");
-    setMerken(p.ibanBekannt && !p.schonGemerkt);
-    setRegel(regelStandard(p.kategorie));
-    setSchluessel(p.schluessel ?? "");
-    setVorschlag(p.vorbelegung ? { text: p.vorbelegung, hinweise: [] } : null);
-    setBefunde(null);
-    setFehler(null);
-    setOffen(true);
-  };
   /** Jede Änderung an Orten, Beträgen oder Kategorie verlangt eine neue Prüfung „schon gebucht?“. */
   const neu = (z: Zeile[]) => {
     setZeilen(z.map((x) => ({ ...x, entscheidung: null })));
@@ -154,7 +140,7 @@ export function AufteilenDialog(p: AufteilenDialogProps) {
       else if (r.status === "befunde") setBefunde(r.zeilen);
       else {
         zeigeRueckmeldung(r.hinweis);
-        setOffen(false);
+        seite.fertig();
       }
     });
 
@@ -162,20 +148,13 @@ export function AufteilenDialog(p: AufteilenDialogProps) {
   const zeilenFehler = fehler?.felder.zeilen;
 
   return (
-    <>
-      <Button variante={p.knopfVariante ?? "sekundaer"} groesse="klein" onClick={oeffnen}>
-        <Split aria-hidden />
-        {p.knopf}
-      </Button>
-      <Dialog
-        offen={offen}
-        onSchliessen={() => setOffen(false)}
-        titel="Auf mehrere Einheiten aufteilen"
-        beschreibung={`${p.umsatz.text} · je Zeile eine Buchung, alle mit diesem Umsatz verknüpft. Nicht für Miete und Darlehensraten.`}
-        className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto"
-      >
+    <FormularSeitenRahmen
+      {...kopf}
+      beschreibung={`${p.umsatz.text} · je Zeile eine Buchung, alle mit diesem Umsatz verknüpft. Nicht für Miete und Darlehensraten.`}
+    >
         <form
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-6"
+          aria-label={kopf.titel}
           data-aufteilen
           onSubmit={(e) => {
             e.preventDefault();
@@ -183,7 +162,8 @@ export function AufteilenDialog(p: AufteilenDialogProps) {
           }}
         >
           {fehler && !Object.keys(fehler.felder).filter((k) => k !== "zeilen").length && <Meldung>{fehler.meldung}</Meldung>}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <FormularAbschnitt titel="Buchung">
+          <div className="felder-raster">
             <Formularfeld id={`${basis}-kategorie`} beschriftung="Kategorie" pflicht fehler={fehler?.felder.kategorie} hinweis="Gilt für alle Zeilen.">
               <Auswahl
                 value={kategorie}
@@ -199,9 +179,11 @@ export function AufteilenDialog(p: AufteilenDialogProps) {
               <Eingabefeld value={beschreibung} onChange={(e) => setBeschreibung(e.target.value)} maxLength={200} />
             </Formularfeld>
           </div>
+          </FormularAbschnitt>
 
+          <FormularAbschnitt titel="Zeilen">
           <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1 text-sm font-medium">Zeilen</legend>
+            <legend className="sr-only">Zeilen</legend>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="text-gedaempft">Vorschlag:</span>
               <Button groesse="klein" variante="geist" onClick={() => belege("GRUNDSTEUER")} disabled={kategorie !== "GRUNDSTEUER"}>
@@ -308,8 +290,10 @@ export function AufteilenDialog(p: AufteilenDialogProps) {
               </p>
             )}
           </fieldset>
+          </FormularAbschnitt>
 
-          <div className="flex flex-col gap-3 rounded-lg bg-flaeche-2 px-3 py-3">
+          <FormularAbschnitt titel="Merken">
+          <div className="flex flex-col gap-3">
             <label className="flex items-start gap-2.5 text-sm">
               <input type="checkbox" checked={merken} onChange={(e) => setMerken(e.target.checked)} disabled={!p.ibanBekannt} className="mt-0.5 size-4 shrink-0 accent-akzent" />
               <span>
@@ -338,9 +322,10 @@ export function AufteilenDialog(p: AufteilenDialogProps) {
               </div>
             )}
           </div>
+          </FormularAbschnitt>
 
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variante="geist" onClick={() => setOffen(false)}>
+          <div className="formular-knoepfe flex flex-wrap justify-end gap-2">
+            <Button variante="sekundaer" onClick={seite.abbrechen}>
               Abbrechen
             </Button>
             <Button type="submit" disabled={laeuft || rest !== 0 || offeneEntscheidung}>
@@ -348,7 +333,6 @@ export function AufteilenDialog(p: AufteilenDialogProps) {
             </Button>
           </div>
         </form>
-      </Dialog>
-    </>
+    </FormularSeitenRahmen>
   );
 }

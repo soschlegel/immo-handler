@@ -8,18 +8,11 @@ import {
   FormularDialog,
   LoeschenDialog,
 } from "@/components/formular/formular-dialog";
-import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
+import { FormularLink } from "@/components/formular/formular-link";
 import { MietvertraegeAmMv } from "@/components/mietvertrag/mietvertraege-am-mv";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { ZugangSteuerung } from "@/components/mieter-zugang/zugang-steuerung";
-import {
-  BEENDEN_FELDER,
-  MIETVERHAELTNIS_FELDER,
-} from "@/components/stammdaten/felder";
-import {
-  mieterWerte,
-  mietverhaeltnisWerte,
-} from "@/components/stammdaten/werte";
+import { BEENDEN_FELDER } from "@/components/stammdaten/felder";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { UebergabenAmMietverhaeltnis } from "@/components/uebergabe/uebergaben-am-mietverhaeltnis";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -41,7 +34,6 @@ import { holeMietkonto } from "@/server/dienste/mietkonto";
 import { KautionBereich } from "@/components/kaution/kaution-bereich";
 import { MahnBereich } from "@/components/kaution/mahn-bereich";
 import { holeKaution } from "@/server/dienste/kaution";
-import { vorschlaegeKautionsabrechnung } from "@/server/dienste/kaution-abrechnung";
 import { holeMahnStand } from "@/server/dienste/mahnwesen";
 import { istAktuell } from "@/lib/zeitraum";
 import { empfaengerAnschrift, neueAnschriftVorhanden } from "@/lib/schreiben/empfaenger";
@@ -64,7 +56,6 @@ import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { erstelleNebenkostenAktion } from "../../abrechnungen/nebenkosten-aktionen";
 import { nebenkostenKnopf } from "@/lib/fristen-buendel";
 import {
-  aendereMietverhaeltnisAktion,
   beendeMietverhaeltnisAktion,
   loescheMietverhaeltnisAktion,
 } from "../aktionen";
@@ -93,11 +84,10 @@ export default async function MietverhaeltnisSeite({
     { mietsache: { strasse: mv.wohnung.wohnobjekt.strasse, plz: mv.wohnung.wohnobjekt.plz, ort: mv.wohnung.wohnobjekt.ort }, ende: mv.ende, neu: neueAnschrift },
     heute,
   ).hinweis;
-  // Paket „kaution“: Kaution (mit Vorschlägen zur Abrechnung, wenn ein Ende eingetragen ist) und Mahnwesen
-  const [kaution, mahnStand, kautionVorschlaege] = await Promise.all([
+  // Paket „kaution“: Kaution und Mahnwesen
+  const [kaution, mahnStand] = await Promise.all([
     holeKaution(akteur, mv.id),
     holeMahnStand(akteur, mv.id),
-    schreiben && mensch && mv.ende ? vorschlaegeKautionsabrechnung(akteur, mv.id) : null,
   ]);
   const [abrechnungen, dokumente, emails, zugaenge, mietvertraege, mietkonto] =
     await Promise.all([
@@ -199,16 +189,9 @@ export default async function MietverhaeltnisSeite({
               />
             )}
             {schreiben && (
-              <MietverhaeltnisDialog
-                knopf="Bearbeiten"
-                icon="stift"
-                titel="Mietverhältnis bearbeiten"
-                aktion={aendereMietverhaeltnisAktion}
-                felder={MIETVERHAELTNIS_FELDER}
-                werte={mietverhaeltnisWerte(mv)}
-                versteckt={versteckt}
-                mieter={mieterWerte(mv.mieter)}
-              />
+              <FormularLink href={`/mietverhaeltnisse/${mv.id}/bearbeiten`} icon="stift">
+                Bearbeiten
+              </FormularLink>
             )}
             {schreiben && !mv.ende && (
               <FormularDialog
@@ -347,13 +330,11 @@ export default async function MietverhaeltnisSeite({
 
           <KautionBereich
             k={kaution}
-            vorschlaege={kautionVorschlaege}
-            mieter={mv.mieter.map((m) => m.name).join(", ")}
+            abrechenbar={mv.ende !== null}
             heute={heute}
             schreiben={schreiben}
             loeschen={rechte.unterangabeLoeschen}
             mensch={mensch}
-            anschriftHinweis={anschriftHinweis}
           />
         </div>
 

@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { aendereEnergieausweisAktion, legeEnergieausweisAnAktion, loescheEnergieausweisAktion } from "@/app/(app)/wohnungen/expose-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
-import { formularName } from "@/lib/formular/adresse";
+import { FormularLink } from "@/components/formular/formular-link";
+import { formularName, formularSeite } from "@/lib/formular/adresse";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { formatiereDatum } from "@/lib/datum";
@@ -13,8 +14,8 @@ import { formatiereEuro } from "@/lib/geld";
 import type { Akteur } from "@/server/access/regeln";
 import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { holeExpose } from "@/server/dienste/expose";
-import { AngabenDialog, ExposeErzeugen, Grundrisse } from "./expose-teile";
-import { energieausweisWerte, ENERGIEAUSWEIS_FELDER, EXPOSE_ANGEBOT_FELDER, EXPOSE_TEXT_FELDER, exposeWerte } from "./felder";
+import { ExposeErzeugen, Grundrisse } from "./expose-teile";
+import { energieausweisWerte, ENERGIEAUSWEIS_FELDER } from "./felder";
 import { Galerie } from "./galerie";
 
 /** Wert oder Vorschlag aus den Daten (gekennzeichnet). */
@@ -31,7 +32,6 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
   const e = x.angaben;
   const v = x.vorschlaege;
   const ea = x.energieausweis;
-  const werte = exposeWerte(e, v);
   const euro = (c: number | null) => (c === null ? null : formatiereEuro(c));
   const ausstattung = ausstattungsListe(e.merkmale, e.freieMerkmale);
   const ortText = ea.ort === "wohnung" ? "dieses Haus" : `das Gebäude (Wohnobjekt ${x.wohnung.wohnobjekt.name}, gilt für alle Einheiten darin)`;
@@ -80,15 +80,9 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
           titel="Angaben fürs Exposé"
           aktionen={
             schreiben && (
-              <AngabenDialog
-                wohnungId={x.wohnung.id}
-                version={e.version}
-                felder={EXPOSE_TEXT_FELDER}
-                werte={werte}
-                merkmale={e.merkmale}
-                titel="Beschreibung und Ausstattung"
-                knopf="Texte"
-              />
+              <FormularLink href={`/wohnungen/${x.wohnung.id}/expose`} icon="stift">
+                Texte
+              </FormularLink>
             )
           }
         />
@@ -110,14 +104,9 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
           titel="Angebot und Kontakt"
           aktionen={
             schreiben && (
-              <AngabenDialog
-                wohnungId={x.wohnung.id}
-                version={e.version}
-                felder={EXPOSE_ANGEBOT_FELDER}
-                werte={werte}
-                titel="Angebot und Kontakt"
-                knopf="Bearbeiten"
-              />
+              <FormularLink href={formularSeite(`/wohnungen/${x.wohnung.id}/expose`, { teil: "angebot" })} icon="stift">
+                Bearbeiten
+              </FormularLink>
             )
           }
         />

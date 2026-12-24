@@ -5,7 +5,7 @@ import { BUNDESLAND_OPTIONEN } from "@/components/stammdaten/felder";
 import { KANDIDATEN_STATUS, STATUS_BEZEICHNUNG } from "@/lib/objekt-status";
 
 export const KANDIDAT_FELDER: FeldDefinition[] = [
-  { name: "name", beschriftung: "Name", pflicht: true, platzhalter: "z. B. ETW Gartenstraße", breit: true },
+  { name: "name", beschriftung: "Name", pflicht: true, platzhalter: "z. B. ETW Gartenstraße", breit: true, abschnitt: "Name und Anschrift" },
   { name: "strasse", beschriftung: "Straße und Hausnummer", pflicht: true, breit: true },
   { name: "plz", beschriftung: "PLZ", pflicht: true },
   { name: "ort", beschriftung: "Ort", pflicht: true },
@@ -13,6 +13,7 @@ export const KANDIDAT_FELDER: FeldDefinition[] = [
   { name: "baujahr", beschriftung: "Baujahr", typ: "zahl", hinweis: "für die Abschreibung" },
   {
     name: "art",
+    abschnitt: "Einheit und Status",
     beschriftung: "Art",
     typ: "auswahl",
     optionen: [
@@ -28,7 +29,7 @@ export const KANDIDAT_FELDER: FeldDefinition[] = [
   },
   { name: "wohnflaecheQm", beschriftung: "Wohnfläche (m²)", typ: "zahl" },
   { name: "zimmer", beschriftung: "Zimmer", typ: "zahl" },
-  { name: "kaufpreis", beschriftung: "Kaufpreis (Angebot)", typ: "euro" },
+  { name: "kaufpreis", beschriftung: "Kaufpreis (Angebot)", typ: "euro", abschnitt: "Angebot" },
   { name: "makler", beschriftung: "Maklerprovision (%)", platzhalter: "z. B. 3,57" },
   {
     name: "nutzung",

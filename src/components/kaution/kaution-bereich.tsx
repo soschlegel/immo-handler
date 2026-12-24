@@ -20,28 +20,23 @@ import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { ANLAGE_TEXT, BEWEGUNG_TEXT, GRUND_TEXT, istGeldkaution, STATUS_TEXT, type KautionStatus } from "@/lib/kaution/regeln";
 import type { KautionAnsicht } from "@/server/dienste/kaution";
-import type { vorschlaegeKautionsabrechnung } from "@/server/dienste/kaution-abrechnung";
-import { KautionsabrechnungDialog } from "./abrechnung-dialog";
+import { FormularLink } from "@/components/formular/formular-link";
+import { formularSeite } from "@/lib/formular/adresse";
 import { ANGABEN_FELDER, BEWEGUNG_AENDERN_FELDER, BEWEGUNG_FELDER } from "./felder";
 
 const STATUS_TON: Record<KautionStatus, AbzeichenTon> = { offen: "neutral", abgerechnet: "warnung", zurueckgezahlt: "erfolg" };
 
 export function KautionBereich({
   k,
-  vorschlaege,
-  mieter,
+  abrechenbar,
   heute,
   schreiben,
   loeschen,
   mensch,
-  anschriftHinweis = null,
 }: {
   k: KautionAnsicht;
-  /** Paket „schreiben“: Hinweis zur Anschrift nach Auszug */
-  anschriftHinweis?: string | null;
-  /** nur bei Mietverhältnissen mit Ende und Schreibrecht in der Web-Sitzung */
-  vorschlaege: Awaited<ReturnType<typeof vorschlaegeKautionsabrechnung>> | null;
-  mieter: string;
+  /** „Kaution abrechnen“ anbieten: nur bei Mietverhältnissen mit Ende */
+  abrechenbar: boolean;
   heute: Date;
   schreiben: boolean;
   loeschen: boolean;
@@ -186,26 +181,11 @@ export function KautionBereich({
               </ul>
             </div>
           )}
-          {schreiben && mensch && vorschlaege && k.status !== "zurueckgezahlt" && (
+          {schreiben && mensch && abrechenbar && k.status !== "zurueckgezahlt" && (
             <div className="flex flex-wrap items-center gap-2 border-t border-rand pt-3">
-              <KautionsabrechnungDialog
-                mietverhaeltnisId={k.mietverhaeltnisId}
-                mieter={mieter}
-                heute={datumZuEingabe(heute)}
-                guthabenCent={s.guthabenCent}
-                abgerechnet={k.angaben?.abgerechnetAm ? formatiereDatum(k.angaben.abgerechnetAm) : null}
-                vorschlaege={{
-                  mieteCent: vorschlaege.mieteCent,
-                  mieteMonate: vorschlaege.mieteMonate,
-                  nachzahlungen: vorschlaege.nachzahlungen,
-                  maengel: vorschlaege.maengel,
-                  auszugAbgeschlossen: vorschlaege.auszugAbgeschlossen,
-                  ende: vorschlaege.ende ? datumZuEingabe(vorschlaege.ende) : null,
-                  rueckgabe: vorschlaege.rueckgabe ? datumZuEingabe(vorschlaege.rueckgabe) : null,
-                  zinsenFehlen: k.angaben?.anlage === "KAUTIONSKONTO" && !k.bewegungen.some((b) => b.art === "ZINSEN"),
-                  anschriftHinweis,
-                }}
-              />
+              <FormularLink href={formularSeite(`/mietverhaeltnisse/${k.mietverhaeltnisId}/kaution-abrechnen`)} variante="primaer">
+                Kaution abrechnen
+              </FormularLink>
               {k.status === "abgerechnet" && s.guthabenCent > 0 && (
                 <FormularDialog
                   knopf="Rückzahlung erfassen"

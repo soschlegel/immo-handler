@@ -2,23 +2,18 @@ import { ListChecks, ListOrdered } from "lucide-react";
 import { buttonKlassen } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
 import { BetraegeKarte, hatCo2 } from "@/components/abrechnungen/betraege-karte";
 import {
-  abrechnungFelder,
   abrechnungTitel,
-  abrechnungWerte,
   ART_BEZEICHNUNG,
-  co2Vorlagen,
-  co2Werte,
   mvText,
-  postenWerte,
   STATUS,
   STATUS_OPTIONEN,
 } from "@/components/abrechnungen/felder";
 import { GrundsteuerHinweis } from "@/components/abrechnungen/grundsteuer-hinweis";
 import { KiVorschlagKarte } from "@/components/abrechnungen/ki-vorschlag-karte";
 import { PostenTabelle } from "@/components/abrechnungen/posten-tabelle";
+import { FormularLink } from "@/components/formular/formular-link";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -39,10 +34,10 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 import { oder404 } from "@/server/aktion";
 import { grundsteuerVorschlag } from "@/server/dienste/abrechnung-grundsteuer";
 import { kiVorschlaegeFuerAbrechnung } from "@/server/dienste/abrechnung-ki";
-import { abrechnungsAuswahl, holeAbrechnung } from "@/server/dienste/abrechnungen";
+import { holeAbrechnung } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { kiVerfuegbar as kiVerfuegbarPruefen } from "@/server/ki/aufruf";
-import { aendereAbrechnungAktion, loescheAbrechnungAktion, setzeAbrechnungsNotizAktion, setzeStatusAktion, setzeVersandAktion } from "../aktionen";
+import { loescheAbrechnungAktion, setzeAbrechnungsNotizAktion, setzeStatusAktion, setzeVersandAktion } from "../aktionen";
 import { datumZuEingabe, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
@@ -81,27 +76,10 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
       />
     );
   } else if (schreiben) {
-    const auswahl = await abrechnungsAuswahl(akteur, a.wohnung.id);
-    const vorschlagVorauszahlungen = a.mietverhaeltnis
-      ? vorauszahlungenVorschlag(a.mietverhaeltnis, { von: a.zeitraumVon, bis: a.zeitraumBis })
-      : null;
     bearbeiten = (
-      <AbrechnungDialog
-        knopf="Bearbeiten"
-        icon="stift"
-        titel="Abrechnung bearbeiten"
-        aktion={aendereAbrechnungAktion}
-        felder={abrechnungFelder({
-          mietverhaeltnisse: auswahl.mvs.map((m) => ({ wert: m.id, text: mvText(m) })),
-          hausgeld: auswahl.hausgeld.filter((h) => h.id !== a.id).map((h) => ({ wert: h.id, text: `Hausgeld ${h.jahr}` })),
-          mitRuecklage: a.art === "HAUSGELD",
-        })}
-        werte={abrechnungWerte(a, vorschlagVorauszahlungen)}
-        versteckt={versteckt}
-        posten={postenWerte(a.posten)}
-        co2={co2Werte(a)}
-        co2Vorlagen={co2Vorlagen(auswahl.hausgeld.filter((h) => h.id !== a.id))}
-      />
+      <FormularLink href={`/abrechnungen/${a.id}/bearbeiten`} icon="stift">
+        Bearbeiten
+      </FormularLink>
     );
   }
 

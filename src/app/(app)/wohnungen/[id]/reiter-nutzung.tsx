@@ -3,33 +3,24 @@
 import { KeyRound } from "lucide-react";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
-import { MietverhaeltnisDialog } from "@/components/formular/mietverhaeltnis-dialog";
-import { MIETVERHAELTNIS_FELDER, SELBSTNUTZUNG_FELDER } from "@/components/stammdaten/felder";
+import { FormularLink } from "@/components/formular/formular-link";
+import { SELBSTNUTZUNG_FELDER } from "@/components/stammdaten/felder";
 import { selbstnutzungWerte } from "@/components/stammdaten/werte";
 import { Zeitstrahl, zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { UebergabenAmMietverhaeltnis } from "@/components/uebergabe/uebergaben-am-mietverhaeltnis";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { aktuelles } from "@/lib/zeitraum";
 import { darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
-import { legeMietverhaeltnisAnAktion } from "../../mietverhaeltnisse/aktionen";
+import { formularSeite } from "@/lib/formular/adresse";
 import { aendereSelbstnutzungAktion, legeSelbstnutzungAnAktion, loescheSelbstnutzungAktion } from "../aktionen";
-import { wasText, type Einheit, type ReiterAngaben } from "./einheit";
+import { type Einheit, type ReiterAngaben } from "./einheit";
 
-/** Knopf mit Dialog „Mietverhältnis anlegen“ (auch im Überblick als „Jetzt vermieten“). */
+/** Weg zur Formularseite „Mietverhältnis anlegen“ (auch im Überblick als „Jetzt vermieten“). */
 export function MietverhaeltnisAnlegen({ w, knopf = "Mietverhältnis anlegen", primaer = false }: { w: Einheit; knopf?: string; primaer?: boolean }) {
   return (
-    <MietverhaeltnisDialog
-      knopf={knopf}
-      knopfVariante={primaer ? "primaer" : undefined}
-      icon="plus"
-      titel="Mietverhältnis anlegen"
-      beschreibung={`für ${wasText(w)} ${w.bezeichnung}`}
-      aktion={legeMietverhaeltnisAnAktion}
-      felder={MIETVERHAELTNIS_FELDER}
-      versteckt={{ wohnungId: w.id }}
-      mieter={[]}
-      absenden="Anlegen"
-    />
+    <FormularLink href={formularSeite("/mietverhaeltnisse/neu", { wohnung: w.id })} variante={primaer ? "primaer" : undefined} icon="plus">
+      {knopf}
+    </FormularLink>
   );
 }
 

@@ -72,6 +72,7 @@ export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] 
     { name: "zeitraumBis", beschriftung: "Zeitraum bis", typ: "datum", hinweis: "Leer: 31. Dezember" },
     {
       name: "mietverhaeltnisId",
+      abschnitt: "Mietverhältnis und Grundlage",
       beschriftung: "Mietverhältnis",
       typ: "auswahl",
       optionen: o.mietverhaeltnisse,
@@ -88,7 +89,7 @@ export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] 
       hinweis: "Nur bei Nebenkosten",
       breit: true,
     },
-    { name: "gesamt", beschriftung: "Gesamtkosten (€)", typ: "euro", platzhalter: "aus Posten" },
+    { name: "gesamt", beschriftung: "Gesamtkosten (€)", abschnitt: "Beträge", typ: "euro", platzhalter: "aus Posten" },
     { name: "umlagefaehig", beschriftung: "davon umlagefähig (€)", typ: "euro", platzhalter: "aus Posten" },
     { name: "nichtUmlagefaehig", beschriftung: "davon nicht umlagefähig (€)", typ: "euro", platzhalter: "aus Posten" },
     { name: "vorauszahlungen", beschriftung: "Vorauszahlungen (€)", typ: "euro", platzhalter: "bei Nebenkosten aus Miete" },
@@ -106,6 +107,7 @@ export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] 
     felder.push(
       {
         name: "ruecklageZufuehrung",
+        abschnitt: "Erhaltungsrücklage",
         beschriftung: "Zuführung zur Erhaltungsrücklage (€)",
         typ: "euro",
         hinweis: "Nur Hausgeld: Anteil der Einheit. Der Steuer-Report zieht ihn vom Hausgeld ab.",
@@ -119,7 +121,8 @@ export function abrechnungFelder(o: AbrechnungFelderOptionen): FeldDefinition[] 
       { name: "ruecklageStand", beschriftung: "Stand der Rücklage am Jahresende (€)", typ: "euro", hinweis: "Nur Anzeige" },
     );
   }
-  felder.push({ name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true });
+  felder.push({ name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, abschnitt: "Notiz" });
+  felder[0] = { ...felder[0], abschnitt: "Art und Zeitraum" };
   return felder;
 }
 

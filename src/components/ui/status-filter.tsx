@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { FORMULAR_PARAM } from "@/lib/formular/adresse";
 import { STATUS_BEZEICHNUNG, STATUS_FILTER, STATUS_FILTER_BEZEICHNUNG, istKandidat, type ObjektStatus, type StatusFilter } from "@/lib/objekt-status";
 import { Abzeichen } from "./abzeichen";
 
@@ -26,7 +27,7 @@ export function StatusFilterLeiste({
   const link = (f: StatusFilter) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(suche)) {
-      if (k === name || k === "seite" || v === undefined) continue;
+      if (k === name || k === "seite" || k === FORMULAR_PARAM || v === undefined) continue;
       p.set(k, Array.isArray(v) ? (v[0] ?? "") : v);
     }
     if (f !== "bestand") p.set(name, f);

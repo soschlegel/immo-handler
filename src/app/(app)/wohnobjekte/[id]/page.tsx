@@ -8,12 +8,13 @@ import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
 import { EnergieausweisAmObjekt } from "@/components/expose/energieausweis-am-objekt";
 import { EmailListe } from "@/components/emails/email-liste";
 import { FinanzenAmOrt, ladeFinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
-import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { LoeschenDialog } from "@/components/formular/formular-dialog";
+import { FormularLink } from "@/components/formular/formular-link";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { WerSiehtKarte } from "@/components/einstellungen/zugriff-karten";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
-import { einheitFelder, KANDIDAT_ZUSATZ_FELDER, wohnobjektFelder } from "@/components/stammdaten/felder";
-import { dezimal, wohnobjektWerte } from "@/components/stammdaten/werte";
+import { formularSeite } from "@/lib/formular/adresse";
+import { dezimal } from "@/components/stammdaten/werte";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
@@ -35,7 +36,6 @@ import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
 import { listeDokumente, listeDokumenteGefiltert } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
-import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { holeWohnobjekt, mitgeloeschtMitWohnobjekt } from "@/server/dienste/wohnobjekte";
 import { listeSzenarien } from "@/server/dienste/szenarien";
 import { abschreibungsVorschlaege } from "@/server/dienste/kaufkandidaten-uebernahme";
@@ -44,8 +44,7 @@ import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
 import { StatusAbzeichen } from "@/components/ui/status-filter";
 import { BUNDESLAENDER } from "@/lib/kaufrechner/grunderwerbsteuer";
 import { istKandidat } from "@/lib/objekt-status";
-import { legeWohnungAnAktion } from "../../wohnungen/aktionen";
-import { aendereWohnobjektAktion, loescheWohnobjektAktion } from "../aktionen";
+import { loescheWohnobjektAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Wohnobjekt" };
 
@@ -62,13 +61,12 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
   const schreiben = rechte.schreiben;
   // Paket „kaufrechner“: Kaufkandidat oder verworfen – Leiste mit Status und Übernahme in den Bestand.
   const kandidat = objekt.status !== "BESTAND";
-  const [mietspiegel, offeneVorschlaege, szenarien, hausverwaltungen, dokumente, emails, mitgeloescht, afaVorschlaege, finanzen] = await Promise.all([
+  const [mietspiegel, offeneVorschlaege, szenarien, dokumente, emails, mitgeloescht, afaVorschlaege, finanzen] = await Promise.all([
     eintraegeLesbar
       ? listeDokumenteGefiltert(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, mitUntergeordneten: true, kategorie: "MIETSPIEGEL" })
       : null,
     eintraegeLesbar ? listeAuslesevorschlaege(akteur, { wohnobjektId: objekt.id, nurOffen: true }) : null,
     kandidat ? listeSzenarien(akteur, { wohnobjektId: objekt.id }).then((x) => x.eintraege, () => []) : [],
-    schreiben ? listeHausverwaltungen(akteur) : [],
     listeDokumente(akteur, { art: "wohnobjekt", id: objekt.id }),
     listeEmails(akteur, { ort: { art: "wohnobjekt", id: objekt.id }, proSeite: 20 }),
     // Rückfrage beim Löschen nennt, was mitgeht (nur für Administratoren, die löschen dürfen).
@@ -80,17 +78,9 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
 
   // Neutraler Begriff „Einheit“: Wohnung, Haus oder Stellplatz (Paket „Häuser“).
   const wohnungAnlegen = schreiben ? (
-    <FormularDialog
-      knopf="Einheit anlegen"
-      icon="plus"
-      titel="Einheit anlegen"
-      beschreibung={`im Wohnobjekt ${objekt.name} – Wohnung, Haus oder Stellplatz`}
-      aktion={legeWohnungAnAktion}
-      felder={einheitFelder(objekt.weg)}
-      werte={{ art: "WOHNUNG" }}
-      versteckt={{ wohnobjektId: objekt.id }}
-      absenden="Anlegen"
-    />
+    <FormularLink href={formularSeite("/wohnungen/neu", { wohnobjekt: objekt.id })} icon="plus">
+      Einheit anlegen
+    </FormularLink>
   ) : null;
 
   // Wunsch des Eigentümers (23.12.2026): Links stehen Stammdaten, Eigentümer und „Wer sieht“; Vergleichsmiete, Energieausweis
@@ -161,15 +151,9 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
               </Link>
             )}
             {schreiben && (
-              <FormularDialog
-                knopf="Bearbeiten"
-                icon="stift"
-                titel="Wohnobjekt bearbeiten"
-                aktion={aendereWohnobjektAktion}
-                felder={[...wohnobjektFelder(hausverwaltungen.map((h) => ({ wert: h.id, text: h.name }))), ...(kandidat ? KANDIDAT_ZUSATZ_FELDER : [])]}
-                werte={wohnobjektWerte(objekt)}
-                versteckt={{ id: objekt.id, baseVersion: String(objekt.version) }}
-              />
+              <FormularLink href={`/wohnobjekte/${objekt.id}/bearbeiten`} icon="stift">
+                Bearbeiten
+              </FormularLink>
             )}
             {mitgeloescht && (
               <LoeschenDialog aktion={loescheWohnobjektAktion} id={objekt.id} was="Wohnobjekt" mitgeloescht={mitgeloescht} sperre />

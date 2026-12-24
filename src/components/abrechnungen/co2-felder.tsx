@@ -51,8 +51,8 @@ export function Co2Felder({ start, vorlagen, fehler }: { start: Co2Werte; vorlag
   );
 
   return (
-    <fieldset ref={wurzel} className="flex flex-col gap-3 rounded-lg border border-rand p-3">
-      <legend className="px-1 text-sm font-medium">CO2-Kosten</legend>
+    <fieldset ref={wurzel} className="flex flex-col gap-3">
+      <legend className="sr-only">CO2-Kosten</legend>
       <p className="text-xs text-gedaempft">
         Aus der Heizkostenabrechnung des Messdienstes. Bei Nebenkosten wird der Anteil des Vermieters vom Ergebnis abgezogen,
         bei Hausgeld ist er nur Angabe.

@@ -20,7 +20,7 @@ export function KontoAbFrage({ fehler }: { fehler: Record<string, string> }) {
   const zeigen = beginn !== null && kontoAbFrageNoetig(beginn, heute);
   const vorgabe = kontoAbVorgabe(heute);
   return (
-    <div ref={ref}>
+    <div ref={ref} className="empty:hidden">
       {zeigen && (
         <fieldset className="flex flex-col gap-3 rounded-lg border border-rand bg-flaeche-2/40 p-3" data-konto-ab-frage>
           <legend className="px-1 text-sm font-medium">Mietkonto führen ab</legend>

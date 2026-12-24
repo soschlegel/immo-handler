@@ -4,8 +4,7 @@ import { Building2, Home, ListFilter, MapPin, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
-import { FormularDialog } from "@/components/formular/formular-dialog";
-import { HAUS_FELDER, wohnobjektFelder } from "@/components/stammdaten/felder";
+import { FormularLink } from "@/components/formular/formular-link";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
@@ -14,16 +13,13 @@ import { LeereListe } from "@/components/einrichtung/leere-liste";
 import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { darfSchreiben } from "@/server/access/regeln";
-import { istEingeschraenkt } from "@/server/access/sicht";
-import type { FeldDefinition } from "@/components/formular/typen";
-import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
+import { objektAnlegen } from "@/server/access/objekt-anlegen";
+import { formularSeite } from "@/lib/formular/adresse";
 import { parameter, type Suchparameter } from "@/lib/listen";
 import { einheitenText } from "@/lib/nutzung";
 import { eigentuemerFilter } from "@/server/dienste/eigentum";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
-import { legeHausAnAktion, legeWohnobjektAnAktion } from "./aktionen";
 
 export const metadata: Metadata = { title: "Wohnobjekte" };
 
@@ -32,42 +28,22 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
   const sp = (await searchParams) as Suchparameter;
   // Paket „kaufrechner“: Vorgabe nur Bestand; Kandidaten, Verworfene oder alle über `?status=`.
   const status = leseStatusFilter(parameter(sp, "status"));
-  const [alle, hausverwaltungen, eigentuemer, filter] = await Promise.all([
+  const [alle, eigentuemer, filter] = await Promise.all([
     listeWohnobjekte(akteur, status),
-    listeHausverwaltungen(akteur),
     listeEigentuemer(akteur),
     eigentuemerFilter(akteur, parameter(sp, "eigentuemer")),
   ]);
   // Filter „Eigentümer“ (Paket „eigentuemer“): Objekte, an denen er am Objekt oder an einer Einheit beteiligt ist.
   const liste = filter ? alle.filter((w) => filter.wohnobjektIds.has(w.id)) : alle;
 
-  // Eingeschränkte Sicht (Paket „zugang“): neue Objekte gehören dem eigenen Eigentümer – ohne keiner, bei mehreren wählen.
-  const eingeschraenkt = istEingeschraenkt(akteur);
-  const eigene = eingeschraenkt ? eigentuemer.filter((e) => !e.nurName) : [];
-  const eigentuemerFeld: FeldDefinition[] =
-    eigene.length > 1
-      ? [{ name: "eigentuemerId", beschriftung: "Gehört", typ: "auswahl", pflicht: true, breit: true, optionen: eigene.map((e) => ({ wert: e.id, text: e.name })) }]
-      : [];
-  const anlegen = darfSchreiben(akteur) && (!eingeschraenkt || eigene.length > 0) ? (
+  const anlegen = objektAnlegen(akteur, eigentuemer).darf ? (
     <div className="flex flex-wrap justify-end gap-2">
-      <FormularDialog
-        knopf="Haus anlegen"
-        icon="plus"
-        titel="Selbstständiges Haus anlegen"
-        beschreibung="Ein Haus ohne Wohnungseigentümergemeinschaft in einem Schritt. Häuser in einer WEG legen Sie als Einheit der Art „Haus“ im Wohnobjekt an."
-        aktion={legeHausAnAktion}
-        felder={[...HAUS_FELDER, ...eigentuemerFeld]}
-        absenden="Anlegen"
-      />
-      <FormularDialog
-        knopf="Wohnobjekt anlegen"
-        knopfVariante="primaer"
-        icon="plus"
-        titel="Wohnobjekt anlegen"
-        aktion={legeWohnobjektAnAktion}
-        felder={[...wohnobjektFelder(hausverwaltungen.map((h) => ({ wert: h.id, text: h.name }))), ...eigentuemerFeld]}
-        absenden="Anlegen"
-      />
+      <FormularLink href={formularSeite("/wohnobjekte/neu", { art: "haus" })} icon="plus">
+        Haus anlegen
+      </FormularLink>
+      <FormularLink href={"/wohnobjekte/neu"} variante="primaer" icon="plus">
+        Wohnobjekt anlegen
+      </FormularLink>
     </div>
   ) : null;
 

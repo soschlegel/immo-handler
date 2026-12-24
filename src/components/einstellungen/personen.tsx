@@ -2,7 +2,6 @@ import { KeyRound } from "lucide-react";
 import Link from "next/link";
 import { aendereRolleAktion, ladeEinAktion, sperreAusAktion } from "@/app/(app)/einstellungen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
-import { EinladenDialog, type EinladenAuswahl } from "@/components/einstellungen/einladen-dialog";
 import { buttonKlassen } from "@/components/ui/button";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -38,20 +37,20 @@ const ZUGRIFF_FELD: FeldDefinition = {
   hinweis: "Bei „eingeschränkt“ gleich hier oder später unter „Zugriff“ die Eigentümer und Freigaben wählen. Für Administratoren gilt immer „alles“.",
 };
 
-/** Knopf „Person einladen“: Adresse, Rolle, Zugriff und (Paket „einstieg2“) bei „eingeschränkt“ gleich die Zuordnung. */
-export function PersonEinladen(auswahl: EinladenAuswahl) {
-  return (
-    <EinladenDialog
-      {...auswahl}
-      felder={[
-        { name: "email", beschriftung: "E-Mail-Adresse", typ: "email", pflicht: true, breit: true,
-          hinweis: "Die beim Anbieter bestätigte Adresse, mit der sich die Person anmeldet." },
-        ROLLE_FELD,
-        ZUGRIFF_FELD,
-      ]}
-    />
-  );
-}
+/** Felder der Formularseite „Person einladen“. */
+export const EINLADEN_FELDER: FeldDefinition[] = [
+  {
+    name: "email",
+    beschriftung: "E-Mail-Adresse",
+    typ: "email",
+    pflicht: true,
+    breit: true,
+    abschnitt: "Person und Rolle",
+    hinweis: "Die beim Anbieter bestätigte Adresse, mit der sich die Person anmeldet.",
+  },
+  ROLLE_FELD,
+  ZUGRIFF_FELD,
+];
 
 function Aktionen({ p }: { p: Person }) {
   // ADMIN_EMAILS-Adressen und die eigene Person: keine Knöpfe (der Dienst lehnt es ohnehin ab).

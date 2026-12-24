@@ -2,41 +2,23 @@
 
 import { Receipt } from "lucide-react";
 import Link from "next/link";
-import { AbrechnungDialog } from "@/components/abrechnungen/abrechnung-dialog";
+import { FormularLink } from "@/components/formular/formular-link";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
-import { abrechnungFelder, co2Vorlagen, mvText } from "@/components/abrechnungen/felder";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { abrechnungsAuswahl, listeAbrechnungen } from "@/server/dienste/abrechnungen";
+import { listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
-import { legeAbrechnungAnAktion } from "../../abrechnungen/aktionen";
-import { wasText, type ReiterAngaben } from "./einheit";
+import { formularSeite } from "@/lib/formular/adresse";
+import type { ReiterAngaben } from "./einheit";
 
-export async function ReiterAbrechnungen({ akteur, w, rechte, heute }: ReiterAngaben) {
-  const [abrechnungen, auswahl] = await Promise.all([
-    listeAbrechnungen(akteur, { wohnungId: w.id }),
-    rechte.schreiben ? abrechnungsAuswahl(akteur, w.id) : null,
-  ]);
-  const abrechnungAnlegen = auswahl ? (
-    <AbrechnungDialog
-      knopf="Abrechnung anlegen"
-      icon="plus"
-      titel="Abrechnung anlegen"
-      beschreibung={`für ${wasText(w)} ${w.bezeichnung}`}
-      aktion={legeAbrechnungAnAktion}
-      felder={abrechnungFelder({
-        mietverhaeltnisse: auswahl.mvs.map((m) => ({ wert: m.id, text: mvText(m) })),
-        hausgeld: auswahl.hausgeld.map((h) => ({ wert: h.id, text: `Hausgeld ${h.jahr}` })),
-        ohneHausgeld: !w.wohnobjekt.weg,
-      })}
-      werte={{ jahr: String(heute.getUTCFullYear() - 1), ...(w.wohnobjekt.weg ? {} : { art: "NEBENKOSTEN" }) }}
-      versteckt={{ wohnungId: w.id }}
-      posten={[]}
-      co2Vorlagen={co2Vorlagen(auswahl.hausgeld)}
-      absenden="Anlegen"
-    />
+export async function ReiterAbrechnungen({ akteur, w, rechte }: Omit<ReiterAngaben, "heute">) {
+  const abrechnungen = await listeAbrechnungen(akteur, { wohnungId: w.id });
+  const abrechnungAnlegen = rechte.schreiben ? (
+    <FormularLink href={formularSeite("/abrechnungen/neu", { wohnung: w.id })} icon="plus">
+      Abrechnung anlegen
+    </FormularLink>
   ) : null;
 
   return (

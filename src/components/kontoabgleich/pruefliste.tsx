@@ -7,7 +7,8 @@
 import { ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { FormularDialog } from "@/components/formular/formular-dialog";
-import { formularName } from "@/lib/formular/adresse";
+import { FormularLink } from "@/components/formular/formular-link";
+import { formularName, formularSeite } from "@/lib/formular/adresse";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
@@ -20,9 +21,8 @@ import { VORSCHLAG_ART_TEXT, type Vorschlag, type VorschlagArt } from "@/lib/kon
 import type { ZielAnzeige } from "@/server/kontoabgleich/anzeige";
 import { bucheAktion, bucheAndersAktion, bucheGesammeltAktion, restschuldAktion, uebergeheAktion, verknuepfeAktion } from "@/app/(app)/kontoabgleich/aktionen";
 import { AUFTEIL_REGEL_TEXT, istAufteilbar, monatVon } from "@/lib/kontoabgleich/aufteilung";
-import { AufteilenDialog, type AufteilenDialogProps } from "./aufteilen-dialog";
+import type { AufteilenProps } from "./aufteilen-formular";
 import { andereZuordnungFelder, MERKEN_FELD, SONDERUMLAGE_KATEGORIE, TROTZDEM_FELD, UEBERGEHEN_FELDER } from "./felder";
-import type { AufteilOrtOption } from "./typen";
 
 const BEFUND_KURZ = { monat: "möglicherweise schon gebucht", jahresbetrag: "Jahresbetrag erfasst", doppelzahlung: "Doppelzahlung?" } as const;
 const BEFUND_TEXT = {
@@ -72,9 +72,10 @@ const REIHENFOLGE: VorschlagArt[] = ["MIETE", "MIETE_MIT_NACHZAHLUNG", "NK_ABREC
  * Paket „aufteilen“: Aufteilen gibt es nicht für Mietzahlungen und Nebenkostenabrechnung (das Mietkonto verteilt je
  * Mietverhältnis), nicht für Darlehensraten (ein Darlehen, Restschuld) und nicht für Kaution.
  */
-const AUFTEILBAR: VorschlagArt[] = ["HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "AUFTEILUNG", "BUCHUNG", "OHNE_BEZUG", "UNBEKANNT"];
+export const AUFTEILBAR: VorschlagArt[] = ["HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "AUFTEILUNG", "BUCHUNG", "OHNE_BEZUG", "UNBEKANNT"];
 
-function aufteilProps(u: PruefUmsatz): Omit<AufteilenDialogProps, "orte" | "knopf" | "knopfVariante"> {
+/** Vorbelegung der Formularseite „Aufteilen“ aus dem Vorschlag. */
+export function aufteilProps(u: PruefUmsatz): Omit<AufteilenProps, "orte"> {
   const v = u.vorschlag;
   const z = v.ziel;
   const a = v.aufteilung;
@@ -143,7 +144,7 @@ function ZielZeile({ ziele }: { ziele: ZielAnzeige }) {
   );
 }
 
-function UmsatzKarte({ u, auswahl, schreiben, aufteilOrte }: { u: PruefUmsatz; auswahl: Auswahl; schreiben: boolean; aufteilOrte: AufteilOrtOption[] }) {
+function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; auswahl: Auswahl; schreiben: boolean; herkunft?: string }) {
   const v = u.vorschlag;
   const eingang = u.betragCent > 0;
   return (
@@ -257,7 +258,11 @@ function UmsatzKarte({ u, auswahl, schreiben, aufteilOrte }: { u: PruefUmsatz; a
               absenden="Buchen"
             />
           )}
-          {v.art === "AUFTEILUNG" && <AufteilenDialog {...aufteilProps(u)} orte={aufteilOrte} knopf="Aufteilung prüfen und buchen" knopfVariante="primaer" />}
+          {v.art === "AUFTEILUNG" && (
+            <FormularLink href={formularSeite(`/kontoabgleich/umsatz/${u.id}/aufteilen`, {}, herkunft)} variante="primaer">
+              Aufteilung prüfen und buchen
+            </FormularLink>
+          )}
           {v.art !== "KAUTION_WEITERLEITUNG" && (
             <FormularDialog
               adresse={formularName("umsatz", u.id)}
@@ -281,7 +286,9 @@ function UmsatzKarte({ u, auswahl, schreiben, aufteilOrte }: { u: PruefUmsatz; a
               absenden="Buchen"
             />
           )}
-          {AUFTEILBAR.includes(v.art) && v.art !== "AUFTEILUNG" && <AufteilenDialog {...aufteilProps(u)} orte={aufteilOrte} knopf="Auf mehrere Einheiten aufteilen" />}
+          {AUFTEILBAR.includes(v.art) && v.art !== "AUFTEILUNG" && (
+            <FormularLink href={formularSeite(`/kontoabgleich/umsatz/${u.id}/aufteilen`, {}, herkunft)}>Auf mehrere Einheiten aufteilen</FormularLink>
+          )}
           <FormularDialog
             knopf="Nicht buchen"
             knopfVariante="geist"
@@ -305,7 +312,7 @@ export interface Auswahl {
   orte: AuswahlOption[];
 }
 
-export function Pruefliste({ umsaetze, auswahl, schreiben, aufteilOrte = [] }: { umsaetze: PruefUmsatz[]; auswahl: Auswahl; schreiben: boolean; aufteilOrte?: AufteilOrtOption[] }) {
+export function Pruefliste({ umsaetze, auswahl, schreiben, herkunft }: { umsaetze: PruefUmsatz[]; auswahl: Auswahl; schreiben: boolean; /** Adresse der Liste (z. B. nur ein Import) für den Weg zurück */ herkunft?: string }) {
   if (umsaetze.length === 0) {
     return <LeererZustand icon={ArrowLeftRight} kompakt titel="Nichts zu prüfen." text="Neue Umsätze kommen mit dem nächsten Kontoauszug." />;
   }
@@ -336,7 +343,7 @@ export function Pruefliste({ umsaetze, auswahl, schreiben, aufteilOrte = [] }: {
               )}
             </div>
             {g.liste.map((u) => (
-              <UmsatzKarte key={u.id} u={u} auswahl={auswahl} schreiben={schreiben} aufteilOrte={aufteilOrte} />
+              <UmsatzKarte key={u.id} u={u} auswahl={auswahl} schreiben={schreiben} herkunft={herkunft} />
             ))}
           </section>
         );

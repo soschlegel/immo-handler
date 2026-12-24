@@ -7,7 +7,8 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { ladeEinAktion } from "@/app/(app)/einstellungen/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularAbschnitt } from "@/components/formular/formular-abschnitt";
+import { FormularSeite, type FormularSeiteKopf } from "@/components/formular/formular-seite";
 import { useFeldWert } from "@/components/formular/feld-wert";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Auswahl } from "@/components/ui/auswahl";
@@ -31,8 +32,9 @@ function Zuordnung({ eigentuemer, objekte, fehler }: EinladenAuswahl & { fehler:
   const eingeschraenkt = zugriff === "ja";
   const ohne = gewaehlt.size === 0 && !Object.values(freigaben).some(Boolean);
   return (
-    <div ref={ref}>
+    <div ref={ref} className="empty:hidden">
       {eingeschraenkt && (
+        <FormularAbschnitt titel="Eigentümer und Freigaben">
         <div className="flex flex-col gap-4" data-einladen-zuordnung>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">Handelt für diese Eigentümer</legend>
@@ -106,24 +108,22 @@ function Zuordnung({ eigentuemer, objekte, fehler }: EinladenAuswahl & { fehler:
             </p>
           )}
         </div>
+        </FormularAbschnitt>
       )}
     </div>
   );
 }
 
-/** Knopf „Person einladen“: Adresse, Rolle, Zugriff und bei „eingeschränkt“ gleich die Zuordnung. */
-export function EinladenDialog({ felder, ...auswahl }: EinladenAuswahl & { felder: FeldDefinition[] }) {
+/** Formularseite „Person einladen“: Adresse, Rolle, Zugriff und bei „eingeschränkt“ gleich die Zuordnung. */
+export function EinladenFormular({ felder, eigentuemer, objekte, ...kopf }: EinladenAuswahl & FormularSeiteKopf & { felder: FeldDefinition[] }) {
   return (
-    <FormularDialog
-      knopf="Person einladen"
-      icon="plus"
-      titel="Person einladen"
-      beschreibung="Schaltet eine E-Mail-Adresse frei. Die Person meldet sich danach selbst mit GitHub oder Google an; es wird keine E-Mail verschickt."
+    <FormularSeite
+      {...kopf}
       aktion={ladeEinAktion}
       felder={felder}
       werte={{ rolle: "VIEWER", eingeschraenkt: "nein" }}
       absenden="Freischalten"
-      zusatz={(fehler) => <Zuordnung {...auswahl} fehler={fehler} />}
+      zusatz={(fehler) => <Zuordnung eigentuemer={eigentuemer} objekte={objekte} fehler={fehler} />}
     />
   );
 }

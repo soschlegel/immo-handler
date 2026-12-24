@@ -25,7 +25,6 @@ import { darfSchreiben } from "@/server/access/regeln";
 import { listeKontoimporte } from "@/server/dienste/kontoabgleich";
 import { listeKontoVorschlaege } from "@/server/dienste/kontoabgleich-pruefliste";
 import { listeKontoRegeln, listeKontoZuordnungen } from "@/server/dienste/kontoabgleich-zuordnungen";
-import { ladeAufteilGrundlagen } from "@/server/dienste/kontoabgleich-aufteilen";
 import { aendereAufteilungAktion, einlesenAktion, hinterlegeZuordnungAktion, legeRegelAnAktion, loescheRegelAktion, loescheZuordnungAktion } from "./aktionen";
 import { kontoAuswahl } from "./auswahl";
 
@@ -64,8 +63,6 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
   let inhalt: React.ReactNode;
   if (reiter === "pruefliste") {
     const [umsaetze, auswahl] = await Promise.all([listeKontoVorschlaege(akteur, { importId }), schreiben ? kontoAuswahl(akteur) : Promise.resolve(null)]);
-    // Paket „aufteilen“: Orte mit Änderungsrecht samt Wohnfläche und Grundsteuer der Jahre der offenen Umsätze
-    const aufteilOrte = schreiben && umsaetze.length > 0 ? await ladeAufteilGrundlagen(akteur, umsaetze.map((u) => u.vorschlag.ziel.jahr ?? u.datum.getUTCFullYear())) : [];
     inhalt = (
       <div className={schreiben ? "grid items-start gap-6 min-[100rem]:grid-cols-[24rem_minmax(0,1fr)]" : undefined}>
         {schreiben && (
@@ -80,7 +77,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
           <h2 className="mb-3 text-base font-semibold">
             Zur Prüfung ({umsaetze.length}){importId && <span className="ml-2 text-sm font-normal text-gedaempft">aus einem Import · <Link href="/kontoabgleich" className="underline">alle zeigen</Link></span>}
           </h2>
-          <Pruefliste umsaetze={umsaetze} auswahl={auswahl ?? { mvs: [], darlehen: [], orte: [] }} schreiben={schreiben} aufteilOrte={aufteilOrte} />
+          <Pruefliste umsaetze={umsaetze} auswahl={auswahl ?? { mvs: [], darlehen: [], orte: [] }} schreiben={schreiben} herkunft={importId ? `/kontoabgleich?import=${encodeURIComponent(importId)}` : undefined} />
         </div>
       </div>
     );

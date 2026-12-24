@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { KontoAbFrage } from "@/components/mietkonto/konto-ab-frage";
-import { FormularDialog, type FormularDialogProps } from "./formular-dialog";
+import { FormularAbschnitt } from "./formular-abschnitt";
+import { FormularSeite, type FormularSeiteProps } from "./formular-seite";
 
 export interface MieterWerte {
   /** Id eines vorhandenen Mieters; leer bei neuen. Bleibt beim Speichern erhalten (Mieter-Zugang). */
@@ -27,7 +28,7 @@ function MieterListe({ start, fehler }: { start: MieterWerte[]; fehler: Record<s
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 text-sm font-medium">
+      <legend className="sr-only">
         Mieter<span className="ml-0.5 text-fehler" aria-hidden>*</span>
       </legend>
       {fehler.mieter && (
@@ -76,23 +77,21 @@ function MieterListe({ start, fehler }: { start: MieterWerte[]; fehler: Record<s
 }
 
 /**
- * Dialog zum Anlegen oder Bearbeiten eines Mietverhältnisses samt Mietern. `kontoAbFrage` (Paket „einstieg2“): Rückfrage
- * „Mietkonto führen ab“ bei einem Beginn vor mehr als einem Monat; Vorgabe beim Anlegen (ohne `baseVersion`), beim
- * Bearbeiten nicht (dort gilt „Konto führen ab …“ am Mietkonto).
+ * Formularseite zum Anlegen oder Bearbeiten eines Mietverhältnisses samt Mietern. `kontoAbFrage` (Paket „einstieg2“):
+ * Rückfrage „Mietkonto führen ab“ bei einem Beginn vor mehr als einem Monat; Vorgabe beim Anlegen (ohne `baseVersion`),
+ * beim Bearbeiten nicht (dort gilt „Konto führen ab …“ am Mietkonto).
  */
-export function MietverhaeltnisDialog({
-  mieter,
-  kontoAbFrage,
-  ...props
-}: Omit<FormularDialogProps, "zusatz"> & { mieter: MieterWerte[]; kontoAbFrage?: boolean }) {
+export function MietverhaeltnisFormular({ mieter, kontoAbFrage, ...props }: Omit<FormularSeiteProps, "zusatz"> & { mieter: MieterWerte[]; kontoAbFrage?: boolean }) {
   const frage = kontoAbFrage ?? props.versteckt?.baseVersion === undefined;
   return (
-    <FormularDialog
+    <FormularSeite
       {...props}
       zusatz={(fehler) => (
         <>
           {frage && <KontoAbFrage fehler={fehler} />}
-          <MieterListe start={mieter} fehler={fehler} />
+          <FormularAbschnitt titel="Mieter">
+            <MieterListe start={mieter} fehler={fehler} />
+          </FormularAbschnitt>
         </>
       )}
     />

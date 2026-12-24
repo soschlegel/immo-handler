@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { FORMULAR_PARAM } from "@/lib/formular/adresse";
 
 type Suche = Record<string, string | string[] | undefined>;
 
@@ -22,7 +23,7 @@ export function KandidatenUmschalter({ pfad, suche, className }: { pfad: string;
   const aktiv = auchKandidaten(suche);
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(suche)) {
-    if (k === "kandidaten" || k === "seite" || v === undefined) continue;
+    if (k === "kandidaten" || k === "seite" || k === FORMULAR_PARAM || v === undefined) continue;
     p.set(k, Array.isArray(v) ? (v[0] ?? "") : v);
   }
   if (!aktiv) p.set("kandidaten", "1");

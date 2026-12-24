@@ -2,7 +2,8 @@
 
 import { Plus, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { FormularDialog, type FormularDialogProps } from "@/components/formular/formular-dialog";
+import { FormularAbschnitt } from "@/components/formular/formular-abschnitt";
+import { FormularSeite, type FormularSeiteProps } from "@/components/formular/formular-seite";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
@@ -31,7 +32,7 @@ function PostenListe({ start, fehler }: { start: PostenWerte[]; fehler: Record<s
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 text-sm font-medium">Posten</legend>
+      <legend className="sr-only">Posten</legend>
       {zeilen.length === 0 && <p className="text-sm text-gedaempft">Noch keine Posten. Summen lassen sich auch direkt eingeben.</p>}
       {zeilen.map(({ schluessel, werte }, i) => (
         <div key={schluessel} className="relative rounded-lg border border-rand bg-flaeche-2/40 p-3 pr-9">
@@ -134,20 +135,24 @@ function PostenListe({ start, fehler }: { start: PostenWerte[]; fehler: Record<s
 
 const CO2_LEER: Co2Werte = { messdienst: "", co2Kosten: "", co2AnteilProzent: "", co2Anteil: "" };
 
-/** Dialog zum Anlegen oder Bearbeiten einer Abrechnung samt CO2-Kosten und Posten. */
-export function AbrechnungDialog({
+/** Formularseite zum Anlegen oder Bearbeiten einer Abrechnung samt CO2-Kosten und Posten. */
+export function AbrechnungFormular({
   posten,
   co2 = CO2_LEER,
   co2Vorlagen = [],
   ...props
-}: Omit<FormularDialogProps, "zusatz"> & { posten: PostenWerte[]; co2?: Co2Werte; co2Vorlagen?: Co2Vorlage[] }) {
+}: Omit<FormularSeiteProps, "zusatz"> & { posten: PostenWerte[]; co2?: Co2Werte; co2Vorlagen?: Co2Vorlage[] }) {
   return (
-    <FormularDialog
+    <FormularSeite
       {...props}
       zusatz={(fehler) => (
         <>
-          <Co2Felder start={co2} vorlagen={co2Vorlagen} fehler={fehler} />
-          <PostenListe start={posten} fehler={fehler} />
+          <FormularAbschnitt titel="CO2-Kosten">
+            <Co2Felder start={co2} vorlagen={co2Vorlagen} fehler={fehler} />
+          </FormularAbschnitt>
+          <FormularAbschnitt titel="Posten">
+            <PostenListe start={posten} fehler={fehler} />
+          </FormularAbschnitt>
         </>
       )}
     />
