@@ -128,6 +128,12 @@ describe("Zeilen der Aufstellung", () => {
     expect(mengenPaar({ zaehler: 1.2345, nenner: 2 })).toBe("1,235 von 2,000");
   });
 
+  it("Schlüssel Personen: Personentage nur aus den Hauskosten, sonst Tage", () => {
+    const p = { umlageschluessel: "PERSONEN" as const, anteil: { zaehler: 730, nenner: 2920 }, zeit: { zaehler: 306, nenner: 365 } };
+    expect(aufstellungsZeile(posten(p)).mietzeit).toBe("306 von 365 Personentagen");
+    expect(aufstellungsZeile(posten({ ...p, zeitInTagen: true }))).toMatchObject({ mietzeit: "306 von 365 Tagen", verteilung: "730 von 2.920 Personentagen" });
+  });
+
   it("Betrag der Einheit: gespeichert, sonst gerechnet, sonst unbekannt", () => {
     const basis = { betragCent: 41_918, gesamtbetragCent: 1_200_000, anteil: { zaehler: 50, nenner: 1200 }, zeit: { zaehler: 306, nenner: 365 } };
     expect(einheitBetrag({ ...basis, einheitBetragCent: null })).toBe(50_000);

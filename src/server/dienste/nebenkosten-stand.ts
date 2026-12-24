@@ -172,6 +172,7 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
       anteil: bruchAus(p.anteilZaehler, p.anteilNenner),
       zeit: bruchAus(p.zeitZaehler, p.zeitNenner),
       natuerlich: istNatuerlich(p),
+      zeitInTagen: p.hauskostenpostenId === null,
       ...(grundsteuern.get(p.id) ?? {}),
     })),
     k.a.wohnung.art,

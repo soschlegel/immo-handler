@@ -38,6 +38,8 @@ export interface AufstellungsPosten {
   zeitEinheit?: string | null;
   /** Mengen in m², m³ … statt Gewichten der Hausverteilung (`AnteilAngaben`) */
   natuerlich?: boolean;
+  /** Schlüssel „Personen“: Der Zeitanteil zählt Tage statt Personentage (alle Posten außer denen aus den Hauskosten). */
+  zeitInTagen?: boolean;
 }
 
 export interface AufstellungsZeile {
@@ -81,13 +83,13 @@ export function zeitText(aufteilung: Aufteilung | null, zeit: Bruch | null, schl
 }
 
 /** Spalte „Ihre Mietzeit“ des Schreibens. */
-export function mietzeitText(p: Pick<AufstellungsPosten, "aufteilung" | "zeit" | "umlageschluessel" | "zeitEinheit">): string {
+export function mietzeitText(p: Pick<AufstellungsPosten, "aufteilung" | "zeit" | "umlageschluessel" | "zeitEinheit" | "zeitInTagen">): string {
   const { aufteilung, zeit } = p;
   if (!aufteilung || !zeit) return "";
   if (zeit.zaehler === zeit.nenner) return "ganz";
   switch (aufteilung) {
     case "TAGE":
-      return `${mengenPaar(zeit)} ${p.umlageschluessel === "PERSONEN" ? "Personentagen" : "Tagen"}`;
+      return `${mengenPaar(zeit)} ${p.umlageschluessel === "PERSONEN" && !p.zeitInTagen ? "Personentagen" : "Tagen"}`;
     case "GRADTAGE":
       return `Gradtage ${gradtagPromilleText(zeit.zaehler).replace(/,0$/, "")} von ${gradtagPromilleText(zeit.nenner).replace(/,0$/, "")}`;
     case "ZAEHLER":
@@ -111,7 +113,7 @@ export function aufstellungsZeile(p: AufstellungsPosten, art?: string | null): A
   const strukturiert = p.umlageschluessel !== null && p.gesamtbetragCent !== null;
   const schluessel = p.umlageschluessel ? SCHLUESSEL_TEXT[p.umlageschluessel] : (p.schluessel ?? "");
   const anteil = p.umlageschluessel ? anteilText(p.umlageschluessel, p.anteil, angaben) : "";
-  const zeit = zeitText(p.aufteilung, p.zeit, p.umlageschluessel, p.zeitEinheit);
+  const zeit = zeitText(p.aufteilung, p.zeit, p.zeitInTagen ? null : p.umlageschluessel, p.zeitEinheit);
   const teile = strukturiert
     ? [
         euroText(p.gesamtbetragCent!),
@@ -119,7 +121,7 @@ export function aufstellungsZeile(p: AufstellungsPosten, art?: string | null): A
         p.zeit && p.zeit.zaehler !== p.zeit.nenner
           ? p.aufteilung === "ZAEHLER"
             ? `× ${zeit} (${AUFTEILUNG_TEXT.ZAEHLER})`
-            : `× ${zeit} (${bruchProzentText(p.zeit)}, ${p.umlageschluessel === "PERSONEN" && p.aufteilung === "TAGE" ? "nach Personentagen" : AUFTEILUNG_TEXT[p.aufteilung ?? "TAGE"]})`
+            : `× ${zeit} (${bruchProzentText(p.zeit)}, ${p.umlageschluessel === "PERSONEN" && !p.zeitInTagen && p.aufteilung === "TAGE" ? "nach Personentagen" : AUFTEILUNG_TEXT[p.aufteilung ?? "TAGE"]})`
           : null,
       ].filter(Boolean)
     : [];
