@@ -2968,7 +2968,11 @@ test("Grundsteuer am Handy als Karten ohne waagerechtes Scrollen, Bearbeiten im 
   const name = `Grundsteuer 2019 ${wohnungName}`;
   const punkte = karte.getByRole("button", { name: `Aktionen zu ${name}` });
   expect((await punkte.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await punkte.click();
+  // Nach dem Neuladen wirkt der Knopf erst, wenn er bereit ist.
+  await expect(async () => {
+    if (!(await page.getByRole("menu").isVisible())) await punkte.click();
+    await expect(page.getByRole("menu")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
   await expect(page.getByRole("menuitem")).toHaveText(["Bearbeiten", "Löschen"]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);

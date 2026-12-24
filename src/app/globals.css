@@ -342,8 +342,13 @@
       display: block;
       min-width: 0;
     }
-    .karten > tbody > tr > .karte-unten {
+    .karten > tbody > tr > .karte-unten,
+    .karten > tbody > tr > .karte-offen > .karte-unten {
       grid-column: 1 / -1;
+    }
+    /* Titel und Einzelheiten in einer Zelle: Die Einzelheiten nutzen darunter die ganze Kartenbreite. */
+    .karten > tbody > tr > .karte-offen {
+      display: contents;
     }
     .karten > tbody > tr > .karte-aktionen {
       grid-column: 3;

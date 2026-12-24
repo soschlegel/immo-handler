@@ -51,11 +51,16 @@ export function ZeilenAktionen({ name, children }: { /** Eintrag, zu dem das Men
       const ziel = e.target as Node;
       if (!el.contains(ziel) && !oeffner.current?.contains(ziel)) setEintraege(null);
     };
+    // Beim Scrollen schließen, aber erst, wenn sich der Knopf wirklich wegbewegt: Ein Nachlaufen vom Antippen zählt nicht.
+    const gescrollt = () => {
+      const jetzt = oeffner.current?.getBoundingClientRect();
+      if (!jetzt || Math.abs(jetzt.top - r.top) > 24) setEintraege(null);
+    };
     document.addEventListener("pointerdown", daneben, true);
-    window.addEventListener("scroll", daneben, true);
+    window.addEventListener("scroll", gescrollt, true);
     return () => {
       document.removeEventListener("pointerdown", daneben, true);
-      window.removeEventListener("scroll", daneben, true);
+      window.removeEventListener("scroll", gescrollt, true);
     };
   }, [eintraege]);
 

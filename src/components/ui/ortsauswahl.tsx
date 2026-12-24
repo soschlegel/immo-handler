@@ -400,7 +400,7 @@ function Liste({
         popover="manual"
         data-ortsliste="klappe"
         onKeyDown={taste}
-        className="fixed inset-auto m-0 flex-col overflow-hidden rounded-xl border border-rand bg-flaeche p-0 font-normal text-text shadow-2xl [&:popover-open]:flex"
+        className="fixed inset-auto m-0 flex-col overflow-hidden rounded-xl border border-rand bg-flaeche p-0 text-left font-normal text-text shadow-2xl [&:popover-open]:flex"
       >
         {inhalt}
       </div>
@@ -420,7 +420,7 @@ function Liste({
       onClick={(e) => {
         if (e.target === e.currentTarget) onSchliesse();
       }}
-      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none flex-col overflow-hidden rounded-t-2xl border-t border-rand bg-flaeche p-0 font-normal text-text shadow-2xl backdrop:bg-black/40 open:flex"
+      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none flex-col overflow-hidden rounded-t-2xl border-t border-rand bg-flaeche p-0 text-left font-normal text-text shadow-2xl backdrop:bg-black/40 open:flex"
     >
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-4 pb-2">
         <h2 className="text-base font-semibold tracking-tight">{titel}</h2>

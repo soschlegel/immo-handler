@@ -47,7 +47,7 @@ function EingabeElement({ def, wert, ...rest }: EingabeProps) {
     case "auswahl":
       return <Auswahl optionen={def.optionen ?? []} leer={def.leer} {...verknuepfung} name={def.name} defaultValue={wert} />;
     case "ort":
-      return <Ortsauswahl optionen={def.optionen ?? []} leer={def.leer} titel={`${def.beschriftung} wählen`} {...verknuepfung} name={def.name} defaultValue={wert} />;
+      return <Ortsauswahl optionen={def.optionen ?? []} leer={def.leer} titel={`${def.beschriftung} …`} {...verknuepfung} name={def.name} defaultValue={wert} />;
     case "datum":
       return <Eingabefeld type="date" {...gemeinsam} />;
     case "euro":

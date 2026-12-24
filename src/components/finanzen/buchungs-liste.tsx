@@ -7,7 +7,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { OrtName } from "@/components/ui/ort-name";
 import { Klapptext } from "@/components/ui/klapptext";
 import { KlappTabelle } from "@/components/ui/klapp-tabelle";
-import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, WEITERE_ZEILEN, Zeile, Zelle } from "@/components/ui/tabelle";
+import { AKTIONS_ZELLE, KARTE_OFFEN, KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, WEITERE_ZEILEN, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
@@ -184,11 +184,11 @@ export function BuchungsListe({
     return (
       <Zeile key={b.id}>
         <Zelle className={cn(spalte("buchungen", "datum"), "align-top text-gedaempft tabular-nums")}>{formatiereDatum(b.datum)}</Zelle>
-        <Zelle className="w-full max-w-0 align-top @4xl:w-auto @4xl:max-w-none">
+        <Zelle className={cn(KARTE_OFFEN, "w-full max-w-0 align-top @4xl:w-auto @4xl:max-w-none")}>
           <span className="block font-medium @7xl:whitespace-nowrap">
             {KATEGORIE_BEZEICHNUNG[b.kategorie]}
           </span>
-          <div className={NUR_SCHMAL}>
+          <div className={cn(NUR_SCHMAL, KARTE_UNTEN)}>
             {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
             <span className={cn(stattSpalte("buchungen", "datum"), "block text-xs text-gedaempft")}>{formatiereDatum(b.datum)}</span>
             {mitOrt && (
