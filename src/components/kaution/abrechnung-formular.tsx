@@ -280,7 +280,15 @@ export function KautionsabrechnungFormular({
             </div>
           </form>
         ) : (
-          <div className="flex flex-col gap-4 text-sm" data-kautionsabrechnung>
+          <form
+            aria-label={kopf.titel}
+            className="flex flex-col gap-4 text-sm"
+            data-kautionsabrechnung
+            onSubmit={(e) => {
+              e.preventDefault();
+              erstellen();
+            }}
+          >
             <FormularAbschnitt titel="Übersicht">
             <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 tabular-nums">
               <dt>Guthaben bisher</dt>
@@ -323,11 +331,11 @@ export function KautionsabrechnungFormular({
               <Button variante="geist" onClick={() => setSchritt(1)}>
                 Zurück
               </Button>
-              <Button onClick={erstellen} disabled={laeuft}>
+              <Button type="submit" disabled={laeuft}>
                 {laeuft ? "Bitte warten …" : "Abrechnung erstellen"}
               </Button>
             </div>
-          </div>
+          </form>
         )}
     </FormularSeitenRahmen>
   );

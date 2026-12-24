@@ -319,6 +319,10 @@
     }
     /* Neben dem Feld ist wenig Platz: Detailseiten untereinander, erst auf breiten Monitoren wieder nebeneinander. */
     @media (width < 100rem) {
+      .seitenkopf {
+        flex-direction: column;
+        align-items: flex-start;
+      }
       .detail {
         grid-template-columns: minmax(0, 1fr);
         > * {
@@ -338,7 +342,7 @@
     width: clamp(24rem, 38%, 36rem);
     height: calc(100dvh - 3.5rem);
     flex: none;
-    border-left: 1px solid var(--rand);
+    border-inline: 1px solid var(--rand);
     background: var(--flaeche);
   }
   @media (width >= 64rem) {

@@ -47,9 +47,19 @@ async function alsAdmin(page: Page) {
   await expect(page).toHaveURL((u) => u.pathname === "/");
 }
 
-/** Füllt den offenen Dialog und schickt ihn ab; wartet, bis er zu ist. */
+/** Offenes Formular nach Titel: Popup und Detailfeld haben die Rolle „dialog“, eine Formularseite „form“ (Paket „detailfeld“). */
+function formular(page: Page, titel: string): Locator {
+  return page.getByRole("dialog", { name: titel }).or(page.getByRole("form", { name: titel }));
+}
+
+/** Rückfrage „Änderungen verwerfen?“ bestätigen. */
+async function verwerfen(page: Page) {
+  await page.getByRole("dialog", { name: "Änderungen verwerfen?" }).getByRole("button", { name: "Änderungen verwerfen", exact: true }).click();
+}
+
+/** Füllt das offene Formular (Popup, Detailfeld oder Formularseite) und schickt es ab. */
 async function dialogAbschicken(page: Page, titel: string, felder: Record<string, string>, knopf: string) {
-  const dialog = page.getByRole("dialog", { name: titel });
+  const dialog = formular(page, titel);
   await expect(dialog).toBeVisible();
   for (const [beschriftung, wert] of Object.entries(felder)) await feld(dialog, beschriftung).fill(wert);
   await dialog.getByRole("button", { name: knopf, exact: true }).click();
@@ -60,9 +70,9 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
   await alsAdmin(page);
 
   await page.goto("/wohnobjekte");
-  await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
+  await page.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
   // Paket „schnell“: WEG ohne Vorgabe – bewusst wählen
-  await feld(page.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("ja");
+  await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("ja");
   await dialogAbschicken(
     page,
     "Wohnobjekt anlegen",
@@ -71,7 +81,7 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
   );
   await expect(page.getByRole("heading", { level: 1, name: objektName })).toBeVisible();
 
-  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
   const wohnungDialog = await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: wohnungName, Lage: "1. OG rechts", "Wohnfläche (m²)": "62,5" }, "Anlegen");
   await expect(wohnungDialog).toBeHidden();
   await page.getByRole("link", { name: wohnungName, exact: true }).click();
@@ -81,8 +91,8 @@ test("Admin legt Objekt, Wohnung und Mietverhältnis an", async ({ page }) => {
   await page.getByRole("tab", { name: "Vermietung" }).click();
   // Der Reiter steht in der Adresse (Links und „Zurück“ landen dort).
   await expect(page).toHaveURL(/[?&]reiter=mietverhaeltnisse/);
-  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
-  const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
+  const mvDialog = formular(page, "Mietverhältnis anlegen");
   await expect(mvDialog).toBeVisible();
   await feld(mvDialog, "Beginn").fill("2025-03-01");
   await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("820");
@@ -126,7 +136,10 @@ test("Mietzahlung am Mietverhältnis erfassen (vorbelegt, aufgeteilt); Hinweis b
   await feld(buchung, "Betrag").fill("980");
   await expect(buchung.getByText(/Das ist die Warmmiete/)).toBeVisible();
   await expect(buchung.getByRole("link", { name: /Mietzahlung erfassen/ })).toBeVisible();
+  // Paket „detailfeld“: geänderte Felder nie still verlieren
   await buchung.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await verwerfen(page);
+  await expect(buchung).toBeHidden();
 
   // Grundsteuer 2025 erfassen, Nebenkostenabrechnung 2025 mit einem von Hand angelegten Posten „Grundsteuer“
   await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
@@ -139,8 +152,8 @@ test("Mietzahlung am Mietverhältnis erfassen (vorbelegt, aufgeteilt); Hinweis b
   // Vorschlag: das letzte abgeschlossene Jahr, in dem das Mietverhältnis lief (Beginn 01.03.2025)
   await expect(feld(page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" }), "Abrechnungsjahr")).toHaveValue("2025");
   await page.goto(`${wohnungPfad}?reiter=finanzen`);
-  await page.getByRole("button", { name: "Abrechnung anlegen" }).click();
-  const nk = page.getByRole("dialog", { name: "Abrechnung anlegen" });
+  await page.getByRole("link", { name: "Abrechnung anlegen" }).click();
+  const nk = formular(page, "Abrechnung anlegen");
   await feld(nk, "Art").selectOption("NEBENKOSTEN");
   await expect(feld(nk, "Jahr")).toHaveValue("2025");
   await feld(nk, "Mietverhältnis").selectOption({ index: 1 });
@@ -322,7 +335,7 @@ test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst gen
   await alsAdmin(page);
 
   await page.goto("/wohnobjekte");
-  await page.getByRole("button", { name: "Haus anlegen" }).first().click();
+  await page.getByRole("link", { name: "Haus anlegen" }).first().click();
   await dialogAbschicken(
     page,
     "Selbstständiges Haus anlegen",
@@ -357,8 +370,8 @@ test("Admin legt ein selbstständiges Haus an und kennzeichnet es als selbst gen
   // Ein Mietverhältnis im selbst genutzten Zeitraum wird abgelehnt.
   await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
   await page.getByRole("tab", { name: "Vermietung" }).click();
-  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
-  const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
+  const mvDialog = formular(page, "Mietverhältnis anlegen");
   await feld(mvDialog, "Beginn").fill("2025-06-01");
   await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("1500");
   await feld(mvDialog, "Name").fill("Niemand");
@@ -384,7 +397,7 @@ test("Admin lädt ein Foto hoch, trägt Angaben und Energieausweis ein und erzeu
   await expect(page.getByRole("tab", { name: "Exposé" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("img", { name: "wohnzimmer" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Bearbeiten" }).first().click();
+  await page.getByRole("link", { name: "Bearbeiten" }).first().click();
   const angebot = await dialogAbschicken(page, "Angebot und Kontakt", { "Kaltmiete (monatlich)": "850", "Link zum 3D-Rundgang": "https://rundgang.example.com/durchlauf" }, "Speichern");
   await expect(angebot).toBeHidden();
   await expect(page.getByText("850,00 €", { exact: true })).toBeVisible();
@@ -509,8 +522,8 @@ test("Kaufkandidat anlegen, Szenario rechnen, nötige Miete sehen, Status änder
   await alsAdmin(page);
   const kandidat = `Kandidat ${lauf}`;
   await page.goto("/kaufkandidaten");
-  await page.getByRole("button", { name: "Kandidat anlegen" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Kaufkandidat anlegen" });
+  await page.getByRole("link", { name: "Kandidat anlegen" }).first().click();
+  const dialog = formular(page, "Kaufkandidat anlegen");
   for (const [beschriftung, wert] of Object.entries({ Name: kandidat, "Straße und Hausnummer": "Gartenweg 1", PLZ: "04109", Ort: "Leipzig", "Wohnfläche (m²)": "70", "Kaufpreis (Angebot)": "250000", "Kaltmiete im Monat": "900" })) {
     await feld(dialog, beschriftung).fill(wert);
   }
@@ -609,8 +622,8 @@ test("Zustand setzen, Schätzung in den Rechner übernehmen, 15-Prozent-Zeile; B
   await alsAdmin(page);
   const kandidat = `Sanierung ${lauf}`;
   await page.goto("/kaufkandidaten");
-  await page.getByRole("button", { name: "Kandidat anlegen" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Kaufkandidat anlegen" });
+  await page.getByRole("link", { name: "Kandidat anlegen" }).first().click();
+  const dialog = formular(page, "Kaufkandidat anlegen");
   for (const [beschriftung, wert] of Object.entries({ Name: kandidat, "Straße und Hausnummer": "Am Hang 3", PLZ: "04109", Ort: "Leipzig", "Wohnfläche (m²)": "70", "Kaufpreis (Angebot)": "250000", "Kaltmiete im Monat": "900" })) {
     await feld(dialog, beschriftung).fill(wert);
   }
@@ -737,7 +750,7 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   const haus = `Haus Nebenkosten ${lauf}`;
   const neuName = `Nina Neu${lauf}`;
   await page.goto("/wohnobjekte");
-  await page.getByRole("button", { name: "Haus anlegen" }).first().click();
+  await page.getByRole("link", { name: "Haus anlegen" }).first().click();
   await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: haus, "Straße und Hausnummer": "Lindenweg 3", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
   await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
   const hausPfad = new URL(page.url()).pathname;
@@ -745,8 +758,8 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   // Mieterwechsel zum 30.06.2025
   for (const [beginn, ende, name, nk] of [["2024-01-01", "2025-06-30", `Otto Alt${lauf}`, "100"], ["2025-07-01", "", neuName, "120"]]) {
     await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
-    await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
-    const mv = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+    await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
+    const mv = formular(page, "Mietverhältnis anlegen");
     await feld(mv, "Beginn").fill(beginn);
     if (ende) await feld(mv, "Ende").fill(ende);
     await feld(mv, "Kaltmiete (€ im Monat)").fill("900");
@@ -819,8 +832,8 @@ test("Bitte prüfen gebündelt: vermietete Einheiten ohne Abschreibung in einer 
   await page.goto(wohnungPfad);
   await page.getByRole("link", { name: objektName, exact: true }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: objektName })).toBeVisible();
-  await page.getByRole("button", { name: "Einheit anlegen" }).click();
-  const einheit = page.getByRole("dialog", { name: "Einheit anlegen" });
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
+  const einheit = formular(page, "Einheit anlegen");
   await feld(einheit, "Art").selectOption("STELLPLATZ");
   await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: sp }, "Anlegen");
   await expect(einheit).toBeHidden();
@@ -829,8 +842,8 @@ test("Bitte prüfen gebündelt: vermietete Einheiten ohne Abschreibung in einer 
   const spPfad = new URL(page.url()).pathname;
   const spId = spPfad.split("/").pop() as string;
   await page.goto(`${spPfad}?reiter=mietverhaeltnisse`);
-  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
-  const mv = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
+  const mv = formular(page, "Mietverhältnis anlegen");
   await feld(mv, "Beginn").fill("2025-01-01");
   await feld(mv, "Kaltmiete (€ im Monat)").fill("60");
   await feld(mv, "Name").fill(`Sam Stellplatz${lauf}`);
@@ -922,8 +935,8 @@ test("Steuer-Report nach Anlage V: Abschreibung anlegen, Instandhaltung auf drei
 
   // Zuführung laut Hausgeld-Abrechnung 2025 eintragen
   await page.goto("/abrechnungen");
-  await page.getByRole("button", { name: "Abrechnung anlegen" }).click();
-  const ab = page.getByRole("dialog", { name: "Abrechnung anlegen" });
+  await page.getByRole("link", { name: "Abrechnung anlegen" }).click();
+  const ab = formular(page, "Abrechnung anlegen");
   await feld(ab, "Einheit").selectOption({ label: bereich });
   await feld(ab, "Art").selectOption("HAUSGELD");
   await feld(ab, "Jahr").fill("2025");
@@ -1051,8 +1064,8 @@ test("Admin richtet eine Person mit eingeschränkter Sicht ein; sie sieht nur ih
   expect(fremd).toMatch(/^\/wohnobjekte\//);
 
   await page.goto("/einstellungen/zugang");
-  await page.getByRole("button", { name: "Person einladen" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Person einladen" });
+  await page.getByRole("link", { name: "Person einladen" }).first().click();
+  const dialog = formular(page, "Person einladen");
   await feld(dialog, "E-Mail-Adresse").fill(email);
   await feld(dialog, "Rolle").selectOption({ label: "Bearbeiter" });
   await feld(dialog, "Zugriff").selectOption({ value: "ja" });
@@ -1199,7 +1212,7 @@ test("Einrichten: Wohnfläche über den Link nachtragen, Punkt verschwindet; Pr�
   await page.goto("/wohnobjekte");
   await page.getByRole("link", { name: new RegExp(objektName) }).first().click();
   const bezeichnung = `WE ohne Fläche ${lauf}`;
-  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: bezeichnung }, "Anlegen")).toBeHidden();
   const einheitPfad = await page.getByRole("link", { name: bezeichnung, exact: true }).getAttribute("href");
   expect(einheitPfad).toMatch(/^\/wohnungen\//);
@@ -1220,7 +1233,7 @@ test("Einrichten: Wohnfläche über den Link nachtragen, Punkt verschwindet; Pr�
   if (!(await link.isVisible())) await flaeche.locator("summary").click();
   await link.click();
   await expect(page.getByRole("heading", { level: 1, name: bezeichnung })).toBeVisible();
-  await page.getByRole("button", { name: "Bearbeiten" }).first().click();
+  await page.getByRole("link", { name: "Bearbeiten" }).first().click();
   await expect(await dialogAbschicken(page, "Wohnung bearbeiten", { "Wohnfläche (m²)": "48" }, "Speichern")).toBeHidden();
   await page.goto("/einrichten");
   await expect(page.locator(`[data-pruefung="wohnflaeche"] a[href="${einheitPfad}"]`)).toHaveCount(0);
@@ -1251,8 +1264,8 @@ test("Erster Tag: eingeschränkte Person ohne Objekte sieht den geführten Einst
 
   const einladen = async (email: string, mitEigentuemer: boolean) => {
     await page.goto("/einstellungen/zugang");
-    await page.getByRole("button", { name: "Person einladen" }).first().click();
-    const dialog = page.getByRole("dialog", { name: "Person einladen" });
+    await page.getByRole("link", { name: "Person einladen" }).first().click();
+    const dialog = formular(page, "Person einladen");
     await feld(dialog, "E-Mail-Adresse").fill(email);
     await feld(dialog, "Rolle").selectOption({ label: "Bearbeiter" });
     await feld(dialog, "Zugriff").selectOption({ value: "ja" });
@@ -1286,8 +1299,8 @@ test("Erster Tag: eingeschränkte Person ohne Objekte sieht den geführten Einst
   await einstieg.locator('[data-schritt="objekt"] a[href="/wohnobjekte"]').click();
   await expect(person).toHaveURL(/\/wohnobjekte$/);
   const neuesObjekt = `Erstes Haus ${lauf}`;
-  await person.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
-  await feld(person.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await person.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(formular(person, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
   await dialogAbschicken(person, "Wohnobjekt anlegen", { Name: neuesObjekt, "Straße und Hausnummer": "Neuweg 1", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
   await expect(person.getByRole("heading", { level: 1, name: neuesObjekt })).toBeVisible();
   const objektPfad = new URL(person.url()).pathname;
@@ -1405,15 +1418,15 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
 
   // Eigene Einheit mit Mietverhältnis ab dem Vormonat (Warmmiete 600 €)
   await page.goto("/wohnobjekte");
-  await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
-  await feld(page.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("ja");
+  await page.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("ja");
   await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: `Kontohaus ${lauf}`, "Straße und Hausnummer": "Kontoweg 1", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
-  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: `KE ${lauf}` }, "Anlegen")).toBeHidden();
   await page.getByRole("link", { name: `KE ${lauf}`, exact: true }).click();
   await page.getByRole("tab", { name: "Vermietung" }).click();
-  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
-  const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
+  const mvDialog = formular(page, "Mietverhältnis anlegen");
   await feld(mvDialog, "Beginn").fill(iso(vormonat));
   await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("500");
   await feld(mvDialog, "Nebenkosten-Vorauszahlung (€ im Monat)").fill("100");
@@ -1531,14 +1544,14 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   await page.goto(wohnungPfad);
   await page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: objektName })).toBeVisible();
-  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "48" }, "Anlegen");
   await page.getByRole("link", { name: einheit, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: einheit })).toBeVisible();
   const einheitPfad = new URL(page.url()).pathname;
   await page.goto(`${einheitPfad}?reiter=mietverhaeltnisse`);
-  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
-  const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
+  const mvDialog = formular(page, "Mietverhältnis anlegen");
   await feld(mvDialog, "Beginn").fill(tag(beginn));
   await abMietbeginn(mvDialog); // Paket „einstieg2“: Rückstand seit Beginn gewollt
   await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("600");
@@ -1603,8 +1616,8 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   // Auszug: beenden, Kaution abrechnen mit Einbehalt für einen Schaden, ohne die Rückzahlung gleich zu erfassen
   await page.getByRole("button", { name: "Beenden", exact: true }).click();
   await dialogAbschicken(page, "Mietverhältnis beenden", { "Letzter Tag des Mietverhältnisses": tag(new Date(jetzt.getFullYear(), jetzt.getMonth(), 0)) }, "Beenden");
-  await page.getByRole("button", { name: "Kaution abrechnen" }).click();
-  const ab = page.getByRole("dialog", { name: "Kaution abrechnen" });
+  await page.getByRole("link", { name: "Kaution abrechnen" }).click();
+  const ab = formular(page, "Kaution abrechnen");
   const schaden = ab.locator('[data-einbehalt="SCHADEN"]');
   await schaden.getByRole("checkbox").first().check();
   await feld(schaden, "Betrag").fill("200");
@@ -1656,13 +1669,13 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   // Eigene Einheit, Mietverhältnis seit drei Monaten, nichts gezahlt → Rückstand
   await page.goto(wohnungPfad);
   await page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().click();
-  await page.getByRole("button", { name: "Einheit anlegen" }).click();
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "40" }, "Anlegen");
   await page.getByRole("link", { name: einheit, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: einheit })).toBeVisible();
   await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
-  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).click();
-  const mvDialog = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
+  const mvDialog = formular(page, "Mietverhältnis anlegen");
   await feld(mvDialog, "Beginn").fill(tag(new Date(jetzt.getFullYear(), jetzt.getMonth() - 3, 1)));
   await abMietbeginn(mvDialog); // Paket „einstieg2“: Rückstand seit Beginn gewollt
   await feld(mvDialog, "Kaltmiete (€ im Monat)").fill("450");
@@ -1700,7 +1713,7 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   await d.getByRole("button", { name: "Abbrechen", exact: true }).click();
 
   // Neue Anschrift eintragen → angezeigt, kein Hinweis mehr, Schreiben entsteht
-  await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+  await page.getByRole("link", { name: "Bearbeiten", exact: true }).click();
   await dialogAbschicken(page, "Mietverhältnis bearbeiten", { "Anschrift nach Auszug: Straße": "Birkenstraße 4", "PLZ (nach Auszug)": "09112", "Ort (nach Auszug)": "Chemnitz" }, "Speichern");
   await expect(page.getByText("Birkenstraße 4, 09112 Chemnitz")).toBeVisible();
   await mahnungen.getByRole("button", { name: "Zahlungserinnerung erstellen" }).click();
@@ -1724,15 +1737,15 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
 
   // Objekt mit zwei Einheiten und erfasster Grundsteuer des Jahres (72,95 € und 72,97 €)
   await page.goto("/wohnobjekte");
-  await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
-  await feld(page.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await page.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
   await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: objekt, "Straße und Hausnummer": "Steuerweg 4", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
   const einheiten: Record<string, string> = {};
   for (const [name, betrag] of [
     [ga, "72,95"],
     [gb, "72,97"],
   ]) {
-    await page.getByRole("button", { name: "Einheit anlegen" }).click();
+    await page.getByRole("link", { name: "Einheit anlegen" }).click();
     await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: name }, "Anlegen")).toBeHidden();
     const objektPfad = new URL(page.url()).pathname;
     await page.getByRole("link", { name, exact: true }).click();
@@ -1761,8 +1774,8 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
   const erste = page.locator("[data-umsatz]").filter({ hasText: kz });
   // Paket „konto3“: je nach Bestand der Test-Datenbank ist die Lastschrift schon als gemeinsame erkannt (Vorschlag)
   // oder mehrdeutig (gleiche Beträge aus früheren Läufen) – beide Wege öffnen denselben Dialog; Beträge leeren
-  await erste.getByRole("button", { name: /^(Auf mehrere Einheiten aufteilen|Aufteilung prüfen und buchen)$/ }).click();
-  let dialog = page.getByRole("dialog", { name: "Auf mehrere Einheiten aufteilen" });
+  await erste.getByRole("link", { name: /^(Auf mehrere Einheiten aufteilen|Aufteilung prüfen und buchen)$/ }).click();
+  let dialog = formular(page, "Auf mehrere Einheiten aufteilen");
   await expect(feld(dialog, "Kategorie")).toHaveValue("GRUNDSTEUER");
   await feld(dialog, "Betrag 1").fill("");
   await feld(dialog, "Betrag 2").fill("");
@@ -1810,8 +1823,8 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
   const aug = page.locator("[data-umsatz]").filter({ hasText: kz });
   await expect(aug.locator("[data-aufteilung-zeilen]")).toContainText(gb);
   await expect(aug.locator("[data-befund]").first()).toBeVisible();
-  await aug.getByRole("button", { name: "Aufteilung prüfen und buchen" }).click();
-  dialog = page.getByRole("dialog", { name: "Auf mehrere Einheiten aufteilen" });
+  await aug.getByRole("link", { name: "Aufteilung prüfen und buchen" }).click();
+  dialog = formular(page, "Auf mehrere Einheiten aufteilen");
   await expect(dialog.locator("[data-vorschlag]")).toContainText("gemerkten Aufteilung");
   await expect(dialog.locator("[data-rest]")).toHaveText(/Summe passt/);
   await dialog.getByRole("button", { name: "Prüfen und buchen" }).click();
@@ -1842,8 +1855,8 @@ test("Erster Tag und Nachtragen: eingeladene Person mit Zuordnung sieht ihr Obje
   // Einladen: „eingeschränkt“ zeigt die Zuordnung; ohne Wahl ein Hinweis, mit Eigentümer und Freigabe keiner
   const ida = `ida-${lauf}@example.com`;
   await page.goto("/einstellungen/zugang");
-  await page.getByRole("button", { name: "Person einladen" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Person einladen" });
+  await page.getByRole("link", { name: "Person einladen" }).first().click();
+  const dialog = formular(page, "Person einladen");
   await feld(dialog, "E-Mail-Adresse").fill(ida);
   await feld(dialog, "Rolle").selectOption({ label: "Bearbeiter" });
   await expect(dialog.locator("[data-einladen-zuordnung]")).toHaveCount(0);
@@ -1875,11 +1888,11 @@ test("Erster Tag und Nachtragen: eingeladene Person mit Zuordnung sieht ihr Obje
   await person.goto("/wohnobjekte");
   await expect(person.getByRole("link", { name: new RegExp(objektName) }).first()).toBeVisible();
   const haus = `Idas Haus ${lauf}`;
-  await person.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
-  await feld(person.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await person.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(formular(person, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
   await dialogAbschicken(person, "Wohnobjekt anlegen", { Name: haus, "Straße und Hausnummer": "Idaweg 3", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
   await expect(person.getByRole("heading", { level: 1, name: haus })).toBeVisible();
-  await person.getByRole("button", { name: "Einheit anlegen" }).click();
+  await person.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(person, "Einheit anlegen", { Bezeichnung: `WE Ida ${lauf}`, "Wohnfläche (m²)": "55" }, "Anlegen")).toBeHidden();
   const einheitPfad = await person.getByRole("link", { name: `WE Ida ${lauf}`, exact: true }).getAttribute("href");
   expect(einheitPfad).toMatch(/^\/wohnungen\//);
@@ -1890,8 +1903,8 @@ test("Erster Tag und Nachtragen: eingeladene Person mit Zuordnung sieht ihr Obje
   const beginn = `${jetzt.getFullYear() - 2}-${zweiStellen(jetzt.getMonth() + 1)}-01`;
   const vorgabe = `${jetzt.getFullYear()}-${zweiStellen(jetzt.getMonth() + 1)}-01`;
   await person.goto(`${einheitPfad}?reiter=mietverhaeltnisse`);
-  await person.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
-  const mvDialog = person.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await person.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
+  const mvDialog = formular(person, "Mietverhältnis anlegen");
   await feld(mvDialog, "Beginn").fill(`${jetzt.getFullYear()}-${zweiStellen(jetzt.getMonth() + 1)}-01`);
   await expect(mvDialog.locator("[data-konto-ab-frage]")).toHaveCount(0);
   await feld(mvDialog, "Beginn").fill(beginn);
@@ -2142,15 +2155,15 @@ test("Kontoabgleich: gemeinsame Lastschrift kommt mit Vorschlag, aufteilen, zur�
   const [wa, wb] = [`KA ${lauf}`, `KB ${lauf}`];
 
   await page.goto("/wohnobjekte");
-  await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
-  await feld(page.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await page.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
   await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: objekt, "Straße und Hausnummer": "Kassenweg 3", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
   const einheiten: Record<string, string> = {};
   for (const [name, cent] of [
     [wa, centA],
     [wb, centB],
   ] as const) {
-    await page.getByRole("button", { name: "Einheit anlegen" }).click();
+    await page.getByRole("link", { name: "Einheit anlegen" }).click();
     await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: name }, "Anlegen")).toBeHidden();
     const objektPfad = new URL(page.url()).pathname;
     await page.getByRole("link", { name, exact: true }).click();
@@ -2189,8 +2202,8 @@ test("Kontoabgleich: gemeinsame Lastschrift kommt mit Vorschlag, aufteilen, zur�
   await expect(karte).toHaveCount(1);
   await expect(karte).toContainText(`entspricht den Raten von ${objekt} · ${wa} und ${objekt} · ${wb}`);
   await expect(karte.locator("[data-aufteilung-zeilen]")).toContainText(new RegExp(`${euro(viertelA)}\\s€`));
-  await karte.getByRole("button", { name: "Aufteilung prüfen und buchen" }).click();
-  dialog = page.getByRole("dialog", { name: "Auf mehrere Einheiten aufteilen" });
+  await karte.getByRole("link", { name: "Aufteilung prüfen und buchen" }).click();
+  dialog = formular(page, "Auf mehrere Einheiten aufteilen");
   await expect(dialog.locator("[data-vorschlag]")).toContainText("Vorschlag: Betrag");
   await expect(feld(dialog, "Betrag 1")).toHaveValue(euro(viertelA));
   await expect(feld(dialog, "Betrag 2")).toHaveValue(euro(viertelB));
@@ -2248,8 +2261,8 @@ test("Admin ordnet einer Person ein Objekt zu → sie sieht sofort ihren Hinweis
 
   // eingeladen ohne Zuordnung: erste Anmeldung, nichts zu sehen
   await page.goto("/einstellungen/zugang");
-  await page.getByRole("button", { name: "Person einladen" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Person einladen" });
+  await page.getByRole("link", { name: "Person einladen" }).first().click();
+  const dialog = formular(page, "Person einladen");
   await feld(dialog, "E-Mail-Adresse").fill(email);
   await feld(dialog, "Rolle").selectOption({ label: "Betrachter" });
   await feld(dialog, "Zugriff").selectOption({ value: "ja" });
@@ -2312,15 +2325,15 @@ test("Buchung in versendeter Abrechnung: Löschen erklärt und abgelehnt", async
   await alsAdmin(page);
   const haus = `Haus Sperre ${lauf}`;
   await page.goto("/wohnobjekte");
-  await page.getByRole("button", { name: "Haus anlegen" }).first().click();
+  await page.getByRole("link", { name: "Haus anlegen" }).first().click();
   await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: haus, "Straße und Hausnummer": "Sperrweg 1", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
   await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
   const hausPfad = new URL(page.url()).pathname;
   sperrHausPfad = hausPfad;
   const mieterin = `Sina Sperre${lauf}`;
   await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
-  await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
-  const mv = page.getByRole("dialog", { name: "Mietverhältnis anlegen" });
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
+  const mv = formular(page, "Mietverhältnis anlegen");
   await feld(mv, "Beginn").fill("2024-01-01");
   await feld(mv, "Kaltmiete (€ im Monat)").fill("900");
   await feld(mv, "Nebenkosten-Vorauszahlung (€ im Monat)").fill("100");
@@ -2389,7 +2402,7 @@ test("Versendete Abrechnung ist fest; zurück auf Entwurf wieder bearbeitbar", a
   await alsAdmin(page);
   await page.goto(sperrAbrechnungPfad);
   await expect(page.getByRole("status").filter({ hasText: "Die Abrechnung ist versendet. Zum Ändern zuerst „Status ändern“ auf Entwurf" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Bearbeiten", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Bearbeiten", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Löschen – gesperrt" })).toBeVisible();
   await page.getByRole("button", { name: "Bearbeiten – gesperrt" }).click();
   const grund = page.getByRole("dialog", { name: "Abrechnung lässt sich nicht bearbeiten" });
@@ -2405,8 +2418,8 @@ test("Versendete Abrechnung ist fest; zurück auf Entwurf wieder bearbeitbar", a
   await feld(status, "Status").selectOption("ENTWURF");
   await status.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(status).toBeHidden();
-  await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
-  const bearbeiten = page.getByRole("dialog", { name: "Abrechnung bearbeiten" });
+  await page.getByRole("link", { name: "Bearbeiten", exact: true }).click();
+  const bearbeiten = formular(page, "Abrechnung bearbeiten");
   await expect(bearbeiten.getByRole("button", { name: "Posten hinzufügen" })).toBeVisible();
   await bearbeiten.getByRole("button", { name: "Abbrechen", exact: true }).click();
 
@@ -2458,20 +2471,20 @@ test("Grundsteuer in versendeter Abrechnung: Löschen erklärt, Jahr und Betrag 
 test("Hauskosten nach dem Versand: neuer Posten erlaubt, abgerechneter fest; der andere Mieter trägt nur seinen Anteil", async ({ page }) => {
   await alsAdmin(page);
   await page.goto("/wohnobjekte");
-  await page.getByRole("button", { name: "Wohnobjekt anlegen" }).first().click();
-  await feld(page.getByRole("dialog", { name: "Wohnobjekt anlegen" }), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await page.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
   const objekt = `Mehrhaus ${lauf}`;
   await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: objekt, "Straße und Hausnummer": "Hausweg 4", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
   await expect(page.getByRole("heading", { level: 1, name: objekt })).toBeVisible();
   const objektPfad = new URL(page.url()).pathname;
   for (const [einheit, mieter] of [["EG", `Eva Erd${lauf}`], ["OG", `Otto Ober${lauf}`]]) {
     await page.goto(objektPfad);
-    await page.getByRole("button", { name: "Einheit anlegen" }).first().click();
+    await page.getByRole("link", { name: "Einheit anlegen" }).first().click();
     await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "80" }, "Anlegen")).toBeHidden();
     await page.getByRole("link", { name: einheit, exact: true }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: einheit })).toBeVisible();
     await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
-    await page.getByRole("button", { name: "Mietverhältnis anlegen" }).first().click();
+    await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
     await expect(await dialogAbschicken(page, "Mietverhältnis anlegen", { Beginn: "2024-01-01", "Kaltmiete (€ im Monat)": "800", Name: mieter }, "Anlegen")).toBeHidden();
   }
 
@@ -2528,7 +2541,7 @@ test("Objekt mit mehr als acht Buchungen: Rest klappt auf und zu, Summe gilt fü
   await alsAdmin(page);
   const name = `Klapphaus ${lauf}`;
   await page.goto("/wohnobjekte");
-  await page.getByRole("button", { name: "Haus anlegen" }).first().click();
+  await page.getByRole("link", { name: "Haus anlegen" }).first().click();
   await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: name, "Straße und Hausnummer": "Klappweg 1", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
   await expect(page.getByRole("heading", { level: 1, name: "Haus" })).toBeVisible();
   await page.getByRole("link", { name, exact: true }).first().click();

@@ -13,7 +13,7 @@ export function Seitenkopf({
   vorzeile?: ReactNode;
 }) {
   return (
-    <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <header className="seitenkopf mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {vorzeile && <div className="mb-1 text-sm text-gedaempft">{vorzeile}</div>}
         <h1 className="text-2xl font-semibold tracking-tight text-balance">{titel}</h1>

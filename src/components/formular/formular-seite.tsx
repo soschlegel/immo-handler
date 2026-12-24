@@ -79,12 +79,14 @@ export function FormularSeitenRahmen({ titel, beschreibung, pfad, zurueck, child
       <Seitenkopf
         titel={titel}
         beschreibung={beschreibung}
-        vorzeile={<Brotkrumen pfad={[...pfad, { text: titel }]} />}
-        aktionen={
-          <Link href={zurueck} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-gedaempft underline-offset-4 hover:text-text hover:underline">
-            <ArrowLeft className="size-4" aria-hidden />
-            Zurück ohne Speichern
-          </Link>
+        vorzeile={
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link href={zurueck} className="inline-flex min-h-9 items-center gap-1.5 font-medium text-text underline-offset-4 hover:underline">
+              <ArrowLeft className="size-4" aria-hidden />
+              Zurück
+            </Link>
+            <Brotkrumen pfad={[...pfad, { text: titel }]} />
+          </div>
         }
       />
       <div className="grid gap-8 @5xl:grid-cols-[minmax(0,46rem)_12rem]">

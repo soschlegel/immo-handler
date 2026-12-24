@@ -367,7 +367,8 @@ function Detailfeld({ modus, schliessen, titel, beschreibung, children, aktionen
       onChange={geaendert}
       className="flex h-full flex-col text-text"
     >
-      <div className={cn("flex items-start gap-3 border-b border-rand px-5 py-4", voll ? "flex-col gap-2" : "justify-between")}>
+      <div className="border-b border-rand">
+      <div className={cn("mx-auto flex max-w-2xl items-start px-5 py-4", voll ? "flex-col gap-2" : "justify-between gap-3")}>
         {voll && (
           <button type="button" onClick={schliessen} className="-ml-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-gedaempft hover:bg-flaeche-2 hover:text-text">
             <ArrowLeft className="size-4" aria-hidden />
@@ -389,6 +390,7 @@ function Detailfeld({ modus, schliessen, titel, beschreibung, children, aktionen
             <X className="size-4" aria-hidden />
           </button>
         )}
+      </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-detail-inhalt>
         <div className="@container mx-auto w-full max-w-2xl px-5 pt-4 text-sm">{children}</div>
