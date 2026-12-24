@@ -111,6 +111,7 @@ import * as zaehler from "./zaehler";
 import * as zaehlerstaende from "./zaehlerstaende";
 import * as kaution from "./kaution";
 import * as kautionAbrechnung from "./kaution-abrechnung";
+import * as kautionErledigung from "./kaution-erledigung";
 import * as mahnwesen from "./mahnwesen";
 import * as zaehlerstandFoto from "./zaehlerstand-foto";
 import * as zugang from "./zugang";
@@ -456,6 +457,9 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["loescheKautionsbewegung", (a) => kaution.loescheKautionsbewegung(a, f.kautionsbewegung.id)],
     ["vorschlaegeKautionsabrechnung", (a) => kautionAbrechnung.vorschlaegeKautionsabrechnung(a, f.mv2.id)],
     ["rechneKautionAb", (a) => kautionAbrechnung.rechneKautionAb(a, f.mv2.id, {})],
+    // Paket „kaution2“
+    ["markiereKautionErledigt", (a) => kautionErledigung.markiereKautionErledigt(a, f.mv2.id, { datum: "2024-02-01", grund: "bar" })],
+    ["nimmKautionErledigtZurueck", (a) => kautionErledigung.nimmKautionErledigtZurueck(a, f.mv2.id)],
     ["listeMahnschreiben", (a) => mahnwesen.listeMahnschreiben(a, f.mv2.id)],
     ["holeMahnschreiben", (a) => mahnwesen.holeMahnschreiben(a, f.mahnschreiben.id)],
     ["holeMahnStand", (a) => mahnwesen.holeMahnStand(a, f.mv2.id)],
@@ -834,6 +838,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "kaution.ts:ladeKautionsDaten": "Ladehilfe (ohne Akteur) der geprüften Kautions-Dienste",
   "kaution.ts:rechneKaution": "reine Umformung bereits geladener (geprüfter) Daten",
+  "kaution.ts:sperreMv": "Zeilensperre (ohne Akteur) der geprüften Kautions-Dienste",
   "kaution.ts:legeBewegungAnInTx": "Transaktionshilfe (bereits geprüft)",
   "zaehlerstaende.ts:leseFotoVerweis": "reine Eingabeprüfung",
   "zaehlerstaende.ts:pruefeFoto": "Transaktionshilfe (prüft, dass das Foto am Ort des Zählers liegt)",

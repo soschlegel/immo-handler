@@ -8,6 +8,8 @@ import {
   aendereKautionsbewegungAktion,
   legeKautionsbewegungAnAktion,
   loescheKautionsbewegungAktion,
+  markiereKautionErledigtAktion,
+  nimmKautionErledigtZurueckAktion,
   setzeKautionsangabenAktion,
 } from "@/app/(app)/mietverhaeltnisse/kaution-aktionen";
 import { EintragMarke } from "@/components/formular/detailfeld";
@@ -23,9 +25,9 @@ import { ANLAGE_TEXT, BEWEGUNG_TEXT, GRUND_TEXT, istGeldkaution, STATUS_TEXT, ty
 import type { KautionAnsicht } from "@/server/dienste/kaution";
 import { FormularLink } from "@/components/formular/formular-link";
 import { formularSeite } from "@/lib/formular/adresse";
-import { ANGABEN_FELDER, BEWEGUNG_AENDERN_FELDER, BEWEGUNG_FELDER } from "./felder";
+import { ANGABEN_FELDER, BEWEGUNG_AENDERN_FELDER, BEWEGUNG_FELDER, ERLEDIGT_FELDER } from "./felder";
 
-const STATUS_TON: Record<KautionStatus, AbzeichenTon> = { offen: "neutral", abgerechnet: "warnung", zurueckgezahlt: "erfolg" };
+const STATUS_TON: Record<KautionStatus, AbzeichenTon> = { offen: "neutral", abgerechnet: "warnung", zurueckgezahlt: "erfolg", erledigt: "erfolg" };
 
 export function KautionBereich({
   k,
@@ -45,7 +47,7 @@ export function KautionBereich({
 }) {
   const s = k.stand;
   const geld = istGeldkaution(k.angaben?.anlage);
-  const gefuehrt = k.angaben !== null || k.bewegungen.length > 0;
+  const gefuehrt = k.angaben !== null || k.bewegungen.length > 0 || k.erledigung !== null;
   const beendet = k.ende !== null && k.ende.getTime() <= heute.getTime();
   const versteckt = { mietverhaeltnisId: k.mietverhaeltnisId, baseVersion: String(k.angaben?.version ?? 0) };
   const kandidat = k.kandidat;
@@ -73,14 +75,26 @@ export function KautionBereich({
       </span>,
     );
   }
-  if (beendet && k.status === "offen" && (s.guthabenCent > 0 || (k.vereinbartCent ?? 0) > 0) && k.verjaehrungBis) {
+  if (k.nochAbzurechnen && k.verjaehrungBis) {
     hinweise.push(
       <span key="548">
         Das Mietverhältnis ist beendet; die Kaution ist noch nicht abgerechnet. Ersatzansprüche wegen Veränderungen oder Verschlechterungen der Mietsache verjähren
         sechs Monate nach der Rückgabe (§ 548 BGB) – {k.verjaehrungAbRueckgabe ? "Rückgabe laut Auszugsprotokoll" : "gerechnet ab Mietende, Rückgabe bitte prüfen"}:{" "}
-        {formatiereDatum(k.verjaehrungBis)}.
+        {formatiereDatum(k.verjaehrungBis)}. Ist die Kaution längst zurückgezahlt, erfassen Sie die Rückzahlung oder markieren Sie sie als erledigt.
       </span>,
     );
+  }
+
+  if (k.status === "erledigt" && s.guthabenCent > 0) {
+    hinweise.push(
+      <span key="rest">
+        Als erledigt markiert, in der App steht aber noch ein Guthaben von {euroText(s.guthabenCent)}. Wurde es ausgezahlt oder verrechnet, erfassen Sie die Rückzahlung
+        bzw. den Einbehalt.
+      </span>,
+    );
+  }
+  if (k.erledigung && !beendet) {
+    hinweise.push(<span key="laeuft">Als erledigt markiert, das Mietverhältnis läuft aber wieder: Die Markierung gilt erst nach dem Mietende.</span>);
   }
 
   return (
@@ -182,11 +196,45 @@ export function KautionBereich({
               </ul>
             </div>
           )}
-          {schreiben && mensch && abrechenbar && k.status !== "zurueckgezahlt" && (
+          {schreiben && !kandidat && ((mensch && abrechenbar && !(k.status === "zurueckgezahlt" && k.angaben?.abgerechnetAm)) || k.erledigung) && (
             <div className="flex flex-wrap items-center gap-2 border-t border-rand pt-3">
-              <FormularLink href={formularSeite(`/mietverhaeltnisse/${k.mietverhaeltnisId}/kaution-abrechnen`)} variante="primaer">
-                Kaution abrechnen
-              </FormularLink>
+              {mensch && abrechenbar && !(k.status === "zurueckgezahlt" && k.angaben?.abgerechnetAm) && (
+                <FormularLink
+                  href={formularSeite(`/mietverhaeltnisse/${k.mietverhaeltnisId}/kaution-abrechnen`)}
+                  variante={k.status === "offen" || k.status === "abgerechnet" ? "primaer" : "sekundaer"}
+                >
+                  Kaution abrechnen
+                </FormularLink>
+              )}
+              {beendet && !k.erledigung && k.status !== "zurueckgezahlt" && (
+                <FormularDialog
+                  knopf="Als erledigt markieren"
+                  titel="Kaution als erledigt markieren"
+                  beschreibung={
+                    s.guthabenCent > 0
+                      ? `In der App steht noch ein Guthaben von ${euroText(s.guthabenCent)}; es bleibt sichtbar. Ist die Rückzahlung bekannt, erfassen Sie besser eine Bewegung – bei Guthaben 0 gilt die Kaution von selbst als zurückgezahlt.`
+                      : "Für Kautionen, die nie erfasst oder z. B. bar zurückgegeben wurden. Es entsteht kein Schreiben; der Hinweis auf die Abrechnung und die Erinnerung entfallen. Jederzeit zurücknehmbar."
+                  }
+                  aktion={markiereKautionErledigtAktion}
+                  felder={ERLEDIGT_FELDER}
+                  werte={{ datum: datumZuEingabe(k.ende) }}
+                  versteckt={{ mietverhaeltnisId: k.mietverhaeltnisId }}
+                  absenden="Markieren"
+                  rueckmeldung="Als erledigt markiert"
+                />
+              )}
+              {k.erledigung && (
+                <FormularDialog
+                  knopf="Markierung zurücknehmen"
+                  titel="Markierung „erledigt“ zurücknehmen?"
+                  beschreibung="Der Status wird wieder aus den Bewegungen gerechnet; Hinweis und Erinnerung kommen zurück, wenn die Kaution noch offen ist."
+                  aktion={nimmKautionErledigtZurueckAktion}
+                  felder={[]}
+                  versteckt={{ mietverhaeltnisId: k.mietverhaeltnisId }}
+                  absenden="Zurücknehmen"
+                  rueckmeldung="Markierung zurückgenommen"
+                />
+              )}
               {k.status === "abgerechnet" && s.guthabenCent > 0 && (
                 <FormularDialog
                   knopf="Rückzahlung erfassen"
@@ -211,8 +259,17 @@ export function KautionBereich({
         </Meldung>
       ))}
 
-      {k.bewegungen.length > 0 ? (
+      {k.bewegungen.length > 0 || k.erledigung ? (
         <ul className="mt-3 divide-y divide-rand rounded-xl border border-rand bg-flaeche text-sm" aria-label="Kautionsbewegungen">
+          {/* Paket „kaution2“: die Markierung steht als neuester Eintrag im Verlauf */}
+          {k.erledigung && (
+            <li className="px-4 py-2.5" data-bewegung="ERLEDIGT">
+              <p>
+                <span className="text-gedaempft tabular-nums">{formatiereDatum(k.erledigung.datum)}</span> · Als erledigt markiert
+              </p>
+              <Klapptext text={k.erledigung.grund} className="text-xs text-gedaempft" />
+            </li>
+          )}
           {[...k.bewegungen].reverse().map((b) => {
             const mindert = b.art === "EINBEHALT" || b.art === "RUECKZAHLUNG";
             return (

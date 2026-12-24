@@ -17,6 +17,12 @@ export const ANGABEN_FELDER: FeldDefinition[] = [
   { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
 ];
 
+/** Paket „kaution2“: als erledigt markieren (Datum und Begründung Pflicht). */
+export const ERLEDIGT_FELDER: FeldDefinition[] = [
+  { name: "datum", beschriftung: "Erledigt seit", typ: "datum", pflicht: true },
+  { name: "grund", beschriftung: "Begründung", pflicht: true, platzhalter: "z. B. bar zurückgegeben bei der Übergabe", breit: true },
+];
+
 /** Grund mit Buchung (Rückfrage über den Schalter „Buchung anlegen“). */
 const MIT_BUCHUNG = ["MIETE", "NEBENKOSTEN", "SCHADEN"];
 

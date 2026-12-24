@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as route from "@/app/api/mcp/route";
 import * as einzel from "@/app/api/v1/[art]/[id]/route";
+import * as unter from "@/app/api/v1/[art]/[id]/[unterpfad]/route";
 import * as liste from "@/app/api/v1/[art]/route";
 import { heute } from "@/lib/datum";
 import { db } from "@/server/db";
@@ -105,6 +106,35 @@ describe.skipIf(!hatTestDatenbank)("MCP und REST – Paket „kaution“ (Datenb
     const r = await einzel.GET(anfrage(`kautionen/${mv.id}`, leseKey), ctx({ art: "kautionen", id: mv.id }));
     expect(r.status).toBe(200);
     expect(((await r.json()) as { daten: Record<string, unknown> }).daten).toMatchObject({ guthabenCent: 50000 });
+  });
+
+  it("Paket „kaution2“: als erledigt markieren und zurücknehmen über MCP und REST; ohne Begründung 400, laufend 422, Lese-Key abgelehnt", async () => {
+    const ed = n.editor.sitzung;
+    const objekt = await legeWohnobjektAn(ed, { name: "Lindenhof", strasse: "Weg 1", plz: "12345", ort: "Berlin" });
+    const wohnung = await legeWohnungAn(ed, objekt.id, { bezeichnung: "WE 1" });
+    const anlegen = (beginn: string, ende: string) => legeMietverhaeltnisAn(ed, wohnung.id, { beginn, ende, kaltmiete: "600", kaution: "1800", mieter: [{ name: "Erika Muster" }] });
+    const alt = await anlegen("2020-01-01", "2023-12-31");
+    const laufend = await anlegen("2024-01-01", "");
+    const { key } = await neuerKey(n.editor, "WRITE");
+    const client = await verbinde(key);
+    const ruf = async (args: Record<string, unknown>) => (await client.callTool({ name: "markiere_kaution_erledigt", arguments: args })) as Inhalt;
+    expect((await ruf({ mietverhaeltnisId: alt.id, datum: "2024-01-05", grund: "bar zurückgegeben" })).structuredContent?.daten).toMatchObject({
+      status: "erledigt",
+      erledigt: { datum: "2024-01-05", grund: "bar zurückgegeben" },
+      hinweise: { nochAbzurechnen: false },
+    });
+    expect((await ruf({ mietverhaeltnisId: alt.id, zuruecknehmen: true })).structuredContent?.daten).toMatchObject({ status: "offen", erledigt: null, hinweise: { nochAbzurechnen: true } });
+    await client.close();
+
+    const post = (id: string, k: string, body: unknown) =>
+      unter.POST(anfrage(`kautionen/${id}/erledigt`, k, { method: "POST", body: JSON.stringify(body) }), ctx({ art: "kautionen", id, unterpfad: "erledigt" }));
+    expect((await post(alt.id, key, { datum: "2024-01-05" })).status).toBe(400);
+    expect((await post(laufend.id, key, { datum: "2024-01-05", grund: "x" })).status).toBe(422);
+    const { key: leseKey } = await neuerKey(n.editor, "READ");
+    expect((await post(alt.id, leseKey, { datum: "2024-01-05", grund: "x" })).status).toBe(403);
+    const r = await post(alt.id, key, { datum: "2024-01-05", grund: "bar" });
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as { daten: Record<string, unknown> }).daten).toMatchObject({ status: "erledigt" });
   });
 
   it("Zählerstand mit Foto über REST: dokumentId setzen, behalten, entfernen; fremdes Dokument abgelehnt", async () => {

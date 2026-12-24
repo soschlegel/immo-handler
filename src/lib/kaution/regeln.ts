@@ -31,8 +31,19 @@
 // 5. Schwelle § 569 Abs. 2a (nur Hinweis): rückständiger Teil nach Regel 3 ≥ 2 × Kaltmiete der ersten Mietstufe.
 //    Beispiel: Kaltmiete 600 €, Kaution 1.800 € in Raten, keine Einzahlung, Stichtag nach der zweiten Rate + Schonfrist
 //    → 1.200 € rückständig ≥ 1.200 € → Hinweis.
-// 6. Status: „offen“ ohne Abrechnung; „abgerechnet“ mit Abrechnung, solange ein Guthaben oder ein vorläufiger Einbehalt
-//    besteht; „zurückgezahlt“ mit Abrechnung, wenn beides null ist.
+// 6. Status (gerechnet, nie gespeichert; erweitert im Paket „kaution2“), der erste zutreffende gilt:
+//    a) „zurückgezahlt“: kein Guthaben und kein vorläufiger Einbehalt mehr, und entweder ist abgerechnet (Schreiben) oder
+//       das Mietverhältnis ist beendet (Ende ≤ Stichtag) und es gab mindestens eine Rückzahlung oder einen Einbehalt.
+//       Das Schreiben „Abrechnung der Mietkaution“ ist dafür nicht nötig.
+//    b) „als erledigt markiert“: ein Mensch oder Assistent hat die Kaution mit Datum und Begründung als erledigt markiert
+//       und das Mietverhältnis ist beendet. Ein Guthaben bleibt sichtbar. Läuft das Mietverhältnis wieder (Ende entfernt
+//       oder verschoben), gilt die Markierung nicht.
+//    c) „abgerechnet“: abgerechnet, aber noch ein Guthaben oder ein vorläufiger Einbehalt.
+//    d) sonst „offen“ – auch bei Guthaben 0 in einem laufenden Mietverhältnis.
+//    Beispiel: Ende 31.03.2026, eingezahlt 1.800 €, einbehalten 300 € (Schaden), zurückgezahlt 1.500 €, kein Schreiben →
+//    „zurückgezahlt“; mit 1.400 € zurückgezahlt bleibt sie offen (Guthaben 100 €), bis sie als erledigt markiert ist.
+// 7. „Noch abzurechnen“ (Hinweis mit § 548 BGB am Mietverhältnis und Erinnerung) gibt es nur beim Status „offen“ eines
+//    beendeten Mietverhältnisses (`nochAbzurechnen`).
 
 import { sortiereStufen } from "@/lib/mietkonto/stufen";
 import { istRueckstaendig } from "@/lib/mietkonto/verrechnung";
@@ -168,13 +179,43 @@ export function schwelleSicherheit(rueckstand: Rueckstand | null, ersteKaltmiete
   return !!rueckstand && ersteKaltmieteCent > 0 && rueckstand.offenCent >= 2 * ersteKaltmieteCent;
 }
 
-export type KautionStatus = "offen" | "abgerechnet" | "zurueckgezahlt";
-export const STATUS_TEXT: Record<KautionStatus, string> = { offen: "offen", abgerechnet: "abgerechnet", zurueckgezahlt: "zurückgezahlt" };
+export type KautionStatus = "offen" | "abgerechnet" | "zurueckgezahlt" | "erledigt";
+export const STATUS_TEXT: Record<KautionStatus, string> = { offen: "offen", abgerechnet: "abgerechnet", zurueckgezahlt: "zurückgezahlt", erledigt: "als erledigt markiert" };
+
+/** Mietverhältnis beendet? Der letzte Tag zählt schon dazu (wie bei der Erinnerung „Kaution abrechnen“). */
+export function istBeendet(ende: Date | null, stichtag: Date): boolean {
+  return ende !== null && ende.getTime() <= stichtag.getTime();
+}
+
+export interface KautionLage {
+  /** Tag des Schreibens „Abrechnung der Mietkaution“ */
+  abgerechnetAm: Date | null;
+  /** Tag der ausdrücklichen Markierung „erledigt“ */
+  erledigtAm: Date | null;
+  ende: Date | null;
+}
 
 /** Regel 6. */
-export function kautionStatus(abgerechnetAm: Date | null, stand: Pick<KautionsStand, "guthabenCent" | "vorlaeufigCent">): KautionStatus {
-  if (!abgerechnetAm) return "offen";
-  return stand.guthabenCent > 0 || stand.vorlaeufigCent > 0 ? "abgerechnet" : "zurueckgezahlt";
+export function kautionStatus(
+  lage: KautionLage,
+  stand: Pick<KautionsStand, "guthabenCent" | "vorlaeufigCent" | "zurueckgezahltCent" | "einbehaltenCent">,
+  stichtag: Date,
+): KautionStatus {
+  const beendet = istBeendet(lage.ende, stichtag);
+  const nichtsUebrig = stand.guthabenCent <= 0 && stand.vorlaeufigCent <= 0;
+  if (nichtsUebrig && (lage.abgerechnetAm || (beendet && (stand.zurueckgezahltCent > 0 || stand.einbehaltenCent > 0)))) return "zurueckgezahlt";
+  if (lage.erledigtAm && beendet) return "erledigt";
+  return lage.abgerechnetAm ? "abgerechnet" : "offen";
+}
+
+/** Regel 7. */
+export function nochAbzurechnen(
+  lage: KautionLage,
+  stand: KautionsStand,
+  stichtag: Date,
+): boolean {
+  if (!istBeendet(lage.ende, stichtag) || kautionStatus(lage, stand, stichtag) !== "offen") return false;
+  return stand.guthabenCent > 0 || stand.vorlaeufigCent > 0 || (stand.vereinbartCent ?? 0) > 0;
 }
 
 /** Ende der Frist des § 548 Abs. 1 BGB: sechs Monate nach der Rückgabe (gleicher Kalendertag, sonst Monatsletzter). */

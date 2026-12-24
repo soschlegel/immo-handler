@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hoechstbetrag, kautionRueckstand, kautionsStand, kautionStatus, ratenplan, schwelleSicherheit, verjaehrungNachRueckgabe, type Bewegung } from "./regeln";
+import { hoechstbetrag, kautionRueckstand, kautionsStand, kautionStatus, nochAbzurechnen, ratenplan, schwelleSicherheit, verjaehrungNachRueckgabe, type Bewegung } from "./regeln";
 
 const tag = (s: string) => new Date(`${s}T00:00:00Z`);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -28,9 +28,12 @@ describe("Kaution: Stand (Regel 1)", () => {
       { datum: tag("2027-01-15"), art: "RUECKZAHLUNG", betragCent: 90310 },
     ]);
     expect(s).toMatchObject({ einbehaltenCent: 30000, vorlaeufigCent: 10000, zurueckgezahltCent: 90310, guthabenCent: 0 });
-    expect(kautionStatus(null, s)).toBe("offen");
-    expect(kautionStatus(tag("2027-01-10"), s)).toBe("abgerechnet");
-    expect(kautionStatus(tag("2027-01-10"), { ...s, vorlaeufigCent: 0 })).toBe("zurueckgezahlt");
+    const lage = { abgerechnetAm: null, erledigtAm: null, ende: tag("2026-12-31") };
+    const am = tag("2027-02-01");
+    // vorläufiger Einbehalt 100 € ist noch nicht verrechnet → offen bzw. abgerechnet
+    expect(kautionStatus(lage, s, am)).toBe("offen");
+    expect(kautionStatus({ ...lage, abgerechnetAm: tag("2027-01-10") }, s, am)).toBe("abgerechnet");
+    expect(kautionStatus({ ...lage, abgerechnetAm: tag("2027-01-10") }, { ...s, vorlaeufigCent: 0 }, am)).toBe("zurueckgezahlt");
   });
 
   it("ohne vereinbarten Betrag ist nichts offen", () => {
@@ -79,5 +82,40 @@ describe("Kaution: Höchstbetrag und Frist (Regel 4, § 548)", () => {
   it("sechs Monate nach der Rückgabe, am Monatsende ohne gleichen Tag", () => {
     expect(iso(verjaehrungNachRueckgabe(tag("2026-06-30")))).toBe("2026-12-30");
     expect(iso(verjaehrungNachRueckgabe(tag("2026-08-31")))).toBe("2027-02-28");
+  });
+});
+
+describe("Kaution: Status ohne Schreiben (Regeln 6 und 7, Paket „kaution2“)", () => {
+  const ein = (betragCent: number): Bewegung => ({ datum: tag("2024-04-01"), art: "EINZAHLUNG", betragCent });
+  const rueck = (betragCent: number): Bewegung => ({ datum: tag("2026-04-20"), art: "RUECKZAHLUNG", betragCent });
+  const schaden = (betragCent: number): Bewegung => ({ datum: tag("2026-04-20"), art: "EINBEHALT", betragCent, grund: "SCHADEN" });
+  const heute = tag("2026-12-24");
+  const lage = (ende: string | null, erledigtAm: string | null = null) => ({ abgerechnetAm: null, erledigtAm: erledigtAm ? tag(erledigtAm) : null, ende: ende ? tag(ende) : null });
+  const pruefe = (l: ReturnType<typeof lage>, b: Bewegung[], vereinbart: number | null = 180000) => {
+    const s = kautionsStand(vereinbart, b);
+    return [kautionStatus(l, s, heute), nochAbzurechnen(l, s, heute)];
+  };
+
+  it("beendet und Guthaben 0 nach Rückzahlung bzw. verrechnetem Einbehalt → zurückgezahlt, kein Hinweis", () => {
+    expect(pruefe(lage("2026-03-31"), [ein(180000), rueck(180000)])).toEqual(["zurueckgezahlt", false]);
+    expect(pruefe(lage("2026-03-31"), [ein(180000), schaden(30000), rueck(150000)])).toEqual(["zurueckgezahlt", false]);
+    expect(pruefe(lage("2026-03-31"), [ein(180000), schaden(180000)])).toEqual(["zurueckgezahlt", false]);
+    // letzter Tag der Mietzeit zählt als beendet, der Tag davor nicht
+    expect(pruefe(lage("2026-12-24"), [ein(180000), rueck(180000)])).toEqual(["zurueckgezahlt", false]);
+    expect(pruefe(lage("2026-12-25"), [ein(180000), rueck(180000)])).toEqual(["offen", false]);
+  });
+
+  it("laufendes Mietverhältnis mit Guthaben 0, Rest 100 €, keine Bewegungen → offen", () => {
+    expect(pruefe(lage(null), [ein(180000), rueck(180000)])).toEqual(["offen", false]);
+    expect(pruefe(lage("2026-03-31"), [ein(180000), schaden(30000), rueck(140000)])).toEqual(["offen", true]);
+    expect(pruefe(lage("2026-03-31"), [])).toEqual(["offen", true]);
+    expect(pruefe(lage("2026-03-31"), [], null)).toEqual(["offen", false]);
+  });
+
+  it("als erledigt markiert: gilt nur nach dem Mietende, auch mit Restguthaben; zurückgezahlt geht vor", () => {
+    expect(pruefe(lage("2026-03-31", "2026-04-20"), [])).toEqual(["erledigt", false]);
+    expect(pruefe(lage("2026-03-31", "2026-04-20"), [ein(180000), rueck(170000)])).toEqual(["erledigt", false]);
+    expect(pruefe(lage(null, "2026-04-20"), [])).toEqual(["offen", false]);
+    expect(pruefe(lage("2026-03-31", "2026-04-20"), [ein(180000), rueck(180000)])).toEqual(["zurueckgezahlt", false]);
   });
 });

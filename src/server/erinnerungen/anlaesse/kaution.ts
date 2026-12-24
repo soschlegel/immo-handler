@@ -5,14 +5,15 @@
 //   „Kaution vereinbart, aber kein Eingang erfasst“. Nicht bei einer Bürgschaft, nicht nach der Abrechnung, nicht nach
 //   dem Ende. Kette je Mietverhältnis (eine Teilzahlung verschiebt „seit“, kein neuer Hinweis). Daten: offener Betrag,
 //   ob die Schwelle des § 569 Abs. 2a erreicht ist (1/0).
-// - „kaution-abrechnen“: Mietverhältnis beendet (Ende ≤ heute) und Kaution nicht abgerechnet, solange ein Guthaben
-//   besteht oder – ohne erfasste Bewegungen bei vereinbarter Kaution – bis sechs Monate nach der Rückgabe. Stichtag =
+// - „kaution-abrechnen“: Mietverhältnis beendet (Ende ≤ heute) und Kaution noch abzurechnen (`nochAbzurechnen`, Regel 7 in
+//   src/lib/kaution/regeln.ts; nicht, wenn sie zurückgezahlt oder als erledigt markiert ist), solange ein Guthaben oder ein
+//   vorläufiger Einbehalt besteht, sonst (nur vereinbart, nichts erfasst) bis sechs Monate nach der Rückgabe. Stichtag =
 //   Rückgabe laut abgeschlossenem Auszugsprotokoll, sonst Mietende; die Anzeige nennt die Frist des § 548 BGB.
 // - „mahnfrist“: Die Frist der neuesten Zahlungserinnerung bzw. Mahnung eines Mietverhältnisses ist abgelaufen und von
 //   ihren Forderungen ist laut Mietkonto noch etwas offen. Daten: offener Betrag, Mahnung (1) oder Erinnerung (0).
 
 import { datumZuEingabe } from "@/lib/datum";
-import { ersteKaltmiete, istGeldkaution, kautionRueckstand, kautionsStand, ratenplan, schwelleSicherheit, verjaehrungNachRueckgabe } from "@/lib/kaution/regeln";
+import { ersteKaltmiete, istBeendet, istGeldkaution, kautionRueckstand, kautionsStand, nochAbzurechnen, ratenplan, schwelleSicherheit, verjaehrungNachRueckgabe } from "@/lib/kaution/regeln";
 import { lesePosten, nochOffen } from "@/lib/mahnwesen/regeln";
 import { BESTAND_AN_MIETVERHAELTNIS, BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { anMietverhaeltnisBedingung, anWohnungBedingung, undBereich } from "@/server/access/sicht";
@@ -39,6 +40,7 @@ export const kautionAnlass: AnlassDefinition = {
           kaltmieteCent: true,
           mietstufen: { select: { gueltigAb: true, kaltmieteCent: true } },
           kaution: { select: { anlage: true, abgerechnetAm: true } },
+          kautionErledigung: { select: { datum: true } },
           kautionsbewegungen: { select: { art: true, betragCent: true, grund: true, datum: true } },
           uebergabeprotokolle: { where: { art: "AUSZUG", status: "ABGESCHLOSSEN" }, select: { datum: true } },
         },
@@ -48,8 +50,7 @@ export const kautionAnlass: AnlassDefinition = {
     for (const mv of mvs) {
       if (mv.kaution?.abgerechnetAm) continue;
       const stand = kautionsStand(mv.kautionCent, mv.kautionsbewegungen);
-      const beendet = mv.ende !== null && mv.ende.getTime() <= heute.getTime();
-      if (!beendet) {
+      if (!istBeendet(mv.ende, heute)) {
         const gefuehrt = mv.kaution !== null || stand.eingezahltCent > 0;
         if (!gefuehrt || !istGeldkaution(mv.kaution?.anlage)) continue;
         const r = kautionRueckstand(ratenplan(mv.kautionCent, mv.beginn), stand.eingezahltCent, { stichtag: heute, schonfristTage });
@@ -66,8 +67,9 @@ export const kautionAnlass: AnlassDefinition = {
       }
       const rueckgabe = mv.uebergabeprotokolle[0]?.datum ?? null;
       const stichtag = rueckgabe ?? mv.ende!;
-      const offen = stand.guthabenCent > 0 || (mv.kautionsbewegungen.length === 0 && (mv.kautionCent ?? 0) > 0 && verjaehrungNachRueckgabe(stichtag).getTime() >= heute.getTime());
-      if (!offen) continue;
+      if (!nochAbzurechnen({ abgerechnetAm: null, erledigtAm: mv.kautionErledigung?.datum ?? null, ende: mv.ende }, stand, heute)) continue;
+      const etwasDa = stand.guthabenCent > 0 || stand.vorlaeufigCent > 0;
+      if (!etwasDa && verjaehrungNachRueckgabe(stichtag).getTime() < heute.getTime()) continue;
       funde.push({ anlass: "kaution-abrechnen", schluessel: `kaution-abrechnen:${mv.id}`, bezugId: mv.id, datum: stichtag, daten: { abRueckgabe: rueckgabe ? 1 : 0 } });
     }
     return { funde };

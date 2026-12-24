@@ -259,7 +259,7 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
         }
         continue;
       }
-      if (t.name.startsWith("create_") || t.name === "upload_dokument" || t.name === "anfordern_dokument_upload" || t.name === "erfasse_mietzahlung" || t.name === "erfasse_anfahrt") {
+      if (t.name.startsWith("create_") || t.name === "upload_dokument" || t.name === "anfordern_dokument_upload" || t.name === "erfasse_mietzahlung" || t.name === "erfasse_anfahrt" || t.name === "markiere_kaution_erledigt") {
         if (t.name === "create_hausverwaltung" || t.name === "create_wohnobjekt") continue; // ohne Ort erlaubt
         const args: Record<string, unknown> = {};
         for (const p of props) if (p in ortArgumente) args[p] = ortArgumente[p as keyof typeof ortArgumente];
