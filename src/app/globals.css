@@ -306,6 +306,51 @@
   }
 
   /*
+   * Tabelle als Kartenliste (Paket „optik“, `Tabelle karten` in src/components/ui/tabelle.tsx): unter 32 rem Breite der
+   * Tabelle, nicht des Fensters. Kopfzeile: erste Zelle, Betrag, Aktionen; `karte-unten` in eigenen Zeilen darunter. Die
+   * Spaltenköpfe hören nur noch Vorleseprogramme.
+   */
+  @container (width < 32rem) {
+    .karten,
+    .karten > tbody,
+    .karten > tfoot {
+      display: block;
+    }
+    .karten > thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      a {
+        display: none;
+      }
+    }
+    .karten > tbody > tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      column-gap: 0.75rem;
+      row-gap: 0.25rem;
+      align-items: start;
+    }
+    .karten > tbody > tr > td {
+      display: block;
+      min-width: 0;
+    }
+    .karten > tbody > tr > .karte-unten {
+      grid-column: 1 / -1;
+    }
+    .karten > tbody > tr > .karte-aktionen {
+      grid-column: 3;
+      grid-row: 1;
+    }
+    .karten > tfoot > tr {
+      display: flex;
+      justify-content: space-between;
+    }
+  }
+
+  /*
    * Detailfeld (Paket „detailfeld“, src/components/formular/detailfeld.tsx): rechts neben dem Seiteninhalt („neben“) oder
    * über der ganzen Fläche („voll“). Die Seite scrollt wie immer; das Feld bleibt stehen und scrollt in sich.
    */
@@ -378,6 +423,25 @@
   }
 }
 
+/* Karten: Abstand der Karte statt der Zelle. Ohne Ebene, damit die Abstände der Zellen (`px-4 py-3`) nachgeben. */
+@container (width < 32rem) {
+  .karten > tbody > tr {
+    padding: 0.75rem 1rem;
+  }
+  .karten > tbody > tr > td {
+    padding: 0;
+    width: auto;
+    max-width: none;
+  }
+  .karten > tbody > tr > .karte-aktionen {
+    margin-right: -0.75rem;
+  }
+  /* Verweise im Text: Tippfläche mindestens 24 px hoch */
+  .karten > tbody > tr > td a:not([class*="after:inset-0"]) {
+    padding-block: 0.25rem;
+  }
+}
+
 /* Gewählter bzw. gerade gespeicherter Eintrag einer Liste. Ohne Ebene, damit die Hintergründe der Zeilen nachgeben. */
 [data-gewaehlt] {
   background-color: color-mix(in oklab, var(--akzent-weich) 55%, var(--flaeche));
@@ -385,6 +449,14 @@
 [data-gewaehlt]:not(tr),
 tr[data-gewaehlt] > :first-child {
   box-shadow: inset 3px 0 0 var(--akzent);
+}
+@container (width < 32rem) {
+  .karten > tbody > tr[data-gewaehlt] {
+    box-shadow: inset 3px 0 0 var(--akzent);
+    > :first-child {
+      box-shadow: none;
+    }
+  }
 }
 
 /*

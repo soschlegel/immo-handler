@@ -25,6 +25,7 @@ import { Auswahl } from "@/components/ui/auswahl";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
+import { Ortsauswahl } from "@/components/ui/ortsauswahl";
 import {
   ART_BEZEICHNUNG,
   BUCHUNGS_ARTEN,
@@ -119,8 +120,8 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
         <input type="hidden" name="ort" value={ortFest} />
       ) : (
         <Formularfeld {...feld("ort")} beschriftung="Ort" pflicht className="sm:col-span-2">
-          <Auswahl name="ort" optionen={optionen.orte} leer="Bitte wählen" value={ort} onChange={(e) => {
-            setOrt(e.target.value);
+          <Ortsauswahl name="ort" optionen={optionen.orte} leer="Bitte wählen" value={ort} onWahl={(neu) => {
+            setOrt(neu);
             setMvGewaehlt(null);
           }} />
         </Formularfeld>
@@ -313,11 +314,12 @@ export function BuchungDialog({
       feldzahl={12}
       {...props}
       felder={[]}
-      zusatz={(fehler) => (
+      werte={werte}
+      zusatz={(fehler, start) => (
         <BuchungFelder
           optionen={optionen}
           ortFest={ortFest}
-          start={werte}
+          start={start}
           fehler={fehler}
           neu={neu ?? !props.versteckt?.id}
           belegFokus={belegFokus}

@@ -1,3 +1,5 @@
+import { ortOptionen } from "@/components/finanzen/felder";
+import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AufteilenFormular } from "@/components/kontoabgleich/aufteilen-formular";
@@ -26,7 +28,12 @@ export default async function AufteilenSeite({ params, searchParams }: PageProps
   // Schon erledigt (auch gleich nach dem Buchen) oder keine Art zum Aufteilen: zurück zur Prüfliste.
   if (u.status !== "OFFEN" || !AUFTEILBAR.includes(vorschlag.art)) redirect(zurueck);
   // Orte mit Änderungsrecht samt Wohnfläche und Grundsteuer des Jahres
-  const orte = await ladeAufteilGrundlagen(akteur, [vorschlag.ziel.jahr ?? u.datum.getUTCFullYear()]);
+  const [grundlagen, auswahl] = await Promise.all([ladeAufteilGrundlagen(akteur, [vorschlag.ziel.jahr ?? u.datum.getUTCFullYear()]), finanzAuswahl(akteur)]);
+  // Gruppen und Kurznamen der Ortsauswahl, in ihrer Reihenfolge; was dort fehlt, steht mit vollem Namen am Ende.
+  const angaben = new Map(ortOptionen(auswahl).map((x, i) => [x.wert, { ort: x.ort, i }]));
+  const orte = grundlagen
+    .map((x) => ({ ...x, ort: angaben.get(x.wert)?.ort }))
+    .sort((a, b) => (angaben.get(a.wert)?.i ?? angaben.size) - (angaben.get(b.wert)?.i ?? angaben.size));
   return (
     <AufteilenFormular
       kopf={{ titel: "Auf mehrere Einheiten aufteilen", pfad: [{ text: "Kontoabgleich", href: zurueck }], zurueck }}

@@ -34,7 +34,7 @@ export function GesperrtKnopf({
   const [offen, setOffen] = useState(false);
   return (
     <>
-      <Button variante={variante} groesse={nurIcon ? "icon" : "klein"} aria-label={`${knopf} – gesperrt`} title={meldung} onClick={() => setOffen(true)} data-gesperrt>
+      <Button variante={variante} groesse={nurIcon ? "icon" : "klein"} aria-label={`${knopf} – gesperrt`} title={meldung} onClick={() => setOffen(true)} data-gesperrt data-menue={nurIcon ? "Löschen" : undefined}>
         <Lock aria-hidden />
         {!nurIcon && knopf}
       </Button>

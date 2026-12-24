@@ -9,6 +9,7 @@ import { FormularDialog, type FormularDialogProps } from "@/components/formular/
 import { Auswahl } from "@/components/ui/auswahl";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
+import { Ortsauswahl } from "@/components/ui/ortsauswahl";
 import { Textbereich } from "@/components/ui/textbereich";
 import { formularName } from "@/lib/formular/adresse";
 import { KATEGORIE_OPTIONEN } from "./felder";
@@ -34,7 +35,7 @@ function VertragFelder({ optionen, ortFest, start, fehler }: Props) {
         <input type="hidden" name="ort" value={ortFest} />
       ) : (
         <Formularfeld {...feld("ort")} beschriftung="Ort" hinweis="ohne Ort z. B. Rechtsschutz für den ganzen Bestand" className="sm:col-span-2">
-          <Auswahl name="ort" optionen={optionen.orte} leer="übergreifend (ohne Ort)" value={ort} onChange={(e) => setOrt(e.target.value)} />
+          <Ortsauswahl name="ort" optionen={optionen.orte} leer="übergreifend (ohne Ort)" value={ort} onWahl={setOrt} />
         </Formularfeld>
       )}
       <Formularfeld {...feld("kategorie")} beschriftung="Kategorie" pflicht>
@@ -107,7 +108,8 @@ export function VertragDialog({
       feldzahl={13}
       {...props}
       felder={[]}
-      zusatz={(fehler) => <VertragFelder optionen={optionen} ortFest={ortFest} start={werte} fehler={fehler} />}
+      werte={werte}
+      zusatz={(fehler, start) => <VertragFelder optionen={optionen} ortFest={ortFest} start={start} fehler={fehler} />}
     />
   );
 }

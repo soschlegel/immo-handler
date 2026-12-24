@@ -4,12 +4,16 @@ import { aendereDarlehenAktion, loescheDarlehenAktion } from "@/app/(app)/finanz
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { OrtName } from "@/components/ui/ort-name";
 import { Klapptext } from "@/components/ui/klapptext";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { formatiereDatum } from "@/lib/datum";
 import { zinsbindungAbgelaufen, zinsbindungEndetBald } from "@/lib/finanzen";
+import { cn } from "@/lib/cn";
 import { formatiereEuro } from "@/lib/geld";
-import { darlehenFelder, darlehenWerte, ortHref, ortText, zinssatzText } from "./felder";
+import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
+import { darlehenFelder, darlehenWerte, ortHref, ortTeile, ortText, zinssatzText } from "./felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 
 export interface DarlehenZeile {
@@ -58,22 +62,22 @@ export function DarlehenListe({
     );
   }
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           <KopfZelle>Darlehen</KopfZelle>
-          {mitOrt && <KopfZelle className="hidden @3xl:table-cell">Ort</KopfZelle>}
-          <KopfZelle rechts className="hidden @6xl:table-cell">
+          {mitOrt && <KopfZelle className={spalte("darlehen", "ort")}>Ort</KopfZelle>}
+          <KopfZelle rechts className={spalte("darlehen", "betrag")}>
             Betrag
           </KopfZelle>
-          <KopfZelle rechts className="hidden @6xl:table-cell">
+          <KopfZelle rechts className={spalte("darlehen", "betrag")}>
             Zinssatz
           </KopfZelle>
-          <KopfZelle rechts className="hidden @6xl:table-cell">
+          <KopfZelle rechts className={spalte("darlehen", "betrag")}>
             Rate im Monat
           </KopfZelle>
-          <KopfZelle className="hidden @6xl:table-cell">Laufzeit</KopfZelle>
-          <KopfZelle className="hidden @2xl:table-cell">Zinsbindung</KopfZelle>
+          <KopfZelle className={spalte("darlehen", "laufzeit")}>Laufzeit</KopfZelle>
+          <KopfZelle className={spalte("darlehen", "zinsbindung")}>Zinsbindung</KopfZelle>
           <KopfZelle rechts>Restschuld</KopfZelle>
           {(schreiben || loeschen) && (
             <KopfZelle className="w-0">
@@ -92,53 +96,53 @@ export function DarlehenListe({
           ].filter(Boolean);
           return (
             <Zeile key={d.id}>
-              <Zelle className="align-top">
+              <Zelle className="w-full max-w-0 align-top @4xl:w-auto @4xl:max-w-none">
                 <span className="block font-medium break-words">
                   {d.bank}
                   {d.darlehensnummer && <span className="font-normal text-gedaempft"> · {d.darlehensnummer}</span>}
                 </span>
                 <span className="block text-xs text-gedaempft @6xl:hidden">{details.join(" · ")}</span>
                 {mitOrt && (
-                  <Link href={ortHref(d)} className="block text-xs text-gedaempft underline-offset-4 hover:underline @3xl:hidden">
-                    {ortText(d)}
+                  <Link href={ortHref(d)} className={cn(stattSpalte("darlehen", "ort"), "block text-xs text-gedaempft underline-offset-4 hover:underline")}>
+                    <OrtName {...ortTeile(d)} />
                   </Link>
                 )}
-                <span className="mt-1 block @2xl:hidden">
+                <span className={cn(stattSpalte("darlehen", "zinsbindung"), "mt-1 block")}>
                   {d.zinsbindungBis && <span className="mr-2 text-xs text-gedaempft">Zinsbindung bis {formatiereDatum(d.zinsbindungBis)}</span>}
                   <ZinsbindungHinweis bis={d.zinsbindungBis} heute={heute} />
                 </span>
                 {d.notiz && <Klapptext text={d.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>
               {mitOrt && (
-                <Zelle className="hidden align-top text-gedaempft @3xl:table-cell">
+                <Zelle className={cn(spalte("darlehen", "ort"), "align-top text-gedaempft")}>
                   <Link href={ortHref(d)} className="underline-offset-4 hover:underline">
                     {ortText(d)}
                   </Link>
                 </Zelle>
               )}
-              <Zelle rechts className="hidden align-top @6xl:table-cell">
+              <Zelle rechts className={cn(spalte("darlehen", "betrag"), "align-top")}>
                 {formatiereEuro(d.betragCent)}
               </Zelle>
-              <Zelle rechts className="hidden align-top @6xl:table-cell">
+              <Zelle rechts className={cn(spalte("darlehen", "betrag"), "align-top")}>
                 {d.zinssatzProzent !== null ? `${zinssatzText(d.zinssatzProzent)} %` : "–"}
               </Zelle>
-              <Zelle rechts className="hidden align-top @6xl:table-cell">
+              <Zelle rechts className={cn(spalte("darlehen", "betrag"), "align-top")}>
                 {formatiereEuro(d.rateCent) || "–"}
               </Zelle>
-              <Zelle className="hidden align-top text-gedaempft tabular-nums @6xl:table-cell">
+              <Zelle className={cn(spalte("darlehen", "laufzeit"), "align-top text-gedaempft tabular-nums")}>
                 {d.beginn || d.ende ? `${formatiereDatum(d.beginn) || "…"} – ${formatiereDatum(d.ende) || "offen"}` : "–"}
               </Zelle>
-              <Zelle className="hidden align-top @2xl:table-cell">
+              <Zelle className={cn(spalte("darlehen", "zinsbindung"), "align-top")}>
                 <span className="block tabular-nums">{formatiereDatum(d.zinsbindungBis) || "–"}</span>
                 <ZinsbindungHinweis bis={d.zinsbindungBis} heute={heute} />
               </Zelle>
-              <Zelle rechts className="align-top">
+              <Zelle rechts className="align-top whitespace-nowrap">
                 <span className="block font-medium">{formatiereEuro(d.restschuldCent) || "–"}</span>
                 {d.restschuldStand && <span className="block text-xs text-gedaempft">zum {formatiereDatum(d.restschuldStand)}</span>}
               </Zelle>
               {(schreiben || loeschen) && (
-                <Zelle className="pr-1 pl-0 align-top sm:px-2">
-                  <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
+                <Zelle className={AKTIONS_ZELLE}>
+                  <ZeilenAktionen name={name}>
                     {schreiben && (
                       <FormularDialog
                         adresse={formularName("darlehen", d.id)}
@@ -164,7 +168,7 @@ export function DarlehenListe({
                         text={`${name} wird gelöscht. Das lässt sich nicht rückgängig machen.`}
                       />
                     )}
-                  </div>
+                  </ZeilenAktionen>
                 </Zelle>
               )}
             </Zeile>

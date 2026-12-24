@@ -49,7 +49,7 @@ export function MeineDokumente({ dokumente }: { dokumente: MeinDokument[] }) {
     return <p className="py-6 text-sm text-gedaempft">Es sind noch keine Dokumente für Sie freigegeben.</p>;
   }
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           <KopfZelle>Dokument</KopfZelle>
@@ -118,7 +118,7 @@ export function MeineAbrechnungen({
     return <p className="py-6 text-sm text-gedaempft">Es liegen noch keine Nebenkostenabrechnungen vor.</p>;
   }
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           <KopfZelle>Abrechnung</KopfZelle>

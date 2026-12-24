@@ -7,11 +7,13 @@ import { Button, type ButtonVariante } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
+import { Ortsauswahl } from "@/components/ui/ortsauswahl";
 import { Textbereich } from "@/components/ui/textbereich";
 import { FELD_KLASSEN } from "@/components/ui/felder";
 import { cn } from "@/lib/cn";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { abschnitteAus } from "@/lib/formular/abschnitte";
+import { weitererWerte } from "@/lib/formular/weiterer";
 import { FormularAbschnitt } from "./formular-abschnitt";
 import { START, type Aktion, type AktionsErgebnis, type FeldDefinition } from "./typen";
 
@@ -44,6 +46,8 @@ function EingabeElement({ def, wert, ...rest }: EingabeProps) {
       return <Textbereich rows={3} {...gemeinsam} />;
     case "auswahl":
       return <Auswahl optionen={def.optionen ?? []} leer={def.leer} {...verknuepfung} name={def.name} defaultValue={wert} />;
+    case "ort":
+      return <Ortsauswahl optionen={def.optionen ?? []} leer={def.leer} titel={`${def.beschriftung} wählen`} {...verknuepfung} name={def.name} defaultValue={wert} />;
     case "datum":
       return <Eingabefeld type="date" {...gemeinsam} />;
     case "euro":
@@ -114,9 +118,14 @@ export interface DatenFormularProps {
   /** Text über den Feldern, z. B. eine Rückfrage. */
   vorspann?: ReactNode;
   /** Weitere Felder unter den Feldern (nur aus Client-Komponenten), bekommt die Feldfehler. */
-  zusatz?: (feldFehler: Record<string, string>) => ReactNode;
-  /** Gespeichert: schon beim Eintreffen des Ergebnisses, bevor die Seite neu gezeichnet ist (vgl. `rueckmeldung`). */
-  onGespeichert?: () => void;
+  zusatz?: (feldFehler: Record<string, string>, werte: Record<string, string>) => ReactNode;
+  /**
+   * Gespeichert: schon beim Eintreffen des Ergebnisses, bevor die Seite neu gezeichnet ist (vgl. `rueckmeldung`). Mit
+   * `weiter`, wenn über „… und weiterer Eintrag“ gespeichert wurde: die Werte, die stehen bleiben.
+   */
+  onGespeichert?: (weiter?: Record<string, string>) => void;
+  /** Zweiter Knopf „… und weiterer Eintrag“ (Paket „optik“); die Felder, die dabei stehen bleiben */
+  weiterer?: readonly string[] | null;
   /** Formularseite: Felder mit `abschnitt` unter Überschriften in Karten zeigen */
   mitAbschnitten?: boolean;
   /** Name des Formulars für Vorleseprogramme (Formularseite) */
@@ -148,16 +157,19 @@ export function DatenFormular({
   onGespeichert,
   mitAbschnitten = false,
   bezeichnung,
+  weiterer,
   onErfolg,
   onAbbrechen,
   rueckmeldung,
 }: DatenFormularProps) {
+  const mitWeiterem = useRef(false);
   const [zustand, ausloesen, laeuft] = useActionState(async (vorher: AktionsErgebnis, daten: FormData) => {
     const ergebnis = await aktion(vorher, daten);
     if (ergebnis.status === "ok" && (ergebnis.hinweis || rueckmeldung)) zeigeRueckmeldung(ergebnis.hinweis ?? rueckmeldung ?? "");
-    if (ergebnis.status === "ok") onGespeichert?.();
+    if (ergebnis.status === "ok") onGespeichert?.(weiterer && mitWeiterem.current ? weitererWerte(weiterer, daten) : undefined);
     return ergebnis;
   }, START);
+  const weitererGedrueckt = useRef(false);
   const basis = useId();
   const formRef = useRef<HTMLFormElement>(null);
   // Felder, von denen andere abhängen (`nurWenn`), mit ihrem aktuellen Wert.
@@ -168,7 +180,7 @@ export function DatenFormular({
   const sichtbar = felder.filter((f) => !f.nurWenn || f.nurWenn.werte.includes(steuerWerte[f.nurWenn.feld] ?? ""));
 
   useEffect(() => {
-    if (zustand.status === "ok") onErfolg?.();
+    if (zustand.status === "ok" && !mitWeiterem.current) onErfolg?.();
     if (zustand.status === "fehler") {
       // Fehler sichtbar machen, auch wenn der Knopf am Ende eines langen Formulars lag:
       // erstes markiertes Feld fokussieren, sonst die Meldung oben zeigen.
@@ -210,6 +222,8 @@ export function DatenFormular({
       onSubmit={(e) => {
         e.preventDefault();
         const daten = new FormData(e.currentTarget);
+        mitWeiterem.current = weitererGedrueckt.current;
+        weitererGedrueckt.current = false;
         startTransition(() => ausloesen(daten));
       }}
       className={cn("flex flex-col", mitAbschnitten ? "gap-6" : "gap-4")}
@@ -226,11 +240,24 @@ export function DatenFormular({
             </FormularAbschnitt>
           ))
         : sichtbar.length > 0 && <div className="felder-raster">{sichtbar.map(eingabe)}</div>}
-      {zusatz?.(feldFehler)}
+      {zusatz?.(feldFehler, werte)}
       <div className="formular-knoepfe flex flex-wrap justify-end gap-2 pt-1">
         {onAbbrechen && (
           <Button variante="sekundaer" onClick={onAbbrechen} disabled={laeuft}>
             Abbrechen
+          </Button>
+        )}
+        {weiterer && (
+          // Kein zweiter Absende-Knopf: Die Eingabetaste in einem Feld soll „Anlegen“ auslösen.
+          <Button
+            variante="sekundaer"
+            disabled={laeuft}
+            onClick={() => {
+              weitererGedrueckt.current = true;
+              formRef.current?.requestSubmit();
+            }}
+          >
+            {absenden} und weiterer Eintrag
           </Button>
         )}
         <Button type="submit" variante={absendenVariante} disabled={laeuft}>

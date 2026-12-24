@@ -6,10 +6,21 @@ import { cn } from "@/lib/cn";
  * nach der Breite der Tabelle ein (`hidden @2xl:table-cell`), nicht nach der des Fensters – in einer schmalen Spalte
  * einer Detailseite zeigt sie weniger, über die ganze Breite mehr (Paket „breitbild“).
  */
-export function Tabelle({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
+export function Tabelle({
+  className,
+  karten = false,
+  ...rest
+}: HTMLAttributes<HTMLTableElement> & {
+  /**
+   * Unter 32 rem Breite (Handy) wird jede Zeile zur Karte (Paket „optik“, `.karten` in globals.css): die erste Zelle links,
+   * ein Betrag (`rechts`) rechts daneben, die letzte Zelle mit `AKTIONS_ZELLE` ganz rechts; Zellen mit `KARTE_UNTEN` stehen in
+   * einer eigenen Zeile darunter. Nichts scrollt dann waagerecht.
+   */
+  karten?: boolean;
+}) {
   return (
     <div className="@container relative overflow-x-auto rounded-xl border border-rand bg-flaeche shadow-karte">
-      <table className={cn("w-full border-collapse text-sm", className)} {...rest} />
+      <table className={cn("w-full border-collapse text-sm", karten && "karten", className)} {...rest} />
     </div>
   );
 }
@@ -21,6 +32,11 @@ export function TabellenKopf({ className, ...rest }: HTMLAttributes<HTMLTableSec
 export function TabellenRumpf({ className, ...rest }: HTMLAttributes<HTMLTableSectionElement>) {
   return <tbody className={cn("divide-y divide-rand", className)} {...rest} />;
 }
+
+/** Zelle einer Karte, die unter der Kopfzeile die ganze Breite nutzt (`Tabelle karten`). */
+export const KARTE_UNTEN = "karte-unten";
+/** Zelle mit `ZeilenAktionen`, in Karten oben rechts. */
+export const AKTIONS_ZELLE = "karte-aktionen align-top pr-2 pl-0";
 
 /** Klasse eines zweiten `TabellenRumpf` mit den eingeklappten Zeilen einer `KlappTabelle`. */
 export const WEITERE_ZEILEN = "border-t border-rand group-data-[offen=nein]/klapp:hidden print:table-row-group!";

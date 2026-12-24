@@ -156,7 +156,7 @@ export function KiEndpunktDialog({ endpunkt, primaer = false }: { endpunkt?: KiE
         beschreibung="Anthropic mit API-Key oder ein lokales bzw. anderes Modell über eine OpenAI-kompatible Adresse."
         className="max-w-2xl"
       >
-        {fenster.offen && <EndpunktFormular endpunkt={endpunkt} onFertig={fenster.fertig} onAbbrechen={fenster.schliessen} />}
+        {fenster.offen && <EndpunktFormular endpunkt={endpunkt} onFertig={fenster.fertig} onAbbrechen={fenster.abbrechen} />}
       </FormularFenster>
     </>
   );

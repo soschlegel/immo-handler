@@ -31,8 +31,16 @@ import { useWaechter } from "./ungespeichert";
 
 /** Ab dieser Breite des Inhaltsbereichs (px) steht das Feld neben der Liste: Liste etwa 36rem, Feld mindestens 24rem. */
 const NEBEN_AB_PX = 960;
-/** So lange wartet das Feld auf die Zeile zu einer geöffneten Adresse, bevor es den Parameter entfernt. */
+/** So lange wartet das Feld höchstens auf die Zeile zu einer geöffneten Adresse, bevor es den Parameter entfernt … */
 const SUCHE_MS = 4000;
+/** … und so lange, wenn die Seite fertig ist und der Eintrag nicht darin steht. */
+const NICHT_DA_MS = 300;
+
+/** Steht der Knopf zu diesem Formular schon im Dokument (nur noch nicht bereit), oder lädt die Seite noch? */
+const kommtNoch = (name: string) =>
+  document.readyState !== "complete" ||
+  document.querySelector("main [data-lade-skelett], main template[id^='B:']") !== null ||
+  [...document.querySelectorAll<HTMLElement>("main [data-formular]")].some((k) => k.dataset.formular === name);
 /** So lange bleibt ein gespeicherter Eintrag markiert. */
 const MARKE_MS = 6000;
 
@@ -48,7 +56,21 @@ interface DetailKontext {
   anmelden: (name: string, instanz: string, knopf: () => HTMLElement | null) => () => void;
   oeffnen: (name: string, instanz: string) => void;
   schliessen: () => void;
-  gespeichert: () => void;
+  /** „Abbrechen“: verwirft ohne Rückfrage */
+  abbrechen: () => void;
+  /** mit Werten: „… und weiterer Eintrag“, das Feld bleibt offen */
+  gespeichert: (weiter?: Record<string, string>) => void;
+  /** Vorgaben des nächsten Eintrags nach „… und weiterer Eintrag“ */
+  weiter: Weiterer | null;
+  /** Eintrag einer Liste ohne eigenes Detailfeld, damit er nach dem Anlegen markiert wird */
+  merken: (name: string, stelle: () => HTMLElement | null) => () => void;
+}
+
+/** `nr` zählt je gespeichertem Eintrag weiter, damit das Formular neu entsteht. */
+export interface Weiterer {
+  name: string;
+  nr: number;
+  werte: Record<string, string>;
 }
 
 const Kontext = createContext<DetailKontext | null>(null);
@@ -68,7 +90,9 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
   const [modus, setModus] = useState<DetailModus>("neben");
   const [besitzer, setBesitzer] = useState<{ name: string; instanz: string } | null>(null);
   const [stand, setStand] = useState(0);
+  const [weiter, setWeiter] = useState<Weiterer | null>(null);
   const anmeldungen = useRef(new Map<string, Anmeldung[]>());
+  const marken = useRef(new Set<string>());
   const offenRef = useRef(offen);
   /** Der offene Verlaufseintrag stammt von uns: Schließen geht einen Schritt zurück, sonst wird die Adresse ersetzt. */
   const eigenerEintrag = useRef(false);
@@ -98,22 +122,40 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
     uhr.current = window.setTimeout(() => zeile.removeAttribute("data-gewaehlt"), MARKE_MS);
   }, []);
 
+  /** Nach „Anlegen“: Der erste neue Eintrag der Liste wird markiert. */
+  const pruefeNeu = useCallback(
+    (name: string, stelle: () => HTMLElement | null) => {
+      const neu = neuErwartet.current;
+      if (!neu || Date.now() >= neu.bis || !name.includes(":") || neu.vorher.has(name)) return;
+      neuErwartet.current = null;
+      requestAnimationFrame(() => {
+        const zeile = zeileVon(stelle());
+        if (!zeile) return;
+        markiere(zeile);
+        zeile.scrollIntoView({ block: "nearest" });
+      });
+    },
+    [markiere],
+  );
+
+  const merken = useCallback(
+    (name: string, stelle: () => HTMLElement | null) => {
+      marken.current.add(name);
+      pruefeNeu(name, stelle);
+      return () => {
+        marken.current.delete(name);
+      };
+    },
+    [pruefeNeu],
+  );
+
   const anmelden = useCallback(
     (name: string, instanz: string, knopf: () => HTMLElement | null) => {
       const liste = anmeldungen.current.get(name) ?? [];
       const eintrag = { instanz, knopf };
       anmeldungen.current.set(name, [...liste, eintrag]);
       if (offenRef.current === name) setStand((n) => n + 1);
-      // Nach „Anlegen“: Der erste neue Eintrag der Liste wird markiert.
-      const neu = neuErwartet.current;
-      if (neu && Date.now() < neu.bis && name.includes(":") && !neu.vorher.has(name)) {
-        neuErwartet.current = null;
-        requestAnimationFrame(() => {
-          const zeile = zeileVon(knopf());
-          markiere(zeile);
-          zeile?.scrollIntoView({ block: "nearest" });
-        });
-      }
+      pruefeNeu(name, knopf);
       return () => {
         const rest = (anmeldungen.current.get(name) ?? []).filter((a) => a !== eintrag);
         if (rest.length) anmeldungen.current.set(name, rest);
@@ -121,7 +163,7 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
         if (offenRef.current === name) setStand((n) => n + 1);
       };
     },
-    [markiere],
+    [pruefeNeu],
   );
 
   const ersetzen = useCallback(() => {
@@ -138,11 +180,29 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
 
   const schliessen = useCallback(() => waechter.frage(schliesseJetzt), [waechter, schliesseJetzt]);
 
-  const gespeichert = useCallback(() => {
-    gesichert.current = true;
+  const abbrechen = useCallback(() => {
     waechter.melde(false);
-    if (offenRef.current && !offenRef.current.includes(":")) neuErwartet.current = { vorher: new Set(anmeldungen.current.keys()), bis: Date.now() + 10_000 };
-  }, [waechter]);
+    schliesseJetzt();
+  }, [waechter, schliesseJetzt]);
+
+  const gespeichert = useCallback(
+    (werte?: Record<string, string>) => {
+      const name = offenRef.current;
+      waechter.melde(false);
+      // Nur beim ersten Mal: Beim Schließen danach steht der neue Eintrag womöglich schon in der Liste.
+      if (name && !name.includes(":") && !gesichert.current) {
+        neuErwartet.current = { vorher: new Set([...anmeldungen.current.keys(), ...marken.current]), bis: Date.now() + 10_000 };
+      }
+      if (werte && name) {
+        setWeiter((alt) => ({ name, werte, nr: (alt?.nr ?? 0) + 1 }));
+        requestAnimationFrame(() => {
+          platz?.querySelector("[data-detail-inhalt]")?.scrollTo({ top: 0 });
+          platz?.querySelector<HTMLElement>("[data-detail-titel]")?.focus({ preventScroll: true });
+        });
+      } else gesichert.current = true;
+    },
+    [waechter, platz],
+  );
 
   const oeffnen = useCallback(
     (name: string, instanz: string) => {
@@ -153,6 +213,7 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
       waechter.frage(() => {
         gesichert.current = false;
         neuErwartet.current = null;
+        setWeiter(null);
         setBesitzer({ name, instanz });
         const url = `${window.location.pathname}${mitFormular(window.location.search, name)}${window.location.hash}`;
         // Wechsel auf einen anderen Eintrag ersetzt den Verlaufseintrag: „Zurück“ schließt immer das Feld.
@@ -187,14 +248,18 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
     }
     // Zeile nach dem Speichern verschwunden (z. B. Filter „offen“): einfach schließen. Sonst erklären, warum nichts aufgeht.
     const still = gesichert.current;
-    const t = window.setTimeout(
-      () => {
-        if (offenRef.current !== offen || anmeldungen.current.has(offen)) return;
-        ersetzen();
-        if (!still) zeigeRueckmeldung("Der Eintrag steht nicht (mehr) in dieser Ansicht.");
-      },
-      still ? 0 : SUCHE_MS,
-    );
+    const seit = performance.now();
+    let t: number;
+    const pruefe = () => {
+      if (offenRef.current !== offen || anmeldungen.current.has(offen)) return;
+      if (!still && performance.now() - seit < SUCHE_MS && kommtNoch(offen)) {
+        t = window.setTimeout(pruefe, NICHT_DA_MS);
+        return;
+      }
+      ersetzen();
+      if (!still) zeigeRueckmeldung("Der Eintrag steht nicht in dieser Ansicht. Vielleicht blendet ihn ein Filter aus, oder er ist gelöscht.");
+    };
+    t = window.setTimeout(pruefe, still ? 0 : NICHT_DA_MS);
     return () => window.clearTimeout(t);
   }, [offen, passt, besitzer, stand, ersetzen, schliesseJetzt]);
 
@@ -207,22 +272,24 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
     const knopf = () => anmeldungen.current.get(name)?.find((a) => a.instanz === instanz)?.knopf() ?? null;
     const zuerst = knopf();
     const zeile = zeileVon(zuerst);
-    markiere(null);
+    if (zeile) markiere(null);
     zeile?.setAttribute("data-gewaehlt", "offen");
     // Die Liste ist schmaler geworden: Die Zeile soll sichtbar bleiben.
     const bild = requestAnimationFrame(() => (zeile ?? zuerst)?.scrollIntoView({ block: "nearest" }));
     return () => {
       cancelAnimationFrame(bild);
       zeile?.removeAttribute("data-gewaehlt");
-      if (gesichert.current) markiere(zeile);
+      if (gesichert.current && zeile) markiere(zeile);
       gesichert.current = false;
       requestAnimationFrame(() => {
         if (offenRef.current) return;
         window.history.scrollRestoration = "auto";
         const ziel = knopf() ?? zuerst;
         if (!ziel?.isConnected) return;
-        ziel.focus({ preventScroll: true });
-        ziel.scrollIntoView({ block: "nearest" });
+        // In Karten (Handy) stecken die Knöpfe im Drei-Punkte-Menü: Dann bekommt dieses den Fokus.
+        const sichtbar = ziel.checkVisibility() ? ziel : (ziel.closest("[data-zeilenaktionen]")?.parentElement?.querySelector<HTMLElement>("[data-aktionsmenue]") ?? ziel);
+        sichtbar.focus({ preventScroll: true });
+        sichtbar.scrollIntoView({ block: "nearest" });
       });
     };
   }, [name, instanz, markiere]);
@@ -236,8 +303,8 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
   }, [pfad]);
 
   const kontext = useMemo<DetailKontext>(
-    () => ({ platz, modus, offen, besitzer: instanz, anmelden, oeffnen, schliessen, gespeichert }),
-    [platz, modus, offen, instanz, anmelden, oeffnen, schliessen, gespeichert],
+    () => ({ platz, modus, offen, besitzer: instanz, anmelden, oeffnen, schliessen, abbrechen, gespeichert, weiter: weiter?.name === offen ? weiter : null, merken }),
+    [platz, modus, offen, instanz, anmelden, oeffnen, schliessen, abbrechen, gespeichert, weiter, merken],
   );
   return { kontext, setPlatz, sichtbar: name === null ? null : modus };
 }
@@ -249,14 +316,18 @@ export function DetailfeldProvider({ kontext, children }: { kontext: DetailKonte
 export interface Fenster {
   offen: boolean;
   /** Knopf, der das Formular öffnet: bekommt den Fokus zurück und zeigt den Zustand an */
-  knopf: { ref: RefObject<HTMLButtonElement | null>; onClick: () => void; "aria-expanded"?: boolean };
+  knopf: { ref: RefObject<HTMLButtonElement | null>; onClick: () => void; "aria-expanded"?: boolean; "data-formular"?: string };
   oeffnen: () => void;
-  /** Schließen durch die Person („Abbrechen“, Kreuz): im Detailfeld bei geänderten Feldern mit Rückfrage */
+  /** Schließen über Kreuz, „Zurück“ oder Esc: im Detailfeld bei geänderten Feldern mit Rückfrage */
   schliessen: () => void;
+  /** Knopf „Abbrechen“: verwirft sofort, ohne Rückfrage (Paket „optik“) */
+  abbrechen: () => void;
   /** Schließen nach dem Speichern */
   fertig: () => void;
   /** Gespeichert, bevor die Seite neu gezeichnet ist (die Zeile kann dabei verschwinden) */
-  gespeichert: () => void;
+  gespeichert: (weiter?: Record<string, string>) => void;
+  /** Vorgaben nach „… und weiterer Eintrag“ */
+  weiter: Weiterer | null;
   detail: DetailKontext | null;
 }
 
@@ -287,12 +358,14 @@ export function useFormularFenster(name: string | null, beimOeffnen?: () => void
     if (!offen) beimOeffnen?.();
     detail.oeffnen(name, instanz);
   };
-  const gespeichert = () => detail?.gespeichert();
+  const gespeichert = (weiter?: Record<string, string>) => detail?.gespeichert(weiter);
   return {
     offen,
-    knopf: { ref, onClick: oeffnen, ...(detail ? { "aria-expanded": offen } : {}) },
+    knopf: { ref, onClick: oeffnen, ...(detail ? { "aria-expanded": offen, "data-formular": name ?? undefined } : {}) },
     oeffnen,
     schliessen: () => (detail ? detail.schliessen() : setPopup(false)),
+    abbrechen: () => (detail ? detail.abbrechen() : setPopup(false)),
+    weiter: offen ? (detail?.weiter ?? null) : null,
     gespeichert,
     fertig: () => {
       if (!detail) return setPopup(false);
@@ -301,6 +374,17 @@ export function useFormularFenster(name: string | null, beimOeffnen?: () => void
     },
     detail,
   };
+}
+
+/**
+ * Unsichtbare Marke in der Zeile eines Eintrags, der kein eigenes Detailfeld hat (Dokumente, Kautionsbewegungen): Nach dem
+ * Anlegen wird die neue Zeile markiert. `name` mit Id, z. B. „dokument-zeile:<id>“.
+ */
+export function EintragMarke({ name }: { name: string }) {
+  const merken = useContext(Kontext)?.merken;
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => merken?.(name, () => ref.current), [merken, name]);
+  return <span ref={ref} hidden />;
 }
 
 interface FensterInhalt {

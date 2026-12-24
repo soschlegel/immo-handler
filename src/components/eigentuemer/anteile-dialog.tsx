@@ -86,7 +86,7 @@ export function AnteileDialog({ ort, stand, start, eigentuemer, zuruecksetzen, k
         beschreibung="Alle Anteile dieses Ortes zusammen; sie müssen genau 100 % ergeben (z. B. 33,33 + 33,33 + 33,34)."
         aktionen={
           <>
-            <Button variante="geist" onClick={fenster.schliessen} disabled={laeuft}>
+            <Button variante="geist" onClick={fenster.abbrechen} disabled={laeuft}>
               Abbrechen
             </Button>
             <Button onClick={() => speichere(zeilen)} disabled={laeuft || !ok}>

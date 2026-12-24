@@ -8,11 +8,13 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { MappenAnsicht } from "@/components/belege/mappen-ansicht";
 import { SichtUmschalter } from "@/components/belege/sicht-umschalter";
-import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
+import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
+import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { ortsOptionen, type OrtsOption } from "@/lib/orts-optionen";
 import { BELEG_ART_TITEL, BELEG_ARTEN, STEUER_FILTER, STEUER_FILTER_TITEL, type MappenBereich } from "@/lib/belege/typen";
 import { leseMappenWahl, mappenParameter } from "@/lib/belege/wahl";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -54,12 +56,12 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
   const eigentuemerWahl = eigentuemer.some((e) => e.id === wahl.eigentuemer) ? wahl.eigentuemer : null;
   const mappe = jahr !== null ? await ladeJahresmappe(akteur, { ...wahl, jahr, eigentuemer: eigentuemerWahl }) : null;
 
-  const bereichOptionen: AuswahlOption[] = [
+  const bereichOptionen: OrtsOption[] = [
     { wert: "gesamt", text: "Alle Objekte" },
-    ...bereiche.flatMap((o) => [
-      { wert: `wohnobjekt:${o.id}`, text: `${o.name} (Objekt mit Einheiten)` },
-      ...o.wohnungen.map((w) => ({ wert: `wohnung:${w.id}`, text: `${o.name} · ${w.bezeichnung}` })),
-    ]),
+    ...ortsOptionen(
+      { objekte: bereiche, wohnungen: bereiche.flatMap((o) => o.wohnungen.map((w) => ({ ...w, wohnobjekt: { id: o.id, name: o.name } }))) },
+      { objektWert: (id) => `wohnobjekt:${id}`, zusatz: "Objekt mit allen Einheiten" },
+    ),
   ];
   const parameter = mappenParameter({ ...wahl, jahr, eigentuemer: eigentuemerWahl });
   const exportLink = (format: "zip" | "pdf") => `/api/belege/export?format=${format}&${parameter.toString()}`;
@@ -79,11 +81,7 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
         <Feld titel="Jahr">
           <Auswahl name="jahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} defaultValue={jahr !== null ? String(jahr) : undefined} />
         </Feld>
-        <div className="col-span-2 sm:col-span-1 sm:order-none -order-1">
-          <Feld titel="Bereich">
-            <Auswahl name="bereich" optionen={bereichOptionen} defaultValue={bereichWert(wahl.bereich)} />
-          </Feld>
-        </div>
+        <OrtsFeld beschriftung="Bereich" name="bereich" optionen={bereichOptionen} defaultValue={bereichWert(wahl.bereich)} sofort className="-order-1 col-span-2 sm:order-none sm:col-span-1" />
         <Feld titel="Steuer">
           <Auswahl name="steuer" optionen={STEUER_FILTER.map((f) => ({ wert: f, text: STEUER_FILTER_TITEL[f] }))} defaultValue={wahl.steuer} />
         </Feld>

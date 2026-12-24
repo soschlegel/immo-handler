@@ -4,6 +4,7 @@
 // Paket „aufteilen“: „Auf mehrere Einheiten aufteilen“ (nicht bei Miete, Darlehen und Kaution) und die Zeilen einer
 // gemerkten Aufteilung.
 
+import type { OrtsOption } from "@/lib/orts-optionen";
 import { ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { FormularDialog } from "@/components/formular/formular-dialog";
@@ -309,7 +310,7 @@ function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; ausw
 export interface Auswahl {
   mvs: AuswahlOption[];
   darlehen: AuswahlOption[];
-  orte: AuswahlOption[];
+  orte: OrtsOption[];
 }
 
 export function Pruefliste({ umsaetze, auswahl, schreiben, herkunft }: { umsaetze: PruefUmsatz[]; auswahl: Auswahl; schreiben: boolean; /** Adresse der Liste (z. B. nur ein Import) für den Weg zurück */ herkunft?: string }) {

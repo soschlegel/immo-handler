@@ -57,7 +57,7 @@ export function MieterTabelle({
     <SortierKopf titel={titel} spalte={spalte} sortierung={sortierung} href={sortHref(spalte)} className={className} />
   );
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           {kopf("Mieter", "mieter")}

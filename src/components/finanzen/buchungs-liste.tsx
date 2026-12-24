@@ -4,17 +4,21 @@ import { aendereBuchungAktion, loescheBuchungAktion } from "@/app/(app)/finanzen
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { OrtName } from "@/components/ui/ort-name";
 import { Klapptext } from "@/components/ui/klapptext";
 import { KlappTabelle } from "@/components/ui/klapp-tabelle";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, WEITERE_ZEILEN, Zeile, Zelle } from "@/components/ui/tabelle";
+import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, WEITERE_ZEILEN, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG, type BuchungsArt, type BuchungsKategorie } from "@/lib/finanzen";
 import { formatiereEuro } from "@/lib/geld";
 import { kuerze } from "@/lib/kurzliste";
+import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { STEUERERMAESSIGUNG_TEXT, type Steuerermaessigung } from "@/lib/steuer-report";
 import { BuchungDialog } from "./buchung-dialog";
-import { buchungWerte, ortHref, ortText, type BuchungsOptionen } from "./felder";
+import { SteuerrelevantAbzeichen } from "./steuerrelevant-abzeichen";
+import { buchungWerte, ortHref, ortTeile, ortText, type BuchungsOptionen } from "./felder";
 import { istOhneBeleg } from "@/lib/belege/ohne-beleg";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 
@@ -86,20 +90,13 @@ export function SummenLeiste({ summen, className }: { summen: Summen; className?
 const NUR_BREIT = "hidden align-top @7xl:table-cell";
 const NUR_SCHMAL = "@7xl:hidden";
 
-function SteuerAbzeichen({ b, breit = false }: { b: BuchungsZeile; breit?: boolean }) {
-  const klasse = breit ? undefined : "ml-2 align-middle";
+function SteuerAbzeichen({ b }: { b: BuchungsZeile }) {
   return (
     <>
-      {!b.steuerrelevant && (
-        <Abzeichen className={klasse} title="Zählt nicht im Steuer-Report">
-          nicht steuerrelevant
-        </Abzeichen>
-      )}
-      {breit && b.steuerrelevant && <span className="text-gedaempft">steuerrelevant</span>}
+      <SteuerrelevantAbzeichen relevant={b.steuerrelevant} />
       {b.steuerermaessigung && (
         <Abzeichen
           ton="akzent"
-          className={klasse}
           title={`§ 35a EStG: ${STEUERERMAESSIGUNG_TEXT[b.steuerermaessigung]}${b.lohnanteilCent != null ? `, Lohnanteil ${formatiereEuro(b.lohnanteilCent)}` : ""}`}
         >
           § 35a
@@ -107,7 +104,6 @@ function SteuerAbzeichen({ b, breit = false }: { b: BuchungsZeile; breit?: boole
       )}
       {b.verteilungJahre && (
         <Abzeichen
-          className={klasse}
           title={`Steuerlich verteilt auf ${b.verteilungJahre} Jahre (§ 82b EStDV)${b.restAnsetzenJahr ? `, Rest angesetzt in ${b.restAnsetzenJahr}` : ""}`}
         >
           verteilt auf {b.verteilungJahre} Jahre
@@ -187,30 +183,30 @@ export function BuchungsListe({
     );
     return (
       <Zeile key={b.id}>
-        <Zelle className="hidden align-top text-gedaempft tabular-nums sm:table-cell">{formatiereDatum(b.datum)}</Zelle>
-        <Zelle className="w-full max-w-0 align-top sm:max-w-none @7xl:w-auto">
+        <Zelle className={cn(spalte("buchungen", "datum"), "align-top text-gedaempft tabular-nums")}>{formatiereDatum(b.datum)}</Zelle>
+        <Zelle className="w-full max-w-0 align-top @4xl:w-auto @4xl:max-w-none">
           <span className="block font-medium @7xl:whitespace-nowrap">
             {KATEGORIE_BEZEICHNUNG[b.kategorie]}
-            <span className={NUR_SCHMAL}>
-              <SteuerAbzeichen b={b} />
-            </span>
           </span>
           <div className={NUR_SCHMAL}>
             {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
-            <span className="block text-xs text-gedaempft sm:hidden">{formatiereDatum(b.datum)}</span>
+            <span className={cn(stattSpalte("buchungen", "datum"), "block text-xs text-gedaempft")}>{formatiereDatum(b.datum)}</span>
             {mitOrt && (
-              <Link href={ortHref(b)} className="block text-xs text-gedaempft underline-offset-4 hover:underline @2xl:hidden">
-                {ortText(b)}
+              <Link href={ortHref(b)} className={cn(stattSpalte("buchungen", "ort"), "block text-xs text-gedaempft underline-offset-4 hover:underline")}>
+                <OrtName {...ortTeile(b)} />
               </Link>
             )}
             {mieter && <span className="block text-xs text-gedaempft">Mieter: {mieter}</span>}
-            {belegKnopf && <div className="mt-1">{belegKnopf}</div>}
+            <span className="mt-1 flex flex-wrap gap-1">
+              <SteuerAbzeichen b={b} />
+            </span>
+            {belegKnopf && <div className="mt-1 -ml-3 whitespace-nowrap">{belegKnopf}</div>}
             {belegLink}
           </div>
         </Zelle>
         <Zelle className={NUR_BREIT}>{b.beschreibung && <Klapptext text={b.beschreibung} className="max-w-[60ch] text-gedaempft" />}</Zelle>
         {mitOrt && (
-          <Zelle className="hidden align-top text-gedaempft @2xl:table-cell @5xl:whitespace-nowrap">
+          <Zelle className={cn(spalte("buchungen", "ort"), "align-top text-gedaempft")}>
             <Link href={ortHref(b)} className="underline-offset-4 hover:underline">
               {ortText(b)}
             </Link>
@@ -223,7 +219,7 @@ export function BuchungsListe({
         </Zelle>
         <Zelle className={NUR_BREIT}>
           <span className="flex flex-wrap gap-1">
-            <SteuerAbzeichen b={b} breit />
+            <SteuerAbzeichen b={b} />
           </span>
         </Zelle>
         <Zelle rechts className={cn("align-top font-medium whitespace-nowrap", b.art === "EINNAHME" ? "text-erfolg" : "text-text")}>
@@ -232,8 +228,8 @@ export function BuchungsListe({
           {formatiereEuro(b.betragCent)}
         </Zelle>
         {(schreiben || loeschen) && (
-          <Zelle className="pr-1 pl-0 align-top sm:px-2">
-            <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
+          <Zelle className={AKTIONS_ZELLE}>
+            <ZeilenAktionen name={titel}>
               {eigene && (
                 <BuchungDialog
                   knopf={`${titel} bearbeiten`}
@@ -271,20 +267,20 @@ export function BuchungsListe({
                   text={`${titel} über ${formatiereEuro(b.betragCent)} wird gelöscht.${hinweise[b.id] ? ` ${hinweise[b.id]}` : ""} Das lässt sich nicht rückgängig machen.`}
                 />
               )}
-            </div>
+            </ZeilenAktionen>
           </Zelle>
         )}
       </Zeile>
     );
   });
   const tabelle = (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
-          <KopfZelle className="hidden w-28 sm:table-cell">Datum</KopfZelle>
+          <KopfZelle className={cn(spalte("buchungen", "datum"), "w-28")}>Datum</KopfZelle>
           <KopfZelle>Buchung</KopfZelle>
           <KopfZelle className={NUR_BREIT}>Beschreibung</KopfZelle>
-          {mitOrt && <KopfZelle className="hidden @2xl:table-cell">Ort</KopfZelle>}
+          {mitOrt && <KopfZelle className={spalte("buchungen", "ort")}>Ort</KopfZelle>}
           {mitMieter && <KopfZelle className={NUR_BREIT}>Mieter</KopfZelle>}
           <KopfZelle className={NUR_BREIT}>Beleg</KopfZelle>
           <KopfZelle className={NUR_BREIT}>Steuer</KopfZelle>

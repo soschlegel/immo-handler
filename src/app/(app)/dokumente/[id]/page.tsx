@@ -1,8 +1,10 @@
+import { ortOptionen } from "@/components/emails/optionen";
+import type { OrtsOption } from "@/lib/orts-optionen";
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
+import { abrechnungTitel } from "@/components/abrechnungen/felder";
 import { KiSendenKnopf } from "@/components/dokumente/ki-senden-knopf";
 import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
 import { starteExposeAuslesenAktion, starteVergleichsmieteAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
@@ -71,15 +73,9 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
   // Anhang einer E-Mail ohne Ort: Weg über das Postfach.
   if (d.email && pfad.length === 0) pfad = [{ text: "Postfach", href: "/postfach" }, { text: "E-Mail", href: `/postfach/${d.email.id}` }];
 
-  let ortOptionen: { wert: string; text: string }[] = [];
+  let orte: OrtsOption[] = [];
   if (schreiben) {
-    const o = await listeOrte(akteur, { auchKandidaten: auchKandidaten(suche) });
-    ortOptionen = [
-      ...o.objekte.map((x) => ({ wert: `wohnobjekt:${x.id}`, text: `Wohnobjekt · ${x.name}` })),
-      ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Einheit · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
-      ...o.mvs.map((x) => ({ wert: `mietverhaeltnis:${x.id}`, text: `Mietverhältnis · ${x.wohnung.bezeichnung} – ${mvText(x)}` })),
-      ...o.abrechnungen.map((x) => ({ wert: `abrechnung:${x.id}`, text: `Abrechnung · ${abrechnungTitel(x)} – ${x.wohnung.bezeichnung}` })),
-    ];
+    orte = ortOptionen(await listeOrte(akteur, { auchKandidaten: auchKandidaten(suche) }));
   }
 
   const ki = KI_STATUS[d.kiStatus];
@@ -118,7 +114,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                 titel="Dokument bearbeiten"
                 beschreibung="Über „Gehört zu“ lässt sich das Dokument umhängen."
                 aktion={aendereDokumentAktion}
-                felder={dokumentBearbeitenFelder(ortOptionen, ort?.art === "abrechnung")}
+                felder={dokumentBearbeitenFelder(orte, ort?.art === "abrechnung")}
                 werte={dokumentWerte(d, ort ? ortSchluessel(ort) : "")}
                 versteckt={{ id: d.id, baseVersion: String(d.version) }}
               />

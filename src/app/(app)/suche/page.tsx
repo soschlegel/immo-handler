@@ -19,6 +19,7 @@ import Link from "next/link";
 import { ortOptionen } from "@/components/emails/optionen";
 import { Auszug } from "@/components/suche/auszug";
 import { Auswahl } from "@/components/ui/auswahl";
+import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Karte, KarteKopf } from "@/components/ui/karte";
@@ -107,10 +108,7 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
             Quelle
             <Auswahl name="quelle" optionen={QUELLEN_INFO.map((x) => ({ wert: x.name, text: x.bezeichnung }))} leer="alle" defaultValue={quelle} />
           </label>
-          <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium lg:col-span-2">
-            Ort
-            <Auswahl name="ort" optionen={optionen} leer="überall" defaultValue={ort ? ortWert : ""} />
-          </label>
+          <OrtsFeld beschriftung="Ort" name="ort" optionen={optionen} leer="überall" defaultValue={ort ? ortWert : ""} className="lg:col-span-2" />
           <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2 lg:col-span-6">
             {(q || quelle || ort) && (
               <Link href="/suche" className={buttonKlassen("geist", "klein")}>

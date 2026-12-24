@@ -151,7 +151,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
           <h2 id="report-zusammenfassung" className="mb-3 text-base font-semibold tracking-tight">
             Zusammenfassung {report.jahr}
           </h2>
-          <Tabelle>
+          <Tabelle karten>
             <TabellenKopf>
               <tr>
                 <KopfZelle>Bereich</KopfZelle>
@@ -247,7 +247,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
             className="py-10"
           />
         ) : (
-          <Tabelle>
+          <Tabelle karten>
             <TabellenKopf>
               <tr>
                 <KopfZelle className="hidden w-28 @lg:table-cell">Datum</KopfZelle>

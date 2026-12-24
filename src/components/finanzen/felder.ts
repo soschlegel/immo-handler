@@ -2,6 +2,7 @@
 
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
+import { ortsOptionen, type OrtsOption } from "@/lib/orts-optionen";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
 
@@ -10,7 +11,7 @@ type Datum = Date | null;
 
 /** Belege und Mietverhältnisse für den Buchungsdialog (serialisierbar). */
 export interface BuchungsOptionen {
-  orte: AuswahlOption[];
+  orte: OrtsOption[];
   /** Laufzeit als „JJJJ-MM-TT“ (bis leer = offen), Beträge in Cent (Paket „schnell“: Vorbelegung, Warmmiete-Hinweis) */
   mvs: { id: string; wohnungId: string; text: string; von?: string; bis?: string; kaltmieteCent?: number; vorauszahlungCent?: number | null }[];
   belege: { id: string; text: string; orte: string[] }[];
@@ -54,14 +55,13 @@ export function selbstGenutztAm(zeitraeume: { von: string; bis: string }[] | und
   return zeitraeume.some((z) => z.von <= datum && (!z.bis || z.bis >= datum));
 }
 
+/** Orte für `Ortsauswahl`: je Wohnobjekt eine wählbare Überschrift mit seinen Einheiten. */
 export function ortOptionen(a: {
   objekte: { id: string; name: string }[];
-  wohnungen: { id: string; bezeichnung: string; wohnobjekt: { name: string } }[];
-}): AuswahlOption[] {
-  return [
-    ...a.wohnungen.map((w) => ({ wert: `wohnung:${w.id}`, text: `Einheit · ${w.wohnobjekt.name} / ${w.bezeichnung}` })),
-    ...a.objekte.map((o) => ({ wert: `wohnobjekt:${o.id}`, text: `Wohnobjekt · ${o.name} (am Objekt)` })),
-  ];
+  wohnungen: { id: string; bezeichnung: string; wohnobjektId?: string; wohnobjekt: { name: string } }[];
+}): OrtsOption[] {
+  // Was am Wohnobjekt selbst hängt, nicht an einer Einheit (Filter und Formulare verstehen den Ort so).
+  return ortsOptionen(a, { objektWert: (id) => `wohnobjekt:${id}`, zusatz: "am Objekt, ohne Einheiten" });
 }
 
 export function buchungsOptionen(a: {
@@ -108,10 +108,10 @@ export function buchungsOptionen(a: {
 export const VERTEILUNG_OPTIONEN: AuswahlOption[] = [2, 3, 4, 5].map((n) => ({ wert: String(n), text: `auf ${n} Jahre` }));
 
 /** Darlehen; `orte` nur beim Anlegen ohne festen Ort (Seite /finanzen). */
-export function darlehenFelder(orte?: AuswahlOption[]): FeldDefinition[] {
+export function darlehenFelder(orte?: OrtsOption[]): FeldDefinition[] {
   return [
     ...(orte
-      ? [{ name: "ort", beschriftung: "Ort", typ: "auswahl", optionen: orte, leer: "Bitte wählen", pflicht: true, breit: true } satisfies FeldDefinition]
+      ? [{ name: "ort", beschriftung: "Ort", typ: "ort", optionen: orte, leer: "Bitte wählen", pflicht: true, breit: true } satisfies FeldDefinition]
       : []),
     { name: "bank", beschriftung: "Bank", pflicht: true },
     { name: "darlehensnummer", beschriftung: "Darlehensnummer" },
@@ -161,10 +161,10 @@ export function zinssatzText(z: { toString(): string }): string {
 }
 
 /** Grundsteuer; `wohnungen` nur beim Anlegen ohne feste Wohnung (Seite /finanzen), `fest`: Jahr und Betrag ausgegraut. */
-export function grundsteuerFelder(wohnungen?: AuswahlOption[], fest = false): FeldDefinition[] {
+export function grundsteuerFelder(wohnungen?: OrtsOption[], fest = false): FeldDefinition[] {
   return [
     ...(wohnungen
-      ? [{ name: "wohnungId", beschriftung: "Einheit", typ: "auswahl", optionen: wohnungen, leer: "Bitte wählen", pflicht: true, breit: true } satisfies FeldDefinition]
+      ? [{ name: "wohnungId", beschriftung: "Einheit", typ: "ort", optionen: wohnungen, leer: "Bitte wählen", pflicht: true, breit: true } satisfies FeldDefinition]
       : []),
     { name: "jahr", beschriftung: "Jahr", typ: "zahl", pflicht: true, gesperrt: fest },
     { name: "betrag", beschriftung: "Jahresbetrag", typ: "euro", pflicht: true, gesperrt: fest },
@@ -214,6 +214,11 @@ export function ortText(x: {
 }): string {
   if (x.wohnung) return `${x.wohnung.wohnobjekt.name} · ${x.wohnung.bezeichnung}`;
   return `${x.wohnobjekt?.name ?? ""} (am Objekt)`;
+}
+
+/** Ort in zwei Teilen für `OrtName` (gekürzt wird nur das Wohnobjekt). */
+export function ortTeile(x: Parameters<typeof ortText>[0]): { objekt: string; einheit: string } {
+  return x.wohnung ? { objekt: x.wohnung.wohnobjekt.name, einheit: x.wohnung.bezeichnung } : { objekt: x.wohnobjekt?.name ?? "", einheit: "(am Objekt)" };
 }
 
 export function ortHref(x: { wohnobjektId: string | null; wohnungId: string | null }): string {

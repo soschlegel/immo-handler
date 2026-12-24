@@ -22,7 +22,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/wohnobjekte?status=bestand` | Liste mit Hausverwaltung, `weg`, Zahl der Einheiten (`anzahlWohnungen`), vermieteten und selbst genutzten (`anzahlSelbstGenutzt`), `status`, `bundesland`, `angebotspreisCent`, `anzeigeUrl`. Filter `status` (Paket „kaufrechner“): `bestand` (Vorgabe), `kandidaten`, `verworfen`, `alle` |
 | GET | `/api/v1/wohnobjekte/{id}` | Einzeln, mit Kontakten (`kontakte`), Wohnungen und deren aktuellem Mietverhältnis; `eigentuemer` (Paket „eigentuemer“): `herkunft` (`objekt` oder `keine`) und `anteile` (`eigentuemerId`, `name`, `anteilProzent`) |
 | GET | `/api/v1/wohnungen?wohnobjekt={id}` | Liste der Einheiten (Wohnung, Haus, Stellplatz; Filter optional) mit `art` und `nutzung` heute (`vermietet`, `selbst`, `leer`) |
-| GET | `/api/v1/wohnungen/{id}` | Einzeln, mit allen Mietverhältnissen, `selbstnutzungen` und `nutzung`; `eigentuemer`: wirksame Eigentümer mit Anteil, `herkunft` `einheit` (eigene), `objekt` (geerbt) oder `keine` (dann gilt der Betreiber) |
+| GET | `/api/v1/wohnungen/{id}` | Einzeln, mit allen Mietverhältnissen, `selbstnutzungen` und `nutzung`; `eigentuemer`: wirksame Eigentümer mit Anteil, `herkunft` `einheit` (eigene), `objekt` (vom Objekt) oder `keine` (dann gilt der Betreiber) |
 | GET | `/api/v1/selbstnutzungen?wohnung={id}` | Zeiträume der Selbstnutzung (ab 0.2.29; Filter optional), neueste zuerst |
 | GET | `/api/v1/selbstnutzungen/{id}` | Einzeln |
 | GET | `/api/v1/exposes` | Gespeicherte Exposé-Angaben (ab 0.2.30) mit Einheit; `id` ist die Id der Einheit |

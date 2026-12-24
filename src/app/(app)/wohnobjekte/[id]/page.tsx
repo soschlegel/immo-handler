@@ -22,7 +22,8 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
@@ -218,13 +219,13 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
             {objekt.wohnungen.length === 0 ? (
               <LeererZustand icon={DoorOpen} titel="Noch keine Einheit" aktion={wohnungAnlegen} className="py-10" />
             ) : (
-              <Tabelle>
+              <Tabelle karten>
                 <TabellenKopf>
                   <tr>
                     <KopfZelle>Einheit</KopfZelle>
-                    <KopfZelle className="hidden @2xl:table-cell">Fläche</KopfZelle>
+                    <KopfZelle className={spalte("einheitenAmObjekt", "flaeche")}>Fläche</KopfZelle>
                     <KopfZelle>Mieter</KopfZelle>
-                    <KopfZelle rechts className="hidden @lg:table-cell">
+                    <KopfZelle rechts className={spalte("einheitenAmObjekt", "kaltmiete")}>
                       Kaltmiete
                     </KopfZelle>
                   </tr>
@@ -246,10 +247,10 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                             {w.lage && ` · ${w.lage}`}
                           </span>
                         </Zelle>
-                        <Zelle className="hidden text-gedaempft @2xl:table-cell">
+                        <Zelle className={`${spalte("einheitenAmObjekt", "flaeche")} text-gedaempft`}>
                           {w.wohnflaecheQm ? `${dezimal(w.wohnflaecheQm)} m²` : "–"}
                         </Zelle>
-                        <Zelle>
+                        <Zelle className={KARTE_UNTEN}>
                           {mv ? (
                             <Link href={`/mietverhaeltnisse/${mv.id}`} className="underline-offset-4 hover:underline">
                               {mv.mieter.map((m) => m.name).join(", ")}
@@ -260,12 +261,12 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                             <Abzeichen ton="warnung">leer</Abzeichen>
                           )}
                           {mv && (
-                            <span className="block text-xs text-gedaempft tabular-nums @lg:hidden">
+                            <span className={`${stattSpalte("einheitenAmObjekt", "kaltmiete")} block text-xs text-gedaempft tabular-nums`}>
                               {formatiereEuro(mv.kaltmieteCent)}
                             </span>
                           )}
                         </Zelle>
-                        <Zelle rechts className="hidden @lg:table-cell">
+                        <Zelle rechts className={spalte("einheitenAmObjekt", "kaltmiete")}>
                           {mv ? formatiereEuro(mv.kaltmieteCent) : "–"}
                         </Zelle>
                       </Zeile>

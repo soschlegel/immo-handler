@@ -1,13 +1,17 @@
 import { FileSignature, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { aendereVertragAktion, loescheVertragAktion } from "@/app/(app)/vertraege/aktionen";
-import type { BuchungsOptionen } from "@/components/finanzen/felder";
+import { ortTeile, type BuchungsOptionen } from "@/components/finanzen/felder";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
+import { OrtName } from "@/components/ui/ort-name";
+import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
+import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { VERTRAGS_KATEGORIE_BEZEICHNUNG, type VertragsKategorie, type VertragsStand } from "@/lib/vertraege";
 import { monateText, vertragsOrtHref, vertragsOrtText, vertragWerte } from "./felder";
 import { VertragDialog } from "./vertrag-dialog";
@@ -81,14 +85,14 @@ export function VertragsListe({
   }
   const aktionen = schreiben || loeschen;
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           <KopfZelle>Vertrag</KopfZelle>
           <KopfZelle className="hidden @6xl:table-cell">Art</KopfZelle>
           <KopfZelle className="hidden @6xl:table-cell">Anbieter</KopfZelle>
           {mitOrt && <KopfZelle className="hidden @6xl:table-cell">Ort</KopfZelle>}
-          <KopfZelle className="hidden @2xl:table-cell">Laufzeit</KopfZelle>
+          <KopfZelle className={spalte("vertraege", "laufzeit")}>Laufzeit</KopfZelle>
           <KopfZelle rechts className="px-2 sm:px-4">
             <span className="@lg:hidden">€/Jahr</span>
             <span className="hidden @lg:inline">Jahreskosten</span>
@@ -105,20 +109,21 @@ export function VertragsListe({
           const href = vertragsOrtHref(v);
           const details = [VERTRAGS_KATEGORIE_BEZEICHNUNG[v.kategorie], v.anbieter, v.vertragsnummer && `Nr. ${v.vertragsnummer}`].filter(Boolean);
           const laufzeit = laufzeitText(v);
+          const ortInhalt = v.wohnung || v.wohnobjekt ? <OrtName {...ortTeile(v)} /> : vertragsOrtText(v);
           const ort = href ? (
-            <Link href={href} className="underline-offset-4 hover:underline">
-              {vertragsOrtText(v)}
+            <Link href={href} className="block underline-offset-4 hover:underline">
+              {ortInhalt}
             </Link>
           ) : (
-            vertragsOrtText(v)
+            ortInhalt
           );
           return (
             <Zeile key={v.id}>
-              <Zelle className="align-top">
+              <Zelle className="w-full max-w-0 align-top @4xl:w-auto @4xl:max-w-none">
                 <span className="block font-medium break-words">{v.name}</span>
                 <span className="block text-xs break-words text-gedaempft @6xl:hidden">{details.join(" · ")}</span>
                 {mitOrt && <span className="block text-xs text-gedaempft @6xl:hidden">{ort}</span>}
-                {laufzeit && <span className="block text-xs text-gedaempft @2xl:hidden">{laufzeit}</span>}
+                {laufzeit && <span className={cn(stattSpalte("vertraege", "laufzeit"), "block text-xs text-gedaempft")}>{laufzeit}</span>}
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   <VertragsAbzeichen stand={v.stand} />
                   {v.umlagefaehig && <Abzeichen>umlagefähig</Abzeichen>}
@@ -140,7 +145,7 @@ export function VertragsListe({
                 {v.vertragsnummer && <span className="block text-xs">Nr. {v.vertragsnummer}</span>}
               </Zelle>
               {mitOrt && <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">{ort}</Zelle>}
-              <Zelle className="hidden align-top text-gedaempft @2xl:table-cell">
+              <Zelle className={cn(spalte("vertraege", "laufzeit"), "align-top text-gedaempft")}>
                 <span className="block tabular-nums">{laufzeit || "–"}</span>
                 {v.stand.kuendigungBis && !v.stand.handeln && !v.stand.beendet && (
                   <span className="block text-xs">kündbar bis {formatiereDatum(v.stand.kuendigungBis)}</span>
@@ -150,8 +155,8 @@ export function VertragsListe({
                 {v.jahreskostenCent === null ? "–" : formatiereEuro(v.jahreskostenCent)}
               </Zelle>
               {aktionen && (
-                <Zelle className="pr-1 pl-0 align-top sm:px-2">
-                  <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
+                <Zelle className={AKTIONS_ZELLE}>
+                  <ZeilenAktionen name={`Vertrag „${v.name}“`}>
                     {schreiben && optionen && (
                       <VertragDialog
                         knopf={`Vertrag „${v.name}“ bearbeiten`}
@@ -177,7 +182,7 @@ export function VertragsListe({
                         text={`„${v.name}“ wird gelöscht. Das lässt sich nicht rückgängig machen.`}
                       />
                     )}
-                  </div>
+                  </ZeilenAktionen>
                 </Zelle>
               )}
             </Zeile>
@@ -187,8 +192,8 @@ export function VertragsListe({
       {summeCent !== undefined && (
         <tfoot className="border-t border-rand-stark bg-flaeche-2/60 text-sm">
           <tr>
-            <td className="px-4 py-2 font-semibold @2xl:hidden">Summe Jahreskosten</td>
-            <td colSpan={2} className="hidden px-4 py-2 font-semibold @2xl:table-cell">
+            <td className={cn(stattSpalte("vertraege", "laufzeit"), "px-4 py-2 font-semibold")}>Summe Jahreskosten</td>
+            <td colSpan={2} className={cn(spalte("vertraege", "laufzeit"), "px-4 py-2 font-semibold")}>
               Summe Jahreskosten
             </td>
             <td colSpan={mitOrt ? 3 : 2} className="hidden @6xl:table-cell" />

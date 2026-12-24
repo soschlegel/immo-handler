@@ -24,7 +24,7 @@ export interface AbrechnungsZeile {
 /** Abrechnungen als Tabelle; `mitWohnung` zeigt Wohnobjekt und Wohnung (in Listen über alle Wohnungen). */
 export function AbrechnungsTabelle({ abrechnungen, mitWohnung = false }: { abrechnungen: AbrechnungsZeile[]; mitWohnung?: boolean }) {
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           <KopfZelle>Abrechnung</KopfZelle>
@@ -81,7 +81,7 @@ export function AbrechnungsTabelle({ abrechnungen, mitWohnung = false }: { abrec
               <Zelle rechts className="hidden @6xl:table-cell">
                 {formatiereEuro(a.vorauszahlungenCent) || "–"}
               </Zelle>
-              <Zelle rechts className={a.ergebnisCent !== null && a.ergebnisCent < 0 ? "text-erfolg" : undefined}>
+              <Zelle rechts className={cn("whitespace-nowrap", a.ergebnisCent !== null && a.ergebnisCent < 0 && "text-erfolg")}>
                 {formatiereEuro(a.ergebnisCent) || "–"}
               </Zelle>
             </Zeile>

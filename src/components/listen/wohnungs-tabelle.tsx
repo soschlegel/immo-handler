@@ -65,7 +65,7 @@ export function WohnungsTabelle({
     <SortierKopf titel={titel} spalte={spalte} sortierung={sortierung} href={sortHref(spalte)} className={className} rechts={rechts} />
   );
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           {kopf("Wohnobjekt", "objekt", "hidden @2xl:table-cell")}

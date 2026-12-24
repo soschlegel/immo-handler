@@ -5,6 +5,7 @@
 // Wohnfläche (deutlich als Vorschlag), „schon gebucht?“ je Zeile mit „verknüpfen“ bzw. „trotzdem buchen“ und
 // „Aufteilung merken“. Rechenregeln: src/lib/kontoabgleich/aufteilung.ts; Rechte und Prüfungen im Dienst.
 
+import { Ortsauswahl } from "@/components/ui/ortsauswahl";
 import { Plus, X } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { aufteilenAktion } from "@/app/(app)/kontoabgleich/aktionen";
@@ -214,7 +215,7 @@ export function AufteilenFormular({ kopf, ...p }: AufteilenProps & { kopf: Formu
                   <li key={z.schluessel} data-zeile={i + 1} className="rounded-lg border border-rand p-3">
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2">
                       <Formularfeld id={`${basis}-ort-${z.schluessel}`} beschriftung={`Ort ${i + 1}`} className="col-span-2" fehler={fehler?.felder[`zeilen.${i}.ort`]}>
-                        <Auswahl value={z.ort} onChange={(e) => setzeZeile(i, { ort: e.target.value })} leer="– bitte wählen –" optionen={p.orte.map((x) => ({ wert: x.wert, text: x.text }))} />
+                        <Ortsauswahl value={z.ort} onWahl={(neu) => setzeZeile(i, { ort: neu })} leer="– bitte wählen –" optionen={p.orte} />
                       </Formularfeld>
                       <Formularfeld id={`${basis}-betrag-${z.schluessel}`} beschriftung={`Betrag ${i + 1}`} fehler={fehler?.felder[`zeilen.${i}.betrag`]}>
                         <Eingabefeld inputMode="decimal" value={z.betrag} onChange={(e) => setzeZeile(i, { betrag: e.target.value })} className="tabular-nums" />

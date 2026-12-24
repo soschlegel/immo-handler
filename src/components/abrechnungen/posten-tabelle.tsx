@@ -28,7 +28,7 @@ const STEUER_TEXT: Record<string, string> = {
 export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
   const summen = summenAusPosten(posten);
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           <KopfZelle>Bezeichnung</KopfZelle>
@@ -63,7 +63,7 @@ export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
             </Zelle>
             <Zelle className="hidden text-gedaempft @lg:table-cell">{p.schluessel ?? "–"}</Zelle>
             <Zelle className="hidden @lg:table-cell">{p.umlagefaehig ? "ja" : "nein"}</Zelle>
-            <Zelle rechts>{formatiereEuro(p.betragCent)}</Zelle>
+            <Zelle rechts className="whitespace-nowrap">{formatiereEuro(p.betragCent)}</Zelle>
           </Zeile>
         ))}
       </TabellenRumpf>

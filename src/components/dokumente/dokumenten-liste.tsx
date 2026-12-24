@@ -4,7 +4,10 @@ import { legeDokumentAnAktion } from "@/app/(app)/dokumente/aktionen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { EintragMarke } from "@/components/formular/detailfeld";
+import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { cn } from "@/lib/cn";
+import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { istRolle, nachRolleSortiert, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { formatiereDatum } from "@/lib/datum";
 import { ortSchluessel, type Ort } from "@/lib/dokument-ort";
@@ -68,13 +71,13 @@ export function DokumentenListe({
           className="py-10"
         />
       ) : (
-        <Tabelle>
+        <Tabelle karten>
           <TabellenKopf>
             <tr>
               <KopfZelle>Dokument</KopfZelle>
-              <KopfZelle className="hidden @md:table-cell">Kategorie</KopfZelle>
-              <KopfZelle className="hidden @2xl:table-cell">Datum</KopfZelle>
-              <KopfZelle className="hidden @3xl:table-cell">KI</KopfZelle>
+              <KopfZelle className={spalte("dokumente", "kategorie")}>Kategorie</KopfZelle>
+              <KopfZelle className={spalte("dokumente", "datum")}>Datum</KopfZelle>
+              <KopfZelle className={spalte("dokumente", "ki")}>KI</KopfZelle>
               <KopfZelle rechts>
                 <span className="sr-only">Herunterladen</span>
               </KopfZelle>
@@ -86,10 +89,11 @@ export function DokumentenListe({
               const ki = KI_STATUS[d.kiStatus];
               return (
                 <Zeile key={d.id}>
-                  <Zelle className="max-w-0 min-w-40 @md:max-w-none">
+                  <Zelle className="w-full max-w-0">
                     <div className="flex items-start gap-2.5">
                       <Icon className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
                       <div className="min-w-0">
+                        <EintragMarke name={`dokument-zeile:${d.id}`} />
                         <Link
                           href={`/dokumente/${d.id}`}
                           className="block truncate font-medium underline-offset-4 hover:text-akzent hover:underline"
@@ -97,7 +101,7 @@ export function DokumentenListe({
                           {d.titel}
                         </Link>
                         <span className="block truncate text-xs text-gedaempft">
-                          <span className="@md:hidden">{KATEGORIE_BEZEICHNUNG[d.kategorie]} · </span>
+                          <span className={stattSpalte("dokumente", "kategorie")}>{KATEGORIE_BEZEICHNUNG[d.kategorie]} · </span>
                           {d.dateiname} · {groesseText(d.groesse)}
                         </span>
                         {(istRolle(d.abrechnungsRolle) || d.fuerMieter) && (
@@ -115,18 +119,18 @@ export function DokumentenListe({
                       </div>
                     </div>
                   </Zelle>
-                  <Zelle className="hidden text-gedaempft @md:table-cell">{KATEGORIE_BEZEICHNUNG[d.kategorie]}</Zelle>
-                  <Zelle className="hidden text-gedaempft tabular-nums @2xl:table-cell">
+                  <Zelle className={cn(spalte("dokumente", "kategorie"), "whitespace-nowrap text-gedaempft")}>{KATEGORIE_BEZEICHNUNG[d.kategorie]}</Zelle>
+                  <Zelle className={cn(spalte("dokumente", "datum"), "text-gedaempft tabular-nums")}>
                     {formatiereDatum(d.datum) || "–"}
                   </Zelle>
-                  <Zelle className="hidden @3xl:table-cell">
+                  <Zelle className={spalte("dokumente", "ki")}>
                     {d.kiStatus !== "KEINE" && ki ? <Abzeichen ton={ki.ton}>{ki.text}</Abzeichen> : null}
                   </Zelle>
-                  <Zelle rechts className="w-12">
+                  <Zelle rechts className={cn(AKTIONS_ZELLE, "w-12 align-middle")}>
                     <a
                       href={`/api/dokumente/${d.id}/datei?download=1`}
                       aria-label={`${d.titel} herunterladen`}
-                      className="inline-flex rounded-md p-1.5 text-gedaempft hover:bg-flaeche-2 hover:text-text"
+                      className="-my-2 inline-flex size-11 items-center justify-center rounded-lg text-gedaempft hover:bg-flaeche-2 hover:text-text"
                     >
                       <Download className="size-4" aria-hidden />
                     </a>

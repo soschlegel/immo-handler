@@ -6,6 +6,7 @@ import { auchKandidaten } from "@/components/ui/kandidaten-umschalter";
 import { heute } from "@/lib/datum";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 import { ruecksprung } from "@/lib/formular/adresse";
+import { ortsOptionen } from "@/lib/orts-optionen";
 import { parameter, type Suchparameter } from "@/lib/listen";
 import { einheitText } from "@/lib/nutzung";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -63,7 +64,7 @@ export default async function AbrechnungNeuSeite({ searchParams }: PageProps<"/a
       zurueck={ruecksprung(s.von, "/abrechnungen")}
       aktion={legeAbrechnungAnAktion}
       felder={abrechnungFelder({
-        wohnungen: o.wohnungen.map((w) => ({ wert: w.id, text: `${w.wohnobjekt.name} · ${w.bezeichnung}` })),
+        wohnungen: ortsOptionen({ objekte: [], wohnungen: o.wohnungen }, { einheitWert: (id) => id }),
         mietverhaeltnisse: o.mvs.map((m) => ({ wert: m.id, text: `${m.wohnung.bezeichnung} – ${mvText(m)}` })),
         hausgeld: o.abrechnungen.filter((a) => a.art === "HAUSGELD").map((a) => ({ wert: a.id, text: `${abrechnungTitel(a)} – ${a.wohnung.bezeichnung}` })),
       })}

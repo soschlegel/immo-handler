@@ -1,7 +1,8 @@
+import { ortOptionen } from "@/components/emails/optionen";
+import type { OrtsOption } from "@/lib/orts-optionen";
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { ExternalLink, FileText, FolderInput, Image as BildIcon } from "lucide-react";
 import type { Metadata } from "next";
-import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
 import { groesseText, KATEGORIE_OPTIONEN, ROLLE_FELD } from "@/components/dokumente/felder";
 import { HochladenDialog } from "@/components/eingang/hochladen-dialog";
 import { ZusammenfuegenDialog } from "@/components/eingang/zusammenfuegen-dialog";
@@ -10,7 +11,6 @@ import { buchungsOptionen } from "@/components/finanzen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
-import type { AuswahlOption } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
@@ -31,9 +31,9 @@ import { formatiereZeitpunkt } from "@/lib/datum";
 export const metadata: Metadata = { title: "Eingang" };
 
 
-function zuordnenFelder(orte: AuswahlOption[]): FeldDefinition[] {
+function zuordnenFelder(orte: OrtsOption[]): FeldDefinition[] {
   return [
-    { name: "ort", beschriftung: "Gehört zu", typ: "auswahl", optionen: orte, leer: "– bitte wählen –", pflicht: true, breit: true },
+    { name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: orte, leer: "– bitte wählen –", pflicht: true, breit: true },
     { name: "titel", beschriftung: "Titel", hinweis: "Leer lassen, um den Dateinamen zu übernehmen", breit: true },
     { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: KATEGORIE_OPTIONEN, pflicht: true },
     { name: "datum", beschriftung: "Datum", typ: "datum", hinweis: "Datum des Schreibens" },
@@ -81,13 +81,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
   // Paket „beleg“: „Als Beleg buchen“ – Orte, Mietverhältnisse und Selbstnutzung wie im Buchungsdialog; vorhandene
   // Belege braucht es nicht (die Datei des Eintrags ist der Beleg).
   const buchungsAuswahl = { ...buchungsOptionen(auswahl), belege: [] };
-  const orte: AuswahlOption[] = [
-    ...o.objekte.map((x) => ({ wert: `wohnobjekt:${x.id}`, text: `Wohnobjekt · ${x.name}` })),
-    ...o.wohnungen.map((x) => ({ wert: `wohnung:${x.id}`, text: `Einheit · ${x.wohnobjekt.name} / ${x.bezeichnung}` })),
-    ...o.mvs.map((x) => ({ wert: `mietverhaeltnis:${x.id}`, text: `Mietverhältnis · ${x.wohnung.bezeichnung} – ${mvText(x)}` })),
-    ...o.abrechnungen.map((x) => ({ wert: `abrechnung:${x.id}`, text: `Abrechnung · ${abrechnungTitel(x)} – ${x.wohnung.bezeichnung}` })),
-  ];
-  const felder = zuordnenFelder(orte);
+  const felder = zuordnenFelder(ortOptionen(o));
   // Paket „fotos“: Fotos des Eingangs lassen sich zu einem PDF zusammenfügen; gerade gemeinsam geteilte sind vorgewählt.
   const fotos = eintraege.filter((e) => istFoto({ name: e.dateiname, typ: e.mimeTyp })).map((e) => ({ id: e.id, name: e.dateiname }));
   const geteilt = (typeof parameter.zusammen === "string" ? parameter.zusammen.split(",") : []).filter((id) => fotos.some((f) => f.id === id));

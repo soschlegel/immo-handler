@@ -7,6 +7,7 @@ import { formatiereAnteil } from "@/lib/eigentum";
 import { Download, ExternalLink, FileText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SteuerrelevantAbzeichen } from "@/components/finanzen/steuerrelevant-abzeichen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { cn } from "@/lib/cn";
@@ -95,8 +96,7 @@ function anteilAbzeichen(bp: number | undefined): ReactNode[] {
 
 export function BuchungZeile({ b, sicht }: { b: MappenBuchung; sicht: Sicht }) {
   const kennzeichen: ReactNode[] = anteilAbzeichen(b.anteilBasispunkte);
-  if (b.steuerrelevant) kennzeichen.push(<Abzeichen key="s">steuerrelevant</Abzeichen>);
-  else kennzeichen.push(<Abzeichen key="s">nicht steuerrelevant</Abzeichen>);
+  kennzeichen.push(<SteuerrelevantAbzeichen key="s" relevant={b.steuerrelevant} />);
   if (b.steuerermaessigung) {
     kennzeichen.push(
       <Abzeichen key="35a" ton="akzent" title={STEUERERMAESSIGUNG_TEXT[b.steuerermaessigung]}>

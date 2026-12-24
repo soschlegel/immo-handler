@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MIET_STATUS, MieterTabelle } from "@/components/listen/mieter-tabelle";
 import { Auswahl } from "@/components/ui/auswahl";
+import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Karte } from "@/components/ui/karte";
@@ -134,10 +135,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
                 defaultValue={params.konto}
               />
             </label>
-            <label className={feld}>
-              Wohnobjekt
-              <Auswahl name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} leer="alle" defaultValue={params.objekt} />
-            </label>
+            <OrtsFeld beschriftung="Wohnobjekt" name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} leer="alle" defaultValue={params.objekt} />
             <EigentuemerFeld eigentuemer={eigentuemer} wert={filter?.eigentuemer.id ?? ""} className={feld} />
             <label className={feld}>
               Name

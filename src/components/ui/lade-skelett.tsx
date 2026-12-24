@@ -11,7 +11,7 @@ function Balken({ className }: { className?: string }) {
  */
 export function LadeSkelett({ art = "seite", className }: { art?: "seite" | "reiter"; className?: string }) {
   return (
-    <div role="status" aria-live="polite" className={cn("flex flex-col gap-6", className)}>
+    <div role="status" aria-live="polite" data-lade-skelett className={cn("flex flex-col gap-6", className)}>
       <span className="sr-only">Wird geladen …</span>
       {art === "seite" && (
         <div aria-hidden className="flex flex-col gap-3 pb-2">

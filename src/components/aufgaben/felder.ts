@@ -5,12 +5,13 @@ import { ortOptionen } from "@/components/finanzen/felder";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import type { AbzeichenTon } from "@/components/ui/abzeichen";
 import { AUFGABEN_PRIORITAETEN, AUFGABEN_STATUS, PRIORITAET_BEZEICHNUNG, STATUS_BEZEICHNUNG, type AufgabenPrioritaet, type AufgabenStatus } from "@/lib/aufgaben";
+import type { OrtsOption } from "@/lib/orts-optionen";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { istKontaktRolle, KONTAKT_ROLLE_BEZEICHNUNG, kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 
 /** Orte, Mietverhältnisse und Kontakte für den Aufgaben-Dialog (serialisierbar). */
 export interface AufgabenOptionen {
-  orte: AuswahlOption[];
+  orte: OrtsOption[];
   /** Wohnobjekt je Ort („wohnung:id“ → Wohnobjekt-Id), um die Kontakte zu filtern */
   objektJeOrt: Record<string, string>;
   mvs: { id: string; wohnungId: string; text: string }[];

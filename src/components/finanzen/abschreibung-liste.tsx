@@ -8,7 +8,8 @@ import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { formatiereBp } from "@/lib/prozent";
@@ -109,7 +110,7 @@ export function AbschreibungListe({
     return <LeererZustand kompakt icon={Building2} titel="Keine Abschreibung erfasst." />;
   }
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           <KopfZelle>Reihe</KopfZelle>
@@ -144,8 +145,8 @@ export function AbschreibungListe({
                 {imJahr && <span className="block text-xs text-gedaempft">{afaText(a, imJahr)}</span>}
               </Zelle>
               {(schreiben || loeschen) && (
-                <Zelle className="pr-1 pl-0 align-top sm:px-2">
-                  <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
+                <Zelle className={AKTIONS_ZELLE}>
+                  <ZeilenAktionen name={`Abschreibung ${a.bezeichnung}`}>
                     {schreiben && (
                       <FormularDialog
                         adresse={formularName("abschreibung", a.id)}
@@ -170,7 +171,7 @@ export function AbschreibungListe({
                         text={`Die Abschreibungsreihe „${a.bezeichnung}“ wird gelöscht; der Steuer-Report rechnet dann ohne sie.`}
                       />
                     )}
-                  </div>
+                  </ZeilenAktionen>
                 </Zelle>
               )}
             </Zeile>

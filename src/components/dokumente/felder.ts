@@ -1,5 +1,6 @@
 // Bezeichnungen und Formularfelder der Dokumente (Namen wie in src/server/dienste/dokument-schemata.ts).
 
+import type { OrtsOption } from "@/lib/orts-optionen";
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import type { AbzeichenTon } from "@/components/ui/abzeichen";
@@ -70,12 +71,12 @@ export function dokumentFelder(standardKategorie = "SONSTIGES", mitRolle = false
 }
 
 /** Felder zum Bearbeiten; die Rolle nur, wenn das Dokument an einer Abrechnung hängt (fällt beim Umhängen weg). */
-export function dokumentBearbeitenFelder(orte: AuswahlOption[], mitRolle = false): FeldDefinition[] {
+export function dokumentBearbeitenFelder(orte: OrtsOption[], mitRolle = false): FeldDefinition[] {
   return [
     { name: "titel", beschriftung: "Titel", pflicht: true, breit: true },
     { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: KATEGORIE_OPTIONEN, pflicht: true },
     { name: "datum", beschriftung: "Datum", typ: "datum" },
-    { name: "ort", beschriftung: "Gehört zu", typ: "auswahl", optionen: orte, pflicht: true, breit: true },
+    { name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: orte, pflicht: true, breit: true },
     ...(mitRolle ? [{ ...ROLLE_FELD, hinweis: "Fällt weg, wenn das Dokument woandershin umgehängt wird", breit: true }] : []),
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
     {

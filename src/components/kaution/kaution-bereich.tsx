@@ -10,6 +10,7 @@ import {
   loescheKautionsbewegungAktion,
   setzeKautionsangabenAktion,
 } from "@/app/(app)/mietverhaeltnisse/kaution-aktionen";
+import { EintragMarke } from "@/components/formular/detailfeld";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
@@ -216,6 +217,7 @@ export function KautionBereich({
             const mindert = b.art === "EINBEHALT" || b.art === "RUECKZAHLUNG";
             return (
               <li key={b.id} className="flex items-start justify-between gap-3 px-4 py-2.5" data-bewegung={b.art}>
+                <EintragMarke name={`kautionsbewegung-zeile:${b.id}`} />
                 {/* Paket „konto“: langer Text als Klapptext unter der Zeile, Betrag und Knöpfe bleiben rechts oben */}
                 <div className="min-w-0 flex-1 pt-1.5">
                   <p>

@@ -16,7 +16,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { cn } from "@/lib/cn";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
@@ -239,7 +239,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                 />
               )}
             </div>
-            <Tabelle>
+            <Tabelle karten>
               <TabellenKopf>
                 <tr>
                   <KopfZelle>Einheit</KopfZelle>
@@ -251,7 +251,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                 {stand.abrechnungen.map((a) => (
                   <Zeile key={a.mietverhaeltnisId}>
                     <Zelle>{a.einheit}</Zelle>
-                    <Zelle>{a.mieter.join(", ")}</Zelle>
+                    <Zelle className={KARTE_UNTEN}>{a.mieter.join(", ")}</Zelle>
                     <Zelle>
                       {a.abrechnung ? (
                         <span className="inline-flex flex-wrap items-center gap-2">

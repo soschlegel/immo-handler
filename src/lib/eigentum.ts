@@ -6,7 +6,7 @@
 //    gerechnet in Hundertstel-Prozent (Basispunkte: 33,33 % = 3333), größer 0 und höchstens 100 %.
 // 2. Die Summe der Anteile eines Ortes ist genau 100,00 % (33,33 + 33,33 + 33,34 geht).
 // 3. Hat eine Einheit eigene Anteile, ersetzen sie für diese Einheit die des Wohnobjekts vollständig; ohne eigene
-//    gelten die des Wohnobjekts („geerbt“). Ohne Anteile hier wie dort gibt es keinen Eigentümer (Rückfall auf die
+//    gelten die des Wohnobjekts („vom Objekt“). Ohne Anteile hier wie dort gibt es keinen Eigentümer (Rückfall auf die
 //    Angaben des Betreibers).
 // 4. Anteilige Beträge in ganzen Cent ohne Rundungsverlust: jeder bekommt abgerundet Betrag × Anteil, die
 //    Restcent gehen einzeln an die größten Nachkommareste (bei Gleichstand in der Reihenfolge der Anteile), die
@@ -24,7 +24,7 @@ export interface Anteil {
 
 export interface WirksameAnteile<A extends Anteil = Anteil> {
   anteile: A[];
-  /** woher: eigene der Einheit, vom Wohnobjekt geerbt oder keine */
+  /** woher: eigene der Einheit, vom Wohnobjekt oder keine */
   herkunft: "einheit" | "objekt" | "keine";
 }
 

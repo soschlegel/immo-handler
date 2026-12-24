@@ -1,5 +1,5 @@
 // Karte „Eigentümer“ an Wohnobjekt und Einheit (Paket „eigentuemer“): wirksame Eigentümer mit Anteil, an der
-// Einheit mit Herkunft (eigene oder vom Objekt geerbt). Bearbeiten nur ADMIN (Dialog mit allen Anteilen des Ortes).
+// Einheit mit Herkunft (vom Objekt oder abweichend festgelegt). Bearbeiten nur ADMIN (Dialog mit allen Anteilen des Ortes).
 
 import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -35,7 +35,7 @@ export async function EigentumKarte({ akteur, ort }: { akteur: Akteur; ort: { wo
             <AnteileDialog
               ort={ort}
               stand={e.stand}
-              // An einer Einheit ohne eigene Anteile startet der Dialog mit den geerbten als Vorlage.
+              // An einer Einheit ohne eigene Anteile startet der Dialog mit denen des Wohnobjekts als Vorlage.
               start={(e.eigene.length > 0 ? e.eigene : einheit ? e.wirksam : []).map((a) => ({ eigentuemerId: a.eigentuemerId, anteil: anteilEingabe(a.basispunkte) }))}
               eigentuemer={alle.map((x) => ({ id: x.id, name: x.name }))}
               zuruecksetzen={einheit && e.herkunft === "einheit"}
@@ -57,7 +57,8 @@ export async function EigentumKarte({ akteur, ort }: { akteur: Akteur; ort: { wo
                   {a.name}
                 </Link>
                 <span className="flex shrink-0 items-center gap-2">
-                  {einheit && e.herkunft === "objekt" && <Abzeichen>geerbt</Abzeichen>}
+                  {/* „Vom Wohnobjekt übernommen.“ steht schon in der Beschreibung der Karte. */}
+                  {einheit && e.herkunft === "einheit" && <Abzeichen>abweichend</Abzeichen>}
                   <span className="font-medium tabular-nums">{formatiereAnteil(a.basispunkte)}</span>
                 </span>
               </li>

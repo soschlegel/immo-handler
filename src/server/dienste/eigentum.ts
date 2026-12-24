@@ -41,7 +41,7 @@ export interface EigentumAmOrt {
   eigene: AnteilAnsicht[];
   /** nur an einer Einheit: die Anteile des Wohnobjekts, die ohne eigene gelten */
   objekt: AnteilAnsicht[] | null;
-  /** wirksam: eigene, sonst geerbt */
+  /** wirksam: eigene, sonst die des Wohnobjekts */
   herkunft: "einheit" | "objekt" | "keine";
   wirksam: AnteilAnsicht[];
   /** Stand der eigenen Anteile für `setzeEigentumsanteile` */

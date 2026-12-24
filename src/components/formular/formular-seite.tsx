@@ -24,14 +24,17 @@ export interface FormularSeiteKopf {
   zurueck: string;
 }
 
-/** Schließen einer Formularseite: `abbrechen` fragt bei geänderten Feldern, `fertig` nach dem Speichern nicht. */
+/** Schließen einer Formularseite ohne Rückfrage: „Abbrechen“ (Paket „optik“) und nach dem Speichern. „Zurück“ und Links fragen. */
 export function useFormularSeite(zurueck: string) {
   const router = useRouter();
   const waechter = useWaechter();
   // Ersetzen statt anhängen: „Zurück“ im Browser führt danach nicht wieder in das erledigte Formular.
   const gehe = () => router.replace(zurueck);
   return {
-    abbrechen: () => waechter.frage(gehe),
+    abbrechen: () => {
+      waechter.melde(false);
+      gehe();
+    },
     gespeichert: () => waechter.melde(false),
     fertig: () => {
       waechter.melde(false);
@@ -122,7 +125,7 @@ export function FormularSeitenRahmen({ titel, beschreibung, pfad, zurueck, child
 
 export interface FormularSeiteProps
   extends FormularSeiteKopf,
-    Omit<DatenFormularProps, "onErfolg" | "onAbbrechen" | "onGespeichert" | "mitAbschnitten" | "bezeichnung" | "rueckmeldung"> {
+    Omit<DatenFormularProps, "onErfolg" | "onAbbrechen" | "onGespeichert" | "weiterer" | "mitAbschnitten" | "bezeichnung" | "rueckmeldung"> {
   rueckmeldung?: string | false;
 }
 

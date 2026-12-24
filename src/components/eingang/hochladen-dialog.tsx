@@ -49,7 +49,7 @@ export function HochladenDialog() {
             <DateiOderFotos name="dateien" required wahlFeld="zusammen" />
           </Formularfeld>
           <div className="formular-knoepfe flex flex-wrap justify-end gap-2 pt-1">
-            <Button variante="sekundaer" onClick={fenster.schliessen} disabled={sendet}>
+            <Button variante="sekundaer" onClick={fenster.abbrechen} disabled={sendet}>
               Abbrechen
             </Button>
             <Button type="submit" disabled={sendet}>

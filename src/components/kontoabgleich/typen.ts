@@ -1,5 +1,6 @@
 // Typen der Oberfläche des Kontoabgleichs (Paket „konto“): Antwort beim Einlesen. Keine Client-Datei.
 
+import type { OrtsAngabe } from "@/lib/orts-optionen";
 import type { GebuchtEintrag } from "@/lib/kontoabgleich/aufteilung";
 
 export type EinleseAntwort =
@@ -13,6 +14,8 @@ export interface AufteilOrtOption {
   /** „wohnung:id“ bzw. „wohnobjekt:id“ */
   wert: string;
   text: string;
+  /** Gruppe und Kurzname für die Ortsauswahl (setzt die Seite) */
+  ort?: OrtsAngabe;
   flaecheHundertstel: number | null;
   /** je Jahr: erfasste Grundsteuer (null = keine) */
   grundsteuer: Record<number, { jahresCent: number | null }>;

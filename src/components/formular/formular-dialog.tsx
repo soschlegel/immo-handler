@@ -4,8 +4,12 @@ import { CalendarX, Pencil, Plus, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button, type ButtonVariante } from "@/components/ui/button";
 import { formularStufe } from "@/lib/formular/stufe";
+import { weitererFelder } from "@/lib/formular/weiterer";
 import { DatenFormular, type DatenFormularProps } from "./daten-formular";
 import { FormularFenster, useFormularFenster } from "./detailfeld";
+
+/** Kurzer Text eines Symbol-Knopfs im Drei-Punkte-Menü (`ZeilenAktionen`). */
+const MENUE_TEXT: Partial<Record<string, string>> = { stift: "Bearbeiten", loeschen: "Löschen" };
 
 const ICONS = { plus: Plus, stift: Pencil, ende: CalendarX, loeschen: Trash2 };
 
@@ -34,7 +38,7 @@ export const RUECKMELDUNG: Record<string, string> = {
   Verwerfen: "Verworfen",
 };
 
-export interface FormularDialogProps extends Omit<DatenFormularProps, "onErfolg" | "onAbbrechen" | "onGespeichert" | "mitAbschnitten" | "bezeichnung" | "rueckmeldung"> {
+export interface FormularDialogProps extends Omit<DatenFormularProps, "onErfolg" | "onAbbrechen" | "onGespeichert" | "weiterer" | "mitAbschnitten" | "bezeichnung" | "rueckmeldung"> {
   knopf: string;
   knopfVariante?: ButtonVariante;
   icon?: keyof typeof ICONS;
@@ -77,7 +81,7 @@ export function FormularDialog({
   return (
     <>
       {nurIcon && Icon ? (
-        <Button variante={knopfVariante} groesse="icon" aria-label={knopf} title={knopf} {...fenster.knopf}>
+        <Button variante={knopfVariante} groesse="icon" aria-label={knopf} title={knopf} data-menue={MENUE_TEXT[icon ?? ""]} {...fenster.knopf}>
           <Icon aria-hidden />
         </Button>
       ) : (
@@ -89,11 +93,15 @@ export function FormularDialog({
       <FormularFenster fenster={fenster} titel={titel} beschreibung={beschreibung} className="max-w-2xl">
         {fenster.offen && (
           <DatenFormular
+            // Nach „… und weiterer Eintrag“ entsteht das Formular neu: leer bis auf die Werte, die stehen bleiben.
+            key={fenster.weiter?.nr ?? 0}
             {...formular}
+            werte={{ ...formular.werte, ...fenster.weiter?.werte }}
+            weiterer={mittel && fenster.detail ? weitererFelder(adresse) : null}
             rueckmeldung={meldung || undefined}
             onGespeichert={fenster.gespeichert}
             onErfolg={fenster.fertig}
-            onAbbrechen={fenster.schliessen}
+            onAbbrechen={fenster.abbrechen}
           />
         )}
       </FormularFenster>

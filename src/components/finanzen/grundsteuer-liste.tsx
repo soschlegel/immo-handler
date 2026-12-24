@@ -6,8 +6,12 @@ import { formularName } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Meldung } from "@/components/ui/meldung";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { AKTIONS_ZELLE, KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
+import { OrtName } from "@/components/ui/ort-name";
+import { cn } from "@/lib/cn";
 import { formatiereEuro } from "@/lib/geld";
+import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { grundsteuerFelder, grundsteuerWerte } from "./felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 
@@ -23,7 +27,7 @@ export interface GrundsteuerZeile {
 }
 
 /**
- * Grundsteuer je Wohnung und Jahr; `mitWohnung` zeigt die Wohnung (Liste über alle Wohnungen). `sperren` (Paket „sperre3“,
+ * Grundsteuer je Wohnung und Jahr, am Handy als Karten (oben Jahr und Betrag, darunter Einheit, Aktenzeichen); `mitWohnung` zeigt die Wohnung (Liste über alle Wohnungen). `sperren` (Paket „sperre3“,
  * gebündelt über `grundsteuerSperrenFuer`): Grund, warum Jahr und Betrag fest sind und statt „Löschen“ ein Schloss steht.
  */
 export function GrundsteuerListe({
@@ -45,12 +49,12 @@ export function GrundsteuerListe({
     );
   }
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           <KopfZelle className="w-20">Jahr</KopfZelle>
           {mitWohnung && <KopfZelle>Einheit</KopfZelle>}
-          <KopfZelle className="hidden @lg:table-cell">Aktenzeichen</KopfZelle>
+          <KopfZelle className={spalte("grundsteuer", "aktenzeichen")}>Aktenzeichen</KopfZelle>
           <KopfZelle rechts>Betrag</KopfZelle>
           {(schreiben || loeschen) && (
             <KopfZelle className="w-0">
@@ -63,27 +67,36 @@ export function GrundsteuerListe({
         {eintraege.map((g) => {
           const name = `Grundsteuer ${g.jahr} ${g.wohnung.bezeichnung}`;
           const sperre = sperren[g.id];
+          const unten = (g.aktenzeichen || g.notiz) && (
+            <div className={cn(stattSpalte("grundsteuer", "aktenzeichen"), "text-xs font-normal text-gedaempft")}>
+              {g.aktenzeichen && <span className="block break-words">AZ {g.aktenzeichen}</span>}
+              {g.notiz && <Klapptext text={g.notiz} zeilenumbrueche />}
+            </div>
+          );
           return (
             <Zeile key={g.id}>
-              <Zelle className="align-top font-medium tabular-nums">{g.jahr}</Zelle>
+              <Zelle className={cn("align-top font-medium tabular-nums", !mitWohnung && "w-full")}>
+                {g.jahr}
+                {!mitWohnung && unten}
+              </Zelle>
               {mitWohnung && (
-                <Zelle className="align-top">
-                  <Link href={`/wohnungen/${g.wohnungId}?reiter=finanzen`} className="underline-offset-4 hover:underline">
-                    {g.wohnung.wohnobjekt.name} · {g.wohnung.bezeichnung}
+                <Zelle className={cn(KARTE_UNTEN, "w-full max-w-0 align-top")}>
+                  <Link href={`/wohnungen/${g.wohnungId}?reiter=finanzen`} className="block underline-offset-4 hover:underline">
+                    <OrtName objekt={g.wohnung.wohnobjekt.name} einheit={g.wohnung.bezeichnung} />
                   </Link>
-                  {g.aktenzeichen && <span className="block text-xs text-gedaempft @lg:hidden">AZ {g.aktenzeichen}</span>}
+                  {unten}
                 </Zelle>
               )}
-              <Zelle className="hidden align-top text-gedaempft @lg:table-cell">
+              <Zelle className={cn(spalte("grundsteuer", "aktenzeichen"), "align-top text-gedaempft")}>
                 {g.aktenzeichen ?? "–"}
                 {g.notiz && <Klapptext text={g.notiz} zeilenumbrueche className="text-xs" />}
               </Zelle>
-              <Zelle rechts className="align-top">
+              <Zelle rechts className="align-top font-medium whitespace-nowrap">
                 {formatiereEuro(g.betragCent)}
               </Zelle>
               {(schreiben || loeschen) && (
-                <Zelle className="pr-1 pl-0 align-top sm:px-2">
-                  <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
+                <Zelle className={AKTIONS_ZELLE}>
+                  <ZeilenAktionen name={name}>
                     {schreiben && (
                       <FormularDialog
                         adresse={formularName("grundsteuer", g.id)} mindestens="mittel"
@@ -127,7 +140,7 @@ export function GrundsteuerListe({
                         text={`${name} wird gelöscht. Das lässt sich nicht rückgängig machen.`}
                       />
                     )}
-                  </div>
+                  </ZeilenAktionen>
                 </Zelle>
               )}
             </Zeile>

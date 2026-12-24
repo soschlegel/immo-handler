@@ -6,7 +6,7 @@ import { KeyAnlegen, KeyWiderrufen, KopierKnopf } from "@/components/einstellung
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { basisAdresse } from "@/server/basis-adresse";
@@ -60,7 +60,7 @@ export default async function EinstellungenSchnittstellenSeite() {
             text="Mit einem Key lesen Programme und KI-Assistenten den Bestand; mit Schreibrecht legen sie auch an und ändern."
           />
         ) : (
-          <Tabelle>
+          <Tabelle karten>
             <TabellenKopf>
               <tr>
                 <KopfZelle>Name</KopfZelle>
@@ -100,7 +100,7 @@ export default async function EinstellungenSchnittstellenSeite() {
                     <Zelle>
                       <Abzeichen ton={STATUS[status].ton}>{STATUS[status].text}</Abzeichen>
                     </Zelle>
-                    <Zelle rechts>{status !== "widerrufen" && <KeyWiderrufen id={k.id} name={k.name} />}</Zelle>
+                    <Zelle rechts className={KARTE_UNTEN}>{status !== "widerrufen" && <KeyWiderrufen id={k.id} name={k.name} />}</Zelle>
                   </Zeile>
                 );
               })}

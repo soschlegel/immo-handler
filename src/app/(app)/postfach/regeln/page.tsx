@@ -7,7 +7,8 @@ import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-d
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { AKTIONS_ZELLE, KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { istEingeschraenkt } from "@/server/access/sicht";
 import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
@@ -85,7 +86,7 @@ export default async function RegelnSeite() {
           aktion={anlegen}
         />
       ) : (
-        <Tabelle>
+        <Tabelle karten>
           <TabellenKopf>
             <tr>
               <KopfZelle>Gilt für</KopfZelle>
@@ -101,13 +102,13 @@ export default async function RegelnSeite() {
               return (
                 <Zeile key={r.id}>
                   <Zelle className="font-mono text-xs break-all">{r.muster}</Zelle>
-                  <Zelle className="min-w-0">
+                  <Zelle className={`${KARTE_UNTEN} min-w-0 break-words`}>
                     <Link href={z.href} className="underline-offset-4 hover:text-akzent hover:underline">
                       {z.text}
                     </Link>
                   </Zelle>
-                  <Zelle className="pr-1 pl-0 align-top sm:px-2">
-                    <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
+                  <Zelle className={AKTIONS_ZELLE}>
+                    <ZeilenAktionen name={`Regel „${r.muster}“`}>
                       {orte && (
                         <FormularDialog
                           knopf={`Regel „${r.muster}“ bearbeiten`}
@@ -132,7 +133,7 @@ export default async function RegelnSeite() {
                           text="Bereits zugeordnete E-Mails bleiben, wo sie sind. Ist die Adresse sonst nirgends hinterlegt, ruft der Abruf ihre Mails künftig nicht mehr ab."
                         />
                       )}
-                    </div>
+                    </ZeilenAktionen>
                   </Zelle>
                 </Zeile>
               );

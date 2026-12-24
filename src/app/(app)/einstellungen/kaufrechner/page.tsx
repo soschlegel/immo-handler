@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { setzeRichtwertAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
-import { Tabelle, TabellenKopf, TabellenRumpf, Zeile, KopfZelle, Zelle } from "@/components/ui/tabelle";
+import { Tabelle, TabellenKopf, TabellenRumpf, Zeile, AKTIONS_ZELLE, KopfZelle, Zelle } from "@/components/ui/tabelle";
 import { centZuEingabe } from "@/lib/geld";
 import { formatiereCent } from "@/lib/kaufrechner/format";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -28,26 +28,34 @@ export default async function KaufrechnerEinstellungen() {
           Grobe Spannen je Bauteil (brutto, Stand {r.stand}, aus dem Wissensstand des Agenten – bitte prüfen). Eine eigene Spanne ersetzt den mitgelieferten Wert für alle Objekte; beide Felder leeren setzt zurück.
         </p>
       </div>
-      <Tabelle>
+      <Tabelle karten>
         <TabellenKopf>
           <Zeile>
             <KopfZelle>Bauteil</KopfZelle>
-            <KopfZelle>Bezugsgröße</KopfZelle>
-            <KopfZelle>Lebensdauer</KopfZelle>
-            <KopfZelle rechts>Mitgeliefert</KopfZelle>
-            <KopfZelle rechts>Wirksam</KopfZelle>
+            <KopfZelle className="hidden @lg:table-cell">Bezugsgröße</KopfZelle>
+            <KopfZelle className="hidden @lg:table-cell">Lebensdauer</KopfZelle>
+            <KopfZelle rechts className="hidden @lg:table-cell">Mitgeliefert</KopfZelle>
+            <KopfZelle rechts className="hidden @lg:table-cell">Wirksam</KopfZelle>
             <KopfZelle />
           </Zeile>
         </TabellenKopf>
         <TabellenRumpf>
           {r.bauteile.map((b) => (
             <Zeile key={b.kennung}>
-              <Zelle className="font-medium">{b.bezeichnung}</Zelle>
-              <Zelle>{b.bezugsgroesse}</Zelle>
-              <Zelle>{b.lebensdauer}</Zelle>
-              <Zelle rechts>{spanne(b.mitgeliefert)}</Zelle>
-              <Zelle rechts>{b.anpassung ? <><Abzeichen ton="akzent">angepasst</Abzeichen> {spanne(b.anpassung)}</> : "wie mitgeliefert"}</Zelle>
-              <Zelle>
+              <Zelle className="font-medium">
+                {b.bezeichnung}
+                <span className="block text-xs font-normal text-gedaempft @lg:hidden">
+                  {b.bezugsgroesse} · Lebensdauer {b.lebensdauer}
+                </span>
+                <span className="block text-xs font-normal text-gedaempft tabular-nums @lg:hidden">
+                  {b.anpassung ? <>angepasst {spanne(b.anpassung)} (mitgeliefert {spanne(b.mitgeliefert)})</> : spanne(b.mitgeliefert)}
+                </span>
+              </Zelle>
+              <Zelle className="hidden @lg:table-cell">{b.bezugsgroesse}</Zelle>
+              <Zelle className="hidden @lg:table-cell">{b.lebensdauer}</Zelle>
+              <Zelle rechts className="hidden @lg:table-cell">{spanne(b.mitgeliefert)}</Zelle>
+              <Zelle rechts className="hidden @lg:table-cell">{b.anpassung ? <><Abzeichen ton="akzent">angepasst</Abzeichen> {spanne(b.anpassung)}</> : "wie mitgeliefert"}</Zelle>
+              <Zelle className={AKTIONS_ZELLE}>
                 <FormularDialog
                   knopf="Anpassen"
                   titel={`Richtwert ${b.bezeichnung}`}

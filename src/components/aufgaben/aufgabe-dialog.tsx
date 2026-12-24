@@ -8,6 +8,7 @@ import { FormularDialog, type FormularDialogProps } from "@/components/formular/
 import { Auswahl } from "@/components/ui/auswahl";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
+import { Ortsauswahl } from "@/components/ui/ortsauswahl";
 import { Textbereich } from "@/components/ui/textbereich";
 import { formularName } from "@/lib/formular/adresse";
 import { PRIORITAET_OPTIONEN, STATUS_OPTIONEN, type AufgabenOptionen } from "./felder";
@@ -36,7 +37,7 @@ function AufgabeFelder({ optionen, ortFest, start, fehler }: Props) {
         <input type="hidden" name="ort" value={ortFest} />
       ) : (
         <Formularfeld {...feld("ort")} beschriftung="Ort" pflicht className="sm:col-span-2">
-          <Auswahl name="ort" optionen={optionen.orte} leer="Bitte wählen" value={ort} onChange={(e) => setOrt(e.target.value)} />
+          <Ortsauswahl name="ort" optionen={optionen.orte} leer="Bitte wählen" value={ort} onWahl={setOrt} />
         </Formularfeld>
       )}
       <Formularfeld {...feld("titel")} beschriftung="Titel" pflicht className="sm:col-span-2">
@@ -108,7 +109,8 @@ export function AufgabeDialog({
       feldzahl={9}
       {...props}
       felder={[]}
-      zusatz={(fehler) => <AufgabeFelder optionen={optionen} ortFest={ortFest} start={werte} fehler={fehler} />}
+      werte={werte}
+      zusatz={(fehler, start) => <AufgabeFelder optionen={optionen} ortFest={ortFest} start={start} fehler={fehler} />}
     />
   );
 }

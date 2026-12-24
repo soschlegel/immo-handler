@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { qm, WohnungsTabelle } from "@/components/listen/wohnungs-tabelle";
 import { Auswahl } from "@/components/ui/auswahl";
+import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
@@ -110,10 +111,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
           <FilterKlappe aktiv={[params.objekt, params.art, params.belegung !== "alle", filter].filter(Boolean).length}>
           <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">
             <StatusFilterFeld aktiv={objektStatus} name="status" />
-            <label className={feld}>
-              Wohnobjekt
-              <Auswahl name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} leer="alle" defaultValue={params.objekt} />
-            </label>
+            <OrtsFeld beschriftung="Wohnobjekt" name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} leer="alle" defaultValue={params.objekt} />
             <EigentuemerFeld eigentuemer={eigentuemer} wert={filter?.eigentuemer.id ?? ""} className={feld} />
             <label className={feld}>
               Art

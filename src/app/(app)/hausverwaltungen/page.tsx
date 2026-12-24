@@ -6,6 +6,7 @@ import { HAUSVERWALTUNG_FELDER } from "@/components/stammdaten/felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben } from "@/server/access/regeln";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
@@ -46,12 +47,12 @@ export default async function HausverwaltungenSeite() {
         />
       ) : (
         <div className="tabellenbreite-weit">
-          <Tabelle>
+          <Tabelle karten>
             <TabellenKopf>
               <tr>
                 <KopfZelle>Name</KopfZelle>
-                <KopfZelle className="hidden @lg:table-cell">Ansprechpartner</KopfZelle>
-                <KopfZelle className="hidden @2xl:table-cell">Kontakt</KopfZelle>
+                <KopfZelle className={spalte("hausverwaltungen", "ansprechpartner")}>Ansprechpartner</KopfZelle>
+                <KopfZelle className={spalte("hausverwaltungen", "kontakt")}>Kontakt</KopfZelle>
                 <KopfZelle className="hidden @6xl:table-cell">Anschrift</KopfZelle>
                 <KopfZelle rechts>Wohnobjekte</KopfZelle>
               </tr>
@@ -66,9 +67,10 @@ export default async function HausverwaltungenSeite() {
                     >
                       {hv.name}
                     </Link>
+                    {hv.ansprechpartner && <span className={`${stattSpalte("hausverwaltungen", "ansprechpartner")} block text-xs text-gedaempft`}>{hv.ansprechpartner}</span>}
                   </Zelle>
-                  <Zelle className="hidden text-gedaempft @lg:table-cell">{hv.ansprechpartner ?? "–"}</Zelle>
-                  <Zelle className="hidden text-gedaempft @2xl:table-cell">
+                  <Zelle className={`${spalte("hausverwaltungen", "ansprechpartner")} text-gedaempft`}>{hv.ansprechpartner ?? "–"}</Zelle>
+                  <Zelle className={`${spalte("hausverwaltungen", "kontakt")} text-gedaempft`}>
                     {[hv.email, hv.telefon].filter(Boolean).join(" · ") || "–"}
                   </Zelle>
                   <Zelle className="hidden text-gedaempft @6xl:table-cell">{hv.anschrift?.replace(/\s*\n\s*/g, ", ") || "–"}</Zelle>

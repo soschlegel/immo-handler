@@ -1,13 +1,17 @@
 import { ClipboardCheck, Mail } from "lucide-react";
 import Link from "next/link";
 import { aendereAufgabeAktion, loescheAufgabeAktion } from "@/app/(app)/aufgaben/aktionen";
-import { ortText } from "@/components/finanzen/felder";
+import { ortTeile, ortText } from "@/components/finanzen/felder";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { AKTIONS_ZELLE, KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { istBaldFaellig, istUeberfaellig, PRIORITAET_BEZEICHNUNG, STATUS_BEZEICHNUNG, type AufgabenPrioritaet, type AufgabenStatus } from "@/lib/aufgaben";
+import { OrtName } from "@/components/ui/ort-name";
+import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
+import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import { AufgabeDialog } from "./aufgabe-dialog";
 import { aufgabeWerte, ortHref, PRIORITAET_TON, STATUS_TON, type AufgabenOptionen } from "./felder";
@@ -74,14 +78,14 @@ export function AufgabenListe({
     );
   }
   return (
-    <Tabelle>
+    <Tabelle karten>
       <TabellenKopf>
         <tr>
           <KopfZelle>Aufgabe</KopfZelle>
-          {mitOrt && <KopfZelle className="hidden @6xl:table-cell">Ort</KopfZelle>}
-          <KopfZelle className="hidden @6xl:table-cell">Kategorie</KopfZelle>
-          <KopfZelle className="hidden @6xl:table-cell">Zuständig</KopfZelle>
-          <KopfZelle className="hidden @2xl:table-cell">Fällig</KopfZelle>
+          {mitOrt && <KopfZelle className={spalte("aufgaben", "ort")}>Ort</KopfZelle>}
+          <KopfZelle className={spalte("aufgaben", "kategorie")}>Kategorie</KopfZelle>
+          <KopfZelle className={spalte("aufgaben", "zustaendig")}>Zuständig</KopfZelle>
+          <KopfZelle className={spalte("aufgaben", "faellig")}>Fällig</KopfZelle>
           <KopfZelle>Status</KopfZelle>
           {(schreiben || loeschen) && (
             <KopfZelle className="w-0">
@@ -101,17 +105,17 @@ export function AufgabenListe({
           ].filter(Boolean);
           return (
             <Zeile key={a.id}>
-              <Zelle className="align-top">
+              <Zelle className="w-full max-w-0 align-top @6xl:w-auto @6xl:max-w-none">
                 <span className={`block font-medium break-words ${erledigt ? "text-gedaempft line-through decoration-rand-stark" : ""}`}>{a.titel}</span>
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   <AufgabenAbzeichen a={a} heute={heute} />
                   {a.faelligAm && (
-                    <span className="text-xs text-gedaempft tabular-nums @2xl:hidden">fällig {formatiereDatum(a.faelligAm)}</span>
+                    <span className={cn(stattSpalte("aufgaben", "faellig"), "text-xs text-gedaempft tabular-nums")}>fällig {formatiereDatum(a.faelligAm)}</span>
                   )}
                 </span>
                 {mitOrt && (
-                  <Link href={ortHref(a)} className="mt-1 block text-xs text-gedaempft underline-offset-4 hover:underline @6xl:hidden">
-                    {ortText(a)}
+                  <Link href={ortHref(a)} className={cn(stattSpalte("aufgaben", "ort"), "mt-1 block text-xs text-gedaempft underline-offset-4 hover:underline")}>
+                    <OrtName {...ortTeile(a)} />
                   </Link>
                 )}
                 {bezuege.length > 0 && <span className="mt-0.5 block text-xs break-words text-gedaempft @6xl:hidden">{bezuege.join(" · ")}</span>}
@@ -136,11 +140,11 @@ export function AufgabenListe({
               )}
               <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">{a.kategorie || "–"}</Zelle>
               <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">{a.kontakt ? kontaktAnzeigeName(a.kontakt) : "–"}</Zelle>
-              <Zelle className="hidden align-top whitespace-nowrap tabular-nums @2xl:table-cell">
+              <Zelle className={cn(spalte("aufgaben", "faellig"), "align-top whitespace-nowrap tabular-nums")}>
                 {formatiereDatum(a.faelligAm) || "–"}
                 {erledigt && a.erledigtAm && <span className="block text-xs text-gedaempft">erledigt {formatiereDatum(a.erledigtAm)}</span>}
               </Zelle>
-              <Zelle className="align-top">
+              <Zelle className={cn(KARTE_UNTEN, "align-top")}>
                 {schreiben ? (
                   <StatusAuswahl key={`${a.id}-${a.version}`} id={a.id} version={a.version} status={a.status} titel={a.titel} />
                 ) : (
@@ -148,8 +152,8 @@ export function AufgabenListe({
                 )}
               </Zelle>
               {(schreiben || loeschen) && (
-                <Zelle className="pr-1 pl-0 align-top sm:px-2">
-                  <div className="-my-1 flex flex-col items-end sm:flex-row sm:justify-end">
+                <Zelle className={AKTIONS_ZELLE}>
+                  <ZeilenAktionen name={`Aufgabe „${a.titel}“`}>
                     {schreiben && optionen && (
                       <AufgabeDialog
                         knopf={`Aufgabe „${a.titel}“ bearbeiten`}
@@ -175,7 +179,7 @@ export function AufgabenListe({
                         text={`„${a.titel}“ wird gelöscht. Das lässt sich nicht rückgängig machen.`}
                       />
                     )}
-                  </div>
+                  </ZeilenAktionen>
                 </Zelle>
               )}
             </Zeile>

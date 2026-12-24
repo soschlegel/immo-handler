@@ -1,4 +1,4 @@
-import type { AuswahlOption } from "@/components/ui/auswahl";
+import type { OrtsOption } from "@/lib/orts-optionen";
 
 /** Ergebnis einer Server Action für ein Formular. */
 export type AktionsErgebnis =
@@ -20,7 +20,7 @@ export const START: AktionsErgebnis = { status: "start" };
 export interface FeldDefinition {
   name: string;
   beschriftung: string;
-  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "passwort" | "schalter" | "datei";
+  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "ort" | "passwort" | "schalter" | "datei";
   /** Paket „kaution“: erlaubte Dateitypen bei `typ: "datei"` (z. B. „image/jpeg,image/png,image/webp“). */
   accept?: string;
   /** Paket „fotos“: bei `typ: "datei"` eine Datei oder mehrere Fotos, die zu einem PDF werden (`DateiOderFotos`). */
@@ -30,7 +30,8 @@ export interface FeldDefinition {
   pflicht?: boolean;
   hinweis?: string;
   platzhalter?: string;
-  optionen?: AuswahlOption[];
+  /** bei `typ: "ort"` mit Gruppen (`ortsOptionen`), angezeigt über `Ortsauswahl` (Paket „optik“) */
+  optionen?: OrtsOption[];
   /** Eintrag ohne Wert am Anfang einer Auswahl. */
   leer?: string;
   /** über die ganze Breite */

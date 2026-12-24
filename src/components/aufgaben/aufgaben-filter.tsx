@@ -1,10 +1,12 @@
 import { ListFilter } from "lucide-react";
 import Link from "next/link";
-import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
+import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { KandidatenFeld } from "@/components/ui/kandidaten-umschalter";
 import { Karte } from "@/components/ui/karte";
 import { PRIORITAET_OPTIONEN, STATUS_OPTIONEN } from "./felder";
+import { OrtsFeld } from "@/components/ui/ortsauswahl";
+import type { OrtsOption } from "@/lib/orts-optionen";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
 
 export interface AufgabenFilterWerte {
@@ -23,7 +25,7 @@ export function AufgabenFilterFormular({
   kandidaten = false,
 }: {
   werte: AufgabenFilterWerte;
-  orte: AuswahlOption[];
+  orte: OrtsOption[];
   basis: string;
   /** Umschalter „auch Kaufkandidaten“ bleibt beim Filtern erhalten */
   kandidaten?: boolean;
@@ -33,7 +35,7 @@ export function AufgabenFilterFormular({
   return (
     <Karte className="mb-4 p-4">
     <FilterKlappe aktiv={[werte.status !== "offen", werte.prioritaet, werte.ort, werte.faellig].filter(Boolean).length}>
-      <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
+      <form method="get" action={basis} className="grid grid-cols-2 gap-3 @4xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] @4xl:items-end">
         <KandidatenFeld aktiv={kandidaten} />
         <label className={feld}>
           Status
@@ -47,10 +49,7 @@ export function AufgabenFilterFormular({
           Priorität
           <Auswahl name="prioritaet" optionen={PRIORITAET_OPTIONEN} leer="alle" defaultValue={werte.prioritaet} />
         </label>
-        <label className={feld}>
-          Ort
-          <Auswahl name="ort" optionen={orte} leer="alle" defaultValue={werte.ort} />
-        </label>
+        <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="alle" defaultValue={werte.ort} />
         <label className={feld}>
           Fälligkeit
           <Auswahl
@@ -63,7 +62,7 @@ export function AufgabenFilterFormular({
             defaultValue={werte.faellig}
           />
         </label>
-        <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 lg:col-span-1">
+        <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 @4xl:col-span-1">
           {gefiltert && (
             <Link href={kandidaten ? `${basis}?kandidaten=1` : basis} className={buttonKlassen("geist", "klein")}>
               Filter zurücksetzen

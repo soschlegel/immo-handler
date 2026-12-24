@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmailListe } from "@/components/emails/email-liste";
 import { ortOptionen } from "@/components/emails/optionen";
-import { Auswahl } from "@/components/ui/auswahl";
+import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Karte } from "@/components/ui/karte";
@@ -84,9 +84,9 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
 
       <Karte className="mb-6 p-4">
       <FilterKlappe aktiv={[nicht, ort, absender, von, bis, q].filter(Boolean).length}>
-        <form method="get" action="/postfach" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
+        <form method="get" action="/postfach" className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-6 @4xl:items-end">
           <KandidatenFeld aktiv={kandidaten} />
-          <label className="flex flex-col gap-1.5 text-sm font-medium lg:col-span-2">
+          <label className="flex flex-col gap-1.5 text-sm font-medium @4xl:col-span-2">
             Suche in Betreff und Absender
             <Eingabefeld type="search" name="q" defaultValue={q} placeholder="z. B. Hausgeld" />
           </label>
@@ -94,10 +94,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
             Absender
             <Eingabefeld type="text" name="absender" defaultValue={absender} placeholder="Name oder Adresse" />
           </label>
-          <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
-            Ort
-            <Auswahl name="ort" optionen={optionen} leer="alle" defaultValue={ortWert} />
-          </label>
+          <OrtsFeld beschriftung="Ort" name="ort" optionen={optionen} leer="alle" defaultValue={ortWert} />
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Von
             <Eingabefeld type="date" name="von" defaultValue={wert(s, "von")} />
@@ -106,7 +103,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
             Bis
             <Eingabefeld type="date" name="bis" defaultValue={wert(s, "bis")} />
           </label>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-6">
+          <div className="flex flex-wrap items-center gap-3 @lg:col-span-2 @4xl:col-span-6">
             <label className="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" name="nicht" value="1" defaultChecked={nicht} className="size-4 accent-akzent" />
               nur ohne Ort

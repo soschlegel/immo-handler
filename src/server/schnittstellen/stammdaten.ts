@@ -66,7 +66,7 @@ import { mietvertragAus } from "./vertragsdokumente";
 
 /**
  * Wirksame Eigentümer mit Anteil (Paket „eigentuemer“) für get_wohnobjekt und get_wohnung; `herkunft`: eigene der
- * Einheit, vom Wohnobjekt geerbt oder keine (dann gilt der Betreiber der Installation).
+ * Einheit, vom Wohnobjekt oder keine (dann gilt der Betreiber der Installation).
  */
 async function eigentumAus(a: Akteur, ort: { wohnobjektId: string } | { wohnungId: string }) {
   const e = await holeEigentumAmOrt(a, ort);

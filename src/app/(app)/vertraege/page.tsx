@@ -19,6 +19,7 @@ import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import { leseVertragsFilter, listeVertraege, type VertragsFilter } from "@/server/dienste/vertraege";
 import { legeVertragAnAktion } from "./aktionen";
+import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
 
 export const metadata: Metadata = { title: "Verträge" };
@@ -81,21 +82,18 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
       <div>
         <Karte className="mb-4 p-4">
         <FilterKlappe aktiv={Object.values(werte).filter(Boolean).length}>
-          <form method="get" action="/vertraege" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
+          <form method="get" action="/vertraege" className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] @4xl:items-end">
             <KandidatenFeld aktiv={kandidaten} />
             <label className={feld}>
               Kategorie
               <Auswahl name="kategorie" optionen={KATEGORIE_OPTIONEN} leer="alle" defaultValue={werte.kategorie} />
             </label>
-            <label className={feld}>
-              Ort
-              <Auswahl name="ort" optionen={[...optionen.orte, { wert: "ohne", text: "übergreifend (ohne Ort)" }]} leer="alle" defaultValue={werte.ort} />
-            </label>
+            <OrtsFeld beschriftung="Ort" name="ort" optionen={[...optionen.orte, { wert: "ohne", text: "übergreifend (ohne Ort)" }]} leer="alle" defaultValue={werte.ort} />
             <label className="flex items-center gap-2.5 text-sm font-medium sm:pb-2.5">
               <input type="checkbox" name="handeln" value="ja" defaultChecked={werte.handeln === "ja"} className="size-4 accent-akzent" />
               Nur mit Kündigungstermin in 90 Tagen
             </label>
-            <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2 lg:col-span-1">
+            <div className="flex flex-wrap items-center justify-end gap-3 @lg:col-span-2 @4xl:col-span-1">
               {gefiltert && (
                 <Link href={kandidaten ? "/vertraege?kandidaten=1" : "/vertraege"} className={buttonKlassen("geist", "klein")}>
                   Filter zurücksetzen

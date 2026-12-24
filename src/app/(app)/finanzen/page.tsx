@@ -1,3 +1,4 @@
+import { ortsOptionen } from "@/lib/orts-optionen";
 import { auchKandidaten, KandidatenFeld, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download } from "lucide-react";
 import type { Metadata } from "next";
@@ -113,7 +114,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   const grundsteuer = (grundsteuerAlle ?? []).filter(zumEigentuemer);
   const orte = auswahl ? ortOptionen(auswahl) : [];
   const optionen = auswahl ? buchungsOptionen(auswahl) : null;
-  const wohnungOptionen = (auswahl?.wohnungen ?? []).map((w) => ({ wert: w.id, text: `${w.wohnobjekt.name} / ${w.bezeichnung}` }));
+  const wohnungOptionen = ortsOptionen({ objekte: [], wohnungen: auswahl?.wohnungen ?? [] }, { einheitWert: (id) => id });
 
   const seitenLink = (seite: number) => {
     const p = new URLSearchParams({ reiter: "buchungen" });

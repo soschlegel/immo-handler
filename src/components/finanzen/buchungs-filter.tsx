@@ -1,12 +1,14 @@
 import { ListFilter } from "lucide-react";
 import Link from "next/link";
-import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
+import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { KandidatenFeld } from "@/components/ui/kandidaten-umschalter";
 import { Karte } from "@/components/ui/karte";
 import { ALLE_JAHRE, jahrAuswahlWert } from "@/lib/buchungs-jahr";
 import { cn } from "@/lib/cn";
 import { ART_BEZEICHNUNG, BUCHUNGS_ARTEN, BUCHUNGS_KATEGORIEN, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
+import { OrtsFeld } from "@/components/ui/ortsauswahl";
+import type { OrtsOption } from "@/lib/orts-optionen";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
 
 export interface FilterWerte {
@@ -31,7 +33,7 @@ export function BuchungsFilter({
 }: {
   werte: FilterWerte;
   jahre: number[];
-  orte: AuswahlOption[];
+  orte: OrtsOption[];
   basis: string;
   /** gewählter Eigentümer (Paket „eigentuemer“), bleibt beim Filtern erhalten */
   eigentuemer?: string;
@@ -46,7 +48,7 @@ export function BuchungsFilter({
   return (
     <Karte className="mb-4 p-4">
     <FilterKlappe aktiv={gesetzt.length}>
-      <form method="get" action={basis} className="grid grid-cols-2 gap-3 lg:grid-cols-6 lg:items-end">
+      <form method="get" action={basis} className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @2xl:items-end @4xl:grid-cols-6">
         <input type="hidden" name="reiter" value="buchungen" />
         {eigentuemer && <input type="hidden" name="eigentuemer" value={eigentuemer} />}
         <KandidatenFeld aktiv={kandidaten} />
@@ -58,10 +60,7 @@ export function BuchungsFilter({
             defaultValue={jahrAuswahlWert(werte.jahr)}
           />
         </label>
-        <label className={cn(feld, "col-span-2 lg:col-span-1")}>
-          Ort
-          <Auswahl name="ort" optionen={orte} leer="alle" defaultValue={werte.ort} />
-        </label>
+        <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="alle" defaultValue={werte.ort} className="col-span-2 @2xl:col-span-1" />
         <label className={feld}>
           Art
           <Auswahl name="art" optionen={BUCHUNGS_ARTEN.map((a) => ({ wert: a, text: ART_BEZEICHNUNG[a] }))} leer="alle" defaultValue={werte.art} />
@@ -75,7 +74,7 @@ export function BuchungsFilter({
             defaultValue={werte.kategorie}
           />
         </label>
-        <label className={cn(feld, "col-span-2 lg:col-span-1")}>
+        <label className={cn(feld, "col-span-2 @2xl:col-span-1")}>
           Steuerrelevant
           <Auswahl
             name="steuerrelevant"
@@ -87,11 +86,11 @@ export function BuchungsFilter({
             defaultValue={werte.steuerrelevant}
           />
         </label>
-        <label className={cn(feld, "col-span-2 lg:col-span-1")}>
+        <label className={cn(feld, "col-span-2 @2xl:col-span-1")}>
           Beleg
           <Auswahl name="beleg" optionen={[{ wert: "ohne", text: "ohne Beleg" }]} leer="alle" defaultValue={werte.beleg} />
         </label>
-        <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 lg:col-span-6">
+        <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 @2xl:col-span-3 @4xl:col-span-6">
           {gefiltert && (
             <Link
               href={`${basis}?reiter=buchungen${eigentuemer ? `&eigentuemer=${encodeURIComponent(eigentuemer)}` : ""}${kandidaten ? "&kandidaten=1" : ""}`}

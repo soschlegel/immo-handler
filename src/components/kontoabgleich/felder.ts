@@ -1,6 +1,7 @@
 // Felder der Dialoge im Kontoabgleich (Paket „konto“). Keine Client-Datei: Server-Komponenten bauen damit die
 // Formulare.
 
+import type { OrtsOption } from "@/lib/orts-optionen";
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { BUCHUNGS_KATEGORIEN, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
@@ -52,15 +53,15 @@ export const ARTEN_ANDERS: AuswahlOption[] = [
 const MIT_MV = ["MIETE", "MIETE_MIT_NACHZAHLUNG", "NK_ABRECHNUNG", "KAUTION"];
 const MIT_ORT = ["HAUSGELD", "SONDERUMLAGE", "WEG_ERGEBNIS", "GRUNDSTEUER", "BUCHUNG"];
 
-export function andereZuordnungFelder(o: { mvs: AuswahlOption[]; darlehen: AuswahlOption[]; orte: AuswahlOption[]; art: string }): FeldDefinition[] {
+export function andereZuordnungFelder(o: { mvs: OrtsOption[]; darlehen: AuswahlOption[]; orte: OrtsOption[]; art: string }): FeldDefinition[] {
   return [
     { name: "art", beschriftung: "Art", typ: "auswahl", optionen: ARTEN_ANDERS, pflicht: true, breit: true },
-    { name: "mietverhaeltnisId", beschriftung: "Mietverhältnis", typ: "auswahl", optionen: o.mvs, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: MIT_MV } },
+    { name: "mietverhaeltnisId", beschriftung: "Mietverhältnis", typ: "ort", optionen: o.mvs, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: MIT_MV } },
     { name: "nachzahlung", beschriftung: "davon Nachzahlung", typ: "euro", nurWenn: { feld: "art", werte: ["MIETE_MIT_NACHZAHLUNG"] }, hinweis: "Der Rest ist Miete." },
     { name: "darlehenId", beschriftung: "Darlehen", typ: "auswahl", optionen: o.darlehen, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: ["DARLEHEN"] } },
     { name: "zins", beschriftung: "Zins", typ: "euro", nurWenn: { feld: "art", werte: ["DARLEHEN"] } },
     { name: "tilgung", beschriftung: "Tilgung", typ: "euro", nurWenn: { feld: "art", werte: ["DARLEHEN"] } },
-    { name: "ort", beschriftung: "Einheit bzw. Ort", typ: "auswahl", optionen: o.orte, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: MIT_ORT }, hinweis: "Hausgeld, Sonderumlage, Abrechnungsergebnis und Grundsteuer an einer Einheit." },
+    { name: "ort", beschriftung: "Einheit bzw. Ort", typ: "ort", optionen: o.orte, leer: "– bitte wählen –", breit: true, nurWenn: { feld: "art", werte: MIT_ORT }, hinweis: "Hausgeld, Sonderumlage, Abrechnungsergebnis und Grundsteuer an einer Einheit." },
     {
       name: "kategorie",
       beschriftung: "Kategorie",
@@ -91,7 +92,7 @@ export const UEBERGEHEN_FELDER: FeldDefinition[] = [
   { name: "stichwort", beschriftung: "Stichwort", platzhalter: "z. B. Habenzins", breit: true, nurWenn: { feld: "regel", werte: ["STICHWORT"] } },
 ];
 
-export function hinterlegenFelder(ziele: AuswahlOption[]): FeldDefinition[] {
+export function hinterlegenFelder(ziele: OrtsOption[]): FeldDefinition[] {
   return [
     {
       name: "art",
@@ -106,7 +107,7 @@ export function hinterlegenFelder(ziele: AuswahlOption[]): FeldDefinition[] {
       ],
       breit: true,
     },
-    { name: "ziel", beschriftung: "Gehört zu", typ: "auswahl", optionen: ziele, leer: "– bitte wählen –", pflicht: true, breit: true, hinweis: "Mietverhältnis, Darlehen bzw. Einheit passend zur Art." },
+    { name: "ziel", beschriftung: "Gehört zu", typ: "ort", optionen: ziele, leer: "– bitte wählen –", pflicht: true, breit: true, hinweis: "Mietverhältnis, Darlehen bzw. Einheit passend zur Art." },
     { name: "iban", beschriftung: "IBAN", platzhalter: "DE…", hinweis: "Gespeichert wird nur ein Schlüssel, angezeigt Länderkennung und die letzten vier Stellen." },
     { name: "schluessel", beschriftung: "Vertragsnummer bzw. Kassenzeichen", nurWenn: { feld: "art", werte: ["HAUSGELD", "GRUNDSTEUER"] } },
     { name: "betrag", beschriftung: "Bisheriges Hausgeld", typ: "euro", nurWenn: { feld: "art", werte: ["HAUSGELD"] }, hinweis: "Hausgeld und Rücklage zusammen, wie überwiesen." },
