@@ -66,6 +66,7 @@ const posten = z.strictObject({
   zeitZaehler: z.number().min(0).nullable().optional().describe("Zeitanteil: Tage, Gradtag-Einheiten oder Verbrauch des Mietverhältnisses."),
   zeitNenner: z.number().positive().nullable().optional(),
   aufteilungVermerk: text(),
+  mengenEinheit: text().describe("Einheit der Mengen im Anteil, z. B. „m³“, „kWh“ oder „Einheiten“ (höchstens 20 Zeichen); fehlt = bleibt."),
 });
 
 export const ABRECHNUNG_FELDER: Felder = {

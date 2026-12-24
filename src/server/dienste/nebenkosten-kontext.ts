@@ -6,6 +6,7 @@ import { kostenartAusBuchung, NICHT_UMLAGEFAEHIGE_KATEGORIEN } from "@/lib/neben
 import { flaecheHundertstel } from "@/lib/nebenkosten/schluessel";
 import type { ZaehlerMitStaenden } from "@/lib/nebenkosten/verbrauch";
 import { perioden, schnitt, type Periode, type Zeitraum } from "@/lib/nebenkosten/zeit";
+import { BRIEF_MIETER_AUSWAHL } from "@/lib/schreiben/anrede";
 import { kalenderjahr, vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { heute } from "@/lib/datum";
 import { verteileHausposten, type HausEinheit, type HausPosten } from "@/lib/nebenkosten/haus";
@@ -33,6 +34,7 @@ const ZAEHLER_AUSWAHL = {
   id: true,
   art: true,
   nummer: true,
+  einheit: true,
   eingebautAm: true,
   ausgebautAm: true,
   staende: { select: { datum: true, stand: true }, orderBy: { datum: "asc" as const } },
@@ -82,7 +84,7 @@ export async function ladeNebenkostenKontext(client: Client, abrechnungId: strin
   const mietverhaeltnis = mvKopf
     ? {
         ...mvKopf,
-        mieter: await client.mieter.findMany({ where: { mietverhaeltnisId: mvKopf.id }, select: { name: true }, orderBy: { erstelltAm: "asc" } }),
+        mieter: await client.mieter.findMany({ where: { mietverhaeltnisId: mvKopf.id }, select: BRIEF_MIETER_AUSWAHL, orderBy: { erstelltAm: "asc" } }),
         mietstufen: await client.mietstufe.findMany({
           where: { mietverhaeltnisId: mvKopf.id },
           select: { id: true, gueltigAb: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true, grund: true },

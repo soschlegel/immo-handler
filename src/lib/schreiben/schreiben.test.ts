@@ -7,14 +7,14 @@ import { PDF_ZEICHEN, type Brief } from "./brief";
 
 const tag = (s: string) => new Date(`${s}T00:00:00Z`);
 const alles = (b: Brief) =>
-  [...b.absender, ...b.empfaenger, b.datum, b.betreff, b.anrede, ...b.vorTabelle, ...(b.tabelle?.zeilen.flat() ?? []), ...(b.tabelle?.summen.flat() ?? []), ...(b.tabelle?.spalten.map((s) => s.titel) ?? []), ...b.nachTabelle, b.gruss, ...b.unterschrift, b.fusszeile].join("\n");
+  [...b.absender, ...b.empfaenger, b.datum, b.betreff, b.anrede, ...b.vorTabelle, ...(b.tabelle?.zeilen.flat() ?? []), ...(b.tabelle?.summen.flat() ?? []), ...(b.tabelle?.spalten.map((s) => s.titel) ?? []), ...b.nachTabelle, b.gruss, ...b.unterschrift, ...(b.anlagen ?? []), b.kopfzeile, b.unterzeile ?? "", b.vorlage].join("\n");
 
 const gemeinsam = {
   vermieter: [
     { name: "Petra Eigen", anschrift: "Am Markt 1\n04109 Leipzig", vertretenDurch: null, email: "petra@example.com", telefon: null },
     { name: "Paul Eigen", anschrift: "Am Markt 1\n04109 Leipzig", vertretenDurch: "Petra Eigen", email: null, telefon: null },
   ],
-  mieter: ["Bernd Neu", "Carla Neu"],
+  mieter: [{ name: "Bernd Neu" }, { name: "Carla Neu" }],
   mietsache: { art: "WOHNUNG" as const, bezeichnung: "WE 3", strasse: "Lindenweg 5", plz: "04109", ort: "Leipzig" },
 };
 
@@ -39,7 +39,7 @@ describe("Zahlungserinnerung und Mahnung", () => {
     const b = baueMahnschreiben(mahn("ERINNERUNG"));
     const t = alles(b);
     expect(b.anrede).toBe("Guten Tag Bernd Neu und Carla Neu,");
-    expect(b.absender[0]).toBe("Petra Eigen und Paul Eigen");
+    expect(b.absender[0]).toBe("Petra Eigen und Paul Eigen · Am Markt 1 · 04109 Leipzig");
     expect(b.tabelle?.zeilen).toEqual([
       ["Miete Oktober 2026", "05.10.2026", "900,00\u00a0€"],
       ["Nachzahlung aus der Betriebskostenabrechnung 2025", "15.10.2026", "123,45\u00a0€"],
@@ -47,7 +47,7 @@ describe("Zahlungserinnerung und Mahnung", () => {
     expect(t).toContain("bis zum 30.11.2026 auf das Konto von Petra Eigen, IBAN DE89 3704 0044 0532 0130 00 (Testbank)");
     expect(t).toContain("Sollte sich Ihre Zahlung mit diesem Schreiben gekreuzt haben, betrachten Sie es bitte als gegenstandslos.");
     expect(t).toContain("„Miete Oktober 2026“");
-    expect(t).toContain("Mustertext Zahlungserinnerung 1.1");
+    expect(t).toContain("Mustertext Zahlungserinnerung 1.2");
     expect(t).not.toMatch(/vorbehalten/);
   });
 

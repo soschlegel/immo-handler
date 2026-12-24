@@ -10,6 +10,7 @@
 // Texte werden als Text gesetzt (kein Markup) – Eingaben von Nutzern erscheinen so, wie sie eingegeben wurden.
 
 import PDFDocument from "pdfkit";
+import { waehleZeile } from "@/lib/schreiben/brief";
 import { SCHRIFT_FETT, SCHRIFT_NORMAL, schriftDaten } from "./schrift";
 
 type Doc = PDFKit.PDFDocument;
@@ -23,6 +24,7 @@ import {
   type AbsatzOptionen,
   type BlockTeil,
   RAND,
+  RAND_UNTEN_OHNE_FUSSZEILE,
   ZEILENABSTAND,
   type BilderReiheOptionen,
   type BildKachel,
@@ -44,10 +46,11 @@ export class PdfSatz {
   private seiteHatInhalt = false;
 
   constructor(o: SatzOptionen) {
-    this.aktuellerRahmen = { kopfzeile: o.kopfzeile, fusszeile: o.fusszeile, nummeriert: o.nummeriert ?? true };
+    this.aktuellerRahmen = { kopfzeile: o.kopfzeile, fusszeile: o.fusszeile, nummeriert: o.nummeriert ?? true, seiteOben: o.seiteOben };
     this.doc = new PDFDocument({
       size: "A4",
-      margins: { ...RAND },
+      // Ohne Fußzeile (Schreiben an Mieter) reicht ein schmaler unterer Rand.
+      margins: { ...RAND, ...(o.seiteOben ? { bottom: RAND_UNTEN_OHNE_FUSSZEILE } : {}) },
       autoFirstPage: false,
       bufferPages: true,
       pdfVersion: "1.7",
@@ -92,7 +95,7 @@ export class PdfSatz {
   }
 
   get unten(): number {
-    return this.doc.page.height - RAND.bottom;
+    return this.doc.page.height - this.doc.page.margins.bottom;
   }
 
   /** Verbleibende Höhe auf der aktuellen Seite. */
@@ -119,7 +122,7 @@ export class PdfSatz {
    * Neuer Abschnitt mit eigener Kopfzeile und Zählung (z. B. ein Hinweisblatt ohne Seitenzahl vor dem Vertrag).
    * Beginnt auf einer neuen Seite, außer die aktuelle ist noch leer.
    */
-  beginneAbschnitt(r: { kopfzeile: string; fusszeile?: string; nummeriert: boolean }): void {
+  beginneAbschnitt(r: SeitenRahmen): void {
     this.aktuellerRahmen = { ...r };
     if (this.seiteHatInhalt) this.neueSeite();
     else this.rahmen[this.rahmen.length - 1] = { ...r };
@@ -221,6 +224,24 @@ export class PdfSatz {
     const { hoehe } = this.absatzMass(text, { ...o, marke });
     this.schrift();
     return hoehe + (o.abstandDanach ?? 5);
+  }
+
+  /**
+   * Genau eine Zeile: die erste Fassung, die in die Breite passt, sonst die letzte mit „…“ gekürzt (`waehleZeile`), z. B. die
+   * Absenderzeile eines Schreibens. Bricht nie um.
+   */
+  eineZeile(fassungen: readonly string[], o: Pick<AbsatzOptionen, "groesse" | "farbe" | "abstandDanach"> = {}): void {
+    this.schrift(false, o.groesse, o.farbe);
+    const text = waehleZeile(fassungen, (t) => this.doc.widthOfString(t) <= this.breite);
+    const hoehe = this.zeilenhoehe();
+    this.stelleSicher(hoehe);
+    const y = this.doc.y;
+    this.doc.text(text, this.links, y, { lineBreak: false });
+    this.doc.x = this.links;
+    this.doc.y = y + hoehe;
+    this.abstand(o.abstandDanach ?? 5);
+    this.markiereInhalt();
+    this.schrift();
   }
 
   /** Einzug, Satzangaben und Höhe eines Absatzes; setzt die Schrift des Absatzes. */
@@ -433,17 +454,21 @@ export class PdfSatz {
       const breite = seite.width - RAND.left - RAND.right;
 
       this.schrift(false, GROESSE.klein, FARBE.gedaempft);
-      this.einzeilig(r.kopfzeile, RAND.left, 40, breite, "left");
+      const nummerText = r.nummeriert ? `Seite ${++nummer} von ${gesamt}` : "";
+      const nummerBreite = r.seiteOben ? this.doc.widthOfString(nummerText) + 12 : 0;
+      this.einzeilig(r.kopfzeile, RAND.left, 40, breite - nummerBreite, "left");
+      if (r.seiteOben) this.einzeilig(nummerText, RAND.left, 40, breite, "right");
       this.doc.save().lineWidth(0.4).moveTo(RAND.left, 54).lineTo(RAND.left + breite, 54).stroke(FARBE.linie).restore();
 
+      if (r.seiteOben) {
+        seite.margins = raender;
+        continue;
+      }
       const yFuss = seite.height - RAND.bottom + 26;
       this.doc.save().lineWidth(0.4).moveTo(RAND.left, yFuss - 7).lineTo(RAND.left + breite, yFuss - 7).stroke(FARBE.linie).restore();
       this.schrift(false, GROESSE.klein, FARBE.gedaempft);
       if (r.fusszeile) this.einzeilig(r.fusszeile, RAND.left, yFuss, breite * 0.7, "left");
-      if (r.nummeriert) {
-        nummer++;
-        this.einzeilig(`Seite ${nummer} von ${gesamt}`, RAND.left, yFuss, breite, "right");
-      }
+      if (nummerText) this.einzeilig(nummerText, RAND.left, yFuss, breite, "right");
       seite.margins = raender;
     }
   }

@@ -10,6 +10,7 @@ import { EmailListe } from "@/components/emails/email-liste";
 import { FinanzenAmOrt, ladeFinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
+import { BankverbindungKarte } from "@/components/eigentuemer/bankverbindung-karte";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { WerSiehtKarte } from "@/components/einstellungen/zugriff-karten";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
@@ -207,6 +208,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           </Karte>
 
           <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
+
+          {!kandidat && eintraegeLesbar && <BankverbindungKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />}
 
           <WerSiehtKarte akteur={akteur} wohnobjektId={objekt.id} />
         </div>

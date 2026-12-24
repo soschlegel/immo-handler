@@ -7,8 +7,9 @@ import { bruchAus } from "@/lib/nebenkosten/aufstellung";
 import { kostenartAusText, type Aufteilung } from "@/lib/nebenkosten/kostenarten";
 import type { HausVerteilung } from "@/lib/nebenkosten/haus";
 import { postenFuerMieter, type Kostenquelle, type MieterPosten } from "@/lib/nebenkosten/posten";
-import { SCHLUESSEL_TEXT, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
+import { mengenBruch, SCHLUESSEL_TEXT, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
 import { anteilCent } from "@/lib/nebenkosten/teilen";
+import { gewuenschteAufteilung } from "@/lib/nebenkosten/verteilung";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
 import type { db, Tx } from "@/server/db";
 import { ladeHausverteilung, type NebenkostenKontext } from "./nebenkosten-kontext";
@@ -45,6 +46,9 @@ export function postenZuDaten(d: GeplanterPosten["daten"]) {
     zeitZaehler: d.zeit.zaehler,
     zeitNenner: d.zeit.nenner,
     aufteilungVermerk: d.aufteilungVermerk,
+    einheitBetragCent: d.einheitBetragCent,
+    mengenEinheit: d.mengenEinheit,
+    zeitEinheit: d.zeitEinheit,
     ...(d.grundlagePostenId !== undefined ? { grundlagePostenId: d.grundlagePostenId } : {}),
     ...(d.buchungId !== undefined ? { buchungId: d.buchungId } : {}),
     ...(d.hauskostenpostenId !== undefined ? { hauskostenpostenId: d.hauskostenpostenId } : {}),
@@ -54,7 +58,7 @@ export function postenZuDaten(d: GeplanterPosten["daten"]) {
 
 type GrundlagePosten = NonNullable<NebenkostenKontext["a"]["grundlage"]>["posten"][number];
 
-/** Kostenquelle aus einem Posten der Hausgeldabrechnung (Schlüssel „laut Abrechnung der Hausverwaltung“). */
+/** Kostenquelle aus einem Posten der Hausgeldabrechnung (Schlüssel des Postens, sonst „laut Abrechnung der Hausverwaltung“). */
 export function grundlageQuelle(p: GrundlagePosten): Kostenquelle {
   return {
     bezeichnung: p.bezeichnung,
@@ -62,7 +66,8 @@ export function grundlageQuelle(p: GrundlagePosten): Kostenquelle {
     betragEinheitCent: p.betragCent,
     gesamtbetragCent: p.gesamtbetragCent ?? null,
     anteil: bruchAus(p.anteilZaehler, p.anteilNenner),
-    umlageschluessel: "HAUSVERWALTUNG",
+    mengenEinheit: p.mengenEinheit,
+    umlageschluessel: p.umlageschluessel && bruchAus(p.anteilZaehler, p.anteilNenner) ? p.umlageschluessel : "HAUSVERWALTUNG",
     aufteilung: null,
   };
 }
@@ -112,15 +117,26 @@ export function hausPosten(
     kostenart: hp.kostenart,
     umlageschluessel: schluessel,
     gesamtbetragCent: hp.betragCent,
-    anteil: z.anteil,
+    // gespeichert in natürlichen Mengen (m², m³ …), wie bei allen anderen Posten
+    anteil: mengenBruch(schluessel, z.anteil),
     aufteilung: z.aufteilung,
+    einheitBetragCent: z.einheitBetragCent,
+    mengenEinheit: z.mengenEinheit,
     zeit: z.zeit,
+    zeitEinheit: z.zeitEinheit,
     aufteilungVermerk: z.vermerk,
     hauskostenpostenId: hp.id,
     steuerermaessigung: hp.steuerermaessigung,
     lohnanteilCent: hp.steuerermaessigung ? lohn : null,
   };
 }
+
+/**
+ * Gewollte Aufteilung eines gespeicherten Postens. Der Ersatz ohne Zählerstände ist keine Wahl: Sind die Stände inzwischen da
+ * (Übergabeprotokoll, Ablesung), rechnet „Verteilung aktualisieren“ nach Zählern (`gewuenschteAufteilung`).
+ */
+const gewollt = (p: { aufteilung: string | null; aufteilungVermerk: string | null; kostenart: number | null; bezeichnung: string }) =>
+  gewuenschteAufteilung({ ...p, aufteilung: p.aufteilung as Aufteilung | null });
 
 /** Teil des Mietverhältnisses an einer Kostenquelle im Kontext der Abrechnung. */
 export function mieterTeil(k: NebenkostenKontext, q: Kostenquelle): MieterPosten | null {
@@ -152,13 +168,13 @@ export async function planeVerteilung(client: Client, k: NebenkostenKontext): Pr
     } else if (p.grundlagePostenId) {
       const g = grundlage.get(p.grundlagePostenId);
       if (!g) continue;
-      const t = mieterTeil(k, { ...grundlageQuelle(g), kostenart: p.kostenart ?? grundlageQuelle(g).kostenart, aufteilung: (p.aufteilung as Aufteilung | null) ?? null, bezeichnung: p.bezeichnung });
+      const t = mieterTeil(k, { ...grundlageQuelle(g), kostenart: p.kostenart ?? grundlageQuelle(g).kostenart, aufteilung: gewollt(p), bezeichnung: p.bezeichnung });
       if (!t) continue;
       neu = { ...t, grundlagePostenId: g.id };
     } else if (p.buchungId) {
       const b = buchungen.get(p.buchungId);
       if (!b) continue;
-      const t = mieterTeil(k, { ...buchungQuelle(b, p.kostenart, p.bezeichnung), aufteilung: (p.aufteilung as Aufteilung | null) ?? null });
+      const t = mieterTeil(k, { ...buchungQuelle(b, p.kostenart, p.bezeichnung), aufteilung: gewollt(p) });
       if (!t) continue;
       neu = { ...t, buchungId: b.id };
     } else if (p.umlageschluessel && p.gesamtbetragCent !== null && p.anteilZaehler !== null && p.anteilNenner !== null) {
@@ -170,8 +186,9 @@ export async function planeVerteilung(client: Client, k: NebenkostenKontext): Pr
         betragEinheitCent: einheit,
         gesamtbetragCent: p.gesamtbetragCent,
         anteil,
+        mengenEinheit: p.mengenEinheit,
         umlageschluessel: p.umlageschluessel,
-        aufteilung: (p.aufteilung as Aufteilung | null) ?? null,
+        aufteilung: gewollt(p),
       });
       if (!t) continue;
       neu = t;
@@ -190,11 +207,14 @@ export async function planeVerteilung(client: Client, k: NebenkostenKontext): Pr
   return plan;
 }
 
+const geteilt = (zeit: { zaehler: number; nenner: number }) => zeit.zaehler !== zeit.nenner;
+
 /** Abweichungen zwischen gespeichertem Stand und Plan (für „weicht ab“). */
 export function abweichungen(k: NebenkostenKontext, plan: readonly GeplanterPosten[]) {
   return plan.filter((x) => {
     if (x.postenId === null) return true;
     const p = k.a.posten.find((y) => y.id === x.postenId)!;
-    return p.betragCent !== x.daten.betragCent || (p.gesamtbetragCent ?? null) !== x.daten.gesamtbetragCent;
+    // Paket „schreiben2“: auch eine andere Art der Aufteilung (z. B. jetzt nach Zählern) bei zufällig gleichem Betrag
+    return p.betragCent !== x.daten.betragCent || (geteilt(x.daten.zeit) && p.aufteilung !== null && p.aufteilung !== x.daten.aufteilung) || (p.gesamtbetragCent ?? null) !== x.daten.gesamtbetragCent;
   });
 }

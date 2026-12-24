@@ -219,6 +219,8 @@ export const nebenkostenPostenSchema = z.object({
   gesamtbetrag: euroOpt().refine((c) => c !== null, "Bitte den Gesamtbetrag angeben."),
   anteilZaehler: zahl("Bitte eine Zahl ≥ 0 angeben."),
   anteilNenner: zahl("Bitte eine Zahl > 0 angeben."),
+  /** Paket „schreiben2“: Einheit der Mengen im Anteil („m³“, „kWh“, „Einheiten“); hängt der Verbrauch an einem Zähler, gilt dessen Einheit */
+  mengenEinheit: optText(20),
   aufteilung: z.union([z.enum(AUFTEILUNGEN), z.literal("")]).optional().transform((w) => (w ? w : null)),
 });
 
@@ -249,6 +251,7 @@ export async function setzeNebenkostenPosten(akteur: Akteur, abrechnungId: strin
       betragEinheitCent: einheit,
       gesamtbetragCent: d.gesamtbetrag,
       anteil,
+      mengenEinheit: d.mengenEinheit,
       umlageschluessel: d.umlageschluessel,
       aufteilung: d.aufteilung as Aufteilung | null,
     });

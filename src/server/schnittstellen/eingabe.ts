@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { KONTAKT_ROLLEN } from "@/lib/kontakt-rolle";
 import { EINHEIT_ARTEN } from "@/lib/nutzung";
+import { MIETER_ANREDEN } from "@/lib/schreiben/anrede";
 import { WAEHLBARE_STATUS } from "@/lib/objekt-status";
 import { EingabeFehler } from "@/server/access/fehler";
 import { feldFehlerAus } from "@/server/dienste/schemata";
@@ -28,7 +29,19 @@ const dezimal = () => z.number({ error: MELDUNG_ZAHL }).min(0, MELDUNG_ZAHL).nul
 const id = () => z.string({ error: "Bitte eine Id angeben." });
 
 /** `id` eines vorhandenen Mieters beim Ändern mitgeben, damit er (und sein Mieter-Zugang) erhalten bleibt. */
-const mieter = z.object({ id: text(), name: text(), email: text(), telefon: text() });
+const mieter = z.object({
+  id: text(),
+  name: text(),
+  email: text(),
+  telefon: text(),
+  anrede: z
+    .enum(MIETER_ANREDEN, { error: `Bitte ${MIETER_ANREDEN.join(", ")} oder null angeben.` })
+    .nullable()
+    .optional()
+    .describe("Anrede in Schreiben: HERR, FRAU, FREI (eigene Zeile in anredeFrei) oder null = „Guten Tag Vorname Nachname“; fehlt = bleibt."),
+  anredeNachname: text().describe("Nachname für die Anrede, wenn er sich nicht aus dem Namen ergibt (z. B. bei zwei Nachnamen); null = abgeleitet."),
+  anredeFrei: text().describe("Nur bei FREI (dann Pflicht): die ganze Anredezeile, z. B. „Sehr geehrte Familie Muster“."),
+});
 
 // Felder je Art, wie sie außen heißen (gleich der Ausgabe). Alle optional: Pflichtfelder prüft der Dienst
 // mit seinen Meldungen; beim Ändern werden fehlende Felder aus dem gespeicherten Stand übernommen.
@@ -105,6 +118,8 @@ export const WOHNUNG_FELDER = {
   notar: text(),
   grundbuch: text(),
   notiz: text(),
+  anschriftStrasse: text().describe("Straße und Hausnummer der Einheit für Schreiben, wenn sie von der des Wohnobjekts abweicht."),
+  anschriftZusatz: text().describe("Zusatz zur Anschrift der Einheit, z. B. „App. 3“; steht in Schreiben hinter der Straße."),
   ...vergleichsmieteFelder(),
 };
 

@@ -37,6 +37,8 @@ interface AbrechnungRoh {
   ruecklageZufuehrungCent?: number | null;
   ruecklageEntnahmeCent?: number | null;
   ruecklageStandCent?: number | null;
+  versendetAm?: Date | null;
+  ergebnisFaelligAm?: Date | null;
 }
 
 export function abrechnungAus(a: AbrechnungRoh) {
@@ -71,6 +73,9 @@ export function abrechnungAus(a: AbrechnungRoh) {
     ruecklageZufuehrungCent: a.ruecklageZufuehrungCent ?? null,
     ruecklageEntnahmeCent: a.ruecklageEntnahmeCent ?? null,
     ruecklageStandCent: a.ruecklageStandCent ?? null,
+    // Paket „schreiben2“ (nur lesen): Versand und Fälligkeit; vor dem Versand das Zahlungsziel des erzeugten Schreibens
+    versendetAm: tag(a.versendetAm ?? null),
+    ergebnisFaelligAm: tag(a.ergebnisFaelligAm ?? null),
   };
 }
 
@@ -112,6 +117,10 @@ export function abrechnungDetailAus(a: DetailRoh) {
       zeitZaehler: zahl(p.zeitZaehler),
       zeitNenner: zahl(p.zeitNenner),
       aufteilungVermerk: p.aufteilungVermerk,
+      // Paket „schreiben2“ (nur lesen: Betrag der Einheit im ganzen Zeitraum, Einheit des Verbrauchs im Zeitanteil)
+      mengenEinheit: p.mengenEinheit,
+      einheitBetragCent: p.einheitBetragCent,
+      zeitEinheit: p.zeitEinheit,
       buchungId: p.buchungId,
       hauskostenpostenId: p.hauskostenpostenId,
       grundlagePostenId: p.grundlagePostenId,

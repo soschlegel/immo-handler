@@ -51,7 +51,6 @@ export async function wendePlanAn(tx: Tx, abrechnungId: string, plan: readonly G
   let geaendert = 0;
   for (const x of plan) {
     if (x.postenId) {
-      if (x.bisherCent === x.daten.betragCent && x.daten.hauskostenpostenId === undefined && x.daten.grundlagePostenId === undefined && x.daten.buchungId === undefined) continue;
       await tx.abrechnungsposten.update({ where: { id: x.postenId }, data: { ...postenZuDaten(x.daten), version: { increment: 1 } } });
     } else {
       await tx.abrechnungsposten.create({ data: { ...postenZuDaten(x.daten), abrechnungId, reihenfolge: reihenfolge++ } });

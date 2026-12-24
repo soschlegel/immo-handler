@@ -8,11 +8,16 @@
 // 2. Ein Posten ohne strukturierte Angaben (ältere Abrechnungen, freie Posten) zeigt nur Betrag und den freien Schlüssel.
 // 3. Nur umlagefähige Posten gehören in die Aufstellung für den Mieter.
 //
+// 4. Verbrauch nennt die Einheit des Zählers (Paket „schreiben2“); ältere Posten ohne Einheit zeigen beim Zeitanteil Prozent.
+// 5. Für das Schreiben: „Haus gesamt“ bleibt leer („–“), wenn der Gesamtbetrag des Hauses nicht erfasst ist (Hausgeld-Posten
+//    nur mit dem Anteil der Einheit); „Wohnung im Jahr“ kommt aus `einheitBetrag`.
+//
 // Beispiel: Müllabfuhr 1.200,00 € · Wohnfläche 60,00 m² von 200,00 m² · 275/365 Tage → 271,23 €.
 
 import { euroText } from "@/lib/geld";
 import { AUFTEILUNG_TEXT, kostenartText, type Aufteilung } from "./kostenarten";
-import { anteilText, bruchProzentText, SCHLUESSEL_TEXT, type Bruch, type Umlageschluessel } from "./schluessel";
+import { einheitBetrag } from "./einheit-betrag";
+import { anteilText, bruchProzentText, mengenPaar, SCHLUESSEL_TEXT, verteilungText, type Bruch, type Umlageschluessel } from "./schluessel";
 import { gradtagPromilleText } from "./zeit";
 
 export interface AufstellungsPosten {
@@ -27,6 +32,12 @@ export interface AufstellungsPosten {
   aufteilung: Aufteilung | null;
   zeit: Bruch | null;
   aufteilungVermerk: string | null;
+  /** Paket „schreiben2“ (fehlt bei älteren Posten) */
+  einheitBetragCent?: number | null;
+  mengenEinheit?: string | null;
+  zeitEinheit?: string | null;
+  /** Mengen in m², m³ … statt Gewichten der Hausverteilung (`AnteilAngaben`) */
+  natuerlich?: boolean;
 }
 
 export interface AufstellungsZeile {
@@ -40,13 +51,19 @@ export interface AufstellungsZeile {
   betragCent: number;
   soGerechnet: string;
   vermerk: string | null;
+  /** Spalten des Schreibens (Regel 5); null = unbekannt */
+  gesamtCent: number | null;
+  einheitCent: number | null;
+  verteilung: string;
+  /** „306 von 365 Tagen“, „Gradtage 800 von 1.000“, „1.250 von 1.500 kWh“; leer ohne Angabe */
+  mietzeit: string;
 }
 
 /**
  * Zeitanteil als Text, z. B. „275/365 Tage“, „Gradtage 550,0 ‰ von 1.000,0 ‰“, „Verbrauch 47,500 von 60,000“. Beim
  * Schlüssel „Personen“ sind die Gewichte Personentage (Paket „schreiben“: vorher stand dort „Tage“).
  */
-export function zeitText(aufteilung: Aufteilung | null, zeit: Bruch | null, schluessel?: Umlageschluessel | null): string {
+export function zeitText(aufteilung: Aufteilung | null, zeit: Bruch | null, schluessel?: Umlageschluessel | null, zeitEinheit?: string | null): string {
   if (!aufteilung || !zeit) return "";
   if (zeit.zaehler === zeit.nenner) return "ganzer Zeitraum";
   switch (aufteilung) {
@@ -57,17 +74,44 @@ export function zeitText(aufteilung: Aufteilung | null, zeit: Bruch | null, schl
       // „Promille“ ausgeschrieben: die Schrift der PDFs enthält das Zeichen ‰ nicht.
       return `Gradtage ${gradtagPromilleText(zeit.zaehler)} von ${gradtagPromilleText(zeit.nenner)} Promille`;
     case "ZAEHLER":
-      return `Verbrauch ${bruchProzentText(zeit)}`;
+      return zeitEinheit ? `Verbrauch ${mengenPaar({ zaehler: zeit.zaehler / 1000, nenner: zeit.nenner / 1000 })} ${zeitEinheit}` : `Verbrauch ${bruchProzentText(zeit)}`;
     case "GANZ":
       return "ganz";
   }
 }
 
-export function aufstellungsZeile(p: AufstellungsPosten): AufstellungsZeile {
+/** Spalte „Ihre Mietzeit“ des Schreibens. */
+export function mietzeitText(p: Pick<AufstellungsPosten, "aufteilung" | "zeit" | "umlageschluessel" | "zeitEinheit">): string {
+  const { aufteilung, zeit } = p;
+  if (!aufteilung || !zeit) return "";
+  if (zeit.zaehler === zeit.nenner) return "ganz";
+  switch (aufteilung) {
+    case "TAGE":
+      return `${mengenPaar(zeit)} ${p.umlageschluessel === "PERSONEN" ? "Personentagen" : "Tagen"}`;
+    case "GRADTAGE":
+      return `Gradtage ${gradtagPromilleText(zeit.zaehler).replace(/,0$/, "")} von ${gradtagPromilleText(zeit.nenner).replace(/,0$/, "")}`;
+    case "ZAEHLER":
+      return p.zeitEinheit ? `${mengenPaar({ zaehler: zeit.zaehler / 1000, nenner: zeit.nenner / 1000 })} ${p.zeitEinheit}` : `${bruchProzentText(zeit)} laut Zähler`;
+    case "GANZ":
+      return "ganz";
+  }
+}
+
+/** Gesamtbetrag des Hauses, wenn er wirklich erfasst ist (Regel 5). */
+function hausGesamt(p: AufstellungsPosten, einheitCent: number | null): number | null {
+  if (p.umlageschluessel === null || p.gesamtbetragCent === null) return null;
+  const ohneAnteil = !p.anteil || p.anteil.zaehler === p.anteil.nenner;
+  return p.umlageschluessel === "HAUSVERWALTUNG" && ohneAnteil && p.gesamtbetragCent === einheitCent ? null : p.gesamtbetragCent;
+}
+
+/** `art`: Art der Einheit (Wohnung, Haus, Stellplatz) für das Wort „Wohnfläche“. */
+export function aufstellungsZeile(p: AufstellungsPosten, art?: string | null): AufstellungsZeile {
+  const angaben = { einheit: p.mengenEinheit, natuerlich: p.natuerlich };
+  const einheitCent = einheitBetrag(p);
   const strukturiert = p.umlageschluessel !== null && p.gesamtbetragCent !== null;
   const schluessel = p.umlageschluessel ? SCHLUESSEL_TEXT[p.umlageschluessel] : (p.schluessel ?? "");
-  const anteil = p.umlageschluessel ? anteilText(p.umlageschluessel, p.anteil) : "";
-  const zeit = zeitText(p.aufteilung, p.zeit, p.umlageschluessel);
+  const anteil = p.umlageschluessel ? anteilText(p.umlageschluessel, p.anteil, angaben) : "";
+  const zeit = zeitText(p.aufteilung, p.zeit, p.umlageschluessel, p.zeitEinheit);
   const teile = strukturiert
     ? [
         euroText(p.gesamtbetragCent!),
@@ -90,12 +134,16 @@ export function aufstellungsZeile(p: AufstellungsPosten): AufstellungsZeile {
     betragCent: p.betragCent,
     soGerechnet: strukturiert ? `${teile.join(" ")} = ${euroText(p.betragCent)}` : `eingetragener Betrag ${euroText(p.betragCent)}`,
     vermerk: p.aufteilungVermerk,
+    gesamtCent: hausGesamt(p, einheitCent),
+    einheitCent,
+    verteilung: p.umlageschluessel ? verteilungText(p.umlageschluessel, p.anteil, art, angaben) : (p.schluessel ?? ""),
+    mietzeit: mietzeitText(p),
   };
 }
 
 /** Zeilen der Aufstellung für den Mieter (Regel 3) in gegebener Reihenfolge. */
-export function aufstellung(posten: readonly AufstellungsPosten[]): AufstellungsZeile[] {
-  return posten.filter((p) => p.umlagefaehig).map(aufstellungsZeile);
+export function aufstellung(posten: readonly AufstellungsPosten[], art?: string | null): AufstellungsZeile[] {
+  return posten.filter((p) => p.umlagefaehig).map((p) => aufstellungsZeile(p, art));
 }
 
 /** Decimal (Prisma) oder Zahl → Bruch, null wenn eine Seite fehlt. */

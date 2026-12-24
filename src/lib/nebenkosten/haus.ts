@@ -67,6 +67,10 @@ export interface HausZeile {
   /** Anteil des Zeitraums an der Einheit */
   zeit: Bruch;
   aufteilung: ZeitAufteilung["art"];
+  /** Betrag der Einheit im ganzen Zeitraum, Einheit der Mengen im Anteil und im Zeitanteil (Paket „schreiben2“) */
+  einheitBetragCent: number;
+  mengenEinheit: string | null;
+  zeitEinheit: string | null;
   vermerk: string | null;
 }
 
@@ -84,7 +88,7 @@ export function beteiligte(p: Pick<HausPosten, "einheitIds">, einheiten: readonl
 
 const personenGewicht = (p: HausPeriode) => (p.art === "MIETE" ? (p.personen ?? 1) : 1) * p.tage;
 
-type Stufe1 = { ok: true; gewichte: number[]; hinweise: string[] } | { ok: false; fehler: string };
+type Stufe1 = { ok: true; gewichte: number[]; mengenEinheit?: string | null; hinweise: string[] } | { ok: false; fehler: string };
 
 function ersteStufe(p: HausPosten, einheiten: readonly HausEinheit[], zeitraum: Zeitraum): Stufe1 {
   switch (p.schluessel) {
@@ -109,15 +113,18 @@ function ersteStufe(p: HausPosten, einheiten: readonly HausEinheit[], zeitraum: 
       return { ok: true, gewichte: einheiten.map((e) => e.perioden.reduce((s, x) => s + personenGewicht(x), 0)), hinweise };
     }
     case "VERBRAUCH": {
-      const arten = p.zaehlerArt ? [p.zaehlerArt] : zaehlerArtenFuer(p.kostenart);
+      const arten = p.zaehlerArt ? [p.zaehlerArt] : zaehlerArtenFuer(p.kostenart, p.bezeichnung);
       const gewichte: number[] = [];
+      const mengen = new Set<string | null>();
       for (const e of einheiten) {
         const v = verbrauchIm(e.zaehler, arten, zeitraum);
         if (!v.ok) return { ok: false, fehler: `Verbrauch fehlt bei ${e.bezeichnung}: ${v.grund}` };
         gewichte.push(v.verbrauch.tausendstel);
+        mengen.add(v.verbrauch.einheit);
       }
+      if (mengen.size > 1) return { ok: false, fehler: `Die Zähler der Einheiten messen verschieden (${[...mengen].map((x) => x ?? "ohne Einheit").join(", ")})` };
       if (gewichte.every((g) => g === 0)) return { ok: false, fehler: "Im Zeitraum wurde kein Verbrauch abgelesen" };
-      return { ok: true, gewichte, hinweise: [] };
+      return { ok: true, gewichte, mengenEinheit: [...mengen][0], hinweise: [] };
     }
     case "DIREKT": {
       const betraege = einheiten.map((e) => p.einzelbetraege?.[e.id] ?? null);
@@ -151,20 +158,21 @@ export function verteileHausposten(p: HausPosten, alle: readonly HausEinheit[], 
   const zeilen: HausZeile[] = [];
   einheiten.forEach((e, i) => {
     const anteil = { zaehler: s1.gewichte[i], nenner: summe };
+    const angaben = { einheitBetragCent: jeEinheit[i], mengenEinheit: s1.mengenEinheit ?? null };
     if (p.schluessel === "PERSONEN") {
       const g = e.perioden.map(personenGewicht);
       const betraege = teileNachGewichten(jeEinheit[i], g);
       const gs = g.reduce((s, x) => s + x, 0);
       e.perioden.forEach((per, j) =>
-        zeilen.push({ einheitId: e.id, periode: per, betragCent: betraege[j], anteil, zeit: { zaehler: g[j], nenner: gs }, aufteilung: "TAGE", vermerk: null }),
+        zeilen.push({ einheitId: e.id, periode: per, betragCent: betraege[j], anteil, zeit: { zaehler: g[j], nenner: gs }, aufteilung: "TAGE", ...angaben, zeitEinheit: null, vermerk: null }),
       );
       return;
     }
     const zaehlerArten = p.schluessel === "VERBRAUCH" && p.zaehlerArt ? [p.zaehlerArt] : undefined;
     const art = p.schluessel === "VERBRAUCH" ? "ZAEHLER" : null;
-    const a = teileAufZeitraeume(jeEinheit[i], e.perioden, art, { zeitraum, kostenart: p.kostenart, zaehler: e.zaehler, zaehlerArten });
+    const a = teileAufZeitraeume(jeEinheit[i], e.perioden, art, { zeitraum, kostenart: p.kostenart, bezeichnung: p.bezeichnung, zaehler: e.zaehler, zaehlerArten });
     for (const t of a.teile) {
-      zeilen.push({ einheitId: e.id, periode: t.periode, betragCent: t.betragCent, anteil, zeit: t.zeit, aufteilung: a.art, vermerk: a.vermerk });
+      zeilen.push({ einheitId: e.id, periode: t.periode, betragCent: t.betragCent, anteil, zeit: t.zeit, aufteilung: a.art, ...angaben, zeitEinheit: a.einheit ?? null, vermerk: a.vermerk });
     }
   });
   return { ok: true, zeilen, hinweise: s1.hinweise };

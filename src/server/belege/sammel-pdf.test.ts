@@ -3,7 +3,7 @@
 
 import { PDFDocument, PDFName, PDFString } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
-import { entferneAktiveInhalte } from "./sammel-pdf";
+import { entferneAktiveInhalte } from "@/server/pdf/aktive-inhalte";
 
 async function pdfMitAktionen(): Promise<Uint8Array> {
   const q = await PDFDocument.create();

@@ -16,7 +16,7 @@ import { optEmail, optText, pflichtText } from "./schemata";
 
 const UNBEKANNT = "Diese Vermieter-Angaben gibt es nicht.";
 
-const ibanOpt = () =>
+export const ibanOpt = () =>
   optText(50).transform((s, ctx) => {
     if (s === null) return null;
     const g = leseIban(s);

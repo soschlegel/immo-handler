@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { KautionsabrechnungFormular } from "@/components/kaution/abrechnung-formular";
 import { datumZuEingabe, formatiereDatum, heute as heuteBerechnen } from "@/lib/datum";
 import { ruecksprung } from "@/lib/formular/adresse";
-import { empfaengerAnschrift } from "@/lib/schreiben/empfaenger";
+import { empfaengerAnschrift, mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
@@ -56,7 +56,7 @@ export default async function KautionAbrechnenSeite({ params, searchParams }: Pa
         // Paket „schreiben“: Schreiben nach Mietende gehen an die Anschrift nach Auszug (Hinweis, wenn sie fehlt).
         anschriftHinweis: empfaengerAnschrift(
           {
-            mietsache: { strasse: o.strasse, plz: o.plz, ort: o.ort },
+            mietsache: mietsacheAnschrift(mv.wohnung, o),
             ende: mv.ende,
             neu: { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt },
           },

@@ -9,6 +9,7 @@ import { leseDatum } from "@/lib/datum";
 import { leseKilometer } from "@/lib/fahrten/anfahrt";
 import { leseEuro } from "@/lib/geld";
 import { EINHEIT_ARTEN } from "@/lib/nutzung";
+import { MIETER_ANREDEN } from "@/lib/schreiben/anrede";
 import { endeVorBeginn } from "@/lib/zeitraum";
 
 // ---------------------------------------------------------------------------
@@ -276,6 +277,9 @@ export const wohnungSchema = z.object({
   notar: optText(),
   grundbuch: optText(500),
   notiz: optText(2000),
+  /** Paket „schreiben2“: Straße und Hausnummer, wenn sie von der des Wohnobjekts abweicht, und Zusatz („App. 3“); fehlt = bleibt */
+  anschriftStrasse: optText(200).optional(),
+  anschriftZusatz: optText(100).optional(),
   ...vergleichsmieteFelder(),
 });
 
@@ -286,13 +290,24 @@ export const wohnungAendernSchema = wohnungSchema.partial().extend({
   ohneAbschreibungGrund: optText(200).optional(),
 });
 
-export const mieterSchema = z.object({
-  /** Id eines vorhandenen Mieters (beim Ändern); leer = neuer Mieter. */
-  id: optText(50),
-  name: pflichtText("Bitte den Namen angeben."),
-  email: optEmail(),
-  telefon: optText(50),
-});
+export const mieterSchema = z
+  .object({
+    /** Id eines vorhandenen Mieters (beim Ändern); leer = neuer Mieter. */
+    id: optText(50),
+    name: pflichtText("Bitte den Namen angeben."),
+    email: optEmail(),
+    telefon: optText(50),
+    // Paket „schreiben2“: Anrede in Schreiben (Regeln in src/lib/schreiben/anrede.ts); fehlt = bleibt, leer = keine Angabe
+    anrede: z
+      .union([z.enum(MIETER_ANREDEN), z.literal("")], { error: "Bitte Herr, Frau, eigene Anredezeile oder keine Angabe wählen." })
+      .nullish()
+      .transform((w) => (w === undefined ? undefined : w || null)),
+    anredeNachname: optText(100).optional(),
+    anredeFrei: optText(200).optional(),
+  })
+  .superRefine((m, ctx) => {
+    if (m.anrede === "FREI" && !m.anredeFrei) ctx.addIssue({ code: "custom", path: ["anredeFrei"], message: "Bitte die Anredezeile angeben, z. B. „Sehr geehrte Familie Muster“." });
+  });
 
 const mietverhaeltnisFelder = z.object({
   beginn: datumPflicht("Bitte den Beginn angeben."),

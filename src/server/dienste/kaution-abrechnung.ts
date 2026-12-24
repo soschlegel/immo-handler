@@ -139,7 +139,7 @@ export async function rechneKautionAb(akteur: Akteur, mietverhaeltnisId: string,
     mietverhaeltnisId,
     pdf,
     {
-      titel: `Abrechnung der Mietkaution – ${brief.mieter.join(", ")}`,
+      titel: `Abrechnung der Mietkaution – ${brief.mieter.map((m) => m.name).join(", ")}`,
       dateiname: `Kautionsabrechnung_${dateinameTeil(brief.mietsache.bezeichnung)}_${formatiereDatum(datum).replace(/\./g, "-")}.pdf`,
       datum,
       objektArt: "Kaution",

@@ -3,7 +3,7 @@
 
 import type { FeldDefinition } from "@/components/formular/typen";
 import { AUFTEILUNG_TEXT, AUFTEILUNGEN, KOSTENARTEN } from "@/lib/nebenkosten/kostenarten";
-import { SCHLUESSEL_TEXT, UMLAGESCHLUESSEL, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
+import { MENGEN_EINHEITEN, SCHLUESSEL_TEXT, UMLAGESCHLUESSEL, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
 import { ZAEHLER_ART_BEZEICHNUNG, ZAEHLER_ARTEN } from "@/lib/zaehler";
 
 export const KOSTENART_OPTIONEN = KOSTENARTEN.map((k) => ({ wert: String(k.nr), text: `${k.nr} ${k.kurz}` }));
@@ -22,8 +22,30 @@ export const NEBENKOSTEN_POSTEN_FELDER: FeldDefinition[] = [
   { name: "gesamtbetrag", beschriftung: "Gesamtbetrag", typ: "euro", pflicht: true, hinweis: "Kosten der Abrechnungseinheit (Haus bzw. laut Hausverwaltung) im Zeitraum." },
   { name: "anteilZaehler", beschriftung: "Anteil der Einheit: Zähler", typ: "zahl", hinweis: "z. B. 65,4 (m²); leer = ganz" },
   { name: "anteilNenner", beschriftung: "Anteil: Nenner", typ: "zahl", hinweis: "z. B. 245 (m² des Hauses)" },
-  { name: "aufteilung", beschriftung: "Aufteilung bei Mieterwechsel", typ: "auswahl", optionen: AUFTEILUNG_OPTIONEN, leer: "Vorgabe der Kostenart" },
+  {
+    name: "mengenEinheit",
+    beschriftung: "Einheit der Mengen",
+    typ: "auswahl",
+    optionen: MENGEN_EINHEITEN.map((e) => ({ wert: e, text: e })),
+    leer: "keine",
+    hinweis: "z. B. m³ oder kWh; steht im Schreiben hinter dem Verbrauch.",
+    nurWenn: { feld: "umlageschluessel", werte: ["VERBRAUCH", "HAUSVERWALTUNG"] },
+  },
+  {
+    name: "aufteilung",
+    beschriftung: "Aufteilung bei Mieterwechsel",
+    typ: "auswahl",
+    optionen: AUFTEILUNG_OPTIONEN,
+    leer: "Vorgabe der Kostenart",
+    hinweis: "Vorgabe: Wasser, Warmwasser, Heizung und Wohnungsstrom nach Zählerständen (ersatzweise Gradtage bzw. Tage), alles andere nach Tagen.",
+  },
 ];
+
+/** Die Felder mit der gespeicherten Einheit als Auswahl, auch wenn sie nicht zu den üblichen gehört. */
+export function postenFelder(mengenEinheit: string | null): FeldDefinition[] {
+  if (!mengenEinheit || (MENGEN_EINHEITEN as readonly string[]).includes(mengenEinheit)) return NEBENKOSTEN_POSTEN_FELDER;
+  return NEBENKOSTEN_POSTEN_FELDER.map((f) => (f.name === "mengenEinheit" ? { ...f, optionen: [...(f.optionen ?? []), { wert: mengenEinheit, text: mengenEinheit }] } : f));
+}
 
 /** Posten der Hauskosten; Beträge je Einheit und beteiligte Einheiten kommen je Einheit dazu. */
 export function hauspostenFelder(einheiten: { id: string; bezeichnung: string }[]): FeldDefinition[] {

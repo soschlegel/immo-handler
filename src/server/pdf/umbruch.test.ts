@@ -60,7 +60,7 @@ describe("Schluss der Schreiben (Paket „umbruch“)", () => {
     for (const b of BETEILIGTE) {
       for (let n = 0; n <= 10; n++) {
         const s = testNebenkostenSchreiben(n, b);
-        await pruefeSchluss(await nebenkostenAlsPdf(s, TEST_AUFSTELLUNG, { erstelltAm: TEST_DATUM }), s.absaetze.at(-1)!, s.unterschrift);
+        await pruefeSchluss(await nebenkostenAlsPdf(s, TEST_AUFSTELLUNG, { erstelltAm: TEST_DATUM }), s.nachTabelle.at(-1)!, s.unterschrift);
       }
     }
   });

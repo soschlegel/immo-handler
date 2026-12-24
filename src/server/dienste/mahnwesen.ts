@@ -153,7 +153,7 @@ export async function erstelleMahnschreiben(akteur: Akteur, mietverhaeltnisId: s
     mietverhaeltnisId,
     pdf,
     {
-      titel: `${MAHN_ART_TEXT[d.art]} vom ${formatiereDatum(datum)} – ${brief.mieter.join(", ")}`,
+      titel: `${MAHN_ART_TEXT[d.art]} vom ${formatiereDatum(datum)} – ${brief.mieter.map((m) => m.name).join(", ")}`,
       dateiname: `${MAHN_ART_TEXT[d.art]}_${dateinameTeil(brief.mietsache.bezeichnung)}_${formatiereDatum(datum).replace(/\./g, "-")}.pdf`,
       datum,
       objektArt: "Mahnschreiben",

@@ -17,6 +17,17 @@ export interface Anschrift {
   ort: string;
 }
 
+/**
+ * Anschrift der Mietsache (Paket „schreiben2“): Straße und Hausnummer der Einheit, wenn sie von der des Wohnobjekts abweicht,
+ * dazu der Zusatz („App. 3“); PLZ und Ort immer vom Wohnobjekt. Beispiel: Objekt „Lindenallee 12 + 14“, Einheit „Lindenallee
+ * 12“ mit Zusatz „App. 3“ → „Lindenallee 12, App. 3“. Die einzige Stelle, aus der Schreiben die Anschrift der Mietsache nehmen.
+ */
+export function mietsacheAnschrift(einheit: { anschriftStrasse?: string | null; anschriftZusatz?: string | null }, objekt: Anschrift): Anschrift {
+  const strasse = einheit.anschriftStrasse?.trim() || objekt.strasse;
+  const zusatz = einheit.anschriftZusatz?.trim();
+  return { strasse: zusatz ? `${strasse}, ${zusatz}` : strasse, plz: objekt.plz, ort: objekt.ort };
+}
+
 export interface NeueAnschrift {
   strasse: string | null;
   plz: string | null;
@@ -54,7 +65,7 @@ export function empfaengerAnschrift(e: { mietsache: Anschrift; ende: Date | null
   return { anschrift: e.mietsache, quelle: "mietsache_ohne_neue", hinweis: HINWEIS_NEUE_ANSCHRIFT_FEHLT };
 }
 
-/** Zeilen des Anschriftfelds: Namen, Straße, PLZ und Ort. */
-export function anschriftZeilen(namen: string, a: Anschrift): string[] {
-  return [namen, a.strasse, [a.plz, a.ort].filter((x) => x.trim()).join(" ")];
+/** Zeilen des Anschriftfelds: Namen (`anschriftNamen` in ./anrede.ts), Straße, PLZ und Ort. */
+export function anschriftZeilen(namen: readonly string[], a: Anschrift): string[] {
+  return [...namen, a.strasse, [a.plz, a.ort].filter((x) => x.trim()).join(" ")];
 }

@@ -36,7 +36,8 @@ import { MahnBereich } from "@/components/kaution/mahn-bereich";
 import { holeKaution } from "@/server/dienste/kaution";
 import { holeMahnStand } from "@/server/dienste/mahnwesen";
 import { istAktuell } from "@/lib/zeitraum";
-import { empfaengerAnschrift, neueAnschriftVorhanden } from "@/lib/schreiben/empfaenger";
+import { anredeZeile } from "@/lib/schreiben/anrede";
+import { empfaengerAnschrift, mietsacheAnschrift, neueAnschriftVorhanden } from "@/lib/schreiben/empfaenger";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
 
@@ -81,7 +82,7 @@ export default async function MietverhaeltnisSeite({
   // Paket „schreiben“: Schreiben nach Mietende gehen an die Anschrift nach Auszug (Hinweis, wenn sie fehlt).
   const neueAnschrift = { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt };
   const anschriftHinweis = empfaengerAnschrift(
-    { mietsache: { strasse: mv.wohnung.wohnobjekt.strasse, plz: mv.wohnung.wohnobjekt.plz, ort: mv.wohnung.wohnobjekt.ort }, ende: mv.ende, neu: neueAnschrift },
+    { mietsache: mietsacheAnschrift(mv.wohnung, mv.wohnung.wohnobjekt), ende: mv.ende, neu: neueAnschrift },
     heute,
   ).hinweis;
   // Paket „kaution“: Kaution und Mahnwesen
@@ -315,6 +316,7 @@ export default async function MietverhaeltnisSeite({
                 </li>
               ))}
             </ul>
+            <p className="border-t border-rand px-5 py-3 text-xs text-gedaempft">Anrede in Schreiben: „{anredeZeile(mv.mieter)}“</p>
           </Karte>
 
           <KontaktListe

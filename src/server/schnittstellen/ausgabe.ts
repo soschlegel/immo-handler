@@ -219,6 +219,9 @@ interface WohnungRoh {
   /** Paket „hinweise“ */
   ohneAbschreibung?: boolean;
   ohneAbschreibungGrund?: string | null;
+  /** Paket „schreiben2“ */
+  anschriftStrasse?: string | null;
+  anschriftZusatz?: string | null;
 }
 
 export function wohnungAus(w: WohnungRoh & VergleichsmieteRoh) {
@@ -238,6 +241,8 @@ export function wohnungAus(w: WohnungRoh & VergleichsmieteRoh) {
     notar: w.notar,
     grundbuch: w.grundbuch,
     notiz: w.notiz,
+    anschriftStrasse: w.anschriftStrasse ?? null,
+    anschriftZusatz: w.anschriftZusatz ?? null,
     ...vergleichsmieteAus(w),
     ...(w.ohneAbschreibung !== undefined ? { ohneAbschreibung: w.ohneAbschreibung, ohneAbschreibungGrund: w.ohneAbschreibungGrund ?? null } : {}),
     ...(w.wohnobjekt ? { wohnobjekt: { id: w.wohnobjekt.id, name: w.wohnobjekt.name } } : {}),
@@ -351,9 +356,9 @@ interface MietverhaeltnisRoh {
   kontoAb?: Date | null;
   kontoAnfangssaldoCent?: number;
   mietkontoFuerMieter?: boolean;
-  mieter?: { id: string; name: string; email: string | null; telefon: string | null }[];
+  mieter?: { id: string; name: string; email: string | null; telefon: string | null; anrede?: string | null; anredeNachname?: string | null; anredeFrei?: string | null }[];
   kontakte?: KontaktRoh[];
-  wohnung?: { id: string; bezeichnung: string; wohnobjekt: { id: string; name: string } };
+  wohnung?: { id: string; art?: string; bezeichnung: string; wohnobjekt: { id: string; name: string } };
   mietstufen?: MietstufeRoh[];
 }
 
@@ -379,12 +384,12 @@ export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute(),
     // Paket „einstieg2“: gespeicherter Startpunkt des Mietkontos (null = ab Mietbeginn) und Anfangsstand
     ...(m.kontoAb !== undefined ? { kontoAb: tag(m.kontoAb), kontoAnfangssaldoCent: m.kontoAnfangssaldoCent ?? 0 } : {}),
     ...(m.mietkontoFuerMieter !== undefined ? { mietkontoFuerMieter: m.mietkontoFuerMieter } : {}),
-    ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon })) } : {}),
+    ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon, anrede: x.anrede ?? null, anredeNachname: x.anredeNachname ?? null, anredeFrei: x.anredeFrei ?? null })) } : {}),
     ...(m.kontakte ? { kontakte: m.kontakte.map((k) => kontaktAus(k)) } : {}),
     ...(m.mietstufen ? { mietstufen: m.mietstufen.map(mietstufeAus) } : {}),
     ...(konto !== undefined ? { konto: kontoKurzAus(konto) } : {}),
     // Nur Id und Name des Wohnobjekts (die Seite lädt die Anschrift für Schreiben mit).
-    ...(m.wohnung ? { wohnung: { ...m.wohnung, wohnobjekt: { id: m.wohnung.wohnobjekt.id, name: m.wohnung.wohnobjekt.name } } } : {}),
+    ...(m.wohnung ? { wohnung: { id: m.wohnung.id, ...(m.wohnung.art ? { art: m.wohnung.art } : {}), bezeichnung: m.wohnung.bezeichnung, wohnobjekt: { id: m.wohnung.wohnobjekt.id, name: m.wohnung.wohnobjekt.name } } } : {}),
   };
 }
 

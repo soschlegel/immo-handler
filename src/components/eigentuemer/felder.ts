@@ -10,7 +10,11 @@ export function eigentuemerFelder(steuerIdHinterlegt: boolean): FeldDefinition[]
     { name: "vertretenDurch", beschriftung: "Vertreten durch", hinweis: "z. B. Geschäftsführer oder Bevollmächtigte", breit: true },
     { name: "email", beschriftung: "E-Mail", typ: "email" },
     { name: "telefon", beschriftung: "Telefon", typ: "tel" },
-    { name: "iban", beschriftung: "IBAN", hinweis: "für die Mietzahlung; die Prüfziffer wird geprüft" },
+    {
+      name: "iban",
+      beschriftung: "IBAN",
+      hinweis: "Konto, auf das die Mieter zahlen. Steht in Mahnung, Zahlungserinnerung, Nebenkosten- und Kautionsabrechnung und im Mietvertrag. Ein anderes Konto für ein einzelnes Objekt oder eine Einheit tragen Sie dort ein. Die Prüfziffer wird geprüft.",
+    },
     { name: "kontoinhaber", beschriftung: "Kontoinhaber" },
     { name: "bank", beschriftung: "Bank", breit: true },
     {

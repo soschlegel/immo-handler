@@ -24,7 +24,7 @@ const FELDER: FeldDefinition[] = [
   { name: "vertretenDurch", beschriftung: "Vertreten durch", hinweis: "z. B. Geschäftsführer oder Hausverwaltung", breit: true },
   { name: "email", beschriftung: "E-Mail", typ: "email" },
   { name: "telefon", beschriftung: "Telefon", typ: "tel" },
-  { name: "iban", beschriftung: "IBAN", hinweis: "für die Mietzahlung; die Prüfziffer wird geprüft" },
+  { name: "iban", beschriftung: "IBAN", hinweis: "Konto, auf das die Mieter zahlen; gilt für Objekte ohne Eigentümer; die Prüfziffer wird geprüft" },
   { name: "kontoinhaber", beschriftung: "Kontoinhaber" },
   { name: "bank", beschriftung: "Bank", breit: true },
 ];

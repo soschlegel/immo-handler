@@ -9,7 +9,7 @@ export const MELDUNG_HERKUNFT = "Die Herkunft muss ein Dokument dieser Abrechnun
 
 type Angaben = Pick<
   AbrechnungDaten["posten"][number],
-  "kostenart" | "umlageschluessel" | "gesamtbetrag" | "anteilZaehler" | "anteilNenner" | "aufteilung" | "zeitZaehler" | "zeitNenner" | "aufteilungVermerk"
+  "kostenart" | "umlageschluessel" | "gesamtbetrag" | "anteilZaehler" | "anteilNenner" | "aufteilung" | "zeitZaehler" | "zeitNenner" | "aufteilungVermerk" | "mengenEinheit"
 >;
 type AngabenAlt = {
   kostenart: number | null;
@@ -21,6 +21,8 @@ type AngabenAlt = {
   zeitZaehler: { toString(): string } | null;
   zeitNenner: { toString(): string } | null;
   aufteilungVermerk: string | null;
+  mengenEinheit: string | null;
+  zeitEinheit: string | null;
 };
 
 const zahlAus = (d: { toString(): string } | null | undefined) => (d === null || d === undefined ? null : Number(d.toString()));
@@ -30,6 +32,9 @@ const zahlAus = (d: { toString(): string } | null | undefined) => (d === null ||
  * neue Posten ohne Angabe bleiben ohne (ältere Aufrufe und Formulare gelten unverändert).
  */
 export function angabenAus(p: Angaben, alt: AngabenAlt | null) {
+  // Die Einheit des Verbrauchs kommt nur aus dem Zähler; wird der Zeitanteil von Hand gesetzt, entfällt sie.
+  const zeitNeu =
+    (p.zeitZaehler !== undefined && p.zeitZaehler !== zahlAus(alt?.zeitZaehler)) || (p.zeitNenner !== undefined && p.zeitNenner !== zahlAus(alt?.zeitNenner)) || (p.aufteilung !== undefined && p.aufteilung !== (alt?.aufteilung ?? null));
   const w = <T>(neu: T | null | undefined, vorher: T | null) => (neu === undefined ? vorher : neu);
   return {
     kostenart: w(p.kostenart, alt?.kostenart ?? null),
@@ -41,6 +46,8 @@ export function angabenAus(p: Angaben, alt: AngabenAlt | null) {
     zeitZaehler: w(p.zeitZaehler, zahlAus(alt?.zeitZaehler)),
     zeitNenner: w(p.zeitNenner, zahlAus(alt?.zeitNenner)),
     aufteilungVermerk: w(p.aufteilungVermerk, alt?.aufteilungVermerk ?? null),
+    mengenEinheit: w(p.mengenEinheit, alt?.mengenEinheit ?? null),
+    zeitEinheit: zeitNeu ? null : (alt?.zeitEinheit ?? null),
   };
 }
 

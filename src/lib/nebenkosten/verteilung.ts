@@ -22,6 +22,9 @@ import { teileNachGewichten } from "./teilen";
 import { verbrauchIm, zaehlerGewichte, type ZaehlerMitStaenden } from "./verbrauch";
 import { gradtagEinheiten, type Periode, type Zeitraum } from "./zeit";
 
+/** Anfang des Vermerks, wenn statt der Zähler der Ersatz gilt (Regel 3). */
+export const ERSATZ_VERMERK = "ohne brauchbare Zwischenablesung";
+
 export interface ZeitTeil {
   periode: Periode;
   betragCent: number;
@@ -35,6 +38,8 @@ export interface ZeitAufteilung {
   /** tatsächlich angewandte Art (nach Ersatz) */
   art: Aufteilung;
   teile: ZeitTeil[];
+  /** Mengeneinheit des Verbrauchs (nur „Zähler“) */
+  einheit?: string | null;
   /** Vermerk für Schreiben und Verteilung, z. B. „ohne Zwischenablesung nach Gradtagen (kein Stand am 31.03.2025)“ */
   vermerk: string | null;
 }
@@ -42,6 +47,8 @@ export interface ZeitAufteilung {
 export interface AufteilungsKontext {
   zeitraum: Zeitraum;
   kostenart: number | null;
+  /** verfeinert Vorgabe und Zählerarten (Regel 5 in `kostenarten.ts`) */
+  bezeichnung?: string | null;
   zaehler?: readonly ZaehlerMitStaenden[];
   /** Zählerarten, wenn nicht aus der Kostenart (z. B. Schlüssel Verbrauch mit gewählter Zählerart) */
   zaehlerArten?: readonly string[];
@@ -60,7 +67,7 @@ export function teileAufZeitraeume(
   art: Aufteilung | null,
   k: AufteilungsKontext,
 ): ZeitAufteilung {
-  const gewuenscht = art ?? aufteilungVorgabe(k.kostenart);
+  const gewuenscht = art ?? aufteilungVorgabe(k.kostenart, k.bezeichnung);
   if (gewuenscht === "GANZ" || perioden.length <= 1) {
     return {
       gewuenscht,
@@ -73,13 +80,16 @@ export function teileAufZeitraeume(
   if (gewuenscht === "GRADTAGE") {
     return { gewuenscht, art: "GRADTAGE", teile: mitGewichten(betragCent, perioden, perioden.map((p) => gradtagEinheiten(p))), vermerk: null };
   }
-  const arten = k.zaehlerArten?.length ? k.zaehlerArten : zaehlerArtenFuer(k.kostenart);
+  const arten = k.zaehlerArten?.length ? k.zaehlerArten : zaehlerArtenFuer(k.kostenart, k.bezeichnung);
   const z = zaehlerGewichte(k.zaehler ?? [], arten, k.zeitraum, perioden);
   if (z.ok) {
     return {
       gewuenscht,
       art: "ZAEHLER",
-      teile: mitGewichten(betragCent, perioden, z.gewichte),
+      // Der Zeitanteil eines Mieters ist sein Verbrauch im Verhältnis zum Verbrauch der Einheit (gleicher Bruch wie die
+      // Gewichte, aber in der Menge, die im Schreiben steht).
+      teile: mitGewichten(betragCent, perioden, z.gewichte).map((t, i) => (z.mieter[i] === null ? t : { ...t, zeit: { zaehler: z.mieter[i]!, nenner: z.gesamt } })),
+      einheit: z.einheit,
       vermerk: z.vermerke.length > 0 ? z.vermerke.join("; ") : null,
     };
   }
@@ -92,8 +102,22 @@ export function teileAufZeitraeume(
     gewuenscht,
     art: ersatz,
     teile,
-    vermerk: `ohne brauchbare Zwischenablesung ${ersatz === "GRADTAGE" ? "nach Gradtagen" : "nach Tagen"} aufgeteilt (${z.grund})`,
+    vermerk: `${ERSATZ_VERMERK} ${ersatz === "GRADTAGE" ? "nach Gradtagen" : "nach Tagen"} aufgeteilt (${z.grund})`,
   };
+}
+
+/**
+ * Welche Aufteilung an einem gespeicherten Posten gewollt ist (Paket „schreiben2“); null = Vorgabe der Kostenart. Gespeichert
+ * ist die angewandte Art. War sie nur der Ersatz (Vermerk), bleibt „nach Zählern“ gewollt: Kommen Zählerstände später dazu,
+ * gelten sie beim nächsten „Verteilung aktualisieren“. Gleicht die Art der Vorgabe, ist nichts eigens gewählt; sonst gilt sie
+ * als bewusste Wahl.
+ * Beispiel: Wasser, gespeichert „Tage“ mit Vermerk „ohne brauchbare Zwischenablesung …“ → null (Zähler, ersatzweise Tage);
+ * Wasser, „Tage“ ohne Vermerk → „Tage“.
+ */
+export function gewuenschteAufteilung(p: { aufteilung: Aufteilung | null; aufteilungVermerk: string | null; kostenart: number | null; bezeichnung: string }): Aufteilung | null {
+  const vorgabe = aufteilungVorgabe(p.kostenart, p.bezeichnung);
+  if (p.aufteilungVermerk?.startsWith(ERSATZ_VERMERK)) return vorgabe === "ZAEHLER" || zaehlerArtenFuer(p.kostenart).length > 0 ? null : "ZAEHLER";
+  return p.aufteilung === vorgabe ? null : p.aufteilung;
 }
 
 /** Verbrauch einer Einheit im Zeitraum (für den Schlüssel „Verbrauch“ im Haus), null mit Grund wenn er fehlt. */

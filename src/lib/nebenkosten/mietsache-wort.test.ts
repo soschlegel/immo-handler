@@ -14,7 +14,7 @@ function eingabe(art: SchreibenEingabe["mietsache"]["art"], bezeichnung: string)
   return {
     vermieter: [{ name: "Anna Beispiel", anschrift: "Beispielweg 1, 20095 Hamburg", vertretenDurch: null, email: null, telefon: null }],
     bank: null,
-    mieter: ["Peter Garbe"],
+    mieter: [{ name: "Peter Garbe" }],
     mietsache: { art, bezeichnung, ...ort },
     zeitraum: { von: tag("2025-01-01"), bis: tag("2025-12-31") },
     mietzeit: null,
@@ -60,12 +60,12 @@ describe("Wort für die Mietsache je Art", () => {
   });
 
   it("Schreiben zur Nebenkostenabrechnung und Briefe (Mahnwesen, Kaution) je Art", () => {
-    expect(baueSchreiben(eingabe("WOHNUNG", "OG")).absaetze[0]).toContain("Betriebskosten für die Wohnung „OG“ in Ulmenstraße 8");
-    expect(baueSchreiben(eingabe("HAUS", "Haus")).absaetze[0]).toContain("Betriebskosten für das Haus „Haus“ in");
+    expect(baueSchreiben(eingabe("WOHNUNG", "OG")).unterzeile).toBe("Wohnung: Ulmenstraße 8 (OG), 09111 Chemnitz");
+    expect(baueSchreiben(eingabe("HAUS", "Haus")).unterzeile).toBe("Haus: Ulmenstraße 8, 09111 Chemnitz");
     const s = baueSchreiben(eingabe("STELLPLATZ", "Garage 1"));
-    expect(s.absaetze[0]).toContain("Betriebskosten für den Stellplatz „Garage 1“ in");
-    expect(s.fusszeile).toBe(`Mustertext ${SCHREIBEN_VORLAGE.version}, Stand ${SCHREIBEN_VORLAGE.stand}`);
-    expect(SCHREIBEN_VORLAGE.version).toBe("1.2");
+    expect(s.unterzeile).toBe("Stellplatz: Ulmenstraße 8 (Garage 1), 09111 Chemnitz");
+    expect(s.vorlage).toBe(`Mustertext Betriebskostenabrechnung ${SCHREIBEN_VORLAGE.version}, Stand ${SCHREIBEN_VORLAGE.stand}`);
+    expect(SCHREIBEN_VORLAGE.version).toBe("2.0");
     expect(EINHEIT_ARTEN.map((art) => mietsacheText({ art, bezeichnung: "X", ...ort }))).toEqual(["die Wohnung „X“", "das Haus „X“", "den Stellplatz „X“"]);
   });
 });

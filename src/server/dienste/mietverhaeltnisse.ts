@@ -59,7 +59,7 @@ export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
   const mv = await db.mietverhaeltnis.findUnique({
     where: { id },
     include: {
-      wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } } } },
+      wohnung: { select: { id: true, art: true, bezeichnung: true, anschriftStrasse: true, anschriftZusatz: true, wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },
       kontakte: true,
       mietstufen: { orderBy: { gueltigAb: "asc" } },
@@ -103,8 +103,17 @@ function kontoStart(d: MietverhaeltnisDaten, alt: { kontoAb: Date | null; kontoA
 }
 
 /** Mieter-Felder ohne Id. */
-function mieterFelder(m: MietverhaeltnisDaten["mieter"][number]) {
-  return { name: m.name, email: m.email, telefon: m.telefon };
+function mieterFelder(m: MietverhaeltnisDaten["mieter"][number], alt?: MieterAnredeFelder) {
+  return { name: m.name, email: m.email, telefon: m.telefon, ...anredeFelder(m, alt) };
+}
+
+// Paket „schreiben2“: Anrede in Schreiben; fehlt = bleibt (ältere Aufrufe löschen nichts), eine eigene Zeile nur bei „frei“.
+type MieterAnredeFelder = { anrede: "HERR" | "FRAU" | "FREI" | null; anredeNachname: string | null; anredeFrei: string | null };
+function anredeFelder(m: MietverhaeltnisDaten["mieter"][number], alt?: MieterAnredeFelder): MieterAnredeFelder {
+  const anrede = m.anrede === undefined ? (alt?.anrede ?? null) : m.anrede;
+  const nachname = m.anredeNachname === undefined ? (alt?.anredeNachname ?? null) : m.anredeNachname;
+  const frei = m.anredeFrei === undefined ? (alt?.anredeFrei ?? null) : m.anredeFrei;
+  return { anrede, anredeNachname: anrede === "HERR" || anrede === "FRAU" ? nachname : null, anredeFrei: anrede === "FREI" ? frei : null };
 }
 
 const gleicheEmail = (a: string | null, b: string | null) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
@@ -150,8 +159,8 @@ async function gleicheMieterAb(tx: Tx, akteur: Akteur, mietverhaeltnisId: string
   for (const m of neu) {
     if (m.id) {
       const alt = nachId.get(m.id)!;
-      const felder = mieterFelder(m);
-      if (alt.name !== felder.name || alt.email !== felder.email || alt.telefon !== felder.telefon) {
+      const felder = mieterFelder(m, alt);
+      if ((Object.keys(felder) as (keyof typeof felder)[]).some((k) => alt[k] !== felder[k])) {
         await tx.mieter.update({
           where: { id: m.id },
           data: { ...felder, ...markiereEmailHerkunft(akteur, alt.email, felder.email), version: { increment: 1 } },

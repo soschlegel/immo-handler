@@ -73,6 +73,8 @@ interface WohnungDaten {
   notar: Text;
   grundbuch: Text;
   notiz: Text;
+  anschriftStrasse: Text;
+  anschriftZusatz: Text;
 }
 
 export function wohnungWerte(w: WohnungDaten): Record<string, string> {
@@ -80,6 +82,8 @@ export function wohnungWerte(w: WohnungDaten): Record<string, string> {
     art: w.art,
     bezeichnung: w.bezeichnung,
     lage: w.lage ?? "",
+    anschriftStrasse: w.anschriftStrasse ?? "",
+    anschriftZusatz: w.anschriftZusatz ?? "",
     wegNummer: w.wegNummer ?? "",
     miteigentumsanteil: w.miteigentumsanteil ?? "",
     wohnflaecheQm: dezimal(w.wohnflaecheQm),
@@ -128,6 +132,14 @@ export function mietverhaeltnisWerte(mv: {
   };
 }
 
-export function mieterWerte(mieter: { id: string; name: string; email: Text; telefon: Text }[]) {
-  return mieter.map((m) => ({ id: m.id, name: m.name, email: m.email ?? "", telefon: m.telefon ?? "" }));
+export function mieterWerte(mieter: { id: string; name: string; email: Text; telefon: Text; anrede: Text; anredeNachname: Text; anredeFrei: Text }[]) {
+  return mieter.map((m) => ({
+    id: m.id,
+    name: m.name,
+    email: m.email ?? "",
+    telefon: m.telefon ?? "",
+    anrede: m.anrede ?? "",
+    anredeNachname: m.anredeNachname ?? "",
+    anredeFrei: m.anredeFrei ?? "",
+  }));
 }

@@ -12,21 +12,25 @@
 // 4. Mehrere Mieter und mehrere Vermieter werden alle genannt.
 // 5. Verwendungszweck: bis drei Monate einzeln („Miete Oktober 2026, November 2026“), sonst „Miete Mai 2026 bis
 //    Dezember 2026“.
+// 6. „ich“ bzw. „wir“, Anrede, Absender, Kontakt und „Name nur einmal“: `src/lib/schreiben/` (Paket „schreiben2“).
 
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { monatText } from "@/lib/mietkonto/stufen";
-import { adresseText, briefRahmen, kontoText, mietsacheText, type Brief, type BriefBank, type BriefVermieter, type Mietsache } from "@/lib/schreiben/brief";
-import type { MahnArt, OffenerPosten } from "./regeln";
+import { adresseText, briefForm, briefRahmen, kontaktSatz, kontoText, mietsacheText, saetze, type Brief, type BriefBank, type BriefMieter, type BriefVermieter, type Mietsache } from "@/lib/schreiben/brief";
+import type { Anschrift } from "@/lib/schreiben/empfaenger";
+import { MAHN_ART_TEXT, type MahnArt, type OffenerPosten } from "./regeln";
 
-export const MAHN_VORLAGE = { version: "1.1", stand: "23.12.2026" } as const;
+export const MAHN_VORLAGE = { version: "1.2", stand: "24.12.2026" } as const;
 
 export interface MahnEingabe {
   art: MahnArt;
   vermieter: BriefVermieter[];
   bank: BriefBank | null;
-  mieter: string[];
+  mieter: BriefMieter[];
   mietsache: Mietsache;
+  /** Anschriftfeld (`empfaengerAnschrift`); ohne Angabe die Mietsache */
+  empfaenger?: Anschrift;
   datum: Date;
   /** Tag, zu dem das Mietkonto gerechnet ist (Paket „schreiben“; ohne Angabe das Datum) */
   standAm?: Date;
@@ -48,7 +52,9 @@ export function postenText(p: { schluessel: string; abrechnungsJahr?: number | n
 }
 
 export function baueMahnschreiben(e: MahnEingabe): Brief {
-  const rahmen = briefRahmen(e);
+  const { form, f } = briefForm(e.vermieter);
+  const rahmen = briefRahmen({ ...e, titel: MAHN_ART_TEXT[e.art] });
+  const kontakt = kontaktSatz(e.vermieter, form);
   const summe = e.posten.reduce((s, p) => s + p.offenCent, 0);
   const frist = formatiereDatum(e.fristBis);
   const stand = formatiereDatum(e.standAm ?? e.datum);
@@ -71,19 +77,19 @@ export function baueMahnschreiben(e: MahnEingabe): Brief {
     return {
       ...rahmen,
       betreff: `Zahlungserinnerung – Miete für ${e.mietsache.bezeichnung}, ${e.mietsache.strasse}`,
-      vorTabelle: [`beim Blick auf Ihr Mietkonto für ${ort} haben wir gesehen, dass die folgenden Beträge noch nicht bei uns eingegangen sind (Stand ${stand}):`],
+      vorTabelle: [`beim Blick auf Ihr Mietkonto für ${ort} ${f("habe ich", "haben wir")} gesehen, dass die folgenden Beträge noch nicht bei ${f("mir", "uns")} eingegangen sind (Stand ${stand}):`],
       tabelle,
       nachTabelle: [
-        `Vielleicht ist die Überweisung im Alltag untergegangen – das kann passieren. Wir bitten Sie, den offenen Betrag von ${euroText(summe)} bis zum ${frist} ${kontoText(e.bank)} zu überweisen und als Verwendungszweck ${zweck} anzugeben.`,
+        `Vielleicht ist die Überweisung im Alltag untergegangen – das kann passieren. ${f("Ich bitte", "Wir bitten")} Sie, den offenen Betrag von ${euroText(summe)} bis zum ${frist} ${kontoText(e.bank)} zu überweisen und als Verwendungszweck ${zweck} anzugeben.`,
         gekreuzt,
         ...zusatz,
-        "Haben Sie Fragen zu den Beträgen oder gibt es einen Grund für die Verzögerung, melden Sie sich gern bei uns.",
+        saetze(`Haben Sie Fragen zu den Beträgen oder gibt es einen Grund für die Verzögerung, melden Sie sich gern bei ${f("mir", "uns")}.`, kontakt),
       ],
-      fusszeile: `Mustertext Zahlungserinnerung ${MAHN_VORLAGE.version}, Stand ${MAHN_VORLAGE.stand}`,
+      vorlage: `Mustertext Zahlungserinnerung ${MAHN_VORLAGE.version}, Stand ${MAHN_VORLAGE.stand}`,
     };
   }
   const einstieg = e.erinnerungVom
-    ? `trotz unserer Zahlungserinnerung vom ${formatiereDatum(e.erinnerungVom)} sind für ${ort} die folgenden Beträge noch offen (Stand ${stand}):`
+    ? `trotz ${f("meiner", "unserer")} Zahlungserinnerung vom ${formatiereDatum(e.erinnerungVom)} sind für ${ort} die folgenden Beträge noch offen (Stand ${stand}):`
     : `für ${ort} sind die folgenden Beträge trotz Fälligkeit noch offen (Stand ${stand}):`;
   return {
     ...rahmen,
@@ -93,10 +99,10 @@ export function baueMahnschreiben(e: MahnEingabe): Brief {
     nachTabelle: [
       `Die Miete ist jeweils bis zum dritten Werktag des Monats zu zahlen. Bitte zahlen Sie den offenen Betrag von ${euroText(summe)} spätestens bis zum ${frist} ${kontoText(e.bank)} und geben Sie als Verwendungszweck ${zweck} an.`,
       gekreuzt,
-      `Halten Sie einen der aufgeführten Beträge nicht für geschuldet, teilen Sie uns das bitte bis zum ${frist} mit.`,
+      `Halten Sie einen der aufgeführten Beträge nicht für geschuldet, teilen Sie ${f("mir", "uns")} das bitte bis zum ${frist} mit.${kontakt ? ` ${kontakt}` : ""}`,
       ...zusatz,
       "Weitere Rechte aus dem Mietverhältnis bleiben vorbehalten.",
     ],
-    fusszeile: `Mustertext Mahnung ${MAHN_VORLAGE.version}, Stand ${MAHN_VORLAGE.stand}`,
+    vorlage: `Mustertext Mahnung ${MAHN_VORLAGE.version}, Stand ${MAHN_VORLAGE.stand}`,
   };
 }

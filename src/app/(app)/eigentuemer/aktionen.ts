@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
+import { setzeBankverbindungAmOrt } from "@/server/dienste/bankverbindung";
 import { setzeEigentumsanteile } from "@/server/dienste/eigentum";
 import { aendereEigentuemer, legeEigentuemerAn, loescheEigentuemer } from "@/server/dienste/eigentuemer";
 
@@ -23,6 +24,12 @@ export async function loescheEigentuemerAktion(_: AktionsErgebnis, daten: FormDa
   const a = await fuehreAus((akteur) => loescheEigentuemer(akteur, text(daten, "id")));
   if (!a.ok) return a.ergebnis;
   redirect("/eigentuemer");
+}
+
+/** Abweichendes Konto für Mietzahlungen an Wohnobjekt oder Einheit (Paket „schreiben2“). */
+export async function setzeBankverbindungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const ort = { wohnobjektId: text(daten, "wohnobjektId"), wohnungId: text(daten, "wohnungId") };
+  return ergebnis(await fuehreAus((akteur) => setzeBankverbindungAmOrt(akteur, ort, text(daten, "baseVersion"), formularDaten(daten))));
 }
 
 /** Alle Anteile eines Ortes zusammen (Dialog an Wohnobjekt bzw. Einheit). */

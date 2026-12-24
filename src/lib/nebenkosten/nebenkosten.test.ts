@@ -125,7 +125,7 @@ describe("Verbrauch aus Zählerständen", () => {
 
   it("Beispiel im Dateikopf", () => {
     const a = verbrauchIm([z], ["WASSER_KALT"], { von: d("2025-01-01"), bis: d("2025-03-31") });
-    expect(a).toEqual({ ok: true, verbrauch: { tausendstel: 12500, vermerke: [] } });
+    expect(a).toEqual({ ok: true, verbrauch: { tausendstel: 12500, einheit: null, vermerke: [] } });
     const b = verbrauchIm([z], ["WASSER_KALT"], { von: d("2025-04-01"), bis: d("2025-12-31") });
     expect(b.ok && b.verbrauch.tausendstel).toBe(47500);
     expect(b.ok && b.verbrauch.vermerke[0]).toContain("31.03.2025");

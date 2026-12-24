@@ -6,12 +6,14 @@
 
 import { bankFuerSchreiben } from "@/lib/schreiben/bankverbindung";
 import { datumZuEingabe } from "@/lib/datum";
-import { empfaengerAnschrift } from "@/lib/schreiben/empfaenger";
+import { BRIEF_MIETER_AUSWAHL } from "@/lib/schreiben/anrede";
+import { empfaengerAnschrift, mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { legeDateiAb, sha256 } from "@/server/speicher";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { ladeOrtsBank } from "@/server/schreiben/bank";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
 
 export const dateinameTeil = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "").slice(0, 60);
@@ -53,22 +55,22 @@ export async function briefDaten(mietverhaeltnisId: string, datum: Date) {
       anschriftNachAuszugStrasse: true,
       anschriftNachAuszugPlz: true,
       anschriftNachAuszugOrt: true,
-      mieter: { select: { name: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] },
-      wohnung: { select: { art: true, bezeichnung: true, wohnobjekt: { select: { strasse: true, plz: true, ort: true } } } },
+      mieter: { select: BRIEF_MIETER_AUSWAHL, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] },
+      wohnung: { select: { art: true, bezeichnung: true, anschriftStrasse: true, anschriftZusatz: true, wohnobjekt: { select: { strasse: true, plz: true, ort: true } } } },
     },
   });
   const vermieter = (await vermieterDerEinheit(db, mv.wohnungId)).vermieter;
-  const mietsache = { art: mv.wohnung.art, bezeichnung: mv.wohnung.bezeichnung, strasse: mv.wohnung.wohnobjekt.strasse, plz: mv.wohnung.wohnobjekt.plz, ort: mv.wohnung.wohnobjekt.ort };
+  const mietsache = { art: mv.wohnung.art, bezeichnung: mv.wohnung.bezeichnung, ...mietsacheAnschrift(mv.wohnung, mv.wohnung.wohnobjekt) };
   const empfaenger = empfaengerAnschrift(
     { mietsache, ende: mv.ende, neu: { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt } },
     datum,
   );
   return {
-    mieter: mv.mieter.map((m) => m.name),
+    mieter: mv.mieter,
     mietsache,
     empfaenger: empfaenger.anschrift,
     empfaengerQuelle: empfaenger.quelle,
     vermieter: vermieter.map((v) => ({ name: v.name, anschrift: v.anschrift, vertretenDurch: v.vertretenDurch, email: v.email, telefon: v.telefon })),
-    bank: bankFuerSchreiben(vermieter),
+    bank: bankFuerSchreiben(await ladeOrtsBank(db, mv.wohnungId), vermieter),
   };
 }

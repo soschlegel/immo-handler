@@ -25,6 +25,8 @@ export interface Kostenquelle {
   /** Gesamtbetrag der Abrechnungseinheit (Haus, WEG); null = Betrag der Einheit */
   gesamtbetragCent: number | null;
   anteil: Bruch | null;
+  /** Einheit der Mengen im Anteil, z. B. „m³“ */
+  mengenEinheit?: string | null;
   umlageschluessel: Umlageschluessel;
   /** null = Vorgabe der Kostenart */
   aufteilung: Aufteilung | null;
@@ -38,9 +40,14 @@ export interface MieterPosten {
   kostenart: number | null;
   umlageschluessel: Umlageschluessel;
   gesamtbetragCent: number;
+  /** Betrag der Einheit im ganzen Abrechnungszeitraum */
+  einheitBetragCent: number;
   anteil: Bruch;
+  mengenEinheit: string | null;
   aufteilung: Aufteilung;
   zeit: Bruch;
+  /** Einheit des Verbrauchs im Zeitanteil (nur nach Zählern) */
+  zeitEinheit: string | null;
   aufteilungVermerk: string | null;
 }
 
@@ -51,7 +58,7 @@ export function postenFuerMieter(
   mietverhaeltnisId: string,
   k: AufteilungsKontext,
 ): MieterPosten | null {
-  const a = teileAufZeitraeume(q.betragEinheitCent, perioden, q.aufteilung, k);
+  const a = teileAufZeitraeume(q.betragEinheitCent, perioden, q.aufteilung, { bezeichnung: q.bezeichnung, ...k });
   const teil = a.teile.find((t) => t.periode.mietverhaeltnisId === mietverhaeltnisId);
   if (!teil) return null;
   return {
@@ -62,9 +69,12 @@ export function postenFuerMieter(
     kostenart: q.kostenart,
     umlageschluessel: q.umlageschluessel,
     gesamtbetragCent: q.gesamtbetragCent ?? q.betragEinheitCent,
+    einheitBetragCent: q.betragEinheitCent,
     anteil: q.anteil ?? { zaehler: 1, nenner: 1 },
+    mengenEinheit: q.mengenEinheit ?? null,
     aufteilung: a.art,
     zeit: teil.zeit,
+    zeitEinheit: a.einheit ?? null,
     aufteilungVermerk: a.vermerk,
   };
 }

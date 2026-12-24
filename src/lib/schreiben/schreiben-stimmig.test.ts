@@ -27,7 +27,7 @@ describe("Empfänger-Anschrift", () => {
   it("nach dem Ende an die Anschrift nach Auszug", () => {
     const e = empfaengerAnschrift({ mietsache, ende: tag("2025-04-30"), neu: { strasse: " Birkenstraße 4 ", plz: "09112", ort: "Chemnitz" } }, tag("2026-02-01"));
     expect(e).toEqual({ anschrift: neu, quelle: "nach_auszug", hinweis: null });
-    const b = briefRahmen({ vermieter, mieter: ["Volker Vormieter"], mietsache, datum: tag("2026-02-01"), empfaenger: e.anschrift });
+    const b = briefRahmen({ titel: "Mahnung", vermieter, mieter: [{ name: "Volker Vormieter" }], mietsache, datum: tag("2026-02-01"), empfaenger: e.anschrift });
     expect(b.empfaenger).toEqual(["Volker Vormieter", "Birkenstraße 4", "09112 Chemnitz"]);
   });
 
@@ -59,7 +59,7 @@ function nk(p: Partial<SchreibenEingabe> = {}): SchreibenEingabe {
   return {
     vermieter,
     bank,
-    mieter: ["Volker Vormieter"],
+    mieter: [{ name: "Volker Vormieter" }],
     mietsache,
     zeitraum: { von: tag("2025-01-01"), bis: tag("2025-12-31") },
     mietzeit: { von: tag("2025-01-01"), bis: tag("2025-04-30") },
@@ -77,9 +77,9 @@ function nk(p: Partial<SchreibenEingabe> = {}): SchreibenEingabe {
 
 describe("Bankverbindung bei Auszahlung", () => {
   it("Guthaben der Nebenkostenabrechnung nennt die Bankverbindung des Vermieters, wenn hinterlegt", () => {
-    const t = baueSchreiben(nk()).absaetze.join("\n");
-    expect(t).toContain("Unsere Bankverbindung: Anna Beispiel, IBAN DE02 1203 0000 0000 2020 51 (Beispielbank).");
-    expect(baueSchreiben(nk({ bank: null })).absaetze.join("\n")).not.toContain("Bankverbindung:");
+    const t = baueSchreiben(nk()).nachTabelle.join("\n");
+    expect(t).toContain("Meine Bankverbindung: Anna Beispiel, IBAN DE02 1203 0000 0000 2020 51 (Beispielbank).");
+    expect(baueSchreiben(nk({ bank: null })).nachTabelle.join("\n")).not.toContain("Bankverbindung:");
     expect(t).toMatch(PDF_ZEICHEN);
   });
 });
@@ -145,7 +145,7 @@ describe("Reihenfolge Zahlungserinnerung – Mahnung", () => {
       art: "MAHNUNG",
       vermieter,
       bank,
-      mieter: ["Aylin Demir"],
+      mieter: [{ name: "Aylin Demir" }],
       mietsache,
       datum: tag("2027-01-05"),
       standAm: tag("2027-01-05"),
@@ -156,17 +156,17 @@ describe("Reihenfolge Zahlungserinnerung – Mahnung", () => {
       zusatz: null,
     });
     const t = alles(b);
-    expect(t).toContain("trotz unserer Zahlungserinnerung vom 23.12.2026");
+    expect(t).toContain("trotz meiner Zahlungserinnerung vom 23.12.2026");
     expect(t).toContain("(Stand 05.01.2027)");
     expect(t).toContain("spätestens bis zum 12.01.2027");
-    expect(t).toContain("nicht für geschuldet, teilen Sie uns das bitte bis zum 12.01.2027 mit.");
+    expect(t).toContain("nicht für geschuldet, teilen Sie mir das bitte bis zum 12.01.2027 mit.");
     expect(t).toMatch(PDF_ZEICHEN);
   });
 });
 
 const kaution = (p: Partial<KautionsSchreibenEingabe> = {}): KautionsSchreibenEingabe => ({
   vermieter,
-  mieter: ["Lena Auszug"],
+  mieter: [{ name: "Lena Auszug" }],
   mietsache,
   datum: tag("2026-12-23"),
   ende: tag("2026-12-31"),
@@ -190,19 +190,19 @@ describe("Kautionsabrechnung: nichts als geschehen, was noch nicht geschehen ist
     expect(t).toContain("endet am 31.12.2026; die Rückgabe der Mietsache ist für den 31.12.2026 vorgesehen");
     expect(t).not.toContain("zurückerhalten");
     expect(t).not.toContain("geendet");
-    expect(t).toContain("Wir überweisen ihn heute.");
+    expect(t).toContain("Ich überweise ihn heute.");
     expect(t).toContain("Ansprüche aus ihrem Zustand bei der Rückgabe bleiben vorbehalten");
-    expect(t).toContain("Unsere Bankverbindung: Anna Beispiel, IBAN DE02 1203 0000 0000 2020 51 (Beispielbank).");
+    expect(t).toContain("Meine Bankverbindung: Anna Beispiel, IBAN DE02 1203 0000 0000 2020 51 (Beispielbank).");
     expect(t).toMatch(PDF_ZEICHEN);
   });
 
   it("nach dem Auszug: Vergangenheit nur für Geschehenes, kein Vorbehalt", () => {
     const t = alles(baueKautionsSchreiben(kaution({ datum: tag("2027-01-10"), rueckzahlungAm: tag("2027-01-08") })));
-    expect(t).toContain("hat am 31.12.2026 geendet; die Mietsache haben wir am 31.12.2026 zurückerhalten");
-    expect(t).toContain("Wir haben ihn am 08.01.2027 überwiesen.");
+    expect(t).toContain("hat am 31.12.2026 geendet; die Mietsache habe ich am 31.12.2026 zurückerhalten");
+    expect(t).toContain("Ich habe ihn am 08.01.2027 überwiesen.");
     expect(t).not.toContain("vorbehalten");
     const spaeter = alles(baueKautionsSchreiben(kaution({ datum: tag("2027-01-10"), rueckzahlungAm: tag("2027-01-15"), vermieterBank: null })));
-    expect(spaeter).toContain("Wir überweisen ihn am 15.01.2027.");
+    expect(spaeter).toContain("Ich überweise ihn am 15.01.2027.");
     expect(spaeter).not.toContain("Bankverbindung:");
   });
 

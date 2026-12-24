@@ -12,7 +12,7 @@ import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { FRIST_VORGABE, MAHN_ART_TEXT, VERSAND_TEXT, type MahnArt } from "@/lib/mahnwesen/regeln";
 import { fristLaeuftText, mindestTage } from "@/lib/mahnwesen/reihenfolge";
-import { postenText } from "@/lib/mahnwesen/schreiben";
+import { MAHN_VORLAGE, postenText } from "@/lib/mahnwesen/schreiben";
 import type { holeMahnStand } from "@/server/dienste/mahnwesen";
 import { MAHN_FELDER, VERSAND_FELDER } from "./felder";
 
@@ -36,7 +36,7 @@ function ErstellenDialog({ art, stand, mietverhaeltnisId, heute, hinweis }: { ar
       knopfVariante={art === "MAHNUNG" ? "primaer" : "sekundaer"}
       icon="plus"
       titel={`${MAHN_ART_TEXT[art]} erstellen`}
-      beschreibung="Muster ohne Rechtsberatung. Die App verschickt nichts und rechnet keine Mahngebühren und keine Verzugszinsen; das PDF liegt danach als Dokument am Mietverhältnis."
+      beschreibung={`Muster ohne Rechtsberatung (Mustertext ${MAHN_VORLAGE.version}, Stand ${MAHN_VORLAGE.stand}). Die App verschickt nichts und rechnet keine Mahngebühren und keine Verzugszinsen; das PDF liegt danach als Dokument am Mietverhältnis.`}
       vorspann={
         <div className="flex flex-col gap-2 text-sm">
           {hinweis && <Meldung ton="hinweis">{hinweis}</Meldung>}

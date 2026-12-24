@@ -10,6 +10,7 @@ import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
+import { istRolle, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { VORAUSZAHLUNG_GRUNDLAGE_TEXT, VORAUSZAHLUNG_GRUNDLAGEN, type VorauszahlungGrundlage } from "@/lib/nebenkosten/ergebnis";
@@ -72,11 +73,10 @@ export function SchrittVorauszahlungen({ s, schreiben, gesperrt }: Omit<Props, "
   );
 }
 
-/** Hinweise vor dem Erzeugen (Paket „schreiben“): Anschrift nach Auszug, Bankverbindung. */
+/** Hinweise vor dem Erzeugen (Pakete „schreiben“, „schreiben2“): Anrede, Anschrift nach Auszug, Bankverbindung, Stand des Mustertexts. */
 function SchreibenHinweise({ s }: { s: NebenkostenStand }) {
   const e = s.empfaenger;
   const ohneBank = !s.bankHinterlegt && (s.abrechnung.ergebnisCent ?? 0) > 0;
-  if (!e.hinweis && e.quelle !== "nach_auszug" && !ohneBank) return null;
   return (
     <div className="flex flex-col gap-2">
       {e.hinweis && <Meldung ton="hinweis">{e.hinweis}</Meldung>}
@@ -85,6 +85,9 @@ function SchreibenHinweise({ s }: { s: NebenkostenStand }) {
           Das Mietverhältnis ist beendet; das Schreiben geht an die Anschrift nach Auszug: {e.anschrift.strasse}, {[e.anschrift.plz, e.anschrift.ort].filter(Boolean).join(" ")}.
         </p>
       )}
+      <p className="text-sm text-gedaempft">
+        Anrede: „{s.mietverhaeltnis?.anredeZeile}“ (am Mietverhältnis unter „Bearbeiten“) · Mustertext {s.vorlage.version}, Stand {s.vorlage.stand}
+      </p>
       {ohneBank && <Meldung ton="hinweis">Für den Vermieter ist keine Bankverbindung hinterlegt; das Schreiben bittet um Zahlung „auf das Ihnen bekannte Konto“.</Meldung>}
     </div>
   );
@@ -120,15 +123,48 @@ export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
             />
           )}
           <FormularDialog
+            adresse="schreiben-neu"
             knopf="Schreiben erzeugen (PDF)"
             knopfVariante="primaer"
             titel="Schreiben an den Mieter erzeugen"
-            beschreibung="Anschreiben und Aufstellung als PDF, abgelegt an dieser Abrechnung (nicht für Mieter freigegeben). Der Text ist ein Muster ohne Rechtsberatung."
+            beschreibung="Anschreiben und Aufstellung als PDF, abgelegt an dieser Abrechnung (nicht für Mieter freigegeben). Das Zahlungsziel gilt nach dem Versand auch im Mietkonto. Der Text ist ein Muster ohne Rechtsberatung."
             vorspann={<SchreibenHinweise s={s} />}
             aktion={erzeugeNebenkostenPdfAktion}
             felder={[
               { name: "datum", beschriftung: "Datum des Schreibens", typ: "datum" },
-              { name: "faelligAm", beschriftung: "Zahlbar bzw. Erstattung bis", typ: "datum", hinweis: "leer = 30 Tage nach dem Datum" },
+              {
+                name: "faelligAm",
+                beschriftung: "Zahlbar bzw. Erstattung bis",
+                typ: "datum",
+                hinweis: a.faelligImKonto ? "Schon versendet: Es gilt die Fälligkeit im Mietkonto (ändern an der Abrechnung)." : "leer = 30 Tage nach dem Datum",
+              },
+              ...(s.anlagen.length > 0
+                ? ([
+                    {
+                      name: "anlageId",
+                      beschriftung: "Dokument als Anlage anhängen",
+                      typ: "auswahl",
+                      optionen: s.anlagen.map((x) => ({
+                        wert: x.id,
+                        text: `${x.titel}${istRolle(x.abrechnungsRolle) ? ` (${ROLLE_BEZEICHNUNG[x.abrechnungsRolle]})` : ""}${x.abrechnungId !== a.id ? " – aus der Hausgeldabrechnung" : ""}`,
+                      })),
+                      leer: "Keine Anlage",
+                      hinweis: "z. B. die Einzelabrechnung des Messdienstes",
+                      breit: true,
+                    },
+                    {
+                      name: "anlageSeiten",
+                      beschriftung: "Seiten der Anlage",
+                      platzhalter: "z. B. 1–8",
+                      hinweis: "leer = alle Seiten",
+                      nurWenn: { feld: "anlageId", werte: s.anlagen.map((x) => x.id) },
+                    },
+                  ] satisfies FeldDefinition[])
+                : []),
+              { name: "messdienstFlaeche", beschriftung: "Fläche laut Messdienst (m²)", typ: "zahl", hinweis: "nur, wenn sie von der Wohnfläche abweicht" },
+              ...(a.co2KostenCent !== null
+                ? ([{ name: "co2Stufe", beschriftung: "CO2-Stufe (1–10)", typ: "zahl", hinweis: "laut Abrechnung des Messdienstes; bitte prüfen, leer = nicht nennen" }] satisfies FeldDefinition[])
+                : []),
               ...(s.vorschlagEntfaellt
                 ? []
                 : ([
@@ -139,6 +175,8 @@ export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
             ]}
             werte={{
               datum: datumZuEingabe(heute()),
+              faelligAm: a.faelligImKonto ? datumZuEingabe(a.faelligImKonto) : "",
+              co2Stufe: a.co2Stufe ? String(a.co2Stufe) : "",
               neueVorauszahlung: stufe ? "ja" : "nein",
               neueVorauszahlungAb: stufe ? datumZuEingabe(stufe.gueltigAb) : datumZuEingabe(naechsterMonat),
               neueVorauszahlungBetrag: centZuEingabe(stufe?.nebenkostenVorauszahlungCent ?? nv?.monatCent ?? null),
@@ -150,7 +188,7 @@ export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
             <FormularDialog
               knopf="Als versendet markieren"
               titel="Abrechnung versendet?"
-              beschreibung="Ab dem Versand steht das Ergebnis im Mietkonto (Nachzahlung als Forderung, Guthaben als Gutschrift) und die Abrechnung bleibt unverändert."
+              beschreibung={`Ab dem Versand steht das Ergebnis im Mietkonto (Nachzahlung als Forderung, Guthaben als Gutschrift) und die Abrechnung bleibt unverändert. ${a.ergebnisFaelligAm ? `Fällig laut Schreiben am ${formatiereDatum(a.ergebnisFaelligAm)}${a.ergebnisFaelligAm.getTime() < heute().getTime() ? " (schon vergangen – bitte prüfen, ob das Schreiben ein neues Zahlungsziel braucht)" : ""}.` : "Ohne erzeugtes Schreiben fällig 30 Tage nach dem Versand."}`}
               aktion={setzeStatusAktion}
               felder={[]}
               versteckt={{ ...versteckt(s), status: "VERSENDET" }}

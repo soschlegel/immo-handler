@@ -43,7 +43,7 @@
 // 20. objekt-eigentuemer (Paket „einstieg2“): Wohnobjekt ohne eigene Eigentumsanteile, bei dem auch keine Einheit
 //     wirksame Anteile hat – Schreiben nennen dann den Betreiber als Vermieter (empfohlen, nur Administratoren).
 // 21. bankverbindung (Paket „einstieg2“): Einheit mit laufendem oder künftigem Mietverhältnis, für die Schreiben keine
-//     IBAN finden (dieselbe Regel: `vermieterAus` + `bankFuerSchreiben`) und darum „auf das Ihnen bekannte Konto“
+//     IBAN finden (dieselbe Regel: Einheit, Wohnobjekt, Vermieter; `bankFuerSchreiben`) und darum „auf das Ihnen bekannte Konto“
 //     schreiben. Ein Fund je zu behebender Stelle: je wirksamem Eigentümer ohne IBAN bzw. einmal für die
 //     Betreiber-Angaben, mit der Zahl der betroffenen Einheiten (empfohlen, nur Administratoren).
 // 23. mietvertrag-unterschrift (Paket „vertrag“): erzeugter Mietvertrag ohne vollständig unterschriebenes Exemplar –
@@ -498,7 +498,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
     titel: "Vermieter ohne Bankverbindung",
     erledigt: "Bankverbindung für alle vermieteten Einheiten hinterlegt",
     wichtigkeit: "empfohlen",
-    nutzen: "Ohne IBAN bitten Mahnung, Nebenkostenabrechnung und Kautionsabrechnung um Zahlung „auf das Ihnen bekannte Konto“.",
+    nutzen: "Ohne IBAN bitten Mahnung, Nebenkostenabrechnung und Kautionsabrechnung um Zahlung „auf das Ihnen bekannte Konto“. Es genügt auch eine abweichende Bankverbindung am Wohnobjekt oder an der Einheit.",
     nurVerwalten: true,
     finde: (d) => {
       const vermietet = new Set(d.mietverhaeltnisse.filter((m) => m.ende === null || m.ende.getTime() >= d.heute.getTime()).map((m) => m.wohnungId));

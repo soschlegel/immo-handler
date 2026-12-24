@@ -31,10 +31,11 @@ import {
 } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import type { WirksameAnteile } from "@/lib/eigentum";
-import { bankFuerSchreiben } from "@/lib/schreiben/bankverbindung";
+import { bankFuerSchreiben, type OrtsBank } from "@/lib/schreiben/bankverbindung";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { adminEmails } from "@/server/umgebung";
 import { anteileDerObjekte, betreiberAngaben, eigentumDerEinheiten, vermieterAus, type EigentuemerAngaben, type WirksamerAnteil } from "@/server/eigentum/wirksam";
+import { ladeOrtsBanken } from "@/server/schreiben/bank";
 import { pushErlaubt } from "@/server/erinnerungen/push";
 import { wirksamerEndpunkt } from "@/server/ki/wirksam";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
@@ -161,7 +162,9 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
     ladeMietkonten(alteMvIds, { stichtag: heute }),
   ]);
   // Paket „einstieg2“: eigene Anteile der Objekte und eingeschränkte Zugänge (zwei Abfragen, nur Administratoren)
-  const [objektAnteile, zugaenge] = verwalten ? await Promise.all([anteileDerObjekte(db, objektIds), ladeZugaenge()]) : [null, undefined];
+  const [objektAnteile, zugaenge, banken] = verwalten
+    ? await Promise.all([anteileDerObjekte(db, objektIds), ladeZugaenge(), ladeOrtsBanken(db, einheiten)])
+    : [null, undefined, new Map<string, OrtsBank>()];
   const personen = new Set([...hkPersonen.map((p) => p.hauskosten.wohnobjektId), ...abrPersonen.map((p) => p.abrechnung.wohnung.wohnobjektId)]);
 
   const hausgeldVorjahr = new Map<string, number>();
@@ -213,7 +216,7 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
       version: w.version,
       anteile: (eigentum.get(w.id)?.anteile ?? []).map((a: { basispunkte: number }) => a.basispunkte),
       selbstnutzungen: w.selbstnutzungen,
-      ...(verwalten ? { bank: bankAngabe(eigentum.get(w.id)?.anteile ?? [], betreiber) } : {}),
+      ...(verwalten ? { bank: bankAngabe(banken.get(w.id) ?? { einheit: null, objekt: null }, eigentum.get(w.id)?.anteile ?? [], betreiber) } : {}),
     })),
     mietverhaeltnisse: einheiten.flatMap((w) =>
       w.mietverhaeltnisse.map((m) => ({
@@ -244,11 +247,11 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
   };
 }
 
-/** Paket „einstieg2“: Bankverbindung einer Einheit nach der Regel der Schreiben (`vermieterAus` + `bankFuerSchreiben`). */
-function bankAngabe(anteile: readonly WirksamerAnteil[], betreiber: Omit<EigentuemerAngaben, "id"> | null) {
+/** Paket „einstieg2“: Bankverbindung einer Einheit nach der Regel der Schreiben (Ort, dann `vermieterAus`; `bankFuerSchreiben`). */
+function bankAngabe(ort: OrtsBank, anteile: readonly WirksamerAnteil[], betreiber: Omit<EigentuemerAngaben, "id"> | null) {
   const v = vermieterAus(anteile, betreiber);
   return {
-    hinterlegt: bankFuerSchreiben(v.vermieter) !== null,
+    hinterlegt: bankFuerSchreiben(ort, v.vermieter) !== null,
     quelle: v.quelle,
     eigentuemer: v.quelle === "eigentuemer" ? v.vermieter.map((e) => ({ id: e.id, name: e.name })) : [],
   };

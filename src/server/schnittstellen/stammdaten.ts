@@ -12,6 +12,7 @@ import {
   legeHausverwaltungAn,
   listeHausverwaltungen,
 } from "@/server/dienste/hausverwaltungen";
+import { holeBankverbindungAmOrt } from "@/server/dienste/bankverbindung";
 import { holeEigentumAmOrt } from "@/server/dienste/eigentum";
 import { aendereKontakt, holeKontakt, legeKontaktAn, listeKontakte } from "@/server/dienste/kontakte";
 import {
@@ -74,6 +75,15 @@ async function eigentumAus(a: Akteur, ort: { wohnobjektId: string } | { wohnungI
   return { herkunft: e.herkunft, anteile: e.wirksam.map((x) => ({ eigentuemerId: x.eigentuemerId, name: x.name, anteilProzent: x.basispunkte / 100 })) };
 }
 
+/**
+ * Abweichende Bankverbindung des Orts (Paket „schreiben2“) für get_wohnobjekt und get_wohnung: nur lesen, mit derselben Sicht wie
+ * die IBAN am Eigentümer; `gilt` nennt, woher Schreiben ihr Konto nehmen (einheit, objekt, vermieter, null = keins).
+ */
+async function bankAus(a: Akteur, ort: { wohnobjektId: string } | { wohnungId: string }) {
+  const b = await holeBankverbindungAmOrt(a, ort);
+  return { hinterlegt: b.hinterlegt, iban: b.eigene?.iban ?? null, kontoinhaber: b.eigene?.kontoinhaber ?? null, bank: b.eigene?.bank ?? null, gilt: b.quelle };
+}
+
 export const hausverwaltungen: Art = {
   name: "hausverwaltungen",
   einzahl: "hausverwaltung",
@@ -110,7 +120,7 @@ export const wohnobjekte: Art = {
   aendernFelder: WOHNOBJEKT_FELDER,
   blaettern: true,
   liste: async (a, f) => seiteAusListe(f, "Wohnobjekten", await listeWohnobjekte(a, leseStatusFilter(f.status)), (w) => wohnobjektAus(w)),
-  hole: async (a, id) => ({ ...wohnobjektDetailAus(await holeWohnobjekt(a, id)), eigentuemer: await eigentumAus(a, { wohnobjektId: id }) }),
+  hole: async (a, id) => ({ ...wohnobjektDetailAus(await holeWohnobjekt(a, id)), eigentuemer: await eigentumAus(a, { wohnobjektId: id }), bankverbindung: await bankAus(a, { wohnobjektId: id }) }),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const daten = pruefeEingabe(WOHNOBJEKT_FELDER, eingabe);
@@ -136,7 +146,7 @@ export const wohnungen: Art = {
   blaettern: true,
   liste: (a, f) =>
     seiteAusDienst(f, "Wohnungen", (b) => listeWohnungen(a, { wohnobjektId: f.wohnobjekt as string | undefined }, b), (w) => wohnungAus(w)),
-  hole: async (a, id) => ({ ...wohnungDetailAus(await holeWohnung(a, id)), eigentuemer: await eigentumAus(a, { wohnungId: id }) }),
+  hole: async (a, id) => ({ ...wohnungDetailAus(await holeWohnung(a, id)), eigentuemer: await eigentumAus(a, { wohnungId: id }), bankverbindung: await bankAus(a, { wohnungId: id }) }),
   unterpfade: {
     // POST /api/v1/wohnungen/{id}/anfahrt (Paket „steuer2“, wie das MCP-Werkzeug erfasse_anfahrt)
     anfahrt: {
@@ -159,7 +169,7 @@ export const wohnungen: Art = {
 
 /** Mieter aus der Ausgabe mit Id: Der Dienst aktualisiert vorhandene Mieter anhand der Id. */
 function mieterMitId(m: unknown) {
-  return Array.isArray(m) ? m.map(({ id, name, email, telefon }) => ({ id, name, email, telefon })) : m;
+  return Array.isArray(m) ? m.map(({ id, name, email, telefon, anrede, anredeNachname, anredeFrei }) => ({ id, name, email, telefon, anrede, anredeNachname, anredeFrei })) : m;
 }
 
 /** Mietverhältnis mit Mietstufen und Kurzfassung des Kontos (Paket „mietkonto“). */

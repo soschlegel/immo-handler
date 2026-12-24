@@ -10,13 +10,13 @@ Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStuf
 
 | Formular | Ort im Code | Vorkommen | Felder | Adresse | Stand |
 |---|---|---|---|---|---|
-| Mietverhältnis anlegen | `formular/mietverhaeltnis-formular.tsx` | Einheit (Überblick, Vermietung) | 10 + 3 je Mieter + Mietkonto-Rückfrage | `/mietverhaeltnisse/neu?wohnung=…` | umgestellt |
-| Mietverhältnis bearbeiten | `formular/mietverhaeltnis-formular.tsx` | Mietverhältnis | 10 + 3 je Mieter | `/mietverhaeltnisse/[id]/bearbeiten` | umgestellt |
+| Mietverhältnis anlegen | `formular/mietverhaeltnis-formular.tsx`, Mieter in `formular/mieter-liste-felder.tsx` | Einheit (Überblick, Vermietung) | 10 + 5 je Mieter (mit Anrede) + Mietkonto-Rückfrage | `/mietverhaeltnisse/neu?wohnung=…` | umgestellt |
+| Mietverhältnis bearbeiten | `formular/mietverhaeltnis-formular.tsx`, Mieter in `formular/mieter-liste-felder.tsx` | Mietverhältnis | 10 + 5 je Mieter (mit Anrede) | `/mietverhaeltnisse/[id]/bearbeiten` | umgestellt |
 | Wohnobjekt anlegen | `app/wohnobjekte/neu/page.tsx` | Wohnobjekte (Kopf, leere Liste) | 10 | `/wohnobjekte/neu` | umgestellt |
 | Selbstständiges Haus anlegen | `app/wohnobjekte/neu/page.tsx` | Wohnobjekte (Kopf, leere Liste) | 11 | `/wohnobjekte/neu?art=haus` | umgestellt |
 | Wohnobjekt bearbeiten | `app/wohnobjekte/[id]/bearbeiten/page.tsx` | Wohnobjekt | 11 | `/wohnobjekte/[id]/bearbeiten` | umgestellt |
-| Einheit anlegen | `app/wohnungen/neu/page.tsx` | Wohnobjekt | 9 | `/wohnungen/neu?wohnobjekt=…` | umgestellt |
-| Einheit bearbeiten | `app/wohnungen/[id]/bearbeiten/page.tsx` | Einheit (Überblick) | 9 | `/wohnungen/[id]/bearbeiten` | umgestellt |
+| Einheit anlegen | `app/wohnungen/neu/page.tsx` | Wohnobjekt | 11 | `/wohnungen/neu?wohnobjekt=…` | umgestellt |
+| Einheit bearbeiten | `app/wohnungen/[id]/bearbeiten/page.tsx` | Einheit (Überblick) | 11 | `/wohnungen/[id]/bearbeiten` | umgestellt |
 | Abrechnung anlegen | `abrechnungen/abrechnung-formular.tsx` | Abrechnungen, Einheit (Geld) | 16 + 4 CO2 + 6 je Posten | `/abrechnungen/neu`, `…?wohnung=…` | umgestellt |
 | Abrechnung bearbeiten | `abrechnungen/abrechnung-formular.tsx` | Abrechnung | 14 + 4 CO2 + 6 je Posten | `/abrechnungen/[id]/bearbeiten` | umgestellt |
 | KI-Vorschlag übernehmen | `abrechnungen/ki-uebernehmen-formular.tsx` | Abrechnung | Vorschau als Tabelle + 2 Haken | `/abrechnungen/[id]/vorschlag/[dokumentId]` | umgestellt |
@@ -63,7 +63,8 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Andere Zuordnung wählen | `kontoabgleich/pruefliste.tsx` | Kontoabgleich | 10 (gleichzeitig höchstens 6) | `umsatz:<id>` | umgestellt |
 | Gemerkte Aufteilung bearbeiten | `app/kontoabgleich/page.tsx` | Zuordnungen und Regeln | 3 + 1 je Ort (`mindestens`) | `aufteilung:<id>` | umgestellt |
 | Posten der Hauskosten hinzufügen, ändern | `app/wohnobjekte/[id]/hauskosten/page.tsx` | dort | 5 + 2 je Einheit (`mindestens`) | `hauskosten-neu`, `hauskosten:<id>` | umgestellt |
-| Posten der Nebenkostenabrechnung hinzufügen, ändern | `nebenkosten/schritte-kosten.tsx` | geführte Abrechnung | 7 | `posten-neu`, `posten:<id>` | umgestellt |
+| Posten der Nebenkostenabrechnung hinzufügen, ändern | `nebenkosten/schritte-kosten.tsx` | geführte Abrechnung | 8 | `posten-neu`, `posten:<id>` | umgestellt |
+| Schreiben zur Nebenkostenabrechnung erzeugen (Paket „schreiben2“, vorher Popup) | `nebenkosten/schritte-ergebnis.tsx` | geführte Abrechnung | 9 (ohne Anlagen, CO2 und neue Vorauszahlung 3: Popup) | `schreiben-neu` | umgestellt |
 | Unterschriebenes Exemplar, Nachtrag oder Anlage anhängen | `mietvertrag/vertragsdokumente.tsx` | `mietvertrag/vertragsakte-am-mv.tsx`, Mietvertrag | 10 | `vertragsexemplar-neu`, `vertragsanlage-neu` | umgestellt |
 | Exemplar bzw. Nachtrag ändern | `mietvertrag/vertragsdokumente.tsx` | Mietvertrag, Mietverhältnis | 10 | `vertragsdokument:<id>` | umgestellt |
 | Angaben des Betreibers | `einstellungen/vermieter-abschnitt.tsx` | Einstellungen | 8 | `betreiber-neu`, `betreiber:<id>` | umgestellt |
@@ -82,13 +83,14 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Status, Versand und Fälligkeit, Notiz einer Abrechnung | `app/abrechnungen/[id]/page.tsx` | 1–2 |
 | Grundsteuer als Posten übernehmen bzw. verknüpfen | `abrechnungen/grundsteuer-hinweis.tsx` | 0 |
 | Nebenkostenabrechnung erstellen (Jahr), Mietverhältnis beenden | `app/mietverhaeltnisse/[id]/page.tsx`, `nebenkosten/fristen-karte.tsx` | 0–1 |
-| Vorauszahlungen wählen, neue Vorauszahlung, Schreiben erzeugen, als versendet markieren | `nebenkosten/schritte-ergebnis.tsx` | 0–5 |
+| Vorauszahlungen wählen, neue Vorauszahlung, als versendet markieren | `nebenkosten/schritte-ergebnis.tsx` | 0–3 |
 | Mietzahlung erfassen (mit Aufteilung zur Bestätigung) | `mietkonto/mietzahlung-dialog.tsx` | 3 |
 | Konto führen ab … (mit Vorschau zur Bestätigung) | `mietkonto/konto-ab-dialog.tsx` | 2 |
 | Monat anpassen, Mietkonto für Mieter, Mietbuchungen zuordnen | `mietkonto/mietkonto-bereich.tsx` | 0–4 |
 | Angaben zur Kaution, Bewegung ändern, Rückzahlung | `kaution/kaution-bereich.tsx` | 3–4 |
 | Zahlungserinnerung bzw. Mahnung erstellen, Versand vermerken | `kaution/mahn-bereich.tsx` | 2–4 |
 | Selbstnutzung eintragen, bearbeiten | `app/wohnungen/[id]/reiter-nutzung.tsx` | 3 |
+| Abweichendes Konto für Mietzahlungen (Paket „schreiben2“) | `eigentuemer/bankverbindung-karte.tsx` (Objekt, Einheit) | 3 |
 | Kaufdaten der Einheit | `app/wohnungen/[id]/reiter-ueberblick.tsx` | 4 |
 | Datei im Eingang als Kaufkandidat anlegen (Bestätigung) | `app/eingang/page.tsx` | 0 |
 | Kandidat verwerfen | `kaufrechner/kandidat-leiste.tsx` | 1 |

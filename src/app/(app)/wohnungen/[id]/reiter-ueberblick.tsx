@@ -1,6 +1,7 @@
 // Reiter „Überblick“ und „Kauf“ der Einheit (Paket „navigation“: ohne Reiter „Kauf“ steht die Kaufkarte im Überblick).
 
 import Link from "next/link";
+import { BankverbindungKarte } from "@/components/eigentuemer/bankverbindung-karte";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
@@ -14,6 +15,7 @@ import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { istEinheitArt, nutzungAm } from "@/lib/nutzung";
 import { aktuelles } from "@/lib/zeitraum";
+import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { listeDokumenteGefiltert } from "@/server/dienste/dokumente";
 import { holeMieteImVergleich } from "@/server/dienste/vergleichsmiete";
 import { aendereWohnungAktion } from "../aktionen";
@@ -54,6 +56,7 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
             eintraege={[
               { titel: "Art", wert: istEinheitArt(w.art) && w.art === "STELLPLATZ" ? "Stellplatz / Garage" : was },
               { titel: "Lage", wert: w.lage },
+              ...(w.anschriftStrasse || w.anschriftZusatz ? [{ titel: "Anschrift in Schreiben", wert: mietsacheAnschrift(w, w.wohnobjekt).strasse }] : []),
               // Bestehende Angaben bleiben sichtbar, auch wenn sie zur Art oder zum Wohnobjekt nicht mehr passen.
               ...(stellplatz && !w.wohnflaecheQm ? [] : [{ titel: "Wohnfläche", wert: w.wohnflaecheQm && `${dezimal(w.wohnflaecheQm)} m²` }]),
               ...(stellplatz && !w.zimmer ? [] : [{ titel: "Zimmer", wert: w.zimmer && dezimal(w.zimmer) }]),
@@ -108,6 +111,7 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
         </KarteInhalt>
       </Karte>
       <EigentumKarte akteur={akteur} ort={{ wohnungId: w.id }} />
+      {w.wohnobjekt.status === "BESTAND" && <BankverbindungKarte akteur={akteur} ort={{ wohnungId: w.id }} />}
       {mieteVergleich && <MieteImVergleichKarte m={mieteVergleich} schreiben={schreiben} mietspiegel={mietspiegelDoks} />}
     </>
   );

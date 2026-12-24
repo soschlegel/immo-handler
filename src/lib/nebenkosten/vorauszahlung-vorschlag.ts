@@ -11,7 +11,7 @@
 //    Abrechnungszeitraum, vor der Aufteilung auf Mietzeiten (Leerstand und andere Mieter eingeschlossen). Eine
 //    Hochrechnung der Kosten des Mieters nach Tagen wäre falsch, wenn Heizkosten nach Gradtagen oder Verbrauch geteilt
 //    sind (Mietzeit nur im Winter → zu hoch, nur im Sommer → zu niedrig).
-// 2. Kosten der Einheit je Posten: Gesamtbetrag × Anteil der Einheit, wenn das zum Betrag des Mieters passt
+// 2. Kosten der Einheit je Posten: der gespeicherte Betrag der Einheit (Paket „schreiben2“) bzw. Gesamtbetrag × Anteil der Einheit, wenn das zum Betrag des Mieters passt
 //    (Betrag = Einheit × Zeitanteil, höchstens 2 Cent Rundung); sonst Betrag ÷ Zeitanteil; ohne Zeitanteil (freie oder
 //    ältere Posten) der Betrag nach Tagen hochgerechnet (Tage des Zeitraums ÷ Tage der Mietzeit) – solche Posten nennt
 //    „So gerechnet“ ausdrücklich (Ersatzweg mit Vermerk).
@@ -29,6 +29,7 @@
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { istHeizOderWarmwasser } from "./kostenarten";
+import { einheitBetrag, ganz } from "./einheit-betrag";
 import type { Bruch } from "./schluessel";
 import { anteilCent } from "./teilen";
 
@@ -39,6 +40,8 @@ export interface VorschlagsPosten {
   /** Betrag des Mieters */
   betragCent: number;
   gesamtbetragCent: number | null;
+  /** Betrag der Einheit im ganzen Zeitraum, wenn gespeichert */
+  einheitBetragCent?: number | null;
   /** Anteil der Einheit am Gesamtbetrag */
   anteil: Bruch | null;
   /** Anteil der Mietzeit an der Einheit */
@@ -68,17 +71,11 @@ export interface NeueVorauszahlung {
   soGerechnet: string;
 }
 
-// Brüche können Dezimalzahlen sein (Anteile aus der Hausgeldabrechnung): auf Tausendstel gerundet ganzzahlig machen.
-const ganz = (x: number) => Math.round(x * 1000);
-
 function einheitDesPostens(p: VorschlagsPosten, e: Pick<VorschlagsEingabe, "zeitraumTage" | "mietzeitTage">): { cent: number; nachTagen: boolean } {
   const zeitOk = p.zeit && p.zeit.nenner > 0 && p.zeit.zaehler > 0;
-  if (p.gesamtbetragCent !== null && p.anteil && p.anteil.nenner > 0) {
-    const einheit = anteilCent(p.gesamtbetragCent, ganz(p.anteil.zaehler), ganz(p.anteil.nenner));
-    const passt = !zeitOk || Math.abs(anteilCent(einheit, ganz(p.zeit!.zaehler), ganz(p.zeit!.nenner)) - p.betragCent) <= 2;
-    // Ohne Zeitanteil ist offen, ob der Betrag schon der des Mieters ist: dann Ersatzweg unten.
-    if (p.zeit && passt) return { cent: einheit, nachTagen: false };
-  }
+  // Ohne Zeitanteil ist offen, ob der Betrag schon der des Mieters ist: dann Ersatzweg unten.
+  const einheit = p.zeit ? einheitBetrag(p) : null;
+  if (einheit !== null) return { cent: einheit, nachTagen: false };
   if (zeitOk) return { cent: anteilCent(p.betragCent, ganz(p.zeit!.nenner), ganz(p.zeit!.zaehler)), nachTagen: false };
   if (p.zeit && p.zeit.zaehler === 0) return { cent: p.betragCent, nachTagen: false };
   if (e.mietzeitTage <= 0 || e.zeitraumTage <= 0) return { cent: p.betragCent, nachTagen: true };

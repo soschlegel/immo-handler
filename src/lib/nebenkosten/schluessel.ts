@@ -107,18 +107,51 @@ export function bruchProzentText(b: Bruch): string {
 const zahl = (n: number, stellen: number) =>
   n.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
 
-/** Anzeige eines Anteils je Schlüssel, z. B. „65,40 m² von 245,00 m²“. */
-export function anteilText(schluessel: Umlageschluessel, b: Bruch | null): string {
+/** Auswahl der Mengeneinheit eines Postens (Paket „schreiben2“); hängt er an einem Zähler, gilt dessen Einheit. */
+export const MENGEN_EINHEITEN = ["m³", "kWh", "MWh", "Einheiten", "Liter", "kg"] as const;
+
+export interface AnteilAngaben {
+  /** Einheit der Mengen („m³“, „kWh“, „Einheiten“) beim Verbrauch und beim Anteil laut Hausverwaltung */
+  einheit?: string | null;
+  /**
+   * Der Bruch steht in natürlichen Mengen (m², m³: von Hand, REST, Hausgeldabrechnung) statt in den Gewichten der
+   * Hausverteilung (Hundertstel m², Tausendstel). Seit Paket „schreiben2“ für alle Posten; nur ältere Posten aus den
+   * Hauskosten tragen Gewichte (`istNatuerlich`).
+   */
+  natuerlich?: boolean;
+}
+
+/** Trägt ein gespeicherter Posten natürliche Mengen? Ältere Posten aus den Hauskosten (ohne Betrag der Einheit) nicht. */
+export function istNatuerlich(p: { hauskostenpostenId: string | null; einheitBetragCent: number | null }): boolean {
+  return p.hauskostenpostenId === null || p.einheitBetragCent !== null;
+}
+
+/** Mengen eines Anteils in natürlichen Einheiten (m², m³ …). */
+export function mengenBruch(schluessel: Umlageschluessel, b: Bruch, natuerlich = false): Bruch {
+  const teiler = natuerlich ? 1 : schluessel === "WOHNFLAECHE" ? 100 : schluessel === "VERBRAUCH" ? 1000 : 1;
+  return { zaehler: b.zaehler / teiler, nenner: b.nenner / teiler };
+}
+
+/** Zwei Mengen mit gleich vielen Nachkommastellen (nur so viele wie nötig, höchstens drei): „12,5 von 600,0“. */
+export function mengenPaar(b: Bruch, mindestStellen = 0): string {
+  const noetig = (n: number) => [0, 1, 2].find((s) => Math.abs(n * 10 ** s - Math.round(n * 10 ** s)) < 1e-6) ?? 3;
+  const stellen = Math.max(mindestStellen, noetig(b.zaehler), noetig(b.nenner));
+  return `${zahl(b.zaehler, stellen)} von ${zahl(b.nenner, stellen)}`;
+}
+
+/** Anzeige eines Anteils je Schlüssel, z. B. „65,40 m² von 245,00 m²“, „12,5 von 600,0 m³“. */
+export function anteilText(schluessel: Umlageschluessel, b: Bruch | null, a: AnteilAngaben = {}): string {
   if (!b) return "";
+  const m = mengenBruch(schluessel, b, a.natuerlich);
   switch (schluessel) {
     case "WOHNFLAECHE":
-      return `${zahl(b.zaehler / 100, 2)} m² von ${zahl(b.nenner / 100, 2)} m²`;
+      return `${zahl(m.zaehler, 2)} m² von ${zahl(m.nenner, 2)} m²`;
     case "PERSONEN":
       return `${zahl(b.zaehler, 0)} von ${zahl(b.nenner, 0)} Personentagen`;
     case "EINHEITEN":
       return `${b.zaehler} von ${b.nenner} Einheiten`;
     case "VERBRAUCH":
-      return `${zahl(b.zaehler / 1000, 3)} von ${zahl(b.nenner / 1000, 3)} (Verbrauch)`;
+      return `${mengenPaar(m)}${a.einheit ? ` ${a.einheit}` : ""}`;
     case "MITEIGENTUM":
     case "ANTEIL":
       return `${zahl(b.zaehler, 0)}/${zahl(b.nenner, 0)}`;
@@ -126,6 +159,34 @@ export function anteilText(schluessel: Umlageschluessel, b: Bruch | null): strin
       // Im Haus: Gewichte sind die Beträge je Einheit in Cent.
       return b.zaehler === b.nenner ? "" : `${euroText(b.zaehler)} von ${euroText(b.nenner)}`;
     case "HAUSVERWALTUNG":
-      return b.zaehler === b.nenner ? "" : `${zahl(b.zaehler, 0)}/${zahl(b.nenner, 0)}`;
+      return b.zaehler === b.nenner ? "" : a.einheit ? `${mengenPaar(b)} ${a.einheit}` : `${zahl(b.zaehler, 0)}/${zahl(b.nenner, 0)}`;
+  }
+}
+
+/**
+ * Spalte „Verteilung“ im Schreiben (Paket „schreiben2“): Maßstab und Mengen in einem Text, z. B. „Wohnfläche 50,00 von
+ * 1.200,00 m²“, „Miteigentumsanteil 40 von 1.000“, „Verbrauch 12,5 von 600,0 m³“, „1 von 24 Einheiten im Haus“.
+ */
+export function verteilungText(schluessel: Umlageschluessel, b: Bruch | null, art: string | null | undefined, a: AnteilAngaben = {}): string {
+  const m = b && !(b.zaehler === b.nenner && b.nenner === 1) ? mengenBruch(schluessel, b, a.natuerlich) : null;
+  const mitEinheit = a.einheit ? ` ${a.einheit}` : "";
+  switch (schluessel) {
+    case "WOHNFLAECHE":
+      return `${art === "STELLPLATZ" ? "Fläche" : "Wohnfläche"}${m ? ` ${mengenPaar(m, 2)} m²` : ""}`;
+    case "PERSONEN":
+      return m ? `${mengenPaar(m)} Personentagen` : "Personen";
+    case "EINHEITEN":
+      return m ? `${mengenPaar(m)} Einheiten im Haus` : "Einheiten im Haus";
+    case "VERBRAUCH":
+      return `Verbrauch${m ? ` ${mengenPaar(m)}${mitEinheit}` : ""}`;
+    case "MITEIGENTUM":
+      return `Miteigentumsanteil${m ? ` ${mengenPaar(m)}` : ""}`;
+    case "ANTEIL":
+      return `Anteil${m ? ` ${mengenPaar(m)}` : ""}`;
+    case "DIREKT":
+      // Im Haus sind die Gewichte Beträge je Einheit in Cent; sie stehen schon in der Spalte daneben.
+      return m && b!.zaehler !== b!.nenner ? "Einzelbetrag laut Abrechnung je Einheit" : "direkt zugeordnet";
+    case "HAUSVERWALTUNG":
+      return `laut Hausverwaltung${m && b!.zaehler !== b!.nenner ? `: ${mengenPaar(m)}${mitEinheit}` : ""}`;
   }
 }

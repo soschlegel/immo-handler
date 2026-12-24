@@ -13,6 +13,8 @@
 // 4. Aufteilung nach Zählern: Gewicht jedes Mieter-Zeitraums = sein Verbrauch; Leerstand = Verbrauch des ganzen
 //    Abrechnungszeitraums minus Verbrauch der Mieter (nie negativ). Fehlt ein Verbrauch, fällt die Aufteilung auf den
 //    Ersatz zurück (Heizung: Gradtage, sonst Tage) und sagt warum.
+// 5. Verbrauch trägt die Einheit der Zähler (m³, kWh, Einheiten; Paket „schreiben2“). Zähler mit verschiedenen Einheiten
+//    werden nicht zusammengezählt; dann fehlt der Verbrauch.
 //
 // Beispiel: Wasserzähler 01.01.2025 = 100,000 m³, Übergabe 31.03.2025 = 112,500 m³, 31.12.2025 = 160,000 m³ →
 // Mieter A 12,5 m³, Mieter B 47,5 m³; Gesamt 60 m³; Anteil A = 12,5/60.
@@ -27,6 +29,8 @@ export interface ZaehlerMitStaenden {
   id: string;
   art: string;
   nummer: string;
+  /** Mengeneinheit laut Zähler, z. B. „m³“ */
+  einheit?: string;
   eingebautAm: Date | null;
   ausgebautAm: Date | null;
   staende: { datum: Date; stand: string | { toString(): string } }[];
@@ -52,8 +56,20 @@ export function standAm(staende: ZaehlerMitStaenden["staende"], stichtag: Date):
   return bester;
 }
 
+/** Schreibweise der Mengeneinheit vereinheitlicht („m3“, „cbm“ → „m³“); leer → null. */
+export function mengenEinheit(einheit: string | null | undefined): string | null {
+  const e = einheit?.trim();
+  if (!e) return null;
+  if (/^(m3|m³|cbm|qbm)$/i.test(e)) return "m³";
+  if (/^kwh$/i.test(e)) return "kWh";
+  if (/^mwh$/i.test(e)) return "MWh";
+  return e;
+}
+
 export interface Verbrauch {
   tausendstel: number;
+  /** Einheit der Zähler (Regel 5); null ohne Angabe */
+  einheit: string | null;
   /** abweichende Ablesetage, z. B. „Zähler 4711: Stand vom 02.04.2025“ */
   vermerke: string[];
 }
@@ -70,6 +86,8 @@ function eingebautIm(z: ZaehlerMitStaenden, zeitraum: Zeitraum): boolean {
 export function verbrauchIm(zaehler: readonly ZaehlerMitStaenden[], arten: readonly string[], zeitraum: Zeitraum): VerbrauchsErgebnis {
   const passende = zaehler.filter((z) => arten.includes(z.art) && eingebautIm(z, zeitraum));
   if (passende.length === 0) return { ok: false, grund: "keine passenden Zähler an der Einheit" };
+  const einheiten = [...new Set(passende.map((z) => mengenEinheit(z.einheit)))];
+  if (einheiten.length > 1) return { ok: false, grund: `Zähler mit verschiedenen Einheiten (${einheiten.map((x) => x ?? "ohne Einheit").join(", ")})` };
   let summe = 0;
   const vermerke: string[] = [];
   for (const z of passende) {
@@ -84,11 +102,11 @@ export function verbrauchIm(zaehler: readonly ZaehlerMitStaenden[], arten: reado
     if (e.abstand > 0) vermerke.push(`Zähler ${z.nummer}: Stand vom ${formatiereDatum(e.datum)} statt ${formatiereDatum(zeitraum.bis)}`);
     summe += e.tausendstel - a.tausendstel;
   }
-  return { ok: true, verbrauch: { tausendstel: summe, vermerke } };
+  return { ok: true, verbrauch: { tausendstel: summe, einheit: einheiten[0], vermerke } };
 }
 
 export type ZaehlerGewichte =
-  | { ok: true; gewichte: number[]; gesamt: number; vermerke: string[] }
+  | { ok: true; gewichte: number[]; gesamt: number; /** Verbrauch je Mieter-Zeitraum, sonst null */ mieter: (number | null)[]; einheit: string | null; vermerke: string[] }
   | { ok: false; grund: string };
 
 /**
@@ -124,5 +142,5 @@ export function zaehlerGewichte(
   // Rest nach Tagen auf die übrigen Zeiträume; als Gewichte in Tausendsteln × Tage, darum alle Gewichte × restTage.
   const faktor = restTage > 0 ? restTage : 1;
   const gewichte = perioden.map((p, i) => (mieter[i] !== null ? mieter[i]! * faktor : rest * p.tage));
-  return { ok: true, gewichte, gesamt: gesamt.verbrauch.tausendstel, vermerke: [...new Set(vermerke)] };
+  return { ok: true, gewichte, gesamt: gesamt.verbrauch.tausendstel, mieter, einheit: gesamt.verbrauch.einheit, vermerke: [...new Set(vermerke)] };
 }

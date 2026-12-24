@@ -17,7 +17,7 @@ import { kostenartText } from "@/lib/nebenkosten/kostenarten";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
 import type { NebenkostenStand } from "@/server/dienste/nebenkosten";
 import { FALL_TEXT } from "@/server/dienste/nebenkosten-kontext";
-import { NEBENKOSTEN_POSTEN_FELDER } from "./felder";
+import { NEBENKOSTEN_POSTEN_FELDER, postenFelder } from "./felder";
 import { KostenAuswahl, type KostenZeile } from "./kosten-auswahl";
 
 /** `gesperrt`: Grund und Weg an einer versendeten Abrechnung (Paket „sperre2“), nur für Personen mit Schreibrecht */
@@ -207,7 +207,7 @@ export function SchrittVerteilung({ s, schreiben, gesperrt }: Props) {
                     knopfVariante="geist"
                     titel="Posten ändern"
                     aktion={setzeNebenkostenPostenAktion}
-                    felder={NEBENKOSTEN_POSTEN_FELDER}
+                    felder={postenFelder(p.mengenEinheit)}
                     werte={{
                       bezeichnung: p.bezeichnung,
                       kostenart: p.kostenart ? String(p.kostenart) : "",
@@ -215,7 +215,9 @@ export function SchrittVerteilung({ s, schreiben, gesperrt }: Props) {
                       gesamtbetrag: centZuEingabe(p.gesamtbetragCent ?? p.betragCent),
                       anteilZaehler: p.anteilZaehler === null ? "" : String(p.anteilZaehler).replace(".", ","),
                       anteilNenner: p.anteilNenner === null ? "" : String(p.anteilNenner).replace(".", ","),
-                      aufteilung: p.aufteilung ?? "",
+                      mengenEinheit: p.mengenEinheit ?? "",
+                      // Nur eine bewusste Wahl; der Ersatz ohne Zählerstände darf sich nicht festschreiben.
+                      aufteilung: p.aufteilungGewaehlt ?? "",
                     }}
                     versteckt={{ ...versteckt(s), postenId: p.id }}
                   />

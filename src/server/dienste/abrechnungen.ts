@@ -277,11 +277,12 @@ async function bereiteVor(tx: Tx, wohnungId: string, d: AbrechnungDaten, ohneId?
  * Paket „mietkonto“: Wird eine Abrechnung versendet (oder gleich erledigt), merkt sie sich den Tag (Vorgabe heute,
  * änderbar über `setzeAbrechnungsVersand`); zurück auf Entwurf/Erhalten entfällt er – das Ergebnis steht dann nicht
  * mehr im Mietkonto. Paket „sperre2“: Auch die eingetragene Fälligkeit entfällt dann; sie gehört zum alten Versand und
- * könnte sonst nach dem erneuten Versand vor diesem liegen.
+ * könnte sonst nach dem erneuten Versand vor diesem liegen. Paket „schreiben2“: Das Zahlungsziel eines erzeugten Schreibens steht
+ * schon vor dem Versand an der Abrechnung; es bleibt beim Versenden und bei anderen Wechseln vor dem Versand stehen.
  */
-function versandBeiStatus(status: string, versendetAm: Date | null): { versendetAm?: Date | null; ergebnisFaelligAm?: null } {
+function versandBeiStatus(status: string, versendetAm: Date | null, vorher?: string): { versendetAm?: Date | null; ergebnisFaelligAm?: null } {
   if (status === "VERSENDET" || status === "ERLEDIGT") return versendetAm ? {} : { versendetAm: heute() };
-  return { versendetAm: null, ergebnisFaelligAm: null };
+  return versendetAm || vorher === "VERSENDET" || vorher === "ERLEDIGT" ? { versendetAm: null, ergebnisFaelligAm: null } : {};
 }
 
 function doppeltFehler(art: string): EingabeFehler {
@@ -364,7 +365,7 @@ export async function setzeAbrechnungsStatus(akteur: Akteur, id: string, baseVer
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     const { count } = await tx.abrechnung.updateMany({
       where: { id, version },
-      data: { status, ...versandBeiStatus(status, alt.versendetAm), version: { increment: 1 } },
+      data: { status, ...versandBeiStatus(status, alt.versendetAm, alt.status), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.abrechnung.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "status", "Abrechnung", id, { von: alt.status, nach: status });

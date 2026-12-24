@@ -15,6 +15,11 @@
 // 4. Vorgabe der Aufteilung bei einem Mieterwechsel (§ 9b HeizkostenV, nachgelesen am 22.12.2026): Wasser,
 //    Entwässerung, Warmwasser nach Zählern (ersatzweise Tage), Heizung und verbundene Anlagen nach Zählern
 //    (ersatzweise Gradtage), alles andere nach Tagen.
+// 5. Die Bezeichnung verfeinert die Vorgabe (Paket „schreiben2“, § 9b Abs. 2 und 3 HeizkostenV, nachgelesen am
+//    24.12.2026): Geräte-, Eich- und Rauchmelderkosten immer nach Tagen; Grundkosten der Heizung nach Gradtagen, Grundkosten
+//    und -gebühren sonst nach Tagen; Strom der Wohnung (Kostenart 17 oder ohne) nach dem Stromzähler, ersatzweise Tage.
+//    Allgemein-, Haus- und Betriebsstrom zählt nicht dazu.
+//    Beispiele: „Gerätekosten Kaltwasserzähler“ (Kostenart 2) → Tage; „Strom Wohnungszähler“ → Zähler; „Allgemeinstrom“ → Tage.
 //
 // Beispiel: Buchung „Abwassergebühr 2025“ (Sonstiges) → Kostenart 3 (Entwässerung), Aufteilung Zähler (Wasser).
 
@@ -74,8 +79,18 @@ export const AUFTEILUNG_TEXT: Record<Aufteilung, string> = {
   GANZ: "ganz (nur dieser Mieter)",
 };
 
+const GERAETE = /gerät|zählermiete|eichung|eichkosten|rauchwarn|rauchmelder/i;
+const GRUNDKOSTEN = /grundkosten|grundgebühr|grundpreis/i;
+const KEIN_WOHNUNGSSTROM = /allgemein|haus(?!halt)|gemeinschaft|treppen|betriebs|heiz|pumpe|aufzug|garage|außen|beleuchtung/i;
+
+/** Strom der Wohnung selbst (Regel 5), nicht Allgemein- oder Betriebsstrom. */
+export function istWohnungsstrom(nr: number | null | undefined, bezeichnung: string | null | undefined): boolean {
+  return (nr === null || nr === undefined || nr === KOSTENART_SONSTIGE) && !!bezeichnung && /strom/i.test(bezeichnung) && !KEIN_WOHNUNGSSTROM.test(bezeichnung);
+}
+
 /** Zählerarten, deren Verbrauch eine Kostenart misst (leer = keine verbrauchsabhängige Aufteilung). */
-export function zaehlerArtenFuer(nr: number | null | undefined): ZaehlerArt[] {
+export function zaehlerArtenFuer(nr: number | null | undefined, bezeichnung?: string | null): ZaehlerArt[] {
+  if (istWohnungsstrom(nr, bezeichnung)) return ["STROM"];
   switch (nr) {
     case 2:
     case 3:
@@ -90,9 +105,11 @@ export function zaehlerArtenFuer(nr: number | null | undefined): ZaehlerArt[] {
   }
 }
 
-/** Vorgabe der Aufteilung bei Mieterwechsel (Regel 4). */
-export function aufteilungVorgabe(nr: number | null | undefined): Aufteilung {
-  return zaehlerArtenFuer(nr).length > 0 ? "ZAEHLER" : "TAGE";
+/** Vorgabe der Aufteilung bei Mieterwechsel (Regeln 4 und 5). */
+export function aufteilungVorgabe(nr: number | null | undefined, bezeichnung?: string | null): Aufteilung {
+  if (bezeichnung && GERAETE.test(bezeichnung)) return "TAGE";
+  if (bezeichnung && GRUNDKOSTEN.test(bezeichnung)) return istHeizung(nr) ? "GRADTAGE" : "TAGE";
+  return zaehlerArtenFuer(nr, bezeichnung).length > 0 ? "ZAEHLER" : "TAGE";
 }
 
 /** Ersatz, wenn Zählerstände fehlen: Heizung nach Gradtagen, sonst Tage (§ 9b HeizkostenV). */

@@ -342,6 +342,7 @@ model Wohnobjekt {
   unterlagenHinweise UnterlagenHinweis[]
   hauskosten         Hauskosten[]
   abschreibungen     Abschreibung[]
+  bankverbindung     Bankverbindung?
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -385,6 +386,10 @@ model Wohnung {
   /// den Hinweis „keine Abschreibung erfasst“. Wird beim Anlegen einer Abschreibungsreihe zurückgesetzt.
   ohneAbschreibung          Boolean   @default(false)
   ohneAbschreibungGrund     String?
+  /// Paket „schreiben2“: Straße und Hausnummer, wenn sie von der des Wohnobjekts abweicht, und Zusatz („App. 3“);
+  /// verwendet über `mietsacheAnschrift` (src/lib/schreiben/empfaenger.ts)
+  anschriftStrasse          String?
+  anschriftZusatz           String?
   version            Int       @default(1)
   erstelltAm         DateTime  @default(now())
   geaendertAm        DateTime  @updatedAt
@@ -408,6 +413,7 @@ model Wohnung {
   auslesevorschlaege Auslesevorschlag[]
   abschreibungen     Abschreibung[]
   ruecklagenplaene   Ruecklagenplan[]
+  bankverbindung     Bankverbindung?
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -528,6 +534,13 @@ model Selbstnutzung {
   @@index([wohnungId, beginn])
 }
 
+/// Anrede eines Mieters in Schreiben (Paket „schreiben2“)
+enum MieterAnrede {
+  HERR
+  FRAU
+  FREI
+}
+
 model Mieter {
   id                String   @id @default(cuid())
   mietverhaeltnisId String
@@ -536,6 +549,12 @@ model Mieter {
   telefon           String?
   /// Nutzer-Id der Person mit eingeschränkter Sicht, die die E-Mail-Adresse gesetzt hat, solange ein Administrator sie nicht bestätigt hat (ohne Fremdschlüssel; null = bestätigt). Siehe src/server/gmail/adressen.ts.
   emailUnbestaetigtVon String?
+  /// Paket „schreiben2“: Anrede in Schreiben (leer = keine Angabe, „Guten Tag …“); Regeln in src/lib/schreiben/anrede.ts
+  anrede            MieterAnrede?
+  /// Nachname für die Anrede, wenn er sich nicht aus dem Namen ableiten lässt (leer = abgeleitet)
+  anredeNachname    String?
+  /// eigene Anredezeile bei FREI, z. B. „Sehr geehrte Familie Muster“
+  anredeFrei        String?
   version           Int      @default(1)
   erstelltAm        DateTime @default(now())
   geaendertAm       DateTime @updatedAt
@@ -772,6 +791,12 @@ model Abrechnungsposten {
   zeitZaehler        Decimal?          @db.Decimal(18, 3)
   zeitNenner         Decimal?          @db.Decimal(18, 3)
   aufteilungVermerk  String?
+  /// Paket „schreiben2“: Betrag der Einheit im ganzen Abrechnungszeitraum (vor der Aufteilung auf Mietzeiten; leer =
+  /// ältere Posten), Mengeneinheit des Anteils („m³“, „kWh“, „Einheiten“; aus dem Zähler oder gewählt) und Einheit des
+  /// Verbrauchs im Zeitanteil (nur aus dem Zähler)
+  einheitBetragCent  Int?
+  mengenEinheit      String?
+  zeitEinheit        String?
   /// Herkunft: Ausgabe-Buchung (SET NULL), Posten der Hauskosten (SET NULL) oder Posten der Grundlage (ohne FK)
   buchungId          String?
   hauskostenpostenId String?
@@ -1572,6 +1597,25 @@ model Vermieterangaben {
 // ohne Wohnobjekt bleibt der Betreiber der Installation und Rückfall ohne Eigentümer; die Datensätze je
 // Wohnobjekt liest die App nicht mehr (die Migration hat aus ihnen Eigentümer gemacht).
 // ---------------------------------------------------------------------------
+
+/// Abweichende Bankverbindung für Zahlungen der Mieter an einem Wohnobjekt oder einer Einheit (Paket „schreiben2“; genau
+/// ein Ort, CHECK). Reihenfolge Einheit → Wohnobjekt → Eigentümer → Betreiber in src/lib/schreiben/bankverbindung.ts.
+/// Eigene Tabelle, damit die IBAN nicht mit jedem geladenen Ort mitkommt; Sicht und Rechte wie die IBAN am Eigentümer.
+model Bankverbindung {
+  id           String   @id @default(cuid())
+  wohnobjektId String?  @unique
+  wohnungId    String?  @unique
+  /// ohne Leerzeichen, Prüfziffer geprüft
+  iban         String
+  kontoinhaber String?
+  bank         String?
+  version      Int      @default(1)
+  erstelltAm   DateTime @default(now())
+  geaendertAm  DateTime @updatedAt
+
+  wohnobjekt Wohnobjekt? @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+  wohnung    Wohnung?    @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
+}
 
 /// Eigentümer bzw. Vermieter. Ändern nur ADMIN über die Web-Sitzung. Die Steuer-ID liegt nur verschlüsselt vor
 /// (secret-box, Zweck „eigentuemer-steuer-id“) und steht nie in Listen, REST/MCP, Suche oder AuditLog.

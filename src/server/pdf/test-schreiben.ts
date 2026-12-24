@@ -6,7 +6,8 @@ import { baueKautionsSchreiben, type KautionsBewegungText } from "@/lib/kaution/
 import type { MahnArt } from "@/lib/mahnwesen/regeln";
 import { baueMahnschreiben } from "@/lib/mahnwesen/schreiben";
 import { baueSchreiben } from "@/lib/nebenkosten/schreiben";
-import type { Brief, BriefVermieter, Mietsache } from "@/lib/schreiben/brief";
+import type { Brief, BriefMieter, BriefVermieter, Mietsache } from "@/lib/schreiben/brief";
+import type { AufstellungsDaten } from "@/server/nebenkosten/pdf";
 
 export const TEST_DATUM = new Date(Date.UTC(2026, 11, 22));
 
@@ -29,7 +30,7 @@ function vermieter(b: Beteiligte): BriefVermieter[] {
   ];
 }
 
-const mieter = (b: Beteiligte) => (b.zweiMieter ? ["Erika Musterfrau", "Hans Musterfrau"] : ["Erika Musterfrau"]);
+const mieter = (b: Beteiligte): BriefMieter[] => [{ name: "Erika Musterfrau", anrede: "FRAU" }, ...(b.zweiMieter ? [{ name: "Hans Musterfrau", anrede: "HERR" as const }] : [])];
 
 /** Mahnung oder Zahlungserinnerung mit `monate` offenen Monaten (ab Januar 2025), optional mit Zusatztext. */
 export function testMahnung(monate: number, o: Beteiligte & { art?: MahnArt; zusatz?: string } = {}): Brief {
@@ -85,7 +86,7 @@ export function testNebenkostenSchreiben(fuellAbsaetze: number, o: Beteiligte = 
     mietsache: MIETSACHE,
     zeitraum: { von: new Date(Date.UTC(2025, 0, 1)), bis: new Date(Date.UTC(2025, 11, 31)) },
     mietzeit: null,
-    kostenCent: 245_000,
+    kostenCent: 248_000,
     co2AbzugCent: 3_000,
     vorauszahlungenCent: 220_000,
     ergebnisCent: 25_000,
@@ -98,23 +99,28 @@ export function testNebenkostenSchreiben(fuellAbsaetze: number, o: Beteiligte = 
     { length: fuellAbsaetze },
     (_, i) => `Ergänzender Hinweis ${i + 1}: Die Aufteilung der Kosten für Wasser, Heizung und Hausreinigung folgt den Angaben in der beigefügten Aufstellung und den Vereinbarungen im Mietvertrag.`,
   );
-  return { ...s, absaetze: [...s.absaetze.slice(0, 1), ...fuell, ...s.absaetze.slice(1)] };
+  return { ...s, nachTabelle: [...fuell, ...s.nachTabelle] };
 }
 
-export const TEST_AUFSTELLUNG = {
-  titel: "Betriebskostenabrechnung 01.01.2025 bis 31.12.2025",
-  angaben: [
-    ["Mietsache", "WE 3, Lindenweg 7, 12345 Musterstadt"],
-    ["Zeitraum", "01.01.2025 bis 31.12.2025"],
-  ] as [string, string][],
-  zeilen: [
-    { kostenart: "Grundsteuer", bezeichnung: "", gesamt: "1.200,00 €", schluessel: "Wohnfläche", anteil: "70 von 400 m²", zeit: "", betrag: "210,00 €", betragCent: 21_000, soGerechnet: "", vermerk: null },
-    { kostenart: "Wasser", bezeichnung: "Kaltwasser", gesamt: "2.400,00 €", schluessel: "Verbrauch", anteil: "40 von 300 m³", zeit: "", betrag: "320,00 €", betragCent: 32_000, soGerechnet: "", vermerk: null },
-  ],
-  summen: [["Summe Ihrer Kosten", "530,00 €"]] as [string, string][],
-  ergebnis: ["Nachzahlung", "250,00 €"] as [string, string],
-  erlaeuterungen: ["Wohnfläche: Anteil nach Quadratmetern."],
+export const TEST_AUFSTELLUNG: AufstellungsDaten = {
+  titel: "Aufstellung der Betriebskosten 01.01.2025 bis 31.12.2025",
+  unterzeilen: ["Lindenweg 7 (WE 3), 12345 Musterstadt · Mieter: Erika Musterfrau", "Abrechnungszeitraum 01.01.2025 bis 31.12.2025"],
+  tabelle: {
+    spalten: [
+      { titel: "Kostenart", anteil: 2 },
+      { titel: "Haus gesamt 2025", anteil: 1.3, rechts: true },
+      { titel: "Verteilung", anteil: 2.2 },
+      { titel: "Ihr Anteil", anteil: 1.1, rechts: true },
+    ],
+    zeilen: [
+      ["Grundsteuer", "1.200,00 €", "Wohnfläche 70,00 von 400,00 m²", "210,00 €"],
+      ["Kaltwasser", "2.400,00 €", "Verbrauch 40 von 300 m³", "320,00 €"],
+    ],
+  },
+  summe: ["Summe der Betriebskosten", "530,00 €"],
+  abzuege: [["abzüglich Ihrer Vorauszahlungen", "− 280,00 €"]],
+  ergebnis: ["Nachzahlung", "250,00 €"],
+  erlaeuterungen: [{ titel: "Wohnfläche", text: "Anteil nach Quadratmetern." }],
   vermerke: [],
-  co2: null,
   anlage35a: [],
 };

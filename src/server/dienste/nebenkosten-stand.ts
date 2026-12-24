@@ -2,13 +2,22 @@
 // Abweichungen, Vorauszahlungen, neue Vorauszahlung, Frist und Hinweise. Nur lesen.
 
 import { bankFuerSchreiben } from "@/lib/schreiben/bankverbindung";
-import { co2AnteilWirksam } from "@/lib/abrechnung";
+import { co2AnteilWirksam, summenAusPosten } from "@/lib/abrechnung";
+import { nachRolleSortiert } from "@/lib/abrechnungs-rolle";
 import { formatiereDatum, heute } from "@/lib/datum";
-import { aufstellung } from "@/lib/nebenkosten/aufstellung";
+import { co2Stufe } from "@/lib/nebenkosten/co2-stufe";
+import { aufstellung, bruchAus } from "@/lib/nebenkosten/aufstellung";
+import { vorauszahlungenText } from "@/lib/nebenkosten/vorauszahlungen-text";
+import { SCHREIBEN_VORLAGE } from "@/lib/nebenkosten/schreiben";
+import { istNatuerlich, mengenBruch } from "@/lib/nebenkosten/schluessel";
+import { gewuenschteAufteilung } from "@/lib/nebenkosten/verteilung";
+import { grundsteuerAnteil } from "@/lib/grundsteuer-anteil";
+import { anredeZeile } from "@/lib/schreiben/anrede";
 import { zeitraumZuLang } from "@/lib/nebenkosten/ergebnis";
 import { neueVorauszahlung, vorschlagEntfaellt } from "@/lib/nebenkosten/vorauszahlung-vorschlag";
-import { empfaengerAnschrift } from "@/lib/schreiben/empfaenger";
-import { istHeizOderWarmwasser, KOSTENART_SONSTIGE } from "@/lib/nebenkosten/kostenarten";
+import { empfaengerAnschrift, mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
+import { AUFTEILUNG_TEXT, aufteilungVorgabe, istHeizOderWarmwasser, KOSTENART_SONSTIGE, zaehlerArtenFuer } from "@/lib/nebenkosten/kostenarten";
+import { zaehlerGewichte } from "@/lib/nebenkosten/verbrauch";
 import { tage } from "@/lib/nebenkosten/zeit";
 import { RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
@@ -16,6 +25,8 @@ import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { db, type Tx } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { abrechnungFaelligAm } from "@/server/mietkonto/laden";
+import { ladeOrtsBank } from "@/server/schreiben/bank";
 import { kostenBuchungen, ladeNebenkostenKontext, type NebenkostenKontext } from "./nebenkosten-kontext";
 import { abweichungen, buchungQuelle, grundlageQuelle, mieterTeil, planeVerteilung } from "./nebenkosten-plan";
 import { MELDUNG_NUR_NEBENKOSTEN, UNBEKANNT } from "./nebenkosten-gemeinsam";
@@ -75,6 +86,11 @@ function hinweiseZu(k: NebenkostenKontext): Hinweis[] {
     if (p.kostenart === KOSTENART_SONSTIGE && (!p.bezeichnung.trim() || /^sonstige/i.test(p.bezeichnung.trim()))) {
       h.push({ ton: "warnung", text: `Posten „${p.bezeichnung}“: Bei Kostenart 17 müssen die Kosten genau bezeichnet sein.` });
     }
+    // Paket „schreiben2“: Zähler wären da, aber der Posten ist fest auf Tage bzw. Gradtage gestellt.
+    if (wechsel && !p.aufteilungVermerk && (p.aufteilung === "TAGE" || p.aufteilung === "GRADTAGE") && aufteilungVorgabe(p.kostenart, p.bezeichnung) === "ZAEHLER" && !p.hauskostenpostenId) {
+      const mitZaehlern = zaehlerGewichte(k.zaehler, zaehlerArtenFuer(p.kostenart, p.bezeichnung), k.kostenzeitraum, k.zeitraeume).ok;
+      if (mitZaehlern) h.push({ ton: "info", text: `${p.bezeichnung}: Für den Mieterwechsel liegen Zählerstände vor, der Posten ist aber auf „${AUFTEILUNG_TEXT[p.aufteilung]}“ gestellt. Unter „Posten ändern“ bei der Aufteilung „Vorgabe der Kostenart“ wählen, dann rechnet die App nach Zählern.` });
+    }
     if (wechsel && p.aufteilungVermerk && p.aufteilung !== "ZAEHLER") {
       h.push({ ton: "warnung", text: `${p.bezeichnung}: ${p.aufteilungVermerk}. Der Vermerk steht im Schreiben.` });
     }
@@ -85,10 +101,61 @@ function hinweiseZu(k: NebenkostenKontext): Hinweis[] {
   if (k.fall === "MEHRPARTEIEN" && k.a.posten.some((p) => istHeizOderWarmwasser(p.kostenart)) && !k.a.messdienst) {
     h.push({ ton: "info", text: "Heizkosten im Mehrparteienhaus: Bitte die Abrechnung des Messdienstes zugrunde legen (Feld „Messdienst“); die App verteilt Heizkosten eines Hauses nicht selbst." });
   }
+  const umlage = k.a.posten.filter((p) => p.umlagefaehig);
+  const ohneGesamt = umlage.filter((p) => p.umlageschluessel === "HAUSVERWALTUNG" && p.gesamtbetragCent !== null && p.gesamtbetragCent === p.einheitBetragCent && Number(p.anteilZaehler) === Number(p.anteilNenner));
+  if (ohneGesamt.length > 0) {
+    h.push({ ton: "warnung", text: `Gesamtkosten des Hauses fehlen bei: ${ohneGesamt.map((p) => p.bezeichnung).join(", ")}. Im Schreiben bleibt die Spalte „Haus gesamt“ dort leer. Bitte an der Hausgeldabrechnung bzw. unter „Posten ändern“ Gesamtbetrag und Anteil eintragen.` });
+  }
+  if (umlage.length > 0 && k.a.umlagefaehigCent !== null && summenAusPosten(k.a.posten).umlagefaehigCent !== k.a.umlagefaehigCent) {
+    h.push({ ton: "warnung", text: "Die Summe der Posten weicht von den umlagefähigen Kosten der Abrechnung ab; das Schreiben nennt die Differenz als eigene Zeile. Bitte die Beträge prüfen." });
+  }
   if (k.personen === null && k.a.posten.some((p) => p.umlageschluessel === "PERSONEN")) {
     h.push({ ton: "warnung", text: "Für den Schlüssel „Personen“ fehlt die Personenzahl am Mietverhältnis (mit 1 gerechnet)." });
   }
   return h;
+}
+
+/** Gesamtbetrag und Zeitanteil der Posten aus der erfassten Grundsteuer (sie speichern nur Betrag und Text). */
+async function grundsteuerAngaben(k: NebenkostenKontext) {
+  const posten = k.a.posten.filter((p) => p.grundsteuerId && p.umlageschluessel === null);
+  const aus = new Map<string, { umlageschluessel: "DIREKT"; gesamtbetragCent: number; einheitBetragCent: number; anteil: { zaehler: number; nenner: number }; aufteilung: "TAGE"; zeit: { zaehler: number; nenner: number } }>();
+  if (posten.length === 0) return aus;
+  const zeilen = await db.grundsteuer.findMany({ where: { id: { in: posten.map((p) => p.grundsteuerId!) } }, select: { id: true, jahr: true, betragCent: true } });
+  for (const p of posten) {
+    const g = zeilen.find((x) => x.id === p.grundsteuerId);
+    const a = g ? grundsteuerAnteil(g.betragCent, g.jahr, k.zeitraum) : null;
+    // Nur wenn der Posten noch zur Grundsteuer passt; sonst bleibt es beim gespeicherten Text.
+    if (!g || !a || a.betragCent !== p.betragCent) continue;
+    aus.set(p.id, {
+      umlageschluessel: "DIREKT",
+      gesamtbetragCent: g.betragCent,
+      einheitBetragCent: g.betragCent,
+      anteil: { zaehler: 1, nenner: 1 },
+      aufteilung: "TAGE",
+      zeit: { zaehler: a.tage, nenner: a.jahrestage },
+    });
+  }
+  return aus;
+}
+
+/** Anteil in natürlichen Mengen für das Formular „Posten ändern“. */
+function anteilFuerEingabe(p: NebenkostenKontext["a"]["posten"][number]) {
+  const b = bruchAus(p.anteilZaehler, p.anteilNenner);
+  const m = b && p.umlageschluessel ? mengenBruch(p.umlageschluessel, b, istNatuerlich(p)) : b;
+  return { anteilZaehler: m?.zaehler ?? null, anteilNenner: m?.nenner ?? null };
+}
+
+/**
+ * PDF-Dokumente dieser Abrechnung und ihrer Grundlage (Hausgeldabrechnung derselben Einheit) als mögliche Anlage, zuerst mit
+ * der Rolle „Heizkostenabrechnung“; ohne erzeugte Anschreiben.
+ */
+async function anlagenAuswahl(k: NebenkostenKontext) {
+  const zeilen = await db.dokument.findMany({
+    where: { abrechnungId: { in: [k.a.id, ...(k.a.grundlage ? [k.a.grundlage.id] : [])] }, mimeTyp: "application/pdf", OR: [{ abrechnungsRolle: null }, { abrechnungsRolle: { not: "ANSCHREIBEN" } }] },
+    select: { id: true, titel: true, abrechnungsRolle: true, abrechnungId: true },
+    orderBy: [{ erstelltAm: "asc" }, { id: "asc" }],
+  });
+  return nachRolleSortiert(zeilen).sort((a, b) => Number(b.abrechnungsRolle === "HEIZKOSTENABRECHNUNG") - Number(a.abrechnungsRolle === "HEIZKOSTENABRECHNUNG"));
 }
 
 /** Alles für den geführten Weg und die Ansicht der Abrechnung. */
@@ -98,13 +165,21 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
   const k = await ladeNebenkostenKontext(db, abrechnungId);
   if (k.a.art !== "NEBENKOSTEN" || !k.a.mietverhaeltnisId) throw new RegelFehler(MELDUNG_NUR_NEBENKOSTEN);
   const [vorschlaege, plan] = await Promise.all([kostenVorschlaege(db, k), planeVerteilung(db, k)]);
+  const grundsteuern = await grundsteuerAngaben(k);
   const zeilen = aufstellung(
     k.a.posten.map((p) => ({
       ...p,
-      anteil: p.anteilZaehler !== null && p.anteilNenner !== null ? { zaehler: Number(p.anteilZaehler), nenner: Number(p.anteilNenner) } : null,
-      zeit: p.zeitZaehler !== null && p.zeitNenner !== null ? { zaehler: Number(p.zeitZaehler), nenner: Number(p.zeitNenner) } : null,
+      anteil: bruchAus(p.anteilZaehler, p.anteilNenner),
+      zeit: bruchAus(p.zeitZaehler, p.zeitNenner),
+      natuerlich: istNatuerlich(p),
+      ...(grundsteuern.get(p.id) ?? {}),
     })),
-  );
+    k.a.wohnung.art,
+  ).map((z, i) => {
+    // Grundsteuer der Einheit laut Bescheid: der Betrag gilt nur für sie (Paket „schreiben2“).
+    const p = k.a.posten.filter((x) => x.umlagefaehig)[i];
+    return p.grundsteuerId ? { ...z, verteilung: "direkt laut Bescheid" } : z;
+  });
   const mietzeitTage = k.mietzeit ? tage(k.mietzeit) : 0;
   const co2 = co2AnteilWirksam({ ...k.a, co2AnteilVermieterProzent: k.a.co2AnteilVermieterProzent?.toString() ?? null }) ?? 0;
   const mv = k.a.mietverhaeltnis;
@@ -119,6 +194,7 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
           kostenart: p.kostenart,
           betragCent: p.betragCent,
           gesamtbetragCent: p.gesamtbetragCent,
+          einheitBetragCent: p.einheitBetragCent,
           anteil: p.anteilZaehler !== null && p.anteilNenner !== null ? { zaehler: Number(p.anteilZaehler), nenner: Number(p.anteilNenner) } : null,
           zeit: p.zeitZaehler !== null && p.zeitNenner !== null ? { zaehler: Number(p.zeitZaehler), nenner: Number(p.zeitNenner) } : null,
         })),
@@ -127,8 +203,8 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
         mietzeitTage,
       });
   const neueAnschrift = mv ? { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt } : null;
-  const mietsache = { strasse: k.a.wohnung.wohnobjekt.strasse, plz: k.a.wohnung.wohnobjekt.plz, ort: k.a.wohnung.wohnobjekt.ort };
-  const bankHinterlegt = bankFuerSchreiben((await vermieterDerEinheit(db, k.a.wohnungId)).vermieter) !== null;
+  const mietsache = mietsacheAnschrift(k.a.wohnung, k.a.wohnung.wohnobjekt);
+  const bankHinterlegt = bankFuerSchreiben(await ladeOrtsBank(db, k.a.wohnungId), (await vermieterDerEinheit(db, k.a.wohnungId)).vermieter) !== null;
   const stufe = k.a.vorauszahlungStufeId ? await db.mietstufe.findUnique({ where: { id: k.a.vorauszahlungStufeId }, select: { id: true, gueltigAb: true, nebenkostenVorauszahlungCent: true } }) : null;
   return {
     abrechnung: {
@@ -148,6 +224,10 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
       messdienst: k.a.messdienst,
       versendetAm: k.a.versendetAm,
       ergebnisFaelligAm: k.a.ergebnisFaelligAm,
+      /** Fälligkeit im Mietkonto (nur versendet bzw. erledigt), sonst null */
+      faelligImKonto: k.a.status === "VERSENDET" || k.a.status === "ERLEDIGT" ? abrechnungFaelligAm(k.a) : null,
+      vorauszahlungenText: mv && k.mietzeit ? vorauszahlungenText(k.a.vorauszahlungGrundlage, k.a.vorauszahlungenCent, k.mietzeit, mv.mietstufen) : null,
+      co2Stufe: co2Stufe(k.a.co2AnteilVermieterProzent?.toString() ?? null),
       co2AnteilVermieterCent: co2 || null,
       personen: k.a.personen,
       grundlage: k.a.grundlage ? { id: k.a.grundlage.id, jahr: k.a.grundlage.jahr } : null,
@@ -156,6 +236,9 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
       ? {
           id: k.a.mietverhaeltnis.id,
           mieter: k.a.mietverhaeltnis.mieter.map((m) => m.name),
+          /** mit Angaben zur Anrede, für das Schreiben */
+          briefMieter: k.a.mietverhaeltnis.mieter,
+          anredeZeile: anredeZeile(k.a.mietverhaeltnis.mieter),
           personen: k.a.mietverhaeltnis.personen,
           beginn: k.a.mietverhaeltnis.beginn,
           ende: k.a.mietverhaeltnis.ende,
@@ -168,6 +251,8 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
       art: k.a.wohnung.art,
       wohnflaecheQm: k.a.wohnung.wohnflaecheQm === null ? null : Number(k.a.wohnung.wohnflaecheQm),
       wohnobjekt: k.a.wohnung.wohnobjekt,
+      /** Anschrift der Mietsache für Schreiben (`mietsacheAnschrift`) */
+      anschrift: mietsache,
     },
     personen: k.personen,
     fall: k.fall,
@@ -187,10 +272,14 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
       kostenart: p.kostenart,
       umlageschluessel: p.umlageschluessel,
       gesamtbetragCent: p.gesamtbetragCent,
-      anteilZaehler: p.anteilZaehler === null ? null : Number(p.anteilZaehler),
-      anteilNenner: p.anteilNenner === null ? null : Number(p.anteilNenner),
+      ...anteilFuerEingabe(p),
+      mengenEinheit: p.mengenEinheit,
       aufteilung: p.aufteilung,
+      /** gewählte Aufteilung für das Formular (null = Vorgabe der Kostenart) */
+      aufteilungGewaehlt: gewuenschteAufteilung(p),
       aufteilungVermerk: p.aufteilungVermerk,
+      /** Aufteilung bei Teil-Mietzeit, wie das Schreiben sie nennt (Grundsteuer: nach Tagen) */
+      aufteilungImSchreiben: p.aufteilung ?? (grundsteuern.has(p.id) ? ("TAGE" as const) : null),
       steuerermaessigung: p.steuerermaessigung,
       lohnanteilCent: p.lohnanteilCent,
       herkunft: p.grundlagePostenId ? "Hausgeldabrechnung" : p.buchungId ? "Buchung" : p.hauskostenpostenId ? "Hauskosten" : p.grundsteuerId ? "Grundsteuer" : p.dokumentId ? "KI-Vorschlag" : null,
@@ -208,6 +297,10 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
     empfaenger: empfaengerAnschrift({ mietsache, ende: mv?.ende ?? null, neu: neueAnschrift }, heute()),
     neueVorauszahlungStufe: stufe,
     frist: k.frist,
+    /** Version und Stand des Mustertexts (steht nicht auf dem Papier) */
+    vorlage: SCHREIBEN_VORLAGE,
+    /** Dokumente der Abrechnung und ihrer Grundlage, die als Anlage in Frage kommen */
+    anlagen: await anlagenAuswahl(k),
     hinweise: hinweiseZu(k),
   };
 }

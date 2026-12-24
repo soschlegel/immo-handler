@@ -2,6 +2,7 @@
 
 /** Seitenränder in Punkt (1 pt = 1/72 Zoll; A4 = 595,28 × 841,89 pt). */
 export const RAND = { top: 74, bottom: 70, left: 64, right: 64 } as const;
+export const RAND_UNTEN_OHNE_FUSSZEILE = 50;
 
 export const FARBE = {
   text: "#1b1b1b",
@@ -22,6 +23,8 @@ export interface SatzOptionen {
   fusszeile?: string;
   /** Seiten des ersten Abschnitts zählen für „Seite x von y“ mit (Standard: ja). */
   nummeriert?: boolean;
+  /** Seitenzahl rechts in der Kopfzeile, ohne Fußzeile (Schreiben an Mieter, Paket „schreiben2“). */
+  seiteOben?: boolean;
   autor?: string;
   thema?: string;
   stichwoerter?: string;
@@ -35,6 +38,7 @@ export interface SeitenRahmen {
   kopfzeile: string;
   fusszeile?: string;
   nummeriert: boolean;
+  seiteOben?: boolean;
 }
 
 export interface TabellenSpalte {

@@ -19,6 +19,7 @@ import { Meldung } from "@/components/ui/meldung";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { centZuEingabe, euroText, leseEuro } from "@/lib/geld";
 import { EINBEHALT_GRUENDE, GRUND_TEXT, type EinbehaltGrund } from "@/lib/kaution/regeln";
+import { KAUTION_VORLAGE } from "@/lib/kaution/schreiben";
 import { vorDemAuszug } from "@/lib/kaution/zeitpunkt";
 import { monatText } from "@/lib/mietkonto/stufen";
 
@@ -146,7 +147,7 @@ export function KautionsabrechnungFormular({
   return (
     <FormularSeitenRahmen
       {...kopf}
-      beschreibung={`für ${mieter}. Das Schreiben „Abrechnung der Mietkaution“ ist ein Muster ohne Rechtsberatung.${abgerechnet ? ` Schon abgerechnet am ${abgerechnet}; neue Einbehalte kommen dazu.` : ""}`}
+      beschreibung={`für ${mieter}. Das Schreiben „Abrechnung der Mietkaution“ ist ein Muster ohne Rechtsberatung (Mustertext ${KAUTION_VORLAGE.version}, Stand ${KAUTION_VORLAGE.stand}).${abgerechnet ? ` Schon abgerechnet am ${abgerechnet}; neue Einbehalte kommen dazu.` : ""}`}
     >
         {fehler && <Meldung className="mb-3">{fehler.meldung}</Meldung>}
         {schritt === 1 ? (

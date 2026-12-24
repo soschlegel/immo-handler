@@ -133,6 +133,8 @@ export const postenAngabenFelder = {
   zeitZaehler: mengeOpt(),
   zeitNenner: mengeOpt(),
   aufteilungVermerk: bleibtOder((w) => (typeof w === "string" && w.trim().length <= 500 ? w.trim() : null), "Höchstens 500 Zeichen."),
+  /** Paket „schreiben2“ */
+  mengenEinheit: bleibtOder((w) => (typeof w === "string" && w.trim().length <= 20 ? w.trim() : null), "Höchstens 20 Zeichen."),
 };
 
 export const postenSchema = z.object({

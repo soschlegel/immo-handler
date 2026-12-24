@@ -15,15 +15,16 @@
 //    ohne Bankverbindung die Bitte, sie mitzuteilen. Ist nichts auszuzahlen: „vollständig verrechnet“. Ist eine
 //    Bankverbindung des Vermieters hinterlegt, nennt das Schreiben sie bei einer Auszahlung (Paket „schreiben“).
 // 5. Aufstellung aller Bewegungen mit Datum und Summen.
+// 6. „ich“ bzw. „wir“, Anrede, Absender, Kontakt und „Name nur einmal“: `src/lib/schreiben/` (Paket „schreiben2“).
 
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
-import { adresseText, bankText, briefRahmen, ibanText, mietsacheText, type Brief, type BriefBank, type BriefVermieter, type Mietsache } from "@/lib/schreiben/brief";
+import { adresseText, bankText, briefForm, briefRahmen, ibanText, kontaktSatz, mietsacheText, saetze, type Brief, type BriefBank, type BriefMieter, type BriefVermieter, type Mietsache } from "@/lib/schreiben/brief";
 import type { Anschrift } from "@/lib/schreiben/empfaenger";
 import { vorDemAuszug, zeitform } from "./zeitpunkt";
 import { ANLAGE_TEXT, BEWEGUNG_TEXT, GRUND_TEXT, kautionsStand, type Bewegung, type KautionAnlage } from "./regeln";
 
-export const KAUTION_VORLAGE = { version: "1.1", stand: "23.12.2026" } as const;
+export const KAUTION_VORLAGE = { version: "1.2", stand: "24.12.2026" } as const;
 
 export interface KautionsBewegungText extends Bewegung {
   text: string | null;
@@ -31,7 +32,7 @@ export interface KautionsBewegungText extends Bewegung {
 
 export interface KautionsSchreibenEingabe {
   vermieter: BriefVermieter[];
-  mieter: string[];
+  mieter: BriefMieter[];
   mietsache: Mietsache;
   datum: Date;
   ende: Date | null;
@@ -65,7 +66,8 @@ function mieterKontoText(t: string): string {
 }
 
 export function baueKautionsSchreiben(e: KautionsSchreibenEingabe): Brief {
-  const rahmen = briefRahmen(e);
+  const { form, f } = briefForm(e.vermieter);
+  const rahmen = briefRahmen({ ...e, titel: "Abrechnung der Mietkaution" });
   const bewegungen = [...e.bewegungen].sort((a, b) => a.datum.getTime() - b.datum.getTime());
   const stand = kautionsStand(e.vereinbartCent, bewegungen);
   const ort = `${mietsacheText(e.mietsache)} in ${adresseText(e.mietsache)}`;
@@ -77,16 +79,16 @@ export function baueKautionsSchreiben(e: KautionsSchreibenEingabe): Brief {
   const rueckgabe = e.rueckgabe
     ? zeitform(e.rueckgabe, e.datum) === "kuenftig"
       ? `; die Rückgabe der Mietsache ist für den ${formatiereDatum(e.rueckgabe)} vorgesehen`
-      : `; die Mietsache haben wir am ${formatiereDatum(e.rueckgabe)} zurückerhalten`
+      : `; die Mietsache ${f("habe ich", "haben wir")} am ${formatiereDatum(e.rueckgabe)} zurückerhalten`
     : "";
   const vorAuszug = vorDemAuszug({ datum: e.datum, ende: e.ende, rueckgabe: e.rueckgabe });
   const vor: string[] = [
-    `${endeText}${rueckgabe}. Mit diesem Schreiben rechnen wir die Mietkaution ab.${vorAuszug ? " Wir rechnen vor der Rückgabe der Mietsache ab; Ansprüche aus ihrem Zustand bei der Rückgabe bleiben vorbehalten." : ""}`,
+    `${endeText}${rueckgabe}. Mit diesem Schreiben ${f("rechne ich", "rechnen wir")} die Mietkaution ab.${vorAuszug ? ` ${f("Ich rechne", "Wir rechnen")} vor der Rückgabe der Mietsache ab; Ansprüche aus ihrem Zustand bei der Rückgabe bleiben vorbehalten.` : ""}`,
   ];
 
   const teile = [
     e.vereinbartCent ? `Vereinbart war eine Kaution von ${euroText(e.vereinbartCent)}.` : null,
-    `Bei uns eingegangen sind ${euroText(stand.eingezahltCent)}.`,
+    `Bei ${f("mir", "uns")} eingegangen sind ${euroText(stand.eingezahltCent)}.`,
     stand.zinsenCent > 0 ? `Dazu kommen Zinsen von ${euroText(stand.zinsenCent)}; sie stehen Ihnen zu und erhöhen die Kaution.` : null,
     e.anlage === "KAUTIONSKONTO" && e.bank ? `Die Kaution war bei ${e.bank} angelegt.` : e.anlage && e.anlage !== "KAUTIONSKONTO" ? `Art der Kaution: ${ANLAGE_TEXT[e.anlage]}.` : null,
   ];
@@ -94,14 +96,14 @@ export function baueKautionsSchreiben(e: KautionsSchreibenEingabe): Brief {
 
   const einbehalte = bewegungen.filter((b) => b.art === "EINBEHALT");
   if (einbehalte.length === 0) {
-    vor.push("Wir behalten von der Kaution nichts ein.");
+    vor.push(`${f("Ich behalte", "Wir behalten")} von der Kaution nichts ein.`);
   } else {
     // Im Satz ohne „(vorläufig)“: das erklärt der folgende Absatz.
     const liste = einbehalte.map((b) => `${einbehaltText(b).replace(" (vorläufig)", "")} (${euroText(b.betragCent)})`);
-    vor.push(`Von der Kaution behalten wir ${euroText(stand.einbehaltenCent)} ein: ${liste.join("; ")}.`);
+    vor.push(`Von der Kaution ${f("behalte ich", "behalten wir")} ${euroText(stand.einbehaltenCent)} ein: ${liste.join("; ")}.`);
     if (stand.vorlaeufigCent > 0) {
       vor.push(
-        `Der Einbehalt von ${euroText(stand.vorlaeufigCent)} für die noch ausstehende Nebenkostenabrechnung ist vorläufig. Sobald die Abrechnung vorliegt, rechnen wir ihn damit ab und zahlen Ihnen einen verbleibenden Rest aus.`,
+        `Der Einbehalt von ${euroText(stand.vorlaeufigCent)} für die noch ausstehende Nebenkostenabrechnung ist vorläufig. Sobald die Abrechnung vorliegt, ${f("rechne ich", "rechnen wir")} ihn damit ab und ${f("zahle", "zahlen")} Ihnen einen verbleibenden Rest aus.`,
       );
     }
   }
@@ -113,18 +115,18 @@ export function baueKautionsSchreiben(e: KautionsSchreibenEingabe): Brief {
     const form = e.rueckzahlungAm ? zeitform(e.rueckzahlungAm, e.datum) : null;
     const wann = e.rueckzahlungAm
       ? form === "vergangen"
-        ? `Wir haben ihn am ${formatiereDatum(e.rueckzahlungAm)}${konto} überwiesen.`
+        ? `${f("Ich habe", "Wir haben")} ihn am ${formatiereDatum(e.rueckzahlungAm)}${konto} überwiesen.`
         : form === "heute"
-          ? `Wir überweisen ihn heute${konto}.`
-          : `Wir überweisen ihn am ${formatiereDatum(e.rueckzahlungAm)}${konto}.`
+          ? `${f("Ich überweise", "Wir überweisen")} ihn heute${konto}.`
+          : `${f("Ich überweise", "Wir überweisen")} ihn am ${formatiereDatum(e.rueckzahlungAm)}${konto}.`
       : konto
-        ? `Wir überweisen ihn${konto}.`
-        : "Bitte teilen Sie uns die Bankverbindung mit, auf die wir ihn überweisen sollen.";
-    nach.push(`Es ergibt sich ein Betrag von ${euroText(auszahlung)} zu Ihren Gunsten. ${wann}${e.vermieterBank ? ` Unsere Bankverbindung: ${bankText(e.vermieterBank)}.` : ""}`);
+        ? `${f("Ich überweise", "Wir überweisen")} ihn${konto}.`
+        : `Bitte teilen Sie ${f("mir", "uns")} die Bankverbindung mit, auf die ${f("ich ihn überweisen soll", "wir ihn überweisen sollen")}.`;
+    nach.push(`Es ergibt sich ein Betrag von ${euroText(auszahlung)} zu Ihren Gunsten. ${wann}${e.vermieterBank ? ` ${f("Meine", "Unsere")} Bankverbindung: ${bankText(e.vermieterBank)}.` : ""}`);
   } else {
     nach.push("Die Kaution ist damit vollständig verrechnet; es ist nichts mehr auszuzahlen.");
   }
-  nach.push("Die einzelnen Beträge zeigt die Aufstellung oben. Haben Sie Fragen zu dieser Abrechnung, melden Sie sich gern bei uns.");
+  nach.push(saetze(`Die einzelnen Beträge zeigt die Aufstellung oben. Haben Sie Fragen zu dieser Abrechnung, melden Sie sich gern bei ${f("mir", "uns")}.`, kontaktSatz(e.vermieter, form)));
 
   const summen: [string, string][] = [
     ["Eingegangen", euroText(stand.eingezahltCent)],
@@ -147,6 +149,6 @@ export function baueKautionsSchreiben(e: KautionsSchreibenEingabe): Brief {
       summen,
     },
     nachTabelle: nach,
-    fusszeile: `Mustertext Kautionsabrechnung ${KAUTION_VORLAGE.version}, Stand ${KAUTION_VORLAGE.stand}`,
+    vorlage: `Mustertext Kautionsabrechnung ${KAUTION_VORLAGE.version}, Stand ${KAUTION_VORLAGE.stand}`,
   };
 }
