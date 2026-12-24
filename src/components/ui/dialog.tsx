@@ -51,7 +51,10 @@ export function Dialog({ offen, onSchliessen, titel, beschreibung, children, akt
       ref={ref}
       aria-labelledby={titelId}
       aria-describedby={beschreibung ? beschreibungId : undefined}
-      onClose={onSchliessen}
+      // Das Ereignis kommt verzögert: Ist der Dialog inzwischen wieder offen, gehört es zum vorigen Schließen.
+      onClose={(e) => {
+        if (!e.currentTarget.open) onSchliessen();
+      }}
       // Escape schon beim Tastendruck abfangen: Das `cancel`-Ereignis lässt Chrome ohne vorherige Nutzeraktion im
       // Dialog nicht abbrechen; `cancel` bleibt für andere Wege (z. B. Zurück-Geste).
       onKeyDown={(e) => {

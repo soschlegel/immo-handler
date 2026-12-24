@@ -338,6 +338,8 @@ function Detailfeld({ modus, schliessen, titel, beschreibung, children, aktionen
       const ziel = e.target as HTMLElement | null;
       // In einem Feld der Liste (z. B. Suche) gehört Escape diesem Feld.
       if (ziel && !feld.current?.contains(ziel) && ziel.closest("input, select, textarea, [aria-modal='true']")) return;
+      // Sonst schlösse derselbe Tastendruck die Rückfrage gleich wieder.
+      e.preventDefault();
       schliessenRef.current();
     };
     document.addEventListener("keydown", taste);
