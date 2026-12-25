@@ -211,6 +211,8 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Listen über mehrere Quellen:** Jede Quelle mit ihren eigenen Sichtbausteinen laden und erst danach suchen, zählen und blättern (Vorbild `src/server/dienste/adressbuch.ts`); keine zweite Fassung der Rechte in SQL.
 - **Bisherige Auswahl bleibt wählbar:** Fällt ein gespeicherter Verweis aus der Auswahlliste (z. B. ein Handwerker, der vom Objekt gelöst wurde), darf Speichern ihn nicht still löschen.
 - **Höchstens zwei volle Prüfläufe gleichzeitig:** Scheitert ein Lauf mit „too many clients“ oder stürzt der Entwicklungsserver ab, zählt er nicht und wird wiederholt, wenn es ruhig ist; am Code wird deswegen nichts geändert.
+- **Dokument nur über die `Dokumentauswahl`:** Ein vorhandenes Dokument wählt man nur über den Baustein `Dokumentauswahl` (`src/components/ui/dokumentauswahl.tsx`, Feldtyp `dokument`), nie über ein natives Auswahlmenü; jede neue Verwendung bekommt eine Zeile in `src/lib/dokumente/passend.ts` und in `docs/dialoge.md`.
+- **Erzeugte Dokumente ins AuditLog:** Wege, die Dokumente erzeugen, schreiben `exportieren` oder `erzeugen` mit der `dokumentId` ins AuditLog; sonst erkennt die App keine Fassungen desselben Vorgangs.
 
 ## Sparsam mit Kontext arbeiten
 
