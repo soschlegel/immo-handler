@@ -44,6 +44,7 @@ import * as kilometersatz from "./kilometersatz";
 import * as steuerberater from "./steuerberater";
 import * as ruecklagenplan from "./ruecklagenplan";
 import * as ohneAbschreibung from "./ohne-abschreibung";
+import * as dokumentAuswahl from "./dokument-auswahl";
 import * as dokumentVerweise from "./dokument-verweise";
 import * as dokumentVorschau from "./dokument-vorschau";
 import * as dokumente from "./dokumente";
@@ -97,6 +98,7 @@ import * as schaeden from "./schaeden";
 import * as schaedenBezuege from "./schaeden-bezuege";
 import * as schaedenFotos from "./schaeden-fotos";
 import * as schaedenSchreiben from "./schaeden-schreiben";
+import * as mieterportalMitteilungen from "./mieterportal-mitteilungen";
 import * as mieterportalSchaeden from "./mieterportal-schaeden";
 import * as kuendigungen from "./kuendigungen";
 import * as kuendigungAblauf from "./kuendigung-ablauf";
@@ -304,6 +306,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["ordneKontaktZu (fremder Kontakt)", (a) => kontaktObjekte.ordneKontaktZu(a, f.kontaktObjekt.id, b.eigen.o1.id)],
     ["loeseKontaktVonObjekt", (a) => kontaktObjekte.loeseKontaktVonObjekt(a, f.kontaktObjekt.id, f.o2.id)],
     ["setzeKontaktFreigabe", (a) => kontaktObjekte.setzeKontaktFreigabe(a, f.kontaktObjekt.id, f.o2.id, { fuerMieter: "ja" })],
+    ["setzeKontaktFuerAlle", (a) => kontaktObjekte.setzeKontaktFuerAlle(a, f.kontaktObjekt.id, { fuerAlleObjekte: "ja" })],
     ["holeKontaktVerlauf", (a) => kontaktVerlauf.holeKontaktVerlauf(a, f.kontaktObjekt.id)],
     ["listeAdressbuch (fremdes Objekt)", (a) => adressbuch.listeAdressbuch(a, { ort: { art: "wohnobjekt", id: f.o2.id } })],
     ["listeAdressbuch (fremde Einheit in der Hülle)", (a) => adressbuch.listeAdressbuch(a, { ort: { art: "wohnung", id: f.w3b.id } })],
@@ -313,6 +316,10 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["holeAdressbuchEintrag (Hausverwaltung)", (a) => adressbuch.holeAdressbuchEintrag(a, `hausverwaltung:${f.hvFremd.id}`)],
     // Dokumente
     ["listeDokumente", (a) => dokumente.listeDokumente(a, { art: "wohnung", id: f.w2.id })],
+    // Paket „dokumente2“: jede Quelle der Dokumentauswahl
+    ...["vertrag", "kuendigung", "protokoll"].map((q): Aufruf => [`ladeAuswahlDokumente (${q})`, (a) => dokumentAuswahl.ladeAuswahlDokumente(a, `${q}:${f.mv2.id}`)]),
+    ["ladeAuswahlDokumente (schaden)", (a) => dokumentAuswahl.ladeAuswahlDokumente(a, `schaden:${f.schaden.id}`)],
+    ["sucheAuswahlDokumente (unterlage)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, `unterlage:${f.o2.id}`, { id: f.dokW2.id })],
     ["listeDokumente (Objekt der Hülle)", (a) => dokumente.listeDokumente(a, { art: "wohnobjekt", id: b.eigen.o3.id })],
     ["holeDokument", (a) => dokumente.holeDokument(a, f.dokW2.id)],
     ["holeDokumentAngaben", (a) => dokumente.holeDokumentAngaben(a, f.dokW2.id)],
@@ -649,6 +656,10 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["markiereErinnerungGelesen (fremde Person)", (a) => erinnerungen.markiereErinnerungGelesen(a, fremdeErinnerung.erinnerungId)],
     ["entferneGeraet (fremde Person)", (a) => erinnerungenGeraete.entferneGeraet(a, fremdeErinnerung.geraetId)],
     ["setzeMitteilungenErlaubt", (a) => erinnerungenGeraete.setzeMitteilungenErlaubt(a, false)],
+    ["setzeMieterMitteilungenErlaubt", (a) => erinnerungenGeraete.setzeMieterMitteilungenErlaubt(a, false)],
+    ["holeMeineMitteilungen", (a) => mieterportalMitteilungen.holeMeineMitteilungen(a)],
+    ["meldeMeinGeraetAn", (a) => mieterportalMitteilungen.meldeMeinGeraetAn(a, {})],
+    ["entferneMeinGeraet", (a) => mieterportalMitteilungen.entferneMeinGeraet(a, fremdeErinnerung.geraetId)],
     // Paket „konto“: fremde Importe, Umsätze, Regeln gibt es nicht; fremde Ziele lassen sich nicht wählen
     ["holeKontoimport", (a) => kontoabgleich.holeKontoimport(a, konto.importId)],
     ["holeKontoumsatz", (a) => kontoabgleichPruefliste.holeKontoumsatz(a, konto.umsatzId)],
@@ -724,6 +735,9 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeSelbstnutzungen (fremde Einheit: leer)", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.fremd.w3b.id })],
     ["listeMietverhaeltnisse", (a) => mietverhaeltnisse.listeMietverhaeltnisse(a)],
     ["listeKontakte (Hülle)", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: e.o3.id })],
+    ["sucheAuswahlDokumente (alle Belege)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, "beleg:")],
+    ["sucheAuswahlDokumente (Belege fremder Einheit: leer)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, `beleg:wohnung:${b.fremd.w2.id}`)],
+    ["fassungenFuer", async (a) => [...(await dokumente.fassungenFuer(a, (await dokumente.listeDokumenteGefiltert(a, {})).eintraege.map((d) => d.eintrag)))]],
     ["listeKontakte (allgemein)", (a) => kontakte.listeKontakte(a, { art: "allgemein" })],
     ["listeAdressbuch", (a) => adressbuch.listeAdressbuch(a, { fruehere: true, kandidaten: true, proSeite: 200 })],
     ["listeAdressbuch (Hülle)", (a) => adressbuch.listeAdressbuch(a, { ort: { art: "wohnobjekt", id: e.o3.id }, fruehere: true })],

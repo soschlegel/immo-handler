@@ -60,6 +60,7 @@ function optionenFuer(o: BuchungsOptionen, ort: string): BuchungsOptionen {
     orte: o.orte.filter((x) => x.wert === ort),
     mvs: o.mvs.filter((m) => m.wohnungId === wohnungId),
     belege: o.belege.filter((b) => b.orte.includes(ort)),
+    weitereBelege: o.weitereBelege,
     selbstnutzung: o.selbstnutzung?.[ort] ? { [ort]: o.selbstnutzung[ort] } : {},
   };
 }

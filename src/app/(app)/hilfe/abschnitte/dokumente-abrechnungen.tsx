@@ -42,6 +42,24 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         mit dem ganzen Blatt im Bild auf dunklem Grund.
       </p>
       <p>
+        <strong>Titel:</strong> Nach der Wahl der Datei schlägt die App einen lesbaren Titel vor, etwa „Nebenkostenabrechnung
+        2024 – WE 12“. <strong>Vorschlag übernehmen</strong> setzt ihn ein, danach lässt er sich ändern. Bleibt das Feld leer,
+        gilt der Vorschlag. Sieht der Titel eines vorhandenen Dokuments nach Dateiname aus, steht in der Liste{" "}
+        <strong>Titel vorschlagen</strong>; geändert wird erst mit „Speichern“.
+      </p>
+      <p>
+        <strong>Die Liste</strong> an Mietverhältnis, Einheit und Wohnobjekt ist geteilt in Verträge, Abrechnungen (je Jahr, das
+        neueste offen), Schreiben, Fotos und Protokolle sowie Sonstiges. Ab zehn Dokumenten stehen darüber eine Suche und
+        Filter nach Abschnitt, Jahr und Freigabe für Mieter. Haben Sie dasselbe Schreiben mehrfach erzeugt oder dieselbe
+        Abrechnung mehrfach abgelegt, zeigt die Liste die neueste und darunter „1 ältere Fassung“ zum Aufklappen. Das ist nur
+        die Anzeige: Jede Fassung bleibt erhalten. Im Zweifel stehen Dokumente einzeln.
+      </p>
+      <p>
+        <strong>Ein vorhandenes Dokument wählen</strong> (Beleg, unterschriebener Vertrag, Anlage …): Oben steht, was zum Dialog
+        passt, alles andere hinter <strong>Weitere Dokumente anzeigen</strong>. Die Suche findet Titel, Dateinamen, Kategorie
+        und Jahr.
+      </p>
+      <p>
         <strong>Abrechnungen</strong> gibt es als <em>Hausgeld</em> (Jahresabrechnung der Hausverwaltung, eine je
         Einheit und Jahr) und als <em>Nebenkosten</em> (Abrechnung an den Mieter, eine je Mietverhältnis und Jahr).
         Anlegen unter <strong>Abrechnungen</strong> (Reiter Alle, Nebenkosten, Hausgeld), im Reiter{" "}

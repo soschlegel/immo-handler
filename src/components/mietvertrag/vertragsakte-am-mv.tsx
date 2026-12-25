@@ -55,7 +55,7 @@ export function VertragsakteAmMv({
         schreiben && (
           <div className="flex flex-wrap items-center gap-2 text-sm text-gedaempft">
             <span>Gilt ein älterer, außerhalb der App erstellter Vertrag?</span>
-            <AnhaengenDialog ziel={{ mietverhaeltnisId }} namen={akte.namenExtern} waehlbar={waehlbar} heute={heute} />
+            <AnhaengenDialog mietverhaeltnisId={mietverhaeltnisId} ziel={{ mietverhaeltnisId }} namen={akte.namenExtern} waehlbar={waehlbar} heute={heute} />
           </div>
         )
       )}

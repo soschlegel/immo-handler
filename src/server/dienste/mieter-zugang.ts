@@ -10,6 +10,7 @@ import { EINLADUNG_GUELTIG_MS, einladungsPfad, erzeugeEinladungsToken } from "@/
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { loescheMieterAbosInTx } from "@/server/erinnerungen/abos";
 import { adminEmails } from "@/server/umgebung";
 
 const UNBEKANNT = "Diesen Mieter gibt es nicht.";
@@ -192,7 +193,7 @@ export async function erzeugeMieterEinladung(
   });
 }
 
-/** Sperrt den Zugang: alle Sitzungen des Nutzers enden sofort, offene Links werden ungültig. */
+/** Sperrt den Zugang: alle Sitzungen des Nutzers und seine Mitteilungen aufs Gerät enden sofort, offene Links werden ungültig. */
 export async function sperreMieterZugang(akteur: Akteur, mieterId: string) {
   await verlangeMieterRecht(akteur, mieterId);
   return db.$transaction(async (tx) => {
@@ -202,9 +203,11 @@ export async function sperreMieterZugang(akteur: Akteur, mieterId: string) {
     if (m.zugang.gesperrtAm) return { sitzungen: 0 };
     await tx.mieterZugang.update({ where: { id: m.zugang.id }, data: { gesperrtAm: new Date() } });
     const sitzungen = await tx.session.deleteMany({ where: { userId: m.zugang.userId } });
+    const geraete = await loescheMieterAbosInTx(tx, m.zugang.userId);
     await auditEintrag(tx, akteur, "zugang-sperren", "Mieter", m.id, {
       mietverhaeltnisId: m.mietverhaeltnisId,
       beendeteSitzungen: sitzungen.count,
+      abgemeldeteGeraete: geraete,
     });
     return { sitzungen: sitzungen.count };
   });

@@ -470,6 +470,8 @@ model Mietverhaeltnis {
   buchungen    Buchung[]
   aufgaben     Aufgabe[]
   schaeden     Schaden[]
+  /// Paket „nacharbeit7“
+  mieterMitteilungen MieterMitteilung[]
   mietvertragsentwuerfe Mietvertragsentwurf[]
   /// Paket „kaution“
   kaution            Kaution?
@@ -682,6 +684,8 @@ model Kontakt {
   gewerke           Gewerk[]
   /// Paket „kontakte“: wird bei passendem Gewerk zuerst angeboten, nur bei Handwerker und Versorger
   bevorzugt         Boolean      @default(false)
+  /// Paket „nacharbeit7“: allgemeiner Kontakt, an jedem Objekt wählbar; darf zusätzlich Objekten zugeordnet sein, nie einem Mietverhältnis (CHECK)
+  fuerAlleObjekte   Boolean      @default(false)
   /// ABGELÖST durch KontaktObjekt (Paket „kontakte“): eine der Zuordnungen, nur mitgeführt für die Fassung davor; gelesen wird sie nur beim Abgleich (src/server/dienste/kontakt-zuordnung.ts)
   altWohnobjektId   String?      @map("wohnobjektId")
   mietverhaeltnisId String?
@@ -2296,6 +2300,8 @@ model Erinnerung {
   gelesenAm     DateTime?
   erledigtAm    DateTime?
   gesendetAm    DateTime?
+  /// Paket „nacharbeit7“: letzte tägliche Wiederholung (nur Anlässe in TAEGLICH_WIEDERHOLT, src/lib/erinnerungen/anlaesse.ts)
+  wiederholtAm  DateTime?
 
   nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
 
@@ -2314,12 +2320,35 @@ model PushAbo {
   host          String
   /// Name aus dem Browser (gekürzt), z. B. „Chrome auf Android“
   geraet        String
+  /// Paket „nacharbeit7“: im Mieterbereich eingeschaltet – bekommt nur Mieter-Anlässe, die übrigen nur solche der Verwaltung
+  fuerMieter    Boolean   @default(false)
   erstelltAm    DateTime  @default(now())
   zuletztAm     DateTime?
 
   nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
 
   @@index([nutzerId])
+}
+
+/// Paket „nacharbeit7“: Versand einer Mitteilung an die Geräte der Mieter eines Mietverhältnisses (Bündelung und Tagesgrenze).
+/// Kein Text, nur Bezug und Zeitpunkte; nach 90 Tagen gelöscht.
+model MieterMitteilung {
+  id                String   @id @default(cuid())
+  mietverhaeltnisId String
+  /// Mieter-Anlass (src/lib/erinnerungen/mieter-anlaesse.ts)
+  anlass            String
+  /// Eintrag, um den es geht (bei „schaden-neues“ der Schaden)
+  bezugId           String
+  /// Zeitpunkt der Neuigkeit, die diese Mitteilung abdeckt
+  standAm           DateTime
+  /// false: kein Gerät war erreichbar, die Neuigkeit wird erneut versucht
+  zugestellt        Boolean
+  gesendetAm        DateTime @default(now())
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+
+  @@index([mietverhaeltnisId, gesendetAm])
+  @@index([anlass, bezugId, gesendetAm])
 }
 
 /// Abschreibungsreihe (Paket „steuer“, Rechnung in `src/lib/steuer/abschreibung.ts`): genau ein Ort (CHECK), Gebäudeanteil

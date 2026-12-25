@@ -35,7 +35,7 @@ export async function moeglicheDubletten(akteur: Akteur, eingabe: unknown): Prom
   const s = await ladeSicht(akteur);
   const vorhandene = await db.kontakt.findMany({
     where: kontaktBedingung(s),
-    select: { id: true, name: true, firma: true, email: true, telefon: true, mobil: true, mietverhaeltnisId: true, altWohnobjektId: true, objekte: { where: kontaktObjektBedingung(s), select: { wohnobjektId: true } } },
+    select: { id: true, name: true, firma: true, email: true, telefon: true, mobil: true, mietverhaeltnisId: true, fuerAlleObjekte: true, objekte: { where: kontaktObjektBedingung(s), select: { wohnobjektId: true } } },
     orderBy: [{ erstelltAm: "asc" }, { id: "asc" }],
   });
   const gefunden = findeDubletten(neu, vorhandene).slice(0, MAX);
@@ -46,14 +46,13 @@ export async function moeglicheDubletten(akteur: Akteur, eingabe: unknown): Prom
   const objektIds = ziel.art === "objekte" ? ziel.ids : [];
   return gefunden.map(({ kontakt: k, gruende }) => {
     const schonHier = ziel.art === "mietverhaeltnis" ? k.mietverhaeltnisId === ziel.id : objektIds.some((o) => k.objekte.some((x) => x.wohnobjektId === o));
-    const allgemein = !k.mietverhaeltnisId && !k.altWohnobjektId;
     return {
       id: k.id,
       name: k.name,
       firma: k.firma,
       grund: gruende.map((g) => DUBLETTEN_GRUND_TEXT[g]).join(", "),
       schonHier,
-      zuordenbar: objektIds.length === 1 && !schonHier && !k.mietverhaeltnisId && aenderbar.has(k.id) && (!allgemein || darfVerwalten(akteur)),
+      zuordenbar: objektIds.length === 1 && !schonHier && !k.mietverhaeltnisId && aenderbar.has(k.id) && (!k.fuerAlleObjekte || darfVerwalten(akteur)),
     };
   });
 }

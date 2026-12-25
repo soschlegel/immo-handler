@@ -262,8 +262,7 @@ const kontakte: SuchQuelle = {
       (b) => Prisma.sql`AND (${amObjekt(b.wohnobjekte)} OR ${inListe(raw(`k."mietverhaeltnisId"`), b.mietverhaeltnisse)})`,
       // Kontakte am Objekt gehören zur Hülle; allgemeine sieht jede Person der Verwaltung (wie `kontaktBedingung`)
       (s) =>
-        Prisma.sql`AND (${amObjekt(s.huellen)} OR ${inListe(raw(`k."mietverhaeltnisId"`), s.mietverhaeltnisse)}
-          OR (k."mietverhaeltnisId" IS NULL AND k."wohnobjektId" IS NULL AND NOT EXISTS (SELECT 1 FROM "KontaktObjekt" o WHERE o."kontaktId" = k.id)))`,
+        Prisma.sql`AND (${amObjekt(s.huellen)} OR ${inListe(raw(`k."mietverhaeltnisId"`), s.mietverhaeltnisse)} OR k."fuerAlleObjekte")`,
     );
     const zeilen = await einfacheAbfrage<{ name: string; firma: string | null; email: string | null; rolle: KontaktRolle; wohnobjektId: string | null; mietverhaeltnisId: string | null }>(
       k,

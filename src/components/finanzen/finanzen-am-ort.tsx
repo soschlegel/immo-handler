@@ -18,7 +18,7 @@ import { AbschreibungAnlegen, AbschreibungListe } from "./abschreibung-liste";
 import { BuchungDialog } from "./buchung-dialog";
 import { BuchungsListe, SummenLeiste } from "./buchungs-liste";
 import { DarlehenListe } from "./darlehen-liste";
-import { buchungsOptionen, darlehenFelder, grundsteuerFelder } from "./felder";
+import { belegWahl, buchungsOptionen, darlehenFelder, grundsteuerFelder } from "./felder";
 import { GrundsteuerListe } from "./grundsteuer-liste";
 import { OhneAbschreibungAbschnitt } from "./ohne-abschreibung";
 import { WirtschaftsgutAnlegen } from "./wirtschaftsgut-dialog";
@@ -89,7 +89,7 @@ export async function FinanzenAmOrt({
   // Paket „steuer2“: Gebäude-Reihen und bewegliche Wirtschaftsgüter getrennt
   const gebaeude = abschreibungen.filter((a) => a.art !== "BEWEGLICH");
   const bewegliche = abschreibungen.filter((a) => a.art === "BEWEGLICH");
-  const belegOptionen = optionen.belege.filter((b) => b.orte.includes(ortWert)).map((b) => ({ wert: b.id, text: b.text }));
+  const belegOptionen = belegWahl(optionen, ortWert);
   const gutAnlegen = schreiben ? <WirtschaftsgutAnlegen ortWert={ortWert} belege={belegOptionen} knopf={istWohnung ? "Wirtschaftsgut anlegen" : "Wirtschaftsgut am Objekt"} /> : null;
   const leer = darlehen.length === 0 && grundsteuer.length === 0 && buchungen.gesamt === 0 && abschreibungen.length === 0;
   const afaAnlegen = schreiben ? (

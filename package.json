@@ -1,6 +1,6 @@
 {
   "name": "immo-handler",
-  "version": "0.2.88",
+  "version": "0.2.91",
   "private": true,
   "type": "module",
   "scripts": {

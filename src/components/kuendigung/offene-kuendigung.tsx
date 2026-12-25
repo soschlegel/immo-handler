@@ -218,7 +218,7 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
               icon="stift"
               titel="Kündigung bearbeiten"
               aktion={aendereKuendigungAktion}
-              felder={kuendigungFelder(p.waehlbar, k.dokumentId !== null, zwei ? k.von : undefined)}
+              felder={kuendigungFelder(p.mv.id, p.waehlbar, k.dokumentId !== null, zwei ? k.von : undefined)}
               werte={werteAus(k)}
               begruendung={k.abweichungBegruendung ?? ""}
               versteckt={versteckt}
@@ -233,7 +233,7 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
               titel="Notiz und Dokument der Kündigung"
               beschreibung="Die übrigen Angaben stehen nach dem Bestätigen fest."
               aktion={aendereKuendigungAktion}
-              felder={[...dokumentFelder(p.waehlbar, k.dokumentId !== null), { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true }]}
+              felder={[...dokumentFelder(p.mv.id, p.waehlbar, k.dokumentId !== null), { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true }]}
               werte={{ quelle, notiz }}
               versteckt={{ ...versteckt, ...fest, abweichungBegruendung: k.abweichungBegruendung ?? "" }}
             />

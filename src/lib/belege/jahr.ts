@@ -71,6 +71,16 @@ export function abrechnungsJahr(a: { jahr?: number | null; zeitraumBis: Date }):
   return a.jahr ?? jahrVon(a.zeitraumBis);
 }
 
+/**
+ * Das eine Jahr, das ein Titel nennt („Nebenkostenabrechnung_2024“ → 2024); Tagesdaten zählen nicht. Null ohne Jahr oder bei
+ * mehreren („2023/2024“). Nur für die Einordnung in Listen (Paket „dokumente2“), nie für die Jahresmappe.
+ */
+export function jahrAusTitel(titel: string): number | null {
+  const ohneTage = titel.replace(/\d{1,2}[._-]\d{1,2}[._-]\d{4}|\d{4}[._-]\d{2}[._-]\d{2}/g, " ");
+  const jahre = new Set(ohneTage.match(/(?<!\d)(19[89]\d|20\d\d)(?!\d)/g) ?? []);
+  return jahre.size === 1 ? Number([...jahre][0]) : null;
+}
+
 const sortiert = (jahre: number[]) => [...new Set(jahre)].sort((a, b) => a - b);
 
 /** Jahre, in deren Mappe ein Dokument in der gewählten Sicht gehört. */

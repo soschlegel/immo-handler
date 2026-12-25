@@ -26,7 +26,7 @@ export const LISTEN = {
   vertraege: { laufzeit: 56, art: 72, anbieter: 72, ort: 72 },
   darlehen: { zinsbindung: 48, ort: 56, betrag: 72, zinssatz: 72, rate: 72, laufzeit: 72 },
   grundsteuer: { aktenzeichen: 48 },
-  dokumente: { kategorie: 32, datum: 48, ki: 48 },
+  dokumente: { datum: 32, kategorie: 56, ki: 72 },
   eigentuemer: { kontakt: 48, anschrift: 72 },
   // Paket „kontakte“: Telefon und E-Mail sind der Zweck der Liste und stehen ohne eigene Spalte unter dem Namen.
   adressbuch: { telefon: 48, ort: 48, email: 56 },

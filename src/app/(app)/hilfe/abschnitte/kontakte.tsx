@@ -26,14 +26,16 @@ export const Kontakte: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Mehrere Häuser oder allgemein.</strong> Ein Kontakt gilt für ein Haus, für mehrere oder als{" "}
-        <strong>allgemeiner</strong> Kontakt für keines im Besonderen. Zuordnen und entfernen Sie Häuser auf der Kontaktkarte unter
+        <strong>allgemeiner</strong> Kontakt für alle. Auch ein allgemeiner lässt sich zusätzlich einzelnen Häusern zuordnen, etwa damit
+        deren Mieter ihn sehen; er bleibt dabei überall wählbar. Das Kennzeichen „Für alle Objekte wählbar“ setzen oder entfernen
+        Administratoren auf der Kontaktkarte. Zuordnen und entfernen Sie Häuser auf der Kontaktkarte unter
         „Gilt für“, dort auch, ob die Mieter des jeweiligen Hauses den Kontakt sehen. Allgemeine Kontakte sehen alle Personen der
-        Verwaltung; anlegen, ändern und löschen können sie nur Administratoren, Mieter sehen sie nie. Kontakte an einem Mietverhältnis
+        Verwaltung; anlegen, ändern und löschen können sie nur Administratoren, Mieter sehen sie nur, wenn sie an ihrem Haus dafür freigegeben sind. Kontakte an einem Mietverhältnis
         bleiben an diesem.
       </p>
       <p>
         <strong>Handwerker und Versorger</strong> tragen Gewerke und auf Wunsch das Kennzeichen „bevorzugt“. Bei einem Schaden stehen
-        bevorzugte mit passendem Gewerk oben, dann die übrigen Kontakte des Hauses, zuletzt die allgemeinen.
+        bevorzugte mit passendem Gewerk oben, dann die übrigen Kontakte des Hauses, zuletzt die allgemeinen, die nicht auch an diesem Haus stehen.
       </p>
       <p>
         Die <strong>Kontaktkarte</strong> zeigt auch, was mit dem Kontakt läuft: Schäden, Aufgaben, E-Mails und die Buchungen der

@@ -21,7 +21,8 @@ export const Schaeden: HilfeAbschnitt = {
         solange ihr Mietverhältnis läuft, höchstens zehn Meldungen am Tag. Titel und Beschreibung bleiben, wie der Mieter sie
         geschrieben hat; Dringlichkeit und Kategorie ändern Sie über <strong>Einordnen</strong>. Der Mieter sieht den Status, Tag und
         Zeitfenster des Termins und was Sie unter <strong>Mitteilung an den Mieter</strong> schreiben. Ändert sich etwas davon,
-        auch über einen API-Key, steht auf seiner Übersicht „Neues zu Ihrer Meldung“, bis er sie öffnet. Er sieht nie: interne
+        auch über einen API-Key, steht auf seiner Übersicht „Neues zu Ihrer Meldung“ mit deren Titel, bis er sie öffnet; hat er es in seinem Bereich
+        eingeschaltet, meldet sich auch sein Gerät mit einem festen Satz ohne Inhalt. Er sieht nie: interne
         Notizen, Kosten, wer kommt, Kostenträger, Versicherung und Ihre Fotos; Dokumente nur, wenn Sie sie am Dokument
         ausdrücklich für Mieter freigeben. Eine E-Mail an den Mieter verschickt die App nicht.
       </p>
@@ -31,7 +32,8 @@ export const Schaeden: HilfeAbschnitt = {
         Mieters“ verschwindet, sobald Sie etwas in den Verlauf, einen Handwerker oder einen Termin eintragen. Geprüft wird alle 15
         Minuten. Meldet ein Mieter einen <strong>Notfall</strong>, kommt die Mitteilung aufs Gerät dagegen sofort und auch in Ihrer
         Ruhezeit – aber nur, wenn der Anlass „Schadensmeldung eines Mieters“ und Mitteilungen auf dem Gerät eingeschaltet sind.
-        Ordnen Sie selbst einen Schaden als Notfall ein, gilt die Ruhezeit. Mieter werden bei „Notfall“ zusätzlich gebeten
+        Ordnen Sie selbst einen Schaden als Notfall ein, gilt die Ruhezeit. Ein offener Notfall bleibt unter „Was steht an“, auch
+        wenn der Mieter etwas nachreicht, und erinnert jeden Morgen erneut, bis jemand beauftragt ist oder ein Termin steht. Mieter werden bei „Notfall“ zusätzlich gebeten
         anzurufen – hinterlegen Sie dafür Ihre Telefonnummer beim Eigentümer bzw. unter Einstellungen.
       </p>
       <p>

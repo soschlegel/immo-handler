@@ -3,6 +3,7 @@
 // Paket „steuer“: Selbstnutzungen je Einheit und die einzige Einheit eines Wohnobjekts, damit der Buchungsdialog das
 // Kennzeichen nach § 35a nur dort anbietet, wo es im Steuer-Report erscheinen kann.
 
+import { DOKUMENTE_JE_SEITE } from "@/lib/dokumente/auswahl";
 import { auswahlObjektBedingung, auswahlWohnungBedingung } from "@/server/access/bestand";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -15,10 +16,12 @@ import {
   wohnungBedingung,
 } from "@/server/access/sicht";
 import { db } from "@/server/db";
+import { MIT_ORT } from "@/server/dokumente/auswahl-bedingungen";
+import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen } from "@/server/dokumente/eintrag";
 import { belegBedingung, type FinanzOrt } from "./finanz-ort";
 
-/** Höchstzahl der angebotenen Belege (neueste zuerst). */
-export const MAX_BELEGE = 500;
+/** Belege, die gleich mitkommen (neueste zuerst); gibt es mehr, lädt die Dokumentauswahl sie nach (Quelle „beleg:<ort>“). */
+export const MAX_BELEGE = DOKUMENTE_JE_SEITE;
 
 /**
  * Mit `ort` nur dieser Ort (Seite einer Wohnung bzw. eines Wohnobjekts), sonst alle. Jeder Beleg nennt die
@@ -65,17 +68,9 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen: {
           orderBy: { beginn: "desc" },
         }),
     db.dokument.findMany({
-      where: undBereich(ort ? belegBedingung(ort) : {}, dokumentBedingung(sicht)),
-      select: {
-        id: true,
-        titel: true,
-        datum: true,
-        wohnobjektId: true,
-        wohnungId: true,
-        mietverhaeltnis: { select: { wohnungId: true } },
-        abrechnung: { select: { wohnungId: true } },
-      },
-      orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }],
+      where: undBereich(ort ? belegBedingung(ort) : MIT_ORT, dokumentBedingung(sicht)),
+      select: EINTRAG_AUSWAHL,
+      orderBy: [...NEUESTE_ZUERST],
       take: MAX_BELEGE,
     }),
     db.selbstnutzung.findMany({
@@ -84,14 +79,15 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen: {
       orderBy: { beginn: "asc" },
     }),
   ]);
+  const eintraege = await zuEintraegen(db, dokumente);
   const belege = dokumente
-    .map((d) => {
+    .map((d, i) => {
       const roh = d.wohnungId ?? d.mietverhaeltnis?.wohnungId ?? d.abrechnung?.wohnungId ?? null;
       const wohnung = roh && sichtbar(roh) ? roh : null;
       const orte = [d.wohnobjektId && `wohnobjekt:${d.wohnobjektId}`, wohnung && `wohnung:${wohnung}`].filter(
         (o): o is string => Boolean(o),
       );
-      return { id: d.id, titel: d.titel, datum: d.datum, orte };
+      return { ...eintraege[i], orte };
     })
     .filter((b) => b.orte.length > 0);
   return {
@@ -99,6 +95,8 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen: {
     wohnungen,
     mvs,
     belege,
+    /** Es gibt mehr Dokumente, als hier stehen. */
+    weitereBelege: dokumente.length >= MAX_BELEGE,
     selbstnutzungen,
   };
 }

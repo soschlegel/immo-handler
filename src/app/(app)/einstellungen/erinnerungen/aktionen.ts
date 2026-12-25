@@ -4,7 +4,7 @@ import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { speichereErinnerungsEinstellungen } from "@/server/dienste/erinnerungen";
-import { entferneGeraet, meldeGeraetAn, sendeProbemitteilung, setzeMitteilungenErlaubt } from "@/server/dienste/erinnerungen-geraete";
+import { entferneGeraet, meldeGeraetAn, sendeProbemitteilung, setzeMieterMitteilungenErlaubt, setzeMitteilungenErlaubt } from "@/server/dienste/erinnerungen-geraete";
 
 // Einstellungen › Erinnerungen (Paket „erinnerungen“). Die Rechte prüfen die Dienste: nur die eigene Person, nur Web-Sitzung;
 // der Schalter für die ganze Installation nur ADMIN.
@@ -32,4 +32,8 @@ export async function sendeProbemitteilungAktion(): Promise<ProbeErgebnis> {
 
 export async function setzeMitteilungenErlaubtAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => setzeMitteilungenErlaubt(akteur, text(daten, "erlaubt") === "ja")));
+}
+
+export async function setzeMieterMitteilungenErlaubtAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => setzeMieterMitteilungenErlaubt(akteur, daten.getAll("mieterErlaubt").includes("ja"))));
 }

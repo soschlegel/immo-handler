@@ -2,8 +2,10 @@
 
 import { Fragment, startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
+import { TitelVorschlag } from "@/components/dokumente/titel-vorschlag";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button, type ButtonVariante } from "@/components/ui/button";
+import { Dokumentauswahl } from "@/components/ui/dokumentauswahl";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
@@ -48,6 +50,8 @@ function EingabeElement({ def, wert, ...rest }: EingabeProps) {
       return <Auswahl optionen={def.optionen ?? []} leer={def.leer} {...verknuepfung} name={def.name} defaultValue={wert} />;
     case "ort":
       return <Ortsauswahl optionen={def.optionen ?? []} leer={def.leer} platzhalter={def.platzhalter} titel={def.auswahlTitel} {...verknuepfung} name={def.name} defaultValue={wert} />;
+    case "dokument":
+      return <DokumentFeld def={def} wert={wert} {...verknuepfung} />;
     case "datum":
       return <Eingabefeld type="date" {...gemeinsam} />;
     case "euro":
@@ -78,6 +82,26 @@ function EingabeElement({ def, wert, ...rest }: EingabeProps) {
     default:
       return <Eingabefeld type="text" autoComplete={def.autoVervollstaendigen} {...gemeinsam} />;
   }
+}
+
+/** Dokumentauswahl; „Neu hochladen“ stellt das steuernde Feld um, danach steht statt der Auswahl das Datei-Feld da. */
+function DokumentFeld({ def, wert, ...rest }: EingabeProps & { disabled?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { neu, ...auswahl } = def.auswahl!;
+  const hochladen = () => {
+    const form = ref.current?.closest("form");
+    const feld = form?.elements.namedItem(neu!.feld);
+    if (!(feld instanceof HTMLSelectElement)) return;
+    feld.value = neu!.wert;
+    feld.dispatchEvent(new Event("input", { bubbles: true }));
+    feld.dispatchEvent(new Event("change", { bubbles: true }));
+    requestAnimationFrame(() => form?.querySelector<HTMLInputElement>("input[type='file']")?.focus());
+  };
+  return (
+    <div ref={ref} className="min-w-0">
+      <Dokumentauswahl {...auswahl} {...rest} name={def.name} defaultValue={wert} leer={def.leer} platzhalter={def.platzhalter} titel={def.auswahlTitel} onNeu={neu && hochladen} />
+    </div>
+  );
 }
 
 /** Ankreuzfeld „ja“/„nein“. Das versteckte „nein“ vorweg sorgt dafür, dass auch ohne Haken ein Wert ankommt. */
@@ -233,10 +257,15 @@ export function DatenFormular({
         pflicht={def.pflicht}
         fehler={feldFehler[def.name]}
         className={cn(def.breit && "sm:col-span-2")}
+        zusatz={def.titelVorschlag && <TitelVorschlag feld={def.name} {...def.titelVorschlag} />}
       >
         <Eingabe def={def} wert={werte[def.name] ?? ""} />
       </Formularfeld>
     );
+  const steuere = (e: { target: EventTarget }) => {
+    const ziel = e.target as HTMLInputElement;
+    if (steuernd.has(ziel.name)) setSteuerWerte((alt) => (alt[ziel.name] === ziel.value ? alt : { ...alt, [ziel.name]: ziel.value }));
+  };
   const feldFehler = zustand.status === "fehler" ? (zustand.feldFehler ?? {}) : {};
 
   return (
@@ -244,10 +273,9 @@ export function DatenFormular({
       ref={formRef}
       noValidate
       aria-label={bezeichnung}
-      onChange={(e) => {
-        const ziel = e.target as unknown as HTMLInputElement;
-        if (steuernd.has(ziel.name)) setSteuerWerte((alt) => ({ ...alt, [ziel.name]: ziel.value }));
-      }}
+      onChange={steuere}
+      // Versteckte Felder (Ortsauswahl, Dokumentauswahl) lösen in React kein `onChange` aus.
+      onInput={steuere}
       onSubmit={(e) => {
         e.preventDefault();
         const daten = new FormData(e.currentTarget);

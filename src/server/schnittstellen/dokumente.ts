@@ -7,11 +7,13 @@ import { z } from "zod";
 import { ABRECHNUNGS_ROLLEN } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe } from "@/lib/datum";
 import { ORT_ARTEN } from "@/lib/dokument-ort";
+import { abschnittVon } from "@/lib/dokumente/abschnitt";
 import { EingabeFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { KATEGORIEN } from "@/server/dienste/dokument-schemata";
 import {
   aendereDokument,
+  fassungenFuer,
   holeDokument,
   holeDokumentAngaben,
   KiNichtEingerichtetFehler,
@@ -146,7 +148,10 @@ export const dokumente: Art = {
   liste: async (a, f) => {
     const wahl = leseSeitenWahl(f);
     const l = await listeDokumenteGefiltert(a, { ...filterAus(f), ...wahl });
-    return alsSeite(l.eintraege.map(dokumentListeAus), l.gesamt, wahl, "Dokumenten");
+    const fassungen = await fassungenFuer(a, l.eintraege.map((d) => d.eintrag));
+    // Paket „dokumente2“: Abschnitt der Dokumentenliste und Fassungen, nur ergänzend.
+    const zeilen = l.eintraege.map((d) => ({ ...dokumentListeAus(d), abschnitt: abschnittVon(d.eintrag), ...(fassungen.get(d.id) ?? { fassungVon: null, aeltereFassungen: [] }) }));
+    return alsSeite(zeilen, l.gesamt, wahl, "Dokumenten");
   },
   hole: async (a, id, o) => dokumentDetailAus(await holeDokument(a, id), textOptionen(o)),
   anlegenAusAnfrage: async (a, request) => {

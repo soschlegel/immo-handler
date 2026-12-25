@@ -37,6 +37,8 @@ export function TabellenRumpf({ className, ...rest }: HTMLAttributes<HTMLTableSe
 export const KARTE_UNTEN = "karte-unten";
 /** Zelle, deren Kinder in Karten einzeln stehen: der Titel oben, ein Kind mit `KARTE_UNTEN` darunter in ganzer Breite. */
 export const KARTE_OFFEN = "karte-offen";
+/** Zeile mit einer einzigen Zelle über alle Spalten: Überschrift eines Abschnitts oder Jahres. */
+export const ZWISCHENZEILE = "karte-zwischenzeile";
 /** Zelle mit `ZeilenAktionen`, in Karten oben rechts. */
 export const AKTIONS_ZELLE = "karte-aktionen align-top pr-2 pl-0";
 

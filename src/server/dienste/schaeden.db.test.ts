@@ -219,7 +219,7 @@ describe.skipIf(!hatTestDatenbank)("Schäden (Datenbank)", () => {
     expect((await db.schaden.findUniqueOrThrow({ where: { id: b.x.id } })).status).toBe("GEMELDET");
   });
 
-  it("Hinweise: Meldung, Ergänzung, Notfall und Stillstand – je Schaden einer, ohne Text des Mieters", async () => {
+  it("Hinweise: Meldung, Ergänzung, Notfall und Stillstand – ein offener Notfall immer, ohne Text des Mieters", async () => {
     const b = await bestand();
     const { akteur: anna } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const { id } = await meldeSchaden(anna, b.mvA.id, { titel: "FREITEXT", beschreibung: "FREITEXT", dringlichkeit: "NOTFALL" });
@@ -238,15 +238,16 @@ describe.skipIf(!hatTestDatenbank)("Schäden (Datenbank)", () => {
     expect((await stand()).map(([a]) => a)).toEqual(["schaden-notfall"]);
     await ergaenzeSchaden(anna, b.mvA.id, id, { text: "FREITEXT" });
     const e = await stand();
-    expect(e.map(([a]) => a)).toEqual(["schaden-ergaenzung"]);
+    // Paket „nacharbeit7“: Die Ergänzung verdrängt den offenen Notfall nicht
+    expect(e.map(([a]) => a)).toEqual(["schaden-ergaenzung", "schaden-notfall"]);
     expect(JSON.stringify(e)).not.toContain("FREITEXT");
     // Handwerker oder Termin eintragen erledigt „Neue Angaben des Mieters“, eine Kostenschätzung allein nicht; danach Neues schon
     await schaeden.aendereSchaden(b.ed, id, 2, { vorgang: { kostenschaetzung: "100" } });
-    expect((await stand()).map(([a]) => a)).toEqual(["schaden-ergaenzung"]);
+    expect((await stand()).map(([a]) => a)).toEqual(["schaden-ergaenzung", "schaden-notfall"]);
     await schaeden.aendereSchaden(b.ed, id, 3, { vorgang: { kostenschaetzung: "100", terminAm: "2030-01-10" } });
     expect((await stand()).map(([a]) => a)).not.toContain("schaden-ergaenzung");
     await ergaenzeSchaden(anna, b.mvA.id, id, { text: "FREITEXT" });
-    expect((await stand()).map(([a]) => a)).toEqual(["schaden-ergaenzung"]);
+    expect((await stand()).map(([a]) => a)).toEqual(["schaden-ergaenzung", "schaden-notfall"]);
     await schaeden.aendereSchaden(b.ed, id, 4, { vorgang: { kontaktId: "neu", neuFirma: "Muster", kostenschaetzung: "100", terminAm: "2030-01-10" } });
     expect((await stand()).map(([a]) => a)).not.toContain("schaden-ergaenzung");
     await schaeden.aendereSchaden(b.ed, id, 5, { verlauf: { status: "ERLEDIGT" } });

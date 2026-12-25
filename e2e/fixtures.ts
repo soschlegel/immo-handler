@@ -4,7 +4,7 @@
 // dem Speichern im Hintergrund. Verlässt der Test die Seite mitten darin, meldet der Server „The destination stream
 // errored while writing data“.
 
-import { test as basis, expect, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { test as basis, expect, type BrowserContext, type Locator, type Page, type Request } from "@playwright/test";
 
 export { expect };
 
@@ -81,3 +81,29 @@ export const test = basis.extend<{ meldungen: string[] }>({
     { auto: true },
   ],
 });
+
+/**
+ * Dokumentauswahl (Paket „dokumente2“, `src/components/ui/dokumentauswahl.tsx`): öffnet das Feld, sucht nach dem Titel und
+ * wählt den Eintrag. `feld` ist das geschlossene Feld (über seine Beschriftung). Gilt für Aufklappfeld und Blatt am Handy.
+ */
+export async function waehleDokument(feld: Locator, titel: string): Promise<void> {
+  const liste = await oeffneDokumentauswahl(feld);
+  const suche = liste.getByRole("combobox", { name: "Dokument suchen" });
+  if (await suche.isVisible()) await suche.fill(titel);
+  const weitere = liste.locator('[data-zeile="weitere"]');
+  if (await weitere.isVisible()) await weitere.click();
+  await liste.locator('[data-zeile="dokument"]').filter({ has: feld.page().getByText(titel, { exact: true }) }).first().click();
+  await expect(liste).toHaveCount(0);
+  await expect(feld).toContainText(titel);
+}
+
+/** Öffnet eine Dokumentauswahl und liefert ihre Liste. */
+export async function oeffneDokumentauswahl(feld: Locator): Promise<Locator> {
+  const liste = feld.locator("xpath=..").locator("[data-dokumentliste]");
+  // Direkt nach dem Laden wirkt der Klick erst, wenn das Feld bereit ist.
+  await expect(async () => {
+    if (!(await liste.isVisible())) await feld.click();
+    await expect(liste).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  return liste;
+}

@@ -2,6 +2,7 @@
 
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
+import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
 import { ortsOptionen, type OrtsOption } from "@/lib/orts-optionen";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
@@ -14,7 +15,9 @@ export interface BuchungsOptionen {
   orte: OrtsOption[];
   /** Laufzeit als „JJJJ-MM-TT“ (bis leer = offen), Beträge in Cent (Paket „schnell“: Vorbelegung, Warmmiete-Hinweis) */
   mvs: { id: string; wohnungId: string; text: string; von?: string; bis?: string; kaltmieteCent?: number; vorauszahlungCent?: number | null }[];
-  belege: { id: string; text: string; orte: string[] }[];
+  belege: (DokumentEintrag & { orte: string[] })[];
+  /** Es gibt mehr Dokumente als in `belege`; die Dokumentauswahl lädt sie nach. */
+  weitereBelege?: boolean;
   /**
    * § 35a (Paket „steuer“): selbst genutzte Zeiträume je Ort („wohnung:id“, bei einem Wohnobjekt mit genau einer
    * Einheit auch „wohnobjekt:id“), Datum „JJJJ-MM-TT“, bis leer = offen. Fehlt der Ort, ist dort kein § 35a möglich.
@@ -76,7 +79,8 @@ export function buchungsOptionen(a: {
     nebenkostenVorauszahlungCent?: number | null;
     mieter: { name: string }[];
   }[];
-  belege: { id: string; titel: string; datum: Date | null; orte: string[] }[];
+  belege: (DokumentEintrag & { orte: string[] })[];
+  weitereBelege?: boolean;
   selbstnutzungen?: { wohnungId: string; beginn: Date; ende: Date | null }[];
 }): BuchungsOptionen {
   const selbstnutzung: Record<string, { von: string; bis: string }[]> = {};
@@ -100,16 +104,21 @@ export function buchungsOptionen(a: {
       kaltmieteCent: m.kaltmieteCent,
       vorauszahlungCent: m.nebenkostenVorauszahlungCent,
     })),
-    belege: a.belege.map((b) => ({ id: b.id, text: b.datum ? `${b.titel} (${formatiereDatum(b.datum)})` : b.titel, orte: b.orte })),
+    belege: a.belege,
+    weitereBelege: a.weitereBelege,
   };
 }
 
-/**
- * Paket „steuer2“: Der gespeicherte Beleg bleibt wählbar, auch wenn die Auswahl (nur die neuesten Dokumente) ihn nicht
- * mehr nennt – sonst ginge er beim Speichern still verloren.
- */
-export function mitEigenemBeleg(belege: AuswahlOption[], eigener: { id: string; titel: string } | null | undefined): AuswahlOption[] {
-  return eigener && !belege.some((b) => b.wert === eigener.id) ? [{ wert: eigener.id, text: eigener.titel }, ...belege] : belege;
+/** Belege eines Orts für die `Dokumentauswahl` (ohne Ort: alle); fehlt der gespeicherte Beleg darin, lädt der Baustein ihn nach. */
+export interface BelegWahl {
+  dokumente: DokumentEintrag[];
+  quelle: string;
+  mehr: boolean;
+  /** Titel des gespeicherten Belegs, falls er nicht mehr zur Wahl steht (z. B. an einen anderen Ort gehängt) */
+  wertTitel?: string;
+}
+export function belegWahl(o: Pick<BuchungsOptionen, "belege" | "weitereBelege">, ort: string): BelegWahl {
+  return { dokumente: ort ? o.belege.filter((b) => b.orte.includes(ort)) : o.belege, quelle: `beleg:${ort}`, mehr: o.weitereBelege === true };
 }
 
 /** Paket „steuer“: Auswahl „verteilen auf … Jahre“ (§ 82b EStDV). */

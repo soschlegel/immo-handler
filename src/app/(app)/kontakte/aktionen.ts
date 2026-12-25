@@ -7,7 +7,7 @@ import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
 import { moeglicheDubletten } from "@/server/dienste/kontakt-dubletten";
-import { loeseKontaktVonObjekt, ordneKontaktZu, setzeKontaktFreigabe } from "@/server/dienste/kontakt-objekte";
+import { loeseKontaktVonObjekt, ordneKontaktZu, setzeKontaktFreigabe, setzeKontaktFuerAlle } from "@/server/dienste/kontakt-objekte";
 import { aendereKontakt, legeKontaktAn, leseKontaktZiel, loescheKontakt } from "@/server/dienste/kontakte";
 
 const DUBLETTEN_MELDUNG = "Diesen Kontakt gibt es vielleicht schon. Bitte unten wählen.";
@@ -59,6 +59,10 @@ export async function ordneKontaktZuAktion(_: AktionsErgebnis, daten: FormData):
 
 export async function loeseKontaktAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => loeseKontaktVonObjekt(akteur, text(daten, "id"), text(daten, "wohnobjektId"))));
+}
+
+export async function setzeKontaktFuerAlleAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => setzeKontaktFuerAlle(akteur, text(daten, "id"), formularDaten(daten))));
 }
 
 export async function setzeKontaktFreigabeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

@@ -25,6 +25,7 @@ import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { db, type Tx } from "@/server/db";
+import { EINTRAG_AUSWAHL, zuEintraegen } from "@/server/dokumente/eintrag";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { abrechnungFaelligAm } from "@/server/mietkonto/laden";
 import { ladeOrtsBank } from "@/server/schreiben/bank";
@@ -156,10 +157,10 @@ function anteilFuerEingabe(p: NebenkostenKontext["a"]["posten"][number]) {
 async function anlagenAuswahl(k: NebenkostenKontext) {
   const zeilen = await db.dokument.findMany({
     where: { abrechnungId: { in: [k.a.id, ...(k.a.grundlage ? [k.a.grundlage.id] : [])] }, mimeTyp: "application/pdf", OR: [{ abrechnungsRolle: null }, { abrechnungsRolle: { not: "ANSCHREIBEN" } }] },
-    select: { id: true, titel: true, abrechnungsRolle: true, abrechnungId: true },
+    select: EINTRAG_AUSWAHL,
     orderBy: [{ erstelltAm: "asc" }, { id: "asc" }],
   });
-  return nachRolleSortiert(zeilen).sort((a, b) => Number(b.abrechnungsRolle === "HEIZKOSTENABRECHNUNG") - Number(a.abrechnungsRolle === "HEIZKOSTENABRECHNUNG"));
+  return nachRolleSortiert(await zuEintraegen(db, zeilen)).sort((a, b) => Number(b.abrechnungsRolle === "HEIZKOSTENABRECHNUNG") - Number(a.abrechnungsRolle === "HEIZKOSTENABRECHNUNG"));
 }
 
 /** Alles für den geführten Weg und die Ansicht der Abrechnung. */

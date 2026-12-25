@@ -17,7 +17,7 @@ import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
 
 import { oder404 } from "@/server/aktion";
-import { listeDokumente } from "@/server/dienste/dokumente";
+import { ladeAuswahlDokumente } from "@/server/dienste/dokument-auswahl";
 import { protokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
 import { darfProtokollAufnehmen, holeUebergabeprotokoll, type ProtokollRoh } from "@/server/dienste/uebergabeprotokolle";
 import { erzeugeUebergabePdfAktion, loescheUebergabeAktion } from "../aktionen";
@@ -100,13 +100,13 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
   const aufnehmen = darfProtokollAufnehmen(akteur) && rechte.schreiben;
 
   if (p.status === "ENTWURF" && aufnehmen) {
-    const dokumente = await listeDokumente(akteur, { art: "mietverhaeltnis", id: p.mietverhaeltnisId });
+    const dokumente = await ladeAuswahlDokumente(akteur, `protokoll:${p.mietverhaeltnisId}`);
     return (
       <>
         <Seitenkopf vorzeile={vorzeile} titel={`Übergabe ${UEBERGABE_ART_BEZEICHNUNG[p.art]}`} beschreibung={`${w.wohnobjekt.name} · ${w.bezeichnung} · ${ansicht.mieter.join(", ")}`} />
         {p.perKey && <PerKeyHinweis perKey={p.perKey} />}
         <Aufnahme
-          daten={aufnahmeDaten(p, akteur.nutzer.name ?? "", dokumente.map((d) => ({ id: d.id, titel: d.titel })))}
+          daten={aufnahmeDaten(p, akteur.nutzer.name ?? "", dokumente)}
           zusammenfassung={<ProtokollAnsicht ansicht={ansicht} dateiBasis={dateiBasis} />}
         />
       </>

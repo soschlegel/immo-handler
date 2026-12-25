@@ -11,12 +11,14 @@ import { gleicheAlteKontakteAb } from "@/server/kontakte/zuordnung";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { aendereAufgabe, aufgabenAuswahl, holeAufgabe, legeAufgabeAn } from "./aufgaben";
 import { listeAdressbuch } from "./adressbuch";
-import { loeseKontaktVonObjekt, MELDUNG_NUR_WEB_ZUORDNUNG, ordneKontaktZu, setzeKontaktFreigabe } from "./kontakt-objekte";
+import { loeseKontaktVonObjekt, MELDUNG_NUR_WEB_ZUORDNUNG, ordneKontaktZu, setzeKontaktFreigabe, setzeKontaktFuerAlle } from "./kontakt-objekte";
 import { moeglicheDubletten } from "./kontakt-dubletten";
 import { holeKontaktVerlauf } from "./kontakt-verlauf";
 import { aendereKontakt, holeKontakt, kontaktRechte, legeKontaktAn, listeKontakte, loescheKontakt } from "./kontakte";
 import { aendereSchaden, holeSchaden, legeSchadenAn } from "./schaeden";
 import { schadenAuswahl } from "./schaeden-bezuege";
+import { zugangFuer } from "./mieter-test-hilfe";
+import { listeMeineKontakte } from "./mieterportal";
 import { bauePruefbestand, ernaAkteur, ERNA, MARKE } from "./sicht-test-hilfe";
 import { suche } from "./suche";
 import { hatTestDatenbank } from "./test-hilfe";
@@ -127,6 +129,77 @@ describe.skipIf(!hatTestDatenbank)("Kontakte ohne festen Ort und an mehreren Obj
 
     const buerge = await legeKontaktAn(n.editor.sitzung, { rolle: "BUERGE", name: "Bea", mietverhaeltnisId: mv1.id });
     expect(await fehlerVon(ordneKontaktZu(n.admin.sitzung, buerge.id, o1.id))).toBeInstanceOf(RegelFehler);
+  });
+
+  it("für alle Objekte UND an einem Objekt: überall wählbar und sichtbar, ändern nur ADMIN; Ausschalten nur mit Zuordnung", async () => {
+    const b = await bauePruefbestand(n.admin.sitzung);
+    const { o1, w1, mv1 } = b.eigen;
+    const { o2 } = b.fremd;
+    const k = await legeKontaktAn(n.admin.sitzung, daten("Elena Elektro", { ort: "allgemein", gewerke: ["ELEKTRO"], bevorzugt: true, email: "elena@example.com" }));
+    // Ohne Zuordnung lässt sich „für alle Objekte“ nicht ausschalten: Sonst stünde der Kontakt nirgends
+    expect(await fehlerVon(setzeKontaktFuerAlle(n.admin.sitzung, k.id, { fuerAlleObjekte: "nein" }))).toBeInstanceOf(RegelFehler);
+    await ordneKontaktZu(n.admin.sitzung, k.id, o2.id, { fuerMieter: "ja" });
+    // Nur am fremden Objekt zugeordnet: Erna sieht und wählt ihn weiter, das fremde Objekt bleibt ungenannt
+    for (const art of ["sitzung", "key"] as const) {
+      const a = erna(b.ernaId, art);
+      const gesehen = [await holeKontakt(a, k.id), await listeKontakte(a, { art: "allgemein" }), await listeAdressbuch(a, { allgemein: true }), await suche(a, { q: "Elena" })];
+      expect(gesehen[0]).toMatchObject({ allgemein: true, objekte: [], wohnobjektId: null });
+      expect(JSON.stringify(gesehen)).not.toContain(o2.id);
+      expect(JSON.stringify(gesehen)).not.toContain(MARKE);
+    }
+    await ordneKontaktZu(n.admin.sitzung, k.id, o1.id);
+    expect((await listeAdressbuch(erna(b.ernaId), { allgemein: true })).eintraege).toMatchObject([{ id: k.id, allgemein: true, orte: [{ href: `/wohnobjekte/${o1.id}` }] }]);
+    expect((await listeAdressbuch(n.viewer.sitzung, { ort: { art: "wohnobjekt", id: o1.id }, suche: "Elena" })).eintraege.map((x) => x.id)).toEqual([k.id]);
+    // Das Recht am zugeordneten Objekt genügt nicht: Ein allgemeiner Kontakt gehört den Administratoren
+    for (const a of [n.editor.sitzung, erna(b.ernaId), adminKey()]) {
+      const version = (await holeKontakt(a, k.id)).version;
+      for (const tu of [() => aendereKontakt(a, k.id, version, daten("X")), () => loescheKontakt(a, k.id), () => loeseKontaktVonObjekt(a, k.id, o1.id), () => setzeKontaktFreigabe(a, k.id, o1.id, { fuerMieter: "ja" }), () => setzeKontaktFuerAlle(a, k.id, { fuerAlleObjekte: "nein" })]) {
+        expect(await fehlerVon(tu())).toBeInstanceOf(VerbotenFehler);
+      }
+      expect((await listeKontakte(a, { art: "wohnobjekt", id: o1.id })).find((x) => x.id === k.id)).toMatchObject({ allgemein: true, aenderbar: false, loeschbar: false });
+    }
+    // Niemand außer ADMIN hebt einen Kontakt auf „für alle“, auch nicht den eigenen
+    const eigener = await legeKontaktAn(erna(b.ernaId), daten("Max Maler", { wohnobjektId: o1.id }));
+    expect(eigener.allgemein).toBe(false);
+    for (const a of [erna(b.ernaId), n.editor.sitzung, adminKey()]) expect(await fehlerVon(setzeKontaktFuerAlle(a, eigener.id, { fuerAlleObjekte: "ja" }))).toBeInstanceOf(VerbotenFehler);
+
+    // Schaden: am Objekt zugeordnet steht er oben, an anderen Objekten unter den allgemeinen
+    const s = await legeSchadenAn(n.editor.sitzung, { wohnungId: w1.id, titel: "Sicherung", kategorie: "ELEKTRO" });
+    expect((await schadenAuswahl(n.editor.sitzung, s.id)).kontakte[0]).toMatchObject({ id: k.id, amObjekt: true, allgemein: true });
+    // Mieter sehen ihn nur über die freigegebene Zuordnung an IHREM Objekt
+    const mieter = await db.mieter.findFirstOrThrow({ where: { mietverhaeltnisId: mv1.id } });
+    await db.mieter.update({ where: { id: mieter.id }, data: { email: "erik@example.com" } });
+    const { akteur: erik } = await zugangFuer(n.admin.sitzung, mieter.id);
+    expect((await listeMeineKontakte(erik, mv1.id)).map((x) => x.id)).not.toContain(k.id);
+    await setzeKontaktFreigabe(n.admin.sitzung, k.id, o1.id, { fuerMieter: "ja" });
+    expect(await listeMeineKontakte(erik, mv1.id)).toEqual(expect.arrayContaining([expect.objectContaining({ id: k.id })]));
+    expect(Object.keys((await listeMeineKontakte(erik, mv1.id)).find((x) => x.id === k.id)!)).not.toContain("fuerAlleObjekte");
+    // Gmail: Post eines Kontakts für alle Objekte legt keinen Ort nahe; für das Postfach einer eingeschränkten Person zählt er nicht
+    await loeseKontaktVonObjekt(n.admin.sitzung, k.id, o2.id);
+    expect((await ladeZuordnungsDaten(null)).kontakte.find((x) => x.email === "elena@example.com")?.wohnobjektIds).toEqual([]);
+    expect((await suchAdressen([], await sichtFuerNutzer(b.ernaId))).map((a) => a.adresse)).not.toContain("elena@example.com");
+
+    // Ausschalten mit Zuordnung: ab jetzt gelten Sicht und Rechte des Objekts
+    await setzeKontaktFuerAlle(n.admin.sitzung, k.id, { fuerAlleObjekte: "nein" });
+    expect((await kontaktRechte(erna(b.ernaId), k.id)).aendern).toBe(true);
+    expect((await listeKontakte(n.viewer.sitzung, { art: "allgemein" })).map((x) => x.id)).not.toContain(k.id);
+    // Die letzte Zuordnung gelöst: gilt wieder für alle, nie ohne Ort und Kennzeichen
+    await loeseKontaktVonObjekt(n.admin.sitzung, k.id, o1.id);
+    expect(await db.kontakt.findUniqueOrThrow({ where: { id: k.id } })).toMatchObject({ fuerAlleObjekte: true, altWohnobjektId: null });
+    const buerge = await legeKontaktAn(n.editor.sitzung, { rolle: "BUERGE", name: "Bea", mietverhaeltnisId: mv1.id });
+    expect(await fehlerVon(setzeKontaktFuerAlle(n.admin.sitzung, buerge.id, { fuerAlleObjekte: "ja" }))).toBeInstanceOf(RegelFehler);
+    await expect(db.kontakt.update({ where: { id: buerge.id }, data: { fuerAlleObjekte: true } })).rejects.toThrow();
+  });
+
+  it("Ausrollen: ein Kontakt ohne Ort und Kennzeichen (Fassung davor) bleibt Administratoren vorbehalten, bis er übernommen ist", async () => {
+    const b = await bauePruefbestand(n.admin.sitzung);
+    const alt = await db.kontakt.create({ data: { rolle: "HANDWERKER", name: "Ohne Ort" } });
+    expect(await fehlerVon(holeKontakt(erna(b.ernaId), alt.id))).toBeInstanceOf(NichtGefundenFehler);
+    expect(await fehlerVon(aendereKontakt(n.editor.sitzung, alt.id, 1, daten("X")))).toBeInstanceOf(VerbotenFehler);
+    expect((await holeKontakt(n.admin.sitzung, alt.id)).name).toBe("Ohne Ort");
+    expect(await gleicheAlteKontakteAb()).toBe(1);
+    expect((await holeKontakt(erna(b.ernaId), alt.id)).allgemein).toBe(true);
+    expect(await gleicheAlteKontakteAb()).toBe(0);
   });
 
   it("Löschsperre des Objekts zählt Zuordnungen; danach lässt es sich ohne den Kontakt löschen", async () => {

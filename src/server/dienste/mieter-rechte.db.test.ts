@@ -54,6 +54,7 @@ import * as steuerberater from "./steuerberater";
 import * as ruecklagenplan from "./ruecklagenplan";
 import * as ohneAbschreibung from "./ohne-abschreibung";
 import * as dokumente from "./dokumente";
+import * as dokumentAuswahl from "./dokument-auswahl";
 import * as dokumentVerweise from "./dokument-verweise";
 import * as dokumentVorschau from "./dokument-vorschau";
 import * as eigentum from "./eigentum";
@@ -329,6 +330,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["entferneGeraet", (a) => erinnerungenGeraete.entferneGeraet(a, geraet.id)],
       ["sendeProbemitteilung", (a) => erinnerungenGeraete.sendeProbemitteilung(a)],
       ["setzeMitteilungenErlaubt", (a) => erinnerungenGeraete.setzeMitteilungenErlaubt(a, true)],
+      ["setzeMieterMitteilungenErlaubt", (a) => erinnerungenGeraete.setzeMieterMitteilungenErlaubt(a, true)],
       ["listeKontakte", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: b.objekt.id })],
       ["holeKontakt", (a) => kontakte.holeKontakt(a, kontakt.id)],
       ["legeKontaktAn", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.objekt.id })],
@@ -341,6 +343,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["ordneKontaktZu", (a) => kontaktObjekte.ordneKontaktZu(a, kontakt.id, b.objekt.id)],
       ["loeseKontaktVonObjekt", (a) => kontaktObjekte.loeseKontaktVonObjekt(a, kontakt.id, b.objekt.id)],
       ["setzeKontaktFreigabe", (a) => kontaktObjekte.setzeKontaktFreigabe(a, kontakt.id, b.objekt.id, { fuerMieter: "ja" })],
+      ["setzeKontaktFuerAlle", (a) => kontaktObjekte.setzeKontaktFuerAlle(a, kontakt.id, { fuerAlleObjekte: "ja" })],
       ["kontaktObjektAuswahl", (a) => kontaktObjekte.kontaktObjektAuswahl(a)],
       ["holeKontaktVerlauf", (a) => kontaktVerlauf.holeKontaktVerlauf(a, kontakt.id)],
       ["moeglicheDubletten", (a) => kontaktDubletten.moeglicheDubletten(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.objekt.id })],
@@ -519,6 +522,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["loescheVertrag", (a) => vertraege.loescheVertrag(a, ve.id)],
       ["grundsteuerVorschlag", (a) => abrechnungGrundsteuer.grundsteuerVorschlag(a, nk.id)],
       ["uebernimmGrundsteuer", (a) => abrechnungGrundsteuer.uebernimmGrundsteuer(a, nk.id, 1)],
+      // Paket „dokumente2“
+      ["ladeAuswahlDokumente (eigenes)", (a) => dokumentAuswahl.ladeAuswahlDokumente(a, `vertrag:${b.mvA.id}`)],
+      ["sucheAuswahlDokumente (Belege)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, "beleg:", { suche: "x" })],
+      ["fassungenFuer", (a) => dokumente.fassungenFuer(a, [])],
       ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, { ort: eigene })],
       ["suche", (a) => suche.suche(a, { q: "Erika" })],
       ["suche (Ort eigenes Mietverhältnis)", (a) => suche.suche(a, { q: "Erika", ort: { art: "mietverhaeltnis", id: b.mvA.id } })],
@@ -842,6 +849,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "schaeden-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "schaeden-filter.ts": "reine Filterfunktionen, Zugriff prüft schaeden.ts",
   "mieterportal-schaeden.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal-schaeden.db.test.ts",
+  "mieterportal-mitteilungen.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal-mitteilungen.db.test.ts",
   "aufgaben-filter.ts": "reine Filterfunktionen, Zugriff prüft aufgaben.ts",
   "buchung-filter.ts": "reine Filterfunktionen, Zugriff prüft buchungen.ts",
   "finanz-ort.ts": "Ort lesen/prüfen innerhalb der Finanz-Dienste, die vorher den Zugriff prüfen",

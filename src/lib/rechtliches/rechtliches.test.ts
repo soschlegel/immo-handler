@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { datenschutzAbschnitte } from "./datenschutz";
 import { impressum, IMPRESSUM_EMAIL_FEHLT, IMPRESSUM_FEHLT } from "./impressum";
 import { istEigenesNetz, kiArtVon } from "./ki-art";
+import { MIETER_ANLASS } from "@/lib/erinnerungen/mieter-anlaesse";
 import { alsText, RECHTLICHES_FASSUNG, type Betreiber, type RechtlicherKontext } from "./kontext";
 import { nutzungsAbschnitte } from "./nutzungsbedingungen";
 
@@ -175,7 +176,16 @@ describe("Art des KI-Endpunkts", () => {
     expect(t).toContain("bis Sie die Meldung geöffnet haben");
     expect(t).toContain("Tag und Zeitfenster eines Handwerkertermins sehen Sie");
     expect(t).toContain("auch in ihrer Ruhezeit");
-    expect(t).toContain("Eine E-Mail oder Mitteilung auf Ihr Gerät schickt die App Ihnen dazu nicht");
+    expect(t).toContain("E-Mails schickt die App Ihnen nicht");
+  });
+
+  it("Paket „nacharbeit7“: Push für Mieter – was gespeichert und übermittelt wird, Einwilligung und Widerruf", () => {
+    const t = ds({ betreiber });
+    for (const teil of ["Mitteilungen auf Ihr Gerät (freiwillig)", MIETER_ANLASS["schaden-neues"].text, "weder Titel noch Inhalt, Termin, Namen oder Anschrift", "Ihre Einwilligung", "Sie widerrufen sie jederzeit", "wenn Ihr Zugang gesperrt wird", "oder ein Mieter Mitteilungen auf einem Gerät ein"]) {
+      expect(t, teil).toContain(teil);
+    }
+    expect(t).not.toContain("Mitteilung auf Ihr Gerät schickt die App Ihnen dazu nicht");
+    expect(alsText(nutzungsAbschnitte(ohne))).toContain("ohne Gewähr, dass sie ankommen");
   });
 
   it("Fassung mit Datum", () => {
@@ -191,6 +201,6 @@ describe("Paket „nachzug2“: Oberbegriff „Einheit“ statt „Wohnung“", 
     expect(t).toContain("zum Zustand der gemieteten Einheit bei Übergabe");
     expect(t).toContain("wenn Ihre Mietsache zu ihren Objekten gehört");
     expect(t.replace("(Wohnungen, Häuser, Stellplätze)", "")).not.toMatch(/Wohnung(en)?\b/);
-    expect(RECHTLICHES_FASSUNG).toBe("25.12.2026, Fassung 23");
+    expect(RECHTLICHES_FASSUNG).toBe("25.12.2026, Fassung 24");
   });
 });

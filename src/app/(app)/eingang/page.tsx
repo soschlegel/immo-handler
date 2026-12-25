@@ -1,9 +1,9 @@
-import { ortOptionen } from "@/components/emails/optionen";
+import { ortOptionen, titelOrte } from "@/components/emails/optionen";
 import type { OrtsOption } from "@/lib/orts-optionen";
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { ExternalLink, FileText, FolderInput, Image as BildIcon } from "lucide-react";
 import type { Metadata } from "next";
-import { groesseText, KATEGORIE_OPTIONEN, ROLLE_FELD } from "@/components/dokumente/felder";
+import { groesseText, KATEGORIE_OPTIONEN, ROLLE_FELD, TITEL_HINWEIS } from "@/components/dokumente/felder";
 import { HochladenDialog } from "@/components/eingang/hochladen-dialog";
 import { ZusammenfuegenDialog } from "@/components/eingang/zusammenfuegen-dialog";
 import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
@@ -31,10 +31,10 @@ import { formatiereZeitpunkt } from "@/lib/datum";
 export const metadata: Metadata = { title: "Eingang" };
 
 
-function zuordnenFelder(orte: OrtsOption[]): FeldDefinition[] {
+function zuordnenFelder(orte: OrtsOption[], titelVorschlag: FeldDefinition["titelVorschlag"]): FeldDefinition[] {
   return [
     { name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: orte, auswahlTitel: "Zuordnen zu …", pflicht: true, breit: true },
-    { name: "titel", beschriftung: "Titel", hinweis: "Leer lassen, um den Dateinamen zu übernehmen", breit: true },
+    { name: "titel", beschriftung: "Titel", hinweis: TITEL_HINWEIS.replace("der Datei", "des Orts"), breit: true, titelVorschlag },
     { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: KATEGORIE_OPTIONEN, pflicht: true },
     { name: "datum", beschriftung: "Datum", typ: "datum", hinweis: "Datum des Schreibens" },
     { ...ROLLE_FELD, hinweis: "Nur, wenn das Dokument zu einer Abrechnung gehört", breit: true },
@@ -81,7 +81,8 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
   // Paket „beleg“: „Als Beleg buchen“ – Orte, Mietverhältnisse und Selbstnutzung wie im Buchungsdialog; vorhandene
   // Belege braucht es nicht (die Datei des Eintrags ist der Beleg).
   const buchungsAuswahl = { ...buchungsOptionen(auswahl), belege: [] };
-  const felder = zuordnenFelder(ortOptionen(o));
+  const orte = ortOptionen(o);
+  const vorschlagsOrte = titelOrte(o);
   // Paket „fotos“: Fotos des Eingangs lassen sich zu einem PDF zusammenfügen; gerade gemeinsam geteilte sind vorgewählt.
   const fotos = eintraege.filter((e) => istFoto({ name: e.dateiname, typ: e.mimeTyp })).map((e) => ({ id: e.id, name: e.dateiname }));
   const geteilt = (typeof parameter.zusammen === "string" ? parameter.zusammen.split(",") : []).filter((id) => fotos.some((f) => f.id === id));
@@ -154,7 +155,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       titel="Zuordnen"
                       beschreibung={e.dateiname}
                       aktion={ordneZuAktion}
-                      felder={felder}
+                      felder={zuordnenFelder(orte, { orte: vorschlagsOrte, dateiname: e.dateiname })}
                       werte={{ titel: e.titel ?? "", kategorie: "SONSTIGES" }}
                       versteckt={{ id: e.id }}
                       absenden="Zuordnen"

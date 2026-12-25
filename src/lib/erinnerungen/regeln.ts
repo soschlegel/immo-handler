@@ -17,6 +17,9 @@
 // Gruppen der Seite „Was steht an“: überfällig (Stichtag vor heute), diese Woche (heute bis Sonntag), später.
 // Ruhezeit: von `von` Uhr bis `bis` Uhr (über Mitternacht, Vorgabe 21–7) keine Mitteilungen am Gerät, außer für Anlässe in
 // `DURCHBRICHT_RUHEZEIT` (./anlaesse.ts: Notfall, den ein Mieter meldet).
+// Tägliche Wiederholung (`TAEGLICH_WIEDERHOLT`): ab dem nächsten Kalendertag, ab 7 Uhr, außerhalb der Ruhezeit und
+// mindestens 8 Stunden nach der letzten Mitteilung. Beispiel (Ruhezeit 21–7): gemeldet Di 22:00 → sofort, dann Mi 7:00, Do 7:00 …;
+// ohne Ruhezeit ebenso (nicht um Mitternacht).
 
 import { TAG_MS } from "@/lib/datum";
 
@@ -98,6 +101,15 @@ export function nebenkostenStufe(tageBisFrist: number): 90 | 30 | 7 | null {
   if (tageBisFrist <= 7) return 7;
   if (tageBisFrist <= 30) return 30;
   return 90;
+}
+
+export const WIEDERHOLUNG_ABSTAND_MS = 8 * 60 * 60 * 1000;
+
+/** Ist die nächste tägliche Wiederholung fällig? `zuletzt`: letzte Mitteilung bzw. Entstehen des Hinweises. */
+export function wiederholungFaellig(zuletzt: Date, jetzt: Date, ruhe: { von: number; bis: number }): boolean {
+  const z = berlinZeit(jetzt);
+  if (z.stunde < 7 || inRuhezeit(z.stunde, ruhe.von, ruhe.bis)) return false;
+  return jetzt.getTime() - zuletzt.getTime() >= WIEDERHOLUNG_ABSTAND_MS && berlinZeit(zuletzt).tag.getTime() < z.tag.getTime();
 }
 
 /** Ruhezeit von `von` bis `bis` Uhr (ganze Stunden 0–23); von = bis heißt: keine Ruhezeit. */

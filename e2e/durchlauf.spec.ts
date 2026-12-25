@@ -13,7 +13,9 @@
 // Paket „schreiben2“: Anrede, Anschrift und Konto der Einheit, Schreiben mit Messdienst-Anlage, Zahlungsziel im Mietkonto.
 // Paket „kuendigung“: Kündigung mit Schreiben und Aufgaben, Aufhebungsvertrag mit Unterschrift und Mietende.
 // Paket „nacharbeit5“: Kündigungen beider Seiten, das frühere Ende gilt.
+// Paket „dokumente2“: Dokumentauswahl am Handy, Dokumentenliste mit Abschnitten, Fassungen und Titelvorschlag.
 // Paket „kontakte“: Adressbuch, allgemeiner Handwerker, Zuordnung zu zwei Objekten, Angebot im Schaden.
+// Paket „nacharbeit7“: Mieter schaltet Mitteilungen aufs Gerät ein und aus; Kontakt für alle Objekte und zusätzlich an einem.
 // Paket „scan“: Foto eines schräg liegenden Blatts wird als Vorschlag zugeschnitten; Ecken von Hand, Original behalten.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
@@ -24,7 +26,7 @@ import sharp from "sharp";
 import { KM_SATZ_BIS_JAHR } from "../src/lib/fahrten/kilometersatz";
 import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
 import { erzeugeFoto } from "../src/lib/scan/test-hilfe";
-import { beobachte, expect, test, verlasseRuhig } from "./fixtures";
+import { beobachte, expect, oeffneDokumentauswahl, test, verlasseRuhig, waehleDokument } from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
 
@@ -312,7 +314,7 @@ test("Admin nimmt ein Übergabeprotokoll auf und schließt es mit Unterschriften
 
   await page.getByRole("checkbox", { name: /Unterschriften liegen auf Papier vor/ }).check();
   await feld(page, "Hinweis zu den Unterschriften (Pflicht)").fill(`Unterschrieben von Test-Admin und ${mieterName}.`);
-  await feld(page, "Scan des Papierprotokolls (optional)").selectOption({ label: dokumentTitel });
+  await waehleDokument(feld(page, "Scan des Papierprotokolls (optional)"), dokumentTitel);
   await page.getByRole("button", { name: "Abschließen" }).click();
   const rueckfrage = page.getByRole("dialog", { name: "Protokoll abschließen?" });
   await rueckfrage.getByRole("button", { name: "Endgültig abschließen" }).click();
@@ -3300,7 +3302,7 @@ test("Schreiben: Anrede setzen → „Sehr geehrter Herr …“; Anschrift und a
   await expect(d.getByText(/Anrede: „Sehr geehrter Herr Anrede/)).toBeVisible();
   await feld(d, "Datum des Schreibens").fill("2026-12-01");
   await feld(d, "Zahlbar bzw. Erstattung bis").fill("2027-01-15");
-  await feld(d, "Dokument als Anlage anhängen").selectOption({ label: `Messdienst ${lauf} (Heizkostenabrechnung)` });
+  await waehleDokument(feld(d, "Dokument als Anlage anhängen"), `Messdienst ${lauf}`);
   await feld(d, "Seiten der Anlage").fill("1–9");
   await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
   await expect(d.getByText("Das Dokument hat nur 4 Seiten.").first()).toBeVisible();
@@ -4076,6 +4078,7 @@ test("Mieter sieht Termin und „Neues zu Ihrer Meldung“, bis er sie geöffnet
 
     await mieter.goto(uebersicht);
     await expect(ansehen).toBeVisible();
+    await expect(mieter.getByTestId("neues-zu-meldungen")).toContainText(`Neues zu Ihrer Meldung „Rolltor klemmt ${lauf}“ vom`);
     expect(await mieter.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await ansehen.click();
     await expect(mieter.getByTestId("mein-schaden-termin")).toContainText("10.01.2030, zwischen 08:00 und 10:00 Uhr");
@@ -4189,7 +4192,7 @@ test("Adressbuch: allgemeinen Handwerker anlegen, zwei Objekten zuordnen, filter
   await page.goto(karte);
   await page.waitForLoadState("networkidle");
   const objekte = page.getByTestId("kontakt-objekte");
-  await expect(objekte).toContainText("Allgemeiner Kontakt ohne festes Objekt");
+  await expect(objekte).toContainText("Für alle Objekte wählbar");
   for (const name of [objektName, hausName]) {
     await objekte.getByRole("button", { name: "Objekt zuordnen" }).click();
     const dialog = page.getByRole("dialog", { name: "Objekt zuordnen" });
@@ -4252,6 +4255,201 @@ test("Adressbuch: allgemeinen Handwerker anlegen, zwei Objekten zuordnen, filter
   await expect(vorgang).toBeHidden();
   await page.goto(karte);
   await expect(page.getByTestId("verlauf-schaeden")).toContainText(`Licht im Flur ${lauf}`);
+});
+
+test("Dokumentauswahl am Handy: suchen, wählen, speichern; Dokumentenliste mit Abschnitten, eingeklappter Fassung und Titelvorschlag", async ({ page }) => {
+  await alsAdmin(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(mietverhaeltnisPfad);
+  const liste = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
+  const datei = (name: string) => ({ name, mimeType: "text/plain", buffer: Buffer.from(`${name} ${lauf}`, "utf8") });
+  const lege = async (dateiname: string, datum: string, titel: string | null) => {
+    await liste.getByRole("button", { name: "Hochladen", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
+    await feld(dialog, "Datei").setInputFiles(datei(dateiname));
+    await feld(dialog, "Kategorie").selectOption("KORRESPONDENZ");
+    await feld(dialog, "Datum").fill(datum);
+    if (titel) await feld(dialog, "Titel").fill(titel);
+    else {
+      // Vorschlag aus Dateiname und Ort: erst nach dem Knopf steht er im Feld
+      await expect(dialog.getByTestId("titel-vorschlag")).toContainText(`Nebenkostenabrechnung 2021 – ${wohnungName}`);
+      await expect(feld(dialog, "Titel")).toHaveValue("");
+      await dialog.getByRole("button", { name: "Vorschlag übernehmen", exact: true }).click();
+      await expect(feld(dialog, "Titel")).toHaveValue(`Nebenkostenabrechnung 2021 – ${wohnungName}`);
+    }
+    await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  const technisch = `Nebenkostenabrechnung_2022_${lauf}`;
+  await lege(`a-${lauf}.txt`, "2023-10-26", technisch);
+  await lege(`b-${lauf}.txt`, "2023-10-28", technisch);
+  await lege("Nebenkostenabrechnung_2021.txt", "2022-11-02", null);
+  for (const n of [1, 2, 3, 4, 5]) await lege(`brief-${n}-${lauf}.txt`, `2023-0${n}-15`, `Brief ${n} ${lauf}`);
+
+  // Liste: Abschnitte, Suche (öffnet die Jahre), ältere Fassung eingeklappt und einzeln erreichbar
+  await expect(liste.getByRole("rowheader", { name: /^Verträge/ })).toBeVisible();
+  await expect(liste.getByRole("rowheader", { name: /^Schreiben/ })).toBeVisible();
+  const suche = liste.getByRole("searchbox", { name: "Dokumente durchsuchen" });
+  await suche.fill(technisch);
+  await expect(liste.getByRole("link", { name: technisch, exact: true })).toHaveCount(1);
+  await expect(liste.getByRole("rowheader", { name: /^Schreiben/ })).toHaveCount(0);
+  await liste.getByRole("button", { name: "1 ältere Fassung", exact: true }).click();
+  await expect(liste.getByRole("link", { name: technisch, exact: true })).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  // „Titel vorschlagen“ an der neuesten Fassung: einzeln, erst mit „Speichern“
+  await liste.getByRole("button", { name: "Titel vorschlagen", exact: true }).first().click();
+  const titel = page.getByRole("dialog", { name: "Titel vorschlagen" });
+  await expect(feld(titel, "Titel")).toHaveValue(`Nebenkostenabrechnung 2022 – ${wohnungName}`);
+  await titel.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await expect(titel).toBeHidden();
+
+  // Beleg einer Buchung über die Auswahl: Blatt von unten, suchen, wählen, speichern
+  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+  const buchung = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await buchung.getByRole("radio", { name: "Ausgabe" }).check();
+  await feld(buchung, "Kategorie").selectOption({ label: "Instandhaltung" });
+  await feld(buchung, "Betrag").fill("12");
+  await feld(buchung, "Datum").fill("2023-04-20");
+  await feld(buchung, "Beschreibung").fill(`Auswahl ${lauf}`);
+  const offen = await oeffneDokumentauswahl(feld(buchung, "Beleg"));
+  await expect(offen).toHaveAttribute("data-dokumentliste", "blatt");
+  await page.keyboard.press("Escape");
+  await expect(offen).toHaveCount(0);
+  await expect(buchung).toBeVisible();
+  await waehleDokument(feld(buchung, "Beleg"), `Brief 4 ${lauf}`);
+  await buchung.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(buchung).toBeHidden();
+  const wohnungId = wohnungPfad.split("/").pop()!;
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/finanzen?reiter=buchungen&ort=${encodeURIComponent(`wohnung:${wohnungId}`)}`);
+  await page.getByRole("row").filter({ hasText: `Auswahl ${lauf}` }).locator('a[href^="/dokumente/"]').first().click();
+  await expect(page.getByRole("heading", { level: 1, name: `Brief 4 ${lauf}` })).toBeVisible();
+});
+
+// Paket „nacharbeit7“: Erklärung, Zustand je Gerät, ein- und ausschalten mit nachgestelltem Abonnement (kein echter Push-Dienst);
+// Schalter der Verwaltung. Wer eine Mitteilung bekommt, prüfen die Dienst-Tests.
+test("Mieter schaltet Mitteilungen aufs Gerät ein und aus; die Verwaltung schaltet sie für alle ab", async ({ page, browser, baseURL }) => {
+  const ctx = await browser.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 390, height: 844 } });
+  const meldungen: string[] = [];
+  await beobachte(ctx, meldungen);
+  const mieter = await ctx.newPage();
+  await alsAdmin(page);
+  const schalte = async (an: boolean) => {
+    await page.goto("/einstellungen/erinnerungen");
+    await page.waitForLoadState("networkidle");
+    const karte = page.getByTestId("mieter-mitteilungen-schalter");
+    await expect(karte).toContainText("Zu Ihrer Schadensmeldung gibt es eine Neuigkeit.");
+    await expect(karte).toContainText("zwischen 21 und 7 Uhr");
+    const feldSchalter = karte.getByRole("checkbox", { name: /^Mieter per Push/ });
+    await feldSchalter.setChecked(an);
+    await karte.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(page.getByRole("status").getByText("Gespeichert")).toBeVisible();
+  };
+  try {
+    // Ein abgebrochener früherer Lauf könnte ihn ausgeschaltet hinterlassen haben
+    await schalte(true);
+    await nachgestelltesAbonnement(mieter);
+    await mieter.goto("/anmelden");
+    await feld(mieter, "E-Mail-Adresse").fill(mieterEmail);
+    await feld(mieter, "Passwort").fill(mieterPasswort);
+    await mieter.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect(mieter).toHaveURL(/\/mein\/[^/]+$/);
+    await mieter.goto("/mein/konto");
+    const karte = mieter.getByTestId("mieter-mitteilungen");
+    await expect(karte.locator("[data-geraete-zustand=aus]")).toBeVisible();
+    await expect(karte).toContainText("nicht auf dem Sperrbildschirm");
+    await expect(karte).toContainText("Zwischen 21 und 7 Uhr kommt nichts");
+    expect(await mieter.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await karte.getByRole("button", { name: "Auf diesem Gerät einschalten" }).click();
+    await expect(karte.locator("[data-geraete-zustand=an]")).toBeVisible();
+    await expect(karte.getByRole("button", { name: "Auf diesem Gerät ausschalten" })).toBeVisible();
+
+    // Verwaltung schaltet ab: Erklärung statt Knopf, das Gerät lässt sich weiter abmelden
+    await schalte(false);
+    await mieter.reload();
+    await expect(karte).toContainText("sind hier nicht eingeschaltet");
+    await expect(karte.getByRole("button", { name: "Auf diesem Gerät einschalten" })).toHaveCount(0);
+    await karte.getByRole("button", { name: /^Mitteilungen ausschalten:/ }).click();
+    await expect(karte.getByRole("listitem")).toHaveCount(0);
+    await schalte(true);
+    await mieter.reload();
+    await expect(karte.locator("[data-geraete-zustand=aus]")).toBeVisible();
+    await karte.getByRole("button", { name: "Auf diesem Gerät einschalten" }).click();
+    await karte.getByRole("button", { name: "Auf diesem Gerät ausschalten" }).click();
+    await expect(karte.locator("[data-geraete-zustand=aus]")).toBeVisible();
+    expect(meldungen, "CSP-Verstöße oder Konsolenfehler (Mieter)").toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});
+
+// Paket „nacharbeit7“: „für alle Objekte“ bleibt neben einer Zuordnung bestehen; ausschalten geht nur mit Zuordnung.
+test("Kontakt für alle Objekte und zusätzlich an einem Objekt: überall wählbar, am Objekt für Mieter sichtbar", async ({ page }) => {
+  const firma = `Rund ums Haus ${lauf}`;
+  await alsAdmin(page);
+  await page.goto("/kontakte");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Kontakt anlegen" }).click();
+  const neu = formular(page, "Kontakt anlegen");
+  await feld(neu, "Rolle").selectOption("HANDWERKER");
+  await feld(neu, "Firma").fill(firma);
+  await neu.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(neu).toBeHidden();
+  const suche = (ort: string) => page.goto(`/kontakte?ort=${ort}&suche=${encodeURIComponent(firma)}`);
+  await suche("allgemein");
+  const link = page.getByTestId("adressbuch").getByRole("link", { name: firma, exact: true });
+  const karte = (await link.getAttribute("href"))!;
+  await page.goto(karte);
+  await page.waitForLoadState("networkidle");
+  const objekte = page.getByTestId("kontakt-objekte");
+  // Ohne Zuordnung gibt es nichts auszuschalten
+  await expect(objekte.getByRole("button", { name: "Für alle Objekte ändern" })).toHaveCount(0);
+  await objekte.getByRole("button", { name: "Objekt zuordnen" }).click();
+  const zuordnen = page.getByRole("dialog", { name: "Objekt zuordnen" });
+  await expect(zuordnen).toContainText("bleibt für alle Objekte wählbar");
+  await feld(zuordnen, "Wohnobjekt").click();
+  await zuordnen.locator("[data-ortsliste]").getByRole("option", { name: objektName, exact: true }).first().click();
+  await zuordnen.getByRole("checkbox", { name: /^Für alle Mieter/ }).check();
+  await zuordnen.getByRole("button", { name: "Zuordnen", exact: true }).click();
+  await expect(zuordnen).toBeHidden();
+  await expect(objekte.getByRole("link", { name: objektName, exact: true })).toBeVisible();
+  await expect(objekte).toContainText("Für alle Objekte wählbar");
+  await suche("allgemein");
+  await expect(link).toBeVisible();
+  await expect(page.getByTestId("adressbuch").locator("tbody tr")).toContainText([/allgemein, dazu.*/]);
+
+  // An einem anderen Objekt steht er weiter zur Wahl
+  await page.goto("/schaeden");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Schaden erfassen" }).click();
+  const erfassen = formular(page, "Schaden erfassen");
+  await waehleOrt(erfassen, "Ort", { objekt: hausName });
+  await feld(erfassen, "Was ist beschädigt?").fill(`Zaun ${lauf}`);
+  await erfassen.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`Zaun ${lauf}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("schaden-vorgang").getByRole("button", { name: "Eintragen", exact: true }).click();
+  const vorgang = page.getByRole("dialog", { name: "Handwerker und Termin" });
+  await expect(feld(vorgang, "Handwerker").locator("option", { hasText: firma })).toHaveText(`${firma} (Handwerker · allgemein)`);
+  await vorgang.getByRole("button", { name: "Abbrechen" }).click();
+
+  // Kennzeichen aus: Er gilt nur noch für das zugeordnete Objekt
+  await page.goto(karte);
+  await page.waitForLoadState("networkidle");
+  await objekte.getByRole("button", { name: "Für alle Objekte ändern" }).click();
+  const alle = page.getByRole("dialog", { name: "Für alle Objekte wählbar" });
+  await alle.getByRole("checkbox", { name: /^Für alle Objekte wählbar/ }).uncheck();
+  await alle.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(alle).toBeHidden();
+  await expect(objekte).toContainText("Nur für die genannten Objekte wählbar");
+  await suche("allgemein");
+  await expect(link).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(karte);
+  await expect(objekte).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 // Paket „scan“. Das Testfoto ist gerechnet: ein A4-Blatt (700 × 990 Punkte), um 8° gedreht, auf dunklem Tisch.

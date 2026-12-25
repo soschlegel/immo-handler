@@ -38,6 +38,7 @@ import {
 } from "@/lib/finanzen";
 import { BelegFeld } from "./beleg-feld";
 import {
+  belegWahl,
   einzigesMietverhaeltnisAm,
   istWarmmiete,
   KATEGORIEN_MIT_MIETVERHAELTNIS,
@@ -87,7 +88,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
   const mvVorschlag = neu && KATEGORIEN_MIT_MIETVERHAELTNIS.includes(kategorie) ? einzigesMietverhaeltnisAm(mvs, datum) : null;
   const mvId = mvGewaehlt ?? (start.mietverhaeltnisId || mvVorschlag?.id || "");
   const warmmiete = art === "EINNAHME" && kategorie === "MIETE" && istWarmmiete(leseEuro(betrag), mvs.find((m) => m.id === mvId));
-  const belege = ort ? optionen.belege.filter((b) => b.orte.includes(ort)) : [];
+  const belege = ort ? belegWahl(optionen, ort) : null;
   // Am Buchungsdatum selbst genutzt: zunächst nicht für die Vermietung (lässt sich anhaken).
   const vorgabe = selbstGenutztAm(optionen.selbstnutzung?.[ort], datum) ? false : istBuchungsKategorie(kategorie) ? steuerrelevantVorgabe(kategorie) : true;
   const steuerrelevant = steuer ?? vorgabe;
@@ -191,7 +192,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
       <BelegFeld
         id={basis}
         belege={belege}
-        ortGewaehlt={!!ort}
+        jahr={/^\d{4}-/.test(datum) ? Number(datum.slice(0, 4)) : undefined}
         ortSchluessel={ort}
         startId={start.dokumentId}
         fehler={fehler}

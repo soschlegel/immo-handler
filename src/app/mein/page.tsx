@@ -6,6 +6,7 @@ import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
+import { neuesText } from "@/lib/schaeden/regeln";
 import { mieterFuerSeite } from "@/server/access/akteur";
 import { listeMeineMietverhaeltnisse } from "@/server/dienste/mieterportal";
 import { mietverhaeltnisseMitNeuem } from "@/server/dienste/mieterportal-schaeden";
@@ -36,7 +37,11 @@ export default async function MeinSeite() {
                     {mv.wohnung.wohnobjekt.strasse}, {mv.wohnung.wohnobjekt.plz} {mv.wohnung.wohnobjekt.ort}
                   </p>
                   <p className="mt-1 text-sm text-gedaempft">{zeitraumText(mv.beginn, mv.ende)}</p>
-                  {mitNeuem.has(mv.id) && <p className="mt-2 text-sm font-medium text-akzent">Neues zu Ihrer Schadensmeldung</p>}
+                  {mitNeuem.get(mv.id)?.map((m) => (
+                    <p key={m.id} className="mt-2 text-sm font-medium break-words text-akzent">
+                      {neuesText(m)}
+                    </p>
+                  ))}
                 </Karte>
               </Link>
             </li>

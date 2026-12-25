@@ -10,6 +10,8 @@ import { START } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
+import { Dokumentauswahl } from "@/components/ui/dokumentauswahl";
+import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
 import { UNTERLAGE_STATUS, UNTERLAGE_STATUS_TEXT, type UnterlageStatus } from "@/lib/sanierung/unterlagen";
 
 const TON = { OFFEN: "neutral", ANGEFORDERT: "warnung", LIEGT_VOR: "erfolg", NICHT_NOETIG: "akzent" } as const;
@@ -18,11 +20,14 @@ export function UnterlageZeile({
   wohnobjektId,
   punkt,
   dokumente,
+  mehr,
   schreiben,
 }: {
   wohnobjektId: string;
   punkt: { schluessel: string; bezeichnung: string; hinweis: string | null; status: UnterlageStatus; version: number; dokument: { id: string; titel: string } | null; geltend: boolean };
-  dokumente: { wert: string; text: string }[];
+  dokumente: DokumentEintrag[];
+  /** am Objekt liegen mehr Dokumente, als hier stehen */
+  mehr: boolean;
   schreiben: boolean;
 }) {
   const [zustand, ausloesen, laeuft] = useActionState(setzeUnterlageAktion, START);
@@ -48,7 +53,21 @@ export function UnterlageZeile({
           <input type="hidden" name="version" value={String(punkt.version)} />
           <Auswahl name="status" defaultValue={punkt.status} aria-label={`Status ${punkt.bezeichnung}`} optionen={UNTERLAGE_STATUS.map((s) => ({ wert: s, text: UNTERLAGE_STATUS_TEXT[s] }))} className="w-36" />
           {dokumente.length > 0 && (
-            <Auswahl name="dokumentId" defaultValue={punkt.dokument?.id ?? ""} aria-label={`Dokument ${punkt.bezeichnung}`} leer="ohne Dokument" optionen={dokumente} className="w-48" />
+            <div className="w-48 min-w-0">
+              <Dokumentauswahl
+                name="dokumentId"
+                defaultValue={punkt.dokument?.id ?? ""}
+                aria-label={`Dokument ${punkt.bezeichnung}`}
+                wertTitel={punkt.dokument?.titel}
+                titel={`Dokument: ${punkt.bezeichnung}`}
+                leer="ohne Dokument"
+                dokumente={dokumente}
+                quelle={`unterlage:${wohnobjektId}`}
+                mehr={mehr}
+                verwendung="unterlage"
+                kontext={{ stichwort: punkt.bezeichnung }}
+              />
+            </div>
           )}
           <Button type="submit" variante="sekundaer" groesse="klein" disabled={laeuft}>
             {laeuft ? "…" : "Speichern"}

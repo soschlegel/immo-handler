@@ -212,6 +212,8 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
     const f = b.fremd;
     const client = await verbinde(key);
     const { tools } = await client.listTools();
+    // Paket „nacharbeit7“: Geräte für Mitteilungen (Verwaltung und Mieter) gibt es nur in der Web-Sitzung
+    expect([...tools.map((t) => t.name), ...ARTEN.map((a) => a.name)].filter((x) => /push|geraet|mitteilung/i.test(x))).toEqual([]);
     // Paket „konto“: lese_kontoauszug_ein liest einen eigenen Auszug ein (Vermerk im AuditLog, keine Buchung)
     const ohneEinlesen = { where: { aktion: { not: "kontoauszug_einlesen" } } };
     const vorher = { audit: await db.auditLog.count(ohneEinlesen), stand: await fingerabdruck() };

@@ -174,7 +174,8 @@ export async function holeMeineAbrechnung(akteur: Akteur, mietverhaeltnisId: str
 
 /**
  * Kontakte am Wohnobjekt des eigenen Mietverhältnisses, die an GENAU DIESEM Objekt freigegeben sind (ohne Notiz, ohne ihre
- * anderen Objekte); nur solange es läuft. Allgemeine Kontakte haben keine Zuordnung und erscheinen nie.
+ * anderen Objekte); nur solange es läuft. Dass ein Kontakt für
+ * alle Objekte gilt, zählt hier nicht: Auch er erscheint nur über eine freigegebene Zuordnung.
  */
 export async function listeMeineKontakte(akteur: Akteur, mietverhaeltnisId: string) {
   const ids = await einMietverhaeltnis(akteur, mietverhaeltnisId);
