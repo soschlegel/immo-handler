@@ -4107,11 +4107,11 @@ test("Adressbuch: allgemeinen Handwerker anlegen, zwei Objekten zuordnen, filter
   await page.getByRole("button", { name: "Schaden erfassen" }).click();
   const erfassen = formular(page, "Schaden erfassen");
   await waehleOrt(erfassen, "Ort", { objekt: objektName });
-  await feld(erfassen, "Was ist beschädigt?").or(feld(erfassen, "Titel")).fill(`Licht im Flur ${lauf}`);
+  await feld(erfassen, "Was ist beschädigt?").fill(`Licht im Flur ${lauf}`);
   await feld(erfassen, "Kategorie").selectOption("ELEKTRO");
   await erfassen.getByRole("button", { name: "Anlegen", exact: true }).click();
   await expect(erfassen).toBeHidden();
-  await page.getByRole("link", { name: `Licht im Flur ${lauf}`, exact: true }).click();
+  await expect(page).toHaveURL(/\/schaeden\/[^/?]+/); // Anlegen führt zum Schaden
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`Licht im Flur ${lauf}`);
   await page.waitForLoadState("networkidle");
   await page.getByTestId("schaden-vorgang").getByRole("button", { name: "Eintragen", exact: true }).click();

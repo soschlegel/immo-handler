@@ -95,12 +95,12 @@ describe.skipIf(!hatTestDatenbank)("Paket kauf2 (Datenbank)", () => {
     expect(await fehlerVon(uebernimmExposeVorschlag(alsKey(editor), vorschlag.id, vorschlag.version, { felder, ...versionen }))).toBeInstanceOf(VerbotenFehler);
     const r = await uebernimmExposeVorschlag(editor, vorschlag.id, vorschlag.version, { felder, ...versionen });
     expect(r.felder).toEqual(felder);
-    const o = await db.wohnobjekt.findUniqueOrThrow({ where: { id: vorschlag.wohnobjektId }, include: { wohnungen: true, kontakte: true, energieausweis: true } });
+    const o = await db.wohnobjekt.findUniqueOrThrow({ where: { id: vorschlag.wohnobjektId }, include: { wohnungen: true, kontakte: { include: { kontakt: true } }, energieausweis: true } });
     expect(o).toMatchObject({ name: "3-Zimmer-Wohnung am Park", strasse: "–", plz: "04109", ort: "Leipzig", bundesland: "SN", angebotspreisCent: 24_900_000 });
     expect(o.wohnungen[0].wohnflaecheQm?.toString()).toBe("72.5");
     expect(o.energieausweis).toMatchObject({ art: "VERBRAUCH", liegtVor: true });
     expect(o.kontakte).toHaveLength(1);
-    expect(o.kontakte[0]).toMatchObject({ name: "Maria Makler", email: "maria@example.com", rolle: "SONSTIGE" });
+    expect(o.kontakte[0]!.kontakt).toMatchObject({ name: "Maria Makler", email: "maria@example.com", rolle: "SONSTIGE" });
     const sz = await db.szenario.findFirstOrThrow({ where: { wohnobjektId: o.id, hauptszenario: true } });
     const e = leseEingaben(sz.eingaben);
     expect(e.kauf).toMatchObject({ kaufpreisCent: 24_900_000, maklerBp: 357 });
