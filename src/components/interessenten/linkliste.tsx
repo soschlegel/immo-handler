@@ -33,7 +33,7 @@ function eingang(l: LinkZeile): string {
   const n = l.speicherungen;
   if (!l.interessentId) return n === 0 ? "noch keine Anfrage" : `${n} ${n === 1 ? "Anfrage" : "Anfragen"}`;
   const nachweise = l.nachweise > 0 ? ", Nachweise vorhanden" : "";
-  return l.angabenAm ? `${zeit(l.angabenAm)} (${n}-mal)${nachweise}` : `noch nichts${nachweise}`;
+  return l.angabenAm ? `${zeit(l.angabenAm)} (${n}×)${nachweise}` : `noch nichts${nachweise}`;
 }
 
 /** Einladungslinks als Tabelle bzw. Karten; ohne `mitOrt` an der Einheit selbst. */
@@ -79,19 +79,19 @@ export function LinkListe({ links, jetzt, mitOrt = false, leerText }: { links: L
                 <span className={cn(stattSpalte("einladungslinks", "erzeugt"), klein)}>Erzeugt: {erzeugt}</span>
               </Zelle>
               {mitOrt && <Zelle className={cn(spalte("einladungslinks", "ort"), "min-w-40 align-top text-gedaempft")}>{ort}</Zelle>}
-              <Zelle className={cn(spalte("einladungslinks", "ablauf"), "align-top")}>
+              <Zelle className={cn(spalte("einladungslinks", "ablauf"), "align-top whitespace-nowrap")}>
                 {ablauf(l, jetzt)}
                 {l.status === "gueltig" && <span className="block text-xs text-gedaempft">{zeit(l.laeuftAbAm)}</span>}
               </Zelle>
               <Zelle className={cn(spalte("einladungslinks", "geoeffnet"), "align-top text-gedaempft")}>{geoeffnet}</Zelle>
               <Zelle className={cn(spalte("einladungslinks", "gespeichert"), "align-top text-gedaempft")}>{eingang(l)}</Zelle>
               <Zelle className={cn(spalte("einladungslinks", "erzeugt"), "align-top text-gedaempft")}>{erzeugt}</Zelle>
-              <Zelle className={cn(KARTE_UNTEN, "align-top")}>
+              <Zelle className={cn(KARTE_UNTEN, "align-top @3xl:min-w-80")}>
                 {l.darfAendern && (
                   <span className="flex flex-wrap items-center gap-1.5 @lg:justify-end">
                     {l.status === "gueltig" && <LinkAktionen l={l} offen={!l.interessentId} />}
                     {l.status !== "beendet" && (
-                      <Link href={neuErzeugen(l)} className={buttonKlassen("geist")}>
+                      <Link href={neuErzeugen(l)} className={buttonKlassen("geist", "klein")}>
                         Neuen Link erzeugen
                       </Link>
                     )}

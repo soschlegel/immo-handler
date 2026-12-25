@@ -26,6 +26,7 @@ import type { Locator, Page } from "@playwright/test";
 import sharp from "sharp";
 import { KM_SATZ_BIS_JAHR } from "../src/lib/fahrten/kilometersatz";
 import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
+import { testPdf } from "../src/server/dienste/test-pdf";
 import { erzeugeFoto } from "../src/lib/scan/test-hilfe";
 import { beobachte, expect, oeffneDokumentauswahl, test, verlasseRuhig, waehleDokument } from "./fixtures";
 
@@ -4637,20 +4638,79 @@ test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge überne
   const widerrufen = await gast.locator("main").innerText();
   await gast.goto(`/angaben/${"x".repeat(43)}`);
   expect(await gast.locator("main").innerText()).toBe(widerrufen);
+
+  // Nachweise und Vertragsdaten über einen Link mit PIN: ohne PIN nichts, falsche PIN, richtige PIN, Formular
+  await setzeStand("AUSGEWAEHLT", "ausgewählt");
+  const phaseC = page.locator('[data-phase="ENTSCHEIDUNG"]');
+  await phaseC.getByRole("button", { name: "Link erzeugen", exact: true }).click();
+  const dialogC = page.getByRole("dialog", { name: /^Link erzeugen/ });
+  await expect(dialogC).toContainText("Empfohlen: Hier werden Nachweise und Bankdaten eingegeben.");
+  await dialogC.getByLabel(/Mit PIN schützen/).check();
+  await dialogC.getByRole("button", { name: "Link erzeugen", exact: true }).click();
+  const weitergeben = page.getByRole("dialog", { name: "Link zum Weitergeben" });
+  const linkC = new URL(await weitergeben.getByLabel("Einladungslink", { exact: true }).inputValue()).pathname;
+  const pin = await weitergeben.getByLabel("PIN", { exact: true }).inputValue();
+  expect(pin).toMatch(/^\d{6}$/);
+  await weitergeben.getByRole("button", { name: "Schließen" }).click();
+  await expect(phaseC.getByText("mit PIN")).toBeVisible();
+  await gast.goto(linkC);
+  await expect(gast.getByRole("heading", { level: 1, name: "Bitte PIN eingeben" })).toBeVisible();
+  await expect(gast).toHaveTitle("Angaben zur Mietanfrage");
+  expect(await gast.content()).not.toMatch(new RegExp(`Durchlaufweg|${nachname}|${einheit}|10115`));
+  await gast.getByLabel(/^PIN/).fill(pin === "000000" ? "111111" : "000000");
+  await gast.getByRole("button", { name: "Weiter" }).click();
+  await expect(gast.getByText("Diese PIN stimmt nicht.")).toBeVisible();
+  await gast.getByLabel(/^PIN/).fill(pin);
+  await gast.getByRole("button", { name: "Weiter" }).click();
+  await expect(gast.getByRole("heading", { level: 1, name: "Nachweise und Vertragsdaten" })).toBeVisible();
+  expect(await ctx.cookies(new URL(linkC, gast.url()).href)).toMatchObject([{ name: "angaben-freigabe", httpOnly: true, sameSite: "Strict", path: linkC }]);
+  // Was schon eingetippt ist, bleibt beim Verlängern der Freigabe stehen
+  await feld(gast, "Vorname").fill("Nele");
+  await feld(gast, "Name").first().fill(nachname);
+  await feld(gast, "Geburtsdatum").fill("1990-05-06");
+  await feld(gast, "Bisherige Anschrift").fill(`Altweg ${lauf}`);
+  await gast.getByRole("button", { name: "Angaben speichern" }).click();
+  await expect(gast.getByText(/Zuletzt gespeichert am/)).toBeVisible();
+  await expect(feld(gast, "Bisherige Anschrift")).toHaveValue(`Altweg ${lauf}`);
+  const nachweis = gast.locator("form").filter({ has: gast.getByRole("button", { name: "Einkommensnachweis hochladen" }) });
+  await nachweis.locator('input[type="file"]').setInputFiles({ name: "lohn.pdf", mimeType: "application/pdf", buffer: testPdf(`Lohn ${lauf}`) });
+  await nachweis.getByRole("button", { name: "Einkommensnachweis hochladen" }).click();
+  await expect(gast.getByRole("list", { name: "Hochgeladene Nachweise" })).toContainText("Einkommensnachweis");
+
+  // Übersicht „Offene Links“: Stand, dort widerrufen
+  await page.goto("/interessenten/links");
+  const zeileC = page.getByRole("row").filter({ hasText: nachname });
+  await expect(zeileC).toContainText("mit PIN");
+  await expect(zeileC).toContainText("Nachweise vorhanden");
+  await expect(zeileC).toContainText("läuft in 14 Tagen ab");
+  await zeileC.getByRole("button", { name: "Widerrufen", exact: true }).click();
+  await page.getByRole("dialog", { name: "Link widerrufen?" }).getByRole("button", { name: "Widerrufen", exact: true }).click();
+  await expect(zeileC).toHaveCount(0);
+  await gast.reload();
+  await expect(gast.getByText(/Dieser Link ist nicht mehr gültig/)).toBeVisible();
   await ctx.close();
   expect(meldungen, "CSP-Verstöße oder Konsolenfehler").toEqual([]);
 
   // Als Mieter übernehmen (Prüfmaske), dann die Wohnungsgeberbestätigung
-  await setzeStand("AUSGEWAEHLT", "ausgewählt");
+  await page.goto(interessent);
+  await page.getByRole("button", { name: "Alle übernehmen" }).click();
+  await expect(page.getByTestId("vorschlaege")).toHaveCount(0);
   await page.getByRole("link", { name: "Als Mieter übernehmen" }).click();
   const maske = formular(page, "Als Mieter übernehmen");
   const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
   await feld(maske, "Beginn").fill(heute);
   await feld(maske, "Kaltmiete (€ im Monat)").fill("700");
   await expect(maske.getByLabel(/Wohnungsgeberbestätigung ausstellen/)).toBeChecked();
+  await expect(maske.getByTestId("nachweise-uebernehmen")).toContainText(`löschen ab ${heute.slice(8)}.${heute.slice(5, 7)}.${Number(heute.slice(0, 4)) + 1}`);
   await maske.getByRole("button", { name: "Mietverhältnis anlegen", exact: true }).click();
-  await expect(page).toHaveURL(/\/mietverhaeltnisse\/[^/?]+$/);
+  await expect(page).toHaveURL(/\/mietverhaeltnisse\/[^/?]+\?uebernommen=1$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`Nele ${nachname}`);
+  const geschuetzt = page.getByRole("row").filter({ hasText: "geschützt" });
+  await expect(geschuetzt).toHaveCount(2);
+  await expect(geschuetzt.filter({ hasText: "Einkommensnachweis" })).toContainText("zu löschen ab");
+  const auskunft = await geschuetzt.locator('a[href^="/dokumente/"]').filter({ hasText: "Selbstauskunft vom" }).getAttribute("href");
+  const niederschrift = await lesePdf(await (await page.request.get(`/api${auskunft}/datei`)).body());
+  for (const t of [`Beruf ${lauf}`, `Altweg ${lauf}`, "06.05.1990", "Vorgelegte Nachweise"]) expect(niederschrift.text).toContain(t);
   const karte = page.getByTestId("wohnungsgeber-karte");
   await expect(karte).toContainText("offen, Frist");
   await karte.getByRole("button", { name: "PDF erzeugen" }).click();
@@ -4661,4 +4721,10 @@ test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge überne
   const dokument = await page.locator('a[href^="/dokumente/"]').filter({ hasText: "Wohnungsgeberbestätigung" }).first().getAttribute("href");
   const pdf = await lesePdf(await (await page.request.get(`/api${dokument}/datei`)).body());
   for (const t of [`Nele ${nachname}`, `Kind ${lauf}`, "Durchlaufweg 7", "10115 Berlin"]) expect(pdf.text).toContain(t);
+
+  // Angebot im selben Schritt: Entwurf des Mietvertrags mit den Vertragsdaten
+  await page.getByRole("button", { name: "Mietvertrag als Entwurf anlegen" }).click();
+  await expect(page).toHaveURL(/\/mietvertraege\/[^/?]+/);
+  await expect(page.getByLabel("Geburtsdatum").first()).toHaveValue("1990-05-06");
+  await expect(page.getByLabel("Bisherige Anschrift").first()).toHaveValue(`Altweg ${lauf}`);
 });

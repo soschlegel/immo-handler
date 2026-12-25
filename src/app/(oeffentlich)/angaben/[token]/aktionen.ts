@@ -24,7 +24,7 @@ async function fuehreOeffentlichAus(token: string, arbeit: (von: string, freigab
     const von = await absender();
     const freigabe = await leseFreigabe();
     await arbeit(von, freigabe);
-    if (freigabe) await verlaengere(token, von, freigabe);
+    if (freigabe) await verlaengere(token, null, freigabe);
     revalidatePath(SEITE, "page");
     return { status: "ok", zeitpunkt: Date.now() };
   } catch (fehler) {
@@ -39,7 +39,7 @@ function alsFehler(fehler: unknown): AktionsErgebnis {
   return { status: "fehler", meldung: "Das hat nicht geklappt. Bitte erneut versuchen." };
 }
 
-async function verlaengere(token: string, von: string, freigabe: string): Promise<void> {
+async function verlaengere(token: string, von: string | null, freigabe: string): Promise<void> {
   try {
     const neu = await verlaengereFreigabe(token, von, freigabe);
     if (neu) await setzeFreigabe(token, neu);

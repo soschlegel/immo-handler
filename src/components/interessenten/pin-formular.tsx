@@ -15,7 +15,7 @@ export function PinFormular({ aktion }: { aktion: Aktion }) {
   return (
     <form
       noValidate
-      aria-label="PIN eingeben"
+      aria-label="Zugang zum Formular"
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();

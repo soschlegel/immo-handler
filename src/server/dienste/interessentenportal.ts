@@ -221,9 +221,11 @@ export async function pruefeLinkPin(token: unknown, absender: string, eingabe: u
   return erstelleFreigabe(vorher.id, versuch.fassung);
 }
 
-/** Verlängert eine noch gültige Freigabe (gleitend, solange jemand das Formular ausfüllt); null bei Links ohne PIN. */
-export async function verlaengereFreigabe(token: unknown, absender: string, freigabe: unknown): Promise<Freigabe | null> {
-  begrenzeAbsender(absender);
+/**
+ * Verlängert eine noch gültige Freigabe (gleitend, solange jemand das Formular ausfüllt); null bei Links ohne PIN. `absender` null: Der
+ * Aufruf ist schon gezählt (direkt nach einer erfolgreichen Speicherung). */
+export async function verlaengereFreigabe(token: unknown, absender: string | null, freigabe: unknown): Promise<Freigabe | null> {
+  if (absender !== null) begrenzeAbsender(absender);
   const l = await ladeGueltigen(db, token);
   if (!l) throw new LinkUngueltigFehler();
   if (l.pinHash === null) return null;

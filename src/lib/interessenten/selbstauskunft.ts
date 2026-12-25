@@ -44,7 +44,7 @@ export interface Niederschrift {
 const text = (w: string | null) => w ?? KEINE_ANGABE;
 const jaNein = (w: boolean | null) => (w === null ? KEINE_ANGABE : w ? "ja" : "nein");
 const zahl = (w: number | null) => (w === null ? KEINE_ANGABE : String(w));
-const stand = (e: Eingabe<unknown>) => `Link vom ${formatiereZeitpunkt(e.linkVom)} Uhr, ${e.fassungen}-mal gespeichert, zuletzt am ${formatiereZeitpunkt(e.gespeichertAm)} Uhr.`;
+const stand = (e: Eingabe<unknown>) => `Link vom ${formatiereZeitpunkt(e.linkVom)} Uhr, ${e.fassungen}× gespeichert, zuletzt am ${formatiereZeitpunkt(e.gespeichertAm)} Uhr.`;
 /** Überschrift je Person nur, wenn es mehrere gibt. */
 const vor = (i: number, n: number) => (n > 1 ? `${i + 1}. Person: ` : "");
 
@@ -66,8 +66,8 @@ function anmietung(e: Eingabe<AngabenAnmietung>): Niederschrift["abschnitte"] {
           ...(betrag ? [[`${vor(i, a.personen.length)}${FRAGE.einkommenBetrag}`, a.oeffentlicheStelle ? entfallen : p.einkommenCent === null ? KEINE_ANGABE : euroText(p.einkommenCent)] as [string, string]] : []),
         ]),
         ...(!betrag && schwelle !== null ? [[frageSchwelle(schwelle), a.oeffentlicheStelle ? entfallen : jaNein(a.schwelleErreicht)] as [string, string]] : []),
-        ["Zahl der einziehenden Erwachsenen", zahl(a.erwachsene)],
-        ["Zahl der einziehenden Kinder", zahl(a.kinder)],
+        ["Wer zieht ein? Zahl der Erwachsenen", zahl(a.erwachsene)],
+        ["Wer zieht ein? Zahl der Kinder", zahl(a.kinder)],
         ...(s.haustiereFragen ? ([[FRAGE.haustiere, jaNein(a.haustiere)], ...(a.haustiere ? [["Welche Tiere?", text(a.haustiereWelche)]] : [])] as [string, string][]) : []),
         [FRAGE.insolvenz, jaNein(a.insolvenz)],
         [FRAGE.raeumungstitel, jaNein(a.raeumungstitel)],
