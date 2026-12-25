@@ -131,7 +131,7 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
   const frueher = vermieterEndeGilt(k, mv.ende, k.andere);
   const { quelle, notiz, ...fest } = werteAus(k);
   // Die Aufgaben gehören zum Mietende; bei zwei Kündigungen stehen sie nur einmal da.
-  const offen = p.auszug?.schritte.some((s) => !s.vorhanden) ?? false;
+  const offen = p.auszug?.schritte.some((s) => !s.vorhanden && !FREIWILLIG.includes(s.schritt)) ?? false;
   // Der Hinweis drängt nur, bis die ersten Aufgaben angelegt sind; danach bleibt der Knopf für den Rest.
   const nochKeine = p.auszug?.schritte.every((s) => !s.vorhanden) ?? false;
   return (

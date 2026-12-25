@@ -13,6 +13,7 @@ import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-d
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
+import { FREIWILLIG } from "@/lib/kuendigung/aufgaben";
 import { andereSeite, VON_GENITIV } from "@/lib/kuendigung/regeln";
 import { kuendigungFelder, REGELN_FELDER } from "./felder";
 import { KuendigungDialog, type FristDaten } from "./kuendigung-dialog";
@@ -37,7 +38,7 @@ export function KuendigungBereich(p: KuendigungProps) {
     mv.kuendigungsausschlussBis ? `Kündigung ausgeschlossen bis ${formatiereDatum(mv.kuendigungsausschlussBis)}` : null,
   ].filter(Boolean);
   // Stammt das Mietende aus einem Aufhebungsvertrag, stehen die Vorschläge darunter.
-  const aufgabenOhneKuendigung = schreiben && !aufgabenBei && p.auszug?.schritte.some((s) => !s.vorhanden);
+  const aufgabenOhneKuendigung = schreiben && !aufgabenBei && p.auszug?.schritte.some((s) => !s.vorhanden && !FREIWILLIG.includes(s.schritt));
   return (
     <Karte id="kuendigung">
       <KarteKopf
