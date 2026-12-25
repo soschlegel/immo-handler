@@ -36,7 +36,7 @@ export default async function InteressentenSeite({ searchParams }: PageProps<"/i
   };
   return (
     <>
-      <Seitenkopf titel="Interessenten" beschreibung="Anfragen zu Ihren Einheiten, von der Besichtigung bis zum Vertrag. Neue legen Sie an der Einheit unter „Mietverhältnisse“ an." />
+      <Seitenkopf titel="Interessenten" beschreibung="Anfragen zu Ihren Einheiten, von der Besichtigung bis zum Vertrag. Neue legen Sie an der Einheit unter „Vermietung“ an." />
       <div>
         <InteressentenFilterFormular werte={werte} orte={ortsOptionen(auswahl, { objektWert: (id) => `wohnobjekt:${id}`, zusatz: "mit allen Einheiten" })} />
         {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}

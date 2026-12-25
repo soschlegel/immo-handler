@@ -3,7 +3,7 @@
 //
 // - `loescheInteressent`: alles – Personen, Links mit Eingaben, Verlauf, Nachweise samt Dateien und die Aufgaben zum Termin. Im AuditLog
 //   steht nur, DASS gelöscht wurde. Ein daraus entstandenes Mietverhältnis bleibt.
-// - `loeschePruefdaten`: Antworten der Links nach der Anfrage und alle Nachweise; Stammdaten, Stand und Verlauf bleiben.
+// - `loeschePruefdaten`: alle Links mit ihren Eingaben und alle Nachweise; Stammdaten, Stand und Verlauf bleiben.
 
 import { heute } from "@/lib/datum";
 import { spaetestensLoeschen } from "@/lib/interessenten/regeln";

@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 ### Neu
 
-- **Interessenten:** An jeder Einheit (Reiter „Mietverhältnisse“) und unter Mieter › Interessenten stehen Anfragen mit Stand, Besichtigungstermin (als Aufgabe), interner Notiz und Verlauf; mehrere künftige Vertragspartner gehören zu einem Eintrag. Offene Interessenten erscheinen auch im Adressbuch.
+- **Interessenten:** An jeder Einheit (Reiter „Vermietung“) und unter Mieter › Interessenten stehen Anfragen mit Stand, Besichtigungstermin (als Aufgabe), interner Notiz und Verlauf; mehrere künftige Vertragspartner gehören zu einem Eintrag. Offene Interessenten erscheinen auch im Adressbuch.
 - **Links ohne Konto** für die Selbstauskunft, getrennt nach drei Zeitpunkten (vor der Besichtigung, bei Anmietungsinteresse, nach der Entscheidung) nach der Orientierungshilfe der Datenschutzkonferenz; dazu ein offener Link für Aushang oder Anzeige. 14 Tage gültig (höchstens 30), bis dahin änderbar, jederzeit widerrufbar. Die App verschickt nichts.
 - **Eingaben sind Vorschläge:** Bisheriger und neuer Wert nebeneinander, je Feld oder gesammelt zu übernehmen. **„Als Mieter übernehmen“** legt nach einer Prüfmaske Mietverhältnis, Mieter, Bankverbindung, Notfallkontakt und die Aufgabe zur Wohnungsgeberbestätigung an.
 - **Nachweise** (PDF oder Foto) nur nach der Entscheidung, geprüft und von den Dokumenten getrennt: keine Texterkennung, keine KI, keine Suche, nicht über REST oder MCP; jeder Abruf steht im Protokoll.

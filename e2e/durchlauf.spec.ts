@@ -15,6 +15,7 @@
 // Paket „nacharbeit5“: Kündigungen beider Seiten, das frühere Ende gilt.
 // Paket „dokumente2“: Dokumentauswahl am Handy, Dokumentenliste mit Abschnitten, Fassungen und Titelvorschlag.
 // Paket „kontakte“: Adressbuch, allgemeiner Handwerker, Zuordnung zu zwei Objekten, Angebot im Schaden.
+// Paket „interessenten“: Link ohne Konto ausfüllen, Vorschläge übernehmen, widerrufen, als Mieter übernehmen, Wohnungsgeberbestätigung.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -4321,4 +4322,105 @@ test("Dokumentauswahl am Handy: suchen, wählen, speichern; Dokumentenliste mit 
   await page.goto(`/finanzen?reiter=buchungen&ort=${encodeURIComponent(`wohnung:${wohnungId}`)}`);
   await page.getByRole("row").filter({ hasText: `Auswahl ${lauf}` }).locator('a[href^="/dokumente/"]').first().click();
   await expect(page.getByRole("heading", { level: 1, name: `Brief 4 ${lauf}` })).toBeVisible();
+});
+
+test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge übernehmen, widerrufen; als Mieter übernehmen; Wohnungsgeberbestätigung", async ({ page, browser, baseURL }) => {
+  await alsAdmin(page);
+  const einheit = `Freie ${lauf}`;
+  const nachname = `Neumieter${lauf}`;
+  const objektId = await page.goto(wohnungPfad).then(() => page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().getAttribute("href"));
+  await page.goto(objektId!);
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit }, "Anlegen")).toBeHidden();
+  await page.getByRole("link", { name: einheit, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await page.getByRole("link", { name: "Interessent anlegen" }).click();
+  await dialogAbschicken(page, "Interessent anlegen", { Vorname: "Nele", Name: nachname, Telefon: "030 111" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`Nele ${nachname}`);
+  await expect(page).toHaveURL(/\/interessenten\/[^/?]+$/);
+  const interessent = page.url();
+
+  const setzeStand = async (stand: string, text: string) => {
+    await page.getByRole("button", { name: "Stand und Notiz" }).click();
+    const dialog = page.getByRole("dialog", { name: "Stand und Notiz" });
+    await feld(dialog, "Stand").selectOption(stand);
+    await dialog.getByRole("button", { name: "Eintragen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(text);
+  };
+  // Selbstauskunft erst ab „will anmieten“
+  const phase = page.locator('[data-phase="ANMIETUNG"]');
+  await expect(phase.getByRole("button")).toHaveCount(0);
+  await setzeStand("WILL_ANMIETEN", "will anmieten");
+  await phase.getByRole("button", { name: "Link erzeugen", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: /^Link erzeugen/ });
+  await feld(dialog, "Betrag im Monat (netto)").fill("2500");
+  await dialog.getByRole("button", { name: "Link erzeugen", exact: true }).click();
+  const link = await page.getByRole("dialog", { name: "Link zum Weitergeben" }).getByLabel("Einladungslink", { exact: true }).inputValue();
+  expect(new URL(link).pathname).toMatch(/^\/angaben\/[A-Za-z0-9_-]{43}$/);
+
+  // Ohne Sitzung am Handy ausfüllen
+  const ctx = await browser.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 390, height: 844 } });
+  const meldungen: string[] = [];
+  await beobachte(ctx, meldungen);
+  const gast = await ctx.newPage();
+  const antwort = await gast.goto(new URL(link).pathname);
+  expect(antwort!.headers()).toMatchObject({ "referrer-policy": "no-referrer", "x-robots-tag": expect.stringContaining("noindex") });
+  await feld(gast, "Vorname").fill("Nele");
+  await feld(gast, "Name").fill(nachname);
+  await feld(gast, "Derzeit ausgeübter Beruf").fill(`Beruf ${lauf}`);
+  await feld(gast, "Zahl der Erwachsenen").fill("2");
+  await gast.getByRole("group", { name: /mindestens 2\.500,00/ }).getByText("Ja", { exact: true }).click();
+  await gast.getByRole("group", { name: /öffentliche Stelle/ }).getByText("Ja", { exact: true }).click();
+  await expect(gast.getByRole("group", { name: /mindestens 2\.500,00/ })).toHaveCount(0);
+  await gast.getByRole("group", { name: /öffentliche Stelle/ }).getByText("Nein", { exact: true }).click();
+  await gast.getByRole("button", { name: "Angaben speichern" }).click();
+  await expect(gast.getByText(/Zuletzt gespeichert am/)).toBeVisible();
+  expect(await gast.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await gast.reload();
+  await expect(feld(gast, "Derzeit ausgeübter Beruf")).toHaveValue(`Beruf ${lauf}`);
+  expect(await ctx.cookies()).toEqual([]);
+
+  // Verwaltung: Vorschlag neben dem bisherigen Wert, übernehmen
+  await page.goto(interessent);
+  await expect(page.getByTestId("eingaben-karte")).toContainText(`Beruf ${lauf}`);
+  await expect(page.getByTestId("vorschlaege")).toContainText("Einziehende Erwachsene");
+  await page.getByRole("button", { name: "Alle übernehmen" }).click();
+  await expect(page.getByTestId("interessent-angaben")).toContainText("2 Erwachsene");
+  await expect(page.getByTestId("vorschlaege")).toHaveCount(0);
+
+  // Widerrufen → neutrale Seite, auch für unbekannte Links dieselbe
+  await phase.getByRole("button", { name: "Widerrufen", exact: true }).click();
+  await page.getByRole("dialog", { name: "Link widerrufen?" }).getByRole("button", { name: "Widerrufen", exact: true }).click();
+  await expect(phase.getByText("Link gültig")).toHaveCount(0);
+  await gast.reload();
+  await expect(gast.getByText(/Dieser Link ist nicht mehr gültig/)).toBeVisible();
+  const widerrufen = await gast.locator("main").innerText();
+  await gast.goto(`/angaben/${"x".repeat(43)}`);
+  expect(await gast.locator("main").innerText()).toBe(widerrufen);
+  await ctx.close();
+  expect(meldungen, "CSP-Verstöße oder Konsolenfehler").toEqual([]);
+
+  // Als Mieter übernehmen (Prüfmaske), dann die Wohnungsgeberbestätigung
+  await setzeStand("AUSGEWAEHLT", "ausgewählt");
+  await page.getByRole("link", { name: "Als Mieter übernehmen" }).click();
+  const maske = formular(page, "Als Mieter übernehmen");
+  const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  await feld(maske, "Beginn").fill(heute);
+  await feld(maske, "Kaltmiete (€ im Monat)").fill("700");
+  await expect(maske.getByLabel(/Wohnungsgeberbestätigung ausstellen/)).toBeChecked();
+  await maske.getByRole("button", { name: "Mietverhältnis anlegen", exact: true }).click();
+  await expect(page).toHaveURL(/\/mietverhaeltnisse\/[^/?]+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`Nele ${nachname}`);
+  const karte = page.getByTestId("wohnungsgeber-karte");
+  await expect(karte).toContainText("offen, Frist");
+  await karte.getByRole("button", { name: "PDF erzeugen" }).click();
+  const erzeugen = page.getByRole("dialog", { name: "Wohnungsgeberbestätigung erzeugen" });
+  await feld(erzeugen, "Weitere einziehende Personen").fill(`Kind ${lauf}`);
+  await erzeugen.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(karte).toContainText("ausgestellt am");
+  const dokument = await page.locator('a[href^="/dokumente/"]').filter({ hasText: "Wohnungsgeberbestätigung" }).first().getAttribute("href");
+  const pdf = await lesePdf(await (await page.request.get(`/api${dokument}/datei`)).body());
+  for (const t of [`Nele ${nachname}`, `Kind ${lauf}`, "Durchlaufweg 7", "10115 Berlin"]) expect(pdf.text).toContain(t);
 });

@@ -6,7 +6,7 @@ import { wgbFelder, wgbOrtDatum, WGB_SATZ, WGB_TITEL, WGB_VORLAGE, type WgbDaten
 import { PdfSatz } from "./satz";
 
 export async function wohnungsgeberbestaetigungPdf(d: WgbDaten): Promise<Buffer> {
-  const satz = new PdfSatz({ titel: WGB_TITEL, kopfzeile: "", seiteOben: true, nummeriert: false, thema: WGB_TITEL, stichwoerter: `${WGB_TITEL}, Vorlage ${WGB_VORLAGE.version}, Stand ${WGB_VORLAGE.stand}` });
+  const satz = new PdfSatz({ titel: WGB_TITEL, kopfzeile: WGB_TITEL, seiteOben: true, thema: WGB_TITEL, stichwoerter: `${WGB_TITEL}, Vorlage ${WGB_VORLAGE.version}, Stand ${WGB_VORLAGE.stand}` });
   satz.titel(WGB_TITEL, "nach § 19 des Bundesmeldegesetzes – Einzug");
   satz.abstand(10);
   satz.tabelle({

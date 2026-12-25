@@ -379,7 +379,7 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/aufhebungsvertraege/[id]` | Paket „kuendigung“: Aufhebungsvertrag (ab EDITOR): Formular mit Vorschau daneben, erzeugen, unterschriebenes Exemplar, Mietende übernehmen |
 | `/schaeden` | Paket „schaeden“: Reiter neben Aufgaben und Verträgen (kein eigener Menüpunkt); Filter Status, Dringlichkeit, Ort |
 | `/schaeden/[id]` | Schaden: Angaben mit Fotos, Verlauf, Handwerker und Termin, Kosten, Dokumente, Aufgaben, Kostenträger, Versicherung |
-| `/interessenten` | Paket „interessenten“: Reiter neben „Mieter“; Filter Stand und Ort. An der Einheit stehen die offenen im Reiter „Mietverhältnisse“, dort auch der offene Link |
+| `/interessenten` | Paket „interessenten“: Reiter neben „Mieter“; Filter Stand und Ort. An der Einheit stehen die offenen im Reiter „Vermietung“, dort auch der offene Link |
 | `/interessenten/[id]` | Interessent: Angaben, Vormerkung zum Löschen, Eingaben mit Vorschlägen (bisher/neu), Links je Zeitpunkt, Nachweise, Verlauf; `…/bearbeiten`, `…/uebernehmen` (Prüfmaske „Als Mieter übernehmen“) und `/interessenten/neu?wohnung=` als Formularseiten |
 | `/angaben/[token]` (öffentlich) | Formular je Zeitpunkt, zuerst fürs Handy; breit mit der Information nach Art. 13 DSGVO daneben |
 | `/abrechnungen/[id]/nebenkosten` | Paket „nebenkosten“: geführter Weg in fünf Reitern (`?schritt=zeitraum|kosten|verteilung|vorauszahlungen|ergebnis`), Hinweise oben (Frist, fehlende Angaben, Ersatz-Aufteilung) |

@@ -105,7 +105,7 @@ export default async function AngabenSeite({ params }: PageProps<"/angaben/[toke
               />
             </Karte>
           )}
-          <Karte className="p-4 sm:p-6">
+          <Karte className="@container p-4 sm:p-6">
             <Formular l={l} token={token} />
           </Karte>
         </div>

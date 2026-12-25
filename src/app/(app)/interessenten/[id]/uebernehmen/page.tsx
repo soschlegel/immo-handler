@@ -12,6 +12,7 @@ import { nachnameAus } from "@/lib/schreiben/anrede";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { VerbotenFehler } from "@/server/access/fehler";
 import { oder404 } from "@/server/aktion";
+import { holeInteressent } from "@/server/dienste/interessenten";
 import { uebernahmeVorgaben } from "@/server/dienste/interessenten-uebernahme";
 import { uebernimmAlsMieterAktion } from "../../aktionen";
 
@@ -39,10 +40,11 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
   if (!v) notFound();
   if (v.stand !== "AUSGEWAEHLT") redirect(`/interessenten/${id}`);
   const e = v.wohnung.expose;
+  const offen = (await holeInteressent(akteur, id)).pruefung?.vorschlaege.length ?? 0;
   return (
     <MietverhaeltnisFormular
       titel="Als Mieter übernehmen"
-      beschreibung={`für ${einheitText(v.wohnung.art)} ${v.wohnung.bezeichnung}. Bitte alles prüfen: Mit dem Absenden entsteht das Mietverhältnis.`}
+      beschreibung={`für ${einheitText(v.wohnung.art)} ${v.wohnung.bezeichnung}. Bitte alles prüfen: Mit dem Absenden entsteht das Mietverhältnis.${offen ? ` Achtung: ${offen === 1 ? "Eine Angabe" : `${offen} Angaben`} aus den Links ${offen === 1 ? "ist" : "sind"} noch nicht übernommen und ${offen === 1 ? "fehlt" : "fehlen"} hier.` : ""}`}
       pfad={[
         { text: "Interessenten", href: "/interessenten" },
         { text: v.mieter.map((m) => m.name).join(", "), href: `/interessenten/${id}` },

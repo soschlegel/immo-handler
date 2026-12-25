@@ -201,15 +201,15 @@ export async function setzeInteressentStand(akteur: Akteur, id: string, baseVers
   if (!d.stand && !d.verlaufNotiz && interneNotiz === undefined) throw new EingabeFehler({ verlaufNotiz: "Bitte einen neuen Stand wählen oder etwas eintragen." });
   if (d.stand === "VERTRAG" && akteur.art !== "sitzung") throw new VerbotenFehler(MELDUNG_VERTRAG_WEB);
   await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${id} FOR UPDATE`;
     const x = await verlangeInteressent(tx, akteur, id);
-    // Sperrt die Zeile und prüft die Version, bevor etwas anderes entsteht.
-    const { count } = await tx.interessent.updateMany({ where: { id, version }, data: { version: { increment: 1 }, ...(interneNotiz !== undefined ? { notiz: interneNotiz } : {}) } });
-    if (count === 0) throw new KonfliktFehler();
+    if (x.version !== version) throw new KonfliktFehler();
     const neu = d.stand ?? x.stand;
     const termin = neu === "BESICHTIGUNG_GEPLANT" && d.stand ? { besichtigungAm: d.besichtigungAm, besichtigungUm: d.besichtigungUm } : {};
-    if (neu !== x.stand) await wechsleStandInTx(tx, akteur, x, neu, { notiz: d.verlaufNotiz, daten: termin });
+    const daten = { ...termin, ...(interneNotiz !== undefined ? { notiz: interneNotiz } : {}) };
+    if (neu !== x.stand) await wechsleStandInTx(tx, akteur, x, neu, { notiz: d.verlaufNotiz, daten });
     else {
-      if (Object.keys(termin).length) await tx.interessent.update({ where: { id }, data: termin });
+      await tx.interessent.update({ where: { id }, data: { ...daten, version: { increment: 1 } } });
       if (d.verlaufNotiz) await tx.interessentVerlauf.create({ data: { interessentId: id, notiz: d.verlaufNotiz, nutzerId: akteur.nutzer.id, ueberKey: akteur.art === "key" } });
       await auditEintrag(tx, akteur, "aendern", "Interessent", id, { felder: [...(d.verlaufNotiz ? ["verlauf"] : []), ...(interneNotiz !== undefined ? ["notiz"] : []), ...Object.keys(termin)] });
     }

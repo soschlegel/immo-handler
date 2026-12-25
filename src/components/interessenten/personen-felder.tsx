@@ -35,7 +35,7 @@ export function PersonenFelder({ felder, start, fehler, max, ueberschrift = "Per
         </p>
       )}
       {zeilen.map(({ schluessel, werte }, i) => (
-        <fieldset key={schluessel} className="relative min-w-0 rounded-lg border border-rand bg-flaeche-2/40 p-3.5">
+        <fieldset key={schluessel} className="@container relative min-w-0 rounded-lg border border-rand bg-flaeche-2/40 p-3.5">
           <legend className={cn("px-1 text-xs font-medium text-gedaempft", zeilen.length === 1 && "sr-only")}>
             {ueberschrift} {i + 1}
           </legend>

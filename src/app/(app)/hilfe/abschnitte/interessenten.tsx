@@ -16,7 +16,7 @@ export const Interessenten: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Interessenten legen Sie an der Einheit im Reiter <strong>Mietverhältnisse</strong> an; alle offenen stehen unter{" "}
+        Interessenten legen Sie an der Einheit im Reiter <strong>Vermietung</strong> an; alle offenen stehen unter{" "}
         <strong>Mieter › Interessenten</strong> und im Adressbuch. Wer gemeinsam mieten will, gehört zu einem Eintrag. Unter{" "}
         <strong>Stand und Notiz</strong> halten Sie fest, wie weit Sie sind; zu „Besichtigung geplant“ entsteht eine Aufgabe mit dem Termin.
       </p>
