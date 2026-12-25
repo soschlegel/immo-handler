@@ -207,6 +207,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Ruhezeit nur über den Anlass durchbrechen:** Ausnahmen von der Ruhezeit stehen in `DURCHBRICHT_RUHEZEIT` (`src/lib/erinnerungen/anlaesse.ts`), nie als Sonderfall im Fachdienst; sofortige Läufe über `planeSofortlauf`.
 - **Mietersicht setzt „Neues“:** Jedes Feld, das der Mieter an seiner Meldung sieht, gehört in die Prüfung, die `neuesFuerMieterAm` setzt (`aendereSchaden`); der Lesestand entsteht erst über eine Aktion nach dem Öffnen im Browser, nicht beim Rendern.
 - **Schreiben halten genannte Werte fest:** Was ein erzeugtes Schreiben nennt und sich später ändern kann (z. B. das Mietende), steht als Feld am Vorgang, damit die App „überholt“ erkennt; nie aus dem PDF lesen.
+- **Kontakt-Orte nur über `KontaktObjekt`:** Anlegen mit `neueZuordnungen`, Auswahl am Vorgang mit `waehlbarAmObjekt`; die abgelösten Spalten (`altWohnobjektId`, `altFuerMieter`) nie lesen. Abgelöste Spalten werden in Prisma umbenannt (`@map`), damit die Typprüfung jede alte Verwendung findet.
+- **Listen über mehrere Quellen:** Jede Quelle mit ihren eigenen Sichtbausteinen laden und erst danach suchen, zählen und blättern (Vorbild `src/server/dienste/adressbuch.ts`); keine zweite Fassung der Rechte in SQL.
+- **Bisherige Auswahl bleibt wählbar:** Fällt ein gespeicherter Verweis aus der Auswahlliste (z. B. ein Handwerker, der vom Objekt gelöst wurde), darf Speichern ihn nicht still löschen.
+- **Höchstens zwei volle Prüfläufe gleichzeitig:** Scheitert ein Lauf mit „too many clients“ oder stürzt der Entwicklungsserver ab, zählt er nicht und wird wiederholt, wenn es ruhig ist; am Code wird deswegen nichts geändert.
 
 ## Sparsam mit Kontext arbeiten
 
