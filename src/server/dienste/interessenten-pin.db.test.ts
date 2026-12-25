@@ -76,8 +76,8 @@ describe.skipIf(!hatTestDatenbank)("PIN und Übersicht der Einladungslinks (Date
     const u = await db.interessentUnterlage.findFirstOrThrow();
     for (const freigabe of [undefined, null, "", pin, "x", `${Date.now() + 60_000}.${"A".repeat(43)}`, 5, { a: 1 }]) {
       const datei = pdf();
-      for (const p of [oeffneLink(token, IP, freigabe), speichereAngaben(token, IP, { personen: [{ vorname: "X", name: "Y" }] }, freigabe), ladeNachweisHoch(token, IP, "BONITAET", [datei], freigabe), entferneNachweis(token, IP, u.id, freigabe), verlaengereFreigabe(token, IP, freigabe)]) {
-        const f = (await fehlerVon(p)) as Error;
+      for (const p of [() => oeffneLink(token, IP, freigabe), () => speichereAngaben(token, IP, { personen: [{ vorname: "X", name: "Y" }] }, freigabe), () => ladeNachweisHoch(token, IP, "BONITAET", [datei], freigabe), () => entferneNachweis(token, IP, u.id, freigabe), () => verlaengereFreigabe(token, IP, freigabe)]) {
+        const f = (await fehlerVon(p())) as Error;
         expect(f).toBeInstanceOf(PinNoetigFehler);
         expect(JSON.stringify([f.message, { ...f }])).not.toMatch(/Vera|Seeweg|Berlin|Mara|Haus am See/);
       }
@@ -101,7 +101,7 @@ describe.skipIf(!hatTestDatenbank)("PIN und Übersicht der Einladungslinks (Date
     for (let i = 1; i < MAX_PIN_VERSUCHE; i++) await fehlerVon(pruefeLinkPin(token, IP, falsch(pin)));
     expect(await fehlerVon(pruefeLinkPin(token, IP, falsch(pin)))).toBeInstanceOf(LinkGesperrtFehler);
     expect(await zeile()).toMatchObject({ pinFehlversuche: 5, pinGesperrtAm: expect.any(Date) });
-    for (const p of [pruefeLinkPin(token, IP, pin), oeffneLink(token, IP), oeffneLink(token, IP, gut), speichereAngaben(token, IP, C, gut), verlaengereFreigabe(token, IP, gut)]) expect(await fehlerVon(p)).toBeInstanceOf(LinkGesperrtFehler);
+    for (const p of [() => pruefeLinkPin(token, IP, pin), () => oeffneLink(token, IP), () => oeffneLink(token, IP, gut), () => speichereAngaben(token, IP, C, gut), () => verlaengereFreigabe(token, IP, gut)]) expect(await fehlerVon(p())).toBeInstanceOf(LinkGesperrtFehler);
     expect(await db.auditLog.findMany({ where: { aktion: "link-gesperrt" } })).toMatchObject([{ objektId: id, kanal: "SYSTEM", nutzerId: null }]);
     // Ein unbekanntes Token sieht davon nichts
     expect(await oeffneLink("x".repeat(43), IP)).toBeNull();

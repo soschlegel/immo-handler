@@ -190,8 +190,8 @@ export function schreibeInhalt(s, { version, stand }) {
       "Anfragen zu einer freien Einheit vom ersten Kontakt bis zum Vertrag: Stand, Besichtigungstermin, Notizen und Verlauf an einer Stelle. Die Selbstauskunft füllt der Interessent selbst aus – über einen Link, ohne Konto, am Handy.",
     );
     s.punkte([
-      "Drei Links für drei Zeitpunkte: vor der Besichtigung nur Name und Kontakt, bei Anmietungsinteresse Beruf, Einkommen und Haushalt, nach der Entscheidung Nachweise und Vertragsdaten. Grundlage ist die Orientierungshilfe der Datenschutzkonferenz; unzulässige Fragen stellt die App nicht.",
-      "Eingaben sind Vorschläge. Der Vermieter übernimmt je Feld, und aus dem ausgewählten Interessenten entsteht nach einer Prüfung das Mietverhältnis.",
+      "Drei Links für drei Zeitpunkte: vor der Besichtigung nur Name und Kontakt, bei Anmietungsinteresse Beruf, Einkommen und Haushalt, nach der Entscheidung Nachweise und Vertragsdaten. Grundlage ist die Orientierungshilfe der Datenschutzkonferenz; unzulässige Fragen stellt die App nicht. Auf Wunsch schützt eine PIN den Link; eine Übersicht zeigt alle offenen Links.",
+      "Eingaben sind Vorschläge. Der Vermieter übernimmt je Feld, und aus dem ausgewählten Interessenten entsteht nach einer Prüfung das Mietverhältnis, mit Selbstauskunft und Nachweisen als geschützten Dokumenten und einem vorbelegten Entwurf des Mietvertrags.",
       "Nach einer Absage und nach dem Vertragsschluss erinnert die App daran, nicht mehr nötige Daten zu löschen.",
       "Zum Einzug entsteht die Wohnungsgeberbestätigung als PDF; für den Onlinedienst der Meldebehörde stehen die Angaben zum Kopieren bereit.",
     ]);
