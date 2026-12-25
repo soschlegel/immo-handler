@@ -212,6 +212,9 @@ describe.skipIf(!hatTestDatenbank)("Schäden (Datenbank)", () => {
     const { akteur: anna } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const { id } = await meldeSchaden(anna, b.mvA.id, { titel: "FREITEXT", beschreibung: "FREITEXT", dringlichkeit: "NOTFALL" });
     await db.schaden.update({ where: { id: b.x.id }, data: { bewegtAm: plusTage(new Date(), -15) } });
+    // Kaufkandidat mit offenem Notfall: nie ein Hinweis
+    const kandidat = await db.wohnobjekt.create({ data: { name: "Kandidat", strasse: "Weg 1", plz: "12345", ort: "Berlin", status: "ZU_PRUEFEN" } });
+    await schaeden.legeSchadenAn(b.ed, { titel: "Kandidat", wohnobjektId: kandidat.id, dringlichkeit: "NOTFALL" });
     const stand = async () => {
       await fuehreErinnerungslaufAus({ nurNutzerId: n.editor.id });
       return (await listeMeineErinnerungen(b.ed)).map((h) => [h.anlass, h.titel, h.ziel]).filter(([a]) => a.startsWith("schaden")).sort();

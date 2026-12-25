@@ -205,7 +205,7 @@ describe.skipIf(!hatTestDatenbank)("Schäden im Mieterbereich (Datenbank)", () =
     const handwerker = await legeKontaktAn(ed, { rolle: "HANDWERKER", firma: "GEHEIM Sanitär", telefon: "GEHEIM 0123", wohnobjektId: b.objekt.id });
     let x = await aendereSchaden(ed, id, 1, { verlauf: { status: "IN_PRUEFUNG", notiz: "GEHEIM intern", mitteilung: "Wir sehen uns das an." } });
     x = await aendereSchaden(ed, id, x.version, { verlauf: { notiz: "GEHEIM nur Notiz" } });
-    x = await aendereSchaden(ed, id, x.version, {
+    await aendereSchaden(ed, id, x.version, {
       vorgang: { kontaktId: handwerker.id, terminAm: "2030-01-10", kostenschaetzung: "4711" },
       kostentraeger: { kostentraeger: "MIETER", kostentraegerNotiz: "GEHEIM", forderung: "4712", forderungNotiz: "GEHEIM" },
       versicherung: { versicherungStatus: "GEMELDET", versicherungName: "GEHEIM Versicherung", schadennummer: "GEHEIM-1" },
@@ -241,6 +241,9 @@ describe.skipIf(!hatTestDatenbank)("Schäden im Mieterbereich (Datenbank)", () =
     expect({ ...nachher, bewegtAm: 0, geaendertAm: 0 }).toEqual({ ...vorher, bewegtAm: 0, geaendertAm: 0 });
     expect((await portal.holeMeinenSchaden(b.anna, b.mvA.id, id)).verlauf.at(-1)).toMatchObject({ ergaenzung: "Jetzt läuft es stärker.", fotos: 1, nachStatus: null });
     expect(await fehlerVon(portal.ergaenzeSchaden(b.anna, b.mvA.id, id, { text: " " }))).toBeInstanceOf(EingabeFehler);
+    // Datei-Feld ohne Auswahl (leere Datei „blob“ aus der Server Action): Text allein genügt; eine leere Datei mit Namen fällt auf
+    await portal.ergaenzeSchaden(b.anna, b.mvA.id, id, { text: "Nur Text" }, [quelle(new Uint8Array(), "blob")]);
+    expect(await fehlerVon(portal.ergaenzeSchaden(b.anna, b.mvA.id, id, { text: "x" }, [quelle(new Uint8Array(), "leer.jpg")]))).toMatchObject({ feldFehler: { fotos: expect.any(String) } });
     await aendereSchaden(n.editor.sitzung, id, vorher.version, { verlauf: { status: "ERLEDIGT" } });
     expect(await fehlerVon(portal.ergaenzeSchaden(b.anna, b.mvA.id, id, { text: "x" }))).toMatchObject({ message: portal.MELDUNG_ABGESCHLOSSEN });
     expect(await fehlerVon(portal.ergaenzeSchaden(b.anna, b.mvA.id, id, { text: "x" }))).toBeInstanceOf(RegelFehler);

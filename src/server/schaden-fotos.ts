@@ -28,9 +28,12 @@ export interface FertigesFoto {
   hash: string;
 }
 
+/** Ein Datei-Feld ohne Auswahl schickt eine leere Datei ohne Namen; über Server Actions kommt sie als „blob“ an. */
+const ohneAuswahl = (q: DateiQuelle) => q.groesse === 0 && ["", "blob", "undefined"].includes(q.name);
+
 /** Leere Einträge eines Datei-Felds entfallen; Zahl und Größe werden vor dem Lesen geprüft. */
 export function pruefeFotoAuswahl(quellen: readonly DateiQuelle[], hoechstens: number): DateiQuelle[] {
-  const echte = quellen.filter((q) => q.name || q.groesse > 0);
+  const echte = quellen.filter((q) => !ohneAuswahl(q));
   const fehler = (meldung: string) => new EingabeFehler({ [FOTO_FELD]: meldung });
   if (echte.length > hoechstens) throw fehler(`Höchstens ${hoechstens} Fotos auf einmal.`);
   if (echte.some((q) => q.groesse > MAX_GROESSE)) throw fehler("Ein Foto ist größer als 25 MB.");
