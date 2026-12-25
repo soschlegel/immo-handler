@@ -4,8 +4,8 @@
 // Papierprotokoll, das ein Assistent über MCP eingetragen hat). Gespeichert wird erst beim Abschließen.
 
 import { useId } from "react";
-import { FELD_KLASSEN } from "@/components/ui/felder";
-import { cn } from "@/lib/cn";
+import { Dokumentauswahl } from "@/components/ui/dokumentauswahl";
+import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
 import { GROSS, GrosseEingabe, GrosserText, GrossesFeld } from "./aufnahme-teile";
 
 export interface PapierWerte {
@@ -40,11 +40,13 @@ export function PapierAngaben({
   werte,
   setWerte,
   dokumente,
+  mietverhaeltnisId,
   feldFehler,
 }: {
   werte: PapierWerte;
   setWerte: (w: PapierWerte) => void;
-  dokumente: { id: string; titel: string }[];
+  dokumente: DokumentEintrag[];
+  mietverhaeltnisId: string;
   feldFehler: Record<string, string>;
 }) {
   const id = useId();
@@ -67,19 +69,17 @@ export function PapierAngaben({
         hinweis={dokumente.length === 0 ? "Am Mietverhältnis gibt es noch kein Dokument. Den Scan dort hochladen, dann erscheint er hier." : "Dokument am Mietverhältnis"}
         fehler={feldFehler.dokumentId}
       >
-        <select
+        <Dokumentauswahl
           id={`${id}-dokument`}
-          className={cn(FELD_KLASSEN, GROSS)}
+          className={GROSS}
+          dokumente={dokumente}
+          quelle={`protokoll:${mietverhaeltnisId}`}
+          verwendung="papierprotokoll"
+          titel="Scan des Papierprotokolls wählen"
+          leer="kein Dokument"
           value={werte.dokumentId}
-          onChange={(e) => setWerte({ ...werte, dokumentId: e.target.value })}
-        >
-          <option value="">– kein Dokument –</option>
-          {dokumente.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.titel}
-            </option>
-          ))}
-        </select>
+          onWahl={(dokumentId) => setWerte({ ...werte, dokumentId })}
+        />
       </GrossesFeld>
     </div>
   );

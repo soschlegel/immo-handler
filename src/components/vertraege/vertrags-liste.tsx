@@ -71,7 +71,7 @@ export function VertragsListe({
   leerText = "Keine Verträge.",
 }: {
   vertraege: VertragZeile[];
-  optionen: Pick<BuchungsOptionen, "orte" | "belege"> | null;
+  optionen: Pick<BuchungsOptionen, "orte" | "belege" | "weitereBelege"> | null;
   schreiben: boolean;
   loeschen: boolean;
   mitOrt?: boolean;

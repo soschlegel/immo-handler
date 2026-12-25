@@ -54,6 +54,7 @@ import * as steuerberater from "./steuerberater";
 import * as ruecklagenplan from "./ruecklagenplan";
 import * as ohneAbschreibung from "./ohne-abschreibung";
 import * as dokumente from "./dokumente";
+import * as dokumentAuswahl from "./dokument-auswahl";
 import * as dokumentVerweise from "./dokument-verweise";
 import * as dokumentVorschau from "./dokument-vorschau";
 import * as eigentum from "./eigentum";
@@ -521,6 +522,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["loescheVertrag", (a) => vertraege.loescheVertrag(a, ve.id)],
       ["grundsteuerVorschlag", (a) => abrechnungGrundsteuer.grundsteuerVorschlag(a, nk.id)],
       ["uebernimmGrundsteuer", (a) => abrechnungGrundsteuer.uebernimmGrundsteuer(a, nk.id, 1)],
+      // Paket „dokumente2“
+      ["ladeAuswahlDokumente (eigenes)", (a) => dokumentAuswahl.ladeAuswahlDokumente(a, `vertrag:${b.mvA.id}`)],
+      ["sucheAuswahlDokumente (Belege)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, "beleg:", { suche: "x" })],
+      ["fassungenFuer", (a) => dokumente.fassungenFuer(a, [])],
       ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, { ort: eigene })],
       ["suche", (a) => suche.suche(a, { q: "Erika" })],
       ["suche (Ort eigenes Mietverhältnis)", (a) => suche.suche(a, { q: "Erika", ort: { art: "mietverhaeltnis", id: b.mvA.id } })],

@@ -124,10 +124,10 @@ describe.skipIf(!hatTestDatenbank)("Eingang (Datenbank)", () => {
     expect(audit.details).toMatchObject({ dokumentId: dok.id, ort: `abrechnung:${b.abrechnung.id}` });
     expect(await db.auditLog.count({ where: { aktion: "anlegen", objektArt: "Dokument", objektId: dok.id } })).toBe(1);
 
-    // Ohne Titel: Dateiname ohne Endung; Ort Wohnobjekt.
+    // Ohne Titel: Vorschlag aus lesbarem Dateinamen und Ort; Ort Wohnobjekt.
     const [id2] = (await legeInEingangAb(n.editor.sitzung, [text])).angelegt;
     const dok2 = await ordneEingangZu(n.editor.sitzung, id2, { ort: `wohnobjekt:${b.objekt.id}`, kategorie: "SONSTIGES" });
-    expect(dok2).toMatchObject({ titel: "notiz", wohnobjektId: b.objekt.id });
+    expect(dok2).toMatchObject({ titel: `notiz – ${b.objekt.name}`, wohnobjektId: b.objekt.id });
   });
 
   it("Zuordnen mit manipuliertem Ort, Rolle am falschen Ort oder ohne Ort: nichts passiert, Eintrag bleibt", async () => {

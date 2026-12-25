@@ -49,7 +49,7 @@ export default async function UnterlagenSeite({ params }: PageProps<"/wohnobjekt
     listeSzenarien(akteur, { wohnobjektId: id }),
     kiAnzeige(),
   ]);
-  const optionen = alle.eintraege.filter((d) => d.kategorie !== "FOTO").map((d) => ({ wert: d.id, text: d.titel }));
+  const optionen = alle.eintraege.filter((d) => d.kategorie !== "FOTO").map((d) => d.eintrag);
   const wegDoks = alle.eintraege.filter((d) => (WEG_KATEGORIEN as readonly string[]).includes(d.kategorie));
   const faehigkeit = endpunktFaehigkeit(ki.wirksam);
   const gesperrt = (d: (typeof wegDoks)[number]) => {
@@ -75,13 +75,13 @@ export default async function UnterlagenSeite({ params }: PageProps<"/wohnobjekt
         <Karte className="self-start">
           <KarteKopf
             titel={`Unterlagenliste · ${f.erledigt} von ${f.gesamt} erledigt`}
-            aktionen={rechte.schreiben && <UploadDialog aktion={legeDokumentAnAktion} felder={[{ name: "titel", beschriftung: "Titel (optional)", breit: true }]} ort={`wohnobjekt:${id}`} kategorie="SONSTIGES" knopf="Dokument hochladen" titel="Unterlage hochladen" />}
+            aktionen={rechte.schreiben && <UploadDialog aktion={legeDokumentAnAktion} felder={[{ name: "titel", beschriftung: "Titel (optional)", breit: true, titelVorschlag: { ort: { art: "wohnobjekt", name: objekt.name }, kategorie: "SONSTIGES" } }]} ort={`wohnobjekt:${id}`} kategorie="SONSTIGES" knopf="Dokument hochladen" titel="Unterlage hochladen" />}
           />
           <KarteInhalt>
             <p className="mb-2 text-xs text-gedaempft">{liste.wohnobjekt.weg ? "Eigentumswohnung (mit WEG)" : "Haus (ohne WEG)"}{liste.vermietet ? ", vermietet" : ""} – die Liste richtet sich danach.</p>
             <ul className="flex flex-col divide-y divide-rand">
               {liste.punkte.map((p) => (
-                <UnterlageZeile key={`${p.schluessel}-${p.version}`} wohnobjektId={id} punkt={p} dokumente={optionen} schreiben={rechte.schreiben} />
+                <UnterlageZeile key={`${p.schluessel}-${p.version}`} wohnobjektId={id} punkt={p} dokumente={optionen} mehr={alle.gesamt > alle.eintraege.length} schreiben={rechte.schreiben} />
               ))}
             </ul>
           </KarteInhalt>

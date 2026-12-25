@@ -1,3 +1,5 @@
+import type { DokumentauswahlProps } from "@/components/ui/dokumentauswahl";
+import type { TitelOrt } from "@/lib/dokumente/titel";
 import type { OrtsOption } from "@/lib/orts-optionen";
 
 /** Ergebnis einer Server Action für ein Formular. */
@@ -20,7 +22,7 @@ export const START: AktionsErgebnis = { status: "start" };
 export interface FeldDefinition {
   name: string;
   beschriftung: string;
-  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "ort" | "passwort" | "schalter" | "datei" | "mehrfach";
+  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "ort" | "dokument" | "passwort" | "schalter" | "datei" | "mehrfach";
   /** Paket „kaution“: erlaubte Dateitypen bei `typ: "datei"` (z. B. „image/jpeg,image/png,image/webp“). */
   accept?: string;
   /** Paket „fotos“: bei `typ: "datei"` eine Datei oder mehrere Fotos, die zu einem PDF werden (`DateiOderFotos`). */
@@ -36,6 +38,16 @@ export interface FeldDefinition {
    * bei `typ: "ort"` mit Gruppen (`ortsOptionen`), angezeigt über `Ortsauswahl` (Paket „optik“)
    */
   optionen?: OrtsOption[];
+  /**
+   * Paket „dokumente2“, bei `typ: "dokument"`: Einträge und Verwendung der `Dokumentauswahl`. `neu`: Der Dialog kann hochladen –
+   * „Neu hochladen oder fotografieren“ stellt das Feld `feld` auf `wert` (z. B. „quelle“ auf „datei“).
+   */
+  auswahl?: Pick<DokumentauswahlProps, "dokumente" | "verwendung" | "kontext" | "quelle" | "mehr" | "wertTitel"> & { neu?: { feld: string; wert: string } };
+  /**
+   * Paket „dokumente2“, am Titel eines neuen Dokuments: unter dem Feld steht ein lesbarer Vorschlag mit Knopf. Der Ort steht
+   * fest (`ort`) oder kommt aus dem Feld „ort“ des Formulars (`orte` je Wert).
+   */
+  titelVorschlag?: { ort?: TitelOrt | null; orte?: Record<string, TitelOrt>; kategorie?: string; dateiname?: string };
   /** bei `typ: "ort"`: Überschrift des Blatts am Handy (Vorgabe „Ort wählen“) */
   auswahlTitel?: string;
   /** Eintrag ohne Wert am Anfang einer Auswahl; bei `typ: "ort"` nur, wenn „nichts“ gültig ist (sonst `platzhalter`). */

@@ -111,7 +111,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „vertrag“: unterschriebene Exempla
     const anEinheit = await legeDokumentAn(b.ed, { titel: "An der Einheit", kategorie: "SONSTIGES", wohnungId: b.wohnungA.id }, datei("einheit"));
     const fremd = await legeDokumentAn(b.ed, { titel: "Fremd", kategorie: "MIETVERTRAG", mietverhaeltnisId: b.mvB.id }, datei("fremd"));
     const waehlbar = (await waehlbareVertragsdokumente(b.ed, b.mvA.id)).map((d) => d.id);
-    expect(waehlbar[0]).toBe(scan.id); // Mietvertrag zuerst
+    expect(waehlbar).toContain(scan.id); // Reihenfolge und „Passend“: src/lib/dokumente/passend.test.ts
     expect(waehlbar).toContain(anEinheit.id);
     expect(waehlbar).not.toContain(b.pdf.id);
     expect(waehlbar).not.toContain(fremd.id);

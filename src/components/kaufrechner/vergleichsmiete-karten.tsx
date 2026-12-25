@@ -12,13 +12,14 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { BEGRUENDUNG_TEXT, BEGRUENDUNGEN, type Begruendung } from "@/lib/mieterhoehung/arten";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
+import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
 import { centZuEingabe, formatiereEuro } from "@/lib/geld";
 import { EINORDNUNG_TEXT, spanneAus, type Spanne } from "@/lib/mietrecht/vergleichsmiete";
 
 const qm = (cent: number) => `${formatiereEuro(cent)}/m²`;
 export const spanneText = (s: Spanne | null) => (s ? `${qm(s.vonCent)} – ${qm(s.bisCent)}${s.mittelCent !== null ? ` (Mittel ${qm(s.mittelCent)})` : ""}` : null);
 
-function felder(dokumente: { id: string; titel: string }[], mitSchaltern: boolean): FeldDefinition[] {
+function felder(dokumente: DokumentEintrag[], mitSchaltern: boolean): FeldDefinition[] {
   return [
     { name: "vergleichsmieteVon", beschriftung: "Vergleichsmiete von (je m²)", typ: "euro", platzhalter: "8,00" },
     { name: "vergleichsmieteBis", beschriftung: "bis (je m²)", typ: "euro", platzhalter: "11,00", hinweis: "einzelner Wert: von = bis" },
@@ -28,7 +29,7 @@ function felder(dokumente: { id: string; titel: string }[], mitSchaltern: boolea
     // Paket „mieterhoehung“
     { name: "vergleichsmieteBegruendung", beschriftung: "Art der Begründung", typ: "auswahl", leer: "nicht angegeben", optionen: BEGRUENDUNGEN.map((b) => ({ wert: b, text: BEGRUENDUNG_TEXT[b] })), breit: true, hinweis: "Womit eine Mieterhöhung begründet wird (§ 558a Abs. 2 BGB)." },
     ...(dokumente.length
-      ? [{ name: "vergleichsmieteDokumentId", beschriftung: "Mietspiegel (Dokument)", typ: "auswahl" as const, leer: "keins", optionen: dokumente.map((d) => ({ wert: d.id, text: d.titel })), breit: true }]
+      ? [{ name: "vergleichsmieteDokumentId", beschriftung: "Mietspiegel (Dokument)", typ: "dokument" as const, leer: "keins", auswahlTitel: "Mietspiegel wählen", auswahl: { dokumente, verwendung: "mietspiegel" as const }, breit: true }]
       : []),
     ...(mitSchaltern
       ? [
@@ -72,7 +73,7 @@ export function VergleichsmieteObjektKarte({
   offeneVorschlaege,
 }: {
   objekt: VergleichsmieteWerte & { id: string; version: number; mietpreisbremse: boolean; kappungsgrenze15: boolean; kappungsgrenzeQuelle: string | null; kappungsgrenzeBis: Date | null };
-  mietspiegel: { id: string; titel: string }[];
+  mietspiegel: DokumentEintrag[];
   schreiben: boolean;
   offeneVorschlaege: number;
 }) {
@@ -161,7 +162,7 @@ export interface MieteImVergleich {
 }
 
 /** An der Einheit im Bestand: aktuelle Kaltmiete je m² gegenüber der Spanne. */
-export function MieteImVergleichKarte({ m, schreiben, mietspiegel }: { m: MieteImVergleich; schreiben: boolean; mietspiegel: { id: string; titel: string }[] }) {
+export function MieteImVergleichKarte({ m, schreiben, mietspiegel }: { m: MieteImVergleich; schreiben: boolean; mietspiegel: DokumentEintrag[] }) {
   const eigenWerte = {
     vergleichsmieteVonCent: m.eigene?.vonCent ?? null,
     vergleichsmieteBisCent: m.eigene?.bisCent ?? null,

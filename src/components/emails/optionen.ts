@@ -3,6 +3,8 @@
 import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
+import { datumZuEingabe } from "@/lib/datum";
+import type { TitelOrt } from "@/lib/dokumente/titel";
 import { ortsOptionen, unterUeberschrift, type OrtsOption } from "@/lib/orts-optionen";
 
 export interface OrtListen {
@@ -22,6 +24,16 @@ export function ortOptionen(o: OrtListen, mitAbrechnungen = true): OrtsOption[] 
       (mitAbrechnungen ? (o.abrechnungen ?? []) : []).map((x) => ({ wert: `abrechnung:${x.id}`, text: `${abrechnungTitel(x)} – ${x.wohnung.bezeichnung}` })),
     ),
   ];
+}
+
+/** Ort je Wert der Ortsauswahl für den Titelvorschlag (Paket „dokumente2“). */
+export function titelOrte(o: OrtListen): Record<string, TitelOrt> {
+  return Object.fromEntries([
+    ...o.objekte.map((x) => [`wohnobjekt:${x.id}`, { art: "wohnobjekt", name: x.name }] as const),
+    ...o.wohnungen.map((x) => [`wohnung:${x.id}`, { art: "wohnung", name: x.bezeichnung }] as const),
+    ...o.mvs.map((x) => [`mietverhaeltnis:${x.id}`, { art: "mietverhaeltnis", name: x.wohnung.bezeichnung, mietbeginn: datumZuEingabe(x.beginn) }] as const),
+    ...(o.abrechnungen ?? []).map((x) => [`abrechnung:${x.id}`, { art: "abrechnung", name: x.wohnung.bezeichnung, abrechnung: { art: x.art, jahr: x.jahr } }] as const),
+  ]);
 }
 
 export function zielOptionen(o: OrtListen, hausverwaltungen: { id: string; name: string }[]): OrtsOption[] {

@@ -27,7 +27,8 @@ import { db, type Tx } from "@/server/db";
 import { exposeAlsPdf } from "@/server/expose/pdf";
 import { bildTypAmInhalt } from "@/server/bildmasse";
 import { pruefeFotoMasse } from "@/server/foto-masse";
-import { legeDateiAb, sha256 } from "@/server/speicher";
+import { titelAusDateiname } from "@/lib/dokumente/titel";
+import { bereinigeDateiname, legeDateiAb, sha256 } from "@/server/speicher";
 import {
   erzeugeDokument,
   legeDokumentAn,
@@ -284,7 +285,9 @@ export async function fuegeExposeDateiHinzu(
   }
   // Paket „sicher“: Bilder mit zu großen oder unlesbaren Maßen gar nicht erst annehmen (Grundriss als PDF bleibt).
   if (datei && bildTypAmInhalt(datei.inhalt)) pruefeFotoMasse(datei.inhalt);
-  return legeDokumentAn(akteur, { kategorie, wohnungId, titel: titel?.trim() || undefined }, datei, { herkunft: `Expose:${wohnungId}` });
+  // Der Titel ist die Bildunterschrift im Exposé: ohne Angabe der Dateiname, kein Vorschlag mit Einheit und Datum.
+  const unterschrift = titel?.trim() || (datei ? titelAusDateiname(bereinigeDateiname(datei.name)) : undefined);
+  return legeDokumentAn(akteur, { kategorie, wohnungId, titel: unterschrift }, datei, { herkunft: `Expose:${wohnungId}` });
 }
 
 /** Entfernt ein Foto oder einen Grundriss der Einheit samt Datei (Unterangabe: ab EDITOR über die Web-Sitzung). */

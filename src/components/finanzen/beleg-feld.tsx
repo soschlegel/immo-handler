@@ -7,14 +7,15 @@
 
 import { FileText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Auswahl } from "@/components/ui/auswahl";
 import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
+import { Dokumentauswahl } from "@/components/ui/dokumentauswahl";
 import { Formularfeld } from "@/components/ui/formularfeld";
+import type { BelegWahl } from "./felder";
 
 export function BelegFeld({
   id,
   belege,
-  ortGewaehlt,
+  jahr,
   ortSchluessel,
   startId,
   fehler,
@@ -22,8 +23,10 @@ export function BelegFeld({
   festeDatei,
 }: {
   id: string;
-  belege: { id: string; text: string }[];
-  ortGewaehlt: boolean;
+  /** Dokumente am gewählten Ort; null, solange kein Ort gewählt ist */
+  belege: BelegWahl | null;
+  /** Jahr der Buchung: Rechnungen aus diesem Jahr stehen in der Auswahl oben */
+  jahr?: number;
   /** Wechsel des Orts setzt die Auswahl zurück */
   ortSchluessel: string;
   startId?: string;
@@ -62,15 +65,21 @@ export function BelegFeld({
       <Formularfeld
         id={`${id}-dokumentId`}
         beschriftung="Beleg"
-        hinweis={ortGewaehlt ? (mitDatei ? "Statt eines vorhandenen Dokuments gilt die Datei unten." : undefined) : "Erst einen Ort wählen."}
+        hinweis={belege ? (mitDatei ? "Statt eines vorhandenen Dokuments gilt die Datei unten." : undefined) : "Erst einen Ort wählen."}
         fehler={fehler.dokumentId}
       >
-        <Auswahl
+        <Dokumentauswahl
           name="dokumentId"
-          optionen={belege.map((b) => ({ wert: b.id, text: b.text }))}
-          leer={belege.length ? "kein Beleg" : "keine Dokumente an diesem Ort"}
+          dokumente={belege?.dokumente ?? []}
+          quelle={belege?.quelle}
+          mehr={belege?.mehr}
+          verwendung="buchungsbeleg"
+          kontext={{ jahr }}
+          titel="Beleg wählen"
+          leer={!belege || belege.dokumente.length || belege.mehr ? "kein Beleg" : "keine Dokumente an diesem Ort"}
           defaultValue={startId}
-          disabled={mitDatei}
+          disabled={mitDatei || !belege}
+          onNeu={() => bereich.current?.querySelector<HTMLInputElement>("input[type='file']")?.click()}
           key={`beleg-${ortSchluessel}`}
         />
       </Formularfeld>

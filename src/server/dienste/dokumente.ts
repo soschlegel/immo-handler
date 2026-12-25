@@ -6,6 +6,8 @@ import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnun
 import { kategorieTypFehler } from "@/lib/expose";
 import { textJobNoetig } from "@/lib/texterkennung";
 import { hatOrtAngabe, leseOrt, ortFelder, ortGibtEsNicht, ortVon, type Ort } from "@/lib/dokument-ort";
+import { datumZuEingabe } from "@/lib/datum";
+import { schlageTitelVor, titelAusDateiname } from "@/lib/dokumente/titel";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
@@ -31,6 +33,7 @@ import {
   pruefeDatei,
   sha256,
 } from "@/server/speicher";
+import { ladeTitelOrt } from "@/server/dokumente/titel";
 import { dokumentAendernSchema, dokumentSchema } from "./dokument-schemata";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { ortExistiert } from "./finanz-ort";
@@ -39,7 +42,7 @@ import { raeumeDateiAuf, sperreDatei } from "./dokument-ablage";
 // Paket „pflege3“: Ablage (Sperre, Aufräumen), KI-Anstoß und Listen stehen in eigenen Dateien; hier weitergereicht.
 export { raeumeDateiAuf, sperreDatei } from "./dokument-ablage";
 export { KiNichtEingerichtetFehler, sendeDokumentAnKi } from "./dokument-ki";
-export { listeDokumente, listeDokumenteGefiltert, listeOrte, type DokumentFilter } from "./dokument-listen";
+export { fassungenFuer, listeDokumente, listeDokumenteGefiltert, listeOrte, type DokumentFilter } from "./dokument-listen";
 
 const UNBEKANNT = "Dieses Dokument gibt es nicht.";
 /** Große Felder, die beim Ändern und Löschen nicht gebraucht werden. */
@@ -92,9 +95,14 @@ function alsObjekt(eingabe: unknown): Record<string, unknown> {
   return typeof eingabe === "object" && eingabe !== null ? (eingabe as Record<string, unknown>) : {};
 }
 
-/** Titel aus dem Dateinamen: ohne Endung. */
-function titelAusDateiname(name: string): string {
-  return name.replace(/\.[^.]{1,5}$/, "").slice(0, 200) || name;
+/**
+ * Ohne Titel gilt der Vorschlag, den auch das Formular zeigt (Paket „dokumente2“, Regel in `src/lib/dokumente/titel.ts`);
+ * angegebene Titel bleiben immer, wie sie sind.
+ */
+async function titelOhneAngabe(tx: Tx, neu: ReturnType<typeof pruefeNeuesDokument>, dateiname: string): Promise<string> {
+  const { kategorie, datum, abrechnungsRolle } = neu.daten;
+  const vorschlag = schlageTitelVor({ kategorie, datum: datum ? datumZuEingabe(datum) : null, dateiname, abrechnungsRolle, ort: await ladeTitelOrt(tx, neu.ort) });
+  return vorschlag?.titel ?? titelAusDateiname(dateiname);
 }
 
 /** Nur Titel, Kategorie, Datum und Notiz (Rechte wie Lesen), z. B. zum Ergänzen einer Änderung über REST/MCP. */
@@ -210,7 +218,7 @@ export async function erzeugeDokument(
       ...daten,
       abrechnungsRolle: daten.abrechnungsRolle ?? null,
       fuerMieter: daten.fuerMieter ?? false,
-      titel: daten.titel ?? titelAusDateiname(datei.dateiname),
+      titel: daten.titel ?? (await titelOhneAngabe(tx, neu, datei.dateiname)),
       ...ortFelder(ort),
       dateiname: datei.dateiname,
       mimeTyp: datei.mimeTyp,

@@ -10,7 +10,6 @@ import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
-import { istRolle, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { VORAUSZAHLUNG_GRUNDLAGE_TEXT, VORAUSZAHLUNG_GRUNDLAGEN, type VorauszahlungGrundlage } from "@/lib/nebenkosten/ergebnis";
@@ -143,11 +142,9 @@ export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
                     {
                       name: "anlageId",
                       beschriftung: "Dokument als Anlage anhängen",
-                      typ: "auswahl",
-                      optionen: s.anlagen.map((x) => ({
-                        wert: x.id,
-                        text: `${x.titel}${istRolle(x.abrechnungsRolle) ? ` (${ROLLE_BEZEICHNUNG[x.abrechnungsRolle]})` : ""}${x.abrechnungId !== a.id ? " – aus der Hausgeldabrechnung" : ""}`,
-                      })),
+                      typ: "dokument",
+                      auswahlTitel: "Anlage wählen",
+                      auswahl: { dokumente: s.anlagen, verwendung: "nebenkostenanlage", kontext: { jahr: a.jahr } },
                       leer: "Keine Anlage",
                       hinweis: "z. B. die Einzelabrechnung des Messdienstes",
                       breit: true,

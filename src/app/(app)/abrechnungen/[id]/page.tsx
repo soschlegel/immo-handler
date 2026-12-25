@@ -336,6 +336,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
           <DokumentenListe
             dokumente={dokumente}
             ort={{ art: "abrechnung", id: a.id }}
+            titelOrt={{ name: a.wohnung.bezeichnung, abrechnung: { art: a.art, jahr: a.jahr } }}
             schreiben={schreiben}
             standardKategorie="ABRECHNUNG"
             ueberschrift="Dokumente"

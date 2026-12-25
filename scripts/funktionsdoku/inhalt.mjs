@@ -104,6 +104,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Mehrere Fotos eines Schreibens werden beim Hochladen ein PDF: Seiten am Handy nacheinander aufnehmen, Reihenfolge ändern, fertig.",
       "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Abrechnungen, Buchungen, Aufgaben und Verträge.",
       "Einzelne Dokumente lassen sich für den Mieter freigeben.",
+      "Die Dokumente eines Mietverhältnisses stehen in Abschnitten, Abrechnungen je Jahr, ältere Fassungen eingeklappt; beim Ablegen schlägt die App einen lesbaren Titel vor.",
     ]);
     s.bild("suche", 430);
   });

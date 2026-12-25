@@ -19,8 +19,10 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { waehlbarAmObjekt } from "@/server/kontakte/zuordnung";
 import { pruefeDokumentDatei } from "@/server/dokument-datei";
+import { dokumentAmHaus as dokumentAmHausVon } from "@/server/dokumente/auswahl-bedingungen";
 import { z } from "zod";
 import { legeAufgabeAnInTx } from "./aufgaben";
+import { ladeAuswahlDokumente } from "./dokument-auswahl";
 import { aufgabeSchema } from "./aufgaben-schemata";
 import { legeBuchungMitBelegAn, mitAbgelegterDatei } from "./beleg-buchung";
 import { erzeugeDokument, pruefeNeuesDokument, type HochgeladeneDatei } from "./dokumente";
@@ -54,10 +56,7 @@ async function ladeZiel(akteur: Akteur, id: string, recht: OrtRecht): Promise<Zi
 const buchungAmHaus = (z: Ziel): Prisma.BuchungWhereInput => ({
   OR: [{ wohnobjektId: z.wohnobjektId }, z.ort.art === "wohnung" ? { wohnungId: z.ort.id } : { wohnung: { wohnobjektId: z.wohnobjektId } }],
 });
-const dokumentAmHaus = (z: Ziel): Prisma.DokumentWhereInput => {
-  const einheit = z.ort.art === "wohnung" ? { id: z.ort.id } : { wohnobjektId: z.wohnobjektId };
-  return { OR: [{ wohnobjektId: z.wohnobjektId }, { wohnung: einheit }, { mietverhaeltnis: { wohnung: einheit } }] };
-};
+const dokumentAmHaus = (z: Ziel) => dokumentAmHausVon({ wohnobjektId: z.wohnobjektId, wohnungId: z.ort.art === "wohnung" ? z.ort.id : null });
 
 /** Dokumente, Buchungen mit Summen und Aufgaben eines Schadens, soweit im Bereich der Person. */
 export async function holeSchadenBezuege(akteur: Akteur, id: string) {
@@ -91,7 +90,7 @@ export async function schadenAuswahl(akteur: Akteur, id: string) {
   const z = await ladeZiel(akteur, id, "aendern");
   const s = await ladeSicht(akteur);
   const [dokumente, buchungen, vertraege, kontakte] = await Promise.all([
-    db.dokument.findMany({ where: undBereich({ AND: [{ schadenId: null }, dokumentAmHaus(z)] }, dokumentBedingung(s, "aendern")), select: { id: true, titel: true, datum: true }, orderBy: [{ erstelltAm: "desc" }, { id: "asc" }], take: MAX_WAHL }),
+    ladeAuswahlDokumente(akteur, `schaden:${id}`),
     db.buchung.findMany({
       where: undBereich({ AND: [{ schadenId: null }, buchungAmHaus(z)] }, objektOderWohnungBedingung(s, "aendern")),
       select: { id: true, art: true, kategorie: true, betragCent: true, datum: true, beschreibung: true },

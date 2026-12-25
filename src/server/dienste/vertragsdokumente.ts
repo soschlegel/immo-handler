@@ -34,6 +34,7 @@ import { db, type Tx } from "@/server/db";
 import { pruefeDokumentDatei } from "@/server/dokument-datei";
 import { mitAbgelegterDatei } from "./beleg-buchung";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
+import { ladeAuswahlDokumente } from "./dokument-auswahl";
 import { erzeugeDokument, pruefeNeuesDokument, verlangeDokumentImBereich, type HochgeladeneDatei } from "./dokumente";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { datumOpt, datumPflicht, optText } from "./schemata";
@@ -352,17 +353,8 @@ export async function holeVertragsdokument(akteur: Akteur, id: string) {
 
 /**
  * Dokumente, die sich als Exemplar wählen lassen (am Mietverhältnis und an seiner Einheit, ohne erzeugte PDFs und
- * ohne schon verknüpfte): Kategorie Mietvertrag zuerst, dann die neuesten. Ab EDITOR (für die Auswahl im Dialog).
+ * ohne schon verknüpfte), neueste zuerst; was passt, ordnet die Dokumentauswahl. Ab EDITOR (für die Auswahl im Dialog).
  */
 export async function waehlbareVertragsdokumente(akteur: Akteur, mietverhaeltnisId: string) {
-  verlangeSchreiben(akteur);
-  await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
-  const mv = await ladeMv(db, mietverhaeltnisId);
-  const liste = await db.dokument.findMany({
-    where: { OR: [{ mietverhaeltnisId }, { wohnungId: mv.wohnungId }], mietvertragsentwuerfe: { none: {} }, aufhebungsvertraege: { none: {} }, vertragsunterschrift: { is: null } },
-    select: { id: true, titel: true, kategorie: true, datum: true, erstelltAm: true, mietverhaeltnisId: true },
-    orderBy: [{ erstelltAm: "desc" }, { id: "asc" }],
-    take: 200,
-  });
-  return liste.sort((a, b) => Number(b.kategorie === "MIETVERTRAG") - Number(a.kategorie === "MIETVERTRAG"));
+  return ladeAuswahlDokumente(akteur, `vertrag:${mietverhaeltnisId}`);
 }
