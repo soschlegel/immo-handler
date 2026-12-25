@@ -52,7 +52,9 @@ export const Erinnerungen: HilfeAbschnitt = {
         Mitteilungen auf dem Gerät ein, das Sie gerade benutzen (der Browser fragt um Erlaubnis), sehen die
         angemeldeten Geräte, entfernen alte und senden eine Probemitteilung. Auf dem iPhone und iPad geht das nur in
         der installierten App (siehe „Als App installieren“). Zwischen 21 und 7 Uhr
-        (Ruhezeit, einstellbar) kommt nichts; danach gebündelt, etwa „3 neue Hinweise“. Die Texte sind neutral („Ein
+        (Ruhezeit, einstellbar) kommt nichts; danach gebündelt, etwa „3 neue Hinweise“. Einzige Ausnahme: Meldet ein Mieter
+        einen Notfall, kommt die Mitteilung sofort und auch in der Ruhezeit, solange „Schadensmeldung eines Mieters“
+        eingeschaltet ist. Die Texte sind neutral („Ein
         Mietverhältnis ist im Rückstand“) und nennen weder Mieter noch Beträge, weil sie über den Push-Dienst des
         Browser-Herstellers laufen und auf dem Sperrbildschirm stehen; Einzelheiten stehen in der App. Hinweise, die
         beim Öffnen von „Was steht an“ oder mit „Jetzt prüfen“ entstehen, sehen Sie gerade selbst – dafür kommt keine

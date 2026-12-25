@@ -1,6 +1,8 @@
 // Anlässe des Pakets „schaeden“ (Regeln in src/lib/schaeden/):
-// - Schalter „Schadensmeldung eines Mieters“: „schaden-meldung“ (aus dem Mieterbereich, solange der Status „gemeldet“ ist) und
-//   „schaden-ergaenzung“ (der jüngste Eintrag im Verlauf eines offenen Schadens stammt vom Mieter).
+// - Schalter „Schadensmeldung eines Mieters“: „schaden-meldung“ (aus dem Mieterbereich, solange der Status „gemeldet“ ist), statt
+//   dessen „schaden-notfallmeldung“, wenn der Mieter sie als Notfall gemeldet hat (durchbricht die Ruhezeit; ordnet die
+//   Verwaltung anders ein, bleibt es dieser Hinweis – sonst entstünde ein zweiter), und „schaden-ergaenzung“ (der jüngste
+//   Eintrag im Verlauf eines offenen Schadens stammt vom Mieter und seitdem sind weder Handwerker noch Termin eingetragen).
 // - Schalter „Offene Schäden“: „schaden-notfall“ (offener Notfall) und „schaden-stillstand“ (offen, seit 14 Tagen ohne Bewegung).
 // Je Schaden entsteht höchstens ein Hinweis, in dieser Reihenfolge: Meldung, Ergänzung, Notfall, Stillstand. Ist ein Schalter
 // aus, rückt der nächste Anlass nach. Bezug ist der Schaden; Texte des Mieters stehen nie in den Daten.
@@ -24,19 +26,23 @@ async function vomMieter({ sicht }: Kontext): Promise<Fund[]> {
       status: true,
       dringlichkeit: true,
       gemeldetAm: true,
+      notfallGemeldet: true,
+      vorgangAm: true,
       verlauf: { select: { id: true, nachStatus: true, ergaenzung: true, fotos: true, erstelltAm: true }, orderBy: [{ erstelltAm: "desc" }, { id: "desc" }], take: 1 },
     },
   });
   return liste.flatMap((x): Fund[] => {
-    if (x.status === "GEMELDET") return [{ anlass: "schaden-meldung", schluessel: `schaden-meldung:${x.id}`, bezugId: x.id, datum: x.gemeldetAm, daten: notfall(x.dringlichkeit) }];
+    const meldung = x.notfallGemeldet ? "schaden-notfallmeldung" : "schaden-meldung";
+    if (x.status === "GEMELDET") return [{ anlass: meldung, schluessel: `${meldung}:${x.id}`, bezugId: x.id, datum: x.gemeldetAm, daten: notfall(x.dringlichkeit) }];
     const v = x.verlauf[0];
     if (!v || v.nachStatus !== null || (v.ergaenzung === null && v.fotos === 0)) return [];
+    if (x.vorgangAm && x.vorgangAm.getTime() >= v.erstelltAm.getTime()) return [];
     return [{ anlass: "schaden-ergaenzung", schluessel: `schaden-ergaenzung:${v.id}`, kette: `schaden-ergaenzung:${x.id}`, bezugId: x.id, datum: tagVon(v.erstelltAm), daten: notfall(x.dringlichkeit) }];
   });
 }
 
 export const schadensmeldungAnlass: AnlassDefinition = {
-  anlaesse: ["schaden-meldung", "schaden-ergaenzung"],
+  anlaesse: ["schaden-meldung", "schaden-notfallmeldung", "schaden-ergaenzung"],
   finde: async (k) => ({ funde: await vomMieter(k) }),
 };
 

@@ -8,7 +8,7 @@ import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { verlangeSitzungsAkteur } from "@/server/access/akteur";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
-import { ergaenzeSchaden, meldeSchaden } from "@/server/dienste/mieterportal-schaeden";
+import { ergaenzeSchaden, meldeSchaden, merkeSchadenGesehen } from "@/server/dienste/mieterportal-schaeden";
 import { dateienAus } from "@/server/formular-dateien";
 
 export async function meldeSchadenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
@@ -16,6 +16,11 @@ export async function meldeSchadenAktion(_: AktionsErgebnis, daten: FormData): P
   const a = await fuehreAus((akteur) => meldeSchaden(akteur, mv, formularDaten(daten), dateienAus(daten, "fotos")), verlangeSitzungsAkteur);
   if (!a.ok) return a.ergebnis;
   redirect(`/mein/${encodeURIComponent(mv)}/schaeden/${a.wert.id}?gemeldet=1`);
+}
+
+/** Beim Öffnen der Meldung aufgerufen; scheitert es, bleibt nur der Hinweis stehen. */
+export async function merkeSchadenGesehenAktion(mietverhaeltnisId: string, id: string, bis: string): Promise<void> {
+  await fuehreAus((akteur) => merkeSchadenGesehen(akteur, String(mietverhaeltnisId), String(id), bis), verlangeSitzungsAkteur);
 }
 
 export async function ergaenzeSchadenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

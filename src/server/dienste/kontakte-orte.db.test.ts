@@ -157,8 +157,9 @@ describe.skipIf(!hatTestDatenbank)("Kontakte ohne festen Ort und an mehreren Obj
     await aendereSchaden(n.editor.sitzung, s.id, 3, { vorgang: { kontaktId: erster.id, terminAm: "2030-01-10" } });
     // Erna sieht den Handwerker nicht mehr („noch niemand“): Speichern löscht ihn nicht still
     expect((await holeSchaden(erna(b.ernaId), s.id)).kontaktId).toBeNull();
-    await aendereSchaden(erna(b.ernaId), s.id, 4, { vorgang: { kontaktId: "", terminAm: "2030-01-11" } });
-    expect((await db.schaden.findUniqueOrThrow({ where: { id: s.id } })).kontaktId).toBe(erster.id);
+    const vorher = await db.schaden.findUniqueOrThrow({ where: { id: s.id } });
+    await aendereSchaden(erna(b.ernaId), s.id, 4, { vorgang: { kontaktId: "", terminAm: "2030-01-10" } });
+    expect(await db.schaden.findUniqueOrThrow({ where: { id: s.id } })).toMatchObject({ kontaktId: erster.id, vorgangAm: vorher.vorgangAm });
     // Die Kontaktkarte zeigt Erna nur Vorgänge ihres Bereichs
     await db.schaden.update({ where: { id: b.fremd.schaden.id }, data: { kontaktId: allgemein.id } });
     await db.schaden.update({ where: { id: s.id }, data: { kontaktId: allgemein.id } });

@@ -6,10 +6,12 @@
 //    Beispiel: 08:00–10:00 → „zwischen 08:00 und 10:00 Uhr“; nur 08:00 → „ab 08:00 Uhr“; ohne → nur der Tag.
 // 3. Meldungen aus dem Mieterbereich: Titel, Beschreibung, Raum, Meldetag und Mietverhältnis gehören dem Mieter und bleiben,
 //    wie er sie geschrieben hat. Dringlichkeit und Kategorie darf die Verwaltung anders einordnen.
-// 4. Kosten eines Schadens: Summe der verknüpften Ausgaben, der verknüpften Einnahmen (Erstattungen) und der Rest.
+// 4. Kosten eines Schadens: Summe der verknüpften Ausgaben, aller verknüpften Einnahmen und der Rest. Als erhaltene Erstattung der
+//    Versicherung zählen nur Einnahmen mit der Angabe VERSICHERUNG, nie Schadensersatz des Mieters; Einnahmen ohne Angabe
+//    (vor „nacharbeit6“ oder ohne Auswahl verknüpft) stehen für sich und werden nicht geraten.
 
 import { formatiereDatum } from "@/lib/datum";
-import { ABGESCHLOSSEN, type SchadenMelder, type SchadenStatus } from "./arten";
+import { ABGESCHLOSSEN, type EinnahmeRolle, type SchadenMelder, type SchadenStatus } from "./arten";
 
 export function istAbgeschlossen(status: SchadenStatus): boolean {
   return (ABGESCHLOSSEN as readonly SchadenStatus[]).includes(status);
@@ -53,15 +55,26 @@ export interface SchadenKosten {
   einnahmenCent: number;
   /** Ausgaben minus Einnahmen */
   restCent: number;
+  /** davon Erstattung der Versicherung */
+  erstattungVersicherungCent: number;
+  /** Einnahmen ohne Angabe, woher sie kommen */
+  einnahmenOhneAngabeCent: number;
 }
 
 /** Regel 4. */
-export function schadenKosten(buchungen: readonly { art: "EINNAHME" | "AUSGABE"; betragCent: number }[]): SchadenKosten {
+export function schadenKosten(buchungen: readonly { art: "EINNAHME" | "AUSGABE"; betragCent: number; schadenRolle: EinnahmeRolle | null }[]): SchadenKosten {
   let ausgabenCent = 0;
   let einnahmenCent = 0;
+  let erstattungVersicherungCent = 0;
+  let einnahmenOhneAngabeCent = 0;
   for (const b of buchungen) {
-    if (b.art === "AUSGABE") ausgabenCent += b.betragCent;
-    else einnahmenCent += b.betragCent;
+    if (b.art === "AUSGABE") {
+      ausgabenCent += b.betragCent;
+      continue;
+    }
+    einnahmenCent += b.betragCent;
+    if (b.schadenRolle === "VERSICHERUNG") erstattungVersicherungCent += b.betragCent;
+    if (b.schadenRolle === null) einnahmenOhneAngabeCent += b.betragCent;
   }
-  return { ausgabenCent, einnahmenCent, restCent: ausgabenCent - einnahmenCent };
+  return { ausgabenCent, einnahmenCent, restCent: ausgabenCent - einnahmenCent, erstattungVersicherungCent, einnahmenOhneAngabeCent };
 }

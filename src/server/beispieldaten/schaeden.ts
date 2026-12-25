@@ -55,5 +55,5 @@ export async function legeSchadenBeispieleAn(a: Akteur): Promise<void> {
     verlauf: { status: "ERLEDIGT", notiz: "Dach dicht, Rechnung und Erstattung sind da." },
   });
   await legeSchadenBuchungAn(a, sturm.id, { art: "AUSGABE", kategorie: "INSTANDHALTUNG", betrag: "790", datum: tag(-45), beschreibung: "Dachdecker Muster: Ziegel ersetzt" }, { name: "rechnung-dach.pdf", inhalt: await beispielPdf("Dachdecker Muster", "Rechnung Dachreparatur", ["Sechs Ziegel ersetzt", "Summe 790,00 EUR"]) });
-  await legeSchadenBuchungAn(a, sturm.id, { art: "EINNAHME", kategorie: "SONSTIGE", betrag: "640", datum: tag(-20), beschreibung: "Erstattung der Versicherung: Sturmschaden" }, null);
+  await legeSchadenBuchungAn(a, sturm.id, { art: "EINNAHME", schadenRolle: "VERSICHERUNG", kategorie: "SONSTIGE", betrag: "640", datum: tag(-20), beschreibung: "Erstattung der Versicherung: Sturmschaden" }, null);
 }

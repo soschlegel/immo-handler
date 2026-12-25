@@ -7,10 +7,12 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { heute, plusTage } from "@/lib/datum";
-import { MAX_FOTOS_MELDUNG, MAX_MELDUNGEN_JE_TAG } from "@/lib/schaeden/arten";
-import { EingabeFehler, NichtAngemeldetFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
+import { MAX_ERGAENZUNGEN_JE_TAG, MAX_FOTOS_MELDUNG, MAX_FOTOS_MIETER, MAX_MELDUNGEN_JE_TAG } from "@/lib/schaeden/arten";
+import { EingabeFehler, NichtAngemeldetFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler, ZugriffsFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
+import { fuehreErinnerungslaufAus } from "@/server/erinnerungen/lauf";
+import { gleicheAlteKontakteAb } from "@/server/kontakte/zuordnung";
 import { riesenPng, testPng } from "@/server/pdf/test-hilfe";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { dateiPfad } from "@/server/speicher";
@@ -198,7 +200,7 @@ describe.skipIf(!hatTestDatenbank)("Schäden im Mieterbereich (Datenbank)", () =
     expect(await fehlerVon(portal.meldeSchaden(b.anna, b.mvA.id, MELDUNG))).toBeNull();
   });
 
-  it("der Mieter sieht Status und Mitteilungen, aber nichts Internes", async () => {
+  it("der Mieter sieht Status, Mitteilungen und den Termin, aber nichts Internes", async () => {
     const b = await bestand();
     const ed = n.editor.sitzung;
     const { id } = await portal.meldeSchaden(b.anna, b.mvA.id, MELDUNG, [quelle(testPng(20, 20))]);
@@ -206,7 +208,7 @@ describe.skipIf(!hatTestDatenbank)("Schäden im Mieterbereich (Datenbank)", () =
     let x = await aendereSchaden(ed, id, 1, { verlauf: { status: "IN_PRUEFUNG", notiz: "GEHEIM intern", mitteilung: "Wir sehen uns das an." } });
     x = await aendereSchaden(ed, id, x.version, { verlauf: { notiz: "GEHEIM nur Notiz" } });
     await aendereSchaden(ed, id, x.version, {
-      vorgang: { kontaktId: handwerker.id, terminAm: "2030-01-10", kostenschaetzung: "4711" },
+      vorgang: { kontaktId: handwerker.id, beauftragtAm: "2030-01-02", terminAm: "2030-01-10", terminVon: "08:00", terminBis: "10:00", kostenschaetzung: "4711" },
       kostentraeger: { kostentraeger: "MIETER", kostentraegerNotiz: "GEHEIM", forderung: "4712", forderungNotiz: "GEHEIM" },
       versicherung: { versicherungStatus: "GEMELDET", versicherungName: "GEHEIM Versicherung", schadennummer: "GEHEIM-1" },
     });
@@ -217,7 +219,9 @@ describe.skipIf(!hatTestDatenbank)("Schäden im Mieterbereich (Datenbank)", () =
 
     const s = await portal.holeMeinenSchaden(b.anna, b.mvA.id, id);
     const roh = JSON.stringify([s, await portal.listeMeineSchaeden(b.anna, b.mvA.id)]);
-    expect(roh).not.toMatch(/GEHEIM|471[1-3]|notiz|kosten|kontakt|versicherung|termin|forderung|nutzer|editor|dringlich/i);
+    expect(roh).not.toMatch(/GEHEIM|471[1-3]|notiz|kosten|kontakt|handwerker|beauftragt|versicherung|forderung|nutzer|editor|dringlich/i);
+    expect(Object.keys(s).sort()).toEqual(["beschreibung", "dokumente", "fotos", "gemeldetAm", "id", "neuBis", "raum", "status", "terminAm", "terminBis", "terminVon", "titel", "verlauf"]);
+    expect(s).toMatchObject({ terminAm: new Date("2030-01-10"), terminVon: "08:00", terminBis: "10:00" });
     expect(s).toMatchObject({ status: "IN_PRUEFUNG", titel: MELDUNG.titel, dokumente: [] });
     expect(s.fotos).toHaveLength(1);
     expect(s.verlauf.map((v) => [v.nachStatus, v.mitteilung])).toEqual([["GEMELDET", null], ["IN_PRUEFUNG", "Wir sehen uns das an."]]);
@@ -230,6 +234,158 @@ describe.skipIf(!hatTestDatenbank)("Schäden im Mieterbereich (Datenbank)", () =
     const intern = await legeSchadenAn(ed, { titel: "GEHEIM", wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id });
     expect(await fehlerVon(portal.holeMeinenSchaden(b.anna, b.mvA.id, intern.id))).toBeInstanceOf(NichtGefundenFehler);
     expect(await portal.listeMeineSchaeden(b.anna, b.mvA.id)).toHaveLength(1);
+  });
+
+  it("„Neues“: bei Status, Mitteilung und Termin (auch per Key), je Konto bis zum Öffnen; nicht bei Internem", async () => {
+    const b = await bestand();
+    const ed = n.editor.sitzung;
+    const key: Akteur = { art: "key", nutzer: ed.nutzer, scope: "WRITE", keyPraefix: "immo_x" };
+    // Mitmieterin mit eigenem Zugang am selben Mietverhältnis
+    const mit = await db.mieter.create({ data: { mietverhaeltnisId: b.mvA.id, name: "Mia Mitmieterin", email: "mia@example.com" } });
+    const { akteur: mia } = await zugangFuer(n.admin.sitzung, mit.id, "Mia wohnt gern im Haus");
+    const { id } = await portal.meldeSchaden(b.anna, b.mvA.id, MELDUNG);
+    const neu = async (a: Akteur) => (await portal.listeMeineSchaeden(a, b.mvA.id))[0].neu;
+    const oeffne = async (a: Akteur) => {
+      const { neuBis } = await portal.holeMeinenSchaden(a, b.mvA.id, id);
+      if (neuBis) await portal.merkeSchadenGesehen(a, b.mvA.id, id, neuBis.toISOString());
+    };
+    let version = 1;
+    const aendere = async (a: Akteur, teile: Parameters<typeof aendereSchaden>[3]) => {
+      version = (await aendereSchaden(a, id, version, teile)).version;
+    };
+    expect(await neu(b.anna)).toBe(false);
+    // Internes: kein Hinweis
+    await aendere(ed, { verlauf: { notiz: "intern" }, kostentraeger: { kostentraeger: "VERMIETER" }, vorgang: { beauftragtAm: "2030-01-01" } });
+    await portal.ergaenzeSchaden(b.anna, b.mvA.id, id, { text: "Noch etwas" });
+    expect(await neu(b.anna)).toBe(false);
+
+    const vorgang = { beauftragtAm: "2030-01-01", terminAm: "2030-01-10", terminVon: "08:00" };
+    const schritte: [string, () => Promise<void>][] = [
+      ["Status per Key", () => aendere(key, { verlauf: { status: "IN_PRUEFUNG" } })],
+      ["Mitteilung", () => aendere(ed, { verlauf: { mitteilung: "Wir melden uns." } })],
+      ["Termin per Key", () => aendere(key, { vorgang })],
+      ["Zeitfenster geändert", () => aendere(ed, { vorgang: { ...vorgang, terminVon: "09:00" } })],
+    ];
+    for (const [was, schritt] of schritte) {
+      await schritt();
+      expect([was, await neu(b.anna), await neu(mia)]).toEqual([was, true, true]);
+      expect(await portal.mietverhaeltnisseMitNeuem(b.anna)).toEqual(new Set([b.mvA.id]));
+      await oeffne(b.anna);
+      expect([was, await neu(b.anna), await neu(mia)]).toEqual([was, false, true]);
+      await oeffne(mia);
+      expect(await neu(mia)).toBe(false);
+    }
+    // derselbe Termin noch einmal gespeichert: nichts Neues
+    await aendere(ed, { vorgang: { ...vorgang, terminVon: "09:00", kostenschaetzung: "80" } });
+    expect(await neu(b.anna)).toBe(false);
+    expect((await portal.mietverhaeltnisseMitNeuem(b.anna)).size).toBe(0);
+
+    // Kommt während des Lesens etwas dazu, bleibt es neu; ein Zeitpunkt in der Zukunft hebt nichts im Voraus auf
+    const gezeigt = async () => (await db.schaden.findUniqueOrThrow({ where: { id } })).neuesFuerMieterAm!.toISOString();
+    await aendere(ed, { verlauf: { mitteilung: "Eins" } });
+    const eins = await gezeigt();
+    await aendere(ed, { verlauf: { mitteilung: "Zwei" } });
+    await portal.merkeSchadenGesehen(b.anna, b.mvA.id, id, eins);
+    expect(await neu(b.anna)).toBe(true);
+    await portal.merkeSchadenGesehen(b.anna, b.mvA.id, id, "2999-01-01T00:00:00.000Z");
+    await portal.merkeSchadenGesehen(b.anna, b.mvA.id, id, eins);
+    expect(await neu(b.anna)).toBe(false);
+    await aendere(ed, { verlauf: { status: "ERLEDIGT" } });
+    expect(await neu(b.anna)).toBe(true);
+
+    // fremd und Verwaltung: kein Weg
+    expect(await fehlerVon(portal.merkeSchadenGesehen(b.bernd, b.mvB.id, id, eins))).toBeInstanceOf(NichtGefundenFehler);
+    expect(await fehlerVon(portal.merkeSchadenGesehen(b.bernd, b.mvA.id, id, eins))).toBeInstanceOf(NichtGefundenFehler);
+    expect(await fehlerVon(portal.mietverhaeltnisseMitNeuem(ed))).toBeInstanceOf(VerbotenFehler);
+    expect((await portal.mietverhaeltnisseMitNeuem(b.bernd)).size).toBe(0);
+  });
+
+  it("Paket „kontakte“: Handwerker und Termin setzen `vorgangAm`, nur der Termin „Neues“; der Mieter sieht Tag und Zeitfenster, nie den Kontakt", async () => {
+    const b = await bestand();
+    const admin = n.admin.sitzung;
+    const geheim = { rolle: "HANDWERKER", gewerke: ["SANITAER_HEIZUNG"], bevorzugt: true, telefon: "0341 5550199" };
+    const allgemein = await legeKontaktAn(admin, { ...geheim, firma: "GEHEIM Allgemein", ort: "allgemein" });
+    const amObjekt = await legeKontaktAn(admin, { ...geheim, firma: "GEHEIM Objekt", wohnobjektId: b.objekt.id });
+    const { id } = await portal.meldeSchaden(b.anna, b.mvA.id, MELDUNG);
+    const stand = () => db.schaden.findUniqueOrThrow({ where: { id } });
+    const ansicht = async () => JSON.stringify([await portal.holeMeinenSchaden(b.anna, b.mvA.id, id), await portal.listeMeineSchaeden(b.anna, b.mvA.id)]);
+    const nichtsVomKontakt = (text: string) => {
+      for (const x of ["GEHEIM", "5550199", "SANITAER", "Sanitär", "bevorzugt", "gewerke", "kontakt", "vorgangAm", allgemein.id, amObjekt.id]) expect(text, x).not.toContain(x);
+    };
+
+    // Nur der Kontakt: Vorgang ja, Neues nein
+    await aendereSchaden(admin, id, 1, { vorgang: { kontaktId: allgemein.id } });
+    const mitKontakt = await stand();
+    expect(mitKontakt.vorgangAm).not.toBeNull();
+    expect(mitKontakt.neuesFuerMieterAm).toBeNull();
+    nichtsVomKontakt(await ansicht());
+
+    // Anderer Kontakt mit Termin: beides
+    await aendereSchaden(admin, id, 2, { vorgang: { kontaktId: amObjekt.id, terminAm: "2030-01-10", terminVon: "08:00", terminBis: "10:00" } });
+    const mitTermin = await stand();
+    expect(mitTermin.vorgangAm!.getTime()).toBeGreaterThan(mitKontakt.vorgangAm!.getTime());
+    expect(mitTermin.neuesFuerMieterAm).toEqual(mitTermin.vorgangAm);
+    expect(await portal.holeMeinenSchaden(b.anna, b.mvA.id, id)).toMatchObject({ terminVon: "08:00", terminBis: "10:00" });
+    nichtsVomKontakt(await ansicht());
+
+    // Dasselbe noch einmal gespeichert: keine Änderung am Vorgang
+    await aendereSchaden(admin, id, 3, { vorgang: { kontaktId: amObjekt.id, terminAm: "2030-01-10", terminVon: "08:00", terminBis: "10:00" } });
+    expect(await stand()).toMatchObject({ vorgangAm: mitTermin.vorgangAm, neuesFuerMieterAm: mitTermin.neuesFuerMieterAm });
+  });
+
+  it("Paket „kontakte“: Abgleich alter Kontakte und Sofortlauf zum Notfall laufen gleichzeitig, ohne sich zu stören", async () => {
+    const b = await bestand();
+    const { id } = await portal.meldeSchaden(b.anna, b.mvA.id, { ...MELDUNG, dringlichkeit: "NOTFALL" });
+    const alt = await db.kontakt.create({ data: { rolle: "HAUSMEISTER", name: "Alt", altWohnobjektId: b.objekt.id } });
+    await db.schaden.update({ where: { id }, data: { kontaktId: alt.id } });
+    const [abgeglichen] = await Promise.all([gleicheAlteKontakteAb(), fuehreErinnerungslaufAus()]);
+    expect(abgeglichen).toBe(1);
+    expect(await db.kontaktObjekt.count({ where: { kontaktId: alt.id } })).toBe(1);
+    expect(await db.erinnerung.count({ where: { anlass: "schaden-notfallmeldung", bezugId: id } })).toBeGreaterThan(0);
+    // Der Abgleich legt keinen Job an und nimmt keinen weg: Der Sofortlauf wartet weiter in der Warteschlange
+    expect(await db.job.count({ where: { typ: "erinnerungen", status: "OFFEN" } })).toBe(1);
+  });
+
+  it(`Grenze ${MAX_FOTOS_MIETER} Fotos des Mieters je Meldung über Ergänzungen, ohne Reste; Fotos der Verwaltung zählen nicht mit`, async () => {
+    const b = await bestand();
+    let farbe = 0;
+    const fotos = (anzahl: number) => Array.from({ length: anzahl }, () => quelle(testPng(20, 20, [(farbe += 7) % 256, farbe % 199, 40])));
+    const { id } = await portal.meldeSchaden(b.anna, b.mvA.id, MELDUNG, fotos(MAX_FOTOS_MELDUNG));
+    await fuegeSchadenFotosHinzu(n.editor.sitzung, id, fotos(2));
+    for (let n = 2 * MAX_FOTOS_MELDUNG; n < MAX_FOTOS_MIETER; n += MAX_FOTOS_MELDUNG) await portal.ergaenzeSchaden(b.anna, b.mvA.id, id, {}, fotos(MAX_FOTOS_MELDUNG));
+    await portal.ergaenzeSchaden(b.anna, b.mvA.id, id, {}, fotos(MAX_FOTOS_MELDUNG - 1));
+    const vorher = [await db.schadenFoto.count({ where: { schadenId: id, vomMieter: true } }), await db.schadenVerlauf.count({ where: { schadenId: id } })];
+    expect(vorher[0]).toBe(MAX_FOTOS_MIETER - 1);
+    const e = await fehlerVon(portal.ergaenzeSchaden(b.anna, b.mvA.id, id, { text: "zwei zu viel" }, fotos(2)));
+    expect(e).toBeInstanceOf(ZugriffsFehler);
+    expect((e as Error).message).toContain(String(MAX_FOTOS_MIETER));
+    expect([await db.schadenFoto.count({ where: { schadenId: id, vomMieter: true } }), await db.schadenVerlauf.count({ where: { schadenId: id } })]).toEqual(vorher);
+    await portal.ergaenzeSchaden(b.anna, b.mvA.id, id, {}, fotos(1));
+    expect(await fehlerVon(portal.ergaenzeSchaden(b.anna, b.mvA.id, id, {}, fotos(1)))).toBeInstanceOf(ZugriffsFehler);
+    expect((await portal.holeMeinenSchaden(b.anna, b.mvA.id, id)).fotos).toHaveLength(MAX_FOTOS_MIETER);
+    // Text allein geht weiter
+    await portal.ergaenzeSchaden(b.anna, b.mvA.id, id, { text: "Nur Text" });
+  });
+
+  it(`Grenze ${MAX_ERGAENZUNGEN_JE_TAG} Ergänzungen je Tag und Mietverhältnis, auch gleichzeitig und über mehrere Meldungen`, async () => {
+    const b = await bestand();
+    const eins = await portal.meldeSchaden(b.anna, b.mvA.id, MELDUNG);
+    const zwei = await portal.meldeSchaden(b.anna, b.mvA.id, MELDUNG);
+    const ergaenze = (id: string, i: number) => fehlerVon(portal.ergaenzeSchaden(b.anna, b.mvA.id, id, { text: `Nr. ${i}` }));
+    const e = await Promise.all(Array.from({ length: MAX_ERGAENZUNGEN_JE_TAG + 3 }, (_, i) => ergaenze(i % 2 ? eins.id : zwei.id, i)));
+    expect(e.filter((x) => x === null)).toHaveLength(MAX_ERGAENZUNGEN_JE_TAG);
+    expect(e.filter((x) => x !== null).every((x) => x instanceof ZuVieleAnfragenFehler)).toBe(true);
+    // vor dem Lesen der Fotos abgelehnt; andere Mietverhältnisse und neue Meldungen sind nicht betroffen
+    const foto = quelle(testPng(20, 20));
+    const gelesen = vi.fn(foto.lese);
+    expect(await fehlerVon(portal.ergaenzeSchaden(b.anna, b.mvA.id, eins.id, {}, [{ ...foto, lese: gelesen }]))).toBeInstanceOf(ZuVieleAnfragenFehler);
+    expect(gelesen).not.toHaveBeenCalled();
+    const { id: fremd } = await portal.meldeSchaden(b.bernd, b.mvB.id, MELDUNG);
+    await portal.ergaenzeSchaden(b.bernd, b.mvB.id, fremd, { text: "geht" });
+    await portal.meldeSchaden(b.anna, b.mvA.id, MELDUNG);
+    // nach 24 Stunden wieder frei
+    await db.schadenVerlauf.updateMany({ data: { erstelltAm: new Date(Date.now() - 25 * 60 * 60 * 1000) } });
+    expect(await ergaenze(eins.id, 99)).toBeNull();
   });
 
   it("Ergänzung: fügt nur an, ändert nichts am Bisherigen, nicht nach dem Abschluss und nicht leer", async () => {

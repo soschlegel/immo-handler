@@ -140,7 +140,19 @@ describe.skipIf(!hatTestDatenbank)("Schäden (Datenbank)", () => {
     expect(await fehlerVon(bezuege.verknuepfeSchadenBuchung(b.ed, b.x.id, fremd.id))).toMatchObject({ feldFehler: { buchungId: bezuege.MELDUNG_BUCHUNG_FREMD } });
     const zweiter = await schaeden.legeSchadenAn(b.ed, { titel: "Y", wohnungId: b.wohnungA.id });
     expect(await fehlerVon(bezuege.verknuepfeSchadenBuchung(b.ed, zweiter.id, erstattung.id))).toBeInstanceOf(RegelFehler);
-    expect((await bezuege.holeSchadenBezuege(n.viewer.sitzung, b.x.id)).kosten).toEqual({ ausgabenCent: 50000, einnahmenCent: 30000, restCent: 20000 });
+    const kosten = async () => (await bezuege.holeSchadenBezuege(n.viewer.sitzung, b.x.id)).kosten;
+    expect(await kosten()).toEqual({ ausgabenCent: 50000, einnahmenCent: 30000, restCent: 20000, erstattungVersicherungCent: 0, einnahmenOhneAngabeCent: 30000 });
+    // Herkunft nachtragen; erneut ohne Angabe verknüpft bleibt sie. Schadensersatz des Mieters zählt nicht als Erstattung.
+    await bezuege.verknuepfeSchadenBuchung(b.ed, b.x.id, erstattung.id, { schadenRolle: "VERSICHERUNG" });
+    await bezuege.verknuepfeSchadenBuchung(b.ed, b.x.id, erstattung.id);
+    const { buchung: ersatz } = await bezuege.legeSchadenBuchungAn(b.ed, b.x.id, { art: "EINNAHME", kategorie: "SONSTIGE", betrag: "50", datum: "2026-03-02", mietverhaeltnisId: b.mvA.id, schadenRolle: "MIETER" }, null);
+    expect(await kosten()).toMatchObject({ einnahmenCent: 35000, erstattungVersicherungCent: 30000, einnahmenOhneAngabeCent: 0 });
+    expect(await fehlerVon(bezuege.verknuepfeSchadenBuchung(b.ed, b.x.id, ersatz.id, { schadenRolle: "ANDERS" }))).toMatchObject({ feldFehler: { schadenRolle: expect.any(String) } });
+    // an einer Ausgabe hat die Angabe keine Wirkung; gelöst ist sie weg
+    await bezuege.verknuepfeSchadenBuchung(b.ed, b.x.id, amObjekt.id, { schadenRolle: "VERSICHERUNG" });
+    await bezuege.loeseSchadenBuchung(b.ed, b.x.id, ersatz.id);
+    expect(await db.buchung.findMany({ where: { id: { in: [amObjekt.id, ersatz.id] } }, select: { schadenRolle: true } })).toEqual([{ schadenRolle: null }, { schadenRolle: null }]);
+    await bezuege.verknuepfeSchadenBuchung(b.ed, zweiter.id, ersatz.id);
     expect(await db.buchung.findUniqueOrThrow({ where: { id: erstattung.id } })).toMatchObject({ version: 1, betragCent: 30000 });
     await bezuege.loeseSchadenBuchung(b.ed, b.x.id, amObjekt.id);
     expect((await bezuege.holeSchadenBezuege(b.ed, b.x.id)).buchungen).toHaveLength(2);
@@ -220,7 +232,7 @@ describe.skipIf(!hatTestDatenbank)("Schäden (Datenbank)", () => {
       return (await listeMeineErinnerungen(b.ed)).map((h) => [h.anlass, h.titel, h.ziel]).filter(([a]) => a.startsWith("schaden")).sort();
     };
     const still = ["schaden-stillstand", "Schaden ohne Bewegung seit 14 Tagen: Fenster klemmt", `/schaeden/${b.x.id}`];
-    expect(await stand()).toEqual([["schaden-meldung", "Notfall vom Mieter gemeldet: Anna Mieterin", `/schaeden/${id}`], still]);
+    expect(await stand()).toEqual([["schaden-notfallmeldung", "Notfall vom Mieter gemeldet: Anna Mieterin", `/schaeden/${id}`], still]);
     await schaeden.aendereSchaden(b.ed, id, 1, { verlauf: { status: "IN_PRUEFUNG" } });
     await schaeden.aendereSchaden(b.ed, b.x.id, 1, { verlauf: { notiz: "angerufen" } });
     expect((await stand()).map(([a]) => a)).toEqual(["schaden-notfall"]);
@@ -228,7 +240,16 @@ describe.skipIf(!hatTestDatenbank)("Schäden (Datenbank)", () => {
     const e = await stand();
     expect(e.map(([a]) => a)).toEqual(["schaden-ergaenzung"]);
     expect(JSON.stringify(e)).not.toContain("FREITEXT");
-    await schaeden.aendereSchaden(b.ed, id, 2, { verlauf: { status: "ERLEDIGT" } });
+    // Handwerker oder Termin eintragen erledigt „Neue Angaben des Mieters“, eine Kostenschätzung allein nicht; danach Neues schon
+    await schaeden.aendereSchaden(b.ed, id, 2, { vorgang: { kostenschaetzung: "100" } });
+    expect((await stand()).map(([a]) => a)).toEqual(["schaden-ergaenzung"]);
+    await schaeden.aendereSchaden(b.ed, id, 3, { vorgang: { kostenschaetzung: "100", terminAm: "2030-01-10" } });
+    expect((await stand()).map(([a]) => a)).not.toContain("schaden-ergaenzung");
+    await ergaenzeSchaden(anna, b.mvA.id, id, { text: "FREITEXT" });
+    expect((await stand()).map(([a]) => a)).toEqual(["schaden-ergaenzung"]);
+    await schaeden.aendereSchaden(b.ed, id, 4, { vorgang: { kontaktId: "neu", neuFirma: "Muster", kostenschaetzung: "100", terminAm: "2030-01-10" } });
+    expect((await stand()).map(([a]) => a)).not.toContain("schaden-ergaenzung");
+    await schaeden.aendereSchaden(b.ed, id, 5, { verlauf: { status: "ERLEDIGT" } });
     expect(await stand()).toEqual([]);
   });
 });

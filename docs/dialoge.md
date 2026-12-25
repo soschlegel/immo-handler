@@ -108,7 +108,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Schaden: Meldung einordnen, Foto oder Schaden löschen (Paket „schaeden“) | `app/schaeden/[id]/page.tsx` | 0–2 |
 | Kontakt: Objekt zuordnen, Freigabe für Mieter je Objekt, Zuordnung entfernen (Paket „kontakte“) | `kontakte/objekte-karte.tsx`, `kontakte/kontakt-liste.tsx` | 0–2 |
 | Schaden: Kostenträger festlegen | `schaeden/karten.tsx` | 4 |
-| Schaden: Buchung bzw. Dokument verknüpfen, Verknüpfung entfernen | `schaeden/bezuege-karten.tsx` | 0–2 |
+| Schaden: Buchung bzw. Dokument verknüpfen, Herkunft einer Einnahme („Woher?“), Verknüpfung entfernen | `schaeden/bezuege-karten.tsx` | 0–2 |
 | Angaben zur Kaution, Bewegung ändern, Rückzahlung | `kaution/kaution-bereich.tsx` | 3–4 |
 | Zahlungserinnerung bzw. Mahnung erstellen, Versand vermerken | `kaution/mahn-bereich.tsx` | 2–4 |
 | Art der Mietanpassung, Versand und Zugang, Zustimmung bzw. Übernahme, abgelehnt, zurückgezogen, Ergebnis zurücknehmen (Paket „mieterhoehung“) | `mieterhoehung/mietanpassung-bereich.tsx` | 0–4 |

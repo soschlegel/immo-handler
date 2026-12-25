@@ -15,7 +15,7 @@ import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import { KOSTENTRAEGER_TEXT, VERSICHERUNG_STATUS_TEXT } from "@/lib/schaeden/arten";
-import { terminText, type SchadenKosten } from "@/lib/schaeden/regeln";
+import { istMietermeldung, terminText, type SchadenKosten } from "@/lib/schaeden/regeln";
 import type { SchadenAnsicht } from "@/server/dienste/schaeden";
 import { AuftragDialog } from "./auftrag-dialog";
 import { KOSTENTRAEGER_FELDER, TERMIN_FELDER, versicherungFelder, vorgangFelder, vorgangWerte, type HandwerkerWahl } from "./felder";
@@ -35,7 +35,7 @@ export function VorgangKarte({ s, auswahl, mensch, rechnungAn }: { s: SchadenAns
         titel="Handwerker und Termin"
         aktionen={
           auswahl && (
-            <FormularDialog adresse="schadenvorgang-neu" knopf="Eintragen" icon="stift" titel="Handwerker und Termin" aktion={setzeVorgangAktion} felder={vorgangFelder(auswahl.kontakte)} werte={vorgangWerte(s)} versteckt={versteckt(s)} />
+            <FormularDialog adresse="schadenvorgang-neu" knopf="Eintragen" icon="stift" titel="Handwerker und Termin" aktion={setzeVorgangAktion} felder={vorgangFelder(auswahl.kontakte, istMietermeldung(s))} werte={vorgangWerte(s)} versteckt={versteckt(s)} />
           )
         }
       />
@@ -143,7 +143,7 @@ export function KostentraegerKarte({ s, schreiben, optionen, ort }: { s: Schaden
                 optionen={optionen}
                 ortFest={ort}
                 werte={{ art: "EINNAHME", kategorie: "SONSTIGE", betrag, beschreibung: `Schadensersatz: ${s.titel}`.slice(0, 200), mietverhaeltnisId: s.mietverhaeltnisId, datum: datumZuEingabe(heute()) }}
-                versteckt={{ schadenId: s.id }}
+                versteckt={{ schadenId: s.id, schadenRolle: "MIETER" }}
                 absenden="Buchen"
               />
             </div>
@@ -199,7 +199,8 @@ export function VersicherungKarte({ s, auswahl, optionen, ort, kosten }: { s: Sc
                 { titel: "Schadennummer", wert: s.schadennummer },
                 { titel: "Gemeldet am", wert: formatiereDatum(s.versicherungGemeldetAm) },
                 { titel: "Erwartete Erstattung", wert: s.erstattungErwartetCent !== null && euroText(s.erstattungErwartetCent) },
-                { titel: "Verknüpfte Einnahmen", wert: euroText(kosten.einnahmenCent) },
+                { titel: "Erhaltene Erstattung", wert: euroText(kosten.erstattungVersicherungCent) },
+                ...(kosten.einnahmenOhneAngabeCent > 0 ? [{ titel: "Einnahmen ohne Angabe", wert: `${euroText(kosten.einnahmenOhneAngabeCent)} – unter „Kosten“ angeben, ob sie von der Versicherung kommen`, breit: true }] : []),
               ]}
             />
             {optionen && (
@@ -215,7 +216,7 @@ export function VersicherungKarte({ s, auswahl, optionen, ort, kosten }: { s: Sc
                   optionen={optionen}
                   ortFest={ort}
                   werte={{ art: "EINNAHME", kategorie: "SONSTIGE", betrag: s.erstattungErwartetCent === null ? "" : centZuEingabe(s.erstattungErwartetCent), beschreibung: `Erstattung der Versicherung: ${s.titel}`.slice(0, 200), datum: datumZuEingabe(heute()) }}
-                  versteckt={{ schadenId: s.id }}
+                  versteckt={{ schadenId: s.id, schadenRolle: "VERSICHERUNG" }}
                   absenden="Buchen"
                 />
               </div>

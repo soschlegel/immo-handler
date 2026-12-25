@@ -31,8 +31,13 @@ export default async function MeinHilfeSeite() {
             <strong>Schaden melden:</strong> Solange Ihr Mietverhältnis läuft, melden Sie einen Schaden mit Beschreibung,
             Dringlichkeit und bis zu sechs Fotos. Unter „Schäden“ sehen Sie danach den Stand und Nachrichten dazu und können
             Text oder Fotos nachreichen. Schon Gesendetes lässt sich nicht ändern oder löschen; sehen kann es, wer Ihre
-            Wohnung verwaltet, und wer mit Ihnen im Mietvertrag steht und einen eigenen Zugang hat. Eine Benachrichtigung bei
-            Änderungen gibt es nicht, bitte schauen Sie hier nach.
+            Wohnung verwaltet, und wer mit Ihnen im Mietvertrag steht und einen eigenen Zugang hat.
+          </p>
+          <p>
+            <strong>Neues zu Ihrer Meldung:</strong> Ändert sich der Stand, schreibt Ihnen Ihre Vermieterin oder Ihr Vermieter
+            dazu oder steht ein Handwerkertermin fest, zeigt die Übersicht einen Hinweis, bis Sie die Meldung öffnen. Dort
+            finden Sie auch Tag und Zeitfenster des Termins. Eine E-Mail oder Mitteilung aufs Handy schickt die App nicht,
+            bitte schauen Sie hier nach.
           </p>
           <p>
             <strong>Im Notfall</strong> (Wasser läuft, Heizung im Winter aus) rufen Sie bitte zusätzlich an: Die Meldung ist

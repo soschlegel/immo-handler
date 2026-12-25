@@ -63,6 +63,7 @@ model User {
   erinnerungen            Erinnerung[]
   pushAbos                PushAbo[]
   schadenVerlauf          SchadenVerlauf[]
+  schadenGesehen          SchadenGesehen[]
   /// Paket „einstieg“: ausgeblendete Prüfungen der Liste „Was noch fehlt“ und die weggeklickte Karte der Übersicht
   einrichtungAusblendungen EinrichtungAusblendung[]
 }
@@ -1341,6 +1342,8 @@ model Buchung {
   /// Paket „schaeden“: Ausgabe oder Erstattung zu einem Schaden
   schadenId         String?
   schaden           Schaden?         @relation(fields: [schadenId], references: [id], onDelete: SetNull)
+  /// Paket „nacharbeit6“: woher eine Einnahme zum Schaden kommt; leer = nicht angegeben, zählt nur mit schadenId
+  schadenRolle      SchadenEinnahmeRolle?
 
   @@index([schadenId])
 
@@ -1912,6 +1915,10 @@ model Kuendigung {
   rechenweg              String?
   gesetztesEnde          DateTime?        @db.Date
   vorigesEnde            DateTime?        @db.Date
+  /// Paket „nacharbeit6“: Zeitpunkt des Bestätigens (Reihenfolge beider Kündigungen) und ob das Ende davor aus der Kündigung
+  /// der anderen Seite stammte (dann ist vorigesEnde das vor beiden). Leer = vor diesem Paket bestätigt, unbekannt
+  bestaetigtUm           DateTime?
+  vorigesAusAnderer      Boolean?
   bestaetigtAm           DateTime?        @db.Date
   zurueckgenommenAm      DateTime?        @db.Date
   notiz                  String?
@@ -1919,6 +1926,8 @@ model Kuendigung {
   dokumentId             String?
   /// zuletzt erzeugtes Schreiben „Bestätigung Ihrer Kündigung“
   bestaetigungDokumentId String?
+  /// Paket „nacharbeit6“: Mietende, das dieses Schreiben nennt (leer = nicht festgehalten)
+  bestaetigungEnde       DateTime?        @db.Date
   version                Int              @default(1)
   erstelltAm             DateTime         @default(now())
   geaendertAm            DateTime         @updatedAt
@@ -2846,6 +2855,13 @@ enum SchadenDokumentRolle {
   SONSTIGES
 }
 
+/// Herkunft einer Einnahme zu einem Schaden (Paket „nacharbeit6“): nur VERSICHERUNG zählt als erhaltene Erstattung.
+enum SchadenEinnahmeRolle {
+  VERSICHERUNG
+  MIETER
+  SONSTIGES
+}
+
 /// Schadensfall am Wohnobjekt oder an der Einheit (genau ein Ort, CHECK), optional am Mietverhältnis der Einheit.
 model Schaden {
   id                        String                   @id @default(cuid())
@@ -2865,6 +2881,12 @@ model Schaden {
   abgeschlossenAm           DateTime?                @db.Date
   /// letzter Eintrag im Verlauf (für „ohne Bewegung“)
   bewegtAm                  DateTime                 @default(now())
+  /// Paket „nacharbeit6“: vom Mieter als Notfall gemeldet (bleibt, auch wenn die Verwaltung anders einordnet)
+  notfallGemeldet           Boolean                  @default(false)
+  /// Handwerker oder Termin zuletzt eingetragen (erledigt den Hinweis „Neue Angaben des Mieters“)
+  vorgangAm                 DateTime?
+  /// letzte Neuigkeit für den Mieter: Status, Mitteilung oder Termin (nur Meldungen aus dem Mieterbereich)
+  neuesFuerMieterAm         DateTime?
   /// beauftragter Handwerker (dem Wohnobjekt zugeordnet oder allgemein)
   kontaktId                 String?
   beauftragtAm              DateTime?                @db.Date
@@ -2897,6 +2919,7 @@ model Schaden {
   versicherungVertrag Vertrag?         @relation(fields: [versicherungVertragId], references: [id], onDelete: SetNull)
   verlauf             SchadenVerlauf[]
   fotos               SchadenFoto[]
+  gesehen             SchadenGesehen[]
   dokumente           Dokument[]
   buchungen           Buchung[]
   aufgaben            Aufgabe[]
@@ -2929,6 +2952,20 @@ model SchadenVerlauf {
   nutzer  User?   @relation(fields: [nutzerId], references: [id], onDelete: SetNull)
 
   @@index([schadenId, erstelltAm])
+  @@index([nutzerId])
+}
+
+/// Lesestand im Mieterbereich (Paket „nacharbeit6“): bis zu welcher Neuigkeit ein Konto die Meldung gesehen hat. Je Konto,
+/// damit ein Mitmieter seinen Hinweis behält, bis er selbst nachgesehen hat.
+model SchadenGesehen {
+  schadenId String
+  nutzerId  String
+  bisAm     DateTime
+
+  schaden Schaden @relation(fields: [schadenId], references: [id], onDelete: Cascade)
+  nutzer  User    @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+
+  @@id([schadenId, nutzerId])
   @@index([nutzerId])
 }
 

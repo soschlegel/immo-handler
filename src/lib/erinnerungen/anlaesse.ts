@@ -24,12 +24,12 @@ export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: str
   // Paket „mieterhoehung“
   mietanpassung: { titel: "Mieterhöhung und Staffelmiete", hinweis: "Ab 14 Tage vor dem Ende der Zustimmungsfrist, wenn eine Indexanpassung noch nicht übernommen ist, und ab 30 Tage vor der nächsten Staffel." },
   // Paket „schaeden“
-  schadensmeldung: { titel: "Schadensmeldung eines Mieters", hinweis: "Wenn ein Mieter im Mieterbereich einen Schaden meldet (bis Sie den Status ändern) oder etwas nachreicht (bis Sie etwas in den Verlauf eintragen)." },
+  schadensmeldung: { titel: "Schadensmeldung eines Mieters", hinweis: "Wenn ein Mieter im Mieterbereich einen Schaden meldet (bis Sie den Status ändern) oder etwas nachreicht (bis Sie etwas in den Verlauf, zum Handwerker oder zum Termin eintragen). Meldet er einen Notfall, kommt die Mitteilung sofort und auch in der Ruhezeit. Ausgeschaltet kommt sie auch im Notfall nicht." },
   schaeden: { titel: "Offene Schäden", hinweis: "Offene Notfälle und Schäden, an denen sich seit 14 Tagen nichts bewegt hat." },
   woche: { titel: "Wochenübersicht", hinweis: "Montags ab 7 Uhr: was diese Woche ansteht, offene Rückstände, neue Dateien im Eingang." },
 };
 
-export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "schaden-meldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand", "woche"] as const;
+export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "schaden-meldung", "schaden-notfallmeldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand", "woche"] as const;
 export type Anlass = (typeof ANLAESSE)[number];
 
 export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
@@ -50,6 +50,7 @@ export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
   "index-uebernehmen": "mietanpassung",
   staffel: "mietanpassung",
   "schaden-meldung": "schadensmeldung",
+  "schaden-notfallmeldung": "schadensmeldung",
   "schaden-ergaenzung": "schadensmeldung",
   "schaden-notfall": "schaeden",
   "schaden-stillstand": "schaeden",
@@ -61,6 +62,16 @@ export const EREIGNISSE: readonly Anlass[] = ["ausgeglichen", "woche"];
 
 export function istEreignis(anlass: string): boolean {
   return (EREIGNISSE as readonly string[]).includes(anlass);
+}
+
+/**
+ * Anlässe, deren Mitteilung die Ruhezeit durchbricht (Paket „nacharbeit6“); alle anderen warten bis zu ihrem Ende. Ob der
+ * Anlass eingeschaltet ist, gilt unverändert. Sofort statt mit dem nächsten Lauf: `planeSofortlauf` (jobs/arten/erinnerungen.ts).
+ */
+export const DURCHBRICHT_RUHEZEIT: readonly Anlass[] = ["schaden-notfallmeldung"];
+
+export function durchbrichtRuhezeit(anlass: string): boolean {
+  return (DURCHBRICHT_RUHEZEIT as readonly string[]).includes(anlass);
 }
 
 /** Neutraler Text für einen Hinweis bzw. für n Hinweise desselben Anlasses. */
@@ -101,6 +112,8 @@ export function neutralerText(anlass: string, n = 1, daten?: { anzahl?: number }
       return mehr ? `Bei ${n} Mietverhältnissen beginnt bald eine neue Staffel` : "Bei einem Mietverhältnis beginnt bald eine neue Staffel";
     case "schaden-meldung":
       return mehr ? `${n} Schäden wurden im Mieterbereich gemeldet` : "Im Mieterbereich wurde ein Schaden gemeldet";
+    case "schaden-notfallmeldung":
+      return mehr ? `${n} Notfälle wurden im Mieterbereich gemeldet` : "Im Mieterbereich wurde ein Notfall gemeldet";
     case "schaden-ergaenzung":
       return mehr ? `Zu ${n} Schäden gibt es neue Angaben` : "Zu einem Schaden gibt es neue Angaben";
     case "schaden-notfall":

@@ -25,8 +25,9 @@ import {
 import { setzeAufgabenStatus } from "./aufgaben";
 import { holeAuszugAufgaben, legeAuszugAufgabenAn, MELDUNG_KEIN_VORGANG } from "./auszug-aufgaben";
 import { loescheDokument } from "./dokumente";
-import { bestaetigeKuendigung, erzeugeKuendigungsbestaetigung, MELDUNG_ENDE_FRUEHER, MELDUNG_NUR_MIETER, nimmKuendigungZurueck } from "./kuendigung-ablauf";
+import { bestaetigeKuendigung, erzeugeKuendigungsbestaetigung, MELDUNG_ENDE_ANDERS, MELDUNG_ENDE_FRUEHER, MELDUNG_NUR_MIETER, nimmKuendigungZurueck } from "./kuendigung-ablauf";
 import { aendereKuendigung, holeKuendigung, legeKuendigungAn, listeKuendigungen, loescheKuendigung, MELDUNG_SCHON_OFFEN, pruefeKuendigungsfrist, setzeKuendigungsregeln, waehlbareKuendigungsDokumente } from "./kuendigungen";
+import { endeNachRuecknahme } from "@/lib/kuendigung/regeln";
 import { offeneErhoehungHinweise, stufenNachEndeHinweis } from "@/lib/mieterhoehung/mietende";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { holeMietanpassung, setzeMietanpassung } from "./mietanpassung";
@@ -104,14 +105,17 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
     expect(k.hinweise.join(" ")).toContain("Bestätigen ersetzt es");
     await bestaetigeKuendigung(editor, k.id, k.version, {});
     expect(iso((await mvStand(mv.id)).ende)).toBe("2026-09-30");
-    await nimmKuendigungZurueck(editor, k.id, k.version + 1, {});
+    // ohne den im Dialog gezeigten Tag oder mit einem anderen: abgelehnt, nichts geändert
+    for (const e of [{}, { ende: "2027-11-30" }]) await expect(nimmKuendigungZurueck(editor, k.id, k.version + 1, e)).rejects.toThrow(MELDUNG_ENDE_ANDERS);
+    expect(iso((await mvStand(mv.id)).ende)).toBe("2026-09-30");
+    await nimmKuendigungZurueck(editor, k.id, k.version + 1, { ende: "2027-12-31" });
     expect(iso((await mvStand(mv.id)).ende)).toBe("2027-12-31");
 
     const zwei = await legeKuendigungAn(editor, mv.id, eingang());
     await bestaetigeKuendigung(editor, zwei.id, zwei.version, {});
     await beendeMietverhaeltnis(editor, mv.id, (await mvStand(mv.id)).version, { ende: "2026-11-15" });
     expect((await holeKuendigung(editor, zwei.id)).hinweise[0]).toContain("ein anderes Ende (15.11.2026)");
-    expect((await nimmKuendigungZurueck(editor, zwei.id, zwei.version + 1, {})).hinweis).toContain("15.11.2026 statt 31.10.2026");
+    expect((await nimmKuendigungZurueck(editor, zwei.id, zwei.version + 1, { ende: "2026-11-15" })).hinweis).toContain("15.11.2026 statt 31.10.2026");
     expect(iso((await mvStand(mv.id)).ende)).toBe("2026-11-15");
   });
 
@@ -290,7 +294,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
       expect(vStand.hinweise[0]).toContain("ergibt sich aus der Kündigung des Mieters");
       // Bestätigung an den Mieter wie gewohnt: seine Kündigung bestimmt das Ende
       await erzeugeKuendigungsbestaetigung(editor, m.id, { datum: "2026-08-05" });
-      await nimmKuendigungZurueck(editor, m.id, m.version + 1, {});
+      await nimmKuendigungZurueck(editor, m.id, m.version + 1, { ende: "2026-10-31" });
       expect(await ende(mv.id)).toBe("2026-10-31");
       await nimmKuendigungZurueck(editor, v.id, v.version + 1, {});
       expect(await ende(mv.id)).toBeNull();
@@ -303,7 +307,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
       const r = await bestaetigeKuendigung(editor, m.id, m.version, {});
       expect([r.endeGeaendert, r.hinweis]).toEqual([false, "Das Mietende bleibt der 31.10.2026 (Kündigung des Vermieters), nach dieser Kündigung wäre es der 31.12.2026."]);
       expect(await mvStand(mv.id)).toEqual(vorher);
-      await nimmKuendigungZurueck(editor, v.id, v.version + 1, {});
+      await nimmKuendigungZurueck(editor, v.id, v.version + 1, { ende: "2026-12-31" });
       expect(await ende(mv.id)).toBe("2026-12-31");
       await nimmKuendigungZurueck(editor, m.id, m.version + 1, {});
       expect(await ende(mv.id)).toBeNull();
@@ -312,7 +316,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
     it("die nicht bestimmende zurücknehmen lässt das Ende stehen; gleichzeitig bestätigt gilt trotzdem das frühere", async () => {
       const { mv, v, m } = await beide("2026-12-31");
       await bestaetigeKuendigung(editor, m.id, m.version, {});
-      expect((await nimmKuendigungZurueck(editor, m.id, m.version + 1, {})).hinweis).toContain("bleibt: Es ergibt sich auch aus der Kündigung des Vermieters");
+      expect((await nimmKuendigungZurueck(editor, m.id, m.version + 1, { ende: "2026-10-31" })).hinweis).toContain("bleibt: Es ergibt sich auch aus der Kündigung des Vermieters");
       expect(await ende(mv.id)).toBe("2026-10-31");
       await nimmKuendigungZurueck(editor, v.id, v.version + 1, {});
 
@@ -320,6 +324,71 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
       const m2 = await legeKuendigungAn(editor, mv.id, eingang());
       await Promise.all([bestaetigeKuendigung(editor, v2.id, v2.version, {}), bestaetigeKuendigung(editor, m2.id, m2.version, {})]);
       expect(await ende(mv.id)).toBe("2026-10-31");
+    });
+
+    // Tabelle zu Regel 7 in src/lib/kuendigung/regeln.ts, von der Erfassung bis zum Ende am Mietverhältnis.
+    // V, M = bestätigen; H = von Hand; A = Aufhebungsvertrag übernehmen; -V, -M = zurücknehmen
+    it.each([
+      ["V 2026-10-31, -V", null],
+      ["H 2026-12-31, V 2026-10-31, -V", "2026-12-31"],
+      ["V 2026-10-31, M 2026-09-30, -M", "2026-10-31"],
+      ["V 2026-10-31, M 2026-09-30, -V", "2026-09-30"],
+      ["V 2026-10-31, M 2026-09-30, -V, -M", null],
+      ["H 2026-12-31, V 2026-10-31, M 2026-09-30, -M", "2026-10-31"],
+      ["H 2026-12-31, V 2026-10-31, M 2026-09-30, -V, -M", "2026-12-31"],
+      ["V 2026-10-31, H 2026-12-31, M 2026-09-30, -M", "2026-12-31"],
+      ["V 2026-10-31, A 2026-12-31, M 2026-09-30, -M", "2026-12-31"],
+      ["H 2026-12-31, V 2026-10-31, H 2026-12-31, M 2026-09-30, -M", "2026-12-31"],
+      ["V 2026-10-31, H 2026-10-15, M 2026-09-30, -M", "2026-10-15"],
+      ["H 2026-12-31, M 2026-09-30, V 2026-10-31, -M", "2026-10-31"],
+      ["V 2026-10-31, M 2026-09-30, H 2026-11-30, -M", "2026-11-30"],
+      ["V 2026-10-31, M 2026-09-30, H 2026-11-30, -V", "2026-11-30"],
+      // zurückgenommen und neu erfasst: das Ende der zurückgenommenen lebt nicht auf
+      ["V 2026-10-31, M 2026-09-30, -V, V 2026-11-15, -M", "2026-11-15"],
+    ])("Zurücknehmen (Regel 7): %s → %s", async (ablauf, danach) => {
+      const { mv } = await bestand();
+      const ids: Record<string, string> = {};
+      for (const [was, tag] of ablauf.split(", ").map((x) => x.split(" "))) {
+        const stand = await mvStand(mv.id);
+        if (was === "H") await beendeMietverhaeltnis(editor, mv.id, stand.version, { ende: tag });
+        else if (was === "A") {
+          const { id } = await legeAufhebungsvertragAn(editor, mv.id);
+          const a = await holeAufhebungsvertrag(editor, id);
+          await aendereAufhebungsvertrag(editor, id, a.version, { ...a.angaben, ende: tag, rueckgabeAm: tag });
+          await erzeugeAufhebungsvertrag(editor, id, a.version + 1);
+          await haengeVertragsdokumentAn(editor, { aufhebungsvertragId: id, unterschriebenAm: "2026-08-01", mieterUnterschrieben: true, vermieterUnterschrieben: true }, PDF);
+          await uebernimmAufhebungsende(editor, id, {});
+        } else if (was.startsWith("-")) {
+          const k = await holeKuendigung(editor, ids[was.slice(1)]);
+          // der Tag, den der Dialog nennt (dieselbe Funktion wie in der Karte)
+          const gezeigt = endeNachRuecknahme(k, stand.ende, k.andere).ende;
+          await nimmKuendigungZurueck(editor, k.id, k.version, { ende: iso(gezeigt) ?? "" });
+        } else {
+          const k = await legeKuendigungAn(editor, mv.id, eingang({ von: was === "V" ? "VERMIETER" : "MIETER", art: "SONDERKUENDIGUNG", festgelegtesEnde: tag }));
+          await bestaetigeKuendigung(editor, k.id, k.version, {});
+          ids[was] = k.id;
+        }
+      }
+      expect(await ende(mv.id)).toBe(danach);
+    });
+
+    it("überholte Bestätigung: rückt das Ende durch den Vermieter vor, kommt der Hinweis; neu erzeugt ist er weg", async () => {
+      const { mv } = await bestand();
+      const m = await legeKuendigungAn(editor, mv.id, eingang());
+      await bestaetigeKuendigung(editor, m.id, m.version, {});
+      await erzeugeKuendigungsbestaetigung(editor, m.id, { datum: "2026-08-05" });
+      const stand = () => holeKuendigung(viewer, m.id);
+      expect([iso((await stand()).bestaetigungEnde), (await stand()).bestaetigungHinweis]).toEqual(["2026-10-31", null]);
+      const v = await legeKuendigungAn(editor, mv.id, eingang({ von: "VERMIETER", art: "SONDERKUENDIGUNG", festgelegtesEnde: "2026-09-30" }));
+      await bestaetigeKuendigung(editor, v.id, v.version, {});
+      expect((await stand()).bestaetigungHinweis).toEqual({ ueberholt: true, text: expect.stringMatching(/nennt den 31\.10\.2026.*gilt der 30\.09\.2026/) });
+      const { dokumentId } = await erzeugeKuendigungsbestaetigung(editor, m.id, { datum: "2026-08-06", geltendesEnde: "2026-09-30" });
+      expect(await stand()).toMatchObject({ bestaetigungDokumentId: dokumentId, bestaetigungHinweis: null });
+      // älteres Schreiben ohne festgehaltenes Ende: Hinweis zum Nachsehen, nicht „überholt“; ohne Schreiben keiner
+      await db.kuendigung.update({ where: { id: m.id }, data: { bestaetigungEnde: null } });
+      expect((await stand()).bestaetigungHinweis).toMatchObject({ ueberholt: false });
+      await loescheDokument(admin, dokumentId);
+      expect((await stand()).bestaetigungHinweis).toBeNull();
     });
 
     it("Rückfrage zur versendeten Abrechnung: beim Vorrücken und wenn beim Zurücknehmen das Ende der anderen gilt", async () => {

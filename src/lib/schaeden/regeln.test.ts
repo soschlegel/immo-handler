@@ -28,11 +28,15 @@ describe("Regeln der Schäden", () => {
     expect(terminText({ terminAm: null, terminVon: null, terminBis: null })).toBe("");
   });
 
-  it("Kosten: Ausgaben, Erstattungen und Rest", () => {
-    expect(schadenKosten([{ art: "AUSGABE", betragCent: 48000 }, { art: "AUSGABE", betragCent: 2000 }, { art: "EINNAHME", betragCent: 30000 }])).toEqual({
+  it("Kosten: Als Erstattung der Versicherung zählt nur, was so gekennzeichnet ist", () => {
+    const einnahme = (betragCent: number, schadenRolle: "VERSICHERUNG" | "MIETER" | "SONSTIGES" | null) => ({ art: "EINNAHME" as const, betragCent, schadenRolle });
+    const ausgabe = (betragCent: number) => ({ art: "AUSGABE" as const, betragCent, schadenRolle: null });
+    expect(schadenKosten([ausgabe(48000), ausgabe(2000), einnahme(20000, "VERSICHERUNG"), einnahme(5000, "MIETER"), einnahme(3000, null), einnahme(2000, "SONSTIGES")])).toEqual({
       ausgabenCent: 50000,
       einnahmenCent: 30000,
       restCent: 20000,
+      erstattungVersicherungCent: 20000,
+      einnahmenOhneAngabeCent: 3000,
     });
   });
 });

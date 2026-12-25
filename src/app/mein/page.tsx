@@ -8,6 +8,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { mieterFuerSeite } from "@/server/access/akteur";
 import { listeMeineMietverhaeltnisse } from "@/server/dienste/mieterportal";
+import { mietverhaeltnisseMitNeuem } from "@/server/dienste/mieterportal-schaeden";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
@@ -16,6 +17,7 @@ export default async function MeinSeite() {
   const akteur = await mieterFuerSeite();
   const mvs = await listeMeineMietverhaeltnisse(akteur);
   if (mvs.length === 1) redirect(`/mein/${mvs[0].id}`);
+  const mitNeuem = await mietverhaeltnisseMitNeuem(akteur);
   return (
     <>
       <Seitenkopf titel="Ihre Mietverhältnisse" beschreibung="Bitte wählen Sie das Mietverhältnis." />
@@ -34,6 +36,7 @@ export default async function MeinSeite() {
                     {mv.wohnung.wohnobjekt.strasse}, {mv.wohnung.wohnobjekt.plz} {mv.wohnung.wohnobjekt.ort}
                   </p>
                   <p className="mt-1 text-sm text-gedaempft">{zeitraumText(mv.beginn, mv.ende)}</p>
+                  {mitNeuem.has(mv.id) && <p className="mt-2 text-sm font-medium text-akzent">Neues zu Ihrer Schadensmeldung</p>}
                 </Karte>
               </Link>
             </li>

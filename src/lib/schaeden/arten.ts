@@ -68,6 +68,11 @@ export const DOKUMENT_ROLLEN = ["ANGEBOT", "RECHNUNG", "SCHREIBEN", "SONSTIGES"]
 export type DokumentRolle = (typeof DOKUMENT_ROLLEN)[number];
 export const DOKUMENT_ROLLE_TEXT: Record<DokumentRolle, string> = { ANGEBOT: "Angebot", RECHNUNG: "Rechnung", SCHREIBEN: "Schreiben", SONSTIGES: "Sonstiges" };
 
+/** Woher eine Einnahme zum Schaden kommt (Paket „nacharbeit6“); ohne Angabe zählt sie nicht als Erstattung der Versicherung. */
+export const EINNAHME_ROLLEN = ["VERSICHERUNG", "MIETER", "SONSTIGES"] as const;
+export type EinnahmeRolle = (typeof EINNAHME_ROLLEN)[number];
+export const EINNAHME_ROLLE_TEXT: Record<EinnahmeRolle, string> = { VERSICHERUNG: "Erstattung der Versicherung", MIETER: "Schadensersatz des Mieters", SONSTIGES: "Sonstige Einnahme" };
+
 /** Fotos je Schaden insgesamt, je Meldung bzw. Ergänzung im Mieterbereich und davon höchstens vom Mieter. */
 export const MAX_FOTOS_SCHADEN = 40;
 export const MAX_FOTOS_MELDUNG = 6;

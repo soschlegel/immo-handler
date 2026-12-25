@@ -204,6 +204,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Teil-Indizes ins Schema:** Neue Teil-Indizes stehen als `@@unique(…, where: raw(…))` bzw. `@@index` mit `where` im Prisma-Schema, damit `migrate diff` sie nicht als Abweichung meldet.
 - **`prisma migrate dev` nur mit `--create-only`:** Danach das SQL gegenlesen und `prisma migrate deploy`; ohne den Schalter bleibt der Befehl an einer Rückfrage hängen.
 - **Leere Datei-Felder:** Ein Datei-Feld ohne Auswahl kommt über Server Actions als Datei „blob“ mit 0 Byte an, nicht ohne Namen.
+- **Ruhezeit nur über den Anlass durchbrechen:** Ausnahmen von der Ruhezeit stehen in `DURCHBRICHT_RUHEZEIT` (`src/lib/erinnerungen/anlaesse.ts`), nie als Sonderfall im Fachdienst; sofortige Läufe über `planeSofortlauf`.
+- **Mietersicht setzt „Neues“:** Jedes Feld, das der Mieter an seiner Meldung sieht, gehört in die Prüfung, die `neuesFuerMieterAm` setzt (`aendereSchaden`); der Lesestand entsteht erst über eine Aktion nach dem Öffnen im Browser, nicht beim Rendern.
+- **Schreiben halten genannte Werte fest:** Was ein erzeugtes Schreiben nennt und sich später ändern kann (z. B. das Mietende), steht als Feld am Vorgang, damit die App „überholt“ erkennt; nie aus dem PDF lesen.
 
 ## Sparsam mit Kontext arbeiten
 
