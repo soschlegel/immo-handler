@@ -4,11 +4,12 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { formatiereDatum } from "@/lib/datum";
+import { neuesText } from "@/lib/schaeden/regeln";
 import { SCHADEN_STATUS_TEXT, type SchadenStatus } from "@/lib/schaeden/arten";
 import { STATUS_TON } from "./felder";
 
 /** Hinweis auf der Übersicht, bis die Meldung geöffnet ist (Paket „nacharbeit6“). */
-export function NeuesZuMeldungen({ mietverhaeltnisId, schaeden }: { mietverhaeltnisId: string; schaeden: { id: string; gemeldetAm: Date; neu: boolean }[] }) {
+export function NeuesZuMeldungen({ mietverhaeltnisId, schaeden }: { mietverhaeltnisId: string; schaeden: { id: string; titel: string; gemeldetAm: Date; neu: boolean }[] }) {
   const neue = schaeden.filter((s) => s.neu);
   if (neue.length === 0) return null;
   return (
@@ -16,8 +17,8 @@ export function NeuesZuMeldungen({ mietverhaeltnisId, schaeden }: { mietverhaelt
       <Meldung ton="hinweis">
         <ul className="flex flex-col gap-1">
           {neue.map((s) => (
-            <li key={s.id}>
-              Neues zu Ihrer Meldung vom {formatiereDatum(s.gemeldetAm)}.{" "}
+            <li key={s.id} className="break-words">
+              {neuesText(s)}.{" "}
               <Link href={`/mein/${mietverhaeltnisId}/schaeden/${s.id}`} className="underline underline-offset-4">
                 Ansehen
               </Link>

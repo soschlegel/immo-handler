@@ -27,7 +27,8 @@ function AufgabeFelder({ optionen, ortFest, start, fehler }: Props) {
   const wohnungId = ort.startsWith("wohnung:") ? ort.slice("wohnung:".length) : null;
   const objektId = optionen.objektJeOrt[ort];
   const mvs = wohnungId ? optionen.mvs.filter((m) => m.wohnungId === wohnungId) : [];
-  const angebote = objektId ? optionen.kontakte.filter((k) => k.allgemein || k.wohnobjektIds.includes(objektId)) : [];
+  // Erst die Kontakte dieses Objekts, dann die übrigen allgemeinen.
+  const angebote = objektId ? [...optionen.kontakte.filter((k) => k.wohnobjektIds.includes(objektId)), ...optionen.kontakte.filter((k) => k.allgemein && !k.wohnobjektIds.includes(objektId))] : [];
   // Der bisherige Kontakt bleibt wählbar, auch wenn er dem Objekt nicht mehr zugeordnet ist: Sonst löschte Speichern ihn still.
   const kontakte =
     ortFest && start.kontaktId && !angebote.some((k) => k.id === start.kontaktId) ? [{ id: start.kontaktId, text: "bisher zuständig (nicht mehr an diesem Objekt)" }, ...angebote] : angebote;

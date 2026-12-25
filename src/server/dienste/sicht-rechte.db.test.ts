@@ -304,6 +304,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["ordneKontaktZu (fremder Kontakt)", (a) => kontaktObjekte.ordneKontaktZu(a, f.kontaktObjekt.id, b.eigen.o1.id)],
     ["loeseKontaktVonObjekt", (a) => kontaktObjekte.loeseKontaktVonObjekt(a, f.kontaktObjekt.id, f.o2.id)],
     ["setzeKontaktFreigabe", (a) => kontaktObjekte.setzeKontaktFreigabe(a, f.kontaktObjekt.id, f.o2.id, { fuerMieter: "ja" })],
+    ["setzeKontaktFuerAlle", (a) => kontaktObjekte.setzeKontaktFuerAlle(a, f.kontaktObjekt.id, { fuerAlleObjekte: "ja" })],
     ["holeKontaktVerlauf", (a) => kontaktVerlauf.holeKontaktVerlauf(a, f.kontaktObjekt.id)],
     ["listeAdressbuch (fremdes Objekt)", (a) => adressbuch.listeAdressbuch(a, { ort: { art: "wohnobjekt", id: f.o2.id } })],
     ["listeAdressbuch (fremde Einheit in der Hülle)", (a) => adressbuch.listeAdressbuch(a, { ort: { art: "wohnung", id: f.w3b.id } })],

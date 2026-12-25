@@ -17,6 +17,8 @@ export interface Fund {
   bezugId?: string;
   datum: Date;
   daten?: Prisma.InputJsonValue;
+  /** Paket „nacharbeit7“: noch keine Reaktion – nur bei Anlässen in `TAEGLICH_WIEDERHOLT`, dort wiederholt sich der Hinweis täglich */
+  wiederholen?: boolean;
 }
 
 /** Was je Lauf einmal geladen wird (für alle Personen gemeinsam). */

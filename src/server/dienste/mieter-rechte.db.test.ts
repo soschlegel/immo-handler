@@ -341,6 +341,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["ordneKontaktZu", (a) => kontaktObjekte.ordneKontaktZu(a, kontakt.id, b.objekt.id)],
       ["loeseKontaktVonObjekt", (a) => kontaktObjekte.loeseKontaktVonObjekt(a, kontakt.id, b.objekt.id)],
       ["setzeKontaktFreigabe", (a) => kontaktObjekte.setzeKontaktFreigabe(a, kontakt.id, b.objekt.id, { fuerMieter: "ja" })],
+      ["setzeKontaktFuerAlle", (a) => kontaktObjekte.setzeKontaktFuerAlle(a, kontakt.id, { fuerAlleObjekte: "ja" })],
       ["kontaktObjektAuswahl", (a) => kontaktObjekte.kontaktObjektAuswahl(a)],
       ["holeKontaktVerlauf", (a) => kontaktVerlauf.holeKontaktVerlauf(a, kontakt.id)],
       ["moeglicheDubletten", (a) => kontaktDubletten.moeglicheDubletten(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.objekt.id })],

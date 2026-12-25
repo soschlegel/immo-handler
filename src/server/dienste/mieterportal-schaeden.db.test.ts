@@ -269,7 +269,7 @@ describe.skipIf(!hatTestDatenbank)("Schäden im Mieterbereich (Datenbank)", () =
     for (const [was, schritt] of schritte) {
       await schritt();
       expect([was, await neu(b.anna), await neu(mia)]).toEqual([was, true, true]);
-      expect(await portal.mietverhaeltnisseMitNeuem(b.anna)).toEqual(new Set([b.mvA.id]));
+      expect(await portal.mietverhaeltnisseMitNeuem(b.anna)).toEqual(new Map([[b.mvA.id, [{ id, titel: MELDUNG.titel, gemeldetAm: heute() }]]]));
       await oeffne(b.anna);
       expect([was, await neu(b.anna), await neu(mia)]).toEqual([was, false, true]);
       await oeffne(mia);

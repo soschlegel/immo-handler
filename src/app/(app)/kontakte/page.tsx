@@ -18,7 +18,7 @@ import { kontaktObjektAuswahl } from "@/server/dienste/kontakt-objekte";
 
 export const metadata: Metadata = { title: "Adressbuch" };
 
-const ALLGEMEIN = { wert: "allgemein", text: "Allgemein (ohne Objekt)" };
+const ALLGEMEIN = { wert: "allgemein", text: "Allgemein (für alle Objekte)" };
 
 export default async function AdressbuchSeite({ searchParams }: PageProps<"/kontakte">) {
   const akteur = await akteurFuerSeite();

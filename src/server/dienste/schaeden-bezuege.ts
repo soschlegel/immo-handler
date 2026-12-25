@@ -109,10 +109,10 @@ export async function schadenAuswahl(akteur: Akteur, id: string) {
     // Der eingetragene Handwerker bleibt wählbar, auch wenn er dem Objekt nicht mehr zugeordnet ist.
     db.kontakt.findMany({
       where: undBereich<Prisma.KontaktWhereInput>({ OR: [waehlbarAmObjekt(z.wohnobjektId), ...(z.kontaktId ? [{ id: z.kontaktId }] : [])] }, kontaktBedingung(s)),
-      select: { id: true, name: true, firma: true, rolle: true, gewerke: true, bevorzugt: true, altWohnobjektId: true, objekte: { where: { wohnobjektId: z.wohnobjektId }, select: { wohnobjektId: true } } },
+      select: { id: true, name: true, firma: true, rolle: true, gewerke: true, bevorzugt: true, fuerAlleObjekte: true, objekte: { where: { wohnobjektId: z.wohnobjektId }, select: { wohnobjektId: true } } },
     }),
   ]);
-  const angebote = kontakte.map(({ objekte, altWohnobjektId, ...k }) => ({ ...k, amObjekt: objekte.length > 0, allgemein: !altWohnobjektId }));
+  const angebote = kontakte.map(({ objekte, fuerAlleObjekte, ...k }) => ({ ...k, amObjekt: objekte.length > 0, allgemein: fuerAlleObjekte }));
   return { dokumente, buchungen, vertraege, kontakte: sortiereHandwerker(angebote, z.kategorie) };
 }
 

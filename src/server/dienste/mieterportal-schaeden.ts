@@ -144,13 +144,18 @@ export async function listeMeineSchaeden(akteur: Akteur, mietverhaeltnisId: stri
   return liste.map(({ neuesFuerMieterAm, gesehen, ...x }) => ({ ...x, neu: ungesehen({ neuesFuerMieterAm, gesehen }) !== null }));
 }
 
-/** Eigene Mietverhältnisse, zu deren Meldungen es Neues gibt (Auswahl bei mehreren Mietverhältnissen). */
-export async function mietverhaeltnisseMitNeuem(akteur: Akteur): Promise<Set<string>> {
+/** Eigene Meldungen mit Neuem je Mietverhältnis, jüngste zuerst (Auswahl bei mehreren Mietverhältnissen). */
+export async function mietverhaeltnisseMitNeuem(akteur: Akteur): Promise<Map<string, { id: string; titel: string; gemeldetAm: Date }[]>> {
   const liste = await db.schaden.findMany({
     where: { ...sichtbar(await erlaubteMietverhaeltnisse(akteur)), neuesFuerMieterAm: { not: null } },
-    select: { mietverhaeltnisId: true, ...mitLesestand(akteur) },
+    select: { id: true, titel: true, gemeldetAm: true, mietverhaeltnisId: true, ...mitLesestand(akteur) },
+    orderBy: [{ neuesFuerMieterAm: "desc" }, { id: "asc" }],
   });
-  return new Set(liste.flatMap((x) => (ungesehen(x) && x.mietverhaeltnisId ? [x.mietverhaeltnisId] : [])));
+  const je = new Map<string, { id: string; titel: string; gemeldetAm: Date }[]>();
+  for (const { id, titel, gemeldetAm, mietverhaeltnisId: mv, ...stand } of liste) {
+    if (mv && ungesehen(stand)) je.set(mv, [...(je.get(mv) ?? []), { id, titel, gemeldetAm }]);
+  }
+  return je;
 }
 
 /** Hält fest, dass dieses Konto die Meldung gesehen hat – bis zu der Neuigkeit, die auf der Seite stand (`bis`), nie weiter. */

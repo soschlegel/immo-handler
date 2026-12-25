@@ -4,7 +4,8 @@
 //
 // Versand je Person: nur mit „Mitteilungen am Gerät“ (Installation und Person) und mindestens einem Gerät; nicht in
 // der Ruhezeit (Vorgabe 21–7 Uhr deutscher Zeit) – die Hinweise warten und gehen danach gebündelt („3 neue Hinweise“)
-// hinaus; nur Anlässe in `DURCHBRICHT_RUHEZEIT` (vom Mieter gemeldeter Notfall) gehen auch in der Ruhezeit. Gesendet werden ungelesene, aktive Hinweise der letzten 48 Stunden, die noch nicht gesendet sind. Scheitert
+// hinaus; nur Anlässe in `DURCHBRICHT_RUHEZEIT` (vom Mieter gemeldeter Notfall) gehen auch in der Ruhezeit, ihre
+// täglichen Wiederholungen (`wiederholtAm`, gesetzt in abgleich.ts) nicht. Gesendet werden ungelesene, aktive Hinweise der letzten 48 Stunden, die noch nicht gesendet sind. Scheitert
 // der Versand an allen Geräten nur vorübergehend (429, 5xx, Netz), folgt der nächste Lauf. Ein Lauf ohne Versand
 // (`ohneVersand`) legt Neues als zugestellt an (Paket „nachzug2“) – der nächste Lauf sendet dafür nichts nach.
 // Leerlauf: je Person eine Abfrage je eingeschaltetem Anlass (keine Abfragen je Objekt), Mietkonten einmal je Lauf.
@@ -51,14 +52,15 @@ export async function versendeNeue(personen: readonly Person[], jetzt: Date): Pr
     (await db.pushAbo.groupBy({ by: ["nutzerId"], where: { nutzerId: { in: personen.map((x) => x.akteur.nutzer.id) } } })).map((g) => g.nutzerId),
   );
   const stunde = berlinZeit(jetzt).stunde;
+  const seit = new Date(jetzt.getTime() - VERSAND_FENSTER_MS);
   let gesendet = 0;
   for (const { akteur, einstellungen } of personen) {
     const nutzerId = akteur.nutzer.id;
     if (!einstellungen.mitteilungen || !mitGeraet.has(nutzerId)) continue;
     const ruhe = inRuhezeit(stunde, einstellungen.ruheVon, einstellungen.ruheBis);
     const offen = await db.erinnerung.findMany({
-      where: { nutzerId, ...(ruhe ? { anlass: { in: [...DURCHBRICHT_RUHEZEIT] } } : {}), gesendetAm: null, erledigtAm: null, gelesenAm: null, erzeugtAm: { gte: new Date(jetzt.getTime() - VERSAND_FENSTER_MS) } },
-      select: { id: true, anlass: true, bezugId: true, datum: true, daten: true },
+      where: { nutzerId, ...(ruhe ? { anlass: { in: [...DURCHBRICHT_RUHEZEIT] }, wiederholtAm: null } : {}), gesendetAm: null, erledigtAm: null, gelesenAm: null, OR: [{ erzeugtAm: { gte: seit } }, { wiederholtAm: { gte: seit } }] },
+      select: { id: true, anlass: true, bezugId: true, datum: true, daten: true, wiederholtAm: true },
       orderBy: [{ datum: "asc" }, { id: "asc" }],
     });
     if (offen.length === 0) continue;
@@ -67,10 +69,11 @@ export async function versendeNeue(personen: readonly Person[], jetzt: Date): Pr
       .filter((h) => texte.has(h.id))
       .map((h) => {
         const t = texte.get(h.id)!;
-        return { anlass: h.anlass, daten: h.daten as { anzahl?: number } | null, ziel: t.ziel, ...(einstellungen.einzelheiten ? { titel: t.titel, text: t.text } : {}) };
+        // Die Wiederholung sagt „ist offen“, nicht noch einmal „wurde gemeldet“.
+        return { anlass: h.wiederholtAm && h.anlass === "schaden-notfallmeldung" ? "schaden-notfall" : h.anlass, daten: h.daten as { anzahl?: number } | null, ziel: t.ziel, ...(einstellungen.einzelheiten ? { titel: t.titel, text: t.text } : {}) };
       });
     const m = baueMitteilung(eintraege, einstellungen.einzelheiten);
-    const r = m ? await sendeAnGeraete(nutzerId, m, { dringend: offen.some((h) => durchbrichtRuhezeit(h.anlass)) }) : null;
+    const r = m ? await sendeAnGeraete(nutzerId, m, { dringend: offen.some((h) => !h.wiederholtAm && durchbrichtRuhezeit(h.anlass)) }) : null;
     if (r && r.ok === 0 && r.spaeter > 0) continue;
     await db.erinnerung.updateMany({ where: { id: { in: offen.map((h) => h.id) }, gesendetAm: null }, data: { gesendetAm: jetzt } });
     if (r && r.ok > 0) gesendet++;

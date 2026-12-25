@@ -290,10 +290,10 @@ export const kontakte: Art = {
   filter: [
     { name: "wohnobjekt", typ: "id", beschreibung: "Kontakte dieses Wohnobjekts (Id). Genau ein Filter ist nötig." },
     { name: "mietverhaeltnis", typ: "id", beschreibung: "Kontakte dieses Mietverhältnisses (Id). Genau ein Filter ist nötig." },
-    { name: "allgemein", typ: "boolean", beschreibung: "true: allgemeine Kontakte ohne Objekt. Genau ein Filter ist nötig." },
+    { name: "allgemein", typ: "boolean", beschreibung: "true: allgemeine Kontakte (für alle Objekte wählbar). Genau ein Filter ist nötig." },
   ],
   hinweisSchreiben:
-    "Allgemeine Kontakte (ohne Objekt), die Zuordnung zu weiteren Objekten, die Freigabe für Mieter und Löschen gibt es nur in der Web-Oberfläche. Vor dem Anlegen mit liste_adressbuch prüfen, ob es den Kontakt schon gibt.",
+    "Allgemeine Kontakte (für alle Objekte; Feld allgemein, nur lesbar), die Zuordnung zu weiteren Objekten, die Freigabe für Mieter und Löschen gibt es nur in der Web-Oberfläche. Vor dem Anlegen mit liste_adressbuch prüfen, ob es den Kontakt schon gibt.",
   anlegenFelder: KONTAKT_ANLEGEN_FELDER,
   aendernFelder: KONTAKT_FELDER,
   blaettern: true,

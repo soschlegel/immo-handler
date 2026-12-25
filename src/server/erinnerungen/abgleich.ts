@@ -4,6 +4,9 @@
 // - Neu: Fund ohne aktiven Hinweis mit gleichem Schlüssel oder gleicher Kette → Hinweis (je Person und Schlüssel genau
 //   einmal; ein früher zurückgezogener Schlüssel entsteht nicht neu).
 // - Nachführen: Stichtag und Zahlen eines aktiven Hinweises (ohne neue Mitteilung, Lesestand bleibt).
+// - Täglich wiederholen (Paket „nacharbeit7“, `TAEGLICH_WIEDERHOLT`): Wartet der Anlass weiter auf eine Reaktion (`Fund.wiederholen`)
+//   und ist die Wiederholung fällig, wird derselbe Hinweis wieder ungelesen und ungesendet. Nur im Lauf des Workers. Lebt so ein
+//   Anlass wieder auf (Schaden wieder geöffnet), kommt sein zurückgezogener Hinweis zurück, statt für immer zu fehlen.
 // - Zurückziehen: aktiver Hinweis eines verwalteten Anlasses ohne Fund (erledigt, außer Sicht, Anlass abgeschaltet);
 //   bei Rückständen, deren Mietverhältnis geprüft wurde, zusätzlich „ausgeglichen“.
 // - Wochenübersicht (montags ab 7 Uhr, einmal je Woche): danach, aus den aktiven Hinweisen (`woche.ts`).
@@ -13,7 +16,8 @@
 //   „ausgeglichen“); entsteht der im Worker, geht er wie bisher hinaus.
 
 import type { Prisma } from "@/generated/prisma/client";
-import type { Anlass } from "@/lib/erinnerungen/anlaesse";
+import { wirdTaeglichWiederholt, type Anlass } from "@/lib/erinnerungen/anlaesse";
+import { wiederholungFaellig } from "@/lib/erinnerungen/regeln";
 import { db } from "@/server/db";
 import { ANLASS_REGISTRY } from "./anlaesse";
 import type { Fund, Kontext } from "./typen";
@@ -41,10 +45,13 @@ export async function gleicheAb(k: Kontext): Promise<AbgleichErgebnis> {
 
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`erinnerungen:${nutzerId}`}))`;
+    const wieder = funde.filter((f) => wirdTaeglichWiederholt(f.anlass)).map((f) => f.schluessel);
+    if (wieder.length > 0) await tx.erinnerung.updateMany({ where: { nutzerId, schluessel: { in: wieder }, erledigtAm: { not: null } }, data: { erledigtAm: null, gelesenAm: null } });
     const bestehend = await tx.erinnerung.findMany({
       where: { nutzerId, erledigtAm: null, anlass: { in: [...VERWALTET] } },
-      select: { id: true, schluessel: true, kette: true, anlass: true, bezugId: true, datum: true, daten: true },
+      select: { id: true, schluessel: true, kette: true, anlass: true, bezugId: true, datum: true, daten: true, erzeugtAm: true, gesendetAm: true, wiederholtAm: true },
     });
+    const ruhe = { von: k.einstellungen.ruheVon, bis: k.einstellungen.ruheBis };
     const nachSchluessel = new Map(bestehend.map((e) => [e.schluessel, e]));
     const nachKette = new Map(bestehend.filter((e) => e.kette).map((e) => [e.kette!, e]));
     const gesehen = new Set<string>();
@@ -56,8 +63,13 @@ export async function gleicheAb(k: Kontext): Promise<AbgleichErgebnis> {
         continue;
       }
       gesehen.add(e.id);
-      if (e.datum.getTime() !== f.datum.getTime() || !gleich(e.daten, f.daten)) {
-        await tx.erinnerung.update({ where: { id: e.id }, data: { datum: f.datum, daten: f.daten } });
+      const zuletzt = new Date(Math.max(...[e.erzeugtAm, e.gesendetAm, e.wiederholtAm].map((d) => d?.getTime() ?? 0)));
+      const wiederholen = !k.ohneVersand && f.wiederholen === true && wirdTaeglichWiederholt(f.anlass) && wiederholungFaellig(zuletzt, k.jetzt, ruhe);
+      if (wiederholen || e.anlass !== f.anlass || e.datum.getTime() !== f.datum.getTime() || !gleich(e.daten, f.daten)) {
+        await tx.erinnerung.update({
+          where: { id: e.id },
+          data: { anlass: f.anlass, datum: f.datum, daten: f.daten, ...(wiederholen ? { wiederholtAm: k.jetzt, gesendetAm: null, gelesenAm: null } : {}) },
+        });
       }
     }
     const weg = bestehend.filter((e) => !gesehen.has(e.id));

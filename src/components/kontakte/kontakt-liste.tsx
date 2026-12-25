@@ -29,6 +29,8 @@ export interface KontaktZeile {
   gewerke: string[];
   bevorzugt: boolean;
   fuerMieter: boolean;
+  /** für alle Objekte wählbar: hier nur lösen, gelöscht wird auf der Kontaktkarte */
+  allgemein: boolean;
   objekte: { id: string; name: string }[];
   aenderbar: boolean;
   loeschbar: boolean;
@@ -103,6 +105,7 @@ export function KontaktListe({
                               für Mieter
                             </Abzeichen>
                           )}
+                          {k.allgemein && <Abzeichen className="ml-2 align-middle">für alle Objekte</Abzeichen>}
                           {k.bevorzugt && (
                             <Abzeichen ton="erfolg" className="ml-2 align-middle">
                               bevorzugt
@@ -166,7 +169,7 @@ export function KontaktListe({
                               versteckt={{ id: k.id, baseVersion: String(k.version), ...(ort === "wohnobjekt" ? { wohnobjektId: ortId } : {}) }}
                             />
                           )}
-                          {k.objekte.length > 1 && k.aenderbar && schreiben && (
+                          {(k.objekte.length > 1 || k.allgemein) && k.aenderbar && schreiben && (
                             <LoeschenDialog
                               knopf={`${name} von diesem Objekt entfernen`}
                               nurIcon
@@ -175,10 +178,10 @@ export function KontaktListe({
                               aktion={loeseKontaktAktion}
                               id={k.id}
                               versteckt={{ wohnobjektId: ortId }}
-                              text={`${name} gehört danach nicht mehr zu diesem Objekt. Der Kontakt selbst und seine anderen Objekte bleiben.`}
+                              text={`${name} gehört danach nicht mehr zu diesem Objekt. ${k.allgemein ? "Er bleibt für alle Objekte wählbar." : "Der Kontakt selbst und seine anderen Objekte bleiben."}`}
                             />
                           )}
-                          {k.objekte.length <= 1 && k.loeschbar && (
+                          {k.objekte.length <= 1 && !k.allgemein && k.loeschbar && (
                             <LoeschenDialog
                               knopf={`${name} löschen`}
                               nurIcon

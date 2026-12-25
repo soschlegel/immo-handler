@@ -72,24 +72,31 @@ function huellenIds(b: Bereich, recht: OrtRecht) {
 }
 
 /**
- * Allgemeine Kontakte (Paket „kontakte“): weder Mietverhältnis noch Wohnobjekt. `altWohnobjektId` steht mit darin, damit ein
- * Kontakt, den die Fassung davor während eines Ausrollens am Objekt anlegt, nie als allgemein gilt, bevor er abgeglichen ist.
+ * Allgemeine Kontakte (Pakete „kontakte“, „nacharbeit7“): das Kennzeichen „für alle Objekte wählbar“ – nur dieses, nie „keine
+ * Zuordnung“. Ein allgemeiner Kontakt darf zusätzlich Objekten zugeordnet sein.
  */
-export const ALLGEMEINER_KONTAKT: Prisma.KontaktWhereInput = { mietverhaeltnisId: null, altWohnobjektId: null, objekte: { none: {} } };
+export const ALLGEMEINER_KONTAKT: Prisma.KontaktWhereInput = { fuerAlleObjekte: true };
+
+/**
+ * Kontakte, die nur ein Administrator ändert: allgemeine und solche ohne jeden Ort. Letztere entstehen mit dieser Fassung nicht
+ * (src/server/kontakte/zuordnung.ts); schreibt sie die Fassung davor während eines Ausrollens, sehen Personen mit eingeschränkter
+ * Sicht sie nicht, bis der Worker das Kennzeichen setzt.
+ */
+export const NUR_ADMIN_KONTAKT: Prisma.KontaktWhereInput = { OR: [ALLGEMEINER_KONTAKT, { mietverhaeltnisId: null, objekte: { none: {} } }] };
 
 /**
  * Kontakte (Paket „kontakte“):
  * - lesen: am Mietverhältnis wie dessen Einheit; an Objekten, sobald eines davon lesbar ist (Hülle); allgemeine alle.
  * - ändern: am Mietverhältnis wie dessen Einheit; an Objekten mit dem Recht an mindestens einem UND wenn alle zugeordneten
- *   lesbar sind (sonst träfe die Änderung Objekte, von denen die Person nichts weiß); allgemeine nie (nur Administratoren,
- *   die nie eingeschränkt sind).
+ *   lesbar sind (sonst träfe die Änderung Objekte, von denen die Person nichts weiß); allgemeine nie, auch nicht über eine
+ *   Zuordnung zu einem eigenen Objekt (nur Administratoren, die nie eingeschränkt sind).
  */
 export function kontaktBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.KontaktWhereInput | undefined {
   if (!s.bereich) return undefined;
   const huellen = ids(s.bereich.huellen);
   const amMv = { mietverhaeltnis: { wohnungId: ids(s.bereich.wohnungen[recht]) } };
   if (recht === "lesen") return { OR: [{ objekte: { some: { wohnobjektId: huellen } } }, amMv, ALLGEMEINER_KONTAKT] };
-  return { OR: [{ AND: [{ objekte: { some: { wohnobjektId: ids(s.bereich.objekte[recht]) } } }, { objekte: { every: { wohnobjektId: huellen } } }] }, amMv] };
+  return { OR: [{ AND: [{ fuerAlleObjekte: false }, { objekte: { some: { wohnobjektId: ids(s.bereich.objekte[recht]) } } }, { objekte: { every: { wohnobjektId: huellen } } }] }, amMv] };
 }
 
 /** Zuordnungen von Kontakten zu Objekten, die die Person nennen darf (Hülle): Fremde Objekte eines Kontakts bleiben ungenannt. */
