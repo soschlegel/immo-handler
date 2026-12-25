@@ -151,8 +151,11 @@ export interface AuszugVerweis {
   aufhebungsvertragId: string | null;
 }
 
+/** Aufgabe eines Interessenten bzw. zum Einzug (Paket „interessenten“). */
+export type AufgabenVerweis = AuszugVerweis | { interessentId: string } | { einzugSchritt: string };
+
 /** Anlegen in der Transaktion des Aufrufers, der den Ort geprüft hat (Paket „kuendigung“: mehrere Aufgaben auf einmal). */
-export async function legeAufgabeAnInTx(tx: Tx, akteur: Akteur, ort: FinanzOrt, daten: AufgabeDaten, verweis?: AuszugVerweis) {
+export async function legeAufgabeAnInTx(tx: Tx, akteur: Akteur, ort: FinanzOrt, daten: AufgabeDaten, verweis?: AufgabenVerweis) {
   verlangeSchreiben(akteur);
   const status = daten.status ?? "OFFEN";
   await pruefeFinanzOrt(tx, ort);

@@ -15,12 +15,14 @@ export interface AuszugVorschlag {
   beschreibung: string;
   /** JJJJ-MM-TT */
   faelligAm: string;
+  /** freiwilliger Schritt: nicht vorausgewählt */
+  freiwillig?: boolean;
   /** Id der Aufgabe, die den Schritt schon abdeckt */
   vorhandenId: string | null;
 }
 
 function Zeile({ v, i }: { v: AuszugVorschlag; i: number }) {
-  const [an, setAn] = useState(true);
+  const [an, setAn] = useState(!v.freiwillig);
   return (
     <li className="flex flex-col gap-2 px-3 py-2.5 @md:flex-row @md:items-start" data-schritt={v.schritt}>
       <label className="flex min-w-0 flex-1 items-start gap-2.5">

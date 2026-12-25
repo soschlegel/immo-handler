@@ -21,9 +21,9 @@ const nextConfig: NextConfig = {
   // ungebündelt; die Schriftdateien liest der Server aus dem Repository und das Image braucht sie (Mietvertrag erzeugen).
   serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: { "/mietvertraege/*": ["./src/server/pdf/schriften/*"] },
-  // Einladungslinks enthalten ein Token: Pfade unter /einladung/ nie ins Anfrage-Log schreiben.
+  // Einladungslinks enthalten ein Token: Pfade unter /einladung/ (Mieter) und /angaben/ (Interessenten) nie ins Anfrage-Log schreiben.
   // Aufrufe von Server Actions nicht protokollieren (ihre Argumente enthalten z. B. Passwörter).
-  logging: { incomingRequests: { ignore: [/^\/einladung\//] }, serverFunctions: false },
+  logging: { incomingRequests: { ignore: [/^\/einladung\//, /^\/angaben\//] }, serverFunctions: false },
   turbopack: {
     rules: {
       "*.css": {

@@ -14,9 +14,10 @@ import { pruefeBelegung } from "./belegung";
 import { listeKontakte } from "./kontakte";
 import { fuehreMieteNach, gleicheStufenMitMietverhaeltnisAb } from "./mietstufen";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
-import { beendenSchema, mietverhaeltnisSchema, type MietverhaeltnisDaten } from "./schemata";
+import { beendenSchema, einzugAufgabeSchema, mietverhaeltnisSchema, type MietverhaeltnisDaten } from "./schemata";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { verlangeMietzeitBestaetigung } from "./versand-mietzeit";
+import { legeWgbAufgabeAnInTx } from "./wgb-aufgabe";
 
 const UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";
 
@@ -181,21 +182,31 @@ async function gleicheMieterAb(tx: Tx, akteur: Akteur, mietverhaeltnisId: string
 export async function legeMietverhaeltnisAn(akteur: Akteur, wohnungId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const daten = pruefe(mietverhaeltnisSchema, eingabe);
+  // Paket „interessenten“: Aufgabe zum Einzug nur, wenn das Formular sie ausdrücklich verlangt (REST/MCP kennen das Feld nicht).
+  const { wgbAufgabe } = pruefe(einzugAufgabeSchema, eingabe);
   await verlangeOrt(akteur, { wohnungId }, "aendern", "Diese Einheit gibt es nicht.");
   return db.$transaction(async (tx) => {
-    await pruefeUeberschneidung(tx, wohnungId, daten);
-    const mv = await tx.mietverhaeltnis.create({
-      data: { ...zuPrisma(daten), ...kontoStart(daten, null), wohnungId, mieter: { create: daten.mieter.map((m) => ({ ...mieterFelder(m), ...markiereEmailHerkunft(akteur, undefined, m.email) })) } },
-    });
-    // Paket „mietkonto“: die Miete wird zur ersten Stufe ab Mietbeginn.
-    await gleicheStufenMitMietverhaeltnisAb(tx, mv, { kaltmieteCent: mv.kaltmieteCent, nebenkostenVorauszahlungCent: mv.nebenkostenVorauszahlungCent }, null);
-    await auditEintrag(tx, akteur, "anlegen", "Mietverhaeltnis", mv.id, {
-      wohnungId,
-      mieter: daten.mieter.map((m) => m.name),
-      ...(mv.kontoAb ? { kontoAb: formatiereDatum(mv.kontoAb), anfangssaldoCent: mv.kontoAnfangssaldoCent } : {}),
-    });
+    const mv = await legeMietverhaeltnisAnInTx(tx, akteur, wohnungId, daten);
+    if (wgbAufgabe) await legeWgbAufgabeAnInTx(tx, akteur, mv);
     return mv;
   });
+}
+
+/** Anlegen in der Transaktion des Aufrufers, der Recht und Ort geprüft hat (Paket „interessenten“: „Als Mieter übernehmen“). */
+export async function legeMietverhaeltnisAnInTx(tx: Tx, akteur: Akteur, wohnungId: string, daten: MietverhaeltnisDaten) {
+  verlangeSchreiben(akteur);
+  await pruefeUeberschneidung(tx, wohnungId, daten);
+  const mv = await tx.mietverhaeltnis.create({
+    data: { ...zuPrisma(daten), ...kontoStart(daten, null), wohnungId, mieter: { create: daten.mieter.map((m) => ({ ...mieterFelder(m), ...markiereEmailHerkunft(akteur, undefined, m.email) })) } },
+  });
+  // Paket „mietkonto“: die Miete wird zur ersten Stufe ab Mietbeginn.
+  await gleicheStufenMitMietverhaeltnisAb(tx, mv, { kaltmieteCent: mv.kaltmieteCent, nebenkostenVorauszahlungCent: mv.nebenkostenVorauszahlungCent }, null);
+  await auditEintrag(tx, akteur, "anlegen", "Mietverhaeltnis", mv.id, {
+    wohnungId,
+    mieter: daten.mieter.map((m) => m.name),
+    ...(mv.kontoAb ? { kontoAb: formatiereDatum(mv.kontoAb), anfangssaldoCent: mv.kontoAnfangssaldoCent } : {}),
+  });
+  return mv;
 }
 
 /** Ändert Zeitraum, Beträge und Mieter (Mieter mit Id werden aktualisiert, ohne Id neu angelegt, fehlende gelöscht). */

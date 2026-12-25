@@ -191,9 +191,21 @@ export const wohnobjektSchema = z.object({
   mietpreisbremse: jaNeinOpt(),
   kappungsgrenze15: jaNeinOpt(),
   ...kappungsgrenzeFelder(),
+  /** Paket „interessenten“: Onlinedienst der Meldebehörde für die Wohnungsgeberbestätigung; nur https, fehlt = bleibt, leer = keiner */
+  meldebehoerdeUrl: meldebehoerdeUrlOpt().optional(),
   /** Paket „steuer2“: einfache Entfernung in km („23“, „23,4“) → Zehntel-Kilometer; fehlt = bleibt, leer = keine */
   entfernung: entfernungOpt().optional(),
 });
+
+function meldebehoerdeUrlOpt() {
+  return optText(500).transform((s, ctx) => {
+    if (s === null) return null;
+    const r = pruefeRundgangUrl(s);
+    if (r.ok) return r.url;
+    ctx.addIssue({ code: "custom", message: "Bitte eine vollständige https-Adresse angeben." });
+    return z.NEVER;
+  });
+}
 
 export const MELDUNG_ENTFERNUNG = "Bitte eine Entfernung in Kilometern wie 23 oder 23,4 angeben (größer 0, höchstens 2.000).";
 
@@ -413,6 +425,9 @@ export const hausSchema = z.object({
 });
 
 export const beendenSchema = z.object({ ende: datumPflicht("Bitte das Enddatum angeben."), mietzeitBestaetigt: jaNeinOpt() });
+
+/** Paket „interessenten“: Aufgabe „Wohnungsgeberbestätigung ausstellen“ mit anlegen (nur aus dem Formular). */
+export const einzugAufgabeSchema = z.object({ wgbAufgabe: jaNeinOpt() });
 
 export type HausverwaltungDaten = z.output<typeof hausverwaltungSchema>;
 export type WohnobjektDaten = z.output<typeof wohnobjektSchema>;

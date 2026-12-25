@@ -18,6 +18,8 @@ interface Begrenzungen {
    * Abschalten auf der Konto-Seite (Paket „sicher“), damit sich Codes dort nicht durchprobieren lassen.
    */
   zweiterFaktorJeNutzer: Begrenzung;
+  /** Öffentliche Formulare für Interessenten (Abrufen, Speichern, Hochladen) je Absender (Paket „interessenten“). */
+  interessentenJeAbsender: Begrenzung;
   /** Passwort ändern (Prüfung des bisherigen Passworts) je Nutzer (Paket „sicher“). */
   passwortAendernJeNutzer: Begrenzung;
 }
@@ -34,6 +36,8 @@ export const anmeldeBegrenzung: Begrenzungen = (globalFuerBegrenzung.immoAnmelde
   zweiterFaktorJeSitzung: new Begrenzung(MAX_VERSUCHE_ZWEITER_FAKTOR, FENSTER_MS),
   zweiterFaktorJeNutzer: new Begrenzung(10, FENSTER_MS),
   passwortAendernJeNutzer: new Begrenzung(5, FENSTER_MS),
+  interessentenJeAbsender: new Begrenzung(60, FENSTER_MS),
 });
 // Ein Prozess, der den Speicher aus einer älteren Fassung (Hot Reload) übernimmt, bekommt die neue Begrenzung dazu.
 anmeldeBegrenzung.passwortAendernJeNutzer ??= new Begrenzung(5, FENSTER_MS);
+anmeldeBegrenzung.interessentenJeAbsender ??= new Begrenzung(60, FENSTER_MS);

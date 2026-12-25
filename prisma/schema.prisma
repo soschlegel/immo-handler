@@ -353,6 +353,8 @@ model Wohnobjekt {
   hauskosten         Hauskosten[]
   abschreibungen     Abschreibung[]
   bankverbindung     Bankverbindung?
+  /// Paket „interessenten“: Link zum Onlinedienst der Meldebehörde für die Wohnungsgeberbestätigung (nur https; nur Anzeige, die App ruft ihn nie ab)
+  meldebehoerdeUrl   String?
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -427,6 +429,9 @@ model Wohnung {
   abschreibungen     Abschreibung[]
   ruecklagenplaene   Ruecklagenplan[]
   bankverbindung     Bankverbindung?
+  /// Paket „interessenten“
+  interessenten      Interessent[]
+  interessentenLinks InteressentLink[]
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -488,6 +493,13 @@ model Mietverhaeltnis {
   kuendigungsausschlussBis     DateTime?              @db.Date
   kuendigungen                 Kuendigung[]
   aufhebungsvertraege          Aufhebungsvertrag[]
+  /// Paket „interessenten“
+  mieterBankverbindung         MieterBankverbindung?
+  /// Wohnungsgeberbestätigung (§ 19 BMG): ausgestellt am, Weg und Zuordnungsmerkmal des Onlinedienstes
+  wgbAusgestelltAm             DateTime?              @db.Date
+  wgbWeg                       WohnungsgeberWeg?
+  wgbZuordnungsmerkmal         String?
+  interessenten                Interessent[]
 
   @@index([wohnungId, beginn])
   @@index([ende])
@@ -1468,6 +1480,13 @@ model Aufgabe {
   /// Paket „schaeden“: aus diesem Schaden angelegt
   schadenId String?
   schaden   Schaden? @relation(fields: [schadenId], references: [id], onDelete: SetNull)
+  /// Paket „interessenten“: Besichtigungstermin eines Interessenten (Titel ohne Namen)
+  interessentId String?
+  interessent   Interessent? @relation(fields: [interessentId], references: [id], onDelete: SetNull)
+  /// Aufgabe zum Einzug – Schritt (src/lib/wohnungsgeber/regeln.ts), damit keine doppelt entsteht
+  einzugSchritt String?
+
+  @@index([interessentId])
 
   @@index([schadenId])
 
@@ -2986,4 +3005,201 @@ model SchadenFoto {
 
   @@index([schadenId, reihenfolge])
   @@index([sha256])
+}
+
+// ---------------------------------------------------------------------------
+// Paket „interessenten“: Mietinteressenten, Einladungslinks ohne Konto, Unterlagen zur Prüfung. Regeln: src/lib/interessenten/
+// ---------------------------------------------------------------------------
+
+enum InteressentStand {
+  ANFRAGE
+  BESICHTIGUNG_GEPLANT
+  BESICHTIGT
+  WILL_ANMIETEN
+  AUSGEWAEHLT
+  VERTRAG
+  ABGESAGT
+  ZURUECKGEZOGEN
+}
+
+/// Zeitpunkte der Orientierungshilfe der DSK „Einholung von Selbstauskünften bei Mietinteressent:innen“ (A, B, C)
+enum InteressentPhase {
+  BESICHTIGUNG
+  ANMIETUNG
+  ENTSCHEIDUNG
+}
+
+enum InteressentUnterlageArt {
+  EINKOMMEN
+  BONITAET
+  KOSTENUEBERNAHME
+}
+
+enum WohnungsgeberWeg {
+  PAPIER
+  ELEKTRONISCH
+}
+
+model Interessent {
+  id                    String           @id @default(cuid())
+  wohnungId             String
+  stand                 InteressentStand @default(ANFRAGE)
+  /// Tag des letzten Standwechsels
+  standSeit             DateTime         @db.Date
+  /// interne Notiz
+  notiz                 String?
+  besichtigungAm        DateTime?        @db.Date
+  /// „HH:MM“
+  besichtigungUm        String?
+  /// Antwort auf „Wann passt es Ihnen?“ aus dem offenen Link (Text Dritter)
+  wunschtermine         String?
+  /// einziehende Personen
+  erwachsene            Int?
+  kinder                Int?
+  /// nach der Entscheidung, für den Vertrag; fehlt in Listen, REST/MCP und AuditLog
+  iban                  String?
+  kontoinhaber          String?
+  notfallName           String?
+  notfallTelefon        String?
+  notfallBeziehung      String?
+  /// letzte Eingabe über einen Link bzw. wann die Verwaltung die Eingaben zuletzt geprüft hat
+  angabenNeuAm          DateTime?
+  geprueftAm            DateTime?
+  /// Vormerkung zur Löschung (nach Absage bzw. Rückzug); gelöscht wird nur von einem Menschen
+  loeschenAb            DateTime?        @db.Date
+  /// Vormerkung: Antworten zur Prüfung und Nachweise nach Vertragsschluss löschen
+  pruefdatenLoeschenAb  DateTime?        @db.Date
+  pruefdatenGeloeschtAm DateTime?
+  mietverhaeltnisId     String?
+  /// über diesen offenen Link eingegangen
+  offenerLinkId         String?
+  version               Int              @default(1)
+  erstelltAm            DateTime         @default(now())
+  geaendertAm           DateTime         @updatedAt
+
+  wohnung         Wohnung                @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
+  mietverhaeltnis Mietverhaeltnis?       @relation(fields: [mietverhaeltnisId], references: [id], onDelete: SetNull)
+  offenerLink     InteressentLink?       @relation("OffenerLink", fields: [offenerLinkId], references: [id], onDelete: SetNull)
+  personen        InteressentPerson[]
+  links           InteressentLink[]      @relation("LinkDesInteressenten")
+  unterlagen      InteressentUnterlage[]
+  verlauf         InteressentVerlauf[]
+  aufgaben        Aufgabe[]
+
+  @@index([wohnungId, stand])
+  @@index([mietverhaeltnisId])
+  @@index([offenerLinkId])
+}
+
+/// Bankverbindung des Mieters für Guthaben und die Rückzahlung der Kaution. Eigene Tabelle (wie `Bankverbindung`), damit die IBAN
+/// nicht mit jedem geladenen Mietverhältnis mitkommt; fehlt in Listen, REST/MCP, Suche und AuditLog.
+model MieterBankverbindung {
+  id                String   @id @default(cuid())
+  mietverhaeltnisId String   @unique
+  /// ohne Leerzeichen, Prüfziffer geprüft
+  iban              String
+  kontoinhaber      String?
+  version           Int      @default(1)
+  erstelltAm        DateTime @default(now())
+  geaendertAm       DateTime @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
+}
+
+/// Künftige Vertragspartner eines Interessenten; `reihenfolge` 0 ist die Hauptperson. Übrige Mitbewohner werden nur gezählt.
+model InteressentPerson {
+  id            String        @id @default(cuid())
+  interessentId String
+  reihenfolge   Int
+  anrede        MieterAnrede?
+  vorname       String
+  name          String
+  geburtsdatum  DateTime?     @db.Date
+  /// derzeitige Anschrift
+  anschrift     String?
+  telefon       String?
+  email         String?
+
+  interessent Interessent @relation(fields: [interessentId], references: [id], onDelete: Cascade)
+
+  @@unique([interessentId, reihenfolge])
+}
+
+/// Einladungslink zur Datenerfassung ohne Konto. Ohne `interessentId`: offener Link einer Einheit (nur Phase BESICHTIGUNG),
+/// jede Absendung legt einen neuen Interessenten an. Vom Token steht nur der SHA-256 hier.
+model InteressentLink {
+  id              String           @id @default(cuid())
+  wohnungId       String
+  interessentId   String?
+  phase           InteressentPhase
+  tokenHash       String           @unique
+  /// was die Verwaltung freigibt und fragt (src/lib/interessenten/link.ts)
+  einstellungen   Json
+  laeuftAbAm      DateTime
+  widerrufenAm    DateTime?
+  /// letzte Fassung der Eingaben (Vorschläge und Antworten zur Prüfung, Texte Dritter)
+  angaben         Json?
+  angabenAm       DateTime?
+  angabenFassung  Int              @default(0)
+  /// Nutzer-Id ohne Fremdschlüssel
+  erstelltVonId   String?
+  erstelltAm      DateTime         @default(now())
+
+  wohnung       Wohnung                @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
+  interessent   Interessent?           @relation("LinkDesInteressenten", fields: [interessentId], references: [id], onDelete: Cascade)
+  eingaenge     InteressentEingang[]
+  unterlagen    InteressentUnterlage[]
+  interessenten Interessent[]          @relation("OffenerLink")
+
+  @@unique([interessentId, phase], map: "InteressentLink_gueltig_je_phase_key", where: raw("\"widerrufenAm\" IS NULL"))
+  @@unique([wohnungId], map: "InteressentLink_offen_je_einheit_key", where: raw("\"interessentId\" IS NULL AND \"widerrufenAm\" IS NULL"))
+  @@index([wohnungId])
+}
+
+/// Zählt Speicherungen je Link für die Begrenzung (ohne Inhalt, ohne Absender)
+model InteressentEingang {
+  id         String   @id @default(cuid())
+  linkId     String
+  erstelltAm DateTime @default(now())
+
+  link InteressentLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([linkId, erstelltAm])
+}
+
+/// Nachweise aus Link C. Bewusst keine `Dokument`-Zeile: So laufen weder Texterkennung noch KI, Suche, Exporte, REST/MCP oder
+/// eine Freigabe für Mieter darüber.
+model InteressentUnterlage {
+  id            String                  @id @default(cuid())
+  interessentId String
+  linkId        String
+  art           InteressentUnterlageArt
+  /// von der App vergeben, nicht der Name des Absenders
+  dateiname     String
+  mimeTyp       String
+  groesse       Int
+  sha256        String
+  erstelltAm    DateTime                @default(now())
+
+  interessent Interessent     @relation(fields: [interessentId], references: [id], onDelete: Cascade)
+  link        InteressentLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([interessentId])
+  @@index([linkId])
+  @@index([sha256])
+}
+
+model InteressentVerlauf {
+  id            String            @id @default(cuid())
+  interessentId String
+  vonStand      InteressentStand?
+  nachStand     InteressentStand?
+  notiz         String?
+  nutzerId      String?
+  ueberKey      Boolean           @default(false)
+  erstelltAm    DateTime          @default(now())
+
+  interessent Interessent @relation(fields: [interessentId], references: [id], onDelete: Cascade)
+
+  @@index([interessentId, erstelltAm])
 }

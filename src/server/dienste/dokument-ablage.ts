@@ -11,7 +11,7 @@ export async function sperreDatei(tx: Tx, hash: string) {
 
 /**
  * Entfernt die abgelegte Datei, wenn niemand mehr auf den Hash verweist – weder ein Dokument noch ein Eintrag
- * im Eingang noch ein Foto (Übergabeprotokoll, Schaden) oder eine Unterschrift eines Protokolls. Liefert true, wenn die Datei entfernt wurde.
+ * im Eingang noch ein Foto (Übergabeprotokoll, Schaden), eine Unterlage eines Interessenten oder eine Unterschrift eines Protokolls. Liefert true, wenn die Datei entfernt wurde.
  */
 export async function raeumeDateiAuf(hash: string): Promise<boolean> {
   return db.$transaction(async (tx) => {
@@ -19,10 +19,11 @@ export async function raeumeDateiAuf(hash: string): Promise<boolean> {
     const dokumente = await tx.dokument.count({ where: { sha256: hash } });
     const eingang = await tx.eingangsDatei.count({ where: { sha256: hash } });
     const fotos = (await tx.protokollFoto.count({ where: { sha256: hash } })) + (await tx.schadenFoto.count({ where: { sha256: hash } }));
+    const unterlagen = await tx.interessentUnterlage.count({ where: { sha256: hash } });
     const unterschriften = await tx.uebergabeprotokoll.count({
       where: { OR: [{ unterschriftVermieterSha: hash }, { unterschriftMieterSha: hash }] },
     });
-    if (dokumente + eingang + fotos + unterschriften > 0) return false;
+    if (dokumente + eingang + fotos + unterlagen + unterschriften > 0) return false;
     await entferneAbgelegteDatei(hash);
     return true;
   });

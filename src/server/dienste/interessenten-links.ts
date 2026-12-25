@@ -1,0 +1,137 @@
+// Einladungslinks für Interessenten erzeugen und widerrufen (Paket „interessenten“). Nur ab EDITOR in der Web-Oberfläche. Der Link wird
+// genau einmal gezeigt; die App verschickt nichts. Regeln je Phase: src/lib/interessenten/regeln.ts (Regel 1).
+//
+// Ein neuer Link derselben Phase macht den bisherigen ungültig (Teil-Index in der Datenbank). Ohne Interessenten entsteht der offene
+// Link einer Einheit (Aushang, Anzeige; nur vor der Besichtigung). Ohne vollständige Angaben des Vermieters (Name, Anschrift) gibt es
+// keinen Link: Die Seite muss sagen, wer für die Daten verantwortlich ist (Art. 13 DSGVO).
+
+import type { Prisma } from "@/generated/prisma/client";
+import { TAG_MS } from "@/lib/datum";
+import type { InteressentPhase } from "@/lib/interessenten/arten";
+import { leseEinstellungen, schwelleVorschlag, type LinkEinstellungen } from "@/lib/interessenten/link";
+import { PHASE_VORAUSSETZUNG, phaseErlaubt } from "@/lib/interessenten/regeln";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { verlangeSchreiben } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { verlangeOrt } from "@/server/access/sicht";
+import { auditEintrag } from "@/server/audit";
+import { db, type Tx } from "@/server/db";
+import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { erzeugeLinkToken, linkPfad } from "@/server/interessenten/token";
+import { vermieterVollstaendig } from "@/server/interessenten/vermieter";
+import { ortExistiert } from "./finanz-ort";
+import { pruefe } from "./gemeinsam";
+import { verlangeInteressent, verlangeWeb } from "./interessenten";
+import { linkSchema } from "./interessenten-schemata";
+
+export const MELDUNG_VERMIETER_FEHLT =
+  "Name und Anschrift des Vermieters fehlen. Das Formular muss nennen, wer für die Daten verantwortlich ist. Bitte zuerst unter „Eigentümer“ (dem Objekt zugeordnet) oder unter Einstellungen die Angaben des Betreibers eintragen.";
+const EINHEIT_FEHLT = "Diese Einheit gibt es nicht.";
+
+/** Vorbelegung des Dialogs: ob ein Link möglich ist, Beträge aus dem Exposé und der Vorschlag für die Schwelle. */
+export async function linkVorgaben(akteur: Akteur, wohnungId: string) {
+  verlangeSchreiben(akteur);
+  verlangeWeb(akteur);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", EINHEIT_FEHLT);
+  const w = await db.wohnung.findUnique({ where: { id: wohnungId }, select: { zimmer: true, wohnflaecheQm: true, expose: { select: { kaltmieteCent: true, nebenkostenCent: true } } } });
+  if (!w) throw new NichtGefundenFehler(EINHEIT_FEHLT);
+  const kaltmieteCent = w.expose?.kaltmieteCent ?? null;
+  const nebenkostenCent = w.expose?.nebenkostenCent ?? null;
+  return {
+    vermieterFehlt: !vermieterVollstaendig(await vermieterDerEinheit(db, wohnungId)),
+    zimmer: w.zimmer !== null,
+    flaeche: w.wohnflaecheQm !== null,
+    kaltmieteCent,
+    nebenkostenCent,
+    schwelleCent: schwelleVorschlag(kaltmieteCent, nebenkostenCent),
+  };
+}
+export type LinkVorgaben = Awaited<ReturnType<typeof linkVorgaben>>;
+
+function einstellungenAus(phase: InteressentPhase, d: ReturnType<typeof linkSchema.parse>): LinkEinstellungen {
+  const einkommenArt = d.einkommenArt ?? "SCHWELLE";
+  if (phase === "ANMIETUNG" && einkommenArt === "SCHWELLE" && !d.schwelle) throw new EingabeFehler({ schwelle: "Bitte den Betrag angeben, nach dem gefragt werden soll." });
+  return {
+    anschrift: d.anschrift,
+    zimmer: d.zimmer,
+    flaeche: d.flaeche,
+    kaltmieteCent: d.kaltmiete,
+    nebenkostenCent: d.nebenkosten,
+    haustiereFragen: phase === "ANMIETUNG" && !d.tiereErlaubt,
+    einkommenArt,
+    schwelleCent: phase === "ANMIETUNG" && einkommenArt === "SCHWELLE" ? d.schwelle : null,
+    oeffentlicheStelle: phase === "ENTSCHEIDUNG" && d.oeffentlicheStelle,
+  };
+}
+
+async function erzeugeInTx(tx: Tx, akteur: Akteur, ziel: { wohnungId: string; interessentId: string | null; phase: InteressentPhase }, eingabe: unknown) {
+  const d = pruefe(linkSchema, eingabe);
+  const einstellungen = einstellungenAus(ziel.phase, d);
+  if (!vermieterVollstaendig(await vermieterDerEinheit(tx, ziel.wohnungId))) throw new RegelFehler(MELDUNG_VERMIETER_FEHLT);
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`interessenten-link:${ziel.interessentId ?? ziel.wohnungId}`}))`;
+  const alte = ziel.interessentId ? { interessentId: ziel.interessentId, phase: ziel.phase } : { wohnungId: ziel.wohnungId, interessentId: null };
+  await tx.interessentLink.updateMany({ where: { ...alte, widerrufenAm: null }, data: { widerrufenAm: new Date() } });
+  const { token, hash } = erzeugeLinkToken();
+  const laeuftAbAm = new Date(Date.now() + d.tage * TAG_MS);
+  const l = await tx.interessentLink.create({
+    data: { ...ziel, tokenHash: hash, einstellungen: einstellungen as unknown as Prisma.InputJsonValue, laeuftAbAm, erstelltVonId: akteur.nutzer.id },
+    select: { id: true },
+  });
+  return { linkId: l.id, pfad: linkPfad(token), laeuftAbAm };
+}
+
+/** Link für einen Interessenten; `pfad` (mit Token) steht nur in dieser einen Antwort. */
+export async function erzeugeInteressentLink(akteur: Akteur, interessentId: string, phase: InteressentPhase, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  verlangeWeb(akteur);
+  return db.$transaction(async (tx) => {
+    // Zeile sperren: Ein gleichzeitiger Standwechsel (Absage) widerruft sonst nur die schon vorhandenen Links.
+    await tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${interessentId} FOR UPDATE`;
+    const x = await verlangeInteressent(tx, akteur, interessentId);
+    if (!phaseErlaubt(phase, x.stand)) throw new RegelFehler(PHASE_VORAUSSETZUNG[phase]);
+    const { linkId, ...link } = await erzeugeInTx(tx, akteur, { wohnungId: x.wohnungId, interessentId, phase }, eingabe);
+    await auditEintrag(tx, akteur, "link-erzeugen", "Interessent", interessentId, { phase, linkId, laeuftAb: link.laeuftAbAm.toISOString() });
+    return link;
+  });
+}
+
+/** Offener Link einer Einheit: Jede Absendung legt einen neuen Interessenten mit Stand „Anfrage“ an. */
+export async function erzeugeOffenenLink(akteur: Akteur, wohnungId: string, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  verlangeWeb(akteur);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", EINHEIT_FEHLT);
+  return db.$transaction(async (tx) => {
+    if (!(await ortExistiert(tx, "wohnung", wohnungId))) throw new NichtGefundenFehler(EINHEIT_FEHLT);
+    const { linkId, ...link } = await erzeugeInTx(tx, akteur, { wohnungId, interessentId: null, phase: "BESICHTIGUNG" }, eingabe);
+    await auditEintrag(tx, akteur, "link-erzeugen", "Wohnung", wohnungId, { offen: true, linkId, laeuftAb: link.laeuftAbAm.toISOString() });
+    return link;
+  });
+}
+
+/** Widerruft einen Link sofort (auch einen offenen). Die Eingaben bleiben. */
+export async function widerrufeLink(akteur: Akteur, linkId: string): Promise<void> {
+  verlangeSchreiben(akteur);
+  verlangeWeb(akteur);
+  await db.$transaction(async (tx) => {
+    const l = await tx.interessentLink.findUnique({ where: { id: linkId }, select: { wohnungId: true, interessentId: true, phase: true, widerrufenAm: true } });
+    if (!l) throw new NichtGefundenFehler("Diesen Link gibt es nicht.");
+    await verlangeOrt(akteur, { wohnungId: l.wohnungId }, "aendern", "Diesen Link gibt es nicht.");
+    if (l.widerrufenAm) return;
+    await tx.interessentLink.update({ where: { id: linkId }, data: { widerrufenAm: new Date() } });
+    if (l.interessentId) await auditEintrag(tx, akteur, "link-widerrufen", "Interessent", l.interessentId, { phase: l.phase, linkId });
+    else await auditEintrag(tx, akteur, "link-widerrufen", "Wohnung", l.wohnungId, { offen: true, linkId });
+  });
+}
+
+/** Der gültige offene Link einer Einheit (ohne Token) mit der Zahl der Eingänge, sonst null. */
+export async function holeOffenenLink(akteur: Akteur, wohnungId: string) {
+  verlangeSchreiben(akteur);
+  verlangeWeb(akteur);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", EINHEIT_FEHLT);
+  const l = await db.interessentLink.findFirst({
+    where: { wohnungId, interessentId: null, widerrufenAm: null, laeuftAbAm: { gt: new Date() } },
+    select: { id: true, laeuftAbAm: true, einstellungen: true, _count: { select: { eingaenge: true } } },
+  });
+  return l && { id: l.id, laeuftAbAm: l.laeuftAbAm, einstellungen: leseEinstellungen(l.einstellungen), eingaenge: l._count.eingaenge };
+}
+

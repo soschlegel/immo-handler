@@ -1,8 +1,9 @@
 // Vorgeschlagene Aufgaben zum Auszug (Paket „kuendigung“). Reine Funktionen auf Kalendertagen (00:00 UTC).
 //
 // Regeln:
-// 1. Vorgeschlagen werden sieben Schritte, sobald das Mietende feststeht (bestätigte Kündigung oder unterschriebener
-//    Aufhebungsvertrag mit übernommenem Ende). Jeder ist abwählbar, die Fälligkeit änderbar.
+// 1. Vorgeschlagen werden acht Schritte, sobald das Mietende feststeht (bestätigte Kündigung oder unterschriebener
+//    Aufhebungsvertrag mit übernommenem Ende). Jeder ist abwählbar, die Fälligkeit änderbar;
+//    „Auszug bestätigen“ ist freiwillig und deshalb nicht vorausgewählt (`FREIWILLIG`).
 // 2. Fälligkeiten sind Vorgaben der App und liegen nie vor heute. Nur „Nebenkosten“ ist eine gesetzliche Frist: bis zum
 //    Ablauf des zwölften Monats nach Ende des Abrechnungszeitraums, in dem das Mietende liegt (§ 556 Abs. 3 Satz 2 BGB,
 //    nachgelesen am 24.12.2026 unter https://www.gesetze-im-internet.de/bgb/__556.html; `abrechnungsFrist`). Bei Abrechnung
@@ -21,7 +22,7 @@
 import { plusTage } from "@/lib/datum";
 import { abrechnungsFrist } from "@/lib/nebenkosten/ergebnis";
 
-export const AUSZUG_SCHRITTE = ["TERMIN", "PROTOKOLL", "ZAEHLER", "KAUTION", "NEBENKOSTEN", "EXPOSE", "NACHMIETER"] as const;
+export const AUSZUG_SCHRITTE = ["TERMIN", "PROTOKOLL", "ZAEHLER", "KAUTION", "NEBENKOSTEN", "EXPOSE", "NACHMIETER", "AUSZUGSBESTAETIGUNG"] as const;
 export type AuszugSchritt = (typeof AUSZUG_SCHRITTE)[number];
 
 export const SCHRITT_TEXT: Record<AuszugSchritt, { titel: string; beschreibung: string; ort: "mietverhaeltnis" | "einheit" }> = {
@@ -32,9 +33,13 @@ export const SCHRITT_TEXT: Record<AuszugSchritt, { titel: string; beschreibung: 
   NEBENKOSTEN: { titel: "Nebenkosten für die Mietzeit abrechnen", beschreibung: "Nebenkostenabrechnung für das Jahr des Auszugs, gerechnet auf die Mietzeit. Vorgeschlagen ist der letzte Tag der gesetzlichen Abrechnungsfrist (§ 556 Abs. 3 BGB).", ort: "mietverhaeltnis" },
   EXPOSE: { titel: "Neuvermietung vorbereiten (Exposé)", beschreibung: "An der Einheit im Reiter „Exposé“: Angaben, Fotos, Energieausweis.", ort: "einheit" },
   NACHMIETER: { titel: "Nachmieter bzw. Anschluss klären", beschreibung: "Neues Mietverhältnis, Renovierung oder Eigennutzung nach dem Auszug planen.", ort: "einheit" },
+  AUSZUGSBESTAETIGUNG: { titel: "Auszug bestätigen (freiwillig)", beschreibung: "Am Mietverhältnis unter „Wohnungsgeberbestätigung“: kurzes Schreiben an die Mieter. Eine gesetzliche Bestätigung gibt es nur beim Einzug.", ort: "mietverhaeltnis" },
 };
 
 const spaeter = (d: Date, heute: Date) => (d.getTime() < heute.getTime() ? heute : d);
+
+/** Schritte ohne Vorauswahl (Paket „interessenten“). */
+export const FREIWILLIG: readonly AuszugSchritt[] = ["AUSZUGSBESTAETIGUNG"];
 
 /** Drei Monate später, höchstens der letzte Tag des Zielmonats. */
 function plusDreiMonate(d: Date): Date {
@@ -77,6 +82,7 @@ export function faelligkeiten(ende: Date, heute: Date, zeitraeume: readonly Zeit
     NEBENKOSTEN: spaeter(abrechnungsFrist(endeDesAbrechnungszeitraums(ende, zeitraeume), heute).frist, heute),
     EXPOSE: spaeter(plusTage(ende, -56), heute),
     NACHMIETER: spaeter(plusTage(ende, -28), heute),
+    AUSZUGSBESTAETIGUNG: spaeter(plusTage(ende, 7), heute),
   };
 }
 

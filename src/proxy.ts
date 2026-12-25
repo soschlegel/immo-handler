@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { brauchtAnmeldung, erzeugeNonce, istHttps, istSeite, seitenRichtlinie, sicherheitsKopfzeilen } from "@/lib/kopfzeilen";
+import { brauchtAnmeldung, erzeugeNonce, istHttps, istSeite, kopfzeilenOeffentlicherLink, seitenRichtlinie, sicherheitsKopfzeilen } from "@/lib/kopfzeilen";
 
 // Läuft für alle Anfragen außer den fertigen Build-Dateien unter /_next/static und /_next/image und dem Teilen-Ziel:
 //
@@ -30,7 +30,7 @@ export function proxy(request: NextRequest) {
     brauchtAnmeldung(pfad) && !COOKIES.some((name) => request.cookies.has(name))
       ? NextResponse.redirect(new URL("/anmelden", request.url))
       : NextResponse.next({ request: { headers: anfrage } });
-  for (const [name, wert] of Object.entries(sicherheitsKopfzeilen({ https }))) antwort.headers.set(name, wert);
+  for (const [name, wert] of Object.entries({ ...sicherheitsKopfzeilen({ https }), ...kopfzeilenOeffentlicherLink(pfad) })) antwort.headers.set(name, wert);
   if (richtlinie) antwort.headers.set("Content-Security-Policy", richtlinie);
   return antwort;
 }
