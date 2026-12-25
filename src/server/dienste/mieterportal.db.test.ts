@@ -10,7 +10,9 @@ import { db } from "@/server/db";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { legeAbrechnungAn, setzeAbrechnungsStatus } from "./abrechnungen";
 import { aendereDokument, legeDokumentAn } from "./dokumente";
+import { loeseKontaktVonObjekt, setzeKontaktFreigabe } from "./kontakt-objekte";
 import { aendereKontakt, legeKontaktAn } from "./kontakte";
+import { legeWohnobjektAn } from "./wohnobjekte";
 import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mieter-test-hilfe";
 import { sperreMieterZugang } from "./mieter-zugang";
 import {
@@ -200,6 +202,19 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Bereich (Datenbank)", () => {
     expect(liste.map((k) => k.name)).toEqual(["Herr Hausmeister"]);
     expect(JSON.stringify(liste)).not.toMatch(/NOTIZ/);
     await aendereKontakt(n.editor.sitzung, b.kontaktFrei.id, b.kontaktFrei.version, { rolle: "HAUSMEISTER", name: "Herr Hausmeister", fuerMieter: "nein" });
+    expect(await listeMeineKontakte(b.anna, b.mvA.id)).toEqual([]);
+
+    // Paket „kontakte“: Die Freigabe gilt je Objekt; allgemeine Kontakte erscheinen nie, andere Objekte bleiben ungenannt
+    const anderes = await legeWohnobjektAn(n.editor.sitzung, { name: "ANDERES HAUS", strasse: "Weg 9", plz: "12345", ort: "Berlin" });
+    const beide = await legeKontaktAn(n.admin.sitzung, { rolle: "HANDWERKER", name: "Beide", wohnobjektIds: [anderes.id, b.objekt.id] });
+    await legeKontaktAn(n.admin.sitzung, { rolle: "HANDWERKER", name: "Allgemein", ort: "allgemein" });
+    await setzeKontaktFreigabe(n.admin.sitzung, beide.id, anderes.id, { fuerMieter: "ja" });
+    expect(await listeMeineKontakte(b.anna, b.mvA.id)).toEqual([]);
+    await setzeKontaktFreigabe(n.admin.sitzung, beide.id, b.objekt.id, { fuerMieter: "ja" });
+    const jetzt = await listeMeineKontakte(b.anna, b.mvA.id);
+    expect(jetzt.map((k) => k.name)).toEqual(["Beide"]);
+    expect(JSON.stringify(jetzt)).not.toContain(anderes.id);
+    await loeseKontaktVonObjekt(n.admin.sitzung, beide.id, b.objekt.id);
     expect(await listeMeineKontakte(b.anna, b.mvA.id)).toEqual([]);
   });
 

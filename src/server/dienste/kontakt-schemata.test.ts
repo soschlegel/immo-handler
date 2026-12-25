@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kontaktSchema, MELDUNG_NAME_ODER_FIRMA } from "./kontakt-schemata";
+import { kontaktSchema, MELDUNG_GEWERK_ROLLE, MELDUNG_NAME_ODER_FIRMA } from "./kontakt-schemata";
 import { feldFehlerAus } from "./schemata";
 
 function fehler(eingabe: unknown) {
@@ -19,6 +19,8 @@ describe("kontaktSchema", () => {
       mobil: null,
       anschrift: null,
       notiz: null,
+      gewerke: [],
+      bevorzugt: false,
     });
   });
 
@@ -33,6 +35,18 @@ describe("kontaktSchema", () => {
     expect(fehler({ rolle: "SONSTIGE" })).toEqual({ name: MELDUNG_NAME_ODER_FIRMA });
     expect(fehler({ rolle: "SONSTIGE", name: "  ", firma: "" })).toEqual({ name: MELDUNG_NAME_ODER_FIRMA });
     expect(kontaktSchema.parse({ rolle: "VERSORGER", firma: "Stadtwerke" })).toMatchObject({ name: "", firma: "Stadtwerke" });
+  });
+
+  it("Gewerke: Ankreuzfelder oder Liste, ohne Doppelte in fester Reihenfolge; nur bei Handwerker und Versorger", () => {
+    const basis = { rolle: "HANDWERKER", name: "X" };
+    expect(kontaktSchema.parse({ ...basis, gewerke: [{ wert: "MALER" }, { wert: "ELEKTRO" }, { wert: "MALER" }], bevorzugt: "ja" })).toMatchObject({ gewerke: ["ELEKTRO", "MALER"], bevorzugt: true });
+    expect(kontaktSchema.parse({ ...basis, gewerke: ["DACH"] }).gewerke).toEqual(["DACH"]);
+    expect(kontaktSchema.parse({ ...basis, gewerke: null }).gewerke).toEqual([]);
+    expect(Object.keys(fehler({ ...basis, gewerke: ["BAECKER"] }))).toEqual(["gewerke.0"]);
+    expect(fehler({ ...basis, gewerke: "MALER" }).gewerke).toMatch(/Liste/);
+    expect(fehler({ rolle: "HAUSMEISTER", name: "X", gewerke: ["DACH"] })).toEqual({ gewerke: MELDUNG_GEWERK_ROLLE });
+    expect(fehler({ rolle: "BUERGE", name: "X", bevorzugt: true })).toEqual({ gewerke: MELDUNG_GEWERK_ROLLE });
+    expect(fehler({ rolle: "HAUSMEISTER", name: "X", gewerke: [], bevorzugt: "nein" })).toEqual({});
   });
 
   it("prüft E-Mail-Format", () => {

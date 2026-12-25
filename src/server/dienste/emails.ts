@@ -154,7 +154,7 @@ export async function holeEmail(akteur: Akteur, id: string) {
     where: { id },
     include: {
       ...ORT_AUSWAHL,
-      kontakt: { select: { id: true, name: true, firma: true, wohnobjektId: true, mietverhaeltnisId: true } },
+      kontakt: { select: { id: true, name: true, firma: true } },
       anhaenge: {
         // Eingeschränkte Sicht: umgehängte Anhänge an fremden Orten bleiben verborgen.
         where: dokumentImBereich(s),

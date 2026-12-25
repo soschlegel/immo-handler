@@ -19,6 +19,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { kontaktBedingung, ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt, verlangeWohnobjekt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { neueZuordnungen, waehlbarAmObjekt } from "@/server/kontakte/zuordnung";
 import { seitenLage } from "./blatt";
 import { raeumeDateiAuf } from "./dokument-ablage";
 import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, verlangeFinanzOrt, type FinanzOrt } from "./finanz-ort";
@@ -33,7 +34,7 @@ export const MELDUNG_MIETERTEXT =
 export const MELDUNG_NUR_WEB_MITTEILUNG = "Eine Mitteilung an den Mieter schreibt nur ein Mensch in der Web-Oberfläche – kein API-Key oder Assistent.";
 export const MELDUNG_KEINE_MIETERMELDUNG = "Eine Mitteilung im Mieterbereich gibt es nur zu Schäden, die der Mieter dort gemeldet hat.";
 export const MELDUNG_MV_FREMD = "Dieses Mietverhältnis gehört nicht zu dieser Einheit.";
-export const MELDUNG_KONTAKT_FREMD = "Beauftragt werden kann nur ein Kontakt dieses Wohnobjekts.";
+export const MELDUNG_KONTAKT_FREMD = "Beauftragt werden kann nur ein Kontakt dieses Wohnobjekts oder ein allgemeiner Kontakt.";
 export const MELDUNG_VERTRAG_FREMD = "Bitte einen Vertrag der Kategorie „Versicherung“ dieser Einheit, ihres Objekts oder einen übergreifenden wählen.";
 
 const ORT_AUSWAHL = {
@@ -169,12 +170,17 @@ async function vorgang(tx: Tx, akteur: Akteur, stand: Stand, d: VorgangDaten): P
     // Neuer Handwerker am Wohnobjekt, ohne E-Mail-Adresse (die steuert, welche Post abgeholt wird) und nie für Mieter freigegeben.
     const wohnobjektId = await objektIdVon(tx, finanzOrtVon(stand));
     await verlangeWohnobjekt(akteur, wohnobjektId, "aendern");
-    const k = await tx.kontakt.create({ data: { rolle: "HANDWERKER", name: d.neuName ?? "", firma: d.neuFirma, telefon: d.neuTelefon, anschrift: d.neuAnschrift, wohnobjektId } });
+    const k = await tx.kontakt.create({ data: { rolle: "HANDWERKER", name: d.neuName ?? "", firma: d.neuFirma, telefon: d.neuTelefon, anschrift: d.neuAnschrift, ...neueZuordnungen([wohnobjektId]) } });
     await auditEintrag(tx, akteur, "anlegen", "Kontakt", k.id, { wohnobjektId, rolle: "HANDWERKER", name: k.name || k.firma });
     kontaktId = k.id;
   } else if (kontaktId && kontaktId !== stand.kontaktId) {
-    const k = await tx.kontakt.findFirst({ where: undBereich({ id: kontaktId }, kontaktBedingung(await ladeSicht(akteur))), select: { wohnobjektId: true } });
-    if (!k?.wohnobjektId || k.wohnobjektId !== (await objektIdVon(tx, finanzOrtVon(stand)))) throw new EingabeFehler({ kontaktId: MELDUNG_KONTAKT_FREMD });
+    const amOrt = waehlbarAmObjekt(await objektIdVon(tx, finanzOrtVon(stand)));
+    const k = await tx.kontakt.findFirst({ where: undBereich<Prisma.KontaktWhereInput>({ AND: [{ id: kontaktId }, amOrt] }, kontaktBedingung(await ladeSicht(akteur))), select: { id: true } });
+    if (!k) throw new EingabeFehler({ kontaktId: MELDUNG_KONTAKT_FREMD });
+  } else if (!kontaktId && stand.kontaktId) {
+    // Paket „kontakte“: Ein Handwerker außerhalb des Bereichs der Person steht im Formular als „noch niemand“ – nicht still löschen.
+    const s = await ladeSicht(akteur);
+    if (s.bereich && (await tx.kontakt.count({ where: undBereich<Prisma.KontaktWhereInput>({ id: stand.kontaktId }, kontaktBedingung(s)) })) === 0) kontaktId = stand.kontaktId;
   }
   return { kontaktId, beauftragtAm: d.beauftragtAm, terminAm: d.terminAm, terminVon: d.terminVon, terminBis: d.terminBis, kostenschaetzungCent: d.kostenschaetzung };
 }

@@ -22,6 +22,7 @@ import { verlangeOrt, verlangeWohnobjekt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
+import { neueZuordnungen } from "@/server/kontakte/zuordnung";
 import { ladeRahmenDaten } from "@/server/kaufrechner/rahmen";
 import { holeAuslesevorschlag } from "./auslesevorschlaege";
 import { pruefe, pruefeVersion } from "./gemeinsam";
@@ -45,7 +46,7 @@ async function ladeStand(c: Tx | typeof db, wohnobjektId: string) {
       notiz: true,
       status: true,
       energieausweis: { select: { id: true } },
-      kontakte: { select: { name: true, firma: true, email: true } },
+      kontakte: { select: { kontakt: { select: { name: true, firma: true, email: true } } } },
       szenarien: { where: { hauptszenario: true }, select: { id: true, version: true, eingaben: true } },
       wohnungen: {
         orderBy: [{ erstelltAm: "asc" }, { id: "asc" }],
@@ -74,7 +75,7 @@ async function ladeStand(c: Tx | typeof db, wohnobjektId: string) {
           vermietetBeiKauf: e.miete.vermietetBeiKauf,
         }
       : null,
-    kontakte: o.kontakte.flatMap((k) => [k.name, k.firma, k.email]).filter((x): x is string => !!x).map((x) => x.toLowerCase()),
+    kontakte: o.kontakte.flatMap(({ kontakt: k }) => [k.name, k.firma, k.email]).filter((x): x is string => !!x).map((x) => x.toLowerCase()),
   };
   const versionen = { objekt: o.version, einheitId: w?.id ?? null, einheit: w?.version ?? null, szenarioId: sz?.id ?? null, szenario: sz?.version ?? null };
   return { stand, versionen, status: o.status, einheitArt: w?.art ?? null };
@@ -150,7 +151,7 @@ export async function uebernimmExposeVorschlag(akteur: Akteur, vorschlagId: stri
       const k = plan.kontakt;
       const kontakt = await tx.kontakt.create({
         data: {
-          wohnobjektId,
+          ...neueZuordnungen([wohnobjektId]),
           rolle: "SONSTIGE",
           bezeichnung: "Anbieter laut Exposé",
           name: k.name ?? (k.firma ? "" : "Anbieter"),

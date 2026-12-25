@@ -58,6 +58,9 @@ const LESEN = [
   "get_belegmappe",
   "liste_eigentuemer",
   "get_eigentuemer",
+  // Paket „kontakte“
+  "liste_adressbuch",
+  "get_adressbucheintrag",
   // Paket „kaufrechner“
   "liste_szenarien",
   "get_szenario",

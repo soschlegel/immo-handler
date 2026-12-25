@@ -1,5 +1,5 @@
 // Aufgaben am Wohnobjekt oder an einer Wohnung (genau ein Ort, nach dem Anlegen fest). Optional ein Mietverhältnis
-// (nur bei Wohnungen, nur eines dieser Wohnung), ein zuständiger Kontakt (nur ein Kontakt des Wohnobjekts) und die
+// (nur bei Wohnungen, nur eines dieser Wohnung), ein zuständiger Kontakt (dem Wohnobjekt zugeordnet oder allgemein) und die
 // E-Mail als Anlass. Lesen ab VIEWER, Anlegen, Ändern und Statuswechsel ab EDITOR, Löschen als Unterangabe
 // (Web-Sitzung ab EDITOR, nie über Keys). Für Mieter nicht sichtbar.
 
@@ -11,9 +11,11 @@ import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import {
+  ALLGEMEINER_KONTAKT,
   anWohnungBedingung,
   emailBedingung,
   kontaktBedingung,
+  kontaktObjektBedingung,
   ladeSicht,
   objektEintraegeBedingung,
   objektOderWohnungBedingung,
@@ -24,6 +26,7 @@ import {
 } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { waehlbarAmObjekt } from "@/server/kontakte/zuordnung";
 import { type AufgabenFilter, aufgabenBedingung } from "./aufgaben-filter";
 import { aufgabeSchema, aufgabenStatusSchema, type AufgabeDaten } from "./aufgaben-schemata";
 import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
@@ -36,7 +39,7 @@ const UNBEKANNT = "Diese Aufgabe gibt es nicht.";
 export const PRO_SEITE = 50;
 export const MELDUNG_MV_FREMD = "Dieses Mietverhältnis gehört nicht zu dieser Einheit.";
 export const MELDUNG_MV_OBJEKT = "Ein Mietverhältnis lässt sich nur bei Aufgaben an einer Einheit angeben.";
-export const MELDUNG_KONTAKT_FREMD = "Zuständig kann nur ein Kontakt dieses Wohnobjekts sein.";
+export const MELDUNG_KONTAKT_FREMD = "Zuständig kann nur ein Kontakt dieses Wohnobjekts oder ein allgemeiner Kontakt sein.";
 export const MELDUNG_EMAIL_UNBEKANNT = "Diese E-Mail gibt es nicht.";
 
 const MIT_BEZUG = {
@@ -108,19 +111,22 @@ async function objektVon(tx: Tx | typeof db, ort: FinanzOrt): Promise<string | n
   return w?.wohnobjektId ?? null;
 }
 
-/** Prüft Mietverhältnis, Kontakt und E-Mail gegen den Ort; unbekannte Ids gelten als „gehört nicht dazu“. */
-async function pruefeBezuege(tx: Tx, akteur: Akteur, ort: FinanzOrt, daten: AufgabeDaten) {
+/**
+ * Prüft Mietverhältnis, Kontakt und E-Mail gegen den Ort; unbekannte Ids gelten als „gehört nicht dazu“. Der bisherige
+ * Kontakt (`altKontaktId`) bleibt erlaubt, auch wenn er dem Objekt inzwischen nicht mehr zugeordnet ist.
+ */
+async function pruefeBezuege(tx: Tx, akteur: Akteur, ort: FinanzOrt, daten: AufgabeDaten, altKontaktId: string | null = null) {
   const s = await ladeSicht(akteur);
   if (daten.mietverhaeltnisId) {
     if (ort.art !== "wohnung") throw new EingabeFehler({ mietverhaeltnisId: MELDUNG_MV_OBJEKT });
     const mv = await tx.mietverhaeltnis.findUnique({ where: { id: daten.mietverhaeltnisId }, select: { wohnungId: true } });
     if (mv?.wohnungId !== ort.id) throw new EingabeFehler({ mietverhaeltnisId: MELDUNG_MV_FREMD });
   }
-  if (daten.kontaktId) {
+  if (daten.kontaktId && daten.kontaktId !== altKontaktId) {
     // nacheinander: Eine Transaktion hat nur eine Verbindung (pg 9 lehnt gleichzeitige Abfragen darauf ab)
-    const k = await tx.kontakt.findFirst({ where: undBereich({ id: daten.kontaktId }, kontaktBedingung(s)), select: { wohnobjektId: true } });
     const objektId = await objektVon(tx, ort);
-    if (!k?.wohnobjektId || k.wohnobjektId !== objektId) throw new EingabeFehler({ kontaktId: MELDUNG_KONTAKT_FREMD });
+    const k = objektId && (await tx.kontakt.findFirst({ where: undBereich<Prisma.KontaktWhereInput>({ AND: [{ id: daten.kontaktId }, waehlbarAmObjekt(objektId)] }, kontaktBedingung(s)), select: { id: true } }));
+    if (!k) throw new EingabeFehler({ kontaktId: MELDUNG_KONTAKT_FREMD });
   }
   if (daten.emailId) {
     const e = await tx.email.findFirst({ where: undBereich({ id: daten.emailId }, emailBedingung(s)), select: { id: true } });
@@ -184,7 +190,7 @@ export async function aendereAufgabe(akteur: Akteur, id: string, baseVersion: un
     const alt = await tx.aufgabe.findUnique({ where: { id } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
-    await pruefeBezuege(tx, akteur, finanzOrtVon(alt), daten);
+    await pruefeBezuege(tx, akteur, finanzOrtVon(alt), daten, alt.kontaktId);
     const status = daten.status ?? alt.status;
     const { count } = await tx.aufgabe.updateMany({
       where: { id, version },
@@ -239,8 +245,8 @@ export async function loescheAufgabe(akteur: Akteur, id: string): Promise<Finanz
 }
 
 /**
- * Auswahl für den Dialog: Orte, Mietverhältnisse je Wohnung, Kontakte je Wohnobjekt. Mit `ort` nur dieser Ort
- * (bei einer Wohnung zusätzlich die Kontakte ihres Wohnobjekts).
+ * Auswahl für den Dialog: Orte, Mietverhältnisse je Wohnung, Kontakte je Wohnobjekt und die allgemeinen. Mit `ort` nur
+ * dieser Ort (bei einer Wohnung zusätzlich die Kontakte ihres Wohnobjekts).
  */
 export async function aufgabenAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen: { auchKandidaten?: boolean } = {}) {
   verlangeLesen(akteur);
@@ -250,7 +256,7 @@ export async function aufgabenAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen:
   const s = await ladeSicht(akteur);
   // Paket „kaufrechner“: ohne Ort nur Bestand, mit „auch Kandidaten“ zusätzlich die Kaufkandidaten.
   const auch = optionen.auchKandidaten === true;
-  const [objekte, wohnungen, mvs, kontakte] = await Promise.all([
+  const [objekte, wohnungen, mvs, kontakteRoh] = await Promise.all([
     ort?.art === "wohnung"
       ? Promise.resolve([])
       : db.wohnobjekt.findMany({ where: undBereich(ort ? { id: ort.id } : auswahlObjektBedingung(auch), objektEintraegeBedingung(s)), select: { id: true, name: true }, orderBy: { name: "asc" } }),
@@ -269,11 +275,15 @@ export async function aufgabenAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen:
           orderBy: { beginn: "desc" },
         }),
     db.kontakt.findMany({
-      where: undBereich(objektId ? { wohnobjektId: objektId } : { wohnobjektId: { not: null }, wohnobjekt: auswahlObjektBedingung(auch) }, kontaktBedingung(s)),
-      select: { id: true, wohnobjektId: true, name: true, firma: true, rolle: true },
-      orderBy: [{ rolle: "asc" }, { name: "asc" }],
+      where: undBereich<Prisma.KontaktWhereInput>(
+        objektId ? waehlbarAmObjekt(objektId) : { OR: [{ objekte: { some: { wohnobjekt: auswahlObjektBedingung(auch) } } }, ALLGEMEINER_KONTAKT] },
+        kontaktBedingung(s),
+      ),
+      select: { id: true, altWohnobjektId: true, name: true, firma: true, rolle: true, objekte: { where: kontaktObjektBedingung(s), select: { wohnobjektId: true } } },
+      orderBy: [{ rolle: "asc" }, { name: "asc" }, { id: "asc" }],
     }),
   ]);
+  const kontakte = kontakteRoh.map(({ altWohnobjektId, objekte: an, ...k }) => ({ ...k, allgemein: !altWohnobjektId, wohnobjektIds: an.map((o) => o.wohnobjektId) }));
   return { objekte, wohnungen, mvs, kontakte };
 }
 

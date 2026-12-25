@@ -18,10 +18,10 @@ import { KOSTENTRAEGER_TEXT, VERSICHERUNG_STATUS_TEXT } from "@/lib/schaeden/art
 import { terminText, type SchadenKosten } from "@/lib/schaeden/regeln";
 import type { SchadenAnsicht } from "@/server/dienste/schaeden";
 import { AuftragDialog } from "./auftrag-dialog";
-import { KOSTENTRAEGER_FELDER, TERMIN_FELDER, versicherungFelder, vorgangFelder, vorgangWerte } from "./felder";
+import { KOSTENTRAEGER_FELDER, TERMIN_FELDER, versicherungFelder, vorgangFelder, vorgangWerte, type HandwerkerWahl } from "./felder";
 
 type Auswahl = {
-  kontakte: { id: string; name: string; firma: string | null; rolle: string }[];
+  kontakte: HandwerkerWahl[];
   vertraege: { id: string; name: string; anbieter: string | null }[];
 } | null;
 const versteckt = (s: SchadenAnsicht) => ({ id: s.id, baseVersion: String(s.version) });

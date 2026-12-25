@@ -20,7 +20,7 @@ export const START: AktionsErgebnis = { status: "start" };
 export interface FeldDefinition {
   name: string;
   beschriftung: string;
-  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "ort" | "passwort" | "schalter" | "datei";
+  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "ort" | "passwort" | "schalter" | "datei" | "mehrfach";
   /** Paket „kaution“: erlaubte Dateitypen bei `typ: "datei"` (z. B. „image/jpeg,image/png,image/webp“). */
   accept?: string;
   /** Paket „fotos“: bei `typ: "datei"` eine Datei oder mehrere Fotos, die zu einem PDF werden (`DateiOderFotos`). */
@@ -30,7 +30,11 @@ export interface FeldDefinition {
   pflicht?: boolean;
   hinweis?: string;
   platzhalter?: string;
-  /** bei `typ: "ort"` mit Gruppen (`ortsOptionen`), angezeigt über `Ortsauswahl` (Paket „optik“) */
+  /**
+   * bei `typ: "mehrfach"` (Paket „kontakte“) je Wert ein Ankreuzfeld; Vorbelegung mit Komma getrennt, gesendet als
+   * „<name>.<Nr.>.wert“, also in `formularDaten` eine Liste (ohne Haken fehlt sie);
+   * bei `typ: "ort"` mit Gruppen (`ortsOptionen`), angezeigt über `Ortsauswahl` (Paket „optik“)
+   */
   optionen?: OrtsOption[];
   /** bei `typ: "ort"`: Überschrift des Blatts am Handy (Vorgabe „Ort wählen“) */
   auswahlTitel?: string;

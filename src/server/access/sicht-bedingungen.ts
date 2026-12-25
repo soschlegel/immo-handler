@@ -71,10 +71,30 @@ function huellenIds(b: Bereich, recht: OrtRecht) {
   return ids(recht === "lesen" ? b.huellen : b.objekte[recht]);
 }
 
-/** Kontakte: am Wohnobjekt (gehören zur Hülle) oder am Mietverhältnis. */
+/**
+ * Allgemeine Kontakte (Paket „kontakte“): weder Mietverhältnis noch Wohnobjekt. `altWohnobjektId` steht mit darin, damit ein
+ * Kontakt, den die Fassung davor während eines Ausrollens am Objekt anlegt, nie als allgemein gilt, bevor er abgeglichen ist.
+ */
+export const ALLGEMEINER_KONTAKT: Prisma.KontaktWhereInput = { mietverhaeltnisId: null, altWohnobjektId: null, objekte: { none: {} } };
+
+/**
+ * Kontakte (Paket „kontakte“):
+ * - lesen: am Mietverhältnis wie dessen Einheit; an Objekten, sobald eines davon lesbar ist (Hülle); allgemeine alle.
+ * - ändern: am Mietverhältnis wie dessen Einheit; an Objekten mit dem Recht an mindestens einem UND wenn alle zugeordneten
+ *   lesbar sind (sonst träfe die Änderung Objekte, von denen die Person nichts weiß); allgemeine nie (nur Administratoren,
+ *   die nie eingeschränkt sind).
+ */
 export function kontaktBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.KontaktWhereInput | undefined {
   if (!s.bereich) return undefined;
-  return { OR: [{ wohnobjektId: huellenIds(s.bereich, recht) }, { mietverhaeltnis: { wohnungId: ids(s.bereich.wohnungen[recht]) } }] };
+  const huellen = ids(s.bereich.huellen);
+  const amMv = { mietverhaeltnis: { wohnungId: ids(s.bereich.wohnungen[recht]) } };
+  if (recht === "lesen") return { OR: [{ objekte: { some: { wohnobjektId: huellen } } }, amMv, ALLGEMEINER_KONTAKT] };
+  return { OR: [{ AND: [{ objekte: { some: { wohnobjektId: ids(s.bereich.objekte[recht]) } } }, { objekte: { every: { wohnobjektId: huellen } } }] }, amMv] };
+}
+
+/** Zuordnungen von Kontakten zu Objekten, die die Person nennen darf (Hülle): Fremde Objekte eines Kontakts bleiben ungenannt. */
+export function kontaktObjektBedingung(s: Sicht): Prisma.KontaktObjektWhereInput | undefined {
+  return s.bereich ? { wohnobjektId: ids(s.bereich.huellen) } : undefined;
 }
 
 /** Energieausweise: am Wohnobjekt (gehört zur Hülle) oder an einem Haus. */

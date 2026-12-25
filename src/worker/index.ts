@@ -36,6 +36,7 @@ const { planeEingangAufraeumen } = await import("@/server/jobs/arten/eingang");
 const { planeTexterkennung } = await import("@/server/jobs/arten/texterkennung");
 const { planeWartung } = await import("@/server/jobs/arten/wartung");
 const { fuehreAlleMietenNach } = await import("@/server/dienste/mietstufen");
+const { gleicheAlteKontakteAb } = await import("@/server/kontakte/zuordnung");
 const { planeErinnerungen } = await import("@/server/jobs/arten/erinnerungen");
 
 registriereAlleJobArten();
@@ -96,6 +97,13 @@ while (laeuft) {
       if (n > 0) console.log(`Miete nachgeführt (${n}).`);
     } catch (fehler) {
       console.error("Miete nachführen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
+    }
+    try {
+      // Paket „kontakte“: Kontakte übernehmen, die die Fassung davor während eines Ausrollens angelegt oder geändert hat.
+      const n = await gleicheAlteKontakteAb();
+      if (n > 0) console.log(`Zuordnung alter Kontakte übernommen (${n}).`);
+    } catch (fehler) {
+      console.error("Zuordnung alter Kontakte fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
     }
     try {
       // Paket „erinnerungen“: alle 15 Minuten Hinweise abgleichen und Mitteilungen senden (eigener Job).

@@ -98,7 +98,7 @@ export const NAVIGATION: NavGruppe[] = [
         id: "kontakte",
         titel: "Kontakte",
         icon: Users,
-        reiter: [einfach("hausverwaltungen", "Hausverwaltungen", "/hausverwaltungen"), einfach("eigentuemer", "Eigentümer", "/eigentuemer")],
+        reiter: [einfach("adressbuch", "Adressbuch", "/kontakte"), einfach("hausverwaltungen", "Hausverwaltungen", "/hausverwaltungen"), einfach("eigentuemer", "Eigentümer", "/eigentuemer")],
       },
     ],
   },

@@ -108,6 +108,30 @@ function Schalter({ def, wert, fehler }: { def: FeldDefinition; wert: string; fe
   );
 }
 
+/** Mehrere Werte zum Ankreuzen (`typ: "mehrfach"`). */
+function Mehrfach({ def, wert, fehler }: { def: FeldDefinition; wert: string; fehler?: string }) {
+  const gewaehlt = wert.split(",");
+  return (
+    <fieldset className={cn("min-w-0", def.breit && "sm:col-span-2")}>
+      <legend className="mb-1.5 text-sm font-medium">{def.beschriftung}</legend>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-x-4 gap-y-2">
+        {(def.optionen ?? []).map((o, i) => (
+          <label key={o.wert} className="flex min-w-0 items-start gap-2.5 text-sm">
+            <input type="checkbox" name={`${def.name}.${i}.wert`} value={o.wert} defaultChecked={gewaehlt.includes(o.wert)} aria-invalid={fehler ? true : undefined} className="mt-0.5 size-4 shrink-0 accent-akzent" />
+            <span className="min-w-0 break-words">{o.text}</span>
+          </label>
+        ))}
+      </div>
+      {def.hinweis && <p className="mt-1.5 text-xs text-gedaempft">{def.hinweis}</p>}
+      {fehler && (
+        <p role="alert" className="mt-1.5 text-xs font-medium text-fehler">
+          {fehler}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
 export interface DatenFormularProps {
   aktion: Aktion;
   felder: FeldDefinition[];
@@ -198,6 +222,8 @@ export function DatenFormular({
   const eingabe = (def: FeldDefinition) =>
     def.typ === "schalter" ? (
       <Schalter key={def.name} def={def} wert={werte[def.name] ?? ""} fehler={feldFehler[def.name]} />
+    ) : def.typ === "mehrfach" ? (
+      <Mehrfach key={def.name} def={def} wert={werte[def.name] ?? ""} fehler={feldFehler[def.name]} />
     ) : (
       <Formularfeld
         key={def.name}

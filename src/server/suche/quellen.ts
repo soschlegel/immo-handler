@@ -253,18 +253,25 @@ const kontakte: SuchQuelle = {
   name: "kontakte",
   bezeichnung: "Kontakte",
   async suche(k) {
+    const amObjekt = (ids: string[]) => Prisma.sql`EXISTS (SELECT 1 FROM "KontaktObjekt" o WHERE o."kontaktId" = k.id AND ${inListe(raw(`o."wohnobjektId"`), ids)})`;
+    // Genannt wird ein Objekt, das im Filter und in der Sicht liegt (bei mehreren das zuerst zugeordnete).
+    const sichtbar = k.sicht ? Prisma.sql`AND ${inListe(raw(`o."wohnobjektId"`), k.sicht.huellen)}` : leer;
+    const gefiltert = k.bereich?.wohnobjekte.length ? Prisma.sql`AND ${inListe(raw(`o."wohnobjektId"`), k.bereich.wohnobjekte)}` : leer;
     const imBereich = imBereichUndSicht(
       k,
-      (b) => Prisma.sql`AND (${inListe(raw(`k."wohnobjektId"`), b.wohnobjekte)} OR ${inListe(raw(`k."mietverhaeltnisId"`), b.mietverhaeltnisse)})`,
-      // Kontakte am Objekt gehören zur Hülle
-      (s) => Prisma.sql`AND (${inListe(raw(`k."wohnobjektId"`), s.huellen)} OR ${inListe(raw(`k."mietverhaeltnisId"`), s.mietverhaeltnisse)})`,
+      (b) => Prisma.sql`AND (${amObjekt(b.wohnobjekte)} OR ${inListe(raw(`k."mietverhaeltnisId"`), b.mietverhaeltnisse)})`,
+      // Kontakte am Objekt gehören zur Hülle; allgemeine sieht jede Person der Verwaltung (wie `kontaktBedingung`)
+      (s) =>
+        Prisma.sql`AND (${amObjekt(s.huellen)} OR ${inListe(raw(`k."mietverhaeltnisId"`), s.mietverhaeltnisse)}
+          OR (k."mietverhaeltnisId" IS NULL AND k."wohnobjektId" IS NULL AND NOT EXISTS (SELECT 1 FROM "KontaktObjekt" o WHERE o."kontaktId" = k.id)))`,
     );
     const zeilen = await einfacheAbfrage<{ name: string; firma: string | null; email: string | null; rolle: KontaktRolle; wohnobjektId: string | null; mietverhaeltnisId: string | null }>(
       k,
       `concat_ws(' ', k.name, k.firma, k.email)`,
       `coalesce(nullif(k.name, ''), k.firma)`,
       (bedingung, rang) => Prisma.sql`
-        SELECT k.id, k.name, k.firma, k.email, k.rolle::text AS rolle, k."wohnobjektId", k."mietverhaeltnisId",
+        SELECT k.id, k.name, k.firma, k.email, k.rolle::text AS rolle, k."mietverhaeltnisId",
+          (SELECT o."wohnobjektId" FROM "KontaktObjekt" o WHERE o."kontaktId" = k.id ${sichtbar} ${gefiltert} ORDER BY o."erstelltAm", o."wohnobjektId" LIMIT 1) AS "wohnobjektId",
           k."geaendertAm" AS datum, ${rang} AS rang
         FROM "Kontakt" k WHERE ${bedingung} ${imBereich}
         ORDER BY rang DESC, datum DESC, k.id LIMIT ${k.zeilen}`,
@@ -279,7 +286,7 @@ const kontakte: SuchQuelle = {
         datum: z.datum,
         rang: Number(z.rang),
         ort,
-        link: z.wohnobjektId ? `/wohnobjekte/${z.wohnobjektId}` : `/mietverhaeltnisse/${z.mietverhaeltnisId}`,
+        link: `/kontakte/${z.id}`,
       };
     });
   },

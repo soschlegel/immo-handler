@@ -365,7 +365,6 @@ export default async function MietverhaeltnisSeite({
             ortId={mv.id}
             ueberschrift="Weitere Kontakte"
             schreiben={schreiben}
-            loeschen={rechte.unterangabeLoeschen}
           />
 
           <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} />

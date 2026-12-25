@@ -52,9 +52,9 @@ describe.skipIf(!hatTestDatenbank)("Kontakte-Dienst (Datenbank)", () => {
     await expect(holeKontakt(viewer, "gibt-es-nicht")).rejects.toBeInstanceOf(NichtGefundenFehler);
   });
 
-  it("genau ein Ort: keiner, beide, ungültig → Feldfehler; unbekannter Ort → 404; CHECK in der Datenbank", async () => {
+  it("Ort: keiner, beide, ungültig → Feldfehler; unbekannter Ort → 404; CHECK in der Datenbank", async () => {
     const { objekt, mv } = await bestand();
-    for (const ort of [{}, { wohnobjektId: objekt.id, mietverhaeltnisId: mv.id }, { wohnobjektId: "a b" }, { wohnobjektId: 5 }]) {
+    for (const ort of [{}, { wohnobjektId: objekt.id, mietverhaeltnisId: mv.id }, { wohnobjektId: "a b" }, { wohnobjektId: 5 }, { wohnobjektIds: [] }, { wohnobjektIds: [objekt.id], wohnobjektId: objekt.id }, { ort: "wohnung:x" }, { ort: "allgemein", wohnobjektId: objekt.id }]) {
       const e = await legeKontaktAn(editor, { ...ort, rolle: "SONSTIGE", name: "X" }).catch((x) => x);
       expect(e).toBeInstanceOf(EingabeFehler);
       expect(e.feldFehler.ort).toBe(MELDUNG_ORT);
@@ -63,11 +63,10 @@ describe.skipIf(!hatTestDatenbank)("Kontakte-Dienst (Datenbank)", () => {
       NichtGefundenFehler,
     );
     await expect(listeKontakte(viewer, { art: "mietverhaeltnis", id: "gibt-es-nicht" })).rejects.toBeInstanceOf(NichtGefundenFehler);
-    // Die Datenbank selbst lehnt beide bzw. keinen Ort ab
+    // Die Datenbank selbst lehnt beide Orte zugleich ab
     await expect(
-      db.kontakt.create({ data: { rolle: "SONSTIGE", name: "X", wohnobjektId: objekt.id, mietverhaeltnisId: mv.id } }),
-    ).rejects.toThrow(/Kontakt_genau_ein_ort|check/i);
-    await expect(db.kontakt.create({ data: { rolle: "SONSTIGE", name: "X" } })).rejects.toThrow(/Kontakt_genau_ein_ort|check/i);
+      db.kontakt.create({ data: { rolle: "SONSTIGE", name: "X", altWohnobjektId: objekt.id, mietverhaeltnisId: mv.id } }),
+    ).rejects.toThrow(/Kontakt_hoechstens_ein_ort|check/i);
     expect(await db.kontakt.count()).toBe(0);
   });
 

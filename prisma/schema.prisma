@@ -332,7 +332,9 @@ model Wohnobjekt {
   energieausweis Energieausweis?
   emails         Email[]
   emailRegeln    EmailRegel[]
-  kontakte       Kontakt[]
+  /// Zuordnungen der Kontakte (Paket „kontakte“); `kontakteAlt` hängt an der abgelösten Spalte und wird nicht gelesen
+  kontakte       KontaktObjekt[]
+  kontakteAlt    Kontakt[]
   zaehler        Zaehler[]
   darlehen       Darlehen[]
   buchungen      Buchung[]
@@ -646,7 +648,23 @@ enum KontaktRolle {
   SONSTIGE
 }
 
-/// Genau ein Ort (wohnobjektId | mietverhaeltnisId); prüft der Dienst, zusätzlich CHECK in der Migration.
+/// Gewerke der Handwerker und Versorger (Paket „kontakte“); Bezeichnungen: src/lib/kontakte/gewerk.ts
+enum Gewerk {
+  SANITAER_HEIZUNG
+  ELEKTRO
+  MALER
+  SCHREINER_FENSTER
+  DACH
+  SCHLUESSELDIENST
+  GARTEN_WINTERDIENST
+  REINIGUNG
+  SCHORNSTEINFEGER
+  HAUSGERAETE
+  SONSTIGES
+}
+
+/// Ort: ein Mietverhältnis ODER beliebig viele Wohnobjekte über `objekte` (auch keines = allgemeiner Kontakt); prüft der
+/// Dienst, zusätzlich CHECK in der Migration (nie Mietverhältnis und altWohnobjektId zugleich).
 model Kontakt {
   id                String       @id @default(cuid())
   rolle             KontaktRolle
@@ -659,25 +677,47 @@ model Kontakt {
   mobil             String?
   anschrift         String?
   notiz             String?
-  wohnobjektId      String?
+  /// Paket „kontakte“: Gewerke, nur bei Handwerker und Versorger
+  gewerke           Gewerk[]
+  /// Paket „kontakte“: wird bei passendem Gewerk zuerst angeboten, nur bei Handwerker und Versorger
+  bevorzugt         Boolean      @default(false)
+  /// ABGELÖST durch KontaktObjekt (Paket „kontakte“): eine der Zuordnungen, nur mitgeführt für die Fassung davor; gelesen wird sie nur beim Abgleich (src/server/dienste/kontakt-zuordnung.ts)
+  altWohnobjektId   String?      @map("wohnobjektId")
   mietverhaeltnisId String?
-  /// für die Mieter des Wohnobjekts sichtbar (nur Kontakte am Wohnobjekt)
-  fuerMieter        Boolean      @default(false)
+  /// ABGELÖST: Freigabe der Zuordnung `altWohnobjektId`, mitgeführt wie sie; es gilt KontaktObjekt.fuerMieter
+  altFuerMieter     Boolean      @default(false) @map("fuerMieter")
   /// Nutzer-Id der Person mit eingeschränkter Sicht, die die E-Mail-Adresse gesetzt hat, solange ein Administrator sie nicht bestätigt hat (ohne Fremdschlüssel; null = bestätigt). Siehe src/server/gmail/adressen.ts.
   emailUnbestaetigtVon String?
   version           Int          @default(1)
   erstelltAm        DateTime     @default(now())
   geaendertAm       DateTime     @updatedAt
 
-  wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  objekte         KontaktObjekt[]
+  altWohnobjekt   Wohnobjekt?      @relation(fields: [altWohnobjektId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   emails          Email[]
   aufgaben        Aufgabe[]
   schaeden        Schaden[]
 
-  @@index([wohnobjektId])
+  @@index([altWohnobjektId])
   @@index([mietverhaeltnisId])
   @@index([email])
+}
+
+/// Zuordnung eines Kontakts zu einem Wohnobjekt (Paket „kontakte“). Kein Eintrag und kein Mietverhältnis = allgemeiner
+/// Kontakt. Kontakte an einem Mietverhältnis haben keine Zuordnung (prüft der Dienst).
+model KontaktObjekt {
+  kontaktId    String
+  wohnobjektId String
+  /// für die Mieter dieses Wohnobjekts sichtbar
+  fuerMieter   Boolean  @default(false)
+  erstelltAm   DateTime @default(now())
+
+  kontakt    Kontakt    @relation(fields: [kontaktId], references: [id], onDelete: Cascade)
+  wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+
+  @@id([kontaktId, wohnobjektId])
+  @@index([wohnobjektId])
 }
 
 // ---------------------------------------------------------------------------

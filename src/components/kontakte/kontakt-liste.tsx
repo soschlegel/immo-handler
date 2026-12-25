@@ -1,12 +1,16 @@
 import { Contact, Mail, MapPin, Phone, Smartphone } from "lucide-react";
-import { aendereKontaktAktion, legeKontaktAnAktion, loescheKontaktAktion } from "@/app/(app)/kontakte/aktionen";
+import Link from "next/link";
+import { aendereKontaktAktion, loescheKontaktAktion, loeseKontaktAktion } from "@/app/(app)/kontakte/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { gruppiereKontakte, kontaktAnzeigeName, KONTAKT_ROLLE_BEZEICHNUNG, type KontaktOrt } from "@/lib/kontakt-rolle";
+import { gewerkeText } from "@/lib/kontakte/gewerk";
+import { telefonHref } from "@/lib/kontakte/telefon";
 import { kontaktFelder, kontaktWerte } from "./felder";
+import { KontaktAnlegen } from "./kontakt-dialog";
 
 type Text = string | null;
 
@@ -22,44 +26,40 @@ export interface KontaktZeile {
   mobil: Text;
   anschrift: Text;
   notiz: Text;
-  fuerMieter?: boolean;
+  gewerke: string[];
+  bevorzugt: boolean;
+  fuerMieter: boolean;
+  objekte: { id: string; name: string }[];
+  aenderbar: boolean;
+  loeschbar: boolean;
 }
 
 const LINK = "flex min-w-0 items-center gap-1.5 text-gedaempft hover:text-akzent";
 
-function telefonHref(nummer: string): string {
-  return `tel:${nummer.replace(/[^\d+]/g, "")}`;
-}
-
-/** Kontakte eines Orts (Wohnobjekt oder Mietverhältnis), gruppiert nach Rolle, mit Anlegen/Bearbeiten/Löschen. */
+/**
+ * Kontakte eines Orts (Wohnobjekt oder Mietverhältnis), gruppiert nach Rolle, mit Anlegen/Bearbeiten/Löschen. Ein Kontakt an
+ * mehreren Objekten wird hier nur vom Objekt gelöst; gelöscht wird er auf seiner Karte.
+ */
 export function KontaktListe({
   kontakte,
   ort,
   ortId,
   ueberschrift,
   schreiben,
-  loeschen,
 }: {
   kontakte: KontaktZeile[];
   ort: KontaktOrt;
   ortId: string;
   ueberschrift: string;
   schreiben: boolean;
-  loeschen: boolean;
 }) {
   const felder = kontaktFelder(ort);
   const gruppen = gruppiereKontakte(kontakte);
   const anlegen = schreiben ? (
-    <FormularDialog
-      adresse="kontakt-neu"
-      knopf="Kontakt anlegen"
-      icon="plus"
-      titel="Kontakt anlegen"
+    <KontaktAnlegen
       beschreibung={ort === "wohnobjekt" ? "am Wohnobjekt" : "am Mietverhältnis (nicht Vertragspartner)"}
-      aktion={legeKontaktAnAktion}
       felder={felder}
       versteckt={ort === "wohnobjekt" ? { wohnobjektId: ortId } : { mietverhaeltnisId: ortId }}
-      absenden="Anlegen"
     />
   ) : null;
 
@@ -94,14 +94,31 @@ export function KontaktListe({
                     <li key={k.id} className="flex items-start gap-2 py-2.5 text-sm">
                       <div className="min-w-0 flex-1">
                         <p className="font-medium break-words">
-                          {name}
+                          <Link href={`/kontakte/${k.id}`} className="underline-offset-4 hover:text-akzent hover:underline">
+                            {name}
+                          </Link>
                           {k.bezeichnung && <span className="font-normal text-gedaempft"> · {k.bezeichnung}</span>}
                           {k.fuerMieter && (
                             <Abzeichen ton="akzent" className="ml-2 align-middle">
                               für Mieter
                             </Abzeichen>
                           )}
+                          {k.bevorzugt && (
+                            <Abzeichen ton="erfolg" className="ml-2 align-middle">
+                              bevorzugt
+                            </Abzeichen>
+                          )}
                         </p>
+                        {k.gewerke.length > 0 && <p className="text-gedaempft break-words">{gewerkeText(k.gewerke)}</p>}
+                        {k.objekte.length > 1 && (
+                          <p className="text-gedaempft break-words">
+                            auch:{" "}
+                            {k.objekte
+                              .filter((o) => o.id !== ortId)
+                              .map((o) => o.name)
+                              .join(", ")}
+                          </p>
+                        )}
                         {k.name && k.firma && <p className="text-gedaempft break-words">{k.firma}</p>}
                         {k.email && (
                           <a href={`mailto:${k.email}`} className={`mt-0.5 ${LINK} break-all`}>
@@ -133,9 +150,9 @@ export function KontaktListe({
                         )}
                         {k.notiz && <Klapptext text={k.notiz} zeilenumbrueche className="mt-1 text-gedaempft" />}
                       </div>
-                      {(schreiben || loeschen) && (
+                      {(k.aenderbar || k.loeschbar) && (
                         <div className="-mt-1 -mr-2 flex shrink-0">
-                          {schreiben && (
+                          {k.aenderbar && (
                             <FormularDialog
                               adresse={formularName("kontakt", k.id)}
                               knopf={`${name} bearbeiten`}
@@ -146,10 +163,22 @@ export function KontaktListe({
                               aktion={aendereKontaktAktion}
                               felder={felder}
                               werte={kontaktWerte(k)}
-                              versteckt={{ id: k.id, baseVersion: String(k.version) }}
+                              versteckt={{ id: k.id, baseVersion: String(k.version), ...(ort === "wohnobjekt" ? { wohnobjektId: ortId } : {}) }}
                             />
                           )}
-                          {loeschen && (
+                          {k.objekte.length > 1 && k.aenderbar && schreiben && (
+                            <LoeschenDialog
+                              knopf={`${name} von diesem Objekt entfernen`}
+                              nurIcon
+                              art="entfernen"
+                              was="Zuordnung"
+                              aktion={loeseKontaktAktion}
+                              id={k.id}
+                              versteckt={{ wohnobjektId: ortId }}
+                              text={`${name} gehört danach nicht mehr zu diesem Objekt. Der Kontakt selbst und seine anderen Objekte bleiben.`}
+                            />
+                          )}
+                          {k.objekte.length <= 1 && k.loeschbar && (
                             <LoeschenDialog
                               knopf={`${name} löschen`}
                               nurIcon

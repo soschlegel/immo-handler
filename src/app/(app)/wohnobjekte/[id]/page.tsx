@@ -129,7 +129,6 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
         ortId={objekt.id}
         ueberschrift="Kontakte"
         schreiben={schreiben}
-        loeschen={rechte.unterangabeLoeschen}
       />
     </>
   );

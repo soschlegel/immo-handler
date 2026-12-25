@@ -1,7 +1,6 @@
 import type { StatusFilter } from "@/lib/objekt-status";
 import { anWohnungStatusBedingung } from "@/server/access/bestand";
 import { formatiereDatum, heute } from "@/lib/datum";
-import { sortiereKontakte } from "@/lib/kontakt-rolle";
 import { kontoStartFuerSpeichern } from "@/lib/mietkonto/konto-ab";
 import { endeVorBeginn, type Zeitraum } from "@/lib/zeitraum";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -12,6 +11,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
 import { pruefeBelegung } from "./belegung";
+import { listeKontakte } from "./kontakte";
 import { fuehreMieteNach, gleicheStufenMitMietverhaeltnisAb } from "./mietstufen";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { beendenSchema, mietverhaeltnisSchema, type MietverhaeltnisDaten } from "./schemata";
@@ -63,13 +63,12 @@ export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
     include: {
       wohnung: { select: { id: true, art: true, bezeichnung: true, anschriftStrasse: true, anschriftZusatz: true, wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } } } },
       mieter: { orderBy: { erstelltAm: "asc" } },
-      kontakte: true,
       mietstufen: { orderBy: { gueltigAb: "asc" } },
       mietanpassung: true,
     },
   });
   if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
-  return { ...mv, kontakte: sortiereKontakte(mv.kontakte) };
+  return { ...mv, kontakte: await listeKontakte(akteur, { art: "mietverhaeltnis", id }) };
 }
 
 /** Überschneidungen mit anderen Mietverhältnissen und mit Selbstnutzungen der Einheit (siehe `pruefeBelegung`). */

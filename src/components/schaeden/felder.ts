@@ -7,6 +7,7 @@ import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { KONTAKT_ROLLE_BEZEICHNUNG, kontaktAnzeigeName, type KontaktRolle } from "@/lib/kontakt-rolle";
+import { gewerkeText, type HandwerkerAngebot } from "@/lib/kontakte/gewerk";
 import {
   DOKUMENT_ROLLE_TEXT,
   DOKUMENT_ROLLEN,
@@ -85,7 +86,19 @@ export function verlaufFelder(vomMieter: boolean): FeldDefinition[] {
 
 const NEU = { feld: "kontaktId", werte: ["neu"] };
 
-export function vorgangFelder(kontakte: { id: string; name: string; firma: string | null; rolle: string }[]): FeldDefinition[] {
+export interface HandwerkerWahl extends HandwerkerAngebot {
+  allgemein: boolean;
+}
+
+/** „Rohr & Warm (Handwerker · Sanitär/Heizung · bevorzugt)“, dazu woher: allgemein oder nicht mehr am Objekt. */
+function handwerkerText(k: HandwerkerWahl): string {
+  const rolle = KONTAKT_ROLLE_BEZEICHNUNG[k.rolle as KontaktRolle] ?? k.rolle;
+  const ort = k.amObjekt ? null : k.allgemein ? "allgemein" : "nicht mehr an diesem Objekt";
+  return `${k.firma || kontaktAnzeigeName(k)} (${[rolle, gewerkeText(k.gewerke), k.bevorzugt && "bevorzugt", ort].filter(Boolean).join(" · ")})`;
+}
+
+/** `kontakte` in der Reihenfolge des Angebots (`sortiereHandwerker`). */
+export function vorgangFelder(kontakte: HandwerkerWahl[]): FeldDefinition[] {
   return [
     {
       name: "kontaktId",
@@ -93,8 +106,8 @@ export function vorgangFelder(kontakte: { id: string; name: string; firma: strin
       typ: "auswahl",
       breit: true,
       leer: "noch niemand",
-      optionen: [...kontakte.map((k) => ({ wert: k.id, text: `${k.firma || kontaktAnzeigeName(k)} (${KONTAKT_ROLLE_BEZEICHNUNG[k.rolle as KontaktRolle] ?? k.rolle})` })), { wert: "neu", text: "Neuen Kontakt anlegen …" }],
-      hinweis: "Kontakte des Wohnobjekts",
+      optionen: [...kontakte.map((k) => ({ wert: k.id, text: handwerkerText(k) })), { wert: "neu", text: "Neuen Kontakt anlegen …" }],
+      hinweis: "Bevorzugte mit passendem Gewerk zuerst, dann die übrigen Kontakte des Objekts, zuletzt allgemeine. Ein neuer Kontakt gehört zu diesem Objekt.",
     },
     { name: "neuFirma", beschriftung: "Firma", nurWenn: NEU },
     { name: "neuName", beschriftung: "Ansprechpartner", nurWenn: NEU },

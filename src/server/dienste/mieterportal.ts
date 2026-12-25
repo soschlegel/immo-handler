@@ -172,12 +172,15 @@ export async function holeMeineAbrechnung(akteur: Akteur, mietverhaeltnisId: str
   return a;
 }
 
-/** Freigegebene Kontakte am Wohnobjekt des eigenen Mietverhältnisses (ohne Notiz); nur solange es läuft. */
+/**
+ * Kontakte am Wohnobjekt des eigenen Mietverhältnisses, die an GENAU DIESEM Objekt freigegeben sind (ohne Notiz, ohne ihre
+ * anderen Objekte); nur solange es läuft. Allgemeine Kontakte haben keine Zuordnung und erscheinen nie.
+ */
 export async function listeMeineKontakte(akteur: Akteur, mietverhaeltnisId: string) {
   const ids = await einMietverhaeltnis(akteur, mietverhaeltnisId);
-  return db.kontakt.findMany({
-    where: { fuerMieter: true, wohnobjekt: objektMitLaufendem(ids, heute()) },
-    select: {
+  const zuordnungen = await db.kontaktObjekt.findMany({
+    where: { fuerMieter: true, wohnobjekt: objektMitLaufendem(ids, heute()), kontakt: { mietverhaeltnisId: null } },
+    select: { kontakt: { select: {
       id: true,
       rolle: true,
       bezeichnung: true,
@@ -187,9 +190,10 @@ export async function listeMeineKontakte(akteur: Akteur, mietverhaeltnisId: stri
       telefon: true,
       mobil: true,
       anschrift: true,
-    },
-    orderBy: [{ rolle: "asc" }, { name: "asc" }],
+    } } },
+    orderBy: [{ kontakt: { rolle: "asc" } }, { kontakt: { name: "asc" } }, { kontaktId: "asc" }],
   });
+  return zuordnungen.map((z) => z.kontakt);
 }
 
 /**

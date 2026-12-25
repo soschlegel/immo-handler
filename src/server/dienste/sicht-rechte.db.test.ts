@@ -67,6 +67,10 @@ import * as kiEndpunkte from "./ki-endpunkte";
 import * as kaufkandidaten from "./kaufkandidaten";
 import * as kaufkandidatenUebernahme from "./kaufkandidaten-uebernahme";
 import * as kontakte from "./kontakte";
+import * as kontaktObjekte from "./kontakt-objekte";
+import * as kontaktVerlauf from "./kontakt-verlauf";
+import * as kontaktDubletten from "./kontakt-dubletten";
+import * as adressbuch from "./adressbuch";
 import * as mailBereinigung from "./mail-bereinigung";
 import * as mieterportal from "./mieterportal";
 import * as mieterportalUebergaben from "./mieterportal-uebergaben";
@@ -291,6 +295,22 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeKontaktAn (Hülle)", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.eigen.o3.id })],
     ["aendereKontakt", (a) => kontakte.aendereKontakt(a, f.kontaktObjekt.id, 1, { rolle: "HAUSMEISTER", name: "X" })],
     ["loescheKontakt", (a) => kontakte.loescheKontakt(a, f.kontaktObjekt.id)],
+    // Paket „kontakte“
+    ["listeKontakte (Mietverhältnis)", (a) => kontakte.listeKontakte(a, { art: "mietverhaeltnis", id: f.mv2.id })],
+    ["verlangeKontakt", (a) => kontakte.verlangeKontakt(a, f.kontaktObjekt.id, "lesen")],
+    ["kontaktRechte", (a) => kontakte.kontaktRechte(a, f.kontaktMv.id)],
+    ["legeKontaktAn (eigenes und fremdes Objekt)", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektIds: [b.eigen.o1.id, f.o2.id] })],
+    ["legeKontaktAn (allgemein)", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", ort: "allgemein" })],
+    ["ordneKontaktZu (fremder Kontakt)", (a) => kontaktObjekte.ordneKontaktZu(a, f.kontaktObjekt.id, b.eigen.o1.id)],
+    ["loeseKontaktVonObjekt", (a) => kontaktObjekte.loeseKontaktVonObjekt(a, f.kontaktObjekt.id, f.o2.id)],
+    ["setzeKontaktFreigabe", (a) => kontaktObjekte.setzeKontaktFreigabe(a, f.kontaktObjekt.id, f.o2.id, { fuerMieter: "ja" })],
+    ["holeKontaktVerlauf", (a) => kontaktVerlauf.holeKontaktVerlauf(a, f.kontaktObjekt.id)],
+    ["listeAdressbuch (fremdes Objekt)", (a) => adressbuch.listeAdressbuch(a, { ort: { art: "wohnobjekt", id: f.o2.id } })],
+    ["listeAdressbuch (fremde Einheit in der Hülle)", (a) => adressbuch.listeAdressbuch(a, { ort: { art: "wohnung", id: f.w3b.id } })],
+    ["holeAdressbuchEintrag (Kontakt)", (a) => adressbuch.holeAdressbuchEintrag(a, `kontakt:${f.kontaktMv.id}`)],
+    ["holeAdressbuchEintrag (Mieter)", (a) => adressbuch.holeAdressbuchEintrag(a, `mieter:${f.mieter2.id}`)],
+    ["holeAdressbuchEintrag (Eigentümer)", (a) => adressbuch.holeAdressbuchEintrag(a, `eigentuemer:${f.F.id}`)],
+    ["holeAdressbuchEintrag (Hausverwaltung)", (a) => adressbuch.holeAdressbuchEintrag(a, `hausverwaltung:${f.hvFremd.id}`)],
     // Dokumente
     ["listeDokumente", (a) => dokumente.listeDokumente(a, { art: "wohnung", id: f.w2.id })],
     ["listeDokumente (Objekt der Hülle)", (a) => dokumente.listeDokumente(a, { art: "wohnobjekt", id: b.eigen.o3.id })],
@@ -702,6 +722,13 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeSelbstnutzungen (fremde Einheit: leer)", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.fremd.w3b.id })],
     ["listeMietverhaeltnisse", (a) => mietverhaeltnisse.listeMietverhaeltnisse(a)],
     ["listeKontakte (Hülle)", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: e.o3.id })],
+    ["listeKontakte (allgemein)", (a) => kontakte.listeKontakte(a, { art: "allgemein" })],
+    ["listeAdressbuch", (a) => adressbuch.listeAdressbuch(a, { fruehere: true, kandidaten: true, proSeite: 200 })],
+    ["listeAdressbuch (Hülle)", (a) => adressbuch.listeAdressbuch(a, { ort: { art: "wohnobjekt", id: e.o3.id }, fruehere: true })],
+    ["listeAdressbuch (Suche nach der Marke)", (a) => adressbuch.listeAdressbuch(a, { suche: MARKE, fruehere: true, kandidaten: true })],
+    ["adressbuchOrte", (a) => adressbuch.adressbuchOrte(a, true)],
+    ["kontaktObjektAuswahl", (a) => kontaktObjekte.kontaktObjektAuswahl(a)],
+    ["moeglicheDubletten (gleicher Name wie ein fremder Kontakt)", (a) => kontaktDubletten.moeglicheDubletten(a, { rolle: "HAUSMEISTER", name: `Hausmeister ${MARKE}`, wohnobjektId: e.o1.id })],
     ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, {})],
     ["listeDokumenteGefiltert (Hülle mit Untergeordneten)", (a) => dokumente.listeDokumenteGefiltert(a, { ort: { art: "wohnobjekt", id: e.o3.id }, mitUntergeordneten: true })],
     ["listeOrte", (a) => dokumente.listeOrte(a)],
@@ -879,7 +906,7 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht in den Diensten (Daten
   it("dieselben Listen für ADMIN und uneingeschränkte Bearbeiter enthalten das Fremde (Gegenprobe)", async () => {
     const b = await aufbau();
     const leer: string[] = [];
-    for (const [name, aufruf] of listenAufrufe(b).filter(([x]) => /^(listeWohnobjekte|listeBuchungen|listeDokumenteGefiltert|suche \(Marke\)|ladeKennzahlen)$/.test(x))) {
+    for (const [name, aufruf] of listenAufrufe(b).filter(([x]) => /^(listeWohnobjekte|listeBuchungen|listeDokumenteGefiltert|suche \(Marke\)|ladeKennzahlen|listeAdressbuch.*|adressbuchOrte|kontaktObjektAuswahl|moeglicheDubletten .*)$/.test(x))) {
       for (const a of [n.admin.sitzung, n.editor.sitzung]) {
         const wert = await aufruf(a);
         if (fremdesIn(wert, b.fremdeIds).length === 0 && name !== "ladeKennzahlen") leer.push(`${name} (${a.nutzer.rolle})`);
@@ -996,7 +1023,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
     "speichert die eigene Verbindung (Zusatzrecht) nur mit dem OAuth-Cookie der Person selbst (pruefeCallback bindet an den Nutzer); ohne Google-Zugangsdaten im Test nicht ausführbar",
   "gmail-verbindung.ts:starteGmailVerbindung": "startet nur den OAuth-Ablauf (ohne Daten); Speichern prüft schliesseGmailVerbindungAb (oben abgelehnt ohne passendes Cookie)",
   "hausverwaltungen.ts:legeHausverwaltungAn": "Anlegen ohne Ort ist erlaubt (Test in sicht-positiv.db.test.ts)",
-  "kontakte.ts:leseKontaktOrt": "reine Eingabeprüfung",
+  "kontakte.ts:leseKontaktZiel": "reine Eingabeprüfung",
   "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",
   "mieter-zugang.ts:einladungTrifftFremdes": "Prüfung beim Einlösen eines Links, kein Akteur (Test in sicht-positiv.db.test.ts)",
   "mieterportal.ts:sichtbaresDokument": "reine Filterfunktion des Mieterportals",

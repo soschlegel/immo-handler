@@ -280,7 +280,7 @@ describe.skipIf(!hatTestDatenbank)("AuditLog-Ansicht (Datenbank)", () => {
       Buchung: (await db.buchung.create({
         data: { art: "AUSGABE", kategorie: "MIETE", betragCent: 100, datum: new Date("2025-03-01"), steuerrelevant: false, wohnungId: b.wohnungA.id },
       })).id,
-      Kontakt: (await db.kontakt.create({ data: { rolle: "WEG_VERWALTUNG", name: "Frau Kontakt", wohnobjektId: b.objekt.id } })).id,
+      Kontakt: (await db.kontakt.create({ data: { rolle: "WEG_VERWALTUNG", name: "Frau Kontakt", objekte: { create: { wohnobjektId: b.objekt.id } } } })).id,
       Mieter: (await db.mieter.findFirstOrThrow({ where: { mietverhaeltnisId: b.mvA.id } })).id,
     };
     await db.auditLog.createMany({
@@ -300,7 +300,7 @@ describe.skipIf(!hatTestDatenbank)("AuditLog-Ansicht (Datenbank)", () => {
     expect(link("Darlehen", objekte.Darlehen)).toBe("/finanzen?reiter=darlehen");
     expect(link("Grundsteuer", objekte.Grundsteuer)).toBe("/finanzen?reiter=grundsteuer");
     expect(link("Buchung", objekte.Buchung)).toBe("/finanzen?reiter=buchungen");
-    expect(link("Kontakt", objekte.Kontakt)).toBe(`/wohnobjekte/${b.objekt.id}`);
+    expect(link("Kontakt", objekte.Kontakt)).toBe(`/kontakte/${objekte.Kontakt}`);
     expect(link("Mieter", objekte.Mieter)).toBe(`/mietverhaeltnisse/${b.mvA.id}`);
     expect(link("Wohnung", b.wohnungA.id)).toBe(`/wohnungen/${b.wohnungA.id}`);
     expect(link("Mietverhaeltnis", b.mvA.id)).toBe(`/mietverhaeltnisse/${b.mvA.id}`);

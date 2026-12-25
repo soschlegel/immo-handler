@@ -74,9 +74,9 @@ describe.skipIf(!hatTestDatenbank)("Server Actions der Kontakte (Datenbank)", ()
       formular({ id: k.id, baseVersion: "1", rolle: "HAUSMEISTER", name: "Klaus K.", mietverhaeltnisId: mv.id, wohnobjektId: "" }),
     );
     expect(ae.status).toBe("ok");
-    expect(await db.kontakt.findUniqueOrThrow({ where: { id: k.id } })).toMatchObject({
+    expect(await db.kontakt.findUniqueOrThrow({ where: { id: k.id }, include: { objekte: true } })).toMatchObject({
       name: "Klaus K.",
-      wohnobjektId: objekt.id,
+      objekte: [{ wohnobjektId: objekt.id }],
       mietverhaeltnisId: null,
     });
     const konflikt = await aendereKontaktAktion(START, formular({ id: k.id, baseVersion: "1", rolle: "HAUSMEISTER", name: "Z" }));
@@ -84,5 +84,33 @@ describe.skipIf(!hatTestDatenbank)("Server Actions der Kontakte (Datenbank)", ()
 
     expect((await loescheKontaktAktion(START, formular({ id: k.id }))).status).toBe("ok");
     expect(await db.kontakt.count()).toBe(1);
+  });
+
+  it("Dubletten: erst Hinweis ohne Anlegen, dann „neu“ oder dem vorhandenen zuordnen; Betrachter erfährt nichts", async () => {
+    const { objekt, k } = await bestand();
+    const zweites = await legeWohnobjektAn(editor, { name: "Hof", strasse: "Weg 2", plz: "12345", ort: "Berlin" });
+    sitzung.akteur = editor;
+    const eingabe = { wohnobjektId: zweites.id, rolle: "HAUSMEISTER", name: "KLAUS" };
+    const frage = await legeKontaktAnAktion(START, formular(eingabe));
+    expect(frage).toMatchObject({ status: "fehler", meldung: expect.stringMatching(/vielleicht schon/) });
+    const treffer = JSON.parse((frage as { feldFehler: Record<string, string> }).feldFehler.dubletten!) as unknown[];
+    expect(treffer).toEqual([{ id: k.id, name: "Klaus", firma: null, grund: "gleicher Name", schonHier: false, zuordenbar: true }]);
+    expect(await db.kontakt.count()).toBe(1);
+
+    expect(await legeKontaktAnAktion(START, formular({ ...eingabe, dublette: k.id }))).toMatchObject({ status: "ok", hinweis: "Vorhandenen Kontakt zugeordnet" });
+    expect(await db.kontakt.count()).toBe(1);
+    expect((await db.kontaktObjekt.findMany({ where: { kontaktId: k.id } })).map((z) => z.wohnobjektId).sort()).toEqual([objekt.id, zweites.id].sort());
+
+    // Steht er schon dort, bleibt nur „neu“; die manipulierte Wahl eines unbekannten Kontakts legt nichts an
+    const wieder = await legeKontaktAnAktion(START, formular(eingabe));
+    expect((wieder as { feldFehler: Record<string, string> }).feldFehler.dubletten).toContain('"schonHier":true,"zuordenbar":false');
+    expect((await legeKontaktAnAktion(START, formular({ ...eingabe, dublette: "gibt-es-nicht" }))).status).toBe("fehler");
+    expect(await db.kontakt.count()).toBe(1);
+    expect((await legeKontaktAnAktion(START, formular({ ...eingabe, dublette: "neu" }))).status).toBe("ok");
+    expect(await db.kontakt.count()).toBe(2);
+
+    sitzung.akteur = viewer;
+    const v = await legeKontaktAnAktion(START, formular(eingabe));
+    expect(JSON.stringify(v)).not.toContain(k.id);
   });
 });

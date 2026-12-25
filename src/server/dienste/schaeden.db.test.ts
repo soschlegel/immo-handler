@@ -105,7 +105,7 @@ describe.skipIf(!hatTestDatenbank)("Schäden (Datenbank)", () => {
     expect(await db.kontakt.count({ where: { rolle: "HANDWERKER" } })).toBe(0);
     const x = await schaeden.aendereSchaden(b.ed, b.x.id, 1, { vorgang: { kontaktId: "neu", neuFirma: "Fensterbau Muster", neuTelefon: "0123", terminAm: "2027-01-14", terminVon: "08:00", terminBis: "10:00", kostenschaetzung: "250", status: "TERMIN" } });
     expect(x).toMatchObject({ status: "TERMIN", kostenschaetzungCent: 25000, terminVon: "08:00" });
-    expect(await db.kontakt.findUniqueOrThrow({ where: { id: x.kontaktId! } })).toMatchObject({ firma: "Fensterbau Muster", rolle: "HANDWERKER", wohnobjektId: b.objekt.id, fuerMieter: false });
+    expect(await db.kontakt.findUniqueOrThrow({ where: { id: x.kontaktId! }, include: { objekte: true } })).toMatchObject({ firma: "Fensterbau Muster", rolle: "HANDWERKER", objekte: [{ wohnobjektId: b.objekt.id, fuerMieter: false }] });
   });
 
   it("Kostenträger mit Vormerkung legt nichts an; Versicherung nur mit passendem Vertrag, ohne Stand leer", async () => {

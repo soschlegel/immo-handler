@@ -8,7 +8,8 @@
 // summiert wird nur, was im Bereich der Person liegt.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { DOKUMENT_ROLLEN } from "@/lib/schaeden/arten";
+import { sortiereHandwerker } from "@/lib/kontakte/gewerk";
+import { DOKUMENT_ROLLEN, type SchadenKategorie } from "@/lib/schaeden/arten";
 import { schadenKosten } from "@/lib/schaeden/regeln";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
@@ -16,6 +17,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { dokumentBedingung, kontaktBedingung, ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt, type OrtRecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { waehlbarAmObjekt } from "@/server/kontakte/zuordnung";
 import { pruefeDokumentDatei } from "@/server/dokument-datei";
 import { z } from "zod";
 import { legeAufgabeAnInTx } from "./aufgaben";
@@ -37,14 +39,16 @@ interface Ziel {
   ort: FinanzOrt;
   mietverhaeltnisId: string | null;
   wohnobjektId: string;
+  kategorie: SchadenKategorie;
+  kontaktId: string | null;
 }
 
 async function ladeZiel(akteur: Akteur, id: string, recht: OrtRecht): Promise<Ziel> {
-  const x = await db.schaden.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, wohnung: { select: { wohnobjektId: true } } } });
+  const x = await db.schaden.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, kategorie: true, kontaktId: true, wohnung: { select: { wohnobjektId: true } } } });
   if (!x) throw new NichtGefundenFehler(UNBEKANNT_SCHADEN);
   const ort = finanzOrtVon(x);
   await verlangeOrt(akteur, finanzOrtFelder(ort), recht, UNBEKANNT_SCHADEN);
-  return { id, ort, mietverhaeltnisId: x.mietverhaeltnisId, wohnobjektId: x.wohnobjektId ?? x.wohnung!.wohnobjektId };
+  return { id, ort, mietverhaeltnisId: x.mietverhaeltnisId, wohnobjektId: x.wohnobjektId ?? x.wohnung!.wohnobjektId, kategorie: x.kategorie, kontaktId: x.kontaktId };
 }
 
 const buchungAmHaus = (z: Ziel): Prisma.BuchungWhereInput => ({
@@ -102,9 +106,14 @@ export async function schadenAuswahl(akteur: Akteur, id: string) {
       select: { id: true, name: true, anbieter: true },
       orderBy: [{ name: "asc" }, { id: "asc" }],
     }),
-    db.kontakt.findMany({ where: undBereich({ wohnobjektId: z.wohnobjektId }, kontaktBedingung(s)), select: { id: true, name: true, firma: true, rolle: true }, orderBy: [{ rolle: "asc" }, { name: "asc" }, { id: "asc" }] }),
+    // Der eingetragene Handwerker bleibt wählbar, auch wenn er dem Objekt nicht mehr zugeordnet ist.
+    db.kontakt.findMany({
+      where: undBereich<Prisma.KontaktWhereInput>({ OR: [waehlbarAmObjekt(z.wohnobjektId), ...(z.kontaktId ? [{ id: z.kontaktId }] : [])] }, kontaktBedingung(s)),
+      select: { id: true, name: true, firma: true, rolle: true, gewerke: true, bevorzugt: true, altWohnobjektId: true, objekte: { where: { wohnobjektId: z.wohnobjektId }, select: { wohnobjektId: true } } },
+    }),
   ]);
-  return { dokumente, buchungen, vertraege, kontakte };
+  const angebote = kontakte.map(({ objekte, altWohnobjektId, ...k }) => ({ ...k, amObjekt: objekte.length > 0, allgemein: !altWohnobjektId }));
+  return { dokumente, buchungen, vertraege, kontakte: sortiereHandwerker(angebote, z.kategorie) };
 }
 
 async function bewege(tx: Tx, akteur: Akteur, schadenId: string, aktion: string, details: Prisma.InputJsonObject) {
