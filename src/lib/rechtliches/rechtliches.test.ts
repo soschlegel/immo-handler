@@ -170,6 +170,14 @@ describe("Art des KI-Endpunkts", () => {
     expect(t).toContain("nur, wenn er das im Einzelfall ausdrücklich auswählt");
   });
 
+  it("Paket „nacharbeit6“: Termin, Lesestand und sofortige Mitteilung bei Notfall stehen im Teil für Mieter, ohne E-Mail", () => {
+    const t = ds({ betreiber });
+    expect(t).toContain("bis Sie die Meldung geöffnet haben");
+    expect(t).toContain("Tag und Zeitfenster eines Handwerkertermins sehen Sie");
+    expect(t).toContain("auch in ihrer Ruhezeit");
+    expect(t).toContain("Eine E-Mail oder Mitteilung auf Ihr Gerät schickt die App Ihnen dazu nicht");
+  });
+
   it("Fassung mit Datum", () => {
     expect(RECHTLICHES_FASSUNG).toMatch(/^\d{2}\.\d{2}\.\d{4}, Fassung \d+$/);
   });
@@ -183,6 +191,6 @@ describe("Paket „nachzug2“: Oberbegriff „Einheit“ statt „Wohnung“", 
     expect(t).toContain("zum Zustand der gemieteten Einheit bei Übergabe");
     expect(t).toContain("wenn Ihre Mietsache zu ihren Objekten gehört");
     expect(t.replace("(Wohnungen, Häuser, Stellplätze)", "")).not.toMatch(/Wohnung(en)?\b/);
-    expect(RECHTLICHES_FASSUNG).toBe("25.12.2026, Fassung 22");
+    expect(RECHTLICHES_FASSUNG).toBe("25.12.2026, Fassung 23");
   });
 });

@@ -22,10 +22,10 @@ import { STATUS_BEZEICHNUNG } from "@/lib/aufgaben";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { euroText } from "@/lib/geld";
-import { DOKUMENT_ROLLE_TEXT, DOKUMENT_ROLLEN } from "@/lib/schaeden/arten";
+import { DOKUMENT_ROLLE_TEXT, DOKUMENT_ROLLEN, EINNAHME_ROLLE_TEXT } from "@/lib/schaeden/arten";
 import type { SchadenAnsicht } from "@/server/dienste/schaeden";
 import type { SchadenBezuege, schadenAuswahl } from "@/server/dienste/schaeden-bezuege";
-import { buchungText, dokumentFelder } from "./felder";
+import { buchungText, dokumentFelder, EINNAHME_ROLLE_FELD } from "./felder";
 
 type Auswahl = Awaited<ReturnType<typeof schadenAuswahl>> | null;
 const ZEILE = "flex items-start justify-between gap-3 px-5 py-3 text-sm";
@@ -51,8 +51,19 @@ export function KostenKarte({ s, bezuege, auswahl, optionen, ort }: { s: Schaden
                     {b.beschreibung || KATEGORIE_BEZEICHNUNG[b.kategorie]}
                   </Link>
                   <span className="block text-xs text-gedaempft">
-                    {formatiereDatum(b.datum)} · {KATEGORIE_BEZEICHNUNG[b.kategorie]}
+                    {[formatiereDatum(b.datum), KATEGORIE_BEZEICHNUNG[b.kategorie], b.art === "EINNAHME" && b.schadenRolle && EINNAHME_ROLLE_TEXT[b.schadenRolle]].filter(Boolean).join(" · ")}
                   </span>
+                  {auswahl && b.art === "EINNAHME" && !b.schadenRolle && (
+                    <FormularDialog
+                      knopf="Woher?"
+                      knopfVariante="geist"
+                      titel="Woher kommt die Einnahme?"
+                      beschreibung="Nur eine Erstattung der Versicherung zählt im Versicherungsfall. An der Buchung ändert sich nichts."
+                      aktion={verknuepfeSchadenBuchungAktion}
+                      felder={[EINNAHME_ROLLE_FELD]}
+                      versteckt={{ schadenId: s.id, buchungId: b.id }}
+                    />
+                  )}
                 </span>
                 <span className="flex shrink-0 items-center gap-1">
                   <span className="tabular-nums">
@@ -97,7 +108,7 @@ export function KostenKarte({ s, bezuege, auswahl, optionen, ort }: { s: Schaden
               titel="Vorhandene Buchung verknüpfen"
               beschreibung="Buchungen dieser Einheit und ihres Objekts, die noch zu keinem Schaden gehören. An der Buchung ändert sich nichts."
               aktion={verknuepfeSchadenBuchungAktion}
-              felder={[{ name: "buchungId", beschriftung: "Buchung", typ: "auswahl", pflicht: true, breit: true, leer: "bitte wählen", optionen: auswahl.buchungen.map((b) => ({ wert: b.id, text: buchungText(b) })) }]}
+              felder={[{ name: "buchungId", beschriftung: "Buchung", typ: "auswahl", pflicht: true, breit: true, leer: "bitte wählen", optionen: auswahl.buchungen.map((b) => ({ wert: b.id, text: buchungText(b) })) }, EINNAHME_ROLLE_FELD]}
               versteckt={{ schadenId: s.id }}
               absenden="Verknüpfen"
               rueckmeldung="Verknüpft"

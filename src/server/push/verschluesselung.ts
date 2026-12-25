@@ -109,7 +109,7 @@ export function pushAnfrage(
   nachricht: unknown,
   v: VapidSchluessel,
   subjekt: string,
-  jetzt: Date = new Date(),
+  { jetzt = new Date(), dringend = false }: { jetzt?: Date; dringend?: boolean } = {},
 ): { kopf: Record<string, string>; rumpf: Buffer } {
   const rumpf = verschluessle(Buffer.from(JSON.stringify(nachricht), "utf8"), abo);
   return {
@@ -120,7 +120,7 @@ export function pushAnfrage(
       "content-type": "application/octet-stream",
       "content-length": String(rumpf.length),
       ttl: "86400",
-      urgency: "normal",
+      urgency: dringend ? "high" : "normal",
     },
   };
 }

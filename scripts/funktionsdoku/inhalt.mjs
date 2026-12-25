@@ -173,7 +173,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Aufgaben mit Fälligkeit und Priorität, etwa die Wartung der Rauchmelder oder ein gemeldeter Mangel. Verträge wie Versicherungen und Wartungsverträge mit Laufzeit und Kündigungsfrist; die Übersicht warnt, bevor ein Kündigungstermin verstreicht.",
     );
     s.punkte([
-      "Schäden und Reparaturen: Mieter melden im Mieterbereich mit Fotos und sehen den Stand; der Vermieter hält Verlauf, Handwerker, Termin, Kosten, Kostenträger und Versicherungsfall fest. Interne Notizen und Kosten sieht der Mieter nicht.",
+      "Schäden und Reparaturen: Mieter melden im Mieterbereich mit Fotos und sehen den Stand; der Vermieter hält Verlauf, Handwerker, Termin, Kosten, Kostenträger und Versicherungsfall fest. Interne Notizen und Kosten sieht der Mieter nicht, wohl aber den Termin und einen Hinweis auf Neues. Ein vom Mieter gemeldeter Notfall kommt sofort als Mitteilung aufs Gerät, auch in der Ruhezeit.",
       "Aus dem Schaden entstehen der Auftrag an den Handwerker und die Terminankündigung an den Mieter als PDF; verschickt wird nichts von selbst.",
     ]);
     s.bild("aufgaben", 400);

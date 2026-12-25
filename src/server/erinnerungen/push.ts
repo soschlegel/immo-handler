@@ -114,9 +114,9 @@ export interface VersandErgebnis {
   entfernt: number;
 }
 
-/** Sendet eine Mitteilung an alle Geräte einer Person; abgelaufene Abonnements (404/410) werden entfernt. */
-export async function sendeAnGeraete(nutzerId: string, m: Mitteilung, nurAboId?: string): Promise<VersandErgebnis> {
-  const abos = await db.pushAbo.findMany({ where: { nutzerId, ...(nurAboId ? { id: nurAboId } : {}) }, select: { id: true, abo: true } });
+/** Sendet eine Mitteilung an alle Geräte einer Person; abgelaufene Abonnements (404/410) werden entfernt. `dringend`: Urgency „high“ (auch im Stromsparen). */
+export async function sendeAnGeraete(nutzerId: string, m: Mitteilung, o: { nurAboId?: string; dringend?: boolean } = {}): Promise<VersandErgebnis> {
+  const abos = await db.pushAbo.findMany({ where: { nutzerId, ...(o.nurAboId ? { id: o.nurAboId } : {}) }, select: { id: true, abo: true } });
   const e: VersandErgebnis = { ok: 0, spaeter: 0, fehler: 0, entfernt: 0 };
   if (abos.length === 0) return e;
   const v = await vapidSchluessel();
@@ -127,7 +127,7 @@ export async function sendeAnGeraete(nutzerId: string, m: Mitteilung, nurAboId?:
     let ergebnis: PushErgebnis = "fehler";
     if (a && pushHost(a.endpoint)) {
       try {
-        const anfrage = pushAnfrage(a.endpoint, { p256dh: a.p256dh, auth: a.auth }, m, v, subjekt);
+        const anfrage = pushAnfrage(a.endpoint, { p256dh: a.p256dh, auth: a.auth }, m, v, subjekt, { dringend: o.dringend });
         ergebnis = (await sendeAnPushDienst(a.endpoint, anfrage, wege)).ergebnis;
       } catch {
         ergebnis = "fehler";

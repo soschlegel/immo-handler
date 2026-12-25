@@ -19,16 +19,20 @@ export const Schaeden: HilfeAbschnitt = {
       <p>
         <strong>Meldung durch den Mieter.</strong> Mieter mit Zugang melden Schäden selbst, mit Dringlichkeit und bis zu sechs Fotos –
         solange ihr Mietverhältnis läuft, höchstens zehn Meldungen am Tag. Titel und Beschreibung bleiben, wie der Mieter sie
-        geschrieben hat; Dringlichkeit und Kategorie ändern Sie über <strong>Einordnen</strong>. Der Mieter sieht den Status und was
-        Sie unter <strong>Mitteilung an den Mieter</strong> schreiben. Er sieht nie: interne Notizen, Kosten, Handwerker, Termin,
-        Kostenträger, Versicherung und Ihre Fotos; Dokumente nur, wenn Sie sie am Dokument ausdrücklich für Mieter freigeben. Eine
-        E-Mail an den Mieter verschickt die App nicht.
+        geschrieben hat; Dringlichkeit und Kategorie ändern Sie über <strong>Einordnen</strong>. Der Mieter sieht den Status, Tag und
+        Zeitfenster des Termins und was Sie unter <strong>Mitteilung an den Mieter</strong> schreiben. Ändert sich etwas davon,
+        auch über einen API-Key, steht auf seiner Übersicht „Neues zu Ihrer Meldung“, bis er sie öffnet. Er sieht nie: interne
+        Notizen, Kosten, wer kommt, Kostenträger, Versicherung und Ihre Fotos; Dokumente nur, wenn Sie sie am Dokument
+        ausdrücklich für Mieter freigeben. Eine E-Mail an den Mieter verschickt die App nicht.
       </p>
       <p>
         <strong>Hinweise.</strong> Eine neue Meldung, eine Ergänzung des Mieters, offene Notfälle und Schäden, an denen sich seit 14
-        Tagen nichts bewegt hat, erscheinen unter „Was steht an“ (einstellbar unter Einstellungen › Erinnerungen). Geprüft wird alle 15
-        Minuten, und in Ihrer Ruhezeit kommt auch ein Notfall nicht als Mitteilung aufs Gerät. Mieter werden bei „Notfall“ deshalb
-        gebeten, zusätzlich anzurufen – hinterlegen Sie dafür Ihre Telefonnummer beim Eigentümer bzw. unter Einstellungen.
+        Tagen nichts bewegt hat, erscheinen unter „Was steht an“ (einstellbar unter Einstellungen › Erinnerungen). „Neue Angaben des
+        Mieters“ verschwindet, sobald Sie etwas in den Verlauf, einen Handwerker oder einen Termin eintragen. Geprüft wird alle 15
+        Minuten. Meldet ein Mieter einen <strong>Notfall</strong>, kommt die Mitteilung aufs Gerät dagegen sofort und auch in Ihrer
+        Ruhezeit – aber nur, wenn der Anlass „Schadensmeldung eines Mieters“ und Mitteilungen auf dem Gerät eingeschaltet sind.
+        Ordnen Sie selbst einen Schaden als Notfall ein, gilt die Ruhezeit. Mieter werden bei „Notfall“ zusätzlich gebeten
+        anzurufen – hinterlegen Sie dafür Ihre Telefonnummer beim Eigentümer bzw. unter Einstellungen.
       </p>
       <p>
         <strong>Handwerker und Kosten.</strong> Handwerker wählen Sie aus den Kontakten des Objekts oder legen ihn dabei neu an. Angebot
@@ -39,7 +43,9 @@ export const Schaeden: HilfeAbschnitt = {
         <strong>Wer trägt die Kosten?</strong> Das legen Sie fest – die App bewertet es nicht und leistet keine Rechtsberatung. Bei
         „Mieter“ können Sie eine Forderung vormerken; gebucht wird nichts. Von dort führen Knöpfe zum Einbehalt aus der Kaution und
         zur Einnahme „Schadensersatz“. Bei einem <strong>Versicherungsfall</strong> halten Sie Vertrag, Schadennummer, Stand und
-        erwartete Erstattung fest und buchen die Erstattung als Einnahme.
+        erwartete Erstattung fest und buchen die Erstattung als Einnahme. Als „Erhaltene Erstattung“ zählt nur, was als Erstattung der
+        Versicherung gebucht oder verknüpft ist, nicht der Schadensersatz des Mieters. Steht bei einer Einnahme noch nichts,
+        fragt der Knopf <strong>Woher?</strong> unter „Kosten“ danach.
       </p>
       <p>
         <strong>Schreiben.</strong> „Auftrag schreiben“ erzeugt ein PDF an den Handwerker (als Auftrag oder als Bitte um ein Angebot,

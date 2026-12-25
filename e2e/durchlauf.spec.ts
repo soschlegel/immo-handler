@@ -4026,3 +4026,129 @@ test("Mieter meldet einen Schaden mit Foto → Verwaltung setzt Status, Handwerk
     await ctx.close();
   }
 });
+
+// Paket „nacharbeit6“: Termin und Status erscheinen beim Mieter mit dem Hinweis „Neues“, bis er die Meldung öffnet; wer kommt, sieht er nicht.
+test("Mieter sieht Termin und „Neues zu Ihrer Meldung“, bis er sie geöffnet hat", async ({ page, browser, baseURL }) => {
+  const ctx = await browser.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 390, height: 844 } });
+  const meldungen: string[] = [];
+  await beobachte(ctx, meldungen);
+  const mieter = await ctx.newPage();
+  try {
+    await mieter.goto("/anmelden");
+    await feld(mieter, "E-Mail-Adresse").fill(mieterEmail);
+    await feld(mieter, "Passwort").fill(mieterPasswort);
+    await mieter.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect(mieter).toHaveURL(/\/mein\/[^/]+$/);
+    const uebersicht = new URL(mieter.url()).pathname;
+    await mieter.getByRole("link", { name: "Schaden melden", exact: true }).click();
+    await expect(mieter).toHaveURL(/\/schaeden\/neu$/);
+    await mieter.waitForLoadState("networkidle");
+    const melden = mieter.getByRole("form", { name: "Schaden melden" });
+    await feld(melden, "Was ist beschädigt?").fill(`Rolltor klemmt ${lauf}`);
+    await feld(melden, "Beschreibung").fill("Es bleibt auf halber Höhe stehen.");
+    await melden.getByRole("button", { name: "Meldung senden" }).click();
+    await expect(mieter).toHaveURL(/\?gemeldet=1$/);
+    const schadenId = new URL(mieter.url()).pathname.split("/").pop()!;
+    const ansehen = mieter.getByTestId("neues-zu-meldungen").locator(`a[href$="/schaeden/${schadenId}"]`);
+    await expect(mieter.getByTestId("mein-schaden-termin")).toHaveCount(0);
+    await mieter.goto(uebersicht);
+    await expect(mieter.getByRole("tab", { name: /^Schäden/ })).toBeVisible();
+    await expect(ansehen).toHaveCount(0);
+
+    await alsAdmin(page);
+    await page.goto(`/schaeden/${schadenId}`);
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("schaden-vorgang").getByRole("button", { name: "Eintragen", exact: true }).click();
+    const vorgang = page.getByRole("dialog", { name: "Handwerker und Termin" });
+    await expect(vorgang).toContainText("nicht aber, wer kommt");
+    await feld(vorgang, "Handwerker").selectOption("neu");
+    await feld(vorgang, "Firma").fill(`Torbau ${lauf}`);
+    await feld(vorgang, "Termin").fill("2030-01-10");
+    await feld(vorgang, "von").fill("08:00");
+    await feld(vorgang, "bis").fill("10:00");
+    await feld(vorgang, "Status danach").selectOption("TERMIN");
+    await vorgang.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(vorgang).toBeHidden();
+
+    await mieter.goto(uebersicht);
+    await expect(ansehen).toBeVisible();
+    expect(await mieter.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await ansehen.click();
+    await expect(mieter.getByTestId("mein-schaden-termin")).toContainText("10.01.2030, zwischen 08:00 und 10:00 Uhr");
+    expect(await (await mieter.request.get(new URL(mieter.url()).pathname)).text()).not.toContain(`Torbau ${lauf}`);
+    await mieter.waitForLoadState("networkidle");
+    // Zurück über den Link: die Übersicht ist neu geladen, der Hinweis weg
+    await mieter.getByRole("link", { name: "Übersicht", exact: true }).click();
+    await expect(mieter.getByRole("tab", { name: /^Schäden/ })).toBeVisible();
+    await expect(ansehen).toHaveCount(0);
+    expect(meldungen, "CSP-Verstöße oder Konsolenfehler (Mieter)").toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});
+
+// Paket „nacharbeit6“: Schreiben an den Mieter erzeugt, danach rückt das Ende durch den Vermieter vor
+test("Überholte Bestätigung einer Kündigung: Hinweis in der Karte, neu erzeugt ist er weg", async ({ page }) => {
+  await alsAdmin(page);
+  const haus = `Haus Überholt ${lauf}`;
+  const mieter = `Uwe Überholt${lauf}`;
+  await page.goto("/wohnobjekte");
+  await page.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: haus, "Straße und Hausnummer": "Rückweg 6", PLZ: "20095", Ort: "Hamburg" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: haus, exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: "Whg. links" }, "Anlegen")).toBeHidden();
+  await page.getByRole("link", { name: "Whg. links", exact: true }).click();
+  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Mietverhältnis anlegen", { Beginn: "2026-01-01", "Kaltmiete (€ im Monat)": "700", Name: mieter }, "Anlegen")).toBeHidden();
+  await page.getByRole("link", { name: mieter }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: mieter })).toBeVisible();
+
+  const karte = page.locator("#kuendigung");
+  const seite = (von: "Mieters" | "Vermieters") => karte.getByRole("region", { name: `Kündigung des ${von}`, exact: true });
+  const bestaetigen = async (von: "Mieters" | "Vermieters") => {
+    await seite(von).getByRole("button", { name: "Bestätigen", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Kündigung bestätigen?" });
+    await dialog.getByRole("button", { name: "Bestätigen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  const schreibe = async (knopf: string, datum: string) => {
+    await seite("Mieters").getByRole("button", { name: knopf, exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Bestätigung Ihrer Kündigung" });
+    await feld(dialog, "Datum des Schreibens").fill(datum);
+    await dialog.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  const hinweis = karte.getByTestId("bestaetigung-hinweis");
+
+  // Mieter: Zugang 03.08.2026 → 31.10.2026
+  await karte.getByRole("button", { name: "Kündigung erfassen", exact: true }).click();
+  const erste = page.getByRole("dialog", { name: "Kündigung erfassen", exact: true });
+  await feld(erste, "Zugang am").fill("2026-08-03");
+  await erste.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(erste).toBeHidden();
+  await bestaetigen("Mieters");
+  await schreibe("Bestätigung schreiben", "2026-08-05");
+  await expect(seite("Mieters").locator('a[href^="/dokumente/"]')).toHaveCount(1);
+  await expect(hinweis).toHaveCount(0);
+
+  // Vermieter kündigt zu einem früheren Tag: das Schreiben nennt den falschen
+  await karte.getByRole("button", { name: "Kündigung des Vermieters erfassen", exact: true }).click();
+  const zweite = page.getByRole("dialog", { name: "Kündigung des Vermieters erfassen" });
+  await feld(zweite, "Art der Kündigung").selectOption("SONDERKUENDIGUNG");
+  await feld(zweite, "Zugang am").fill("2026-08-10");
+  await feld(zweite, "Mietende festlegen").fill("2026-09-30");
+  await zweite.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(zweite).toBeHidden();
+  await bestaetigen("Vermieters");
+  await expect(hinweis).toContainText("Es nennt den 31.10.2026 als Mietende. Am Mietverhältnis gilt der 30.09.2026.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await schreibe("Bestätigung neu erzeugen", "2026-08-12");
+  await expect(hinweis).toHaveCount(0);
+  await expect(seite("Mieters").getByRole("button", { name: "Bestätigung schreiben", exact: true })).toBeVisible();
+});

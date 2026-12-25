@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (nacharbeit6)
+
+### Neu
+
+- **Notfall kommt sofort:** Meldet ein Mieter einen Notfall, geht die Mitteilung aufs Gerät gleich hinaus und auch in der Ruhezeit (Anlass „Schadensmeldung eines Mieters“; abgeschaltet kommt auch im Notfall nichts). Der Text bleibt neutral.
+- **Mieter sehen den Handwerkertermin** (Tag und Zeitfenster, nicht wer kommt) an ihrer Meldung und auf der Übersicht „Neues zu Ihrer Meldung“, wenn sich Status oder Termin ändern oder eine Mitteilung dazukommt, auch über einen API-Key. Der Hinweis bleibt je Konto, bis die Meldung geöffnet ist. Eine E-Mail verschickt die App nicht.
+- **Überholte Bestätigung einer Kündigung:** Nennt das Schreiben an den Mieter ein anderes Ende als das geltende, weist die Karte „Kündigung und Auszug“ darauf hin; „Bestätigung neu erzeugen“ legt ein neues an.
+- REST/MCP: `kuendigungen` mit `bestaetigungEnde` und `bestaetigungUeberholt`, `schaeden` mit `buchungRolle` und `kosten.erstattungVersicherungCent`, Anlass `schaden-notfallmeldung`.
+
+### Geändert
+
+- **Kündigung zurücknehmen:** Wurde das Mietende nach der ersten Kündigung von Hand oder über einen Aufhebungsvertrag gesetzt, gilt nach dem Zurücknehmen der zweiten wieder dieses Ende (bisher das der ersten). Der im Dialog genannte Tag wird beim Speichern verglichen.
+- **Erhaltene Erstattung** im Versicherungsfall zählt nur Einnahmen, die als Erstattung der Versicherung gebucht oder verknüpft sind. Schon verknüpfte Einnahmen haben noch keine Angabe; „Woher?“ unter „Kosten“ trägt sie nach.
+- Der Hinweis „Neue Angaben des Mieters“ verschwindet auch, wenn Handwerker oder Termin eingetragen werden.
+- Datenschutzerklärung (Fassung 23): Termin, Lesestand und sofortige Mitteilung bei Notfällen.
+- Migration `nacharbeit6` (rein ergänzend): `SchadenGesehen`, Felder an `Schaden`, `Kuendigung` und `Buchung`.
+
 ## 0.2.86 – 25.12.2026
 
 ### Neu

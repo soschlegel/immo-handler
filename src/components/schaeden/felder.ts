@@ -12,6 +12,8 @@ import {
   DOKUMENT_ROLLEN,
   DRINGLICHKEIT_TEXT,
   DRINGLICHKEITEN,
+  EINNAHME_ROLLE_TEXT,
+  EINNAHME_ROLLEN,
   KOSTENTRAEGER,
   KOSTENTRAEGER_TEXT,
   SCHADEN_KATEGORIE_TEXT,
@@ -79,13 +81,13 @@ export function verlaufFelder(vomMieter: boolean): FeldDefinition[] {
   return [
     { name: "status", beschriftung: "Neuer Status", typ: "auswahl", optionen: STATUS_OPTIONEN, leer: "unverändert", breit: true, hinweis: vomMieter ? "Den Wechsel sieht der Mieter im Mieterbereich." : undefined },
     { name: "notiz", beschriftung: "Interne Notiz", typ: "textbereich", breit: true, hinweis: vomMieter ? "Sieht der Mieter nicht." : undefined },
-    ...(vomMieter ? [{ name: "mitteilung", beschriftung: "Mitteilung an den Mieter", typ: "textbereich" as const, breit: true, hinweis: "Steht im Mieterbereich bei seiner Meldung. Es geht keine E-Mail hinaus." }] : []),
+    ...(vomMieter ? [{ name: "mitteilung", beschriftung: "Mitteilung an den Mieter", typ: "textbereich" as const, breit: true, hinweis: "Steht im Mieterbereich bei seiner Meldung; dort sieht er auch einen Hinweis auf Neues. Es geht keine E-Mail hinaus." }] : []),
   ];
 }
 
 const NEU = { feld: "kontaktId", werte: ["neu"] };
 
-export function vorgangFelder(kontakte: { id: string; name: string; firma: string | null; rolle: string }[]): FeldDefinition[] {
+export function vorgangFelder(kontakte: { id: string; name: string; firma: string | null; rolle: string }[], vomMieter: boolean): FeldDefinition[] {
   return [
     {
       name: "kontaktId",
@@ -102,7 +104,7 @@ export function vorgangFelder(kontakte: { id: string; name: string; firma: strin
     { name: "neuAnschrift", beschriftung: "Anschrift", typ: "textbereich", breit: true, nurWenn: NEU, hinweis: "Steht im Auftrag im Anschriftfeld." },
     { name: "beauftragtAm", beschriftung: "Beauftragt am", typ: "datum" },
     { name: "kostenschaetzung", beschriftung: "Kostenschätzung", typ: "euro" },
-    { name: "terminAm", beschriftung: "Termin", typ: "datum", breit: true },
+    { name: "terminAm", beschriftung: "Termin", typ: "datum", breit: true, hinweis: vomMieter ? "Tag und Zeitfenster sieht der Mieter an seiner Meldung, nicht aber, wer kommt." : undefined },
     { name: "terminVon", beschriftung: "von", platzhalter: "08:00" },
     { name: "terminBis", beschriftung: "bis", platzhalter: "10:00" },
     { name: "status", beschriftung: "Status danach", typ: "auswahl", optionen: STATUS_OPTIONEN, leer: "unverändert", breit: true },
@@ -145,6 +147,9 @@ export const dokumentFelder: FeldDefinition[] = [
   { name: "titel", beschriftung: "Titel", hinweis: "leer = Name der Datei" },
   { name: "datei", beschriftung: "Datei", typ: "datei", fotosAlsPdf: true, pflicht: true, breit: true },
 ];
+
+/** Herkunft einer Einnahme; leer bleibt „keine Angabe“. */
+export const EINNAHME_ROLLE_FELD: FeldDefinition = { name: "schadenRolle", beschriftung: "Bei Einnahmen: woher?", typ: "auswahl", breit: true, leer: "keine Angabe", optionen: optionen(EINNAHME_ROLLEN, EINNAHME_ROLLE_TEXT), hinweis: "Nur Erstattungen der Versicherung zählen im Versicherungsfall." };
 
 export function buchungText(b: { art: string; kategorie: string; betragCent: number; datum: Date; beschreibung: string | null }): string {
   return `${formatiereDatum(b.datum)} · ${b.art === "AUSGABE" ? "−" : "+"}${euroText(b.betragCent)} · ${b.beschreibung || KATEGORIE_BEZEICHNUNG[b.kategorie as BuchungsKategorie]}`;

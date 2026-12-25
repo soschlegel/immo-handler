@@ -556,6 +556,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["ergaenzeSchaden", (a) => mieterportalSchaeden.ergaenzeSchaden(a, f.mv2.id, f.schaden.id, { text: "X" })],
     ["listeMeineSchaeden", (a) => mieterportalSchaeden.listeMeineSchaeden(a, f.mv2.id)],
     ["holeMeinenSchaden", (a) => mieterportalSchaeden.holeMeinenSchaden(a, f.mv2.id, f.schaden.id)],
+    ["merkeSchadenGesehen", (a) => mieterportalSchaeden.merkeSchadenGesehen(a, f.mv2.id, f.schaden.id, "2030-01-01T00:00:00.000Z")],
     ["ladeMeinSchadenFoto", (a) => mieterportalSchaeden.ladeMeinSchadenFoto(a, f.schaden.id, f.schadenFoto.id)],
     // Paket „kuendigung“
     ["haengeVertragsdokumentAn (Aufhebungsvertrag)", (a) => vertragsdokumente.haengeVertragsdokumentAn(a, { aufhebungsvertragId: f.aufhebungsvertrag.id, dokumentId: f.dokMv.id, unterschriebenAm: "2024-01-01", vermieterUnterschrieben: true })],
@@ -610,6 +611,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["darfHausverwaltungAendern", (a) => hausverwaltungen.darfHausverwaltungAendern(a, f.hvFremd.id)],
     // Mieterportal: nur für Mieter-Konten
     ["erlaubteMietverhaeltnisse", (a) => mieterportal.erlaubteMietverhaeltnisse(a)],
+    ["mietverhaeltnisseMitNeuem", (a) => mieterportalSchaeden.mietverhaeltnisseMitNeuem(a)],
     ["listeMeineMietverhaeltnisse", (a) => mieterportal.listeMeineMietverhaeltnisse(a)],
     ["holeMeinMietverhaeltnis", (a) => mieterportal.holeMeinMietverhaeltnis(a, f.mv2.id)],
     ["listeMeineDokumente", (a) => mieterportal.listeMeineDokumente(a, f.mv2.id)],

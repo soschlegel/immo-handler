@@ -7,6 +7,8 @@
 //
 // `aendereSchaden` ersetzt je genanntem Teil alle Felder dieses Teils in einer Transaktion mit einer Version; jede
 // Änderung außer an den Stammdaten zählt als Bewegung (`bewegtAm`, „Was steht an“).
+// Was der Mieter an seiner Meldung sieht (Status, Mitteilung, Termin), setzt bei einer Änderung `neuesFuerMieterAm` – der Hinweis
+// „Neues zu Ihrer Meldung“ im Mieterbereich, gleich ob die Änderung aus der Web-Oberfläche oder über einen API-Key kommt.
 // Verknüpfungen: schaeden-bezuege.ts, Fotos: schaeden-fotos.ts, Schreiben: schaeden-schreiben.ts.
 
 import type { Prisma } from "@/generated/prisma/client";
@@ -148,6 +150,8 @@ export interface SchadenTeile {
 
 type Stand = Prisma.SchadenGetPayload<object>;
 const wert = (w: unknown) => (w instanceof Date ? w.getTime() : (w ?? null));
+const HANDWERKER = ["kontaktId", "beauftragtAm"] as const;
+const TERMIN = ["terminAm", "terminVon", "terminBis"] as const;
 
 async function stammdaten(tx: Tx, stand: Stand, d: SchadenDaten, heute: Date): Promise<Prisma.SchadenUncheckedUpdateManyInput> {
   const neu = { ...d, gemeldetAm: d.gemeldetAm ?? stand.gemeldetAm };
@@ -225,7 +229,12 @@ export async function aendereSchaden(akteur: Akteur, id: string, baseVersion: un
     const status: SchadenStatus = e?.status ?? v?.status ?? stand.status;
     const gewechselt = status !== stand.status;
     if (gewechselt) Object.assign(data, { status, abgeschlossenAm: abgeschlossenAmNach(stand, status, heute) });
-    if (e || v || k || teile.versicherung !== undefined) data.bewegtAm = new Date();
+    const jetzt = new Date();
+    if (e || v || k || teile.versicherung !== undefined) data.bewegtAm = jetzt;
+    const geaendert = (felder: readonly (keyof Stand)[]) => v !== null && felder.some((f) => wert(data[f]) !== wert(stand[f]));
+    const termin = geaendert(TERMIN);
+    if (termin || geaendert(HANDWERKER)) data.vorgangAm = jetzt;
+    if (istMietermeldung(stand) && (gewechselt || e?.mitteilung || termin)) data.neuesFuerMieterAm = jetzt;
     const { count } = await tx.schaden.updateMany({ where: { id, version }, data });
     await pruefeAktualisiert(count, () => tx.schaden.findUnique({ where: { id }, select: { id: true } }), UNBEKANNT_SCHADEN);
     if (gewechselt || e?.notiz || e?.mitteilung) {

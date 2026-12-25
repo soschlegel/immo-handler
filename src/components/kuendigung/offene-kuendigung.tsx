@@ -151,10 +151,10 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
       )}
       {k.bestaetigungHinweis && (
         <div data-testid="bestaetigung-hinweis">
-        <Meldung ton="hinweis">
-          {k.bestaetigungHinweis.text}
-          {schreiben && mensch && (mv.ende ? " Über „Bestätigung neu erzeugen“ entsteht ein Schreiben mit dem geltenden Ende; das alte bleibt als Dokument." : " Ein neues Schreiben geht erst, wenn wieder ein Ende eingetragen ist.")}
-        </Meldung>
+          <Meldung ton="hinweis">
+            {k.bestaetigungHinweis.text}
+            {schreiben && mensch && (mv.ende ? " Über „Bestätigung neu erzeugen“ entsteht ein Schreiben mit dem geltenden Ende; das alte bleibt als Dokument." : " Ein neues Schreiben geht erst, wenn wieder ein Ende eingetragen ist.")}
+          </Meldung>
         </div>
       )}
       {mitAufgaben && nochKeine && schreiben && (

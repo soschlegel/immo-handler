@@ -34,7 +34,7 @@ export const Kuendigung: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Bestätigen</strong> setzt das Mietende am Mietverhältnis. Ist eine schon versendete Nebenkostenabrechnung
-        berührt, fragt die App nach wie beim Beenden. <strong>Zurücknehmen</strong> stellt das vorige Ende wieder her; Aufgaben und
+        berührt, fragt die App nach wie beim Beenden. <strong>Zurücknehmen</strong> stellt das vorige Ende wieder her; der Dialog nennt den Tag vorher. Aufgaben und
         Schreiben bleiben, bitte prüfen. Künftige Mietstufen nach dem Mietende wirken nicht mehr, und ein noch offenes
         Mieterhöhungsverlangen nennt die App als Hinweis; zurückziehen müssen Sie es selbst. Das Ende direkt mit <strong>Beenden</strong> einzutragen bleibt möglich.
       </p>
@@ -44,13 +44,16 @@ export const Kuendigung: HilfeAbschnitt = {
         frühere Ende: Ist das Mietende schon auf den 31.10. gesetzt und die zweite Kündigung endet am 30.09., gilt der 30.09.;
         endet sie erst am 31.12., bleibt es beim 31.10. Die Karte zeigt beide mit ihrem eigenen Ende und kennzeichnet, welche
         das Mietende bestimmt. Nehmen Sie eine zurück, gilt das Ende der anderen; ohne beide gilt wieder das Ende von vorher.
+        Haben Sie das Ende zwischen beiden Kündigungen selbst oder über einen Aufhebungsvertrag gesetzt, gilt nach dem
+        Zurücknehmen der zweiten wieder dieses.
       </p>
       <p>
         <strong>Bestätigung schreiben</strong> (nur bei Kündigung durch den Mieter) erzeugt ein freundliches Schreiben mit
         Eingang, Mietende, Bitte um einen Übergabetermin, Hinweisen zu Schlüsseln, Zählern, Kaution und Betriebskosten und der
         Bitte um neue Anschrift und Bankverbindung. Endet das Mietverhältnis wegen Ihrer eigenen Kündigung früher, weist der
         Dialog darauf hin, und das Schreiben nennt beide Tage. Es liegt danach unter den Dokumenten, nicht für Mieter freigegeben; verschickt
-        wird nichts.
+        wird nichts. Ändert sich das Mietende danach, weist die Karte darauf hin, dass das Schreiben einen anderen Tag nennt;{" "}
+        <strong>Bestätigung neu erzeugen</strong> legt ein neues an, das alte bleibt unter den Dokumenten.
       </p>
       <p>
         <strong>Aufgaben zum Auszug</strong> schlägt nach dem Bestätigen sieben Aufgaben vor: Übergabetermin, Übergabeprotokoll,

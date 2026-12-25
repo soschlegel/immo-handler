@@ -4,8 +4,9 @@
 // Push-Dienst (Ruhezeit, Bündeln, neutrale Texte, abgelaufene Abonnements). Nichts geht ins Netz.
 
 import { createDecipheriv, createECDH, hkdfSync } from "node:crypto";
-import { afterEach, describe, expect, it } from "vitest";
-import { ANLAESSE } from "@/lib/erinnerungen/anlaesse";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ANLAESSE, ANLASS_SCHALTER } from "@/lib/erinnerungen/anlaesse";
+import { berlinZeit } from "@/lib/erinnerungen/regeln";
 import { NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import type { Transport } from "@/server/abruf/transport";
@@ -14,9 +15,16 @@ import * as aufgaben from "@/server/dienste/aufgaben";
 import * as buchungen from "@/server/dienste/buchungen";
 import * as erinnerungen from "@/server/dienste/erinnerungen";
 import * as geraete from "@/server/dienste/erinnerungen-geraete";
+import { zugangFuer, zweiMietverhaeltnisse } from "@/server/dienste/mieter-test-hilfe";
+import { meldeSchaden } from "@/server/dienste/mieterportal-schaeden";
+import { aendereSchaden } from "@/server/dienste/schaeden";
 import * as vertraege from "@/server/dienste/vertraege";
 import { bauePruefbestand, ernaAkteur, fremdesIn, MARKE } from "@/server/dienste/sicht-test-hilfe";
 import { hatTestDatenbank } from "@/server/dienste/test-hilfe";
+import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
+import { erinnerungen as erinnerungenJob, JOB_ERINNERUNGEN, planeErinnerungen } from "@/server/jobs/arten/erinnerungen";
+import { registriereJobArt } from "@/server/jobs/registry";
+import { holeNaechstenJob } from "@/server/jobs/warteschlange";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { raeumeErinnerungenAuf } from "./aufraeumen";
@@ -260,6 +268,75 @@ describe.skipIf(!hatTestDatenbank)("Erinnerungen (Datenbank)", () => {
     await geraete.setzeMitteilungenErlaubt(n.admin.sitzung, false);
     await expect(geraete.meldeGeraetAn(n.admin.sitzung, handy.eingabe)).rejects.toBeInstanceOf(RegelFehler);
     expect((await geraete.holeMitteilungsZustand(n.admin.sitzung)).schluessel).toBeNull();
+  });
+
+  it("Notfall eines Mieters durchbricht die Ruhezeit: sofort, einmal, neutral; anderes wartet; Anlass aus = nichts", async () => {
+    const b = await zweiMietverhaeltnisse(n.admin.sitzung);
+    const { akteur: anna } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
+    const anfragen = nachgestellterDienst();
+    const [admin, editor] = [browserAbo("admin"), browserAbo("editor")];
+    await geraete.meldeGeraetAn(n.admin.sitzung, admin.eingabe);
+    await geraete.meldeGeraetAn(n.editor.sitzung, editor.eingabe);
+    // Ruhezeit um die aktuelle Stunde herum, damit der Test zu jeder Uhrzeit in ihr läuft; Editor ohne den Anlass
+    const stunde = berlinZeit(new Date()).stunde;
+    const ruhe = { ...Object.fromEntries(ANLASS_SCHALTER.map((a) => [a, "ja"])), vertragVorlaufTage: "30", ruheVon: String(stunde), ruheBis: String((stunde + 2) % 24), mitteilungen: "ja", einzelheiten: "nein" };
+    await erinnerungen.speichereErinnerungsEinstellungen(n.admin.sitzung, ruhe);
+    await erinnerungen.speichereErinnerungsEinstellungen(n.editor.sitzung, { ...ruhe, schadensmeldung: "nein" });
+    const lauf = async () => {
+      registriereJobArt(JOB_ERINNERUNGEN, erinnerungenJob);
+      while ((await bearbeiteNaechstenJob()) !== "leer");
+    };
+    const melde = (dringlichkeit: string) => meldeSchaden(anna, b.mvA.id, { titel: "FREITEXT", beschreibung: "FREITEXT", raum: "FREITEXT", dringlichkeit });
+
+    // normale Meldung: kein Sofortlauf, und der Takt sendet in der Ruhezeit nichts
+    const { id: normal } = await melde("BALD");
+    expect(await db.job.count()).toBe(0);
+    await planeErinnerungen();
+    await lauf();
+    expect(anfragen).toHaveLength(0);
+    // Setzt die Verwaltung sie auf Notfall, bleibt es bei der Ruhezeit
+    const s = await db.schaden.findUniqueOrThrow({ where: { id: normal } });
+    await aendereSchaden(n.admin.sitzung, normal, 1, { stammdaten: { titel: s.titel, beschreibung: s.beschreibung, raum: s.raum, gemeldetVon: s.gemeldetVon, mietverhaeltnisId: s.mietverhaeltnisId, kategorie: s.kategorie, dringlichkeit: "NOTFALL" } });
+    await fuehreErinnerungslaufAus();
+    expect(anfragen).toHaveLength(0);
+
+    // Notfall: eingeplant vor allen wartenden Jobs, obwohl der Takt eben lief
+    await db.job.create({ data: { typ: "anderer", nutzlast: { objekt: "x" } } });
+    const { id } = await melde("NOTFALL");
+    expect((await holeNaechstenJob(0))?.nutzlast).toEqual({ objekt: id });
+    await db.job.deleteMany({ where: { typ: "anderer" } });
+    await new Promise((r) => setTimeout(r, 20)); // Sperre (0 ms) ist abgelaufen
+    await lauf();
+    expect(anfragen.map((a) => a.pfad)).toEqual(["/fcm/send/admin"]);
+    expect(anfragen[0].kopf.urgency).toBe("high");
+    expect(admin.lies(anfragen[0].rumpf)).toEqual({ titel: "Immobilienverwaltung", text: "Im Mieterbereich wurde ein Notfall gemeldet", ziel: `/schaeden/${id}` });
+    // spätere Läufe senden ihn nicht noch einmal, auch nicht, wenn die Verwaltung ihn anders einordnet
+    await db.schaden.update({ where: { id }, data: { dringlichkeit: "NORMAL" } });
+    await fuehreErinnerungslaufAus();
+    expect(anfragen).toHaveLength(1);
+    // nach der Ruhezeit kommt nur das Wartende
+    await erinnerungen.speichereErinnerungsEinstellungen(n.admin.sitzung, { ...ruhe, ruheVon: "0", ruheBis: "0" });
+    await fuehreErinnerungslaufAus({ nurNutzerId: n.admin.id });
+    expect(anfragen).toHaveLength(2);
+    const danach = admin.lies(anfragen[1].rumpf).text;
+    expect(danach).toContain("Im Mieterbereich wurde ein Schaden gemeldet");
+    expect(danach).not.toContain("ein Notfall gemeldet");
+    expect(anfragen[1].kopf.urgency).toBe("normal");
+  });
+
+  it("Notfall: Scheitert das Einplanen, ist die Meldung trotzdem gespeichert", async () => {
+    const b = await zweiMietverhaeltnisse(n.admin.sitzung);
+    const { akteur: anna } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
+    const konsole = vi.spyOn(console, "error").mockImplementation(() => {});
+    await db.$executeRawUnsafe(`ALTER TABLE "Job" RENAME TO "JobWeg"`);
+    try {
+      const { id } = await meldeSchaden(anna, b.mvA.id, { titel: "X", beschreibung: "X", dringlichkeit: "NOTFALL" });
+      expect(await db.schaden.count({ where: { id, notfallGemeldet: true } })).toBe(1);
+      expect(konsole).toHaveBeenCalledWith(expect.stringContaining("nicht eingeplant"), expect.anything());
+    } finally {
+      await db.$executeRawUnsafe(`ALTER TABLE "JobWeg" RENAME TO "Job"`);
+      konsole.mockRestore();
+    }
   });
 
   it("mit Einzelheiten: Titel und Text im (verschlüsselten) Inhalt, nur für die eingeschaltete Person", async () => {
