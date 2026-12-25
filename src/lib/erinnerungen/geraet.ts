@@ -35,6 +35,17 @@ export function geraeteName(ua: string): string {
   return system ? `${browser} auf ${system}` : browser;
 }
 
+/** Ein angemeldetes Gerät, wie es die Oberfläche zeigt. */
+export interface GeraetAnzeige {
+  id: string;
+  name: string;
+  dienst: string;
+  /** Anfang des SHA-256 des Endpunkts: der Browser erkennt daran „dieses Gerät“ (der Endpunkt selbst bleibt verborgen) */
+  kennung: string;
+  erstelltAm: string;
+  zuletztAm: string | null;
+}
+
 export interface GeraeteLage {
   /** Push-Schnittstellen vorhanden (`PushManager`, `Notification`, Service Worker) */
   unterstuetzt: boolean;
@@ -66,6 +77,17 @@ export const ZUSTAND_TEXT: Record<GeraeteZustand, string> = {
     "Der Hintergrunddienst der App ist auf diesem Gerät nicht aktiv (nur in der Fassung über HTTPS). Bitte die Seite einmal neu laden; hilft das nicht, gibt es hier keine Mitteilungen.",
   blockiert:
     "Mitteilungen sind für diese Seite im Browser blockiert. Bitte in den Website-Einstellungen des Browsers (Schloss-Symbol neben der Adresse) erlauben und die Seite neu laden.",
+  an: "Mitteilungen auf diesem Gerät sind eingeschaltet.",
+  aus: "Mitteilungen auf diesem Gerät sind aus.",
+};
+
+/** Dieselben Zustände in den Worten des Mieterbereichs. */
+export const MIETER_ZUSTAND_TEXT: Record<GeraeteZustand, string> = {
+  "ios-installieren":
+    "Auf dem iPhone und iPad geht das erst, wenn dieser Bereich als App auf dem Gerät liegt: In Safari auf „Teilen“ tippen, „Zum Home-Bildschirm“ wählen, die App von dort öffnen und hier wieder unter „Konto“ einschalten.",
+  "nicht-moeglich": "Dieser Browser kann keine Mitteilungen empfangen. Neues steht weiter hier in Ihrem Bereich.",
+  "ohne-dienst": "Auf diesem Gerät geht es gerade nicht. Bitte laden Sie die Seite einmal neu. Neues steht weiter hier in Ihrem Bereich.",
+  blockiert: "Mitteilungen sind für diese Seite im Browser gesperrt. Bitte erlauben Sie sie in den Website-Einstellungen des Browsers (Symbol neben der Adresse) und laden Sie die Seite neu.",
   an: "Mitteilungen auf diesem Gerät sind eingeschaltet.",
   aus: "Mitteilungen auf diesem Gerät sind aus.",
 };

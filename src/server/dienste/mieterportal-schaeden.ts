@@ -9,7 +9,8 @@
 //   Kategorie der Verwaltung, wer kommt (Firma, Name, Kontaktdaten), Kosten, Kostenträger, Versicherung, Namen der Verwaltung.
 //   Es gibt keinen Weg zum Ändern oder Löschen.
 // - „Neues zu Ihrer Meldung“ (Paket „nacharbeit6“): bis das Konto die Meldung geöffnet hat (`SchadenGesehen`, je Konto; ein
-//   Lesestand, daher ohne AuditLog). Einen anderen Weg zum Mieter hat die App nicht: kein E-Mail-Versand, kein Push für Mieter.
+//   Lesestand, daher ohne AuditLog). Wer es eingeschaltet hat, bekommt dazu eine neutrale Mitteilung aufs Gerät (Paket
+//   „nacharbeit7“, src/server/erinnerungen/mieter-lauf.ts liest `neuesFuerMieterAm`); E-Mails verschickt die App nicht.
 // - Begrenzung je Mietverhältnis und 24 Stunden (Sperre in der Transaktion), dazu wenige Bildplätze je Prozess nur für Mieter.
 //   Beides wird vor dem Aufbereiten der Fotos geprüft, die Zahl danach noch einmal in der Transaktion.
 // - Mitteilungen an die Verwaltung entstehen über den Anlass „Schadensmeldung eines Mieters“ (Erinnerungen, neutraler Text); für

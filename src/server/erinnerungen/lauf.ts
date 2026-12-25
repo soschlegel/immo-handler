@@ -49,7 +49,7 @@ export async function fuehreErinnerungslaufAus(p: { jetzt?: Date; nurNutzerId?: 
 export async function versendeNeue(personen: readonly Person[], jetzt: Date): Promise<number> {
   if (personen.length === 0 || !(await pushErlaubt())) return 0;
   const mitGeraet = new Set(
-    (await db.pushAbo.groupBy({ by: ["nutzerId"], where: { nutzerId: { in: personen.map((x) => x.akteur.nutzer.id) } } })).map((g) => g.nutzerId),
+    (await db.pushAbo.groupBy({ by: ["nutzerId"], where: { fuerMieter: false, nutzerId: { in: personen.map((x) => x.akteur.nutzer.id) } } })).map((g) => g.nutzerId),
   );
   const stunde = berlinZeit(jetzt).stunde;
   const seit = new Date(jetzt.getTime() - VERSAND_FENSTER_MS);

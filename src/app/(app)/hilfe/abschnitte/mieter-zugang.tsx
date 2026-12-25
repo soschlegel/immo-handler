@@ -44,7 +44,8 @@ export const MieterZugang: HilfeAbschnitt = {
         Mietverhältnis, an einer Nebenkostenabrechnung und am Wohnobjekt (dort für alle Mieter des Objekts), nicht an
         der Einheit oder an einer Hausgeld-Abrechnung. Kontakte am Wohnobjekt geben Sie mit dem Schalter{" "}
         <strong>Für alle Mieter des Objekts sichtbar</strong> frei; gilt ein Kontakt für mehrere Objekte, entscheiden Sie das je
-        Objekt. Allgemeine Kontakte sehen Mieter nie. Freigegebenes trägt in den Listen das Abzeichen
+        Objekt. Einen allgemeinen Kontakt sehen Mieter nur, wenn er zusätzlich ihrem Objekt zugeordnet und dort
+        freigegeben ist. Freigegebenes trägt in den Listen das Abzeichen
         „für Mieter“.
       </p>
       <p className="text-gedaempft">

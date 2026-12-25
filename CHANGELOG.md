@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (nacharbeit7)
+
+### Neu
+
+- **Mitteilungen aufs Gerät für Mieter:** Mieter schalten unter „Konto“ ein, dass sich ihr Gerät meldet, wenn es Neues zu einer Schadensmeldung gibt (Status, Termin, Mitteilung der Verwaltung, auch über einen API-Key). Der Text ist fest und nennt nichts aus der Meldung. Mehrere Änderungen kurz nacheinander ergeben eine Mitteilung (je Meldung höchstens alle 15 Minuten, 10 je Mietverhältnis und Tag); zwischen 21 und 7 Uhr kommt keine, sie folgt am Morgen. Gesperrte Zugänge bekommen nichts, ihre Geräte werden abgemeldet.
+- **Einstellungen › Erinnerungen:** Administratoren schalten die Mitteilungen an Mieter ab (Vorgabe: an).
+- **Kontakte „für alle Objekte“ und zusätzlich an einzelnen:** Ein allgemeiner Kontakt bleibt überall wählbar, wenn er einem Objekt zugeordnet wird, zum Beispiel, damit dessen Mieter ihn sehen. Das Kennzeichen setzen Administratoren auf der Kontaktkarte.
+
+### Geändert
+
+- **Offener Notfall bleibt sichtbar:** Er steht unter „Was steht an“, bis der Schaden abgeschlossen ist, auch wenn der Mieter etwas nachreicht, und erinnert jeden Morgen erneut, bis jemand beauftragt ist, ein Termin steht oder die Dringlichkeit herabgesetzt wird.
+- „Neues zu Ihrer Meldung“ im Mieterbereich nennt den Titel der Meldung.
+- `allgemein` eines Kontakts (REST, MCP, Adressbuch-Filter) heißt „für alle Objekte wählbar“, nicht mehr „ohne Objekt“; `wohnobjektIds` kann dabei gefüllt sein.
+- Datenschutzerklärung und Nutzungsbedingungen (Fassung 24): Mitteilungen aufs Gerät für Mieter.
+- Migration `nacharbeit7` (rein ergänzend): `Kontakt.fuerAlleObjekte` (bisher allgemeine Kontakte bekommen es), `PushAbo.fuerMieter`, `Erinnerung.wiederholtAm`, Tabelle `MieterMitteilung`.
+
 ## 0.2.88 – 25.12.2026
 
 ### Neu

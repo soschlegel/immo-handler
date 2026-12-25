@@ -38,6 +38,7 @@ const { planeWartung } = await import("@/server/jobs/arten/wartung");
 const { fuehreAlleMietenNach } = await import("@/server/dienste/mietstufen");
 const { gleicheAlteKontakteAb } = await import("@/server/kontakte/zuordnung");
 const { planeErinnerungen } = await import("@/server/jobs/arten/erinnerungen");
+const { sendeMieterMitteilungen } = await import("@/server/erinnerungen/mieter-lauf");
 
 registriereAlleJobArten();
 
@@ -110,6 +111,13 @@ while (laeuft) {
       await planeErinnerungen();
     } catch (fehler) {
       console.error("Erinnerungen einplanen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
+    }
+    try {
+      // Paket „nacharbeit7“: Mieter, die es eingeschaltet haben, über Neues zu ihrer Schadensmeldung benachrichtigen.
+      const n = await sendeMieterMitteilungen();
+      if (n > 0) console.log(`Mitteilungen an Mieter gesendet (${n}).`);
+    } catch (fehler) {
+      console.error("Mitteilungen an Mieter fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
     }
   }
   try {

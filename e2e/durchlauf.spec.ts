@@ -14,6 +14,7 @@
 // Paket „kuendigung“: Kündigung mit Schreiben und Aufgaben, Aufhebungsvertrag mit Unterschrift und Mietende.
 // Paket „nacharbeit5“: Kündigungen beider Seiten, das frühere Ende gilt.
 // Paket „kontakte“: Adressbuch, allgemeiner Handwerker, Zuordnung zu zwei Objekten, Angebot im Schaden.
+// Paket „nacharbeit7“: Mieter schaltet Mitteilungen aufs Gerät ein und aus; Kontakt für alle Objekte und zusätzlich an einem.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -4073,6 +4074,7 @@ test("Mieter sieht Termin und „Neues zu Ihrer Meldung“, bis er sie geöffnet
 
     await mieter.goto(uebersicht);
     await expect(ansehen).toBeVisible();
+    await expect(mieter.getByTestId("neues-zu-meldungen")).toContainText(`Neues zu Ihrer Meldung „Rolltor klemmt ${lauf}“ vom`);
     expect(await mieter.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await ansehen.click();
     await expect(mieter.getByTestId("mein-schaden-termin")).toContainText("10.01.2030, zwischen 08:00 und 10:00 Uhr");
@@ -4186,7 +4188,7 @@ test("Adressbuch: allgemeinen Handwerker anlegen, zwei Objekten zuordnen, filter
   await page.goto(karte);
   await page.waitForLoadState("networkidle");
   const objekte = page.getByTestId("kontakt-objekte");
-  await expect(objekte).toContainText("Allgemeiner Kontakt ohne festes Objekt");
+  await expect(objekte).toContainText("Für alle Objekte wählbar");
   for (const name of [objektName, hausName]) {
     await objekte.getByRole("button", { name: "Objekt zuordnen" }).click();
     const dialog = page.getByRole("dialog", { name: "Objekt zuordnen" });
@@ -4249,4 +4251,127 @@ test("Adressbuch: allgemeinen Handwerker anlegen, zwei Objekten zuordnen, filter
   await expect(vorgang).toBeHidden();
   await page.goto(karte);
   await expect(page.getByTestId("verlauf-schaeden")).toContainText(`Licht im Flur ${lauf}`);
+});
+
+// Paket „nacharbeit7“: Erklärung, Zustand je Gerät, ein- und ausschalten mit nachgestelltem Abonnement (kein echter Push-Dienst);
+// Schalter der Verwaltung. Wer eine Mitteilung bekommt, prüfen die Dienst-Tests.
+test("Mieter schaltet Mitteilungen aufs Gerät ein und aus; die Verwaltung schaltet sie für alle ab", async ({ page, browser, baseURL }) => {
+  const ctx = await browser.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 390, height: 844 } });
+  const meldungen: string[] = [];
+  await beobachte(ctx, meldungen);
+  const mieter = await ctx.newPage();
+  const schalte = async (an: boolean) => {
+    await alsAdmin(page);
+    await page.goto("/einstellungen/erinnerungen");
+    await page.waitForLoadState("networkidle");
+    const karte = page.getByTestId("mieter-mitteilungen-schalter");
+    await expect(karte).toContainText("Zu Ihrer Schadensmeldung gibt es eine Neuigkeit.");
+    await expect(karte).toContainText("zwischen 21 und 7 Uhr");
+    const feldSchalter = karte.getByRole("checkbox", { name: /^Mieter per Push/ });
+    await expect(feldSchalter).toBeChecked({ checked: !an });
+    await feldSchalter.setChecked(an);
+    await karte.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(page.getByRole("status").getByText("Gespeichert")).toBeVisible();
+  };
+  try {
+    await nachgestelltesAbonnement(mieter);
+    await mieter.goto("/anmelden");
+    await feld(mieter, "E-Mail-Adresse").fill(mieterEmail);
+    await feld(mieter, "Passwort").fill(mieterPasswort);
+    await mieter.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect(mieter).toHaveURL(/\/mein\/[^/]+$/);
+    await mieter.goto("/mein/konto");
+    const karte = mieter.getByTestId("mieter-mitteilungen");
+    await expect(karte.locator("[data-geraete-zustand=aus]")).toBeVisible();
+    await expect(karte).toContainText("nicht auf dem Sperrbildschirm");
+    await expect(karte).toContainText("Zwischen 21 und 7 Uhr kommt nichts");
+    expect(await mieter.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await karte.getByRole("button", { name: "Auf diesem Gerät einschalten" }).click();
+    await expect(karte.locator("[data-geraete-zustand=an]")).toBeVisible();
+    await expect(karte.getByRole("button", { name: "Auf diesem Gerät ausschalten" })).toBeVisible();
+
+    // Verwaltung schaltet ab: Erklärung statt Knopf, das Gerät lässt sich weiter abmelden
+    await schalte(false);
+    await mieter.reload();
+    await expect(karte).toContainText("sind hier nicht eingeschaltet");
+    await expect(karte.getByRole("button", { name: "Auf diesem Gerät einschalten" })).toHaveCount(0);
+    await karte.getByRole("button", { name: /^Mitteilungen ausschalten:/ }).click();
+    await expect(karte.getByRole("listitem")).toHaveCount(0);
+    await schalte(true);
+    await mieter.reload();
+    await expect(karte.locator("[data-geraete-zustand=aus]")).toBeVisible();
+    await karte.getByRole("button", { name: "Auf diesem Gerät einschalten" }).click();
+    await karte.getByRole("button", { name: "Auf diesem Gerät ausschalten" }).click();
+    await expect(karte.locator("[data-geraete-zustand=aus]")).toBeVisible();
+    expect(meldungen, "CSP-Verstöße oder Konsolenfehler (Mieter)").toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});
+
+// Paket „nacharbeit7“: „für alle Objekte“ bleibt neben einer Zuordnung bestehen; ausschalten geht nur mit Zuordnung.
+test("Kontakt für alle Objekte und zusätzlich an einem Objekt: überall wählbar, am Objekt für Mieter sichtbar", async ({ page }) => {
+  const firma = `Rund ums Haus ${lauf}`;
+  await alsAdmin(page);
+  await page.goto("/kontakte");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Kontakt anlegen" }).click();
+  const neu = formular(page, "Kontakt anlegen");
+  await feld(neu, "Rolle").selectOption("HANDWERKER");
+  await feld(neu, "Firma").fill(firma);
+  await neu.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(neu).toBeHidden();
+  const suche = (ort: string) => page.goto(`/kontakte?ort=${ort}&suche=${encodeURIComponent(firma)}`);
+  await suche("allgemein");
+  const link = page.getByTestId("adressbuch").getByRole("link", { name: firma, exact: true });
+  const karte = (await link.getAttribute("href"))!;
+  await page.goto(karte);
+  await page.waitForLoadState("networkidle");
+  const objekte = page.getByTestId("kontakt-objekte");
+  // Ohne Zuordnung gibt es nichts auszuschalten
+  await expect(objekte.getByRole("button", { name: "Für alle Objekte ändern" })).toHaveCount(0);
+  await objekte.getByRole("button", { name: "Objekt zuordnen" }).click();
+  const zuordnen = page.getByRole("dialog", { name: "Objekt zuordnen" });
+  await expect(zuordnen).toContainText("bleibt für alle Objekte wählbar");
+  await feld(zuordnen, "Wohnobjekt").click();
+  await zuordnen.locator("[data-ortsliste]").getByRole("option", { name: objektName, exact: true }).first().click();
+  await zuordnen.getByRole("checkbox", { name: /^Für alle Mieter/ }).check();
+  await zuordnen.getByRole("button", { name: "Zuordnen", exact: true }).click();
+  await expect(zuordnen).toBeHidden();
+  await expect(objekte.getByRole("link", { name: objektName, exact: true })).toBeVisible();
+  await expect(objekte).toContainText("Für alle Objekte wählbar");
+  await suche("allgemein");
+  await expect(link).toBeVisible();
+  await expect(page.getByTestId("adressbuch").locator("tbody tr")).toContainText([/allgemein, dazu.*/]);
+
+  // An einem anderen Objekt steht er weiter zur Wahl
+  await page.goto("/schaeden");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Schaden erfassen" }).click();
+  const erfassen = formular(page, "Schaden erfassen");
+  await waehleOrt(erfassen, "Ort", { objekt: hausName });
+  await feld(erfassen, "Was ist beschädigt?").fill(`Zaun ${lauf}`);
+  await erfassen.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`Zaun ${lauf}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("schaden-vorgang").getByRole("button", { name: "Eintragen", exact: true }).click();
+  const vorgang = page.getByRole("dialog", { name: "Handwerker und Termin" });
+  await expect(feld(vorgang, "Handwerker").locator("option", { hasText: firma })).toHaveText(`${firma} (Handwerker · allgemein)`);
+  await vorgang.getByRole("button", { name: "Abbrechen" }).click();
+
+  // Kennzeichen aus: Er gilt nur noch für das zugeordnete Objekt
+  await page.goto(karte);
+  await page.waitForLoadState("networkidle");
+  await objekte.getByRole("button", { name: "Für alle Objekte ändern" }).click();
+  const alle = page.getByRole("dialog", { name: "Für alle Objekte wählbar" });
+  await alle.getByRole("checkbox", { name: /^Für alle Objekte wählbar/ }).uncheck();
+  await alle.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(alle).toBeHidden();
+  await expect(objekte).toContainText("Nur für die genannten Objekte wählbar");
+  await suche("allgemein");
+  await expect(link).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(karte);
+  await expect(objekte).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

@@ -133,7 +133,7 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
     }),
     Promise.all([
       pushErlaubt(),
-      db.pushAbo.count({ where: { nutzerId } }),
+      db.pushAbo.count({ where: { nutzerId, fuerMieter: false } }),
       db.user.findUnique({ where: { id: nutzerId }, select: { erinnerungsEinstellungen: true } }),
     ]),
     verwalten ? Promise.all([texterkennungVerfuegbar(), wirksamerEndpunkt(), db.gmailVerbindung.count()]) : null,

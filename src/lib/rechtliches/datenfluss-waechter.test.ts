@@ -39,7 +39,7 @@ const BEKANNT: Record<string, number> = {
   // Abruf einer Anzeige über den vom Nutzer hinterlegten Link (Paket „kauf2“, nur auf Knopfdruck, nur öffentliche
   // https-Adressen, robots.txt beachtet; Schutzregeln in src/server/abruf/abrufer.ts).
   // Paket „erinnerungen“: derselbe Transport sendet Mitteilungen an die Push-Dienste der Browser-Hersteller (nur
-  // zugelassene Hosts, src/server/abruf/push.ts; Fassung 13 der Rechtstexte).
+  // zugelassene Hosts, src/server/abruf/push.ts; Fassung 13 der Rechtstexte; an Mieter seit Fassung 24).
   "abruf src/server/abruf/transport.ts": 2, // node:https (Anfrage) und node:http (nur Typen)
 };
 

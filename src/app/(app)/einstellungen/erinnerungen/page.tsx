@@ -6,12 +6,13 @@ import { DatenFormular } from "@/components/formular/daten-formular";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { ANLASS_SCHALTER, SCHALTER_TEXT } from "@/lib/erinnerungen/anlaesse";
+import { MIETER_ANLASS } from "@/lib/erinnerungen/mieter-anlaesse";
 import { VORLAUF_MAX } from "@/lib/erinnerungen/einstellungen";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { holeErinnerungsEinstellungen } from "@/server/dienste/erinnerungen";
 import { holeMitteilungsZustand } from "@/server/dienste/erinnerungen-geraete";
-import { setzeMitteilungenErlaubtAktion, speichereErinnerungsEinstellungenAktion } from "./aktionen";
+import { setzeMieterMitteilungenErlaubtAktion, setzeMitteilungenErlaubtAktion, speichereErinnerungsEinstellungenAktion } from "./aktionen";
 
 export const metadata: Metadata = { title: "Erinnerungen · Einstellungen" };
 
@@ -89,6 +90,24 @@ export default async function EinstellungenErinnerungenSeite() {
                 aktion={setzeMitteilungenErlaubtAktion}
                 felder={[{ name: "erlaubt", beschriftung: "Mitteilungen am Gerät erlauben", typ: "schalter", breit: true }]}
                 werte={{ erlaubt: janein(mitteilungen.erlaubt) }}
+                rueckmeldung="Gespeichert"
+              />
+            </KarteInhalt>
+          </Karte>
+          <Karte className="mt-4" data-testid="mieter-mitteilungen-schalter">
+            <KarteInhalt>
+              <DatenFormular
+                aktion={setzeMieterMitteilungenErlaubtAktion}
+                felder={[
+                  {
+                    name: "mieterErlaubt",
+                    beschriftung: "Mieter per Push über Neues zu Schadensmeldungen benachrichtigen",
+                    typ: "schalter",
+                    breit: true,
+                    hinweis: `Nur Mieter, die es in ihrem Bereich unter „Konto“ einschalten. Der Text ist immer derselbe und nennt nichts aus der Meldung: „${MIETER_ANLASS["schaden-neues"].titel}“ – „${MIETER_ANLASS["schaden-neues"].text}“ Mehrere Änderungen kurz nacheinander ergeben eine Mitteilung; zwischen ${MIETER_ANLASS["schaden-neues"].ruheVon} und ${MIETER_ANLASS["schaden-neues"].ruheBis} Uhr kommt keine, sie folgt am Morgen. Ausgeschaltet bleibt nur der Hinweis im Mieterbereich.${mitteilungen.erlaubt ? "" : " Wirkt erst, wenn Mitteilungen am Gerät oben erlaubt sind."}`,
+                  },
+                ]}
+                werte={{ mieterErlaubt: janein(mitteilungen.mieterErlaubt) }}
                 rueckmeldung="Gespeichert"
               />
             </KarteInhalt>

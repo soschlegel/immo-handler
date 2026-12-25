@@ -4,6 +4,7 @@
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { loescheMieterAbosInTx } from "@/server/erinnerungen/abos";
 import { adresseFuerMieterGesperrt, einladungTrifftFremdes } from "@/server/dienste/mieter-zugang";
 import { hashToken, siehtAusWieToken } from "./einladungs-token";
 import { hashPasswort, pruefePasswortRegeln } from "./passwort";
@@ -59,7 +60,7 @@ export type EinloesenErgebnis =
 
 /**
  * Löst einen Link ein: legt den Nutzer (Rolle MIETER) und den Zugang an bzw. setzt nur das Passwort neu.
- * Danach sind alle Sitzungen des Nutzers beendet und die Fehlversuche zurückgesetzt. Ein Link wirkt genau einmal.
+ * Danach sind alle Sitzungen des Nutzers beendet, Mitteilungen auf seinen Geräten aus und die Fehlversuche zurückgesetzt. Ein Link wirkt genau einmal.
  */
 export async function loeseMieterEinladungEin(
   token: string,
@@ -100,6 +101,8 @@ export async function loeseMieterEinladungEin(
         });
     if (!zugang) await tx.mieterZugang.create({ data: { userId: nutzer.id, mieterId: e.mieterId } });
     const sitzungen = await tx.session.deleteMany({ where: { userId: nutzer.id } });
+    // Wie die Sitzungen: Mitteilungen auf früher genutzten Geräten enden, wenn das Passwort neu gesetzt wird.
+    await loescheMieterAbosInTx(tx, nutzer.id);
 
     await auditEintrag(
       tx,
