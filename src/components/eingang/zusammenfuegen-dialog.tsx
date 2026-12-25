@@ -1,7 +1,7 @@
 "use client";
 
 // Fotos im Eingang zu einem PDF zusammenfügen (Paket „fotos“): für mehrere Seiten eines Schreibens, die einzeln
-// geteilt wurden. Kamen sie gerade zusammen an, sind sie vorgewählt (Reihenfolge wie geteilt).
+// geteilt wurden, je Seite mit Vorschlag zum Zuschneiden (Paket „nacharbeit8“). Kamen sie gerade zusammen an, sind sie vorgewählt (Reihenfolge wie geteilt).
 
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
@@ -10,11 +10,13 @@ import { SeitenListe } from "@/components/dokumente/seiten-liste";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { meldeAenderung } from "@/components/formular/melde-aenderung";
 import { Button } from "@/components/ui/button";
+import { EingangsBlatt } from "./eingangs-blatt";
 import { ergebnisText, MAX_FOTOS, verschiebe } from "@/lib/fotos-dokument";
 
 export interface EingangsFoto {
   id: string;
   name: string;
+  mimeTyp: string;
 }
 
 const kachel = (id: string) => `/api/eingang/${id}/datei?klein=1`;
@@ -27,6 +29,7 @@ function Auswahl({ fotos, vorgewaehlt, fehler }: { fotos: EingangsFoto[]; vorgew
     meldeAenderung(bereich.current);
   };
   const name = new Map(fotos.map((f) => [f.id, f.name]));
+  const typ = new Map(fotos.map((f) => [f.id, f.mimeTyp]));
   const gewaehlt = ids.filter((id) => name.has(id));
   const weitere = fotos.filter((f) => !ids.includes(f.id));
   return (
@@ -39,6 +42,7 @@ function Auswahl({ fotos, vorgewaehlt, fehler }: { fotos: EingangsFoto[]; vorgew
           seiten={gewaehlt.map((id) => ({ schluessel: id, name: name.get(id)!, bild: kachel(id) }))}
           onVerschieben={(von, nach) => waehle(verschiebe(gewaehlt, von, nach))}
           onEntfernen={(i) => waehle(gewaehlt.filter((_, k) => k !== i))}
+          zusatz={(i) => <EingangsBlatt id={gewaehlt[i]} name={name.get(gewaehlt[i])!} mimeTyp={typ.get(gewaehlt[i])!} feld={`zuschnitt:${gewaehlt[i]}`} wort={`Seite ${i + 1}`} />}
         />
       )}
       <p role="status">{gewaehlt.length > 1 ? ergebnisText(gewaehlt.length) : "Bitte mindestens zwei Fotos wählen, in der Reihenfolge der Seiten."}</p>

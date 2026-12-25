@@ -24,7 +24,7 @@ const istFotoTyp = (typ: string | null) => typ !== null && (FOTO_TYPEN as readon
 export function zuschnittZu(akteur: Akteur, eintrag: { dateiname: string; mimeTyp: string }, zuschnitt: HochgeladeneDatei): HochgeladeneDatei {
   if (akteur.art !== "sitzung") throw new VerbotenFehler("Ein Zuschnitt geht nur in der Web-Oberfläche.");
   const typ = erkenneTyp(zuschnitt.inhalt);
-  if (!istFotoTyp(eintrag.mimeTyp) || !istFotoTyp(typ)) throw new EingabeFehler({ [ZUSCHNITT_FELD]: MELDUNG_ZUSCHNITT });
+  if (!istFotoTyp(eintrag.mimeTyp) || !istFotoTyp(typ)) throw new EingabeFehler({ [ZUSCHNITT_FELD]: MELDUNG_ZUSCHNITT }, MELDUNG_ZUSCHNITT);
   const endung = typ === "image/jpeg" ? "jpg" : typ!.slice("image/".length);
   return { name: `${eintrag.dateiname.replace(/\.[A-Za-z0-9]{1,5}$/, "")}.${endung}`, inhalt: zuschnitt.inhalt };
 }

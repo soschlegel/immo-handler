@@ -14,7 +14,8 @@ import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { legeKandidatAusExposeAn } from "@/server/dienste/kandidat-aus-expose";
 import { setzeVergleichsmiete } from "@/server/dienste/vergleichsmiete";
 import { uebernimmVergleichsmieteVorschlag } from "@/server/dienste/vergleichsmiete-uebernahme";
-import { dateienAus } from "@/server/formular-dateien";
+import { ZUSCHNITT_FELD } from "@/server/dienste/eingang-zuordnen";
+import { alsHochgeladen, dateienAus } from "@/server/formular-dateien";
 
 const vorschlaegePfad = (wohnobjektId: string) => `/wohnobjekte/${wohnobjektId}/vorschlaege`;
 
@@ -61,7 +62,7 @@ export async function uebernimmVergleichsmieteAktion(_: AktionsErgebnis, daten: 
 
 export async function legeKandidatAusExposeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus(async (akteur) =>
-    legeKandidatAusExposeAn(akteur, formularDaten(daten), await alsEineDatei(akteur, dateienAus(daten, "datei"), { titel: "Exposé" })),
+    legeKandidatAusExposeAn(akteur, formularDaten(daten), await alsEineDatei(akteur, dateienAus(daten, "datei"), { titel: "Exposé" }), await alsHochgeladen(dateienAus(daten, ZUSCHNITT_FELD))),
   );
   if (!a.ok) return a.ergebnis;
   redirect(vorschlaegePfad(a.wert.wohnobjektId));

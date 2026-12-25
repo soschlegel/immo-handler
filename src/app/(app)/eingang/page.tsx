@@ -4,6 +4,7 @@ import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten
 import { ExternalLink, FileText, FolderInput, Image as BildIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { groesseText, KATEGORIE_OPTIONEN, ROLLE_FELD, TITEL_HINWEIS } from "@/components/dokumente/felder";
+import { EingangsBlatt } from "@/components/eingang/eingangs-blatt";
 import { HochladenDialog } from "@/components/eingang/hochladen-dialog";
 import { ZusammenfuegenDialog } from "@/components/eingang/zusammenfuegen-dialog";
 import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
@@ -84,7 +85,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
   const orte = ortOptionen(o);
   const vorschlagsOrte = titelOrte(o);
   // Paket „fotos“: Fotos des Eingangs lassen sich zu einem PDF zusammenfügen; gerade gemeinsam geteilte sind vorgewählt.
-  const fotos = eintraege.filter((e) => istFoto({ name: e.dateiname, typ: e.mimeTyp })).map((e) => ({ id: e.id, name: e.dateiname }));
+  const fotos = eintraege.filter((e) => istFoto({ name: e.dateiname, typ: e.mimeTyp })).map((e) => ({ id: e.id, name: e.dateiname, mimeTyp: e.mimeTyp }));
   const geteilt = (typeof parameter.zusammen === "string" ? parameter.zusammen.split(",") : []).filter((id) => fotos.some((f) => f.id === id));
 
   return (
@@ -115,6 +116,10 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
               const Icon = e.mimeTyp.startsWith("image/") ? BildIcon : FileText;
               const inline = imBrowserAnzeigbar(e.mimeTyp);
               const datei = `/api/eingang/${e.id}/datei`;
+              // Paket „nacharbeit8“: Fotos von Blättern zuschneiden wie beim Hochladen; PDFs und TIFF bleiben, wie sie sind.
+              const blatt = istFoto({ name: e.dateiname, typ: e.mimeTyp }) && (
+                <EingangsBlatt id={e.id} name={e.dateiname} mimeTyp={e.mimeTyp} ohneBlatt={{ feld: "kategorie", wert: "FOTO" }} />
+              );
               return (
                 <li key={e.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
                   <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -158,6 +163,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       felder={zuordnenFelder(orte, { orte: vorschlagsOrte, dateiname: e.dateiname })}
                       werte={{ titel: e.titel ?? "", kategorie: "SONSTIGES" }}
                       versteckt={{ id: e.id }}
+                      vorspann={blatt}
                       absenden="Zuordnen"
                     />
                     <BuchungDialog
@@ -171,6 +177,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       versteckt={{ id: e.id }}
                       neu
                       belegFest={e.dateiname}
+                      belegZusatz={blatt}
                       absenden="Buchen"
                     />
                     <FormularDialog
@@ -180,6 +187,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       aktion={legeKandidatAusExposeAktion}
                       felder={[]}
                       versteckt={{ eingangId: e.id }}
+                      vorspann={blatt}
                       absenden="Anlegen"
                     />
                     <LoeschenDialog

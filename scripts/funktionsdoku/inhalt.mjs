@@ -100,7 +100,8 @@ export function schreibeInhalt(s, { version, stand }) {
       "Dokumente hängen dort, wo sie hingehören: am Haus, an der Wohnung, am Mietverhältnis oder an der Abrechnung. Der Text von PDFs wird ausgelesen und ist durchsuchbar; gescannte PDFs, Fotos von Briefen und TIFF-Scans (auch mehrseitig, mit Vorschau der ersten Seite) liest eine Texterkennung auf dem eigenen Server (Deutsch), der erkannte Text ist als solcher gekennzeichnet. Kann ein lokales KI-Modell keine Dateien lesen, bekommt es den erkannten Text – mit Hinweis vor dem Senden und am Ergebnis. Für ältere Dokumente ohne Text holt ein Knopf in den Einstellungen das nach.",
     );
     s.punkte([
-      "Eingang: Dateien, die man vom Handy an die App teilt oder die ein Assistent hochlädt, landen in einem persönlichen Eingang und werden von dort zugeordnet.",
+      "Eingang: Dateien, die man vom Handy an die App teilt oder die ein Assistent hochlädt, landen in einem persönlichen Eingang und werden von dort zugeordnet. Fotos von Blättern schneidet die App dabei auf Wunsch zu.",
+      "Fotos werden ohne Aufnahmeort und Gerät der Kamera gespeichert.",
       "Mehrere Fotos eines Schreibens werden beim Hochladen ein PDF: Seiten am Handy nacheinander aufnehmen, Reihenfolge ändern, fertig.",
       "Fotografierte Blätter und Belege schneidet die App auf Vorschlag zu und entzerrt sie; die Ecken lassen sich mit dem Finger nachziehen, das Original bleibt auf Wunsch.",
       "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Abrechnungen, Buchungen, Aufgaben und Verträge.",

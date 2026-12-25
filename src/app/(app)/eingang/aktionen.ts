@@ -8,13 +8,10 @@ import { verwerfeEingang } from "@/server/dienste/eingang";
 import { ordneEingangZu, ZUSCHNITT_FELD } from "@/server/dienste/eingang-zuordnen";
 import type { HochgeladeneDatei } from "@/server/dienste/dokumente";
 import { fuegeEingangZusammen } from "@/server/dienste/fotos-dokument";
-import { dateienAus } from "@/server/formular-dateien";
+import { alsHochgeladen, dateienAus } from "@/server/formular-dateien";
 
 /** Paket „nacharbeit8“: vom Browser zugeschnittenes Bild; fehlt es, wird das Bild des Eintrags abgelegt. */
-async function zuschnitt(daten: FormData, feld = ZUSCHNITT_FELD): Promise<HochgeladeneDatei | null> {
-  const q = dateienAus(daten, feld).find((x) => x.groesse > 0);
-  return q ? { name: q.name, inhalt: await q.lese() } : null;
-}
+const zuschnitt = (daten: FormData, feld = ZUSCHNITT_FELD) => alsHochgeladen(dateienAus(daten, feld));
 
 /** Zuordnen: Ort, Titel, Kategorie, Datum, Rolle (bei Abrechnung) → Dokument; der Eintrag verschwindet. */
 export async function ordneZuAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

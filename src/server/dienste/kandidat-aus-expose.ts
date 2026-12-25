@@ -25,7 +25,7 @@ const schema = z.object({
 });
 
 /** Legt Kandidat + Dokument an; liefert die Ids für die Weiterleitung zum Auslesen. */
-export async function legeKandidatAusExposeAn(akteur: Akteur, eingabe: unknown, datei: HochgeladeneDatei | null) {
+export async function legeKandidatAusExposeAn(akteur: Akteur, eingabe: unknown, datei: HochgeladeneDatei | null, zuschnitt: HochgeladeneDatei | null = null) {
   verlangeSchreiben(akteur);
   const d = pruefe(schema, eingabe);
   const mitDatei = !!datei && datei.inhalt.length > 0;
@@ -42,7 +42,7 @@ export async function legeKandidatAusExposeAn(akteur: Akteur, eingabe: unknown, 
   try {
     const dok = mitDatei
       ? await legeDokumentAn(akteur, metadaten, datei, { herkunft: "aus-expose" })
-      : await ordneEingangZu(akteur, d.eingangId!, metadaten);
+      : await ordneEingangZu(akteur, d.eingangId!, metadaten, zuschnitt);
     return { wohnobjektId, dokumentId: dok.id };
   } catch (fehler) {
     await entferneLeerenKandidaten(akteur, k.wohnobjekt.id, k.wohnung.id);
