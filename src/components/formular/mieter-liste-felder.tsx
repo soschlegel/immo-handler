@@ -20,9 +20,12 @@ export interface MieterWerte {
   anrede: string;
   anredeNachname: string;
   anredeFrei: string;
+  /** Paket „interessenten“: Vertragsdaten, nur für die Verwaltung */
+  geburtsdatum: string;
+  bisherigeAnschrift: string;
 }
 
-const LEER: MieterWerte = { id: "", name: "", email: "", telefon: "", anrede: "", anredeNachname: "", anredeFrei: "" };
+const LEER: MieterWerte = { id: "", name: "", email: "", telefon: "", anrede: "", anredeNachname: "", anredeFrei: "", geburtsdatum: "", bisherigeAnschrift: "" };
 const ANREDE_OPTIONEN = MIETER_ANREDEN.map((a) => ({ wert: a, text: a === "FREI" ? "Eigene Anredezeile" : MIETER_ANREDE_TEXT[a] }));
 
 const alsMieter = (w: Pick<MieterWerte, "name" | "anrede" | "anredeNachname" | "anredeFrei">): BriefMieter => ({ ...w, anrede: (w.anrede || null) as MieterAnrede | null });
@@ -91,6 +94,14 @@ export function MieterListe({ start, fehler }: { start: MieterWerte[]; fehler: R
                   </Formularfeld>
                 </div>
               )}
+              <Formularfeld id={`${basis}-${schluessel}-geburtsdatum`} beschriftung="Geburtsdatum" hinweis="Für den Mietvertrag" fehler={fehler[`mieter.${i}.geburtsdatum`]}>
+                <Eingabefeld type="date" name={`mieter.${i}.geburtsdatum`} defaultValue={werte.geburtsdatum} />
+              </Formularfeld>
+              <div className="sm:col-span-2">
+                <Formularfeld id={`${basis}-${schluessel}-anschrift`} beschriftung="Bisherige Anschrift" hinweis="Für den Mietvertrag. Der Mieter sieht beides nicht." fehler={fehler[`mieter.${i}.bisherigeAnschrift`]}>
+                  <Eingabefeld name={`mieter.${i}.bisherigeAnschrift`} defaultValue={werte.bisherigeAnschrift} autoComplete="off" />
+                </Formularfeld>
+              </div>
             </div>
             {zeilen.length > 1 && (
               <button

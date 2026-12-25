@@ -6,6 +6,8 @@
 //    Beispiel: abgesagt am 31.08.2026 → löschen ab 28.02.2027.
 // 3. Löschen nach Vertragsschluss: Antworten zur Prüfung (Einkommen, Insolvenz, Räumungstitel, Zahlungsverhalten …) und alle
 //    Nachweise nach vier Wochen (einstellbar, höchstens 26 Wochen).
+//    Beim Übernehmen als Mieter gilt das nur noch für nicht übernommene Nachweise. Übernommene hängen am Mietverhältnis und bekommen
+//    ein Löschdatum, Vorgabe ein Jahr nach Mietbeginn. Beispiel: Beginn 01.02.2027 → löschen ab 01.02.2028.
 // 4. Offen gebliebene: Wer seit sechs Monaten keinen Standwechsel hat, wird ebenso zur Löschung genannt.
 // Fristen sind Vormerkungen: Gelöscht wird nur, wenn ein Mensch es bestätigt.
 
@@ -39,6 +41,9 @@ export function plusMonate(d: Date, n: number): Date {
 export const spaetestensLoeschen = (standSeit: Date): Date => plusMonate(standSeit, LOESCHFRIST_MONATE);
 /** Regel 3. */
 export const pruefdatenFrist = (vertragAm: Date, wochen: number = PRUEFDATEN_WOCHEN_VORGABE): Date => plusTage(vertragAm, wochen * 7);
+
+/** Regel 3: Löschdatum eines übernommenen Nachweises. */
+export const nachweisFrist = (mietbeginn: Date): Date => plusMonate(mietbeginn, 12);
 
 /** Vormerkungen nach einem Standwechsel am Tag `heute` (Regeln 2 und 3). */
 export function fristenNach(stand: InteressentStand, heute: Date): { loeschenAb: Date | null; pruefdatenLoeschenAb: Date | null } {

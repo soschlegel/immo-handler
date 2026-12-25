@@ -1,5 +1,3 @@
-import { widerrufeLinkAktion } from "@/app/(app)/interessenten/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { formatiereZeitpunkt } from "@/lib/datum";
@@ -9,6 +7,7 @@ import { istBeendet, PHASE_VORAUSSETZUNG, phaseErlaubt } from "@/lib/interessent
 import { MELDUNG_VERMIETER_FEHLT, type LinkVorgaben } from "@/server/dienste/interessenten-links";
 import type { InteressentLinkAnsicht } from "@/server/interessenten/laden";
 import { linkFelder, linkWerte } from "./felder";
+import { LinkAktionen, PinAbzeichen, pinText } from "./link-aktionen";
 import { LinkDialog } from "./link-dialog";
 
 /** Links je Zeitpunkt: Stand, erzeugen, widerrufen. Gesperrte nennen den Grund. */
@@ -36,8 +35,9 @@ export function LinksKarte({ id, stand, links, vorgaben }: { id: string; stand: 
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-medium">{PHASE_TEXT[p].titel}</span>
                   {gueltig && <Abzeichen ton="erfolg">Link gültig</Abzeichen>}
+                  {gueltig && <PinAbzeichen l={gueltig} />}
                 </div>
-                <p className="lesebreite text-xs text-gedaempft">{!erlaubt ? PHASE_VORAUSSETZUNG[p] : gueltig ? `Gültig bis ${formatiereZeitpunkt(gueltig.laeuftAbAm)} Uhr. ${gueltig.angabenAm ? `Zuletzt ausgefüllt am ${formatiereZeitpunkt(gueltig.angabenAm)} Uhr.` : "Noch nichts eingegangen."}` : PHASE_TEXT[p].kurz}</p>
+                <p className="lesebreite text-xs text-gedaempft">{!erlaubt ? PHASE_VORAUSSETZUNG[p] : gueltig ? `Gültig bis ${formatiereZeitpunkt(gueltig.laeuftAbAm)} Uhr. ${gueltig.angabenAm ? `Zuletzt ausgefüllt am ${formatiereZeitpunkt(gueltig.angabenAm)} Uhr.` : "Noch nichts eingegangen."} ${pinText(gueltig)}`.trim() : PHASE_TEXT[p].kurz}</p>
                 {erlaubt && (
                   <div className="flex flex-wrap gap-2">
                     <LinkDialog
@@ -45,12 +45,12 @@ export function LinksKarte({ id, stand, links, vorgaben }: { id: string; stand: 
                       knopf={gueltig ? "Neuen Link erzeugen" : "Link erzeugen"}
                       titel={`Link erzeugen: ${PHASE_TEXT[p].titel}`}
                       beschreibung="Gefragt und gezeigt wird nur, was Sie hier freigeben."
-                      felder={linkFelder(p, vorgaben)}
+                      felder={linkFelder(p, vorgaben, true)}
                       werte={linkWerte(p, vorgaben, stelle)}
                       versteckt={{ id, phase: p }}
                       einmalig
                     />
-                    {gueltig && <FormularDialog knopf="Widerrufen" knopfVariante="geist" titel="Link widerrufen?" aktion={widerrufeLinkAktion} felder={[]} versteckt={{ id: gueltig.id }} absenden="Widerrufen" absendenVariante="gefahr" vorspann={<p className="text-gedaempft">Wer den Link danach öffnet, sieht nur noch, dass er nicht mehr gültig ist. Bisherige Angaben bleiben hier stehen.</p>} />}
+                    {gueltig && <LinkAktionen l={gueltig} />}
                   </div>
                 )}
               </li>

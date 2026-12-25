@@ -50,6 +50,8 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
   // Rückfrage beim Löschen: Verweise als Beleg, die dabei entfallen (nur sichtbare, nur wer löschen darf).
   const verweisText = rechte.verwalten ? belegVerweisText(await belegVerweiseAufDokument(akteur, d.id)) : null;
   const schreiben = rechte.schreiben;
+  // Paket „interessenten“: Inhalt geschützter Dokumente nur mit Schreibrecht (prüft auch der Dienst)
+  const mitDatei = !d.geschuetzt || schreiben;
   const ort = ortVon(d);
 
   let pfad: Pfad = [];
@@ -96,25 +98,27 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
         beschreibung={`${KATEGORIE_BEZEICHNUNG[d.kategorie]}${d.datum ? ` vom ${formatiereDatum(d.datum)}` : ""}`}
         aktionen={
           <>
-            {(inline || vorschau) && (
+            {mitDatei && (inline || vorschau) && (
               <a href={vorschau ?? datei} target="_blank" rel="noopener" className={buttonKlassen("sekundaer", "klein")}>
                 <ExternalLink aria-hidden />
                 {vorschau ? "Vorschau ansehen" : "Ansehen"}
               </a>
             )}
-            <a href={`${datei}?download=1`} className={buttonKlassen("sekundaer", "klein")}>
-              <Download aria-hidden />
-              Herunterladen
-            </a>
+            {mitDatei && (
+              <a href={`${datei}?download=1`} className={buttonKlassen("sekundaer", "klein")}>
+                <Download aria-hidden />
+                Herunterladen
+              </a>
+            )}
             {schreiben && (
               <FormularDialog
                 adresse={formularName("dokument", d.id)}
                 knopf="Bearbeiten"
                 icon="stift"
                 titel="Dokument bearbeiten"
-                beschreibung="Über „Gehört zu“ lässt sich das Dokument umhängen."
+                beschreibung={d.geschuetzt ? undefined : "Über „Gehört zu“ lässt sich das Dokument umhängen."}
                 aktion={aendereDokumentAktion}
-                felder={dokumentBearbeitenFelder(orte, ort?.art === "abrechnung")}
+                felder={dokumentBearbeitenFelder(orte, ort?.art === "abrechnung", d.geschuetzt)}
                 werte={dokumentWerte(d, ort ? ortSchluessel(ort) : "")}
                 versteckt={{ id: d.id, baseVersion: String(d.version) }}
               />
@@ -141,6 +145,11 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
               PDF öffnen
             </a>
           </span>
+        </Meldung>
+      )}
+      {d.geschuetzt && (
+        <Meldung ton="hinweis" className="mb-6">
+          {`Geschütztes Dokument: nie für Mieter sichtbar, keine Texterkennung, keine KI, nicht in der Suche und nicht über Schnittstellen lesbar.${schreiben ? " Jeder Abruf steht im Protokoll." : " Den Inhalt sehen nur Personen, die dieses Mietverhältnis bearbeiten dürfen."}`}
         </Meldung>
       )}
       <div className="flex flex-col gap-6">
@@ -182,6 +191,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                   ? [{ titel: "Rolle in der Abrechnung", wert: d.abrechnungsRolle ? ROLLE_BEZEICHNUNG[d.abrechnungsRolle] : "keine" }]
                   : []),
                 { titel: "Freigabe", wert: d.fuerMieter ? `sichtbar ${freigabeBezeichnung(ort?.art ?? null)}` : "nicht für Mieter" },
+                ...(d.loeschenAb ? [{ titel: "Zu löschen ab", wert: formatiereDatum(d.loeschenAb) }] : []),
                 { titel: "Notiz", wert: d.notiz, aufklappbar: true },
                 ...(d.email
                   ? [
@@ -200,7 +210,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
             />
           </KarteInhalt>
         </Karte>
-        {kauf2Ort && (d.kategorie === "KAUFEXPOSE" || d.kategorie === "MIETSPIEGEL") ? (
+        {d.geschuetzt ? null : kauf2Ort && (d.kategorie === "KAUFEXPOSE" || d.kategorie === "MIETSPIEGEL") ? (
           <Karte className="self-start">
             <KarteKopf titel={d.kategorie === "KAUFEXPOSE" ? "Exposé auslesen" : "Vergleichsmiete vorschlagen"} />
             <KarteInhalt className="space-y-3 text-sm">
@@ -268,7 +278,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
         </Karte>
         )}
         </div>
-        <Karte>
+        {!d.geschuetzt && <Karte>
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-semibold tracking-tight">
               <span className="flex flex-wrap items-center gap-2">
@@ -294,7 +304,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
               )}
             </div>
           </details>
-        </Karte>
+        </Karte>}
       </div>
     </>
   );

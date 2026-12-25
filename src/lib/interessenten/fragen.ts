@@ -9,7 +9,7 @@
 // Art. 13 DSGVO (`datenschutzHinweis`). Die App berät nicht rechtlich.
 
 import { euroText } from "@/lib/geld";
-import type { InteressentPhase } from "./arten";
+import { PIN_FREIGABE_MINUTEN, type InteressentPhase } from "./arten";
 
 export const QUELLE = "Orientierungshilfe der Datenschutzkonferenz „Einholung von Selbstauskünften bei Mietinteressent:innen“, Version 2.0, Stand Januar 2026";
 
@@ -101,7 +101,7 @@ export interface HinweisAbsatz {
 }
 
 /** Information nach Art. 13 DSGVO in kurzer Form. */
-export function datenschutzHinweis(phase: InteressentPhase, verantwortliche: readonly { name: string; anschrift: string; kontakt: string | null }[]): HinweisAbsatz[] {
+export function datenschutzHinweis(phase: InteressentPhase, verantwortliche: readonly { name: string; anschrift: string; kontakt: string | null }[], mitPin = false): HinweisAbsatz[] {
   const zweck: Record<InteressentPhase, string> = {
     BESICHTIGUNG: "Wir verwenden Ihre Angaben, um einen Besichtigungstermin zu vereinbaren. Rechtsgrundlage ist unser berechtigtes Interesse daran (Art. 6 Abs. 1 Buchst. f DSGVO).",
     ANMIETUNG: "Wir verwenden Ihre Angaben, um auf Ihre Anfrage hin über einen Mietvertrag zu entscheiden. Rechtsgrundlage sind vorvertragliche Maßnahmen (Art. 6 Abs. 1 Buchst. b DSGVO).",
@@ -109,13 +109,15 @@ export function datenschutzHinweis(phase: InteressentPhase, verantwortliche: rea
   };
   const dauer =
     phase === "ENTSCHEIDUNG"
-      ? "Nachweise und Antworten zur Prüfung löschen wir nach Vertragsschluss, sobald wir sie nicht mehr brauchen. Kommt kein Vertrag zustande, löschen wir alles, sobald es nicht mehr nötig ist, in der Regel spätestens sechs Monate nach der Absage."
-      : "Kommt kein Vertrag zustande, löschen wir Ihre Angaben, sobald sie nicht mehr nötig sind, in der Regel spätestens sechs Monate nach der Absage.";
+      ? "Kommt der Vertrag zustande, nehmen wir Ihre Angaben und Nachweise zu den Unterlagen des Mietverhältnisses: die Selbstauskunft für dessen Dauer, Nachweise in der Regel bis ein Jahr nach Mietbeginn. Kommt kein Vertrag zustande, löschen wir alles, sobald es nicht mehr nötig ist, in der Regel spätestens sechs Monate nach der Absage."
+      : (phase === "ANMIETUNG" ? "Kommt der Vertrag zustande, nehmen wir Ihre Selbstauskunft für die Dauer des Mietverhältnisses zu dessen Unterlagen. " : "") +
+        "Kommt kein Vertrag zustande, löschen wir Ihre Angaben, sobald sie nicht mehr nötig sind, in der Regel spätestens sechs Monate nach der Absage.";
   return [
     { titel: "Wer verantwortlich ist", text: verantwortliche.map((v) => [v.name, v.anschrift.replace(/\s*\n\s*/g, ", "), v.kontakt].filter(Boolean).join(", ")).join("; ") },
     { titel: "Wofür und auf welcher Grundlage", text: zweck[phase] },
     { titel: "Wer die Angaben bekommt", text: "Nur der Vermieter und wer für ihn die Verwaltung übernimmt. Eine automatische Entscheidung gibt es nicht." },
     { titel: "Wie lange", text: dauer },
+    ...(mitPin ? [{ titel: "Cookie", text: `Damit Sie die PIN nicht bei jedem Schritt neu eingeben müssen, speichert Ihr Browser ein Cookie, das nur für diesen Link gilt und ${PIN_FREIGABE_MINUTEN} Minuten nach Ihrer letzten Eingabe abläuft. Es ist technisch notwendig und enthält keine Angaben über Sie.` }] : []),
     {
       titel: "Ihre Rechte",
       text: "Sie können Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und eine Kopie Ihrer Daten verlangen" + (phase === "BESICHTIGUNG" ? ", der Verarbeitung widersprechen" : "") + " und sich bei einer Datenschutz-Aufsichtsbehörde beschweren.",

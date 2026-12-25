@@ -17,6 +17,8 @@ export function eintrag(a: Partial<DokumentEintrag> & { id: string }): DokumentE
     fuerMieter: false,
     unterschrift: null,
     vorgang: null,
+    geschuetzt: false,
+    loeschenAb: null,
     ...a,
   };
 }

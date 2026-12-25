@@ -30,6 +30,7 @@ import { vertragsdokumente } from "./vertragsdokumente";
 import { kuendigungen } from "./kuendigung";
 import { schaeden } from "./schaeden";
 import { interessenten } from "./interessenten";
+import { einladungslinks } from "./einladungslinks";
 import { adressbuch } from "./adressbuch";
 
 export type Filter = Record<string, string | boolean | number>;
@@ -123,6 +124,7 @@ export const ARTEN: readonly Art[] = [
   kuendigungen,
   schaeden,
   interessenten,
+  einladungslinks,
   adressbuch,
 ];
 

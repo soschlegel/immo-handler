@@ -42,6 +42,8 @@ const mieter = z.object({
     .describe("Anrede in Schreiben: HERR, FRAU, FREI (eigene Zeile in anredeFrei) oder null = „Guten Tag Vorname Nachname“; fehlt = bleibt."),
   anredeNachname: text().describe("Nachname für die Anrede, wenn er sich nicht aus dem Namen ergibt (z. B. bei zwei Nachnamen); null = abgeleitet."),
   anredeFrei: text().describe("Nur bei FREI (dann Pflicht): die ganze Anredezeile, z. B. „Sehr geehrte Familie Muster“."),
+  geburtsdatum: datum().describe("Geburtsdatum für den Mietvertrag; fehlt = bleibt, null = keine Angabe."),
+  bisherigeAnschrift: text().describe("Bisherige Anschrift für den Mietvertrag; fehlt = bleibt, null = keine Angabe."),
 });
 
 // Felder je Art, wie sie außen heißen (gleich der Ausgabe). Alle optional: Pflichtfelder prüft der Dienst

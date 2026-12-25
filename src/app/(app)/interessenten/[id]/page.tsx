@@ -31,13 +31,13 @@ export const metadata: Metadata = { title: "Interessent" };
 
 const FRIST_TEXT: Record<LoeschGrund, string> = {
   "ohne-vertrag": "Es kommt kein Vertrag zustande. Alles zu dieser Person bitte löschen, sobald es nicht mehr nötig ist, spätestens sechs Monate nach der Absage.",
-  pruefdaten: "Der Vertrag ist geschlossen. Nachweise, Antworten zur Prüfung und die hier nicht mehr nötigen Angaben bitte löschen.",
+  pruefdaten: "Der Vertrag ist geschlossen. Was hier noch steht und nicht ins Mietverhältnis übernommen wurde, bitte löschen.",
   "ohne-bewegung": "Hier hat sich seit sechs Monaten nichts bewegt. Bitte absagen oder löschen.",
 };
 
 const PRUEFDATEN_LISTE = ["alle Eingaben aus den Links und die Antworten zur Prüfung", "alle hochgeladenen Nachweise mit ihren Dateien", "Kontaktdaten, Geburtsdatum und bisherige Anschrift", "Bankverbindung und Notfallkontakt", "Haushalt, Besichtigungstermin und interne Notiz"];
 const LOESCH_TEXT = (mitMietverhaeltnis: boolean) =>
-  `Hier bleiben nur ${mitMietverhaeltnis ? "Name, Stand, Verlauf und der Verweis auf das Mietverhältnis. Dort bleiben Mieter mit Anrede und Kontakt, Bankverbindung und Notfallkontakt, soweit übernommen, und ein schon angelegter Mietvertrag. Geburtsdatum und bisherige Anschrift stehen nur im Mietvertrag: Bitte legen Sie ihn vorher an, wenn Sie sie dafür brauchen." : "Name, Stand und Verlauf. Es ist kein Mietverhältnis verknüpft: Was Sie noch brauchen, bitte vorher am Mietverhältnis eintragen."} Das lässt sich nicht rückgängig machen.`;
+  `Hier bleiben nur ${mitMietverhaeltnis ? "Name, Stand, Verlauf und der Verweis auf das Mietverhältnis. Dort stehen weiter die Mieter mit Geburtsdatum, bisheriger Anschrift und Kontakt, Bankverbindung und Notfallkontakt, dazu bei den Dokumenten die Selbstauskunft und die Nachweise, soweit übernommen." : "Name, Stand und Verlauf. Es ist kein Mietverhältnis verknüpft: Was Sie noch brauchen, bitte vorher am Mietverhältnis eintragen."} Das lässt sich nicht rückgängig machen.`;
 
 function LoeschKarte({ i, schreiben }: { i: InteressentAnsicht; schreiben: boolean }) {
   if (!i.loeschen || (i.loeschen.grund === "ohne-bewegung" && i.loeschen.ab.getTime() > heuteBerechnen().getTime())) return null;
@@ -175,7 +175,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
       />
       {i.mietverhaeltnisId && (
         <Meldung ton="hinweis" className="mb-4">
-          Als Mieter übernommen:{" "}
+          Als Mieter übernommen. Vertragsdaten, Selbstauskunft und Nachweise stehen am Mietverhältnis:{" "}
           <Link href={`/mietverhaeltnisse/${i.mietverhaeltnisId}`} className="underline underline-offset-4">
             zum Mietverhältnis
           </Link>
@@ -208,7 +208,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                 {p.vorschlaege.length === 0 && !i.neueAngaben ? <p className="text-sm text-gedaempft">Alle Angaben zur Person sind übernommen.</p> : <VorschlaegeFormular key={p.kennzeichen} id={i.id} gezeigt={p.kennzeichen} neu={i.neueAngaben} vorschlaege={p.vorschlaege.map(({ schluessel, gruppe, bezeichnung, bisher, neu }) => ({ schluessel, gruppe, bezeichnung, bisher, neu }))} />}
                 {p.eingaben.length > 0 && (
                   <div className="border-t border-rand pt-4">
-                    <p className="mb-3 text-xs text-gedaempft">Antworten zur Prüfung bleiben nur hier stehen, gehen nie ins Mietverhältnis über und werden mit den Prüfangaben gelöscht.</p>
+                    <p className="mb-3 text-xs text-gedaempft">Antworten zur Prüfung gelten nicht als Stammdaten. Beim Übernehmen als Mieter werden sie zu einer geschützten Selbstauskunft am Mietverhältnis und verschwinden hier.</p>
                     <Eingaben eingaben={p.eingaben} />
                   </div>
                 )}

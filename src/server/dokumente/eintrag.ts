@@ -19,6 +19,8 @@ export const EINTRAG_AUSWAHL = {
   mimeTyp: true,
   groesse: true,
   fuerMieter: true,
+  geschuetzt: true,
+  loeschenAb: true,
   abrechnungsRolle: true,
   wohnobjektId: true,
   wohnungId: true,
@@ -91,6 +93,8 @@ export async function zuEintraegen(client: Tx | typeof db, zeilen: readonly Eint
     abrechnungsRolle: d.abrechnungsRolle,
     abrechnungJahr: d.abrechnung?.jahr ?? null,
     fuerMieter: d.fuerMieter,
+    geschuetzt: d.geschuetzt,
+    loeschenAb: d.loeschenAb ? datumZuEingabe(d.loeschenAb) : null,
     unterschrift: unterschriftVon(d),
     vorgang: vorgaenge.get(d.id) ?? null,
   }));

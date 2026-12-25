@@ -62,9 +62,10 @@ export const dokumentSchema = z.object({
   abrechnungsRolle: rolleOpt(),
 });
 
-/** Ändern: Titel ist Pflicht (beim Anlegen kommt er notfalls aus dem Dateinamen). */
+/** Ändern: Titel ist Pflicht (beim Anlegen kommt er notfalls aus dem Dateinamen). `loeschenAb`: fehlt = bleibt, leer = ohne Löschdatum. */
 export const dokumentAendernSchema = dokumentSchema.extend({
   titel: z.string({ error: "Bitte einen Titel angeben." }).trim().min(1, "Bitte einen Titel angeben.").max(200),
+  loeschenAb: datumOpt().optional(),
 });
 
 // ---------------------------------------------------------------------------

@@ -134,7 +134,7 @@ export function mietverhaeltnisWerte(mv: {
   };
 }
 
-export function mieterWerte(mieter: { id: string; name: string; email: Text; telefon: Text; anrede: Text; anredeNachname: Text; anredeFrei: Text }[]) {
+export function mieterWerte(mieter: { id: string; name: string; email: Text; telefon: Text; anrede: Text; anredeNachname: Text; anredeFrei: Text; geburtsdatum: Date | null; bisherigeAnschrift: Text }[]) {
   return mieter.map((m) => ({
     id: m.id,
     name: m.name,
@@ -143,6 +143,8 @@ export function mieterWerte(mieter: { id: string; name: string; email: Text; tel
     anrede: m.anrede ?? "",
     anredeNachname: m.anredeNachname ?? "",
     anredeFrei: m.anredeFrei ?? "",
+    geburtsdatum: datumZuEingabe(m.geburtsdatum),
+    bisherigeAnschrift: m.bisherigeAnschrift ?? "",
   }));
 }
 

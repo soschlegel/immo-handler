@@ -5,8 +5,10 @@ import Link from "next/link";
 import { legeMietvertragsentwurfAnAktion } from "@/app/(app)/mietvertraege/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Meldung } from "@/components/ui/meldung";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import type { ReactNode } from "react";
 import { ZustandAbzeichen } from "./vertragsdokumente";
@@ -48,6 +50,18 @@ function Erstellen({ mietverhaeltnisId, primaer }: { mietverhaeltnisId: string; 
         </div>
       }
     />
+  );
+}
+
+/** Nach „Als Mieter übernehmen“ (Paket „interessenten“): der nächste Schritt mit einem Klick. */
+export function VertragAnbieten({ mietverhaeltnisId }: { mietverhaeltnisId: string }) {
+  return (
+    <Meldung ton="hinweis" className="mb-6">
+      <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <span className="min-w-0 flex-1 basis-60">Das Mietverhältnis ist angelegt. Der Entwurf für den Mietvertrag wird mit den Mietern samt Geburtsdatum und bisheriger Anschrift, Miete und Konto vorbelegt; ein PDF entsteht erst, wenn Sie ihn geprüft haben.</span>
+        <AktionsKnopf aktion={legeMietvertragsentwurfAnAktion} versteckt={{ mietverhaeltnisId }} text="Mietvertrag als Entwurf anlegen" laeuftText="Wird angelegt …" />
+      </span>
+    </Meldung>
   );
 }
 

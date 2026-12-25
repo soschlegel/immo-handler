@@ -26,8 +26,8 @@ function objektId(job: AbgeholterJob): string {
 export const texterkennung: JobArt = {
   async ausfuehren(job) {
     const id = objektId(job);
-    const dok = await db.dokument.findUnique({ where: { id }, select: { id: true, sha256: true, mimeTyp: true } });
-    if (!dok) return; // inzwischen gelöscht
+    const dok = await db.dokument.findUnique({ where: { id }, select: { id: true, sha256: true, mimeTyp: true, geschuetzt: true } });
+    if (!dok || dok.geschuetzt) return; // inzwischen gelöscht bzw. geschützt (Paket „interessenten“)
     if (!(await dateiVorhanden(dok.sha256))) throw new EndgueltigerFehler("Die Datei fehlt in der Ablage.");
     await db.dokument.updateMany({ where: { id }, data: { ocrStatus: "LAEUFT" } });
     let ergebnis;
@@ -65,7 +65,7 @@ export const texterkennung: JobArt = {
   },
   async endgueltigGescheitert(job, meldung) {
     await db.dokument.updateMany({
-      where: { id: objektId(job) },
+      where: { id: objektId(job), geschuetzt: false },
       data: { ocrStatus: "FEHLER", ocrFehler: kuerzeMeldung(meldung), ocrAm: new Date() },
     });
   },

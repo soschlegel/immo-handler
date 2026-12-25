@@ -4,7 +4,7 @@ import type { FeldDefinition } from "@/components/formular/typen";
 import type { AbzeichenTon } from "@/components/ui/abzeichen";
 import { formatiereDatum } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
-import { INTERESSENT_STAENDE, LINK_TAGE_MAX, LINK_TAGE_VORGABE, STAND_TEXT, type InteressentPhase, type InteressentStand } from "@/lib/interessenten/arten";
+import { INTERESSENT_STAENDE, LINK_TAGE_MAX, LINK_TAGE_VORGABE, PIN_STELLEN, STAND_TEXT, type InteressentPhase, type InteressentStand } from "@/lib/interessenten/arten";
 import type { PersonFeldDefinition } from "./personen-felder";
 
 export const STAND_OPTIONEN = INTERESSENT_STAENDE.map((s) => ({ wert: s, text: STAND_TEXT[s] }));
@@ -64,8 +64,8 @@ export interface LinkVorgabenText {
   schwelleCent: number | null;
 }
 
-/** Felder des Dialogs „Link erzeugen“ je Phase. */
-export function linkFelder(phase: InteressentPhase, v: LinkVorgabenText): FeldDefinition[] {
+/** Felder des Dialogs „Link erzeugen“ je Phase; eine PIN gibt es nur für persönliche Links. */
+export function linkFelder(phase: InteressentPhase, v: LinkVorgabenText, persoenlich = false): FeldDefinition[] {
   return [
     ...(phase === "ANMIETUNG"
       ? ([
@@ -81,6 +81,17 @@ export function linkFelder(phase: InteressentPhase, v: LinkVorgabenText): FeldDe
     { name: "kaltmiete", beschriftung: "Kaltmiete zeigen", typ: "euro", hinweis: "leer = nicht zeigen" },
     { name: "nebenkosten", beschriftung: "Nebenkosten zeigen", typ: "euro", hinweis: "leer = nicht zeigen" },
     { name: "tage", beschriftung: "Gültig für Tage", typ: "zahl", hinweis: `höchstens ${LINK_TAGE_MAX}` },
+    ...(persoenlich
+      ? ([
+          {
+            name: "mitPin",
+            beschriftung: "Mit PIN schützen",
+            typ: "schalter",
+            breit: true,
+            hinweis: `${phase === "ENTSCHEIDUNG" ? "Empfohlen: Hier werden Nachweise und Bankdaten eingegeben. " : ""}Die App erzeugt ${PIN_STELLEN} Ziffern, die Sie auf einem anderen Weg weitergeben als den Link.`,
+          },
+        ] satisfies FeldDefinition[])
+      : []),
   ];
 }
 
@@ -96,6 +107,7 @@ export function linkWerte(phase: InteressentPhase, v: LinkVorgabenText, oeffentl
     nebenkosten: v.nebenkostenCent === null ? "" : centZuEingabe(v.nebenkostenCent),
     oeffentlicheStelle: oeffentlicheStelle ? "ja" : "nein",
     tage: String(LINK_TAGE_VORGABE),
+    mitPin: "nein",
   };
 }
 

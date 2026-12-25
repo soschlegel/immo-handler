@@ -173,7 +173,7 @@ export const wohnungen: Art = {
 
 /** Mieter aus der Ausgabe mit Id: Der Dienst aktualisiert vorhandene Mieter anhand der Id. */
 function mieterMitId(m: unknown) {
-  return Array.isArray(m) ? m.map(({ id, name, email, telefon, anrede, anredeNachname, anredeFrei }) => ({ id, name, email, telefon, anrede, anredeNachname, anredeFrei })) : m;
+  return Array.isArray(m) ? m.map(({ id, name, email, telefon, anrede, anredeNachname, anredeFrei, geburtsdatum, bisherigeAnschrift }) => ({ id, name, email, telefon, anrede, anredeNachname, anredeFrei, geburtsdatum, bisherigeAnschrift })) : m;
 }
 
 /** Mietverhältnis mit Mietstufen und Kurzfassung des Kontos (Paket „mietkonto“). */

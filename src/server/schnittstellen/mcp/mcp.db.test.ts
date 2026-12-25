@@ -124,6 +124,8 @@ const LESEN = [
   // Paket „interessenten“
   "liste_interessenten",
   "get_interessent",
+  "liste_einladungslinks",
+  "get_einladungslink",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",

@@ -5,7 +5,6 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, heute } from "@/lib/datum";
-import { personName } from "@/lib/interessenten/regeln";
 import { formatiereIban } from "@/lib/iban";
 import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
 import { geltendeBank } from "@/lib/schreiben/bankverbindung";
@@ -62,7 +61,7 @@ const MV_AUSWAHL = {
   kautionCent: true,
   // Paket „mietkonto“: der Vertrag gilt ab Mietbeginn – Vorbelegung aus der ersten Mietstufe, nicht der heutigen.
   mietstufen: { select: { kaltmieteCent: true, nebenkostenVorauszahlungCent: true }, orderBy: { gueltigAb: "asc" }, take: 1 },
-  mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+  mieter: { select: { name: true, geburtsdatum: true, bisherigeAnschrift: true }, orderBy: { erstelltAm: "asc" } },
   wohnung: {
     select: {
       id: true,
@@ -211,9 +210,6 @@ export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisI
     if (mv.wohnung.art === "STELLPLATZ") throw new RegelFehler(MELDUNG_STELLPLATZ);
     const v = await vermieterFuer(tx, mv.wohnung.id);
     const konto = await kontoFuer(tx, sicht, mv.wohnung, v);
-    // Paket „interessenten“: Vertragsdaten der künftigen Mieter, solange der Interessent noch nicht gelöscht ist
-    const personen = await tx.interessentPerson.findMany({ where: { interessent: { mietverhaeltnisId } }, select: { vorname: true, name: true, geburtsdatum: true, anschrift: true } });
-    const personVon = (name: string) => personen.find((p) => personName(p).toLowerCase() === name.trim().toLowerCase());
     const angaben = vorbelegung({
       vermieter: nurErlaubteVermieterAngaben(sicht, v.quelle, v.vermieter),
       mietsache: mietsacheVon(mv.wohnung),
@@ -229,7 +225,7 @@ export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisI
         miteigentumsanteil: mv.wohnung.miteigentumsanteil,
       },
       mietverhaeltnis: { ...mv, ...(mv.mietstufen[0] ?? {}) },
-      mieter: mv.mieter.map((m) => ({ name: m.name, geburtsdatum: datumZuEingabe(personVon(m.name)?.geburtsdatum), anschrift: personVon(m.name)?.anschrift ?? "" })),
+      mieter: mv.mieter.map((m) => ({ name: m.name, geburtsdatum: datumZuEingabe(m.geburtsdatum), anschrift: m.bisherigeAnschrift ?? "" })),
     });
     const e = await tx.mietvertragsentwurf.create({
       data: { mietverhaeltnisId, angaben: angaben as Prisma.InputJsonValue, vorlageVersion: VORLAGE.version },

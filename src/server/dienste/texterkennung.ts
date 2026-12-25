@@ -21,8 +21,8 @@ const MELDUNG_TEXTEBENE =
   "Dieses Dokument hat bereits eine Textebene. Die Texterkennung ist für Scans und Fotos von Schriftstücken gedacht.";
 const MELDUNG_TYP = "Für diesen Dateityp oder diese Kategorie gibt es keine Texterkennung (nur PDF, JPEG, PNG, WebP, TIFF; keine Fotos).";
 
-/** Dokumente ohne Text (Textlänge 0). */
-const OHNE_TEXT: Prisma.DokumentWhereInput = { OR: [{ text: null }, { text: "" }] };
+/** Dokumente ohne Text (Textlänge 0); geschützte haben nie einen und zählen nicht. */
+const OHNE_TEXT: Prisma.DokumentWhereInput = { geschuetzt: false, OR: [{ text: null }, { text: "" }] };
 
 /** Ohne Text, geeigneter Typ und Kategorie. */
 const GEEIGNET: Prisma.DokumentWhereInput = {
@@ -101,9 +101,10 @@ export async function starteTexterkennung(akteur: Akteur, id: string) {
   return db.$transaction(async (tx) => {
     const dok = await tx.dokument.findUnique({
       where: { id },
-      select: { id: true, titel: true, mimeTyp: true, kategorie: true, text: true, textQuelle: true, ocrStatus: true },
+      select: { id: true, titel: true, mimeTyp: true, kategorie: true, text: true, textQuelle: true, ocrStatus: true, geschuetzt: true },
     });
     if (!dok) throw new NichtGefundenFehler("Dieses Dokument gibt es nicht.");
+    if (dok.geschuetzt) throw new RegelFehler("Dieses Dokument ist geschützt: Sein Text wird nicht erkannt.");
     if (!texterkennungMoeglich(dok.mimeTyp, dok.kategorie)) throw new RegelFehler(MELDUNG_TYP);
     if (dok.textQuelle === "AUSZUG" && dok.text?.trim() && dok.ocrStatus === "KEINE") throw new RegelFehler(MELDUNG_TEXTEBENE);
     const job = await legeJobAn(tx, JOB_TEXTERKENNUNG, { objekt: id });

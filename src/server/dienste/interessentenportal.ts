@@ -5,6 +5,10 @@
 //   Eingabe; unbekannte Felder verwirft das Schema der Phase, nicht gestellte Fragen werden nicht gespeichert.
 // - Ungültig (unbekannt, abgelaufen, widerrufen, durch neuen ersetzt, Phase passt nicht mehr zum Stand, Vermieterangaben fehlen) ergibt
 //   immer dasselbe: null bzw. `LINK_UNGUELTIG`, ohne Hinweis auf den Grund.
+// - Links mit PIN: Ohne gültige Freigabe (`pin.ts`, Cookie) endet jeder Weg in `verlangeFreigabe`, vor jedem Lesen und unter der Sperre noch
+//   einmal. Bis dahin sagt die App nur „PIN nötig“ bzw. „gesperrt“. Das unterscheidet sich von „ungültig“, verrät aber nichts: Wer es sieht,
+//   hat schon das Token aus 256 Bit Zufall; ein geratenes oder unbekanntes Token bleibt „ungültig“.
+// - Falsche PINs zählen am Link unter Zeilensperre, bevor gerechnet wird: Auch gleichzeitig gibt es nie mehr als `MAX_PIN_VERSUCHE` Versuche.
 // - Gelesen wird mit fester Feldauswahl: Vermieter, freigegebene Angaben zur Einheit, die eigenen Eingaben DIESES Links. Nie andere
 //   Interessenten, Notizen, Stand, Stammdaten oder andere Phasen. Der offene Link zeigt nie frühere Absendungen.
 // - Reihenfolge: Absender (im Speicher), Token, Speicherungen des Links, dann erst Schema und teure Arbeit; in der Transaktion unter der
@@ -18,16 +22,18 @@ import type { Prisma } from "@/generated/prisma/client";
 import { heute, TAG_MS } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { leseAngaben, type Angaben } from "@/lib/interessenten/angaben";
-import { LINK_TAGE_MAX, MAX_OFFEN_GESAMT, MAX_OFFEN_JE_TAG, MAX_SPEICHERN_JE_STUNDE, MAX_SPEICHERN_JE_TAG, MAX_UNTERLAGEN, UNTERLAGE_ARTEN, type InteressentPhase, type UnterlageArt } from "@/lib/interessenten/arten";
+import { LINK_TAGE_MAX, MAX_OFFEN_GESAMT, MAX_OFFEN_JE_TAG, MAX_PIN_VERSUCHE, MAX_SPEICHERN_JE_STUNDE, MAX_SPEICHERN_JE_TAG, MAX_UNTERLAGEN, PIN_STELLEN, UNTERLAGE_ARTEN, type InteressentPhase, type UnterlageArt } from "@/lib/interessenten/arten";
 import { leseEinstellungen, type LinkEinstellungen } from "@/lib/interessenten/link";
 import { phaseErlaubt } from "@/lib/interessenten/regeln";
 import { einheitText } from "@/lib/nutzung";
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { EingabeFehler, RegelFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
 import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
+import { pruefePasswort } from "@/server/anmeldung/passwort";
 import { oeffentlicherEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { erstelleFreigabe, freigabeGilt, type Freigabe } from "@/server/interessenten/pin";
 import { hashLinkToken, siehtAusWieLinkToken } from "@/server/interessenten/token";
 import { bereiteUnterlageAuf, pruefeUnterlageAuswahl, unterlageName } from "@/server/interessenten/unterlagen";
 import { gezaehlteLinks } from "@/server/interessenten/zaehlung";
@@ -43,10 +49,27 @@ export const MELDUNG_ZU_VIELE_ABSENDER = "Zu viele Aufrufe in kurzer Zeit. Bitte
 export const MELDUNG_ZU_VIELE_SPEICHERN = "Über diesen Link wurde in kurzer Zeit sehr oft gespeichert. Bitte später erneut versuchen.";
 export const MELDUNG_OFFEN_VOLL = "Über diesen Link sind schon sehr viele Anfragen eingegangen. Bitte wenden Sie sich direkt an den Vermieter.";
 
+export const LINK_GESPERRT = "Dieser Link ist gesperrt. Bitte wenden Sie sich an den Vermieter.";
+export const MELDUNG_PIN_NOETIG = "Die Freigabe mit der PIN ist abgelaufen. Öffnen Sie diesen Link in einem zweiten Fenster und geben Sie dort die PIN ein. Danach können Sie hier weitermachen, ohne etwas neu einzutippen.";
+const OEFFNEN_ABSTAND_MS = 60_000;
+
 /** Wirft statt „ungültig“ zurückzugeben (Schreibwege); die Meldung nennt nie den Grund. */
 export class LinkUngueltigFehler extends RegelFehler {
   constructor() {
     super(LINK_UNGUELTIG);
+  }
+}
+
+/** Der Link gilt, verlangt aber zuerst die PIN. Sagt sonst nichts über ihn. */
+export class PinNoetigFehler extends RegelFehler {
+  constructor() {
+    super(MELDUNG_PIN_NOETIG);
+  }
+}
+/** Zu viele falsche PINs; auch die richtige gilt dann nicht mehr. */
+export class LinkGesperrtFehler extends RegelFehler {
+  constructor() {
+    super(LINK_GESPERRT);
   }
 }
 
@@ -64,6 +87,10 @@ interface GueltigerLink {
   laeuftAbAm: Date;
   angaben: Prisma.JsonValue;
   angabenAm: Date | null;
+  pinHash: string | null;
+  pinFehlversuche: number;
+  pinGesperrtAm: Date | null;
+  pinFassung: number;
 }
 
 /** Der Link zum Token, wenn er jetzt gilt; sonst null (siehe Dateikopf). */
@@ -71,12 +98,19 @@ async function ladeGueltigen(client: Tx | typeof db, token: unknown): Promise<Gu
   if (!siehtAusWieLinkToken(token)) return null;
   const l = await client.interessentLink.findUnique({
     where: { tokenHash: hashLinkToken(token) },
-    select: { id: true, wohnungId: true, interessentId: true, phase: true, einstellungen: true, laeuftAbAm: true, widerrufenAm: true, angaben: true, angabenAm: true, interessent: { select: { stand: true } } },
+    select: { id: true, wohnungId: true, interessentId: true, phase: true, einstellungen: true, laeuftAbAm: true, widerrufenAm: true, angaben: true, angabenAm: true, pinHash: true, pinFehlversuche: true, pinGesperrtAm: true, pinFassung: true, interessent: { select: { stand: true } } },
   });
   if (!l) return null;
   if (l.widerrufenAm !== null || l.laeuftAbAm.getTime() <= Date.now()) return null;
   if (l.interessentId ? !l.interessent || !phaseErlaubt(l.phase, l.interessent.stand) : l.phase !== "BESICHTIGUNG") return null;
-  return { id: l.id, wohnungId: l.wohnungId, interessentId: l.interessentId, phase: l.phase, einstellungen: leseEinstellungen(l.einstellungen), laeuftAbAm: l.laeuftAbAm, angaben: l.angaben, angabenAm: l.angabenAm };
+  return { ...l, einstellungen: leseEinstellungen(l.einstellungen) };
+}
+
+/** Links mit PIN: nur mit gültiger Freigabe weiter; gesperrt geht vor. Links ohne PIN brauchen keine. */
+function verlangeFreigabe(l: GueltigerLink, freigabe: unknown): void {
+  if (l.pinHash === null) return;
+  if (l.pinGesperrtAm) throw new LinkGesperrtFehler();
+  if (!freigabeGilt(freigabe, l.id, l.pinFassung)) throw new PinNoetigFehler();
 }
 
 /** Welche Nachweise der Link annimmt (Art. 5 Abs. 1 Buchst. c DSGVO: zahlt eine öffentliche Stelle, nur deren Nachweis). */
@@ -103,6 +137,7 @@ export interface LinkAnsicht {
   phase: InteressentPhase;
   /** ohne Bezug zu einer Person (Aushang, Anzeige) */
   offen: boolean;
+  mitPin: boolean;
   verantwortliche: { name: string; anschrift: string; kontakt: string | null }[];
   einheit: string[];
   fragen: { haustiere: boolean; einkommenArt: "BETRAG" | "SCHWELLE"; schwelleCent: number | null };
@@ -114,20 +149,26 @@ export interface LinkAnsicht {
   unterlagen: { id: string; art: UnterlageArt; mimeTyp: string; erstelltAm: Date }[];
 }
 
-/** Was die Seite zeigt; null bei jedem ungültigen Link. */
-export async function oeffneLink(token: unknown, absender: string): Promise<LinkAnsicht | null> {
+/** Was die Seite zeigt; null bei jedem ungültigen Link. Mit PIN ohne Freigabe: `PinNoetigFehler` bzw. `LinkGesperrtFehler`. */
+export async function oeffneLink(token: unknown, absender: string, freigabe: unknown = null): Promise<LinkAnsicht | null> {
   begrenzeAbsender(absender);
   const l = await ladeGueltigen(db, token);
   if (!l) return null;
   const vermieter = await vermieterDerEinheit(db, l.wohnungId);
   if (!vermieterVollstaendig(vermieter)) return null;
+  verlangeFreigabe(l, freigabe);
   const offen = l.interessentId === null;
   const unterlagen = offen ? [] : await db.interessentUnterlage.findMany({ where: { linkId: l.id }, select: { id: true, art: true, mimeTyp: true, erstelltAm: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] });
+  const einheit = await einheitZeilen(l);
+  // „Zuletzt geöffnet“ für die Verwaltung, höchstens einmal je Minute geschrieben
+  const jetzt = new Date();
+  await db.interessentLink.updateMany({ where: { id: l.id, OR: [{ zuletztGeoeffnetAm: null }, { zuletztGeoeffnetAm: { lt: new Date(jetzt.getTime() - OEFFNEN_ABSTAND_MS) } }] }, data: { zuletztGeoeffnetAm: jetzt } });
   return {
     phase: l.phase,
     offen,
+    mitPin: l.pinHash !== null,
     verantwortliche: verantwortliche(vermieter),
-    einheit: await einheitZeilen(l),
+    einheit,
     fragen: { haustiere: l.einstellungen.haustiereFragen, einkommenArt: l.einstellungen.einkommenArt, schwelleCent: l.einstellungen.schwelleCent },
     gueltigBis: l.laeuftAbAm,
     angaben: offen ? null : leseAngaben(l.phase, l.angaben),
@@ -135,6 +176,59 @@ export async function oeffneLink(token: unknown, absender: string): Promise<Link
     unterlagenArten: erlaubteUnterlagen(l),
     unterlagen,
   };
+}
+
+/**
+ * Prüft die PIN eines Links und gibt die Freigabe für das Cookie zurück; null, wenn der Link keine PIN hat. Jeder Versuch wird unter der
+ * Zeilensperre gezählt, BEVOR gerechnet wird; der letzte erlaubte sperrt schon dabei. Erst die richtige PIN nimmt beides zurück – nie eine
+ * Sperre, die ein anderer Versuch gesetzt hat. Bricht der Ablauf dazwischen ab, bleibt der Versuch gezählt.
+ */
+export async function pruefeLinkPin(token: unknown, absender: string, eingabe: unknown): Promise<Freigabe | null> {
+  begrenzeAbsender(absender);
+  const vorher = await ladeGueltigen(db, token);
+  if (!vorher || !vermieterVollstaendig(await vermieterDerEinheit(db, vorher.wohnungId))) throw new LinkUngueltigFehler();
+  if (vorher.pinHash === null) return null;
+  if (vorher.pinGesperrtAm) throw new LinkGesperrtFehler();
+  const pin = typeof eingabe === "string" ? eingabe.replace(/\s/g, "") : "";
+  if (!new RegExp(`^\\d{${PIN_STELLEN}}$`).test(pin)) throw new EingabeFehler({ pin: `Bitte die ${PIN_STELLEN} Ziffern der PIN eingeben.` });
+
+  const unterSperre = async (tx: Tx) => {
+    await tx.$queryRaw`SELECT id FROM "InteressentLink" WHERE id = ${vorher.id} FOR UPDATE`;
+    const l = await ladeGueltigen(tx, token);
+    if (!l || l.id !== vorher.id || l.pinHash === null) throw new LinkUngueltigFehler();
+    return { ...l, pinHash: l.pinHash };
+  };
+  const versuch = await db.$transaction(async (tx) => {
+    const l = await unterSperre(tx);
+    if (l.pinGesperrtAm) throw new LinkGesperrtFehler();
+    const nr = l.pinFehlversuche + 1;
+    await tx.interessentLink.update({ where: { id: l.id }, data: { pinFehlversuche: nr, ...(nr >= MAX_PIN_VERSUCHE && { pinGesperrtAm: new Date() }) } });
+    return { nr, hash: l.pinHash, fassung: l.pinFassung };
+  });
+  const letzter = versuch.nr >= MAX_PIN_VERSUCHE;
+  if (!(await pruefePasswort(pin, versuch.hash))) {
+    if (!letzter) throw new EingabeFehler({ pin: "Diese PIN stimmt nicht." }, "Diese PIN stimmt nicht.");
+    if (vorher.interessentId) await db.$transaction((tx) => oeffentlicherEintrag(tx, "link-gesperrt", "Interessent", vorher.interessentId!, { phase: vorher.phase, linkId: vorher.id }));
+    throw new LinkGesperrtFehler();
+  }
+  await db.$transaction(async (tx) => {
+    const l = await unterSperre(tx);
+    // Inzwischen neue PIN oder entsperrt: Diese Eingabe gehört zu einem früheren Stand.
+    if (l.pinFassung !== versuch.fassung) throw new EingabeFehler({ pin: "Diese PIN stimmt nicht." }, "Diese PIN stimmt nicht.");
+    if (l.pinGesperrtAm && !letzter) throw new LinkGesperrtFehler();
+    await tx.interessentLink.update({ where: { id: l.id }, data: { pinFehlversuche: 0, pinGesperrtAm: null } });
+  });
+  return erstelleFreigabe(vorher.id, versuch.fassung);
+}
+
+/** Verlängert eine noch gültige Freigabe (gleitend, solange jemand das Formular ausfüllt); null bei Links ohne PIN. */
+export async function verlaengereFreigabe(token: unknown, absender: string, freigabe: unknown): Promise<Freigabe | null> {
+  begrenzeAbsender(absender);
+  const l = await ladeGueltigen(db, token);
+  if (!l) throw new LinkUngueltigFehler();
+  if (l.pinHash === null) return null;
+  verlangeFreigabe(l, freigabe);
+  return erstelleFreigabe(l.id, l.pinFassung);
 }
 
 /**
@@ -152,24 +246,26 @@ async function begrenzeLink(client: Tx | typeof db, l: Pick<GueltigerLink, "inte
   if ((await zaehle(TAG_MS / 24)) >= MAX_SPEICHERN_JE_STUNDE) throw new ZuVieleAnfragenFehler(3600, MELDUNG_ZU_VIELE_SPEICHERN);
 }
 
-/** Gültigkeit und Begrenzung unter der Sperre des Links noch einmal prüfen und die Speicherung zählen. */
-async function inTx(tx: Tx, token: unknown, vorher: GueltigerLink): Promise<GueltigerLink> {
+/** Gültigkeit, PIN-Freigabe und Begrenzung unter der Sperre des Links noch einmal prüfen und die Speicherung zählen. */
+async function inTx(tx: Tx, token: unknown, freigabe: unknown, vorher: GueltigerLink): Promise<GueltigerLink> {
   const linkId = vorher.id;
   // Erst der Interessent, dann der Link: dieselbe Reihenfolge wie Standwechsel, neuer Link und Löschen.
   if (vorher.interessentId) await tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${vorher.interessentId} FOR UPDATE`;
   await tx.$queryRaw`SELECT id FROM "InteressentLink" WHERE id = ${linkId} FOR UPDATE`;
   const l = await ladeGueltigen(tx, token);
   if (!l || l.id !== linkId) throw new LinkUngueltigFehler();
+  verlangeFreigabe(l, freigabe);
   await begrenzeLink(tx, l);
   await tx.interessentEingang.create({ data: { linkId } });
   return l;
 }
 
-/** Prüfungen vor jeder Speicherung: Absender, Link, Vermieterangaben, Begrenzung. */
-async function vorab(token: unknown, absender: string): Promise<GueltigerLink> {
+/** Prüfungen vor jeder Speicherung: Absender, Link, Vermieterangaben, PIN-Freigabe, Begrenzung. */
+async function vorab(token: unknown, absender: string, freigabe: unknown): Promise<GueltigerLink> {
   begrenzeAbsender(absender);
   const l = await ladeGueltigen(db, token);
   if (!l || !vermieterVollstaendig(await vermieterDerEinheit(db, l.wohnungId))) throw new LinkUngueltigFehler();
+  verlangeFreigabe(l, freigabe);
   await begrenzeLink(db, l);
   return l;
 }
@@ -178,11 +274,11 @@ const leseEingabe = (l: GueltigerLink, eingabe: unknown) =>
   l.phase === "BESICHTIGUNG" ? pruefe(besichtigungSchema, eingabe) : l.phase === "ANMIETUNG" ? pruefe(anmietungSchema(l.einstellungen), eingabe) : pruefe(entscheidungSchema, eingabe);
 
 /** Speichert die Angaben zu einem Link: ersetzt die letzte Fassung bzw. legt beim offenen Link einen neuen Interessenten an. */
-export async function speichereAngaben(token: unknown, absender: string, eingabe: unknown): Promise<void> {
-  const vorher = await vorab(token, absender);
+export async function speichereAngaben(token: unknown, absender: string, eingabe: unknown, freigabe: unknown = null): Promise<void> {
+  const vorher = await vorab(token, absender, freigabe);
   const daten = leseEingabe(vorher, eingabe);
   await db.$transaction(async (tx) => {
-    const l = await inTx(tx, token, vorher);
+    const l = await inTx(tx, token, freigabe, vorher);
     const jetzt = new Date();
     if (l.interessentId === null) {
       const d = pruefe(besichtigungSchema, eingabe);
@@ -201,8 +297,8 @@ export async function speichereAngaben(token: unknown, absender: string, eingabe
 }
 
 /** Nimmt einen Nachweis an (nur Link nach der Entscheidung). */
-export async function ladeNachweisHoch(token: unknown, absender: string, art: unknown, quellen: readonly DateiQuelle[]): Promise<void> {
-  const vorher = await vorab(token, absender);
+export async function ladeNachweisHoch(token: unknown, absender: string, art: unknown, quellen: readonly DateiQuelle[], freigabe: unknown = null): Promise<void> {
+  const vorher = await vorab(token, absender, freigabe);
   if (!vorher.interessentId || !(UNTERLAGE_ARTEN as readonly unknown[]).includes(art) || !erlaubteUnterlagen(vorher).includes(art as UnterlageArt)) {
     throw new EingabeFehler({ datei: "Diese Unterlage wird über diesen Link nicht angenommen." }, "Diese Unterlage wird über diesen Link nicht angenommen.");
   }
@@ -216,7 +312,7 @@ export async function ladeNachweisHoch(token: unknown, absender: string, art: un
   try {
     await db.$transaction(
       async (tx) => {
-        const l = await inTx(tx, token, vorher);
+        const l = await inTx(tx, token, freigabe, vorher);
         await pruefeAnzahl(tx);
         const interessentId = l.interessentId!;
         await sperreDatei(tx, fertig.hash);
@@ -235,11 +331,11 @@ export async function ladeNachweisHoch(token: unknown, absender: string, art: un
 }
 
 /** Entfernt einen über DIESEN Link hochgeladenen Nachweis samt Datei. */
-export async function entferneNachweis(token: unknown, absender: string, unterlageId: unknown): Promise<void> {
-  const vorher = await vorab(token, absender);
+export async function entferneNachweis(token: unknown, absender: string, unterlageId: unknown, freigabe: unknown = null): Promise<void> {
+  const vorher = await vorab(token, absender, freigabe);
   const id = typeof unterlageId === "string" ? unterlageId : "";
   const hash = await db.$transaction(async (tx) => {
-    const l = await inTx(tx, token, vorher);
+    const l = await inTx(tx, token, freigabe, vorher);
     const u = l.interessentId ? await tx.interessentUnterlage.findFirst({ where: { id, linkId: l.id }, select: { id: true, sha256: true } }) : null;
     if (!u) throw new RegelFehler("Diese Datei gibt es nicht mehr.");
     await tx.interessentUnterlage.delete({ where: { id: u.id } });

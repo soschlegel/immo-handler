@@ -5,7 +5,7 @@
 // ohne Titel; Einzelheiten nur in der App oder, wenn die Person es einschaltet, „mit Einzelheiten“.
 
 /** Schalter in den Einstellungen; ein Schalter kann mehrere Anlässe umfassen (Rückstand und „ausgeglichen“). */
-export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "mietanpassung", "schadensmeldung", "schaeden", "interessenten", "woche"] as const;
+export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "mietanpassung", "schadensmeldung", "schaeden", "interessenten", "loeschdatum", "woche"] as const;
 export type AnlassSchalter = (typeof ANLASS_SCHALTER)[number];
 
 export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: string }> = {
@@ -27,11 +27,12 @@ export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: str
   schadensmeldung: { titel: "Schadensmeldung eines Mieters", hinweis: "Wenn ein Mieter im Mieterbereich einen Schaden meldet (bis Sie den Status ändern) oder etwas nachreicht (bis Sie etwas in den Verlauf, zum Handwerker oder zum Termin eintragen). Meldet er einen Notfall, kommt die Mitteilung sofort und auch in der Ruhezeit, danach einmal am Tag, bis Sie reagieren. Ausgeschaltet kommt sie auch im Notfall nicht." },
   schaeden: { titel: "Offene Schäden", hinweis: "Offene Notfälle (mit täglicher Erinnerung, bis jemand beauftragt ist oder ein Termin steht) und Schäden, an denen sich seit 14 Tagen nichts bewegt hat." },
   // Paket „interessenten“
-  interessenten: { titel: "Interessenten", hinweis: "Wenn über einen Link Angaben eines Interessenten eingehen (bis Sie sie geprüft haben) und wenn Daten zu löschen sind: nach einer Absage, nach dem Vertragsschluss oder wenn sich sechs Monate nichts bewegt hat (einmal am Tag, bis gelöscht ist)." },
+  interessenten: { titel: "Interessenten", hinweis: "Wenn über einen Link Angaben eines Interessenten eingehen (bis Sie sie geprüft haben) und wenn Daten zu löschen sind: nach einer Absage, nach dem Vertragsschluss oder wenn sich sechs Monate nichts bewegt hat (einmal am Tag, bis gelöscht ist). Dazu, wenn ein Link nach falschen PINs gesperrt ist oder in zwei Tagen abläuft, ohne dass etwas eingegangen ist." },
+  loeschdatum: { titel: "Löschdatum von Dokumenten", hinweis: "Wenn das Löschdatum eines Dokuments erreicht ist, zum Beispiel ein Jahr nach Mietbeginn bei den Nachweisen eines Mieters (einmal am Tag, bis gelöscht oder das Datum geändert ist)." },
   woche: { titel: "Wochenübersicht", hinweis: "Montags ab 7 Uhr: was diese Woche ansteht, offene Rückstände, neue Dateien im Eingang." },
 };
 
-export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "schaden-meldung", "schaden-notfallmeldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand", "interessent-angaben", "interessent-loeschen", "woche"] as const;
+export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "schaden-meldung", "schaden-notfallmeldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand", "interessent-angaben", "interessent-loeschen", "interessent-link-gesperrt", "interessent-link-ablauf", "dokument-loeschen", "woche"] as const;
 export type Anlass = (typeof ANLAESSE)[number];
 
 export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
@@ -58,6 +59,9 @@ export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
   "schaden-stillstand": "schaeden",
   "interessent-angaben": "interessenten",
   "interessent-loeschen": "interessenten",
+  "interessent-link-gesperrt": "interessenten",
+  "interessent-link-ablauf": "interessenten",
+  "dokument-loeschen": "loeschdatum",
   woche: "woche",
 };
 
@@ -84,7 +88,7 @@ export function durchbrichtRuhezeit(anlass: string): boolean {
  * der Ruhezeit (die Ausnahme oben gilt nur für die erste Mitteilung). Wann „niemand reagiert hat“, sagt der Anlass selbst
  * (`Fund.wiederholen`); das Fällige bestimmt `wiederholungFaellig` (./regeln.ts).
  */
-export const TAEGLICH_WIEDERHOLT: readonly Anlass[] = ["schaden-notfallmeldung", "schaden-notfall", "interessent-loeschen"];
+export const TAEGLICH_WIEDERHOLT: readonly Anlass[] = ["schaden-notfallmeldung", "schaden-notfall", "interessent-loeschen", "dokument-loeschen"];
 
 export function wirdTaeglichWiederholt(anlass: string): boolean {
   return (TAEGLICH_WIEDERHOLT as readonly string[]).includes(anlass);
@@ -140,6 +144,12 @@ export function neutralerText(anlass: string, n = 1, daten?: { anzahl?: number }
       return mehr ? `Angaben von ${n} Interessenten eingegangen` : "Angaben eines Interessenten eingegangen";
     case "interessent-loeschen":
       return mehr ? `Daten von ${n} Interessenten sind zu löschen` : "Daten eines Interessenten sind zu löschen";
+    case "interessent-link-gesperrt":
+      return mehr ? `${n} Einladungslinks sind gesperrt` : "Ein Einladungslink ist gesperrt";
+    case "interessent-link-ablauf":
+      return mehr ? `${n} Einladungslinks laufen bald ab` : "Ein Einladungslink läuft bald ab";
+    case "dokument-loeschen":
+      return mehr ? `${n} Dokumente sind zu löschen` : "Ein Dokument ist zu löschen";
     case "woche": {
       const a = daten?.anzahl ?? 0;
       return a > 0 ? `Wochenübersicht: ${a} ${a === 1 ? "Hinweis" : "Hinweise"}` : "Wochenübersicht";

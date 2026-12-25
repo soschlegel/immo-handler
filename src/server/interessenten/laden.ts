@@ -9,14 +9,15 @@ import { phaseErlaubt } from "@/lib/interessenten/regeln";
 import type { StandDaten } from "@/lib/interessenten/vorschlaege";
 import { db, type Tx } from "@/server/db";
 
-const LINK = { id: true, phase: true, einstellungen: true, laeuftAbAm: true, widerrufenAm: true, angabenAm: true, angabenFassung: true, erstelltAm: true } as const;
+const LINK = { id: true, phase: true, einstellungen: true, laeuftAbAm: true, widerrufenAm: true, angabenAm: true, angabenFassung: true, erstelltAm: true, pinHash: true, pinFehlversuche: true, pinGesperrtAm: true } as const;
 
 /** Links eines Interessenten: je Phase der gültige und die Eingaben; frühere ohne Eingaben fallen weg. */
 export async function ladeLinks(client: Tx | typeof db, interessentId: string, stand: InteressentStand) {
   const links = await client.interessentLink.findMany({ where: { interessentId }, select: { ...LINK, angaben: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] });
   const jetzt = Date.now();
-  return links.map((l) => ({
+  return links.map(({ pinHash, ...l }) => ({
     ...l,
+    mitPin: pinHash !== null,
     einstellungen: leseEinstellungen(l.einstellungen),
     angaben: leseAngaben(l.phase, l.angaben),
     gueltig: l.widerrufenAm === null && l.laeuftAbAm.getTime() > jetzt && phaseErlaubt(l.phase, stand),

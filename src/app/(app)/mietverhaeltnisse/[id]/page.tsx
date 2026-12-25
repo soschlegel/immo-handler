@@ -12,7 +12,7 @@ import { BeendenDialog } from "@/components/formular/beenden-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
 import { mietzeitFrageDaten } from "@/components/stammdaten/werte";
 import { abrechnungenZurMietzeit } from "@/server/dienste/versand-mietzeit";
-import { MietvertraegeAmMv } from "@/components/mietvertrag/mietvertraege-am-mv";
+import { MietvertraegeAmMv, VertragAnbieten } from "@/components/mietvertrag/mietvertraege-am-mv";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { ZugangSteuerung } from "@/components/mieter-zugang/zugang-steuerung";
 import { BEENDEN_FELDER } from "@/components/stammdaten/felder";
@@ -86,7 +86,8 @@ export default async function MietverhaeltnisSeite({
   searchParams,
 }: PageProps<"/mietverhaeltnisse/[id]">) {
   const { id } = await params;
-  const kontoSeite = Number((await searchParams).konto) || 1;
+  const suche = await searchParams;
+  const kontoSeite = Number(suche.konto) || 1;
   const akteur = await akteurFuerSeite();
   const mv = await oder404(holeMietverhaeltnis(akteur, id));
   const rechte = await rechteAmOrt(akteur, { mietverhaeltnisId: mv.id });
@@ -249,6 +250,7 @@ export default async function MietverhaeltnisSeite({
           </>
         }
       />
+      {suche.uebernommen === "1" && vertragSchreiben && mv.wohnung.art !== "STELLPLATZ" && mietvertraege.length === 0 && <VertragAnbieten mietverhaeltnisId={mv.id} />}
       {/* Paket „breitbild“: links Steckbrief, rechts Mietkonto und Listen (globals.css, „.detail“). Am Handy in dieser Reihenfolge untereinander. */}
       <div className="detail">
         <div className="spalten-karte">

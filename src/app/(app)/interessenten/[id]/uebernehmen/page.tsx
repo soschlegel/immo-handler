@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { MietverhaeltnisFormular } from "@/components/formular/mietverhaeltnis-formular";
 import { MIETVERHAELTNIS_FELDER } from "@/components/stammdaten/felder";
-import { datumZuEingabe } from "@/lib/datum";
+import { datumZuEingabe, formatiereZeitpunkt } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
 import { formatiereIban } from "@/lib/iban";
 import { PRUEFDATEN_WOCHEN_MAX, PRUEFDATEN_WOCHEN_VORGABE } from "@/lib/interessenten/arten";
@@ -24,8 +24,8 @@ const ZUSATZ: FeldDefinition[] = [
   { name: "notfallName", beschriftung: "Name", abschnitt: "Notfallkontakt", hinweis: "Wird ein Kontakt am Mietverhältnis." },
   { name: "notfallTelefon", beschriftung: "Telefon", typ: "tel" },
   { name: "notfallBeziehung", beschriftung: "Beziehung", breit: true },
-  { name: "pruefdatenWochen", beschriftung: "Prüfangaben löschen nach (Wochen)", typ: "zahl", abschnitt: "Danach löschen", breit: true, hinweis: `Nachweise und Antworten zu Einkommen, Insolvenz und Ähnlichem kommen nicht ins Mietverhältnis. Die App erinnert ans Löschen (0 bis ${PRUEFDATEN_WOCHEN_MAX} Wochen).` },
 ];
+const FRIST: FeldDefinition = { name: "pruefdatenWochen", beschriftung: "Nicht übernommene Nachweise löschen nach (Wochen)", typ: "zahl", abschnitt: "Was hier bleibt", breit: true, hinweis: `Gilt nur für Nachweise, bei denen Sie unten „nicht übernehmen“ wählen. Die App erinnert ans Löschen (0 bis ${PRUEFDATEN_WOCHEN_MAX} Wochen).` };
 
 /** Prüfmaske „Als Mieter übernehmen“: Angelegt wird erst mit dem Absenden. */
 export default async function UebernehmenSeite({ params }: PageProps<"/interessenten/[id]/uebernehmen">) {
@@ -51,7 +51,7 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
       ]}
       zurueck={`/interessenten/${id}`}
       aktion={uebernimmAlsMieterAktion}
-      felder={[...MIETVERHAELTNIS_FELDER.filter((f) => !f.name.startsWith("anschriftNachAuszug")), ...ZUSATZ]}
+      felder={[...MIETVERHAELTNIS_FELDER.filter((f) => !f.name.startsWith("anschriftNachAuszug")), ...ZUSATZ, ...(v.nachweise.length ? [FRIST] : [])]}
       werte={{
         beginn: datumZuEingabe(e?.freiAb),
         kaltmiete: centZuEingabe(e?.kaltmieteCent),
@@ -65,9 +65,10 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
         notfallBeziehung: v.notfallBeziehung ?? "",
         pruefdatenWochen: String(PRUEFDATEN_WOCHEN_VORGABE),
       }}
-      versteckt={{ id, baseVersion: String(v.version) }}
+      versteckt={{ id, baseVersion: String(v.version), gezeigt: v.gezeigt }}
       kontoAbFrage
-      mieter={v.mieter.map((m) => ({ id: "", name: m.name, email: m.email ?? "", telefon: m.telefon ?? "", anrede: m.anrede === "HERR" || m.anrede === "FRAU" ? m.anrede : "", anredeNachname: m.anrede && nachnameAus(m.name) !== m.nachname ? m.nachname : "", anredeFrei: "" }))}
+      mieter={v.mieter.map((m) => ({ id: "", name: m.name, email: m.email ?? "", telefon: m.telefon ?? "", anrede: m.anrede === "HERR" || m.anrede === "FRAU" ? m.anrede : "", anredeNachname: m.anrede && nachnameAus(m.name) !== m.nachname ? m.nachname : "", anredeFrei: "", geburtsdatum: datumZuEingabe(m.geburtsdatum), bisherigeAnschrift: m.bisherigeAnschrift ?? "" }))}
+      unterlagen={v.selbstauskunft || v.nachweise.length ? { selbstauskunft: v.selbstauskunft, nachweise: v.nachweise.map((n) => ({ id: n.id, art: n.art, typ: n.typ, am: formatiereZeitpunkt(n.hochgeladenAm) })) } : undefined}
       einzugAufgabe={v.wohnung.art !== "STELLPLATZ"}
       absenden="Mietverhältnis anlegen"
     />

@@ -150,7 +150,7 @@ describe.skipIf(!hatTestDatenbank)("Interessenten in der Verwaltung (Datenbank)"
     await expect(ladeNachweis(ed, anderer, x.unterlagen[0].id)).rejects.toBeInstanceOf(NichtGefundenFehler);
   });
 
-  it("„Als Mieter übernehmen“: Mietverhältnis, Bank, Notfallkontakt, Aufgabe; Prüfangaben bleiben zurück und werden vorgemerkt", async () => {
+  it("„Als Mieter übernehmen“: Mietverhältnis, Bank, Notfallkontakt, Aufgabe, Vertragsdaten am Mieter; am Interessenten bleibt nur der Rumpf", async () => {
     const { ed, id, w1 } = await ausgewaehlt();
     const andere = await neuerInteressent(ed, w1.id);
     const x = (await holeInteressent(ed, id)).pruefung!;
@@ -158,12 +158,12 @@ describe.skipIf(!hatTestDatenbank)("Interessenten in der Verwaltung (Datenbank)"
     const v = await uebernahmeVorgaben(ed, id);
     expect(v.mieter).toMatchObject([{ name: "Mara Muster", anrede: "FRAU", email: "mara@example.com" }, { name: "Kim Muster", anrede: "HERR" }]);
     const beginn = datumZuEingabe(plusTage(heute(), 20));
-    const eingabe = { beginn, kaltmiete: "650", nebenkostenVorauszahlung: "180", kaution: "1950", personen: "2", mieter: v.mieter.map(({ name, email, telefon, anrede }) => ({ name, email, telefon, anrede })), iban: v.iban, kontoinhaber: v.kontoinhaber, notfallName: v.notfallName, notfallTelefon: v.notfallTelefon, notfallBeziehung: v.notfallBeziehung, wgbAufgabe: "ja", pruefdatenWochen: "2" };
+    const eingabe = { beginn, kaltmiete: "650", nebenkostenVorauszahlung: "180", kaution: "1950", personen: "2", mieter: v.mieter.map(({ name, email, telefon, anrede, geburtsdatum, bisherigeAnschrift }) => ({ name, email, telefon, anrede, geburtsdatum: datumZuEingabe(geburtsdatum), bisherigeAnschrift })), iban: v.iban, kontoinhaber: v.kontoinhaber, notfallName: v.notfallName, notfallTelefon: v.notfallTelefon, notfallBeziehung: v.notfallBeziehung, wgbAufgabe: "ja", pruefdatenWochen: "2", gezeigt: v.gezeigt, nachweise: [{ id: v.nachweise[0].id, wahl: "NICHT" }] };
     await expect(uebernimmAlsMieter(ed, id, String(v.version), { ...eingabe, iban: "DE00" })).rejects.toBeInstanceOf(EingabeFehler);
     expect(await db.mietverhaeltnis.count()).toBe(0);
     const { mietverhaeltnisId } = await uebernimmAlsMieter(ed, id, String(v.version), eingabe);
     const mv = await db.mietverhaeltnis.findUniqueOrThrow({ where: { id: mietverhaeltnisId }, include: { mieter: { orderBy: { erstelltAm: "asc" } }, kontakte: true, aufgaben: true, dokumente: true, mietstufen: true } });
-    expect(mv).toMatchObject({ wohnungId: w1.id, kaltmieteCent: 65000, personen: 2, mieter: [{ name: "Mara Muster", anrede: "FRAU" }, { name: "Kim Muster" }], kontakte: [{ rolle: "ANGEHOERIGE", name: "Nora Not", telefon: "0170 5", bezeichnung: "Notfallkontakt, Schwester" }], dokumente: [] });
+    expect(mv).toMatchObject({ wohnungId: w1.id, kaltmieteCent: 65000, personen: 2, mieter: [{ name: "Mara Muster", anrede: "FRAU", geburtsdatum: new Date("1990-05-06"), bisherigeAnschrift: "Altweg 3, 04109 Leipzig" }, { name: "Kim Muster", bisherigeAnschrift: null }], kontakte: [{ rolle: "ANGEHOERIGE", name: "Nora Not", telefon: "0170 5", bezeichnung: "Notfallkontakt, Schwester" }], dokumente: [{ geschuetzt: true, text: null, fuerMieter: false, loeschenAb: null }] });
     expect(mv.mietstufen).toHaveLength(1);
     expect(mv.aufgaben).toMatchObject([{ einzugSchritt: "WOHNUNGSGEBERBESTAETIGUNG", faelligAm: plusTage(mv.beginn, 14) }]);
     expect(await holeMieterBank(ed, mietverhaeltnisId)).toEqual({ iban: IBAN, kontoinhaber: "Mara Muster" });
@@ -171,10 +171,12 @@ describe.skipIf(!hatTestDatenbank)("Interessenten in der Verwaltung (Datenbank)"
     expect(JSON.stringify(mv)).not.toMatch(/EHRLICHE|DE89/);
     expect(JSON.stringify(await db.auditLog.findMany())).not.toMatch(/EHRLICHE|DE89/);
     const y = await holeInteressent(ed, id);
-    expect(y).toMatchObject({ stand: "VERTRAG", mietverhaeltnisId, pruefdatenLoeschenAb: plusTage(heute(), 14) });
-    expect(y.pruefung!.links.some((l) => l.gueltig)).toBe(false);
+    expect(y).toMatchObject({ stand: "VERTRAG", mietverhaeltnisId, pruefdatenLoeschenAb: plusTage(heute(), 14), loeschen: { grund: "pruefdaten" } });
+    // Der abgewählte Nachweis bleibt hier, alles andere ist geleert
+    expect(y.pruefung).toMatchObject({ eingaben: [], unterlagen: [{ art: "EINKOMMEN" }], stamm: { iban: null, notfallName: null, personen: [{ name: "Muster", geburtsdatum: null, telefon: null }, {}] } });
+    expect(y.pruefung!.links.every((l) => !l.gueltig && l.angaben === null)).toBe(true);
     await expect(uebernimmAlsMieter(ed, id, await version(id), eingabe)).rejects.toBeInstanceOf(RegelFehler);
-    // Vertragsdaten stehen im Entwurf des Mietvertrags bereit
+    // Vertragsdaten stehen im Entwurf des Mietvertrags bereit (vom Mieter, nicht vom Interessenten)
     const entwurf = await legeMietvertragsentwurfAn(ed, mietverhaeltnisId);
     expect((await db.mietvertragsentwurf.findUniqueOrThrow({ where: { id: entwurf.id } })).angaben).toMatchObject({ mieter: [{ name: "Mara Muster", geburtsdatum: "1990-05-06", anschrift: "Altweg 3, 04109 Leipzig" }, { name: "Kim Muster", geburtsdatum: "1991-07-08" }] });
     expect(await sageUebrigenAb(ed, id)).toEqual({ abgesagt: 1 });
@@ -196,11 +198,12 @@ describe.skipIf(!hatTestDatenbank)("Interessenten in der Verwaltung (Datenbank)"
     await expect(loeschePruefdaten(n.viewer.sitzung, id)).rejects.toBeInstanceOf(VerbotenFehler);
   });
 
-  it("Prüfangaben löschen nach der Übernahme: am Interessenten nur Name, Stand, Verlauf und Verweis, am Mietverhältnis bleibt das Übernommene", async () => {
+  it("Nach der Übernahme ohne Rest: am Interessenten nur Name, Stand, Verlauf und Verweis, am Mietverhältnis bleibt das Übernommene", async () => {
     const { ed, id } = await ausgewaehlt();
     const x = (await holeInteressent(ed, id)).pruefung!;
     await uebernimmVorschlaege(ed, id, x.kennzeichen, x.vorschlaege.map((v) => v.schluessel));
     const { mietverhaeltnisId } = await uebernimmAlsMieter(ed, id, await version(id), { beginn: datumZuEingabe(heute()), kaltmiete: "650", mieter: [{ name: "Mara Muster", telefon: "0341 999", anrede: "FRAU" }], iban: IBAN, kontoinhaber: "Mara Muster", notfallName: "Nora Not", notfallTelefon: "0170 5" });
+    expect((await holeInteressent(ed, id)).loeschen).toBeNull();
     await loeschePruefdaten(ed, id);
     expect(await db.interessentPerson.findMany({ where: { interessentId: id }, orderBy: { reihenfolge: "asc" } })).toMatchObject([
       { vorname: "Mara", name: "Muster", anrede: null, geburtsdatum: null, anschrift: null, telefon: null, email: null },

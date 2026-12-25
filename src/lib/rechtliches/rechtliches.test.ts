@@ -196,6 +196,12 @@ describe("Art des KI-Endpunkts", () => {
     expect(t).toContain("Eine Einwilligung wird nicht verlangt");
     expect(t).toContain("§ 19 Bundesmeldegesetz");
     expect(t).not.toContain("wird nicht gesondert gespeichert");
+    // PIN und Übernahme ins Mietverhältnis; keine Zusage, die die App nicht hält
+    expect(t).toContain("nach fünf falschen Eingaben ist der Link gesperrt");
+    expect(t).toContain("bis 30 Minuten nach der letzten Eingabe");
+    expect(t).toContain("in der Regel ein Jahr nach Mietbeginn");
+    expect(t).toContain("gelöscht wird nach Bestätigung durch eine Person, nie von selbst");
+    expect(t).not.toContain("ohne Konto und ohne Cookies");
   });
 
   it("Fassung mit Datum", () => {

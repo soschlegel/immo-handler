@@ -106,8 +106,16 @@ function kontoStart(d: MietverhaeltnisDaten, alt: { kontoAb: Date | null; kontoA
 }
 
 /** Mieter-Felder ohne Id. */
-function mieterFelder(m: MietverhaeltnisDaten["mieter"][number], alt?: MieterAnredeFelder) {
-  return { name: m.name, email: m.email, telefon: m.telefon, ...anredeFelder(m, alt) };
+function mieterFelder(m: MietverhaeltnisDaten["mieter"][number], alt?: MieterAnredeFelder & { geburtsdatum: Date | null; bisherigeAnschrift: string | null }) {
+  return {
+    name: m.name,
+    email: m.email,
+    telefon: m.telefon,
+    ...anredeFelder(m, alt),
+    // Paket „interessenten“: Vertragsdaten; fehlt = bleibt
+    geburtsdatum: m.geburtsdatum === undefined ? (alt?.geburtsdatum ?? null) : m.geburtsdatum,
+    bisherigeAnschrift: m.bisherigeAnschrift === undefined ? (alt?.bisherigeAnschrift ?? null) : m.bisherigeAnschrift,
+  };
 }
 
 // Paket „schreiben2“: Anrede in Schreiben; fehlt = bleibt (ältere Aufrufe löschen nichts), eine eigene Zeile nur bei „frei“.
@@ -119,6 +127,7 @@ function anredeFelder(m: MietverhaeltnisDaten["mieter"][number], alt?: MieterAnr
   return { anrede, anredeNachname: anrede === "HERR" || anrede === "FRAU" ? nachname : null, anredeFrei: anrede === "FREI" ? frei : null };
 }
 
+const einfach = (w: string | Date | null) => (w instanceof Date ? w.getTime() : w);
 const gleicheEmail = (a: string | null, b: string | null) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
 
 /**
@@ -163,7 +172,7 @@ async function gleicheMieterAb(tx: Tx, akteur: Akteur, mietverhaeltnisId: string
     if (m.id) {
       const alt = nachId.get(m.id)!;
       const felder = mieterFelder(m, alt);
-      if ((Object.keys(felder) as (keyof typeof felder)[]).some((k) => alt[k] !== felder[k])) {
+      if ((Object.keys(felder) as (keyof typeof felder)[]).some((k) => einfach(alt[k]) !== einfach(felder[k]))) {
         await tx.mieter.update({
           where: { id: m.id },
           data: { ...felder, ...markiereEmailHerkunft(akteur, alt.email, felder.email), version: { increment: 1 } },

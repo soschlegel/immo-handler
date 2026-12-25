@@ -34,9 +34,24 @@ export const UNTERLAGE_TEXT: Record<UnterlageArt, string> = {
   KOSTENUEBERNAHME: "Nachweis der Kostenübernahme",
 };
 
+/** Was beim Übernehmen als Mieter mit einem Nachweis geschieht. */
+export const NACHWEIS_WAHL = ["JAHR", "DATUM", "OHNE", "NICHT"] as const;
+export type NachweisWahl = (typeof NACHWEIS_WAHL)[number];
+
 // Links
 export const LINK_TAGE_VORGABE = 14;
 export const LINK_TAGE_MAX = 30;
+/** „läuft bald ab“: Filter der Übersicht und Erinnerung, wenn noch nichts eingegangen ist */
+export const LINK_BALD_TAGE = 2;
+/** So lange zeigt die Übersicht auf Wunsch abgelaufene und widerrufene Links. */
+export const LINK_BEENDET_TAGE = 30;
+
+// PIN persönlicher Links
+export const PIN_STELLEN = 6;
+/** So viele falsche Eingaben in Folge sperren den Link, bis die Verwaltung entsperrt oder eine neue PIN erzeugt. */
+export const MAX_PIN_VERSUCHE = 5;
+/** So lange gilt eine richtige Eingabe, gleitend ab der letzten Eingabe im Formular. */
+export const PIN_FREIGABE_MINUTEN = 30;
 
 // Begrenzungen des öffentlichen Wegs (je Link in der Datenbank gezählt; je Absender im Speicher, siehe Dienst)
 export const MAX_SPEICHERN_JE_STUNDE = 10;

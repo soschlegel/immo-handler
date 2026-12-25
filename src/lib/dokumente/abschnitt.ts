@@ -3,6 +3,7 @@
 //
 // | Bedingung                                                              | Abschnitt            |
 // |------------------------------------------------------------------------|----------------------|
+// | geschützt (Selbstauskunft und Nachweise zum Vertragsschluss)            | Verträge             |
 // | hängt an einer Abrechnung, Kategorie ABRECHNUNG                        | Abrechnungen         |
 // | KORRESPONDENZ oder SONSTIGES, Titel beginnt mit einem Abrechnungswort   | Abrechnungen         |
 // | MIETVERTRAG, KAUFVERTRAG, unterschriebenes oder erzeugtes Vertrags-PDF  | Verträge             |
@@ -36,9 +37,10 @@ const VERTRAGSWORT = /^(mietvertrag|aufhebungsvertrag|mietaufhebungsvertrag|nach
 export const nenntAbrechnung = (titel: string) => ABRECHNUNGSWORT.test(suchtext(titel));
 export const nenntHausgeld = (titel: string) => HAUSGELDWORT.test(suchtext(titel));
 
-type Angaben = Pick<DokumentEintrag, "titel" | "kategorie" | "mimeTyp" | "abrechnungJahr" | "ort" | "unterschrift">;
+type Angaben = Pick<DokumentEintrag, "titel" | "kategorie" | "mimeTyp" | "abrechnungJahr" | "ort" | "unterschrift"> & { geschuetzt?: boolean };
 
 export function abschnittVon(d: Angaben): Abschnitt {
+  if (d.geschuetzt) return "vertraege";
   const brief = d.kategorie === "KORRESPONDENZ";
   if (d.ort?.art === "abrechnung" || d.kategorie === "ABRECHNUNG") return "abrechnungen";
   if ((brief || d.kategorie === "SONSTIGES") && nenntAbrechnung(d.titel)) return "abrechnungen";

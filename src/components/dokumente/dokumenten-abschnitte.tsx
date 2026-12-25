@@ -18,6 +18,7 @@ import { Klapptext } from "@/components/ui/klapptext";
 import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle, ZWISCHENZEILE } from "@/components/ui/tabelle";
 import { istRolle, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { cn } from "@/lib/cn";
+import { datumZuEingabe, heute } from "@/lib/datum";
 import type { OrtArt } from "@/lib/dokument-ort";
 import { ABSCHNITT_TITEL, ABSCHNITTE, type Abschnitt } from "@/lib/dokumente/abschnitt";
 import { standVon, type DokumentEintrag } from "@/lib/dokumente/eintrag";
@@ -203,7 +204,7 @@ function DokumentZeile({ d, ortArt, schreiben, aeltere = false, children }: { d:
               <span className={stattSpalte("dokumente", "kategorie")}>{kategorie} · </span>
               {DATEI_ART[d.mimeTyp] ?? "Datei"}, {groesseText(d.groesse)}
             </span>
-            {(istRolle(d.abrechnungsRolle) || d.fuerMieter || stand.length > 0) && (
+            {(istRolle(d.abrechnungsRolle) || d.fuerMieter || stand.length > 0 || d.geschuetzt || d.loeschenAb) && (
               <span className="mt-1 flex flex-wrap gap-1.5">
                 {istRolle(d.abrechnungsRolle) && <Abzeichen ton="neutral">{ROLLE_BEZEICHNUNG[d.abrechnungsRolle]}</Abzeichen>}
                 {stand.map((s) => (
@@ -211,6 +212,8 @@ function DokumentZeile({ d, ortArt, schreiben, aeltere = false, children }: { d:
                     {s.text}
                   </Abzeichen>
                 ))}
+                {d.geschuetzt && <Abzeichen ton="neutral">geschützt</Abzeichen>}
+                {d.loeschenAb && <Abzeichen ton={d.loeschenAb <= datumZuEingabe(heute()) ? "fehler" : "neutral"}>zu löschen ab {tag(d.loeschenAb)}</Abzeichen>}
                 {d.fuerMieter && <Abzeichen ton="akzent">{freigabeBezeichnung(ortArt)}</Abzeichen>}
               </span>
             )}
@@ -229,13 +232,15 @@ function DokumentZeile({ d, ortArt, schreiben, aeltere = false, children }: { d:
       <Zelle className={cn(spalte("dokumente", "kategorie"), "whitespace-nowrap text-gedaempft")}>{kategorie}</Zelle>
       <Zelle className={spalte("dokumente", "ki")}>{d.kiStatus !== "KEINE" && ki ? <Abzeichen ton={ki.ton}>{ki.text}</Abzeichen> : null}</Zelle>
       <Zelle rechts className={cn(AKTIONS_ZELLE, "w-12 align-middle")}>
-        <a
-          href={`/api/dokumente/${d.id}/datei?download=1`}
-          aria-label={`${d.titel} herunterladen`}
-          className="-my-2 inline-flex size-11 items-center justify-center rounded-lg text-gedaempft hover:bg-flaeche-2 hover:text-text"
-        >
-          <Download className="size-4" aria-hidden />
-        </a>
+        {(!d.geschuetzt || schreiben) && (
+          <a
+            href={`/api/dokumente/${d.id}/datei?download=1`}
+            aria-label={`${d.titel} herunterladen`}
+            className="-my-2 inline-flex size-11 items-center justify-center rounded-lg text-gedaempft hover:bg-flaeche-2 hover:text-text"
+          >
+            <Download className="size-4" aria-hidden />
+          </a>
+        )}
       </Zelle>
     </Zeile>
   );

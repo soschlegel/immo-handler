@@ -598,6 +598,9 @@ model Mieter {
   anredeNachname    String?
   /// eigene Anredezeile bei FREI, z. B. „Sehr geehrte Familie Muster“
   anredeFrei        String?
+  /// Paket „interessenten“: Vertragsdaten für den Mietvertrag, nur für die Verwaltung (nie im Mieterbereich)
+  geburtsdatum      DateTime? @db.Date
+  bisherigeAnschrift String?
   version           Int      @default(1)
   erstelltAm        DateTime @default(now())
   geaendertAm       DateTime @updatedAt
@@ -1056,6 +1059,10 @@ model Dokument {
   emailId           String?
   /// für Mieter freigegeben (nur am Mietverhältnis, an NEBENKOSTEN-Abrechnungen und am Wohnobjekt)
   fuerMieter        Boolean           @default(false)
+  /// Paket „interessenten“: Selbstauskunft und Nachweise eines Mieters. Nie für Mieter, kein ausgelesener Text, keine Texterkennung, KI oder Suche, Inhalt nie über REST/MCP (CHECK in der Datenbank). Setzt nur die App beim Anlegen.
+  geschuetzt        Boolean           @default(false)
+  /// Löschdatum (Vormerkung mit Erinnerung; gelöscht wird nur durch einen Menschen)
+  loeschenAb        DateTime?         @db.Date
   /// Rolle in der Abrechnung (nur mit abrechnungId; CHECK in der Datenbank)
   abrechnungsRolle  AbrechnungsRolle?
   version           Int               @default(1)
@@ -3170,6 +3177,16 @@ model InteressentLink {
   angaben         Json?
   angabenAm       DateTime?
   angabenFassung  Int              @default(0)
+  /// Argon2id der sechsstelligen PIN (src/server/interessenten/pin.ts); null = ohne PIN, beim offenen Link immer
+  pinHash         String?
+  /// falsche Eingaben seit der letzten richtigen bzw. seit dem Entsperren
+  pinFehlversuche Int              @default(0)
+  /// gesperrt nach zu vielen falschen Eingaben, bis die Verwaltung entsperrt oder eine neue PIN erzeugt
+  pinGesperrtAm   DateTime?
+  /// steht in jeder Freigabe (Cookie); neue PIN und Entsperren zählen hoch und machen alle Freigaben ungültig
+  pinFassung      Int              @default(0)
+  /// zuletzt mit Inhalt gezeigt (bei PIN erst nach richtiger PIN), höchstens einmal je Minute geschrieben
+  zuletztGeoeffnetAm DateTime?
   /// Nutzer-Id ohne Fremdschlüssel
   erstelltVonId   String?
   erstelltAm      DateTime         @default(now())

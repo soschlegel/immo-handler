@@ -36,9 +36,10 @@ export async function sendeDokumentAnKi(akteur: Akteur, id: string) {
   return db.$transaction(async (tx) => {
     const dok = await tx.dokument.findUnique({
       where: { id },
-      select: { id: true, mimeTyp: true, titel: true, kategorie: true, text: true, textQuelle: true, ocrStatus: true },
+      select: { id: true, mimeTyp: true, titel: true, kategorie: true, text: true, textQuelle: true, ocrStatus: true, geschuetzt: true },
     });
     if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
+    if (dok.geschuetzt) throw new RegelFehler("Dieses Dokument ist geschützt und geht nie an eine KI.");
     const plan = planeKiSenden(dok, faehigkeit);
     if (!plan.ok) throw new RegelFehler(plan.meldung);
     const job = await legeJobAn(tx, JOB_KI_AUSWERTUNG, { objekt: id });

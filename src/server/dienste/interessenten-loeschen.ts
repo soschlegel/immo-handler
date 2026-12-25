@@ -18,6 +18,7 @@ import { db } from "@/server/db";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { raeumeDateiAuf } from "./dokument-ablage";
 import { pruefe, pruefeVersion } from "./gemeinsam";
+import { leereInteressent } from "@/server/interessenten/speichern";
 import { darfPruefung, UNBEKANNT_INTERESSENT, verlangeInteressent } from "./interessenten";
 import { fristSchema } from "./interessenten-schemata";
 
@@ -32,7 +33,8 @@ export async function loescheInteressent(akteur: Akteur, id: string): Promise<{ 
     const x = await verlangeInteressent(tx, akteur, id);
     const unterlagen = await tx.interessentUnterlage.findMany({ where: { interessentId: id }, select: { sha256: true } });
     await tx.aufgabe.deleteMany({ where: { interessentId: id } });
-    await tx.erinnerung.deleteMany({ where: { bezugId: id, anlass: { startsWith: "interessent-" } } });
+    const links = await tx.interessentLink.findMany({ where: { interessentId: id }, select: { id: true } });
+    await tx.erinnerung.deleteMany({ where: { bezugId: { in: [id, ...links.map((l) => l.id)] }, anlass: { startsWith: "interessent-" } } });
     await tx.interessent.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Interessent", id, { wohnungId: x.wohnungId, unterlagen: unterlagen.length });
     return { wohnungId: x.wohnungId, hashes: unterlagen.map((u) => u.sha256) };
@@ -48,19 +50,9 @@ export async function loeschePruefdaten(akteur: Akteur, id: string): Promise<voi
     const x = await verlangeInteressent(tx, akteur, id);
     if (x.stand !== "VERTRAG") throw new RegelFehler("Nur die Prüfangaben zu löschen geht nach dem Vertragsschluss. Vorher bitte den ganzen Interessenten löschen.");
     const unterlagen = await tx.interessentUnterlage.findMany({ where: { interessentId: id }, select: { sha256: true } });
-    const links = await tx.interessentLink.deleteMany({ where: { interessentId: id } });
-    await tx.interessentPerson.updateMany({ where: { interessentId: id }, data: { anrede: null, geburtsdatum: null, anschrift: null, telefon: null, email: null } });
-    await tx.interessent.update({
-      where: { id },
-      data: {
-        ...{ iban: null, kontoinhaber: null, notfallName: null, notfallTelefon: null, notfallBeziehung: null },
-        ...{ erwachsene: null, kinder: null, wunschtermine: null, besichtigungAm: null, besichtigungUm: null, notiz: null },
-        pruefdatenGeloeschtAm: new Date(),
-        geprueftAm: new Date(),
-        version: { increment: 1 },
-      },
-    });
-    await auditEintrag(tx, akteur, "pruefdaten-loeschen", "Interessent", id, { links: links.count, unterlagen: unterlagen.length });
+    const links = await tx.interessentLink.count({ where: { interessentId: id } });
+    await leereInteressent(tx, id, false);
+    await auditEintrag(tx, akteur, "pruefdaten-loeschen", "Interessent", id, { links, unterlagen: unterlagen.length });
     return unterlagen.map((u) => u.sha256);
   });
   await raeumeAuf(hashes);

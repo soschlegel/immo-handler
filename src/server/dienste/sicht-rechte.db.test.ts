@@ -96,6 +96,7 @@ import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
 import * as interessenten from "./interessenten";
 import * as interessentenLinks from "./interessenten-links";
+import * as interessentenLinkliste from "./interessenten-linkliste";
 import * as interessentenLoeschen from "./interessenten-loeschen";
 import * as interessentenUebernahme from "./interessenten-uebernahme";
 import * as interessentenVorschlaege from "./interessenten-vorschlaege";
@@ -577,6 +578,10 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["erzeugeOffenenLink", (a) => interessentenLinks.erzeugeOffenenLink(a, f.w2.id, {})],
     ["widerrufeLink", (a) => interessentenLinks.widerrufeLink(a, f.interessentLink.id)],
     ["holeOffenenLink", (a) => interessentenLinks.holeOffenenLink(a, f.w2.id)],
+    ["entsperreLink", (a) => interessentenLinks.entsperreLink(a, f.interessentLink.id)],
+    ["neueLinkPin", (a) => interessentenLinks.neueLinkPin(a, f.interessentLink.id)],
+    ["listeEinladungslinks", (a) => interessentenLinkliste.listeEinladungslinks(a, { ort: { art: "wohnung", id: f.w2.id } })],
+    ["holeEinladungslink", (a) => interessentenLinkliste.holeEinladungslink(a, f.interessentLink.id)],
     ["loescheInteressent", (a) => interessentenLoeschen.loescheInteressent(a, f.interessent.id)],
     ["loeschePruefdaten", (a) => interessentenLoeschen.loeschePruefdaten(a, f.interessent.id)],
     ["setzeLoeschfrist", (a) => interessentenLoeschen.setzeLoeschfrist(a, f.interessent.id, 1, { loeschenAb: "2099-01-01" })],

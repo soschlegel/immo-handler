@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { datumZuEingabe } from "@/lib/datum";
 import type { AngabenAnmietung, AngabenBesichtigung, AngabenEntscheidung } from "@/lib/interessenten/angaben";
-import { INTERESSENT_STAENDE, LINK_TAGE_MAX, LINK_TAGE_VORGABE, MAX_PERSONEN, PRUEFDATEN_WOCHEN_MAX } from "@/lib/interessenten/arten";
+import { INTERESSENT_STAENDE, LINK_TAGE_MAX, LINK_TAGE_VORGABE, MAX_PERSONEN, NACHWEIS_WAHL, PRUEFDATEN_WOCHEN_MAX } from "@/lib/interessenten/arten";
 import type { LinkEinstellungen } from "@/lib/interessenten/link";
 import { UHRZEIT } from "@/lib/schaeden/regeln";
 import { datumOpt, datumPflicht, euroOpt, ganzzahlOpt, ibanOpt, jaNeinOpt, optEmail, optText, pflichtText } from "./schemata";
@@ -72,6 +72,7 @@ export const linkSchema = z.object({
   einkommenArt: z.enum(["BETRAG", "SCHWELLE"], { error: "Bitte wählen, wie nach dem Einkommen gefragt wird." }).optional(),
   schwelle: euroOpt(),
   oeffentlicheStelle: jaNeinOpt().transform(Boolean),
+  mitPin: jaNeinOpt().transform(Boolean),
 });
 
 export const fristSchema = z.object({ loeschenAb: datumPflicht("Bitte den Tag angeben.") });
@@ -83,6 +84,14 @@ export const uebernahmeZusatzSchema = z.object({
   notfallBeziehung: optText(100),
   pruefdatenWochen: ganzzahlOpt(0, PRUEFDATEN_WOCHEN_MAX, `Bitte 0 bis ${PRUEFDATEN_WOCHEN_MAX} Wochen angeben.`),
   wgbAufgabe: jaNeinOpt(),
+  /** Kennzeichen des gezeigten Stands (Eingaben und Nachweise); fehlt = nicht verglichen */
+  gezeigt: z.string().max(5000).optional(),
+  /** je Nachweis: JAHR (ein Jahr nach Mietbeginn), DATUM, OHNE (ohne Frist) oder NICHT (bleibt am Interessenten); nicht genannte wie JAHR */
+  nachweise: z
+    .array(z.object({ id: z.string().max(50), wahl: z.enum(NACHWEIS_WAHL, { error: "Bitte wählen, was mit dem Nachweis geschieht." }).default("JAHR"), loeschenAb: datumOpt() }))
+    .max(200)
+    .default([])
+    .superRefine((liste, ctx) => liste.forEach((x, i) => x.wahl === "DATUM" && !x.loeschenAb && ctx.addIssue({ code: "custom", path: [i, "loeschenAb"], message: "Bitte den Tag angeben." }))),
 });
 
 // --- öffentliche Formulare ---------------------------------------------------------------------------------------

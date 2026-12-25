@@ -41,7 +41,7 @@ export interface VorbelegungsModell {
     nebenkostenVorauszahlungCent: number | null;
     kautionCent: number | null;
   };
-  /** Geburtsdatum (JJJJ-MM-TT) und bisherige Anschrift aus einem übernommenen Interessenten (Paket „interessenten“), sonst leer */
+  /** Geburtsdatum (JJJJ-MM-TT) und bisherige Anschrift vom Mieter (Paket „interessenten“), sonst leer */
   mieter: { name: string; geburtsdatum?: string; anschrift?: string }[];
 }
 

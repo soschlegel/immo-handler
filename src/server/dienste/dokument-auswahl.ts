@@ -93,6 +93,8 @@ export async function sucheAuswahlDokumente(
     {
       AND: [
         v.where,
+        // Selbstauskunft und Nachweise eines Mieters gehören zu keinem anderen Vorgang (Paket „interessenten“)
+        { geschuetzt: false },
         ...(o.id ? [{ id: o.id }] : []),
         ...worte.map((w): Prisma.DokumentWhereInput => {
           const jahr = /^(19|20)\d\d$/.test(w) ? Number(w) : null;

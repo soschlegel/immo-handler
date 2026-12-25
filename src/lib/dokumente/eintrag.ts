@@ -35,6 +35,10 @@ export interface DokumentEintrag {
   unterschrift: Unterschrift | null;
   /** Vorgang, aus dem die App das Dokument erzeugt hat, z. B. „Abrechnung:<id>“; sonst null */
   vorgang: string | null;
+  /** Selbstauskunft oder Nachweis eines Mieters (Paket „interessenten“): Inhalt nur für Bearbeiter in der Web-Oberfläche */
+  geschuetzt: boolean;
+  /** Löschdatum „JJJJ-MM-TT“ oder null */
+  loeschenAb: string | null;
 }
 
 export type StandTon = "warnung" | "erfolg" | "akzent";

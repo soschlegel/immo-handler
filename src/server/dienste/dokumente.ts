@@ -1,6 +1,11 @@
 // Dokumente: Upload in die inhaltsadressierte Ablage, Metadaten, Umhängen, Löschen, Auslieferung. Genau ein Ort je
 // Dokument (Entwurf Abschnitt 5). Sperre und Aufräumen der Ablage: dokument-ablage.ts; KI anstoßen:
 // dokument-ki.ts; Listen und Orte zum Umhängen: dokument-listen.ts.
+//
+// Geschützte Dokumente (`geschuetzt`, Paket „interessenten“: Selbstauskunft und Nachweise eines Mieters) legt nur die App an. Kein Job
+// „Text auslesen“, keine Texterkennung, KI und Suche, nie für Mieter, nie im Export der Jahresmappe; die Datei gibt es nur für Personen
+// mit Schreibrecht am Ort in der Web-Oberfläche, jeder Abruf steht im AuditLog. Freigabe, Text und KI-Ergebnis verhindert zusätzlich ein
+// CHECK in der Datenbank. Das Kennzeichen lässt sich nicht ändern, das Dokument nicht umhängen.
 
 import { MELDUNG_ROLLE, rolleErlaubt, rolleNachAenderung } from "@/lib/abrechnungs-rolle";
 import { kategorieTypFehler } from "@/lib/expose";
@@ -11,7 +16,7 @@ import { schlageTitelVor, titelAusDateiname } from "@/lib/dokumente/titel";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
-import type { Akteur } from "@/server/access/regeln";
+import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import {
   dokumentBedingung as dokumentImBereich,
   emailBedingung,
@@ -48,6 +53,9 @@ const UNBEKANNT = "Dieses Dokument gibt es nicht.";
 /** Große Felder, die beim Ändern und Löschen nicht gebraucht werden. */
 const OHNE_GROSSE_FELDER = { text: true, kiErgebnis: true } as const;
 const MELDUNG_ORT = "Bitte genau einen Ort angeben (Wohnobjekt, Einheit, Mietverhältnis oder Abrechnung).";
+export const MELDUNG_GESCHUETZT = "Dieses Dokument ist geschützt: Seinen Inhalt gibt es nur in der Web-Oberfläche für Personen, die das Mietverhältnis bearbeiten dürfen.";
+export const MELDUNG_GESCHUETZT_ORT = "Dieses Dokument ist geschützt und bleibt am Mietverhältnis.";
+export const MELDUNG_GESCHUETZT_FREIGABE = "Dieses Dokument ist geschützt und lässt sich nicht für Mieter freigeben.";
 export const MELDUNG_FREIGABE_NUR_MENSCH =
   "Die Freigabe für Mieter ändert nur ein Mensch in der Web-Oberfläche, nicht ein API-Key oder Assistent.";
 
@@ -205,12 +213,15 @@ export async function erzeugeDokument(
   neu: ReturnType<typeof pruefeNeuesDokument>,
   datei: AbgelegteDatei,
   herkunft?: Record<string, string>,
+  /** geschütztes Dokument (siehe Dateikopf) mit seinem Löschdatum */
+  schutz?: { loeschenAb: Date | null },
 ) {
   const { daten, ort } = neu;
   verbieteFreigabeUeberKey(akteur, daten.fuerMieter === true);
   const { freigabeErlaubt } = await pruefeOrt(tx, ort);
   await verlangeZielOrt(akteur, ort);
   if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
+  if (schutz && daten.fuerMieter) throw new EingabeFehler({ fuerMieter: MELDUNG_GESCHUETZT_FREIGABE });
   const typFehler = kategorieTypFehler(daten.kategorie, datei.mimeTyp);
   if (typFehler) throw new EingabeFehler({ kategorie: typFehler });
   const dok = await tx.dokument.create({
@@ -224,9 +235,10 @@ export async function erzeugeDokument(
       mimeTyp: datei.mimeTyp,
       groesse: datei.groesse,
       sha256: datei.hash,
+      ...(schutz ? { geschuetzt: true, loeschenAb: schutz.loeschenAb } : {}),
     },
   });
-  if (textJobNoetig(datei.mimeTyp)) {
+  if (!schutz && textJobNoetig(datei.mimeTyp)) {
     await legeJobAn(tx, JOB_TEXT_AUSLESEN, { objekt: dok.id });
   }
   await auditEintrag(tx, akteur, "anlegen", "Dokument", dok.id, {
@@ -294,6 +306,8 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
     // Ohne die großen Felder (ausgelesener Text, KI-Ergebnis): gebraucht werden Ort, Typ, Freigabe und Rolle.
     const alt = await tx.dokument.findUnique({ where: { id }, omit: OHNE_GROSSE_FELDER });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
+    if (alt.geschuetzt && akteur.art === "key") throw new VerbotenFehler(MELDUNG_GESCHUETZT);
+    if (alt.geschuetzt && daten.fuerMieter) throw new EingabeFehler({ fuerMieter: MELDUNG_GESCHUETZT_FREIGABE });
     const typFehler = kategorieTypFehler(daten.kategorie, alt.mimeTyp);
     if (typFehler) throw new EingabeFehler({ kategorie: typFehler });
     const ziel = ort ?? ortVon(alt);
@@ -302,6 +316,7 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
     const fuerMieter = (daten.fuerMieter ?? alt.fuerMieter) && freigabeErlaubt;
     const vorher = ortVon(alt);
     const umgehaengt = ort && (!vorher || vorher.art !== ort.art || vorher.id !== ort.id);
+    if (alt.geschuetzt && umgehaengt) throw new EingabeFehler({ ort: MELDUNG_GESCHUETZT_ORT });
     const rolle = rolleNachAenderung(daten.abrechnungsRolle, alt.abrechnungsRolle, ziel?.art, !!umgehaengt);
     if (!rolle.ok) throw new EingabeFehler({ abrechnungsRolle: rolle.meldung });
     const abrechnungsRolle = rolle.rolle;
@@ -318,6 +333,7 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
       titel: daten.titel,
       ...(fuerMieter !== alt.fuerMieter ? { fuerMieter } : {}),
       ...(abrechnungsRolle !== alt.abrechnungsRolle ? { abrechnungsRolle } : {}),
+      ...(daten.loeschenAb !== undefined && daten.loeschenAb?.getTime() !== alt.loeschenAb?.getTime() ? { loeschenAb: daten.loeschenAb ? datumZuEingabe(daten.loeschenAb) : null } : {}),
       ...(umgehaengt ? { von: vorher ? `${vorher.art}:${vorher.id}` : null, nach: `${ort!.art}:${ort!.id}` } : {}),
     });
     return tx.dokument.findUniqueOrThrow({ where: { id } });
@@ -360,16 +376,21 @@ export async function loescheDokument(akteur: Akteur, id: string) {
   return { ort: ortVon(dok) };
 }
 
-/** Datei eines Dokuments zur Auslieferung (Rechteprüfung wie Lesen). */
+/** Datei eines Dokuments zur Auslieferung (Rechteprüfung wie Lesen; geschützte nur mit Schreibrecht am Ort in der Web-Oberfläche). */
 export async function ladeDokumentDatei(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   await verlangeDokumentImBereich(akteur, id, "lesen");
   const dok = await db.dokument.findUnique({
     where: { id },
-    select: { sha256: true, mimeTyp: true, dateiname: true, groesse: true },
+    select: { sha256: true, mimeTyp: true, dateiname: true, groesse: true, geschuetzt: true },
   });
   if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
+  if (dok.geschuetzt) {
+    if (akteur.art !== "sitzung" || !darfSchreiben(akteur)) throw new VerbotenFehler(MELDUNG_GESCHUETZT);
+    await verlangeDokumentImBereich(akteur, id, "aendern");
+  }
   if (!(await dateiVorhanden(dok.sha256))) throw new NichtGefundenFehler("Die Datei zu diesem Dokument fehlt in der Ablage.");
+  if (dok.geschuetzt) await auditEintrag(db, akteur, "ansehen", "Dokument", id, { geschuetzt: true });
   const inhalt = await leseAbgelegteDatei(dok.sha256);
   return { inhalt, mimeTyp: dok.mimeTyp, dateiname: dok.dateiname };
 }

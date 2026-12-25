@@ -22,6 +22,8 @@ const BEKANNT: Record<string, number> = {
   // `immo-gmail-oauth` (10 min) beim Verbinden mit Gmail, beim Rückruf gelöscht.
   "cookie src/app/api/gmail/verbinden/route.ts": 1,
   "cookie src/app/api/gmail/callback/route.ts": 1,
+  // Paket „interessenten“: Freigabe nach richtiger PIN eines Einladungslinks (30 min, nur unter der Adresse dieses Links).
+  "cookie src/server/interessenten/pin-cookie.ts": 1,
   // Farbschema „thema“ und „Ausblenden“ des Installationshinweises.
   "speicher src/components/rahmen/thema-umschalter.tsx": 1,
   "speicher src/components/pwa/install-hinweis.tsx": 1,

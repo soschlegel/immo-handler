@@ -7,9 +7,9 @@ import { formatiereDatum } from "@/lib/datum";
 import { ZIEL_LISTE } from "@/lib/erinnerungen/anlaesse";
 import { euroText } from "@/lib/geld";
 import { verjaehrungNachRueckgabe } from "@/lib/kaution/regeln";
-import { BESTAND_AN_WOHNUNG, BESTAND_OBJEKT, BESTAND_OBJEKT_ODER_WOHNUNG, BESTAND_WOHNUNG } from "@/server/access/bestand";
+import { BESTAND_AN_WOHNUNG, BESTAND_DOKUMENT, BESTAND_OBJEKT, BESTAND_OBJEKT_ODER_WOHNUNG, BESTAND_WOHNUNG } from "@/server/access/bestand";
 import type { Akteur } from "@/server/access/regeln";
-import { anWohnungBedingung, energieausweisBedingung, ladeSicht, objektOderWohnungBedingung, undBereich } from "@/server/access/sicht";
+import { anWohnungBedingung, dokumentBedingung, energieausweisBedingung, ladeSicht, objektOderWohnungBedingung, undBereich } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 import { tagVon } from "@/lib/mietvertrag/unterschrift";
@@ -80,6 +80,14 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
   const interessentIds = ids(["interessent-angaben", "interessent-loeschen"]);
   const interessenten = interessentIds.length
     ? await db.interessent.findMany({ where: undBereich({ id: { in: interessentIds }, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)), select: { id: true, wohnung: ORT_AUSWAHL.wohnung } })
+    : [];
+  const linkIds = ids(["interessent-link-gesperrt", "interessent-link-ablauf"]);
+  const einladungslinks = linkIds.length
+    ? await db.interessentLink.findMany({ where: undBereich({ id: { in: linkIds }, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)), select: { id: true, wohnungId: true, wohnung: ORT_AUSWAHL.wohnung } })
+    : [];
+  const loeschIds = ids(["dokument-loeschen"]);
+  const zuLoeschen = loeschIds.length
+    ? await db.dokument.findMany({ where: undBereich({ AND: [{ id: { in: loeschIds } }, BESTAND_DOKUMENT] }, dokumentBedingung(s)), select: { id: true, titel: true, geschuetzt: true, mietverhaeltnis: { select: { wohnung: ORT_AUSWAHL.wohnung } }, ...ORT_AUSWAHL } })
     : [];
   const mvIds = ids(["rueckstand", "ausgeglichen", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "mieterhoehung-frist", "index-uebernehmen", "staffel"]);
   const [aufgaben, vertraege, darlehen, ausweise, mvs] = await Promise.all([
@@ -230,6 +238,24 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
           h.anlass === "interessent-angaben"
             ? { titel: "Neue Angaben eines Interessenten", text: verbinde(ortText(x), `eingegangen am ${datum}`), ziel: `/interessenten/${x.id}` }
             : { titel: "Daten eines Interessenten löschen", text: verbinde(ortText(x), `${loeschen}, vorgemerkt ab ${datum}`), ziel: `/interessenten/${x.id}` };
+        break;
+      }
+      case "interessent-link-gesperrt":
+      case "interessent-link-ablauf": {
+        const x = einladungslinks.find((v) => v.id === b);
+        if (!x) break;
+        const gesperrt = h.anlass === "interessent-link-gesperrt";
+        t = {
+          titel: gesperrt ? "Einladungslink gesperrt" : "Einladungslink läuft bald ab",
+          text: verbinde(ortText(x), gesperrt ? "nach mehreren falschen PINs" : `gültig bis ${datum}, noch nichts eingegangen`),
+          ziel: `/interessenten/links?ort=wohnung:${x.wohnungId}`,
+        };
+        break;
+      }
+      case "dokument-loeschen": {
+        const x = zuLoeschen.find((v) => v.id === b);
+        if (!x) break;
+        t = { titel: `Dokument löschen: ${x.titel}`, text: verbinde(ortText(x.mietverhaeltnis ?? x), `vorgemerkt ab ${datum}`), ziel: `/dokumente/${x.id}` };
         break;
       }
       case "woche": {

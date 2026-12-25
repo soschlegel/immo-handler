@@ -343,6 +343,9 @@ export const mieterSchema = z
       .transform((w) => (w === undefined ? undefined : w || null)),
     anredeNachname: optText(100).optional(),
     anredeFrei: optText(200).optional(),
+    // Paket „interessenten“: Vertragsdaten für den Mietvertrag; fehlt = bleibt, leer = keine Angabe
+    geburtsdatum: datumOpt().optional(),
+    bisherigeAnschrift: optText(500).optional(),
   })
   .superRefine((m, ctx) => {
     if (m.anrede === "FREI" && !m.anredeFrei) ctx.addIssue({ code: "custom", path: ["anredeFrei"], message: "Bitte die Anredezeile angeben, z. B. „Sehr geehrte Familie Muster“." });

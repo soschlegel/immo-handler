@@ -15,6 +15,7 @@ import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
 import * as interessenten from "./interessenten";
 import * as interessentenLinks from "./interessenten-links";
+import * as interessentenLinkliste from "./interessenten-linkliste";
 import * as interessentenLoeschen from "./interessenten-loeschen";
 import * as interessentenUebernahme from "./interessenten-uebernahme";
 import * as interessentenVorschlaege from "./interessenten-vorschlaege";
@@ -602,6 +603,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["erzeugeOffenenLink", (a) => interessentenLinks.erzeugeOffenenLink(a, b.wohnungA.id, {})],
       ["widerrufeLink", (a) => interessentenLinks.widerrufeLink(a, interessentLink.id)],
       ["holeOffenenLink", (a) => interessentenLinks.holeOffenenLink(a, b.wohnungA.id)],
+      ["entsperreLink", (a) => interessentenLinks.entsperreLink(a, interessentLink.id)],
+      ["neueLinkPin", (a) => interessentenLinks.neueLinkPin(a, interessentLink.id)],
+      ["listeEinladungslinks", (a) => interessentenLinkliste.listeEinladungslinks(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
+      ["holeEinladungslink", (a) => interessentenLinkliste.holeEinladungslink(a, interessentLink.id)],
       ["loescheInteressent", (a) => interessentenLoeschen.loescheInteressent(a, interessent.id)],
       ["loeschePruefdaten", (a) => interessentenLoeschen.loeschePruefdaten(a, interessent.id)],
       ["setzeLoeschfrist", (a) => interessentenLoeschen.setzeLoeschfrist(a, interessent.id, 1, { loeschenAb: "2099-01-01" })],

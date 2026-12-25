@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { widerrufeLinkAktion } from "@/app/(app)/interessenten/aktionen";
-import { FormularDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
 import { formatiereZeitpunkt, heute as heuteBerechnen } from "@/lib/datum";
 import { formularSeite } from "@/lib/formular/adresse";
@@ -8,18 +6,22 @@ import { MAX_OFFEN_GESAMT } from "@/lib/interessenten/arten";
 import type { Akteur } from "@/server/access/regeln";
 import type { OrtRechte } from "@/server/access/sicht";
 import { listeInteressenten } from "@/server/dienste/interessenten";
+import { listeEinladungslinks } from "@/server/dienste/interessenten-linkliste";
 import { holeOffenenLink, linkVorgaben, MELDUNG_VERMIETER_FEHLT } from "@/server/dienste/interessenten-links";
 import { linkFelder, linkWerte } from "./felder";
 import { InteressentenListe } from "./interessenten-liste";
+import { LinkAktionen } from "./link-aktionen";
+import { LinkListe } from "./linkliste";
 import { LinkDialog } from "./link-dialog";
 
 /** Offene Interessenten einer Einheit mit Anlegen und offenem Link für Aushang oder Anzeige. */
 export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur: Akteur; wohnungId: string; rechte: OrtRechte }) {
   const web = rechte.schreiben && akteur.art === "sitzung";
   const ort = { art: "wohnung" as const, id: wohnungId };
-  const [offen, alle, link, vorgaben] = await Promise.all([
+  const [offen, alle, persoenliche, link, vorgaben] = await Promise.all([
     listeInteressenten(akteur, { ort, stand: "offen", proSeite: 20 }),
     listeInteressenten(akteur, { ort, proSeite: 1 }),
+    listeEinladungslinks(akteur, { ort, nurPersoenliche: true, proSeite: 10 }),
     web ? holeOffenenLink(akteur, wohnungId) : null,
     web ? linkVorgaben(akteur, wohnungId) : null,
   ]);
@@ -43,6 +45,19 @@ export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur
         </div>
       </div>
       <InteressentenListe interessenten={offen.eintraege} heute={heuteBerechnen()} leerText="Keine offenen Interessenten." />
+      {persoenliche.gesamt > 0 && (
+        <div className="mt-5" data-testid="links-der-einheit">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Offene Links an Interessenten ({persoenliche.gesamt})</h3>
+            {persoenliche.gesamt > persoenliche.eintraege.length && (
+              <Link href={`/interessenten/links?ort=wohnung:${wohnungId}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+                Alle anzeigen
+              </Link>
+            )}
+          </div>
+          <LinkListe links={persoenliche.eintraege} jetzt={new Date()} leerText="Keine offenen Links." />
+        </div>
+      )}
       {web && vorgaben && (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-gedaempft" data-testid="offener-link">
           {vorgaben.vermieterFehlt ? (
@@ -62,7 +77,7 @@ export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur
                 versteckt={{ wohnungId }}
                 einmalig={false}
               />
-              {link && <FormularDialog knopf="Widerrufen" knopfVariante="geist" titel="Offenen Link widerrufen?" aktion={widerrufeLinkAktion} felder={[]} versteckt={{ id: link.id }} absenden="Widerrufen" absendenVariante="gefahr" vorspann={<p className="text-gedaempft">Wer den Link danach öffnet, sieht nur noch, dass er nicht mehr gültig ist. Eingegangene Anfragen bleiben.</p>} />}
+              {link && <LinkAktionen l={{ id: link.id, mitPin: false, pinFehlversuche: 0, pinGesperrtAm: null }} offen />}
             </>
           )}
         </div>

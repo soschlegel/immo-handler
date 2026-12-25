@@ -9,6 +9,8 @@ import { HINWEIS_TEXTERKENNUNG, seitenText } from "@/lib/texterkennung";
 export const TEXT_STANDARD = 50_000;
 export const TEXT_MAX = 1_000_000;
 
+export const HINWEIS_GESCHUETZT = "Geschütztes Dokument (Selbstauskunft oder Nachweis eines Mieters): Der Inhalt ist nur in der Web-Oberfläche einsehbar.";
+
 // ---------------------------------------------------------------------------
 // Ausgabe
 // ---------------------------------------------------------------------------
@@ -28,6 +30,8 @@ interface DokumentRoh {
   textQuelle: string | null;
   ocrStatus: string;
   fuerMieter: boolean;
+  geschuetzt?: boolean;
+  loeschenAb?: Date | null;
   abrechnungsRolle: string | null;
   wohnobjektId: string | null;
   wohnungId: string | null;
@@ -68,6 +72,10 @@ export function dokumentListeAus(d: DokumentRoh) {
     abrechnungId: d.abrechnungId,
     emailId: d.emailId,
     fuerMieter: d.fuerMieter,
+    loeschenAb: d.loeschenAb ? datumZuEingabe(d.loeschenAb) : null,
+    // Paket „interessenten“: nur dass es das Dokument gibt; Inhalt und Notiz nie über Schnittstellen
+    geschuetzt: d.geschuetzt === true,
+    ...(d.geschuetzt ? { hinweis: HINWEIS_GESCHUETZT } : {}),
     abrechnungsRolle: d.abrechnungsRolle,
     kiStatus: d.kiStatus,
     // Herkunft des Texts: AUSZUG (Textebene) oder TEXTERKENNUNG (OCR, fehleranfällig); null ohne Text.
@@ -97,7 +105,7 @@ export interface TextOptionen {
 export function dokumentDetailAus(d: DokumentDetailRoh, o: TextOptionen = {}) {
   return {
     ...dokumentListeAus(d),
-    notiz: d.notiz,
+    notiz: d.geschuetzt ? null : d.notiz,
     kiZusammenfassung: d.kiZusammenfassung,
     kiAuswerter: d.kiAuswerter,
     kiFehler: d.kiFehler,

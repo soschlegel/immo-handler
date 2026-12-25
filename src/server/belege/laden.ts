@@ -29,7 +29,7 @@ export interface BereichInfo {
   sichtBuchung?: Prisma.BuchungWhereInput;
 }
 
-const OHNE = { kategorie: { notIn: [...OHNE_KATEGORIEN] } } satisfies Prisma.DokumentWhereInput;
+const OHNE = { geschuetzt: false, kategorie: { notIn: [...OHNE_KATEGORIEN] } } satisfies Prisma.DokumentWhereInput;
 
 /**
  * Eingeschränkte Sicht (Paket „zugang“): Bedingungen aus `src/server/access/sicht.ts`, die der Dienst übergibt.

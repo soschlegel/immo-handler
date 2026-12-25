@@ -9,13 +9,14 @@ import { PHASEN, type InteressentPhase } from "@/lib/interessenten/arten";
 import { EingabeFehler } from "@/server/access/fehler";
 import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
 import { aendereInteressent, legeInteressentAn, sageUebrigenAb, setzeInteressentStand } from "@/server/dienste/interessenten";
-import { erzeugeInteressentLink, erzeugeOffenenLink, widerrufeLink } from "@/server/dienste/interessenten-links";
+import { entsperreLink, erzeugeInteressentLink, erzeugeOffenenLink, neueLinkPin, widerrufeLink } from "@/server/dienste/interessenten-links";
 import { loescheInteressent, loeschePruefdaten, setzeLoeschfrist } from "@/server/dienste/interessenten-loeschen";
 import { uebernimmAlsMieter } from "@/server/dienste/interessenten-uebernahme";
 import { markiereGeprueft, uebernimmVorschlaege } from "@/server/dienste/interessenten-vorschlaege";
 
-/** Ergebnis des Erzeugens: Der Link (Pfad mit Token) steht nur in dieser einen Antwort. */
-export type LinkErgebnis = AktionsErgebnis | { status: "link"; pfad: string; laeuftAbAm: number };
+/** Ergebnis des Erzeugens: Der Link (Pfad mit Token) und seine PIN stehen nur in dieser einen Antwort. */
+export type LinkErgebnis = AktionsErgebnis | { status: "link"; pfad: string; laeuftAbAm: number; pin: string | null };
+export type PinErgebnis = AktionsErgebnis | { status: "pin"; pin: string };
 
 /** Ankreuzfelder über alle Werte lesen: Das versteckte „nein“ steht vorweg. */
 function mitSchaltern(daten: FormData, namen: readonly string[]): Record<string, unknown> {
@@ -40,7 +41,7 @@ export async function sageUebrigenAbAktion(_: AktionsErgebnis, daten: FormData):
   return ergebnisMitHinweis(await fuehreAus((akteur) => sageUebrigenAb(akteur, text(daten, "id"))), (w) => `${w.abgesagt} ${w.abgesagt === 1 ? "Interessent" : "Interessenten"} auf „abgesagt“ gesetzt. Bitte sagen Sie ihnen selbst Bescheid.`);
 }
 
-const SCHALTER = ["tiereErlaubt", "oeffentlicheStelle", "anschrift", "zimmer", "flaeche"] as const;
+const SCHALTER = ["tiereErlaubt", "oeffentlicheStelle", "anschrift", "zimmer", "flaeche", "mitPin"] as const;
 
 export async function erzeugeLinkAktion(_: LinkErgebnis, daten: FormData): Promise<LinkErgebnis> {
   const eingabe = mitSchaltern(daten, SCHALTER);
@@ -51,11 +52,20 @@ export async function erzeugeLinkAktion(_: LinkErgebnis, daten: FormData): Promi
     if (!(PHASEN as readonly string[]).includes(phase)) throw new EingabeFehler({ phase: "Diesen Zeitpunkt gibt es nicht." });
     return erzeugeInteressentLink(akteur, text(daten, "id"), phase as InteressentPhase, eingabe);
   });
-  return a.ok ? { status: "link", pfad: a.wert.pfad, laeuftAbAm: a.wert.laeuftAbAm.getTime() } : a.ergebnis;
+  return a.ok ? { status: "link", pfad: a.wert.pfad, laeuftAbAm: a.wert.laeuftAbAm.getTime(), pin: a.wert.pin } : a.ergebnis;
 }
 
 export async function widerrufeLinkAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => widerrufeLink(akteur, text(daten, "id"))));
+}
+
+export async function entsperreLinkAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => entsperreLink(akteur, text(daten, "id"))));
+}
+
+export async function neueLinkPinAktion(_: PinErgebnis, daten: FormData): Promise<PinErgebnis> {
+  const a = await fuehreAus((akteur) => neueLinkPin(akteur, text(daten, "id")));
+  return a.ok ? { status: "pin", pin: a.wert.pin } : a.ergebnis;
 }
 
 export async function uebernimmVorschlaegeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
@@ -85,5 +95,5 @@ export async function uebernimmAlsMieterAktion(_: AktionsErgebnis, daten: FormDa
   const eingabe = mitSchaltern(daten, ["wgbAufgabe"]);
   const a = await fuehreAus((akteur) => uebernimmAlsMieter(akteur, text(daten, "id"), text(daten, "baseVersion"), eingabe));
   if (!a.ok) return a.ergebnis;
-  redirect(`/mietverhaeltnisse/${a.wert.mietverhaeltnisId}`);
+  redirect(`/mietverhaeltnisse/${a.wert.mietverhaeltnisId}?uebernommen=1`);
 }

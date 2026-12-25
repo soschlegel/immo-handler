@@ -23,12 +23,14 @@ function objektId(job: AbgeholterJob): string {
   return n.objekt;
 }
 
+/** Dokument mit Inhalt für Text- und KI-Aufträge; geschützte (Paket „interessenten“) bekommt kein Auftrag je zu lesen. */
 export async function ladeDokument(id: string) {
   const dok = await db.dokument.findUnique({
     where: { id },
-    select: { id: true, sha256: true, mimeTyp: true, text: true, kategorie: true, textQuelle: true, ocrStatus: true },
+    select: { id: true, sha256: true, mimeTyp: true, text: true, kategorie: true, textQuelle: true, ocrStatus: true, geschuetzt: true },
   });
   if (!dok) return null;
+  if (dok.geschuetzt) throw new EndgueltigerFehler("Dieses Dokument ist geschützt und wird nicht ausgewertet.");
   if (!(await dateiVorhanden(dok.sha256))) throw new EndgueltigerFehler("Die Datei fehlt in der Ablage.");
   return { ...dok, inhalt: await leseAbgelegteDatei(dok.sha256) };
 }
@@ -196,6 +198,6 @@ export const kiAuswertung: JobArt = {
     });
   },
   async endgueltigGescheitert(job, meldung) {
-    await db.dokument.updateMany({ where: { id: objektId(job) }, data: { kiStatus: "FEHLER", kiFehler: meldung.slice(0, 2000) } });
+    await db.dokument.updateMany({ where: { id: objektId(job), geschuetzt: false }, data: { kiStatus: "FEHLER", kiFehler: meldung.slice(0, 2000) } });
   },
 };

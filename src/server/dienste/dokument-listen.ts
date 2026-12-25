@@ -38,6 +38,8 @@ const LISTEN_FELDER = {
   abrechnungsRolle: true,
   notiz: true,
   erstelltAm: true,
+  geschuetzt: true,
+  loeschenAb: true,
 } as const;
 
 /** Ohne die Bezüge, aus denen `eintrag` entsteht. */

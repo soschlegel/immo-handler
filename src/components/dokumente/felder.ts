@@ -62,22 +62,23 @@ export function dokumentFelder(standardKategorie = "SONSTIGES", mitRolle = false
 }
 
 /** Felder zum Bearbeiten; die Rolle nur, wenn das Dokument an einer Abrechnung hängt (fällt beim Umhängen weg). */
-export function dokumentBearbeitenFelder(orte: OrtsOption[], mitRolle = false): FeldDefinition[] {
+export function dokumentBearbeitenFelder(orte: OrtsOption[], mitRolle = false, geschuetzt = false): FeldDefinition[] {
   return [
     { name: "titel", beschriftung: "Titel", pflicht: true, breit: true },
     { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: KATEGORIE_OPTIONEN, pflicht: true },
     { name: "datum", beschriftung: "Datum", typ: "datum" },
-    { name: "ort", beschriftung: "Gehört zu", typ: "ort", auswahlTitel: "Zuordnen zu …", optionen: orte, pflicht: true, breit: true },
+    { name: "loeschenAb", beschriftung: "Löschen ab", typ: "datum", breit: true, hinweis: "Freiwillig. Ab diesem Tag erinnert die App ans Löschen; gelöscht wird nur durch Sie. Leer = ohne Löschdatum." },
+    ...(geschuetzt ? [] : [{ name: "ort", beschriftung: "Gehört zu", typ: "ort", auswahlTitel: "Zuordnen zu …", optionen: orte, pflicht: true, breit: true } satisfies FeldDefinition]),
     ...(mitRolle ? [{ ...ROLLE_FELD, hinweis: "Fällt weg, wenn das Dokument woandershin umgehängt wird", breit: true }] : []),
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
-    {
+    ...(geschuetzt ? [] : [{
       name: "fuerMieter",
       beschriftung: "Für Mieter freigeben",
       typ: "schalter",
       breit: true,
       hinweis:
         "Nur am Mietverhältnis, an einer Nebenkostenabrechnung (sichtbar ab „Versendet“) und am Wohnobjekt (dort für alle Mieter des Objekts). Mieter sehen Titel und Datei, nie Notiz, Text oder KI-Ergebnis.",
-    },
+    } satisfies FeldDefinition]),
   ];
 }
 
@@ -88,12 +89,14 @@ export function dokumentWerte(d: {
   notiz: string | null;
   fuerMieter: boolean;
   abrechnungsRolle?: string | null;
+  loeschenAb?: Date | null;
 }, ort: string): Record<string, string> {
   return {
     titel: d.titel,
     kategorie: d.kategorie,
     datum: datumZuEingabe(d.datum),
     notiz: d.notiz ?? "",
+    loeschenAb: datumZuEingabe(d.loeschenAb),
     ort,
     fuerMieter: d.fuerMieter ? "ja" : "nein",
     abrechnungsRolle: d.abrechnungsRolle ?? "",

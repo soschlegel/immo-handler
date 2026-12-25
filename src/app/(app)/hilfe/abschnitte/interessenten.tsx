@@ -28,6 +28,21 @@ export const Interessenten: HilfeAbschnitt = {
         Absendung legt eine neue Anfrage an, höchstens 20 am Tag und 100 in 30 Tagen je Einheit. Voraussetzung ist, dass Name und Anschrift des Vermieters
         eingetragen sind, weil das Formular sagen muss, wer verantwortlich ist.
       </p>
+      <p>
+        <strong>PIN.</strong> Einen persönlichen Link können Sie beim Erzeugen <strong>mit PIN schützen</strong>; empfohlen ist das bei „Nachweise
+        und Vertragsdaten“. Die App würfelt sechs Ziffern und zeigt sie einmal zusammen mit dem Link. Geben Sie beides auf verschiedenen Wegen
+        weiter, zum Beispiel den Link per E-Mail und die PIN am Telefon. Ohne PIN sieht man über den Link nichts, auch nicht, um welche Wohnung es
+        geht. Nach fünf falschen Eingaben ist der Link gesperrt; Sie bekommen einen Hinweis und können <strong>Entsperren</strong> oder eine{" "}
+        <strong>Neue PIN</strong> erzeugen. Damit die Person die PIN nicht bei jedem Schritt neu eingeben muss, merkt sich ihr Browser die Freigabe
+        bis 30 Minuten nach der letzten Eingabe.
+      </p>
+      <p>
+        <strong>Offene Links.</strong> Unter <strong>Mieter › Offene Links</strong> stehen alle gültigen Links über alle Einheiten: für wen, bis
+        wann, zuletzt geöffnet, was eingegangen ist, ob mit PIN oder gesperrt. Dort widerrufen und entsperren Sie auch. Filtern lässt sich nach Ort,
+        Zeitpunkt, „läuft bald ab“ und „gesperrt“; auf Wunsch erscheinen abgelaufene und widerrufene der letzten 30 Tage. Den Link selbst zeigt die
+        App nie wieder an. <strong>Link verloren?</strong> Erzeugen Sie einen neuen, der alte wird damit ungültig. Läuft ein Link in zwei Tagen ab,
+        ohne dass etwas eingegangen ist, erinnert „Was steht an“ einmal daran.
+      </p>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <caption className="mb-2 text-left font-medium">Was wann gefragt wird</caption>
@@ -63,20 +78,34 @@ export const Interessenten: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Eingaben übernehmen.</strong> Was über einen Link kommt, ist ein Vorschlag: Bisheriger und neuer Wert stehen nebeneinander, Sie
-        übernehmen einzelne Felder oder alle. Antworten zur Prüfung (Einkommen, Insolvenz und Ähnliches) und Nachweise bleiben davon getrennt und
-        kommen nie ins Mietverhältnis. Nachweise liegen nicht unter „Dokumente“: Es laufen weder Texterkennung noch KI, und jeder Abruf steht im
+        übernehmen einzelne Felder oder alle. Antworten zur Prüfung (Einkommen, Insolvenz und Ähnliches) und Nachweise bleiben davon getrennt. Nachweise liegen vor dem Vertrag nicht unter „Dokumente“: Es laufen weder Texterkennung noch KI, und jeder Abruf steht im
         Protokoll. Sehen können Eingaben und Nachweise nur Bearbeiter der Einheit.
       </p>
       <p>
-        <strong>Als Mieter übernehmen</strong> erscheint beim Stand „ausgewählt“. Eine Prüfmaske zeigt Mieter, Miete, Bankverbindung und
-        Notfallkontakt; erst mit dem Absenden entsteht das Mietverhältnis. Den übrigen Interessenten der Einheit sagen Sie danach gesammelt ab –
+        <strong>Als Mieter übernehmen</strong> erscheint beim Stand „ausgewählt“. Eine Prüfmaske zeigt Mieter, Miete, Bankverbindung,
+        Notfallkontakt und Nachweise; erst mit dem Absenden entsteht das Mietverhältnis. Was dabei wohin geht:
+      </p>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>Kontakt, Anrede, Geburtsdatum und bisherige Anschrift stehen danach am Mieter. Der Mieter sieht Geburtsdatum und bisherige Anschrift nicht.</li>
+        <li>Die Antworten werden zu einem PDF „Selbstauskunft vom …“ am Mietverhältnis: jede Frage im Wortlaut mit der Antwort.</li>
+        <li>
+          Nachweise hängen als Dokumente am Mietverhältnis, mit Löschdatum ein Jahr nach Mietbeginn. Je Nachweis wählen Sie ein anderes Datum, kein
+          Datum oder „nicht übernehmen“.
+        </li>
+        <li>
+          Selbstauskunft und Nachweise sind <strong>geschützt</strong>: nie für Mieter, keine Texterkennung, keine KI, nicht in Suche und
+          Jahresmappe, über Schnittstellen nur als Tatsache. Den Inhalt sehen nur Bearbeiter, jeder Abruf steht im Protokoll.
+        </li>
+      </ul>
+      <p>
+        Danach bietet die App <strong>Mietvertrag als Entwurf anlegen</strong> an, vorbelegt mit allen Vertragsdaten. Den übrigen Interessenten der Einheit sagen Sie danach gesammelt ab –
         Bescheid geben Sie ihnen selbst.
       </p>
       <p>
         <strong>Löschen.</strong> Nach einer Absage oder einem Rückzug merkt die App den Eintrag vor, spätestens sechs Monate danach. Nach dem
-        Vertragsschluss merkt sie Nachweise und Antworten zur Prüfung vor (Vorgabe vier Wochen). „Prüfangaben jetzt löschen“ entfernt damit auch Kontakt,
-        Geburtsdatum, Anschrift, Bankverbindung und Notfallkontakt am Interessenten; es bleiben Name, Stand, Verlauf und der Verweis auf das
-        Mietverhältnis, wo steht, was Sie übernommen haben. Beides und Vorgänge, die sechs Monate liegen,
+        Übernehmen bleiben am Interessenten nur Name, Stand, Verlauf und der Verweis auf das Mietverhältnis; nicht übernommene Nachweise merkt die App
+        dort zum Löschen vor (Vorgabe vier Wochen). Übernommene Nachweise melden sich an ihrem Löschdatum. Das Löschdatum gibt es für jedes
+        Dokument unter „Bearbeiten“. All das und Vorgänge, die sechs Monate liegen,
         erscheinen unter „Was steht an“ und melden sich täglich, bis Sie löschen. Von selbst löscht die App nichts. „Löschen“ entfernt alles samt Dateien; im Protokoll
         bleibt nur, dass gelöscht wurde. In Sicherungen verschwinden die Daten erst mit deren Ablauf.
       </p>

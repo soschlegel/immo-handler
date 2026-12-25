@@ -1,6 +1,8 @@
 // Einstellungen eines Einladungslinks (Paket „interessenten“): was die Verwaltung über die Einheit freigibt und welche Fragen sie
 // stellt. Sie stehen als JSON am Link und werden beim Lesen geprüft; Unbekanntes und Fehlendes wird zu „nicht freigegeben“.
 
+import { heute, TAG_MS } from "@/lib/datum";
+
 export interface LinkEinstellungen {
   /** Angaben zur Einheit, die die Seite zeigen darf */
   anschrift: boolean;
@@ -52,4 +54,11 @@ export function leseEinstellungen(json: unknown): LinkEinstellungen {
 export function schwelleVorschlag(kaltmieteCent: number | null, nebenkostenCent: number | null): number | null {
   if (!kaltmieteCent) return null;
   return Math.round(((kaltmieteCent + (nebenkostenCent ?? 0)) * 3) / 1000) * 1000;
+}
+
+/** „läuft heute ab“, „läuft morgen ab“, „läuft in 5 Tagen ab“; danach „abgelaufen“. Gezählt in Kalendertagen (Berlin). */
+export function ablaufText(laeuftAbAm: Date, jetzt: Date = new Date()): string {
+  if (laeuftAbAm.getTime() <= jetzt.getTime()) return "abgelaufen";
+  const tage = Math.round((heute(laeuftAbAm).getTime() - heute(jetzt).getTime()) / TAG_MS);
+  return tage === 0 ? "läuft heute ab" : tage === 1 ? "läuft morgen ab" : `läuft in ${tage} Tagen ab`;
 }

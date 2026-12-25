@@ -108,7 +108,7 @@ const dokumente: SuchQuelle = {
       FROM (
         SELECT d.id, ts_rank(${DOKUMENT_VEKTOR}, ${tsquery(k.text)}) AS rang, coalesce(d.datum, d."erstelltAm") AS datum
         FROM "Dokument" d
-        WHERE ${DOKUMENT_VEKTOR} @@ ${tsquery(k.text)} ${ortSpaltenImBereich("d", k.bereich)} ${k.sicht ? ortOderEigenePost("d", k.sicht, true) : leer}
+        WHERE NOT d.geschuetzt AND ${DOKUMENT_VEKTOR} @@ ${tsquery(k.text)} ${ortSpaltenImBereich("d", k.bereich)} ${k.sicht ? ortOderEigenePost("d", k.sicht, true) : leer}
         ORDER BY rang DESC, datum DESC, d.id
         LIMIT ${k.zeilen}
       ) t JOIN "Dokument" d ON d.id = t.id

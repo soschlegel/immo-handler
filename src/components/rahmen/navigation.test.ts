@@ -143,6 +143,7 @@ describe("Reiterleiste", () => {
     expect(reiterleisteFuer("/wohnungen/abc", {}, MIT_EINGANG)).toBeNull();
     expect(reiterleisteFuer("/mieter", {}, MIT_EINGANG)).toMatchObject({ aktiv: "mieter" });
     expect(reiterleisteFuer("/interessenten", {}, MIT_EINGANG)).toMatchObject({ aktiv: "interessenten" });
+    expect(reiterleisteFuer("/interessenten/links", {}, MIT_EINGANG)).toMatchObject({ aktiv: "einladungslinks" });
     expect(reiterleisteFuer("/interessenten/abc", {}, MIT_EINGANG)).toBeNull();
     expect(reiterleisteFuer("/kaufkandidaten", {}, MIT_EINGANG)).toBeNull();
     expect(reiterleisteFuer("/", {}, MIT_EINGANG)).toBeNull();

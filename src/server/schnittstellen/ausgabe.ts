@@ -373,7 +373,7 @@ interface MietverhaeltnisRoh {
   kontoAb?: Date | null;
   kontoAnfangssaldoCent?: number;
   mietkontoFuerMieter?: boolean;
-  mieter?: { id: string; name: string; email: string | null; telefon: string | null; anrede?: string | null; anredeNachname?: string | null; anredeFrei?: string | null }[];
+  mieter?: { id: string; name: string; email: string | null; telefon: string | null; anrede?: string | null; anredeNachname?: string | null; anredeFrei?: string | null; geburtsdatum?: Date | null; bisherigeAnschrift?: string | null }[];
   kontakte?: KontaktRoh[];
   wohnung?: { id: string; art?: string; bezeichnung: string; wohnobjekt: { id: string; name: string } };
   mietstufen?: MietstufeRoh[];
@@ -411,7 +411,7 @@ export function mietverhaeltnisAus(m: MietverhaeltnisRoh, jetzt: Date = heute(),
     // Paket „einstieg2“: gespeicherter Startpunkt des Mietkontos (null = ab Mietbeginn) und Anfangsstand
     ...(m.kontoAb !== undefined ? { kontoAb: tag(m.kontoAb), kontoAnfangssaldoCent: m.kontoAnfangssaldoCent ?? 0 } : {}),
     ...(m.mietkontoFuerMieter !== undefined ? { mietkontoFuerMieter: m.mietkontoFuerMieter } : {}),
-    ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon, anrede: x.anrede ?? null, anredeNachname: x.anredeNachname ?? null, anredeFrei: x.anredeFrei ?? null })) } : {}),
+    ...(m.mieter ? { mieter: m.mieter.map((x) => ({ id: x.id, name: x.name, email: x.email, telefon: x.telefon, anrede: x.anrede ?? null, anredeNachname: x.anredeNachname ?? null, anredeFrei: x.anredeFrei ?? null, geburtsdatum: tag(x.geburtsdatum ?? null), bisherigeAnschrift: x.bisherigeAnschrift ?? null })) } : {}),
     ...(m.kontakte ? { kontakte: m.kontakte.map((k) => kontaktAus(k)) } : {}),
     ...(m.mietstufen ? { mietstufen: m.mietstufen.map(mietstufeAus) } : {}),
     ...(m.mietanpassung !== undefined ? { mietanpassung: mietanpassungAus(m.mietanpassung) } : {}),

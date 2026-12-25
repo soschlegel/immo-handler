@@ -10,8 +10,8 @@ import * as route from "@/app/api/mcp/route";
 import * as einzel from "@/app/api/v1/[art]/[id]/route";
 import * as liste from "@/app/api/v1/[art]/route";
 import { db } from "@/server/db";
-import { interessentenBestand, linkFuer, neuerInteressent } from "@/server/dienste/interessenten-test-hilfe";
-import { erzeugeOffenenLink } from "@/server/dienste/interessenten-links";
+import { interessentenBestand, linkFuer, LINK_EINGABE, neuerInteressent } from "@/server/dienste/interessenten-test-hilfe";
+import { erzeugeInteressentLink, erzeugeOffenenLink } from "@/server/dienste/interessenten-links";
 import { ladeNachweisHoch, speichereAngaben } from "@/server/dienste/interessentenportal";
 import { mitFrischenBegrenzungen, tokenAus } from "@/server/dienste/mieter-test-hilfe";
 import { hatTestDatenbank } from "@/server/dienste/test-hilfe";
@@ -74,7 +74,19 @@ describe.skipIf(!hatTestDatenbank)("MCP und REST – Paket „interessenten“ (
     const v = (await db.interessent.findUniqueOrThrow({ where: { id } })).version;
     for (const args of [{ stand: "VERTRAG" }, { iban: "DE89370400440532013000" }, { personen: [] }, { wohnungId: "x" }]) expect((await ruf("update_interessent", { id, base_version: v, ...args })).isError, JSON.stringify(args)).toBe(true);
     const werkzeuge = (await client.listTools()).tools.map((t) => t.name).filter((x) => /interessent|link|nachweis/.test(x));
-    expect(werkzeuge.sort()).toEqual(["get_interessent", "liste_interessenten", "update_interessent"]);
+    expect(werkzeuge.sort()).toEqual(["get_einladungslink", "get_interessent", "liste_einladungslinks", "liste_interessenten", "update_interessent"]);
+
+    // Links nur als Tatsache: nie Token, PIN oder Eingaben
+    const mitPin = await erzeugeInteressentLink(ed, id, "ANMIETUNG", { ...LINK_EINGABE, mitPin: "ja" });
+    const links = await ruf("liste_einladungslinks", { wohnung: w1.id });
+    const eintraege = links.structuredContent!.daten!.eintraege!;
+    expect(eintraege).toHaveLength(2);
+    expect(eintraege.find((x) => x.phase === "ANMIETUNG")).toMatchObject({ mitPin: true, gesperrt: false, status: "GUELTIG", interessentId: id, speicherungen: 0, zuletztGeoeffnetAm: null });
+    expect(eintraege.find((x) => x.interessentId === null)).toMatchObject({ phase: "BESICHTIGUNG", speicherungen: 1, mitPin: false });
+    const einer = await ruf("get_einladungslink", { id: eintraege[0].id });
+    for (const x of [JSON.stringify(links), JSON.stringify(einer)]) expect(x).not.toMatch(new RegExp(`${mitPin.pin}|${tokenAus(mitPin.pfad)}|argon2|[Hh]ash|/angaben/|Olga|versuche`));
+    expect((await ruf("liste_einladungslinks", { zustand: "falsch" })).isError).toBe(true);
+    expect((await liste.POST(anfrage("einladungslinks", key, { method: "POST", body: "{}" }), ctx({ art: "einladungslinks" }))).status).toBeGreaterThanOrEqual(403);
 
     // REST: kein Anlegen, kein Löschen, kein Weg zu den Nachweisen
     expect((await liste.POST(anfrage("interessenten", key, { method: "POST", body: JSON.stringify({ wohnungId: w1.id }) }), ctx({ art: "interessenten" }))).status).toBe(403);
