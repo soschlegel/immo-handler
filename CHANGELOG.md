@@ -2,6 +2,25 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (kontakte)
+
+### Neu
+
+- **Adressbuch** (Kontakte › Adressbuch): Kontakte, Mieter, Eigentümer und Hausverwaltungen in einer Liste mit Telefon und E-Mail zum Antippen, Filter nach Art und Ort, Suche auch über Telefonnummern in jeder Schreibweise. Jede Person sieht nur, was sie auch am Ursprung sieht; frühere Mieter sind ausgeblendet, ihre Zahl steht dabei.
+- **Kontakte an mehreren Objekten oder allgemein:** Ein Hausmeister gilt für mehrere Häuser, ein Handwerker für alle. Die Freigabe für Mieter gilt je Objekt. Allgemeine Kontakte sehen alle Personen der Verwaltung, ändern nur Administratoren.
+- **Kontaktkarte** mit Stammdaten, zugeordneten Objekten und Schäden, Aufgaben, Buchungen aus Schäden und E-Mails.
+- **Gewerke und „bevorzugt“** bei Handwerkern und Versorgern; der Schadensdialog bietet bevorzugte mit passendem Gewerk zuerst an, dann die übrigen am Objekt, dann allgemeine.
+- **Hinweis auf doppelte Kontakte** beim Anlegen (E-Mail, Telefonnummer, Name mit Firma) mit dem Angebot, den vorhandenen zuzuordnen.
+- **REST und MCP:** `adressbuch` (nur lesen); `kontakte` mit `wohnobjektIds`, `allgemein`, `gewerke`, `bevorzugt` und Filter `allgemein`.
+
+### Geändert
+
+- REST/MCP: `wohnobjektId` eines Kontakts ist nur noch gesetzt, wenn er genau einem (sichtbaren) Objekt zugeordnet ist; alle stehen in `wohnobjektIds`.
+- Der Menüpunkt „Kontakte“ öffnet das Adressbuch. Treffer der Suche und Einträge im AuditLog führen zur Kontaktkarte.
+- E-Mails eines Kontakts mit mehreren Objekten oder ohne Objekt werden dem Kontakt, aber keinem Ort zugeordnet.
+- Zuständig für eine Aufgabe kann auch ein allgemeiner Kontakt sein.
+- Migration `kontakte`: neue Tabelle `KontaktObjekt` (bisherige Zuordnungen werden kopiert), `gewerke` und `bevorzugt` am Kontakt; der CHECK „genau ein Ort“ wird zu „nicht Mietverhältnis und Objekt zugleich“. Die Spalten `wohnobjektId` und `fuerMieter` am Kontakt bleiben und werden mitgeführt.
+
 ## 0.2.86 – 25.12.2026
 
 ### Neu

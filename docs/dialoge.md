@@ -49,7 +49,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Anfahrt erfassen (Paket „steuer2“) | `finanzen/anfahrt-dialog.tsx` | Einheit (Kopf, jeder Reiter) | 6 + 1 je weitere Einheit (`mindestens`) | `anfahrt-neu` | neu |
 | Miete ändern ab …, Stufe korrigieren | `mietkonto/mietstufen-karte.tsx` | Mietverhältnis | 5 (`mindestens`) | `mietstufe-neu`, `mietstufe:<id>` | umgestellt |
 | Kautionsbewegung erfassen | `kaution/kaution-bereich.tsx` | Mietverhältnis | 6 | `kautionsbewegung-neu` | umgestellt |
-| Kontakt anlegen, bearbeiten | `kontakte/kontakt-liste.tsx` | Objekt, Mietverhältnis | 10 | `kontakt-neu`, `kontakt:<id>` | umgestellt |
+| Kontakt anlegen (mit Rückfrage bei möglichen Dubletten), bearbeiten | `kontakte/kontakt-dialog.tsx`, `kontakte/kontakt-liste.tsx`, `app/kontakte/[id]/page.tsx` | Adressbuch, Kontaktkarte, Objekt, Mietverhältnis | 12 (Adressbuch 12 mit Ort) | `kontakt-neu`, `kontakt:<id>` | umgestellt |
 | Zähler anlegen, bearbeiten | `zaehler/zaehler-am-ort.tsx` | Einheit, Objekt | 7 | `zaehler-neu`, `zaehler:<id>` | umgestellt |
 | Zählerstand erfassen, bearbeiten | `zaehler/zaehler-am-ort.tsx` | Einheit, Objekt | 6 (`mindestens`) | `zaehlerstand-neu.<Zähler>`, `zaehlerstand:<id>` | umgestellt |
 | Energieausweis eintragen, bearbeiten | `expose/energieausweis-am-objekt.tsx`, `expose/expose-reiter.tsx` | Objekt, Einheit (Exposé) | 8 | `energieausweis-neu`, `energieausweis:<id>` | umgestellt |
@@ -106,6 +106,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Aufhebungsvertrag erstellen, erzeugen, kopieren, Mietende übernehmen (Paket „kuendigung“) | `aufhebung/aufhebung-am-mv.tsx`, `aufhebung/aufhebung-formular.tsx`, `app/aufhebungsvertraege/[id]/page.tsx` | 0 + Haken |
 | Begründung einer Ausnahme an einem festen Posten ändern (Paket „kuendigung“) | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 1 |
 | Schaden: Meldung einordnen, Foto oder Schaden löschen (Paket „schaeden“) | `app/schaeden/[id]/page.tsx` | 0–2 |
+| Kontakt: Objekt zuordnen, Freigabe für Mieter je Objekt, Zuordnung entfernen (Paket „kontakte“) | `kontakte/objekte-karte.tsx`, `kontakte/kontakt-liste.tsx` | 0–2 |
 | Schaden: Kostenträger festlegen | `schaeden/karten.tsx` | 4 |
 | Schaden: Buchung bzw. Dokument verknüpfen, Verknüpfung entfernen | `schaeden/bezuege-karten.tsx` | 0–2 |
 | Angaben zur Kaution, Bewegung ändern, Rückzahlung | `kaution/kaution-bereich.tsx` | 3–4 |

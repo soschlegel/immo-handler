@@ -196,7 +196,7 @@ describe.skipIf(!hatTestDatenbank)("Kontakte über REST und MCP (Datenbank)", ()
     expect((await buch("?wohnobjekt=gibt-es-nicht")).status).toBe(404);
     expect((await hole("adressbuch", `kontakt:${hausmeister.id}`, key)).status).toBe(200);
     expect((await hole("adressbuch", "kontakt:gibt-es-nicht", key)).status).toBe(404);
-    expect((await liste.POST(anfrage("adressbuch", (await neuerKey(n.admin, "WRITE")).key, { method: "POST", body: "{}" }), ctx({ art: "adressbuch" }))).status).toBe(405);
+    expect((await liste.POST(anfrage("adressbuch", (await neuerKey(n.admin, "WRITE")).key, { method: "POST", body: "{}" }), ctx({ art: "adressbuch" }))).status).toBe(403);
 
     const client = await verbinde(key);
     const treffer = (await client.callTool({ name: "liste_adressbuch", arguments: { suche: "Kehr", art: "handwerker" } })) as Inhalt;

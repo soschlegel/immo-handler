@@ -47,7 +47,7 @@ export const AUFGABE_FELDER: Felder = {
   kategorie: text().describe("Freier Text, z. B. Heizung."),
   faelligAm: datum(),
   mietverhaeltnisId: text().describe("Nur bei Aufgaben an einer Wohnung; muss zu dieser Wohnung gehören."),
-  kontaktId: text().describe("Zuständig: ein Kontakt des Wohnobjekts (bei einer Wohnung: ihres Wohnobjekts)."),
+  kontaktId: text().describe("Zuständig: ein Kontakt des Wohnobjekts (bei einer Wohnung: ihres Wohnobjekts) oder ein allgemeiner Kontakt."),
   emailId: text().describe("E-Mail, aus der die Aufgabe entstand."),
 };
 

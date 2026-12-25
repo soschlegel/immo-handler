@@ -13,6 +13,7 @@
 // Paket „schreiben2“: Anrede, Anschrift und Konto der Einheit, Schreiben mit Messdienst-Anlage, Zahlungsziel im Mietkonto.
 // Paket „kuendigung“: Kündigung mit Schreiben und Aufgaben, Aufhebungsvertrag mit Unterschrift und Mietende.
 // Paket „nacharbeit5“: Kündigungen beider Seiten, das frühere Ende gilt.
+// Paket „kontakte“: Adressbuch, allgemeiner Handwerker, Zuordnung zu zwei Objekten, Angebot im Schaden.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -1982,7 +1983,7 @@ test("Navigation: zehn Menüpunkte, Reiter, frühere Reiter-Adressen der Einheit
     ["Übersicht", "/"],
     ["Objekte", "/wohnobjekte"],
     ["Mieter", "/mieter"],
-    ["Kontakte", "/hausverwaltungen"],
+    ["Kontakte", "/kontakte"],
     ["Buchungen", "/finanzen"],
     ["Abrechnungen", "/abrechnungen"],
     ["Steuer", "/finanzen?reiter=report"],
@@ -4025,4 +4026,101 @@ test("Mieter meldet einen Schaden mit Foto → Verwaltung setzt Status, Handwerk
   } finally {
     await ctx.close();
   }
+});
+
+// Paket „kontakte“: allgemeiner Handwerker mit Gewerk → zwei Objekte → Adressbuch (Filter, Handy) → Angebot im Schaden; Dublette.
+test("Adressbuch: allgemeinen Handwerker anlegen, zwei Objekten zuordnen, filtern und finden; im Schaden steht er oben", async ({ page }) => {
+  const firma = `Blitz Elektro ${lauf}`;
+  const nummer = `0341 ${Date.now().toString().slice(-8)}`;
+  await alsAdmin(page);
+  await page.goto("/kontakte");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Kontakt anlegen" }).click();
+  let neu = formular(page, "Kontakt anlegen");
+  await expect(feld(neu, "Gilt für")).toContainText("Allgemein");
+  await expect(neu.getByRole("checkbox", { name: "Elektro", exact: true })).toHaveCount(0);
+  await feld(neu, "Rolle").selectOption("HANDWERKER");
+  await neu.getByRole("checkbox", { name: "Elektro", exact: true }).check();
+  await neu.getByRole("checkbox", { name: "Dach", exact: true }).check();
+  await neu.getByRole("checkbox", { name: /^Bevorzugt/ }).check();
+  await feld(neu, "Firma").fill(firma);
+  await feld(neu, "Telefon").fill(nummer);
+  await neu.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(neu).toBeHidden();
+
+  // Finden über die Nummer in anderer Schreibweise, „allgemein“ als Ort
+  const liste = page.getByTestId("adressbuch");
+  await page.goto(`/kontakte?ort=allgemein&art=handwerker&suche=${encodeURIComponent(`+49 341/${nummer.slice(5)}`)}`);
+  const link = liste.getByRole("link", { name: firma, exact: true });
+  await expect(liste.locator("tbody tr")).toHaveCount(1);
+  await expect(liste).toContainText("Elektro, Dach");
+  const karte = (await link.getAttribute("href"))!;
+
+  // Zwei Objekten zuordnen; je Objekt eigene Freigabe
+  await page.goto(karte);
+  await page.waitForLoadState("networkidle");
+  const objekte = page.getByTestId("kontakt-objekte");
+  await expect(objekte).toContainText("Allgemeiner Kontakt ohne festes Objekt");
+  for (const name of [objektName, hausName]) {
+    await objekte.getByRole("button", { name: "Objekt zuordnen" }).click();
+    const dialog = page.getByRole("dialog", { name: "Objekt zuordnen" });
+    const auswahl = feld(dialog, "Wohnobjekt");
+    await auswahl.click();
+    await dialog.locator("[data-ortsliste]").getByRole("option", { name, exact: true }).first().click();
+    if (name === hausName) await dialog.getByRole("checkbox", { name: /^Für alle Mieter/ }).check();
+    await dialog.getByRole("button", { name: "Zuordnen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(objekte.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  await expect(objekte.getByText("für Mieter", { exact: true })).toHaveCount(1);
+  await page.reload();
+  await expect(objekte.getByRole("listitem")).toHaveCount(2);
+
+  // Im Adressbuch nach Ort und Art filtern; Handy ohne waagerechtes Scrollen
+  await page.goto("/kontakte");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("checkbox", { name: "Handwerker, Hausmeister und Versorger" }).check();
+  await page.getByRole("button", { name: "Anwenden" }).click();
+  await expect(page).toHaveURL(/art=handwerker/);
+  await waehleOrt(page, "Ort", { objekt: hausName });
+  await expect(page).toHaveURL(/ort=wohnobjekt/);
+  await expect(page).toHaveURL(/art=handwerker/);
+  await expect(link).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(liste.locator('a[href^="tel:"]').first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  // Noch einmal anlegen: Hinweis auf den vorhandenen
+  await page.getByRole("button", { name: "Kontakt anlegen" }).click();
+  neu = formular(page, "Kontakt anlegen");
+  await feld(neu, "Rolle").selectOption("HANDWERKER");
+  await feld(neu, "Firma").fill(firma);
+  await neu.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(neu.getByTestId("dubletten")).toContainText("gleicher Name");
+  await expect(neu.getByTestId("dubletten").locator(`a[href="${karte}"]`)).toBeVisible();
+  await neu.getByRole("button", { name: "Abbrechen" }).click();
+
+  // Schaden am Objekt mit passender Kategorie: Er steht als Erster zur Wahl
+  await page.goto("/schaeden");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Schaden erfassen" }).click();
+  const erfassen = formular(page, "Schaden erfassen");
+  await waehleOrt(erfassen, "Ort", { objekt: objektName });
+  await feld(erfassen, "Was ist beschädigt?").or(feld(erfassen, "Titel")).fill(`Licht im Flur ${lauf}`);
+  await feld(erfassen, "Kategorie").selectOption("ELEKTRO");
+  await erfassen.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(erfassen).toBeHidden();
+  await page.getByRole("link", { name: `Licht im Flur ${lauf}`, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`Licht im Flur ${lauf}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("schaden-vorgang").getByRole("button", { name: "Eintragen", exact: true }).click();
+  const vorgang = page.getByRole("dialog", { name: "Handwerker und Termin" });
+  const erster = feld(vorgang, "Handwerker").locator("option").nth(1);
+  await expect(erster).toHaveText(`${firma} (Handwerker · Elektro, Dach · bevorzugt)`);
+  await feld(vorgang, "Handwerker").selectOption(karte.split("/").pop()!);
+  await vorgang.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(vorgang).toBeHidden();
+  await page.goto(karte);
+  await expect(page.getByTestId("verlauf-schaeden")).toContainText(`Licht im Flur ${lauf}`);
 });

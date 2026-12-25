@@ -1426,13 +1426,13 @@ enum VertragsKategorie {
 }
 
 /// Genau ein Ort (wohnobjektId | wohnungId), nach dem Anlegen fest; mietverhaeltnisId nur bei Wohnung und nur ein
-/// Mietverhältnis dieser Wohnung; kontaktId nur ein Kontakt des Wohnobjekts (prüft der Dienst, Ort zusätzlich CHECK).
+/// Mietverhältnis dieser Wohnung; kontaktId ein Kontakt des Wohnobjekts oder ein allgemeiner (prüft der Dienst, Ort zusätzlich CHECK).
 model Aufgabe {
   id                String             @id @default(cuid())
   wohnobjektId      String?
   wohnungId         String?
   mietverhaeltnisId String?
-  /// zuständig, z. B. Hausmeister (Kontakt am Wohnobjekt)
+  /// zuständig, z. B. Hausmeister (dem Wohnobjekt zugeordnet oder allgemein)
   kontaktId         String?
   /// Anlass: E-Mail, aus der die Aufgabe angelegt wurde
   emailId           String?
@@ -2865,7 +2865,7 @@ model Schaden {
   abgeschlossenAm           DateTime?                @db.Date
   /// letzter Eintrag im Verlauf (für „ohne Bewegung“)
   bewegtAm                  DateTime                 @default(now())
-  /// beauftragter Handwerker (Kontakt am Wohnobjekt)
+  /// beauftragter Handwerker (dem Wohnobjekt zugeordnet oder allgemein)
   kontaktId                 String?
   beauftragtAm              DateTime?                @db.Date
   terminAm                  DateTime?                @db.Date

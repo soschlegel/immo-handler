@@ -37,7 +37,7 @@ export const schadenSchema = z.object({
 
 export const vorgangSchema = z
   .object({
-    /** Kontakt am Wohnobjekt; „neu“ = aus den Feldern unten anlegen */
+    /** Kontakt am Wohnobjekt oder allgemein; „neu“ = aus den Feldern unten anlegen */
     kontaktId: optText(50),
     neuName: optText(200),
     neuFirma: optText(200),

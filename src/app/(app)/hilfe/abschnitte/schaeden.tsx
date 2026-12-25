@@ -31,7 +31,8 @@ export const Schaeden: HilfeAbschnitt = {
         gebeten, zusätzlich anzurufen – hinterlegen Sie dafür Ihre Telefonnummer beim Eigentümer bzw. unter Einstellungen.
       </p>
       <p>
-        <strong>Handwerker und Kosten.</strong> Handwerker wählen Sie aus den Kontakten des Objekts oder legen ihn dabei neu an. Angebot
+        <strong>Handwerker und Kosten.</strong> Handwerker wählen Sie aus den Kontakten des Objekts und den allgemeinen Kontakten – bevorzugte mit
+        passendem Gewerk stehen oben – oder legen ihn dabei neu am Objekt an. Angebot
         und Rechnung hängen als Dokumente am Schaden. <strong>Ausgabe buchen</strong> öffnet den gewohnten Dialog mit Ort,
         Beschreibung und Beleg; vorhandene Buchungen lassen sich verknüpfen. Steuerliche Angaben stehen weiterhin nur an der Buchung.
       </p>

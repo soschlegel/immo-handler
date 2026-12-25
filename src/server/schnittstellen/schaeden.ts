@@ -34,7 +34,7 @@ const STAMM: Felder = {
   mietverhaeltnisId: text().describe("Nur bei Schäden an einer Einheit; muss zu ihr gehören."),
 };
 const VORGANG: Felder = {
-  kontaktId: text().describe("Beauftragter Handwerker: ein Kontakt des Wohnobjekts (bei einer Einheit: ihres Wohnobjekts)."),
+  kontaktId: text().describe("Beauftragter Handwerker: ein Kontakt des Wohnobjekts (bei einer Einheit: ihres Wohnobjekts) oder ein allgemeiner Kontakt."),
   beauftragtAm: datum(),
   terminAm: datum(),
   terminVon: text().describe("Beginn des Zeitfensters HH:MM."),

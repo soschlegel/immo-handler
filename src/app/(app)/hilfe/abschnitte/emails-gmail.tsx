@@ -39,7 +39,7 @@ export const EmailsGmail: HilfeAbschnitt = {
       <p>
         <strong>Zuordnung:</strong> zuerst eine Regel mit genau dieser Adresse, dann eine Regel mit der Domain, dann ein Mieter
         (zu seinem Mietverhältnis; bei mehreren zu dem, das am Tag der Mail lief), dann ein Kontakt (zu dessen Wohnobjekt bzw.
-        Mietverhältnis), zuletzt die Hausverwaltung (verwaltet sie genau ein Wohnobjekt, auch zu diesem). Bei Mails, die Sie
+        Mietverhältnis; gilt er für mehrere Objekte oder allgemein, bleibt der Ort offen), zuletzt die Hausverwaltung (verwaltet sie genau ein Wohnobjekt, auch zu diesem). Bei Mails, die Sie
         selbst geschrieben haben, zählen die Empfänger. Passt nichts, steht die Mail im <strong>Postfach</strong> als
         „nicht zugeordnet“. Wurde nur die Hausverwaltung erkannt (sie verwaltet mehrere Wohnobjekte), zeigt die Liste
         „Hausverwaltung · Name“; einen Ort hat die Mail dann noch nicht.

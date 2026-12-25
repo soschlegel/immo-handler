@@ -38,7 +38,7 @@ export function AdressbuchFilterFormular({ werte, orte }: { werte: AdressbuchFil
               <Auswahl
                 name="fruehere"
                 optionen={[
-                  { wert: "", text: "nur aktuelle" },
+                  { wert: "", text: "aktuelle und künftige" },
                   { wert: "1", text: "auch frühere" },
                 ]}
                 defaultValue={werte.fruehere ? "1" : ""}
