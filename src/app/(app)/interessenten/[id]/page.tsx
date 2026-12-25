@@ -37,7 +37,7 @@ const FRIST_TEXT: Record<LoeschGrund, string> = {
 
 const PRUEFDATEN_LISTE = ["alle Eingaben aus den Links und die Antworten zur Prüfung", "alle hochgeladenen Nachweise mit ihren Dateien", "Kontaktdaten, Geburtsdatum und bisherige Anschrift", "Bankverbindung und Notfallkontakt", "Haushalt, Besichtigungstermin und interne Notiz"];
 const LOESCH_TEXT = (mitMietverhaeltnis: boolean) =>
-  `Hier bleiben nur Name, Stand, Verlauf${mitMietverhaeltnis ? " und der Verweis auf das Mietverhältnis. Dort bleiben Mieter mit Anrede und Kontakt, Bankverbindung und Notfallkontakt, soweit übernommen, und ein schon angelegter Mietvertrag. Geburtsdatum und bisherige Anschrift stehen nur im Mietvertrag: Bitte legen Sie ihn vorher an, wenn Sie sie dafür brauchen." : ". Es ist kein Mietverhältnis verknüpft: Was Sie noch brauchen, bitte vorher dort eintragen."} Das lässt sich nicht rückgängig machen.`;
+  `Hier bleiben nur ${mitMietverhaeltnis ? "Name, Stand, Verlauf und der Verweis auf das Mietverhältnis. Dort bleiben Mieter mit Anrede und Kontakt, Bankverbindung und Notfallkontakt, soweit übernommen, und ein schon angelegter Mietvertrag. Geburtsdatum und bisherige Anschrift stehen nur im Mietvertrag: Bitte legen Sie ihn vorher an, wenn Sie sie dafür brauchen." : "Name, Stand und Verlauf. Es ist kein Mietverhältnis verknüpft: Was Sie noch brauchen, bitte vorher am Mietverhältnis eintragen."} Das lässt sich nicht rückgängig machen.`;
 
 function LoeschKarte({ i, schreiben }: { i: InteressentAnsicht; schreiben: boolean }) {
   if (!i.loeschen || (i.loeschen.grund === "ohne-bewegung" && i.loeschen.ab.getTime() > heuteBerechnen().getTime())) return null;
