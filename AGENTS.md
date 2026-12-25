@@ -217,6 +217,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Zugang beendet, Abos weg:** Wer Mieter-Sitzungen beendet (Sperren, neues Passwort über Link), ruft auch `loescheMieterAbosInTx` auf.
 - **Wiederholte Erinnerung am Anlass:** Tägliche Wiederholung ist eine Eigenschaft des Anlasses (`TAEGLICH_WIEDERHOLT`, `Fund.wiederholen`), kein Sonderfall im Fachdienst.
 - **„Allgemein“ nur über `fuerAlleObjekte`:** Ob ein Kontakt allgemein ist, bestimmt nur dieses Kennzeichen, nie „keine Zuordnung“.
+- **Bildrechnung im Browser:** Nur als reine, zeilenweise Funktion in `src/lib` (Vorbild `src/lib/scan/`), in kurzen Häppchen auf dem Haupt-Thread gerechnet; keine Worker aus `blob:`-Adressen (die CSP sperrt sie) und kein WASM.
+- **Vorschläge zu Dateien:** Im Datei-Feld steht das Original, bis ein Vorschlag (z. B. Zuschnitt) sichtbar ist; nie wird ungesehen etwas anderes gespeichert.
+- **`DateiOderFotos` mit `ohneBlatt`:** Neue Verwendungen des Foto-Bausteins setzen `ohneBlatt`, wenn die Fotos keine Blätter sind (Schäden, Exposé, Übergabe, Zähler).
 
 ## Sparsam mit Kontext arbeiten
 
