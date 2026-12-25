@@ -92,7 +92,7 @@ export const eingang: Art = {
       const meldung = "Mit Ziel bitte POST /api/v1/dokumente verwenden; hier landet die Datei im Eingang.";
       throw new EingabeFehler({ ort: meldung }, meldung);
     }
-    const datei = await alsEineDatei(a, dateien, { titel: eingabe.titel, fuerEingang: true });
+    const datei = await alsEineDatei(a, dateien, { titel: eingabe.titel });
     if (!datei) throw new EingabeFehler({ datei: "Die Datei ist leer." });
     const r = await mitAussenNamen(() => legeHochgeladeneDateiAb(a, eingabe, datei));
     if (r.ziel !== "eingang") throw new Error("Unerwartetes Ziel.");

@@ -6,7 +6,6 @@
 
 import { MAX_FOTO_GROESSE, MAX_FOTOS, MAX_UNTERSCHRIFT_GROESSE } from "@/lib/uebergabe";
 import { flaecheErlaubt, masseAmInhalt, UNTERSCHRIFT_MAX_KANTE, UNTERSCHRIFT_MAX_PIXEL } from "@/server/bildmasse";
-import { verlangeOhneMetadaten } from "@/server/bild-metadaten";
 import { pruefeFotoMasse } from "@/server/foto-masse";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
@@ -93,9 +92,7 @@ export async function fuegeUebergabeFotoHinzu(
   const a = pruefe(fotoAngabenSchema, angaben);
   if (!datei) throw new EingabeFehler({ datei: "Bitte ein Foto auswählen." });
   const { mimeTyp, dateiname } = pruefeFoto(datei);
-  // Beweisfotos behalten ihre volle Auflösung, aber nicht Ort und Gerät der Kamera.
-  const inhalt = verlangeOhneMetadaten(datei.inhalt, mimeTyp);
-  const hash = sha256(inhalt);
+  const hash = sha256(datei.inhalt);
   let alte: string[] = [];
   try {
     const ergebnis = await db.$transaction(async (tx) => {
@@ -107,7 +104,7 @@ export async function fuegeUebergabeFotoHinzu(
       if (anzahl >= MAX_FOTOS) throw new RegelFehler(`Höchstens ${MAX_FOTOS} Fotos je Protokoll.`);
       const letzte = await tx.protokollFoto.aggregate({ where: { protokollId }, _max: { reihenfolge: true } });
       await sperreDatei(tx, hash);
-      await legeDateiAb(inhalt);
+      await legeDateiAb(datei.inhalt);
       const foto = await tx.protokollFoto.create({
         data: {
           protokollId,
@@ -115,7 +112,7 @@ export async function fuegeUebergabeFotoHinzu(
           beschriftung: a.beschriftung,
           dateiname,
           mimeTyp,
-          groesse: inhalt.length,
+          groesse: datei.inhalt.length,
           sha256: hash,
           reihenfolge: (letzte._max.reihenfolge ?? 0) + 1,
         },
@@ -131,7 +128,7 @@ export async function fuegeUebergabeFotoHinzu(
       await auditEintrag(tx, akteur, "foto-hinzufuegen", "Uebergabeprotokoll", protokollId, {
         fotoId: foto.id,
         dateiname,
-        groesse: inhalt.length,
+        groesse: datei.inhalt.length,
         raumIndex: a.raumIndex,
         ...(reset.alte.length > 0 ? { unterschriftenZurueckgesetzt: true } : {}),
         ...(herkunft ?? {}),

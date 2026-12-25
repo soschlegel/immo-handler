@@ -43,10 +43,8 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         Buchen als Beleg und beim Zusammenfügen; das Foto im Eingang verschwindet erst, wenn das Dokument abgelegt ist.
       </p>
       <p>
-        <strong>Ort und Gerät der Kamera</strong> speichert die App nicht: Ein einzelnes Kamerafoto wird beim Ablegen neu
-        berechnet (längste Seite höchstens 2200 Punkte). PNG, WebP, Grundrisse, Exposé- und Übergabefotos behalten jeden
-        Bildpunkt, nur diese Angaben fallen weg. Bilder von früher und TIFF bleiben, wie sie sind. Brauchen Sie das Original,
-        behalten Sie es selbst.
+        Fotos werden so abgelegt, wie sie hochgeladen wurden; Handyfotos können Aufnahmeort und -zeit enthalten, die beim
+        Weitergeben der Datei mitgehen.
       </p>
       <p>
         <strong>Titel:</strong> Nach der Wahl der Datei schlägt die App einen lesbaren Titel vor, etwa „Nebenkostenabrechnung

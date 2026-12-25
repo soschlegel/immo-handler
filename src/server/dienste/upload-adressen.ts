@@ -22,11 +22,10 @@ import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from 
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
-import { kodiereNeu } from "@/server/bild-neu";
 import { db } from "@/server/db";
 import { bereinigeDateiname, endungErlaubt, MAX_GROESSE } from "@/server/speicher";
 import { akteurAusApiKeyId } from "./api-keys";
-import { legeDokumentAn, pruefeDokumentZiel, pruefeNeuesDokument, verlangeZielOrt, type HochgeladeneDatei } from "./dokumente";
+import { legeDokumentAn, pruefeDokumentZiel, type HochgeladeneDatei } from "./dokumente";
 import { holeEingang, legeInEingangAb } from "./eingang";
 import { pruefe } from "./gemeinsam";
 import { fuegeUebergabeFotoHinzu, pruefeFotoZiel } from "./uebergabe-dateien";
@@ -99,10 +98,7 @@ export async function legeHochgeladeneDateiAb(
     const r = await fuegeUebergabeFotoHinzu(akteur, protokollId, datei, angaben, herkunft);
     return { ziel: "protokollfoto", protokollId, foto: r.foto, version: r.version };
   }
-  if (hatOrtAngabe(roh)) {
-    await verlangeZielOrt(akteur, pruefeNeuesDokument(roh).ort); // vor dem Neu-Kodieren
-    return { ziel: "dokument", dokument: await legeDokumentAn(akteur, roh, await kodiereNeu(datei, { pixelBehalten: roh.kategorie === "GRUNDRISS" }), herkunft) };
-  }
+  if (hatOrtAngabe(roh)) return { ziel: "dokument", dokument: await legeDokumentAn(akteur, roh, datei, herkunft) };
   verbieteMetaOhneZiel(roh);
   const { angelegt, abgelehnt } = await legeInEingangAb(akteur, [datei], { titel: roh.titel, herkunft });
   if (angelegt.length !== 1) throw new EingabeFehler({ datei: abgelehnt[0]?.meldung ?? "Die Datei wurde nicht angenommen." });

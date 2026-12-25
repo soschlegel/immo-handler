@@ -12,9 +12,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 ### Geändert
 
 - **Mietkonto kürzer:** Offenes, noch nicht Fälliges und die letzten drei Monate stehen da, ältere bezahlte Monate als eine Zeile mit Anzahl und Summe zum Aufklappen; von den Zahlungen die letzten drei. Auch im Mieterbereich.
-- **Keine Angaben der Kamera mehr in der Ablage:** Einzelne Kamerafotos werden beim Ablegen neu berechnet (höchstens 2200 Punkte), aus allen anderen JPEG-, PNG- und WebP-Bildern fallen Aufnahmeort, Gerät und Zeit weg, ohne ein Pixel zu ändern – auch bei Exposé- und Übergabefotos, im Eingang und bei E-Mail-Anhängen. Schon abgelegte Bilder und TIFF bleiben unverändert.
 - **Gespeicherter Beleg an einem anderen Ort** hält andere Änderungen nicht mehr auf (Buchung, Abschreibung, Wirtschaftsgut, Vertrag, Zählerstand, Kündigung, Vertragsdokument, Unterlage, Mietspiegel). Am Feld steht, wo das Dokument jetzt liegt, mit Sprung dorthin.
-- Datenschutzerklärung (Fassung 25): Angaben der Kamera in Fotos.
 - Kein neues Paket, keine Migration.
 
 ## 0.2.91 – 25.12.2026

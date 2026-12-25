@@ -101,7 +101,6 @@ export function schreibeInhalt(s, { version, stand }) {
     );
     s.punkte([
       "Eingang: Dateien, die man vom Handy an die App teilt oder die ein Assistent hochlädt, landen in einem persönlichen Eingang und werden von dort zugeordnet. Fotos von Blättern schneidet die App dabei auf Wunsch zu.",
-      "Fotos werden ohne Aufnahmeort und Gerät der Kamera gespeichert.",
       "Mehrere Fotos eines Schreibens werden beim Hochladen ein PDF: Seiten am Handy nacheinander aufnehmen, Reihenfolge ändern, fertig.",
       "Fotografierte Blätter und Belege schneidet die App auf Vorschlag zu und entzerrt sie; die Ecken lassen sich mit dem Finger nachziehen, das Original bleibt auf Wunsch.",
       "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Abrechnungen, Buchungen, Aufgaben und Verträge.",

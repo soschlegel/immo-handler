@@ -1,72 +1,57 @@
-// Einträge des Eingangs werden Dokumente (Paket „nacharbeit8“: aus eingang.ts gelöst). Bilder gehen dabei durch denselben Weg wie
-// ein hochgeladenes Foto (`src/server/bild-neu.ts`). In der Web-Oberfläche kann ein Zuschnitt mitkommen, den der Browser aus dem Bild
-// des Eintrags gerechnet hat (`src/lib/scan/`): Er ersetzt beim Ablegen das Bild. Das Original verschwindet erst nach dem
+// Einträge des Eingangs werden Dokumente (Paket „nacharbeit8“: aus eingang.ts gelöst). Die Datei des Eintrags wird unverändert
+// abgelegt. In der Web-Oberfläche kann ein Zuschnitt mitkommen, den der Browser aus dem Bild gerechnet hat (`src/lib/scan/`): Er
+// wird geprüft wie eine hochgeladene Datei und tritt an die Stelle des Bilds. Das Original verschwindet erst nach dem
 // erfolgreichen Ablegen; scheitert etwas, liegt der Eintrag unverändert im Eingang.
-//
-// Nutzt sharp: nicht aus Dateien importieren, die der Worker lädt (AGENTS.md).
 
 import { FOTO_TYPEN } from "@/lib/fotos-dokument";
-import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
+import { EingabeFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
-import { kodiereNeu } from "@/server/bild-neu";
 import { db, type Tx } from "@/server/db";
-import { dateiVorhanden, erkenneTyp, legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
-import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei, verlangeZielOrt, type AbgelegteDatei, type HochgeladeneDatei } from "./dokumente";
-import { sperreEigenenEintrag, UNBEKANNT_EINGANG, verlangeEingang } from "./eingang";
+import { bereinigeDateiname, legeDateiAb, pruefeDatei, sha256 } from "@/server/speicher";
+import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei, type AbgelegteDatei, type HochgeladeneDatei } from "./dokumente";
+import { sperreEigenenEintrag, verlangeEingang } from "./eingang";
 
 export const ZUSCHNITT_FELD = "zuschnitt";
-export const MELDUNG_ZUSCHNITT = "Das zugeschnittene Bild ist nicht lesbar. Bitte „Original behalten“ wählen oder neu zuschneiden.";
+export const MELDUNG_ZUSCHNITT = "Ein Zuschnitt gehört zu einem Foto (JPEG, PNG oder WebP). Bitte „Original behalten“ wählen oder neu zuschneiden.";
 
-const istFotoTyp = (typ: string | null) => typ !== null && (FOTO_TYPEN as readonly string[]).includes(typ);
+const istFotoTyp = (typ: string) => (FOTO_TYPEN as readonly string[]).includes(typ);
 
-/** Prüft einen Zuschnitt zu einem Eintrag und gibt ihm dessen Namen (Endung nach dem Inhalt). */
-export function zuschnittZu(akteur: Akteur, eintrag: { dateiname: string; mimeTyp: string }, zuschnitt: HochgeladeneDatei): HochgeladeneDatei {
+/** Prüft einen Zuschnitt wie eine hochgeladene Datei (Inhalt, Endung, 25 MB); er muss ein Foto sein und zu einem Foto gehören. */
+export function pruefeZuschnitt(akteur: Akteur, eintrag: { mimeTyp: string }, zuschnitt: HochgeladeneDatei): AbgelegteDatei {
   if (akteur.art !== "sitzung") throw new VerbotenFehler("Ein Zuschnitt geht nur in der Web-Oberfläche.");
-  const typ = erkenneTyp(zuschnitt.inhalt);
-  if (!istFotoTyp(eintrag.mimeTyp) || !istFotoTyp(typ)) throw new EingabeFehler({ [ZUSCHNITT_FELD]: MELDUNG_ZUSCHNITT }, MELDUNG_ZUSCHNITT);
-  const endung = typ === "image/jpeg" ? "jpg" : typ!.slice("image/".length);
-  return { name: `${eintrag.dateiname.replace(/\.[A-Za-z0-9]{1,5}$/, "")}.${endung}`, inhalt: zuschnitt.inhalt };
+  const g = pruefeDatei(zuschnitt.inhalt, zuschnitt.name);
+  const meldung = !g.ok ? g.meldung : istFotoTyp(eintrag.mimeTyp) && istFotoTyp(g.mimeTyp) ? null : MELDUNG_ZUSCHNITT;
+  if (!g.ok || meldung) throw new EingabeFehler({ [ZUSCHNITT_FELD]: meldung! }, meldung!);
+  return { hash: sha256(zuschnitt.inhalt), dateiname: bereinigeDateiname(zuschnitt.name), mimeTyp: g.mimeTyp, groesse: zuschnitt.inhalt.length };
 }
 
-/**
- * `arbeit` macht aus der Datei eines eigenen Eintrags ein Dokument; danach verschwindet der Eintrag, alles in einer Transaktion.
- * Bilder sind neu kodiert, bevor die Transaktion beginnt (`grundriss`: nur ohne Metadaten).
- */
+/** `arbeit` macht aus der Datei eines eigenen Eintrags ein Dokument; danach verschwindet der Eintrag, alles in einer Transaktion. */
 export async function mitEingangsDatei<T>(
   akteur: Akteur,
   id: string,
-  o: { zuschnitt?: HochgeladeneDatei | null; grundriss?: boolean },
+  zuschnitt: HochgeladeneDatei | null,
   arbeit: (tx: Tx, eintrag: { id: string; dateiname: string; titel: string | null }, datei: AbgelegteDatei) => Promise<T>,
 ): Promise<T> {
   const nutzerId = verlangeEingang(akteur);
-  const vorab = await db.eingangsDatei.findFirst({ where: { id, nutzerId }, select: { sha256: true, dateiname: true, mimeTyp: true } });
-  if (!vorab) throw new NichtGefundenFehler(UNBEKANNT_EINGANG);
-  let neu: { hash: string; datei: HochgeladeneDatei } | null = null;
-  // Fehlt die Datei, meldet es `sperreEigenenEintrag`.
-  if (o.zuschnitt || (istFotoTyp(vorab.mimeTyp) && (await dateiVorhanden(vorab.sha256)))) {
-    const quelle = o.zuschnitt ? zuschnittZu(akteur, vorab, o.zuschnitt) : { name: vorab.dateiname, inhalt: new Uint8Array(await leseAbgelegteDatei(vorab.sha256)) };
-    const datei = await kodiereNeu(quelle, { feld: ZUSCHNITT_FELD, pixelBehalten: o.grundriss });
-    const hash = sha256(datei.inhalt);
-    if (hash !== vorab.sha256) neu = { hash, datei };
-  }
+  const aufraeumen = new Set<string>();
   try {
     return await db.$transaction(async (tx) => {
       const e = await sperreEigenenEintrag(tx, nutzerId, id);
       let datei: AbgelegteDatei = { hash: e.sha256, dateiname: e.dateiname, mimeTyp: e.mimeTyp, groesse: e.groesse };
-      if (neu) {
-        await sperreDatei(tx, neu.hash);
-        await legeDateiAb(neu.datei.inhalt);
-        // Die Datei des Eintrags zählt weiter für „schon vorhanden“, ein Zuschnitt ist etwas Eigenes.
-        datei = { hash: neu.hash, dateiname: neu.datei.name, mimeTyp: erkenneTyp(neu.datei.inhalt) ?? e.mimeTyp, groesse: neu.datei.inhalt.length, ...(o.zuschnitt ? {} : { urHash: e.sha256 }) };
+      if (zuschnitt) {
+        datei = pruefeZuschnitt(akteur, e, zuschnitt);
+        aufraeumen.add(e.sha256).add(datei.hash);
+        await sperreDatei(tx, datei.hash);
+        await legeDateiAb(zuschnitt.inhalt);
       }
       const ergebnis = await arbeit(tx, e, datei);
       await tx.eingangsDatei.delete({ where: { id: e.id } });
       return ergebnis;
     });
   } finally {
-    // Räumt nur weg, worauf nichts mehr verweist: nach einem Fehler die neue Datei, nach Erfolg das Original.
-    for (const hash of new Set([vorab.sha256, ...(neu ? [neu.hash] : [])])) await raeumeDateiAuf(hash);
+    // Räumt nur weg, worauf nichts mehr verweist: nach einem Fehler den Zuschnitt, nach Erfolg das Original.
+    for (const hash of aufraeumen) await raeumeDateiAuf(hash);
   }
 }
 
@@ -77,8 +62,7 @@ export async function mitEingangsDatei<T>(
 export async function ordneEingangZu(akteur: Akteur, id: string, eingabe: unknown, zuschnitt: HochgeladeneDatei | null = null) {
   verlangeEingang(akteur);
   const neu = pruefeNeuesDokument(eingabe);
-  await verlangeZielOrt(akteur, neu.ort);
-  return mitEingangsDatei(akteur, id, { zuschnitt, grundriss: neu.daten.kategorie === "GRUNDRISS" }, async (tx, e, datei) => {
+  return mitEingangsDatei(akteur, id, zuschnitt, async (tx, e, datei) => {
     const dok = await erzeugeDokument(tx, akteur, neu, datei, { herkunft: `eingang:${e.id}` });
     await auditEintrag(tx, akteur, "eingang-zuordnen", "EingangsDatei", e.id, {
       dateiname: e.dateiname,
