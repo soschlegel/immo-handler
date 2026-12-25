@@ -3,23 +3,28 @@
 // prüft und kodiert jedes Bild neu; gelingt das Verkleinern hier nicht, geht das Original hoch.
 
 import { FOTO_KANTE } from "@/lib/fotos-dokument";
+import type { Viereck } from "@/lib/scan/geometrie";
 
 /** Etwas höher als am Server, weil dort ein zweites Mal kodiert wird. */
-const QUALITAET = 0.85;
+export const QUALITAET = 0.85;
 /** JPEGs bis zu dieser Größe und Kante bleiben, wie sie sind (kein unnötiges zweites Kodieren). */
 const KLEIN_GENUG = 900 * 1024;
-const KACHEL_KANTE = 320;
+export const KACHEL_KANTE = 320;
 
 export interface Verkleinert {
   datei: File;
   /** kleine Fassung für die Seitenliste; null, wenn der Browser das Bild nicht lesen kann */
   kachel: Blob | null;
+  /** nur mit `erkenne` (Paket „scan“): Ecken des Blatts, wenn sie sicher erkannt sind */
+  blatt: Viereck | null;
+  /** Lässt sich dieses Foto in diesem Browser zuschneiden? */
+  zuschneidbar: boolean;
 }
 
 let verlaesslich: boolean | null = null;
 
 /** Manche Browser verfälschen gelesene Canvas-Bilder absichtlich (Schutz vor Wiedererkennung) – dann nicht verkleinern. */
-function canvasVerlaesslich(): boolean {
+export function canvasVerlaesslich(): boolean {
   if (verlaesslich !== null) return verlaesslich;
   const c = document.createElement("canvas");
   c.width = 32;
@@ -39,7 +44,7 @@ function canvasVerlaesslich(): boolean {
   return verlaesslich;
 }
 
-function alsJpeg(bild: ImageBitmap, kante: number, qualitaet: number): Promise<Blob | null> {
+export function alsJpeg(bild: ImageBitmap | HTMLCanvasElement, kante: number, qualitaet: number): Promise<Blob | null> {
   const massstab = Math.min(1, kante / Math.max(bild.width, bild.height));
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(bild.width * massstab));
@@ -53,20 +58,24 @@ function alsJpeg(bild: ImageBitmap, kante: number, qualitaet: number): Promise<B
   return new Promise((fertig) => c.toBlob(fertig, "image/jpeg", qualitaet));
 }
 
-export async function verkleinereFoto(original: File): Promise<Verkleinert> {
+/** Name der Datei mit der Endung .jpg */
+export const jpegName = (name: string): string => `${name.replace(/\.[^.]*$/, "") || "foto"}.jpg`;
+
+export async function verkleinereFoto(original: File, erkenne?: (bild: ImageBitmap) => Viereck | null): Promise<Verkleinert> {
   let bild: ImageBitmap | null = null;
   try {
     // Dreht nach der Angabe der Kamera (EXIF), das Ergebnis steht also aufrecht.
     bild = await createImageBitmap(original, { imageOrientation: "from-image" });
     const kachel = await alsJpeg(bild, KACHEL_KANTE, 0.8);
+    const zuschneidbar = canvasVerlaesslich();
+    const rest = { kachel, blatt: zuschneidbar ? (erkenne?.(bild) ?? null) : null, zuschneidbar };
     const klein = original.type === "image/jpeg" && original.size <= KLEIN_GENUG && Math.max(bild.width, bild.height) <= FOTO_KANTE;
-    if (klein || !canvasVerlaesslich()) return { datei: original, kachel };
+    if (klein || !zuschneidbar) return { datei: original, ...rest };
     const jpeg = await alsJpeg(bild, FOTO_KANTE, QUALITAET);
-    if (!jpeg || jpeg.type !== "image/jpeg" || jpeg.size >= original.size) return { datei: original, kachel };
-    const name = `${original.name.replace(/\.[^.]*$/, "") || "foto"}.jpg`;
-    return { datei: new File([jpeg], name, { type: "image/jpeg", lastModified: original.lastModified }), kachel };
+    if (!jpeg || jpeg.type !== "image/jpeg" || jpeg.size >= original.size) return { datei: original, ...rest };
+    return { datei: new File([jpeg], jpegName(original.name), { type: "image/jpeg", lastModified: original.lastModified }), ...rest };
   } catch {
-    return { datei: original, kachel: null };
+    return { datei: original, kachel: null, blatt: null, zuschneidbar: false };
   } finally {
     bild?.close();
   }

@@ -18,7 +18,7 @@ function DateiFeld({ fehler }: { fehler: Record<string, string> }) {
         hinweis="PDF, JPEG, PNG, WebP, TIFF oder Text, höchstens 25 MB. Mehrere Fotos werden ein PDF."
         fehler={fehler.datei}
       >
-        <DateiOderFotos name="datei" />
+        <DateiOderFotos name="datei" ohneBlatt={{ feld: "kategorie", wert: "FOTO" }} />
       </Formularfeld>
       {fehler.ort && (
         <p role="alert" className="text-xs font-medium text-fehler">

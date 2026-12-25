@@ -14,13 +14,16 @@
 // Paket „kuendigung“: Kündigung mit Schreiben und Aufgaben, Aufhebungsvertrag mit Unterschrift und Mietende.
 // Paket „nacharbeit5“: Kündigungen beider Seiten, das frühere Ende gilt.
 // Paket „kontakte“: Adressbuch, allgemeiner Handwerker, Zuordnung zu zwei Objekten, Angebot im Schaden.
+// Paket „scan“: Foto eines schräg liegenden Blatts wird als Vorschlag zugeschnitten; Ecken von Hand, Original behalten.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
-import { PDFDocument } from "@cantoo/pdf-lib";
+import { PDFDict, PDFDocument, PDFName, PDFRawStream } from "@cantoo/pdf-lib";
 import type { Locator, Page } from "@playwright/test";
+import sharp from "sharp";
 import { KM_SATZ_BIS_JAHR } from "../src/lib/fahrten/kilometersatz";
 import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
+import { erzeugeFoto } from "../src/lib/scan/test-hilfe";
 import { beobachte, expect, test, verlasseRuhig } from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
@@ -4249,4 +4252,113 @@ test("Adressbuch: allgemeinen Handwerker anlegen, zwei Objekten zuordnen, filter
   await expect(vorgang).toBeHidden();
   await page.goto(karte);
   await expect(page.getByTestId("verlauf-schaeden")).toContainText(`Licht im Flur ${lauf}`);
+});
+
+// Paket „scan“. Das Testfoto ist gerechnet: ein A4-Blatt (700 × 990 Punkte), um 8° gedreht, auf dunklem Tisch.
+const A4_VERHAELTNIS = 990 / 700;
+async function blattFoto(name: string, mitBlatt = true) {
+  const [b, h, w] = [900, 1200, (8 * Math.PI) / 180];
+  const ecke = (x: number, y: number) => ({ x: (b / 2 + x * Math.cos(w) - y * Math.sin(w)) / b, y: (h / 2 + x * Math.sin(w) + y * Math.cos(w)) / h });
+  const foto = erzeugeFoto({ breite: b, hoehe: h, untergrund: "dunkel", blaetter: mitBlatt ? [{ ecken: [ecke(-350, -495), ecke(350, -495), ecke(350, 495), ecke(-350, 495)] }] : [] });
+  const jpeg = sharp(Buffer.from(foto.daten.buffer), { raw: { width: b, height: h, channels: 4 } }).removeAlpha().jpeg({ quality: 90 });
+  return { name, mimeType: "image/jpeg", buffer: await jpeg.toBuffer() };
+}
+/** Höhe ÷ Breite des abgelegten Bilds bzw. der Bilder im abgelegten PDF (auf der offenen Dokumentseite) */
+async function bildVerhaeltnisse(page: Page): Promise<number[]> {
+  const antwort = await page.request.get(`/api${new URL(page.url()).pathname}/datei`);
+  const inhalt = await antwort.body();
+  const bilder: Uint8Array[] = [new Uint8Array(inhalt)];
+  if (antwort.headers()["content-type"] === "application/pdf") {
+    bilder.length = 0;
+    for (const s of (await PDFDocument.load(inhalt)).getPages()) {
+      const x = s.node.Resources()!.lookup(PDFName.of("XObject"), PDFDict);
+      bilder.push((x.lookup(x.keys()[0]) as PDFRawStream).contents);
+    }
+  }
+  return Promise.all(bilder.map(async (d) => sharp(d).metadata().then((m) => m.height / m.width)));
+}
+
+test("Foto eines Blatts: Vorschlag zum Zuschneiden, Ecken mit der Tastatur, Original behalten, zwei Seiten als PDF; Kategorie Foto ohne Zuschnitt", async ({ page }) => {
+  await alsAdmin(page);
+  const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
+  const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
+  const oeffne = async (titel: string) => {
+    await page.goto(fotosMvPfad);
+    await dokumente.getByRole("button", { name: "Hochladen" }).click();
+    await feld(dialog, "Titel").fill(titel);
+  };
+  const speichere = async (titel: string) => {
+    await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await dokumente.getByRole("link", { name: titel, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: titel })).toBeVisible();
+  };
+  const blatt = await blattFoto("blatt.jpg");
+
+  // Sicher erkannt: Vorschlag sichtbar, ohne weiteren Schritt gespeichert, Seitenverhältnis des Blatts
+  await oeffne(`Zuschnitt ${lauf}`);
+  await feld(dialog, "Datei").setInputFiles(blatt);
+  await expect(dialog.getByText("Vorschlag: auf das Blatt zugeschnitten und entzerrt.")).toBeVisible();
+  await expect(dialog.getByRole("img", { name: "Seite 1 nach dem Zuschneiden" })).toBeVisible();
+  // Kategorie „Foto“: kein Blatt, kein Vorschlag; zurück gewählt ist er wieder da
+  const kategorie = await feld(dialog, "Kategorie").inputValue();
+  await feld(dialog, "Kategorie").selectOption("FOTO");
+  await expect(dialog.locator("[data-blatt]")).toHaveCount(0);
+  await feld(dialog, "Kategorie").selectOption(kategorie);
+  await expect(dialog.getByRole("img", { name: "Seite 1 nach dem Zuschneiden" })).toBeVisible();
+  await speichere(`Zuschnitt ${lauf}`);
+  const [zugeschnitten] = await bildVerhaeltnisse(page);
+  expect(Math.abs(zugeschnitten / A4_VERHAELTNIS - 1)).toBeLessThan(0.01);
+
+  // Original behalten: die Datei bleibt, wie sie war
+  await oeffne(`Original ${lauf}`);
+  await feld(dialog, "Datei").setInputFiles(blatt);
+  await dialog.getByRole("button", { name: "Original behalten: Seite 1" }).click();
+  await expect(dialog.getByText("Das Original bleibt.", { exact: true })).toBeVisible();
+  await speichere(`Original ${lauf}`);
+  const datei = await page.request.get(`/api${new URL(page.url()).pathname}/datei`);
+  expect((await datei.body()).equals(blatt.buffer)).toBe(true);
+
+  // Am Handy: nichts erkannt → Hinweis; Ecken von Hand, zweite Seite mit Vorschlag, beides der Reihe nach
+  await page.setViewportSize({ width: 390, height: 780 });
+  await oeffne(`Zwei Blätter ${lauf}`);
+  await feld(dialog, "Datei").setInputFiles([await blattFoto("tisch.jpg", false), blatt]);
+  await expect(dialog.getByText("2 Fotos werden zu einem PDF mit 2 Seiten.", { exact: false })).toBeVisible();
+  await expect(dialog.getByText("Blatt nicht sicher erkannt – Ecken selbst setzen.", { exact: false })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await dialog.getByRole("button", { name: "Zuschnitt der Reihe nach prüfen" }).click();
+  const schere = page.getByRole("dialog", { name: "Zuschneiden: Seite 1 von 2" });
+  await expect(schere).toBeVisible();
+  expect(await schere.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 780 });
+  const griff = schere.getByRole("button", { name: /^Ecke unten rechts: 100 % von links, 100 % von oben/ });
+  await griff.focus();
+  for (let i = 0; i < 12; i++) await page.keyboard.press("Shift+ArrowUp");
+  await expect(schere.getByRole("button", { name: /^Ecke unten rechts: 100 % von links, [67]\d % von oben/ })).toBeVisible();
+  // Mit dem Finger bzw. der Maus: die Ecke unten links ebenso weit nach oben
+  const links = (await schere.getByRole("button", { name: /^Ecke unten links/ }).boundingBox())!;
+  const rechts = (await schere.getByRole("button", { name: /^Ecke unten rechts/ }).boundingBox())!;
+  const mitte = links.x + links.width / 2;
+  await page.mouse.move(mitte, links.y + links.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(mitte, rechts.y + rechts.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(schere.getByRole("button", { name: /^Ecke unten links: 0 % von links, [67]\d % von oben/ })).toBeVisible();
+  await schere.getByRole("button", { name: "Übernehmen und weiter" }).click();
+  // Zweite Seite: Vorschlag, um 90° gedreht übernehmen; Escape hätte nur diesen Dialog geschlossen
+  const zweite = page.getByRole("dialog", { name: "Zuschneiden: Seite 2 von 2" });
+  await zweite.getByRole("button", { name: "Drehen" }).click();
+  await zweite.press("Escape");
+  await expect(zweite).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Ecken ändern: Seite 2" }).click();
+  await zweite.getByRole("button", { name: "Drehen" }).click();
+  await zweite.getByRole("button", { name: "Übernehmen", exact: true }).click();
+  await expect(zweite).toBeHidden();
+  await expect(dialog.getByText("Zugeschnitten.", { exact: true })).toHaveCount(2);
+  await expect(dialog.getByText("2 Fotos werden zu einem PDF mit 2 Seiten.", { exact: false })).toBeVisible();
+  await speichere(`Zwei Blätter ${lauf}`);
+  const [eins, zwei] = await bildVerhaeltnisse(page);
+  expect(eins).toBeGreaterThan(0.75);
+  expect(eins).toBeLessThan(1.1);
+  expect(Math.abs(zwei * A4_VERHAELTNIS - 1)).toBeLessThan(0.01);
 });
