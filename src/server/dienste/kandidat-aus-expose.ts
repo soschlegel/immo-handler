@@ -14,7 +14,8 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { pruefeDatei } from "@/server/speicher";
 import { legeDokumentAn, type HochgeladeneDatei } from "./dokumente";
-import { holeEingang, ordneEingangZu } from "./eingang";
+import { holeEingang } from "./eingang";
+import { ordneEingangZu } from "./eingang-zuordnen";
 import { pruefe } from "./gemeinsam";
 import { legeKandidatAn } from "./kaufkandidaten";
 

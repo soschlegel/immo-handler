@@ -7,9 +7,10 @@ import type { Prisma } from "@/generated/prisma/client";
 import { ortVon, type Ort } from "@/lib/dokument-ort";
 import { VERMERK_TEXT, vermerkeAlsJson, type AnhangVermerk } from "@/lib/email-vermerke";
 import { dokumentBedingung, undBereich, type Sicht } from "@/server/access/sicht";
+import { ohneMetadaten } from "@/server/bild-metadaten";
 import { db, type Tx } from "@/server/db";
 import { legeEmailAnhangAb, raeumeDateiAuf } from "@/server/dienste/dokumente";
-import { MAX_GROESSE, sha256 } from "@/server/speicher";
+import { erkenneTyp, MAX_GROESSE, sha256 } from "@/server/speicher";
 import { pruefeBild, type EinbettungsMerkmal } from "./bilder";
 import { grundEinzelnerAblehnung } from "./http";
 import type { AnhangInfo, AusgewerteteNachricht } from "./nachricht";
@@ -94,8 +95,8 @@ type Vorhanden = { art: "gleicherOrt" | "eingebettetWiederkehrend" | "anderswo";
  * Verbindungen eingeschränkter Personen (Paket „sicher“) suchen nur in ihrem Bereich (ohne Ort: nur eigene Post),
  * sonst entstünde ein Verweis auf ein Dokument, das sie nicht sehen, statt eines eigenen Dokuments.
  */
-async function suchVorhandenes(tx: Tx, hash: string, ort: Ort | null, einbettung: EinbettungsMerkmal | null, sicht: Sicht | null): Promise<Vorhanden> {
-  const where = undBereich({ sha256: hash }, sicht ? dokumentBedingung(sicht) : undefined);
+async function suchVorhandenes(tx: Tx, hashes: string[], ort: Ort | null, einbettung: EinbettungsMerkmal | null, sicht: Sicht | null): Promise<Vorhanden> {
+  const where = undBereich({ sha256: { in: hashes } }, sicht ? dokumentBedingung(sicht) : undefined);
   const docs = await tx.dokument.findMany({ where, select: ORT_FELDER, orderBy: { erstelltAm: "asc" }, take: 50 });
   if (docs.length === 0) return null;
   const gleich = docs.find((d) => gleicherOrt(ortVon(d), ort));
@@ -154,7 +155,9 @@ export async function speichereNachricht(
             continue;
           }
           // Auch innerhalb derselben Nachricht (zweimal angehängt): das eben angelegte Dokument zählt mit.
-          const vorhanden = await suchVorhandenes(tx, sha256(a.inhalt), ort, a.einbettung, sicht);
+          // Bilder liegen ohne Metadaten ab (Paket „nacharbeit8“); ältere Dokumente tragen noch den Hash der Datei, wie sie kam.
+          const bereinigt = ohneMetadaten(a.inhalt, erkenneTyp(a.inhalt) ?? "") ?? a.inhalt;
+          const vorhanden = await suchVorhandenes(tx, [sha256(a.inhalt), sha256(bereinigt)], ort, a.einbettung, sicht);
           if (vorhanden && vorhanden.art !== "anderswo") {
             // Ohne Titel im Text: die Anzeige holt ihn aus dem Verweis, nur im Bereich des Lesers.
             const grund = vorhanden.art === "gleicherOrt" ? VERMERK_TEXT.vorhanden : VERMERK_TEXT.bildVorhanden;

@@ -52,7 +52,7 @@ function hinweis(code: number, titel: string, text: string, link: { href: string
 
 /** Mehrere Fotos als eine Datei; ohne Datei bleibt die Liste leer (der Eingang meldet „keine Datei“). */
 async function alsEinPdf(akteur: Akteur, dateien: HochgeladeneDatei[], titel: string | null): Promise<HochgeladeneDatei[]> {
-  const eine = await alsEineDatei(akteur, dateien.map((d) => ({ name: d.name, groesse: d.inhalt.length, lese: async () => d.inhalt })), { titel });
+  const eine = await alsEineDatei(akteur, dateien.map((d) => ({ name: d.name, groesse: d.inhalt.length, lese: async () => d.inhalt })), { titel, fuerEingang: true });
   return eine ? [eine] : [];
 }
 

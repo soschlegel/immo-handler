@@ -14,6 +14,7 @@ import { verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
+import { kodiereNeu } from "@/server/bild-neu";
 import { db } from "@/server/db";
 import { verlangeAufnahme } from "@/server/sanierung/aufnahme";
 import { MELDUNG_ABGESCHLOSSEN, UNBEKANNT } from "./besichtigungen";
@@ -57,7 +58,7 @@ export async function fuegeBesichtigungsFotoHinzu(akteur: Akteur, id: string, ba
   const dok = await legeDokumentAn(
     akteur,
     { kategorie: "FOTO", wohnobjektId: b.wohnobjektId, titel, datum: b.datum.toISOString().slice(0, 10) },
-    { name: geprueft.dateiname, inhalt: datei.inhalt },
+    await kodiereNeu({ name: geprueft.dateiname, inhalt: datei.inhalt }),
     { herkunft: `Besichtigung:${id}` },
   );
   const version = await aendereFotos(id, kennung, (ids) => [...ids, dok.id]);

@@ -23,6 +23,7 @@ import {
   type OrtRecht,
 } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
+import { ohneMetadaten, verlangeOhneMetadaten } from "@/server/bild-metadaten";
 import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN, JOB_TEXTERKENNUNG, legeJobAn } from "@/server/jobs/warteschlange";
 import {
@@ -87,7 +88,7 @@ export function verlangeDokumentImBereich(akteur: Akteur, id: string, recht: Ort
 }
 
 /** Ziel eines Dokuments (Anlegen, Umhängen, Zuordnen) muss im Bereich mit Änderungsrecht liegen. */
-function verlangeZielOrt(akteur: Akteur, ort: Ort) {
+export function verlangeZielOrt(akteur: Akteur, ort: Ort) {
   return verlangeOrt(akteur, ortFelder(ort), "aendern", ortGibtEsNicht(ort.art));
 }
 
@@ -159,6 +160,8 @@ export async function holeDokument(akteur: Akteur, id: string) {
 export interface HochgeladeneDatei {
   name: string;
   inhalt: Uint8Array;
+  /** Hash der gesendeten Datei, wenn `inhalt` daraus neu kodiert ist (`src/server/bild-neu.ts`) */
+  urHash?: string;
 }
 
 /** Bereits geprüfte und abgelegte Datei (Upload oder Eingang). */
@@ -167,6 +170,8 @@ export interface AbgelegteDatei {
   dateiname: string;
   mimeTyp: string;
   groesse: number;
+  /** wie `HochgeladeneDatei.urHash` */
+  urHash?: string;
 }
 
 /** Prüft Metadaten und Ort eines neuen Dokuments (ohne Datenbank). */
@@ -258,13 +263,15 @@ export async function legeDokumentAn(
   // Ziel im Bereich prüfen, bevor die Datei abgelegt wird (erzeugeDokument prüft es für andere Aufrufer erneut).
   await verlangeZielOrt(akteur, neu.ort);
   const dateiname = bereinigeDateiname(datei.name);
-  const hash = sha256(datei.inhalt);
+  // Fotos kommen schon neu kodiert an (`bild-neu.ts`); ohne Ort und Gerät der Kamera sind sie auf jedem Weg.
+  const inhalt = verlangeOhneMetadaten(datei.inhalt, geprueft.mimeTyp);
+  const hash = sha256(inhalt);
 
   try {
     return await db.$transaction(async (tx) => {
       await sperreDatei(tx, hash);
-      await legeDateiAb(datei.inhalt);
-      return erzeugeDokument(tx, akteur, neu, { hash, dateiname, mimeTyp: geprueft.mimeTyp, groesse: datei.inhalt.length }, herkunft);
+      await legeDateiAb(inhalt);
+      return erzeugeDokument(tx, akteur, neu, { hash, dateiname, mimeTyp: geprueft.mimeTyp, groesse: inhalt.length }, herkunft);
     });
   } catch (fehler) {
     await raeumeDateiAuf(hash);
@@ -376,7 +383,7 @@ export async function ladeDokumentDatei(akteur: Akteur, id: string) {
 
 /**
  * Systemweg für den Gmail-Abruf (Worker, Paket Gmail): legt einen E-Mail-Anhang als Dokument der Kategorie
- * KORRESPONDENZ ab – gleiche Prüfung am Inhalt wie beim Upload. Ort wie die E-Mail; ohne Ort hängt das Dokument
+ * KORRESPONDENZ ab – gleiche Prüfung am Inhalt wie beim Upload, Bilder ohne Metadaten der Kamera (Pixel unverändert, ohne sharp). Ort wie die E-Mail; ohne Ort hängt das Dokument
  * nur an der E-Mail. In der Transaktion des Abrufs aufrufen; schlägt sie fehl, `raeumeDateiAuf(hash)` aufrufen.
  */
 export async function legeEmailAnhangAb(
@@ -386,9 +393,11 @@ export async function legeEmailAnhangAb(
   const geprueft = pruefeDatei(p.datei.inhalt, p.datei.name);
   if (!geprueft.ok) return { ok: false, grund: geprueft.meldung };
   const dateiname = bereinigeDateiname(p.datei.name);
-  const hash = sha256(p.datei.inhalt);
+  const inhalt = ohneMetadaten(p.datei.inhalt, geprueft.mimeTyp);
+  if (!inhalt) return { ok: false, grund: "Bild beschädigt oder nicht lesbar" };
+  const hash = sha256(inhalt);
   await sperreDatei(tx, hash);
-  await legeDateiAb(p.datei.inhalt);
+  await legeDateiAb(inhalt);
   const dok = await tx.dokument.create({
     data: {
       titel: titelAusDateiname(dateiname),
@@ -398,7 +407,7 @@ export async function legeEmailAnhangAb(
       emailId: p.emailId,
       dateiname,
       mimeTyp: geprueft.mimeTyp,
-      groesse: p.datei.inhalt.length,
+      groesse: inhalt.length,
       sha256: hash,
     },
     select: { id: true },

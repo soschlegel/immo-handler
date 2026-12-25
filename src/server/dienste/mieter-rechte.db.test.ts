@@ -60,6 +60,7 @@ import * as dokumentVorschau from "./dokument-vorschau";
 import * as eigentum from "./eigentum";
 import * as eigentuemer from "./eigentuemer";
 import * as eingang from "./eingang";
+import * as eingangZuordnen from "./eingang-zuordnen";
 import * as fotosDokument from "./fotos-dokument";
 import * as emailBestaetigung from "./email-bestaetigung";
 import * as emailRegeln from "./email-regeln";
@@ -498,7 +499,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeUploadAdresseAn", (a) => uploadAdressen.legeUploadAdresseAn(a, { dateiname: "x.pdf" })],
       ["pruefeDokumentZiel", (a) => dokumente.pruefeDokumentZiel(a, { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id })],
       ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, "x")],
-      ["ordneEingangZu", (a) => eingang.ordneEingangZu(a, "x", { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id })],
+      ["ordneEingangZu", (a) => eingangZuordnen.ordneEingangZu(a, "x", { kategorie: "SONSTIGES", mietverhaeltnisId: b.mvA.id })],
       ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, "x")],
       // Paket „fotos“
       ["alsEineDatei", (a) => fotosDokument.alsEineDatei(a, [{ name: "x.txt", groesse: 5, lese: async () => datei.inhalt }])],
@@ -922,6 +923,9 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "buchungen.ts:legeBuchungAnInTx": "Transaktionshilfe von legeBuchungAn und dem Paket „beleg“ (geprüft)",
   "buchungen.ts:aendereBuchungInTx": "Transaktionshilfe von aendereBuchung und aendereBuchungMitBeleg (geprüft)",
   "eingang.ts:verlangeEingang": "die Rechteprüfung des Eingangs selbst (über die Eingangs-Dienste oben geprüft)",
+  "eingang-zuordnen.ts:mitEingangsDatei": "Transaktionshilfe von ordneEingangZu und bucheEingangAlsBeleg (geprüft); prüft den eigenen Eingang selbst",
+  "eingang-zuordnen.ts:zuschnittZu": "prüft nur die Datei eines Zuschnitts (Rechte am Eintrag prüft der Aufrufer)",
+  "dokumente.ts:verlangeZielOrt": "die Rechteprüfung am Zielort selbst",
   "eingang.ts:sperreEigenenEintrag": "Transaktionshilfe von ordneEingangZu und bucheEingangAlsBeleg (geprüft)",
   "dokumente.ts:verlangeDokumentImBereich": "Bereichsprüfung (Paket „zugang“) innerhalb der geprüften Dienste",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",

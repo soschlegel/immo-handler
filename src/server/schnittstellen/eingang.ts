@@ -8,7 +8,8 @@ import { hatOrtAngabe } from "@/lib/dokument-ort";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
-import { holeEingang, listeEingang, ordneEingangZu } from "@/server/dienste/eingang";
+import { holeEingang, listeEingang } from "@/server/dienste/eingang";
+import { ordneEingangZu } from "@/server/dienste/eingang-zuordnen";
 import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { legeHochgeladeneDateiAb } from "@/server/dienste/upload-adressen";
 import type { Art } from "./arten";
@@ -91,7 +92,7 @@ export const eingang: Art = {
       const meldung = "Mit Ziel bitte POST /api/v1/dokumente verwenden; hier landet die Datei im Eingang.";
       throw new EingabeFehler({ ort: meldung }, meldung);
     }
-    const datei = await alsEineDatei(a, dateien, { titel: eingabe.titel });
+    const datei = await alsEineDatei(a, dateien, { titel: eingabe.titel, fuerEingang: true });
     if (!datei) throw new EingabeFehler({ datei: "Die Datei ist leer." });
     const r = await mitAussenNamen(() => legeHochgeladeneDateiAb(a, eingabe, datei));
     if (r.ziel !== "eingang") throw new Error("Unerwartetes Ziel.");

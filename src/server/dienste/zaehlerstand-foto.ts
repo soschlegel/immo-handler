@@ -16,6 +16,7 @@ import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { bildTypAmInhalt } from "@/server/bildmasse";
+import { kodiereNeu } from "@/server/bild-neu";
 import { db } from "@/server/db";
 import { pruefeFotoMasse } from "@/server/foto-masse";
 import { pruefeDatei } from "@/server/speicher";
@@ -77,7 +78,7 @@ export async function legeZaehlerstandMitFotoAn(akteur: Akteur, zaehlerId: strin
   const z = await zaehlerOrt(zaehlerId, ZAEHLER_UNBEKANNT);
   await verlangeOrt(akteur, z, "aendern", ZAEHLER_UNBEKANNT);
   try {
-    return await mitAbgelegterDatei(datei, mimeTyp, async (tx, abgelegt) => {
+    return await mitAbgelegterDatei(await kodiereNeu(datei, { feld: FOTO_FELD }), mimeTyp, async (tx, abgelegt) => {
       const neu = pruefeNeuesDokument({
         kategorie: "PROTOKOLL",
         titel: fotoTitel(z, daten.datum),
@@ -104,7 +105,7 @@ export async function aendereZaehlerstandMitFoto(akteur: Akteur, id: string, bas
   await verlangeOrt(akteur, z, "aendern", STAND_UNBEKANNT);
   if (s.quelle === "UEBERGABE") throw new RegelFehler(MELDUNG_UEBERGABE_FEST);
   try {
-    return await mitAbgelegterDatei(datei, mimeTyp, async (tx, abgelegt) => {
+    return await mitAbgelegterDatei(await kodiereNeu(datei, { feld: FOTO_FELD }), mimeTyp, async (tx, abgelegt) => {
       const neu = pruefeNeuesDokument({
         kategorie: "PROTOKOLL",
         titel: fotoTitel(z, werte.daten.datum),

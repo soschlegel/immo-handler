@@ -3,6 +3,7 @@
 // Verwerfen und die Datei selbst nur über die Web-Sitzung. Jeder sieht nur die eigenen Einträge, Fremdes ist
 // „unbekannt“ (404). Die Datei liegt inhaltsadressiert in der Ablage wie bei Dokumenten;
 // sie wird erst entfernt, wenn weder ein Dokument noch ein Eingangs-Eintrag auf den Hash verweist.
+// Zuordnen und „Als Beleg buchen“ stehen in `eingang-zuordnen.ts` und `beleg-buchung.ts` (sie nutzen sharp, der Worker lädt sie nicht).
 
 import { TAG_MS } from "@/lib/datum";
 import {
@@ -18,6 +19,7 @@ import {
 import { NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { auditEintrag, systemEintrag } from "@/server/audit";
+import { MELDUNG_BILD_UNLESBAR, ohneMetadaten } from "@/server/bild-metadaten";
 import { db, type Tx } from "@/server/db";
 import { leseTextAus } from "@/server/jobs/arten/dokumente";
 import {
@@ -29,16 +31,10 @@ import {
   pruefeDatei,
   sha256,
 } from "@/server/speicher";
-import {
-  erzeugeDokument,
-  pruefeNeuesDokument,
-  raeumeDateiAuf,
-  sperreDatei,
-  type HochgeladeneDatei,
-} from "./dokumente";
+import { raeumeDateiAuf, sperreDatei, type HochgeladeneDatei } from "./dokumente";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
-const UNBEKANNT = "Diesen Eintrag gibt es nicht (mehr) im Eingang.";
+export const UNBEKANNT_EINGANG = "Diesen Eintrag gibt es nicht (mehr) im Eingang.";
 
 /** Navigation: Eingang in der Web-Oberfläche ab EDITOR. Mieter und Betrachter sehen ihn nicht. */
 export function darfEingang(akteur: Akteur): boolean {
@@ -106,7 +102,14 @@ export async function legeInEingangAb(
       abgelehnt.push({ name: bereinigeDateiname(name), meldung: geprueft.meldung });
       return;
     }
-    gueltig.push({ dateiname: bereinigeDateiname(name), mimeTyp: geprueft.mimeTyp, inhalt: d.inhalt, hash: sha256(d.inhalt) });
+    // Paket „nacharbeit8“: ohne Metadaten der Kamera, sonst unverändert – neu kodiert wird erst beim Zuordnen, damit ein Zuschnitt
+    // aus der vollen Auflösung entsteht.
+    const inhalt = ohneMetadaten(d.inhalt, geprueft.mimeTyp);
+    if (!inhalt) {
+      abgelehnt.push({ name: bereinigeDateiname(name), meldung: MELDUNG_BILD_UNLESBAR });
+      return;
+    }
+    gueltig.push({ dateiname: bereinigeDateiname(name), mimeTyp: geprueft.mimeTyp, inhalt, hash: sha256(inhalt) });
   });
   if (gueltig.length === 0) return { angelegt: [], abgelehnt };
 
@@ -163,7 +166,7 @@ export async function zaehleEingang(akteur: Akteur): Promise<number | null> {
 
 async function eigenerEintrag(tx: Tx | typeof db, nutzerId: string, id: string) {
   const e = await tx.eingangsDatei.findFirst({ where: { id, nutzerId } });
-  if (!e) throw new NichtGefundenFehler(UNBEKANNT);
+  if (!e) throw new NichtGefundenFehler(UNBEKANNT_EINGANG);
   return e;
 }
 
@@ -203,43 +206,16 @@ export async function ladeEingangsDatei(akteur: Akteur, id: string) {
 
 /**
  * Eigener Eintrag zum Weiterverarbeiten in der Transaktion des Aufrufers: Zeile gesperrt (kein doppeltes Zuordnen),
- * Sperre auf den Hash, Datei in der Ablage vorhanden. Zuordnen und „Als Beleg buchen“ (Paket „beleg“).
+ * Sperre auf den Hash, Datei in der Ablage vorhanden. Gebraucht von `mitEingangsDatei`.
  */
 export async function sperreEigenenEintrag(tx: Tx, nutzerId: string, id: string) {
   const [gesperrt] = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM "EingangsDatei" WHERE id = ${id} AND "nutzerId" = ${nutzerId} FOR UPDATE`;
-  if (!gesperrt) throw new NichtGefundenFehler(UNBEKANNT);
+  if (!gesperrt) throw new NichtGefundenFehler(UNBEKANNT_EINGANG);
   const e = await eigenerEintrag(tx, nutzerId, id);
   await sperreDatei(tx, e.sha256);
   if (!(await dateiVorhanden(e.sha256))) throw new RegelFehler("Die Datei fehlt in der Ablage. Bitte den Eintrag verwerfen.");
   return e;
-}
-
-/**
- * Ordnet einen Eintrag zu: legt über den Dokument-Dienst ein Dokument am gewählten Ort an (Prüfung von Ort,
- * Rolle und Freigabe wie beim Upload, Job „Text auslesen“) und entfernt den Eintrag – alles in einer Transaktion.
- * Die Datei bleibt in der Ablage, weil das Dokument auf denselben Hash verweist.
- */
-export async function ordneEingangZu(akteur: Akteur, id: string, eingabe: unknown) {
-  const nutzerId = verlangeEingang(akteur);
-  const neu = pruefeNeuesDokument(eingabe);
-  return db.$transaction(async (tx) => {
-    const e = await sperreEigenenEintrag(tx, nutzerId, id);
-    const dok = await erzeugeDokument(
-      tx,
-      akteur,
-      neu,
-      { hash: e.sha256, dateiname: e.dateiname, mimeTyp: e.mimeTyp, groesse: e.groesse },
-      { herkunft: `eingang:${e.id}` },
-    );
-    await tx.eingangsDatei.delete({ where: { id: e.id } });
-    await auditEintrag(tx, akteur, "eingang-zuordnen", "EingangsDatei", e.id, {
-      dateiname: e.dateiname,
-      dokumentId: dok.id,
-      ort: `${neu.ort.art}:${neu.ort.id}`,
-    });
-    return dok;
-  });
 }
 
 /** Verwirft einen eigenen Eintrag; die Datei verschwindet, wenn niemand sonst auf sie verweist. */
@@ -248,7 +224,7 @@ export async function verwerfeEingang(akteur: Akteur, id: string): Promise<void>
   const hash = await db.$transaction(async (tx) => {
     const e = await eigenerEintrag(tx, nutzerId, id);
     const { count } = await tx.eingangsDatei.deleteMany({ where: { id: e.id, nutzerId } });
-    if (count !== 1) throw new NichtGefundenFehler(UNBEKANNT);
+    if (count !== 1) throw new NichtGefundenFehler(UNBEKANNT_EINGANG);
     await auditEintrag(tx, akteur, "eingang-verwerfen", "EingangsDatei", e.id, { dateiname: e.dateiname });
     return e.sha256;
   });

@@ -285,6 +285,8 @@ export async function fuegeExposeDateiHinzu(
   }
   // Paket „sicher“: Bilder mit zu großen oder unlesbaren Maßen gar nicht erst annehmen (Grundriss als PDF bleibt).
   if (datei && bildTypAmInhalt(datei.inhalt)) pruefeFotoMasse(datei.inhalt);
+  // Paket „nacharbeit8“: Fotos und Grundrisse behalten ihre volle Auflösung (Exposé, Portale); Ort und Gerät der Kamera nimmt
+  // `legeDokumentAn` heraus, ohne ein Pixel zu ändern.
   // Der Titel ist die Bildunterschrift im Exposé: ohne Angabe der Dateiname, kein Vorschlag mit Einheit und Datum.
   const unterschrift = titel?.trim() || (datei ? titelAusDateiname(bereinigeDateiname(datei.name)) : undefined);
   return legeDokumentAn(akteur, { kategorie, wohnungId, titel: unterschrift }, datei, { herkunft: `Expose:${wohnungId}` });
