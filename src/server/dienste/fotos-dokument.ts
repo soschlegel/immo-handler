@@ -19,6 +19,7 @@ import { fotosZuPdf, type DateiQuelle } from "@/server/pdf/fotos-pdf";
 import { bereinigeDateiname, dateiVorhanden, legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
 import { raeumeDateiAuf, sperreDatei, type HochgeladeneDatei } from "./dokumente";
 import { verlangeEingang } from "./eingang";
+import { pruefeZuschnitt } from "./eingang-zuordnen";
 
 export const MELDUNG_KATEGORIE_FOTO =
   "In der Kategorie „Foto“ bleibt jedes Foto ein eigenes Dokument. Bitte die Fotos einzeln hochladen oder eine andere Kategorie wählen.";
@@ -45,11 +46,14 @@ export async function alsEineDatei(
   return { name: pdfDateiname(o.titel, formatiereDatum(heute())), inhalt };
 }
 
+/** Zuschnitte aus dem Browser je Eintrag (Id → Bild), Paket „nacharbeit8“ */
+export type Zuschnitte = ReadonlyMap<string, HochgeladeneDatei>;
+
 /**
  * Fügt eigene Einträge des Eingangs (Fotos) in der Reihenfolge von `ids` zu einem PDF-Eintrag zusammen; die einzelnen
- * Einträge verschwinden in derselben Transaktion. Nur in der Web-Oberfläche; fremde oder unbekannte Ids → 404.
+ * Einträge verschwinden in derselben Transaktion. Ein Zuschnitt tritt an die Stelle des Bilds seines Eintrags. Nur in der Web-Oberfläche; fremde oder unbekannte Ids → 404.
  */
-export async function fuegeEingangZusammen(akteur: Akteur, ids: readonly string[], eingabe: { titel?: unknown } = {}): Promise<{ id: string; seiten: number }> {
+export async function fuegeEingangZusammen(akteur: Akteur, ids: readonly string[], eingabe: { titel?: unknown } = {}, zuschnitte: Zuschnitte = new Map()): Promise<{ id: string; seiten: number }> {
   const nutzerId = verlangeEingang(akteur, true);
   const auswahl = [...new Set(ids)];
   if (auswahl.length < 2) throw new EingabeFehler({ ids: MELDUNG_ZWEI_FOTOS }, MELDUNG_ZWEI_FOTOS);
@@ -60,14 +64,21 @@ export async function fuegeEingangZusammen(akteur: Akteur, ids: readonly string[
     if (!e) throw new NichtGefundenFehler(MELDUNG_EINTRAG_WEG);
     return e;
   });
-  const quellen = eintraege.map((e) => ({
-    name: e.dateiname,
-    groesse: e.groesse,
-    lese: async () => {
-      if (!(await dateiVorhanden(e.sha256))) throw new EingabeFehler({ ids: `Die Datei „${e.dateiname}“ fehlt in der Ablage.` });
-      return new Uint8Array(await leseAbgelegteDatei(e.sha256));
-    },
-  }));
+  const quellen = eintraege.map((e): DateiQuelle => {
+    const zuschnitt = zuschnitte.get(e.id);
+    if (zuschnitt) {
+      const g = pruefeZuschnitt(akteur, e, zuschnitt);
+      return { name: g.dateiname, groesse: g.groesse, lese: async () => zuschnitt.inhalt };
+    }
+    return {
+      name: e.dateiname,
+      groesse: e.groesse,
+      lese: async () => {
+        if (!(await dateiVorhanden(e.sha256))) throw new EingabeFehler({ ids: `Die Datei „${e.dateiname}“ fehlt in der Ablage.` });
+        return new Uint8Array(await leseAbgelegteDatei(e.sha256));
+      },
+    };
+  });
   const inhalt = await plaetze.fotos.mit(() => fotosZuPdf(quellen, { feld: "ids", maxEingabe: MAX_FOTOS_EINGANG }));
 
   const titel = kuerze(eingabe.titel, MAX_TITEL) ?? eintraege.find((e) => e.titel)?.titel ?? null;
@@ -87,7 +98,7 @@ export async function fuegeEingangZusammen(akteur: Akteur, ids: readonly string[
         data: { nutzerId, dateiname, mimeTyp: "application/pdf", groesse: inhalt.length, sha256: hash, titel, text },
         select: { id: true },
       });
-      await auditEintrag(tx, akteur, "eingang-zusammenfuegen", "EingangsDatei", neu.id, { dateiname, seiten: auswahl.length, aus: auswahl });
+      await auditEintrag(tx, akteur, "eingang-zusammenfuegen", "EingangsDatei", neu.id, { dateiname, seiten: auswahl.length, aus: auswahl, ...(zuschnitte.size > 0 ? { zugeschnitten: auswahl.filter((x) => zuschnitte.has(x)).length } : {}) });
       return neu.id;
     });
   } catch (fehler) {

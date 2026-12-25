@@ -5,6 +5,7 @@
 // Ein Punkt hat höchstens eine Zeile je Objekt; ohne Zeile gilt „offen“ (`baseVersion` 0 legt an). Titel verknüpfter
 // Dokumente nur, wenn das Dokument im Bereich liegt.
 
+import { verweisGewechselt } from "@/lib/dokumente/verweis";
 import { z } from "zod";
 import { heute } from "@/lib/datum";
 import { geltendeUnterlagen, unterlageDefinition, UNTERLAGE_STATUS, UNTERLAGEN, unterlagenFortschritt, type UnterlageStatus } from "@/lib/sanierung/unterlagen";
@@ -124,7 +125,10 @@ export async function setzeUnterlage(akteur: Akteur, wohnobjektId: string, baseV
   }
   const d = pruefe(setzenSchema, eingabe);
   await verlangeOrt(akteur, { wohnobjektId }, "aendern", OBJEKT_UNBEKANNT);
-  if (d.dokumentId) await pruefeDokument(akteur, wohnobjektId, d.dokumentId);
+  if (d.dokumentId) {
+    const bisher = await db.unterlage.findUnique({ where: { wohnobjektId_schluessel: { wohnobjektId, schluessel: d.schluessel } }, select: { dokumentId: true } });
+    if (verweisGewechselt(d.dokumentId, bisher?.dokumentId)) await pruefeDokument(akteur, wohnobjektId, d.dokumentId);
+  }
   const { schluessel, ...felder } = d;
   try {
     return await db.$transaction(async (tx) => {

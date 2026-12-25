@@ -22,7 +22,7 @@ import { db, type Tx } from "@/server/db";
 import { type BuchungFilter, buchungBedingung } from "./buchung-filter";
 import { ladeBuchungsSperren, sperreAbrechnungenZuBuchungen, SPERR_AUSWAHL, vermerkeHerkunftsverlust } from "./buchung-sperre";
 import { buchungSchema, type BuchungDaten } from "./finanz-schemata";
-import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
+import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeBeleg, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { seitenLage } from "./blatt";
 
@@ -33,7 +33,6 @@ const UNBEKANNT = MELDUNG_BUCHUNG_UNBEKANNT;
 export const PRO_SEITE = 50;
 export const MELDUNG_MV_FREMD = "Dieses Mietverhältnis gehört nicht zu dieser Einheit.";
 export const MELDUNG_MV_OBJEKT = "Ein Mietverhältnis lässt sich nur bei Buchungen an einer Einheit angeben.";
-export const MELDUNG_BELEG_FREMD = "Dieser Beleg gehört nicht zu diesem Ort.";
 export const MELDUNG_35A_OBJEKT =
   "Ein Kennzeichen nach § 35a geht am Wohnobjekt nur, wenn es genau eine Einheit hat. Bitte an der Einheit buchen.";
 
@@ -82,17 +81,14 @@ export async function holeBuchung(akteur: Akteur, id: string) {
   return b;
 }
 
-/** Prüft Mietverhältnis und Beleg gegen den Ort; unbekannte Ids gelten als „gehört nicht dazu“. */
-async function pruefeBezuege(tx: Tx, ort: FinanzOrt, daten: BuchungDaten) {
+/** Prüft Mietverhältnis und (neu gewählten) Beleg gegen den Ort; unbekannte Ids gelten als „gehört nicht dazu“. */
+async function pruefeBezuege(tx: Tx, ort: FinanzOrt, daten: BuchungDaten, bisherigerBeleg: string | null = null) {
   if (daten.mietverhaeltnisId) {
     if (ort.art !== "wohnung") throw new EingabeFehler({ mietverhaeltnisId: MELDUNG_MV_OBJEKT });
     const mv = await tx.mietverhaeltnis.findUnique({ where: { id: daten.mietverhaeltnisId }, select: { wohnungId: true } });
     if (mv?.wohnungId !== ort.id) throw new EingabeFehler({ mietverhaeltnisId: MELDUNG_MV_FREMD });
   }
-  if (daten.dokumentId) {
-    const dok = await tx.dokument.findFirst({ where: { id: daten.dokumentId, ...belegBedingung(ort) }, select: { id: true } });
-    if (!dok) throw new EingabeFehler({ dokumentId: MELDUNG_BELEG_FREMD });
-  }
+  await pruefeBeleg(tx, ort, daten.dokumentId, bisherigerBeleg);
   // § 35a am Wohnobjekt nur bei genau einer Einheit: sie gilt dann als Buchung dieser Einheit (Steuer-Report).
   if (daten.steuerermaessigung && ort.art === "wohnobjekt") {
     const einheiten = await tx.wohnung.count({ where: { wohnobjektId: ort.id } });
@@ -148,15 +144,15 @@ export async function legeBuchungAn(akteur: Akteur, eingabe: unknown, danach?: (
 }
 
 /**
- * Ersetzt alle Felder außer dem Ort in der Transaktion des Aufrufers; Mietverhältnis und Beleg werden gegen den
- * gespeicherten Ort geprüft (Paket „beleg“: auch mit einem eben abgelegten Beleg).
+ * Ersetzt alle Felder außer dem Ort in der Transaktion des Aufrufers; Mietverhältnis und ein gewechselter Beleg werden gegen
+ * den gespeicherten Ort geprüft (Paket „beleg“: auch mit einem eben abgelegten Beleg).
  */
 export async function aendereBuchungInTx(tx: Tx, akteur: Akteur, id: string, version: number, daten: BuchungDaten) {
   await sperreAbrechnungenZuBuchungen(tx, [id]);
-  const alt = await tx.buchung.findUnique({ where: { id }, select: { ...SPERR_AUSWAHL, wohnobjektId: true, wohnungId: true, betragCent: true, steuerrelevant: true } });
+  const alt = await tx.buchung.findUnique({ where: { id }, select: { ...SPERR_AUSWAHL, wohnobjektId: true, wohnungId: true, betragCent: true, steuerrelevant: true, dokumentId: true } });
   if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
   await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
-  await pruefeBezuege(tx, finanzOrtVon(alt), daten);
+  await pruefeBezuege(tx, finanzOrtVon(alt), daten, alt.dokumentId);
   const neu = zuPrisma(daten);
   // Paket „sperre“ (Regel 3): gesperrte Felder einer gebundenen Buchung bleiben fest
   const felder = geaenderteGesperrteFelder(alt, { ...neu, mietverhaeltnisId: neu.mietverhaeltnisId ?? null });
@@ -171,7 +167,7 @@ export async function aendereBuchungInTx(tx: Tx, akteur: Akteur, id: string, ver
   return tx.buchung.findUniqueOrThrow({ where: { id } });
 }
 
-/** Ersetzt alle Felder außer dem Ort; Mietverhältnis und Beleg werden gegen den gespeicherten Ort geprüft. */
+/** Ersetzt alle Felder außer dem Ort; Mietverhältnis und ein gewechselter Beleg werden gegen den gespeicherten Ort geprüft. */
 export async function aendereBuchung(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);

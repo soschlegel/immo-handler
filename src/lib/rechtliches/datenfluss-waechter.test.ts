@@ -31,6 +31,8 @@ const BEKANNT: Record<string, number> = {
   "speicher src/components/rahmen/sicht-hinweis.tsx": 1,
   // Service Worker: nur Abrufe zum eigenen Ursprung (Navigation, Build-Dateien).
   "abruf src/lib/pwa/service-worker.ts": 2,
+  // Bild eines Eintrags im Eingang vom eigenen Server laden, um es im Browser zuzuschneiden (Paket „nacharbeit8“).
+  "abruf src/components/eingang/eingangs-blatt.tsx": 1,
   // Gmail-API und Google-OAuth (nur wenn verbunden).
   "abruf src/server/gmail/http.ts": 1,
   // KI-Endpunkt OpenAI-kompatibel bzw. Anthropic (nur wenn eingerichtet und angestoßen).

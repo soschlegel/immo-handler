@@ -27,7 +27,8 @@ import { pruefeFotoMasse } from "@/server/foto-masse";
 import { bereinigeDateiname, legeDateiAb, pruefeDatei, sha256 } from "@/server/speicher";
 import { aendereBuchung, aendereBuchungInTx, legeBuchungAn, legeBuchungAnInTx, MELDUNG_BUCHUNG_UNBEKANNT } from "./buchungen";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei, type AbgelegteDatei, type HochgeladeneDatei } from "./dokumente";
-import { sperreEigenenEintrag, verlangeEingang } from "./eingang";
+import { verlangeEingang } from "./eingang";
+import { mitEingangsDatei, ZUSCHNITT_FELD } from "./eingang-zuordnen";
 import { buchungSchema, type BuchungDaten } from "./finanz-schemata";
 import { belegBedingung, finanzOrtVon, leseFinanzOrt, verlangeFinanzOrt, type FinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeVersion } from "./gemeinsam";
@@ -174,29 +175,22 @@ export async function aendereBuchungMitBeleg(
  * Dokument (bzw. das vorhandene mit derselben Datei verknüpft), die Buchung entsteht mit diesem Beleg, der Eintrag
  * verschwindet – alles in einer Transaktion. Rechte: Eingang (ab EDITOR) plus Buchung anlegen am Ort.
  */
-export async function bucheEingangAlsBeleg(akteur: Akteur, id: string, eingabe: unknown): Promise<BuchungMitBelegErgebnis> {
-  const nutzerId = verlangeEingang(akteur);
+export async function bucheEingangAlsBeleg(akteur: Akteur, id: string, eingabe: unknown, zuschnitt: HochgeladeneDatei | null = null): Promise<BuchungMitBelegErgebnis> {
+  verlangeEingang(akteur);
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(buchungSchema, eingabe);
+  const geprueft = zuschnitt && pruefeBelegDatei(zuschnitt);
+  if (geprueft && "meldung" in geprueft) throw new EingabeFehler({ [ZUSCHNITT_FELD]: geprueft.meldung }, geprueft.meldung);
   await verlangeFinanzOrt(akteur, ort, "aendern");
-  return db.$transaction(async (tx) => {
-    const e = await sperreEigenenEintrag(tx, nutzerId, id);
-    const beleg = await belegDokumentInTx(
-      tx,
-      akteur,
-      ort,
-      daten,
-      { hash: e.sha256, dateiname: e.dateiname, mimeTyp: e.mimeTyp, groesse: e.groesse },
-      { herkunft: `eingang:${e.id}` },
-      e.titel,
-    );
+  return mitEingangsDatei(akteur, id, zuschnitt, async (tx, e, datei) => {
+    const beleg = await belegDokumentInTx(tx, akteur, ort, daten, datei, { herkunft: `eingang:${e.id}` }, e.titel);
     const buchung = await legeBuchungAnInTx(tx, akteur, ort, { ...daten, dokumentId: beleg.id });
-    await tx.eingangsDatei.delete({ where: { id: e.id } });
     await auditEintrag(tx, akteur, "eingang-zuordnen", "EingangsDatei", e.id, {
       dateiname: e.dateiname,
       dokumentId: beleg.id,
       buchungId: buchung.id,
       ort: `${ort.art}:${ort.id}`,
+      ...(zuschnitt ? { zugeschnitten: true } : {}),
     });
     return { buchung, vorhanden: beleg.vorhanden };
   });

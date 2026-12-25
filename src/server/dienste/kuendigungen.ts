@@ -5,6 +5,7 @@
 // löschen ab EDITOR nur in der Web-Oberfläche. Die App erzeugt nie ein Kündigungsschreiben.
 // Solange eine Kündigung nur erfasst ist, rechnet die App ihr Ende bei jedem Aufruf neu; beim Bestätigen wird es festgehalten.
 
+import { verweisGewechselt } from "@/lib/dokumente/verweis";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
@@ -260,7 +261,7 @@ export async function aendereKuendigung(akteur: Akteur, id: string, baseVersion:
     const offen = stand.status === "ERFASST";
     if (!offen && FESTE_FELDER.some((f) => wert(stand[f]) !== wert(d[f]))) throw new RegelFehler(MELDUNG_NUR_NOTIZ);
     const felder = offen ? pruefeAngaben(d, mv) : { notiz: d.notiz };
-    if (d.dokumentId) await pruefeDokument(tx, mv, d.dokumentId);
+    if (verweisGewechselt(d.dokumentId, stand.dokumentId)) await pruefeDokument(tx, mv, d.dokumentId);
     const dokumentId = neuesDokument ?? d.dokumentId;
     const { count } = await tx.kuendigung.updateMany({
       where: { id, version, status: stand.status },

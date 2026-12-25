@@ -1,7 +1,7 @@
-// Dokumentenliste in Abschnitten (Paket „dokumente2“): filtern, nach Abschnitt und bei Abrechnungen nach Jahr gliedern, ältere
+// Dokumentenliste in Abschnitten (Paket „dokumente2“): filtern, nach Abschnitt und bei Abrechnungen und Rechnungen nach Jahr gliedern, ältere
 // Fassungen hinter die neueste stellen. Reine Funktionen; leere Abschnitte und Jahre kommen nicht vor.
 
-import { ABSCHNITTE, abschnittVon, listenJahr, type Abschnitt } from "./abschnitt";
+import { ABSCHNITTE, abschnittVon, JE_JAHR, listenJahr, type Abschnitt } from "./abschnitt";
 import { sucheDokumente } from "./auswahl";
 import { neuesteZuerst, type DokumentEintrag } from "./eintrag";
 import { gruppiereFassungen, type Fassungen } from "./fassungen";
@@ -43,7 +43,7 @@ export function gliedere<T extends DokumentEintrag>(dokumente: readonly T[]): Ab
   return ABSCHNITTE.flatMap((abschnitt) => {
     const liste = sortiert.filter((d) => abschnittVon(d) === abschnitt);
     if (liste.length === 0) return [];
-    const jahre: (number | null)[] = abschnitt === "abrechnungen" ? [...new Set(liste.map(listenJahr))].sort((a, b) => b - a) : [null];
+    const jahre: (number | null)[] = JE_JAHR.has(abschnitt) ? [...new Set(liste.map(listenJahr))].sort((a, b) => b - a) : [null];
     return [
       {
         abschnitt,

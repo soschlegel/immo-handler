@@ -13,9 +13,9 @@ import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@
 import type { Akteur } from "@/server/access/regeln";
 import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
-import { db, type Tx } from "@/server/db";
+import { db } from "@/server/db";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
-import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, verlangeFinanzOrt, type FinanzOrt } from "./finanz-ort";
+import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeBeleg, pruefeFinanzOrt, verlangeFinanzOrt, type FinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { setzeOhneAbschreibungZurueck } from "./ohne-abschreibung";
 import { abschreibungSchema } from "./steuer-schemata";
@@ -23,14 +23,6 @@ import { abschreibungSchema } from "./steuer-schemata";
 const UNBEKANNT = "Diese Abschreibungsreihe gibt es nicht.";
 
 export const MELDUNG_ART_FEST = "Die Art (Gebäude oder bewegliches Wirtschaftsgut) steht nach dem Anlegen fest. Bitte löschen und neu anlegen.";
-const MELDUNG_BELEG = "Dieser Beleg gehört nicht zu diesem Ort.";
-
-/** Beleg am selben Ort (unbekannte Ids gelten als „gehört nicht dazu“). */
-async function pruefeBeleg(tx: Tx, ort: FinanzOrt, dokumentId: string | null | undefined) {
-  if (!dokumentId) return;
-  const dok = await tx.dokument.findFirst({ where: { id: dokumentId, ...belegBedingung(ort) }, select: { id: true } });
-  if (!dok) throw new EingabeFehler({ dokumentId: MELDUNG_BELEG });
-}
 
 const MIT_ORT = {
   dokument: { select: { id: true, titel: true } },
@@ -81,11 +73,11 @@ export async function aendereAbschreibung(akteur: Akteur, id: string, baseVersio
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(abschreibungSchema, eingabe);
   return db.$transaction(async (tx) => {
-    const alt = await tx.abschreibung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, art: true } });
+    const alt = await tx.abschreibung.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, art: true, dokumentId: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
     if (alt.art !== daten.art) throw new EingabeFehler({ art: MELDUNG_ART_FEST }, MELDUNG_ART_FEST);
-    await pruefeBeleg(tx, finanzOrtVon(alt), daten.dokumentId);
+    await pruefeBeleg(tx, finanzOrtVon(alt), daten.dokumentId, alt.dokumentId);
     const { count } = await tx.abschreibung.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.abschreibung.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Abschreibung", id, { felder: Object.keys(daten), bemessungCent: daten.bemessungCent, ...grundlage(daten) });

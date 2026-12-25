@@ -1,6 +1,7 @@
 // Ort von Darlehen und Buchungen: genau eines von Wohnobjekt oder Wohnung. Wird beim Anlegen gelesen
 // (Formular: `ort` = „wohnung:id“; REST/MCP: `wohnobjektId` oder `wohnungId`) und ist danach fest.
 
+import { verweisGewechselt } from "@/lib/dokumente/verweis";
 import { ortGibtEsNicht } from "@/lib/dokument-ort";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
@@ -81,6 +82,18 @@ export async function pruefeFinanzOrt(tx: Tx | typeof db, ort: FinanzOrt): Promi
 export async function verlangeFinanzOrt(akteur: Akteur, ort: FinanzOrt, recht: "lesen" | "aendern", tx: Tx | typeof db = dbStandard): Promise<void> {
   await pruefeFinanzOrt(tx, ort);
   await verlangeOrt(akteur, finanzOrtFelder(ort), recht, ortFehltMeldung(ort));
+}
+
+export const MELDUNG_BELEG_FREMD = "Dieser Beleg gehört nicht zu diesem Ort.";
+
+/**
+ * Beleg am selben Ort (unbekannte Ids gelten als „gehört nicht dazu“; ohne Ort genügt, dass es ihn gibt). Geprüft wird nur ein
+ * neu gewählter oder gewechselter Beleg; der gespeicherte bleibt, auch wenn das Dokument inzwischen woanders liegt.
+ */
+export async function pruefeBeleg(tx: Tx, ort: FinanzOrt | null, neu: string | null | undefined, gespeichert: string | null = null) {
+  if (!verweisGewechselt(neu, gespeichert)) return;
+  const dok = await tx.dokument.findFirst({ where: { id: neu, ...(ort ? belegBedingung(ort) : {}) }, select: { id: true } });
+  if (!dok) throw new EingabeFehler({ dokumentId: MELDUNG_BELEG_FREMD });
 }
 
 /** Prisma-Bedingung „Dokument gehört zum Ort“: Belege einer Buchung (siehe buchungen.ts). */

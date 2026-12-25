@@ -2,29 +2,48 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## 0.2.92 – 25.12.2026
+## 0.2.93 – 25.12.2026
 
 ### Neu
 
 - **Interessenten:** An jeder Einheit (Reiter „Vermietung“) und unter Mieter › Interessenten stehen Anfragen mit Stand, Besichtigungstermin (als Aufgabe), interner Notiz und Verlauf; mehrere künftige Vertragspartner gehören zu einem Eintrag. Offene Interessenten erscheinen auch im Adressbuch.
 - **Links ohne Konto** für die Selbstauskunft, getrennt nach drei Zeitpunkten (vor der Besichtigung, bei Anmietungsinteresse, nach der Entscheidung) nach der Orientierungshilfe der Datenschutzkonferenz; dazu ein offener Link für Aushang oder Anzeige. 14 Tage gültig (höchstens 30), bis dahin änderbar, jederzeit widerrufbar. Die App verschickt nichts.
-- **Eingaben sind Vorschläge:** Bisheriger und neuer Wert nebeneinander, je Feld oder gesammelt zu übernehmen. **„Als Mieter übernehmen“** legt nach einer Prüfmaske Mietverhältnis, Mieter, Bankverbindung, Notfallkontakt und die Aufgabe zur Wohnungsgeberbestätigung an.
+- **PIN für persönliche Links** (auf Wunsch): sechs Ziffern von der App, einmal zusammen mit dem Link gezeigt, auf anderem Weg weiterzugeben. Ohne PIN zeigt der Link nichts; nach fünf falschen Eingaben ist er gesperrt, bis Sie entsperren oder eine neue PIN erzeugen.
+- **Übersicht „Offene Links“** unter Mieter: alle gültigen Links über alle Einheiten mit Ablauf, zuletzt geöffnet, Eingang, PIN und Sperre; widerrufen, entsperren, neue PIN; Filter und auf Wunsch die beendeten der letzten 30 Tage. An der Einheit stehen ihre Links.
+- **Eingaben sind Vorschläge:** Bisheriger und neuer Wert nebeneinander, je Feld oder gesammelt zu übernehmen. **„Als Mieter übernehmen“** legt nach einer Prüfmaske Mietverhältnis, Mieter, Bankverbindung, Notfallkontakt und die Aufgabe zur Wohnungsgeberbestätigung an und bietet danach den Entwurf des Mietvertrags an.
+- **Selbstauskunft und Nachweise am Mietverhältnis:** Beim Übernehmen werden die Antworten zu einem PDF „Selbstauskunft vom …“, Nachweise zu Dokumenten mit Löschdatum ein Jahr nach Mietbeginn (je Nachweis änderbar oder abwählbar). Beide sind geschützt: nie für Mieter, keine Texterkennung, KI oder Suche, über REST und MCP nur als Tatsache; jeder Abruf steht im Protokoll.
+- **Löschdatum für Dokumente** („Bearbeiten“): Abzeichen in der Liste und täglicher Hinweis ab diesem Tag; gelöscht wird nur durch Sie.
+- **Geburtsdatum und bisherige Anschrift** am Mieter (nur Verwaltung), für den Mietvertrag; auch über REST und MCP.
 - **Nachweise** (PDF oder Foto) nur nach der Entscheidung, geprüft und von den Dokumenten getrennt: keine Texterkennung, keine KI, keine Suche, nicht über REST oder MCP; jeder Abruf steht im Protokoll.
-- **Löschfristen:** sechs Monate nach Absage oder Rückzug, vier Wochen (einstellbar) nach dem Vertrag für Nachweise und Antworten zur Prüfung, mit täglich wiederholtem Hinweis unter „Was steht an“. Nach dem Vertragsschluss bleiben am Interessenten nur Name, Stand, Verlauf und der Verweis auf das Mietverhältnis. Gelöscht wird nur nach Bestätigung, dann vollständig.
+- **Löschfristen:** sechs Monate nach Absage oder Rückzug, vier Wochen (einstellbar) nach dem Vertrag für nicht übernommene Nachweise, mit täglich wiederholtem Hinweis unter „Was steht an“. Nach dem Vertragsschluss bleiben am Interessenten nur Name, Stand, Verlauf und der Verweis auf das Mietverhältnis. Gelöscht wird nur nach Bestätigung, dann vollständig.
 - **Wohnungsgeberbestätigung** (§ 19 BMG) am Mietverhältnis: PDF mit genau den vorgeschriebenen Angaben, Angaben für den Onlinedienst zum Kopieren mit Anleitung, Stand mit Zuordnungsmerkmal, Aufgabe mit Frist beim Anlegen eines Mietverhältnisses, Link zum Onlinedienst am Wohnobjekt. Für den Auszug ein freiwilliges Schreiben „Bestätigung des Auszugs“.
 - **Bankverbindung des Mieters** am Mietverhältnis (für Guthaben und die Rückzahlung der Kaution).
-- **Neuer Hinweis-Anlass „Interessenten“:** neue Angaben, fällige Löschungen; ohne Namen.
-- **REST und MCP:** `interessenten` lesen, Stand und Notizen ändern. Selbstauskunft, Bankverbindung und Nachweise sind nicht abrufbar.
+- **Neuer Hinweis-Anlass „Interessenten“:** neue Angaben, fällige Löschungen, gesperrte Links, Links kurz vor dem Ablauf ohne Angaben; ohne Namen. Dazu „Löschdatum von Dokumenten“.
+- **REST und MCP:** `interessenten` lesen, Stand und Notizen ändern; `einladungslinks` nur lesen, ohne Link und PIN. Selbstauskunft, Bankverbindung und Nachweise sind nicht abrufbar.
 
 ### Geändert
 
 - Aufgaben zum Auszug: achter, nicht vorausgewählter Schritt „Auszug bestätigen (freiwillig)“.
-- Der Entwurf eines Mietvertrags übernimmt Geburtsdatum und bisherige Anschrift aus einem übernommenen Interessenten.
+- Der Entwurf eines Mietvertrags übernimmt Geburtsdatum und bisherige Anschrift vom Mieter.
 - Datenschutzerklärung und Nutzungsbedingungen: Abschnitt „Für Mietinteressenten“, Fassung 25.
 
 ### Technisch
 
 - Migration `interessenten`, rein ergänzend: `Interessent`, `InteressentPerson`, `InteressentLink`, `InteressentEingang`, `InteressentUnterlage`, `InteressentVerlauf`, `MieterBankverbindung`; neue Spalten an `Mietverhaeltnis`, `Wohnobjekt` und `Aufgabe`.
+- Migration `interessenten2`, rein ergänzend: PIN, Sperre und „zuletzt geöffnet“ an `InteressentLink`; `Mieter.geburtsdatum`, `Mieter.bisherigeAnschrift`; `Dokument.geschuetzt` (mit CHECK), `Dokument.loeschenAb`.
+
+## 0.2.92 – 25.12.2026
+
+### Neu
+
+- **Zuschneiden auch aus dem Eingang:** Fotos von Blättern, die schon im Eingang liegen (z. B. vom Handy geteilt), bekommen beim Zuordnen, beim Buchen als Beleg, als Kaufkandidat und beim Zusammenfügen denselben Vorschlag wie beim Hochladen, mit „Ecken ändern“ und „Original behalten“. Das Foto im Eingang verschwindet erst nach dem erfolgreichen Ablegen.
+- **Dokumentenliste, Abschnitt „Rechnungen und Belege“** (je Jahr, das neueste offen): Kategorie Rechnung, dazu Dokumente an einer Buchung und Angebote oder Rechnungen an einem Schaden. REST und MCP: neuer Wert `rechnungen` im Feld `abschnitt`; diese Dokumente standen bisher meist unter `sonstiges`.
+
+### Geändert
+
+- **Mietkonto kürzer:** Offenes, noch nicht Fälliges und die letzten drei Monate stehen da, ältere bezahlte Monate als eine Zeile mit Anzahl und Summe zum Aufklappen; von den Zahlungen die letzten drei. Auch im Mieterbereich.
+- **Gespeicherter Beleg an einem anderen Ort** hält andere Änderungen nicht mehr auf (Buchung, Abschreibung, Wirtschaftsgut, Vertrag, Zählerstand, Kündigung, Vertragsdokument, Unterlage, Mietspiegel). Am Feld steht, wo das Dokument jetzt liegt, mit Sprung dorthin.
+- Kein neues Paket, keine Migration.
 
 ## 0.2.91 – 25.12.2026
 

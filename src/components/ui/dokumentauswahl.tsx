@@ -8,9 +8,10 @@
 // Tastatur: Pfeile, Pos1/Ende, Bild auf/ab, Eingabe, Escape; ohne Suchfeld springt ein Buchstabe zum Eintrag.
 
 import { Camera, Check, ChevronDown, ChevronRight, FileImage, FileText, Search } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { sucheDokumenteAktion } from "@/app/(app)/dokumente/auswahl-aktion";
+import { sucheDokumenteAktion, verknuepftesDokumentAktion } from "@/app/(app)/dokumente/auswahl-aktion";
 import { istRolle, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { cn } from "@/lib/cn";
 import { baueAuswahl, DOKUMENT_SUCHE_AB, DOKUMENTE_JE_SEITE, type AuswahlZeile } from "@/lib/dokumente/auswahl";
@@ -18,6 +19,7 @@ import { ortGenauigkeit, ortText, standVon, type DokumentEintrag, type OrtGenaui
 import { fassungenText } from "@/lib/dokumente/fassungen";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/dokumente/kategorien";
 import type { PassendKontext, Verwendung } from "@/lib/dokumente/passend";
+import { nichtInAuswahlText } from "@/lib/dokumente/verweis";
 import { Abzeichen } from "./abzeichen";
 import { AuswahlFenster, fensterArt, setzeFeldwert, zeigeZeile, type FensterArt } from "./auswahl-fenster";
 import { FELD_KLASSEN } from "./felder";
@@ -113,6 +115,21 @@ export function Dokumentauswahl({
     };
   }, [fehlt, vomServer]);
 
+  // Gespeichert, aber nicht wählbar: Hinweis mit Titel und Ort (nur, was die Person sehen darf).
+  const fremd = wert !== "" && !gewaehlt && !fehlt ? wert : null;
+  const [verknuepft, setVerknuepft] = useState<{ id: string; dokument: DokumentEintrag | null } | null>(null);
+  useEffect(() => {
+    if (!fremd) return;
+    let aktuell = true;
+    void verknuepftesDokumentAktion(fremd).then((dokument) => {
+      if (aktuell) setVerknuepft({ id: fremd, dokument });
+    });
+    return () => {
+      aktuell = false;
+    };
+  }, [fremd]);
+  const hinweis = fremd && verknuepft?.id === fremd ? verknuepft : null;
+
   const oeffne = () => {
     if (!disabled) setOffen(fensterArt());
   };
@@ -131,7 +148,8 @@ export function Dokumentauswahl({
   const datum = gewaehlt ? tag(gewaehlt.datum) : null;
 
   return (
-    <div className="relative min-w-0" data-dokumentauswahl>
+    <div className="min-w-0" data-dokumentauswahl>
+    <div className="relative">
       <input ref={feld} type="hidden" name={name} value={wert} disabled={disabled} />
       <button
         ref={knopf}
@@ -159,7 +177,7 @@ export function Dokumentauswahl({
             {datum && <span className="shrink-0 whitespace-pre text-gedaempft"> · {datum}</span>}
           </span>
         ) : wert !== "" && !fehlt ? (
-          <span className="truncate">{wertTitel ?? "Verknüpftes Dokument"} (nicht in der Auswahl)</span>
+          <span className="truncate">{hinweis?.dokument?.titel ?? wertTitel ?? "Verknüpftes Dokument"} (nicht in der Auswahl)</span>
         ) : fehlt ? (
           <span className="truncate text-gedaempft">Verknüpftes Dokument wird geladen …</span>
         ) : (
@@ -191,6 +209,29 @@ export function Dokumentauswahl({
           onSchliesse={schliesse}
         />
       )}
+    </div>
+    {hinweis && (
+      <div role="note" className="mt-1.5 text-xs text-gedaempft" data-nicht-in-auswahl>
+        {nichtInAuswahlText(verwendung, hinweis.dokument)} Anderen Eintrag wählen{leer !== undefined ? " oder " : "."}
+        {leer !== undefined && (
+          <>
+            <button type="button" disabled={disabled} onClick={() => waehle("")} className="cursor-pointer font-medium text-akzent underline-offset-4 hover:underline">
+              Verknüpfung lösen
+            </button>
+            .
+          </>
+        )}
+        {hinweis.dokument && (
+          <>
+            {" "}
+            {/* Eigener Tab: Der Dialog kann ungespeicherte Eingaben haben. */}
+            <Link href={`/dokumente/${hinweis.dokument.id}`} target="_blank" className="font-medium text-akzent underline-offset-4 hover:underline">
+              Dokument ansehen
+            </Link>
+          </>
+        )}
+      </div>
+    )}
     </div>
   );
 }

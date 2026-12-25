@@ -19,6 +19,7 @@ export function eintrag(a: Partial<DokumentEintrag> & { id: string }): DokumentE
     vorgang: null,
     geschuetzt: false,
     loeschenAb: null,
+    beleg: false,
     ...a,
   };
 }

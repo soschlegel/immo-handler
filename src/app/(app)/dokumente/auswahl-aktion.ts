@@ -6,7 +6,7 @@
 import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
 import { verlangeAkteur } from "@/server/access/akteur";
 import { ZugriffsFehler } from "@/server/access/fehler";
-import { sucheAuswahlDokumente } from "@/server/dienste/dokument-auswahl";
+import { holeVerknuepftesDokument, sucheAuswahlDokumente } from "@/server/dienste/dokument-auswahl";
 
 export async function sucheDokumenteAktion(quelle: string, o: { suche?: string; ab?: number; id?: string }): Promise<{ eintraege: DokumentEintrag[]; naechste: number | null; fehler?: true }> {
   try {
@@ -15,5 +15,15 @@ export async function sucheDokumenteAktion(quelle: string, o: { suche?: string; 
   } catch (fehler) {
     if (!(fehler instanceof ZugriffsFehler)) console.error(fehler);
     return { eintraege: [], naechste: null, fehler: true };
+  }
+}
+
+/** Titel und Ort eines gespeicherten Dokuments außerhalb der Auswahl; null, wenn es fehlt oder nicht im Bereich liegt. */
+export async function verknuepftesDokumentAktion(id: string): Promise<DokumentEintrag | null> {
+  try {
+    return await holeVerknuepftesDokument(await verlangeAkteur(), String(id));
+  } catch (fehler) {
+    if (!(fehler instanceof ZugriffsFehler)) console.error(fehler);
+    return null;
   }
 }

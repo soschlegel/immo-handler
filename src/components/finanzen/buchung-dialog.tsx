@@ -13,7 +13,7 @@
 // Betrag, Datum, Mietverhältnis und „steuerrelevant“ ausgegraut; versteckte Felder tragen die gespeicherten Werte mit.
 // Eine Verteilung mit abgelaufenem ersten Jahr ändert sich nur mit Haken (`verteilungsRueckfrage`).
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { verteilungsRueckfrage } from "@/lib/buchung-sperre";
 import { datumZuEingabe, heute } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
@@ -60,11 +60,13 @@ interface Props {
   belegFokus?: boolean;
   /** Paket „beleg“: Beleg steht fest (Dateiname eines Eingangs-Eintrags) */
   belegFest?: string;
+  /** unter dem festen Beleg, z. B. der Zuschnitt des Fotos (Paket „nacharbeit8“) */
+  belegZusatz?: ReactNode;
   /** Paket „sperre2“: Grund und Weg, wenn die Buchung gebunden ist (Regel 3 in `src/lib/buchung-sperre.ts`) */
   sperre?: string;
 }
 
-function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, belegFest, sperre }: Props) {
+function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, belegFest, belegZusatz, sperre }: Props) {
   const basis = useId();
   const [ort, setOrt] = useState(ortFest ?? start.ort ?? "");
   const [art, setArt] = useState<BuchungsArt>(istBuchungsArt(start.art) ? start.art : "EINNAHME");
@@ -198,6 +200,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
         fehler={fehler}
         fokus={belegFokus}
         festeDatei={belegFest}
+        zusatz={belegZusatz}
       />
       <div className="flex flex-col gap-1.5 sm:col-span-2">
         {!fest && <input type="hidden" name="steuerrelevant" value={steuerrelevant ? "ja" : "nein"} />}
@@ -294,6 +297,7 @@ export function BuchungDialog({
   werte = {},
   belegFokus,
   belegFest,
+  belegZusatz,
   neu,
   sperre,
   ...props
@@ -303,6 +307,8 @@ export function BuchungDialog({
   werte?: Record<string, string>;
   belegFokus?: boolean;
   belegFest?: string;
+  /** unter dem festen Beleg, z. B. der Zuschnitt des Fotos (Paket „nacharbeit8“) */
+  belegZusatz?: ReactNode;
   /** Anlegen statt Bearbeiten; Vorgabe: ohne versteckte `id` */
   neu?: boolean;
   /** Paket „sperre2“: Grund und Weg einer gesperrten Buchung (graut die gebundenen Felder aus) */
@@ -325,6 +331,7 @@ export function BuchungDialog({
           neu={neu ?? !props.versteckt?.id}
           belegFokus={belegFokus}
           belegFest={belegFest}
+          belegZusatz={belegZusatz}
           sperre={sperre}
         />
       )}

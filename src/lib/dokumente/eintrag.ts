@@ -39,6 +39,8 @@ export interface DokumentEintrag {
   geschuetzt: boolean;
   /** Löschdatum „JJJJ-MM-TT“ oder null */
   loeschenAb: string | null;
+  /** Paket „nacharbeit8“: hängt an einer Buchung oder als Angebot bzw. Rechnung an einem Schaden */
+  beleg: boolean;
 }
 
 export type StandTon = "warnung" | "erfolg" | "akzent";

@@ -3,6 +3,7 @@
 // Verwerfen und die Datei selbst nur über die Web-Sitzung. Jeder sieht nur die eigenen Einträge, Fremdes ist
 // „unbekannt“ (404). Die Datei liegt inhaltsadressiert in der Ablage wie bei Dokumenten;
 // sie wird erst entfernt, wenn weder ein Dokument noch ein Eingangs-Eintrag auf den Hash verweist.
+// Zuordnen und „Als Beleg buchen“ stehen in `eingang-zuordnen.ts` und `beleg-buchung.ts`.
 
 import { TAG_MS } from "@/lib/datum";
 import {
@@ -29,13 +30,7 @@ import {
   pruefeDatei,
   sha256,
 } from "@/server/speicher";
-import {
-  erzeugeDokument,
-  pruefeNeuesDokument,
-  raeumeDateiAuf,
-  sperreDatei,
-  type HochgeladeneDatei,
-} from "./dokumente";
+import { raeumeDateiAuf, sperreDatei, type HochgeladeneDatei } from "./dokumente";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 
 const UNBEKANNT = "Diesen Eintrag gibt es nicht (mehr) im Eingang.";
@@ -213,33 +208,6 @@ export async function sperreEigenenEintrag(tx: Tx, nutzerId: string, id: string)
   await sperreDatei(tx, e.sha256);
   if (!(await dateiVorhanden(e.sha256))) throw new RegelFehler("Die Datei fehlt in der Ablage. Bitte den Eintrag verwerfen.");
   return e;
-}
-
-/**
- * Ordnet einen Eintrag zu: legt über den Dokument-Dienst ein Dokument am gewählten Ort an (Prüfung von Ort,
- * Rolle und Freigabe wie beim Upload, Job „Text auslesen“) und entfernt den Eintrag – alles in einer Transaktion.
- * Die Datei bleibt in der Ablage, weil das Dokument auf denselben Hash verweist.
- */
-export async function ordneEingangZu(akteur: Akteur, id: string, eingabe: unknown) {
-  const nutzerId = verlangeEingang(akteur);
-  const neu = pruefeNeuesDokument(eingabe);
-  return db.$transaction(async (tx) => {
-    const e = await sperreEigenenEintrag(tx, nutzerId, id);
-    const dok = await erzeugeDokument(
-      tx,
-      akteur,
-      neu,
-      { hash: e.sha256, dateiname: e.dateiname, mimeTyp: e.mimeTyp, groesse: e.groesse },
-      { herkunft: `eingang:${e.id}` },
-    );
-    await tx.eingangsDatei.delete({ where: { id: e.id } });
-    await auditEintrag(tx, akteur, "eingang-zuordnen", "EingangsDatei", e.id, {
-      dateiname: e.dateiname,
-      dokumentId: dok.id,
-      ort: `${neu.ort.art}:${neu.ort.id}`,
-    });
-    return dok;
-  });
 }
 
 /** Verwirft einen eigenen Eintrag; die Datei verschwindet, wenn niemand sonst auf sie verweist. */

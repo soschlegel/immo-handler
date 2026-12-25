@@ -38,8 +38,13 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         abgeschnittenes Blatt), bleibt das Original, bis Sie die Ecken selbst setzen. Bei mehreren Fotos führt{" "}
         <strong>Zuschnitt der Reihe nach prüfen</strong> durch alle Seiten. Gespeichert wird nur das Ergebnis; das
         ungeschnittene Foto behalten Sie bei Bedarf selbst. In der Kategorie „Foto“ schneidet die App nicht zu, ebenso
-        wenig Schadensfotos, Fotos für Exposé und Übergabe und Dateien, die schon im Eingang liegen. Am besten gelingt es
-        mit dem ganzen Blatt im Bild auf dunklem Grund.
+        wenig Schadensfotos und Fotos für Exposé und Übergabe. Am besten gelingt es mit dem ganzen Blatt im Bild auf dunklem
+        Grund. Fotos, die schon im Eingang liegen, etwa vom Handy geteilt, bekommen denselben Vorschlag beim Zuordnen, beim
+        Buchen als Beleg und beim Zusammenfügen; das Foto im Eingang verschwindet erst, wenn das Dokument abgelegt ist.
+      </p>
+      <p>
+        Fotos werden so abgelegt, wie sie hochgeladen wurden; Handyfotos können Aufnahmeort und -zeit enthalten, die beim
+        Weitergeben der Datei mitgehen.
       </p>
       <p>
         <strong>Titel:</strong> Nach der Wahl der Datei schlägt die App einen lesbaren Titel vor, etwa „Nebenkostenabrechnung
@@ -48,15 +53,18 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         <strong>Titel vorschlagen</strong>; geändert wird erst mit „Speichern“.
       </p>
       <p>
-        <strong>Die Liste</strong> an Mietverhältnis, Einheit und Wohnobjekt ist geteilt in Verträge, Abrechnungen (je Jahr, das
-        neueste offen), Schreiben, Fotos und Protokolle sowie Sonstiges. Ab zehn Dokumenten stehen darüber eine Suche und
+        <strong>Die Liste</strong> an Mietverhältnis, Einheit und Wohnobjekt ist geteilt in Verträge, Abrechnungen,
+        Rechnungen und Belege (beide je Jahr, das neueste offen), Schreiben, Fotos und Protokolle sowie Sonstiges. Unter
+        „Rechnungen und Belege“ steht alles mit der Kategorie „Rechnung“, dazu Dokumente, die an einer Buchung hängen oder
+        an einem Schaden als Angebot oder Rechnung. Ab zehn Dokumenten stehen darüber eine Suche und
         Filter nach Abschnitt, Jahr und Freigabe für Mieter. Haben Sie dasselbe Schreiben mehrfach erzeugt oder dieselbe
         Abrechnung mehrfach abgelegt, zeigt die Liste die neueste und darunter „1 ältere Fassung“ zum Aufklappen. Das ist nur
         die Anzeige: Jede Fassung bleibt erhalten. Im Zweifel stehen Dokumente einzeln.
       </p>
       <p>
         <strong>Ein vorhandenes Dokument wählen</strong> (Beleg, unterschriebener Vertrag, Anlage …): Oben steht, was zum Dialog
-        passt, alles andere hinter <strong>Weitere Dokumente anzeigen</strong>. Die Suche findet Titel, Dateinamen, Kategorie
+        passt, alles andere hinter <strong>Weitere Dokumente anzeigen</strong>. Liegt ein gespeicherter Beleg inzwischen an
+        einem anderen Ort, bleibt er verknüpft; ein Hinweis am Feld nennt den Ort und führt zum Dokument. Die Suche findet Titel, Dateinamen, Kategorie
         und Jahr.
       </p>
       <p>

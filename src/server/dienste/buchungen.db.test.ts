@@ -10,10 +10,10 @@ import {
   legeBuchungAn,
   listeBuchungen,
   loescheBuchung,
-  MELDUNG_BELEG_FREMD,
   MELDUNG_MV_FREMD,
   MELDUNG_MV_OBJEKT,
 } from "./buchungen";
+import { MELDUNG_BELEG_FREMD } from "./finanz-ort";
 import { finanzAuswahl } from "./finanz-auswahl";
 import { finanzBestand, testDokument } from "./finanz-test-hilfe";
 import { legeGrundsteuerAn } from "./grundsteuer";

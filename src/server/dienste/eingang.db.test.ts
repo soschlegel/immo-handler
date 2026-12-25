@@ -23,11 +23,11 @@ import {
   ladeEingangsDatei,
   legeInEingangAb,
   listeEingang,
-  ordneEingangZu,
   raeumeEingangAuf,
   verwerfeEingang,
   zaehleEingang,
 } from "./eingang";
+import { ordneEingangZu } from "./eingang-zuordnen";
 import { legeMietverhaeltnisAn } from "./mietverhaeltnisse";
 import { testPdf } from "./test-pdf";
 import { hatTestDatenbank, mieterEingabe } from "./test-hilfe";

@@ -42,7 +42,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 |---|---|---|---|---|---|
 | Buchung anlegen, bearbeiten | `finanzen/buchung-dialog.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx` (Einheit, Objekt), `finanzen/buchungs-liste.tsx` | 12 | `buchung-neu`, `buchung:<id>` | umgestellt |
 | Beleg hinzufügen | `finanzen/buchung-dialog.tsx` | `finanzen/buchungs-liste.tsx` | 12 | `beleg:<id>` | umgestellt |
-| Als Beleg buchen | `finanzen/buchung-dialog.tsx` | `app/eingang/page.tsx` | 12 | `beleg-buchen:<id>` | umgestellt |
+| Als Beleg buchen | `finanzen/buchung-dialog.tsx` | `app/eingang/page.tsx` | 12 + Zuschnitt | `beleg-buchen:<id>` | umgestellt |
 | Aufgabe anlegen, bearbeiten | `aufgaben/aufgabe-dialog.tsx` | `app/aufgaben/page.tsx`, `aufgaben/aufgaben-am-ort.tsx`, `aufgaben/aufgaben-liste.tsx`, `app/postfach/[id]/page.tsx` | 9 | `aufgabe-neu`, `aufgabe:<id>` | umgestellt |
 | Vertrag anlegen, bearbeiten | `vertraege/vertrag-dialog.tsx` | `app/vertraege/page.tsx`, `vertraege/vertraege-am-ort.tsx`, `vertraege/vertrags-liste.tsx` | 13 | `vertrag-neu`, `vertrag:<id>` | umgestellt |
 | Darlehen anlegen, bearbeiten | `finanzen/darlehen-liste.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx`, Liste | 12 | `darlehen-neu`, `darlehen:<id>` | umgestellt |
@@ -62,7 +62,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Eigentümer und Anteile | `eigentuemer/anteile-dialog.tsx` | `eigentuemer/eigentum-karte.tsx` (Objekt, Einheit) | 2 je Zeile | `anteile:<Ort>` | umgestellt |
 | Hausverwaltung anlegen, bearbeiten | `app/hausverwaltungen/page.tsx`, `app/hausverwaltungen/[id]/page.tsx` | dort | 6 | `hausverwaltung-neu`, `hausverwaltung:<id>` | umgestellt |
 | Dokument bearbeiten | `app/dokumente/[id]/page.tsx` | dort | 7 | `dokument:<id>` | umgestellt |
-| Eingang zuordnen | `app/eingang/page.tsx` | dort | 6 | `zuordnen:<id>` | umgestellt |
+| Eingang zuordnen | `app/eingang/page.tsx` | dort | 6 + Zuschnitt | `zuordnen:<id>` | umgestellt |
 | Dokument hochladen | `dokumente/upload-dialog.tsx` | `dokumente/dokumenten-liste.tsx` (Objekt, Einheit, Mietverhältnis, Abrechnung), `app/wohnobjekte/[id]/unterlagen/page.tsx`, `app/wohnobjekte/[id]/vorschlaege/page.tsx` | 5 + Datei + 1 Zeile je Foto (`mindestens`) | `dokument-neu`, `dokument-kaufexpose-neu`, `dokument-mietspiegel-neu`, `dokument-sonstiges-neu` | umgestellt |
 | Dateien in den Eingang legen | `eingang/hochladen-dialog.tsx` | `app/eingang/page.tsx` | 2 + 1 Zeile je Foto | `eingang-neu` | umgestellt |
 | Fotos zu einem PDF zusammenfügen | `eingang/zusammenfuegen-dialog.tsx` | `app/eingang/page.tsx` | 1 + 1 Zeile je Foto (`mindestens`) | `fotos-zusammenfuegen` | umgestellt |

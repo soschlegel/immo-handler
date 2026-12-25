@@ -18,7 +18,20 @@ describe("Abschnitt", () => {
     [{ kategorie: "PROTOKOLL", titel: "Übergabeprotokoll" }, "fotos"],
     [{ kategorie: "SONSTIGES", titel: "Schadensfoto Bad", mimeTyp: "image/jpeg" }, "fotos"],
     [{ kategorie: "SONSTIGES", titel: "Hausbank: Jahreskontoauszug 2025" }, "sonstiges"],
-    [{ kategorie: "RECHNUNG", titel: "Rechnung Beispiel GmbH" }, "sonstiges"],
+    [{ kategorie: "RECHNUNG", titel: "Rechnung Beispiel GmbH" }, "rechnungen"],
+    // Paket „nacharbeit8“: als Beleg verknüpft (Buchung oder Angebot/Rechnung am Schaden)
+    [{ kategorie: "KORRESPONDENZ", titel: "Handwerkerrechnung Beispiel GmbH", beleg: true }, "rechnungen"],
+    [{ kategorie: "SONSTIGES", titel: "Angebot Dachrinne", beleg: true }, "rechnungen"],
+    [{ kategorie: "SONSTIGES", titel: "Kassenzettel", mimeTyp: "image/jpeg", beleg: true }, "rechnungen"],
+    [{ kategorie: "RECHNUNG", titel: "Quittung", mimeTyp: "image/jpeg" }, "rechnungen"],
+    // Gegenbeispiele
+    [{ kategorie: "KORRESPONDENZ", titel: "Widerspruch gegen die Rechnung vom 03.02.2025" }, "schreiben"],
+    [{ kategorie: "KORRESPONDENZ", titel: "Widerspruch gegen die Rechnung vom 03.02.2025", beleg: true }, "schreiben"],
+    [{ kategorie: "KORRESPONDENZ", titel: "Rechnung zur Kenntnis" }, "schreiben"],
+    [{ kategorie: "KORRESPONDENZ", titel: "Auftrag an Beispiel GmbH", beleg: true, vorgang: "Schaden:s:d" }, "schreiben"],
+    [{ kategorie: "FOTO", titel: "Bad nach der Reparatur", mimeTyp: "image/jpeg", beleg: true }, "fotos"],
+    [{ kategorie: "MIETVERTRAG", titel: "Mietvertrag", beleg: true }, "vertraege"],
+    [{ kategorie: "ABRECHNUNG", titel: "Messdienst", beleg: true }, "abrechnungen"],
   ];
   it.each(faelle)("%o → %s", (a, soll) => expect(abschnittVon(eintrag({ id: "x", ...a }))).toBe(soll));
 });

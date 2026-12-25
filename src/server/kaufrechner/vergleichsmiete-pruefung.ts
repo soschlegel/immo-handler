@@ -1,8 +1,9 @@
 // Vergleichsmiete am Wohnobjekt bzw. an der Einheit speichern (Paket „kauf2“): Formularfelder → Prisma-Felder und
 // Prüfung der Spanne zusammen mit den gespeicherten Werten (von ≤ bis, Mittelwert in der Spanne; die Datenbank prüft
-// dasselbe per CHECK). Ein verknüpftes Dokument muss ein lesbarer Mietspiegel sein. Ohne eigene Rechteprüfung des
+// dasselbe per CHECK). Ein neu verknüpftes Dokument muss ein lesbarer Mietspiegel sein. Ohne eigene Rechteprüfung des
 // Ortes – nur aus Diensten aufrufen, die das Schreibrecht am Ort schon geprüft haben.
 
+import { verweisGewechselt } from "@/lib/dokumente/verweis";
 import { spannenFehler } from "@/lib/mietrecht/vergleichsmiete";
 import { EingabeFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
@@ -20,6 +21,7 @@ export interface VergleichsmieteGespeichert {
   vergleichsmieteVonCent: number | null;
   vergleichsmieteBisCent: number | null;
   vergleichsmieteMittelCent: number | null;
+  vergleichsmieteDokumentId: string | null;
 }
 
 /** Euro-Felder des Formulars → Cent-Spalten; nicht übergebene bleiben weg. */
@@ -43,7 +45,7 @@ export async function pruefeVergleichsmiete(tx: Tx, akteur: Akteur, alt: Verglei
   const fehler = spannenFehler(neu);
   if (fehler) throw new EingabeFehler({ vergleichsmieteVon: fehler }, fehler);
   const dokId = daten.vergleichsmieteDokumentId;
-  if (dokId) {
+  if (verweisGewechselt(dokId, alt?.vergleichsmieteDokumentId)) {
     const bereich = dokumentBedingung(await ladeSicht(akteur));
     const dok = await tx.dokument.findFirst({ where: undBereich({ id: dokId }, bereich), select: { kategorie: true } });
     if (!dok || dok.kategorie !== "MIETSPIEGEL") {

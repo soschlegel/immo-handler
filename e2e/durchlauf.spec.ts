@@ -17,7 +17,9 @@
 // Paket „kontakte“: Adressbuch, allgemeiner Handwerker, Zuordnung zu zwei Objekten, Angebot im Schaden.
 // Paket „nacharbeit7“: Mieter schaltet Mitteilungen aufs Gerät ein und aus; Kontakt für alle Objekte und zusätzlich an einem.
 // Paket „scan“: Foto eines schräg liegenden Blatts wird als Vorschlag zugeschnitten; Ecken von Hand, Original behalten.
-// Paket „interessenten“: Link ohne Konto ausfüllen, Vorschläge übernehmen, widerrufen, als Mieter übernehmen, Wohnungsgeberbestätigung.
+// Paket „interessenten“: Link ohne Konto ausfüllen, Vorschläge übernehmen, Link mit PIN, offene Links, als Mieter
+// übernehmen mit Selbstauskunft und Nachweisen, Wohnungsgeberbestätigung, Vertragsentwurf.
+// Paket „nacharbeit8“: Mietkonto am Handy gekürzt und aufgeklappt, Rechnung im eigenen Abschnitt, Foto aus dem Eingang zugeschnitten.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -4561,6 +4563,88 @@ test("Foto eines Blatts: Vorschlag zum Zuschneiden, Ecken mit der Tastatur, Orig
   expect(eins).toBeGreaterThan(0.75);
   expect(eins).toBeLessThan(1.1);
   expect(Math.abs(zwei * A4_VERHAELTNIS - 1)).toBeLessThan(0.01);
+});
+
+// Paket „nacharbeit8“: am nachgetragenen Mietverhältnis (Beginn vor zwei Jahren, 500 € im Monat) das Konto ab Mietbeginn führen und
+// alles bezahlen: 25 Monate, davon drei sichtbar.
+test("Mietkonto am Handy: letzte drei Monate, der Rest klappt auf und blättert; Rechnung im Abschnitt „Rechnungen und Belege“; Foto aus dem Eingang zuschneiden", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/mieter?status=alle");
+  const pfad = (await page.getByRole("link", { name: `Nils Nachtrag${lauf}` }).first().getAttribute("href"))!;
+  expect(pfad).toMatch(/^\/mietverhaeltnisse\//);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(pfad);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Konto führen ab …" }).click();
+  const ab = page.getByRole("dialog", { name: "Konto führen ab …" });
+  await feld(ab, "Konto führen ab (Monat)").fill("");
+  await ab.getByRole("button", { name: "Weiter" }).click();
+  await ab.getByRole("button", { name: "Übernehmen" }).click();
+  await expect(ab).toBeHidden();
+  const konto = page.locator('section[aria-labelledby="mietkonto-titel"]');
+  // Alles offen: nichts ist eingeklappt.
+  await expect(konto.locator("[data-monat]")).toHaveCount(25);
+  await expect(konto.getByRole("button", { name: /^Weitere anzeigen/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Mietzahlung erfassen" }).click();
+  const zahlung = page.getByRole("dialog", { name: "Mietzahlung erfassen" });
+  await feld(zahlung, "Betrag").fill("12500");
+  await zahlung.getByRole("button", { name: "Weiter", exact: true }).click();
+  await zahlung.getByRole("button", { name: "Erfassen", exact: true }).click();
+  await expect(zahlung).toBeHidden();
+  await expect(konto.locator("[data-saldo]")).toHaveText(/^0,00\s€$/);
+  const sichtbar = konto.locator("[data-monat]:visible");
+  await expect(sichtbar).toHaveCount(3);
+  await expect(konto.getByText(/^22 Monate bezahlt, zusammen 11\.000,00\s€$/)).toBeVisible();
+  await konto.getByRole("button", { name: "Weitere anzeigen (22 Monate)", exact: true }).click();
+  await expect(sichtbar).toHaveCount(15);
+  await konto.getByRole("button", { name: "Ältere", exact: true }).click();
+  await expect(konto.getByText("Seite 2 von 2", { exact: true })).toBeVisible();
+  await expect(sichtbar).toHaveCount(13);
+  expect(new URL(page.url()).pathname).toBe(pfad);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await konto.getByRole("button", { name: "Weniger anzeigen", exact: true }).click();
+  await expect(sichtbar).toHaveCount(3);
+
+  // Rechnung hochladen: eigener Abschnitt
+  const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
+  await dokumente.getByRole("button", { name: "Hochladen", exact: true }).click();
+  const hochladen = page.getByRole("dialog", { name: "Dokument hochladen" });
+  await feld(hochladen, "Datei").setInputFiles({ name: `rechnung-${lauf}.txt`, mimeType: "text/plain", buffer: Buffer.from(`Rechnung ${lauf}`, "utf8") });
+  await feld(hochladen, "Kategorie").selectOption("RECHNUNG");
+  await feld(hochladen, "Titel").fill(`Rechnung Schlüssel ${lauf}`);
+  await feld(hochladen, "Datum").fill("2026-02-03");
+  await hochladen.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(hochladen).toBeHidden();
+  await expect(dokumente.getByRole("rowheader", { name: "Rechnungen und Belege (1)", exact: true })).toBeVisible();
+  await expect(dokumente.locator('[data-abschnitt="rechnungen"]').getByRole("link", { name: `Rechnung Schlüssel ${lauf}`, exact: true })).toBeVisible();
+
+  // Foto eines Blatts liegt ungeschnitten im Eingang (wie vom Handy geteilt); beim Zuordnen erscheint der Vorschlag
+  await page.goto("/eingang");
+  const name = `blatt-${lauf}.jpg`;
+  await page.getByRole("button", { name: "Dateien in den Eingang legen" }).click();
+  const ablegen = page.getByRole("dialog", { name: "Dateien in den Eingang legen" });
+  await ablegen.locator('input[type="file"]').first().setInputFiles(await blattFoto(name));
+  await ablegen.getByRole("button", { name: /^Original behalten/ }).click();
+  await expect(ablegen.getByText("Das Original bleibt.", { exact: true })).toBeVisible();
+  await ablegen.getByRole("button", { name: "In den Eingang legen" }).click();
+  await expect(ablegen).toBeHidden();
+  const eintrag = page.getByRole("listitem").filter({ hasText: name });
+  await eintrag.getByRole("button", { name: "Zuordnen", exact: true }).click();
+  const zuordnen = formular(page, "Zuordnen");
+  await expect(zuordnen.getByText("Vorschlag: auf das Blatt zugeschnitten und entzerrt.")).toBeVisible();
+  await expect(zuordnen.getByRole("img", { name: "Bild nach dem Zuschneiden" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await waehleOrt(zuordnen, "Gehört zu", { objekt: objektName, einheit: wohnungName });
+  await feld(zuordnen, "Titel").fill(`Blatt ${lauf}`);
+  await zuordnen.getByRole("button", { name: "Zuordnen", exact: true }).click();
+  await expect(zuordnen).toBeHidden();
+  await expect(eintrag).toHaveCount(0);
+  await page.goto(`${wohnungPfad}?reiter=dokumente`);
+  await page.getByRole("link", { name: `Blatt ${lauf}`, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: `Blatt ${lauf}` })).toBeVisible();
+  const [verhaeltnis] = await bildVerhaeltnisse(page);
+  expect(Math.abs(verhaeltnis / A4_VERHAELTNIS - 1)).toBeLessThan(0.01);
 });
 
 test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge übernehmen, widerrufen; als Mieter übernehmen; Wohnungsgeberbestätigung", async ({ page, browser, baseURL }) => {

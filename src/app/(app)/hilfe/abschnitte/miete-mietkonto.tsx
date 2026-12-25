@@ -31,6 +31,12 @@ export const MieteMietkonto: HilfeAbschnitt = {
         Betrag erst nach einer Schonfrist (Vorgabe 7 Tage, einstellbar unter Einstellungen › Allgemein › Mietkonto).
       </p>
       <p>
+        <strong>Was in der Liste steht.</strong> Ohne Aufklappen sehen Sie alles Offene, teilweise Bezahlte und noch nicht
+        Fällige, gleich wie alt, dazu die letzten drei Monate. Ältere bezahlte Monate stehen als eine Zeile mit Anzahl und
+        Summe da; <strong>Weitere anzeigen</strong> klappt sie auf. Bei den Zahlungen sind es die letzten drei. Der Saldo
+        zählt immer alles. Die Mieter sehen ihr Konto genauso gekürzt.
+      </p>
+      <p>
         <strong>Ein- und Auszug mitten im Monat</strong> und eine neue Stufe mitten im Monat werden taggenau gerechnet: je
         Tag die an diesem Tag gültige Miete, geteilt durch die Tage des Monats, auf den Cent gerundet (Beispiel: 900 €
         Kaltmiete, Einzug am 16. April → 15 von 30 Tagen → 450,00 €). Sagt der Vertrag etwas anderes oder ist die Miete

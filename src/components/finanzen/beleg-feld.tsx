@@ -6,7 +6,7 @@
 // Im Eingang („Als Beleg buchen“) steht statt beidem die Datei des Eintrags fest.
 
 import { FileText } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
 import { Dokumentauswahl } from "@/components/ui/dokumentauswahl";
 import { Formularfeld } from "@/components/ui/formularfeld";
@@ -21,6 +21,7 @@ export function BelegFeld({
   fehler,
   fokus = false,
   festeDatei,
+  zusatz,
 }: {
   id: string;
   /** Dokumente am gewählten Ort; null, solange kein Ort gewählt ist */
@@ -35,6 +36,8 @@ export function BelegFeld({
   fokus?: boolean;
   /** Dateiname des Eingangs-Eintrags: Beleg steht fest */
   festeDatei?: string;
+  /** unter dem festen Beleg */
+  zusatz?: ReactNode;
 }) {
   const bereich = useRef<HTMLDivElement>(null);
   const [mitDatei, setMitDatei] = useState(false);
@@ -56,6 +59,7 @@ export function BelegFeld({
             <span className="block text-xs text-gedaempft">wird als Dokument (Rechnung) am gewählten Ort abgelegt und verknüpft</span>
           </span>
         </p>
+        {zusatz}
       </div>
     );
   }

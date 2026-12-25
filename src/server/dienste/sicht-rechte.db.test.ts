@@ -51,6 +51,7 @@ import * as dokumente from "./dokumente";
 import * as eigentum from "./eigentum";
 import * as eigentuemer from "./eigentuemer";
 import * as eingang from "./eingang";
+import * as eingangZuordnen from "./eingang-zuordnen";
 import * as fotosDokument from "./fotos-dokument";
 import * as emailBestaetigung from "./email-bestaetigung";
 import * as emailRegeln from "./email-regeln";
@@ -453,7 +454,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["holeEingang (Eintrag einer anderen Person)", (a) => eingang.holeEingang(a, b.fremd.eingangId, true)],
     ["ladeEingangsDatei", (a) => eingang.ladeEingangsDatei(a, b.fremd.eingangId)],
     ["verwerfeEingang", (a) => eingang.verwerfeEingang(a, b.fremd.eingangId)],
-    ["ordneEingangZu (fremdes Ziel)", async (a) => eingang.ordneEingangZu(a, (await eingang.listeEingang(a))[0].id, { kategorie: "SONSTIGES", wohnungId: f.w2.id })],
+    ["ordneEingangZu (fremdes Ziel)", async (a) => eingangZuordnen.ordneEingangZu(a, (await eingang.listeEingang(a))[0].id, { kategorie: "SONSTIGES", wohnungId: f.w2.id })],
     // Paket „fotos“
     ["fuegeEingangZusammen (Einträge einer anderen Person)", async (a) => fotosDokument.fuegeEingangZusammen(a, [(await eingang.listeEingang(a))[0].id, b.fremd.eingangId])],
     // Paket „beleg“
@@ -775,6 +776,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeSelbstnutzungen (fremde Einheit: leer)", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.fremd.w3b.id })],
     ["listeMietverhaeltnisse", (a) => mietverhaeltnisse.listeMietverhaeltnisse(a)],
     ["listeKontakte (Hülle)", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: e.o3.id })],
+    ["holeVerknuepftesDokument (fremd: null)", (a) => dokumentAuswahl.holeVerknuepftesDokument(a, b.fremd.dokW2.id)],
     ["sucheAuswahlDokumente (alle Belege)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, "beleg:")],
     ["sucheAuswahlDokumente (Belege fremder Einheit: leer)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, `beleg:wohnung:${b.fremd.w2.id}`)],
     ["fassungenFuer", async (a) => [...(await dokumente.fassungenFuer(a, (await dokumente.listeDokumenteGefiltert(a, {})).eintraege.map((d) => d.eintrag)))]],
@@ -1069,6 +1071,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "buchungen.ts:legeBuchungAnInTx": "Transaktionshilfe von legeBuchungAn und dem Paket „beleg“ (geprüft)",
   "buchungen.ts:aendereBuchungInTx": "Transaktionshilfe von aendereBuchung und aendereBuchungMitBeleg (geprüft)",
   "eingang.ts:verlangeEingang": "die Rechteprüfung des Eingangs selbst (ohne Ort; über die Eingangs-Dienste oben geprüft)",
+  "eingang-zuordnen.ts:mitEingangsDatei": "Transaktionshilfe von ordneEingangZu und bucheEingangAlsBeleg (geprüft); prüft den eigenen Eingang selbst",
+  "eingang-zuordnen.ts:pruefeZuschnitt": "prüft nur die Datei eines Zuschnitts (Rechte am Eintrag prüft der Aufrufer)",
   "eingang.ts:sperreEigenenEintrag": "Transaktionshilfe von ordneEingangZu und bucheEingangAlsBeleg (geprüft)",
   "dokumente.ts:verlangeDokumentImBereich": "die Bereichsprüfung selbst (über die Dienste oben geprüft)",
   "dokumente.ts:pruefeNeuesDokument": "reine Eingabeprüfung",

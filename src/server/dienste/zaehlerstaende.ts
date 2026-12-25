@@ -9,6 +9,7 @@
 // bleibt das Dokument (Verweis SetNull): Es ist ein Nachweis der Ablesung und liegt sichtbar unter den Dokumenten des
 // Orts; Dokumente löscht nur, wer dort löschen darf.
 
+import { verweisGewechselt } from "@/lib/dokumente/verweis";
 import { datumZuEingabe } from "@/lib/datum";
 import { brauchtNotiz, MELDUNG_NIEDRIGER, mitVerbrauch } from "@/lib/zaehler";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -136,13 +137,13 @@ export async function aendereZaehlerstand(akteur: Akteur, id: string, baseVersio
 
 /** Ändert einen Stand in der Transaktion des Aufrufers (prüft Ort und Recht selbst). */
 export async function aendereZaehlerstandInTx(tx: Tx, akteur: Akteur, id: string, version: number, daten: ZaehlerstandDaten, foto: string | null | undefined) {
-  const alt = await tx.zaehlerstand.findUnique({ where: { id }, select: { zaehlerId: true, quelle: true } });
+  const alt = await tx.zaehlerstand.findUnique({ where: { id }, select: { zaehlerId: true, quelle: true, dokumentId: true } });
   if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
   await verlangeZaehler(akteur, alt.zaehlerId, "aendern", UNBEKANNT);
   if (alt.quelle === "UEBERGABE") throw new RegelFehler(MELDUNG_UEBERGABE_FEST);
   await sperreZaehler(tx, alt.zaehlerId);
   await pruefeNotiz(tx, alt.zaehlerId, daten.datum, daten.stand, daten.notiz, id);
-  if (foto) await pruefeFoto(tx, alt.zaehlerId, foto);
+  if (verweisGewechselt(foto, alt.dokumentId)) await pruefeFoto(tx, alt.zaehlerId, foto);
   const { count } = await tx.zaehlerstand.updateMany({
     where: { id, version, quelle: { not: "UEBERGABE" } },
     data: { ...daten, ...(foto !== undefined ? { dokumentId: foto } : {}), version: { increment: 1 } },
