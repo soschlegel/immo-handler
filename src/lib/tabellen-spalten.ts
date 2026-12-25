@@ -26,7 +26,7 @@ export const LISTEN = {
   vertraege: { laufzeit: 56, art: 72, anbieter: 72, ort: 72 },
   darlehen: { zinsbindung: 48, ort: 56, betrag: 72, zinssatz: 72, rate: 72, laufzeit: 72 },
   grundsteuer: { aktenzeichen: 48 },
-  dokumente: { kategorie: 32, datum: 48, ki: 48 },
+  dokumente: { datum: 32, kategorie: 56, ki: 72 },
   eigentuemer: { kontakt: 48, anschrift: 72 },
   hausverwaltungen: { ansprechpartner: 48, kontakt: 56, anschrift: 72 },
   abschreibungen: { grundlage: 48 },

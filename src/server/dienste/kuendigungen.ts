@@ -20,6 +20,7 @@ import { pruefeDokumentDatei } from "@/server/dokument-datei";
 import { andereOffene, ladeOffeneKuendigungen, type OffeneKuendigung } from "@/server/kuendigung/offene";
 import { mitAbgelegterDatei } from "./beleg-buchung";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
+import { ladeAuswahlDokumente } from "./dokument-auswahl";
 import { erzeugeDokument, pruefeNeuesDokument, verlangeDokumentImBereich, type AbgelegteDatei, type HochgeladeneDatei } from "./dokumente";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { datumOpt, datumPflicht, ganzzahlOpt, optText } from "./schemata";
@@ -303,22 +304,5 @@ export async function setzeKuendigungsregeln(akteur: Akteur, mietverhaeltnisId: 
 
 /** Dokumente am Mietverhältnis und an der Einheit, die als Kündigungsschreiben wählbar sind, neueste zuerst (ab EDITOR). */
 export async function waehlbareKuendigungsDokumente(akteur: Akteur, mietverhaeltnisId: string) {
-  verlangeSchreiben(akteur);
-  await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
-  const mv = await ladeMv(db, mietverhaeltnisId);
-  return db.dokument.findMany({
-    where: {
-      OR: [{ mietverhaeltnisId }, { wohnungId: mv.wohnungId }],
-      kategorie: { in: ["KORRESPONDENZ", "SONSTIGES", "MIETVERTRAG"] },
-      // von der App erzeugte Schreiben und Verträge sind nie die Kündigung
-      kuendigungsBestaetigungen: { none: {} },
-      mahnschreiben: { none: {} },
-      mieterhoehungen: { none: {} },
-      mietvertragsentwuerfe: { none: {} },
-      aufhebungsvertraege: { none: {} },
-    },
-    select: { id: true, titel: true, datum: true },
-    orderBy: [{ erstelltAm: "desc" }, { id: "asc" }],
-    take: 200,
-  });
+  return ladeAuswahlDokumente(akteur, `kuendigung:${mietverhaeltnisId}`);
 }

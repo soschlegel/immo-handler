@@ -151,7 +151,7 @@ export function DokumenteKarte({ s, bezuege, auswahl }: { s: SchadenAnsicht; bez
               titel="Vorhandenes Dokument verknüpfen"
               aktion={verknuepfeSchadenDokumentAktion}
               felder={[
-                { name: "dokumentId", beschriftung: "Dokument", typ: "auswahl", pflicht: true, breit: true, leer: "bitte wählen", optionen: auswahl.dokumente.map((d) => ({ wert: d.id, text: d.datum ? `${d.titel} (${formatiereDatum(d.datum)})` : d.titel })) },
+                { name: "dokumentId", beschriftung: "Dokument", typ: "dokument", pflicht: true, breit: true, auswahl: { dokumente: auswahl.dokumente, verwendung: "schaden", quelle: `schaden:${s.id}` } },
                 { name: "rolle", beschriftung: "Art", typ: "auswahl", breit: true, optionen: DOKUMENT_ROLLEN.map((r) => ({ wert: r, text: DOKUMENT_ROLLE_TEXT[r] })) },
               ]}
               versteckt={{ schadenId: s.id }}

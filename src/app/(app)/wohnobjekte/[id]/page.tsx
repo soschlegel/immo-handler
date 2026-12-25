@@ -115,7 +115,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
             kappungsgrenzeBis: objekt.kappungsgrenzeBis,
             vergleichsmieteBegruendung: objekt.vergleichsmieteBegruendung,
           }}
-          mietspiegel={(mietspiegel?.eintraege ?? []).map((d) => ({ id: d.id, titel: d.titel }))}
+          mietspiegel={(mietspiegel?.eintraege ?? []).map((d) => d.eintrag)}
           schreiben={schreiben}
           offeneVorschlaege={offeneVorschlaege?.gesamt ?? 0}
         />
@@ -316,6 +316,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           <DokumentenListe
             dokumente={dokumente}
             ort={{ art: "wohnobjekt", id: objekt.id }}
+            titelOrt={{ name: objekt.name }}
             schreiben={schreiben}
             ueberschrift="Dokumente"
           />

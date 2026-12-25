@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { legeDokumentAnAktion } from "@/app/(app)/dokumente/aktionen";
 import { rufeAnzeigeAbAktion, starteExposeAuslesenAktion, starteVergleichsmieteAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
+import type { FeldDefinition } from "@/components/formular/typen";
 import { UploadDialog } from "@/components/dokumente/upload-dialog";
 import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
@@ -28,7 +29,9 @@ import { endpunktFaehigkeit } from "@/server/ki/endpunkt";
 
 export const metadata: Metadata = { title: "Exposé und Vorschläge" };
 
-const TITEL_FELD = [{ name: "titel", beschriftung: "Titel (optional)", breit: true }];
+const titelFeld = (kategorie: string, objekt: string): FeldDefinition[] => [
+  { name: "titel", beschriftung: "Titel (optional)", breit: true, titelVorschlag: { ort: { art: "wohnobjekt", name: objekt }, kategorie } },
+];
 
 export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjekte/[id]/vorschlaege">) {
   const { id } = await params;
@@ -73,7 +76,7 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
           <Karte className="self-start">
             <KarteKopf
               titel="Verkaufs-Exposé"
-              aktionen={rechte.schreiben && <UploadDialog aktion={legeDokumentAnAktion} felder={TITEL_FELD} ort={`wohnobjekt:${id}`} kategorie="KAUFEXPOSE" knopf="Exposé hochladen" titel="Exposé hochladen" />}
+              aktionen={rechte.schreiben && <UploadDialog aktion={legeDokumentAnAktion} felder={titelFeld("KAUFEXPOSE", objekt.name)} ort={`wohnobjekt:${id}`} kategorie="KAUFEXPOSE" knopf="Exposé hochladen" titel="Exposé hochladen" />}
             />
             <KarteInhalt className="space-y-4 text-sm">
               {exposes.eintraege.length === 0 ? (
@@ -127,7 +130,7 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
         <Karte className="self-start">
           <KarteKopf
             titel="Mietspiegel"
-            aktionen={rechte.schreiben && <UploadDialog aktion={legeDokumentAnAktion} felder={TITEL_FELD} ort={`wohnobjekt:${id}`} kategorie="MIETSPIEGEL" knopf="Mietspiegel hochladen" titel="Mietspiegel hochladen" />}
+            aktionen={rechte.schreiben && <UploadDialog aktion={legeDokumentAnAktion} felder={titelFeld("MIETSPIEGEL", objekt.name)} ort={`wohnobjekt:${id}`} kategorie="MIETSPIEGEL" knopf="Mietspiegel hochladen" titel="Mietspiegel hochladen" />}
           />
           <KarteInhalt className="space-y-3 text-sm">
             {mietspiegel.eintraege.length === 0 ? (

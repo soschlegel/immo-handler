@@ -36,7 +36,7 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
         holeMieteImVergleich(akteur, w.id),
         listeDokumenteGefiltert(akteur, { ort: { art: "wohnung", id: w.id }, kategorie: "MIETSPIEGEL" }),
       ]);
-  const mietspiegelDoks = mietspiegelListe?.eintraege.map((d) => ({ id: d.id, titel: d.titel })) ?? [];
+  const mietspiegelDoks = mietspiegelListe?.eintraege.map((d) => d.eintrag) ?? [];
 
   return (
     <>

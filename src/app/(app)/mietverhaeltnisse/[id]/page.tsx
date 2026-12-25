@@ -427,6 +427,7 @@ export default async function MietverhaeltnisSeite({
           <DokumentenListe
             dokumente={dokumente}
             ort={{ art: "mietverhaeltnis", id: mv.id }}
+            titelOrt={{ name: mv.wohnung.bezeichnung, mietbeginn: datumZuEingabe(mv.beginn) }}
             schreiben={schreiben}
             standardKategorie="MIETVERTRAG"
             ueberschrift="Vertrag und Korrespondenz"

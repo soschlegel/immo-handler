@@ -16,7 +16,7 @@ export const ZIEL_FELDER: Felder = {
   wohnungId: id(),
   mietverhaeltnisId: id(),
   abrechnungId: id(),
-  titel: z.string({ error: "Bitte einen Text angeben." }).max(200).optional().describe("Titel (Standard: Dateiname ohne Endung)."),
+  titel: z.string({ error: "Bitte einen Text angeben." }).max(200).optional().describe("Titel; ohne Angabe bildet die App einen lesbaren aus Kategorie, Jahr bzw. Datum und Ort, z. B. „Nebenkostenabrechnung 2024 – WE 12“."),
   kategorie: z
     .enum(KATEGORIEN, { error: `Bitte eine Kategorie angeben: ${KATEGORIEN.join(", ")}.` })
     .optional()

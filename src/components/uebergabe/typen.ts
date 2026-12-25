@@ -1,5 +1,6 @@
 // Typen der Aufnahme eines Übergabeprotokolls (serialisierbar zwischen Server und Client).
 
+import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
 import type { Raum, RaumZustand, Schluessel } from "@/lib/uebergabe";
 
 /** Ergebnis einer Aktion der Aufnahme: neue Version des Protokolls oder Fehlermeldung (mit Feldfehlern). */
@@ -45,7 +46,7 @@ export interface AufnahmeDaten {
   /** Vorschlag für die Namen beim Unterschreiben */
   namenVorschlag: { vermieter: string; mieter: string };
   /** Dokumente am Mietverhältnis (Auswahl des Scans, wenn die Unterschriften auf Papier vorliegen) */
-  dokumente: { id: string; titel: string }[];
+  dokumente: DokumentEintrag[];
 }
 
 export type { RaumZustand };

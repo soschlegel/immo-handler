@@ -9,12 +9,12 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import { useFeldWert } from "@/components/formular/feld-wert";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Button } from "@/components/ui/button";
-import type { AuswahlOption } from "@/components/ui/auswahl";
 import { formularName } from "@/lib/formular/adresse";
 import { euroText, leseEuro } from "@/lib/geld";
 import { GWG_GRENZE_BRUTTO_CENT, GWG_GRENZE_NETTO_CENT, HINWEIS_NUTZUNGSDAUER, NUTZUNGSDAUERN, sofortabzugMoeglich } from "@/lib/steuer/bewegliche";
+import type { BelegWahl } from "./felder";
 
-function felder(belege: AuswahlOption[]): FeldDefinition[] {
+function felder(belege: BelegWahl): FeldDefinition[] {
   return [
     { name: "bezeichnung", beschriftung: "Bezeichnung", pflicht: true, platzhalter: "z. B. Einbauküche", breit: true },
     {
@@ -27,7 +27,7 @@ function felder(belege: AuswahlOption[]): FeldDefinition[] {
     { name: "beginn", beschriftung: "Angeschafft am", typ: "datum", pflicht: true, hinweis: "Der Monat der Anschaffung zählt voll." },
     { name: "nutzungsdauer", beschriftung: "Nutzungsdauer in Jahren", typ: "zahl", pflicht: true, platzhalter: "z. B. 10", hinweis: "Vorschläge aus den amtlichen Tabellen stehen unter den Feldern." },
     { name: "ende", beschriftung: "Abgegangen am (optional)", typ: "datum", hinweis: "Verkauft, entsorgt oder nicht mehr zur Vermietung genutzt; dieser Monat zählt noch." },
-    { name: "dokumentId", beschriftung: "Beleg", typ: "auswahl", optionen: belege, leer: "Kein Beleg", breit: true },
+    { name: "dokumentId", beschriftung: "Beleg", typ: "dokument", auswahlTitel: "Beleg wählen", auswahl: { ...belege, verwendung: "anschaffungsbeleg" }, leer: "Kein Beleg", breit: true },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
   ];
 }
@@ -76,7 +76,7 @@ function Hinweise() {
 
 const BESCHREIBUNG = "Möbel, Küche, Geräte: gleiche Jahresbeträge über die Nutzungsdauer, im Steuer-Report getrennt vom Gebäude. Überschlag, keine Steuerberatung.";
 
-export function WirtschaftsgutAnlegen({ ortWert, belege, knopf }: { ortWert: string; belege: AuswahlOption[]; knopf: string }) {
+export function WirtschaftsgutAnlegen({ ortWert, belege, knopf }: { ortWert: string; belege: BelegWahl; knopf: string }) {
   return (
     <FormularDialog
       adresse="wirtschaftsgut-neu"
@@ -93,7 +93,7 @@ export function WirtschaftsgutAnlegen({ ortWert, belege, knopf }: { ortWert: str
   );
 }
 
-export function WirtschaftsgutBearbeiten({ id, version, bezeichnung, werte, belege }: { id: string; version: number; bezeichnung: string; werte: Record<string, string>; belege: AuswahlOption[] }) {
+export function WirtschaftsgutBearbeiten({ id, version, bezeichnung, werte, belege }: { id: string; version: number; bezeichnung: string; werte: Record<string, string>; belege: BelegWahl }) {
   return (
     <FormularDialog
       adresse={formularName("wirtschaftsgut", id)}

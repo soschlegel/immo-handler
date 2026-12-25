@@ -4,9 +4,10 @@
 // alle). Geprüft wird alles noch einmal im Dienst.
 
 import { useId, useState } from "react";
-import type { BuchungsOptionen } from "@/components/finanzen/felder";
+import { belegWahl, type BuchungsOptionen } from "@/components/finanzen/felder";
 import { FormularDialog, type FormularDialogProps } from "@/components/formular/formular-dialog";
 import { Auswahl } from "@/components/ui/auswahl";
+import { Dokumentauswahl } from "@/components/ui/dokumentauswahl";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Ortsauswahl } from "@/components/ui/ortsauswahl";
@@ -15,7 +16,7 @@ import { formularName } from "@/lib/formular/adresse";
 import { KATEGORIE_OPTIONEN } from "./felder";
 
 interface Props {
-  optionen: Pick<BuchungsOptionen, "orte" | "belege">;
+  optionen: Pick<BuchungsOptionen, "orte" | "belege" | "weitereBelege">;
   /** fester Ort (Bearbeiten, Seite einer Wohnung oder eines Wohnobjekts); "" = übergreifend */
   ortFest?: string;
   start: Record<string, string>;
@@ -26,7 +27,7 @@ function VertragFelder({ optionen, ortFest, start, fehler }: Props) {
   const basis = useId();
   const [ort, setOrt] = useState(ortFest ?? start.ort ?? "");
   const [umlage, setUmlage] = useState(start.umlagefaehig === "ja");
-  const belege = ort ? optionen.belege.filter((b) => b.orte.includes(ort)) : optionen.belege;
+  const belege = belegWahl(optionen, ort);
   const feld = (name: string) => ({ id: `${basis}-${name}`, fehler: fehler[name] });
 
   return (
@@ -76,10 +77,12 @@ function VertragFelder({ optionen, ortFest, start, fehler }: Props) {
         </label>
       </div>
       <Formularfeld {...feld("dokumentId")} beschriftung="Beleg" hinweis="z. B. Police oder Vertrag aus den Dokumenten" className="sm:col-span-2">
-        <Auswahl
+        <Dokumentauswahl
           name="dokumentId"
-          optionen={belege.map((b) => ({ wert: b.id, text: b.text }))}
-          leer={belege.length ? "kein Beleg" : "keine Dokumente an diesem Ort"}
+          {...belege}
+          verwendung="vertragsbeleg"
+          titel="Beleg wählen"
+          leer={belege.dokumente.length || belege.mehr ? "kein Beleg" : "keine Dokumente an diesem Ort"}
           defaultValue={start.dokumentId}
           key={`beleg-${ort}`}
         />
@@ -98,7 +101,7 @@ export function VertragDialog({
   werte = {},
   ...props
 }: Omit<FormularDialogProps, "zusatz" | "felder" | "werte"> & {
-  optionen: Pick<BuchungsOptionen, "orte" | "belege">;
+  optionen: Pick<BuchungsOptionen, "orte" | "belege" | "weitereBelege">;
   ortFest?: string;
   werte?: Record<string, string>;
 }) {

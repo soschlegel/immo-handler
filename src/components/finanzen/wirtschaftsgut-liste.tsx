@@ -5,7 +5,6 @@ import { Armchair, FileText } from "lucide-react";
 import Link from "next/link";
 import { loescheAbschreibungAktion } from "@/app/(app)/finanzen/aktionen";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
-import type { AuswahlOption } from "@/components/ui/auswahl";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
@@ -16,7 +15,7 @@ import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { afaImJahr, afaText, satzText, type Abschreibungsreihe } from "@/lib/steuer/abschreibung";
 import { restwertNachAbgang } from "@/lib/steuer/bewegliche";
-import { mitEigenemBeleg } from "./felder";
+import type { BelegWahl } from "./felder";
 import { WirtschaftsgutBearbeiten } from "./wirtschaftsgut-dialog";
 
 export interface WirtschaftsgutZeile extends Abschreibungsreihe {
@@ -37,7 +36,7 @@ export function WirtschaftsgutListe({
   jahr: number;
   schreiben: boolean;
   loeschen: boolean;
-  belege: AuswahlOption[];
+  belege: BelegWahl;
 }) {
   if (eintraege.length === 0) return <LeererZustand kompakt icon={Armchair} titel="Keine beweglichen Wirtschaftsgüter erfasst." />;
   return (
@@ -92,7 +91,7 @@ export function WirtschaftsgutListe({
                         id={a.id}
                         version={a.version}
                         bezeichnung={a.bezeichnung}
-                        belege={mitEigenemBeleg(belege, a.dokument)}
+                        belege={belege}
                         werte={{
                           bezeichnung: a.bezeichnung,
                           bemessung: centZuEingabe(a.bemessungCent),

@@ -44,6 +44,7 @@ export async function ReiterDokumente({ akteur, w, rechte }: Omit<ReiterAngaben,
         ueberschrift="Dokumente"
         dokumente={dokumente.filter((d) => d.kategorie !== "FOTO")}
         ort={{ art: "wohnung", id: w.id }}
+        titelOrt={{ name: w.bezeichnung }}
         schreiben={rechte.schreiben}
       />
       {dokumente.some((d) => d.kategorie === "FOTO") && (

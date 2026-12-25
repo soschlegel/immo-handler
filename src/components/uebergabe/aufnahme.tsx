@@ -290,7 +290,7 @@ export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zus
             text="Beide unterschreiben mit dem Finger. Die Unterschrift wird als Bild gespeichert und ist keine qualifizierte elektronische Signatur."
           />
           <PapierUmschalter werte={papier} setWerte={setPapier} />
-          {papier.aktiv && <PapierAngaben werte={papier} setWerte={setPapier} dokumente={daten.dokumente} feldFehler={feldFehler} />}
+          {papier.aktiv && <PapierAngaben werte={papier} setWerte={setPapier} dokumente={daten.dokumente} mietverhaeltnisId={daten.mietverhaeltnisId} feldFehler={feldFehler} />}
           {!papier.aktiv && (["vermieter", "mieter"] as const).map((rolle) => (
             <UnterschriftFeld
               key={`${rolle}-${zuruecksetzungen}`}

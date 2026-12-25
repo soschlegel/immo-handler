@@ -2,7 +2,9 @@
 // Bestand nur über bestand.ts.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { ORT_FELD, ortGibtEsNicht, ortFelder, type Ort } from "@/lib/dokument-ort";
+import { ORT_FELD, ortGibtEsNicht, ortFelder, type Ort, type OrtArt } from "@/lib/dokument-ort";
+import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
+import { fassungsSchluessel, gruppiereFassungen } from "@/lib/dokumente/fassungen";
 import { auswahlObjektBedingung, auswahlWohnungBedingung } from "@/server/access/bestand";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -16,6 +18,8 @@ import {
   wohnungBedingung,
 } from "@/server/access/sicht";
 import { db } from "@/server/db";
+import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen } from "@/server/dokumente/eintrag";
+import { titelVorschlaegeFuer } from "@/server/dokumente/titel";
 import type { KATEGORIEN } from "./dokument-schemata";
 
 /** Felder für Listen (ohne Text und KI-Ergebnis). */
@@ -36,11 +40,11 @@ const LISTEN_FELDER = {
   erstelltAm: true,
 } as const;
 
-
 /**
  * Dokumente genau eines Orts. Paket „steuer“ (Entscheidung des Eigentümers): Mit `mitSchreiben` an einem
  * Mietverhältnis auch die Schreiben (Rolle „Anschreiben“) seiner Nebenkostenabrechnungen – dasselbe Dokument, keine
- * Kopie; es bleibt an der Abrechnung (`anAbrechnung` nennt Id und Jahr für den Verweis).
+ * Kopie; es bleibt an der Abrechnung (`anAbrechnung` nennt Id und Jahr für den Verweis). Paket „dokumente2“: `eintrag` für
+ * Abschnitte, Stand und Fassungen, `titelVorschlag`, wenn der Titel nach Dateiname aussieht.
  */
 export async function listeDokumente(akteur: Akteur, ort: Ort, optionen: { mitSchreiben?: boolean } = {}) {
   verlangeLesen(akteur);
@@ -51,10 +55,17 @@ export async function listeDokumente(akteur: Akteur, ort: Ort, optionen: { mitSc
       : null;
   const liste = await db.dokument.findMany({
     where: undBereich(schreiben ? { OR: [ortFelder(ort), schreiben] } : ortFelder(ort), dokumentImBereich(await ladeSicht(akteur))),
-    select: { ...LISTEN_FELDER, abrechnung: { select: { id: true, jahr: true } } },
-    orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }, { id: "asc" }],
+    select: { ...LISTEN_FELDER, ...EINTRAG_AUSWAHL, version: true },
+    orderBy: [...NEUESTE_ZUERST],
   });
-  return liste.map(({ abrechnung, ...d }) => ({ ...d, anAbrechnung: schreiben && abrechnung ? abrechnung : null }));
+  const eintraege = await zuEintraegen(db, liste);
+  const vorschlaege = await titelVorschlaegeFuer(db, ort, eintraege.filter((d) => d.ort?.id === ort.id));
+  return liste.map(({ abrechnung, ...d }, i) => ({
+    ...d,
+    anAbrechnung: schreiben && abrechnung ? abrechnung : null,
+    eintrag: eintraege[i],
+    titelVorschlag: vorschlaege.get(d.id) ?? null,
+  }));
 }
 
 export interface DokumentFilter {
@@ -114,31 +125,61 @@ function dokumentBedingung(filter: DokumentFilter): Prisma.DokumentWhereInput {
 
 /**
  * Dokumente über alle Orte mit optionalen Filtern (REST und MCP), neueste zuerst, ohne Text: eine Seite und die
- * Gesamtzahl der Treffer. Sortierung stabil (Id zuletzt), damit beim Blättern nichts doppelt kommt oder fehlt.
+ * Gesamtzahl der Treffer, je Dokument mit `eintrag` (Dokumentauswahl, Abschnitt, Fassungen). Sortierung stabil (Id zuletzt), damit beim Blättern nichts doppelt kommt oder fehlt.
  */
 export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFilter = {}) {
   verlangeLesen(akteur);
   const where = undBereich(dokumentBedingung(filter), dokumentImBereich(await ladeSicht(akteur)));
-  const [eintraege, gesamt] = await Promise.all([
+  const [zeilen, gesamt] = await Promise.all([
     db.dokument.findMany({
       where,
       select: {
         ...LISTEN_FELDER,
+        ...EINTRAG_AUSWAHL,
         version: true,
         geaendertAm: true,
-        wohnobjektId: true,
-        wohnungId: true,
-        mietverhaeltnisId: true,
-        abrechnungId: true,
         emailId: true,
       },
-      orderBy: [{ datum: { sort: "desc", nulls: "last" } }, { erstelltAm: "desc" }, { id: "asc" }],
+      orderBy: [...NEUESTE_ZUERST],
       skip: Math.max(Math.floor(filter.offset ?? 0), 0),
       take: Math.min(Math.max(filter.anzahl ?? 200, 1), 200),
     }),
     db.dokument.count({ where }),
   ]);
-  return { eintraege, gesamt };
+  const eintraege = await zuEintraegen(db, zeilen);
+  return { eintraege: zeilen.map((d, i) => ({ ...d, eintrag: eintraege[i] })), gesamt };
+}
+
+/** Id der neuesten Fassung (null: das Dokument ist die neueste oder steht für sich) und die Ids der älteren. */
+export interface FassungsAngabe {
+  fassungVon: string | null;
+  aeltereFassungen: string[];
+}
+
+/**
+ * Paket „dokumente2“: Fassungen zu Dokumenten einer Seite (REST und MCP), Regel in `src/lib/dokumente/fassungen.ts`. Verglichen
+ * wird mit allen Dokumenten derselben Orte im Bereich der Person, nicht nur mit denen der Seite.
+ */
+export async function fassungenFuer(akteur: Akteur, eintraege: readonly DokumentEintrag[]): Promise<Map<string, FassungsAngabe>> {
+  verlangeLesen(akteur);
+  const orte = new Map<OrtArt, Set<string>>();
+  for (const d of eintraege) {
+    if (!d.ort || fassungsSchluessel(d) === null) continue;
+    orte.set(d.ort.art, (orte.get(d.ort.art) ?? new Set()).add(d.ort.id));
+  }
+  if (orte.size === 0) return new Map();
+  const zeilen = await db.dokument.findMany({
+    where: undBereich({ OR: [...orte].map(([art, ids]) => ({ [ORT_FELD[art]]: { in: [...ids] } })) }, dokumentImBereich(await ladeSicht(akteur))),
+    select: EINTRAG_AUSWAHL,
+    orderBy: [...NEUESTE_ZUERST],
+  });
+  return new Map(
+    gruppiereFassungen(await zuEintraegen(db, zeilen)).flatMap(({ neueste, aeltere }): [string, FassungsAngabe][] =>
+      aeltere.length === 0
+        ? []
+        : [[neueste.id, { fassungVon: null, aeltereFassungen: aeltere.map((d) => d.id) }], ...aeltere.map((d): [string, FassungsAngabe] => [d.id, { fassungVon: neueste.id, aeltereFassungen: [] }])],
+    ),
+  );
 }
 
 /**

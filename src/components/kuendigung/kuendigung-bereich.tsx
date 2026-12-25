@@ -86,7 +86,7 @@ export function KuendigungBereich(p: KuendigungProps) {
                 titel={einzige ? `Kündigung ${VON_GENITIV[andereSeite(einzige.von)]} erfassen` : "Kündigung erfassen"}
                 beschreibung="Eingegangene Kündigung des Mieters oder ausgesprochene des Vermieters festhalten. Die App erzeugt kein Kündigungsschreiben und prüft nicht, ob eine Kündigung wirksam ist – keine Rechtsberatung."
                 aktion={legeKuendigungAnAktion}
-                felder={kuendigungFelder(p.waehlbar, false, einzige ? andereSeite(einzige.von) : undefined)}
+                felder={kuendigungFelder(mv.id, p.waehlbar, false, einzige ? andereSeite(einzige.von) : undefined)}
                 werte={{ von: einzige ? andereSeite(einzige.von) : "MIETER", art: "ORDENTLICH", form: "SCHRIFT", quelle: "kein" }}
                 versteckt={{ mietverhaeltnisId: mv.id }}
                 frist={{ ...frist, andere: einzige && { von: einzige.von, status: einzige.status } }}

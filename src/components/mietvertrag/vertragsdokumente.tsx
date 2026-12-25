@@ -10,7 +10,6 @@ import {
   loeseVertragsdokumentAktion,
 } from "@/app/(app)/mietvertraege/aktionen";
 import { aendereDokumentAktion } from "@/app/(app)/dokumente/aktionen";
-import { KATEGORIE_BEZEICHNUNG } from "@/components/dokumente/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
@@ -18,17 +17,13 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Meldung } from "@/components/ui/meldung";
 import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
+import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
+import type { Verwendung } from "@/lib/dokumente/passend";
 import { ART_BEZEICHNUNG, unterzeichnerText, vertragsZustand, vorDemErzeugen, ZUSTAND_TEXT, type VertragsZustand } from "@/lib/mietvertrag/unterschrift";
 import type { AkteVertrag } from "@/server/dienste/vertragsakte";
 import type { Vertragsdokument } from "@/server/dienste/vertragsdokumente";
 
-export interface WaehlbaresDokument {
-  id: string;
-  titel: string;
-  kategorie: string;
-  datum: Date | null;
-  mietverhaeltnisId: string | null;
-}
+export type WaehlbaresDokument = DokumentEintrag;
 
 type Namen = { vermieter: string[]; mieter: string[] };
 
@@ -39,14 +34,8 @@ export function ZustandAbzeichen({ zustand }: { zustand: VertragsZustand }) {
   return <Abzeichen ton={ZUSTAND_TON[zustand]}>{ZUSTAND_TEXT[zustand]}</Abzeichen>;
 }
 
-function dokumentText(d: WaehlbaresDokument): string {
-  return [d.titel, KATEGORIE_BEZEICHNUNG[d.kategorie] ?? d.kategorie, d.datum ? formatiereDatum(d.datum) : null, d.mietverhaeltnisId ? null : "an der Einheit"]
-    .filter(Boolean)
-    .join(" · ");
-}
-
 /** Felder des Dialogs „anhängen“ bzw. „ändern“ (Namen wie im Dienst `vertragsdokumente.ts`). */
-function felder(p: { weitere: boolean; namen: Namen; waehlbar: WaehlbaresDokument[]; aendern: boolean }): FeldDefinition[] {
+function felder(p: { mvId: string; verwendung: Verwendung; weitere: boolean; namen: Namen; waehlbar: WaehlbaresDokument[]; aendern: boolean }): FeldDefinition[] {
   const quellen = [
     ...(p.aendern ? [{ wert: "behalten", text: "Verknüpftes Dokument behalten" }] : []),
     { wert: "datei", text: "Datei hochladen oder am Handy fotografieren" },
@@ -80,10 +69,10 @@ function felder(p: { weitere: boolean; namen: Namen; waehlbar: WaehlbaresDokumen
     {
       name: "dokumentId",
       beschriftung: "Abgelegtes Dokument",
-      typ: "auswahl",
-      optionen: p.waehlbar.map((d) => ({ wert: d.id, text: dokumentText(d) })),
+      typ: "dokument",
+      auswahl: { dokumente: p.waehlbar, verwendung: p.verwendung, quelle: `vertrag:${p.mvId}`, neu: { feld: "quelle", wert: "datei" } },
       breit: true,
-      hinweis: "Dokumente dieses Mietverhältnisses und seiner Einheit, Kategorie Mietvertrag zuerst. Das erzeugte PDF ist die Fassung ohne Unterschrift und fehlt hier.",
+      hinweis: "Dokumente dieses Mietverhältnisses und seiner Einheit. Das erzeugte PDF ist die Fassung ohne Unterschrift und fehlt hier.",
       nurWenn: { feld: "quelle", werte: ["dokument"] },
     },
     { name: "unterschriebenAm", beschriftung: "Unterschrieben am", typ: "datum", pflicht: true, hinweis: "Nicht in der Zukunft" },
@@ -95,6 +84,7 @@ function felder(p: { weitere: boolean; namen: Namen; waehlbar: WaehlbaresDokumen
 }
 
 export function AnhaengenDialog({
+  mietverhaeltnisId,
   ziel,
   weitere = false,
   namen,
@@ -104,6 +94,7 @@ export function AnhaengenDialog({
   knopf,
   primaer,
 }: {
+  mietverhaeltnisId: string;
   /** Vertrag: Id des Entwurfs; ohne Entwurf das Mietverhältnis (extern erstellter Vertrag); Paket „kuendigung“: Aufhebungsvertrag */
   ziel: { mietvertragsentwurfId: string } | { mietverhaeltnisId: string } | { aufhebungsvertragId: string };
   weitere?: boolean;
@@ -131,7 +122,7 @@ export function AnhaengenDialog({
             : "Das erzeugte PDF bleibt als Fassung ohne Unterschrift erhalten."
       }
       aktion={haengeVertragsdokumentAnAktion}
-      felder={felder({ weitere, namen, waehlbar, aendern: false })}
+      felder={felder({ mvId: mietverhaeltnisId, verwendung: weitere ? "vertragsanlage" : "aufhebungsvertragId" in ziel ? "aufhebungsvertrag" : "mietvertrag", weitere, namen, waehlbar, aendern: false })}
       werte={{
         quelle: vorschlag || (extern && waehlbar.length > 0) ? "dokument" : "datei",
         dokumentId: vorschlag ?? "",
@@ -147,7 +138,7 @@ export function AnhaengenDialog({
   );
 }
 
-function AendernDialog({ e, namen, waehlbar }: { e: Vertragsdokument; namen: Namen; waehlbar: WaehlbaresDokument[] }) {
+function AendernDialog({ mietverhaeltnisId, e, namen, waehlbar }: { mietverhaeltnisId: string; e: Vertragsdokument; namen: Namen; waehlbar: WaehlbaresDokument[] }) {
   return (
     <FormularDialog
       adresse={formularName("vertragsdokument", e.id)}
@@ -155,7 +146,7 @@ function AendernDialog({ e, namen, waehlbar }: { e: Vertragsdokument; namen: Nam
       icon="stift"
       titel={e.art === "VERTRAG" ? "Unterschriebenes Exemplar ändern" : "Nachtrag bzw. Anlage ändern"}
       aktion={aendereVertragsdokumentAktion}
-      felder={felder({ weitere: e.art !== "VERTRAG", namen, waehlbar, aendern: true })}
+      felder={felder({ mvId: mietverhaeltnisId, verwendung: e.art === "VERTRAG" ? "mietvertrag" : e.art === "AUFHEBUNG" ? "aufhebungsvertrag" : "vertragsanlage", weitere: e.art !== "VERTRAG", namen, waehlbar, aendern: true })}
       werte={{
         quelle: e.dokumentId ? "behalten" : "datei",
         unterschriebenAm: datumZuEingabe(e.unterschriebenAm),
@@ -239,7 +230,7 @@ function Zeile({ e, namen, mietverhaeltnisId, schreiben, waehlbar }: { e: Vertra
       )}
       {schreiben && (
         <div className="flex flex-wrap gap-2">
-          <AendernDialog e={e} namen={namen} waehlbar={waehlbar} />
+          <AendernDialog mietverhaeltnisId={mietverhaeltnisId} e={e} namen={namen} waehlbar={waehlbar} />
           <LoeschenDialog art="entfernen" was="Verknüpfung" knopf="Lösen" aktion={loeseVertragsdokumentAktion} id={e.id} text="Die Verknüpfung wird gelöst; das Dokument selbst bleibt am Mietverhältnis." />
         </div>
       )}
@@ -294,7 +285,7 @@ export function Vertragsdokumente({
           <DokumentVerweis e={ex} mietverhaeltnisId={mietverhaeltnisId} schreiben={schreiben} />
           {schreiben && (
             <div className="flex flex-wrap gap-2">
-              <AendernDialog e={ex} namen={vertrag.namen} waehlbar={waehlbar} />
+              <AendernDialog mietverhaeltnisId={mietverhaeltnisId} e={ex} namen={vertrag.namen} waehlbar={waehlbar} />
               <LoeschenDialog
                 art="entfernen"
                 was="Verknüpfung"
@@ -309,7 +300,7 @@ export function Vertragsdokumente({
       ) : (
         schreiben && (
           <div>
-            <AnhaengenDialog ziel={ziel} namen={vertrag.namen} waehlbar={waehlbar} heute={heute} vorschlagId={vorschlagId} primaer={!kompakt || aufhebung} />
+            <AnhaengenDialog mietverhaeltnisId={mietverhaeltnisId} ziel={ziel} namen={vertrag.namen} waehlbar={waehlbar} heute={heute} vorschlagId={vorschlagId} primaer={!kompakt || aufhebung} />
           </div>
         )
       )}
@@ -327,7 +318,7 @@ export function Vertragsdokumente({
           )}
           {schreiben && (
             <div className="mt-2">
-              <AnhaengenDialog ziel={ziel} weitere namen={vertrag.namen} waehlbar={waehlbar} heute={heute} />
+              <AnhaengenDialog mietverhaeltnisId={mietverhaeltnisId} ziel={ziel} weitere namen={vertrag.namen} waehlbar={waehlbar} heute={heute} />
             </div>
           )}
         </div>

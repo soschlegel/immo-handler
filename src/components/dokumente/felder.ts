@@ -6,21 +6,9 @@ import type { AuswahlOption } from "@/components/ui/auswahl";
 import type { AbzeichenTon } from "@/components/ui/abzeichen";
 import { ABRECHNUNGS_ROLLEN, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe } from "@/lib/datum";
+import { KATEGORIE_BEZEICHNUNG } from "@/lib/dokumente/kategorien";
 
-export const KATEGORIE_BEZEICHNUNG: Record<string, string> = {
-  KAUFVERTRAG: "Kaufvertrag",
-  MIETVERTRAG: "Mietvertrag",
-  KORRESPONDENZ: "Korrespondenz",
-  ABRECHNUNG: "Abrechnung",
-  RECHNUNG: "Rechnung",
-  PROTOKOLL: "Protokoll",
-  SONSTIGES: "Sonstiges",
-  FOTO: "Foto",
-  GRUNDRISS: "Grundriss",
-  EXPOSE: "Exposé",
-  KAUFEXPOSE: "Verkaufs-Exposé",
-  MIETSPIEGEL: "Mietspiegel",
-};
+export { KATEGORIE_BEZEICHNUNG };
 
 export const KATEGORIE_OPTIONEN: AuswahlOption[] = Object.entries(KATEGORIE_BEZEICHNUNG).map(([wert, text]) => ({
   wert,
@@ -46,13 +34,16 @@ export const ROLLE_FELD: FeldDefinition = {
   hinweis: "Bestimmt, was „Übernehmen“ aus dem KI-Vorschlag setzt",
 };
 
-export function dokumentFelder(standardKategorie = "SONSTIGES", mitRolle = false): FeldDefinition[] {
+export const TITEL_HINWEIS = "Leer lassen: Die App nimmt den Vorschlag, der nach der Wahl der Datei hier steht.";
+
+export function dokumentFelder(standardKategorie = "SONSTIGES", mitRolle = false, titelVorschlag: FeldDefinition["titelVorschlag"] = {}): FeldDefinition[] {
   return [
     {
       name: "titel",
       beschriftung: "Titel",
-      hinweis: "Leer lassen, um den Dateinamen zu übernehmen",
+      hinweis: TITEL_HINWEIS,
       breit: true,
+      titelVorschlag,
     },
     {
       name: "kategorie",

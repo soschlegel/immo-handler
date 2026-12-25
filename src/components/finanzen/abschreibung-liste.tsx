@@ -6,7 +6,6 @@ import { aendereAbschreibungAktion, legeAbschreibungAnAktion, loescheAbschreibun
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
-import type { AuswahlOption } from "@/components/ui/auswahl";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
@@ -14,7 +13,7 @@ import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { cn } from "@/lib/cn";
 import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
-import { mitEigenemBeleg } from "./felder";
+import type { BelegWahl } from "./felder";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { formatiereBp } from "@/lib/prozent";
 import { afaImJahr, afaText } from "@/lib/steuer/abschreibung";
@@ -35,7 +34,7 @@ export interface AbschreibungZeile {
 }
 
 /** Formularfelder (Namen wie in steuer-schemata.ts); `satzHinweis` nennt die Vorgabe aus dem Baujahr. */
-export function abschreibungFelder(satzHinweis: string, belege: AuswahlOption[]): FeldDefinition[] {
+export function abschreibungFelder(satzHinweis: string, belege: BelegWahl): FeldDefinition[] {
   return [
     { name: "bezeichnung", beschriftung: "Bezeichnung", pflicht: true, platzhalter: "z. B. Kauf 2024", breit: true },
     {
@@ -48,7 +47,7 @@ export function abschreibungFelder(satzHinweis: string, belege: AuswahlOption[])
     { name: "satz", beschriftung: "Satz in %", typ: "zahl", pflicht: true, hinweis: satzHinweis },
     { name: "beginn", beschriftung: "Beginn", typ: "datum", pflicht: true, hinweis: "Monat der Anschaffung bzw. Fertigstellung (zählt voll)." },
     { name: "ende", beschriftung: "Ende (optional)", typ: "datum", hinweis: "Ende der Vermietung oder Verkauf (Monat zählt noch)." },
-    { name: "dokumentId", beschriftung: "Beleg", typ: "auswahl", optionen: belege, leer: "Kein Beleg", breit: true },
+    { name: "dokumentId", beschriftung: "Beleg", typ: "dokument", auswahlTitel: "Beleg wählen", auswahl: { ...belege, verwendung: "abschreibungsbeleg" }, leer: "Kein Beleg", breit: true },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
   ];
 }
@@ -73,7 +72,7 @@ export function AbschreibungAnlegen({
   belege,
 }: {
   ortWert: string;
-  belege: AuswahlOption[];
+  belege: BelegWahl;
   vorgabe: { satzBp: number; satzText: string; beginn: Date | null };
   knopf?: string;
   /** Paket „hinweise“: Einheiten am Ort mit „Bewusst ohne Abschreibung“ (der Vermerk wird beim Anlegen zurückgesetzt) */
@@ -117,7 +116,7 @@ export function AbschreibungListe({
   schreiben: boolean;
   loeschen: boolean;
   satzHinweis: string;
-  belege: AuswahlOption[];
+  belege: BelegWahl;
 }) {
   if (eintraege.length === 0) {
     return <LeererZustand kompakt icon={Building2} titel="Keine Abschreibung erfasst." />;
@@ -171,7 +170,7 @@ export function AbschreibungListe({
                         nurIcon
                         titel="Abschreibung bearbeiten"
                         aktion={aendereAbschreibungAktion}
-                        felder={abschreibungFelder(satzHinweis, mitEigenemBeleg(belege, a.dokument))}
+                        felder={abschreibungFelder(satzHinweis, belege)}
                         werte={werte(a)}
                         versteckt={{ id: a.id, baseVersion: String(a.version), art: "GEBAEUDE" }}
                       />

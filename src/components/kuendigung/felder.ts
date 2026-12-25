@@ -2,17 +2,14 @@
 
 import type { FeldDefinition } from "@/components/formular/typen";
 import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
-import { formatiereDatum } from "@/lib/datum";
+import { datumZuEingabe, heute } from "@/lib/datum";
+import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
 import { ART_TEXT, FORM_TEXT, KUENDIGUNG_ARTEN, KUENDIGUNG_FORMEN, KUENDIGUNG_VON, VON_TEXT, type KuendigungVon } from "@/lib/kuendigung/regeln";
 
-export interface WaehlbaresSchreiben {
-  id: string;
-  titel: string;
-  datum: Date | null;
-}
+export type WaehlbaresSchreiben = DokumentEintrag;
 
 /** Kündigungsschreiben anhängen: hochladen/fotografieren oder ein abgelegtes Dokument wählen. */
-export function dokumentFelder(waehlbar: WaehlbaresSchreiben[], vorhanden: boolean): FeldDefinition[] {
+export function dokumentFelder(mvId: string, waehlbar: WaehlbaresSchreiben[], vorhanden: boolean): FeldDefinition[] {
   return [
     {
       name: "quelle",
@@ -39,17 +36,17 @@ export function dokumentFelder(waehlbar: WaehlbaresSchreiben[], vorhanden: boole
     {
       name: "dokumentId",
       beschriftung: "Abgelegtes Dokument",
-      typ: "auswahl",
+      typ: "dokument",
       breit: true,
-      leer: "bitte wählen",
-      optionen: waehlbar.map((d) => ({ wert: d.id, text: [d.titel, formatiereDatum(d.datum)].filter(Boolean).join(" · ") })),
+      auswahlTitel: "Kündigungsschreiben wählen",
+      auswahl: { dokumente: waehlbar, verwendung: "kuendigung", kontext: { heute: datumZuEingabe(heute()) }, quelle: `kuendigung:${mvId}`, neu: { feld: "quelle", wert: "datei" } },
       nurWenn: { feld: "quelle", werte: ["dokument"] },
     },
   ];
 }
 
 /** `nurVon`: Die andere Seite hat schon eine offene Kündigung; dann steht nur diese zur Wahl. */
-export function kuendigungFelder(waehlbar: WaehlbaresSchreiben[], vorhanden: boolean, nurVon?: KuendigungVon): FeldDefinition[] {
+export function kuendigungFelder(mvId: string, waehlbar: WaehlbaresSchreiben[], vorhanden: boolean, nurVon?: KuendigungVon): FeldDefinition[] {
   return [
     { name: "von", beschriftung: "Gekündigt hat", typ: "auswahl", pflicht: true, optionen: KUENDIGUNG_VON.filter((v) => !nurVon || v === nurVon).map((v) => ({ wert: v, text: VON_TEXT[v] })) },
     { name: "art", beschriftung: "Art der Kündigung", typ: "auswahl", pflicht: true, optionen: KUENDIGUNG_ARTEN.map((a) => ({ wert: a, text: ART_TEXT[a] })) },
@@ -61,7 +58,7 @@ export function kuendigungFelder(waehlbar: WaehlbaresSchreiben[], vorhanden: boo
     { name: "datumSchreiben", beschriftung: "Datum des Schreibens", typ: "datum" },
     { name: "form", beschriftung: "Form", typ: "auswahl", pflicht: true, optionen: KUENDIGUNG_FORMEN.map((f) => ({ wert: f, text: FORM_TEXT[f] })), hinweis: "Wohnraum: Schriftform (§ 568 BGB)" },
     { name: "grund", beschriftung: "Grund", breit: true, hinweis: "Optional, wie im Schreiben angegeben" },
-    ...dokumentFelder(waehlbar, vorhanden),
+    ...dokumentFelder(mvId, waehlbar, vorhanden),
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
   ];
 }
