@@ -199,7 +199,7 @@ function DokumentZeile({ d, ortArt, schreiben, aeltere = false, children }: { d:
               <span className="line-clamp-2">{d.titel}</span>
             </Link>
             <span className="block text-xs text-gedaempft" title={d.dateiname}>
-              <span className={stattSpalte("dokumente", "datum")}>{tag(d.datum)} · </span>
+              {d.datum && <span className={stattSpalte("dokumente", "datum")}>{tag(d.datum)} · </span>}
               <span className={stattSpalte("dokumente", "kategorie")}>{kategorie} · </span>
               {DATEI_ART[d.mimeTyp] ?? "Datei"}, {groesseText(d.groesse)}
             </span>
