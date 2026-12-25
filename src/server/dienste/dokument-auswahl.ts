@@ -71,6 +71,16 @@ async function vorgabeAus(akteur: Akteur, quelle: string): Promise<Vorgabe> {
   }
 }
 
+/**
+ * Paket „nacharbeit8“: ein gespeichertes Dokument, das im Dialog nicht (mehr) zur Wahl steht, für den Hinweis am Feld (Titel und
+ * Ort). Nur im Bereich der Person, sonst null – der Hinweis nennt dann weder Titel noch Ort.
+ */
+export async function holeVerknuepftesDokument(akteur: Akteur, id: string): Promise<DokumentEintrag | null> {
+  verlangeLesen(akteur);
+  const d = await db.dokument.findFirst({ where: undBereich({ id }, dokumentBedingung(await ladeSicht(akteur))), select: EINTRAG_AUSWAHL });
+  return d ? (await zuEintraegen(db, [d]))[0] : null;
+}
+
 /** Erste Seite für einen Dialog: die neuesten Dokumente, bei mehr als einer Seite dazu die vorrangigen. */
 export async function ladeAuswahlDokumente(akteur: Akteur, quelle: string): Promise<DokumentEintrag[]> {
   return (await sucheAuswahlDokumente(akteur, quelle)).eintraege;

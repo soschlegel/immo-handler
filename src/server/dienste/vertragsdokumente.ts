@@ -14,6 +14,7 @@
 // - Aufhebungsvertrag (Paket „kuendigung“): dieselben Wege mit `aufhebungsvertragId`; Art AUFHEBUNG, Dokument der Kategorie
 //   Korrespondenz, nur in der Web-Oberfläche. Listen zum Mietvertrag (auch REST/MCP) zeigen ihn nicht.
 
+import { verweisGewechselt } from "@/lib/dokumente/verweis";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, heute } from "@/lib/datum";
@@ -243,7 +244,7 @@ export async function haengeVertragsdokumentAn(akteur: Akteur, eingabe: unknown,
 }
 
 async function ladeEintrag(id: string) {
-  const e = await db.vertragsunterschrift.findUnique({ where: { id }, select: { mietverhaeltnisId: true, art: true } });
+  const e = await db.vertragsunterschrift.findUnique({ where: { id }, select: { mietverhaeltnisId: true, art: true, dokumentId: true } });
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
   return e;
 }
@@ -269,11 +270,12 @@ export async function aendereVertragsdokument(akteur: Akteur, id: string, baseVe
   }
   pruefeRegeln(d, art, heute());
   if (datei && d.dokumentId) throw new EingabeFehler({ dokumentId: MELDUNG_ZWEI_QUELLEN });
-  if (d.dokumentId) await verlangeDokumentImBereich(akteur, d.dokumentId, "lesen");
+  const gewechselt = verweisGewechselt(d.dokumentId, alt.dokumentId) ? d.dokumentId : null;
+  if (gewechselt) await verlangeDokumentImBereich(akteur, gewechselt, "lesen");
 
   const arbeit = async (tx: Tx, neuesDokument: string | null) => {
     const mv = await ladeMv(tx, alt.mietverhaeltnisId);
-    if (d.dokumentId) await pruefeWaehlbar(tx, mv, d.dokumentId, id);
+    if (gewechselt) await pruefeWaehlbar(tx, mv, gewechselt, id);
     const dokumentId = neuesDokument ?? d.dokumentId;
     const { count } = await tx.vertragsunterschrift.updateMany({
       where: { id, version },

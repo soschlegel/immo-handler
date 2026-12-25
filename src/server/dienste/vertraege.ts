@@ -11,15 +11,14 @@ import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@
 import type { Akteur } from "@/server/access/regeln";
 import { istEingeschraenkt, ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
-import { db, type Tx } from "@/server/db";
+import { db } from "@/server/db";
 import { vertragSchema } from "./aufgaben-schemata";
-import { belegBedingung, finanzOrtFelder, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
+import { finanzOrtFelder, leseFinanzOrt, pruefeBeleg, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { seitenLage } from "./blatt";
 
 const UNBEKANNT = "Diesen Vertrag gibt es nicht.";
 export const PRO_SEITE = 50;
-export const MELDUNG_BELEG_FREMD = "Dieser Beleg gehört nicht zu diesem Ort.";
 
 const MIT_BEZUG = {
   wohnobjekt: { select: { id: true, name: true } },
@@ -101,12 +100,6 @@ export async function holeVertrag(akteur: Akteur, id: string) {
   return { ...v, stand: vertragsStand(v, heuteBerechnen()) };
 }
 
-async function pruefeBeleg(tx: Tx, ort: FinanzOrt | null, dokumentId: string | null) {
-  if (!dokumentId) return;
-  const dok = await tx.dokument.findFirst({ where: { id: dokumentId, ...(ort ? belegBedingung(ort) : {}) }, select: { id: true } });
-  if (!dok) throw new EingabeFehler({ dokumentId: MELDUNG_BELEG_FREMD });
-}
-
 /** `eingabe` enthält die Felder und höchstens einen Ort (`ort`, `wohnobjektId` oder `wohnungId`). */
 export async function legeVertragAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
@@ -126,16 +119,16 @@ export async function legeVertragAn(akteur: Akteur, eingabe: unknown) {
   });
 }
 
-/** Ersetzt alle Felder außer dem Ort; der Beleg wird gegen den gespeicherten Ort geprüft. */
+/** Ersetzt alle Felder außer dem Ort; ein gewechselter Beleg wird gegen den gespeicherten Ort geprüft. */
 export async function aendereVertrag(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(vertragSchema, eingabe);
   return db.$transaction(async (tx) => {
-    const alt = await tx.vertrag.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
+    const alt = await tx.vertrag.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, dokumentId: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
-    await pruefeBeleg(tx, vertragsOrtVon(alt), daten.dokumentId);
+    await pruefeBeleg(tx, vertragsOrtVon(alt), daten.dokumentId, alt.dokumentId);
     const { count } = await tx.vertrag.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.vertrag.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Vertrag", id, { felder: Object.keys(daten) });

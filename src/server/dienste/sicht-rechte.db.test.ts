@@ -735,6 +735,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeSelbstnutzungen (fremde Einheit: leer)", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.fremd.w3b.id })],
     ["listeMietverhaeltnisse", (a) => mietverhaeltnisse.listeMietverhaeltnisse(a)],
     ["listeKontakte (Hülle)", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: e.o3.id })],
+    ["holeVerknuepftesDokument (fremd: null)", (a) => dokumentAuswahl.holeVerknuepftesDokument(a, b.fremd.dokW2.id)],
     ["sucheAuswahlDokumente (alle Belege)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, "beleg:")],
     ["sucheAuswahlDokumente (Belege fremder Einheit: leer)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, `beleg:wohnung:${b.fremd.w2.id}`)],
     ["fassungenFuer", async (a) => [...(await dokumente.fassungenFuer(a, (await dokumente.listeDokumenteGefiltert(a, {})).eintraege.map((d) => d.eintrag)))]],

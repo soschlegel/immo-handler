@@ -524,6 +524,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["uebernimmGrundsteuer", (a) => abrechnungGrundsteuer.uebernimmGrundsteuer(a, nk.id, 1)],
       // Paket „dokumente2“
       ["ladeAuswahlDokumente (eigenes)", (a) => dokumentAuswahl.ladeAuswahlDokumente(a, `vertrag:${b.mvA.id}`)],
+      ["holeVerknuepftesDokument", (a) => dokumentAuswahl.holeVerknuepftesDokument(a, "x")],
       ["sucheAuswahlDokumente (Belege)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, "beleg:", { suche: "x" })],
       ["fassungenFuer", (a) => dokumente.fassungenFuer(a, [])],
       ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, { ort: eigene })],
