@@ -61,7 +61,7 @@ export function AuszugAufgabenDialog({ mietverhaeltnisId, ende, vorschlaege, pri
       knopfVariante={primaer ? "primaer" : "sekundaer"}
       icon="plus"
       titel="Aufgaben zum Auszug anlegen"
-      beschreibung={`Vorschläge zum Mietende am ${ende}. Die Fälligkeiten sind Vorgaben der App, keine gesetzlichen Fristen.`}
+      beschreibung={`Vorschläge zum Mietende am ${ende}. Die Fälligkeiten sind Vorgaben der App; nur bei den Nebenkosten ist es das Ende der gesetzlichen Abrechnungsfrist.`}
       aktion={legeAuszugAufgabenAnAktion}
       felder={[]}
       versteckt={{ mietverhaeltnisId }}

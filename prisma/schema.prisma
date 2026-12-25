@@ -1848,7 +1848,8 @@ enum KuendigungStatus {
 }
 
 /// Eingegangene (Mieter) oder ausgesprochene (Vermieter) Kündigung eines Mietverhältnisses. Die App erfasst nur; sie
-/// erzeugt kein Kündigungsschreiben. Regeln: src/lib/kuendigung/. Höchstens eine nicht zurückgenommene je Mietverhältnis.
+/// erzeugt kein Kündigungsschreiben. Regeln: src/lib/kuendigung/. Höchstens eine nicht zurückgenommene je Seite
+/// (Mieter, Vermieter) und Mietverhältnis; haben beide gekündigt, gilt das frühere Ende.
 model Kuendigung {
   id                     String           @id @default(cuid())
   mietverhaeltnisId      String
@@ -1887,7 +1888,7 @@ model Kuendigung {
   bestaetigungDokument Dokument?      @relation("KuendigungBestaetigung", fields: [bestaetigungDokumentId], references: [id], onDelete: SetNull)
   aufgaben            Aufgabe[]
 
-  @@unique([mietverhaeltnisId], map: "Kuendigung_offen_key", where: raw("status <> 'ZURUECKGENOMMEN'"))
+  @@unique([mietverhaeltnisId, von], map: "Kuendigung_offen_je_seite_key", where: raw("status <> 'ZURUECKGENOMMEN'"))
   @@index([mietverhaeltnisId, zugangAm])
   @@index([dokumentId])
   @@index([bestaetigungDokumentId])

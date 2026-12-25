@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dritterWerktag } from "@/lib/mietkonto/werktage";
 import { berechneKuendigung, HINWEIS_SAMSTAG, dritterWerktagKuendigung, werktagNummer, type FristEingabe } from "./frist";
-import { begruendungFehlt, endeNachRuecknahme, geltendesEnde, kuendigungHinweise } from "./regeln";
+import { begruendungFehlt, endeBeimBestaetigen, endeNachRuecknahme, geltendesEnde, kuendigungHinweise, vermieterEndeGilt, type AndereKuendigung } from "./regeln";
 
 const tag = (s: string) => new Date(`${s}T00:00:00Z`);
 const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
@@ -140,6 +140,42 @@ describe("ohne berechnetes Ende und Regeln zum Mietende", () => {
     expect(anders.aendern).toBe(false);
     expect(anders.hinweis).toContain("30.06.2027 statt 31.05.2027");
     expect(endeNachRuecknahme({ ...k, status: "ERFASST" }, null).aendern).toBe(false);
+  });
+
+  it("Kündigungen beider Seiten: das frühere Ende gilt, beim Zurücknehmen das der verbleibenden (Beispiele A und B)", () => {
+    const okt = tag("2026-10-31");
+    const vermieterK: AndereKuendigung = { von: "VERMIETER", status: "BESTAETIGT", gesetztesEnde: okt, vorigesEnde: null };
+    const mieterK = (ende: string) => ({ von: "MIETER" as const, status: "BESTAETIGT" as const, gesetztesEnde: tag(ende), vorigesEnde: null });
+    // A: die zweite endet früher
+    expect(endeBeimBestaetigen(tag("2026-09-30"), okt, vermieterK)).toEqual({ aendern: true, ende: tag("2026-09-30") });
+    expect(endeNachRuecknahme(mieterK("2026-09-30"), tag("2026-09-30"), vermieterK)).toEqual({ aendern: true, ende: okt, hinweis: null });
+    // B: die zweite endet später oder am selben Tag
+    expect(endeBeimBestaetigen(tag("2026-12-31"), okt, vermieterK)).toEqual({ aendern: false, ende: okt });
+    expect(endeBeimBestaetigen(okt, okt, vermieterK).aendern).toBe(false);
+    expect(endeNachRuecknahme(vermieterK, okt, mieterK("2026-12-31")).ende).toEqual(tag("2026-12-31"));
+    const bleibt = endeNachRuecknahme(mieterK("2026-12-31"), okt, vermieterK);
+    expect([bleibt.aendern, bleibt.hinweis]).toEqual([false, expect.stringContaining("Kündigung des Vermieters")]);
+    expect(vermieterEndeGilt(mieterK("2026-12-31"), okt, vermieterK)).toBe(true);
+    expect(vermieterEndeGilt(mieterK("2026-10-31"), okt, vermieterK)).toBe(false);
+    // nur erfasst zählt nicht: das bisherige Verhalten
+    const erfasst: AndereKuendigung = { ...vermieterK, status: "ERFASST", gesetztesEnde: null };
+    expect(endeBeimBestaetigen(tag("2026-12-31"), okt, erfasst).aendern).toBe(true);
+    expect(endeNachRuecknahme(mieterK("2026-09-30"), tag("2026-09-30"), erfasst)).toEqual({ aendern: true, ende: null, hinweis: null });
+  });
+
+  it("Zurücknehmen bei beiden Kündigungen: ein früheres Ende dazwischen lebt wieder auf, ein von Hand geändertes bleibt", () => {
+    const andere: AndereKuendigung = { von: "VERMIETER", status: "BESTAETIGT", gesetztesEnde: tag("2026-10-31"), vorigesEnde: null };
+    const k = { status: "BESTAETIGT" as const, gesetztesEnde: tag("2026-09-15"), vorigesEnde: tag("2026-09-30") };
+    expect(iso(endeNachRuecknahme(k, tag("2026-09-15"), andere).ende)).toBe("2026-09-30");
+    const anders = endeNachRuecknahme(k, tag("2026-08-31"), andere);
+    expect([anders.aendern, anders.hinweis]).toEqual([false, expect.stringContaining("31.08.2026 statt 15.09.2026")]);
+  });
+
+  it("Hinweis zur Kündigung der anderen Seite", () => {
+    const e = { von: "MIETER" as const, form: "SCHRIFT" as const, anzahlMieter: 1, mietende: tag("2026-10-31"), andere: { von: "VERMIETER", status: "BESTAETIGT" } as const };
+    expect(kuendigungHinweise({ ...e, eigenesEnde: tag("2026-09-30") })).toEqual([expect.stringContaining("Bestätigen setzt es auf den 30.09.2026")]);
+    expect(kuendigungHinweise({ ...e, eigenesEnde: tag("2026-12-31") })).toEqual([expect.stringContaining("Bestätigen ändert es nicht")]);
+    expect(kuendigungHinweise({ ...e, mietende: null, andere: { von: "VERMIETER", status: "ERFASST" } })).toEqual(["Auch eine Kündigung des Vermieters ist erfasst. Sind beide bestätigt, gilt das frühere Ende."]);
   });
 
   it("Hinweis zur Schriftform nur ohne Schriftform und nur bei Wohnraum", () => {

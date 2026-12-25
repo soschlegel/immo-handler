@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (schaeden)
+## 0.2.86 – 25.12.2026
 
 ### Neu
 
@@ -19,6 +19,20 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - Datenschutzerklärung (Fassung 22) und Nutzungsbedingungen: Schadensmeldungen mit Fotos.
 - Eine Einheit, ein Objekt oder ein Mietverhältnis mit Schäden lässt sich erst löschen, wenn diese gelöscht sind.
 - Migration `schaeden` (rein ergänzend): `Schaden`, `SchadenVerlauf`, `SchadenFoto`, `schadenId` an `Dokument`, `Buchung` und `Aufgabe`.
+## 0.2.85 – 25.12.2026
+
+### Neu
+
+- **Kündigungen beider Seiten:** Neben der Kündigung der einen Seite lässt sich eine der anderen erfassen (auch über REST und MCP). Sind beide bestätigt, gilt das frühere Ende; beim Zurücknehmen gilt das der verbleibenden, ohne beide das von vorher. Die Karte „Kündigung und Auszug“ zeigt beide und kennzeichnet, welche das Mietende bestimmt.
+- **Hinweis auf zu spät fällige Aufgaben zum Auszug**, wenn eine zweite Kündigung das Mietende nach vorn verschiebt; geändert wird keine.
+- REST/MCP: `kuendigungen` liefert `bestimmtMietende`.
+
+### Geändert
+
+- **Aufhebungsvertrag** (Vorlage 1.1): Eine stillschweigende Verlängerung ist ausgeschlossen (§ 545 BGB). Die übrigen Texte sind wortgleich; erzeugte Verträge bleiben, offene Entwürfe nehmen beim Erzeugen die neue Fassung.
+- **Aufgabe „Nebenkosten für die Mietzeit abrechnen“:** Vorgeschlagen ist der letzte Tag der gesetzlichen Abrechnungsfrist (§ 556 Abs. 3 BGB), bei Abrechnung nach Kalenderjahr der 31.12. des Folgejahres (bisher 30.06.). Schon angelegte Aufgaben bleiben.
+- **Schreiben „Bestätigung Ihrer Kündigung“** (Mustertext 1.1): Endet das Mietverhältnis wegen der Kündigung des Vermieters früher, nennt es beide Tage; der Dialog weist vorher darauf hin.
+- Migration `nacharbeit5`: Der Teil-Index an `Kuendigung` gilt je Mietverhältnis und Seite (neuer Index, alter entfällt; keine Datenänderung).
 
 ## 0.2.84 – 24.12.2026
 

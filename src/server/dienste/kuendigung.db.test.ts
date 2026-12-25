@@ -25,7 +25,7 @@ import {
 import { setzeAufgabenStatus } from "./aufgaben";
 import { holeAuszugAufgaben, legeAuszugAufgabenAn, MELDUNG_KEIN_VORGANG } from "./auszug-aufgaben";
 import { loescheDokument } from "./dokumente";
-import { bestaetigeKuendigung, erzeugeKuendigungsbestaetigung, MELDUNG_NUR_MIETER, nimmKuendigungZurueck } from "./kuendigung-ablauf";
+import { bestaetigeKuendigung, erzeugeKuendigungsbestaetigung, MELDUNG_ENDE_FRUEHER, MELDUNG_NUR_MIETER, nimmKuendigungZurueck } from "./kuendigung-ablauf";
 import { aendereKuendigung, holeKuendigung, legeKuendigungAn, listeKuendigungen, loescheKuendigung, MELDUNG_SCHON_OFFEN, pruefeKuendigungsfrist, setzeKuendigungsregeln, waehlbareKuendigungsDokumente } from "./kuendigungen";
 import { offeneErhoehungHinweise, stufenNachEndeHinweis } from "@/lib/mieterhoehung/mietende";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
@@ -221,7 +221,10 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
     expect(await holeAuszugAufgaben(viewer, mv.id)).toBeNull();
     await expect(legeAuszugAufgabenAn(editor, mv.id, { aufgaben: [{ schritt: "TERMIN" }] })).rejects.toThrow(MELDUNG_KEIN_VORGANG);
     await bestaetigeKuendigung(editor, k.id, k.version, {});
-    expect((await holeAuszugAufgaben(viewer, mv.id))?.schritte).toHaveLength(7);
+    const vorschlaege = (await holeAuszugAufgaben(viewer, mv.id))!.schritte;
+    expect(vorschlaege).toHaveLength(7);
+    // Kalenderjahr 2026: gesetzliche Abrechnungsfrist bis 31.12.2027
+    expect(iso(vorschlaege.find((x) => x.schritt === "NEBENKOSTEN")?.faelligAm)).toBe("2027-12-31");
     const wahl = { aufgaben: [{ schritt: "KAUTION", faelligAm: "2027-02-15" }, { schritt: "EXPOSE" }] };
     // gleichzeitig zweimal: zusammen genau zwei Aufgaben
     const beide = await Promise.all([legeAuszugAufgabenAn(editor, mv.id, wahl), legeAuszugAufgabenAn(editor, mv.id, wahl)]);
@@ -241,6 +244,121 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
     await bestaetigeKuendigung(editor, neu.id, neu.version, {});
     const vorhanden = (await holeAuszugAufgaben(viewer, mv.id))!.schritte.filter((x) => x.vorhanden).map((x) => x.schritt);
     expect(vorhanden).toEqual(["KAUTION"]);
+  });
+
+  it("Nebenkosten-Aufgabe: Frist aus dem abweichenden Abrechnungszeitraum der Hauskosten bzw. der eigenen Abrechnung", async () => {
+    const { objekt, wohnung, mv } = await bestand();
+    const k = await legeKuendigungAn(editor, mv.id, eingang());
+    await bestaetigeKuendigung(editor, k.id, k.version, {});
+    const faellig = async () => iso((await holeAuszugAufgaben(viewer, mv.id))!.schritte.find((x) => x.schritt === "NEBENKOSTEN")!.faelligAm);
+    // Hauskosten Mai bis April: das Mietende 31.10.2026 liegt im Zeitraum bis 30.04.2027
+    await db.hauskosten.create({ data: { wohnobjektId: objekt.id, jahr: 2025, zeitraumVon: new Date("2025-05-01"), zeitraumBis: new Date("2026-04-30") } });
+    expect(await faellig()).toBe("2028-04-30");
+    // die eigene Abrechnung über das Mietende geht vor
+    await legeAbrechnungAn(editor, wohnung.id, { art: "NEBENKOSTEN", jahr: "2026", mietverhaeltnisId: mv.id, zeitraumVon: "2026-07-01", zeitraumBis: "2027-06-30", posten: [{ bezeichnung: "Wasser", betrag: "500", umlagefaehig: "ja" }] });
+    expect(await faellig()).toBe("2028-06-30");
+  });
+
+  describe("Kündigungen beider Seiten: das frühere Ende gilt", () => {
+    /** Vermieter bestätigt zum 31.10.2026 (festgelegt), Mieter zum genannten Ende erfasst */
+    async function beide(mieterEnde: string) {
+      const b = await bestand();
+      const v = await legeKuendigungAn(editor, b.mv.id, eingang({ von: "VERMIETER", art: "SONDERKUENDIGUNG", datumSchreiben: "2026-07-20", festgelegtesEnde: "2026-10-31" }));
+      await bestaetigeKuendigung(editor, v.id, v.version, {});
+      const m = await legeKuendigungAn(editor, b.mv.id, eingang({ art: "SONDERKUENDIGUNG", festgelegtesEnde: mieterEnde }));
+      return { ...b, v, m };
+    }
+    const ende = async (id: string) => iso((await mvStand(id)).ende);
+
+    it("je Seite höchstens eine offene, auch gleichzeitig und beim Ändern der Seite", async () => {
+      const { mv, m } = await beide("2026-12-31");
+      for (const von of ["MIETER", "VERMIETER"]) await expect(legeKuendigungAn(editor, mv.id, eingang({ von }))).rejects.toThrow(MELDUNG_SCHON_OFFEN);
+      await expect(aendereKuendigung(editor, m.id, m.version, eingang({ von: "VERMIETER" }))).rejects.toThrow(MELDUNG_SCHON_OFFEN);
+      await loescheKuendigung(editor, m.id);
+      const zwei = await Promise.allSettled([legeKuendigungAn(editor, mv.id, eingang()), legeKuendigungAn(editor, mv.id, eingang())]);
+      expect(zwei.map((x) => x.status).sort()).toEqual(["fulfilled", "rejected"]);
+    });
+
+    it("zweite endet früher: Ende rückt vor; Zurücknehmen stellt das der anderen her, beide zurück das von vorher", async () => {
+      const { mv, v, m } = await beide("2026-09-30");
+      expect(m.hinweise.join(" ")).toContain("Bestätigen setzt es auf den 30.09.2026");
+      const r = await bestaetigeKuendigung(editor, m.id, m.version, {});
+      expect([r.endeGeaendert, iso(r.ende), r.hinweis]).toEqual([true, "2026-09-30", "Es gilt das frühere Ende: Das Mietende ist jetzt der 30.09.2026 statt 31.10.2026."]);
+      expect(await ende(mv.id)).toBe("2026-09-30");
+      const [vStand, mStand] = [await holeKuendigung(viewer, v.id), await holeKuendigung(viewer, m.id)];
+      expect([vStand.bestimmtMietende, mStand.bestimmtMietende, iso(vStand.mietende)]).toEqual([false, true, "2026-10-31"]);
+      expect(vStand.hinweise[0]).toContain("ergibt sich aus der Kündigung des Mieters");
+      // Bestätigung an den Mieter wie gewohnt: seine Kündigung bestimmt das Ende
+      await erzeugeKuendigungsbestaetigung(editor, m.id, { datum: "2026-08-05" });
+      await nimmKuendigungZurueck(editor, m.id, m.version + 1, {});
+      expect(await ende(mv.id)).toBe("2026-10-31");
+      await nimmKuendigungZurueck(editor, v.id, v.version + 1, {});
+      expect(await ende(mv.id)).toBeNull();
+    });
+
+    it("zweite endet später: Ende bleibt; fällt die erste weg, gilt die zweite, danach das Ende von vorher", async () => {
+      const { mv, v, m } = await beide("2026-12-31");
+      expect(m.hinweise.join(" ")).toContain("Bestätigen ändert es nicht");
+      const vorher = await mvStand(mv.id);
+      const r = await bestaetigeKuendigung(editor, m.id, m.version, {});
+      expect([r.endeGeaendert, r.hinweis]).toEqual([false, "Das Mietende bleibt der 31.10.2026 (Kündigung des Vermieters), nach dieser Kündigung wäre es der 31.12.2026."]);
+      expect(await mvStand(mv.id)).toEqual(vorher);
+      await nimmKuendigungZurueck(editor, v.id, v.version + 1, {});
+      expect(await ende(mv.id)).toBe("2026-12-31");
+      await nimmKuendigungZurueck(editor, m.id, m.version + 1, {});
+      expect(await ende(mv.id)).toBeNull();
+    });
+
+    it("die nicht bestimmende zurücknehmen lässt das Ende stehen; gleichzeitig bestätigt gilt trotzdem das frühere", async () => {
+      const { mv, v, m } = await beide("2026-12-31");
+      await bestaetigeKuendigung(editor, m.id, m.version, {});
+      expect((await nimmKuendigungZurueck(editor, m.id, m.version + 1, {})).hinweis).toContain("bleibt: Es ergibt sich auch aus der Kündigung des Vermieters");
+      expect(await ende(mv.id)).toBe("2026-10-31");
+      await nimmKuendigungZurueck(editor, v.id, v.version + 1, {});
+
+      const v2 = await legeKuendigungAn(editor, mv.id, eingang({ von: "VERMIETER", art: "SONDERKUENDIGUNG", festgelegtesEnde: "2026-11-30" }));
+      const m2 = await legeKuendigungAn(editor, mv.id, eingang());
+      await Promise.all([bestaetigeKuendigung(editor, v2.id, v2.version, {}), bestaetigeKuendigung(editor, m2.id, m2.version, {})]);
+      expect(await ende(mv.id)).toBe("2026-10-31");
+    });
+
+    it("Rückfrage zur versendeten Abrechnung: beim Vorrücken und wenn beim Zurücknehmen das Ende der anderen gilt", async () => {
+      const { wohnung, mv, m } = await beide("2026-09-30");
+      const a = await legeAbrechnungAn(editor, wohnung.id, { art: "NEBENKOSTEN", jahr: "2026", mietverhaeltnisId: mv.id, posten: [{ bezeichnung: "Wasser", betrag: "500", umlagefaehig: "ja" }] });
+      await setzeAbrechnungsStatus(editor, a.id, a.version, { status: "VERSENDET" });
+      expect((await fehlerVon(bestaetigeKuendigung(editor, m.id, m.version, {})))?.feld).toBe("mietzeitBestaetigt");
+      expect([await ende(mv.id), (await holeKuendigung(editor, m.id)).status]).toEqual(["2026-10-31", "ERFASST"]);
+      await bestaetigeKuendigung(editor, m.id, m.version, { mietzeitBestaetigt: "ja" });
+      expect(await ende(mv.id)).toBe("2026-09-30");
+    });
+
+    it("Aufgaben: nur einmal für beide Kündigungen, auch erledigte; zu spät fällige werden genannt, nicht geändert", async () => {
+      const { mv, v, m } = await beide("2026-09-30");
+      await legeAuszugAufgabenAn(editor, mv.id, { aufgaben: [{ schritt: "PROTOKOLL", faelligAm: "2099-10-31" }, { schritt: "ZAEHLER", faelligAm: "2026-09-01" }, { schritt: "TERMIN", faelligAm: "2099-10-03" }] });
+      const termin = await db.aufgabe.findFirstOrThrow({ where: { auszugSchritt: "TERMIN" } });
+      await setzeAufgabenStatus(editor, termin.id, termin.version, { status: "ERLEDIGT" });
+      expect((await holeAuszugAufgaben(viewer, mv.id))?.zuSpaet).toEqual([]);
+
+      expect((await bestaetigeKuendigung(editor, m.id, m.version, {})).aufgabenZuSpaet).toBe(1);
+      const stand = (await holeAuszugAufgaben(viewer, mv.id))!;
+      expect([iso(stand.ende), stand.kuendigungId, stand.zuSpaet.map((x) => [x.titel, iso(x.faelligAm)])]).toEqual(["2026-09-30", m.id, [["Übergabeprotokoll (Auszug) aufnehmen", "2099-10-31"]]]);
+      expect(stand.schritte.filter((x) => x.vorhanden).map((x) => x.schritt)).toEqual(["TERMIN", "PROTOKOLL", "ZAEHLER"]);
+      const alle = stand.schritte.map((x) => ({ schritt: x.schritt }));
+      expect(await legeAuszugAufgabenAn(editor, mv.id, { aufgaben: alle })).toEqual({ angelegt: 4, uebersprungen: 3 });
+      expect(await db.aufgabe.groupBy({ by: ["kuendigungId"], _count: true, orderBy: { _count: { kuendigungId: "asc" } } })).toEqual([{ kuendigungId: v.id, _count: 3 }, { kuendigungId: m.id, _count: 4 }]);
+    });
+
+    it("Schreiben an den Mieter bei früherem Ende durch den Vermieter: nur mit gezeigtem Hinweis, nennt beide Tage", async () => {
+      const { mv, m } = await beide("2026-12-31");
+      await bestaetigeKuendigung(editor, m.id, m.version, {});
+      await expect(erzeugeKuendigungsbestaetigung(editor, m.id, { datum: "2026-08-05" })).rejects.toThrow(MELDUNG_ENDE_FRUEHER);
+      await expect(erzeugeKuendigungsbestaetigung(editor, m.id, { datum: "2026-08-05", geltendesEnde: "2026-12-31" })).rejects.toThrow(MELDUNG_ENDE_FRUEHER);
+      expect(await db.dokument.count({ where: { mietverhaeltnisId: mv.id } })).toBe(0);
+      const { dokumentId } = await erzeugeKuendigungsbestaetigung(editor, m.id, { datum: "2026-08-05", geltendesEnde: "2026-10-31" });
+      const dok = await db.dokument.findUniqueOrThrow({ where: { id: dokumentId } });
+      const text = (await lesePdf(await leseAbgelegteDatei(dok.sha256))).text.replace(/\s+/g, " ");
+      for (const x of ["Nach Ihrer Kündigung würde", "am 31.12.2026 enden", "Wegen meiner Kündigung vom 20.07.2026 gehe ich vom früheren Ende am 31.10.2026 aus", "bis zum 31.10.2026"]) expect(text).toContain(x);
+    });
   });
 
   it("Rechte: per Key erfassen und ändern ja – bestätigen, zurücknehmen, Schreiben, löschen und Aufhebungsvertrag nein", async () => {
@@ -271,12 +389,15 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
     await expect(aendereAufhebungsvertrag(editor, id, 1, a.angaben)).rejects.toBeInstanceOf(KonfliktFehler);
     await expect(haengeVertragsdokumentAn(editor, { aufhebungsvertragId: id, unterschriebenAm: "2026-08-01", mieterUnterschrieben: true }, PDF)).rejects.toThrow(/erst an einen erzeugten Vertrag/);
 
+    // Entwurf aus der Zeit vor Fassung 1.1: erzeugt wird mit der aktuellen Vorlage (wie beim Mietvertrag)
+    await db.aufhebungsvertrag.update({ where: { id }, data: { vorlageVersion: "1.0" } });
     const { dokumentId } = await erzeugeAufhebungsvertrag(editor, id, 2);
+    expect((await holeAufhebungsvertrag(editor, id)).vorlageVersion).toBe("1.1");
     const dok = await db.dokument.findUniqueOrThrow({ where: { id: dokumentId } });
     expect([dok.kategorie, dok.fuerMieter]).toEqual(["KORRESPONDENZ", false]);
     const pdf = await lesePdf(await leseAbgelegteDatei(dok.sha256));
     const text = pdf.text.replace(/\s+/g, " ");
-    for (const x of ["nicht Teil des Aufhebungsvertrags", "schließen folgenden Aufhebungsvertrag", "mit Ablauf des 30.04.2027", "1.500,00 €", "Seeweg 1, App. 3"]) expect(text).toContain(x);
+    for (const x of ["nicht Teil des Aufhebungsvertrags", "schließen folgenden Aufhebungsvertrag", "mit Ablauf des 30.04.2027", "545 BGB findet keine Anwendung", "1.500,00 €", "Seeweg 1, App. 3"]) expect(text).toContain(x);
     expect(text).not.toContain("folgenden Mietvertrag");
     await expect(verwerfeAufhebungsvertrag(editor, id)).rejects.toThrow(/schon erzeugt/);
 

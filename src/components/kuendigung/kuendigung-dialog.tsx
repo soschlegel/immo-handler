@@ -10,7 +10,7 @@ import { Formularfeld } from "@/components/ui/formularfeld";
 import { Textbereich } from "@/components/ui/textbereich";
 import { formatiereDatum, leseDatum } from "@/lib/datum";
 import { berechneKuendigung } from "@/lib/kuendigung/frist";
-import { kuendigungHinweise, weichtAb, type KuendigungArt, type KuendigungForm, type KuendigungVon } from "@/lib/kuendigung/regeln";
+import { geltendesEnde, kuendigungHinweise, weichtAb, type KuendigungStatus, type KuendigungArt, type KuendigungForm, type KuendigungVon } from "@/lib/kuendigung/regeln";
 
 /** Einfache Werte des Mietverhältnisses für die Rechnung (Tage als JJJJ-MM-TT, leer = keiner). */
 export interface FristDaten {
@@ -20,6 +20,8 @@ export interface FristDaten {
   anzahlMieter: number;
   vertragsfristMonate: number | null;
   ausschlussBis: string;
+  /** offene Kündigung der anderen Seite, wenn es eine gibt */
+  andere: { von: KuendigungVon; status: KuendigungStatus } | null;
 }
 
 const NAMEN = ["von", "art", "form", "zugangAm", "gekuendigtZum", "ueberlassenAm", "festgelegtesEnde"] as const;
@@ -65,7 +67,7 @@ function Vorschau({ frist, begruendung, fehler }: { frist: FristDaten; begruendu
         })
       : null;
   const abweichend = w !== null && r !== null && weichtAb(leseDatum(w.festgelegtesEnde), r.berechnetesEnde);
-  const hinweise = w && r ? [...kuendigungHinweise({ form: w.form as KuendigungForm, von: w.von as KuendigungVon, einheitArt: frist.einheitArt, anzahlMieter: frist.anzahlMieter, mietende: leseDatum(frist.ende) }), ...r.hinweise] : [];
+  const hinweise = w && r ? [...kuendigungHinweise({ form: w.form as KuendigungForm, von: w.von as KuendigungVon, einheitArt: frist.einheitArt, anzahlMieter: frist.anzahlMieter, mietende: leseDatum(frist.ende), eigenesEnde: geltendesEnde({ festgelegtesEnde: leseDatum(w.festgelegtesEnde) }, r.berechnetesEnde), andere: frist.andere }), ...r.hinweise] : [];
   return (
     <div ref={ref} className="flex flex-col gap-4">
       {abweichend && (
