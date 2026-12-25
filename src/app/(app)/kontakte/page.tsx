@@ -11,6 +11,7 @@ import { Verweis } from "@/components/ui/verweis";
 import { ART_GRUPPEN, leseArten } from "@/lib/kontakte/adressbuch";
 import { parameter, type Suchparameter } from "@/lib/listen";
 import { ortsOptionen } from "@/lib/orts-optionen";
+import { ADRESSGRUPPE_BEREICH, sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { adressbuchOrte, listeAdressbuch, type AdressbuchFilter } from "@/server/dienste/adressbuch";
@@ -25,6 +26,9 @@ export default async function AdressbuchSeite({ searchParams }: PageProps<"/kont
   const sp = (await searchParams) as Suchparameter;
   const kandidaten = parameter(sp, "kandidaten") === "1";
   const gewaehlt = [sp.art ?? []].flat();
+  // Paket „ansicht“: ausgeblendete Gruppen fehlen, solange keine Art gewählt ist (z. B. Mieter in „Eigenheim“)
+  const sichtbar = sichtbarFuer(akteur);
+  const gruppen = ART_GRUPPEN.map((g) => g.id).filter((id) => !(id in ADRESSGRUPPE_BEREICH) || sichtbar(ADRESSGRUPPE_BEREICH[id]));
   const auswahl = await adressbuchOrte(akteur, kandidaten);
   const orte = [ALLGEMEIN, ...ortsOptionen(auswahl, { objektWert: (id) => `wohnobjekt:${id}`, zusatz: "mit allen Einheiten" })];
   const ort = parameter(sp, "ort");
@@ -38,7 +42,7 @@ export default async function AdressbuchSeite({ searchParams }: PageProps<"/kont
   };
   const [ortArt, ortId] = werte.ort.split(":");
   const filter: AdressbuchFilter = {
-    arten: leseArten(werte.gruppen).arten,
+    arten: leseArten(werte.gruppen.length || gruppen.length === ART_GRUPPEN.length ? werte.gruppen : gruppen).arten,
     suche: werte.suche,
     allgemein: werte.ort === "allgemein",
     ort: ortId ? { art: ortArt === "wohnung" ? "wohnung" : "wohnobjekt", id: ortId } : undefined,
@@ -66,7 +70,7 @@ export default async function AdressbuchSeite({ searchParams }: PageProps<"/kont
     <>
       <Seitenkopf
         titel="Adressbuch"
-        beschreibung="Kontakte, Mieter, Eigentümer und Hausverwaltungen in einer Liste. Der Name führt dorthin, wo die Angaben gepflegt werden."
+        beschreibung="Kontakte, Eigentümer, Hausverwaltungen und Mieter in einer Liste. Der Name führt dorthin, wo die Angaben gepflegt werden."
         aktionen={
           zielOptionen.length > 0 && (
             <KontaktAnlegen
@@ -79,7 +83,7 @@ export default async function AdressbuchSeite({ searchParams }: PageProps<"/kont
         }
       />
       <div>
-        <AdressbuchFilterFormular werte={werte} orte={orte} />
+        <AdressbuchFilterFormular werte={werte} orte={orte} gruppen={gruppen} />
         <p className="mb-3 text-sm text-gedaempft">
           <span className="font-medium text-text">
             {liste.gesamt} {liste.gesamt === 1 ? "Eintrag" : "Einträge"}

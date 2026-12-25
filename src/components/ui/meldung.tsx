@@ -17,7 +17,7 @@ export function Meldung({
     <div
       role={ton === "fehler" ? "alert" : "status"}
       className={cn(
-        "hinweisbreite flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm",
+        "meldung hinweisbreite flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm",
         ton === "fehler"
           ? "border-fehler/30 bg-fehler-weich text-fehler"
           : "border-akzent/20 bg-akzent-weich text-akzent-weich-text",

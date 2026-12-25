@@ -34,6 +34,8 @@ export function Verweis({ imText = false, symbol, kurz = false, className, child
   const neu = target === "_blank";
   const Davor = symbol ?? (href.startsWith("tel:") ? Phone : href.startsWith("mailto:") ? Mail : download !== undefined && download !== false ? Download : null);
   const pfeil = !imText && !neu && !href.startsWith("tel:") && !href.startsWith("mailto:") && (download === undefined || download === false);
+  // Mehrzeilig hinter einem Symbol: Der Pfeil steht am Ende des Textes, nicht am Rand des Blocks.
+  const innen = Davor !== null && !kurz;
   const danach = neu && (
     <>
       <ArrowUpRight className="ml-0.5 inline size-[0.95em] shrink-0 align-[-0.1em]" aria-hidden />
@@ -41,9 +43,9 @@ export function Verweis({ imText = false, symbol, kurz = false, className, child
     </>
   );
   return (
-    <Ziel {...rest} rel={neu ? (rest.rel ?? "noopener") : rest.rel} className={cn("verweis", pfeil && "verweis-pfeil", (Davor || kurz) && "inline-flex max-w-full items-baseline", className)}>
+    <Ziel {...rest} rel={neu ? (rest.rel ?? "noopener") : rest.rel} className={cn("verweis", pfeil && !innen && "verweis-pfeil", (Davor || kurz) && "inline-flex max-w-full items-baseline", className)}>
       {Davor && <Davor className="mr-1.5 size-[1em] shrink-0 self-start translate-y-[0.25em]" aria-hidden />}
-      {Davor || kurz ? <span className={cn("min-w-0", kurz ? "truncate" : "break-words")}>{children}</span> : children}
+      {Davor || kurz ? <span className={cn("min-w-0", kurz ? "truncate" : "break-words", innen && pfeil && "verweis-pfeil")}>{children}</span> : children}
       {danach}
     </Ziel>
   );

@@ -15,7 +15,7 @@ export interface ReiterAngaben {
 }
 
 // Reiter der Einheit und frühere Reiter-Adressen: `src/lib/einheit-reiter.ts` (reine Funktionen, auch für Links).
-export { EINHEIT_REITER, EINHEIT_REITER_TITEL, sichtbareEinheitReiter, waehleEinheitReiter, zeigtKaufReiter, type EinheitReiter } from "@/lib/einheit-reiter";
+export { EINHEIT_REITER, EINHEIT_REITER_TITEL, einheitReiterTitel, sichtbareEinheitReiter, waehleEinheitReiter, zeigtKaufReiter, type EinheitReiter } from "@/lib/einheit-reiter";
 
 /** „Wohnung“, „Haus“, „Stellplatz“ (Paket „Häuser“). */
 export function wasText(w: Einheit): string {

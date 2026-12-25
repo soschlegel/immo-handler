@@ -11,6 +11,7 @@ import { ausgewogeneSpalten } from "@/lib/ausgewogene-spalten";
 import { fortschrittText, type PruefungsStand } from "@/lib/einrichtung/auswertung";
 import { WICHTIGKEIT_TEXT } from "@/lib/einrichtung/pruefungen";
 import type { Fund, Wichtigkeit } from "@/lib/einrichtung/typen";
+import { ohnePruefung, sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { holeEinrichtung, ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { ohneAnlegenText } from "@/lib/einrichtung/leere-seite";
@@ -89,7 +90,7 @@ function kartenHoehe(pruefungen: PruefungsStand[]): number {
 /** Einrichten (Paket „einstieg“): Fortschritt, erster Tag und die Liste „Was noch fehlt“ nach Bereichen. */
 export default async function EinrichtenSeite() {
   const akteur = await akteurFuerSeite();
-  const [e, start] = await Promise.all([holeEinrichtung(akteur), ladeErsteSchritte(akteur)]);
+  const [e, start] = await Promise.all([holeEinrichtung(akteur, { ohne: ohnePruefung(akteur) }), ladeErsteSchritte(akteur)]);
   // Paket „einstieg2“: ohne Wohnobjekt nicht „7 von 7 erledigt“ melden; ohne Recht zum Anlegen erklären statt der Schritte.
   const ohneObjekt = e.ersteSchritte.schritte.find((x) => x.id === "objekt")?.stand !== "erledigt";
   const ohneAnlegen = ohneAnlegenText(start);
@@ -148,7 +149,7 @@ export default async function EinrichtenSeite() {
           <KarteKopf titel="Erste Schritte" beschreibung="Bevor es losgeht, fehlt Ihrem Zugang noch etwas." />
           <p className="px-5 py-4 text-sm">{ohneAnlegen}</p>
         </Karte>
-      ) : !e.ersteSchritte.fertig && (
+      ) : !e.ersteSchritte.fertig && (ohneObjekt || sichtbarFuer(akteur)("mietkonto")) && (
         <Karte className="mb-6">
           <KarteKopf titel="Erste Schritte" beschreibung="Der Weg zum ersten Mietkonto – jeder Schritt führt zum passenden Knopf und zurück hierher über „Einrichten“." />
           <div className="p-2 sm:p-3">

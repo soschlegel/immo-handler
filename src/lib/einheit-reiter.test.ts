@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { EINHEIT_REITER_TITEL, einheitAbschnittHref, sichtbareEinheitReiter, waehleEinheitReiter, zeigtKaufReiter } from "./einheit-reiter";
+import { EINHEIT_REITER_TITEL, einheitAbschnittHref, einheitReiterTitel, sichtbareEinheitReiter, waehleEinheitReiter, zeigtKaufReiter } from "./einheit-reiter";
 
 /** Die zehn Reiter bis 0.2.62 (Suchparameter `reiter`). */
 const BISHERIGE = ["ueberblick", "kauf", "mietverhaeltnisse", "abrechnungen", "finanzen", "aufgaben", "zaehler", "dokumente", "emails", "expose"];
 
 describe("Reiter der Einheit", () => {
+  it("Ansicht „Eigenheim“: „Nutzung“ statt „Vermietung“, Exposé nur, wenn es gerade offen ist (Paket „ansicht“)", () => {
+    expect(sichtbareEinheitReiter(false, "EIGENHEIM").map((r) => einheitReiterTitel(r, "EIGENHEIM"))).toEqual(["Überblick", "Nutzung", "Geld", "Zähler & Dokumente"]);
+    expect(sichtbareEinheitReiter(false, "EIGENHEIM", "expose")).toContain("expose");
+    expect(sichtbareEinheitReiter(false, "VERMIETUNG").map((r) => einheitReiterTitel(r, "VERMIETUNG"))).toEqual(sichtbareEinheitReiter(false).map((r) => EINHEIT_REITER_TITEL[r]));
+  });
+
   it("hat fünf Reiter, „Kauf“ nur auf Wunsch", () => {
     expect(sichtbareEinheitReiter(false).map((r) => EINHEIT_REITER_TITEL[r])).toEqual(["Überblick", "Vermietung", "Geld", "Zähler & Dokumente", "Exposé"]);
     expect(sichtbareEinheitReiter(true).map((r) => EINHEIT_REITER_TITEL[r])).toEqual(["Überblick", "Kauf", "Vermietung", "Geld", "Zähler & Dokumente", "Exposé"]);

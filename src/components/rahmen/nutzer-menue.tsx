@@ -98,8 +98,8 @@ export function NutzerMenue({ nutzer, abmelden }: { nutzer: NutzerAnzeige; abmel
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{nutzer.name ?? nutzer.email}</span>
           <span className="block truncate text-xs text-gedaempft">
+            {ansicht !== "BEIDES" && `Ansicht ${ANSICHT_TITEL[ansicht]} · `}
             {nutzer.rollenBezeichnung}
-            {ansicht !== "BEIDES" && ` · ${ANSICHT_TITEL[ansicht]}`}
           </span>
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-gedaempft" aria-hidden />

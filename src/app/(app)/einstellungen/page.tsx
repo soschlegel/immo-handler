@@ -5,6 +5,7 @@ import { BetreiberHinweis, VermieterListe, VermieterZustand } from "@/components
 import { AppInstallation } from "@/components/pwa/app-installation";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { listeVermieterangaben, vermieterZustand } from "@/server/dienste/vermieterangaben";
@@ -25,6 +26,7 @@ export default async function EinstellungenAllgemeinSeite() {
   const akteur = await akteurFuerSeite();
   // Verwaltung nur in der Web-Sitzung als ADMIN (Dienste prüfen das ebenfalls).
   const istAdmin = darfVerwalten(akteur);
+  const sichtbar = sichtbarFuer(akteur);
   const [vermieter, vermieterStand, mietkonto, indexmiete] = await Promise.all([
     istAdmin ? listeVermieterangaben(akteur) : null,
     istAdmin ? null : vermieterZustand(akteur),
@@ -68,6 +70,7 @@ export default async function EinstellungenAllgemeinSeite() {
         </Karte>
       </Abschnitt>
 
+      {sichtbar("mietkonto") && (
       <Abschnitt
         id="mietkonto"
         titel="Mietkonto"
@@ -98,8 +101,10 @@ export default async function EinstellungenAllgemeinSeite() {
           </KarteInhalt>
         </Karte>
       </Abschnitt>
+      )}
 
       {/* Paket „mieterhoehung“: beschlossene, noch nicht verkündete Begrenzung; ohne Datum abgeschaltet */}
+      {sichtbar("mietanpassung") && (
       <Abschnitt id="indexmiete" titel="Indexmiete" beschreibung={HINWEIS_DAEMPFUNG}>
         <Karte>
           <KarteInhalt className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -117,6 +122,16 @@ export default async function EinstellungenAllgemeinSeite() {
                 werte={{ daempfungAb: datumZuEingabe(indexmiete.daempfungAb) }}
               />
             )}
+          </KarteInhalt>
+        </Karte>
+      </Abschnitt>
+      )}
+
+      {/* Paket „ansicht“: Persönliches steht unter Konto; hier nur der Weg dorthin */}
+      <Abschnitt id="persoenlich" titel="Nur für Sie" beschreibung="Ansicht (Eigenheim, Vermietung oder beides) und ob die App beim Fotografieren einen Zuschnitt vorschlägt. Gilt nur für Ihre Anmeldung.">
+        <Karte>
+          <KarteInhalt className="text-sm">
+            <Verweis href="/konto#ansicht">Persönliche Einstellungen unter Konto</Verweis>
           </KarteInhalt>
         </Karte>
       </Abschnitt>

@@ -1,4 +1,5 @@
 import type { DokumentauswahlProps } from "@/components/ui/dokumentauswahl";
+import type { AnsichtBereich } from "@/lib/ansicht/bereiche";
 import type { TitelOrt } from "@/lib/dokumente/titel";
 import type { OrtsOption } from "@/lib/orts-optionen";
 
@@ -66,4 +67,9 @@ export interface FeldDefinition {
    * Grund und Weg stehen im `vorspann`. Nicht für „schalter“ und „datei“.
    */
   gesperrt?: boolean;
+  /**
+   * Paket „ansicht“: In Ansichten, die diesen Bereich ausblenden, ist das Feld nicht zu sehen; sein Wert geht versteckt mit, damit
+   * Speichern nichts löscht. Nie für Pflichtfelder oder Felder, von denen andere abhängen (`teileFelder`).
+   */
+  bereich?: AnsichtBereich;
 }

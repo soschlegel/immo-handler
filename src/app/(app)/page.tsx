@@ -11,6 +11,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { cn } from "@/lib/cn";
 import { formatiereEuro } from "@/lib/geld";
+import { ohnePruefung, sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { istEingeschraenkt } from "@/server/access/sicht";
 import { listeOffeneAbrechnungen } from "@/server/dienste/abrechnungen";
@@ -45,17 +46,21 @@ export default async function UebersichtSeite() {
   const akteur = await akteurFuerSeite();
   // Teil C (Paket „kaufrechner“): Adressen eingeschränkter Personen, die auf Bestätigung warten – nur ADMIN.
   const admin = darfVerwalten(akteur);
+  // Paket „ansicht“: Was ausgeblendet ist, wird gar nicht erst geladen.
+  const sichtbar = sichtbarFuer(akteur);
+  const mitMiete = sichtbar("mietkonto");
+  const mitNebenkosten = sichtbar("nebenkosten");
   const [zahlen, offen, mails, aufgaben, vertraege, unbestaetigt, rueckstaende, fristen, einrichtung, erste] = await Promise.all([
     ladeKennzahlen(akteur),
-    listeOffeneAbrechnungen(akteur),
+    listeOffeneAbrechnungen(akteur, undefined, { nurHausgeld: !mitNebenkosten }),
     neuesteEmails(akteur, 5),
     listeAufgaben(akteur, { status: "offen", proSeite: 5 }),
     listeVertraege(akteur, { handeln: true, proSeite: 5 }),
     admin ? listeUnbestaetigteEmails(akteur) : [],
-    listeMietrueckstaende(akteur),
-    nebenkostenFristen(akteur),
+    mitMiete ? listeMietrueckstaende(akteur) : [],
+    mitNebenkosten ? nebenkostenFristen(akteur) : [],
     // Paket „einstieg“: Karte „Einrichten“, solange Nötiges fehlt; ohne Wohnobjekt der geführte Einstieg
-    einrichtungsKarte(akteur),
+    einrichtungsKarte(akteur, { ohne: ohnePruefung(akteur) }),
     ladeErsteSchritte(akteur),
   ]);
   const ersterTag = !erste.schritte.some((s) => s.id === "objekt" && s.stand === "erledigt");
@@ -71,6 +76,11 @@ export default async function UebersichtSeite() {
   const kennzahlen = [
     { titel: "Wohnobjekte", icon: Building2, wert: String(zahlen.wohnobjekte), href: "/wohnobjekte" },
     { titel: "Einheiten", icon: DoorOpen, wert: String(zahlen.wohnungen), href: "/wohnungen" },
+    ...(!sichtbar("mietverhaeltnisse")
+      ? zahlen.selbstGenutzt > 0
+        ? [{ titel: "Selbst genutzt", icon: KeyRound, wert: String(zahlen.selbstGenutzt), href: "/wohnungen?belegung=selbst" }]
+        : []
+      : [
     // Selbst genutzte Einheiten zählen nicht als leer (Paket „Häuser“); die dritte Zahl nur, wenn es welche gibt.
     zahlen.selbstGenutzt > 0
       ? {
@@ -80,14 +90,15 @@ export default async function UebersichtSeite() {
           href: "/wohnungen",
         }
       : { titel: "Vermietet / leer", icon: KeyRound, wert: `${zahlen.vermietet} / ${zahlen.leer}`, href: "/mieter" },
-    { titel: "Kaltmiete im Monat", icon: Wallet, wert: formatiereEuro(zahlen.kaltmieteCent) },
+      ]),
+    ...(mitMiete ? [{ titel: "Kaltmiete im Monat", icon: Wallet, wert: formatiereEuro(zahlen.kaltmieteCent), href: undefined }] : []),
   ];
 
   // Paket „breitbild2“: geschätzte Höhen der Karten (px) in ihrer Reihenfolge, damit keine kurze Karte allein in einer Spalte steht.
   const zeilen = (anzahl: number) => 80 + Math.max(1, anzahl) * 60;
   const spalten = ausgewogeneSpalten(
     [
-      zeilen(Math.min(rueckstaende.length, 6)),
+      mitMiete ? zeilen(Math.min(rueckstaende.length, 6)) : 0,
       fristen.length > 0 ? 40 + zeilen(new Set(fristen.map((f) => f.wohnung.wohnobjekt)).size) : 0,
       zeilen(offen.liste.length),
       zeilen(mails.eintraege.length),
@@ -139,7 +150,7 @@ export default async function UebersichtSeite() {
       </div>
 
       <div className="spalten-breit" style={{ "--anzahl": spalten } as CSSProperties}>
-      <RueckstaendeKarte eintraege={rueckstaende} />
+      {mitMiete && <RueckstaendeKarte eintraege={rueckstaende} />}
       <FristenKarte fristen={fristen} schreiben={darfSchreiben(akteur)} />
         <Karte>
           <KarteKopf
@@ -147,7 +158,7 @@ export default async function UebersichtSeite() {
             beschreibung={offen.gesamt > 0 ? `${offen.gesamt} im Entwurf, erhalten oder versendet` : undefined}
             aktionen={
               offen.gesamt > offen.liste.length && (
-                <Verweis href="/abrechnungen" className="text-sm">Alle</Verweis>
+                <Verweis href={mitNebenkosten ? "/abrechnungen" : "/abrechnungen?art=HAUSGELD"} className="text-sm">Alle</Verweis>
               )
             }
           />

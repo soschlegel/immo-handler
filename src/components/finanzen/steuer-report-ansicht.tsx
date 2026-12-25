@@ -102,7 +102,26 @@ function BereichTitel({ b }: { b: Bereich }) {
  * Steuer-Report eines Jahres (Paket „steuer“): „Bitte prüfen“, Zusammenfassung je Bereich, Gliederung in Anlehnung an
  * die Anlage V je Bereich und gesamt (aufklappbar bis zur Buchung), einzelne Buchungen mit Beleg, § 35a-Teil.
  */
-export function SteuerReportAnsicht({ report, schreiben = false }: { report: SteuerReport; schreiben?: boolean }) {
+export function SteuerReportAnsicht({
+  report,
+  schreiben = false,
+  vermietung = true,
+  selbst = true,
+}: {
+  report: SteuerReport;
+  schreiben?: boolean;
+  /** Paket „ansicht“: welche Teile zu sehen sind; CSV und PDF bleiben vollständig */
+  vermietung?: boolean;
+  selbst?: boolean;
+}) {
+  if (!vermietung) {
+    return (
+      <div className="flex flex-col gap-6">
+        {report.selbstgenutzt.length === 0 && <LeererZustand kompakt titel={`Für ${report.jahr} ist keine Einheit als selbst genutzt eingetragen.`} text="Die Selbstnutzung tragen Sie an der Einheit im Reiter „Nutzung“ ein; danach stehen hier Beträge nach § 35a." />}
+        <SelbstGenutzt report={report} />
+      </div>
+    );
+  }
   const bereiche = [...report.wohnungen, ...report.objekte];
   const ohneBeleg = report.buchungen.filter((b) => !b.beleg).length;
   const hinweis = (
@@ -120,7 +139,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
           kompakt
           titel={`Für ${report.jahr} gibt es keine steuerrelevanten Buchungen, keine Abschreibung und keine erfasste Grundsteuer für vermietete Zeiträume.`}
         />
-        <SelbstGenutzt report={report} />
+        {selbst && <SelbstGenutzt report={report} />}
       </div>
     );
   }
@@ -293,7 +312,7 @@ export function SteuerReportAnsicht({ report, schreiben = false }: { report: Ste
         )}
       </section>
 
-      <SelbstGenutzt report={report} />
+      {selbst && <SelbstGenutzt report={report} />}
     </div>
   );
 }

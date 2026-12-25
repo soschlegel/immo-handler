@@ -60,11 +60,11 @@ export async function listeAbrechnungen(akteur: Akteur, filter: AbrechnungsFilte
 }
 
 /** Offene Abrechnungen für die Übersicht: ENTWURF, ERHALTEN, VERSENDET. */
-export async function listeOffeneAbrechnungen(akteur: Akteur, anzahl = 6) {
+export async function listeOffeneAbrechnungen(akteur: Akteur, anzahl = 6, { nurHausgeld = false }: { nurHausgeld?: boolean } = {}) {
   verlangeLesen(akteur);
   const offen = { status: { in: ["ENTWURF", "ERHALTEN", "VERSENDET"] as ("ENTWURF" | "ERHALTEN" | "VERSENDET")[] } };
   // Übersicht (Paket „kaufrechner“): nur Bestand.
-  const where = undBereich({ ...offen, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(await ladeSicht(akteur)));
+  const where = undBereich({ ...offen, ...(nurHausgeld ? { art: "HAUSGELD" as const } : {}), ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(await ladeSicht(akteur)));
   const [liste, gesamt] = await Promise.all([
     db.abrechnung.findMany({ where, include: LISTEN_INCLUDE, orderBy: [{ jahr: "desc" }, { geaendertAm: "desc" }], take: anzahl }),
     db.abrechnung.count({ where }),

@@ -22,6 +22,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Seitenwahl } from "@/components/ui/seitenwahl";
 import { buchungsJahr } from "@/lib/buchungs-jahr";
 import { heute as heuteBerechnen } from "@/lib/datum";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { EingabeFehler } from "@/server/access/fehler";
 import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
@@ -63,6 +64,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
   const kandidaten = auchKandidaten(s);
   const schreiben = darfSchreiben(akteur);
   const loeschen = darfUnterangabeLoeschen(akteur);
+  const sichtbar = sichtbarFuer(akteur);
 
   // Paket „navigation“: ohne Angabe im laufenden Jahr, „alle“ bleibt wählbar.
   const jahrWahl = buchungsJahr(
@@ -234,14 +236,14 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
         </a>
         </div>
       </div>
-      <SteuerReportAnsicht report={report} schreiben={schreiben} />
-      {ueberleitung && <SteuerUeberleitung zeilen={ueberleitung} />}
+      <SteuerReportAnsicht report={report} schreiben={schreiben} vermietung={sichtbar("steuerVermietung")} selbst={sichtbar("steuerSelbst")} />
+      {ueberleitung && sichtbar("steuerVermietung") && <SteuerUeberleitung zeilen={ueberleitung} />}
     </div>
   );
 
   return (
     <>
-      <Seitenkopf titel={KOPF[reiter].titel} beschreibung={KOPF[reiter].beschreibung} />
+      <Seitenkopf titel={KOPF[reiter].titel} beschreibung={reiter === "report" && !sichtbar("steuerVermietung") ? "Beträge nach § 35a EStG je selbst genutzter Einheit." : KOPF[reiter].beschreibung} />
       <KandidatenUmschalter pfad="/finanzen" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       {eigentuemer.length > 0 && (
         <form method="get" action="/finanzen" className="mb-4 flex flex-wrap items-end gap-3" data-testid="finanzen-eigentuemer">

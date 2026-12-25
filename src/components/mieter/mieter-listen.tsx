@@ -180,6 +180,7 @@ export function MeineKontakte({
             {k.bezeichnung && <span className="font-normal text-gedaempft"> · {k.bezeichnung}</span>}
           </p>
           {k.name && k.firma && <p className="text-gedaempft">{k.firma}</p>}
+          <div className="flex flex-col items-start">
           {k.email && (
             <Verweis href={`mailto:${k.email}`} className="mt-1 break-all">{k.email}</Verweis>
           )}
@@ -189,6 +190,7 @@ export function MeineKontakte({
           {k.mobil && (
             <Verweis symbol={Smartphone} href={`tel:${k.mobil.replace(/[^\d+]/g, "")}`} className="mt-0.5">{k.mobil}</Verweis>
           )}
+          </div>
           {k.anschrift && (
             <p className="mt-0.5 flex items-start gap-1.5 whitespace-pre-line text-gedaempft">
               <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden />

@@ -42,25 +42,30 @@ export interface Einrichtung extends EinrichtungsStand {
   ersteSchritte: ReturnType<typeof ersteSchritte>;
 }
 
+/** Paket „ansicht“: Prüfungen, die die aufrufende Seite nicht zeigt; REST und MCP geben nichts an und sehen alles. */
+export interface EinrichtungOptionen {
+  ohne?: (pruefung: string) => boolean;
+}
+
 /** Ganze Liste mit Fortschritt und erstem Tag (Seite „Einrichten“, REST/MCP). */
-export async function holeEinrichtung(akteur: Akteur): Promise<Einrichtung> {
+export async function holeEinrichtung(akteur: Akteur, { ohne }: EinrichtungOptionen = {}): Promise<Einrichtung> {
   verlangeLesen(akteur);
   const [daten, aus, schritte] = await Promise.all([
     ladeEinrichtungsDaten(akteur, heuteBerechnen()),
     ausblendungen(akteur.nutzer.id),
     ladeErsteSchritteEingabe(akteur),
   ]);
-  return { ...werteAus(findeAlles(daten), daten.verwalten, aus.pruefungen), ersteSchritte: ersteSchritte(schritte) };
+  return { ...werteAus(findeAlles(daten), daten.verwalten, aus.pruefungen, ohne), ersteSchritte: ersteSchritte(schritte) };
 }
 
 /**
  * Karte der Übersicht: null, wenn sie nicht erscheint (nichts Nötiges offen oder weggeklickt ohne neue nötige Funde).
  * Sonst Fortschritt und die nötigen Prüfungen mit Funden (höchstens drei, mit Zahl).
  */
-export async function einrichtungsKarte(akteur: Akteur) {
+export async function einrichtungsKarte(akteur: Akteur, { ohne }: EinrichtungOptionen = {}) {
   verlangeLesen(akteur);
   const [daten, aus] = await Promise.all([ladeEinrichtungsDaten(akteur, heuteBerechnen()), ausblendungen(akteur.nutzer.id)]);
-  const stand = werteAus(findeAlles(daten), daten.verwalten, aus.pruefungen);
+  const stand = werteAus(findeAlles(daten), daten.verwalten, aus.pruefungen, ohne);
   if (!karteZeigen(stand.offeneNoetige, aus.karte)) return null;
   const offen = stand.bereiche.flatMap((b) => b.pruefungen).filter((p) => p.wichtigkeit === "noetig" && p.funde.length > 0);
   return {

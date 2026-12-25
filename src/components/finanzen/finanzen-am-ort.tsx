@@ -2,6 +2,7 @@ import { legeBuchungAnAktion, legeDarlehenAnAktion, legeGrundsteuerAnAktion } fr
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { SICHTBARE_BUCHUNGEN } from "@/lib/kurzliste";
 import type { Akteur } from "@/server/access/regeln";
@@ -70,6 +71,8 @@ export async function FinanzenAmOrt({
   const schreiben = rechte.schreiben;
   const loeschen = rechte.unterangabeLoeschen;
   const istWohnung = ort.art === "wohnung";
+  // Paket „ansicht“: Abschreibung zählt nur für die Vermietung
+  const mitAfa = sichtbarFuer(akteur)("steuerVermietung");
   const [{ darlehen, grundsteuer, buchungen, abschreibungen }, auswahl, afaVorgabe, ohneAfa] = await Promise.all([
     daten ?? ladeFinanzenAmOrt(akteur, ort),
     finanzAuswahl(akteur, ort),
@@ -139,8 +142,8 @@ export async function FinanzenAmOrt({
         <span className="mr-1">Finanzen am Objekt (z. B. Gebäudeversicherung):</span>
         {darlehenAnlegen}
         {buchungAnlegen}
-        {afaAnlegen}
-        {gutAnlegen}
+        {mitAfa && afaAnlegen}
+        {mitAfa && gutAnlegen}
         {rechnerLink}
       </div>
     );
@@ -192,7 +195,7 @@ export async function FinanzenAmOrt({
         </section>
       )}
       {/* Paket „steuer“: Abschreibung (Stammdaten; den Jahresbetrag rechnet die App) */}
-      <section aria-labelledby={`abschreibung-${ort.id}`} className="min-w-0">
+      {mitAfa && <section aria-labelledby={`abschreibung-${ort.id}`} className="min-w-0">
         <div className="mb-3 flex items-center justify-between gap-4">
           <h3 id={`abschreibung-${ort.id}`} className="text-sm font-semibold tracking-tight">
             Abschreibung (Gebäude)
@@ -209,8 +212,8 @@ export async function FinanzenAmOrt({
             schreiben={schreiben}
           />
         )}
-      </section>
-      <section aria-labelledby={`wirtschaftsgueter-${ort.id}`} className="min-w-0">
+      </section>}
+      {mitAfa && <section aria-labelledby={`wirtschaftsgueter-${ort.id}`} className="min-w-0">
         <div className="mb-3 flex items-center justify-between gap-4">
           <h3 id={`wirtschaftsgueter-${ort.id}`} className="text-sm font-semibold tracking-tight">
             Bewegliche Wirtschaftsgüter
@@ -218,7 +221,7 @@ export async function FinanzenAmOrt({
           {gutAnlegen}
         </div>
         <WirtschaftsgutListe eintraege={bewegliche} jahr={heute.getUTCFullYear()} schreiben={schreiben} loeschen={loeschen} belege={belegOptionen} />
-      </section>
+      </section>}
       </div>
       <section aria-labelledby={`buchungen-${ort.id}`} className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

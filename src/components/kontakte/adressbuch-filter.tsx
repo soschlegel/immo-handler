@@ -8,6 +8,7 @@ import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
 import { Karte } from "@/components/ui/karte";
 import { OrtsFeld } from "@/components/ui/ortsauswahl";
+import { cn } from "@/lib/cn";
 import { ART_GRUPPEN, type ArtGruppe } from "@/lib/kontakte/adressbuch";
 import type { OrtsOption } from "@/lib/orts-optionen";
 
@@ -20,7 +21,7 @@ export interface AdressbuchFilterWerte {
   kandidaten: boolean;
 }
 
-export function AdressbuchFilterFormular({ werte, orte }: { werte: AdressbuchFilterWerte; orte: OrtsOption[] }) {
+export function AdressbuchFilterFormular({ werte, orte, gruppen }: { werte: AdressbuchFilterWerte; orte: OrtsOption[]; /** wählbare Gruppen */ gruppen: ArtGruppe[] }) {
   const aktiv = [werte.suche, werte.gruppen.length, werte.ort, werte.fruehere, werte.kandidaten].filter(Boolean).length;
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   return (
@@ -33,7 +34,8 @@ export function AdressbuchFilterFormular({ werte, orte }: { werte: AdressbuchFil
               <Eingabefeld type="search" name="suche" defaultValue={werte.suche} maxLength={100} placeholder="Name, Firma, Telefon, E-Mail …" autoComplete="off" />
             </label>
             <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="Alle Orte" titel="Ort wählen" sofort defaultValue={werte.ort} />
-            <label className={feld}>
+            {/* In einer Ansicht ohne Vermietung bleibt die Wahl nur stehen, wenn sie schon in der Adresse steckt. */}
+            <label className={cn(feld, !gruppen.includes("mieter") && !werte.fruehere && "hidden")}>
               Mieter
               <Auswahl
                 name="fruehere"
@@ -59,7 +61,7 @@ export function AdressbuchFilterFormular({ werte, orte }: { werte: AdressbuchFil
           <fieldset className="min-w-0">
             <legend className="sr-only">Art</legend>
             <div className="flex flex-wrap gap-x-5 gap-y-1">
-              {ART_GRUPPEN.map((g) => (
+              {ART_GRUPPEN.filter((g) => gruppen.includes(g.id) || werte.gruppen.includes(g.id)).map((g) => (
                 <label key={g.id} className="inline-flex min-h-9 items-center gap-2 text-sm">
                   <input type="checkbox" name="art" value={g.id} defaultChecked={werte.gruppen.includes(g.id)} className="size-4 shrink-0 accent-akzent" />
                   {g.titel}

@@ -116,7 +116,7 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
                             <span className="block font-medium">{v.name}</span>
                             <span className="block whitespace-pre-line text-gedaempft">{v.anschrift}</span>
                             {v.email && (
-                              <Verweis href={`mailto:${v.email}`} className="block">{v.email}</Verweis>
+                              <div><Verweis href={`mailto:${v.email}`}>{v.email}</Verweis></div>
                             )}
                             {v.telefon && <span className="block">{v.telefon}</span>}
                           </li>

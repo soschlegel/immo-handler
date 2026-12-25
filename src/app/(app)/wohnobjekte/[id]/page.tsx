@@ -34,6 +34,7 @@ import { einheitText } from "@/lib/nutzung";
 import { darfAmOrt, istEingeschraenkt, rechteAmOrt } from "@/server/access/sicht";
 import { listeAuslesevorschlaege } from "@/server/dienste/auslesevorschlaege";
 import { VergleichsmieteObjektKarte } from "@/components/kaufrechner/vergleichsmiete-karten";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
@@ -64,6 +65,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
     darfAmOrt(akteur, { wohnobjektId: objekt.id }, "lesen"),
   ]);
   const schreiben = rechte.schreiben;
+  const sichtbar = sichtbarFuer(akteur);
+  const mitMieter = sichtbar("mietverhaeltnisse");
   // Paket „kaufrechner“: Kaufkandidat oder verworfen – Leiste mit Status und Übernahme in den Bestand.
   const kandidat = objekt.status !== "BESTAND";
   const [mietspiegel, offeneVorschlaege, szenarien, dokumente, emails, mitgeloescht, afaVorschlaege, finanzen] = await Promise.all([
@@ -99,7 +102,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
   });
   const karten = (
     <>
-      {eintraegeLesbar && (
+      {eintraegeLesbar && sichtbar("mietanpassung") && (
         <VergleichsmieteObjektKarte
           objekt={{
             id: objekt.id,
@@ -151,7 +154,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
               Jahresmappe
             </Link>
             {/* Paket „nebenkosten“: Kosten des ganzen Hauses (ohne WEG, mehrere Einheiten) */}
-            {!kandidat && !objekt.weg && objekt.wohnungen.length > 1 && eintraegeLesbar && (
+            {!kandidat && !objekt.weg && objekt.wohnungen.length > 1 && eintraegeLesbar && sichtbar("nebenkosten") && (
               <Link href={`/wohnobjekte/${objekt.id}/hauskosten`} className={buttonKlassen("sekundaer", "normal")}>
                 <Calculator aria-hidden />
                 Hauskosten
@@ -208,7 +211,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
 
           <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
 
-          {!kandidat && eintraegeLesbar && <BankverbindungKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />}
+          {!kandidat && eintraegeLesbar && sichtbar("mietbank") && <BankverbindungKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />}
 
           <WerSiehtKarte akteur={akteur} wohnobjektId={objekt.id} />
         </div>
@@ -229,10 +232,12 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                   <tr>
                     <KopfZelle>Einheit</KopfZelle>
                     <KopfZelle className={spalte("einheitenAmObjekt", "flaeche")}>Fläche</KopfZelle>
-                    <KopfZelle>Mieter</KopfZelle>
-                    <KopfZelle rechts className={spalte("einheitenAmObjekt", "kaltmiete")}>
-                      Kaltmiete
-                    </KopfZelle>
+                    <KopfZelle>{mitMieter ? "Mieter" : "Nutzung"}</KopfZelle>
+                    {sichtbar("mietkonto") && (
+                      <KopfZelle rechts className={spalte("einheitenAmObjekt", "kaltmiete")}>
+                        Kaltmiete
+                      </KopfZelle>
+                    )}
                   </tr>
                 </TabellenKopf>
                 <TabellenRumpf>
@@ -252,21 +257,23 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                         </Zelle>
                         <Zelle className={KARTE_UNTEN}>
                           {mv ? (
-                            mv.mieter.map((m) => m.name).join(", ")
+                            (mitMieter ? mv.mieter.map((m) => m.name).join(", ") : "vermietet")
                           ) : w.nutzung === "selbst" ? (
                             <Abzeichen>selbst genutzt{w.selbstSeit && ` seit ${formatiereDatum(w.selbstSeit)}`}</Abzeichen>
                           ) : (
                             <Abzeichen ton="warnung">leer</Abzeichen>
                           )}
-                          {mv && (
+                          {mv && sichtbar("mietkonto") && (
                             <span className={`${stattSpalte("einheitenAmObjekt", "kaltmiete")} block text-xs text-gedaempft tabular-nums`}>
                               {formatiereEuro(mv.kaltmieteCent)}
                             </span>
                           )}
                         </Zelle>
-                        <Zelle rechts className={spalte("einheitenAmObjekt", "kaltmiete")}>
-                          {mv ? formatiereEuro(mv.kaltmieteCent) : "–"}
-                        </Zelle>
+                        {sichtbar("mietkonto") && (
+                          <Zelle rechts className={spalte("einheitenAmObjekt", "kaltmiete")}>
+                            {mv ? formatiereEuro(mv.kaltmieteCent) : "–"}
+                          </Zelle>
+                        )}
                       </Zeile>
                     );
                   })}

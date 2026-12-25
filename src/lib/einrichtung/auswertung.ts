@@ -7,6 +7,7 @@
 //    „6 von 8 nötigen Punkten erledigt“.
 // 2. Eine ausgeblendete Prüfung („brauche ich nicht“) zeigt keine Funde mehr, zählt nicht im Fortschritt und nicht für
 //    die Karte; sie steht unter „Ausgeblendet“ und lässt sich wieder einblenden.
+//    `ohne` (Paket „ansicht“) lässt Prüfungen ganz weg, die in der Ansicht der Person nichts zu suchen haben.
 // 3. Die Karte der Übersicht erscheint, solange nötige Funde offen sind. Weggeklickt merkt sie sich die Schlüssel der
 //    nötigen Funde in diesem Moment und kehrt zurück, sobald ein nötiger Fund offen ist, der damals nicht dabei war.
 
@@ -35,8 +36,8 @@ export interface EinrichtungsStand {
   offen: Fund[];
 }
 
-export function werteAus(funde: ReadonlyMap<string, Fund[]>, verwalten: boolean, ausgeblendet: ReadonlySet<string>): EinrichtungsStand {
-  const staende: PruefungsStand[] = geltendePruefungen(verwalten).map((p) => ({
+export function werteAus(funde: ReadonlyMap<string, Fund[]>, verwalten: boolean, ausgeblendet: ReadonlySet<string>, ohne: (id: string) => boolean = () => false): EinrichtungsStand {
+  const staende: PruefungsStand[] = geltendePruefungen(verwalten).filter((p) => !ohne(p.id)).map((p) => ({
     id: p.id,
     bereich: p.bereich,
     titel: p.titel,

@@ -76,6 +76,7 @@ export function dokumentBearbeitenFelder(orte: OrtsOption[], mitRolle = false, g
       beschriftung: "Für Mieter freigeben",
       typ: "schalter",
       breit: true,
+      bereich: "mieterzugang",
       hinweis:
         "Nur am Mietverhältnis, an einer Nebenkostenabrechnung (sichtbar ab „Versendet“) und am Wohnobjekt (dort für alle Mieter des Objekts). Mieter sehen Titel und Datei, nie Notiz, Text oder KI-Ergebnis.",
     } satisfies FeldDefinition]),

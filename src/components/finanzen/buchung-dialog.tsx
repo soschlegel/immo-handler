@@ -14,10 +14,12 @@
 // Eine Verteilung mit abgelaufenem ersten Jahr ändert sich nur mit Haken (`verteilungsRueckfrage`).
 
 import { useId, useState, type ReactNode } from "react";
+import { zeigt } from "@/lib/ansicht/bereiche";
 import { verteilungsRueckfrage } from "@/lib/buchung-sperre";
 import { datumZuEingabe, heute } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
 import { formularName } from "@/lib/formular/adresse";
+import { usePersoenlich } from "@/components/ansicht/persoenlich";
 import { STEUERERMAESSIGUNG_OPTIONEN } from "@/components/abrechnungen/felder";
 import { FormularDialog, type FormularDialogProps } from "@/components/formular/formular-dialog";
 import type { AuswahlOption } from "@/components/ui/auswahl";
@@ -69,6 +71,8 @@ interface Props {
 
 function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, belegFest, belegZusatz, sperre }: Props) {
   const basis = useId();
+  // Paket „ansicht“: Das Feld „Mietverhältnis“ fehlt nur, solange auch keins eingetragen oder vorgeschlagen ist.
+  const mitMietverhaeltnis = zeigt(usePersoenlich().ansicht, "mietverhaeltnisse");
   const [ort, setOrt] = useState(ortFest ?? start.ort ?? "");
   const [art, setArt] = useState<BuchungsArt>(istBuchungsArt(start.art) ? start.art : "EINNAHME");
   const [kategorie, setKategorie] = useState(start.kategorie ?? "");
@@ -171,7 +175,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
       <Formularfeld {...feld("beschreibung")} beschriftung="Beschreibung">
         <Eingabefeld name="beschreibung" autoComplete="off" defaultValue={start.beschreibung} />
       </Formularfeld>
-      {wohnungId && (
+      {wohnungId && (mitMietverhaeltnis || mvId) && (
         <Formularfeld {...feld("mietverhaeltnisId")} beschriftung="Mietverhältnis" className="sm:col-span-2">
           <Auswahl
             {...festProps("mietverhaeltnisId")}

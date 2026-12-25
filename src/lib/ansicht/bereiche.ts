@@ -78,6 +78,18 @@ export const PRUEFUNG_BEREICH: Record<string, AnsichtBereich> = {
   bankverbindung: "mietbank",
 };
 
+/** Fehlt diese Prüfung in der Ansicht der Person? */
+export function ohnePruefung(akteur: { nutzer: { ansicht?: Ansicht } }): (pruefung: string) => boolean {
+  const sichtbar = sichtbarFuer(akteur);
+  return (id) => id in PRUEFUNG_BEREICH && !sichtbar(PRUEFUNG_BEREICH[id]);
+}
+
+/** Gruppen des Adressbuchs (Ids aus src/lib/kontakte/adressbuch.ts), die nur einen Bereich betreffen. */
+export const ADRESSGRUPPE_BEREICH: Record<string, AnsichtBereich> = {
+  mieter: "mietverhaeltnisse",
+  interessenten: "interessenten",
+};
+
 /** Seiten, die ganz zu einem Bereich gehören: Pfad mit „*“ für einen dynamischen Teil, Unterseiten inbegriffen. */
 const SEITEN: { pfad: string; bereich: AnsichtBereich; abfrage?: [string, string] }[] = [
   { pfad: "/interessenten", bereich: "interessenten" },

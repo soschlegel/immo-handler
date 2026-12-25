@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (ansicht)
+
+### Neu
+
+- **Ansicht je Person:** „Eigenheim“, „Vermietung“ oder „Beides“ (Vorgabe), umschaltbar im Menü unter Ihrem Namen und unter Konto. „Eigenheim“ blendet alles rund ums Vermieten aus (Mieter, Mietkonto, Nebenkostenabrechnung, Interessenten, Exposé, Steuer-Report für Vermietung …), „Vermietung“ das, was nur selbst Genutztes betrifft. Nur eine Anzeige: Daten, Rechte, Erinnerungen und Schnittstellen bleiben gleich; Links und Suche führen weiter überallhin, dort steht dann ein Hinweis mit „Beides anzeigen“.
+- **Zuschneiden vorschlagen:** Unter Konto lässt sich abschalten, dass die App beim Fotografieren von Blättern den erkannten Zuschnitt vorauswählt. Zuschneiden von Hand und „Vorschlag übernehmen“ bleiben.
+
+### Geändert
+
+- **Links sind überall als solche zu erkennen:** Akzentfarbe mit kleinem Pfeil, im Satz nur Farbe; Symbole für Telefon, E-Mail, neues Fenster und Download. Zeilen und Karten, die zu einer Seite führen, sind ganz anklickbar, mit Pfeil rechts und farbiger Randmarke. Aktionen mit Text sind immer Knöpfe mit Rand.
+- Je Zeile gibt es dafür nur noch ein Ziel: Der Mieter in der Einheitenliste, die Einheit in Mieter- und Abrechnungsliste, die Orte im Adressbuch und in der Suche und die Unterlagen bei Kaufkandidaten stehen als Text da und sind auf der Seite des Eintrags verlinkt.
+- **Selbstauskunft als PDF** enthält nur noch die Prüfangaben: Bankverbindung und Notfallkontakt stehen weiter am Mietverhältnis, aber nicht mehr im PDF (Vorlage 1.1). Bereits erzeugte PDFs ändern sich nicht. Datenschutzerklärung, Fassung 26.
+- **Geschützte Dokumente** (Selbstauskunft, übernommene Nachweise) können neben Administratoren auch Bearbeiter des Objekts löschen, nur in der Web-Oberfläche. Andere Dokumente löschen weiter nur Administratoren bzw. Bearbeiter an eigenen Objekten.
+
+### Technisch
+
+- Migration `ansicht`, rein ergänzend: `User.ansicht`, `User.zuschnittVorschlagen`.
+
 ## 0.2.93 – 25.12.2026
 
 ### Neu

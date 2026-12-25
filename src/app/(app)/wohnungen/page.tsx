@@ -22,6 +22,7 @@ import {
   wohnungsSummen,
   type WohnungSpalte,
 } from "@/lib/wohnungs-liste";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { eigentuemerFilter } from "@/server/dienste/eigentum";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
@@ -75,8 +76,10 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
   const sortHref = (spalte: WohnungSpalte) =>
     listenHref("/wohnungen", { ...werte, sort: sortierungText(naechsteSortierung(params.sortierung, spalte)) }, standard);
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
+  // Paket „ansicht“: ohne Vermietung keine Mieter in der Liste
+  const mitMieter = sichtbarFuer(akteur)("mietverhaeltnisse");
   const sortOptionen = SORTIER_OPTIONEN.some((o) => o.wert === sortText)
-    ? SORTIER_OPTIONEN
+    ? SORTIER_OPTIONEN.filter((o) => mitMieter || o.wert !== "mieter" || sortText === "mieter")
     : [...SORTIER_OPTIONEN, { wert: sortText, text: "wie in der Tabelle gewählt" }];
 
   if (alle.length === 0 && objektStatus === "bestand") {
@@ -103,7 +106,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
     <>
       <Seitenkopf
         titel="Einheiten"
-        beschreibung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte, mit dem aktuellen Mieter oder der Selbstnutzung. Neue Einheiten legen Sie im Wohnobjekt an."
+        beschreibung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte, mit der heutigen Nutzung. Neue Einheiten legen Sie im Wohnobjekt an."
       />
       <StatusFilterLeiste pfad="/wohnungen" suche={sp} aktiv={objektStatus} name="status" />
       <div>
@@ -155,7 +158,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
         {liste.length === 0 ? (
           <LeererZustand kompakt icon={DoorOpen} titel="Keine Einheiten zu diesem Filter." />
         ) : (
-          <WohnungsTabelle wohnungen={liste} sortierung={params.sortierung} sortHref={sortHref} />
+          <WohnungsTabelle wohnungen={liste} sortierung={params.sortierung} sortHref={sortHref} mitMieter={mitMieter} />
         )}
       </div>
     </>

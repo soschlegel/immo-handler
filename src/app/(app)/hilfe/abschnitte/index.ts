@@ -3,6 +3,7 @@
 // nach Gruppen (src/lib/hilfe/gliederung.ts), innerhalb einer Gruppe in der Reihenfolge dieser Liste.
 
 import { Abrechnungsteile } from "./abrechnungsteile";
+import { AnsichtUndLinks } from "./ansicht";
 import { ApiKeys } from "./api-keys";
 import { AppInstallieren } from "./app-installieren";
 import { AufgabenVertraege } from "./aufgaben-vertraege";
@@ -48,6 +49,7 @@ import { ZaehlerUebergabe } from "./zaehler-uebergabe";
 export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   ErsteSchritte,
   Kurzanleitung,
+  AnsichtUndLinks,
   AppInstallieren,
   Suche,
   BestandErfassen,

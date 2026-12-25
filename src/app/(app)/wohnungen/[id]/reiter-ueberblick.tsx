@@ -11,6 +11,7 @@ import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { istEinheitArt, nutzungAm } from "@/lib/nutzung";
@@ -27,10 +28,11 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
   const schreiben = rechte.schreiben;
   const was = wasText(w);
   const stellplatz = w.art === "STELLPLATZ";
+  const sichtbar = sichtbarFuer(akteur);
   const aktuell = aktuelles(w.mietverhaeltnisse, heute);
   const selbstAktuell = nutzungAm(w.mietverhaeltnisse, w.selbstnutzungen, heute) === "selbst" ? aktuelles(w.selbstnutzungen, heute) : null;
   // Paket „kauf2“: Miete im Vergleich zur ortsüblichen Vergleichsmiete (nur einfache Werte an die Karte).
-  const [mieteVergleich, mietspiegelListe] = stellplatz
+  const [mieteVergleich, mietspiegelListe] = stellplatz || !sichtbar("mietanpassung")
     ? [null, null]
     : await Promise.all([
         holeMieteImVergleich(akteur, w.id),
@@ -56,7 +58,7 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
             eintraege={[
               { titel: "Art", wert: istEinheitArt(w.art) && w.art === "STELLPLATZ" ? "Stellplatz / Garage" : was },
               { titel: "Lage", wert: w.lage },
-              ...(w.anschriftStrasse || w.anschriftZusatz ? [{ titel: "Anschrift in Schreiben", wert: mietsacheAnschrift(w, w.wohnobjekt).strasse }] : []),
+              ...((w.anschriftStrasse || w.anschriftZusatz) && sichtbar("mietverhaeltnisse") ? [{ titel: "Anschrift in Schreiben", wert: mietsacheAnschrift(w, w.wohnobjekt).strasse }] : []),
               // Bestehende Angaben bleiben sichtbar, auch wenn sie zur Art oder zum Wohnobjekt nicht mehr passen.
               ...(stellplatz && !w.wohnflaecheQm ? [] : [{ titel: "Wohnfläche", wert: w.wohnflaecheQm && `${dezimal(w.wohnflaecheQm)} m²` }]),
               ...(stellplatz && !w.zimmer ? [] : [{ titel: "Zimmer", wert: w.zimmer && dezimal(w.zimmer) }]),
@@ -73,7 +75,11 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
       <Karte>
         <KarteKopf titel="Nutzung heute" />
         <KarteInhalt>
-          {aktuell ? (
+          {aktuell && !sichtbar("mietverhaeltnisse") ? (
+            <p className="text-sm">
+              <span className="font-medium">Vermietet</span> {zeitraumText(aktuell.beginn, aktuell.ende)}.
+            </p>
+          ) : aktuell ? (
             <Datenliste
               eintraege={[
                 {
@@ -102,8 +108,8 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
               {/* Paket „schnell“: der nächste Schritt als Knopf */}
               {schreiben && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <MietverhaeltnisAnlegen w={w} knopf="Jetzt vermieten" primaer />
-                  <SelbstnutzungEintragen w={w} knopf="Selbst genutzt eintragen" />
+                  {sichtbar("mietverhaeltnisse") && <MietverhaeltnisAnlegen w={w} knopf="Jetzt vermieten" primaer />}
+                  {sichtbar("selbstnutzung") && <SelbstnutzungEintragen w={w} knopf="Selbst genutzt eintragen" />}
                 </div>
               )}
             </div>
@@ -111,7 +117,7 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
         </KarteInhalt>
       </Karte>
       <EigentumKarte akteur={akteur} ort={{ wohnungId: w.id }} />
-      {w.wohnobjekt.status === "BESTAND" && <BankverbindungKarte akteur={akteur} ort={{ wohnungId: w.id }} />}
+      {w.wohnobjekt.status === "BESTAND" && sichtbar("mietbank") && <BankverbindungKarte akteur={akteur} ort={{ wohnungId: w.id }} />}
       {mieteVergleich && <MieteImVergleichKarte m={mieteVergleich} schreiben={schreiben} mietspiegel={mietspiegelDoks} />}
     </>
   );

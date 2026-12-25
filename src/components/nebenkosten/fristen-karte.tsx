@@ -44,7 +44,7 @@ function Zeile({ f, schreiben, mitObjekt }: { f: NebenkostenFrist; schreiben: bo
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <span className="min-w-0">
         Abrechnung {f.jahr} für{" "}
-        <Verweis href={`/mietverhaeltnisse/${f.mietverhaeltnisId}`}>{f.mieter.join(", ") || "Mieter"}</Verweis>{" "}
+        <Verweis imText href={`/mietverhaeltnisse/${f.mietverhaeltnisId}`}>{f.mieter.join(", ") || "Mieter"}</Verweis>{" "}
         <span className="text-gedaempft">({mitObjekt ? `${f.wohnung.wohnobjekt} · ${f.wohnung.bezeichnung}` : f.wohnung.bezeichnung})</span>
         {mitObjekt && " noch nicht versendet"} – Frist {formatiereDatum(f.frist)}
       </span>

@@ -53,6 +53,7 @@ export function kontaktFelder(ort: KontaktOrt, o: { orte?: OrtsOption[]; mitFrei
             typ: "schalter",
             breit: true,
             hinweis: "Mieter sehen den Kontakt dann im Mieter-Bereich (ohne Notiz).",
+            bereich: "mieterzugang",
           } satisfies FeldDefinition,
         ]
       : []),

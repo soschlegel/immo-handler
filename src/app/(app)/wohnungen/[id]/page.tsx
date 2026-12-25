@@ -15,6 +15,7 @@ import { LinkReiter } from "@/components/ui/link-reiter";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
 import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
+import { ansichtVon, sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { datumZuEingabe, heute as heuteBerechnen } from "@/lib/datum";
 import { EINHEIT_ART_TEXT, istEinheitArt } from "@/lib/nutzung";
 import { istKandidat } from "@/lib/objekt-status";
@@ -27,7 +28,7 @@ import { kaufInhaltAmObjekt } from "@/server/dienste/kauf-reiter";
 import { holeWohnung } from "@/server/dienste/wohnungen";
 import { loescheWohnungAktion } from "../aktionen";
 import {
-  EINHEIT_REITER_TITEL,
+  einheitReiterTitel,
   sichtbareEinheitReiter,
   waehleEinheitReiter,
   wasText,
@@ -49,6 +50,7 @@ export const metadata: Metadata = { title: "Einheit" };
 function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: ReiterAngaben; kauf: { reiter: boolean; rechner: boolean } }) {
   const { akteur, w, rechte } = angaben;
   const ort = { art: "wohnung" as const, id: w.id };
+  const sichtbar = sichtbarFuer(akteur);
   switch (reiter) {
     case "ueberblick":
       return (
@@ -81,10 +83,12 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
       return (
         <div className="raster-breit">
           <ReiterNutzung {...angaben} />
-          <InteressentenAmOrt akteur={akteur} wohnungId={w.id} rechte={rechte} />
-          <Abschnitt id="uebergaben">
-            <UebergabenDerEinheit akteur={akteur} w={w} heute={angaben.heute} />
-          </Abschnitt>
+          {sichtbar("interessenten") && <InteressentenAmOrt akteur={akteur} wohnungId={w.id} rechte={rechte} />}
+          {sichtbar("uebergaben") && (
+            <Abschnitt id="uebergaben">
+              <UebergabenDerEinheit akteur={akteur} w={w} heute={angaben.heute} />
+            </Abschnitt>
+          )}
         </div>
       );
     case "finanzen":
@@ -146,9 +150,10 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
     redirect(`/wohnungen/${w.id}?${p.toString()}${wahl.abschnitt ? `#${wahl.abschnitt}` : ""}`);
   }
   const reiter = wahl.reiter;
+  const ansicht = ansichtVon(akteur);
   const angaben: ReiterAngaben = { akteur, w, rechte, heute: heuteBerechnen() };
   // Paket „steuer2“: „Anfahrt erfassen“ direkt an der Einheit, auf jedem Reiter
-  const anfahrt = rechte.schreiben ? await anfahrtVorgabe(akteur, w.id) : null;
+  const anfahrt = rechte.schreiben && sichtbarFuer(akteur)("steuerVermietung") ? await anfahrtVorgabe(akteur, w.id) : null;
 
   return (
     <>
@@ -175,7 +180,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
           </>
         }
       />
-      <LinkReiter aktiv={reiter} reiter={sichtbareEinheitReiter(kauf.reiter).map((r) => ({ id: r, titel: EINHEIT_REITER_TITEL[r] }))}>
+      <LinkReiter aktiv={reiter} reiter={sichtbareEinheitReiter(kauf.reiter, ansicht, reiter).map((r) => ({ id: r, titel: einheitReiterTitel(r, ansicht) }))}>
         <Inhalt reiter={reiter} angaben={angaben} kauf={kauf} />
       </LinkReiter>
     </>

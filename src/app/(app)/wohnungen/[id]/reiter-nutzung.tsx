@@ -9,6 +9,7 @@ import { Zeitstrahl, zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { UebergabenAmMietverhaeltnis } from "@/components/uebergabe/uebergaben-am-mietverhaeltnis";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Verweis } from "@/components/ui/verweis";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { aktuelles } from "@/lib/zeitraum";
 import { darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
 import { formularSeite } from "@/lib/formular/adresse";
@@ -43,9 +44,11 @@ export function SelbstnutzungEintragen({ w, knopf = "Selbstnutzung eintragen" }:
 export function ReiterNutzung({ akteur, w, rechte, heute }: ReiterAngaben) {
   const schreiben = rechte.schreiben;
   const loeschen = darfUnterangabeLoeschen(akteur);
+  const sichtbar = sichtbarFuer(akteur);
+  const mitMiete = sichtbar("mietverhaeltnisse");
 
-  const mvAnlegen = schreiben ? <MietverhaeltnisAnlegen w={w} /> : null;
-  const selbstAnlegen = schreiben ? <SelbstnutzungEintragen w={w} /> : null;
+  const mvAnlegen = schreiben && mitMiete ? <MietverhaeltnisAnlegen w={w} /> : null;
+  const selbstAnlegen = schreiben && sichtbar("selbstnutzung") ? <SelbstnutzungEintragen w={w} /> : null;
 
   const selbstAktionen = (s: { id: string }) => {
     const voll = w.selbstnutzungen.find((x) => x.id === s.id);
@@ -89,8 +92,14 @@ export function ReiterNutzung({ akteur, w, rechte, heute }: ReiterAngaben) {
       {w.mietverhaeltnisse.length === 0 && w.selbstnutzungen.length === 0 ? (
         <LeererZustand
           icon={KeyRound}
-          titel="Noch kein Mietverhältnis"
-          text="Vermieten Sie die Einheit, legen Sie ein Mietverhältnis an; nutzen Sie sie selbst, tragen Sie die Selbstnutzung ein."
+          titel={mitMiete ? "Noch kein Mietverhältnis" : "Noch keine Selbstnutzung eingetragen"}
+          text={
+            !mitMiete
+              ? "Nutzen Sie die Einheit selbst, tragen Sie die Selbstnutzung ein."
+              : sichtbar("selbstnutzung")
+                ? "Vermieten Sie die Einheit, legen Sie ein Mietverhältnis an; nutzen Sie sie selbst, tragen Sie die Selbstnutzung ein."
+                : "Vermieten Sie die Einheit, legen Sie ein Mietverhältnis an."
+          }
           aktion={knoepfe}
           className="py-10"
         />
@@ -101,6 +110,7 @@ export function ReiterNutzung({ akteur, w, rechte, heute }: ReiterAngaben) {
             mietverhaeltnisse={w.mietverhaeltnisse}
             selbstnutzungen={w.selbstnutzungen}
             selbstAktionen={selbstAktionen}
+            ohneMieter={!mitMiete}
             heute={heute}
           />
         </>

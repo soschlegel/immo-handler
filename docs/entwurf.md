@@ -421,6 +421,35 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/anmelden/zweiter-faktor` | Code aus der App oder Wiederherstellungscode |
 | `/mein` (Mieter) | Eigenes Layout mit kleiner Navigation (Übersicht, Konto, Hilfe). Auswahl, wenn mehrere Mietverhältnisse; `/mein/[mv]` mit Reitern Übersicht, Mietkonto (nur mit Freigabe, Paket „mietkonto“), Dokumente, Abrechnungen, Ansprechpartner, Übergaben; `/mein/[mv]/uebergaben/[id]` (abgeschlossene Protokolle, Dateien über `/api/mein/uebergaben/…`, „PDF öffnen“ über die freigegebenen Dokumente); `/mein/[mv]/abrechnungen/[id]`; `/mein/[mv]/schaeden/neu` und `/mein/[mv]/schaeden/[id]` (Paket „schaeden“: melden, Stand, ergänzen); `/mein/konto` (Passwort, zweiter Faktor); `/mein/hilfe`. Dateien über `/api/mein/dokumente/[id]/datei`. Nie: Notizen, Kaufdaten, ausgelesener Text, KI-Felder, andere Mietverhältnisse, AuditLog |
 
+### Ansicht je Person (Paket „ansicht“)
+
+Jede Person wählt „Eigenheim“, „Vermietung“ oder „Beides“ (Vorgabe) im Benutzermenü oder unter `/konto`. Gespeichert am Nutzer (`User.ansicht`), gelesen mit der Sitzung (keine weitere Abfrage), geändert über `speicherePersoenliches` (nur Web-Sitzung, ohne AuditLog wie andere persönliche Anzeigestände).
+
+- **Nur Anzeige:** Dienste, REST, MCP, Worker und Erinnerungen kennen die Ansicht nicht. Keine Rechte, kein Filter der Daten, jede Adresse bleibt erreichbar.
+- **Eine Tabelle:** `ANSICHT_BEREICHE` in `src/lib/ansicht/bereiche.ts` (Bereich × Ansicht). Server-Komponenten fragen `sichtbarFuer(akteur)("mietkonto")`, Client-Komponenten `zeigt(usePersoenlich().ansicht, …)`, Menü und Reiter nennen ihren `bereich` in `navigation.ts`, Prüfungen „Was noch fehlt“ in `PRUEFUNG_BEREICH`, Gruppen des Adressbuchs in `ADRESSGRUPPE_BEREICH`. Im Zweifel sichtbar.
+- **Felder** in Formular-Definitionen tragen `bereich`; ausgeblendet gehen sie mit ihrem gespeicherten Wert versteckt mit (`src/lib/ansicht/felder.ts`), Pflichtfelder nie.
+- **Ausgeblendete Seite geöffnet** (Link, Suche, Lesezeichen): Sie erscheint ganz normal, darüber der Hinweis mit „Beides anzeigen“; welche Adressen das sind, steht in `bereichDerAdresse`.
+- **Nichts Falsches durch Weglassen:** Eine vermietete Zeit steht in „Eigenheim“ als „Vermietet“ ohne Mieter da (nicht als Leerstand), ein eingetragenes Mietverhältnis an einer Buchung bleibt im Formular sichtbar.
+
+### Links und Aktionen (Paket „ansicht“)
+
+Entscheidung des Eigentümers. Bausteine in `src/components/ui/verweis.tsx`, Aussehen in `src/app/globals.css`; keine eigenen Link-Klassen in Seiten (Wächter-Test `src/lib/links-waechter.test.ts`).
+
+| Was | Baustein | Aussehen |
+|---|---|---|
+| Textlink, einzeln stehend | `<Verweis href>` | Akzentfarbe, kleiner Pfeil dahinter, beim Überfahren und im Fokus unterstrichen |
+| Textlink mitten im Satz | `<Verweis imText href>` | nur Akzentfarbe |
+| Telefon, E-Mail, neues Fenster, Download | `<Verweis>` erkennt `tel:`, `mailto:`, `target="_blank"`, `download` | Symbol statt Pfeil |
+| Dokument o. Ä. | `<Verweis symbol={FileText} kurz>` | Symbol davor, einzeilig gekürzt |
+| Tabellenzeile, die zu einer Seite führt | `<ZeilenLink>` am Titel in `Zeile` | ganze Zeile anklickbar, Pfeil am rechten Rand, Randmarke links beim Überfahren und im Fokus |
+| Listeneintrag | `<li data-linkzeile>` mit `<ZeilenLink>` am Titel, oder `<ZeilenLink art="zeile">`, wenn der Eintrag nichts Eigenes enthält | wie Tabellenzeile |
+| Karte, Kennzahl | `<ZeilenLink art="karte">`, `art="kachel"` | wie Zeile, mit Rahmen der Karte |
+| Aktion | `Button`, `buttonKlassen`, `FormularLink` | Knopf; mit Text immer mit Rand, auch die Variante „geist“ |
+
+- **Ein Link je Zeile:** Genau ein Link-Element führt zur Seite des Eintrags. Weitere Ziele (Objekt, Mieter …) stehen als Text da; man erreicht sie auf der Seite. Daneben erlaubt sind nur Knöpfe, Download, Telefon und E-Mail; sie liegen über der Zeile.
+- **Keine eigene Seite, kein Zeilenlink:** Buchungen, Aufgaben und Verträge werden im Detailfeld bearbeitet; dort sind Ort und Beleg gewöhnliche Textlinks.
+- Navigation, Reiter, Filter und Sortierköpfe behalten ihr eigenes Aussehen.
+
 ### Breite und Spalten (Paket „breitbild“)
 
 Umsetzung der übergreifenden Vorgabe „Breite Monitore“. Zwei Stellen, sonst nirgends Seitenbreiten oder Spaltenstufen:

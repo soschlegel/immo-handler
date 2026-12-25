@@ -10,11 +10,15 @@ import { Verweis } from "@/components/ui/verweis";
 import { listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { formularSeite } from "@/lib/formular/adresse";
 import type { ReiterAngaben } from "./einheit";
 
 export async function ReiterAbrechnungen({ akteur, w, rechte }: Omit<ReiterAngaben, "heute">) {
-  const abrechnungen = await listeAbrechnungen(akteur, { wohnungId: w.id });
+  const alle = await listeAbrechnungen(akteur, { wohnungId: w.id });
+  // Paket „ansicht“: ohne Vermietung nur das Hausgeld; was fehlt, steht darunter.
+  const abrechnungen = sichtbarFuer(akteur)("nebenkosten") ? alle : alle.filter((a) => a.art !== "NEBENKOSTEN");
+  const ausgeblendet = alle.length - abrechnungen.length;
   const abrechnungAnlegen = rechte.schreiben ? (
     <FormularLink href={formularSeite("/abrechnungen/neu", { wohnung: w.id })} icon="plus">
       Abrechnung anlegen
@@ -31,6 +35,7 @@ export async function ReiterAbrechnungen({ akteur, w, rechte }: Omit<ReiterAngab
           <AbrechnungsTabelle abrechnungen={abrechnungen} />
         </>
       )}
+      {ausgeblendet > 0 && <p className="mt-3 text-sm text-gedaempft">{ausgeblendet === 1 ? "Eine Nebenkostenabrechnung ist" : `${ausgeblendet} Nebenkostenabrechnungen sind`} in Ihrer Ansicht ausgeblendet.</p>}
     </div>
   );
 }

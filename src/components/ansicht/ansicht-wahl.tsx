@@ -38,7 +38,7 @@ export function AnsichtWahl({ className }: { className?: string }) {
           aria-pressed={ansicht === a}
           onClick={() => wechsle(a)}
           className={cn(
-            "min-h-9 flex-1 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11",
+            "min-h-9 min-w-0 flex-auto rounded-md px-1 text-xs font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11",
             ansicht === a ? "bg-flaeche text-text shadow-karte ring-1 ring-rand" : "text-gedaempft hover:text-text",
           )}
         >

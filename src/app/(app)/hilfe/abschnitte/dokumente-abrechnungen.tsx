@@ -36,7 +36,7 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         Pfeiltasten. Dort lässt sich das Blatt auch drehen und mit <strong>Papier aufhellen</strong> von Schatten und
         Farbstich befreien. Steht dort „Blatt nicht sicher erkannt“ (z. B. weißes Papier auf hellem Tisch oder ein
         abgeschnittenes Blatt), bleibt das Original, bis Sie die Ecken selbst setzen. Bei mehreren Fotos führt{" "}
-        <strong>Zuschnitt der Reihe nach prüfen</strong> durch alle Seiten. Gespeichert wird nur das Ergebnis; das
+        <strong>Zuschnitt der Reihe nach prüfen</strong> durch alle Seiten. Wer lieber selbst entscheidet, schaltet unter <strong>Konto</strong> „Zuschneiden vorschlagen“ aus: Dann bleibt jedes Foto, bis Sie es zuschneiden. Gespeichert wird nur das Ergebnis; das
         ungeschnittene Foto behalten Sie bei Bedarf selbst. In der Kategorie „Foto“ schneidet die App nicht zu, ebenso
         wenig Schadensfotos und Fotos für Exposé und Übergabe. Am besten gelingt es mit dem ganzen Blatt im Bild auf dunklem
         Grund. Fotos, die schon im Eingang liegen, etwa vom Handy geteilt, bekommen denselben Vorschlag beim Zuordnen, beim

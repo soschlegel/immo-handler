@@ -20,6 +20,7 @@
 // Paket „interessenten“: Link ohne Konto ausfüllen, Vorschläge übernehmen, Link mit PIN, offene Links, als Mieter
 // übernehmen mit Selbstauskunft und Nachweisen, Wohnungsgeberbestätigung, Vertragsentwurf.
 // Paket „nacharbeit8“: Mietkonto am Handy gekürzt und aufgeklappt, Rechnung im eigenen Abschnitt, Foto aus dem Eingang zugeschnitten.
+// Paket „ansicht“: Ansicht umschalten (Menü, Hinweis, Konto), Zeilenlink in der Einheitenliste, Fotos ohne vorausgewählten Zuschnitt.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -4811,4 +4812,86 @@ test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge überne
   await expect(page).toHaveURL(/\/mietvertraege\/[^/?]+/);
   await expect(page.getByLabel("Geburtsdatum").first()).toHaveValue("1990-05-06");
   await expect(page.getByLabel("Bisherige Anschrift").first()).toHaveValue(`Altweg ${lauf}`);
+});
+
+test("Ansicht: „Eigenheim“ blendet Vermietung aus, Seiten bleiben erreichbar, „Beides anzeigen“; Zeile der Einheit ist ganz ein Link", async ({ page }) => {
+  await alsAdmin(page);
+  const menue = page.getByRole("complementary").getByRole("navigation", { name: "Hauptnavigation" });
+  const nutzer = page.getByRole("complementary").getByRole("button", { name: /^TA/ });
+  const waehle = async (ansicht: "Eigenheim" | "Vermietung" | "Beides") => {
+    await nutzer.click();
+    const wahl = page.getByRole("complementary").getByRole("group", { name: "Ansicht" });
+    await wahl.getByRole("button", { name: ansicht, exact: true }).click();
+    await expect(wahl.getByRole("button", { name: ansicht, exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText(`Ansicht: ${ansicht}`)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(wahl).toHaveCount(0);
+  };
+  try {
+    await expect(menue.locator('a[href="/mieter"]')).toBeVisible();
+    await waehle("Eigenheim");
+    await expect(menue.locator('a[href="/mieter"]')).toHaveCount(0);
+    await expect(menue.locator('a[href="/abrechnungen?art=HAUSGELD"]')).toBeVisible();
+    await expect(page.getByText("Kaltmiete im Monat")).toHaveCount(0);
+
+    // Direkt geöffnet erscheint die Seite ganz normal, mit Hinweis
+    await page.goto(mietverhaeltnisPfad);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(mieterName);
+    await expect(page.getByText("in Ihrer Ansicht „Eigenheim“ ausgeblendet")).toBeVisible();
+
+    // Die Einheit zeigt „Nutzung“ ohne Mieter; ein Klick irgendwo in die Zeile führt zu ihr
+    await page.goto("/wohnungen");
+    const zeile = page.getByRole("row").filter({ has: page.locator(`a[href="${wohnungPfad.split("?")[0]}"]`) });
+    await expect(zeile.getByRole("link")).toHaveCount(1);
+    await expect(zeile).toContainText("vermietet");
+    await expect(zeile).not.toContainText(mieterName);
+    await zeile.getByRole("cell").last().click();
+    await expect(page).toHaveURL((u) => u.pathname === wohnungPfad.split("?")[0]);
+    await expect(page.getByRole("tab", { name: "Nutzung" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Exposé" })).toHaveCount(0);
+
+    // Zurück auf „Beides“ über den Hinweis
+    await page.goto("/mieter");
+    await page.getByRole("button", { name: "Beides anzeigen" }).click();
+    await expect(menue.locator('a[href="/mieter"]')).toBeVisible();
+    await expect(page.getByRole("button", { name: "Beides anzeigen" })).toHaveCount(0);
+
+    // Mit der Tastatur: Der Titel der Zeile hat den Fokus, Eingabe öffnet
+    const mieter = page.locator(`tr a[href="${mietverhaeltnisPfad.split("?")[0]}"]`);
+    await mieter.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL((u) => u.pathname === mietverhaeltnisPfad.split("?")[0]);
+  } finally {
+    // Die Wahl gehört zum Test-Admin und bliebe für den nächsten Durchlauf stehen.
+    await page.goto("/konto");
+    const beides = page.getByRole("radio", { name: /^Beides/ });
+    if (!(await beides.isChecked())) await beides.click();
+    await expect(menue.locator('a[href="/mieter"]')).toBeVisible();
+  }
+});
+
+test("Konto: „Zuschneiden vorschlagen“ aus – das Foto bleibt, der Vorschlag lässt sich übernehmen", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/konto");
+  const schalter = page.getByRole("checkbox", { name: /^Zuschneiden vorschlagen/ });
+  await expect(schalter).toBeChecked();
+  try {
+    await schalter.uncheck();
+    await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(schalter).not.toBeChecked();
+    await page.goto(fotosMvPfad);
+    await page.getByRole("region", { name: "Vertrag und Korrespondenz" }).getByRole("button", { name: "Hochladen" }).click();
+    const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
+    await feld(dialog, "Datei").setInputFiles(await blattFoto("blatt.jpg"));
+    await expect(dialog.getByText("Blatt erkannt. Das Original bleibt, bis Sie zuschneiden.")).toBeVisible();
+    await expect(dialog.getByRole("img", { name: "Seite 1 nach dem Zuschneiden" })).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Vorschlag übernehmen: Seite 1" }).click();
+    await expect(dialog.getByRole("img", { name: "Seite 1 nach dem Zuschneiden" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  } finally {
+    await page.goto("/konto");
+    if (!(await schalter.isChecked())) await schalter.check();
+    await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
+  }
 });

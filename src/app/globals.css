@@ -13,6 +13,8 @@
   --gedaempft: oklch(0.52 0.02 255);
   --akzent: oklch(0.52 0.13 195);
   --akzent-hover: oklch(0.47 0.12 195);
+  /* Links (Paket „ansicht“): etwas dunkler als der Akzent, damit sie auch auf getönten Flächen 4,5:1 erreichen */
+  --verweis: oklch(0.47 0.12 195);
   --akzent-text: oklch(0.99 0 0);
   --akzent-weich: oklch(0.95 0.035 195);
   --akzent-weich-text: oklch(0.38 0.09 195);
@@ -36,6 +38,7 @@
   --gedaempft: oklch(0.7 0.015 250);
   --akzent: oklch(0.72 0.12 195);
   --akzent-hover: oklch(0.78 0.11 195);
+  --verweis: var(--akzent);
   --akzent-text: oklch(0.18 0.02 220);
   --akzent-weich: oklch(0.3 0.05 200);
   --akzent-weich-text: oklch(0.85 0.08 195);
@@ -479,7 +482,7 @@
  * Ohne Ebene, damit Farbe und Pfeil gegen Klassen der Umgebung gelten.
  */
 .verweis {
-  color: var(--akzent);
+  color: var(--verweis);
   font-weight: 500;
   text-decoration: none;
   text-underline-offset: 0.25em;
@@ -487,6 +490,11 @@
 }
 .verweis:hover,
 .verweis:focus-visible {
+  text-decoration: underline;
+}
+/* In Meldungen ist schon der Text farbig: Dort trägt die Unterstreichung den Link. */
+.meldung .verweis {
+  color: inherit;
   text-decoration: underline;
 }
 .verweis-pfeil::after {

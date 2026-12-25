@@ -1,4 +1,4 @@
-import { ClipboardCheck } from "lucide-react";
+import { ClipboardCheck, Mail } from "lucide-react";
 import { aendereAufgabeAktion, loescheAufgabeAktion } from "@/app/(app)/aufgaben/aktionen";
 import { ortTeile, ortText } from "@/components/finanzen/felder";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -121,8 +121,9 @@ export function AufgabenListe({
                 {bezuege.length > 0 && <span className="mt-0.5 block text-xs break-words text-gedaempft @6xl:hidden">{bezuege.join(" · ")}</span>}
                 {mieter && <span className="mt-0.5 hidden text-xs break-words text-gedaempft @6xl:block">{mieter}</span>}
                 {a.email && (
-                  <Verweis
-                    href={`/postfach/${a.email.id}`} className="mt-0.5 text-xs">aus E-Mail: {a.email.betreff || "(ohne Betreff)"}</Verweis>
+                  <div className="mt-0.5 text-xs">
+                    <Verweis symbol={Mail} href={`/postfach/${a.email.id}`}>aus E-Mail: {a.email.betreff || "(ohne Betreff)"}</Verweis>
+                  </div>
                 )}
                 {a.beschreibung && <Klapptext text={a.beschreibung} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>

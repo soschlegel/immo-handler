@@ -223,6 +223,7 @@ export function schreibeInhalt(s, { version, stand }) {
       // Paket „einstieg2“
       "Personen mit eingeschränktem Zugriff bekommen beim Einladen gleich ihren Eigentümer bzw. freigegebene Objekte; leere Seiten sagen, was dorthin gehört, in welcher Reihenfolge es angelegt wird und wer fehlende Rechte einrichtet.",
       "Alte Mietverhältnisse nachtragen: Liegt der Beginn länger zurück, fragt das Formular „Mietkonto führen ab …“ (Vorgabe laufender Monat, optional ein Anfangsstand) – frühere Monate erscheinen dann nicht als Rückstand.",
+      "Jede Person wählt ihre Ansicht: Eigenheim, Vermietung oder beides. Wer nur das eigene Haus verwaltet, sieht keine Mieter, kein Mietkonto und keine Nebenkostenabrechnung. Ausgeblendet wird nur die Anzeige; Daten und Rechte bleiben gleich.",
     ]);
   });
 

@@ -3,6 +3,8 @@
 // Kandidaten und bei gekauften Einheiten mit Kaufrechnung. Die Ids der Reiter bleiben die bisherigen, wo der Inhalt
 // derselbe ist (`mietverhaeltnisse`, `finanzen`, `dokumente`, `expose`), damit bestehende Links ohne Umweg gelten.
 
+import { zeigt, type Ansicht } from "@/lib/ansicht/bereiche";
+
 export const EINHEIT_REITER = [
   // Ein Reiter je Zeile, damit Pakete sich nicht in die Quere kommen (AGENTS.md, Projektregeln).
   // Paket „navigation“: fünf Reiter (bis 0.2.62 zehn); „Kauf“ nur bei Kandidaten und gekauften mit Kaufrechnung.
@@ -54,9 +56,16 @@ export function waehleEinheitReiter(roh: string | string[] | undefined, kauf: bo
   return { reiter, abschnitt: null, umleiten: false };
 }
 
-/** Sichtbare Reiter der Einheit. */
-export function sichtbareEinheitReiter(kauf: boolean): EinheitReiter[] {
-  return EINHEIT_REITER.filter((r) => r !== "kauf" || kauf);
+/**
+ * Sichtbare Reiter der Einheit. Paket „ansicht“: ohne Vermietung kein Exposé, außer der Reiter ist gerade offen (`offen`), z. B. über einen
+ * Link; „Vermietung“ heißt dann „Nutzung“ und zeigt die Selbstnutzung.
+ */
+export function sichtbareEinheitReiter(kauf: boolean, ansicht: Ansicht = "BEIDES", offen?: EinheitReiter): EinheitReiter[] {
+  return EINHEIT_REITER.filter((r) => (r !== "kauf" || kauf) && (r !== "expose" || r === offen || zeigt(ansicht, "expose")));
+}
+
+export function einheitReiterTitel(r: EinheitReiter, ansicht: Ansicht = "BEIDES"): string {
+  return r === "mietverhaeltnisse" && !zeigt(ansicht, "mietverhaeltnisse") ? "Nutzung" : EINHEIT_REITER_TITEL[r];
 }
 
 /**

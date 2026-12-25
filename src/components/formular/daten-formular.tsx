@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { usePersoenlich } from "@/components/ansicht/persoenlich";
 import { DateiOderFotos } from "@/components/dokumente/datei-oder-fotos";
 import { TitelVorschlag } from "@/components/dokumente/titel-vorschlag";
 import { Auswahl } from "@/components/ui/auswahl";
@@ -14,6 +15,7 @@ import { Textbereich } from "@/components/ui/textbereich";
 import { FELD_KLASSEN } from "@/components/ui/felder";
 import { cn } from "@/lib/cn";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
+import { teileFelder, versteckterWert } from "@/lib/ansicht/felder";
 import { abschnitteAus } from "@/lib/formular/abschnitte";
 import { weitererWerte } from "@/lib/formular/weiterer";
 import { FormularAbschnitt } from "./formular-abschnitt";
@@ -228,7 +230,9 @@ export function DatenFormular({
   const [steuerWerte, setSteuerWerte] = useState<Record<string, string>>(() =>
     Object.fromEntries([...steuernd].map((name) => [name, werte[name] ?? ""])),
   );
-  const sichtbar = felder.filter((f) => !f.nurWenn || f.nurWenn.werte.includes(steuerWerte[f.nurWenn.feld] ?? ""));
+  const gelten = felder.filter((f) => !f.nurWenn || f.nurWenn.werte.includes(steuerWerte[f.nurWenn.feld] ?? ""));
+  // Paket „ansicht“: ausgeblendete Felder behalten ihren Wert
+  const { sichtbar, versteckt: ausgeblendet } = teileFelder(gelten, usePersoenlich().ansicht);
 
   useEffect(() => {
     if (zustand.status === "ok" && !mitWeiterem.current) onErfolg?.();
@@ -289,6 +293,9 @@ export function DatenFormular({
       {vorspann}
       {Object.entries(versteckt).map(([name, wert]) => (
         <input key={name} type="hidden" name={name} value={wert} />
+      ))}
+      {ausgeblendet.map((f) => (
+        <input key={f.name} type="hidden" name={f.name} value={versteckterWert(f, werte[f.name])} />
       ))}
       {mitAbschnitten
         ? abschnitteAus(sichtbar).map((a, i) => (

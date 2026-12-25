@@ -37,11 +37,14 @@ export function Zeitstrahl({
   mietverhaeltnisse,
   selbstnutzungen = [],
   selbstAktionen,
+  ohneMieter = false,
   heute,
 }: {
   mietverhaeltnisse: Eintrag[];
   selbstnutzungen?: SelbstEintrag[];
   selbstAktionen?: (s: SelbstEintrag) => ReactNode;
+  /** Paket „ansicht“: Vermietungen nur als Zeitraum, ohne Mieter, Miete und Link. Weglassen hieße „Leerstand“. */
+  ohneMieter?: boolean;
   heute: Date;
 }) {
   const alle: Element[] = [
@@ -106,6 +109,11 @@ export function Zeitstrahl({
                 aktuell ? "bg-akzent ring-4 ring-akzent-weich" : "bg-rand-stark",
               )}
             />
+            {ohneMieter ? (
+              <div className="rounded-lg border border-rand bg-flaeche px-4 py-2.5 text-sm text-gedaempft">
+                <span className="font-medium text-text">Vermietet</span> · {zeitraumText(mv.beginn, mv.ende)}
+              </div>
+            ) : (
             <ZeilenLink art="karte" href={`/mietverhaeltnisse/${mv.id}`}>
               <div className={cn("rounded-xl border bg-flaeche px-4 py-3 shadow-karte transition-colors", aktuell ? "border-akzent/40" : "border-rand")}>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -119,6 +127,7 @@ export function Zeitstrahl({
               <p className="mt-1 text-sm text-gedaempft">{mv.mieter.map((m) => m.name).join(", ")}</p>
               </div>
             </ZeilenLink>
+            )}
           </li>
         );
       })}
