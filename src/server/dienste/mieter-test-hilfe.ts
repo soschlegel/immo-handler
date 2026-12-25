@@ -31,6 +31,7 @@ export function mitFrischenBegrenzungen(): void {
     anmeldeBegrenzung.zweiterFaktorJeSitzung = new Begrenzung(5, f);
     anmeldeBegrenzung.zweiterFaktorJeNutzer = new Begrenzung(10, f);
     anmeldeBegrenzung.passwortAendernJeNutzer = new Begrenzung(5, f);
+    anmeldeBegrenzung.interessentenJeAbsender = new Begrenzung(60, f);
   });
 }
 

@@ -15,12 +15,13 @@ import { gewerkeText } from "./gewerk";
 import { telefonZiffern } from "./telefon";
 
 /** Art einer Zeile: eigene Tabellen und die Rollen der Kontakte. */
-export const ADRESS_ARTEN = ["MIETER", "EIGENTUEMER", "HAUSVERWALTUNG", ...KONTAKT_ROLLEN] as const;
+export const ADRESS_ARTEN = ["MIETER", "INTERESSENT", "EIGENTUEMER", "HAUSVERWALTUNG", ...KONTAKT_ROLLEN] as const;
 export type AdressArt = (typeof ADRESS_ARTEN)[number];
 
 /** Kurze Bezeichnung für das Abzeichen. */
 export const ADRESS_ART_TEXT: Record<AdressArt, string> = {
   MIETER: "Mieter",
+  INTERESSENT: "Interessent",
   EIGENTUEMER: "Eigentümer",
   HAUSVERWALTUNG: "Hausverwaltung",
   ...KONTAKT_ROLLE_BEZEICHNUNG,
@@ -29,6 +30,7 @@ export const ADRESS_ART_TEXT: Record<AdressArt, string> = {
 
 export const ART_GRUPPEN = [
   { id: "mieter", titel: "Mieter", arten: ["MIETER"] },
+  { id: "interessenten", titel: "Interessenten", arten: ["INTERESSENT"] },
   { id: "angehoerige", titel: "Bürgen und Angehörige", arten: ["BUERGE", "BETREUER", "ANGEHOERIGE", "ANSPRECHPARTNER"] },
   { id: "handwerker", titel: "Handwerker, Hausmeister und Versorger", arten: ["HANDWERKER", "HAUSMEISTER", "VERSORGER"] },
   { id: "verwaltung", titel: "Verwaltung und Eigentümer", arten: ["HAUSVERWALTUNG", "WEG_VERWALTUNG", "MIETVERWALTUNG", "VERWALTUNGSBEIRAT", "EIGENTUEMER"] },

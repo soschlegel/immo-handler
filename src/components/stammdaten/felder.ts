@@ -52,6 +52,13 @@ export function wohnobjektFelder(hausverwaltungen: AuswahlOption[]): FeldDefinit
       breit: true,
     },
     {
+      name: "meldebehoerdeUrl",
+      beschriftung: "Link zum Onlinedienst der Meldebehörde",
+      platzhalter: "https://…",
+      hinweis: "Für die Wohnungsgeberbestätigung am Mietverhältnis. Nur https; die App zeigt den Link nur an.",
+      breit: true,
+    },
+    {
       name: "entfernung",
       beschriftung: "Entfernung (einfach, km)",
       typ: "zahl",

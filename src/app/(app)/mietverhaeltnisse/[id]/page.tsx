@@ -58,6 +58,10 @@ import { listeEmails } from "@/server/dienste/emails";
 import { listeZugaenge } from "@/server/dienste/mieter-zugang";
 import { listeMietvertraege } from "@/server/dienste/mietvertraege";
 import { SchaedenAmOrt } from "@/components/schaeden/schaeden-am-ort";
+import { MieterBankKarte } from "@/components/wohnungsgeber/mieter-bank-karte";
+import { WohnungsgeberKarte } from "@/components/wohnungsgeber/wohnungsgeber-karte";
+import { holeMieterBank } from "@/server/dienste/mieter-bank";
+import { holeWohnungsgeber } from "@/server/dienste/wohnungsgeber";
 import { VertragsakteAmMv } from "@/components/mietvertrag/vertragsakte-am-mv";
 import { Vertragsdokumente } from "@/components/mietvertrag/vertragsdokumente";
 import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
@@ -136,6 +140,8 @@ export default async function MietverhaeltnisSeite({
     schreiben ? waehlbareKuendigungsDokumente(akteur, mv.id) : [],
     abrechnungenZurMietzeit(akteur, mv.id),
   ]);
+  // Paket „interessenten“: Wohnungsgeberbestätigung, Bankverbindung des Mieters (nur ab Bearbeiter)
+  const [wohnungsgeber, mieterBank] = await Promise.all([holeWohnungsgeber(akteur, mv.id), schreiben && mensch ? holeMieterBank(akteur, mv.id) : undefined]);
   const mietzeit = mietzeitFrageDaten(mv, abrechnungenZeit);
   const heuteText = datumZuEingabe(heute);
   const vertragsEintraege = mietvertraege.map((m) => {
@@ -358,6 +364,9 @@ export default async function MietverhaeltnisSeite({
             </ul>
             <p className="border-t border-rand px-5 py-3 text-xs text-gedaempft">Anrede in Schreiben: „{anredeZeile(mv.mieter)}“</p>
           </Karte>
+
+          <WohnungsgeberKarte mietverhaeltnisId={mv.id} w={wohnungsgeber} schreiben={schreiben && mensch} heute={heuteText} />
+          {mieterBank !== undefined && <MieterBankKarte mietverhaeltnisId={mv.id} bank={mieterBank} />}
 
           <KontaktListe
             kontakte={mv.kontakte}

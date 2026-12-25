@@ -34,6 +34,7 @@ export default async function MietverhaeltnisNeuSeite({ searchParams }: PageProp
       felder={MIETVERHAELTNIS_FELDER}
       versteckt={{ wohnungId: w.id }}
       mieter={[]}
+      einzugAufgabe={w.art !== "STELLPLATZ"}
       absenden="Anlegen"
     />
   );

@@ -181,6 +181,12 @@ export async function bauePruefbestand(admin: Akteur) {
     data: { titel: `Schaden ${MARKE}`, beschreibung: MARKE, wohnungId: fremd.w2.id, mietverhaeltnisId: fremd.mv2.id, gemeldetVon: "MIETERBEREICH", gemeldetAm: new Date("2024-03-04"), verlauf: { create: { nachStatus: "GEMELDET", notiz: MARKE } } },
   });
   const schadenFoto = await db.schadenFoto.create({ data: { schadenId: schaden.id, vomMieter: true, dateiname: "foto-1.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "6".repeat(64), reihenfolge: 1 } });
+  // Paket „interessenten“: mit Eingaben, Nachweis, Link; dazu ein offener Link der fremden Einheit
+  const interessent = await db.interessent.create({ data: { wohnungId: fremd.w2.id, stand: "AUSGEWAEHLT", standSeit: new Date("2024-03-04"), notiz: MARKE, iban: MARKE, personen: { create: { reihenfolge: 0, vorname: "Ines", name: MARKE } }, verlauf: { create: { nachStand: "ANFRAGE", notiz: MARKE } } } });
+  const spaeter = new Date(Date.now() + 86_400_000);
+  const interessentLink = await db.interessentLink.create({ data: { wohnungId: fremd.w2.id, interessentId: interessent.id, phase: "ENTSCHEIDUNG", tokenHash: "8".repeat(64), einstellungen: {}, laeuftAbAm: spaeter, angaben: { gruende: MARKE, personen: [] }, angabenAm: new Date() } });
+  const offenerLink = await db.interessentLink.create({ data: { wohnungId: fremd.w2.id, phase: "BESICHTIGUNG", tokenHash: "9".repeat(64), einstellungen: {}, laeuftAbAm: spaeter } });
+  const nachweis = await db.interessentUnterlage.create({ data: { interessentId: interessent.id, linkId: interessentLink.id, art: "EINKOMMEN", dateiname: `${MARKE}.pdf`, mimeTyp: "application/pdf", groesse: 5, sha256: "5".repeat(64) } });
   const foto = await db.protokollFoto.create({ data: { protokollId: fremd.up.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "2".repeat(64), reihenfolge: 1 } });
   const eingangAdmin = await eingang.legeInEingangAb(admin, [datei(`${MARKE}.txt`, MARKE)], { titel: `Eingang ${MARKE}` });
 
@@ -200,6 +206,10 @@ export async function bauePruefbestand(admin: Akteur) {
     foto.id,
     schaden.id,
     schadenFoto.id,
+    interessent.id,
+    interessentLink.id,
+    offenerLink.id,
+    nachweis.id,
     eingangAdmin.angelegt[0],
     kand.wohnobjekt.id,
     kand.wohnung.id,
@@ -216,7 +226,7 @@ export async function bauePruefbestand(admin: Akteur) {
   ]);
   return {
     eigen: { E, hvEigen, o1, w1, mv1, dok1, bu1, o3, w3a, hvMisch },
-    fremd: { ...fremd, ...kaution, ...erhoehung, ...vertrag, zs, foto, schaden, schadenFoto, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
+    fremd: { ...fremd, ...kaution, ...erhoehung, ...vertrag, zs, foto, schaden, schadenFoto, interessent, interessentLink, offenerLink, nachweis, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
     fremdeIds,
     erna: ernaAkteur(u.id),
     ernaId: u.id,
@@ -236,10 +246,10 @@ export function fremdesIn(antwort: unknown, fremdeIds: Set<string>): string[] {
 /** Fingerabdruck des Bestands (Zeilen und Versionen), um „keine Änderung“ zu prüfen. */
 export async function fingerabdruck(): Promise<string> {
   const zeilen = await db.$queryRawUnsafe<{ t: string; n: bigint; v: bigint | null }[]>(
-    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario", "Auslesevorschlag", "BauteilZustand", "Besichtigung", "Unterlage", "UnterlagenHinweis", "RichtwertAnpassung", "Mietstufe", "MietkontoAnpassung", "Vertragsunterschrift", "Mietanpassung", "Mieterhoehung", "Kuendigung", "Aufhebungsvertrag", "Schaden"]
+    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario", "Auslesevorschlag", "BauteilZustand", "Besichtigung", "Unterlage", "UnterlagenHinweis", "RichtwertAnpassung", "Mietstufe", "MietkontoAnpassung", "Vertragsunterschrift", "Mietanpassung", "Mieterhoehung", "Kuendigung", "Aufhebungsvertrag", "Schaden", "Interessent", "MieterBankverbindung"]
       .map((t) => `SELECT '${t}' AS t, count(*) AS n, sum(version) AS v FROM "${t}"`)
       .join(" UNION ALL "),
   );
-  const extra = await Promise.all([db.eigentumsanteil.count(), db.mieterZugang.count(), db.mieterEinladung.count(), db.protokollFoto.count(), db.schadenVerlauf.count(), db.kontaktObjekt.count(), db.schadenFoto.count(), db.eingangsDatei.count(), db.job.count()]);
+  const extra = await Promise.all([db.eigentumsanteil.count(), db.mieterZugang.count(), db.mieterEinladung.count(), db.protokollFoto.count(), db.schadenVerlauf.count(), db.kontaktObjekt.count(), db.schadenFoto.count(), db.interessentPerson.count(), db.interessentLink.count(), db.interessentUnterlage.count(), db.interessentVerlauf.count(), db.eingangsDatei.count(), db.job.count()]);
   return JSON.stringify([zeilen.map((z) => `${z.t}:${z.n}:${z.v}`), extra]);
 }

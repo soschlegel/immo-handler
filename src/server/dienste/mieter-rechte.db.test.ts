@@ -13,6 +13,13 @@ import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as interessenten from "./interessenten";
+import * as interessentenLinks from "./interessenten-links";
+import * as interessentenLoeschen from "./interessenten-loeschen";
+import * as interessentenUebernahme from "./interessenten-uebernahme";
+import * as interessentenVorschlaege from "./interessenten-vorschlaege";
+import * as mieterBank from "./mieter-bank";
+import * as wohnungsgeber from "./wohnungsgeber";
 import * as schaeden from "./schaeden";
 import * as schaedenBezuege from "./schaeden-bezuege";
 import * as schaedenFotos from "./schaeden-fotos";
@@ -225,6 +232,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const KUENDIGUNG = { von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: "2024-03-04" };
     const kuendigung = await db.kuendigung.create({ data: { mietverhaeltnisId: b.mvA.id, von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: new Date("2024-03-04") } });
     const aufhebung = await db.aufhebungsvertrag.create({ data: { mietverhaeltnisId: b.mvA.id, angaben: {}, vorlageVersion: "1.0" } });
+    const interessent = await db.interessent.create({ data: { wohnungId: b.wohnungA.id, stand: "AUSGEWAEHLT", standSeit: new Date("2024-02-10"), personen: { create: { reihenfolge: 0, vorname: "Ina", name: "X" } } } });
+    const interessentLink = await db.interessentLink.create({ data: { wohnungId: b.wohnungA.id, interessentId: interessent.id, phase: "ENTSCHEIDUNG", tokenHash: "8".repeat(64), einstellungen: {}, laeuftAbAm: new Date(Date.now() + 86_400_000) } });
+    const nachweis = await db.interessentUnterlage.create({ data: { interessentId: interessent.id, linkId: interessentLink.id, art: "EINKOMMEN", dateiname: "x.pdf", mimeTyp: "application/pdf", groesse: 1, sha256: "5".repeat(64) } });
     // Paket „schaeden“: auch die eigene Meldung ist über die Dienste der Verwaltung nicht erreichbar
     const schaden = await db.schaden.create({ data: { titel: "X", wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, gemeldetVon: "MIETERBEREICH", gemeldetAm: new Date("2024-02-10") } });
     const schadenFoto = await db.schadenFoto.create({ data: { schadenId: schaden.id, vomMieter: true, dateiname: "foto-1.jpg", mimeTyp: "image/jpeg", groesse: 1, sha256: "7".repeat(64), reihenfolge: 1 } });
@@ -575,6 +585,33 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeVertragsdokumente (eigenes)", (a) => vertragsdokumente.listeVertragsdokumente(a, b.mvA.id)],
       ["holeVertragsdokument", (a) => vertragsdokumente.holeVertragsdokument(a, "x")],
       ["waehlbareVertragsdokumente (eigenes)", (a) => vertragsdokumente.waehlbareVertragsdokumente(a, b.mvA.id)],
+      // Paket „interessenten“ (auch am eigenen Mietverhältnis: Der Mieterbereich zeigt nichts davon)
+      ["listeInteressenten", (a) => interessenten.listeInteressenten(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
+      ["holeInteressent", (a) => interessenten.holeInteressent(a, interessent.id)],
+      ["legeInteressentAn", (a) => interessenten.legeInteressentAn(a, b.wohnungA.id, { personen: [{ vorname: "Ina", name: "X" }] })],
+      ["aendereInteressent", (a) => interessenten.aendereInteressent(a, interessent.id, 1, { personen: [{ vorname: "Ina", name: "X" }] })],
+      ["setzeInteressentStand", (a) => interessenten.setzeInteressentStand(a, interessent.id, 1, { stand: "ABGESAGT" })],
+      ["sageUebrigenAb", (a) => interessenten.sageUebrigenAb(a, interessent.id)],
+      ["zaehleUebrige", (a) => interessenten.zaehleUebrige(a, interessent.id)],
+      ["uebernimmVorschlaege", (a) => interessentenVorschlaege.uebernimmVorschlaege(a, interessent.id, "1", ["eigen.iban"])],
+      ["markiereGeprueft", (a) => interessentenVorschlaege.markiereGeprueft(a, interessent.id)],
+      ["linkVorgaben", (a) => interessentenLinks.linkVorgaben(a, b.wohnungA.id)],
+      ["erzeugeInteressentLink", (a) => interessentenLinks.erzeugeInteressentLink(a, interessent.id, "ENTSCHEIDUNG", {})],
+      ["erzeugeOffenenLink", (a) => interessentenLinks.erzeugeOffenenLink(a, b.wohnungA.id, {})],
+      ["widerrufeLink", (a) => interessentenLinks.widerrufeLink(a, interessentLink.id)],
+      ["holeOffenenLink", (a) => interessentenLinks.holeOffenenLink(a, b.wohnungA.id)],
+      ["loescheInteressent", (a) => interessentenLoeschen.loescheInteressent(a, interessent.id)],
+      ["loeschePruefdaten", (a) => interessentenLoeschen.loeschePruefdaten(a, interessent.id)],
+      ["setzeLoeschfrist", (a) => interessentenLoeschen.setzeLoeschfrist(a, interessent.id, 1, { loeschenAb: "2099-01-01" })],
+      ["ladeNachweis", (a) => interessentenLoeschen.ladeNachweis(a, interessent.id, nachweis.id)],
+      ["uebernahmeVorgaben", (a) => interessentenUebernahme.uebernahmeVorgaben(a, interessent.id)],
+      ["uebernimmAlsMieter", (a) => interessentenUebernahme.uebernimmAlsMieter(a, interessent.id, 1, { beginn: "2099-01-01", kaltmiete: "1", mieter: [{ name: "X" }] })],
+      ["holeMieterBank", (a) => mieterBank.holeMieterBank(a, b.mvA.id)],
+      ["setzeMieterBank", (a) => mieterBank.setzeMieterBank(a, b.mvA.id, { iban: "DE89370400440532013000" })],
+      ["holeWohnungsgeber", (a) => wohnungsgeber.holeWohnungsgeber(a, b.mvA.id)],
+      ["erzeugeWohnungsgeberbestaetigung", (a) => wohnungsgeber.erzeugeWohnungsgeberbestaetigung(a, b.mvA.id, { einzug: "2024-01-01" })],
+      ["setzeWohnungsgeberStand", (a) => wohnungsgeber.setzeWohnungsgeberStand(a, b.mvA.id, 1, {})],
+      ["erzeugeAuszugsbestaetigung", (a) => wohnungsgeber.erzeugeAuszugsbestaetigung(a, b.mvA.id, { auszug: "2024-01-01" })],
       // Paket „schaeden“
       ["listeSchaeden", (a) => schaeden.listeSchaeden(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
       ["holeSchaden", (a) => schaeden.holeSchaden(a, schaden.id)],
@@ -835,6 +872,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "finanz-test-hilfe.ts": "Testhilfe",
   "sicht-test-hilfe.ts": "Testhilfe",
   "test-pdf.ts": "Testhilfe",
+  "interessenten-test-hilfe.ts": "Testhilfe",
   "schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "dokument-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "finanz-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
@@ -844,6 +882,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "uebergabe-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "expose-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "audit-filter.ts": "reine Filter-/Anzeigefunktionen, Zugriff prüft audit-ansicht.ts",
+  "interessenten-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "interessenten-filter.ts": "reine Filterfunktionen; Zugriff und Bereich prüft interessenten.ts",
+  "interessentenportal.ts": "öffentlicher Weg der Interessenten ohne Akteur (nur mit gültigem Token), eigener Test interessentenportal.db.test.ts",
   "schaeden-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "schaeden-filter.ts": "reine Filterfunktionen, Zugriff prüft schaeden.ts",
   "mieterportal-schaeden.ts": "Mieterportal: für Mieter bestimmt, eigener Test mieterportal-schaeden.db.test.ts",
@@ -868,6 +909,12 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "interessenten.ts:darfPruefung": "reine Rechteprüfung der Dienste (liefert nur ja oder nein)",
+  "interessenten.ts:verlangeInteressent": "Transaktionshilfe: lädt und prüft das Recht an der Einheit",
+  "interessenten.ts:wechsleStandInTx": "Transaktionshilfe der geprüften Dienste (Stand, Absage, Übernahme)",
+  "mieter-bank.ts:setzeMieterBankInTx": "Transaktionshilfe von setzeMieterBank und uebernimmAlsMieter (bereits geprüft)",
+  "mietverhaeltnisse.ts:legeMietverhaeltnisAnInTx": "Transaktionshilfe von legeMietverhaeltnisAn und uebernimmAlsMieter (bereits geprüft)",
+  "wgb-aufgabe.ts:legeWgbAufgabeAnInTx": "Transaktionshilfe von legeMietverhaeltnisAn und uebernimmAlsMieter (bereits geprüft)",
   "kaution.ts:ladeKautionsDaten": "Ladehilfe (ohne Akteur) der geprüften Kautions-Dienste",
   "mietanpassung.ts:verlangeWebSchreiben": "reine Rechteprüfung der Dienste mietanpassung.ts und mieterhoehungen.ts",
   "kaution.ts:rechneKaution": "reine Umformung bereits geladener (geprüfter) Daten",

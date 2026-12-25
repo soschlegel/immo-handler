@@ -14,7 +14,7 @@ import {
 /** Legt ein Mietverhältnis für die Wohnung `wohnungId` an; die Seite der Wohnung bleibt offen. */
 export async function legeMietverhaeltnisAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(
-    await fuehreAus((akteur) => legeMietverhaeltnisAn(akteur, text(daten, "wohnungId"), formularDaten(daten))),
+    await fuehreAus((akteur) => legeMietverhaeltnisAn(akteur, text(daten, "wohnungId"), { ...formularDaten(daten), wgbAufgabe: daten.getAll("wgbAufgabe").includes("ja") })),
   );
 }
 

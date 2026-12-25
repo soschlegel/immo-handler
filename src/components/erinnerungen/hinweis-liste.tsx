@@ -1,6 +1,6 @@
 "use client";
 
-import { AlarmClock, Bell, CalendarClock, CircleCheck, FileClock, Gauge, Landmark, ListTodo, Receipt, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { AlarmClock, Bell, CalendarClock, CircleCheck, FileClock, Gauge, Landmark, ListTodo, Receipt, Trash2, UserRoundSearch, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState } from "react";
 import { markiereGelesenAktion, markiereGelesenBeimOeffnen, type GelesenErgebnis } from "@/app/(app)/was-steht-an/aktionen";
@@ -32,6 +32,8 @@ const SYMBOL: Record<string, LucideIcon> = {
   "schaden-ergaenzung": Wrench,
   "schaden-notfall": Wrench,
   "schaden-stillstand": Wrench,
+  "interessent-angaben": UserRoundSearch,
+  "interessent-loeschen": Trash2,
   woche: AlarmClock,
 };
 

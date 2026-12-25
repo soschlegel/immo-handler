@@ -11,7 +11,7 @@ import type { InteressentPhase } from "@/lib/interessenten/arten";
 import { leseEinstellungen, schwelleVorschlag, type LinkEinstellungen } from "@/lib/interessenten/link";
 import { PHASE_VORAUSSETZUNG, phaseErlaubt } from "@/lib/interessenten/regeln";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeSchreiben } from "@/server/access/pruefen";
+import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
@@ -21,7 +21,7 @@ import { erzeugeLinkToken, linkPfad } from "@/server/interessenten/token";
 import { vermieterVollstaendig } from "@/server/interessenten/vermieter";
 import { ortExistiert } from "./finanz-ort";
 import { pruefe } from "./gemeinsam";
-import { verlangeInteressent, verlangeWeb } from "./interessenten";
+import { UNBEKANNT_INTERESSENT, verlangeInteressent } from "./interessenten";
 import { linkSchema } from "./interessenten-schemata";
 
 export const MELDUNG_VERMIETER_FEHLT =
@@ -64,10 +64,14 @@ function einstellungenAus(phase: InteressentPhase, d: ReturnType<typeof linkSche
   };
 }
 
+/** Vor der Transaktion: `vermieterDerEinheit` stellt mehrere Abfragen zugleich. Die Seite prüft es beim Öffnen noch einmal. */
+async function verlangeVermieter(wohnungId: string) {
+  if (!vermieterVollstaendig(await vermieterDerEinheit(db, wohnungId))) throw new RegelFehler(MELDUNG_VERMIETER_FEHLT);
+}
+
 async function erzeugeInTx(tx: Tx, akteur: Akteur, ziel: { wohnungId: string; interessentId: string | null; phase: InteressentPhase }, eingabe: unknown) {
   const d = pruefe(linkSchema, eingabe);
   const einstellungen = einstellungenAus(ziel.phase, d);
-  if (!vermieterVollstaendig(await vermieterDerEinheit(tx, ziel.wohnungId))) throw new RegelFehler(MELDUNG_VERMIETER_FEHLT);
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`interessenten-link:${ziel.interessentId ?? ziel.wohnungId}`}))`;
   const alte = ziel.interessentId ? { interessentId: ziel.interessentId, phase: ziel.phase } : { wohnungId: ziel.wohnungId, interessentId: null };
   await tx.interessentLink.updateMany({ where: { ...alte, widerrufenAm: null }, data: { widerrufenAm: new Date() } });
@@ -84,6 +88,10 @@ async function erzeugeInTx(tx: Tx, akteur: Akteur, ziel: { wohnungId: string; in
 export async function erzeugeInteressentLink(akteur: Akteur, interessentId: string, phase: InteressentPhase, eingabe: unknown) {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
+  const vorab = await db.interessent.findUnique({ where: { id: interessentId }, select: { wohnungId: true } });
+  if (!vorab) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
+  await verlangeOrt(akteur, { wohnungId: vorab.wohnungId }, "aendern", UNBEKANNT_INTERESSENT);
+  await verlangeVermieter(vorab.wohnungId);
   return db.$transaction(async (tx) => {
     // Zeile sperren: Ein gleichzeitiger Standwechsel (Absage) widerruft sonst nur die schon vorhandenen Links.
     await tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${interessentId} FOR UPDATE`;
@@ -100,6 +108,7 @@ export async function erzeugeOffenenLink(akteur: Akteur, wohnungId: string, eing
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
   await verlangeOrt(akteur, { wohnungId }, "aendern", EINHEIT_FEHLT);
+  await verlangeVermieter(wohnungId);
   return db.$transaction(async (tx) => {
     if (!(await ortExistiert(tx, "wohnung", wohnungId))) throw new NichtGefundenFehler(EINHEIT_FEHLT);
     const { linkId, ...link } = await erzeugeInTx(tx, akteur, { wohnungId, interessentId: null, phase: "BESICHTIGUNG" }, eingabe);

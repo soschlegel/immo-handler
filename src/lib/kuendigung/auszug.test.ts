@@ -11,6 +11,7 @@ describe("Aufgaben zum Auszug", () => {
     const f = faelligkeiten(tag("2027-05-31"), tag("2027-03-05"));
     expect(Object.fromEntries(AUSZUG_SCHRITTE.map((s) => [s, iso(f[s])]))).toEqual({
       TERMIN: "2027-05-03",
+      AUSZUGSBESTAETIGUNG: "2027-06-07",
       PROTOKOLL: "2027-05-31",
       ZAEHLER: "2027-05-31",
       KAUTION: "2027-08-31",

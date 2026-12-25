@@ -10,7 +10,7 @@ import type { AdressbuchSeite } from "@/server/dienste/adressbuch";
 
 type Eintrag = AdressbuchSeite["eintraege"][number];
 
-const TON: Record<ArtGruppe, AbzeichenTon> = { mieter: "akzent", angehoerige: "neutral", handwerker: "warnung", verwaltung: "neutral", sonstige: "neutral" };
+const TON: Record<ArtGruppe, AbzeichenTon> = { mieter: "akzent", interessenten: "neutral", angehoerige: "neutral", handwerker: "warnung", verwaltung: "neutral", sonstige: "neutral" };
 const ton = (art: AdressArt) => TON[ART_GRUPPEN.find((g) => (g.arten as readonly AdressArt[]).includes(art))?.id ?? "sonstige"];
 const STAND = { aktuell: { text: "aktuell", ton: "erfolg" }, frueher: { text: "früher", ton: "neutral" }, kuenftig: { text: "künftig", ton: "akzent" } } as const;
 

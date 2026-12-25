@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { widerrufeLinkAktion } from "@/app/(app)/interessenten/aktionen";
+import { FormularDialog } from "@/components/formular/formular-dialog";
+import { FormularLink } from "@/components/formular/formular-link";
+import { formatiereZeitpunkt, heute as heuteBerechnen } from "@/lib/datum";
+import { formularSeite } from "@/lib/formular/adresse";
+import { MAX_OFFEN_GESAMT } from "@/lib/interessenten/arten";
+import type { Akteur } from "@/server/access/regeln";
+import type { OrtRechte } from "@/server/access/sicht";
+import { listeInteressenten } from "@/server/dienste/interessenten";
+import { holeOffenenLink, linkVorgaben, MELDUNG_VERMIETER_FEHLT } from "@/server/dienste/interessenten-links";
+import { linkFelder, linkWerte } from "./felder";
+import { InteressentenListe } from "./interessenten-liste";
+import { LinkDialog } from "./link-dialog";
+
+/** Offene Interessenten einer Einheit mit Anlegen und offenem Link für Aushang oder Anzeige. */
+export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur: Akteur; wohnungId: string; rechte: OrtRechte }) {
+  const web = rechte.schreiben && akteur.art === "sitzung";
+  const ort = { art: "wohnung" as const, id: wohnungId };
+  const [offen, alle, link, vorgaben] = await Promise.all([
+    listeInteressenten(akteur, { ort, stand: "offen", proSeite: 20 }),
+    listeInteressenten(akteur, { ort, proSeite: 1 }),
+    web ? holeOffenenLink(akteur, wohnungId) : null,
+    web ? linkVorgaben(akteur, wohnungId) : null,
+  ]);
+  return (
+    <section aria-labelledby="interessenten-titel" id="interessenten" className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="interessenten-titel" className="text-base font-semibold tracking-tight">
+          Interessenten{offen.gesamt > 0 ? ` (${offen.gesamt})` : ""}
+        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          {alle.gesamt > offen.eintraege.length && (
+            <Link href={`/interessenten?ort=wohnung:${wohnungId}&stand=alle`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
+              Alle {alle.gesamt}
+            </Link>
+          )}
+          {web && (
+            <FormularLink href={formularSeite("/interessenten/neu", { wohnung: wohnungId }, `/wohnungen/${wohnungId}?reiter=mietverhaeltnisse`)} icon="plus">
+              Interessent anlegen
+            </FormularLink>
+          )}
+        </div>
+      </div>
+      <InteressentenListe interessenten={offen.eintraege} heute={heuteBerechnen()} leerText="Keine offenen Interessenten." />
+      {web && vorgaben && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-gedaempft" data-testid="offener-link">
+          {vorgaben.vermieterFehlt ? (
+            <p className="lesebreite">{MELDUNG_VERMIETER_FEHLT}</p>
+          ) : (
+            <>
+              <p className="min-w-0 flex-1 basis-60">
+                {link ? `Offener Link gültig bis ${formatiereZeitpunkt(link.laeuftAbAm)} Uhr, ${link.eingaenge} von höchstens ${MAX_OFFEN_GESAMT} Anfragen.` : "Offener Link für Aushang oder Anzeige: Wer ihn ausfüllt, steht hier als neue Anfrage."}
+              </p>
+              <LinkDialog
+                adresse="offenerlink-neu"
+                knopf={link ? "Neuen offenen Link erzeugen" : "Offenen Link erzeugen"}
+                titel="Offenen Link erzeugen"
+                beschreibung="Fragt nur Name, eine Kontaktangabe und Wunschtermine. Gefragt und gezeigt wird, was Sie hier freigeben."
+                felder={linkFelder("BESICHTIGUNG", vorgaben)}
+                werte={linkWerte("BESICHTIGUNG", vorgaben)}
+                versteckt={{ wohnungId }}
+                einmalig={false}
+              />
+              {link && <FormularDialog knopf="Widerrufen" knopfVariante="geist" titel="Offenen Link widerrufen?" aktion={widerrufeLinkAktion} felder={[]} versteckt={{ id: link.id }} absenden="Widerrufen" absendenVariante="gefahr" vorspann={<p className="text-gedaempft">Wer den Link danach öffnet, sieht nur noch, dass er nicht mehr gültig ist. Eingegangene Anfragen bleiben.</p>} />}
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

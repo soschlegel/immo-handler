@@ -2,6 +2,7 @@ import { FolderArchive } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { InteressentenAmOrt } from "@/components/interessenten/interessenten-am-ort";
 import { SchaedenAmOrt } from "@/components/schaeden/schaeden-am-ort";
 import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
 import { ExposeReiter } from "@/components/expose/expose-reiter";
@@ -80,6 +81,7 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
       return (
         <div className="raster-breit">
           <ReiterNutzung {...angaben} />
+          <InteressentenAmOrt akteur={akteur} wohnungId={w.id} rechte={rechte} />
           <Abschnitt id="uebergaben">
             <UebergabenDerEinheit akteur={akteur} w={w} heute={angaben.heute} />
           </Abschnitt>

@@ -226,7 +226,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
     await expect(legeAuszugAufgabenAn(editor, mv.id, { aufgaben: [{ schritt: "TERMIN" }] })).rejects.toThrow(MELDUNG_KEIN_VORGANG);
     await bestaetigeKuendigung(editor, k.id, k.version, {});
     const vorschlaege = (await holeAuszugAufgaben(viewer, mv.id))!.schritte;
-    expect(vorschlaege).toHaveLength(7);
+    expect(vorschlaege).toHaveLength(8);
     // Kalenderjahr 2026: gesetzliche Abrechnungsfrist bis 31.12.2027
     expect(iso(vorschlaege.find((x) => x.schritt === "NEBENKOSTEN")?.faelligAm)).toBe("2027-12-31");
     const wahl = { aufgaben: [{ schritt: "KAUTION", faelligAm: "2027-02-15" }, { schritt: "EXPOSE" }] };
@@ -413,8 +413,8 @@ describe.skipIf(!hatTestDatenbank)("Paket „kuendigung“ (Datenbank)", () => {
       expect([iso(stand.ende), stand.kuendigungId, stand.zuSpaet.map((x) => [x.titel, iso(x.faelligAm)])]).toEqual(["2026-09-30", m.id, [["Übergabeprotokoll (Auszug) aufnehmen", "2099-10-31"]]]);
       expect(stand.schritte.filter((x) => x.vorhanden).map((x) => x.schritt)).toEqual(["TERMIN", "PROTOKOLL", "ZAEHLER"]);
       const alle = stand.schritte.map((x) => ({ schritt: x.schritt }));
-      expect(await legeAuszugAufgabenAn(editor, mv.id, { aufgaben: alle })).toEqual({ angelegt: 4, uebersprungen: 3 });
-      expect(await db.aufgabe.groupBy({ by: ["kuendigungId"], _count: true, orderBy: { _count: { kuendigungId: "asc" } } })).toEqual([{ kuendigungId: v.id, _count: 3 }, { kuendigungId: m.id, _count: 4 }]);
+      expect(await legeAuszugAufgabenAn(editor, mv.id, { aufgaben: alle })).toEqual({ angelegt: 5, uebersprungen: 3 });
+      expect(await db.aufgabe.groupBy({ by: ["kuendigungId"], _count: true, orderBy: { _count: { kuendigungId: "asc" } } })).toEqual([{ kuendigungId: v.id, _count: 3 }, { kuendigungId: m.id, _count: 5 }]);
     });
 
     it("Schreiben an den Mieter bei früherem Ende durch den Vermieter: nur mit gezeigtem Hinweis, nennt beide Tage", async () => {

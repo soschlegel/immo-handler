@@ -14,25 +14,25 @@ import { fristenNach, loeschVormerkung, phaseErlaubt } from "@/lib/interessenten
 import { baueVorschlaege } from "@/lib/interessenten/vorschlaege";
 import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
-import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
+import { verlangeLesen, verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
-import { anMietverhaeltnisBedingung, anWohnungBedingung, darfAmOrt, ladeSicht, undBereich, verlangeOrt } from "@/server/access/sicht";
+import { anWohnungBedingung, darfAmOrt, ladeSicht, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { alsStand, geltendeEingaben, kennzeichen, ladeLinks, ladeStammdaten } from "@/server/interessenten/laden";
+import { eigeneFelder, speicherePersonen } from "@/server/interessenten/speichern";
 import { legeAufgabeAnInTx } from "./aufgaben";
 import { aufgabeSchema } from "./aufgaben-schemata";
 import { seitenLage } from "./blatt";
 import { ortExistiert, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { interessentenBedingung, OFFENER_INTERESSENT, type InteressentenFilter } from "./interessenten-filter";
-import { interessentSchema, standSchema, type InteressentDaten } from "./interessenten-schemata";
+import { interessentSchema, standSchema } from "./interessenten-schemata";
 
 export const UNBEKANNT_INTERESSENT = "Diesen Interessenten gibt es nicht.";
 export const PRO_SEITE = 50;
 export const BESICHTIGUNG_TITEL = "Besichtigung mit einem Interessenten";
 export const MELDUNG_VERTRAG_WEB = "„Vertrag geschlossen“ setzt nur ein Mensch in der Web-Oberfläche, am besten über „Als Mieter übernehmen“.";
-export const MELDUNG_NUR_WEB = "Das geht nur in der Web-Oberfläche, nicht mit einem API-Key.";
 
 /** Was Liste und Schnittstellen sehen: ohne Bankverbindung, Geburtsdatum und Eingaben der Links. */
 const ZEILE = {
@@ -133,21 +133,6 @@ export async function verlangeInteressent(tx: Tx, akteur: Akteur, id: string) {
   if (!x) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
   await verlangeOrt(akteur, { wohnungId: x.wohnungId }, "aendern", UNBEKANNT_INTERESSENT);
   return x;
-}
-
-export function verlangeWeb(akteur: Akteur) {
-  if (akteur.art !== "sitzung") throw new VerbotenFehler(MELDUNG_NUR_WEB);
-}
-
-/** Felder am Interessenten selbst (ohne Personen). */
-export function eigeneFelder(d: Omit<InteressentDaten, "notiz"> & { notiz?: string | null }) {
-  const { erwachsene, kinder, notiz, iban, kontoinhaber, notfallName, notfallTelefon, notfallBeziehung } = d;
-  return { erwachsene, kinder, iban, kontoinhaber, notfallName, notfallTelefon, notfallBeziehung, ...(notiz !== undefined ? { notiz } : {}) };
-}
-
-export async function speicherePersonen(tx: Tx, interessentId: string, personen: InteressentDaten["personen"]) {
-  await tx.interessentPerson.deleteMany({ where: { interessentId } });
-  await tx.interessentPerson.createMany({ data: personen.map((p, reihenfolge) => ({ ...p, interessentId, reihenfolge })) });
 }
 
 /** Legt einen Interessenten an einer Einheit an (nur Web-Oberfläche). */
@@ -252,14 +237,4 @@ export async function zaehleUebrige(akteur: Akteur, id: string): Promise<number>
   if (!x) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
   await verlangeOrt(akteur, { wohnungId: x.wohnungId }, "lesen", UNBEKANNT_INTERESSENT);
   return db.interessent.count({ where: { wohnungId: x.wohnungId, id: { not: id }, ...OFFENER_INTERESSENT } });
-}
-
-/** Interessent, aus dem ein Mietverhältnis entstand (für die Seite des Mietverhältnisses und den Mietvertrag). */
-export async function interessentZumMietverhaeltnis(akteur: Akteur, mietverhaeltnisId: string) {
-  verlangeLesen(akteur);
-  await verlangeOrt(akteur, { mietverhaeltnisId }, "lesen", "Dieses Mietverhältnis gibt es nicht.");
-  return db.interessent.findFirst({
-    where: undBereich<Prisma.InteressentWhereInput>({ mietverhaeltnisId }, anMietverhaeltnisBedingung(await ladeSicht(akteur))),
-    select: { id: true, pruefdatenLoeschenAb: true, pruefdatenGeloeschtAm: true },
-  });
 }

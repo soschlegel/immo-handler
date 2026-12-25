@@ -22,3 +22,8 @@ export function verlangeUnterangabeLoeschen(akteur: Akteur): void {
     throw new VerbotenFehler("Löschen ist erst ab der Rolle Bearbeiter erlaubt, und nur über die Web-Oberfläche.");
   }
 }
+
+/** Nur ein Mensch in der Web-Oberfläche, kein API-Key (Paket „interessenten“). */
+export function verlangeWeb(akteur: Akteur): void {
+  if (akteur.art !== "sitzung") throw new VerbotenFehler("Das geht nur in der Web-Oberfläche, nicht mit einem API-Key.");
+}

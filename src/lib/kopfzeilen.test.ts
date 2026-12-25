@@ -4,7 +4,7 @@ import {
   dateiRichtlinie,
   erzeugeNonce,
   istHttps,
-  istSeite,
+  istSeite, kopfzeilenOeffentlicherLink,
   PERMISSIONS_POLICY,
   seitenRichtlinie,
   sicherheitsKopfzeilen,
@@ -117,6 +117,14 @@ describe("Regeln des Proxys", () => {
       expect(istSeite(p), p).toBe(true);
     }
     for (const p of ["/datenschutz/x", "/impressumx", "/einstellungen/impressum", "/mein/datenschutz"]) expect(brauchtAnmeldung(p), p).toBe(true);
+  });
+
+  it("Formulare für Interessenten (Paket „interessenten“): ohne Anmeldung, unveränderte Seiten-Richtlinie, kein Referrer, kein Speichern, kein Index", () => {
+    expect(brauchtAnmeldung("/angaben/tok")).toBe(false);
+    expect(istSeite("/angaben/tok")).toBe(true);
+    for (const p of ["/angaben", "/angabenx/tok", "/interessenten", "/interessenten/neu"]) expect(brauchtAnmeldung(p), p).toBe(true);
+    expect(kopfzeilenOeffentlicherLink("/angaben/tok")).toEqual({ "Referrer-Policy": "no-referrer", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow, noarchive" });
+    for (const p of ["/", "/angabenx", "/einladung/tok", "/interessenten/angaben"]) expect(kopfzeilenOeffentlicherLink(p), p).toEqual({});
   });
 
   it("Seiten-Richtlinie für alles außer API und Next-Interna", () => {

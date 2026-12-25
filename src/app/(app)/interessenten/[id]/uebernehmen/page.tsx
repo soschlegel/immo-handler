@@ -1,0 +1,73 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import type { FeldDefinition } from "@/components/formular/typen";
+import { MietverhaeltnisFormular } from "@/components/formular/mietverhaeltnis-formular";
+import { MIETVERHAELTNIS_FELDER } from "@/components/stammdaten/felder";
+import { datumZuEingabe } from "@/lib/datum";
+import { centZuEingabe } from "@/lib/geld";
+import { formatiereIban } from "@/lib/iban";
+import { PRUEFDATEN_WOCHEN_MAX, PRUEFDATEN_WOCHEN_VORGABE } from "@/lib/interessenten/arten";
+import { einheitText } from "@/lib/nutzung";
+import { nachnameAus } from "@/lib/schreiben/anrede";
+import { akteurFuerSeite } from "@/server/access/akteur";
+import { VerbotenFehler } from "@/server/access/fehler";
+import { oder404 } from "@/server/aktion";
+import { uebernahmeVorgaben } from "@/server/dienste/interessenten-uebernahme";
+import { uebernimmAlsMieterAktion } from "../../aktionen";
+
+export const metadata: Metadata = { title: "Als Mieter übernehmen" };
+
+const ZUSATZ: FeldDefinition[] = [
+  { name: "iban", beschriftung: "IBAN des Mieters", abschnitt: "Bankverbindung für Guthaben und Kaution", breit: true },
+  { name: "kontoinhaber", beschriftung: "Kontoinhaber", breit: true },
+  { name: "notfallName", beschriftung: "Name", abschnitt: "Notfallkontakt", hinweis: "Wird ein Kontakt am Mietverhältnis." },
+  { name: "notfallTelefon", beschriftung: "Telefon", typ: "tel" },
+  { name: "notfallBeziehung", beschriftung: "Beziehung", breit: true },
+  { name: "pruefdatenWochen", beschriftung: "Prüfangaben löschen nach (Wochen)", typ: "zahl", abschnitt: "Danach löschen", breit: true, hinweis: `Nachweise und Antworten zu Einkommen, Insolvenz und Ähnlichem kommen nicht ins Mietverhältnis. Die App erinnert ans Löschen (0 bis ${PRUEFDATEN_WOCHEN_MAX} Wochen).` },
+];
+
+/** Prüfmaske „Als Mieter übernehmen“: Angelegt wird erst mit dem Absenden. */
+export default async function UebernehmenSeite({ params }: PageProps<"/interessenten/[id]/uebernehmen">) {
+  const { id } = await params;
+  const akteur = await akteurFuerSeite();
+  const v = await oder404(
+    uebernahmeVorgaben(akteur, id).catch((fehler) => {
+      if (fehler instanceof VerbotenFehler) return null;
+      throw fehler;
+    }),
+  );
+  if (!v) notFound();
+  if (v.stand !== "AUSGEWAEHLT") redirect(`/interessenten/${id}`);
+  const e = v.wohnung.expose;
+  return (
+    <MietverhaeltnisFormular
+      titel="Als Mieter übernehmen"
+      beschreibung={`für ${einheitText(v.wohnung.art)} ${v.wohnung.bezeichnung}. Bitte alles prüfen: Mit dem Absenden entsteht das Mietverhältnis.`}
+      pfad={[
+        { text: "Interessenten", href: "/interessenten" },
+        { text: v.mieter.map((m) => m.name).join(", "), href: `/interessenten/${id}` },
+      ]}
+      zurueck={`/interessenten/${id}`}
+      aktion={uebernimmAlsMieterAktion}
+      felder={[...MIETVERHAELTNIS_FELDER.filter((f) => !f.name.startsWith("anschriftNachAuszug")), ...ZUSATZ]}
+      werte={{
+        beginn: datumZuEingabe(e?.freiAb),
+        kaltmiete: centZuEingabe(e?.kaltmieteCent),
+        nebenkostenVorauszahlung: centZuEingabe(e?.nebenkostenCent),
+        kaution: centZuEingabe(e?.kautionCent),
+        personen: v.personen === null ? "" : String(v.personen),
+        iban: v.iban ? formatiereIban(v.iban) : "",
+        kontoinhaber: v.kontoinhaber ?? "",
+        notfallName: v.notfallName ?? "",
+        notfallTelefon: v.notfallTelefon ?? "",
+        notfallBeziehung: v.notfallBeziehung ?? "",
+        pruefdatenWochen: String(PRUEFDATEN_WOCHEN_VORGABE),
+      }}
+      versteckt={{ id, baseVersion: String(v.version) }}
+      kontoAbFrage
+      mieter={v.mieter.map((m) => ({ id: "", name: m.name, email: m.email ?? "", telefon: m.telefon ?? "", anrede: m.anrede === "HERR" || m.anrede === "FRAU" ? m.anrede : "", anredeNachname: m.anrede && nachnameAus(m.name) !== m.nachname ? m.nachname : "", anredeFrei: "" }))}
+      einzugAufgabe={v.wohnung.art !== "STELLPLATZ"}
+      absenden="Mietverhältnis anlegen"
+    />
+  );
+}

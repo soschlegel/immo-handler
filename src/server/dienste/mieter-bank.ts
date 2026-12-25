@@ -2,13 +2,12 @@
 // Web-Oberfläche; die IBAN geht nie ins AuditLog, nicht in Listen, Suche, REST oder MCP.
 
 import { z } from "zod";
-import { verlangeSchreiben } from "@/server/access/pruefen";
+import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { pruefe } from "./gemeinsam";
-import { verlangeWeb } from "./interessenten";
 import { ibanOpt, optText } from "./schemata";
 
 const UNBEKANNT = "Dieses Mietverhältnis gibt es nicht.";

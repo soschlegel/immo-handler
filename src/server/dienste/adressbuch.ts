@@ -1,4 +1,4 @@
-// Adressbuch (Paket „kontakte“): eine lesende Sicht über Kontakte, Mieter, Eigentümer und Hausverwaltungen. Gepflegt wird am
+// Adressbuch (Paket „kontakte“): eine lesende Sicht über Kontakte, Mieter, Interessenten, Eigentümer und Hausverwaltungen. Gepflegt wird am
 // Ursprung; die Tabellen bleiben getrennt.
 //
 // Rechte: Jede Quelle lädt mit den Bausteinen, die auch ihre eigene Seite nutzt (`kontaktBedingung`, `anMietverhaeltnisBedingung`,
@@ -11,14 +11,16 @@
 
 import { adressName, stelleAdressbuchZusammen, type AdressArt, type AdressOrt, type AdressZeile } from "@/lib/kontakte/adressbuch";
 import { heute as heuteBerechnen } from "@/lib/datum";
+import { personName } from "@/lib/interessenten/regeln";
 import { mietStatus } from "@/lib/zeitraum";
 import type { Prisma } from "@/generated/prisma/client";
-import { BESTAND_AN_MIETVERHAELTNIS, BESTAND_HAUSVERWALTUNG, BESTAND_KONTAKT, BESTAND_OBJEKT, BESTAND_WOHNUNG, und } from "@/server/access/bestand";
+import { BESTAND_AN_MIETVERHAELTNIS, BESTAND_AN_WOHNUNG, BESTAND_HAUSVERWALTUNG, BESTAND_KONTAKT, BESTAND_OBJEKT, BESTAND_WOHNUNG, und } from "@/server/access/bestand";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import {
   ALLGEMEINER_KONTAKT,
   anMietverhaeltnisBedingung,
+  anWohnungBedingung,
   eigentumsanteilBedingung,
   hausverwaltungBedingung,
   kontaktBedingung,
@@ -38,6 +40,7 @@ import { seitenLage } from "./blatt";
 import { listeEigentuemer } from "./eigentuemer";
 import { holeEigentumAmOrt } from "./eigentum";
 import { ortExistiert, type FinanzOrt } from "./finanz-ort";
+import { OFFENER_INTERESSENT } from "./interessenten-filter";
 
 export const PRO_SEITE = 50;
 
@@ -183,8 +186,31 @@ async function hausverwaltungen({ s, f }: Rahmen): Promise<AdressZeile[]> {
   }));
 }
 
-/** Weitere Quellen (z. B. Interessenten) hier ergänzen. */
-const QUELLEN = [kontakte, mieter, eigentuemer, hausverwaltungen];
+/** Paket „interessenten“: nur offene Vorgänge, je künftigem Vertragspartner eine Zeile. Namen können von Dritten stammen (Links). */
+async function interessenten({ s, f }: Rahmen): Promise<AdressZeile[]> {
+  if (f.allgemein) return [];
+  const amOrt: Prisma.InteressentWhereInput = f.ort ? (f.ort.art === "wohnobjekt" ? { wohnung: { wohnobjektId: f.ort.id } } : { wohnungId: f.ort.id }) : {};
+  const liste = await db.interessent.findMany({
+    where: undBereich<Prisma.InteressentWhereInput>({ AND: [amOrt, OFFENER_INTERESSENT, f.kandidaten ? {} : BESTAND_AN_WOHNUNG] }, anWohnungBedingung(s)),
+    select: { id: true, wohnung: EINHEIT, personen: { select: { id: true, vorname: true, name: true, telefon: true, email: true }, orderBy: { reihenfolge: "asc" } } },
+  });
+  return liste.flatMap((i) =>
+    i.personen.map((p) => ({
+      ...LEER,
+      schluessel: `interessent:${p.id}`,
+      id: i.id,
+      art: "INTERESSENT" as const,
+      name: personName(p),
+      telefon: p.telefon,
+      email: p.email,
+      orte: [{ text: `${i.wohnung.wohnobjekt.name} · ${i.wohnung.bezeichnung}`, href: `/interessenten/${i.id}` }],
+      href: `/interessenten/${i.id}`,
+    })),
+  );
+}
+
+/** Weitere Quellen hier ergänzen. */
+const QUELLEN = [kontakte, mieter, interessenten, eigentuemer, hausverwaltungen];
 
 /** Objekte und Einheiten für den Ort-Filter. */
 export async function adressbuchOrte(akteur: Akteur, kandidaten = false) {

@@ -41,7 +41,8 @@ export interface VorbelegungsModell {
     nebenkostenVorauszahlungCent: number | null;
     kautionCent: number | null;
   };
-  mieter: { name: string }[];
+  /** Geburtsdatum (JJJJ-MM-TT) und bisherige Anschrift aus einem übernommenen Interessenten (Paket „interessenten“), sonst leer */
+  mieter: { name: string; geburtsdatum?: string; anschrift?: string }[];
 }
 
 /** Zahl aus der Datenbank („65.5“) für das Formular („65,5“). */
@@ -71,7 +72,7 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
     a.weitereVermieter = weitere.map((x) => ({ name: x.name, anschrift: x.anschrift }));
   }
   a.zahlung = { iban: m.konto.iban ? formatiereIban(m.konto.iban) : "", inhaber: m.konto.inhaber, bank: m.konto.bank, lastschrift: false };
-  a.mieter = m.mieter.map((x) => ({ name: x.name, geburtsdatum: "", anschrift: "" }));
+  a.mieter = m.mieter.map((x) => ({ name: x.name, geburtsdatum: x.geburtsdatum ?? "", anschrift: x.anschrift ?? "" }));
   const etw = Boolean(m.wohnung.wegNummer || m.wohnung.miteigentumsanteil);
   // Ein Haus (auch in einer WEG) ist keine (Eigentums-)Wohnung: Mietsache „Haus“ mit Grundstück (Vorlage 1.1).
   const haus = m.wohnung.art === "HAUS";

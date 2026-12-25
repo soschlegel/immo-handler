@@ -94,6 +94,13 @@ import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietvertraege from "./mietvertraege";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as interessenten from "./interessenten";
+import * as interessentenLinks from "./interessenten-links";
+import * as interessentenLoeschen from "./interessenten-loeschen";
+import * as interessentenUebernahme from "./interessenten-uebernahme";
+import * as interessentenVorschlaege from "./interessenten-vorschlaege";
+import * as mieterBank from "./mieter-bank";
+import * as wohnungsgeber from "./wohnungsgeber";
 import * as schaeden from "./schaeden";
 import * as schaedenBezuege from "./schaeden-bezuege";
 import * as schaedenFotos from "./schaeden-fotos";
@@ -553,6 +560,34 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["listeVertragsdokumente", (a) => vertragsdokumente.listeVertragsdokumente(a, f.mv2.id)],
     ["holeVertragsdokument", (a) => vertragsdokumente.holeVertragsdokument(a, f.vertragsdokument.id)],
     ["waehlbareVertragsdokumente", (a) => vertragsdokumente.waehlbareVertragsdokumente(a, f.mv2.id)],
+    // Paket „interessenten“
+    ["listeInteressenten", (a) => interessenten.listeInteressenten(a, { ort: { art: "wohnung", id: f.w2.id } })],
+    ["holeInteressent", (a) => interessenten.holeInteressent(a, f.interessent.id)],
+    ["legeInteressentAn", (a) => interessenten.legeInteressentAn(a, f.w2.id, { personen: [{ vorname: "Ina", name: "X" }] })],
+    ["aendereInteressent", (a) => interessenten.aendereInteressent(a, f.interessent.id, 1, { personen: [{ vorname: "Ina", name: "X" }] })],
+    ["setzeInteressentStand", (a) => interessenten.setzeInteressentStand(a, f.interessent.id, 1, { stand: "ABGESAGT" })],
+    ["sageUebrigenAb", (a) => interessenten.sageUebrigenAb(a, f.interessent.id)],
+    ["zaehleUebrige", (a) => interessenten.zaehleUebrige(a, f.interessent.id)],
+    ["uebernimmVorschlaege", (a) => interessentenVorschlaege.uebernimmVorschlaege(a, f.interessent.id, "1", ["eigen.iban"])],
+    ["markiereGeprueft", (a) => interessentenVorschlaege.markiereGeprueft(a, f.interessent.id)],
+    ["linkVorgaben", (a) => interessentenLinks.linkVorgaben(a, f.w2.id)],
+    ["erzeugeInteressentLink", (a) => interessentenLinks.erzeugeInteressentLink(a, f.interessent.id, "ENTSCHEIDUNG", {})],
+    ["erzeugeOffenenLink", (a) => interessentenLinks.erzeugeOffenenLink(a, f.w2.id, {})],
+    ["widerrufeLink", (a) => interessentenLinks.widerrufeLink(a, f.interessentLink.id)],
+    ["holeOffenenLink", (a) => interessentenLinks.holeOffenenLink(a, f.w2.id)],
+    ["loescheInteressent", (a) => interessentenLoeschen.loescheInteressent(a, f.interessent.id)],
+    ["loeschePruefdaten", (a) => interessentenLoeschen.loeschePruefdaten(a, f.interessent.id)],
+    ["setzeLoeschfrist", (a) => interessentenLoeschen.setzeLoeschfrist(a, f.interessent.id, 1, { loeschenAb: "2099-01-01" })],
+    ["ladeNachweis", (a) => interessentenLoeschen.ladeNachweis(a, f.interessent.id, f.nachweis.id)],
+    ["uebernahmeVorgaben", (a) => interessentenUebernahme.uebernahmeVorgaben(a, f.interessent.id)],
+    ["uebernimmAlsMieter", (a) => interessentenUebernahme.uebernimmAlsMieter(a, f.interessent.id, 1, { beginn: "2099-01-01", kaltmiete: "1", mieter: [{ name: "X" }] })],
+    ["holeMieterBank", (a) => mieterBank.holeMieterBank(a, f.mv2.id)],
+    ["setzeMieterBank", (a) => mieterBank.setzeMieterBank(a, f.mv2.id, { iban: "DE89370400440532013000" })],
+    ["holeWohnungsgeber", (a) => wohnungsgeber.holeWohnungsgeber(a, f.mv2.id)],
+    ["erzeugeWohnungsgeberbestaetigung", (a) => wohnungsgeber.erzeugeWohnungsgeberbestaetigung(a, f.mv2.id, { einzug: "2024-01-01" })],
+    ["setzeWohnungsgeberStand", (a) => wohnungsgeber.setzeWohnungsgeberStand(a, f.mv2.id, 1, {})],
+    ["erzeugeAuszugsbestaetigung", (a) => wohnungsgeber.erzeugeAuszugsbestaetigung(a, f.mv2.id, { auszug: "2024-01-01" })],
+    ["widerrufeLink (offener Link)", (a) => interessentenLinks.widerrufeLink(a, f.offenerLink.id)],
     // Paket „schaeden“
     ["listeSchaeden", (a) => schaeden.listeSchaeden(a, { ort: { art: "wohnung", id: f.w2.id } })],
     ["holeSchaden", (a) => schaeden.holeSchaden(a, f.schaden.id)],
@@ -939,6 +974,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "finanz-test-hilfe.ts": "Testhilfe",
   "sicht-test-hilfe.ts": "Testhilfe",
   "test-pdf.ts": "Testhilfe",
+  "interessenten-test-hilfe.ts": "Testhilfe",
   "schemata.ts": "reine Eingabeprüfung (zod)",
   "dokument-schemata.ts": "reine Eingabeprüfung (zod)",
   "finanz-schemata.ts": "reine Eingabeprüfung (zod)",
@@ -947,6 +983,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "expose-schemata.ts": "reine Eingabeprüfung (zod)",
   "nebenkosten-aufstellung.ts": "Paket „schreiben2“: reine Umformung des geprüft geladenen Stands",
   "audit-filter.ts": "reine Filter-/Anzeigefunktionen; die AuditLog-Ansicht ist nur ADMIN (oben geprüft)",
+  "interessenten-schemata.ts": "reine Eingabeprüfung (zod)",
+  "interessenten-filter.ts": "reine Filterfunktionen; Zugriff und Bereich prüft interessenten.ts",
+  "interessentenportal.ts": "öffentlicher Weg der Interessenten ohne Akteur (nur mit gültigem Token), eigener Test interessentenportal.db.test.ts",
   "schaeden-schemata.ts": "reine Eingabeprüfung (zod)",
   "schaeden-filter.ts": "reine Filterfunktionen; den Bereich hängt schaeden.ts an",
   "aufgaben-filter.ts": "reine Filterfunktionen; den Bereich hängt aufgaben.ts an",
@@ -967,6 +1006,12 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind oder nichts Ortsbezogenes liefern. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "interessenten.ts:darfPruefung": "reine Rechteprüfung der Dienste (liefert nur ja oder nein)",
+  "interessenten.ts:verlangeInteressent": "Transaktionshilfe: lädt und prüft das Recht an der Einheit",
+  "interessenten.ts:wechsleStandInTx": "Transaktionshilfe der geprüften Dienste (Stand, Absage, Übernahme)",
+  "mieter-bank.ts:setzeMieterBankInTx": "Transaktionshilfe von setzeMieterBank und uebernimmAlsMieter (bereits geprüft)",
+  "mietverhaeltnisse.ts:legeMietverhaeltnisAnInTx": "Transaktionshilfe von legeMietverhaeltnisAn und uebernimmAlsMieter (bereits geprüft)",
+  "wgb-aufgabe.ts:legeWgbAufgabeAnInTx": "Transaktionshilfe von legeMietverhaeltnisAn und uebernimmAlsMieter (bereits geprüft)",
   "kaution.ts:ladeKautionsDaten": "Ladehilfe (ohne Akteur) der geprüften Kautions-Dienste",
   "mietanpassung.ts:verlangeWebSchreiben": "reine Rechteprüfung der Dienste mietanpassung.ts und mieterhoehungen.ts",
   "kaution.ts:rechneKaution": "reine Umformung bereits geladener (geprüfter) Daten",

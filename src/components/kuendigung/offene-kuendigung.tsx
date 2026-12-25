@@ -17,6 +17,7 @@ import type { MietzeitFrageDaten } from "@/components/formular/mietzeit-frage";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Meldung } from "@/components/ui/meldung";
+import { FREIWILLIG } from "@/lib/kuendigung/aufgaben";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { formularName } from "@/lib/formular/adresse";
 import { ART_TEXT, endeBeimBestaetigen, endeNachRuecknahme, FORM_TEXT, STATUS_TEXT, vermieterEndeGilt, VON_GENITIV, VON_TEXT, type KuendigungStatus } from "@/lib/kuendigung/regeln";
@@ -281,7 +282,7 @@ export function AuszugAufgaben({ p, primaer }: { p: KuendigungProps; primaer?: b
       mietverhaeltnisId={p.mv.id}
       ende={formatiereDatum(p.auszug.ende)}
       primaer={primaer}
-      vorschlaege={p.auszug.schritte.map((s) => ({ schritt: s.schritt, titel: s.titel, beschreibung: s.beschreibung, faelligAm: datumZuEingabe(s.faelligAm), vorhandenId: s.vorhanden?.id ?? null }))}
+      vorschlaege={p.auszug.schritte.map((s) => ({ schritt: s.schritt, titel: s.titel, beschreibung: s.beschreibung, faelligAm: datumZuEingabe(s.faelligAm), freiwillig: FREIWILLIG.includes(s.schritt), vorhandenId: s.vorhanden?.id ?? null }))}
     />
   );
 }

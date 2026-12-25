@@ -5,13 +5,14 @@
 import { MAX_PERSONEN } from "@/lib/interessenten/arten";
 import { baueVorschlaege, EIGENE_FELDER, PERSON_FELDER, type StandDaten, type Vorschlag } from "@/lib/interessenten/vorschlaege";
 import { KonfliktFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeSchreiben } from "@/server/access/pruefen";
+import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { alsStand, geltendeEingaben, kennzeichen, ladeLinks, ladeStammdaten } from "@/server/interessenten/laden";
+import { eigeneFelder, speicherePersonen } from "@/server/interessenten/speichern";
 import { pruefe } from "./gemeinsam";
-import { eigeneFelder, speicherePersonen, verlangeInteressent, verlangeWeb } from "./interessenten";
+import { verlangeInteressent } from "./interessenten";
 import { interessentSchema } from "./interessenten-schemata";
 
 /** Übernimmt die gewählten Vorschläge (`schluessel`) in die Stammdaten; `gezeigt` ist das Kennzeichen des gezeigten Stands. */

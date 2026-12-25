@@ -8,7 +8,7 @@
 import { heute } from "@/lib/datum";
 import { spaetestensLoeschen } from "@/lib/interessenten/regeln";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
+import { verlangeSchreiben, verlangeUnterangabeLoeschen, verlangeWeb } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
@@ -16,7 +16,7 @@ import { db } from "@/server/db";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { raeumeDateiAuf } from "./dokument-ablage";
 import { pruefe, pruefeVersion } from "./gemeinsam";
-import { darfPruefung, UNBEKANNT_INTERESSENT, verlangeInteressent, verlangeWeb } from "./interessenten";
+import { darfPruefung, UNBEKANNT_INTERESSENT, verlangeInteressent } from "./interessenten";
 import { fristSchema } from "./interessenten-schemata";
 
 async function raeumeAuf(hashes: readonly string[]) {

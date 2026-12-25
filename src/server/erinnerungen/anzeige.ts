@@ -76,6 +76,11 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         select: { id: true, titel: true, gemeldetVon: true, gemeldetAm: true, mietverhaeltnis: { select: { mieter: MV_AUSWAHL.mieter } }, ...ORT_AUSWAHL },
       })
     : [];
+  // Paket „interessenten“: ohne Namen (sie können von Dritten stammen und gingen „mit Einzelheiten“ ans Gerät)
+  const interessentIds = ids(["interessent-angaben", "interessent-loeschen"]);
+  const interessenten = interessentIds.length
+    ? await db.interessent.findMany({ where: undBereich({ id: { in: interessentIds }, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)), select: { id: true, wohnung: ORT_AUSWAHL.wohnung } })
+    : [];
   const mvIds = ids(["rueckstand", "ausgeglichen", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "mieterhoehung-frist", "index-uebernehmen", "staffel"]);
   const [aufgaben, vertraege, darlehen, ausweise, mvs] = await Promise.all([
     aufgabenIds.length
@@ -214,6 +219,17 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         // Freitext eines Mieters steht nie im Hinweis (er geht „mit Einzelheiten“ auch als Mitteilung ans Gerät und über MCP hinaus).
         const was = x.gemeldetVon === "MIETERBEREICH" ? mieterText(x.mietverhaeltnis?.mieter ?? []) : x.titel;
         t = { titel: `${wort}: ${was}`, text: verbinde(ortText(x), `gemeldet am ${formatiereDatum(x.gemeldetAm)}`), ziel: `/schaeden/${x.id}` };
+        break;
+      }
+      case "interessent-angaben":
+      case "interessent-loeschen": {
+        const x = interessenten.find((v) => v.id === b);
+        if (!x) break;
+        const loeschen = zahl(h.daten, "pruefdaten") ? "Nachweise und Prüfangaben nach dem Vertragsschluss" : "alles zu dieser Person";
+        t =
+          h.anlass === "interessent-angaben"
+            ? { titel: "Neue Angaben eines Interessenten", text: verbinde(ortText(x), `eingegangen am ${datum}`), ziel: `/interessenten/${x.id}` }
+            : { titel: "Daten eines Interessenten löschen", text: verbinde(ortText(x), `${loeschen}, vorgemerkt ab ${datum}`), ziel: `/interessenten/${x.id}` };
         break;
       }
       case "woche": {

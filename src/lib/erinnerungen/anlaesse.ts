@@ -5,7 +5,7 @@
 // ohne Titel; Einzelheiten nur in der App oder, wenn die Person es einschaltet, „mit Einzelheiten“.
 
 /** Schalter in den Einstellungen; ein Schalter kann mehrere Anlässe umfassen (Rückstand und „ausgeglichen“). */
-export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "mietanpassung", "schadensmeldung", "schaeden", "woche"] as const;
+export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "mietanpassung", "schadensmeldung", "schaeden", "interessenten", "woche"] as const;
 export type AnlassSchalter = (typeof ANLASS_SCHALTER)[number];
 
 export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: string }> = {
@@ -26,10 +26,12 @@ export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: str
   // Paket „schaeden“
   schadensmeldung: { titel: "Schadensmeldung eines Mieters", hinweis: "Wenn ein Mieter im Mieterbereich einen Schaden meldet (bis Sie den Status ändern) oder etwas nachreicht (bis Sie etwas in den Verlauf, zum Handwerker oder zum Termin eintragen). Meldet er einen Notfall, kommt die Mitteilung sofort und auch in der Ruhezeit. Ausgeschaltet kommt sie auch im Notfall nicht." },
   schaeden: { titel: "Offene Schäden", hinweis: "Offene Notfälle und Schäden, an denen sich seit 14 Tagen nichts bewegt hat." },
+  // Paket „interessenten“
+  interessenten: { titel: "Interessenten", hinweis: "Wenn über einen Link Angaben eines Interessenten eingehen (bis Sie sie geprüft haben) und wenn Daten zu löschen sind: nach einer Absage, nach dem Vertragsschluss oder wenn sich sechs Monate nichts bewegt hat." },
   woche: { titel: "Wochenübersicht", hinweis: "Montags ab 7 Uhr: was diese Woche ansteht, offene Rückstände, neue Dateien im Eingang." },
 };
 
-export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "schaden-meldung", "schaden-notfallmeldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand", "woche"] as const;
+export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "schaden-meldung", "schaden-notfallmeldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand", "interessent-angaben", "interessent-loeschen", "woche"] as const;
 export type Anlass = (typeof ANLAESSE)[number];
 
 export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
@@ -54,6 +56,8 @@ export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
   "schaden-ergaenzung": "schadensmeldung",
   "schaden-notfall": "schaeden",
   "schaden-stillstand": "schaeden",
+  "interessent-angaben": "interessenten",
+  "interessent-loeschen": "interessenten",
   woche: "woche",
 };
 
@@ -120,6 +124,10 @@ export function neutralerText(anlass: string, n = 1, daten?: { anzahl?: number }
       return mehr ? `${n} Notfälle sind offen` : "Ein Notfall ist offen";
     case "schaden-stillstand":
       return mehr ? `${n} Schäden sind seit 14 Tagen ohne Bewegung` : "Ein Schaden ist seit 14 Tagen ohne Bewegung";
+    case "interessent-angaben":
+      return mehr ? `Angaben von ${n} Interessenten eingegangen` : "Angaben eines Interessenten eingegangen";
+    case "interessent-loeschen":
+      return mehr ? `Daten von ${n} Interessenten sind zu löschen` : "Daten eines Interessenten sind zu löschen";
     case "woche": {
       const a = daten?.anzahl ?? 0;
       return a > 0 ? `Wochenübersicht: ${a} ${a === 1 ? "Hinweis" : "Hinweise"}` : "Wochenübersicht";

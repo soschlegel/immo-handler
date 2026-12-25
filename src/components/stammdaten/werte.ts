@@ -42,8 +42,10 @@ export function wohnobjektWerte(w: {
   angebotspreisCent?: number | null;
   anzeigeUrl?: Text;
   entfernungZehntelKm?: number | null;
+  meldebehoerdeUrl?: Text;
 }): Record<string, string> {
   return {
+    meldebehoerdeUrl: w.meldebehoerdeUrl ?? "",
     entfernung: w.entfernungZehntelKm ? kilometerText(w.entfernungZehntelKm) : "",
     name: w.name,
     strasse: w.strasse,

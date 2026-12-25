@@ -7,6 +7,7 @@ import type { AnlassDefinition } from "../typen";
 import { nebenkostenfristAnlass } from "./nebenkostenfrist";
 import { rueckstaendeAnlass } from "./rueckstaende";
 import { kautionAnlass, mahnfristAnlass } from "./kaution";
+import { interessentenAnlass } from "./interessenten";
 import { mietanpassungAnlass } from "./mietanpassung";
 import { schadensmeldungAnlass, schaedenAnlass } from "./schaeden";
 import { unterschriftAnlass } from "./unterschrift";
@@ -26,4 +27,5 @@ export const ANLASS_REGISTRY: readonly { schalter: Exclude<AnlassSchalter, "woch
   { schalter: "mietanpassung", definition: mietanpassungAnlass },
   { schalter: "schadensmeldung", definition: schadensmeldungAnlass },
   { schalter: "schaeden", definition: schaedenAnlass },
+  { schalter: "interessenten", definition: interessentenAnlass },
 ];

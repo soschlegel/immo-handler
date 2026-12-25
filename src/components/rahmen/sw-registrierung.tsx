@@ -11,7 +11,8 @@ import { merkeInstallAngebot } from "@/components/pwa/install-zustand";
 export function SwRegistrierung() {
   useEffect(() => {
     const aufraeumen = merkeInstallAngebot();
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+    // Paket „interessenten“: Auf den öffentlichen Formularen bleibt im Browser fremder Personen nichts zurück.
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator && !location.pathname.startsWith("/angaben/")) {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
         // Ohne Worker (z. B. ohne HTTPS) läuft die App unverändert weiter.
       });

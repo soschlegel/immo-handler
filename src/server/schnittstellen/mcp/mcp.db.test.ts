@@ -121,6 +121,9 @@ const LESEN = [
   // Paket „schaeden“
   "liste_schaeden",
   "get_schaden",
+  // Paket „interessenten“
+  "liste_interessenten",
+  "get_interessent",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -161,6 +164,8 @@ const SCHREIBEN = [
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(
     "update_dokument",
+    // Paket „interessenten“: nur Stand und Notiz (kein create_)
+    "update_interessent",
     // Paket „MCP-Upload“: Eingang lesen und zuordnen, hochladen (nur mit Schreib-Key).
     "liste_eingang",
     "get_eingang",
