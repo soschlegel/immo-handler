@@ -48,8 +48,10 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         <strong>Titel vorschlagen</strong>; geändert wird erst mit „Speichern“.
       </p>
       <p>
-        <strong>Die Liste</strong> an Mietverhältnis, Einheit und Wohnobjekt ist geteilt in Verträge, Abrechnungen (je Jahr, das
-        neueste offen), Schreiben, Fotos und Protokolle sowie Sonstiges. Ab zehn Dokumenten stehen darüber eine Suche und
+        <strong>Die Liste</strong> an Mietverhältnis, Einheit und Wohnobjekt ist geteilt in Verträge, Abrechnungen,
+        Rechnungen und Belege (beide je Jahr, das neueste offen), Schreiben, Fotos und Protokolle sowie Sonstiges. Unter
+        „Rechnungen und Belege“ steht alles mit der Kategorie „Rechnung“, dazu Dokumente, die an einer Buchung hängen oder
+        an einem Schaden als Angebot oder Rechnung. Ab zehn Dokumenten stehen darüber eine Suche und
         Filter nach Abschnitt, Jahr und Freigabe für Mieter. Haben Sie dasselbe Schreiben mehrfach erzeugt oder dieselbe
         Abrechnung mehrfach abgelegt, zeigt die Liste die neueste und darunter „1 ältere Fassung“ zum Aufklappen. Das ist nur
         die Anzeige: Jede Fassung bleibt erhalten. Im Zweifel stehen Dokumente einzeln.

@@ -32,6 +32,9 @@ export const EINTRAG_AUSWAHL = {
   vertragsunterschrift: { select: { vermieterUnterschrieben: true, mieterUnterschrieben: true } },
   mietvertragsentwuerfe: { select: { id: true }, take: 1 },
   aufhebungsvertraege: { select: { id: true }, take: 1 },
+  buchungen: { select: { id: true }, take: 1 },
+  schadenId: true,
+  schadenRolle: true,
 } as const satisfies Prisma.DokumentSelect;
 
 export type EintragRoh = Prisma.DokumentGetPayload<{ select: typeof EINTRAG_AUSWAHL }>;
@@ -93,5 +96,7 @@ export async function zuEintraegen(client: Tx | typeof db, zeilen: readonly Eint
     fuerMieter: d.fuerMieter,
     unterschrift: unterschriftVon(d),
     vorgang: vorgaenge.get(d.id) ?? null,
+    // Ohne Schaden zählt die Rolle nicht (sie bleibt stehen, wenn der Schaden gelöscht wird).
+    beleg: d.buchungen.length > 0 || (d.schadenId !== null && (d.schadenRolle === "ANGEBOT" || d.schadenRolle === "RECHNUNG")),
   }));
 }

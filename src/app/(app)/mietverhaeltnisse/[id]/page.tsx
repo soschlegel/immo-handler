@@ -79,10 +79,8 @@ export const metadata: Metadata = { title: "Mietverhältnis" };
 
 export default async function MietverhaeltnisSeite({
   params,
-  searchParams,
 }: PageProps<"/mietverhaeltnisse/[id]">) {
   const { id } = await params;
-  const kontoSeite = Number((await searchParams).konto) || 1;
   const akteur = await akteurFuerSeite();
   const mv = await oder404(holeMietverhaeltnis(akteur, id));
   const rechte = await rechteAmOrt(akteur, { mietverhaeltnisId: mv.id });
@@ -383,8 +381,6 @@ export default async function MietverhaeltnisSeite({
           <MietkontoBereich
             daten={mietkonto}
             wohnungId={mv.wohnung.id}
-            seite={kontoSeite}
-            href={(s) => `/mietverhaeltnisse/${mv.id}?konto=${s}#mietkonto-titel`}
             schreiben={schreiben}
             loeschen={rechte.unterangabeLoeschen}
             mensch={akteur.art === "sitzung"}

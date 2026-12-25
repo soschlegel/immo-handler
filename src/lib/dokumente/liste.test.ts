@@ -18,6 +18,12 @@ describe("Dokumentenliste", () => {
       ["schreiben", 1, [null, ["brief"]]],
     ]);
   });
+  it("Rechnungen und Belege zwischen Abrechnungen und Schreiben, je Jahr", () => {
+    const mit = [...liste, eintrag({ id: "r25", kategorie: "RECHNUNG", datum: "2025-03-01" }), eintrag({ id: "r24", kategorie: "SONSTIGES", beleg: true, datum: "2024-05-01" })];
+    expect(gliedere(mit).map((a) => a.abschnitt)).toEqual(["vertraege", "abrechnungen", "rechnungen", "schreiben"]);
+    expect(gliedere(mit)[2].gruppen.map((g) => [g.jahr, g.eintraege[0].neueste.id])).toEqual([[2025, "r25"], [2024, "r24"]]);
+    expect(filtere(mit, { ...OHNE_FILTER, abschnitt: "rechnungen", jahr: 2024 }).map((d) => d.id)).toEqual(["r24"]);
+  });
   it("Filter nach Abschnitt, Jahr und Freigabe", () => {
     const ids = (f: Partial<typeof OHNE_FILTER>) => filtere(liste, { ...OHNE_FILTER, ...f }).map((d) => d.id);
     expect(ids({ jahr: 2024 })).toEqual(["n24a", "n24b"]);

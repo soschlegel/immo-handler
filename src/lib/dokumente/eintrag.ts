@@ -35,6 +35,8 @@ export interface DokumentEintrag {
   unterschrift: Unterschrift | null;
   /** Vorgang, aus dem die App das Dokument erzeugt hat, z. B. „Abrechnung:<id>“; sonst null */
   vorgang: string | null;
+  /** Paket „nacharbeit8“: hängt an einer Buchung oder als Angebot bzw. Rechnung an einem Schaden */
+  beleg: boolean;
 }
 
 export type StandTon = "warnung" | "erfolg" | "akzent";

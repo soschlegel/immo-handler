@@ -1,6 +1,6 @@
 "use client";
 
-// Tabelle der Dokumente eines Orts (Paket „dokumente2“): in Abschnitten, Abrechnungen je Jahr (neuestes offen), ältere
+// Tabelle der Dokumente eines Orts (Paket „dokumente2“): in Abschnitten, Abrechnungen und Rechnungen je Jahr (neuestes offen), ältere
 // Fassungen eingeklappt; ab zehn Dokumenten mit Suche und Filtern. Die Regeln stehen in `src/lib/dokumente/`. An einer
 // Abrechnung (`gegliedert={false}`) eine Liste in der Reihenfolge der Rollen, ebenfalls mit eingeklappten Fassungen.
 
@@ -45,14 +45,14 @@ const DATEI_ART: Record<string, string> = { "application/pdf": "PDF", "image/jpe
 export function DokumentenAbschnitte({ dokumente, ortArt, schreiben, gegliedert }: { dokumente: ListenDokument[]; ortArt: OrtArt; schreiben: boolean; gegliedert: boolean }) {
   const basis = useId();
   const [filter, setFilter] = useState(OHNE_FILTER);
-  /** Jahre, die vom Ausgangsstand (neuestes offen) abweichen */
-  const [umgeschaltet, setUmgeschaltet] = useState<ReadonlySet<number>>(new Set());
+  /** Jahre („abrechnungen:2024“), die vom Ausgangsstand (neuestes offen) abweichen */
+  const [umgeschaltet, setUmgeschaltet] = useState<ReadonlySet<string>>(new Set());
   const gefiltert = istGefiltert(filter);
   const treffer = filtere(dokumente, filter);
   const abschnitte = gegliedert ? gliedere(treffer) : [];
   const alleJahre = jahreIn(dokumente);
   const vorhandene = new Set(gliedere(dokumente).map((a) => a.abschnitt));
-  const schalte = (jahr: number) =>
+  const schalte = (jahr: string) =>
     setUmgeschaltet((alt) => {
       const neu = new Set(alt);
       if (!neu.delete(jahr)) neu.add(jahr);
@@ -129,7 +129,8 @@ export function DokumentenAbschnitte({ dokumente, ortArt, schreiben, gegliedert 
               {a.gruppen.flatMap((g, nr) => {
                 if (g.jahr === null) return g.eintraege.map(eintrag);
                 const jahr = g.jahr;
-                const offen = gefiltert || (nr === 0) !== umgeschaltet.has(jahr);
+                const schluessel = `${a.abschnitt}:${jahr}`;
+                const offen = gefiltert || (nr === 0) !== umgeschaltet.has(schluessel);
                 return [
                   <tr key={jahr} className={ZWISCHENZEILE}>
                     <td colSpan={SPALTEN} className="p-0">
@@ -137,7 +138,7 @@ export function DokumentenAbschnitte({ dokumente, ortArt, schreiben, gegliedert 
                         type="button"
                         aria-expanded={offen}
                         disabled={gefiltert}
-                        onClick={() => schalte(jahr)}
+                        onClick={() => schalte(schluessel)}
                         className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm font-medium enabled:hover:bg-flaeche-2/50"
                       >
                         <ChevronRight className={cn("size-4 shrink-0 text-gedaempft transition-transform", offen && "rotate-90")} aria-hidden />

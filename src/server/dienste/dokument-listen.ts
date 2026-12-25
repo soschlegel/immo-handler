@@ -42,7 +42,7 @@ const LISTEN_FELDER = {
 
 /** Ohne die Bezüge, aus denen `eintrag` entsteht. */
 function ohneBezuege<T extends EintragRoh>(d: T) {
-  const weg = ["wohnobjekt", "wohnung", "mietverhaeltnis", "abrechnung", "vertragsunterschrift", "mietvertragsentwuerfe", "aufhebungsvertraege"] as const;
+  const weg = ["wohnobjekt", "wohnung", "mietverhaeltnis", "abrechnung", "vertragsunterschrift", "mietvertragsentwuerfe", "aufhebungsvertraege", "buchungen", "schadenId", "schadenRolle"] as const;
   return Object.fromEntries(Object.entries(d).filter(([k]) => !(weg as readonly string[]).includes(k))) as Omit<T, (typeof weg)[number]>;
 }
 
