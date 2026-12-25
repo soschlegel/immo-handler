@@ -74,6 +74,13 @@ export const Mietvertrag: HilfeAbschnitt = {
         wurden, kennzeichnen Sie am Mietverhältnis mit <strong>Unterschriebenen Vertrag kennzeichnen</strong> als
         geltenden Vertrag. Dort steht immer, welcher Vertrag gilt: das zuletzt von beiden Seiten unterschriebene Exemplar.
       </p>
+      <p id="mietvertrag-uebernehmen">
+        <strong>Bestehenden Mietvertrag übernehmen</strong> (z. B. nach dem Kauf einer vermieteten Wohnung): Ein neuer Vertrag ist nicht nötig. Am
+        Mietverhältnis öffnen Sie <strong>Unterschriebenen Vertrag kennzeichnen</strong>, laden den alten Vertrag hoch oder wählen das schon
+        abgelegte Dokument, tragen das damalige Datum ein und lassen beide Schalter an, wenn Mieter und damaliger Vermieter unterschrieben haben.
+        Als Notiz genügt „Vermieterseite: Voreigentümer“. Danach gilt dieser Vertrag; <strong>Mietvertrag erstellen</strong> bleibt als kleiner Knopf
+        für später.
+      </p>
       <p>
         <strong>Erinnerung:</strong> Fehlt 14 Tage nach dem Erzeugen das vollständig unterschriebene Exemplar, erscheint
         der Vertrag unter <strong>Was steht an</strong> und auf <strong>Einrichten</strong> – nicht für beendete

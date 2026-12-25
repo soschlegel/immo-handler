@@ -2845,6 +2845,7 @@ test("Drei Fotos am Mietverhältnis als ein PDF ablegen: Reihenfolge ändern, ge
 test("Unterschriebenes Exemplar aus zwei Fotos anhängen", async ({ page }) => {
   await alsAdmin(page);
   await page.goto(fotosMvPfad);
+  await expect(page.getByText("Noch kein Mietvertrag erstellt")).toBeVisible();
   await page.getByRole("button", { name: "Unterschriebenen Vertrag kennzeichnen" }).click();
   const dialog = page.getByRole("dialog", { name: "Geltenden, unterschriebenen Vertrag kennzeichnen" });
   await feld(dialog, "Dokument").selectOption("datei");
@@ -2854,6 +2855,9 @@ test("Unterschriebenes Exemplar aus zwei Fotos anhängen", async ({ page }) => {
   await expect(dialog).toBeHidden();
   const geltend = page.getByTestId("geltender-vertrag");
   await expect(geltend.getByText(/unterschrieben am \d\d\.\d\d\.\d{4}/).first()).toBeVisible();
+  // Paket „ansicht“: mit übernommenem Vertrag kein großer Leerzustand mehr, nur der kleine Knopf
+  await expect(page.getByText("Noch kein Mietvertrag erstellt")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mietvertrag erstellen" })).toHaveCount(1);
   await geltend.locator('a[href^="/dokumente/"]').first().click();
   await expect(page).toHaveURL(/\/dokumente\/[^/]+$/);
   expect(await pdfSeiten(page)).toEqual(["quer", "hoch"]);

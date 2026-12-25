@@ -13,6 +13,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 - **Links sind überall als solche zu erkennen:** Akzentfarbe mit kleinem Pfeil, im Satz nur Farbe; Symbole für Telefon, E-Mail, neues Fenster und Download. Zeilen und Karten, die zu einer Seite führen, sind ganz anklickbar, mit Pfeil rechts und farbiger Randmarke. Aktionen mit Text sind immer Knöpfe mit Rand.
 - Je Zeile gibt es dafür nur noch ein Ziel: Der Mieter in der Einheitenliste, die Einheit in Mieter- und Abrechnungsliste, die Orte im Adressbuch und in der Suche und die Unterlagen bei Kaufkandidaten stehen als Text da und sind auf der Seite des Eintrags verlinkt.
+- **Übernommener Mietvertrag:** Ist am Mietverhältnis ein außerhalb der App erstellter Vertrag gekennzeichnet, entfällt der große Kasten „Noch kein Mietvertrag erstellt“; „Mietvertrag erstellen“ steht als kleiner Knopf daneben. Beim Kennzeichnen erklärt ein Hinweis, dass bei einem vom Voreigentümer übernommenen Vertrag dessen Unterschrift zählt. Hilfe: „Bestehenden Mietvertrag übernehmen“.
 - **Selbstauskunft als PDF** enthält nur noch die Prüfangaben: Bankverbindung und Notfallkontakt stehen weiter am Mietverhältnis, aber nicht mehr im PDF (Vorlage 1.1). Bereits erzeugte PDFs ändern sich nicht. Datenschutzerklärung, Fassung 26.
 - **Geschützte Dokumente** (Selbstauskunft, übernommene Nachweise) können neben Administratoren auch Bearbeiter des Objekts löschen, nur in der Web-Oberfläche. Andere Dokumente löschen weiter nur Administratoren bzw. Bearbeiter an eigenen Objekten.
 

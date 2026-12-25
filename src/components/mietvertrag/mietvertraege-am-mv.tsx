@@ -12,7 +12,7 @@ import { Verweis } from "@/components/ui/verweis";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import type { ReactNode } from "react";
 import { ZustandAbzeichen } from "./vertragsdokumente";
-import type { VertragsZustand } from "@/lib/mietvertrag/unterschrift";
+import { zeigtVertragsLeerzustand, type VertragsZustand } from "@/lib/mietvertrag/unterschrift";
 
 
 export interface MietvertragsEintrag {
@@ -70,6 +70,8 @@ export function MietvertraegeAmMv({
   eintraege,
   schreiben: darfSchreiben,
   stellplatz = false,
+  extern,
+  geltend,
   zusatz,
 }: {
   mietverhaeltnisId: string;
@@ -77,20 +79,24 @@ export function MietvertraegeAmMv({
   schreiben: boolean;
   /** Stellplatz/Garage (Paket „Häuser“): kein Wohnraummietvertrag aus dem Mustertext. */
   stellplatz?: boolean;
+  /** Paket „ansicht“: Es gibt einen außerhalb der App erstellten bzw. einen geltenden Vertrag; dann kein großer Leerzustand. */
+  extern: boolean;
+  geltend: boolean;
   /** Paket „vertrag“: geltender Vertrag und extern erstellter Vertrag unter der Liste */
   zusatz?: ReactNode;
 }) {
   const sichtbar = darfSchreiben ? eintraege : eintraege.filter((e) => e.status === "ERZEUGT");
   const schreiben = darfSchreiben && !stellplatz;
+  const leer = zeigtVertragsLeerzustand({ eintraege: sichtbar.length, extern, geltend });
   return (
     <section aria-labelledby="mietvertrag-titel" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id="mietvertrag-titel" className="text-base font-semibold tracking-tight">
           Mietvertrag
         </h2>
-        {schreiben && sichtbar.length > 0 && <Erstellen mietverhaeltnisId={mietverhaeltnisId} />}
+        {schreiben && !leer && <Erstellen mietverhaeltnisId={mietverhaeltnisId} />}
       </div>
-      {sichtbar.length === 0 ? (
+      {leer ? (
         <LeererZustand
           icon={FileSignature}
           titel="Noch kein Mietvertrag erstellt"
@@ -104,7 +110,7 @@ export function MietvertraegeAmMv({
           aktion={schreiben ? <Erstellen mietverhaeltnisId={mietverhaeltnisId} primaer /> : undefined}
           className="py-10"
         />
-      ) : (
+      ) : sichtbar.length > 0 && (
         <Karte>
           <ul className="divide-y divide-rand">
             {sichtbar.map((e) => (

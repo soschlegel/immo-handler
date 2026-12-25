@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  exemplarTitel,
+  exemplarTitel, zeigtVertragsLeerzustand,
   geltenderVertrag,
   massgeblicherVertrag,
   MELDUNG_DATUM_ZUKUNFT,
@@ -155,5 +155,18 @@ describe("exemplarTitel", () => {
   it("Vertrag und Nachtrag", () => {
     expect(exemplarTitel("VERTRAG", null)).toBe("Mietvertrag (unterschrieben)");
     expect(exemplarTitel("NACHTRAG", "Mieterhöhung 2027")).toBe("Nachtrag: Mieterhöhung 2027");
+  });
+});
+
+describe("zeigtVertragsLeerzustand (Paket „ansicht“)", () => {
+  const ohne = { eintraege: 0, extern: false, geltend: false };
+  it("nur ohne jeden Vertrag", () => {
+    expect(zeigtVertragsLeerzustand(ohne)).toBe(true);
+    expect(zeigtVertragsLeerzustand({ ...ohne, eintraege: 1 })).toBe(false);
+  });
+  it("entfällt mit einem extern erstellten Vertrag, auch wenn er erst teilweise unterschrieben ist und noch nicht gilt", () => {
+    expect(zeigtVertragsLeerzustand({ ...ohne, extern: true })).toBe(false);
+    expect(zeigtVertragsLeerzustand({ ...ohne, extern: true, geltend: true })).toBe(false);
+    expect(zeigtVertragsLeerzustand({ ...ohne, geltend: true })).toBe(false);
   });
 });

@@ -182,3 +182,12 @@ export function exemplarTitel(art: VertragsdokumentArt, bezeichnung: string | nu
   const kurz = { NACHTRAG: "Nachtrag", ANLAGE: "Anlage", SONSTIGES: "Zum Mietvertrag" }[art];
   return `${kurz}: ${bezeichnung ?? ""}`.trim().slice(0, 200);
 }
+
+/**
+ * Großer Leerzustand „Noch kein Mietvertrag erstellt“ am Mietverhältnis (Paket „ansicht“)? Nur ohne jeden Vertrag. Beispiel: vom Voreigentümer
+ * übernommener Vertrag, als extern gekennzeichnet (auch erst teilweise unterschrieben) → kein Leerzustand, nur der kleine Knopf
+ * „Mietvertrag erstellen“.
+ */
+export function zeigtVertragsLeerzustand(p: { eintraege: number; extern: boolean; geltend: boolean }): boolean {
+  return p.eintraege === 0 && !p.extern && !p.geltend;
+}

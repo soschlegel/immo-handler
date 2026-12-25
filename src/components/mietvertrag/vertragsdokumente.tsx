@@ -25,6 +25,13 @@ import type { Vertragsdokument } from "@/server/dienste/vertragsdokumente";
 
 export type WaehlbaresDokument = DokumentEintrag;
 
+/**
+ * Hinweis am Schalter „Vermieter hat unterschrieben“ bei extern erstellten Verträgen (Paket „ansicht“). Stand 25.12.2026, § 566 Abs. 1 BGB
+ * (https://www.gesetze-im-internet.de/bgb/__566.html): Der Erwerber tritt anstelle des Vermieters in die Rechte und Pflichten ein.
+ */
+const HINWEIS_VOREIGENTUEMER =
+  "Vom Voreigentümer übernommener Vertrag: Es zählt dessen Unterschrift. Einschalten, wenn der damalige Vermieter unterschrieben hat (der Erwerber tritt in den Vertrag ein, § 566 BGB).";
+
 type Namen = { vermieter: string[]; mieter: string[] };
 
 const ZUSTAND_TON: Record<VertragsZustand, "erfolg" | "warnung" | "neutral"> = { entwurf: "warnung", erzeugt: "neutral", teilweise: "warnung", unterschrieben: "erfolg" };
@@ -35,7 +42,7 @@ export function ZustandAbzeichen({ zustand }: { zustand: VertragsZustand }) {
 }
 
 /** Felder des Dialogs „anhängen“ bzw. „ändern“ (Namen wie im Dienst `vertragsdokumente.ts`). */
-function felder(p: { mvId: string; verwendung: Verwendung; weitere: boolean; namen: Namen; waehlbar: WaehlbaresDokument[]; aendern: boolean }): FeldDefinition[] {
+function felder(p: { mvId: string; verwendung: Verwendung; weitere: boolean; /** Vertrag außerhalb der App erstellt */ extern: boolean; namen: Namen; waehlbar: WaehlbaresDokument[]; aendern: boolean }): FeldDefinition[] {
   const quellen = [
     ...(p.aendern ? [{ wert: "behalten", text: "Verknüpftes Dokument behalten" }] : []),
     { wert: "datei", text: "Datei hochladen oder am Handy fotografieren" },
@@ -77,7 +84,7 @@ function felder(p: { mvId: string; verwendung: Verwendung; weitere: boolean; nam
     },
     { name: "unterschriebenAm", beschriftung: "Unterschrieben am", typ: "datum", pflicht: true, hinweis: "Nicht in der Zukunft" },
     ...(p.weitere ? [{ name: "gueltigAb", beschriftung: "Gilt ab", typ: "datum" as const, hinweis: "Optional" }] : []),
-    { name: "vermieterUnterschrieben", beschriftung: "Vermieter hat unterschrieben", typ: "schalter", hinweis: namen(p.namen.vermieter), breit: true },
+    { name: "vermieterUnterschrieben", beschriftung: "Vermieter hat unterschrieben", typ: "schalter", hinweis: [namen(p.namen.vermieter), p.extern && !p.weitere && HINWEIS_VOREIGENTUEMER].filter(Boolean).join(". ") || undefined, breit: true },
     { name: "mieterUnterschrieben", beschriftung: "Mieter hat unterschrieben", typ: "schalter", hinweis: namen(p.namen.mieter), breit: true },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true, platzhalter: "z. B. Original liegt im Ordner Mietverträge" },
   ];
@@ -122,7 +129,7 @@ export function AnhaengenDialog({
             : "Das erzeugte PDF bleibt als Fassung ohne Unterschrift erhalten."
       }
       aktion={haengeVertragsdokumentAnAktion}
-      felder={felder({ mvId: mietverhaeltnisId, verwendung: weitere ? "vertragsanlage" : "aufhebungsvertragId" in ziel ? "aufhebungsvertrag" : "mietvertrag", weitere, namen, waehlbar, aendern: false })}
+      felder={felder({ mvId: mietverhaeltnisId, verwendung: weitere ? "vertragsanlage" : "aufhebungsvertragId" in ziel ? "aufhebungsvertrag" : "mietvertrag", weitere, extern, namen, waehlbar, aendern: false })}
       werte={{
         quelle: vorschlag || (extern && waehlbar.length > 0) ? "dokument" : "datei",
         dokumentId: vorschlag ?? "",
@@ -138,7 +145,7 @@ export function AnhaengenDialog({
   );
 }
 
-function AendernDialog({ mietverhaeltnisId, e, namen, waehlbar }: { mietverhaeltnisId: string; e: Vertragsdokument; namen: Namen; waehlbar: WaehlbaresDokument[] }) {
+function AendernDialog({ mietverhaeltnisId, e, namen, waehlbar, extern = false }: { mietverhaeltnisId: string; extern?: boolean; e: Vertragsdokument; namen: Namen; waehlbar: WaehlbaresDokument[] }) {
   return (
     <FormularDialog
       adresse={formularName("vertragsdokument", e.id)}
@@ -146,7 +153,7 @@ function AendernDialog({ mietverhaeltnisId, e, namen, waehlbar }: { mietverhaelt
       icon="stift"
       titel={e.art === "VERTRAG" ? "Unterschriebenes Exemplar ändern" : "Nachtrag bzw. Anlage ändern"}
       aktion={aendereVertragsdokumentAktion}
-      felder={felder({ mvId: mietverhaeltnisId, verwendung: e.art === "VERTRAG" ? "mietvertrag" : e.art === "AUFHEBUNG" ? "aufhebungsvertrag" : "vertragsanlage", weitere: e.art !== "VERTRAG", namen, waehlbar, aendern: true })}
+      felder={felder({ mvId: mietverhaeltnisId, verwendung: e.art === "VERTRAG" ? "mietvertrag" : e.art === "AUFHEBUNG" ? "aufhebungsvertrag" : "vertragsanlage", weitere: e.art !== "VERTRAG", extern, namen, waehlbar, aendern: true })}
       werte={{
         quelle: e.dokumentId ? "behalten" : "datei",
         unterschriebenAm: datumZuEingabe(e.unterschriebenAm),
@@ -280,7 +287,7 @@ export function Vertragsdokumente({
           <DokumentVerweis e={ex} mietverhaeltnisId={mietverhaeltnisId} schreiben={schreiben} />
           {schreiben && (
             <div className="flex flex-wrap gap-2">
-              <AendernDialog mietverhaeltnisId={mietverhaeltnisId} e={ex} namen={vertrag.namen} waehlbar={waehlbar} />
+              <AendernDialog mietverhaeltnisId={mietverhaeltnisId} e={ex} namen={vertrag.namen} waehlbar={waehlbar} extern={!vertrag.id} />
               <LoeschenDialog
                 art="entfernen"
                 was="Verknüpfung"

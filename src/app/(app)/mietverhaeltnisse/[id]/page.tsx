@@ -419,6 +419,8 @@ export default async function MietverhaeltnisSeite({
             eintraege={vertragsEintraege}
             schreiben={schreiben && akteur.art === "sitzung"}
             stellplatz={mv.wohnung.art === "STELLPLATZ"}
+            extern={vertragsakte.extern !== null}
+            geltend={vertragsakte.geltend !== null}
             zusatz={<VertragsakteAmMv akte={vertragsakte} mietverhaeltnisId={mv.id} schreiben={vertragSchreiben} waehlbar={waehlbar} heute={heuteText} />}
           />
 
