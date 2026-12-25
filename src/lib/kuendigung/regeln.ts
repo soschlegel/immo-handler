@@ -9,7 +9,7 @@
 //    sich alles nur im Zustand „erfasst“, danach nur noch Notiz und Dokument.
 // 4. Zurücknehmen nach dem Bestätigen stellt das vorige Mietende wieder her (meist: keines), aber nur, wenn am Mietverhältnis
 //    noch das Ende steht, das die Kündigung gesetzt hat. Ist es inzwischen anders, bleibt es (Hinweis).
-//    Ist auch die Kündigung der anderen Seite bestätigt, gilt danach deren Ende (Regel 6).
+//    Ist auch die Kündigung der anderen Seite bestätigt, gilt Regel 7.
 // 5. Form: Für Wohnraum verlangt § 568 Abs. 1 BGB die Schriftform. Eine andere Form führt nur zu einem Hinweis.
 // 6. Je Seite gibt es höchstens eine offene (erfasste oder bestätigte) Kündigung. Sind beide bestätigt, gilt das frühere
 //    Ende: Die zweite setzt das Mietende nur, wenn ihres vor dem am Mietverhältnis eingetragenen liegt.
@@ -18,6 +18,28 @@
 //    Beispiel B: Vermieter bestätigt zum 31.10.2026, Mieter kündigt zum 31.12.2026 → es bleibt der 31.10.2026; wird die
 //    Kündigung des Vermieters zurückgenommen, gilt der 31.12.2026. Sind beide zurückgenommen, gilt wieder das Ende von
 //    vorher (meist: keines).
+// 7. Zurücknehmen, wenn die andere Kündigung bestätigt bleibt (Paket „nacharbeit6“): Es gilt, was ohne die zurückgenommene
+//    Kündigung gälte. Hat jemand das Ende nach der anderen Kündigung von Hand oder über einen Aufhebungsvertrag gesetzt und
+//    kam diese Kündigung danach, gilt wieder dieses Ende, auch wenn es später liegt. Sonst gilt das Ende der anderen. Ein
+//    Ende aus einer inzwischen zurückgenommenen Kündigung lebt nie wieder auf: Festgehalten wird das vor beiden.
+//    „Hand“ steht auch für den Aufhebungsvertrag; V = Kündigung des Vermieters, M = des Mieters, in dieser Reihenfolge bestätigt:
+//
+//    | Ablauf                                        | zurückgenommen | danach gilt                                      |
+//    |-----------------------------------------------|----------------|--------------------------------------------------|
+//    | V 31.10.                                      | V              | kein Ende                                        |
+//    | Hand 31.12., V 31.10.                         | V              | 31.12. (Hand)                                    |
+//    | V 31.10., M 30.09.                            | M              | 31.10. (V)                                       |
+//    | V 31.10., M 30.09.                            | V              | 30.09. (M, unverändert)                          |
+//    | V 31.10., M 30.09.                            | V, dann M      | kein Ende (nicht der 31.10.)                     |
+//    | Hand 31.12., V 31.10., M 30.09.               | M              | 31.10. (V kam nach der Hand)                     |
+//    | Hand 31.12., V 31.10., M 30.09.               | V, dann M      | 31.12. (Hand)                                    |
+//    | V 31.10., Hand 31.12., M 30.09.               | M              | 31.12. (Hand kam nach V)                         |
+//    | V 31.10., Hand 15.10., M 30.09.               | M              | 15.10. (Hand)                                    |
+//    | Hand 31.12., M 30.09., V 31.10. (ändert nichts) | M            | 31.10. (V)                                       |
+//    | V 31.10., M 30.09., Hand 30.11.               | M oder V       | 30.11. (unverändert, Hinweis)                    |
+//
+//    Reihenfolge und Herkunft hält das Bestätigen fest (`bestaetigtUm`, `vorigesAusAnderer`). Fehlen sie bei beiden (vor dem
+//    Paket bestätigt), zählt ein abweichendes voriges Ende als von Hand gesetzt; bei gleichem gilt das der anderen.
 
 import { formatiereDatum } from "@/lib/datum";
 
@@ -66,6 +88,9 @@ export interface AndereKuendigung {
   status: KuendigungStatus;
   gesetztesEnde: Date | null;
   vorigesEnde: Date | null;
+  /** Regel 7; null oder fehlend = vor dem Paket „nacharbeit6“ bestätigt */
+  bestaetigtUm?: Date | null;
+  vorigesAusAnderer?: boolean | null;
 }
 
 /** Regel 6: Setzt das Bestätigen das Mietende? Ohne bestätigte Kündigung der anderen Seite immer, sonst nur ein früheres. */
@@ -80,22 +105,27 @@ export function vermieterEndeGilt(k: { von: KuendigungVon; status: KuendigungSta
   return gleich(andere.gesetztesEnde, heutigesEnde) && heutigesEnde.getTime() < k.gesetztesEnde.getTime();
 }
 
-/** Regeln 4 und 6: Was wird beim Zurücknehmen aus dem Mietende? `aendern: false` = es bleibt, wie es ist. */
+type Festgehalten = Pick<AndereKuendigung, "vorigesEnde" | "bestaetigtUm" | "vorigesAusAnderer">;
+
+/** Regel 7: Stand vor dieser Kündigung ein Ende, das nach der anderen von Hand oder per Aufhebungsvertrag gesetzt wurde? */
+function vorherVonHand(k: Festgehalten, andere: Festgehalten): boolean {
+  if (!k.bestaetigtUm) return !andere.bestaetigtUm && !gleich(k.vorigesEnde, andere.vorigesEnde);
+  const spaeter = !andere.bestaetigtUm || k.bestaetigtUm.getTime() > andere.bestaetigtUm.getTime();
+  return spaeter && k.vorigesAusAnderer === false;
+}
+
+/** Regeln 4, 6 und 7: Was wird beim Zurücknehmen aus dem Mietende? `aendern: false` = es bleibt, wie es ist. */
 export function endeNachRuecknahme(
-  k: { status: KuendigungStatus; gesetztesEnde: Date | null; vorigesEnde: Date | null },
+  k: Omit<AndereKuendigung, "von">,
   heutigesEnde: Date | null,
   andere: AndereKuendigung | null = null,
 ): { aendern: boolean; ende: Date | null; hinweis: string | null } {
   if (k.status !== "BESTAETIGT") return { aendern: false, ende: heutigesEnde, hinweis: null };
-  if (andere?.status === "BESTAETIGT" && andere.gesetztesEnde) {
+  if (andere?.status === "BESTAETIGT" && andere.gesetztesEnde && !(gleich(k.gesetztesEnde, heutigesEnde) && vorherVonHand(k, andere))) {
     if (gleich(andere.gesetztesEnde, heutigesEnde)) {
       return { aendern: false, ende: heutigesEnde, hinweis: `Das Mietende am ${formatiereDatum(heutigesEnde)} bleibt: Es ergibt sich auch aus der Kündigung ${VON_GENITIV[andere.von]}.` };
     }
-    if (gleich(k.gesetztesEnde, heutigesEnde)) {
-      // Stand vor dieser Kündigung ein anderes, früheres Ende am Mietverhältnis (z. B. aus einem Aufhebungsvertrag), gilt es wieder.
-      const vorher = k.vorigesEnde && !gleich(k.vorigesEnde, andere.vorigesEnde) && k.vorigesEnde.getTime() < andere.gesetztesEnde.getTime() ? k.vorigesEnde : andere.gesetztesEnde;
-      return { aendern: !gleich(vorher, heutigesEnde), ende: vorher, hinweis: null };
-    }
+    if (gleich(k.gesetztesEnde, heutigesEnde)) return { aendern: true, ende: andere.gesetztesEnde, hinweis: null };
   }
   if (!gleich(k.gesetztesEnde, heutigesEnde)) {
     return {
@@ -105,6 +135,17 @@ export function endeNachRuecknahme(
     };
   }
   return { aendern: !gleich(k.vorigesEnde, heutigesEnde), ende: k.vorigesEnde, hinweis: null };
+}
+
+/**
+ * Hinweis, wenn das erzeugte Schreiben „Bestätigung Ihrer Kündigung“ ein anderes Mietende nennt als das geltende (Paket
+ * „nacharbeit6“). `genannt` null = nicht festgehalten (älteres Schreiben): unbekannt, also ein Hinweis zum Nachsehen.
+ */
+export function bestaetigungHinweis(genannt: Date | null, mietende: Date | null): { ueberholt: boolean; text: string } | null {
+  if (genannt && gleich(genannt, mietende)) return null;
+  const gilt = mietende ? `Am Mietverhältnis gilt der ${formatiereDatum(mietende)}.` : "Am Mietverhältnis steht kein Ende mehr.";
+  if (!genannt) return { ueberholt: false, text: `Welches Mietende das Schreiben an die Mieter nennt, ist nicht festgehalten. ${gilt} Bitte im Schreiben nachsehen.` };
+  return { ueberholt: true, text: `Das Schreiben an die Mieter ist überholt: Es nennt den ${formatiereDatum(genannt)} als Mietende. ${gilt}` };
 }
 
 export interface HinweisEingabe {

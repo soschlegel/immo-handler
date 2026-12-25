@@ -67,11 +67,13 @@ const kuendigungAus = (k: KuendigungAnsicht) => ({
   bestimmtMietende: k.bestimmtMietende,
   rechenweg: k.rechenweg,
   vorschrift: k.vorschrift,
-  hinweise: k.hinweise,
+  hinweise: [...k.hinweise, ...(k.bestaetigungHinweis ? [k.bestaetigungHinweis.text] : [])],
   bestaetigtAm: tag(k.bestaetigtAm),
   zurueckgenommenAm: tag(k.zurueckgenommenAm),
   dokumentId: k.dokumentId,
   bestaetigungDokumentId: k.bestaetigungDokumentId,
+  bestaetigungEnde: tag(k.bestaetigungEnde),
+  bestaetigungUeberholt: k.bestaetigungHinweis?.ueberholt ?? false,
   notiz: k.notiz,
 });
 
@@ -113,7 +115,7 @@ export const kuendigungen: Art = {
   aendernFelder: AENDERN_FELDER,
   blaettern: true,
   hinweisSchreiben:
-    "Erfasst nur, was eingegangen bzw. ausgesprochen ist; das Mietende ändert sich dadurch nicht. Bestätigen (setzt das Mietende), zurücknehmen, löschen und das Schreiben an die Mieter nur in der Web-Oberfläche. Höchstens eine nicht zurückgenommene je Seite (von) und Mietverhältnis; haben beide Seiten gekündigt, gilt nach dem Bestätigen das frühere Ende. mietende ist das Ende laut dieser Kündigung, bestimmtMietende sagt, ob es am Mietverhältnis gilt; nach dem Bestätigen sind nur notiz und dokumentId änderbar. Ein Kündigungsschreiben erzeugt die App nicht.",
+    "Erfasst nur, was eingegangen bzw. ausgesprochen ist; das Mietende ändert sich dadurch nicht. Bestätigen (setzt das Mietende), zurücknehmen, löschen und das Schreiben an die Mieter nur in der Web-Oberfläche. Höchstens eine nicht zurückgenommene je Seite (von) und Mietverhältnis; haben beide Seiten gekündigt, gilt nach dem Bestätigen das frühere Ende. mietende ist das Ende laut dieser Kündigung, bestimmtMietende sagt, ob es am Mietverhältnis gilt; bestaetigungUeberholt sagt, dass das Schreiben an die Mieter ein anderes Ende nennt (bestaetigungEnde) als das geltende; nach dem Bestätigen sind nur notiz und dokumentId änderbar. Ein Kündigungsschreiben erzeugt die App nicht.",
   liste: (a, f) => {
     const meldung = "Bitte den Filter mietverhaeltnis angeben (Id).";
     const id = f.mietverhaeltnis;
