@@ -217,7 +217,7 @@ describe.skipIf(!hatTestDatenbank)("Paket kauf2 (Datenbank)", () => {
     expect(p.zeilen.map((z) => z.schluessel)).toEqual(["spanne", "quelle", "stand", "dokument"]);
     await uebernimmVergleichsmieteVorschlag(editor, start.vorschlagId, (await holeAuslesevorschlag(editor, start.vorschlagId)).version, { felder: ["spanne", "dokument"], zielVersion: p.ziel.version });
     expect(await db.wohnung.findUniqueOrThrow({ where: { id: w.id } })).toMatchObject({ vergleichsmieteVonCent: 800, vergleichsmieteMittelCent: 950, vergleichsmieteQuelle: null, vergleichsmieteDokumentId: spiegel.id });
-    expect((await holeMieteImVergleich(editor, w.id)).dokument).toEqual({ id: spiegel.id, titel: "mietspiegel" });
+    expect((await holeMieteImVergleich(editor, w.id)).dokument).toEqual({ id: spiegel.id, titel: "Mietspiegel – Haus" });
   });
 
   it("Kaufrechner: Rahmen mit Vergleichsmiete und Bremse, Ergebnisgruppe in holeSzenario", async () => {

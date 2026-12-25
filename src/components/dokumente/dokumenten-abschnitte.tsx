@@ -15,7 +15,7 @@ import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Klapptext } from "@/components/ui/klapptext";
-import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle, ZWISCHENZEILE } from "@/components/ui/tabelle";
 import { istRolle, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { cn } from "@/lib/cn";
 import type { OrtArt } from "@/lib/dokument-ort";
@@ -121,8 +121,8 @@ export function DokumentenAbschnitte({ dokumente, ortArt, schreiben, gegliedert 
           {!gegliedert && <TabellenRumpf>{gruppiereFassungen(treffer).map(eintrag)}</TabellenRumpf>}
           {abschnitte.map((a, i) => (
             <TabellenRumpf key={a.abschnitt} data-abschnitt={a.abschnitt} aria-labelledby={`${basis}-${a.abschnitt}`} className={cn(i > 0 && "border-t border-rand")}>
-              <tr className="bg-flaeche-2/60">
-                <th id={`${basis}-${a.abschnitt}`} scope="rowgroup" colSpan={SPALTEN} className="col-span-full px-4 py-2 text-left text-sm font-semibold">
+              <tr className={cn(ZWISCHENZEILE, "bg-flaeche-2/60")}>
+                <th id={`${basis}-${a.abschnitt}`} scope="rowgroup" colSpan={SPALTEN} className="px-4 py-2 text-left text-sm font-semibold">
                   {ABSCHNITT_TITEL[a.abschnitt]} <span className="font-normal text-gedaempft">({a.anzahl})</span>
                 </th>
               </tr>
@@ -131,8 +131,8 @@ export function DokumentenAbschnitte({ dokumente, ortArt, schreiben, gegliedert 
                 const jahr = g.jahr;
                 const offen = gefiltert || (nr === 0) !== umgeschaltet.has(jahr);
                 return [
-                  <tr key={jahr}>
-                    <td colSpan={SPALTEN} className="col-span-full p-0">
+                  <tr key={jahr} className={ZWISCHENZEILE}>
+                    <td colSpan={SPALTEN} className="p-0">
                       <button
                         type="button"
                         aria-expanded={offen}
@@ -194,8 +194,9 @@ function DokumentZeile({ d, ortArt, schreiben, aeltere = false, children }: { d:
           <Icon className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
           <div className="min-w-0 flex-1">
             <EintragMarke name={`dokument-zeile:${d.id}`} />
-            <Link href={`/dokumente/${d.id}`} title={d.titel} className="line-clamp-2 font-medium [overflow-wrap:anywhere] underline-offset-4 hover:text-akzent hover:underline">
-              {d.titel}
+            <Link href={`/dokumente/${d.id}`} title={d.titel} className="block font-medium [overflow-wrap:anywhere] underline-offset-4 hover:text-akzent hover:underline">
+              {/* innen gekürzt: Der Link hat in Karten Innenabstand, dort schiene sonst die dritte Zeile durch. */}
+              <span className="line-clamp-2">{d.titel}</span>
             </Link>
             <span className="block text-xs text-gedaempft" title={d.dateiname}>
               <span className={stattSpalte("dokumente", "datum")}>{tag(d.datum)} · </span>
@@ -245,6 +246,7 @@ function TitelHinweis({ d, vorschlag }: { d: ListenDokument; vorschlag: TitelVor
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gedaempft">
       <span>Titel sieht nach Dateiname aus</span>
+      <span className="-ml-3">
       <FormularDialog
         knopf="Titel vorschlagen"
         knopfVariante="geist"
@@ -255,6 +257,7 @@ function TitelHinweis({ d, vorschlag }: { d: ListenDokument; vorschlag: TitelVor
         werte={{ titel: vorschlag.titel }}
         versteckt={{ id: d.id, baseVersion: String(d.version), kategorie: d.kategorie, datum: d.datum ?? "", notiz: d.notiz ?? "" }}
       />
+      </span>
     </div>
   );
 }

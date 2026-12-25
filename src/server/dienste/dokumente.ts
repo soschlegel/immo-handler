@@ -7,7 +7,7 @@ import { kategorieTypFehler } from "@/lib/expose";
 import { textJobNoetig } from "@/lib/texterkennung";
 import { hatOrtAngabe, leseOrt, ortFelder, ortGibtEsNicht, ortVon, type Ort } from "@/lib/dokument-ort";
 import { datumZuEingabe } from "@/lib/datum";
-import { schlageTitelVor } from "@/lib/dokumente/titel";
+import { schlageTitelVor, titelAusDateiname } from "@/lib/dokumente/titel";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
@@ -93,11 +93,6 @@ function verlangeZielOrt(akteur: Akteur, ort: Ort) {
 
 function alsObjekt(eingabe: unknown): Record<string, unknown> {
   return typeof eingabe === "object" && eingabe !== null ? (eingabe as Record<string, unknown>) : {};
-}
-
-/** Titel aus dem Dateinamen: ohne Endung (E-Mail-Anhänge; sonst schlägt `titelOhneAngabe` einen lesbaren vor). */
-function titelAusDateiname(name: string): string {
-  return name.replace(/\.[^.]{1,5}$/, "").slice(0, 200) || name;
 }
 
 /**

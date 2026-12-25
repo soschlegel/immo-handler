@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (dokumente2)
+
+### Neu
+
+- **Dokumentauswahl:** Wer in einem Dialog ein vorhandenes Dokument wählt (unterschriebener Vertrag, Kündigung, Anlage, Schaden, Belege, Unterlagen, Papierprotokoll, Mietspiegel), bekommt statt des Auswahlmenüs eine Liste mit Suche: Passendes oben, der Rest nach Kategorie, je Eintrag Titel, Kategorie, Datum, Ort und Stand. Am Handy als Blatt von unten.
+- **Dokumentenliste in Abschnitten** an Mietverhältnis, Einheit und Wohnobjekt: Verträge, Abrechnungen je Jahr, Schreiben, Fotos und Protokolle, Sonstiges; ab zehn Dokumenten mit Suche und Filtern.
+- **Ältere Fassungen eingeklappt:** Dasselbe Schreiben mehrfach erzeugt oder dieselbe Abrechnung mehrfach abgelegt erscheint als ein Eintrag. Gelöscht oder geändert wird nichts.
+- **Lesbare Titel:** Vorschlag beim Hochladen und Zuordnen; an vorhandenen Dokumenten mit Dateinamen als Titel „Titel vorschlagen“.
+- **REST und MCP:** `dokumente` in der Liste mit `abschnitt`, `fassungVon` und `aeltereFassungen`.
+
+### Geändert
+
+- Ein Dokument ohne Titel heißt nicht mehr wie die Datei, sondern wie der Vorschlag (auch über REST und MCP). Exposé-Fotos und E-Mail-Anhänge behalten den Dateinamen.
+
 ## 0.2.86 – 25.12.2026
 
 ### Neu

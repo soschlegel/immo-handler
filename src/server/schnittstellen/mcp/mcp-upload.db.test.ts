@@ -118,7 +118,7 @@ describe.skipIf(!hatTestDatenbank)("MCP: Hochladen und Zuordnen (Datenbank)", ()
       mietverhaeltnisId: mv.id,
       kategorie: "RECHNUNG",
     });
-    expect(daten(b)).toMatchObject({ ziel: "dokument", dokument: { titel: "Rechnung", kategorie: "RECHNUNG", mietverhaeltnisId: mv.id } });
+    expect(daten(b)).toMatchObject({ ziel: "dokument", dokument: { titel: "Rechnung – WE 1", kategorie: "RECHNUNG", mietverhaeltnisId: mv.id } });
 
     const beides = await rufe(client, "upload_dokument", { dateiname: "a.txt", text: "x", base64: "eA==" });
     expect(beides.content[0].text).toMatch(/Genau eins/);

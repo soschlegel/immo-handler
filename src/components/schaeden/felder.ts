@@ -142,7 +142,7 @@ export function versicherungFelder(vertraege: { id: string; name: string; anbiet
 
 export const dokumentFelder: FeldDefinition[] = [
   { name: "rolle", beschriftung: "Art", typ: "auswahl", optionen: optionen(DOKUMENT_ROLLEN, DOKUMENT_ROLLE_TEXT) },
-  { name: "titel", beschriftung: "Titel", hinweis: "leer = Name der Datei" },
+  { name: "titel", beschriftung: "Titel", hinweis: "leer = lesbarer Titel aus Art und Ort, z. B. „Rechnung – WE 12“" },
   { name: "datei", beschriftung: "Datei", typ: "datei", fotosAlsPdf: true, pflicht: true, breit: true },
 ];
 

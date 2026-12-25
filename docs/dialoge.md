@@ -122,6 +122,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Hauskosten für ein Jahr anlegen, Abrechnungen erzeugen | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 0–1 |
 | Bildunterschrift | `expose/galerie.tsx` | 1 |
 | Grundriss löschen | `expose/expose-teile.tsx` | 0 |
+| Titel vorschlagen (Paket „dokumente2“) | `dokumente/dokumenten-abschnitte.tsx` | 1 |
 | Bewusst ohne Abschreibung | `finanzen/ohne-abschreibung.tsx` | 1–2 |
 | Wirtschaftsplan, Rest der Verteilung ansetzen | `finanzen/steuer-pruefen.tsx` | 0–1 |
 | Buchen, verknüpfen, Restschuld, nicht buchen, alle buchen | `kontoabgleich/pruefliste.tsx` | 0–3 |
@@ -146,6 +147,27 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 - **Abbrechen** verwirft sofort, im Popup, im Detailfeld und auf der Formularseite. Kreuz, Escape, „Zurück“, Links, Reiter und andere Einträge fragen bei geänderten Feldern.
 - **„… und weiterer Eintrag“** beim Anlegen im Detailfeld, Tabelle in `src/lib/formular/weiterer.ts`. Stehen bleibt: `buchung-neu` Ort, Datum, Art · `aufgabe-neu`, `vertrag-neu`, `darlehen-neu` Ort · `grundsteuer-neu` Jahr · `zaehlerstand-neu.<Zähler>` Quelle · `dokument-neu` Kategorie · `kautionsbewegung-neu`, `kontakt-neu`, `zaehler-neu`, `hauskosten-neu`, `posten-neu`, `wirtschaftsgut-neu` nichts · `anfahrt-neu` Grund, Entfernung, Strecke; der Tag ist leer statt heute. Alle anderen Formulare haben den Knopf nicht.
 - **Ort** in Formularen ist `typ: "ort"` bzw. `Ortsauswahl` (`ui/ortsauswahl.tsx`), kein natives Menü. Das Blatt am Handy ist ein `<dialog>`, aber kein Formular.
+- **Vorhandenes Dokument** in Formularen ist `typ: "dokument"` mit `auswahl` bzw. `Dokumentauswahl` (`ui/dokumentauswahl.tsx`), kein natives Menü; siehe „Dokumentauswahl“.
+
+## Dokumentauswahl (Paket „dokumente2“)
+
+Oben steht „Passend“, der Rest nach Kategorie hinter „Weitere Dokumente anzeigen“; ältere Fassungen sind eingeklappt, ab acht Einträgen gibt es ein Suchfeld. Die Regeln je Verwendung stehen als Tabelle in `src/lib/dokumente/passend.ts`, was ein Dialog überhaupt anbieten darf in `src/server/dokumente/auswahl-bedingungen.ts`. Eine neue Verwendung braucht einen Eintrag in `VERWENDUNGEN` und, wenn es mehr als 200 Dokumente geben kann, eine Quelle im Dienst `dokument-auswahl.ts`.
+
+| Dialog | Ort im Code | Verwendung | „Neu hochladen“ |
+|---|---|---|---|
+| Unterschriebenes Exemplar (Mietvertrag, extern erstellter Vertrag) | `mietvertrag/vertragsdokumente.tsx` | `mietvertrag` | ja |
+| Unterschriebenes Exemplar des Aufhebungsvertrags | `mietvertrag/vertragsdokumente.tsx` | `aufhebungsvertrag` | ja |
+| Nachtrag oder Anlage | `mietvertrag/vertragsdokumente.tsx` | `vertragsanlage` | ja |
+| Dokument der Kündigung (erfassen, bearbeiten, Notiz und Dokument) | `kuendigung/felder.ts` | `kuendigung` | ja |
+| Anlage zum Nebenkosten-Schreiben | `nebenkosten/schritte-ergebnis.tsx` | `nebenkostenanlage` | nein |
+| Dokument mit einem Schaden verknüpfen | `schaeden/bezuege-karten.tsx` | `schaden` | nein (eigener Knopf daneben) |
+| Beleg einer Buchung (auch Ausgabe zum Schaden) | `finanzen/beleg-feld.tsx` | `buchungsbeleg` | ja |
+| Beleg einer Abschreibung | `finanzen/abschreibung-liste.tsx` | `abschreibungsbeleg` | nein |
+| Beleg eines Wirtschaftsguts | `finanzen/wirtschaftsgut-dialog.tsx` | `anschaffungsbeleg` | nein |
+| Beleg eines Vertrags | `vertraege/vertrag-dialog.tsx` | `vertragsbeleg` | nein |
+| Punkt der Unterlagenliste | `sanierung/unterlage-zeile.tsx` | `unterlage` | nein |
+| Scan des Papierprotokolls | `uebergabe/schritt-papier.tsx` | `papierprotokoll` | nein |
+| Mietspiegel zur Vergleichsmiete | `kaufrechner/vergleichsmiete-karten.tsx` | `mietspiegel` | nein |
 
 ## Mieterbereich
 

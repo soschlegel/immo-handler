@@ -351,7 +351,8 @@ function Liste({
         onClick={() => loese(z)}
         onPointerMove={() => z.schluessel !== aktiv && setAktiv(z.schluessel)}
         className={cn(
-          "flex cursor-pointer items-start gap-2.5 rounded-lg px-3 text-sm select-none",
+          "flex cursor-pointer gap-2.5 rounded-lg px-3 text-sm select-none",
+          z.art === "dokument" ? "items-start" : "items-center",
           art === "blatt" ? "min-h-12 py-2.5" : "min-h-9 py-2",
           ist ? "bg-akzent-weich text-akzent-weich-text" : z === aktive && "bg-flaeche-2",
           z === aktive && "ring-1 ring-rand-stark ring-inset",
@@ -373,10 +374,10 @@ function Liste({
             <Camera className="size-4 shrink-0" aria-hidden />
             Neu hochladen oder fotografieren
           </>,
-          "items-center font-medium text-akzent",
+          "font-medium text-akzent",
         );
       case "leer":
-        return zeile(z, <span className="min-w-0 flex-1">{leer}</span>, "items-center font-medium");
+        return zeile(z, <span className="min-w-0 flex-1">{leer}</span>, "font-medium");
       case "weitere":
         return zeile(
           z,
@@ -384,10 +385,10 @@ function Liste({
             <ChevronDown className="size-4 shrink-0" aria-hidden />
             Weitere Dokumente anzeigen{quelle ? "" : ` (${z.anzahl})`}
           </>,
-          "items-center font-medium text-akzent",
+          "font-medium text-akzent",
         );
       case "laden":
-        return zeile(z, laedt ? "Wird geladen …" : "Weitere Dokumente laden", "items-center font-medium text-akzent");
+        return zeile(z, laedt ? "Wird geladen …" : "Weitere Dokumente laden", "font-medium text-akzent");
       case "fassungen":
         return zeile(
           z,
@@ -395,7 +396,7 @@ function Liste({
             <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", z.offen && "rotate-90")} aria-hidden />
             {fassungenText(z.anzahl)} {z.offen ? "ausblenden" : "anzeigen"}
           </>,
-          "min-h-0! items-center py-2 pl-9 text-xs text-gedaempft",
+          "min-h-0! py-2 pl-9 text-xs text-gedaempft",
         );
       case "dokument":
         return zeile(z, <Eintrag d={z.eintrag} gewaehlt={z.eintrag.id === wert} />, z.eingerueckt ? "pl-9" : undefined);

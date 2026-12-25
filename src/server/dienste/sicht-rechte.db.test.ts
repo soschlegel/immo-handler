@@ -44,6 +44,7 @@ import * as kilometersatz from "./kilometersatz";
 import * as steuerberater from "./steuerberater";
 import * as ruecklagenplan from "./ruecklagenplan";
 import * as ohneAbschreibung from "./ohne-abschreibung";
+import * as dokumentAuswahl from "./dokument-auswahl";
 import * as dokumentVerweise from "./dokument-verweise";
 import * as dokumentVorschau from "./dokument-vorschau";
 import * as dokumente from "./dokumente";
@@ -293,6 +294,10 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["loescheKontakt", (a) => kontakte.loescheKontakt(a, f.kontaktObjekt.id)],
     // Dokumente
     ["listeDokumente", (a) => dokumente.listeDokumente(a, { art: "wohnung", id: f.w2.id })],
+    // Paket „dokumente2“: jede Quelle der Dokumentauswahl
+    ...["vertrag", "kuendigung", "protokoll"].map((q): Aufruf => [`ladeAuswahlDokumente (${q})`, (a) => dokumentAuswahl.ladeAuswahlDokumente(a, `${q}:${f.mv2.id}`)]),
+    ["ladeAuswahlDokumente (schaden)", (a) => dokumentAuswahl.ladeAuswahlDokumente(a, `schaden:${f.schaden.id}`)],
+    ["sucheAuswahlDokumente (unterlage)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, `unterlage:${f.o2.id}`, { id: f.dokW2.id })],
     ["listeDokumente (Objekt der Hülle)", (a) => dokumente.listeDokumente(a, { art: "wohnobjekt", id: b.eigen.o3.id })],
     ["holeDokument", (a) => dokumente.holeDokument(a, f.dokW2.id)],
     ["holeDokumentAngaben", (a) => dokumente.holeDokumentAngaben(a, f.dokW2.id)],
@@ -702,6 +707,9 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeSelbstnutzungen (fremde Einheit: leer)", (a) => selbstnutzungen.listeSelbstnutzungen(a, { wohnungId: b.fremd.w3b.id })],
     ["listeMietverhaeltnisse", (a) => mietverhaeltnisse.listeMietverhaeltnisse(a)],
     ["listeKontakte (Hülle)", (a) => kontakte.listeKontakte(a, { art: "wohnobjekt", id: e.o3.id })],
+    ["sucheAuswahlDokumente (alle Belege)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, "beleg:")],
+    ["sucheAuswahlDokumente (Belege fremder Einheit: leer)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, `beleg:wohnung:${b.fremd.w2.id}`)],
+    ["fassungenFuer", async (a) => [...(await dokumente.fassungenFuer(a, (await dokumente.listeDokumenteGefiltert(a, {})).eintraege.map((d) => d.eintrag)))]],
     ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, {})],
     ["listeDokumenteGefiltert (Hülle mit Untergeordneten)", (a) => dokumente.listeDokumenteGefiltert(a, { ort: { art: "wohnobjekt", id: e.o3.id }, mitUntergeordneten: true })],
     ["listeOrte", (a) => dokumente.listeOrte(a)],

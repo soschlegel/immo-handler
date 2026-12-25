@@ -55,6 +55,11 @@ export interface TitelVorschlag {
 const ENDUNG = /\.[A-Za-z0-9]{2,5}$/;
 const NICHTSSAGEND = /^(img|dsc|dscn|dscf|pxl|scan|scanned|doc|dok|dokument|document|datei|file|foto|fotos|image|bild|photo|unbenannt|untitled|kopie|copy|whatsapp|whatsapp image|adobe|camscanner|neu|vom|von|am|at|um)$/;
 
+/** Dateiname ohne Endung, sonst unverändert (E-Mail-Anhänge, Bildunterschriften der Exposé-Fotos). */
+export function titelAusDateiname(name: string): string {
+  return name.replace(/\.[^.]{1,5}$/, "").slice(0, MAX_TITEL_LAENGE) || name;
+}
+
 /** Dateiname ohne Endung und Zähler, Unterstriche als Leerzeichen; null, wenn nichts Sprechendes übrig bleibt („IMG_2041“). */
 export function lesbarerDateiname(dateiname: string): string | null {
   let name = dateiname

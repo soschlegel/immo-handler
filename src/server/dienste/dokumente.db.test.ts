@@ -75,10 +75,10 @@ describe.skipIf(!hatTestDatenbank)("Dokumente (Datenbank)", () => {
     await rm(ablage, { recursive: true, force: true });
   });
 
-  it("legt an: Datei abgelegt, Titel aus Dateiname, Job „Text auslesen“, AuditLog", async () => {
+  it("legt an: Datei abgelegt, Titel vorgeschlagen, Job „Text auslesen“, AuditLog", async () => {
     const { wohnung } = await bestand();
     const dok = await legeDokumentAn(editor, { kategorie: "KAUFVERTRAG", wohnungId: wohnung.id }, { name: "Kaufvertrag.pdf", inhalt: pdf });
-    expect(dok).toMatchObject({ titel: "Kaufvertrag", mimeTyp: "application/pdf", groesse: pdf.length, wohnungId: wohnung.id, version: 1 });
+    expect(dok).toMatchObject({ titel: `Kaufvertrag – ${wohnung.bezeichnung}`, mimeTyp: "application/pdf", groesse: pdf.length, wohnungId: wohnung.id, version: 1 });
     expect(await dateiVorhanden(dok.sha256)).toBe(true);
     expect(dateiPfad(dok.sha256)).toBe(join(ablage, "files", dok.sha256.slice(0, 2), dok.sha256));
     expect(await db.job.count({ where: { typ: "text-auslesen", status: "OFFEN" } })).toBe(1);

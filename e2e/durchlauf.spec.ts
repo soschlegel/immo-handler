@@ -13,6 +13,7 @@
 // Paket „schreiben2“: Anrede, Anschrift und Konto der Einheit, Schreiben mit Messdienst-Anlage, Zahlungsziel im Mietkonto.
 // Paket „kuendigung“: Kündigung mit Schreiben und Aufgaben, Aufhebungsvertrag mit Unterschrift und Mietende.
 // Paket „nacharbeit5“: Kündigungen beider Seiten, das frühere Ende gilt.
+// Paket „dokumente2“: Dokumentauswahl am Handy, Dokumentenliste mit Abschnitten, Fassungen und Titelvorschlag.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -20,7 +21,7 @@ import { PDFDocument } from "@cantoo/pdf-lib";
 import type { Locator, Page } from "@playwright/test";
 import { KM_SATZ_BIS_JAHR } from "../src/lib/fahrten/kilometersatz";
 import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
-import { beobachte, expect, test, verlasseRuhig } from "./fixtures";
+import { beobachte, expect, oeffneDokumentauswahl, test, verlasseRuhig, waehleDokument } from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
 
@@ -308,7 +309,7 @@ test("Admin nimmt ein Übergabeprotokoll auf und schließt es mit Unterschriften
 
   await page.getByRole("checkbox", { name: /Unterschriften liegen auf Papier vor/ }).check();
   await feld(page, "Hinweis zu den Unterschriften (Pflicht)").fill(`Unterschrieben von Test-Admin und ${mieterName}.`);
-  await feld(page, "Scan des Papierprotokolls (optional)").selectOption({ label: dokumentTitel });
+  await waehleDokument(feld(page, "Scan des Papierprotokolls (optional)"), dokumentTitel);
   await page.getByRole("button", { name: "Abschließen" }).click();
   const rueckfrage = page.getByRole("dialog", { name: "Protokoll abschließen?" });
   await rueckfrage.getByRole("button", { name: "Endgültig abschließen" }).click();
@@ -3296,7 +3297,7 @@ test("Schreiben: Anrede setzen → „Sehr geehrter Herr …“; Anschrift und a
   await expect(d.getByText(/Anrede: „Sehr geehrter Herr Anrede/)).toBeVisible();
   await feld(d, "Datum des Schreibens").fill("2026-12-01");
   await feld(d, "Zahlbar bzw. Erstattung bis").fill("2027-01-15");
-  await feld(d, "Dokument als Anlage anhängen").selectOption({ label: `Messdienst ${lauf} (Heizkostenabrechnung)` });
+  await waehleDokument(feld(d, "Dokument als Anlage anhängen"), `Messdienst ${lauf}`);
   await feld(d, "Seiten der Anlage").fill("1–9");
   await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
   await expect(d.getByText("Das Dokument hat nur 4 Seiten.").first()).toBeVisible();
@@ -4025,4 +4026,75 @@ test("Mieter meldet einen Schaden mit Foto → Verwaltung setzt Status, Handwerk
   } finally {
     await ctx.close();
   }
+});
+
+test("Dokumentauswahl am Handy: suchen, wählen, speichern; Dokumentenliste mit Abschnitten, eingeklappter Fassung und Titelvorschlag", async ({ page }) => {
+  await alsAdmin(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(mietverhaeltnisPfad);
+  const liste = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
+  const datei = (name: string) => ({ name, mimeType: "text/plain", buffer: Buffer.from(`${name} ${lauf}`, "utf8") });
+  const lege = async (dateiname: string, datum: string, titel: string | null) => {
+    await liste.getByRole("button", { name: "Hochladen", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
+    await feld(dialog, "Datei").setInputFiles(datei(dateiname));
+    await feld(dialog, "Kategorie").selectOption("KORRESPONDENZ");
+    await feld(dialog, "Datum").fill(datum);
+    if (titel) await feld(dialog, "Titel").fill(titel);
+    else {
+      // Vorschlag aus Dateiname und Ort: erst nach dem Knopf steht er im Feld
+      await expect(dialog.getByTestId("titel-vorschlag")).toContainText(`Nebenkostenabrechnung 2021 – ${wohnungName}`);
+      await expect(feld(dialog, "Titel")).toHaveValue("");
+      await dialog.getByRole("button", { name: "Vorschlag übernehmen", exact: true }).click();
+      await expect(feld(dialog, "Titel")).toHaveValue(`Nebenkostenabrechnung 2021 – ${wohnungName}`);
+    }
+    await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  const technisch = `Nebenkostenabrechnung_2022_${lauf}`;
+  await lege(`a-${lauf}.txt`, "2023-10-26", technisch);
+  await lege(`b-${lauf}.txt`, "2023-10-28", technisch);
+  await lege("Nebenkostenabrechnung_2021.txt", "2022-11-02", null);
+  for (const n of [1, 2, 3, 4, 5]) await lege(`brief-${n}-${lauf}.txt`, `2023-0${n}-15`, `Brief ${n} ${lauf}`);
+
+  // Liste: Abschnitte, Suche (öffnet die Jahre), ältere Fassung eingeklappt und einzeln erreichbar
+  await expect(liste.getByRole("rowheader", { name: /^Verträge/ })).toBeVisible();
+  await expect(liste.getByRole("rowheader", { name: /^Schreiben/ })).toBeVisible();
+  const suche = liste.getByRole("searchbox", { name: "Dokumente durchsuchen" });
+  await suche.fill(technisch);
+  await expect(liste.getByRole("link", { name: technisch, exact: true })).toHaveCount(1);
+  await expect(liste.getByRole("rowheader", { name: /^Schreiben/ })).toHaveCount(0);
+  await liste.getByRole("button", { name: "1 ältere Fassung", exact: true }).click();
+  await expect(liste.getByRole("link", { name: technisch, exact: true })).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  // „Titel vorschlagen“ an der neuesten Fassung: einzeln, erst mit „Speichern“
+  await liste.getByRole("button", { name: "Titel vorschlagen", exact: true }).first().click();
+  const titel = page.getByRole("dialog", { name: "Titel vorschlagen" });
+  await expect(feld(titel, "Titel")).toHaveValue(`Nebenkostenabrechnung 2022 – ${wohnungName}`);
+  await titel.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await expect(titel).toBeHidden();
+
+  // Beleg einer Buchung über die Auswahl: Blatt von unten, suchen, wählen, speichern
+  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+  const buchung = page.getByRole("dialog", { name: "Buchung anlegen" });
+  await buchung.getByRole("radio", { name: "Ausgabe" }).check();
+  await feld(buchung, "Kategorie").selectOption({ label: "Instandhaltung" });
+  await feld(buchung, "Betrag").fill("12");
+  await feld(buchung, "Datum").fill("2023-04-20");
+  await feld(buchung, "Beschreibung").fill(`Auswahl ${lauf}`);
+  const offen = await oeffneDokumentauswahl(feld(buchung, "Beleg"));
+  await expect(offen).toHaveAttribute("data-dokumentliste", "blatt");
+  await page.keyboard.press("Escape");
+  await expect(offen).toHaveCount(0);
+  await expect(buchung).toBeVisible();
+  await waehleDokument(feld(buchung, "Beleg"), `Brief 4 ${lauf}`);
+  await buchung.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(buchung).toBeHidden();
+  const wohnungId = wohnungPfad.split("/").pop()!;
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/finanzen?reiter=buchungen&ort=${encodeURIComponent(`wohnung:${wohnungId}`)}`);
+  await page.getByRole("row").filter({ hasText: `Auswahl ${lauf}` }).locator('a[href^="/dokumente/"]').first().click();
+  await expect(page.getByRole("heading", { level: 1, name: `Brief 4 ${lauf}` })).toBeVisible();
 });
