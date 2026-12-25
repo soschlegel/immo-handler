@@ -220,6 +220,11 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Bildrechnung im Browser:** Nur als reine, zeilenweise Funktion in `src/lib` (Vorbild `src/lib/scan/`), in kurzen Häppchen auf dem Haupt-Thread gerechnet; keine Worker aus `blob:`-Adressen (die CSP sperrt sie) und kein WASM.
 - **Vorschläge zu Dateien:** Im Datei-Feld steht das Original, bis ein Vorschlag (z. B. Zuschnitt) sichtbar ist; nie wird ungesehen etwas anderes gespeichert.
 - **`DateiOderFotos` mit `ohneBlatt`:** Neue Verwendungen des Foto-Bausteins setzen `ohneBlatt`, wenn die Fotos keine Blätter sind (Schäden, Exposé, Übergabe, Zähler).
+- **Öffentliche Wege ohne Konto:** Nur in eigener Dienstdatei (Vorbild `src/server/dienste/interessentenportal.ts`): Alles kommt aus dem Token, nie aus der Eingabe; jede Ungültigkeit ergibt dieselbe Antwort; Grenzen gelten vorab und noch einmal unter der Sperre. Fremde PDFs nur über `pruefeFremdesPdf`.
+- **Freigabe bei PIN-Links:** Jeder öffentliche Weg eines Einladungslinks geht durch `verlangeFreigabe`, vorab und unter der Sperre.
+- **Fragen an Interessenten nur in `fragen.ts`:** Neue Fragen nur in `src/lib/interessenten/fragen.ts` und nur, wenn die Orientierungshilfe der Datenschutzkonferenz sie zu diesem Zeitpunkt zulässt.
+- **Nachweise und Namen von Interessenten:** Nachweise liegen nie als gewöhnliches Dokument; Namen von Interessenten stehen nie in AuditLog, Aufgaben-Titeln oder Hinweisen.
+- **Geschützte Dokumente:** Sie entstehen nur über `erzeugeDokument(…, schutz)`; jeder Weg, der Dokumentinhalte liest (Texterkennung, KI, Suche, Export, REST/MCP), beachtet `geschuetzt`.
 
 ## Sparsam mit Kontext arbeiten
 
