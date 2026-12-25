@@ -1,10 +1,10 @@
-import { FileText } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ProtokollAnsicht } from "@/components/uebergabe/protokoll-ansicht";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { mieterFuerSeite } from "@/server/access/akteur";
 import { oder404 } from "@/server/aktion";
 import { holeMeineUebergabe } from "@/server/dienste/mieterportal-uebergaben";
@@ -20,9 +20,7 @@ export default async function MeineUebergabeSeite({ params }: PageProps<"/mein/[
     <>
       <Seitenkopf
         vorzeile={
-          <Link href={`/mein/${mv}?reiter=uebergaben`} className="hover:text-akzent">
-            ← Übergaben
-          </Link>
+          <Verweis imText symbol={ArrowLeft} href={`/mein/${mv}?reiter=uebergaben`}>Übergaben</Verweis>
         }
         titel={ansicht.titel}
         beschreibung={`${ansicht.objekt.name} · ${ansicht.wohnung.bezeichnung} · ${ansicht.datum}`}

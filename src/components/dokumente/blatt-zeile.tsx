@@ -12,6 +12,7 @@ const TEXT: Record<BlattStand, string> = {
   vorschlag: "Vorschlag: auf das Blatt zugeschnitten und entzerrt.",
   zugeschnitten: "Zugeschnitten.",
   original: "Das Original bleibt.",
+  erkannt: "Blatt erkannt. Das Original bleibt, bis Sie zuschneiden.",
   unsicher: "Blatt nicht sicher erkannt – Ecken selbst setzen. Sonst bleibt das Original.",
 };
 
@@ -86,7 +87,7 @@ export function BlattZeile({
               Original behalten
             </Button>
           )}
-          {stand === "original" && erkannt && (
+          {(stand === "original" || stand === "erkannt") && erkannt && (
             <Button variante="geist" groesse="klein" onClick={onVorschlag} aria-label={`Vorschlag übernehmen: ${name}`}>
               Vorschlag übernehmen
             </Button>

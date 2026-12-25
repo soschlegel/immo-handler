@@ -1,7 +1,6 @@
 // Schritte „Zeitraum“, „Kosten“ und „Verteilung“ des geführten Wegs (Paket „nebenkosten“). Server-Komponenten; die
 // Formulare sind Client-Komponenten (FormularDialog, KostenAuswahl) mit einfachen Werten.
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { aktualisiereNebenkostenAktion, entferneNebenkostenPostenAktion, setzeNebenkostenPostenAktion, uebernimmKostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -11,6 +10,7 @@ import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { kostenartText } from "@/lib/nebenkosten/kostenarten";
@@ -135,9 +135,7 @@ export function SchrittKosten({ s, schreiben, gesperrt }: Props) {
         {s.fall === "MEHRPARTEIEN" && (
           <Meldung ton="hinweis">
             Die Kosten des ganzen Hauses stehen in den{" "}
-            <Link className="underline underline-offset-4" href={`/wohnobjekte/${s.wohnung.wohnobjekt.id}/hauskosten?jahr=${s.abrechnung.jahr}`}>
-              Hauskosten {s.abrechnung.jahr}
-            </Link>
+            <Verweis imText href={`/wohnobjekte/${s.wohnung.wohnobjekt.id}/hauskosten?jahr=${s.abrechnung.jahr}`}>Hauskosten {s.abrechnung.jahr}</Verweis>
             ; von dort entstehen die Posten aller Mieter. Hier kommen nur Kosten dazu, die allein diese Einheit betreffen.
           </Meldung>
         )}

@@ -3,7 +3,6 @@
 // gescheitert, erledigt). Einträge am Objekt: für eine Hülle 404 (wie der Kaufrechner).
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { legeDokumentAnAktion } from "@/app/(app)/dokumente/aktionen";
 import { rufeAnzeigeAbAktion, starteExposeAuslesenAktion, starteVergleichsmieteAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
 import type { FeldDefinition } from "@/components/formular/typen";
@@ -15,6 +14,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { StatusAbzeichen } from "@/components/ui/status-filter";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { planeKiSenden } from "@/lib/ki-grundlage";
 import { istKandidat } from "@/lib/objekt-status";
@@ -84,11 +84,9 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
               ) : (
                 <ul className="flex flex-col divide-y divide-rand">
                   {exposes.eintraege.map((d) => (
-                    <li key={d.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
+                    <li key={d.id} data-linkzeile className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
                       <span className="min-w-0">
-                        <Link href={`/dokumente/${d.id}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">
-                          {d.titel}
-                        </Link>
+                        <ZeilenLink href={`/dokumente/${d.id}`}>{d.titel}</ZeilenLink>
                         <span className="block text-xs text-gedaempft">
                           {formatiereDatum(d.erstelltAm)}
                           {d.notiz && ` · ${d.notiz}`}
@@ -110,9 +108,7 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
               {objekt.anzeigeUrl ? (
                 <>
                   <p className="break-all">
-                    <a href={objekt.anzeigeUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-akzent underline-offset-4 hover:underline">
-                      {objekt.anzeigeUrl}
-                    </a>
+                    <Verweis href={objekt.anzeigeUrl} target="_blank" rel="noopener noreferrer nofollow">{objekt.anzeigeUrl}</Verweis>
                   </p>
                   {rechte.schreiben && akteur.art === "sitzung" && (
                     <AktionsKnopf aktion={rufeAnzeigeAbAktion} versteckt={{ id }} text="Anzeige abrufen" laeuftText="Ruft ab …" icon="abruf" okText="Abgerufen – das Ergebnis steht oben als Exposé; jetzt „Exposé auslesen“." />
@@ -138,10 +134,8 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
             ) : (
               <ul className="flex flex-col divide-y divide-rand">
                 {mietspiegel.eintraege.map((d) => (
-                  <li key={d.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
-                    <Link href={`/dokumente/${d.id}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">
-                      {d.titel}
-                    </Link>
+                  <li key={d.id} data-linkzeile className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
+                    <ZeilenLink href={`/dokumente/${d.id}`}>{d.titel}</ZeilenLink>
                     {rechte.ki && <AktionsKnopf aktion={starteVergleichsmieteAktion} versteckt={{ id: d.id, wohnobjektId: id }} text="Vergleichsmiete vorschlagen" laeuftText="Wird gesendet …" icon="ki" gesperrt={gesperrt(d)} />}
                   </li>
                 ))}

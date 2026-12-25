@@ -1,11 +1,11 @@
 import { Users } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { HAUSVERWALTUNG_FELDER } from "@/components/stammdaten/felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben } from "@/server/access/regeln";
@@ -61,12 +61,7 @@ export default async function HausverwaltungenSeite() {
               {liste.map((hv) => (
                 <Zeile key={hv.id}>
                   <Zelle>
-                    <Link
-                      href={`/hausverwaltungen/${hv.id}`}
-                      className="font-medium underline-offset-4 hover:text-akzent hover:underline"
-                    >
-                      {hv.name}
-                    </Link>
+                    <ZeilenLink href={`/hausverwaltungen/${hv.id}`}>{hv.name}</ZeilenLink>
                     {hv.ansprechpartner && <span className={`${stattSpalte("hausverwaltungen", "ansprechpartner")} block text-xs text-gedaempft`}>{hv.ansprechpartner}</span>}
                   </Zelle>
                   <Zelle className={`${spalte("hausverwaltungen", "ansprechpartner")} text-gedaempft`}>{hv.ansprechpartner ?? "–"}</Zelle>

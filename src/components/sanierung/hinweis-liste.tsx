@@ -1,12 +1,12 @@
 // Hinweise aus den Unterlagen (Paket „kauf3“): je Fund Art, Jahr, Betrag, Text, Zitat mit Dokument; abhaken
 // („gelesen“, „in die Notiz“) und Betrag ins Szenario übernehmen. Server-Komponente, Knöpfe mit einfachen Werten.
 
-import Link from "next/link";
 import { setzeHinweisStatusAktion, uebernimmHinweisAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereCent } from "@/lib/kaufrechner/format";
 import type { UnterlagenHinweisAusgabe } from "@/server/dienste/unterlagen-hinweise";
 
@@ -32,9 +32,7 @@ export function HinweisListe({ hinweise, szenarien, schreiben }: { hinweise: Unt
           <p className="text-xs text-gedaempft">
             {h.stelle && `${h.stelle} · `}
             {h.dokument ? (
-              <Link href={`/dokumente/${h.dokument.id}`} className="text-akzent underline-offset-4 hover:underline">
-                {h.dokument.titel}
-              </Link>
+              <Verweis href={`/dokumente/${h.dokument.id}`}>{h.dokument.titel}</Verweis>
             ) : (
               "Dokument nicht mehr vorhanden"
             )}

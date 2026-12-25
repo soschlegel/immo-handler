@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { SortierKopf } from "@/components/ui/sortier-kopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { einheitText, type Nutzung } from "@/lib/nutzung";
 import type { Sortierung } from "@/lib/listen";
@@ -15,19 +15,13 @@ const NUTZUNG: Record<Nutzung, { text: string; ton: AbzeichenTon }> = {
   leer: { text: "leer", ton: "warnung" },
 };
 
-const LINK = "relative z-10 underline-offset-4 hover:underline focus-visible:underline";
-
 /**
  * Mieter der Einheit: laufendes Mietverhältnis, sonst „selbst genutzt seit …“ bzw. „nicht vermietet“ (dezent) und
  * ggf. „ab TT.MM.JJJJ …“.
  */
 function MieterZelle({ w }: { w: WohnungsZeile }) {
   if (w.aktuell) {
-    return (
-      <Link href={`/mietverhaeltnisse/${w.aktuell.id}`} className={`${LINK} break-words`}>
-        {w.aktuell.mieter.join(", ") || "ohne Namen"}
-      </Link>
-    );
+    return <span className="break-words">{w.aktuell.mieter.join(", ") || "ohne Namen"}</span>;
   }
   return (
     <span className="text-gedaempft">
@@ -36,11 +30,8 @@ function MieterZelle({ w }: { w: WohnungsZeile }) {
       </span>
       {w.naechstes && (
         <>
-          {" · "}
-          <Link href={`/mietverhaeltnisse/${w.naechstes.id}`} className={LINK}>
-            ab {formatiereDatum(w.naechstes.beginn)}
-            {w.naechstes.mieter.length > 0 && ` ${w.naechstes.mieter.join(", ")}`}
-          </Link>
+          {` · ab ${formatiereDatum(w.naechstes.beginn)}`}
+          {w.naechstes.mieter.length > 0 && ` ${w.naechstes.mieter.join(", ")}`}
         </>
       )}
     </span>
@@ -48,8 +39,7 @@ function MieterZelle({ w }: { w: WohnungsZeile }) {
 }
 
 /**
- * Einheiten als Tabelle; die ganze Zeile führt zur Einheit (Link über die Zeile gespannt), der Mieter zum
- * Mietverhältnis. In schmalen Tabellen stehen Wohnobjekt, Lage und Mieter unter der Bezeichnung, in breiten kommen Art
+ * Einheiten als Tabelle; die ganze Zeile führt zur Einheit (`ZeilenLink`), das Mietverhältnis steht dort. In schmalen Tabellen stehen Wohnobjekt, Lage und Mieter unter der Bezeichnung, in breiten kommen Art
  * und Nutzung als eigene Spalten dazu.
  */
 export function WohnungsTabelle({
@@ -79,17 +69,12 @@ export function WohnungsTabelle({
       </TabellenKopf>
       <TabellenRumpf>
         {wohnungen.map((w) => (
-          <Zeile key={w.id} className="relative">
+          <Zeile key={w.id}>
             <Zelle className="hidden align-top @2xl:table-cell">
               <span className="break-words text-gedaempft">{w.wohnobjekt.name}</span>
             </Zelle>
             <Zelle className="align-top">
-              <Link
-                href={`/wohnungen/${w.id}`}
-                className="font-medium break-words underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline"
-              >
-                {w.bezeichnung}
-              </Link>
+              <ZeilenLink href={`/wohnungen/${w.id}`}>{w.bezeichnung}</ZeilenLink>
               {w.art !== "WOHNUNG" && <span className="ml-1.5 text-xs text-gedaempft @6xl:hidden">{einheitText(w.art)}</span>}
               <span className="block text-xs break-words text-gedaempft @2xl:hidden">{w.wohnobjekt.name}</span>
               {w.lage && <span className="block text-xs break-words text-gedaempft @3xl:hidden">{w.lage}</span>}

@@ -3,7 +3,6 @@
 // Schalter „Für Mieter freigeben“ des Dokuments (derselbe Weg wie am Dokument, nur in der Web-Oberfläche).
 
 import { FileText } from "lucide-react";
-import Link from "next/link";
 import {
   aendereVertragsdokumentAktion,
   haengeVertragsdokumentAnAktion,
@@ -15,6 +14,7 @@ import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
@@ -189,10 +189,7 @@ function DokumentVerweis({ e, mietverhaeltnisId, schreiben }: { e: Vertragsdokum
   if (!d) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Link href={`/dokumente/${d.id}`} className="inline-flex items-center gap-1.5 font-medium text-akzent underline-offset-4 hover:underline">
-        <FileText className="size-4" aria-hidden />
-        {d.titel}
-      </Link>
+      <Verweis symbol={FileText} href={`/dokumente/${d.id}`}>{d.titel}</Verweis>
       {d.fuerMieter ? <Abzeichen ton="akzent">für Mieter</Abzeichen> : null}
       {schreiben && d.mietverhaeltnisId === mietverhaeltnisId && <FreigabeDialog d={d} />}
       {schreiben && d.mietverhaeltnisId !== mietverhaeltnisId && <span className="text-xs text-gedaempft">liegt an der Einheit (dort keine Freigabe für Mieter)</span>}
@@ -222,9 +219,7 @@ function Zeile({ e, namen, mietverhaeltnisId, schreiben, waehlbar }: { e: Vertra
       {e.art === "NACHTRAG" && (
         <p className="text-xs text-gedaempft">
           Miete geändert?{" "}
-          <Link href={`/mietverhaeltnisse/${mietverhaeltnisId}#mietkonto-titel`} className="text-akzent underline-offset-4 hover:underline">
-            Mietstufe am Mietverhältnis anpassen
-          </Link>{" "}
+          <Verweis imText href={`/mietverhaeltnisse/${mietverhaeltnisId}#mietkonto-titel`}>Mietstufe am Mietverhältnis anpassen</Verweis>{" "}
           – der Nachtrag ändert nichts von selbst.
         </p>
       )}

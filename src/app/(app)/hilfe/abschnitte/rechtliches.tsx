@@ -1,9 +1,7 @@
 // Hilfe-Abschnitt „Datenschutz, Nutzungsbedingungen und Impressum“ (Liste und Reihenfolge: ./index.ts).
 
-import Link from "next/link";
 import type { HilfeAbschnitt } from "./typ";
-
-const LINK = "underline underline-offset-4 hover:text-akzent";
+import { Verweis } from "@/components/ui/verweis";
 
 export const Rechtliches: HilfeAbschnitt = {
   id: "rechtliches",
@@ -15,17 +13,11 @@ export const Rechtliches: HilfeAbschnitt = {
     <>
       <p>
         Drei Seiten sind ohne Anmeldung erreichbar:{" "}
-        <Link href="/datenschutz" className={LINK}>
-          Datenschutz
-        </Link>
+        <Verweis imText href="/datenschutz">Datenschutz</Verweis>
         ,{" "}
-        <Link href="/nutzungsbedingungen" className={LINK}>
-          Nutzungsbedingungen
-        </Link>{" "}
+        <Verweis imText href="/nutzungsbedingungen">Nutzungsbedingungen</Verweis>{" "}
         und{" "}
-        <Link href="/impressum" className={LINK}>
-          Impressum
-        </Link>
+        <Verweis imText href="/impressum">Impressum</Verweis>
         . Verlinkt sind sie auf der Anmeldeseite, unten in der Seitenleiste und im Mieter-Bereich. Suchmaschinen werden
         gebeten, sie nicht aufzunehmen.
       </p>
@@ -36,9 +28,7 @@ export const Rechtliches: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Betreiber:</strong> Als Betreiber erscheinen die Angaben des Betreibers unter{" "}
-        <Link href="/einstellungen#vermieter" className={LINK}>
-          Einstellungen › Allgemein › Betreiber
-        </Link>{" "}
+        <Verweis imText href="/einstellungen#vermieter">Einstellungen › Allgemein › Betreiber</Verweis>{" "}
         – Name, Anschrift, vertreten durch, E-Mail und Telefon, nie die Bankverbindung. Ohne diese Angaben steht im
         Impressum „Die Angaben zum Betreiber wurden noch nicht hinterlegt“, und Administratoren sehen in den
         Einstellungen einen Hinweis; dasselbe gilt, wenn die E-Mail-Adresse fehlt. Ändern können die Angaben nur

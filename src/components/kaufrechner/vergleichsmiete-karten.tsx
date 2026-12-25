@@ -2,7 +2,6 @@
 // Kappungsgrenze) und an der Einheit („Miete im Vergleich“ mit aktueller Kaltmiete je m²). Server-Komponenten; an
 // Client-Komponenten gehen nur einfache Werte.
 
-import Link from "next/link";
 import { setzeVergleichsmieteAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
@@ -10,6 +9,7 @@ import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { BEGRUENDUNG_TEXT, BEGRUENDUNGEN, type Begruendung } from "@/lib/mieterhoehung/arten";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
@@ -114,9 +114,7 @@ export function VergleichsmieteObjektKarte({
             {
               titel: "Mietspiegel",
               wert: dok ? (
-                <Link href={`/dokumente/${dok.id}`} className="text-akzent underline-offset-4 hover:underline">
-                  {dok.titel}
-                </Link>
+                <Verweis href={`/dokumente/${dok.id}`}>{dok.titel}</Verweis>
               ) : null,
             },
             { titel: "Mietpreisbremse", wert: objekt.mietpreisbremse ? "gilt hier" : "nicht eingetragen" },
@@ -126,9 +124,9 @@ export function VergleichsmieteObjektKarte({
         />
         {offeneVorschlaege > 0 && (
           <p>
-            <Link href={`/wohnobjekte/${objekt.id}/vorschlaege`} className="font-medium text-akzent underline-offset-4 hover:underline">
+            <Verweis href={`/wohnobjekte/${objekt.id}/vorschlaege`}>
               {offeneVorschlaege === 1 ? "1 offener Vorschlag" : `${offeneVorschlaege} offene Vorschläge`} – prüfen
-            </Link>
+            </Verweis>
           </p>
         )}
         <p className="text-xs text-gedaempft">
@@ -223,9 +221,7 @@ export function MieteImVergleichKarte({ m, schreiben, mietspiegel }: { m: MieteI
                     {
                       titel: "Mietspiegel",
                       wert: (
-                        <Link href={`/dokumente/${m.dokument.id}`} className="text-akzent underline-offset-4 hover:underline">
-                          {m.dokument.titel}
-                        </Link>
+                        <Verweis href={`/dokumente/${m.dokument.id}`}>{m.dokument.titel}</Verweis>
                       ),
                     },
                   ]

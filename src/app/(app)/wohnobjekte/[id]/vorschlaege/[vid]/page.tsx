@@ -2,7 +2,6 @@
 // Hauptszenario) bzw. Vergleichsmiete (Objekt oder Einheit). Je Angabe ankreuzbar; nur ein Mensch übernimmt.
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { uebernimmExposeAktion, uebernimmVergleichsmieteAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
 import { uebernimmSanierungsVorschlagAktion, uebernimmWegPruefungAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
@@ -12,6 +11,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { ZIEL_TEXT } from "@/lib/kaufrechner/expose-uebernahme";
 import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG } from "@/lib/ki-grundlage";
@@ -133,9 +133,7 @@ export default async function VorschlagSeite({ params }: PageProps<"/wohnobjekte
             {v.dokument && (
               <>
                 Quelle:{" "}
-                <Link href={`/dokumente/${v.dokument.id}`} className="text-akzent underline-offset-4 hover:underline">
-                  {v.dokument.titel}
-                </Link>
+                <Verweis imText href={`/dokumente/${v.dokument.id}`}>{v.dokument.titel}</Verweis>
                 .
               </>
             )}

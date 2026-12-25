@@ -1,6 +1,5 @@
 // Reiter „Überblick“ und „Kauf“ der Einheit (Paket „navigation“: ohne Reiter „Kauf“ steht die Kaufkarte im Überblick).
 
-import Link from "next/link";
 import { BankverbindungKarte } from "@/components/eigentuemer/bankverbindung-karte";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { FormularDialog } from "@/components/formular/formular-dialog";
@@ -11,6 +10,7 @@ import { dezimal, kaufWerte } from "@/components/stammdaten/werte";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { istEinheitArt, nutzungAm } from "@/lib/nutzung";
@@ -79,9 +79,9 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
                 {
                   titel: "Mieter",
                   wert: (
-                    <Link href={`/mietverhaeltnisse/${aktuell.id}`} className="text-akzent underline-offset-4 hover:underline">
+                    <Verweis href={`/mietverhaeltnisse/${aktuell.id}`}>
                       {aktuell.mieter.map((m) => m.name).join(", ")}
-                    </Link>
+                    </Verweis>
                   ),
                   breit: true,
                 },
@@ -154,9 +154,7 @@ export function ReiterKauf({ w, rechte }: Pick<ReiterAngaben, "w" | "rechte">) {
 export function KaufrechnungLink({ wohnobjektId }: { wohnobjektId: string }) {
   return (
     <p className="text-sm">
-      <Link href={`/wohnobjekte/${wohnobjektId}/rechner`} className="font-medium text-akzent underline-offset-4 hover:underline">
-        Kaufrechnung am Wohnobjekt öffnen
-      </Link>
+      <Verweis href={`/wohnobjekte/${wohnobjektId}/rechner`}>Kaufrechnung am Wohnobjekt öffnen</Verweis>
     </p>
   );
 }

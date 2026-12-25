@@ -9,6 +9,7 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { SCHADEN_STATUS_TEXT } from "@/lib/schaeden/arten";
 import { istAbgeschlossen, terminText } from "@/lib/schaeden/regeln";
@@ -91,9 +92,7 @@ export default async function MeinSchadenSeite({ params, searchParams }: PagePro
               <ul className="divide-y divide-rand">
                 {s.dokumente.map((d) => (
                   <li key={d.id} className="px-5 py-3 text-sm">
-                    <a href={`/api/mein/dokumente/${d.id}/datei`} className="font-medium text-akzent underline-offset-4 hover:underline">
-                      {d.titel}
-                    </a>
+                    <Verweis href={`/api/mein/dokumente/${d.id}/datei`}>{d.titel}</Verweis>
                   </li>
                 ))}
               </ul>

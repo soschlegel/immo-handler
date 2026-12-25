@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
 import { Fragment } from "react";
+import { Verweis } from "@/components/ui/verweis";
 
 /** Brotkrumen-Pfad; der letzte Eintrag ohne href ist die aktuelle Seite. */
 export function Brotkrumen({ pfad }: { pfad: { text: string; href?: string }[] }) {
@@ -16,9 +16,7 @@ export function Brotkrumen({ pfad }: { pfad: { text: string; href?: string }[] }
             )}
             <li className="min-w-0">
               {teil.href ? (
-                <Link href={teil.href} className="hover:text-text hover:underline underline-offset-4">
-                  {teil.text}
-                </Link>
+                <Verweis imText href={teil.href} className="hover:text-text">{teil.text}</Verweis>
               ) : (
                 <span aria-current="page" className="text-text">
                   {teil.text}

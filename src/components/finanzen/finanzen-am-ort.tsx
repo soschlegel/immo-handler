@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { legeBuchungAnAktion, legeDarlehenAnAktion, legeGrundsteuerAnAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { SICHTBARE_BUCHUNGEN } from "@/lib/kurzliste";
 import type { Akteur } from "@/server/access/regeln";
@@ -129,9 +129,7 @@ export async function FinanzenAmOrt({
   ) : null;
 
   const rechnerLink = rechnerHref ? (
-    <Link href={rechnerHref} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-      Finanzierung durchrechnen
-    </Link>
+    <Verweis href={rechnerHref} className="text-sm">Finanzierung durchrechnen</Verweis>
   ) : null;
 
   if (nurWennVorhanden && leer) {
@@ -150,9 +148,7 @@ export async function FinanzenAmOrt({
 
   const alleLink =
     buchungen.gesamt > SICHTBARE_BUCHUNGEN ? (
-      <Link href={`/finanzen?reiter=buchungen&ort=${ortWert}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-        Alle {buchungen.gesamt} unter Buchungen
-      </Link>
+      <Verweis href={`/finanzen?reiter=buchungen&ort=${ortWert}`} className="text-sm">Alle {buchungen.gesamt} unter Buchungen</Verweis>
     ) : null;
 
   const inhalt = (

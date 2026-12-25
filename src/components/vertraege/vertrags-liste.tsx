@@ -1,5 +1,4 @@
 import { FileSignature, Paperclip } from "lucide-react";
-import Link from "next/link";
 import { aendereVertragAktion, loescheVertragAktion } from "@/app/(app)/vertraege/aktionen";
 import { ortTeile, type BuchungsOptionen } from "@/components/finanzen/felder";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -16,6 +15,7 @@ import { VERTRAGS_KATEGORIE_BEZEICHNUNG, type VertragsKategorie, type VertragsSt
 import { monateText, vertragsOrtHref, vertragsOrtText, vertragWerte } from "./felder";
 import { VertragDialog } from "./vertrag-dialog";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Verweis } from "@/components/ui/verweis";
 
 export interface VertragZeile {
   id: string;
@@ -111,9 +111,7 @@ export function VertragsListe({
           const laufzeit = laufzeitText(v);
           const ortInhalt = v.wohnung || v.wohnobjekt ? <OrtName {...ortTeile(v)} /> : vertragsOrtText(v);
           const ort = href ? (
-            <Link href={href} className="block underline-offset-4 hover:underline">
-              {ortInhalt}
-            </Link>
+            <Verweis kurz href={href}>{ortInhalt}</Verweis>
           ) : (
             ortInhalt
           );
@@ -129,13 +127,8 @@ export function VertragsListe({
                   {v.umlagefaehig && <Abzeichen>umlagefähig</Abzeichen>}
                 </span>
                 {v.dokument && (
-                  <Link
-                    href={`/dokumente/${v.dokument.id}`}
-                    className="mt-0.5 flex items-start gap-1 text-xs text-gedaempft underline-offset-4 hover:text-akzent hover:underline"
-                  >
-                    <Paperclip className="mt-0.5 size-3 shrink-0" aria-hidden />
-                    <span className="min-w-0 break-words">{v.dokument.titel}</span>
-                  </Link>
+                  <Verweis symbol={Paperclip}
+                    href={`/dokumente/${v.dokument.id}`} className="mt-0.5 text-xs">{v.dokument.titel}</Verweis>
                 )}
                 {v.notiz && <Klapptext text={v.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>

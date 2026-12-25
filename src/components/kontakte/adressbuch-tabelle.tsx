@@ -1,7 +1,7 @@
-import { Mail, Phone, Smartphone } from "lucide-react";
-import Link from "next/link";
+import { Smartphone } from "lucide-react";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { ADRESS_ART_TEXT, ART_GRUPPEN, type AdressArt, type ArtGruppe } from "@/lib/kontakte/adressbuch";
 import { gewerkeText } from "@/lib/kontakte/gewerk";
 import { telefonHref } from "@/lib/kontakte/telefon";
@@ -14,7 +14,6 @@ const TON: Record<ArtGruppe, AbzeichenTon> = { mieter: "akzent", interessenten: 
 const ton = (art: AdressArt) => TON[ART_GRUPPEN.find((g) => (g.arten as readonly AdressArt[]).includes(art))?.id ?? "sonstige"];
 const STAND = { aktuell: { text: "aktuell", ton: "erfolg" }, frueher: { text: "früher", ton: "neutral" }, kuenftig: { text: "künftig", ton: "akzent" } } as const;
 
-const LINK = "inline-flex min-h-6 min-w-0 items-center gap-1.5 hover:text-akzent";
 /** Höchstens so viele Orte je Zeile; der Rest steht am Ursprung. */
 const MAX_ORTE = 3;
 
@@ -22,16 +21,10 @@ function Nummern({ e }: { e: Eintrag }) {
   return (
     <>
       {e.telefon && (
-        <a href={telefonHref(e.telefon)} className={LINK}>
-          <Phone className="size-3.5 shrink-0" aria-hidden />
-          {e.telefon}
-        </a>
+        <Verweis href={telefonHref(e.telefon)}>{e.telefon}</Verweis>
       )}
       {e.mobil && (
-        <a href={telefonHref(e.mobil)} className={LINK}>
-          <Smartphone className="size-3.5 shrink-0" aria-hidden />
-          {e.mobil}
-        </a>
+        <Verweis symbol={Smartphone} href={telefonHref(e.mobil)}>{e.mobil}</Verweis>
       )}
     </>
   );
@@ -40,10 +33,7 @@ function Nummern({ e }: { e: Eintrag }) {
 function EMail({ e }: { e: Eintrag }) {
   if (!e.email) return null;
   return (
-    <a href={`mailto:${e.email}`} className={LINK}>
-      <Mail className="size-3.5 shrink-0" aria-hidden />
-      <span className="min-w-0 break-all">{e.email}</span>
-    </a>
+    <Verweis href={`mailto:${e.email}`}>{e.email}</Verweis>
   );
 }
 
@@ -54,19 +44,13 @@ function Orte({ e }: { e: Eintrag }) {
       {e.allgemein && <span className="block">allgemein{e.orte.length > 0 && ", dazu"}</span>}
       {e.orte.slice(0, MAX_ORTE).map((o, i) => (
         <span key={i} className="block break-words">
-          {o.href ? (
-            <Link href={o.href} className="underline-offset-4 hover:underline">
-              {o.text}
-            </Link>
-          ) : (
-            o.text
-          )}
+          {o.text}
         </span>
       ))}
       {mehr > 0 && (
-        <Link href={e.href} className="underline-offset-4 hover:underline">
+        <span className="block">
           und {mehr} {mehr === 1 ? "weiterer Ort" : "weitere Orte"}
-        </Link>
+        </span>
       )}
     </>
   );
@@ -92,9 +76,7 @@ export function AdressbuchTabelle({ eintraege }: { eintraege: Eintrag[] }) {
             <Zeile key={e.schluessel}>
               <Zelle className="align-top">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <Link href={e.href} className="font-medium break-words underline-offset-4 hover:text-akzent hover:underline">
-                    {e.anzeige}
-                  </Link>
+                  <ZeilenLink href={e.href}>{e.anzeige}</ZeilenLink>
                   <Abzeichen ton={ton(e.art)}>{ADRESS_ART_TEXT[e.art]}</Abzeichen>
                   {stand && <Abzeichen ton={stand.ton}>{stand.text}</Abzeichen>}
                   {e.bevorzugt && <Abzeichen ton="erfolg">bevorzugt</Abzeichen>}

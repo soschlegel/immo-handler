@@ -1,5 +1,4 @@
 import { Gauge } from "lucide-react";
-import Link from "next/link";
 import {
   aendereZaehlerAktion,
   aendereZaehlerstandAktion,
@@ -22,6 +21,7 @@ import type { FinanzOrt } from "@/server/dienste/finanz-ort";
 import { listeZaehler, type ZaehlerMitStaenden } from "@/server/dienste/zaehler";
 import { STAND_ERFASSEN_FELDER, standBearbeitenFelder, standWerte, ZAEHLER_FELDER, zaehlerWerte } from "./felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Verweis } from "@/components/ui/verweis";
 
 function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schreiben: boolean; loeschen: boolean }) {
   const titel = `${ZAEHLER_ART_BEZEICHNUNG[z.art]} · ${z.nummer}`;
@@ -125,9 +125,9 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
                 </a>
               )}
               {s.quelle === "UEBERGABE" && s.uebergabeprotokollId ? (
-                <Link href={`/uebergaben/${s.uebergabeprotokollId}`} className="text-akzent underline-offset-4 hover:underline">
+                <Verweis href={`/uebergaben/${s.uebergabeprotokollId}`}>
                   <Abzeichen ton="akzent">Übergabe</Abzeichen>
-                </Link>
+                </Verweis>
               ) : (
                 <Abzeichen>{QUELLE_BEZEICHNUNG[s.quelle]}</Abzeichen>
               )}

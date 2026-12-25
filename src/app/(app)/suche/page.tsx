@@ -26,6 +26,7 @@ import { Karte, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { formatiereDatum, leseDatum } from "@/lib/datum";
 import { bereiteSuchanfrageAuf, MAX_LAENGE } from "@/lib/suche";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -168,22 +169,16 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
                 />
                 <ul className="divide-y divide-rand">
                   {g.treffer.map((t) => (
-                    <li key={t.id} className="px-5 py-3">
+                    <li key={t.id} data-linkzeile className="px-5 py-3">
                       <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                        <Link href={t.link} className="min-w-0 font-medium break-words text-text hover:text-akzent hover:underline">
-                          {t.titel}
-                        </Link>
+                        <ZeilenLink href={t.link} className="min-w-0">{t.titel}</ZeilenLink>
                         {t.datum && <span className="shrink-0 text-xs text-gedaempft">{formatiereDatum(leseDatum(t.datum))}</span>}
                       </div>
                       {(t.untertitel || t.ort) && (
                         <p className="mt-0.5 text-xs break-words text-gedaempft">
                           {t.untertitel}
                           {t.untertitel && t.ort && " · "}
-                          {t.ort && (
-                            <Link href={t.ort.link} className="hover:text-akzent hover:underline">
-                              {t.ort.bezeichnung}
-                            </Link>
-                          )}
+                          {t.ort?.bezeichnung}
                         </p>
                       )}
                       {t.auszug && <Auszug abschnitte={t.auszug} />}

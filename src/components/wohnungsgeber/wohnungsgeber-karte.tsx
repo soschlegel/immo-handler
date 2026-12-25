@@ -4,6 +4,7 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { WGB_WEG_TEXT } from "@/lib/wohnungsgeber/regeln";
 import type { WohnungsgeberAnsicht } from "@/server/dienste/wohnungsgeber";
@@ -79,9 +80,7 @@ export function WohnungsgeberKarte({ mietverhaeltnisId, w, schreiben, heute }: {
                   {w.onlinedienst ? (
                     <>
                       Den{" "}
-                      <a href={w.onlinedienst} target="_blank" rel="noopener noreferrer nofollow" className="text-akzent underline underline-offset-4">
-                        Onlinedienst der Meldebehörde
-                      </a>{" "}
+                      <Verweis imText href={w.onlinedienst} target="_blank" rel="noopener noreferrer nofollow">Onlinedienst der Meldebehörde</Verweis>{" "}
                       öffnen.
                     </>
                   ) : (

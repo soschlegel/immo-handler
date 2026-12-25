@@ -1,6 +1,7 @@
 // Hilfe-Abschnitt „Jahresmappe“ (Belege nach Jahr; Pakete „belege“ und „sichten“; Liste und Reihenfolge: ./index.ts).
 
 import type { HilfeAbschnitt } from "./typ";
+import { Verweis } from "@/components/ui/verweis";
 
 export const Belege: HilfeAbschnitt = {
   id: "belege",
@@ -51,9 +52,7 @@ export const Belege: HilfeAbschnitt = {
         Oben stehen die <strong>Summen</strong> des Jahres: Einnahmen, Ausgaben, davon steuerrelevant und die Beträge
         nach § 35a EStG mit Lohnanteil (aus Buchungen und aus den Posten der Abrechnungen). Die Beträge stehen immer
         voll da; die anteilige Rechnung bei Selbstnutzung oder für Buchungen am Objekt macht der{" "}
-        <a href="#finanzen" className="text-akzent underline-offset-4 hover:underline">
-          Steuer-Report
-        </a>
+        <Verweis imText href="#finanzen">Steuer-Report</Verweis>
         . Hinweise zeigen <strong>Lücken</strong>: Ausgaben ohne Beleg, Dokumente ohne Belegdatum und – in der Sicht
         Steuerlich – Belege ohne erfasste Zahlung (Rechnungen sowie Abrechnungen mit Nachzahlung oder Guthaben). Mit den
         Filtern{" "}

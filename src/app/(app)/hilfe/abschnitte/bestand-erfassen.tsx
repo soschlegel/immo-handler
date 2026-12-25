@@ -1,6 +1,7 @@
 // Hilfe-Abschnitt „Bestand erfassen“ (Liste und Reihenfolge: ./index.ts).
 
 import type { HilfeAbschnitt } from "./typ";
+import { Verweis } from "@/components/ui/verweis";
 
 export const BestandErfassen: HilfeAbschnitt = {
   id: "bestand-erfassen",
@@ -19,9 +20,7 @@ export const BestandErfassen: HilfeAbschnitt = {
           Unter <strong>Wohnobjekte</strong> das Haus bzw. die Anlage anlegen, die Hausverwaltung auswählen und
           angeben, ob es eine WEG gibt. Ein selbstständiges Haus geht mit <strong>Haus anlegen</strong> in einem Schritt
           (siehe{" "}
-          <a href="#haeuser" className="text-akzent underline-offset-4 hover:underline">
-            Häuser, Stellplätze und Selbstnutzung
-          </a>
+          <Verweis imText href="#haeuser">Häuser, Stellplätze und Selbstnutzung</Verweis>
           ).
         </li>
         <li>

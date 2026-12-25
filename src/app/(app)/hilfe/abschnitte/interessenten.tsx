@@ -87,14 +87,14 @@ export const Interessenten: HilfeAbschnitt = {
       </p>
       <ul className="list-disc space-y-1 pl-5">
         <li>Kontakt, Anrede, Geburtsdatum und bisherige Anschrift stehen danach am Mieter. Der Mieter sieht Geburtsdatum und bisherige Anschrift nicht.</li>
-        <li>Die Antworten werden zu einem PDF „Selbstauskunft vom …“ am Mietverhältnis: jede Frage im Wortlaut mit der Antwort.</li>
+        <li>Die Antworten werden zu einem PDF „Selbstauskunft vom …“ am Mietverhältnis: jede Frage im Wortlaut mit der Antwort. Bankverbindung und Notfallkontakt stehen nicht darin, sondern am Mietverhältnis.</li>
         <li>
           Nachweise hängen als Dokumente am Mietverhältnis, mit Löschdatum ein Jahr nach Mietbeginn. Je Nachweis wählen Sie ein anderes Datum, kein
           Datum oder „nicht übernehmen“.
         </li>
         <li>
           Selbstauskunft und Nachweise sind <strong>geschützt</strong>: nie für Mieter, keine Texterkennung, keine KI, nicht in Suche und
-          Jahresmappe, über Schnittstellen nur als Tatsache. Den Inhalt sehen nur Bearbeiter, jeder Abruf steht im Protokoll.
+          Jahresmappe, über Schnittstellen nur als Tatsache. Den Inhalt sehen und löschen können nur Bearbeiter des Objekts und Administratoren, jeder Abruf steht im Protokoll.
         </li>
       </ul>
       <p>

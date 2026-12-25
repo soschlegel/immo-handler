@@ -2,7 +2,6 @@
 // WEG-Unterlagen durch die KI und die übernommenen „Hinweise aus den Unterlagen“.
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { legeDokumentAnAktion } from "@/app/(app)/dokumente/aktionen";
 import { starteWegPruefungAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
@@ -16,6 +15,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { StatusAbzeichen } from "@/components/ui/status-filter";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { planeKiSenden } from "@/lib/ki-grundlage";
 import { istKandidat } from "@/lib/objekt-status";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -101,10 +101,8 @@ export default async function UnterlagenSeite({ params }: PageProps<"/wohnobjekt
               ) : (
                 <ul className="flex flex-col divide-y divide-rand">
                   {wegDoks.map((d) => (
-                    <li key={d.id} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-start sm:justify-between">
-                      <Link href={`/dokumente/${d.id}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">
-                        {d.titel}
-                      </Link>
+                    <li key={d.id} data-linkzeile className="flex flex-col gap-2 py-2 sm:flex-row sm:items-start sm:justify-between">
+                      <ZeilenLink href={`/dokumente/${d.id}`}>{d.titel}</ZeilenLink>
                       {rechte.ki && <AktionsKnopf aktion={starteWegPruefungAktion} versteckt={{ id: d.id, wohnobjektId: id }} text="Auf Warnzeichen prüfen" laeuftText="Wird gesendet …" icon="ki" gesperrt={gesperrt(d)} />}
                     </li>
                   ))}

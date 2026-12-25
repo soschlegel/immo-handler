@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { loeseKontaktAktion, ordneKontaktZuAktion, setzeKontaktFreigabeAktion, setzeKontaktFuerAlleAktion } from "@/app/(app)/kontakte/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { ortsOptionen } from "@/lib/orts-optionen";
 import type { KontaktAnsicht } from "@/server/dienste/kontakte";
 
@@ -74,11 +74,9 @@ export function ObjekteKarte({ k, name, auswahl, admin }: { k: KontaktAnsicht; n
       {k.objekte.length > 0 && (
         <ul className={`divide-y divide-rand ${k.allgemein || (admin && auswahl) ? "border-t border-rand" : ""}`}>
           {k.objekte.map((o) => (
-            <li key={o.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+            <li key={o.id} data-linkzeile className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
               <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <Link href={`/wohnobjekte/${o.id}`} className="font-medium break-words underline-offset-4 hover:text-akzent hover:underline">
-                  {o.name}
-                </Link>
+                <ZeilenLink href={`/wohnobjekte/${o.id}`}>{o.name}</ZeilenLink>
                 {o.fuerMieter && <Abzeichen ton="akzent">für Mieter</Abzeichen>}
               </span>
               {darf.has(o.id) && (

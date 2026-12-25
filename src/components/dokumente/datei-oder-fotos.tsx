@@ -12,6 +12,7 @@
 //
 // Blätter zuschneiden (Paket „scan“): Auf jedem Foto sucht der Browser die Ecken des Blatts. Sicher erkannt gilt der Zuschnitt
 // als Vorschlag und steht mit Vorher und Nachher in der Liste; sonst bleibt das Original, bis der Anwender die Ecken setzt.
+// Wer unter Konto „Zuschneiden vorschlagen“ abschaltet, behält ohne eigene Wahl immer das Original (Paket „ansicht“).
 // Solange ein Vorschlag nicht zu sehen ist, steht das Original im Datei-Feld: Zugeschnitten wird nie ungesehen.
 // `ohneBlatt` nennt ein Feld und den Wert, bei dem die Fotos keine Blätter sind (Kategorie „Foto“).
 //
@@ -20,6 +21,7 @@
 
 import { Camera, Crop, Plus, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { usePersoenlich } from "@/components/ansicht/persoenlich";
 import { Button } from "@/components/ui/button";
 import { FELD_KLASSEN } from "@/components/ui/felder";
 import { cn } from "@/lib/cn";
@@ -79,6 +81,7 @@ export function DateiOderFotos({
   required?: boolean;
   disabled?: boolean;
 }) {
+  const { zuschnittVorschlagen: vorauswahl } = usePersoenlich();
   const feld = useRef<HTMLInputElement>(null);
   const mehrFeld = useRef<HTMLInputElement>(null);
   const kameraFeld = useRef<HTMLInputElement>(null);
@@ -175,7 +178,7 @@ export function DateiOderFotos({
     if (fehler || !(fotos || blaetter)) return;
 
     // Einen Zuschnitt, den der Anwender selbst gewählt hat, nicht durch schnelles Abschicken übergehen.
-    const offeneWahl = blaetter && neu.some(({ schluessel: k }) => wahlen.current.get(k) && !gleicherZuschnitt(ergebnisse.current.get(k)?.zuschnitt?.fuer, geltenderZuschnitt(null, wahlen.current.get(k)!)));
+    const offeneWahl = blaetter && neu.some(({ schluessel: k }) => wahlen.current.get(k) && !gleicherZuschnitt(ergebnisse.current.get(k)?.zuschnitt?.fuer, geltenderZuschnitt(null, wahlen.current.get(k)!, vorauswahl)));
     if (mehrere || offeneWahl) sperre.current = WARTEN;
     const merke = (k: string, f: Fertig) => {
       ergebnisse.current.set(k, f);
@@ -190,7 +193,7 @@ export function DateiOderFotos({
         f = { ...r, kachel: r.kachel ? URL.createObjectURL(r.kachel) : null };
         merke(k, f);
       }
-      const soll = blaetter && f.zuschneidbar ? geltenderZuschnitt(f.blatt, wahlen.current.get(k) ?? null) : null;
+      const soll = blaetter && f.zuschneidbar ? geltenderZuschnitt(f.blatt, wahlen.current.get(k) ?? null, vorauswahl) : null;
       if (!soll || gleicherZuschnitt(f.zuschnitt?.fuer, soll)) continue;
       setArbeit(i + 1);
       const z = await schneideZu(original, soll);
@@ -206,7 +209,7 @@ export function DateiOderFotos({
     setArbeit(null);
     const dateien = neu.map(({ schluessel: k, original }) => {
       const f = ergebnisse.current.get(k)!;
-      if (blaetter && geltenderZuschnitt(f.blatt, wahlen.current.get(k) ?? null) && f.zuschnitt) return f.zuschnitt.datei;
+      if (blaetter && geltenderZuschnitt(f.blatt, wahlen.current.get(k) ?? null, vorauswahl) && f.zuschnitt) return f.zuschnitt.datei;
       return mehrere ? f.datei : original; // Ein einzelnes Foto bleibt ohne Zuschnitt das Original.
     });
     schreibeFeld(dateien);
@@ -239,7 +242,7 @@ export function DateiOderFotos({
   const zeigeListe = alleFotos && (alsEines || schneiden);
   const wort = alsEines ? "Seite" : "Foto";
   /** gerechneter Zuschnitt einer Seite, wenn er gilt */
-  const zuschnittVon = (k: string) => (schneiden && fertig[k] && geltenderZuschnitt(fertig[k].blatt, wahl[k] ?? null) ? fertig[k].zuschnitt : undefined);
+  const zuschnittVon = (k: string) => (schneiden && fertig[k] && geltenderZuschnitt(fertig[k].blatt, wahl[k] ?? null, vorauswahl) ? fertig[k].zuschnitt : undefined);
   const mb =
     seiten.length > 1 && arbeit === null
       ? seiten.reduce((n, x) => n + ((zuschnittVon(x.schluessel) ?? fertig[x.schluessel])?.datei.size ?? 0), 0) / 1024 / 1024
@@ -317,8 +320,8 @@ export function DateiOderFotos({
                   return (
                     <BlattZeile
                       name={`${wort} ${i + 1}`}
-                      stand={blattStand(f.blatt, wahl[k] ?? null)}
-                      zuschnitt={geltenderZuschnitt(f.blatt, wahl[k] ?? null)}
+                      stand={blattStand(f.blatt, wahl[k] ?? null, vorauswahl)}
+                      zuschnitt={geltenderZuschnitt(f.blatt, wahl[k] ?? null, vorauswahl)}
                       vorher={f.kachel}
                       nachher={zuschnittVon(k)?.kachel ?? null}
                       erkannt={f.blatt !== null}

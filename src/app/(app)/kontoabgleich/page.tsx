@@ -18,6 +18,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { LinkReiter } from "@/components/ui/link-reiter";
 import { reiterAusSuche } from "@/components/ui/reiter-stil";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -75,7 +76,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
         )}
         <div className="min-w-0">
           <h2 className="mb-3 text-base font-semibold">
-            Zur Prüfung ({umsaetze.length}){importId && <span className="ml-2 text-sm font-normal text-gedaempft">aus einem Import · <Link href="/kontoabgleich" className="underline">alle zeigen</Link></span>}
+            Zur Prüfung ({umsaetze.length}){importId && <span className="ml-2 text-sm font-normal text-gedaempft">aus einem Import · <Verweis imText href="/kontoabgleich">alle zeigen</Verweis></span>}
           </h2>
           <Pruefliste umsaetze={umsaetze} auswahl={auswahl ?? { mvs: [], darlehen: [], orte: [] }} schreiben={schreiben} herkunft={importId ? `/kontoabgleich?import=${encodeURIComponent(importId)}` : undefined} />
         </div>
@@ -90,11 +91,9 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
         <ul className="raster-breit">
           {importe.map((i) => (
             <li key={i.id}>
-              <Karte className="p-4">
+              <Karte data-linkzeile className="p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <Link href={`/kontoabgleich/import/${i.id}`} className="font-medium underline-offset-2 hover:underline">
-                    {i.dateiname}
-                  </Link>
+                  <ZeilenLink href={`/kontoabgleich/import/${i.id}`}>{i.dateiname}</ZeilenLink>
                   <span className="text-sm text-gedaempft">{formatiereZeitpunkt(i.erstelltAm)}</span>
                 </div>
                 <p className="mt-1 text-sm text-gedaempft">
@@ -145,9 +144,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
                               <li key={t.id} className="flex flex-wrap gap-x-2">
                                 <span aria-hidden>→</span>
                                 {t.ort ? (
-                                  <Link href={t.ort.href} className="underline-offset-2 hover:underline">
-                                    {t.ort.text}
-                                  </Link>
+                                  <Verweis href={t.ort.href}>{t.ort.text}</Verweis>
                                 ) : (
                                   "Ort nicht mehr vorhanden"
                                 )}
@@ -160,9 +157,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
                       <div className="text-gedaempft">
                         →{" "}
                         {z.ziel ? (
-                          <Link href={z.ziel.href} className="underline-offset-2 hover:underline">
-                            {z.ziel.text}
-                          </Link>
+                          <Verweis href={z.ziel.href}>{z.ziel.text}</Verweis>
                         ) : (
                           "Ziel nicht mehr vorhanden"
                         )}

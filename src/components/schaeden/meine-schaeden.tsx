@@ -1,8 +1,8 @@
 import { Wrench } from "lucide-react";
-import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { neuesText } from "@/lib/schaeden/regeln";
 import { SCHADEN_STATUS_TEXT, type SchadenStatus } from "@/lib/schaeden/arten";
@@ -19,9 +19,7 @@ export function NeuesZuMeldungen({ mietverhaeltnisId, schaeden }: { mietverhaelt
           {neue.map((s) => (
             <li key={s.id} className="break-words">
               {neuesText(s)}.{" "}
-              <Link href={`/mein/${mietverhaeltnisId}/schaeden/${s.id}`} className="underline underline-offset-4">
-                Ansehen
-              </Link>
+              <Verweis imText href={`/mein/${mietverhaeltnisId}/schaeden/${s.id}`}>Ansehen</Verweis>
             </li>
           ))}
         </ul>
@@ -38,11 +36,9 @@ export function MeineSchaeden({ mietverhaeltnisId, schaeden, darfMelden }: { mie
   return (
     <ul className="max-w-2xl divide-y divide-rand rounded-xl border border-rand bg-flaeche">
       {schaeden.map((s) => (
-        <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-sm">
+        <li key={s.id} data-linkzeile className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-sm">
           <span className="min-w-0">
-            <Link href={`/mein/${mietverhaeltnisId}/schaeden/${s.id}`} className="font-medium break-words text-akzent underline-offset-4 hover:underline">
-              {s.titel}
-            </Link>
+            <ZeilenLink href={`/mein/${mietverhaeltnisId}/schaeden/${s.id}`}>{s.titel}</ZeilenLink>
             <span className="block text-xs text-gedaempft">gemeldet am {formatiereDatum(s.gemeldetAm)}</span>
           </span>
           <span className="flex items-center gap-2">

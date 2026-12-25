@@ -78,6 +78,7 @@ import * as emails from "./emails";
 import * as erinnerungen from "./erinnerungen";
 import * as erinnerungenGeraete from "./erinnerungen-geraete";
 import * as einrichtung from "./einrichtung";
+import * as persoenlich from "./persoenlich";
 import * as finanzAuswahl from "./finanz-auswahl";
 import * as gmailVerbindung from "./gmail-verbindung";
 import * as grundsteuer from "./grundsteuer";
@@ -332,6 +333,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["blendePruefungAus", (a) => einrichtung.blendePruefungAus(a, { pruefung: "kaution" })],
       ["blendePruefungEin", (a) => einrichtung.blendePruefungEin(a, { pruefung: "kaution" })],
       ["blendeKarteAus", (a) => einrichtung.blendeKarteAus(a)],
+      ["speicherePersoenliches", (a) => persoenlich.speicherePersoenliches(a, { ansicht: "EIGENHEIM" })],
       ["aktualisiereMeineErinnerungen", (a) => erinnerungen.aktualisiereMeineErinnerungen(a)],
       // Paket „nachzug“: „Was steht an“ mit Merker (wie „Jetzt prüfen“, nur eigene Web-Sitzung)
       ["aktualisiereMeineErinnerungenVorgemerkt", (a) => erinnerungen.aktualisiereMeineErinnerungenVorgemerkt(a)],

@@ -5,9 +5,9 @@
 // Server-Komponente; die Dialoge sind Client-Komponenten mit Server Actions.
 
 import { TriangleAlert } from "lucide-react";
-import Link from "next/link";
 import { setzeRuecklagenplanAktion, setzeVerteilungsRestAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { Verweis } from "@/components/ui/verweis";
 import { verteilungsRueckfrageText } from "@/lib/buchung-sperre";
 import { heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
@@ -24,9 +24,7 @@ function ortHref(p: PruefPunkt): string | null {
 function OrtTitel({ p }: { p: PruefPunkt }) {
   const href = ortHref(p);
   return href ? (
-    <Link href={href} className="font-medium underline-offset-4 hover:underline">
-      {p.titel}
-    </Link>
+    <Verweis href={href}>{p.titel}</Verweis>
   ) : (
     <span className="font-medium">{p.titel}</span>
   );

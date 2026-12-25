@@ -1,9 +1,9 @@
 // Karte „Eigentümer“ an Wohnobjekt und Einheit (Paket „eigentuemer“): wirksame Eigentümer mit Anteil, an der
 // Einheit mit Herkunft (vom Objekt oder abweichend festgelegt). Bearbeiten nur ADMIN (Dialog mit allen Anteilen des Ortes).
 
-import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { formatiereAnteil, prozentText } from "@/lib/eigentum";
 import type { Akteur } from "@/server/access/regeln";
 import { darfVerwalten } from "@/server/access/regeln";
@@ -50,12 +50,10 @@ export async function EigentumKarte({ akteur, ort }: { akteur: Akteur; ort: { wo
             Kein Eigentümer zugeordnet – in Dokumenten gelten die Angaben des Betreibers (Einstellungen).
           </p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col">
             {e.wirksam.map((a) => (
-              <li key={a.eigentuemerId} className="flex items-center justify-between gap-3 text-sm">
-                <Link href={`/eigentuemer/${a.eigentuemerId}`} className="min-w-0 truncate font-medium underline-offset-4 hover:text-akzent hover:underline">
-                  {a.name}
-                </Link>
+              <li key={a.eigentuemerId} data-linkzeile className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-1 text-sm">
+                <ZeilenLink href={`/eigentuemer/${a.eigentuemerId}`} className="block min-w-0 truncate">{a.name}</ZeilenLink>
                 <span className="flex shrink-0 items-center gap-2">
                   {/* „Vom Wohnobjekt übernommen.“ steht schon in der Beschreibung der Karte. */}
                   {einheit && e.herkunft === "einheit" && <Abzeichen>abweichend</Abzeichen>}

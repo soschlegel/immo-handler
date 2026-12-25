@@ -15,6 +15,7 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute as heuteBerechnen } from "@/lib/datum";
 import { formatiereIban } from "@/lib/iban";
 import { STAND_TEXT, UNTERLAGE_TEXT, type InteressentStand } from "@/lib/interessenten/arten";
@@ -85,8 +86,8 @@ function PersonenKarte({ i }: { i: InteressentAnsicht }) {
             </h3>
             <Datenliste
               eintraege={[
-                { titel: "Telefon", wert: p.telefon && <a href={`tel:${p.telefon.replace(/[^\d+]/g, "")}`} className="text-akzent underline-offset-4 hover:underline">{p.telefon}</a> },
-                { titel: "E-Mail", wert: p.email && <a href={`mailto:${p.email}`} className="break-all text-akzent underline-offset-4 hover:underline">{p.email}</a> },
+                { titel: "Telefon", wert: p.telefon && <Verweis href={`tel:${p.telefon.replace(/[^\d+]/g, "")}`}>{p.telefon}</Verweis> },
+                { titel: "E-Mail", wert: p.email && <Verweis href={`mailto:${p.email}`} className="break-all">{p.email}</Verweis> },
                 { titel: "Bisherige Anschrift", wert: p.anschrift, breit: true },
                 ...(p.geburtsdatum ? [{ titel: "Geburtsdatum", wert: formatiereDatum(p.geburtsdatum) }] : []),
               ]}
@@ -176,9 +177,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
       {i.mietverhaeltnisId && (
         <Meldung ton="hinweis" className="mb-4">
           Als Mieter übernommen. Vertragsdaten, Selbstauskunft und Nachweise stehen am Mietverhältnis:{" "}
-          <Link href={`/mietverhaeltnisse/${i.mietverhaeltnisId}`} className="underline underline-offset-4">
-            zum Mietverhältnis
-          </Link>
+          <Verweis imText href={`/mietverhaeltnisse/${i.mietverhaeltnisId}`}>zum Mietverhältnis</Verweis>
           .
         </Meldung>
       )}
@@ -225,9 +224,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                     <li key={u.id} className="flex items-center gap-3 px-5 py-3 text-sm">
                       <FileText className="size-4 shrink-0 text-gedaempft" aria-hidden />
                       <span className="min-w-0 flex-1">
-                        <a href={`/api/interessenten/${i.id}/nachweise/${u.id}`} target="_blank" rel="noopener noreferrer" className="font-medium text-akzent underline-offset-4 hover:underline">
-                          {UNTERLAGE_TEXT[u.art]}
-                        </a>
+                        <Verweis href={`/api/interessenten/${i.id}/nachweise/${u.id}`} target="_blank" rel="noopener noreferrer">{UNTERLAGE_TEXT[u.art]}</Verweis>
                         <span className="block text-xs text-gedaempft">
                           {u.mimeTyp === "application/pdf" ? "PDF" : "Foto"}, {formatiereZeitpunkt(u.erstelltAm)} Uhr
                         </span>

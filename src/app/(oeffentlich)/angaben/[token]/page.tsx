@@ -7,6 +7,7 @@ import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import { MAX_UNTERLAGEN, PHASE_TEXT } from "@/lib/interessenten/arten";
 import { datenschutzHinweis, einleitung, KEINE_WEITEREN, NICHT_SCHICKEN, PFLICHT_HINWEIS } from "@/lib/interessenten/fragen";
@@ -117,9 +118,7 @@ export default async function AngabenSeite({ params }: PageProps<"/angaben/[toke
               <p>{l.phase === "ENTSCHEIDUNG" ? NICHT_SCHICKEN : KEINE_WEITEREN}</p>
               <p>
                 {l.offen ? "Dieser Link gilt" : "Bis zum Ablauf können Sie diesen Link erneut öffnen und Ihre Angaben ändern. Er gilt"} bis {formatiereZeitpunkt(l.gueltigBis)} Uhr.{" "}
-                <a href="#datenschutz" className="text-akzent underline underline-offset-4">
-                  Was mit Ihren Angaben geschieht
-                </a>
+                <Verweis imText href="#datenschutz">Was mit Ihren Angaben geschieht</Verweis>
               </p>
               {l.angabenAm && <p className="font-medium text-text">Zuletzt gespeichert am {formatiereZeitpunkt(l.angabenAm)} Uhr.</p>}
             </div>

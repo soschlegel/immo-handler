@@ -1,5 +1,5 @@
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ErgebnisRechnung } from "@/components/abrechnungen/ergebnis-rechnung";
 import { ergebnisText, prozentZuEingabe } from "@/components/abrechnungen/felder";
 import { MeineDokumente } from "@/components/mieter/mieter-listen";
@@ -8,6 +8,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { mieterFuerSeite } from "@/server/access/akteur";
@@ -33,9 +34,7 @@ export default async function MeineAbrechnungSeite({ params }: PageProps<"/mein/
     <>
       <Seitenkopf
         vorzeile={
-          <Link href={`/mein/${mv}?reiter=abrechnungen`} className="hover:text-akzent">
-            ← Abrechnungen
-          </Link>
+          <Verweis imText symbol={ArrowLeft} href={`/mein/${mv}?reiter=abrechnungen`}>Abrechnungen</Verweis>
         }
         titel={`Nebenkostenabrechnung ${a.jahr}`}
         beschreibung={`Zeitraum ${formatiereDatum(a.zeitraumVon)} – ${formatiereDatum(a.zeitraumBis)}`}

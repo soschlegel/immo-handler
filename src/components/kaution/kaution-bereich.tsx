@@ -3,7 +3,6 @@
 // vollständig, Höchstbetrag, § 569 Abs. 2a, nach dem Auszug § 548) und die Bewegungen. Server-Komponente; der geführte
 // Weg „Kaution abrechnen“ ist eine Client-Komponente (./abrechnung-dialog.tsx).
 
-import Link from "next/link";
 import {
   aendereKautionsbewegungAktion,
   legeKautionsbewegungAnAktion,
@@ -18,6 +17,7 @@ import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
@@ -178,9 +178,7 @@ export function KautionBereich({
             {k.angaben?.abrechnungDokumentId && (
               <>
                 {" · "}
-                <Link href={`/dokumente/${k.angaben.abrechnungDokumentId}`} className="text-akzent underline-offset-4 hover:underline">
-                  Schreiben
-                </Link>
+                <Verweis imText href={`/dokumente/${k.angaben.abrechnungDokumentId}`}>Schreiben</Verweis>
               </>
             )}
           </p>

@@ -1,5 +1,4 @@
 import { Mail, Plug } from "lucide-react";
-import Link from "next/link";
 import { setzeImportzeitraumAktion, trenneGmailAktion } from "@/app/(app)/einstellungen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -7,6 +6,7 @@ import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import type { UnbestaetigteAdresse } from "@/server/dienste/email-bestaetigung";
 import type { GmailVerbindungAnsicht, GmailZustand } from "@/server/dienste/gmail-verbindung";
 import { IMPORT_ZEITRAEUME } from "@/server/dienste/gmail-verbindung";
@@ -250,9 +250,7 @@ export function GmailAbschnittInhalt({
           <p className="mt-2 max-w-3xl text-xs text-gedaempft">
             Die Adressen stammen von Mietern, Kontakten und Hausverwaltungen (deren E-Mail) und aus den Regeln im Postfach.
             Weitere Adressen oder ganze Domains legen Sie als Regel an:{" "}
-            <Link href="/postfach/regeln" className="font-medium text-text underline underline-offset-4 hover:text-akzent">
-              Postfach › Regeln
-            </Link>
+            <Verweis imText href="/postfach/regeln">Postfach › Regeln</Verweis>
             . Adressen, die eine Person mit eingeschränktem Zugriff eingetragen hat, zählen erst nach Ihrer Bestätigung.
           </p>
         ) : (

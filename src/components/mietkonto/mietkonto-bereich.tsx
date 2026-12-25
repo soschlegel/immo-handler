@@ -4,7 +4,6 @@
 // Monat eine Karte, ab mittlerer Breite des Bereichs eine Zeile je Monat (dasselbe Markup), breit Saldo und Zahlungen
 // neben den Monaten.
 
-import Link from "next/link";
 import {
   aendereMonatsAnpassungAktion,
   legeMonatsAnpassungAnAktion,
@@ -17,6 +16,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { KlappListe } from "@/components/ui/klapp-liste";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
@@ -276,9 +276,7 @@ export function MietkontoBereich({
       <div className="mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Letzte Zahlungen</h3>
-          <Link href={`/finanzen?ort=wohnung:${wohnungId}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-            Alle Buchungen der Einheit
-          </Link>
+          <Verweis href={`/finanzen?ort=wohnung:${wohnungId}`} className="text-sm">Alle Buchungen der Einheit</Verweis>
         </div>
         {zahlungen.length === 0 ? (
           <p className="mt-2 text-sm text-gedaempft">Noch keine Zahlung erfasst.</p>

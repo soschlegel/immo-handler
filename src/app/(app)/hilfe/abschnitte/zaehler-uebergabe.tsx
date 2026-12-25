@@ -1,6 +1,7 @@
 // Hilfe-Abschnitt „Zähler und Übergabeprotokoll“ (Liste und Reihenfolge: ./index.ts).
 
 import type { HilfeAbschnitt } from "./typ";
+import { Verweis } from "@/components/ui/verweis";
 
 export const ZaehlerUebergabe: HilfeAbschnitt = {
   id: "zaehler-uebergabe",
@@ -57,7 +58,7 @@ export const ZaehlerUebergabe: HilfeAbschnitt = {
         <strong>Vom Assistenten eingetragen</strong> (ab 0.2.24): Mit einem Schreib-Key kann ein Programm oder
         KI-Assistent über REST bzw. MCP einen Entwurf anlegen und ändern – Angaben, Räume mit Zustand und Mängeln,
         Schlüssel, Zählerstände, Bemerkungen und Fotos (Ablauf unter{" "}
-        <a href="#api-keys" className="underline underline-offset-2">API-Keys, REST und MCP</a>). Solche Entwürfe tragen am
+        <Verweis imText href="#api-keys">API-Keys, REST und MCP</Verweis>). Solche Entwürfe tragen am
         Mietverhältnis und auf der Seite des Protokolls den Hinweis <strong>„von Assistent/Programm eingetragen – bitte
         prüfen“</strong>. Vergleichen Sie die Angaben mit dem Original, bevor Sie abschließen.
       </p>

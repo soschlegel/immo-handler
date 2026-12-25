@@ -31,7 +31,7 @@ export async function sitzungsStandFuerToken(
       expires: true,
       createdAt: true,
       zweiterFaktorBestaetigtAm: true,
-      user: { select: { id: true, email: true, name: true, rolle: true, totpAktivSeit: true, hinweiseVorgemerktAm: true } },
+      user: { select: { id: true, email: true, name: true, rolle: true, totpAktivSeit: true, hinweiseVorgemerktAm: true, ansicht: true, zuschnittVorschlagen: true } },
     },
   });
   if (!sitzung || sitzung.expires.getTime() <= jetzt.getTime()) return KEINE;
@@ -54,6 +54,9 @@ export async function sitzungsStandFuerToken(
   if (u.totpAktivSeit && !sitzung.zweiterFaktorBestaetigtAm) return { stand: "zweiter-faktor", userId: u.id };
   return {
     stand: "ok",
-    akteur: { art: "sitzung", nutzer: { id: u.id, email: u.email, name: u.name, rolle, eingeschraenkt, hinweiseVorgemerktAm: u.hinweiseVorgemerktAm } },
+    akteur: {
+      art: "sitzung",
+      nutzer: { id: u.id, email: u.email, name: u.name, rolle, eingeschraenkt, hinweiseVorgemerktAm: u.hinweiseVorgemerktAm, ansicht: u.ansicht, zuschnittVorschlagen: u.zuschnittVorschlagen },
+    },
   };
 }

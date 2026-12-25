@@ -3,7 +3,6 @@
 // Seiten gekündigt, gilt das frühere Ende (Regel 6 in src/lib/kuendigung/regeln.ts). Server-Komponente; nichts wird verschickt, die App erzeugt kein Kündigungsschreiben.
 
 import { DoorOpen } from "lucide-react";
-import Link from "next/link";
 import {
   legeKuendigungAnAktion,
   loescheKuendigungAktion,
@@ -12,6 +11,7 @@ import {
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { FREIWILLIG } from "@/lib/kuendigung/aufgaben";
 import { andereSeite, VON_GENITIV } from "@/lib/kuendigung/regeln";
@@ -66,9 +66,7 @@ export function KuendigungBereich(p: KuendigungProps) {
             <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5" aria-label="Zu spät fällige Aufgaben">
               {p.auszug.zuSpaet.map((a) => (
                 <li key={a.id}>
-                  <Link href={`/aufgaben?formular=aufgabe:${a.id}`} className="underline underline-offset-4">
-                    {a.titel}
-                  </Link>{" "}
+                  <Verweis imText href={`/aufgaben?formular=aufgabe:${a.id}`}>{a.titel}</Verweis>{" "}
                   – fällig {formatiereDatum(a.faelligAm)}, passend wäre {formatiereDatum(a.vorschlag)}
                 </li>
               ))}
@@ -99,9 +97,7 @@ export function KuendigungBereich(p: KuendigungProps) {
         {p.erhoehungHinweise.map((x) => (
           <Meldung key={x} ton="hinweis">
             {x}{" "}
-            <Link href="#mietanpassung-titel" className="underline underline-offset-4">
-              Zur Mietanpassung
-            </Link>
+            <Verweis imText href="#mietanpassung-titel">Zur Mietanpassung</Verweis>
           </Meldung>
         ))}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rand pt-3 text-sm">

@@ -5,7 +5,6 @@
 // Abrechnung (`gegliedert={false}`) eine Liste in der Reihenfolge der Rollen, ebenfalls mit eingeklappten Fassungen.
 
 import { ChevronRight, Download, FileImage, FileText, Search } from "lucide-react";
-import Link from "next/link";
 import { useId, useState } from "react";
 import { aendereDokumentAktion } from "@/app/(app)/dokumente/aktionen";
 import { EintragMarke } from "@/components/formular/detailfeld";
@@ -16,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Klapptext } from "@/components/ui/klapptext";
 import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle, ZWISCHENZEILE } from "@/components/ui/tabelle";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { istRolle, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { cn } from "@/lib/cn";
 import { datumZuEingabe, heute } from "@/lib/datum";
@@ -196,10 +196,10 @@ function DokumentZeile({ d, ortArt, schreiben, aeltere = false, children }: { d:
           <Icon className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
           <div className="min-w-0 flex-1">
             <EintragMarke name={`dokument-zeile:${d.id}`} />
-            <Link href={`/dokumente/${d.id}`} title={d.titel} className="block font-medium [overflow-wrap:anywhere] underline-offset-4 hover:text-akzent hover:underline">
+            <ZeilenLink href={`/dokumente/${d.id}`} title={d.titel} className="[overflow-wrap:anywhere]">
               {/* innen gekürzt: Der Link hat in Karten Innenabstand, dort schiene sonst die dritte Zeile durch. */}
               <span className="line-clamp-2">{d.titel}</span>
-            </Link>
+            </ZeilenLink>
             <span className="block text-xs text-gedaempft" title={d.dateiname}>
               {d.datum && <span className={stattSpalte("dokumente", "datum")}>{tag(d.datum)} · </span>}
               <span className={stattSpalte("dokumente", "kategorie")}>{kategorie} · </span>
@@ -219,9 +219,7 @@ function DokumentZeile({ d, ortArt, schreiben, aeltere = false, children }: { d:
               </span>
             )}
             {d.anAbrechnung && (
-              <Link href={`/abrechnungen/${d.anAbrechnung.id}`} className="block text-xs text-akzent underline-offset-4 hover:underline">
-                liegt an der Nebenkostenabrechnung {d.anAbrechnung.jahr}
-              </Link>
+              <span className="block text-xs text-gedaempft">liegt an der Nebenkostenabrechnung {d.anAbrechnung.jahr}</span>
             )}
             {d.notiz && <Klapptext text={d.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
             {schreiben && d.titelVorschlag && <TitelHinweis d={d} vorschlag={d.titelVorschlag} />}
@@ -252,7 +250,7 @@ function TitelHinweis({ d, vorschlag }: { d: ListenDokument; vorschlag: TitelVor
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gedaempft">
       <span>Titel sieht nach Dateiname aus</span>
-      <span className="-ml-3">
+      <span className="my-1">
       <FormularDialog
         knopf="Titel vorschlagen"
         knopfVariante="geist"

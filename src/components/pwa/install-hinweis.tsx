@@ -1,9 +1,9 @@
 "use client";
 
 import { Download, X } from "lucide-react";
-import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { HINWEIS_SCHLUESSEL, hinweisZeigen } from "@/lib/pwa/installation";
 import { installieren, useInstallZustand } from "./install-zustand";
@@ -62,9 +62,7 @@ export function InstallHinweis({ hilfe, className }: { hilfe?: string; className
           </>
         )}{" "}
         {hilfe && (
-          <Link href={hilfe} className="text-gedaempft underline underline-offset-4 hover:text-akzent">
-            Mehr in der Hilfe
-          </Link>
+          <Verweis href={hilfe}>Mehr in der Hilfe</Verweis>
         )}
       </p>
       <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-end">

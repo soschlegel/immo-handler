@@ -6,6 +6,7 @@ import { Button, buttonKlassen } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenwahl } from "@/components/ui/seitenwahl";
+import { Verweis } from "@/components/ui/verweis";
 import { auditAdresse } from "@/server/dienste/audit-filter";
 import type { AuditSeite, AuditZeile } from "@/server/dienste/audit-ansicht";
 import { formatiereZeitpunkt } from "@/lib/datum";
@@ -149,9 +150,7 @@ function Eintrag({ e }: { e: AuditZeile }) {
         <div className="flex flex-wrap items-center gap-2">
           <Abzeichen ton={aktion?.ton ?? "neutral"}>{aktionText(e.aktion)}</Abzeichen>
           {e.link ? (
-            <Link href={e.link} className="min-w-0 break-all underline underline-offset-4 hover:text-akzent">
-              {objekt}
-            </Link>
+            <Verweis href={e.link} className="min-w-0 break-all">{objekt}</Verweis>
           ) : (
             <span className="min-w-0 break-all text-gedaempft">{objekt}</span>
           )}

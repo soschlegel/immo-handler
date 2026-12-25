@@ -1,7 +1,6 @@
 // Was mit einem Kontakt läuft (Kontaktkarte): je Art die neuesten Einträge mit Sprung zur vollen Liste auf derselben Seite
 // (`?liste=schaeden&seite=2`). Leere Arten entfallen; ist alles leer, sagt eine Karte das.
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ortHref } from "@/components/aufgaben/felder";
 import { ortText } from "@/components/finanzen/felder";
@@ -9,6 +8,7 @@ import { STATUS_TON as SCHADEN_TON } from "@/components/schaeden/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenwahl } from "@/components/ui/seitenwahl";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { STATUS_BEZEICHNUNG as AUFGABE_TEXT } from "@/lib/aufgaben";
 import { formatiereDatum } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
@@ -21,13 +21,13 @@ const TITEL: Record<VerlaufArt, string> = { schaeden: "Schäden", aufgaben: "Auf
 function Eintrag({ href, titel, unter, rechts }: { href: string; titel: string; unter: string; rechts?: ReactNode }) {
   return (
     <li>
-      <Link href={href} className="flex items-start justify-between gap-4 px-5 py-3 text-sm hover:bg-flaeche-2/50">
+      <ZeilenLink art="zeile" href={href}>
         <span className="min-w-0">
           <span className="block font-medium break-words">{titel}</span>
           <span className="block break-words text-gedaempft">{unter}</span>
         </span>
         {rechts && <span className="shrink-0">{rechts}</span>}
-      </Link>
+      </ZeilenLink>
     </li>
   );
 }
@@ -83,14 +83,10 @@ export function VerlaufKarten({ kontaktId, v, alle }: { kontaktId: string; v: Ko
             titel={`${TITEL[art]} (${zahlText(v, art)})`}
             aktionen={
               alle ? (
-                <Link href={basis} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-                  Zurück zur Übersicht
-                </Link>
+                <Verweis imText href={basis} className="text-sm">Zurück zur Übersicht</Verweis>
               ) : (
                 v.zahl[art] > v[art].length && (
-                  <Link href={`${basis}?liste=${art}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-                    Alle {v.zahl[art]}
-                  </Link>
+                  <Verweis href={`${basis}?liste=${art}`} className="text-sm">Alle {v.zahl[art]}</Verweis>
                 )
               )
             }

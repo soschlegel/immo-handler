@@ -1,5 +1,4 @@
 import { Landmark } from "lucide-react";
-import Link from "next/link";
 import { aendereDarlehenAktion, loescheDarlehenAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
@@ -15,6 +14,7 @@ import { formatiereEuro } from "@/lib/geld";
 import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { darlehenFelder, darlehenWerte, ortHref, ortTeile, ortText, zinssatzText } from "./felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Verweis } from "@/components/ui/verweis";
 
 export interface DarlehenZeile {
   id: string;
@@ -103,9 +103,9 @@ export function DarlehenListe({
                 </span>
                 <span className="block text-xs text-gedaempft @6xl:hidden">{details.join(" · ")}</span>
                 {mitOrt && (
-                  <Link href={ortHref(d)} className={cn(stattSpalte("darlehen", "ort"), "block text-xs text-gedaempft underline-offset-4 hover:underline")}>
+                  <Verweis kurz href={ortHref(d)} className={cn(stattSpalte("darlehen", "ort"), "text-xs")}>
                     <OrtName {...ortTeile(d)} />
-                  </Link>
+                  </Verweis>
                 )}
                 <span className={cn(stattSpalte("darlehen", "zinsbindung"), "mt-1 block")}>
                   {d.zinsbindungBis && <span className="mr-2 text-xs text-gedaempft">Zinsbindung bis {formatiereDatum(d.zinsbindungBis)}</span>}
@@ -115,9 +115,7 @@ export function DarlehenListe({
               </Zelle>
               {mitOrt && (
                 <Zelle className={cn(spalte("darlehen", "ort"), "align-top text-gedaempft")}>
-                  <Link href={ortHref(d)} className="underline-offset-4 hover:underline">
-                    {ortText(d)}
-                  </Link>
+                  <Verweis href={ortHref(d)}>{ortText(d)}</Verweis>
                 </Zelle>
               )}
               <Zelle rechts className={cn(spalte("darlehen", "betrag"), "align-top")}>

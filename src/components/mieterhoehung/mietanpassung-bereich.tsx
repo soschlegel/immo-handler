@@ -2,12 +2,12 @@
 // bzw. zu den Staffeln und Verlauf der Schreiben mit Versand, Zustimmung und Übernahme. Server-Komponente; nichts wird
 // verschickt.
 
-import Link from "next/link";
 import { nimmErhoehungErgebnisZurueckAktion, setzeErhoehungErgebnisAktion, setzeMietanpassungAktion, uebernimmMieterhoehungAktion, vermerkeErhoehungVersandAktion } from "@/app/(app)/mietverhaeltnisse/mieterhoehung-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { formularSeite } from "@/lib/formular/adresse";
 import { centZuEingabe, euroText } from "@/lib/geld";
@@ -183,9 +183,7 @@ export function MietanpassungBereich({ stand, schreiben, heute, bearbeiten }: { 
               </p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 {m.dokumentId && (
-                  <Link href={`/dokumente/${m.dokumentId}`} className="text-akzent underline-offset-4 hover:underline">
-                    PDF ansehen
-                  </Link>
+                  <Verweis href={`/dokumente/${m.dokumentId}`}>PDF ansehen</Verweis>
                 )}
                 {bearbeiten && <Aktionen m={m} heute={heute} />}
               </div>

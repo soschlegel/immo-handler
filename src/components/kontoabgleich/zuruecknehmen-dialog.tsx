@@ -7,7 +7,6 @@
 // bedienbar. Regeln im Dienst `src/server/dienste/kontoabgleich-zuruecknehmen.ts`.
 
 import { Undo2 } from "lucide-react";
-import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { planeZuruecknehmenAktion, zuruecknehmenAktion } from "@/app/(app)/kontoabgleich/aktionen";
 import { START } from "@/components/formular/typen";
@@ -15,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Meldung } from "@/components/ui/meldung";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
+import { Verweis } from "@/components/ui/verweis";
 import type { ZuruecknehmAnsicht } from "./typen";
 
 type Plan = Extract<ZuruecknehmAnsicht, { status: "ok" }>;
@@ -31,9 +31,7 @@ function Liste({ titel, eintraege, leer }: { titel: string; eintraege: Plan["loe
           {eintraege.map((b, i) => (
             <li key={i} className="tabular-nums">
               {b.href ? (
-                <Link href={b.href} className="underline-offset-2 hover:underline">
-                  {b.text}
-                </Link>
+                <Verweis href={b.href}>{b.text}</Verweis>
               ) : (
                 b.text
               )}

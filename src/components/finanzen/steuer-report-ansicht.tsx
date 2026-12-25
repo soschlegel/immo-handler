@@ -1,10 +1,10 @@
 import { FileText, ReceiptText } from "lucide-react";
-import Link from "next/link";
 import { formatiereAnteil } from "@/lib/eigentum";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
@@ -28,13 +28,7 @@ function Betrag({ cent, className }: { cent: number; className?: string }) {
 
 function BelegLink({ beleg, className }: { beleg: { id: string; titel: string }; className?: string }) {
   return (
-    <Link
-      href={`/dokumente/${beleg.id}`}
-      className={cn("mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline", className)}
-    >
-      <FileText className="size-3.5 shrink-0" aria-hidden />
-      <span className="truncate">{beleg.titel}</span>
-    </Link>
+    <Verweis symbol={FileText} kurz href={`/dokumente/${beleg.id}`} className={cn("mt-0.5 text-xs", className)}>{beleg.titel}</Verweis>
   );
 }
 
@@ -90,9 +84,7 @@ function BereichTitel({ b }: { b: Bereich }) {
   return (
     <>
       {b.art === "wohnung" ? (
-        <Link href={`/wohnungen/${b.id}?reiter=finanzen`} className="font-medium underline-offset-4 hover:underline">
-          {b.titel}
-        </Link>
+        <Verweis href={`/wohnungen/${b.id}?reiter=finanzen`}>{b.titel}</Verweis>
       ) : (
         <span className="font-medium">
           {b.titel}

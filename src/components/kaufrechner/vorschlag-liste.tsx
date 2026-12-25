@@ -5,6 +5,7 @@ import Link from "next/link";
 import { verwerfeVorschlagAktion } from "@/app/(app)/kaufkandidaten/expose-aktionen";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import type { AuslesevorschlagAusgabe } from "@/server/dienste/auslesevorschlaege";
 import { AktionsKnopf } from "./aktions-knopf";
@@ -48,9 +49,7 @@ export function VorschlagListe({ vorschlaege, wohnobjektId, schreiben }: { vorsc
                 {v.dokument && (
                   <>
                     {" · "}
-                    <Link href={`/dokumente/${v.dokument.id}`} className="text-akzent underline-offset-4 hover:underline">
-                      {v.dokument.titel}
-                    </Link>
+                    <Verweis imText href={`/dokumente/${v.dokument.id}`}>{v.dokument.titel}</Verweis>
                   </>
                 )}
                 {v.erledigtAm && ` · erledigt am ${formatiereDatum(new Date(v.erledigtAm))}${v.erledigtVon ? ` von ${v.erledigtVon}` : ""}`}

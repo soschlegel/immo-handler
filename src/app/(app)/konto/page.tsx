@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AnsichtKarte } from "@/components/konto/ansicht-karte";
 import { ZweiterFaktorKarte } from "@/components/konto/konto-karten";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -15,6 +16,7 @@ export default async function KontoSeite({ searchParams }: PageProps<"/konto">) 
     <>
       <Seitenkopf titel="Konto" beschreibung={`${akteur.nutzer.name ?? akteur.nutzer.email} · ${akteur.nutzer.email}`} />
       <div className="grid gap-6 lg:grid-cols-2">
+        <AnsichtKarte />
         <ZweiterFaktorKarte stand={stand} />
         <MeinZugangKarte akteur={akteur} />
         <EigenesGmailKarte akteur={akteur} meldung={typeof gmailMeldung === "string" ? gmailMeldung : null} />

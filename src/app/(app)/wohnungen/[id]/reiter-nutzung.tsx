@@ -1,7 +1,6 @@
 // Reiter „Vermietung“ (bis 0.2.47 „Mietverhältnisse und Nutzung“) der Einheit: Zeitstrahl mit Mietverhältnissen und Selbstnutzungen.
 
 import { KeyRound } from "lucide-react";
-import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
 import { SELBSTNUTZUNG_FELDER } from "@/components/stammdaten/felder";
@@ -9,6 +8,7 @@ import { selbstnutzungWerte } from "@/components/stammdaten/werte";
 import { Zeitstrahl, zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { UebergabenAmMietverhaeltnis } from "@/components/uebergabe/uebergaben-am-mietverhaeltnis";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Verweis } from "@/components/ui/verweis";
 import { aktuelles } from "@/lib/zeitraum";
 import { darfUnterangabeLoeschen, type Akteur } from "@/server/access/regeln";
 import { formularSeite } from "@/lib/formular/adresse";
@@ -121,9 +121,9 @@ export async function UebergabenDerEinheit({ akteur, w, heute }: { akteur: Akteu
     <div className="flex flex-col gap-2">
       <p className="text-sm text-gedaempft">
         Mietverhältnis{" "}
-        <Link href={`/mietverhaeltnisse/${mv.id}`} className="font-medium text-akzent underline-offset-4 hover:underline">
+        <Verweis imText href={`/mietverhaeltnisse/${mv.id}`}>
           {mv.mieter.map((m) => m.name).join(", ") || "ohne Mieter"} ({zeitraumText(mv.beginn, mv.ende)})
-        </Link>
+        </Verweis>
         {liste.length > 1 && " · Übergaben früherer Mietverhältnisse stehen am jeweiligen Mietverhältnis."}
       </p>
       <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} />

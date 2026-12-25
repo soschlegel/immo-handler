@@ -1,7 +1,6 @@
 // Abschnitt „Mietvertrag“ auf der Seite eines Mietverhältnisses: Entwürfe und erzeugte Verträge, „Mietvertrag erstellen“.
 
 import { FileSignature, FileText } from "lucide-react";
-import Link from "next/link";
 import { legeMietvertragsentwurfAnAktion } from "@/app/(app)/mietvertraege/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -9,6 +8,7 @@ import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import type { ReactNode } from "react";
 import { ZustandAbzeichen } from "./vertragsdokumente";
@@ -112,9 +112,7 @@ export function MietvertraegeAmMv({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     {schreiben ? (
-                      <Link href={`/mietvertraege/${e.id}`} className="font-medium hover:text-akzent hover:underline">
-                        {e.status === "ERZEUGT" ? "Mietvertrag" : "Entwurf"}
-                      </Link>
+                      <Verweis href={`/mietvertraege/${e.id}`}>{e.status === "ERZEUGT" ? "Mietvertrag" : "Entwurf"}</Verweis>
                     ) : (
                       <span className="font-medium">Mietvertrag</span>
                     )}
@@ -130,13 +128,9 @@ export function MietvertraegeAmMv({
                   {e.exemplar && <div className="mt-2">{e.exemplar}</div>}
                 </div>
                 {e.dokument ? (
-                  <Link
-                    href={`/dokumente/${e.dokument.id}`}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-akzent underline-offset-4 hover:underline"
-                  >
-                    <FileText className="size-4" aria-hidden />
-                    PDF
-                  </Link>
+                  <Verweis symbol={FileText}
+                    href={`/dokumente/${e.dokument.id}`} className="text-sm">PDF
+                  </Verweis>
                 ) : (
                   e.status === "ERZEUGT" && <span className="text-xs text-gedaempft">Dokument gelöscht</span>
                 )}

@@ -474,6 +474,161 @@
   }
 }
 
+/*
+ * Links (Paket „ansicht“, Bausteine in src/components/ui/verweis.tsx, Regeln in docs/entwurf.md, Abschnitt 6 „Links und Aktionen“).
+ * Ohne Ebene, damit Farbe und Pfeil gegen Klassen der Umgebung gelten.
+ */
+.verweis {
+  color: var(--akzent);
+  font-weight: 500;
+  text-decoration: none;
+  text-underline-offset: 0.25em;
+  border-radius: 0.125rem;
+}
+.verweis:hover,
+.verweis:focus-visible {
+  text-decoration: underline;
+}
+.verweis-pfeil::after {
+  /* geschütztes Leerzeichen: Der Pfeil bricht nie allein um. Vorleseprogramme lesen ihn nicht. */
+  content: "\00a0›";
+  content: "\00a0›" / "";
+  font-weight: 700;
+}
+
+/*
+ * Zeile, Karte oder Kachel, die als Ganzes ein Link ist. Es gibt genau ein Link-Element: der Titel, dessen `::after` sich über die Zeile
+ * spannt (`tr` oder ein Element mit `data-linkzeile`), bzw. der Block selbst (`zeilen-block`). Knöpfe und andere Links in der Zeile liegen darüber und bleiben einzeln bedienbar.
+ */
+:is(tr, [data-linkzeile]):has(.zeilen-link:not(.zeilen-block)) {
+  position: relative;
+}
+.zeilen-link {
+  outline: none;
+}
+.zeilen-block {
+  position: relative;
+}
+.zeilen-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-left: 3px solid transparent;
+  border-radius: inherit;
+  transition: border-color 0.15s;
+}
+.zeilen-link:hover::after,
+.zeilen-link:focus-visible::after,
+:is(tr, [data-linkzeile]):hover > * .zeilen-link::after {
+  border-left-color: var(--akzent);
+}
+.zeilen-link:focus-visible::after {
+  outline: 2px solid var(--akzent);
+  outline-offset: -2px;
+}
+:is(tr, [data-linkzeile]):has(.zeilen-link:not(.zeilen-block)):is(:hover, :focus-within),
+.zeilen-block:not(.zeilen-karte):is(:hover, :focus-visible) {
+  background-color: color-mix(in oklab, var(--akzent) 7%, transparent);
+}
+/* In der Ebene, damit eigene Positionen (z. B. das Kreuz eines Dialogs in der Zeile) Vorrang haben. */
+@layer components {
+  .zeilen-block:not(.zeilen-karte) {
+    padding: 0.75rem 1.25rem;
+  }
+  :where(tr, [data-linkzeile]):where(:has(.zeilen-link)) :where(a:not(.zeilen-link), button, input, select, label, summary) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* Pfeil am rechten Rand; in Tabellen als eigene schmale Zelle, damit er nie über einer Spalte liegt. */
+tr:has(.zeilen-link)::after,
+[data-linkzeile]:has(.zeilen-link:not(.zeilen-block))::before,
+.zeilen-block::before {
+  content: "›";
+  content: "›" / "";
+  color: var(--gedaempft);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1;
+}
+:is(tr, [data-linkzeile]):has(.zeilen-link:not(.zeilen-block)):is(:hover, :focus-within)::after,
+[data-linkzeile]:has(.zeilen-link:not(.zeilen-block)):is(:hover, :focus-within)::before,
+.zeilen-block:is(:hover, :focus-visible)::before {
+  color: var(--akzent);
+}
+tr:has(.zeilen-link)::after {
+  display: table-cell;
+  width: 2rem;
+  padding-right: 1rem;
+  text-align: right;
+  vertical-align: middle;
+}
+table:has(.zeilen-link) > :is(thead, tfoot) > tr::after,
+table:has(.zeilen-link) > tbody > tr:not(:has(.zeilen-link))::after {
+  content: "";
+  display: table-cell;
+}
+table:has(.zeilen-link) > thead > tr::after {
+  width: 2rem;
+  border-bottom: 1px solid var(--rand);
+}
+[data-linkzeile]:has(.zeilen-link:not(.zeilen-block)),
+.zeilen-block:not(.zeilen-karte) {
+  padding-right: 2.5rem;
+}
+[data-linkzeile]:has(.zeilen-link:not(.zeilen-block))::before,
+.zeilen-block::before {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  translate: 0 -50%;
+}
+.zeilen-karte > * {
+  padding-right: 2.5rem;
+}
+.zeilen-karte {
+  border-radius: 0.75rem;
+}
+.zeilen-karte::before {
+  z-index: 1;
+}
+.zeilen-karte::after {
+  overflow: hidden;
+}
+.zeilen-karte:is(:hover, :focus-visible) > * {
+  border-color: var(--rand-stark);
+}
+.zeilen-kachel > * {
+  padding-right: 1.25rem;
+}
+.zeilen-kachel::before {
+  top: auto;
+  bottom: 0.9rem;
+  translate: none;
+}
+@container (width < 32rem) {
+  .karten > tbody > tr:has(.zeilen-link)::after {
+    position: absolute;
+    top: 50%;
+    right: 1rem;
+    width: auto;
+    padding: 0;
+    translate: 0 -50%;
+  }
+  .karten > tbody > tr:has(.zeilen-link):has(.zeilen-link) {
+    padding-right: 2.5rem;
+  }
+}
+@media print {
+  .verweis-pfeil::after,
+  tr:has(.zeilen-link)::after,
+  [data-linkzeile]:has(.zeilen-link)::before,
+  .zeilen-block::before {
+    content: none;
+  }
+}
+
 /* Karten: Abstand der Karte statt der Zelle. Ohne Ebene, damit die Abstände der Zellen (`px-4 py-3`) nachgeben. */
 @container (width < 32rem) {
   .karten > tbody > tr {

@@ -30,6 +30,7 @@ import { eigentuemerFilter } from "@/server/dienste/eigentum";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 import { listeWohnobjekte } from "@/server/dienste/wohnobjekte";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
+import { Verweis } from "@/components/ui/verweis";
 
 export const metadata: Metadata = { title: "Mieter" };
 
@@ -110,9 +111,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
       {objektStatus !== "bestand" && (
         <p className="-mt-2 mb-4 text-sm text-gedaempft">
           Gezeigt: {STATUS_FILTER_BEZEICHNUNG[objektStatus]} ·{" "}
-          <Link href="/mieter" className="font-medium text-akzent underline-offset-4 hover:underline">
-            nur Bestand zeigen
-          </Link>
+          <Verweis imText href="/mieter">nur Bestand zeigen</Verweis>
         </p>
       )}
       <div>
@@ -176,9 +175,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
                 {params.status !== "alle" && (
                   <>
                     {" "}
-                    <Link href={listenHref("/mieter", { ...werte, status: "alle" }, standard)} className="font-medium text-akzent underline-offset-4 hover:underline">
-                      Alle anzeigen
-                    </Link>
+                    <Verweis imText href={listenHref("/mieter", { ...werte, status: "alle" }, standard)}>Alle anzeigen</Verweis>
                   </>
                 )}
               </>

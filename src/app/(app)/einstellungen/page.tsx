@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Abschnitt, Abschnitte } from "@/components/einstellungen/abschnitt";
 import { AnkerWeiche } from "@/components/einstellungen/anker-weiche";
 import { BetreiberHinweis, VermieterListe, VermieterZustand } from "@/components/einstellungen/vermieter-abschnitt";
 import { AppInstallation } from "@/components/pwa/app-installation";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { listeVermieterangaben, vermieterZustand } from "@/server/dienste/vermieterangaben";
@@ -42,9 +42,7 @@ export default async function EinstellungenAllgemeinSeite() {
           <>
             Angaben für die Installation: Impressum, Datenschutzerklärung und Rückfall für Mietverträge und andere
             Dokumente, wenn einem Objekt kein Eigentümer zugeordnet ist. Wem die Objekte gehören, steht bei den{" "}
-            <Link href="/eigentuemer" className="underline underline-offset-4 hover:text-akzent">
-              Eigentümern
-            </Link>
+            <Verweis imText href="/eigentuemer">Eigentümern</Verweis>
             .
           </>
         }
@@ -65,9 +63,7 @@ export default async function EinstellungenAllgemeinSeite() {
       >
         <Karte>
           <KarteInhalt className="text-sm">
-            <Link href="/einrichten" className="font-medium text-akzent underline-offset-4 hover:underline">
-              Was noch fehlt
-            </Link>
+            <Verweis href="/einrichten">Was noch fehlt</Verweis>
           </KarteInhalt>
         </Karte>
       </Abschnitt>
@@ -79,9 +75,7 @@ export default async function EinstellungenAllgemeinSeite() {
           <>
             Die Miete ist am dritten Werktag des Monats fällig. Als Rückstand (Übersicht, Mieterliste) zählt ein offener
             Betrag erst nach der Schonfrist.{" "}
-            <Link href="/hilfe#miete-mietkonto" className="underline underline-offset-4 hover:text-akzent">
-              Mehr in der Hilfe
-            </Link>
+            <Verweis imText href="/hilfe#miete-mietkonto">Mehr in der Hilfe</Verweis>
             .
           </>
         }
@@ -134,9 +128,7 @@ export default async function EinstellungenAllgemeinSeite() {
           <>
             Die Immobilienverwaltung als App auf dem Startbildschirm oder Desktop: eigenes Symbol, eigenes Fenster.
             Anleitung für alle Geräte in der{" "}
-            <Link href="/hilfe#app-installieren" className="underline underline-offset-4 hover:text-akzent">
-              Hilfe
-            </Link>
+            <Verweis imText href="/hilfe#app-installieren">Hilfe</Verweis>
             .
           </>
         }

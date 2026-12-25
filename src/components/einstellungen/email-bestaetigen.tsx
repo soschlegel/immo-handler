@@ -1,11 +1,11 @@
 "use client";
 
 import { Check } from "lucide-react";
-import Link from "next/link";
 import { startTransition, useActionState } from "react";
 import { bestaetigeEmailAdresseAktion } from "@/app/(app)/einstellungen/aktionen";
 import { START } from "@/components/formular/typen";
 import { Button } from "@/components/ui/button";
+import { Verweis } from "@/components/ui/verweis";
 import type { UnbestaetigteAdresse } from "@/server/dienste/email-bestaetigung";
 
 const ART_TEXT: Record<UnbestaetigteAdresse["art"], string> = { mieter: "Mieter", kontakt: "Kontakt", hausverwaltung: "Hausverwaltung" };
@@ -57,9 +57,7 @@ export function EmailBestaetigenListe({ adressen }: { adressen: UnbestaetigteAdr
               <span className="font-mono text-xs break-all">{a.email}</span>
               <div className="mt-0.5 text-xs text-gedaempft">
                 {ART_TEXT[a.art]}{" "}
-                <Link href={a.href} className="font-medium text-text underline underline-offset-4 hover:text-akzent">
-                  {a.name}
-                </Link>{" "}
+                <Verweis imText href={a.href}>{a.name}</Verweis>{" "}
                 · {a.ort} · eingetragen von {a.gesetztVon}
                 {a.auchAnderswo > 0 && (
                   <span className="font-medium text-fehler">

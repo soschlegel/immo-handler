@@ -1,12 +1,12 @@
 import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Abschnitt, Abschnitte, Codeblock } from "@/components/einstellungen/abschnitt";
 import { KeyAnlegen, KeyWiderrufen, KopierKnopf } from "@/components/einstellungen/api-keys";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { Verweis } from "@/components/ui/verweis";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { basisAdresse } from "@/server/basis-adresse";
@@ -116,9 +116,7 @@ export default async function EinstellungenSchnittstellenSeite() {
           <>
             Den Key bei jeder Anfrage als <code className="font-mono text-xs">Authorization: Bearer …</code> mitschicken.
             Mehr dazu in der{" "}
-            <Link href="/hilfe#api-keys" className="underline underline-offset-4 hover:text-akzent">
-              Hilfe
-            </Link>
+            <Verweis imText href="/hilfe#api-keys">Hilfe</Verweis>
             .
           </>
         }

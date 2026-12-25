@@ -1,11 +1,11 @@
 // Einstellungen › Automatik › Texterkennung (Paket „ocr“): Zustand der Programme, Grenzen, Zahlen und der
 // Nachlauf für Dokumente ohne Text.
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import type { texterkennungStand } from "@/server/dienste/texterkennung";
 import { NachlaufKnopf } from "./texterkennung-knopf";
 import { formatiereZeitpunkt } from "@/lib/datum";
@@ -60,9 +60,7 @@ export function TexterkennungAbschnittInhalt({ stand }: { stand: Stand }) {
               <li key={f.id} className="flex flex-col gap-0.5 px-5 py-3 text-sm">
                 <span className="flex flex-wrap items-center gap-2">
                   <Abzeichen ton="fehler">gescheitert</Abzeichen>
-                  <Link href={`/dokumente/${f.id}`} className="font-medium break-words text-akzent underline-offset-4 hover:underline">
-                    {f.titel}
-                  </Link>
+                  <Verweis imText href={`/dokumente/${f.id}`}>{f.titel}</Verweis>
                   {f.ocrAm && <span className="text-xs text-gedaempft">{formatiereZeitpunkt(f.ocrAm)}</span>}
                 </span>
                 {f.ocrFehler && <span className="text-xs break-words text-gedaempft">{f.ocrFehler}</span>}

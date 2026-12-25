@@ -3,11 +3,11 @@
 // Aufgaben zum Auszug anlegen (Paket „kuendigung“): Vorschläge einzeln abwählbar, Fälligkeit änderbar; schon vorhandene
 // stehen als solche da und lassen sich nicht noch einmal anlegen.
 
-import Link from "next/link";
 import { useState } from "react";
 import { legeAuszugAufgabenAnAktion } from "@/app/(app)/mietverhaeltnisse/kuendigung-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
+import { Verweis } from "@/components/ui/verweis";
 
 export interface AuszugVorschlag {
   schritt: string;
@@ -42,9 +42,7 @@ function Zeile({ v, i }: { v: AuszugVorschlag; i: number }) {
         </span>
       </label>
       {v.vorhandenId ? (
-        <Link href={`/aufgaben?formular=aufgabe:${v.vorhandenId}`} className="shrink-0 text-xs text-akzent underline-offset-4 hover:underline">
-          schon angelegt
-        </Link>
+        <Verweis href={`/aufgaben?formular=aufgabe:${v.vorhandenId}`} className="shrink-0 text-xs">schon angelegt</Verweis>
       ) : (
         <span className="shrink-0 pl-6.5 @md:pl-0">
           <Eingabefeld type="date" name={`aufgaben.${i}.faelligAm`} defaultValue={v.faelligAm} disabled={!an} aria-label={`Fällig: ${v.titel}`} />

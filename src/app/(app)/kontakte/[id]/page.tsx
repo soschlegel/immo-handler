@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { kontaktFelder, kontaktWerte } from "@/components/kontakte/felder";
 import { ObjekteKarte } from "@/components/kontakte/objekte-karte";
@@ -9,6 +8,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { formularName } from "@/lib/formular/adresse";
 import { KONTAKT_ROLLE_BEZEICHNUNG, kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import { gewerkeText, hatGewerke } from "@/lib/kontakte/gewerk";
@@ -24,8 +24,6 @@ import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { aendereKontaktAktion, loescheKontaktUndZurueckAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Kontakt" };
-
-const LINK = "text-akzent underline-offset-4 hover:underline";
 
 export default async function KontaktSeite({ params, searchParams }: PageProps<"/kontakte/[id]">) {
   const { id } = await params;
@@ -86,9 +84,9 @@ export default async function KontaktSeite({ params, searchParams }: PageProps<"
             <KarteInhalt>
               <Datenliste
                 eintraege={[
-                  { titel: "Telefon", wert: k.telefon && <a href={telefonHref(k.telefon)} className={LINK}>{k.telefon}</a> },
-                  { titel: "Mobil", wert: k.mobil && <a href={telefonHref(k.mobil)} className={LINK}>{k.mobil}</a> },
-                  { titel: "E-Mail", wert: k.email && <a href={`mailto:${k.email}`} className={`${LINK} break-all`}>{k.email}</a>, breit: true },
+                  { titel: "Telefon", wert: k.telefon && <Verweis href={telefonHref(k.telefon)}>{k.telefon}</Verweis> },
+                  { titel: "Mobil", wert: k.mobil && <Verweis href={telefonHref(k.mobil)}>{k.mobil}</Verweis> },
+                  { titel: "E-Mail", wert: k.email && <Verweis href={`mailto:${k.email}`} className="break-all">{k.email}</Verweis>, breit: true },
                   ...(hatGewerke(k.rolle) ? [{ titel: "Gewerke", wert: gewerkeText(k.gewerke), breit: true }] : []),
                   { titel: "Anschrift", wert: k.anschrift, breit: true },
                   { titel: "Notiz", wert: k.notiz, aufklappbar: true },
@@ -100,12 +98,14 @@ export default async function KontaktSeite({ params, searchParams }: PageProps<"
           {mv ? (
             <Karte>
               <KarteKopf titel="Gehört zu" beschreibung="Fest an diesem Mietverhältnis." />
-              <Link href={`/mietverhaeltnisse/${mv.id}`} className="block px-5 py-3 text-sm hover:bg-flaeche-2/50">
+              <ZeilenLink art="zeile" href={`/mietverhaeltnisse/${mv.id}`}>
+                <span className="min-w-0">
                 <span className="block font-medium break-words">{mv.mieter.map((m) => m.name).join(", ") || "Mietverhältnis"}</span>
                 <span className="block break-words text-gedaempft">
                   {mv.wohnung.wohnobjekt.name} · {mv.wohnung.bezeichnung}
                 </span>
-              </Link>
+                </span>
+              </ZeilenLink>
             </Karte>
           ) : (
             <ObjekteKarte k={k} name={name} auswahl={auswahl} admin={darfVerwalten(akteur)} />

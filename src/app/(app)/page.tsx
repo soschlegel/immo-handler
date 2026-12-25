@@ -1,6 +1,5 @@
 import { Building2, DoorOpen, Inbox, KeyRound, Receipt, Wallet } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ausgewogeneSpalten } from "@/lib/ausgewogene-spalten";
 import { abrechnungTitel, STATUS } from "@/components/abrechnungen/felder";
@@ -26,6 +25,7 @@ import { heute as heuteBerechnen } from "@/lib/datum";
 import { listeAufgaben } from "@/server/dienste/aufgaben";
 import { listeVertraege } from "@/server/dienste/vertraege";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { BESTAETIGUNG_HREF, bestaetigungsHinweis } from "@/lib/email-bestaetigung-hinweis";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { listeUnbestaetigteEmails } from "@/server/dienste/email-bestaetigung";
@@ -107,9 +107,7 @@ export default async function UebersichtSeite() {
       {bestaetigung && (
         <Meldung ton="hinweis" className="mb-6">
           {bestaetigung}{" "}
-          <Link href={BESTAETIGUNG_HREF} className="underline underline-offset-4">
-            E-Mail-Zuordnung bestätigen
-          </Link>
+          <Verweis imText href={BESTAETIGUNG_HREF}>E-Mail-Zuordnung bestätigen</Verweis>
         </Meldung>
       )}
 
@@ -132,9 +130,7 @@ export default async function UebersichtSeite() {
             </Karte>
           );
           return href ? (
-            <Link key={titel} href={href} className="group block [&>div]:group-hover:border-rand-stark">
-              {inhalt}
-            </Link>
+            <ZeilenLink art="kachel" key={titel} href={href}>{inhalt}</ZeilenLink>
           ) : (
             <div key={titel}>{inhalt}</div>
           );
@@ -151,9 +147,7 @@ export default async function UebersichtSeite() {
             beschreibung={offen.gesamt > 0 ? `${offen.gesamt} im Entwurf, erhalten oder versendet` : undefined}
             aktionen={
               offen.gesamt > offen.liste.length && (
-                <Link href="/abrechnungen" className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-                  Alle
-                </Link>
+                <Verweis href="/abrechnungen" className="text-sm">Alle</Verweis>
               )
             }
           />
@@ -166,10 +160,8 @@ export default async function UebersichtSeite() {
             <ul className="divide-y divide-rand">
               {offen.liste.map((a) => (
                 <li key={a.id}>
-                  <Link
-                    href={`/abrechnungen/${a.id}`}
-                    className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-flaeche-2/50"
-                  >
+                  <ZeilenLink art="zeile"
+                    href={`/abrechnungen/${a.id}`}>
                     <span className="min-w-0">
                       <span className="block font-medium">{abrechnungTitel(a)}</span>
                       <span className="block truncate text-xs text-gedaempft">
@@ -178,7 +170,7 @@ export default async function UebersichtSeite() {
                       </span>
                     </span>
                     <Abzeichen ton={STATUS[a.status].ton}>{STATUS[a.status].text}</Abzeichen>
-                  </Link>
+                  </ZeilenLink>
                 </li>
               ))}
             </ul>
@@ -190,9 +182,7 @@ export default async function UebersichtSeite() {
             beschreibung={mails.nichtZugeordnet > 0 ? `${mails.nichtZugeordnet} ohne Ort` : undefined}
             aktionen={
               mails.eintraege.length > 0 && (
-                <Link href="/postfach" className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-                  Postfach
-                </Link>
+                <Verweis href="/postfach" className="text-sm">Postfach</Verweis>
               )
             }
           />
@@ -209,7 +199,7 @@ export default async function UebersichtSeite() {
                 const ort = emailZuordnung(e);
                 return (
                   <li key={e.id}>
-                    <Link href={`/postfach/${e.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-flaeche-2/50">
+                    <ZeilenLink art="zeile" href={`/postfach/${e.id}`}>
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{e.betreff || "(ohne Betreff)"}</span>
                         <span className="block truncate text-xs text-gedaempft">
@@ -218,7 +208,7 @@ export default async function UebersichtSeite() {
                         </span>
                       </span>
                       {!ort && <Abzeichen ton="warnung">nicht zugeordnet</Abzeichen>}
-                    </Link>
+                    </ZeilenLink>
                   </li>
                 );
               })}
@@ -232,13 +222,9 @@ export default async function UebersichtSeite() {
 
       <p className="mt-8 text-sm text-gedaempft">
         Fragen zur Bedienung und das Änderungsprotokoll stehen unter{" "}
-        <Link href="/hilfe" className="font-medium text-akzent underline-offset-4 hover:underline">
-          Hilfe
-        </Link>
+        <Verweis imText href="/hilfe">Hilfe</Verweis>
         . Was für Abrechnungen und Steuer-Report noch fehlt, zeigt{" "}
-        <Link href="/einrichten" className="font-medium text-akzent underline-offset-4 hover:underline">
-          Einrichten
-        </Link>
+        <Verweis imText href="/einrichten">Einrichten</Verweis>
         .
       </p>
     </>

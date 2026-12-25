@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { HinweisListe } from "@/components/erinnerungen/hinweis-liste";
 import { ListenKnoepfe } from "@/components/erinnerungen/listen-knoepfe";
+import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -35,8 +36,8 @@ export default async function WasStehtAnSeite() {
         aktionen={
           <>
             <ListenKnoepfe ungelesen={ungelesen} />
-            <Link href="/einstellungen/erinnerungen" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm text-gedaempft hover:bg-flaeche-2 hover:text-text">
-              <Settings className="size-4" aria-hidden />
+            <Link href="/einstellungen/erinnerungen" className={buttonKlassen("geist", "klein")}>
+              <Settings aria-hidden />
               Einstellungen
             </Link>
           </>

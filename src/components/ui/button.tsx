@@ -7,6 +7,7 @@ export type ButtonGroesse = "klein" | "normal" | "icon";
 const VARIANTEN: Record<ButtonVariante, string> = {
   primaer: "bg-akzent text-akzent-text shadow-karte hover:bg-akzent-hover",
   sekundaer: "border border-rand bg-flaeche text-text shadow-karte hover:bg-flaeche-2 hover:border-rand-stark",
+  // Nur als Symbol ohne Rahmen; mit Text siehe `buttonKlassen`.
   geist: "text-gedaempft hover:bg-flaeche-2 hover:text-text",
   gefahr: "bg-fehler text-white shadow-karte hover:opacity-90",
 };
@@ -17,12 +18,15 @@ const GROESSEN: Record<ButtonGroesse, string> = {
   icon: "h-9 w-9 justify-center",
 };
 
+/** Paket „ansicht“: Eine Aktion mit Text ist nie nackter Text, auch die zurückhaltende Variante hat einen Rand. */
+const GEIST_MIT_TEXT = "border border-rand text-text hover:bg-flaeche-2 hover:border-rand-stark";
+
 /** Klassen eines Buttons, z. B. für Links, die wie ein Button aussehen sollen. */
 export function buttonKlassen(variante: ButtonVariante = "primaer", groesse: ButtonGroesse = "normal") {
   return cn(
     "inline-flex shrink-0 items-center justify-center rounded-lg font-medium transition-colors",
     "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4",
-    VARIANTEN[variante],
+    variante === "geist" && groesse !== "icon" ? GEIST_MIT_TEXT : VARIANTEN[variante],
     GROESSEN[groesse],
   );
 }

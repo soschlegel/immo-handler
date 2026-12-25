@@ -1,4 +1,5 @@
 import { Rahmen } from "@/components/rahmen/rahmen";
+import { ansichtVon } from "@/lib/ansicht/bereiche";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { ROLLEN_BEZEICHNUNG, wirksameRolle } from "@/server/access/regeln";
 import { zaehleEingang } from "@/server/dienste/eingang";
@@ -20,7 +21,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   };
   const [eingang, ungelesen] = await Promise.all([zaehleEingang(akteur), glocke()]);
   return (
-    <Rahmen nutzer={nutzer} abmelden={abmelden} version={VERSION} eingang={eingang} ungelesen={ungelesen}>
+    <Rahmen persoenlich={{ ansicht: ansichtVon(akteur), zuschnittVorschlagen: akteur.nutzer.zuschnittVorschlagen ?? true }} nutzer={nutzer} abmelden={abmelden} version={VERSION} eingang={eingang} ungelesen={ungelesen}>
       {children}
     </Rahmen>
   );

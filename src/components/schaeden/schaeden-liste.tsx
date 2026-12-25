@@ -1,10 +1,10 @@
 import { Wrench } from "lucide-react";
-import Link from "next/link";
 import { ortTeile, ortText } from "@/components/finanzen/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { OrtName } from "@/components/ui/ort-name";
 import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
@@ -44,9 +44,7 @@ export function SchaedenListe({ schaeden, mitOrt = false, leerText }: { schaeden
           return (
             <Zeile key={s.id}>
               <Zelle className="w-full max-w-0 align-top @6xl:w-auto @6xl:max-w-none">
-                <Link href={`/schaeden/${s.id}`} className="block font-medium break-words underline-offset-4 hover:text-akzent hover:underline">
-                  {s.titel}
-                </Link>
+                <ZeilenLink href={`/schaeden/${s.id}`}>{s.titel}</ZeilenLink>
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   <SchadenAbzeichen s={s} />
                 </span>

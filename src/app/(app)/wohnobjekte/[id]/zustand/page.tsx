@@ -3,7 +3,6 @@
 // Exposé oder Foto und offene Vorschläge. Einträge am Objekt: für eine Hülle 404.
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { starteSanierungsVorschlagAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
 import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
@@ -15,6 +14,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { StatusAbzeichen } from "@/components/ui/status-filter";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { planeKiSenden } from "@/lib/ki-grundlage";
 import { formatiereCent } from "@/lib/kaufrechner/format";
 import { istKandidat } from "@/lib/objekt-status";
@@ -142,10 +142,10 @@ export default async function ZustandSeite({ params }: PageProps<"/wohnobjekte/[
             ) : (
               <ul className="flex flex-col divide-y divide-rand">
                 {dokumente.map((d) => (
-                  <li key={d.id} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-start sm:justify-between">
-                    <Link href={`/dokumente/${d.id}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">
+                  <li key={d.id} data-linkzeile className="flex flex-col gap-2 py-2 sm:flex-row sm:items-start sm:justify-between">
+                    <ZeilenLink href={`/dokumente/${d.id}`}>
                       {d.titel} <span className="text-xs font-normal text-gedaempft">({d.kategorie === "FOTO" ? "Foto" : "Exposé"})</span>
-                    </Link>
+                    </ZeilenLink>
                     {rechte.ki && <AktionsKnopf aktion={starteSanierungsVorschlagAktion} versteckt={{ id: d.id, wohnobjektId: id }} text="Zustand vorschlagen" laeuftText="Wird gesendet …" icon="ki" gesperrt={gesperrt(d)} />}
                   </li>
                 ))}

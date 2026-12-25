@@ -14,6 +14,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { zeigt, type Ansicht, type AnsichtBereich } from "@/lib/ansicht/bereiche";
 
 // Hauptnavigation (Paket „navigation“, Entscheidung des Eigentümers): zehn Menüpunkte in vier Gruppen, verwandte Seiten
 // als Reiter eines Menüpunkts. Die Adressen der Seiten bleiben unverändert; ein Reiter ist eine bestehende Adresse
@@ -35,6 +36,8 @@ export interface NavReiter {
   /** Gilt auch, wenn der Parameter fehlt oder keinem anderen Reiter derselben Seite gehört (Vorgabe der Seite). */
   standard?: boolean;
   recht?: keyof NavRechte;
+  /** Paket „ansicht“: fehlt im Menü, wenn der Bereich in der Ansicht der Person ausgeblendet ist (die Adresse bleibt erreichbar). */
+  bereich?: AnsichtBereich;
   /** Suchparameter, die beim Wechsel zu einem Reiter derselben Seite erhalten bleiben (z. B. Eigentümer-Filter). */
   behalte?: string[];
 }
@@ -58,7 +61,7 @@ export interface NavGruppe {
   unten?: boolean;
 }
 
-const einfach = (id: string, titel: string, pfad: string): NavReiter => ({ id, titel, pfad });
+const einfach = (id: string, titel: string, pfad: string, bereich?: AnsichtBereich): NavReiter => ({ id, titel, pfad, bereich });
 const FINANZ_BEHALTE = ["eigentuemer", "kandidaten"];
 const finanzReiter = (id: string, titel: string, standard = false): NavReiter => ({
   id,
@@ -91,7 +94,11 @@ export const NAVIGATION: NavGruppe[] = [
         id: "mieter",
         titel: "Mieter",
         icon: UserRound,
-        reiter: [einfach("mieter", "Mieter", "/mieter"), einfach("interessenten", "Interessenten", "/interessenten"), einfach("einladungslinks", "Offene Links", "/interessenten/links")],
+        reiter: [
+          einfach("mieter", "Mieter", "/mieter", "mietverhaeltnisse"),
+          einfach("interessenten", "Interessenten", "/interessenten", "interessenten"),
+          einfach("einladungslinks", "Offene Links", "/interessenten/links", "interessenten"),
+        ],
         auch: ["/mietverhaeltnisse", "/mietvertraege", "/aufhebungsvertraege", "/uebergaben"],
       },
       {
@@ -118,11 +125,12 @@ export const NAVIGATION: NavGruppe[] = [
       },
       {
         id: "abrechnungen",
+        // Ansicht „Eigenheim“: Ohne Nebenkosten bleiben nur Hausgeld-Abrechnungen; „Alle“ wäre dann dasselbe.
         titel: "Abrechnungen",
         icon: Receipt,
         reiter: [
-          { id: "alle", titel: "Alle", pfad: "/abrechnungen", abfrage: { name: "art", wert: "" }, standard: true },
-          { id: "nebenkosten", titel: "Nebenkosten", pfad: "/abrechnungen", abfrage: { name: "art", wert: "NEBENKOSTEN" } },
+          { id: "alle", titel: "Alle", pfad: "/abrechnungen", abfrage: { name: "art", wert: "" }, standard: true, bereich: "nebenkosten" },
+          { id: "nebenkosten", titel: "Nebenkosten", pfad: "/abrechnungen", abfrage: { name: "art", wert: "NEBENKOSTEN" }, bereich: "nebenkosten" },
           { id: "hausgeld", titel: "Hausgeld", pfad: "/abrechnungen", abfrage: { name: "art", wert: "HAUSGELD" } },
         ],
       },
@@ -212,9 +220,9 @@ export function aktiverPunkt(pfad: string, suche: NavSuche = {}): string | null 
   return punkteFuer(pfad, suche)[0]?.id ?? null;
 }
 
-/** Reiter eines Punkts, die die Person sehen darf. */
-export function sichtbareReiter(p: NavPunkt, rechte: NavRechte): NavReiter[] {
-  return p.reiter.filter((r) => !r.recht || rechte[r.recht]);
+/** Reiter eines Punkts, die die Person sehen darf und in ihrer Ansicht sehen will. */
+export function sichtbareReiter(p: NavPunkt, rechte: NavRechte, ansicht: Ansicht): NavReiter[] {
+  return p.reiter.filter((r) => (!r.recht || rechte[r.recht]) && (!r.bereich || zeigt(ansicht, r.bereich)));
 }
 
 export interface SichtbarerPunkt extends NavPunkt {
@@ -226,12 +234,12 @@ export interface SichtbareGruppe extends Omit<NavGruppe, "punkte"> {
   punkte: SichtbarerPunkt[];
 }
 
-/** Navigation für eine Person: gesperrte Reiter fallen weg, Punkte ohne erlaubten Reiter ebenso. */
-export function sichtbareNavigation(rechte: NavRechte): SichtbareGruppe[] {
+/** Navigation für eine Person: gesperrte und in ihrer Ansicht ausgeblendete Reiter fallen weg, Punkte ohne Reiter ebenso. */
+export function sichtbareNavigation(rechte: NavRechte, ansicht: Ansicht = "BEIDES"): SichtbareGruppe[] {
   return NAVIGATION.map((g) => ({
     ...g,
     punkte: g.punkte.flatMap((p) => {
-      const r = sichtbareReiter(p, rechte);
+      const r = sichtbareReiter(p, rechte, ansicht);
       return r.length ? [{ ...p, reiter: r, href: reiterHref(r[0]) }] : [];
     }),
   })).filter((g) => g.punkte.length > 0);
@@ -247,11 +255,11 @@ export interface Reiterleiste {
  * Reiterleiste über einer Seite: nur auf der Seite eines Reiters selbst (nicht auf Unterseiten) und nur, wenn der
  * Punkt für die Person mehr als einen Reiter hat. Parameter aus `behalte` bleiben beim Wechsel auf derselben Seite.
  */
-export function reiterleisteFuer(pfad: string, suche: NavSuche, rechte: NavRechte): Reiterleiste | null {
+export function reiterleisteFuer(pfad: string, suche: NavSuche, rechte: NavRechte, ansicht: Ansicht = "BEIDES"): Reiterleiste | null {
   for (const p of ALLE_PUNKTE) {
     const aktiv = p.reiter.find((r) => passtReiter(r, pfad, suche, true));
     if (!aktiv) continue;
-    const reiter = sichtbareReiter(p, rechte);
+    const reiter = sichtbareReiter(p, rechte, ansicht);
     if (reiter.length < 2 || !reiter.includes(aktiv)) return null;
     return {
       punkt: p,

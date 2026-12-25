@@ -11,10 +11,10 @@ import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-d
 import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { TriangleAlert } from "lucide-react";
-import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { personenartFeld } from "@/components/eigentuemer/felder";
 import { formatiereIban } from "@/lib/iban";
 import { personenartAnzeige } from "@/lib/schreiben/form";
@@ -46,8 +46,6 @@ function werte(v: VermieterangabenAnsicht): Record<string, string> {
   };
 }
 
-const LINK = "underline underline-offset-4 hover:text-akzent";
-
 /**
  * Hinweis „öffentliche Seiten“: Die Angaben für alle Wohnobjekte erscheinen als Betreiber im Impressum und in der
  * Datenschutzerklärung (Paket „Rechtliches“). Für Administratoren zusätzlich deutlich, wenn etwas fehlt.
@@ -65,9 +63,9 @@ export function BetreiberHinweis({ admin, standard }: { admin: boolean; standard
       <p className="max-w-3xl text-xs text-gedaempft">
         Die Angaben des Betreibers – Name, Anschrift, vertreten durch, E-Mail und Telefon, nie die Bankverbindung –
         erscheinen als Betreiber auf den öffentlichen Seiten{" "}
-        <Link href="/impressum" className={LINK}>Impressum</Link> und{" "}
-        <Link href="/datenschutz" className={LINK}>Datenschutz</Link> (dazu{" "}
-        <Link href="/nutzungsbedingungen" className={LINK}>Nutzungsbedingungen</Link>). Die Texte beschreiben, was diese
+        <Verweis imText href="/impressum">Impressum</Verweis> und{" "}
+        <Verweis imText href="/datenschutz">Datenschutz</Verweis> (dazu{" "}
+        <Verweis imText href="/nutzungsbedingungen">Nutzungsbedingungen</Verweis>). Die Texte beschreiben, was diese
         Installation tut; sie sind keine Rechtsberatung.
       </p>
     </div>

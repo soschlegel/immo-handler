@@ -1,5 +1,4 @@
 import { FileText, Wallet } from "lucide-react";
-import Link from "next/link";
 import { aendereBuchungAktion, loescheBuchungAktion } from "@/app/(app)/finanzen/aktionen";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
@@ -21,6 +20,7 @@ import { SteuerrelevantAbzeichen } from "./steuerrelevant-abzeichen";
 import { buchungWerte, ortHref, ortTeile, ortText, type BuchungsOptionen } from "./felder";
 import { istOhneBeleg } from "@/lib/belege/ohne-beleg";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Verweis } from "@/components/ui/verweis";
 
 export interface BuchungsZeile {
   id: string;
@@ -174,13 +174,8 @@ export function BuchungsListe({
       />
     );
     const belegLink = b.dokument && (
-      <Link
-        href={`/dokumente/${b.dokument.id}`}
-        className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline @7xl:max-w-72"
-      >
-        <FileText className="size-3.5 shrink-0" aria-hidden />
-        <span className="truncate">{b.dokument.titel}</span>
-      </Link>
+      <Verweis symbol={FileText} kurz
+        href={`/dokumente/${b.dokument.id}`} className="mt-0.5 text-xs @7xl:max-w-72">{b.dokument.titel}</Verweis>
     );
     return (
       <Zeile key={b.id}>
@@ -193,29 +188,27 @@ export function BuchungsListe({
             {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
             <span className={cn(stattSpalte("buchungen", "datum"), "block text-xs text-gedaempft")}>{formatiereDatum(b.datum)}</span>
             {mitOrt && (
-              <Link href={ortHref(b)} className={cn(stattSpalte("buchungen", "ort"), "block text-xs text-gedaempft underline-offset-4 hover:underline")}>
+              <Verweis kurz href={ortHref(b)} className={cn(stattSpalte("buchungen", "ort"), "text-xs")}>
                 <OrtName {...ortTeile(b)} />
-              </Link>
+              </Verweis>
             )}
             {mieter && <span className="block text-xs text-gedaempft">Mieter: {mieter}</span>}
             <span className="mt-1 flex flex-wrap gap-1">
               <SteuerAbzeichen b={b} />
             </span>
-            {belegKnopf && <div className="mt-1 -ml-3 whitespace-nowrap">{belegKnopf}</div>}
+            {belegKnopf && <div className="mt-1 whitespace-nowrap">{belegKnopf}</div>}
             {belegLink}
           </div>
         </Zelle>
         <Zelle className={NUR_BREIT}>{b.beschreibung && <Klapptext text={b.beschreibung} className="max-w-[60ch] text-gedaempft" />}</Zelle>
         {mitOrt && (
           <Zelle className={cn(spalte("buchungen", "ort"), "align-top text-gedaempft")}>
-            <Link href={ortHref(b)} className="underline-offset-4 hover:underline">
-              {ortText(b)}
-            </Link>
+            <Verweis href={ortHref(b)}>{ortText(b)}</Verweis>
           </Zelle>
         )}
         {mitMieter && <Zelle className={cn(NUR_BREIT, "text-gedaempft")}>{mieter}</Zelle>}
         <Zelle className={NUR_BREIT}>
-          {belegKnopf && <div className="-my-1.5 -ml-3 whitespace-nowrap">{belegKnopf}</div>}
+          {belegKnopf && <div className="-my-1.5 whitespace-nowrap">{belegKnopf}</div>}
           {belegLink}
         </Zelle>
         <Zelle className={NUR_BREIT}>

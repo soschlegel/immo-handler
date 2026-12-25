@@ -1,9 +1,9 @@
 // Aufhebungsverträge in der Karte „Kündigung und Auszug“ (Paket „kuendigung“): Liste mit Zustand und „erstellen“.
 
-import Link from "next/link";
 import { legeAufhebungsvertragAnAktion } from "@/app/(app)/aufhebungsvertraege/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { AUFHEBUNG_VORLAGE } from "@/lib/aufhebung/vorlage";
 import { formatiereDatum } from "@/lib/datum";
 import { ZUSTAND_TEXT } from "@/lib/mietvertrag/unterschrift";
@@ -44,11 +44,9 @@ export function AufhebungAmMv({ mietverhaeltnisId, eintraege, schreiben }: { mie
           {sichtbar.map((e) => {
             const titel = `Aufhebungsvertrag${e.ende ? ` zum ${formatiereDatum(e.ende)}` : ""}`;
             return (
-              <li key={e.id} className="flex flex-wrap items-center gap-2 py-2">
+              <li key={e.id} data-linkzeile className="flex flex-wrap items-center gap-2 py-2">
                 {schreiben ? (
-                  <Link href={`/aufhebungsvertraege/${e.id}`} className="font-medium hover:text-akzent hover:underline">
-                    {titel}
-                  </Link>
+                  <ZeilenLink href={`/aufhebungsvertraege/${e.id}`}>{titel}</ZeilenLink>
                 ) : (
                   <span>{titel}</span>
                 )}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { usePersoenlich } from "@/components/ansicht/persoenlich";
 import { cn } from "@/lib/cn";
 import { reiterleisteFuer } from "./navigation";
 
@@ -13,7 +14,8 @@ import { reiterleisteFuer } from "./navigation";
 export function Reiterleiste({ eingang }: { eingang: number | null }) {
   const pfad = usePathname();
   const suche = useSearchParams();
-  const leiste = reiterleisteFuer(pfad, suche, { eingang: eingang !== null });
+  const { ansicht } = usePersoenlich();
+  const leiste = reiterleisteFuer(pfad, suche, { eingang: eingang !== null }, ansicht);
   if (!leiste) return null;
   return (
     <nav aria-label={`Bereich ${leiste.punkt.titel}`} className="-mt-2 mb-5 max-w-full overflow-x-auto [scrollbar-width:thin] lg:-mt-4" data-testid="reiterleiste">

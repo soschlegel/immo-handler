@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Klapptext } from "@/components/ui/klapptext";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { Verweis } from "@/components/ui/verweis";
 import { summenAusPosten } from "@/lib/abrechnung";
 import { formatiereEuro } from "@/lib/geld";
 
@@ -43,12 +43,7 @@ export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
             <Zelle className="align-top">
               <Klapptext text={p.bezeichnung} />
               {p.dokument && (
-                <Link
-                  href={`/dokumente/${p.dokument.id}`}
-                  className="block text-xs break-words text-gedaempft underline-offset-4 hover:text-akzent hover:underline"
-                >
-                  aus {p.dokument.titel}
-                </Link>
+                <Verweis href={`/dokumente/${p.dokument.id}`} className="block text-xs">aus {p.dokument.titel}</Verweis>
               )}
               {p.grundsteuer && <span className="block text-xs text-gedaempft">aus Grundsteuer {p.grundsteuer.jahr}</span>}
               {p.steuerermaessigung && (

@@ -1,6 +1,5 @@
 import { Building2 } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { eigentuemerFelder, eigentuemerWerte } from "@/components/eigentuemer/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
@@ -9,6 +8,7 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { ZugaengeKarte } from "@/components/einstellungen/zugriff-karten";
 import { formatiereAnteil } from "@/lib/eigentum";
 import { formatiereIban } from "@/lib/iban";
@@ -20,8 +20,6 @@ import { holeEigentuemer, holeEigentuemerSteuerId, zugaengeZumEigentuemer } from
 import { aendereEigentuemerAktion, loescheEigentuemerAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Eigentümer" };
-
-const LINK = "flex items-center justify-between gap-4 px-5 py-3 text-sm hover:bg-flaeche-2/50";
 
 export default async function EigentuemerDetailSeite({ params }: PageProps<"/eigentuemer/[id]">) {
   const { id } = await params;
@@ -77,7 +75,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
                 { titel: "Anschrift", wert: e.anschrift, breit: true },
                 { titel: "Vertreten durch", wert: e.vertretenDurch, breit: true },
                 ...(e.nurName ? [] : [{ titel: "Person oder Gesellschaft", wert: personenartAnzeige(e), breit: true }]),
-                { titel: "E-Mail", wert: e.email && <a href={`mailto:${e.email}`} className="text-akzent underline-offset-4 hover:underline">{e.email}</a> },
+                { titel: "E-Mail", wert: e.email && <Verweis href={`mailto:${e.email}`}>{e.email}</Verweis> },
                 { titel: "Telefon", wert: e.telefon },
                 { titel: "IBAN", wert: e.iban && <span className="font-mono text-xs">{formatiereIban(e.iban)}</span>, breit: true },
                 { titel: "Kontoinhaber", wert: e.kontoinhaber },
@@ -98,7 +96,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
             <ul className="divide-y divide-rand">
               {e.objekte.map((o) => (
                 <li key={o.wohnobjekt.id}>
-                  <Link href={`/wohnobjekte/${o.wohnobjekt.id}`} className={LINK}>
+                  <ZeilenLink art="zeile" href={`/wohnobjekte/${o.wohnobjekt.id}`}>
                     <span className="min-w-0">
                       <span className="block font-medium">{o.wohnobjekt.name}</span>
                       <span className="block truncate text-gedaempft">
@@ -106,18 +104,18 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
                       </span>
                     </span>
                     <span className="shrink-0 font-medium tabular-nums">{formatiereAnteil(o.basispunkte)}</span>
-                  </Link>
+                  </ZeilenLink>
                 </li>
               ))}
               {e.einheiten.map((x) => (
                 <li key={x.wohnung.id}>
-                  <Link href={`/wohnungen/${x.wohnung.id}`} className={LINK}>
+                  <ZeilenLink art="zeile" href={`/wohnungen/${x.wohnung.id}`}>
                     <span className="min-w-0">
                       <span className="block font-medium">{x.wohnung.bezeichnung}</span>
                       <span className="block truncate text-gedaempft">Einheit · {x.wohnung.wohnobjekt.name}</span>
                     </span>
                     <span className="shrink-0 font-medium tabular-nums">{formatiereAnteil(x.basispunkte)}</span>
-                  </Link>
+                  </ZeilenLink>
                 </li>
               ))}
             </ul>

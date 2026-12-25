@@ -1,13 +1,13 @@
 // Reiter „Exposé“ an der Einheit (Paket „Exposé“): Fotos, Grundriss, Energieausweis des Gebäudes, Angaben fürs
 // Exposé und das Erzeugen als PDF. Serverkomponente; die Bedienung steckt in galerie.tsx und expose-teile.tsx.
 
-import Link from "next/link";
 import { aendereEnergieausweisAktion, legeEnergieausweisAnAktion, loescheEnergieausweisAktion } from "@/app/(app)/wohnungen/expose-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
 import { formularName, formularSeite } from "@/lib/formular/adresse";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { ausstattungsListe, energieausweisZeilen } from "@/lib/expose";
 import { formatiereEuro } from "@/lib/geld";
@@ -123,9 +123,7 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
                 titel: "3D-Rundgang",
                 breit: true,
                 wert: e.rundgangUrl && (
-                  <a href={e.rundgangUrl} target="_blank" rel="noopener noreferrer" className="break-all text-akzent underline-offset-4 hover:underline">
-                    {e.rundgangUrl}
-                  </a>
+                  <Verweis href={e.rundgangUrl} target="_blank" rel="noopener noreferrer" className="break-all">{e.rundgangUrl}</Verweis>
                 ),
               },
             ]}
@@ -192,12 +190,8 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
               <ul className="flex flex-col gap-1 text-sm">
                 {x.erzeugte.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-center gap-x-3">
-                    <Link href={`/dokumente/${d.id}`} className="text-akzent underline-offset-4 hover:underline">
-                      {d.titel}
-                    </Link>
-                    <a href={`/api/dokumente/${d.id}/datei`} target="_blank" rel="noopener" className="text-gedaempft hover:underline">
-                      öffnen
-                    </a>
+                    <Verweis href={`/dokumente/${d.id}`}>{d.titel}</Verweis>
+                    <Verweis href={`/api/dokumente/${d.id}/datei`} target="_blank">öffnen</Verweis>
                   </li>
                 ))}
               </ul>

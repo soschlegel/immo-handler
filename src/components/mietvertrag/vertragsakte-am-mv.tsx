@@ -1,8 +1,8 @@
 // Paket „vertrag“: unter der Liste „Mietvertrag“ am Mietverhältnis – welcher Vertrag gilt, und der Weg, einen extern
 // erstellten, unterschriebenen Vertrag (Dokument am Mietverhältnis bzw. an der Einheit) als geltend zu kennzeichnen.
 
-import Link from "next/link";
 import { Karte } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { unterzeichnerText } from "@/lib/mietvertrag/unterschrift";
 import type { Vertragsakte } from "@/server/dienste/vertragsakte";
@@ -35,9 +35,7 @@ export function VertragsakteAmMv({
               {g.dokument && (
                 <>
                   {" · "}
-                  <Link href={`/dokumente/${g.dokument.id}`} className="font-medium text-akzent underline-offset-4 hover:underline">
-                    {g.dokument.titel}
-                  </Link>
+                  <Verweis imText href={`/dokumente/${g.dokument.id}`}>{g.dokument.titel}</Verweis>
                 </>
               )}
             </>

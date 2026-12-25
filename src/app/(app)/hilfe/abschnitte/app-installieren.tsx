@@ -1,6 +1,7 @@
 // Hilfe-Abschnitt „Als App installieren und Dateien teilen“ (Liste und Reihenfolge: ./index.ts).
 
 import { AppInstallation } from "@/components/pwa/app-installation";
+import { Verweis } from "@/components/ui/verweis";
 import type { HilfeAbschnitt } from "./typ";
 
 export const AppInstallieren: HilfeAbschnitt = {
@@ -49,9 +50,7 @@ export const AppInstallieren: HilfeAbschnitt = {
         der Rolle). Daraus wird ein gewöhnliches Dokument am gewählten Ort; der Eintrag verschwindet aus dem Eingang.
         Eine Rechnung oder Quittung buchen Sie mit <strong>Als Beleg buchen</strong> direkt: Ort und Buchungsangaben
         eintragen, dann entstehen Dokument und Buchung zusammen (siehe{" "}
-        <a href="#beleg-buchen" className="text-akzent underline-offset-4 hover:underline">
-          Beleg beim Buchen
-        </a>
+        <Verweis imText href="#beleg-buchen">Beleg beim Buchen</Verweis>
         ).
         Gehören mehrere Fotos zu einem Schreiben, verbindet <strong>Fotos zu einem PDF zusammenfügen</strong> sie zu einem
         Eintrag (gerade gemeinsam geteilte sind vorgewählt; bis zu 30 Fotos, zusammen 100 MB). Beim Ablegen über{" "}

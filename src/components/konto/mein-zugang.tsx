@@ -1,8 +1,8 @@
 // „Sie sehen: …“ auf dem Konto für Personen mit eingeschränkter Sicht (Paket „zugang“).
 
-import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteKopf } from "@/components/ui/karte";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { SICHT_TEXT } from "@/lib/zugang";
 import { GmailAbschnittInhalt } from "@/components/einstellungen/gmail-abschnitt";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
@@ -23,10 +23,10 @@ export async function MeinZugangKarte({ akteur }: { akteur: Akteur }) {
       <ul className="divide-y divide-rand text-sm">
         {z.objekte.map((o) => (
           <li key={o.id}>
-            <Link href={`/wohnobjekte/${o.id}`} className="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-flaeche-2/50">
+            <ZeilenLink art="zeile" href={`/wohnobjekte/${o.id}`} className="py-2.5">
               <span className="min-w-0 truncate">{o.name}</span>
               <Abzeichen ton={o.art === "eigen" ? "akzent" : "neutral"}>{SICHT_TEXT[o.art]}</Abzeichen>
-            </Link>
+            </ZeilenLink>
           </li>
         ))}
       </ul>

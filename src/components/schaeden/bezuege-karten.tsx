@@ -1,7 +1,6 @@
 // Verknüpftes eines Schadens (Paket „schaeden“): Kosten aus Buchungen, Dokumente (Angebot, Rechnung …) und Aufgaben.
 
 import { FileText } from "lucide-react";
-import Link from "next/link";
 import {
   legeSchadenAufgabeAnAktion,
   legeSchadenBuchungAnAktion,
@@ -18,6 +17,7 @@ import type { BuchungsOptionen } from "@/components/finanzen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { STATUS_BEZEICHNUNG } from "@/lib/aufgaben";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
@@ -47,9 +47,9 @@ export function KostenKarte({ s, bezuege, auswahl, optionen, ort }: { s: Schaden
             {buchungen.map((b) => (
               <li key={b.id} className={ZEILE}>
                 <span className="min-w-0 break-words">
-                  <Link href={`/finanzen?ort=${b.wohnungId ? `wohnung:${b.wohnungId}` : `wohnobjekt:${b.wohnobjektId}`}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">
+                  <Verweis href={`/finanzen?ort=${b.wohnungId ? `wohnung:${b.wohnungId}` : `wohnobjekt:${b.wohnobjektId}`}`}>
                     {b.beschreibung || KATEGORIE_BEZEICHNUNG[b.kategorie]}
-                  </Link>
+                  </Verweis>
                   <span className="block text-xs text-gedaempft">
                     {[formatiereDatum(b.datum), KATEGORIE_BEZEICHNUNG[b.kategorie], b.art === "EINNAHME" && b.schadenRolle && EINNAHME_ROLLE_TEXT[b.schadenRolle]].filter(Boolean).join(" · ")}
                   </span>
@@ -129,7 +129,7 @@ export function DokumenteKarte({ s, bezuege, auswahl }: { s: SchadenAnsicht; bez
       ) : (
         <ul className="divide-y divide-rand">
           {bezuege.dokumente.map((d) => (
-            <li key={d.id} className={ZEILE}>
+            <li key={d.id} data-linkzeile className={ZEILE}>
               <span className="flex min-w-0 items-start gap-3">
                 {d.mimeTyp.startsWith("image/") ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -138,9 +138,7 @@ export function DokumenteKarte({ s, bezuege, auswahl }: { s: SchadenAnsicht; bez
                   <FileText className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
                 )}
                 <span className="min-w-0 break-words">
-                  <Link href={`/dokumente/${d.id}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">
-                    {d.titel}
-                  </Link>
+                  <ZeilenLink href={`/dokumente/${d.id}`}>{d.titel}</ZeilenLink>
                   <span className="block text-xs text-gedaempft">
                     {[DOKUMENT_ROLLE_TEXT[d.schadenRolle ?? "SONSTIGES"], formatiereDatum(d.datum), d.fuerMieter && "für Mieter freigegeben"].filter(Boolean).join(" · ")}
                   </span>
@@ -206,9 +204,7 @@ export function AufgabenKarte({ s, bezuege, optionen, ort }: { s: SchadenAnsicht
           {bezuege.aufgaben.map((a) => (
             <li key={a.id} className={ZEILE}>
               <span className="min-w-0 break-words">
-                <Link href={`/aufgaben?ort=${ort}&status=alle`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">
-                  {a.titel}
-                </Link>
+                <Verweis href={`/aufgaben?ort=${ort}&status=alle`}>{a.titel}</Verweis>
                 {a.faelligAm && <span className="block text-xs text-gedaempft">fällig {formatiereDatum(a.faelligAm)}</span>}
               </span>
               <Abzeichen ton={AUFGABE_TON[a.status]}>{STATUS_BEZEICHNUNG[a.status]}</Abzeichen>

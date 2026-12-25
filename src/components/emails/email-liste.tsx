@@ -1,9 +1,9 @@
 import { Inbox, Paperclip } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { absenderAnzeige, emailZuordnung, ZEITPUNKT } from "./anzeige";
 
 export interface EmailZeile {
@@ -68,12 +68,7 @@ export function EmailListe({
                     {absenderAnzeige(e.von)}
                   </Zelle>
                   <Zelle className="min-w-0 align-top">
-                    <Link
-                      href={`/postfach/${e.id}`}
-                      className="block truncate font-medium underline-offset-4 hover:text-akzent hover:underline"
-                    >
-                      {e.betreff || "(ohne Betreff)"}
-                    </Link>
+                    <ZeilenLink href={`/postfach/${e.id}`} className="block min-w-0 truncate">{e.betreff || "(ohne Betreff)"}</ZeilenLink>
                     <span className="block truncate text-xs text-gedaempft @4xl:hidden">
                       <span className="@2xl:hidden">{ZEITPUNKT.format(e.datum)} · </span>
                       {absenderAnzeige(e.von)}

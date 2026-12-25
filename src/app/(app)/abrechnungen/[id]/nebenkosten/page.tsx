@@ -2,7 +2,6 @@
 // Vorauszahlungen → Ergebnis und Schreiben. Jeder Schritt speichert sofort (Entwurf); jederzeit unterbrechbar.
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Hinweise, SchrittKosten, SchrittVerteilung, SchrittZeitraum } from "@/components/nebenkosten/schritte-kosten";
 import { SchrittErgebnis, SchrittVorauszahlungen } from "@/components/nebenkosten/schritte-ergebnis";
@@ -12,6 +11,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { LinkReiter } from "@/components/ui/link-reiter";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { festMeldung, istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { formatiereDatum } from "@/lib/datum";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -76,9 +76,7 @@ export default async function NebenkostenSeite({ params, searchParams }: PagePro
         {fest && (
           <Meldung ton="hinweis">
             {festMeldung(s.abrechnung.status)}{" "}
-            <Link className="underline underline-offset-4" href={`/abrechnungen/${id}`}>
-              Zur Abrechnung
-            </Link>
+            <Verweis imText href={`/abrechnungen/${id}`}>Zur Abrechnung</Verweis>
           </Meldung>
         )}
         <Hinweise s={s} />

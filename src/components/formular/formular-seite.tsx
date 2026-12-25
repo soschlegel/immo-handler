@@ -5,11 +5,11 @@
 // leitet sie selbst weiter (z. B. auf den neuen Eintrag), gilt deren Ziel, sonst geht es zurück zur Herkunft.
 
 import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { DatenFormular, type DatenFormularProps } from "./daten-formular";
 import { RUECKMELDUNG } from "./formular-dialog";
@@ -91,10 +91,7 @@ export function FormularSeitenRahmen({
         beschreibung={beschreibung}
         vorzeile={
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Link href={zurueck} className="inline-flex min-h-9 items-center gap-1.5 font-medium text-text underline-offset-4 hover:underline">
-              <ArrowLeft className="size-4" aria-hidden />
-              Zurück
-            </Link>
+            <Verweis imText symbol={ArrowLeft} href={zurueck} className="min-h-9">Zurück</Verweis>
             <Brotkrumen pfad={[...pfad, { text: titel }]} />
           </div>
         }

@@ -1,11 +1,11 @@
-import { Contact, Mail, MapPin, Phone, Smartphone } from "lucide-react";
-import Link from "next/link";
+import { Contact, MapPin, Smartphone } from "lucide-react";
 import { aendereKontaktAktion, loescheKontaktAktion, loeseKontaktAktion } from "@/app/(app)/kontakte/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Karte, KarteKopf } from "@/components/ui/karte";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { gruppiereKontakte, kontaktAnzeigeName, KONTAKT_ROLLE_BEZEICHNUNG, type KontaktOrt } from "@/lib/kontakt-rolle";
 import { gewerkeText } from "@/lib/kontakte/gewerk";
 import { telefonHref } from "@/lib/kontakte/telefon";
@@ -35,8 +35,6 @@ export interface KontaktZeile {
   aenderbar: boolean;
   loeschbar: boolean;
 }
-
-const LINK = "flex min-w-0 items-center gap-1.5 text-gedaempft hover:text-akzent";
 
 /**
  * Kontakte eines Orts (Wohnobjekt oder Mietverhältnis), gruppiert nach Rolle, mit Anlegen/Bearbeiten/Löschen. Ein Kontakt an
@@ -93,12 +91,10 @@ export function KontaktListe({
                 {g.kontakte.map((k) => {
                   const name = kontaktAnzeigeName(k);
                   return (
-                    <li key={k.id} className="flex items-start gap-2 py-2.5 text-sm">
+                    <li key={k.id} data-linkzeile className="-mx-2 flex items-start gap-2 px-2 py-2.5 text-sm">
                       <div className="min-w-0 flex-1">
                         <p className="font-medium break-words">
-                          <Link href={`/kontakte/${k.id}`} className="underline-offset-4 hover:text-akzent hover:underline">
-                            {name}
-                          </Link>
+                          <ZeilenLink href={`/kontakte/${k.id}`}>{name}</ZeilenLink>
                           {k.bezeichnung && <span className="font-normal text-gedaempft"> · {k.bezeichnung}</span>}
                           {k.fuerMieter && (
                             <Abzeichen ton="akzent" className="ml-2 align-middle">
@@ -124,24 +120,15 @@ export function KontaktListe({
                         )}
                         {k.name && k.firma && <p className="text-gedaempft break-words">{k.firma}</p>}
                         {k.email && (
-                          <a href={`mailto:${k.email}`} className={`mt-0.5 ${LINK} break-all`}>
-                            <Mail className="size-3.5 shrink-0" aria-hidden />
-                            {k.email}
-                          </a>
+                          <Verweis href={`mailto:${k.email}`} className="mt-0.5 break-all">{k.email}</Verweis>
                         )}
                         {(k.telefon || k.mobil) && (
                           <div className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5">
                             {k.telefon && (
-                              <a href={telefonHref(k.telefon)} className={LINK}>
-                                <Phone className="size-3.5 shrink-0" aria-hidden />
-                                {k.telefon}
-                              </a>
+                              <Verweis href={telefonHref(k.telefon)}>{k.telefon}</Verweis>
                             )}
                             {k.mobil && (
-                              <a href={telefonHref(k.mobil)} className={LINK}>
-                                <Smartphone className="size-3.5 shrink-0" aria-hidden />
-                                {k.mobil}
-                              </a>
+                              <Verweis symbol={Smartphone} href={telefonHref(k.mobil)}>{k.mobil}</Verweis>
                             )}
                           </div>
                         )}

@@ -12,6 +12,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { LeereListe } from "@/components/einrichtung/leere-liste";
 import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { objektAnlegen } from "@/server/access/objekt-anlegen";
 import { formularSeite } from "@/lib/formular/adresse";
@@ -80,7 +81,7 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
           titel="Keine Wohnobjekte mit diesem Status."
           text={
             <>
-              Kaufkandidaten legen Sie unter <Link href="/kaufkandidaten" className="text-akzent underline">Kaufkandidaten</Link> an.
+              Kaufkandidaten legen Sie unter <Verweis imText href="/kaufkandidaten">Kaufkandidaten</Verweis> an.
             </>
           }
         />
@@ -100,14 +101,14 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
             const Icon = nurHaus ? Home : Building2;
             return (
               <li key={w.id}>
-                <Link href={`/wohnobjekte/${w.id}`} className="group block h-full">
-                  <Karte className="flex h-full flex-col gap-4 p-5 transition-colors group-hover:border-rand-stark">
+                <ZeilenLink art="karte" href={`/wohnobjekte/${w.id}`} className="h-full">
+                  <Karte className="flex h-full flex-col gap-4 p-5 transition-colors">
                     <div className="flex items-start gap-3">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-akzent-weich text-akzent-weich-text">
                         <Icon className="size-4" aria-hidden />
                       </span>
                       <div className="min-w-0">
-                        <h2 className="font-semibold tracking-tight group-hover:text-akzent">{w.name}</h2>
+                        <h2 className="font-semibold tracking-tight">{w.name}</h2>
                         <StatusAbzeichen status={w.status} className="mt-1" />
                         <p className="mt-0.5 flex items-start gap-1.5 text-sm text-gedaempft">
                           <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -133,7 +134,7 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
                       )}
                     </div>
                   </Karte>
-                </Link>
+                </ZeilenLink>
               </li>
             );
           })}

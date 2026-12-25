@@ -15,6 +15,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { pruefeAufhebung } from "@/lib/aufhebung/angaben";
 import { AUFHEBUNG_VORLAGE, setzeAufhebungsvertrag } from "@/lib/aufhebung/vorlage";
 import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute } from "@/lib/datum";
@@ -98,9 +99,7 @@ export default async function AufhebungsvertragSeite({ params }: PageProps<"/auf
       />
       <Meldung ton="hinweis" className="mb-6">
         Muster der App (Vorlage {a.vorlageVersion}) ohne Rechtsberatung – bitte vor der Verwendung prüfen lassen. Der Vertrag kommt erst zustande, wenn alle Vermieter und alle Mieter unterschrieben haben. Mehr in der{" "}
-        <Link href="/hilfe#kuendigung" className="underline underline-offset-4">
-          Hilfe
-        </Link>
+        <Verweis imText href="/hilfe#kuendigung">Hilfe</Verweis>
         .
       </Meldung>
       <div className="raster-breit">

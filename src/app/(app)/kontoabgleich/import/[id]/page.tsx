@@ -9,6 +9,7 @@ import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { VORSCHLAG_ART_TEXT } from "@/lib/kontoabgleich/typen";
@@ -33,7 +34,7 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
   return (
     <>
       <Seitenkopf
-        vorzeile={<Link href="/kontoabgleich?reiter=importe">Kontoabgleich › Importe</Link>}
+        vorzeile={<Verweis imText href="/kontoabgleich?reiter=importe">Kontoabgleich › Importe</Verweis>}
         titel={i.dateiname}
         beschreibung={`Eingelesen ${formatiereZeitpunkt(i.erstelltAm)}${i.vonDatum && i.bisDatum ? ` · Umsätze vom ${formatiereDatum(i.vonDatum)} bis ${formatiereDatum(i.bisDatum)}` : ""}${i.kontoMaske ? ` · Konto ${i.kontoMaske}` : ""}`}
       />
@@ -63,9 +64,7 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
                 {i.hinweise.map((h) => (
                   <li key={h.abrechnungId}>
                     {h.text}{" "}
-                    <Link href={`/abrechnungen/${h.abrechnungId}`} className="underline underline-offset-4">
-                      Zur Abrechnung {h.jahr}
-                    </Link>
+                    <Verweis imText href={`/abrechnungen/${h.abrechnungId}`}>Zur Abrechnung {h.jahr}</Verweis>
                   </li>
                 ))}
               </ul>

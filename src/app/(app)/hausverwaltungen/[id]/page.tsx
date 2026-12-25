@@ -1,6 +1,5 @@
 import { Building2 } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import { HAUSVERWALTUNG_FELDER } from "@/components/stammdaten/felder";
@@ -10,6 +9,7 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
@@ -57,9 +57,7 @@ export default async function HausverwaltungSeite({ params }: PageProps<"/hausve
                 {
                   titel: "E-Mail",
                   wert: hv.email && (
-                    <a href={`mailto:${hv.email}`} className="text-akzent hover:underline underline-offset-4">
-                      {hv.email}
-                    </a>
+                    <Verweis href={`mailto:${hv.email}`}>{hv.email}</Verweis>
                   ),
                   breit: true,
                 },
@@ -79,10 +77,8 @@ export default async function HausverwaltungSeite({ params }: PageProps<"/hausve
             <ul className="divide-y divide-rand">
               {hv.wohnobjekte.map((w) => (
                 <li key={w.id}>
-                  <Link
-                    href={`/wohnobjekte/${w.id}`}
-                    className="flex items-center justify-between gap-4 px-5 py-3 text-sm hover:bg-flaeche-2/50"
-                  >
+                  <ZeilenLink art="zeile"
+                    href={`/wohnobjekte/${w.id}`}>
                     <span className="min-w-0">
                       <span className="block font-medium">{w.name}</span>
                       <span className="block truncate text-gedaempft">
@@ -92,7 +88,7 @@ export default async function HausverwaltungSeite({ params }: PageProps<"/hausve
                     <span className="shrink-0 text-gedaempft">
                       {w._count.wohnungen} {w._count.wohnungen === 1 ? "Einheit" : "Einheiten"}
                     </span>
-                  </Link>
+                  </ZeilenLink>
                 </li>
               ))}
             </ul>

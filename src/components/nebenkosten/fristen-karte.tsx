@@ -3,11 +3,11 @@
 // (aufklappbar), Knopf „Erstellen“ bzw. „Weiter“ nach `nebenkostenKnopf`.
 
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
 import { erstelleNebenkostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { buendleFristen, nebenkostenKnopf } from "@/lib/fristen-buendel";
 import type { NebenkostenFrist } from "@/server/dienste/nebenkosten-fristen";
@@ -22,9 +22,7 @@ function Knopf({ f, schreiben }: { f: NebenkostenFrist; schreiben: boolean }) {
   const k = nebenkostenKnopf(f.abrechnungId);
   if (k.art === "weiter") {
     return (
-      <Link className="text-xs font-medium text-akzent underline-offset-4 hover:underline" href={k.href}>
-        {k.text}
-      </Link>
+      <Verweis href={k.href} className="text-xs">{k.text}</Verweis>
     );
   }
   if (!schreiben) return null;
@@ -46,9 +44,7 @@ function Zeile({ f, schreiben, mitObjekt }: { f: NebenkostenFrist; schreiben: bo
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <span className="min-w-0">
         Abrechnung {f.jahr} für{" "}
-        <Link className="text-akzent underline-offset-4 hover:underline" href={`/mietverhaeltnisse/${f.mietverhaeltnisId}`}>
-          {f.mieter.join(", ") || "Mieter"}
-        </Link>{" "}
+        <Verweis href={`/mietverhaeltnisse/${f.mietverhaeltnisId}`}>{f.mieter.join(", ") || "Mieter"}</Verweis>{" "}
         <span className="text-gedaempft">({mitObjekt ? `${f.wohnung.wohnobjekt} · ${f.wohnung.bezeichnung}` : f.wohnung.bezeichnung})</span>
         {mitObjekt && " noch nicht versendet"} – Frist {formatiereDatum(f.frist)}
       </span>

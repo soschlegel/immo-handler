@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { Filter } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { regelFelder, zielOptionen } from "@/components/emails/optionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -9,6 +8,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { AKTIONS_ZELLE, KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
+import { Verweis } from "@/components/ui/verweis";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { istEingeschraenkt } from "@/server/access/sicht";
 import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
@@ -103,9 +103,7 @@ export default async function RegelnSeite() {
                 <Zeile key={r.id}>
                   <Zelle className="font-mono text-xs break-all">{r.muster}</Zelle>
                   <Zelle className={`${KARTE_UNTEN} min-w-0 break-words`}>
-                    <Link href={z.href} className="underline-offset-4 hover:text-akzent hover:underline">
-                      {z.text}
-                    </Link>
+                    <Verweis href={z.href}>{z.text}</Verweis>
                   </Zelle>
                   <Zelle className={AKTIONS_ZELLE}>
                     <ZeilenAktionen name={`Regel „${r.muster}“`}>

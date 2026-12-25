@@ -4,6 +4,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import { formularName, mitFormular } from "@/lib/formular/adresse";
@@ -63,9 +64,7 @@ export function LinkListe({ links, jetzt, mitOrt = false, leerText }: { links: L
           return (
             <Zeile key={l.id} data-link={l.id}>
               <Zelle className="w-full max-w-0 align-top @6xl:w-auto @6xl:max-w-none">
-                <Link href={herkunft(l)} className="block font-medium break-words underline-offset-4 hover:text-akzent hover:underline">
-                  {l.interessentId ? interessentName(l.personen) : "Offener Link"}
-                </Link>
+                <ZeilenLink href={herkunft(l)}>{l.interessentId ? interessentName(l.personen) : "Offener Link"}</ZeilenLink>
                 <span className={klein}>{PHASE_TEXT[l.phase].titel}</span>
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   {l.status !== "gueltig" && <Abzeichen ton="neutral">{STATUS[l.status]}</Abzeichen>}

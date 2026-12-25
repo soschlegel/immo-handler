@@ -1,6 +1,5 @@
 // Schritte „Vorauszahlungen“ und „Ergebnis und Schreiben“ des geführten Wegs (Paket „nebenkosten“).
 
-import Link from "next/link";
 import { setzeStatusAktion } from "@/app/(app)/abrechnungen/aktionen";
 import { erzeugeNebenkostenPdfAktion, setzeVorauszahlungenAktion, uebernimmNeueVorauszahlungAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
@@ -9,6 +8,7 @@ import type { FeldDefinition } from "@/components/formular/typen";
 import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
@@ -219,18 +219,14 @@ export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
             <ul className="text-sm">
               {dokumente.map((d) => (
                 <li key={d.id}>
-                  <a className="text-akzent underline-offset-4 hover:underline" href={`/api/dokumente/${d.id}/datei`} target="_blank" rel="noopener">
-                    {d.titel}
-                  </a>
+                  <Verweis href={`/api/dokumente/${d.id}/datei`} target="_blank">{d.titel}</Verweis>
                 </li>
               ))}
             </ul>
           )}
           <Meldung ton="hinweis">
             Der Text des Schreibens ist ein Muster der App ohne Rechtsberatung. Freigeben für den Mieter können Sie das PDF in der Abrechnung (
-            <Link className="underline underline-offset-4" href={`/abrechnungen/${a.id}`}>
-              Dokumente
-            </Link>
+            <Verweis href={`/abrechnungen/${a.id}`}>Dokumente</Verweis>
             ).
           </Meldung>
         </Karte>

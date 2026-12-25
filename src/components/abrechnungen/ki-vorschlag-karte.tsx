@@ -1,5 +1,4 @@
 import { Sparkles } from "lucide-react";
-import Link from "next/link";
 import { sendeAnKiAktion } from "@/app/(app)/dokumente/aktionen";
 import { KI_STATUS } from "@/components/dokumente/felder";
 import { KiSendenKnopf } from "@/components/dokumente/ki-senden-knopf";
@@ -8,6 +7,7 @@ import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
@@ -61,9 +61,7 @@ function VorschlagBlock({ e, versteckt, schreiben, gesperrt }: { e: KiVorschlagE
     <section aria-label={`Vorschlag aus ${e.titel}`} className="space-y-3 rounded-lg border border-rand p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <Link href={`/dokumente/${e.dokumentId}`} className="font-medium break-words underline-offset-4 hover:text-akzent hover:underline">
-            {e.titel}
-          </Link>
+          <Verweis href={`/dokumente/${e.dokumentId}`}>{e.titel}</Verweis>
           <span className="mt-1 flex flex-wrap gap-1.5">
             {e.rolle ? <Abzeichen ton="neutral">{ROLLE_BEZEICHNUNG[e.rolle]}</Abzeichen> : <Abzeichen ton="neutral">ohne Rolle</Abzeichen>}
             {e.erkannteRolle && <Abzeichen ton="akzent">KI erkennt: {ROLLE_BEZEICHNUNG[e.erkannteRolle]}</Abzeichen>}
@@ -123,9 +121,7 @@ export function KiVorschlagKarte({
             {offeneDokumente.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <span className="min-w-0">
-                  <Link href={`/dokumente/${d.id}`} className="font-medium underline-offset-4 hover:underline">
-                    {d.titel}
-                  </Link>
+                  <Verweis href={`/dokumente/${d.id}`}>{d.titel}</Verweis>
                   {d.kiStatus !== "KEINE" && (
                     <Abzeichen ton={KI_STATUS[d.kiStatus].ton} className="ml-2">
                       {KI_STATUS[d.kiStatus].text}

@@ -1,7 +1,6 @@
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download, FileImage, FileText, Paperclip } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { absenderAnzeige, emailOrt, ZEITPUNKT } from "@/components/emails/anzeige";
 import { ortOptionen, regelFelder, zielOptionen } from "@/components/emails/optionen";
 import { groesseText } from "@/components/dokumente/felder";
@@ -11,6 +10,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import type { VermerkArt } from "@/lib/email-vermerke";
 import { rechteAmOrt } from "@/server/access/sicht";
@@ -140,9 +140,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                   {
                     titel: "Zuordnung",
                     wert: ort ? (
-                      <Link href={ort.href} className="text-akzent underline-offset-4 hover:underline">
-                        {ort.text}
-                      </Link>
+                      <Verweis href={ort.href}>{ort.text}</Verweis>
                     ) : e.hausverwaltung ? (
                       <span className="text-gedaempft">nur Hausverwaltung, kein Ort</span>
                     ) : (
@@ -153,9 +151,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                   {
                     titel: "Hausverwaltung",
                     wert: e.hausverwaltung && (
-                      <Link href={`/hausverwaltungen/${e.hausverwaltung.id}`} className="text-akzent underline-offset-4 hover:underline">
-                        {e.hausverwaltung.name}
-                      </Link>
+                      <Verweis href={`/hausverwaltungen/${e.hausverwaltung.id}`}>{e.hausverwaltung.name}</Verweis>
                     ),
                   },
                   { titel: "Kontakt", wert: e.kontakt ? e.kontakt.name || e.kontakt.firma : null },
@@ -178,12 +174,10 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                 {e.anhaenge.map((d) => {
                   const Icon = d.mimeTyp.startsWith("image/") ? FileImage : FileText;
                   return (
-                    <li key={d.id} className="flex items-center gap-3 px-5 py-3 text-sm">
+                    <li key={d.id} data-linkzeile className="flex items-center gap-3 px-5 py-3 text-sm">
                       <Icon className="size-4 shrink-0 text-gedaempft" aria-hidden />
                       <div className="min-w-0 flex-1">
-                        <Link href={`/dokumente/${d.id}`} className="block truncate font-medium underline-offset-4 hover:text-akzent hover:underline">
-                          {d.titel}
-                        </Link>
+                        <ZeilenLink href={`/dokumente/${d.id}`} className="block min-w-0 truncate">{d.titel}</ZeilenLink>
                         <span className="block truncate text-xs text-gedaempft">
                           {d.dateiname} · {groesseText(d.groesse)}
                         </span>
@@ -211,9 +205,9 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                           {u.dokument && (
                             <>
                               {" · "}
-                              <Link href={`/dokumente/${u.dokument.id}`} className="text-akzent underline-offset-4 hover:underline">
+                              <Verweis imText href={`/dokumente/${u.dokument.id}`}>
                                 {u.art === "bereinigt" ? "behaltenes Dokument" : "vorhandenes Dokument"} „{u.dokument.titel}“ öffnen
-                              </Link>
+                              </Verweis>
                             </>
                           )}
                         </span>

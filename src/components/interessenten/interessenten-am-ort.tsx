@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { FormularLink } from "@/components/formular/formular-link";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereZeitpunkt, heute as heuteBerechnen } from "@/lib/datum";
 import { formularSeite } from "@/lib/formular/adresse";
 import { MAX_OFFEN_GESAMT } from "@/lib/interessenten/arten";
@@ -33,9 +33,7 @@ export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           {alle.gesamt > offen.eintraege.length && (
-            <Link href={`/interessenten?ort=wohnung:${wohnungId}&stand=alle`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-              Alle {alle.gesamt}
-            </Link>
+            <Verweis href={`/interessenten?ort=wohnung:${wohnungId}&stand=alle`} className="text-sm">Alle {alle.gesamt}</Verweis>
           )}
           {web && (
             <FormularLink href={formularSeite("/interessenten/neu", { wohnung: wohnungId }, `/wohnungen/${wohnungId}?reiter=mietverhaeltnisse`)} icon="plus">
@@ -50,9 +48,7 @@ export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Offene Links an Interessenten ({persoenliche.gesamt})</h3>
             {persoenliche.gesamt > persoenliche.eintraege.length && (
-              <Link href={`/interessenten/links?ort=wohnung:${wohnungId}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-                Alle anzeigen
-              </Link>
+              <Verweis href={`/interessenten/links?ort=wohnung:${wohnungId}`} className="text-sm">Alle anzeigen</Verweis>
             )}
           </div>
           <LinkListe links={persoenliche.eintraege} jetzt={new Date()} leerText="Keine offenen Links." />

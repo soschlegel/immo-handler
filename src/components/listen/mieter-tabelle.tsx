@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { SortierKopf } from "@/components/ui/sortier-kopf";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import type { Sortierung } from "@/lib/listen";
@@ -81,21 +81,13 @@ export function MieterTabelle({
         {eintraege.map((mv) => {
           const status = MIET_STATUS[mv.status];
           const wohnung = `${mv.wohnung.wohnobjekt.name} · ${mv.wohnung.bezeichnung}`;
-          const wohnungsLink = (
-            <Link href={`/wohnungen/${mv.wohnung.id}`} className="relative z-10 break-words underline-offset-4 hover:underline focus-visible:underline">
-              {wohnung}
-            </Link>
-          );
           return (
-            <Zeile key={mv.id} className="relative">
+            <Zeile key={mv.id}>
               <Zelle className="align-top">
-                <Link
-                  href={`/mietverhaeltnisse/${mv.id}`}
-                  className="font-medium break-words underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline"
-                >
+                <ZeilenLink href={`/mietverhaeltnisse/${mv.id}`}>
                   {mv.mieter.map((m) => m.name).join(", ") || "ohne Namen"}
-                </Link>
-                <span className="block text-xs text-gedaempft @2xl:hidden">{wohnungsLink}</span>
+                </ZeilenLink>
+                <span className="block text-xs break-words text-gedaempft @2xl:hidden">{wohnung}</span>
                 <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gedaempft @lg:hidden">
                   <Abzeichen ton={status.ton}>{status.text}</Abzeichen>
                   <span className="tabular-nums">{zeitraumText(mv)}</span>
@@ -106,7 +98,7 @@ export function MieterTabelle({
                   </span>
                 )}
               </Zelle>
-              <Zelle className="hidden align-top text-gedaempft @2xl:table-cell">{wohnungsLink}</Zelle>
+              <Zelle className="hidden align-top text-gedaempft @2xl:table-cell">{wohnung}</Zelle>
               <Zelle className="hidden align-top @lg:table-cell">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="tabular-nums whitespace-nowrap">{zeitraumText(mv)}</span>

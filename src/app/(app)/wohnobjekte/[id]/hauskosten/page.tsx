@@ -17,6 +17,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { Verweis } from "@/components/ui/verweis";
 import { ausgenommeneEinheiten, BEGRUENDUNG_MAX, BEGRUENDUNG_MIN, postenBeteiligung } from "@/lib/abrechnung-sperre";
 import { cn } from "@/lib/cn";
 import { formatiereDatum, heute } from "@/lib/datum";
@@ -114,9 +115,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
               {sperre.abrechnungen.map((x, i) => (
                 <span key={x.href}>
                   {i > 0 && ", "}
-                  <Link className="underline underline-offset-4" href={x.href}>
-                    {x.text}
-                  </Link>
+                  <Verweis imText href={x.href}>{x.text}</Verweis>
                 </span>
               ))}
             </Meldung>
@@ -287,9 +286,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                     <Zelle>
                       {a.abrechnung ? (
                         <span className="inline-flex flex-wrap items-center gap-2">
-                          <Link className="text-akzent underline-offset-4 hover:underline" href={`/abrechnungen/${a.abrechnung.id}/nebenkosten?schritt=verteilung`}>
-                            {STATUS[a.abrechnung.status].text}
-                          </Link>
+                          <Verweis imText href={`/abrechnungen/${a.abrechnung.id}/nebenkosten?schritt=verteilung`}>{STATUS[a.abrechnung.status].text}</Verweis>
                           {a.abweichend > 0 && <Abzeichen ton="warnung">weicht ab</Abzeichen>}
                         </span>
                       ) : (

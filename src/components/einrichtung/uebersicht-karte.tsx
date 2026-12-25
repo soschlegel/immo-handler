@@ -1,10 +1,10 @@
 // Karte „Einrichten“ auf der Übersicht (Paket „einstieg“): erscheint, solange nötige Punkte offen sind; je Person
 // wegklickbar, kehrt mit neuen nötigen Punkten zurück (src/lib/einrichtung/auswertung.ts, Regel 3).
 
-import { ArrowRight, ListChecks } from "lucide-react";
-import Link from "next/link";
+import { ListChecks } from "lucide-react";
 import { blendeKarteAusAktion } from "@/app/(app)/einrichten/aktionen";
 import { Karte } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { fortschrittText } from "@/lib/einrichtung/auswertung";
 import { AktionsKnopf } from "./aktions-knopf";
 
@@ -41,10 +41,7 @@ export function EinrichtungsKarte({ karte, wegklicken, className }: { karte: Kar
         {karte.weitere > 0 && <li className="py-0.5 text-gedaempft">und {karte.weitere === 1 ? "ein weiterer Punkt" : `${karte.weitere} weitere Punkte`}</li>}
       </ul>
       <div className="px-4 pt-2 pb-4 sm:px-5">
-        <Link href="/einrichten" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-akzent underline-offset-4 hover:underline">
-          Was noch fehlt
-          <ArrowRight className="size-4" aria-hidden />
-        </Link>
+        <Verweis href="/einrichten" className="min-h-10 text-sm">Was noch fehlt</Verweis>
       </div>
     </Karte>
   );

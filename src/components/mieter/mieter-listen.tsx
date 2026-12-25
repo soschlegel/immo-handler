@@ -1,11 +1,11 @@
 // Listen des Mieter-Bereichs (nur Anzeige). Dateien kommen ausschließlich über /api/mein/…
 
-import { Download, ExternalLink, FileImage, FileText, Mail, MapPin, Phone, Smartphone } from "lucide-react";
-import Link from "next/link";
+import { Download, ExternalLink, FileImage, FileText, MapPin, Smartphone } from "lucide-react";
 import { ergebnisText, STATUS } from "@/components/abrechnungen/felder";
 import { groesseText, KATEGORIE_BEZEICHNUNG } from "@/components/dokumente/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { imBrowserAnzeigbar } from "@/lib/dateitypen";
 import { formatiereDatum } from "@/lib/datum";
 import { ART_BEZEICHNUNG, type VertragsdokumentArt } from "@/lib/mietvertrag/unterschrift";
@@ -130,12 +130,7 @@ export function MeineAbrechnungen({
         {abrechnungen.map((a) => (
           <Zeile key={a.id}>
             <Zelle>
-              <Link
-                href={`/mein/${mietverhaeltnisId}/abrechnungen/${a.id}`}
-                className="font-medium underline-offset-4 hover:text-akzent hover:underline"
-              >
-                Nebenkosten {a.jahr}
-              </Link>
+              <ZeilenLink href={`/mein/${mietverhaeltnisId}/abrechnungen/${a.id}`}>Nebenkosten {a.jahr}</ZeilenLink>
               {a.status === "ERLEDIGT" && (
                 <Abzeichen ton={STATUS.ERLEDIGT.ton} className="ml-2">
                   {STATUS.ERLEDIGT.text}
@@ -154,8 +149,6 @@ export function MeineAbrechnungen({
     </Tabelle>
   );
 }
-
-const LINK = "flex min-w-0 items-center gap-1.5 text-gedaempft hover:text-akzent";
 
 export function MeineKontakte({
   kontakte,
@@ -188,22 +181,13 @@ export function MeineKontakte({
           </p>
           {k.name && k.firma && <p className="text-gedaempft">{k.firma}</p>}
           {k.email && (
-            <a href={`mailto:${k.email}`} className={`mt-1 ${LINK} break-all`}>
-              <Mail className="size-3.5 shrink-0" aria-hidden />
-              {k.email}
-            </a>
+            <Verweis href={`mailto:${k.email}`} className="mt-1 break-all">{k.email}</Verweis>
           )}
           {k.telefon && (
-            <a href={`tel:${k.telefon.replace(/[^\d+]/g, "")}`} className={`mt-0.5 ${LINK}`}>
-              <Phone className="size-3.5 shrink-0" aria-hidden />
-              {k.telefon}
-            </a>
+            <Verweis href={`tel:${k.telefon.replace(/[^\d+]/g, "")}`} className="mt-0.5">{k.telefon}</Verweis>
           )}
           {k.mobil && (
-            <a href={`tel:${k.mobil.replace(/[^\d+]/g, "")}`} className={`mt-0.5 ${LINK}`}>
-              <Smartphone className="size-3.5 shrink-0" aria-hidden />
-              {k.mobil}
-            </a>
+            <Verweis symbol={Smartphone} href={`tel:${k.mobil.replace(/[^\d+]/g, "")}`} className="mt-0.5">{k.mobil}</Verweis>
           )}
           {k.anschrift && (
             <p className="mt-0.5 flex items-start gap-1.5 whitespace-pre-line text-gedaempft">

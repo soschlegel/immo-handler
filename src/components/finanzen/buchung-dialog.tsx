@@ -26,6 +26,7 @@ import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { Ortsauswahl } from "@/components/ui/ortsauswahl";
+import { Verweis } from "@/components/ui/verweis";
 import {
   ART_BEZEICHNUNG,
   BUCHUNGS_ARTEN,
@@ -184,9 +185,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
       {warmmiete && (
         <p role="status" className="rounded-lg border border-akzent/20 bg-akzent-weich px-3.5 py-2.5 text-sm text-akzent-weich-text sm:col-span-2">
           Das ist die Warmmiete. Bitte über{" "}
-          <a href={`/mietverhaeltnisse/${mvId}#mietkonto-titel`} className="font-medium underline underline-offset-4">
-            „Mietzahlung erfassen“ am Mietverhältnis
-          </a>{" "}
+          <Verweis imText href={`/mietverhaeltnisse/${mvId}#mietkonto-titel`}>„Mietzahlung erfassen“ am Mietverhältnis</Verweis>{" "}
           eintragen: Die App teilt die Zahlung dann in Miete und Nebenkosten-Vorauszahlung, sonst stimmen Abrechnung und
           Steuer-Report nicht.
         </p>

@@ -1,6 +1,5 @@
 import { Contact } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AdressbuchFilterFormular, type AdressbuchFilterWerte } from "@/components/kontakte/adressbuch-filter";
 import { AdressbuchTabelle } from "@/components/kontakte/adressbuch-tabelle";
 import { kontaktFelder } from "@/components/kontakte/felder";
@@ -8,6 +7,7 @@ import { KontaktAnlegen } from "@/components/kontakte/kontakt-dialog";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Seitenwahl } from "@/components/ui/seitenwahl";
+import { Verweis } from "@/components/ui/verweis";
 import { ART_GRUPPEN, leseArten } from "@/lib/kontakte/adressbuch";
 import { parameter, type Suchparameter } from "@/lib/listen";
 import { ortsOptionen } from "@/lib/orts-optionen";
@@ -88,9 +88,9 @@ export default async function AdressbuchSeite({ searchParams }: PageProps<"/kont
           {liste.fruehereAusgeblendet > 0 && (
             <>
               {" · "}
-              <Link href={adresse({ fruehere: true })} className="font-medium text-akzent underline-offset-4 hover:underline">
+              <Verweis imText href={adresse({ fruehere: true })}>
                 {liste.fruehereAusgeblendet} {liste.fruehereAusgeblendet === 1 ? "früheren Mieter" : "frühere Mieter"} zeigen
-              </Link>
+              </Verweis>
             </>
           )}
         </p>

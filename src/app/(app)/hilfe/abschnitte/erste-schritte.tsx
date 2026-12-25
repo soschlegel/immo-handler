@@ -1,8 +1,8 @@
 // Hilfe-Abschnitt „Erste Schritte“ (Paket „einstieg“; Liste und Reihenfolge: ./index.ts). Verweist auf die Seite
 // „Einrichten“ (/einrichten) mit dem geführten Einstieg und der Liste „Was noch fehlt“.
 
-import Link from "next/link";
 import type { HilfeAbschnitt } from "./typ";
+import { Verweis } from "@/components/ui/verweis";
 
 export const ErsteSchritte: HilfeAbschnitt = {
   id: "erste-schritte",
@@ -37,9 +37,7 @@ export const ErsteSchritte: HilfeAbschnitt = {
       </ol>
       <p>
         Solange es noch kein Wohnobjekt gibt, führt die Übersicht durch diese Schritte. Danach zeigt die Seite{" "}
-        <Link href="/einrichten" className="text-akzent underline-offset-4 hover:underline">
-          Einrichten
-        </Link>{" "}
+        <Verweis imText href="/einrichten">Einrichten</Verweis>{" "}
         den Fortschritt („7 von 10 nötigen Punkten erledigt“) und die Liste <strong>Was noch fehlt</strong>, nach Bereichen:
         etwa Einheiten ohne Wohnfläche, Mietverhältnisse ohne Kaution oder Personenzahl, alte Mietkonten ohne „Konto
         geführt ab“, vermietete Einheiten ohne Abschreibung oder Hausgeld ohne Angabe zur Rücklage. Jeder Punkt nennt

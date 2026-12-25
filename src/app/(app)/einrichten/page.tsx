@@ -1,12 +1,12 @@
-import { CheckCircle2, ChevronRight, ListChecks } from "lucide-react";
+import { CheckCircle2, ListChecks } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AktionsKnopf } from "@/components/einrichtung/aktions-knopf";
 import { ErsteSchritteListe } from "@/components/einrichtung/erste-schritte";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { ausgewogeneSpalten } from "@/lib/ausgewogene-spalten";
 import { fortschrittText, type PruefungsStand } from "@/lib/einrichtung/auswertung";
 import { WICHTIGKEIT_TEXT } from "@/lib/einrichtung/pruefungen";
@@ -25,13 +25,12 @@ const SICHTBAR = 3;
 function EintragZeile({ f }: { f: Fund }) {
   return (
     <li>
-      <Link href={f.eintrag.href} className="group flex min-h-11 items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-flaeche-2/50 sm:px-5">
+      <ZeilenLink art="zeile" href={f.eintrag.href} className="min-h-11 px-4 py-2 sm:px-5">
         <span className="min-w-0">
-          <span className="block font-medium break-words group-hover:underline group-hover:underline-offset-4">{f.eintrag.titel}</span>
+          <span className="block font-medium break-words">{f.eintrag.titel}</span>
           {f.eintrag.zusatz && <span className="block text-xs text-gedaempft">{f.eintrag.zusatz}</span>}
         </span>
-        <ChevronRight className="size-4 shrink-0 text-gedaempft" aria-hidden />
-      </Link>
+      </ZeilenLink>
     </li>
   );
 }
@@ -112,9 +111,7 @@ export default async function EinrichtenSeite() {
           <>
             Was noch fehlt, damit Abrechnungen, Mietkonto und Steuer-Report stimmen – mit Link direkt zur Stelle, an der
             Sie es nachtragen. Fristen und Termine stehen unter{" "}
-            <Link href="/was-steht-an" className="underline underline-offset-4 hover:text-akzent">
-              Was steht an
-            </Link>
+            <Verweis imText href="/was-steht-an">Was steht an</Verweis>
             .
           </>
         }
@@ -196,9 +193,7 @@ export default async function EinrichtenSeite() {
         <ListChecks className="size-4 shrink-0" aria-hidden />
         <span>
           Die Seite erreichen Sie jederzeit über{" "}
-          <Link href="/hilfe#erste-schritte" className="font-medium text-akzent underline-offset-4 hover:underline">
-            Hilfe › Erste Schritte
-          </Link>{" "}
+          <Verweis imText href="/hilfe#erste-schritte">Hilfe › Erste Schritte</Verweis>{" "}
           und Einstellungen › Allgemein.
         </span>
       </p>

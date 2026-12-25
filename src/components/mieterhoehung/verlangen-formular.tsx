@@ -3,7 +3,6 @@
 // Formularseite „Mieterhöhung prüfen“ (§ 558 BGB, Paket „mieterhoehung“): Ausgangswerte, Rechenweg und Grenzen rechnen beim
 // Tippen mit denselben reinen Regeln wie der Dienst (src/lib/mieterhoehung/regeln.ts); „PDF erzeugen“ legt das Verlangen ab.
 
-import Link from "next/link";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { erstelleVerlangenAktion } from "@/app/(app)/mietverhaeltnisse/mieterhoehung-aktionen";
 import { FormularAbschnitt } from "@/components/formular/formular-abschnitt";
@@ -14,6 +13,7 @@ import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { Textbereich } from "@/components/ui/textbereich";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, euroText, leseEuro } from "@/lib/geld";
 import { BEGRUENDUNG_TEXT, BEGRUENDUNGEN, type Begruendung } from "@/lib/mieterhoehung/arten";
@@ -135,9 +135,7 @@ export function VerlangenFormular({
                   {fehlt.map((f) => (
                     <li key={f.text}>
                       {f.text} –{" "}
-                      <Link href={f.href} className="underline underline-offset-4">
-                        {f.link}
-                      </Link>
+                      <Verweis imText href={f.href}>{f.link}</Verweis>
                     </li>
                   ))}
                 </ul>
@@ -193,9 +191,7 @@ export function VerlangenFormular({
             {begruendung && !mitWohnungen && (
               <p className="text-gedaempft">
                 Im Schreiben steht als Quelle: {werte.quelle ? `„${werte.quelle}“` : "noch keine"}.{" "}
-                <Link href={vergleichHref} className="text-akzent underline-offset-4 hover:underline">
-                  Ändern
-                </Link>
+                <Verweis imText href={vergleichHref}>Ändern</Verweis>
               </p>
             )}
             {mitWohnungen && (

@@ -3,7 +3,6 @@
 // Ein Punkt der Unterlagenliste (Paket „kauf3“): Status und verknüpftes Dokument, gespeichert mit der gezeigten
 // Version. Nur einfache Werte als Props.
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { setzeUnterlageAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
 import { START } from "@/components/formular/typen";
@@ -11,6 +10,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
 import { Dokumentauswahl } from "@/components/ui/dokumentauswahl";
+import { Verweis } from "@/components/ui/verweis";
 import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
 import { UNTERLAGE_STATUS, UNTERLAGE_STATUS_TEXT, type UnterlageStatus } from "@/lib/sanierung/unterlagen";
 
@@ -41,9 +41,7 @@ export function UnterlageZeile({
         </p>
         {punkt.hinweis && <p className="text-xs text-gedaempft">{punkt.hinweis}</p>}
         {punkt.dokument && (
-          <Link href={`/dokumente/${punkt.dokument.id}`} className="text-xs text-akzent underline-offset-4 hover:underline">
-            {punkt.dokument.titel}
-          </Link>
+          <Verweis href={`/dokumente/${punkt.dokument.id}`} className="text-xs">{punkt.dokument.titel}</Verweis>
         )}
       </div>
       {schreiben && (

@@ -1,10 +1,10 @@
 import { Home } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { neuesText } from "@/lib/schaeden/regeln";
 import { mieterFuerSeite } from "@/server/access/akteur";
@@ -28,7 +28,7 @@ export default async function MeinSeite() {
         <ul className="raster-karte [--luecke:1rem]">
           {mvs.map((mv) => (
             <li key={mv.id}>
-              <Link href={`/mein/${mv.id}`} className="block">
+              <ZeilenLink art="karte" href={`/mein/${mv.id}`}>
                 <Karte className="p-5 transition-colors hover:border-akzent">
                   <p className="font-semibold">
                     {mv.wohnung.wohnobjekt.name} · {mv.wohnung.bezeichnung}
@@ -43,7 +43,7 @@ export default async function MeinSeite() {
                     </p>
                   ))}
                 </Karte>
-              </Link>
+              </ZeilenLink>
             </li>
           ))}
         </ul>

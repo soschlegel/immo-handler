@@ -2,6 +2,9 @@
 //
 // „Ersatzwert ist keine Wahl“ (AGENTS.md): `wahl` hält nur fest, was der Anwender selbst entschieden hat. Ohne Wahl gilt der
 // Vorschlag der App, falls sie das Blatt sicher erkannt hat, sonst das Original. Die Oberfläche unterscheidet beides sichtbar.
+//
+// Persönliche Einstellung „Zuschneiden vorschlagen“ (Paket „ansicht“, Vorgabe an): Ist sie aus (`vorauswahl` false), bleibt ohne Wahl
+// immer das Original. Der erkannte Vorschlag lässt sich weiter übernehmen, Zuschneiden von Hand geht wie bisher.
 
 import type { Drehung, Viereck } from "./geometrie";
 
@@ -22,21 +25,23 @@ export type BlattStand =
   | "zugeschnitten"
   /** Anwender behält das Original */
   | "original"
+  /** sicher erkannt, aber die Person möchte keine Vorauswahl: das Original bleibt, bis sie etwas anderes wählt */
+  | "erkannt"
   /** nichts Sicheres erkannt, noch nichts entschieden: das Original bleibt */
   | "unsicher";
 
 export const alsVorschlag = (erkannt: Viereck): Zuschnitt => ({ ecken: erkannt, drehung: 0, papier: false });
 
-export function blattStand(erkannt: Viereck | null, wahl: Wahl): BlattStand {
+export function blattStand(erkannt: Viereck | null, wahl: Wahl, vorauswahl: boolean): BlattStand {
   if (wahl === "original") return "original";
   if (wahl) return "zugeschnitten";
-  return erkannt ? "vorschlag" : "unsicher";
+  return erkannt ? (vorauswahl ? "vorschlag" : "erkannt") : "unsicher";
 }
 
 /** Womit gespeichert wird; null = Original */
-export function geltenderZuschnitt(erkannt: Viereck | null, wahl: Wahl): Zuschnitt | null {
+export function geltenderZuschnitt(erkannt: Viereck | null, wahl: Wahl, vorauswahl: boolean): Zuschnitt | null {
   if (wahl === "original") return null;
-  return wahl ?? (erkannt ? alsVorschlag(erkannt) : null);
+  return wahl ?? (erkannt && vorauswahl ? alsVorschlag(erkannt) : null);
 }
 
 export function gleicherZuschnitt(a: Zuschnitt | null | undefined, b: Zuschnitt | null | undefined): boolean {

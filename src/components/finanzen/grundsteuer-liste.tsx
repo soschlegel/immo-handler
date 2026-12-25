@@ -1,5 +1,4 @@
 import { Landmark } from "lucide-react";
-import Link from "next/link";
 import { aendereGrundsteuerAktion, loescheGrundsteuerAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
@@ -14,6 +13,7 @@ import { formatiereEuro } from "@/lib/geld";
 import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { grundsteuerFelder, grundsteuerWerte } from "./felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Verweis } from "@/components/ui/verweis";
 
 export interface GrundsteuerZeile {
   id: string;
@@ -81,9 +81,9 @@ export function GrundsteuerListe({
               </Zelle>
               {mitWohnung && (
                 <Zelle className={cn(KARTE_UNTEN, "w-full max-w-0 align-top")}>
-                  <Link href={`/wohnungen/${g.wohnungId}?reiter=finanzen`} className="block underline-offset-4 hover:underline">
+                  <Verweis kurz href={`/wohnungen/${g.wohnungId}?reiter=finanzen`}>
                     <OrtName objekt={g.wohnung.wohnobjekt.name} einheit={g.wohnung.bezeichnung} />
-                  </Link>
+                  </Verweis>
                   {unten}
                 </Zelle>
               )}

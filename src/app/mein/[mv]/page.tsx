@@ -9,6 +9,7 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Reiter } from "@/components/ui/reiter";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { UEBERGABE_ART_BEZEICHNUNG } from "@/lib/uebergabe";
 import { formatiereEuro } from "@/lib/geld";
@@ -115,9 +116,7 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
                             <span className="block font-medium">{v.name}</span>
                             <span className="block whitespace-pre-line text-gedaempft">{v.anschrift}</span>
                             {v.email && (
-                              <a href={`mailto:${v.email}`} className="block text-akzent underline-offset-4 hover:underline">
-                                {v.email}
-                              </a>
+                              <Verweis href={`mailto:${v.email}`} className="block">{v.email}</Verweis>
                             )}
                             {v.telefon && <span className="block">{v.telefon}</span>}
                           </li>
@@ -165,9 +164,7 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
                         <span className="font-medium">Übergabeprotokoll {UEBERGABE_ART_BEZEICHNUNG[u.art]}</span>
                         <span className="text-gedaempft"> · {formatiereDatum(u.datum)}</span>
                       </span>
-                      <Link href={`/mein/${mv.id}/uebergaben/${u.id}`} className="font-medium text-akzent underline-offset-4 hover:underline">
-                        Ansehen
-                      </Link>
+                      <Verweis href={`/mein/${mv.id}/uebergaben/${u.id}`}>Ansehen</Verweis>
                     </li>
                   ))}
                 </ul>

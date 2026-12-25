@@ -1,6 +1,7 @@
 // Hilfe-Abschnitt „Suche“ (Liste und Reihenfolge: ./index.ts).
 
 import type { HilfeAbschnitt } from "./typ";
+import { Verweis } from "@/components/ui/verweis";
 
 export const Suche: HilfeAbschnitt = {
   id: "suche",
@@ -31,7 +32,7 @@ export const Suche: HilfeAbschnitt = {
       </p>
       <p className="text-gedaempft">
         Text, der erst ausgelesen wird (direkt nach dem Hochladen), ist nach wenigen Sekunden auffindbar; bei Scans und
-        Fotos von Briefen nach der <a href="#texterkennung" className="text-akzent underline-offset-4 hover:underline">Texterkennung</a>{" "}
+        Fotos von Briefen nach der <Verweis imText href="#texterkennung">Texterkennung</Verweis>{" "}
         (Treffer daraus tragen „Text per Texterkennung“). Mieter haben keine Suche.
       </p>
     </>

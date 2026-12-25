@@ -11,7 +11,7 @@ import * as unterpfad from "@/app/api/v1/[art]/[id]/[unterpfad]/route";
 import { datumZuEingabe, heute, plusTage } from "@/lib/datum";
 import { FRAGE, frageSchwelle } from "@/lib/interessenten/fragen";
 import { nachweisFrist } from "@/lib/interessenten/regeln";
-import { EingabeFehler, KonfliktFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
+import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { ladeBereich, ladeMappenDaten } from "@/server/belege/laden";
 import { db } from "@/server/db";
 import { fuehreErinnerungslaufAus } from "@/server/erinnerungen/lauf";
@@ -194,6 +194,54 @@ describe.skipIf(!hatTestDatenbank)("Übernahme ins Mietverhältnis und geschütz
     expect(await hinweis()).toBeNull();
     await loescheDokument(n.admin.sitzung, d.id);
     expect(await dateiVorhanden(d.sha256)).toBe(false);
+  });
+
+  it("Bankverbindung und Notfallkontakt gehen ans Mietverhältnis, aber nicht ins PDF (Paket „ansicht“)", async () => {
+    const { ed, id, c } = await bereit();
+    await speichereAngaben(c, IP, { ...C, iban: "DE02120300000000202051", kontoinhaber: "KONTO-MARA", notfallName: "NOTFALL-KIM", notfallTelefon: "0341 998877" });
+    const x = (await holeInteressent(ed, id)).pruefung!;
+    await uebernimmVorschlaege(ed, id, x.kennzeichen, x.vorschlaege.map((v) => v.schluessel));
+    const v = await uebernahmeVorgaben(ed, id);
+    const { mietverhaeltnisId } = await uebernimmAlsMieter(ed, id, String(v.version), {
+      beginn: datumZuEingabe(beginn), kaltmiete: "650", mieter: [{ name: "Mara Muster" }], gezeigt: v.gezeigt,
+      iban: v.iban, kontoinhaber: v.kontoinhaber, notfallName: v.notfallName, notfallTelefon: v.notfallTelefon,
+    });
+    expect(await db.mieterBankverbindung.count({ where: { mietverhaeltnisId } })).toBe(1);
+    expect(await db.kontakt.count({ where: { name: "NOTFALL-KIM" } })).toBe(1);
+    const d = (await dokumente(mietverhaeltnisId)).find((y) => y.titel.startsWith("Selbstauskunft vom "))!;
+    const text = (await leseTextAus(await leseAbgelegteDatei(d.sha256), "application/pdf")).replace(/\s+/g, "");
+    expect(text).toContain("MaraMuster");
+    expect(text).not.toMatch(/DE0212|202051|KONTO-MARA|NOTFALL-KIM|998877|IBAN|Kontoinhaber/);
+  });
+
+  it("Löschen: neben Administratoren auch Bearbeiter am Objekt, nur geschützte Dokumente und nur in der Web-Oberfläche (Paket „ansicht“)", async () => {
+    const { ed, id, v, eingabe, objekt } = await bereit();
+    const { mietverhaeltnisId } = await uebernimmAlsMieter(ed, id, String(v.version), eingabe);
+    const alle = await dokumente(mietverhaeltnisId);
+    const [erstes, zweites, drittes] = alle;
+    const da = (dokId: string) => db.dokument.count({ where: { id: dokId } });
+
+    // Leser, Keys und Bearbeiter ohne Recht am Objekt
+    await expect(loescheDokument(n.viewer.sitzung, erstes.id)).rejects.toBeInstanceOf(VerbotenFehler);
+    for (const wer of [n.editor, n.admin]) await expect(loescheDokument({ art: "key", nutzer: wer.sitzung.nutzer, scope: "WRITE", keyPraefix: "x" }, erstes.id)).rejects.toBeInstanceOf(VerbotenFehler);
+    const einladung = await db.einladung.upsert({ where: { email: ed.nutzer.email }, update: { eingeschraenkt: true, rolle: "EDITOR" }, create: { email: ed.nutzer.email, rolle: "EDITOR", eingeschraenkt: true } });
+    const eng = (): typeof ed => ({ ...ed, nutzer: { ...ed.nutzer, eingeschraenkt: true } });
+    await expect(loescheDokument(eng(), erstes.id)).rejects.toBeInstanceOf(NichtGefundenFehler);
+    const freigabe = await db.objektFreigabe.create({ data: { einladungId: einladung.id, wohnobjektId: objekt.id, recht: "LESEN" } });
+    await expect(loescheDokument(eng(), erstes.id)).rejects.toBeInstanceOf(VerbotenFehler);
+    expect(await da(erstes.id)).toBe(1);
+
+    // Freigabe zum Bearbeiten genügt; ein gewöhnliches Dokument am selben Ort bleibt Administratoren vorbehalten
+    await db.objektFreigabe.update({ where: { id: freigabe.id }, data: { recht: "BEARBEITEN" } });
+    const normal = await db.dokument.create({ data: { titel: "Brief", kategorie: "SONSTIGES", dateiname: "b.pdf", mimeTyp: "application/pdf", groesse: 1, sha256: "a".repeat(64), mietverhaeltnisId } });
+    await expect(loescheDokument(eng(), normal.id)).rejects.toBeInstanceOf(VerbotenFehler);
+    await expect(loescheDokument(ed, normal.id)).rejects.toBeInstanceOf(VerbotenFehler);
+    await loescheDokument(eng(), erstes.id);
+    await loescheDokument(ed, zweites.id);
+    await loescheDokument(n.admin.sitzung, drittes.id);
+    expect([await da(erstes.id), await da(zweites.id), await da(drittes.id), await da(normal.id)]).toEqual([0, 0, 0, 1]);
+    expect(await dateiVorhanden(erstes.sha256)).toBe(false);
+    expect(await db.auditLog.count({ where: { aktion: "loeschen", objektArt: "Dokument" } })).toBe(3);
   });
 
   it("Geburtsdatum und bisherige Anschrift am Mieter: ändern, leeren, fehlende Felder bleiben", async () => {

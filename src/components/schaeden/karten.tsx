@@ -1,7 +1,6 @@
 // Karten eines Schadens (Paket „schaeden“): Handwerker und Termin mit den zwei Schreiben, Kostenträger mit den Wegen zu Kaution
 // und Einnahme, Versicherungsfall. Die App legt aus diesen Karten nichts von selbst an.
 
-import Link from "next/link";
 import { legeKautionsbewegungAnAktion } from "@/app/(app)/mietverhaeltnisse/kaution-aktionen";
 import { erzeugeHandwerkerauftragAktion, erzeugeTerminankuendigungAktion, legeSchadenBuchungAnAktion, setzeKostentraegerAktion, setzeVersicherungAktion, setzeVorgangAktion } from "@/app/(app)/schaeden/aktionen";
 import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
@@ -11,6 +10,7 @@ import { BEWEGUNG_FELDER } from "@/components/kaution/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
@@ -43,7 +43,7 @@ export function VorgangKarte({ s, auswahl, mensch, rechnungAn }: { s: SchadenAns
         <Datenliste
           eintraege={[
             { titel: "Handwerker", wert: k && [k.firma, kontaktAnzeigeName(k)].filter((w, i, a) => w && a.indexOf(w) === i).join("\n"), breit: true },
-            ...(telefon ? [{ titel: "Telefon", wert: <a href={`tel:${telefon.replace(/\s/g, "")}`} className="hover:text-akzent">{telefon}</a> }] : []),
+            ...(telefon ? [{ titel: "Telefon", wert: <Verweis href={`tel:${telefon.replace(/\s/g, "")}`}>{telefon}</Verweis> }] : []),
             { titel: "Beauftragt am", wert: formatiereDatum(s.beauftragtAm) },
             { titel: "Kostenschätzung", wert: s.kostenschaetzungCent !== null && euroText(s.kostenschaetzungCent) },
             { titel: "Termin", wert: terminText(s), breit: true },
@@ -117,9 +117,7 @@ export function KostentraegerKarte({ s, schreiben, optionen, ort }: { s: Schaden
           <div className="border-t border-rand pt-4">
             <p className="lesebreite mb-3 text-xs text-gedaempft">
               Die Vormerkung bucht nichts. Einen Betrag halten Sie als Einbehalt aus der{" "}
-              <Link href={`/mietverhaeltnisse/${s.mietverhaeltnisId}#kaution-titel`} className="text-akzent underline-offset-4 hover:underline">
-                Kaution
-              </Link>{" "}
+              <Verweis imText href={`/mietverhaeltnisse/${s.mietverhaeltnisId}#kaution-titel`}>Kaution</Verweis>{" "}
               fest oder, wenn der Mieter zahlt, als Einnahme.
             </p>
             <div className="flex flex-wrap gap-2">

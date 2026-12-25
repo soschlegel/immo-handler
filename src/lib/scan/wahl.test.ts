@@ -8,16 +8,23 @@ const blatt: Viereck = [{ x: 0.1, y: 0.1 }, { x: 0.9, y: 0.12 }, { x: 0.88, y: 0
 
 describe("Vorschlag und Wahl", () => {
   it("ohne Entscheidung gilt der sichere Vorschlag, sonst das Original", () => {
-    expect([blattStand(blatt, null), geltenderZuschnitt(blatt, null)]).toEqual(["vorschlag", alsVorschlag(blatt)]);
-    expect([blattStand(null, null), geltenderZuschnitt(null, null)]).toEqual(["unsicher", null]);
+    expect([blattStand(blatt, null, true), geltenderZuschnitt(blatt, null, true)]).toEqual(["vorschlag", alsVorschlag(blatt)]);
+    expect([blattStand(null, null, true), geltenderZuschnitt(null, null, true)]).toEqual(["unsicher", null]);
   });
 
   it("die Entscheidung des Anwenders geht vor", () => {
     const eigene = { ecken: GANZES_BILD, drehung: 0 as const, papier: true };
-    expect([blattStand(blatt, "original"), geltenderZuschnitt(blatt, "original")]).toEqual(["original", null]);
-    expect([blattStand(blatt, eigene), geltenderZuschnitt(blatt, eigene)]).toEqual(["zugeschnitten", eigene]);
-    expect([blattStand(null, eigene), geltenderZuschnitt(null, eigene)]).toEqual(["zugeschnitten", eigene]);
-    expect(blattStand(blatt, alsVorschlag(blatt))).toBe("zugeschnitten");
+    expect([blattStand(blatt, "original", true), geltenderZuschnitt(blatt, "original", true)]).toEqual(["original", null]);
+    expect([blattStand(blatt, eigene, true), geltenderZuschnitt(blatt, eigene, true)]).toEqual(["zugeschnitten", eigene]);
+    expect([blattStand(null, eigene, true), geltenderZuschnitt(null, eigene, true)]).toEqual(["zugeschnitten", eigene]);
+    expect(blattStand(blatt, alsVorschlag(blatt), true)).toBe("zugeschnitten");
+  });
+
+  it("ohne Vorauswahl bleibt das Original, der Vorschlag ist noch zu haben und die eigene Wahl gilt", () => {
+    expect([blattStand(blatt, null, false), geltenderZuschnitt(blatt, null, false)]).toEqual(["erkannt", null]);
+    expect([blattStand(null, null, false), geltenderZuschnitt(null, null, false)]).toEqual(["unsicher", null]);
+    expect(geltenderZuschnitt(blatt, alsVorschlag(blatt), false)).toEqual(alsVorschlag(blatt));
+    expect(blattStand(blatt, "original", false)).toBe("original");
   });
 
   it("neu gerechnet wird nur, wenn sich das Ergebnis ändert", () => {

@@ -4,12 +4,13 @@
 // Vermerke zur Sicht (Paket „sichten“) als Abzeichen.
 
 import { formatiereAnteil } from "@/lib/eigentum";
-import { Download, ExternalLink, FileText } from "lucide-react";
-import Link from "next/link";
+import { Download, FileText } from "lucide-react";
 import type { ReactNode } from "react";
 import { SteuerrelevantAbzeichen } from "@/components/finanzen/steuerrelevant-abzeichen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
+import { buttonKlassen } from "@/components/ui/button";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import type { Sicht } from "@/lib/belege/jahr";
 import { ABRECHNUNG_ART_TEXT, centText, DOKUMENT_KATEGORIE_TEXT } from "@/lib/belege/uebersicht";
@@ -18,8 +19,6 @@ import { abrechnungVermerke, buchungVermerke, dokumentVermerke, type Vermerk } f
 import { formatiereDatum } from "@/lib/datum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { STEUERERMAESSIGUNG_TEXT } from "@/lib/steuer-report";
-
-const VERWEIS = "inline-flex items-center gap-1 text-akzent underline-offset-4 hover:underline";
 
 function ortHref(o: MappenOrt): string {
   return o.wohnungId ? `/wohnungen/${o.wohnungId}` : `/wohnobjekte/${o.wohnobjektId}`;
@@ -38,6 +37,7 @@ function Rahmen({
   art,
   titel,
   freitext,
+  href,
   ort,
   betrag,
   kennzeichen,
@@ -49,6 +49,8 @@ function Rahmen({
   titel: string;
   /** Titel ist ein Freitext (Beschreibung): Klapptext statt einzeiliger Kürzung */
   freitext?: boolean;
+  /** Der Eintrag hat eine eigene Seite: Die ganze Zeile führt dorthin, der Ort steht dann als Text da. */
+  href?: string;
   ort: MappenOrt;
   betrag?: ReactNode;
   kennzeichen: ReactNode[];
@@ -57,6 +59,7 @@ function Rahmen({
 }) {
   return (
     <li
+      data-linkzeile
       className={cn(
         eingerueckt ? "border-l-2 border-rand py-2.5 pr-4 pl-4 ml-4" : "px-4 py-3",
         "@5xl:grid @5xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)_7rem] @5xl:items-start @5xl:gap-x-6",
@@ -74,12 +77,16 @@ function Rahmen({
             <Klapptext text={titel} className="font-medium" />
           ) : (
             <p className="truncate font-medium" title={titel}>
-              {titel}
+              {href ? <ZeilenLink href={href}>{titel}</ZeilenLink> : titel}
             </p>
           )}
-          <Link href={ortHref(ort)} className="block truncate text-xs text-gedaempft underline-offset-4 hover:underline" title={ort.titel}>
-            {ort.titel}
-          </Link>
+          {href ? (
+            <span className="block truncate text-xs text-gedaempft" title={ort.titel}>
+              {ort.titel}
+            </span>
+          ) : (
+            <Verweis kurz href={ortHref(ort)} className="text-xs" title={ort.titel}>{ort.titel}</Verweis>
+          )}
         </div>
         {betrag && <div className="shrink-0 text-right text-sm font-semibold tabular-nums @5xl:col-start-4 @5xl:row-start-1">{betrag}</div>}
       </div>
@@ -108,17 +115,11 @@ export function BuchungZeile({ b, sicht }: { b: MappenBuchung; sicht: Sicht }) {
   if (b.amObjekt) kennzeichen.push(<Abzeichen key="o">am Objekt</Abzeichen>);
   kennzeichen.push(...vermerkAbzeichen(buchungVermerke(b, sicht)));
   const verweise: ReactNode[] = [
-    <Link key="ort" href={b.ort.wohnungId ? `/wohnungen/${b.ort.wohnungId}?reiter=finanzen` : `/wohnobjekte/${b.ort.wohnobjektId}`} className={VERWEIS}>
-      <ExternalLink className="size-3.5" aria-hidden />
-      Buchungen am Ort
-    </Link>,
+    <Verweis key="ort" href={b.ort.wohnungId ? `/wohnungen/${b.ort.wohnungId}?reiter=finanzen` : `/wohnobjekte/${b.ort.wohnobjektId}`}>Buchungen am Ort</Verweis>,
   ];
   if (b.beleg) {
     verweise.push(
-      <Link key="beleg" href={`/dokumente/${b.beleg.id}`} className={`${VERWEIS} min-w-0 max-w-full`} title={b.beleg.titel}>
-        <FileText className="size-3.5 shrink-0" aria-hidden />
-        <span className="truncate">Beleg: {b.beleg.titel}</span>
-      </Link>,
+      <Verweis key="beleg" symbol={FileText} kurz href={`/dokumente/${b.beleg.id}`} title={b.beleg.titel}>Beleg: {b.beleg.titel}</Verweis>,
     );
   }
   return (
@@ -152,16 +153,13 @@ export function DokumentZeile({ d, eingerueckt }: { d: MappenDokument; eingeruec
       datum={d.datum}
       art={DOKUMENT_KATEGORIE_TEXT[d.kategorie] ?? d.kategorie}
       titel={d.titel}
+      href={`/dokumente/${d.id}`}
       ort={d.ort}
       kennzeichen={kennzeichen}
       eingerueckt={eingerueckt}
       verweise={[
-        <Link key="o" href={`/dokumente/${d.id}`} className={VERWEIS}>
-          <FileText className="size-3.5" aria-hidden />
-          Öffnen
-        </Link>,
-        <a key="h" href={`/api/dokumente/${d.id}/datei?download`} className={VERWEIS} download>
-          <Download className="size-3.5" aria-hidden />
+        <a key="h" href={`/api/dokumente/${d.id}/datei?download`} aria-label={`${d.titel} herunterladen`} className={buttonKlassen("sekundaer", "klein")} download>
+          <Download aria-hidden />
           Herunterladen
         </a>,
       ]}
@@ -189,15 +187,11 @@ export function AbrechnungZeile({ a, sicht, jahr }: { a: MappenAbrechnung; sicht
         datum={a.datum}
         art={`${art} · ${formatiereDatum(a.zeitraumVon)}–${formatiereDatum(a.zeitraumBis)}`}
         titel={`${art} ${a.jahr}`}
+        href={`/abrechnungen/${a.id}`}
         ort={a.ort}
         betrag={a.gesamtCent !== null ? <span className="font-normal text-gedaempft">{centText(a.gesamtCent)}</span> : undefined}
         kennzeichen={kennzeichen}
-        verweise={[
-          <Link key="a" href={`/abrechnungen/${a.id}`} className={VERWEIS}>
-            <ExternalLink className="size-3.5" aria-hidden />
-            Zur Abrechnung
-          </Link>,
-        ]}
+        verweise={[]}
       />
       {a.dokumente.map((d) => (
         <DokumentZeile key={d.id} d={d} eingerueckt />

@@ -2,8 +2,8 @@
 // Aus steuer-report-ansicht.tsx herausgelöst (Paket „steuer“), unverändert.
 
 import { FileText } from "lucide-react";
-import Link from "next/link";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
@@ -55,9 +55,7 @@ export function SelbstGenutzt({ report }: { report: SteuerReport }) {
                   {s.posten.map((p) => (
                     <div key={p.id} className="flex items-baseline justify-between gap-3 py-1.5">
                       <dt className="min-w-0">
-                        <Link href={`/abrechnungen/${p.abrechnungId}`} className="underline-offset-4 hover:underline">
-                          {p.bezeichnung}
-                        </Link>
+                        <Verweis href={`/abrechnungen/${p.abrechnungId}`}>{p.bezeichnung}</Verweis>
                         <span className="block text-xs text-gedaempft">
                           {STEUERERMAESSIGUNG_TEXT[p.steuerermaessigung]}
                           {p.lohnanteilCent !== null && ` · Lohnanteil ${euro(p.lohnanteilCent)}`}
@@ -78,13 +76,8 @@ export function SelbstGenutzt({ report }: { report: SteuerReport }) {
                           {b.lohnanteilCent !== null && ` · Lohnanteil ${euro(b.lohnanteilCent)}`}
                         </span>
                         {b.beleg && (
-                          <Link
-                            href={`/dokumente/${b.beleg.id}`}
-                            className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline"
-                          >
-                            <FileText className="size-3.5 shrink-0" aria-hidden />
-                            <span className="truncate">{b.beleg.titel}</span>
-                          </Link>
+                          <Verweis symbol={FileText} kurz
+                            href={`/dokumente/${b.beleg.id}`} className="mt-0.5 text-xs">{b.beleg.titel}</Verweis>
                         )}
                       </dt>
                       <dd>

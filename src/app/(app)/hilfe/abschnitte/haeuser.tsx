@@ -1,6 +1,7 @@
 // Hilfe-Abschnitt „Häuser, Stellplätze und Selbstnutzung“ (Paket „Häuser“; Liste und Reihenfolge: ./index.ts).
 
 import type { HilfeAbschnitt } from "./typ";
+import { Verweis } from "@/components/ui/verweis";
 
 export const Haeuser: HilfeAbschnitt = {
   id: "haeuser",
@@ -35,9 +36,7 @@ export const Haeuser: HilfeAbschnitt = {
         <li>
           <strong>Stellplatz oder Garage</strong>: Einheit der Art „Stellplatz“; vermieten geht wie bei Wohnungen. Den
           Mietvertrag-Mustertext der App (Wohnraum) gibt es dafür nicht (für ein Haus schon, siehe{" "}
-          <a href="#mietvertrag" className="text-akzent underline-offset-4 hover:underline">
-            Mietvertrag
-          </a>
+          <Verweis imText href="#mietvertrag">Mietvertrag</Verweis>
           ) – einen eigenen Vertrag legen Sie als Dokument ab.
           Ein Übergabeprotokoll beginnt mit dem einen Raum „Stellplatz / Garage“.
         </li>
@@ -53,14 +52,10 @@ export const Haeuser: HilfeAbschnitt = {
       <p>
         Buchungen, Darlehen und Grundsteuer erfassen Sie für selbst genutzte Einheiten wie sonst. Im Steuer-Report für
         Vermietung zählen sie nur für die Tage ohne Selbstnutzung (siehe{" "}
-        <a href="#finanzen" className="text-akzent underline-offset-4 hover:underline">
-          Finanzen und Steuer-Report
-        </a>
+        <Verweis imText href="#finanzen">Finanzen und Steuer-Report</Verweis>
         ); bei einem selbstständigen Haus gilt das auch für Buchungen am Wohnobjekt. Handwerkerrechnungen und
         haushaltsnahe Dienstleistungen für die selbst genutzte Einheit kennzeichnen Sie an der Buchung nach § 35a (
-        <a href="#steuer-35a" className="text-akzent underline-offset-4 hover:underline">
-          mehr dazu
-        </a>
+        <Verweis imText href="#steuer-35a">mehr dazu</Verweis>
         ). Eine Nebenkostenabrechnung an Mieter umfasst nur vermietete Zeiträume; die Hausgeld-Abrechnung (mit WEG) gibt
         es auch für selbst genutzte Einheiten.
       </p>

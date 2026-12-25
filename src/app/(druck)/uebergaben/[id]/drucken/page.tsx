@@ -3,9 +3,9 @@
 // Daten: `ladeUebergabeAnsicht` (dieselben wie die Ansicht nach Abschluss und der Folgeschritt „Protokoll als PDF“).
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { DruckenKnopf } from "@/components/uebergabe/drucken-knopf";
 import { ProtokollAnsicht } from "@/components/uebergabe/protokoll-ansicht";
+import { Verweis } from "@/components/ui/verweis";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { oder404 } from "@/server/aktion";
 import { ladeUebergabeAnsicht } from "@/server/dienste/uebergabe-ansicht";
@@ -42,9 +42,7 @@ export default async function UebergabeDruckSeite({ params }: PageProps<"/ueberg
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rand bg-flaeche-2 px-4 py-3 text-sm print:hidden">
           <p>Über den Browser drucken oder als PDF speichern.</p>
           <div className="flex items-center gap-3">
-            <Link href={`/uebergaben/${ansicht.id}`} className="text-akzent underline-offset-4 hover:underline">
-              Zurück
-            </Link>
+            <Verweis imText href={`/uebergaben/${ansicht.id}`}>Zurück</Verweis>
             <DruckenKnopf />
           </div>
         </div>

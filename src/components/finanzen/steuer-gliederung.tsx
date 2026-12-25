@@ -2,12 +2,12 @@
 // Rubrik aufklappbar bis zur einzelnen Buchung mit Beleg-Verweis und „So gerechnet“. Server-Komponente.
 
 import { ChevronRight, FileText } from "lucide-react";
-import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import type { Gliederung, GliederungPosten, RubrikBlock } from "@/lib/steuer/gliederung";
 import { SEITE_TEXT, type Seite } from "@/lib/steuer/rubriken";
+import { Verweis } from "@/components/ui/verweis";
 
 function Betrag({ cent, className }: { cent: number; className?: string }) {
   return <span className={cn("tabular-nums whitespace-nowrap", cent < 0 && "text-fehler", className)}>{euroText(cent)}</span>;
@@ -27,9 +27,7 @@ function Posten({ p }: { p: GliederungPosten }) {
         <span className="break-words">
           {p.datum && <span className="text-gedaempft tabular-nums">{formatiereDatum(p.datum)} · </span>}
           {href ? (
-            <Link href={href} className="underline-offset-4 hover:underline">
-              {p.text}
-            </Link>
+            <Verweis href={href}>{p.text}</Verweis>
           ) : (
             p.text
           )}
@@ -37,10 +35,7 @@ function Posten({ p }: { p: GliederungPosten }) {
         </span>
         {p.soGerechnet && <span className="block text-xs text-gedaempft">So gerechnet: {p.soGerechnet}</span>}
         {p.beleg ? (
-          <Link href={`/dokumente/${p.beleg.id}`} className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline">
-            <FileText className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{p.beleg.titel}</span>
-          </Link>
+          <Verweis symbol={FileText} kurz href={`/dokumente/${p.beleg.id}`} className="mt-0.5 text-xs">{p.beleg.titel}</Verweis>
         ) : (
           !p.buchungId && <span className="block text-xs text-gedaempft">ohne Beleg (gerechnet)</span>
         )}

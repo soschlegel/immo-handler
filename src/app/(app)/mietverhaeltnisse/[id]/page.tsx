@@ -1,4 +1,4 @@
-import { Mail, Phone, Receipt, UserRound } from "lucide-react";
+import { Receipt, UserRound } from "lucide-react";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
@@ -25,6 +25,7 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { abrechnungsjahrVorschlag } from "@/lib/abrechnung";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { centZuEingabe, formatiereEuro } from "@/lib/geld";
@@ -326,22 +327,10 @@ export default async function MietverhaeltnisSeite({
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{m.name}</p>
                     {m.email && (
-                      <a
-                        href={`mailto:${m.email}`}
-                        className="mt-0.5 flex items-center gap-1.5 break-all text-gedaempft hover:text-akzent"
-                      >
-                        <Mail className="size-3.5 shrink-0" aria-hidden />
-                        {m.email}
-                      </a>
+                      <Verweis href={`mailto:${m.email}`} className="mt-0.5 break-all">{m.email}</Verweis>
                     )}
                     {m.telefon && (
-                      <a
-                        href={`tel:${m.telefon.replace(/\s/g, "")}`}
-                        className="mt-0.5 flex items-center gap-1.5 text-gedaempft hover:text-akzent"
-                      >
-                        <Phone className="size-3.5 shrink-0" aria-hidden />
-                        {m.telefon}
-                      </a>
+                      <Verweis href={`tel:${m.telefon.replace(/\s/g, "")}`} className="mt-0.5">{m.telefon}</Verweis>
                     )}
                     {!m.email && !m.telefon && (
                       <p className="text-gedaempft">Keine Kontaktdaten</p>
@@ -447,12 +436,7 @@ export default async function MietverhaeltnisSeite({
           leerText="E-Mails der Mieter und weiteren Kontakte dieses Mietverhältnisses erscheinen hier."
           aktionen={
             emails.gesamt > emails.eintraege.length && (
-              <Link
-                href={`/postfach?ort=mietverhaeltnis:${mv.id}`}
-                className="text-sm font-medium text-akzent underline-offset-4 hover:underline"
-              >
-                Alle {emails.gesamt} im Postfach
-              </Link>
+              <Verweis href={`/postfach?ort=mietverhaeltnis:${mv.id}`} className="text-sm">Alle {emails.gesamt} im Postfach</Verweis>
             )
           }
         />

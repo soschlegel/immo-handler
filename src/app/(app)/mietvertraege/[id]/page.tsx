@@ -11,6 +11,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereZeitpunkt, heute } from "@/lib/datum";
 import { werteAus } from "@/lib/mietvertrag/angaben";
 import { VORLAGE } from "@/lib/mietvertrag/vorlage";
@@ -124,9 +125,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
       <Meldung ton="hinweis" className="mb-6">
         Muster der App (Vorlage {e.vorlageVersion}), nicht anwaltlich geprüft – keine Rechtsberatung. Bitte den Vertrag vor der
         Verwendung prüfen bzw. prüfen lassen; die Rechtslage kann sich ändern. Mehr in der{" "}
-        <Link href="/hilfe" className="underline underline-offset-4">
-          Hilfe
-        </Link>
+        <Verweis imText href="/hilfe">Hilfe</Verweis>
         .
       </Meldung>
 
@@ -135,9 +134,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
           Dieser Einheit ist kein Eigentümer zugeordnet und es sind keine Angaben des Betreibers hinterlegt; bitte
           Vermieter und Bankverbindung unten eintragen.{" "}
           {darfVerwalten(akteur) ? (
-            <Link href={`/wohnungen/${e.mietverhaeltnis.wohnung.id}`} className="underline underline-offset-4">
-              Eigentümer an der Einheit zuordnen
-            </Link>
+            <Verweis href={`/wohnungen/${e.mietverhaeltnis.wohnung.id}`}>Eigentümer an der Einheit zuordnen</Verweis>
           ) : (
             "Ein Administrator kann Eigentümer am Objekt oder an der Einheit zuordnen."
           )}

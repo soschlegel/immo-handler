@@ -1,5 +1,4 @@
-import { ClipboardCheck, Mail } from "lucide-react";
-import Link from "next/link";
+import { ClipboardCheck } from "lucide-react";
 import { aendereAufgabeAktion, loescheAufgabeAktion } from "@/app/(app)/aufgaben/aktionen";
 import { ortTeile, ortText } from "@/components/finanzen/felder";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -17,6 +16,7 @@ import { AufgabeDialog } from "./aufgabe-dialog";
 import { aufgabeWerte, ortHref, PRIORITAET_TON, STATUS_TON, type AufgabenOptionen } from "./felder";
 import { StatusAuswahl } from "./status-auswahl";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Verweis } from "@/components/ui/verweis";
 
 export interface AufgabeZeile {
   id: string;
@@ -114,28 +114,21 @@ export function AufgabenListe({
                   )}
                 </span>
                 {mitOrt && (
-                  <Link href={ortHref(a)} className={cn(stattSpalte("aufgaben", "ort"), "mt-1 block text-xs text-gedaempft underline-offset-4 hover:underline")}>
+                  <Verweis kurz href={ortHref(a)} className={cn(stattSpalte("aufgaben", "ort"), "mt-1 text-xs")}>
                     <OrtName {...ortTeile(a)} />
-                  </Link>
+                  </Verweis>
                 )}
                 {bezuege.length > 0 && <span className="mt-0.5 block text-xs break-words text-gedaempft @6xl:hidden">{bezuege.join(" · ")}</span>}
                 {mieter && <span className="mt-0.5 hidden text-xs break-words text-gedaempft @6xl:block">{mieter}</span>}
                 {a.email && (
-                  <Link
-                    href={`/postfach/${a.email.id}`}
-                    className="mt-0.5 flex items-start gap-1 text-xs text-gedaempft underline-offset-4 hover:text-akzent hover:underline"
-                  >
-                    <Mail className="mt-0.5 size-3 shrink-0" aria-hidden />
-                    <span className="min-w-0 break-words">aus E-Mail: {a.email.betreff || "(ohne Betreff)"}</span>
-                  </Link>
+                  <Verweis
+                    href={`/postfach/${a.email.id}`} className="mt-0.5 text-xs">aus E-Mail: {a.email.betreff || "(ohne Betreff)"}</Verweis>
                 )}
                 {a.beschreibung && <Klapptext text={a.beschreibung} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>
               {mitOrt && (
                 <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">
-                  <Link href={ortHref(a)} className="underline-offset-4 hover:underline">
-                    {ortText(a)}
-                  </Link>
+                  <Verweis href={ortHref(a)}>{ortText(a)}</Verweis>
                 </Zelle>
               )}
               <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">{a.kategorie || "–"}</Zelle>

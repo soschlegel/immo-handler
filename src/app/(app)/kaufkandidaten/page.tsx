@@ -12,6 +12,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { StatusAbzeichen } from "@/components/ui/status-filter";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import type { Ergebnis } from "@/lib/kaufrechner";
 import { formatiereCent, formatiereFaktor, formatiereProzent } from "@/lib/kaufrechner/format";
@@ -127,12 +128,10 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
           <ul className="flex flex-col gap-3 md:hidden">
             {liste.map((k) => (
               <li key={k.id}>
-                <Karte className="flex flex-col gap-3 p-4">
+                <Karte data-linkzeile className="flex flex-col gap-3 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <Link href={`/wohnobjekte/${k.id}/rechner`} className="font-semibold tracking-tight text-akzent underline-offset-4 hover:underline">
-                        {k.name}
-                      </Link>
+                      <ZeilenLink href={`/wohnobjekte/${k.id}/rechner`} className="font-semibold tracking-tight">{k.name}</ZeilenLink>
                       <p className="mt-0.5 flex items-center gap-1 text-sm text-gedaempft">
                         <MapPin className="size-3.5 shrink-0" aria-hidden />
                         {k.plz} {k.ort}
@@ -159,9 +158,7 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
                       <div>
                         <dt className="text-xs text-gedaempft">Unterlagen</dt>
                         <dd className="tabular-nums">
-                          <Link href={`/wohnobjekte/${k.id}/unterlagen`} className="text-akzent underline-offset-4 hover:underline">
-                            {unterlagenText(k.id)}
-                          </Link>
+                          {unterlagenText(k.id)}
                         </dd>
                       </div>
                     )}
@@ -187,9 +184,7 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
                 {liste.map((k) => (
                   <Zeile key={k.id}>
                     <Zelle>
-                      <Link href={`/wohnobjekte/${k.id}/rechner`} className="font-medium text-akzent underline-offset-4 hover:underline">
-                        {k.name}
-                      </Link>
+                      <ZeilenLink href={`/wohnobjekte/${k.id}/rechner`}>{k.name}</ZeilenLink>
                       <div className="text-xs text-gedaempft">
                         {k.plz} {k.ort}
                       </div>
@@ -199,14 +194,8 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
                     </Zelle>
                     <Zelle rechts>{formatiereCent(k.angebotspreisCent)}</Zelle>
                     <Zelle rechts>{flaeche(k.wohnflaecheHundertstelQm)}</Zelle>
-                    <Zelle rechts>
-                      {unterlagenText(k.id) ? (
-                        <Link href={`/wohnobjekte/${k.id}/unterlagen`} className="tabular-nums text-akzent underline-offset-4 hover:underline" title="erledigt von allen Punkten">
-                          {unterlagenText(k.id)}
-                        </Link>
-                      ) : (
-                        "–"
-                      )}
+                    <Zelle rechts title="erledigt von allen Punkten">
+                      {unterlagenText(k.id) || "–"}
                     </Zelle>
                     <Zelle>
                       {k.hauptszenario && (

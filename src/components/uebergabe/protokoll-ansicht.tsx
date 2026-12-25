@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Fotos und Unterschriften kommen über eigene Datei-Routen mit Rechteprüfung; keine Bildoptimierung. */
 import type { ReactNode } from "react";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
+import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import { papierSatz, type RaumZustand } from "@/lib/uebergabe";
@@ -173,9 +174,7 @@ export function ProtokollAnsicht({
           <p className="font-medium">{papierSatz(a.papier)}</p>
           {a.papier.dokument && dokumentBasis && (
             <p className="mt-1">
-              <a href={`${dokumentBasis}/${a.papier.dokument.id}/datei`} target="_blank" rel="noopener" className="text-akzent underline-offset-2 hover:underline">
-                Scan öffnen: {a.papier.dokument.titel}
-              </a>
+              <Verweis href={`${dokumentBasis}/${a.papier.dokument.id}/datei`} target="_blank">Scan öffnen: {a.papier.dokument.titel}</Verweis>
             </p>
           )}
           <p className="mt-1 whitespace-pre-line">{a.papier.hinweis}</p>

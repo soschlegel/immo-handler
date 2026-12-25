@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { aufgabenOptionen } from "@/components/aufgaben/felder";
 import { buchungsOptionen, ortText } from "@/components/finanzen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -17,6 +16,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { MAX_FOTOS_SCHADEN, SCHADEN_KATEGORIE_TEXT, SCHADEN_MELDER_TEXT, SCHADEN_STATUS_TEXT } from "@/lib/schaeden/arten";
 import { istMietermeldung } from "@/lib/schaeden/regeln";
@@ -132,7 +132,7 @@ export default async function SchadenSeite({ params }: PageProps<"/schaeden/[id]
                   { titel: "Kategorie", wert: SCHADEN_KATEGORIE_TEXT[s.kategorie] },
                   { titel: "Gemeldet am", wert: formatiereDatum(s.gemeldetAm) },
                   { titel: "Gemeldet von", wert: SCHADEN_MELDER_TEXT[s.gemeldetVon] },
-                  ...(s.mietverhaeltnis ? [{ titel: "Mietverhältnis", wert: <Link href={`/mietverhaeltnisse/${s.mietverhaeltnis.id}`} className="text-akzent underline-offset-4 hover:underline">{mieter || "ohne Mieter"}</Link> }] : []),
+                  ...(s.mietverhaeltnis ? [{ titel: "Mietverhältnis", wert: <Verweis href={`/mietverhaeltnisse/${s.mietverhaeltnis.id}`}>{mieter || "ohne Mieter"}</Verweis> }] : []),
                   ...(s.abgeschlossenAm ? [{ titel: "Abgeschlossen am", wert: formatiereDatum(s.abgeschlossenAm) }] : []),
                 ]}
               />

@@ -3,7 +3,6 @@
 // je Seite ein Block; das Abzeichen sagt, welche Kündigung das Mietende bestimmt. Server-Komponente.
 
 import { FileText } from "lucide-react";
-import Link from "next/link";
 import {
   aendereKuendigungAktion,
   bestaetigeKuendigungAktion,
@@ -17,6 +16,7 @@ import type { MietzeitFrageDaten } from "@/components/formular/mietzeit-frage";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { FREIWILLIG } from "@/lib/kuendigung/aufgaben";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { formularName } from "@/lib/formular/adresse";
@@ -80,10 +80,7 @@ function werteAus(k: KuendigungAnsicht): Record<string, string> {
 
 function DokumentLink({ d, text }: { d: { id: string; titel: string }; text?: string }) {
   return (
-    <Link href={`/dokumente/${d.id}`} className="inline-flex items-center gap-1.5 text-akzent underline-offset-4 hover:underline">
-      <FileText className="size-4 shrink-0" aria-hidden />
-      {text ?? d.titel}
-    </Link>
+    <Verweis symbol={FileText} href={`/dokumente/${d.id}`}>{text ?? d.titel}</Verweis>
   );
 }
 

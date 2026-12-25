@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { cn } from "@/lib/cn";
@@ -106,13 +106,8 @@ export function Zeitstrahl({
                 aktuell ? "bg-akzent ring-4 ring-akzent-weich" : "bg-rand-stark",
               )}
             />
-            <Link
-              href={`/mietverhaeltnisse/${mv.id}`}
-              className={cn(
-                "block rounded-lg border bg-flaeche px-4 py-3 shadow-karte transition-colors hover:border-rand-stark",
-                aktuell ? "border-akzent/40" : "border-rand",
-              )}
-            >
+            <ZeilenLink art="karte" href={`/mietverhaeltnisse/${mv.id}`}>
+              <div className={cn("rounded-xl border bg-flaeche px-4 py-3 shadow-karte transition-colors", aktuell ? "border-akzent/40" : "border-rand")}>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <span className="text-sm font-medium">{zeitraumText(mv.beginn, mv.ende)}</span>
                 <span className="flex items-center gap-2">
@@ -122,7 +117,8 @@ export function Zeitstrahl({
                 </span>
               </div>
               <p className="mt-1 text-sm text-gedaempft">{mv.mieter.map((m) => m.name).join(", ")}</p>
-            </Link>
+              </div>
+            </ZeilenLink>
           </li>
         );
       })}

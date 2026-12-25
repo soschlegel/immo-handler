@@ -4,11 +4,11 @@
 // nach Bestätigung im Dialog. Gelöscht wird serverseitig nur, was dann noch Kandidat ist.
 
 import { FileText, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 
 export type BereinigungsErgebnis = { status: "start" } | { status: "ok"; text: string } | { status: "fehler"; meldung: string };
 
@@ -101,18 +101,14 @@ export function BereinigungsAuswahl({
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <Link href={`/dokumente/${e.id}`} className="block truncate font-medium underline-offset-4 hover:text-akzent hover:underline">
-                {e.titel}
-              </Link>
+              <Verweis kurz href={`/dokumente/${e.id}`}>{e.titel}</Verweis>
               {e.zeilen.map((z, i) => (
                 <span key={i} className="block text-xs break-words text-gedaempft">
                   {z}
                 </span>
               ))}
               {e.link && (
-                <Link href={e.link.href} className="block truncate text-xs text-akzent underline-offset-4 hover:underline">
-                  {e.link.text}
-                </Link>
+                <Verweis kurz href={e.link.href} className="text-xs">{e.link.text}</Verweis>
               )}
               {e.zusatz && <span className="block text-xs break-words text-gedaempft">{e.zusatz}</span>}
             </div>

@@ -1119,6 +1119,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "erinnerungen.ts:markiereAlleGelesen": "eigene Hinweise, ohne Ort",
   "einrichtung.ts:blendePruefungAus": "eigener Stand der Liste, ohne Ort",
   "einrichtung.ts:blendePruefungEin": "eigener Stand der Liste, ohne Ort",
+  "persoenlich.ts:speicherePersoenliches": "eigene Einstellungen der Oberfläche, ohne Ort",
   "einrichtung.ts:blendeKarteAus": "eigener Stand der Karte, ohne Ort (merkt nur Schlüssel aus dem Bereich)",
   "erinnerungen.ts:markiereUngelesen": "eigene Hinweise, ohne Ort; fremde Ids werden still übergangen (erinnerungen.db.test.ts)",
   "erinnerungen.ts:holeErinnerungsEinstellungen": "eigene Einstellungen, ohne Ort",

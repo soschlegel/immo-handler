@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Abschnitt, Abschnitte } from "@/components/einstellungen/abschnitt";
 import { GeraetMitteilungen } from "@/components/erinnerungen/geraet-mitteilungen";
 import { DatenFormular } from "@/components/formular/daten-formular";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { ANLASS_SCHALTER, SCHALTER_TEXT } from "@/lib/erinnerungen/anlaesse";
 import { MIETER_ANLASS } from "@/lib/erinnerungen/mieter-anlaesse";
 import { VORLAUF_MAX } from "@/lib/erinnerungen/einstellungen";
@@ -56,9 +56,7 @@ export default async function EinstellungenErinnerungenSeite() {
         beschreibung={
           <>
             Gilt nur für Sie und nur für Objekte, die Sie sehen. Die Hinweise stehen unter{" "}
-            <Link href="/was-steht-an" className="underline underline-offset-4">
-              Was steht an
-            </Link>{" "}
+            <Verweis imText href="/was-steht-an">Was steht an</Verweis>{" "}
             (Glocke); die App prüft alle 15 Minuten.
           </>
         }

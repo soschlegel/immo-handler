@@ -4,9 +4,9 @@
 // Client-Komponenten kommt. Der Dienst schickt die Treffer im Feldfehler „dubletten“ (JSON); die Wahl geht als Feld „dublette“
 // zurück: „neu“ oder die Id des vorhandenen Kontakts, der dann dem Objekt zugeordnet wird.
 
-import Link from "next/link";
 import { legeKontaktAnAktion } from "@/app/(app)/kontakte/aktionen";
 import { FormularDialog, type FormularDialogProps } from "@/components/formular/formular-dialog";
+import { Verweis } from "@/components/ui/verweis";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import type { MoeglicheDublette } from "@/server/dienste/kontakt-dubletten";
 
@@ -36,9 +36,7 @@ function DublettenHinweis({ treffer }: { treffer: MoeglicheDublette[] }) {
               ) : (
                 text
               )}
-              <Link href={`/kontakte/${t.id}`} target="_blank" className="shrink-0 font-medium text-akzent underline-offset-4 hover:underline">
-                Ansehen
-              </Link>
+              <Verweis imText href={`/kontakte/${t.id}`} target="_blank" className="shrink-0">Ansehen</Verweis>
             </li>
           );
         })}

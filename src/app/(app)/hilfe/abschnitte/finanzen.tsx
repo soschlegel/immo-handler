@@ -1,6 +1,7 @@
 // Hilfe-Abschnitt „Finanzen und Steuer-Report“ (Liste und Reihenfolge: ./index.ts).
 
 import type { HilfeAbschnitt } from "./typ";
+import { Verweis } from "@/components/ui/verweis";
 
 export const Finanzen: HilfeAbschnitt = {
   id: "finanzen",
@@ -37,9 +38,7 @@ export const Finanzen: HilfeAbschnitt = {
         angelegt (mit Hinweis). Passt die Datei nicht (Typ, mehr als 25 MB, Foto über 250 Megapixel), steht die Meldung
         am Dateifeld und Ihre Eingaben bleiben stehen; scheitert die Buchung, bleibt auch kein Dokument zurück. Ausgaben
         ohne Beleg zeigt der Filter <strong>Beleg: ohne Beleg</strong> (nur Ausgaben) – dieselbe Regel wie die Lücken der{" "}
-        <a href="#belege" className="text-akzent underline-offset-4 hover:underline">
-          Jahresmappe
-        </a>
+        <Verweis imText href="#belege">Jahresmappe</Verweis>
         ; an solchen Buchungen öffnet <strong>Beleg hinzufügen</strong> das Formular direkt am Dateifeld. Fotos und Scans
         von unterwegs, die im <strong>Eingang</strong> liegen, buchen Sie dort mit <strong>Als Beleg buchen</strong>:
         Ort und Buchungsangaben eintragen, und Dokument und Buchung entstehen in einem Schritt; der Eintrag ist danach
@@ -53,9 +52,7 @@ export const Finanzen: HilfeAbschnitt = {
         einzelnen Buchungen mit Beleg. Mit <strong>CSV herunterladen</strong> erhalten Sie den Report für Excel oder
         LibreOffice (Semikolon, deutsches Zahlenformat). Gliederung in Anlehnung an die Anlage V, Erhaltungsrücklage,
         Abschreibung und verteilte Erhaltungsaufwendungen beschreibt{" "}
-        <a href="#steuer-report" className="text-akzent underline-offset-4 hover:underline">
-          Steuer-Report: Anlage V, Rücklage, Abschreibung, Verteilung
-        </a>
+        <Verweis imText href="#steuer-report">Steuer-Report: Anlage V, Rücklage, Abschreibung, Verteilung</Verweis>
         . Der Report rechnet keine Steuer aus – er ist ein Überschlag, keine Steuerberatung.
       </p>
       <p id="anfahrt">
@@ -80,9 +77,7 @@ export const Finanzen: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Selbst genutzte Einheiten</strong> (siehe{" "}
-        <a href="#haeuser" className="text-akzent underline-offset-4 hover:underline">
-          Häuser, Stellplätze und Selbstnutzung
-        </a>
+        <Verweis imText href="#haeuser">Häuser, Stellplätze und Selbstnutzung</Verweis>
         ): Der Steuer-Report gilt der Vermietung. Ausgaben einer Einheit und ihre erfasste Grundsteuer zählen{" "}
         <strong>taggenau anteilig</strong> für die Tage des Jahres ohne Selbstnutzung (vermietet oder leer): Betrag ×
         Tage ohne Selbstnutzung ÷ Tage des Jahres, kaufmännisch gerundet. Beispiel: bis 30.06. vermietet, ab 01.07. selbst

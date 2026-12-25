@@ -18,6 +18,7 @@ import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { imBrowserAnzeigbar } from "@/lib/dateitypen";
 import { AUFBEWAHRUNG_TAGE, istTeilenStatus, TEILEN_STATUS } from "@/lib/eingang";
 import { istFoto } from "@/lib/fotos-dokument";
@@ -127,14 +128,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       <Icon className="size-4" aria-hidden />
                     </span>
                     <div className="min-w-0">
-                      <a
-                        href={inline ? datei : `${datei}?download=1`}
-                        target={inline ? "_blank" : undefined}
-                        rel="noopener"
-                        className="font-medium break-words text-text underline-offset-4 hover:text-akzent hover:underline"
-                      >
-                        {e.dateiname}
-                      </a>
+                      <Verweis href={inline ? datei : `${datei}?download=1`} target={inline ? "_blank" : undefined}>{e.dateiname}</Verweis>
                       <p className="text-xs text-gedaempft">
                         {groesseText(e.groesse)} · {formatiereZeitpunkt(e.erstelltAm)}
                       </p>

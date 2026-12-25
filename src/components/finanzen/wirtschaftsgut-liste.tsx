@@ -2,13 +2,13 @@
 // (`afaImJahr`, Überschlag). Server-Komponente; Formulare in `wirtschaftsgut-dialog.tsx`, Löschen wie bei Gebäude-Reihen.
 
 import { Armchair, FileText } from "lucide-react";
-import Link from "next/link";
 import { loescheAbschreibungAktion } from "@/app/(app)/finanzen/aktionen";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
+import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
@@ -69,10 +69,7 @@ export function WirtschaftsgutListe({
                 {/* Karte am Handy und neben dem Detailfeld: Rechenweg unter dem Titel, damit rechts nur der Betrag steht. */}
                 <span className={cn(stattSpalte("wirtschaftsgueter", "grundlage"), "block text-xs text-gedaempft tabular-nums")}>{imJahr ? afaText(a, imJahr) : `${euroText(a.bemessungCent)} über ${satzText(a)}`}</span>
                 {a.dokument && (
-                  <Link href={`/dokumente/${a.dokument.id}`} className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-akzent underline-offset-4 hover:underline">
-                    <FileText className="size-3.5 shrink-0" aria-hidden />
-                    <span className="truncate">{a.dokument.titel}</span>
-                  </Link>
+                  <Verweis symbol={FileText} kurz href={`/dokumente/${a.dokument.id}`} className="mt-0.5 text-xs">{a.dokument.titel}</Verweis>
                 )}
                 {a.notiz && <Klapptext text={a.notiz} className="text-xs text-gedaempft" />}
               </Zelle>

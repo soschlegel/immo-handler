@@ -6,7 +6,6 @@
 
 import type { OrtsOption } from "@/lib/orts-optionen";
 import { ArrowLeftRight } from "lucide-react";
-import Link from "next/link";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
 import { formularName, formularSeite } from "@/lib/formular/adresse";
@@ -15,6 +14,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { erkanntText, grundText } from "@/lib/kontoabgleich/texte";
@@ -136,9 +136,7 @@ function ZielZeile({ ziele }: { ziele: ZielAnzeige }) {
       {verweise.map((x, i) => (
         <span key={x!.id}>
           {i > 0 && " · "}
-          <Link href={x!.href} className="underline-offset-2 hover:underline">
-            {x!.text}
-          </Link>
+          <Verweis imText href={x!.href}>{x!.text}</Verweis>
         </span>
       ))}
     </>
@@ -176,9 +174,7 @@ function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; ausw
             {u.ziele.vorhandene.map((b, i) => (
               <span key={b.id}>
                 {i > 0 && ", "}
-                <Link href={b.href} className="underline-offset-2 hover:underline">
-                  {formatiereDatum(b.datum)} {b.text} {euroText(b.betragCent)}
-                </Link>
+                <Verweis imText href={b.href}>{formatiereDatum(b.datum)} {b.text} {euroText(b.betragCent)}</Verweis>
               </span>
             ))}
           </p>
@@ -187,9 +183,7 @@ function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; ausw
           <ul className="mt-2 flex flex-col gap-1" aria-label="Aufteilung" data-aufteilung-zeilen>
             {u.ziele.zeilen.map((zl, i) => (
               <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <Link href={zl.ort.href} className="min-w-0 underline-offset-2 hover:underline">
-                  {zl.ort.text}
-                </Link>
+                <Verweis href={zl.ort.href} className="min-w-0">{zl.ort.text}</Verweis>
                 <span className="flex items-center gap-2 tabular-nums">
                   {zl.befund && (
                     <Abzeichen ton="warnung" data-befund={zl.befund}>

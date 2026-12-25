@@ -6,6 +6,7 @@
 // steht der Zuschnitt erst darin, wenn „Nachher“ zu sehen ist; der Eintrag selbst ändert sich erst mit dem Ablegen auf dem Server.
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { usePersoenlich } from "@/components/ansicht/persoenlich";
 import { BlattZeile } from "@/components/dokumente/blatt-zeile";
 import { verkleinereFoto } from "@/components/dokumente/foto-verkleinern";
 import { erkenneImBild, schneideZu } from "@/components/dokumente/foto-zuschneiden";
@@ -56,6 +57,7 @@ export function EingangsBlatt({
   /** wie bei `DateiOderFotos`: bei diesem Wert des Felds sind die Fotos keine Blätter */
   ohneBlatt?: { feld: string; wert: string };
 }) {
+  const { zuschnittVorschlagen: vorauswahl } = usePersoenlich();
   const eingabe = useRef<HTMLInputElement>(null);
   const [bild, setBild] = useState<Bild | null>(null);
   const [fertig, setFertig] = useState<Fertig | null>(null);
@@ -92,7 +94,7 @@ export function EingangsBlatt({
     };
   }, [id, name, mimeTyp]);
 
-  const soll = bild?.zuschneidbar && !keinBlatt ? geltenderZuschnitt(bild.blatt, wahl) : null;
+  const soll = bild?.zuschneidbar && !keinBlatt ? geltenderZuschnitt(bild.blatt, wahl, vorauswahl) : null;
   const gilt = soll && fertig && gleicherZuschnitt(fertig.fuer, soll) ? fertig : null;
 
   useEffect(() => {
@@ -158,7 +160,7 @@ export function EingangsBlatt({
       {bild && !keinBlatt && (
         <BlattZeile
           name={wort}
-          stand={blattStand(bild.blatt, wahl)}
+          stand={blattStand(bild.blatt, wahl, vorauswahl)}
           zuschnitt={soll}
           vorher={bild.kachel}
           nachher={gilt?.kachel ?? null}

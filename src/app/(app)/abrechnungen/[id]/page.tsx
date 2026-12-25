@@ -25,6 +25,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { festMeldung, grundlageMeldung, istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { abweichungsMeldung } from "@/lib/buchung-sperre";
@@ -160,18 +161,14 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                       {
                         titel: "Mietverhältnis",
                         wert: (
-                          <Link href={`/mietverhaeltnisse/${a.mietverhaeltnis.id}`} className="text-akzent underline-offset-4 hover:underline">
-                            {mvText(a.mietverhaeltnis)}
-                          </Link>
+                          <Verweis href={`/mietverhaeltnisse/${a.mietverhaeltnis.id}`}>{mvText(a.mietverhaeltnis)}</Verweis>
                         ),
                         breit: true,
                       },
                       {
                         titel: "Grundlage",
                         wert: a.grundlage && (
-                          <Link href={`/abrechnungen/${a.grundlage.id}`} className="text-akzent underline-offset-4 hover:underline">
-                            Hausgeld {a.grundlage.jahr}
-                          </Link>
+                          <Verweis href={`/abrechnungen/${a.grundlage.id}`}>Hausgeld {a.grundlage.jahr}</Verweis>
                         ),
                         breit: true,
                       },
@@ -184,9 +181,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                         wert: a.abgeleitete.map((x, i) => (
                           <span key={x.id}>
                             {i > 0 && ", "}
-                            <Link href={`/abrechnungen/${x.id}`} className="text-akzent underline-offset-4 hover:underline">
-                              {abrechnungTitel(x)}
-                            </Link>
+                            <Verweis href={`/abrechnungen/${x.id}`}>{abrechnungTitel(x)}</Verweis>
                           </span>
                         )),
                         breit: true,

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { legeSchadenAnAktion } from "@/app/(app)/schaeden/aktionen";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import type { Akteur } from "@/server/access/regeln";
@@ -9,6 +8,7 @@ import { listeSchaeden } from "@/server/dienste/schaeden";
 import { schadenOptionen } from "./optionen";
 import { SchadenDialog } from "./schaden-dialog";
 import { SchaedenListe } from "./schaeden-liste";
+import { Verweis } from "@/components/ui/verweis";
 
 /**
  * Offene Schäden an einer Einheit, einem Mietverhältnis (`mietverhaeltnisId`) oder einem Wohnobjekt samt Einheiten, mit
@@ -33,9 +33,7 @@ export async function SchaedenAmOrt({ akteur, ort, mietverhaeltnisId, ueberschri
         </h2>
         <div className="flex items-center gap-3">
           {alle.gesamt > offen.eintraege.length && (
-            <Link href={`/schaeden?ort=${ortWert}&status=alle`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-              Alle {mietverhaeltnisId ? "an der Einheit" : alle.gesamt} unter Schäden
-            </Link>
+            <Verweis href={`/schaeden?ort=${ortWert}&status=alle`} className="text-sm">Alle {mietverhaeltnisId ? "an der Einheit" : alle.gesamt} unter Schäden</Verweis>
           )}
           {auswahl && (
             <SchadenDialog

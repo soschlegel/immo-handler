@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { legeAufgabeAnAktion } from "@/app/(app)/aufgaben/aktionen";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import type { Akteur } from "@/server/access/regeln";
@@ -9,6 +8,7 @@ import type { FinanzOrt } from "@/server/dienste/finanz-ort";
 import { AufgabeDialog } from "./aufgabe-dialog";
 import { AufgabenListe } from "./aufgaben-liste";
 import { aufgabenOptionen } from "./felder";
+import { Verweis } from "@/components/ui/verweis";
 
 /** Höchstzahl offener Aufgaben am Ort; mehr über /aufgaben. */
 const PRO_SEITE = 50;
@@ -42,9 +42,7 @@ export async function AufgabenAmOrt({
   const istWohnung = ort.art === "wohnung";
   const alleLink =
     alle.gesamt > offen.eintraege.length ? (
-      <Link href={`/aufgaben?ort=${ortWert}&status=alle`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-        Alle {alle.gesamt} unter Aufgaben
-      </Link>
+      <Verweis href={`/aufgaben?ort=${ortWert}&status=alle`} className="text-sm">Alle {alle.gesamt} unter Aufgaben</Verweis>
     ) : null;
 
   return (

@@ -8,9 +8,9 @@
 // Tastatur: Pfeile, Pos1/Ende, Bild auf/ab, Eingabe, Escape; ohne Suchfeld springt ein Buchstabe zum Eintrag.
 
 import { Camera, Check, ChevronDown, ChevronRight, FileImage, FileText, Search } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { buttonKlassen } from "./button";
 import { sucheDokumenteAktion, verknuepftesDokumentAktion } from "@/app/(app)/dokumente/auswahl-aktion";
 import { istRolle, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { cn } from "@/lib/cn";
@@ -23,6 +23,7 @@ import { nichtInAuswahlText } from "@/lib/dokumente/verweis";
 import { Abzeichen } from "./abzeichen";
 import { AuswahlFenster, fensterArt, setzeFeldwert, zeigeZeile, type FensterArt } from "./auswahl-fenster";
 import { FELD_KLASSEN } from "./felder";
+import { Verweis } from "@/components/ui/verweis";
 
 export interface DokumentauswahlProps {
   dokumente: DokumentEintrag[];
@@ -215,19 +216,16 @@ export function Dokumentauswahl({
         {nichtInAuswahlText(verwendung, hinweis.dokument)} Anderen Eintrag wählen{leer !== undefined ? " oder " : "."}
         {leer !== undefined && (
           <>
-            <button type="button" disabled={disabled} onClick={() => waehle("")} className="cursor-pointer font-medium text-akzent underline-offset-4 hover:underline">
+            <button type="button" disabled={disabled} onClick={() => waehle("")} className={buttonKlassen("geist", "klein")}>
               Verknüpfung lösen
             </button>
-            .
           </>
         )}
         {hinweis.dokument && (
           <>
             {" "}
             {/* Eigener Tab: Der Dialog kann ungespeicherte Eingaben haben. */}
-            <Link href={`/dokumente/${hinweis.dokument.id}`} target="_blank" className="font-medium text-akzent underline-offset-4 hover:underline">
-              Dokument ansehen
-            </Link>
+            <Verweis imText href={`/dokumente/${hinweis.dokument.id}`} target="_blank">Dokument ansehen</Verweis>
           </>
         )}
       </div>

@@ -4,7 +4,6 @@
 // Person handelt, und einzelne Wohnobjekte freigeben – sonst sieht sie nach der ersten Anmeldung nichts. Die Regeln
 // prüft der Dienst `ladeEin` (wie `setzeZugang`); hier wird nur bedienbar gemacht, was es schon gibt.
 
-import Link from "next/link";
 import { useId, useState } from "react";
 import { ladeEinAktion } from "@/app/(app)/einstellungen/aktionen";
 import { FormularAbschnitt } from "@/components/formular/formular-abschnitt";
@@ -12,6 +11,7 @@ import { FormularSeite, type FormularSeiteKopf } from "@/components/formular/for
 import { useFeldWert } from "@/components/formular/feld-wert";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Auswahl } from "@/components/ui/auswahl";
+import { Verweis } from "@/components/ui/verweis";
 import { FREIGABE_TEXT } from "@/lib/zugang";
 
 const FREIGABE_OPTIONEN = [
@@ -41,9 +41,7 @@ function Zuordnung({ eigentuemer, objekte, fehler }: EinladenAuswahl & { fehler:
             {eigentuemer.length === 0 ? (
               <p className="text-sm text-gedaempft">
                 Noch keine Eigentümer angelegt.{" "}
-                <Link href="/eigentuemer" className="font-medium text-akzent underline-offset-4 hover:underline">
-                  Eigentümer anlegen
-                </Link>{" "}
+                <Verweis imText href="/eigentuemer">Eigentümer anlegen</Verweis>{" "}
                 und danach unter „Zugriff“ wählen – oder unten einzelne Wohnobjekte freigeben.
               </p>
             ) : (

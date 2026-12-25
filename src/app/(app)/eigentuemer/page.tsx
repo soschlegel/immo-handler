@@ -1,11 +1,11 @@
 import { Landmark } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { eigentuemerFelder } from "@/components/eigentuemer/felder";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { spalte } from "@/lib/tabellen-spalten";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
@@ -61,9 +61,7 @@ export default async function EigentuemerSeite() {
               {liste.map((e) => (
                 <Zeile key={e.id}>
                   <Zelle className="w-full max-w-0 @6xl:w-auto @6xl:max-w-none">
-                    <Link href={`/eigentuemer/${e.id}`} className="font-medium underline-offset-4 hover:text-akzent hover:underline">
-                      {e.name}
-                    </Link>
+                    <ZeilenLink href={`/eigentuemer/${e.id}`}>{e.name}</ZeilenLink>
                     <span className="block truncate text-xs text-gedaempft @6xl:hidden">{e.anschrift.replace(/\s*\n\s*/g, ", ")}</span>
                   </Zelle>
                   <Zelle className="hidden text-gedaempft @6xl:table-cell">{e.anschrift.replace(/\s*\n\s*/g, ", ") || "–"}</Zelle>

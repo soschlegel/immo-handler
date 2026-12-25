@@ -2,10 +2,10 @@
 // vorhandenen Seiten und Dialogen; dazu ein Link zur Kurzanleitung der Hilfe.
 
 import { BookOpen, Building2 } from "lucide-react";
-import Link from "next/link";
 import type { Schritt } from "@/lib/einrichtung/erste-schritte";
 import { ohneAnlegenText } from "@/lib/einrichtung/leere-seite";
 import { Karte, KarteKopf } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { ErsteSchritteListe } from "./erste-schritte";
 
 export interface ErsterTagDaten {
@@ -26,9 +26,7 @@ export function ErsterTag({ daten }: { daten: ErsterTagDaten }) {
             {/* Paket „einstieg2“: derselbe Text wie auf leeren Listen-Seiten (ohneAnlegenText) */}
             <p>{ohneAnlegenText(daten)}</p>
             <p>
-              <Link href="/hilfe#erste-schritte" className="font-medium text-akzent underline-offset-4 hover:underline">
-                Erste Schritte in der Hilfe
-              </Link>
+              <Verweis href="/hilfe#erste-schritte">Erste Schritte in der Hilfe</Verweis>
             </p>
           </div>
         </div>
@@ -58,14 +56,8 @@ export function ErsterTag({ daten }: { daten: ErsterTagDaten }) {
             Mietverhältnis der Vertrag mit den Mietern einer Einheit.
           </p>
           <p className="flex flex-col gap-1.5">
-            <Link href="/hilfe#erste-schritte" className="inline-flex items-center gap-1.5 font-medium text-akzent underline-offset-4 hover:underline">
-              <BookOpen className="size-4" aria-hidden />
-              Erste Schritte in der Hilfe
-            </Link>
-            <Link href="/hilfe#kurzanleitung" className="inline-flex items-center gap-1.5 font-medium text-akzent underline-offset-4 hover:underline">
-              <BookOpen className="size-4" aria-hidden />
-              Kurzanleitung
-            </Link>
+            <Verweis symbol={BookOpen} href="/hilfe#erste-schritte">Erste Schritte in der Hilfe</Verweis>
+            <Verweis symbol={BookOpen} href="/hilfe#kurzanleitung">Kurzanleitung</Verweis>
           </p>
         </div>
       </Karte>

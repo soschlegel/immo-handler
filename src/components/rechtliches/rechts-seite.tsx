@@ -5,6 +5,7 @@ import { Building } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
+import { Verweis } from "@/components/ui/verweis";
 import { RECHTLICHES_FASSUNG, type RechtsAbschnitt } from "@/lib/rechtliches/kontext";
 import { RechtlicheLinks } from "./rechtliche-links";
 
@@ -61,9 +62,7 @@ export function RechtsSeite({ titel, pfad, children }: { titel: string; pfad: st
         {children}
         <footer className="flex flex-col gap-3 border-t border-rand pt-5">
           <RechtlicheLinks aktuell={pfad} className="text-sm" />
-          <Link href="/anmelden" className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-            Zur Anmeldung bzw. zur App
-          </Link>
+          <Verweis href="/anmelden" className="text-sm">Zur Anmeldung bzw. zur App</Verweis>
         </footer>
       </main>
     </div>

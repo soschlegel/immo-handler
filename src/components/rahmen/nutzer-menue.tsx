@@ -3,7 +3,10 @@
 import { ChevronsUpDown, LogOut, UserCog } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { AnsichtWahl } from "@/components/ansicht/ansicht-wahl";
+import { usePersoenlich } from "@/components/ansicht/persoenlich";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { ANSICHT_TITEL } from "@/lib/ansicht/bereiche";
 import { cn } from "@/lib/cn";
 
 export interface NutzerAnzeige {
@@ -18,9 +21,10 @@ function initialen(nutzer: NutzerAnzeige): string {
   return ((teile[0]?.[0] ?? "") + (teile[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-/** Nutzer-Menü am Fuß der Seitenleiste mit Konto und Abmelden. */
+/** Nutzer-Menü am Fuß der Seitenleiste mit Ansicht, Konto und Abmelden. */
 export function NutzerMenue({ nutzer, abmelden }: { nutzer: NutzerAnzeige; abmelden: () => Promise<void> }) {
   const [offen, setOffen] = useState(false);
+  const { ansicht } = usePersoenlich();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,6 +57,10 @@ export function NutzerMenue({ nutzer, abmelden }: { nutzer: NutzerAnzeige; abmel
               {nutzer.rollenBezeichnung}
             </Abzeichen>
           </div>
+          <div className="border-b border-rand px-3 py-2.5">
+            <p className="mb-1.5 text-xs font-medium text-gedaempft">Ansicht</p>
+            <AnsichtWahl />
+          </div>
           <Link
             href="/konto"
             role="menuitem"
@@ -60,7 +68,7 @@ export function NutzerMenue({ nutzer, abmelden }: { nutzer: NutzerAnzeige; abmel
             className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-text hover:bg-flaeche-2"
           >
             <UserCog className="size-4 text-gedaempft" aria-hidden />
-            Konto und zweiter Faktor
+            Konto und persönliche Einstellungen
           </Link>
           <form action={abmelden}>
             <button
@@ -89,7 +97,10 @@ export function NutzerMenue({ nutzer, abmelden }: { nutzer: NutzerAnzeige; abmel
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{nutzer.name ?? nutzer.email}</span>
-          <span className="block truncate text-xs text-gedaempft">{nutzer.rollenBezeichnung}</span>
+          <span className="block truncate text-xs text-gedaempft">
+            {nutzer.rollenBezeichnung}
+            {ansicht !== "BEIDES" && ` · ${ANSICHT_TITEL[ansicht]}`}
+          </span>
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-gedaempft" aria-hidden />
       </button>

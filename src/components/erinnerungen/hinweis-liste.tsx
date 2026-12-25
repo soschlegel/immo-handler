@@ -1,12 +1,12 @@
 "use client";
 
 import { AlarmClock, Bell, CalendarClock, CircleCheck, FileClock, Gauge, Landmark, Link2, Lock, ListTodo, Receipt, Trash2, UserRoundSearch, Wallet, Wrench, type LucideIcon } from "lucide-react";
-import Link from "next/link";
 import { startTransition, useActionState } from "react";
 import { markiereGelesenAktion, markiereGelesenBeimOeffnen, type GelesenErgebnis } from "@/app/(app)/was-steht-an/aktionen";
 import { zeigeGelesenMitRueckgaengig } from "./rueckgaengig";
 import { START } from "@/components/formular/typen";
 import { Button } from "@/components/ui/button";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 
 export interface HinweisZeile {
@@ -73,19 +73,19 @@ export function HinweisListe({ hinweise }: { hinweise: HinweisZeile[] }) {
       {hinweise.map((h) => {
         const Icon = SYMBOL[h.anlass] ?? Bell;
         return (
-          <li key={h.id} data-hinweis={h.anlass} className="flex items-start gap-3 border-b border-rand px-4 py-3 sm:px-5">
+          <li key={h.id} data-hinweis={h.anlass} data-linkzeile className="flex items-start gap-3 border-b border-rand px-4 py-3 sm:px-5">
             <Icon className={cn("mt-0.5 size-4 shrink-0", h.gelesen ? "text-gedaempft" : "text-akzent")} aria-hidden />
             <div className="min-w-0 flex-1">
-              <Link
+              <ZeilenLink
                 href={h.ziel}
                 onClick={() => {
                   if (!h.gelesen) void markiereGelesenBeimOeffnen(h.id);
                 }}
-                className={cn("block text-sm underline-offset-4 hover:underline", h.gelesen ? "text-text" : "font-semibold")}
+                className={cn("block text-sm", !h.gelesen && "font-semibold")}
               >
                 {!h.gelesen && <span className="sr-only">Ungelesen: </span>}
                 {h.titel}
-              </Link>
+              </ZeilenLink>
               {h.text && <p className="mt-0.5 text-xs text-gedaempft">{h.text}</p>}
             </div>
             {!h.gelesen && <GelesenKnopf id={h.id} />}

@@ -3,13 +3,13 @@
 // Formulare des Mieterbereichs (Paket „schaeden“): Schaden melden und eine Meldung ergänzen. Bei „Notfall“ steht sofort der
 // Hinweis, zusätzlich anzurufen – die App ist kein Notruf, die Meldung wird womöglich erst später gelesen.
 
-import { Phone } from "lucide-react";
 import { useId } from "react";
 import { DatenFormular } from "@/components/formular/daten-formular";
 import { useFeldWert } from "@/components/formular/feld-wert";
 import type { Aktion, FeldDefinition } from "@/components/formular/typen";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { MAX_FOTOS_MELDUNG } from "@/lib/schaeden/arten";
 import { FotosFeld } from "./fotos-feld";
 
@@ -45,10 +45,7 @@ function Notfall({ rufnummern }: { rufnummern: Rufnummer[] }) {
             <ul className="mt-2 flex flex-col gap-1">
               {rufnummern.map((r) => (
                 <li key={`${r.name}${r.telefon}`}>
-                  <a href={`tel:${r.telefon.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4">
-                    <Phone className="size-4 shrink-0" aria-hidden />
-                    {r.name}: {r.telefon}
-                  </a>
+                  <Verweis href={`tel:${r.telefon.replace(/[^\d+]/g, "")}`} className="min-h-11">{r.name}: {r.telefon}</Verweis>
                 </li>
               ))}
             </ul>

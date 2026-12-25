@@ -3,13 +3,13 @@
 // Leiste eines Kaufkandidaten (Paket „kaufrechner“): Status mit einem Klick, „Verworfen“ mit optionaler Notiz, Link zur
 // Anzeige (abgerufen nur unter „Exposé“ auf Knopfdruck, Paket „kauf2“) und „Gekauft – in den Bestand übernehmen“ (nur wer darf; die Seite entscheidet).
 
-import { ExternalLink } from "lucide-react";
 import { useActionState } from "react";
 import { setzeKandidatStatusAktion, uebernimmInBestandAktion } from "@/app/(app)/kaufkandidaten/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import { START } from "@/components/formular/typen";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { datumZuEingabe, heute } from "@/lib/datum";
 import { formatiereCent } from "@/lib/kaufrechner/format";
@@ -46,10 +46,7 @@ export function KandidatLeiste({
           Kaufkandidat{objekt.angebotspreisCent !== null && <> · Angebot {formatiereCent(objekt.angebotspreisCent)}</>}
         </p>
         {objekt.anzeigeUrl && (
-          <a href={objekt.anzeigeUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center gap-1.5 text-akzent underline-offset-4 hover:underline">
-            <ExternalLink className="size-4" aria-hidden />
-            Zur Anzeige
-          </a>
+          <Verweis href={objekt.anzeigeUrl} target="_blank" rel="noopener noreferrer nofollow" className="min-h-11">Zur Anzeige</Verweis>
         )}
       </div>
       <form action={ausloesen} className="flex flex-wrap gap-1.5">

@@ -1,5 +1,7 @@
 // Reine Rechte-Regeln (Entwurf Abschnitt 4). Keine Abhängigkeiten zu Datenbank oder Next.
 
+import type { Ansicht } from "@/lib/ansicht/bereiche";
+
 /** Alle Rollen, aufsteigend. MIETER liegt unter VIEWER und darf nur den eigenen Bereich /mein sehen. */
 export const ROLLEN = ["MIETER", "VIEWER", "EDITOR", "ADMIN"] as const;
 export type Rolle = (typeof ROLLEN)[number];
@@ -26,6 +28,9 @@ export interface AkteurNutzer {
    * fehlt das Feld (Keys, Worker, Tests), liest der Dienst es nach.
    */
   hinweiseVorgemerktAm?: Date | null;
+  /** Paket „ansicht“: persönliche Einstellungen der Oberfläche, nur bei der Web-Sitzung. Nie für Rechte oder Filter verwenden. */
+  ansicht?: Ansicht;
+  zuschnittVorschlagen?: boolean;
 }
 
 /** Wer handelt: angemeldete Person in der Web-Sitzung oder ein API-Key (ab Paket 3). */

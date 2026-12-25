@@ -10,7 +10,7 @@ import { db } from "@/server/db";
 import { orteDesEigentuemers } from "@/server/eigentum/wirksam";
 import { baueBereich, ortErlaubt, wohnobjektErlaubt, type AufgeloesterOrt, type Bereich, type OrtRecht } from "./bereich";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "./fehler";
-import { verlangeVerwalten } from "./pruefen";
+import { verlangeUnterangabeLoeschen, verlangeVerwalten } from "./pruefen";
 import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten, type Akteur } from "./regeln";
 
 export type { Bereich, OrtRecht } from "./bereich";
@@ -201,6 +201,25 @@ export async function verlangeWohnobjekt(akteur: Akteur, id: string, recht: OrtR
 export async function verlangeZusatzrecht(akteur: Akteur, ort: OrtAngabe, meldung404 = "Nicht gefunden."): Promise<void> {
   if (!istEingeschraenkt(akteur)) return verlangeVerwalten(akteur);
   await verlangeOrt(akteur, ort, "zusatz", meldung404);
+}
+
+/**
+ * Wer ein Dokument löschen darf: wie `verlangeZusatzrecht`. Geschützte Dokumente (Selbstauskunft und Nachweise eines Mieters)
+ * dürfen zusätzlich Bearbeiter löschen, die am Ort ändern dürfen – sie müssen Löschfristen einhalten können (Paket „ansicht“).
+ * Nur in der Web-Oberfläche. `imBereich` prüft das Recht am Dokument (nur für eingeschränkte Akteure eine Abfrage).
+ */
+export async function verlangeDokumentLoeschen(akteur: Akteur, geschuetzt: boolean, imBereich: (recht: OrtRecht) => Promise<void>): Promise<void> {
+  if (geschuetzt) {
+    verlangeUnterangabeLoeschen(akteur);
+    return imBereich("aendern");
+  }
+  if (istEingeschraenkt(akteur)) return imBereich("zusatz");
+  verlangeVerwalten(akteur);
+}
+
+/** Dasselbe für den Knopf der Oberfläche, aus den Rechten am Ort des Dokuments. */
+export function darfDokumentLoeschen(rechte: OrtRechte, geschuetzt: boolean): boolean {
+  return rechte.verwalten || (geschuetzt && rechte.unterangabeLoeschen);
 }
 
 /** Für Dienste, die eingeschränkten Akteuren ganz verschlossen bleiben (nur uneingeschränkt nutzbar). */

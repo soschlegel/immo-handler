@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ZugangFormular } from "@/components/einstellungen/zugang-formular";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { SICHT_TEXT } from "@/lib/zugang";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten, istRolle, ROLLEN_BEZEICHNUNG } from "@/server/access/regeln";
@@ -44,9 +44,7 @@ export default async function ZugriffSeite({ params }: PageProps<"/einstellungen
               <>
                 {" "}
                 Es gibt noch keinen Eigentümer –{" "}
-                <Link href="/eigentuemer" className="font-medium text-akzent underline-offset-4 hover:underline">
-                  Eigentümer anlegen
-                </Link>
+                <Verweis imText href="/eigentuemer">Eigentümer anlegen</Verweis>
                 .
               </>
             )}

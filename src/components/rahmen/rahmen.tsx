@@ -4,6 +4,8 @@ import { Building, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { AnsichtHinweis } from "@/components/ansicht/ansicht-hinweis";
+import { PersoenlichProvider, usePersoenlich, type Persoenlich } from "@/components/ansicht/persoenlich";
 import { Glocke } from "@/components/erinnerungen/glocke";
 import { DetailfeldProvider, useDetailfeldZustand } from "@/components/formular/detailfeld";
 import { UngespeichertProvider } from "@/components/formular/ungespeichert";
@@ -82,7 +84,8 @@ function NavLink({
 function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: number | null }) {
   // Die Navigation steht zweimal im Dokument (Seitenleiste und Handy-Menü): Ids je Vorkommen.
   const idBasis = useId();
-  const gruppen = sichtbareNavigation({ eingang: eingang !== null });
+  const { ansicht } = usePersoenlich();
+  const gruppen = sichtbareNavigation({ eingang: eingang !== null }, ansicht);
   const unten = gruppen.filter((g) => g.unten).flatMap((g) => g.punkte);
   const bereich = useRef<HTMLDivElement>(null);
   const [rand, setRand] = useState({ oben: false, unten: false });
@@ -179,11 +182,13 @@ function Leiste({
 }
 
 /** Rahmen der geschützten Seiten; darum der Schutz vor Verlust ungespeicherter Eingaben (Paket „detailfeld“). */
-export function Rahmen(props: RahmenProps) {
+export function Rahmen({ persoenlich, ...props }: RahmenProps & { persoenlich: Persoenlich }) {
   return (
-    <UngespeichertProvider>
-      <RahmenInhalt {...props} />
-    </UngespeichertProvider>
+    <PersoenlichProvider wert={persoenlich}>
+      <UngespeichertProvider>
+        <RahmenInhalt {...props} />
+      </UngespeichertProvider>
+    </PersoenlichProvider>
   );
 }
 
@@ -303,6 +308,7 @@ function RahmenInhalt({
         <DetailfeldProvider kontext={kontext}>
           <div className={SEITEN_KLASSE[seitenbreite(pfad)]} data-seitenbreite={seitenbreite(pfad)} inert={verdeckt}>
             <Reiterleiste eingang={eingang} />
+            <AnsichtHinweis />
             {children}
           </div>
         </DetailfeldProvider>

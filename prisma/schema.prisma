@@ -16,6 +16,13 @@ datasource db {
 // Anmeldung (Auth.js) und Rechte
 // ---------------------------------------------------------------------------
 
+/// Paket „ansicht“: was die Oberfläche einer Person zeigt (Bereiche: src/lib/ansicht/bereiche.ts). Keine Rechte, kein Filter der Daten.
+enum Ansicht {
+  BEIDES
+  EIGENHEIM
+  VERMIETUNG
+}
+
 enum Rolle {
   /// Mieter-Zugang (Paket „Mieterzugang“): nur der eigene Bereich /mein, unterhalb von VIEWER
   MIETER
@@ -66,6 +73,10 @@ model User {
   schadenGesehen          SchadenGesehen[]
   /// Paket „einstieg“: ausgeblendete Prüfungen der Liste „Was noch fehlt“ und die weggeklickte Karte der Übersicht
   einrichtungAusblendungen EinrichtungAusblendung[]
+  /// Paket „ansicht“: persönliche Einstellungen der Oberfläche (src/server/dienste/persoenlich.ts)
+  ansicht                  Ansicht                  @default(BEIDES)
+  /// Beim Foto-Upload den erkannten Zuschnitt vorauswählen
+  zuschnittVorschlagen     Boolean                  @default(true)
 }
 
 model Account {

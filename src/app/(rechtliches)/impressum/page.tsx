@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { RechtsSeite } from "@/components/rechtliches/rechts-seite";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { impressum } from "@/lib/rechtliches/impressum";
 import { ladeRechtlichenKontext } from "@/server/rechtliches";
 
@@ -32,9 +33,7 @@ export default async function ImpressumSeite() {
             {i.betreiber.email && (
               <p>
                 E-Mail:{" "}
-                <a href={`mailto:${i.betreiber.email}`} className="text-akzent underline-offset-4 hover:underline">
-                  {i.betreiber.email}
-                </a>
+                <Verweis imText href={`mailto:${i.betreiber.email}`}>{i.betreiber.email}</Verweis>
               </p>
             )}
             {i.betreiber.telefon && <p>Telefon: {i.betreiber.telefon}</p>}

@@ -48,6 +48,16 @@ describe("Selbstauskunft als Niederschrift", () => {
   });
 });
 
+describe("Nur Prüfangaben (Paket „ansicht“)", () => {
+  it("Bankverbindung und Notfallkontakt stehen nie in der Niederschrift", () => {
+    const daten = c({ personen: [{ vorname: "Mara", name: "Muster" }], iban: "DE02120300000000202051", kontoinhaber: "KONTO-MARA", notfallName: "NOTFALL-KIM", notfallBeziehung: "SCHWESTER", notfallTelefon: "0341 998877" });
+    expect(daten).toMatchObject({ iban: "DE02120300000000202051", notfallName: "NOTFALL-KIM" });
+    const schrift = selbstauskunft({ ...basis, entscheidung: { ...zeit, daten, einstellungen: LEERE_EINSTELLUNGEN } })!;
+    expect(JSON.stringify(schrift).replace(/\s/g, "")).not.toMatch(/DE0212|202051|KONTO-MARA|NOTFALL-KIM|SCHWESTER|998877/);
+    expect(schrift.abschnitte.flatMap((a) => a.zeilen.map(([f]) => f)).join()).not.toMatch(/IBAN|Kontoinhaber|Notfall/);
+  });
+});
+
 describe("Fristen der Links und Nachweise", () => {
   it("Löschdatum ein Jahr nach Mietbeginn, auch am 29. Februar", () => {
     expect(nachweisFrist(new Date("2027-02-01"))).toEqual(new Date("2028-02-01"));

@@ -1,13 +1,11 @@
-import Link from "next/link";
 import { ortText } from "@/components/finanzen/felder";
 import { Karte, KarteKopf } from "@/components/ui/karte";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { vertragsOrtText } from "@/components/vertraege/felder";
 import { VertragsAbzeichen, type VertragZeile } from "@/components/vertraege/vertrags-liste";
 import { formatiereDatum } from "@/lib/datum";
 import { AufgabenAbzeichen, type AufgabeZeile } from "./aufgaben-liste";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
-
-const LINK = "text-sm font-medium text-akzent underline-offset-4 hover:underline";
 
 /**
  * Karten der Übersicht: „Offene Aufgaben“ (fälligste und damit überfällige zuerst, höchstens 5) und „Verträge mit
@@ -31,18 +29,14 @@ export function AufgabenVertraegeKarten({
             titel="Offene Aufgaben"
             beschreibung={`${aufgaben.gesamt} offen, fälligste zuerst`}
             aktionen={
-              <Link href="/aufgaben" className={LINK}>
-                Alle
-              </Link>
+              <Verweis href="/aufgaben" className="text-sm">Alle</Verweis>
             }
           />
           <ul className="divide-y divide-rand">
             {aufgaben.eintraege.map((a) => (
               <li key={a.id}>
-                <Link
-                  href={a.wohnungId ? einheitAbschnittHref(a.wohnungId, "aufgaben") : `/wohnobjekte/${a.wohnobjektId}`}
-                  className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-flaeche-2/50"
-                >
+                <ZeilenLink art="zeile"
+                  href={a.wohnungId ? einheitAbschnittHref(a.wohnungId, "aufgaben") : `/wohnobjekte/${a.wohnobjektId}`}>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{a.titel}</span>
                     <span className="block truncate text-xs text-gedaempft">
@@ -53,7 +47,7 @@ export function AufgabenVertraegeKarten({
                   <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
                     <AufgabenAbzeichen a={a} heute={heute} />
                   </span>
-                </Link>
+                </ZeilenLink>
               </li>
             ))}
           </ul>
@@ -65,15 +59,13 @@ export function AufgabenVertraegeKarten({
             titel="Verträge mit Handlungsbedarf"
             beschreibung="Kündigungstermin in den nächsten 90 Tagen"
             aktionen={
-              <Link href="/vertraege?handeln=ja" className={LINK}>
-                Alle
-              </Link>
+              <Verweis href="/vertraege?handeln=ja" className="text-sm">Alle</Verweis>
             }
           />
           <ul className="divide-y divide-rand">
             {vertraege.eintraege.map((v) => (
               <li key={v.id}>
-                <Link href="/vertraege?handeln=ja" className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-flaeche-2/50">
+                <ZeilenLink art="zeile" href="/vertraege?handeln=ja">
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{v.name}</span>
                     <span className="block truncate text-xs text-gedaempft">
@@ -83,7 +75,7 @@ export function AufgabenVertraegeKarten({
                   <span className="shrink-0">
                     <VertragsAbzeichen stand={v.stand} />
                   </span>
-                </Link>
+                </ZeilenLink>
               </li>
             ))}
           </ul>

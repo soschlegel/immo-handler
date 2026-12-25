@@ -3,11 +3,11 @@
 // Verlauf (Art, Datum, Rückstand, Frist, Dokument, versendet, erledigt durch Zahlung am) und der sachliche Hinweis auf die
 // Schwelle zur außerordentlichen Kündigung. Server-Komponente; nichts wird verschickt.
 
-import Link from "next/link";
 import { erstelleMahnschreibenAktion, vermerkeVersandAktion } from "@/app/(app)/mietverhaeltnisse/kaution-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { FRIST_VORGABE, MAHN_ART_TEXT, VERSAND_TEXT, type MahnArt } from "@/lib/mahnwesen/regeln";
@@ -134,9 +134,7 @@ export function MahnBereich({
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 {m.dokumentId && (
-                  <Link href={`/dokumente/${m.dokumentId}`} className="text-akzent underline-offset-4 hover:underline">
-                    PDF ansehen
-                  </Link>
+                  <Verweis href={`/dokumente/${m.dokumentId}`}>PDF ansehen</Verweis>
                 )}
                 {schreiben && !m.versendetAm && (
                   <FormularDialog

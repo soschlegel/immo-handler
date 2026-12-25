@@ -45,6 +45,7 @@ import { abschreibungsVorschlaege } from "@/server/dienste/kaufkandidaten-uebern
 import { KandidatLeiste } from "@/components/kaufrechner/kandidat-leiste";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
 import { StatusAbzeichen } from "@/components/ui/status-filter";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { kilometerText } from "@/lib/fahrten/anfahrt";
 import { BUNDESLAENDER } from "@/lib/kaufrechner/grunderwerbsteuer";
 import { istKandidat } from "@/lib/objekt-status";
@@ -188,12 +189,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                   {
                     titel: "Hausverwaltung",
                     wert: objekt.hausverwaltung && (
-                      <Link
-                        href={`/hausverwaltungen/${objekt.hausverwaltung.id}`}
-                        className="text-akzent underline-offset-4 hover:underline"
-                      >
-                        {objekt.hausverwaltung.name}
-                      </Link>
+                      <Verweis href={`/hausverwaltungen/${objekt.hausverwaltung.id}`}>{objekt.hausverwaltung.name}</Verweis>
                     ),
                     breit: true,
                   },
@@ -245,12 +241,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                     return (
                       <Zeile key={w.id}>
                         <Zelle>
-                          <Link
-                            href={`/wohnungen/${w.id}`}
-                            className="font-medium underline-offset-4 hover:text-akzent hover:underline"
-                          >
-                            {w.bezeichnung}
-                          </Link>
+                          <ZeilenLink href={`/wohnungen/${w.id}`}>{w.bezeichnung}</ZeilenLink>
                           <span className="block text-xs text-gedaempft">
                             {einheitText(w.art)}
                             {w.lage && ` · ${w.lage}`}
@@ -261,9 +252,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
                         </Zelle>
                         <Zelle className={KARTE_UNTEN}>
                           {mv ? (
-                            <Link href={`/mietverhaeltnisse/${mv.id}`} className="underline-offset-4 hover:underline">
-                              {mv.mieter.map((m) => m.name).join(", ")}
-                            </Link>
+                            mv.mieter.map((m) => m.name).join(", ")
                           ) : w.nutzung === "selbst" ? (
                             <Abzeichen>selbst genutzt{w.selbstSeit && ` seit ${formatiereDatum(w.selbstSeit)}`}</Abzeichen>
                           ) : (
@@ -328,9 +317,7 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           leerText="E-Mails, die diesem Wohnobjekt zugeordnet sind (z. B. von der Hausverwaltung oder den Kontakten), erscheinen hier."
           aktionen={
             emails.gesamt > emails.eintraege.length && (
-              <Link href={`/postfach?ort=wohnobjekt:${objekt.id}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-                Alle {emails.gesamt} im Postfach
-              </Link>
+              <Verweis href={`/postfach?ort=wohnobjekt:${objekt.id}`} className="text-sm">Alle {emails.gesamt} im Postfach</Verweis>
             )
           }
         />

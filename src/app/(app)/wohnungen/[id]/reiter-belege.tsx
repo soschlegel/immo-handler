@@ -1,12 +1,12 @@
 // Abschnitte „Abrechnungen“ (Reiter „Geld“), „Dokumente“ und „E-Mails“ (Reiter „Zähler & Dokumente“) der Einheit.
 
 import { Receipt } from "lucide-react";
-import Link from "next/link";
 import { FormularLink } from "@/components/formular/formular-link";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Verweis } from "@/components/ui/verweis";
 import { listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
@@ -50,9 +50,7 @@ export async function ReiterDokumente({ akteur, w, rechte }: Omit<ReiterAngaben,
       {dokumente.some((d) => d.kategorie === "FOTO") && (
         <p className="mt-3 text-sm text-gedaempft">
           Fotos der Einheit stehen im Reiter{" "}
-          <Link href={`/wohnungen/${w.id}?reiter=expose`} scroll={false} className="text-akzent underline-offset-4 hover:underline">
-            Exposé
-          </Link>
+          <Verweis imText href={`/wohnungen/${w.id}?reiter=expose`} scroll={false}>Exposé</Verweis>
           .
         </p>
       )}
@@ -70,9 +68,7 @@ export async function ReiterEmails({ akteur, w }: Pick<ReiterAngaben, "akteur" |
         leerText="E-Mails, die dieser Einheit oder einem ihrer Mietverhältnisse zugeordnet sind, erscheinen hier. Mails des Wohnobjekts stehen auf dessen Seite."
         aktionen={
           emails.gesamt > emails.eintraege.length && (
-            <Link href={`/postfach?ort=wohnung:${w.id}`} className="text-sm font-medium text-akzent underline-offset-4 hover:underline">
-              Alle {emails.gesamt} im Postfach
-            </Link>
+            <Verweis href={`/postfach?ort=wohnung:${w.id}`} className="text-sm">Alle {emails.gesamt} im Postfach</Verweis>
           )
         }
       />

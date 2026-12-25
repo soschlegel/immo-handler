@@ -15,14 +15,14 @@ import { datumZuEingabe } from "@/lib/datum";
 import { schlageTitelVor, titelAusDateiname } from "@/lib/dokumente/titel";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
 import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
-import { verlangeLesen, verlangeSchreiben, verlangeVerwalten } from "@/server/access/pruefen";
+import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import {
   dokumentBedingung as dokumentImBereich,
   emailBedingung,
-  istEingeschraenkt,
   ladeSicht,
   undBereich,
+  verlangeDokumentLoeschen,
   verlangeOrt,
   verlangeTreffer,
   type OrtRecht,
@@ -361,11 +361,12 @@ export async function loescheDokumentInTx(tx: Tx, akteur: Akteur, id: string, he
 
 /**
  * Löschen nur ADMIN über die Web-Sitzung; eingeschränkte Bearbeiter an eigenen Orten (Zusatzrecht, Paket „zugang“).
+ * Geschützte Dokumente löschen auch Bearbeiter am Ort (`verlangeDokumentLoeschen`, Paket „ansicht“).
  * Die Datei bleibt, solange ein anderes Dokument sie nutzt.
  */
 export async function loescheDokument(akteur: Akteur, id: string) {
-  if (istEingeschraenkt(akteur)) await verlangeDokumentImBereich(akteur, id, "zusatz");
-  else verlangeVerwalten(akteur);
+  const schutz = await db.dokument.findUnique({ where: { id }, select: { geschuetzt: true } });
+  await verlangeDokumentLoeschen(akteur, schutz?.geschuetzt === true, (recht) => verlangeDokumentImBereich(akteur, id, recht));
   const dok = await db.$transaction(async (tx) => {
     const dok = await loescheDokumentInTx(tx, akteur, id);
     if (!dok) throw new NichtGefundenFehler(UNBEKANNT);

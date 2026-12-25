@@ -3,7 +3,6 @@ import type { OrtsOption } from "@/lib/orts-optionen";
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { abrechnungTitel } from "@/components/abrechnungen/felder";
 import { KiSendenKnopf } from "@/components/dokumente/ki-senden-knopf";
 import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
@@ -19,13 +18,14 @@ import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { istTiff, imBrowserAnzeigbar } from "@/lib/dateitypen";
 import { formatiereDatum } from "@/lib/datum";
 import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG, kiSendenSatz, planeKiSenden } from "@/lib/ki-grundlage";
 import { ortSchluessel, ortVon } from "@/lib/dokument-ort";
 import { freigabeBezeichnung } from "@/lib/mieter-freigabe";
-import { rechteAmOrt } from "@/server/access/sicht";
+import { darfDokumentLoeschen, rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
 
 import { oder404 } from "@/server/aktion";
@@ -123,7 +123,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                 versteckt={{ id: d.id, baseVersion: String(d.version) }}
               />
             )}
-            {rechte.verwalten && (
+            {darfDokumentLoeschen(rechte, d.geschuetzt) && (
               <LoeschenDialog
                 aktion={loescheDokumentAktion}
                 id={d.id}
@@ -198,9 +198,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                       {
                         titel: "Anhang der E-Mail",
                         wert: (
-                          <Link href={`/postfach/${d.email.id}`} className="text-akzent underline-offset-4 hover:underline">
-                            {d.email.betreff || "(ohne Betreff)"}
-                          </Link>
+                          <Verweis href={`/postfach/${d.email.id}`}>{d.email.betreff || "(ohne Betreff)"}</Verweis>
                         ),
                         breit: true,
                       },
@@ -230,9 +228,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                 />
               )}
               <p className="text-xs text-gedaempft">{kiSendenSatz(kiPlan, kiEinrichtung.auswerter)}</p>
-              <Link href={`/wohnobjekte/${kauf2Ort}/vorschlaege`} className="inline-block text-akzent underline-offset-4 hover:underline">
-                Zu den Vorschlägen
-              </Link>
+              <Verweis href={`/wohnobjekte/${kauf2Ort}/vorschlaege`}>Zu den Vorschlägen</Verweis>
             </KarteInhalt>
           </Karte>
         ) : (

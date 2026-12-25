@@ -1,10 +1,10 @@
 import { GitCompareArrows } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import type { Ergebnis } from "@/lib/kaufrechner";
 import { formatiereCent, formatiereDauer, formatiereFaktor, formatiereProzent } from "@/lib/kaufrechner/format";
@@ -88,9 +88,7 @@ export default async function VergleichSeite({ searchParams }: PageProps<"/kaufk
           <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:hidden" aria-label="Szenarien">
             {liste.map((x, i) => (
               <li key={x.szenario.id} className="w-[85%] shrink-0 snap-center rounded-xl border border-rand bg-flaeche p-4 shadow-karte">
-                <Link href={`/wohnobjekte/${x.objekt.id}/rechner?szenario=${x.szenario.id}`} className="font-semibold text-akzent underline-offset-4 hover:underline">
-                  {x.objekt.name}
-                </Link>
+                <Verweis href={`/wohnobjekte/${x.objekt.id}/rechner?szenario=${x.szenario.id}`} className="font-semibold">{x.objekt.name}</Verweis>
                 <p className="text-xs text-gedaempft">
                   {x.szenario.name} · {nutzungText(x.szenario.nutzung)}
                 </p>
@@ -119,9 +117,7 @@ export default async function VergleichSeite({ searchParams }: PageProps<"/kaufk
                   <th scope="col" className="px-4 py-2.5 text-left text-xs font-medium text-gedaempft uppercase">Kennzahl</th>
                   {liste.map((x) => (
                     <th key={x.szenario.id} scope="col" className="px-4 py-2.5 text-right align-bottom">
-                      <Link href={`/wohnobjekte/${x.objekt.id}/rechner?szenario=${x.szenario.id}`} className="font-semibold text-akzent underline-offset-4 hover:underline">
-                        {x.objekt.name}
-                      </Link>
+                      <Verweis href={`/wohnobjekte/${x.objekt.id}/rechner?szenario=${x.szenario.id}`} className="font-semibold">{x.objekt.name}</Verweis>
                       <div className="text-xs font-normal text-gedaempft">
                         {x.szenario.name} · {nutzungText(x.szenario.nutzung)}
                       </div>

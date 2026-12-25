@@ -1,8 +1,8 @@
 import { UserRoundSearch } from "lucide-react";
-import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { STAND_TEXT } from "@/lib/interessenten/arten";
@@ -45,9 +45,7 @@ export function InteressentenListe({ interessenten, heute, mitOrt = false, leerT
           return (
             <Zeile key={i.id}>
               <Zelle className="w-full max-w-0 align-top @6xl:w-auto @6xl:max-w-none">
-                <Link href={`/interessenten/${i.id}`} className="block font-medium break-words underline-offset-4 hover:text-akzent hover:underline">
-                  {interessentName(i.personen)}
-                </Link>
+                <ZeilenLink href={`/interessenten/${i.id}`}>{interessentName(i.personen)}</ZeilenLink>
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   <InteressentAbzeichen i={i} heute={heute} />
                 </span>

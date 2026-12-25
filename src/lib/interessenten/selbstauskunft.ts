@@ -2,18 +2,19 @@
 // den Formularen vor dem Vertrag zu einem Dokument; am Interessenten stehen sie danach nicht mehr. Reine Funktion: jede gestellte Frage
 // im Wortlaut des Formulars mit der Antwort, auch „keine Angabe“. Nichts wird bewertet oder ergänzt.
 //
+// Nur Prüfangaben (Paket „ansicht“, Entscheidung des Eigentümers): Bankverbindung und Notfallkontakt stehen am Mietverhältnis, nicht hier.
+//
 // Beispiel: Zeile [„Läuft über Ihr Vermögen ein eröffnetes …“, „nein“].
 
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
-import { formatiereIban } from "@/lib/iban";
 import type { AngabenAnmietung, AngabenEntscheidung } from "./angaben";
 import { PHASE_TEXT, UNTERLAGE_TEXT, type UnterlageArt } from "./arten";
 import { FRAGE, frageSchwelle } from "./fragen";
 import type { LinkEinstellungen } from "./link";
 import { personName } from "./regeln";
 
-export const SELBSTAUSKUNFT_VORLAGE = { version: "1.0", stand: "25.12.2026" } as const;
+export const SELBSTAUSKUNFT_VORLAGE = { version: "1.1", stand: "25.12.2026" } as const;
 export const KEINE_ANGABE = "keine Angabe";
 
 interface Eingabe<T> {
@@ -98,9 +99,6 @@ function entscheidung(e: Eingabe<AngabenEntscheidung>): Niederschrift["abschnitt
           [`${vor(i, n)}Telefon`, text(p.telefon)],
           [`${vor(i, n)}E-Mail`, text(p.email)],
         ]),
-        ["IBAN", a.iban ? formatiereIban(a.iban) : KEINE_ANGABE],
-        ["Kontoinhaber", text(a.kontoinhaber)],
-        ["Notfallkontakt (freiwillig)", [a.notfallName, a.notfallBeziehung, a.notfallTelefon].filter(Boolean).join(", ") || KEINE_ANGABE],
         [FRAGE.verzugZweiMonate, jaNein(a.verzugZweiMonate)],
         [FRAGE.verzugLaenger, jaNein(a.verzugLaenger)],
         [FRAGE.kuendigung, jaNein(a.kuendigung)],
@@ -119,7 +117,7 @@ export function selbstauskunft(q: SelbstauskunftQuelle): Niederschrift | null {
   return {
     titel: `Selbstauskunft vom ${formatiereZeitpunkt(datum).slice(0, 10)}`,
     datum,
-    einleitung: `Niederschrift der Angaben, die vor Abschluss des Mietvertrags über persönliche Links zur Mietsache ${q.mietsache} gemacht wurden. Fragen im Wortlaut der Formulare, Antworten wie eingegeben und nicht geprüft.`,
+    einleitung: `Niederschrift der Angaben, die vor Abschluss des Mietvertrags über persönliche Links zur Mietsache ${q.mietsache} gemacht wurden. Fragen im Wortlaut der Formulare, Antworten wie eingegeben und nicht geprüft. Bankverbindung und Notfallkontakt stehen nicht in dieser Niederschrift.`,
     abschnitte: [
       ...(q.anmietung ? anmietung(q.anmietung) : []),
       ...(q.entscheidung ? entscheidung(q.entscheidung) : []),
