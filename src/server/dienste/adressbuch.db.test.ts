@@ -71,7 +71,7 @@ describe.skipIf(!hatTestDatenbank)("Adressbuch (Datenbank)", { timeout: 60_000 }
     for (let seite = 1; seite <= Math.ceil(alle.length / 3); seite++) seiten.push(...(await listeAdressbuch(a, { fruehere: true, kandidaten: true, proSeite: 3, seite })).eintraege.map((e) => e.schluessel));
     expect(seiten).toEqual(alle);
     expect(new Set(alle).size).toBe(alle.length);
-    expect(alle.length).toBe((await db.kontakt.count()) + (await db.mieter.count()) + (await db.eigentuemer.count()) + (await db.hausverwaltung.count()));
+    expect(alle.length).toBe((await db.kontakt.count()) + (await db.interessentPerson.count()) + (await db.mieter.count()) + (await db.eigentuemer.count()) + (await db.hausverwaltung.count()));
     expect((await listeAdressbuch(a, { proSeite: 3, seite: 99 })).seite).toBeGreaterThan(1);
   });
 
