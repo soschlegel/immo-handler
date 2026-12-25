@@ -225,6 +225,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Fragen an Interessenten nur in `fragen.ts`:** Neue Fragen nur in `src/lib/interessenten/fragen.ts` und nur, wenn die Orientierungshilfe der Datenschutzkonferenz sie zu diesem Zeitpunkt zulässt.
 - **Nachweise und Namen von Interessenten:** Nachweise liegen nie als gewöhnliches Dokument; Namen von Interessenten stehen nie in AuditLog, Aufgaben-Titeln oder Hinweisen.
 - **Geschützte Dokumente:** Sie entstehen nur über `erzeugeDokument(…, schutz)`; jeder Weg, der Dokumentinhalte liest (Texterkennung, KI, Suche, Export, REST/MCP), beachtet `geschuetzt`.
+- **Ansicht nur über `src/lib/ansicht/`:** Neue Seiten, Kacheln und Felder rund ums Vermieten nennen ihren Bereich in `bereiche.ts` bzw. `felder.ts`; Seiten fragen `zeigt`/`sichtbarFuer`. Dienste, REST, MCP, Worker und Erinnerungen fragen die Ansicht nie ab – sie blendet nur aus.
+- **Links nur über die Bausteine:** Links nur über `Verweis` und `ZeilenLink` (`src/components/ui/verweis.tsx`), keine eigenen Link-Klassen; je Listenzeile genau ein Ziel, Aktionen als Knopf.
+- **Ausgeblendete Felder behalten ihren Wert:** Formularfelder nur über die Angabe `bereich` in der Felddefinition ausblenden, nie durch Weglassen des Felds, damit Speichern nichts löscht.
 
 ## Sparsam mit Kontext arbeiten
 
