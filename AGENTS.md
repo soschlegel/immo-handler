@@ -197,6 +197,13 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Zwei Werktagsregeln:** Die Kündigungsfrist zählt den Samstag mit (`dritterWerktagKuendigung`), die Fälligkeit der Miete nicht (`dritterWerktag`); nie die eine für die andere nehmen.
 - **Hilfsskripte je Paket getrennt:** Parallele Sub-Agenten legen Hilfsskripte nur in einen Scratchpad-Unterordner mit dem Paketnamen.
 - **Freie Ports mit PowerShell prüfen:** `Get-NetTCPConnection -LocalPort N -State Listen`; `netstat` gibt auf diesem Rechner „ABHÖREN“ statt „LISTEN“ aus.
+- **Schreibwege für Mieter nur in `mieterportal-*.ts`:** Der Ort kommt aus dem Mietverhältnis, nie aus der Eingabe; Begrenzungen greifen vor teurer Arbeit und noch einmal in der Transaktion; gelesen wird mit fester Feldauswahl.
+- **Freitext von Mietern ist Text Dritter:** Er steht nie in Hinweisen, Push-Texten oder Titeln von Mitteilungen und ist in REST/MCP als Text Dritter gekennzeichnet.
+- **Geltendes Mietende am Mietverhältnis lesen:** Wer Kündigungen auswertet, rechnet mit bis zu zwei offenen je Mietverhältnis (`src/server/kuendigung/offene.ts`) und liest das geltende Ende am Mietverhältnis, nie an der Kündigung.
+- **Hinweis vor einem Schreiben auch im Dienst:** Hängt ein Schreiben an einem Hinweis im Dialog, schickt das Formular den gezeigten Wert mit und der Dienst vergleicht ihn.
+- **Teil-Indizes ins Schema:** Neue Teil-Indizes stehen als `@@unique(…, where: raw(…))` bzw. `@@index` mit `where` im Prisma-Schema, damit `migrate diff` sie nicht als Abweichung meldet.
+- **`prisma migrate dev` nur mit `--create-only`:** Danach das SQL gegenlesen und `prisma migrate deploy`; ohne den Schalter bleibt der Befehl an einer Rückfrage hängen.
+- **Leere Datei-Felder:** Ein Datei-Feld ohne Auswahl kommt über Server Actions als Datei „blob“ mit 0 Byte an, nicht ohne Namen.
 
 ## Sparsam mit Kontext arbeiten
 
