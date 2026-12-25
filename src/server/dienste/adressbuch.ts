@@ -50,7 +50,7 @@ export interface AdressbuchFilter {
   suche?: string;
   /** Wohnobjekt (mit allem darin) oder Einheit (nur was an ihr und ihren Mietverhältnissen hängt) */
   ort?: FinanzOrt;
-  /** nur Kontakte ohne Ort */
+  /** nur Kontakte, die für alle Objekte gelten */
   allgemein?: boolean;
   /** auch frühere Mieter */
   fruehere?: boolean;
@@ -94,19 +94,19 @@ async function kontakte({ s, f, heute }: Rahmen): Promise<AdressZeile[]> {
       email: true,
       gewerke: true,
       bevorzugt: true,
-      altWohnobjektId: true,
+      fuerAlleObjekte: true,
       objekte: { where: kontaktObjektBedingung(s), select: { wohnobjekt: { select: { id: true, name: true } } } },
       mietverhaeltnis: { select: { id: true, beginn: true, ende: true, wohnung: EINHEIT } },
     },
   });
-  return liste.map(({ rolle, objekte, mietverhaeltnis: mv, altWohnobjektId, ...k }) => ({
+  return liste.map(({ rolle, objekte, mietverhaeltnis: mv, fuerAlleObjekte, ...k }) => ({
     ...k,
     schluessel: `kontakt:${k.id}`,
     art: rolle,
     orte: mv
       ? [amMietverhaeltnis(mv)]
       : objekte.map((o) => ({ text: o.wohnobjekt.name, href: `/wohnobjekte/${o.wohnobjekt.id}` })).sort((a, b) => a.text.localeCompare(b.text, "de", { numeric: true })),
-    allgemein: !mv && !altWohnobjektId,
+    allgemein: fuerAlleObjekte,
     stand: mv ? mietStatus(mv, heute) : null,
     href: `/kontakte/${k.id}`,
   }));

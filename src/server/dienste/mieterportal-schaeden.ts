@@ -9,7 +9,8 @@
 //   Kategorie der Verwaltung, wer kommt (Firma, Name, Kontaktdaten), Kosten, Kostenträger, Versicherung, Namen der Verwaltung.
 //   Es gibt keinen Weg zum Ändern oder Löschen.
 // - „Neues zu Ihrer Meldung“ (Paket „nacharbeit6“): bis das Konto die Meldung geöffnet hat (`SchadenGesehen`, je Konto; ein
-//   Lesestand, daher ohne AuditLog). Einen anderen Weg zum Mieter hat die App nicht: kein E-Mail-Versand, kein Push für Mieter.
+//   Lesestand, daher ohne AuditLog). Wer es eingeschaltet hat, bekommt dazu eine neutrale Mitteilung aufs Gerät (Paket
+//   „nacharbeit7“, src/server/erinnerungen/mieter-lauf.ts liest `neuesFuerMieterAm`); E-Mails verschickt die App nicht.
 // - Begrenzung je Mietverhältnis und 24 Stunden (Sperre in der Transaktion), dazu wenige Bildplätze je Prozess nur für Mieter.
 //   Beides wird vor dem Aufbereiten der Fotos geprüft, die Zahl danach noch einmal in der Transaktion.
 // - Mitteilungen an die Verwaltung entstehen über den Anlass „Schadensmeldung eines Mieters“ (Erinnerungen, neutraler Text); für
@@ -144,13 +145,18 @@ export async function listeMeineSchaeden(akteur: Akteur, mietverhaeltnisId: stri
   return liste.map(({ neuesFuerMieterAm, gesehen, ...x }) => ({ ...x, neu: ungesehen({ neuesFuerMieterAm, gesehen }) !== null }));
 }
 
-/** Eigene Mietverhältnisse, zu deren Meldungen es Neues gibt (Auswahl bei mehreren Mietverhältnissen). */
-export async function mietverhaeltnisseMitNeuem(akteur: Akteur): Promise<Set<string>> {
+/** Eigene Meldungen mit Neuem je Mietverhältnis, jüngste zuerst (Auswahl bei mehreren Mietverhältnissen). */
+export async function mietverhaeltnisseMitNeuem(akteur: Akteur): Promise<Map<string, { id: string; titel: string; gemeldetAm: Date }[]>> {
   const liste = await db.schaden.findMany({
     where: { ...sichtbar(await erlaubteMietverhaeltnisse(akteur)), neuesFuerMieterAm: { not: null } },
-    select: { mietverhaeltnisId: true, ...mitLesestand(akteur) },
+    select: { id: true, titel: true, gemeldetAm: true, mietverhaeltnisId: true, ...mitLesestand(akteur) },
+    orderBy: [{ neuesFuerMieterAm: "desc" }, { id: "asc" }],
   });
-  return new Set(liste.flatMap((x) => (ungesehen(x) && x.mietverhaeltnisId ? [x.mietverhaeltnisId] : [])));
+  const je = new Map<string, { id: string; titel: string; gemeldetAm: Date }[]>();
+  for (const { id, titel, gemeldetAm, mietverhaeltnisId: mv, ...stand } of liste) {
+    if (mv && ungesehen(stand)) je.set(mv, [...(je.get(mv) ?? []), { id, titel, gemeldetAm }]);
+  }
+  return je;
 }
 
 /** Hält fest, dass dieses Konto die Meldung gesehen hat – bis zu der Neuigkeit, die auf der Seite stand (`bis`), nie weiter. */

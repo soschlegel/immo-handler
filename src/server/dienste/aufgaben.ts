@@ -282,11 +282,11 @@ export async function aufgabenAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen:
         objektId ? waehlbarAmObjekt(objektId) : { OR: [{ objekte: { some: { wohnobjekt: auswahlObjektBedingung(auch) } } }, ALLGEMEINER_KONTAKT] },
         kontaktBedingung(s),
       ),
-      select: { id: true, altWohnobjektId: true, name: true, firma: true, rolle: true, objekte: { where: kontaktObjektBedingung(s), select: { wohnobjektId: true } } },
+      select: { id: true, fuerAlleObjekte: true, name: true, firma: true, rolle: true, objekte: { where: kontaktObjektBedingung(s), select: { wohnobjektId: true } } },
       orderBy: [{ rolle: "asc" }, { name: "asc" }, { id: "asc" }],
     }),
   ]);
-  const kontakte = kontakteRoh.map(({ altWohnobjektId, objekte: an, ...k }) => ({ ...k, allgemein: !altWohnobjektId, wohnobjektIds: an.map((o) => o.wohnobjektId) }));
+  const kontakte = kontakteRoh.map(({ fuerAlleObjekte, objekte: an, ...k }) => ({ ...k, allgemein: fuerAlleObjekte, wohnobjektIds: an.map((o) => o.wohnobjektId) }));
   return { objekte, wohnungen, mvs, kontakte };
 }
 

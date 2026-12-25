@@ -25,7 +25,7 @@ export const Interessenten: HilfeAbschnitt = {
         App verschickt nichts und zeigt den Link nur einmal. Er gilt 14 Tage (höchstens 30). Bis dahin kann die Person ihn erneut öffnen und ihre
         Angaben ändern; Sie sehen die letzte Fassung. Ein neuer Link für denselben Zeitpunkt macht den alten ungültig, ebenso{" "}
         <strong>Widerrufen</strong> und eine Absage. Der <strong>offene Link</strong> an der Einheit ist für Aushang oder Anzeige: Jede
-        Absendung legt eine neue Anfrage an, höchstens 20 am Tag und 100 insgesamt. Voraussetzung ist, dass Name und Anschrift des Vermieters
+        Absendung legt eine neue Anfrage an, höchstens 20 am Tag und 100 in 30 Tagen je Einheit. Voraussetzung ist, dass Name und Anschrift des Vermieters
         eingetragen sind, weil das Formular sagen muss, wer verantwortlich ist.
       </p>
       <div className="overflow-x-auto">
@@ -74,8 +74,10 @@ export const Interessenten: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Löschen.</strong> Nach einer Absage oder einem Rückzug merkt die App den Eintrag vor, spätestens sechs Monate danach. Nach dem
-        Vertragsschluss merkt sie Nachweise und Antworten zur Prüfung vor (Vorgabe vier Wochen). Beides und Vorgänge, die sechs Monate liegen,
-        erscheinen unter „Was steht an“, bis Sie löschen. Von selbst löscht die App nichts. „Löschen“ entfernt alles samt Dateien; im Protokoll
+        Vertragsschluss merkt sie Nachweise und Antworten zur Prüfung vor (Vorgabe vier Wochen). „Prüfangaben jetzt löschen“ entfernt damit auch Kontakt,
+        Geburtsdatum, Anschrift, Bankverbindung und Notfallkontakt am Interessenten; es bleiben Name, Stand, Verlauf und der Verweis auf das
+        Mietverhältnis, wo steht, was Sie übernommen haben. Beides und Vorgänge, die sechs Monate liegen,
+        erscheinen unter „Was steht an“ und melden sich täglich, bis Sie löschen. Von selbst löscht die App nichts. „Löschen“ entfernt alles samt Dateien; im Protokoll
         bleibt nur, dass gelöscht wurde. In Sicherungen verschwinden die Daten erst mit deren Ablauf.
       </p>
     </>

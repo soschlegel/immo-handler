@@ -31,9 +31,13 @@ export const metadata: Metadata = { title: "Interessent" };
 
 const FRIST_TEXT: Record<LoeschGrund, string> = {
   "ohne-vertrag": "Es kommt kein Vertrag zustande. Alles zu dieser Person bitte löschen, sobald es nicht mehr nötig ist, spätestens sechs Monate nach der Absage.",
-  pruefdaten: "Der Vertrag ist geschlossen. Nachweise und Antworten zur Prüfung bitte löschen, sobald sie nicht mehr nötig sind.",
+  pruefdaten: "Der Vertrag ist geschlossen. Nachweise, Antworten zur Prüfung und die hier nicht mehr nötigen Angaben bitte löschen.",
   "ohne-bewegung": "Hier hat sich seit sechs Monaten nichts bewegt. Bitte absagen oder löschen.",
 };
+
+const PRUEFDATEN_LISTE = ["alle Eingaben aus den Links und die Antworten zur Prüfung", "alle hochgeladenen Nachweise mit ihren Dateien", "Kontaktdaten, Geburtsdatum und bisherige Anschrift", "Bankverbindung und Notfallkontakt", "Haushalt, Besichtigungstermin und interne Notiz"];
+const LOESCH_TEXT = (mitMietverhaeltnis: boolean) =>
+  `Hier bleiben nur Name, Stand, Verlauf${mitMietverhaeltnis ? " und der Verweis auf das Mietverhältnis. Dort bleiben Mieter mit Anrede und Kontakt, Bankverbindung und Notfallkontakt, soweit übernommen, und ein schon angelegter Mietvertrag. Geburtsdatum und bisherige Anschrift stehen nur im Mietvertrag: Bitte legen Sie ihn vorher an, wenn Sie sie dafür brauchen." : ". Es ist kein Mietverhältnis verknüpft: Was Sie noch brauchen, bitte vorher dort eintragen."} Das lässt sich nicht rückgängig machen.`;
 
 function LoeschKarte({ i, schreiben }: { i: InteressentAnsicht; schreiben: boolean }) {
   if (!i.loeschen || (i.loeschen.grund === "ohne-bewegung" && i.loeschen.ab.getTime() > heuteBerechnen().getTime())) return null;
@@ -47,7 +51,7 @@ function LoeschKarte({ i, schreiben }: { i: InteressentAnsicht; schreiben: boole
         {schreiben && (
           <div className="flex flex-wrap gap-2">
             {grund === "pruefdaten" && (
-              <LoeschenDialog aktion={loeschePruefdatenAktion} id={i.id} was="Prüfangaben und Nachweise" knopf="Prüfangaben jetzt löschen" text="Alle Antworten aus den Links und alle hochgeladenen Nachweise verschwinden mit ihren Dateien. Name, Kontakt, Stand und Verlauf bleiben. Das lässt sich nicht rückgängig machen." />
+              <LoeschenDialog aktion={loeschePruefdatenAktion} id={i.id} was="Prüfangaben und Nachweise" knopf="Prüfangaben jetzt löschen" text={LOESCH_TEXT(i.mietverhaeltnisId !== null)} mitgeloescht={PRUEFDATEN_LISTE} />
             )}
             {grund !== "ohne-bewegung" && (
               <FormularDialog

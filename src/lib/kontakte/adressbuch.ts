@@ -57,7 +57,7 @@ export interface AdressZeile {
   mobil: string | null;
   email: string | null;
   orte: AdressOrt[];
-  /** Kontakt ohne Ort (gilt überall) */
+  /** Kontakt, der für alle Objekte gilt; `orte` nennt zusätzliche Zuordnungen */
   allgemein: boolean;
   /** Stand des Mietverhältnisses bei Mietern und Kontakten an einem Mietverhältnis, sonst null */
   stand: MietStatus | null;

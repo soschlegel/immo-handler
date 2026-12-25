@@ -4,7 +4,7 @@ Richtlinie des Eigentümers (Paket „detailfeld“): keine großen Popups. **Ku
 
 Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStufe`); `FormularDialog` wendet sie auf die Zahl seiner Felder an (`feldzahl`, wenn die Felder in `zusatz` stehen; `mindestens="mittel"`, wenn Geschwister schon im Detailfeld stehen). Bausteine und Verhalten: [entwurf.md](entwurf.md), Abschnitt 6 „Popup, Detailfeld, eigene Seite“. Der Test `src/lib/formular/dialoge-liste.test.ts` verlangt, dass jede Datei mit einem Dialog, Detailfeld oder einer Formularseite hier steht.
 
-„Felder“ = größter Zustand, bedingte Felder mitgezählt. Wo mehrere Fotos zu einem PDF werden (`DateiOderFotos`), kommt je Foto eine Zeile dazu; solche Formulare sind mindestens mittel. Pfade ohne Vorsatz liegen unter `src/components/`, `app/` steht für `src/app/(app)/`.
+„Felder“ = größter Zustand, bedingte Felder mitgezählt. Wo mehrere Fotos zu einem PDF werden (`DateiOderFotos`), kommt je Foto eine Zeile dazu; solche Formulare sind mindestens mittel. Je Foto stehen dort auch Vorher und Nachher des Zuschnitts (Paket „scan“); „Zuschneiden“ (`dokumente/zuschneiden-dialog.tsx`, ein Feld) ist kein Formular, sondern ein Werkzeug über dem Formular: eigener Dialog per Portal, am Handy die ganze Fläche, ohne Adresse. Pfade ohne Vorsatz liegen unter `src/components/`, `app/` steht für `src/app/(app)/`.
 
 ## Groß: eigene Seite
 

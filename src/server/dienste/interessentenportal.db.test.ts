@@ -18,7 +18,7 @@ import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { hashLinkToken } from "@/server/interessenten/token";
 import { interessentenBestand, linkFuer, neuerInteressent, version } from "./interessenten-test-hilfe";
 import { setzeInteressentStand } from "./interessenten";
-import { erzeugeOffenenLink, widerrufeLink } from "./interessenten-links";
+import { erzeugeOffenenLink, holeOffenenLink, widerrufeLink } from "./interessenten-links";
 import { entferneNachweis, ladeNachweisHoch, LINK_UNGUELTIG, LinkUngueltigFehler, oeffneLink, speichereAngaben } from "./interessentenportal";
 import { mitFrischenBegrenzungen, tokenAus } from "./mieter-test-hilfe";
 import { hatTestDatenbank } from "./test-hilfe";
@@ -166,6 +166,30 @@ describe.skipIf(!hatTestDatenbank)("Öffentlicher Weg der Interessenten (Datenba
     const [f1, f2] = [await fehlerVon(oeffneLink(t, "192.0.2.1")), await fehlerVon(oeffneLink("y".repeat(43), "192.0.2.1"))] as Error[];
     expect(f1).toBeInstanceOf(ZuVieleAnfragenFehler);
     expect(f2.message).toBe(f1.message);
+  });
+
+  it("ein neuer Link derselben Phase setzt die Zählung nicht zurück; andere Phase und andere Personen zählen getrennt", async () => {
+    const ed = n.editor.sitzung;
+    const { w1, w2 } = await interessentenBestand(n.admin.sitzung);
+    const id = await neuerInteressent(ed, w1.id, "WILL_ANMIETEN");
+    const alt = await linkFuer(ed, id, "BESICHTIGUNG");
+    for (let i = 0; i < MAX_SPEICHERN_JE_STUNDE; i++) await speichereAngaben(alt, IP, A);
+    const neu = await linkFuer(ed, id, "BESICHTIGUNG");
+    expect(await fehlerVon(speichereAngaben(neu, IP, A))).toBeInstanceOf(ZuVieleAnfragenFehler);
+    expect(await fehlerVon(speichereAngaben(await linkFuer(ed, id, "ANMIETUNG"), IP, B))).toBeNull();
+    expect(await fehlerVon(speichereAngaben(await linkFuer(ed, await neuerInteressent(ed, w1.id), "BESICHTIGUNG"), IP, A))).toBeNull();
+    // offen: je Einheit
+    const offen = async (w: string) => tokenAus((await erzeugeOffenenLink(ed, w, {})).pfad);
+    await speichereAngaben(await offen(w1.id), IP, A);
+    const linkId = (await db.interessentLink.findFirstOrThrow({ where: { interessentId: null } })).id;
+    await db.interessentEingang.createMany({ data: Array.from({ length: MAX_OFFEN_JE_TAG }, () => ({ linkId })) });
+    expect(await fehlerVon(speichereAngaben(await offen(w1.id), IP, A))).toBeInstanceOf(ZuVieleAnfragenFehler);
+    expect((await holeOffenenLink(ed, w1.id))?.eingaenge).toBe(MAX_OFFEN_JE_TAG + 1);
+    expect(await fehlerVon(speichereAngaben(await offen(w2.id), IP, A))).toBeNull();
+    // Was älter ist als die längste Gültigkeit, zählt nicht mehr: Eine Einheit ist nie für immer gesperrt.
+    await db.interessentEingang.createMany({ data: Array.from({ length: 100 }, () => ({ linkId })) });
+    await db.interessentEingang.updateMany({ data: { erstelltAm: new Date(Date.now() - 31 * 86_400_000) } });
+    expect(await fehlerVon(speichereAngaben(await offen(w1.id), IP, A))).toBeNull();
   });
 
   it("offener Link: jede Absendung ein neuer Interessent „Anfrage“, nie frühere Absendungen, streng begrenzt", async () => {

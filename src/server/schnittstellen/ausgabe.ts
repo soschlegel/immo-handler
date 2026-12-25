@@ -41,7 +41,7 @@ export function kontaktAus(k: KontaktRoh) {
   return {
     ...kopf(k),
     wohnobjektId: k.wohnobjektId,
-    // Paket „kontakte“: alle sichtbaren Objekte; allgemein = weder Objekt noch Mietverhältnis
+    // Paket „kontakte“: alle sichtbaren Objekte; allgemein = für alle Objekte wählbar (auch zusätzlich zu einzelnen)
     wohnobjektIds: k.objekte.map((o) => o.id),
     allgemein: k.allgemein,
     mietverhaeltnisId: k.mietverhaeltnisId,

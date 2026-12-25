@@ -1,6 +1,7 @@
 // Kontakte: Ansprechpartner mit Rolle (WEG-Verwaltung, Hausmeister, Handwerker … bzw. Bürge, Betreuer …).
 //
-// Ort (Paket „kontakte“): genau ein Mietverhältnis ODER beliebig viele Wohnobjekte ODER keines („allgemein“). Beim Anlegen
+// Ort (Paket „kontakte“): genau ein Mietverhältnis ODER beliebig viele Wohnobjekte ODER „allgemein“ (für alle
+// Objekte wählbar, Paket „nacharbeit7“: auch zusätzlich zu einzelnen Zuordnungen, Kennzeichen `fuerAlleObjekte`). Beim Anlegen
 // festgelegt; an welchen Objekten ein Kontakt hängt, ändert danach kontakt-objekte.ts, ein Kontakt am Mietverhältnis bleibt
 // dort. Gespeichert und gelesen werden nur die Zuordnungen (KontaktObjekt); die alte Spalte `wohnobjektId` wird mitgeführt
 // (src/server/kontakte/zuordnung.ts). `fuerMieter` gilt je Zuordnung.
@@ -10,7 +11,8 @@
 //   am Mietverhältnis  wie die Einheit                  ab EDITOR mit Recht an der Einheit       wie ändern
 //   an Objekten        mindestens ein Objekt lesbar;    ab EDITOR mit Recht an mindestens einem  ab EDITOR mit Recht an ALLEN
 //                      genannt werden nur lesbare       Objekt, wenn alle Objekte lesbar sind    Objekten
-//   allgemein          alle Personen der Verwaltung     nur ADMIN über die Web-Sitzung           nur ADMIN
+//   allgemein (auch    alle Personen der Verwaltung;    nur ADMIN über die Web-Sitzung           nur ADMIN
+//   mit Zuordnungen)   genannt nur lesbare Objekte
 // Mieter haben hier nichts zu suchen; ihr Weg ist mieterportal.ts (nur Zuordnungen mit `fuerMieter`).
 
 import { KONTAKT_ROLLE_BEZEICHNUNG, rolleErlaubt, sortiereKontakte, type KontaktOrt, type KontaktRolle } from "@/lib/kontakt-rolle";
@@ -20,7 +22,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import { darfSchreiben, darfUnterangabeLoeschen, darfVerwalten, type Akteur } from "@/server/access/regeln";
-import { ALLGEMEINER_KONTAKT, kontaktBedingung, kontaktObjektBedingung, ladeSicht, undBereich, verlangeHuellenOrt, type Sicht } from "@/server/access/sicht";
+import { ALLGEMEINER_KONTAKT, kontaktBedingung, kontaktObjektBedingung, ladeSicht, NUR_ADMIN_KONTAKT, undBereich, verlangeHuellenOrt, type Sicht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
@@ -31,7 +33,7 @@ import { ortExistiert } from "./finanz-ort";
 
 export const UNBEKANNT_KONTAKT = "Diesen Kontakt gibt es nicht.";
 export const MELDUNG_ORT = "Bitte den Ort angeben: ein Mietverhältnis, ein oder mehrere Wohnobjekte oder „allgemein“ – nicht beides zugleich.";
-export const MELDUNG_ALLGEMEIN = "Allgemeine Kontakte (ohne Objekt) legen nur Administratoren an und ändern sie, und nur über die Web-Oberfläche.";
+export const MELDUNG_ALLGEMEIN = "Allgemeine Kontakte (für alle Objekte) legen nur Administratoren an und ändern sie, und nur über die Web-Oberfläche.";
 export const MELDUNG_NUR_LESBAR = "Dieser Kontakt gilt nicht nur für Objekte, die Sie bearbeiten. Ändern kann ihn ein Administrator.";
 export const MELDUNG_LOESCHEN_ALLE = "Dieser Kontakt gilt auch für Objekte, die Sie nicht bearbeiten. Löschen kann ihn ein Administrator.";
 export const MELDUNG_FREIGABE_MENSCH = "Einen Kontakt gibt nur ein Mensch in der Web-Oberfläche für Mieter frei, kein API-Key oder Assistent.";
@@ -98,11 +100,12 @@ const mitObjekten = (s: Sicht) =>
 type MitObjekten = Prisma.KontaktGetPayload<{ include: ReturnType<typeof mitObjekten> }>;
 
 /** Ausgabe: Objekte nur, soweit sichtbar; `wohnobjektId` nur, wenn es genau eines ist. Die abgelösten Spalten bleiben innen. */
-function ausgabe({ altWohnobjektId, altFuerMieter, objekte, ...k }: MitObjekten) {
-  void altFuerMieter; // nur mitgeführt, es gilt die Freigabe je Zuordnung
+function ausgabe({ altWohnobjektId, altFuerMieter, fuerAlleObjekte, objekte, ...k }: MitObjekten) {
+  void [altWohnobjektId, altFuerMieter]; // nur mitgeführt, es gelten die Zuordnungen
   return {
     ...k,
-    allgemein: !k.mietverhaeltnisId && !altWohnobjektId,
+    /** für alle Objekte wählbar, auch wenn er zusätzlich an `objekte` steht */
+    allgemein: fuerAlleObjekte,
     wohnobjektId: objekte.length === 1 ? objekte[0]!.wohnobjektId : null,
     objekte: objekte.map((o) => ({ ...o.wohnobjekt, fuerMieter: o.fuerMieter })),
   };
@@ -119,7 +122,7 @@ export async function verlangeKontakt(akteur: Akteur, id: string, recht: "lesen"
   if (!(await treffer(tx, id, kontaktBedingung(s)))) throw new NichtGefundenFehler(UNBEKANNT_KONTAKT);
   if (recht === "lesen") return;
   verlangeSchreiben(akteur);
-  if (!darfVerwalten(akteur) && (await treffer(tx, id, ALLGEMEINER_KONTAKT))) throw new VerbotenFehler(MELDUNG_ALLGEMEIN);
+  if (!darfVerwalten(akteur) && (await treffer(tx, id, NUR_ADMIN_KONTAKT))) throw new VerbotenFehler(MELDUNG_ALLGEMEIN);
   if (s.bereich && !(await treffer(tx, id, kontaktBedingung(s, "aendern")))) throw new VerbotenFehler(MELDUNG_NUR_LESBAR);
 }
 

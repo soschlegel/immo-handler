@@ -36,8 +36,16 @@ export default async function MeinHilfeSeite() {
           <p>
             <strong>Neues zu Ihrer Meldung:</strong> Ändert sich der Stand, schreibt Ihnen Ihre Vermieterin oder Ihr Vermieter
             dazu oder steht ein Handwerkertermin fest, zeigt die Übersicht einen Hinweis, bis Sie die Meldung öffnen. Dort
-            finden Sie auch Tag und Zeitfenster des Termins. Eine E-Mail oder Mitteilung aufs Handy schickt die App nicht,
-            bitte schauen Sie hier nach.
+            finden Sie auch Tag und Zeitfenster des Termins. E-Mails schickt die App nicht.
+          </p>
+          <p>
+            <strong>Mitteilungen aufs Gerät:</strong> Unter <strong>Konto</strong> können Sie einschalten, dass sich Ihr Handy oder
+            Computer meldet, wenn es Neues zu einer Ihrer Schadensmeldungen gibt. Es kommt immer nur der Satz „Zu Ihrer
+            Schadensmeldung gibt es eine Neuigkeit.“ – was es Neues gibt, steht erst hier nach der Anmeldung. Mehrere Änderungen kurz
+            hintereinander ergeben eine Mitteilung, zwischen 21 und 7 Uhr kommt keine, sie folgt am Morgen. Sie schalten es für jedes
+            Gerät einzeln ein und dort oder unter Konto wieder aus; Abmelden allein genügt nicht. Auf dem iPhone geht es erst, wenn
+            Sie den Bereich über Teilen → „Zum Home-Bildschirm“ als App hinzugefügt haben. Nach einem neuen Passwort über einen Link
+            schalten Sie es bitte neu ein.
           </p>
           <p>
             <strong>Im Notfall</strong> (Wasser läuft, Heizung im Winter aus) rufen Sie bitte zusätzlich an: Die Meldung ist

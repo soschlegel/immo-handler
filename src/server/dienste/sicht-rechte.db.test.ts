@@ -105,6 +105,7 @@ import * as schaeden from "./schaeden";
 import * as schaedenBezuege from "./schaeden-bezuege";
 import * as schaedenFotos from "./schaeden-fotos";
 import * as schaedenSchreiben from "./schaeden-schreiben";
+import * as mieterportalMitteilungen from "./mieterportal-mitteilungen";
 import * as mieterportalSchaeden from "./mieterportal-schaeden";
 import * as kuendigungen from "./kuendigungen";
 import * as kuendigungAblauf from "./kuendigung-ablauf";
@@ -312,6 +313,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["ordneKontaktZu (fremder Kontakt)", (a) => kontaktObjekte.ordneKontaktZu(a, f.kontaktObjekt.id, b.eigen.o1.id)],
     ["loeseKontaktVonObjekt", (a) => kontaktObjekte.loeseKontaktVonObjekt(a, f.kontaktObjekt.id, f.o2.id)],
     ["setzeKontaktFreigabe", (a) => kontaktObjekte.setzeKontaktFreigabe(a, f.kontaktObjekt.id, f.o2.id, { fuerMieter: "ja" })],
+    ["setzeKontaktFuerAlle", (a) => kontaktObjekte.setzeKontaktFuerAlle(a, f.kontaktObjekt.id, { fuerAlleObjekte: "ja" })],
     ["holeKontaktVerlauf", (a) => kontaktVerlauf.holeKontaktVerlauf(a, f.kontaktObjekt.id)],
     ["listeAdressbuch (fremdes Objekt)", (a) => adressbuch.listeAdressbuch(a, { ort: { art: "wohnobjekt", id: f.o2.id } })],
     ["listeAdressbuch (fremde Einheit in der Hülle)", (a) => adressbuch.listeAdressbuch(a, { ort: { art: "wohnung", id: f.w3b.id } })],
@@ -689,6 +691,10 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["markiereErinnerungGelesen (fremde Person)", (a) => erinnerungen.markiereErinnerungGelesen(a, fremdeErinnerung.erinnerungId)],
     ["entferneGeraet (fremde Person)", (a) => erinnerungenGeraete.entferneGeraet(a, fremdeErinnerung.geraetId)],
     ["setzeMitteilungenErlaubt", (a) => erinnerungenGeraete.setzeMitteilungenErlaubt(a, false)],
+    ["setzeMieterMitteilungenErlaubt", (a) => erinnerungenGeraete.setzeMieterMitteilungenErlaubt(a, false)],
+    ["holeMeineMitteilungen", (a) => mieterportalMitteilungen.holeMeineMitteilungen(a)],
+    ["meldeMeinGeraetAn", (a) => mieterportalMitteilungen.meldeMeinGeraetAn(a, {})],
+    ["entferneMeinGeraet", (a) => mieterportalMitteilungen.entferneMeinGeraet(a, fremdeErinnerung.geraetId)],
     // Paket „konto“: fremde Importe, Umsätze, Regeln gibt es nicht; fremde Ziele lassen sich nicht wählen
     ["holeKontoimport", (a) => kontoabgleich.holeKontoimport(a, konto.importId)],
     ["holeKontoumsatz", (a) => kontoabgleichPruefliste.holeKontoumsatz(a, konto.umsatzId)],

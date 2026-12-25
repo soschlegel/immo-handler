@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { datumZuEingabe, heute, plusTage } from "@/lib/datum";
 import { EingabeFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { db } from "@/server/db";
+import { ladeVorgaenge } from "@/server/dokumente/eintrag";
 import { lesePdf } from "@/server/pdf/test-hilfe";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { leseAbgelegteDatei } from "@/server/speicher";
@@ -82,6 +83,12 @@ describe.skipIf(!hatTestDatenbank)("Wohnungsgeberbestätigung (Datenbank)", () =
     const { dokumentId } = await erzeugeAuszugsbestaetigung(ed, mv.id, { auszug: datumZuEingabe(ende) });
     const { d, text: t } = await text(dokumentId);
     expect(d.titel).toMatch(/^Bestätigung des Auszugs/);
+    // Fassungen nur innerhalb derselben Bescheinigung
+    const wgb = [await erzeugeWohnungsgeberbestaetigung(ed, mv.id, { einzug: "2020-01-01" }), await erzeugeWohnungsgeberbestaetigung(ed, mv.id, { einzug: "2020-01-02" })].map((x) => x.dokumentId);
+    const vorgang = await ladeVorgaenge(db, [dokumentId, ...wgb]);
+    expect(vorgang.get(wgb[0])).toBe(vorgang.get(wgb[1]));
+    expect(vorgang.get(dokumentId)).toBeTruthy();
+    expect(vorgang.get(dokumentId)).not.toBe(vorgang.get(wgb[0]));
     expect(t.replace(/\s+/g, " ")).toMatch(/ausgezogen sind.*freiwillig.*keine Wohnungsgeberbestätigung nach § 19/);
   });
 

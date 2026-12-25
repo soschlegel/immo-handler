@@ -3,7 +3,9 @@
 //
 // - `loescheInteressent`: alles – Personen, Links mit Eingaben, Verlauf, Nachweise samt Dateien und die Aufgaben zum Termin. Im AuditLog
 //   steht nur, DASS gelöscht wurde. Ein daraus entstandenes Mietverhältnis bleibt.
-// - `loeschePruefdaten`: alle Links mit ihren Eingaben und alle Nachweise; Stammdaten, Stand und Verlauf bleiben.
+// - `loeschePruefdaten` (nach dem Vertragsschluss): alle Links mit ihren Eingaben, alle Nachweise und alles, was für den Vertrag nicht mehr am
+//   Interessenten stehen muss (Kontakt, Geburtsdatum, Anschrift, Bankverbindung, Notfallkontakt, Haushalt, Termin, Notiz). Es bleiben Name,
+//   Stand, Verlauf und der Verweis auf das Mietverhältnis; was übernommen wurde, steht dort (Orientierungshilfe der DSK, Abschnitt D).
 
 import { heute } from "@/lib/datum";
 import { spaetestensLoeschen } from "@/lib/interessenten/regeln";
@@ -47,7 +49,17 @@ export async function loeschePruefdaten(akteur: Akteur, id: string): Promise<voi
     if (x.stand !== "VERTRAG") throw new RegelFehler("Nur die Prüfangaben zu löschen geht nach dem Vertragsschluss. Vorher bitte den ganzen Interessenten löschen.");
     const unterlagen = await tx.interessentUnterlage.findMany({ where: { interessentId: id }, select: { sha256: true } });
     const links = await tx.interessentLink.deleteMany({ where: { interessentId: id } });
-    await tx.interessent.update({ where: { id }, data: { pruefdatenGeloeschtAm: new Date(), geprueftAm: new Date(), version: { increment: 1 } } });
+    await tx.interessentPerson.updateMany({ where: { interessentId: id }, data: { anrede: null, geburtsdatum: null, anschrift: null, telefon: null, email: null } });
+    await tx.interessent.update({
+      where: { id },
+      data: {
+        ...{ iban: null, kontoinhaber: null, notfallName: null, notfallTelefon: null, notfallBeziehung: null },
+        ...{ erwachsene: null, kinder: null, wunschtermine: null, besichtigungAm: null, besichtigungUm: null, notiz: null },
+        pruefdatenGeloeschtAm: new Date(),
+        geprueftAm: new Date(),
+        version: { increment: 1 },
+      },
+    });
     await auditEintrag(tx, akteur, "pruefdaten-loeschen", "Interessent", id, { links: links.count, unterlagen: unterlagen.length });
     return unterlagen.map((u) => u.sha256);
   });

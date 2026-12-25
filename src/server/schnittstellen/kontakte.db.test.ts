@@ -7,6 +7,7 @@ import * as einzel from "@/app/api/v1/[art]/[id]/route";
 import * as liste from "@/app/api/v1/[art]/route";
 import * as mcp from "@/app/api/mcp/route";
 import { db } from "@/server/db";
+import { ordneKontaktZu } from "@/server/dienste/kontakt-objekte";
 import { legeKontaktAn } from "@/server/dienste/kontakte";
 import { legeMietverhaeltnisAn } from "@/server/dienste/mietverhaeltnisse";
 import { hatTestDatenbank, mieterEingabe } from "@/server/dienste/test-hilfe";
@@ -175,6 +176,12 @@ describe.skipIf(!hatTestDatenbank)("Kontakte über REST und MCP (Datenbank)", ()
     r = await aendere(allgemein.id, key, { base_version: 1, telefon: "1" });
     expect(r.status).toBe(403);
     expect((await db.kontakt.findUniqueOrThrow({ where: { id: allgemein.id } })).version).toBe(1);
+    // Paket „nacharbeit7“: zusätzlich an einem Objekt bleibt er allgemein und über die API weiter unveränderbar
+    await ordneKontaktZu(n.admin.sitzung, allgemein.id, objekt.id);
+    expect((await json(await hole("kontakte", allgemein.id, key))).daten).toMatchObject({ allgemein: true, wohnobjektIds: [objekt.id], wohnobjektId: objekt.id });
+    expect((await json(await holeListe(key, `?wohnobjekt=${objekt.id}`))).daten.eintraege.find((x) => x.id === allgemein.id)).toMatchObject({ allgemein: true });
+    expect((await aendere(allgemein.id, key, { base_version: 2, telefon: "1" })).status).toBe(403);
+    for (const mehr of [{ allgemein: false }, { fuerAlleObjekte: false }]) expect((await aendere(allgemein.id, key, { base_version: 2, ...mehr })).status, JSON.stringify(mehr)).toBe(400);
   });
 
   it("Adressbuch über REST und MCP: Suche, Art, Ort, Seiten, Einzelabruf; unbekannte Art und zwei Orte → 400", async () => {

@@ -213,6 +213,13 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Höchstens zwei volle Prüfläufe gleichzeitig:** Scheitert ein Lauf mit „too many clients“ oder stürzt der Entwicklungsserver ab, zählt er nicht und wird wiederholt, wenn es ruhig ist; am Code wird deswegen nichts geändert.
 - **Dokument nur über die `Dokumentauswahl`:** Ein vorhandenes Dokument wählt man nur über den Baustein `Dokumentauswahl` (`src/components/ui/dokumentauswahl.tsx`, Feldtyp `dokument`), nie über ein natives Auswahlmenü; jede neue Verwendung bekommt eine Zeile in `src/lib/dokumente/passend.ts` und in `docs/dialoge.md`.
 - **Erzeugte Dokumente ins AuditLog:** Wege, die Dokumente erzeugen, schreiben `exportieren` oder `erzeugen` mit der `dokumentId` ins AuditLog; sonst erkennt die App keine Fassungen desselben Vorgangs.
+- **Mieter-Push nur über `mieter-anlaesse.ts`:** Mitteilungen an Mieter haben einen festen, neutralen Text (`src/lib/erinnerungen/mieter-anlaesse.ts`); Abos tragen `fuerMieter`, und der Versand nennt den Bereich. Der Worker wertet den Stand aus (`mieter-lauf.ts`), Fachdienste stoßen keinen Versand an.
+- **Zugang beendet, Abos weg:** Wer Mieter-Sitzungen beendet (Sperren, neues Passwort über Link), ruft auch `loescheMieterAbosInTx` auf.
+- **Wiederholte Erinnerung am Anlass:** Tägliche Wiederholung ist eine Eigenschaft des Anlasses (`TAEGLICH_WIEDERHOLT`, `Fund.wiederholen`), kein Sonderfall im Fachdienst.
+- **„Allgemein“ nur über `fuerAlleObjekte`:** Ob ein Kontakt allgemein ist, bestimmt nur dieses Kennzeichen, nie „keine Zuordnung“.
+- **Bildrechnung im Browser:** Nur als reine, zeilenweise Funktion in `src/lib` (Vorbild `src/lib/scan/`), in kurzen Häppchen auf dem Haupt-Thread gerechnet; keine Worker aus `blob:`-Adressen (die CSP sperrt sie) und kein WASM.
+- **Vorschläge zu Dateien:** Im Datei-Feld steht das Original, bis ein Vorschlag (z. B. Zuschnitt) sichtbar ist; nie wird ungesehen etwas anderes gespeichert.
+- **`DateiOderFotos` mit `ohneBlatt`:** Neue Verwendungen des Foto-Bausteins setzen `ohneBlatt`, wenn die Fotos keine Blätter sind (Schäden, Exposé, Übergabe, Zähler).
 
 ## Sparsam mit Kontext arbeiten
 

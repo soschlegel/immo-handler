@@ -121,7 +121,8 @@ export async function erzeugeWohnungsgeberbestaetigung(akteur: Akteur, mietverha
       titel: `${WGB_TITEL} zum ${formatiereDatum(d.einzug)} – ${a.personen.join(", ")}`,
       dateiname: `Wohnungsgeberbestaetigung_${dateinameTeil(mv.wohnung.bezeichnung)}_${datumZuEingabe(d.einzug)}.pdf`,
       datum,
-      objektArt: "Mietverhaeltnis",
+      // eigene Art im AuditLog: Mehrfach erzeugt sind es Fassungen, aber nie Fassungen der Auszugsbestätigung
+      objektArt: "Wohnungsgeberbestaetigung",
       vorlage: `${WGB_TITEL} ${WGB_VORLAGE.version}`,
     },
     async (tx) => {
@@ -174,7 +175,7 @@ export async function erzeugeAuszugsbestaetigung(akteur: Akteur, mietverhaeltnis
       titel: `${AUSZUG_TITEL} zum ${formatiereDatum(d.auszug)} – ${b.mieter.map((m) => m.name).join(", ")}`,
       dateiname: `Auszugsbestaetigung_${dateinameTeil(mv.wohnung.bezeichnung)}_${datumZuEingabe(d.auszug)}.pdf`,
       datum,
-      objektArt: "Mietverhaeltnis",
+      objektArt: "Auszugsbestaetigung",
       vorlage: `${AUSZUG_TITEL} ${AUSZUG_VORLAGE.version}`,
     },
     async () => ({ objektId: mv.id, wert: {} }),

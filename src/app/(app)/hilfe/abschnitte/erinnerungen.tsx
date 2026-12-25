@@ -43,7 +43,7 @@ export const Erinnerungen: HilfeAbschnitt = {
       </ul>
       <p>
         Jede Person bekommt nur Hinweise zu den Objekten, die sie sieht; Kaufkandidaten zählen nicht, Mieter bekommen
-        nichts. Die App prüft alle 15 Minuten; „Jetzt prüfen“ auf der Seite gleicht sofort ab, nach einer
+        davon nichts. Die App prüft alle 15 Minuten; „Jetzt prüfen“ auf der Seite gleicht sofort ab, nach einer
         neuen Zuordnung durch einen Administrator geschieht das beim nächsten Seitenaufruf von selbst. Fällt der Anlass weg
         (Aufgabe erledigt, Miete bezahlt), verschwindet der Hinweis beim nächsten Prüfen.
       </p>
@@ -54,7 +54,8 @@ export const Erinnerungen: HilfeAbschnitt = {
         der installierten App (siehe „Als App installieren“). Zwischen 21 und 7 Uhr
         (Ruhezeit, einstellbar) kommt nichts; danach gebündelt, etwa „3 neue Hinweise“. Einzige Ausnahme: Meldet ein Mieter
         einen Notfall, kommt die Mitteilung sofort und auch in der Ruhezeit, solange „Schadensmeldung eines Mieters“
-        eingeschaltet ist. Die Texte sind neutral („Ein
+        eingeschaltet ist. Ein <strong>offener Notfall</strong> erinnert jeden Morgen ab 7 Uhr (nach der Ruhezeit) noch einmal, bis
+        jemand beauftragt ist, ein Termin steht, der Schaden abgeschlossen oder die Dringlichkeit herabgesetzt ist. Die Texte sind neutral („Ein
         Mietverhältnis ist im Rückstand“) und nennen weder Mieter noch Beträge, weil sie über den Push-Dienst des
         Browser-Herstellers laufen und auf dem Sperrbildschirm stehen; Einzelheiten stehen in der App. Hinweise, die
         beim Öffnen von „Was steht an“ oder mit „Jetzt prüfen“ entstehen, sehen Sie gerade selbst – dafür kommt keine
@@ -62,6 +63,13 @@ export const Erinnerungen: HilfeAbschnitt = {
         kommt dafür wie gewohnt eine Mitteilung. Wer es anders
         möchte, schaltet für sich „Mitteilungen mit Einzelheiten“ ein. Administratoren können Mitteilungen am Gerät für
         die ganze Installation abschalten.
+      </p>
+      <p>
+        <strong>Mitteilungen an Mieter:</strong> Mieter mit Zugang können sich in ihrem Bereich unter „Konto“ auf ihrem Gerät melden
+        lassen, wenn es Neues zu ihrer Schadensmeldung gibt (Status, Termin oder Ihre Mitteilung, auch über einen API-Key). Der Text
+        ist immer derselbe und nennt nichts aus der Meldung; mehrere Änderungen kurz nacheinander ergeben eine Mitteilung, zwischen 21
+        und 7 Uhr kommt keine, sie folgt am Morgen. Administratoren schalten das unter Einstellungen › Erinnerungen ab; dann bleibt der
+        Hinweis im Mieterbereich.
       </p>
       <p>
         Über einen API-Key liest ein Programm oder KI-Assistent die eigenen Hinweise (REST <code>/api/v1/erinnerungen</code>,

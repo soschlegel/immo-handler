@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { baueMitteilung, istEreignis, neutralerText } from "./anlaesse";
 import { leseEinstellungen } from "./einstellungen";
-import { berlinZeit, gruppeVon, imFenster, inRuhezeit, isoWoche, nebenkostenStufe, tageBis, wochenEnde, wochenuebersichtFaellig } from "./regeln";
+import { berlinZeit, gruppeVon, imFenster, inRuhezeit, isoWoche, nebenkostenStufe, tageBis, wochenEnde, wochenuebersichtFaellig, wiederholungFaellig } from "./regeln";
 
 const tag = (s: string) => new Date(`${s}T00:00:00Z`);
 
@@ -84,6 +84,21 @@ describe("Erinnerungen: Einstellungen und Mitteilungstexte", () => {
     expect(alt.vertragVorlaufTage).toBe(30);
     expect(alt.ruheVon).toBe(21);
     expect(leseEinstellungen([1, 2]).mitteilungen).toBe(true);
+  });
+
+  it("tägliche Wiederholung: jeden Morgen ab 7 Uhr, höchstens einmal am Tag, nie in der Ruhezeit", () => {
+    const utc = (s: string) => new Date(`2026-12-${s}:00Z`);
+    const nacht = { von: 21, bis: 7 };
+    const gemeldet = utc("22T21:00"); // 22:00 in Berlin
+    expect(wiederholungFaellig(gemeldet, utc("23T05:45"), nacht)).toBe(false);
+    expect(wiederholungFaellig(gemeldet, utc("23T06:00"), nacht)).toBe(true);
+    // ohne Ruhezeit nicht um Mitternacht, mit langer erst danach
+    expect(wiederholungFaellig(utc("22T10:00"), utc("22T23:30"), { von: 0, bis: 0 })).toBe(false);
+    expect(wiederholungFaellig(gemeldet, utc("23T07:30"), { von: 21, bis: 9 })).toBe(false);
+    // am selben Tag nie, und nicht kurz nach einer späten Meldung
+    expect(wiederholungFaellig(utc("23T06:00"), utc("23T19:00"), nacht)).toBe(false);
+    expect(wiederholungFaellig(utc("23T22:55"), utc("24T06:00"), nacht)).toBe(false);
+    expect(wiederholungFaellig(utc("23T22:55"), utc("24T07:00"), nacht)).toBe(true);
   });
 
   it("neutrale Texte ohne Namen und Beträge, Mehrzahl", () => {

@@ -2,7 +2,7 @@
 // - „interessent-angaben“: Über einen Link sind Angaben oder Nachweise eingegangen, die noch niemand geprüft hat. Je Interessent und
 //   Prüfstand ein Hinweis: Speichert die Person mehrmals, bleibt es bei einem; nach dem Prüfen meldet sich der nächste Eingang neu.
 // - „interessent-loeschen“: Eine Frist zum Löschen ist erreicht (Absage, Vertragsschluss) oder ein offener Vorgang liegt seit sechs
-//   Monaten. Der Hinweis bleibt, bis gelöscht oder die Frist geändert ist.
+//   Monaten. Der Hinweis bleibt und wiederholt sich täglich (`TAEGLICH_WIEDERHOLT`), bis gelöscht oder die Frist geändert ist.
 // In den Daten stehen nie Namen oder Texte der Interessenten.
 
 import type { Prisma } from "@/generated/prisma/client";
@@ -28,7 +28,7 @@ export const interessentenAnlass: AnlassDefinition = {
         }
         const l = loeschVormerkung(i);
         if (l && l.ab.getTime() <= k.heute.getTime()) {
-          funde.push({ anlass: "interessent-loeschen", schluessel: `interessent-loeschen:${i.id}:${l.grund}:${l.ab.toISOString().slice(0, 10)}`, kette: `interessent-loeschen:${i.id}`, bezugId: i.id, datum: l.ab, daten: { pruefdaten: l.grund === "pruefdaten" ? 1 : 0 } });
+          funde.push({ anlass: "interessent-loeschen", schluessel: `interessent-loeschen:${i.id}:${l.grund}:${l.ab.toISOString().slice(0, 10)}`, kette: `interessent-loeschen:${i.id}`, bezugId: i.id, datum: l.ab, wiederholen: true, daten: { pruefdaten: l.grund === "pruefdaten" ? 1 : 0 } });
         }
         return funde;
       }),

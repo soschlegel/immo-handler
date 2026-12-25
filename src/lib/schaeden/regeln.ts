@@ -9,9 +9,12 @@
 // 4. Kosten eines Schadens: Summe der verknüpften Ausgaben, aller verknüpften Einnahmen und der Rest. Als erhaltene Erstattung der
 //    Versicherung zählen nur Einnahmen mit der Angabe VERSICHERUNG, nie Schadensersatz des Mieters; Einnahmen ohne Angabe
 //    (vor „nacharbeit6“ oder ohne Auswahl verknüpft) stehen für sich und werden nicht geraten.
+// 5. Ein Notfall wartet auf eine Reaktion, solange er „gemeldet“ oder „in Prüfung“ ist und weder ein Auftrag noch ein Termin
+//    eingetragen ist (Datum genügt, auch ohne Statuswechsel). So lange erinnert die App täglich; offen steht er bis zum Abschluss
+//    unter „Was steht an“.
 
 import { formatiereDatum } from "@/lib/datum";
-import { ABGESCHLOSSEN, type EinnahmeRolle, type SchadenMelder, type SchadenStatus } from "./arten";
+import { ABGESCHLOSSEN, type Dringlichkeit, type EinnahmeRolle, type SchadenMelder, type SchadenStatus } from "./arten";
 
 export function istAbgeschlossen(status: SchadenStatus): boolean {
   return (ABGESCHLOSSEN as readonly SchadenStatus[]).includes(status);
@@ -43,6 +46,18 @@ export function zeitfensterText(t: { terminVon: string | null; terminBis: string
 export function terminText(t: { terminAm: Date | null; terminVon: string | null; terminBis: string | null }): string {
   if (!t.terminAm) return "";
   return [formatiereDatum(t.terminAm), zeitfensterText(t)].filter(Boolean).join(", ");
+}
+
+/** Regel 5. */
+export function notfallWartet(x: { status: SchadenStatus; dringlichkeit: Dringlichkeit; beauftragtAm: Date | null; terminAm: Date | null }): boolean {
+  return x.dringlichkeit === "NOTFALL" && (x.status === "GEMELDET" || x.status === "IN_PRUEFUNG") && !x.beauftragtAm && !x.terminAm;
+}
+
+/** „Neues zu Ihrer Meldung „Wasserhahn tropft“ vom 25.12.2026“ – nur im Mieterbereich, nie in einer Mitteilung ans Gerät. */
+export function neuesText(m: { titel: string; gemeldetAm: Date }): string {
+  const zeichen = [...m.titel.replace(/\s+/g, " ").trim()];
+  const titel = zeichen.length > 60 ? `${zeichen.slice(0, 59).join("").trimEnd()}…` : zeichen.join("");
+  return `Neues zu Ihrer Meldung „${titel}“ vom ${formatiereDatum(m.gemeldetAm)}`;
 }
 
 /** Regel 3. */

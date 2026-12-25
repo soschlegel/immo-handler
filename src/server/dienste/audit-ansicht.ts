@@ -48,6 +48,9 @@ export const AUDIT_LINKS: Record<string, LinkFinder> = {
   Abrechnung: eigeneSeite("/abrechnungen", (ids) => db.abrechnung.findMany({ ...wo(ids), ...nurId })),
   Email: eigeneSeite("/postfach", (ids) => db.email.findMany({ ...wo(ids), ...nurId })),
   Schaden: eigeneSeite("/schaeden", (ids) => db.schaden.findMany({ ...wo(ids), ...nurId })),
+  // Schreiben am Mietverhältnis (Paket „interessenten“): Id ist die des Mietverhältnisses
+  Wohnungsgeberbestaetigung: eigeneSeite("/mietverhaeltnisse", (ids) => db.mietverhaeltnis.findMany({ ...wo(ids), ...nurId })),
+  Auszugsbestaetigung: eigeneSeite("/mietverhaeltnisse", (ids) => db.mietverhaeltnis.findMany({ ...wo(ids), ...nurId })),
   Interessent: eigeneSeite("/interessenten", (ids) => db.interessent.findMany({ ...wo(ids), ...nurId })),
   Aufgabe: sammelSeite("/aufgaben", (ids) => db.aufgabe.findMany({ ...wo(ids), ...nurId })),
   Vertrag: sammelSeite("/vertraege", (ids) => db.vertrag.findMany({ ...wo(ids), ...nurId })),

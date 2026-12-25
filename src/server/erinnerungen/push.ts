@@ -4,7 +4,10 @@
 // - VAPID: ein Schlüsselpaar je Installation, beim ersten Bedarf erzeugt (Sperre über Advisory-Lock), im
 //   Systemzustand „push-vapid“; der private Schlüssel nur verschlüsselt (secret-box, Zweck „push-vapid“).
 // - Schalter „Mitteilungen am Gerät“ für die ganze Installation (Systemzustand „erinnerungen“, nur ADMIN): aus = kein
-//   Versand, kein Anmelden neuer Geräte; Hinweise in der App bleiben.
+//   Versand, kein Anmelden neuer Geräte; Hinweise in der App bleiben. Daneben der Schalter für Mieter (Paket „nacharbeit7“): aus =
+//   nur die Mieter bekommen nichts; er wirkt nur, wenn Mitteilungen überhaupt erlaubt sind.
+// - Bereiche: Ein Abonnement gehört der Verwaltung oder dem Mieterbereich (`PushAbo.fuerMieter`); `sendeAnGeraete` sendet nur an die
+//   Geräte des genannten Bereichs (Vorgabe Verwaltung).
 // - Abonnements: Endpunkt und Schlüssel verschlüsselt (Zweck „push-abo“), eindeutig über SHA-256 des Endpunkts.
 // - An den Push-Dienst geht nur: der verschlüsselte Rumpf (Titel, Text, Ziel-Pfad in der App – neutral, außer die
 //   Person schaltet „mit Einzelheiten“ ein), die VAPID-Anmeldung (Ursprung des Dienstes, Ablaufzeit, Kontakt =
@@ -15,7 +18,7 @@ import type { Mitteilung } from "@/lib/erinnerungen/anlaesse";
 import { dnsAufloeser, type Aufloeser } from "@/server/abruf/abrufer";
 import { pushHost, sendeAnPushDienst, type PushErgebnis } from "@/server/abruf/push";
 import { erzeugeTransport, type Transport } from "@/server/abruf/transport";
-import { db } from "@/server/db";
+import { db, type Tx } from "@/server/db";
 import { entschluesseln, verschluesseln } from "@/server/secret-box";
 import { erzeugeVapidSchluessel, pushAnfrage, type VapidSchluessel } from "@/server/push/verschluesselung";
 
@@ -42,14 +45,31 @@ export function setzePushVersand(neu: PushVersand | null): void {
   versand = neu;
 }
 
-export async function pushErlaubt(): Promise<boolean> {
-  const z = await db.systemzustand.findUnique({ where: { schluessel: EINSTELLUNG }, select: { daten: true } });
-  const d = z?.daten as { pushAus?: unknown } | undefined;
-  return d?.pushAus !== true;
+async function leseSchalter(tx: Pick<Tx, "systemzustand">): Promise<{ pushAus: boolean; mieterPushAus: boolean }> {
+  const z = await tx.systemzustand.findUnique({ where: { schluessel: EINSTELLUNG }, select: { daten: true } });
+  const d = z?.daten as { pushAus?: unknown; mieterPushAus?: unknown } | undefined;
+  return { pushAus: d?.pushAus === true, mieterPushAus: d?.mieterPushAus === true };
 }
 
-export async function speicherePushErlaubt(tx: Pick<typeof db, "systemzustand">, erlaubt: boolean): Promise<void> {
-  const daten = { pushAus: !erlaubt };
+export async function pushErlaubt(): Promise<boolean> {
+  return !(await leseSchalter(db)).pushAus;
+}
+
+/** Dürfen Mitteilungen an Mieter hinaus? Beide Schalter müssen an sein. */
+export async function mieterPushErlaubt(): Promise<boolean> {
+  const s = await leseSchalter(db);
+  return !s.pushAus && !s.mieterPushAus;
+}
+
+/** Stellung des Schalters für Mieter, unabhängig vom Schalter der Installation (Anzeige in den Einstellungen). */
+export async function mieterSchalterAn(): Promise<boolean> {
+  return !(await leseSchalter(db)).mieterPushAus;
+}
+
+/** Ändert einen der beiden Schalter, der andere bleibt. */
+export async function speicherePushSchalter(tx: Tx, aenderung: { pushAus: boolean } | { mieterPushAus: boolean }): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('push-schalter'))`;
+  const daten = { ...(await leseSchalter(tx)), ...aenderung };
   await tx.systemzustand.upsert({ where: { schluessel: EINSTELLUNG }, create: { schluessel: EINSTELLUNG, daten }, update: { daten } });
 }
 
@@ -114,9 +134,13 @@ export interface VersandErgebnis {
   entfernt: number;
 }
 
-/** Sendet eine Mitteilung an alle Geräte einer Person; abgelaufene Abonnements (404/410) werden entfernt. `dringend`: Urgency „high“ (auch im Stromsparen). */
-export async function sendeAnGeraete(nutzerId: string, m: Mitteilung, o: { nurAboId?: string; dringend?: boolean } = {}): Promise<VersandErgebnis> {
-  const abos = await db.pushAbo.findMany({ where: { nutzerId, ...(o.nurAboId ? { id: o.nurAboId } : {}) }, select: { id: true, abo: true } });
+/**
+ * Sendet eine Mitteilung an alle Geräte einer Person in einem Bereich (Vorgabe Verwaltung, sonst `fuerMieter`); abgelaufene
+ * Abonnements (404/410) werden entfernt. `dringend`: Urgency „high“ (auch im Stromsparen). `angemeldetVor`: nur Geräte, die schon
+ * vorher angemeldet waren.
+ */
+export async function sendeAnGeraete(nutzerId: string, m: Mitteilung, o: { fuerMieter?: boolean; angemeldetVor?: Date; dringend?: boolean } = {}): Promise<VersandErgebnis> {
+  const abos = await db.pushAbo.findMany({ where: { nutzerId, fuerMieter: o.fuerMieter ?? false, ...(o.angemeldetVor ? { erstelltAm: { lt: o.angemeldetVor } } : {}) }, select: { id: true, abo: true } });
   const e: VersandErgebnis = { ok: 0, spaeter: 0, fehler: 0, entfernt: 0 };
   if (abos.length === 0) return e;
   const v = await vapidSchluessel();

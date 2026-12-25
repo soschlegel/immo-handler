@@ -24,10 +24,10 @@ export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: str
   // Paket „mieterhoehung“
   mietanpassung: { titel: "Mieterhöhung und Staffelmiete", hinweis: "Ab 14 Tage vor dem Ende der Zustimmungsfrist, wenn eine Indexanpassung noch nicht übernommen ist, und ab 30 Tage vor der nächsten Staffel." },
   // Paket „schaeden“
-  schadensmeldung: { titel: "Schadensmeldung eines Mieters", hinweis: "Wenn ein Mieter im Mieterbereich einen Schaden meldet (bis Sie den Status ändern) oder etwas nachreicht (bis Sie etwas in den Verlauf, zum Handwerker oder zum Termin eintragen). Meldet er einen Notfall, kommt die Mitteilung sofort und auch in der Ruhezeit. Ausgeschaltet kommt sie auch im Notfall nicht." },
-  schaeden: { titel: "Offene Schäden", hinweis: "Offene Notfälle und Schäden, an denen sich seit 14 Tagen nichts bewegt hat." },
+  schadensmeldung: { titel: "Schadensmeldung eines Mieters", hinweis: "Wenn ein Mieter im Mieterbereich einen Schaden meldet (bis Sie den Status ändern) oder etwas nachreicht (bis Sie etwas in den Verlauf, zum Handwerker oder zum Termin eintragen). Meldet er einen Notfall, kommt die Mitteilung sofort und auch in der Ruhezeit, danach einmal am Tag, bis Sie reagieren. Ausgeschaltet kommt sie auch im Notfall nicht." },
+  schaeden: { titel: "Offene Schäden", hinweis: "Offene Notfälle (mit täglicher Erinnerung, bis jemand beauftragt ist oder ein Termin steht) und Schäden, an denen sich seit 14 Tagen nichts bewegt hat." },
   // Paket „interessenten“
-  interessenten: { titel: "Interessenten", hinweis: "Wenn über einen Link Angaben eines Interessenten eingehen (bis Sie sie geprüft haben) und wenn Daten zu löschen sind: nach einer Absage, nach dem Vertragsschluss oder wenn sich sechs Monate nichts bewegt hat." },
+  interessenten: { titel: "Interessenten", hinweis: "Wenn über einen Link Angaben eines Interessenten eingehen (bis Sie sie geprüft haben) und wenn Daten zu löschen sind: nach einer Absage, nach dem Vertragsschluss oder wenn sich sechs Monate nichts bewegt hat (einmal am Tag, bis gelöscht ist)." },
   woche: { titel: "Wochenübersicht", hinweis: "Montags ab 7 Uhr: was diese Woche ansteht, offene Rückstände, neue Dateien im Eingang." },
 };
 
@@ -76,6 +76,18 @@ export const DURCHBRICHT_RUHEZEIT: readonly Anlass[] = ["schaden-notfallmeldung"
 
 export function durchbrichtRuhezeit(anlass: string): boolean {
   return (DURCHBRICHT_RUHEZEIT as readonly string[]).includes(anlass);
+}
+
+/**
+ * Anlässe, die sich täglich wiederholen, solange niemand reagiert hat (Paket „nacharbeit7“): Derselbe Hinweis wird wieder ungelesen
+ * und geht noch einmal als Mitteilung hinaus – höchstens einmal am Kalendertag, ab 7 Uhr und nie in
+ * der Ruhezeit (die Ausnahme oben gilt nur für die erste Mitteilung). Wann „niemand reagiert hat“, sagt der Anlass selbst
+ * (`Fund.wiederholen`); das Fällige bestimmt `wiederholungFaellig` (./regeln.ts).
+ */
+export const TAEGLICH_WIEDERHOLT: readonly Anlass[] = ["schaden-notfallmeldung", "schaden-notfall", "interessent-loeschen"];
+
+export function wirdTaeglichWiederholt(anlass: string): boolean {
+  return (TAEGLICH_WIEDERHOLT as readonly string[]).includes(anlass);
 }
 
 /** Neutraler Text für einen Hinweis bzw. für n Hinweise desselben Anlasses. */

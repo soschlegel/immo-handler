@@ -18,7 +18,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { heute, TAG_MS } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { leseAngaben, type Angaben } from "@/lib/interessenten/angaben";
-import { MAX_OFFEN_GESAMT, MAX_OFFEN_JE_TAG, MAX_SPEICHERN_JE_STUNDE, MAX_SPEICHERN_JE_TAG, MAX_UNTERLAGEN, UNTERLAGE_ARTEN, type InteressentPhase, type UnterlageArt } from "@/lib/interessenten/arten";
+import { LINK_TAGE_MAX, MAX_OFFEN_GESAMT, MAX_OFFEN_JE_TAG, MAX_SPEICHERN_JE_STUNDE, MAX_SPEICHERN_JE_TAG, MAX_UNTERLAGEN, UNTERLAGE_ARTEN, type InteressentPhase, type UnterlageArt } from "@/lib/interessenten/arten";
 import { leseEinstellungen, type LinkEinstellungen } from "@/lib/interessenten/link";
 import { phaseErlaubt } from "@/lib/interessenten/regeln";
 import { einheitText } from "@/lib/nutzung";
@@ -28,8 +28,9 @@ import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
 import { oeffentlicherEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
-import { gleicherHash, hashLinkToken, siehtAusWieLinkToken } from "@/server/interessenten/token";
+import { hashLinkToken, siehtAusWieLinkToken } from "@/server/interessenten/token";
 import { bereiteUnterlageAuf, pruefeUnterlageAuswahl, unterlageName } from "@/server/interessenten/unterlagen";
+import { gezaehlteLinks } from "@/server/interessenten/zaehlung";
 import { verantwortliche, vermieterVollstaendig } from "@/server/interessenten/vermieter";
 import type { DateiQuelle } from "@/server/pdf/fotos-pdf";
 import { legeDateiAb } from "@/server/speicher";
@@ -68,12 +69,11 @@ interface GueltigerLink {
 /** Der Link zum Token, wenn er jetzt gilt; sonst null (siehe Dateikopf). */
 async function ladeGueltigen(client: Tx | typeof db, token: unknown): Promise<GueltigerLink | null> {
   if (!siehtAusWieLinkToken(token)) return null;
-  const hash = hashLinkToken(token);
   const l = await client.interessentLink.findUnique({
-    where: { tokenHash: hash },
-    select: { id: true, wohnungId: true, interessentId: true, phase: true, tokenHash: true, einstellungen: true, laeuftAbAm: true, widerrufenAm: true, angaben: true, angabenAm: true, interessent: { select: { stand: true } } },
+    where: { tokenHash: hashLinkToken(token) },
+    select: { id: true, wohnungId: true, interessentId: true, phase: true, einstellungen: true, laeuftAbAm: true, widerrufenAm: true, angaben: true, angabenAm: true, interessent: { select: { stand: true } } },
   });
-  if (!l || !gleicherHash(l.tokenHash, hash)) return null;
+  if (!l) return null;
   if (l.widerrufenAm !== null || l.laeuftAbAm.getTime() <= Date.now()) return null;
   if (l.interessentId ? !l.interessent || !phaseErlaubt(l.phase, l.interessent.stand) : l.phase !== "BESICHTIGUNG") return null;
   return { id: l.id, wohnungId: l.wohnungId, interessentId: l.interessentId, phase: l.phase, einstellungen: leseEinstellungen(l.einstellungen), laeuftAbAm: l.laeuftAbAm, angaben: l.angaben, angabenAm: l.angabenAm };
@@ -137,11 +137,15 @@ export async function oeffneLink(token: unknown, absender: string): Promise<Link
   };
 }
 
-/** Speicherungen des Links zählen: personenbezogene je Stunde und Tag, offene je Tag und insgesamt. */
-async function begrenzeLink(client: Tx | typeof db, l: Pick<GueltigerLink, "id" | "interessentId">): Promise<void> {
-  const zaehle = (seitMs: number | null) => client.interessentEingang.count({ where: { linkId: l.id, ...(seitMs === null ? {} : { erstelltAm: { gt: new Date(Date.now() - seitMs) } }) } });
+/**
+ * Speicherungen zählen: je Interessent und Phase (Stunde und Tag), beim offenen Link je Einheit (Tag und gesamt). Frühere Links zählen
+ * mit, damit ein neuer Link die Grenze nicht zurücksetzt. „Gesamt“ meint die letzten 30 Tage, so lange gilt ein Link höchstens – sonst
+ * wäre eine Einheit nach 100 Anfragen für immer gesperrt.
+ */
+async function begrenzeLink(client: Tx | typeof db, l: Pick<GueltigerLink, "interessentId" | "wohnungId" | "phase">): Promise<void> {
+  const zaehle = (seitMs: number) => client.interessentEingang.count({ where: { link: gezaehlteLinks(l), erstelltAm: { gt: new Date(Date.now() - seitMs) } } });
   if (l.interessentId === null) {
-    if ((await zaehle(null)) >= MAX_OFFEN_GESAMT || (await zaehle(TAG_MS)) >= MAX_OFFEN_JE_TAG) throw new ZuVieleAnfragenFehler(TAG_MS / 1000, MELDUNG_OFFEN_VOLL);
+    if ((await zaehle(LINK_TAGE_MAX * TAG_MS)) >= MAX_OFFEN_GESAMT || (await zaehle(TAG_MS)) >= MAX_OFFEN_JE_TAG) throw new ZuVieleAnfragenFehler(TAG_MS / 1000, MELDUNG_OFFEN_VOLL);
     return;
   }
   if ((await zaehle(TAG_MS)) >= MAX_SPEICHERN_JE_TAG) throw new ZuVieleAnfragenFehler(TAG_MS / 1000, MELDUNG_ZU_VIELE_SPEICHERN);

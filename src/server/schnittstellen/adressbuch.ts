@@ -61,7 +61,7 @@ export const adressbuch: Art = {
     { name: "art", typ: "text", beschreibung: `Gruppen (${ART_GRUPPEN.map((g) => g.id).join(", ")}) oder Arten (${ADRESS_ARTEN.join(", ")}), mehrere mit Komma.` },
     { name: "wohnobjekt", typ: "id", beschreibung: "Nur dieses Wohnobjekt mit seinen Einheiten und Mietverhältnissen (Id)." },
     { name: "wohnung", typ: "id", beschreibung: "Nur diese Einheit: ihre Mieter, deren Kontakte und ihre Eigentümer (Id)." },
-    { name: "allgemein", typ: "boolean", beschreibung: "true: nur allgemeine Kontakte ohne Objekt." },
+    { name: "allgemein", typ: "boolean", beschreibung: "true: nur allgemeine Kontakte (für alle Objekte wählbar)." },
     { name: "fruehere", typ: "boolean", beschreibung: "true: auch frühere Mieter. Ohne sie nennt fruehereAusgeblendet, wie viele fehlen." },
     { name: "kandidaten", typ: "boolean", beschreibung: "true: auch Personen an Kaufkandidaten und verworfenen Objekten." },
   ],

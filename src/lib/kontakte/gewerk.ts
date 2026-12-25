@@ -17,7 +17,7 @@
 // Reihenfolge der Angebote (Entscheidung des Eigentümers):
 //   1. am Objekt, bevorzugt und mit passendem Gewerk
 //   2. übrige am Objekt
-//   3. allgemeine Kontakte
+//   3. allgemeine Kontakte (für alle Objekte), die nicht zusätzlich an diesem Objekt stehen
 // Innerhalb von 2 und 3 stehen passende vor nicht passenden, bevorzugte vor den übrigen, dann Handwerker, Hausmeister und
 // Versorger vor den anderen Rollen, zuletzt der Name.
 

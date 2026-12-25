@@ -191,7 +191,55 @@ describe.skipIf(!hatTestDatenbank)("Interessenten in der Verwaltung (Datenbank)"
     const x = await holeInteressent(ed, id);
     expect(x.personen).toHaveLength(1);
     expect(x.loeschen).toBeNull();
+    // ohne Rückweg über alte Links
+    expect(x.pruefung).toMatchObject({ links: [], eingaben: [], unterlagen: [], vorschlaege: [] });
     await expect(loeschePruefdaten(n.viewer.sitzung, id)).rejects.toBeInstanceOf(VerbotenFehler);
+  });
+
+  it("Prüfangaben löschen nach der Übernahme: am Interessenten nur Name, Stand, Verlauf und Verweis, am Mietverhältnis bleibt das Übernommene", async () => {
+    const { ed, id } = await ausgewaehlt();
+    const x = (await holeInteressent(ed, id)).pruefung!;
+    await uebernimmVorschlaege(ed, id, x.kennzeichen, x.vorschlaege.map((v) => v.schluessel));
+    const { mietverhaeltnisId } = await uebernimmAlsMieter(ed, id, await version(id), { beginn: datumZuEingabe(heute()), kaltmiete: "650", mieter: [{ name: "Mara Muster", telefon: "0341 999", anrede: "FRAU" }], iban: IBAN, kontoinhaber: "Mara Muster", notfallName: "Nora Not", notfallTelefon: "0170 5" });
+    await loeschePruefdaten(ed, id);
+    expect(await db.interessentPerson.findMany({ where: { interessentId: id }, orderBy: { reihenfolge: "asc" } })).toMatchObject([
+      { vorname: "Mara", name: "Muster", anrede: null, geburtsdatum: null, anschrift: null, telefon: null, email: null },
+      { vorname: "Kim", name: "Muster", geburtsdatum: null },
+    ]);
+    expect(await db.interessent.findUniqueOrThrow({ where: { id } })).toMatchObject({ stand: "VERTRAG", mietverhaeltnisId, iban: null, kontoinhaber: null, notfallName: null, notfallTelefon: null, notfallBeziehung: null, erwachsene: null, kinder: null, notiz: null, wunschtermine: null, besichtigungAm: null });
+    expect((await holeInteressent(ed, id)).verlauf.length).toBeGreaterThan(1);
+    expect(await holeMieterBank(ed, mietverhaeltnisId)).toEqual({ iban: IBAN, kontoinhaber: "Mara Muster" });
+    expect(await db.mieter.findFirstOrThrow({ where: { mietverhaeltnisId } })).toMatchObject({ telefon: "0341 999", anrede: "FRAU" });
+    // Der Notfallkontakt gehört genau zu diesem Mietverhältnis, nie „für alle Objekte“; der Mieter bekommt nichts Automatisches
+    expect(await db.kontakt.findMany({ include: { objekte: true } })).toMatchObject([{ mietverhaeltnisId, name: "Nora Not", fuerAlleObjekte: false, objekte: [] }]);
+    expect((await listeAdressbuch(ed, { allgemein: true })).eintraege).toEqual([]);
+    expect([await db.mieterZugang.count(), await db.mieterEinladung.count(), await db.pushAbo.count()]).toEqual([0, 0, 0]);
+  });
+
+  it("fällige Löschung erinnert täglich einmal, bis gelöscht ist; neue Angaben nur einmal", async () => {
+    const { ed, id } = await ausgewaehlt();
+    const am = (tage: number, stunde: number) => new Date(heute().getTime() + tage * 86_400_000 + stunde * 3_600_000);
+    const hinweis = (anlass: string) => db.erinnerung.findFirst({ where: { nutzerId: ed.nutzer.id, anlass, erledigtAm: null } });
+    const gelesen = () => db.erinnerung.updateMany({ data: { gelesenAm: new Date(), gesendetAm: am(0, 10), erzeugtAm: am(0, 10) } });
+    await fuehreErinnerungslaufAus({ jetzt: am(0, 10) });
+    await gelesen();
+    await fuehreErinnerungslaufAus({ jetzt: am(1, 12) });
+    expect(await hinweis("interessent-angaben")).toMatchObject({ wiederholtAm: null });
+    expect((await hinweis("interessent-angaben"))!.gelesenAm).not.toBeNull();
+
+    await setzeInteressentStand(ed, id, await version(id), { stand: "ABGESAGT" });
+    await db.interessent.update({ where: { id }, data: { loeschenAb: heute(), geprueftAm: new Date() } });
+    await fuehreErinnerungslaufAus({ jetzt: am(0, 10) });
+    await gelesen();
+    await fuehreErinnerungslaufAus({ jetzt: am(0, 14) });
+    expect((await hinweis("interessent-loeschen"))!.gelesenAm).not.toBeNull();
+    await fuehreErinnerungslaufAus({ jetzt: am(1, 12) });
+    expect(await hinweis("interessent-loeschen")).toMatchObject({ gelesenAm: null, wiederholtAm: am(1, 12) });
+    await fuehreErinnerungslaufAus({ jetzt: am(1, 15) });
+    expect(await hinweis("interessent-loeschen")).toMatchObject({ wiederholtAm: am(1, 12) });
+    await loescheInteressent(ed, id);
+    await fuehreErinnerungslaufAus({ jetzt: am(2, 12) });
+    expect(await hinweis("interessent-loeschen")).toBeNull();
   });
 
   it("Interessent löschen: nichts bleibt, auch keine Datei und kein Name; im AuditLog nur, dass gelöscht wurde", async () => {

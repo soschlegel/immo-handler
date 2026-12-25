@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (interessenten)
+## 0.2.92 – 25.12.2026
 
 ### Neu
 
@@ -10,7 +10,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Links ohne Konto** für die Selbstauskunft, getrennt nach drei Zeitpunkten (vor der Besichtigung, bei Anmietungsinteresse, nach der Entscheidung) nach der Orientierungshilfe der Datenschutzkonferenz; dazu ein offener Link für Aushang oder Anzeige. 14 Tage gültig (höchstens 30), bis dahin änderbar, jederzeit widerrufbar. Die App verschickt nichts.
 - **Eingaben sind Vorschläge:** Bisheriger und neuer Wert nebeneinander, je Feld oder gesammelt zu übernehmen. **„Als Mieter übernehmen“** legt nach einer Prüfmaske Mietverhältnis, Mieter, Bankverbindung, Notfallkontakt und die Aufgabe zur Wohnungsgeberbestätigung an.
 - **Nachweise** (PDF oder Foto) nur nach der Entscheidung, geprüft und von den Dokumenten getrennt: keine Texterkennung, keine KI, keine Suche, nicht über REST oder MCP; jeder Abruf steht im Protokoll.
-- **Löschfristen:** sechs Monate nach Absage oder Rückzug, vier Wochen (einstellbar) nach dem Vertrag für Nachweise und Antworten zur Prüfung, mit Hinweis unter „Was steht an“. Gelöscht wird nur nach Bestätigung, dann vollständig.
+- **Löschfristen:** sechs Monate nach Absage oder Rückzug, vier Wochen (einstellbar) nach dem Vertrag für Nachweise und Antworten zur Prüfung, mit täglich wiederholtem Hinweis unter „Was steht an“. Nach dem Vertragsschluss bleiben am Interessenten nur Name, Stand, Verlauf und der Verweis auf das Mietverhältnis. Gelöscht wird nur nach Bestätigung, dann vollständig.
 - **Wohnungsgeberbestätigung** (§ 19 BMG) am Mietverhältnis: PDF mit genau den vorgeschriebenen Angaben, Angaben für den Onlinedienst zum Kopieren mit Anleitung, Stand mit Zuordnungsmerkmal, Aufgabe mit Frist beim Anlegen eines Mietverhältnisses, Link zum Onlinedienst am Wohnobjekt. Für den Auszug ein freiwilliges Schreiben „Bestätigung des Auszugs“.
 - **Bankverbindung des Mieters** am Mietverhältnis (für Guthaben und die Rückzahlung der Kaution).
 - **Neuer Hinweis-Anlass „Interessenten“:** neue Angaben, fällige Löschungen; ohne Namen.
@@ -20,12 +20,38 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 - Aufgaben zum Auszug: achter, nicht vorausgewählter Schritt „Auszug bestätigen (freiwillig)“.
 - Der Entwurf eines Mietvertrags übernimmt Geburtsdatum und bisherige Anschrift aus einem übernommenen Interessenten.
-- Datenschutzerklärung und Nutzungsbedingungen: Abschnitt „Für Mietinteressenten“, Fassung 24.
+- Datenschutzerklärung und Nutzungsbedingungen: Abschnitt „Für Mietinteressenten“, Fassung 25.
 
 ### Technisch
 
 - Migration `interessenten`, rein ergänzend: `Interessent`, `InteressentPerson`, `InteressentLink`, `InteressentEingang`, `InteressentUnterlage`, `InteressentVerlauf`, `MieterBankverbindung`; neue Spalten an `Mietverhaeltnis`, `Wohnobjekt` und `Aufgabe`.
 
+## 0.2.91 – 25.12.2026
+
+### Neu
+
+- **Fotografierte Blätter zuschneiden:** Beim Hochladen sucht die App auf jedem Foto die Ecken des Blatts und zeigt den zugeschnittenen, entzerrten Stand als Vorschlag mit Vorher und Nachher. Gespeichert wird der Vorschlag ohne weiteren Schritt, „Original behalten“ genügt für das Gegenteil. Ist das Blatt nicht sicher erkannt, bleibt das Original.
+- **Dialog „Zuschneiden“:** Ecken mit Finger, Maus oder Pfeiltasten verschieben (mit Lupe), um 90° drehen, auf Wunsch Papier aufhellen; mehrere Fotos der Reihe nach. Gilt überall, wo Fotos zu einem Dokument werden, nicht in der Kategorie „Foto“ und nicht bei Schadens-, Exposé- und Übergabefotos.
+
+### Geändert
+
+- Einzelne Fotos und Fotos ohne „Als ein Dokument (PDF) ablegen“ erscheinen auch im Eingang mit Vorschau in der Liste.
+- Kein neues Paket, keine Migration; gerechnet wird im Browser, der Server prüft die Bilder wie bisher.
+## 0.2.90 – 25.12.2026
+
+### Neu
+
+- **Mitteilungen aufs Gerät für Mieter:** Mieter schalten unter „Konto“ ein, dass sich ihr Gerät meldet, wenn es Neues zu einer Schadensmeldung gibt (Status, Termin, Mitteilung der Verwaltung, auch über einen API-Key). Der Text ist fest und nennt nichts aus der Meldung. Mehrere Änderungen kurz nacheinander ergeben eine Mitteilung (je Meldung höchstens alle 15 Minuten, 10 je Mietverhältnis und Tag); zwischen 21 und 7 Uhr kommt keine, sie folgt am Morgen. Gesperrte Zugänge bekommen nichts, ihre Geräte werden abgemeldet.
+- **Einstellungen › Erinnerungen:** Administratoren schalten die Mitteilungen an Mieter ab (Vorgabe: an).
+- **Kontakte „für alle Objekte“ und zusätzlich an einzelnen:** Ein allgemeiner Kontakt bleibt überall wählbar, wenn er einem Objekt zugeordnet wird, zum Beispiel, damit dessen Mieter ihn sehen. Das Kennzeichen setzen Administratoren auf der Kontaktkarte.
+
+### Geändert
+
+- **Offener Notfall bleibt sichtbar:** Er steht unter „Was steht an“, bis der Schaden abgeschlossen ist, auch wenn der Mieter etwas nachreicht, und erinnert jeden Morgen erneut, bis jemand beauftragt ist, ein Termin steht oder die Dringlichkeit herabgesetzt wird.
+- „Neues zu Ihrer Meldung“ im Mieterbereich nennt den Titel der Meldung.
+- `allgemein` eines Kontakts (REST, MCP, Adressbuch-Filter) heißt „für alle Objekte wählbar“, nicht mehr „ohne Objekt“; `wohnobjektIds` kann dabei gefüllt sein.
+- Datenschutzerklärung und Nutzungsbedingungen (Fassung 24): Mitteilungen aufs Gerät für Mieter.
+- Migration `nacharbeit7` (rein ergänzend): `Kontakt.fuerAlleObjekte` (bisher allgemeine Kontakte bekommen es), `PushAbo.fuerMieter`, `Erinnerung.wiederholtAm`, Tabelle `MieterMitteilung`.
 ## 0.2.89 – 25.12.2026
 
 ### Neu

@@ -48,10 +48,10 @@ function EMail({ e }: { e: Eintrag }) {
 }
 
 function Orte({ e }: { e: Eintrag }) {
-  if (e.allgemein) return <span>allgemein</span>;
   const mehr = e.orte.length - MAX_ORTE;
   return (
     <>
+      {e.allgemein && <span className="block">allgemein{e.orte.length > 0 && ", dazu"}</span>}
       {e.orte.slice(0, MAX_ORTE).map((o, i) => (
         <span key={i} className="block break-words">
           {o.href ? (

@@ -50,7 +50,7 @@ export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur
           ) : (
             <>
               <p className="min-w-0 flex-1 basis-60">
-                {link ? `Offener Link gültig bis ${formatiereZeitpunkt(link.laeuftAbAm)} Uhr, ${link.eingaenge} von höchstens ${MAX_OFFEN_GESAMT} Anfragen.` : "Offener Link für Aushang oder Anzeige: Wer ihn ausfüllt, steht hier als neue Anfrage."}
+                {link ? `Offener Link gültig bis ${formatiereZeitpunkt(link.laeuftAbAm)} Uhr, ${link.eingaenge} von höchstens ${MAX_OFFEN_GESAMT} Anfragen in 30 Tagen.` : "Offener Link für Aushang oder Anzeige: Wer ihn ausfüllt, steht hier als neue Anfrage."}
               </p>
               <LinkDialog
                 adresse="offenerlink-neu"

@@ -110,7 +110,7 @@ export async function ladeZuordnungsDaten(sicht?: Sicht | null): Promise<Zuordnu
     }),
     db.kontakt.findMany({
       where: quelle(sicht, f?.kontakt, BESTAND_KONTAKT),
-      select: { id: true, email: true, mietverhaeltnisId: true, objekte: { select: { wohnobjektId: true } } },
+      select: { id: true, email: true, mietverhaeltnisId: true, fuerAlleObjekte: true, objekte: { select: { wohnobjektId: true } } },
       orderBy: { erstelltAm: "asc" },
     }),
     db.hausverwaltung.findMany({
@@ -129,7 +129,8 @@ export async function ladeZuordnungsDaten(sicht?: Sicht | null): Promise<Zuordnu
       beginn: m.mietverhaeltnis.beginn,
       ende: m.mietverhaeltnis.ende,
     })),
-    kontakte: kontakte.map(({ objekte, ...k }) => ({ ...k, email: norm(k.email), wohnobjektIds: objekte.map((o) => o.wohnobjektId).filter((id) => !f || f.objekte.has(id)) })),
+    // Ein Kontakt für alle Objekte legt keinen Ort nahe, auch wenn er zusätzlich an genau einem Objekt steht.
+    kontakte: kontakte.map(({ objekte, fuerAlleObjekte, ...k }) => ({ ...k, email: norm(k.email), wohnobjektIds: fuerAlleObjekte ? [] : objekte.map((o) => o.wohnobjektId).filter((id) => !f || f.objekte.has(id)) })),
     // Eingeschränkt: „bei genau einem Wohnobjekt auch dieses“ nur unter Objekten mit Änderungsrecht.
     hausverwaltungen: hv.map((h) => ({
       id: h.id,

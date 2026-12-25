@@ -1,8 +1,11 @@
 // Token der Einladungslinks für Interessenten (Paket „interessenten“). Muster: src/server/anmeldung/einladungs-token.ts.
 // 32 Byte Zufall (256 Bit) gehen genau einmal als Link an die Verwaltung; gespeichert wird nur der SHA-256 mit eigenem Zweck, damit
 // ein Token des einen Wegs nie auf dem anderen gilt. Das Token steht nie in Protokollen, Fehlermeldungen oder im AuditLog.
+//
+// Kein eigener zeitkonstanter Vergleich: Nachgeschlagen wird der SHA-256 über den eindeutigen Index. Ein Zeitunterschied dabei hinge
+// am Hash, den ein Angreifer nicht gezielt formen kann, nicht am Token; die Sicherheit liegt in den 256 Bit Zufall.
 
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 const TOKEN_BYTES = 32;
 const MUSTER = /^[A-Za-z0-9_-]{43}$/;
@@ -19,13 +22,6 @@ export function erzeugeLinkToken(zufall: (n: number) => Buffer = randomBytes): {
 /** Vorprüfung der Form (sagt nichts über die Gültigkeit). */
 export function siehtAusWieLinkToken(text: unknown): text is string {
   return typeof text === "string" && MUSTER.test(text);
-}
-
-/** Vergleicht zwei Hashes (hex) in gleichbleibender Zeit. */
-export function gleicherHash(a: string, b: string): boolean {
-  const x = Buffer.from(a, "hex");
-  const y = Buffer.from(b, "hex");
-  return x.length === 32 && y.length === 32 && timingSafeEqual(x, y);
 }
 
 /** Pfad des Links: nur das Token, keine weitere Kennung. */

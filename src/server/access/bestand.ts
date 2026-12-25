@@ -46,7 +46,7 @@ export const BESTAND_AN_MIETVERHAELTNIS = { mietverhaeltnis: BESTAND_AN_WOHNUNG 
 /** Einträge mit genau einem Ort `wohnobjektId | wohnungId` (Buchung, Darlehen, Aufgabe, Vertrag). */
 export const BESTAND_OBJEKT_ODER_WOHNUNG = { OR: [{ wohnobjekt: BESTAND_OBJEKT }, { wohnung: BESTAND_WOHNUNG }] };
 
-/** Kontakte: an mindestens einem Objekt im Bestand, am Mietverhältnis oder allgemein (ohne Ort). */
+/** Kontakte: an mindestens einem Objekt im Bestand, am Mietverhältnis oder allgemein. */
 export const BESTAND_KONTAKT: Prisma.KontaktWhereInput = {
   OR: [{ objekte: { some: { wohnobjekt: BESTAND_OBJEKT } } }, BESTAND_AN_MIETVERHAELTNIS, ALLGEMEINER_KONTAKT],
 };

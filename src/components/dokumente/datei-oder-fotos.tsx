@@ -10,29 +10,49 @@
 // `wahlFeld` (nur Eingang): Dort sind mehrere Dateien mehrere Einträge; bei mehreren Fotos kommt die Wahl „Als ein
 // Dokument (PDF) ablegen“ dazu und geht als `<wahlFeld>=ja` mit.
 //
+// Blätter zuschneiden (Paket „scan“): Auf jedem Foto sucht der Browser die Ecken des Blatts. Sicher erkannt gilt der Zuschnitt
+// als Vorschlag und steht mit Vorher und Nachher in der Liste; sonst bleibt das Original, bis der Anwender die Ecken setzt.
+// Solange ein Vorschlag nicht zu sehen ist, steht das Original im Datei-Feld: Zugeschnitten wird nie ungesehen.
+// `ohneBlatt` nennt ein Feld und den Wert, bei dem die Fotos keine Blätter sind (Kategorie „Foto“).
+//
 // Am Handy bietet das Feld (ohne `capture`) Kamera und Dateien an; „Foto aufnehmen“ öffnet direkt die Kamera und hängt
 // das Bild als nächste Seite an.
 
-import { Camera, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Camera, Crop, Plus, X } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FELD_KLASSEN } from "@/components/ui/felder";
 import { cn } from "@/lib/cn";
 import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 import { ergebnisText, FOTO_ACCEPT, istFoto, pruefeAuswahl, verschiebe, type AuswahlDatei } from "@/lib/fotos-dokument";
+import type { Viereck } from "@/lib/scan/geometrie";
+import { alsVorschlag, blattStand, geltenderZuschnitt, gleicherZuschnitt, type Wahl, type Zuschnitt } from "@/lib/scan/wahl";
+import { BlattZeile } from "./blatt-zeile";
 import { verkleinereFoto } from "./foto-verkleinern";
+import { erkenneImBild, schneideZu } from "./foto-zuschneiden";
 import { SeitenListe } from "./seiten-liste";
+import { ZuschneidenDialog } from "./zuschneiden-dialog";
 
 interface Seite {
   schluessel: string;
   original: File;
 }
 
-/** Ergebnis des Verkleinerns je Seite */
+/** Ergebnis der Vorbereitung je Seite */
 interface Fertig {
   datei: File;
   kachel: string | null;
+  /** Paket „scan“: sicher erkannte Ecken; ob der Browser zuschneiden kann; das zuletzt gerechnete Ergebnis */
+  blatt: Viereck | null;
+  zuschneidbar: boolean;
+  zuschnitt?: { fuer: Zuschnitt; datei: File; kachel: string | null };
 }
+
+function gibKachelnFrei(f: Fertig) {
+  for (const k of [f.kachel, f.zuschnitt?.kachel]) if (k) URL.revokeObjectURL(k);
+}
+
+const WARTEN = "Die Fotos werden noch vorbereitet. Bitte einen Moment warten.";
 
 const angaben = (d: File): AuswahlDatei => ({ name: d.name, typ: d.type, groesse: d.size });
 
@@ -43,6 +63,7 @@ export function DateiOderFotos({
   accept = UPLOAD_ACCEPT,
   wahlFeld,
   onAnzahl,
+  ohneBlatt,
   ...verknuepfung
 }: {
   name: string;
@@ -50,6 +71,7 @@ export function DateiOderFotos({
   wahlFeld?: string;
   /** Zahl der gewählten Dateien nach jeder Änderung */
   onAnzahl?: (anzahl: number) => void;
+  ohneBlatt?: { feld: string; wert: string };
   // Vom Formularfeld:
   id?: string;
   "aria-describedby"?: string;
@@ -68,6 +90,13 @@ export function DateiOderFotos({
   /** Laufnummer: Ein neuer Stand löst das Verkleinern des vorigen ab. */
   const lauf = useRef(0);
   const ergebnisse = useRef(new Map<string, Fertig>());
+  /** Entscheidungen des Anwenders je Seite; ohne Eintrag gilt der Vorschlag bzw. das Original (src/lib/scan/wahl.ts) */
+  const wahlen = useRef(new Map<string, Wahl>());
+  const [wahl, setWahl] = useState<Record<string, Wahl>>({});
+  const [schneiden, setSchneiden] = useState(false);
+  const [misslungen, setMisslungen] = useState<readonly string[]>([]);
+  /** offener Zuschneide-Dialog: Seite, und ob danach die nächste folgt */
+  const [dialog, setDialog] = useState<{ index: number; reihe: boolean } | null>(null);
   /** Grund, aus dem gerade nicht abgeschickt werden darf */
   const sperre = useRef<string | null>(null);
 
@@ -89,10 +118,26 @@ export function DateiOderFotos({
     const alle = ergebnisse.current;
     return () => {
       lauf.current += 1; // laufendes Verkleinern abbrechen
-      for (const f of alle.values()) if (f.kachel) URL.revokeObjectURL(f.kachel);
+      for (const f of alle.values()) gibKachelnFrei(f);
       alle.clear();
     };
   }, []);
+
+  // Andere Kategorie gewählt: Zuschneiden kommt dazu oder fällt weg.
+  const beiFeldwechsel = useEffectEvent((e: Event) => {
+    if (seiten.length > 0 && (e.target as HTMLInputElement | null)?.name === ohneBlatt?.feld) void uebernimm(seiten, alsEines);
+  });
+  useEffect(() => {
+    const form = feld.current?.form;
+    const horche = (e: Event) => beiFeldwechsel(e);
+    form?.addEventListener("change", horche);
+    return () => form?.removeEventListener("change", horche);
+  }, []);
+
+  function sindBlaetter(): boolean {
+    const anderes = ohneBlatt && feld.current?.form?.elements.namedItem(ohneBlatt.feld);
+    return !(anderes && "value" in anderes && anderes.value === ohneBlatt.wert);
+  }
 
   /** Was im Datei-Feld steht, wird abgeschickt. */
   function schreibeFeld(dateien: File[]) {
@@ -107,8 +152,9 @@ export function DateiOderFotos({
     const bleibt = new Set(neu.map((x) => x.schluessel));
     for (const [k, f] of ergebnisse.current) {
       if (bleibt.has(k)) continue;
-      if (f.kachel) URL.revokeObjectURL(f.kachel);
+      gibKachelnFrei(f);
       ergebnisse.current.delete(k);
+      wahlen.current.delete(k);
     }
     setSeiten(neu);
     setArbeit(null);
@@ -116,31 +162,68 @@ export function DateiOderFotos({
     const originale = neu.map((x) => x.original);
     schreibeFeld(originale);
 
-    const fotos = eines && originale.every((d) => istFoto(angaben(d)));
+    const alleFotos = originale.length > 0 && originale.every((d) => istFoto(angaben(d)));
+    const fotos = eines && alleFotos;
     const mehrere = fotos && neu.length > 1;
+    const blaetter = alleFotos && sindBlaetter();
+    setSchneiden(blaetter);
     // Größe erst nach dem Verkleinern beurteilen; Anzahl und Art sofort.
     const vorab = eines ? pruefeAuswahl(originale.map((d) => ({ ...angaben(d), ...(mehrere ? { groesse: 0 } : {}) }))) : null;
     const fehler = vorab?.art === "fehler" ? vorab.meldung : null;
     setMeldung(fehler);
     sperre.current = fehler;
-    if (fehler || !fotos) return;
+    if (fehler || !(fotos || blaetter)) return;
 
-    if (mehrere) sperre.current = "Die Fotos werden noch vorbereitet. Bitte einen Moment warten.";
-    for (const [i, x] of neu.entries()) {
-      if (ergebnisse.current.has(x.schluessel)) continue;
-      if (mehrere) setArbeit(i + 1);
-      const r = await verkleinereFoto(x.original); // nacheinander: am Handy ist der Speicher knapp
-      if (nummer !== lauf.current) return;
-      ergebnisse.current.set(x.schluessel, { datei: r.datei, kachel: r.kachel ? URL.createObjectURL(r.kachel) : null });
+    // Einen Zuschnitt, den der Anwender selbst gewählt hat, nicht durch schnelles Abschicken übergehen.
+    const offeneWahl = blaetter && neu.some(({ schluessel: k }) => wahlen.current.get(k) && !gleicherZuschnitt(ergebnisse.current.get(k)?.zuschnitt?.fuer, geltenderZuschnitt(null, wahlen.current.get(k)!)));
+    if (mehrere || offeneWahl) sperre.current = WARTEN;
+    const merke = (k: string, f: Fertig) => {
+      ergebnisse.current.set(k, f);
       setFertig(Object.fromEntries(ergebnisse.current));
+    };
+    for (const [i, { schluessel: k, original }] of neu.entries()) {
+      let f = ergebnisse.current.get(k);
+      if (!f) {
+        setArbeit(i + 1);
+        const r = await verkleinereFoto(original, erkenneImBild); // nacheinander: am Handy ist der Speicher knapp
+        if (nummer !== lauf.current) return;
+        f = { ...r, kachel: r.kachel ? URL.createObjectURL(r.kachel) : null };
+        merke(k, f);
+      }
+      const soll = blaetter && f.zuschneidbar ? geltenderZuschnitt(f.blatt, wahlen.current.get(k) ?? null) : null;
+      if (!soll || gleicherZuschnitt(f.zuschnitt?.fuer, soll)) continue;
+      setArbeit(i + 1);
+      const z = await schneideZu(original, soll);
+      if (nummer !== lauf.current) return;
+      if (!z) {
+        waehle(k, "original");
+        setMisslungen((x) => [...x, k]);
+        continue;
+      }
+      if (f.zuschnitt?.kachel) URL.revokeObjectURL(f.zuschnitt.kachel);
+      merke(k, { ...f, zuschnitt: { fuer: soll, datei: z.datei, kachel: z.kachel ? URL.createObjectURL(z.kachel) : null } });
     }
     setArbeit(null);
-    if (!mehrere) return; // Ein einzelnes Foto bleibt das Original.
-    const kleine = neu.map((x) => ergebnisse.current.get(x.schluessel)!.datei);
-    schreibeFeld(kleine);
-    const e = pruefeAuswahl(kleine.map(angaben));
-    sperre.current = e.art === "fehler" ? e.meldung : null;
+    const dateien = neu.map(({ schluessel: k, original }) => {
+      const f = ergebnisse.current.get(k)!;
+      if (blaetter && geltenderZuschnitt(f.blatt, wahlen.current.get(k) ?? null) && f.zuschnitt) return f.zuschnitt.datei;
+      return mehrere ? f.datei : original; // Ein einzelnes Foto bleibt ohne Zuschnitt das Original.
+    });
+    schreibeFeld(dateien);
+    const e = eines ? pruefeAuswahl(dateien.map(angaben)) : null;
+    sperre.current = e?.art === "fehler" ? e.meldung : null;
     setMeldung(sperre.current);
+  }
+
+  function waehle(k: string, w: Wahl) {
+    wahlen.current.set(k, w);
+    setWahl(Object.fromEntries(wahlen.current));
+  }
+
+  function entscheide(eintraege: readonly [string, Wahl][]) {
+    for (const [k, w] of eintraege) waehle(k, w);
+    setMisslungen((x) => x.filter((k) => !eintraege.some(([n]) => n === k)));
+    void uebernimm(seiten, alsEines);
   }
 
   const alsSeiten = (dateien: FileList | null): Seite[] => [...(dateien ?? [])].map((original) => ({ schluessel: `s${++zaehler}`, original }));
@@ -153,7 +236,28 @@ export function DateiOderFotos({
 
   const alleFotos = seiten.length > 0 && seiten.every((x) => istFoto(angaben(x.original)));
   const zeigeSeiten = alsEines && alleFotos;
-  const mb = seiten.length > 1 && arbeit === null ? seiten.reduce((n, x) => n + (fertig[x.schluessel]?.datei.size ?? 0), 0) / 1024 / 1024 : 0;
+  const zeigeListe = alleFotos && (alsEines || schneiden);
+  const wort = alsEines ? "Seite" : "Foto";
+  /** gerechneter Zuschnitt einer Seite, wenn er gilt */
+  const zuschnittVon = (k: string) => (schneiden && fertig[k] && geltenderZuschnitt(fertig[k].blatt, wahl[k] ?? null) ? fertig[k].zuschnitt : undefined);
+  const mb =
+    seiten.length > 1 && arbeit === null
+      ? seiten.reduce((n, x) => n + ((zuschnittVon(x.schluessel) ?? fertig[x.schluessel])?.datei.size ?? 0), 0) / 1024 / 1024
+      : 0;
+  const zuschneidbare = schneiden ? seiten.filter((x) => fertig[x.schluessel]?.zuschneidbar) : [];
+
+  /** nächste Seite, die sich zuschneiden lässt */
+  function naechste(index: number): number | null {
+    const n = seiten.findIndex((x, i) => i > index && fertig[x.schluessel]?.zuschneidbar);
+    return n < 0 ? null : n;
+  }
+  /** sicher erkannte Seiten ohne eigene Entscheidung */
+  function offeneVorschlaege(): [string, Wahl][] {
+    return seiten.flatMap(({ schluessel: k }): [string, Wahl][] => {
+      const blatt = fertig[k]?.blatt;
+      return blatt && !wahl[k] ? [[k, alsVorschlag(blatt)]] : [];
+    });
+  }
 
   return (
     <>
@@ -189,15 +293,74 @@ export function DateiOderFotos({
           </span>
         </label>
       )}
-      {zeigeSeiten && (
+      {zeigeListe && (
         <SeitenListe
-          seiten={seiten.map((x) => ({ schluessel: x.schluessel, name: x.original.name, bild: fertig[x.schluessel]?.kachel ?? null }))}
-          onVerschieben={(von, nach) => void uebernimm(verschiebe(seiten, von, nach), alsEines)}
+          wort={wort}
+          seiten={seiten.map(({ schluessel: k, original }) => ({
+            schluessel: k,
+            name: original.name,
+            // Mit Zuschneiden stehen Vorher und Nachher größer in der Zeile darunter.
+            bild: schneiden && fertig[k]?.zuschneidbar && fertig[k].kachel ? undefined : (fertig[k]?.kachel ?? null),
+          }))}
+          onVerschieben={alsEines ? (von, nach) => void uebernimm(verschiebe(seiten, von, nach), alsEines) : undefined}
           onEntfernen={(i) => {
             const rest = seiten.filter((_, k) => k !== i);
             void uebernimm(rest, alsEines);
             if (rest.length === 0) feld.current?.focus();
           }}
+          zusatz={
+            schneiden
+              ? (i) => {
+                  const k = seiten[i].schluessel;
+                  const f = fertig[k];
+                  if (!f) return null;
+                  return (
+                    <BlattZeile
+                      name={`${wort} ${i + 1}`}
+                      stand={blattStand(f.blatt, wahl[k] ?? null)}
+                      zuschnitt={geltenderZuschnitt(f.blatt, wahl[k] ?? null)}
+                      vorher={f.kachel}
+                      nachher={zuschnittVon(k)?.kachel ?? null}
+                      erkannt={f.blatt !== null}
+                      zuschneidbar={f.zuschneidbar}
+                      misslungen={misslungen.includes(k)}
+                      onOeffnen={() => setDialog({ index: i, reihe: false })}
+                      onOriginal={() => entscheide([[k, "original"]])}
+                      onVorschlag={() => f.blatt && entscheide([[k, alsVorschlag(f.blatt)]])}
+                    />
+                  );
+                }
+              : undefined
+          }
+        />
+      )}
+      {zuschneidbare.length > 1 && arbeit === null && (
+        <div>
+          <Button variante="sekundaer" groesse="klein" onClick={() => setDialog({ index: seiten.indexOf(zuschneidbare[0]), reihe: true })}>
+            <Crop aria-hidden />
+            Zuschnitt der Reihe nach prüfen
+          </Button>
+        </div>
+      )}
+      {dialog && seiten[dialog.index] && (
+        <ZuschneidenDialog
+          key={seiten[dialog.index].schluessel}
+          original={seiten[dialog.index].original}
+          titel={seiten.length > 1 ? `Zuschneiden: ${wort} ${dialog.index + 1} von ${seiten.length}` : "Zuschneiden"}
+          erkannt={fertig[seiten[dialog.index].schluessel]?.blatt ?? null}
+          wahl={wahl[seiten[dialog.index].schluessel] ?? null}
+          weiter={dialog.reihe && naechste(dialog.index) !== null}
+          offeneVorschlaege={dialog.reihe ? offeneVorschlaege().length : 0}
+          onAlleVorschlaege={() => {
+            entscheide(offeneVorschlaege());
+            setDialog(null);
+          }}
+          onEntscheiden={(w) => {
+            const n = dialog.reihe ? naechste(dialog.index) : null;
+            entscheide([[seiten[dialog.index].schluessel, w]]);
+            setDialog(n === null ? null : { index: n, reihe: true });
+          }}
+          onSchliessen={() => setDialog(null)}
         />
       )}
       {meldung && (
@@ -205,10 +368,12 @@ export function DateiOderFotos({
           {meldung}
         </p>
       )}
-      {zeigeSeiten && !meldung && (
+      {zeigeListe && !meldung && (zeigeSeiten || arbeit !== null) && (
         <p role="status" className="text-sm">
           {arbeit !== null
-            ? `Foto ${arbeit} von ${seiten.length} wird vorbereitet …`
+            ? seiten.length > 1
+              ? `Foto ${arbeit} von ${seiten.length} wird vorbereitet …`
+              : "Das Foto wird vorbereitet …"
             : seiten.length > 1
               ? `${ergebnisText(seiten.length)}${mb >= 0.1 ? ` Zum Hochladen: ${mb.toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB.` : ""}`
               : "Ein Foto bleibt ein Bild. Weitere Seiten hinzufügen macht daraus ein PDF."}

@@ -7,7 +7,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { TAG_MS } from "@/lib/datum";
-import type { InteressentPhase } from "@/lib/interessenten/arten";
+import { LINK_TAGE_MAX, type InteressentPhase } from "@/lib/interessenten/arten";
 import { leseEinstellungen, schwelleVorschlag, type LinkEinstellungen } from "@/lib/interessenten/link";
 import { PHASE_VORAUSSETZUNG, phaseErlaubt } from "@/lib/interessenten/regeln";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -18,6 +18,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { erzeugeLinkToken, linkPfad } from "@/server/interessenten/token";
+import { gezaehlteLinks } from "@/server/interessenten/zaehlung";
 import { vermieterVollstaendig } from "@/server/interessenten/vermieter";
 import { ortExistiert } from "./finanz-ort";
 import { pruefe } from "./gemeinsam";
@@ -139,8 +140,10 @@ export async function holeOffenenLink(akteur: Akteur, wohnungId: string) {
   await verlangeOrt(akteur, { wohnungId }, "aendern", EINHEIT_FEHLT);
   const l = await db.interessentLink.findFirst({
     where: { wohnungId, interessentId: null, widerrufenAm: null, laeuftAbAm: { gt: new Date() } },
-    select: { id: true, laeuftAbAm: true, einstellungen: true, _count: { select: { eingaenge: true } } },
+    select: { id: true, laeuftAbAm: true, einstellungen: true },
   });
-  return l && { id: l.id, laeuftAbAm: l.laeuftAbAm, einstellungen: leseEinstellungen(l.einstellungen), eingaenge: l._count.eingaenge };
+  if (!l) return null;
+  const eingaenge = await db.interessentEingang.count({ where: { link: gezaehlteLinks({ wohnungId, interessentId: null, phase: "BESICHTIGUNG" }), erstelltAm: { gt: new Date(Date.now() - LINK_TAGE_MAX * TAG_MS) } } });
+  return { id: l.id, laeuftAbAm: l.laeuftAbAm, einstellungen: leseEinstellungen(l.einstellungen), eingaenge };
 }
 
