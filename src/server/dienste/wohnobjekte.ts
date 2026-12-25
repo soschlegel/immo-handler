@@ -1,7 +1,6 @@
 import { heute } from "@/lib/datum";
 import type { StatusFilter } from "@/lib/objekt-status";
 import { objektStatusBedingung, und } from "@/server/access/bestand";
-import { sortiereKontakte } from "@/lib/kontakt-rolle";
 import { nutzungAm } from "@/lib/nutzung";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { statusWechselErlaubt, type ObjektStatus } from "@/lib/objekt-status";
@@ -20,6 +19,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { eigentuemerWahl, gibEigentum } from "@/server/eigentum/neues-objekt";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
+import { listeKontakte } from "./kontakte";
 import { pruefeVergleichsmiete, vergleichsmieteZuPrisma } from "@/server/kaufrechner/vergleichsmiete-pruefung";
 import { hausSchema, wohnobjektSchema, type WohnobjektDaten } from "./schemata";
 
@@ -70,7 +70,6 @@ export async function holeWohnobjekt(akteur: Akteur, id: string) {
     where: { id },
     include: {
       hausverwaltung: { select: { id: true, name: true } },
-      kontakte: true,
       wohnungen: {
         where: wohnungBedingung(sicht),
         orderBy: { bezeichnung: "asc" },
@@ -86,10 +85,10 @@ export async function holeWohnobjekt(akteur: Akteur, id: string) {
     },
   });
   if (!w) throw new NichtGefundenFehler(UNBEKANNT);
-  const { wohnungen, kontakte, ...rest } = w;
+  const { wohnungen, ...rest } = w;
   return {
     ...rest,
-    kontakte: sortiereKontakte(kontakte),
+    kontakte: await listeKontakte(akteur, { art: "wohnobjekt", id }),
     wohnungen: wohnungen.map(({ mietverhaeltnisse, selbstnutzungen, ...wohnung }) => ({
       ...wohnung,
       aktuellesMietverhaeltnis: mietverhaeltnisse[0] ?? null,

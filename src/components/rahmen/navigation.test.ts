@@ -167,7 +167,7 @@ describe("Reiterleiste", () => {
       "/abrechnungen?art=HAUSGELD",
     ]);
     expect(reiterleisteFuer("/vertraege", {}, MIT_EINGANG)!.reiter.map((r) => r.titel)).toEqual(["Aufgaben", "Schäden", "Verträge"]);
-    expect(reiterleisteFuer("/eigentuemer", {}, MIT_EINGANG)!.reiter.map((r) => r.titel)).toEqual(["Hausverwaltungen", "Eigentümer"]);
+    expect(reiterleisteFuer("/eigentuemer", {}, MIT_EINGANG)!.reiter.map((r) => r.titel)).toEqual(["Adressbuch", "Hausverwaltungen", "Eigentümer"]);
   });
 
   it("behält den Eigentümer-Filter beim Wechsel innerhalb der Finanzen", () => {

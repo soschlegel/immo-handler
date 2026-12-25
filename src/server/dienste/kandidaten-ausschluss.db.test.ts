@@ -21,6 +21,7 @@ import { legeAbschreibungAn, listeAbschreibungen } from "./abschreibungen";
 import { listeOrte } from "./dokumente";
 import { finanzAuswahl } from "./finanz-auswahl";
 import { legeGrundsteuerAn, listeGrundsteuer } from "./grundsteuer";
+import { listeAdressbuch } from "./adressbuch";
 import { legeKontaktAn } from "./kontakte";
 import { legeMietverhaeltnisAn, listeMietverhaeltnisse } from "./mietverhaeltnisse";
 import { holeMietkonto, listeMietrueckstaende, mietkontenKurz } from "./mietkonto";
@@ -132,6 +133,11 @@ describe.skipIf(!hatTestDatenbank)("Kaufkandidaten bleiben aus den Auswertungen 
     expect(ohneFremde(mappe)).toBe(true);
     expect((await belegBereiche(viewer)).map((o) => o.id)).toEqual([bestand.objekt.id]);
     expect(await belegJahre(viewer, { art: "gesamt" }, "steuerlich")).toEqual([2025]);
+
+    // Paket „kontakte“: Adressbuch in der Vorgabe nur Bestand, mit `kandidaten` alle
+    const buch = await listeAdressbuch(viewer);
+    expect(buch.eintraege.map((e) => e.anzeige).sort()).toEqual(["Makler Lindenhof", "Mieter Lindenhof"]);
+    expect((await listeAdressbuch(viewer, { kandidaten: true })).gesamt).toBe(6);
 
     // Gmail-Adresssuche: Makler und Mieter am Kandidaten holen keine Post
     const adressen = (await suchAdressen([], null)).map((a) => a.adresse);

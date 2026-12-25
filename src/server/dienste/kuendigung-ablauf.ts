@@ -33,7 +33,11 @@ const MELDUNG_ERST_BESTAETIGEN = "Bitte die Kündigung zuerst bestätigen; das S
 
 export const MELDUNG_ENDE_FRUEHER = "Wegen der Kündigung des Vermieters gilt ein früheres Mietende. Bitte die Seite neu laden und den Hinweis im Dialog lesen.";
 
+export const MELDUNG_ENDE_ANDERS = "Das Mietende nach dem Zurücknehmen ist ein anderes, als der Dialog gezeigt hat. Bitte die Seite neu laden und den Text im Dialog lesen.";
+
 const ablaufSchema = z.object({ mietzeitBestaetigt: jaNeinOpt() });
+/** `ende`: das im Dialog genannte Mietende nach dem Zurücknehmen (leer = kein Ende) */
+const ruecknahmeSchema = ablaufSchema.extend({ ende: datumOpt() });
 
 async function lade(akteur: Akteur, id: string) {
   verlangeSchreiben(akteur);
@@ -73,7 +77,7 @@ export async function bestaetigeKuendigung(akteur: Akteur, id: string, baseVersi
     if (danach.aendern) await setzeMietendeInTx(tx, akteur, k.mietverhaeltnisId, { ende: danach.ende, mietzeitBestaetigt, anlass: { kuendigungId: id } });
     const { count } = await tx.kuendigung.updateMany({
       where: { id, version, status: "ERFASST" },
-      data: { status: "BESTAETIGT", bestaetigtAm: heute(), gesetztesEnde: eigenes, vorigesEnde, berechnetesEnde: k.berechnetesEnde, rechenweg: k.rechenweg.join("\n"), version: { increment: 1 } },
+      data: { status: "BESTAETIGT", bestaetigtAm: heute(), bestaetigtUm: new Date(), gesetztesEnde: eigenes, vorigesEnde, vorigesAusAnderer: ausAnderer, berechnetesEnde: k.berechnetesEnde, rechenweg: k.rechenweg.join("\n"), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.kuendigung.findUnique({ where: { id }, select: { id: true } }), UNBEKANNT_KUENDIGUNG);
     await auditEintrag(tx, akteur, "bestaetigen", "Kuendigung", id, { mietverhaeltnisId: k.mietverhaeltnisId, ende: formatiereDatum(eigenes), endeGeaendert: danach.aendern });
@@ -89,15 +93,19 @@ export async function bestaetigeKuendigung(akteur: Akteur, id: string, baseVersi
   return { mietverhaeltnisId: k.mietverhaeltnisId, ende: r.ende, endeGeaendert: r.aendern, hinweis, aufgabenZuSpaet: zuSpaet };
 }
 
-/** Nimmt die Kündigung zurück. Ein von ihr gesetztes Mietende entfällt bzw. es gilt das der anderen Seite; Aufgaben und Schreiben bleiben (Hinweis). */
+/**
+ * Nimmt die Kündigung zurück. Ein von ihr gesetztes Mietende entfällt bzw. es gilt das zuvor gesetzte oder das der anderen
+ * Seite (Regel 7) – nur, wenn der Dialog genau dieses gezeigt hat. Aufgaben und Schreiben bleiben (Hinweis).
+ */
 export async function nimmKuendigungZurueck(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   const k = await lade(akteur, id);
   const version = pruefeVersion(baseVersion);
-  const { mietzeitBestaetigt } = pruefe(ablaufSchema, eingabe);
+  const { mietzeitBestaetigt, ende: gezeigt } = pruefe(ruecknahmeSchema, eingabe);
   if (k.status === "ZURUECKGENOMMEN") throw new RegelFehler("Diese Kündigung ist schon zurückgenommen.");
   return db.$transaction(async (tx) => {
     const { heutigesEnde, andere } = await sperreStand(tx, k);
     const danach = endeNachRuecknahme(k, heutigesEnde, andere);
+    if (k.status === "BESTAETIGT" && gezeigt?.getTime() !== danach.ende?.getTime()) throw new RegelFehler(MELDUNG_ENDE_ANDERS);
     if (danach.aendern) await setzeMietendeInTx(tx, akteur, k.mietverhaeltnisId, { ende: danach.ende, mietzeitBestaetigt, anlass: { kuendigungId: id } });
     const { count } = await tx.kuendigung.updateMany({
       where: { id, version, status: k.status },
@@ -174,7 +182,7 @@ export async function erzeugeKuendigungsbestaetigung(akteur: Akteur, id: string,
     },
     async (tx, dokumentId) => {
       // Ohne neue Version: Das Schreiben ändert an der Kündigung nichts, offene Formulare bleiben gültig.
-      await tx.kuendigung.update({ where: { id }, data: { bestaetigungDokumentId: dokumentId } });
+      await tx.kuendigung.update({ where: { id }, data: { bestaetigungDokumentId: dokumentId, bestaetigungEnde: mv.ende } });
       return { objektId: id, wert: { mietverhaeltnisId: k.mietverhaeltnisId } };
     },
   );

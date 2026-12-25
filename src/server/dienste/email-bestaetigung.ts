@@ -47,7 +47,7 @@ export async function listeUnbestaetigteEmails(akteur: Akteur): Promise<Unbestae
         firma: true,
         email: true,
         emailUnbestaetigtVon: true,
-        wohnobjekt: { select: { id: true, name: true } },
+        objekte: { select: { wohnobjekt: { select: { name: true } } } },
         mietverhaeltnis: { select: { id: true, wohnung } },
       },
     }),
@@ -79,8 +79,8 @@ export async function listeUnbestaetigteEmails(akteur: Akteur): Promise<Unbestae
   }
   for (const k of kontakte) {
     const name = k.name || k.firma || "Kontakt";
-    if (k.wohnobjekt) dazu("kontakt", k, name, k.wohnobjekt.name, `/wohnobjekte/${k.wohnobjekt.id}`);
-    else if (k.mietverhaeltnis) dazu("kontakt", k, name, einheit(k.mietverhaeltnis.wohnung), `/mietverhaeltnisse/${k.mietverhaeltnis.id}`);
+    const ort = k.mietverhaeltnis ? einheit(k.mietverhaeltnis.wohnung) : k.objekte.map((o) => o.wohnobjekt.name).join(", ") || "allgemein";
+    dazu("kontakt", k, name, ort, `/kontakte/${k.id}`);
   }
   for (const h of hv) dazu("hausverwaltung", h, h.name, "Hausverwaltung", `/hausverwaltungen/${h.id}`);
   return liste.sort((a, b) => a.email.localeCompare(b.email) || a.name.localeCompare(b.name));

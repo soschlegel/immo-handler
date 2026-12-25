@@ -15,7 +15,8 @@ export interface AufgabenOptionen {
   /** Wohnobjekt je Ort („wohnung:id“ → Wohnobjekt-Id), um die Kontakte zu filtern */
   objektJeOrt: Record<string, string>;
   mvs: { id: string; wohnungId: string; text: string }[];
-  kontakte: { id: string; wohnobjektId: string; text: string }[];
+  /** ohne `wohnobjektIds` = allgemein, an jedem Ort wählbar */
+  kontakte: { id: string; wohnobjektIds: string[]; allgemein: boolean; text: string }[];
 }
 
 export const STATUS_OPTIONEN: AuswahlOption[] = AUFGABEN_STATUS.map((s) => ({ wert: s, text: STATUS_BEZEICHNUNG[s] }));
@@ -40,7 +41,7 @@ export function aufgabenOptionen(a: {
   objekte: { id: string; name: string }[];
   wohnungen: { id: string; bezeichnung: string; wohnobjektId: string; wohnobjekt: { name: string } }[];
   mvs: { id: string; wohnungId: string; beginn: Date; ende: Date | null; mieter: { name: string }[] }[];
-  kontakte: { id: string; wohnobjektId: string | null; name: string; firma: string | null; rolle: string }[];
+  kontakte: { id: string; wohnobjektIds: string[]; allgemein: boolean; name: string; firma: string | null; rolle: string }[];
 }): AufgabenOptionen {
   const objektJeOrt: Record<string, string> = {};
   for (const o of a.objekte) objektJeOrt[`wohnobjekt:${o.id}`] = o.id;
@@ -53,9 +54,13 @@ export function aufgabenOptionen(a: {
       wohnungId: m.wohnungId,
       text: `${m.mieter.map((x) => x.name).join(", ") || "ohne Mieter"} (ab ${formatiereDatum(m.beginn)}${m.ende ? ` bis ${formatiereDatum(m.ende)}` : ""})`,
     })),
-    kontakte: a.kontakte
-      .filter((k): k is typeof k & { wohnobjektId: string } => k.wohnobjektId !== null)
-      .map((k) => ({ id: k.id, wohnobjektId: k.wohnobjektId, text: kontaktText(k) })),
+    // Kontakte des Objekts vor den allgemeinen
+    kontakte: [...a.kontakte.filter((k) => !k.allgemein), ...a.kontakte.filter((k) => k.allgemein)].map((k) => ({
+      id: k.id,
+      wohnobjektIds: k.wohnobjektIds,
+      allgemein: k.allgemein,
+      text: `${kontaktText(k)}${k.allgemein ? " · allgemein" : ""}`,
+    })),
   };
 }
 

@@ -58,6 +58,7 @@ export function UnterlageZeile({
                 name="dokumentId"
                 defaultValue={punkt.dokument?.id ?? ""}
                 aria-label={`Dokument ${punkt.bezeichnung}`}
+                wertTitel={punkt.dokument?.titel}
                 titel={`Dokument: ${punkt.bezeichnung}`}
                 leer="ohne Dokument"
                 dokumente={dokumente}

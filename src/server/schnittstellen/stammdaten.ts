@@ -2,6 +2,7 @@
 // Wohnobjekte, Wohnungen, Mietverhältnisse, Selbstnutzungen und Kontakte. Nur Eingabe und Ausgabe; die Fachlogik
 // liegt in den Diensten.
 
+import { hatGewerke } from "@/lib/kontakte/gewerk";
 import { leseStatusFilter } from "@/lib/objekt-status";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
@@ -267,14 +268,18 @@ export const selbstnutzungen: Art = {
   hinweisSchreiben: "Zeitraum darf sich nicht mit Mietverhältnissen oder anderen Selbstnutzungen der Einheit überschneiden. Löschen nur in der Web-Oberfläche.",
 };
 
-const MELDUNG_KONTAKT_FILTER = "Bitte genau einen Filter angeben: wohnobjekt oder mietverhaeltnis.";
+const MELDUNG_KONTAKT_FILTER = "Bitte genau einen Filter angeben: wohnobjekt, mietverhaeltnis oder allgemein=true. Über alles sucht das Adressbuch.";
 
-/** Kontakte gibt es nur je Ort: genau einer der beiden Filter ist nötig. */
+/** Kontakte listet diese Art je Ort: genau einer der drei Filter ist nötig (über alles: Art „adressbuch“). */
 function kontaktOrtAusFilter(f: Filter) {
   const wohnobjekt = f.wohnobjekt as string | undefined;
   const mietverhaeltnis = f.mietverhaeltnis as string | undefined;
-  if (wohnobjekt && !mietverhaeltnis) return { art: "wohnobjekt", id: wohnobjekt } as const;
-  if (mietverhaeltnis && !wohnobjekt) return { art: "mietverhaeltnis", id: mietverhaeltnis } as const;
+  const allgemein = f.allgemein === true;
+  if ([wohnobjekt, mietverhaeltnis, allgemein].filter(Boolean).length === 1) {
+    if (wohnobjekt) return { art: "wohnobjekt", id: wohnobjekt } as const;
+    if (mietverhaeltnis) return { art: "mietverhaeltnis", id: mietverhaeltnis } as const;
+    return { art: "allgemein" } as const;
+  }
   throw new EingabeFehler({ wohnobjekt: MELDUNG_KONTAKT_FILTER }, MELDUNG_KONTAKT_FILTER);
 }
 
@@ -285,7 +290,10 @@ export const kontakte: Art = {
   filter: [
     { name: "wohnobjekt", typ: "id", beschreibung: "Kontakte dieses Wohnobjekts (Id). Genau ein Filter ist nötig." },
     { name: "mietverhaeltnis", typ: "id", beschreibung: "Kontakte dieses Mietverhältnisses (Id). Genau ein Filter ist nötig." },
+    { name: "allgemein", typ: "boolean", beschreibung: "true: allgemeine Kontakte ohne Objekt. Genau ein Filter ist nötig." },
   ],
+  hinweisSchreiben:
+    "Allgemeine Kontakte (ohne Objekt), die Zuordnung zu weiteren Objekten, die Freigabe für Mieter und Löschen gibt es nur in der Web-Oberfläche. Vor dem Anlegen mit liste_adressbuch prüfen, ob es den Kontakt schon gibt.",
   anlegenFelder: KONTAKT_ANLEGEN_FELDER,
   aendernFelder: KONTAKT_FELDER,
   blaettern: true,
@@ -296,13 +304,15 @@ export const kontakte: Art = {
     const daten = pruefeEingabe(KONTAKT_ANLEGEN_FELDER, eingabe);
     return kontaktAus(await mitAussenNamen(() => legeKontaktAn(a, zuDienstEingabe(daten))));
   },
-  // Der Dienst ersetzt alle Felder; fehlende kommen aus dem gespeicherten Stand. Der Ort ist fest.
+  // Der Dienst ersetzt alle Felder; fehlende kommen aus dem gespeicherten Stand. Zuordnungen bleiben.
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
     verlangeBaseVersion(baseVersion);
     const daten = pruefeEingabe(KONTAKT_FELDER, eingabe);
     const gespeichert = kontaktAus(await holeKontakt(a, id));
-    const alles = ergaenze(KONTAKT_FELDER, gespeichert, daten);
+    // Wechselt die Rolle weg vom Handwerker, entfallen gespeicherte Gewerke (nur ausdrücklich genannte wären ein Fehler).
+    const ohneGewerk = daten.rolle && !hatGewerke(String(daten.rolle)) ? { gewerke: [], bevorzugt: false } : {};
+    const alles = ergaenze(KONTAKT_FELDER, { ...gespeichert, ...ohneGewerk }, daten);
     return kontaktAus(await mitAussenNamen(() => aendereKontakt(a, id, baseVersion, zuDienstEingabe(alles))));
   },
 };

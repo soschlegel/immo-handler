@@ -4,7 +4,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { db, Tx } from "@/server/db";
 
-const AUSWAHL = { id: true, von: true, status: true, datumSchreiben: true, gesetztesEnde: true, vorigesEnde: true } as const satisfies Prisma.KuendigungSelect;
+const AUSWAHL = { id: true, von: true, status: true, datumSchreiben: true, gesetztesEnde: true, vorigesEnde: true, bestaetigtUm: true, vorigesAusAnderer: true } as const satisfies Prisma.KuendigungSelect;
 export type OffeneKuendigung = Prisma.KuendigungGetPayload<{ select: typeof AUSWAHL }>;
 
 /** Erfasste und bestätigte Kündigungen, die mit dem frühesten festgehaltenen Ende zuerst. */

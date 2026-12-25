@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { baueAuswahl, sucheDokumente } from "./auswahl";
 import { eintrag } from "./beispiel";
-import type { DokumentEintrag } from "./eintrag";
+import { ortGenauigkeit, ortText, type DokumentEintrag, type DokumentOrt } from "./eintrag";
 import { istPassend, istWaehlbar, sortiertPassende } from "./passend";
 
 const e = (id: string, a: Partial<DokumentEintrag> = {}) => eintrag({ id, ...a });
@@ -22,6 +22,9 @@ describe("passend je Verwendung", () => {
     expect(istPassend("kuendigung", e("Brief", { datum: "2025-12-24" }), k)).toBe(false);
     expect(istPassend("kuendigung", e("Kündigung Wohnung", { datum: "2020-01-01", kategorie: "SONSTIGES" }), k)).toBe(true);
     expect(istPassend("kuendigung", e("Nebenkostenabrechnung_2025", { datum: "2026-12-20" }), k)).toBe(false);
+    for (const t of ["Angebot Eckventil", "Rechnung Beispiel GmbH", "Einzelabrechnung", "Kostenvoranschlag Fenster"]) expect(istPassend("kuendigung", e(t, { datum: "2026-12-01" }), k), t).toBe(false);
+    expect(istPassend("kuendigung", e("Brief", { dateiname: "angebot-1.pdf", datum: "2026-12-01" }), k)).toBe(false);
+    expect(istPassend("kuendigung", e("Kündigung nach Abrechnung", { datum: "2026-12-01" }), k)).toBe(true);
     expect(istWaehlbar("kuendigung", e("Bestätigung", { vorgang: "Kuendigung:1" }))).toBe(false);
   });
   it("Anlage: nur PDF, nur das Abrechnungsjahr, Heizkosten zuerst", () => {
@@ -42,6 +45,26 @@ describe("passend je Verwendung", () => {
   it("Unterlage: Wort des Punkts im Titel oder Dateinamen", () => {
     const punkt = { stichwort: "Protokolle der letzten drei Eigentümerversammlungen" };
     expect(["Protokoll ETV 2024", "Energieausweis"].map((t) => istPassend("unterlage", e(t), punkt))).toEqual([true, false]);
+  });
+});
+
+describe("Ort in der Auswahl", () => {
+  const haus = { id: "o1", name: "Lindenhof" };
+  const an = (ort: DokumentOrt, abrechnungJahr: number | null = null) => e(`${ort.art}-${ort.id}`, { ort, abrechnungJahr });
+  const we = an({ art: "wohnung", id: "w1", einheit: "WE 12", objekt: haus });
+  const mv = an({ art: "mietverhaeltnis", id: "m1", einheit: "WE 12", objekt: haus, mietbeginn: "2022-10-01" });
+  const objekt = an({ art: "wohnobjekt", id: "o1", objekt: haus });
+  const texte = (...liste: DokumentEintrag[]) => liste.map((d) => ortText(d, ortGenauigkeit(liste)));
+  it("ein Ort: kurz; mehrere: Einheit mit Bezeichnung", () => {
+    expect(texte(we)).toEqual(["an der Einheit"]);
+    expect(texte(we, mv, objekt)).toEqual(["an der Einheit WE 12", "am Mietverhältnis", "am Objekt"]);
+  });
+  it("mehrere Häuser und Mietverhältnisse bleiben unterscheidbar", () => {
+    const anderes = an({ art: "wohnung", id: "w2", einheit: "WE 12", objekt: { id: "o2", name: "Ahornweg" } });
+    expect(texte(we, anderes, objekt)).toEqual(["an der Einheit WE 12, Lindenhof", "an der Einheit WE 12, Ahornweg", "am Objekt Lindenhof"]);
+    const mv2 = an({ art: "mietverhaeltnis", id: "m2", einheit: "WE 12", objekt: haus, mietbeginn: "2025-01-01" });
+    expect(texte(mv, mv2)).toEqual(["am Mietverhältnis WE 12 (ab 01.10.2022)", "am Mietverhältnis WE 12 (ab 01.01.2025)"]);
+    expect(texte(mv, mv2, an({ art: "abrechnung", id: "a1", einheit: "WE 12", objekt: haus }, 2024))[2]).toBe("an der Abrechnung 2024 WE 12");
   });
 });
 

@@ -28,6 +28,7 @@ const SYMBOL: Record<string, LucideIcon> = {
   befristung: CalendarClock,
   nebenkosten: Receipt,
   "schaden-meldung": Wrench,
+  "schaden-notfallmeldung": Wrench,
   "schaden-ergaenzung": Wrench,
   "schaden-notfall": Wrench,
   "schaden-stillstand": Wrench,

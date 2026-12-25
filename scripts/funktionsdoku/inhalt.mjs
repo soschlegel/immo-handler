@@ -28,7 +28,9 @@ export function schreibeInhalt(s, { version, stand }) {
       "Ganz oben steht das Wohnobjekt, also das Haus, mit seiner Hausverwaltung. Darunter liegen die Wohnungen mit ihren Kaufdaten, und zu jeder Wohnung gibt es die Mietverhältnisse im Zeitverlauf: wer von wann bis wann dort gewohnt hat.",
     );
     s.punkte([
-      "Ansprechpartner je Haus und je Mietverhältnis: WEG-Verwaltung, Hausmeister, Beirat, Handwerker, Bürgen.",
+      "Ansprechpartner je Haus und je Mietverhältnis: WEG-Verwaltung, Hausmeister, Beirat, Handwerker, Bürgen. Ein Kontakt kann für mehrere Häuser gelten oder allgemein für alle.",
+      "Adressbuch: Kontakte, Mieter, Eigentümer und Hausverwaltungen in einer Liste, durchsuchbar nach Name, Firma, Telefonnummer und E-Mail; Anruf und E-Mail mit einem Tipp.",
+      "Handwerker mit Gewerk und dem Kennzeichen „bevorzugt“: Bei einem Schaden stehen die passenden oben. Auf der Kontaktkarte steht, welche Schäden, Aufgaben und E-Mails mit ihnen laufen.",
       "Eigene Listen über alle Häuser hinweg: alle Wohnungen mit aktuellem Mieter und Wohnfläche, alle Mieter mit Zeitraum und Kaltmiete – sortier- und filterbar.",
       "Zähler je Wohnung mit Ständen und berechnetem Verbrauch; zu jedem Stand auf Wunsch ein Foto der Ablesung, am Handy direkt mit der Kamera.",
       "Neben Wohnungen auch Häuser (in einer WEG oder selbstständig, in einem Schritt angelegt) und Stellplätze; selbst genutzte Zeiträume werden getrennt von Mietverhältnissen erfasst und zählen nicht zum Steuer-Report für Vermietung.",
@@ -174,7 +176,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Aufgaben mit Fälligkeit und Priorität, etwa die Wartung der Rauchmelder oder ein gemeldeter Mangel. Verträge wie Versicherungen und Wartungsverträge mit Laufzeit und Kündigungsfrist; die Übersicht warnt, bevor ein Kündigungstermin verstreicht.",
     );
     s.punkte([
-      "Schäden und Reparaturen: Mieter melden im Mieterbereich mit Fotos und sehen den Stand; der Vermieter hält Verlauf, Handwerker, Termin, Kosten, Kostenträger und Versicherungsfall fest. Interne Notizen und Kosten sieht der Mieter nicht.",
+      "Schäden und Reparaturen: Mieter melden im Mieterbereich mit Fotos und sehen den Stand; der Vermieter hält Verlauf, Handwerker, Termin, Kosten, Kostenträger und Versicherungsfall fest. Interne Notizen und Kosten sieht der Mieter nicht, wohl aber den Termin und einen Hinweis auf Neues. Ein vom Mieter gemeldeter Notfall kommt sofort als Mitteilung aufs Gerät, auch in der Ruhezeit.",
       "Aus dem Schaden entstehen der Auftrag an den Handwerker und die Terminankündigung an den Mieter als PDF; verschickt wird nichts von selbst.",
     ]);
     s.bild("aufgaben", 400);

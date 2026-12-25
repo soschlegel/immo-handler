@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { STATUS_TON } from "@/components/schaeden/felder";
 import { FotoGalerie } from "@/components/schaeden/foto-galerie";
+import { GesehenMerker } from "@/components/schaeden/gesehen-merker";
 import { ErgaenzungFormular } from "@/components/schaeden/melde-formular";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -10,11 +11,11 @@ import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { SCHADEN_STATUS_TEXT } from "@/lib/schaeden/arten";
-import { istAbgeschlossen } from "@/lib/schaeden/regeln";
+import { istAbgeschlossen, terminText } from "@/lib/schaeden/regeln";
 import { mieterFuerSeite } from "@/server/access/akteur";
 import { oder404 } from "@/server/aktion";
 import { darfSchadenMelden, holeMeinenSchaden } from "@/server/dienste/mieterportal-schaeden";
-import { ergaenzeSchadenAktion } from "../aktionen";
+import { ergaenzeSchadenAktion, merkeSchadenGesehenAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Schadensmeldung" };
 
@@ -24,8 +25,10 @@ export default async function MeinSchadenSeite({ params, searchParams }: PagePro
   const s = await oder404(holeMeinenSchaden(akteur, mv, id));
   const offen = !istAbgeschlossen(s.status);
   const ergaenzbar = offen && (await darfSchadenMelden(akteur, mv));
+  const termin = terminText(s);
   return (
     <>
+      {s.neuBis && <GesehenMerker mietverhaeltnisId={mv} id={s.id} bis={s.neuBis.toISOString()} aktion={merkeSchadenGesehenAktion} />}
       <Seitenkopf
         vorzeile={<Brotkrumen pfad={[{ text: "Ihre Meldungen", href: `/mein/${mv}?reiter=schaeden` }, { text: "Meldung" }]} />}
         titel={
@@ -51,6 +54,14 @@ export default async function MeinSchadenSeite({ params, searchParams }: PagePro
           </KarteInhalt>
         </Karte>
         <div className="flex min-w-0 flex-col gap-6">
+          {termin && (
+            <Karte data-testid="mein-schaden-termin">
+              <KarteKopf titel="Handwerkertermin" />
+              <KarteInhalt>
+                <p className="text-sm font-medium">{termin}</p>
+              </KarteInhalt>
+            </Karte>
+          )}
           <Karte data-testid="mein-schaden-verlauf">
             <KarteKopf titel="Verlauf" />
             <ol className="divide-y divide-rand">

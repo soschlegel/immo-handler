@@ -86,7 +86,7 @@ export async function legeSchadenBuchungAnAktion(_: AktionsErgebnis, daten: Form
   );
 }
 export async function verknuepfeSchadenBuchungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => verknuepfeSchadenBuchung(akteur, text(daten, "schadenId"), text(daten, "buchungId"))));
+  return ergebnis(await fuehreAus((akteur) => verknuepfeSchadenBuchung(akteur, text(daten, "schadenId"), text(daten, "buchungId"), formularDaten(daten))));
 }
 export async function loeseSchadenBuchungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => loeseSchadenBuchung(akteur, text(daten, "schadenId"), text(daten, "buchungId"))));

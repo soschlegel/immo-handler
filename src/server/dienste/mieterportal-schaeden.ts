@@ -4,12 +4,16 @@
 // - Nur Rolle MIETER über die Web-Sitzung (`erlaubteMietverhaeltnisse`: aktive Zugänge). Fremde Ids ergeben 404.
 // - Melden und Ergänzen nur am eigenen Mietverhältnis, das heute läuft; die Einheit kommt aus dem Mietverhältnis, nie aus der
 //   Eingabe. Lesen bleibt nach dem Auszug möglich, bis der Zugang gesperrt wird.
-// - Zu sehen sind nur Meldungen aus dem Mieterbereich: der eigene Text, Status, Mitteilungen der Verwaltung, eigene Fotos und
-//   ausdrücklich freigegebene Dokumente. Nie: interne Notizen, Dringlichkeit und Kategorie der Verwaltung, Handwerker, Termin,
-//   Kosten, Kostenträger, Versicherung, Namen der Verwaltung. Es gibt keinen Weg zum Ändern oder Löschen.
+// - Zu sehen sind nur Meldungen aus dem Mieterbereich: der eigene Text, Status, Mitteilungen der Verwaltung, Tag und Zeitfenster
+//   des Handwerkertermins, eigene Fotos und ausdrücklich freigegebene Dokumente. Nie: interne Notizen, Dringlichkeit und
+//   Kategorie der Verwaltung, wer kommt (Firma, Name, Kontaktdaten), Kosten, Kostenträger, Versicherung, Namen der Verwaltung.
+//   Es gibt keinen Weg zum Ändern oder Löschen.
+// - „Neues zu Ihrer Meldung“ (Paket „nacharbeit6“): bis das Konto die Meldung geöffnet hat (`SchadenGesehen`, je Konto; ein
+//   Lesestand, daher ohne AuditLog). Einen anderen Weg zum Mieter hat die App nicht: kein E-Mail-Versand, kein Push für Mieter.
 // - Begrenzung je Mietverhältnis und 24 Stunden (Sperre in der Transaktion), dazu wenige Bildplätze je Prozess nur für Mieter.
 //   Beides wird vor dem Aufbereiten der Fotos geprüft, die Zahl danach noch einmal in der Transaktion.
-// - Mitteilungen an die Verwaltung entstehen über den Anlass „Schadensmeldung eines Mieters“ (Erinnerungen, neutraler Text).
+// - Mitteilungen an die Verwaltung entstehen über den Anlass „Schadensmeldung eines Mieters“ (Erinnerungen, neutraler Text); für
+//   einen Notfall wird nach dem Speichern sofort ein Lauf eingeplant (`planeSofortlauf`), ohne die Meldung aufzuhalten.
 //
 // Nutzt sharp (über schaden-fotos.ts): nicht aus Dateien importieren, die der Worker lädt.
 
@@ -21,6 +25,7 @@ import { EingabeFehler, NichtGefundenFehler, RegelFehler, ZuVieleAnfragenFehler 
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { planeSofortlauf } from "@/server/jobs/arten/erinnerungen";
 import { plaetze } from "@/server/last/plaetze";
 import type { DateiQuelle } from "@/server/pdf/fotos-pdf";
 import { bereiteFotosAuf, legeFotosAbInTx, mitFotos, pruefeFotoAuswahl } from "@/server/schaden-fotos";
@@ -78,11 +83,12 @@ export async function meldeSchaden(akteur: Akteur, mietverhaeltnisId: string, ei
   const auswahl = pruefeFotoAuswahl(quellen, MAX_FOTOS_MELDUNG);
   await begrenzeMeldungen(db, mietverhaeltnisId);
   const fotos = await bereiteFotosAuf(auswahl, plaetze.meldungen);
-  return mitFotos(fotos, async (tx) => {
+  const notfall = d.dringlichkeit === "NOTFALL";
+  const neu = await mitFotos(fotos, async (tx) => {
     await sperreMelden(tx, mietverhaeltnisId);
     await begrenzeMeldungen(tx, mietverhaeltnisId);
     const x = await tx.schaden.create({
-      data: { titel: d.titel, beschreibung: d.beschreibung, raum: d.raum, dringlichkeit: d.dringlichkeit, gemeldetVon: "MIETERBEREICH", gemeldetAm: heute(), mietverhaeltnisId, wohnungId },
+      data: { titel: d.titel, beschreibung: d.beschreibung, raum: d.raum, dringlichkeit: d.dringlichkeit, notfallGemeldet: notfall, gemeldetVon: "MIETERBEREICH", gemeldetAm: heute(), mietverhaeltnisId, wohnungId },
       select: { id: true },
     });
     await tx.schadenVerlauf.create({ data: { schadenId: x.id, nachStatus: "GEMELDET", fotos: fotos.length, nutzerId: akteur.nutzer.id } });
@@ -90,6 +96,8 @@ export async function meldeSchaden(akteur: Akteur, mietverhaeltnisId: string, ei
     await auditEintrag(tx, akteur, "melden", "Schaden", x.id, { mietverhaeltnisId, dringlichkeit: d.dringlichkeit, fotos: fotos.length });
     return x;
   });
+  if (notfall) await planeSofortlauf(neu.id);
+  return neu;
 }
 
 /** Reicht zu einer eigenen offenen Meldung Text und Fotos nach; das Bisherige bleibt unverändert. */
@@ -115,15 +123,47 @@ export async function ergaenzeSchaden(akteur: Akteur, mietverhaeltnisId: string,
   });
 }
 
-/** Eigene Meldungen eines Mietverhältnisses, neueste zuerst. */
+/** Auswahl für „neu“: die letzte Neuigkeit und bis wohin dieses Konto sie gesehen hat. */
+const mitLesestand = (akteur: Akteur) => ({ neuesFuerMieterAm: true, gesehen: { where: { nutzerId: akteur.nutzer.id }, select: { bisAm: true } } }) satisfies Prisma.SchadenSelect;
+
+/** Zeitpunkt der Neuigkeit, die dieses Konto noch nicht gesehen hat, sonst null. */
+function ungesehen(x: { neuesFuerMieterAm: Date | null; gesehen: { bisAm: Date }[] }): Date | null {
+  const bis = x.gesehen[0]?.bisAm;
+  return x.neuesFuerMieterAm && (!bis || bis.getTime() < x.neuesFuerMieterAm.getTime()) ? x.neuesFuerMieterAm : null;
+}
+
+/** Eigene Meldungen eines Mietverhältnisses, neueste zuerst; `neu` = seit dem letzten Öffnen hat sich etwas getan. */
 export async function listeMeineSchaeden(akteur: Akteur, mietverhaeltnisId: string) {
   await verlangeEigenes(akteur, mietverhaeltnisId);
-  return db.schaden.findMany({
+  const liste = await db.schaden.findMany({
     where: sichtbar([mietverhaeltnisId]),
-    select: { id: true, titel: true, gemeldetAm: true, status: true },
+    select: { id: true, titel: true, gemeldetAm: true, status: true, ...mitLesestand(akteur) },
     orderBy: [{ erstelltAm: "desc" }, { id: "asc" }],
     take: 200,
   });
+  return liste.map(({ neuesFuerMieterAm, gesehen, ...x }) => ({ ...x, neu: ungesehen({ neuesFuerMieterAm, gesehen }) !== null }));
+}
+
+/** Eigene Mietverhältnisse, zu deren Meldungen es Neues gibt (Auswahl bei mehreren Mietverhältnissen). */
+export async function mietverhaeltnisseMitNeuem(akteur: Akteur): Promise<Set<string>> {
+  const liste = await db.schaden.findMany({
+    where: { ...sichtbar(await erlaubteMietverhaeltnisse(akteur)), neuesFuerMieterAm: { not: null } },
+    select: { mietverhaeltnisId: true, ...mitLesestand(akteur) },
+  });
+  return new Set(liste.flatMap((x) => (ungesehen(x) && x.mietverhaeltnisId ? [x.mietverhaeltnisId] : [])));
+}
+
+/** Hält fest, dass dieses Konto die Meldung gesehen hat – bis zu der Neuigkeit, die auf der Seite stand (`bis`), nie weiter. */
+export async function merkeSchadenGesehen(akteur: Akteur, mietverhaeltnisId: string, schadenId: string, bis: unknown): Promise<void> {
+  await verlangeEigenes(akteur, mietverhaeltnisId);
+  const x = await db.schaden.findFirst({ where: { id: schadenId, ...sichtbar([mietverhaeltnisId]) }, select: { neuesFuerMieterAm: true } });
+  if (!x) throw new NichtGefundenFehler(UNBEKANNT);
+  const gezeigt = new Date(typeof bis === "string" ? bis : "");
+  if (!x.neuesFuerMieterAm || Number.isNaN(gezeigt.getTime())) return;
+  const bisAm = gezeigt.getTime() < x.neuesFuerMieterAm.getTime() ? gezeigt : x.neuesFuerMieterAm;
+  const schluessel = { schadenId, nutzerId: akteur.nutzer.id };
+  await db.schadenGesehen.createMany({ data: { ...schluessel, bisAm }, skipDuplicates: true });
+  await db.schadenGesehen.updateMany({ where: { ...schluessel, bisAm: { lt: bisAm } }, data: { bisAm } });
 }
 
 /** Eine eigene Meldung mit dem, was der Mieter sehen darf (siehe Dateikopf). */
@@ -138,6 +178,10 @@ export async function holeMeinenSchaden(akteur: Akteur, mietverhaeltnisId: strin
       raum: true,
       gemeldetAm: true,
       status: true,
+      terminAm: true,
+      terminVon: true,
+      terminBis: true,
+      ...mitLesestand(akteur),
       verlauf: {
         // Einträge nur mit interner Notiz fehlen ganz; `notiz`, Person und Weg stehen nicht in der Auswahl.
         where: { OR: [{ nachStatus: { not: null } }, { mitteilung: { not: null } }, { ergaenzung: { not: null } }, { fotos: { gt: 0 } }] },
@@ -153,7 +197,9 @@ export async function holeMeinenSchaden(akteur: Akteur, mietverhaeltnisId: strin
     select: { id: true, titel: true, datum: true },
     orderBy: [{ erstelltAm: "asc" }, { id: "asc" }],
   });
-  return { ...x, dokumente };
+  const { neuesFuerMieterAm, gesehen, ...meldung } = x;
+  /** `neuBis`: die Neuigkeit, die mit dieser Ansicht gesehen ist (für `merkeSchadenGesehen`), sonst null */
+  return { ...meldung, neuBis: ungesehen({ neuesFuerMieterAm, gesehen }), dokumente };
 }
 
 /** Eigenes Foto einer eigenen Meldung (über alle eigenen Mietverhältnisse); Fotos der Verwaltung ergeben 404. */

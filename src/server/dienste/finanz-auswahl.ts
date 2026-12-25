@@ -69,11 +69,7 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen: {
         }),
     db.dokument.findMany({
       where: undBereich(ort ? belegBedingung(ort) : MIT_ORT, dokumentBedingung(sicht)),
-      select: {
-        ...EINTRAG_AUSWAHL,
-        mietverhaeltnis: { select: { wohnungId: true } },
-        abrechnung: { select: { id: true, jahr: true, wohnungId: true } },
-      },
+      select: EINTRAG_AUSWAHL,
       orderBy: [...NEUESTE_ZUERST],
       take: MAX_BELEGE,
     }),

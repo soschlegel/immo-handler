@@ -1,6 +1,6 @@
 // Automatische Zuordnung einer E-Mail (Entwurf Abschnitt 8). Reine Funktion; Reihenfolge:
 // 1. Regel mit ganzer Adresse, 2. Regel mit Domain, 3. Mieter → Mietverhältnis (zum Datum laufend, sonst das
-// jüngste), 4. Kontakt → dessen Ort, 5. Hausverwaltung (bei genau einem verwalteten Wohnobjekt auch dieses).
+// jüngste), 4. Kontakt → dessen Ort (bei mehreren Wohnobjekten oder einem allgemeinen Kontakt nur der Kontakt), 5. Hausverwaltung (bei genau einem verwalteten Wohnobjekt auch dieses).
 // Maßgeblich: bei eingehenden Mails der Absender, bei eigenen (Absender = verbundene Adresse) die Empfänger.
 
 export interface RegelZiel {
@@ -15,7 +15,7 @@ export interface ZuordnungsDaten {
   eigeneAdressen: string[];
   regeln: ({ muster: string } & RegelZiel)[];
   mieter: { email: string; mietverhaeltnisId: string; beginn: Date; ende: Date | null }[];
-  kontakte: { id: string; email: string; wohnobjektId: string | null; mietverhaeltnisId: string | null }[];
+  kontakte: { id: string; email: string; wohnobjektIds: string[]; mietverhaeltnisId: string | null }[];
   hausverwaltungen: { id: string; email: string; wohnobjektIds: string[] }[];
 }
 
@@ -112,8 +112,8 @@ export function ordneZu(mail: MailKopf, daten: ZuordnungsDaten): Zuordnung {
     if (k) {
       return {
         ...NICHT_ZUGEORDNET,
-        wohnobjektId: k.wohnobjektId,
-        mietverhaeltnisId: k.wohnobjektId ? null : k.mietverhaeltnisId,
+        wohnobjektId: k.wohnobjektIds.length === 1 ? k.wohnobjektIds[0]! : null,
+        mietverhaeltnisId: k.mietverhaeltnisId,
         kontaktId: k.id,
         stufe: "kontakt",
       };

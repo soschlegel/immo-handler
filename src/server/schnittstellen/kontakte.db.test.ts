@@ -122,7 +122,7 @@ describe.skipIf(!hatTestDatenbank)("Kontakte über REST und MCP (Datenbank)", ()
     expect((await json(r)).felder?.rolle).toMatch(/Bitte eine Rolle angeben/);
     r = await lege(schreiben.key, { wohnobjektId: objekt.id, mietverhaeltnisId: mv.id, rolle: "SONSTIGE", name: "X" });
     expect(r.status).toBe(400);
-    expect((await json(r)).felder?.ort).toMatch(/genau einen Ort/);
+    expect((await json(r)).felder?.ort).toMatch(/Bitte den Ort angeben/);
     r = await lege(schreiben.key, { rolle: "SONSTIGE", name: "X" });
     expect(r.status).toBe(400);
 
@@ -145,7 +145,65 @@ describe.skipIf(!hatTestDatenbank)("Kontakte über REST und MCP (Datenbank)", ()
     expect((await aendere(hausmeister.id, lesen.key, { base_version: 1, name: "Y" })).status).toBe(403);
 
     expect(await db.kontakt.count()).toBe(1);
-    expect((await db.kontakt.findUniqueOrThrow({ where: { id: hausmeister.id } })).wohnobjektId).toBe(objekt.id);
+    expect((await db.kontaktObjekt.findMany({ where: { kontaktId: hausmeister.id } })).map((z) => z.wohnobjektId)).toEqual([objekt.id]);
+  });
+
+  it("Paket „kontakte“: mehrere Objekte und Gewerke über REST; allgemein, Zuordnung und Freigabe bleiben der Web-Oberfläche", async () => {
+    const { objekt, hausmeister } = await bestand(n.editor);
+    const zweites = await legeWohnobjektAn(n.editor.sitzung, { name: "Hof", strasse: "Weg 2", plz: "12345", ort: "Berlin" });
+    // Auch der Schreib-Key eines Administrators ist kein Administrator in der Web-Oberfläche
+    const { key } = await neuerKey(n.admin, "WRITE");
+    let r = await lege(key, { wohnobjektIds: [objekt.id, zweites.id], rolle: "HANDWERKER", firma: "Blitz Elektro", gewerke: ["ELEKTRO"], bevorzugt: true });
+    expect(r.status).toBe(201);
+    const k = (await json(r)).daten;
+    expect(k).toMatchObject({ wohnobjektId: null, wohnobjektIds: [objekt.id, zweites.id], allgemein: false, gewerke: ["ELEKTRO"], bevorzugt: true });
+    // Teiländerung lässt Gewerke und Zuordnungen stehen; ein Rollenwechsel räumt die Gewerke
+    expect((await json(await aendere(k.id as string, key, { base_version: 1, telefon: "030 1" }))).daten).toMatchObject({ gewerke: ["ELEKTRO"], bevorzugt: true, wohnobjektIds: [objekt.id, zweites.id] });
+    expect((await json(await aendere(k.id as string, key, { base_version: 2, rolle: "HAUSMEISTER" }))).daten).toMatchObject({ gewerke: [], bevorzugt: false });
+    expect((await aendere(hausmeister.id, key, { base_version: 1, gewerke: ["DACH"] })).status).toBe(400);
+
+    for (const mehr of [{ ort: "allgemein" }, { allgemein: true }, {}, { wohnobjektId: objekt.id, fuerMieter: true }]) {
+      r = await lege(key, { ...mehr, rolle: "HANDWERKER", name: "X" });
+      expect(r.status, JSON.stringify(mehr)).toBe(400);
+    }
+    for (const mehr of [{ wohnobjektIds: [objekt.id] }, { allgemein: true }, { fuerMieter: true }]) {
+      expect((await aendere(k.id as string, key, { base_version: 3, ...mehr })).status, JSON.stringify(mehr)).toBe(400);
+    }
+    const allgemein = await legeKontaktAn(n.admin.sitzung, { rolle: "VERSORGER", firma: "Stadtwerke Muster", ort: "allgemein" });
+    expect((await json(await holeListe(key, "?allgemein=true"))).daten.eintraege.map((x) => x.id)).toEqual([allgemein.id]);
+    expect((await json(await hole("kontakte", allgemein.id, key))).daten).toMatchObject({ allgemein: true, wohnobjektIds: [] });
+    r = await aendere(allgemein.id, key, { base_version: 1, telefon: "1" });
+    expect(r.status).toBe(403);
+    expect((await db.kontakt.findUniqueOrThrow({ where: { id: allgemein.id } })).version).toBe(1);
+  });
+
+  it("Adressbuch über REST und MCP: Suche, Art, Ort, Seiten, Einzelabruf; unbekannte Art und zwei Orte → 400", async () => {
+    const { objekt, mv, hausmeister } = await bestand(n.editor);
+    const { key } = await neuerKey(n.viewer, "READ");
+    const buch = async (abfrage: string) => {
+      const r = await liste.GET(anfrage(`adressbuch${abfrage}`, key), ctx({ art: "adressbuch" }));
+      return { status: r.status, d: await json(r) };
+    };
+    const alle = (await buch("")).d.daten as unknown as { eintraege: Record<string, unknown>[]; gesamt: number; weiter: number | null; fruehereAusgeblendet: number };
+    expect(alle.gesamt).toBe(alle.eintraege.length);
+    expect(alle).toMatchObject({ weiter: null, fruehereAusgeblendet: 0 });
+    expect(alle.eintraege.find((e) => e.art === "HAUSMEISTER")).toMatchObject({ id: `kontakt:${hausmeister.id}`, quelle: "kontakt", quelleId: hausmeister.id, orte: ["Haus"], link: `/kontakte/${hausmeister.id}` });
+    expect((await buch("?art=mieter")).d.daten.eintraege.every((e) => e.art === "MIETER" && e.link === `/mietverhaeltnisse/${mv.id}`)).toBe(true);
+    expect((await buch(`?suche=kehr&wohnobjekt=${objekt.id}`)).d.daten.eintraege).toHaveLength(1);
+    expect((await buch("?anzahl=1")).d.daten).toMatchObject({ gesamt: alle.gesamt, weiter: 1 });
+    expect((await buch("?art=quatsch")).d.felder?.art).toMatch(/handwerker/);
+    expect((await buch(`?wohnobjekt=${objekt.id}&allgemein=true`)).status).toBe(400);
+    expect((await buch("?wohnobjekt=gibt-es-nicht")).status).toBe(404);
+    expect((await hole("adressbuch", `kontakt:${hausmeister.id}`, key)).status).toBe(200);
+    expect((await hole("adressbuch", "kontakt:gibt-es-nicht", key)).status).toBe(404);
+    expect((await liste.POST(anfrage("adressbuch", (await neuerKey(n.admin, "WRITE")).key, { method: "POST", body: "{}" }), ctx({ art: "adressbuch" }))).status).toBe(403);
+
+    const client = await verbinde(key);
+    const treffer = (await client.callTool({ name: "liste_adressbuch", arguments: { suche: "Kehr", art: "handwerker" } })) as Inhalt;
+    expect((treffer.structuredContent?.daten as { eintraege: { quelleId: string }[] }).eintraege.map((e) => e.quelleId)).toEqual([hausmeister.id]);
+    const einer = (await client.callTool({ name: "get_adressbucheintrag", arguments: { id: `kontakt:${hausmeister.id}` } })) as Inhalt;
+    expect(einer.structuredContent?.daten).toMatchObject({ art: "HAUSMEISTER" });
+    await client.close();
   });
 
   it("MCP: Werkzeuge für Kontakte, lesen mit Daten-Markierung, anlegen, ändern; kein Löschen", async () => {

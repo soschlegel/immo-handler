@@ -18,7 +18,7 @@ import {
   wohnungBedingung,
 } from "@/server/access/sicht";
 import { db } from "@/server/db";
-import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen } from "@/server/dokumente/eintrag";
+import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen, type EintragRoh } from "@/server/dokumente/eintrag";
 import { titelVorschlaegeFuer } from "@/server/dokumente/titel";
 import type { KATEGORIEN } from "./dokument-schemata";
 
@@ -40,6 +40,12 @@ const LISTEN_FELDER = {
   erstelltAm: true,
 } as const;
 
+/** Ohne die Bezüge, aus denen `eintrag` entsteht. */
+function ohneBezuege<T extends EintragRoh>(d: T) {
+  const weg = ["wohnobjekt", "wohnung", "mietverhaeltnis", "abrechnung", "vertragsunterschrift", "mietvertragsentwuerfe", "aufhebungsvertraege"] as const;
+  return Object.fromEntries(Object.entries(d).filter(([k]) => !(weg as readonly string[]).includes(k))) as Omit<T, (typeof weg)[number]>;
+}
+
 /**
  * Dokumente genau eines Orts. Paket „steuer“ (Entscheidung des Eigentümers): Mit `mitSchreiben` an einem
  * Mietverhältnis auch die Schreiben (Rolle „Anschreiben“) seiner Nebenkostenabrechnungen – dasselbe Dokument, keine
@@ -60,9 +66,9 @@ export async function listeDokumente(akteur: Akteur, ort: Ort, optionen: { mitSc
   });
   const eintraege = await zuEintraegen(db, liste);
   const vorschlaege = await titelVorschlaegeFuer(db, ort, eintraege.filter((d) => d.ort?.id === ort.id));
-  return liste.map(({ abrechnung, ...d }, i) => ({
-    ...d,
-    anAbrechnung: schreiben && abrechnung ? abrechnung : null,
+  return liste.map((d, i) => ({
+    ...ohneBezuege(d),
+    anAbrechnung: schreiben && d.abrechnung ? { id: d.abrechnung.id, jahr: d.abrechnung.jahr } : null,
     eintrag: eintraege[i],
     titelVorschlag: vorschlaege.get(d.id) ?? null,
   }));
@@ -147,7 +153,7 @@ export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFi
     db.dokument.count({ where }),
   ]);
   const eintraege = await zuEintraegen(db, zeilen);
-  return { eintraege: zeilen.map((d, i) => ({ ...d, eintrag: eintraege[i] })), gesamt };
+  return { eintraege: zeilen.map((d, i) => ({ ...ohneBezuege(d), eintrag: eintraege[i] })), gesamt };
 }
 
 /** Id der neuesten Fassung (null: das Dokument ist die neueste oder steht für sich) und die Ids der älteren. */

@@ -14,8 +14,8 @@ export const AufgabenVertraege: HilfeAbschnitt = {
         Unter <strong>Aufgaben</strong> halten Sie fest, was an einem Wohnobjekt oder einer Einheit zu tun ist – etwa
         „Heizung entlüften“ oder „Rauchmelder prüfen“. Jede Aufgabe hat einen Titel, einen Status (offen, in Arbeit,
         wartet, erledigt), eine Priorität, optional ein Fälligkeitsdatum, eine Kategorie, das betroffene Mietverhältnis
-        (bei Einheiten) und einen <strong>zuständigen Kontakt</strong> aus den Kontakten des Wohnobjekts, z. B. den
-        Hausmeister. Die Liste zeigt zunächst die offenen Aufgaben, die fälligsten zuerst; Abzeichen markieren hohe
+        (bei Einheiten) und einen <strong>zuständigen Kontakt</strong> aus den Kontakten des Wohnobjekts oder den allgemeinen, z. B.
+        den Hausmeister. Die Liste zeigt zunächst die offenen Aufgaben, die fälligsten zuerst; Abzeichen markieren hohe
         Priorität, <strong>überfällige</strong> und <strong>bald fällige</strong> Aufgaben (in den nächsten sieben
         Tagen). Den Status ändern Sie direkt in der Zeile; beim Wechsel auf „erledigt“ wird das Datum festgehalten. Im
         Postfach legt <strong>Aufgabe aus dieser E-Mail</strong> eine Aufgabe mit Betreff und Ort der E-Mail an; die

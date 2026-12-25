@@ -28,6 +28,8 @@ export const LISTEN = {
   grundsteuer: { aktenzeichen: 48 },
   dokumente: { datum: 32, kategorie: 56, ki: 72 },
   eigentuemer: { kontakt: 48, anschrift: 72 },
+  // Paket „kontakte“: Telefon und E-Mail sind der Zweck der Liste und stehen ohne eigene Spalte unter dem Namen.
+  adressbuch: { telefon: 48, ort: 48, email: 56 },
   hausverwaltungen: { ansprechpartner: 48, kontakt: 56, anschrift: 72 },
   abschreibungen: { grundlage: 48 },
   wirtschaftsgueter: { grundlage: 48 },

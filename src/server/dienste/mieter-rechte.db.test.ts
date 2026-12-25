@@ -77,6 +77,10 @@ import * as kiEndpunkte from "./ki-endpunkte";
 import * as kaufkandidaten from "./kaufkandidaten";
 import * as kaufkandidatenUebernahme from "./kaufkandidaten-uebernahme";
 import * as kontakte from "./kontakte";
+import * as kontaktObjekte from "./kontakt-objekte";
+import * as kontaktVerlauf from "./kontakt-verlauf";
+import * as kontaktDubletten from "./kontakt-dubletten";
+import * as adressbuch from "./adressbuch";
 import * as mailBereinigung from "./mail-bereinigung";
 import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mieter-test-hilfe";
 import * as mietvertraege from "./mietvertraege";
@@ -135,7 +139,7 @@ type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
 /** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
 const SCHREIBEND =
-  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere|buche|importiere|verknuepfe|uebergehe|nimm|fuehre)/;
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere|buche|importiere|verknuepfe|uebergehe|nimm|fuehre|loeseKontakt)/;
 
 // Eigenes Zeitlimit: Diese Tests rufen jeden Dienst der App auf und wachsen mit jedem Paket; unter Last reichten die
 // allgemeinen 5 Sekunden nicht mehr (Fehlschlag am 23.12.2026 nur durch das Zeitlimit).
@@ -331,6 +335,19 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["legeKontaktAn", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.objekt.id })],
       ["aendereKontakt", (a) => kontakte.aendereKontakt(a, kontakt.id, 1, { rolle: "HAUSMEISTER", name: "X" })],
       ["loescheKontakt", (a) => kontakte.loescheKontakt(a, kontakt.id)],
+      // Paket „kontakte“
+      ["listeKontakte (allgemein)", (a) => kontakte.listeKontakte(a, { art: "allgemein" })],
+      ["verlangeKontakt", (a) => kontakte.verlangeKontakt(a, kontakt.id, "lesen")],
+      ["kontaktRechte", (a) => kontakte.kontaktRechte(a, kontakt.id)],
+      ["ordneKontaktZu", (a) => kontaktObjekte.ordneKontaktZu(a, kontakt.id, b.objekt.id)],
+      ["loeseKontaktVonObjekt", (a) => kontaktObjekte.loeseKontaktVonObjekt(a, kontakt.id, b.objekt.id)],
+      ["setzeKontaktFreigabe", (a) => kontaktObjekte.setzeKontaktFreigabe(a, kontakt.id, b.objekt.id, { fuerMieter: "ja" })],
+      ["kontaktObjektAuswahl", (a) => kontaktObjekte.kontaktObjektAuswahl(a)],
+      ["holeKontaktVerlauf", (a) => kontaktVerlauf.holeKontaktVerlauf(a, kontakt.id)],
+      ["moeglicheDubletten", (a) => kontaktDubletten.moeglicheDubletten(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektId: b.objekt.id })],
+      ["listeAdressbuch", (a) => adressbuch.listeAdressbuch(a)],
+      ["holeAdressbuchEintrag", (a) => adressbuch.holeAdressbuchEintrag(a, `kontakt:${kontakt.id}`)],
+      ["adressbuchOrte", (a) => adressbuch.adressbuchOrte(a)],
       ["listeDokumente", (a) => dokumente.listeDokumente(a, eigene)],
       ["holeDokument", (a) => dokumente.holeDokument(a, "x")],
       ["holeDokumentAngaben", (a) => dokumente.holeDokumentAngaben(a, "x")],
@@ -916,7 +933,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "emails.ts:emailBedingung": "reine Filterfunktion",
   "emails.ts:haengeAnhaengeUm": "Transaktionshilfe von ordneEmailZu (bereits geprüft)",
   "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
-  "kontakte.ts:leseKontaktOrt": "reine Eingabeprüfung",
+  "kontakte.ts:leseKontaktZiel": "reine Eingabeprüfung",
   "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",
   "mieter-zugang.ts:einladungTrifftFremdes": "Prüfung beim Einlösen eines Links, kein Akteur (Test in sicht-positiv.db.test.ts)",
   "rechtliches.ts:oeffentlicheAngaben":

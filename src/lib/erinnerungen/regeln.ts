@@ -15,7 +15,8 @@
 // - Mietrückstand: solange das Mietkonto nach der Schonfrist im Rückstand ist; danach einmal „ausgeglichen“.
 // - Wochenübersicht: montags ab 7 Uhr, einmal je Kalenderwoche (ISO 8601) und Person.
 // Gruppen der Seite „Was steht an“: überfällig (Stichtag vor heute), diese Woche (heute bis Sonntag), später.
-// Ruhezeit: von `von` Uhr bis `bis` Uhr (über Mitternacht, Vorgabe 21–7) keine Mitteilungen am Gerät.
+// Ruhezeit: von `von` Uhr bis `bis` Uhr (über Mitternacht, Vorgabe 21–7) keine Mitteilungen am Gerät, außer für Anlässe in
+// `DURCHBRICHT_RUHEZEIT` (./anlaesse.ts: Notfall, den ein Mieter meldet).
 
 import { TAG_MS } from "@/lib/datum";
 

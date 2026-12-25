@@ -28,7 +28,12 @@ interface KontaktRoh {
   mobil: string | null;
   anschrift: string | null;
   notiz: string | null;
+  gewerke: string[];
+  bevorzugt: boolean;
+  /** nur, wenn es genau ein (sichtbares) Objekt ist */
   wohnobjektId: string | null;
+  objekte: { id: string }[];
+  allgemein: boolean;
   mietverhaeltnisId: string | null;
 }
 
@@ -36,6 +41,9 @@ export function kontaktAus(k: KontaktRoh) {
   return {
     ...kopf(k),
     wohnobjektId: k.wohnobjektId,
+    // Paket „kontakte“: alle sichtbaren Objekte; allgemein = weder Objekt noch Mietverhältnis
+    wohnobjektIds: k.objekte.map((o) => o.id),
+    allgemein: k.allgemein,
     mietverhaeltnisId: k.mietverhaeltnisId,
     rolle: k.rolle,
     bezeichnung: k.bezeichnung,
@@ -46,6 +54,8 @@ export function kontaktAus(k: KontaktRoh) {
     mobil: k.mobil,
     anschrift: k.anschrift,
     notiz: k.notiz,
+    gewerke: k.gewerke,
+    bevorzugt: k.bevorzugt,
   };
 }
 

@@ -24,7 +24,9 @@ export const EingeschraenkterZugang: HilfeAbschnitt = {
         Anteil hat, samt Mietverhältnissen, Abrechnungen, Dokumenten, Buchungen und allem anderen daran; die Einträge am
         Wohnobjekt (Buchungen, Dokumente, Aufgaben … am Objekt), wenn das Objekt ihrem Eigentümer gehört; und die
         freigegebenen Objekte ganz. Gehören ihr in einem Objekt nur einzelne Einheiten, sieht sie vom Objekt nur Name,
-        Anschrift, Hausverwaltung, Kontakte und Energieausweis – fremde Einheiten und Einträge am Objekt nicht. Hat ein
+        Anschrift, Hausverwaltung, Kontakte und Energieausweis – fremde Einheiten und Einträge am Objekt nicht.
+        Allgemeine Kontakte sieht sie, ändern kann sie sie nicht; gilt ein Kontakt auch für fremde Objekte, sieht sie davon nur ihre
+        eigenen und ändert ihn erst, wenn sie alle seine Objekte sehen darf. Hat ein
         Objekt selbst keine Anteile und gehören seine Einheiten verschiedenen Eigentümern, sieht jeder von ihnen die
         Einträge am Objekt, ändern kann sie aber nur ein Administrator (oder wer das Objekt zum Bearbeiten freigegeben
         bekommen hat); bei genau einer Einheit oder gleichen Eigentümern aller Einheiten gehören sie wie bisher dazu. Alles

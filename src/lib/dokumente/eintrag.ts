@@ -6,6 +6,16 @@ import type { OrtArt } from "@/lib/dokument-ort";
 /** Vertrag: von beiden Seiten, von einer Seite oder gar nicht unterschrieben (das von der App erzeugte PDF). */
 export type Unterschrift = "unterschrieben" | "teilweise" | "entwurf";
 
+export interface DokumentOrt {
+  art: OrtArt;
+  id: string;
+  /** Bezeichnung der Einheit; leer am Wohnobjekt */
+  einheit?: string;
+  objekt?: { id: string; name: string };
+  /** Beginn des Mietverhältnisses, „JJJJ-MM-TT“ */
+  mietbeginn?: string;
+}
+
 export interface DokumentEintrag {
   id: string;
   titel: string;
@@ -17,7 +27,7 @@ export interface DokumentEintrag {
   dateiname: string;
   mimeTyp: string;
   groesse: number;
-  ort: { art: OrtArt; id: string } | null;
+  ort: DokumentOrt | null;
   abrechnungsRolle: string | null;
   /** Abrechnungsjahr, wenn das Dokument an einer Abrechnung hängt */
   abrechnungJahr: number | null;
@@ -48,17 +58,46 @@ export function standVon(d: Pick<DokumentEintrag, "titel" | "unterschrift" | "fu
   ];
 }
 
-/** „am Mietverhältnis“, „an der Einheit“, „am Objekt“, „an der Abrechnung 2024“. */
-export function ortText(d: Pick<DokumentEintrag, "ort" | "abrechnungJahr">): string | null {
-  switch (d.ort?.art) {
+/** Was eine Liste am Ort dazusagen muss, damit er eindeutig ist. */
+export interface OrtGenauigkeit {
+  /** Dokumente mehrerer Orte: Einheiten mit Bezeichnung */
+  mehrereOrte: boolean;
+  /** mehrere Wohnobjekte: dazu der Name des Objekts („WE 1“ gibt es in jedem Haus) */
+  mehrereObjekte: boolean;
+  /** mehrere Mietverhältnisse: Einheit und Mietbeginn */
+  mehrereMietverhaeltnisse: boolean;
+}
+export const ORT_KURZ: OrtGenauigkeit = { mehrereOrte: false, mehrereObjekte: false, mehrereMietverhaeltnisse: false };
+
+export function ortGenauigkeit(dokumente: readonly Pick<DokumentEintrag, "ort">[]): OrtGenauigkeit {
+  const orte = dokumente.flatMap((d) => (d.ort ? [d.ort] : []));
+  const mehrere = (werte: (string | undefined)[]) => new Set(werte.filter(Boolean)).size > 1;
+  return {
+    mehrereOrte: mehrere(orte.map((o) => `${o.art}:${o.id}`)),
+    mehrereObjekte: mehrere(orte.map((o) => o.objekt?.id)),
+    mehrereMietverhaeltnisse: mehrere(orte.map((o) => (o.art === "mietverhaeltnis" ? o.id : undefined))),
+  };
+}
+
+/**
+ * „am Mietverhältnis“, „an der Einheit“, „am Objekt“, „an der Abrechnung 2024“; stehen Dokumente mehrerer Orte in der Liste,
+ * mit Bezeichnung: „an der Einheit WE 12“, bei mehreren Häusern „an der Einheit WE 12, Lindenhof“, bei mehreren
+ * Mietverhältnissen „am Mietverhältnis WE 12 (ab 01.10.2022)“.
+ */
+export function ortText(d: Pick<DokumentEintrag, "ort" | "abrechnungJahr">, g: OrtGenauigkeit = ORT_KURZ): string | null {
+  const o = d.ort;
+  if (!o) return null;
+  const haus = g.mehrereObjekte && o.objekt ? `, ${o.objekt.name}` : "";
+  const einheit = o.einheit ? ` ${o.einheit}${haus}` : "";
+  switch (o.art) {
     case "mietverhaeltnis":
-      return "am Mietverhältnis";
+      return g.mehrereMietverhaeltnisse ? `am Mietverhältnis${einheit}${o.mietbeginn ? ` (ab ${o.mietbeginn.split("-").reverse().join(".")})` : ""}` : "am Mietverhältnis";
     case "wohnung":
-      return "an der Einheit";
+      return `an der Einheit${g.mehrereOrte ? einheit : ""}`;
     case "wohnobjekt":
-      return "am Objekt";
+      return `am Objekt${g.mehrereObjekte && o.objekt ? ` ${o.objekt.name}` : ""}`;
     case "abrechnung":
-      return d.abrechnungJahr ? `an der Abrechnung ${d.abrechnungJahr}` : "an der Abrechnung";
+      return `an der Abrechnung${d.abrechnungJahr ? ` ${d.abrechnungJahr}` : ""}${g.mehrereMietverhaeltnisse || g.mehrereObjekte ? einheit : ""}`;
     default:
       return null;
   }

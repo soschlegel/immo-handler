@@ -40,7 +40,7 @@ export async function legeSchadenBeispieleAn(a: Akteur): Promise<void> {
   });
   await ergaenzeSchaden(erika, mv.id, gemeldet.id, { text: "Am Donnerstag passt es mir auch vormittags." });
 
-  const handwerker = await legeKontaktAn(a, { rolle: "HANDWERKER", firma: "Rohr & Warm Haustechnik", name: "Timo Zange", telefon: "0341 5550142", anschrift: "Werkstraße 8\n04229 Leipzig", wohnobjektId: objekt.id });
+  const handwerker = await legeKontaktAn(a, { rolle: "HANDWERKER", firma: "Rohr & Warm Haustechnik", name: "Timo Zange", gewerke: ["SANITAER_HEIZUNG"], bevorzugt: true, telefon: "0341 5550142", anschrift: "Werkstraße 8\n04229 Leipzig", wohnobjektId: objekt.id });
   const hahn = await legeSchadenAn(a, { titel: "Eckventil unter der Spüle undicht", beschreibung: "Es tropft in den Unterschrank, etwa eine Tasse am Tag. Schale steht darunter.", raum: "Küche", kategorie: "WASSER", dringlichkeit: "BALD", gemeldetVon: "MIETER", gemeldetAm: tag(-3), wohnungId, mietverhaeltnisId: mv.id });
   await aendereSchaden(a, hahn.id, 1, {
     vorgang: { kontaktId: handwerker.id, beauftragtAm: tag(-1), terminAm: tag(6), terminVon: "08:00", terminBis: "10:00", kostenschaetzung: "180", status: "TERMIN" },
@@ -55,5 +55,5 @@ export async function legeSchadenBeispieleAn(a: Akteur): Promise<void> {
     verlauf: { status: "ERLEDIGT", notiz: "Dach dicht, Rechnung und Erstattung sind da." },
   });
   await legeSchadenBuchungAn(a, sturm.id, { art: "AUSGABE", kategorie: "INSTANDHALTUNG", betrag: "790", datum: tag(-45), beschreibung: "Dachdecker Muster: Ziegel ersetzt" }, { name: "rechnung-dach.pdf", inhalt: await beispielPdf("Dachdecker Muster", "Rechnung Dachreparatur", ["Sechs Ziegel ersetzt", "Summe 790,00 EUR"]) });
-  await legeSchadenBuchungAn(a, sturm.id, { art: "EINNAHME", kategorie: "SONSTIGE", betrag: "640", datum: tag(-20), beschreibung: "Erstattung der Versicherung: Sturmschaden" }, null);
+  await legeSchadenBuchungAn(a, sturm.id, { art: "EINNAHME", schadenRolle: "VERSICHERUNG", kategorie: "SONSTIGE", betrag: "640", datum: tag(-20), beschreibung: "Erstattung der Versicherung: Sturmschaden" }, null);
 }

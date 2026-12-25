@@ -63,6 +63,7 @@ model User {
   erinnerungen            Erinnerung[]
   pushAbos                PushAbo[]
   schadenVerlauf          SchadenVerlauf[]
+  schadenGesehen          SchadenGesehen[]
   /// Paket „einstieg“: ausgeblendete Prüfungen der Liste „Was noch fehlt“ und die weggeklickte Karte der Übersicht
   einrichtungAusblendungen EinrichtungAusblendung[]
 }
@@ -332,7 +333,9 @@ model Wohnobjekt {
   energieausweis Energieausweis?
   emails         Email[]
   emailRegeln    EmailRegel[]
-  kontakte       Kontakt[]
+  /// Zuordnungen der Kontakte (Paket „kontakte“); `kontakteAlt` hängt an der abgelösten Spalte und wird nicht gelesen
+  kontakte       KontaktObjekt[]
+  kontakteAlt    Kontakt[]
   zaehler        Zaehler[]
   darlehen       Darlehen[]
   buchungen      Buchung[]
@@ -646,7 +649,23 @@ enum KontaktRolle {
   SONSTIGE
 }
 
-/// Genau ein Ort (wohnobjektId | mietverhaeltnisId); prüft der Dienst, zusätzlich CHECK in der Migration.
+/// Gewerke der Handwerker und Versorger (Paket „kontakte“); Bezeichnungen: src/lib/kontakte/gewerk.ts
+enum Gewerk {
+  SANITAER_HEIZUNG
+  ELEKTRO
+  MALER
+  SCHREINER_FENSTER
+  DACH
+  SCHLUESSELDIENST
+  GARTEN_WINTERDIENST
+  REINIGUNG
+  SCHORNSTEINFEGER
+  HAUSGERAETE
+  SONSTIGES
+}
+
+/// Ort: ein Mietverhältnis ODER beliebig viele Wohnobjekte über `objekte` (auch keines = allgemeiner Kontakt); prüft der
+/// Dienst, zusätzlich CHECK in der Migration (nie Mietverhältnis und altWohnobjektId zugleich).
 model Kontakt {
   id                String       @id @default(cuid())
   rolle             KontaktRolle
@@ -659,25 +678,47 @@ model Kontakt {
   mobil             String?
   anschrift         String?
   notiz             String?
-  wohnobjektId      String?
+  /// Paket „kontakte“: Gewerke, nur bei Handwerker und Versorger
+  gewerke           Gewerk[]
+  /// Paket „kontakte“: wird bei passendem Gewerk zuerst angeboten, nur bei Handwerker und Versorger
+  bevorzugt         Boolean      @default(false)
+  /// ABGELÖST durch KontaktObjekt (Paket „kontakte“): eine der Zuordnungen, nur mitgeführt für die Fassung davor; gelesen wird sie nur beim Abgleich (src/server/dienste/kontakt-zuordnung.ts)
+  altWohnobjektId   String?      @map("wohnobjektId")
   mietverhaeltnisId String?
-  /// für die Mieter des Wohnobjekts sichtbar (nur Kontakte am Wohnobjekt)
-  fuerMieter        Boolean      @default(false)
+  /// ABGELÖST: Freigabe der Zuordnung `altWohnobjektId`, mitgeführt wie sie; es gilt KontaktObjekt.fuerMieter
+  altFuerMieter     Boolean      @default(false) @map("fuerMieter")
   /// Nutzer-Id der Person mit eingeschränkter Sicht, die die E-Mail-Adresse gesetzt hat, solange ein Administrator sie nicht bestätigt hat (ohne Fremdschlüssel; null = bestätigt). Siehe src/server/gmail/adressen.ts.
   emailUnbestaetigtVon String?
   version           Int          @default(1)
   erstelltAm        DateTime     @default(now())
   geaendertAm       DateTime     @updatedAt
 
-  wohnobjekt      Wohnobjekt?      @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+  objekte         KontaktObjekt[]
+  altWohnobjekt   Wohnobjekt?      @relation(fields: [altWohnobjektId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   emails          Email[]
   aufgaben        Aufgabe[]
   schaeden        Schaden[]
 
-  @@index([wohnobjektId])
+  @@index([altWohnobjektId])
   @@index([mietverhaeltnisId])
   @@index([email])
+}
+
+/// Zuordnung eines Kontakts zu einem Wohnobjekt (Paket „kontakte“). Kein Eintrag und kein Mietverhältnis = allgemeiner
+/// Kontakt. Kontakte an einem Mietverhältnis haben keine Zuordnung (prüft der Dienst).
+model KontaktObjekt {
+  kontaktId    String
+  wohnobjektId String
+  /// für die Mieter dieses Wohnobjekts sichtbar
+  fuerMieter   Boolean  @default(false)
+  erstelltAm   DateTime @default(now())
+
+  kontakt    Kontakt    @relation(fields: [kontaktId], references: [id], onDelete: Cascade)
+  wohnobjekt Wohnobjekt @relation(fields: [wohnobjektId], references: [id], onDelete: Restrict)
+
+  @@id([kontaktId, wohnobjektId])
+  @@index([wohnobjektId])
 }
 
 // ---------------------------------------------------------------------------
@@ -1301,6 +1342,8 @@ model Buchung {
   /// Paket „schaeden“: Ausgabe oder Erstattung zu einem Schaden
   schadenId         String?
   schaden           Schaden?         @relation(fields: [schadenId], references: [id], onDelete: SetNull)
+  /// Paket „nacharbeit6“: woher eine Einnahme zum Schaden kommt; leer = nicht angegeben, zählt nur mit schadenId
+  schadenRolle      SchadenEinnahmeRolle?
 
   @@index([schadenId])
 
@@ -1386,13 +1429,13 @@ enum VertragsKategorie {
 }
 
 /// Genau ein Ort (wohnobjektId | wohnungId), nach dem Anlegen fest; mietverhaeltnisId nur bei Wohnung und nur ein
-/// Mietverhältnis dieser Wohnung; kontaktId nur ein Kontakt des Wohnobjekts (prüft der Dienst, Ort zusätzlich CHECK).
+/// Mietverhältnis dieser Wohnung; kontaktId ein Kontakt des Wohnobjekts oder ein allgemeiner (prüft der Dienst, Ort zusätzlich CHECK).
 model Aufgabe {
   id                String             @id @default(cuid())
   wohnobjektId      String?
   wohnungId         String?
   mietverhaeltnisId String?
-  /// zuständig, z. B. Hausmeister (Kontakt am Wohnobjekt)
+  /// zuständig, z. B. Hausmeister (dem Wohnobjekt zugeordnet oder allgemein)
   kontaktId         String?
   /// Anlass: E-Mail, aus der die Aufgabe angelegt wurde
   emailId           String?
@@ -1872,6 +1915,10 @@ model Kuendigung {
   rechenweg              String?
   gesetztesEnde          DateTime?        @db.Date
   vorigesEnde            DateTime?        @db.Date
+  /// Paket „nacharbeit6“: Zeitpunkt des Bestätigens (Reihenfolge beider Kündigungen) und ob das Ende davor aus der Kündigung
+  /// der anderen Seite stammte (dann ist vorigesEnde das vor beiden). Leer = vor diesem Paket bestätigt, unbekannt
+  bestaetigtUm           DateTime?
+  vorigesAusAnderer      Boolean?
   bestaetigtAm           DateTime?        @db.Date
   zurueckgenommenAm      DateTime?        @db.Date
   notiz                  String?
@@ -1879,6 +1926,8 @@ model Kuendigung {
   dokumentId             String?
   /// zuletzt erzeugtes Schreiben „Bestätigung Ihrer Kündigung“
   bestaetigungDokumentId String?
+  /// Paket „nacharbeit6“: Mietende, das dieses Schreiben nennt (leer = nicht festgehalten)
+  bestaetigungEnde       DateTime?        @db.Date
   version                Int              @default(1)
   erstelltAm             DateTime         @default(now())
   geaendertAm            DateTime         @updatedAt
@@ -2806,6 +2855,13 @@ enum SchadenDokumentRolle {
   SONSTIGES
 }
 
+/// Herkunft einer Einnahme zu einem Schaden (Paket „nacharbeit6“): nur VERSICHERUNG zählt als erhaltene Erstattung.
+enum SchadenEinnahmeRolle {
+  VERSICHERUNG
+  MIETER
+  SONSTIGES
+}
+
 /// Schadensfall am Wohnobjekt oder an der Einheit (genau ein Ort, CHECK), optional am Mietverhältnis der Einheit.
 model Schaden {
   id                        String                   @id @default(cuid())
@@ -2825,7 +2881,13 @@ model Schaden {
   abgeschlossenAm           DateTime?                @db.Date
   /// letzter Eintrag im Verlauf (für „ohne Bewegung“)
   bewegtAm                  DateTime                 @default(now())
-  /// beauftragter Handwerker (Kontakt am Wohnobjekt)
+  /// Paket „nacharbeit6“: vom Mieter als Notfall gemeldet (bleibt, auch wenn die Verwaltung anders einordnet)
+  notfallGemeldet           Boolean                  @default(false)
+  /// Handwerker oder Termin zuletzt eingetragen (erledigt den Hinweis „Neue Angaben des Mieters“)
+  vorgangAm                 DateTime?
+  /// letzte Neuigkeit für den Mieter: Status, Mitteilung oder Termin (nur Meldungen aus dem Mieterbereich)
+  neuesFuerMieterAm         DateTime?
+  /// beauftragter Handwerker (dem Wohnobjekt zugeordnet oder allgemein)
   kontaktId                 String?
   beauftragtAm              DateTime?                @db.Date
   terminAm                  DateTime?                @db.Date
@@ -2857,6 +2919,7 @@ model Schaden {
   versicherungVertrag Vertrag?         @relation(fields: [versicherungVertragId], references: [id], onDelete: SetNull)
   verlauf             SchadenVerlauf[]
   fotos               SchadenFoto[]
+  gesehen             SchadenGesehen[]
   dokumente           Dokument[]
   buchungen           Buchung[]
   aufgaben            Aufgabe[]
@@ -2889,6 +2952,20 @@ model SchadenVerlauf {
   nutzer  User?   @relation(fields: [nutzerId], references: [id], onDelete: SetNull)
 
   @@index([schadenId, erstelltAm])
+  @@index([nutzerId])
+}
+
+/// Lesestand im Mieterbereich (Paket „nacharbeit6“): bis zu welcher Neuigkeit ein Konto die Meldung gesehen hat. Je Konto,
+/// damit ein Mitmieter seinen Hinweis behält, bis er selbst nachgesehen hat.
+model SchadenGesehen {
+  schadenId String
+  nutzerId  String
+  bisAm     DateTime
+
+  schaden Schaden @relation(fields: [schadenId], references: [id], onDelete: Cascade)
+  nutzer  User    @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+
+  @@id([schadenId, nutzerId])
   @@index([nutzerId])
 }
 

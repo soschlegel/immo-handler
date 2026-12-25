@@ -8,7 +8,8 @@
 // summiert wird nur, was im Bereich der Person liegt.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { DOKUMENT_ROLLEN } from "@/lib/schaeden/arten";
+import { sortiereHandwerker } from "@/lib/kontakte/gewerk";
+import { DOKUMENT_ROLLEN, EINNAHME_ROLLEN, type EinnahmeRolle, type SchadenKategorie } from "@/lib/schaeden/arten";
 import { schadenKosten } from "@/lib/schaeden/regeln";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
@@ -16,6 +17,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { dokumentBedingung, kontaktBedingung, ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt, type OrtRecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { waehlbarAmObjekt } from "@/server/kontakte/zuordnung";
 import { pruefeDokumentDatei } from "@/server/dokument-datei";
 import { dokumentAmHaus as dokumentAmHausVon } from "@/server/dokumente/auswahl-bedingungen";
 import { z } from "zod";
@@ -39,14 +41,16 @@ interface Ziel {
   ort: FinanzOrt;
   mietverhaeltnisId: string | null;
   wohnobjektId: string;
+  kategorie: SchadenKategorie;
+  kontaktId: string | null;
 }
 
 async function ladeZiel(akteur: Akteur, id: string, recht: OrtRecht): Promise<Ziel> {
-  const x = await db.schaden.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, wohnung: { select: { wohnobjektId: true } } } });
+  const x = await db.schaden.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, kategorie: true, kontaktId: true, wohnung: { select: { wohnobjektId: true } } } });
   if (!x) throw new NichtGefundenFehler(UNBEKANNT_SCHADEN);
   const ort = finanzOrtVon(x);
   await verlangeOrt(akteur, finanzOrtFelder(ort), recht, UNBEKANNT_SCHADEN);
-  return { id, ort, mietverhaeltnisId: x.mietverhaeltnisId, wohnobjektId: x.wohnobjektId ?? x.wohnung!.wohnobjektId };
+  return { id, ort, mietverhaeltnisId: x.mietverhaeltnisId, wohnobjektId: x.wohnobjektId ?? x.wohnung!.wohnobjektId, kategorie: x.kategorie, kontaktId: x.kontaktId };
 }
 
 const buchungAmHaus = (z: Ziel): Prisma.BuchungWhereInput => ({
@@ -67,7 +71,7 @@ export async function holeSchadenBezuege(akteur: Akteur, id: string) {
     }),
     db.buchung.findMany({
       where: undBereich({ schadenId: id }, objektOderWohnungBedingung(s)),
-      select: { id: true, art: true, kategorie: true, betragCent: true, datum: true, beschreibung: true, wohnobjektId: true, wohnungId: true },
+      select: { id: true, art: true, kategorie: true, betragCent: true, datum: true, beschreibung: true, schadenRolle: true, wohnobjektId: true, wohnungId: true },
       orderBy: [{ datum: "asc" }, { id: "asc" }],
     }),
     db.aufgabe.findMany({
@@ -101,9 +105,14 @@ export async function schadenAuswahl(akteur: Akteur, id: string) {
       select: { id: true, name: true, anbieter: true },
       orderBy: [{ name: "asc" }, { id: "asc" }],
     }),
-    db.kontakt.findMany({ where: undBereich({ wohnobjektId: z.wohnobjektId }, kontaktBedingung(s)), select: { id: true, name: true, firma: true, rolle: true }, orderBy: [{ rolle: "asc" }, { name: "asc" }, { id: "asc" }] }),
+    // Der eingetragene Handwerker bleibt wählbar, auch wenn er dem Objekt nicht mehr zugeordnet ist.
+    db.kontakt.findMany({
+      where: undBereich<Prisma.KontaktWhereInput>({ OR: [waehlbarAmObjekt(z.wohnobjektId), ...(z.kontaktId ? [{ id: z.kontaktId }] : [])] }, kontaktBedingung(s)),
+      select: { id: true, name: true, firma: true, rolle: true, gewerke: true, bevorzugt: true, altWohnobjektId: true, objekte: { where: { wohnobjektId: z.wohnobjektId }, select: { wohnobjektId: true } } },
+    }),
   ]);
-  return { dokumente, buchungen, vertraege, kontakte };
+  const angebote = kontakte.map(({ objekte, altWohnobjektId, ...k }) => ({ ...k, amObjekt: objekte.length > 0, allgemein: !altWohnobjektId }));
+  return { dokumente, buchungen, vertraege, kontakte: sortiereHandwerker(angebote, z.kategorie) };
 }
 
 async function bewege(tx: Tx, akteur: Akteur, schadenId: string, aktion: string, details: Prisma.InputJsonObject) {
@@ -159,17 +168,29 @@ export async function loeseSchadenDokument(akteur: Akteur, schadenId: string, do
   });
 }
 
-/** Verknüpft eine vorhandene Buchung des Hauses; an der Buchung selbst ändert sich nichts. */
-export async function verknuepfeSchadenBuchung(akteur: Akteur, schadenId: string, buchungId: string) {
+const einnahmeSchema = z.object({
+  /** woher die Einnahme kommt; leer = keine Angabe */
+  schadenRolle: z.preprocess((w) => (w === "" || w === undefined ? null : w), z.enum(EINNAHME_ROLLEN, { error: `Bitte wählen: ${EINNAHME_ROLLEN.join(", ")}.` }).nullable()),
+});
+/** Nur eine Einnahme hat eine Herkunft. */
+const rolleFuer = (art: string, rolle: EinnahmeRolle | null) => (art === "EINNAHME" ? rolle : null);
+
+/**
+ * Verknüpft eine vorhandene Buchung des Hauses, bei Einnahmen mit ihrer Herkunft (`schadenRolle`); auch erneut, um sie zu ändern
+ * (ohne Angabe bleibt sie dann). An der Buchung selbst ändert sich nichts.
+ */
+export async function verknuepfeSchadenBuchung(akteur: Akteur, schadenId: string, buchungId: string, eingabe: unknown = {}) {
   verlangeSchreiben(akteur);
+  const { schadenRolle } = pruefe(einnahmeSchema, eingabe);
   const z = await ladeZiel(akteur, schadenId, "aendern");
   const s = await ladeSicht(akteur);
   await db.$transaction(async (tx) => {
-    const b = await tx.buchung.findFirst({ where: undBereich({ AND: [{ id: buchungId }, buchungAmHaus(z)] }, objektOderWohnungBedingung(s, "aendern")), select: { id: true } });
+    const b = await tx.buchung.findFirst({ where: undBereich({ AND: [{ id: buchungId }, buchungAmHaus(z)] }, objektOderWohnungBedingung(s, "aendern")), select: { art: true, schadenId: true, schadenRolle: true } });
     if (!b) throw new EingabeFehler({ buchungId: MELDUNG_BUCHUNG_FREMD });
-    const { count } = await tx.buchung.updateMany({ where: { id: buchungId, OR: [{ schadenId: null }, { schadenId }] }, data: { schadenId } });
+    const rolle = rolleFuer(b.art, schadenRolle ?? (b.schadenId === schadenId ? b.schadenRolle : null));
+    const { count } = await tx.buchung.updateMany({ where: { id: buchungId, OR: [{ schadenId: null }, { schadenId }] }, data: { schadenId, schadenRolle: rolle } });
     if (count === 0) throw new RegelFehler(MELDUNG_SCHON_VERKNUEPFT, "buchungId");
-    await bewege(tx, akteur, schadenId, "buchung-verknuepfen", { buchungId });
+    await bewege(tx, akteur, schadenId, "buchung-verknuepfen", { buchungId, ...(rolle ? { rolle } : {}) });
   });
 }
 
@@ -178,7 +199,7 @@ export async function loeseSchadenBuchung(akteur: Akteur, schadenId: string, buc
   await ladeZiel(akteur, schadenId, "aendern");
   const s = await ladeSicht(akteur);
   await db.$transaction(async (tx) => {
-    const { count } = await tx.buchung.updateMany({ where: undBereich({ id: buchungId, schadenId }, objektOderWohnungBedingung(s, "aendern")), data: { schadenId: null } });
+    const { count } = await tx.buchung.updateMany({ where: undBereich({ id: buchungId, schadenId }, objektOderWohnungBedingung(s, "aendern")), data: { schadenId: null, schadenRolle: null } });
     if (count === 0) throw new NichtGefundenFehler("Diese Buchung ist nicht mit dem Schaden verknüpft.");
     await auditEintrag(tx, akteur, "buchung-loesen", "Schaden", schadenId, { buchungId });
   });
@@ -189,8 +210,9 @@ export async function legeSchadenBuchungAn(akteur: Akteur, schadenId: string, ei
   verlangeSchreiben(akteur);
   const z = await ladeZiel(akteur, schadenId, "aendern");
   const felder = typeof eingabe === "object" && eingabe !== null ? (eingabe as Record<string, unknown>) : {};
+  const { schadenRolle } = pruefe(einnahmeSchema, felder);
   return legeBuchungMitBelegAn(akteur, { ...felder, wohnobjektId: undefined, wohnungId: undefined, ort: `${z.ort.art}:${z.ort.id}` }, datei, async (tx, b) => {
-    await tx.buchung.update({ where: { id: b.id }, data: { schadenId } });
+    await tx.buchung.update({ where: { id: b.id }, data: { schadenId, schadenRolle: rolleFuer(String(felder.art), schadenRolle) } });
     await bewege(tx, akteur, schadenId, "buchung-verknuepfen", { buchungId: b.id });
   });
 }

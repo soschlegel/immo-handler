@@ -2,11 +2,11 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (dokumente2)
+## 0.2.89 – 25.12.2026
 
 ### Neu
 
-- **Dokumentauswahl:** Wer in einem Dialog ein vorhandenes Dokument wählt (unterschriebener Vertrag, Kündigung, Anlage, Schaden, Belege, Unterlagen, Papierprotokoll, Mietspiegel), bekommt statt des Auswahlmenüs eine Liste mit Suche: Passendes oben, der Rest nach Kategorie, je Eintrag Titel, Kategorie, Datum, Ort und Stand. Am Handy als Blatt von unten.
+- **Dokumentauswahl:** Wer in einem Dialog ein vorhandenes Dokument wählt (unterschriebener Vertrag, Kündigung, Anlage, Schaden, Belege, Unterlagen, Papierprotokoll, Mietspiegel), bekommt statt des Auswahlmenüs eine Liste mit Suche: Passendes oben, der Rest nach Kategorie, je Eintrag Titel, Kategorie, Datum, Ort (bei mehreren Orten mit Bezeichnung der Einheit) und Stand. Am Handy als Blatt von unten.
 - **Dokumentenliste in Abschnitten** an Mietverhältnis, Einheit und Wohnobjekt: Verträge, Abrechnungen je Jahr, Schreiben, Fotos und Protokolle, Sonstiges; ab zehn Dokumenten mit Suche und Filtern.
 - **Ältere Fassungen eingeklappt:** Dasselbe Schreiben mehrfach erzeugt oder dieselbe Abrechnung mehrfach abgelegt erscheint als ein Eintrag. Gelöscht oder geändert wird nichts.
 - **Lesbare Titel:** Vorschlag beim Hochladen und Zuordnen; an vorhandenen Dokumenten mit Dateinamen als Titel „Titel vorschlagen“.
@@ -15,6 +15,42 @@ Alle nennenswerten Änderungen, neueste zuerst.
 ### Geändert
 
 - Ein Dokument ohne Titel heißt nicht mehr wie die Datei, sondern wie der Vorschlag (auch über REST und MCP). Exposé-Fotos und E-Mail-Anhänge behalten den Dateinamen.
+
+## 0.2.88 – 25.12.2026
+
+### Neu
+
+- **Adressbuch** (Kontakte › Adressbuch): Kontakte, Mieter, Eigentümer und Hausverwaltungen in einer Liste mit Telefon und E-Mail zum Antippen, Filter nach Art und Ort, Suche auch über Telefonnummern in jeder Schreibweise. Jede Person sieht nur, was sie auch am Ursprung sieht; frühere Mieter sind ausgeblendet, ihre Zahl steht dabei.
+- **Kontakte an mehreren Objekten oder allgemein:** Ein Hausmeister gilt für mehrere Häuser, ein Handwerker für alle. Die Freigabe für Mieter gilt je Objekt. Allgemeine Kontakte sehen alle Personen der Verwaltung, ändern nur Administratoren.
+- **Kontaktkarte** mit Stammdaten, zugeordneten Objekten und Schäden, Aufgaben, Buchungen aus Schäden und E-Mails.
+- **Gewerke und „bevorzugt“** bei Handwerkern und Versorgern; der Schadensdialog bietet bevorzugte mit passendem Gewerk zuerst an, dann die übrigen am Objekt, dann allgemeine.
+- **Hinweis auf doppelte Kontakte** beim Anlegen (E-Mail, Telefonnummer, Name mit Firma) mit dem Angebot, den vorhandenen zuzuordnen.
+- **REST und MCP:** `adressbuch` (nur lesen); `kontakte` mit `wohnobjektIds`, `allgemein`, `gewerke`, `bevorzugt` und Filter `allgemein`.
+
+### Geändert
+
+- REST/MCP: `wohnobjektId` eines Kontakts ist nur noch gesetzt, wenn er genau einem (sichtbaren) Objekt zugeordnet ist; alle stehen in `wohnobjektIds`.
+- Der Menüpunkt „Kontakte“ öffnet das Adressbuch. Treffer der Suche und Einträge im AuditLog führen zur Kontaktkarte.
+- E-Mails eines Kontakts mit mehreren Objekten oder ohne Objekt werden dem Kontakt, aber keinem Ort zugeordnet.
+- Zuständig für eine Aufgabe kann auch ein allgemeiner Kontakt sein.
+- Migration `kontakte`: neue Tabelle `KontaktObjekt` (bisherige Zuordnungen werden kopiert), `gewerke` und `bevorzugt` am Kontakt; der CHECK „genau ein Ort“ wird zu „nicht Mietverhältnis und Objekt zugleich“. Die Spalten `wohnobjektId` und `fuerMieter` am Kontakt bleiben und werden mitgeführt.
+
+## 0.2.87 – 25.12.2026
+
+### Neu
+
+- **Notfall kommt sofort:** Meldet ein Mieter einen Notfall, geht die Mitteilung aufs Gerät gleich hinaus und auch in der Ruhezeit (Anlass „Schadensmeldung eines Mieters“; abgeschaltet kommt auch im Notfall nichts). Der Text bleibt neutral.
+- **Mieter sehen den Handwerkertermin** (Tag und Zeitfenster, nicht wer kommt) an ihrer Meldung und auf der Übersicht „Neues zu Ihrer Meldung“, wenn sich Status oder Termin ändern oder eine Mitteilung dazukommt, auch über einen API-Key. Der Hinweis bleibt je Konto, bis die Meldung geöffnet ist. Eine E-Mail verschickt die App nicht.
+- **Überholte Bestätigung einer Kündigung:** Nennt das Schreiben an den Mieter ein anderes Ende als das geltende, weist die Karte „Kündigung und Auszug“ darauf hin; „Bestätigung neu erzeugen“ legt ein neues an.
+- REST/MCP: `kuendigungen` mit `bestaetigungEnde` und `bestaetigungUeberholt`, `schaeden` mit `buchungRolle` und `kosten.erstattungVersicherungCent`, Anlass `schaden-notfallmeldung`.
+
+### Geändert
+
+- **Kündigung zurücknehmen:** Wurde das Mietende nach der ersten Kündigung von Hand oder über einen Aufhebungsvertrag gesetzt, gilt nach dem Zurücknehmen der zweiten wieder dieses Ende (bisher das der ersten). Der im Dialog genannte Tag wird beim Speichern verglichen.
+- **Erhaltene Erstattung** im Versicherungsfall zählt nur Einnahmen, die als Erstattung der Versicherung gebucht oder verknüpft sind. Schon verknüpfte Einnahmen haben noch keine Angabe; „Woher?“ unter „Kosten“ trägt sie nach.
+- Der Hinweis „Neue Angaben des Mieters“ verschwindet auch, wenn Handwerker oder Termin eingetragen werden.
+- Datenschutzerklärung (Fassung 23): Termin, Lesestand und sofortige Mitteilung bei Notfällen.
+- Migration `nacharbeit6` (rein ergänzend): `SchadenGesehen`, Felder an `Schaden`, `Kuendigung` und `Buchung`.
 
 ## 0.2.86 – 25.12.2026
 

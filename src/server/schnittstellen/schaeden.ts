@@ -5,7 +5,7 @@
 // in MCP stehen sie wie alle Freitexte zwischen Daten-Markierungen.
 
 import { z } from "zod";
-import { DOKUMENT_ROLLEN, DRINGLICHKEITEN, KOSTENTRAEGER, SCHADEN_KATEGORIEN, SCHADEN_STATUS, VERSICHERUNG_STATUS, WAEHLBARE_MELDER } from "@/lib/schaeden/arten";
+import { DOKUMENT_ROLLEN, DRINGLICHKEITEN, EINNAHME_ROLLEN, KOSTENTRAEGER, SCHADEN_KATEGORIEN, SCHADEN_STATUS, VERSICHERUNG_STATUS, WAEHLBARE_MELDER } from "@/lib/schaeden/arten";
 import { istMietermeldung } from "@/lib/schaeden/regeln";
 import { KonfliktFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
@@ -34,9 +34,9 @@ const STAMM: Felder = {
   mietverhaeltnisId: text().describe("Nur bei Schäden an einer Einheit; muss zu ihr gehören."),
 };
 const VORGANG: Felder = {
-  kontaktId: text().describe("Beauftragter Handwerker: ein Kontakt des Wohnobjekts (bei einer Einheit: ihres Wohnobjekts)."),
+  kontaktId: text().describe("Beauftragter Handwerker: ein Kontakt des Wohnobjekts (bei einer Einheit: ihres Wohnobjekts) oder ein allgemeiner Kontakt."),
   beauftragtAm: datum(),
-  terminAm: datum(),
+  terminAm: datum().describe("Handwerkertermin. Tag und Zeitfenster sieht der Mieter bei Meldungen aus dem Mieterbereich, nicht aber, wer kommt."),
   terminVon: text().describe("Beginn des Zeitfensters HH:MM."),
   terminBis: text().describe("Ende des Zeitfensters HH:MM."),
   kostenschaetzungCent: cent(),
@@ -56,13 +56,14 @@ const VERSICHERUNG: Felder = {
   erstattungErwartetCent: cent(),
 };
 const VERLAUF: Felder = {
-  status: wahl(SCHADEN_STATUS).optional().describe("Neuer Status; einen Wechsel sieht der Mieter bei Meldungen aus dem Mieterbereich."),
+  status: wahl(SCHADEN_STATUS).optional().describe("Neuer Status; einen Wechsel sieht der Mieter bei Meldungen aus dem Mieterbereich und bekommt dort einen Hinweis."),
   notiz: text().describe("Interne Notiz für den Verlauf; der Mieter sieht sie nicht. Eine Mitteilung an den Mieter schreibt nur ein Mensch in der Web-Oberfläche."),
 };
 const BEZUEGE: Felder = {
   dokumentId: text().describe("Vorhandenes Dokument der Einheit, ihres Mietverhältnisses oder ihres Objekts verknüpfen (z. B. hochgeladenes Foto, Angebot, Rechnung)."),
   dokumentRolle: wahl(DOKUMENT_ROLLEN).optional().describe("Rolle des Dokuments zu dokumentId (Standard SONSTIGES)."),
-  buchungId: text().describe("Vorhandene Buchung der Einheit oder ihres Objekts verknüpfen (Ausgabe oder Erstattung)."),
+  buchungId: text().describe("Vorhandene Buchung der Einheit oder ihres Objekts verknüpfen (Ausgabe oder Einnahme)."),
+  buchungRolle: wahl(EINNAHME_ROLLEN).optional().describe("Nur bei Einnahmen, zu buchungId: VERSICHERUNG (Erstattung der Versicherung), MIETER (Schadensersatz) oder SONSTIGES. Nur VERSICHERUNG zählt als erhaltene Erstattung (kosten.erstattungVersicherungCent)."),
 };
 const ANLEGEN: Felder = {
   wohnobjektId: text().describe("Genau eines von wohnobjektId und wohnungId; danach fest."),
@@ -131,7 +132,7 @@ async function detail(a: Akteur, id: string) {
       fotos: v.fotos,
     })),
     dokumente: b.dokumente.map((d) => ({ id: d.id, titel: d.titel, schadenRolle: d.schadenRolle, mimeTyp: d.mimeTyp })),
-    buchungen: b.buchungen.map((y) => ({ id: y.id, art: y.art, kategorie: y.kategorie, betragCent: y.betragCent, datum: tag(y.datum) })),
+    buchungen: b.buchungen.map((y) => ({ id: y.id, art: y.art, kategorie: y.kategorie, schadenRolle: y.schadenRolle, betragCent: y.betragCent, datum: tag(y.datum) })),
     aufgabenIds: b.aufgaben.map((y) => y.id),
     kosten: b.kosten,
   };
@@ -187,7 +188,7 @@ export const schaeden: Art = {
       if (Object.values(teile).some((t) => t !== undefined)) await aendereSchaden(a, id, baseVersion, teile);
       else if (pruefeVersion(baseVersion) !== roh.version) throw new KonfliktFehler();
       if (typeof daten.dokumentId === "string") await verknuepfeSchadenDokument(a, id, daten.dokumentId, { rolle: daten.dokumentRolle });
-      if (typeof daten.buchungId === "string") await verknuepfeSchadenBuchung(a, id, daten.buchungId);
+      if (typeof daten.buchungId === "string") await verknuepfeSchadenBuchung(a, id, daten.buchungId, { schadenRolle: daten.buchungRolle });
     });
     return detail(a, id);
   },

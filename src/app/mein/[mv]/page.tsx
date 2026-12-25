@@ -23,7 +23,7 @@ import {
   holeMeineVermieter,
   listeMeineKontakte,
 } from "@/server/dienste/mieterportal";
-import { MeineSchaeden } from "@/components/schaeden/meine-schaeden";
+import { MeineSchaeden, NeuesZuMeldungen } from "@/components/schaeden/meine-schaeden";
 import { darfSchadenMelden, listeMeineSchaeden } from "@/server/dienste/mieterportal-schaeden";
 import { listeMeineUebergaben } from "@/server/dienste/mieterportal-uebergaben";
 import { holeMeinMietkonto } from "@/server/dienste/mieterportal-mietkonto";
@@ -81,6 +81,7 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
           )
         }
       />
+      <NeuesZuMeldungen mietverhaeltnisId={mv.id} schaeden={schaeden} />
       <InstallHinweis hilfe="/mein/hilfe" className="-mt-2 mb-6" />
       <Reiter
         start={start}

@@ -8,7 +8,7 @@
 // | mietvertrag        | unterschriebenes Exemplar Mietvertrag     | MIETVERTRAG, Titel nennt Mietvertrag; keine Entwürfe      | von der App erzeugte Vertrags-PDFs*, schon verknüpfte |
 // | aufhebungsvertrag  | unterschriebenes Exemplar Aufhebung       | Titel nennt Aufhebung; keine Entwürfe                     | wie oben* |
 // | vertragsanlage     | Nachtrag oder Anlage                      | Titel nennt Nachtrag, Anlage, Hausordnung, Vereinbarung   | wie oben, schon verknüpfte |
-// | kuendigung         | Dokument der Kündigung                    | KORRESPONDENZ der letzten zwölf Monate, Titel nennt Kündigung | von der App erzeugte Schreiben*; andere Kategorien als Korrespondenz, Sonstiges, Mietvertrag |
+// | kuendigung         | Dokument der Kündigung                    | Titel nennt Kündigung; KORRESPONDENZ der letzten zwölf Monate ohne Angebote, Rechnungen, Abrechnungen | von der App erzeugte Schreiben*; andere Kategorien als Korrespondenz, Sonstiges, Mietvertrag |
 // | nebenkostenanlage  | Anlage zum Nebenkosten-Schreiben          | Abrechnungen des Abrechnungsjahrs, Heizkosten zuerst      | alles außer PDF*, Anschreiben |
 // | schaden            | Dokument am Schaden verknüpfen            | RECHNUNG, Titel nennt Angebot, Rechnung, Kostenvoranschlag, Gutachten | schon verknüpfte |
 // | buchungsbeleg      | Beleg einer Buchung                       | RECHNUNG und ABRECHNUNG aus dem Jahr der Buchung oder dem Jahr davor | anderer Ort |
@@ -89,7 +89,7 @@ export function istPassend(v: Verwendung, d: DokumentEintrag, k: PassendKontext 
     case "vertragsanlage":
       return !istEntwurf(d) && nennt(d, /\b(nachtrag|anlage|hausordnung|vereinbarung|zusatz)/);
     case "kuendigung":
-      return nennt(d, /kundigung/) || (d.kategorie === "KORRESPONDENZ" && !nenntAbrechnung(d.titel) && (!k.heute || (d.datum ?? d.erstelltAm.slice(0, 10)) >= vorEinemJahr(k.heute)));
+      return nennt(d, /kundigung/) || (d.kategorie === "KORRESPONDENZ" && !nennt(d, /(angebot|rechnung|kostenvoranschlag)/) && (!k.heute || (d.datum ?? d.erstelltAm.slice(0, 10)) >= vorEinemJahr(k.heute)));
     case "nebenkostenanlage":
       return (d.kategorie === "ABRECHNUNG" || nenntAbrechnung(d.titel) || d.abrechnungsRolle === "HEIZKOSTENABRECHNUNG") && (k.jahr === undefined || listenJahr(d) === k.jahr);
     case "schaden":

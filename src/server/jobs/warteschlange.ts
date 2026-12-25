@@ -24,9 +24,9 @@ export interface JobNutzlast {
 
 /**
  * Legt einen Job an, falls für denselben Typ und dasselbe Objekt noch keiner offen ist oder läuft.
- * In der Transaktion des auslösenden Dienstes aufrufen. Gibt die Id des neuen oder vorhandenen Jobs zurück.
+ * In der Transaktion des auslösenden Dienstes aufrufen. `vorrang`: vor allen wartenden Jobs. Gibt die Id des neuen oder vorhandenen Jobs zurück.
  */
-export async function legeJobAn(tx: Tx, typ: string, nutzlast: JobNutzlast): Promise<{ id: string; neu: boolean }> {
+export async function legeJobAn(tx: Tx, typ: string, nutzlast: JobNutzlast, vorrang = false): Promise<{ id: string; neu: boolean }> {
   // Gleichzeitige Anlagen für dasselbe Objekt nacheinander (bis Transaktionsende).
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`job:${typ}:${nutzlast.objekt}`}))`;
   const offen = await tx.job.findFirst({
@@ -34,7 +34,7 @@ export async function legeJobAn(tx: Tx, typ: string, nutzlast: JobNutzlast): Pro
     select: { id: true },
   });
   if (offen) return { id: offen.id, neu: false };
-  const job = await tx.job.create({ data: { typ, nutzlast }, select: { id: true } });
+  const job = await tx.job.create({ data: { typ, nutzlast, ...(vorrang ? { naechsterVersuchAm: new Date(0) } : {}) }, select: { id: true } });
   return { id: job.id, neu: true };
 }
 

@@ -2,12 +2,21 @@
 
 import type { FeldDefinition } from "@/components/formular/typen";
 import { KONTAKT_ROLLE_BEZEICHNUNG, rollenFuerOrt, type KontaktOrt } from "@/lib/kontakt-rolle";
+import { GEWERK_BEZEICHNUNG, GEWERKE, ROLLEN_MIT_GEWERK } from "@/lib/kontakte/gewerk";
+import type { OrtsOption } from "@/lib/orts-optionen";
 
 type Text = string | null;
 
-/** Felder; die Rollen-Auswahl zeigt nur die am Ort erlaubten Rollen. */
-export function kontaktFelder(ort: KontaktOrt): FeldDefinition[] {
+const MIT_GEWERK = { feld: "rolle", werte: [...ROLLEN_MIT_GEWERK] };
+
+/**
+ * Felder; die Rollen-Auswahl zeigt nur die am Ort erlaubten Rollen (ohne Ort dieselben wie am Wohnobjekt).
+ * `orte`: Auswahl des Objekts beim Anlegen aus dem Adressbuch. `mitFreigabe`: Schalter „für Mieter“ des einen Objekts.
+ */
+export function kontaktFelder(ort: KontaktOrt, o: { orte?: OrtsOption[]; mitFreigabe?: boolean } = {}): FeldDefinition[] {
+  const mitFreigabe = o.mitFreigabe ?? ort === "wohnobjekt";
   return [
+    ...(o.orte ? [{ name: "ort", beschriftung: "Gilt für", typ: "ort", pflicht: true, optionen: o.orte, auswahlTitel: "Objekt wählen", platzhalter: "Objekt wählen", breit: true, hinweis: "Weitere Objekte ordnen Sie danach auf der Kontaktkarte zu." } satisfies FeldDefinition] : []),
     {
       name: "rolle",
       beschriftung: "Rolle",
@@ -17,6 +26,12 @@ export function kontaktFelder(ort: KontaktOrt): FeldDefinition[] {
       optionen: rollenFuerOrt(ort).map((r) => ({ wert: r, text: KONTAKT_ROLLE_BEZEICHNUNG[r] })),
       breit: true,
     },
+    ...(ort === "wohnobjekt"
+      ? [
+          { name: "gewerke", beschriftung: "Gewerke", typ: "mehrfach", breit: true, optionen: GEWERKE.map((g) => ({ wert: g, text: GEWERK_BEZEICHNUNG[g] })), nurWenn: MIT_GEWERK } satisfies FeldDefinition,
+          { name: "bevorzugt", beschriftung: "Bevorzugt", typ: "schalter", breit: true, hinweis: "Wird bei einem Schaden mit passendem Gewerk zuerst angeboten.", nurWenn: MIT_GEWERK } satisfies FeldDefinition,
+        ]
+      : []),
     { name: "name", beschriftung: "Name", hinweis: "Name oder Firma angeben" },
     { name: "firma", beschriftung: "Firma" },
     {
@@ -30,7 +45,7 @@ export function kontaktFelder(ort: KontaktOrt): FeldDefinition[] {
     { name: "mobil", beschriftung: "Mobil", typ: "tel" },
     { name: "anschrift", beschriftung: "Anschrift", typ: "textbereich", breit: true },
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
-    ...(ort === "wohnobjekt"
+    ...(mitFreigabe
       ? [
           {
             name: "fuerMieter",
@@ -55,6 +70,8 @@ export function kontaktWerte(k: {
   anschrift: Text;
   notiz: Text;
   fuerMieter?: boolean;
+  gewerke: string[];
+  bevorzugt: boolean;
 }): Record<string, string> {
   return {
     rolle: k.rolle,
@@ -67,5 +84,7 @@ export function kontaktWerte(k: {
     anschrift: k.anschrift ?? "",
     notiz: k.notiz ?? "",
     fuerMieter: k.fuerMieter ? "ja" : "nein",
+    gewerke: k.gewerke.join(","),
+    bevorzugt: k.bevorzugt ? "ja" : "nein",
   };
 }

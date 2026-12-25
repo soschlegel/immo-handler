@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 import { KONTAKT_ROLLEN } from "@/lib/kontakt-rolle";
+import { GEWERKE } from "@/lib/kontakte/gewerk";
 import { EINHEIT_ARTEN } from "@/lib/nutzung";
 import { MIETER_ANREDEN } from "@/lib/schreiben/anrede";
 import { WAEHLBARE_STATUS } from "@/lib/objekt-status";
@@ -171,12 +172,19 @@ export const KONTAKT_FELDER = {
   mobil: text(),
   anschrift: text(),
   notiz: text(),
+  gewerke: z
+    .array(z.enum(GEWERKE, { error: `Bitte Gewerke angeben: ${GEWERKE.join(", ")}.` }), { error: "Bitte eine Liste von Gewerken angeben." })
+    .nullable()
+    .optional()
+    .describe("Nur bei HANDWERKER und VERSORGER; ersetzt die ganze Liste."),
+  bevorzugt: z.boolean({ error: "Bitte true oder false angeben." }).nullable().optional().describe("Nur bei HANDWERKER und VERSORGER: im Schadensfall zuerst anbieten."),
 };
 
-/** Anlegen: genau einer der beiden Orte (prüft der Dienst); danach ist der Ort fest. */
+/** Anlegen: genau eine Ortsangabe (prüft der Dienst). Danach ändert die Zuordnung nur ein Mensch in der Web-Oberfläche. */
 export const KONTAKT_ANLEGEN_FELDER = {
-  wohnobjektId: text(),
-  mietverhaeltnisId: text(),
+  wohnobjektId: text().describe("Ein Wohnobjekt. Genau eines von wohnobjektId, wohnobjektIds und mietverhaeltnisId angeben."),
+  wohnobjektIds: z.array(z.string()).max(100).nullable().optional().describe("Mehrere Wohnobjekte, für die der Kontakt gilt."),
+  mietverhaeltnisId: text().describe("Ein Mietverhältnis (Bürge, Betreuer, Angehörige …)."),
   ...KONTAKT_FELDER,
 };
 

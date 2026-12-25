@@ -77,7 +77,7 @@ export async function ladeAuswahlDokumente(akteur: Akteur, quelle: string): Prom
 }
 
 /**
- * Eine Seite der Auswahl, neueste zuerst. `suche`: jedes Wort in Titel, Dateiname oder Jahr des Datums. `id`: nur dieses
+ * Eine Seite der Auswahl, neueste zuerst. `suche`: jedes Wort in Titel, Dateiname, Kategorie, Einheit oder Jahr. `id`: nur dieses
  * Dokument (der gewählte Eintrag, wenn ihn die erste Seite nicht nennt). `naechste` = Beginn der nächsten Seite oder null.
  */
 export async function sucheAuswahlDokumente(
@@ -100,6 +100,7 @@ export async function sucheAuswahlDokumente(
             OR: [
               { titel: enthaelt(w) },
               { dateiname: enthaelt(w) },
+              ...[enthaelt(w)].flatMap((bezeichnung) => [{ wohnung: { bezeichnung } }, { mietverhaeltnis: { wohnung: { bezeichnung } } }, { abrechnung: { wohnung: { bezeichnung } } }]),
               ...(jahr ? [{ datum: { gte: new Date(Date.UTC(jahr, 0, 1)), lt: new Date(Date.UTC(jahr + 1, 0, 1)) } }, { abrechnung: { jahr } }] : []),
               ...kategorienMit(w).map((kategorie) => ({ kategorie })),
             ],

@@ -69,7 +69,7 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
       })
     : [];
   // Paket „schaeden“
-  const schadenIds = ids(["schaden-meldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand"]);
+  const schadenIds = ids(["schaden-meldung", "schaden-notfallmeldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand"]);
   const schaeden = schadenIds.length
     ? await db.schaden.findMany({
         where: undBereich({ id: { in: schadenIds }, ...BESTAND_OBJEKT_ODER_WOHNUNG }, objektOderWohnungBedingung(s)),
@@ -198,13 +198,15 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         break;
       }
       case "schaden-meldung":
+      case "schaden-notfallmeldung":
       case "schaden-ergaenzung":
       case "schaden-notfall":
       case "schaden-stillstand": {
         const x = schaeden.find((v) => v.id === b);
         if (!x) break;
         const wort = {
-          "schaden-meldung": zahl(h.daten, "notfall") ? "Notfall vom Mieter gemeldet" : "Schaden vom Mieter gemeldet",
+          "schaden-meldung": "Schaden vom Mieter gemeldet",
+          "schaden-notfallmeldung": "Notfall vom Mieter gemeldet",
           "schaden-ergaenzung": "Neue Angaben des Mieters",
           "schaden-notfall": "Offener Notfall",
           "schaden-stillstand": "Schaden ohne Bewegung seit 14 Tagen",

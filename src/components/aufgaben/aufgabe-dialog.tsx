@@ -1,7 +1,7 @@
 "use client";
 
 // Dialog zum Anlegen oder Bearbeiten einer Aufgabe. Mietverhältnisse und zuständige Kontakte passen sich dem Ort an
-// (Kontakte des Wohnobjekts, bei einer Wohnung ihres Wohnobjekts). Geprüft wird alles noch einmal im Dienst.
+// (Kontakte des Wohnobjekts, bei einer Wohnung ihres Wohnobjekts, dazu die allgemeinen). Geprüft wird alles noch einmal im Dienst.
 
 import { useId, useState } from "react";
 import { FormularDialog, type FormularDialogProps } from "@/components/formular/formular-dialog";
@@ -27,7 +27,10 @@ function AufgabeFelder({ optionen, ortFest, start, fehler }: Props) {
   const wohnungId = ort.startsWith("wohnung:") ? ort.slice("wohnung:".length) : null;
   const objektId = optionen.objektJeOrt[ort];
   const mvs = wohnungId ? optionen.mvs.filter((m) => m.wohnungId === wohnungId) : [];
-  const kontakte = objektId ? optionen.kontakte.filter((k) => k.wohnobjektId === objektId) : [];
+  const angebote = objektId ? optionen.kontakte.filter((k) => k.allgemein || k.wohnobjektIds.includes(objektId)) : [];
+  // Der bisherige Kontakt bleibt wählbar, auch wenn er dem Objekt nicht mehr zugeordnet ist: Sonst löschte Speichern ihn still.
+  const kontakte =
+    ortFest && start.kontaktId && !angebote.some((k) => k.id === start.kontaktId) ? [{ id: start.kontaktId, text: "bisher zuständig (nicht mehr an diesem Objekt)" }, ...angebote] : angebote;
   const feld = (name: string) => ({ id: `${basis}-${name}`, fehler: fehler[name] });
 
   return (
@@ -58,13 +61,13 @@ function AufgabeFelder({ optionen, ortFest, start, fehler }: Props) {
       <Formularfeld
         {...feld("kontaktId")}
         beschriftung="Zuständig"
-        hinweis={ort ? "Kontakte des Wohnobjekts, z. B. Hausmeister oder Handwerker" : "Erst einen Ort wählen."}
+        hinweis={ort ? "Kontakte des Wohnobjekts und allgemeine, z. B. Hausmeister oder Handwerker" : "Erst einen Ort wählen."}
         className="sm:col-span-2"
       >
         <Auswahl
           name="kontaktId"
           optionen={kontakte.map((k) => ({ wert: k.id, text: k.text }))}
-          leer={kontakte.length ? "niemand" : "keine Kontakte am Wohnobjekt"}
+          leer={kontakte.length ? "niemand" : "keine Kontakte"}
           defaultValue={start.kontaktId}
           key={`kontakt-${objektId ?? ""}`}
         />

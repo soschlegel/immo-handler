@@ -114,6 +114,8 @@ export interface BelegWahl {
   dokumente: DokumentEintrag[];
   quelle: string;
   mehr: boolean;
+  /** Titel des gespeicherten Belegs, falls er nicht mehr zur Wahl steht (z. B. an einen anderen Ort gehängt) */
+  wertTitel?: string;
 }
 export function belegWahl(o: Pick<BuchungsOptionen, "belege" | "weitereBelege">, ort: string): BelegWahl {
   return { dokumente: ort ? o.belege.filter((b) => b.orte.includes(ort)) : o.belege, quelle: `beleg:${ort}`, mehr: o.weitereBelege === true };

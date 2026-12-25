@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dritterWerktag } from "@/lib/mietkonto/werktage";
 import { berechneKuendigung, HINWEIS_SAMSTAG, dritterWerktagKuendigung, werktagNummer, type FristEingabe } from "./frist";
-import { begruendungFehlt, endeBeimBestaetigen, endeNachRuecknahme, geltendesEnde, kuendigungHinweise, vermieterEndeGilt, type AndereKuendigung } from "./regeln";
+import { begruendungFehlt, bestaetigungHinweis, endeBeimBestaetigen, endeNachRuecknahme, geltendesEnde, kuendigungHinweise, vermieterEndeGilt, type AndereKuendigung } from "./regeln";
 
 const tag = (s: string) => new Date(`${s}T00:00:00Z`);
 const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
@@ -161,6 +161,32 @@ describe("ohne berechnetes Ende und Regeln zum Mietende", () => {
     const erfasst: AndereKuendigung = { ...vermieterK, status: "ERFASST", gesetztesEnde: null };
     expect(endeBeimBestaetigen(tag("2026-12-31"), okt, erfasst).aendern).toBe(true);
     expect(endeNachRuecknahme(mieterK("2026-09-30"), tag("2026-09-30"), erfasst)).toEqual({ aendern: true, ende: null, hinweis: null });
+  });
+
+  it("Regel 7: Reihenfolge und Herkunft entscheiden, ob das von Hand gesetzte Ende oder das der anderen Kündigung gilt", () => {
+    const um = (n: number) => new Date(Date.UTC(2026, 7, 1, 10, n));
+    const v: AndereKuendigung = { von: "VERMIETER", status: "BESTAETIGT", gesetztesEnde: tag("2026-10-31"), vorigesEnde: tag("2026-12-31"), bestaetigtUm: um(1), vorigesAusAnderer: false };
+    const m: AndereKuendigung = { von: "MIETER", status: "BESTAETIGT", gesetztesEnde: tag("2026-09-30"), vorigesEnde: tag("2026-12-31"), bestaetigtUm: um(2), vorigesAusAnderer: false };
+    const danach = (k: AndereKuendigung, andere: AndereKuendigung) => iso(endeNachRuecknahme(k, tag("2026-09-30"), andere).ende);
+    // Hand 31.12. vor V und noch einmal nach V: gleiches voriges Ende, trotzdem gilt das von Hand gesetzte
+    expect(danach(m, v)).toBe("2026-12-31");
+    expect(danach({ ...m, vorigesAusAnderer: true }, v)).toBe("2026-10-31");
+    expect(danach({ ...m, bestaetigtUm: um(0) }, v)).toBe("2026-10-31");
+    // beide zum selben Tag, dazwischen von Hand später gesetzt
+    expect(iso(endeNachRuecknahme({ ...m, gesetztesEnde: v.gesetztesEnde }, tag("2026-10-31"), v).ende)).toBe("2026-12-31");
+    // vor dem Paket bestätigt: gemischt gilt die mit Zeitpunkt als spätere, ohne beide zählt nur ein abweichendes voriges Ende
+    const alt = { bestaetigtUm: null, vorigesAusAnderer: null };
+    expect(danach(m, { ...v, ...alt })).toBe("2026-12-31");
+    expect(danach({ ...m, ...alt }, v)).toBe("2026-10-31");
+    expect(danach({ ...m, ...alt }, { ...v, ...alt })).toBe("2026-10-31");
+    expect(danach({ ...m, ...alt }, { ...v, ...alt, vorigesEnde: null })).toBe("2026-12-31");
+  });
+
+  it("Schreiben an die Mieter: überholt nur bei anderem Ende, ohne festgehaltenes Ende ein Hinweis zum Nachsehen", () => {
+    expect(bestaetigungHinweis(tag("2026-10-31"), tag("2026-10-31"))).toBeNull();
+    expect(bestaetigungHinweis(tag("2026-10-31"), tag("2026-09-30"))).toEqual({ ueberholt: true, text: expect.stringMatching(/nennt den 31\.10\.2026.*gilt der 30\.09\.2026/) });
+    expect(bestaetigungHinweis(tag("2026-10-31"), null)).toMatchObject({ ueberholt: true, text: expect.stringContaining("kein Ende mehr") });
+    expect(bestaetigungHinweis(null, tag("2026-10-31"))).toMatchObject({ ueberholt: false, text: expect.stringContaining("nicht festgehalten") });
   });
 
   it("Zurücknehmen bei beiden Kündigungen: ein früheres Ende dazwischen lebt wieder auf, ein von Hand geändertes bleibt", () => {

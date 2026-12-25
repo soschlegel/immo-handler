@@ -16,10 +16,12 @@ const daten: ZuordnungsDaten = {
     { email: "kontakt-und-mieter@web.de", mietverhaeltnisId: "mv-x", beginn: d("2020-01-01"), ende: null },
   ],
   kontakte: [
-    { id: "k-1", email: "hausmeister@web.de", wohnobjektId: "o-k", mietverhaeltnisId: null },
-    { id: "k-2", email: "buerge@web.de", wohnobjektId: null, mietverhaeltnisId: "mv-k" },
-    { id: "k-3", email: "kontakt-und-mieter@web.de", wohnobjektId: "o-k", mietverhaeltnisId: null },
-    { id: "k-4", email: "info@hv-eins.de", wohnobjektId: "o-k", mietverhaeltnisId: null },
+    { id: "k-1", email: "hausmeister@web.de", wohnobjektIds: ["o-k"], mietverhaeltnisId: null },
+    { id: "k-2", email: "buerge@web.de", wohnobjektIds: [], mietverhaeltnisId: "mv-k" },
+    { id: "k-3", email: "kontakt-und-mieter@web.de", wohnobjektIds: ["o-k"], mietverhaeltnisId: null },
+    { id: "k-4", email: "info@hv-eins.de", wohnobjektIds: ["o-k"], mietverhaeltnisId: null },
+    { id: "k-5", email: "elektro@web.de", wohnobjektIds: ["o-k", "o-1"], mietverhaeltnisId: null },
+    { id: "k-6", email: "allgemein@web.de", wohnobjektIds: [], mietverhaeltnisId: null },
   ],
   hausverwaltungen: [
     { id: "hv-1", email: "info@hv-eins.de", wohnobjektIds: ["o-1"] },
@@ -59,6 +61,11 @@ describe("ordneZu", () => {
   it("4. Kontakt → dessen Ort, mit Kontakt-Bezug", () => {
     expect(ordneZu(mail("hausmeister@web.de"), daten)).toMatchObject({ wohnobjektId: "o-k", kontaktId: "k-1", stufe: "kontakt" });
     expect(ordneZu(mail("buerge@web.de"), daten)).toMatchObject({ mietverhaeltnisId: "mv-k", wohnobjektId: null, kontaktId: "k-2" });
+  });
+
+  it("4. Kontakt an mehreren Objekten oder allgemein: nur der Kontakt, kein geratener Ort", () => {
+    expect(ordneZu(mail("elektro@web.de"), daten)).toMatchObject({ wohnobjektId: null, mietverhaeltnisId: null, kontaktId: "k-5", stufe: "kontakt" });
+    expect(ordneZu(mail("allgemein@web.de"), daten)).toMatchObject({ wohnobjektId: null, mietverhaeltnisId: null, kontaktId: "k-6", stufe: "kontakt" });
   });
 
   it("Kontakt geht vor Hausverwaltung", () => {

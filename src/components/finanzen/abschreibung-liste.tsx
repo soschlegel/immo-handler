@@ -170,7 +170,7 @@ export function AbschreibungListe({
                         nurIcon
                         titel="Abschreibung bearbeiten"
                         aktion={aendereAbschreibungAktion}
-                        felder={abschreibungFelder(satzHinweis, belege)}
+                        felder={abschreibungFelder(satzHinweis, { ...belege, wertTitel: a.dokument?.titel })}
                         werte={werte(a)}
                         versteckt={{ id: a.id, baseVersion: String(a.version), art: "GEBAEUDE" }}
                       />

@@ -149,6 +149,14 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
           ))}
         </ul>
       )}
+      {k.bestaetigungHinweis && (
+        <div data-testid="bestaetigung-hinweis">
+          <Meldung ton="hinweis">
+            {k.bestaetigungHinweis.text}
+            {schreiben && mensch && (mv.ende ? " Über „Bestätigung neu erzeugen“ entsteht ein Schreiben mit dem geltenden Ende; das alte bleibt als Dokument." : " Ein neues Schreiben geht erst, wenn wieder ein Ende eingetragen ist.")}
+          </Meldung>
+        </div>
+      )}
       {mitAufgaben && nochKeine && schreiben && (
         <Meldung ton="hinweis">Nächster Schritt: Die App schlägt Aufgaben zum Auszug vor – Übergabe, Zähler, Kaution, Nebenkosten und Neuvermietung.</Meldung>
       )}
@@ -180,7 +188,7 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
           {mitAufgaben && offen && <AuszugAufgaben p={p} primaer={nochKeine} />}
           {!erfasst && mensch && k.von === "MIETER" && (
             <FormularDialog
-              knopf="Bestätigung schreiben"
+              knopf={k.bestaetigungHinweis ? "Bestätigung neu erzeugen" : "Bestätigung schreiben"}
               titel="Bestätigung Ihrer Kündigung"
               beschreibung={`Schreiben an die Mieter: Eingang, Mietende, Übergabe, Kaution und Betriebskosten. Muster ohne Rechtsberatung (Mustertext ${BESTAETIGUNG_VORLAGE.version}, Stand ${BESTAETIGUNG_VORLAGE.stand}). Die App verschickt nichts; das PDF liegt danach als Dokument am Mietverhältnis.`}
               vorspann={
@@ -248,7 +256,9 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
                     {danach.hinweis ??
                       (danach.aendern
                         ? danach.ende
-                          ? `Das Mietende wird ${zwei ? "" : "wieder "}auf den ${formatiereDatum(danach.ende)} gesetzt${k.andere?.gesetztesEnde?.getTime() === danach.ende.getTime() ? ` (Kündigung ${VON_GENITIV[k.andere.von]})` : ""}.`
+                          ? k.andere?.status === "BESTAETIGT" && k.andere.gesetztesEnde?.getTime() === danach.ende.getTime()
+                            ? `Das Mietende wird auf den ${formatiereDatum(danach.ende)} gesetzt (Kündigung ${VON_GENITIV[k.andere.von]}).`
+                            : `Das Mietende wird wieder auf den ${formatiereDatum(danach.ende)} gesetzt, wie es vor dieser Kündigung eingetragen war.`
                           : `Das Mietende am ${formatiereDatum(mv.ende)} entfällt; das Mietverhältnis läuft weiter.`
                         : "Das Mietende ändert sich nicht.")}
                   </p>

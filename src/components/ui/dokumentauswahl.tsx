@@ -14,7 +14,7 @@ import { sucheDokumenteAktion } from "@/app/(app)/dokumente/auswahl-aktion";
 import { istRolle, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { cn } from "@/lib/cn";
 import { baueAuswahl, DOKUMENT_SUCHE_AB, DOKUMENTE_JE_SEITE, type AuswahlZeile } from "@/lib/dokumente/auswahl";
-import { ortText, standVon, type DokumentEintrag } from "@/lib/dokumente/eintrag";
+import { ortGenauigkeit, ortText, standVon, type DokumentEintrag, type OrtGenauigkeit } from "@/lib/dokumente/eintrag";
 import { fassungenText } from "@/lib/dokumente/fassungen";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/dokumente/kategorien";
 import type { PassendKontext, Verwendung } from "@/lib/dokumente/passend";
@@ -39,6 +39,8 @@ export interface DokumentauswahlProps {
   value?: string;
   defaultValue?: string;
   onWahl?: (wert: string) => void;
+  /** Titel des gespeicherten Dokuments, falls es nicht mehr in der Auswahl steht */
+  wertTitel?: string;
   /** „Neu hochladen oder fotografieren“ als erste Zeile, nur wo der Dialog das ohnehin kann: führt zu seinem Datei-Feld */
   onNeu?: () => void;
   /** Überschrift des Blatts am Handy */
@@ -73,6 +75,7 @@ export function Dokumentauswahl({
   value,
   defaultValue = "",
   onWahl,
+  wertTitel,
   onNeu,
   titel = "Dokument wählen",
   disabled,
@@ -91,10 +94,11 @@ export function Dokumentauswahl({
   const alle = useMemo(() => vereint(dokumente, geladen), [dokumente, geladen]);
   const vomServer = mehr && quelle ? quelle : undefined;
   const gewaehlt = alle.find((d) => d.id === wert);
-  /** gespeicherter Wert, den die erste Seite nicht nennt und der Server nicht (mehr) kennt */
+  /** gespeicherter Wert, den auch der Server für diesen Dialog nicht (mehr) kennt */
   const [unbekannt, setUnbekannt] = useState<string | null>(null);
 
-  // Das gewählte Dokument kann älter sein als die erste Seite: nachladen, damit der Verweis beim Speichern nicht verloren geht.
+  // Das gewählte Dokument kann älter sein als die erste Seite: nachladen. Fällt es ganz aus der Auswahl (z. B. an einen anderen
+  // Ort gehängt), bleibt sein Wert trotzdem stehen: Speichern löscht den Verweis nie still, nur eine andere Wahl.
   const fehlt = wert !== "" && !gewaehlt && vomServer && unbekannt !== wert ? wert : null;
   useEffect(() => {
     if (!fehlt || !vomServer) return;
@@ -128,7 +132,7 @@ export function Dokumentauswahl({
 
   return (
     <div className="relative min-w-0" data-dokumentauswahl>
-      <input ref={feld} type="hidden" name={name} value={gewaehlt?.id ?? fehlt ?? ""} disabled={disabled} />
+      <input ref={feld} type="hidden" name={name} value={wert} disabled={disabled} />
       <button
         ref={knopf}
         type="button"
@@ -154,6 +158,8 @@ export function Dokumentauswahl({
             <span className="truncate">{gewaehlt.titel}</span>
             {datum && <span className="shrink-0 whitespace-pre text-gedaempft"> · {datum}</span>}
           </span>
+        ) : wert !== "" && !fehlt ? (
+          <span className="truncate">{wertTitel ?? "Verknüpftes Dokument"} (nicht in der Auswahl)</span>
         ) : fehlt ? (
           <span className="truncate text-gedaempft">Verknüpftes Dokument wird geladen …</span>
         ) : (
@@ -171,7 +177,7 @@ export function Dokumentauswahl({
           quelle={vomServer}
           onGeladen={(neu) => setGeladen((alt) => vereint(alt, neu))}
           leer={leer}
-          wert={gewaehlt?.id ?? ""}
+          wert={wert}
           titel={titel}
           anker={knopf}
           onWaehle={waehle}
@@ -261,6 +267,7 @@ function Liste({
     [],
   );
 
+  const genau = ortGenauigkeit(dokumente);
   const mitSuche = quelle !== undefined || dokumente.length >= DOKUMENT_SUCHE_AB;
   const baue = (text: string) => baueAuswahl({ eintraege: dokumente, verwendung, kontext, suche: text, wert, alle, offen });
   const gruppen = baue(suche);
@@ -399,7 +406,7 @@ function Liste({
           "min-h-0! py-2 pl-9 text-xs text-gedaempft",
         );
       case "dokument":
-        return zeile(z, <Eintrag d={z.eintrag} gewaehlt={z.eintrag.id === wert} />, z.eingerueckt ? "pl-9" : undefined);
+        return zeile(z, <Eintrag d={z.eintrag} genau={genau} gewaehlt={z.eintrag.id === wert} />, z.eingerueckt ? "pl-9" : undefined);
     }
   };
 
@@ -472,7 +479,7 @@ function Liste({
 const artText = (d: DokumentEintrag) => (istRolle(d.abrechnungsRolle) && d.abrechnungsRolle !== "SONSTIGES" ? ROLLE_BEZEICHNUNG[d.abrechnungsRolle] : (KATEGORIE_BEZEICHNUNG[d.kategorie] ?? d.kategorie));
 
 /** Zwei Ebenen: Titel (höchstens zwei Zeilen), darunter klein Kategorie, Datum und Ort; Abzeichen für den Stand. */
-function Eintrag({ d, gewaehlt }: { d: DokumentEintrag; gewaehlt: boolean }) {
+function Eintrag({ d, genau, gewaehlt }: { d: DokumentEintrag; genau: OrtGenauigkeit; gewaehlt: boolean }) {
   const Icon = d.mimeTyp.startsWith("image/") ? FileImage : FileText;
   const stand = standVon(d);
   return (
@@ -480,7 +487,7 @@ function Eintrag({ d, gewaehlt }: { d: DokumentEintrag; gewaehlt: boolean }) {
       <Icon className={cn("mt-0.5 size-4 shrink-0", !gewaehlt && "text-gedaempft")} aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]">{d.titel}</span>
-        <span className={cn("block text-xs", !gewaehlt && "text-gedaempft")}>{[artText(d), tag(d.datum), ortText(d)].filter(Boolean).join(" · ")}</span>
+        <span className={cn("block text-xs", !gewaehlt && "text-gedaempft")}>{[artText(d), tag(d.datum), ortText(d, genau)].filter(Boolean).join(" · ")}</span>
         {stand.length > 0 && (
           <span className="mt-1 flex flex-wrap gap-1.5">
             {stand.map((s) => (

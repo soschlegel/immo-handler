@@ -240,6 +240,6 @@ export async function fingerabdruck(): Promise<string> {
       .map((t) => `SELECT '${t}' AS t, count(*) AS n, sum(version) AS v FROM "${t}"`)
       .join(" UNION ALL "),
   );
-  const extra = await Promise.all([db.eigentumsanteil.count(), db.mieterZugang.count(), db.mieterEinladung.count(), db.protokollFoto.count(), db.schadenVerlauf.count(), db.schadenFoto.count(), db.eingangsDatei.count(), db.job.count()]);
+  const extra = await Promise.all([db.eigentumsanteil.count(), db.mieterZugang.count(), db.mieterEinladung.count(), db.protokollFoto.count(), db.schadenVerlauf.count(), db.kontaktObjekt.count(), db.schadenFoto.count(), db.eingangsDatei.count(), db.job.count()]);
   return JSON.stringify([zeilen.map((z) => `${z.t}:${z.n}:${z.v}`), extra]);
 }

@@ -35,7 +35,7 @@ export function sucheDokumente<T extends DokumentEintrag>(liste: readonly T[], s
   const worte = suchtext(suche).split(" ").filter(Boolean);
   if (worte.length === 0) return [...liste];
   return liste.filter((d) => {
-    const text = suchtext([d.titel, d.dateiname, KATEGORIE_BEZEICHNUNG[d.kategorie], istRolle(d.abrechnungsRolle) && ROLLE_BEZEICHNUNG[d.abrechnungsRolle], ortText(d), listenJahr(d), d.datum?.split("-").reverse().join(".")].filter(Boolean).join(" "));
+    const text = suchtext([d.titel, d.dateiname, KATEGORIE_BEZEICHNUNG[d.kategorie], istRolle(d.abrechnungsRolle) && ROLLE_BEZEICHNUNG[d.abrechnungsRolle], ortText(d), d.ort?.einheit, d.ort?.objekt?.name, listenJahr(d), d.datum?.split("-").reverse().join(".")].filter(Boolean).join(" "));
     return worte.every((w) => text.includes(w));
   });
 }

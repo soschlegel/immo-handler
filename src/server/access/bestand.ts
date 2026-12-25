@@ -7,6 +7,7 @@
 // alle“); Auswahllisten beim Zuordnen nur mit „auch Kandidaten“. Einzelabruf, Suche und Seiten am Objekt bleiben.
 
 import type { Prisma } from "@/generated/prisma/client";
+import { ALLGEMEINER_KONTAKT } from "./sicht";
 import { statusDesFilters, type ObjektStatus, type StatusFilter } from "@/lib/objekt-status";
 
 const BESTAND = "BESTAND" as const satisfies ObjektStatus;
@@ -45,8 +46,10 @@ export const BESTAND_AN_MIETVERHAELTNIS = { mietverhaeltnis: BESTAND_AN_WOHNUNG 
 /** Einträge mit genau einem Ort `wohnobjektId | wohnungId` (Buchung, Darlehen, Aufgabe, Vertrag). */
 export const BESTAND_OBJEKT_ODER_WOHNUNG = { OR: [{ wohnobjekt: BESTAND_OBJEKT }, { wohnung: BESTAND_WOHNUNG }] };
 
-/** Kontakte: am Wohnobjekt oder am Mietverhältnis. */
-export const BESTAND_KONTAKT: Prisma.KontaktWhereInput = { OR: [{ wohnobjekt: BESTAND_OBJEKT }, BESTAND_AN_MIETVERHAELTNIS] };
+/** Kontakte: an mindestens einem Objekt im Bestand, am Mietverhältnis oder allgemein (ohne Ort). */
+export const BESTAND_KONTAKT: Prisma.KontaktWhereInput = {
+  OR: [{ objekte: { some: { wohnobjekt: BESTAND_OBJEKT } } }, BESTAND_AN_MIETVERHAELTNIS, ALLGEMEINER_KONTAKT],
+};
 
 /** Ort wie Dokumente: Wohnobjekt, Einheit, Mietverhältnis oder Abrechnung (ohne Ort: zählt als Bestand). */
 export const BESTAND_DOKUMENT: Prisma.DokumentWhereInput = {

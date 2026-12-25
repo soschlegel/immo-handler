@@ -9,7 +9,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { berechneKuendigung, type FristErgebnis } from "@/lib/kuendigung/frist";
-import { begruendungFehlt, geltendesEnde, KUENDIGUNG_ARTEN, KUENDIGUNG_FORMEN, KUENDIGUNG_VON, kuendigungHinweise, VON_GENITIV, weichtAb } from "@/lib/kuendigung/regeln";
+import { begruendungFehlt, bestaetigungHinweis, geltendesEnde, KUENDIGUNG_ARTEN, KUENDIGUNG_FORMEN, KUENDIGUNG_VON, kuendigungHinweise, VON_GENITIV, weichtAb } from "@/lib/kuendigung/regeln";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -85,11 +85,14 @@ const AUSWAHL = {
   rechenweg: true,
   gesetztesEnde: true,
   vorigesEnde: true,
+  bestaetigtUm: true,
+  vorigesAusAnderer: true,
   bestaetigtAm: true,
   zurueckgenommenAm: true,
   notiz: true,
   dokumentId: true,
   bestaetigungDokumentId: true,
+  bestaetigungEnde: true,
   erstelltAm: true,
   geaendertAm: true,
   dokument: { select: { id: true, titel: true } },
@@ -136,6 +139,8 @@ function mitRechnung(k: Roh, mv: Mv, offene: readonly OffeneKuendigung[]) {
     bestimmtMietende: k.status === "BESTAETIGT" && mv.ende !== null && mv.ende.getTime() === k.gesetztesEnde?.getTime(),
     /** offene Kündigung der anderen Seite */
     andere,
+    /** Nennt das erzeugte Schreiben an die Mieter ein anderes Ende als das geltende? */
+    bestaetigungHinweis: k.status === "BESTAETIGT" && k.bestaetigungDokumentId ? bestaetigungHinweis(k.bestaetigungEnde, mv.ende) : null,
     rechenweg: offen ? r.rechenweg : (rechenweg ?? "").split("\n").filter(Boolean),
     vorschrift: r.vorschrift,
     begruendungFehlt: offen && begruendungFehlt(k.festgelegtesEnde, r.berechnetesEnde, k.abweichungBegruendung) !== null,

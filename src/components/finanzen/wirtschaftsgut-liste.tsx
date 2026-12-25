@@ -91,7 +91,7 @@ export function WirtschaftsgutListe({
                         id={a.id}
                         version={a.version}
                         bezeichnung={a.bezeichnung}
-                        belege={belege}
+                        belege={{ ...belege, wertTitel: a.dokument?.titel }}
                         werte={{
                           bezeichnung: a.bezeichnung,
                           bemessung: centZuEingabe(a.bemessungCent),
