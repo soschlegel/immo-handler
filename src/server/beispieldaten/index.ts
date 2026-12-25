@@ -33,6 +33,7 @@ import { legeSchreibenBeispieleAn } from "./schreiben";
 import { legeMieterhoehungBeispieleAn } from "./mieterhoehung";
 import { legeKuendigungsBeispieleAn } from "./kuendigung";
 import { legeKontaktBeispieleAn } from "./kontakte";
+import { legeInteressentenBeispieleAn } from "./interessenten";
 import { legeSchadenBeispieleAn } from "./schaeden";
 
 /** Seiten mit Beispielinhalt (Ids der angelegten Datensätze) und die Anmeldung der Beispiel-Mieterin. */
@@ -119,6 +120,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
     await legeMieterhoehungBeispieleAn(a);
     await legeKuendigungsBeispieleAn(a);
     await legeSchadenBeispieleAn(a);
+    await legeInteressentenBeispieleAn(a);
     await legeDokumentBeispieleAn(a);
     await legeKontaktBeispieleAn(a);
     await ergaenzeBeispielEigentum(a);
@@ -149,6 +151,7 @@ export async function legeBeispieldatenAn(): Promise<BeispielStand> {
   await legeMieterhoehungBeispieleAn(a);
   await legeKuendigungsBeispieleAn(a);
   await legeSchadenBeispieleAn(a);
+  await legeInteressentenBeispieleAn(a);
   await legeDokumentBeispieleAn(a);
   await legeKontaktBeispieleAn(a);
   await ergaenzeBeispielEigentum(a);

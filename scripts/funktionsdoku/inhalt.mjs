@@ -182,6 +182,20 @@ export function schreibeInhalt(s, { version, stand }) {
     s.bild("aufgaben", 400);
   });
 
+  // ── Interessenten (Paket „interessenten“) ──────────────────────────────────
+  s.block(() => {
+    s.titel("7b  Interessenten und Neuvermietung");
+    s.absatz(
+      "Anfragen zu einer freien Einheit vom ersten Kontakt bis zum Vertrag: Stand, Besichtigungstermin, Notizen und Verlauf an einer Stelle. Die Selbstauskunft füllt der Interessent selbst aus – über einen Link, ohne Konto, am Handy.",
+    );
+    s.punkte([
+      "Drei Links für drei Zeitpunkte: vor der Besichtigung nur Name und Kontakt, bei Anmietungsinteresse Beruf, Einkommen und Haushalt, nach der Entscheidung Nachweise und Vertragsdaten. Grundlage ist die Orientierungshilfe der Datenschutzkonferenz; unzulässige Fragen stellt die App nicht.",
+      "Eingaben sind Vorschläge. Der Vermieter übernimmt je Feld, und aus dem ausgewählten Interessenten entsteht nach einer Prüfung das Mietverhältnis.",
+      "Nach einer Absage und nach dem Vertragsschluss erinnert die App daran, nicht mehr nötige Daten zu löschen.",
+      "Zum Einzug entsteht die Wohnungsgeberbestätigung als PDF; für den Onlinedienst der Meldebehörde stehen die Angaben zum Kopieren bereit.",
+    ]);
+  });
+
   // ── Erinnerungen ──────────────────────────────────────────────────────────
   s.block(() => {
     s.titel("7a  Erinnerungen: die App meldet sich");

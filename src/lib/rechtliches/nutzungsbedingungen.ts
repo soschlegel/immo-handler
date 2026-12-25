@@ -8,7 +8,7 @@ export function nutzungsAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] {
     {
       titel: "Geltung",
       absaetze: [
-        `Diese Installation der Immobilienverwaltung wird von ${wer(b)} privat betrieben. Nutzen darf sie nur, wer eingeladen wurde. Mit der Anmeldung gelten diese Bedingungen.`,
+        `Diese Installation der Immobilienverwaltung wird von ${wer(b)} privat betrieben. Nutzen darf sie nur, wer eingeladen wurde oder vom Vermieter einen Link für Mietinteressenten bekommen hat. Mit der Anmeldung gelten diese Bedingungen.`,
       ],
     },
     {
@@ -27,6 +27,13 @@ export function nutzungsAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] {
         "Schäden an der Mietsache können Sie dort mit Fotos melden. Die Meldung ist kein Notruf und wird möglicherweise erst später gelesen; in dringenden Fällen rufen Sie Ihren Vermieter zusätzlich an. Fotografieren Sie nur, was für den Schaden nötig ist, und möglichst keine Personen.",
         "Andere Mitteilungen, Anfragen und Erklärungen zum Mietverhältnis richten Sie weiterhin direkt an Ihren Vermieter; dafür ist die App nicht gedacht.",
         "Der Zugang kann gesperrt werden, etwa nach dem Ende des Mietverhältnisses. Ihre Rechte aus dem Mietvertrag bleiben davon unberührt.",
+      ],
+    },
+    {
+      titel: "Für Mietinteressenten",
+      punkte: [
+        "Ein Link für Ihre Angaben ist nur für Sie bestimmt; ein öffentlich ausgehängter Link für alle, die sich für die Einheit interessieren. Machen Sie nur Angaben zu sich und zu Personen, die mit Ihnen mieten wollen und davon wissen.",
+        "Laden Sie nur die erbetenen Unterlagen hoch. Aus dem Ausfüllen entsteht kein Anspruch auf einen Mietvertrag.",
       ],
     },
     {

@@ -16,6 +16,7 @@ import { ErsterTagNachtragen } from "./erster-tag-nachtragen";
 import { Erinnerungen } from "./erinnerungen";
 import { ErsteSchritte } from "./erste-schritte";
 import { Expose } from "./expose";
+import { Interessenten } from "./interessenten";
 import { ExposeVergleichsmiete } from "./expose-vergleichsmiete";
 import { SanierungBesichtigung } from "./sanierung-besichtigung";
 import { Kaufrechner } from "./kaufrechner";
@@ -41,6 +42,7 @@ import { SchreibenAnMieter } from "./schreiben-an-mieter";
 import { Suche } from "./suche";
 import { Texterkennung } from "./texterkennung";
 import type { HilfeAbschnitt } from "./typ";
+import { Wohnungsgeber } from "./wohnungsgeber";
 import { ZaehlerUebergabe } from "./zaehler-uebergabe";
 
 export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
@@ -71,7 +73,9 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Nebenkostenabrechnung,
   MieterZugang,
   ZaehlerUebergabe,
+  Interessenten,
   Mietvertrag,
+  Wohnungsgeber,
   Kuendigung,
   Schaeden,
   Personen,

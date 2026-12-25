@@ -178,6 +178,16 @@ describe("Art des KI-Endpunkts", () => {
     expect(t).toContain("Eine E-Mail oder Mitteilung auf Ihr Gerät schickt die App Ihnen dazu nicht");
   });
 
+  it("Paket „interessenten“: Zeitpunkte, Rechtsgrundlagen, Fristen, Nachweise ohne KI; keine Einwilligung; Bankverbindung des Mieters", () => {
+    const t = ds({ betreiber });
+    expect(t).toContain("Für Mietinteressenten");
+    expect(t).toContain("spätestens sechs Monate nach der Absage");
+    expect(t).toContain("gehen nicht an eine KI und sind über Schnittstellen nicht abrufbar");
+    expect(t).toContain("Eine Einwilligung wird nicht verlangt");
+    expect(t).toContain("§ 19 Bundesmeldegesetz");
+    expect(t).not.toContain("wird nicht gesondert gespeichert");
+  });
+
   it("Fassung mit Datum", () => {
     expect(RECHTLICHES_FASSUNG).toMatch(/^\d{2}\.\d{2}\.\d{4}, Fassung \d+$/);
   });
@@ -191,6 +201,6 @@ describe("Paket „nachzug2“: Oberbegriff „Einheit“ statt „Wohnung“", 
     expect(t).toContain("zum Zustand der gemieteten Einheit bei Übergabe");
     expect(t).toContain("wenn Ihre Mietsache zu ihren Objekten gehört");
     expect(t.replace("(Wohnungen, Häuser, Stellplätze)", "")).not.toMatch(/Wohnung(en)?\b/);
-    expect(RECHTLICHES_FASSUNG).toBe("25.12.2026, Fassung 23");
+    expect(RECHTLICHES_FASSUNG).toBe("25.12.2026, Fassung 24");
   });
 });
