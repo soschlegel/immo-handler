@@ -326,12 +326,14 @@ export default async function MietverhaeltnisSeite({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{m.name}</p>
+                    <div className="flex flex-col items-start">
                     {m.email && (
                       <Verweis href={`mailto:${m.email}`} className="mt-0.5 break-all">{m.email}</Verweis>
                     )}
                     {m.telefon && (
                       <Verweis href={`tel:${m.telefon.replace(/\s/g, "")}`} className="mt-0.5">{m.telefon}</Verweis>
                     )}
+                    </div>
                     {!m.email && !m.telefon && (
                       <p className="text-gedaempft">Keine Kontaktdaten</p>
                     )}
