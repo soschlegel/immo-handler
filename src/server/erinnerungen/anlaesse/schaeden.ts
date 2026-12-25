@@ -74,7 +74,7 @@ export const schaedenAnlass: AnlassDefinition = {
       funde: liste
         .filter((x) => !(x.dringlichkeit === "NOTFALL" ? alsNotfallGemeldet : schon).has(x.id))
         .map((x): Fund => {
-          if (x.dringlichkeit === "NOTFALL") return { anlass: "schaden-notfall", schluessel: notfallSchluessel(x), bezugId: x.id, datum: x.gemeldetAm, wiederholen: notfallWartet(x) };
+          if (x.dringlichkeit === "NOTFALL") return { anlass: "schaden-notfall", schluessel: notfallSchluessel(x), bezugId: x.id, datum: x.gemeldetAm, daten: notfall(x.dringlichkeit), wiederholen: notfallWartet(x) };
           const seit = tagVon(x.bewegtAm);
           return { anlass: "schaden-stillstand", schluessel: `schaden-stillstand:${x.id}:${seit.toISOString().slice(0, 10)}`, kette: `schaden-stillstand:${x.id}`, bezugId: x.id, datum: plusTage(seit, OHNE_BEWEGUNG_TAGE) };
         }),

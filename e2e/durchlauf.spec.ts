@@ -4260,20 +4260,21 @@ test("Mieter schaltet Mitteilungen aufs Gerät ein und aus; die Verwaltung schal
   const meldungen: string[] = [];
   await beobachte(ctx, meldungen);
   const mieter = await ctx.newPage();
+  await alsAdmin(page);
   const schalte = async (an: boolean) => {
-    await alsAdmin(page);
     await page.goto("/einstellungen/erinnerungen");
     await page.waitForLoadState("networkidle");
     const karte = page.getByTestId("mieter-mitteilungen-schalter");
     await expect(karte).toContainText("Zu Ihrer Schadensmeldung gibt es eine Neuigkeit.");
     await expect(karte).toContainText("zwischen 21 und 7 Uhr");
     const feldSchalter = karte.getByRole("checkbox", { name: /^Mieter per Push/ });
-    await expect(feldSchalter).toBeChecked({ checked: !an });
     await feldSchalter.setChecked(an);
     await karte.getByRole("button", { name: "Speichern", exact: true }).click();
     await expect(page.getByRole("status").getByText("Gespeichert")).toBeVisible();
   };
   try {
+    // Ein abgebrochener früherer Lauf könnte ihn ausgeschaltet hinterlassen haben
+    await schalte(true);
     await nachgestelltesAbonnement(mieter);
     await mieter.goto("/anmelden");
     await feld(mieter, "E-Mail-Adresse").fill(mieterEmail);

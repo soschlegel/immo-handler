@@ -107,8 +107,8 @@ export function ObjekteKarte({ k, name, auswahl, admin }: { k: KontaktAnsicht; n
                         k.allgemein
                           ? `${name} gehört danach nicht mehr zu ${o.name}, bleibt aber für alle Objekte wählbar.`
                           : k.objekte.length === 1
-                          ? `${name} gilt danach für alle Objekte: Alle Personen der Verwaltung sehen den Kontakt, ändern können ihn nur Administratoren.`
-                          : `${name} gehört danach nicht mehr zu ${o.name}. Schäden und Aufgaben, an denen der Kontakt schon steht, bleiben.`
+                            ? `${name} gilt danach für alle Objekte: Alle Personen der Verwaltung sehen den Kontakt, ändern können ihn nur Administratoren.`
+                            : `${name} gehört danach nicht mehr zu ${o.name}. Schäden und Aufgaben, an denen der Kontakt schon steht, bleiben.`
                       }
                     />
                   )}
