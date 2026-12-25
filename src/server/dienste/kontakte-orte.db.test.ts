@@ -79,7 +79,7 @@ describe.skipIf(!hatTestDatenbank)("Kontakte ohne festen Ort und an mehreren Obj
       expect((f as Error).message).not.toContain(MARKE);
       expect(await fehlerVon(loescheKontakt(a, k.id))).toBeInstanceOf(VerbotenFehler);
     }
-    for (const tu of [loeseKontaktVonObjekt(erna(b.ernaId), k.id, o1.id), setzeKontaktFreigabe(erna(b.ernaId), k.id, o1.id, { fuerMieter: "ja" })]) expect(await fehlerVon(tu)).toBeInstanceOf(VerbotenFehler);
+    for (const tu of [() => loeseKontaktVonObjekt(erna(b.ernaId), k.id, o1.id), () => setzeKontaktFreigabe(erna(b.ernaId), k.id, o1.id, { fuerMieter: "ja" })]) expect(await fehlerVon(tu())).toBeInstanceOf(VerbotenFehler);
     expect((await kontaktRechte(erna(b.ernaId), k.id)).grund).toMatch(/Administrator/);
 
     // Fremdhof nur lesbar: ändern ja (Recht am Eigenhof, alle Objekte sichtbar), aber nichts am Fremdhof und nicht löschen
@@ -107,8 +107,8 @@ describe.skipIf(!hatTestDatenbank)("Kontakte ohne festen Ort und an mehreren Obj
     expect(await fehlerVon(ordneKontaktZu(erna(b.ernaId), k.id, o3.id))).toBeInstanceOf(VerbotenFehler); // Hülle
     expect(await fehlerVon(loeseKontaktVonObjekt(erna(b.ernaId), k.id, o1.id))).toBeInstanceOf(VerbotenFehler);
     expect(await fehlerVon(loeseKontaktVonObjekt(n.editor.sitzung, k.id, o1.id))).toBeInstanceOf(VerbotenFehler);
-    for (const tu of [ordneKontaktZu(adminKey(), k.id, o3.id), loeseKontaktVonObjekt(adminKey(), k.id, o1.id), setzeKontaktFreigabe(adminKey(), k.id, o1.id, { fuerMieter: true })]) {
-      expect(await fehlerVon(tu)).toMatchObject({ message: MELDUNG_NUR_WEB_ZUORDNUNG });
+    for (const tu of [() => ordneKontaktZu(adminKey(), k.id, o3.id), () => loeseKontaktVonObjekt(adminKey(), k.id, o1.id), () => setzeKontaktFreigabe(adminKey(), k.id, o1.id, { fuerMieter: true })]) {
+      expect(await fehlerVon(tu())).toMatchObject({ message: MELDUNG_NUR_WEB_ZUORDNUNG });
     }
     expect(await fehlerVon(legeKontaktAn(adminKey(), daten("X", { wohnobjektId: o1.id, fuerMieter: true })))).toBeInstanceOf(VerbotenFehler);
 
