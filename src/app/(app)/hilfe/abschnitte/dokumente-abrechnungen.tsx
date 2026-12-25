@@ -28,6 +28,19 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         und Fotos lassen sich nicht mischen, und in der Kategorie „Foto“ bleibt jedes Foto ein eigenes Dokument. Dasselbe
         Feld gibt es beim Beleg im Buchungsformular und beim unterschriebenen Mietvertrag.
       </p>
+      <p id="fotos-zuschneiden">
+        <strong>Blätter zuschneiden:</strong> Auf Fotos sucht die App die vier Ecken des Blatts. Findet sie sie sicher,
+        zeigt die Liste Vorher und Nachher als <strong>Vorschlag</strong>; so wird gespeichert, ohne dass Sie etwas tun
+        müssen. <strong>Original behalten</strong> lässt das Foto, wie es ist, <strong>Ecken ändern</strong> öffnet das
+        Foto groß: Ziehen Sie die Ecken mit Finger oder Maus (die Lupe zeigt die Stelle) oder verschieben Sie sie mit den
+        Pfeiltasten. Dort lässt sich das Blatt auch drehen und mit <strong>Papier aufhellen</strong> von Schatten und
+        Farbstich befreien. Steht dort „Blatt nicht sicher erkannt“ (z. B. weißes Papier auf hellem Tisch oder ein
+        abgeschnittenes Blatt), bleibt das Original, bis Sie die Ecken selbst setzen. Bei mehreren Fotos führt{" "}
+        <strong>Zuschnitt der Reihe nach prüfen</strong> durch alle Seiten. Gespeichert wird nur das Ergebnis; das
+        ungeschnittene Foto behalten Sie bei Bedarf selbst. In der Kategorie „Foto“ schneidet die App nicht zu, ebenso
+        wenig Schadensfotos, Fotos für Exposé und Übergabe und Dateien, die schon im Eingang liegen. Am besten gelingt es
+        mit dem ganzen Blatt im Bild auf dunklem Grund.
+      </p>
       <p>
         <strong>Abrechnungen</strong> gibt es als <em>Hausgeld</em> (Jahresabrechnung der Hausverwaltung, eine je
         Einheit und Jahr) und als <em>Nebenkosten</em> (Abrechnung an den Mieter, eine je Mietverhältnis und Jahr).

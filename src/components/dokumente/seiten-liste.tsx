@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button";
 export interface SeitenEintrag {
   schluessel: string;
   name: string;
-  /** Adresse der Kachel; null, solange sie fehlt */
-  bild: string | null;
+  /** Adresse der Kachel; null, solange sie fehlt; ohne Angabe keine Kachel (das Bild steht im Zusatz) */
+  bild?: string | null;
 }
 
 type Richtung = "hoch" | "runter";
@@ -60,9 +60,11 @@ export function SeitenListe({
         {seiten.map((s, i) => (
           <li key={s.schluessel} data-schluessel={s.schluessel} className="px-2 py-2 sm:px-3">
             <div className="flex items-center gap-2 sm:gap-3">
-              <span className="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded border border-rand bg-flaeche-2 text-gedaempft">
-                {s.bild ? <img src={s.bild} alt="" loading="lazy" decoding="async" className="size-full object-contain" /> : <ImageIcon className="size-4" aria-hidden />}
-              </span>
+              {s.bild !== undefined && (
+                <span className="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded border border-rand bg-flaeche-2 text-gedaempft">
+                  {s.bild ? <img src={s.bild} alt="" loading="lazy" decoding="async" className="size-full object-contain" /> : <ImageIcon className="size-4" aria-hidden />}
+                </span>
+              )}
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{wort} {i + 1}</span>
                 <span className="block truncate text-xs text-gedaempft">{s.name}</span>

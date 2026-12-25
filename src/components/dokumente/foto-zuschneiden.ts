@@ -17,7 +17,7 @@ import { abbilden, inPixel, type Viereck } from "@/lib/scan/geometrie";
 import { helligkeit } from "@/lib/scan/helligkeit";
 import { helleZeilenAuf, papierRaster } from "@/lib/scan/papier";
 import type { Zuschnitt } from "@/lib/scan/wahl";
-import { alsJpeg, jpegName, KACHEL_KANTE, QUALITAET } from "./foto-verkleinern";
+import { alsJpeg, jpegName, KACHEL_KANTE, luft, QUALITAET } from "./foto-verkleinern";
 
 /** Quellausschnitt etwas feiner als das Ergebnis, damit die Abtastung nicht zusätzlich weichzeichnet. */
 const FEINER = 1.25;
@@ -61,7 +61,7 @@ async function inHaeppchen(hoehe: number, f: (von: number, bis: number) => void)
   for (let y = 0; y < hoehe; y += JE) {
     f(y, Math.min(hoehe, y + JE));
     if (performance.now() - start < HAEPPCHEN_MS) continue;
-    await new Promise((weiter) => setTimeout(weiter, 0));
+    await luft();
     start = performance.now();
   }
 }
@@ -105,6 +105,7 @@ export async function schneideZu(original: File, w: Zuschnitt): Promise<Zugeschn
     if (!m) return null;
     const gelesen = aus.ctx.getImageData(0, 0, aus.c.width, aus.c.height);
     gibFrei(aus.c);
+    await luft();
     const quelle: Bildpunkte = { daten: gelesen.data, breite: gelesen.width, hoehe: gelesen.height };
 
     const c = document.createElement("canvas");

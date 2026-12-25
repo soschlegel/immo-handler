@@ -296,10 +296,11 @@ export function DateiOderFotos({
       {zeigeListe && (
         <SeitenListe
           wort={wort}
-          seiten={seiten.map((x) => ({
-            schluessel: x.schluessel,
-            name: x.original.name,
-            bild: zuschnittVon(x.schluessel)?.kachel ?? fertig[x.schluessel]?.kachel ?? null,
+          seiten={seiten.map(({ schluessel: k, original }) => ({
+            schluessel: k,
+            name: original.name,
+            // Mit Zuschneiden stehen Vorher und Nachher größer in der Zeile darunter.
+            bild: schneiden && fertig[k]?.zuschneidbar && fertig[k].kachel ? undefined : (fertig[k]?.kachel ?? null),
           }))}
           onVerschieben={alsEines ? (von, nach) => void uebernimm(verschiebe(seiten, von, nach), alsEines) : undefined}
           onEntfernen={(i) => {

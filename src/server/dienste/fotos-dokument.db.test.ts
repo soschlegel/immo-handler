@@ -4,9 +4,13 @@
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PDFDocument } from "@cantoo/pdf-lib";
+import { PDFDict, PDFDocument, PDFName, PDFRawStream } from "@cantoo/pdf-lib";
+import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as listenRoute from "@/app/api/v1/[art]/route";
+import { entzerreZeilen, leeresBild, quadratZuViereck, zielGroesse } from "@/lib/scan/entzerren";
+import { inPixel, type Viereck } from "@/lib/scan/geometrie";
+import { erzeugeFoto } from "@/lib/scan/test-hilfe";
 import { EingabeFehler, NichtGefundenFehler, VerbotenFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
 import { db } from "@/server/db";
 import { bearbeiteNaechstenJob } from "@/server/jobs/arbeiter";
@@ -75,6 +79,33 @@ describe.skipIf(!hatTestDatenbank)("Mehrere Fotos als ein Dokument (Datenbank)",
     expect(await alsEineDatei(ed, [quelle("", new Uint8Array(0))])).toBeNull();
     expect(await alsEineDatei(ed, [])).toBeNull();
     expect((await alsEineDatei(ed, drei))!.name).toMatch(/^Fotos vom \d\d\.\d\d\.\d{4}\.pdf$/);
+  });
+
+  it("zugeschnittene Blätter (Paket „scan“) werden wie jedes Foto geprüft und neu kodiert: Seitenverhältnis des Blatts, keine Metadaten", async () => {
+    const ed = n.editor.sitzung;
+    const { mvA } = await zweiMietverhaeltnisse(n.admin.sitzung);
+    const ecken: Viereck = [{ x: 0.2, y: 0.06 }, { x: 0.94, y: 0.17 }, { x: 0.8, y: 0.94 }, { x: 0.06, y: 0.83 }];
+    const foto = erzeugeFoto({ breite: 450, hoehe: 600, untergrund: "dunkel", blaetter: [{ ecken }] });
+    const px = inPixel(ecken, 450, 600);
+    const ziel = leeresBild(zielGroesse(px, 2200));
+    entzerreZeilen(foto, quadratZuViereck(px)!, ziel);
+    const jpeg = await sharp(Buffer.from(ziel.daten.buffer), { raw: { width: ziel.breite, height: ziel.hoehe, channels: 4 } })
+      .withExif({ IFD0: { Make: "GeheimKamera" } })
+      .jpeg()
+      .toBuffer();
+    const blatt = quelle("blatt.jpg", new Uint8Array(jpeg));
+    const dok = await legeDokumentAn(ed, { titel: "Blätter", kategorie: "KORRESPONDENZ", mietverhaeltnisId: mvA.id }, await alsEineDatei(ed, [blatt, drei[0]]));
+    const seite = (await PDFDocument.load(await leseAbgelegteDatei(dok.sha256))).getPage(0);
+    const bilder = seite.node.Resources()!.lookup(PDFName.of("XObject"), PDFDict);
+    const bild = (bilder.lookup(bilder.keys()[0]) as PDFRawStream).contents;
+    const m = await sharp(bild).metadata();
+    expect([m.format, m.width, m.height, m.exif]).toEqual(["jpeg", ziel.breite, ziel.hoehe, undefined]);
+    expect(Buffer.from(bild).equals(jpeg)).toBe(false);
+
+    // Der Name schützt nicht: Der Inhalt entscheidet, im PDF wie als einzelne Datei.
+    const falsch = quelle("blatt.jpg", new TextEncoder().encode("<script>alert(1)</script>"));
+    expect(((await fehlerVon(alsEineDatei(ed, [blatt, falsch]))) as EingabeFehler).feldFehler.datei).toMatch(/Seite 2/);
+    expect(await fehlerVon(alsEineDatei(ed, [falsch]).then((d) => legeDokumentAn(ed, { titel: "x", kategorie: "RECHNUNG", mietverhaeltnisId: mvA.id }, d)))).toBeInstanceOf(EingabeFehler);
   });
 
   it("gemischt, leere Datei und Kategorie Foto werden abgelehnt, die Meldung steht am Feld; besetzt → 429", async () => {

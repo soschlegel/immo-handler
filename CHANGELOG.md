@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (scan)
+
+### Neu
+
+- **Fotografierte Blätter zuschneiden:** Beim Hochladen sucht die App auf jedem Foto die Ecken des Blatts und zeigt den zugeschnittenen, entzerrten Stand als Vorschlag mit Vorher und Nachher. Gespeichert wird der Vorschlag ohne weiteren Schritt, „Original behalten“ genügt für das Gegenteil. Ist das Blatt nicht sicher erkannt, bleibt das Original.
+- **Dialog „Zuschneiden“:** Ecken mit Finger, Maus oder Pfeiltasten verschieben (mit Lupe), um 90° drehen, auf Wunsch Papier aufhellen; mehrere Fotos der Reihe nach. Gilt überall, wo Fotos zu einem Dokument werden, nicht in der Kategorie „Foto“ und nicht bei Schadens-, Exposé- und Übergabefotos.
+
+### Geändert
+
+- Einzelne Fotos und Fotos ohne „Als ein Dokument (PDF) ablegen“ erscheinen auch im Eingang mit Vorschau in der Liste.
+- Kein neues Paket, keine Migration; gerechnet wird im Browser, der Server prüft die Bilder wie bisher.
+
 ## 0.2.88 – 25.12.2026
 
 ### Neu

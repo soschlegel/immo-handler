@@ -7,6 +7,9 @@
 //    sonst würde ein schwarzer Balken grau.
 // 3. Glätten über die Nachbarn, dann je Punkt bilinear: Wert × (ZIEL / Papierfarbe), Faktor zwischen 1 und MAX_FAKTOR.
 //    Es wird nie abgedunkelt; ein ohnehin weißes Blatt bleibt praktisch, wie es ist.
+//
+// Vorgabe aus: Sanfte Verläufe verschwinden sauber, an einer scharfen Schattenkante bleiben aber Höfe, und der Ton von
+// farbigem Papier geht verloren. Bei Belegen soll das niemand ungefragt bekommen.
 
 import type { Bildpunkte } from "./entzerren";
 
@@ -82,8 +85,12 @@ export function papierRaster(bild: Bildpunkte): PapierRaster {
             n++;
           }
         }
-        faktor[(r * spalten + s) * 3 + k] = Math.min(MAX_FAKTOR, Math.max(1, ZIEL / Math.max(1, summe / n)));
+        faktor[(r * spalten + s) * 3 + k] = Math.max(1, ZIEL / Math.max(1, summe / n));
       }
+      // Grenze für alle Kanäle gemeinsam, sonst bekäme ein tiefer Schatten einen Farbstich.
+      const o = (r * spalten + s) * 3;
+      const zuViel = Math.max(faktor[o], faktor[o + 1], faktor[o + 2]) / MAX_FAKTOR;
+      if (zuViel > 1) for (let k = 0; k < 3; k++) faktor[o + k] = Math.max(1, faktor[o + k] / zuViel);
     }
   }
   return { spalten, zeilen, faktor };

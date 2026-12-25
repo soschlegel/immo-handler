@@ -58,6 +58,9 @@ export function alsJpeg(bild: ImageBitmap | HTMLCanvasElement, kante: number, qu
   return new Promise((fertig) => c.toBlob(fertig, "image/jpeg", qualitaet));
 }
 
+/** Kurze Pause zwischen zwei Rechenschritten, damit der Browser Eingaben und Anzeige bedienen kann. */
+export const luft = (): Promise<void> => new Promise((weiter) => setTimeout(weiter, 0));
+
 /** Name der Datei mit der Endung .jpg */
 export const jpegName = (name: string): string => `${name.replace(/\.[^.]*$/, "") || "foto"}.jpg`;
 
@@ -68,7 +71,13 @@ export async function verkleinereFoto(original: File, erkenne?: (bild: ImageBitm
     bild = await createImageBitmap(original, { imageOrientation: "from-image" });
     const kachel = await alsJpeg(bild, KACHEL_KANTE, 0.8);
     const zuschneidbar = canvasVerlaesslich();
-    const rest = { kachel, blatt: zuschneidbar ? (erkenne?.(bild) ?? null) : null, zuschneidbar };
+    let blatt: Viereck | null = null;
+    if (erkenne && zuschneidbar) {
+      await luft();
+      blatt = erkenne(bild);
+      await luft();
+    }
+    const rest = { kachel, blatt, zuschneidbar };
     const klein = original.type === "image/jpeg" && original.size <= KLEIN_GENUG && Math.max(bild.width, bild.height) <= FOTO_KANTE;
     if (klein || !zuschneidbar) return { datei: original, ...rest };
     const jpeg = await alsJpeg(bild, FOTO_KANTE, QUALITAET);

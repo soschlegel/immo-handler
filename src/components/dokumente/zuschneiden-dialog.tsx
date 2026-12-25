@@ -348,10 +348,10 @@ export function ZuschneidenDialog({
                 Alle sicheren Vorschläge übernehmen ({offeneVorschlaege})
               </Button>
             )}
-            <Button variante="sekundaer" className="max-sm:flex-1" onClick={() => onEntscheiden("original")}>
+            <Button variante="sekundaer" className="max-sm:flex-auto" onClick={() => onEntscheiden("original")}>
               Original behalten
             </Button>
-            <Button className="max-sm:flex-1" disabled={!bild || !brauchbar} onClick={uebernimm}>
+            <Button className="max-sm:flex-auto" disabled={!bild || !brauchbar} onClick={uebernimm}>
               {weiter ? "Übernehmen und weiter" : "Übernehmen"}
             </Button>
           </div>
