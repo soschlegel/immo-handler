@@ -4845,7 +4845,7 @@ test("Ansicht: „Eigenheim“ blendet Vermietung aus, Seiten bleiben erreichbar
     await expect(zeile.getByRole("link")).toHaveCount(1);
     await expect(zeile).toContainText("vermietet");
     await expect(zeile).not.toContainText(mieterName);
-    await zeile.getByRole("cell").last().click();
+    await zeile.click(); // Mitte der Zeile, nicht der Titel
     await expect(page).toHaveURL((u) => u.pathname === wohnungPfad.split("?")[0]);
     await expect(page.getByRole("tab", { name: "Nutzung" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Exposé" })).toHaveCount(0);
