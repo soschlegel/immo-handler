@@ -1,7 +1,7 @@
 // Mehrere Fotos → ein Dokument (Paket „fotos“): reine Regeln für Oberfläche und Server.
 //
 // Auswahl für EIN Dokument:
-// - eine Datei                       → bleibt, wie sie ist (auch ein einzelnes Foto bleibt ein Bild)
+// - eine Datei                       → bleibt eine Datei; ein einzelnes Foto bleibt ein Bild, neu kodiert (src/server/bild-neu.ts)
 // - mehrere Fotos (JPEG, PNG, WebP)  → ein PDF, je Foto eine Seite in der gewählten Reihenfolge
 // - Foto und PDF gemischt, mehrere PDFs, TIFF oder Text dabei → Ablehnung mit Meldung. Bewusst kein Zusammenfügen:
 //   Verschlüsselte PDFs ließen sich nicht übernehmen, digitale Unterschriften gingen verloren, und die Texterkennung
