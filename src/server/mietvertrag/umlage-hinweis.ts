@@ -9,7 +9,7 @@ import { schluesselAbweichungen, type SchluesselPosten } from "@/lib/mietvertrag
 import { geltenderVertrag } from "@/lib/mietvertrag/unterschrift";
 import type { db, Tx } from "@/server/db";
 
-export async function umlageHinweise(client: Tx | typeof db, mietverhaeltnisId: string, posten: readonly (SchluesselPosten & { bezeichnung: string; umlagefaehig: boolean })[]): Promise<string[]> {
+export async function umlageHinweise(client: Tx | typeof db, mietverhaeltnisId: string, posten: readonly (SchluesselPosten & { id: string; bezeichnung: string; umlagefaehig: boolean })[]): Promise<{ postenId: string; text: string }[]> {
   const exemplare = await client.vertragsunterschrift.findMany({
     where: { mietverhaeltnisId, art: "VERTRAG" },
     select: { id: true, art: true, dokumentId: true, vermieterUnterschrieben: true, mieterUnterschrieben: true, unterschriebenAm: true, erstelltAm: true, mietvertragsentwurfId: true },
@@ -27,6 +27,6 @@ export async function umlageHinweise(client: Tx | typeof db, mietverhaeltnisId: 
   if (b.art === "PAUSCHALE") return [];
   const vertrag = geltend ? "Mietvertrag" : "zuletzt erzeugten Mietvertrag (nicht als unterschrieben gekennzeichnet)";
   return schluesselAbweichungen(b, posten).map(
-    (x) => `${x.posten.bezeichnung}: verteilt nach „${x.abrechnung}“, im ${vertrag} steht „${x.vertrag}“. Bitte prüfen, ob ein Nachtrag etwas anderes regelt; sonst gilt der Vertrag.`,
+    (x) => ({ postenId: x.posten.id, text: `${x.posten.bezeichnung}: verteilt nach „${x.abrechnung}“, im ${vertrag} steht „${x.vertrag}“. Bitte prüfen, ob ein Nachtrag etwas anderes regelt; sonst gilt der Vertrag.` }),
   );
 }

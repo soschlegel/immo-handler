@@ -31,7 +31,8 @@ export const Neuvermietung: HilfeAbschnitt = {
         <strong>Nebenkosten aus der letzten Abrechnung ermitteln.</strong> Die App nimmt die jüngste versendete oder erledigte Nebenkostenabrechnung
         der Einheit, nie einen Entwurf. Sie teilt die umgelegten Kosten in die drei Gruppen, rechnet sie auf den Monat um und schlägt volle Euro vor,
         aufgerundet. Jeder Posten steht mit seiner Gruppe da; stimmt eine nicht, schieben Sie ihn um. Den CO2-Anteil des Vermieters zieht die App
-        von den Heizkosten ab. Übernommen wird erst mit Ihrem Klick. Die Werte zeigen den Verbrauch des bisherigen Haushalts aus einem
+        von den Heizkosten ab. Kabelgebühren sind seit dem 01.07.2024 nicht mehr umlagefähig: Sie sind gekennzeichnet und stehen auf „Nicht
+        ansetzen“; ist es nur Betriebsstrom, wählen Sie eine Gruppe. Übernommen wird erst mit Ihrem Klick. Die Werte zeigen den Verbrauch des bisherigen Haushalts aus einem
         zurückliegenden Jahr; was der Mieter direkt mit einem Versorger abrechnet, fehlt.
       </p>
       <p>

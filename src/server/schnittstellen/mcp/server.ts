@@ -112,6 +112,7 @@ function registriereArt(server: McpServer, akteur: Akteur, art: Art) {
       title: `${art.bezeichnung}: Einzeln`,
       description:
         `Liest ${art.bezeichnung} mit Einzelheiten, einschließlich version für base_version.` +
+        (art.holeBeschreibung ? ` ${art.holeBeschreibung}` : "") +
         (art.holeOptionen?.length ? ` Optionen: ${art.holeOptionen.map((f) => f.name).join(", ")}.` : ""),
       inputSchema: z.strictObject({ id: z.string().min(1).describe("Id"), ...filterFelder(art.holeOptionen ?? []) }),
       annotations: LESEN,

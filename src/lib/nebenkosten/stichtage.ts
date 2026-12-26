@@ -14,8 +14,9 @@
 //
 // Beispiel (Schaltjahr): Kabelgebühr 183,00 €, Mietzeit 01.01.–31.12.2024 → 182 von 366 Tagen → 91,00 € umlagefähig.
 
-import { formatiereDatum } from "@/lib/datum";
+import { formatiereDatum, plusTage } from "@/lib/datum";
 import { kostenartAusText } from "./kostenarten";
+import { VERSENDET_ZUSATZ } from "./pflichtangaben";
 import type { Bruch } from "./schluessel";
 import { ganz } from "./einheit-betrag";
 import { anteilCent } from "./teilen";
@@ -69,6 +70,20 @@ export function stichtagsregel(id: string): Stichtagsregel | null {
 export function regelnFuer(p: { kostenart: number | null; bezeichnung: string }): Stichtagsregel[] {
   const nr = p.kostenart ?? kostenartAusText(p.bezeichnung);
   return nr === null ? [] : STICHTAGE.filter((r) => r.kostenarten.includes(nr));
+}
+
+/**
+ * Kosten eines Postens, die HEUTE nicht mehr umlagefähig sind (Paket „co2angaben“, für künftige Vorauszahlungen); null = keine. Eine Bestätigung zählt nur,
+ * wenn der ganze Zeitraum nach dem Stichtag liegt: Davor kann sie auch Gebühren aus der alten Zeit meinen.
+ */
+export function heuteNichtUmlagefaehig(p: { kostenart: number | null; bezeichnung: string }, fund: Pick<StichtagsFund, "regel" | "lage" | "stand"> | undefined, heute: Date): Stichtagsregel | null {
+  const bestaetigt = (r: Stichtagsregel) => fund?.regel === r.id && fund.lage === "danach" && (fund.stand === "bestaetigt" || fund.stand === "quelle");
+  return regelnFuer(p).find((r) => heute.getTime() > r.letzterTag.getTime() && !bestaetigt(r)) ?? null;
+}
+
+/** „seit 01.07.2024 nicht mehr umlagefähig“ */
+export function seitVermerk(r: Pick<Stichtagsregel, "letzterTag">): string {
+  return `seit ${formatiereDatum(plusTage(r.letzterTag, 1))} nicht mehr umlagefähig`;
 }
 
 export type StichtagsLage = "davor" | "darin" | "danach";
@@ -131,7 +146,7 @@ export function stichtagsFunde(posten: readonly StichtagsPosten[], zeitraum: Zei
 
 /** Hinweis an einer versendeten oder erledigten Abrechnung: Sie bleibt, wie sie ist. */
 export function hinweisVersendet(f: Pick<StichtagsFund, "text">): string {
-  return `${f.text} Die Abrechnung ist schon versendet und bleibt unverändert.`;
+  return `${f.text} ${VERSENDET_ZUSATZ}`;
 }
 
 /** Vermerk im Schreiben und in der Verteilung an einem aufgeteilten Posten. */

@@ -24,6 +24,7 @@ import { NichtGefundenFehler } from "@/server/access/fehler";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
 import { anfahrtVorgabe } from "@/server/dienste/anfahrten";
+import { zaehleEinheitReiter, type EinheitZahlen } from "@/server/dienste/einheit-reiter";
 import { kaufInhaltAmObjekt } from "@/server/dienste/kauf-reiter";
 import { holeWohnung } from "@/server/dienste/wohnungen";
 import { loescheWohnungAktion } from "../aktionen";
@@ -123,6 +124,8 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
   }
 }
 
+const zahlAn = (z: EinheitZahlen): Partial<Record<EinheitReiter, number>> => ({ mietverhaeltnisse: z.nutzungen, dokumente: z.zaehlerUndDokumente });
+
 /** Gibt es am Objekt eine Kaufrechnung? Ohne Leserecht an den Einträgen des Objekts: nein (wie der Reiter am Objekt). */
 async function hatKaufrechnung(akteur: ReiterAngaben["akteur"], wohnobjektId: string): Promise<boolean> {
   try {
@@ -152,6 +155,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
   const reiter = wahl.reiter;
   const ansicht = ansichtVon(akteur);
   const angaben: ReiterAngaben = { akteur, w, rechte, heute: heuteBerechnen() };
+  const zahl = zahlAn(await zaehleEinheitReiter(akteur, w.id));
   // Paket „steuer2“: „Anfahrt erfassen“ direkt an der Einheit, auf jedem Reiter
   const anfahrt = rechte.schreiben && sichtbarFuer(akteur)("steuerVermietung") ? await anfahrtVorgabe(akteur, w.id) : null;
 
@@ -180,7 +184,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
           </>
         }
       />
-      <LinkReiter aktiv={reiter} reiter={sichtbareEinheitReiter(kauf.reiter, ansicht, reiter).map((r) => ({ id: r, titel: einheitReiterTitel(r, ansicht) }))}>
+      <LinkReiter aktiv={reiter} vorgabe="ueberblick" reiter={sichtbareEinheitReiter(kauf.reiter, ansicht, reiter).map((r) => ({ id: r, titel: einheitReiterTitel(r, ansicht), zahl: zahl[r] }))}>
         <Inhalt reiter={reiter} angaben={angaben} kauf={kauf} />
       </LinkReiter>
     </>

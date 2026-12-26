@@ -823,6 +823,10 @@ model Abrechnung {
   co2AnteilVermieterProzent Decimal? @db.Decimal(5, 2)
   /// Anteil des Vermieters an den CO2-Kosten; bei NEBENKOSTEN vom Ergebnis abgezogen
   co2AnteilVermieterCent Int?
+  /// Paket „co2angaben“ (nur NEBENKOSTEN, Regeln in `src/lib/nebenkosten/pflichtangaben.ts`): Ein Mensch hat entschieden, dass die Pflicht zu
+  /// CO2-Angaben hier nicht zutrifft: Grund (Id aus der Liste dort) und Begründung in eigenen Worten
+  co2AusnahmeGrund      String?
+  co2AusnahmeText       String?
   /// Paket „mietkonto“: Versand an den Mieter und Fälligkeit des Ergebnisses (leer = Versand + 30 Tage)
   versendetAm           DateTime?         @db.Date
   ergebnisFaelligAm     DateTime?         @db.Date

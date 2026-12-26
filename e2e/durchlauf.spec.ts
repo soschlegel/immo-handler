@@ -845,6 +845,7 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
 
   // Erstellen am Mietverhältnis der neuen Mieterin
   await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
+  await expect(page.getByRole("tab", { name: /^Vermietung [1-9]\d*$/ })).toBeVisible();
   await page.getByRole("link", { name: neuName }).first().click();
   await expect(page).toHaveURL(/\/mietverhaeltnisse\//);
   const mvPfad = new URL(page.url()).pathname;
@@ -882,6 +883,27 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   await page.getByRole("dialog", { name: "Posten aus der Umlage nehmen?" }).getByRole("button", { name: "Nicht umlagefähig", exact: true }).click();
   await expect(page.getByTestId("stichtag")).toHaveCount(0);
   await expect(page.getByText(/Nicht umlagefähig \(nicht im Schreiben\): Kabelanschluss/)).toBeVisible();
+
+  // Paket „co2angaben“: Heizkosten ohne CO2-Angaben – Hinweis, „Trifft nicht zu“ mit Grund, danach Posten wieder entfernen
+  await page.goto(`${wegPfad}?schritt=kosten`);
+  await page.getByRole("button", { name: "Eigenen Posten hinzufügen" }).click();
+  const heizPosten = formular(page, "Posten mit Angaben");
+  await feld(heizPosten, "Bezeichnung").fill("Wartung Etagenheizung");
+  await feld(heizPosten, "Kostenart (§ 2 BetrKV)").selectOption("4");
+  await feld(heizPosten, "Gesamtbetrag").fill("90");
+  await heizPosten.getByRole("button", { name: "Hinzufügen", exact: true }).click();
+  await expect(heizPosten).toBeHidden();
+  await page.goto(`${wegPfad}?schritt=verteilung`);
+  await expect(page.getByLabel("Hinweise").getByText("Heizkosten ohne CO2-Angaben", { exact: false })).toBeVisible();
+  await page.getByTestId("co2-angaben").getByRole("button", { name: "Trifft nicht zu", exact: true }).click();
+  const co2Dialog = page.getByRole("dialog", { name: "CO2-Angaben treffen nicht zu?" });
+  await feld(co2Dialog, "Grund").selectOption("SELBSTVERSORGER");
+  await co2Dialog.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByTestId("co2-angaben")).toContainText("trifft nicht zu. Mieter kauft Gas oder Öl selbst");
+  await expect(page.getByLabel("Hinweise").getByText("Heizkosten ohne CO2-Angaben", { exact: false })).toHaveCount(0);
+  await page.getByRole("listitem").filter({ hasText: "Wartung Etagenheizung" }).getByRole("button", { name: "Entfernen", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Entfernen", exact: true }).click();
+  await expect(page.getByText("Wartung Etagenheizung")).toHaveCount(0);
 
   // Ergebnis: neue Vorauszahlung übernehmen, PDF erzeugen, versenden
   await page.goto(`${wegPfad}?schritt=ergebnis`);

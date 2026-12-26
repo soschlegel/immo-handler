@@ -10,7 +10,7 @@ import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { centZuEingabe, euroText, leseEuro } from "@/lib/geld";
 import { kostenartText } from "@/lib/nebenkosten/kostenarten";
-import { ermittleNebenkosten, GRUPPE_TEXT, GRUPPEN, type ErmittlungsEingabe, type Gruppe } from "@/lib/neuvermietung/nebenkosten-ermittlung";
+import { ermittleNebenkosten, GRUPPE_TEXT, GRUPPEN, OHNE_TEXT, type ErmittlungsEingabe, type Gruppe, type Wahl } from "@/lib/neuvermietung/nebenkosten-ermittlung";
 
 const FELD: Record<Gruppe, string> = { KALT: "kalteNebenkosten", HEIZUNG: "heizkosten", STROM: "haushaltsstrom" };
 
@@ -23,7 +23,7 @@ export interface BisherigeWerte {
 
 export function ErmittlungAnsicht({ eingabe, bisher, felder, fehler = {} }: { eingabe: ErmittlungsEingabe; bisher: BisherigeWerte; /** Beträge zum Übernehmen zeigen */ felder: boolean; fehler?: Record<string, string> }) {
   const basis = useId();
-  const [wahl, setWahl] = useState<Record<string, Gruppe>>({});
+  const [wahl, setWahl] = useState<Record<string, Wahl>>({});
   const [eigene, setEigene] = useState<Partial<Record<Gruppe, string>>>({});
   const e = ermittleNebenkosten(eingabe, wahl);
   const monate = e.volleMonate ? `${e.monate} Monate` : `${e.monate.toFixed(2).replace(".", ",")} Monate`;
@@ -44,21 +44,28 @@ export function ErmittlungAnsicht({ eingabe, bisher, felder, fehler = {} }: { ei
                 <span className="block text-xs text-gedaempft">
                   {[
                     kostenartText(z.kostenart) || "ohne Kostenart",
-                    z.verschoben ? "von Ihnen verschoben" : !z.sicher && "nur nach der Bezeichnung zugeordnet, bitte prüfen",
+                    z.entfaellt && z.verschoben ? "von Ihnen angesetzt" : z.verschoben ? "von Ihnen verschoben" : !z.sicher && !z.entfaellt && "nur nach der Bezeichnung zugeordnet, bitte prüfen",
                     z.nachTagen && "nach Tagen hochgerechnet",
                     z.vermerk,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
+                {z.entfaellt && (
+                  <span className="lesebreite block text-xs text-warnung">
+                    {z.entfaellt}
+                    {z.gruppe === "OHNE" ? "; nicht im Vorschlag. Ist es nur Betriebsstrom o. Ä., wählen Sie eine Gruppe." : ". Setzen Sie nur an, was umlagefähig bleibt, z. B. Betriebsstrom."}
+                  </span>
+                )}
               </span>
               <span className="shrink-0 tabular-nums">{euroText(z.einheitCent)}</span>
               <span className="w-full sm:w-56">
-                <Auswahl aria-label={`Gruppe für ${z.bezeichnung}`} value={z.gruppe} onChange={(x) => setWahl((alt) => ({ ...alt, [z.id]: x.target.value as Gruppe }))} optionen={GRUPPEN.map((g) => ({ wert: g, text: GRUPPE_TEXT[g] }))} />
+                <Auswahl aria-label={`Gruppe für ${z.bezeichnung}`} value={z.gruppe} onChange={(x) => setWahl((alt) => ({ ...alt, [z.id]: x.target.value as Wahl }))} optionen={[...(z.entfaellt ? [{ wert: "OHNE", text: OHNE_TEXT }] : []), ...GRUPPEN.map((g) => ({ wert: g, text: GRUPPE_TEXT[g] }))]} />
               </span>
             </li>
           ))}
         </ul>
+        {e.ohneCent > 0 && <p className="text-sm text-gedaempft">Nicht angesetzt: {euroText(e.ohneCent)}, heute nicht mehr umlagefähig.</p>}
         {e.nichtUmlagefaehigCent > 0 && <p className="text-sm text-gedaempft">Nicht umlagefähige Kosten von {euroText(e.nichtUmlagefaehigCent)} bleiben außen vor.</p>}
       </FormularAbschnitt>
       <FormularAbschnitt titel="So gerechnet">

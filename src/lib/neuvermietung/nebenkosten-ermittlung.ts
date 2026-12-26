@@ -15,6 +15,8 @@
 // 4. Monatswert = Betrag ÷ Monate des Abrechnungszeitraums: volle Kalendermonate gezählt, sonst Tage × 12 / 365.
 // 5. Vorschlag = Monatswert, auf volle Euro AUFgerundet. Eine leere Gruppe ergibt keinen Vorschlag (null), nie 0.
 // 6. Nicht umlagefähige Kosten bleiben außen vor und werden nur genannt.
+// 7. Posten, die heute nach einem gesetzlichen Stichtag nicht mehr umlagefähig sind (Kabelgebühren seit 01.07.2024, `heuteNichtUmlagefaehig`), stehen ohne
+//    Wahl des Menschen auf OHNE: gekennzeichnet, in keiner Gruppe und in keiner Summe. Mit einer Gruppe zählen sie wieder (z. B. nur Betriebsstrom).
 //
 // Beispiel (Jahr 2025, volle Mietzeit): Grundsteuer 240,00 €, Müll 180,00 € → KALT 420,00 € ÷ 12 = 35,00 €; Heizung und Warmwasser 990,00 €,
 // CO2-Anteil 30,00 € → 960,00 € ÷ 12 = 80,00 €; Strom Wohnungszähler 366,00 € ÷ 12 = 30,50 € → 31 €. Vorauszahlung 146 €.
@@ -27,8 +29,14 @@ export const GRUPPEN = ["KALT", "HEIZUNG", "STROM"] as const;
 export type Gruppe = (typeof GRUPPEN)[number];
 export const GRUPPE_TEXT: Record<Gruppe, string> = { KALT: "Kalte Nebenkosten", HEIZUNG: "Heizung und Warmwasser", STROM: "Haushaltsstrom" };
 
+/** Gruppe oder „nicht ansetzen“ (Regel 7) */
+export type Wahl = Gruppe | "OHNE";
+export const OHNE_TEXT = "Nicht ansetzen";
+
 export interface ErmittlungsPosten extends VorschlagsPosten {
   id: string;
+  /** „seit … nicht mehr umlagefähig“ (Regel 7) */
+  entfaellt?: string | null;
   /** Vermerk der Abrechnung zur Aufteilung, z. B. fehlende Zwischenablesung */
   vermerk: string | null;
 }
@@ -79,7 +87,9 @@ export interface ErmittlungsZeile {
   id: string;
   bezeichnung: string;
   kostenart: number | null;
-  gruppe: Gruppe;
+  gruppe: Wahl;
+  /** Regel 7 */
+  entfaellt: string | null;
   sicher: boolean;
   /** vom Menschen in eine andere Gruppe geschoben */
   verschoben: boolean;
@@ -88,17 +98,19 @@ export interface ErmittlungsZeile {
   vermerk: string | null;
 }
 
-/** Regeln 1–6. `wahl`: vom Menschen gewählte Gruppe je Posten-Id. */
-export function ermittleNebenkosten(e: ErmittlungsEingabe, wahl: Readonly<Record<string, Gruppe>> = {}) {
+/** Regeln 1–7. `wahl`: vom Menschen gewählte Gruppe je Posten-Id. */
+export function ermittleNebenkosten(e: ErmittlungsEingabe, wahl: Readonly<Record<string, Wahl>> = {}) {
   const monate = monateImZeitraum(e.zeitraumVon, e.zeitraumBis);
   const umlage = e.posten.filter((p) => p.umlagefaehig);
   const heizMieter = { cent: 0 };
   const zeilen = umlage.map((p): ErmittlungsZeile => {
     const v = gruppeVorschlag(p);
-    const gruppe = wahl[p.id] ?? v.gruppe;
+    const entfaellt = p.entfaellt ?? null;
+    const vorgabe: Wahl = entfaellt ? "OHNE" : v.gruppe;
+    const gruppe = wahl[p.id] ?? vorgabe;
     const { cent, nachTagen } = einheitDesPostens(p, { zeitraumTage: monate.tage, mietzeitTage: e.mietzeitTage });
     if (gruppe === "HEIZUNG") heizMieter.cent += p.betragCent;
-    return { id: p.id, bezeichnung: p.bezeichnung, kostenart: p.kostenart, gruppe, sicher: v.sicher, verschoben: gruppe !== v.gruppe, einheitCent: cent, nachTagen, vermerk: p.vermerk };
+    return { id: p.id, bezeichnung: p.bezeichnung, kostenart: p.kostenart, gruppe, entfaellt, sicher: v.sicher, verschoben: gruppe !== vorgabe, einheitCent: cent, nachTagen, vermerk: p.vermerk };
   });
   const rechne = (gruppe: Gruppe): GruppenErgebnis => {
     const zeitraumCent = zeilen.filter((z) => z.gruppe === gruppe).reduce((s, z) => s + z.einheitCent, 0);
@@ -124,6 +136,8 @@ export function ermittleNebenkosten(e: ErmittlungsEingabe, wahl: Readonly<Record
     monate: monate.zaehler / monate.nenner,
     volleMonate: monate.nenner === 1,
     nichtUmlagefaehigCent: e.posten.filter((p) => !p.umlagefaehig).reduce((s, p) => s + p.betragCent, 0),
+    /** Kosten der Einheit auf „nicht ansetzen“ (Regel 7) */
+    ohneCent: zeilen.filter((z) => z.gruppe === "OHNE").reduce((s, z) => s + z.einheitCent, 0),
     /** CO2-Anteil, den nichts mindern konnte (kein Posten unter Heizung) */
     co2OhneHeizung: e.co2AnteilCent > 0 && gruppen.HEIZUNG.co2Cent === 0,
   };

@@ -69,6 +69,13 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         sie sind.
       </p>
       <p>
+        <strong>CO2-Angaben.</strong> Beginnt der Abrechnungszeitraum 2023 oder später, muss die Heizkostenabrechnung den Anteil des
+        Mieters an den CO2-Kosten, die Stufe und die Berechnung nennen; sonst darf er die Heizkosten um 3 % kürzen. Fehlen die
+        Angaben, steht das oben und an den Heizkosten. Im Schritt „Verteilung“ wählen Sie <strong>CO2-Angaben eintragen</strong> oder
+        <strong> Trifft nicht zu</strong> mit einem Grund, z. B. Wärmepumpe oder Angaben in der beigelegten Abrechnung des
+        Messdienstes. Das lässt sich zurücknehmen; die App kürzt nichts.
+      </p>
+      <p>
         <strong>Fernablesbare Geräte.</strong> Am Wohnobjekt, Reiter <strong>Geld</strong>, beantworten Sie „Verbrauchserfassung
         fernablesbar?“ mit ja, nein, weiß nicht oder nicht nötig (keine zentrale Heizung, Ausnahme). Bis zum 31.12.2026 müssen die
         Geräte umgestellt sein; danach darf der Mieter die Heizkosten um 3 % kürzen. Solange die Frage offen ist, steht sie unter

@@ -4,6 +4,7 @@
 import { abweichungsMeldung } from "@/lib/buchung-sperre";
 import { datumZuEingabe } from "@/lib/datum";
 import type { kiVorschlaegeFuerAbrechnung } from "@/server/dienste/abrechnung-ki";
+import type { Hinweis } from "@/server/dienste/nebenkosten-stand";
 import type { holeAbrechnung, listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { tag } from "./gemeinsam";
 
@@ -93,7 +94,12 @@ export function abrechnungListeAus(a: ListeRoh) {
   };
 }
 
-export function abrechnungDetailAus(a: DetailRoh) {
+/** Paket „co2angaben“ (nur lesen): Hinweise wie in der Oberfläche; `posten` leer = die ganze Abrechnung. */
+export function hinweisAus(h: Hinweis, posten: readonly { id: string; bezeichnung: string }[]) {
+  return { kennung: h.kennung, art: h.ton, text: h.text, posten: posten.filter((p) => h.postenIds?.includes(p.id)).map((p) => ({ id: p.id, bezeichnung: p.bezeichnung })) };
+}
+
+export function abrechnungDetailAus(a: DetailRoh, hinweise: readonly Hinweis[] = []) {
   return {
     ...abrechnungAus(a),
     wohnung: { id: a.wohnung.id, bezeichnung: a.wohnung.bezeichnung, wohnobjekt: a.wohnung.wohnobjekt },
@@ -130,6 +136,7 @@ export function abrechnungDetailAus(a: DetailRoh) {
       hauskostenpostenId: p.hauskostenpostenId,
       grundlagePostenId: p.grundlagePostenId,
     })),
+    hinweise: hinweise.map((h) => hinweisAus(h, a.posten)),
     dokumente: a.dokumente.map((d) => ({
       id: d.id,
       titel: d.titel,

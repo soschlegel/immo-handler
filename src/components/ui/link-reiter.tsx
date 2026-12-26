@@ -18,12 +18,16 @@ export function LinkReiter({
   reiter,
   aktiv,
   param = "reiter",
+  vorgabe,
   children,
   className,
 }: {
-  reiter: { id: string; titel: string }[];
+  /** `zahl` steht hinter dem Titel; 0 wird nicht gezeigt (wie `ReiterLeiste`) */
+  reiter: { id: string; titel: string; zahl?: number }[];
   aktiv: string;
   param?: string;
+  /** Reiter, der ohne Angabe offen ist: Er steht nicht in der Adresse */
+  vorgabe?: string;
   /** Inhalt des aktiven Reiters */
   children: ReactNode;
   className?: string;
@@ -42,11 +46,12 @@ export function LinkReiter({
 
   const href = (id: string) => {
     const p = new URLSearchParams(suche.toString());
-    p.set(param, id);
+    if (id === vorgabe) p.delete(param);
+    else p.set(param, id);
     // Seitenzahlen gehören zur Liste des alten Reiters.
     p.delete("seite");
     p.delete(FORMULAR_PARAM);
-    return `${pfad}?${p.toString()}`;
+    return p.size > 0 ? `${pfad}?${p.toString()}` : pfad;
   };
 
   function oeffne(id: string) {
@@ -103,6 +108,7 @@ export function LinkReiter({
               className={reiterKlassen(istAktiv)}
             >
               {r.titel}
+              {r.zahl ? <span className="font-normal text-gedaempft tabular-nums"> {r.zahl}</span> : null}
             </a>
           );
         })}

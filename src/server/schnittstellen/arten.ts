@@ -70,6 +70,8 @@ export interface Art {
   /** Eine Liste; blätternde Arten und Buchungen, Aufgaben, Verträge liefern ein Objekt mit Seite (und Summen). */
   liste(akteur: Akteur, filter: Filter): Promise<unknown>;
   /** Optionen beim Einzelabruf (REST als Abfrageparameter, MCP als Argumente), z. B. Text eines Dokuments. */
+  /** Zusatz zur Beschreibung des Werkzeugs `get_…`, ein Satz */
+  holeBeschreibung?: string;
   holeOptionen?: FilterDef[];
   hole(akteur: Akteur, id: string, optionen?: Filter): Promise<unknown>;
   /** `eingabe` ist ungeprüftes JSON. */

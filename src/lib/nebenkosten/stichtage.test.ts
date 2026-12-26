@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { fernablesungHinweis, fernablesungLage, fernablesungOffen, fernablesungZusatz } from "./fernablesung";
-import { begrenze, begrenzung, grenzVermerk, hinweisVersendet, regelnFuer, STICHTAGE, stichtagsFunde, stichtagsLage, stichtagsregel, type StichtagsPosten } from "./stichtage";
+import { begrenze, begrenzung, grenzVermerk, heuteNichtUmlagefaehig, hinweisVersendet, regelnFuer, seitVermerk, STICHTAGE, stichtagsFunde, stichtagsLage, stichtagsregel, type StichtagsPosten } from "./stichtage";
 
 const tag = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const z = (von: string, bis: string) => ({ von: tag(von), bis: tag(bis) });
@@ -19,6 +19,19 @@ describe("Tabelle der Stichtage", () => {
       expect(r.kostenarten.length).toBeGreaterThan(0);
     }
     expect(kabel.letzterTag).toEqual(tag("2024-06-30"));
+  });
+
+  it("heute nicht mehr umlagefähig (Paket „co2angaben“): auch aus alten Zeiträumen; bestätigt zählt nur, wenn alles nach dem Stichtag liegt", () => {
+    const heute = tag("2026-12-26");
+    expect(heuteNichtUmlagefaehig(posten(), undefined, heute)?.id).toBe("kabel-2024");
+    expect(heuteNichtUmlagefaehig(posten(), undefined, tag("2024-06-30"))).toBeNull();
+    expect(heuteNichtUmlagefaehig(posten({ kostenart: 8 }), undefined, heute)).toBeNull();
+    const fund = (lage: "darin" | "danach", stand: "offen" | "bestaetigt" | "quelle" | "aufgeteilt") => ({ regel: "kabel-2024", lage, stand });
+    expect(heuteNichtUmlagefaehig(posten(), fund("danach", "bestaetigt"), heute)).toBeNull();
+    expect(heuteNichtUmlagefaehig(posten(), fund("danach", "quelle"), heute)).toBeNull();
+    expect(heuteNichtUmlagefaehig(posten(), fund("danach", "offen"), heute)).not.toBeNull();
+    expect(heuteNichtUmlagefaehig(posten(), fund("darin", "bestaetigt"), heute)).not.toBeNull();
+    expect(seitVermerk(kabel)).toBe("seit 01.07.2024 nicht mehr umlagefähig");
   });
 
   it("gilt nach Kostenart, ohne Kostenart nach der Bezeichnung", () => {
