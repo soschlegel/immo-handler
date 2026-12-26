@@ -10,6 +10,7 @@ import {
 } from "@/app/(app)/mietverhaeltnisse/kuendigung-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
@@ -137,6 +138,7 @@ export function KuendigungBereich(p: KuendigungProps) {
             </ul>
           </details>
         )}
+        <MehrImWissen href="/wissen/kuendigung" />
       </KarteInhalt>
     </Karte>
   );

@@ -1,4 +1,5 @@
 import { Datenliste } from "@/components/ui/datenliste";
+import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import type { Angaben } from "@/lib/interessenten/angaben";
@@ -46,6 +47,7 @@ export function Eingaben({ eingaben }: { eingaben: InteressentLinkAnsicht[] }) {
             <h3 className="text-sm font-semibold">{PHASE_TEXT[l.phase].titel}</h3>
             <p className="mb-3 text-xs text-gedaempft">zuletzt gespeichert am {formatiereZeitpunkt(l.angabenAm!)} Uhr</p>
             {antworten.length > 0 ? <Datenliste eintraege={antworten} /> : <p className="text-sm text-gedaempft">Nur Angaben zur Person, siehe Vorschläge.</p>}
+            {l.angaben!.phase === "ANMIETUNG" && l.angaben!.daten.oeffentlicheStelle === true && <MehrImWissen href="/wissen/jobcenter-vor-dem-vertrag" className="mt-3" />}
           </section>
         );
       })}

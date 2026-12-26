@@ -5,6 +5,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
+import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, plusTage } from "@/lib/datum";
 import { amtSchritte } from "@/lib/interessenten/amt";
 import type { InteressentStand } from "@/lib/interessenten/arten";
@@ -83,6 +84,7 @@ export function SchreibenKarte({
               werte={{ gueltigBis: datumZuEingabe(plusTage(heute, MIETANGEBOT_TAGE)) }}
               versteckt={{ id }}
               absenden="PDF erzeugen"
+              vorspann={<MehrImWissen href="/wissen/jobcenter-vor-dem-vertrag" />}
             />
             <FormularDialog
               knopf="Vertragsentwurf erzeugen"

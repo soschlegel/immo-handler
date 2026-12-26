@@ -1050,6 +1050,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "sicht-test-hilfe.ts": "Testhilfe",
   "test-pdf.ts": "Testhilfe",
   "interessenten-test-hilfe.ts": "Testhilfe",
+  "wissen.ts": "ohne Ort: Artikel und Notizen lesen alle Personen der Verwaltung, Schreiben nur uneingeschränkt (Test in wissen.db.test.ts)",
   "schemata.ts": "reine Eingabeprüfung (zod)",
   "dokument-schemata.ts": "reine Eingabeprüfung (zod)",
   "finanz-schemata.ts": "reine Eingabeprüfung (zod)",

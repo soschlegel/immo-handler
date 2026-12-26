@@ -22,6 +22,7 @@
 // Paket „nacharbeit8“: Mietkonto am Handy gekürzt und aufgeklappt, Rechnung im eigenen Abschnitt, Foto aus dem Eingang zugeschnitten.
 // Paket „ansicht“: Ansicht umschalten (Menü, Hinweis, Konto), Zeilenlink in der Einheitenliste, Fotos ohne vorausgewählten Zuschnitt.
 // Paket „mailversand“: Versandwege am Eigentümer und Standard am Objekt (nachgestellter SMTP-Server auf 127.0.0.1 mit TLS), Schreiben, Auftrag und Antwort senden, Versandvermerk.
+// Paket „wissen“: Artikel über das Menü öffnen, eigene Notiz mit überschrittenem Prüfdatum anlegen, über die Suche finden.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -5120,4 +5121,28 @@ test("E-Mail-Versand: Versandwege am Eigentümer, Standard am Objekt, Schreiben 
     await inDatenbank([['DELETE FROM "Versandweg" WHERE "eigentuemerId" = $1', [eigentuemer]]]);
     await smtp.schliessen();
   }
+});
+
+test("Wissen: Artikel öffnen, eigene Notiz anlegen, über die Suche finden", async ({ page }) => {
+  await alsAdmin(page);
+  await page.getByRole("complementary").getByRole("navigation", { name: "Hauptnavigation" }).locator('a[href="/wissen"]').click();
+  await page.locator('a[href="/wissen/kaution"]').click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kaution: Höhe, Raten, Anlage, Rückgabe");
+  await expect(page.getByRole("link", { name: /^§ 551 BGB/ })).toHaveAttribute("href", "https://www.gesetze-im-internet.de/bgb/__551.html");
+
+  await page.getByRole("button", { name: "Notiz anlegen" }).click();
+  const formularNotiz = formular(page, "Notiz anlegen");
+  await feld(formularNotiz, "Titel").fill(`Kautionskonto ${lauf}`);
+  await feld(formularNotiz, "Text").fill(`Bank ${lauf}\n- Formular unter https://example.org/kaution.`);
+  await feld(formularNotiz, "Gilt bis / prüfen am").fill("2026-01-31");
+  await formularNotiz.getByRole("button", { name: "Anlegen", exact: true }).click();
+  const notiz = page.getByTestId("wissen-notizen").getByRole("listitem").filter({ hasText: `Kautionskonto ${lauf}` }).first();
+  await expect(notiz).toContainText("Prüfen seit 31.01.2026");
+  await expect(notiz.getByRole("link", { name: /example\.org/ })).toHaveAttribute("href", "https://example.org/kaution");
+  await expect(page.getByText(/^Bitte prüfen: /)).toBeVisible();
+
+  await page.goto(`/suche?q=${encodeURIComponent(`Kautionskonto ${lauf}`)}`);
+  await page.getByRole("link", { name: `Kautionskonto ${lauf}` }).click();
+  await expect(page).toHaveURL(/\/wissen\/kaution#notiz-/);
+  await expect(notiz).toBeVisible();
 });

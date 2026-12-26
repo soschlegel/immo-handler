@@ -30,6 +30,11 @@ export const Mietvertrag: HilfeAbschnitt = {
         Beim Kopieren kommen beide neu aus der Einheit. Weicht ein älterer Entwurf davon ab, weist die App darauf hin. Erzeugte Verträge ändern sich nicht.
       </p>
       <p>
+        <strong>Kündigungsfristen</strong> (ab Vorlage 1.3): Unbefristete Verträge nennen die gesetzlichen Fristen im Klartext – für Mieter und Vermieter
+        drei Monate, für den Vermieter nach fünf und acht Jahren sechs und neun. Das gibt nur das Gesetz wieder. Entwürfe bekommen den Absatz beim
+        nächsten Erzeugen.
+      </p>
+      <p>
         <strong>Haus</strong> (ab Vorlage 1.1): Ist die Einheit ein Haus, ist die Mietsache „das Haus“ auf dem
         Grundstück, und im Abschnitt Mietsache wählen Sie, ob das ganze Grundstück oder nur ein beschriebener Teil
         mitvermietet ist (mit Grundstücksfläche). Für <strong>Gartenpflege</strong>, <strong>Reinigung und

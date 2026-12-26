@@ -80,6 +80,8 @@ export const SEITENBREITEN: Record<string, Seitenbreite> = {
   "/uebergaben/[id]": "standard",
   "/vertraege": "breit",
   "/was-steht-an": "breit",
+  "/wissen": "breit",
+  "/wissen/[id]": "breit",
   "/wohnobjekte": "breit",
   "/wohnobjekte/[id]": "breit",
   "/wohnobjekte/[id]/bearbeiten": "standard",

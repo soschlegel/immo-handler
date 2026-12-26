@@ -126,6 +126,11 @@ const LESEN = [
   "get_interessent",
   "liste_einladungslinks",
   "get_einladungslink",
+  // Paket „wissen“
+  "liste_wissensartikel",
+  "get_wissensartikel",
+  "liste_wissensnotizen",
+  "get_wissensnotiz",
   "liste_neuvermietungen",
   "get_neuvermietung",
 ].sort();
@@ -164,6 +169,8 @@ const SCHREIBEN = [
   "kuendigung",
   // Paket „schaeden“
   "schaden",
+  // Paket „wissen“
+  "wissensnotiz",
 ]
   .flatMap((a) => [`create_${a}`, `update_${a}`])
   .concat(

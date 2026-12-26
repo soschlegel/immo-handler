@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Building2,
   Calculator,
   ClipboardCheck,
@@ -52,6 +53,7 @@ const SYMBOLE: Record<string, LucideIcon> = {
   buchungen: Receipt,
   aufgaben: ClipboardCheck,
   vertraege: FileSignature,
+  wissen: BookOpen,
 };
 
 function wert(s: Suche, name: string): string {
@@ -96,7 +98,7 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
     <>
       <Seitenkopf
         titel="Suche"
-        beschreibung="Volltext über Dokumente (auch den ausgelesenen Text), E-Mails, Mieter, Kontakte, Objekte, Abrechnungen, Buchungen, Aufgaben und Verträge."
+        beschreibung="Volltext über Dokumente (auch den ausgelesenen Text), E-Mails, Mieter, Kontakte, Objekte, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen."
       />
 
       <Karte className="mb-6 p-4">

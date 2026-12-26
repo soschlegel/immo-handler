@@ -33,6 +33,7 @@ import { interessenten } from "./interessenten";
 import { einladungslinks } from "./einladungslinks";
 import { neuvermietungen } from "./neuvermietungen";
 import { adressbuch } from "./adressbuch";
+import { wissensartikel, wissensnotizen } from "./wissen";
 
 export type Filter = Record<string, string | boolean | number>;
 
@@ -128,6 +129,8 @@ export const ARTEN: readonly Art[] = [
   einladungslinks,
   neuvermietungen,
   adressbuch,
+  wissensartikel,
+  wissensnotizen,
 ];
 
 /** Alle Filter einer Art, bei blätternden Arten mit offset und anzahl. */

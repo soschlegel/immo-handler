@@ -33,6 +33,8 @@ export interface FeldDefinition {
   pflicht?: boolean;
   hinweis?: string;
   platzhalter?: string;
+  /** bei `typ: "textbereich"`: Höhe in Zeilen (Vorgabe 3) */
+  zeilen?: number;
   /**
    * bei `typ: "mehrfach"` (Paket „kontakte“) je Wert ein Ankreuzfeld; Vorbelegung mit Komma getrennt, gesendet als
    * „<name>.<Nr.>.wert“, also in `formularDaten` eine Liste (ohne Haken fehlt sie);

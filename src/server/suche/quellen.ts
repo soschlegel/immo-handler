@@ -12,6 +12,7 @@ import { db } from "@/server/db";
 import type { Bereich, OrtVerweis, SuchSicht } from "./orte";
 import { eigentuemer } from "./quellen-eigentuemer";
 import { aufgaben, vertraege } from "./quellen-vorgaenge";
+import { wissen } from "./quellen-wissen";
 import { auszug, DOKUMENT_VEKTOR, einfacheAbfrage, EMAIL_VEKTOR, inListe, tsquery } from "./volltext";
 
 export interface SuchKontext {
@@ -405,6 +406,7 @@ export const QUELLEN: readonly SuchQuelle[] = [
   buchungen,
   aufgaben,
   vertraege,
+  wissen,
 ];
 
 /** Namen und Bezeichnungen (für Filter in Oberfläche, REST und MCP). */

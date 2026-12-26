@@ -3,6 +3,7 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
+import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { schwelleVorschlag } from "@/lib/interessenten/link";
@@ -60,6 +61,7 @@ export function AngebotKarte({ n, bearbeiten }: { n: NeuvermietungZeile; bearbei
           ]}
         />
         {bearbeiten && <Verweis href={`/neuvermietungen/${n.id}/ermittlung`} className="self-start text-sm">Nebenkosten aus der letzten Abrechnung ermitteln</Verweis>}
+        <MehrImWissen href="/wissen/mietpreisbremse" />
       </KarteInhalt>
     </Karte>
   );

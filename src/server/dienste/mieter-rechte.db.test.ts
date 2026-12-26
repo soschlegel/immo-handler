@@ -90,6 +90,7 @@ import * as finanzAuswahl from "./finanz-auswahl";
 import * as gmailVerbindung from "./gmail-verbindung";
 import * as grundsteuer from "./grundsteuer";
 import * as hausverwaltungen from "./hausverwaltungen";
+import * as wissen from "./wissen";
 import * as kiEndpunkte from "./ki-endpunkte";
 import * as kaufkandidaten from "./kaufkandidaten";
 import * as kaufkandidatenUebernahme from "./kaufkandidaten-uebernahme";
@@ -721,6 +722,14 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["erzeugeAufhebungsvertrag", (a) => aufhebungsvertraege.erzeugeAufhebungsvertrag(a, aufhebung.id, 1)],
       ["uebernimmAufhebungsende", (a) => aufhebungsvertraege.uebernimmAufhebungsende(a, aufhebung.id, {})],
       ["ladeVertragsakte (eigenes)", (a) => vertragsakte.ladeVertragsakte(a, b.mvA.id)],
+      // Paket „wissen“
+      ["listeWissenArtikel", (a) => wissen.listeWissenArtikel(a)],
+      ["holeWissenArtikel", (a) => wissen.holeWissenArtikel(a, "kaution")],
+      ["listeWissenNotizen", (a) => wissen.listeWissenNotizen(a)],
+      ["holeWissenNotiz", (a) => wissen.holeWissenNotiz(a, "x")],
+      ["legeWissenNotizAn", (a) => wissen.legeWissenNotizAn(a, { titel: "X", text: "X" })],
+      ["aendereWissenNotiz", (a) => wissen.aendereWissenNotiz(a, "x", 1, { titel: "X", text: "X" })],
+      ["loescheWissenNotiz", (a) => wissen.loescheWissenNotiz(a, "x")],
       // Paket „eigentuemer“
       ["listeEigentuemer", (a) => eigentuemer.listeEigentuemer(a)],
       ["holeEigentuemer", (a) => eigentuemer.holeEigentuemer(a, eig.id)],
@@ -977,6 +986,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "wissen.ts:darfWissenNotizen": "reine Rechte-Abfrage für die Knöpfe",
   "interessenten.ts:darfPruefung": "reine Rechteprüfung der Dienste (liefert nur ja oder nein)",
   "interessenten.ts:verlangeInteressent": "Transaktionshilfe: lädt und prüft das Recht an der Einheit",
   "interessenten.ts:wechsleStandInTx": "Transaktionshilfe der geprüften Dienste (Stand, Absage, Übernahme)",

@@ -123,6 +123,14 @@ export function mietzeit(k: Kontext): Baustein {
         "Form (§ 568 Abs. 1 BGB). Die Fristen richten sich nach § 573c BGB; der Vermieter braucht für die ordentliche Kündigung " +
         "ein berechtigtes Interesse (§ 573 BGB).",
     },
+    {
+      // § 573c Abs. 1 BGB, nachgelesen am 26.12.2026; gleiche Regel wie src/lib/kuendigung/frist.ts (Regeln 1 und 2). Nur Wiedergabe.
+      text:
+        "Die gesetzlichen Fristen lauten derzeit (§ 573c Abs. 1 BGB): Die ordentliche Kündigung ist spätestens am dritten Werktag " +
+        "eines Kalendermonats zum Ablauf des übernächsten Monats zulässig. Für den Vermieter verlängert sich die Frist fünf und acht " +
+        "Jahre nach der Überlassung des Wohnraums um jeweils drei Monate, also auf sechs und dann auf neun Monate; für den Mieter " +
+        "bleibt es bei der Grundfrist. Diese Angaben geben das Gesetz wieder und treffen keine eigene Regelung.",
+    },
   ];
   if (z.verzicht) {
     absaetze.push({

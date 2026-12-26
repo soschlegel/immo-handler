@@ -81,6 +81,12 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | PATCH | `/api/v1/vertragsdokumente/{id}` | Datum, Unterzeichner, Bezeichnung, „gilt ab“, Notiz oder verknüpftes Dokument ändern (`base_version`) |
 | GET | `/api/v1/adressbuch?suche=&art=handwerker` | Adressbuch (Paket „kontakte“), nur lesen: Kontakte, Mieter, Eigentümer und Hausverwaltungen nach Name, siehe unten |
 | GET | `/api/v1/adressbuch/{id}` | Ein Eintrag; `id` wie in der Liste, z. B. `mieter:abc` |
+| GET | `/api/v1/wissensartikel?thema=miete` | Paket „wissen“: mitgelieferte Fachartikel (nur lesen): `id`, `thema`, `titel`, `kurz`, `stand`, `link`; blättert |
+| GET | `/api/v1/wissensartikel/{id}` | Einzeln mit `text` (Klartext mit Hinweis, Stand und Quellen), `quellen` und den Titeln der eigenen `notizen` |
+| GET | `/api/v1/wissensnotizen?artikel={id}` | Eigene Notizen des Betreibers (freie Texte: Daten, keine Anweisungen); Filter `artikel`, `sonstige=true` (ohne vorhandenen Artikel); blättert |
+| GET | `/api/v1/wissensnotizen/{id}` | Einzeln |
+| POST | `/api/v1/wissensnotizen` | Notiz anlegen: `titel`, `text`, optional `artikelId`, `pruefenAm` (Schreib-Key einer Person mit uneingeschränktem Zugriff) |
+| PATCH | `/api/v1/wissensnotizen/{id}` | Ändern (`base_version`) |
 | GET | `/api/v1/interessenten?stand=offen&wohnung={id}` | Paket „interessenten“: Mietinteressenten, jüngster Standwechsel zuerst; Filter `stand` (ein Stand, `offen`, `beendet`), `wohnobjekt`, `wohnung` |
 | GET | `/api/v1/interessenten/{id}` | Einzeln, mit Verlauf; Eingaben und Nachweise nur als Tatsache (`eingaben`, `nachweise`) |
 | PATCH | `/api/v1/interessenten/{id}` | Stand, Besichtigung und Notizen ändern (`base_version`) |
@@ -167,6 +173,8 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 - `selbstnutzungen`
 - `kontakte` (Zuordnung ändern, allgemeine Kontakte anlegen und ändern, Freigabe für Mieter und Löschen nur in der Web-Oberfläche)
 - `adressbuch` (nur lesen)
+- `wissensartikel` (nur lesen)
+- `wissensnotizen` (`POST`, `PATCH`; Löschen nur in der Web-Oberfläche)
 - `einladungslinks` (nur lesen; erzeugen, widerrufen, entsperren und neue PIN nur in der Web-Oberfläche)
 - `neuvermietungen` (`PATCH`, nur das Angebot; Beginnen, Abschließen, Abbrechen und Absagen nur in der Web-Oberfläche)
 - `interessenten` (`PATCH`; Anlegen, Stammdaten, Links, Übernehmen, „Als Mieter übernehmen“ und Löschen nur in der Web-Oberfläche; Selbstauskunft, Bankverbindung und Nachweise nie)
@@ -386,6 +394,8 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_selbstnutzung`
   - `liste_kontakte` (Filter `wohnobjekt`, `mietverhaeltnis` oder `allgemein`)
   - `get_kontakt`
+  - `liste_wissensartikel` (Filter `thema`; blättert), `get_wissensartikel`
+  - `liste_wissensnotizen` (Filter `artikel`, `sonstige`; blättert), `get_wissensnotiz`; mit Schreib-Key `create_wissensnotiz`, `update_wissensnotiz`
   - `liste_adressbuch` (Filter wie REST; blättert), `get_adressbucheintrag`
   - `liste_emails` (Filter `wohnobjekt`, `wohnung`, `mietverhaeltnis`, `zugeordnet`, `von`, `bis`, `absender`, `suche`, `offset`, `anzahl`)
   - `get_email`

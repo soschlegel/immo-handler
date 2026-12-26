@@ -112,7 +112,7 @@ function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: numbe
   return (
     <nav aria-label="Hauptnavigation" className="flex min-h-0 flex-1 flex-col gap-2">
       <NavLink punkt={SUCHE} href={reiterHref(SUCHE.reiter[0])} beiKlick={beiKlick} eingang={eingang} />
-      <div ref={bereich} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto" style={{ maskImage: maske }} data-testid="nav-mitte">
+      <div ref={bereich} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto lg:gap-1.5" style={{ maskImage: maske }} data-testid="nav-mitte">
         {gruppen
           .filter((g) => !g.unten)
           .map((gruppe, i) => (
@@ -122,7 +122,7 @@ function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: numbe
                   {gruppe.titel}
                 </p>
               )}
-              <ul className="flex flex-col gap-0.5" aria-labelledby={gruppe.titel ? `${idBasis}-nav-${i}` : undefined}>
+              <ul className="flex flex-col gap-0.5 lg:gap-0" aria-labelledby={gruppe.titel ? `${idBasis}-nav-${i}` : undefined}>
                 {gruppe.punkte.map((p) => (
                   <li key={p.id}>
                     <NavLink punkt={p} href={p.href} beiKlick={beiKlick} eingang={eingang} />
@@ -133,8 +133,9 @@ function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: numbe
           ))}
       </div>
       <ul className="grid grid-cols-[minmax(0,1fr)_auto] gap-0.5 border-t border-rand pt-2">
-        {unten.map((p) => (
-          <li key={p.id} className="min-w-0">
+        {unten.map((p, i) => (
+          // Ungerade Anzahl: Der erste Punkt bekommt eine eigene Zeile, sonst wäre „Einstellungen“ abgeschnitten.
+          <li key={p.id} className={cn("min-w-0", i === 0 && unten.length % 2 === 1 && "col-span-2")}>
             <NavLink punkt={p} href={p.href} beiKlick={beiKlick} eingang={eingang} kompakt />
           </li>
         ))}

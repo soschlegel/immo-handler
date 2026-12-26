@@ -11,6 +11,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { LinkReiter } from "@/components/ui/link-reiter";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { Verweis } from "@/components/ui/verweis";
 import { festMeldung, istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { formatiereDatum } from "@/lib/datum";
@@ -82,6 +83,7 @@ export default async function NebenkostenSeite({ params, searchParams }: PagePro
           </Meldung>
         )}
         <Hinweise s={s} />
+        <MehrImWissen href="/wissen/nebenkosten-abrechnung" />
       </div>
       <LinkReiter reiter={SCHRITTE} aktiv={schritt} param="schritt">
         <div className="pt-4">
