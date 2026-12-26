@@ -248,6 +248,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Stichtage nur in der Tabelle:** Kosten, die nur bis zu einem gesetzlichen Tag umlagefähig sind, stehen als Eintrag in `src/lib/nebenkosten/stichtage.ts`, mit Fundstelle und Lesedatum; Regel-Ids nie umbenennen.
 - **Entscheidungen überleben das Neurechnen:** Was ein Mensch an einem Posten der Abrechnung entscheidet, wird als Feld gespeichert, das `planeVerteilung` beachtet, nie nur als geänderter Betrag.
 - **Kürzungsrechte nur nennen:** Die App weist auf Kürzungsrechte des Mieters hin (mit Fundstelle), zieht sie aber nie selbst ab.
+- **Reiter nur über `detailReiter`:** Reiter auf Detailseiten nur über `src/lib/detail-reiter.ts`, je Seite eine Tabelle, keine eigene Weiterleitung. Auf Abschnitte des Mietverhältnisses nur über `mvReiterHref` und `mvAbschnittHref` verlinken; ein neues Formular dort bekommt einen Eintrag in `MV_FORMULARE`.
+- **Offene Punkte an einer Stelle:** Neue offene Punkte der Übersicht am Mietverhältnis nur in `src/lib/mietverhaeltnis/offene-punkte.ts`; die Zustände kommen aus den vorhandenen Fachregeln.
+- **Browser-Schritte am Mietverhältnis:** Reiter über `mvReiter` oder `?reiter=` öffnen; Bereiche über `getByRole("region")` suchen, nicht über `section` mit `has`, weil die Abschnitte geschachtelt sind.
 
 ## Sparsam mit Kontext arbeiten
 
