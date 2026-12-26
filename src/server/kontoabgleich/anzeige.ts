@@ -3,6 +3,7 @@
 // Ids außerhalb des Bereichs werden aus dem Vorschlag entfernt (gespeicherte Vorschläge nennen keine Titel; Verweise
 // erscheinen nur, wenn sie selbst im Bereich liegen).
 
+import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
 import type { Vorschlag, Ziel } from "@/lib/kontoabgleich/typen";
 import type { Akteur } from "@/server/access/regeln";
@@ -63,7 +64,7 @@ export async function zieleFuer(akteur: Akteur, vorschlaege: readonly (Vorschlag
         betragCent: b.betragCent,
         kategorie: b.kategorie,
         text: KATEGORIE_BEZEICHNUNG[b.kategorie as BuchungsKategorie] ?? b.kategorie,
-        href: b.wohnungId ? `/wohnungen/${b.wohnungId}?reiter=finanzen` : `/wohnobjekte/${b.wohnobjektId}`,
+        href: b.wohnungId ? `/wohnungen/${b.wohnungId}?reiter=finanzen` : objektAbschnittHref(b.wohnobjektId!, "buchungen"),
       },
     ]),
   );

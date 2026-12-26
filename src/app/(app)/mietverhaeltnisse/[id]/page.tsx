@@ -1,3 +1,4 @@
+import { SICHTBAR } from "@/lib/kurzliste";
 import { Receipt, UserRound } from "lucide-react";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
@@ -420,7 +421,7 @@ export default async function MietverhaeltnisSeite({
                 className="py-10"
               />
             ) : (
-              <AbrechnungsTabelle abrechnungen={abrechnungen} />
+              <AbrechnungsTabelle grenze={SICHTBAR} abrechnungen={abrechnungen} />
             )}
           </section>
 
@@ -445,6 +446,7 @@ export default async function MietverhaeltnisSeite({
           />
 
         <EmailListe
+        grenze={SICHTBAR}
           emails={emails.eintraege}
           ohneOrt
           ueberschrift="E-Mails"
@@ -455,7 +457,7 @@ export default async function MietverhaeltnisSeite({
             )
           }
         />
-        <MailListe mails={gesendete.eintraege} ohneBezug ueberschrift={`Gesendete E-Mails (${gesendete.gesamt})`} />
+        <MailListe grenze={SICHTBAR} mails={gesendete.eintraege} ohneBezug ueberschrift={`Gesendete E-Mails (${gesendete.gesamt})`} />
           </div>
         </div>
       </div>

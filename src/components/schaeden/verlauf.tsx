@@ -1,3 +1,4 @@
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import { SCHADEN_STATUS_TEXT, type SchadenStatus } from "@/lib/schaeden/arten";
 import type { SchadenAnsicht } from "@/server/dienste/schaeden";
@@ -18,7 +19,7 @@ function statusSatz(v: { vonStatus: SchadenStatus | null; nachStatus: SchadenSta
 /** Verlauf für die Verwaltung, neueste zuerst: interne Notiz, Mitteilung an den Mieter und seine Ergänzung klar getrennt. */
 export function SchadenVerlauf({ verlauf }: { verlauf: Eintrag[] }) {
   return (
-    <ol className="divide-y divide-rand" data-testid="schaden-verlauf">
+    <KurzListe als="ol" data-testid="schaden-verlauf">
       {verlauf.map((v) => (
         <li key={v.id} className="flex flex-col gap-2 px-5 py-3.5 text-sm">
           <p className="text-xs text-gedaempft">
@@ -31,7 +32,7 @@ export function SchadenVerlauf({ verlauf }: { verlauf: Eintrag[] }) {
           {v.notiz && <Block titel="Interne Notiz" text={v.notiz} className="border-rand-stark" />}
         </li>
       ))}
-    </ol>
+    </KurzListe>
   );
 }
 

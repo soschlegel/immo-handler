@@ -1,3 +1,4 @@
+import { objektReiterHref } from "@/lib/objekt-reiter";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FormularSeite } from "@/components/formular/formular-seite";
@@ -28,7 +29,7 @@ export default async function EinheitNeuSeite({ searchParams }: PageProps<"/wohn
         { text: "Wohnobjekte", href: "/wohnobjekte" },
         { text: objekt.name, href: `/wohnobjekte/${objekt.id}` },
       ]}
-      zurueck={ruecksprung(s.von, `/wohnobjekte/${objekt.id}`)}
+      zurueck={ruecksprung(s.von, objektReiterHref(objekt.id, "einheiten"))}
       aktion={legeWohnungAnAktion}
       felder={einheitFelder(objekt.weg)}
       werte={{ art: "WOHNUNG" }}

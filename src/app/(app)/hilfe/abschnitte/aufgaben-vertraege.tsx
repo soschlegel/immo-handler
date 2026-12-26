@@ -20,7 +20,7 @@ export const AufgabenVertraege: HilfeAbschnitt = {
         Tagen). Den Status ändern Sie direkt in der Zeile; beim Wechsel auf „erledigt“ wird das Datum festgehalten. Im
         Postfach legt <strong>Aufgabe aus dieser E-Mail</strong> eine Aufgabe mit Betreff und Ort der E-Mail an; die
         Aufgabe verweist dann auf die E-Mail. Aufgaben stehen auch im Reiter <strong>Überblick</strong> einer Einheit
-        (Abschnitt Aufgaben) und auf der Seite des Wohnobjekts. Verträge erreichen Sie über den Reiter{" "}
+        (Abschnitt Aufgaben) und im Reiter <strong>Vorgänge</strong> des Wohnobjekts. Verträge erreichen Sie über den Reiter{" "}
         <strong>Verträge</strong> neben den Aufgaben.
       </p>
       <p>

@@ -24,7 +24,7 @@ export const BestandErfassen: HilfeAbschnitt = {
           ).
         </li>
         <li>
-          Auf der Seite des Wohnobjekts mit <strong>Einheit anlegen</strong> jede eigene Wohnung, jedes Haus und jeden
+          Am Wohnobjekt im Reiter <strong>Einheiten</strong> mit <strong>Einheit anlegen</strong> jede eigene Wohnung, jedes Haus und jeden
           Stellplatz erfassen. Kaufdatum, Kaufpreis, Notar und Grundbuch stehen auf der Einheit im{" "}
           <strong>Überblick</strong> (bei Kaufkandidaten und mit Kaufrechnung im Reiter <strong>Kauf</strong>).
         </li>

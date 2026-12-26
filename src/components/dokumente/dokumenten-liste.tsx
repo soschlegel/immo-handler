@@ -4,8 +4,10 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { nachRolleSortiert } from "@/lib/abrechnungs-rolle";
 import { ortSchluessel, type Ort } from "@/lib/dokument-ort";
 import type { TitelOrt } from "@/lib/dokumente/titel";
-import { vermerkText, type MailVermerk } from "@/lib/mail/vermerk";
-import type { listeDokumente } from "@/server/dienste/dokumente";
+import { listenVorschau } from "@/lib/dokumente/kurz";
+import { NACHLADEN_AB } from "@/lib/kurzliste";
+import type { MailVermerk } from "@/lib/mail/vermerk";
+import { alsListenDokumente, listenStand, type GeladeneDokumente } from "@/server/dokumente/listen-dokumente";
 import { DokumentenAbschnitte } from "./dokumenten-abschnitte";
 import { dokumentFelder } from "./felder";
 import { UploadDialog } from "./upload-dialog";
@@ -20,7 +22,7 @@ export function DokumentenListe({
   ueberschrift,
   vermerke,
 }: {
-  dokumente: Awaited<ReturnType<typeof listeDokumente>>;
+  dokumente: GeladeneDokumente;
   ort: Ort;
   /** Name des Orts für den Titelvorschlag beim Hochladen */
   titelOrt: Omit<TitelOrt, "art">;
@@ -36,7 +38,8 @@ export function DokumentenListe({
   const upload = schreiben ? (
     <UploadDialog aktion={legeDokumentAnAktion} felder={dokumentFelder(standardKategorie, anAbrechnung, { ort: { art: ort.art, ...titelOrt } })} ort={ortSchluessel(ort)} />
   ) : null;
-  const liste = anAbrechnung ? nachRolleSortiert(dokumente) : dokumente;
+  const liste = alsListenDokumente(anAbrechnung ? nachRolleSortiert(dokumente) : dokumente, vermerke);
+  const ganz = anAbrechnung || liste.length <= NACHLADEN_AB;
 
   return (
     <section aria-label={ueberschrift ?? "Dokumente"} className="@container min-w-0">
@@ -56,10 +59,13 @@ export function DokumentenListe({
         />
       ) : (
         <DokumentenAbschnitte
-          ortArt={ort.art}
+          ort={ort}
           schreiben={schreiben}
           gegliedert={!anAbrechnung}
-          dokumente={liste.map((d) => ({ ...d.eintrag, version: d.version, notiz: d.notiz, kiStatus: d.kiStatus, anAbrechnung: d.anAbrechnung, titelVorschlag: d.titelVorschlag, versand: vermerke?.get(d.id)?.map(vermerkText) }))}
+          // Lange Listen: nur die Vorschau mitschicken, der Rest lädt beim Ausklappen, Suchen oder Filtern nach.
+          dokumente={ganz ? liste : null}
+          vorschau={listenVorschau(liste, ganz ? 0 : undefined)}
+          stand={listenStand(liste)}
         />
       )}
     </section>

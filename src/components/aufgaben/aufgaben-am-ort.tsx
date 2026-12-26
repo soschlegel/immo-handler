@@ -1,3 +1,4 @@
+import { SICHTBAR } from "@/lib/kurzliste";
 import { legeAufgabeAnAktion } from "@/app/(app)/aufgaben/aktionen";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import type { Akteur } from "@/server/access/regeln";
@@ -69,6 +70,7 @@ export async function AufgabenAmOrt({
         </div>
       </div>
       <AufgabenListe
+        grenze={SICHTBAR}
         aufgaben={offen.eintraege}
         optionen={optionen}
         heute={heute}

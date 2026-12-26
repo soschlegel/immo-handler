@@ -2,6 +2,7 @@
 // bzw. zu den Staffeln und Verlauf der Schreiben mit Versand, Zustimmung und Übernahme. Server-Komponente. Per
 // E-Mail geht ein Schreiben nur über Entwurf und Vorschau hinaus (Paket „mailversand“); „versendet“ vermerkt auch danach ein Mensch.
 
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { nimmErhoehungErgebnisZurueckAktion, setzeErhoehungErgebnisAktion, setzeMietanpassungAktion, uebernimmMieterhoehungAktion, vermerkeErhoehungVersandAktion } from "@/app/(app)/mietverhaeltnisse/mieterhoehung-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
@@ -171,7 +172,7 @@ export function MietanpassungBereich({ stand, schreiben, heute, bearbeiten, mail
         <MehrImWissen href={art === "VERGLEICHSMIETE" ? "/wissen/mieterhoehung-vergleichsmiete" : "/wissen/index-und-staffelmiete"} />
       </div>
       {schreiben.length > 0 && (
-        <ul className="mt-3 divide-y divide-rand rounded-xl border border-rand bg-flaeche text-sm" aria-label="Verlauf der Mieterhöhungen">
+        <KurzListe className="mt-3 rounded-xl border border-rand bg-flaeche text-sm" aria-label="Verlauf der Mieterhöhungen">
           {schreiben.map((m) => (
             <li key={m.id} className="flex flex-col gap-1.5 px-4 py-3" data-mieterhoehung={m.art}>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -195,7 +196,7 @@ export function MietanpassungBereich({ stand, schreiben, heute, bearbeiten, mail
               {m.dokumentId && <VersandVermerke dokumentId={m.dokumentId} stand={mail} />}
             </li>
           ))}
-        </ul>
+        </KurzListe>
       )}
     </section>
   );

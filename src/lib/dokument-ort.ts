@@ -1,5 +1,7 @@
 // Ort eines Dokuments: genau eines von Wohnobjekt, Wohnung, Mietverhältnis, Abrechnung. Reine Funktionen.
 
+import { objektReiterHref } from "@/lib/objekt-reiter";
+
 export const ORT_ARTEN = ["wohnobjekt", "wohnung", "mietverhaeltnis", "abrechnung"] as const;
 export type OrtArt = (typeof ORT_ARTEN)[number];
 
@@ -103,7 +105,7 @@ export function ortFelder(ort: Ort): OrtFelder {
 export function ortPfad(ort: Ort): string {
   switch (ort.art) {
     case "wohnobjekt":
-      return `/wohnobjekte/${ort.id}`;
+      return objektReiterHref(ort.id, "dokumente");
     case "wohnung":
       return `/wohnungen/${ort.id}?reiter=dokumente`;
     case "mietverhaeltnis":

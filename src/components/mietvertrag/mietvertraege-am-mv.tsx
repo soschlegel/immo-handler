@@ -1,5 +1,6 @@
 // Abschnitt „Mietvertrag“ auf der Seite eines Mietverhältnisses: Entwürfe und erzeugte Verträge, „Mietvertrag erstellen“.
 
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { FileSignature, FileText } from "lucide-react";
 import { legeMietvertragsentwurfAnAktion } from "@/app/(app)/mietvertraege/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
@@ -112,7 +113,7 @@ export function MietvertraegeAmMv({
         />
       ) : sichtbar.length > 0 && (
         <Karte>
-          <ul className="divide-y divide-rand">
+          <KurzListe>
             {sichtbar.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5 text-sm">
                 <div className="min-w-0">
@@ -142,7 +143,7 @@ export function MietvertraegeAmMv({
                 )}
               </li>
             ))}
-          </ul>
+          </KurzListe>
         </Karte>
       )}
       {zusatz}

@@ -1,3 +1,4 @@
+import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import { ortText } from "@/components/finanzen/felder";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
@@ -36,7 +37,7 @@ export function AufgabenVertraegeKarten({
             {aufgaben.eintraege.map((a) => (
               <li key={a.id}>
                 <ZeilenLink art="zeile"
-                  href={a.wohnungId ? einheitAbschnittHref(a.wohnungId, "aufgaben") : `/wohnobjekte/${a.wohnobjektId}`}>
+                  href={a.wohnungId ? einheitAbschnittHref(a.wohnungId, "aufgaben") : objektAbschnittHref(a.wohnobjektId!, "aufgaben")}>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{a.titel}</span>
                     <span className="block truncate text-xs text-gedaempft">

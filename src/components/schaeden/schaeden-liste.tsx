@@ -3,7 +3,8 @@ import { ortTeile, ortText } from "@/components/finanzen/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { OrtName } from "@/components/ui/ort-name";
-import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { KARTE_UNTEN, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
@@ -24,11 +25,12 @@ export function SchadenAbzeichen({ s }: { s: Pick<SchadenZeile, "dringlichkeit" 
   );
 }
 
-export function SchaedenListe({ schaeden, mitOrt = false, leerText }: { schaeden: SchadenZeile[]; mitOrt?: boolean; leerText: string }) {
+export function SchaedenListe({ schaeden, mitOrt = false, leerText, grenze }: { schaeden: SchadenZeile[]; mitOrt?: boolean; leerText: string; grenze?: number }) {
   if (schaeden.length === 0) return <LeererZustand kompakt icon={Wrench} titel={leerText} />;
   return (
-    <Tabelle karten>
-      <TabellenKopf>
+    <KurzTabelle
+      grenze={grenze}
+      kopf={
         <tr>
           <KopfZelle>Schaden</KopfZelle>
           {mitOrt && <KopfZelle className={spalte("schaeden", "ort")}>Ort</KopfZelle>}
@@ -37,9 +39,8 @@ export function SchaedenListe({ schaeden, mitOrt = false, leerText }: { schaeden
           <KopfZelle className={spalte("schaeden", "gemeldet")}>Gemeldet</KopfZelle>
           <KopfZelle>Status</KopfZelle>
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {schaeden.map((s) => {
+      }
+      zeilen={schaeden.map((s) => {
           const handwerker = s.kontakt && (s.kontakt.firma || kontaktAnzeigeName(s.kontakt));
           return (
             <Zeile key={s.id}>
@@ -69,7 +70,6 @@ export function SchaedenListe({ schaeden, mitOrt = false, leerText }: { schaeden
             </Zeile>
           );
         })}
-      </TabellenRumpf>
-    </Tabelle>
+    />
   );
 }

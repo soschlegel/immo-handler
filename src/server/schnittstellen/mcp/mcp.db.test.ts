@@ -394,7 +394,7 @@ describe.skipIf(!hatTestDatenbank)("MCP /api/mcp (Datenbank)", () => {
     const l = (await client.callTool({ name: "liste_erinnerungen", arguments: { ungelesen: true } })) as Inhalt;
     expect(l.isError).toBeFalsy();
     expect(l.structuredContent).toMatchObject({
-      daten: { gesamt: 1, weiter: null, eintraege: [{ id: eigen.id, anlass: "aufgabe", gruppe: "ueberfaellig", ziel: `/wohnobjekte/${o.id}`, gelesen: false }] },
+      daten: { gesamt: 1, weiter: null, eintraege: [{ id: eigen.id, anlass: "aufgabe", gruppe: "ueberfaellig", ziel: `/wohnobjekte/${o.id}?reiter=vorgaenge#aufgaben`, gelesen: false }] },
     });
     expect(JSON.stringify(l.content)).toContain("Heizung warten");
     const g = (await client.callTool({ name: "get_erinnerung", arguments: { id: eigen.id } })) as Inhalt;

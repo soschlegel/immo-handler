@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (bedingungen)
+## 0.2.99 – 26.12.2026
 
 ### Neu
 
@@ -24,6 +24,19 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - Migration `bedingungen`, rein ergänzend: `Neuvermietung.vertragsbedingungen`, `Wohnobjekt.umlageVorgabe`.
 - Vorbelegung des Mietvertrags aus dem Bestand liegt in `src/server/mietvertrag/bestand.ts`.
 
+## 0.2.98 – 26.12.2026
+
+### Geändert
+
+- **Wohnobjekt mit Reitern:** Übersicht, Einheiten, Dokumente, Geld, Vorgänge und Zustand statt einer langen Seite, mit Zahlen an den Reitern. Die Übersicht zeigt Einheiten und offene Vorgänge in Kürze. Hauskosten öffnen Sie jetzt im Reiter „Geld“. Kaufkandidaten behalten ihre Reiter. Alte Links führen auf den passenden Reiter.
+- **Übersicht am Handy:** Einheiten und „Was steht an“ stehen vor Stammdaten und Eigentümer.
+- **Lange Listen kurz:** Auf den Seiten von Wohnobjekt, Einheit, Mietverhältnis, Eigentümer, Kontakt, Neuvermietung und Schaden stehen je Liste nur die ersten Einträge offen, „Weitere … anzeigen“ klappt den Rest auf.
+- **Dokumentenliste:** je Abschnitt bzw. Jahr die fünf neuesten, Abschnitte lassen sich zuklappen, niedrigere Zeilen am Handy. Lange Listen laden erst beim Ausklappen, Suchen oder Filtern ganz.
+- **Titel gesammelt vorschlagen:** Statt eines Knopfs je Zeile gibt es „Titel für … Dokumente vorschlagen“ über der Liste. Übernommen wird nur, was angehakt ist.
+
+### Behoben
+
+- Wer an einem Wohnobjekt nur einzelne Einheiten sehen darf, bekam auf dessen Seite einen Fehler; jetzt sieht er Übersicht und Einheiten.
 ## 0.2.97 – 26.12.2026
 
 ### Neu

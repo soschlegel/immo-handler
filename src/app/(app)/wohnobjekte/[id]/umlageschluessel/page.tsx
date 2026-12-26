@@ -52,7 +52,7 @@ export default async function UmlageschluesselSeite({ params }: PageProps<"/wohn
         { text: "Wohnobjekte", href: "/wohnobjekte" },
         { text: u.name, href: `/wohnobjekte/${id}` },
       ]}
-      zurueck={`/wohnobjekte/${id}`}
+      zurueck={`/wohnobjekte/${id}?reiter=geld`}
       aktion={setzeUmlagevorgabeAktion}
       felder={felder}
       werte={{ schluessel: start.schluessel, ...Object.fromEntries(start.jeKostenart.map((x) => [`nr${x.nr}`, x.schluessel])) }}

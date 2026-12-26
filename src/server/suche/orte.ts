@@ -106,7 +106,7 @@ export async function benenneOrte(verweise: OrtVerweis[]): Promise<Map<string, O
   ]);
   const karte = new Map<string, OrtAngabe>();
   const setze = (art: OrtVerweisArt, id: string, bezeichnung: string, link: string) => karte.set(`${art}:${id}`, { art, id, bezeichnung, link });
-  for (const o of objekte) setze("wohnobjekt", o.id, o.name, ortPfad({ art: "wohnobjekt", id: o.id }));
+  for (const o of objekte) setze("wohnobjekt", o.id, o.name, `/wohnobjekte/${o.id}`);
   for (const w of wohnungen) setze("wohnung", w.id, `${w.wohnobjekt.name} / ${w.bezeichnung}`, `/wohnungen/${w.id}`);
   for (const m of mvs) setze("mietverhaeltnis", m.id, `${m.wohnung.bezeichnung} – ${mvText(m)}`, ortPfad({ art: "mietverhaeltnis", id: m.id }));
   for (const a of abrechnungen) setze("abrechnung", a.id, `${abrechnungTitel(a)} – ${a.wohnung.bezeichnung}`, ortPfad({ art: "abrechnung", id: a.id }));

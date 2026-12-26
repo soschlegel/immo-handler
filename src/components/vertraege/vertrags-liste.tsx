@@ -4,7 +4,8 @@ import { ortTeile, type BuchungsOptionen } from "@/components/finanzen/felder";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
-import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { AKTIONS_ZELLE, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { OrtName } from "@/components/ui/ort-name";
 import { cn } from "@/lib/cn";
@@ -69,6 +70,7 @@ export function VertragsListe({
   mitOrt = false,
   summeCent,
   leerText = "Keine Verträge.",
+  grenze,
 }: {
   vertraege: VertragZeile[];
   optionen: Pick<BuchungsOptionen, "orte" | "belege" | "weitereBelege"> | null;
@@ -77,6 +79,8 @@ export function VertragsListe({
   mitOrt?: boolean;
   summeCent?: number;
   leerText?: string;
+  /** nur so viele Zeilen offen, der Rest klappt auf (Detailseiten) */
+  grenze?: number;
 }) {
   if (vertraege.length === 0) {
     return (
@@ -85,8 +89,9 @@ export function VertragsListe({
   }
   const aktionen = schreiben || loeschen;
   return (
-    <Tabelle karten>
-      <TabellenKopf>
+    <KurzTabelle
+      grenze={grenze}
+      kopf={
         <tr>
           <KopfZelle>Vertrag</KopfZelle>
           <KopfZelle className="hidden @6xl:table-cell">Art</KopfZelle>
@@ -103,9 +108,8 @@ export function VertragsListe({
             </KopfZelle>
           )}
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {vertraege.map((v) => {
+      }
+      zeilen={vertraege.map((v) => {
           const href = vertragsOrtHref(v);
           const details = [VERTRAGS_KATEGORIE_BEZEICHNUNG[v.kategorie], v.anbieter, v.vertragsnummer && `Nr. ${v.vertragsnummer}`].filter(Boolean);
           const laufzeit = laufzeitText(v);
@@ -181,8 +185,7 @@ export function VertragsListe({
             </Zeile>
           );
         })}
-      </TabellenRumpf>
-      {summeCent !== undefined && (
+      fuss={summeCent !== undefined && (
         <tfoot className="border-t border-rand-stark bg-flaeche-2/60 text-sm">
           <tr>
             <td className={cn(stattSpalte("vertraege", "laufzeit"), "px-4 py-2 font-semibold")}>Summe Jahreskosten</td>
@@ -195,6 +198,6 @@ export function VertragsListe({
           </tr>
         </tfoot>
       )}
-    </Tabelle>
+    />
   );
 }

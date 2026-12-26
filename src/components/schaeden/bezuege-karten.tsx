@@ -1,5 +1,6 @@
 // Verknüpftes eines Schadens (Paket „schaeden“): Kosten aus Buchungen, Dokumente (Angebot, Rechnung …) und Aufgaben.
 
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { FileText } from "lucide-react";
 import {
   legeSchadenAufgabeAnAktion,
@@ -43,7 +44,7 @@ export function KostenKarte({ s, bezuege, auswahl, optionen, ort }: { s: Schaden
         <KarteInhalt className="text-sm text-gedaempft">Noch keine Buchung verknüpft.</KarteInhalt>
       ) : (
         <>
-          <ul className="divide-y divide-rand">
+          <KurzListe>
             {buchungen.map((b) => (
               <li key={b.id} className={ZEILE}>
                 <span className="min-w-0 break-words">
@@ -76,7 +77,7 @@ export function KostenKarte({ s, bezuege, auswahl, optionen, ort }: { s: Schaden
                 </span>
               </li>
             ))}
-          </ul>
+          </KurzListe>
           <dl className="grid grid-cols-3 gap-3 border-t border-rand px-5 py-4 text-sm">
             {([["Ausgaben", kosten.ausgabenCent], ["Einnahmen", kosten.einnahmenCent], ["Bleibt", kosten.restCent]] as const).map(([titel, cent]) => (
               <div key={titel} className="min-w-0">
@@ -127,7 +128,7 @@ export function DokumenteKarte({ s, bezuege, auswahl }: { s: SchadenAnsicht; bez
       {bezuege.dokumente.length === 0 ? (
         <KarteInhalt className="text-sm text-gedaempft">Noch kein Angebot, keine Rechnung und kein Schreiben.</KarteInhalt>
       ) : (
-        <ul className="divide-y divide-rand">
+        <KurzListe>
           {bezuege.dokumente.map((d) => (
             <li key={d.id} data-linkzeile className={ZEILE}>
               <span className="flex min-w-0 items-start gap-3">
@@ -149,7 +150,7 @@ export function DokumenteKarte({ s, bezuege, auswahl }: { s: SchadenAnsicht; bez
               )}
             </li>
           ))}
-        </ul>
+        </KurzListe>
       )}
       {auswahl && (
         <div className={LEISTE}>
@@ -200,7 +201,7 @@ export function AufgabenKarte({ s, bezuege, optionen, ort }: { s: SchadenAnsicht
       {bezuege.aufgaben.length === 0 ? (
         <KarteInhalt className="text-sm text-gedaempft">Keine Aufgabe zu diesem Schaden.</KarteInhalt>
       ) : (
-        <ul className="divide-y divide-rand">
+        <KurzListe>
           {bezuege.aufgaben.map((a) => (
             <li key={a.id} className={ZEILE}>
               <span className="min-w-0 break-words">
@@ -210,7 +211,7 @@ export function AufgabenKarte({ s, bezuege, optionen, ort }: { s: SchadenAnsicht
               <Abzeichen ton={AUFGABE_TON[a.status]}>{STATUS_BEZEICHNUNG[a.status]}</Abzeichen>
             </li>
           ))}
-        </ul>
+        </KurzListe>
       )}
     </Karte>
   );

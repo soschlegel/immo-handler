@@ -6,7 +6,8 @@ import { loescheAbschreibungAktion } from "@/app/(app)/finanzen/aktionen";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { AKTIONS_ZELLE, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
@@ -31,17 +32,21 @@ export function WirtschaftsgutListe({
   schreiben,
   loeschen,
   belege,
+  grenze,
 }: {
   eintraege: WirtschaftsgutZeile[];
   jahr: number;
   schreiben: boolean;
   loeschen: boolean;
   belege: BelegWahl;
+  /** nur so viele Zeilen offen, der Rest klappt auf (Detailseiten) */
+  grenze?: number;
 }) {
   if (eintraege.length === 0) return <LeererZustand kompakt icon={Armchair} titel="Keine beweglichen Wirtschaftsgüter erfasst." />;
   return (
-    <Tabelle karten>
-      <TabellenKopf>
+    <KurzTabelle
+      grenze={grenze}
+      kopf={
         <tr>
           <KopfZelle>Gegenstand</KopfZelle>
           <KopfZelle className={spalte("wirtschaftsgueter", "grundlage")}>Grundlage</KopfZelle>
@@ -52,9 +57,8 @@ export function WirtschaftsgutListe({
             </KopfZelle>
           )}
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {eintraege.map((a) => {
+      }
+      zeilen={eintraege.map((a) => {
           const imJahr = afaImJahr(a, jahr);
           const rest = restwertNachAbgang(a);
           return (
@@ -116,7 +120,6 @@ export function WirtschaftsgutListe({
             </Zeile>
           );
         })}
-      </TabellenRumpf>
-    </Tabelle>
+    />
   );
 }

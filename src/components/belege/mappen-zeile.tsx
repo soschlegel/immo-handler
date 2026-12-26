@@ -3,6 +3,7 @@
 // über Klapptext. Paket „breitbild“: In breiten Karten stehen Kennzeichen und Verweise neben dem Titel statt darunter.
 // Vermerke zur Sicht (Paket „sichten“) als Abzeichen.
 
+import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import { formatiereAnteil } from "@/lib/eigentum";
 import { Download, FileText } from "lucide-react";
 import type { ReactNode } from "react";
@@ -115,7 +116,7 @@ export function BuchungZeile({ b, sicht }: { b: MappenBuchung; sicht: Sicht }) {
   if (b.amObjekt) kennzeichen.push(<Abzeichen key="o">am Objekt</Abzeichen>);
   kennzeichen.push(...vermerkAbzeichen(buchungVermerke(b, sicht)));
   const verweise: ReactNode[] = [
-    <Verweis key="ort" href={b.ort.wohnungId ? `/wohnungen/${b.ort.wohnungId}?reiter=finanzen` : `/wohnobjekte/${b.ort.wohnobjektId}`}>Buchungen am Ort</Verweis>,
+    <Verweis key="ort" href={b.ort.wohnungId ? `/wohnungen/${b.ort.wohnungId}?reiter=finanzen` : objektAbschnittHref(b.ort.wohnobjektId!, "buchungen")}>Buchungen am Ort</Verweis>,
   ];
   if (b.beleg) {
     verweise.push(

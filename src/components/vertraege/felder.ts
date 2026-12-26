@@ -1,5 +1,6 @@
 // Vorbelegungen und Anzeige-Helfer der Verträge (Namen wie in src/server/dienste/aufgaben-schemata.ts).
 
+import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { datumZuEingabe } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
@@ -49,7 +50,7 @@ export function vertragsOrtText(v: {
 
 export function vertragsOrtHref(v: { wohnobjektId: string | null; wohnungId: string | null }): string | null {
   if (v.wohnungId) return `/wohnungen/${v.wohnungId}`;
-  if (v.wohnobjektId) return `/wohnobjekte/${v.wohnobjektId}`;
+  if (v.wohnobjektId) return objektAbschnittHref(v.wohnobjektId, "vertraege");
   return null;
 }
 

@@ -1,3 +1,4 @@
+import { SICHTBAR } from "@/lib/kurzliste";
 import type { Metadata } from "next";
 import { aufgabenOptionen } from "@/components/aufgaben/felder";
 import { buchungsOptionen, ortText } from "@/components/finanzen/felder";
@@ -153,7 +154,7 @@ export default async function SchadenSeite({ params }: PageProps<"/schaeden/[id]
             <DokumenteKarte s={s} bezuege={bezuege} auswahl={auswahl} />
             <AufgabenKarte s={s} bezuege={bezuege} optionen={aufgaben && aufgabenOptionen(aufgaben)} ort={ortWert} />
           </div>
-          <MailListe mails={mails.eintraege} ohneBezug ueberschrift={`Gesendete E-Mails (${mails.gesamt})`} />
+          <MailListe grenze={SICHTBAR} mails={mails.eintraege} ohneBezug ueberschrift={`Gesendete E-Mails (${mails.gesamt})`} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <VorgangKarte s={s} auswahl={auswahl} mensch={mensch} rechnungAn={vorgaben.rechnungAn} mailBereit={bereit} />

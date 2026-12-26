@@ -53,6 +53,7 @@
 // 22. zugang-ohne-zuordnung (Paket „einstieg2“): Person mit eingeschränktem Zugriff ohne Eigentümer und ohne Freigabe –
 //     sie sieht nichts und kann kein Wohnobjekt anlegen (nötig, nur Administratoren).
 
+import { objektAbschnittHref, objektReiterHref } from "@/lib/objekt-reiter";
 import { plusJahre } from "@/lib/datum";
 import { GANZ } from "@/lib/eigentum";
 import { pruefPunkte, type PruefWohnung } from "@/lib/steuer/pruefen";
@@ -176,7 +177,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
     wichtigkeit: "noetig",
     nutzen: "Mietverhältnisse, Zähler, Abrechnungen und Buchungen hängen an Einheiten – ohne Einheit bleibt das Objekt leer.",
     finde: (d) =>
-      d.objekte.filter((o) => o.einheitenGesamt === 0).map((o) => ({ art: "wohnobjekt", id: o.id, titel: o.name, href: `/wohnobjekte/${o.id}`, wohnobjektId: o.id })),
+      d.objekte.filter((o) => o.einheitenGesamt === 0).map((o) => ({ art: "wohnobjekt", id: o.id, titel: o.name, href: objektReiterHref(o.id, "einheiten"), wohnobjektId: o.id })),
   },
   {
     id: "wohnflaeche",
@@ -418,7 +419,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
           const o = z.wohnobjektId ? objekt.get(z.wohnobjektId) : undefined;
           const zusatz = z.letzterStand ? `letzter Stand ${monat.format(z.letzterStand)}` : "noch kein Stand";
           if (w) return [{ art: "zaehler", id: z.id, titel: `${einheitTitel(w)} · ${art} ${z.nummer}`, href: `/wohnungen/${w.id}?reiter=zaehler`, wohnobjektId: w.wohnobjektId, zusatz }];
-          if (o) return [{ art: "zaehler", id: z.id, titel: `${o.name} · ${art} ${z.nummer}`, href: `/wohnobjekte/${o.id}`, wohnobjektId: o.id, zusatz }];
+          if (o) return [{ art: "zaehler", id: z.id, titel: `${o.name} · ${art} ${z.nummer}`, href: objektAbschnittHref(o.id, "zaehler"), wohnobjektId: o.id, zusatz }];
           return [];
         });
     },

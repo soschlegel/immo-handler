@@ -1,5 +1,6 @@
 // Abschnitte „Abrechnungen“ (Reiter „Geld“), „Dokumente“ und „E-Mails“ (Reiter „Zähler & Dokumente“) der Einheit.
 
+import { SICHTBAR } from "@/lib/kurzliste";
 import { Receipt } from "lucide-react";
 import { FormularLink } from "@/components/formular/formular-link";
 import { AbrechnungsTabelle } from "@/components/abrechnungen/abrechnungs-tabelle";
@@ -32,7 +33,7 @@ export async function ReiterAbrechnungen({ akteur, w, rechte }: Omit<ReiterAngab
       ) : (
         <>
           {abrechnungAnlegen && <div className="mb-4 flex justify-end">{abrechnungAnlegen}</div>}
-          <AbrechnungsTabelle abrechnungen={abrechnungen} />
+          <AbrechnungsTabelle grenze={SICHTBAR} abrechnungen={abrechnungen} />
         </>
       )}
       {ausgeblendet > 0 && <p className="mt-3 text-sm text-gedaempft">{ausgeblendet === 1 ? "Eine Nebenkostenabrechnung ist" : `${ausgeblendet} Nebenkostenabrechnungen sind`} in Ihrer Ansicht ausgeblendet.</p>}
@@ -68,6 +69,7 @@ export async function ReiterEmails({ akteur, w }: Pick<ReiterAngaben, "akteur" |
   return (
     <div>
       <EmailListe
+        grenze={SICHTBAR}
         ueberschrift="E-Mails"
         emails={emails.eintraege}
         leerText="E-Mails, die dieser Einheit oder einem ihrer Mietverhältnisse zugeordnet sind, erscheinen hier. Mails des Wohnobjekts stehen auf dessen Seite."

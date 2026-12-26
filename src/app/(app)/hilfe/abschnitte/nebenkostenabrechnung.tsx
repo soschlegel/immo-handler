@@ -26,7 +26,7 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         Sonstiges mit Kostenart aus der Beschreibung). Instandhaltung, Verwaltung, Darlehenszinsen und Tilgung sind keine
         Betriebskosten und werden nicht vorgeschlagen. Übernommene Buchungen bleiben verknüpft; ist ein gleichartiger Posten
         schon da (etwa die Grundsteuer), wird er verknüpft statt doppelt gezählt. Bei einem <strong>Mehrparteienhaus ohne
-        WEG</strong> erfassen Sie am Wohnobjekt die <strong>Hauskosten</strong> des Jahres (Betrag des ganzen Hauses,
+        WEG</strong> erfassen Sie am Wohnobjekt (Reiter <strong>Geld</strong>) die <strong>Hauskosten</strong> des Jahres (Betrag des ganzen Hauses,
         Kostenart, Schlüssel) und wählen <strong>Abrechnungen erzeugen</strong>: Für jedes Mietverhältnis entsteht ein Entwurf.
         Ändern Sie später die Hauskosten, aktualisiert derselbe Knopf die Entwürfe. Sobald eine Abrechnung daraus versendet
         ist, sind die darin abgerechneten Posten der Hauskosten fest (siehe „Versendet ist fest“).

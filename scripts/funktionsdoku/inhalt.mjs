@@ -106,7 +106,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen.",
       "Wissen: kurze Fachartikel fürs Vermieten (Leistungsbezieher und Wohngeld, Vertrag und Kündigung, Mieterhöhung, Nebenkosten, Kaution) mit Stand und Quellen, dazu eigene Notizen, etwa örtliche Tabellen mit Prüfdatum. Eine Einordnung, keine Rechtsberatung.",
       "Einzelne Dokumente lassen sich für den Mieter freigeben.",
-      "Die Dokumente eines Mietverhältnisses stehen in Abschnitten, Abrechnungen je Jahr, ältere Fassungen eingeklappt; beim Ablegen schlägt die App einen lesbaren Titel vor.",
+      "Die Dokumente eines Mietverhältnisses stehen in Abschnitten, Abrechnungen je Jahr, ältere Fassungen eingeklappt; lange Listen zeigen die neuesten Einträge und klappen den Rest auf. Beim Ablegen schlägt die App einen lesbaren Titel vor.",
     ]);
     s.bild("suche", 430);
   });

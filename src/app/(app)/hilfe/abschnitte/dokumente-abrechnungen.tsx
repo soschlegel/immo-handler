@@ -49,14 +49,17 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
       <p>
         <strong>Titel:</strong> Nach der Wahl der Datei schlägt die App einen lesbaren Titel vor, etwa „Nebenkostenabrechnung
         2024 – WE 12“. <strong>Vorschlag übernehmen</strong> setzt ihn ein, danach lässt er sich ändern. Bleibt das Feld leer,
-        gilt der Vorschlag. Sieht der Titel eines vorhandenen Dokuments nach Dateiname aus, steht in der Liste{" "}
-        <strong>Titel vorschlagen</strong>; geändert wird erst mit „Speichern“.
+        gilt der Vorschlag. Sehen Titel vorhandener Dokumente nach Dateinamen aus, tragen sie in der Liste ein kleines Zeichen, und
+        darüber steht <strong>Titel für … Dokumente vorschlagen</strong>: Die Vorschläge erscheinen neben den bisherigen Titeln und
+        lassen sich ändern; übernommen wird nur, was Sie anhaken.
       </p>
       <p>
         <strong>Die Liste</strong> an Mietverhältnis, Einheit und Wohnobjekt ist geteilt in Verträge, Abrechnungen,
         Rechnungen und Belege (beide je Jahr, das neueste offen), Schreiben, Fotos und Protokolle sowie Sonstiges. Unter
         „Rechnungen und Belege“ steht alles mit der Kategorie „Rechnung“, dazu Dokumente, die an einer Buchung hängen oder
-        an einem Schaden als Angebot oder Rechnung. Ab zehn Dokumenten stehen darüber eine Suche und
+        an einem Schaden als Angebot oder Rechnung. Je Abschnitt stehen die fünf neuesten da,{" "}
+        <strong>Weitere … anzeigen</strong> klappt den Rest auf; mit einem Klick auf die Überschrift klappt der ganze Abschnitt zu. Eine
+        Suche zeigt immer alle Treffer. Ab zehn Dokumenten stehen darüber eine Suche und
         Filter nach Abschnitt, Jahr und Freigabe für Mieter. Haben Sie dasselbe Schreiben mehrfach erzeugt oder dieselbe
         Abrechnung mehrfach abgelegt, zeigt die Liste die neueste und darunter „1 ältere Fassung“ zum Aufklappen. Das ist nur
         die Anzeige: Jede Fassung bleibt erhalten. Im Zweifel stehen Dokumente einzeln.

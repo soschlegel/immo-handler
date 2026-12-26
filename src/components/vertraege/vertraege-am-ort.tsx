@@ -1,3 +1,5 @@
+import { Verweis } from "@/components/ui/verweis";
+import { NACHLADEN_AB, SICHTBAR } from "@/lib/kurzliste";
 import { legeVertragAnAktion } from "@/app/(app)/vertraege/aktionen";
 import { buchungsOptionen } from "@/components/finanzen/felder";
 import type { Akteur } from "@/server/access/regeln";
@@ -28,7 +30,7 @@ export async function VertraegeAmOrt({
   const rechte = rechteVorab ?? (await rechteAmOrt(akteur, finanzOrtFelder(ort)));
   const schreiben = rechte.schreiben;
   const [liste, auswahl] = await Promise.all([
-    listeVertraege(akteur, { ort, proSeite: 200 }),
+    listeVertraege(akteur, { ort, proSeite: NACHLADEN_AB }),
     schreiben ? finanzAuswahl(akteur, ort) : Promise.resolve(null),
   ]);
   if (liste.gesamt === 0 && !schreiben) return null;
@@ -42,6 +44,7 @@ export async function VertraegeAmOrt({
           {ueberschrift}
           {liste.gesamt > 0 ? ` (${liste.gesamt})` : ""}
         </h2>
+        {liste.gesamt > liste.eintraege.length && <Verweis href={`/vertraege?ort=${ort.art}:${ort.id}`} className="text-sm">Alle {liste.gesamt} unter Verträge</Verweis>}
         {optionen && (
           <VertragDialog
             knopf="Vertrag anlegen"
@@ -56,6 +59,7 @@ export async function VertraegeAmOrt({
         )}
       </div>
       <VertragsListe
+        grenze={SICHTBAR}
         vertraege={liste.eintraege}
         optionen={optionen}
         schreiben={schreiben}

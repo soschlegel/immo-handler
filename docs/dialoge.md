@@ -81,6 +81,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Exemplar bzw. Nachtrag ändern | `mietvertrag/vertragsdokumente.tsx` | Mietvertrag, Mietverhältnis | 10 | `vertragsdokument:<id>` | umgestellt |
 | Kündigung erfassen (auch die der anderen Seite), bearbeiten (Paket „kuendigung“; berechnetes Ende mit Rechenweg unter den Feldern) | `kuendigung/kuendigung-dialog.tsx` | `kuendigung/kuendigung-bereich.tsx` (Mietverhältnis) | 13 + Begründung bei Abweichung | `kuendigung-neu`, `kuendigung:<id>` | neu |
 | Notiz und Dokument einer bestätigten Kündigung | `kuendigung/offene-kuendigung.tsx` | Mietverhältnis | 4 (`mindestens`) | `kuendigung:<id>` | neu |
+| Titel vorschlagen, gesammelt (Paket „objektseite“) | `dokumente/titel-sammlung.tsx` | Dokumentenliste (Objekt, Einheit, Mietverhältnis, Abrechnung) | 2 je Dokument, höchstens 20 (`mindestens`) | `titel-vorschlaege` | neu |
 | Aufgaben zum Auszug anlegen | `kuendigung/auszug-aufgaben-dialog.tsx` | Mietverhältnis | 2 je Aufgabe (7) | `auszug-aufgaben` | neu |
 | Schaden erfassen, bearbeiten (Paket „schaeden“) | `schaeden/schaden-dialog.tsx` | `app/schaeden/page.tsx`, `app/schaeden/[id]/page.tsx`, `schaeden/schaeden-am-ort.tsx` (Objekt, Einheit, Mietverhältnis) | 9 | `schaden-neu`, `schaden:<id>` | neu |
 | Status und Notiz zum Schaden | `app/schaeden/[id]/page.tsx` | Schaden | 3 (`mindestens`) | `schadenverlauf-neu` | neu |
@@ -144,7 +145,6 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Hauskosten für ein Jahr anlegen, Abrechnungen erzeugen | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 0–1 |
 | Bildunterschrift | `expose/galerie.tsx` | 1 |
 | Grundriss löschen | `expose/expose-teile.tsx` | 0 |
-| Titel vorschlagen (Paket „dokumente2“) | `dokumente/dokumenten-abschnitte.tsx` | 1 |
 | Bewusst ohne Abschreibung | `finanzen/ohne-abschreibung.tsx` | 1–2 |
 | Wirtschaftsplan, Rest der Verteilung ansetzen | `finanzen/steuer-pruefen.tsx` | 0–1 |
 | Buchen, verknüpfen, Restschuld, nicht buchen, alle buchen | `kontoabgleich/pruefliste.tsx` | 0–3 |

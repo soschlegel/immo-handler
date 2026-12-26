@@ -1,5 +1,6 @@
 "use server";
 
+import { objektReiterHref } from "@/lib/objekt-reiter";
 import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
@@ -24,7 +25,7 @@ export async function aendereWohnungAktion(_: AktionsErgebnis, daten: FormData):
 export async function loescheWohnungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => loescheWohnung(akteur, text(daten, "id")));
   if (!a.ok) return a.ergebnis;
-  redirect(`/wohnobjekte/${a.wert.wohnobjektId}`);
+  redirect(objektReiterHref(a.wert.wohnobjektId, "einheiten"));
 }
 
 /** Selbstnutzung (Paket „Häuser“) an der Einheit `wohnungId`. */

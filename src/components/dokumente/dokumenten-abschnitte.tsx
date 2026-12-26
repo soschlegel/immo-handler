@@ -1,113 +1,154 @@
 "use client";
 
-// Tabelle der Dokumente eines Orts (Paket „dokumente2“): in Abschnitten, Abrechnungen und Rechnungen je Jahr (neuestes offen), ältere
-// Fassungen eingeklappt; ab zehn Dokumenten mit Suche und Filtern. Die Regeln stehen in `src/lib/dokumente/`. An einer
-// Abrechnung (`gegliedert={false}`) eine Liste in der Reihenfolge der Rollen, ebenfalls mit eingeklappten Fassungen.
+// Tabelle der Dokumente eines Orts (Pakete „dokumente2“, „objektseite“): in Abschnitten, die sich zuklappen lassen, Abrechnungen und
+// Rechnungen je Jahr (neuestes offen), ältere Fassungen eingeklappt; je Abschnitt bzw. Jahr nur die neuesten Einträge, der Rest
+// klappt auf. Ab zehn Dokumenten mit Suche und Filtern. Die Regeln stehen in `src/lib/dokumente/`. An einer Abrechnung
+// (`gegliedert={false}`) eine Liste in der Reihenfolge der Rollen. Lange Listen kommen als Vorschau (`vorschau`); die ganze Liste
+// lädt nach, sobald jemand sie braucht.
 
-import { ChevronRight, Download, FileImage, FileText, Mail, Search } from "lucide-react";
-import { useId, useState } from "react";
-import { aendereDokumentAktion } from "@/app/(app)/dokumente/aktionen";
-import { EintragMarke } from "@/components/formular/detailfeld";
-import { FormularDialog } from "@/components/formular/formular-dialog";
-import { Abzeichen } from "@/components/ui/abzeichen";
+import { ChevronRight, Search } from "lucide-react";
+import { useEffect, useId, useState, useTransition } from "react";
+import { ladeDokumentlisteAktion } from "@/app/(app)/dokumente/listen-aktion";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
-import { Klapptext } from "@/components/ui/klapptext";
-import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle, ZWISCHENZEILE } from "@/components/ui/tabelle";
-import { ZeilenLink } from "@/components/ui/verweis";
-import { istRolle, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
+import { KlappKnopf } from "@/components/ui/klapp-knopf";
+import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, ZWISCHENZEILE } from "@/components/ui/tabelle";
 import { cn } from "@/lib/cn";
-import { datumZuEingabe, heute } from "@/lib/datum";
-import type { OrtArt } from "@/lib/dokument-ort";
+import { ortSchluessel, type Ort } from "@/lib/dokument-ort";
 import { ABSCHNITT_TITEL, ABSCHNITTE, type Abschnitt } from "@/lib/dokumente/abschnitt";
-import { standVon, type DokumentEintrag } from "@/lib/dokumente/eintrag";
-import { fassungenText, gruppiereFassungen, type Fassungen } from "@/lib/dokumente/fassungen";
-import { FILTER_AB, filtere, gliedere, istGefiltert, jahreIn, OHNE_FILTER } from "@/lib/dokumente/liste";
-import type { TitelVorschlag } from "@/lib/dokumente/titel";
-import { freigabeBezeichnung } from "@/lib/mieter-freigabe";
-import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
-import { groesseText, KATEGORIE_BEZEICHNUNG, KI_STATUS } from "./felder";
-
-export interface ListenDokument extends DokumentEintrag {
-  version: number;
-  notiz: string | null;
-  kiStatus: string;
-  /** Schreiben einer Nebenkostenabrechnung in der Liste des Mietverhältnisses (liegt an der Abrechnung) */
-  anAbrechnung: { id: string; jahr: number } | null;
-  /** gesetzt, wenn der Titel nach Dateiname aussieht */
-  titelVorschlag: TitelVorschlag | null;
-  /** Paket „mailversand“: Versandvermerke als Text */
-  versand?: string[];
-}
+import { gruppiereFassungen, type Fassungen } from "@/lib/dokumente/fassungen";
+import { gliedereKurz, grenzeFuer, type ListenVorschau } from "@/lib/dokumente/kurz";
+import type { ListenDokument } from "@/lib/dokumente/listen-dokument";
+import { FILTER_AB, filtere, istGefiltert, OHNE_FILTER, type ListenFilter } from "@/lib/dokumente/liste";
+import { klappStand } from "@/lib/kurzliste";
+import { spalte } from "@/lib/tabellen-spalten";
+import { DokumentEintragZeilen } from "./dokument-zeile";
+import { TitelSammlung } from "./titel-sammlung";
 
 const SPALTEN = 5;
-const tag = (datum: string | null) => datum?.split("-").reverse().join(".") ?? "–";
-const DATEI_ART: Record<string, string> = { "application/pdf": "PDF", "image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WebP", "image/tiff": "TIFF", "text/plain": "Text" };
+const umschalten = (alt: ReadonlySet<string>, wert: string) => {
+  const neu = new Set(alt);
+  if (!neu.delete(wert)) neu.add(wert);
+  return neu;
+};
 
-export function DokumentenAbschnitte({ dokumente, ortArt, schreiben, gegliedert }: { dokumente: ListenDokument[]; ortArt: OrtArt; schreiben: boolean; gegliedert: boolean }) {
+export interface AbschnitteProps {
+  /** alle Dokumente; null, wenn die Liste zu lang ist und nur `vorschau` mitkommt */
+  dokumente: ListenDokument[] | null;
+  vorschau: ListenVorschau<ListenDokument>;
+  /** Kennung des Stands auf dem Server (nachgeladene Liste erneuern) */
+  stand: string;
+  ort: Ort;
+  schreiben: boolean;
+  gegliedert: boolean;
+}
+
+/** Die ganze Liste: gleich mitgeschickt oder auf Anforderung nachgeladen und bei neuem Stand erneuert. */
+function useListe({ dokumente, ort, stand }: Pick<AbschnitteProps, "dokumente" | "ort" | "stand">) {
+  const [geladen, setGeladen] = useState<{ stand: string; dokumente: ListenDokument[] } | null>(null);
+  const [fehler, setFehler] = useState(false);
+  const [laedt, starte] = useTransition();
+  const lade = () =>
+    starte(async () => {
+      const liste = await ladeDokumentlisteAktion(ortSchluessel(ort)).catch(() => null);
+      setFehler(liste === null);
+      if (liste) setGeladen({ stand, dokumente: liste });
+    });
+  const veraltet = dokumente === null && geladen !== null && geladen.stand !== stand;
+  useEffect(() => {
+    if (veraltet) lade();
+    // Nur bei neuem Stand vom Server.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stand]);
+  const alle = dokumente ?? geladen?.dokumente ?? null;
+  return { alle, laedt, fehler, brauche: () => alle === null && !laedt && lade() };
+}
+
+export function DokumentenAbschnitte({ dokumente, vorschau, stand, ort, schreiben, gegliedert }: AbschnitteProps) {
   const basis = useId();
   const [filter, setFilter] = useState(OHNE_FILTER);
   /** Jahre („abrechnungen:2024“), die vom Ausgangsstand (neuestes offen) abweichen */
   const [umgeschaltet, setUmgeschaltet] = useState<ReadonlySet<string>>(new Set());
+  const [zugeklappt, setZugeklappt] = useState<ReadonlySet<string>>(new Set());
+  /** Schritte, um die eine Gruppe weiter aufgeklappt ist */
+  const [schritte, setSchritte] = useState<Record<string, number>>({});
+  const { alle, laedt, fehler, brauche } = useListe({ dokumente, ort, stand });
+
   const gefiltert = istGefiltert(filter);
-  const treffer = filtere(dokumente, filter);
-  const abschnitte = gegliedert ? gliedere(treffer) : [];
-  const alleJahre = jahreIn(dokumente);
-  const vorhandene = new Set(gliedere(dokumente).map((a) => a.abschnitt));
-  const schalte = (jahr: string) =>
-    setUmgeschaltet((alt) => {
-      const neu = new Set(alt);
-      if (!neu.delete(jahr)) neu.add(jahr);
-      return neu;
-    });
-  const eintrag = (f: Fassungen<ListenDokument>) => <Eintrag key={f.neueste.id} f={f} ortArt={ortArt} schreiben={schreiben} />;
+  const grenze = grenzeFuer(filter, gefiltert);
+  const treffer = alle && filtere(alle, filter);
+  const abschnitte = !gegliedert ? [] : treffer ? gliedereKurz(treffer) : gefiltert ? [] : vorschau.abschnitte;
+  const wartet = gefiltert && !treffer;
+
+  const filtern = (neu: ListenFilter) => {
+    setFilter(neu);
+    // Schritte gehören zur bisherigen Auswahl.
+    setSchritte({});
+    if (istGefiltert(neu)) brauche();
+  };
+
+  /** Zeilen einer Gruppe bis zur Grenze, darunter der Knopf für den Rest. */
+  const zeilen = (schluessel: string, name: string, eintraege: Fassungen<ListenDokument>[], anzahl: number) => {
+    const n = schritte[schluessel] ?? 0;
+    const s = klappStand(anzahl, grenze, n);
+    const id = `${basis}-${schluessel}-mehr`;
+    return [
+      ...eintraege.slice(0, s.sichtbar).map((f) => <DokumentEintragZeilen key={f.neueste.id} f={f} ortArt={ort.art} schreiben={schreiben} />),
+      ...(anzahl > grenze
+        ? [
+            <tr key="mehr" id={id} className={cn(ZWISCHENZEILE, "scroll-my-20 print:hidden")}>
+              <td colSpan={SPALTEN} className="p-0">
+                <div className="px-3 py-1.5">
+                <KlappKnopf
+                  stand={s}
+                  schritte={n}
+                  was={name}
+                  laedt={eintraege.length < s.sichtbar && laedt}
+                  setze={(neu) => {
+                    setSchritte((alt) => ({ ...alt, [schluessel]: neu }));
+                    if (neu > 0) brauche();
+                    // Nach dem Zuklappen liegt der Knopf sonst weit über dem Bildschirm.
+                    else requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "nearest" }));
+                  }}
+                />
+                </div>
+              </td>
+            </tr>,
+          ]
+        : []),
+    ];
+  };
 
   return (
     <>
-      {gegliedert && dokumente.length >= FILTER_AB && (
-        <div role="search" aria-label="Dokumente filtern" className="mb-3 grid grid-cols-2 items-center gap-2 @2xl:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
-          <div className="relative col-span-2 @2xl:col-span-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gedaempft" aria-hidden />
-            <Eingabefeld
-              type="search"
-              aria-label="Dokumente durchsuchen"
-              placeholder="Titel, Kategorie oder Jahr"
-              autoComplete="off"
-              value={filter.suche}
-              onChange={(e) => setFilter({ ...filter, suche: e.target.value })}
-              className="pl-9 max-sm:text-base"
-            />
-          </div>
-          <Auswahl
-            aria-label="Abschnitt"
-            leer="Alle Abschnitte"
-            optionen={ABSCHNITTE.filter((a) => vorhandene.has(a)).map((a) => ({ wert: a, text: ABSCHNITT_TITEL[a] }))}
-            value={filter.abschnitt}
-            onChange={(e) => setFilter({ ...filter, abschnitt: e.target.value as Abschnitt | "" })}
-          />
-          <Auswahl
-            aria-label="Jahr"
-            leer="Alle Jahre"
-            optionen={alleJahre.map((j) => ({ wert: String(j), text: String(j) }))}
-            value={filter.jahr === null ? "" : String(filter.jahr)}
-            onChange={(e) => setFilter({ ...filter, jahr: e.target.value ? Number(e.target.value) : null })}
-          />
-          {dokumente.some((d) => d.fuerMieter) && (
-            <label className="col-span-2 flex items-center gap-2 text-sm @2xl:col-span-1">
-              <input type="checkbox" checked={filter.nurFreigegebene} onChange={(e) => setFilter({ ...filter, nurFreigegebene: e.target.checked })} className="size-4 shrink-0 accent-akzent" />
-              für Mieter freigegeben
-            </label>
-          )}
+      {gegliedert && vorschau.gesamt >= FILTER_AB && <FilterZeile filter={filter} setze={filtern} brauche={brauche} vorschau={vorschau} />}
+      {schreiben && vorschau.technischeTitel > 0 && (
+        <div className="mb-3">
+          <TitelSammlung anzahl={vorschau.technischeTitel} dokumente={alle} laden={brauche} />
         </div>
       )}
-      {treffer.length === 0 ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-rand bg-flaeche px-4 py-6 text-sm text-gedaempft">
+      {fehler && !alle && (
+        <Kasten>
+          <span role="alert">Die Liste ließ sich nicht laden.</span>
+          <Button variante="sekundaer" groesse="klein" onClick={brauche}>
+            Noch einmal versuchen
+          </Button>
+        </Kasten>
+      )}
+      {wartet ? (
+        !fehler && (
+          <Kasten>
+            <span role="status">Dokumente werden geladen …</span>
+          </Kasten>
+        )
+      ) : treffer?.length === 0 ? (
+        <Kasten>
           <span role="status">Kein Dokument passt zum Filter.</span>
-          <Button type="button" variante="sekundaer" groesse="klein" onClick={() => setFilter(OHNE_FILTER)}>
+          <Button variante="sekundaer" groesse="klein" onClick={() => filtern(OHNE_FILTER)}>
             Filter zurücksetzen
           </Button>
-        </div>
+        </Kasten>
       ) : (
         <Tabelle karten>
           <TabellenKopf>
@@ -121,155 +162,131 @@ export function DokumentenAbschnitte({ dokumente, ortArt, schreiben, gegliedert 
               </KopfZelle>
             </tr>
           </TabellenKopf>
-          {!gegliedert && <TabellenRumpf>{gruppiereFassungen(treffer).map(eintrag)}</TabellenRumpf>}
-          {abschnitte.map((a, i) => (
-            <TabellenRumpf key={a.abschnitt} data-abschnitt={a.abschnitt} aria-labelledby={`${basis}-${a.abschnitt}`} className={cn(i > 0 && "border-t border-rand")}>
-              <tr className={cn(ZWISCHENZEILE, "bg-flaeche-2/60")}>
-                <th id={`${basis}-${a.abschnitt}`} scope="rowgroup" colSpan={SPALTEN} className="px-4 py-2 text-left text-sm font-semibold">
-                  {ABSCHNITT_TITEL[a.abschnitt]} <span className="font-normal text-gedaempft">({a.anzahl})</span>
-                </th>
-              </tr>
-              {a.gruppen.flatMap((g, nr) => {
-                if (g.jahr === null) return g.eintraege.map(eintrag);
-                const jahr = g.jahr;
-                const schluessel = `${a.abschnitt}:${jahr}`;
-                const offen = gefiltert || (nr === 0) !== umgeschaltet.has(schluessel);
-                return [
-                  <tr key={jahr} className={ZWISCHENZEILE}>
+          {!gegliedert && treffer && <TabellenRumpf>{((alleFassungen) => zeilen("liste", "Dokumente", alleFassungen, alleFassungen.length))(gruppiereFassungen(treffer))}</TabellenRumpf>}
+          {abschnitte.map((a, i) => {
+            const titel = ABSCHNITT_TITEL[a.abschnitt];
+            const abschnittOffen = gefiltert || !zugeklappt.has(a.abschnitt);
+            const mitJahren = a.gruppen[0].jahr !== null;
+            // Auch die Jahre selbst: die neuesten zuerst, weitere klappen auf.
+            const jahresSchluessel = `${a.abschnitt}:jahre`;
+            const jahresStand = klappStand(a.gruppen.length, grenze, schritte[jahresSchluessel] ?? 0);
+            return (
+              <TabellenRumpf key={a.abschnitt} data-abschnitt={a.abschnitt} aria-labelledby={`${basis}-${a.abschnitt}`} className={cn(i > 0 && "border-t border-rand")}>
+                <tr className={cn(ZWISCHENZEILE, "bg-flaeche-2/60")}>
+                  <th id={`${basis}-${a.abschnitt}`} scope="rowgroup" colSpan={SPALTEN} className="p-0 text-left text-sm font-semibold">
+                    <Aufklapper offen={abschnittOffen} gesperrt={gefiltert} umschalten={() => setZugeklappt((alt) => umschalten(alt, a.abschnitt))}>
+                      {titel} <span className="font-normal text-gedaempft">({a.anzahl})</span>
+                    </Aufklapper>
+                  </th>
+                </tr>
+                {abschnittOffen &&
+                  a.gruppen.slice(0, jahresStand.sichtbar).flatMap((g, nr) => {
+                    if (g.jahr === null) return zeilen(a.abschnitt, titel, g.eintraege, g.zeilen);
+                    const schluessel = `${a.abschnitt}:${g.jahr}`;
+                    const offen = gefiltert || (nr === 0) !== umgeschaltet.has(schluessel);
+                    return [
+                      <tr key={g.jahr} className={ZWISCHENZEILE}>
+                        <td colSpan={SPALTEN} className="p-0">
+                          <Aufklapper
+                            offen={offen}
+                            gesperrt={gefiltert}
+                            className="font-medium"
+                            umschalten={() => {
+                              setUmgeschaltet((alt) => umschalten(alt, schluessel));
+                              brauche();
+                            }}
+                          >
+                            {g.jahr} <span className="font-normal text-gedaempft">({g.anzahl})</span>
+                          </Aufklapper>
+                        </td>
+                      </tr>,
+                      ...(offen ? (g.eintraege.length === 0 && laedt ? [<Laedt key={`${g.jahr}-laedt`} />] : zeilen(schluessel, `${titel} ${g.jahr}`, g.eintraege, g.zeilen).map((z) => <JahrZeile key={`${g.jahr}-${z.key}`}>{z}</JahrZeile>)) : []),
+                    ];
+                  })}
+                {abschnittOffen && mitJahren && a.gruppen.length > grenze && (
+                  <tr className={cn(ZWISCHENZEILE, "print:hidden")}>
                     <td colSpan={SPALTEN} className="p-0">
-                      <button
-                        type="button"
-                        aria-expanded={offen}
-                        disabled={gefiltert}
-                        onClick={() => schalte(schluessel)}
-                        className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm font-medium enabled:hover:bg-flaeche-2/50"
-                      >
-                        <ChevronRight className={cn("size-4 shrink-0 text-gedaempft transition-transform", offen && "rotate-90")} aria-hidden />
-                        {jahr} <span className="font-normal text-gedaempft">({g.anzahl})</span>
-                      </button>
+                      <div className="px-3 py-1.5">
+                      <KlappKnopf
+                        stand={{ ...jahresStand, knopf: jahresStand.rest > 0 ? `Weitere ${jahresStand.rest} ${jahresStand.rest === 1 ? "Jahr" : "Jahre"} anzeigen` : "Weniger Jahre anzeigen" }}
+                        schritte={schritte[jahresSchluessel] ?? 0}
+                        was={titel}
+                        setze={(neu) => setSchritte((alt) => ({ ...alt, [jahresSchluessel]: neu }))}
+                      />
+                      </div>
                     </td>
-                  </tr>,
-                  ...(offen ? g.eintraege.map(eintrag) : []),
-                ];
-              })}
-            </TabellenRumpf>
-          ))}
+                  </tr>
+                )}
+              </TabellenRumpf>
+            );
+          })}
         </Tabelle>
       )}
     </>
   );
 }
 
-/** Die neueste Fassung als Zeile; ältere erscheinen darunter eingerückt, wenn aufgeklappt. */
-function Eintrag({ f, ortArt, schreiben }: { f: Fassungen<ListenDokument>; ortArt: OrtArt; schreiben: boolean }) {
-  const [offen, setOffen] = useState(false);
-  const { neueste, aeltere } = f;
-  const freigegeben = aeltere.filter((d) => d.fuerMieter).length;
+function FilterZeile({ filter, setze, brauche, vorschau }: { filter: ListenFilter; setze: (f: ListenFilter) => void; brauche: () => void; vorschau: ListenVorschau<ListenDokument> }) {
+  const vorhandene = new Set(vorschau.abschnitte.map((a) => a.abschnitt));
   return (
-    <>
-      <DokumentZeile d={neueste} ortArt={ortArt} schreiben={schreiben}>
-        {aeltere.length > 0 && (
-          <button
-            type="button"
-            aria-expanded={offen}
-            onClick={() => setOffen(!offen)}
-            className="-ml-1 mt-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-left text-xs font-medium text-akzent hover:underline"
-          >
-            <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", offen && "rotate-90")} aria-hidden />
-            {fassungenText(aeltere.length)}
-            {freigegeben > 0 && ` (${freigegeben} für Mieter freigegeben)`}
-          </button>
-        )}
-      </DokumentZeile>
-      {offen && aeltere.map((d) => <DokumentZeile key={d.id} d={d} ortArt={ortArt} schreiben={schreiben} aeltere />)}
-    </>
-  );
-}
-
-function DokumentZeile({ d, ortArt, schreiben, aeltere = false, children }: { d: ListenDokument; ortArt: OrtArt; schreiben: boolean; aeltere?: boolean; children?: React.ReactNode }) {
-  const Icon = d.mimeTyp.startsWith("image/") ? FileImage : FileText;
-  const ki = KI_STATUS[d.kiStatus];
-  const stand = standVon({ ...d, fuerMieter: false });
-  const kategorie = KATEGORIE_BEZEICHNUNG[d.kategorie] ?? d.kategorie;
-  return (
-    <Zeile data-dokument={d.id} data-fassung={aeltere ? "aeltere" : undefined}>
-      <Zelle className={cn("w-full max-w-0", aeltere && "pl-10")}>
-        <div className="flex items-start gap-2.5">
-          <Icon className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <EintragMarke name={`dokument-zeile:${d.id}`} />
-            <ZeilenLink href={`/dokumente/${d.id}`} title={d.titel} className="[overflow-wrap:anywhere]">
-              {/* innen gekürzt: Der Link hat in Karten Innenabstand, dort schiene sonst die dritte Zeile durch. */}
-              <span className="line-clamp-2">{d.titel}</span>
-            </ZeilenLink>
-            <span className="block text-xs text-gedaempft" title={d.dateiname}>
-              {d.datum && <span className={stattSpalte("dokumente", "datum")}>{tag(d.datum)} · </span>}
-              <span className={stattSpalte("dokumente", "kategorie")}>{kategorie} · </span>
-              {DATEI_ART[d.mimeTyp] ?? "Datei"}, {groesseText(d.groesse)}
-            </span>
-            {(istRolle(d.abrechnungsRolle) || d.fuerMieter || stand.length > 0 || d.geschuetzt || d.loeschenAb) && (
-              <span className="mt-1 flex flex-wrap gap-1.5">
-                {istRolle(d.abrechnungsRolle) && <Abzeichen ton="neutral">{ROLLE_BEZEICHNUNG[d.abrechnungsRolle]}</Abzeichen>}
-                {stand.map((s) => (
-                  <Abzeichen key={s.text} ton={s.ton}>
-                    {s.text}
-                  </Abzeichen>
-                ))}
-                {d.geschuetzt && <Abzeichen ton="neutral">geschützt</Abzeichen>}
-                {d.loeschenAb && <Abzeichen ton={d.loeschenAb <= datumZuEingabe(heute()) ? "fehler" : "neutral"}>zu löschen ab {tag(d.loeschenAb)}</Abzeichen>}
-                {d.fuerMieter && <Abzeichen ton="akzent">{freigabeBezeichnung(ortArt)}</Abzeichen>}
-              </span>
-            )}
-            {d.anAbrechnung && (
-              <span className="block text-xs text-gedaempft">liegt an der Nebenkostenabrechnung {d.anAbrechnung.jahr}</span>
-            )}
-            {d.versand?.map((v) => (
-              <span key={v} className="mt-0.5 flex items-start gap-1.5 text-xs text-gedaempft" data-versandvermerk>
-                <Mail className="mt-0.5 size-3 shrink-0" aria-hidden />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{v}</span>
-              </span>
-            ))}
-            {d.notiz && <Klapptext text={d.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
-            {schreiben && d.titelVorschlag && <TitelHinweis d={d} vorschlag={d.titelVorschlag} />}
-            {children}
-          </div>
-        </div>
-      </Zelle>
-      <Zelle className={cn(spalte("dokumente", "datum"), "text-gedaempft tabular-nums")}>{tag(d.datum)}</Zelle>
-      <Zelle className={cn(spalte("dokumente", "kategorie"), "whitespace-nowrap text-gedaempft")}>{kategorie}</Zelle>
-      <Zelle className={spalte("dokumente", "ki")}>{d.kiStatus !== "KEINE" && ki ? <Abzeichen ton={ki.ton}>{ki.text}</Abzeichen> : null}</Zelle>
-      <Zelle rechts className={cn(AKTIONS_ZELLE, "w-12 align-middle")}>
-        {(!d.geschuetzt || schreiben) && (
-          <a
-            href={`/api/dokumente/${d.id}/datei?download=1`}
-            aria-label={`${d.titel} herunterladen`}
-            className="-my-2 inline-flex size-11 items-center justify-center rounded-lg text-gedaempft hover:bg-flaeche-2 hover:text-text"
-          >
-            <Download className="size-4" aria-hidden />
-          </a>
-        )}
-      </Zelle>
-    </Zeile>
-  );
-}
-
-/** Der Titel ist wohl ein Dateiname: Vorschlag ansehen, ändern, speichern – einzeln, nie von selbst. */
-function TitelHinweis({ d, vorschlag }: { d: ListenDokument; vorschlag: TitelVorschlag }) {
-  return (
-    <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gedaempft">
-      <span>Titel sieht nach Dateiname aus</span>
-      <span className="my-1">
-      <FormularDialog
-        knopf="Titel vorschlagen"
-        knopfVariante="geist"
-        titel="Titel vorschlagen"
-        beschreibung={`Bisher „${d.titel}“. Der Vorschlag gilt erst mit „Speichern“ und lässt sich vorher ändern; die Datei bleibt, wie sie ist.`}
-        aktion={aendereDokumentAktion}
-        felder={[{ name: "titel", beschriftung: "Titel", pflicht: true, breit: true, hinweis: vorschlag.zweiter ? `Oder wie die Datei: „${vorschlag.zweiter}“` : undefined }]}
-        werte={{ titel: vorschlag.titel }}
-        versteckt={{ id: d.id, baseVersion: String(d.version), kategorie: d.kategorie, datum: d.datum ?? "", notiz: d.notiz ?? "" }}
+    <div role="search" aria-label="Dokumente filtern" className="mb-3 grid grid-cols-2 items-center gap-2 @2xl:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+      <div className="relative col-span-2 @2xl:col-span-1">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gedaempft" aria-hidden />
+        <Eingabefeld
+          type="search"
+          aria-label="Dokumente durchsuchen"
+          placeholder="Titel, Kategorie oder Jahr"
+          autoComplete="off"
+          value={filter.suche}
+          // Beim Hineintippen steht die ganze Liste dann schon bereit.
+          onFocus={brauche}
+          onChange={(e) => setze({ ...filter, suche: e.target.value })}
+          className="pl-9 max-sm:text-base"
+        />
+      </div>
+      <Auswahl
+        aria-label="Abschnitt"
+        leer="Alle Abschnitte"
+        optionen={ABSCHNITTE.filter((a) => vorhandene.has(a)).map((a) => ({ wert: a, text: ABSCHNITT_TITEL[a] }))}
+        value={filter.abschnitt}
+        onChange={(e) => setze({ ...filter, abschnitt: e.target.value as Abschnitt | "" })}
       />
-      </span>
+      <Auswahl
+        aria-label="Jahr"
+        leer="Alle Jahre"
+        optionen={vorschau.jahre.map((j) => ({ wert: String(j), text: String(j) }))}
+        value={filter.jahr === null ? "" : String(filter.jahr)}
+        onChange={(e) => setze({ ...filter, jahr: e.target.value ? Number(e.target.value) : null })}
+      />
+      {vorschau.freigegebene && (
+        <label className="col-span-2 flex items-center gap-2 text-sm @2xl:col-span-1">
+          <input type="checkbox" checked={filter.nurFreigegebene} onChange={(e) => setze({ ...filter, nurFreigegebene: e.target.checked })} className="size-4 shrink-0 accent-akzent" />
+          für Mieter freigegeben
+        </label>
+      )}
     </div>
   );
 }
+
+/** Überschrift eines Abschnitts oder Jahres als Knopf über die ganze Zeile. */
+function Aufklapper({ offen, gesperrt, umschalten: klick, className, children }: { offen: boolean; gesperrt: boolean; umschalten: () => void; className?: string; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-expanded={offen} disabled={gesperrt} onClick={klick} className={cn("flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm enabled:hover:bg-flaeche-2/50", className)}>
+      <ChevronRight className={cn("size-4 shrink-0 text-gedaempft transition-transform", offen && "rotate-90")} aria-hidden />
+      <span>{children}</span>
+    </button>
+  );
+}
+
+/** Nur ein eigener Schlüssel je Jahr, ohne Element (die Zeilen bleiben Kinder der Tabelle). */
+const JahrZeile = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+
+const Laedt = () => (
+  <tr className={ZWISCHENZEILE}>
+    <td colSpan={SPALTEN} role="status" className="px-4 py-3 text-sm text-gedaempft">
+      Wird geladen …
+    </td>
+  </tr>
+);
+
+const Kasten = ({ children }: { children: React.ReactNode }) => <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-rand bg-flaeche px-4 py-6 text-sm text-gedaempft">{children}</div>;

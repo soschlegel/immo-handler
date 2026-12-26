@@ -3,6 +3,7 @@
 // vollständig, Höchstbetrag, § 569 Abs. 2a, nach dem Auszug § 548) und die Bewegungen. Server-Komponente; der geführte
 // Weg „Kaution abrechnen“ ist eine Client-Komponente (./abrechnung-dialog.tsx).
 
+import { KurzListe } from "@/components/ui/kurz-liste";
 import {
   aendereKautionsbewegungAktion,
   legeKautionsbewegungAnAktion,
@@ -266,7 +267,7 @@ export function KautionBereich({
       ))}
 
       {k.bewegungen.length > 0 || k.erledigung ? (
-        <ul className="mt-3 divide-y divide-rand rounded-xl border border-rand bg-flaeche text-sm" aria-label="Kautionsbewegungen">
+        <KurzListe className="mt-3 rounded-xl border border-rand bg-flaeche text-sm" aria-label="Kautionsbewegungen">
           {/* Paket „kaution2“: die Markierung steht als neuester Eintrag im Verlauf */}
           {k.erledigung && (
             <li className="px-4 py-2.5" data-bewegung="ERLEDIGT">
@@ -320,7 +321,7 @@ export function KautionBereich({
               </li>
             );
           })}
-        </ul>
+        </KurzListe>
       ) : (
         <p className="mt-3 text-sm text-gedaempft">
           {kandidat ? "Kaufkandidaten haben keine Kaution." : "Noch keine Bewegung erfasst. Erfassen Sie die Einzahlungen des Mieters, sobald sie eingehen."}

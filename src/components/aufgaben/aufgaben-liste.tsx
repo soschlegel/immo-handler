@@ -4,7 +4,8 @@ import { ortTeile, ortText } from "@/components/finanzen/felder";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
-import { AKTIONS_ZELLE, KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { AKTIONS_ZELLE, KARTE_UNTEN, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { istBaldFaellig, istUeberfaellig, PRIORITAET_BEZEICHNUNG, STATUS_BEZEICHNUNG, type AufgabenPrioritaet, type AufgabenStatus } from "@/lib/aufgaben";
 import { OrtName } from "@/components/ui/ort-name";
@@ -63,6 +64,7 @@ export function AufgabenListe({
   loeschen,
   mitOrt = false,
   leerText = "Keine Aufgaben.",
+  grenze,
 }: {
   aufgaben: AufgabeZeile[];
   optionen: AufgabenOptionen | null;
@@ -71,6 +73,8 @@ export function AufgabenListe({
   loeschen: boolean;
   mitOrt?: boolean;
   leerText?: string;
+  /** nur so viele Zeilen offen, der Rest klappt auf (Detailseiten) */
+  grenze?: number;
 }) {
   if (aufgaben.length === 0) {
     return (
@@ -78,8 +82,9 @@ export function AufgabenListe({
     );
   }
   return (
-    <Tabelle karten>
-      <TabellenKopf>
+    <KurzTabelle
+      grenze={grenze}
+      kopf={
         <tr>
           <KopfZelle>Aufgabe</KopfZelle>
           {mitOrt && <KopfZelle className={spalte("aufgaben", "ort")}>Ort</KopfZelle>}
@@ -93,9 +98,8 @@ export function AufgabenListe({
             </KopfZelle>
           )}
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {aufgaben.map((a) => {
+      }
+      zeilen={aufgaben.map((a) => {
           const erledigt = a.status === "ERLEDIGT";
           const mieter = a.mietverhaeltnis && `Mietverhältnis ${a.mietverhaeltnis.mieter.map((m) => m.name).join(", ")}`;
           const bezuege = [
@@ -179,7 +183,6 @@ export function AufgabenListe({
             </Zeile>
           );
         })}
-      </TabellenRumpf>
-    </Tabelle>
+    />
   );
 }

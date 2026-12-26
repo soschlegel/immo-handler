@@ -4,6 +4,7 @@
 // Schwelle zur außerordentlichen Kündigung. Server-Komponente. Per E-Mail geht ein Schreiben nur über Entwurf und Vorschau hinaus (Paket
 // „mailversand“); „versendet“ vermerkt auch danach ein Mensch.
 
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { erstelleMahnschreibenAktion, vermerkeVersandAktion } from "@/app/(app)/mietverhaeltnisse/kaution-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { SchreibenSendenKnopf, VersandVermerke, versandWerte } from "@/components/mail/mail-am-dokument";
@@ -116,7 +117,7 @@ export function MahnBereich({
       {stand.verlauf.length === 0 ? (
         <p className="text-sm text-gedaempft">Noch kein Schreiben erstellt.</p>
       ) : (
-        <ul className="divide-y divide-rand rounded-xl border border-rand bg-flaeche text-sm" aria-label="Verlauf der Schreiben">
+        <KurzListe className="rounded-xl border border-rand bg-flaeche text-sm" aria-label="Verlauf der Schreiben">
           {stand.verlauf.map((m) => (
             <li key={m.id} className="flex flex-col gap-1.5 px-4 py-3" data-mahnschreiben={m.art}>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -158,7 +159,7 @@ export function MahnBereich({
               {m.dokumentId && <VersandVermerke dokumentId={m.dokumentId} stand={mail} />}
             </li>
           ))}
-        </ul>
+        </KurzListe>
       )}
     </section>
   );

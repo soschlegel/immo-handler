@@ -69,7 +69,7 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
       />
-      <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="vorschlaege" kandidat={kandidat} />
+      <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="vorschlaege" status={objekt.status} />
       <div className="flex flex-col gap-6">
         <div className="spalten-karte">
         {kandidat && (

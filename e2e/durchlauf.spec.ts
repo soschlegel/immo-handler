@@ -887,6 +887,7 @@ test("Bitte prüfen gebündelt: vermietete Einheiten ohne Abschreibung in einer 
   await page.goto(wohnungPfad);
   await page.getByRole("link", { name: objektName, exact: true }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: objektName, exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /^Einheiten \d/ }).click();
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   const einheit = formular(page, "Einheit anlegen");
   await feld(einheit, "Art").selectOption("STELLPLATZ");
@@ -1269,6 +1270,7 @@ test("Einrichten: Wohnfläche über den Link nachtragen, Punkt verschwindet; Pr�
   await page.goto("/wohnobjekte");
   await page.getByRole("link", { name: new RegExp(objektName) }).first().click();
   const bezeichnung = `WE ohne Fläche ${lauf}`;
+  await page.getByRole("link", { name: /^Einheiten \d/ }).click();
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: bezeichnung }, "Anlegen")).toBeHidden();
   const einheitPfad = await page.getByRole("link", { name: bezeichnung, exact: true }).getAttribute("href");
@@ -1368,9 +1370,9 @@ test("Erster Tag: eingeschränkte Person ohne Objekte sieht den geführten Einst
   await person.goto("/einrichten");
   const schritte = person.locator("[data-erste-schritte]");
   await expect(schritte.locator('[data-schritt="objekt"]')).toHaveAttribute("data-stand", "erledigt");
-  await expect(schritte.locator(`[data-schritt="einheit"] a[href="${objektPfad}"]`)).toBeVisible();
+  await expect(schritte.locator(`[data-schritt="einheit"] a[href="${objektPfad}?reiter=einheiten"]`)).toBeVisible();
   // eigener Punkt sichtbar, nichts Fremdes, keine Betreiber-Punkte
-  await expect(person.locator(`[data-pruefung="objekt-ohne-einheit"] a[href="${objektPfad}"]`)).toHaveCount(1);
+  await expect(person.locator(`[data-pruefung="objekt-ohne-einheit"] a[href="${objektPfad}?reiter=einheiten"]`)).toHaveCount(1);
   await expect(person.getByText(objektName)).toHaveCount(0);
   await expect(person.getByText(/Lindenhof|Betreiber-Angaben/)).toHaveCount(0);
   await kontext.close();
@@ -1602,6 +1604,7 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   await page.goto(wohnungPfad);
   await page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: objektName, exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /^Einheiten \d/ }).click();
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "48" }, "Anlegen");
   await page.getByRole("link", { name: einheit, exact: true }).click();
@@ -1727,6 +1730,7 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   // Eigene Einheit, Mietverhältnis seit drei Monaten, nichts gezahlt → Rückstand
   await page.goto(wohnungPfad);
   await page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().click();
+  await page.getByRole("link", { name: /^Einheiten \d/ }).click();
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "40" }, "Anlegen");
   await page.getByRole("link", { name: einheit, exact: true }).click();
@@ -1812,7 +1816,7 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
     await page.goto(`${einheiten[name]}?reiter=finanzen`);
     await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
     await expect(await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: String(jahr), Jahresbetrag: betrag }, "Anlegen")).toBeHidden();
-    await page.goto(objektPfad);
+    await page.goto(`${objektPfad}?reiter=einheiten`);
   }
 
   const kopf = "Buchungsdatum;Empfaenger;Verwendungszweck;Betrag;IBAN";
@@ -2231,7 +2235,7 @@ test("Kontoabgleich: gemeinsame Lastschrift kommt mit Vorschlag, aufteilen, zur�
     await page.goto(`${einheiten[name]}?reiter=finanzen`);
     await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
     await expect(await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: String(jahr), Jahresbetrag: euro(cent) }, "Anlegen")).toBeHidden();
-    await page.goto(objektPfad);
+    await page.goto(`${objektPfad}?reiter=einheiten`);
   }
   // Handbuchung der Rate von KB im Februar (wird beim Aufteilen verknüpft)
   await page.goto(`${einheiten[wb]}?reiter=finanzen`);
@@ -2538,7 +2542,7 @@ test("Hauskosten nach dem Versand: neuer Posten erlaubt, abgerechneter fest; der
   await expect(page.getByRole("heading", { level: 1, name: objekt, exact: true })).toBeVisible();
   const objektPfad = new URL(page.url()).pathname;
   for (const [einheit, mieter] of [["EG", `Eva Erd${lauf}`], ["OG", `Otto Ober${lauf}`]]) {
-    await page.goto(objektPfad);
+    await page.goto(`${objektPfad}?reiter=einheiten`);
     await page.getByRole("link", { name: "Einheit anlegen" }).first().click();
     await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "80" }, "Anlegen")).toBeHidden();
     await page.getByRole("link", { name: einheit, exact: true }).first().click();
@@ -2615,6 +2619,9 @@ test("Objekt mit mehr als acht Buchungen: Rest klappt auf und zu, Summe gilt fü
   await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
   await page.getByRole("link", { name, exact: true }).first().click();
   await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+  // Paket „objektseite“: Buchungen stehen im Reiter „Geld“
+  await page.getByRole("navigation", { name: "Bereiche des Wohnobjekts" }).getByRole("link", { name: "Geld", exact: true }).click();
+  await expect(page).toHaveURL(/\?reiter=geld$/);
   for (let i = 1; i <= 10; i++) {
     await page.getByRole("button", { name: "Buchung am Objekt" }).click();
     const dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
@@ -3108,7 +3115,7 @@ test("Bewegliches Wirtschaftsgut anlegen: Vorschlag für die Nutzungsdauer, Hinw
   await expect(page.getByRole("heading", { level: 1, name: steuer2.objekt, exact: true })).toBeVisible();
   steuer2.pfadObjekt = new URL(page.url()).pathname;
   for (const name of [steuer2.a, steuer2.b]) {
-    await page.goto(steuer2.pfadObjekt);
+    await page.goto(`${steuer2.pfadObjekt}?reiter=einheiten`);
     await page.getByRole("link", { name: "Einheit anlegen" }).click();
     await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: name }, "Anlegen")).toBeHidden();
   }
@@ -3188,7 +3195,7 @@ test("Anfahrt erfassen an der Einheit: Entfernung am Objekt speichern, Buchung u
   const zeilen = page.getByRole("main").getByRole("row");
   await expect(zeilen.filter({ hasText: `Anfahrt: Handwerker – Heizung ${lauf}` })).toContainText(/13,80\s€/);
   await expect(zeilen.filter({ hasText: "aufgeteilt auf 2 Einheiten" })).toContainText(/6,90\s€/);
-  await page.goto(steuer2.pfadObjekt);
+  await page.goto(`${steuer2.pfadObjekt}?reiter=einheiten`);
   await page.getByRole("link", { name: steuer2.b, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: steuer2.b, exact: true })).toBeVisible();
   await page.goto(`${new URL(page.url()).pathname}?reiter=finanzen`);
@@ -3222,7 +3229,7 @@ test("PDF für den Steuerberater: herunterladen für ein Objekt, am Objekt ableg
   await waehleOrt(dialog, "Umfang", { eintrag: steuer2.objekt });
   await dialog.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await page.goto(steuer2.pfadObjekt);
+  await page.goto(`${steuer2.pfadObjekt}?reiter=dokumente`);
   await page.getByRole("link", { name: `Für den Steuerberater 2026 – ${steuer2.objekt}` }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: `Für den Steuerberater 2026 – ${steuer2.objekt}` })).toBeVisible();
 });
@@ -4302,7 +4309,7 @@ test("Dokumentauswahl am Handy: suchen, wählen, speichern; Dokumentenliste mit 
   await lege(`a-${lauf}.txt`, "2023-10-26", technisch);
   await lege(`b-${lauf}.txt`, "2023-10-28", technisch);
   await lege("Nebenkostenabrechnung_2021.txt", "2022-11-02", null);
-  for (const n of [1, 2, 3, 4, 5]) await lege(`brief-${n}-${lauf}.txt`, `2023-0${n}-15`, `Brief ${n} ${lauf}`);
+  for (const n of [1, 2, 3, 4, 5, 6]) await lege(`brief-${n}-${lauf}.txt`, `2023-0${n}-15`, `Brief ${n} ${lauf}`);
 
   // Liste: Abschnitte, Suche (öffnet die Jahre), ältere Fassung eingeklappt und einzeln erreichbar
   await expect(liste.getByRole("rowheader", { name: /^Verträge/ })).toBeVisible();
@@ -4315,10 +4322,21 @@ test("Dokumentauswahl am Handy: suchen, wählen, speichern; Dokumentenliste mit 
   await expect(liste.getByRole("link", { name: technisch, exact: true })).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
-  // „Titel vorschlagen“ an der neuesten Fassung: einzeln, erst mit „Speichern“
-  await liste.getByRole("button", { name: "Titel vorschlagen", exact: true }).first().click();
+  // Abschnitt „Schreiben“ (Paket „objektseite“): fünf Einträge, der Rest klappt auf, der Knopf behält den Fokus
+  await suche.fill("");
+  const schreiben = liste.locator('[data-abschnitt="schreiben"]');
+  await expect(schreiben.locator("[data-dokument]")).toHaveCount(5);
+  const mehr = schreiben.getByRole("button", { name: /^Weitere \d+ .*anzeigen/ });
+  await expect(mehr).toHaveAttribute("aria-expanded", "false");
+  await mehr.press("Enter");
+  await expect(schreiben.getByRole("link", { name: `Brief 1 ${lauf}`, exact: true })).toBeVisible();
+  await expect(schreiben.getByRole("button", { name: /^Weniger anzeigen/ })).toBeFocused();
+
+  // Titelvorschläge gesammelt: nichts ist vorausgewählt, erst „Übernehmen“ speichert
+  await liste.getByRole("button", { name: /^Titel für \d+ Dokumente? vorschlagen$/ }).click();
   const titel = page.getByRole("dialog", { name: "Titel vorschlagen" });
-  await expect(feld(titel, "Titel")).toHaveValue(`Nebenkostenabrechnung 2022 – ${wohnungName}`);
+  await expect(titel.getByRole("textbox", { name: `Neuer Titel für „${technisch}“` }).first()).toHaveValue(`Nebenkostenabrechnung 2022 – ${wohnungName}`);
+  await expect(titel.getByRole("checkbox", { checked: true })).toHaveCount(0);
   await titel.getByRole("button", { name: "Abbrechen", exact: true }).click();
   await expect(titel).toBeHidden();
 
@@ -4666,7 +4684,7 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   const einheit = `Freie ${lauf}`;
   const nachname = `Neumieter${lauf}`;
   const objektId = await page.goto(wohnungPfad).then(() => page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().getAttribute("href"));
-  await page.goto(objektId!);
+  await page.goto(`${objektId}?reiter=einheiten`);
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit }, "Anlegen")).toBeHidden();
   await page.getByRole("link", { name: einheit, exact: true }).click();

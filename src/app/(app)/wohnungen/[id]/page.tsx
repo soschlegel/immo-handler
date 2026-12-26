@@ -36,7 +36,7 @@ import {
   type EinheitReiter,
   type ReiterAngaben,
 } from "./einheit";
-import { Abschnitt } from "./abschnitt";
+import { Abschnitt } from "@/components/ui/abschnitt";
 import { ReiterAbrechnungen, ReiterDokumente, ReiterEmails } from "./reiter-belege";
 import { ReiterNutzung, UebergabenDerEinheit } from "./reiter-nutzung";
 import { KaufrechnungLink, ReiterKauf, ReiterUeberblick } from "./reiter-ueberblick";

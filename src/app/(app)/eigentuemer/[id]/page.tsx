@@ -1,3 +1,5 @@
+import { SICHTBAR_HAUPTLISTE } from "@/lib/kurzliste";
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { Building2 } from "lucide-react";
 import type { Metadata } from "next";
 import { eigentuemerFelder, eigentuemerWerte } from "@/components/eigentuemer/felder";
@@ -94,7 +96,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
               <LeererZustand icon={Building2} titel="Noch keinem Ort zugeordnet" className="py-8" />
             </KarteInhalt>
           ) : (
-            <ul className="divide-y divide-rand">
+            <KurzListe grenze={SICHTBAR_HAUPTLISTE}>
               {e.objekte.map((o) => (
                 <li key={o.wohnobjekt.id}>
                   <ZeilenLink art="zeile" href={`/wohnobjekte/${o.wohnobjekt.id}`}>
@@ -119,7 +121,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
                   </ZeilenLink>
                 </li>
               ))}
-            </ul>
+            </KurzListe>
           )}
         </Karte>
         <VersandwegeKarte akteur={akteur} eigentuemerId={e.id} />
