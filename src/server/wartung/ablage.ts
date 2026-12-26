@@ -25,6 +25,7 @@ export const DATEI_SPALTEN = [
   "ProtokollFoto.sha256",
   "SchadenFoto.sha256",
   "InteressentUnterlage.sha256",
+  "InteressentSchreiben.sha256",
   "Uebergabeprotokoll.unterschriftVermieterSha",
   "Uebergabeprotokoll.unterschriftMieterSha",
 ] as const;

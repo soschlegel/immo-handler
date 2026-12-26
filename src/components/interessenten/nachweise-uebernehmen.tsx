@@ -20,6 +20,37 @@ export interface UebernahmeNachweis {
   am: string;
 }
 
+/** Letztes Mietangebot; Texte fertig zur Anzeige */
+export interface UebernahmeMietangebot {
+  am: string;
+  gueltigBis: string | null;
+}
+
+/** Zeile „Mietangebot“: gewöhnliches Dokument am Mietverhältnis oder weg. */
+function Mietangebot({ m, fehler }: { m: UebernahmeMietangebot; fehler: Record<string, string> }) {
+  const basis = useId();
+  return (
+    <div className="grid gap-3 rounded-lg border border-rand px-3 py-3 sm:grid-cols-2" data-testid="mietangebot-uebernehmen">
+      <div className="min-w-0 text-sm sm:col-span-2">
+        <span className="font-medium">Mietangebot</span>
+        <span className="block text-xs text-gedaempft">
+          PDF, erzeugt am {m.am} Uhr{m.gueltigBis && `, gilt bis ${m.gueltigBis}`}. Als Beleg, was der öffentlichen Stelle vorlag; nicht für Mieter freigegeben. Ältere Mietangebote und der Vertragsentwurf werden gelöscht.
+        </span>
+      </div>
+      <Formularfeld id={`${basis}-wahl`} beschriftung="Was soll mit dem Mietangebot geschehen?" fehler={fehler.mietangebot}>
+        <Auswahl
+          name="mietangebot"
+          defaultValue="UEBERNEHMEN"
+          optionen={[
+            { wert: "UEBERNEHMEN", text: "übernehmen, als Dokument" },
+            { wert: "NICHT", text: "nicht übernehmen, löschen" },
+          ]}
+        />
+      </Formularfeld>
+    </div>
+  );
+}
+
 function Nachweis({ n, i, frist, fehler }: { n: UebernahmeNachweis; i: number; frist: string | null; fehler: Record<string, string> }) {
   const [wahl, setWahl] = useState<NachweisWahl>("JAHR");
   const basis = useId();
@@ -55,17 +86,17 @@ function Nachweis({ n, i, frist, fehler }: { n: UebernahmeNachweis; i: number; f
   );
 }
 
-export function NachweiseUebernehmen({ nachweise, selbstauskunft, fehler }: { nachweise: UebernahmeNachweis[]; /** Es gibt Antworten für die Niederschrift */ selbstauskunft: boolean; fehler: Record<string, string> }) {
+export function NachweiseUebernehmen({ nachweise, selbstauskunft, mietangebot, fehler }: { nachweise: UebernahmeNachweis[]; mietangebot: UebernahmeMietangebot | null; /** Es gibt Antworten für die Niederschrift */ selbstauskunft: boolean; fehler: Record<string, string> }) {
   const [ref, beginnText] = useFeldWert<HTMLDivElement>("beginn");
   const beginn = beginnText ? leseDatum(beginnText) : null;
   const frist = beginn ? formatiereDatum(nachweisFrist(beginn)) : null;
   return (
     <div ref={ref} className="flex flex-col gap-3" data-testid="nachweise-uebernehmen">
-      <p className="lesebreite text-sm text-gedaempft">
+      {(selbstauskunft || nachweise.length > 0) && <p className="lesebreite text-sm text-gedaempft">
         {selbstauskunft && "Die Antworten der Selbstauskunft werden zu einem PDF am Mietverhältnis und verschwinden danach hier. "}
         {nachweise.length > 0 && "Nachweise hängen danach als Dokumente am Mietverhältnis. "}
         Alles davon ist geschützt: nie für Mieter sichtbar, keine Texterkennung, keine KI, nicht in der Suche. Am Löschdatum erinnert die App, gelöscht wird nur durch Sie.
-      </p>
+      </p>}
       {nachweise.length > 0 && (
         <ul className="divide-y divide-rand rounded-lg border border-rand">
           {nachweise.map((n, i) => (
@@ -73,6 +104,7 @@ export function NachweiseUebernehmen({ nachweise, selbstauskunft, fehler }: { na
           ))}
         </ul>
       )}
+      {mietangebot && <Mietangebot m={mietangebot} fehler={fehler} />}
     </div>
   );
 }

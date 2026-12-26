@@ -47,7 +47,10 @@ export interface Vertrag {
 /** Kontext für die Bausteine: Werte, Angaben und Formatierer, die fehlende Angaben als Lücke vermerken. */
 export class Kontext {
   readonly luecken: string[] = [];
-  constructor(readonly w: Werte) {}
+  constructor(
+    readonly w: Werte,
+    private readonly lueckenWort = "fehlt",
+  ) {}
 
   get a(): Angaben {
     return this.w.angaben;
@@ -58,7 +61,7 @@ export class Kontext {
     const s = (wert ?? "").trim();
     if (s) return s;
     this.luecken.push(bezeichnung);
-    return `[fehlt: ${bezeichnung}]`;
+    return `[${this.lueckenWort}: ${bezeichnung}]`;
   }
 
   euro(cent: number | null, bezeichnung: string): string {

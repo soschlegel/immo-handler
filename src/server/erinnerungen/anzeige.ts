@@ -83,7 +83,7 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
     : [];
   const linkIds = ids(["interessent-link-gesperrt", "interessent-link-ablauf"]);
   const einladungslinks = linkIds.length
-    ? await db.interessentLink.findMany({ where: undBereich({ id: { in: linkIds }, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)), select: { id: true, wohnungId: true, wohnung: ORT_AUSWAHL.wohnung } })
+    ? await db.interessentLink.findMany({ where: undBereich({ id: { in: linkIds }, ...BESTAND_AN_WOHNUNG }, anWohnungBedingung(s)), select: { id: true, wohnungId: true, neuvermietungId: true, wohnung: ORT_AUSWAHL.wohnung } })
     : [];
   const loeschIds = ids(["dokument-loeschen"]);
   const zuLoeschen = loeschIds.length
@@ -236,7 +236,7 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         const loeschen = zahl(h.daten, "pruefdaten") ? "Nachweise und Prüfangaben nach dem Vertragsschluss" : "alles zu dieser Person";
         t =
           h.anlass === "interessent-angaben"
-            ? { titel: "Neue Angaben eines Interessenten", text: verbinde(ortText(x), `eingegangen am ${datum}`), ziel: `/interessenten/${x.id}` }
+            ? { titel: "Neue Angaben eines Interessenten", text: verbinde(`Neuvermietung ${ortText(x)}`, `eingegangen am ${datum}`), ziel: `/interessenten/${x.id}` }
             : { titel: "Daten eines Interessenten löschen", text: verbinde(ortText(x), `${loeschen}, vorgemerkt ab ${datum}`), ziel: `/interessenten/${x.id}` };
         break;
       }
@@ -247,8 +247,8 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         const gesperrt = h.anlass === "interessent-link-gesperrt";
         t = {
           titel: gesperrt ? "Einladungslink gesperrt" : "Einladungslink läuft bald ab",
-          text: verbinde(ortText(x), gesperrt ? "nach mehreren falschen PINs" : `gültig bis ${datum}, noch nichts eingegangen`),
-          ziel: `/interessenten/links?ort=wohnung:${x.wohnungId}`,
+          text: verbinde(`Neuvermietung ${ortText(x)}`, gesperrt ? "nach mehreren falschen PINs" : `gültig bis ${datum}, noch nichts eingegangen`),
+          ziel: x.neuvermietungId ? `/interessenten/links?neuvermietung=${x.neuvermietungId}` : `/interessenten/links?ort=wohnung:${x.wohnungId}`,
         };
         break;
       }

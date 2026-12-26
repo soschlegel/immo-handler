@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AngabenFormular } from "@/components/expose/angaben-formular";
+import { AngebotAnzeige } from "@/components/expose/angebot-anzeige";
 import { EXPOSE_ANGEBOT_FELDER, EXPOSE_TEXT_FELDER, exposeWerte } from "@/components/expose/felder";
 import { ruecksprung } from "@/lib/formular/adresse";
 import { parameter, type Suchparameter } from "@/lib/listen";
@@ -33,7 +34,8 @@ export default async function ExposeBearbeitenSeite({ params, searchParams }: Pa
       wohnungId={id}
       version={x.angaben.version}
       felder={angebot ? EXPOSE_ANGEBOT_FELDER : EXPOSE_TEXT_FELDER}
-      werte={exposeWerte(x.angaben, x.vorschlaege)}
+      werte={exposeWerte(x.angaben)}
+      vorspann={angebot ? <AngebotAnzeige angebot={x.angebot} wohnungId={id} /> : undefined}
       merkmale={angebot ? undefined : x.angaben.merkmale}
     />
   );

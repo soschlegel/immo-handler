@@ -28,9 +28,10 @@ export const Expose: HilfeAbschnitt = {
         </li>
         <li>
           <strong>Angaben:</strong> Überschrift, Beschreibung, Ausstattung (Text, feste Merkmale wie Balkon oder Einbauküche
-          und eigene Punkte), Lage, Sonstiges; dazu Kaltmiete, Nebenkosten, Kaution, frei ab, Kontakt und ein Link zu einem
-          externen 3D-Rundgang (nur https, im PDF als Link und QR-Code). Leere Felder füllt die App mit Vorschlägen: Miete
-          aus dem letzten Mietverhältnis, Kontakt aus den Eigentümern der Einheit (ohne Eigentümer: Angaben des Betreibers).
+          und eigene Punkte), Lage, Sonstiges; dazu Kontakt und ein Link zu einem
+          externen 3D-Rundgang (nur https, im PDF als Link und QR-Code). Leere Felder füllt die App mit Vorschlägen: Kontakt aus den Eigentümern
+          der Einheit (ohne Eigentümer: Angaben des Betreibers). Kaltmiete, Nebenkosten, Kaution und „frei ab“ kommen aus dem Angebot der Neuvermietung und
+          sind hier nur zu sehen. Läuft keine, gelten die Werte der letzten, sonst Vorschläge aus früheren Angaben.
         </li>
         <li>
           <strong>Energieausweis:</strong> Art (Bedarf oder Verbrauch), Kennwert in kWh/(m²·a), wesentlicher Energieträger,

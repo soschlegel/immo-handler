@@ -1,7 +1,7 @@
 "use client";
 
 import { KontoAbFrage } from "@/components/mietkonto/konto-ab-frage";
-import { NachweiseUebernehmen, type UebernahmeNachweis } from "@/components/interessenten/nachweise-uebernehmen";
+import { NachweiseUebernehmen, type UebernahmeMietangebot, type UebernahmeNachweis } from "@/components/interessenten/nachweise-uebernehmen";
 import { EinzugAufgabe } from "@/components/wohnungsgeber/einzug-aufgabe";
 import { FormularAbschnitt } from "./formular-abschnitt";
 import { MietzeitFrage, type MietzeitFrageDaten } from "./mietzeit-frage";
@@ -15,7 +15,7 @@ export type { MieterWerte } from "./mieter-liste-felder";
  * Rückfrage „Mietkonto führen ab“ bei einem Beginn vor mehr als einem Monat; Vorgabe beim Anlegen (ohne `baseVersion`),
  * beim Bearbeiten nicht (dort gilt „Konto führen ab …“ am Mietkonto).
  */
-export function MietverhaeltnisFormular({ mieter, kontoAbFrage, mietzeit, einzugAufgabe = false, unterlagen, ...props }: Omit<FormularSeiteProps, "zusatz"> & { /** Paket „interessenten“: Selbstauskunft und Nachweise beim Übernehmen als Mieter */ unterlagen?: { nachweise: UebernahmeNachweis[]; selbstauskunft: boolean }; mieter: MieterWerte[]; kontoAbFrage?: boolean; mietzeit?: MietzeitFrageDaten; /** Paket „interessenten“: Aufgabe zur Wohnungsgeberbestätigung vorschlagen (nicht bei Stellplätzen) */ einzugAufgabe?: boolean }) {
+export function MietverhaeltnisFormular({ mieter, kontoAbFrage, mietzeit, einzugAufgabe = false, unterlagen, ...props }: Omit<FormularSeiteProps, "zusatz"> & { /** Paket „interessenten“: Selbstauskunft und Nachweise beim Übernehmen als Mieter */ unterlagen?: { nachweise: UebernahmeNachweis[]; selbstauskunft: boolean; mietangebot: UebernahmeMietangebot | null }; mieter: MieterWerte[]; kontoAbFrage?: boolean; mietzeit?: MietzeitFrageDaten; /** Paket „interessenten“: Aufgabe zur Wohnungsgeberbestätigung vorschlagen (nicht bei Stellplätzen) */ einzugAufgabe?: boolean }) {
   const frage = kontoAbFrage ?? props.versteckt?.baseVersion === undefined;
   return (
     <FormularSeite
@@ -30,7 +30,7 @@ export function MietverhaeltnisFormular({ mieter, kontoAbFrage, mietzeit, einzug
             <MieterListe start={mieter} fehler={fehler} />
           </FormularAbschnitt>
           {unterlagen && (
-            <FormularAbschnitt titel="Selbstauskunft und Nachweise">
+            <FormularAbschnitt titel={unterlagen.mietangebot ? "Selbstauskunft, Nachweise und Mietangebot" : "Selbstauskunft und Nachweise"}>
               <NachweiseUebernehmen {...unterlagen} fehler={fehler} />
             </FormularAbschnitt>
           )}

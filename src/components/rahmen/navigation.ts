@@ -100,7 +100,7 @@ export const NAVIGATION: NavGruppe[] = [
           einfach("interessenten", "Interessenten", "/interessenten", "interessenten"),
           einfach("einladungslinks", "Offene Links", "/interessenten/links", "interessenten"),
         ],
-        auch: ["/mietverhaeltnisse", "/mietvertraege", "/aufhebungsvertraege", "/uebergaben"],
+        auch: ["/mietverhaeltnisse", "/mietvertraege", "/aufhebungsvertraege", "/uebergaben", "/neuvermietungen"],
       },
       {
         id: "kontakte",

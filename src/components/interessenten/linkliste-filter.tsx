@@ -10,6 +10,7 @@ import type { OrtsOption } from "@/lib/orts-optionen";
 
 export interface LinkFilterWerte {
   ort: string;
+  neuvermietung: string;
   phase: string;
   zustand: string;
   /** „1“: auch abgelaufene und widerrufene */
@@ -17,13 +18,17 @@ export interface LinkFilterWerte {
 }
 
 /** Filter der Übersicht „Offene Links“ als GET-Formular. */
-export function LinkFilterFormular({ werte, orte }: { werte: LinkFilterWerte; orte: OrtsOption[] }) {
-  const aktiv = [werte.ort, werte.phase, werte.zustand, werte.beendete].filter(Boolean).length;
+export function LinkFilterFormular({ werte, orte, neuvermietungen }: { werte: LinkFilterWerte; orte: OrtsOption[]; neuvermietungen: { wert: string; text: string }[] }) {
+  const aktiv = [werte.ort, werte.neuvermietung, werte.phase, werte.zustand, werte.beendete].filter(Boolean).length;
   return (
     <Karte className="mb-4 p-4">
       <FilterKlappe aktiv={aktiv}>
-        <form method="get" action="/interessenten/links" className="grid gap-3 @2xl:grid-cols-3 @2xl:items-end">
+        <form method="get" action="/interessenten/links" className="grid gap-3 @2xl:grid-cols-2 @2xl:items-end @6xl:grid-cols-4">
           <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="Alle Objekte" sofort defaultValue={werte.ort} />
+          <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+            Neuvermietung
+            <Auswahl name="neuvermietung" optionen={[{ wert: "", text: "alle" }, ...neuvermietungen]} defaultValue={werte.neuvermietung} />
+          </label>
           <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
             Zeitpunkt
             <Auswahl name="phase" optionen={[{ wert: "", text: "alle" }, ...PHASEN.map((p) => ({ wert: p, text: PHASE_TEXT[p].titel }))]} defaultValue={werte.phase} />
@@ -40,7 +45,7 @@ export function LinkFilterFormular({ werte, orte }: { werte: LinkFilterWerte; or
               defaultValue={werte.zustand}
             />
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm @2xl:col-span-2">
+          <label className="flex min-h-11 items-center gap-2 text-sm @6xl:col-span-3">
             <input type="checkbox" name="beendete" value="1" defaultChecked={werte.beendete === "1"} className="size-4 shrink-0 accent-akzent" />
             auch abgelaufene und widerrufene der letzten {LINK_BEENDET_TAGE} Tage zeigen
           </label>

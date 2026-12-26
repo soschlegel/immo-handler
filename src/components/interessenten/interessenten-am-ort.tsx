@@ -1,82 +1,56 @@
+import { BeginnenDialog } from "@/components/neuvermietung/beginnen-dialog";
+import { NeuvermietungenListe } from "@/components/neuvermietung/neuvermietungen-liste";
 import { FormularLink } from "@/components/formular/formular-link";
 import { Verweis } from "@/components/ui/verweis";
-import { formatiereZeitpunkt, heute as heuteBerechnen } from "@/lib/datum";
+import { heute as heuteBerechnen } from "@/lib/datum";
 import { formularSeite } from "@/lib/formular/adresse";
-import { MAX_OFFEN_GESAMT } from "@/lib/interessenten/arten";
 import type { Akteur } from "@/server/access/regeln";
 import type { OrtRechte } from "@/server/access/sicht";
 import { listeInteressenten } from "@/server/dienste/interessenten";
-import { listeEinladungslinks } from "@/server/dienste/interessenten-linkliste";
-import { holeOffenenLink, linkVorgaben, MELDUNG_VERMIETER_FEHLT } from "@/server/dienste/interessenten-links";
-import { linkFelder, linkWerte } from "./felder";
+import { beginnVorgaben, neuvermietungAnEinheit } from "@/server/dienste/neuvermietungen";
 import { InteressentenListe } from "./interessenten-liste";
-import { LinkAktionen } from "./link-aktionen";
-import { LinkListe } from "./linkliste";
-import { LinkDialog } from "./link-dialog";
 
-/** Offene Interessenten einer Einheit mit Anlegen und offenem Link für Aushang oder Anzeige. */
+/**
+ * Neuvermietung einer Einheit im Reiter „Vermietung“ (Paket „neuvermietung“): der laufende Vorgang mit seinen offenen Interessenten, sonst der
+ * Weg, eine zu beginnen. Angebot, Links und Termine stehen auf der Seite des Vorgangs.
+ */
 export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur: Akteur; wohnungId: string; rechte: OrtRechte }) {
   const web = rechte.schreiben && akteur.art === "sitzung";
-  const ort = { art: "wohnung" as const, id: wohnungId };
-  const [offen, alle, persoenliche, link, vorgaben] = await Promise.all([
-    listeInteressenten(akteur, { ort, stand: "offen", proSeite: 20 }),
-    listeInteressenten(akteur, { ort, proSeite: 1 }),
-    listeEinladungslinks(akteur, { ort, nurPersoenliche: true, proSeite: 10 }),
-    web ? holeOffenenLink(akteur, wohnungId) : null,
-    web ? linkVorgaben(akteur, wohnungId) : null,
-  ]);
+  const { offen, fruehere } = await neuvermietungAnEinheit(akteur, wohnungId);
+  const [liste, vorgaben] = await Promise.all([offen ? listeInteressenten(akteur, { neuvermietungId: offen.id, stand: "offen", proSeite: 20 }) : null, web && !offen ? beginnVorgaben(akteur, wohnungId) : null]);
   return (
-    <section aria-labelledby="interessenten-titel" id="interessenten" className="min-w-0">
+    <section aria-labelledby="neuvermietung-titel" id="interessenten" className="min-w-0" data-testid="neuvermietung-am-ort">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id="interessenten-titel" className="text-base font-semibold tracking-tight">
-          Interessenten{offen.gesamt > 0 ? ` (${offen.gesamt})` : ""}
+        <h2 id="neuvermietung-titel" className="text-base font-semibold tracking-tight">
+          Neuvermietung
         </h2>
         <div className="flex flex-wrap items-center gap-2">
-          {alle.gesamt > offen.eintraege.length && (
-            <Verweis href={`/interessenten?ort=wohnung:${wohnungId}&stand=alle`} className="text-sm">Alle {alle.gesamt}</Verweis>
+          {fruehere > 0 && (
+            <Verweis href={`/interessenten?ort=wohnung:${wohnungId}&zustand=abgeschlossen`} className="text-sm">
+              {`Frühere (${fruehere})`}
+            </Verweis>
           )}
           {web && (
             <FormularLink href={formularSeite("/interessenten/neu", { wohnung: wohnungId }, `/wohnungen/${wohnungId}?reiter=mietverhaeltnisse`)} icon="plus">
               Interessent anlegen
             </FormularLink>
           )}
+          {vorgaben && <BeginnenDialog wohnungId={wohnungId} vorgaben={vorgaben} />}
         </div>
       </div>
-      <InteressentenListe interessenten={offen.eintraege} heute={heuteBerechnen()} leerText="Keine offenen Interessenten." />
-      {persoenliche.gesamt > 0 && (
-        <div className="mt-5" data-testid="links-der-einheit">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Offene Links an Interessenten ({persoenliche.gesamt})</h3>
-            {persoenliche.gesamt > persoenliche.eintraege.length && (
-              <Verweis href={`/interessenten/links?ort=wohnung:${wohnungId}`} className="text-sm">Alle anzeigen</Verweis>
-            )}
-          </div>
-          <LinkListe links={persoenliche.eintraege} jetzt={new Date()} leerText="Keine offenen Links." />
-        </div>
-      )}
-      {web && vorgaben && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-gedaempft" data-testid="offener-link">
-          {vorgaben.vermieterFehlt ? (
-            <p className="lesebreite">{MELDUNG_VERMIETER_FEHLT}</p>
-          ) : (
-            <>
-              <p className="min-w-0 flex-1 basis-60">
-                {link ? `Offener Link gültig bis ${formatiereZeitpunkt(link.laeuftAbAm)} Uhr, ${link.eingaenge} von höchstens ${MAX_OFFEN_GESAMT} Anfragen in 30 Tagen.` : "Offener Link für Aushang oder Anzeige: Wer ihn ausfüllt, steht hier als neue Anfrage."}
-              </p>
-              <LinkDialog
-                adresse="offenerlink-neu"
-                knopf={link ? "Neuen offenen Link erzeugen" : "Offenen Link erzeugen"}
-                titel="Offenen Link erzeugen"
-                beschreibung="Fragt nur Name, eine Kontaktangabe und Wunschtermine. Gefragt und gezeigt wird, was Sie hier freigeben."
-                felder={linkFelder("BESICHTIGUNG", vorgaben)}
-                werte={linkWerte("BESICHTIGUNG", vorgaben)}
-                versteckt={{ wohnungId }}
-                einmalig={false}
-              />
-              {link && <LinkAktionen l={{ id: link.id, mitPin: false, pinFehlversuche: 0, pinGesperrtAm: null }} offen />}
-            </>
+      {offen && liste ? (
+        <div className="flex flex-col gap-4">
+          <NeuvermietungenListe neuvermietungen={[offen]} leerText="" />
+          {liste.gesamt > 0 && <InteressentenListe interessenten={liste.eintraege} heute={heuteBerechnen()} leerText="" />}
+          {liste.gesamt > liste.eintraege.length && (
+            <Verweis href={`/neuvermietungen/${offen.id}`} className="text-sm">{`Alle ${liste.gesamt} Interessenten`}</Verweis>
           )}
         </div>
+      ) : (
+        <p className="lesebreite text-sm text-gedaempft">
+          Es läuft keine Neuvermietung. Sie bündelt Angebot, Exposé, Besichtigungen, Interessenten und Links dieser Einheit.
+          {web && " Legen Sie gleich einen Interessenten an, beginnt sie von selbst."}
+        </p>
       )}
     </section>
   );

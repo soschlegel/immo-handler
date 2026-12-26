@@ -11,6 +11,7 @@ import { leseFinanzOrt, type FinanzOrt } from "./finanz-ort";
 export interface InteressentenFilter {
   stand?: InteressentStand | "offen" | "beendet";
   ort?: FinanzOrt;
+  neuvermietungId?: string;
   seite?: number;
   proSeite?: number;
   offset?: number;
@@ -23,6 +24,7 @@ export function interessentenBedingung(f: InteressentenFilter): Prisma.Interesse
   if (f.stand === "offen") und.push(OFFENER_INTERESSENT);
   else if (f.stand === "beendet") und.push({ stand: { in: [...BEENDET] } });
   else if (f.stand) und.push({ stand: f.stand });
+  if (f.neuvermietungId) und.push({ neuvermietungId: f.neuvermietungId });
   if (f.ort) und.push(f.ort.art === "wohnung" ? { wohnungId: f.ort.id } : { wohnung: { wohnobjektId: f.ort.id } });
   return und.length ? { AND: und } : {};
 }
@@ -30,8 +32,10 @@ export function interessentenBedingung(f: InteressentenFilter): Prisma.Interesse
 type Roh = Record<string, unknown>;
 const textAus = (roh: Roh, k: string) => (typeof roh[k] === "string" ? (roh[k] as string).trim() : "");
 
-/** Ort und Seite: dieselben Felder für Interessenten und Links. */
-function leseGemeinsames(roh: Roh, f: { ort?: FinanzOrt; seite?: number }, fehler: Record<string, string>): void {
+/** Ort, Neuvermietung und Seite: dieselben Felder für Interessenten und Links. */
+function leseGemeinsames(roh: Roh, f: { ort?: FinanzOrt; neuvermietungId?: string; seite?: number }, fehler: Record<string, string>): void {
+  const neuvermietung = textAus(roh, "neuvermietung");
+  if (neuvermietung) f.neuvermietungId = neuvermietung.slice(0, 50);
   const ort = { ort: textAus(roh, "ort"), wohnobjektId: textAus(roh, "wohnobjekt"), wohnungId: textAus(roh, "wohnung") };
   if (ort.ort || ort.wohnobjektId || ort.wohnungId) {
     try {
@@ -61,6 +65,7 @@ export function leseInteressentenFilter(roh: Roh): InteressentenFilter {
 
 export interface LinkFilter {
   ort?: FinanzOrt;
+  neuvermietungId?: string;
   phase?: InteressentPhase;
   /** „bald“: läuft in den nächsten Tagen ab; „gesperrt“: zu viele falsche PINs */
   zustand?: "bald" | "gesperrt";
@@ -93,6 +98,7 @@ export function linkBedingung(f: LinkFilter, jetzt: Date): Prisma.InteressentLin
   if (f.zustand === "gesperrt") und.push({ pinGesperrtAm: { not: null } });
   if (f.phase) und.push({ phase: f.phase });
   if (f.nurPersoenliche) und.push({ interessentId: { not: null } });
+  if (f.neuvermietungId) und.push({ neuvermietungId: f.neuvermietungId });
   if (f.ort) und.push(f.ort.art === "wohnung" ? { wohnungId: f.ort.id } : { wohnung: { wohnobjektId: f.ort.id } });
   return { AND: und };
 }

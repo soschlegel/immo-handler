@@ -1,6 +1,7 @@
 // Exposé einer Einheit für die Neuvermietung (Paket „Exposé“). Fotos und Grundriss sind Dokumente an der Einheit
 // (Kategorien FOTO und GRUNDRISS) – gleiche Ablage, Upload-Prüfungen, Auslieferung und Upload-Wege für Assistenten wie
 // alle Dokumente; der Datensatz `Expose` hält die Angaben fürs Exposé, Reihenfolge, Titelbild und gewählten Grundriss.
+// Kaltmiete, Nebenkosten, Kaution und „frei ab“ stehen am Angebot der Neuvermietung (src/server/neuvermietung/angebot.ts), nie hier.
 // Rechte wie Stammdaten: Lesen ab VIEWER, Ändern ab EDITOR (auch per Schreib-Key), Fotos entfernen als Unterangabe
 // (ab EDITOR über die Web-Sitzung), das PDF erzeugen nur ein Mensch über die Web-Sitzung (ab EDITOR). Mieter nie.
 
@@ -21,6 +22,8 @@ import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@
 import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, handeltFuer, ladeSicht, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
+import { vorauszahlungCent } from "@/lib/neuvermietung/angebot";
+import { ladeAngebot } from "@/server/neuvermietung/angebot";
 import { vermieterBezeichnung } from "@/lib/eigentum";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { db, type Tx } from "@/server/db";
@@ -57,10 +60,6 @@ const EXPOSE_LEER = {
   sonstiges: null,
   merkmale: [] as string[],
   freieMerkmale: [] as string[],
-  kaltmieteCent: null,
-  nebenkostenCent: null,
-  kautionCent: null,
-  freiAb: null,
   kontaktName: null,
   kontaktEmail: null,
   kontaktTelefon: null,
@@ -76,8 +75,7 @@ async function ladeRoh(id: string) {
     include: {
       wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true, baujahr: true, energieausweis: true } },
       energieausweis: true,
-      expose: true,
-      mietverhaeltnisse: { orderBy: { beginn: "desc" }, select: { beginn: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true, kautionCent: true } },
+      expose: { omit: { altKaltmieteCent: true, altNebenkostenCent: true, altKautionCent: true, altFreiAb: true } },
       dokumente: { where: { kategorie: { in: ["FOTO", "GRUNDRISS", "EXPOSE"] } }, select: DATEI_FELDER, orderBy: { erstelltAm: "asc" } },
     },
   });
@@ -105,7 +103,7 @@ async function vermieterKontakt(akteur: Akteur, wohnungId: string) {
 /**
  * Alles für den Reiter „Exposé“ und das PDF: Angaben (Version 0, wenn noch keine gespeichert sind), Fotos in
  * Reihenfolge mit Titelbild, Grundrisse, Energieausweis des Gebäudes mit fehlenden Pflichtangaben, Vorschläge aus
- * vorhandenen Daten, erzeugte Exposés. Keine Daten von Mietern (nur Beträge des letzten Mietverhältnisses als Vorschlag).
+ * vorhandenen Daten, erzeugte Exposés. Keine Daten von Mietern (höchstens Beträge des letzten Mietverhältnisses als Vorschlag fürs Angebot).
  */
 export async function holeExpose(akteur: Akteur, wohnungId: string) {
   verlangeLesen(akteur);
@@ -140,7 +138,7 @@ async function ansichtAus(akteur: Akteur, w: Awaited<ReturnType<typeof ladeRoh>>
   const noetig = brauchtEnergieausweis(w.art);
   const ausweisAngaben = ausweis && { ...ausweis, kennwert: ausweis.kennwert?.toString() ?? null };
 
-  const letztes = w.mietverhaeltnisse.find((m) => m.beginn.getTime() <= stichtag.getTime()) ?? w.mietverhaeltnisse[0] ?? null;
+  const { quelle, neuvermietungId, angebot } = await ladeAngebot(db, w.id, stichtag);
   const kontakt = await vermieterKontakt(akteur, w.id);
 
   return {
@@ -155,6 +153,18 @@ async function ansichtAus(akteur: Akteur, w: Awaited<ReturnType<typeof ladeRoh>>
       wohnobjekt: { id: w.wohnobjekt.id, name: w.wohnobjekt.name, strasse: w.wohnobjekt.strasse, plz: w.wohnobjekt.plz, ort: w.wohnobjekt.ort, baujahr: w.wohnobjekt.baujahr },
     },
     angaben,
+    /** `quelle`: offene Neuvermietung, letzte abgeschlossene oder nur ein Vorschlag (noch nie eine) */
+    angebot: {
+      quelle,
+      neuvermietungId,
+      kaltmieteCent: angebot.kaltmieteCent,
+      nebenkostenCent: vorauszahlungCent(angebot),
+      kalteNebenkostenCent: angebot.kalteNebenkostenCent,
+      heizkostenCent: angebot.heizkostenCent,
+      haushaltsstromCent: angebot.haushaltsstromCent,
+      kautionCent: angebot.kautionCent,
+      freiAb: angebot.freiAb,
+    },
     fotos: fotos.map((f) => ({ ...datei(f), titelbild: f.id === titelbild?.id })),
     grundrisse: grundrisse.map((g) => ({ ...datei(g), gewaehlt: g.id === grundriss?.id })),
     energieausweis: {
@@ -166,9 +176,6 @@ async function ansichtAus(akteur: Akteur, w: Awaited<ReturnType<typeof ladeRoh>>
       fehlend: noetig ? fehlendePflichtangaben(ausweisAngaben, stichtag) : [],
     },
     vorschlaege: {
-      kaltmieteCent: letztes?.kaltmieteCent ?? null,
-      nebenkostenCent: letztes?.nebenkostenVorauszahlungCent ?? null,
-      kautionCent: letztes?.kautionCent ?? null,
       kontaktName: kontakt?.name ?? null,
       kontaktEmail: kontakt?.email ?? null,
       kontaktTelefon: kontakt?.telefon ?? null,
@@ -226,12 +233,7 @@ async function pruefeVerweise(tx: Tx, wohnungId: string, d: ExposeDaten) {
 
 /** Formular-/Schnittstellenfelder → Spalten (nur übergebene Felder). */
 function zuPrisma(d: ExposeDaten): Prisma.ExposeUncheckedUpdateInput {
-  const { kaltmiete, nebenkosten, kaution, ...rest } = d;
-  const aus: Record<string, unknown> = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
-  if (kaltmiete !== undefined) aus.kaltmieteCent = kaltmiete;
-  if (nebenkosten !== undefined) aus.nebenkostenCent = nebenkosten;
-  if (kaution !== undefined) aus.kautionCent = kaution;
-  return aus as Prisma.ExposeUncheckedUpdateInput;
+  return Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined));
 }
 
 /**

@@ -3,10 +3,11 @@ import { notFound, redirect } from "next/navigation";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { MietverhaeltnisFormular } from "@/components/formular/mietverhaeltnis-formular";
 import { MIETVERHAELTNIS_FELDER } from "@/components/stammdaten/felder";
-import { datumZuEingabe, formatiereZeitpunkt } from "@/lib/datum";
+import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
 import { formatiereIban } from "@/lib/iban";
 import { PRUEFDATEN_WOCHEN_MAX, PRUEFDATEN_WOCHEN_VORGABE } from "@/lib/interessenten/arten";
+import { vorauszahlungCent } from "@/lib/neuvermietung/angebot";
 import { einheitText } from "@/lib/nutzung";
 import { nachnameAus } from "@/lib/schreiben/anrede";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -39,12 +40,12 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
   );
   if (!v) notFound();
   if (v.stand !== "AUSGEWAEHLT") redirect(`/interessenten/${id}`);
-  const e = v.wohnung.expose;
+  const a = v.angebot;
   const offen = (await holeInteressent(akteur, id)).pruefung?.vorschlaege.length ?? 0;
   return (
     <MietverhaeltnisFormular
       titel="Als Mieter übernehmen"
-      beschreibung={`für ${einheitText(v.wohnung.art)} ${v.wohnung.bezeichnung}. Bitte alles prüfen: Mit dem Absenden entsteht das Mietverhältnis.${offen ? ` Achtung: ${offen === 1 ? "Eine Angabe" : `${offen} Angaben`} aus den Links ${offen === 1 ? "ist" : "sind"} noch nicht übernommen und ${offen === 1 ? "fehlt" : "fehlen"} hier.` : ""}`}
+      beschreibung={`für ${einheitText(v.wohnung.art)} ${v.wohnung.bezeichnung}. Miete, Vorauszahlung, Kaution und Beginn sind aus dem Angebot vorbelegt. Bitte alles prüfen: Mit dem Absenden entsteht das Mietverhältnis, und die Neuvermietung ist abgeschlossen.${offen ? ` Achtung: ${offen === 1 ? "Eine Angabe" : `${offen} Angaben`} aus den Links ${offen === 1 ? "ist" : "sind"} noch nicht übernommen und ${offen === 1 ? "fehlt" : "fehlen"} hier.` : ""}`}
       pfad={[
         { text: "Interessenten", href: "/interessenten" },
         { text: v.mieter.map((m) => m.name).join(", "), href: `/interessenten/${id}` },
@@ -53,10 +54,10 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
       aktion={uebernimmAlsMieterAktion}
       felder={[...MIETVERHAELTNIS_FELDER.filter((f) => !f.name.startsWith("anschriftNachAuszug")), ...ZUSATZ, ...(v.nachweise.length ? [FRIST] : [])]}
       werte={{
-        beginn: datumZuEingabe(e?.freiAb),
-        kaltmiete: centZuEingabe(e?.kaltmieteCent),
-        nebenkostenVorauszahlung: centZuEingabe(e?.nebenkostenCent),
-        kaution: centZuEingabe(e?.kautionCent),
+        beginn: datumZuEingabe(a.freiAb),
+        kaltmiete: centZuEingabe(a.kaltmieteCent),
+        nebenkostenVorauszahlung: centZuEingabe(vorauszahlungCent(a)),
+        kaution: centZuEingabe(a.kautionCent),
         personen: v.personen === null ? "" : String(v.personen),
         iban: v.iban ? formatiereIban(v.iban) : "",
         kontoinhaber: v.kontoinhaber ?? "",
@@ -68,7 +69,7 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
       versteckt={{ id, baseVersion: String(v.version), gezeigt: v.gezeigt }}
       kontoAbFrage
       mieter={v.mieter.map((m) => ({ id: "", name: m.name, email: m.email ?? "", telefon: m.telefon ?? "", anrede: m.anrede === "HERR" || m.anrede === "FRAU" ? m.anrede : "", anredeNachname: m.anrede && nachnameAus(m.name) !== m.nachname ? m.nachname : "", anredeFrei: "", geburtsdatum: datumZuEingabe(m.geburtsdatum), bisherigeAnschrift: m.bisherigeAnschrift ?? "" }))}
-      unterlagen={v.selbstauskunft || v.nachweise.length ? { selbstauskunft: v.selbstauskunft, nachweise: v.nachweise.map((n) => ({ id: n.id, art: n.art, typ: n.typ, am: formatiereZeitpunkt(n.hochgeladenAm) })) } : undefined}
+      unterlagen={v.selbstauskunft || v.nachweise.length || v.mietangebot ? { selbstauskunft: v.selbstauskunft, mietangebot: v.mietangebot && { am: formatiereZeitpunkt(v.mietangebot.erzeugtAm), gueltigBis: v.mietangebot.gueltigBis && formatiereDatum(v.mietangebot.gueltigBis) }, nachweise: v.nachweise.map((n) => ({ id: n.id, art: n.art, typ: n.typ, am: formatiereZeitpunkt(n.hochgeladenAm) })) } : undefined}
       einzugAufgabe={v.wohnung.art !== "STELLPLATZ"}
       absenden="Mietverhältnis anlegen"
     />

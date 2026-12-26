@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
+import { angebotHref } from "@/components/interessenten/angebot-hinweis";
 import { Eingaben } from "@/components/interessenten/eingaben-karten";
 import { besichtigungText, STAND_FELDER, STAND_TON } from "@/components/interessenten/felder";
 import { InteressentAbzeichen } from "@/components/interessenten/interessenten-liste";
 import { LinksKarte } from "@/components/interessenten/links-karte";
+import { SchreibenKarte } from "@/components/interessenten/schreiben-karte";
 import { VorschlaegeFormular } from "@/components/interessenten/vorschlaege-formular";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -19,7 +21,7 @@ import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute as heuteBerechnen } from "@/lib/datum";
 import { formatiereIban } from "@/lib/iban";
 import { STAND_TEXT, UNTERLAGE_TEXT, type InteressentStand } from "@/lib/interessenten/arten";
-import { interessentName, istOhneVertrag, personName, type LoeschGrund } from "@/lib/interessenten/regeln";
+import { interessentName, istBeendet, istOhneVertrag, personName, type LoeschGrund } from "@/lib/interessenten/regeln";
 import { MIETER_ANREDE_TEXT } from "@/lib/schreiben/anrede";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { rechteAmOrt } from "@/server/access/sicht";
@@ -102,6 +104,7 @@ function PersonenKarte({ i }: { i: InteressentAnsicht }) {
             ...(i.wunschtermine ? [{ titel: "Wann es passt (aus der Anfrage)", wert: i.wunschtermine, breit: true }] : []),
             ...(stamm?.iban ? [{ titel: "Bankverbindung", wert: `${formatiereIban(stamm.iban)}${stamm.kontoinhaber ? `, ${stamm.kontoinhaber}` : ""}`, breit: true }] : []),
             ...(stamm?.notfallName ? [{ titel: "Notfallkontakt", wert: [stamm.notfallName, stamm.notfallBeziehung, stamm.notfallTelefon].filter(Boolean).join(", "), breit: true }] : []),
+            ...(i.pruefung?.amt.zahlt ? [{ titel: "Miete zahlt", wert: i.pruefung.amt.angegeben ? "öffentliche Stelle (laut Selbstauskunft)" : "öffentliche Stelle (von Ihnen eingetragen)", breit: true }] : []),
             { titel: "Herkunft", wert: i.offenerLinkId ? "offener Link" : "von Ihnen angelegt" },
             { titel: "Interne Notiz", wert: i.notiz, aufklappbar: true },
           ]}
@@ -127,7 +130,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
   return (
     <>
       <Seitenkopf
-        vorzeile={<Brotkrumen pfad={[{ text: "Interessenten", href: "/interessenten" }, { text: ortName, href: `/wohnungen/${i.wohnungId}?reiter=mietverhaeltnisse` }, { text: "Interessent" }]} />}
+        vorzeile={<Brotkrumen pfad={[{ text: "Interessenten", href: "/interessenten" }, { text: `Neuvermietung ${ortName}`, href: i.neuvermietungId ? `/neuvermietungen/${i.neuvermietungId}` : `/wohnungen/${i.wohnungId}?reiter=mietverhaeltnisse` }, { text: "Interessent" }]} />}
         titel={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="min-w-0 break-words">{interessentName(i.personen)}</span>
@@ -168,7 +171,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                 id={i.id}
                 was="Interessent"
                 text={`Alles zu dieser Person verschwindet. Im Protokoll bleibt nur, dass gelöscht wurde, ohne Namen.${i.mietverhaeltnisId ? " Das Mietverhältnis bleibt." : ""} Das lässt sich nicht rückgängig machen.`}
-                mitgeloescht={["Angaben, Notizen und Verlauf", "Links und alle Eingaben", ...(i.unterlagenArten.length ? [`${i.unterlagenArten.length} ${i.unterlagenArten.length === 1 ? "Nachweis" : "Nachweise"} mit Datei`] : []), ...(i.aufgaben.length ? ["Aufgabe zur Besichtigung"] : [])]}
+                mitgeloescht={["Angaben, Notizen und Verlauf", "Links und alle Eingaben", ...(i.pruefung?.schreiben.length ? ["Mietangebot und Vertragsentwurf"] : []), ...(i.unterlagenArten.length ? [`${i.unterlagenArten.length} ${i.unterlagenArten.length === 1 ? "Nachweis" : "Nachweise"} mit Datei`] : []), ...(i.aufgaben.length ? ["Aufgabe zur Besichtigung"] : [])]}
               />
             )}
           </>
@@ -190,16 +193,30 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
               <KarteKopf titel="Übrige Interessenten" />
               <KarteInhalt className="flex flex-col gap-3 text-sm">
                 <p className="lesebreite text-gedaempft">
-                  Zu dieser Einheit {uebrige === 1 ? "gibt es noch einen offenen Interessenten" : `gibt es noch ${uebrige} offene Interessenten`}. Mit der Absage beginnt die Frist zum Löschen.
+                  Zu dieser Neuvermietung {uebrige === 1 ? "gibt es noch einen offenen Interessenten" : `gibt es noch ${uebrige} offene Interessenten`}. Mit der Absage beginnt die Frist zum Löschen.
                 </p>
                 <div>
-                  <FormularDialog knopf="Übrigen absagen" titel="Übrigen Interessenten absagen?" aktion={sageUebrigenAbAktion} felder={[]} versteckt={{ id }} absenden="Absagen" vorspann={<p className="text-gedaempft">Alle übrigen offenen Interessenten dieser Einheit bekommen den Stand „abgesagt“. Verschickt wird nichts – bitte sagen Sie ihnen selbst Bescheid.</p>} />
+                  <FormularDialog knopf="Übrigen absagen" titel="Übrigen Interessenten absagen?" aktion={sageUebrigenAbAktion} felder={[]} versteckt={{ id }} absenden="Absagen" vorspann={<p className="text-gedaempft">Alle übrigen offenen Interessenten dieser Neuvermietung bekommen den Stand „abgesagt“. Verschickt wird nichts – bitte sagen Sie ihnen selbst Bescheid.</p>} />
                 </div>
               </KarteInhalt>
             </Karte>
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-6">
+          {p && vorgaben && (
+            <div className="raster-breit items-start">
+              {!istBeendet(i.stand) && <LinksKarte id={i.id} stand={i.stand} links={p.links} vorgaben={vorgaben} amtZahlt={p.amt.zahlt} schreibenVorhanden={p.schreiben.length > 0} />}
+              <SchreibenKarte
+                id={i.id}
+                stand={i.stand}
+                pruefung={p}
+                heute={heute}
+                mieteFehlt={vorgaben.kaltmieteCent === null}
+                aufteilungFehlt={vorgaben.aufteilungPruefen}
+                angebotHref={vorgaben.neuvermietungId ? angebotHref(vorgaben.neuvermietungId) : null}
+              />
+            </div>
+          )}
           {p && (p.eingaben.length > 0 || i.neueAngaben) && (
             <Karte data-testid="eingaben-karte">
               <KarteKopf titel="Eingaben aus den Links" beschreibung="Texte der Person selbst, ungeprüft. Nichts davon gilt, bevor Sie es übernehmen." />
@@ -215,7 +232,6 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
             </Karte>
           )}
           <div className="raster-breit items-start">
-            {p && vorgaben && <LinksKarte id={i.id} stand={i.stand} links={p.links} vorgaben={vorgaben} />}
             {p && p.unterlagen.length > 0 && (
               <Karte data-testid="nachweise-karte">
                 <KarteKopf titel={`Nachweise (${p.unterlagen.length})`} beschreibung="Nicht unter Dokumente: keine Texterkennung, keine KI, nicht für Mieter. Jeder Abruf steht im Protokoll." />

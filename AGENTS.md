@@ -230,6 +230,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Ausgeblendete Felder behalten ihren Wert:** Formularfelder nur über die Angabe `bereich` in der Felddefinition ausblenden, nie durch Weglassen des Felds, damit Speichern nichts löscht.
 - **Versand nur über `sendeMail`:** E-Mails verlassen die App nur über `sendeMail` (`src/server/dienste/mail-versand.ts`), nach Vorschau und Klick eines Menschen in der Web-Oberfläche; Worker, REST und MCP laden keinen Versand (Wächter `src/server/mail/mail-wege.test.ts`).
 - **Versandweg nur über `weg.ts`:** Welcher Versandweg für wen wählbar, vorbelegt und nutzbar ist, entscheidet nur `src/server/mail/weg.ts`; ein Gmail-Postfach nutzt nur die Person, der es gehört, und Serveradressen im eigenen Netz trägt nur ein Admin ein.
+- **Angebot nur über `angebot.ts`:** Kaltmiete, Nebenkosten, Kaution und „frei ab“ vor dem Vertrag kommen nur aus `src/server/neuvermietung/angebot.ts` (Links, Exposé, Mietangebot, Vertragsentwurf, Übernahme), nie aus den alten Exposé-Feldern oder aus Links.
+- **Schreiben an Interessenten:** Mietangebot und Vertragsentwurf liegen in `InteressentSchreiben`, nie als gewöhnliches Dokument, solange jemand Interessent ist; erst bei der Übernahme als Mieter wird das Mietangebot ein Dokument am Mietverhältnis.
+- **Gruppen nur über `ermittleNebenkosten`:** Kalte Nebenkosten, Heizung mit Warmwasser und Haushaltsstrom gruppiert nur `ermittleNebenkosten` (`src/lib/neuvermietung/nebenkosten-ermittlung.ts`); eine Zuordnung nach Wörtern der Bezeichnung ist nur ein Vorschlag, den der Mensch bestätigt.
+- **Sperrreihenfolge Neuvermietung:** Sperren immer in der Reihenfolge Neuvermietung, Interessent, Link.
 
 ## Sparsam mit Kontext arbeiten
 

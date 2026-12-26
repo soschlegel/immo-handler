@@ -25,6 +25,7 @@ export const LISTEN = {
   schaeden: { gemeldet: 48, ort: 56, handwerker: 72, termin: 72 },
   // Paket „interessenten“
   interessenten: { seit: 48, ort: 56, kontakt: 72, besichtigung: 72 },
+  neuvermietungen: { angebot: 48, interessenten: 56, besichtigung: 72, zeitraum: 72 },
   einladungslinks: { ablauf: 48, ort: 56, gespeichert: 56, geoeffnet: 80, erzeugt: 80 },
   vertraege: { laufzeit: 56, art: 72, anbieter: 72, ort: 72 },
   darlehen: { zinsbindung: 48, ort: 56, betrag: 72, zinssatz: 72, rate: 72, laufzeit: 72 },

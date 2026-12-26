@@ -8,6 +8,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
 import { legeEnergieausweisAn } from "@/server/dienste/energieausweise";
 import { fuegeExposeDateiHinzu, speichereExpose } from "@/server/dienste/expose";
+import { beginneNeuvermietung } from "@/server/dienste/neuvermietungen";
 
 type Rgb = [number, number, number];
 
@@ -127,6 +128,7 @@ export async function legeExposeAn(a: Akteur): Promise<void> {
     await fuegeExposeDateiHinzu(a, w.id, "FOTO", { name: `raum-${i + 1}.png`, inhalt: raumBild(r.wand, r.boden, 960, 720, r.hochkant) }, r.titel);
   }
   const gr = await fuegeExposeDateiHinzu(a, w.id, "GRUNDRISS", { name: "grundriss-whg-2.png", inhalt: grundrissBild() }, "Grundriss Whg. 2");
+  await beginneNeuvermietung(a, w.id, { kaltmiete: "690", kalteNebenkosten: "130", heizkosten: "80", kaution: "2.070", freiAb: `${new Date().getFullYear() + 1}-02-01`, tiere: "ABSPRACHE" });
   await speichereExpose(a, w.id, 0, {
     ueberschrift: "Helle 3-Zimmer-Altbauwohnung mit Balkon in Leipzig",
     beschreibung: BESCHREIBUNG,
@@ -135,10 +137,6 @@ export async function legeExposeAn(a: Akteur): Promise<void> {
       "Ruhige Seitenstraße im Waldstraßenviertel. Straßenbahn in 3 Minuten, Hauptbahnhof in 15 Minuten. Bäcker, Supermarkt und Grundschule in der Nähe, der Park ist zu Fuß erreichbar.",
     merkmale: ["BALKON", "EINBAUKUECHE", "KELLER", "BADEWANNE"],
     freieMerkmale: "Fahrradraum\nStuck im Treppenhaus",
-    kaltmiete: "690",
-    nebenkosten: "210",
-    kaution: "2.070",
-    freiAb: `${new Date().getFullYear() + 1}-02-01`,
     rundgangUrl: "https://rundgang.example.com/musterstrasse-5-whg-2",
     grundrissId: gr.id,
   });

@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import * as einzel from "@/app/api/v1/[art]/[id]/route";
 import * as liste from "@/app/api/v1/[art]/route";
 import { hatTestDatenbank } from "@/server/dienste/test-hilfe";
+import { db } from "@/server/db";
+import { MELDUNG_IM_ANGEBOT } from "./expose";
 import { mitNutzern, neuerKey } from "./test-hilfe";
 
 const BASIS = "http://localhost/api/v1";
@@ -35,14 +37,19 @@ describe.skipIf(!hatTestDatenbank)("REST /api/v1 – Paket „Exposé“ (Datenb
     let x = (await json(await hole("exposes", w.id as string, key))).daten;
     expect(x).toMatchObject({ id: w.id, version: 0, vorhanden: false, energieausweis: { ort: "wohnobjekt", ortId: objekt.id, id: null } });
 
-    let r = await lege("exposes", key, { wohnungId: w.id, ueberschrift: "Helle Wohnung", kaltmieteCent: 80000, merkmale: ["BALKON"], freiAb: "2027-01-01" });
+    // Miete, Kaution und „frei ab“ stehen seit dem Paket „neuvermietung“ im Angebot: mit klarem Wegweiser abgelehnt
+    let r = await lege("exposes", key, { wohnungId: w.id, ueberschrift: "Helle Wohnung", kaltmieteCent: 80000 });
+    expect(r.status).toBe(400);
+    expect((await json(r)).felder).toMatchObject({ kaltmieteCent: MELDUNG_IM_ANGEBOT });
+    const nv = await db.neuvermietung.create({ data: { wohnungId: w.id as string, begonnenAm: new Date("2026-12-01"), kaltmieteCent: 80000, freiAb: new Date("2099-01-01") } });
+    r = await lege("exposes", key, { wohnungId: w.id, ueberschrift: "Helle Wohnung", merkmale: ["BALKON"] });
     expect(r.status).toBe(201);
     x = (await json(r)).daten;
-    expect(x).toMatchObject({ version: 1, kaltmieteCent: 80000, merkmale: ["BALKON"], freiAb: "2027-01-01" });
+    expect(x).toMatchObject({ version: 1, angebotQuelle: "OFFEN", neuvermietungId: nv.id, kaltmieteCent: 80000, merkmale: ["BALKON"], freiAb: "2099-01-01" });
     expect((await lege("exposes", lesen, { wohnungId: w.id })).status).toBe(403);
 
-    r = await aendere("exposes", w.id as string, key, { base_version: 1, kaltmieteCent: -1 });
-    expect((await json(r)).felder).toHaveProperty("kaltmieteCent");
+    r = await aendere("exposes", w.id as string, key, { base_version: 1, freiAb: null });
+    expect((await json(r)).felder).toHaveProperty("freiAb");
     r = await aendere("exposes", w.id as string, key, { base_version: 1, rundgangUrl: "http://x.example.com" });
     expect((await json(r)).felder).toHaveProperty("rundgangUrl");
     r = await aendere("exposes", w.id as string, key, { base_version: 1, beschreibung: "Vom Assistenten vorgeschlagen." });

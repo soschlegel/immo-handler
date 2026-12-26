@@ -31,6 +31,7 @@ import { kuendigungen } from "./kuendigung";
 import { schaeden } from "./schaeden";
 import { interessenten } from "./interessenten";
 import { einladungslinks } from "./einladungslinks";
+import { neuvermietungen } from "./neuvermietungen";
 import { adressbuch } from "./adressbuch";
 import { wissensartikel, wissensnotizen } from "./wissen";
 
@@ -126,6 +127,7 @@ export const ARTEN: readonly Art[] = [
   schaeden,
   interessenten,
   einladungslinks,
+  neuvermietungen,
   adressbuch,
   wissensartikel,
   wissensnotizen,

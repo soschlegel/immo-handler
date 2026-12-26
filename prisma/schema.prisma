@@ -450,6 +450,8 @@ model Wohnung {
   /// Paket „interessenten“
   interessenten      Interessent[]
   interessentenLinks InteressentLink[]
+  /// Paket „neuvermietung“
+  neuvermietungen    Neuvermietung[]
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -520,6 +522,7 @@ model Mietverhaeltnis {
   wgbWeg                       WohnungsgeberWeg?
   wgbZuordnungsmerkmal         String?
   interessenten                Interessent[]
+  neuvermietungen              Neuvermietung[]
   /// Paket „mailversand“: Schreiben, die per E-Mail an die Mieter gehen
   mails                        AusgehendeMail[]
 
@@ -2073,10 +2076,12 @@ model Expose {
   /// feste Merkmale (Schlüssel aus src/lib/expose.ts)
   merkmale         String[]
   freieMerkmale    String[]
-  kaltmieteCent    Int?
-  nebenkostenCent  Int?
-  kautionCent      Int?
-  freiAb           DateTime? @db.Date
+  /// Abgelöst (Paket „neuvermietung“): Das Angebot steht an der Neuvermietung. Nie mehr geschrieben, gelesen nur als Vorschlag für Einheiten
+  /// ohne jede Neuvermietung (src/server/neuvermietung/angebot.ts).
+  altKaltmieteCent   Int?      @map("kaltmieteCent")
+  altNebenkostenCent Int?      @map("nebenkostenCent")
+  altKautionCent     Int?      @map("kautionCent")
+  altFreiAb          DateTime? @map("freiAb") @db.Date
   kontaktName      String?
   kontaktEmail     String?
   kontaktTelefon   String?
@@ -3107,6 +3112,98 @@ enum WohnungsgeberWeg {
   ELEKTRONISCH
 }
 
+/// Paket „neuvermietung“
+enum NeuvermietungAbschluss {
+  VERMIETET
+  ABGEBROCHEN
+}
+
+enum TiereErlaubt {
+  JA
+  NEIN
+  ABSPRACHE
+}
+
+/// Wie die Selbstauskunft nach dem Einkommen fragt (src/lib/interessenten/link.ts)
+enum EinkommensFrage {
+  SCHWELLE
+  BETRAG
+}
+
+enum InteressentSchreibenArt {
+  MIETANGEBOT
+  VERTRAGSENTWURF
+}
+
+/// Vorgang „Neuvermietung“ einer Einheit: hält das Angebot an genau einer Stelle und bündelt Interessenten und Links. Höchstens eine offene je
+/// Einheit (Teil-Index). Bleibt ohne Personenbezug stehen, wenn die Interessenten gelöscht sind.
+/// CHECK-Bedingungen (Migration): Abschlusstag und Grund nur zusammen, Mietverhältnis nur bei VERMIETET, Beträge nicht negativ.
+model Neuvermietung {
+  id                   String                  @id @default(cuid())
+  wohnungId            String
+  begonnenAm           DateTime                @db.Date
+  abgeschlossenAm      DateTime?               @db.Date
+  abschluss            NeuvermietungAbschluss?
+  mietverhaeltnisId    String?
+  /// Angebot
+  kaltmieteCent        Int?
+  /// Vorauszahlung getrennt; die Summe ist die Vorauszahlung des Mietverhältnisses (src/lib/neuvermietung/angebot.ts)
+  kalteNebenkostenCent Int?
+  /// Heizung und zentrale Warmwasserbereitung
+  heizkostenCent       Int?
+  /// Strom der Wohnung, wenn er über die Nebenkosten läuft; nie Allgemeinstrom
+  haushaltsstromCent   Int?
+  /// Die Nebenkosten stammen aus einem Gesamtbetrag; ob Heizkosten darin stecken, hat noch niemand geprüft
+  aufteilungPruefen    Boolean                 @default(false)
+  kautionCent          Int?
+  /// frühester Einzug; leer = nach Vereinbarung
+  freiAb               DateTime?               @db.Date
+  tiere                TiereErlaubt?
+  /// Vorgaben für Links; die Anschrift gilt nur für Links ab der Selbstauskunft
+  linkAnschrift        Boolean                 @default(true)
+  linkZimmer           Boolean                 @default(true)
+  linkFlaeche          Boolean                 @default(true)
+  einkommensFrage      EinkommensFrage         @default(SCHWELLE)
+  /// leer = Vorschlag der App (das Dreifache der Warmmiete)
+  schwelleCent         Int?
+  /// interne Notiz, bleibt nach dem Löschen der Interessenten stehen
+  notiz                String?
+  /// Zahl aller je angelegten Interessenten; sinkt beim Löschen nicht
+  anfragen             Int                     @default(0)
+  version              Int                     @default(1)
+  erstelltAm           DateTime                @default(now())
+  geaendertAm          DateTime                @updatedAt
+
+  wohnung         Wohnung           @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
+  mietverhaeltnis Mietverhaeltnis?  @relation(fields: [mietverhaeltnisId], references: [id], onDelete: SetNull)
+  interessenten   Interessent[]
+  links           InteressentLink[]
+
+  @@unique([wohnungId], map: "Neuvermietung_offen_je_einheit_key", where: raw("\"abgeschlossenAm\" IS NULL"))
+  @@index([wohnungId, begonnenAm])
+  @@index([mietverhaeltnisId])
+}
+
+/// Mietangebot und Vertragsentwurf für einen Interessenten (Paket „neuvermietung“). Bewusst kein `Dokument`: Der Name des Interessenten käme
+/// sonst in Suche, KI, Exporte und REST/MCP. Wird mit dem Interessenten gelöscht.
+model InteressentSchreiben {
+  id            String                  @id @default(cuid())
+  interessentId String
+  art           InteressentSchreibenArt
+  /// ohne Namen
+  dateiname     String
+  groesse       Int
+  sha256        String
+  /// nur Mietangebot
+  gueltigBis    DateTime?               @db.Date
+  erstelltAm    DateTime                @default(now())
+
+  interessent Interessent @relation(fields: [interessentId], references: [id], onDelete: Cascade)
+
+  @@index([interessentId])
+  @@index([sha256])
+}
+
 model Interessent {
   id                    String           @id @default(cuid())
   wohnungId             String
@@ -3140,6 +3237,10 @@ model Interessent {
   mietverhaeltnisId     String?
   /// über diesen offenen Link eingegangen
   offenerLinkId         String?
+  /// Paket „neuvermietung“; leer nur, wenn es sie nicht mehr gibt
+  neuvermietungId       String?
+  /// von der Verwaltung gesetzt: Eine öffentliche Stelle zahlt die Miete. Wie Prüfangaben nur für Bearbeiter, nie in REST/MCP
+  amtZahlt              Boolean          @default(false)
   version               Int              @default(1)
   erstelltAm            DateTime         @default(now())
   geaendertAm           DateTime         @updatedAt
@@ -3147,6 +3248,8 @@ model Interessent {
   wohnung         Wohnung                @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis?       @relation(fields: [mietverhaeltnisId], references: [id], onDelete: SetNull)
   offenerLink     InteressentLink?       @relation("OffenerLink", fields: [offenerLinkId], references: [id], onDelete: SetNull)
+  neuvermietung   Neuvermietung?         @relation(fields: [neuvermietungId], references: [id], onDelete: SetNull)
+  schreiben       InteressentSchreiben[]
   personen        InteressentPerson[]
   links           InteressentLink[]      @relation("LinkDesInteressenten")
   unterlagen      InteressentUnterlage[]
@@ -3156,6 +3259,7 @@ model Interessent {
   @@index([wohnungId, stand])
   @@index([mietverhaeltnisId])
   @@index([offenerLinkId])
+  @@index([neuvermietungId, stand])
 }
 
 /// Bankverbindung des Mieters für Guthaben und die Rückzahlung der Kaution. Eigene Tabelle (wie `Bankverbindung`), damit die IBAN
@@ -3220,9 +3324,12 @@ model InteressentLink {
   zuletztGeoeffnetAm DateTime?
   /// Nutzer-Id ohne Fremdschlüssel
   erstelltVonId   String?
+  /// Paket „neuvermietung“
+  neuvermietungId String?
   erstelltAm      DateTime         @default(now())
 
   wohnung       Wohnung                @relation(fields: [wohnungId], references: [id], onDelete: Cascade)
+  neuvermietung Neuvermietung?         @relation(fields: [neuvermietungId], references: [id], onDelete: SetNull)
   interessent   Interessent?           @relation("LinkDesInteressenten", fields: [interessentId], references: [id], onDelete: Cascade)
   eingaenge     InteressentEingang[]
   unterlagen    InteressentUnterlage[]
@@ -3231,6 +3338,7 @@ model InteressentLink {
   @@unique([interessentId, phase], map: "InteressentLink_gueltig_je_phase_key", where: raw("\"widerrufenAm\" IS NULL"))
   @@unique([wohnungId], map: "InteressentLink_offen_je_einheit_key", where: raw("\"interessentId\" IS NULL AND \"widerrufenAm\" IS NULL"))
   @@index([wohnungId])
+  @@index([neuvermietungId])
 }
 
 /// Zählt Speicherungen je Link für die Begrenzung (ohne Inhalt, ohne Absender)

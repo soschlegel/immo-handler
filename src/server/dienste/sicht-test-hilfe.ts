@@ -182,10 +182,12 @@ export async function bauePruefbestand(admin: Akteur) {
   });
   const schadenFoto = await db.schadenFoto.create({ data: { schadenId: schaden.id, vomMieter: true, dateiname: "foto-1.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "6".repeat(64), reihenfolge: 1 } });
   // Paket „interessenten“: mit Eingaben, Nachweis, Link; dazu ein offener Link der fremden Einheit
-  const interessent = await db.interessent.create({ data: { wohnungId: fremd.w2.id, stand: "AUSGEWAEHLT", standSeit: new Date("2024-03-04"), notiz: MARKE, iban: MARKE, personen: { create: { reihenfolge: 0, vorname: "Ines", name: MARKE } }, verlauf: { create: { nachStand: "ANFRAGE", notiz: MARKE } } } });
+  const neuvermietung = await db.neuvermietung.create({ data: { wohnungId: fremd.w2.id, begonnenAm: new Date("2024-03-04"), kaltmieteCent: 1, notiz: MARKE } });
+  const interessent = await db.interessent.create({ data: { wohnungId: fremd.w2.id, neuvermietungId: neuvermietung.id, stand: "AUSGEWAEHLT", standSeit: new Date("2024-03-04"), notiz: MARKE, iban: MARKE, personen: { create: { reihenfolge: 0, vorname: "Ines", name: MARKE } }, verlauf: { create: { nachStand: "ANFRAGE", notiz: MARKE } } } });
   const spaeter = new Date(Date.now() + 86_400_000);
   const interessentLink = await db.interessentLink.create({ data: { wohnungId: fremd.w2.id, interessentId: interessent.id, phase: "ENTSCHEIDUNG", tokenHash: "8".repeat(64), einstellungen: {}, laeuftAbAm: spaeter, angaben: { gruende: MARKE, personen: [] }, angabenAm: new Date() } });
   const offenerLink = await db.interessentLink.create({ data: { wohnungId: fremd.w2.id, phase: "BESICHTIGUNG", tokenHash: "9".repeat(64), einstellungen: {}, laeuftAbAm: spaeter } });
+  const interessentSchreiben = await db.interessentSchreiben.create({ data: { interessentId: interessent.id, art: "MIETANGEBOT", dateiname: `${MARKE}.pdf`, groesse: 1, sha256: "7".repeat(64) } });
   const nachweis = await db.interessentUnterlage.create({ data: { interessentId: interessent.id, linkId: interessentLink.id, art: "EINKOMMEN", dateiname: `${MARKE}.pdf`, mimeTyp: "application/pdf", groesse: 5, sha256: "5".repeat(64) } });
   const foto = await db.protokollFoto.create({ data: { protokollId: fremd.up.id, dateiname: "f.jpg", mimeTyp: "image/jpeg", groesse: 5, sha256: "2".repeat(64), reihenfolge: 1 } });
   const eingangAdmin = await eingang.legeInEingangAb(admin, [datei(`${MARKE}.txt`, MARKE)], { titel: `Eingang ${MARKE}` });
@@ -223,6 +225,8 @@ export async function bauePruefbestand(admin: Akteur) {
     mailTest.id,
     versandweg.id,
     interessent.id,
+    neuvermietung.id,
+    interessentSchreiben.id,
     interessentLink.id,
     offenerLink.id,
     nachweis.id,
@@ -242,7 +246,7 @@ export async function bauePruefbestand(admin: Akteur) {
   ]);
   return {
     eigen: { E, hvEigen, o1, w1, mv1, dok1, bu1, o3, w3a, hvMisch },
-    fremd: { ...fremd, ...kaution, ...erhoehung, ...vertrag, zs, foto, schaden, schadenFoto, mail, mailSchaden, mailAntwort, mailUnklar, mailTest, versandweg, interessent, interessentLink, offenerLink, nachweis, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
+    fremd: { ...fremd, ...kaution, ...erhoehung, ...vertrag, zs, foto, schaden, schadenFoto, mail, mailSchaden, mailAntwort, mailUnklar, mailTest, versandweg, neuvermietung, interessentSchreiben, interessent, interessentLink, offenerLink, nachweis, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
     fremdeIds,
     erna: ernaAkteur(u.id),
     ernaId: u.id,

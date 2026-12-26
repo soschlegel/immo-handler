@@ -95,6 +95,9 @@ import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietvertraege from "./mietvertraege";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as neuvermietungen from "./neuvermietungen";
+import * as neuvermietungErmittlung from "./neuvermietung-ermittlung";
+import * as interessentenSchreiben from "./interessenten-schreiben";
 import * as interessenten from "./interessenten";
 import * as interessentenLinks from "./interessenten-links";
 import * as interessentenLinkliste from "./interessenten-linkliste";
@@ -614,6 +617,23 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["loeschePruefdaten", (a) => interessentenLoeschen.loeschePruefdaten(a, f.interessent.id)],
     ["setzeLoeschfrist", (a) => interessentenLoeschen.setzeLoeschfrist(a, f.interessent.id, 1, { loeschenAb: "2099-01-01" })],
     ["ladeNachweis", (a) => interessentenLoeschen.ladeNachweis(a, f.interessent.id, f.nachweis.id)],
+    // Paket „neuvermietung“
+    ["listeNeuvermietungen", (a) => neuvermietungen.listeNeuvermietungen(a, { ort: { art: "wohnung", id: f.w2.id } })],
+    ["holeNeuvermietung", (a) => neuvermietungen.holeNeuvermietung(a, f.neuvermietung.id)],
+    ["neuvermietungAnEinheit", (a) => neuvermietungen.neuvermietungAnEinheit(a, f.w2.id)],
+    ["neuvermietungAmMietverhaeltnis", (a) => neuvermietungen.neuvermietungAmMietverhaeltnis(a, f.mv2.id)],
+    ["beginnVorgaben", (a) => neuvermietungen.beginnVorgaben(a, f.w2.id)],
+    ["beginneNeuvermietung", (a) => neuvermietungen.beginneNeuvermietung(a, f.w2.id, {})],
+    ["aendereAngebot", (a) => neuvermietungen.aendereAngebot(a, f.neuvermietung.id, 1, { kaltmiete: "1" })],
+    ["schliesseNeuvermietungAb", (a) => neuvermietungen.schliesseNeuvermietungAb(a, f.neuvermietung.id, 1, {})],
+    ["brichNeuvermietungAb", (a) => neuvermietungen.brichNeuvermietungAb(a, f.neuvermietung.id, 1)],
+    ["sageOffenenAb", (a) => neuvermietungen.sageOffenenAb(a, f.neuvermietung.id)],
+    ["holeNebenkostenErmittlung", (a) => neuvermietungErmittlung.holeNebenkostenErmittlung(a, f.neuvermietung.id)],
+    ["erzeugeMietangebot", (a) => interessentenSchreiben.erzeugeMietangebot(a, f.interessent.id, {})],
+    ["erzeugeVertragsentwurf", (a) => interessentenSchreiben.erzeugeVertragsentwurf(a, f.interessent.id)],
+    ["ladeInteressentSchreiben", (a) => interessentenSchreiben.ladeInteressentSchreiben(a, f.interessent.id, f.interessentSchreiben.id)],
+    ["loescheInteressentSchreiben", (a) => interessentenSchreiben.loescheInteressentSchreiben(a, f.interessent.id, f.interessentSchreiben.id)],
+    ["vertragsentwurfPdf", (a) => mietvertraege.vertragsentwurfPdf(a, f.w2.id, { beginn: null, kaltmieteCent: 1, nebenkostenVorauszahlungCent: null, kautionCent: null }, [])],
     ["uebernahmeVorgaben", (a) => interessentenUebernahme.uebernahmeVorgaben(a, f.interessent.id)],
     ["uebernimmAlsMieter", (a) => interessentenUebernahme.uebernimmAlsMieter(a, f.interessent.id, 1, { beginn: "2099-01-01", kaltmiete: "1", mieter: [{ name: "X" }] })],
     ["holeMieterBank", (a) => mieterBank.holeMieterBank(a, f.mv2.id)],
@@ -883,6 +903,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["holeEigentumAmOrt (eigene Einheit in der Hülle)", (a) => eigentum.holeEigentumAmOrt(a, { wohnungId: e.w3a.id })],
     ["holeBankverbindungAmOrt (Hülle)", (a) => bankverbindung.holeBankverbindungAmOrt(a, { wohnobjektId: e.o3.id })],
     ["listeExposes", (a) => expose.listeExposes(a)],
+    ["listeNeuvermietungen (alle)", (a) => neuvermietungen.listeNeuvermietungen(a, { zustand: "alle" })],
     ["listeEnergieausweise", (a) => energieausweise.listeEnergieausweise(a)],
     ["vermieterZustand", (a) => vermieterangaben.vermieterZustand(a)],
     ["meinZugang", (a) => zugang.meinZugang(a)],
@@ -1037,6 +1058,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "nebenkosten-aufstellung.ts": "Paket „schreiben2“: reine Umformung des geprüft geladenen Stands",
   "audit-filter.ts": "reine Filter-/Anzeigefunktionen; die AuditLog-Ansicht ist nur ADMIN (oben geprüft)",
   "interessenten-schemata.ts": "reine Eingabeprüfung (zod)",
+  "neuvermietungen-schemata.ts": "reine Eingabeprüfung (zod) und Filter",
   "interessenten-filter.ts": "reine Filterfunktionen; Zugriff und Bereich prüft interessenten.ts",
   "interessentenportal.ts": "öffentlicher Weg der Interessenten ohne Akteur (nur mit gültigem Token), eigener Test interessentenportal.db.test.ts",
   "schaeden-schemata.ts": "reine Eingabeprüfung (zod)",

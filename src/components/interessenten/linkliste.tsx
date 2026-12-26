@@ -6,7 +6,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
-import { formatiereZeitpunkt } from "@/lib/datum";
+import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { formularName, mitFormular } from "@/lib/formular/adresse";
 import { PHASE_TEXT } from "@/lib/interessenten/arten";
 import { ablaufText } from "@/lib/interessenten/link";
@@ -19,9 +19,10 @@ const STATUS: Record<Exclude<LinkStatus, "gueltig">, string> = { abgelaufen: "ab
 const zeit = (d: Date) => `${formatiereZeitpunkt(d)} Uhr`;
 
 /** Wo der Link entstanden ist: Dort lässt er sich neu erzeugen. */
-const herkunft = (l: LinkZeile) => (l.interessentId ? `/interessenten/${l.interessentId}` : `/wohnungen/${l.wohnungId}?reiter=mietverhaeltnisse`);
+const vorgang = (l: LinkZeile) => (l.neuvermietungId ? `/neuvermietungen/${l.neuvermietungId}` : `/wohnungen/${l.wohnungId}?reiter=mietverhaeltnisse`);
+const herkunft = (l: LinkZeile) => (l.interessentId ? `/interessenten/${l.interessentId}` : vorgang(l));
 const neuErzeugen = (l: LinkZeile) =>
-  l.interessentId ? `/interessenten/${l.interessentId}${mitFormular("", formularName(`interessentenlink-${l.phase.toLowerCase()}`))}` : `/wohnungen/${l.wohnungId}${mitFormular("reiter=mietverhaeltnisse", "offenerlink-neu")}`;
+  l.interessentId ? `/interessenten/${l.interessentId}${mitFormular("", formularName(`interessentenlink-${l.phase.toLowerCase()}`))}` : `/neuvermietungen/${l.neuvermietungId}${mitFormular("", "offenerlink-neu")}`;
 
 function ablauf(l: LinkZeile, jetzt: Date): string {
   if (l.status === "widerrufen" && l.widerrufenAm) return `widerrufen am ${zeit(l.widerrufenAm)}`;
@@ -45,7 +46,7 @@ export function LinkListe({ links, jetzt, mitOrt = false, leerText }: { links: L
       <TabellenKopf>
         <tr>
           <KopfZelle>Für</KopfZelle>
-          {mitOrt && <KopfZelle className={spalte("einladungslinks", "ort")}>Einheit</KopfZelle>}
+          {mitOrt && <KopfZelle className={spalte("einladungslinks", "ort")}>Neuvermietung</KopfZelle>}
           <KopfZelle className={spalte("einladungslinks", "ablauf")}>Gültigkeit</KopfZelle>
           <KopfZelle className={spalte("einladungslinks", "geoeffnet")}>Zuletzt geöffnet</KopfZelle>
           <KopfZelle className={spalte("einladungslinks", "gespeichert")}>Eingegangen</KopfZelle>
@@ -58,6 +59,7 @@ export function LinkListe({ links, jetzt, mitOrt = false, leerText }: { links: L
       <TabellenRumpf>
         {links.map((l) => {
           const ort = `${l.wohnung.wohnobjekt.name} · ${l.wohnung.bezeichnung}`;
+          const seit = l.neuvermietung && (l.neuvermietung.abgeschlossenAm ? `abgeschlossen am ${formatiereDatum(l.neuvermietung.abgeschlossenAm)}` : `seit ${formatiereDatum(l.neuvermietung.begonnenAm)}`);
           const geoeffnet = l.zuletztGeoeffnetAm ? zeit(l.zuletztGeoeffnetAm) : "noch nie";
           const erzeugt = `${zeit(l.erstelltAm)}${l.erstelltVon ? ` von ${l.erstelltVon}` : ""}`;
           const klein = "mt-0.5 block text-xs break-words text-gedaempft";
@@ -71,13 +73,13 @@ export function LinkListe({ links, jetzt, mitOrt = false, leerText }: { links: L
                   <PinAbzeichen l={l} />
                 </span>
                 {pinText(l) && <span className={klein}>{pinText(l)}</span>}
-                {mitOrt && <span className={cn(stattSpalte("einladungslinks", "ort"), klein)}>{ort}</span>}
+                {mitOrt && <span className={cn(stattSpalte("einladungslinks", "ort"), klein)}>{`${ort}${seit ? `, ${seit}` : ""}`}</span>}
                 <span className={cn(stattSpalte("einladungslinks", "ablauf"), klein)}>{ablauf(l, jetzt)}</span>
                 <span className={cn(stattSpalte("einladungslinks", "geoeffnet"), klein)}>Zuletzt geöffnet: {geoeffnet}</span>
                 <span className={cn(stattSpalte("einladungslinks", "gespeichert"), klein)}>Eingegangen: {eingang(l)}</span>
                 <span className={cn(stattSpalte("einladungslinks", "erzeugt"), klein)}>Erzeugt: {erzeugt}</span>
               </Zelle>
-              {mitOrt && <Zelle className={cn(spalte("einladungslinks", "ort"), "min-w-40 align-top text-gedaempft")}>{ort}</Zelle>}
+              {mitOrt && <Zelle className={cn(spalte("einladungslinks", "ort"), "min-w-40 align-top text-gedaempft")}>{ort}{seit && <span className="block text-xs">{seit}</span>}</Zelle>}
               <Zelle className={cn(spalte("einladungslinks", "ablauf"), "align-top whitespace-nowrap")}>
                 {ablauf(l, jetzt)}
                 {l.status === "gueltig" && <span className="block text-xs text-gedaempft">{zeit(l.laeuftAbAm)}</span>}
@@ -89,7 +91,7 @@ export function LinkListe({ links, jetzt, mitOrt = false, leerText }: { links: L
                 {l.darfAendern && (
                   <span className="flex flex-wrap items-center gap-1.5 @lg:justify-end">
                     {l.status === "gueltig" && <LinkAktionen l={l} offen={!l.interessentId} />}
-                    {l.status !== "beendet" && (
+                    {l.status !== "beendet" && !l.neuvermietung?.abgeschlossenAm && (
                       <Link href={neuErzeugen(l)} className={buttonKlassen("geist", "klein")}>
                         Neuen Link erzeugen
                       </Link>

@@ -249,7 +249,7 @@ describe.skipIf(!hatTestDatenbank)("Interessenten in der Verwaltung (Datenbank)"
     const { ed, id, w1 } = await ausgewaehlt();
     await setzeInteressentStand(ed, id, await version(id), { stand: "BESICHTIGUNG_GEPLANT", besichtigungAm: "2099-01-01" });
     const { sha256 } = await db.interessentUnterlage.findFirstOrThrow();
-    expect(await loescheInteressent(ed, id)).toEqual({ wohnungId: w1.id });
+    expect(await loescheInteressent(ed, id)).toEqual({ wohnungId: w1.id, neuvermietungId: expect.any(String) });
     expect([await db.interessent.count(), await db.interessentPerson.count(), await db.interessentLink.count(), await db.interessentEingang.count(), await db.interessentUnterlage.count(), await db.interessentVerlauf.count(), await db.aufgabe.count(), await dateiVorhanden(sha256)]).toEqual([0, 0, 0, 0, 0, 0, 0, false]);
     const alles = JSON.stringify(await db.auditLog.findMany());
     expect(alles).not.toMatch(/Mara|Muster|Nora|DE89|EHRLICHE|INTERNE/);

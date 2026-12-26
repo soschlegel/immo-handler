@@ -1,0 +1,66 @@
+// Hilfe-Abschnitt „Neuvermietung“ (Paket „neuvermietung“; Liste und Reihenfolge: ./index.ts).
+
+import type { HilfeAbschnitt } from "./typ";
+
+export const Neuvermietung: HilfeAbschnitt = {
+  id: "neuvermietung",
+  gruppe: "mieter",
+  titel: "Neuvermietung und Mietangebot",
+  kurz: "Ein Vorgang je Einheit mit Angebot, Exposé, Besichtigungen, Interessenten und Links; Nebenkosten ermitteln; wenn das Amt die Miete übernimmt.",
+  klasse: "space-y-3 text-sm leading-relaxed",
+  inhalt: (
+    <>
+      <p>
+        Eine <strong>Neuvermietung</strong> bündelt alles, bis eine Einheit wieder vermietet ist. Sie beginnen sie an der Einheit im Reiter{" "}
+        <strong>Vermietung</strong>, im Exposé oder am endenden Mietverhältnis. Legen Sie gleich einen Interessenten an, beginnt sie von selbst. Je
+        Einheit läuft höchstens eine; alle offenen stehen unter <strong>Mieter › Interessenten</strong>.
+      </p>
+      <p>
+        <strong>Angebot.</strong> Kaltmiete, Nebenkosten, Kaution, frei ab, Haustiere und die Vorgaben für Links pflegen Sie einmal. Daraus sind
+        alle Links, das Exposé, das Mietangebot und die Übernahme als Mieter vorbelegt. Was Sie in einem Link ändern, gilt nur dort; schon erzeugte
+        Links behalten ihre Werte. Steht noch keine Miete im Angebot, merkt es sich die des ersten Links. Ohne laufende Neuvermietung zeigt das
+        Exposé die Werte der letzten, sonst Vorschläge aus früheren Angaben.
+      </p>
+      <p>
+        <strong>Kalte Nebenkosten, Heizkosten, Haushaltsstrom.</strong> Das Angebot führt sie getrennt, ihre Summe ist die Vorauszahlung. Kaltmiete
+        plus kalte Nebenkosten ergibt die <strong>Bruttokaltmiete</strong>. Haushaltsstrom tragen Sie nur ein, wenn er über die Nebenkosten läuft;
+        Allgemeinstrom gehört zu den kalten Nebenkosten. Stammt der Betrag aus einer früheren Gesamtsumme, steht unter „Was noch fehlt“ der Hinweis,
+        die Aufteilung zu prüfen.
+      </p>
+      <p>
+        <strong>Nebenkosten aus der letzten Abrechnung ermitteln.</strong> Die App nimmt die jüngste versendete oder erledigte Nebenkostenabrechnung
+        der Einheit, nie einen Entwurf. Sie teilt die umgelegten Kosten in die drei Gruppen, rechnet sie auf den Monat um und schlägt volle Euro vor,
+        aufgerundet. Jeder Posten steht mit seiner Gruppe da; stimmt eine nicht, schieben Sie ihn um. Den CO2-Anteil des Vermieters zieht die App
+        von den Heizkosten ab. Übernommen wird erst mit Ihrem Klick. Die Werte zeigen den Verbrauch des bisherigen Haushalts aus einem
+        zurückliegenden Jahr; was der Mieter direkt mit einem Versorger abrechnet, fehlt.
+      </p>
+      <p>
+        <strong>Abschließen.</strong> Mit <strong>Als Mieter übernehmen</strong> ist die Neuvermietung vermietet und der offene Link widerrufen; den
+        übrigen Interessenten sagen Sie danach gesammelt ab. Ist das Mietverhältnis anders entstanden, wählen Sie{" "}
+        <strong>Als vermietet abschließen</strong>. <strong>Ohne Vermietung beenden</strong> setzt alle offenen Interessenten auf „abgesagt“ und macht
+        alle Links ungültig. Danach ist der Vorgang nur noch lesbar. Verschickt wird nichts, Bescheid geben Sie selbst. Sind die Interessenten
+        gelöscht, bleiben Angebot, Zeitraum und Zahl der Anfragen stehen.
+      </p>
+      <h3 className="pt-1 font-semibold">Wenn das Amt die Miete übernimmt</h3>
+      <p>
+        Jobcenter und Sozialamt entscheiden in der Regel, bevor ein Mietvertrag geschlossen ist, und brauchen dafür die Daten der Wohnung. Hat die Person
+        in der Selbstauskunft angegeben, dass eine öffentliche Stelle zahlt, oder haben Sie es unter „Bearbeiten“ eingetragen, zeigt ihre Seite drei
+        Schritte:
+      </p>
+      <ol className="list-decimal space-y-1 pl-5">
+        <li>
+          <strong>Mietangebot</strong> oder <strong>Vertragsentwurf</strong> erzeugen und mitgeben. Beides gibt es ab dem Stand „will anmieten“. Das
+          Mietangebot ist eine Seite mit Miete, Bruttokaltmiete, Heizkosten, Kaution und Angaben zur Wohnung; was nicht eingetragen ist, fehlt darin. Der
+          Vertragsentwurf ist auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet. Ein Mietverhältnis entsteht dabei nicht.
+        </li>
+        <li>Die Person bekommt den Bescheid und lädt ihn über den Link „Nachweise und Vertragsdaten“ hoch.</li>
+        <li>Sie übernehmen die Person als Mieter und schließen den Vertrag.</li>
+      </ol>
+      <p>
+        Beide PDFs geben Sie selbst weiter. Sie stehen nur am Interessenten, nicht unter Dokumente, und verschwinden mit ihm. Beim
+        Übernehmen als Mieter wird das letzte Mietangebot ein Dokument am Mietverhältnis, wenn Sie es in der Prüfmaske nicht abwählen; ältere und der
+        Vertragsentwurf werden gelöscht. Ob eine Stelle zustimmt oder die Miete für angemessen hält, sagt die App nicht. Keine Rechtsberatung.
+      </p>
+    </>
+  ),
+};

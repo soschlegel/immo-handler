@@ -10,7 +10,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, heute as heuteBerechnen } from "@/lib/datum";
 import type { InteressentStand } from "@/lib/interessenten/arten";
-import { fristenNach, loeschVormerkung, phaseErlaubt } from "@/lib/interessenten/regeln";
+import { fristenNach, istBeendet, loeschVormerkung, phaseErlaubt } from "@/lib/interessenten/regeln";
 import { baueVorschlaege } from "@/lib/interessenten/vorschlaege";
 import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
@@ -19,6 +19,7 @@ import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, darfAmOrt, ladeSicht, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { sichereNeuvermietungInTx } from "@/server/neuvermietung/angebot";
 import { alsStand, geltendeEingaben, kennzeichen, ladeLinks, ladeStammdaten } from "@/server/interessenten/laden";
 import { eigeneFelder, speicherePersonen } from "@/server/interessenten/speichern";
 import { legeAufgabeAnInTx } from "./aufgaben";
@@ -27,11 +28,12 @@ import { seitenLage } from "./blatt";
 import { ortExistiert, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { interessentenBedingung, OFFENER_INTERESSENT, type InteressentenFilter } from "./interessenten-filter";
-import { interessentSchema, standSchema } from "./interessenten-schemata";
+import { anlageStandSchema, interessentSchema, standSchema } from "./interessenten-schemata";
 
 export const UNBEKANNT_INTERESSENT = "Diesen Interessenten gibt es nicht.";
 export const PRO_SEITE = 50;
 export const BESICHTIGUNG_TITEL = "Besichtigung mit einem Interessenten";
+export const MELDUNG_NEUVERMIETUNG_ZU = "Die Neuvermietung zu diesem Interessenten ist abgeschlossen. Hier lässt sich nur noch absagen oder zurückziehen. Für eine neue Runde bitte an der Einheit eine neue Neuvermietung beginnen und die Person dort anlegen.";
 export const MELDUNG_VERTRAG_WEB = "„Vertrag geschlossen“ setzt nur ein Mensch in der Web-Oberfläche, am besten über „Als Mieter übernehmen“.";
 
 /** Was Liste und Schnittstellen sehen: ohne Bankverbindung, Geburtsdatum und Eingaben der Links. */
@@ -56,6 +58,7 @@ const ZEILE = {
   pruefdatenGeloeschtAm: true,
   mietverhaeltnisId: true,
   offenerLinkId: true,
+  neuvermietungId: true,
   wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
   personen: { select: { vorname: true, name: true, telefon: true, email: true, anschrift: true }, orderBy: { reihenfolge: "asc" } },
 } satisfies Prisma.InteressentSelect;
@@ -105,12 +108,21 @@ export async function holeInteressent(akteur: Akteur, id: string) {
   const eingaben = geltendeEingaben(links);
   let pruefung = null;
   if (await darfPruefung(akteur, x.wohnungId)) {
+    const { amtZahlt, schreiben } = await db.interessent.findUniqueOrThrow({
+      where: { id },
+      select: { amtZahlt: true, schreiben: { select: { id: true, art: true, gueltigBis: true, erstelltAm: true }, orderBy: [{ erstelltAm: "desc" }, { id: "asc" }] } },
+    });
+    const angegeben = eingaben.some((l) => l.angaben?.phase === "ANMIETUNG" && l.angaben.daten.oeffentlicheStelle === true);
     const stamm = await ladeStammdaten(db, id);
     pruefung = {
       stamm,
       links,
       eingaben,
       unterlagen,
+      /** Mietangebot und Vertragsentwurf (interessenten-schreiben.ts) */
+      schreiben,
+      /** Eine öffentliche Stelle zahlt die Miete: von der Verwaltung gesetzt oder in der Selbstauskunft angegeben */
+      amt: { gesetzt: amtZahlt, angegeben, zahlt: amtZahlt || angegeben },
       vorschlaege: baueVorschlaege(alsStand(stamm), eingaben.map((l) => l.angaben!)),
       kennzeichen: kennzeichen(x.version, eingaben),
     };
@@ -129,24 +141,32 @@ export type InteressentAnsicht = Awaited<ReturnType<typeof holeInteressent>>;
 
 /** Lädt den Interessenten in der Transaktion und verlangt das Recht zum Ändern an seiner Einheit. */
 export async function verlangeInteressent(tx: Tx, akteur: Akteur, id: string) {
-  const x = await tx.interessent.findUnique({ where: { id }, select: { id: true, version: true, wohnungId: true, stand: true, standSeit: true, besichtigungAm: true, besichtigungUm: true, mietverhaeltnisId: true, loeschenAb: true, pruefdatenLoeschenAb: true } });
+  const x = await tx.interessent.findUnique({ where: { id }, select: { id: true, version: true, wohnungId: true, neuvermietungId: true, neuvermietung: { select: { abgeschlossenAm: true } }, stand: true, standSeit: true, besichtigungAm: true, besichtigungUm: true, mietverhaeltnisId: true, loeschenAb: true, pruefdatenLoeschenAb: true } });
   if (!x) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
   await verlangeOrt(akteur, { wohnungId: x.wohnungId }, "aendern", UNBEKANNT_INTERESSENT);
   return x;
 }
 
-/** Legt einen Interessenten an einer Einheit an (nur Web-Oberfläche). */
+/**
+ * Legt einen Interessenten an einer Einheit an (nur Web-Oberfläche), auf Wunsch gleich mit Stand und Termin. Er gehört zur offenen
+ * Neuvermietung; gibt es keine, beginnt sie im selben Schritt.
+ */
 export async function legeInteressentAn(akteur: Akteur, wohnungId: string, eingabe: unknown): Promise<{ id: string }> {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
   const d = pruefe(interessentSchema, eingabe);
+  const s = pruefe(anlageStandSchema, eingabe);
+  const termin = s.stand === "BESICHTIGUNG_GEPLANT" ? { besichtigungAm: s.besichtigungAm, besichtigungUm: s.besichtigungUm } : {};
   await verlangeOrt(akteur, { wohnungId }, "aendern", "Diese Einheit gibt es nicht.");
   return db.$transaction(async (tx) => {
     if (!(await ortExistiert(tx, "wohnung", wohnungId))) throw new NichtGefundenFehler("Diese Einheit gibt es nicht.");
-    const x = await tx.interessent.create({ data: { ...eigeneFelder(d), wohnungId, standSeit: heuteBerechnen() }, select: { id: true } });
+    const nv = await sichereNeuvermietungInTx(tx, akteur, wohnungId);
+    await tx.neuvermietung.update({ where: { id: nv.id }, data: { anfragen: { increment: 1 } } });
+    const x = await tx.interessent.create({ data: { ...eigeneFelder(d), ...termin, wohnungId, neuvermietungId: nv.id, stand: s.stand, standSeit: heuteBerechnen() }, select: { id: true } });
     await speicherePersonen(tx, x.id, d.personen);
-    await tx.interessentVerlauf.create({ data: { interessentId: x.id, nachStand: "ANFRAGE", nutzerId: akteur.nutzer.id } });
-    await auditEintrag(tx, akteur, "anlegen", "Interessent", x.id, { wohnungId });
+    await tx.interessentVerlauf.create({ data: { interessentId: x.id, nachStand: s.stand, nutzerId: akteur.nutzer.id } });
+    await auditEintrag(tx, akteur, "anlegen", "Interessent", x.id, { wohnungId, neuvermietungId: nv.id, stand: s.stand });
+    if (s.stand === "BESICHTIGUNG_GEPLANT" && s.besichtigungAm) await fuehreTerminNach(tx, akteur, { id: x.id, wohnungId }, s.besichtigungAm, s.besichtigungUm);
     return x;
   });
 }
@@ -205,6 +225,8 @@ export async function setzeInteressentStand(akteur: Akteur, id: string, baseVers
     const x = await verlangeInteressent(tx, akteur, id);
     if (x.version !== version) throw new KonfliktFehler();
     const neu = d.stand ?? x.stand;
+    // Paket „neuvermietung“: Nach dem Abschluss geht es nur noch zum Ende hin.
+    if (d.stand && !istBeendet(d.stand) && x.neuvermietung?.abgeschlossenAm) throw new RegelFehler(MELDUNG_NEUVERMIETUNG_ZU);
     const termin = neu === "BESICHTIGUNG_GEPLANT" && d.stand ? { besichtigungAm: d.besichtigungAm, besichtigungUm: d.besichtigungUm } : {};
     const daten = { ...termin, ...(interneNotiz !== undefined ? { notiz: interneNotiz } : {}) };
     if (neu !== x.stand) await wechsleStandInTx(tx, akteur, x, neu, { notiz: d.verlaufNotiz, daten });
@@ -217,24 +239,24 @@ export async function setzeInteressentStand(akteur: Akteur, id: string, baseVers
   });
 }
 
-/** Sagt alle übrigen offenen Interessenten derselben Einheit ab (nach dem Vertragsschluss; nur Web-Oberfläche). */
+/** Sagt alle übrigen offenen Interessenten derselben Neuvermietung ab (nach dem Vertragsschluss; nur Web-Oberfläche). */
 export async function sageUebrigenAb(akteur: Akteur, id: string): Promise<{ abgesagt: number }> {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
   return db.$transaction(async (tx) => {
     const x = await verlangeInteressent(tx, akteur, id);
     if (x.stand !== "VERTRAG") throw new RegelFehler("Die übrigen Interessenten lassen sich erst gesammelt absagen, wenn der Vertrag geschlossen ist.");
-    const andere = await tx.interessent.findMany({ where: { wohnungId: x.wohnungId, id: { not: id }, ...OFFENER_INTERESSENT }, select: { id: true, stand: true }, orderBy: { id: "asc" } });
+    const andere = await tx.interessent.findMany({ where: { wohnungId: x.wohnungId, neuvermietungId: x.neuvermietungId, id: { not: id }, ...OFFENER_INTERESSENT }, select: { id: true, stand: true }, orderBy: { id: "asc" } });
     for (const a of andere) await wechsleStandInTx(tx, akteur, a, "ABGESAGT");
     return { abgesagt: andere.length };
   });
 }
 
-/** Zahl der übrigen offenen Interessenten derselben Einheit. */
+/** Zahl der übrigen offenen Interessenten derselben Neuvermietung. */
 export async function zaehleUebrige(akteur: Akteur, id: string): Promise<number> {
   verlangeLesen(akteur);
-  const x = await db.interessent.findUnique({ where: { id }, select: { wohnungId: true } });
+  const x = await db.interessent.findUnique({ where: { id }, select: { wohnungId: true, neuvermietungId: true } });
   if (!x) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
   await verlangeOrt(akteur, { wohnungId: x.wohnungId }, "lesen", UNBEKANNT_INTERESSENT);
-  return db.interessent.count({ where: { wohnungId: x.wohnungId, id: { not: id }, ...OFFENER_INTERESSENT } });
+  return db.interessent.count({ where: { wohnungId: x.wohnungId, neuvermietungId: x.neuvermietungId, id: { not: id }, ...OFFENER_INTERESSENT } });
 }

@@ -450,10 +450,12 @@ test("Admin lädt ein Foto hoch, trägt Angaben und Energieausweis ein und erzeu
   await expect(page.getByRole("tab", { name: "Exposé" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("img", { name: "wohnzimmer" })).toBeVisible();
 
+  // Miete, Kaution und „frei ab“ sind hier nur zu sehen: Sie stehen am Angebot der Neuvermietung.
   await page.getByRole("link", { name: "Bearbeiten" }).first().click();
-  const angebot = await dialogAbschicken(page, "Angebot und Kontakt", { "Kaltmiete (monatlich)": "850", "Link zum 3D-Rundgang": "https://rundgang.example.com/durchlauf" }, "Speichern");
+  await expect(formular(page, "Angebot und Kontakt").getByTestId("expose-angebot")).toContainText("(Vorschlag)");
+  const angebot = await dialogAbschicken(page, "Angebot und Kontakt", { "Link zum 3D-Rundgang": "https://rundgang.example.com/durchlauf" }, "Speichern");
   await expect(angebot).toBeHidden();
-  await expect(page.getByText("850,00 €", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /rundgang\.example\.com/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Angaben eintragen" }).click();
   const ausweis = page.getByRole("dialog", { name: "Energieausweis eintragen" });
@@ -4659,7 +4661,7 @@ test("Mietkonto am Handy: letzte drei Monate, der Rest klappt auf und blättert;
   expect(Math.abs(verhaeltnis / A4_VERHAELTNIS - 1)).toBeLessThan(0.01);
 });
 
-test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge übernehmen, widerrufen; als Mieter übernehmen; Wohnungsgeberbestätigung", async ({ page, browser, baseURL }) => {
+test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge übernehmen, widerrufen; als Mieter übernehmen; Wohnungsgeberbestätigung", async ({ page, browser, baseURL }) => {
   await alsAdmin(page);
   const einheit = `Freie ${lauf}`;
   const nachname = `Neumieter${lauf}`;
@@ -4670,7 +4672,13 @@ test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge überne
   await page.getByRole("link", { name: einheit, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Vermietung" }).click();
+  await page.getByRole("button", { name: "Neuvermietung beginnen" }).click();
+  await dialogAbschicken(page, "Neuvermietung beginnen", { "Kaltmiete im Monat": "700", "Kalte Nebenkosten im Monat": "120", "Heizkosten im Monat": "80", Kaution: "2100" }, "Beginnen");
+  await expect(page).toHaveURL(/\/neuvermietungen\/[^/?]+$/);
+  const neuvermietung = page.url();
+  await expect(page.getByTestId("angebot-karte")).toContainText(/820,00\s€/); // Bruttokaltmiete
   await page.getByRole("link", { name: "Interessent anlegen" }).click();
+  await feld(formular(page, "Interessent anlegen"), "Stand").selectOption("WILL_ANMIETEN");
   await dialogAbschicken(page, "Interessent anlegen", { Vorname: "Nele", Name: nachname, Telefon: "030 111" }, "Anlegen");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`Nele ${nachname}`);
   await expect(page).toHaveURL(/\/interessenten\/[^/?]+$/);
@@ -4684,12 +4692,15 @@ test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge überne
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(text);
   };
-  // Selbstauskunft erst ab „will anmieten“
+  // Selbstauskunft ab „will anmieten“ (gleich beim Anlegen gewählt), Nachweise erst nach der Auswahl
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("will anmieten");
   const phase = page.locator('[data-phase="ANMIETUNG"]');
-  await expect(phase.getByRole("button")).toHaveCount(0);
-  await setzeStand("WILL_ANMIETEN", "will anmieten");
+  await expect(page.locator('[data-phase="ENTSCHEIDUNG"]').getByRole("button")).toHaveCount(0);
   await phase.getByRole("button", { name: "Link erzeugen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /^Link erzeugen/ });
+  await expect(feld(dialog, "Kaltmiete zeigen")).toHaveValue("700,00");
+  await expect(feld(dialog, "Nebenkosten zeigen")).toHaveValue("200,00");
+  await expect(feld(dialog, "Betrag im Monat (netto)")).toHaveValue(/^2\.?700,00$/);
   await feld(dialog, "Betrag im Monat (netto)").fill("2500");
   await dialog.getByRole("button", { name: "Link erzeugen", exact: true }).click();
   const link = await page.getByRole("dialog", { name: "Link zum Weitergeben" }).getByLabel("Einladungslink", { exact: true }).inputValue();
@@ -4741,6 +4752,10 @@ test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge überne
   await phaseC.getByRole("button", { name: "Link erzeugen", exact: true }).click();
   const dialogC = page.getByRole("dialog", { name: /^Link erzeugen/ });
   await expect(dialogC).toContainText("Empfohlen: Hier werden Nachweise und Bankdaten eingegeben.");
+  await expect(feld(dialogC, "Kaltmiete zeigen")).toHaveValue("700,00");
+  await dialogC.getByLabel("Eine öffentliche Stelle zahlt die Miete vollständig und direkt").check();
+  await expect(dialogC).toContainText("Erzeugen Sie zuerst ein Mietangebot");
+  await dialogC.getByLabel("Eine öffentliche Stelle zahlt die Miete vollständig und direkt").uncheck();
   await dialogC.getByLabel(/Mit PIN schützen/).check();
   await dialogC.getByRole("button", { name: "Link erzeugen", exact: true }).click();
   const weitergeben = page.getByRole("dialog", { name: "Link zum Weitergeben" });
@@ -4795,7 +4810,7 @@ test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge überne
   const maske = formular(page, "Als Mieter übernehmen");
   const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
   await feld(maske, "Beginn").fill(heute);
-  await feld(maske, "Kaltmiete (€ im Monat)").fill("700");
+  await expect(feld(maske, "Kaltmiete (€ im Monat)")).toHaveValue("700,00");
   await expect(maske.getByLabel(/Wohnungsgeberbestätigung ausstellen/)).toBeChecked();
   await expect(maske.getByTestId("nachweise-uebernehmen")).toContainText(`löschen ab ${heute.slice(8)}.${heute.slice(5, 7)}.${Number(heute.slice(0, 4)) + 1}`);
   await maske.getByRole("button", { name: "Mietverhältnis anlegen", exact: true }).click();
@@ -4817,6 +4832,13 @@ test("Interessent: Link erzeugen, ohne Anmeldung ausfüllen, Vorschläge überne
   const dokument = await page.locator('a[href^="/dokumente/"]').filter({ hasText: "Wohnungsgeberbestätigung" }).first().getAttribute("href");
   const pdf = await lesePdf(await (await page.request.get(`/api${dokument}/datei`)).body());
   for (const t of [`Nele ${nachname}`, `Kind ${lauf}`, "Durchlaufweg 7", "10115 Berlin"]) expect(pdf.text).toContain(t);
+
+  // Die Neuvermietung ist damit abgeschlossen und nur noch lesbar
+  const uebernommen = page.url();
+  await page.goto(neuvermietung);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("vermietet");
+  await expect(page.getByRole("link", { name: "Interessent anlegen" })).toHaveCount(0);
+  await page.goto(uebernommen);
 
   // Angebot im selben Schritt: Entwurf des Mietvertrags mit den Vertragsdaten
   await page.getByRole("button", { name: "Mietvertrag als Entwurf anlegen" }).click();

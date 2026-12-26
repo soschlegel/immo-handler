@@ -36,9 +36,12 @@ export interface VorbelegungsModell {
     miteigentumsanteil: string | null;
   };
   mietverhaeltnis: {
-    beginn: Date;
+    /** null nur im Entwurf vor der Übernahme (Einzug noch offen) */
+    beginn: Date | null;
     kaltmieteCent: number;
     nebenkostenVorauszahlungCent: number | null;
+    /** in der Vorauszahlung enthaltene Heizkosten laut Angebot (Paket „neuvermietung“); dann nennt der Vertrag beide Beträge getrennt */
+    heizkostenCent?: number | null;
     kautionCent: number | null;
   };
   /** Geburtsdatum (JJJJ-MM-TT) und bisherige Anschrift vom Mieter (Paket „interessenten“), sonst leer */
@@ -101,7 +104,11 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
   if (haus) a.haus = { ...a.haus, grundstueckFlaeche: dezimal(m.wohnung.grundstuecksflaecheQm ?? null) };
   a.mietzeit = { ...a.mietzeit, beginn: datumZuEingabe(m.mietverhaeltnis.beginn), art: "UNBEFRISTET" };
   a.miete = { ...a.miete, grundmiete: centZuEingabe(m.mietverhaeltnis.kaltmieteCent) };
-  a.betriebskosten = { ...a.betriebskosten, betrag: centZuEingabe(m.mietverhaeltnis.nebenkostenVorauszahlungCent) };
+  const { nebenkostenVorauszahlungCent: voraus, heizkostenCent: heiz } = m.mietverhaeltnis;
+  a.betriebskosten =
+    heiz && voraus !== null && voraus > heiz
+      ? { ...a.betriebskosten, betrag: centZuEingabe(voraus - heiz), heizung: "GETRENNT", heizBetrag: centZuEingabe(heiz) }
+      : { ...a.betriebskosten, betrag: centZuEingabe(voraus) };
   a.kaution = { betrag: centZuEingabe(m.mietverhaeltnis.kautionCent), art: "BAR" };
   a.kleinreparaturen = {
     aktiv: false,

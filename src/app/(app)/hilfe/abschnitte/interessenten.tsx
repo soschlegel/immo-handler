@@ -2,6 +2,7 @@
 // derselben Datei wie die Fragen der Formulare.
 
 import { FRAGEN_JE_PHASE, NICHT_GEFRAGT, QUELLE } from "@/lib/interessenten/fragen";
+import { Verweis } from "@/components/ui/verweis";
 import { PHASE_TEXT, PHASEN } from "@/lib/interessenten/arten";
 import type { HilfeAbschnitt } from "./typ";
 
@@ -16,15 +17,17 @@ export const Interessenten: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        Interessenten legen Sie an der Einheit im Reiter <strong>Vermietung</strong> an; alle offenen stehen unter{" "}
-        <strong>Mieter › Interessenten</strong> und im Adressbuch. Wer gemeinsam mieten will, gehört zu einem Eintrag. Unter{" "}
+        Interessenten gehören zur <Verweis imText href="#neuvermietung">Neuvermietung</Verweis> einer Einheit. Sie legen sie dort oder an der Einheit im
+        Reiter <strong>Vermietung</strong> an, auf Wunsch gleich mit Stand und Termin; einzeln stehen alle unter <strong>Mieter › Interessenten › Alle Interessenten einzeln</strong>{" "}
+        und die offenen im Adressbuch. Wer gemeinsam mieten will, gehört zu einem Eintrag. Unter{" "}
         <strong>Stand und Notiz</strong> halten Sie fest, wie weit Sie sind; zu „Besichtigung geplant“ entsteht eine Aufgabe mit dem Termin.
       </p>
       <p>
         <strong>Links für Angaben ohne Konto.</strong> Zu jedem Zeitpunkt erzeugen Sie einen eigenen Link und geben ihn selbst weiter – die
         App verschickt nichts und zeigt den Link nur einmal. Er gilt 14 Tage (höchstens 30). Bis dahin kann die Person ihn erneut öffnen und ihre
         Angaben ändern; Sie sehen die letzte Fassung. Ein neuer Link für denselben Zeitpunkt macht den alten ungültig, ebenso{" "}
-        <strong>Widerrufen</strong> und eine Absage. Der <strong>offene Link</strong> an der Einheit ist für Aushang oder Anzeige: Jede
+        <strong>Widerrufen</strong> und eine Absage. Miete und Vorgaben kommen aus dem Angebot der Neuvermietung. Persönliche Links
+        erzeugen Sie auf der Seite des Interessenten; der zum Stand passende ist hervorgehoben. Der <strong>offene Link</strong> an der Neuvermietung ist für Aushang oder Anzeige: Jede
         Absendung legt eine neue Anfrage an, höchstens 20 am Tag und 100 in 30 Tagen je Einheit. Voraussetzung ist, dass Name und Anschrift des Vermieters
         eingetragen sind, weil das Formular sagen muss, wer verantwortlich ist.
       </p>
@@ -39,7 +42,7 @@ export const Interessenten: HilfeAbschnitt = {
       <p>
         <strong>Offene Links.</strong> Unter <strong>Mieter › Offene Links</strong> stehen alle gültigen Links über alle Einheiten: für wen, bis
         wann, zuletzt geöffnet, was eingegangen ist, ob mit PIN oder gesperrt. Dort widerrufen und entsperren Sie auch. Filtern lässt sich nach Ort,
-        Zeitpunkt, „läuft bald ab“ und „gesperrt“; auf Wunsch erscheinen abgelaufene und widerrufene der letzten 30 Tage. Den Link selbst zeigt die
+        Neuvermietung, Zeitpunkt, „läuft bald ab“ und „gesperrt“; auf Wunsch erscheinen abgelaufene und widerrufene der letzten 30 Tage. Den Link selbst zeigt die
         App nie wieder an. <strong>Link verloren?</strong> Erzeugen Sie einen neuen, der alte wird damit ungültig. Läuft ein Link in zwei Tagen ab,
         ohne dass etwas eingegangen ist, erinnert „Was steht an“ einmal daran.
       </p>
@@ -82,7 +85,7 @@ export const Interessenten: HilfeAbschnitt = {
         Protokoll. Sehen können Eingaben und Nachweise nur Bearbeiter der Einheit.
       </p>
       <p>
-        <strong>Als Mieter übernehmen</strong> erscheint beim Stand „ausgewählt“. Eine Prüfmaske zeigt Mieter, Miete, Bankverbindung,
+        <strong>Als Mieter übernehmen</strong> erscheint beim Stand „ausgewählt“. Eine Prüfmaske zeigt Mieter, Miete aus dem Angebot, Bankverbindung,
         Notfallkontakt und Nachweise; erst mit dem Absenden entsteht das Mietverhältnis. Was dabei wohin geht:
       </p>
       <ul className="list-disc space-y-1 pl-5">
@@ -98,7 +101,7 @@ export const Interessenten: HilfeAbschnitt = {
         </li>
       </ul>
       <p>
-        Danach bietet die App <strong>Mietvertrag als Entwurf anlegen</strong> an, vorbelegt mit allen Vertragsdaten. Den übrigen Interessenten der Einheit sagen Sie danach gesammelt ab –
+        Danach bietet die App <strong>Mietvertrag als Entwurf anlegen</strong> an, vorbelegt mit allen Vertragsdaten. Die Neuvermietung ist damit abgeschlossen. Den übrigen Interessenten sagen Sie danach gesammelt ab –
         Bescheid geben Sie ihnen selbst.
       </p>
       <p>

@@ -5,6 +5,9 @@
 // Link einer Einheit (Aushang, Anzeige; nur vor der Besichtigung). Ohne vollständige Angaben des Vermieters (Name, Anschrift) gibt es
 // keinen Link: Die Seite muss sagen, wer für die Daten verantwortlich ist (Art. 13 DSGVO).
 //
+// Miete und Vorgaben kommen aus dem Angebot der Neuvermietung (src/server/neuvermietung/angebot.ts). Was im Dialog geändert wird, gilt nur für
+// diesen Link; nur eine noch fehlende Miete merkt sich das Angebot.
+//
 // Persönliche Links bekommen auf Wunsch eine PIN (src/server/interessenten/pin.ts). Auch sie steht nur in der einen Antwort, nie im
 // AuditLog. Wer Link und PIN verloren hat, erzeugt neu: Beides lässt sich nicht wieder anzeigen.
 
@@ -12,6 +15,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { TAG_MS } from "@/lib/datum";
 import { LINK_TAGE_MAX, type InteressentPhase } from "@/lib/interessenten/arten";
 import { leseEinstellungen, schwelleVorschlag, type LinkEinstellungen } from "@/lib/interessenten/link";
+import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
 import { PHASE_VORAUSSETZUNG, phaseErlaubt } from "@/lib/interessenten/regeln";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
@@ -22,11 +26,12 @@ import { db, type Tx } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { erzeugePin } from "@/server/interessenten/pin";
 import { erzeugeLinkToken, linkPfad } from "@/server/interessenten/token";
+import { ANGEBOT, ladeAngebot, merkeMieteInTx, sichereNeuvermietungInTx, sperreNeuvermietung, type Angebot } from "@/server/neuvermietung/angebot";
 import { gezaehlteLinks } from "@/server/interessenten/zaehlung";
 import { vermieterVollstaendig } from "@/server/interessenten/vermieter";
 import { ortExistiert } from "./finanz-ort";
 import { pruefe } from "./gemeinsam";
-import { UNBEKANNT_INTERESSENT, verlangeInteressent } from "./interessenten";
+import { MELDUNG_NEUVERMIETUNG_ZU, UNBEKANNT_INTERESSENT, verlangeInteressent } from "./interessenten";
 import { linkSchema } from "./interessenten-schemata";
 
 export const MELDUNG_VERMIETER_FEHLT =
@@ -34,27 +39,37 @@ export const MELDUNG_VERMIETER_FEHLT =
 const EINHEIT_FEHLT = "Diese Einheit gibt es nicht.";
 export const UNBEKANNT_LINK = "Diesen Link gibt es nicht.";
 
-/** Vorbelegung des Dialogs: ob ein Link möglich ist, Beträge aus dem Exposé und der Vorschlag für die Schwelle. */
+/** Vorbelegung des Dialogs: ob ein Link möglich ist, Miete und Vorgaben aus dem Angebot, sonst der Vorschlag für die Schwelle. */
 export async function linkVorgaben(akteur: Akteur, wohnungId: string) {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
   await verlangeOrt(akteur, { wohnungId }, "aendern", EINHEIT_FEHLT);
-  const w = await db.wohnung.findUnique({ where: { id: wohnungId }, select: { zimmer: true, wohnflaecheQm: true, expose: { select: { kaltmieteCent: true, nebenkostenCent: true } } } });
+  const w = await db.wohnung.findUnique({ where: { id: wohnungId }, select: { zimmer: true, wohnflaecheQm: true } });
   if (!w) throw new NichtGefundenFehler(EINHEIT_FEHLT);
-  const kaltmieteCent = w.expose?.kaltmieteCent ?? null;
-  const nebenkostenCent = w.expose?.nebenkostenCent ?? null;
+  const { angebot: a, neuvermietungId, quelle } = await ladeAngebot(db, wohnungId);
+  const nebenkostenCent = vorauszahlungCent(a);
   return {
     vermieterFehlt: !vermieterVollstaendig(await vermieterDerEinheit(db, wohnungId)),
     zimmer: w.zimmer !== null,
     flaeche: w.wohnflaecheQm !== null,
-    kaltmieteCent,
+    kaltmieteCent: a.kaltmieteCent,
     nebenkostenCent,
-    schwelleCent: schwelleVorschlag(kaltmieteCent, nebenkostenCent),
+    schwelleCent: a.schwelleCent ?? schwelleVorschlag(a.kaltmieteCent, nebenkostenCent),
+    schwelleVorgeschlagen: a.schwelleCent === null,
+    einkommenArt: a.einkommensFrage,
+    tiereErlaubt: a.tiere === "JA",
+    anschriftZeigen: a.linkAnschrift,
+    zimmerZeigen: a.linkZimmer,
+    flaecheZeigen: a.linkFlaeche,
+    /** Für öffentliche Stellen zählen Unterkunft und Heizung getrennt */
+    aufteilungPruefen: a.aufteilungPruefen,
+    /** offene Neuvermietung, in der sich das Angebot ändern lässt */
+    neuvermietungId: quelle === "offen" ? neuvermietungId : null,
   };
 }
 export type LinkVorgaben = Awaited<ReturnType<typeof linkVorgaben>>;
 
-function einstellungenAus(phase: InteressentPhase, d: ReturnType<typeof linkSchema.parse>): LinkEinstellungen {
+function einstellungenAus(phase: InteressentPhase, d: ReturnType<typeof linkSchema.parse>, a: Angebot): LinkEinstellungen {
   const einkommenArt = d.einkommenArt ?? "SCHWELLE";
   if (phase === "ANMIETUNG" && einkommenArt === "SCHWELLE" && !d.schwelle) throw new EingabeFehler({ schwelle: "Bitte den Betrag angeben, nach dem gefragt werden soll." });
   return {
@@ -63,6 +78,8 @@ function einstellungenAus(phase: InteressentPhase, d: ReturnType<typeof linkSche
     flaeche: d.flaeche,
     kaltmieteCent: d.kaltmiete,
     nebenkostenCent: d.nebenkosten,
+    // Die Aufteilung nur, solange der Link dieselbe Summe nennt wie das Angebot.
+    heizkostenCent: aufgeteilt(a) && d.nebenkosten === vorauszahlungCent(a) ? a.heizkostenCent : null,
     haustiereFragen: phase === "ANMIETUNG" && !d.tiereErlaubt,
     einkommenArt,
     schwelleCent: phase === "ANMIETUNG" && einkommenArt === "SCHWELLE" ? d.schwelle : null,
@@ -75,9 +92,11 @@ async function verlangeVermieter(wohnungId: string) {
   if (!vermieterVollstaendig(await vermieterDerEinheit(db, wohnungId))) throw new RegelFehler(MELDUNG_VERMIETER_FEHLT);
 }
 
-async function erzeugeInTx(tx: Tx, akteur: Akteur, ziel: { wohnungId: string; interessentId: string | null; phase: InteressentPhase }, eingabe: unknown, pinHash: string | null = null) {
+/** Der Aufrufer hält die Sperre der Neuvermietung. */
+async function erzeugeInTx(tx: Tx, akteur: Akteur, ziel: { wohnungId: string; interessentId: string | null; neuvermietungId: string; phase: InteressentPhase }, eingabe: unknown, pinHash: string | null = null) {
   const d = pruefe(linkSchema, eingabe);
-  const einstellungen = einstellungenAus(ziel.phase, d);
+  const einstellungen = einstellungenAus(ziel.phase, d, await tx.neuvermietung.findUniqueOrThrow({ where: { id: ziel.neuvermietungId }, select: ANGEBOT }));
+  await merkeMieteInTx(tx, akteur, ziel.neuvermietungId, einstellungen);
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`interessenten-link:${ziel.interessentId ?? ziel.wohnungId}`}))`;
   const alte = ziel.interessentId ? { interessentId: ziel.interessentId, phase: ziel.phase } : { wohnungId: ziel.wohnungId, interessentId: null };
   await tx.interessentLink.updateMany({ where: { ...alte, widerrufenAm: null }, data: { widerrufenAm: new Date() } });
@@ -94,24 +113,26 @@ async function erzeugeInTx(tx: Tx, akteur: Akteur, ziel: { wohnungId: string; in
 export async function erzeugeInteressentLink(akteur: Akteur, interessentId: string, phase: InteressentPhase, eingabe: unknown) {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
-  const vorab = await db.interessent.findUnique({ where: { id: interessentId }, select: { wohnungId: true } });
+  const vorab = await db.interessent.findUnique({ where: { id: interessentId }, select: { wohnungId: true, neuvermietungId: true } });
   if (!vorab) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
   await verlangeOrt(akteur, { wohnungId: vorab.wohnungId }, "aendern", UNBEKANNT_INTERESSENT);
   await verlangeVermieter(vorab.wohnungId);
   // Vor der Transaktion: Der Hash ist absichtlich langsam.
   const pin = pruefe(linkSchema, eingabe).mitPin ? await erzeugePin() : null;
   return db.$transaction(async (tx) => {
+    await sperreNeuvermietung(tx, vorab.neuvermietungId);
     // Zeile sperren: Ein gleichzeitiger Standwechsel (Absage) widerruft sonst nur die schon vorhandenen Links.
     await tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${interessentId} FOR UPDATE`;
     const x = await verlangeInteressent(tx, akteur, interessentId);
     if (!phaseErlaubt(phase, x.stand)) throw new RegelFehler(PHASE_VORAUSSETZUNG[phase]);
-    const { linkId, ...link } = await erzeugeInTx(tx, akteur, { wohnungId: x.wohnungId, interessentId, phase }, eingabe, pin?.hash);
+    if (!x.neuvermietungId || x.neuvermietung?.abgeschlossenAm) throw new RegelFehler(MELDUNG_NEUVERMIETUNG_ZU);
+    const { linkId, ...link } = await erzeugeInTx(tx, akteur, { wohnungId: x.wohnungId, interessentId, neuvermietungId: x.neuvermietungId, phase }, eingabe, pin?.hash);
     await auditEintrag(tx, akteur, "link-erzeugen", "Interessent", interessentId, { phase, linkId, laeuftAb: link.laeuftAbAm.toISOString(), mitPin: pin !== null });
     return { ...link, pin: pin?.pin ?? null };
   });
 }
 
-/** Offener Link einer Einheit: Jede Absendung legt einen neuen Interessenten mit Stand „Anfrage“ an. */
+/** Offener Link einer Einheit: Jede Absendung legt einen neuen Interessenten mit Stand „Anfrage“ an. Ohne offene Neuvermietung beginnt sie hier. */
 export async function erzeugeOffenenLink(akteur: Akteur, wohnungId: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
@@ -120,7 +141,8 @@ export async function erzeugeOffenenLink(akteur: Akteur, wohnungId: string, eing
   if (pruefe(linkSchema, eingabe).mitPin) throw new EingabeFehler({ mitPin: "Der offene Link ist für alle gedacht und hat keine PIN." });
   return db.$transaction(async (tx) => {
     if (!(await ortExistiert(tx, "wohnung", wohnungId))) throw new NichtGefundenFehler(EINHEIT_FEHLT);
-    const { linkId, ...link } = await erzeugeInTx(tx, akteur, { wohnungId, interessentId: null, phase: "BESICHTIGUNG" }, eingabe);
+    const nv = await sichereNeuvermietungInTx(tx, akteur, wohnungId);
+    const { linkId, ...link } = await erzeugeInTx(tx, akteur, { wohnungId, interessentId: null, neuvermietungId: nv.id, phase: "BESICHTIGUNG" }, eingabe);
     await auditEintrag(tx, akteur, "link-erzeugen", "Wohnung", wohnungId, { offen: true, linkId, laeuftAb: link.laeuftAbAm.toISOString() });
     return { ...link, pin: null };
   });

@@ -10,8 +10,9 @@ import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietve
 import { geltendeBank } from "@/lib/schreiben/bankverbindung";
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { fehlerJeFeld, pruefeAngaben } from "@/lib/mietvertrag/pruefung";
-import { vorbelegung } from "@/lib/mietvertrag/vorbelegung";
+import { vorbelegung, type VorbelegungsModell } from "@/lib/mietvertrag/vorbelegung";
 import { VORLAGE } from "@/lib/mietvertrag/vorlage";
+import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
 import { mietsacheKurz, setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
@@ -53,6 +54,21 @@ function verlangeBearbeiten(akteur: Akteur): void {
   if (akteur.art !== "sitzung") throw new VerbotenFehler("Mietverträge lassen sich nur über die Web-Oberfläche erstellen.");
 }
 
+const WOHNUNG_AUSWAHL = {
+  id: true,
+  art: true,
+  bezeichnung: true,
+  lage: true,
+  wohnflaecheQm: true,
+  zimmer: true,
+  grundstuecksflaecheQm: true,
+  wegNummer: true,
+  miteigentumsanteil: true,
+  anschriftStrasse: true,
+  anschriftZusatz: true,
+  wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } },
+} as const satisfies Prisma.WohnungSelect;
+
 const MV_AUSWAHL = {
   id: true,
   beginn: true,
@@ -62,22 +78,7 @@ const MV_AUSWAHL = {
   // Paket „mietkonto“: der Vertrag gilt ab Mietbeginn – Vorbelegung aus der ersten Mietstufe, nicht der heutigen.
   mietstufen: { select: { kaltmieteCent: true, nebenkostenVorauszahlungCent: true }, orderBy: { gueltigAb: "asc" }, take: 1 },
   mieter: { select: { name: true, geburtsdatum: true, bisherigeAnschrift: true }, orderBy: { erstelltAm: "asc" } },
-  wohnung: {
-    select: {
-      id: true,
-      art: true,
-      bezeichnung: true,
-      lage: true,
-      wohnflaecheQm: true,
-      zimmer: true,
-      grundstuecksflaecheQm: true,
-      wegNummer: true,
-      miteigentumsanteil: true,
-      anschriftStrasse: true,
-      anschriftZusatz: true,
-      wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } },
-    },
-  },
+  wohnung: { select: WOHNUNG_AUSWAHL },
 } as const satisfies Prisma.MietverhaeltnisSelect;
 
 /** Vermieter der Einheit: wirksame Eigentümer, sonst der Betreiber (Paket „eigentuemer“). */
@@ -199,6 +200,51 @@ export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
 export const MELDUNG_STELLPLATZ =
   "Der Mustertext der App ist ein Wohnraummietvertrag und passt nicht für einen Stellplatz oder eine Garage. Bitte einen eigenen Vertrag als Dokument ablegen.";
 
+/** Angaben eines Vertrags aus dem Bestand: Vermieter, Konto und Mietsache der Einheit, dazu Miete und Mieter vom Aufrufer (Rechte prüft er vorher). */
+async function bestandsAngaben(
+  client: Tx | typeof db,
+  sicht: Sicht,
+  w: Prisma.WohnungGetPayload<{ select: typeof WOHNUNG_AUSWAHL }>,
+  miete: VorbelegungsModell["mietverhaeltnis"],
+  mieter: VorbelegungsModell["mieter"],
+) {
+  if (w.art === "STELLPLATZ") throw new RegelFehler(MELDUNG_STELLPLATZ);
+  const v = await vermieterFuer(client, w.id);
+  const konto = await kontoFuer(client, sicht, w, v);
+  const angaben = vorbelegung({
+    vermieter: nurErlaubteVermieterAngaben(sicht, v.quelle, v.vermieter),
+    mietsache: mietsacheVon(w),
+    konto: konto.gilt ?? { iban: "", inhaber: konto.verborgen ? "" : (v.vermieter[0]?.name ?? ""), bank: "" },
+    wohnung: {
+      art: w.art,
+      bezeichnung: w.bezeichnung,
+      lage: w.lage,
+      wohnflaecheQm: w.wohnflaecheQm?.toString() ?? null,
+      zimmer: w.zimmer?.toString() ?? null,
+      grundstuecksflaecheQm: w.grundstuecksflaecheQm?.toString() ?? null,
+      wegNummer: w.wegNummer,
+      miteigentumsanteil: w.miteigentumsanteil,
+    },
+    mietverhaeltnis: miete,
+    mieter,
+  });
+  return { angaben, v, konto };
+}
+
+/**
+ * Vertragsentwurf ohne Mietverhältnis als PDF (Paket „neuvermietung“, für interessenten-schreiben.ts): dieselbe Vorbelegung und dieselbe Vorlage
+ * wie der eigentliche Entwurf, aber nichts davon wird gespeichert. Das Konto des Vermieters bleibt offen: Vor dem Vertrag braucht es niemand.
+ */
+export async function vertragsentwurfPdf(akteur: Akteur, wohnungId: string, miete: VorbelegungsModell["mietverhaeltnis"], mieter: VorbelegungsModell["mieter"]): Promise<Buffer> {
+  verlangeBearbeiten(akteur);
+  await verlangeOrt(akteur, { wohnungId }, "aendern", "Diese Einheit gibt es nicht.");
+  const w = await db.wohnung.findUniqueOrThrow({ where: { id: wohnungId }, select: WOHNUNG_AUSWAHL });
+  const { angaben } = await bestandsAngaben(db, await ladeSicht(akteur), w, miete, mieter);
+  angaben.zahlung = { ...angaben.zahlung, iban: "", inhaber: "", bank: "" };
+  const { werte } = werteAus(angaben);
+  return mietvertragAlsPdf(setzeVertrag(werte, { entwurf: true }), { mietsache: mietsacheKurz(werte), entwurf: true });
+}
+
 /** Legt einen Entwurf an, vorbelegt aus Vermieter-Angaben, Wohnobjekt, Wohnung, Mietverhältnis und Mietern. */
 export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisId: string) {
   verlangeBearbeiten(akteur);
@@ -207,26 +253,17 @@ export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisI
   return db.$transaction(async (tx) => {
     const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: MV_AUSWAHL });
     if (!mv) throw new NichtGefundenFehler("Dieses Mietverhältnis gibt es nicht.");
-    if (mv.wohnung.art === "STELLPLATZ") throw new RegelFehler(MELDUNG_STELLPLATZ);
-    const v = await vermieterFuer(tx, mv.wohnung.id);
-    const konto = await kontoFuer(tx, sicht, mv.wohnung, v);
-    const angaben = vorbelegung({
-      vermieter: nurErlaubteVermieterAngaben(sicht, v.quelle, v.vermieter),
-      mietsache: mietsacheVon(mv.wohnung),
-      konto: konto.gilt ?? { iban: "", inhaber: konto.verborgen ? "" : (v.vermieter[0]?.name ?? ""), bank: "" },
-      wohnung: {
-        art: mv.wohnung.art,
-        bezeichnung: mv.wohnung.bezeichnung,
-        lage: mv.wohnung.lage,
-        wohnflaecheQm: mv.wohnung.wohnflaecheQm?.toString() ?? null,
-        zimmer: mv.wohnung.zimmer?.toString() ?? null,
-        grundstuecksflaecheQm: mv.wohnung.grundstuecksflaecheQm?.toString() ?? null,
-        wegNummer: mv.wohnung.wegNummer,
-        miteigentumsanteil: mv.wohnung.miteigentumsanteil,
-      },
-      mietverhaeltnis: { ...mv, ...(mv.mietstufen[0] ?? {}) },
-      mieter: mv.mieter.map((m) => ({ name: m.name, geburtsdatum: datumZuEingabe(m.geburtsdatum), anschrift: m.bisherigeAnschrift ?? "" })),
-    });
+    const miete = { ...mv, ...(mv.mietstufen[0] ?? {}) };
+    // Paket „neuvermietung“: Gilt noch die Vorauszahlung aus dem Angebot, bleibt ihre Aufteilung wie im Mietangebot und im Entwurf davor.
+    const nv = await tx.neuvermietung.findFirst({ where: { mietverhaeltnisId }, select: { kalteNebenkostenCent: true, heizkostenCent: true, haushaltsstromCent: true }, orderBy: [{ erstelltAm: "desc" }, { id: "asc" }] });
+    const heizkostenCent = nv && aufgeteilt(nv) && vorauszahlungCent(nv) === miete.nebenkostenVorauszahlungCent ? nv.heizkostenCent : null;
+    const { angaben, v, konto } = await bestandsAngaben(
+      tx,
+      sicht,
+      mv.wohnung,
+      { ...miete, heizkostenCent },
+      mv.mieter.map((m) => ({ name: m.name, geburtsdatum: datumZuEingabe(m.geburtsdatum), anschrift: m.bisherigeAnschrift ?? "" })),
+    );
     const e = await tx.mietvertragsentwurf.create({
       data: { mietverhaeltnisId, angaben: angaben as Prisma.InputJsonValue, vorlageVersion: VORLAGE.version },
       select: { id: true, version: true },

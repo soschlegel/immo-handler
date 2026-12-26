@@ -1,0 +1,118 @@
+import { CircleCheck, FileText } from "lucide-react";
+import { erzeugeMietangebotAktion, erzeugeVertragsentwurfAktion, loescheSchreibenAktion } from "@/app/(app)/interessenten/aktionen";
+import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
+import { cn } from "@/lib/cn";
+import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, plusTage } from "@/lib/datum";
+import { amtSchritte } from "@/lib/interessenten/amt";
+import type { InteressentStand } from "@/lib/interessenten/arten";
+import { phaseErlaubt } from "@/lib/interessenten/regeln";
+import { MIETANGEBOT_TAGE } from "@/lib/schreiben/mietangebot";
+import type { InteressentAnsicht } from "@/server/dienste/interessenten";
+
+const ART_TEXT = { MIETANGEBOT: "Mietangebot", VERTRAGSENTWURF: "Vertragsentwurf (nicht unterschrieben)" } as const;
+
+/** Schrittfolge, wenn eine öffentliche Stelle die Miete übernimmt */
+function Schrittfolge({ schritte }: { schritte: ReturnType<typeof amtSchritte> }) {
+  return (
+    <ol className="flex flex-col gap-3" data-testid="amt-schritte">
+      {schritte.map((x, i) => (
+        <li key={x.titel} className="flex gap-3 text-sm">
+          <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", x.erledigt ? "border-erfolg text-erfolg" : "border-rand text-gedaempft")}>
+            {x.erledigt ? <CircleCheck className="size-4" aria-hidden /> : i + 1}
+          </span>
+          <span className="min-w-0">
+            <span className="font-medium">{x.titel}</span>
+            {x.erledigt && <span className="text-erfolg"> – erledigt</span>}
+            <span className="block text-gedaempft">{x.text}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Mietangebot und Vertragsentwurf erzeugen (ab „will anmieten“); zahlt eine öffentliche Stelle, mit Schrittfolge. */
+export function SchreibenKarte({
+  id,
+  stand,
+  pruefung,
+  heute,
+  mieteFehlt,
+  aufteilungFehlt,
+  angebotHref,
+}: {
+  id: string;
+  stand: InteressentStand;
+  pruefung: NonNullable<InteressentAnsicht["pruefung"]>;
+  heute: Date;
+  mieteFehlt: boolean;
+  /** offen, ob in den Nebenkosten Heizkosten stecken */
+  aufteilungFehlt: boolean;
+  /** null, wenn sich das Angebot nicht mehr ändern lässt */
+  angebotHref: string | null;
+}) {
+  const { amt, schreiben, unterlagen } = pruefung;
+  const erlaubt = phaseErlaubt("ANMIETUNG", stand);
+  if (!erlaubt && schreiben.length === 0) return null;
+  return (
+    <Karte data-testid="schreiben-karte">
+      <KarteKopf
+        titel={amt.zahlt ? "Wenn das Amt die Miete übernimmt" : "Mietangebot und Vertragsentwurf"}
+        beschreibung={amt.zahlt ? "Eine öffentliche Stelle soll die Miete zahlen. Sie braucht die Daten der Wohnung, bevor es einen Vertrag gibt." : "Zum Mitgeben, bevor es einen Vertrag gibt, zum Beispiel für das Jobcenter oder Sozialamt."}
+      />
+      <KarteInhalt className="flex flex-col gap-4">
+        {amt.zahlt && <Schrittfolge schritte={amtSchritte({ schreibenVorhanden: schreiben.length > 0, kostenuebernahmeVorhanden: unterlagen.some((u) => u.art === "KOSTENUEBERNAHME"), stand })} />}
+        {erlaubt && angebotHref && (mieteFehlt || aufteilungFehlt) && (
+          <Meldung ton="hinweis">
+            {mieteFehlt ? "Im Angebot fehlt die Kaltmiete. Ohne sie lässt sich nichts erzeugen." : "Im Angebot ist offen, ob in den Nebenkosten Heizkosten stecken. Öffentliche Stellen prüfen Unterkunft und Heizung getrennt."}{" "}
+            <Verweis imText href={angebotHref}>Angebot ändern</Verweis>
+          </Meldung>
+        )}
+        {erlaubt && !mieteFehlt && (
+          <div className="flex flex-wrap gap-2">
+            <FormularDialog
+              knopf="Mietangebot erzeugen"
+              knopfVariante={amt.zahlt && schreiben.length === 0 ? "primaer" : "sekundaer"}
+              titel="Mietangebot erzeugen"
+              beschreibung="Eine Seite mit Miete, Heizkosten, Kaution und Angaben zur Wohnung, mit Unterschriftszeile für Sie. Unverbindlich; die App verschickt nichts."
+              aktion={erzeugeMietangebotAktion}
+              felder={[{ name: "gueltigBis", beschriftung: "Bedingungen gelten bis", typ: "datum", breit: true, hinweis: "leer = ohne Frist" }]}
+              werte={{ gueltigBis: datumZuEingabe(plusTage(heute, MIETANGEBOT_TAGE)) }}
+              versteckt={{ id }}
+              absenden="PDF erzeugen"
+            />
+            <FormularDialog
+              knopf="Vertragsentwurf erzeugen"
+              titel="Vertragsentwurf erzeugen?"
+              aktion={erzeugeVertragsentwurfAktion}
+              felder={[]}
+              versteckt={{ id }}
+              absenden="PDF erzeugen"
+              vorspann={<p className="text-gedaempft">Der Mietvertrag aus Angebot und Angaben der Person, auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet und ohne Unterschriftsfelder. Was noch nicht feststeht, steht als offen darin. Ein Mietverhältnis entsteht nicht.</p>}
+            />
+          </div>
+        )}
+        {schreiben.length > 0 && (
+          <ul className="divide-y divide-rand border-t border-rand">
+            {schreiben.map((x) => (
+              <li key={x.id} className="flex items-center gap-3 pt-3 text-sm not-last:pb-3">
+                <FileText className="size-4 shrink-0 text-gedaempft" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <Verweis href={`/api/interessenten/${id}/schreiben/${x.id}`} target="_blank" rel="noopener noreferrer">{ART_TEXT[x.art]}</Verweis>
+                  <span className="block text-xs text-gedaempft">
+                    erzeugt {formatiereZeitpunkt(x.erstelltAm)} Uhr{x.gueltigBis ? `, gilt bis ${formatiereDatum(x.gueltigBis)}` : ""}
+                  </span>
+                </span>
+                <LoeschenDialog aktion={loescheSchreibenAktion} was={x.art === "MIETANGEBOT" ? "Mietangebot" : "Vertragsentwurf"} knopf={`${ART_TEXT[x.art]} löschen`} nurIcon versteckt={{ id, schreibenId: x.id }} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {schreiben.length > 0 && <p className="text-xs text-gedaempft">Nicht unter Dokumente, weil der Name darin steht. Wird mit dem Interessenten gelöscht. Beim Übernehmen als Mieter kann das letzte Mietangebot ans Mietverhältnis gehen.</p>}
+      </KarteInhalt>
+    </Karte>
+  );
+}

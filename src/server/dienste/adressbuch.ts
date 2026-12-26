@@ -192,7 +192,7 @@ async function interessenten({ s, f }: Rahmen): Promise<AdressZeile[]> {
   const amOrt: Prisma.InteressentWhereInput = f.ort ? (f.ort.art === "wohnobjekt" ? { wohnung: { wohnobjektId: f.ort.id } } : { wohnungId: f.ort.id }) : {};
   const liste = await db.interessent.findMany({
     where: undBereich<Prisma.InteressentWhereInput>({ AND: [amOrt, OFFENER_INTERESSENT, f.kandidaten ? {} : BESTAND_AN_WOHNUNG] }, anWohnungBedingung(s)),
-    select: { id: true, wohnung: EINHEIT, personen: { select: { id: true, vorname: true, name: true, telefon: true, email: true }, orderBy: { reihenfolge: "asc" } } },
+    select: { id: true, neuvermietungId: true, wohnung: EINHEIT, personen: { select: { id: true, vorname: true, name: true, telefon: true, email: true }, orderBy: { reihenfolge: "asc" } } },
   });
   return liste.flatMap((i) =>
     i.personen.map((p) => ({
@@ -203,7 +203,7 @@ async function interessenten({ s, f }: Rahmen): Promise<AdressZeile[]> {
       name: personName(p),
       telefon: p.telefon,
       email: p.email,
-      orte: [{ text: `${i.wohnung.wohnobjekt.name} · ${i.wohnung.bezeichnung}`, href: `/interessenten/${i.id}` }],
+      orte: [{ text: `Neuvermietung ${i.wohnung.wohnobjekt.name} · ${i.wohnung.bezeichnung}`, href: i.neuvermietungId ? `/neuvermietungen/${i.neuvermietungId}` : `/interessenten/${i.id}` }],
       href: `/interessenten/${i.id}`,
     })),
   );

@@ -214,6 +214,8 @@ export interface EckdatenQuelle {
   kaltmieteCent: number | null;
   nebenkostenCent: number | null;
   kautionCent: number | null;
+  /** in `nebenkostenCent` enthalten; nur, wenn die Aufteilung bekannt ist */
+  heizkostenCent: number | null;
   freiAb: Date | null;
 }
 
@@ -227,7 +229,7 @@ export function eckdaten(q: EckdatenQuelle): [string, string][] {
     ["Grundstücksfläche", zahlText(q.grundstuecksflaecheQm, "m²")],
     ["Baujahr", q.baujahr === null ? null : String(q.baujahr)],
     ["Kaltmiete", q.kaltmieteCent === null ? null : `${formatiereEuro(q.kaltmieteCent)} monatlich`],
-    ["Nebenkosten (Vorauszahlung)", q.nebenkostenCent === null ? null : `${formatiereEuro(q.nebenkostenCent)} monatlich`],
+    ["Nebenkosten (Vorauszahlung)", q.nebenkostenCent === null ? null : `${formatiereEuro(q.nebenkostenCent)} monatlich${q.heizkostenCent === null ? "" : `, davon Heizkosten ${formatiereEuro(q.heizkostenCent)}`}`],
     [
       "Gesamtmiete",
       q.kaltmieteCent !== null && q.nebenkostenCent !== null ? `${formatiereEuro(q.kaltmieteCent + q.nebenkostenCent)} monatlich` : null,

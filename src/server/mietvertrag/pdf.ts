@@ -13,7 +13,13 @@ export interface PdfOptionen {
   erstelltAm?: Date;
   /** anderer Vertrag als der Mietvertrag */
   muster?: VertragsMuster;
+  /** Paket „neuvermietung“: Entwurf zum Vorlegen – auf jeder Seite gekennzeichnet, ohne Hinweisblatt und ohne Unterschriftsfelder */
+  entwurf?: boolean;
 }
+
+export const ENTWURF_KENNZEICHEN = "Entwurf – nicht unterschrieben";
+export const ENTWURF_SATZ =
+  "Dies ist ein Entwurf zur Ansicht, zum Beispiel zur Vorlage bei einer Stelle, die die Miete übernehmen soll. Er ist nicht unterschrieben und bindet niemanden. Ein Mietvertrag kommt erst zustande, wenn beide Seiten einen Vertrag unterschrieben haben.";
 
 export interface VertragsMuster {
   /** Thema in den Angaben des Dokuments */
@@ -36,6 +42,12 @@ function tabelle(satz: PdfSatz, t: Tabelle, einzug: number) {
 export async function mietvertragAlsPdf(v: Vertrag, o: PdfOptionen): Promise<Buffer> {
   const muster = o.muster ?? MIETVERTRAG;
   const kopf = o.mietsache ? `${v.titel} – ${o.mietsache}` : v.titel;
+  const vertragsRahmen = { fusszeile: `Mustervorlage ${v.vorlage.version}, Stand ${v.vorlage.stand}`, nummeriert: true };
+  if (o.entwurf) {
+    const entwurf = new PdfSatz({ titel: `${ENTWURF_KENNZEICHEN}: ${kopf}`, thema: muster.thema, stichwoerter: `${muster.name}, Entwurf, Vorlage ${v.vorlage.version}`, kopfzeile: `${ENTWURF_KENNZEICHEN} · ${kopf}`, ...vertragsRahmen, wasserzeichen: "ENTWURF", erstelltAm: o.erstelltAm });
+    setzeInhalt(entwurf, v, true);
+    return entwurf.alsBuffer();
+  }
   const satz = new PdfSatz({
     titel: kopf,
     thema: muster.thema,
@@ -50,8 +62,14 @@ export async function mietvertragAlsPdf(v: Vertrag, o: PdfOptionen): Promise<Buf
   satz.hinweisKasten("Muster – keine Rechtsberatung", [...muster.hinweisblatt.absaetze]);
 
   // Vertrag
-  satz.beginneAbschnitt({ kopfzeile: kopf, fusszeile: `Mustervorlage ${v.vorlage.version}, Stand ${v.vorlage.stand}`, nummeriert: true });
-  satz.titel(v.titel);
+  satz.beginneAbschnitt({ kopfzeile: kopf, ...vertragsRahmen });
+  setzeInhalt(satz, v, false);
+  return satz.alsBuffer();
+}
+
+/** Der Vertrag selbst; beim Entwurf steht statt der Unterschriftsfelder der Hinweis, dass nichts unterschrieben ist. */
+function setzeInhalt(satz: PdfSatz, v: Vertrag, entwurf: boolean): void {
+  satz.titel(v.titel, entwurf ? ENTWURF_KENNZEICHEN : undefined);
   satz.absatz("Zwischen", { ausrichtung: "left" });
   satz.tabelle({
     spalten: [
@@ -101,11 +119,14 @@ export async function mietvertragAlsPdf(v: Vertrag, o: PdfOptionen): Promise<Buf
     satz.ueberschrift("Anlagen", { ebene: 2, folgeZeilen: v.anlagen.length });
     satz.liste(v.anlagen, { nummeriert: true, einzug: 0 });
   }
+  if (entwurf) {
+    satz.hinweisKasten(ENTWURF_KENNZEICHEN, [ENTWURF_SATZ]);
+    return;
+  }
   // Überschrift, Satz „Ort, Datum“ und Unterschriftsfelder bleiben auch bei vielen Parteien zusammen (Paket „umbruch“).
   satz.zusammenhalten([
     { art: "ueberschrift", text: "Unterschriften", ebene: 2 },
     { art: "absatz", text: `Ort, Datum: ${ortDatum || "______________________________"}`, optionen: { ausrichtung: "left", abstandDanach: 4 } },
     { art: "unterschriften", felder, spalten: 2 },
   ]);
-  return satz.alsBuffer();
 }
